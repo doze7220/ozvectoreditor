@@ -352,7 +352,7 @@ REQ手順2の対象の語（`source`、`SpriteSerializer.serialize`、`exportCan
         *   `./_doc/arch/40_asset_sprite.md` :（更新）
     *   **作業内容** :
         *   「開発資料の更新予定」の`_doc/arch/`の各項と、各タスクで追記された項を反映する。書き換える前に各ファイルの行末を実測し、保つ。
-*   [ ] タスク9: 開発資料の反映（`_doc/arch/16_test.md`）
+*   [x] タスク9: 開発資料の反映（`_doc/arch/16_test.md`）
     *   **対象ファイル** :
         *   `./_doc/arch/16_test.md` :（更新）
     *   **作業内容** :
@@ -437,7 +437,9 @@ REQ手順2の対象の語（`source`、`SpriteSerializer.serialize`、`exportCan
 
 ### タスク9: 開発資料の反映（`_doc/arch/16_test.md`）
 *   **作業内容** :
-    *   （未記入）
+    *   行末を実測（CRLFのみ・343行・LF単独なし）し、Pythonの完全一致置換（`newline=''`）で行末を保って直した。直した後もCRLF351・LF351で混在なし。
+    *   書き方の決まりの`globalThis`の例外を3ファイル（`CanvasPalette.test.js`を加え、置く値が`document`の`createDocumentFragment`だけであること）に直した。`SpriteSerializer.test.js`・`FileContentReader.test.js`・`DocumentFileIO.test.js`・`CanvasFileOperations.export.test.js`の項を現状（5つのキー・`withSource`の位置づけ・`toFileName`／`downloadText`を消した・`exportCanvasは無い`）に直し、「テストできない箇所」から`downloadText`を消し`exportCanvas`の記述を直した。
+    *   末尾（「やらないと決めたこと」の前）に「Interrupt `261129_1347`」の新設3ファイル（8＋4＋8件）・既存への追加・書き換えた既存のテスト・テストできない箇所・件数の項を足した。`node --test`の実行結果は tests 4214 / suites 699 / pass 4214 / fail 0、テストファイルは177（作業前は4199 / 696 / 174）。Phase 11-06aの項は当時の記録として変えていない。
 
 ### タスク10: OZ Engineへの連絡票
 *   **作業内容** :
@@ -470,3 +472,4 @@ REQ手順2の対象の語（`source`、`SpriteSerializer.serialize`、`exportCan
 8. **今までのJS**：`asset/sprite/select-arrow.js`を「開く」と、今までどおり矢印の形が戻る。ツールパレットの選択・頂点の選択のボタンの矢印のアイコンが今までどおり出る。
 9. **ほかが今までどおり**：再読み込みしても絵が残る（自動保存）。キャンバスパレットの一覧の名前を押してのキャンバスの切り替え、図形のコピー・貼り付け（`Ctrl`+`C`・`Ctrl`+`V`）・複製（`Ctrl`+`D`）、取り消し（`Ctrl`+`Z`）・やり直し（`Ctrl`+`Shift`+`Z`）が今までどおり動く。`?dev`を付けて開いた開発用パネルの「JSONへ変換」も今までどおり。
 * **タスク7の実施メモ**：2章のエンジンとの約束(d)は、連絡票がタスク10で書かれる前提で「連絡票で知らせる」（未来形）と書いた。タスク10の後に実際の連絡済みの形（「知らせた」）へ直すかは、タスク9の後の確認で判断してよい。3章9.と10.に「Interrupt 261129_1347」の確認の状況・`source`の項を新しい箇条として足した（テストプレイ後の合否の追記はしていない）。2章の「作業データファイル」の項は`.ozve.json`の拡張子を開くときのものとして残した。
+* **タスク9の実施メモ**：`16_test.md`のPhase 11-06aの項の「`source`が無い」などの記述は過去のPhaseの記録として残し、新しいInterruptの項で現行を書いた。件数の増減の内訳（+22−11+4＝+15）は新しい項に書いてある。
