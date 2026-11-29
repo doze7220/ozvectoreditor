@@ -357,7 +357,7 @@ REQ手順2の対象の語（`source`、`SpriteSerializer.serialize`、`exportCan
         *   `./_doc/arch/16_test.md` :（更新）
     *   **作業内容** :
         *   「開発資料の更新予定」の`16_test.md`の項を反映する（新設3ファイルの件数・観点、直したテストの一覧、`globalThis`の例外の追加、`DocumentFileIO.test.js`・`CanvasFileOperations.export.test.js`・`FileContentReader.test.js`の記述）。件数は`node --test`の実行結果で数える。書き換える前に行末を実測し、保つ。
-*   [ ] タスク10: OZ Engineへの連絡票
+*   [x] タスク10: OZ Engineへの連絡票
     *   **対象ファイル** :
         *   `D:\ozlab\ozengine-web\_doc\BRIDGE_FROM_VECTOREDITOR.md` :（新規。エンジンのリポジトリのファイル。エディタ側ではコミットしない）
     *   **作業内容** :
@@ -443,7 +443,9 @@ REQ手順2の対象の語（`source`、`SpriteSerializer.serialize`、`exportCan
 
 ### タスク10: OZ Engineへの連絡票
 *   **作業内容** :
-    *   （未記入）
+    *   同名ファイルが無いことを確かめ、`D:\ozlab\ozengine-web\_doc\BRIDGE_FROM_VECTOREDITOR.md`を新規に作成した。REQの【連絡票の本文】を一字一句そのまま書いた（日付は2026-11-29のまま）。エンジンのほかのファイルは書き換えていない。コミットはしていない。
+    *   本文を実際（`SpriteSerializer.js`の戻り値の順・版5のまま）と`oz/ENGINE_API.md`のキーの記述（685行）に照らし、矛盾は無かった。
+    *   発注者へ：連絡票をエンジン側のセッションへ渡してください（返信は要りません）。
 
 ## 5. 懸念事項・要確認ポイント
 * **計画時の判断：`DocumentFileIO.toFileName`も消す**：REQは`downloadText`の削除を挙げ、`toFileName`には触れていない。`toFileName`（と定数`FILE_EXTENSION`・`FILE_MIME_TYPE`）の製品コードの呼び出し元は`downloadText`だけで、消さないとテストだけが使う関数が残る（REQ手順3の監査項目）ため、消す計画にした。共通の手順の観点（使えない文字・空白・空の名前）のテストは`toSpriteModuleFileName`の側へ移す。作業ファイルを開くときの拡張子の除去（`toCanvasName`）は残る。`toFileName`を消すと`#toBaseName`を呼ぶのは`toSpriteModuleFileName`（常に`true`）だけになるため、引数`stripLeadingUnderscores`もなくし、先頭の`_`を常に除く形にする（監査の指摘による修正。結果のファイル名は今と同じ）。
