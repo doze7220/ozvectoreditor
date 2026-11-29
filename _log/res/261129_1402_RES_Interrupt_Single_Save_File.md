@@ -267,7 +267,7 @@ REQ手順2の対象の語（`source`、`SpriteSerializer.serialize`、`exportCan
 ## 3. タスクリスト
 ※ 各タスクは「2. アーキテクチャ設計」の「全タスク共通の作業の決まり」に従う（JSDocの漏れの確認・本RESの4章の記入と`[x]`・開発資料の更新予定への追記・`node --test`の全件合格）。
 
-*   [ ] タスク1: `source`の無いJSを確かめるテストに、`source`を取り除く手順を明示する（製品コードは変えない）
+*   [x] タスク1: `source`の無いJSを確かめるテストに、`source`を取り除く手順を明示する（製品コードは変えない）
     *   **対象ファイル** :
         *   `./test/io/SpriteRoundTrip.test.js` :（更新）
         *   `./test/edit/CompoundPath.flow.test.js` :（更新）
@@ -371,7 +371,10 @@ REQ手順2の対象の語（`source`、`SpriteSerializer.serialize`、`exportCan
 
 ### タスク1: `source`の無いJSを確かめるテストに、`source`を取り除く手順を明示する（製品コードは変えない）
 *   **作業内容** :
-    *   （未記入）
+    *   `test/io/SpriteRoundTrip.test.js`：`exportAndRead`が`const { source: omitted, ...data } = full;`で`source`を除いたデータをJSのテキストにし、`{ full, data, text, sprite, result }`を返すようにした（JSDoc更新）。`assertFullRoundTrip`の「書き出し直したキーの並び」は`Object.keys(full)`と比べる。「引数を書き換えない」のテストに、`source`を除いたデータのテキストを`deserializeFromText`で読み`ok`・`data`・`shapes`が不変であることの確かめを足した。先頭の責務定義を「`source`の無いJS」の趣旨に直した。「書き出したJSのテキストに"source"…」のテストはタスク2の対象のため未変更。
+    *   `test/edit/CompoundPath.flow.test.js`：「書き出し → JSのテキスト → 開く」と「版4のJS」で、書き出しから`source`のキーを除してからJSのテキストにするようにした（期待値は変えず）。
+    *   `test/edit/CanvasFileOperations.elements.test.js`：補助関数`withoutSource`・`sourcelessJs`を足し（JSDoc付き）、`spriteOf`を`withoutSource(...)`ベースにした。開く2件・インポート・「一部が読めない」の`data`・「作業ファイルの出力→開く」の入力・「色の変更」を`sourcelessJs()`／`withoutSource`へ替えた（2本の直線の結合・直線／曲線の切り替え・すべて読めない・空は`spriteOf`経由で自動的に反映）。`exportedJs()`は残した（タスク2で直す3件が使う）。
+    *   製品コードは未変更。`node --test`：4199件、pass 4199、fail 0。
 
 ### タスク2: 書き出したJSに`source`を入れ直す（`SpriteSerializer`）と、それに伴うテストの直し
 *   **作業内容** :

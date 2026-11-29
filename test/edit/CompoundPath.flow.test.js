@@ -299,7 +299,8 @@ describe('複合パスの通し：書き出し・開き直し・前の版', () =
         assert.equal(spriteData.elements[0].outlines.length, 2);
         assert.equal(spriteData.elements[0].fillColor, BIG_FILL);
 
-        const text = CodeExporter.toModuleText(spriteData);
+        const { source: omitted, ...sourceless } = spriteData;
+        const text = CodeExporter.toModuleText(sourceless);
         const result = FileContentReader.deserializeFromText(text);
         assert.equal(result.ok, true);
         assert.deepEqual(result.skipped, []);
@@ -333,7 +334,8 @@ describe('複合パスの通し：書き出し・開き直し・前の版', () =
 
     it('版4のJS（compoundPathを含まない）が今までどおり開ける', () => {
         const { model } = setup();
-        const spriteData = { ...SpriteSerializer.serialize(model.getItems()), formatVersion: 4 };
+        const { source: omitted, ...sourceless } = SpriteSerializer.serialize(model.getItems());
+        const spriteData = { ...sourceless, formatVersion: 4 };
         assert.equal(spriteData.elements.some((element) => element.kind === 'compoundPath'), false);
 
         const result = FileContentReader.deserializeFromText(CodeExporter.toModuleText(spriteData));

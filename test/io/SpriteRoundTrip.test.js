@@ -1,5 +1,5 @@
 /**
- * 責務: 図形を書き出したスプライトのJS（`source`なし）から、FileContentReaderが図形を組み立て、
+ * 責務: 図形を書き出したスプライトのJSから`source`を取り除いたもの（`source`の無いJS）から、FileContentReaderが図形を組み立て、
  * 元の図形・書き出したJSの`draw`・組み立てた図形の`draw`・書き出し直した`elements`が同じ見た目になることを、公開APIだけで検証する。
  */
 import { describe, it } from 'node:test';
@@ -299,16 +299,19 @@ function toleranceFor(bounds) {
 }
 
 /**
- * 図形を書き出し、JSのテキストにして読み、組み立てた図形・書き出したスプライトを返す。
+ * 図形を書き出し、`source`のキーを取り除いたデータをJSのテキストにして読み、組み立てた図形・書き出したスプライトを返す
+ * （`source`の無いJSの、`elements`からの組み立てを確かめるため。キーがあっても無くても同じ結果になる）。
  * @param {Array<object>} shapes - 図形
- * @returns {Promise<{data: object, text: string, sprite: object, result: object}>} 書き出しと読み込みの結果
+ * @returns {Promise<{full: object, data: object, text: string, sprite: object, result: object}>}
+ *   `full`は取り除く前の書き出し、`data`は`source`を取り除いたデータ、ほかは`data`から作ったテキスト・スプライト・読み込みの結果
  */
 async function exportAndRead(shapes) {
-    const data = SpriteSerializer.serialize(shapes);
+    const full = SpriteSerializer.serialize(shapes);
+    const { source: omitted, ...data } = full;
     const text = CodeExporter.toModuleText(data);
     const sprite = await importModuleText(text);
     const result = FileContentReader.deserializeFromText(text);
-    return { data, text, sprite, result };
+    return { full, data, text, sprite, result };
 }
 
 /**
@@ -320,7 +323,7 @@ async function exportAndRead(shapes) {
  * @param {string} where - 失敗時に示す場所
  */
 async function assertFullRoundTrip(shapes, where) {
-    const { data, sprite, result } = await exportAndRead(shapes);
+    const { full, data, sprite, result } = await exportAndRead(shapes);
     assert.equal(result.ok, true, `${where}: 読み込めない`);
     assert.deepStrictEqual(result.skipped, [], `${where}: 読み飛ばしがある`);
     assert.equal(result.shapes.length, shapes.length, `${where}: 図形の数が違う`);
@@ -339,7 +342,7 @@ async function assertFullRoundTrip(shapes, where) {
 
     const again = SpriteSerializer.serialize(result.shapes);
     assertClose(again.bounds, data.bounds, tolerance, `${where}: 書き出し直したbounds`);
-    assert.deepStrictEqual(Object.keys(again), Object.keys(data), `${where}: 書き出し直したキーの並び`);
+    assert.deepStrictEqual(Object.keys(again), Object.keys(full), `${where}: 書き出し直したキーの並び`);
     assertClose(looseEllipseElements(again.elements), looseEllipseElements(data.elements), tolerance, `${where}: 書き出し直したelements`);
 }
 
@@ -501,5 +504,13 @@ describe('スプライトの往復: 書き出しのテキストと引数', () =>
         const result = FileContentReader.deserializeFromText(text);
         assert.equal(result.ok, true);
         assert.equal(JSON.stringify(data), dataBefore);
+
+        const { source: omitted, ...sourceless } = data;
+        const sourcelessBefore = JSON.stringify(sourceless);
+        const sourcelessResult = FileContentReader.deserializeFromText(CodeExporter.toModuleText(sourceless));
+        assert.equal(sourcelessResult.ok, true);
+        assert.equal(JSON.stringify(sourceless), sourcelessBefore);
+        assert.equal(JSON.stringify(data), dataBefore);
+        assert.equal(JSON.stringify(shapes.map((s) => s.toJSON())), shapesBefore);
     });
 });

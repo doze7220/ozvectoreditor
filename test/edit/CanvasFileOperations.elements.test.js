@@ -65,7 +65,17 @@ function sourceItems() {
  * @returns {object} スプライトデータ
  */
 function spriteOf(elements) {
-    return { ...SpriteSerializer.serialize([]), elements };
+    return { ...withoutSource(SpriteSerializer.serialize([])), elements };
+}
+
+/**
+ * スプライトデータから`source`のキーを除いた浅い写しを返す（`source`の無いJSの元にする。キーがあっても無くても同じ結果）。
+ * @param {object} data - スプライトデータ
+ * @returns {object} `source`を除いたスプライトデータ
+ */
+function withoutSource(data) {
+    const { source: omitted, ...rest } = data;
+    return rest;
 }
 
 /**
@@ -176,6 +186,14 @@ function exportedJs() {
 }
 
 /**
+ * 元の絵を書き出したデータから`source`を除いた、`source`の無いJSのテキストを作る（`elements`からの組み立てを確かめる入力）。
+ * @returns {string} JSのテキスト
+ */
+function sourcelessJs() {
+    return jsOf(withoutSource(SpriteSerializer.serialize(sourceItems())));
+}
+
+/**
  * 組み立てた絵を開いたキャンバスに相当する手順を作る（開いて渡されたアイテムを新しいモデルへ入れる）。
  * @param {string} text - 開くJSのテキスト
  * @returns {Promise<object>} 組み立てた絵を持つ手順
@@ -203,7 +221,7 @@ describe('CanvasFileOperations: 新しいJSを開く', () => {
     it('図形が並び、自動の名前・フォルダなし・表示あり・ロックなしで開き、通知が出ない', async (t) => {
         silenceWarn(t);
         const h = setup();
-        const result = await h.ops.openFile({ name: 'new.js', text: exportedJs() });
+        const result = await h.ops.openFile({ name: 'new.js', text: sourcelessJs() });
         assert.equal(result, true);
         assert.equal(h.opened.length, 1);
         assert.equal(h.opened[0].name, 'new.js');
@@ -224,7 +242,7 @@ describe('CanvasFileOperations: 新しいJSを開く', () => {
     it('矩形は4点・4区間の閉じたパスになり、色・太さ・塗りが戻る', async (t) => {
         silenceWarn(t);
         const h = setup();
-        await h.ops.openFile({ name: 'new.js', text: exportedJs() });
+        await h.ops.openFile({ name: 'new.js', text: sourcelessJs() });
         const rect = h.opened[0].items[1].shape.toJSON();
         assert.equal(rect.type, 'path');
         assert.equal(rect.closed, true);
@@ -241,7 +259,7 @@ describe('CanvasFileOperations: 新しいJSのインポート', () => {
         const h = setup();
         const beforeIds = h.model.getShapes().map((s) => s.id);
         const before = shapesJson(h.model.getItems());
-        const result = await h.ops.importFile({ name: 'new.js', text: exportedJs() });
+        const result = await h.ops.importFile({ name: 'new.js', text: sourcelessJs() });
         assert.equal(result, true);
         assert.equal(h.model.getShapes().length, 1 + 6);
         const addedIds = h.model.getShapes().map((s) => s.id).filter((id) => !beforeIds.includes(id));
@@ -262,7 +280,7 @@ describe('CanvasFileOperations: 新しいJSの一部・すべてが読めない�
 
     it('一部が読めない: 開くもインポートも読めた分だけで、partialReadと件数', async (t) => {
         silenceWarn(t);
-        const data = SpriteSerializer.serialize(sourceItems());
+        const data = withoutSource(SpriteSerializer.serialize(sourceItems()));
         const text = jsOf({ ...data, elements: [bad, ...data.elements, { kind: 'polyline', points: 'x' }] });
 
         const opening = setup();
@@ -322,7 +340,7 @@ describe('CanvasFileOperations: 新しいJSの一部・すべてが読めない�
 describe('CanvasFileOperations: 組み立てた図形を開いた後の出力', () => {
     it('作業ファイルの出力→開くで同じ図形が戻る', async (t) => {
         silenceWarn(t);
-        const first = await openedSetup(exportedJs());
+        const first = await openedSetup(sourcelessJs());
         first.ops.exportCanvas();
         const second = setup();
         await second.ops.openFile({ name: 'w.json', text: first.downloads[0].text });
@@ -385,7 +403,7 @@ describe('CanvasFileOperations: 組み立てた図形の編集', () => {
 
     it('色の変更: 組み立てた矩形（パス）の線と塗りの色が変わる', async (t) => {
         silenceWarn(t);
-        const h = await openedSetup(exportedJs());
+        const h = await openedSetup(sourcelessJs());
         const rectShape = h.model.getShapes()[1];
         h.model.setSelection([rectShape.id]);
         assert.equal(h.styleEditor.applyStyle({ strokeColor: '#ff0000', fillColor: '#00ff00' }), true);
