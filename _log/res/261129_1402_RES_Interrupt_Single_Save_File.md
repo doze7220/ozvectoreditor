@@ -341,7 +341,7 @@ REQ手順2の対象の語（`source`、`SpriteSerializer.serialize`、`exportCan
     *   **作業内容** :
         *   本作業の最終固定タスクの1つ目（実装AIによる開発資料の書き換えの明示的な例外）。「開発資料（`PROJECT_ARCHITECTURE.md`）の更新予定」の`PROJECT_ARCHITECTURE.md`の項（1章・2章・3章）と、各タスクで追記された項を反映する。REQの【計画書に必ず含めるべき固定タスク】に挙げられた箇所（2章「作業データファイル」「スプライト（書き出し形式）」の形・`source`の項・エディタで開くときの規則・「2つの版」・エンジンとの約束の(b)(d)、「ファイル名の規則」、3章8.・9.・10.・28.ほか）を漏らさない。直した後、`PROJECT_ARCHITECTURE.md`の中を「作業ファイル」「エンジン用」「`source`」「新しいJS」「今までのJS」「exportCanvas」「downloadText」「toFileName」で検索し、本作業の後の実際と食い違う記述が残っていないことを確かめる（過去のPhaseの経緯として正しい記述は残してよい）。
         *   書き換える前に行末（CRLF／LF）を実測し、保つ。
-*   [ ] タスク8: 開発資料の反映（`_doc/arch/`のうち`16_test.md`以外）
+*   [x] タスク8: 開発資料の反映（`_doc/arch/`のうち`16_test.md`以外）
     *   **対象ファイル** :
         *   `./_doc/arch/01_index_html.md` :（更新）
         *   `./_doc/arch/02_main.md` :（更新）
@@ -428,7 +428,12 @@ REQ手順2の対象の語（`source`、`SpriteSerializer.serialize`、`exportCan
 
 ### タスク8: 開発資料の反映（`_doc/arch/`のうち`16_test.md`以外）
 *   **作業内容** :
-    *   （未記入）
+    *   行末を実測（7ファイルともCRLFのみ・LF単独なし）し、Pythonの完全一致置換（`newline=''`）で直した。直した後も各ファイルの行数・CRLF数は変わらず一致（混在なし）。
+    *   `01_index_html.md`：ボタンの並び（出力は「出力（JS）」（`#canvas-export-sprite`）の1つ・`title`）と、ファイル選択の`title`の文言。`02_main.md`：注入の表から`onExport`→`exportCanvas`を消した（`DevPanel`の`onExport`は別物と注記）。`13_palette.md`：責務（出力（JS）・開く・インポート）と契約（`'unavailable'`でも出力（JS）・インポートは押せる）。
+    *   `14_edit.md`：`CanvasFileOperations`の責務・公開メソッド（`exportCanvas`を消した旨）・依存（出力2種→出力（JS）・`source`が入る旨）・テスト（`export.test.js`・新設`source.test.js`）、`TransformInputEditor.test.js`の「キーは5つ（`source`入り）」。
+    *   `15_io.md`：`DocumentSerializer`の呼び出し元に`SpriteSerializer`を戻し、`collapsed`・`corners`の項の`source`の言い回しを直した。`DocumentFileIO`の責務・公開メソッド（`downloadText`・`toFileName`を消した）・ファイルの種類ごとの知識（書き出しはスプライトのJSの1つ）・テスト。`SpriteSerializer`の責務・`serialize`（5キー・`source`）・import（`DocumentSerializer`）・契約（`SpriteSerializer.source.test.js`）。`CodeExporter`は`HEADER_COMMENT`の記述を足した。`FileContentReader`は`source`の無いJSの位置づけを足した。
+    *   `17_sprite_check.md`：依存（`DocumentSerializer`等が読み込まれる）・「作業データの版」が`5`・`notSprite`の文言。`40_asset_sprite.md`：現行の書き出しも`source`を持つ旨（2本は書き換えない）。
+    *   検索：`作業ファイル`・`エンジン用`・`新しいJS`・`今までのJS`・`exportCanvas`・`downloadText`・`toFileName`は、「なくした」「開く・インポートだけ」の文脈でのみ残る。`16_test.md`・`PROJECT_ARCHITECTURE.md`・コード・テストは未変更（`node --test`は未実行）。
 
 ### タスク9: 開発資料の反映（`_doc/arch/16_test.md`）
 *   **作業内容** :
