@@ -24,7 +24,7 @@ import { DrawElementReader } from './DrawElementReader.js';
  *   | ---------------------- | --------------------------------------------------------------------------- |
  *   | 'notSprite'            | 読み込み不可                                                                |
  *   | 'unsupportedVersion'   | 読み込み不可                                                                |
- *   | 'supported'            | `source`のキーがあれば`DocumentSerializer.deserialize(data.source)`（今までのJS）。無ければ`elements`から組み立てる（新しいJS） |
+ *   | 'supported'            | `source`のキーがあれば`DocumentSerializer.deserialize(data.source)`（`source`入りのJS：本アプリが書き出したJS）。無ければ`elements`から組み立てる（`source`の無いJS：Phase 11-06aから本作業までの間に書き出したJS・ほかが作ったJS） |
  *
  * ■ 規則
  *   - `source`のキーがあれば`source`だけを使い、`elements`・`bounds`は読まない（`null`・不正な値も今までどおり読み込み不可。`elements`から組み立てない）。

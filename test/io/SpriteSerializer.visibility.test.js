@@ -1,5 +1,5 @@
 /**
- * 責務: SpriteSerializer.serializeが、隠れた図形（自分・上のフォルダの表示が切）をelements・boundsから外し、書き出しに名前・フォルダ・ロック・隠した図形の情報（source）を持たないことを、公開APIのみを通して検証する。
+ * 責務: SpriteSerializer.serializeが、隠れた図形（自分・上のフォルダの表示が切）をelements・boundsから外し、`source`には隠した図形・名前・フォルダ・ロックの情報を全部残すことを、公開APIのみを通して検証する。
  * ロックは書き出しに効かないこと、すべて隠れたときの空の出力、版・キーの並び、JS書き出しを通した往復も確かめる。
  */
 import { describe, it } from 'node:test';
@@ -112,12 +112,13 @@ describe('SpriteSerializer.serialize: 表示・ロックの書き出し', () => 
         assert.notDeepEqual(DocumentSerializer.serialize(items), DocumentSerializer.serialize([]));
     });
 
-    it('版は5で、キーはformat・formatVersion・bounds・elementsだけ（sourceのキーが無い）', () => {
+    it('版は5で、キーはformat・formatVersion・bounds・elements・source（この順）', () => {
         const items = makeItems({ folderVisible: false });
         const data = SpriteSerializer.serialize(items);
         assert.equal(data.formatVersion, 5);
         assert.equal(DocumentSerializer.serialize(items).version, 5);
-        assert.deepEqual(Object.keys(data), ['format', 'formatVersion', 'bounds', 'elements']);
+        assert.equal(data.source.version, 5);
+        assert.deepEqual(Object.keys(data), ['format', 'formatVersion', 'bounds', 'elements', 'source']);
     });
 
     it('素の図形の配列は今までどおり全部が出る', () => {
@@ -160,7 +161,7 @@ describe('SpriteSerializer.serialize: 表示・ロックの書き出し', () => 
         assert.equal(result.items[2].visible, false);
     });
 
-    it('書き出したデータ・JSのテキストに、source・名前・フォルダ・ロック・隠した図形の情報が無い', () => {
+    it('書き出したelements・boundsに名前・フォルダ・ロック・隠した図形の情報が無く、それらはsourceにだけ入る', () => {
         const items = makeItems({ folderVisible: false, folderLocked: true, dVisible: false });
         items[1].name = '名前ほげ';
         items[1].locked = true;
@@ -168,21 +169,31 @@ describe('SpriteSerializer.serialize: 表示・ロックの書き出し', () => 
         const moduleText = CodeExporter.toModuleText(data);
         const jsonText = CodeExporter.extractSpriteDataText(moduleText);
         assert.notEqual(jsonText, null);
-        assert.equal(Object.hasOwn(data, 'source'), false);
-        assert.equal(Object.hasOwn(JSON.parse(jsonText), 'source'), false);
+        assert.deepEqual(JSON.parse(jsonText), JSON.parse(JSON.stringify(data)));
+        const drawn = JSON.stringify({ bounds: data.bounds, elements: data.elements }, null, 2);
         for (const word of ['"source"', '名前ほげ', '"name"', '"visible"', '"locked"', '"children"', '"group"', '"shapes"']) {
-            assert.equal(moduleText.includes(word), false, word);
+            assert.equal(drawn.includes(word), false, word);
         }
-        // 隠した図形（a・b・d）だけが持つ色・座標は、テキストに無い
+        // 隠した図形（a・b・d）だけが持つ色・座標は、elements・boundsに無い
         for (const word of ['#111111', '#222222', '#444444', '200', '210']) {
-            assert.equal(moduleText.includes(word), false, word);
+            assert.equal(drawn.includes(word), false, word);
         }
-        assert.equal(moduleText.includes('#333333'), true);
+        assert.equal(drawn.includes('#333333'), true);
+        // それらはsourceにだけ入る
+        const sourceText = JSON.stringify(data.source, null, 2);
+        for (const word of ['名前ほげ', '"locked": true', '"visible": false', '"children"', '#111111', '#222222', '#444444']) {
+            assert.equal(sourceText.includes(word), true, word);
+        }
     });
 
-    it('すべて隠れたときのJSのテキストは、図形0個の書き出しと同じ', () => {
+    it('すべて隠れたときのelements・boundsは図形0個の書き出しと同じで、sourceには隠した図形が入る', () => {
         const items = makeItems({ folderVisible: false, cVisible: false, dVisible: false });
-        assert.equal(CodeExporter.toModuleText(SpriteSerializer.serialize(items)), CodeExporter.toModuleText(SpriteSerializer.serialize([])));
+        const data = SpriteSerializer.serialize(items);
+        const empty = SpriteSerializer.serialize([]);
+        assert.deepEqual(data.elements, empty.elements);
+        assert.deepEqual(data.bounds, empty.bounds);
+        assert.deepEqual(data.source, DocumentSerializer.serialize(items));
+        assert.notDeepEqual(data.source, empty.source);
     });
 
     it('作業データの出力（DocumentSerializer.serialize）は隠した図形も全部持つ', () => {

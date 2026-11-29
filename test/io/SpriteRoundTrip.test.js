@@ -473,15 +473,18 @@ describe('スプライトの往復: 組み立てた図形の編集', () => {
 });
 
 describe('スプライトの往復: 書き出しのテキストと引数', () => {
-    it('書き出したJSのテキストに"source"・"id"・"name"が無い（idや名前を持つ図形でも）', () => {
+    it('書き出したJSのelementsに"id"・"name"が無く、idと名前はsourceにだけ入る（idや名前を持つ図形でも）', () => {
         const shapes = createAll(buildShapeCases());
         const items = shapes.map((shape, index) => ({ kind: ITEM_KIND.SHAPE, shape, name: `名前-${index}` }));
         for (const values of [shapes, items]) {
-            const text = CodeExporter.toModuleText(SpriteSerializer.serialize(values));
-            for (const key of ['"source"', '"id"', '"name"']) {
-                assert.ok(!text.includes(key), `${key}が含まれている`);
+            const data = SpriteSerializer.serialize(values);
+            const drawn = JSON.stringify(data.elements);
+            for (const key of ['"id"', '"name"']) {
+                assert.ok(!drawn.includes(key), `${key}がelementsに含まれている`);
             }
         }
+        const named = SpriteSerializer.serialize(items);
+        assert.deepEqual(named.source.shapes.map((entry) => entry.name), items.map((_, index) => `名前-${index}`));
     });
 
     it('書き出し・テキスト化・読み込み・組み立てが、引数を書き換えない', () => {

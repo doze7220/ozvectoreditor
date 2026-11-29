@@ -276,7 +276,7 @@ REQ手順2の対象の語（`source`、`SpriteSerializer.serialize`、`exportCan
         *   「要件6: 直すテストの一覧」の「タスク」の列が1の行だけを直す。期待値は変えない。
         *   **このタスクで直したテストは、要件1の変更（タスク2）の前でも後でも同じ観点のまま合格する形にする**（`source`のキーがあっても無くても同じ結果になる取り除き方）。
         *   `CanvasFileOperations.elements.test.js`の`exportedJs()`は消さない（タスク2で直す3件が使う）。足す補助関数`withoutSource`・`sourcelessJs`にJSDocを書く。
-*   [ ] タスク2: 書き出したJSに`source`を入れ直す（`SpriteSerializer`）と、それに伴うテストの直し
+*   [x] タスク2: 書き出したJSに`source`を入れ直す（`SpriteSerializer`）と、それに伴うテストの直し
     *   **対象ファイル** :
         *   `./js/io/SpriteSerializer.js` :（更新）
         *   `./js/io/CodeExporter.js` :（更新。`HEADER_COMMENT`の1行のみ）
@@ -378,7 +378,10 @@ REQ手順2の対象の語（`source`、`SpriteSerializer.serialize`、`exportCan
 
 ### タスク2: 書き出したJSに`source`を入れ直す（`SpriteSerializer`）と、それに伴うテストの直し
 *   **作業内容** :
-    *   （未記入）
+    *   `js/io/SpriteSerializer.js`：`import { DocumentSerializer } from './DocumentSerializer.js';`を足し、`serialize`の戻り値の`elements`の後に`source: DocumentSerializer.serialize(values)`を足した。責務定義・`SPRITE_FORMAT_VERSION`のJSDoc（版5のまま`source`を入れ直した旨）・typedef`SpriteData`（`source`）・`checkFormat`のJSDoc・`serialize`のJSDocを直した。
+    *   `js/io/CodeExporter.js`：`HEADER_COMMENT`の2行目を「format・formatVersion・bounds・elements・source」にした（1行のみ）。`js/io/FileContentReader.js`：クラスJSDocの判別の表の呼び分けを「`source`入りのJS」「`source`の無いJS」に直した（JSDocのみ）。
+    *   テスト（要件6の「タスク」列が2の行）：`SpriteSerializer.test.js`（2件＋責務定義）、`SpriteSerializer.items.test.js`（2件＋責務定義）、`SpriteSerializer.visibility.test.js`（キー・「elements・boundsには無くsourceにだけ入る」・「すべて隠れたとき」の3件＋責務定義）、`SpriteSerializer.compound.test.js`（1件。`DocumentSerializer`のimportを足した）、`CodeExporter.test.js`（キー5つ）、`TransformInputEditor.test.js`（キーに`source`・`sprite.source`が`work`と等しい）、`SpriteRoundTrip.test.js`（「"id"・"name"」の1件。題を直し、`elements`に無く`source`の`shapes`が名前`名前-n`を持つことを確かめる）、`CanvasFileOperations.elements.test.js`（出力（JS）の中身・組み立てた図形の出力（JS）・source入りのJSの書き出し直しの3件＋`describe`の題＋責務定義）。「作業ファイルの出力→開く」・偽物`downloadText`はタスク5のため未変更。
+    *   `node --test`：事前（製品コードのみ変更後）は計画どおり14件が落ち、直した後は4199件、pass 4199、fail 0。
 
 ### タスク3: `source`の新しいテスト
 *   **作業内容** :
@@ -419,6 +422,7 @@ REQ手順2の対象の語（`source`、`SpriteSerializer.serialize`、`exportCan
 * **タスク4の終わりから5の終わりまで**：`CanvasPalette.js`と`CanvasFileOperations.js`のtypedef`FileNotice`が一時的に食い違う（`exportFailed`の有無）。`exportCanvas`は呼び出し元が無いため画面の働きには影響しない。
 * **テストプレイの0.（準備）**：作業ファイル（`.ozve.json`）は本作業の後は出力できないため、実装（タスク4・5）が入る前の画面で用意しておく必要がある。間に合わなければ、手元にある前の作業ファイル・Phase 11-06a以降に書き出したJSで代えてよい。
 * **テストプレイの2.の`"source"`の位置**：REQの確認項目は「末尾近くに`"source"`がある」だが、実コードでは`const spriteData = { … }`の中の`"elements"`の後ろにあり、その後に描く処理（`function draw`など）が続くため、ファイルの末尾近くではない。確認項目はこの実際に合わせて書いた。
+* **タスク2の実施メモ**：「source入りのJSを開いて書き出し直す」テストで、開いて返るフォルダのアイテムは`id`を持たず、モデルへ入れると`group-1`等のidが付くため、書き出し直した`source.shapes`は`shapesJson(opened)`ではなく`shapesJson(reopened.model.getItems())`と比べた（RES要件6の「`shapesJson(opened)`と同じJSON」からの変更。観点は同じ）。
 * **ファイル名の`_`**：名前の頭に`_`を付けたキャンバスは、出力（JS）→開くで`_`が外れる（REQで許容済み）。作業ファイルの出力が無くなったため、頭の`_`を保つ保存ファイルは無くなる（ブラウザ内の保存には残る）。
 * **JSの大きさ**：書き出したJSは`source`の分だけ大きくなる（REQ・連絡票で既知。今回は軽量版を作らない）。
 

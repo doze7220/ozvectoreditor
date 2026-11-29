@@ -1,5 +1,5 @@
 /**
- * 責務: SpriteSerializerが組み立てるスプライトデータ（描画要素・外枠・JSON文字列化）の中身を、公開APIのみを通して検証する。
+ * 責務: SpriteSerializerが組み立てるスプライトデータ（描画要素・外枠・source・JSON文字列化）の中身を、公開APIのみを通して検証する。
  * 拡大縮小（createTransformed）した全図形の種類の書き出し（描画要素・外枠）も含む。
  */
 import { describe, it } from 'node:test';
@@ -54,12 +54,12 @@ function makeCurve(points) {
 describe('SpriteSerializer.serialize: 描画要素', () => {
     it('キーの順と識別子・版を持ち、最上位にversionを持たない', () => {
         const data = SpriteSerializer.serialize([withId(new Line(0, 0, 10, 10), 'a')]);
-        assert.deepEqual(Object.keys(data), ['format', 'formatVersion', 'bounds', 'elements']);
+        assert.deepEqual(Object.keys(data), ['format', 'formatVersion', 'bounds', 'elements', 'source']);
         assert.equal(data.format, 'oz-vector-editor-sprite');
         assert.equal(data.formatVersion, 5);
         assert.equal('version' in data, false);
-        assert.equal(Object.hasOwn(data, 'source'), false);
         const work = DocumentSerializer.serialize([withId(new Line(0, 0, 10, 10), 'a')]);
+        assert.deepEqual(data.source, work);
         assert.equal(work.version, 5);
         assert.equal(work.format, 'oz-vector-editor');
     });
@@ -132,12 +132,12 @@ describe('SpriteSerializer.serialize: 描画要素', () => {
 });
 
 describe('SpriteSerializer.serialize: 外枠', () => {
-    it('図形0個は elements: []・bounds: null', () => {
+    it('図形0個は elements: []・bounds: null・sourceは図形0個の作業データ', () => {
         const data = SpriteSerializer.serialize([]);
         assert.deepEqual(data.elements, []);
         assert.equal(data.bounds, null);
         assert.deepEqual(DocumentSerializer.serialize([]), { format: 'oz-vector-editor', version: 5, shapes: [] });
-        assert.equal(Object.hasOwn(data, 'source'), false);
+        assert.deepEqual(data.source, { format: 'oz-vector-editor', version: 5, shapes: [] });
     });
 
     it('線は線の太さの半分だけ広がる', () => {

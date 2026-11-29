@@ -1,5 +1,5 @@
 /**
- * 責務: `source`の無いJS（新しいJS）の開く・インポート・出力が、CanvasFileOperationsの手順として成り立つことと、組み立てた図形が編集できることを検証する。
+ * 責務: `source`の無いJS（Phase 11-06aから本作業までの間に書き出したJS・ほかが作ったJS）の開く・インポートと、組み立てた図形の出力（JS）・編集が、CanvasFileOperationsの手順として成り立つことを検証する。
  * 実物のVectorModel・ShapeInserter・HistoryManager・SnapshotAdapter・PathJoiner・ShapeStyleEditor・PathCornerEditorを組み合わせ、ダウンロード・キャンバス管理だけ偽物にする。公開APIだけを通す。
  */
 import { describe, it } from 'node:test';
@@ -204,16 +204,22 @@ async function openedSetup(text) {
     return setup(h.opened[0].items);
 }
 
-describe('CanvasFileOperations: 新しいJS（sourceなし）の出力', () => {
-    it('出力（エンジン用）のテキストにsource・名前・フォルダ・隠した図形が無い', () => {
+describe('CanvasFileOperations: 出力（JS）の中身', () => {
+    it('出力（JS）のテキストはsource入りで、elementsには名前・フォルダ・隠した図形が無い', () => {
         const text = exportedJs();
-        assert.equal(text.includes('"source"'), false);
-        assert.equal(text.includes('"id"'), false);
+        const data = JSON.parse(CodeExporter.extractSpriteDataText(text));
+        assert.equal(Object.hasOwn(data, 'source'), true);
+        assert.deepEqual(
+            data.source.shapes.map((entry) => entry.name),
+            DocumentSerializer.serialize(sourceItems()).shapes.map((entry) => entry.name),
+        );
+        const drawn = JSON.stringify({ bounds: data.bounds, elements: data.elements });
+        assert.equal(drawn.includes('"id"'), false);
         for (const word of ['フォルダF', '線A', '矩形B', 'かくれ', '丸', '弧', '三角', '折れ線', '"children"', '"group"']) {
-            assert.equal(text.includes(word), false, word);
+            assert.equal(drawn.includes(word), false, word);
         }
-        assert.equal(text.includes('#bb0003'), false, '隠した図形の色');
-        assert.equal(text.includes('#0000cc'), true, 'ロックした図形は出る');
+        assert.equal(drawn.includes('#bb0003'), false, '隠した図形の色');
+        assert.equal(drawn.includes('#0000cc'), true, 'ロックした図形は出る');
     });
 });
 
@@ -347,17 +353,19 @@ describe('CanvasFileOperations: 組み立てた図形を開いた後の出力', 
         assert.equal(shapesJson(second.opened[0].items), shapesJson(first.model.getItems()));
     });
 
-    it('もう一度のエンジン用の出力が同じ見た目（描画要素・外枠が同じ）', async (t) => {
+    it('組み立てた図形の出力（JS）が同じ見た目（描画要素・外枠が同じ）で、sourceが入る', async (t) => {
         silenceWarn(t);
-        const text = exportedJs();
+        const text = sourcelessJs();
+        const original = JSON.parse(CodeExporter.extractSpriteDataText(text));
         const first = await openedSetup(text);
         first.ops.exportSprite();
-        const again = first.downloads[0].text;
-        assert.equal(again.includes('"source"'), false);
-        assert.equal(again, text);
+        const again = JSON.parse(CodeExporter.extractSpriteDataText(first.downloads[0].text));
+        assert.deepEqual(again.elements, original.elements);
+        assert.deepEqual(again.bounds, original.bounds);
+        assert.deepEqual(again.source, DocumentSerializer.serialize(first.model.getItems()));
     });
 
-    it('今までのJS（source入り）を開いて書き出し直すとsourceが無く、フォルダ・名前は戻っていた', async (t) => {
+    it('source入りのJSを開いて書き出し直してもsource入りで、フォルダ・名前・隠した図形が戻る', async (t) => {
         silenceWarn(t);
         const items = sourceItems();
         const legacy = jsOf({ ...SpriteSerializer.serialize(items), source: DocumentSerializer.serialize(items) });
@@ -372,11 +380,11 @@ describe('CanvasFileOperations: 組み立てた図形を開いた後の出力', 
 
         const reopened = setup(opened);
         reopened.ops.exportSprite();
-        const rewritten = reopened.downloads[0].text;
-        assert.equal(rewritten.includes('"source"'), false);
-        assert.equal(rewritten.includes('フォルダF'), false);
-        assert.equal(rewritten.includes('#bb0003'), false);
-        assert.equal(rewritten, exportedJs());
+        const rewritten = JSON.parse(CodeExporter.extractSpriteDataText(reopened.downloads[0].text));
+        const expected = JSON.parse(CodeExporter.extractSpriteDataText(sourcelessJs()));
+        assert.equal(JSON.stringify(rewritten.source.shapes), shapesJson(reopened.model.getItems()));
+        assert.deepEqual(rewritten.elements, expected.elements);
+        assert.deepEqual(rewritten.bounds, expected.bounds);
     });
 });
 

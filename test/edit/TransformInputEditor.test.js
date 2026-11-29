@@ -375,9 +375,10 @@ test('保存・書き出し：変形した図形が作業データで往復し�
     assert.deepEqual(restored.shapes.map((s) => s.toJSON()), shapes.map((s) => s.toJSON()));
 
     const sprite = SpriteSerializer.serialize(shapes);
-    assert.deepEqual(Object.keys(sprite).sort(), ['bounds', 'elements', 'format', 'formatVersion']);
+    assert.deepEqual(Object.keys(sprite).sort(), ['bounds', 'elements', 'format', 'formatVersion', 'source']);
     assert.equal(sprite.formatVersion, 5);
     const work = DocumentSerializer.serialize(shapes);
+    assert.deepEqual(sprite.source, work);
     assert.equal(work.version, 5);
     assert.deepEqual(Object.keys(work).sort(), ['format', 'shapes', 'version']);
     const text = JSON.stringify(sprite);

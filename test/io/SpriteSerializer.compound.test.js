@@ -4,6 +4,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { SpriteSerializer } from '../../js/io/SpriteSerializer.js';
+import { DocumentSerializer } from '../../js/io/DocumentSerializer.js';
 import { Line } from '../../js/shapes/Line.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
@@ -140,9 +141,16 @@ describe('SpriteSerializer 複合パス（compoundPath）', () => {
     it('普通のフォルダの中の図形は今までどおり図形ごとの要素', () => {
         const a = rect(0, 100);
         const b = rect(10, 90, '#00ff00');
-        const plain = SpriteSerializer.serialize([g('c', [s(a), s(b)])]);
+        const folderItems = [g('c', [s(a), s(b)])];
+        const flatItems = [s(a), s(b)];
+        const plain = SpriteSerializer.serialize(folderItems);
         assert.deepEqual(plain.elements, [a.toDrawElement(), b.toDrawElement()]);
-        assert.deepEqual(plain, SpriteSerializer.serialize([s(a), s(b)]));
+        const flat = SpriteSerializer.serialize(flatItems);
+        const { source: plainSource, ...plainRest } = plain;
+        const { source: flatSource, ...flatRest } = flat;
+        assert.deepEqual(plainRest, flatRest);
+        assert.deepEqual(plainSource, DocumentSerializer.serialize(folderItems));
+        assert.deepEqual(flatSource, DocumentSerializer.serialize(flatItems));
     });
 
     it('boundsは輪郭すべての和に一番下の太さの半分を足す（線なしは広げない）', () => {
