@@ -115,6 +115,12 @@ describe('SpriteCheckInspector.summarize', () => {
         });
     });
 
+    it('書き出したデータ（SpriteSerializer.serializeの戻り値そのもの）の sourceVersion は作業データの版（5）', () => {
+        const data = makeSpriteData();
+        assert.equal(Object.hasOwn(data, 'source'), true);
+        assert.equal(SpriteCheckInspector.summarize(data).sourceVersion, 5);
+    });
+
     it('図形0個は bounds が none・要素数0、sourceが無い／versionが無い場合は sourceVersion が null', () => {
         const empty = SpriteCheckInspector.summarize(SpriteSerializer.serialize([]));
         assert.deepStrictEqual(empty.bounds, { state: 'none' });

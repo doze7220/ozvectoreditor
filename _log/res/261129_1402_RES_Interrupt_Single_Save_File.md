@@ -293,7 +293,7 @@ REQ手順2の対象の語（`source`、`SpriteSerializer.serialize`、`exportCan
         *   「要件1」のとおり`serialize`に`source`を足し、`SpriteSerializer.js`の責務定義・JSDoc・typedef、`CodeExporter`の`HEADER_COMMENT`、`FileContentReader`のJSDocの判別の表を直す。`DocumentSerializer`・`DrawElementReader`・`CanvasFileOperations`は変えない。
         *   「要件6: 直すテストの一覧」の「タスク」の列が2の行を直す（計画時の確かめでは、タスク1の後に要件1だけを当てると落ちるのはこの14件）。
         *   `node --test`の全件合格を確かめる。
-*   [ ] タスク3: `source`の新しいテスト
+*   [x] タスク3: `source`の新しいテスト
     *   **対象ファイル** :
         *   `./test/io/SpriteSerializer.source.test.js` :（新規）
         *   `./test/edit/CanvasFileOperations.source.test.js` :（新規）
@@ -385,7 +385,10 @@ REQ手順2の対象の語（`source`、`SpriteSerializer.serialize`、`exportCan
 
 ### タスク3: `source`の新しいテスト
 *   **作業内容** :
-    *   （未記入）
+    *   `test/io/SpriteSerializer.source.test.js`（新規・8件）：入れ子・閉じたフォルダ・複合パス・隠した図形とフォルダ・ロック・名前・各種図形（開いた曲線の区間＋角の点`corners`）の元の絵で、キー5つの順、`source`＝`DocumentSerializer.serialize(items)`と各属性の保持、すべて隠れたとき、図形0個、素の図形の配列、引数・戻り値`source`の非破壊と別オブジェクト、LF／CRLFのJSを`FileContentReader.deserializeFromText`で読んで`source`と等しいこと、を確かめる。
+    *   `test/edit/CanvasFileOperations.source.test.js`（新規・4件）：実物＋偽物`fileIO`（4メソッドのみ）で、source入りJSを開く／インポート（フォルダごと・選択・通知なし・取り消し1回・やり直し）、`source`を除いたJSと作業ファイル（`DocumentSerializer.serializeToString`）を開いて`exportSprite()`すると`source`入りで開いたモデルの作業データと等しいことを確かめる。
+    *   `test/check/SpriteCheckInspector.test.js`：`summarize`の`describe`へ「書き出したデータの`sourceVersion`は5」の1件を足した（既存は変更なし）。
+    *   製品コード未変更。`node --test`：4212件、pass 4212、fail 0。
 
 ### タスク4: 画面の出力のボタンを1つにし、文言を直す
 *   **作業内容** :
@@ -423,6 +426,7 @@ REQ手順2の対象の語（`source`、`SpriteSerializer.serialize`、`exportCan
 * **テストプレイの0.（準備）**：作業ファイル（`.ozve.json`）は本作業の後は出力できないため、実装（タスク4・5）が入る前の画面で用意しておく必要がある。間に合わなければ、手元にある前の作業ファイル・Phase 11-06a以降に書き出したJSで代えてよい。
 * **テストプレイの2.の`"source"`の位置**：REQの確認項目は「末尾近くに`"source"`がある」だが、実コードでは`const spriteData = { … }`の中の`"elements"`の後ろにあり、その後に描く処理（`function draw`など）が続くため、ファイルの末尾近くではない。確認項目はこの実際に合わせて書いた。
 * **タスク2の実施メモ**：「source入りのJSを開いて書き出し直す」テストで、開いて返るフォルダのアイテムは`id`を持たず、モデルへ入れると`group-1`等のidが付くため、書き出し直した`source.shapes`は`shapesJson(opened)`ではなく`shapesJson(reopened.model.getItems())`と比べた（RES要件6の「`shapesJson(opened)`と同じJSON」からの変更。観点は同じ）。
+* **タスク3の実施メモ**：インポートで入るアイテムは`id`が振り直される（`group-N`・`shape-N`）ため、取り込み後と元のモデルの比較は`"id"`の値を除いて行った（観点は同じ）。開く側（`openFile`）は`id`を持たないアイテムが返るため、そのまま`shapesJson`で等しい。`SpriteSerializer.source.test.js`のパスの曲線は`new Path(..., 'smooth', [false, true, false, false])`（`corners`が1つ以上あるときだけ`toJSON`に出るため）。
 * **ファイル名の`_`**：名前の頭に`_`を付けたキャンバスは、出力（JS）→開くで`_`が外れる（REQで許容済み）。作業ファイルの出力が無くなったため、頭の`_`を保つ保存ファイルは無くなる（ブラウザ内の保存には残る）。
 * **JSの大きさ**：書き出したJSは`source`の分だけ大きくなる（REQ・連絡票で既知。今回は軽量版を作らない）。
 
