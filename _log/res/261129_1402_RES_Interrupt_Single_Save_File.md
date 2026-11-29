@@ -328,7 +328,7 @@ REQ手順2の対象の語（`source`、`SpriteSerializer.serialize`、`exportCan
         *   「要件6: 直すテストの一覧」の「タスク」の列が5の行を直す。
         *   `DocumentFileIO.js`の`#toBaseName`の引数`stripLeadingUnderscores`をなくし、JSDoc・定数`LEADING_UNDERSCORES_AND_SPACES`のJSDocを直す（「要件2」の`DocumentFileIO.js`の項）。`DocumentFileIO.test.js`の`toSpriteModuleFileName`・`toCanvasName`の既存のテストは変えない（「変えないテストの一覧」）。
         *   終わりに、`js/`・`index.html`・`test/`に`exportCanvas`・`downloadText`・`toFileName`・`stripLeadingUnderscores`・定数`FILE_EXTENSION`（語の境界で検索し、`FILE_EXTENSION_PATTERN`を除く）・`FILE_MIME_TYPE`・`exportFailed`（`spriteExportFailed`を除く）・`canvas-export"`・パレットの`onExport`（`DevPanel`の`onExport`を除く）が残っていないことを検索で確かめる。
-*   [ ] タスク6: 洗い出しの表の全行の確かめ
+*   [x] タスク6: 洗い出しの表の全行の確かめ
     *   **対象ファイル** :
         *   `./_log/res/261129_1402_RES_Interrupt_Single_Save_File.md` :（4章の記入のみ）
     *   **作業内容** :
@@ -407,7 +407,14 @@ REQ手順2の対象の語（`source`、`SpriteSerializer.serialize`、`exportCan
 
 ### タスク6: 洗い出しの表の全行の確かめ
 *   **作業内容** :
-    *   （未記入）
+    *   コードは変えず、`git diff b8f1034 HEAD`と検索で表の全行を確かめた。食い違いなし。
+    *   変える：`SpriteSerializer.serialize`の`source`・責務定義・JSDoc・typedef、`CodeExporter`の`HEADER_COMMENT`、`FileContentReader`のJSDocのみ（コード不変）、`main.js`・`CanvasPalette.js`・`index.html`・`SpriteCheckPage.notSprite`の文言は表のとおり。
+    *   消す：`exportCanvas`・`exportFailed`・`downloadText`・`toFileName`・`FILE_EXTENSION`・`FILE_MIME_TYPE`・`#canvas-export`・パレットの`onExport`は`js/`・`index.html`・`sprite-check.html`の検索で残りなし（`main.js`1201行・`DevPanel.js`の`onExport`は`DevPanel`のもので変えない行）。`#toBaseName(canvasName)`は引数なし・先頭`_`と空白を常に除く形。
+    *   変えない：`DocumentSerializer`・`DrawElementReader`・`SpriteCheckInspector`・`sprite-check.html`・`asset/`・`DevPanel`・`main.js`の`onExportSprite`・`#canvas-export-sprite`のid・`toCanvasName`・`FILE_EXTENSION_PATTERN`・残りの定数は差分なし（`js/edit/`の差分は`CanvasFileOperations.js`のみ）。
+    *   文言：「出力（作業ファイル）」「出力（エンジン用）」「エンジン用」は`js/`・`index.html`・`sprite-check.html`に残りなし。「作業ファイル」は`index.html`の「開く」「インポート」の`title`・`SpriteCheckPage`の`notSprite`・`CanvasPalette`の`readFailed`の「開く・インポートで読む」意味だけ。
+    *   テスト：`git diff --name-status`で変わったテストは、すべて要件6の「直すテスト」「足すテスト」のファイル（タスク1〜5の対象ファイル）だけ。ほかのテストファイルに差分なし。
+    *   責務定義（3行以内）：変えた・足した`.js`（`SpriteSerializer`・`DocumentFileIO`・`CanvasFileOperations`・`CanvasPalette`・新設テスト3本）はいずれも2〜3行以内。足した・変えた関数のJSDocに漏れなし。
+    *   `node --test`：4214件、pass 4214、fail 0。
 
 ### タスク7: 開発資料の反映（`PROJECT_ARCHITECTURE.md`）
 *   **作業内容** :
