@@ -1,19 +1,7 @@
 /**
- * 責務：作業データファイルとスプライトのJSのブラウザ内での読み書き（Blobのダウンロード・Fileの読み取り・ファイル名とキャンバス名の変換）を担う。
- * 中身は解釈しない（文字列として受け渡す）。
+ * 責務：作業データファイル・スプライトのJSのブラウザ内での読み取り（Fileの読み取り）と、スプライトのJSのダウンロード（Blob）、
+ * ファイル名とキャンバス名の変換を担う。中身は解釈しない（文字列として受け渡す）。
  */
-
-/**
- * 作業データファイルの拡張子。
- * @type {string}
- */
-const FILE_EXTENSION = '.ozve.json';
-
-/**
- * 作業データファイルのBlobのMIMEタイプ。
- * @type {string}
- */
-const FILE_MIME_TYPE = 'application/json';
 
 /**
  * スプライトのJS（ESモジュール）の拡張子。
@@ -54,7 +42,7 @@ const INVALID_FILE_NAME_CHARS = /[\\/:*?"<>|\p{Cc}]/gu;
 const TRAILING_DOTS_AND_SPACES = /[.\s]+$/u;
 
 /**
- * 先頭の`_`と空白の正規表現（スプライトのファイル名のみで使う）。
+ * 先頭の`_`と空白の正規表現（スプライトのJSのファイル名で除く）。
  * @type {RegExp}
  */
 const LEADING_UNDERSCORES_AND_SPACES = /^[_\s]+/u;
@@ -69,25 +57,14 @@ const FILE_EXTENSION_PATTERN = /(?:\.ozve)?\.json$|\.js$/i;
 /**
  * 作業データファイルとスプライトのファイルの読み書きを担うクラス。
  *
- * 作業データファイルとは、作業データ形式のJSON文字列を内容とするファイル（既定の拡張子`.ozve.json`）である。
+ * 作業データファイルは、開く・インポートで読み取るだけで、本アプリは書き出さない（既定の拡張子`.ozve.json`。従来の`.json`も読む）。
  * スプライトのファイルとは、スプライトのJS（`<名前>.js`）である。
- * ファイルの種類ごとの拡張子・MIMEタイプ・ファイル名の規則は本クラスが唯一の定義箇所である。
+ * スプライトのJSの拡張子（`.js`）・MIMEタイプ（`text/javascript`）・ファイル名の規則は本クラスが唯一の定義箇所である。
  * ファイルを開くときにキャンバス名から除く拡張子（`.ozve.json`・`.json`・`.js`）も本クラスが定める。
  * 本クラスは作業データ・スプライトの形式・版・図形の知識を持たず、状態も持たない。
  * 例外・rejectは捕捉しない。呼び出し側で捕捉すること。
  */
 export class DocumentFileIO {
-    /**
-     * テキストを作業データファイル（`<名前>.ozve.json`）としてダウンロードする。
-     *
-     * @param {string} text ファイルの内容（作業データ形式のJSON文字列。解釈しない）
-     * @param {string} canvasName キャンバス名（ファイル名へ`toFileName`で変換する）
-     * @returns {void}
-     */
-    downloadText(text, canvasName) {
-        this.#downloadBlob(text, this.toFileName(canvasName), FILE_MIME_TYPE);
-    }
-
     /**
      * テキストをスプライトのJS（`<名前>.js`）としてダウンロードする。
      *
@@ -121,34 +98,22 @@ export class DocumentFileIO {
     }
 
     /**
-     * キャンバス名を作業データファイルのファイル名へ変換する。
+     * キャンバス名をスプライトのJSのファイル名（`<名前>.js`）へ変換する。
      *
      * 規則：
      *   1. `\ / : * ? " < > |`と制御文字を`_`へ置換する。
      *   2. 前後の空白を除き、末尾のピリオドと空白を除く。
-     *   3. 結果が空なら既定の名前`無題`とする（連番は付けない）。
-     *   4. 末尾に`.ozve.json`を付ける（先頭の`_`は除かない）。
-     * 開くときは`toCanvasName`が末尾の`.ozve.json`を1回だけ除くため、往復で名前が変わらない
-     * （例：`a` → `a.ozve.json` → `a`、`a.json` → `a.json.ozve.json` → `a.json`、`a.ozve.json` → `a.ozve.json.ozve.json` → `a.ozve.json`）。
-     *
-     * @param {string} canvasName キャンバス名
-     * @returns {string} ファイル名（拡張子`.ozve.json`を含む）
-     */
-    toFileName(canvasName) {
-        return this.#toBaseName(canvasName, false) + FILE_EXTENSION;
-    }
-
-    /**
-     * キャンバス名をスプライトのJSのファイル名（`<名前>.js`）へ変換する。
-     *
-     * 規則は`toFileName`の1〜3に加え、前後の空白・末尾のピリオドを除いた後に先頭の`_`と空白をすべて除く
-     * （組み立て用のJSは名前の頭に`_`を付け、パーツのJSは付けないため）。除いた結果が空なら`無題`。
+     *   3. 先頭の`_`と空白をすべて除く（組み立て用のJSは名前の頭に`_`を付け、パーツのJSは付けないため）。
+     *   4. 結果が空なら既定の名前`無題`とする（連番は付けない）。
+     *   5. 末尾に`.js`を付ける。
+     * 開くときは`toCanvasName`が末尾の`.js`を1回だけ除くため、先頭の`_`・空白・使えない文字・末尾のピリオドを含まない名前は
+     * 往復で変わらない（例：`a.json` → `a.json.js` → `a.json`）。
      *
      * @param {string} canvasName キャンバス名
      * @returns {string} ファイル名（拡張子`.js`を含む）
      */
     toSpriteModuleFileName(canvasName) {
-        return this.#toBaseName(canvasName, true) + SPRITE_MODULE_EXTENSION;
+        return this.#toBaseName(canvasName) + SPRITE_MODULE_EXTENSION;
     }
 
     /**
@@ -168,7 +133,7 @@ export class DocumentFileIO {
     }
 
     /**
-     * Blobを作成して`<a download>`でダウンロードする（2つのダウンロード（作業データファイル・スプライトのJS）の共通の手順）。
+     * Blobを作成して`<a download>`でダウンロードする（スプライトのJSのダウンロードの手順）。
      *
      * 手順：Blobを作成しオブジェクトURLを得る → 非表示の`<a download>`を`document.body`へ追加して`click()` → 削除。
      * オブジェクトURLの解放は`try/finally`で必ず予約し、`OBJECT_URL_REVOKE_DELAY_MS`（10秒）後に行う。
@@ -200,21 +165,18 @@ export class DocumentFileIO {
     }
 
     /**
-     * キャンバス名からファイル名の拡張子を除いた部分を求める（ファイル名の共通の手順）。
+     * キャンバス名からスプライトのJSのファイル名の拡張子を除いた部分を求める（スプライトのJSのファイル名の手順）。
      *
      * @param {string} canvasName キャンバス名（文字列以外は空として扱う）
-     * @param {boolean} stripLeadingUnderscores trueなら先頭の`_`と空白をすべて除く（スプライト用）
      * @returns {string} ファイル名の拡張子を除いた部分（空なら既定の`無題`）
      */
-    #toBaseName(canvasName, stripLeadingUnderscores) {
+    #toBaseName(canvasName) {
         const source = typeof canvasName === 'string' ? canvasName : '';
-        let base = source
+        const base = source
             .replace(INVALID_FILE_NAME_CHARS, '_')
             .trim()
-            .replace(TRAILING_DOTS_AND_SPACES, '');
-        if (stripLeadingUnderscores) {
-            base = base.replace(LEADING_UNDERSCORES_AND_SPACES, '');
-        }
+            .replace(TRAILING_DOTS_AND_SPACES, '')
+            .replace(LEADING_UNDERSCORES_AND_SPACES, '');
         return base || DEFAULT_FILE_BASE_NAME;
     }
 }

@@ -51,10 +51,6 @@ function createHarness() {
          * @returns {string} 識別できる変換結果
          */
         toCanvasName: (name) => `canvas:${name}`,
-        /**
-         * @returns {void}
-         */
-        downloadText: () => {},
     };
     const canvasLibrary = {
         /**

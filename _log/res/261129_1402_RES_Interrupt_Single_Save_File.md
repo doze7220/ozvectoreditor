@@ -314,7 +314,7 @@ REQ手順2の対象の語（`source`、`SpriteSerializer.serialize`、`exportCan
         *   「要件2」の`index.html`・`CanvasPalette.js`・`main.js`・`SpriteCheckPage.js`の項のとおりに直す（文言はそのまま使う）。`CanvasFileOperations.js`・`DocumentFileIO.js`はこのタスクでは変えない（タスク5）。
         *   「要件6: 足すテスト」の「パレットのテストの作り方」のとおり`test/palette/CanvasPalette.test.js`を作る。
         *   `globalThis`への代入の例外が1ファイル増えることを「開発資料の更新予定」の`16_test.md`の項に書いてあることを確かめる（無ければ追記）。
-*   [ ] タスク5: 作業ファイルの出力の手順を消す（`CanvasFileOperations`・`DocumentFileIO`）
+*   [x] タスク5: 作業ファイルの出力の手順を消す（`CanvasFileOperations`・`DocumentFileIO`）
     *   **対象ファイル** :
         *   `./js/edit/CanvasFileOperations.js` :（更新）
         *   `./js/io/DocumentFileIO.js` :（更新）
@@ -400,7 +400,10 @@ REQ手順2の対象の語（`source`、`SpriteSerializer.serialize`、`exportCan
 
 ### タスク5: 作業ファイルの出力の手順を消す（`CanvasFileOperations`・`DocumentFileIO`）
 *   **作業内容** :
-    *   （未記入）
+    *   `CanvasFileOperations.js`：`exportCanvas`・typedef`FileNotice`の`'exportFailed'`・`#fileIO`の`downloadText`を消し、責務定義・クラスJSDoc（受理条件・「■ 出力（JS）」・解除条件・失敗で止めない）・`exportSprite`のJSDocと`console.warn`・`deps.fileIO`の説明を「出力（JS）」の趣旨へ直した。
+    *   `DocumentFileIO.js`：`downloadText`・`toFileName`・定数`FILE_EXTENSION`・`FILE_MIME_TYPE`を消した。`#toBaseName`の引数`stripLeadingUnderscores`をなくし1つの式にした（結果は同じ）。責務定義・クラスJSDoc・`toSpriteModuleFileName`のJSDoc（規則の書き下し）・`#downloadBlob`・`LEADING_UNDERSCORES_AND_SPACES`のJSDocを直した。
+    *   テスト：`export.test.js`は`exportCanvas`の5件を消し「出力は1つ：exportCanvasは無い」を足し、偽物・責務定義を直した。`items.test.js`は2件を出力（JS）・作業ファイルの2入力で同じ期待を確かめる形にし、取り消しの入力を出力（JS）にした。`elements.test.js`は題・出力を`exportSprite`・`w.js`に直した。`CanvasFileOperations.test.js`は偽物の`downloadText`のみ消した。`DocumentFileIO.test.js`は`toFileName`の`describe`を消し、共通の観点（使えない文字・制御文字・末尾のピリオドと空白・`'  ..'`・`null`）を`toSpriteModuleFileName`へ移し、往復の`describe`を`toSpriteModuleFileName → toCanvasName`にした。
+    *   `node --test`：4214件、pass 4214、fail 0。検索（`exportCanvas`・`downloadText`・`toFileName`・`stripLeadingUnderscores`・`FILE_EXTENSION`・`FILE_MIME_TYPE`・`exportFailed`・`canvas-export"`・パレットの`onExport`）は、「exportCanvasは無い」のテストとパレットのテストの`exportFailed`は表示しないテストの記述以外、残りなし（`main.js`の`onExport`は`DevPanel`のもの）。
 
 ### タスク6: 洗い出しの表の全行の確かめ
 *   **作業内容** :
@@ -432,6 +435,7 @@ REQ手順2の対象の語（`source`、`SpriteSerializer.serialize`、`exportCan
 * **タスク2の実施メモ**：「source入りのJSを開いて書き出し直す」テストで、開いて返るフォルダのアイテムは`id`を持たず、モデルへ入れると`group-1`等のidが付くため、書き出し直した`source.shapes`は`shapesJson(opened)`ではなく`shapesJson(reopened.model.getItems())`と比べた（RES要件6の「`shapesJson(opened)`と同じJSON」からの変更。観点は同じ）。
 * **タスク3の実施メモ**：インポートで入るアイテムは`id`が振り直される（`group-N`・`shape-N`）ため、取り込み後と元のモデルの比較は`"id"`の値を除いて行った（観点は同じ）。開く側（`openFile`）は`id`を持たないアイテムが返るため、そのまま`shapesJson`で等しい。`SpriteSerializer.source.test.js`のパスの曲線は`new Path(..., 'smooth', [false, true, false, false])`（`corners`が1つ以上あるときだけ`toJSON`に出るため）。
 * **タスク4の実施メモ**：`CanvasPalette.test.js`は`Element`等のDOMの型を使わず（一覧のクリックは試験しない）、`globalThis`へ置くのは`document`のみ。文言の確かめは`render`経由（対応表は非公開のため）。`index.html`の画面は目視確認を推奨（「出力（JS）」の1ボタンの位置・`title`）。
+* **タスク5の実施メモ**：`items.test.js`のインポートの2入力の確かめは、入力ごとに`setup()`で新しい環境を作って確かめた（観点・期待値は同じ）。テスト件数はタスク4後の4220から、消した`exportCanvas`5件・`toFileName`6件の計11件、足した「exportCanvasは無い」1件・`toSpriteModuleFileName`4件（使えない文字・末尾のピリオドと空白・`'  ..'`・`null`）の計5件の差引き（11−5=6）で4214。往復の`describe`は残っており件数は変わらない。
 * **ファイル名の`_`**：名前の頭に`_`を付けたキャンバスは、出力（JS）→開くで`_`が外れる（REQで許容済み）。作業ファイルの出力が無くなったため、頭の`_`を保つ保存ファイルは無くなる（ブラウザ内の保存には残る）。
 * **JSの大きさ**：書き出したJSは`source`の分だけ大きくなる（REQ・連絡票で既知。今回は軽量版を作らない）。
 

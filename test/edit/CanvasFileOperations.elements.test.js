@@ -121,14 +121,6 @@ function setup(items = [{ kind: 'shape', shape: new Rect(0, 0, 10, 10, '#112233'
          */
         toCanvasName: (name) => name,
         /**
-         * @param {string} text - 中身
-         * @param {string} name - 名前
-         * @returns {void}
-         */
-        downloadText: (text, name) => {
-            downloads.push({ name, text });
-        },
-        /**
          * @param {string} text - JSの中身
          * @param {string} name - 名前
          * @returns {void}
@@ -344,12 +336,12 @@ describe('CanvasFileOperations: 新しいJSの一部・すべてが読めない�
 });
 
 describe('CanvasFileOperations: 組み立てた図形を開いた後の出力', () => {
-    it('作業ファイルの出力→開くで同じ図形が戻る', async (t) => {
+    it('組み立てた図形を出力（JS）→開くで同じ図形が戻る', async (t) => {
         silenceWarn(t);
         const first = await openedSetup(sourcelessJs());
-        first.ops.exportCanvas();
+        first.ops.exportSprite();
         const second = setup();
-        await second.ops.openFile({ name: 'w.json', text: first.downloads[0].text });
+        await second.ops.openFile({ name: 'w.js', text: first.downloads[0].text });
         assert.equal(shapesJson(second.opened[0].items), shapesJson(first.model.getItems()));
     });
 

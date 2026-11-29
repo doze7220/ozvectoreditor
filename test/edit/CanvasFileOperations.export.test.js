@@ -1,5 +1,5 @@
 /**
- * 責務: CanvasFileOperationsの出力（作業ファイル：exportCanvas／エンジン用：exportSprite）の手順（受理条件・ダウンロードの回数と引数・失敗時の通知）を、
+ * 責務: CanvasFileOperationsの出力（JS：exportSprite）の手順（受理条件・ダウンロードの回数と引数・失敗時の通知）を、
  * 注入する依存の偽物と公開APIのみを通して検証する。
  */
 import { describe, it } from 'node:test';
@@ -74,7 +74,6 @@ function createHarness({ shapes = [], libraryState = {}, failOn = null } = {}) {
         }
     };
     const fileIO = {
-        downloadText: makeDownload('downloadText'),
         downloadSpriteModule: makeDownload('downloadSpriteModule'),
         /**
          * @param {{name: string}} file - ファイルの偽物
@@ -221,6 +220,11 @@ describe('CanvasFileOperations.exportSprite', () => {
         assert.equal(ops.getState().fileNotice.kind, 'readFailed');
     });
 
+    it('出力は1つ：exportCanvas は無い', () => {
+        const { ops } = createHarness();
+        assert.equal(typeof ops.exportCanvas, 'undefined');
+    });
+
     it('prepareInsert・insertDocument・createCanvasFromShapes を呼ばず、図形を書き換えない', () => {
         const shapes = [makeShape('curve', 'a'), makeShape('arc', 'b')];
         const before = JSON.stringify(DocumentSerializer.serialize(shapes));
@@ -228,45 +232,5 @@ describe('CanvasFileOperations.exportSprite', () => {
         ops.exportSprite();
         assert.deepEqual(other, []);
         assert.equal(JSON.stringify(DocumentSerializer.serialize(shapes)), before);
-    });
-});
-
-describe('CanvasFileOperations.exportCanvas', () => {
-    it('作業データのテキストとキャンバス名を downloadText へ渡し、true を返す', () => {
-        const shapes = [makeShape('line', 'a')];
-        const { ops, calls } = createHarness({ shapes });
-        assert.equal(ops.exportCanvas(), true);
-        assert.deepEqual(calls, [
-            { method: 'downloadText', text: DocumentSerializer.serializeToString(shapes), name: 'ship' },
-        ]);
-    });
-
-    it('loading・busy のとき不受理で何も呼ばない', () => {
-        const a = createHarness({ libraryState: { loading: true } });
-        assert.equal(a.ops.exportCanvas(), false);
-        assert.deepEqual(a.calls, []);
-        const b = createHarness({ libraryState: { busy: true } });
-        assert.equal(b.ops.exportCanvas(), false);
-        assert.deepEqual(b.calls, []);
-    });
-
-    it("issue が 'unavailable' でも受理する", () => {
-        const { ops, calls } = createHarness({ libraryState: { canManage: false, issue: 'unavailable' } });
-        assert.equal(ops.exportCanvas(), true);
-        assert.equal(calls.length, 1);
-    });
-
-    it('ダウンロードの失敗では通知 exportFailed を出し、false を返す', (t) => {
-        silenceWarn(t);
-        const { ops } = createHarness({ failOn: 'downloadText' });
-        assert.equal(ops.exportCanvas(), false);
-        assert.deepEqual(ops.getState().fileNotice, { kind: 'exportFailed', fileName: null, skippedCount: 0 });
-    });
-
-    it('スプライト用のダウンロードを呼ばず、prepareInsert 等も呼ばない', () => {
-        const { ops, calls, other } = createHarness();
-        ops.exportCanvas();
-        assert.deepEqual(calls.map((c) => c.method), ['downloadText']);
-        assert.deepEqual(other, []);
     });
 });

@@ -92,14 +92,6 @@ function setup() {
          */
         toCanvasName: (name) => name,
         /**
-         * @param {string} text - 中身
-         * @param {string} name - 名前
-         * @returns {void}
-         */
-        downloadText: (text, name) => {
-            downloads.push({ name, text });
-        },
-        /**
          * @param {string} text - JSの中身
          * @param {string} name - 名前
          * @returns {void}
@@ -162,35 +154,49 @@ function textOf(shapes) {
 }
 
 describe('CanvasFileOperations: 入れ子の出力→開く・インポート', () => {
-    it('出力（作業ファイル）→開く: 入れ子・名前・表示・ロックが保たれる', async (t) => {
+    it('出力（JS）・作業ファイル→開く: 入れ子・名前・表示・ロックが保たれる', async (t) => {
         silenceWarn(t);
         const h = setup();
-        h.ops.exportCanvas();
+        h.ops.exportSprite();
         assert.equal(h.downloads.length, 1);
-        const result = await h.ops.openFile({ name: 'n.json', text: h.downloads[0].text });
-        assert.equal(result, true);
-        assert.equal(h.opened.length, 1);
-        assert.equal(shapesJson(h.opened[0].items), shapesJson(h.model.getItems()));
-        assert.equal(h.ops.getState().fileNotice, null);
+        const inputs = [
+            { name: 'n.js', text: h.downloads[0].text },
+            { name: 'n.json', text: DocumentSerializer.serializeToString(h.model.getItems()) }
+        ];
+        for (const input of inputs) {
+            h.opened.length = 0;
+            const result = await h.ops.openFile(input);
+            assert.equal(result, true);
+            assert.equal(h.opened.length, 1);
+            assert.equal(shapesJson(h.opened[0].items), shapesJson(h.model.getItems()));
+            assert.equal(h.ops.getState().fileNotice, null);
+        }
     });
 
-    it('出力（作業ファイル）→インポート: 入れ子ごと追加され名前・表示・ロックが保たれる', async (t) => {
+    it('出力（JS）・作業ファイル→インポート: 入れ子ごと追加され名前・表示・ロックが保たれる', async (t) => {
         silenceWarn(t);
         const h = setup();
-        h.ops.exportCanvas();
-        const before = h.model.getItems().length;
-        const result = await h.ops.importFile({ name: 'n.json', text: h.downloads[0].text });
-        assert.equal(result, true);
-        const items = h.model.getItems();
-        assert.equal(items.length, before + 2);
-        const group = items[2];
-        assert.equal(group.kind, 'group');
-        assert.equal(group.name, '親');
-        assert.equal(group.visible, false);
-        assert.equal(group.locked, true);
-        assert.deepStrictEqual(group.children.map((c) => [c.name, c.visible, c.locked]), [['甲', false, true], ['乙', true, false]]);
-        assert.equal(items[3].name, '丙');
-        assert.equal(h.model.getShapes().length, 6);
+        h.ops.exportSprite();
+        const inputs = [
+            { name: 'n.js', text: h.downloads[0].text },
+            { name: 'n.json', text: DocumentSerializer.serializeToString(h.model.getItems()) }
+        ];
+        for (const input of inputs) {
+            const h2 = setup();
+            const before = h2.model.getItems().length;
+            const result = await h2.ops.importFile(input);
+            assert.equal(result, true);
+            const items = h2.model.getItems();
+            assert.equal(items.length, before + 2);
+            const group = items[2];
+            assert.equal(group.kind, 'group');
+            assert.equal(group.name, '親');
+            assert.equal(group.visible, false);
+            assert.equal(group.locked, true);
+            assert.deepStrictEqual(group.children.map((c) => [c.name, c.visible, c.locked]), [['甲', false, true], ['乙', true, false]]);
+            assert.equal(items[3].name, '丙');
+            assert.equal(h2.model.getShapes().length, 6);
+        }
     });
 
     it('今までのJS（source入り）→開く・インポートも同じ', async (t) => {
@@ -214,9 +220,9 @@ describe('CanvasFileOperations: 入れ子の出力→開く・インポート', 
     it('インポートの取り消し: 入れ子ごと元へ戻り、やり直しで再び入る', async (t) => {
         silenceWarn(t);
         const h = setup();
-        h.ops.exportCanvas();
+        h.ops.exportSprite();
         const original = shapesJson(h.model.getItems());
-        await h.ops.importFile({ name: 'n.json', text: h.downloads[0].text });
+        await h.ops.importFile({ name: 'n.js', text: h.downloads[0].text });
         const imported = shapesJson(h.model.getItems());
         assert.notEqual(imported, original);
         assert.equal(h.history.undo(), true);

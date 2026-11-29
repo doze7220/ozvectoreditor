@@ -13,37 +13,6 @@ function createIO() {
     return new DocumentFileIO();
 }
 
-describe('DocumentFileIO.toFileName（作業データファイル）', () => {
-    it('拡張子は.ozve.jsonになる', () => {
-        assert.equal(createIO().toFileName('ship'), 'ship.ozve.json');
-    });
-
-    it('使えない文字を_へ置換する', () => {
-        assert.equal(createIO().toFileName('a\\b/c:d*e?f"g<h>i|j'), 'a_b_c_d_e_f_g_h_i_j.ozve.json');
-        assert.equal(createIO().toFileName('a\u0001b'), 'a_b.ozve.json');
-    });
-
-    it('前後の空白と末尾のピリオドを除く', () => {
-        assert.equal(createIO().toFileName('  ship  '), 'ship.ozve.json');
-        assert.equal(createIO().toFileName('ship. . '), 'ship.ozve.json');
-    });
-
-    it('先頭の_は除かない', () => {
-        assert.equal(createIO().toFileName('_hero'), '_hero.ozve.json');
-    });
-
-    it('空なら無題になる', () => {
-        assert.equal(createIO().toFileName(''), '無題.ozve.json');
-        assert.equal(createIO().toFileName('  ..'), '無題.ozve.json');
-    });
-
-    it('文字列以外は無題として扱う', () => {
-        assert.equal(createIO().toFileName(undefined), '無題.ozve.json');
-        assert.equal(createIO().toFileName(null), '無題.ozve.json');
-        assert.equal(createIO().toFileName(123), '無題.ozve.json');
-    });
-});
-
 describe('DocumentFileIO.toSpriteModuleFileName', () => {
     it('拡張子は.jsになる', () => {
         assert.equal(createIO().toSpriteModuleFileName('ship'), 'ship.js');
@@ -70,9 +39,26 @@ describe('DocumentFileIO.toSpriteModuleFileName', () => {
         assert.equal(createIO().toSpriteModuleFileName('  ship. '), 'ship.js');
     });
 
+    it('使えない文字の全部と制御文字を_へ置換する', () => {
+        assert.equal(createIO().toSpriteModuleFileName('a\\b/c:d*e?f"g<h>i|j'), 'a_b_c_d_e_f_g_h_i_j.js');
+        assert.equal(createIO().toSpriteModuleFileName('a\u0001b'), 'a_b.js');
+    });
+
+    it('末尾のピリオドと空白の並びを除く', () => {
+        assert.equal(createIO().toSpriteModuleFileName('ship. . '), 'ship.js');
+    });
+
+    it('空白とピリオドだけの名前は無題になる', () => {
+        assert.equal(createIO().toSpriteModuleFileName('  ..'), '無題.js');
+    });
+
     it('文字列以外は無題として扱う', () => {
         assert.equal(createIO().toSpriteModuleFileName(undefined), '無題.js');
         assert.equal(createIO().toSpriteModuleFileName(42), '無題.js');
+    });
+
+    it('null は無題として扱う', () => {
+        assert.equal(createIO().toSpriteModuleFileName(null), '無題.js');
     });
 });
 
@@ -112,15 +98,15 @@ describe('DocumentFileIO.toCanvasName', () => {
     });
 });
 
-describe('DocumentFileIO の往復（toFileName → toCanvasName）', () => {
+describe('DocumentFileIO の往復（toSpriteModuleFileName → toCanvasName）', () => {
     it('名前が変わらない', () => {
         const io = createIO();
         for (const name of ['a', 'a.ozve', 'a.json', 'a.ozve.json', 'a.js']) {
-            assert.equal(io.toCanvasName(io.toFileName(name)), name);
+            assert.equal(io.toCanvasName(io.toSpriteModuleFileName(name)), name);
         }
-        assert.equal(io.toFileName('a.ozve'), 'a.ozve.ozve.json');
-        assert.equal(io.toFileName('a.json'), 'a.json.ozve.json');
-        assert.equal(io.toFileName('a.js'), 'a.js.ozve.json');
+        assert.equal(io.toSpriteModuleFileName('a.json'), 'a.json.js');
+        assert.equal(io.toSpriteModuleFileName('a.ozve.json'), 'a.ozve.json.js');
+        assert.equal(io.toSpriteModuleFileName('a.js'), 'a.js.js');
     });
 
     it('従来のship.jsonはshipとして読める', () => {
