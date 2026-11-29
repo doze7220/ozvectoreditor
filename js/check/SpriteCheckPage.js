@@ -11,7 +11,7 @@ import { SpriteCheckCanvas } from './SpriteCheckCanvas.js';
  */
 const FAILURE_MESSAGES = Object.freeze({
     readFailed: 'ファイルを読み取れませんでした。',
-    notSprite: '本アプリが出力したスプライトのJSではありません（JSONのファイル・作業ファイルは表示しません。「出力（エンジン用）」で書き出した.jsを選んでください）。',
+    notSprite: '本アプリが出力したスプライトのJSではありません（JSONのファイル・作業ファイルは表示しません。「出力（JS）」で書き出した.jsを選んでください）。',
     unsupportedVersion: '対応していない書き出し形式の版です。',
     importFailed: 'JSとして読み込めませんでした（壊れたファイル、またはJSの読み込み中のエラー）。',
     drawFailed: '描画中にエラーが起きました。',

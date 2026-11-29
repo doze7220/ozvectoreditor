@@ -303,7 +303,7 @@ REQ手順2の対象の語（`source`、`SpriteSerializer.serialize`、`exportCan
         *   `SpriteSerializer.source.test.js`（公開APIだけ）：元の絵＝フォルダの入れ子（中のフォルダを閉じる＝`collapsed: true`）・複合パスのフォルダ（`compound: true`。閉じた図形2つ）・隠した図形・隠したフォルダ・ロックした図形とフォルダ・名前のある図形（矩形・円・弧・直線・曲線の区間と角の点を持つパス）。確かめること：(1) キーが`format`・`formatVersion`・`bounds`・`elements`・`source`の順。(2) `data.source`が`DocumentSerializer.serialize(items)`と等しく、`format: 'oz-vector-editor'`・`version: 5`で、隠した図形（`visible: false`）・名前・`locked: true`・入れ子の`children`・`collapsed: true`・`compound: true`・矩形の`type: 'rect'`・パスの`corners`を含む。(3) すべて隠れたとき`elements: []`・`bounds: null`で、`source`に隠した図形が`visible: false`のまま入る。(4) 図形0個の`source`は`{ format: 'oz-vector-editor', version: 5, shapes: [] }`。(5) 素の図形の配列では`source`が`DocumentSerializer.serialize(shapes)`と等しい（自動の名前）。(6) 引数を書き換えない（`JSON.stringify(items)`が変わらない）・戻り値の`source`を書き換えても図形の`toJSON()`・アイテムが変わらない・2回の`serialize`の`source`は別のオブジェクト。(7) `CodeExporter.toModuleText(data)`を`FileContentReader.deserializeFromText`で読むと`ok`・読み飛ばし0件で、`DocumentSerializer.serialize(result.items)`が`data.source`と等しい（`CRLF`のテキストも）。
         *   `CanvasFileOperations.source.test.js`（`CanvasFileOperations.elements.test.js`と同じく実物の`VectorModel`・`ShapeInserter`・`HistoryManager`・`SnapshotAdapter`を組み合わせ、ダウンロード・キャンバス管理だけ偽物にする。偽物の`fileIO`は`downloadSpriteModule`・`readText`・`getFileName`・`toCanvasName`だけを持つ）：(1) 上と同じ種類の元の絵を`exportSprite()`で出力したテキストを`openFile`すると`true`で、開いたアイテムの作業データの`shapes`のJSONが元の`model.getItems()`のものと等しく（フォルダ・名前・隠した図形・表示・ロック・複合パス・閉じたフォルダ・矩形・パスの区間と角の点）、通知が無い。(2) 同じテキストを別のキャンバス（矩形1つ）へ`importFile`すると`true`で、フォルダごと入り（名前・表示・ロック・`compound`・閉じたフォルダは閉じたまま）、追加した図形だけが選ばれ、通知が無く、取り消し1回で元どおり（記録は1件）・やり直しで戻る。(3) `source`の無いJS（出力のテキストから`source`を除いたもの）を開いたキャンバスで`exportSprite()`すると、出力のデータに`source`があり、開いたモデルの`DocumentSerializer.serialize(model.getItems())`と等しい。(4) 作業ファイル（`DocumentSerializer.serializeToString`のテキスト・名前`w.ozve.json`）を開いたキャンバスで`exportSprite()`しても同じ。
         *   `SpriteCheckInspector.test.js`：「書き出したデータ（`SpriteSerializer.serialize`の戻り値そのもの）の`sourceVersion`は作業データの版（5）」の1件を`describe('SpriteCheckInspector.summarize')`へ足す。既存のテストは変えない。
-*   [ ] タスク4: 画面の出力のボタンを1つにし、文言を直す
+*   [x] タスク4: 画面の出力のボタンを1つにし、文言を直す
     *   **対象ファイル** :
         *   `./index.html` :（更新）
         *   `./js/palette/CanvasPalette.js` :（更新）
@@ -392,7 +392,11 @@ REQ手順2の対象の語（`source`、`SpriteSerializer.serialize`、`exportCan
 
 ### タスク4: 画面の出力のボタンを1つにし、文言を直す
 *   **作業内容** :
-    *   （未記入）
+    *   `index.html`：`#canvas-export`のボタンを消し、`#canvas-export-sprite`を「出力（JS）」・要件2の`title`にした。「開く」「インポート」の`title`・655〜657行のCSSコメントを要件2の趣旨に直した（CSS規則・`accept`は未変更）。
+    *   `js/palette/CanvasPalette.js`：`onExport`（typedef・分割代入・必須判定・`Error`文言・`#actions`・`@throws`）、`#exportButton`（フィールド・照会・欠けの判定・`console.warn`の一覧・配線・`render`の`disabled`・`#handleExport`）、`FILE_NOTICE_MESSAGES.exportFailed`、typedef`FileNotice`の`kind`の`'exportFailed'`を消した。`writeFailed`・`readFailed`・`spriteExportFailed`の文言を要件2の文字列にし、JSDocの「出力（エンジン用）」「出力（作業ファイル）」を「出力（JS）」へ直した。
+    *   `js/main.js`：`onExport: () => canvasFileOperations.exportCanvas(),`の1行と、590・624行のコメント（「出力（JS）」）のみ。`js/check/SpriteCheckPage.js`：`notSprite`の文言のみ。
+    *   `test/palette/CanvasPalette.test.js`（新規・8件）：偽のルート・偽の要素で、`onExport`無しで配線（`console.warn`無し）、`#canvas-export`を照会せず`#canvas-export-sprite`を照会、ボタンの`click`で`onExportSprite`1回、`exportFailed`は非表示、`spriteExportFailed`・`readFailed`・`writeFailed`の文言、`busy`で出力（JS）・インポートが`disabled`（`unavailable`では押せる）、`onExportSprite`欠けで`Error`。`globalThis.document`を`before`で置き`after`で元の記述子に戻す。
+    *   `CanvasFileOperations.js`・`DocumentFileIO.js`は未変更。`node --test`：4220件、pass 4220、fail 0。
 
 ### タスク5: 作業ファイルの出力の手順を消す（`CanvasFileOperations`・`DocumentFileIO`）
 *   **作業内容** :
@@ -427,6 +431,7 @@ REQ手順2の対象の語（`source`、`SpriteSerializer.serialize`、`exportCan
 * **テストプレイの2.の`"source"`の位置**：REQの確認項目は「末尾近くに`"source"`がある」だが、実コードでは`const spriteData = { … }`の中の`"elements"`の後ろにあり、その後に描く処理（`function draw`など）が続くため、ファイルの末尾近くではない。確認項目はこの実際に合わせて書いた。
 * **タスク2の実施メモ**：「source入りのJSを開いて書き出し直す」テストで、開いて返るフォルダのアイテムは`id`を持たず、モデルへ入れると`group-1`等のidが付くため、書き出し直した`source.shapes`は`shapesJson(opened)`ではなく`shapesJson(reopened.model.getItems())`と比べた（RES要件6の「`shapesJson(opened)`と同じJSON」からの変更。観点は同じ）。
 * **タスク3の実施メモ**：インポートで入るアイテムは`id`が振り直される（`group-N`・`shape-N`）ため、取り込み後と元のモデルの比較は`"id"`の値を除いて行った（観点は同じ）。開く側（`openFile`）は`id`を持たないアイテムが返るため、そのまま`shapesJson`で等しい。`SpriteSerializer.source.test.js`のパスの曲線は`new Path(..., 'smooth', [false, true, false, false])`（`corners`が1つ以上あるときだけ`toJSON`に出るため）。
+* **タスク4の実施メモ**：`CanvasPalette.test.js`は`Element`等のDOMの型を使わず（一覧のクリックは試験しない）、`globalThis`へ置くのは`document`のみ。文言の確かめは`render`経由（対応表は非公開のため）。`index.html`の画面は目視確認を推奨（「出力（JS）」の1ボタンの位置・`title`）。
 * **ファイル名の`_`**：名前の頭に`_`を付けたキャンバスは、出力（JS）→開くで`_`が外れる（REQで許容済み）。作業ファイルの出力が無くなったため、頭の`_`を保つ保存ファイルは無くなる（ブラウザ内の保存には残る）。
 * **JSの大きさ**：書き出したJSは`source`の分だけ大きくなる（REQ・連絡票で既知。今回は軽量版を作らない）。
 
