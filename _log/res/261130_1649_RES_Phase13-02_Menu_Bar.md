@@ -226,7 +226,7 @@
 ## 3. タスクリスト
 ※ 各タスクは「2. アーキテクチャ設計」の「全タスク共通の作業の決まり」に従う（JSDocの漏れの確認・本RESの4章の記入と`[x]`・開発資料の更新予定への追記・`node --test`の全件合格・画面が開ける状態）。
 
-*   [ ] タスク1: メニューの開閉の規則（`core/MenuBarRules`）とテスト
+*   [x] タスク1: メニューの開閉の規則（`core/MenuBarRules`）とテスト
     *   **対象ファイル** :
         *   `./js/core/MenuBarRules.js` :（新規）
         *   `./test/core/MenuBarRules.test.js` :（新規）
@@ -349,7 +349,10 @@
 
 ### タスク1: メニューの開閉の規則（`core/MenuBarRules`）とテスト
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/MenuBarRules.js`（新規・CRLF）：`MENU_KEY_ACTION`・`resolveMenuNamePress`・`resolveMenuNameHover`・`resolveOutsidePress`・`resolveItemPress`・`resolveMenuOpenKey`。状態なし・DOMなし・importなし。
+    *   `test/core/MenuBarRules.test.js`（新規・CRLF）：要件8の観点（開閉の各場合・引数を書き換えない・キーの扱い）。
+    *   `node --test`：tests 4283 / suites 714 / fail 0。
+    *   判断：`resolveMenuNamePress`は開いているのが同じidなら閉じる、ほかが開いていれば（ドラッグ中でも）切り替え、閉じていてドラッグ中なら`null`の順で判定。`resolveOutsidePress`は未使用の引数`openMenuId`を分割代入で受けるだけ。
 
 ### タスク2: メニューの項目の定義と押せる/押せないの規則（`core/MenuItemRules`）とテスト
 *   **作業内容** :
