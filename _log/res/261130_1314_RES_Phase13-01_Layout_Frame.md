@@ -333,7 +333,7 @@
     *   **作業内容** :
         *   本作業の最終固定タスクの1つ目（実装AIによる開発資料の書き換えの明示的な例外）。「開発資料（`PROJECT_ARCHITECTURE.md`）の更新予定」の`PROJECT_ARCHITECTURE.md`の項（1章・3章・4章の表・新しい節32.）と、各タスクで追記された項を反映する。REQの【計画書に必ず含めるべき固定タスク】に挙げられた箇所（1章の構成図・依存方向、3章1.・8.・9.の呼び出し元の名前、15.の「パレットをまとめて隠す/出す」と発注者の決定の📁の規則・🧰の記述、28.の置き場所、ほか「ツールパレット」「キャンバスパレット」「フロートウィンドウ」「ツールバー」を今の画面の意味で書いている箇所）を漏らさない。直した後、`PROJECT_ARCHITECTURE.md`の中を「ツールパレット」「キャンバスパレット」「フロートウィンドウ」「🧰」「📁」「PaletteLauncher」「float-windows-toggle」「launcher-canvas」「右端」で検索し、本作業の後の実際と食い違う記述が残っていないことを確かめる（過去のPhaseの経緯として正しい記述は残してよい。クラス名`CanvasPalette`・`ToolPalette`は名前として残る）。
         *   書き換える前に行末（CRLF／LF）を実測し、保つ。
-*   [ ] タスク8: 開発資料の反映（`_doc/arch/`のうち構成が大きく変わるもの）
+*   [x] タスク8: 開発資料の反映（`_doc/arch/`のうち構成が大きく変わるもの）
     *   **対象ファイル** :
         *   `./_doc/arch/01_index_html.md` :（更新）
         *   `./_doc/arch/02_main.md` :（更新）
@@ -413,7 +413,13 @@
 
 ### タスク8: 開発資料の反映（`_doc/arch/`のうち構成が大きく変わるもの）
 *   **作業内容** :
-    *   （未記入）
+    *   `_doc/arch/`の7ファイルだけを書き換えた・作った（`01_index_html.md`・`02_main.md`・`11_WindowManager.md`・`13_palette.md`・`36_DisplayWiring.md`は更新、`71_SidePanelLayoutRules.md`・`72_SidePanelWiring.md`は新規）。行末はCRLFのまま（書き換えの前後で確かめ、新しい2ファイルもCRLF）。`16_test.md`・タスク9のファイル・`PROJECT_ARCHITECTURE.md`・コードには触れていない。
+    *   `01_index_html.md`：画面の領域（上端の2行・左のツールバー・右のパネルの列・新しい変数・`--vertical-ruler-left`・`--canvas-area-left`・`--float-window-left`を`body`へ移したこと・重なりの順・`Tab`での左右の追従）、保っているidから🧰📁を消した、表示の切り替えのボタン・ショートカットの表記から🧰を消した、「フロートウィンドウをまとめて隠すCSS」（左右のパネルは`visibility: hidden`・`.float-window`は`?dev`だけ）、読み込み中の覆い、「ツールパレット」→「左のツールバー」、「キャンバスパレット」の2項→キャンバスの一覧のパネルの中身、オプションバー・「オプションバーは2行」の1行目（🧰📁を消して約404px）、「ウィンドウの既定の位置」「フロートウィンドウの`×`ボタン」（`?dev`だけ）、図形の一覧のパネル（列の下のパネル・行の高さの変数・`min-height`・隠し方）、新しい項「右のパネルの列」（構成・CSS・見出しの印・境目・JSが書くもの・1280×800の位置・後からパネルを足す方法）を反映した。
+    *   `02_main.md`：行数（`wc -l`で実測して1296行。計画時の実測1304行から8行減）、主な関数の注記、配線ブロック（`// 5.`・`// 6.5.`・`// 7.`・`// 7.6.`・新しい`// 7.18.`・`// 8.`）、注入の一覧（`ToolPalette`・`CanvasPalette`のルート、`PaletteLauncher`の行を消した、`SidePanelWiring`の行、`KeyboardShortcuts`の`isDragging`と`toggleFloatWindows`）、生成順の制約（`SidePanelWiring`の位置）、同一経路の原則・操作モード・起動時の同期・キャンバス管理の表示同期・図形の一覧の配線（`ResizeObserver`・隠す/出すで絵が44px動いて見えること）、新しい項「右のパネルの列の配線」。
+    *   `11_WindowManager.md`（対象は`?dev`のウィンドウだけ・管理対象外に左のツールバーと右のパネルの列・`PaletteLauncher`の記述を消した）、`13_palette.md`（`ToolPalette`・`CanvasPalette`・`ItemListPanel`のルート、`PaletteLauncher.js`の項を消した、`SidePanelColumn.js`の項を末尾へ足した、ツールバーの位置づけ・冒頭の🧰）、`36_DisplayWiring.md`（責務・コンストラクタの順序(5)・`syncAll`の順・左右のパネルとの関係・テストプレイの項目から🧰を消した）。
+    *   新規`71_SidePanelLayoutRules.md`（用語・公開・実測値からの差し引き・`resolvePanelHeights`の手順・境目と`resolveSplitterDrag`が押した位置と今の位置のyから移動量を求めること・使う側・置き場所の理由・テスト49件）、`72_SidePanelWiring.md`（持つ値・コンストラクタ・`relayout()`・見出しと境目の扱い・公開の`isDragging()`と`// 8.`の`KeyboardShortcuts`の`isDragging`への照会（`isCancelableDrag`には含めない）・`DragTracker`を自分で生成する理由・import・使う側・置き場所の理由・テスト）。
+    *   確かめ：書き換えたファイルに`$1`等の置換の跡・見出しの変化は無い（`git diff`で確認。資料は箇条書きの行で、見出し行は無い）。5ファイルを「ツールパレット」「キャンバスパレット」「フロートウィンドウ」「🧰」「📁」「PaletteLauncher」「window-tool-palette」「window-canvas-palette」で検索し、残るのは、過去のPhaseの経緯として正しい記述、Phase 13-01でなくしたことの説明、クラス名`CanvasPalette`・`ToolPalette`・`DisplayState`の`floatWindows`の名前だけであることを確かめた（`02_main.md`の3行目＝行数の履歴は過去のPhaseの記述として残した）。
+    *   判断：(1) `01_index_html.md`の長い箇条書き（「画面の領域」等）は、行ごと書き直さず、今の画面の意味の文だけを置き換えた（過去のPhaseの経緯の文は残した）。(2) 「右のパネルの列」の項は、`index.html`の実際のCSSの宣言（`.side-panel-header`の地・文字・印、`.side-panel-splitter`の罫線、`z-index`）と照らして書いた。(3) 3章32.（`PROJECT_ARCHITECTURE.md`）に「詳細は`_doc/arch/`」の誘導が無いが、4章の表に71・72を足してあるため、`01_index_html.md`・`72_SidePanelWiring.md`から3章32.を指して相互に探せる形にした。
 
 ### タスク9: 開発資料の反映（`_doc/arch/`のうち語の直しが中心のもの）
 *   **作業内容** :
@@ -451,3 +457,4 @@
 8. **`?dev`**：URLに`?dev`を付けて開くと、確認用ウィンドウがキャンバスの領域の左上から少し空けた所（左のツールバーに重ならない）に出る。見出しをドラッグで動かせ、×で閉じ、`Tab`で左右のパネルと一緒に隠れる・出る。
 9. **ほかが今までどおり**：図形の一覧の操作（行の選択・`Ctrl`/`Shift`のクリック・並べ替えのドラッグ・名前の変更・目と鍵・フォルダの三角・フォルダを作るボタン・複合パスのボタン）、オプションバーの欄、取り消し/やり直し（ボタンとキー）、表示の切り替え（`Z`・`X`・`C`・ステータスバーのボタン）、スナップ（🧲・単位）が今までどおり働く。ステータスバーの中身・並び・高さは変わっていない。
 10. **狭い画面**：ブラウザの窓を幅1280pxにしても、キャンバスの領域が幅976px（1280−左のツールバー44−縦の定規20−右のパネルの列240）残り、描ける。上端の2行は今までどおり（1行目の右側が空いた）。
+*   タスク8：`_doc/arch/`の「右のパネルの列」（`01_index_html.md`）・`71`・`72`・`13_palette.md`の`SidePanelColumn`の項は、実コード（`js/core/SidePanelLayoutRules.js`・`js/palette/SidePanelColumn.js`・`js/wiring/SidePanelWiring.js`・`index.html`のCSS）と照らして書いた。寸法の「約」の値（1280×800の位置・最小の高さ）はRESの見積もりのままで実測ではない（正は実測）。`02_main.md`の行数1296行は`wc -l`の実測（計画時の実測1304行から8行減。Phase 12-04完了時の記載1305行は過去の記述として残した）。作業の途中で`36_DisplayWiring.md`の行末がLFに変わっていたのに気づき、CRLFへ戻した（原因は未確認）。今後この資料を直すときは、書き換えの前後で行末を確かめること。語の直しが残るもの（タスク9のファイル）には、`53_ItemListWiring.md`の冒頭「右端の図形の一覧」・`39_ToolIconWiring.md`等がある（このタスクでは触れていない）。
