@@ -313,7 +313,7 @@
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する：タスク1〜9で足した・変えた`.js`の先頭の責務定義（3行以内）、クラス・関数・メソッド・typedef・定数・テストの補助関数のJSDocに漏れが無いこと。
         *   `InputTracker.js`のJSDoc（クラスJSDocの「削除ボタン・ショートカット…」、`deleteSelection`・`deleteSelectionOrVertices`・`canDeleteSelectionOrVertices`の「削除ボタン」）と`KeyboardShortcuts.js`の`ShortcutActions`の説明で、なくなったボタンを今の画面（メニューの「削除」等）の意味に直す（識別子・処理は変えない）。触っていないファイル（`VertexEditRules.js`等）のコメントは直さない。
         *   全体の確かめ（コードは変えない）：REQのコミット`570859e`との差分で、`io/`・`shapes/`・`js/check/`・`CanvasManager.js`・`sprite-check.html`・`WindowManager.js`・`DragTracker.js`・`FocusKeyYieldRules.js`・`AltKeyGuard.js`・`SidePanelWiring.js`・`SidePanelColumn.js`・`SidePanelLayoutRules.js`・`DisplayState.js`・`ItemListPanel.js`が変わっていないこと（例：`git diff 570859e --stat -- js/io js/shapes js/check js/core/CanvasManager.js sprite-check.html js/core/WindowManager.js js/core/DragTracker.js js/core/FocusKeyYieldRules.js js/core/AltKeyGuard.js js/wiring/SidePanelWiring.js js/palette/SidePanelColumn.js js/core/SidePanelLayoutRules.js js/core/DisplayState.js js/palette/ItemListPanel.js`が何も出さないこと）、`git diff 570859e --name-status -- test`が足した6ファイルの`A`と`test/palette/CanvasPalette.test.js`の`M`だけであること、`KeyboardShortcuts.js`の`SHORTCUT_BINDINGS`の中身が変わっていないこと（`git diff 570859e -- js/core/KeyboardShortcuts.js`で対応表の行に差分が無いこと）、`js/`に`aria-pressed`・`aria-checked`をメニューへ付ける箇所が無いこと、`MenuBar.js`・`MenuBarWiring.js`・`main.js`に寸法のpxの数値が無いことを確かめ、結果を4章に書く（食い違いがあれば直さずに書き、懸念事項へも書く）。`node --test`の全件合格を確かめる。
-*   [ ] タスク11: 開発資料の反映（`PROJECT_ARCHITECTURE.md`と`index.html`の寸法の見積もり）
+*   [x] タスク11: 開発資料の反映（`PROJECT_ARCHITECTURE.md`と`index.html`の寸法の見積もり）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（更新）
         *   `./index.html` :（更新。CSSコメントの寸法の見積もりの直しのみ）
@@ -425,7 +425,14 @@
 
 ### タスク11: 開発資料の反映（`PROJECT_ARCHITECTURE.md`と`index.html`の寸法の見積もり）
 *   **作業内容** :
-    *   (未記入)
+    *   行末を実測した：`PROJECT_ARCHITECTURE.md`・`index.html`はどちらもCRLF（書き換え後も全行CRLFで、LFだけの行は無い）。
+    *   `PROJECT_ARCHITECTURE.md`を反映した。1章：構成図（`index.html`の項・`core/`に`MenuBarRules.js`・`MenuItemRules.js`・`KeyboardShortcuts.js`の項に第2引数と手順2b・`ItemListRules.js`の項の使う側・`VertexEditRules.js`の項の「削除ボタン」→メニューの「削除」・`palette/`に`MenuBar.js`と`CanvasPalette.js`の説明・`wiring/`に`MenuBarWiring.js`・`edit/`の3ファイルの照会・`test/`に6ファイル）、「存在しないもの」にPhase 13-02の項、「フォルダ分割の方針」の`core/`・`palette/`・`wiring/`の項、依存方向。3章：冒頭の同期の経路、1.（読み込み中）、3.（キーボード操作に手順2b・削除の受理に`canDeleteSelection()`）、6.（適用の流れ・記録の項の「ボタン」）、7.、8.・9.（呼び出し元）、11.（結合の流れ・押せる/押せないの求め方）、13.（1行目の並びと幅の見積もり約481px）、14.、15.（メニューの「表示」の項）、22.（取り消しボタン）、27.・28.・30.・31.（メニューの項目の項）、29.（削除ボタンの記述）、32.（ボタンの段をなくしたこと）、新しい節33.「メニューバー」（用語・項目の表・押したとき・押せる/押せない・開閉の規則・覆いと重なり・開いている間のキー・`aria-pressed`・モジュールの分担・画面から移るもの・やらないこと・計画で決めたこと・確認の状況）。4章の表に73〜75の3行。
+    *   確かめ：RESの検索語（`#history-undo`・`#history-redo`・`#selection-delete`・`#selection-join`・`syncJoinButtonState`・`syncDeleteButtonState`・`syncHistoryButtonState`・削除ボタン・結合ボタン・取り消しボタン・`#canvas-create`・`#canvas-export-sprite`・`#canvas-open-file`・`#canvas-import`・新規作成）で検索し、現在形で本作業の後の実際と食い違う記述が無いことを確かめた。残るのは、今回の作業でなくなったものを説明する記述（21行・33.）、過去のPhaseの発注者の決定・経緯としての記述（29.の「削除ボタン（🗑。…メニューの「削除」へ移った）」・3章18.の発注者の決定(8)の「（当時。今はメニューの「削除」）」・1章29.のPhase 12-01で変えないもの「`index.html`（削除ボタンの`title`も変えない）」）、および`CanvasLibrary`の操作としての「新規作成」（メニューの「新規」の先の`createCanvas`。切り替え処理の順序・保存失敗・表示の状態の記述）。
+    *   `index.html`のCSSコメントの1行目の幅の見積もりを、約404pxから約481pxへ直した（左右の余白16px＋メニューバー約230px＋区切り17px＋スタイル約218px。メニューバーは`.menu-name`のCSS（左右の余白10px×2・枠1px×2・13pxの文字）から、名前4つ約218px（「ファイル」約52px・「編集」「パス」「表示」各約26px）＋名前の間のgap4px×3）。キャンバスの一覧のパネルの高さに触れるコメントは`.canvas-list`のコメントだけで、ボタンの段に触れておらず直していない。CSS・HTMLの本体は変えていない。
+    *   再監査の指摘（2回目）で`PROJECT_ARCHITECTURE.md`だけを直した：今回足した・書き換えた行の経緯の記述（「Phase 13-02で…足した／なくした／移った」「当時」「以前のボタンの…はなくした」等）を現在形の事実に直し、出典タグ「（Phase 13-02。33.）」等はPhase番号を外して章番号だけにした（1章21行・61行・構成図・2章の方針と依存方向・3章3.・6.・8.・9.・11.・13.・14.・15.・18.(8)・28.〜32.・33.の書き出しと「ボタンの無いもの・ボタンのあるもの」「やらないこと」）。
+    *   3章18.(8)と29.の発注者の決定(3)は決定の文言のまま引用と分かる形にし、今の削除の操作（メニューの「削除」）を添えた。1行目の幅の見積もりは13.だけに書き14.は「13.を参照」に、メニューの「複合パス」の押せる/押せないは33.(d)を参照にした。32.のキャンバスの一覧のパネルは「中身はキャンバスの行の一覧と知らせの欄だけ」とした。
+    *   1098行の行末の余分なCR（`\r\r\n`）を除いた（全1195行CRLF、`\r\r\n`は0）。
+    *   再監査の指摘（3回目）で`PROJECT_ARCHITECTURE.md`だけを直した：3章14.末尾の経緯の1文（`syncOptionBarOrderGroup`・`getAvailability`はPhase 11-03で消えたまま）を削除、3章33.の「今までどおり」2か所を現在形に直し、RESのファイル名への参照を外して「発注者のテストプレイで確かめる」にした。行末はCRLFのまま（`\r\r`=0、`\r\n`の数＝`\n`の数＝1195）。
 
 ### タスク12: 開発資料の反映（`_doc/arch/`のモジュールのファイル）
 *   **作業内容** :
@@ -448,6 +455,8 @@
 10. **（タスク7で追記）タスク7で足した`index.html`のCSSの値は仮**：`.menu-bar`は`.toolbar-group`の`gap: 4px`のまま（すき間の押下は`MenuBar`が外の押下として扱う）。項目の`min-width: 220px`・余白等はブラウザで目視確認してほしい。`#menu-backdrop`は`.toolbar-row`の外（`header`の直下）に置いたが、`header`は`flex-direction: column`のため`position: fixed`で流れから外れ行の高さには影響しない想定（目視で1行目・2行目の高さが変わっていないことを確認）。
 
 11. **（タスク9で追記）`CanvasPalette.test.js`の既存テスト1件の直し**：「2つのメソッドはボタンのフォーカスを外さず、ボタンのclickも呼ばない」はボタンの偽の要素が無くなるため、「隠したinputのフォーカスを外さない」へ直した（消す一覧の5件には無いが、消したボタンを参照していたため）。残す3件の値は変えていない。
+
+12. **（タスク11で追記）開発資料の数値・書き方の判断**：(a) 1行目の幅の見積もり約481pxはCSSから計算した値で、実ブラウザでの実測ではない（名前の文字幅を13pxの全角として見積もっている）。(b) `PROJECT_ARCHITECTURE.md`の3章32.の「キャンバスの一覧が見出し以外の固定の高さ＋行1つ（約197px）」は、ボタンの段をなくした分だけ小さくなると書き、新しい実測値は書いていない（実測していないため。ブラウザで実測する場合は`SidePanelColumn.measure()`の値で直す）。(c) 3章33.の項目の表は`MENU_DEFINITIONS`の並びを要約したもので、正本は`MenuItemRules.js`。項目を足す・変えるときは、`KeyboardShortcuts`の対応表のキーの表記と手で合わせ（`KeyboardShortcuts.menu.test.js`が突き合わせる）、33.の表も直す。(d) タスク12の`02_main.md`・`13_palette.md`等と、`PROJECT_ARCHITECTURE.md`の1章構成図の文言（例：`MenuItemRules`の使う側）が食い違わないよう、タスク12ではこの文言（1章の構成図・フォルダ分割の方針）を正にする。
 
 ### テストプレイの確認項目（発注者がブラウザで確かめる手順）
 0. **準備**：画面を開き、`Ctrl`+`F5`（強制再読み込み）で最新の状態にする。図形をいくつか描き、フォルダを1つ作る（選択（`V`）で図形を選び`Ctrl`+`G`）。
