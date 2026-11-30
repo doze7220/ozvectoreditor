@@ -240,7 +240,7 @@
     *   **作業内容** :
         *   「メニューの全項目の表」と「要件1」のとおりに、`MENU_DEFINITIONS`（凍結。項目・区切りの並びは表と区切りの線の決めのとおり）・typedef（`MenuDefinition`・`MenuItemDefinition`・`MenuSeparatorDefinition`・`MenuItemFacts`・`MenuItemState`）・`isCanvasManageLocked(fileState)`・`resolveMenuItemStates(facts)`を書く。状態なし・DOMなし。importは`import { isListLocked } from './ItemListRules.js';`の1つだけ（ファイルの4項目の判定に使う。対応表・`ShapeOrderOperation`・`OperationMode`をimportしない）。キャンバスの管理のロック（`isListLocked(fileState) || fileState.canManage !== true`）は公開（export）の`isCanvasManageLocked`の1か所に置き、新規・開くの2項目は`!isCanvasManageLocked(fileState)`で使う（`CanvasPalette`の行のロックもタスク9でこの関数を注入で使う。JSDocにその旨を書く）。インポート・出力（JS）は`!isListLocked(fileState)`（`loading || busy`を書き写さない）。`ItemListRules.js`は変えない。`title`の3つは`index.html`の今のボタンの`title`の文字列をそのまま写す。先頭に責務定義（3行以内）とJSDoc。
         *   「要件8」の`MenuItemRules.test.js`の観点のとおりにテストを書く。表示するキーの突き合わせは、偽の`document`（`addEventListener`で受けた`keydown`の関数を控え、`activeElement`は`null`）を`globalThis`に置いて`KeyboardShortcuts`を生成し、名前と引数を記録する注入の関数（`isDragging`・`isCancelableDrag`は偽）へ、`keyLabel`から読み直したキーの`keydown`（`code`・`ctrlKey`・`shiftKey`・`altKey: false`・`metaKey: false`・`repeat: false`・`isComposing: false`・`preventDefault`）を送って確かめる（`test/core/KeyboardShortcuts.keydown.test.js`の偽の`document`の置き方・戻し方にならう）。
-*   [ ] タスク3: メニューを開いている間のキー（`KeyboardShortcuts`の第2引数）とテスト
+*   [x] タスク3: メニューを開いている間のキー（`KeyboardShortcuts`の第2引数）とテスト
     *   **対象ファイル** :
         *   `./js/core/KeyboardShortcuts.js` :（更新）
         *   `./test/core/KeyboardShortcuts.menu.test.js` :（新規）
@@ -363,7 +363,10 @@
 
 ### タスク3: メニューを開いている間のキー（`KeyboardShortcuts`の第2引数）とテスト
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/KeyboardShortcuts.js`（更新・LF）：`MenuBarRules`をimport、typedef`MenuKeyGate`、コンストラクタの第2引数`menuKeyGate`（省略可。非公開`#isMenuOpen`・`#closeMenu`）、`#handleKeyDown`の手順2b（JSDocの手順にも追記）。責務定義・対応表のJSDocにメニューの表示するキーとの突き合わせを追記。対応表・`#findBinding`・`findCancelableDragBinding`・第1引数の検査は変えていない。
+    *   `test/core/KeyboardShortcuts.menu.test.js`（新規・CRLF）：要件8の観点（Esc・ほかの対応表のキー・対応表に無いキー・IME/テキスト入力・閉じている間・第2引数の省略・関数でない値）。
+    *   `node --test`：tests 4315 / suites 719 / fail 0。
+    *   判断：第2引数がオブジェクトでない値（文字列等）でも`Error`にした。`main.js`はまだ第2引数を渡さない。
 
 ### タスク4: 新しい押せる/押せないの照会（`ClipboardController`・`GroupEditor`・`ShapeOrderEditor`）とテスト
 *   **作業内容** :

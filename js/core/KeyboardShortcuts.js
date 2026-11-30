@@ -1,12 +1,13 @@
 /**
  * 責務：キーボードショートカットのキー→操作の対応表と、keydownの受理判定（IME変換中・テキスト入力中・修飾キー・
  * Spaceで操作する入力部品（typeがcheckbox・colorのinput。色の欄）の操作中・ドラッグ中（拡大縮小・回転・一覧の行のドラッグ中のcancelの例外を含む）・
- * キーリピート・preventDefaultの要否）のみを担う。操作の実体はmain.jsから注入されたコールバックへ委譲する。
+ * キーリピート・メニューを開いている間のキーの扱い（注入の照会）・preventDefaultの要否）のみを担う。操作の実体はmain.jsから注入されたコールバックへ委譲する。
  */
 
 import { OperationMode } from './InputModes.js';
 import { SHAPE_TYPES } from './ShapeFactory.js';
 import { isTextInputElement, isSpaceOperatedInputElement } from './FocusKeyYieldRules.js';
+import { MENU_KEY_ACTION, resolveMenuOpenKey } from './MenuBarRules.js';
 
 /**
  * 対応表エントリのShift規則（3値）。本ファイル内でのみ用いる（exportしない）。
@@ -106,6 +107,13 @@ const ShiftRule = Object.freeze({
  */
 
 /**
+ * メニューを開いている間のキーの扱いの注入。どちらも省ける（省いたらisMenuOpenは常に偽、closeMenuは何もしない）。
+ * @typedef {Object} MenuKeyGate
+ * @property {() => boolean} [isMenuOpen] メニューを開いているか
+ * @property {() => void} [closeMenu] メニューを閉じる（開いている間のEsc（cancelのエントリ）で呼ぶ）
+ */
+
+/**
  * 矢印キーによる微調整の1回あたりの移動量（ワールド座標のpx）。Shiftなしが1px、Shiftありが10px。
  * スナップの設定には関係しない。矢印キーのエントリの組み立て（NUDGE_DIRECTIONSとの組み合わせ）でのみ用いる（exportしない）。
  * @type {Readonly<{normal: number, shift: number}>}
@@ -149,6 +157,7 @@ const NUDGE_DIRECTIONS = Object.freeze([
  *   受理するためpreventDefault()されてフォーカスは移らない。Shift+Tabは一致せず（FORBIDDEN）ブラウザのフォーカスの移動、
  *   Ctrl+Tabはctrlが一致せず、Alt+Tabは#findBindingがnullを返す。
  * ・index.htmlの各ボタンのtitle属性（例：「選択 (V)」「横に反転 (Shift+H)」）はこの表と手動で一致させている。
+ *   メニューの項目の表示するキー（core/MenuItemRulesのkeyLabel）はこの表とテスト（MenuItemRules.test.js）で突き合わせる。
  * @type {ReadonlyArray<Readonly<ShortcutBinding>>}
  */
 const SHORTCUT_BINDINGS = Object.freeze([
@@ -262,16 +271,39 @@ export class KeyboardShortcuts {
     #actions;
 
     /**
-     * @param {ShortcutActions} actions - 操作コールバック群。isDragging・isCancelableDragと対応表の全action名が関数であること
-     * @throws {Error} 必要なコールバックが欠けている場合（起動時に配線漏れを検出するため）
+     * メニューを開いているかの照会（省いたときは常に偽）。
+     * @type {() => boolean}
      */
-    constructor(actions) {
+    #isMenuOpen;
+
+    /**
+     * メニューを閉じる関数（省いたときは何もしない）。
+     * @type {() => void}
+     */
+    #closeMenu;
+
+    /**
+     * @param {ShortcutActions} actions - 操作コールバック群。isDragging・isCancelableDragと対応表の全action名が関数であること
+     * @param {MenuKeyGate} [menuKeyGate] - メニューを開いている間のキーの扱いの注入（省略可。値があって関数でなければError）
+     * @throws {Error} 必要なコールバックが欠けている場合（起動時に配線漏れを検出するため）、menuKeyGateの値が関数でない場合
+     */
+    constructor(actions, menuKeyGate = {}) {
         const requiredNames = new Set(['isDragging', 'isCancelableDrag', ...SHORTCUT_BINDINGS.map((binding) => binding.action)]);
         const missingNames = [...requiredNames].filter((name) => typeof actions?.[name] !== 'function');
         if (missingNames.length > 0) {
             throw new Error(`KeyboardShortcuts: 操作コールバックが注入されていません: ${missingNames.join(', ')}`);
         }
         this.#actions = actions;
+
+        if (menuKeyGate !== null && typeof menuKeyGate !== 'object') {
+            throw new Error('KeyboardShortcuts: menuKeyGateはオブジェクトで指定してください');
+        }
+        const { isMenuOpen, closeMenu } = menuKeyGate ?? {};
+        if ((isMenuOpen !== undefined && typeof isMenuOpen !== 'function') || (closeMenu !== undefined && typeof closeMenu !== 'function')) {
+            throw new Error('KeyboardShortcuts: menuKeyGateのisMenuOpen・closeMenuは関数で指定してください');
+        }
+        this.#isMenuOpen = isMenuOpen ?? (() => false);
+        this.#closeMenu = closeMenu ?? (() => {});
 
         document.addEventListener('keydown', (event) => this.#handleKeyDown(event));
     }
@@ -280,6 +312,9 @@ export class KeyboardShortcuts {
      * keydownイベントのハンドラ。以下の順で判定する（順序は固定）。
      * 1. IME変換中（event.isComposing）なら何もしない。
      * 2. テキスト入力中（isTextInputElement(document.activeElement)）なら何もしない。
+     * 2b. メニューを開いている間（isMenuOpen()が真）は、対応表から一致エントリを探し（#findBinding。拡大縮小・回転のドラッグ中の例外は見ない）、
+     *    無ければ何もしない（preventDefault()もしない）。あればresolveMenuOpenKeyの結果がCLOSE（cancelのエントリ）ならcloseMenu()、BLOCKなら何も呼ばず、
+     *    どちらもpreventDefault()して終わる（手順3以降へ進まない）。閉じている間は何もしない。
      * 3. 一致エントリを求める。まず拡大縮小・回転・一覧の行のドラッグ中のcancelの例外（findCancelableDragBinding。Shift・Alt・Ctrl・Metaを問わず
      *    Escにcancelのエントリを返す）、当たらなければ対応表から探す（#findBinding）。一致なしなら何もしない。
      * 4. ctrl: falseのエントリで、Spaceで操作する入力部品（isSpaceOperatedInputElement(document.activeElement)。
@@ -302,6 +337,19 @@ export class KeyboardShortcuts {
             return;
         }
         if (isTextInputElement(document.activeElement)) {
+            return;
+        }
+
+        // 手順2b：メニューを開いている間は、対応表に一致したキーをメニューを閉じる（Esc）か無効にする（ほか）だけにする
+        if (this.#isMenuOpen()) {
+            const menuBinding = this.#findBinding(event);
+            if (menuBinding === null) {
+                return;
+            }
+            if (resolveMenuOpenKey({ isCancel: menuBinding === CANCEL_BINDING }) === MENU_KEY_ACTION.CLOSE) {
+                this.#closeMenu();
+            }
+            event.preventDefault();
             return;
         }
 
