@@ -321,7 +321,7 @@
         *   本作業の最終固定タスクの1つ目（実装AIによる開発資料の書き換えの明示的な例外）。「開発資料（`PROJECT_ARCHITECTURE.md`）の更新予定」の`PROJECT_ARCHITECTURE.md`の項と、各タスクで追記された項を反映する。REQの【計画書に必ず含めるべき固定タスク】に挙げられた箇所（1章の構成図・依存方向の列挙、3章のキーボード操作の受け付けにメニューを開いている間の扱い、6.・7.・8.・9.・11.・14.・15.などの呼び出し元にメニューの項目を足し、なくなったボタンの記述を直す、メニューバーの節）を漏らさない。直した後、`PROJECT_ARCHITECTURE.md`の中を「`#history-undo`」「`#history-redo`」「`#selection-delete`」「`#selection-join`」「`syncJoinButtonState`」「`syncDeleteButtonState`」「`syncHistoryButtonState`」「削除ボタン」「結合ボタン」「取り消しボタン」「`#canvas-create`」「`#canvas-export-sprite`」「`#canvas-open-file`」「`#canvas-import`」「新規作成」で検索し、本作業の後の実際と食い違う記述が残っていないことを確かめる（過去のPhaseの経緯として正しい記述は残してよい）。
         *   `index.html`のCSSコメントの1行目の幅の見積もり（「左右の余白16px＋取り消し/やり直し68px＋削除/結合68px＋…」）を、メニューバー（4つの名前）＋区切り＋スタイルの値に直す（名前の幅は実際の`.menu-name`のCSSから見積もる）。キャンバスの一覧のパネルの高さに触れるコメントがあれば、ボタンの段が無い形に直す。
         *   書き換える前に行末（CRLF／LF）を実測し、保つ。
-*   [ ] タスク12: 開発資料の反映（`_doc/arch/`のモジュールのファイル）
+*   [x] タスク12: 開発資料の反映（`_doc/arch/`のモジュールのファイル）
     *   **対象ファイル** :
         *   `./_doc/arch/01_index_html.md` :（更新）
         *   `./_doc/arch/02_main.md` :（更新）
@@ -436,7 +436,13 @@
 
 ### タスク12: 開発資料の反映（`_doc/arch/`のモジュールのファイル）
 *   **作業内容** :
-    *   (未記入)
+    *   行末を実測した：`01`〜`53`の8ファイルはCRLF（全行CRLF・`\r\r`は0）、`48_ItemListRules.md`だけLF。書き換えは該当の文字列だけの置き換えと行の挿入で行い、書き換え後も各ファイルの行末は元のまま（`\r\r`は0、`git diff --stat`は変えた行だけの差分）。新規の73〜75はCRLF。
+    *   `01_index_html.md`：保っているidの項（`#menu-backdrop`・`#menu-bar`）・ボタンの見た目（メニューの名前・項目は文字）・ショートカットの表記（結合ボタンの記述を削除し、`keyLabel`の持ち主を記載）・キャンバスの一覧のパネルの中身（ボタンの段が無い）・ファイル選択`input`・オプションバー・1行目の並びと幅の見積もり（約481px）・右のパネルの列の中身と高さの記述を直し、新しい項「メニューバー」（DOM・CSS・重なり・`aria-pressed`を付けないこと）を足した。
+    *   `02_main.md`：行数（`wc -l`で実測1254行）・主な関数（同期関数3つを除く）・`// 6.`の行・`// 7.6.`・`// 8.`の行・新しい行`// 8.1.`・注入の一覧（`ClipboardController`の`canDeleteSelection`・`CanvasPalette`の注入の変更と`isManageLocked`・`KeyboardShortcuts`の第2引数・新しい行`MenuBarWiring`）・生成順の制約・同一経路の原則・押せる/押せない状態・キャンバス管理の表示同期・ショートカットのコールバックを直した。
+    *   `06_InputTracker.md`：公開メソッド・削除の受理（`canDeleteSelection()`）・`canDeleteSelectionOrVertices()`の記述・行数（`wc -l`で実測2135行）・「削除ボタン」の言及をメニューの「削除」に。`07_KeyboardShortcuts.md`：第2引数・import・新しい項「メニューを開いている間のキー（手順2b）」・知らないこと。`13_palette.md`：1項の分け方・`CanvasPalette`（ボタンの削除・`openFilePicker()`／`openImportPicker()`・注入の`isManageLocked`）・新しい節`MenuBar`（開いている間だけ`#menu-bar`の余白の押下を外の押下にすること）。`14_edit.md`：`ClipboardController`（`canCopy()`・`canCut()`・依存`canDeleteSelection`）・`GroupEditor`・`ShapeOrderEditor`・`PathJoiner`・`PathVertexEditor`の記述。`36_DisplayWiring.md`：`fitView()`・使う側。`48_ItemListRules.md`：`isListLocked`の項の渡す状態（`busy`はファイル操作の処理中も真）と使う側に`core/MenuItemRules`。`53_ItemListWiring.md`：公開の2メソッド・`#canToggleCompoundNow`・メニューからの呼び出し。
+    *   新規：`73_MenuBarRules.md`・`74_MenuItemRules.md`（`isCanvasManageLocked`の公開と`CanvasPalette`への注入を含む）・`75_MenuBarWiring.md`（注入の形・ほかの`wiring/`のインスタンスを受けないこと）。書き方は`71_SidePanelLayoutRules.md`・`72_SidePanelWiring.md`にならった。
+    *   書き方：足す・書き換えた行は現在の事実だけを書き、Phase番号の出典タグ・「足した」「当時」「今は」等の経緯を書いていない（参照は章番号）。行数の項と、元から経緯の形の記述（Phase付きの段落）は、差分の外の記述を直していない。`16_test.md`には触れていない。
+    *   （監査後の直し）`73`〜`75`の33.と重なる段落を「`PROJECT_ARCHITECTURE.md`3章33.を参照」に置き換え、各ファイル固有の事実だけにした。`02_main.md`の行数の新しい側から「切り出しはしていない」を除き、`14_edit.md`の`PathJoiner`の公開メソッドの「Phase 12-02」の出典タグを消した。
 
 ### タスク13: 開発資料の反映（`_doc/arch/16_test.md`）
 *   **作業内容** :
@@ -457,6 +463,8 @@
 11. **（タスク9で追記）`CanvasPalette.test.js`の既存テスト1件の直し**：「2つのメソッドはボタンのフォーカスを外さず、ボタンのclickも呼ばない」はボタンの偽の要素が無くなるため、「隠したinputのフォーカスを外さない」へ直した（消す一覧の5件には無いが、消したボタンを参照していたため）。残す3件の値は変えていない。
 
 12. **（タスク11で追記）開発資料の数値・書き方の判断**：(a) 1行目の幅の見積もり約481pxはCSSから計算した値で、実ブラウザでの実測ではない（名前の文字幅を13pxの全角として見積もっている）。(b) `PROJECT_ARCHITECTURE.md`の3章32.の「キャンバスの一覧が見出し以外の固定の高さ＋行1つ（約197px）」は、ボタンの段をなくした分だけ小さくなると書き、新しい実測値は書いていない（実測していないため。ブラウザで実測する場合は`SidePanelColumn.measure()`の値で直す）。(c) 3章33.の項目の表は`MENU_DEFINITIONS`の並びを要約したもので、正本は`MenuItemRules.js`。項目を足す・変えるときは、`KeyboardShortcuts`の対応表のキーの表記と手で合わせ（`KeyboardShortcuts.menu.test.js`が突き合わせる）、33.の表も直す。(d) タスク12の`02_main.md`・`13_palette.md`等と、`PROJECT_ARCHITECTURE.md`の1章構成図の文言（例：`MenuItemRules`の使う側）が食い違わないよう、タスク12ではこの文言（1章の構成図・フォルダ分割の方針）を正にする。
+
+13. **（タスク12で追記）`_doc/arch/`の書き方の判断**：(a) 新規の73〜75と`01_index_html.md`の新しい項は、`PROJECT_ARCHITECTURE.md`3章33.と1章の構成図の文言を正にした（タスク11の懸念12(d)）。(b) `02_main.md`の行数の項は、元の形（直前の値の記述を後ろへ残す形）に1254行を前置した。この項は元から経緯の記述を含み、差分の外は直していない。(c) `01_index_html.md`・`13_palette.md`の「ボタンの並び」等に残る、以前の画面の説明（Phase 13-01以前のフロートウィンドウの記述）は差分の外のため直していない。(d) キャンバスの一覧のパネルの高さの数値（見出し以外の固定の高さ・1280×800でのy座標）は実測していないため書かず、構成（見出し24px＋上下の余白16px＋一覧186px）だけを書いた。実測する場合は`SidePanelColumn.measure()`の値で直す。(e) `DisplayWiring.js`の`#fitViewToShapes()`のJSDocに「⛶のclickからのみ呼ぶ」が残る（コードのコメントでタスク12の対象外のため直していない）。
 
 ### テストプレイの確認項目（発注者がブラウザで確かめる手順）
 0. **準備**：画面を開き、`Ctrl`+`F5`（強制再読み込み）で最新の状態にする。図形をいくつか描き、フォルダを1つ作る（選択（`V`）で図形を選び`Ctrl`+`G`）。
