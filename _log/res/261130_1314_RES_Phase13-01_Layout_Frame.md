@@ -302,7 +302,7 @@
         *   `main.js`：`PaletteLauncher`のimport・`paletteLaunchers`・`new PaletteLauncher`を消し、`new CanvasPalette(document.getElementById('canvas-list-panel'), …)`にする。コメントの直し（`// 3.2.`・`// 6.5.`・`// 7.6.`の見出し・`toggleFloatWindows`の注入のコメント「ツールバーの🧰ボタンと同一経路」・起動時の`displayWiring.syncAll()`の前のコメント・`canvasPalette.render`の前のコメント・`renderCurrentState`・`resizeAndRenderViews`・`resetViewToCenter`のJSDoc）。`// 5.`の`new WindowManager()`は残し、コメントを「`?dev`の確認用ウィンドウだけが対象」に直す。
         *   `DisplayWiring.js`：「要件5」のとおり。
         *   終わりに`js/`・`index.html`で`float-windows-toggle`・`launcher-canvas`・`window-canvas-palette`・`PaletteLauncher`・`paletteLaunchers`・`item-list-panel`のクラスとしての使用（`.item-list-panel`）・`🧰`・`📁`を検索し、残っていないこと（`#item-list-panel`のidの使用は残る）を確かめる。
-*   [ ] タスク4: 右のパネルの列のDOMの部品（`palette/SidePanelColumn`）
+*   [x] タスク4: 右のパネルの列のDOMの部品（`palette/SidePanelColumn`）
     *   **対象ファイル** :
         *   `./js/palette/SidePanelColumn.js` :（新規）
     *   **作業内容** :
@@ -388,7 +388,8 @@
 
 ### タスク4: 右のパネルの列のDOMの部品（`palette/SidePanelColumn`）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/palette/SidePanelColumn.js`を新規作成（importなし・CRLF）。先頭に責務定義（3行以内）、typedef3つ（`SidePanelColumnOptions`・`SidePanelMeasureEntry`・`SidePanelMeasure`）、クラスJSDocに「■ 構成」「■ 高さの決め方」。公開は`getPanelCount()`・`setOpenStates()`・`setSplitterStates()`・`measure()`・`setScrollHeights()`。コンストラクタは`onHeaderClick`・`onSplitterPress`が関数でなければ`Error`、列の構成（子が「パネル・境目・パネル…」の交互・各パネルの見出し・中身・`.side-panel-scroll`）が欠ければ`console.warn`して配線しない（`measure()`は`{ columnHeight: 0, splitterHeights: [], panels: [] }`、`getPanelCount()`は0）。見出しの`click`・境目の`mousedown`は通知のみ（`preventDefault()`なし）。`measure()`は生の実測値だけ（`scrollMinHeight`は`parseFloat`の結果をそのまま）。`setScrollHeights()`は各パネルの`style.flex`を`'none'`にし、数のパネルだけスクロールする部分へ`flex: none`・`height`を書く。
+    *   使う側はまだ無い（タスク5）。画面は変わらない。`node --test`は4263件・全件合格（`fail 0`）。
 
 ### タスク5: 右のパネルの列の配線（`wiring/SidePanelWiring`）と`main.js`・`ItemListWiring`
 *   **作業内容** :
@@ -425,6 +426,7 @@
 8. 計画時の見積もり（ボタン約33px・見出しの文字等）は実際のフォントで数px違うことがある。表の「約」の値は目安で、正は実測（JSは実測で配分する）。
 9. （タスク3）目視確認を推奨：キャンバスの一覧のパネル（見出し24px＋余白8px＋ボタン3段＋5行の一覧）と図形の一覧のパネルが縦に並び、図形の一覧のパネルが残りを使うこと、キャンバスの行の高さ34px（`.canvas-row > .tool-btn`の`height: 100%`）の見た目、`?dev`のウィンドウが左のツールバー・右の列に重ならないこと。この時点では見出し・境目は何も起きない（タスク4・5で配線）。`.side-panel-header`の`cursor: pointer`・境目の`ns-resize`は先に付いている。
 
+*   タスク4：`SidePanelColumn`がグローバルを使うのは`measure()`の`getComputedStyle`だけ（テスト対象外。判定・計算は規則のファイル）。構成の検査は、列の子の数が偶数なら配線しない・並びの種類が違えば配線しない、とした（RESの「交互・先頭と末尾がパネル」の文面どおり）。実ブラウザでの`measure()`の値は目視・タスク5以降の動作で確認する。
 *   タスク2：`index.html`の`#window-canvas-palette`のCSSコメント1箇所（「ツールパレット（x 28〜74）」）は、計画どおりタスク3で消えるため残した。`ToolPalette`のクラス名・`syncToolPalette`等の名前は変えていない。左のツールバーの見た目（ボタンの中央寄せ・区切り・Tab時の隠れ方・縦の定規の左寄せ）は目視確認を推奨。
 
 ### テストプレイの確認項目（発注者がブラウザで確かめる手順）
