@@ -51,6 +51,17 @@ export class ShapeOrderEditor {
     }
 
     /**
+     * `apply(operation)`が並びを変えうるか（どれかの兄弟の並びで`canReorderSelected`が真か）を、何も変えずに返す照会。
+     * キーの経路（`apply`）と同じ`#resolveOrderPlan`で決めるため、結果は`apply(operation)`が何かするかと一致する。記録先を呼ばない。
+     * @param {import('./ShapeOrderRules.js').ShapeOrderOperation} operation 操作
+     * @returns {boolean} 並びを変えうるなら true
+     * @throws {Error} 未知の操作のとき
+     */
+    canApply(operation) {
+        return this.#resolveOrderPlan(operation).canApply;
+    }
+
+    /**
      * 選んでいるまとまり（選んでいるフォルダと、選んでいるフォルダの中に無い選ばれている図形）の重なり順を変える。
      * 動くのは兄弟の並び（いちばん外側と各フォルダの`children`）ごとで、隣のフォルダの中へは入らない。
      * フォルダは並びの1要素として動き、選んでいるフォルダの中の並びには「選択中」が無いため動かない。
@@ -67,15 +78,8 @@ export class ShapeOrderEditor {
      * @throws {Error} 未知の操作のとき
      */
     apply(operation) {
-        const items = this.#model.getItems();
-        const unitIds = new Set(resolveSelectedUnitIds({
-            items,
-            isSelected: (id) => this.#model.isSelected(id),
-            selectedGroupIds: new Set(this.#model.getSelectedGroupIds())
-        }));
-        const isUnit = (item) => unitIds.has(itemIdOf(item));
-        const lists = listSiblingLists(items);
-        if (!lists.some((list) => canReorderSelected(list, isUnit, operation))) {
+        const { items, isUnit, canApply } = this.#resolveOrderPlan(operation);
+        if (!canApply) {
             return false;
         }
         const nextItems = mapSiblingLists(items, (list) => reorderSelected(list, isUnit, operation));
@@ -109,5 +113,23 @@ export class ShapeOrderEditor {
         const changed = this.#model.rearrangeItems(nextItems);
         this.#editRecorder.commitEdit();
         return changed;
+    }
+
+    /**
+     * 選んでいるまとまりの`isUnit`・兄弟の並びごとの判定を求める（`apply`と`canApply`の共通の判定）。
+     * @param {import('./ShapeOrderRules.js').ShapeOrderOperation} operation 操作
+     * @returns {{ items: Array<Object>, isUnit: (item: Object) => boolean, canApply: boolean }} 入れ子・まとまりの判定・どれかの並びで並びが変わるか
+     * @throws {Error} 未知の操作のとき
+     */
+    #resolveOrderPlan(operation) {
+        const items = this.#model.getItems();
+        const unitIds = new Set(resolveSelectedUnitIds({
+            items,
+            isSelected: (id) => this.#model.isSelected(id),
+            selectedGroupIds: new Set(this.#model.getSelectedGroupIds())
+        }));
+        const isUnit = (item) => unitIds.has(itemIdOf(item));
+        const canApply = listSiblingLists(items).some((list) => canReorderSelected(list, isUnit, operation));
+        return { items, isUnit, canApply };
     }
 }

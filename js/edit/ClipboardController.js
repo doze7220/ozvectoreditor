@@ -72,6 +72,12 @@ export class ClipboardController {
     #deleteSelection;
 
     /**
+     * 切り取りの削除が受理されるかの照会（実体はmain.jsが注入するinputTracker.canDeleteSelection()。省けば常にtrue）。
+     * @type {() => boolean}
+     */
+    #canDeleteSelection;
+
+    /**
      * クリップボードの内容（作業データ形式のオブジェクト。空のときはnull）。
      * 図形インスタンスを参照しない。外部へ返さず、書き換えない。
      * @type {import('../io/DocumentSerializer.js').DocumentData|null}
@@ -102,9 +108,10 @@ export class ClipboardController {
      * @param {import('./ShapeInserter.js').ShapeInserter} deps.inserter - 貼り付け・複製の追加処理を行うShapeInserter
      * @param {() => boolean} deps.deleteSelection - 選択集合を削除する関数（実体はinputTracker.deleteSelection()。受理したらtrue）
      * @param {() => *} [deps.getCanvasId] - 今のキャンバスの識別値を返す関数（自分のコピーの見分け用。省けば常にnull）
+     * @param {() => boolean} [deps.canDeleteSelection] - deleteSelectionが受理されるかを、何も変えずに返す照会（実体はinputTracker.canDeleteSelection()。canCut()だけが使う。省けば常にtrue）
      * @throws {Error} deleteSelectionが関数でない場合
      */
-    constructor({ model, inserter, deleteSelection, getCanvasId = () => null }) {
+    constructor({ model, inserter, deleteSelection, getCanvasId = () => null, canDeleteSelection = () => true }) {
         if (typeof deleteSelection !== 'function') {
             throw new Error('ClipboardController: deleteSelectionは関数である必要があります');
         }
@@ -112,6 +119,7 @@ export class ClipboardController {
         this.#inserter = inserter;
         this.#deleteSelection = deleteSelection;
         this.#getCanvasId = getCanvasId;
+        this.#canDeleteSelection = canDeleteSelection;
     }
 
     /**
@@ -120,6 +128,26 @@ export class ClipboardController {
      */
     isEmpty() {
         return this.#documentData === null;
+    }
+
+    /**
+     * コピー・複製が受理されるか（選んでいるまとまりがあるか）を、何も変えずに返す照会。
+     * キーの経路（copy()・duplicate()）と同じ#pickSelection()で決めるため、結果はcopy()・duplicate()がtrueを返すかと一致する。
+     * 図形一式・選択集合・クリップボードを変えない。
+     * @returns {boolean} 受理されるならtrue
+     */
+    canCopy() {
+        return this.#pickSelection() !== null;
+    }
+
+    /**
+     * 切り取りが受理されるか（写すものがあり、注入のcanDeleteSelection()が真か）を、何も変えずに返す照会。
+     * キーの経路（cut()）と同じ#pickRemovable()で写すものを決め、削除の受理は注入の照会（deleteSelection()と同じ条件）で決めるため、結果はcut()がtrueを返すかと一致する。
+     * 図形一式・選択集合・クリップボードを変えない。
+     * @returns {boolean} 受理されるならtrue
+     */
+    canCut() {
+        return this.#pickRemovable() !== null && this.#canDeleteSelection();
     }
 
     /**

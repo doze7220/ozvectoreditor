@@ -62,19 +62,34 @@ export class GroupEditor {
     }
 
     /**
+     * 「まとめる」が受理されるか（操作モードが受け付け、選んでいるまとまりが1つ以上あるか）を、何も変えずに返す照会。
+     * キーの経路（`groupSelection()`）と同じ判定で、結果は`groupSelection()`が何かするかと一致する。記録先を呼ばない。
+     * @returns {boolean} 受理されるなら true
+     */
+    canGroupSelection() {
+        return canEditGroups(this.#getMode()) && this.#resolveUnitIds().length > 0;
+    }
+
+    /**
+     * 「解除」が受理されるか（操作モードが受け付け、選んでいるまとまりの中にフォルダがあるか）を、何も変えずに返す照会。
+     * キーの経路（`ungroupSelection()`）と同じ判定で、結果は`ungroupSelection()`が何かするかと一致する。記録先を呼ばない。
+     * @returns {boolean} 受理されるなら true
+     */
+    canUngroupSelection() {
+        return canEditGroups(this.#getMode()) && this.#collectUngroupTargets().length > 0;
+    }
+
+    /**
      * 選んでいるまとまりを新しいフォルダにまとめる（1件の編集操作）。
-     * 操作モードが受け付けない・まとまりが無いときは、`beginEdit`も呼ばずに`false`。
+     * 操作モードが受け付けない・まとまりが無いときは、`beginEdit`も呼ばずに`false`（判定は`canGroupSelection()`と同じ）。
      * 新しいフォルダが選ばれた状態になる（図形の選択は今のまま）。
      * @returns {boolean} 変更したか
      */
     groupSelection() {
-        if (!canEditGroups(this.#getMode())) {
+        if (!this.canGroupSelection()) {
             return false;
         }
         const unitIds = this.#resolveUnitIds();
-        if (unitIds.length === 0) {
-            return false;
-        }
         const nextItems = wrapUnits(
             this.#model.getItems(),
             new Set(unitIds),
@@ -88,33 +103,16 @@ export class GroupEditor {
 
     /**
      * 選んでいるフォルダ（まとまりのフォルダ）を解除して中身を外へ出す（1件の編集操作）。
-     * 操作モードが受け付けない・まとまりにフォルダが無いときは、`beginEdit`も呼ばずに`false`。
+     * 操作モードが受け付けない・まとまりにフォルダが無いときは、`beginEdit`も呼ばずに`false`（判定は`canUngroupSelection()`と同じ）。
      * 解除したフォルダの直下のフォルダが選ばれた状態になる（図形の選択は今のまま）。
      * @returns {boolean} 変更したか
      */
     ungroupSelection() {
-        if (!canEditGroups(this.#getMode())) {
+        if (!this.canUngroupSelection()) {
             return false;
         }
-        const unitIds = new Set(this.#resolveUnitIds());
         const items = this.#model.getItems();
-        const groups = [];
-        const collect = (list) => {
-            for (const item of list) {
-                if (item.kind !== ITEM_KIND.GROUP) {
-                    continue;
-                }
-                if (unitIds.has(item.id)) {
-                    groups.push(item);
-                } else {
-                    collect(item.children);
-                }
-            }
-        };
-        collect(items);
-        if (groups.length === 0) {
-            return false;
-        }
+        const groups = this.#collectUngroupTargets();
         const childGroupIds = [];
         for (const group of groups) {
             for (const child of group.children) {
@@ -175,6 +173,30 @@ export class GroupEditor {
             isSelected: (id) => this.#model.isSelected(id),
             selectedGroupIds: new Set(this.#model.getSelectedGroupIds())
         });
+    }
+
+    /**
+     * 解除するフォルダ（選んでいるまとまりのうちのフォルダ。前順。選んでいるフォルダの中のフォルダは含めない）を集める。
+     * `ungroupSelection()`と`canUngroupSelection()`の両方が使う。
+     * @returns {Array<Object>} 解除するフォルダのアイテム
+     */
+    #collectUngroupTargets() {
+        const unitIds = new Set(this.#resolveUnitIds());
+        const groups = [];
+        const collect = (list) => {
+            for (const item of list) {
+                if (item.kind !== ITEM_KIND.GROUP) {
+                    continue;
+                }
+                if (unitIds.has(item.id)) {
+                    groups.push(item);
+                } else {
+                    collect(item.children);
+                }
+            }
+        };
+        collect(this.#model.getItems());
+        return groups;
     }
 
     /**

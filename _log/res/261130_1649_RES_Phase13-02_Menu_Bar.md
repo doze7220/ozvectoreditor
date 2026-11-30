@@ -247,7 +247,7 @@
     *   **作業内容** :
         *   「要件3」のとおり。`import { MENU_KEY_ACTION, resolveMenuOpenKey } from './MenuBarRules.js';`を足し、コンストラクタに省ける第2引数`menuKeyGate`（typedef`MenuKeyGate`）を足して非公開のフィールドに控え、`#handleKeyDown`に手順2bを足す（手順の番号のJSDocにも足す）。対応表・`#findBinding`・`findCancelableDragBinding`・第1引数の検査（必須の名前）は変えない。責務定義（3行以内）に「メニューを開いている間のキーの扱い（注入の照会）」の趣旨を足す。対応表のJSDocの「`index.html`の各ボタンの`title`…手動で一致させている」に、メニューの項目の表示するキー（`core/MenuItemRules`）はテストで突き合わせることを足す。
         *   「要件8」の`KeyboardShortcuts.menu.test.js`の観点のとおりにテストを書く（偽の`document`は`KeyboardShortcuts.keydown.test.js`にならう）。`main.js`はまだ第2引数を渡さない（閉じているのと同じ）。
-*   [ ] タスク4: 新しい押せる/押せないの照会（`ClipboardController`・`GroupEditor`・`ShapeOrderEditor`）とテスト
+*   [x] タスク4: 新しい押せる/押せないの照会（`ClipboardController`・`GroupEditor`・`ShapeOrderEditor`）とテスト
     *   **対象ファイル** :
         *   `./js/edit/ClipboardController.js` :（更新）
         *   `./js/edit/GroupEditor.js` :（更新）
@@ -370,7 +370,12 @@
 
 ### タスク4: 新しい押せる/押せないの照会（`ClipboardController`・`GroupEditor`・`ShapeOrderEditor`）とテスト
 *   **作業内容** :
-    *   (未記入)
+    *   `js/edit/ClipboardController.js`（更新・CRLF）：省ける依存`canDeleteSelection`（既定`() => true`）、`canCopy()`（`#pickSelection() !== null`）、`canCut()`（`#pickRemovable() !== null && canDeleteSelection()`）。`copy`・`cut`・`duplicate`は変えていない。
+    *   `js/edit/GroupEditor.js`（更新・CRLF）：`canGroupSelection()`・`canUngroupSelection()`、非公開`#collectUngroupTargets()`（今の`collect`を出した）。`groupSelection()`・`ungroupSelection()`の冒頭は新しい照会を使う形（処理・戻り値は同じ）。
+    *   `js/edit/ShapeOrderEditor.js`（更新・CRLF）：`canApply(operation)`、非公開`#resolveOrderPlan(operation)`（`{ items, isUnit, canApply }`）。`apply()`はこれを使う（未知の操作の`Error`の位置は`beginEdit`より前のまま）。
+    *   `test/edit/ClipboardController.availability.test.js`・`GroupEditor.availability.test.js`・`ShapeOrderEditor.availability.test.js`（新規・CRLF）：要件8の観点（照会と実行の結果の一致、状態・記録先を変えない、既定・未知の操作）。
+    *   `node --test`：tests 4448 / suites 726 / fail 0。
+    *   判断：`canUngroupSelection()`は`canEditGroups`が偽なら`#collectUngroupTargets()`を呼ばない（短絡）。`main.js`は照会をまだ使わない。
 
 ### タスク5: メニューから呼ぶ公開の照会・入口（`InputTracker`・`ItemListWiring`・`DisplayWiring`・`CanvasPalette`）
 *   **作業内容** :
