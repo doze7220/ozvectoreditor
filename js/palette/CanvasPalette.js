@@ -73,7 +73,7 @@ const LOADING_TEXT = '読み込み中…';
  */
 
 /**
- * キャンバスパレット（`#window-canvas-palette`）の自己完結UI部品。importを持たず、
+ * キャンバスパレット（右のパネルの列のキャンバスの一覧のパネル`#canvas-list-panel`）の自己完結UI部品。importを持たず、
  * `CanvasLibrary`・`VectorModel`・図形データ・IndexedDBを参照しない（受け取るのは`render(state)`の状態とコールバックのみ）。
  *
  * ■ 操作
@@ -169,7 +169,7 @@ export class CanvasPalette {
      * ルート要素内の`#canvas-create`・`#canvas-list`・`#canvas-notice`・`#canvas-export-sprite`・`#canvas-open-file`・`#canvas-import`・
      * `#canvas-open-file-input`・`#canvas-import-file-input`・`#canvas-file-notice`を解決し、各ボタンと一覧のクリックを配線する。
      * コールバックが関数でなければ`Error`を投げる。要素が1つでも欠ける場合は`console.warn`で報告し、配線しない。
-     * @param {HTMLElement|null} rootElement キャンバスパレットのルート要素（`#window-canvas-palette`）
+     * @param {HTMLElement|null} rootElement キャンバスパレットのルート要素（`#canvas-list-panel`。右のパネルの列のキャンバスの一覧のパネル）
      * @param {CanvasPaletteActions} actions 操作コールバック群
      * @throws {Error} `onOpen`・`onCreate`・`onRename`・`onDelete`・`onExportSprite`・`onOpenFile`・`onImportFile`のいずれかが関数でない場合
      */

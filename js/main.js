@@ -32,7 +32,6 @@ import { CanvasLibrary } from './edit/CanvasLibrary.js';
 import { DocumentFileIO } from './io/DocumentFileIO.js';
 import { CanvasFileOperations } from './edit/CanvasFileOperations.js';
 import { CanvasPalette } from './palette/CanvasPalette.js';
-import { PaletteLauncher } from './palette/PaletteLauncher.js';
 import { ShapeStyleEditor } from './edit/ShapeStyleEditor.js';
 import { StyleEyedropper } from './edit/StyleEyedropper.js';
 import { OptionBarStyleGroup } from './palette/OptionBarStyleGroup.js';
@@ -83,7 +82,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 3. ViewTransform (ビュー変換：表示倍率・オフセットの保持とスクリーン⇔ワールド座標変換)
     const viewTransform = new ViewTransform();
 
-    // 3.2. DisplayState (表示の状態：アウトライン表示・背景の白/黒・グリッドの表示・フロートウィンドウの表示。表示専用で保存しない)
+    // 3.2. DisplayState (表示の状態：アウトライン表示・背景の白/黒・グリッドの表示・左右のパネルと?devの確認用ウィンドウの表示（名前は旧来のfloatWindowsのまま）。表示専用で保存しない)
     const displayState = new DisplayState();
 
     // 3.3. UnitSnapSettings (スナップの設定：ON/OFF・単位（1px／グリッド10px）。端点への吸い付きとは別。保存せず、履歴・取り消し/やり直しの対象外)
@@ -217,7 +216,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * （`viewTransform.getState()`による倍率・オフセットのスナップショット）をCanvasManagerへ渡し、
      * 再描画を要求するローカル関数。表示の状態（`displayState.getState()`のアウトライン表示・背景の白/黒・グリッドの表示）も
      * あわせて渡す。model.onChange・viewTransform.onChange・displayState.onChangeのコールバックと
-     * resizeAndRenderViews（windowのresizeと、図形の一覧のパネルの出し入れでのdisplayState.onChange）を含む4経路から同一の引数構成で呼び出すことで、再描画トリガーの重複定義を避ける。
+     * resizeAndRenderViews（windowのresizeと、左のツールバーと右のパネルの列の出し入れでのdisplayState.onChange）を含む4経路から同一の引数構成で呼び出すことで、再描画トリガーの重複定義を避ける。
      * 描く図形は見えている図形（`model.getVisibleShapes()`。隠れた図形は描かない）。図形ごとのハンドルは描かない。選択中の変えられる図形の外枠とそのハンドルは、
      * `collectScaleFrame`が現在の操作モード・線を含まない外枠（`shapeExtentReader.getSelectedGeometryBounds()`）・表示倍率から
      * 求めた位置を`scaleFrame`として渡す（選択モードで選択があるときだけ値が入る。描くのはCanvasManager）。
@@ -285,7 +284,7 @@ document.addEventListener('DOMContentLoaded', () => {
     /**
      * キャンバスと定規の内部バッファの大きさを今の領域の大きさへ同期し、最新の状態で両方を再描画するローカル関数。
      * windowのresizeと、displayState.onChange（DisplayWiringの後に登録）から呼ぶ。
-     * 後者は、図形の一覧のパネルの出し入れ（Tab・🧰）でキャンバスの領域の右端が変わるため。
+     * 後者は、左のツールバーと右のパネルの列の出し入れ（Tab）でキャンバスの領域の左端・右端が変わるため。
      * ビュー変換の値には触れないため、絵の位置と倍率は動かない。
      */
     function resizeAndRenderViews() {
@@ -296,7 +295,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     window.addEventListener('resize', resizeAndRenderViews);
 
-    // 5. フロートウィンドウ統治（ドラッグ・最前面化・イベント遮断の一元管理）
+    // 5. フロートウィンドウ統治（ドラッグ・最前面化・イベント遮断の一元管理。対象は?devの確認用ウィンドウだけ）
     new WindowManager();
 
     // 6. ツールバー・ステータスバー配線
@@ -323,9 +322,9 @@ document.addEventListener('DOMContentLoaded', () => {
     viewTransform.onChange(syncZoomDisplay);
 
     /**
-     * ビュー変換を初期表示（倍率1.0・ワールド原点がキャンバスの領域（キャンバス要素。ツールバー・定規・ステータスバーと、出ているときの図形の一覧のパネルを除いた領域）の中心）へ戻す。
+     * ビュー変換を初期表示（倍率1.0・ワールド原点がキャンバスの領域（キャンバス要素。上端の2行・定規・ステータスバーと、左のツールバー・右のパネルの列（出ているとき）を除いた領域）の中心）へ戻す。
      * キャンバス要素の大きさ（CSSピクセル）を使う計算はこの関数（とzoomAtCanvasCenter）に集める。
-     * フロートウィンドウに隠れる部分は考慮しない。ウィンドウの大きさ変更には追従しない（呼ばれた時点の大きさのみ使う）。
+     * ?devの確認用ウィンドウに隠れる部分は考慮しない。ウィンドウの大きさ変更には追従しない（呼ばれた時点の大きさのみ使う）。
      * リセットボタン・リセットのショートカット・CanvasLibraryへ注入するresetViewの共通経路。
      * 再描画・倍率表示の更新はviewTransform.onChange経由で行われる。
      */
@@ -426,7 +425,7 @@ document.addEventListener('DOMContentLoaded', () => {
     historyUndoBtn.addEventListener('click', () => performUndo());
     historyRedoBtn.addEventListener('click', () => performRedo());
 
-    // 6.5. 表示配線（実体は`wiring/DisplayWiring`。ステータスバーの表示・表示の切り替え・スナップ・パレットを隠す・全体を画面に収めるの購読と`click`の登録を行う）
+    // 6.5. 表示配線（実体は`wiring/DisplayWiring`。ステータスバーの表示・表示の切り替え・スナップ・左右のパネルの表示（Tab）・全体を画面に収めるの購読と`click`の登録を行う）
     // 同じ通知元（model・viewTransform・displayState）への登録順が通知の呼ばれる順に効くため、この位置（6.の後・7.の前）を動かさないこと
     const displayWiring = new DisplayWiring({ model, viewTransform, displayState, unitSnapSettings, cursorTracker, canvas });
     // DisplayWiringがbodyのクラス（float-windows-hidden）を付け外しした後に領域の大きさを読むため、DisplayWiringの生成の直後に登録する
@@ -585,25 +584,11 @@ document.addEventListener('DOMContentLoaded', () => {
         return true;
     }
 
-    // 7.6. キャンバス管理（キャンバス一覧・自動保存・ファイル操作・キャンバスパレット・呼び出し口）配線
+    // 7.6. キャンバス管理（キャンバス一覧・自動保存・ファイル操作・キャンバスパレット）配線
     // 処理本体（起動時の復元・開く・新規作成・名前の変更・削除・切り替え処理・自動保存）はCanvasLibrary（edit/）が、
     // ファイル操作（出力（JS）・開く（ファイル）・インポート）の組み立てはCanvasFileOperations（edit/）が持ち、
     // ここは生成・注入コールバック・表示の同期・イベントの配線のみを行う。
     // applyMode・viewTransform・historyManagerの生成後であること（切り替え処理の前提）。
-    /**
-     * 呼び出し口のボタンと開閉式パレットの対応表（PaletteLauncherへ渡す。唯一の定義箇所）。
-     * 後続のパレットを追加する場合は、index.htmlのツールバーへ呼び出し口のボタンとパレットのDOM（`hidden`で初期非表示）を
-     * 静的に置き、本表へ`{ button, palette }`の1エントリを追加する（PaletteLauncherの変更は不要）。
-     * @type {Array<{button: HTMLElement|null, palette: HTMLElement|null}>}
-     */
-    const paletteLaunchers = [
-        { button: document.getElementById('launcher-canvas'), palette: document.getElementById('window-canvas-palette') },
-    ];
-    // 隠している間の📁は、パレットを出して必ず開く（規則はPaletteLauncherが持ち、ここは照会と「出す」の注入のみ）
-    new PaletteLauncher(paletteLaunchers, {
-        isFloatWindowsVisible: () => displayState.isFloatWindowsVisible(),
-        showFloatWindows: () => displayState.setFloatWindowsVisible(true)
-    });
 
     // 切り替え処理の手順1（進行中の入力操作の中断と選択モードへの切り替え）はapplyModeの経路、
     // ビュー変換の初期表示化はresetViewToCenter()（原点をキャンバス中央へ）を注入する（再描画・UI同期は既存のonChange経路に任せる）
@@ -632,7 +617,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // キャンバスパレットの操作は通知をCanvasLibrary／CanvasFileOperationsへ渡すのみ（受理判定は各クラスが行う）
-    const canvasPalette = new CanvasPalette(document.getElementById('window-canvas-palette'), {
+    const canvasPalette = new CanvasPalette(document.getElementById('canvas-list-panel'), {
         onOpen: (id) => canvasLibrary.openCanvas(id),
         onCreate: () => canvasLibrary.createCanvas(),
         onRename: (id, name) => canvasLibrary.renameCanvas(id, name),
@@ -1164,8 +1149,8 @@ document.addEventListener('DOMContentLoaded', () => {
             displayState.toggleGrid();
             return true;
         },
-        // フロートウィンドウをまとめて隠す/出す（ツールバーの🧰ボタンと同一経路。常にtrue。
-        // bodyのクラス・🧰の押し込みの同期はdisplayState.onChangeの通知で行われる）
+        // 左のツールバー・右のパネルの列・?devの確認用ウィンドウをまとめて隠す/出す（名前は旧来のfloatWindowsのまま。常にtrue。
+        // bodyのクラスの同期はdisplayState.onChangeの通知で行われる）
         toggleFloatWindows: () => {
             displayState.toggleFloatWindows();
             return true;
@@ -1246,7 +1231,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // ViewTransformの実値で明示的に1回同期する
     syncZoomDisplay();
 
-    // ステータスバーの各表示（座標・大きさ・グリッド・表示の切り替え・スナップ・フロートウィンドウ）も同様に、
+    // ステータスバーの各表示（座標・大きさ・グリッド・表示の切り替え・スナップ・左右のパネルの表示）も同様に、
     // index.htmlの初期状態やonChange通知に依存させず、実値で明示的に1回ずつ同期する
     displayWiring.syncAll();
 

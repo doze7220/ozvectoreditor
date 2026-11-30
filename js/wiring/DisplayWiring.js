@@ -1,5 +1,5 @@
 /**
- * 責務：ステータスバー・表示の切り替え・スナップ・フロートウィンドウ・全体表示の各ボタンと表示の配線
+ * 責務：ステータスバー・表示の切り替え・スナップ・左右のパネルの表示（Tabの状態の同期）・全体表示の各ボタンと表示の配線
  * （DOMの取得・購読の登録・同期）を担う。判定・計算の規則は持たず、各規則のモジュールへ渡すだけ。
  */
 import { ShapeExtentReader } from '../edit/ShapeExtentReader.js';
@@ -40,8 +40,6 @@ export class DisplayWiring {
     #viewToggleGroup;
     /** @type {UnitSnapGroup} スナップのまとまり（🧲・単位） */
     #unitSnapGroup;
-    /** @type {HTMLButtonElement} フロートウィンドウをまとめて隠す/出すボタン */
-    #floatWindowsToggleBtn;
 
     /**
      * 表示の配線を生成し、購読と`click`を登録する（登録の順序は通知の呼ばれる順に効くため変えない）。
@@ -90,9 +88,7 @@ export class DisplayWiring {
         });
         this.#unitSnapSettings.onChange(() => this.#syncUnitSnapGroup());
 
-        // フロートウィンドウをまとめて隠す/出す（🧰。キーTabと同じdisplayStateの操作を呼ぶだけで、判定を持たない）
-        this.#floatWindowsToggleBtn = document.getElementById('float-windows-toggle');
-        this.#floatWindowsToggleBtn.addEventListener('click', () => this.#displayState.toggleFloatWindows());
+        // 左のツールバー・右のパネルの列・?devの確認用ウィンドウの表示（キーTabの切り替え。名前は旧来のfloatWindowsのまま）に、bodyのクラスを同期する
         this.#displayState.onChange(() => this.#syncFloatWindowVisibility());
 
         // 全体を画面に収める（⛶。単独のボタン。🎯と同じく判定を持たない）
@@ -101,7 +97,7 @@ export class DisplayWiring {
 
     /**
      * 起動時の同期を1回で行う。index.htmlの初期状態やonChange通知に依存させず、実値で明示的に同期する
-     * （座標→大きさ→グリッド→表示の切り替え→スナップ→フロートウィンドウの順。カーソル位置は未取得のため座標は「—」）。
+     * （座標→大きさ→グリッド→表示の切り替え→スナップ→左右のパネルの表示の順。カーソル位置は未取得のため座標は「—」）。
      * @returns {void}
      */
     syncAll() {
@@ -167,16 +163,15 @@ export class DisplayWiring {
     }
 
     /**
-     * フロートウィンドウの表示の状態（`displayState.isFloatWindowsVisible()`）を、`body`のクラス`float-windows-hidden`
-     * （index.htmlのCSSがすべての`.float-window`と図形の一覧のパネル`.item-list-panel`を隠し、キャンバスの領域の右端を
-     * パネルの幅の分だけ右端まで広げる。広がった領域の大きさへの追従はmain.jsの`resizeAndRenderViews`が行う）と🧰の押し込み（表示中＝押し込み）に同期する。
-     * displayState.onChangeに登録し、起動時にも`syncAll()`で1回呼び出す（キーで切り替えてもボタンの表示が追従する）。
+     * 左のツールバー・右のパネルの列・`?dev`の確認用ウィンドウの表示の状態（`displayState.isFloatWindowsVisible()`。名前は旧来の`floatWindows`のまま）を、
+     * `body`のクラス`float-windows-hidden`に同期する（index.htmlのCSSが左のツールバー・右のパネルの列・すべての`.float-window`を隠し、
+     * キャンバスの領域を左右へ広げる。広がった領域の大きさへの追従はmain.jsの`resizeAndRenderViews`が行う）。
+     * displayState.onChangeに登録し、起動時にも`syncAll()`で1回呼び出す。
      * @returns {void}
      */
     #syncFloatWindowVisibility() {
         const visible = this.#displayState.isFloatWindowsVisible();
         document.body.classList.toggle('float-windows-hidden', !visible);
-        this.#floatWindowsToggleBtn.classList.toggle('active', visible);
     }
 
     /**

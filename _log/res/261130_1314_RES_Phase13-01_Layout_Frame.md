@@ -290,7 +290,7 @@
         *   「要件1」のとおり。`--canvas-area-left`・`--float-window-left`を`body`へ移し、`--left-toolbar-width`・`--vertical-ruler-left`を足す。`#window-tool-palette`をなくして`#left-toolbar`へボタンを移す（id・class・`title`・中身・並び・`#tool-select`の`active`を変えない）。`?dev`のウィンドウの`left`を`var(--float-window-left)`にする。
         *   このタスクでは右のパネルの列・キャンバスパレット・🧰📁には触れない（`#window-canvas-palette`のCSSコメントの「ツールパレット（x 28〜74）」はタスク3で消える）。
         *   終わりに`js/`・`index.html`で`window-tool-palette`を検索し、残っていないことを確かめる。
-*   [ ] タスク3: 右のパネルの列（DOM・CSS）と、キャンバスパレットのフロートウィンドウ・🧰・📁・`PaletteLauncher`の削除
+*   [x] タスク3: 右のパネルの列（DOM・CSS）と、キャンバスパレットのフロートウィンドウ・🧰・📁・`PaletteLauncher`の削除
     *   **対象ファイル** :
         *   `./index.html` :（更新）
         *   `./js/main.js` :（更新）
@@ -381,7 +381,10 @@
 
 ### タスク3: 右のパネルの列（DOM・CSS）と、キャンバスパレットのフロートウィンドウ・🧰・📁・`PaletteLauncher`の削除
 *   **作業内容** :
-    *   （未記入）
+    *   `index.html`：`aside#side-panel-column`（キャンバスの一覧のパネル`section#canvas-list-panel`・境目・図形の一覧のパネル`section#item-list-panel`）を置き、`#window-canvas-palette`（DOM・CSS）と`.item-list-panel`のCSSを消した。中身は一字も変えず移し（`#canvas-list`・`#item-list`のclassに`side-panel-scroll`を足しただけ）、`.side-panel-column`・`.side-panel`・`.side-panel-header`（▾▸の印）・`.side-panel-body`・`.canvas-panel-body`・`.side-panel-splitter`のCSSを足した。`:root`に`--canvas-row-height`・`--canvas-row-gap`・`--canvas-list-initial-rows`・`--item-row-height`を足し、`.canvas-list`（`max-height`をやめ初期5行の`height`・`min-height`1行）・`.canvas-row`・`.item-list`（`min-height`1行）・`.item-row`の高さを変数にした。1行目の🧰・📁のまとまりを消し、CSSコメント（領域の説明・1行目の幅の見積もり約404px・`.toolbar`のメニューバーの行／オプションバーの行・`--item-list-width`・ファイル操作の行の内側223px等）を直した。
+    *   `main.js`：`PaletteLauncher`のimport・`paletteLaunchers`・`new PaletteLauncher`を消し、`new CanvasPalette(document.getElementById('canvas-list-panel'), …)`にした。コメント（`// 3.2.`・`// 5.`・`// 6.5.`・`// 7.6.`・`toggleFloatWindows`の注入・`displayWiring.syncAll()`の前・`renderCurrentState`・`resizeAndRenderViews`・`resetViewToCenter`のJSDoc）を直した。`DisplayWiring.js`：🧰のフィールド・`getElementById`・`click`・`.active`の付け外しを消し、責務・JSDoc・コメントを直した（`displayState.onChange`の登録・`body`のクラスの付け外しは残した）。`CanvasPalette.js`はJSDoc（クラス・`@param`）だけルートを`#canvas-list-panel`に直した。`js/palette/PaletteLauncher.js`を削除した（`git rm`）。
+    *   `js/`・`index.html`で`float-windows-toggle`・`launcher-canvas`・`window-canvas-palette`・`window-tool-palette`・`PaletteLauncher`・`paletteLaunchers`・🧰・📁・`.item-list-panel`が残っていないことを確認した（`#item-list-panel`のidの使用は`ItemListWiring`・`ItemListPanel`のJSDoc・`index.html`に残る）。`node --test`は4263件・全件合格。`index.html`・`main.js`・`DisplayWiring.js`・`CanvasPalette.js`はCRLFのまま。
+    *   判断：`CanvasPalette.js`の`console.warn`の文言（「キャンバスパレットの要素…」）はコードのため直していない。`ItemListPanel.js`のJSDoc（「右端の図形の一覧のパネル」）は対象外のため触れていない。
 
 ### タスク4: 右のパネルの列のDOMの部品（`palette/SidePanelColumn`）
 *   **作業内容** :
@@ -420,6 +423,7 @@
 6. **`scrollbar`の幅**：キャンバスの一覧・図形の一覧に縦のスクロールバーが出ると、行の幅がその分狭くなる（今と同じ）。
 7. **起動時の測り方**：覚えている高さの初期値は、`SidePanelWiring`の生成時（`// 7.18.`。`canvasLibrary.start()`の前）のCSSだけの高さ。このとき知らせの欄は出ていない（`index.html`で`hidden`）。起動の後に知らせが出た場合は、パネルの高さは保ったまま一覧の部分が縮む（懸念3）。
 8. 計画時の見積もり（ボタン約33px・見出しの文字等）は実際のフォントで数px違うことがある。表の「約」の値は目安で、正は実測（JSは実測で配分する）。
+9. （タスク3）目視確認を推奨：キャンバスの一覧のパネル（見出し24px＋余白8px＋ボタン3段＋5行の一覧）と図形の一覧のパネルが縦に並び、図形の一覧のパネルが残りを使うこと、キャンバスの行の高さ34px（`.canvas-row > .tool-btn`の`height: 100%`）の見た目、`?dev`のウィンドウが左のツールバー・右の列に重ならないこと。この時点では見出し・境目は何も起きない（タスク4・5で配線）。`.side-panel-header`の`cursor: pointer`・境目の`ns-resize`は先に付いている。
 
 *   タスク2：`index.html`の`#window-canvas-palette`のCSSコメント1箇所（「ツールパレット（x 28〜74）」）は、計画どおりタスク3で消えるため残した。`ToolPalette`のクラス名・`syncToolPalette`等の名前は変えていない。左のツールバーの見た目（ボタンの中央寄せ・区切り・Tab時の隠れ方・縦の定規の左寄せ）は目視確認を推奨。
 

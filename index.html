@@ -10,14 +10,14 @@
     <link rel="apple-touch-icon" sizes="180x180" href="./asset/icon/apple-touch-icon-180.png">
     <style>
         /* 画面の領域の寸法の唯一の定義箇所（上端の2行・左のツールバー・ステータスバー・定規・キャンバスの領域・フロートウィンドウの既定の位置の基準）。
-           キャンバスの領域は、上端の2行・横の定規の下、縦の定規の右、ステータスバーの上、図形の一覧のパネルの左（左のツールバーの幅--left-toolbar-widthと定規の太さ--ruler-sizeの分、パネルの幅--item-list-widthの分だけ狭い。Tabで隠している間は左のツールバーの分と右のパネルの分が広がる）。
+           キャンバスの領域は、上端の2行・横の定規の下、縦の定規の右、ステータスバーの上、右のパネルの列の左（左のツールバーの幅--left-toolbar-widthと定規の太さ--ruler-sizeの分、右のパネルの列の幅--item-list-widthの分だけ狭い。Tabで隠している間は左のツールバーの分と右のパネルの列の分が広がる）。
            --canvas-area-width・--canvas-area-heightとフロートウィンドウの既定の位置の基準はそれに追従する */
         :root {
             --toolbar-height: 80px;          /* 上端の2行の高さ（2行固定。各行はこの半分） */
             --left-toolbar-width: 44px;      /* 左のツールバーの幅（右の罫線1pxを含む。唯一の定義箇所） */
             --statusbar-height: 28px;        /* ステータスバーの高さ（1行固定） */
             --ruler-size: 20px;              /* 定規の太さ（横の定規の高さ・縦の定規の幅。唯一の定義箇所） */
-            --item-list-width: 240px;        /* 図形の一覧のパネルの幅（右端。唯一の定義箇所） */
+            --item-list-width: 240px;        /* 右のパネルの列の幅（名前は図形の一覧の幅だったときのまま。唯一の定義箇所） */
             /* 上端の2行・左のツールバー・ステータスバー・定規・定規の角の地の色（1か所で共有する） */
             --frame-background-color: #f0f0f0;
             /* キャンバスの領域の上端（上端の2行＋横の定規。高さはそれに追従する。左端は下のbodyに置く） */
@@ -26,8 +26,13 @@
             /* フロートウィンドウの既定の位置の基準（キャンバスの領域の左上から余白を空ける） */
             --float-window-margin: 8px;
             --float-window-top: calc(var(--canvas-area-top) + var(--float-window-margin));
+            /* 右のパネルの列の行の高さ（キャンバスの一覧・図形の一覧。初期の高さと最小の高さをCSSの変数だけで決めるため） */
+            --canvas-row-height: 34px;       /* キャンバスの一覧の1行の高さ */
+            --canvas-row-gap: 4px;           /* キャンバスの一覧の行の間隔 */
+            --canvas-list-initial-rows: 5;   /* 初期に見えるキャンバスの行の数（発注者の決定、2026-11-30） */
+            --item-row-height: 36px;         /* 図形の一覧の1行の高さ */
         }
-        /* キャンバスの領域の左端（左のツールバーの幅の分＋縦の定規の幅）・右端（図形の一覧のパネルの幅の分）と幅、フロートウィンドウの既定の位置の左端。
+        /* キャンバスの領域の左端（左のツールバーの幅の分＋縦の定規の幅）・右端（右のパネルの列の幅の分）と幅、フロートウィンドウの既定の位置の左端。
            :rootに置くと、bodyのクラスで上書きしても:rootで解決済みの値には届かないため、bodyに置く（使う側はすべてbodyの子孫）。0pxの単位は省かない（calcの引き算が無効になる） */
         body {
             --vertical-ruler-left: var(--left-toolbar-width);
@@ -39,14 +44,16 @@
             overflow: hidden;
             background-color: #f9f9f9;
         }
-        /* 左のツールバーと図形の一覧のパネルを隠している間（Tab）は、キャンバスの領域を左端・右端まで広げる（縦の定規は画面の左端に寄る） */
+        /* 左のツールバーと右のパネルの列を隠している間（Tab）は、キャンバスの領域を左端・右端まで広げる（縦の定規は画面の左端に寄る） */
         body.float-windows-hidden {
             --vertical-ruler-left: 0px;
             --canvas-area-right: 0px;
         }
-        /* 図形の一覧のパネル（右端。フロートウィンドウではない）。重なりはツールバー・定規と同じ8
-           （キャンバス1・覆い5より前面、フロートウィンドウ10以上より背面） */
-        .item-list-panel {
+        /* 右のパネルの列（画面の右端に固定。フロートウィンドウではなくWindowManagerの対象外）。上端の2行の下からステータスバーの上まで、
+           幅--item-list-width（左の罫線1pxを含む）。1280×800ではx 1040〜1280、y 80〜772。中身は「パネル・境目・パネル…」の交互の並び。
+           重なりはツールバー・定規と同じ8（キャンバス1・覆い5より前面、フロートウィンドウ10以上より背面）。
+           Tabで隠す間はvisibility: hidden（displayにしない：高さの配分・折りたたみ・スクロール位置が失われるのを避ける。マウスの操作も受けない） */
+        .side-panel-column {
             display: flex;
             flex-direction: column;
             position: fixed;
@@ -55,15 +62,84 @@
             right: 0;
             width: var(--item-list-width);
             box-sizing: border-box;
+            overflow: hidden;
             z-index: 8;
             background-color: var(--frame-background-color);
             border-left: 1px solid #ccc;
             font-family: sans-serif;
             user-select: none;
         }
-        .item-list {
-            flex: 1;
+        body.float-windows-hidden .side-panel-column {
+            visibility: hidden;
+        }
+        /* パネル（見出し＋中身）。一番下のパネルが列の残りを使う（JSが高さを決めた後は、JSが各パネルにflex: noneと高さを書く） */
+        .side-panel {
+            display: flex;
+            flex-direction: column;
+            flex: none;
             min-height: 0;
+            overflow: hidden;
+        }
+        .side-panel:last-child {
+            flex: 1 1 0;
+        }
+        /* パネルの見出し（押すと折りたためる）。開いている・たたんでいるの印はCSSだけで描く（JSはis-collapsedのクラスを付け外しするだけ） */
+        .side-panel-header {
+            flex: none;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            height: 24px;
+            box-sizing: border-box;
+            padding: 0 8px;
+            border-bottom: 1px solid #ccc;
+            background-color: #e4e4e4;
+            font-size: 12px;
+            font-weight: bold;
+            color: #333;
+            cursor: pointer;
+        }
+        .side-panel-header::before {
+            content: '▾';
+            flex: none;
+            width: 10px;
+            font-size: 11px;
+            color: #555;
+        }
+        .side-panel.is-collapsed > .side-panel-header::before {
+            content: '▸';
+        }
+        /* パネルの中身（中に縦にスクロールする部分.side-panel-scrollをちょうど1つ置く） */
+        .side-panel-body {
+            flex: 1 1 auto;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        .side-panel.is-collapsed > .side-panel-body {
+            display: none;
+        }
+        /* キャンバスの一覧のパネルの中身（列の内側は239px、余白を引いて内側の幅は223px） */
+        .canvas-panel-body {
+            padding: 8px;
+            gap: 8px;
+        }
+        /* パネルとパネルの境目（ドラッグで高さの配分を変える。上下のパネルが両方開いているときだけ） */
+        .side-panel-splitter {
+            flex: none;
+            height: 5px;
+            box-sizing: border-box;
+            border-top: 1px solid #ccc;
+            border-bottom: 1px solid #ccc;
+            background-color: #e4e4e4;
+            cursor: ns-resize;
+        }
+        .side-panel-splitter.is-disabled {
+            cursor: default;
+        }
+        .item-list {
+            flex: 1 1 0;
+            min-height: var(--item-row-height);
             overflow-x: hidden;
             overflow-y: auto;
         }
@@ -109,7 +185,7 @@
             display: flex;
             align-items: center;
             gap: 8px;
-            height: 36px;
+            height: var(--item-row-height);
             box-sizing: border-box;
             padding: 0 8px;
             padding-left: calc(8px + var(--row-indent, 0px));
@@ -315,10 +391,6 @@
             font-size: 13px;
             user-select: text;
         }
-        /* display: noneにしない（スクロール位置が失われるブラウザがあるため）。visibility: hiddenはマウスの操作も受けない */
-        body.float-windows-hidden .item-list-panel {
-            visibility: hidden;
-        }
         /* キャンバスと読み込み中の覆い要素を、同じキャンバスの領域（ツールバー・横の定規とステータスバーの間、縦の定規の右）に置く。
            <canvas>は置換要素のためleftとrightを両方指定しても伸びず、width/heightをCSSで明示する必要がある。
            キャンバスに枠線・内側の余白を付けてはならない（InputTracker.getScreenCoordinateのclientWidthとrect.widthの比がずれ、座標がずれる） */
@@ -381,7 +453,7 @@
             width: var(--ruler-size);
             height: var(--ruler-size);
         }
-        /* ツールバー（上端。高さは--toolbar-heightで固定。2行を縦に並べる）。項目は行（.toolbar-row）の中にまとまり（.toolbar-group）ごとに足す */
+        /* ツールバー（上端。高さは--toolbar-heightで固定。2行を縦に並べる。1行目＝メニューバーの行、2行目＝オプションバーの行。中身の入れ替えは後のサブフェイズ）。項目は行（.toolbar-row）の中にまとまり（.toolbar-group）ごとに足す */
         .toolbar {
             top: 0;
             height: var(--toolbar-height);
@@ -482,7 +554,7 @@
             font-family: sans-serif;
             user-select: none;
         }
-        /* フロートウィンドウをまとめて隠す（Tab・🧰）。各ウィンドウのhidden属性・位置・重なり順には触れないため、
+        /* フロートウィンドウ（?devの確認用ウィンドウ）をまとめて隠す（Tab）。各ウィンドウのhidden属性・位置・重なり順には触れないため、
            外すと隠す前の状態（開いていたウィンドウだけが元の位置・重なりで）に戻る */
         body.float-windows-hidden .float-window {
             display: none;
@@ -626,27 +698,27 @@
             overflow: hidden;
             text-overflow: ellipsis;
         }
-        /* キャンバスパレット（ツールバーの呼び出し口#launcher-canvasで開閉。hidden属性で初期非表示）。
-           キャンバスの領域の右上に置く（top: 定規の下の--float-window-top＝108px、right: 図形の一覧のパネルの幅＋余白8px、幅240px）。
-           1280×800での範囲はx 790〜1032、y 108〜約625（一覧の最大240pxを含む見積もり）で、ステータスバーの上端772pxより上。
-           ツールパレット（x 28〜74）・?devの確認用ウィンドウ（left: 82px・幅360px）とは、画面幅が約700px以上なら重ならない */
-        #window-canvas-palette {
-            top: var(--float-window-top);
-            right: calc(var(--item-list-width) + var(--float-window-margin));
-            width: 240px;
-        }
-        /* キャンバスパレットの一覧（キャンバス数が多い場合はパレット内で縦スクロールする） */
+        /* キャンバスの一覧（右のパネルの列のキャンバスの一覧のパネルの中。縦にスクロールするのはこの一覧だけ）。
+           heightは初期の高さ（5行＝--canvas-list-initial-rows。JSが高さを決めた後はJSが書くstyle.heightが勝つ）、min-heightは最小の高さ（1行） */
         .canvas-list {
-            max-height: 240px;
+            flex: none;
+            height: calc(var(--canvas-list-initial-rows) * var(--canvas-row-height) + (var(--canvas-list-initial-rows) - 1) * var(--canvas-row-gap));
+            min-height: var(--canvas-row-height);
             overflow-y: auto;
             display: flex;
             flex-direction: column;
-            gap: 4px;
+            gap: var(--canvas-row-gap);
         }
-        /* 一覧の1行（名前のボタン＋名前の変更・削除の小さなボタンを横並び） */
+        /* 一覧の1行（名前のボタン＋名前の変更・削除の小さなボタンを横並び）。行の高さは文字の大きさから切り離し、CSSの変数だけで決める */
         .canvas-row {
+            flex: none;
+            height: var(--canvas-row-height);
             display: flex;
             gap: 4px;
+        }
+        .canvas-row > .tool-btn {
+            box-sizing: border-box;
+            height: 100%;
         }
         /* 行の名前のボタン（押すと開く）。残りの幅を使い、長い名前は省略表示する（名前全体はtitle属性） */
         .canvas-row-open {
@@ -666,8 +738,8 @@
             border-color: #6699ff;
             font-weight: bold;
         }
-        /* キャンバスパレットのファイル操作の行（開く・インポートの2ボタンを横並び）。
-           パレットの内側は216px（幅240px−余白24px）。文字13px×(2+5)字＋余白・枠20px＋間隔4pxで約115pxのため1行に収まる。
+        /* キャンバスの一覧のパネルのファイル操作の行（開く・インポートの2ボタンを横並び）。
+           パネルの内側は223px（列の内側239px−余白16px）。文字13px×(2+5)字＋余白・枠20px＋間隔4pxで約115pxのため1行に収まる。
            出力（JS）のボタンはこの行に入れず、今までの出力のボタンの位置に1行で置く（並びの組み替えはUI調整のPhaseで行う） */
         .canvas-file-row {
             display: flex;
@@ -679,8 +751,8 @@
             text-align: center;
             white-space: nowrap;
         }
-        /* キャンバスパレットの保存・読み込みの問題（#canvas-notice）とファイル操作の通知（#canvas-file-notice）の短い文言
-           （無いときはhidden属性で非表示）。区切りの無い長いファイル名がパレットからはみ出さないよう、どこでも折り返す */
+        /* キャンバスの一覧のパネルの保存・読み込みの問題（#canvas-notice）とファイル操作の通知（#canvas-file-notice）の短い文言
+           （無いときはhidden属性で非表示）。区切りの無い長いファイル名がパネルからはみ出さないよう、どこでも折り返す */
         .canvas-notice {
             margin: 0;
             font-size: 12px;
@@ -690,7 +762,7 @@
         /* 読み込み中の覆い要素（キャンバスの領域だけを覆い、読み込み完了までキャンバスへのマウス入力を遮る。位置と大きさは上のまとめたルール）。
            表示状態で始まり（main.jsの実行前から遮るため）、main.jsのsyncLoadingCover()が読み込み完了でhidden属性を付けて非表示にする。
            z-index: 5はキャンバス（1）より前面・ツールバー・ステータスバー・定規（8）・フロートウィンドウ（10以上。最前面化でも下がらない）より背面のため、
-           ツールバー（オプションバーを含む）・ステータスバー・定規・左のツールバー・キャンバスパレット・?devの確認用ウィンドウは読み込み中も操作できる */
+           上端の2行（オプションバーを含む）・ステータスバー・定規・左のツールバー・右のパネルの列・?devの確認用ウィンドウは読み込み中も操作できる */
         .canvas-loading-cover {
             z-index: 5;
             display: flex;
@@ -786,7 +858,7 @@
             opacity: 0.4;
         }
         /* ツールバーの各行の幅の見積もり（1280px幅）：
-           1行目：左右の余白16px＋最初のまとまり68px（ボタン32×2＋間隔4。🧰と📁）＋取り消し/やり直し68px＋削除/結合68px＋スタイル約218px＋区切り17px×3＝約489px。
+           1行目：左右の余白16px＋取り消し/やり直し68px＋削除/結合68px＋スタイル約218px＋区切り17px×2＝約404px。
            2行目：左右の余白16px＋位置約154px（X:約15px＋欄56px＋Y:約15px＋欄56px＋gap4px×3）＋区切り17px＋大きさ約210px（W:約15px＋欄56px＋鍵32px＋H:約15px＋欄56px＋px約16px＋gap4px×5）＋区切り17px＋変形約188px（∠約10px＋欄56px＋°約6px＋基準点の3×3の32px＋反転32px×2＋gap4px×5）＋区切り17px＋整列・分布284px（ボタン32×8＋間隔4×7）＋区切り17px＋角約106px（ボタン32×2＋間隔4×2＋チェックの欄約13px＋既定の余白約7px＋間隔2px＋文字「角」約12px）＋区切り17px＋分割約68px（ボタン32×2＋間隔4）＝約1111px。
            どちらの行も1280pxに収まる。幅が足りないときは行ごとに右のまとまりから切れる（.toolbar-rowのoverflow: hidden） */
         /* 開発者向け確認用ウィンドウ（?dev時のみ表示）。
@@ -829,10 +901,6 @@
     <div id="ruler-corner" class="ruler"></div>
     <header id="toolbar" class="toolbar">
         <div class="toolbar-row">
-            <div class="toolbar-group">
-                <button type="button" id="float-windows-toggle" class="tool-btn icon-btn" title="パレットを隠す／出す (Tab)">🧰</button>
-                <button type="button" id="launcher-canvas" class="tool-btn icon-btn" title="キャンバスパレットを開く／閉じる">📁</button>
-            </div>
             <div class="toolbar-group">
                 <button type="button" id="history-undo" class="tool-btn icon-btn" title="取り消し (Ctrl+Z)" disabled>↶</button>
                 <button type="button" id="history-redo" class="tool-btn icon-btn" title="やり直し (Ctrl+Y / Ctrl+Shift+Z)" disabled>↷</button>
@@ -919,7 +987,29 @@
             <button type="button" id="tool-circle" class="tool-btn icon-btn" title="円 (5)">◯</button>
         </div>
     </nav>
-    <aside id="item-list-panel" class="item-list-panel"><div id="item-list" class="item-list"></div><div class="item-list-footer"><button type="button" id="item-list-add-group" class="item-list-add-group" title="フォルダを作る (Ctrl+G)"><span class="item-list-add-group-plus">＋</span><span class="item-row-folder-icon"></span></button><button type="button" id="item-list-compound" class="item-list-compound" title="複合パス（選んだフォルダを複合パス⇔普通のフォルダに切り替える）" aria-pressed="false" disabled><span class="item-row-folder-icon is-compound"></span><span>複合パス</span></button></div></aside>
+    <aside id="side-panel-column" class="side-panel-column">
+        <section id="canvas-list-panel" class="side-panel">
+            <div class="side-panel-header"><span class="side-panel-title">キャンバス</span></div>
+            <div class="side-panel-body canvas-panel-body">
+                <button type="button" id="canvas-create" class="tool-btn">＋ 新規作成</button>
+                <button type="button" id="canvas-export-sprite" class="tool-btn" title="エディタで開き直せる作業データ入りのスプライトを、JS（.js）のファイルとしてダウンロードします">出力（JS）</button>
+                <div class="canvas-file-row">
+                    <button type="button" id="canvas-open-file" class="tool-btn" title="本アプリで出力したJS（.js）、または作業ファイル（.ozve.json）を新しいキャンバスとして開きます">開く</button>
+                    <button type="button" id="canvas-import" class="tool-btn" title="本アプリで出力したJS（.js）、または作業ファイル（.ozve.json）の図形を、開いているキャンバスへ追加します">インポート</button>
+                </div>
+                <input type="file" id="canvas-open-file-input" accept=".json,.js,application/json,text/javascript" hidden>
+                <input type="file" id="canvas-import-file-input" accept=".json,.js,application/json,text/javascript" hidden>
+                <div id="canvas-list" class="canvas-list side-panel-scroll"></div>
+                <p id="canvas-notice" class="canvas-notice" hidden></p>
+                <p id="canvas-file-notice" class="canvas-notice" hidden></p>
+            </div>
+        </section>
+        <div class="side-panel-splitter"></div>
+        <section id="item-list-panel" class="side-panel">
+            <div class="side-panel-header"><span class="side-panel-title">図形</span></div>
+            <div class="side-panel-body"><div id="item-list" class="item-list side-panel-scroll"></div><div class="item-list-footer"><button type="button" id="item-list-add-group" class="item-list-add-group" title="フォルダを作る (Ctrl+G)"><span class="item-list-add-group-plus">＋</span><span class="item-row-folder-icon"></span></button><button type="button" id="item-list-compound" class="item-list-compound" title="複合パス（選んだフォルダを複合パス⇔普通のフォルダに切り替える）" aria-pressed="false" disabled><span class="item-row-folder-icon is-compound"></span><span>複合パス</span></button></div></div>
+        </section>
+    </aside>
     <footer id="status-bar" class="status-bar">
         <div class="status-bar-side status-bar-left">
             <div class="status-bar-group status-bar-group-shrink">
@@ -946,25 +1036,6 @@
             </div>
         </div>
     </footer>
-    <div id="window-canvas-palette" class="float-window" hidden>
-        <div class="window-header">
-            <span class="window-title">キャンバス</span>
-            <button type="button" class="window-close-btn">×</button>
-        </div>
-        <div class="window-body">
-            <button type="button" id="canvas-create" class="tool-btn">＋ 新規作成</button>
-            <button type="button" id="canvas-export-sprite" class="tool-btn" title="エディタで開き直せる作業データ入りのスプライトを、JS（.js）のファイルとしてダウンロードします">出力（JS）</button>
-            <div class="canvas-file-row">
-                <button type="button" id="canvas-open-file" class="tool-btn" title="本アプリで出力したJS（.js）、または作業ファイル（.ozve.json）を新しいキャンバスとして開きます">開く</button>
-                <button type="button" id="canvas-import" class="tool-btn" title="本アプリで出力したJS（.js）、または作業ファイル（.ozve.json）の図形を、開いているキャンバスへ追加します">インポート</button>
-            </div>
-            <input type="file" id="canvas-open-file-input" accept=".json,.js,application/json,text/javascript" hidden>
-            <input type="file" id="canvas-import-file-input" accept=".json,.js,application/json,text/javascript" hidden>
-            <div id="canvas-list" class="canvas-list"></div>
-            <p id="canvas-notice" class="canvas-notice" hidden></p>
-            <p id="canvas-file-notice" class="canvas-notice" hidden></p>
-        </div>
-    </div>
     <div id="window-dev-panel" class="float-window" hidden>
         <div class="window-header">
             <span class="window-title">開発者用：作業データ</span>
