@@ -326,7 +326,7 @@
         *   `DisplayState.js`：責務定義・typedef`DisplayStateSnapshot`の`floatWindowsVisible`・フィールド・`isFloatWindowsVisible`・`setFloatWindowsVisible`・`toggleFloatWindows`のJSDocの「フロートウィンドウの表示」を「左右のパネル（左のツールバー・右のパネルの列）と`?dev`の確認用ウィンドウの表示（名前は旧来の`floatWindows`のまま）」の趣旨に直す。識別子・値・処理は変えない。
         *   `KeyboardShortcuts.js`：typedef`ShortcutActions`の`toggleFloatWindows`・`startEyedropper`の説明と`isDragging`の説明（「InputTrackerのDragTrackerセッション中、または一覧の行のドラッグ中」に「右のパネルの列の境目のドラッグ中」を足す。`isCancelableDrag`の説明は変えない）、対応表のJSDocの「`SHAPE_TYPES`の並び＝ツールパレットの図形のボタンの並び順」・「Tab（フロートウィンドウをまとめて隠す/出す）」、対応表の`Tab`のエントリの前のコメントを、左のツールバー・左右のパネルの意味に直す。対応表のキー・アクション名・コードは変えない。
         *   全体の確かめ（コードは変えない）：タスク1〜5で変えた・足した`.js`の先頭の責務定義（3行以内）とJSDocの漏れが無いこと、`js/`・`index.html`に`window-tool-palette`・`window-canvas-palette`・`float-windows-toggle`・`launcher-canvas`・`PaletteLauncher`・`paletteLaunchers`が残っていないこと、`SidePanelWiring.js`・`SidePanelColumn.js`・`main.js`に寸法のpxの数値が無いこと、`io/`・`edit/`・`shapes/`・`js/check/`・`CanvasManager.js`・`sprite-check.html`・`WindowManager.js`・`ItemListPanel.js`が変わっていないこと、既存のテストファイルが変わっていないことを確かめ（このリポジトリはタスクごとにコミットするため、作業ツリーの`git diff`にはタスク1〜5の変更が出ない。「変わっていない」ことは、REQのコミット`96051c6`との差分で確かめる。例：`git diff 96051c6 --stat -- js/io js/edit js/shapes js/check js/core/CanvasManager.js sprite-check.html js/core/WindowManager.js js/palette/ItemListPanel.js`が何も出さないこと（パスは計画時に`ls`・`git ls-files`で確かめた置き場所）と、`git diff 96051c6 --name-status -- test`に足したテスト`test/core/SidePanelLayoutRules.test.js`の`A`の1行だけが出ること）、結果を4章に書く（食い違いがあれば直さずに書き、懸念事項へも書く）。`index.html`のCSSコメントの寸法の見積もりが本RESの「画面の各領域の位置と大きさ」の表と食い違っていないかを確かめて書く。`node --test`の全件合格を確かめる。
-*   [ ] タスク7: 開発資料の反映（`PROJECT_ARCHITECTURE.md`）
+*   [x] タスク7: 開発資料の反映（`PROJECT_ARCHITECTURE.md`）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（更新）
         *   `./index.html` :（更新。CSSコメントの寸法の見積もりの直しのみ。タスク6で食い違いが見つかった場合だけ）
@@ -405,7 +405,11 @@
 
 ### タスク7: 開発資料の反映（`PROJECT_ARCHITECTURE.md`）
 *   **作業内容** :
-    *   （未記入）
+    *   `PROJECT_ARCHITECTURE.md`のみ書き換えた（行末はCRLFのまま。書き換えの前後で、行の数とCRLFの数が等しいことを確かめた）。`index.html`のCSSコメントの寸法はタスク6の確かめどおり本RESの表と食い違いが無く、直していない。
+    *   1章：構成図の`index.html`の行（左のツールバー・右のパネルの列・`?dev`だけがフロートウィンドウ・`--left-toolbar-width`・`--vertical-ruler-left`・`--canvas-row-height`等・`--canvas-area-left`・`--float-window-left`を`body`へ移したこと・🧰📁を消したこと）、`core/`に`SidePanelLayoutRules.js`、`palette/`の`PaletteLauncher.js`を消し`SidePanelColumn.js`を足し（「自己完結するUI部品をここに追加する」の注記は`SidePanelColumn`の行の末尾へ移した）、`wiring/`に`SidePanelWiring.js`、`DisplayWiring`・`ToolIconWiring`・`ItemListWiring`・`ItemListPanel`・`DisplayState`の行、`test/core/`に`SidePanelLayoutRules.test.js`、「存在しないもの」（フロートウィンドウの保存・制限は`?dev`だけになった旨、パレットの表示→左右のパネルの表示、Phase 13-01でやらないこと）、「フォルダ分割の方針」の`core/`・`palette/`・`wiring/`（`DragTracker`を生成して持つ例外が2つ）、「依存方向」の`wiring/`の項を反映。
+    *   3章：同期の経路の前文・1.・2.・3.（`Tab`の意味、`isDragging`に境目のドラッグが加わり`isCancelableDrag`には含めないこと）・8.・9.の本文（呼び出し元の名前はそのまま、「パレット」→キャンバスの一覧のパネル）・13.・14.（1行目約404px）・15.（見出しと`PaletteLauncher`、「左右のパネルをまとめて隠す/出す」の書き直し、`syncFloatWindowVisibility`、`aria-pressed`、`Tab`の扱い、📁の規則を「Phase 13-01で📁をなくした」の経緯に直した、`setFloatWindowsVisible`の呼び出し元なし）・16.（スポイト・待ち受け）・17.（`Tab`の言い方）・18.（ツールの並び）・22.・23.（ツールのボタン・`Tab`の言い方）・28.（見出し・領域の大きさの同期・発注者の決定(1)・ホバー・ふるまいの注意(g)）。新しい節「32. 画面の骨組み（左のツールバー・右のパネルの列）」を足した（用語・領域の位置と大きさ・パネルの構成と足し方・高さの配分の規則・モジュールの分担・境目のドラッグ中のキー・名前を`floatWindows`のまま残した判断・消したもの・やらないこと・確認の状況）。4章の表に`_doc/arch/71_SidePanelLayoutRules.md`・`72_SidePanelWiring.md`の2行を足した（この2ファイルの作成はタスク8）。
+    *   確かめ：`PROJECT_ARCHITECTURE.md`を「ツールパレット」「キャンバスパレット」「フロートウィンドウ」「🧰」「📁」「PaletteLauncher」「float-windows-toggle」「launcher-canvas」「パレット」「右端」で検索し、残るのは、過去のPhaseの経緯として正しい記述（Phase 11-02等）、Phase 13-01でなくしたことの説明、クラス名`CanvasPalette`・`ToolPalette`、図形の座標の「右端」だけであることを確かめた。見出し（`##`・`###`）に変化は無く（`git diff`で確認）、`$1`等の置換の跡も無い。
+    *   判断：(1) 3章の「確認の状況」にあるPhase 10-03の「定規・パレットの位置」と、3章15.の📁の経緯の文中の「パレット」は、過去のPhaseの記述として残した。(2) 3章28.のホバーの「一覧を隠した」は、更新予定の「パネルをたたんだときは一覧の`mouseleave`」を、見出しを押す操作でカーソルが一覧から出た時点で消える、という形で書いた（実機での確認はテストプレイ）。(3) 1章の`test/core/`の`SidePanelLayoutRules.test.js`は`ShapeFactory.test.js`の次（名前順）に置いた。(4) `SidePanelColumn.js`の行を`palette/`の最後（`└──`）にし、「自己完結するUI部品をここに追加する」の注記をその行の末尾へ移した。
 
 ### タスク8: 開発資料の反映（`_doc/arch/`のうち構成が大きく変わるもの）
 *   **作業内容** :
@@ -433,6 +437,7 @@
 *   タスク5：`SidePanelWiring`・境目のドラッグ・折りたたみ・`ResizeObserver`はブラウザの実機でのみ確かめられる（テスト対象外）。目視推奨：起動直後の配分（キャンバス5行・図形が残り）、見出しで折りたたむ・開き直すと配分が戻る、境目のドラッグ（両方開いているときだけ。最小の高さで止まる）、ウィンドウの高さを変えたときの追従、知らせの欄が出たときの高さ、境目のドラッグ中の`Tab`が働かないこと。`relayout()`は実測した`measure()`を控え、ドラッグ中は実測し直さない。
 *   タスク4：`SidePanelColumn`がグローバルを使うのは`measure()`の`getComputedStyle`だけ（テスト対象外。判定・計算は規則のファイル）。構成の検査は、列の子の数が偶数なら配線しない・並びの種類が違えば配線しない、とした（RESの「交互・先頭と末尾がパネル」の文面どおり）。実ブラウザでの`measure()`の値は目視・タスク5以降の動作で確認する。
 *   タスク2：`index.html`の`#window-canvas-palette`のCSSコメント1箇所（「ツールパレット（x 28〜74）」）は、計画どおりタスク3で消えるため残した。`ToolPalette`のクラス名・`syncToolPalette`等の名前は変えていない。左のツールバーの見た目（ボタンの中央寄せ・区切り・Tab時の隠れ方・縦の定規の左寄せ）は目視確認を推奨。
+*   タスク7：`PROJECT_ARCHITECTURE.md`の3章32.は本RESの内容の要約で、詳細（`SidePanelLayoutRules`の関数ごとの契約・`SidePanelColumn`の公開メソッド・`main.js`の配線の位置・`index.html`のCSSのクラス）はタスク8の`_doc/arch/71`・`72`・`13_palette.md`・`01_index_html.md`・`02_main.md`へ書く（1章・3章32.に「詳細は`_doc/arch/`」とは書いていないが、4章の表に2行を足した）。3章28.のホバーの記述（パネルをたたんだときの消え方）は実機の確認が無い推測を含むため、目視（見出しを押してたたむ→開き直すと行にホバーの強調が残らないこと）を推奨。資料を今後直すとき、「`?dev`のウィンドウ」と「`floatWindows`の名前」は、名前を直す単発の作業が入るまで資料中の「名前は旧来の`floatWindows`のまま」の注記と一緒に保つこと。
 
 ### テストプレイの確認項目（発注者がブラウザで確かめる手順）
 0. **準備**：画面を開き、`Ctrl`+`F5`（強制再読み込み）で最新の状態にする。キャンバスを6つ以上作り（5行を超えたときのスクロールを確かめるため）、図形をいくつか描く（フォルダを1つ作り、図形の一覧が10行以上になるようにするとよい）。
