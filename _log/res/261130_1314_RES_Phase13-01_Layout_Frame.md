@@ -317,7 +317,7 @@
         *   「要件3」の「配線」「`main.js`（タスク5）」「`ItemListWiring`（タスク5）」のとおり。`SidePanelWiring`の先頭に責務定義（3行以内）、クラス・コンストラクタ・`relayout`・`isDragging`・非公開のフィールドとメソッド・ドラッグの控えのtypedefにJSDoc（クラスJSDocに公開はコンストラクタ・`relayout()`・`isDragging()`のみと書き、`DragTracker`を`main.js`から注入せず自分で生成する理由を書く）。`SidePanelWiring`は判定・計算を書かず、規則の関数の結果をUI部品へ渡すだけにする（`availableHeight`・`chromeHeight`の差し引きは`resolveAvailableHeight`・`resolveChromeHeight`、境目のドラッグの移動量は`resolveSplitterDrag`へ押した位置と今の位置のyを渡して規則が求める。配線に引き算を書かない）。
         *   「要件4」の「境目のドラッグ中も「ドラッグ中は何もしない」」のとおり、`main.js`の`// 8.`の`isDragging`に`sidePanelWiring.isDragging()`を加える（`isCancelableDrag`は変えない）。`sidePanelWiring`の生成（`// 7.18.`）が`// 8.`より前にあることを確かめる。
         *   終わりに、`SidePanelWiring.js`・`main.js`にpxの数値（寸法）を書いていないことを確かめる。
-*   [ ] タスク6: 名前を変えない状態・アクションのJSDocの直しと、全体の確かめ
+*   [x] タスク6: 名前を変えない状態・アクションのJSDocの直しと、全体の確かめ
     *   **対象ファイル** :
         *   `./js/core/DisplayState.js` :（更新。JSDoc・コメントのみ）
         *   `./js/core/KeyboardShortcuts.js` :（更新。JSDoc・コメントのみ）
@@ -400,7 +400,8 @@
 
 ### タスク6: 名前を変えない状態・アクションのJSDocの直しと、全体の確かめ
 *   **作業内容** :
-    *   （未記入）
+    *   `DisplayState.js`：責務定義・`DisplayStateSnapshot`の`floatWindowsVisible`・フィールド・`isFloatWindowsVisible`・`setFloatWindowsVisible`・`toggleFloatWindows`のJSDocを「左右のパネル（左のツールバー・右のパネルの列）と`?dev`の確認用ウィンドウの表示（名前は旧来の`floatWindows`のまま）」の趣旨に直した（JSDoc・コメントのみ）。`KeyboardShortcuts.js`：`ShortcutActions`の`isDragging`（右のパネルの列の境目のドラッグ中を足した。`isCancelableDrag`は変えず）・`toggleFloatWindows`・`startEyedropper`、対応表のJSDoc（左のツールバーの図形のボタン・`Tab`）、`Tab`のエントリの前のコメントを直した（キー・アクション名・コードは変えず）。両ファイルはCRLFのまま。
+    *   全体の確かめ（結果）：(1) 新規3ファイル（`SidePanelLayoutRules.js`・`SidePanelColumn.js`・`SidePanelWiring.js`）の先頭の責務定義は3行以内。(2) `js/`・`index.html`に`window-tool-palette`・`window-canvas-palette`・`float-windows-toggle`・`launcher-canvas`・`PaletteLauncher`・`paletteLaunchers`は残っていない。(3) `SidePanelWiring.js`・`SidePanelColumn.js`にpxの数値は無い。`main.js`に当たったのは`// 3.3.`のスナップの単位（1px／グリッド10px）のコメントのみで、寸法ではない。(4) `git diff 96051c6 --stat -- js/io js/edit js/shapes js/check js/core/CanvasManager.js sprite-check.html js/core/WindowManager.js js/palette/ItemListPanel.js`は何も出さなかった。`git diff 96051c6 --name-status -- test`は`A test/core/SidePanelLayoutRules.test.js`の1行のみ。(5) `index.html`のCSSコメントの寸法（左のツールバー1280×800でx 0〜44・y 80〜772、右のパネルの列x 1040〜1280・y 80〜772、`--canvas-area-left`＝44＋20）は本RESの表と食い違いが無かった（タスク7での`index.html`の直しは不要）。(6) `node --test`は4263件・全件合格（`fail 0`）。
 
 ### タスク7: 開発資料の反映（`PROJECT_ARCHITECTURE.md`）
 *   **作業内容** :

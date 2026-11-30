@@ -1,5 +1,5 @@
 /**
- * 責務：表示の状態（アウトライン表示・背景の白/黒・グリッドの表示・フロートウィンドウの表示）の保持・切り替え・変更通知のみを担う。
+ * 責務：表示の状態（アウトライン表示・背景の白/黒・グリッドの表示・左右のパネル（左のツールバー・右のパネルの列）と?devの確認用ウィンドウの表示。名前は旧来のfloatWindowsのまま）の保持・切り替え・変更通知のみを担う。
  * DOM・VectorModel・CanvasManager・図形に依存しない（表示専用の状態。ViewTransformと同じ位置づけ）。
  */
 
@@ -8,7 +8,7 @@
  * @property {boolean} outline - アウトライン表示がONか
  * @property {boolean} darkBackground - 背景が黒か
  * @property {boolean} gridVisible - グリッドを表示しているか
- * @property {boolean} floatWindowsVisible - フロートウィンドウを表示しているか
+ * @property {boolean} floatWindowsVisible - 左右のパネル（左のツールバー・右のパネルの列）と?devの確認用ウィンドウを表示しているか（名前は旧来のfloatWindowsのまま）
  */
 
 /**
@@ -34,7 +34,7 @@ export class DisplayState {
     #gridVisible = true;
 
     /**
-     * @type {boolean} フロートウィンドウを表示しているか
+     * @type {boolean} 左右のパネル（左のツールバー・右のパネルの列）と?devの確認用ウィンドウを表示しているか（名前は旧来のfloatWindowsのまま）
      * @private
      */
     #floatWindowsVisible = true;
@@ -67,7 +67,7 @@ export class DisplayState {
     }
 
     /**
-     * フロートウィンドウを表示しているかを返す。
+     * 左右のパネル（左のツールバー・右のパネルの列）と?devの確認用ウィンドウを表示しているか（名前は旧来のfloatWindowsのまま）を返す。
      * @returns {boolean}
      */
     isFloatWindowsVisible() {
@@ -120,7 +120,7 @@ export class DisplayState {
     }
 
     /**
-     * フロートウィンドウの表示を設定する。真偽値でなければ警告して何もしない。値が変わらなければ通知しない。
+     * 左右のパネル（左のツールバー・右のパネルの列）と?devの確認用ウィンドウの表示を設定する。真偽値でなければ警告して何もしない。値が変わらなければ通知しない。
      * @param {boolean} value - 表示ならtrue
      * @returns {void}
      */
@@ -159,7 +159,7 @@ export class DisplayState {
     }
 
     /**
-     * フロートウィンドウの表示を反転する（通知1回）。
+     * 左右のパネル（左のツールバー・右のパネルの列）と?devの確認用ウィンドウの表示を反転する（通知1回）。
      * @returns {void}
      */
     toggleFloatWindows() {

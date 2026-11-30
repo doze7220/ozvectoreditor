@@ -39,7 +39,7 @@ const ShiftRule = Object.freeze({
  * main.jsから注入する操作コールバック群。isDragging・isCancelableDrag以外はショートカットの操作の実体であり、
  * 戻り値true＝受理（preventDefault()する）、false＝受理せず（preventDefault()しない）を表す。
  * @typedef {Object} ShortcutActions
- * @property {() => boolean} isDragging ドラッグ中（InputTrackerのDragTrackerセッション中、または一覧の行のドラッグ中。閾値以前を含む）か。受理判定専用
+ * @property {() => boolean} isDragging ドラッグ中（InputTrackerのDragTrackerセッション中、一覧の行のドラッグ中、または右のパネルの列の境目のドラッグ中。閾値以前を含む）か。受理判定専用
  * @property {() => boolean} isCancelableDrag Esc（cancel）で中断できるドラッグ＝拡大縮小・回転のドラッグ、または一覧の行のドラッグの最中か（閾値以前を含む）。受理判定専用。
  *     真の間は、cancelだけがShift・Alt・Ctrl（Meta）の押下を問わずisDraggingによる不実行を受けず呼ばれる（findCancelableDragBinding）
  * @property {(mode: string) => boolean} setMode 操作モード（OperationModeの値）へ切り替える
@@ -89,8 +89,8 @@ const ShiftRule = Object.freeze({
  * @property {() => boolean} toggleOutline アウトライン表示を切り替える。表示の状態を切り替えるだけで常にtrue
  * @property {() => boolean} toggleBackground 背景の白/黒を切り替える。表示の状態を切り替えるだけで常にtrue
  * @property {() => boolean} toggleGrid グリッドの表示を切り替える。表示の状態を切り替えるだけで常にtrue
- * @property {() => boolean} toggleFloatWindows フロートウィンドウをまとめて隠す/出す。表示の状態を切り替えるだけで常にtrue
- * @property {() => boolean} startEyedropper スポイトの待ち受けを始める（I。ツールパレットのスポイトのボタンと同一経路）。
+ * @property {() => boolean} toggleFloatWindows 左のツールバー・右のパネルの列・?devの確認用ウィンドウをまとめて隠す/出す。表示の状態を切り替えるだけで常にtrue
+ * @property {() => boolean} startEyedropper スポイトの待ち受けを始める（I。左のツールバーのスポイトのボタンと同一経路）。
  *     選択モード以外では選択モードへ切り替えた後に始める。すでに待ち受け中でも何も変わらず、常にtrue
  *     （ドラッグ中・キーリピートは受理判定により呼ばれない）
  * @property {(delta: {dx: number, dy: number}) => boolean} nudgeSelection 選んでいる図形または頂点を、受け取った移動量（ワールド座標のpx）だけ動かす。
@@ -127,7 +127,7 @@ const NUDGE_DIRECTIONS = Object.freeze([
 /**
  * ショートカットの対応表（キー→操作の対応はここ1箇所のみで定義する）。
  * ・図形種別のエントリはSHAPE_TYPESの並びから生成する（Digit{n}/Numpad{n} → SHAPE_TYPES[n-1]）。
- *   SHAPE_TYPESの並び＝ツールパレットの図形のボタンの並び順であることを前提とする。
+ *   SHAPE_TYPESの並び＝左のツールバーの図形のボタンの並び順であることを前提とする。
  * ・Spaceは含めない（スペースパンはInputTrackerの担当であり、同一キーを二重に解釈しないため）。
  * ・同一のcode・修飾キーの組み合わせに一致するエントリが2件以上存在しないこと（#findBindingは最初の一致を返す）。
  * ・新しいショートカットはエントリの追加（＋必要なら注入コールバックの追加）で対応する。
@@ -144,7 +144,7 @@ const NUDGE_DIRECTIONS = Object.freeze([
  *   KeyAはctrlの値でA単体（ctrl: false。頂点の選択モードへの切り替え）とCtrl+A（ctrl: true。全選択）に排他的に分かれる（いずれもFORBIDDEN）。
  *   KeyZのCtrl付きはShiftで取り消し・やり直しに分かれるが、Ctrlなしは単体（FORBIDDEN）のみでShift+Zは一致しない。
  *   KeyGはCtrl付きのみで、Shiftの有無でCtrl+G（FORBIDDEN。フォルダにまとめる）とCtrl+Shift+G（REQUIRED。フォルダの解除）に排他的に分かれる（G単体・Shift+Gは一致しない）。
- * ・Tab（フロートウィンドウをまとめて隠す/出す）は、テキスト入力扱いの欄（太さの欄・テキスト欄＝受理判定の手順2）と
+ * ・Tab（左のツールバー・右のパネルの列・?devの確認用ウィンドウをまとめて隠す/出す）は、テキスト入力扱いの欄（太さの欄・テキスト欄＝受理判定の手順2）と
  *   色の欄（手順4）にフォーカスがある間は何もせず、ブラウザのフォーカスの移動になる。ボタン・フォーカスなしでは実行され、
  *   受理するためpreventDefault()されてフォーカスは移らない。Shift+Tabは一致せず（FORBIDDEN）ブラウザのフォーカスの移動、
  *   Ctrl+Tabはctrlが一致せず、Alt+Tabは#findBindingがnullを返す。
@@ -196,7 +196,7 @@ const SHORTCUT_BINDINGS = Object.freeze([
     { codes: ['KeyZ'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'toggleOutline' },
     { codes: ['KeyX'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'toggleBackground' },
     { codes: ['KeyC'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'toggleGrid' },
-    // フロートウィンドウをまとめて隠す/出す（キーリピートでは実行しない）
+    // 左のツールバー・右のパネルの列・?devの確認用ウィンドウをまとめて隠す/出す（キーリピートでは実行しない）
     { codes: ['Tab'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'toggleFloatWindows' },
     // 線を黒・塗りを白にする（D。Ctrl+D（複製）とctrlの値で排他的）。キーリピートでは実行しない
     { codes: ['KeyD'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'resetColors' },
