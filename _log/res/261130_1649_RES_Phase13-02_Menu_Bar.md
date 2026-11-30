@@ -285,7 +285,7 @@
         *   `index.html`：「用語」「要件6」のとおりに`<nav id="menu-bar" class="toolbar-group menu-bar"></nav>`を1行目の最初の子に、`<div id="menu-backdrop" class="menu-backdrop" hidden></div>`を`header#toolbar`の子（行の外）に置き、「要件4」の見た目・「要件6」の重なりのCSSをコメント付きで足す。
         *   `main.js`：`MenuBarWiring`のimport（1行）。`// 8.`の`new KeyboardShortcuts({ … })`の中身を`const shortcutActions = { … };`へそのまま移し（中身・コメント・順は一字も変えない）、新しいブロック`// 8.1. メニューバー配線`で`const menuBarWiring = new MenuBarWiring({ hostElement: document.getElementById('toolbar'), model, historyManager, inputTracker, clipboardController, pathJoiner, pathSplitEditor, groupEditor, shapeOrderEditor, transformInputEditor, displayState, canvasFileOperations, isDragging: () => shortcutActions.isDragging(), canToggleCompound: () => itemListWiring.isCompoundToggleAvailable(), runShortcutAction: (action, arg) => shortcutActions[action](arg), commands: { … } })`（`commands`の9つは「メニューの全項目の表」の経路のとおり。`toggleCompound: () => itemListWiring.toggleCompound()`・`fitView: () => displayWiring.fitView()`を含む。`itemListWiring`・`displayWiring`のインスタンスそのものは渡さない）を生成し、その後で`new KeyboardShortcuts(shortcutActions, { isMenuOpen: () => menuBarWiring.isOpen(), closeMenu: () => menuBarWiring.close() })`とする。説明コメントを付ける（判定・計算を書かない）。
         *   このタスクの終わりでは今のボタン（↶↷🗑🔗・キャンバスの一覧のパネルの4つ）とメニューの両方が働く状態。`MenuBarWiring.js`・`main.js`に寸法のpxの数値を書いていないこと、`aria-pressed`・`aria-checked`を付けていないことを確かめる（`MenuBar.js`はタスク6で確かめたものを変えない）。
-*   [ ] タスク8: 1行目の↶↷🗑🔗をなくす（`index.html`・`main.js`）
+*   [x] タスク8: 1行目の↶↷🗑🔗をなくす（`index.html`・`main.js`）
     *   **対象ファイル** :
         *   `./index.html` :（更新）
         *   `./js/main.js` :（更新）
@@ -403,7 +403,10 @@
 
 ### タスク8: 1行目の↶↷🗑🔗をなくす（`index.html`・`main.js`）
 *   **作業内容** :
-    *   (未記入)
+    *   `index.html`：取り消し/やり直しのまとまり・削除/結合のまとまり（`#history-undo`・`#history-redo`・`#selection-delete`・`#selection-join`）を削除（1行目は`nav#menu-bar`→`#option-style-group`）。
+    *   `js/main.js`：`// 6.`のボタン取得4つ・`syncDeleteButtonState`・`syncJoinButtonState`・`syncHistoryButtonState`とその`onChange`登録（`viewTransform.onChange(syncJoinButtonState)`含む）・`click`登録・起動時の3つの呼び出しを削除。`performUndo`・`performRedo`・`performJoin`・`pathJoiner`・`resetViewToCenter`・`viewResetBtn`・`syncZoomDisplay`は残した。
+    *   コメント：`// 3.5.`、`performUndo`・`performRedo`・`performJoin`のJSDoc、`// 6.`の見出し（「ステータスバー配線」）、`// 8.`の注入のコメント等のボタン表現をメニューの項目に直した。
+    *   検索：`js/`・`index.html`に旧id・変数名・同期関数名の残りなし。`node --test`：tests 4454 / pass 4454 / fail 0。
 
 ### タスク9: キャンバスの一覧のパネルのボタン4つをなくす（`index.html`・`CanvasPalette`・`main.js`・テスト）
 *   **作業内容** :

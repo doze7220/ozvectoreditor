@@ -100,7 +100,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 3.5. 履歴（取り消し・やり直し）配線
     // スナップショットの取得・適用の実体はSnapshotAdapter（edit/。core/からio/をimportしないため、DocumentSerializerを使う処理はedit/に置く）が持ち、
     // ここではその生成とHistoryManagerへの注入に加えて、取り消し・やり直しの操作関数performUndo/performRedoを置く。
-    // 取り消し・やり直しボタンの配線は「// 6.」、?devの復元の履歴への記録はonImportで行う。
+    // 取り消し・やり直しのメニューの項目とキーの配線は「// 8.」「// 8.1.」、?devの復元の履歴への記録はonImportで行う。
     // HistoryManagerはInputTrackerのコンストラクタへ注入するため、InputTrackerより先に生成する。
     // shouldRestoreSelectionの実体：選択モードまたは頂点の選択モードのときのみ記録時点の選択集合を復元する（それ以外のモードでは選択集合は空のまま）。
     // 本体で後に`const`宣言される`inputTracker`を参照するが、この関数が呼ばれるのは起動完了後の
@@ -117,7 +117,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     /**
-     * 取り消しの操作関数。キーボードショートカット（Ctrl+Z）とツールバーの取り消しボタンの
+     * 取り消しの操作関数。キーボードショートカット（Ctrl+Z）とメニューの取り消しの項目の
      * 共通経路であり、受理条件・動作はどちらから呼ばれても同一。
      * (1) ドラッグ中（InputTracker.isDragging()が真）なら何もせずfalse（不受理）。
      * (2) 直線・曲線のツールで線を引いている途中なら、最後の点を消して終了しtrue（始点だけならやめる。履歴は変化させない。
@@ -145,7 +145,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /**
-     * やり直しの操作関数。キーボードショートカット（Ctrl+Y／Ctrl+Shift+Z）とツールバーのやり直しボタンの
+     * やり直しの操作関数。キーボードショートカット（Ctrl+Y／Ctrl+Shift+Z）とメニューのやり直しの項目の
      * 共通経路であり、受理条件・動作はどちらから呼ばれても同一。
      * (1) ドラッグ中（InputTracker.isDragging()が真）なら何もせずfalse（不受理）。
      * (2) 進行中の入力操作を中断する（作成途中の図形があれば破棄する。戻り値は使わない）。
@@ -300,15 +300,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // 5. フロートウィンドウ統治（ドラッグ・最前面化・イベント遮断の一元管理。対象は?devの確認用ウィンドウだけ）
     new WindowManager();
 
-    // 6. ツールバー・ステータスバー配線
+    // 6. ステータスバー配線
     // ステータスバーの倍率表示・リセットボタン
     const zoomDisplayEl = document.getElementById('view-zoom-display');
     const viewResetBtn = document.getElementById('view-reset');
-    // ツールバーの削除ボタン
-    const deleteSelectionBtn = document.getElementById('selection-delete');
-    // ツールバーの取り消し・やり直しボタン
-    const historyUndoBtn = document.getElementById('history-undo');
-    const historyRedoBtn = document.getElementById('history-redo');
 
     /**
      * ステータスバーの倍率表示（`#view-zoom-display`）を、ViewTransformの現在の倍率に同期する。
@@ -338,28 +333,6 @@ document.addEventListener('DOMContentLoaded', () => {
     // 操作モード・選択集合には触れない（再描画・倍率表示の更新はviewTransform.onChange経由）
     viewResetBtn.addEventListener('click', () => resetViewToCenter());
 
-    /**
-     * ツールバーの削除ボタン（`#selection-delete`）の押せる/押せない状態を、Modelの選択集合に
-     * 同期する。押せるかの照会は`inputTracker.canDeleteSelectionOrVertices()`の1つだけを呼ぶ（頂点の選択では選んだ点があるときだけ押せる。それ以外のモードでは、
-     * 消えるものが無い＝選択が空、または選んでいるのが隠れた・ロックされたものだけ、のとき押せない）。モードの判定は`VertexEditRules`、照会は`InputTracker`が持ち、ここにモードの分岐を書かない。
-     * 押せない状態は、HTMLの`disabled`属性にする。model.onChangeの
-     * コールバックとして登録し、起動時にも明示的に1回呼び出す（通知の有無に依存しない）。
-     * ボタンのDOM更新はmain.jsが担い、VectorModel・InputTrackerはDOMに触れない。
-     * 選択集合は操作モード切替でクリアされるため、図形作成・キャンバス移動モード中は常に押せない
-     * 状態になる（モード別の分岐は不要）。
-     */
-    function syncDeleteButtonState() {
-        deleteSelectionBtn.disabled = !inputTracker.canDeleteSelectionOrVertices();
-    }
-
-    // 選択集合の変化（選択・選択解除・削除）に応じて削除ボタンの状態を更新する
-    model.onChange(syncDeleteButtonState);
-
-    // 削除ボタン：振り分け（頂点の選択では選んだ点の削除、それ以外は図形・フォルダの削除）と受理条件の判定はinputTracker.deleteSelectionOrVertices()が担う
-    // （図形・フォルダの削除はinputTracker.deleteSelection()を通る。切り取りは今のままdeleteSelection()を注入するため、頂点の選択では何もしない。
-    // Delete/BackspaceはdeleteLastLinePointOrSelection()を通り、線を引いている途中でなければ同じ振り分け。ここでGroupEditor.removeSelectionを直接呼ばないこと）
-    deleteSelectionBtn.addEventListener('click', () => inputTracker.deleteSelectionOrVertices());
-
     // 結合（選択中の線の結合）。規則はshapes/PathJoinRules、手順はedit/PathJoinerが担い、ここは配線のみ。
     // 端点の重なりの許容距離（画面上のpx）は、結合を行う時点の表示倍率でワールド座標の長さへ換算する
     const pathJoiner = new PathJoiner({
@@ -367,12 +340,10 @@ document.addEventListener('DOMContentLoaded', () => {
         editRecorder: historyManager,
         screenLengthToWorld: (length) => viewTransform.screenLengthToWorld(length),
     });
-    // ツールバーの結合ボタン
-    const joinSelectionBtn = document.getElementById('selection-join');
 
     /**
-     * 選択中の線を結合する。結合ボタンとキー`J`の共通経路（どちらもこの関数のみを呼ぶ）。
-     * (1) ドラッグ中（InputTracker.isDragging()が真）なら何もせずfalse（不受理）。ボタンはショートカット以外の
+     * 選択中の線を結合する。メニューの項目とキー`J`の共通経路（どちらもこの関数のみを呼ぶ）。
+     * (1) ドラッグ中（InputTracker.isDragging()が真）なら何もせずfalse（不受理）。メニューの項目はショートカット以外の
      *     呼び出し元のため、中ボタンのパン中に左クリックで押される場合に備えてここで判定する。
      * (2) それ以外はpathJoiner.join()の結果を返す。
      * @returns {boolean} 結合した場合のみtrue（不受理・結合できない選択ではfalse）
@@ -383,49 +354,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         return pathJoiner.join();
     }
-
-    /**
-     * ツールバーの結合ボタン（`#selection-join`）の押せる/押せない状態を、現在の選択が結合できるか
-     * （pathJoiner.canJoin()）に同期する（HTMLの`disabled`属性）。canJoin()は表示倍率で換算した許容距離で結合の計画を作れるかを見る
-     * （押せる見た目なら必ず結合の結果ができる）。model.onChangeとviewTransform.onChangeのコールバックとして登録し、
-     * 起動時にも明示的に1回呼び出す。ボタンのDOM更新はmain.jsが担う。
-     */
-    function syncJoinButtonState() {
-        joinSelectionBtn.disabled = !pathJoiner.canJoin();
-    }
-
-    // 選択集合・図形の変化に応じて結合ボタンの状態を更新する
-    model.onChange(syncJoinButtonState);
-    // 押せる・押せないは両端の距離が画面上の許容距離をまたぐと表示倍率だけで変わるため、表示倍率の変化にも追従する
-    viewTransform.onChange(syncJoinButtonState);
-
-    // 結合ボタン：受理条件の判定と結合はperformJoin→pathJoiner.join()のみが担う（キー`J`と同一経路）
-    joinSelectionBtn.addEventListener('click', () => performJoin());
-
-    /**
-     * ツールバーの取り消し・やり直しボタン（`#history-undo`／`#history-redo`）の押せる/押せない状態を
-     * 同期する（HTMLの`disabled`属性）。
-     * 取り消しボタンは「取り消す履歴がなく、作成途中の図形もない」ときに押せない状態にする
-     * （作成途中の図形がある間は、取り消しで破棄できるため押せる）。
-     * やり直しボタンは「やり直す履歴がない」ときに押せない状態にする。
-     * model.onChange（作成途中の図形の有無の変化）とhistoryManager.onChange（記録・適用・リセット）の
-     * 両方のコールバックとして登録し、起動時にも明示的に1回呼び出す。ボタンのDOM更新はmain.jsが担い、
-     * HistoryManager・VectorModel・InputTrackerはDOMに触れない。
-     */
-    function syncHistoryButtonState() {
-        historyUndoBtn.disabled = !(historyManager.canUndo() || model.getDraftShape() !== null);
-        historyRedoBtn.disabled = !historyManager.canRedo();
-    }
-
-    // 作成途中の図形の有無の変化に応じて取り消しボタンの状態を更新する
-    model.onChange(syncHistoryButtonState);
-    // 履歴の変化（記録・取り消し・やり直し・リセット）に応じて両ボタンの状態を更新する
-    historyManager.onChange(syncHistoryButtonState);
-
-    // 取り消し・やり直しボタン：受理条件の判定と実行はperformUndo/performRedoのみが担う
-    // （ショートカットと同一経路。ここでhistoryManager.undo()/redo()を直接呼ばないこと）
-    historyUndoBtn.addEventListener('click', () => performUndo());
-    historyRedoBtn.addEventListener('click', () => performRedo());
 
     // 6.5. 表示配線（実体は`wiring/DisplayWiring`。ステータスバーの表示・表示の切り替え・スナップ・左右のパネルの表示（Tab）・全体を画面に収めるの購読と`click`の登録を行う）
     // 同じ通知元（model・viewTransform・displayState）への登録順が通知の呼ばれる順に効くため、この位置（6.の後・7.の前）を動かさないこと
@@ -560,7 +488,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 処理本体はedit/の新設クラスが持ち、ここは生成と注入のみを行う。
     // 貼り付け・複製は編集操作の記録先（EditRecorder）としてhistoryManagerを注入する
     const shapeInserter = new ShapeInserter({ model, editRecorder: historyManager, insertsAtTarget: true });
-    // 切り取りの削除は、既存の唯一の削除経路inputTracker.deleteSelection()を注入する（Delete/BackspaceはdeleteLastLinePointOrSelection()を通り、線を引いている途中でなければ削除ボタンと同じ振り分けの削除。頂点の選択で点を消す振り分けがあっても、切り取りはdeleteSelection()のままなので何もしない）
+    // 切り取りの削除は、既存の唯一の削除経路inputTracker.deleteSelection()を注入する（Delete/BackspaceはdeleteLastLinePointOrSelection()を通り、線を引いている途中でなければメニューの削除と同じ振り分けの削除。頂点の選択で点を消す振り分けがあっても、切り取りはdeleteSelection()のままなので何もしない）
     // getCanvasIdは「自分のコピー」の見分け用。canvasLibraryはこの後で宣言されるが、呼ばれるのは操作のとき（起動完了後）だけ
     const clipboardController = new ClipboardController({
         model,
@@ -791,7 +719,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     /**
      * 選択中の図形を整列・分布する。オプションバーの整列・分布のボタンの経路（キーは割り当てない）。
-     * (1) ドラッグ中（InputTracker.isDragging()が真）なら何もせずfalse（不受理）。ボタンはショートカット以外の
+     * (1) ドラッグ中（InputTracker.isDragging()が真）なら何もせずfalse（不受理）。メニューの項目はショートカット以外の
      *     呼び出し元のため、中ボタンのパン中に左クリックで押される場合に備えてここで判定する。
      * (2) それ以外はshapeAlignEditor.apply(operation)の結果を返す。
      * @param {string} operation - ShapeAlignOperationの値
@@ -1110,17 +1038,17 @@ document.addEventListener('DOMContentLoaded', () => {
             performInvertSelection();
             return true;
         },
-        // 線を引いている途中は最後の点を消し、それ以外は削除ボタンと同じ振り分けの削除（頂点の選択では選んだ点を消し、ほかのモードでは選択集合の`deleteSelection()`）。
+        // 線を引いている途中は最後の点を消し、それ以外はメニューの削除と同じ振り分けの削除（頂点の選択では選んだ点を消し、ほかのモードでは選択集合の`deleteSelection()`）。
         // 判定はInputTrackerが持つ
         deleteSelection: () => inputTracker.deleteLastLinePointOrSelection(),
-        // 選択中の線の結合（結合ボタンと同一経路。結合した場合のみtrue）
+        // 選択中の線の結合（メニューの項目と同一経路。結合した場合のみtrue）
         join: performJoin,
         // 重なり順の変更（performShapeOrder。並びを変えた場合のみtrue）
         bringToFront: () => performShapeOrder(ShapeOrderOperation.BRING_TO_FRONT),
         bringForward: () => performShapeOrder(ShapeOrderOperation.BRING_FORWARD),
         sendBackward: () => performShapeOrder(ShapeOrderOperation.SEND_BACKWARD),
         sendToBack: () => performShapeOrder(ShapeOrderOperation.SEND_TO_BACK),
-        // 取り消し・やり直し（取り消し・やり直しボタンと同一経路。受理条件はperformUndo/performRedoのみが判定する）
+        // 取り消し・やり直し（取り消し・やり直しのメニューの項目と同一経路。受理条件はperformUndo/performRedoのみが判定する）
         undo: performUndo,
         redo: performRedo,
         // コピー・切り取り（記録・切り取りした場合のみtrue。何もしなかった場合はページ上の文字の標準のコピー等を妨げない）
@@ -1234,7 +1162,7 @@ document.addEventListener('DOMContentLoaded', () => {
             onExport: () => DocumentSerializer.serializeToString(model.getItems()),
             // JSON文字列から図形一式を復元する。全体の読み込みに失敗した場合はキャンバスを変更しない。
             // 成功時のみ、進行中の入力操作を中断してから図形一式を入れ替える（この順序を厳守すること）。
-            // 再描画・削除ボタンの同期はmodel.onChange経路のみで行い、ここでは呼ばない。
+            // 再描画はmodel.onChange経路のみで行い、ここでは呼ばない。
             // 復元は1件の編集操作として履歴に記録する（失敗時は記録しない）。中断を先に行うのは、
             // ドラッグ中だった場合にその中断分が先に1件として確定するため（beginEditは必ず中断の後）。
             // 成功時はスポイトの待ち受けもやめる（通常のインポートはapplyModeの経路でやめるが、復元はapplyModeを通らないためここで呼ぶ。
@@ -1282,18 +1210,6 @@ document.addEventListener('DOMContentLoaded', () => {
     // ステータスバーの各表示（座標・大きさ・グリッド・表示の切り替え・スナップ・左右のパネルの表示）も同様に、
     // index.htmlの初期状態やonChange通知に依存させず、実値で明示的に1回ずつ同期する
     displayWiring.syncAll();
-
-    // 削除ボタンの押せる/押せない状態も同様に、index.htmlの初期disabled属性やonChange通知に
-    // 依存させず、Modelの選択集合の実値で明示的に1回同期する
-    syncDeleteButtonState();
-
-    // 結合ボタンの押せる/押せない状態も削除ボタンと同様に、index.htmlの初期disabled属性やonChange通知に
-    // 依存させず、Modelの選択集合の実値で明示的に1回同期する
-    syncJoinButtonState();
-
-    // 取り消し・やり直しボタンの押せる/押せない状態も同様に、index.htmlの初期disabled属性やonChange通知に
-    // 依存させず、履歴と作成途中の図形の実値で明示的に1回同期する
-    syncHistoryButtonState();
 
     // オプションバーのスタイルのまとまりの表示も同様に、index.htmlの初期状態やonChange通知に依存させず、
     // Modelの選択・直前に使った値の実値で明示的に1回同期する
