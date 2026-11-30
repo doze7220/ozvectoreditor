@@ -269,7 +269,7 @@
     *   **作業内容** :
         *   「要件4」の`InputTracker`・`ItemListWiring`・`DisplayWiring`・`CanvasPalette`の項のとおり。`InputTracker.deleteSelection()`の受理条件は`canDeleteSelection()`だけに置く（`deleteSelection()`のJSDocの「受理条件…はこのメソッド内でのみ判定する」を「`canDeleteSelection()`でのみ判定する」の趣旨に直す）。`ItemListWiring`の複合パスのボタンの`onCompoundToggle`は`toggleCompound()`を呼ぶ（働きは今と同じ）。`CanvasPalette`の4つのボタンと`render`の`isLocked`の式はこのタスクでは残す（ボタンを消し、行のロックを注入の`isManageLocked`へ替えるのはタスク9）。
         *   `CanvasPalette.test.js`へ「要件8」のタスク5の分のテストを足す（偽のルート要素の補助関数は今のまま使う）。
-*   [ ] タスク6: メニューバーのDOM（`palette/MenuBar`）
+*   [x] タスク6: メニューバーのDOM（`palette/MenuBar`）
     *   **対象ファイル** :
         *   `./js/palette/MenuBar.js` :（新規）
     *   **作業内容** :
@@ -390,7 +390,9 @@
 
 ### タスク6: メニューバーのDOM（`palette/MenuBar`）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/palette/MenuBar.js`（新規・CRLF）：importなし。コンストラクタ`(hostElement, { menus, onMenuNamePress, onMenuNameHover, onItemPress, onOutsidePress })`（コールバックが関数でなければ`Error`、`#menu-bar`・`#menu-backdrop`が欠ければ`console.warn`して配線しない）、`render({ openMenuId, itemStates })`。DOMは`createElement`・`textContent`で作成。覆いの`mousedown`と、開いている間（直近の`render`の`openMenuId`の控え`#renderedOpenMenuId`）だけ`#menu-bar`の名前・プルダウン外の`mousedown`を外の押下として`preventDefault()`＋`onOutsidePress()`。typedef`MenuBarItem`・`MenuBarSeparator`・`MenuBarMenu`（`MenuDefinition`と形を揃える旨を記載）・`MenuBarOptions`・`MenuBarRenderState`。
+    *   どこからもimportしていない。`aria-pressed`・`aria-checked`・px値は書いていない（コメントの言及のみ）。`node --test`：tests 4454 / suites 727 / fail 0。
+    *   判断：`render`の`itemStates`に無い項目idは触らない。`openMenuId`が未知のidなら全プルダウンを隠すが覆いは出る（呼び出し側が規則から求めた値だけを渡す前提）。
 
 ### タスク7: メニューバーの配線と画面（`wiring/MenuBarWiring`・`index.html`・`main.js`）
 *   **作業内容** :

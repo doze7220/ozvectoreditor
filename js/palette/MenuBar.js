@@ -1,0 +1,238 @@
+/**
+ * 責務：メニューバー（メニューの名前・プルダウン・項目・覆い）のDOMの生成と、開閉・項目の状態の表示、
+ * 押下・ホバーのコールバックへの通知を担う自己完結UI部品。開閉の判断と項目の処理は注入されたコールバックへ委譲する。
+ */
+
+/**
+ * 項目の定義。`js/core/MenuItemRules.js`のtypedef`MenuItemDefinition`のうち、本クラスが読む値だけ。
+ * @typedef {Object} MenuBarItem
+ * @property {'item'} kind 項目であること
+ * @property {string} id 項目のid
+ * @property {string} label 表示する名前
+ * @property {string|null} keyLabel 表示するキーの文字列（キーの無い項目は`null`）
+ * @property {string|null} title 項目の`title`（付けない項目は`null`）
+ */
+
+/**
+ * 区切りの定義。
+ * @typedef {Object} MenuBarSeparator
+ * @property {'separator'} kind 区切りであること
+ */
+
+/**
+ * メニューの定義。`js/core/MenuItemRules.js`のtypedef`MenuDefinition`と同じ形であり、形を変える場合は両方を揃えること。
+ * @typedef {Object} MenuBarMenu
+ * @property {string} id メニューのid
+ * @property {string} label メニューの名前
+ * @property {ReadonlyArray<MenuBarItem|MenuBarSeparator>} entries 項目と区切りの並び
+ */
+
+/**
+ * コンストラクタのオプション。
+ * @typedef {Object} MenuBarOptions
+ * @property {ReadonlyArray<MenuBarMenu>} menus メニューの定義（`MenuItemRules`の`MENU_DEFINITIONS`と同じ形）
+ * @property {(menuId: string) => *} onMenuNamePress メニューの名前が押されたとき
+ * @property {(menuId: string) => *} onMenuNameHover メニューの名前にマウスが入ったとき
+ * @property {(itemId: string) => *} onItemPress 項目が押されたとき（押せない項目では呼ばれない）
+ * @property {() => *} onOutsidePress メニューを開いている間に外（覆い・メニューバーの名前でもプルダウンでもない所）が押されたとき
+ */
+
+/**
+ * `render`が受け取る表示の状態。
+ * @typedef {Object} MenuBarRenderState
+ * @property {string|null} openMenuId 開いているメニューのid（閉じていれば`null`）
+ * @property {Record<string, {enabled: boolean, checked: boolean}>|null} itemStates 項目idごとの状態（描き直さないときは`null`）
+ */
+
+/** ✓の欄に出す文字。 */
+const CHECK_MARK = '✓';
+
+/**
+ * メニューバーのDOM部品。
+ *
+ * ■ 構成
+ * - `hostElement`（`header#toolbar`）の中の`#menu-bar`へ、メニューごとに`div.menu`（名前の`button.menu-name`と
+ *   プルダウンの`div.menu-dropdown`）を作る。項目は`button.menu-item`（✓の`span.menu-item-check`・名前の
+ *   `span.menu-item-label`・キーの`span.menu-item-key`）、区切りは`div.menu-separator`。
+ * - `#menu-backdrop`（覆い）は`hostElement`の中にあるものを使う。メニューの名前・項目に`aria-pressed`・
+ *   `aria-checked`は付けない（フォーカス中の`Space`のパンを保つため）。
+ *
+ * ■ 操作
+ * - 名前の`click`・`mouseenter`、項目の`click`は`blur()`のうえ（`click`のみ）対応するコールバックへ通知する。
+ * - 覆いの`mousedown`は常に外の押下。`#menu-bar`の`mousedown`は、開いている間だけ（直近の`render`の
+ *   `openMenuId`の控えで判断）、名前・プルダウンの外なら外の押下として扱う。どちらも`preventDefault()`する。
+ *
+ * ■ 表示
+ * - `render`で開いているメニューのプルダウン・名前の`active`・覆い・`hostElement`の`is-menu-open`・項目の
+ *   `disabled`と✓を切り替える。開閉の状態は持たない（直近の表示に使った値の控えのみ）。
+ * - 位置・寸法は`index.html`のCSSで決め、本クラスは書かない。
+ */
+export class MenuBar {
+    /** @type {HTMLElement|null} ホスト要素（`header#toolbar`） */
+    #hostElement;
+    /** @type {HTMLElement|null} `#menu-bar`（メニューの名前とプルダウンの置き場） */
+    #menuBarElement = null;
+    /** @type {HTMLElement|null} `#menu-backdrop`（覆い） */
+    #backdropElement = null;
+    /** @type {Map<string, {nameButton: HTMLElement, dropdown: HTMLElement}>} メニューidごとの名前とプルダウン */
+    #menuElements = new Map();
+    /** @type {Map<string, {button: HTMLButtonElement, check: HTMLElement}>} 項目idごとのボタンと✓の欄 */
+    #itemElements = new Map();
+    /** @type {string|null} 直近の`render`で受けた`openMenuId`の控え（開閉の状態の持ち主は呼び出し側） */
+    #renderedOpenMenuId = null;
+    /** @type {MenuBarOptions} */
+    #options;
+
+    /**
+     * @param {HTMLElement} hostElement `header#toolbar`。中の`#menu-bar`・`#menu-backdrop`を解決する
+     * @param {MenuBarOptions} options メニューの定義とコールバック
+     * @throws {Error} コールバックが関数でないとき
+     */
+    constructor(hostElement, options) {
+        const { menus, onMenuNamePress, onMenuNameHover, onItemPress, onOutsidePress } = options ?? {};
+        if (typeof onMenuNamePress !== 'function'
+            || typeof onMenuNameHover !== 'function'
+            || typeof onItemPress !== 'function'
+            || typeof onOutsidePress !== 'function') {
+            throw new Error('MenuBar: onMenuNamePress / onMenuNameHover / onItemPress / onOutsidePress は関数である必要があります');
+        }
+        this.#hostElement = hostElement ?? null;
+        this.#options = options;
+        this.#menuBarElement = this.#hostElement?.querySelector('#menu-bar') ?? null;
+        this.#backdropElement = this.#hostElement?.querySelector('#menu-backdrop') ?? null;
+        if (!this.#menuBarElement || !this.#backdropElement) {
+            console.warn('MenuBar: #menu-bar / #menu-backdrop が見つからないためメニューバーを配線しません');
+            this.#menuBarElement = null;
+            this.#backdropElement = null;
+            return;
+        }
+        this.#buildMenus(Array.isArray(menus) ? menus : []);
+        this.#bindOutsidePress();
+    }
+
+    /**
+     * 表示を更新する。開いているメニューのプルダウンだけを出し、`itemStates`があれば項目の`disabled`と✓を書く。
+     * 要素が見つからず配線していないときは何もしない。
+     * @param {MenuBarRenderState} state 表示の状態
+     * @returns {void}
+     */
+    render({ openMenuId, itemStates }) {
+        if (!this.#menuBarElement || !this.#backdropElement) return;
+        this.#renderedOpenMenuId = openMenuId ?? null;
+        for (const [menuId, elements] of this.#menuElements) {
+            const isOpen = menuId === this.#renderedOpenMenuId;
+            elements.dropdown.hidden = !isOpen;
+            elements.nameButton.classList.toggle('active', isOpen);
+        }
+        const isAnyOpen = this.#renderedOpenMenuId !== null;
+        this.#backdropElement.hidden = !isAnyOpen;
+        this.#hostElement.classList.toggle('is-menu-open', isAnyOpen);
+        if (!itemStates) return;
+        for (const [itemId, elements] of this.#itemElements) {
+            const itemState = itemStates[itemId];
+            if (!itemState) continue;
+            elements.button.disabled = !itemState.enabled;
+            elements.check.textContent = itemState.checked ? CHECK_MARK : '';
+        }
+    }
+
+    /**
+     * メニューの定義から`#menu-bar`の中のDOMを作り、名前・項目のイベントを登録する（`innerHTML`は使わない）。
+     * @param {ReadonlyArray<MenuBarMenu>} menus メニューの定義
+     * @returns {void}
+     */
+    #buildMenus(menus) {
+        for (const menu of menus) {
+            const menuElement = document.createElement('div');
+            menuElement.className = 'menu';
+            menuElement.dataset.menuId = menu.id;
+
+            const nameButton = document.createElement('button');
+            nameButton.type = 'button';
+            nameButton.className = 'menu-name';
+            nameButton.dataset.menuId = menu.id;
+            nameButton.textContent = menu.label;
+            nameButton.addEventListener('click', () => {
+                nameButton.blur();
+                this.#options.onMenuNamePress(menu.id);
+            });
+            nameButton.addEventListener('mouseenter', () => {
+                this.#options.onMenuNameHover(menu.id);
+            });
+
+            const dropdown = document.createElement('div');
+            dropdown.className = 'menu-dropdown';
+            dropdown.hidden = true;
+            for (const entry of menu.entries) {
+                dropdown.appendChild(entry.kind === 'separator'
+                    ? this.#createSeparator()
+                    : this.#createItem(entry));
+            }
+
+            menuElement.appendChild(nameButton);
+            menuElement.appendChild(dropdown);
+            this.#menuBarElement.appendChild(menuElement);
+            this.#menuElements.set(menu.id, { nameButton, dropdown });
+        }
+    }
+
+    /**
+     * 区切りの要素を作る。
+     * @returns {HTMLElement} `div.menu-separator`
+     */
+    #createSeparator() {
+        const separator = document.createElement('div');
+        separator.className = 'menu-separator';
+        return separator;
+    }
+
+    /**
+     * 項目のボタンを作り、`click`を登録して`#itemElements`へ控える。
+     * @param {MenuBarItem} item 項目の定義
+     * @returns {HTMLButtonElement} `button.menu-item`
+     */
+    #createItem(item) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'menu-item';
+        button.dataset.itemId = item.id;
+        if (typeof item.title === 'string') button.title = item.title;
+
+        const check = document.createElement('span');
+        check.className = 'menu-item-check';
+        const label = document.createElement('span');
+        label.className = 'menu-item-label';
+        label.textContent = item.label;
+        const key = document.createElement('span');
+        key.className = 'menu-item-key';
+        key.textContent = item.keyLabel ?? '';
+        button.appendChild(check);
+        button.appendChild(label);
+        button.appendChild(key);
+
+        button.addEventListener('click', () => {
+            button.blur();
+            this.#options.onItemPress(item.id);
+        });
+        this.#itemElements.set(item.id, { button, check });
+        return button;
+    }
+
+    /**
+     * 外の押下（覆いの`mousedown`・開いている間の`#menu-bar`の余白の`mousedown`）を登録する。
+     * @returns {void}
+     */
+    #bindOutsidePress() {
+        this.#backdropElement.addEventListener('mousedown', (event) => {
+            event.preventDefault();
+            this.#options.onOutsidePress();
+        });
+        this.#menuBarElement.addEventListener('mousedown', (event) => {
+            if (this.#renderedOpenMenuId === null) return;
+            const target = event.target;
+            if (target && typeof target.closest === 'function' && target.closest('.menu-name, .menu-dropdown')) return;
+            event.preventDefault();
+            this.#options.onOutsidePress();
+        });
+    }
+}
