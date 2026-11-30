@@ -303,7 +303,7 @@
         *   「要件5」の2つ目のとおり。`index.html`の4つのボタンと`.canvas-file-row`（DOM・CSS2規則とそのコメント）を消す。`CanvasPalette`の責務定義・クラスJSDoc（■ 操作・■ 表示の規則）・typedef`CanvasPaletteActions`・コンストラクタのJSDocと検査・`render`のJSDocを、行・通知・隠したファイルの入力欄・`openFilePicker()`／`openImportPicker()`・注入の`isManageLocked`の形に直す（`ISSUE_MESSAGES`・`FILE_NOTICE_MESSAGES`の文言は変えない）。typedef`CanvasPaletteActions`に`isManageLocked`（`(state: CanvasPaletteState) => boolean`。行のボタンを押せない状態にするかを決める規則。`main.js`が`core/MenuItemRules.isCanvasManageLocked`を渡す）を足し、コンストラクタはほかのコールバックと同じ検査で関数でなければ`Error`（文言に`isManageLocked`を足す）。`render`の行の`isLocked`は`this.#actions.isManageLocked(state)`（`Boolean`で真偽値にする）で求め、式`busy || !canManage || loading`をなくす（`isFileBusy`はボタンとともに消す）。クラスJSDocの「表示の規則」の行のロックは「注入の`isManageLocked(state)`が真なら各行のボタンを`disabled`にする（判定は`core/MenuItemRules.isCanvasManageLocked`の1か所で、メニューの新規・開くと同じ関数）」の趣旨にする（要件5。`ItemListPanel`の`resolveNameEditKey`と同じ注入の形で、`CanvasPalette`は今のままimportを持たない）。`main.js`は`onCreate`・`onExportSprite`を渡さず、`isManageLocked: isCanvasManageLocked`を渡す（`core/MenuItemRules`のimportを1行足す）。
         *   `CanvasPalette.test.js`：「要件8」の「消すテスト」の表の5件を消し、補助関数（`SELECTORS`・`createActions`）から消したボタン・コールバックを除き、`createActions`に`isManageLocked`を足し、「要件8」のタスク9の分のテスト（注入の`isManageLocked`が行のボタンの`disabled`に使われることを含む）を足す。残す3件の確かめる値は変えない。
         *   終わりに`js/`・`index.html`・`test/`で`canvas-create`・`canvas-export-sprite`・`canvas-open-file"`（ボタンのid。`canvas-open-file-input`は残る）・`canvas-import"`（同。`canvas-import-file-input`は残る）・`canvas-file-row`・`onCreate`・`onExportSprite`・`#handleCreate`・`#handleExportSprite`を検索し、残っていないことを確かめる。`js/palette/CanvasPalette.js`で`canManage`・`state.busy`を検索し、ロックを決める式が残っていないこと（JSDocのtypedefの項目の説明だけであること）を確かめる。
-*   [ ] タスク10: JSDoc・コメントの確かめと全体の確かめ
+*   [x] タスク10: JSDoc・コメントの確かめと全体の確かめ
     *   **対象ファイル** :
         *   `./js/core/InputTracker.js` :（更新。JSDoc・コメントのみ）
         *   `./js/core/KeyboardShortcuts.js` :（更新。JSDoc・コメントのみ）
@@ -418,7 +418,10 @@
 
 ### タスク10: JSDoc・コメントの確かめと全体の確かめ
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/InputTracker.js`のコメント6か所（167・241・709・857・874・875行付近）で、なくなった「削除ボタン」をメニューの「削除」に直した（875行の「今の削除ボタンの式そのまま」は「以前の削除ボタンの式そのまま」）。識別子・処理は変えていない。`KeyboardShortcuts.js`の`ShortcutActions`の説明にはなくなったボタンの表現が無く、変更なし。`VertexEditRules.js`は触っていないので直していない。
+    *   `test/core/MenuItemRules.test.js`の偽の`document`の`addEventListener`と偽のイベントの`preventDefault()`にJSDocを足した。
+    *   全体の確かめ：`570859e`との差分で変更不可のファイル群の差分は無し、`test`は6ファイルの`A`と`CanvasPalette.test.js`の`M`だけ、`KeyboardShortcuts.js`は`SHORTCUT_BINDINGS`の行の差分無し、`aria-pressed`・`aria-checked`をメニューへ付ける箇所は無し（`MenuBar.js`の「付けない」というコメントだけ）、`MenuBar.js`・`MenuBarWiring.js`・`main.js`に寸法のpxの数値は無し（`main.js`の「1px」は`UnitSnapSettings`のコメントで寸法ではない）。食い違いは無し。
+    *   `node --test`：tests 4457 / pass 4457 / fail 0。
 
 ### タスク11: 開発資料の反映（`PROJECT_ARCHITECTURE.md`と`index.html`の寸法の見積もり）
 *   **作業内容** :

@@ -164,7 +164,7 @@ const NO_SNAP_ASSIST = Object.freeze({
  * @property {(shapeId: string, point: {x: number, y: number}, tolerance: number) => boolean} insertVertexAt 頂点の選択のダブルクリックで、
  *     図形（shapeId）の区間の上のpoint（ワールド座標）に点を足す実体（handleDoubleClickが規則の許可を得た後に1回だけ呼ぶ。toleranceはワールド換算の許容幅）。
  *     履歴の記録は実体の側が挟み、本クラスは挟まない。足したらtrue。既定は常にfalse（足さない）
- * @property {() => boolean} hasRemovableVertices 選んでいる頂点のうち消せるものがあるかの照会（頂点の選択のときの削除ボタンの押せる・押せないと、削除の受理に使う）。既定は常に偽
+ * @property {() => boolean} hasRemovableVertices 選んでいる頂点のうち消せるものがあるかの照会（頂点の選択のときのメニューの「削除」の押せる・押せないと、削除の受理に使う）。既定は常に偽
  * @property {() => boolean} removeSelectedVertices 選んでいる頂点を消す実体（deleteSelectionOrVerticesが受理した後に1回だけ呼ぶ）。
  *     履歴の記録は実体の側が挟み、本クラスは挟まない。消したらtrue。既定は常にfalse（消さない）
  */
@@ -238,7 +238,7 @@ export function hasCtrlModifier(event) {
  * Shiftを見るのはそのmousemoveイベント（キーの購読なし）。
  * Space以外のキー（ショートカット）は解釈しない。削除・取消・全選択・進行中操作の中断・線を引いている途中の終える／最後の点の削除は状態依存の公開メソッド
  * （finishLineDrawing・removeLastLinePoint・deleteLastLinePointOrSelectionを含む）として提供し、
- * 削除ボタン・ショートカット（KeyboardShortcuts）・切り取り（`ClipboardController.cut()`へ`main.js`が注入）・作業データの復元・取り消し/やり直しの前処理からはmain.js経由で呼び出される。
+ * メニューの「削除」・ショートカット（KeyboardShortcuts）・切り取り（`ClipboardController.cut()`へ`main.js`が注入）・作業データの復元・取り消し/やり直しの前処理からはmain.js経由で呼び出される。
  * 編集操作（図形の作成・一括削除・選択集合の平行移動・ハンドルによる変形・外枠のハンドルでの拡大縮小・回転）は、変更処理を注入された記録先（EditRecorder）の
  * beginEdit()／commitEdit()で挟んで開始・確定を伝える（履歴の保持・適用は行わない。記録先はコンストラクタ第4引数）。
  * 範囲選択・クリック選択・全選択・選択解除・ホバー・パン・ズーム・モード/図形種別の切り替えは編集操作として伝えない。
@@ -706,7 +706,7 @@ export class InputTracker {
      * 受理条件は`canDeleteSelection()`でのみ判定する（選択モード かつ IDLE状態 かつ ドラッグ中でない かつ 消えるものが1つ以上）。
      * 受理時は補助のdeleteSelectedItems()を呼ぶだけ（実体はmain.jsが注入するGroupEditor.removeSelection()）。非受理時は何もしない。
      * 履歴の記録（beginEdit／commitEdit）・削除の実行は補助の実体が行い、本メソッドは記録先を呼ばない・deleteShapesも呼ばない。
-     * 削除ボタン（main.js）・Delete/Backspaceショートカット（KeyboardShortcuts→main.jsの注入コールバック）・
+     * メニューの「削除」（main.js）・Delete/Backspaceショートカット（KeyboardShortcuts→main.jsの注入コールバック）・
      * 切り取り（`ClipboardController.cut()`へ`main.js`が注入）の唯一の「図形・フォルダの」削除経路であり、呼び出し側で条件を重複判定しないこと。
      * 頂点の選択のモードで選んだ点を消す経路は別の公開メソッドdeleteSelectionOrVertices（本メソッドは頂点の選択では今までどおり何もしない）。
      * ドラッグ中（パン中を含む）は受け付けない（ドラッグ対象の図形が消えたまま追従が続くことを防ぐため）。
@@ -854,7 +854,7 @@ export class InputTracker {
     }
 
     /**
-     * 削除の入口（削除ボタン・Delete/Backspace）の振り分け。操作モードがVertexEditRules.resolveDeleteRouteでDELETE_ROUTE.VERTICES（頂点の選択）なら、
+     * 削除の入口（メニューの「削除」・Delete/Backspace）の振り分け。操作モードがVertexEditRules.resolveDeleteRouteでDELETE_ROUTE.VERTICES（頂点の選択）なら、
      * IDLE状態かつドラッグ中でなく、補助のhasRemovableVertices()が真のときだけ補助のremoveSelectedVertices()を呼んでtrue（ほかはfalse）。
      * DELETE_ROUTE.ITEMS（それ以外のモード）ならdeleteSelection()の結果をそのまま返す。履歴の記録・点の削除の計算は補助の実体が行い、本メソッドは持たない。
      * @returns {boolean} 受理したらtrue（呼び出し側はtrueのときのみpreventDefault()する）
@@ -871,8 +871,8 @@ export class InputTracker {
     }
 
     /**
-     * 削除の入口が今受理できるかの照会（削除ボタンの押せる・押せないの唯一の照会）。VertexEditRules.resolveDeleteRouteがVERTICES（頂点の選択）なら
-     * 補助のhasRemovableVertices()、ITEMS（それ以外）ならmodel.hasRemovableSelection()（今の削除ボタンの式そのまま）。
+     * 削除の入口が今受理できるかの照会（メニューの「削除」の押せる・押せないの唯一の照会）。VertexEditRules.resolveDeleteRouteがVERTICES（頂点の選択）なら
+     * 補助のhasRemovableVertices()、ITEMS（それ以外）ならmodel.hasRemovableSelection()（以前の削除ボタンの式そのまま）。
      * @returns {boolean} 削除できる対象があればtrue
      */
     canDeleteSelectionOrVertices() {

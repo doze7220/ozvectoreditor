@@ -223,6 +223,12 @@ describe('MENU_DEFINITIONS 表示するキーと対応表の突き合わせ', ()
         installGlobal('HTMLElement', class HTMLElement {});
         installGlobal('document', {
             activeElement: null,
+            /**
+             * 偽のdocumentのaddEventListener。keydownのハンドラだけを保持する。
+             * @param {string} type - イベントの種類
+             * @param {(event: object) => void} handler - 登録されたハンドラ
+             * @returns {void}
+             */
             addEventListener(type, handler) {
                 if (type === 'keydown') {
                     keydownHandler = handler;
@@ -258,6 +264,10 @@ describe('MENU_DEFINITIONS 表示するキーと対応表の突き合わせ', ()
                 metaKey: false,
                 repeat: false,
                 isComposing: false,
+                /**
+                 * 偽のイベントのpreventDefault。呼ばれたことを記録する。
+                 * @returns {void}
+                 */
                 preventDefault() {
                     prevented = true;
                 },
