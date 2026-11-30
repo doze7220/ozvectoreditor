@@ -275,7 +275,7 @@
     *   **作業内容** :
         *   `MenuBar.js`：「要件2」の「DOM」のとおり（覆いの`mousedown`と、開いている間だけ`#menu-bar`の名前・プルダウンでない所の`mousedown`を外の押下として扱うこと（閉じている間は`preventDefault()`も`onOutsidePress()`もしない。開閉は直近の`render`の`openMenuId`の控えで知る）を含む）。importなし。先頭に責務定義（3行以内）、クラスJSDoc（■ 構成・■ 操作・■ 表示）・コンストラクタ・`render`・非公開のフィールドとメソッド・typedef（`MenuBarOptions`・`MenuBarRenderState`。`menus`の形は`MenuItemRules`の`MenuDefinition`と同じで、形を変えるときは両方をそろえる旨を書く）にJSDoc。
         *   このタスクでは`MenuBar.js`をどこからもimportしない（配線はタスク7）。`index.html`・`main.js`・テストは変えないため、画面は今のまま開け、`node --test`は今の全件が合格する。`MenuBar.js`に寸法のpxの数値を書いていないこと、`aria-pressed`・`aria-checked`を付けていないことを確かめる。DOMの部品のためテストは足さない（要件8）。
-*   [ ] タスク7: メニューバーの配線と画面（`wiring/MenuBarWiring`・`index.html`・`main.js`）
+*   [x] タスク7: メニューバーの配線と画面（`wiring/MenuBarWiring`・`index.html`・`main.js`）
     *   **対象ファイル** :
         *   `./js/wiring/MenuBarWiring.js` :（新規）
         *   `./index.html` :（更新。1行目の先頭に`nav#menu-bar`、`header#toolbar`の中に`#menu-backdrop`、`<style>`にメニューのCSSを足すのみ。今のボタンはこのタスクでは消さない）
@@ -396,7 +396,10 @@
 
 ### タスク7: メニューバーの配線と画面（`wiring/MenuBarWiring`・`index.html`・`main.js`）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/wiring/MenuBarWiring.js`（新規・CRLF）：`MenuBar`を生成し、名前の押下・ホバー・外の押下・項目の押下を`core/MenuBarRules`の規則に通して`#openMenuId`へ反映。公開は`isOpen()`・`close()`のみ。項目の状態は`#collectFacts()`（照会を集めるだけ）→`resolveMenuItemStates`で、開くとき・押したとき・開いている間の`canvasFileOperations.onChange`で求める。押せる項目は先に閉じてから`commands[command]()`または`runShortcutAction(keyAction, keyArg)`を同期的に呼ぶ。`isDragging`・`canToggleCompound`・`runShortcutAction`が関数でない／`command`に当たる関数が`commands`に無ければ`Error`。
+    *   `index.html`：`header#toolbar`の先頭に`#menu-backdrop`、1行目の最初の子に`nav#menu-bar.toolbar-group.menu-bar`を足し、`.menu-*`・`.toolbar.is-menu-open`のCSSを`.status-bar`の規則の直前へ追加（既存のボタンは残している）。
+    *   `js/main.js`：`MenuBarWiring`のimport、`// 8.`の`new KeyboardShortcuts({…})`の中身を`const shortcutActions = {…};`へ移し（中身は不変）、`// 8.1.`で`menuBarWiring`を生成（`commands`の9つ。`itemListWiring`・`displayWiring`は渡さない）、その後`new KeyboardShortcuts(shortcutActions, { isMenuOpen, closeMenu })`。
+    *   `node --test`：tests 4454 / pass 4454 / fail 0。`MenuBarWiring.js`にpx数値・`aria-pressed`・`aria-checked`なし。
 
 ### タスク8: 1行目の↶↷🗑🔗をなくす（`index.html`・`main.js`）
 *   **作業内容** :
@@ -432,6 +435,7 @@
 7. **プルダウンの位置**：`.menu-dropdown`の`left`を書かず静的な位置（メニューの名前の左端）に置く。ブラウザで名前の真下に出ることを目視で確かめてほしい（タスク7）。プルダウンが画面の右端・下端からはみ出る場合の折り返しは入れていない（4つのメニューは左端にあり、項目は最大12行）。
 8. **`?dev`の確認用ウィンドウとの重なり**：メニューを開いている間は上端の2行の`z-index`を1000000に上げ、プルダウン・覆いをウィンドウより手前にする。ウィンドウを押すたびに`WindowManager`の採番が1ずつ上がるが、実用上この値には届かない。
 9. **`canvasFileOperations.onChange`の購読**：開いている間に読み込みが終わる・ファイルの読み取りが終わると、ファイルの項目の押せる/押せないが描き直される。ほかの項目は開いている間に変わらない前提（キー・キャンバス・一覧の操作が止まるため）。押したときは必ずその時点の状態で求め直す。
+10. **（タスク7で追記）タスク7で足した`index.html`のCSSの値は仮**：`.menu-bar`は`.toolbar-group`の`gap: 4px`のまま（すき間の押下は`MenuBar`が外の押下として扱う）。項目の`min-width: 220px`・余白等はブラウザで目視確認してほしい。`#menu-backdrop`は`.toolbar-row`の外（`header`の直下）に置いたが、`header`は`flex-direction: column`のため`position: fixed`で流れから外れ行の高さには影響しない想定（目視で1行目・2行目の高さが変わっていないことを確認）。
 
 ### テストプレイの確認項目（発注者がブラウザで確かめる手順）
 0. **準備**：画面を開き、`Ctrl`+`F5`（強制再読み込み）で最新の状態にする。図形をいくつか描き、フォルダを1つ作る（選択（`V`）で図形を選び`Ctrl`+`G`）。

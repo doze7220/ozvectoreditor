@@ -485,6 +485,93 @@
             margin-left: 8px;
             padding-left: 8px;
         }
+        /* メニューバー（1行目の左端。メニューの名前・プルダウン・項目の中身はpalette/MenuBarが作る。色・大きさは今の画面に合わせた仮のもの）。
+           名前は.tool-btnと同じ13px・枠なしで、開いている名前（.active）は.tool-btn.activeと同じ配色 */
+        .menu-bar {
+            z-index: 2;
+        }
+        .menu-name {
+            padding: 4px 10px;
+            font-size: 13px;
+            border: 1px solid transparent;
+            border-radius: 4px;
+            background-color: transparent;
+            cursor: pointer;
+        }
+        .menu-name:hover {
+            background-color: #eee;
+        }
+        .menu-name.active {
+            background-color: #dbe9ff;
+            border-color: #6699ff;
+            font-weight: bold;
+        }
+        /* プルダウン。上端の2行は祖先のoverflow: hiddenで切れるため、position: fixedで出す（leftは書かず、メニューの名前の左端に静的に出る）。
+           z-indexは付けない（.menu-barの重なりの中で描く）。display指定でhidden属性が効かなくなるため[hidden]を別に書く */
+        .menu-dropdown {
+            position: fixed;
+            top: calc(var(--toolbar-height) / 2);
+            display: flex;
+            flex-direction: column;
+            min-width: 220px;
+            padding: 4px 0;
+            background-color: #fff;
+            border: 1px solid #ccc;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+        .menu-dropdown[hidden] {
+            display: none;
+        }
+        /* 項目（✓の欄・名前・キー（右寄せ・灰色））。押せない状態は.tool-btn:disabledと同じ薄さでホバーの色を変えない */
+        .menu-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 4px 12px 4px 8px;
+            font-size: 13px;
+            border: none;
+            background-color: transparent;
+            text-align: left;
+            cursor: pointer;
+        }
+        .menu-item:hover:not(:disabled) {
+            background-color: #dbe9ff;
+        }
+        .menu-item:disabled {
+            opacity: 0.4;
+            cursor: default;
+        }
+        .menu-item-check {
+            flex: none;
+            width: 1em;
+            text-align: center;
+        }
+        .menu-item-label {
+            flex: 1 1 auto;
+        }
+        .menu-item-key {
+            flex: none;
+            margin-left: 24px;
+            color: #888;
+        }
+        .menu-separator {
+            height: 1px;
+            margin: 4px 0;
+            background-color: #ddd;
+        }
+        /* 覆い（メニューを開いている間だけ画面全体を覆い、外のクリックを受けて閉じる。背景は透明。メニューバーより奥・1行目のスタイルのまとまりより手前） */
+        .menu-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+        }
+        .menu-backdrop[hidden] {
+            display: none;
+        }
+        /* メニューを開いている間だけ上端の2行の重なりを上げ、プルダウン・覆いを定規・左のツールバー・右のパネルの列・ステータスバー（8）・?devの確認用ウィンドウ（10以上）より手前に出す */
+        .toolbar.is-menu-open {
+            z-index: 1000000;
+        }
         /* ステータスバー（下端。高さは--statusbar-heightで固定）。左詰めで並べ、右側（.status-bar-right）だけmargin-left: autoで右端へ寄せる */
         .status-bar {
             bottom: 0;
@@ -900,7 +987,9 @@
     <canvas id="ruler-vertical" class="ruler"></canvas>
     <div id="ruler-corner" class="ruler"></div>
     <header id="toolbar" class="toolbar">
+        <div id="menu-backdrop" class="menu-backdrop" hidden></div>
         <div class="toolbar-row">
+            <nav id="menu-bar" class="toolbar-group menu-bar"></nav>
             <div class="toolbar-group">
                 <button type="button" id="history-undo" class="tool-btn icon-btn" title="取り消し (Ctrl+Z)" disabled>↶</button>
                 <button type="button" id="history-redo" class="tool-btn icon-btn" title="やり直し (Ctrl+Y / Ctrl+Shift+Z)" disabled>↷</button>

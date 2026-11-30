@@ -62,6 +62,7 @@ import { OptionBarTransformGroup } from './palette/OptionBarTransformGroup.js';
 import { DisplayWiring } from './wiring/DisplayWiring.js';
 import { ItemListWiring } from './wiring/ItemListWiring.js';
 import { SidePanelWiring } from './wiring/SidePanelWiring.js';
+import { MenuBarWiring } from './wiring/MenuBarWiring.js';
 import { drawToolIcons } from './wiring/ToolIconWiring.js';
 
 // DOMが読み込まれた後に初期化を行う
@@ -1065,7 +1066,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 各コールバックの戻り値はtrue＝受理（KeyboardShortcutsがpreventDefault()する）、false＝受理せず。
     // UI同期は既存経路（applyMode/applyShapeType、viewTransform.onChange、model.onChange）のみを通り、
     // ショートカット専用のUI同期・再描画呼び出しは書かない。
-    new KeyboardShortcuts({
+    const shortcutActions = {
         // ドラッグ中（キャンバスのパン・左ドラッグ、一覧の行のドラッグ、右のパネルの列の境目のドラッグ。閾値以前を含む）か。受理判定専用
         isDragging: () => inputTracker.isDragging() || itemListWiring.isRowDragging() || sidePanelWiring.isDragging(),
         // Escで中断できるドラッグ（拡大縮小・回転のドラッグ中、一覧の行のドラッグ中）か。受理判定専用（真の間はcancelだけがShift・Alt・Ctrlを問わず通る）
@@ -1179,6 +1180,45 @@ document.addEventListener('DOMContentLoaded', () => {
         // フォルダにまとめる（Ctrl+G）・フォルダの解除（Ctrl+Shift+G）。groupEditorの結果によらず常にtrue（performGroupCommand）
         group: () => performGroupCommand(() => groupEditor.groupSelection()),
         ungroup: () => performGroupCommand(() => groupEditor.ungroupSelection()),
+    };
+
+    // 8.1. メニューバー配線（実体は`wiring/MenuBarWiring`。開閉の状態と表示の同期を持ち、判定・計算は持たない）
+    // 項目を押したときは、キーと同じ注入の関数（上のshortcutActions）か、下のcommandsの関数（今のボタンが呼んでいる関数と同じもの）を呼ぶだけ。
+    // 押せる/押せないの照会は各部品のものを注入する（複合パスの照会・全体を画面に収める・複合パスの切り替えは、
+    // itemListWiring・displayWiringのインスタンスを渡さず、関数にくるんで渡す）。KeyboardShortcutsより前に生成する（開いている間のキーの扱いへ渡すため）
+    const menuBarWiring = new MenuBarWiring({
+        hostElement: document.getElementById('toolbar'),
+        model,
+        historyManager,
+        inputTracker,
+        clipboardController,
+        pathJoiner,
+        pathSplitEditor,
+        groupEditor,
+        shapeOrderEditor,
+        transformInputEditor,
+        displayState,
+        canvasFileOperations,
+        isDragging: () => shortcutActions.isDragging(),
+        canToggleCompound: () => itemListWiring.isCompoundToggleAvailable(),
+        runShortcutAction: (action, arg) => shortcutActions[action](arg),
+        commands: {
+            createCanvas: () => canvasLibrary.createCanvas(),
+            openFile: () => canvasPalette.openFilePicker(),
+            importFile: () => canvasPalette.openImportPicker(),
+            exportSprite: () => canvasFileOperations.exportSprite(),
+            deleteSelectionOrVertices: () => inputTracker.deleteSelectionOrVertices(),
+            splitAtVertices: () => performPathSplit(() => pathSplitEditor.splitAtSelectedVertices()),
+            deleteSegments: () => performPathSplit(() => pathSplitEditor.deleteSelectedSegments()),
+            toggleCompound: () => itemListWiring.toggleCompound(),
+            fitView: () => displayWiring.fitView()
+        }
+    });
+
+    // メニューを開いている間は、Escでメニューを閉じるだけにし、ほかの対応表のキーは働かせない（isMenuOpen・closeMenuはmenuBarWiringの照会）
+    new KeyboardShortcuts(shortcutActions, {
+        isMenuOpen: () => menuBarWiring.isOpen(),
+        closeMenu: () => menuBarWiring.close()
     });
 
     // Altキーの単独押下・単独解放でブラウザのメニューへフォーカスが移らないようにする（AltKeyGuardが
