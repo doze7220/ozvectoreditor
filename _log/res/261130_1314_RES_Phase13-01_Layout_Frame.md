@@ -308,7 +308,7 @@
     *   **作業内容** :
         *   「要件3」の「DOMの部品」のとおり。`measure()`は生の実測値（列の`clientHeight`・境目の`offsetHeight`の配列・各パネルの見出し・パネル・スクロールする部分の`offsetHeight`・`minHeight`の`parseFloat`の結果）を返すだけにし、足し引き・`NaN`の置き換え・開いているかでの出し分けをしない。importなし。先頭に責務定義（3行以内）、クラス・公開メソッド・typedef（`SidePanelColumnOptions`・`SidePanelMeasure`・パネル1つの実測）・非公開のフィールドとメソッドにJSDoc。クラスJSDocに「■ 構成」（列の子の並び・パネルの子・スクロールする部分の印・`is-collapsed`・`is-disabled`）と「■ 高さの決め方」（スクロールする部分の高さだけを書く理由）を書く。
         *   このタスクでは使う側が無い（タスク5で使う）。画面は変わらない。
-*   [ ] タスク5: 右のパネルの列の配線（`wiring/SidePanelWiring`）と`main.js`・`ItemListWiring`
+*   [x] タスク5: 右のパネルの列の配線（`wiring/SidePanelWiring`）と`main.js`・`ItemListWiring`
     *   **対象ファイル** :
         *   `./js/wiring/SidePanelWiring.js` :（新規）
         *   `./js/main.js` :（更新。importの1行と`// 7.18.`のブロック、`// 8.`の`new KeyboardShortcuts({ … })`の`isDragging`の1行とその前のコメントのみ）
@@ -393,7 +393,10 @@
 
 ### タスク5: 右のパネルの列の配線（`wiring/SidePanelWiring`）と`main.js`・`ItemListWiring`
 *   **作業内容** :
-    *   （未記入）
+    *   `js/wiring/SidePanelWiring.js`を新規作成（CRLF。importは`DragTracker`・`SidePanelLayoutRules`・`SidePanelColumn`のみ）。公開はコンストラクタ・`relayout()`・`isDragging()`。`DragTracker`は自分で生成（座標は`clientX/clientY`）。見出しの`click`は境目のドラッグ中は何もせず`togglePanelOpen`→`relayout()`、境目の`mousedown`は左ボタン以外・ドラッグ中・不可の境目は何もせず、`preventDefault()`→`relayout()`→控え→`clearSuppressedClick()`→`begin(threshold: 0)`。`onMove`は押した位置のyと`screen.y`をそのまま`resolveSplitterDrag`へ渡し、上下の覚えている高さを置き換えて控えた実測（`#lastMeasure`）で書き直す。配線に引き算・pxの数値は無い。
+    *   `main.js`：import1行、`// 7.18.`（`new SidePanelWiring`と`canvasFileOperations.onChange(() => sidePanelWiring.relayout())`）、`// 8.`の`isDragging`に`|| sidePanelWiring.isDragging()`とコメントの追記（`isCancelableDrag`は変えず）。`// 7.18.`は`// 8.`の前で、`sidePanelWiring`は`isDragging`の定義より先に生成される。`ItemListWiring`：`item-list-panel`の要素を変数`panelElement`に受け、`ResizeObserver`が使えるときだけ購読して`#requestSync()`、コンストラクタJSDocに「パネルの大きさの変化」を追記。
+    *   `node --test`は4263件・全件合格（`fail 0`）。`main.js`・`ItemListWiring.js`の行末はCRLFのまま。
+    *   判断：控えの型は、`resolveSplitterDrag`に要る値（番号・押した位置のy・上下の引き始めの高さと最小の高さ）だけにした。ドラッグ中の書き直しは`relayout()`でなく、最後の実測（`#lastMeasure`、押下時の`relayout()`で更新）を使う`#applyLayout`で行う。
 
 ### タスク6: 名前を変えない状態・アクションのJSDocの直しと、全体の確かめ
 *   **作業内容** :
@@ -426,6 +429,7 @@
 8. 計画時の見積もり（ボタン約33px・見出しの文字等）は実際のフォントで数px違うことがある。表の「約」の値は目安で、正は実測（JSは実測で配分する）。
 9. （タスク3）目視確認を推奨：キャンバスの一覧のパネル（見出し24px＋余白8px＋ボタン3段＋5行の一覧）と図形の一覧のパネルが縦に並び、図形の一覧のパネルが残りを使うこと、キャンバスの行の高さ34px（`.canvas-row > .tool-btn`の`height: 100%`）の見た目、`?dev`のウィンドウが左のツールバー・右の列に重ならないこと。この時点では見出し・境目は何も起きない（タスク4・5で配線）。`.side-panel-header`の`cursor: pointer`・境目の`ns-resize`は先に付いている。
 
+*   タスク5：`SidePanelWiring`・境目のドラッグ・折りたたみ・`ResizeObserver`はブラウザの実機でのみ確かめられる（テスト対象外）。目視推奨：起動直後の配分（キャンバス5行・図形が残り）、見出しで折りたたむ・開き直すと配分が戻る、境目のドラッグ（両方開いているときだけ。最小の高さで止まる）、ウィンドウの高さを変えたときの追従、知らせの欄が出たときの高さ、境目のドラッグ中の`Tab`が働かないこと。`relayout()`は実測した`measure()`を控え、ドラッグ中は実測し直さない。
 *   タスク4：`SidePanelColumn`がグローバルを使うのは`measure()`の`getComputedStyle`だけ（テスト対象外。判定・計算は規則のファイル）。構成の検査は、列の子の数が偶数なら配線しない・並びの種類が違えば配線しない、とした（RESの「交互・先頭と末尾がパネル」の文面どおり）。実ブラウザでの`measure()`の値は目視・タスク5以降の動作で確認する。
 *   タスク2：`index.html`の`#window-canvas-palette`のCSSコメント1箇所（「ツールパレット（x 28〜74）」）は、計画どおりタスク3で消えるため残した。`ToolPalette`のクラス名・`syncToolPalette`等の名前は変えていない。左のツールバーの見た目（ボタンの中央寄せ・区切り・Tab時の隠れ方・縦の定規の左寄せ）は目視確認を推奨。
 

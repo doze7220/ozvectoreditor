@@ -80,7 +80,7 @@ export class ItemListWiring {
     #lastOpenCanvasId = null;
 
     /**
-     * 一覧のパネルを生成し、`model.onChange`・`window`の`resize`・パネルのスクロールで同期を予約する。
+     * 一覧のパネルを生成し、`model.onChange`・`window`の`resize`・パネルのスクロール・パネルの大きさの変化で同期を予約する。
      * @param {Object} deps
      * @param {import('../core/VectorModel.js').VectorModel} deps.model - 図形一式・選択の持ち主
      * @param {import('../edit/ShapeExtentReader.js').ShapeExtentReader} deps.shapeExtentReader - 図形1つの外枠の照会
@@ -111,7 +111,8 @@ export class ItemListWiring {
         this.#itemStateEditor = itemStateEditor;
         this.#compoundPathEditor = compoundPathEditor;
         this.#lastOpenCanvasId = canvasLibrary.getState().openCanvasId;
-        this.#panel = new ItemListPanel(document.getElementById('item-list-panel'), {
+        const panelElement = document.getElementById('item-list-panel');
+        this.#panel = new ItemListPanel(panelElement, {
             thumbnailSize: THUMBNAIL_SIZE_PX,
             onScroll: () => {
                 this.#requestSync();
@@ -157,6 +158,10 @@ export class ItemListWiring {
         });
         model.onChange(() => this.#requestSync());
         window.addEventListener('resize', () => this.#requestSync());
+        // 境目のドラッグ・折りたたみ・画面の高さで一覧の見えている高さが変わったとき、新しく見えた行のサムネイルを描く
+        if (typeof ResizeObserver === 'function') {
+            new ResizeObserver(() => this.#requestSync()).observe(panelElement);
+        }
         canvasLibrary.onChange(() => {
             const state = canvasLibrary.getState();
             if (state.openCanvasId !== this.#lastOpenCanvasId) {

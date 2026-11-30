@@ -61,6 +61,7 @@ import { OptionBarSizeGroup } from './palette/OptionBarSizeGroup.js';
 import { OptionBarTransformGroup } from './palette/OptionBarTransformGroup.js';
 import { DisplayWiring } from './wiring/DisplayWiring.js';
 import { ItemListWiring } from './wiring/ItemListWiring.js';
+import { SidePanelWiring } from './wiring/SidePanelWiring.js';
 import { drawToolIcons } from './wiring/ToolIconWiring.js';
 
 // DOMが読み込まれた後に初期化を行う
@@ -1018,6 +1019,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     model.onChange(syncOptionBarSplitGroup);
 
+    // 7.18. 右のパネルの列配線
+    // 見出しの折りたたみ・境目のドラッグ・高さの配分はSidePanelWiring（wiring/）が、DOMはSidePanelColumn（palette/）が、規則はSidePanelLayoutRules（core/）が持つ。ここは生成と注入のみ（判定・計算を書かない）。
+    const sidePanelWiring = new SidePanelWiring({ columnElement: document.getElementById('side-panel-column') });
+    // 知らせの欄の出し入れでキャンバスの一覧のパネルの固定の高さが変わるのに合わせて測り直す（表示を書く// 7.6.の登録より後なので、書いた後に測る）
+    canvasFileOperations.onChange(() => sidePanelWiring.relayout());
+
     // 8. キーボードショートカット配線
     /**
      * 表示中キャンバスの中心を基準に、ホイール1刻みと同じ刻み幅（WHEEL_ZOOM_STEP）で拡大・縮小する。
@@ -1058,8 +1065,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // UI同期は既存経路（applyMode/applyShapeType、viewTransform.onChange、model.onChange）のみを通り、
     // ショートカット専用のUI同期・再描画呼び出しは書かない。
     new KeyboardShortcuts({
-        // ドラッグ中（キャンバスのパン・左ドラッグ、一覧の行のドラッグ。閾値以前を含む）か。受理判定専用
-        isDragging: () => inputTracker.isDragging() || itemListWiring.isRowDragging(),
+        // ドラッグ中（キャンバスのパン・左ドラッグ、一覧の行のドラッグ、右のパネルの列の境目のドラッグ。閾値以前を含む）か。受理判定専用
+        isDragging: () => inputTracker.isDragging() || itemListWiring.isRowDragging() || sidePanelWiring.isDragging(),
         // Escで中断できるドラッグ（拡大縮小・回転のドラッグ中、一覧の行のドラッグ中）か。受理判定専用（真の間はcancelだけがShift・Alt・Ctrlを問わず通る）
         isCancelableDrag: () => inputTracker.isScalingSelection() || itemListWiring.isRowDragging(),
         // 操作モード切替（左のツールバーの選択・頂点の選択・キャンバス移動のボタンと同一経路のselectModeTool。
