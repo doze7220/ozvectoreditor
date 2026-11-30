@@ -281,7 +281,7 @@
     *   **作業内容** :
         *   「要件3」の「規則」のとおりに、typedef2つ・関数9つ（`resolveAvailableHeight`・`resolveChromeHeight`・`resolvePanelMinHeight`・`resolveFillPanelIndex`・`resolvePanelHeights`・`resolveScrollHeight`・`resolveSplitterStates`・`resolveSplitterDrag`・`togglePanelOpen`）と内部の`toLength`を書く。`resolveAvailableHeight`・`resolveChromeHeight`は`SidePanelColumn.measure()`の生の実測値からの差し引きを受け持ち、`resolveSplitterDrag`は押した位置と今の位置のy（`startY`・`currentY`）を受けて移動量を中で求める（配線に引き算を書かせないため）。状態なし・DOMなし・importなし。先頭に責務定義（3行以内）、すべての関数・typedefにJSDoc（`@param`・`@returns`。`resolvePanelHeights`は手順(1)〜(5)をJSDocに書く）。
         *   「要件8・9」の「足すテスト」の観点のとおりにテストを書く。製品コードは使う側がまだ無い（タスク5で使う）。
-*   [ ] タスク2: 左のツールバー（ツールパレットのフロートウィンドウをなくす）
+*   [x] タスク2: 左のツールバー（ツールパレットのフロートウィンドウをなくす）
     *   **対象ファイル** :
         *   `./index.html` :（更新）
         *   `./js/main.js` :（更新。`ToolPalette`のルートのidと、`// 7.`・`syncToolPalette`・起動時の`applyMode`の前のコメントのツールパレットの語のみ）
@@ -375,7 +375,9 @@
 
 ### タスク2: 左のツールバー（ツールパレットのフロートウィンドウをなくす）
 *   **作業内容** :
-    *   （未記入）
+    *   `index.html`：`:root`に`--left-toolbar-width: 44px`を足し、`--canvas-area-left`・`--float-window-left`を`body`へ移して`--vertical-ruler-left`を足した。`body.float-windows-hidden`に`--vertical-ruler-left: 0px`を足し、縦の定規・定規の角の`left`を`var(--vertical-ruler-left)`にした。`.left-toolbar`のCSSと`nav#left-toolbar`（`</header>`の直後。ボタン9個を同じid・class・title・並びで移した）を足し、`#window-tool-palette`（DOM・CSS）を消した。`#window-dev-panel`の`left`は`var(--float-window-left)`。関連コメントを直した。
+    *   `main.js`：`ToolPalette`のルートを`left-toolbar`にし、コメントの「ツールパレット」を「左のツールバー」に直した（コードは上の1行だけ）。コメントの直しは計9か所（`applyMode`・`selectModeTool`・`selectShapeTool`・`startEyedropper`・`toolActions`のJSDoc、`KeyboardShortcuts`注入部のコメントなど）で、RES 3章に挙げた3か所（`// 7.`・`syncToolPalette`・起動時の`applyMode`の前）より広げた。理由はREQの「古いコメントの直し」の範囲で、語の置き換えのみ。`ToolPalette.js`はJSDoc・コメントのみ。
+    *   `node --test`は4263件・全件合格。`js/`・`index.html`で`window-tool-palette`の参照が残っていないことを確認した。
 
 ### タスク3: 右のパネルの列（DOM・CSS）と、キャンバスパレットのフロートウィンドウ・🧰・📁・`PaletteLauncher`の削除
 *   **作業内容** :
@@ -418,6 +420,8 @@
 6. **`scrollbar`の幅**：キャンバスの一覧・図形の一覧に縦のスクロールバーが出ると、行の幅がその分狭くなる（今と同じ）。
 7. **起動時の測り方**：覚えている高さの初期値は、`SidePanelWiring`の生成時（`// 7.18.`。`canvasLibrary.start()`の前）のCSSだけの高さ。このとき知らせの欄は出ていない（`index.html`で`hidden`）。起動の後に知らせが出た場合は、パネルの高さは保ったまま一覧の部分が縮む（懸念3）。
 8. 計画時の見積もり（ボタン約33px・見出しの文字等）は実際のフォントで数px違うことがある。表の「約」の値は目安で、正は実測（JSは実測で配分する）。
+
+*   タスク2：`index.html`の`#window-canvas-palette`のCSSコメント1箇所（「ツールパレット（x 28〜74）」）は、計画どおりタスク3で消えるため残した。`ToolPalette`のクラス名・`syncToolPalette`等の名前は変えていない。左のツールバーの見た目（ボタンの中央寄せ・区切り・Tab時の隠れ方・縦の定規の左寄せ）は目視確認を推奨。
 
 ### テストプレイの確認項目（発注者がブラウザで確かめる手順）
 0. **準備**：画面を開き、`Ctrl`+`F5`（強制再読み込み）で最新の状態にする。キャンバスを6つ以上作り（5行を超えたときのスクロールを確かめるため）、図形をいくつか描く（フォルダを1つ作り、図形の一覧が10行以上になるようにするとよい）。

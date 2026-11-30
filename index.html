@@ -9,36 +9,39 @@
     <link rel="icon" type="image/png" sizes="512x512" href="./asset/icon/icon-512.png">
     <link rel="apple-touch-icon" sizes="180x180" href="./asset/icon/apple-touch-icon-180.png">
     <style>
-        /* 画面の領域の寸法の唯一の定義箇所（ツールバー・ステータスバー・定規・キャンバスの領域・フロートウィンドウの既定の位置の基準）。
-           キャンバスの領域は、ツールバー・横の定規の下、縦の定規の右、ステータスバーの上、図形の一覧のパネルの左（定規の太さ--ruler-sizeの分と、パネルの幅--item-list-widthの分だけ狭い。パネルを隠している間は右端まで）。
+        /* 画面の領域の寸法の唯一の定義箇所（上端の2行・左のツールバー・ステータスバー・定規・キャンバスの領域・フロートウィンドウの既定の位置の基準）。
+           キャンバスの領域は、上端の2行・横の定規の下、縦の定規の右、ステータスバーの上、図形の一覧のパネルの左（左のツールバーの幅--left-toolbar-widthと定規の太さ--ruler-sizeの分、パネルの幅--item-list-widthの分だけ狭い。Tabで隠している間は左のツールバーの分と右のパネルの分が広がる）。
            --canvas-area-width・--canvas-area-heightとフロートウィンドウの既定の位置の基準はそれに追従する */
         :root {
-            --toolbar-height: 80px;          /* ツールバーの高さ（2行固定。各行はこの半分） */
+            --toolbar-height: 80px;          /* 上端の2行の高さ（2行固定。各行はこの半分） */
+            --left-toolbar-width: 44px;      /* 左のツールバーの幅（右の罫線1pxを含む。唯一の定義箇所） */
             --statusbar-height: 28px;        /* ステータスバーの高さ（1行固定） */
             --ruler-size: 20px;              /* 定規の太さ（横の定規の高さ・縦の定規の幅。唯一の定義箇所） */
             --item-list-width: 240px;        /* 図形の一覧のパネルの幅（右端。唯一の定義箇所） */
-            /* ツールバー・ステータスバー・定規・定規の角の地の色（1か所で共有する） */
+            /* 上端の2行・左のツールバー・ステータスバー・定規・定規の角の地の色（1か所で共有する） */
             --frame-background-color: #f0f0f0;
-            /* キャンバスの領域（上端＝ツールバー＋横の定規、左端＝縦の定規の幅。幅・高さはそれに追従する） */
+            /* キャンバスの領域の上端（上端の2行＋横の定規。高さはそれに追従する。左端は下のbodyに置く） */
             --canvas-area-top: calc(var(--toolbar-height) + var(--ruler-size));
-            --canvas-area-left: var(--ruler-size);
             --canvas-area-height: calc(100vh - var(--canvas-area-top) - var(--statusbar-height));
             /* フロートウィンドウの既定の位置の基準（キャンバスの領域の左上から余白を空ける） */
             --float-window-margin: 8px;
             --float-window-top: calc(var(--canvas-area-top) + var(--float-window-margin));
-            --float-window-left: calc(var(--canvas-area-left) + var(--float-window-margin));
         }
-        /* キャンバスの領域の右端（図形の一覧のパネルの幅の分）と幅。:rootに置くと、bodyのクラスで上書きしても
-           :rootで解決済みの値には届かないため、bodyに置く（使う側はすべてbodyの子孫）。0pxの単位は省かない（calcの引き算が無効になる） */
+        /* キャンバスの領域の左端（左のツールバーの幅の分＋縦の定規の幅）・右端（図形の一覧のパネルの幅の分）と幅、フロートウィンドウの既定の位置の左端。
+           :rootに置くと、bodyのクラスで上書きしても:rootで解決済みの値には届かないため、bodyに置く（使う側はすべてbodyの子孫）。0pxの単位は省かない（calcの引き算が無効になる） */
         body {
+            --vertical-ruler-left: var(--left-toolbar-width);
+            --canvas-area-left: calc(var(--vertical-ruler-left) + var(--ruler-size));
+            --float-window-left: calc(var(--canvas-area-left) + var(--float-window-margin));
             --canvas-area-right: var(--item-list-width);
             --canvas-area-width: calc(100vw - var(--canvas-area-left) - var(--canvas-area-right));
             margin: 0;
             overflow: hidden;
             background-color: #f9f9f9;
         }
-        /* 図形の一覧のパネルを隠している間（Tab・🧰）は、キャンバスの領域を右端まで広げる */
+        /* 左のツールバーと図形の一覧のパネルを隠している間（Tab）は、キャンバスの領域を左端・右端まで広げる（縦の定規は画面の左端に寄る） */
         body.float-windows-hidden {
+            --vertical-ruler-left: 0px;
             --canvas-area-right: 0px;
         }
         /* 図形の一覧のパネル（右端。フロートウィンドウではない）。重なりはツールバー・定規と同じ8
@@ -367,14 +370,14 @@
         /* 縦の定規（横の定規の下。ステータスバーの上で終わる） */
         #ruler-vertical {
             top: var(--canvas-area-top);
-            left: 0;
+            left: var(--vertical-ruler-left);
             width: var(--ruler-size);
             height: var(--canvas-area-height);
         }
         /* 定規の角（左上。何も描かない枠） */
         #ruler-corner {
             top: var(--toolbar-height);
-            left: 0;
+            left: var(--vertical-ruler-left);
             width: var(--ruler-size);
             height: var(--ruler-size);
         }
@@ -518,21 +521,32 @@
             flex-direction: column;
             gap: 8px;
         }
-        /* ツールパレット（静的に置き常に表示。×なし・見出しの文字なし。常に押せる＝半透明にしない）。
-           キャンバスの領域の左上に置く（top: --float-window-top＝ツールバー80px＋定規20px＋余白8px＝108px、left: 縦の定規20px＋余白8px＝28px）。
-           幅44px（ボタン32px＋.window-bodyの左右の余白6px×2）。1280×800での範囲はx 28〜74、y 108〜486
-           （見出し39px＋本体337px＋枠2px）で、ステータスバーの上端772pxより上。
-           ?devの確認用ウィンドウ（left: 82px）・キャンバスパレットとは横方向で離れているため重ならない */
-        #window-tool-palette {
-            top: var(--float-window-top);
-            left: var(--float-window-left);
-            width: 44px;
+        /* 左のツールバー（画面の左端に固定。ドラッグで動かない。フロートウィンドウではなくWindowManagerの対象外。常に押せる＝半透明にしない）。
+           上端の2行の下からステータスバーの上まで、幅--left-toolbar-width（右の罫線1pxを含む）。1280×800ではx 0〜44、y 80〜772。
+           ボタン（32px）は中央に縦に並ぶ。重なりは上端の2行・定規と同じ8（キャンバス1・覆い5より前面、フロートウィンドウ10以上より背面）。
+           Tabで隠す間はvisibility: hidden（場所は占めるが見えず、マウスの操作も受けない） */
+        .left-toolbar {
+            position: fixed;
+            top: var(--toolbar-height);
+            bottom: var(--statusbar-height);
+            left: 0;
+            width: var(--left-toolbar-width);
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 6px 0;
+            border-right: 1px solid #ccc;
+            overflow: hidden;
+            z-index: 8;
+            background-color: var(--frame-background-color);
+            font-family: sans-serif;
+            user-select: none;
         }
-        #window-tool-palette .window-body {
-            padding: 6px;
-            gap: 0;
+        body.float-windows-hidden .left-toolbar {
+            visibility: hidden;
         }
-        /* ツールパレットのツールのまとまり（縦並び）。「選択・キャンバス移動・スポイト」と「図形」の2つ */
+        /* 左のツールバーのツールのまとまり（縦並び）。「選択・頂点の選択・キャンバス移動・スポイト」と「図形」の2つ */
         .tool-palette-group {
             display: flex;
             flex-direction: column;
@@ -573,7 +587,7 @@
             border-color: #666;
         }
         /* アイコンのみのボタン（.tool-btnと併用。押し込み・押せない・ホバーの見た目は.tool-btnのルールを使い、大きさと中央寄せだけを上書きする。
-           ツールバー・ツールパレットは32×32。アイコンはindex.htmlのボタンの中身の文字だけに書く） */
+           上端の2行・左のツールバーは32×32。アイコンはindex.htmlのボタンの中身の文字だけに書く） */
         .icon-btn {
             box-sizing: border-box;
             width: 32px;
@@ -676,7 +690,7 @@
         /* 読み込み中の覆い要素（キャンバスの領域だけを覆い、読み込み完了までキャンバスへのマウス入力を遮る。位置と大きさは上のまとめたルール）。
            表示状態で始まり（main.jsの実行前から遮るため）、main.jsのsyncLoadingCover()が読み込み完了でhidden属性を付けて非表示にする。
            z-index: 5はキャンバス（1）より前面・ツールバー・ステータスバー・定規（8）・フロートウィンドウ（10以上。最前面化でも下がらない）より背面のため、
-           ツールバー（オプションバーを含む）・ステータスバー・定規・ツールパレット・キャンバスパレット・?devの確認用ウィンドウは読み込み中も操作できる */
+           ツールバー（オプションバーを含む）・ステータスバー・定規・左のツールバー・キャンバスパレット・?devの確認用ウィンドウは読み込み中も操作できる */
         .canvas-loading-cover {
             z-index: 5;
             display: flex;
@@ -775,12 +789,11 @@
            1行目：左右の余白16px＋最初のまとまり68px（ボタン32×2＋間隔4。🧰と📁）＋取り消し/やり直し68px＋削除/結合68px＋スタイル約218px＋区切り17px×3＝約489px。
            2行目：左右の余白16px＋位置約154px（X:約15px＋欄56px＋Y:約15px＋欄56px＋gap4px×3）＋区切り17px＋大きさ約210px（W:約15px＋欄56px＋鍵32px＋H:約15px＋欄56px＋px約16px＋gap4px×5）＋区切り17px＋変形約188px（∠約10px＋欄56px＋°約6px＋基準点の3×3の32px＋反転32px×2＋gap4px×5）＋区切り17px＋整列・分布284px（ボタン32×8＋間隔4×7）＋区切り17px＋角約106px（ボタン32×2＋間隔4×2＋チェックの欄約13px＋既定の余白約7px＋間隔2px＋文字「角」約12px）＋区切り17px＋分割約68px（ボタン32×2＋間隔4）＝約1111px。
            どちらの行も1280pxに収まる。幅が足りないときは行ごとに右のまとまりから切れる（.toolbar-rowのoverflow: hidden） */
-        /* 開発者向け確認用ウィンドウ（?dev時のみ表示。ツールパレットの右隣に置く。
-           left: ツールパレットの左の位置に54px（ツールパレット幅44px＋枠2px＋余白8px）を足す。1280×800ではx 82〜444、y 108〜。
-           ツールパレット（x 28〜74）とは重ならない */
+        /* 開発者向け確認用ウィンドウ（?dev時のみ表示）。
+           キャンバスの領域の左上から余白を空ける。1280×800ではx 72〜434、y 108〜。左のツールバー・右のパネルの列に重ならない */
         #window-dev-panel {
             top: var(--float-window-top);
-            left: calc(var(--float-window-left) + 54px);
+            left: var(--float-window-left);
             width: 360px;
         }
         .dev-button-row {
@@ -891,6 +904,21 @@
             </div>
         </div>
     </header>
+    <nav id="left-toolbar" class="left-toolbar">
+        <div class="tool-palette-group">
+            <button type="button" id="tool-select" class="tool-btn icon-btn active" title="選択 (V)"></button>
+            <button type="button" id="tool-vertex" class="tool-btn icon-btn" title="頂点の選択 (A)"></button>
+            <button type="button" id="tool-pan" class="tool-btn icon-btn" title="キャンバス移動 (H)">✋</button>
+            <button type="button" id="tool-eyedropper" class="tool-btn icon-btn" title="スポイト (I)">💉</button>
+        </div>
+        <div class="tool-palette-group">
+            <button type="button" id="tool-line" class="tool-btn icon-btn" title="直線 (1)">／</button>
+            <button type="button" id="tool-curve" class="tool-btn icon-btn" title="曲線 (2)">〜</button>
+            <button type="button" id="tool-arc" class="tool-btn icon-btn" title="弧 (3)">◠</button>
+            <button type="button" id="tool-rect" class="tool-btn icon-btn" title="矩形 (4)">▭</button>
+            <button type="button" id="tool-circle" class="tool-btn icon-btn" title="円 (5)">◯</button>
+        </div>
+    </nav>
     <aside id="item-list-panel" class="item-list-panel"><div id="item-list" class="item-list"></div><div class="item-list-footer"><button type="button" id="item-list-add-group" class="item-list-add-group" title="フォルダを作る (Ctrl+G)"><span class="item-list-add-group-plus">＋</span><span class="item-row-folder-icon"></span></button><button type="button" id="item-list-compound" class="item-list-compound" title="複合パス（選んだフォルダを複合パス⇔普通のフォルダに切り替える）" aria-pressed="false" disabled><span class="item-row-folder-icon is-compound"></span><span>複合パス</span></button></div></aside>
     <footer id="status-bar" class="status-bar">
         <div class="status-bar-side status-bar-left">
@@ -918,24 +946,6 @@
             </div>
         </div>
     </footer>
-    <div id="window-tool-palette" class="float-window">
-        <div class="window-header"></div>
-        <div class="window-body">
-            <div class="tool-palette-group">
-                <button type="button" id="tool-select" class="tool-btn icon-btn active" title="選択 (V)"></button>
-                <button type="button" id="tool-vertex" class="tool-btn icon-btn" title="頂点の選択 (A)"></button>
-                <button type="button" id="tool-pan" class="tool-btn icon-btn" title="キャンバス移動 (H)">✋</button>
-                <button type="button" id="tool-eyedropper" class="tool-btn icon-btn" title="スポイト (I)">💉</button>
-            </div>
-            <div class="tool-palette-group">
-                <button type="button" id="tool-line" class="tool-btn icon-btn" title="直線 (1)">／</button>
-                <button type="button" id="tool-curve" class="tool-btn icon-btn" title="曲線 (2)">〜</button>
-                <button type="button" id="tool-arc" class="tool-btn icon-btn" title="弧 (3)">◠</button>
-                <button type="button" id="tool-rect" class="tool-btn icon-btn" title="矩形 (4)">▭</button>
-                <button type="button" id="tool-circle" class="tool-btn icon-btn" title="円 (5)">◯</button>
-            </div>
-        </div>
-    </div>
     <div id="window-canvas-palette" class="float-window" hidden>
         <div class="window-header">
             <span class="window-title">キャンバス</span>

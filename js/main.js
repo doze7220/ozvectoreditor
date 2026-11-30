@@ -433,13 +433,13 @@ document.addEventListener('DOMContentLoaded', () => {
     // （onChangeは登録順に呼ばれる）。一覧のパネルの出し入れでキャンバスの領域の右端が変わるのに追従する
     displayState.onChange(resizeAndRenderViews);
 
-    // 7. ツールパレット配線
-    // ツールの識別子一覧はToolRulesのTOOL_IDS（選択・頂点の選択・キャンバス移動・スポイト・SHAPE_TYPES）。パレットのボタンはid`tool-${toolId}`で照合される
-    const toolPalette = new ToolPalette(document.getElementById('window-tool-palette'), TOOL_IDS, (toolId) => selectTool(toolId));
+    // 7. 左のツールバー（ツールのボタン）配線
+    // ツールの識別子一覧はToolRulesのTOOL_IDS（選択・頂点の選択・キャンバス移動・スポイト・SHAPE_TYPES）。ボタンはid`tool-${toolId}`で照合される
+    const toolPalette = new ToolPalette(document.getElementById('left-toolbar'), TOOL_IDS, (toolId) => selectTool(toolId));
     drawToolIcons();
 
     /**
-     * ツールパレットの押し込みの表示を、InputTrackerの現在の操作モード・図形種別・スポイトの待ち受けに同期する。
+     * 左のツールバーの押し込みの表示を、InputTrackerの現在の操作モード・図形種別・スポイトの待ち受けに同期する。
      * 求める規則はToolRulesのresolveActiveTool。呼ばれる経路は、applyMode・applyShapeTypeの中と、
      * styleEyedropper.onChange（待ち受けの開始・終了（?devの復元でやめる場合を含む）・取り込み。applyMode・applyShapeTypeを通らないため）の2系統だけ。
      */
@@ -452,7 +452,7 @@ document.addEventListener('DOMContentLoaded', () => {
     styleEyedropper.onChange(syncToolPalette);
 
     /**
-     * 操作モードの切り替えを一元的に行う共通関数。ツールパレットの選択・頂点の選択・キャンバス移動のボタン
+     * 操作モードの切り替えを一元的に行う共通関数。左のツールバーの選択・頂点の選択・キャンバス移動のボタン
      * （`selectTool`経由の`toolActions`から`selectModeTool`経由）、図形のツール・数字キー（`selectShapeTool`経由）、
      * キー`V`・`A`・`P`・`H`（`KeyboardShortcuts`の`setMode`から`selectModeTool`経由）、貼り付け・同じ位置に貼り付け・全選択・選択の反転・スポイトの開始
      * （いずれも`ensureSelectMode`経由）、キャンバスの切り替え（`prepareSwitch`）・インポート（`prepareInsert`）、
@@ -494,7 +494,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /**
-     * ツールの切り替えでモードを選ぶ（ツールパレットの選択・頂点の選択・キャンバス移動のボタンと、キー`V`・`A`・`P`・`H`の共通経路）。
+     * ツールの切り替えでモードを選ぶ（左のツールバーの選択・頂点の選択・キャンバス移動のボタンと、キー`V`・`A`・`P`・`H`の共通経路）。
      * 線を引いている途中なら描いた分を残して終えてから（`inputTracker.finishLineDrawing()`。判定は`InputTracker`が持つ）
      * `applyMode`で切り替える。貼り付け・全選択・キャンバスの切り替え等の`applyMode`の経路は通らない（今どおり捨てる）。
      * @param {'select'|'vertex'|'create'|'pan'} mode - 切り替え先の操作モード（OperationModeの値）
@@ -505,7 +505,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /**
-     * 図形のツールを選ぶ。ツールパレットの図形のボタンと数字キーの共通経路。
+     * 図形のツールを選ぶ。左のツールバーの図形のボタンと数字キーの共通経路。
      * 先に、線を引いている途中なら描いた分を残して終える（`inputTracker.finishLineDrawing()`。同じ直線・曲線のツールを選び直したときも含む）。
      * 図形作成モード以外では先に図形作成モードへ切り替えてから、図形種別を切り替える。
      * @param {string} type - 選ぶ図形種別（`SHAPE_TYPES`のいずれか）
@@ -519,7 +519,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /**
-     * スポイトの待ち受けを始める（ツールパレットのスポイトのボタンとキー`I`の同一経路。どちらもこの関数を呼ぶ）。
+     * スポイトの待ち受けを始める（左のツールバーのスポイトのボタンとキー`I`の同一経路。どちらもこの関数を呼ぶ）。
      * 先に、線を引いている途中なら描いた分を残して終える（`inputTracker.finishLineDrawing()`）。
      * 選択モード以外なら先に選択モードへ切り替え（`ensureSelectMode`。待ち受けは切り替えの後に始まる）、
      * 待ち受けを始める。すでに待ち受け中なら何も変わらない。判定は持たない。
@@ -544,7 +544,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     /**
-     * ツールパレットのボタンが押されたときの処理（ToolPaletteへ`onToolSelected`として渡す）。
+     * 左のツールバーのボタンが押されたときの処理（ToolPaletteへ`onToolSelected`として渡す）。
      * 対応表に無い識別子は無視する（判定ではなく一覧外の識別子に対する防御のみ）。
      * @param {string} toolId - 選ばれたツールの識別子（`TOOL_IDS`のいずれか）
      */
@@ -1077,13 +1077,13 @@ document.addEventListener('DOMContentLoaded', () => {
         isDragging: () => inputTracker.isDragging() || itemListWiring.isRowDragging(),
         // Escで中断できるドラッグ（拡大縮小・回転のドラッグ中、一覧の行のドラッグ中）か。受理判定専用（真の間はcancelだけがShift・Alt・Ctrlを問わず通る）
         isCancelableDrag: () => inputTracker.isScalingSelection() || itemListWiring.isRowDragging(),
-        // 操作モード切替（ツールパレットの選択・頂点の選択・キャンバス移動のボタンと同一経路のselectModeTool。
+        // 操作モード切替（左のツールバーの選択・頂点の選択・キャンバス移動のボタンと同一経路のselectModeTool。
         // 線を引いている途中なら描いた分を残して終えてから切り替える）
         setMode: (mode) => {
             selectModeTool(mode);
             return true;
         },
-        // 図形種別切替。図形作成モード以外では先に図形作成モードへ切り替える（ツールパレットの図形のボタンと同一経路）
+        // 図形種別切替。図形作成モード以外では先に図形作成モードへ切り替える（左のツールバーの図形のボタンと同一経路）
         setShapeType: (type) => {
             selectShapeTool(type);
             return true;
@@ -1170,7 +1170,7 @@ document.addEventListener('DOMContentLoaded', () => {
             displayState.toggleFloatWindows();
             return true;
         },
-        // スポイトの待ち受けを始める（I。ツールパレットのスポイトのボタンと同一経路のstartEyedropper。
+        // スポイトの待ち受けを始める（I。左のツールバーのスポイトのボタンと同一経路のstartEyedropper。
         // 選択モード以外では先に選択モードへ切り替える。Ctrl+I（選択の反転）とはctrlの値で別。常にtrue）
         startEyedropper: () => {
             startEyedropper();
@@ -1228,7 +1228,7 @@ document.addEventListener('DOMContentLoaded', () => {
         devPanel.show();
     }
 
-    // 起動時初期化：UIの初期表示（ツールパレットの押し込みの表示）を
+    // 起動時初期化：UIの初期表示（左のツールバーの押し込みの表示）を
     // InputTrackerの内部状態に同期させる
     applyMode(OperationMode.SELECT);
 
