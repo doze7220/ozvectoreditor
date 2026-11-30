@@ -338,7 +338,7 @@
     *   **作業内容** :
         *   「開発資料の更新予定」の`_doc/arch/`（タスク12）の各項と、各タスクで追記された項のうちこれらのファイルに当たるものを反映する。書き換える前に各ファイルの行末を実測し、保つ（計画時は`48_ItemListRules.md`だけLFで、ほかはどれもCRLF。新しいファイルはCRLF）。`02_main.md`の`main.js`の行数は`wc -l`で実測して直す。新しいファイルは`71_SidePanelLayoutRules.md`・`72_SidePanelWiring.md`の書き方にならう。
         *   このタスクでは`16_test.md`（タスク13）には触れない。
-*   [ ] タスク13: 開発資料の反映（`_doc/arch/16_test.md`）
+*   [x] タスク13: 開発資料の反映（`_doc/arch/16_test.md`）
     *   **対象ファイル** :
         *   `./_doc/arch/16_test.md` :（更新）
     *   **作業内容** :
@@ -446,7 +446,10 @@
 
 ### タスク13: 開発資料の反映（`_doc/arch/16_test.md`）
 *   **作業内容** :
-    *   (未記入)
+    *   行末を実測した：`16_test.md`は全行CRLF（356行・`\r\r`は0）。`やらないと決めたこと`の行の直前へ新しい項（新設6ファイルの件数・観点、`CanvasPalette.test.js`の確かめる範囲と無い5件の理由、書き換えた既存の補助関数、テストできない箇所、件数）の8行をCRLFで挿入した（書き換え後364行・`\r\r`は0・`git diff --stat`は8行の追加だけ）。
+    *   件数は`node --test`の実測：tests 4457 / suites 728 / pass 4457 / fail 0（作業前は4263 / 709）。ファイル別は`MenuBarRules`20・`MenuItemRules`24・`KeyboardShortcuts.menu`8・`ClipboardController.availability`39・`GroupEditor.availability`56・`ShapeOrderEditor.availability`38の計185件・17 suites、`CanvasPalette.test.js`は17件・3 suites（8件・1 suiteから）。`test/`の実ファイルは184。
+    *   （監査後の直し）`16_test.md`だけを直した：書き方の決まりの`globalThis`の例外を実ファイルどおりの5ファイル（`CodeExporter.test.js`は読むだけで例外ではないと明記）に、元の`CanvasPalette.test.js`の項を今の17件・3 suitesの項（359行付近）へ統合して346行を消し、テストできない箇所（349・362行付近）を今のパネルとメニューの「ファイル」に合わせ、「5件」の項と見出しの件数の重複を消した。行末はCRLFのまま（`\r\r`=0、`\r\n`＝`\n`＝362）。
+    *   （再監査後の2回目の直し）`16_test.md`だけを直した：Interrupt `261129_1347`の項の見出しから内訳の数字（新設3ファイル20件等・新設の`describe`が5つ等）を外して合計（tests 4199 → 4214等）だけを残し、`MenuItemRules.test.js`・`KeyboardShortcuts.menu.test.js`の項の`globalThis`の手順を「上の書き方の決まりを参照」へ縮め、メニューバーの項の見出しの`CanvasPalette.test.js`の件数（17件・3 suites）を消して下の項に寄せた。行末はCRLFのまま（CRCR=0・CRLF数＝LF数＝362）。
 
 ## 5. 懸念事項・要確認ポイント
 1. **「すべて選択」「選択の反転」は常に押せる**：キーは常に受理し、選択モード以外では選択モードへ切り替える（図形が0個でもツールが変わる）ため、キーの受け付けにそろえて常に押せるにした。図形が0個・選択モードのときは押しても何も変わらない。図形が0個のときに押せない見た目にしたい場合は、キーとの食い違い（キーではツールが変わる）を受け入れるかの決定が要る。
@@ -465,6 +468,8 @@
 12. **（タスク11で追記）開発資料の数値・書き方の判断**：(a) 1行目の幅の見積もり約481pxはCSSから計算した値で、実ブラウザでの実測ではない（名前の文字幅を13pxの全角として見積もっている）。(b) `PROJECT_ARCHITECTURE.md`の3章32.の「キャンバスの一覧が見出し以外の固定の高さ＋行1つ（約197px）」は、ボタンの段をなくした分だけ小さくなると書き、新しい実測値は書いていない（実測していないため。ブラウザで実測する場合は`SidePanelColumn.measure()`の値で直す）。(c) 3章33.の項目の表は`MENU_DEFINITIONS`の並びを要約したもので、正本は`MenuItemRules.js`。項目を足す・変えるときは、`KeyboardShortcuts`の対応表のキーの表記と手で合わせ（`KeyboardShortcuts.menu.test.js`が突き合わせる）、33.の表も直す。(d) タスク12の`02_main.md`・`13_palette.md`等と、`PROJECT_ARCHITECTURE.md`の1章構成図の文言（例：`MenuItemRules`の使う側）が食い違わないよう、タスク12ではこの文言（1章の構成図・フォルダ分割の方針）を正にする。
 
 13. **（タスク12で追記）`_doc/arch/`の書き方の判断**：(a) 新規の73〜75と`01_index_html.md`の新しい項は、`PROJECT_ARCHITECTURE.md`3章33.と1章の構成図の文言を正にした（タスク11の懸念12(d)）。(b) `02_main.md`の行数の項は、元の形（直前の値の記述を後ろへ残す形）に1254行を前置した。この項は元から経緯の記述を含み、差分の外は直していない。(c) `01_index_html.md`・`13_palette.md`の「ボタンの並び」等に残る、以前の画面の説明（Phase 13-01以前のフロートウィンドウの記述）は差分の外のため直していない。(d) キャンバスの一覧のパネルの高さの数値（見出し以外の固定の高さ・1280×800でのy座標）は実測していないため書かず、構成（見出し24px＋上下の余白16px＋一覧186px）だけを書いた。実測する場合は`SidePanelColumn.measure()`の値で直す。(e) `DisplayWiring.js`の`#fitViewToShapes()`のJSDocに「⛶のclickからのみ呼ぶ」が残る（コードのコメントでタスク12の対象外のため直していない）。
+
+14. **（タスク13で追記）`16_test.md`の書き方の判断**：(a) 元の`CanvasPalette.test.js`の項と`globalThis`の例外の列挙は、監査の指摘で今の事実に直した（解消済み）。新しい項に、`MenuItemRules.test.js`・`KeyboardShortcuts.menu.test.js`が`globalThis`へ仮の値を置くことと`CanvasPalette.test.js`の偽の`document`の変更を書いた。(b) 新しい項の見出しはPhase番号で始めず「メニューバーの新設・追加分」とした。(c) 件数のうち`MenuItemRules`のファイル別の観点は、実ファイルのテスト名と照合せず作業計画書の記述を要約している。(d) 3回目の修正：件数の項の経緯の括弧（作業前の件数・178 → 184）を消して現在値だけにし、`CanvasPalette.test.js`の項の`fileState`の8通りの重複を縮めた。
 
 ### テストプレイの確認項目（発注者がブラウザで確かめる手順）
 0. **準備**：画面を開き、`Ctrl`+`F5`（強制再読み込み）で最新の状態にする。図形をいくつか描き、フォルダを1つ作る（選択（`V`）で図形を選び`Ctrl`+`G`）。
