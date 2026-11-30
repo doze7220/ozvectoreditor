@@ -274,7 +274,7 @@
 ## 3. タスクリスト
 ※ 各タスクは「2. アーキテクチャ設計」の「全タスク共通の作業の決まり」に従う（JSDocの漏れの確認・本RESの4章の記入と`[x]`・開発資料の更新予定への追記・`node --test`の全件合格・画面が開ける状態）。
 
-*   [ ] タスク1: 高さの配分の規則（`core/SidePanelLayoutRules`）とテスト
+*   [x] タスク1: 高さの配分の規則（`core/SidePanelLayoutRules`）とテスト
     *   **対象ファイル** :
         *   `./js/core/SidePanelLayoutRules.js` :（新規）
         *   `./test/core/SidePanelLayoutRules.test.js` :（新規）
@@ -370,7 +370,8 @@
 
 ### タスク1: 高さの配分の規則（`core/SidePanelLayoutRules`）とテスト
 *   **作業内容** :
-    *   （未記入）
+    *   `js/core/SidePanelLayoutRules.js`を新規作成（typedef2つ・関数9つ・内部`toLength`。状態・DOM・importなし、JSDoc付き）。`test/core/SidePanelLayoutRules.test.js`を新規作成（要件8・9の観点。約49件）。`node --test`は4263件・全件合格（`fail 0`）。両ファイルはCRLF。製品コードの使う側はタスク5。
+    *   判断：`resolveSplitterStates`は`open`だけを見るため、`SidePanelState[]`も`SidePanelLayoutInput[]`も受けられる（JSDocに併記）。`resolvePanelHeights`の`headerHeight`・`minHeight`・`requestedHeight`も`toLength`で不正値を0扱いにした（`requestedHeight`の`null`・`NaN`は最小になる）。
 
 ### タスク2: 左のツールバー（ツールパレットのフロートウィンドウをなくす）
 *   **作業内容** :
