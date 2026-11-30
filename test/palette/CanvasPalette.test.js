@@ -1,5 +1,5 @@
 /**
- * 責務：CanvasPaletteを偽の要素で配線し、出力ボタンが「出力（JS）」の1つであること・通知と状態表示の文言・押せる状態・必須コールバックを検証する。
+ * 責務：CanvasPaletteを偽の要素で配線し、通知と状態表示の文言・隠した入力欄の配線・行のロックの注入・必須コールバックを検証する。
  * renderが使うdocumentの仮の値をglobalThisへ置き、置いた値はafterで元に戻す。
  */
 import { describe, it, before, after } from 'node:test';
@@ -47,14 +47,13 @@ function createFakeElement() {
     return element;
 }
 
-/** 偽のルート要素が解決できるセレクタ（`#canvas-export`は含めない）。 @type {string[]} */
+/** 偽のルート要素が解決できるセレクタ。 @type {string[]} */
 const SELECTORS = [
-    '#canvas-create', '#canvas-list', '#canvas-notice', '#canvas-export-sprite',
-    '#canvas-open-file', '#canvas-import', '#canvas-open-file-input', '#canvas-import-file-input', '#canvas-file-notice'
+    '#canvas-list', '#canvas-notice', '#canvas-open-file-input', '#canvas-import-file-input', '#canvas-file-notice'
 ];
 
 /**
- * 偽のルート要素を作る。`querySelector`は呼ばれたセレクタを記録し、`SELECTORS`以外（`#canvas-export`を含む）には`null`を返す。
+ * 偽のルート要素を作る。`querySelector`は呼ばれたセレクタを記録し、`SELECTORS`以外には`null`を返す。
  * @returns {{queried: string[], elements: Object<string, Object>, querySelector: Function}}
  */
 function createFakeRoot() {
@@ -74,22 +73,21 @@ function createFakeRoot() {
 }
 
 /**
- * 必須のコールバックを記録する関数で作る（`onExport`は渡さない）。
+ * 必須のコールバックと規則の関数（`isManageLocked`は常に偽）を作る。
  * @returns {{calls: Object<string, number>, actions: Object<string, Function>}}
  */
 function createActions() {
-    const calls = { onExportSprite: 0 };
+    const calls = {};
     const noop = () => {};
     return {
         calls,
         actions: {
             onOpen: noop,
-            onCreate: noop,
             onRename: noop,
             onDelete: noop,
-            onExportSprite: () => { calls.onExportSprite += 1; },
             onOpenFile: noop,
-            onImportFile: noop
+            onImportFile: noop,
+            isManageLocked: () => false
         }
     };
 }
@@ -127,7 +125,7 @@ function createState(overrides = {}) {
     };
 }
 
-describe('CanvasPalette 出力のボタンは「出力（JS）」の1つ', () => {
+describe('CanvasPalette 通知・状態表示の文言と配線', () => {
     before(() => {
         installGlobal('document', { createDocumentFragment: () => ({ appendChild() {} }) });
     });
@@ -143,24 +141,18 @@ describe('CanvasPalette 出力のボタンは「出力（JS）」の1つ', () =>
         savedDescriptors.clear();
     });
 
-    it('onExportを渡さずに作っても例外にならず、console.warnは呼ばれず配線される', (t) => {
+    it('必要な要素がそろえばconsole.warnなしで配線され、隠した入力欄のchangeが配線される', (t) => {
         const { root, warn } = createWired(t);
         assert.equal(warn.mock.callCount(), 0);
-        assert.equal(typeof root.elements['#canvas-export-sprite'].listeners.click, 'function');
+        assert.equal(typeof root.elements['#canvas-open-file-input'].listeners.change, 'function');
+        assert.equal(typeof root.elements['#canvas-import-file-input'].listeners.change, 'function');
     });
 
-    it('#canvas-exportを照会せず、#canvas-export-spriteを照会する', (t) => {
+    it('消した4つのボタンのidを照会しない', (t) => {
         const { root } = createWired(t);
-        assert.equal(root.queried.includes('#canvas-export'), false);
-        assert.equal(root.queried.includes('#canvas-export-sprite'), true);
-    });
-
-    it('出力（JS）のボタンのclickでonExportSpriteが1回呼ばれ、ボタンのフォーカスを外す', (t) => {
-        const { root, calls } = createWired(t);
-        const button = root.elements['#canvas-export-sprite'];
-        button.listeners.click();
-        assert.equal(calls.onExportSprite, 1);
-        assert.equal(button.blurCount, 1);
+        for (const selector of ['#canvas-create', '#canvas-export-sprite', '#canvas-open-file', '#canvas-import']) {
+            assert.equal(root.queried.includes(selector), false);
+        }
     });
 
     it('render：kindがexportFailedの通知は表示しない', (t) => {
@@ -192,23 +184,105 @@ describe('CanvasPalette 出力のボタンは「出力（JS）」の1つ', () =>
         assert.equal(notice.textContent.includes('作業ファイル'), false);
     });
 
-    it('render：busyのとき出力（JS）・インポートは押せず、そうでなければ押せる（unavailableでも押せる）', (t) => {
-        const { palette, root } = createWired(t);
-        const exportButton = root.elements['#canvas-export-sprite'];
-        const importButton = root.elements['#canvas-import'];
-        palette.render(createState({ busy: true }));
-        assert.equal(exportButton.disabled, true);
-        assert.equal(importButton.disabled, true);
-        palette.render(createState({ canManage: false, issue: 'unavailable' }));
-        assert.equal(exportButton.disabled, false);
-        assert.equal(importButton.disabled, false);
-    });
-
-    it('必須のコールバック（onExportSprite）が欠けるとErrorを投げる', (t) => {
+    it('必須のコールバック（onOpenFile）が欠けるとErrorを投げる', (t) => {
         t.mock.method(console, 'warn', () => {});
         const { actions } = createActions();
-        delete actions.onExportSprite;
-        assert.throws(() => new CanvasPalette(createFakeRoot(), actions), /onExportSprite/);
+        delete actions.onOpenFile;
+        assert.throws(() => new CanvasPalette(createFakeRoot(), actions), /onOpenFile/);
+    });
+
+    it('isManageLockedが関数でないとErrorを投げる', (t) => {
+        t.mock.method(console, 'warn', () => {});
+        const { actions } = createActions();
+        actions.isManageLocked = true;
+        assert.throws(() => new CanvasPalette(createFakeRoot(), actions), /isManageLocked/);
+        delete actions.isManageLocked;
+        assert.throws(() => new CanvasPalette(createFakeRoot(), actions), /isManageLocked/);
+    });
+});
+
+describe('CanvasPalette 行のロックは注入のisManageLockedに従う', () => {
+    before(() => {
+        installGlobal('document', {
+            createElement: () => {
+                const element = {
+                    className: '',
+                    dataset: {},
+                    disabled: false,
+                    textContent: '',
+                    title: '',
+                    type: '',
+                    children: [],
+                    classList: { toggle() {} },
+                    append(...nodes) { element.children.push(...nodes); }
+                };
+                return element;
+            },
+            createDocumentFragment: () => {
+                const fragment = { rows: [], appendChild(node) { fragment.rows.push(node); } };
+                return fragment;
+            }
+        });
+    });
+
+    after(() => {
+        for (const [name, descriptor] of savedDescriptors) {
+            if (descriptor === undefined) {
+                delete globalThis[name];
+            } else {
+                Object.defineProperty(globalThis, name, descriptor);
+            }
+        }
+        savedDescriptors.clear();
+    });
+
+    /**
+     * 戻り値を切り替えられる偽の`isManageLocked`を注入したパレットを作り、キャンバス1件の行を描画する。
+     * @param {import('node:test').TestContext} t テストコンテキスト
+     * @param {boolean} lockedResult `isManageLocked`の戻り値
+     * @param {Object} stateOverrides 状態の上書き
+     * @returns {{state: Object, args: Array<*>, rows: Array<Object>}} 渡した状態・`isManageLocked`が受けた引数の記録・描画された要素
+     */
+    function renderOneRow(t, lockedResult, stateOverrides) {
+        t.mock.method(console, 'warn', () => {});
+        const args = [];
+        const { actions } = createActions();
+        actions.isManageLocked = (state) => { args.push(state); return lockedResult; };
+        const root = createFakeRoot();
+        const result = { rows: null };
+        root.elements['#canvas-list'].replaceChildren = (fragment) => { result.rows = fragment.rows; };
+        const palette = new CanvasPalette(root, actions);
+        const state = createState({
+            canvases: [{ id: 'c1', name: 'A', updatedAt: 1, isOpen: true }],
+            ...stateOverrides
+        });
+        palette.render(state);
+        return { state, args, rows: result.rows };
+    }
+
+    it('isManageLockedがrenderに渡した同じ状態で呼ばれ、戻り値が真なら行の3つのボタンは押せない', (t) => {
+        const { state, args, rows } = renderOneRow(t, true, {});
+        assert.equal(args.length, 1);
+        assert.equal(args[0], state);
+        assert.equal(rows[0].children.length, 3);
+        assert.deepEqual(rows[0].children.map((button) => button.disabled), [true, true, true]);
+    });
+
+    it('戻り値が偽なら3つとも押せる。busyが真でも戻り値に従う（式を持たない）', (t) => {
+        const { rows } = renderOneRow(t, false, { busy: true });
+        assert.deepEqual(rows[0].children.map((button) => button.disabled), [false, false, false]);
+    });
+
+    it('canManageが偽でも戻り値が偽なら押せる', (t) => {
+        const { rows } = renderOneRow(t, false, { canManage: false, issue: 'unavailable' });
+        assert.deepEqual(rows[0].children.map((button) => button.disabled), [false, false, false]);
+    });
+
+    it('loadingが真のときは行が作られず、読み込み中の文言が出る', (t) => {
+        const { rows } = renderOneRow(t, true, { loading: true });
+        assert.equal(rows.length, 1);
+        assert.equal(rows[0].textContent, '読み込み中…');
+        assert.equal(rows[0].children.length, 0);
     });
 });
 
@@ -227,14 +301,12 @@ describe('CanvasPalette ファイルの小窓を開く公開メソッド（メ�
         assert.equal(root.elements['#canvas-open-file-input'].clickCount, 0);
     });
 
-    it('2つのメソッドはボタンのフォーカスを外さず、ボタンのclickも呼ばない', (t) => {
+    it('2つのメソッドはinputのフォーカスを外さない（blurはchangeのときだけ）', (t) => {
         const { palette, root } = createWired(t);
         palette.openFilePicker();
         palette.openImportPicker();
-        assert.equal(root.elements['#canvas-open-file'].blurCount, 0);
-        assert.equal(root.elements['#canvas-import'].blurCount, 0);
-        assert.equal(root.elements['#canvas-open-file'].clickCount, 0);
-        assert.equal(root.elements['#canvas-import'].clickCount, 0);
+        assert.equal(root.elements['#canvas-open-file-input'].blurCount, 0);
+        assert.equal(root.elements['#canvas-import-file-input'].blurCount, 0);
     });
 
     it('開くのinputのchangeでonOpenFileへファイルを渡し、valueを空にしてblurする', (t) => {

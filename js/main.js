@@ -63,6 +63,7 @@ import { DisplayWiring } from './wiring/DisplayWiring.js';
 import { ItemListWiring } from './wiring/ItemListWiring.js';
 import { SidePanelWiring } from './wiring/SidePanelWiring.js';
 import { MenuBarWiring } from './wiring/MenuBarWiring.js';
+import { isCanvasManageLocked } from './core/MenuItemRules.js';
 import { drawToolIcons } from './wiring/ToolIconWiring.js';
 
 // DOMが読み込まれた後に初期化を行う
@@ -547,15 +548,15 @@ document.addEventListener('DOMContentLoaded', () => {
         prepareInsert: () => applyMode(OperationMode.SELECT)
     });
 
-    // キャンバスパレットの操作は通知をCanvasLibrary／CanvasFileOperationsへ渡すのみ（受理判定は各クラスが行う）
+    // キャンバスパレットの操作は通知をCanvasLibrary／CanvasFileOperationsへ渡すのみ（受理判定は各クラスが行う）。
+    // 行のボタンのロックは規則isCanvasManageLocked（メニューの新規・開くと同じ関数）を注入する。新規作成・出力（JS）はメニューから呼ぶ
     const canvasPalette = new CanvasPalette(document.getElementById('canvas-list-panel'), {
         onOpen: (id) => canvasLibrary.openCanvas(id),
-        onCreate: () => canvasLibrary.createCanvas(),
         onRename: (id, name) => canvasLibrary.renameCanvas(id, name),
         onDelete: (id) => canvasLibrary.deleteCanvas(id),
-        onExportSprite: () => canvasFileOperations.exportSprite(),
         onOpenFile: (file) => canvasFileOperations.openFile(file),
-        onImportFile: (file) => canvasFileOperations.importFile(file)
+        onImportFile: (file) => canvasFileOperations.importFile(file),
+        isManageLocked: isCanvasManageLocked
     });
 
     const canvasNameDisplayEl = document.getElementById('canvas-name-display');

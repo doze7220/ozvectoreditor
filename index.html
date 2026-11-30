@@ -825,19 +825,6 @@
             border-color: #6699ff;
             font-weight: bold;
         }
-        /* キャンバスの一覧のパネルのファイル操作の行（開く・インポートの2ボタンを横並び）。
-           パネルの内側は223px（列の内側239px−余白16px）。文字13px×(2+5)字＋余白・枠20px＋間隔4pxで約115pxのため1行に収まる。
-           出力（JS）のボタンはこの行に入れず、今までの出力のボタンの位置に1行で置く（並びの組み替えはUI調整のPhaseで行う） */
-        .canvas-file-row {
-            display: flex;
-            gap: 4px;
-        }
-        .canvas-file-row .tool-btn {
-            flex: 1 1 auto;
-            padding: 8px 4px;
-            text-align: center;
-            white-space: nowrap;
-        }
         /* キャンバスの一覧のパネルの保存・読み込みの問題（#canvas-notice）とファイル操作の通知（#canvas-file-notice）の短い文言
            （無いときはhidden属性で非表示）。区切りの無い長いファイル名がパネルからはみ出さないよう、どこでも折り返す */
         .canvas-notice {
@@ -1072,12 +1059,6 @@
         <section id="canvas-list-panel" class="side-panel">
             <div class="side-panel-header"><span class="side-panel-title">キャンバス</span></div>
             <div class="side-panel-body canvas-panel-body">
-                <button type="button" id="canvas-create" class="tool-btn">＋ 新規作成</button>
-                <button type="button" id="canvas-export-sprite" class="tool-btn" title="エディタで開き直せる作業データ入りのスプライトを、JS（.js）のファイルとしてダウンロードします">出力（JS）</button>
-                <div class="canvas-file-row">
-                    <button type="button" id="canvas-open-file" class="tool-btn" title="本アプリで出力したJS（.js）、または作業ファイル（.ozve.json）を新しいキャンバスとして開きます">開く</button>
-                    <button type="button" id="canvas-import" class="tool-btn" title="本アプリで出力したJS（.js）、または作業ファイル（.ozve.json）の図形を、開いているキャンバスへ追加します">インポート</button>
-                </div>
                 <input type="file" id="canvas-open-file-input" accept=".json,.js,application/json,text/javascript" hidden>
                 <input type="file" id="canvas-import-file-input" accept=".json,.js,application/json,text/javascript" hidden>
                 <div id="canvas-list" class="canvas-list side-panel-scroll"></div>

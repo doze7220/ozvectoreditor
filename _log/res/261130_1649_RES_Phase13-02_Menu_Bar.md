@@ -293,7 +293,7 @@
         *   「要件5」の1つ目のとおり。`index.html`の2つのまとまりを消す（1行目は`nav#menu-bar`→`#option-style-group`）。`main.js`の`// 6.`のボタンの取得・3つの同期関数とその登録・`click`の登録・起動時の3つの呼び出し（とその前のコメント）を消す。`performUndo`・`performRedo`・`performJoin`・`pathJoiner`・`resetViewToCenter`・`viewResetBtn`・`syncZoomDisplay`は残す。
         *   コメントの直し：`// 3.5.`の「取り消し・やり直しボタンの配線は「// 6.」」、`performUndo`・`performRedo`・`performJoin`のJSDocの「ツールバーの取り消しボタン」「結合ボタン」等をメニューの項目に、`// 6.`の見出し、`// 8.`の`deleteSelection`・`join`・`undo`の注入のコメントの「削除ボタン」「結合ボタン」「取り消し・やり直しボタン」を今の画面の意味に直す。
         *   終わりに`js/`・`index.html`で`history-undo`・`history-redo`・`selection-delete`・`selection-join`・`historyUndoBtn`・`historyRedoBtn`・`deleteSelectionBtn`・`joinSelectionBtn`・`syncHistoryButtonState`・`syncDeleteButtonState`・`syncJoinButtonState`を検索し、残っていないことを確かめる。
-*   [ ] タスク9: キャンバスの一覧のパネルのボタン4つをなくす（`index.html`・`CanvasPalette`・`main.js`・テスト）
+*   [x] タスク9: キャンバスの一覧のパネルのボタン4つをなくす（`index.html`・`CanvasPalette`・`main.js`・テスト）
     *   **対象ファイル** :
         *   `./index.html` :（更新）
         *   `./js/palette/CanvasPalette.js` :（更新）
@@ -410,7 +410,11 @@
 
 ### タスク9: キャンバスの一覧のパネルのボタン4つをなくす（`index.html`・`CanvasPalette`・`main.js`・テスト）
 *   **作業内容** :
-    *   (未記入)
+    *   `index.html`：`#canvas-create`・`#canvas-export-sprite`・`.canvas-file-row`（`#canvas-open-file`・`#canvas-import`）のDOMと、`.canvas-file-row`のCSS2規則・そのコメントを削除（隠した`input`2つ・一覧・知らせは残した）。
+    *   `js/palette/CanvasPalette.js`：責務定義・typedef`CanvasPaletteActions`（`onCreate`・`onExportSprite`を除き`isManageLocked`を追加）・クラスJSDoc・コンストラクタの検査（`isManageLocked`が関数でなければ`Error`）・`render`のJSDocを直した。ボタンのフィールド・`#handleCreate`・`#handleExportSprite`・`isFileBusy`を削除。`#bindFilePicker`を`#bindFileInput`（`input`の`change`だけ）にした。`render`の行の`isLocked`は`Boolean(this.#actions.isManageLocked(state))`で、式`busy || !canManage || loading`はなくした。
+    *   `js/main.js`：`import { isCanvasManageLocked } from './core/MenuItemRules.js';`を足し、`new CanvasPalette(…)`から`onCreate`・`onExportSprite`を除き`isManageLocked: isCanvasManageLocked`を渡す。前のコメントを直した。
+    *   `test/palette/CanvasPalette.test.js`：消すテスト5件を消し、`SELECTORS`・`createActions`を直し、「配線される」「消した4つのボタンのidを照会しない」「`onOpenFile`欠けで`Error`」「`isManageLocked`が関数でないと`Error`」と、注入の`isManageLocked`が行の3ボタンの`disabled`に使われる`describe`（戻り値の真偽・`busy`/`canManage`によらないこと・`loading`で読み込み中）を足した。
+    *   検索：`js/`・`index.html`に旧id・`canvas-file-row`・`onCreate`・`onExportSprite`の残りなし（`test/`は「照会しない」テストの文字列だけ）。`CanvasPalette.js`の`canManage`・`busy`はJSDocのtypedef・説明のみ。`node --test`：tests 4457 / pass 4457 / fail 0。
 
 ### タスク10: JSDoc・コメントの確かめと全体の確かめ
 *   **作業内容** :
@@ -439,6 +443,8 @@
 8. **`?dev`の確認用ウィンドウとの重なり**：メニューを開いている間は上端の2行の`z-index`を1000000に上げ、プルダウン・覆いをウィンドウより手前にする。ウィンドウを押すたびに`WindowManager`の採番が1ずつ上がるが、実用上この値には届かない。
 9. **`canvasFileOperations.onChange`の購読**：開いている間に読み込みが終わる・ファイルの読み取りが終わると、ファイルの項目の押せる/押せないが描き直される。ほかの項目は開いている間に変わらない前提（キー・キャンバス・一覧の操作が止まるため）。押したときは必ずその時点の状態で求め直す。
 10. **（タスク7で追記）タスク7で足した`index.html`のCSSの値は仮**：`.menu-bar`は`.toolbar-group`の`gap: 4px`のまま（すき間の押下は`MenuBar`が外の押下として扱う）。項目の`min-width: 220px`・余白等はブラウザで目視確認してほしい。`#menu-backdrop`は`.toolbar-row`の外（`header`の直下）に置いたが、`header`は`flex-direction: column`のため`position: fixed`で流れから外れ行の高さには影響しない想定（目視で1行目・2行目の高さが変わっていないことを確認）。
+
+11. **（タスク9で追記）`CanvasPalette.test.js`の既存テスト1件の直し**：「2つのメソッドはボタンのフォーカスを外さず、ボタンのclickも呼ばない」はボタンの偽の要素が無くなるため、「隠したinputのフォーカスを外さない」へ直した（消す一覧の5件には無いが、消したボタンを参照していたため）。残す3件の値は変えていない。
 
 ### テストプレイの確認項目（発注者がブラウザで確かめる手順）
 0. **準備**：画面を開き、`Ctrl`+`F5`（強制再読み込み）で最新の状態にする。図形をいくつか描き、フォルダを1つ作る（選択（`V`）で図形を選び`Ctrl`+`G`）。
