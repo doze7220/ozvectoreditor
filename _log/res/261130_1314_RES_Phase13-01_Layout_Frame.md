@@ -345,7 +345,7 @@
     *   **作業内容** :
         *   「開発資料の更新予定」の`_doc/arch/`の「構成が大きく変わるもの（タスク8）」の各項と、各タスクで追記された項のうちこれらのファイルに当たるものを反映する。書き換える前に各ファイルの行末を実測し、保つ（新しいファイルはCRLF）。`02_main.md`の`main.js`の行数は`wc -l`で実測して直す。
         *   このタスクでは「語の直しが中心のもの（タスク9）」・`16_test.md`（タスク10）のファイルには触れない。
-*   [ ] タスク9: 開発資料の反映（`_doc/arch/`のうち語の直しが中心のもの）
+*   [x] タスク9: 開発資料の反映（`_doc/arch/`のうち語の直しが中心のもの）
     *   **対象ファイル** :
         *   `./_doc/arch/07_KeyboardShortcuts.md` :（更新）
         *   `./_doc/arch/09_DragTracker.md` :（更新）
@@ -423,7 +423,10 @@
 
 ### タスク9: 開発資料の反映（`_doc/arch/`のうち語の直しが中心のもの）
 *   **作業内容** :
-    *   （未記入）
+    *   `_doc/arch/`の13ファイルだけを書き換えた（`06_InputTracker.md`・`07_KeyboardShortcuts.md`・`09_DragTracker.md`・`10_ShapeFactory.md`・`14_edit.md`・`19_ToolRules.md`・`20_DisplayState.md`・`23_RulerRenderer.md`・`24_CanvasCursorTracker.md`・`25_ViewFitRules.md`・`31_UnitSnapSettings.md`・`39_ToolIconWiring.md`・`53_ItemListWiring.md`）。行末はCRLFに保つ。ただし書き換えの手段で`07_KeyboardShortcuts.md`・`10_ShapeFactory.md`・`20_DisplayState.md`・`23_RulerRenderer.md`・`24_CanvasCursorTracker.md`・`25_ViewFitRules.md`・`31_UnitSnapSettings.md`・`39_ToolIconWiring.md`・`53_ItemListWiring.md`の9ファイルがLFになっていたため、監査の指摘を受けてCRLFに戻した（13ファイルとも、行数とCRの数が等しく、`git ls-files --eol`で`w/crlf`であることを確かめた）。タスク8のファイル・`16_test.md`・`PROJECT_ARCHITECTURE.md`・コードには触れていない。
+    *   `07`：`Tab`の意味（アクション名は`toggleFloatWindows`のまま）、注入の`isDragging`に境目のドラッグが加わったこと（`isCancelableDrag`には含めない）。`09`：使う側に`SidePanelWiring`（クライアント座標・閾値0。使う側が3つ）。`19`：並び＝左のツールバー。`20`：`floatWindowsVisible`の意味・`PaletteLauncher`への注入と🧰を消した（`setFloatWindowsVisible`は呼び出し元なし）。`23`：左右のパネルの出し入れで横の定規の幅・縦の定規の左端が動く。`24`：左のツールバー・右のパネルの列・`?dev`のウィンドウの上へ出ると`mouseleave`。`39`：左のツールバー。`53`：右のパネルの列の下のパネルになったこと・`ResizeObserver`の購読・`isDragging`に境目を含めないこと・ツールパレット→左のツールバー。`06`・`10`・`14`・`25`・`31`：画面の名前の直しだけ（ツールパレット→左のツールバー、キャンバスパレット→キャンバスの一覧のパネル、`25`のフロートウィンドウ→左右のパネルと`?dev`、`31`の📁はPhase 13-01でなくした旨）。
+    *   確かめ：13ファイルを「ツールパレット」「キャンバスパレット」「フロートウィンドウ」「🧰」「📁」「PaletteLauncher」で検索した。残るのは、過去のPhaseの経緯として正しい記述・Phase 13-01でなくしたことの説明・`floatWindowsVisible`等の名前・クラス名`ToolPalette`・`CanvasPalette`だけ。`git diff`で、見出し行（`#`）の変化・`$1`等の置換の跡が無いことを確認（資料は箇条書きの行で見出し行は無い）。
+    *   判断：`14_edit.md`の3章9.関連の「パレットの『出力（作業ファイル）』」は、なくした過去の機能の経緯として残した。`10_ShapeFactory.md`の`ToolPalette`の警告はクラス名なので残した。
 
 ### タスク10: 開発資料の反映（`_doc/arch/16_test.md`）
 *   **作業内容** :
@@ -457,4 +460,5 @@
 8. **`?dev`**：URLに`?dev`を付けて開くと、確認用ウィンドウがキャンバスの領域の左上から少し空けた所（左のツールバーに重ならない）に出る。見出しをドラッグで動かせ、×で閉じ、`Tab`で左右のパネルと一緒に隠れる・出る。
 9. **ほかが今までどおり**：図形の一覧の操作（行の選択・`Ctrl`/`Shift`のクリック・並べ替えのドラッグ・名前の変更・目と鍵・フォルダの三角・フォルダを作るボタン・複合パスのボタン）、オプションバーの欄、取り消し/やり直し（ボタンとキー）、表示の切り替え（`Z`・`X`・`C`・ステータスバーのボタン）、スナップ（🧲・単位）が今までどおり働く。ステータスバーの中身・並び・高さは変わっていない。
 10. **狭い画面**：ブラウザの窓を幅1280pxにしても、キャンバスの領域が幅976px（1280−左のツールバー44−縦の定規20−右のパネルの列240）残り、描ける。上端の2行は今までどおり（1行目の右側が空いた）。
+*   タスク9：`07`・`53`・`09`に書いた境目のドラッグまわりの記述（`isDragging`に含める範囲、`ItemListWiring`の`isDragging`には含めないこと）は`js/main.js`の1069行目と`js/wiring/ItemListWiring.js`の`ResizeObserver`を見て書いた。`53`の冒頭は1行に追記したため長い。`06_InputTracker.md`のほかの「ドラッグ中」等の記述は今の画面の意味に当たらないため触れていない。
 *   タスク8：`_doc/arch/`の「右のパネルの列」（`01_index_html.md`）・`71`・`72`・`13_palette.md`の`SidePanelColumn`の項は、実コード（`js/core/SidePanelLayoutRules.js`・`js/palette/SidePanelColumn.js`・`js/wiring/SidePanelWiring.js`・`index.html`のCSS）と照らして書いた。寸法の「約」の値（1280×800の位置・最小の高さ）はRESの見積もりのままで実測ではない（正は実測）。`02_main.md`の行数1296行は`wc -l`の実測（計画時の実測1304行から8行減。Phase 12-04完了時の記載1305行は過去の記述として残した）。作業の途中で`36_DisplayWiring.md`の行末がLFに変わっていたのに気づき、CRLFへ戻した（原因は未確認）。今後この資料を直すときは、書き換えの前後で行末を確かめること。語の直しが残るもの（タスク9のファイル）には、`53_ItemListWiring.md`の冒頭「右端の図形の一覧」・`39_ToolIconWiring.md`等がある（このタスクでは触れていない）。
