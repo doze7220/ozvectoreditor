@@ -211,3 +211,75 @@ describe('CanvasPalette 出力のボタンは「出力（JS）」の1つ', () =>
         assert.throws(() => new CanvasPalette(createFakeRoot(), actions), /onExportSprite/);
     });
 });
+
+describe('CanvasPalette ファイルの小窓を開く公開メソッド（メニューから呼ぶ入口）', () => {
+    it('openFilePicker()は開くの隠したinputのclick()を1回だけ呼び、インポートのinputは呼ばない', (t) => {
+        const { palette, root } = createWired(t);
+        palette.openFilePicker();
+        assert.equal(root.elements['#canvas-open-file-input'].clickCount, 1);
+        assert.equal(root.elements['#canvas-import-file-input'].clickCount, 0);
+    });
+
+    it('openImportPicker()はインポートの隠したinputのclick()を1回だけ呼び、開くのinputは呼ばない', (t) => {
+        const { palette, root } = createWired(t);
+        palette.openImportPicker();
+        assert.equal(root.elements['#canvas-import-file-input'].clickCount, 1);
+        assert.equal(root.elements['#canvas-open-file-input'].clickCount, 0);
+    });
+
+    it('2つのメソッドはボタンのフォーカスを外さず、ボタンのclickも呼ばない', (t) => {
+        const { palette, root } = createWired(t);
+        palette.openFilePicker();
+        palette.openImportPicker();
+        assert.equal(root.elements['#canvas-open-file'].blurCount, 0);
+        assert.equal(root.elements['#canvas-import'].blurCount, 0);
+        assert.equal(root.elements['#canvas-open-file'].clickCount, 0);
+        assert.equal(root.elements['#canvas-import'].clickCount, 0);
+    });
+
+    it('開くのinputのchangeでonOpenFileへファイルを渡し、valueを空にしてblurする', (t) => {
+        const warn = t.mock.method(console, 'warn', () => {});
+        const root = createFakeRoot();
+        const received = [];
+        const { actions } = createActions();
+        actions.onOpenFile = (file) => { received.push(file); };
+        new CanvasPalette(root, actions);
+        assert.equal(warn.mock.callCount(), 0);
+        const input = root.elements['#canvas-open-file-input'];
+        const file = { name: 'a.ozve.json' };
+        input.files = [file];
+        input.value = 'a.ozve.json';
+        input.listeners.change();
+        assert.deepEqual(received, [file]);
+        assert.equal(input.value, '');
+        assert.equal(input.blurCount, 1);
+    });
+
+    it('インポートのinputのchangeでonImportFileへファイルを渡し、valueを空にしてblurする。ファイルが無ければ呼ばない', (t) => {
+        t.mock.method(console, 'warn', () => {});
+        const root = createFakeRoot();
+        const received = [];
+        const { actions } = createActions();
+        actions.onImportFile = (file) => { received.push(file); };
+        new CanvasPalette(root, actions);
+        const input = root.elements['#canvas-import-file-input'];
+        const file = { name: 'b.js' };
+        input.files = [file];
+        input.value = 'b.js';
+        input.listeners.change();
+        assert.deepEqual(received, [file]);
+        assert.equal(input.value, '');
+        assert.equal(input.blurCount, 1);
+        input.files = [];
+        input.listeners.change();
+        assert.deepEqual(received, [file]);
+    });
+
+    it('配線していない（要素が見つからない）ときは例外にならず、何もしない', (t) => {
+        t.mock.method(console, 'warn', () => {});
+        const { actions } = createActions();
+        const palette = new CanvasPalette(null, actions);
+        assert.doesNotThrow(() => palette.openFilePicker());
+        assert.doesNotThrow(() => palette.openImportPicker());
+    });
+});

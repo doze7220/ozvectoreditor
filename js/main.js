@@ -565,6 +565,7 @@ document.addEventListener('DOMContentLoaded', () => {
         model,
         inserter: shapeInserter,
         deleteSelection: () => inputTracker.deleteSelection(),
+        canDeleteSelection: () => inputTracker.canDeleteSelection(),
         getCanvasId: () => canvasLibrary.getState().openCanvasId
     });
 

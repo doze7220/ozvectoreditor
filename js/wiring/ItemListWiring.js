@@ -36,7 +36,7 @@ import { ItemListRowDrag } from './ItemListRowDrag.js';
 const THUMBNAIL_OVERSCAN_ROWS = 4;
 
 /**
- * 図形の一覧の配線。生成時にパネル・行のドラッグの進行の生成と購読の登録を行い、公開するのはコンストラクタと`sync()`・`isRowDragging()`・`cancelRowDrag()`のみ。
+ * 図形の一覧の配線。生成時にパネル・行のドラッグの進行の生成と購読の登録を行い、公開するのはコンストラクタと`sync()`・`isRowDragging()`・`cancelRowDrag()`・`isCompoundToggleAvailable()`・`toggleCompound()`のみ。
  * 一時的な値として、`Shift`＋クリックの起点・自分が出したホバーのid・描いたサムネイルの鍵・最後に見た`openCanvasId`・同期の予約だけを持つ（保存しない）。
  */
 export class ItemListWiring {
@@ -127,7 +127,7 @@ export class ItemListWiring {
             resolveNameEditKey,
             onGroupToggle: (id) => this.#handleGroupToggle(id),
             onAddGroup: () => this.#handleAddGroup(),
-            onCompoundToggle: () => this.#handleCompoundToggle()
+            onCompoundToggle: () => this.toggleCompound()
         });
         this.#rowDrag = new ItemListRowDrag({
             panel: this.#panel,
@@ -423,18 +423,35 @@ export class ItemListWiring {
     }
 
     /**
-     * 複合パスのボタンのクリックを処理する。切り替えてよいかは`canToggleCompound`に任せ、真なら`compoundPathEditor`を呼び、表示を今の`model`にそろえるだけ。
-     * @returns {void}
+     * 複合パスの切り替えを今受理するか（ボタンのクリックの受理）を、規則`canToggleCompound`に任せて求める。受理の式の1か所。
+     * @param {{groupId: string|null, enabled: boolean, pressed: boolean}} state - 複合パスのボタンの状態
+     * @returns {boolean} 切り替えてよいならtrue
      */
-    #handleCompoundToggle() {
-        const state = this.#resolveCompoundButtonState();
-        const canToggle = canToggleCompound({
+    #canToggleCompoundNow(state) {
+        return canToggleCompound({
             state,
             isDragging: this.#isDragging(),
             isRowDragging: this.#rowDrag.isActive(),
             isLocked: isListLocked(this.#canvasLibrary.getState())
         });
-        if (canToggle) this.#compoundPathEditor.toggle(state.groupId);
+    }
+
+    /**
+     * 複合パスの切り替えを今受理するかの照会（押せる/押せないの判定。状態を変えない）。呼ぶのは`main.js`だけ（メニューの項目の判定へ関数にくるんで注入する）。
+     * @returns {boolean} 今`toggleCompound()`が切り替えを行うならtrue
+     */
+    isCompoundToggleAvailable() {
+        return this.#canToggleCompoundNow(this.#resolveCompoundButtonState());
+    }
+
+    /**
+     * 複合パスのボタンのクリックの処理そのもの。切り替えてよいかは`#canToggleCompoundNow`に任せ、真なら`compoundPathEditor`を呼び、表示を今の`model`にそろえるだけ。
+     * ボタンの`onCompoundToggle`と、`main.js`が注入するメニューの項目が呼ぶ。
+     * @returns {void}
+     */
+    toggleCompound() {
+        const state = this.#resolveCompoundButtonState();
+        if (this.#canToggleCompoundNow(state)) this.#compoundPathEditor.toggle(state.groupId);
         this.sync({ allowScroll: false });
     }
 

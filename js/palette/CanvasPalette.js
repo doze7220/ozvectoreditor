@@ -92,6 +92,7 @@ const LOADING_TEXT = '読み込み中…';
  *     `input`の`change`で選ばれたファイルを取り出し、`input.value`を空にして（同じファイルを続けて選んでも毎回`change`が起きるように）
  *     `input`を`blur()`したのち、ファイルがあれば`onOpenFile(file)`／`onImportFile(file)`を呼ぶ。
  *     小窓のキャンセルでは`change`が起きず、何も呼ばない。`file`の中身・名前は読まない。
+ *   - 公開メソッド`openFilePicker()`・`openImportPicker()`は、ボタンを介さず同じ`input`の`click()`を同期的に呼ぶ（メニューの項目から呼ばれる。配線していなければ何もしない）。選ばれたファイルの扱いは上と同じ。
  *
  * ■ 表示の規則（`render(state)`）
  *   - `loading`：一覧の代わりに「読み込み中…」を表示する。
@@ -140,6 +141,18 @@ export class CanvasPalette {
      * @private
      */
     #importButton = null;
+
+    /**
+     * @type {HTMLInputElement|null} 開く（ファイル）の非表示の`input type="file"`（`#canvas-open-file-input`）。見つからなければnull。
+     * @private
+     */
+    #openFileInput = null;
+
+    /**
+     * @type {HTMLInputElement|null} インポートの非表示の`input type="file"`（`#canvas-import-file-input`）。見つからなければnull。
+     * @private
+     */
+    #importFileInput = null;
 
     /**
      * @type {HTMLElement|null} ファイル操作の通知の表示先（`#canvas-file-notice`）。見つからなければnull。
@@ -205,10 +218,37 @@ export class CanvasPalette {
 
         this.#createButton.addEventListener('click', () => this.#handleCreate());
         this.#exportSpriteButton.addEventListener('click', () => this.#handleExportSprite());
+        this.#openFileInput = openFileInput;
+        this.#importFileInput = importFileInput;
         this.#bindFilePicker(this.#openFileButton, openFileInput, (file) => this.#actions.onOpenFile(file));
         this.#bindFilePicker(this.#importButton, importFileInput, (file) => this.#actions.onImportFile(file));
         this.#listElement.addEventListener('click', (event) => this.#handleListClick(event));
         this.#isWired = true;
+    }
+
+    /**
+     * 「開く」のファイル選択の小窓を開く（非表示の`#canvas-open-file-input`の`click()`を同期的に呼ぶだけ）。
+     * ブラウザの利用者操作の中で呼ぶこと（メニューの項目の`click`から同期的に呼ばれる）。配線していなければ何もしない。
+     * 選ばれたファイルの扱い（`change`・`value`を空に・`blur()`・`onOpenFile`）は`#bindFilePicker`の`input`の側。
+     * @returns {void}
+     */
+    openFilePicker() {
+        if (!this.#isWired) {
+            return;
+        }
+        this.#openFileInput.click();
+    }
+
+    /**
+     * 「インポート」のファイル選択の小窓を開く（非表示の`#canvas-import-file-input`の`click()`を同期的に呼ぶだけ）。
+     * 呼び方・配線していないときの扱い・選ばれたファイルの扱いは`openFilePicker()`と同じ（`onImportFile`へ渡す）。
+     * @returns {void}
+     */
+    openImportPicker() {
+        if (!this.#isWired) {
+            return;
+        }
+        this.#importFileInput.click();
     }
 
     /**

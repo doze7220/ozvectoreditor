@@ -13,7 +13,7 @@ import { UnitSnapGroup } from '../palette/UnitSnapGroup.js';
 
 /**
  * 表示の配線。生成時に要素の取得・部品の生成と注入・購読と`click`の登録を行い、
- * 起動時の同期は`syncAll()`で1回行う。公開するのはコンストラクタと`syncAll()`のみ。
+ * 起動時の同期は`syncAll()`で1回行う。公開するのはコンストラクタと`syncAll()`・`fitView()`のみ。
  */
 export class DisplayWiring {
     /** @type {import('../core/VectorModel.js').VectorModel} onChange・選択中の図形の外枠の照会元 */
@@ -107,6 +107,14 @@ export class DisplayWiring {
         this.#syncViewToggleGroup();
         this.#syncUnitSnapGroup();
         this.#syncFloatWindowVisibility();
+    }
+
+    /**
+     * 全体を画面に収める（⛶の`click`と同じ`#fitViewToShapes()`を呼ぶだけ）。呼ぶのは`main.js`の`commands.fitView`の関数（メニューの項目）だけ。
+     * @returns {void}
+     */
+    fitView() {
+        this.#fitViewToShapes();
     }
 
     /**

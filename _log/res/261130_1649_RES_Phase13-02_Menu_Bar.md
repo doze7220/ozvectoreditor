@@ -258,7 +258,7 @@
     *   **作業内容** :
         *   「要件4」の`ClipboardController`・`GroupEditor`・`ShapeOrderEditor`の項のとおり。照会は図形・選択・クリップボード・記録先を変えない純粋な照会にする。既存の`copy`・`cut`・`duplicate`・`groupSelection`・`ungroupSelection`・`apply`の処理・戻り値・`beginEdit`／`commitEdit`の呼び方は変えない（判定の部分を共有の非公開の関数へ出すだけ）。クラスJSDoc・メソッドのJSDocに照会と「キーの経路と同じ判定」を書く。
         *   「要件8」の3つの`*.availability.test.js`の観点のとおりにテストを書く。偽の`model`・記録先・`deleteSelection`は既存のテスト（`ClipboardController.test.js`・`GroupEditor.test.js`・`ShapeOrderEditor.test.js`等）の作り方を読んでならう（既存のテストファイルは変えない）。`main.js`はまだ照会を使わない（`ClipboardController`の`canDeleteSelection`は既定のまま）。
-*   [ ] タスク5: メニューから呼ぶ公開の照会・入口（`InputTracker`・`ItemListWiring`・`DisplayWiring`・`CanvasPalette`）
+*   [x] タスク5: メニューから呼ぶ公開の照会・入口（`InputTracker`・`ItemListWiring`・`DisplayWiring`・`CanvasPalette`）
     *   **対象ファイル** :
         *   `./js/core/InputTracker.js` :（更新。`canDeleteSelection()`の追加と`deleteSelection()`の冒頭の書き換え、そのJSDocのみ）
         *   `./js/wiring/ItemListWiring.js` :（更新。`isCompoundToggleAvailable()`・`toggleCompound()`の追加と`#handleCompoundToggle`の置き換え、そのJSDocのみ）
@@ -379,7 +379,14 @@
 
 ### タスク5: メニューから呼ぶ公開の照会・入口（`InputTracker`・`ItemListWiring`・`DisplayWiring`・`CanvasPalette`）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/InputTracker.js`（更新）：公開`canDeleteSelection()`（選択モード・`IDLE`・ドラッグ中でない・`model.hasRemovableSelection()`）を追加。`deleteSelection()`の冒頭は`if (!this.canDeleteSelection()) return false;`。`deleteSelection()`のJSDocの受理条件を「`canDeleteSelection()`でのみ判定する」へ直した。
+    *   `js/wiring/ItemListWiring.js`（更新）：非公開`#canToggleCompoundNow(state)`（受理の式の1か所）、公開`isCompoundToggleAvailable()`・`toggleCompound()`。`#handleCompoundToggle`は`toggleCompound()`へ置き換え、`onCompoundToggle`は`toggleCompound()`を呼ぶ（働きは同じ）。クラスJSDocの公開の一覧を更新。
+    *   `js/wiring/DisplayWiring.js`（更新）：公開`fitView()`（`#fitViewToShapes()`を呼ぶだけ）。⛶の`click`の登録は今のまま。クラスJSDocを更新。
+    *   `js/palette/CanvasPalette.js`（更新）：非公開フィールド`#openFileInput`・`#importFileInput`、公開`openFilePicker()`・`openImportPicker()`（配線していなければ何もしない）。4つのボタンと`render`の`isLocked`は残した（タスク9）。
+    *   `js/main.js`（更新）：`ClipboardController`の生成へ`canDeleteSelection: () => inputTracker.canDeleteSelection()`を追加のみ。
+    *   `test/palette/CanvasPalette.test.js`（更新・追加のみ）：新しい`describe`に6件（2つのメソッドが各`input`の`click()`を1回・ボタンを経由しない・`change`で`onOpenFile`／`onImportFile`へ渡し`value`を空に・`blur()`・ファイル無しで呼ばない・配線なしで例外にならない）。
+    *   `node --test`：tests 4454 / suites 727 / fail 0。
+    *   判断：`InputTracker.canDeleteSelection()`と`ItemListWiring`の2つの公開メソッドの単体テストは要件8に無いため足していない（既存のテストが`deleteSelection()`・複合パスのボタンの経路を通る）。
 
 ### タスク6: メニューバーのDOM（`palette/MenuBar`）
 *   **作業内容** :
