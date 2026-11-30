@@ -233,7 +233,7 @@
     *   **作業内容** :
         *   「要件2」の「開閉の規則」のとおりに、`resolveMenuNamePress`・`resolveMenuNameHover`・`resolveOutsidePress`・`resolveItemPress`・`MENU_KEY_ACTION`・`resolveMenuOpenKey`を書く。状態なし・DOMなし・importなし。引数を書き換えない。先頭に責務定義（3行以内）、すべての関数・定数・引数の形にJSDoc（`@param`・`@returns`）。
         *   「要件8」の`MenuBarRules.test.js`の観点のとおりにテストを書く。製品コードの使う側はまだ無い（タスク3・7で使う）。
-*   [ ] タスク2: メニューの項目の定義と押せる/押せないの規則（`core/MenuItemRules`）とテスト
+*   [x] タスク2: メニューの項目の定義と押せる/押せないの規則（`core/MenuItemRules`）とテスト
     *   **対象ファイル** :
         *   `./js/core/MenuItemRules.js` :（新規）
         *   `./test/core/MenuItemRules.test.js` :（新規）
@@ -356,7 +356,10 @@
 
 ### タスク2: メニューの項目の定義と押せる/押せないの規則（`core/MenuItemRules`）とテスト
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/MenuItemRules.js`（新規・CRLF）：`MENU_DEFINITIONS`（凍結。4メニュー・34項目・区切りは表のとおり）・typedef 5つ・`isCanvasManageLocked(fileState)`・`resolveMenuItemStates(facts)`。importは`ItemListRules`の`isListLocked`だけ。先頭の責務定義に、キャンバスの管理のロックの共有を明記。`title`3つは`index.html`の今のボタンからそのまま写した。
+    *   `test/core/MenuItemRules.test.js`（新規・CRLF）：定義の並び・件数・`checkable`・`command`・`title`・凍結、26個の`keyLabel`を読み直して偽の`document`の`KeyboardShortcuts`へ送る突き合わせ、`isCanvasManageLocked`（8通り・余分な項目）、`resolveMenuItemStates`（8通り・各判定・✓・`true`以外は偽・引数を書き換えない）。
+    *   `node --test`：tests 4307 / suites 718 / fail 0。
+    *   判断：`delete`の`keyAction`は対応表の`deleteSelection`（`command`は`deleteSelectionOrVertices`）。ズームの`keyLabel`の突き合わせは`Ctrl++`→`NumpadAdd`・`Ctrl+-`→`NumpadSubtract`。`hidePanels`の✓は`floatWindowsVisible === false`。貼り付けは`isClipboardEmpty === false`のときだけ押せる（`true`以外が偽の扱いのため）。
 
 ### タスク3: メニューを開いている間のキー（`KeyboardShortcuts`の第2引数）とテスト
 *   **作業内容** :
