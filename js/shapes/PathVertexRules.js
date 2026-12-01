@@ -1,6 +1,7 @@
 /**
  * 責務: 線・パスの輪郭の元への読み替え（選んだ点の番号と、両端の点が選ばれている区間の読み方を含む。`PathSegmentKindRules`・`PathSplitRules`・`VertexSnapRules`へ渡す共有の箇所）と、頂点の追加・削除の規則
  * （区間の上の最も近い位置・曲がり方を持つ区間の分割・点を足した／消した新しい図形の組み立て）を、状態を持たない関数として提供する。モデル・履歴・選択・操作モード・表示倍率を知らず、ワールド座標の許容幅を引数で受け取る。
+ * DOM・idの形式・ハンドル名の形式も知らず、`try/catch`を持たない。
  */
 import {
     Path,
@@ -82,6 +83,7 @@ function copySegmentValue(spec) {
  * 直線＝点2つ・開いた・直線の区間1つ（`segmentSpecsOf`の結果）、矩形＝点4つ・閉じた・直線の区間4つ（「矩形は閉じた4つの直線の区間」の唯一の定義箇所）、
  * 今の曲線＝`chainSourceOf`の結果（2次→3次の式はそこの1か所）、パス＝`toJSON()`の値の写し。円・弧など上記以外は`null`。
  * 引数を書き換えず、結果は引数と配列・点を共有しない。
+ * 点を足せる・消せる図形の種類を足すときは、本関数の`switch`と、`planVertexInsertion`・`planVertexRemoval`の`type`の判定を直す。
  * @param {Object} data - 図形の`toJSON()`の値
  * @returns {OutlineSource|null} 輪郭の元。対象外は`null`
  */
@@ -252,6 +254,9 @@ function projectOntoCurve(a, control1, control2, b, point) {
  * `Path.hitTest`と同じ折れ線の近似で最も近い小区間を求め、その近くで真の曲線の上の位置を探す（`point`は曲線の上にちょうど乗る）。
  * 区間の間では`distance`が最も小さいもの（同じなら番号の小さい区間）。最小の`distance`が`tolerance`より大きければ`null`（ちょうどは当たり）。
  * 点が1つ以下・区間が無ければ`null`。引数を書き換えない。
+ * 区間の制御点は`Path.resolveSegmentControls`に任せ、ここでは求め直さない（2次→3次の式は`chainSourceOf`、「直線は直線の区間1つ」の定義は`segmentSpecsOf`が持つ）。
+ * 許容幅の判定は折れ線の近似（区間ごとに`SMOOTH_SEGMENT_SAMPLE_COUNT`＝100の小区間）の距離で、今の曲線（`Curve.hitTest`は101個の点までの距離）では
+ * 許容幅ちょうどの境目で「クリックでは当たるのに足さない（またはその逆）」がごくわずかに起き得る（許容）。
  * @param {OutlineSource} source - 輪郭の元（`outlineSourceOf`の結果。パスの`toJSON()`の値でもよい）
  * @param {{x: number, y: number}} point - 検索する点（ワールド座標）
  * @param {number} tolerance - 許容幅（ワールド座標の長さ）
@@ -312,6 +317,7 @@ export function splitCubicBezier(p0, p1, p2, p3, t) {
  * 足した点の角は`false`、ほかの点の角・ほかの区間・スタイル3つは元のまま。直線の区間は`line`×2、曲がり方を持つ区間（`bezier`）はde Casteljauで分けた`bezier`×2（形は同じ）、
  * 打った点の曲線の区間（`smooth`）は`smooth`×2（足した点は元の曲線の上に乗る。足した区間と隣の曲線の区間の曲がり方は少し変わる）。
  * 直線・矩形・今の曲線はパス（点が1つ増えた開いたパス・閉じたパス）になる。`shape`の`type`・`toJSON()`だけを読み、引数を書き換えない。
+ * 点の追加は本関数が新しい`Path`を組み立てて行い（`Path`に追加・削除のメソッドは無い）、`points`・`segments`・`corners`を同じ並び・同じ要素数にそろえる（`planVertexRemoval`も同じ並びで組み立てる）。
  * @param {Object} shape - 図形（`type`・`toJSON()`を持つ。`type`が対象外なら`toJSON()`を呼ばない）
  * @param {{x: number, y: number}} point - ダブルクリックしたワールド座標
  * @param {number} tolerance - 許容幅（ワールド座標の長さ）
@@ -403,6 +409,7 @@ function connectRun(run) {
  * 輪郭の元から、消す点の集合を除いた新しいパスを組み立てる。残りが1点以下なら`null`。
  * 開いたパスは残る点の間を`run`の規則でつなぐ。閉じたパスは残りが3点以上なら閉じたまま（最後の残る点から最初の残る点へ戻る区間も同じ規則）、
  * 残りが2点なら開いた線（`a`→`b`が1区間ならそれ、折り返しが1区間なら`[b, a]`でそれ、どちらでもなければ`a`→`b`の`run`をつなぐ）。
+ * 点が2つの開いた線は`line`にせず`path`のまま表す（残す区間が`bezier`・`smooth`でも形を保つため。閉じるには点が3つ以上要る）。
  * @param {OutlineSource} source - 輪郭の元
  * @param {Set<number>} removed - 消す点の番号の集合
  * @returns {Path|null} 新しいパス。図形ごと消えるときは`null`
@@ -475,6 +482,10 @@ function buildRemovedCurve(data, removed) {
  * 図形は`targets`に最初に現れた順。消す点は0以上・頂点の数未満の整数だけ（重複は1つ）。消す点が1つ以上ある図形だけを結果に入れる。
  * `type`が`curve`なら残った2点を結ぶ直線（2点以上消すと図形ごと消える）、`line`・`rect`・`path`は輪郭の元に「消したらどうなるか」の規則を当てる
  * （つなぐ区間の種類・閉じたパスが2点になったときの扱い・残りが1点以下で図形ごと消える）。それ以外の図形は飛ばす。
+ * `line`は1点でも消せば`null`。`rect`は1点で三角形（閉じたパス。塗りは描かれる）・隣り合う2点で残る2点の間の辺を残した開いた線（点2つ）・
+ * 向かい合う2点で開いた線（直線の区間2つをつないだ1つ）・3点以上で`null`。
+ * 残った点の角・ほかの区間の種類・線の色・太さ・塗りは元のまま（`id`は`null`）。
+ * `Path`の結果は`Path.fromJSON`の受理範囲に入る（開いた線は点2つ以上・閉じた形は点3つ以上、区間は開いた`n - 1`・閉じた`n`、`corners`は`points`と同じ要素数）。
  * 引数を書き換えず、結果は引数と配列・点を共有しない。新しい図形の`id`は`null`。
  * @param {VertexTarget[]} targets - 選んだ点
  * @returns {VertexRemovalPlanItem[]} 図形ごとの結果（`shape`が`null`のものは図形ごと消える）

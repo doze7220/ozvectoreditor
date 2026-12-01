@@ -228,7 +228,7 @@
         *   直す経緯（要件3）：無し。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク7: `PathVertexRules`・`PathSegmentKindRules`（頂点の追加と削除・区間の種類の切り替え）（22行）
+*   [x] タスク7: `PathVertexRules`・`PathSegmentKindRules`（頂点の追加と削除・区間の種類の切り替え）（22行）
     *   **対象ファイル** :
         *   `./js/shapes/PathVertexRules.js` :（更新・コメントのみ。先頭、`outlineSourceOf`・`findNearestSegmentLocation`・`planVertexInsertion`・`planVertexRemoval`・`buildRemovedPath` の JSDoc）
         *   `./js/shapes/PathSegmentKindRules.js` :（更新・コメントのみ。先頭、`planSegmentKindSwitch`・`buildCurvedPath`・`changedSegmentIndexes` の JSDoc）
@@ -482,7 +482,32 @@
 
 ### タスク7: `PathVertexRules`・`PathSegmentKindRules`（頂点の追加と削除・区間の種類の切り替え）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/shapes/PathVertexRules.js`・`js/shapes/PathSegmentKindRules.js`（コメントのみ）
+    *   `12-336` → `js/shapes/PathSegmentKindRules.js` 先頭（3行目に足した）
+    *   `12-339` → `js/shapes/PathSegmentKindRules.js` `buildCurvedPath`（`segmentKindsOf` は `changedSegmentIndexes` が使い、`buildCurvedPath` が使うのは `segmentSpecsOf` なので「区間の指定（`segmentSpecsOf`）」と書いた）
+    *   `12-340` → `js/shapes/PathSegmentKindRules.js` `changedSegmentIndexes`
+    *   `12-526` → `js/shapes/PathVertexRules.js` `planVertexRemoval`
+    *   `12-528` → `js/shapes/PathVertexRules.js` `planVertexRemoval`
+    *   `12-529` → `js/shapes/PathVertexRules.js` `buildRemovedPath`
+    *   `12-533` → `js/shapes/PathVertexRules.js` `findNearestSegmentLocation`
+    *   `12-539` → `js/shapes/PathVertexRules.js` `先頭`（3行目に足した。3行に収まった）
+    *   `12-541` → `js/shapes/PathVertexRules.js` `先頭`（`12-539` と同じ3行目）
+    *   `12-543` → `js/shapes/PathVertexRules.js` `outlineSourceOf`（実コードは `planVertexInsertion` も `type` の判定を持つので、「`switch`と `planVertexInsertion`・`planVertexRemoval` の `type` の判定を直す」と書いた）
+    *   `12-545` → `js/shapes/PathVertexRules.js` `findNearestSegmentLocation`（`Curve.hitTest` が101個の点であることを `Curve.js` で確かめた）
+    *   `12-1106` → `js/shapes/PathVertexRules.js` `planVertexInsertion`
+    *   `A1-860` → `js/shapes/PathSegmentKindRules.js` `planSegmentKindSwitch`（`A3-3577` と同じ1文）
+    *   `A1-877` → `js/shapes/PathSegmentKindRules.js` `planSegmentKindSwitch`（この関数の入力が選んだ点だけで、区間を直接指す入力などを持たないという形で書いた。UIにハンドルなどが無いこと自体は担うのが `js/shapes/` の外。5章へ）
+    *   `A2-136` → `js/shapes/PathVertexRules.js` `planVertexRemoval`（`12-526` と同じ文）
+    *   `A2-138` → `js/shapes/PathVertexRules.js` `buildRemovedPath`（`12-529` と同じ文。「閉じるには点が3つ以上要る」は `CLOSED_MIN_POINT_COUNT = 3` で確かめた）
+    *   `A2-192` → `js/shapes/PathVertexRules.js` `planVertexRemoval`（`Path.fromJSON` の検証で、点の数・区間の数・`corners` の要素数を確かめた）
+    *   `A3-3577` → `js/shapes/PathSegmentKindRules.js` `planSegmentKindSwitch`
+    *   `A3-3582` → `js/shapes/PathSegmentKindRules.js` `buildCurvedPath`
+    *   `A3-3584` → `js/shapes/PathSegmentKindRules.js` `buildCurvedPath`（`computeSmoothSegmentControls` の式で `Q0 = 2A − M`・`Q3 = B` と1/3・2/3を確かめた）
+    *   `A3-3585` → `js/shapes/PathSegmentKindRules.js` `buildCurvedPath`
+    *   `A3-5166` → 書かなかった（理由：`12-545` と同じ事実。`12-545` に書いた（`js/shapes/PathVertexRules.js` `findNearestSegmentLocation`）。距離を測るのはそこで、`planVertexInsertion` はその結果を使うだけ）
+    *   経緯：無し（直す経緯の行は無い）
+    *   確認：コード差分なし（確認コマンドの出力は空）。空行の `+`・`-` は無し。`git diff --name-only` は `js/shapes/PathVertexRules.js`・`js/shapes/PathSegmentKindRules.js` のみ（RES更新前）。`node --test` 4457件全件合格。先頭の責務定義は本文3行以内（どちらも3行）。新しい関数・引数は無く、`@param`・`@returns` の欠けなし。
+    *   確かめた事実：`planVertexRemoval` の結果の `Path` は、開いた線で点2つ以上・閉じた形で3点以上・区間数・`corners` の数が `Path.fromJSON` の条件に合う。`rect` の隣り合う2点（`0`と`3` の組を含む）は残る辺を持つ開いた線、向かい合う2点は `run` をつないだ1区間になる。
 
 ### タスク8: `Path`・`Ellipse`（図形クラス）
 *   **作業内容** :
@@ -513,3 +538,4 @@
 *   タスク6（`A3-1209`）：「閉じたパスを開く専用のボタン・キーは無い」は `PathSplitRules` が担う事実ではないため書かなかった。担うのは UI 側（`js/palette/OptionBarSplitGroup.js`・`js/main.js` など `js/shapes/` の外）。後のサブフェイズへの申し送り。
 *   タスク6：`A3-5542` は表の移し先（`planSplitAtVertices`）でなく、`12-577` と同じ事実として `pieceToPath` にだけ書いた。「結合で閉じ直す」は資料の `J` キーを、キー名でなく操作の言い方にした（キーの割り当ては `js/shapes/` の外のため）。
 
+*   タスク7：`A1-877`（引っ張る点のハンドル・区間をクリックして選ぶ仕組み・引きながらの切り替えが無いこと）はUIの有無で、担うのは `js/shapes/` の外（パレット・編集のファイル）。`planSegmentKindSwitch` には入力が選んだ点だけであることだけを書いた。後のサブフェイズへの申し送り。`12-543` の「`planVertexRemoval` の分岐」は、実コードでは `planVertexInsertion` も `type` の判定を持つので両方を挙げた（資料の記述より1つ多い）。`12-541`・`12-539` は先頭の責務定義の3行目に足した（3行に収まる）。`A3-5166` は `12-545` と同じ事実のため `planVertexInsertion` には書かなかった。目視推奨：`buildCurvedPath` の JSDoc の長さ。
