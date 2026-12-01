@@ -315,7 +315,7 @@
   * **調査内容**:
     * 共通の手順に従う。66行（行数の記述。約5.7KB）・44行・46行は文の切れ目で分ける。
 
-* [ ] タスク29: `08_HistoryManager.md`〜`11_WindowManager.md`・`17_sprite_check.md`〜`22_RulerTickRules.md`
+* [x] タスク29: `08_HistoryManager.md`〜`11_WindowManager.md`・`17_sprite_check.md`〜`22_RulerTickRules.md`
   * **対象ファイル**（各ファイルの全行が調査対象。表はファイルごとに同名で作り、番号は各ファイル `<分冊の番号>-001` から）:
     * `./_doc/arch/08_HistoryManager.md` 全15行 → 表 `08_HistoryManager.md`
     * `./_doc/arch/09_DragTracker.md` 全5行 → 表 `09_DragTracker.md`
@@ -1037,7 +1037,30 @@
 * **推測・所見**: 推測：06-572（切り取りで変えられる空のフォルダは写して消える）は、`RemovalRules.js` の `splitUnit` のJSDocと `ClipboardController.js` の `#pickRemovable` のJSDocを合わせて読んだ結果で、「切り取り」の語そのものを使った一文は `RemovalRules.js` の先頭の責務定義（削除・切り取り・Alt+ドラッグの複製の共通の規則）にあるだけである。06-610（`EndpointSnapper` に旧名の照会が残る）は `EndpointSnapper.js` の先頭付近のJSDoc（通知の回数の記述）と各メソッドの存在から確かめた。表の「ほかの場所」には `PROJECT_ARCHITECTURE.md` の553〜565行付近（同じ話題の入口の段落）と、44行の `hasCtrlModifier` の記述に重なる `PROJECT_ARCHITECTURE.md:830`・`02_main.md:47`・`24_CanvasCursorTracker.md:3` を書いたが、これらは `Grep -o` で語を引いて行番号を確かめただけで、本文は読んでいない。重なりの解決（固定タスク）で本体側の行を読み直す必要がある。
 
 ### タスク29: `08_HistoryManager.md`〜`11_WindowManager.md`・`17_sprite_check.md`〜`22_RulerTickRules.md`
-（未実施）
+* **調査内容**: `08_HistoryManager.md`〜`11_WindowManager.md`・`17_sprite_check.md`〜`22_RulerTickRules.md` の10ファイル（全行）を、ファイルごとに表にした。表のファイルは `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/` の下の同名ファイル10個（`08_HistoryManager.md`・`09_DragTracker.md`・`10_ShapeFactory.md`・`11_WindowManager.md`・`17_sprite_check.md`・`18_PointHitRules.md`・`19_ToolRules.md`・`20_DisplayState.md`・`21_GridSpacingRules.md`・`22_RulerTickRules.md`）。項目の数は合計217（08：32、09：13、10：26、11：11、17：43、18：32、19：17、20：20、21：14、22：9）。統括の検査スクリプトは10表とも `OK`。
+  * 行き先ごとの件数（合計）：`消す:ソース` 127、`消す:経緯` 49、`移す:JSDoc` 21、`移す:先頭` 15、`残す:1章` 2、`残す:2章` 2、`残す:3章` 1、`保留` 0、`消す:重なる` 0。
+  * 表ごと：08（`消す:ソース`24・`消す:経緯`4・`移す:JSDoc`4）、09（8・3・`移す:JSDoc`2）、10（`消す:ソース`14・`消す:経緯`5・`移す:JSDoc`3・`移す:先頭`2・`残す:2章`1・`残す:1章`1）、11（4・4・`移す:先頭`2・`移す:JSDoc`1）、17（`消す:ソース`28・`消す:経緯`7・`移す:先頭`6・`残す:1章`1・`残す:3章`1）、18（`消す:ソース`14・`消す:経緯`11・`移す:JSDoc`5・`移す:先頭`2）、19（8・5・`移す:JSDoc`2・`移す:先頭`2）、20（11・5・`移す:JSDoc`4）、21（`消す:ソース`8・`消す:経緯`4・`移す:先頭`1・`残す:2章`1）、22（`消す:ソース`8・`消す:経緯`1）。
+  * 相違の件数：1（`08-018`）。
+  * 読んだソース：`js/core/HistoryManager.js`・`DragTracker.js`・`ShapeFactory.js`・`WindowManager.js`・`PointHitRules.js`・`ToolRules.js`・`DisplayState.js`・`GridSpacingRules.js`・`RulerTickRules.js`・`InputModes.js`・`InputTracker.js`（関連部分）・`ItemAttributeRules.js`・`CompoundPathRules.js`・`VertexHandleRules.js`、`js/check/SpriteCheckPage.js`・`SpriteCheckCanvas.js`・`SpriteCheckInspector.js`、`js/io/SpriteSerializer.js`・`DocumentSerializer.js`、`js/edit/SnapshotAdapter.js`・`NudgeEditor.js`・`ShapeInserter.js`（関連部分）、`js/shapes/PathJoinRules.js`、`js/wiring/ItemListRowDrag.js`・`SidePanelWiring.js`・`DisplayWiring.js`・`ItemListWiring.js`、`js/main.js`（関連部分）、`sprite-check.html`、`index.html`（`.float-window` の部分）、`test/core/*` と `test/check/SpriteCheckInspector.test.js` の先頭。
+* **事実（実コードの記述）**:
+  * `HistoryManager.commitEdit` の `groupKey` を渡す呼び出しは `js/edit/NudgeEditor.js:120` の1か所だけ（資料の「`NudgeEditor` だけ」は合っている）。`beginEdit`/`commitEdit` を呼ぶファイルは `js/` 内で `core/InputTracker.js`・`edit/` の `CompoundPathEditor`・`EndpointSnapper`・`GroupEditor`・`ItemRenameEditor`・`ItemStateEditor`・`NudgeEditor`・`PathCornerEditor`・`PathJoiner`・`PathSplitEditor`・`PathVertexEditor`・`ShapeAlignEditor`・`ShapeInserter`・`ShapeOrderEditor`・`ShapeStyleEditor`・`TransformInputEditor`・`main.js`（`grep "commitEdit("` で確認）。
+  * `core/DragTracker.js` のクラスのJSDocは使う側を「`InputTracker` と `ItemListRowDrag` の2つ」と書くが、`wiring/SidePanelWiring.js:46` も `new DragTracker(...)` を持つ（使う側は3つ）。
+  * `core/VertexHandleRules.js` は `InputModes.js` だけを import、`core/CompoundPathRules.js` は `ItemTreeRules.js`・`ItemStateRules.js` だけを import（`PointHitRules.js` を import しない）。
+  * `core/InputModes.js` の先頭は「import・DOM・判定を持たない」とだけ書き、`node --test` で import できることやDOMを足すとテストが壊れることは書かない。
+  * `js/io/SpriteSerializer.js` の `checkFormat` は版1〜5を受理（JSDoc）。書き出し形式の版 `SPRITE_FORMAT_VERSION`・作業データの版 `CURRENT_DOCUMENT_VERSION` はともに5。
+  * `sprite-check.html` の先頭は `<!DOCTYPE html>` で、責務を書いたコメントは無い。
+* **判断に迷った点**:
+  * `08_HistoryManager.md` 12行目の呼び出し元ごとの説明は中身ごとに行を分けた（`08-026`〜`08-032`）。`ShapeOrderEditor.apply`（`ShapeOrderEditor.js:73`）・`ShapeStyleEditor` の色の欄（`ShapeStyleEditor.js:44-46`）・`ShapeAlignEditor.apply` の鍵なし（`ShapeAlignEditor.js:79`）・`ShapeInserter`（`ShapeInserter.js:3`・`101`）・`main.js` の `?dev` の復元（`main.js:1167`）は `消す:ソース`、`CompoundPathEditor` の鍵なしは `commitEdit()` を引数なしで呼ぶコード（`CompoundPathEditor.js:53`）で `消す:ソース`、「`compound` を含むため取り消し1回で戻る」はソースに無いので `移す:JSDoc`（`CompoundPathEditor.toggle`、`08-030`）。
+  * `21_GridSpacingRules.md` の5行目「同じ関数を3か所が使う（間隔の規則を二重に書かない）」を、2章（責務の持ち主）の候補とするか、先頭の責務定義（「グリッド・定規・ステータスバーで共有」）で足りるとするか決められなかったが、グリッド・定規・ステータスバーが同じ間隔の規則を共有し二重に書くと食い違う概念で、持ち主を `js/core/GridSpacingRules.js` `computeGridSpacing` と言えるので `残す:2章`（`21-010`）にした。
+  * `10_ShapeFactory.md` の「種別一覧の正本は `SHAPE_REGISTRY`、他モジュールは自前で列挙しない」は、2章の定義（どのファイルにも書けてしまい、1か所に置かないと壊れる）に当たるとして `残す:2章`（`10-009`）にした。
+  * 「テスト全体の置き方」に当たるかどうか：`17_sprite_check.md` の「`SpriteCheckPage`・`SpriteCheckCanvas` は自動テストの対象外」は、判定の基準18の「描画・配線（DOM など）はテストを置かない」に当たるとして `残す:3章`（`17-040`）にした。「（テストプレイで確かめる）」は別行（`17-043`、`消す:経緯`）に分けた。`09_DragTracker.md` の「`window` 購読に依存するためテストは置かない」は、テストファイルが無く先頭の移し先も無いので `DragTracker` クラスのJSDoc（`移す:JSDoc`）にした。
+  * `17_sprite_check.md` 8行目「公開：なし」は、`SpriteCheckPage` のクラスのJSDocが「公開は起動（`start`）のみ」と書くのでクラスの公開メソッドはある。資料の「公開」はモジュールの export のことと読み、相違にしなかった（`消す:ソース`、コード）。
+  * `17_sprite_check.md` の依存の記述（check/ は check/内と io/ の `SpriteSerializer` のみ import、ほかから import されない）は `残す:1章`（`17-002`）にした。この文の中の「`SpriteSerializer` の import を通じて読み込まれるモジュール」は別の行（`消す:ソース`、コード）に分けた。
+  * `17_sprite_check.md` の「ブラウザでの開き方」（ローカルサーバー経由のChromium系で成功を確認済み・`file://` は未確認）は、確認結果の記録なので `消す:経緯` にした（`file://` の可否という注意書きとしての価値が残るかは設計側の判断に委ねる）。
+  * `sprite-check.html` にはファイル先頭の責務定義が無いので、`移す:先頭` の移し先を `sprite-check.html`（先頭に責務を書くコメントを足す）とした。
+* **推測・所見**:
+  * （推測）`08_HistoryManager.md` 12行目の呼び出し元の一覧（`08-018`）は、Phase ごとに足されてきた結果として一覧が古くなっている。呼び出し元の一覧は、各呼び出し元のコード（`EditRecorder` の注入）から読めるので `消す:ソース`（コード）にした。
+  * `core/` の規則系のファイル（`GridSpacingRules`・`RulerTickRules`・`ToolRules`・`DisplayState`）の先頭の責務定義とJSDocは、「公開」「契約」「読むもの」「知らないこと」をほぼ網羅しており、これらの分冊の大半の行は `消す:ソース` になった。ソースに無い部分は「置き場所の理由」「注意」の行に集中している。
 
 ### タスク30: `12_shapes.md` 前半
 （未実施）
@@ -1158,6 +1181,7 @@
 * **07-111（07_KeyboardShortcuts.md:15）**：修飾キー付きの `Esc` を `#handleKeyDown` を通して確かめる自動テストは無い → `test/core/KeyboardShortcuts.keydown.test.js:188` の `it('行のドラッグ中のEscは、修飾キーなし・Shift・Alt・Ctrlのどれでもcancelを1回呼び…')` が確かめている。
 * **07-148（07_KeyboardShortcuts.md:21）**：`#handleKeyDown` を通した修飾キー付きの `Esc` は今はテストが無い → 同上（`test/core/KeyboardShortcuts.keydown.test.js:188`）。
 * **07-152（07_KeyboardShortcuts.md:22）**：メニュー項目の右に出すキーの表記を `test/core/KeyboardShortcuts.menu.test.js` が対応表と突き合わせる → 突き合わせるのは `test/core/MenuItemRules.test.js`（先頭に「表示するキーと対応表の突き合わせは、偽のdocumentを置いたKeyboardShortcutsのkeydownで行い」とある。`js/core/KeyboardShortcuts.js` の `SHORTCUT_BINDINGS` の JSDoc も `MenuItemRules.test.js` と書く）。`KeyboardShortcuts.menu.test.js` は `menuKeyGate`（手順2b）を検証する。
+* **08-018（08_HistoryManager.md:12）**：`beginEdit`/`commitEdit` の呼び出し元として `InputTracker`・`GroupEditor`・`main.js`・`ShapeInserter`・`PathJoiner`・`EndpointSnapper`・`ShapeStyleEditor`・`ShapeOrderEditor`・`NudgeEditor`・`ShapeAlignEditor`・`CompoundPathEditor` を挙げる → 実コードの呼び出し元はこのほかに `ItemRenameEditor`・`ItemStateEditor`・`PathCornerEditor`・`PathSplitEditor`・`PathVertexEditor`・`TransformInputEditor` も含む（`js/edit/ItemRenameEditor.js`・`ItemStateEditor.js`・`PathCornerEditor.js`・`PathSplitEditor.js`・`PathVertexEditor.js`・`TransformInputEditor.js` の `commitEdit(` の呼び出し）。資料の一覧は不完全。
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
@@ -1263,3 +1287,10 @@
 * （タスク26）`04-051` は `drawCompoundPath` の JSDoc へ移す行。`evenodd` の穴・アンチエイリアスの見た目はテストプレイで確かめる範囲、という記述は `js/core/CompoundPathRenderer.js` に無い。
 * （タスク26）`07-027` は、重なり順の4つの action に分ける理由（`core/` が `edit/` の `ShapeOrderOperation` を知らない）を `SHORTCUT_BINDINGS` のコメントへ移す行。反転の2つの理由は同じコメントにすでにあり、`07-093` が `07_KeyboardShortcuts.md:4` を「ほかの場所」に持つので、重なり解決のときに2行を組にして扱う。
 * （タスク26）`05-002`（変換式は `ViewTransform` にのみ実装）は本体 `PROJECT_ARCHITECTURE.md:782` と同じ事実。本体側が `残す:2章` なら重なりは本体の行を残す側にする。
+* （タスク29）`09_DragTracker.md` 4行目（`09-009`）：資料は `DragTracker` の使う側を3つ（`InputTracker`・`ItemListRowDrag`・`SidePanelWiring`）と書く。`js/core/DragTracker.js` のクラスのJSDocは2つ（`InputTracker` と `ItemListRowDrag`）としか書かないので、`移す:JSDoc` の作業でクラスのJSDocに `SidePanelWiring` を足すこと。
+* （タスク29）`21_GridSpacingRules.md` 5行目（`21-010`）は `残す:2章`（持ち主は `js/core/GridSpacingRules.js` `computeGridSpacing`）。本体2章の行（`PROJECT_ARCHITECTURE.md:782`）との重なりは固定タスク51で突き合わせること。
+* （タスク29）`17-021`（資料「公開：なし」）の「公開」の語義が資料とソースで食い違う：資料はモジュールの export が無いこと（`DOMContentLoaded` で自分で起動し `window` へ代入しない）を指すが、`js/check/SpriteCheckPage.js:57` の JSDoc は「公開は起動（`start`）のみ」と書く（`export` 文は無い）。`消す:ソース`（コード）のままにしたが、ソースへ移す作業で語義をそろえるか設計側で判断すること。
+* （タスク29）`17_sprite_check.md` の `移す:先頭` の移し先に `sprite-check.html` を挙げた（`17-007`・`17-009`）。HTML には先頭の責務定義のコメントが無いので、ソースへ移す作業で先頭に責務を書くコメントを足すこと。
+* （タスク29）`10_ShapeFactory.md` の `10-009`（種別一覧の正本は `SHAPE_REGISTRY`）を `残す:2章`、`10-025`（`shapes/` から `core/` への import が無い向き）を `残す:1章` にした。本体の2章・1章の行（`PROJECT_ARCHITECTURE.md:399` 周辺ほか）との重なりは固定タスク51で突き合わせること。
+* （タスク29）`17_sprite_check.md` の `17-002`（check/ の import の向き）は `残す:1章` にした。本体の同じ事実は `PROJECT_ARCHITECTURE.md:381`・`385` にあり、重なりは固定タスク51で解決すること。
+* （タスク29）`19_ToolRules.md` の `19-012`（`InputModes.js` が import も DOM も持たず `node --test` で import できること）は `js/core/InputModes.js` の先頭へ `移す:先頭`。先頭は3行以内なので、書き足すときに収まるか確かめること。
