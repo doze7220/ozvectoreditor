@@ -231,7 +231,7 @@
         *   直す経緯（要件3）：なし。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク8: 複合パスの規則と当たり分類（`CompoundPathRules`・`PointHitRules`）（22行）
+*   [x] タスク8: 複合パスの規則と当たり分類（`CompoundPathRules`・`PointHitRules`）（22行）
     *   **対象ファイル** :
         *   `./js/core/CompoundPathRules.js` :（更新・コメントのみ）
         *   `./js/core/PointHitRules.js` :（更新・コメントのみ）
@@ -725,7 +725,32 @@
 
 ### タスク8: 複合パスの規則と当たり分類（`CompoundPathRules`・`PointHitRules`）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/CompoundPathRules.js`・`PointHitRules.js` のコメントだけを変更。要件4のコマンドの出力は空、`git diff --name-only` は上の2ファイル（本RESを除く）のみ、`node --test` は全件合格（4457件、失敗0）。行末コメントの書き換えは無い。先頭の責務定義は3行以内（`CompoundPathRules` は1行足して3行、`PointHitRules` は変えず）。
+    *   書いた先（22行）：
+    *   `14-1152` → 書かなかった（理由：`js/edit/CompoundPathEditor.js` が担う。5章へ）
+    *   `18-009` → `js/core/PointHitRules.js` `classifyPointHit`（`isSelected` の `@param`）
+    *   `18-010` → `js/core/PointHitRules.js` `classifyPointHit`（表の移し先：先頭。先頭の3行に収まらないため）
+    *   `18-019` → `js/core/CompoundPathRules.js` `hitTestCompoundFill`
+    *   `18-020` → `js/core/PointHitRules.js` `classifyPointHit`
+    *   `18-022` → `js/core/PointHitRules.js` `classifyPointHit`（表の移し先：先頭。先頭の3行に収まらないため）
+    *   `18-024` → `js/core/PointHitRules.js` `classifyPointHit`
+    *   `18-027` → `js/core/PointHitRules.js` `findHandleHit`
+    *   `63-018` → `js/core/CompoundPathRules.js` `listCompoundPaths`
+    *   `69-005` → `js/core/CompoundPathRules.js` `listCompoundPaths`
+    *   `69-010` → `js/core/CompoundPathRules.js` `isInsideCompoundFill`
+    *   `69-026` → `js/core/CompoundPathRules.js` `hitTestCompoundFill`
+    *   `69-029` → `js/core/CompoundPathRules.js` import文の後ろの `/* */` ブロック（表の移し先：先頭。先頭の3行に収まらないため）
+    *   `69-032` → `js/core/CompoundPathRules.js` import文の後ろの `/* */` ブロック（表の移し先：先頭。同上）
+    *   `69-034` → `js/core/CompoundPathRules.js` import文の後ろの `/* */` ブロック（表の移し先：先頭。同上）
+    *   `69-037` → `js/core/CompoundPathRules.js` `hitTestCompoundFill`（曲線が100分割の多角形であることも括弧書きで書いた）
+    *   `69-039` → `js/core/CompoundPathRules.js` `listCompoundPaths`
+    *   `A1-943` → `js/core/CompoundPathRules.js` `buildDrawUnits`
+    *   `A1-1057` → `js/core/CompoundPathRules.js` import文の後ろの `/* */` ブロック（`69-034` と同じ事実。1文だけ書いた）
+    *   `A3-056` → `js/core/PointHitRules.js` `findBodyHit`
+    *   `A3-2763` → `js/core/PointHitRules.js` `classifyPointHit`
+    *   `A3-5605` → `js/core/CompoundPathRules.js` 先頭
+    *   経緯：`js/core/PointHitRules.js` `classifyPointHit`「省略時は空＝今までと同じ」→「省略時は空」に直した
+    *   監査修正：`js/core/PointHitRules.js` の `isSelected` の `@param` と頂点のハンドルの当たりのJSDocの2行を、「〜のままだが」「〜なっても残す」をやめて今の決まりを述べる文に言い換えた
 
 ### タスク9: 外枠の拡大縮小と回転（`ScaleHandleRules`・`RotationRules`）
 *   **作業内容** :
@@ -776,6 +801,7 @@
     *   (未記入)
 
 ## 5. 懸念事項・要確認ポイント
+* タスク8：`14-1152`（`js/edit/CompoundPathEditor.js` が担う）。`js/core/CompoundPathRules.js` に書く分は無い（ロック中かの判定は呼び出し側）。
 * 表で `相違` の印がある対象の行は3行（`03-107`・`43-046`・`A1-1017`）。実コードの事実を書き、担当タスクでここに「表の番号・資料の記述・実コードの事実（`ファイル:行`）」を挙げる。
 * 移し先の主が `js/core/` の外の対象の行は4行（`01-132`・`13-604`・`14-1152`・`A3-4591`）。`js/core/` に書く分が無ければ、担当タスクでここに「表の番号・担うファイル・理由」を挙げる（後のサブフェイズへの申し送り）。
 * `js/core/` の中で対象の行が無く、経緯の語句も見つからなかったファイル（`GroupCommandRules.js`・`ListScrollRules.js`・`RulerTickRules.js`・`ViewTransform.js`）は、どのタスクでも変えない。

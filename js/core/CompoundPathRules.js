@@ -1,9 +1,18 @@
 /**
  * 責務：複合パスのフォルダの規則（属性の読み書き・効いている複合パスの中身と一番下の図形・描く単位・塗られた所の判定・スタイルの反映先への読み替え）。
+ * 図形は`isInsideOutline`・`isFillable`と共通プロパティのスタイル3つだけを読み、種別の分岐を持たない。
  * 状態を持たずDOMに触れない。importは ItemTreeRules・ItemStateRules のみ。
  */
 import { ITEM_KIND, listShapeItems } from './ItemTreeRules.js';
 import { listItemStates } from './ItemStateRules.js';
+
+/*
+ * 読まないもの・知らないもの・置き場所の理由。
+ * 図形種別の分岐・固有のプロパティ名・図形のid・表示とロックの値そのものを読まない（表示・ロックは`ItemStateRules`の状態の`hidden`・`editable`だけを読む）。
+ * DOM・`VectorModel`・描き方（`CompoundPathRenderer`・`CanvasManager`）・操作モード・選択・履歴・作業データ形式を知らない。
+ * `core/`に置くのは、描画・当たり判定・スタイル・書き出しの4か所が使うため。`io/`は`core/`をimportできるが`edit/`をimportできず、
+ * `shapes/`はアイテム（フォルダ・表示）を知らない。表示の判定は`ItemStateRules`だけが持つので、その結果を使える層である`core/`の状態を持たない規則に置いた。
+ */
 
 /** @typedef {import('./ItemTreeRules.js').Item} Item */
 
@@ -128,7 +137,9 @@ export function collectCompoundGroupIds(items) {
 
 /**
  * 効いている複合パス（上のフォルダのどれも複合パスでないもの）を前順で返す。
- * 中の図形は見えている（隠れていない）子孫の図形で、内側の複合パスは外側に入る。
+ * 中の図形は見えている（隠れていない）子孫の図形で、中のフォルダ・内側の複合パスの中も含み、描画順に並ぶ。
+ * ロックされた図形も中の図形に入る（隠れている図形だけが除かれる）。
+ * 外側の複合パスの中にある内側の複合パスのフォルダの`compound`の値は保たれるが、効かない（内側は単独の複合パスとして返さない）。
  * 中の図形が1つも無い複合パスは返さない。引数は書き換えない。
  * @param {Item[]} items - アイテムの入れ子
  * @returns {CompoundPath[]} 効いている複合パス
@@ -185,6 +196,7 @@ export function mapCompoundsByShape(compoundPaths) {
 /**
  * 見えている図形の並び（描画順）から描く単位の並びを作る。
  * 複合パスに入っていない図形は1つずつの単位、複合パスは最初に出会った位置に1つの単位、2回目以降の中の図形は飛ばす。
+ * 描く単位を作るだけで、図形どうしの合体・型抜きなどの形の計算は無い。
  * @param {Object[]} shapes - 見えている図形（描画順）
  * @param {CompoundPath[]} compoundPaths - `listCompoundPaths`の結果
  * @returns {DrawUnit[]} 描く単位（描画順）
@@ -227,6 +239,7 @@ export function findCompoundOf(compoundPaths, shape) {
 
 /**
  * 点が複合パスの塗られた所（スタイルの`fillColor`が文字列で、中の図形の輪郭の内側の数が奇数）かを判定する。
+ * 穴は、塗りがあり、中の図形の`isInsideOutline`が真の数が偶数の所（偶数奇数規則）で、塗られた所に入らない。
  * @param {CompoundPath} compound - 複合パス
  * @param {number} x - X座標
  * @param {number} y - Y座標
@@ -247,6 +260,9 @@ export function isInsideCompoundFill(compound, x, y) {
 
 /**
  * 点が複合パスの塗られた所で、かつその図形が点を自分の輪郭で囲むかを判定する。
+ * スタイルの`fillColor`が文字列でない（`null`）なら、塗られた所が無いので当たらない。塗りの有無はここ（スタイルの`fillColor`）で判断する。
+ * 穴では当たらない。中の図形自身の`hitTestFill`は使わない。
+ * 呼ぶたびに、中の図形すべての`isInsideOutline`（曲線は100分割の多角形）を毎回調べる。
  * @param {CompoundPath} compound - 複合パス
  * @param {Object} shape - 中の図形
  * @param {number} x - X座標

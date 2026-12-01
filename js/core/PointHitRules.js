@@ -22,6 +22,8 @@ import { mapCompoundsByShape, hitTestCompoundFill } from './CompoundPathRules.js
  * `shape.hitTestHandle`を呼び、ハンドル名が返り、かつそれが頂点のハンドル（`isVertexHandle`）である最初の図形とハンドル名を返す。
  * 頂点でないハンドル名は当たりにせず、打ち切らずに次（奥）の図形へ進む（手前の頂点でないハンドルが奥の頂点を隠さないため）。
  * 頂点どうしが重なるときは手前の図形が優先される（`CanvasManager`が頂点のハンドルを図形配列の順にまとめて描くため、重なり順と一致する）。
+ * 頂点のハンドル名だけに絞り込むこの`isVertexHandle`の判定は、「当たるのは頂点だけ」を保証する規則の側の唯一の箇所である。
+ * この絞り込みは図形クラスの`hitTestHandle`の返す名前に頼らない（頂点でない名前を返す偽の図形を使うテストで固定している）。
  * `shapes`は読むだけで書き換えず、`isSelected`は呼ぶだけ。
  * @param {Array<{id: string, hitTestHandle: function(number, number, number): (string|null), getVertexHandleNames: function(): string[]}>} shapes - 図形の配列（描画順。後ろが手前）
  * @param {function(string): boolean} isSelected - 選択集合に含まれるかの照会
@@ -53,6 +55,7 @@ function findHandleHit(shapes, isSelected, x, y, tolerance) {
  *    `includeFill`が偽のとき、塗った内側は空白として扱い、手前の塗った図形に隠れていた奥の図形の輪郭が選ばれる。
  *    複合パスの中の図形の塗った内側は、`hitTestFill`ではなく`hitTestCompoundFill(複合パス, 図形, x, y)`で判定する（穴は当たらない）。
  * 図形種別の分岐・`isFillable()`・`fillColor`の読み取りは持たず、`hitTest`・`hitTestFill`のポリモーフィック呼び出しと複合パスの規則の呼び出しのみで判定する。
+ * 塗られていない図形は`hitTestFill`が当たらないので、輪郭の当たりだけで選ばれる。
  * `shapes`は読むだけで書き換えず、`isSelected`は呼ぶだけ。
  * @param {Array<{id: string, hitTest: function(number, number, number): boolean, hitTestFill: function(number, number): boolean}>} shapes - 図形の配列（描画順。後ろが手前）
  * @param {function(string): boolean} isSelected - 選択集合に含まれるかの照会
@@ -90,12 +93,22 @@ function findBodyHit(shapes, isSelected, x, y, tolerance, includeFill, compoundB
  * 指定した点の当たり分類を行う。`handle`と`bodyId`は独立に求める（ハンドルが当たっても`bodyId`を求める）。
  * 規則：頂点のハンドル（選択集合・手前優先。頂点でないハンドルは当たりにしない）→ 本体（選択集合の図形の輪郭・手前優先 → 手前から輪郭、または`includeFill`が真のときの塗った内側）。
  * `includeFill`が偽のとき塗った内側は空白になる（ハンドルと選択集合の図形の輪郭の優先は変わらない）。
- * 複合パス（`compoundPaths`。省略時は空＝今までと同じ）の中の図形の塗った内側は、複合パス全体の`evenodd`の塗られた所で、かつその図形が点を囲むときだけ当たる（穴は後ろの図形へ素通り）。
+ * 複合パス（`compoundPaths`。省略時は空）の中の図形の塗った内側は、複合パス全体の`evenodd`の塗られた所で、かつその図形が点を囲むときだけ当たる（穴は後ろの図形へ素通り）。
+ * 複合パスの塗られた所は複合パスの中の図形（ロックされた図形も含む）で決まるので、点を囲む図形がロックされていても塗られた所は変わらない。
+ * その場合は、その奥で点を囲む変えられる中の図形へ進み、無ければ複合パスの後ろの図形へ進む。
  * `includeHandles`が偽のときは`findHandleHit`を呼ばず`handle`を常にnullにする（`bodyId`・`includeFill`の意味は変わらない）。
  * 渡された図形だけを見る（変えられる図形かどうかの判定は持たない）。使う図形のメンバーは`id`・`hitTestHandle`・`getVertexHandleNames`・`hitTest`・`hitTestFill`のみ。
  * `shapes`は読むだけで書き換えず、`isSelected`は呼ぶだけ。例外を投げない（図形が契約を満たす前提）。
+ * 規則を置く場所：入力状態・カーソル・ホバーは`InputTracker`に残り、この規則だけをここに分けている。`InputTracker.js`は`DragTracker`・DOMに依存し、
+ * ソースを書き換えないテストでは非公開メソッドを確かめられないので、規則を`node --test`で直接確かめるために置く。
+ * importは`VertexHandleRules`の`isVertexHandle`と、`CompoundPathRules`の`mapCompoundsByShape`・`hitTestCompoundFill`のみ。
+ * `VertexHandleRules`・`CompoundPathRules`はこのファイルをimportしないので循環しない。
+ * 守る決まり：
+ * ・ハンドルの優先順位（図形配列の後ろ＝前面優先）は`CanvasManager`のハンドル描画順と一致させる。
+ * ・当たり分類の規則を変えるときはこのファイルだけを変え、`InputTracker`の押下・クリックの分岐の表（`bodyId`が選択集合の内か外かで押下の振る舞いが決まる）と食い違わせない。
+ * ・頂点の選択を足す・変えるときは、`includeHandles`と`findHandleHit`の絞り込み・`VertexHandleRules`・`CursorShapeRules`の3か所の整合を保つ。
  * @param {Array<Object>} shapes - 図形の配列（描画順。後ろが手前。`model.getEditableShapes()`の戻り値＝隠れてもロックされてもいない図形だけ。隠れた・ロックされた図形は渡されないので素通りになる）
- * @param {function(string): boolean} isSelected - 選択集合に含まれるかの照会
+ * @param {function(string): boolean} isSelected - 選択集合に含まれるかの照会（変えられない図形も含めて答える。渡される`shapes`に変えられない図形は無いので、結果は変わらない）
  * @param {number} x - 判定する点のX座標（ワールド座標）
  * @param {number} y - 判定する点のY座標（ワールド座標）
  * @param {number} tolerance - 輪郭・ハンドルの当たりの許容誤差（ワールドの長さ）
