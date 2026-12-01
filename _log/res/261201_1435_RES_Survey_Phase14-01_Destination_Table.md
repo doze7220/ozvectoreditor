@@ -471,7 +471,7 @@
   * **調査内容**:
     * 共通の手順に従う。
 
-* [ ] タスク50: `69_CompoundPathRules.md`〜`75_MenuBarWiring.md`
+* [x] タスク50: `69_CompoundPathRules.md`〜`75_MenuBarWiring.md`
   * **対象ファイル**（各ファイルの全行が調査対象。表はファイルごとに同名で作り、番号は各ファイル `<分冊の番号>-001` から）:
     * `./_doc/arch/69_CompoundPathRules.md`（全15行）・`70_CompoundPathRenderer.md`（全9行）・`71_SidePanelLayoutRules.md`（全12行）・`72_SidePanelWiring.md`（全15行）・`73_MenuBarRules.md`（全10行）・`74_MenuItemRules.md`（全12行）・`75_MenuBarWiring.md`（全14行）
     * 各分冊と同名の `js/core/`・`js/wiring/` のファイルと、各分冊が述べているファイル :（先頭・JSDocを閲覧）
@@ -1339,7 +1339,38 @@
 （未実施）
 
 ### タスク50: `69_CompoundPathRules.md`〜`75_MenuBarWiring.md`
-（未実施）
+* **調査内容**: 表のファイル7つを `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/` に作成した（資料の全行を載せた。検査スクリプトは7つとも `OK`）。
+    * `69_CompoundPathRules.md`（資料1〜15行）：42項目。消す:ソース28・消す:経緯3・移す:JSDoc6・移す:先頭3・残す:2章2。
+    * `70_CompoundPathRenderer.md`（資料1〜9行）：19項目。消す:ソース11・消す:経緯3・移す:JSDoc3・移す:先頭1・残す:3章1。
+    * `71_SidePanelLayoutRules.md`（資料1〜12行）：23項目。消す:ソース19・消す:経緯2・移す:JSDoc1・移す:先頭1。
+    * `72_SidePanelWiring.md`（資料1〜15行）：37項目。消す:ソース24・消す:経緯4・移す:JSDoc3・移す:先頭1・残す:1章4・残す:3章1。
+    * `73_MenuBarRules.md`（資料1〜10行）：12項目。消す:ソース10・消す:経緯1・移す:先頭1。
+    * `74_MenuItemRules.md`（資料1〜12行）：16項目。消す:ソース14・消す:経緯1・移す:先頭1。
+    * `75_MenuBarWiring.md`（資料1〜14行）：27項目。消す:ソース19・消す:経緯1・移す:JSDoc3・移す:先頭1・残す:1章2・残す:3章1。
+    * 合計176項目（消す:ソース125・消す:経緯15・移す:JSDoc16・移す:先頭9・残す:1章6・残す:2章2・残す:3章3・保留0）。相違は0件。
+    * 読んだソース：`js/core/CompoundPathRules.js`・`CompoundPathRenderer.js`・`SidePanelLayoutRules.js`・`MenuBarRules.js`・`MenuItemRules.js`・`KeyboardShortcuts.js`（関連部分）・`CanvasManager.js`（関連部分）・`VectorModel.js`（`setGroupCompound`・`getCompoundPaths`）・`ItemAttributeRules.js`・`DocumentSerializer.js`（`compound` の読み書き）・`PointHitRules.js`（関連部分）・`DragTracker.js`（先頭・typedef）、`js/wiring/SidePanelWiring.js`・`MenuBarWiring.js`・`ItemListWiring.js`（import・`ResizeObserver`）・`ItemListRowDrag.js`（import）、`js/palette/SidePanelColumn.js`・`MenuBar.js`（先頭・クラスのJSDoc）、`js/edit/ShapeStyleEditor.js`（JSDoc）、`js/main.js`（`// 7.18.`・`// 8.`・`// 8.1.` 付近）、`index.html`（`.side-panel-column`・`--canvas-list-initial-rows`）、`test/` の対応するテスト10ファイルの先頭。
+* **事実（実コードの記述）**:
+    * 各ファイルの先頭の責務定義（3行以内）は、資料の1行目の責務と一致する。
+    * 資料の「公開」「使う側」「import」「読むもの」は、export・import の並び（コード）と各関数の JSDoc にそのまま書いてある。
+    * `MENU_DEFINITIONS` は `node` で実測して4メニュー・34項目（資料の記述と一致）。
+    * `js/main.js` の `shortcutActions.isDragging` は `inputTracker.isDragging() || itemListWiring.isRowDragging() || sidePanelWiring.isDragging()`、`isCancelableDrag` には `sidePanelWiring` を含まない。
+    * `wiring/` 内の import は `ItemListWiring → ItemListRowDrag` の1件だけ（`DisplayWiring`・`ToolIconWiring`・`SidePanelWiring`・`MenuBarWiring` は `wiring/` を import しない）。
+    * `compound` の値を読むのは `CompoundPathRules.isCompoundGroup`、`ItemAttributeRules`（不備の補い）、`DocumentSerializer`（読み書き・版4→5の変換）で、資料の例外と一致する。
+* **判断に迷った点**:
+    * 69-013・69-015（「`compound` の値を意味として読むのはここだけ」「キーを書くのはここだけ」）：2章の定義（どこにでも書けてしまいそうで、1か所に置かないと壊れる概念）に当たるとみて `残す:2章` にした。本体2章の402行にも同じ概念がある。
+    * 69-021（「図形→複合パスの引き方の計算はこの関数だけ」）：持ち主が `mapCompoundsByShape` 1つに決まっていて、JSDoc に同じ記述があるため `消す:ソース` にした（2章の概念とはしなかった）。
+    * 74-007（「キャンバスの管理のロックの1か所共有」）：`isCanvasManageLocked` の JSDoc に同じ記述があるため `消す:ソース` にした（2章の概念とはしなかった）。
+    * 75-022（「`wiring/` が注入で受け取る `core/` の状態の照会のメソッドの範囲」）：メソッド単位の記述で1章の範囲外。`MenuBarWiringOptions` の typedef に同じ照会の記述があるため `消す:ソース` にした（本体1章383行は「ほかの場所」に残す）。
+    * 75-003（持つ値）：ソースにあるのは「保存しない・履歴に入れない」まで。「作業データ・`VectorModel`・`HistoryManager`・`DisplayState`・ブラウザの保存先に入れない」の列挙はソースに無いため、75-028 に分けて `移す:JSDoc`（`MenuBarWiring` クラスの JSDoc「■ 状態」）にした。
+    * 72-022・72-024・72-025・75-014・72-028・75-017（`wiring/` 内の import・生成の例外、他のフォルダから `wiring/` を import しない）：本体1章（383・385行）にある import の向き・例外のファイル名なので `残す:1章` にした。
+    * 「置き場所の理由」の各行（69-034・70-015・71-020・72-031・73-010・74-013・75-020）：ファイル単位の理由で、ソースのファイル先頭に無いため `移す:先頭` にした。先頭の責務定義は3行以内の制約があり、69 は追記が3件あるため3行に収まらない可能性がある。
+    * 69-029・69-032（図形種別の分岐を読まない・知らないことの一覧）：先頭への追記が2件あり3行に収まらない可能性がある。
+    * 69-038（「中の図形が極端に多い複合パスで重くなるかは確かめていない」）：確認の状況の記録とみて `消す:経緯` にした。
+    * 73-012・74-016（「件数は`16_test.md`」）：件数の記録への参照とみて `消す:経緯` にした。
+    * 71-021（2枚のパネルの数値例）：テストファイルにある配分の値（`[349, 338]` など）と同じなので `消す:ソース`（テスト）にした。
+* **推測・所見**:
+    * 推測：`移す:JSDoc` 15件の多くは「〜を知らない・〜しない」の記述。移し先の関数の JSDoc に追記するか、先頭に収めるかは、書き込み時の行数で決まる。
+    * 所見：資料の記述はすべて実コードと一致し、相違は見つからなかった。
 
 ### タスク51: 重なりの解決
 （未実施）
@@ -1587,3 +1618,6 @@
 * （タスク44）24-012・25-006・25-011・26-004・26-013・30-006・31-005・32-029・33-022 は他の分冊・本体と同じ事実を述べる（「ほかの場所」に記載）。固定タスクの重なり解決で組を確かめること。
 * （タスク48）57-005 は「唯一」が偽のため、移し先の `itemIdOf` の説明に「唯一」と書かない。`VectorModel.js:977`・`ItemAttributeRules.js:136` の2か所が `itemIdOf` を使わない例外として残る事実は57-032（`消す:ソース`（コード））に分けた。持ち主の外にある例外なので、設計側が `itemIdOf` への置き換えの要否に注意する。
 * （タスク48）`移す:先頭` の5行（54-023・55-023・56-025・57-028・59-004）は、移し先の先頭の責務定義がすでに2〜3行あり、憲法の3行以内に収めるか、JSDocへ回すかを、移す作業で決める必要がある。
+* （タスク50）69-013・69-015 は `残す:2章` とした（持ち主は `js/core/CompoundPathRules.js` の `isCompoundGroup`・`setCompound`）。本体2章402行の同じ概念との重なりを、固定タスク51で扱う。
+* （タスク50）`移す:先頭` の追記は、69（29・32・34の3件）、70〜75 は各1件。ファイル先頭の責務定義は3行以内なので、書き込みの作業では、追記が3行に収まらないものを `移す:JSDoc` へ振り替える判断が要る。
+* （タスク50）72-036・75-026・70-016 は `残す:3章`（テスト全体の約束：描画・配線はテストを置かない）。本体の938行にも同じ約束がある。
