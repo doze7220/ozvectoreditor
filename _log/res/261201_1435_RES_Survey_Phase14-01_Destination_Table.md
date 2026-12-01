@@ -394,7 +394,7 @@
   * **調査内容**:
     * 共通の手順に従う。作業データ形式の版を上げるときの手順の記述は、判定の基準（複数のファイルに書き足す手順）に照らす。
 
-* [ ] タスク39: `16_test.md` (a)（test/の責務・実行方法・書き方の決まり・既存のテストファイル〜Phase 07-05の件数）
+* [x] タスク39: `16_test.md` (a)（test/の責務・実行方法・書き方の決まり・既存のテストファイル〜Phase 07-05の件数）
   * **対象ファイル**:
     * `./_doc/arch/16_test.md` 1〜68行 :（調査対象）→ 表 `16_test_a.md`（番号 `16-001` から）
     * 範囲が述べている `test/` のファイル :（先頭のコメントを閲覧）
@@ -1187,7 +1187,10 @@
 （未実施）
 
 ### タスク39: `16_test.md` (a)
-（未実施）
+* **調査内容**: `./_doc/arch/16_test.md` 1〜68行を調べ、表 `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/16_test_a.md`（番号 `16-001`〜`16-147`、項目 147 件）を作った。行き先ごとの件数：`残す:1章` 2、`残す:3章` 16、`消す:ソース` 64、`消す:経緯` 59、`移す:先頭` 4、`移す:JSDoc` 0、`保留` 2（16-008・16-036 の見出し行）。相違は 3 件。読んだソース：`test/` 配下の全 184 ファイルの先頭のコメント（head）、`test/io/CodeExporter.assembly.test.js`（node:fs の import と `t.after` の `rmSync`）、`test/palette/CanvasPalette.test.js`・`test/core/MenuItemRules.test.js`（globalThis の置き方）、`test/io/FileContentReader.test.js`（`withSource`）、`js/io/SpriteSerializer.js`（版 5）。`globalThis`・node: 以外の import・`package.json` の有無・test/edit の VectorModel を import するファイル数・`test/` 以下のテスト以外の `.js`・Node の版を実際に調べた。検査スクリプトは `OK`。
+* **事実（実コードの記述）**: `package.json` は無い。`node --version` は v24.15.0。`test/` 以下の `.js` は全 184 ファイルすべてが `*.test.js`。`node:` 以外の import は無く、`node:fs`・`node:os`・`node:path`・`node:url` を使うのは `test/io/CodeExporter.assembly.test.js` だけ（`t.after` で `rmSync`）。`globalThis` を置くのは `KeyboardShortcuts.keydown/group/menu`・`MenuItemRules`・`CanvasPalette` の 5 ファイルで、`CodeExporter.test.js` は `globalThis.__pwned` を読むだけ。`core/VectorModel.js` を import する `test/edit/*.test.js` は 54 ファイル。各テストファイルの先頭に「責務:」の JSDoc がある。
+* **判断に迷った点**: (1) 16_test.md の「既存のテストファイルと検証範囲」の各箇条は、先頭のコメントがその検証範囲の要約を述べており、ケースの細目はテストの `it` 名・assert（コード）にあるので `消す:ソース` とした（`it` 名を1件ずつ照合してはいない）。(2) `download*` はテストしない・`SpriteCheckPage`・`SpriteCheckCanvas` は対象外、の2文は先頭のコメントに無いため、テスト全体の約束ではなく各ファイルの範囲として `移す:先頭` にした（判定の基準 18 の「今は〜のテストが無い」の `消す:経緯` とどちらもあり得る）。(3) 件数の記録・Phase の新設記録・テストできない箇所の一覧（50・60・67 行）はまとめて `消す:経緯`（判定の基準 18）にした。テスト全体の総論は 16_test.md の別の行（タスク40以降の範囲）にあるかもしれない。
+* **推測・所見**: 8 行の `CanvasPalette.test.js` の `document` の中身の細目（既定の `createDocumentFragment` など）は先頭のコメントに無いが、テストコードにあるので `消す:ソース`（コード）とした。
 
 ### タスク40: `16_test.md` (b)
 * **調査内容**: `./_doc/arch/16_test.md` 69〜165行（Phase 08-01〜Phase 09-02bの新設・追加・件数の記録）を、表 `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/16_test_b.md`（番号 `16-501`〜`16-698`）に載せた。項目は198件。行き先ごとの件数は `消す:経緯` 120・`消す:ソース` 75・`移す:先頭` 2・`残す:3章` 1（`保留` は0）。相違は0件。読んだソースは、範囲が述べている `test/` の各テストファイル（`test/core/`・`test/edit/`・`test/shapes/`・`test/io/` の約40ファイルの先頭の責務定義と、必要なケース名・補助関数）と `js/core/FocusKeyYieldRules.js`・`js/core/KeyboardShortcuts.js`・`js/wiring/DisplayWiring.js` の先頭。統括の検査スクリプトは `OK`。
@@ -1289,6 +1292,9 @@
 * **12-046（12_shapes.md:4）**：共通モジュールを import するのは shapes/ の図形クラスのみ → 図形クラス以外の `js/shapes/PathVertexRules.js:16` も `import { cubicBezierPoint } from './ShapeGeometry.js';` で ShapeGeometry を import している（ほかに `js/core/RotationRules.js:7` が `applyAffineTransformToPoint` を import）。正しい事実は各ファイルの import 文にあるので、基準13により行き先は `消す:ソース`（根拠は `js/shapes/PathVertexRules.js`・`js/core/RotationRules.js`・`js/core/ShapeFactory.js` の import 文（コード））。PathVertexRules の import は別行12-349で `消す:ソース`。
 * **14-025（14_edit.md:4）**：`PositionInputEditor` は `core/NudgeTargetRules`・`core/VertexHandleRules` と `edit/PositionInputRules` を import する → 実コードはこの3つに加えて `core/ReferencePointRules`（`DEFAULT_REFERENCE_POINT`・`resolveReferencePointPosition`）も import する（`js/edit/PositionInputEditor.js:6-9`。27行の記述には書いてある）。
 * **14-044（14_edit.md:4）**：`ShapeOrderEditor` は `edit/` 内の `./ShapeOrderRules.js` のみを import する → 実コードは `./ShapeOrderRules.js` に加えて `core/GroupTreeRules`・`core/GroupSelectionRules`・`core/ItemPlaceRules` を import する（`js/edit/ShapeOrderEditor.js:5-8`。同じ行の後半の記述とは合う）。
+* **16-023（16_test.md:10）**：実物の `VectorModel` を組み合わせるテストは「計55ファイル（`test/edit/*.test.js` の51ファイルと `test/core/` の4ファイル）」 → 実物の `core/VectorModel.js` を import する `test/edit/*.test.js` は 54 ファイル（`grep -l "core/VectorModel.js" test/edit/*.test.js`）で、`test/core/` の4ファイルと合わせて 58 ファイル。
+* **16-042（16_test.md:15）**：共通モジュールの関数そのものを直接テストするのは `isPointInPolygonNonzero`・`cubicBezierPoint`・`computeSmoothSegmentControls` だけ → `test/shapes/ShapeGeometry.test.js:2-3` の責務は `isPointInPolygonNonzero`・3次ベジェの点・曲線の区間の制御点・`applyAffineTransformToPoint` を検証し、`test/shapes/ShapeGeometry.evenodd.test.js:2-3` が `isPointInPolygonEvenOdd` を検証している。
+* **16-125（16_test.md:58）**：`EYEDROPPER_TOOL_ID` が `TOOL_IDS` の3番目 → `test/core/ToolRules.test.js:22-23` は「4番目に含まれる」・`TOOL_IDS[3]` を確かめ、並びは `select, vertex, pan, eyedropper, ...SHAPE_TYPES`（同:18-20）。
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
@@ -1426,3 +1432,6 @@
 * （タスク37）14-1139 と 14-1127 は、同じ事実（「スナップショットの `document` が表示・ロックの値／`compound` を含むため取り消しで戻る」）を、別のクラスで述べている。移す作業で、`SnapshotAdapter` の `capture` JSDoc に1か所だけ書くかを判断する。
 * （タスク40）72行の `FocusKeyYieldRules` の「`node --test` で関数を呼べない（Node.jsに無いDOM型を参照）・テストのためにソースを書き換えない」の部分を `移す:先頭` にした（移し先 `js/core/FocusKeyYieldRules.js`）。「テストのためにソースを書き換えない」は `残す:3章`（16-695）に分けた。109行の「`moveShapesBy` は観測しない」は `移す:先頭`（`test/edit/ShapeAlignEditor.test.js`、16-697）にした。
 * （タスク40）個々のテストケースの検証範囲の列挙は、テストのケース名に書いてあるものとして `消す:ソース` にした。後の作業で、ケース名とのずれが見つかった場合は `移す:先頭` へ直す。
+* （タスク39）16_test.md の「テストできない箇所」（50・60・67 行）は、Phase ごとの一覧とテストプレイの記録として `消す:経緯` にした。テスト全体の「描画・配線はテストを置かない」という総論（235 行の範囲）は別タスクで `残す:3章` になるはずなので、後の作業では重なりを見て 3 章に1行だけ残すこと。
+* （タスク39）`消す:ソース` の行は、先頭のコメントを根拠に、ケースの細目は各テストの `it` 名・assert（コード）にあるものとして付けた。ケース名を1件ずつ照合してはいないので、後の作業で必要なら照合すること。
+* （タスク39）`移す:先頭` の3行（`test/io/CodeExporter.test.js`・`test/io/DocumentFileIO.test.js`・`test/check/SpriteCheckInspector.test.js`）は、先頭のコメントが3行以内に収まるかを移す作業で確かめること。
