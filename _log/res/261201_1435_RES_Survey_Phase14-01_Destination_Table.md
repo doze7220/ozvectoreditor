@@ -401,7 +401,7 @@
   * **調査内容**:
     * 共通の手順に従う。テスト全体の実行方法・書き方の決まりは `残す:3章`、各テストファイルの検証範囲はそのテストファイルの先頭のコメント（`移す:先頭`）か `消す`、Phaseごとの新設・件数・書き換えの記録は `消す:経緯`（判定の基準）。
 
-* [ ] タスク40: `16_test.md` (b)（Phase 08-01〜Phase 09-02bの件数）
+* [x] タスク40: `16_test.md` (b)（Phase 08-01〜Phase 09-02bの件数）
   * **対象ファイル**:
     * `./_doc/arch/16_test.md` 69〜165行 :（調査対象）→ 表 `16_test_b.md`（番号 `16-501` から）
     * 範囲が述べている `test/` のファイル :（先頭のコメントを閲覧）
@@ -1190,7 +1190,10 @@
 （未実施）
 
 ### タスク40: `16_test.md` (b)
-（未実施）
+* **調査内容**: `./_doc/arch/16_test.md` 69〜165行（Phase 08-01〜Phase 09-02bの新設・追加・件数の記録）を、表 `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/16_test_b.md`（番号 `16-501`〜`16-698`）に載せた。項目は198件。行き先ごとの件数は `消す:経緯` 120・`消す:ソース` 75・`移す:先頭` 2・`残す:3章` 1（`保留` は0）。相違は0件。読んだソースは、範囲が述べている `test/` の各テストファイル（`test/core/`・`test/edit/`・`test/shapes/`・`test/io/` の約40ファイルの先頭の責務定義と、必要なケース名・補助関数）と `js/core/FocusKeyYieldRules.js`・`js/core/KeyboardShortcuts.js`・`js/wiring/DisplayWiring.js` の先頭。統括の検査スクリプトは `OK`。
+* **事実（実コードの記述）**: 各テストファイルの先頭の責務定義は1〜3行で、検証する対象を述べるだけであり、個々のケースの一覧は書いていない（例：`test/core/PressActionRules.test.js:1-3`、`test/edit/PositionInputEditor.test.js:1-5`）。個々のケースの内容はテストのケース名（`it`・`test` の文字列）にあり、`test/edit/PositionInputEditor.test.js:87` などのとおり資料の「テスト名の先頭の `A:`／`B:`」は実コードどおり。`test/core/KeyboardShortcuts.test.js` に `Proxy` の補助（11〜17行付近）がある。`test/shapes/PathSegmentKindRules.test.js:40-52` の `makeCurve` は `setVertex` で制御点を置く。`js/core/FocusKeyYieldRules.js:1-3` は「DOMの型は関数の中でだけ参照する」とだけ書き、`node --test` で関数を呼べない点は書いていない。`js/core/KeyboardShortcuts.js:13,118,125,236` は対応表の定数を「exportしない」とコメントで書く。`js/edit/PositionInputRules.js:5-6` は `StatusReadoutRules` を import する（テストが import するのは `PositionInputRules.js` だけ）。`test/edit/ShapeAlignEditor.test.js` に `moveShapesBy` の記述は無い。`test/shapes/EndpointSnapRules.test.js:429` に「作成途中の線が直線のパスなら今までどおり既存の端点を返す」のケースがある。
+* **判断に迷った点**: (1) 個々のテストケースの検証範囲の列挙は、テストのケース名にすべて載っているものとして `消す:ソース`（根拠はテストのケース名＝コード）にした。全ケース名を1件ずつ突き合わせてはいない。(2) 「テストできない箇所」の行は、基準18の「確認の状況の記録」として `消す:経緯` にした。ただし72行の `FocusKeyYieldRules` の「DOM型に依存し `node --test` で関数を呼べない」だけは、ソースに無い今の事実なので `移す:先頭`（`js/core/FocusKeyYieldRules.js`）にした。「テストのためにソースを書き換えない」はテスト全体の約束として別の行（16-695）で `残す:3章` にした。(3) 127〜129行・145行の当時の期待値（曲線のパスを結合の対象外とした、吸い付きの候補にしない等）は、09-01bで書き換えたと145行自身が記録しているため、相違にはせず `消す:経緯` にした（現行の `test/shapes/EndpointSnapRules.test.js:382`・`:397` は「候補にする」など逆の期待値）。
+* **推測・所見**: 事実ではなく推測：上の判断(1)のとおり、ケース名との突き合わせは代表のファイルでしか行っていない。16_test.md の69〜165行は、今の中身（テストが何を確かめるか）がほぼすべてテストのケース名にあり、資料に残す必要のある項目は無いと見られる（`残す:3章` の候補は、この範囲には無かった）。
 
 ### タスク41: `16_test.md` (c)
 （未実施）
@@ -1421,3 +1424,5 @@
 * （タスク35）`ShapeInserter` のクラスJSDoc（`ShapeInserter.js:38`）の「選択集合は選択モード以外では常に空」は、`VectorModel.addShapesWithNewIds` のJSDoc（選択モード・頂点の選択モード以外では常に空）より狭い。ソースへ移す作業で `ShapeInserter` を触るときは、どちらを正とするか確かめること。
 * （タスク37）「使う側・呼び出し元」の記述の行（14-1009・1040・1109・1120・1132・1143）は、クラスのJSDocへ移す前提にした。移す作業のとき、書く量が多いので、ソースに残すか消すかの方針を先に決めておく。
 * （タスク37）14-1139 と 14-1127 は、同じ事実（「スナップショットの `document` が表示・ロックの値／`compound` を含むため取り消しで戻る」）を、別のクラスで述べている。移す作業で、`SnapshotAdapter` の `capture` JSDoc に1か所だけ書くかを判断する。
+* （タスク40）72行の `FocusKeyYieldRules` の「`node --test` で関数を呼べない（Node.jsに無いDOM型を参照）・テストのためにソースを書き換えない」の部分を `移す:先頭` にした（移し先 `js/core/FocusKeyYieldRules.js`）。「テストのためにソースを書き換えない」は `残す:3章`（16-695）に分けた。109行の「`moveShapesBy` は観測しない」は `移す:先頭`（`test/edit/ShapeAlignEditor.test.js`、16-697）にした。
+* （タスク40）個々のテストケースの検証範囲の列挙は、テストのケース名に書いてあるものとして `消す:ソース` にした。後の作業で、ケース名とのずれが見つかった場合は `移す:先頭` へ直す。
