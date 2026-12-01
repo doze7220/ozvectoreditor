@@ -235,7 +235,7 @@
   * **調査内容**:
     * 共通の手順に従う。1038行（約4.3KB）ほか長い行は太字の小見出し・文の切れ目で分ける。
 
-* [ ] タスク18: 本体3章 28.図形の一覧（後半：フォルダの行〜メニューの「フォルダにまとめる」）・29.頂点の追加と削除
+* [x] タスク18: 本体3章 28.図形の一覧（後半：フォルダの行〜メニューの「フォルダにまとめる」）・29.頂点の追加と削除
   * **対象ファイル**:
     * `./PROJECT_ARCHITECTURE.md` 1042〜1067行 :（調査対象）→ 表 `PROJECT_ARCHITECTURE_3_k.md`（番号 `A3-5001` から）
     * 範囲が述べているソース :（先頭の責務定義・JSDocを閲覧）
@@ -819,7 +819,19 @@
   * 範囲の `移す:JSDoc` 30件のうち、1030行のフォーカスの扱い・1033行の編集欄の `renderの value に触れない` ・1037行の `⌘＋クリック` は、ソースのコメントに近い記述はあるが言い切った記述は無いと判断したもので、移し先は筆者の判断（推測）である。
 
 ### タスク18: 本体3章 28.図形の一覧（後半）・29.頂点の追加と削除
-（未実施）
+* **調査内容**: 本体3章 28.図形の一覧（後半：フォルダの行〜メニューの「フォルダにまとめる」）・29.頂点の追加と削除（`./PROJECT_ARCHITECTURE.md` 1042〜1067行）。表のファイルは `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/PROJECT_ARCHITECTURE_3_k.md`（番号 `A3-5001`〜`A3-5181`）。項目は181件。行き先ごとの件数は、`残す:3章` 5・`移す:JSDoc` 12・`消す:経緯` 56・`消す:ソース` 104・`保留` 4（`残す:冒頭`・`残す:1章`・`残す:2章`・`移す:先頭` は0）。相違は2件。検査スクリプトは `OK`。読んだソースは、`js/core/ItemRowRules.js`・`ItemListRules.js`・`GroupCommandRules.js`・`ListSelectionRules.js`・`ListDragRules.js`・`InsertTargetRules.js`・`GroupSelectionRules.js`・`GroupTreeRules.js`・`SoloVisibilityRules.js`・`ItemStateRules.js`・`VertexEditRules.js`・`VertexTargetRules.js`・`SelectionRules.js`・`HistoryManager.js`・`InputTracker.js`・`MenuItemRules.js`・`VectorModel.js`、`js/palette/ItemListPanel.js`、`js/wiring/ItemListWiring.js`・`ItemListRowDrag.js`・`MenuBarWiring.js`、`js/edit/GroupEditor.js`・`ItemStateEditor.js`・`ItemRenameEditor.js`・`ClipboardController.js`・`ShapeInserter.js`・`PathVertexEditor.js`・`SnapshotAdapter.js`・`CanvasLibrary.js`、`js/shapes/PathVertexRules.js`・`Path.js`・`PathJoinRules.js`、`js/main.js`、`index.html`、`test/shapes/PathVertexRules.insert.test.js`（先頭）。
+* **事実（実コードの記述）**:
+  * 28.の後半の大半は、`ItemRowRules`・`ItemListRules`・`ListSelectionRules`・`GroupCommandRules`・`SoloVisibilityRules`・`ItemListPanel`・`ItemListWiring`・`ItemStateEditor`・`GroupEditor`・`ClipboardController`・`ListDragRules`・`VectorModel` の先頭・JSDoc・コメントにすでに同じ中身が書いてあり、`消す:ソース` にした。
+  * 29.の大半は、`PathVertexEditor`（クラスJSDocに追加・削除の手順・依存の制約）・`PathVertexRules`（各関数のJSDoc）・`VertexEditRules`・`VertexTargetRules`・`InputTracker`（`handleDoubleClick`・`deleteSelectionOrVertices`・`canDeleteSelectionOrVertices` のJSDoc）にすでに書いてあり、`消す:ソース` にした。
+  * 経緯（Phase番号・件数・テストプレイの結果・「足した」「変えていない」「Phase 12-02で括った」ほか）は、1つの行・文に混ざっていた分を別の行に分けて `消す:経緯` にした。「確認の状況」の4つの段落（1050・1051・1053・1055・1057・1067）は、テスト件数の記録・テストプレイの結果の記録を `消す:経緯` に、「DOMのため自動テストの対象外」の記述を `残す:3章` に分けた。
+  * ソースに無い部分を `移す:JSDoc` にした12件：`ItemRowRules.resolveRowIndent`（「深さは行の並びだけで分かる」）、`SelectionRules.resolveUserClickSelection`（「キャンバスのクリックではフォルダごと選ばない」）、`VectorModel.setSelection`（一覧以外で選ぶ操作が折りたたんだフォルダを開く）・`VectorModel.addShapesWithNewIds`（インポートしたフォルダの折りたたみを保つ／貼り付け・複製で開く・開かない場合）、`ClipboardController.duplicateInPlaceWithinEdit`（複製したフォルダは自分のコピーに数えない）、`ItemListRowDrag.press`（三角の上から押して動かすと行のドラッグ）、`ItemListRules.isListLocked`（アイテムの `locked` とは別）、`PathVertexEditor.insertAt`（点を足した直後のカーソルの形。1060・1065の2行）、`InputTracker.handleDoubleClick`（`Ctrl` のダブルクリックの選択の動き）、`PathVertexRules.planVertexInsertion`（`curve` の `hitTest` が101個の点で測ることによる境目のずれ）。いずれも JSDoc を開いて、ソースに無いことを確かめた。
+* **判断に迷った点**:
+  * 「DOMのため自動テストの対象外で、判定は規則のファイルに出してある」（1050・1051・1053・1055・1067）は、プロジェクト全体のテスト範囲の約束と見て `残す:3章` にした。ファイル名の列挙が行ごとに違うため、後で1つにまとめる余地がある（「ほかの場所」で互いを結んだ）。
+  * 1048「一覧の削除はメニューの「削除」・`Delete`と同じ経路」は、一覧に削除のボタンが見当たらず、何を指すか決められないため `保留`。
+  * 1052(h)「`?dev`の復元で、違いが折りたたみだけのときは履歴に記録されず自動保存の契機にもならない」は、履歴に入らない理由は `HistoryManager.commitEdit`・`SnapshotAdapter` にあるが、自動保存の契機にならない点の置き場（`CanvasLibrary` か `main.js` の `onImport`）を決められず `保留`。
+  * 1042の節見出しと1049「やらないこと：1章「存在しないもの」…のとおり」は、資料の構成を述べる文のため `保留`（判定の基準15）。
+  * 1064(3) の「削除ボタン（🗑）」は、決定の文言を写した旨の注記ごと経緯として `消す:経緯` にした（A3-5151 が今の削除の入口を `消す:ソース` にした）。
+* **推測・所見**: 各項目の行き先は、実コードで確かめた事実だけを根拠にした。推測は「1052(b) の `Ctrl`+`A` 等の一覧のコマンドの列挙は `VectorModel.setSelection` の呼び出し側（`keepsCollapsed` を渡さない側）の事実であり、`setSelection` の JSDoc に書く」としたこと、「1052(f) 空のフォルダだけのコピー・切り取りは `ClipboardController.copy`・`cut` のJSDocの『フォルダの形のまま』に含まれる」と見たこと。
 
 ### タスク19: 本体3章 30.線の分割と区間の削除・31.複合パス
 （未実施）
@@ -973,6 +985,8 @@
 * **A3-3048（PROJECT_ARCHITECTURE.md:878）**：矢印キーの受理判定（`event.code` での一致・`Shift` の分かれ方・キーリピート・入力欄とドラッグ中の見送り・`preventDefault()` の有無）は `document`・`KeyboardEvent` に依存し `node --test` で確かめられない → `test/core/KeyboardShortcuts.keydown.test.js:1-3` は仮の `document` を `globalThis` に置いて `KeyboardShortcuts` の keydown ハンドラの受理判定を検証しており（反転キー Shift+H・Shift+V の一致・不一致・IME変換中、`:174-185` は行のドラッグ中に `ArrowLeft` を実行しないこと）、受理判定は `node --test` で確かめられる。ただし矢印キーの微調整（`nudgeSelection`）を直接検証するテストは確認できなかった。
 * **A3-3276（PROJECT_ARCHITECTURE.md:932）**：同じ線のもう一方の端点で終えると閉じる（頂点が3つ以上の開いたパスなら途中の点なしでも閉じる）。途中の点が要るのは頂点2つの線・今の曲線・弧は途中の点なしでは閉じない → `js/shapes/PathJoinRules.js:299-318`（`buildClosedPath`）は `chainOf` で読んだ頂点が3つ以上なら閉じ、弧は `chainSourceOf`（`:130`・`:162`）で頂点3つに読み替わるため途中の点なしで閉じる（`js/shapes/PathJoinRules.js:478-488` `planCloseOf` の JSDoc「弧も閉じたパスにする」）。途中の点が要るのは頂点2つの線・今の曲線のみ。同じ資料の916行（「同じ弧の両端の間を途中の点なしで引くと弧を閉じる」）とも食い違う。
 * **A3-4556（PROJECT_ARCHITECTURE.md:1029。ほかの場所 :382・385）**：「外枠は`ShapeExtentReader.getShapeBounds`＝線の太さを含む。`core/`は`io/`をimportできないため`wiring`が渡す」→ `ShapeExtentReader` は `js/edit/ShapeExtentReader.js` にあり、`io/` ではない。`js/wiring/ItemListWiring.js` の `#drawVisibleThumbnails` が `this.#shapeExtentReader.getShapeBounds(row.shape)` を `drawThumbnail`（`js/core/ThumbnailRenderer.js`）へ渡している。
+* **A3-5004（PROJECT_ARCHITECTURE.md:1043）**：行の項目を `{ id, kind, name, depth, ancestorIds, shape, shapeIds, groupIds, collapsed, isEmpty, visible, locked, hiddenByAncestor, lockedByAncestor, hidden }` と列挙し「末尾の5つはPhase 11-05」と書く → 実コードの `ItemRow` は `compound`（複合パスのフォルダか）も持つ（`js/core/ItemRowRules.js:11-31` の typedef）。`buildItemRows` は行に `compound: isCompoundGroup(item)` を入れる。
+* **A3-5010（PROJECT_ARCHITECTURE.md:1043）**：`resolveRowViews` が行ごとに決める項目を `{ id, kind, name, indent, collapsed, canToggle, selected, selectedInGroup, insertTarget, insertLine, hiddenMark, visible, locked, hiddenByAncestor, lockedByAncestor, hidden }` と列挙する → 実コードの `RowView` は `compound` も持つ（`js/core/ItemRowRules.js:34-53` の typedef と `resolveRowViews` の JSDoc「`compound`…行の値をそのまま渡す」）。
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
@@ -1036,3 +1050,8 @@
 * （タスク13）`移す:JSDoc` 20件のうち、`InputTracker`（クラスのJSDoc）への3件（A3-2541・2606・2630）は同じ内容（丸めを当てる範囲に既存の図形・読み込み・出力・貼り付け・複製を含まない）。移すときは1か所にまとめてよい。
 * （タスク17）番号が A3-4556 の行（1029行）は、行き先を `消す:ソース` にしたが、「`core/`は`io/`をimportできない」の部分は資料の記述が実コードと食い違う（正しくは `ShapeExtentReader` が `edit/` にある）。層の地図（1章）に同じ事実がある（PROJECT_ARCHITECTURE.md:382・385）ので、重なりの解決のとき `A3-4556` をそれらの行と突き合わせること。
 * （タスク17）1038行・1040行の行は、移し先を複数の関数・ファイルへ `・` でつないだ `消す:ソース` が多い。ソースへ移す作業では、新しく書く項目ではなく、すでにある JSDoc の確認だけで足りる。
+* （タスク18）`残す:3章` にした「DOMのため自動テストの対象外」の5行（A3-5048・5051・5068・5085・5180。1050・1051・1053・1055・1067行の分）は、ファイル名の列挙だけが違う同じ約束である。固定タスク51で1つにまとめるか、3章の書き方を決める必要がある（`保留` ではなく `残す:3章` にしたが、置き場は設計側の判断）。
+* （タスク18）1048「一覧の削除はメニューの「削除」・`Delete`と同じ経路」は、一覧のUIに削除の入口が見当たらず（`js/palette/ItemListPanel.js` に該当なし）、何を指すか決められず `保留`にした。資料の書き直しのとき、この文が今も必要か設計側で決める。
+* （タスク18）1052(h)「`?dev`の復元…自動保存の契機にならない」は、`js/edit/CanvasLibrary.js` のクラスJSDoc（契機は `historyManager.onChange` と `requestSave()`）に近い記述があるが、`?dev` の復元（`main.js` の `onImport`）に触れる文がソースに無く、置き場を決められず `保留`にした。
+* （タスク18）3章28.の1056（Phase 11-05）の「(4)CSS」は `index.html` の `<style>` のコメントと値に置き、`消す:ソース` にした。CSS はコメントが少ない（「開いた目」「閉じた目」などの1行コメントと `is-inherited` の説明のみ）ため、後の作業で `index.html` 側へ「不透明度 .4・点線」の説明を足すかを確かめること。
+* （タスク18）1064「発注者の決定」(3) と 1060・1061 の流れの記述は、今の削除の入口が `InputTracker.deleteLastLinePointOrSelection`（`KeyboardShortcuts` の `deleteSelection`）→ `deleteSelectionOrVertices` であることを前提に `消す:ソース` にした。3章18.（853〜860行付近の「発注者の決定」）側の判定と食い違わないよう、固定タスク51で「ほかの場所」を確かめること。
