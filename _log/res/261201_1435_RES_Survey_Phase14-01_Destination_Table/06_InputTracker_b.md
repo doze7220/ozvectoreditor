@@ -8,7 +8,7 @@
 | 06-501 | 44「**修飾キー**（Phase 07-04）」 | 修飾キーの項の見出しに付いたPhase番号 | 消す:経緯 | | | |
 | 06-502 | 44「モジュール関数`hasCtrlModifier(event)`」 | `hasCtrlModifier(event)`はモジュール関数で、`ctrlKey`か`metaKey`が真ならtrueを返す | 消す:ソース | `js/core/InputTracker.js` `hasCtrlModifier` | | |
 | 06-503 | 44「**Phase 07-05でexportした**」 | `hasCtrlModifier`をexportした時期 | 消す:経緯 | | | |
-| 06-504 | 44「**マウスのイベントの`Ctrl`（`⌘`を含む）の読み取りはこの関数に寄せ」 | マウスのイベントのCtrl（⌘を含む）の読み取りは`hasCtrlModifier`に寄せ、二重に書かない。`main.js`が`CanvasCursorTracker`へ注入する | 残す:2章 | `js/core/InputTracker.js` `hasCtrlModifier` | PROJECT_ARCHITECTURE.md:830・02_main.md:47・24_CanvasCursorTracker.md:3 | |
+| 06-504 | 44「**マウスのイベントの`Ctrl`（`⌘`を含む）の読み取りはこの関数に寄せ」 | マウスのイベントのCtrl（⌘を含む）の読み取りは`hasCtrlModifier`に寄せ、二重に書かない。`main.js`が`CanvasCursorTracker`へ注入する | 消す:重なる | A3-2556 | PROJECT_ARCHITECTURE.md:830・02_main.md:47・24_CanvasCursorTracker.md:3 |  |
 | 06-505 | 44「キーボードの`Ctrl`は`hasCtrlModifier`を使わず別に読む」 | キーボードのCtrlは`hasCtrlModifier`を使わず別に読む。`KeyboardShortcuts`は同じ式、`AltKeyGuard`は`ctrlKey`だけを見る | 消す:ソース | `js/core/KeyboardShortcuts.js` `findBinding`（コード。`ctrlKey`か`metaKey`の式）・`js/core/AltKeyGuard.js` `AltKeyGuard`（JSDoc。`event.ctrlKey`だけを見る） | PROJECT_ARCHITECTURE.md:830 | |
 | 06-506 | 44「修飾キーの読み取りは、規則の関数へ渡すこと」 | 修飾キーの読み取りは、規則の関数へ渡す・Altで複製を呼ぶか決める・Ctrlの間は吸い付きの照会を省く・Shiftで線の向きを限定するか決める・拡大縮小でShift/Alt/Ctrlを規則へ渡す・回転でShiftだけを規則へ渡すことにだけ使う | 消す:ソース | `js/core/InputTracker.js` `InputTracker`（先頭の責務定義とクラスのJSDoc。`#applyRotateUpdate`のJSDocに`snapToStep`） | | |
 | 06-507 | 44「Phase 10-02。`Alt`」 | 回転のShiftの読み取りを足したPhase | 消す:経緯 | | | |

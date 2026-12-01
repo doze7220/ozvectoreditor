@@ -19,7 +19,7 @@
 | 43-012 | 5「**`computeRotationCenter`**：引き始めの外枠の上の基準点」 | 回転の中心は引き始めの外枠の上の基準点（`resolveReferencePointPosition(frame.bounds, referencePoint)` を返すだけ）で、基準点を省く・null・名前でない値は外枠の中心 | 消す:ソース | `js/core/RotationRules.js` `computeRotationCenter` | 44_ReferencePointRules.md:3 |  |
 | 43-013 | 5「を返すだけ。Phase 10-03」 | 基準点の対応が Phase 10-03 という記録 | 消す:経緯 |  |  |  |
 | 43-014 | 5「（今までの値。式は」 | 基準点が名前でないときの中心が『今までの値』という過去との比較 | 消す:経緯 |  |  |  |
-| 43-015 | 5「式は`ScaleHandleRules.computeFrameCenter`」 | 中心の式は `ScaleHandleRules.computeFrameCenter` の1か所で、`ReferencePointRules` が呼ぶ | 残す:2章 | `js/core/ScaleHandleRules.js` `computeFrameCenter`（持ち主。ほかで中心の式を書かない） | 42_ScaleHandleRules.md:3「外枠の角の位置・中心の式を1か所にする」 |  |
+| 43-015 | 5「式は`ScaleHandleRules.computeFrameCenter`」 | 中心の式は `ScaleHandleRules.computeFrameCenter` の1か所で、`ReferencePointRules` が呼ぶ | 消す:重なる | A3-4028 | 42_ScaleHandleRules.md:3「外枠の角の位置・中心の式を1か所にする」 |  |
 | 43-016 | 5「`InputTracker`の`#beginRotateSelection`が第7引数の」 | `InputTracker` の `#beginRotateSelection` が入力の補助の `getReferencePoint()` の戻り値を検証せず `computeRotationCenter` の第2引数へ渡す | 消す:ソース | `js/core/InputTracker.js` `#beginRotateSelection`・コンストラクタの `inputAssist` の `getReferencePoint`（JSDoc） |  |  |
 | 43-017 | 5「基準点が中心ならドラッグの回転は今までと同じ」 | 基準点が中心なら回転が今までと同じという過去との比較 | 消す:経緯 |  |  |  |
 | 43-018 | 6「**`computeRotationAngle`**（回した角度を求める唯一の箇所）」 | `computeRotationAngle` は回した角度を求める唯一の箇所 | 消す:ソース | `js/core/RotationRules.js` `computeRotationAngle` |  |  |
@@ -30,7 +30,7 @@
 | 43-023 | 8「`main.js`の`renderCurrentState`がこれを通して」 | `main.js` の `renderCurrentState` が `resolveDisplayedScaleFrame` を通して `CanvasManager.render` の `scaleFrame` を作る | 消す:ソース | `js/main.js` `renderCurrentState` | 42_ScaleHandleRules.md:8 |  |
 | 43-024 | 9「importは`./ScaleHandleRules.js`の`SCALE_HANDLE_NAMES`」 | import は `ScaleHandleRules.js` の `SCALE_HANDLE_NAMES`・`hitTestScaleHandle`・`collectFrameCorners`、`ReferencePointRules.js` の `resolveReferencePointPosition`、`shapes/ShapeGeometry.js` の `applyAffineTransformToPoint` のみ | 消す:ソース | `js/core/RotationRules.js` import 文（コード）・先頭の責務定義 | PROJECT_ARCHITECTURE.md:50 |  |
 | 43-025 | 9「はimportしなくなった」 | `computeFrameCenter` は import しなくなったという過去との比較（Phase 10-03） | 消す:経緯 |  |  |  |
-| 43-026 | 9「**`import`文**。`core/`から`shapes/`を」 | `core/` から `shapes/` を `import` 文で import する例外のファイルは `core/ShapeFactory` と `core/RotationRules` | 残す:1章 |  | PROJECT_ARCHITECTURE.md:385 |  |
+| 43-026 | 9「**`import`文**。`core/`から`shapes/`を」 | `core/` から `shapes/` を `import` 文で import する例外のファイルは `core/ShapeFactory` と `core/RotationRules` | 消す:重なる | A1-1238 | PROJECT_ARCHITECTURE.md:385 |  |
 | 43-027 | 9「`AffineTransform`はJSDocの`import()`型参照でも」 | `AffineTransform` は JSDoc の `import()` 型参照でも参照する | 消す:ソース | `js/core/RotationRules.js` `toRotationTransform`・`rotateScaleFrame`（`@returns`・`@param`） |  |  |
 | 43-028 | 9「`ScaleHandleRules`・`ReferencePointRules`・`ShapeGeometry`は」 | `ScaleHandleRules`・`ReferencePointRules`・`ShapeGeometry` は `RotationRules` を import しないため循環しない（`RotationRules → ReferencePointRules → ScaleHandleRules`） | 消す:ソース | `js/core/ReferencePointRules.js`・`js/core/ScaleHandleRules.js`・`js/shapes/ShapeGeometry.js` import 文（コード） |  |  |
 | 43-029 | 10「**知らないこと**：DOM」 | DOM・図形・`VectorModel`・修飾キーの読み取り・座標のスナップを知らない（Shift は `snapToStep` の真偽値として受けるだけ。Alt・Ctrl は使わない） | 消す:ソース | `js/core/RotationRules.js` 先頭の責務定義・`RotationAngleInput`（typedef。`snapToStep`） |  |  |
@@ -44,7 +44,7 @@
 | 43-037 | 12「**置き場所の理由**：判定・計算を」 | `core/` の状態を持たない規則に置く理由（`node --test` で確かめるため。`InputTracker` は `DragTracker`・DOM に依存、`CanvasManager` は位置を引数で受けるだけ、`main.js` は判定・計算を持たない） | 移す:先頭 | `js/core/RotationRules.js` |  |  |
 | 43-038 | 12「へ足さず新しいファイルにした理由」 | `ScaleHandleRules` へ足さず新しいファイルにしたという作成時の判断の記録 | 消す:経緯 |  |  |  |
 | 43-039 | 12「`ScaleHandleRules`の責務定義は拡大縮小の規則で」 | `ScaleHandleRules` の責務は拡大縮小の規則で、回転の角度・カーソルの絵・回した外枠は別の責務 | 消す:ソース | `js/core/ScaleHandleRules.js`・`js/core/RotationRules.js` 先頭の責務定義 |  |  |
-| 43-040 | 12「外枠の角の位置・中心の式は`ScaleHandleRules`に1か所だけ持ち」 | 外枠の角の位置・中心の式は `ScaleHandleRules` の `collectFrameCorners`・`computeFrameCenter` に1か所だけ持ち、ここへ写さない | 残す:2章 | `js/core/ScaleHandleRules.js` `collectFrameCorners`・`computeFrameCenter`（持ち主。ほかで書かない） | 42_ScaleHandleRules.md:3「外枠の角の位置・中心の式を1か所にする」 |  |
+| 43-040 | 12「外枠の角の位置・中心の式は`ScaleHandleRules`に1か所だけ持ち」 | 外枠の角の位置・中心の式は `ScaleHandleRules` の `collectFrameCorners`・`computeFrameCenter` に1か所だけ持ち、ここへ写さない | 消す:重なる | A3-4028 | 42_ScaleHandleRules.md:3「外枠の角の位置・中心の式を1か所にする」 |  |
 | 43-041 | 12「`InputTracker`の再分離（状態の所有者設計）ではない」 | 『InputTracker の再分離ではない』という過去の設計との比較 | 消す:経緯 |  |  |  |
 | 43-042 | 13「**注意**：回転のカーソルの絵・ホットスポット・向きを変えるときは」 | 回転のカーソルの絵・ホットスポット・向きを変えるときは `resolveRotationCursor` の表だけを変える（`CursorShapeRules` は表を持たない） | 消す:ソース | `js/core/RotationRules.js` `resolveRotationCursor`・`js/core/CursorShapeRules.js` 先頭の責務定義 |  |  |
 | 43-043 | 13「回転にスナップを当てない」 | 回転にスナップを当てない | 消す:ソース | `js/core/RotationRules.js` `computeRotationAngle` |  |  |

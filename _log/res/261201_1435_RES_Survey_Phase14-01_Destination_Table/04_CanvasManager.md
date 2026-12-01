@@ -54,7 +54,7 @@
 | 04-047 | 5「は状態を持たず、複合パスの中身・」 | CanvasManager は状態を持たず、複合パスの中身・一番下の図形・スタイルの読み替えは知らない（`CompoundPathRules` が持つ） | 消す:ソース | `js/core/CanvasManager.js` `CanvasManager`（クラスの JSDoc）・`js/core/CompoundPathRules.js` 先頭の責務定義 |  |  |
 | 04-048 | 5「importは`CompoundPat」 | CanvasManager が import するのは `CompoundPathRules` の `buildDrawUnits`・`DRAW_UNIT_KIND` と `CompoundPathRenderer` の `drawCompoundPath` | 消す:ソース | `js/core/CanvasManager.js` import の並び（コード） |  |  |
 | 04-049 | 5「CompoundPath`を足した」 | import を足した記録 | 消す:経緯 |  |  |  |
-| 04-050 | 5「node --test`では確かめられず」 | `CanvasManager` はテストを置かない（描画は `node --test` で確かめない） | 残す:3章 |  |  |  |
+| 04-050 | 5「node --test`では確かめられず」 | `CanvasManager` はテストを置かない（描画は `node --test` で確かめない） | 消す:重なる | A3-3300 |  |  |
 | 04-051 | 5「evenodd`の穴・アンチエイリアスの」 | `evenodd` の穴・アンチエイリアスの見た目は自動テストで確かめられず、テストプレイで確かめる範囲 | 移す:JSDoc | `js/core/CompoundPathRenderer.js` `drawCompoundPath`（JSDoc に無い） |  |  |
 | 04-052 | 5「命令は`test/core/Compo」 | `drawCompoundPath` の命令（順・スタイル・何も描かない条件）は `test/core/CompoundPathRenderer.test.js` で確かめる | 消す:ソース | `test/core/CompoundPathRenderer.test.js` 先頭の責務定義 |  |  |
 | 04-053 | 6「**配色の組**：白・黒の2組（定数」 | 配色の組は白・黒の2組（定数 `COLOR_SCHEMES` は CanvasManager 内。背景・グリッドの細線/太線・軸線・原点マーク・アウトラインの線の色） | 消す:ソース | `js/core/CanvasManager.js` `COLOR_SCHEMES`・`ColorScheme`（JSDoc） |  |  |

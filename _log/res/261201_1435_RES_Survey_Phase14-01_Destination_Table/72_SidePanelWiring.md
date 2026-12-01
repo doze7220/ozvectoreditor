@@ -26,13 +26,13 @@
 | 72-019 | 8「**`Esc`で中断できるドラッグ（`isCancelableDrag」 | 境目のドラッグは `Esc` で中断できるドラッグ（`isCancelableDrag`）には含めず、`Esc` で中断せず、離すと終わる | 消す:ソース | `js/wiring/SidePanelWiring.js` `isDragging`（JSDoc）、`js/main.js` `shortcutActions.isCancelableDrag`（コード） |  |  |
 | 72-020 | 8「`ItemListWiring`へ注入している`isDragging`には加えない」 | `ItemListWiring` へ注入している `isDragging` には加えない | 消す:ソース | `js/main.js`（コード：`ItemListWiring` へ渡す `isDragging` は `inputTracker.isDragging()` のまま） |  |  |
 | 72-021 | 9「**`DragTracker`を自分で生成する理由**：」 | 境目専用のドラッグのセッションで、ほかのドラッグ（`InputTracker`・`wiring/ItemListRowDrag`）と共有しないため、`DragTracker` を自分で1つ生成し、`main.js` から注入しない。`DragTracker` は1度に1つのセッションしか持たず、座標の取得関数も生成時に決まる | 消す:ソース | `js/wiring/SidePanelWiring.js` `SidePanelWiring`（クラスのJSDoc） |  |  |
-| 72-022 | 9「`wiring/`が`core/`の状態を持つ部品を生成して持つ例外は」 | `wiring/` が `core/` の状態を持つ部品を生成して持つ例外は、`ItemListRowDrag` の `DragTracker` と、この配線の `DragTracker` の2つ | 残す:1章 |  | PROJECT_ARCHITECTURE.md:383・385 |  |
+| 72-022 | 9「`wiring/`が`core/`の状態を持つ部品を生成して持つ例外は」 | `wiring/` が `core/` の状態を持つ部品を生成して持つ例外は、`ItemListRowDrag` の `DragTracker` と、この配線の `DragTracker` の2つ | 消す:重なる | A1-1243 | PROJECT_ARCHITECTURE.md:383・385 |  |
 | 72-023 | 10「**import**：`core/DragTracker`」 | import は `core/DragTracker`・`core/SidePanelLayoutRules`（8つの関数）・`palette/SidePanelColumn` のみ | 消す:ソース | `js/wiring/SidePanelWiring.js` import の並び（コード） |  |  |
 | 72-024 | 10「`ItemListWiring`・`DisplayWiring`とは互いにimportしない」 | `ItemListWiring`・`DisplayWiring` とは互いに import しない | 残す:1章 |  | PROJECT_ARCHITECTURE.md:385 |  |
-| 72-025 | 10「`wiring/`内のimportは`ItemListWiring → ItemListRowDrag`の1件」 | `wiring/` 内の import は `ItemListWiring → ItemListRowDrag` の1件 | 残す:1章 |  | PROJECT_ARCHITECTURE.md:385 |  |
+| 72-025 | 10「`wiring/`内のimportは`ItemListWiring → ItemListRowDrag`の1件」 | `wiring/` 内の import は `ItemListWiring → ItemListRowDrag` の1件 | 消す:重なる | A1-1242 | PROJECT_ARCHITECTURE.md:385 |  |
 | 72-026 | 10「の1件のまま」 | `wiring/` 内の import の件数が1件のままで変わっていない（過去との比較） | 消す:経緯 |  |  |  |
 | 72-027 | 11「**使う側**：`main.js`だけ」 | 使う側は `main.js` だけ。`// 7.18.` で `new SidePanelWiring({ columnElement: document.getElementById('side-panel-column') })` を生成して保持し、`canvasFileOperations.onChange(() => sidePanelWiring.relayout())` の登録と、`// 8.` の `isDragging` の照会で使う | 消す:ソース | `js/main.js`（`// 7.18.` と `shortcutActions.isDragging`・コード・コメント） |  |  |
-| 72-028 | 11「`js/`の他のフォルダは`wiring/`をimportしない」 | `js/` の他のフォルダは `wiring/` を import しない | 残す:1章 |  | PROJECT_ARCHITECTURE.md:385 |  |
+| 72-028 | 11「`js/`の他のフォルダは`wiring/`をimportしない」 | `js/` の他のフォルダは `wiring/` を import しない | 消す:重なる | A1-1198 | PROJECT_ARCHITECTURE.md:385 |  |
 | 72-029 | 12「**知らないこと**：判定・計算」 | 判定・計算（`core/SidePanelLayoutRules`）・DOM（`palette/SidePanelColumn`）・パネルの中身を知らない | 消す:ソース | `js/wiring/SidePanelWiring.js` 先頭の責務定義（判定・計算は `core/SidePanelLayoutRules`、DOMは `palette/SidePanelColumn` が持つ） |  |  |
 | 72-030 | 12「`DisplayState`（表示の状態は購読しない。」 | `DisplayState`（表示の状態）は購読しない。`Tab` で隠している間の `resize` でも `relayout()` は実測できる。隠す・出すでは `relayout()` を呼ばず、`visibility: hidden` のため高さ・折りたたみ・スクロール位置はそのまま残る | 消す:ソース | `index.html` `.side-panel-column`（コメント：`Tab` で隠す間は `visibility: hidden`）、`js/wiring/SidePanelWiring.js`（コード：`DisplayState` を import せず購読しない） |  |  |
 | 72-031 | 13「**置き場所の理由**：購読（」 | 購読・DOMの取得・規則の結果の受け渡しと一時的な状態の保持を持つため、`core/` の規則にも、import を持たない `palette/` にも置けず、`main.js` は判定を持たない。`wiring/DisplayWiring`・`wiring/ItemListWiring` と同じく配線だけを持つ `wiring/` に置いた | 移す:先頭 | `js/wiring/SidePanelWiring.js` |  |  |
@@ -40,5 +40,6 @@
 | 72-033 | 14「(b)覚えている高さの初期値は生成時」 | (b)覚えている高さの初期値は生成時（`// 7.18.`。`canvasLibrary.start()` の前）のCSSだけの高さ。このとき知らせの欄は出ていない（`index.html` で `hidden`）。起動の後に知らせが出た場合は、パネルの高さは保ったまま一覧の部分が縮む | 移す:JSDoc | `js/wiring/SidePanelWiring.js` `constructor`（ソースにまだ無い部分：生成時は知らせの欄が出ていない。起動の後に知らせが出ても、パネルの高さは保ったまま一覧の部分が縮む） |  |  |
 | 72-034 | 14「(c)`ItemListWiring`は`ResizeObserver`で」 | (c)`ItemListWiring` は `ResizeObserver` で `#item-list-panel` の大きさの変化を購読し、新しく見えた行のサムネイルを描く。`SidePanelWiring` から `ItemListWiring` は呼ばない | 消す:ソース | `js/wiring/ItemListWiring.js`（コード：`ResizeObserver`）、`js/wiring/SidePanelWiring.js`（コード：`ItemListWiring` を import しない） |  |  |
 | 72-035 | 14「(d)境目のドラッグ中にキャンバスの上で」 | (d)境目のドラッグ中にキャンバスの上でほかのボタン（中ボタン等）を押したときの取り合いは止めない（通常の操作では起こりにくい） | 移す:JSDoc | `js/wiring/SidePanelWiring.js` `#handleSplitterPress`（ソースにまだ無い部分：中ボタン等を押したときの取り合いは止めない） |  |  |
-| 72-036 | 15「**テスト**：なし（DOMの取得と購読の配線。」 | DOMの取得と購読の配線にはテストを置かない。判定・計算は `core/SidePanelLayoutRules` のテストで確かめる | 残す:3章 |  | PROJECT_ARCHITECTURE.md:938 |  |
+| 72-036 | 15「**テスト**：なし（DOMの取得と購読の配線。」 | DOMの取得と購読の配線にはテストを置かない | 消す:重なる | A3-3300 | PROJECT_ARCHITECTURE.md:938 |  |
+| 72-038 | 15「**テスト**：なし（DOMの取得と購読の配線。」 | 判定・計算は `core/SidePanelLayoutRules` のテストで確かめる | 消す:ソース | `test/core/SidePanelLayoutRules.test.js` 先頭の責務コメント | PROJECT_ARCHITECTURE.md:938 |  |
 | 72-037 | 15「テストプレイで、起動直後の配分」 | テストプレイで、起動直後の配分・折りたたみ・境目のドラッグ・画面の高さの追従・知らせの欄が出たときの高さ・境目のドラッグ中に `Tab` が働かないことを確かめる（確認の状況） | 消す:経緯 |  |  |  |

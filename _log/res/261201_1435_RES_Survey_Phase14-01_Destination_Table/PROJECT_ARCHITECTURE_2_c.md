@@ -25,8 +25,8 @@
 | A2-1017 | 515「ストアはキャンバス記録と、」 | ストアはキャンバス記録と、最後に開いていたキャンバスの識別子を持つメタ情報の2つ。 | 消す:ソース | js/io/CanvasStorage.js `STORAGE_CONFIG` の JSDoc（canvasStoreName・metaStoreName・lastOpenedKey） | | |
 | A2-1018 | 516 | IndexedDB はオリジン単位のため、`file://`、ローカルサーバー経由、ポート番号が違う場合は別のキャンバス一覧になる。 | 移す:JSDoc | js/io/CanvasStorage.js `CanvasStorage` クラス JSDoc（ソースに記述が無い） | | |
 | A2-1019 | 517 | 複数タブで同時に開いた場合の整合は扱わない（後から書き込んだ側が残る）。 | 移す:JSDoc | js/io/CanvasStorage.js `CanvasStorage` クラス JSDoc（ソースに記述が無い。「他のタブが使用中」の警告はコード内にあるが、整合を扱わないことは書かれていない） | | |
-| A2-1020 | 518 | 図形の座標はすべてワールド座標。ビュー変換（表示倍率・オフセット）は図形データに含まれず表示専用で、`core/ViewTransform.js` が保持する。パン・ズームで図形データは書き換わらない。 | 残す:2章 | js/core/ViewTransform.js（ワールド座標⇔スクリーン座標の変換式を持つ唯一のクラス。他に重複させない） | PROJECT_ARCHITECTURE.md:375 | |
-| A2-1021 | 519 | 選択状態は `core/VectorModel.js` が保持する。 | 残す:2章 | js/core/VectorModel.js（選択集合・選んでいるフォルダ・頂点の選択・選択矩形・描き込む先） | _doc/arch/03_VectorModel.md:14 | |
+| A2-1020 | 518 | 図形の座標はすべてワールド座標。ビュー変換（表示倍率・オフセット）は図形データに含まれず表示専用で、`core/ViewTransform.js` が保持する。パン・ズームで図形データは書き換わらない。 | 残す:2章 | js/core/ViewTransform.js（ワールド座標⇔スクリーン座標の変換式を持つ唯一のクラス。他に重複させない）（重なる行の名前：`ViewTransform`・`screenToWorld`・`worldToScreen`） | PROJECT_ARCHITECTURE.md:375 |  |
+| A2-1021 | 519 | 選択状態は `core/VectorModel.js` が保持する。 | 残す:2章 | js/core/VectorModel.js（選択集合・選んでいるフォルダ・頂点の選択・選択矩形・描き込む先）（重なる行の名前：`VectorModel`・`setSelectedVertices`・`clearSelectedVertices`） | _doc/arch/03_VectorModel.md:14 |  |
 | A2-1022 | 520「**選択集合**：選択中の図形idの集合。」 | 選択集合は選択中の図形idの集合で、0個以上、常に現存図形のidのみを含む。 | 消す:ソース | js/core/VectorModel.js `#selectedIds` の JSDoc、`setSelection` の JSDoc | | |
 | A2-1023 | 520「選択モード・頂点の選択モード以外では空」 | 選択集合は、選択モード・頂点の選択モード以外では空（不変条件）。 | 消す:ソース | js/core/VectorModel.js `addShapesWithNewIds`・`replaceShape` の JSDoc（「選択集合は選択モード・頂点の選択モード以外では常に空という不変条件」） | | |
 | A2-1024 | 520「Phase 08-02aで」 | 不変条件を「選択モード以外では空」から広げたPhaseの記録。 | 消す:経緯 | | | |
@@ -72,7 +72,7 @@
 | A2-1064 | 527「（Phase 10-02。3章26.）」 | 項見出しに付いたPhase番号と3章への参照。 | 消す:経緯 | | | |
 | A2-1065 | 527「回転のドラッグ中の控え（`InputTracker`の`#rotateDrag`。」 | 回転のドラッグ中の控え（`InputTracker` の `#rotateDrag`：押した角・押下時の外枠・回転の中心・押した位置・押下時の図形のインスタンス・直前の丸めない角度・今の角度）だけが持ち、`#finishLeftDrag` で必ず `null` に戻る。 | 消す:ソース | js/core/InputTracker.js `#rotateDrag` の JSDoc（控えの項目）とクラス JSDoc（離す・中断では控えを消す） | | |
 | A2-1066 | 527「回した結果は図形の座標そのものに入る」 | 回した結果は図形の座標そのものに入り、回した角度は図形に残らない。 | 移す:JSDoc | js/core/InputTracker.js `#rotateDrag` のフィールド JSDoc（ソースに記述が無い。移し先を開いて確かめた範囲では「角度を図形に残さない」とは書かれていない） | | |
-| A2-1067 | 528「**基準点・比率の鍵**」 | 基準点・比率の鍵は `core/TransformInputSettings` だけが持つ（`{ referencePoint, aspectLocked }`。初期値は中心・外れている）。 | 残す:2章 | js/core/TransformInputSettings.js（基準点・縦横比の鍵の持ち主。`VectorModel` に持たせない） | PROJECT_ARCHITECTURE.md:1003,1006,1008 | |
+| A2-1067 | 528「**基準点・比率の鍵**」 | 基準点・比率の鍵は `core/TransformInputSettings` だけが持つ（`{ referencePoint, aspectLocked }`。初期値は中心・外れている）。 | 残す:2章 | js/core/TransformInputSettings.js（基準点・縦横比の鍵の持ち主。`VectorModel` に持たせない） | PROJECT_ARCHITECTURE.md:1003,1006,1008 |  |
 | A2-1068 | 528「**保存しない・履歴に入れない・作業データ・書き出しに入れない・`VectorModel`に持たせない**」 | 基準点・比率の鍵は保存しない・履歴に入れない・作業データ・書き出しに入れない・`VectorModel` に持たせない。キャンバスの切り替え・選択の変更・取り消し/やり直しでは触れず、ページを開き直すと初期値に戻る。 | 消す:ソース | js/core/TransformInputSettings.js クラス JSDoc（同記述） | | |
 | A2-1069 | 528「基準点は9つの名前だけを覚え、」 | 基準点は9つの名前だけを覚え、位置は毎回今の線を含まない外枠から求める（`ReferencePointRules`）。 | 消す:ソース | js/core/ReferencePointRules.js 先頭の責務定義（9か所の名前の定義と外枠の上の位置の唯一の求め方）、js/core/TransformInputSettings.js の `#referencePoint` の JSDoc | | |
 | A2-1070 | 528「（Phase 10-03。3章27.）」 | 項見出しに付いたPhase番号と3章への参照。 | 消す:経緯 | | | |
@@ -80,7 +80,7 @@
 | A2-1072 | 529「起点（範囲選択の始まりの行の図形id）は」 | `Shift`＋クリックの起点は履歴に入れない・作業データ・書き出し・`VectorModel` に入れない。 | 移す:JSDoc | `js/wiring/ItemListWiring.js` `ItemListWiring`（クラス JSDoc :40-41・`#anchorId` の JSDoc :75 に有るのは一時的な値で保存しないことまで。キャンバスの切り替えで忘れる処理は :167-170（コード・コメント）にある。履歴・作業データ・書き出し・`VectorModel` に入れないことは無い） |  |  |
 | A2-1073 | 529「（Phase 11-02。3章28.）」 | 項見出しに付いたPhase番号と3章への参照。 | 消す:経緯 | | | |
 | A2-1074 | 530「（Phase 11-03。Phase 11-04bで3つの形へ広げた。3章28.）」 | 項見出しに付いたPhase番号・「3つの形へ広げた」の経緯・3章への参照。 | 消す:経緯 | | | |
-| A2-1075 | 530「**描き込む先**」 | 描き込む先は次に入る図形・フォルダの場所（`above`・`inside`・`bottom` のいずれか、または `null`）。持ち主は `VectorModel` の `#insertTarget` だけで、決まり方は `InsertTargetRules.resolveNextInsertTarget` の1か所。 | 残す:2章 | js/core/VectorModel.js `#insertTarget`（持ち主）、js/core/InsertTargetRules.js `resolveNextInsertTarget`（決まり方） | _doc/arch/03_VectorModel.md:14,17・_doc/arch/54_InsertTargetRules.md:10 | |
+| A2-1075 | 530「**描き込む先**」 | 描き込む先は次に入る図形・フォルダの場所（`above`・`inside`・`bottom` のいずれか、または `null`）。持ち主は `VectorModel` の `#insertTarget` だけで、決まり方は `InsertTargetRules.resolveNextInsertTarget` の1か所。 | 残す:2章 | js/core/VectorModel.js `#insertTarget`（持ち主）、js/core/InsertTargetRules.js `resolveNextInsertTarget`（決まり方） | _doc/arch/03_VectorModel.md:14,17・_doc/arch/54_InsertTargetRules.md:10 |  |
 | A2-1076 | 530「次に入る図形・フォルダの**場所**」 | 場所は `{ kind, id }`（`above`＝行のすぐ上、`inside`＝フォルダの中の一番上、`bottom`＝フォルダの中の一番下。`id` が `null` ならいちばん外側）で `below` にはならず、`null` なら最前面（いちばん外側の末尾）。 | 消す:ソース | js/core/VectorModel.js `#insertTarget` の JSDoc、js/core/InsertTargetRules.js `InsertTarget` typedef | | |
 | A2-1077 | 530「（Phase 11-04bまでは図形のidだけの`#insertTargetId`。」 | Phase 11-04bまでの `#insertTargetId` と「図形のidだけの描き込む先はもう無い」という過去との比較。 | 消す:経緯 | | | |
 | A2-1078 | 530「で、保存しない・履歴に入れない・作業データ・書き出し・スナップショット」 | 描き込む先は保存しない・履歴に入れない・作業データ・書き出し・スナップショットに入れず、選択集合では表さない。 | 消す:ソース | js/core/VectorModel.js `#insertTarget` の JSDoc（保存せず履歴の対象外）、クラス JSDoc | | |

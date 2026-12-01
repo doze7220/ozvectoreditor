@@ -213,7 +213,7 @@
 | 14-206 | 34「拡大縮小・回転の変換の式を写さない」 | 拡大縮小・回転の変換の式を写さない | 消す:ソース | `js/edit/TransformInputRules.js` 先頭の責務 |  |  |
 | 14-207 | 34「DOM・`VectorModel`・図形・履歴・操作モードの値・イベントを知らない」 | DOM・VectorModel・図形・履歴・操作モードの値・イベントを知らない | 消す:ソース | `js/edit/TransformInputRules.js` 先頭の責務 |  |  |
 | 14-208 | 35「**二重定義**：入力の数値の判定3行」 | 入力の数値の判定3行は PositionInputRules.resolvePositionDelta と同じ内容を非公開の parseInputNumber に持つ（PositionInputRules を変えないため） | 消す:ソース | `js/edit/TransformInputRules.js` `parseInputNumber`（JSDoc） | 14_edit.md:23 |  |
-| 14-209 | 35「受理の条件は欄ごとに違う。まとめるときは」 | 入力の数値の判定は resolvePositionDelta と TransformInputRules の parseInputNumber に同じものがあり、受理の条件は欄ごとに違う。まとめるときは PositionInputRules を変える | 移す:JSDoc | `js/edit/PositionInputRules.js` `resolvePositionDelta` | 14_edit.md:23 |  |
+| 14-209 | 35「受理の条件は欄ごとに違う。まとめるときは」 | 入力の数値の判定は resolvePositionDelta と TransformInputRules の parseInputNumber に同じものがあり、受理の条件は欄ごとに違う。まとめるときは PositionInputRules を変える | 消す:重なる | 14-161 | 14_edit.md:23 |  |
 | 14-210 | 35「typedef`SizeInputView`は`palette/OptionBarSizeGroup.js`」 | typedef SizeInputView は palette/OptionBarSizeGroup.js、TransformInputView は palette/OptionBarTransformGroup.js と同じ内容 | 消す:ソース | `js/edit/TransformInputRules.js` `SizeInputView`・`TransformInputView`（typedef） |  |  |
 | 14-211 | 36「**使う側**：`TransformInputEditor`と`main.js`」 | TransformInputRules を使うのは TransformInputEditor と main.js（FLIP_AXIS のみ。// 8. の反転の2コールバック） | 消す:ソース | `js/edit/TransformInputEditor.js` import（コード）・`js/main.js` `FLIP_AXIS` の import と `flipHorizontal`・`flipVertical`（コード） |  |  |
 | 14-212 | 37「**テスト**：`test/edit/TransformInputRules.test.js`」 | テストは test/edit/TransformInputRules.test.js | 消す:ソース | `test/edit/TransformInputRules.test.js` 先頭の責務 |  |  |

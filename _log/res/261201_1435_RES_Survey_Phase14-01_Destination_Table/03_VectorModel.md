@@ -22,7 +22,8 @@
 | 03-015 | 3「（Phase 11-04bで`reorderShapes`を消した。」 | Phase 11-04b で reorderShapes を消した記録 | 消す:経緯 |  |  |  |
 | 03-016 | 3「`moveShapes`・`updateVertices`・`moveShapesBy`」 | moveShapes・updateVertices・moveShapesBy・updateShapeStyles は入れ子の中の図形にも効く（平らにした図形を対象にする） | 消す:ソース | `js/core/VectorModel.js` `#shapes` のJSDoc（入れ子を平らにした図形）と各メソッドのコード（JSDoc・コード） |  |  |
 | 03-017 | 3「表示・ロックの値は、描画・当たり判定」 | 表示・ロックの値が効く範囲（描画・当たり判定・選択・変更・端点への吸い付き・書き出し） | 消す:ソース | `js/core/VectorModel.js` `getVisibleShapes`・`getEditableShapes` のJSDocと、それらの呼び出しコード（JSDoc・コード） | PROJECT_ARCHITECTURE.md:400 |  |
-| 03-018 | 3「値を読んで判定・受け継ぎを計算するのは」 | 表示・ロックの値を読んで判定・受け継ぎを計算するのは `core/ItemStateRules` だけ（VectorModel は照会を規則へ渡して答える。ItemAttributeRules が補い DocumentSerializer が読み書きするものを除く） | 残す:2章 | `js/core/ItemStateRules.js` `listItemStates`（持ち主。ほかで判定・受け継ぎを計算しない） | PROJECT_ARCHITECTURE.md:400・63_ItemStateRules.md:7 |  |
+| 03-018 | 3「値を読んで判定・受け継ぎを計算するのは」 | 表示・ロックの値を読んで判定・受け継ぎを計算するのは `core/ItemStateRules` だけ（ItemAttributeRules が補い DocumentSerializer が読み書きするものを除く） | 消す:重なる | A2-079 | PROJECT_ARCHITECTURE.md:400・63_ItemStateRules.md:7 |  |
+| 03-132 | 3「値を読んで判定・受け継ぎを計算するのは」 | VectorModel は表示・ロックの照会を規則へ渡して答える | 消す:ソース | `js/core/VectorModel.js`（コード：`ItemStateRules` の `listVisibleShapes`・`listEditableShapes`・`collectEditableIds`・`applyItemStates` を import して答える） | PROJECT_ARCHITECTURE.md:400・63_ItemStateRules.md:7 |  |
 | 03-019 | 3「（Phase 11-05。値を読んで」「（Phase 11-02。下の項）」「（Phase 11-04a）」「（Phase 11-05）」 | 表示・ロックの効き方と公開操作に付いた Phase 番号と「下の項」の参照 | 消す:経緯 |  |  |  |
 | 03-020 | 3「入れ子・名前・表示・ロックを変える公開操作は」 | 入れ子・名前・表示・ロックを変える公開操作は renameItem・rearrangeItems・setItemStates | 消す:ソース | `js/core/VectorModel.js` `renameItem`・`rearrangeItems`・`setItemStates` のJSDoc（JSDoc） |  |  |
 | 03-021 | 4「表示・ロックの照会と`setItemStates`（Phase 11-05。」 | 見出しの括弧の Phase 番号と2章・3章への参照 | 消す:経緯 |  |  |  |
@@ -55,7 +56,7 @@
 | 03-048 | 14「**描き込む先（Phase 11-03で新設。」の括弧 | 描き込む先の見出しの Phase 番号と2章・3章への参照 | 消す:経緯 |  |  |  |
 | 03-049 | 14「非公開の`#insertTarget`（場所」 | 描き込む先 `#insertTarget` の値の形（above・inside・bottom・null）と意味、選んでいるまとまりがあれば一番上のものになること | 消す:ソース | `js/core/VectorModel.js` `#insertTarget` のJSDoc（JSDoc） | PROJECT_ARCHITECTURE.md:401・PROJECT_ARCHITECTURE.md:523 |  |
 | 03-050 | 14「**保存しない一時的な状態**」 | 描き込む先は保存しない（作業データ・書き出し・スナップショット・履歴に入らない） | 消す:ソース | `js/core/VectorModel.js` `#insertTarget` のJSDoc（JSDoc） | PROJECT_ARCHITECTURE.md:402 |  |
-| 03-051 | 14「決まり方は`core/InsertTargetRules.resolveNextInsertTarget」 | 描き込む先の決まり方は `resolveNextInsertTarget` が唯一の定義箇所 | 残す:2章 | `js/core/InsertTargetRules.js` `resolveNextInsertTarget`（持ち主。ほかで描き込む先の決まり方を書かない） | 54_InsertTargetRules.md:10・PROJECT_ARCHITECTURE.md:401 |  |
+| 03-051 | 14「決まり方は`core/InsertTargetRules.resolveNextInsertTarget」 | 描き込む先の決まり方は `resolveNextInsertTarget` が唯一の定義箇所 | 消す:重なる | A2-1075 | 54_InsertTargetRules.md:10・PROJECT_ARCHITECTURE.md:401 |  |
 | 03-052 | 14「**書き込みの一本化**」 | `#items`・選択集合・選んでいるフォルダ・描き込む先への代入はコンストラクタと `#applyState` だけ。順序（先に選んでいるフォルダ）と通知しないこと。付け替えを経路ごとに書かない。補助 `#placeAdded`・`#filterExistingIds` | 消す:ソース | `js/core/VectorModel.js` クラスJSDoc・`#applyState`・`#placeAdded`・`#filterExistingIds` のJSDoc（JSDoc） | PROJECT_ARCHITECTURE.md:401・PROJECT_ARCHITECTURE.md:522 |  |
 | 03-053 | 14「`#pruneSelectedVertices()`・ホバー等の後始末の順と通知の回数は変えていない」 | 後始末の順と通知の回数は変えていないという過去との比較 | 消す:経緯 |  |  |  |
 | 03-054 | 14「経路ごとの候補：」 | setSelection・clearSelection・deleteShapes・addShape・replaceShapesKeepingIds・renameItem・setGroupCollapsed・rearrangeItems・setSelectionByUser・setInsertTarget・commitDraft・addShapesWithNewIds・replaceShape・replaceAllShapes（keepInsertTarget）が描き込む先をどうするか | 消す:ソース | `js/core/VectorModel.js` それぞれのJSDocと `#applyState` への渡し方（`replaceAllShapes` の `keepInsertTarget`・`rearrangeItems` の `targetsNewGroup` を含む）（JSDoc・コード） | PROJECT_ARCHITECTURE.md:522・PROJECT_ARCHITECTURE.md:523 |  |
@@ -135,4 +136,5 @@
 | 03-127 | 32「**委譲**：再編集・追従は」 | 再編集・追従は図形の setVertex・translate・updateDraftEnd へ委譲し、生成は ShapeFactory.create、復元は DocumentSerializer→ShapeFactory.fromJSON、線を続けて引く組み立て直しは PathJoinRules が作った図形を replaceDraft が受け取る | 消す:ソース | `js/core/VectorModel.js` クラスJSDoc・`updateVertices`・`moveShapes`・`updateDraft`・`startDraft`・`replaceDraft` のJSDoc（JSDoc） | PROJECT_ARCHITECTURE.md:522 |  |
 | 03-128 | 33「**id**：図形idの採番」 | 図形id（`shape-<連番>`）・フォルダid（`group-<連番>`）の形式、連番カウンタ `#nextId` は共有・単調増加、`#issueId` の1箇所に一本化、単一選択は `setSelection([id])` | 消す:ソース | `js/core/VectorModel.js` `ID_PREFIX`・`GROUP_ID_PREFIX`・`#nextId`・`#issueId`・`setSelection` のJSDoc（JSDoc） | PROJECT_ARCHITECTURE.md:401 |  |
 | 03-129 | 33「Phase 11-01」 | id採番の括弧の Phase 番号 | 消す:経緯 |  |  |  |
-| 03-130 | 33「id形式の知識は`VectorModel`内に閉じる」 | id 形式の知識は VectorModel 内に閉じ、他モジュールは id を解釈しない | 残す:2章 | `js/core/VectorModel.js` `#issueId`（持ち主。ほかで id の形式を書かない・解釈しない） | PROJECT_ARCHITECTURE.md:401 |  |
+| 03-130 | 33「id形式の知識は`VectorModel`内に閉じる」 | id 形式の知識は VectorModel 内に閉じる | 消す:重なる | A2-104 | PROJECT_ARCHITECTURE.md:401 |  |
+| 03-133 | 33「他モジュールはid形式を解釈しない」 | 他モジュールは id の形式を解釈しない（不透明な文字列として扱う） | 消す:ソース | `js/core/VectorModel.js` `ID_PREFIX`（JSDoc「id形式の知識は本ファイル内に閉じる（他モジュールはidを不透明な文字列として扱う）」） |  |  |

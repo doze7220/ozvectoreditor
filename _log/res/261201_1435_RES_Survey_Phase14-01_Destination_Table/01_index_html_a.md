@@ -14,7 +14,7 @@
 | 01-007 | 2「`#side-panel-column`。Phase 13-01」 | 右のパネルの列を Phase 13-01 で足したという経緯 | 消す:経緯 | | | |
 | 01-008 | 2「`#item-list-panel`。Phase 11-02」 | 図形の一覧のパネルを Phase 11-02 で足したという経緯 | 消す:経緯 | | | |
 | 01-009 | 2「フロートウィンドウとして残るのは」 | フロートウィンドウとして残るのは `?dev` の確認用ウィンドウだけ | 消す:ソース | `index.html` `.float-window`（CSSコメント644行・`#window-dev-panel` のCSSコメント938行） | | |
-| 01-010 | 2「が唯一の定義箇所（定規の太さ」 | 画面の領域の寸法は `<style>` 先頭の `:root` のカスタムプロパティだけが定義箇所（定規の太さも1か所） | 残す:2章 | `index.html` `:root` | PROJECT_ARCHITECTURE.md:23・567 | |
+| 01-010 | 2「が唯一の定義箇所（定規の太さ」 | 画面の領域の寸法は `<style>` 先頭の `:root` のカスタムプロパティだけが定義箇所（定規の太さも1か所） | 消す:重なる | A1-031 | PROJECT_ARCHITECTURE.md:23・567 |  |
 | 01-011 | 2「40pxなど写した値を作らない」 | 上端の2行の高さの半分を別の値（40pxなど）に写して作らない | 残す:2章 | `index.html` `:root`（`--toolbar-height`） | | |
 | 01-012 | 2「を作らない。Phase 10-03）」 | 上端の2行の高さの規則を Phase 10-03 で定めたという経緯 | 消す:経緯 | | | |
 | 01-013 | 2「寸法は`<style>`先頭の`:root`」 | 各カスタムプロパティの意味と値（`--toolbar-height` 80px・`--statusbar-height`・`--ruler-size`・`--left-toolbar-width` 44px・`--item-list-width`・`--canvas-row-height` 34px・`--canvas-row-gap` 4px・`--canvas-list-initial-rows` 5・`--item-row-height` 36px・`--canvas-area-*`・`--float-window-*`） | 消す:ソース | `index.html` `:root`（CSSコメント12〜33行・値はコード） | | |
@@ -75,7 +75,7 @@
 | 01-068 | 4「説明とショートカットは`title`に書く」 | 説明とショートカットは `title` に書く | 消す:ソース | `index.html` 各ボタンの `title`（HTML（コード）） | 01_index_html.md:10 | |
 | 01-069 | 4「**例外（Phase 08-02a）**」 | 例外の取り決めを Phase 08-02a で足したという経緯 | 消す:経緯 | | | |
 | 01-070 | 4「左のツールバーの選択のボタン`#tool-select`と頂点の選択のボタン」 | 選択のボタンと頂点の選択のボタンは `index.html` では中身を空にし、起動時に `ToolIconWiring` がスプライトJS（`asset/sprite/`）を描いた `<canvas>`（20×20px）を中へ入れる | 消す:ソース | `js/wiring/ToolIconWiring.js` `drawToolIcons`（JSDoc・先頭の責務定義・`ICON_CANVAS_SIZE`（コード））・`index.html` `#tool-select` `#tool-vertex`（HTML（コード）） | | |
-| 01-071 | 4「（アイコンの定義をスプライトJSの1か所にするため」 | 選択・頂点の選択のアイコンを `index.html` に書かないのは、アイコンの定義をスプライトJSの1か所にするため | 移す:JSDoc | `js/wiring/ToolIconWiring.js` `drawToolIcons`（JSDoc に理由が無い） | | |
+| 01-071 | 4「（アイコンの定義をスプライトJSの1か所にするため」 | 選択・頂点の選択のアイコンを `index.html` に書かないのは、アイコンの定義をスプライトJSの1か所にするため | 消す:重なる | 39-016 |  |  |
 | 01-072 | 4「仮のアイコンで、後日本アプリで描き直して差し替える」 | 仮のアイコンで、後日本アプリで描き直して差し替えるという予定 | 消す:経緯 | | | |
 | 01-073 | 4「`.icon-btn`のルールの後に`.icon-btn canvas」 | `.icon-btn` のルールの後に `.icon-btn canvas { display: block; }` を置く（`<canvas>` のベースラインの隙間をなくす） | 移す:先頭 | `index.html` `.icon-btn canvas`（CSSのコメント） |  |  |
 | 01-074 | 4「大きさはJSが要素へ直接設定する」 | アイコンの `<canvas>` の大きさは JS が要素へ直接設定する | 消す:ソース | `js/wiring/ToolIconWiring.js` `drawIconInto`（`canvas.style.width`・`canvas.style.height`（コード）） | | |
@@ -87,10 +87,10 @@
 | 01-080 | 5「（Phase 13-01でツールバーの🧰」 | ツールバーの🧰 `#float-windows-toggle` を Phase 13-01 でなくしたという経緯 | 消す:経緯 | | | |
 | 01-081 | 5「**`aria-pressed`を付けない**（付けると」 | 表示の切り替えのボタンに `aria-pressed` を付けない（付けると `isToggleButtonElement` が真になり、フォーカス中の `Space` がパンにならなくなるため） | 消す:ソース | `js/palette/ViewToggleGroup.js` `ViewToggleGroup`（JSDoc「`aria-pressed`は付けない」）・`js/core/FocusKeyYieldRules.js` `isSpaceYieldedElement`（JSDoc） | PROJECT_ARCHITECTURE.md:565 | |
 | 01-082 | 5「押し込みの初期状態は`index.html`に書かない」 | 押し込みの初期状態は `index.html` に書かず、起動時に `DisplayWiring` の同期関数が付ける（既定値を二重に書かないため） | 移す:JSDoc | `js/wiring/DisplayWiring.js` `#syncViewToggleGroup`（JSDoc は「起動時にも`syncAll()`で1回呼び出す」までで、`index.html` に書かない理由が無い） | | |
-| 01-083 | 5「アイコン（▢◐▦⛶。仮）は各ボタンのマークアップの1か所だけ」 | アイコンは各ボタンのマークアップの1か所だけ | 移す:先頭 | `index.html` | 01_index_html.md:4 |  |
+| 01-083 | 5「アイコン（▢◐▦⛶。仮）は各ボタンのマークアップの1か所だけ」 | アイコンは各ボタンのマークアップの1か所だけ | 消す:重なる | 01-066 | 01_index_html.md:4 |  |
 | 01-084 | 6「**スナップのまとまり**（Phase 07-05）」 | スナップのまとまりを Phase 07-05 で足したという経緯 | 消す:経緯 | | | |
 | 01-085 | 6「`<div id="unit-snap-group" class="status-bar-group">`の中にON/OFFのボタン」 | `#unit-snap-group` の中に ON/OFF のボタン `#unit-snap-toggle` と単位のボタン `#unit-snap-unit-toggle`（中身は空）の2つ（どちらも `tool-btn icon-btn`） | 消す:ソース | `js/palette/UnitSnapGroup.js` `UnitSnapGroup`（JSDoc「まとまりの構成」）・`index.html` `#unit-snap-group`（HTML（コード）） | | |
-| 01-086 | 6「（アイコン🧲は仮。そのボタンの中身の1か所だけ。」 | アイコン🧲はボタンの中身の1か所だけ | 移す:先頭 | `index.html` | 01_index_html.md:4・5 |  |
+| 01-086 | 6「（アイコン🧲は仮。そのボタンの中身の1か所だけ。」 | アイコン🧲はボタンの中身の1か所だけ | 消す:重なる | 01-066 | 01_index_html.md:4・5 |  |
 | 01-087 | 6「**2つとも`aria-pressed`を付けない**」 | 2つとも `aria-pressed` を付けない（付けると `isToggleButtonElement` が真になりフォーカス中の `Space` がパンにならないため。押し込みは `.active`） | 消す:ソース | `js/palette/UnitSnapGroup.js` `UnitSnapGroup`（JSDoc「`aria-pressed`は付けない」）・`js/core/FocusKeyYieldRules.js` `isSpaceYieldedElement`（JSDoc） | PROJECT_ARCHITECTURE.md:565 | |
 | 01-088 | 6「**押し込みの初期状態・単位のボタンの文字と`title`は`index.html`に書かない**」 | 押し込みの初期状態・単位のボタンの文字と `title` は起動時に `DisplayWiring` の `syncAll()`（`syncUnitSnapGroup`）が付ける | 消す:ソース | `js/wiring/DisplayWiring.js` `#syncUnitSnapGroup`（JSDoc）・`js/palette/UnitSnapGroup.js` `render` | 36_DisplayWiring.md:9 | |
 | 01-089 | 6「既定値を二重に書かないため」 | 押し込みの初期状態・単位の文字と `title` を `index.html` に書かないのは、既定値を二重に書かないため | 移す:JSDoc | `js/wiring/DisplayWiring.js` `#syncUnitSnapGroup`（JSDoc に理由が無い） | | |
@@ -166,7 +166,7 @@
 | 01-159 | 12「最初のまとまりは「選択・頂点の選択・キャンバス移動・スポイト」」 | 最初のまとまりは選択・頂点の選択・キャンバス移動・スポイト（`#tool-select`・`#tool-vertex`・`#tool-pan`・`#tool-eyedropper`。`TOOL_IDS` の並びと同じ）、次のまとまりが図形のボタン（`TOOL_IDS` の並びと同じ） | 消す:ソース | `js/core/ToolRules.js` `TOOL_IDS`（JSDoc・並び（コード））・`index.html` `.tool-palette-group`（CSSコメント708行・HTMLの並び（コード）） | | |
 | 01-160 | 12「Phase 08-02aで`#tool-vertex`を`#tool-select`の次に」 | `#tool-vertex` を Phase 08-02a で `#tool-select` の次に足したという経緯 | 消す:経緯 | | | |
 | 01-161 | 12「スポイトのボタン`#tool-eyedropper`（Phase 07-04。」 | スポイトのボタン `#tool-eyedropper` を Phase 07-04 で足したという経緯 | 消す:経緯 | | | |
-| 01-162 | 12「アイコン💉は仮でそのボタンの中身の1か所だけ」 | `#tool-eyedropper` のアイコン💉はボタンの中身の1か所だけ | 移す:先頭 | `index.html` | 01_index_html.md:4・5 |  |
+| 01-162 | 12「アイコン💉は仮でそのボタンの中身の1か所だけ」 | `#tool-eyedropper` のアイコン💉はボタンの中身の1か所だけ | 消す:重なる | 01-066 | 01_index_html.md:4・5 |  |
 | 01-163 | 12「左のツールバーの範囲は1280×800でx 0〜44」 | 左のツールバーの範囲は 1280×800 で x 0〜44・y 80〜772（ボタン9個は x 5.5〜37.5・y 86〜411） | 消す:ソース | `index.html` `.left-toolbar`（CSSコメント684行「1280×800ではx 0〜44、y 80〜772」・ボタン9個の座標は `.left-toolbar`・`.tool-palette-group`・`.icon-btn` の寸法から計算で出る値（コード）） |  |  |
 | 01-164 | 12「Phase 13-01より前は、フロートウィンドウのツールパレットが」 | Phase 13-01 より前はフロートウィンドウのツールパレットが y 108〜486 にあったという経緯 | 消す:経緯 | | | |
 | 01-165 | 12「起動時は`#tool-select`だけに`index.html`で`active`を付ける」 | 起動時は `#tool-select` だけに `index.html` で `active` を付ける（`InputTracker` の初期モードは選択で、JS の読み込み前も押し込みを見せるため。起動時の `applyMode(OperationMode.SELECT)` が同じ結果を同期する） | 移す:先頭 | `index.html` `#tool-select`（HTMLのコメント） |  |  |

@@ -44,7 +44,7 @@
 | A3-3037 | 876「(2) まとめの区切りは別の編集操作」 | まとめの区切りは別の編集操作・選ぶ対象の変更・取り消し/やり直しのいずれか（キャンバスの切り替えも`clear()`で区切り）。パン・ズーム・表示の切り替えでは区切らない | 消す:ソース | `js/core/HistoryManager.js` `#lastGroupKey`（JSDoc）・`js/core/NudgeTargetRules.js` `buildNudgeGroupKey`（JSDoc） | PROJECT_ARCHITECTURE.md:872 |  |
 | A3-3038 | 876「(3) 動かす対象がないときは何もせず」 | 動かす対象がないときは何もせず、ブラウザ側の既定の動きを妨げない | 消す:ソース | `js/core/KeyboardShortcuts.js` `nudgeSelection`（typedefのJSDoc） | PROJECT_ARCHITECTURE.md:871 |  |
 | A3-3039 | 876「(4) 矢印キーの押しっぱなしで連続して動く」 | 矢印キーの押しっぱなしで連続して動く | 消す:ソース | `js/core/KeyboardShortcuts.js`（矢印キーのエントリのコメント `repeatable: true`） | PROJECT_ARCHITECTURE.md:874 |  |
-| A3-3040 | 876「(5) `Shift`は」 | `Shift`は「10px動かす」の意味だけを持つ | 移す:JSDoc | `js/core/KeyboardShortcuts.js` `NUDGE_STEPS`（JSDoc。方向の限定とは別という点が未記載） | PROJECT_ARCHITECTURE.md:875 |  |
+| A3-3040 | 876「(5) `Shift`は」 | `Shift`は「10px動かす」の意味だけを持つ | 消す:重なる | A3-3033 | PROJECT_ARCHITECTURE.md:875 |  |
 | A3-3041 | 877「**やらないこと**：整列と分布（Phase 08-05で入った」 | 整列と分布はPhase 08-05で入った（予定・導入の記録） | 消す:経緯 |  |  |  |
 | A3-3042 | 877「拡大縮小・回転・反転・外枠のハンドル」 | 拡大縮小・回転・反転・外枠のハンドル、頂点の追加・削除ほかは、この機能の範囲に入れなかった（作業範囲の記録） | 消す:経緯 |  |  |  |
 | A3-3043 | 877「`Ctrl`＋矢印・`Alt`＋矢印への割り当て」 | `Ctrl`＋矢印・`Alt`＋矢印への割り当てはしない | 消す:ソース | `js/core/KeyboardShortcuts.js`（矢印キーのエントリのコメント「Ctrl（⌘）付きのエントリは作らず…Alt付きは#findBindingが常に不一致」） |  |  |
@@ -67,7 +67,7 @@
 | A3-3060 | 880「マウスでの移動（16.）・矢印キーでの微調整（19.）に続く」 | 「狙った位置に置く」入口としてマウスでの移動・矢印キーでの微調整に続く（導入順の記述） | 消す:経緯 |  |  |  |
 | A3-3061 | 880「新しい判定・外枠の求め方・同期の経路を作らず」 | 既存のオプションバーの部品の作りと既存の移動・履歴の仕組みに載せる | 消す:ソース | `js/edit/PositionInputEditor.js` `PositionInputEditor`（クラスJSDoc「記録は`NudgeEditor.nudgeWithoutGrouping`に任せ…`HistoryManager`を持たない」） | PROJECT_ARCHITECTURE.md:880「新しい判定・外枠の求め方・同期の経路を作らず」 |  |
 | A3-3062 | 880「作業データ形式・書き出し形式・履歴のエントリの形は変えない」 | 作業データ形式・書き出し形式・履歴のエントリの形は変えない（版はどちらも当時の2のまま。今は5） | 消す:経緯 |  |  |  |
-| A3-3063 | 880「。欄の値は保存しない）」 | 欄の値は保存しない | 移す:JSDoc | `js/palette/OptionBarPositionGroup.js` `OptionBarPositionGroup`（クラスJSDoc。図形データ・選択状態に関与しない旨はあるが、欄の値を保存しない旨が未記載） | PROJECT_ARCHITECTURE.md:893 |  |
+| A3-3063 | 880「。欄の値は保存しない）」 | 欄の値は保存しない | 消す:重なる | A3-3121 | PROJECT_ARCHITECTURE.md:893 |  |
 | A3-3064 | 880「`InputTracker`・`KeyboardShortcuts`・`FocusKeyYieldRules`」 | `InputTracker`・`KeyboardShortcuts`・`FocusKeyYieldRules`・`SpriteSerializer`・`ShapeExtentReader`・`VectorModel`・図形クラスは変更していない | 消す:経緯 |  |  |  |
 | A3-3065 | 881「**流れ（表示）**：`model.onChange`」 | `model.onChange`から`syncOptionBarPositionGroup()`（起動時にも1回）・`getPositionView()`・`render(view)`の順に表示を同期する。選択の変更・モードの切り替え・移動・取り消し／やり直し・線の太さの変更・キャンバスの切り替えは`model.onChange`の通知で追従する | 消す:ソース | `js/main.js` `syncOptionBarPositionGroup`（JSDoc）・`// 7.10.`のコメント「表示の同期はmodel.onChangeのみで行う」 |  |  |
 | A3-3066 | 881「基準点のボタンを押したときだけは図形が変わらず」 | 基準点のボタンを押したときだけは図形が変わらず`model.onChange`が来ないため、`transformInputSettings.onChange`も同じ`syncOptionBarPositionGroup`を呼ぶ | 消す:ソース | `js/main.js`（`// 7.10.`の`transformInputSettings.onChange(syncOptionBarPositionGroup)`の直前のコメント） |  |  |
@@ -86,7 +86,7 @@
 | A3-3079 | 884「（Phase 10-03で書き換え。Phase 08-04の定義は」 | Phase 10-03で書き換えた・Phase 08-04の定義は「発注者の決定」の注にある（Phaseの記録） | 消す:経緯 |  |  |  |
 | A3-3080 | 884「図形（`V`）は**選択集合のうち変えられる図形全体の線を含まない外枠」 | 図形（`V`）の位置は、選択集合のうち変えられる図形全体の線を含まない外枠の上の基準点（9か所から1つ。初期は中心）。`getSelectedGeometryBounds()`の外枠を`resolveReferencePointPosition`で点にする | 消す:ソース | `js/edit/PositionInputEditor.js` `#resolveTargetAndBounds`（JSDoc）・`js/edit/ShapeExtentReader.js` `getSelectedGeometryBounds`（JSDoc）・`js/core/ReferencePointRules.js`（ファイル先頭の責務定義「外枠の四隅・辺の中央・中心の9か所」） |  |  |
 | A3-3081 | 884「このため**線の太さを変えても図形の位置の表示は変わらない**」 | 外枠が線を含まないため、線の太さを変えても図形の位置の表示は変わらない | 消す:ソース | `js/edit/PositionInputEditor.js` `PositionInputEditor`（クラスJSDoc「図形は線を含まない外枠の上の基準点」） |  |  |
-| A3-3082 | 884「ステータスバーの`W:`・`H:`・整列・分布・書き出しの`bounds`は」 | ステータスバーの`W:`・`H:`・整列・分布・書き出しの`bounds`は線を含む外枠を使う | 残す:2章 | `js/io/SpriteSerializer.js` `computeShapesBounds`（線を含む外枠の求め方の持ち主。どの図の機能にも書けてしまい、2通りにすると壊れる概念） | PROJECT_ARCHITECTURE.md:902 |  |
+| A3-3082 | 884「ステータスバーの`W:`・`H:`・整列・分布・書き出しの`bounds`は」 | ステータスバーの`W:`・`H:`・整列・分布・書き出しの`bounds`は線を含む外枠を使う | 消す:重なる | A3-3150 | PROJECT_ARCHITECTURE.md:902 |  |
 | A3-3083 | 884「は今のまま線を含む外枠」 | 線を含む外枠は「今のまま」という過去の形との比較 | 消す:経緯 |  |  |  |
 | A3-3084 | 884「頂点（`A`）は**選んだ頂点全体の範囲の左上**」 | 頂点（`A`）の位置は選んだ頂点全体の範囲の左上（頂点の位置だけを囲む。線の太さは無関係・基準点によらない）。複数の頂点・図形は位置関係を保ったまま全部が動く | 消す:ソース | `js/edit/PositionInputEditor.js` `PositionInputEditor`（クラスJSDoc）・`js/core/VertexHandleRules.js` `computeVertexHandlesBounds`（JSDoc「線の太さは見ない」） |  |  |
 | A3-3085 | 884「円・弧も外枠の上の基準点で表し」 | 円・弧も外枠の上の基準点で表し、座標の規則に図形種別の分岐を持たせない | 消す:ソース | `js/edit/PositionInputEditor.js` `PositionInputEditor`（クラスJSDoc「図形種別の分岐を持たない」） |  |  |
@@ -152,7 +152,7 @@
 | A3-3145 | 900「配線＝`main.js`の`// 7.11.`（生成・注入・同期と」 | 配線は`main.js`の`// 7.11.`（生成・注入・同期と、`performShapeAlign`のドラッグ中の受理判定。そのほかの判定・計算を持たない） | 消す:ソース | `js/main.js`（`// 7.11.`のコメント）・`performShapeAlign`（JSDoc） |  |  |
 | A3-3146 | 900「typedef`ShapeAlignAvailability`は`ShapeAlignEditor.js`と」 | typedef `ShapeAlignAvailability`は`ShapeAlignEditor.js`と`OptionBarAlignGroup.js`の二重定義。操作の値（文字列）は`ShapeAlignRules`・`ShapeAlignAvailability`のキー・`OptionBarAlignGroup`の対応表の3か所で同じ文字列で、変えるときはそろえる（ずれるとボタンが黙って押せない表示になる） | 消す:ソース | `js/edit/ShapeAlignEditor.js` `ShapeAlignAvailability`（typedefのJSDoc）・`js/edit/ShapeAlignRules.js` `ShapeAlignOperation`（JSDoc）・`js/palette/OptionBarAlignGroup.js`（対応表のJSDoc） |  |  |
 | A3-3147 | 901「**整列の基準は選択全体の外枠**：全体の範囲は」 | 全体の範囲は`ShapeAlignRules`の中で各図形の外枠の和として求める（別の引数で受け取らない。`getSelectedBounds()`と同じ値） | 消す:ソース | `js/edit/ShapeAlignRules.js` `computeAlignMoves`（JSDoc「全体の範囲は`items`の外枠の和として本関数の中で求める」） |  |  |
-| A3-3148 | 901「基準にする図形・キャンバスを基準にする仕組みは作らない」 | 基準にする図形・キャンバスを基準にする仕組みは作らない | 移す:JSDoc | `js/edit/ShapeAlignRules.js` `computeAlignMoves`（JSDoc。この記述が未記載） | PROJECT_ARCHITECTURE.md:911 |  |
+| A3-3148 | 901「基準にする図形・キャンバスを基準にする仕組みは作らない」 | 基準にする図形・キャンバスを基準にする仕組みは作らない | 消す:重なる | A3-3183 | PROJECT_ARCHITECTURE.md:911 |  |
 | A3-3149 | 901「左・右・上・下は各図形の端を全体の端へ」 | 左・右・上・下は各図形の端を全体の端へ、左右中央・上下中央は各図形の中央を全体の中央へ動かす | 消す:ソース | `js/edit/ShapeAlignRules.js` `computeAlignMoves`（JSDoc「整列: 最小端＝…最大端＝…中央＝…」） |  |  |
 | A3-3150 | 902「**外枠に線の太さを含める**：整列・分布・書き出しの`bounds`」 | 整列・分布・書き出しの`bounds`・ステータスバーの「大きさ」が使う線を含む外枠の求め方の正本は`SpriteSerializer.computeShapesBounds`（線を描く図形は線の太さの半分だけ外側へ広げる）で、2通りにしない | 残す:2章 | `js/io/SpriteSerializer.js` `computeShapesBounds`（線を含む外枠の求め方の持ち主） | PROJECT_ARCHITECTURE.md:884「ステータスバーの`W:`・`H:`・整列・分布・書き出しの`bounds`は」 |  |
 | A3-3151 | 902「線を含まない外枠（`ShapeExtentReader.getSelectedGeometryBounds`。」 | 線を含まない外枠（`ShapeExtentReader.getSelectedGeometryBounds`。外枠のハンドル・回転・基準点・位置の欄・幅と高さの欄）は別で、`SpriteSerializer`の線を含まない求め方に任せる | 残す:2章 | `js/io/SpriteSerializer.js` `computeShapesGeometryBounds`（線を含まない外枠の求め方の持ち主） | PROJECT_ARCHITECTURE.md:884「図形（`V`）は**選択集合のうち変えられる図形全体の線を含まない外枠」 |  |
@@ -173,7 +173,7 @@
 | A3-3166 | 907「ドラッグが開いている編集操作と」 | 重なり順と同じ。ドラッグが開いている編集操作と`beginEdit`／`commitEdit`の対を崩さないため。位置の欄・スタイルのように拒まない方針とは異なる | 移す:JSDoc | `js/main.js` `performShapeAlign`（JSDoc。ドラッグ中に不受理とする理由が未記載） |  |  |
 | A3-3167 | 908「**操作モードを見ない**：`ShapeAlignEditor`は`getMode`を持たず」 | `ShapeAlignEditor`は`getMode`を持たず、選択中の変えられる図形の集合だけを対象にする | 消す:ソース | `js/edit/ShapeAlignEditor.js` `ShapeAlignEditor`（クラスJSDoc「操作モードの知識を持たない」「前提（呼び出し側の責務）」） |  |  |
 | A3-3168 | 908「頂点の選択（`A`）でも、変えられる図形を選んでいれば押せる」 | 頂点の選択（`A`）でも変えられる図形を選んでいれば押せる（`A`へ切り替えた直後は`InputTracker.setMode`が選択を空にするため押せない。`A`のまま`Ctrl`+クリックで図形を2つ以上選べば押せる） | 移す:JSDoc | `js/edit/ShapeAlignEditor.js` `ShapeAlignEditor`（クラスJSDocの「前提」に、選択モード・頂点の選択モード以外では何もしない旨はあるが、`A`での押せる条件が未記載） |  |  |
-| A3-3169 | 908「頂点（`A`で選んだ頂点）をそろえる機能は作らない」 | 頂点（`A`で選んだ頂点）をそろえる機能は作らない | 移す:JSDoc | `js/edit/ShapeAlignEditor.js` `ShapeAlignEditor`（クラスJSDoc。この記述が未記載） | PROJECT_ARCHITECTURE.md:911 |  |
+| A3-3169 | 908「頂点（`A`で選んだ頂点）をそろえる機能は作らない」 | 頂点（`A`で選んだ頂点）をそろえる機能は作らない | 消す:重なる | A3-3176 | PROJECT_ARCHITECTURE.md:911 |  |
 | A3-3170 | 908「（後のPhaseで足せる作り）」 | 頂点をそろえる機能は後のPhaseで足せる作り（予定の記述） | 消す:経緯 |  |  |  |
 | A3-3171 | 909「**キーを割り当てない**：ボタンだけ」 | キーを割り当てない（ボタンだけ） | 消す:ソース | `js/main.js`（`// 7.11.`のコメント「キーボードショートカットは割り当てない（ボタンのみ）」） |  |  |
 | A3-3172 | 909「`FocusKeyYieldRules`は変更していない」 | `KeyboardShortcuts`・`InputTracker`・`FocusKeyYieldRules`は変更していない | 消す:経緯 |  |  |  |
@@ -186,13 +186,14 @@
 | A3-3179 | 910「(5) 整列の基準は選択全体の外枠」 | 整列の基準は選択全体の外枠 | 消す:ソース | `js/edit/ShapeAlignRules.js` `computeAlignMoves`（JSDoc） | PROJECT_ARCHITECTURE.md:901 |  |
 | A3-3180 | 910「（2026-11-16の決定）」 | 整列の基準を決めた日付の記録 | 消す:経緯 |  |  |  |
 | A3-3181 | 910「(6) 操作1回が取り消し1件」 | 操作1回が取り消し1件 | 消す:ソース | `js/edit/ShapeAlignEditor.js` `apply`（JSDoc） | PROJECT_ARCHITECTURE.md:905 |  |
-| A3-3182 | 911「**やらないこと**：頂点をそろえる機能」 | 頂点をそろえる機能はしない | 移す:JSDoc | `js/edit/ShapeAlignEditor.js` `ShapeAlignEditor`（クラスJSDoc。この記述が未記載） | PROJECT_ARCHITECTURE.md:908 |  |
+| A3-3182 | 911「**やらないこと**：頂点をそろえる機能」 | 頂点をそろえる機能はしない | 消す:重なる | A3-3176 | PROJECT_ARCHITECTURE.md:908 |  |
 | A3-3183 | 911「基準にする図形・キャンバスを基準にした整列」 | 基準にする図形・キャンバスを基準にした整列、指定した間隔の分布、中心の間隔をそろえる分布はしない | 移す:JSDoc | `js/edit/ShapeAlignRules.js` `computeAlignMoves`（JSDoc。この記述が未記載） | PROJECT_ARCHITECTURE.md:901・903 |  |
 | A3-3184 | 911「、キー、大きさ・角度の欄、基準点、変形」 | キーを割り当てない | 消す:ソース | `js/main.js`（`// 7.11.`のコメント） | PROJECT_ARCHITECTURE.md:909 |  |
 | A3-3185 | 911「大きさ・角度の欄、基準点、変形、頂点の追加・削除」 | 大きさ・角度の欄、基準点、変形、頂点の追加・削除は、この機能の範囲に入れなかった（作業範囲の記録） | 消す:経緯 |  |  |  |
 | A3-3186 | 911「結果へのスナップの丸め・端点への吸い付き」 | 結果へのスナップの丸め・端点への吸い付きはしない | 消す:ソース | `js/edit/ShapeAlignEditor.js` `ShapeAlignEditor`（クラスJSDoc「スナップの設定を読まない」） | PROJECT_ARCHITECTURE.md:906 |  |
 | A3-3187 | 912「**確認の状況**：`OptionBarAlignGroup`（DOM）・」 | `OptionBarAlignGroup`（DOM）・`main.js`の`// 7.11.`の配線・`index.html`の見た目と1280px幅での収まり（約1138px）は`node --test`で確かめられない（確認状況の記録） | 消す:経緯 |  | PROJECT_ARCHITECTURE.md:938 |  |
-| A3-3188 | 912「記号の見分けやすさ（記号は`⬅ ↔ ➡ ⬆ ↕ ⬇ ⋯ ⋮`の仮で」 | 記号は`⬅ ↔ ➡ ⬆ ↕ ⬇ ⋯ ⋮`の仮で、`index.html`のボタンの中身の1か所ずつで差し替えられる。環境によって絵文字表示になり大きさがそろわない可能性がある | 移す:先頭 | `index.html`（整列・分布のまとまり`#option-align-group`の8つのボタン（1023〜1030行付近）の直前へ、記号が仮であることと環境による表示の注意を書くHTMLコメントとして新設。記号はボタンの中身にだけあり、`index.html`にこのコメントが無い） |  |  |
+| A3-3188 | 912「記号の見分けやすさ（記号は`⬅ ↔ ➡ ⬆ ↕ ⬇ ⋯ ⋮`の仮で」 | 整列・分布のボタンの記号は仮のもので、環境によって絵文字表示になり大きさがそろわない可能性がある | 消す:重なる | 01-508 |  |  |
+| A3-3306 | 912「のボタンの中身の1か所ずつで差し替え」 | 整列・分布の8ボタンの記号は`⬅ ↔ ➡ ⬆ ↕ ⬇ ⋯ ⋮`で、`index.html`のボタンの中身の1か所ずつにだけ書かれている（そこで差し替えられる） | 消す:ソース | `index.html` `#option-align-group`（コード：8つの`<button>`の中身。`js/` に同じ記号は無い） |  |  |
 | A3-3189 | 912「確認項目を発注者へ提示済み」 | 確認項目を発注者へ提示済み（テストプレイで確かめる範囲） | 消す:経緯 |  |  |  |
 | A3-3190 | 912「規則・手順・`moveShapesBy`・外枠の照会は自動テストで確かめている」 | 規則・手順・`moveShapesBy`・外枠の照会は自動テストで確かめている（件数は`_doc/arch/16_test.md`。tests 1543） | 消す:経緯 |  |  |  |
 | A3-3191 | 913「**対象**（Phase 11-05）」 | Phase 11-05の記録 | 消す:経緯 |  |  |  |
@@ -293,7 +294,7 @@
 | A3-3286 | 935「既存の線の端点から引き始めたときは自分の始点に吸い付かない」 | 既存の線の端点から引き始めたときは自分の始点に吸い付かない。始点への吸い付きは打った点が3つ以上のとき | 消す:ソース | `js/shapes/EndpointSnapRules.js` `findDrawnLineSnapTarget`（JSDoc「`startSnap`が`null`で`canCloseDrawnLine(drawn)`のときだけ…始点を候補にする」） |  |  |
 | A3-3287 | 935「ツールを切り替えたら描いた分を残す」 | ツールを切り替えたら描いた分を残す | 消す:ソース | `js/core/InputTracker.js` `finishLineDrawing`（JSDoc） | PROJECT_ARCHITECTURE.md:926 |  |
 | A3-3288 | 936「**現場設計セッションが決めた点**：」 | 現場設計セッションが決めたことを示す見出し（誰が決めたかの記録） | 消す:経緯 |  |  |  |
-| A3-3289 | 936「直線とパスの作り分けの置き場所は`PathJoinRules`（上記）」 | 直線とパスの作り分けの置き場所は`PathJoinRules` | 移す:JSDoc | `js/shapes/PathJoinRules.js` `buildLineOrPath`（JSDoc。置き場所の理由が未記載） | PROJECT_ARCHITECTURE.md:919「**置き場所の理由**：作り分けを使うのは`edit/EndpointSnapper`だけで」 |  |
+| A3-3289 | 936「直線とパスの作り分けの置き場所は`PathJoinRules`（上記）」 | 直線とパスの作り分けの置き場所は`PathJoinRules` | 消す:重なる | A3-3230 | PROJECT_ARCHITECTURE.md:919「**置き場所の理由**：作り分けを使うのは`edit/EndpointSnapper`だけで」 |  |
 | A3-3290 | 936「線を引いているかの判定は「作成途中の図形が続けて引く線の形か」」 | 線を引いているかの判定は「作成途中の図形が続けて引く線の形か」（`isDrawingLine`＝`isDrawnLineShape`。直線・開いたパスで、区間の種類を問わない。図形種別の文字列を新たに比べない） | 消す:ソース | `js/edit/EndpointSnapper.js` `isDrawingLine`・`js/shapes/PathJoinRules.js` `isDrawnLineShape`（JSDoc） |  |  |
 | A3-3291 | 936「結合できる線（`isJoinableLine`）はこれに今の曲線・弧を足した別の条件」 | 結合できる線（`isJoinableLine`）はこれに今の曲線・弧を足した別の条件 | 消す:ソース | `js/shapes/PathJoinRules.js` `isJoinableLine`（JSDoc） |  |  |
 | A3-3292 | 937「**注意**：(a) クリックの判定の順により」 | (a) クリックの判定の順により、`Ctrl`で吸い付きを止めて端点の上に点を打った直後、`Ctrl`を離して少し動かしその点でクリックすると、つながらず開いたまま終わる（2.が3.より先） | 移す:JSDoc | `js/edit/EndpointSnapper.js` `clickDrawnLine`（JSDoc。この注意が未記載） |  |  |
@@ -304,7 +305,7 @@
 | A3-3297 | 937「(e) `Ctrl`+`Z`を押し続けると点が1つずつ消え」 | (e) `Ctrl`+`Z`を押し続けると点が1つずつ消え、始点だけで引くのをやめた後は続くリピートで履歴の取り消しが進む | 移す:JSDoc | `js/main.js` `performUndo`（JSDoc。この注意が未記載） |  |  |
 | A3-3298 | 937「(f) 表示倍率・パンの扱いは12.の注意と同じ」 | (f) 表示倍率・パンの扱いは12.の注意と同じ | 保留 | 12.の注意（パン／ズームの後。表示倍率に応じた扱い）への参照だけで、12.の注意の行き先が決まるまで決められない | PROJECT_ARCHITECTURE.md:727 |  |
 | A3-3299 | 938「**確認の状況**：`InputTracker`・`main.js`の配線・」 | `InputTracker`・`main.js`の配線・カーソルの追従と表示・ダブルクリック・`Shift`/`Ctrl`の読み取り・パン・ズームとの組み合わせは自動テストの対象外（確認状況の記録） | 消す:経緯 |  | PROJECT_ARCHITECTURE.md:938 |  |
-| A3-3300 | 938「（`InputTracker`・`main.js`はテストを置かない）」 | `InputTracker`・`main.js`はテストを置かない（テスト全体の書き方の約束） | 残す:3章 |  | PROJECT_ARCHITECTURE.md:878・894・912 |  |
+| A3-3300 | 938「（`InputTracker`・`main.js`はテストを置かない）」 | 描画・配線（DOM・`InputTracker`・`main.js` など）にはテストを置かない（テスト全体の書き方の約束） | 残す:3章 |  | PROJECT_ARCHITECTURE.md:878・894・912 |  |
 | A3-3301 | 938「規則・手順は`test/shapes/`・`test/core/`・`test/edit/`のテストで確かめた」 | 規則・手順は`test/shapes/`・`test/core/`・`test/edit/`のテストで確かめた（確認状況の記録） | 消す:経緯 |  |  |  |
 | A3-3302 | 939「**やらないこと**：ドラッグによるフリーハンドの線・`Enter`」 | ドラッグによるフリーハンドの線・`Enter`・`Ctrl`＋クリックでの線の終了・やり直しで点を戻す仕組みはしない | 移す:JSDoc | `js/edit/EndpointSnapper.js` `EndpointSnapper`（クラスJSDoc。この記述が未記載） |  |  |
 | A3-3303 | 867「新しい経路を作らず」 | 新しい経路を作らなかった（作業時の変更範囲の記録） | 消す:経緯 |  | PROJECT_ARCHITECTURE.md:867 |  |

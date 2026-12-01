@@ -162,7 +162,7 @@
 | 16-1155 | 230「**テストできない箇所（06-02の追加）**」 | Phase 06-02の追加で「テストできない箇所」とテストプレイで確かめることの記録 | 消す:経緯 |  |  |  |
 | 16-1156 | 230「（Phase 08-01で`InputTracker.js`から」 | isSpaceOperatedInputElementをInputTracker.jsから移動した経緯 | 消す:経緯 |  |  |  |
 | 16-1157 | 230「`HTMLInputElement`に依存し、Node.jsには無い」 | isSpaceOperatedInputElementなどはHTMLInputElementに依存し、Node.jsには無い | 消す:ソース | `js/core/FocusKeyYieldRules.js` `isSpaceOperatedInputElement`（DOMの型は関数の中でだけ参照する） |  |  |
-| 16-1158 | 230「テストのためにソースを書き換えない」 | テストのためにソースを書き換えない | 残す:3章 |  | 16_test.md:7・72・233 |  |
+| 16-1158 | 230「テストのためにソースを書き換えない」 | テストのためにソースを書き換えない | 消す:重なる | 16-695 | 16_test.md:7・72・233 |  |
 | 16-1159 | 230「`OptionBarStyleGroup`（DOM。旧`Pr」 | OptionBarStyleGroup・main.jsの配線・index.htmlがテストできない（旧称・テストプレイで確かめる）という記録 | 消す:経緯 |  |  |  |
 | 16-1160 | 231「**テストできない箇所（06-03の追加）**」 | Phase 06-03の追加で「テストできない箇所」とテストプレイで確かめることの記録 | 消す:経緯 |  |  |  |
 | 16-1161 | 231「（規則そのものは`test/core/PointH」 | 当たり分類の規則そのものはPointHitRules.test.jsで確かめている | 消す:ソース | `test/core/PointHitRules.test.js` 先頭の責務定義 |  |  |
@@ -171,7 +171,7 @@
 | 16-1164 | 233「`isToggleButtonElement`（非公開）」 | isToggleButtonElementは非公開、isSpaceYieldedElementはexportされている | 消す:ソース | `js/core/FocusKeyYieldRules.js` `isToggleButtonElement`・`isSpaceYieldedElement`（コード） |  |  |
 | 16-1165 | 233「（Phase 08-01で`InputTracker.js`から」 | isSpaceYieldedElementをInputTracker.jsから移動しexportに変えた経緯 | 消す:経緯 |  |  |  |
 | 16-1166 | 233「`HTMLButtonElement`に依存し」 | isSpaceYieldedElementはHTMLButtonElementに依存する | 消す:ソース | `js/core/FocusKeyYieldRules.js` `isSpaceYieldedElement`（コード） |  |  |
-| 16-1167 | 233「テストのためにソースを書き換えない」 | テストのためにソースを書き換えない | 残す:3章 |  | 16_test.md:7・72・230 |  |
+| 16-1167 | 233「テストのためにソースを書き換えない」 | テストのためにソースを書き換えない | 消す:重なる | 16-695 | 16_test.md:7・72・230 |  |
 | 16-1168 | 234「**書き換えた既存のテスト（07-02）**」 | Phase 07-02で書き換えた既存テスト（StylePanelRules.test.jsの2ケース）と先頭のコメントの書き換えの記録 | 消す:経緯 |  |  |  |
 | 16-1169 | 234「（`ShapeStyleEditor.test.js`のケース名に残る」 | ShapeStyleEditor.test.jsのケース名に残る「パネル」は識別子のPanelと同じ意味でオプションバーを指す | 移す:先頭 | `test/edit/ShapeStyleEditor.test.js` |  |  |
 | 16-1170 | 235「**テストできない箇所**（Node.js v24.20.0で確認）」 | テストできない箇所の総論の見出しとNode.jsのバージョン（確認時のもの） | 消す:経緯 |  | 16_test.md:2 |  |

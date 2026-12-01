@@ -149,7 +149,7 @@
 | 06-142 | 14「`#isLeftDragState()`」 | #isLeftDragState()はInputTrackerに残る | 消す:ソース | `js/core/InputTracker.js` `#isLeftDragState`（コード） |  |  |
 | 06-143 | 15「（Phase 08-02a。」 | 頂点の選択モードの分岐を足したPhase番号 | 消す:経緯 |  |  |  |
 | 06-144 | 15「モード`OperationMode.V」 | 操作モードOperationMode.VERTEXの入力の解釈をInputTrackerが行う | 消す:ソース | `js/core/InputTracker.js` `InputTracker`（クラスのJSDoc） |  |  |
-| 06-145 | 15「頂点の選択の**状態を持たず**」 | InputTrackerは頂点の選択の状態を持たず、持ち主はVectorModel（setSelectedVertices・clearSelectedVertices）で、呼ぶだけ | 残す:2章 | `js/core/VectorModel.js` `setSelectedVertices`・`clearSelectedVertices` |  |  |
+| 06-145 | 15「頂点の選択の**状態を持たず**」 | InputTrackerは頂点の選択の状態を持たず、持ち主はVectorModel（setSelectedVertices・clearSelectedVertices）で、呼ぶだけ | 消す:重なる | A2-1021 |  |  |
 | 06-146 | 15「作業用フィールドの持ち主も分けない」 | InputState・パンのフラグ・ドラッグの作業用フィールドの持ち主もInputTrackerで、分けない | 消す:ソース | `js/core/InputTracker.js` `InputTracker`（クラスのJSDoc） |  |  |
 | 06-147 | 15「（いずれも`core/`内」 | 頂点の選択モードで使う規則（VertexHandleRules・PressActionRules・SelectionRules）の関数のimport（いずれもcore/内） | 消す:ソース | `js/core/InputTracker.js` `InputTracker`（コード：import） |  |  |
 | 06-148 | 15「`isVertexHandle`は」 | isVertexHandleはPointHitRulesが使う | 消す:ソース | `js/core/PointHitRules.js` `findHandleHit` |  |  |

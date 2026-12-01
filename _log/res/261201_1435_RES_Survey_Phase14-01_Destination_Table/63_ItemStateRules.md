@@ -16,7 +16,7 @@
 | 63-009 | 7「**`applyItemStates(items, changes)`** → 入れ子」 | applyItemStatesは変更（同じidは後が優先、真偽値でない値・無いidは無視）を適用した入れ子を返す。変わるものが無ければ同じ参照。変わるときは通り道と変わるアイテムだけ新しくし、フォルダの値を変えても中の値は変えない。collapsed等は保ち、片方だけ変えるときはもう片方のキーを足さない。引数は書き換えない。 | 消す:ソース | `js/core/ItemStateRules.js` `applyItemStates`（JSDoc・コード） |  |  |
 | 63-010 | 7「（`VectorModel.setItemStates`が通知の要否の判定に使う）」 | VectorModel.setItemStatesが同じ参照かで通知の要否を判定する。 | 消す:ソース | `js/core/VectorModel.js` `setItemStates`（JSDoc「変わらなければ何もせず（通知もせず）」・コード） |  |  |
 | 63-011 | 8「**読むもの**：渡された入れ子の`kind`・`children`・`visible`・`locked`」 | 読むのは入れ子のkind・children・visible・lockedとitemIdOfの結果（図形のshape.id）だけ。図形のほかのプロパティを読まない。 | 消す:ソース | `js/core/ItemStateRules.js` 先頭の責務定義（図形は id だけを読む） |  |  |
-| 63-012 | 8「**`visible`・`locked`の値を読むのはここだけ**」 | visible・lockedの値を読むのはItemStateRulesだけ（不備を補うItemAttributeRulesと、読み書きするDocumentSerializerを除く）。 | 残す:2章 | `js/core/ItemStateRules.js` `listItemStates`（持ち主） | PROJECT_ARCHITECTURE.md:378・63_ItemStateRules.md:4「「変えられるか」の判定はここだけ」 |  |
+| 63-012 | 8「**`visible`・`locked`の値を読むのはここだけ**」 | visible・lockedの値を読むのはItemStateRulesだけ（不備を補うItemAttributeRulesと、読み書きするDocumentSerializerを除く）。 | 消す:重なる | A2-079 | PROJECT_ARCHITECTURE.md:378・63_ItemStateRules.md:4「「変えられるか」の判定はここだけ」 |  |
 | 63-013 | 9「importは`core/ItemTreeRules`（`ITEM_KIND`）・`core/GroupTreeRules`（`itemIdOf`）のみ」 | importはcore/ItemTreeRules・core/GroupTreeRulesのみ。 | 消す:ソース | `js/core/ItemStateRules.js` 先頭の責務定義（importの列） |  |  |
 | 63-014 | 9「のみ。引数を書き換えない。」 | 引数を書き換えない。 | 消す:ソース | `js/core/ItemStateRules.js` `listItemStates`（JSDoc） |  |  |
 | 63-015 | 9「**知らないこと**：DOM・`VectorModel`・図形クラス」 | DOM・VectorModel・図形クラス・図形種別・選択・折りたたみ・描き込む先・操作モード・履歴を知らない。状態を持たない。 | 移す:先頭 | `js/core/ItemStateRules.js` |  |  |
@@ -32,4 +32,4 @@
 | 63-025 | 12「**一覧のロック中**（`ItemListRules.isListLocked`」 | 「一覧のロック中」（isListLocked＝読み込み中・キャンバスの切り替え中の操作を止める）は表示・ロックの「ロック」とは別の言葉で、混同しない。 | 移す:JSDoc | `js/core/ItemListRules.js` `isListLocked`（JSDocに混同しない注意が無い） | PROJECT_ARCHITECTURE.md:1056・48_ItemListRules.md:14 |  |
 | 63-026 | 13「**テスト**：`test/core/ItemStateRules.test.js`」 | ItemStateRulesのテストの観点（listItemStates・listVisibleShapes等・切り替え・applyItemStates）。 | 消す:ソース | `test/core/ItemStateRules.test.js`（先頭の責務定義・コード） |  |  |
 | 63-027 | 13「（28件。」 | テスト件数28件の記録。 | 消す:経緯 |  |  |  |
-| 63-028 | 4「「変えられるか」の判定はここだけ」 | 上のフォルダから受け継ぐ計算と「変えられるか」の判定はlistItemStatesだけが持つ（ほかの関数はこれを使う）。 | 残す:2章 | `js/core/ItemStateRules.js` `listItemStates`（持ち主） | 63_ItemStateRules.md:8「値を読むのはここだけ」・PROJECT_ARCHITECTURE.md:400 |  |
+| 63-028 | 4「「変えられるか」の判定はここだけ」 | 上のフォルダから受け継ぐ計算と「変えられるか」の判定はlistItemStatesだけが持つ（ほかの関数はこれを使う）。 | 消す:重なる | A2-081 | 63_ItemStateRules.md:8「値を読むのはここだけ」・PROJECT_ARCHITECTURE.md:400 |  |

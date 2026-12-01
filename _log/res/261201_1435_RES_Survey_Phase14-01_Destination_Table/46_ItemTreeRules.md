@@ -13,7 +13,7 @@
 | 46-006 | 2「複合パスのときだけ`true`・普通のフォルダはキー自体が無い」 | `compound` は複合パスのときだけ `true` で、普通のフォルダはキー自体が無い（`collapsed` と同じ） | 消す:ソース | `js/core/ItemTreeRules.js` `GroupItem`（`@property {true} [compound]`） |  |  |
 | 46-007 | 2「この規則はコードを変えておらず」 | `compound` の足し方がJSDocだけでコードは変えていないという記録 | 消す:経緯 |  |  |  |
 | 46-008 | 2「`toItems`・`placeShapeItems`・`filterShapes`等はスプレッドで写すため値は保たれる」 | `toItems`・`placeShapeItems`・`filterShapes` 等はスプレッドでアイテムを写すため `compound`・`collapsed` の値は保たれる | 消す:ソース | `js/core/ItemTreeRules.js` `toItems`・`placeShapeItems`・`filterShapes`（コード：`{ ...item }`） |  |  |
-| 46-009 | 2「値を意味として読むのは`core/CompoundPathRules`」 | `compound` の値を意味として読むのは `core/CompoundPathRules` だけ | 残す:2章 | `js/core/CompoundPathRules.js` `isCompoundGroup`（持ち主。ほかで `compound` の意味を読まない） | 15_io.md:15・47_ItemAttributeRules.md:6 |  |
+| 46-009 | 2「値を意味として読むのは`core/CompoundPathRules`」 | `compound` の値を意味として読むのは `core/CompoundPathRules` だけ | 消す:重なる | A2-112 | 15_io.md:15・47_ItemAttributeRules.md:6 |  |
 | 46-010 | 2「`children`は入れ子。`collapsed`は閉じているときだけ`true`」 | `children` は入れ子。`collapsed` は閉じているときだけ `true` で、開いているときはキー自体が無い | 消す:ソース | `js/core/ItemTreeRules.js` `GroupItem`（`@property {true} [collapsed]`・`@property {Item[]} children`） |  |  |
 | 46-011 | 2「＝Phase 11-04a」 | `collapsed` を Phase 11-04a で足したという記録 | 消す:経緯 |  |  |  |
 | 46-012 | 2「値の整えは`ItemAttributeRules.resolveItems`、折りたたみの計算は」 | `collapsed` の値の整えは `ItemAttributeRules.resolveItems`、折りたたみの計算は `GroupCollapseRules` | 消す:ソース | `js/core/ItemAttributeRules.js` `resolveItems`（JSDoc）・`js/core/GroupCollapseRules.js` 先頭の責務定義 | 47_ItemAttributeRules.md:5・59_GroupCollapseRules.md:2 |  |
@@ -21,7 +21,7 @@
 | 46-014 | 2「typedef`GroupItem`にJSDocの項目を足しただけ」 | `collapsed` を typedef `GroupItem` の JSDoc の項目として足しただけという記録 | 消す:経緯 |  |  |  |
 | 46-015 | 2「図形の`id`は`item.shape.id`（アイテムには写さない）」 | 図形の `id` は `item.shape.id`（アイテムには写さない）、フォルダの `id` は `item.id` | 消す:ソース | `js/core/ItemTreeRules.js` `ShapeItem`・`GroupItem`（typedef）・`js/core/GroupTreeRules.js` `itemIdOf` |  |  |
 | 46-016 | 2「`name`・`visible`・`locked`は未定なら無い」 | `name`・`visible`・`locked` は未定なら無く、`ItemAttributeRules.resolveItems` が決める | 消す:ソース | `js/core/ItemTreeRules.js` `ShapeItem`・`GroupItem`（typedef）・`js/core/ItemAttributeRules.js` `resolveItems` | 47_ItemAttributeRules.md:4 |  |
-| 46-017 | 2「`kind`はエディタの中だけの値で作業データには出ない」 | `kind` はエディタの中だけの値で作業データには出ない。作業データのフォルダは `type: 'group'` で、知るのは `DocumentSerializer` だけ | 残す:2章 | `js/io/DocumentSerializer.js` `DocumentSerializer`（持ち主。ほかで作業データのフォルダの `type: 'group'` を知らない） | 15_io.md:5 |  |
+| 46-017 | 2「`kind`はエディタの中だけの値で作業データには出ない」 | `kind` はエディタの中だけの値で作業データには出ない。作業データのフォルダは `type: 'group'` で、知るのは `DocumentSerializer` だけ | 消す:重なる | 15-012 | 15_io.md:5 |  |
 | 46-018 | 2「typedef`ShapeItem`・`GroupItem`・`Item`」 | 公開する typedef は `ShapeItem`・`GroupItem`・`Item` | 消す:ソース | `js/core/ItemTreeRules.js` `ShapeItem`・`GroupItem`・`Item`（typedef） |  |  |
 | 46-019 | 3「**公開**：`ITEM_KIND`」 | 公開する定数・関数（`ITEM_KIND`＝`{ SHAPE: 'shape', GROUP: 'group' }` の凍結・`toItems`・`listItems`・`listShapeItems`・`listShapes`・`placeShapeItems`・`filterShapes`） | 消す:ソース | `js/core/ItemTreeRules.js` `ITEM_KIND`・各 export 関数（コード・JSDoc） |  |  |
 | 46-020 | 3「Phase 11-04bで`insertItemsAbove`を消した」 | `insertItemsAbove` を Phase 11-04b で消したという記録 | 消す:経緯 |  |  |  |
@@ -36,7 +36,8 @@
 | 46-029 | 8「**読むもの**：渡された入れ子だけ。」 | 渡された入れ子だけを読み、図形は不透明に扱い（アイテムかどうかの判定で値の `kind` を見ることを除き、図形のプロパティを読まない）、引数を書き換えず毎回新しい配列・オブジェクトを返す | 消す:ソース | `js/core/ItemTreeRules.js` 先頭の責務定義・各関数の JSDoc |  |  |
 | 46-030 | 9「**知らないこと**：DOM」 | DOM に触れず、import を持たず、図形のプロパティを読まない | 消す:ソース | `js/core/ItemTreeRules.js` 先頭の責務定義 |  |  |
 | 46-031 | 9「`VectorModel`・図形クラス・図形種別」 | `VectorModel`・図形クラス・図形種別・図形固有のプロパティ名・名前・表示・ロックの規則・作業データ形式を知らない | 移す:先頭 | `js/core/ItemTreeRules.js` |  |  |
-| 46-032 | 9「表示・ロックの判定は`ItemStateRules`」 | 表示・ロックの判定は `ItemStateRules` が持ち、この規則は `visible`・`locked` の値を読まず写して保つだけ | 残す:2章 | `js/core/ItemStateRules.js`（持ち主。ほかで `visible`・`locked` の値を読まない） | PROJECT_ARCHITECTURE.md:72・03_VectorModel.md:3・47_ItemAttributeRules.md:10 |  |
+| 46-032 | 9「表示・ロックの判定は`ItemStateRules`」 | 表示・ロックの判定は `ItemStateRules` が持つ | 消す:重なる | A2-079 | PROJECT_ARCHITECTURE.md:72・03_VectorModel.md:3・47_ItemAttributeRules.md:10 |  |
+| 46-050 | 9「表示・ロックの判定は`ItemStateRules`」 | この規則（`ItemTreeRules`）は `visible`・`locked` の値を読まず写して保つだけ | 消す:ソース | `js/core/ItemTreeRules.js` `toItems`（JSDoc：素の図形は名前・表示・ロックが未定のアイテムになる。値を読まず写すのはコード） | PROJECT_ARCHITECTURE.md:72・03_VectorModel.md:3・47_ItemAttributeRules.md:10 |  |
 | 46-033 | 10「**使う側**：`core/VectorModel`（`#items`の操作）」 | `core/VectorModel` が `#items` の操作に使う | 消す:ソース | `js/core/VectorModel.js` import 文（コード） | 03_VectorModel.md:3 |  |
 | 46-034 | 10「`core/ItemAttributeRules`（`toItems`・`listItems`・`ITEM_KIND`）」 | `core/ItemAttributeRules` が `toItems`・`listItems`・`ITEM_KIND` を使う | 消す:ソース | `js/core/ItemAttributeRules.js` import 文（コード） | 47_ItemAttributeRules.md:11 |  |
 | 46-035 | 10「`io/DocumentSerializer`（`ITEM_KIND`・`listShapes`）」 | `io/DocumentSerializer` が `ITEM_KIND`・`listShapes` を使う | 消す:ソース | `js/io/DocumentSerializer.js` import 文（コード） | 15_io.md:5 |  |

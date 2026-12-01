@@ -6,7 +6,7 @@
 | 番号 | 場所 | 要旨 | 行き先 | 移し先・相手 | ほかの場所 | 相違 |
 | ---- | ---- | ---- | ------ | ------------ | ---------- | ---- |
 | 05-001 | 1「**ViewTransform.js」 | ViewTransform.js はキャンバスのビュー変換状態（倍率 `scale`・オフセット `offsetX`/`offsetY`、`スクリーン = ワールド × 倍率 ＋ オフセット`）を保持する | 消す:ソース | `js/core/ViewTransform.js` 先頭の責務定義・`ViewTransform`（クラスの JSDoc） |  |  |
-| 05-002 | 1「スクリーン⇔ワールドの変換式はここにのみ実装する」 | スクリーン⇔ワールドの変換式は `ViewTransform` にのみ実装し、ほかで書かない | 残す:2章 | `js/core/ViewTransform.js` `ViewTransform`（`screenToWorld`・`worldToScreen`） | PROJECT_ARCHITECTURE.md:782 |  |
+| 05-002 | 1「スクリーン⇔ワールドの変換式はここにのみ実装する」 | スクリーン⇔ワールドの変換式は `ViewTransform` にのみ実装し、ほかで書かない | 消す:重なる | A2-1020 | PROJECT_ARCHITECTURE.md:782 |  |
 | 05-003 | 2「**公開メソッド**：`getScale`」 | 公開メソッドは `getScale`・`getState`・`screenToWorld`・`worldToScreen`・`screenLengthToWorld`・`zoomAt`・`panBy`・`reset`・`setView`・`onChange`。静的定数 `MIN_SCALE`・`MAX_SCALE` | 消す:ソース | `js/core/ViewTransform.js` `ViewTransform`（各メソッドの JSDoc・メソッド名と静的定数の値はコード） |  |  |
 | 05-004 | 3「**契約**：`zoomAt`はクランプ時も」 | `zoomAt` はクランプ時もカーソル下のワールド点が不変 | 消す:ソース | `js/core/ViewTransform.js` `ViewTransform.zoomAt`（JSDoc） |  |  |
 | 05-005 | 3「`panBy`はスクリーン座標」 | `panBy` の移動量はスクリーン座標 | 消す:ソース | `js/core/ViewTransform.js` `ViewTransform.panBy`（JSDoc） |  |  |

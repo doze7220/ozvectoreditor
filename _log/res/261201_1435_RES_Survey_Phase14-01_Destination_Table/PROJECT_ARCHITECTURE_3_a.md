@@ -18,7 +18,7 @@
 | A3-010 | 543「Phase 10-03で」の「を足した」 | 「Phase 10-03で…を足した」という足した時期の記述 | 消す:経緯 |  |  |  |
 | A3-011 | 543「図形の一覧（Phase 11-02。28.）」 | 図形の一覧は model.onChange の購読の1つで、requestAnimationFrame で1フレームに1回へまとめて同期する（ItemListWiring.sync。描き込む先の印もこの同期で書く） | 消す:ソース | `js/wiring/ItemListWiring.js` `#requestSync`・`sync`（JSDoc） |  |  |
 | A3-012 | 543「Phase 11-02。28.」「Phase 11-03」 | 「Phase 11-02。28.」「Phase 11-03」という時期・節番号の記述 | 消す:経緯 |  |  |  |
-| A3-013 | 543「機能専用の再描画・同期処理を足さない」 | 機能専用の再描画・同期処理を足さない（先頭の「再描画・UI同期は既存の経路」の決まりの言い換え） | 残す:2章 | `js/main.js` `renderCurrentState`（再描画の入口）と各 sync 関数 | PROJECT_ARCHITECTURE.md:543「**同期の経路（全機能共通）**」 |  |
+| A3-013 | 543「機能専用の再描画・同期処理を足さない」 | 機能専用の再描画・同期処理を足さない（先頭の「再描画・UI同期は既存の経路」の決まりの言い換え） | 消す:重なる | A3-002 | PROJECT_ARCHITECTURE.md:543「**同期の経路（全機能共通）**」 |  |
 | A3-014 | 543「オプションバー（スタイル・位置・大きさ・変形・整列・分布のまとまり）」 | オプションバーの各まとまりの表示は model.onChange で同期する（直前に使った値の変更も model.onChange で通知される） | 消す:ソース | `js/main.js` `main.js`（コード。syncOptionBarStyleGroup ほか各 sync 関数を model.onChange に登録） |  |  |
 | A3-015 | 543「メニューの項目の押せる/押せない・✓」 | メニューの項目の押せる/押せない・✓（結合の PathJoiner.canJoin() を含む）は購読で同期しない | 移す:JSDoc | `js/wiring/MenuBarWiring.js` `MenuBarWiring`（クラスJSDoc ■ 項目の状態） |  |  |
 | A3-016 | 543「分割のまとまり（`syncOptionBarSplitGroup`。30.）」 | 分割のまとまりは model.onChange のみで同期する | 消す:ソース | `js/main.js` `main.js`（コード。syncOptionBarSplitGroup は model.onChange だけに登録） |  |  |

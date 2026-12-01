@@ -20,7 +20,7 @@
 | 70-013 | 6「複合パスの中身の集め方・一番下の図形」 | 複合パスの中身の集め方・一番下の図形・スタイルの読み替え（`CompoundPathRules`）、ホバーの強調（`CanvasManager` が図形ごとに `drawHover`）、アウトライン表示（`CanvasManager` が図形ごとの `drawOutline`）、状態・DOM・ビュー変換を知らない（変換は呼び出し側が `ctx` に設定済み） | 移す:JSDoc | `js/core/CompoundPathRenderer.js` `drawCompoundPath`（ソースにまだ無い部分：中身の集め方・スタイルの読み替え・ホバー・アウトライン表示・ビュー変換を知らない。状態を持たないは先頭にある） |  |  |
 | 70-014 | 7「**使う側**：`core/CanvasManager`だけ」 | 使う側は `core/CanvasManager` だけ | 消す:ソース | `js/core/CanvasManager.js`（import・コード） |  |  |
 | 70-015 | 8「**置き場所の理由**：`ThumbnailRenderer`と同じく、」 | `CanvasManager` から分けて置いた理由は、描き方を `node --test` で確かめられるようにするため（`core/` 内で処理が規則・レンダラーを import する向き） | 移す:先頭 | `js/core/CompoundPathRenderer.js` |  |  |
-| 70-016 | 8「`CanvasManager`はテストを置かない方針のため」 | `CanvasManager` はテストを置かない方針（描画・配線にテストを置かない） | 残す:3章 |  | PROJECT_ARCHITECTURE.md:938 |  |
+| 70-016 | 8「`CanvasManager`はテストを置かない方針のため」 | `CanvasManager` はテストを置かない方針（描画・配線にテストを置かない） | 消す:重なる | A3-3300 | PROJECT_ARCHITECTURE.md:938 |  |
 | 70-017 | 8「実際の見た目（`evenodd`の穴・アンチエイリアス）は」 | 実際の見た目（`evenodd` の穴・アンチエイリアス）は `node --test` で確かめられず、テストプレイで確かめる範囲（確認の状況） | 消す:経緯 |  |  |  |
 | 70-018 | 9「**テスト**：`test/core/CompoundPathRenderer.test.js`」 | `test/core/CompoundPathRenderer.test.js` が、偽の `ctx` で、命令の順・塗りなし・線なし・塗りも線も無い／`shapes` が空なら何も呼ばない・塗れない形が一番下でも `fillColor` が文字列なら塗る・図形1つ・`draw` を呼ばず図形を書き換えないことを確かめる | 消す:ソース | `test/core/CompoundPathRenderer.test.js` 先頭の責務定義 |  |  |
 | 70-019 | 9「（6件。」 | テストの件数（6件）の記録 | 消す:経緯 |  |  |  |

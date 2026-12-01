@@ -24,7 +24,7 @@
 | 52-017 | 4「`getContext('2d')`が`null`なら何もしない」 | getContext('2d')がnullなら何もしない | 消す:ソース | `js/core/ThumbnailRenderer.js` `drawThumbnail`（コード） |  |  |
 | 52-018 | 5「importは`core/ThumbnailRules`のみ。」 | importはThumbnailRulesのみで、shapes/をimportせず、アプリケーション状態・io/・edit/・palette/・wiring/を知らない | 消す:ソース | `js/core/ThumbnailRenderer.js` import（コード） |  |  |
 | 52-019 | 5「外枠は呼び出し側（`wiring/`）が」 | 外枠は呼び出し側（wiring/）がShapeExtentReader.getShapeBoundsで求めて渡す | 消す:ソース | `js/core/ThumbnailRenderer.js` `drawThumbnail` JSDoc @param bounds・`js/wiring/ItemListWiring.js` `#drawVisibleThumbnails`（コード） |  |  |
-| 52-020 | 5「（`core/`は`io/`をimportできないため）」 | core/はio/をimportできない | 残す:1章 |  | PROJECT_ARCHITECTURE.md:385 |  |
+| 52-020 | 5「（`core/`は`io/`をimportできないため）」 | core/はio/をimportできない | 消す:重なる | A1-1199 | PROJECT_ARCHITECTURE.md:385 |  |
 | 52-021 | 6「**使う側**：`wiring/ItemListWiring`だけ」 | 使う側はItemListWiringだけ | 消す:ソース | `js/wiring/ItemListWiring.js` import（コード） |  |  |
 | 52-022 | 7「**テスト**：`test/core/ThumbnailRenderer.test.js」 | ThumbnailRenderer.test.jsが偽のcanvasと実物の図形5種で描画を確かめている | 消す:ソース | `test/core/ThumbnailRenderer.test.js` 先頭の責務定義・コード |  |  |
 | 52-023 | 7「（10件。偽の`<canvas>`」 | テストの件数の記録 | 消す:経緯 |  |  |  |

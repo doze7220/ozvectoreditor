@@ -52,10 +52,12 @@
 | A3-5045 | 1048「一覧の削除はメニューの「削除」」 | 一覧の削除はメニューの「削除」・`Delete`と同じ経路（3章3.・6.） | 保留 | 一覧に削除のボタンは見当たらず（`ItemListPanel`に該当なし）、「一覧の削除」が何を指すか決められない。図形・フォルダの削除の経路は`js/core/InputTracker.js` `deleteSelection`（JSDocに「唯一の削除経路」）にある |  |  |
 | A3-5046 | 1049「**やらないこと**：1章「存在」 | やらないことは1章「存在しないもの」の図形の一覧のPhaseの分を参照（他の節への参照だけの文） | 保留 | 資料の構成を述べる参照だけの文。1章375行側の判定に従う | PROJECT_ARCHITECTURE.md:375 |  |
 | A3-5047 | 1050「**確認の状況**：規則（」 | Phase 11-02の規則・`ItemAttributeRules.applyItemRename`・`VectorModel.renameItem`・`ItemRenameEditor`・`ShapeExtentReader.getShapeBounds`を`node --test`で確かめた記録（2764件すべて合格） | 消す:経緯 |  |  |  |
-| A3-5048 | 1050「DOMのため自動テストの対象外」 | `ItemListPanel`・`ItemListWiring`・`main.js`・CSSはDOMのため自動テストの対象外で、判定は規則のファイルに出してある | 残す:3章 |  | PROJECT_ARCHITECTURE.md:1051・1053・1055・1067 |  |
+| A3-5048 | 1050「DOMのため自動テストの対象外」 | `ItemListPanel`・`ItemListWiring`・`main.js`・CSSはDOMのため自動テストの対象外 | 消す:重なる | A3-3300 | PROJECT_ARCHITECTURE.md:1051・1053・1055・1067 |  |
+| A3-5183 | 1050「DOMのため自動テストの対象外」 | 判定は規則のファイルに出してある | 消す:ソース | `js/wiring/ItemListWiring.js` 先頭の責務定義（判定・計算の規則は持たない）・`js/palette/ItemListPanel.js` 先頭の責務定義（表示・ロックの規則は持たない） | PROJECT_ARCHITECTURE.md:1051・1053・1055・1067 |  |
 | A3-5049 | 1050「発注者のテストプレイで合格」 | 実ブラウザでの確認項目（選択・スクロール・サムネイル・ホバー・名前の編集ほか）のテストプレイの結果の記録（2026-11-24） | 消す:経緯 |  |  |  |
 | A3-5050 | 1051「**確認の状況（Phase 11-03）**」 | Phase 11-03の規則・手順を`node --test`で確かめた記録（`InsertTarget.flow.test.js`ほか。2912件すべて合格。「Phase 11-04bで消えた」の注記を含む） | 消す:経緯 |  |  |  |
-| A3-5051 | 1051「DOMのため自動テストの対象外」 | `ItemListPanel`・`ItemListRowDrag`・`ItemListWiring`・`InputTracker`・`main.js`・CSSはDOMのため自動テストの対象外で、判定は規則のファイルに出してある | 残す:3章 |  | PROJECT_ARCHITECTURE.md:1050・1053・1055・1067 |  |
+| A3-5051 | 1051「DOMのため自動テストの対象外」 | `ItemListPanel`・`ItemListRowDrag`・`ItemListWiring`・`InputTracker`・`main.js`・CSSはDOMのため自動テストの対象外 | 消す:重なる | A3-3300 | PROJECT_ARCHITECTURE.md:1050・1053・1055・1067 |  |
+| A3-5184 | 1051「DOMのため自動テストの対象外」 | 判定は規則のファイルに出してある | 消す:ソース | `js/wiring/ItemListWiring.js`・`js/palette/ItemListPanel.js`・`js/wiring/ItemListRowDrag.js` 先頭の責務定義（判定・計算は規則へ渡す） | PROJECT_ARCHITECTURE.md:1050・1053・1055・1067 |  |
 | A3-5052 | 1051「発注者のテストプレイで合格」 | 実ブラウザでの確認項目（行のドラッグ・描き込む先の印・描く／貼り付け／複製／インポートが入る位置ほか）のテストプレイの結果の記録（2026-11-24） | 消す:経緯 |  |  |  |
 | A3-5053 | 1052「**Phase 11-04aのふるまいの注意**」 | ふるまいの注意の節の見出しに付いたPhase番号 | 消す:経緯 |  |  |  |
 | A3-5054 | 1052「(a) 取り消し/やり直しで、折りたたんだ」 | 取り消し/やり直しで折りたたんだフォルダの中の図形の選択が戻っても、フォルダは開かない（折りたたみを保つ。フォルダの行に見えない行の印が出る） | 消す:ソース | `js/core/VectorModel.js` `setSelection`（`keepsCollapsed`。一覧の選択・取り消し/やり直し）・`js/edit/SnapshotAdapter.js` `SnapshotAdapter`（復元は`keepsCollapsed: true`） |  |  |
@@ -72,7 +74,8 @@
 | A3-5065 | 1052「(i) `rearrangeItems`は新しいフォルダ」 | `rearrangeItems`は新しいフォルダのアイテムを`id`なし（`null`／`undefined`）で渡すこと | 消す:ソース | `js/core/VectorModel.js` `rearrangeItems`（検証。フォルダは`id`が`null`か`undefined`か今あるフォルダのid） |  |  |
 | A3-5066 | 1052「(j) 履歴は`document`が同じだと」 | 履歴は`document`が同じだと記録しないため、フォルダを選ぶ・外すだけの変化は記録されない | 消す:ソース | `js/core/HistoryManager.js` `commitEdit`（前後の`document`が同一なら記録しない。選択集合は比較しない） |  |  |
 | A3-5067 | 1053「**確認の状況（Phase 11-04a）**」 | Phase 11-04aの規則・手順を`node --test`で確かめた記録（`GroupEditor.flow.test.js`ほか。3192件すべて合格） | 消す:経緯 |  |  |  |
-| A3-5068 | 1053「DOMのため自動テストの対象外」 | `ItemListPanel`・`ItemListWiring`・`InputTracker`・`main.js`・CSSはDOMのため自動テストの対象外で、判定は規則のファイルに出してある | 残す:3章 |  | PROJECT_ARCHITECTURE.md:1050・1051・1055・1067 |  |
+| A3-5068 | 1053「DOMのため自動テストの対象外」 | `ItemListPanel`・`ItemListWiring`・`InputTracker`・`main.js`・CSSはDOMのため自動テストの対象外 | 消す:重なる | A3-3300 | PROJECT_ARCHITECTURE.md:1050・1051・1055・1067 |  |
+| A3-5185 | 1053「DOMのため自動テストの対象外」 | 判定は規則のファイルに出してある | 消す:ソース | `js/wiring/ItemListWiring.js` 先頭の責務定義（判定・計算の規則は持たない）・`js/palette/ItemListPanel.js` 先頭の責務定義（表示・ロックの規則は持たない） | PROJECT_ARCHITECTURE.md:1050・1051・1055・1067 |  |
 | A3-5069 | 1053「発注者のテストプレイで合格」 | 実ブラウザでの確認項目（まとめる・入れ子・解除・折りたたみほか）のテストプレイの結果の記録（2026-11-25） | 消す:経緯 |  |  |  |
 | A3-5070 | 1054「**Phase 11-04bのふるまいの注意**」 | ふるまいの注意の節の見出しに付いたPhase番号 | 消す:経緯 |  |  |  |
 | A3-5071 | 1054「(a) 自分のコピーの判定は「描き込む先」 | 自分のコピーの判定は「描き込む先がそのフォルダの中」で行い、貼り付けの時点でフォルダが選ばれているかは見ない（フォルダをコピーして描くツールへ持ち替えて貼り付けても、中ではなくすぐ上に入る） | 消す:ソース | `js/core/InsertTargetRules.js` `resolvePastePlace`・`js/edit/ClipboardController.js` `ClipboardController`（クラスJSDocの「自分のコピーの見分け」） |  |  |
@@ -89,7 +92,8 @@
 | A3-5082 | 1054「(j) `VectorModel.getInsertTargetId()`」 | `getInsertTargetId()`は製品コードからの呼び出し元が無い（既存のテストのために残す） | 消す:ソース | `js/core/VectorModel.js` `getInsertTarget`（JSDocに「製品コードはこちらを使う」） |  |  |
 | A3-5083 | 1054「(k) `setSelection`で選んでいるフォルダ」 | `setSelection`で選んでいるフォルダにできるのは、中の図形がすべて選ばれているものと中が空のフォルダだけ（空のフォルダは図形の選択が空でも選べる） | 消す:ソース | `js/core/GroupSelectionRules.js` `resolveSelectedGroupIds`（不変条件。中が空のフォルダは満たす） |  |  |
 | A3-5084 | 1055「**確認の状況（Phase 11-04b）**」 | Phase 11-04bの規則・手順を`node --test`で確かめた記録（`FolderDragTargetCopy.flow.test.js`ほか。3380件すべて合格） | 消す:経緯 |  |  |  |
-| A3-5085 | 1055「DOMのため自動テストの対象外」 | `ItemListPanel`・`ItemListRowDrag`・`ItemListWiring`・`main.js`・CSSはDOMのため自動テストの対象外で、判定は規則のファイルに出してある | 残す:3章 |  | PROJECT_ARCHITECTURE.md:1050・1051・1053・1067 |  |
+| A3-5085 | 1055「DOMのため自動テストの対象外」 | `ItemListPanel`・`ItemListRowDrag`・`ItemListWiring`・`main.js`・CSSはDOMのため自動テストの対象外 | 消す:重なる | A3-3300 | PROJECT_ARCHITECTURE.md:1050・1051・1053・1067 |  |
+| A3-5186 | 1055「DOMのため自動テストの対象外」 | 判定は規則のファイルに出してある | 消す:ソース | `js/wiring/ItemListWiring.js`・`js/palette/ItemListPanel.js`・`js/wiring/ItemListRowDrag.js` 先頭の責務定義（判定・計算は規則へ渡す） | PROJECT_ARCHITECTURE.md:1050・1051・1053・1067 |  |
 | A3-5086 | 1055「発注者のテストプレイで合格」 | 実ブラウザでの確認項目（行のドラッグでの出し入れ・描き込む先の印と線・フォルダごとのコピーほか）のテストプレイの結果の記録（2026-11-25） | 消す:経緯 |  |  |  |
 | A3-5087 | 1056「**Phase 11-05（目・鍵のアイコン」 | 目・鍵のアイコンと表示・ロックの節の見出しに付いたPhase番号 | 消す:経緯 |  |  |  |
 | A3-5088 | 1056「右端に目と鍵のアイコンを足した」 | すべての行の右端に目と鍵のアイコンを足した（変更の記録） | 消す:経緯 |  |  |  |
@@ -104,7 +108,7 @@
 | A3-5097 | 1056「(2)**規則**＝`core/ItemRowRules`」 | `buildItemRows`は行へ`visible`・`locked`・`hiddenByAncestor`・`lockedByAncestor`・`hidden`を持たせ（`collectItemStates`を1回求めてidで引く。受け継ぐ計算は持たない）、`resolveRowViews`がそのまま見た目の材料へ渡す | 消す:ソース | `js/core/ItemRowRules.js` `buildItemRows`・`resolveRowViews` |  |  |
 | A3-5098 | 1056「`hidden`を足し（」 | 行へ5つの項目を足したこと（変更の記録） | 消す:経緯 |  |  |  |
 | A3-5099 | 1056「`core/ItemListRules`：`STATE_ICON`」 | `STATE_ICON`・`STATE_ICON_ACTION`・`resolveStateIconAction`（キャンバスの左ドラッグ・パン中・行のドラッグ中・一覧のロック中・作成途中の図形がある間は`NONE`。目は`Alt`で`SOLO`、なければ`TOGGLE_VISIBLE`、鍵は`Alt`によらず`TOGGLE_LOCK`。操作モード・選択は見ない）と、`canStartRowDrag`の省ける引数`isOnStateIcon`（真なら行のドラッグを始めない） | 消す:ソース | `js/core/ItemListRules.js` `resolveStateIconAction`・`STATE_ICON`・`STATE_ICON_ACTION`・`canStartRowDrag` | PROJECT_ARCHITECTURE.md:68 |  |
-| A3-5100 | 1056「アイテムの`locked`とは別」 | 一覧のロック中（`isListLocked`）はキャンバスの切り替えなどの間の一覧の操作の停止で、アイテムの`locked`（鍵）とは別 | 移す:JSDoc | `js/core/ItemListRules.js` `isListLocked` |  |  |
+| A3-5100 | 1056「アイテムの`locked`とは別」 | 一覧のロック中（`isListLocked`）はキャンバスの切り替えなどの間の一覧の操作の停止で、アイテムの`locked`（鍵）とは別 | 消す:重なる | 63-025 |  |  |
 | A3-5101 | 1056「(3)**配線**＝`wiring/ItemListWiring`」 | `#handleStateIconClick`（`consumeSuppressedClick` → 行の有無 → `resolveStateIconAction` → `ItemStateEditor`の`toggleVisible`／`toggleSolo`／`toggleLocked` → `sync({ allowScroll: false })`）。選択・`Shift`の起点・描き込む先・ツール・折りたたみ・ホバーに触れない（描くツールでも押せ、描き込む先の印は変わらない） | 消す:ソース | `js/wiring/ItemListWiring.js` `#handleStateIconClick`・`js/core/ItemListRules.js` `resolveStateIconAction` |  |  |
 | A3-5102 | 1056「`canvasLibrary.onChange`で`openCanvasId`」 | `canvasLibrary.onChange`で`openCanvasId`が変わったとき`itemStateEditor.forgetSolo()`を呼ぶ | 消す:ソース | `js/wiring/ItemListWiring.js` `ItemListWiring`（コンストラクタの`canvasLibrary.onChange`の中のコメント（コード））・`js/edit/ItemStateEditor.js` `forgetSolo` | 14_edit.md:170 |  |
 | A3-5103 | 1056「`main.js`の`// 7.15.`が`new ItemStateEditor」 | `main.js`の`// 7.15.`が`new ItemStateEditor({ model, editRecorder: historyManager })`を作って渡す | 消す:ソース | `js/main.js`（`// 7.15.`の配線のコメント（コード）） |  |  |
@@ -133,7 +137,8 @@
 | A3-5126 | 1060「点を足した直後のカーソルの形は」 | 点を足した直後のカーソルの形は、次にマウスを動かすまで前のまま | 移す:JSDoc | `js/edit/PathVertexEditor.js` `insertAt` | PROJECT_ARCHITECTURE.md:1065「(f) 点を足した直後」 |  |
 | A3-5127 | 1061「**流れ（点を消す）**：`Delete`/`Backspace`」 | `Delete`/`Backspace`（`deleteLastLinePointOrSelection`）・メニューの「削除」→ `InputTracker.deleteSelectionOrVertices()` → 頂点の選択なら`InputAssist.removeSelectedVertices()`（実体は`PathVertexEditor.removeSelectedVertices`） | 消す:ソース | `js/core/InputTracker.js` `deleteLastLinePointOrSelection`・`deleteSelectionOrVertices`・`js/main.js`（`// 7.16.`） |  |  |
 | A3-5128 | 1061「①`planVertexRemoval(#collectTargets())`」 | ①`planVertexRemoval`が空なら`false`②`beginEdit` → `clearSelectedVertices`（先に空にして、途中の通知で古いハンドル名が残らないようにする）→ 図形の組ごとに`replaceShape` → 図形ごと消える組があれば`deleteShapes` → `commitEdit`（鍵なし。複数の図形でも1件） | 消す:ソース | `js/edit/PathVertexEditor.js` `PathVertexEditor`（クラスJSDocの削除の手順）・`removeSelectedVertices` |  |  |
-| A3-5129 | 1061「`#collectTargets()`は`core/VertexTargetRules」 | `#collectTargets()`は`collectVertexTargets`を呼ぶだけ（`resolveNudgeTarget`が`'vertices'`のときだけ頂点の選択から`{ shape, vertexIndex }`を集める。`PathCornerEditor`・`PathSplitEditor`と共有する唯一の箇所。モードの値は解釈せず規則へ渡すだけ） | 消す:ソース | `js/core/VertexTargetRules.js` `collectVertexTargets`・`js/edit/PathVertexEditor.js` `PathVertexEditor`（依存の制約） | 67_VertexTargetRules.md:2 |  |
+| A3-5129 | 1061「`#collectTargets()`は`core/VertexTargetRules」 | `PathCornerEditor`・`PathSplitEditor` と共有する唯一の箇所は `collectVertexTargets` | 消す:重なる | 67-009 | 67_VertexTargetRules.md:2 |  |
+| A3-5182 | 1061「`#collectTargets()`は`core/VertexTargetRules」 | `#collectTargets()` は `collectVertexTargets` を呼ぶだけで、`resolveNudgeTarget` が `'vertices'` のときだけ頂点の選択から `{ shape, vertexIndex }` を集める。モードの値は解釈せず規則へ渡すだけ | 消す:ソース | `js/core/VertexTargetRules.js` `collectVertexTargets`（JSDoc）・`js/edit/PathCornerEditor.js` `#collectTargets`（コード） | 67_VertexTargetRules.md:2 |  |
 | A3-5130 | 1061「Phase 12-01の時点では`」 | `#collectTargets`が以前は`PathCornerEditor.#collectTargets`と同じ手順の写しだったことと、括ったPhase | 消す:経緯 |  | PROJECT_ARCHITECTURE.md:1065「(j) `PathVertexEditor.#collectTargets`」 |  |
 | A3-5131 | 1061「削除の後、頂点の選択は空、残った図形」 | 削除の後、頂点の選択は空、残った図形は選ばれたまま、消えた図形は選択から外れる | 消す:ソース | `js/edit/PathVertexEditor.js` `PathVertexEditor`（クラスJSDocの削除の手順） |  |  |
 | A3-5132 | 1061「メニューの「削除」の押せる・押せない」 | メニューの「削除」の押せる・押せないは`InputTracker.canDeleteSelectionOrVertices()`（`MenuBarWiring`が集める） | 消す:ソース | `js/core/InputTracker.js` `canDeleteSelectionOrVertices`・`js/wiring/MenuBarWiring.js`（`canDelete`（コード）） |  |  |
@@ -168,7 +173,7 @@
 | A3-5161 | 1065「`Ctrl`のダブルクリックでは1回目・2回目」 | `Ctrl`のダブルクリックでは1回目・2回目のクリックで図形の選択の追加・解除が起きるが、最後は足した図形だけが選ばれる | 移す:JSDoc | `js/core/InputTracker.js` `handleDoubleClick` |  |  |
 | A3-5162 | 1065「(d) 2回目のクリックが閾値を超えたドラッグ」 | 2回目のクリックが閾値を超えたドラッグとして抑止されたときに続くダブルクリックでは、点を足さない（`#lastClickSuppressed`） | 消す:ソース | `js/core/InputTracker.js` `#lastClickSuppressed`・`js/core/VertexEditRules.js` `resolveDoubleClickInsertTarget` |  |  |
 | A3-5163 | 1065「(e) 最も近い位置が頂点と同じ」 | 最も近い位置が頂点と同じ（`t`が0か1）ときは足さない | 消す:ソース | `js/shapes/PathVertexRules.js` `planVertexInsertion` |  |  |
-| A3-5164 | 1065「(f) 点を足した直後のカーソルの形」 | 点を足した直後のカーソルの形は次にマウスを動かすまで前のまま | 移す:JSDoc | `js/edit/PathVertexEditor.js` `insertAt` | PROJECT_ARCHITECTURE.md:1060「点を足した直後のカーソル」 |  |
+| A3-5164 | 1065「(f) 点を足した直後のカーソルの形」 | 点を足した直後のカーソルの形は次にマウスを動かすまで前のまま | 消す:重なる | A3-5126 | PROJECT_ARCHITECTURE.md:1060「点を足した直後のカーソル」 |  |
 | A3-5165 | 1065「(g) 点を足すかの許容幅は折れ線の近似」 | 点を足すかの許容幅は折れ線の近似（区間ごとに100の小区間）の距離で測る。パス・直線・矩形は各図形の`hitTest`と同じ測り方 | 消す:ソース | `js/shapes/PathVertexRules.js` `findNearestSegmentLocation`・`SegmentLocation`（`distance`の説明） |  |  |
 | A3-5166 | 1065「今の曲線（`curve`）の`hitTest`は101個」 | 今の曲線（`curve`）の`hitTest`は101個の点までの距離で測るため、許容幅のちょうど境目では「クリックでは当たるのに足さない（またはその逆）」がごくわずかに起き得る（許容） | 移す:JSDoc | `js/shapes/PathVertexRules.js` `planVertexInsertion` |  |  |
 | A3-5167 | 1065「(h) `VectorModel.deleteShapes`を点の削除」 | `VectorModel.deleteShapes`を点の削除で図形ごと消えるときに使う（フォルダは空になっても残す。`rearrangeItems`＋`RemovalRules`は空になったフォルダを消すため使わない） | 消す:ソース | `js/core/VectorModel.js` `deleteShapes`（フォルダは空になっても残す。フォルダごとの削除は`rearrangeItems`）・`js/edit/PathVertexEditor.js` `removeSelectedVertices` |  |  |
@@ -184,5 +189,6 @@
 | A3-5177 | 1066「テスト（`PathVertexRules.insert.test.js」 | テスト（`PathVertexRules.insert.test.js`）で「曲線に」の結果が今の値のままであることを確かめている | 消す:ソース | `test/shapes/PathVertexRules.insert.test.js`（先頭の責務。「曲線に」の結果が変わらないことを検証） |  |  |
 | A3-5178 | 1067「**確認の状況**：判定・計算・手順は」 | Phase 12-01の判定・計算・手順（`PathVertexRules.locate/insert/remove`・`VertexEditRules`・`PathVertexEditor`ほか）を`node --test`で確かめた記録（3801件すべて合格） | 消す:経緯 |  |  |  |
 | A3-5179 | 1067「既存のテストの値を変えたものは無い」 | 既存のテストの値を変えたものは無い（過去との比較） | 消す:経緯 |  |  |  |
-| A3-5180 | 1067「DOMのため`node --test`で確かめられない」 | `dblclick`の購読・`handleDoubleClick`・削除の入口の振り分け（`InputTracker`）・`main.js`の配線・ブラウザのダブルクリックの判定・カーソルの形・メニューの「削除」の見た目の切り替わりはDOMのため`node --test`で確かめられない（テストプレイの範囲） | 残す:3章 |  | PROJECT_ARCHITECTURE.md:1050・1051・1053・1055 |  |
+| A3-5180 | 1067「DOMのため`node --test`で確かめられない」 | DOMのため`node --test`で確かめられない | 消す:重なる | A3-3300 | PROJECT_ARCHITECTURE.md:1050・1051・1053・1055 |  |
+| A3-5187 | 1067「DOMのため`node --test`で確かめられない」 | `dblclick` の購読・`handleDoubleClick`・削除の入口の振り分け（`InputTracker`）・`main.js` の配線・ブラウザのダブルクリックの判定・カーソルの形・メニューの「削除」の見た目の切り替わりは、テストプレイで確かめる範囲 | 消す:経緯 |  | PROJECT_ARCHITECTURE.md:1050・1051・1053・1055 |  |
 | A3-5181 | 1067「確認項目は`_log/res/261126_1751」 | 確認項目の置き場（RESの5章末尾）への参照 | 消す:経緯 |  |  |  |

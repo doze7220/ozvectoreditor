@@ -16,7 +16,7 @@
 | 62-009 | 5「使う側：`VectorModel`の`#placeAdded`」 | insertItemsAtの使う側はVectorModelの#placeAdded・GroupEditor.addEmptyGroup・moveItems。 | 消す:ソース | `js/core/VectorModel.js`・`js/edit/GroupEditor.js`（コード。import・呼び出し） |  |  |
 | 62-010 | 5「旧`ItemTreeRules.insertItemsAbove`」 | 旧insertItemsAboveの後継でaboveの値は同じ、insertItemsAboveは消したという記録。 | 消す:経緯 |  |  |  |
 | 62-011 | 6「**`canMoveItems(items, ids, place)`** → boolean」 | canMoveItemsの判定：placeがnullなら偽、{bottom,null}は真、place.idのアイテムが無ければ偽、動かすフォルダの中なら偽、inside・bottomで自分の中か基準がフォルダでなければ偽、ほかは真。 | 消す:ソース | `js/core/ItemPlaceRules.js` `canMoveItems`（JSDoc・コード） |  |  |
-| 62-012 | 6「**「自分の中・自分の中のフォルダの中へは入れられない」の唯一の判定箇所**」 | 「自分の中・自分の中のフォルダの中へは入れられない」の唯一の判定箇所はcanMoveItems。 | 残す:2章 | `js/core/ItemPlaceRules.js` `canMoveItems`（持ち主） | PROJECT_ARCHITECTURE.md:770 |  |
+| 62-012 | 6「**「自分の中・自分の中のフォルダの中へは入れられない」の唯一の判定箇所**」 | 「自分の中・自分の中のフォルダの中へは入れられない」の唯一の判定箇所はcanMoveItems。 | 消す:ソース | `js/core/ItemPlaceRules.js` `canMoveItems`（JSDoc：「唯一の判定箇所」） | PROJECT_ARCHITECTURE.md:770 |  |
 | 62-013 | 6「`ItemListWiring`の`canDrop`と`moveItems`が使う」 | canMoveItemsはItemListWiringのcanDropとmoveItemsが使う。 | 消す:ソース | `js/wiring/ItemListWiring.js`・`js/core/ItemPlaceRules.js` `moveItems`（コード） |  |  |
 | 62-014 | 7「**`moveItems(items, ids, place)`** → 新しい入れ子または`null`」 | moveItemsは、canMoveItemsが偽またはidsのアイテムが無ければnull。手順（pickItems→目印を置く→removeItems→mapSiblingListsで置き換え）。目印を先に置くので自身の行の上下を指しても位置がずれない。抜いたフォルダが空でも残り、属性は保たれる。 | 消す:ソース | `js/core/ItemPlaceRules.js` `moveItems`（JSDoc・コード） |  |  |
 | 62-015 | 8「**読むもの**：渡された入れ子の`kind`・フォルダの`id`」 | 読むのは入れ子のkind・フォルダのid・children・itemIdOfの結果（図形のshape.id）だけ。図形のほかのプロパティを読まない。 | 消す:ソース | `js/core/ItemPlaceRules.js` 先頭の責務定義（図形は id だけを読む） |  |  |

@@ -71,10 +71,10 @@
 | 53-064 | 9「メニューの「複合パス」の押せる/押せないにこの受理の式が」 | メニューの「複合パス」の押せる/押せないに受理の式が使われるため、読み込み中・キャンバスの切り替え中は押せない見た目になる（ボタンの見た目にはロック中・ドラッグ中を含めない） | 移す:JSDoc | `js/wiring/ItemListWiring.js` `isCompoundToggleAvailable` |  |  |
 | 53-065 | 10「**import**：`core/CompoundPathRules`の」 | 複合パス関連のimport（collectCompoundGroupIds・canToggleCompound・resolveCompoundButtonState・collectEditableIds） | 消す:ソース | `js/wiring/ItemListWiring.js` import（コード） |  |  |
 | 53-066 | 10「`collectEditableIds`を足した」 | 複合パス関連のimportを足した記録 | 消す:経緯 |  |  |  |
-| 53-067 | 10「テストは置かない（DOMの取得と配線。」 | 配線（DOMの取得と購読）にはテストを置かない | 残す:3章 |  | 53_ItemListWiring.md:18 |  |
+| 53-067 | 10「テストは置かない（DOMの取得と配線。」 | 配線（DOMの取得と購読）にはテストを置かない | 消す:重なる | A3-3300 | 53_ItemListWiring.md:18 |  |
 | 53-068 | 10「判定は`test/core/GroupCommandRules.compound.test.js`」 | 複合パスの判定は規則のテスト（GroupCommandRules.compound.test.js・CompoundPath.flow.test.js）で確かめている | 消す:ソース | `test/core/GroupCommandRules.compound.test.js`・`test/edit/CompoundPath.flow.test.js` 先頭の責務定義 |  |  |
 | 53-069 | 11「保存・履歴・作業データ・書き出しに入れない）**」 | 履歴・作業データ・書き出しに入れない | 移す:JSDoc | `js/wiring/ItemListWiring.js` `ItemListWiring`（クラス） |  |  |
-| 53-070 | 11「選択集合の写しは持たない」 | 選択集合の写しは持たない（選択の持ち主はVectorModel） | 残す:2章 | `js/core/VectorModel.js` | PROJECT_ARCHITECTURE.md:523・50_ListScrollRules.md:4 |  |
+| 53-070 | 11「選択集合の写しは持たない」 | 選択集合の写しは持たない（選択の持ち主はVectorModel） | 消す:重なる | A2-1021 | PROJECT_ARCHITECTURE.md:523・50_ListScrollRules.md:4 |  |
 | 53-071 | 12「**import**：`core/ItemListRules`」 | import一覧（core/の各規則・palette/ItemListPanel・wiring/ItemListRowDrag） | 消す:ソース | `js/wiring/ItemListWiring.js` import（コード） |  |  |
 | 53-072 | 12「（Phase 11-05で`STATE_ICON_ACTION`」 | STATE_ICON_ACTION・resolveStateIconActionのimportを足したPhaseの記録 | 消す:経緯 |  |  |  |
 | 53-073 | 12「（`resolveSelectedUnitIds`。Phase 11-04b）」 | resolveSelectedUnitIdsのimportを足したPhaseの記録 | 消す:経緯 |  |  |  |
@@ -96,7 +96,7 @@
 | 53-089 | 14「入れられる場所かどうかの計算は`ItemPlaceRules`」 | 入れられる場所かどうかの計算はItemPlaceRules | 消す:ソース | `js/core/ItemPlaceRules.js` 先頭の責務定義 |  |  |
 | 53-090 | 14「ドラッグの控え・座標を持たない」 | ドラッグの控え・座標を持たない（ItemListRowDragが持つ） | 消す:ソース | `js/wiring/ItemListRowDrag.js` 先頭の責務定義 |  |  |
 | 53-091 | 15「**使う側**：`main.js`だけ」 | 使う側はmain.jsだけ（起動時のsync()、KeyboardShortcutsの注入、メニューへ注入する関数のために保持する） | 消す:ソース | `js/main.js` `// 7.15.・itemListWiring`（コード） |  |  |
-| 53-092 | 15「`js/`の他のフォルダは`wiring/`をimportしない」 | js/の他のフォルダはwiring/をimportしない | 残す:1章 |  | PROJECT_ARCHITECTURE.md:385 |  |
+| 53-092 | 15「`js/`の他のフォルダは`wiring/`をimportしない」 | js/の他のフォルダはwiring/をimportしない | 消す:重なる | A1-1198 | PROJECT_ARCHITECTURE.md:385 |  |
 | 53-093 | 16「**置き場所の理由**：購読の登録」 | 購読の登録・DOMの取得・規則の結果の受け渡しを持つため、core/にもpalette/にもedit/にも置けず、wiring/に置いた理由 | 移す:先頭 | `js/wiring/ItemListWiring.js` |  |  |
 | 53-094 | 17「**注意**：(a) `sync({ allowScroll: false })`を」 | sync({ allowScroll: false })を行を押した後・名前の編集の開始の前に呼ぶ理由（表示が先に今の選択へそろい、予約済みの同期で「選択が変わった」にならず、スクロールしないため） | 消す:ソース | `js/wiring/ItemListWiring.js` `#handleRowClick`（コメント）・`js/wiring/ItemListWiring.js` `#handleNameEditRequest` JSDoc |  |  |
 | 53-095 | 17「(b) 切り替え（`switchAndSelect`）の`setMode`が」 | 切り替えのsetModeがホバーを消すため、行を押した後にホバーを当て直す | 消す:ソース | `js/wiring/ItemListWiring.js` `#handleRowClick`（コメント） |  |  |
@@ -116,7 +116,7 @@
 | 53-109 | 17「アイコンの押下は、描くツールでも・」 | アイコンの押下は、描くツールでも直線を引いている途中以外なら押せ、描き込む先の印は変わらない | 消す:ソース | `js/core/ItemListRules.js` `resolveStateIconAction` JSDoc・`js/wiring/ItemListWiring.js` `#handleStateIconClick` JSDoc |  |  |
 | 53-110 | 17「(g) 行のドラッグは作成途中の図形・」 | 行のドラッグは作成途中の図形・InputTrackerに触れず（setModeを呼ばない）、描くツール・キャンバス移動・スポイト待ち受け中のドラッグではselectRowを呼ばない | 消す:ソース | `js/wiring/ItemListRowDrag.js` 先頭の責務定義・`js/core/ItemListRules.js` `shouldSelectPressedRow` JSDoc |  |  |
 | 53-111 | 17「`isRowDragging()`は閾値以前の押下中も真で、」 | isRowDragging()は閾値以前の押下中も真で、Escで取りやめるとその後のclickは無視される | 消す:ソース | `js/wiring/ItemListWiring.js` `isRowDragging`・`js/wiring/ItemListWiring.js` `cancelRowDrag` JSDoc |  |  |
-| 53-112 | 18「なし（DOMの取得と購読の配線。」 | ItemListWiringのテストは置かない（DOMの取得と購読の配線） | 残す:3章 |  | 53_ItemListWiring.md:10 |  |
+| 53-112 | 18「なし（DOMの取得と購読の配線。」 | ItemListWiringのテストは置かない（DOMの取得と購読の配線） | 消す:重なる | A3-3300 | 53_ItemListWiring.md:10 |  |
 | 53-113 | 18「Phase 11-03の行のドラッグ・描き込む先の橋渡しも同じ」 | Phase 11-03の橋渡しもテストが無いという記録 | 消す:経緯 |  |  |  |
 | 53-114 | 18「判定は規則のファイルに出してあり、」 | 判定は規則のファイルに出してある | 消す:ソース | `js/wiring/ItemListWiring.js` 先頭の責務定義 |  |  |
 | 53-115 | 18「テストプレイで確かめる」 | テストプレイで確かめるという確認の状況 | 消す:経緯 |  |  |  |

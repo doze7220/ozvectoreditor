@@ -30,6 +30,6 @@
 | 56-023 | 13「**使う側**」 | 使う側は wiring/ItemListWiring だけ。Esc・ショートカットの照会は ItemListWiring.isRowDragging()・cancelRowDrag() を通る | 消す:ソース | `js/wiring/ItemListWiring.js` `isRowDragging`・`cancelRowDrag`・`js/wiring/ItemListRowDrag.js` の利用側の import（コード） | 53_ItemListWiring.md:12 |  |
 | 56-024 | 14「**置き場所の理由**」 | 押下から離すまでの進行・requestAnimationFrame・取りやめの購読を持つため、core/ の規則にも palette/ にも置けない | 消す:ソース | `js/wiring/ItemListRowDrag.js` 先頭の責務定義 |  |  |
 | 56-025 | 14「`ItemListWiring`に書くと橋渡しだけ」 | ItemListWiring に書くと橋渡しだけという役割を超えるため、行のドラッグだけを切り出した wiring/ の部品にした | 移す:先頭 | `js/wiring/ItemListRowDrag.js` | 53_ItemListWiring.md:14 |  |
-| 56-026 | 15「なし（DOM・`requestAnimationFrame`・`window`の購読。」 | テストなし（DOM・requestAnimationFrame・window の購読を持つ配線は、テストを置かない） | 残す:3章 |  | 16_test.md:267 |  |
+| 56-026 | 15「なし（DOM・`requestAnimationFrame`・`window`の購読。」 | テストなし（DOM・requestAnimationFrame・window の購読を持つ配線は、テストを置かない） | 消す:重なる | A3-3300 | 16_test.md:267 |  |
 | 56-027 | 15「判定・計算は`ListDragRules`・`ItemListRules`・`ItemPlaceRules`に出してあり」 | 判定・計算は ListDragRules・ItemListRules・ItemPlaceRules に出してある | 消す:ソース | `js/wiring/ItemListRowDrag.js` 先頭の責務定義（判定・計算は ListDragRules へ渡し）・`js/wiring/ItemListWiring.js` の注入（コード） |  |  |
 | 56-028 | 15「テストプレイで確かめる」 | テストプレイで確かめるという確認の状況の記録 | 消す:経緯 |  |  |  |

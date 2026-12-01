@@ -17,7 +17,8 @@
 | 26-010 | 4「Phase 08-04。`edit/`から」 | 位置の欄で使うことにしたPhase番号 | 消す:経緯 |  |  |  |
 | 26-011 | 4「`edit/TransformInputRules`も」 | edit/TransformInputRules も formatReadoutNumber だけを使う（幅・高さの欄の数字の形。edit/ から core/ への下向きの依存） | 消す:ソース | `js/edit/TransformInputRules.js` の import・先頭のコメント（依存の向き） |  |  |
 | 26-012 | 4「Phase 10-03。`edit/`から」 | 幅・高さの欄で使うことにしたPhase番号 | 消す:経緯 |  |  |  |
-| 26-013 | 4「数字の形の正本が1か所のため」 | 数字の形の正本が1か所のため、位置・幅・高さの欄とステータスバーの座標・大きさは同じ形（-0・-0.04 は 0.0）になる | 残す:2章 | `js/core/StatusReadoutRules.js` `formatReadoutNumber`（数字の形の持ち主） | 26_StatusReadoutRules.md:1 |  |
+| 26-013 | 4「数字の形の正本が1か所のため」 | 数字の形の正本が1か所のため、位置・幅・高さの欄とステータスバーの座標・大きさは同じ形になる | 消す:重なる | 26-004 | 26_StatusReadoutRules.md:1 |  |
+| 26-018 | 4「数字の形の正本が1か所のため」 | `-0`・丸めて0になる負の値（-0.04 など）は `0.0` になる（`-0.0` と表示しない） | 消す:ソース | `js/core/StatusReadoutRules.js` `formatReadoutNumber`（JSDoc） | 26_StatusReadoutRules.md:1 |  |
 | 26-014 | 5「**知らないこと**」 | DOM・座標の求め方・外枠の求め方を知らない（値は引数で受け取る） | 消す:ソース | `js/core/StatusReadoutRules.js` 先頭の責務定義・各関数の引数（コード） |  |  |
 | 26-015 | 6「`formatReadoutNumber`が有限でない数に返す」 | formatReadoutNumber が有限でない数に返す — は input type=number の欄に入れられないため、位置の欄では呼び出し側（PositionInputRules.buildPositionInputView）が先に弾いて空にする（formatReadoutNumber の戻り値は変えない） | 消す:ソース | `js/edit/PositionInputRules.js` `buildPositionInputView` のJSDoc（有限でない値は `formatReadoutNumber` が — を返すが、先に弾いて空にする） |  |  |
 | 26-016 | 6「大きさを座標と同じ固定の小数第1位にしているのは」 | 大きさを座標と同じ固定の小数第1位にしているのは、桁が変わって右側の項目が揺れないため。整数だけで表示したい場合は formatSizeReadout の1か所を変える | 移す:JSDoc | `js/core/StatusReadoutRules.js` `formatSizeReadout`（JSDoc に固定の小数第1位にする理由・整数表示にするときの変更箇所は無い） |  |  |

@@ -65,7 +65,8 @@
 | A3-4058 | 994「の後に左ボタンを離したときの`click」 | Esc の後に左ボタンを離したときの click は1回抑止され、離した位置で選択が変わらない。 | 消す:ソース | `js/core/InputTracker.js` `handleClick` |  |  |
 | A3-4059 | 994「blur・モード切替・`abortOng」 | blur・モード切替・abortOngoingOperation() の中断も同じく引き始めの形へ戻る。 | 消す:ソース | `js/core/InputTracker.js` `#onLeftDragCancel` |  |  |
 | A3-4060 | 994「`Shift`・`Alt`・`Ctrl`」 | Shift・Alt・Ctrl を押したままの Esc も同じく中断する。 | 消す:ソース | `js/core/KeyboardShortcuts.js` `ShortcutActions` | PROJECT_ARCHITECTURE.md:986 |  |
-| A3-4061 | 994「OSが先に使う組み合わせは」 | OSが先に使う組み合わせはフォーカスが外れた中断として同じく戻る（keydown が届かない場合）。 | 移す:JSDoc | `js/core/KeyboardShortcuts.js` `findCancelableDragBinding` | PROJECT_ARCHITECTURE.md:999 |  |
+| A3-4061 | 994「OSが先に使う組み合わせは」 | OSが先に使う組み合わせは keydown が届かない場合がある | 消す:重なる | A3-4107 | PROJECT_ARCHITECTURE.md:999 |  |
+| A3-4244 | 994「OSが先に使う組み合わせは」 | keydown が届かない場合は、フォーカスが外れた中断として同じく戻る | 移す:JSDoc | `js/core/KeyboardShortcuts.js` `findCancelableDragBinding` | PROJECT_ARCHITECTURE.md:999 |  |
 | A3-4062 | 995「**カーソル**（`CursorShap」 | カーソルは CursorShapeRules の(3c)（(3b)の後）：state が IDLE か ROTATING_SELECTION で rotationCorner が文字列、かつ resolveRotationCursor が null でなければその値。 | 消す:ソース | `js/core/CursorShapeRules.js` `resolveCursorShape` |  |  |
 | A3-4063 | 995「の形のCSSの`cursor`値」 | url("data:image/svg+xml,…") 12 12, auto の形の CSS の cursor 値。角ごとに基準の絵（右上 ne の向き）を0°・90°・180°・270°傾けた4種。白い縁取りの上に黒の線。 | 消す:ソース | `js/core/RotationRules.js` `resolveRotationCursor`・`js/core/RotationRules.js` `ROTATION_CURSOR_SVG`・`js/core/RotationRules.js` `ROTATION_CURSOR_DEGREES` |  |  |
 | A3-4064 | 995「回している間は`InputTracker」 | 回している間は InputTracker の #updateCursor が押した角（#rotateDrag.corner）を渡すため向きが変わらない。 | 消す:ソース | `js/core/InputTracker.js` `#updateCursor` |  |  |
@@ -98,14 +99,14 @@
 | A3-4091 | 998「版2→3の変換は`points[3]`・」 | 版2→3の変換は points[3]・[4] も今の約束の位置へそろえる（約束の位置にあるものは値を変えない）。 | 消す:ソース | `js/io/DocumentSerializer.js` `alignEllipsePointsForVersion3` |  |  |
 | A3-4092 | 998「**計画の設計判断**：回転」 | 計画の設計判断の見出し。 | 消す:経緯 |  |  |  |
 | A3-4093 | 998「回転の規則を新しい`core/Rotat」 | 回転の規則を core/RotationRules に置く（ScaleHandleRules の責務は拡大縮小のため）。 | 消す:ソース | `js/core/RotationRules.js` `先頭の責務定義`・`js/core/ScaleHandleRules.js` `先頭の責務定義` |  |  |
-| A3-4094 | 998「外枠の中心の式を`computeFram」 | 外枠の中心の式を computeFrameCenter の1か所にする。 | 残す:2章 | `js/core/ScaleHandleRules.js` `computeFrameCenter`（持ち主） | PROJECT_ARCHITECTURE.md:989 |  |
+| A3-4094 | 998「外枠の中心の式を`computeFram」 | 外枠の中心の式を computeFrameCenter の1か所にする。 | 消す:重なる | A3-4028 | PROJECT_ARCHITECTURE.md:989 |  |
 | A3-4095 | 998「「`Esc`で中断できるドラッグ」の状態」 | 「Escで中断できるドラッグ」の状態の一覧を InputModes の CANCELABLE_DRAG_STATES にする。 | 消す:ソース | `js/core/InputModes.js` `CANCELABLE_DRAG_STATES` | PROJECT_ARCHITECTURE.md:989 |  |
 | A3-4096 | 998「は今はテストが無い。テストは」 | isScalingSelection() は今はテストが無い（テスト状況の記録）。 | 消す:経緯 |  |  |  |
 | A3-4097 | 998「離したときに今の図形のインスタンスそのも」 | 離したときに今の図形のインスタンスそのものを replaceShapesKeepingIds へ渡して1回通知する。 | 消す:ソース | `js/core/InputTracker.js` `#onLeftDragEnd` | PROJECT_ARCHITECTURE.md:993 |  |
 | A3-4098 | 998「外接矩形の式は`io/`にだけ持つ」 | 回した楕円の外接矩形の式は io/ の ellipseRange だけが持つ（shapes/ は持たない）。 | 移す:JSDoc | `js/io/SpriteSerializer.js` `ellipseRange` |  |  |
 | A3-4099 | 998「早期棄却は保守的な`max(」 | Ellipse.intersectsRect の早期棄却は保守的な max(rx, ry)。 | 消す:ソース | `js/shapes/Ellipse.js` `intersectsRect` |  |  |
 | A3-4100 | 998「回した後の円・弧の`points`は約束」 | 回した後の円・弧の points は約束の位置へそろえ直さない。 | 消す:ソース | `js/shapes/Ellipse.js` `createTransformed` | PROJECT_ARCHITECTURE.md:999 |  |
-| A3-4101 | 999「**ふるまいの注意**：(a)」 | (a) 回転の範囲の上でも、下にある図形の本体のホバーの強調は出る。 | 移す:JSDoc | `js/core/InputTracker.js` `handleMouseMove` | PROJECT_ARCHITECTURE.md:988 |  |
+| A3-4101 | 999「**ふるまいの注意**：(a)」 | (a) 回転の範囲の上でも、下にある図形の本体のホバーの強調は出る。 | 消す:重なる | A3-4020 | PROJECT_ARCHITECTURE.md:988 |  |
 | A3-4102 | 999「（押せば回転が優先され、カーソルは回転の」 | 押せば回転が優先され、カーソルは回転のカーソルになる。 | 消す:ソース | `js/core/PressActionRules.js` `resolvePressAction`・`js/core/CursorShapeRules.js` `resolveCursorShape` |  |  |
 | A3-4103 | 999「(b) スポイトの待ち受け中は外枠は出た」 | (b) スポイトの待ち受け中は外枠は出たままだが押下は何も始めず、カーソルは cell。 | 消す:ソース | `js/core/InputTracker.js` `handleMouseDown`・`js/core/CursorShapeRules.js` `resolveCursorShape` | PROJECT_ARCHITECTURE.md:990 |  |
 | A3-4104 | 999「(c) 水平・垂直な直線では同じ位置の角」 | (c) 水平・垂直な直線では同じ位置の角が2つずつ重なり、並びの先（上端・左端は nw、下端・右端は se。高さ0の外枠では左端 nw・右端 ne）の向きのカーソルになる。 | 移す:JSDoc | `js/core/RotationRules.js` `hitTestRotationZone` |  |  |
@@ -139,7 +140,7 @@
 | A3-4132 | 1003「当時の版4。今は5）」 | 書き出し形式の当時の版の記録。 | 消す:経緯 |  |  |  |
 | A3-4133 | 1003「履歴のエントリの形は変えない」 | 履歴のエントリの形は変えない（過去との比較）。 | 消す:経緯 |  |  |  |
 | A3-4134 | 1003「基準点・比率の鍵は保存しない」 | 基準点・比率の鍵は保存しない。 | 消す:ソース | `js/core/TransformInputSettings.js` `TransformInputSettings` | PROJECT_ARCHITECTURE.md:1015 |  |
-| A3-4135 | 1003「外枠のハンドルの拡大縮小（25.）は」 | 外枠のハンドルの拡大縮小は基準点を使わない。 | 移す:JSDoc | `js/core/ScaleHandleRules.js` `computeBoundsScale` | PROJECT_ARCHITECTURE.md:991・1016 |  |
+| A3-4135 | 1003「外枠のハンドルの拡大縮小（25.）は」 | 外枠のハンドルの拡大縮小は基準点を使わない。 | 消す:重なる | A3-4045 | PROJECT_ARCHITECTURE.md:991・1016 |  |
 | A3-4136 | 1003「基準点を使わず今のまま」 | 基準点を使わず今のまま（過去との比較）。 | 消す:経緯 |  |  |  |
 | A3-4137 | 1004「**流れ（表示）**」 | model.onChange・transformInputSettings.onChange → syncOptionBarSizeGroup()（main.js の // 7.13.）→ getSizeView() → OptionBarSizeGroup.render(view)、syncOptionBarTransformGroup()（// 7.14.）→ getTransformView() → render(view)。位置の欄は syncOptionBarPositionGroup()（// 7.10.）。どれも起動時にも1回呼ぶ。 | 消す:ソース | `js/main.js` `syncOptionBarSizeGroup`・`js/main.js` `syncOptionBarTransformGroup` |  |  |
 | A3-4138 | 1004「選択・モード・取り消し/やり直し」 | 選択・モード・取り消し/やり直し・図形の変更は既存の model.onChange で追従する。 | 消す:ソース | `js/main.js` `syncOptionBarSizeGroup` |  |  |
@@ -202,7 +203,7 @@
 | A3-4195 | 1016「**位置の欄・ドラッグの回転との関係**」 | 位置の欄は基準点の位置の0×0の範囲を PositionInputRules へ渡して「基準点を入力値へ動かす量」にする。 | 消す:ソース | `js/edit/PositionInputEditor.js` `#resolveTargetAndBounds` |  |  |
 | A3-4196 | 1016「（規則は変えていない）」 | 規則は変えていない（過去との比較）。 | 消す:経緯 |  |  |  |
 | A3-4197 | 1016「ドラッグの回転（26.）の中心は引き始め」 | ドラッグの回転の中心は引き始めの外枠の上の基準点（基準点が中心なら中心の値）。 | 消す:ソース | `js/core/RotationRules.js` `computeRotationCenter` | PROJECT_ARCHITECTURE.md:991 |  |
-| A3-4198 | 1016「外枠のハンドルの拡大縮小（25.）は基準」 | 外枠のハンドルの拡大縮小は基準点を使わない。 | 移す:JSDoc | `js/core/ScaleHandleRules.js` `computeBoundsScale` | PROJECT_ARCHITECTURE.md:991・1003 |  |
+| A3-4198 | 1016「外枠のハンドルの拡大縮小（25.）は基準」 | 外枠のハンドルの拡大縮小は基準点を使わない。 | 消す:重なる | A3-4045 | PROJECT_ARCHITECTURE.md:991・1003 |  |
 | A3-4199 | 1017「**発注者の決定**：基準点は外枠の9か」 | 基準点は外枠の9か所（初期は中心）。 | 消す:ソース | `js/core/ReferencePointRules.js` `REFERENCE_POINT`・`js/core/ReferencePointRules.js` `DEFAULT_REFERENCE_POINT` |  |  |
 | A3-4200 | 1017「位置の欄は線を含まない外枠の上の基準点」 | 位置の欄は線を含まない外枠の上の基準点。 | 消す:ソース | `js/edit/PositionInputEditor.js` `PositionInputEditor` | PROJECT_ARCHITECTURE.md:1003 |  |
 | A3-4201 | 1017「Phase 08-04の発注者の決定」 | Phase 08-04の決定（図形の位置は線を含む外枠の左上）を本作業の決定で置き換えた記録。 | 消す:経緯 |  |  |  |

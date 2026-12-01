@@ -176,7 +176,8 @@
 | A2-163 | 411「端点をまとめるときは、除いた」 | 端点をまとめるとき、除いたBの端点の側の引っ張る点は動かさない（端点が5px以内で離れていた場合だけ、その差の分Bの区間の端が動く） | 移す:JSDoc | `js/shapes/PathJoinRules.js` `buildJoinedPathAt` |  |  |
 | A2-164 | 411「`fromJSON`は`control1`・`control2`が」 | `fromJSON`は`control1`・`control2`が`x`・`y`を有限の数値で持つオブジェクトかを検証する。未知の区間の種類のエラー文は既存の文面で、受理する区間の種類の並び`ACCEPTED_SEGMENT_KINDS`から`'bezier'`を除いて作る | 消す:ソース | `js/shapes/Path.js` `fromJSON`・`ACCEPTED_SEGMENT_KINDS` |  |  |
 | A2-165 | 411「**古いエディタ**では未知の区間の種類」 | 古いエディタでは未知の区間の種類としてそのパスだけがスキップされる（Phase 09-03aの時点で作業データの版は2のまま。今は5） | 消す:経緯 |  |  |  |
-| A2-166 | 412「**曲線の区間の形の決め方**（式の唯一の箇所は」 | 曲線の区間の制御点の式（一様なCatmull-Romを3次ベジェに直したもの）の唯一の箇所は`shapes/ShapeGeometry.computeSmoothSegmentControls`で、描画・当たり判定・範囲選択・塗りの内側・書き出しはこの式の結果を使い、式を二重に持たない | 残す:2章 | `js/shapes/ShapeGeometry.js` `computeSmoothSegmentControls` | 12_shapes.md:119 |  |
+| A2-166 | 412「**曲線の区間の形の決め方**（式の唯一の箇所は」 | 曲線の区間の制御点の式の唯一の箇所は `shapes/ShapeGeometry.computeSmoothSegmentControls` | 消す:重なる | 12-016 | 12_shapes.md:119 |  |
+| A2-193 | 412「**曲線の区間の形の決め方**（式の唯一の箇所は」 | 制御点の式は一様な Catmull-Rom を3次ベジェに直したもの。描画・当たり判定・範囲選択・塗りの内側・書き出しはこの式の結果を使い、式を二重に持たない | 移す:JSDoc | `js/shapes/ShapeGeometry.js` `computeSmoothSegmentControls` | 12_shapes.md:119 |  |
 | A2-167 | 412「区間`i`（頂点`a`→`b`）の制御点は」 | 区間`i`の制御点は`control1 = a + (b − Q0)/6`・`control2 = b − (Q3 − a)/6`。`Q0`・`Q3`は前後の区間が曲線の区間ならその頂点、そうでなければ折り返した仮の点 | 消す:ソース | `js/shapes/ShapeGeometry.js` `computeSmoothSegmentControls` |  |  |
 | A2-168 | 412「**曲線の連なり**（曲線の区間が途切れず続く部分」 | 曲線の連なり（前後が直線の区間・開いたパスの端で区切られ、閉じたパスで全区間が曲線なら1周がひとつの連なり）で決まる。制御点は頂点の座標の1次式。連なりの区間が1つだけなら直線と同じ形。直線の区間とのつなぎ目は常に角が立つ。連なりの途中の点は`corners`で角を立てられる | 消す:ソース | `js/shapes/ShapeGeometry.js` `computeSmoothSegmentControls` |  |  |
 | A2-169 | 412「打った点の間隔が大きく違うと膨らむ」 | 打った点の間隔が大きく違うと膨らむ・小さな輪ができることがある（式の性質。許容） | 消す:ソース | `js/shapes/ShapeGeometry.js` `computeSmoothSegmentControls` |  |  |

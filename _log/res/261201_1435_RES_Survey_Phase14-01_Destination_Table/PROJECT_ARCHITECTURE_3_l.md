@@ -17,7 +17,7 @@
 | A3-5511 | 1069 | 表示の流れ。`model.onChange`で`syncOptionBarSplitGroup`が`getAvailability()`の結果を`OptionBarSplitGroup.render`へ渡し、操作モードの切り替えは選択の解除の通知で追従する | 消す:ソース | `js/main.js` `syncOptionBarSplitGroup`（JSDoc・`// 7.17.`のコメント）・`js/edit/PathSplitEditor.js` `getAvailability`（JSDoc） |  |  |
 | A3-5512 | 1070 | 入力の流れ。ボタンのclick→`performPathSplit`（ドラッグ中は不受理）→`PathSplitEditor`の`#apply`の手順（計画が空なら触れない・選択を控える・`beginEdit`〜`commitEdit`・`visible`・`locked`を渡さない理由・通知の回数） | 消す:ソース | `js/edit/PathSplitEditor.js` `PathSplitEditor`（クラスJSDocの「手順」「表示・ロックの引き継ぎ」「通知の回数」）・`js/main.js` `performPathSplit`（JSDoc） | `02_main.md:75` |  |
 | A3-5513 | 1071「規則＝`shapes/PathSplitRules」 | 規則は`PathSplitRules`（状態なし。ピースを作る唯一の箇所`buildPieces`、引き継ぐ1本の決め方`orderPieces`。輪郭の元・番号・選んでいる区間・端の判定は他の規則へ任せ写さない。import3つ） | 消す:ソース | `js/shapes/PathSplitRules.js` `buildPieces`・`orderPieces`（JSDoc）・ファイル先頭の責務定義・import（コード） | `12_shapes.md:58` |  |
-| A3-5514 | 1071「対象の集め方＝`core/VertexTargetRules」 | 頂点の選択から対象を集める`collectVertexTargets`は、`PathCornerEditor`・`PathVertexEditor`・`PathSplitEditor`が共有する唯一の箇所 | 移す:JSDoc | `js/core/VertexTargetRules.js` `collectVertexTargets`（共有する3つの編集操作と、ここだけで集める決まり） |  |  |
+| A3-5514 | 1071「対象の集め方＝`core/VertexTargetRules」 | 頂点の選択から対象を集める`collectVertexTargets`は、`PathCornerEditor`・`PathVertexEditor`・`PathSplitEditor`が共有する唯一の箇所 | 消す:重なる | 67-009 |  |  |
 | A3-5515 | 1071「手順＝`edit/PathSplitEditor」 | 手順は`PathSplitEditor`（持たないもの・import・注入。`VectorModel`・`HistoryManager`は注入） | 消す:ソース | `js/edit/PathSplitEditor.js` `PathSplitEditor`（クラスJSDoc「依存の制約」） | `02_main.md:74` |  |
 | A3-5516 | 1071「DOM＝`palette/OptionBarSplitGroup」 | DOMは`OptionBarSplitGroup`（表示とコールバックの通知のみ。importなし。要素が欠ければ`console.warn`して配線しない。`blur`しない・`aria-pressed`を付けない） | 消す:ソース | `js/palette/OptionBarSplitGroup.js` `OptionBarSplitGroup`（クラスJSDoc・constructor） | `13_palette.md:68・71` |  |
 | A3-5517 | 1071「配線＝`main.js`の`// 7」 | 配線は`main.js`の`// 7.17.`（生成・注入・同期とドラッグ中の受理判定のみ） | 消す:ソース | `js/main.js` `// 7.17.`のコメント | `02_main.md:75` |  |
@@ -72,7 +72,8 @@
 | A3-5566 | 1076 | 既存のテスト6件の値を変えたことの一覧と、ほかの既存テストは変えていないこと | 消す:経緯 |  |  |  |
 | A3-5567 | 1077「判定・計算・手順は`node --test`で確かめた」 | 判定・計算・手順を`node --test`で確かめた対象の一覧 | 消す:経緯 |  |  |  |
 | A3-5568 | 1077「Phase 12-02のタスク7の時点で3910件すべて合格」 | Phase 12-02のタスク7の時点の全件数と合格の記録 | 消す:経緯 |  |  |  |
-| A3-5569 | 1077「`OptionBarSplitGroup`（DOM）・`main.js`」 | `OptionBarSplitGroup`（DOM）・`main.js`の`// 7.17.`・`index.html`の見た目などは`node --test`で確かめられない（テストを置かない） | 残す:3章 |  | `PROJECT_ARCHITECTURE.md:938` |  |
+| A3-5569 | 1077「`OptionBarSplitGroup`（DOM）・`main.js`」 | `OptionBarSplitGroup`（DOM）・`index.html` の見た目などは`node --test`で確かめられない（テストを置かない） | 消す:重なる | A3-3300 | `PROJECT_ARCHITECTURE.md:938` |  |
+| A3-5652 | 1077「`OptionBarSplitGroup`（DOM）・`main.js`」 | `main.js` の `// 7.17.`（オプションバー（分割のまとまり）配線）は `node --test` で確かめられない | 消す:重なる | A3-3300 | PROJECT_ARCHITECTURE.md:938 |  |
 | A3-5570 | 1077「1280px幅での収まり（見積もり約1111px）」 | 1280px幅での収まりの見積もり値の記録 | 消す:経緯 |  |  |  |
 | A3-5571 | 1077「テストプレイの範囲。確認項目は」 | テストプレイの範囲と、確認項目がRESの5章末尾にあるという参照 | 消す:経緯 |  |  |  |
 | A3-5572 | 1078「同じ`main.js`の`performPathSplit`を」 | メニューの「分割」「区間を消す」は、オプションバーのボタンと同じ`performPathSplit`を`commands.splitAtVertices`・`deleteSegments`が呼ぶ | 消す:ソース | `js/main.js` `performPathSplit`・`commands`の`splitAtVertices`・`deleteSegments`（コード） |  |  |
@@ -84,13 +85,13 @@
 | A3-5578 | 1080「**効いている複合パス**＝」 | 効いている複合パス＝複合パスのフォルダのうち、上のフォルダのどれも複合パスでないもの | 消す:ソース | `js/core/CompoundPathRules.js` `listCompoundPaths`（JSDoc） |  |  |
 | A3-5579 | 1080「以下で単に「複合パス」と書いたときはこれ。」 | 以下で単に「複合パス」と書いたら効いている複合パスを指す、という資料内の用語の約束 | 保留 | 資料内の用語の略記の約束。書き直した後の資料に用語の節が残るかが決まるまで決められない |  |  |
 | A3-5580 | 1080「**複合パスの中の図形（中の図形）**＝」 | 中の図形＝効いている複合パスの子孫（中のフォルダの中・内側の複合パスのフォルダの中も含む）の図形のうち、見えているもの（描画順） | 消す:ソース | `js/core/CompoundPathRules.js` `listCompoundPaths`（JSDoc「見えている（隠れていない）子孫の図形で、内側の複合パスは外側に入る」） |  |  |
-| A3-5581 | 1080「ロックされた図形も入る」 | ロックされた図形も中の図形に入る | 移す:JSDoc | `js/core/CompoundPathRules.js` `listCompoundPaths`（隠れているかだけを見て、ロックは問わないこと） |  |  |
+| A3-5581 | 1080「ロックされた図形も入る」 | ロックされた図形も中の図形に入る | 消す:重なる | 69-005 |  |  |
 | A3-5582 | 1080「**一番下の図形**＝」 | 一番下の図形＝中の図形の先頭（描画順で最初＝一覧でいちばん下） | 消す:ソース | `js/core/CompoundPathRules.js` `CompoundPath`（typedefの`shapes`「先頭が一番下の図形」） |  |  |
 | A3-5583 | 1080「中の図形が無い（空・すべて隠れている）複合パスは」 | 中の図形が無い（空・すべて隠れている）複合パスは描く単位を作らない | 消す:ソース | `js/core/CompoundPathRules.js` `listCompoundPaths`（JSDoc「中の図形が1つも無い複合パスは返さない」） |  |  |
 | A3-5584 | 1080「**複合パスのスタイル**＝」 | 複合パスのスタイル＝一番下の図形の`strokeColor`・`strokeWidth`・`fillColor`をそのまま写したもの（`isFillable()`は見ない） | 消す:ソース | `js/core/CompoundPathRules.js` `CompoundStyle`（typedef） |  |  |
 | A3-5585 | 1080「**輪郭の内側**＝」 | 輪郭の内側＝図形クラスの`isInsideOutline` | 消す:ソース | `js/shapes/Curve.js` `isInsideOutline`（JSDoc。ほかの図形クラスにも同じJSDocがある） | `12_shapes.md:78` |  |
 | A3-5586 | 1080「**複合パスの塗られた所**＝」 | 複合パスの塗られた所＝スタイルの`fillColor`が文字列で、中の図形の輪郭の内側の数が奇数の所（`evenodd`） | 消す:ソース | `js/core/CompoundPathRules.js` `isInsideCompoundFill`（JSDoc） |  |  |
-| A3-5587 | 1080「**穴**＝塗りがあり偶数の所」 | 穴＝塗りがあり、輪郭の内側の数が偶数の所 | 移す:JSDoc | `js/core/CompoundPathRules.js` `isInsideCompoundFill`（偶数の所を穴と呼ぶことと、塗られた所に入らないこと） |  |  |
+| A3-5587 | 1080「**穴**＝塗りがあり偶数の所」 | 穴＝塗りがあり、輪郭の内側の数が偶数の所 | 消す:重なる | 69-010 |  |  |
 | A3-5588 | 1081「**最初の表の要約**：」 | 「最初の表」（REQの表）の要約という位置づけ | 消す:経緯 |  |  |  |
 | A3-5589 | 1081「普通のフォルダ・フォルダの外の図形の描画」 | 普通のフォルダ・フォルダの外の図形の描画・当たり判定・スタイル・書き出し、旧版の読み込み、折りたたみ、キーの対応表は変わらないという過去との比較 | 消す:経緯 |  |  |  |
 | A3-5590 | 1081「(1)描画＝中の図形の輪郭を」 | 描画＝中の図形の輪郭を1つのパスにまとめて一番下の図形のスタイルで`evenodd`に描く（アウトライン表示では図形ごと） | 消す:ソース | `js/core/CompoundPathRenderer.js` `drawCompoundPath`（JSDoc）・`js/core/CanvasManager.js` `CanvasManager.render`（JSDoc。outlineが偽のときだけ複合パスとして描く） | `04_CanvasManager.md:5` |  |
@@ -145,7 +146,7 @@
 | A3-5639 | 1086「書き出し形式の版5の連絡はPhase 12-05で済んだ」 | 書き出し形式の版5の連絡をPhase 12-05で済ませた記録 | 消す:経緯 |  |  |  |
 | A3-5640 | 1087「規則・手順は`node --test`で確かめた」 | 規則・手順を`node --test`で確かめた対象の一覧（通しのテストを含む） | 消す:経緯 |  |  |  |
 | A3-5641 | 1087「全件`node --test`は4199件すべて合格」 | 全件の件数と合格の記録 | 消す:経緯 |  |  |  |
-| A3-5642 | 1087「`ItemListPanel`・`ItemListWiring`・`main.js`・`index.html`のCSS」 | `ItemListPanel`・`ItemListWiring`・`main.js`・`index.html`のCSS・ブラウザでの見た目・操作はテストを置かない（DOM） | 残す:3章 |  | `PROJECT_ARCHITECTURE.md:938` |  |
+| A3-5642 | 1087「`ItemListPanel`・`ItemListWiring`・`main.js`・`index.html`のCSS」 | `ItemListPanel`・`ItemListWiring`・`main.js`・`index.html`のCSS・ブラウザでの見た目・操作はテストを置かない（DOM） | 消す:重なる | A3-3300 | `PROJECT_ARCHITECTURE.md:938` |  |
 | A3-5643 | 1087「発注者がブラウザで確かめる手順は」 | 発注者がブラウザで確かめる手順は作業計画書RESの確認項目にある、という参照 | 消す:経緯 |  |  |  |
 | A3-5644 | 1088「`commands.toggleCompound`＝`itemListWiring.toggleCompound()」 | メニューの`commands.toggleCompound`は`itemListWiring.toggleCompound()`を呼ぶ（下端のボタンと同じ受理判定と`CompoundPathEditor.toggle`。`main.js`が関数にくるんで注入し、インスタンスは渡さない） | 消す:ソース | `js/wiring/ItemListWiring.js` `toggleCompound`・`isCompoundToggleAvailable`（JSDoc）・`js/main.js` `commands.toggleCompound`（コード） |  |  |
 | A3-5645 | 1088「押せる/押せないは`itemListWiring.isCompoundToggleAvailable()」 | 押せる/押せないは`itemListWiring.isCompoundToggleAvailable()`（判定と下端のボタンとの違いは33.の「計画で決めたこと」(d)） | 消す:ソース | `js/wiring/ItemListWiring.js` `isCompoundToggleAvailable`（JSDoc）・`js/main.js` `canToggleCompound`（コード） |  |  |

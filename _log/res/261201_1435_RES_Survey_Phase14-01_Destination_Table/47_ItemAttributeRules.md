@@ -8,12 +8,12 @@
 | 47-001 | 1「js**：アイテムの名前・表示・ロックの規則」 | ファイルの責務：アイテムの名前・表示・ロックの規則（名前の整え方・自動の名前の番号・不備の補い）を、状態を持たない関数として提供する | 消す:ソース | `js/core/ItemAttributeRules.js` 先頭の責務定義 | PROJECT_ARCHITECTURE.md:378 |  |
 | 47-002 | 1「Phase 11-01で新設」 | Phase 11-01 で新設したという記録 | 消す:経緯 |  |  |  |
 | 47-003 | 1「Phase 11-05で、」 | 表示・ロックの規則の持ち主を Phase 11-05 で変えたという記録 | 消す:経緯 |  |  |  |
-| 47-004 | 1「表示・ロックの値の判定・変更の計算は`ItemStateRules`が持つ」 | 表示・ロックの値の判定・変更の計算は `ItemStateRules` が持ち、`ItemAttributeRules` は不備を補うだけ | 残す:2章 | `js/core/ItemStateRules.js`（持ち主。ほかで `visible`・`locked` の値の判定・変更の計算をしない） | 46_ItemTreeRules.md:9・PROJECT_ARCHITECTURE.md:72 |  |
+| 47-004 | 1「表示・ロックの値の判定・変更の計算は`ItemStateRules`が持つ」 | 表示・ロックの値の判定・変更の計算は `ItemStateRules` が持ち、`ItemAttributeRules` は不備を補うだけ | 消す:重なる | A2-079 | 46_ItemTreeRules.md:9・PROJECT_ARCHITECTURE.md:72 |  |
 | 47-005 | 1「Phase 11-04aで、フォルダの`collapsed`の整えを」 | `resolveItems` へフォルダの `collapsed` の整えを Phase 11-04a で足したという記録 | 消す:経緯 |  |  |  |
 | 47-006 | 2「**公開**：`normalizeItemName(value)`」 | 公開する関数（`normalizeItemName`・`resolveItems`（`existingItems` の既定は空）・`applyItemRename`）と戻り値の形 | 消す:ソース | `js/core/ItemAttributeRules.js` `normalizeItemName`・`resolveItems`・`applyItemRename`（コード・JSDoc） |  |  |
 | 47-007 | 2「（Phase 11-02）」 | `applyItemRename` を Phase 11-02 で足した記録 | 消す:経緯 |  |  |  |
 | 47-008 | 3「**`normalizeItemName`**：文字列でなければ名前なし。」 | 文字列でなければ名前なし、文字列なら前後の空白を除き先頭100文字（`Array.from`。サロゲートペアを分断しない）に切り、切った後の前後の空白を除く。空なら名前なし。キャンバス名の正規化とは別の規則で共通化しない | 消す:ソース | `js/core/ItemAttributeRules.js` `normalizeItemName`・`MAX_NAME_LENGTH` | 14_edit.md:156 |  |
-| 47-009 | 4「（名前の規則の1か所）」 | アイテムの名前の整え・自動の名前の番号の規則は `resolveItems` の1か所 | 残す:2章 | `js/core/ItemAttributeRules.js` `resolveItems`（持ち主。ほかで自動の名前の番号を決めない） | PROJECT_ARCHITECTURE.md:378・03_VectorModel.md:13 |  |
+| 47-009 | 4「（名前の規則の1か所）」 | アイテムの名前の整え・自動の名前の番号の規則は `resolveItems` の1か所 | 消す:重なる | A2-069 | PROJECT_ARCHITECTURE.md:378・03_VectorModel.md:13 |  |
 | 47-010 | 4「①`values`のすべてのアイテム」 | 手順①：`values` のすべてのアイテム（フォルダとその中身を含む）の名前を整える | 消す:ソース | `js/core/ItemAttributeRules.js` `resolveItems`（JSDoc 手順(1)） |  |  |
 | 47-011 | 4「番号を数えるより先に行う（整えて初めて」 | 名前を整えるのを番号を数えるより先に行う理由：整えて初めて自動の名前の形になる名前も数えるため | 移す:JSDoc | `js/core/ItemAttributeRules.js` `resolveItems` |  |  |
 | 47-012 | 4「②整えた名前と、`existingItems`」 | 手順②：整えた名前と `existingItems`（書き換えず、同じ整え方をした値で数える）の名前から、自動の名前の形 `<呼び名><半角空白><番号>`（正規表現・番号は +1 しても安全な整数）の呼び名ごとの最大番号を数える | 消す:ソース | `js/core/ItemAttributeRules.js` `resolveItems`（JSDoc 手順(2)・`@param existingItems`）・`AUTO_NAME_PATTERN`・`countName` |  |  |
@@ -30,7 +30,7 @@
 | 47-023 | 6「**フォルダの`compound`の整え」 | `collapsed` と同じ位置・同じ扱いで、フォルダのアイテムの `compound` が `true` 以外ならキーを消す（写しに対して行い、引数は書き換えない）。`true` のときだけ残り、図形のアイテムには付けない | 消す:ソース | `js/core/ItemAttributeRules.js` `resolveItems`（JSDoc・コード）・先頭の責務定義 |  |  |
 | 47-024 | 6「（Phase 12-04）**」 | `compound` の整えを Phase 12-04 で足した記録 | 消す:経緯 |  |  |  |
 | 47-025 | 6「ファイル先頭の責務・JSDocに複合パスの値の補いを足した」 | ファイル先頭の責務・JSDoc に複合パスの値の補いを足したという記録 | 消す:経緯 |  |  |  |
-| 47-026 | 6「値を意味として読む・書くのは`core/CompoundPathRules`」 | `compound` の値を意味として読む・書くのは `core/CompoundPathRules` で、`ItemAttributeRules` は不備を補うだけ | 残す:2章 | `js/core/CompoundPathRules.js` `isCompoundGroup`（持ち主。ほかで `compound` の意味を読まない・書かない） | 46_ItemTreeRules.md:2・15_io.md:15 |  |
+| 47-026 | 6「値を意味として読む・書くのは`core/CompoundPathRules`」 | `compound` の値を意味として読む・書くのは `core/CompoundPathRules` で、`ItemAttributeRules` は不備を補うだけ | 消す:重なる | A2-112 | 46_ItemTreeRules.md:2・15_io.md:15 |  |
 | 47-027 | 6「テスト：`test/core/ItemAttributeRules.compound.test.js`」 | `compound` を `true` のときだけ残すことを `ItemAttributeRules.compound.test.js` が確かめている | 消す:ソース | `test/core/ItemAttributeRules.compound.test.js` 先頭の責務定義・`describe('resolveItems: compound')`（コード） |  |  |
 | 47-028 | 6「（4件。`16_test.md`）」 | テストの件数（4件）の記録 | 消す:経緯 |  |  |  |
 | 47-029 | 7「**契約**：毎回新しいアイテムを返し」 | 毎回新しいアイテムを返し、`values`・`existingItems` を書き換えない。素の図形インスタンスも受け名前の無い図形のアイテムとして扱う。2回通しても値が変わらない。重複した名前は許し、欠番は埋めない（最大番号の次） | 消す:ソース | `js/core/ItemAttributeRules.js` `resolveItems`（JSDoc・コード） |  |  |
@@ -42,7 +42,7 @@
 | 47-035 | 9「**どこで通るか**：`VectorModel`の`commitDraft`」 | `resolveItems` を通るのは `VectorModel` の `commitDraft`・`addShape`・`addShapesWithNewIds`（`existingItems` に今のキャンバスの `#items` を渡す）・`replaceAllShapes`（`existingItems` なし）と、`DocumentSerializer.serialize`（素の図形の名前の補い）・`deserialize`（読めた要素に1回。ファイルの中だけで番号を決める） | 消す:ソース | `js/core/VectorModel.js` `commitDraft`・`addShape`・`addShapesWithNewIds`・`replaceAllShapes`（コード）・`js/io/DocumentSerializer.js` `serialize`・`deserialize`（JSDoc） | 03_VectorModel.md:13・15_io.md:15 |  |
 | 47-036 | 9「名前の無いファイルをインポートすると」 | 名前の無いファイルをインポートすると、ファイルの中の名前のまま入るため、キャンバスにある番号と重なる名前が付くことがある | 移す:JSDoc | `js/io/DocumentSerializer.js` `deserialize` |  |  |
 | 47-037 | 10「**読むもの**：渡されたアイテムの`name`・`visible`・`locked`と」 | 渡されたアイテムの `name`・`visible`・`locked` と、図形の `type`（呼び名を引くためだけ）を読む | 消す:ソース | `js/core/ItemAttributeRules.js` `resolveItems`・`labelOf`（コード） |  |  |
-| 47-038 | 10「表示・ロックの値は、ここ（不備の補い）と」 | 表示・ロックの値を読むのは、不備を補う `ItemAttributeRules` と書く・読む `DocumentSerializer` のほかは `core/ItemStateRules` だけ | 残す:2章 | `js/core/ItemStateRules.js`（持ち主。ほかで `visible`・`locked` の値を読まない） | 46_ItemTreeRules.md:9・PROJECT_ARCHITECTURE.md:72 |  |
+| 47-038 | 10「表示・ロックの値は、ここ（不備の補い）と」 | 表示・ロックの値を読むのは、不備を補う `ItemAttributeRules` と書く・読む `DocumentSerializer` のほかは `core/ItemStateRules` だけ | 消す:重なる | A2-079 | 46_ItemTreeRules.md:9・PROJECT_ARCHITECTURE.md:72 |  |
 | 47-039 | 10「（Phase 11-05。」 | 表示・ロックの値を読むのが `ItemStateRules` だけになったのが Phase 11-05 という記録 | 消す:経緯 |  |  |  |
 | 47-040 | 10「判定・受け継ぎ・変えられるかは」 | 表示・ロックの判定・受け継ぎ・変えられるかは `ItemStateRules` が持つ | 消す:ソース | `js/core/ItemStateRules.js` 先頭の責務定義 | 63_ItemStateRules.md:9 |  |
 | 47-041 | 10「ここは真偽値でない値を`visible: true`・`locked: false`へ補うだけで」 | `ItemAttributeRules` は真偽値でない値を `visible: true`・`locked: false` へ補うだけで、値の意味・効かせ方を持たない | 消す:ソース | `js/core/ItemAttributeRules.js` `resolveItems`（JSDoc 手順(3)） |  |  |

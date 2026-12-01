@@ -76,7 +76,7 @@
 | 13-069 | 27「`UNIT_TITLE_FORMATS`は単位のボタンの`title`の**唯一の定義箇所**」 | `UNIT_TITLE_FORMATS` は単位のボタンの `title` の唯一の定義箇所で、数値は `view.unitStep` から作る。単位の値の唯一の定義は `core/UnitSnapSettings.js` の `UNIT_SNAP_STEPS` | 消す:ソース | `js/palette/UnitSnapGroup.js` `UNIT_TITLE_FORMATS`・`js/core/UnitSnapSettings.js` `UNIT_SNAP_STEPS` |  |  |
 | 13-070 | 27「ON/OFFのボタンの押し込みの初期状態と、単位のボタンの文字・`title`は`index.html`に書かず」 | ON/OFFのボタンの押し込みの初期状態と単位のボタンの文字・`title` は `index.html` に書かず、起動時の `wiring/DisplayWiring` の `syncAll()` が付ける（ON/OFFのボタンの文字 `🧲` と `title` は `index.html` にある） | 消す:ソース | `js/wiring/DisplayWiring.js` `syncAll`・`#syncUnitSnapGroup`・`index.html`（コード） |  |  |
 | 13-071 | 28「**二重定義**：typedef`UnitSnapView`」 | typedef `UnitSnapView` は `core/UnitSnapSettings.js` の `UnitSnapSettingsSnapshot` の写し。`UNIT_TITLE_FORMATS` のキー（`'pixel'`・`'grid'`）は `UnitSnapUnit` の値の写し（`palette/` はimportを持たないため）。キー名を変える場合は両方を揃える | 消す:ソース | `js/palette/UnitSnapGroup.js` `UnitSnapView`・`UNIT_TITLE_FORMATS` |  |  |
-| 13-072 | 29「対象外（DOM」 | このファイルは DOM に依存するため自動テストを置かない | 残す:3章 |  | 16_test.md:333 |  |
+| 13-072 | 29「対象外（DOM」 | このファイルは DOM に依存するため自動テストを置かない | 消す:重なる | A3-3300 | 16_test.md:333 |  |
 | 13-073 | 29「テストプレイで確かめる」 | テストプレイで確かめる（DOMに依存するため自動テストは無い） | 消す:経緯 |  |  |  |
 | 13-074 | 30「**OptionBarPositionGroup.js**：オプションバーの位置のまとまり」 | OptionBarPositionGroup は位置のまとまり（`#option-position-group`）のX・Yの数値の欄のDOMの配線（`render(view)` で欄の値と押せる/押せないを表示し、欄の確定をコールバックへ通知）を担う | 消す:ソース | `js/palette/OptionBarPositionGroup.js` 先頭の責務定義 | PROJECT_ARCHITECTURE.md:880 |  |
 | 13-075 | 30「Phase 08-04で新設」 | Phase 08-04で新設 | 消す:経緯 |  |  |  |
@@ -86,7 +86,7 @@
 | 13-079 | 34「**`input`を購読しない理由**」 | `input` を購読しない理由は、1文字打つごとに図形が動いたり取り消しの記録が増えたりしないようにするため。確定は `change` のみ | 消す:ソース | `js/palette/OptionBarPositionGroup.js` `OptionBarPositionGroup`（操作の通知） |  |  |
 | 13-080 | 35「**知らないこと**：importを持たず、`VectorModel`・選択集合」 | importを持たず `VectorModel`・選択集合・図形データ・`PositionInputEditor`・規則を参照せず、受け取るのは `view` とコールバックのみ | 消す:ソース | `js/palette/OptionBarPositionGroup.js` `OptionBarPositionGroup` |  |  |
 | 13-081 | 36「**二重定義**：typedef`PositionInputView`」 | typedef `PositionInputView` は `edit/PositionInputRules.js` と同じ内容、軸の文字列 `'x'`・`'y'` も `POSITION_AXIS` との二重定義（`palette/` はimportを持たない約束のため）。形・値を変える場合は両方を揃える | 消す:ソース | `js/palette/OptionBarPositionGroup.js` `PositionInputView`・`AXIS_X`・`AXIS_Y` |  |  |
-| 13-082 | 37「DOMに依存するため自動テストは無く」 | このファイルは DOM に依存するため自動テストを置かない | 残す:3章 |  | 16_test.md:333 |  |
+| 13-082 | 37「DOMに依存するため自動テストは無く」 | このファイルは DOM に依存するため自動テストを置かない | 消す:重なる | A3-3300 | 16_test.md:333 |  |
 | 13-083 | 37「テストプレイで確かめる」 | 08-04 の追加としてテストプレイで確かめる（`_doc/arch/16_test.md`） | 消す:経緯 |  |  |  |
 | 13-084 | 38「**OptionBarSizeGroup.js**：オプションバーの大きさのまとまり」 | OptionBarSizeGroup は大きさのまとまり（`#option-size-group`）の幅・高さの数値の欄と比率の鍵のボタンのDOMの配線（`render(view)` で欄の値と押せる/押せない・鍵の押された見た目を表示し、操作をコールバックへ通知）を担う | 消す:ソース | `js/palette/OptionBarSizeGroup.js` 先頭の責務定義 | PROJECT_ARCHITECTURE.md:1003 |  |
 | 13-085 | 38「Phase 10-03。」 | Phase 10-03 | 消す:経緯 |  |  |  |
@@ -96,7 +96,7 @@
 | 13-089 | 41「鍵は`aria-pressed`を持つ`button`のため、フォーカス中の`Space`はボタンの標準操作になる」 | 鍵は `aria-pressed` を持つ `button` のため、フォーカス中の `Space` はボタンの標準操作になる（`FocusKeyYieldRules`） | 移す:JSDoc | `js/palette/OptionBarSizeGroup.js` `OptionBarSizeGroup`（鍵の `Space` の扱いを足す） |  |  |
 | 13-090 | 42「**知らないこと**：importを持たず、`VectorModel`・選択集合・図形データ・`TransformInputEditor`」 | importを持たず `VectorModel`・選択集合・図形データ・`TransformInputEditor`・規則・設定の持ち主を参照せず、受け取るのは `view` とコールバックのみ。記号（🔒）は持たない（`index.html` のボタンの中身の1か所） | 消す:ソース | `js/palette/OptionBarSizeGroup.js` `OptionBarSizeGroup`・`index.html`（コード） |  |  |
 | 13-091 | 43「**二重定義**：typedef`SizeInputView`」 | typedef `SizeInputView` は `edit/TransformInputRules.js` と同じ内容、軸の文字列 `'width'`・`'height'` も `SIZE_AXIS` との二重定義。形・値を変える場合は両方を揃える | 消す:ソース | `js/palette/OptionBarSizeGroup.js` `SizeInputView`・`AXIS_WIDTH`・`AXIS_HEIGHT` |  |  |
-| 13-092 | 44「DOMに依存するため自動テストは無く」 | このファイルは DOM に依存するため自動テストを置かない | 残す:3章 |  | 16_test.md:333 |  |
+| 13-092 | 44「DOMに依存するため自動テストは無く」 | このファイルは DOM に依存するため自動テストを置かない | 消す:重なる | A3-3300 | 16_test.md:333 |  |
 | 13-093 | 44「テストプレイで確かめる」 | Phase 10-03 の追加としてテストプレイで確かめる（`_doc/arch/16_test.md`） | 消す:経緯 |  |  |  |
 | 13-094 | 45「**OptionBarTransformGroup.js**：オプションバーの変形のまとまり」 | OptionBarTransformGroup は変形のまとまり（`#option-transform-group`）の角度の数値の欄・基準点の3×3のボタン・反転の2ボタンのDOMの配線（`render(view)` で欄の値・基準点の押された見た目・押せる/押せないを表示し、操作をコールバックへ通知）を担う | 消す:ソース | `js/palette/OptionBarTransformGroup.js` 先頭の責務定義・`constructor`（要素のid） | PROJECT_ARCHITECTURE.md:1003 |  |
 | 13-095 | 45「Phase 10-03。」 | Phase 10-03 | 消す:経緯 |  |  |  |
@@ -106,7 +106,7 @@
 | 13-099 | 48「受理すれば`model.onChange`の同期で最後の表示は`0`のままのため」 | 角度の欄を戻り値によらず書き戻す理由は、受理すれば `model.onChange` の同期で最後の表示が `0` のままのため、フォーカスが残っていても欄が `0` に戻るから（受理しなくても `0` に戻る） | 移す:JSDoc | `js/palette/OptionBarTransformGroup.js` `OptionBarTransformGroup`（表示の規則に理由を足す） |  |  |
 | 13-100 | 49「**知らないこと**：importを持たず、`VectorModel`・選択集合・図形データ・`TransformInputEditor`」 | importを持たず `VectorModel`・選択集合・図形データ・`TransformInputEditor`・`ReferencePointRules`・設定の持ち主を参照せず、受け取るのは `view` とコールバックのみ。記号（⇆・⇅）は持たない（`index.html` のボタンの中身の1か所） | 消す:ソース | `js/palette/OptionBarTransformGroup.js` `OptionBarTransformGroup`・`index.html`（コード） |  |  |
 | 13-101 | 50「**二重定義**：typedef`TransformInputView`」 | typedef `TransformInputView` は `edit/TransformInputRules.js` と同じ内容、反転の軸の文字列 `'horizontal'`・`'vertical'` も `FLIP_AXIS` との二重定義。基準点の名前の文字列は `index.html` の `data-reference-point` と `core/ReferencePointRules.REFERENCE_POINT` の二重定義（JS側の部品は名前を持たない） | 消す:ソース | `js/palette/OptionBarTransformGroup.js` `TransformInputView`・`FLIP_HORIZONTAL`・`FLIP_VERTICAL`・`js/core/ReferencePointRules.js` `REFERENCE_POINT` |  |  |
-| 13-102 | 51「DOMに依存するため自動テストは無く」 | このファイルは DOM に依存するため自動テストを置かない | 残す:3章 |  | 16_test.md:333 |  |
+| 13-102 | 51「DOMに依存するため自動テストは無く」 | このファイルは DOM に依存するため自動テストを置かない | 消す:重なる | A3-3300 | 16_test.md:333 |  |
 | 13-103 | 51「テストプレイで確かめる」 | Phase 10-03 の追加としてテストプレイで確かめる（`_doc/arch/16_test.md`） | 消す:経緯 |  |  |  |
 | 13-104 | 52「**OptionBarAlignGroup.js**：オプションバーの整列・分布のまとまり」 | OptionBarAlignGroup は整列・分布のまとまり（`#option-align-group`）の8ボタンのDOMの配線（`render(view)` で各ボタンの押せる/押せないを表示し、押下をコールバックへ通知）を担う | 消す:ソース | `js/palette/OptionBarAlignGroup.js` 先頭の責務定義・`ALIGN_BUTTONS` | PROJECT_ARCHITECTURE.md:897 |  |
 | 13-105 | 53「**公開メソッド**：`render`」 | 公開メソッドは `render` | 消す:ソース | `js/palette/OptionBarAlignGroup.js` `render` |  |  |
@@ -115,7 +115,7 @@
 | 13-108 | 55「**押せない判定を持たない**：`render`が毎回8つの`disabled`を」 | `render` が毎回8つの `disabled` を `!(view && view[operation] === true)` で当て、`click` 側に押せない判定は無い（`disabled` のボタンは `click` が来ない前提。手順側の `apply` も同じ判定で何もしない） | 消す:ソース | `js/palette/OptionBarAlignGroup.js` `render`・`OptionBarAlignGroup`（クラスの JSDoc）・`js/edit/ShapeAlignEditor.js` `apply` |  |  |
 | 13-109 | 56「**知らないこと**：importを持たず、`VectorModel`・選択集合・図形データ・`ShapeAlignEditor`」 | importを持たず `VectorModel`・選択集合・図形データ・`ShapeAlignEditor`・規則・操作の値を参照せず、受け取るのは `view` とコールバックのみ。記号は持たない（`index.html` のボタンの中身の1か所） | 消す:ソース | `js/palette/OptionBarAlignGroup.js` `OptionBarAlignGroup`・`index.html`（コード） |  |  |
 | 13-110 | 57「**二重定義**：typedef`ShapeAlignAvailability`」 | typedef `ShapeAlignAvailability` は `edit/ShapeAlignEditor.js` と同じ内容、対応表 `ALIGN_BUTTONS` の `operation` は `ShapeAlignRules.js` の `ShapeAlignOperation` の値との二重定義。値・形を変える場合は揃える（ずれると表示側が黙って押せない表示になる） | 消す:ソース | `js/palette/OptionBarAlignGroup.js` `ShapeAlignAvailability`・`ALIGN_BUTTONS` |  |  |
-| 13-111 | 58「DOMに依存するため自動テストは無く」 | このファイルは DOM に依存するため自動テストを置かない | 残す:3章 |  | 16_test.md:333 |  |
+| 13-111 | 58「DOMに依存するため自動テストは無く」 | このファイルは DOM に依存するため自動テストを置かない | 消す:重なる | A3-3300 | 16_test.md:333 |  |
 | 13-112 | 58「テストプレイで確かめる」 | 08-05 の追加としてテストプレイで確かめる（`_doc/arch/16_test.md`） | 消す:経緯 |  |  |  |
 | 13-113 | 59「**OptionBarCornerGroup.js**：オプションバーの「角」のまとまり」 | OptionBarCornerGroup は「角」のまとまり（`#option-corner-group`）の区間の「直線に」「曲線に」のボタンと「角」のチェックボックスのDOMの配線（`render(view)` で押せる・チェックあり・なし・「−」を表示し、`renderSegmentSwitch` で2ボタンの押せる・押せないを表示し、`change`・`click` をコールバックへ通知）を担う | 消す:ソース | `js/palette/OptionBarCornerGroup.js` 先頭の責務定義・`constructor`（要素のid） | PROJECT_ARCHITECTURE.md:940 |  |
 | 13-114 | 59「Phase 09-02b）とチェックボックス」 | 区間の切り替えのボタンはPhase 09-02bで足した | 消す:経緯 |  |  |  |
@@ -132,7 +132,7 @@
 | 13-125 | 64「（`FocusKeyYieldRules`・`KeyboardShortcuts`のコードは変えていない）」 | `FocusKeyYieldRules`・`KeyboardShortcuts` のコードは変えていない | 消す:経緯 |  |  |  |
 | 13-126 | 65「**知らないこと**：importを持たず、`VectorModel`・図形データ・選択状態・`PathCornerEditor`」 | importを持たず `VectorModel`・図形データ・選択状態・`PathCornerEditor`・`PathCornerRules`・`PathSegmentKindRules` を参照せず、受け取るのは `view`・`availability` とコールバックのみ。角・区間の判定を持たない。記号（╱・∿）は持たない（`index.html` のボタンの中身の1か所） | 消す:ソース | `js/palette/OptionBarCornerGroup.js` `OptionBarCornerGroup`・`index.html`（コード） |  |  |
 | 13-127 | 66「**二重定義**：typedef`CornerToggleView`」 | typedef `CornerToggleView` は `shapes/PathCornerRules.js`、typedef `SegmentSwitchAvailability` は `shapes/PathSegmentKindRules.js` と同じ内容。形を変える場合は両方を揃える | 消す:ソース | `js/palette/OptionBarCornerGroup.js` `CornerToggleView`・`SegmentSwitchAvailability` |  |  |
-| 13-128 | 67「DOMに依存するため自動テストは無く」 | このファイルは DOM に依存するため自動テストを置かない | 残す:3章 |  | 16_test.md:333 |  |
+| 13-128 | 67「DOMに依存するため自動テストは無く」 | このファイルは DOM に依存するため自動テストを置かない | 消す:重なる | A3-3300 | 16_test.md:333 |  |
 | 13-129 | 67「テストプレイで確かめる」 | 09-02a・09-02b の追加として「−」の見た目・`blur` のふるまい・ボタンの見た目と押した後のキーをテストプレイで確かめる（`_doc/arch/16_test.md`） | 消す:経緯 |  |  |  |
 | 13-130 | 68「**OptionBarSplitGroup.js**：オプションバーの「分割」のまとまり」 | OptionBarSplitGroup は「分割」のまとまり（`#option-split-group`）の「分割」「区間を消す」の2ボタンの押せる・押せないの表示と `click` の通知を担う | 消す:ソース | `js/palette/OptionBarSplitGroup.js` 先頭の責務定義 | PROJECT_ARCHITECTURE.md:1068 |  |
 | 13-131 | 68「Phase 12-02。流れは3章30.」 | Phase 12-02 | 消す:経緯 |  |  |  |
@@ -144,5 +144,5 @@
 | 13-137 | 71「**知らないこと**：importを持たず、`VectorModel`・図形データ・選択状態・`PathSplitEditor`」 | importを持たず `VectorModel`・図形データ・選択状態・`PathSplitEditor`・`PathSplitRules` を参照せず、受け取るのは `availability` とコールバックのみ。分割・区間の判定を持たない。記号は持たない（`index.html` のボタンの中身の1か所） | 消す:ソース | `js/palette/OptionBarSplitGroup.js` `OptionBarSplitGroup`・`index.html`（コード） |  |  |
 | 13-138 | 71「記号（✂・✕。仮）」 | 記号（✂・✕）は仮 | 消す:経緯 |  |  |  |
 | 13-139 | 72「**二重定義**：typedef`SplitAvailability`」 | typedef `SplitAvailability`（`split`・`deleteSegments`）は `shapes/PathSplitRules.js` と同じ内容。形を変える場合は両方を揃える | 消す:ソース | `js/palette/OptionBarSplitGroup.js` `SplitAvailability` |  |  |
-| 13-140 | 73「DOMに依存するため自動テストは無く」 | このファイルは DOM に依存するため自動テストを置かない | 残す:3章 |  | 16_test.md:333 |  |
+| 13-140 | 73「DOMに依存するため自動テストは無く」 | このファイルは DOM に依存するため自動テストを置かない | 消す:重なる | A3-3300 | 16_test.md:333 |  |
 | 13-141 | 73「テストプレイで確かめる」 | 12-02 の追加としてボタンの見た目・押せる・押せないの追従・1280px幅での収まりをテストプレイで確かめる（`_doc/arch/16_test.md`） | 消す:経緯 |  |  |  |

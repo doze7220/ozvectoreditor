@@ -44,7 +44,7 @@
 | A1-1037 | 378「アイテムのidの求め方`itemIdOf`の唯一の定義」 | アイテムのidの求め方`itemIdOf`は、GroupTreeRulesだけが定義する。 | 残す:2章 | `js/core/GroupTreeRules.js` `itemIdOf` |  |  |
 | A1-1038 | 378「入る場所（`ItemPlaceRules`）」 | ItemPlaceRulesはアイテムの入る場所の規則。 | 消す:ソース | `js/core/ItemPlaceRules.js` 先頭の責務定義 |  |  |
 | A1-1039 | 378「表示とロックの判定（`ItemStateRules`。」 | ItemStateRulesは表示とロックの判定の規則。 | 消す:ソース | `js/core/ItemStateRules.js` 先頭の責務定義 |  |  |
-| A1-1040 | 378「`visible`・`locked`の値を見るのは」 | `visible`・`locked`の値を見るのはItemStateRulesだけ（例外は不備を補うItemAttributeRulesと読み書きするDocumentSerializer）。 | 残す:2章 | `js/core/ItemStateRules.js` |  |  |
+| A1-1040 | 378「`visible`・`locked`の値を見るのは」 | `visible`・`locked`の値を見るのはItemStateRulesだけ（例外は不備を補うItemAttributeRulesと読み書きするDocumentSerializer）。 | 消す:重なる | A2-079 |  |  |
 | A1-1041 | 378「フォルダの選択と折りたたみ（`GroupSelectionRules`」 | GroupSelectionRules・GroupCollapseRulesはフォルダの選択と折りたたみの規則。 | 消す:ソース | `js/core/GroupSelectionRules.js`・`js/core/GroupCollapseRules.js` 先頭の責務定義 |  |  |
 | A1-1042 | 378「描き込む先（`InsertTargetRules`）」 | InsertTargetRulesは描き込む先の規則。 | 消す:ソース | `js/core/InsertTargetRules.js` 先頭の責務定義 |  |  |
 | A1-1043 | 378「削除と目の`Alt`+クリック（`RemovalRules`」 | RemovalRules・SoloVisibilityRulesは削除と目のAlt+クリックの規則。 | 消す:ソース | `js/core/RemovalRules.js`・`js/core/SoloVisibilityRules.js` 先頭の責務定義 |  |  |
@@ -75,7 +75,8 @@
 | A1-1068 | 378「ファイルの項目の判定に既存の`ItemListRules.isListLocked`」 | MenuItemRulesはファイルの項目の判定にItemListRules.isListLockedをimportして使い、渡すのはcanvasFileOperations.getState()。 | 消す:ソース | `js/core/MenuItemRules.js` 先頭の責務定義（importはItemListRulesのisListLockedだけ）・`fileState`のtypedef |  |  |
 | A1-1069 | 378「`MenuItemRules`はキャンバスの管理のロック」 | MenuItemRules.isCanvasManageLockedをメニューの新規・開くの項目とキャンバスの一覧の行のボタンのロックで1か所にしている（mainが`isManageLocked`として注入）。 | 消す:ソース | `js/core/MenuItemRules.js` 先頭の責務定義・`js/palette/CanvasPalette.js` `isManageLocked`のJSDoc |  |  |
 | A1-1070 | 379「`shapes/`：1種類の図形（図形クラス」 | shapes/の責務：1種類の図形（図形クラス。種別ごとに1ファイル）と、図形クラスだけが使う共通の関数、図形をまたぐ規則を置く。 | 残す:1章 |  |  |  |
-| A1-1071 | 379「幾何の計算（`ShapeGeometry`。3次ベジェの点と」 | ShapeGeometryの3次ベジェの点と、点を通るなめらかな曲線の区間の制御点（形の決め方の式）は、この1か所だけ。 | 移す:JSDoc | `js/shapes/ShapeGeometry.js` `computeSmoothSegmentControls` |  |  |
+| A1-1071 | 379「幾何の計算（`ShapeGeometry`。3次ベジェの点と」 | ShapeGeometry の点を通るなめらかな曲線の区間の制御点（形の決め方の式）は、この1か所だけ | 消す:重なる | 12-016 |  |  |
+| A1-1259 | 379「幾何の計算（`ShapeGeometry`。3次ベジェの点と」 | ShapeGeometry の3次ベジェの点は、この1か所だけ | 移す:JSDoc | `js/shapes/ShapeGeometry.js` `cubicBezierPoint`（JSDoc に唯一の箇所である旨が無い） |  |  |
 | A1-1072 | 379「点へのアフィン変換`applyAffineTransformToPoint`」 | 点へのアフィン変換`applyAffineTransformToPoint`は変形の式の唯一の箇所で、各図形クラスのcreateTransformedが使う。 | 消す:ソース | `js/shapes/ShapeGeometry.js` `applyAffineTransformToPoint`のJSDoc・先頭の責務定義 |  |  |
 | A1-1073 | 379「（Phase 10-01。各図形クラスの」 | アフィン変換を足したPhaseの記録。 | 消す:経緯 |  |  |  |
 | A1-1074 | 379「・図形データの検証・」 | 図形データの検証は共通の関数に切り出す。 | 消す:ソース | `js/shapes/ShapeDataValidation.js` 先頭の責務定義 |  |  |
@@ -139,7 +140,7 @@
 | A1-1132 | 381「（`SpriteSerializer`のimportを通じて」 | SpriteSerializerのimportを通じてio/DocumentSerializer・core/ShapeFactory・core/ItemAttributeRules・shapes/の図形クラスなども読み込まれるが、確認用ページはそれらを呼ばない。 | 消す:ソース | `js/io/SpriteSerializer.js` のimport（コード）・`js/check/` の各ファイルのimport（コード） |  |  |
 | A1-1133 | 381「`main.js`・`edit/`・`palette/`・`core/`の状態を持つ」 | check/はmain.js・edit/・palette/・core/の状態を持つモジュールをimportせず、js/の他のモジュール・index.htmlはcheck/をimportしない。 | 残す:1章 |  |  |  |
 | A1-1134 | 382「`edit/`：`io/`・`core/`の機能（」 | edit/の責務：io/・core/の機能を組み合わせて図形一式を扱う手順を置く。 | 残す:1章 |  |  |  |
-| A1-1135 | 382「のみ`shapes/`の規則も）」 | edit/のうちshapes/の規則もimportするのはPathJoiner・EndpointSnapper・PathCornerEditor・PathVertexEditor・PathSplitEditorだけ。 | 残す:1章 |  | PROJECT_ARCHITECTURE.md:385「(1)`edit/ → shapes/`」 |  |
+| A1-1135 | 382「のみ`shapes/`の規則も）」 | edit/のうちshapes/の規則もimportするのはPathJoiner・EndpointSnapper・PathCornerEditor・PathVertexEditor・PathSplitEditorだけ。 | 消す:重なる | A1-1209 | PROJECT_ARCHITECTURE.md:385「(1)`edit/ → shapes/`」 |  |
 | A1-1136 | 382「貼り付け・複製、履歴のスナップショットの取得・適用」 | ShapeInserter（貼り付け・複製）・SnapshotAdapter（履歴のスナップショットの取得・適用）・CanvasLibrary（キャンバス一覧の管理）・CanvasFileOperations（ファイル操作の組み立て）の役割。 | 消す:ソース | `js/edit/ShapeInserter.js`・`js/edit/SnapshotAdapter.js`・`js/edit/CanvasLibrary.js`・`js/edit/CanvasFileOperations.js` 先頭の責務定義 |  |  |
 | A1-1137 | 382「パスの結合、吸い付き（結合する吸い付きと描き足し」 | PathJoinerはパスの結合、EndpointSnapperは吸い付き（結合する吸い付きと描き足し・吸い付くだけの照会）。 | 消す:ソース | `js/edit/PathJoiner.js`・`js/edit/EndpointSnapper.js` 先頭の責務定義 |  |  |
 | A1-1138 | 382「選択中の変えられる図形のスタイルの変更（オプションバー」 | ShapeStyleEditorは選択中の変えられる図形のスタイルの変更で、スタイルをまとめて当てる入口applyStyleとD用のresetColorsを含む。 | 消す:ソース | `js/edit/ShapeStyleEditor.js` 先頭の責務定義・`applyStyle`・`resetColors`のJSDoc |  |  |
@@ -168,7 +169,7 @@
 | A1-1161 | 382「**操作モードを知らない**：操作モードに依存する」 | edit/は操作モードを知らない。操作モードに依存する判定・処理は中立な注入関数で受け取る。 | 残す:1章 |  | PROJECT_ARCHITECTURE.md:378「`edit/`は操作モードを知らない」 |  |
 | A1-1162 | 382「`shouldRestoreSelection`・`prepareSwitch`・`prepareInsert`」 | 中立な注入関数の例：shouldRestoreSelection（SnapshotAdapter）・prepareSwitch（CanvasLibrary）・prepareInsert（CanvasFileOperations）。 | 消す:ソース | `js/edit/SnapshotAdapter.js` `shouldRestoreSelection`・`js/edit/CanvasLibrary.js` `prepareSwitch`・`js/edit/CanvasFileOperations.js` `prepareInsert`のJSDoc |  |  |
 | A1-1163 | 382「`getMode`の戻り値を解釈せず`core/NudgeTargetRules`」 | NudgeEditor・PositionInputEditor・TransformInputEditor・PathCornerEditor・PathVertexEditor・PathSplitEditorはgetModeの戻り値を解釈せず、core/NudgeTargetRules（頂点はVertexTargetRules経由）の規則へ渡すだけ。 | 消す:ソース | `js/edit/NudgeEditor.js`・`js/edit/PathCornerEditor.js`・`js/edit/PathVertexEditor.js`・`js/edit/PathSplitEditor.js`・`js/edit/TransformInputEditor.js` 先頭の責務定義・`js/edit/PositionInputEditor.js` クラスのJSDoc |  |  |
-| A1-1164 | 382「1件の編集操作の手順（`ShapeOrderEditor`・`NudgeEditor`」 | 1件の編集操作の手順はVectorModel・HistoryManager（EditRecorder）を注入で受け取り、規則の関数だけをimportする。 | 残す:1章 |  | PROJECT_ARCHITECTURE.md:385「importするのは`core/`の状態を持たない規則の関数のみ」 |  |
+| A1-1164 | 382「1件の編集操作の手順（`ShapeOrderEditor`・`NudgeEditor`」 | 1件の編集操作の手順はVectorModel・HistoryManager（EditRecorder）を注入で受け取り、規則の関数だけをimportする。 | 消す:重なる | A1-1220 | PROJECT_ARCHITECTURE.md:385「importするのは`core/`の状態を持たない規則の関数のみ」 |  |
 | A1-1165 | 382「`ItemRenameEditor`（Phase 11-02。名前の変更）」 | ItemRenameEditorは名前の変更の手順、ItemStateEditorは目・鍵・その行だけの表示の手順。 | 消す:ソース | `js/edit/ItemRenameEditor.js`・`js/edit/ItemStateEditor.js` 先頭の責務定義 |  |  |
 | A1-1166 | 382「（Phase 11-02。名前の変更）」 | ItemRenameEditorを足したPhaseの記録。 | 消す:経緯 |  |  |  |
 | A1-1167 | 382「（Phase 11-05。目・鍵・その行だけの表示）」 | ItemStateEditorを足したPhaseの記録。 | 消す:経緯 |  |  |  |
@@ -195,8 +196,8 @@
 | A1-1188 | 383「ほかの`wiring/`をimportせずインスタンスも受けない」 | MenuBarWiringはほかのwiring/をimportせず、インスタンスも受けない。main.jsだけが使う。 | 移す:先頭 | `js/wiring/MenuBarWiring.js` | PROJECT_ARCHITECTURE.md:385「`wiring/`どうしのimportは無い」 |  |
 | A1-1189 | 383「判定・計算の規則は持たない。呼ぶのは」 | wiring/は判定・計算の規則を持たず、core/の規則・palette/の部品・edit/の照会・asset/sprite/のスプライトのdrawと、注入で受け取ったcore/の状態の切り替え・照会・購読のメソッドを呼ぶ。 | 残す:1章 |  |  |  |
 | A1-1190 | 383「`MenuBarWiring`は照会だけに`HistoryManager`」 | MenuBarWiringは照会だけにHistoryManager（canUndo・canRedo）・InputTracker（canDeleteSelectionOrVertices）も使う。 | 消す:ソース | `js/wiring/MenuBarWiring.js` クラスのJSDoc（`historyManager`・`inputTracker`のプロパティ） |  |  |
-| A1-1191 | 383「（`ItemListRowDrag`・`SidePanelWiring`は例外で」 | ItemListRowDrag・SidePanelWiringは例外で、どちらもcore/DragTrackerを自分で生成して持つ。 | 残す:1章 |  | PROJECT_ARCHITECTURE.md:385「`wiring/`が`core/`の状態を持つ部品を生成して持つのは」 |  |
-| A1-1192 | 383「`main.js`だけが使い、`js/`の他のフォルダは`wiring/`」 | wiring/はmain.jsだけが使い、js/の他のフォルダはwiring/をimportしない。 | 残す:1章 |  | PROJECT_ARCHITECTURE.md:385「`js/`の他のフォルダは`wiring/`をimportしない」 |  |
+| A1-1191 | 383「（`ItemListRowDrag`・`SidePanelWiring`は例外で」 | ItemListRowDrag・SidePanelWiringは例外で、どちらもcore/DragTrackerを自分で生成して持つ。 | 消す:重なる | A1-1243 | PROJECT_ARCHITECTURE.md:385「`wiring/`が`core/`の状態を持つ部品を生成して持つのは」 |  |
+| A1-1192 | 383「`main.js`だけが使い、`js/`の他のフォルダは`wiring/`」 | wiring/はmain.jsだけが使い、js/の他のフォルダはwiring/をimportしない。 | 消す:重なる | A1-1198 | PROJECT_ARCHITECTURE.md:385「`js/`の他のフォルダは`wiring/`をimportしない」 |  |
 | A1-1193 | 383「`main.js`の他の配線ブロックは切り出していない」 | main.jsの他の配線ブロックは切り出していないという現状の記録。 | 消す:経緯 |  |  |  |
 | A1-1194 | 384「`test/`：自動テスト。」 | test/の責務：自動テストを置く。 | 残す:1章 |  |  |  |
 | A1-1195 | 384「Node.jsはテストの実行（`node --test`）にのみ使い」 | Node.jsはテストの実行（`node --test`）にのみ使い、エディタのビルド・配信には使わない。 | 残す:3章 |  |  |  |
@@ -232,7 +233,7 @@
 | A1-1225 | 385「`VertexDragRules`は何もimportしない」 | VertexDragRulesは何もimportしない。 | 消す:ソース | `js/core/VertexDragRules.js` 先頭の責務定義 |  |  |
 | A1-1226 | 385「（`VectorModel`は生成、`InputTracker`・」 | ShapeFactoryをimportするのは、VectorModel（生成）・InputTracker・KeyboardShortcuts・ToolRules（SHAPE_TYPES）・ItemAttributeRules（種類の呼び名）。 | 消す:ソース | `js/core/VectorModel.js`・`js/core/InputTracker.js`・`js/core/KeyboardShortcuts.js`・`js/core/ToolRules.js`・`js/core/ItemAttributeRules.js` のimport（コード） |  |  |
 | A1-1227 | 385「`InputTracker`が生成して持つ状態を持つ部品`DragTracker`」 | InputTrackerが生成して持つ状態を持つ部品DragTrackerをimportする。 | 消す:ソース | `js/core/InputTracker.js` のimport・`new DragTracker`（コード） |  |  |
-| A1-1228 | 385「逆向き（規則が状態を持つクラスをimportする）は無い」 | 逆向き（規則が状態を持つクラスをimportする）は無い。 | 残す:1章 |  |  |  |
+| A1-1228 | 385「逆向き（規則が状態を持つクラスをimportする）は無い」 | 逆向き（規則が状態を持つクラスをimportする）は無い。 | 消す:重なる | A1-1223 |  |  |
 | A1-1229 | 385「規則どうしのimportは、式・表・定義を1か所に保ち」 | 規則どうしのimportは、式・表・定義を1か所に保ち写さないためのもので、使われる側が使う側をimportしない一方向に限る。 | 残す:1章 |  |  |  |
 | A1-1230 | 385「（`VertexTargetRules → NudgeTargetRules`」 | 規則どうしのimportの組の一覧（VertexTargetRules・ScaleHandleRules・ReferencePointRules・RotationRules・CursorShapeRules・PointHitRules・ListSelectionRules・ThumbnailRenderer）。 | 消す:ソース | `js/core/` の各規則のimport（コード） |  |  |
 | A1-1231 | 385「NudgeTargetRules`（Phase 12-02）」 | VertexTargetRules → NudgeTargetRulesを足したPhaseの記録。 | 消す:経緯 |  |  |  |
@@ -259,7 +260,7 @@
 | A1-1252 | 385「`core/`内は`CanvasManager → CompoundPathRules`」 | core/内のCompoundPathRules関係のimportと、CompoundPathRulesがimportするのはItemTreeRules・ItemStateRulesだけ（どちらもこのファイルをimportしない）。 | 消す:ソース | `js/core/CanvasManager.js`・`js/core/VectorModel.js`・`js/core/PointHitRules.js`・`js/core/ItemRowRules.js`・`js/core/CompoundPathRules.js` のimport（コード） | PROJECT_ARCHITECTURE.md:378「`core/`内のimportは、`CanvasManager → CompoundPathRules`」 |  |
 | A1-1253 | 385「**メニューバー（3章33.）**：`KeyboardShortcuts → MenuBarRules`」 | メニューバー関係のimport（KeyboardShortcuts → MenuBarRules、MenuItemRules → ItemListRules、wiring/MenuBarWiring → palette/MenuBar・core/MenuBarRules・core/MenuItemRules・edit/ShapeOrderRules）。 | 消す:ソース | `js/core/KeyboardShortcuts.js`・`js/core/MenuItemRules.js`・`js/wiring/MenuBarWiring.js` のimport（コード） |  |  |
 | A1-1254 | 385「`main.js → core/MenuItemRules`（`isCanvasManageLocked`を」 | main.jsがcore/MenuItemRules.isCanvasManageLockedをCanvasPaletteへ渡すためにimportする。 | 消す:ソース | `js/main.js` `isCanvasManageLocked`のimport・`js/palette/CanvasPalette.js` `isManageLocked`のJSDoc |  |  |
-| A1-1255 | 385「`wiring/`どうしのimportは無い（`MenuBarWiring`は」 | MenuBarWiringはほかのwiring/をimportせず、インスタンスも受けない。 | 移す:先頭 | `js/wiring/MenuBarWiring.js` | PROJECT_ARCHITECTURE.md:383「ほかの`wiring/`をimportせずインスタンスも受けない」・385「`wiring/`内のimportは」 | 相違 |
+| A1-1255 | 385「`wiring/`どうしのimportは無い（`MenuBarWiring`は」 | MenuBarWiringはほかのwiring/をimportせず、インスタンスも受けない。 | 消す:重なる | A1-1188 | PROJECT_ARCHITECTURE.md:383「ほかの`wiring/`をimportせずインスタンスも受けない」・385「`wiring/`内のimportは」 | 相違 |
 | A1-1256 | 385「`ItemListWiring`の`isCompoundToggleAvailable()`」 | ItemListWiringのisCompoundToggleAvailable()・toggleCompound()とDisplayWiringのfitView()は、main.jsが照会canToggleCompoundとcommandsのtoggleCompound・fitViewの関数にくるんで注入する。 | 消す:ソース | `js/main.js` `canToggleCompound`・`toggleCompound`・`fitView`の注入箇所（コード） |  |  |
 | A1-1257 | 378「表示・ロックの規則を知らない」 | ItemStateEditor以外のedit/の編集操作は、表示・ロックの規則を知らない（edit/の編集操作は表示・ロックの規則を知らない）。 | 保留 | 守る側がedit/の多数のファイルにまたがり、1章（edit/の方針）に置くか決められないため。実コードではjs/edit/ItemStateEditor.js:5-6が`core/ItemStateRules.js`・`core/SoloVisibilityRules.js`をimportしており、資料の文は食い違う。 | PROJECT_ARCHITECTURE.md:378「`edit/`の編集操作は`VectorModel`の照会」 | 相違 |
 | A1-1258 | 378「`CanvasCursorTracker`・`AltKeyGuard`はDOMの購読」 | AltKeyGuardはInputTracker・KeyboardShortcutsへ入れず小さな部品として分けた。 | 消す:ソース | `js/core/AltKeyGuard.js` `AltKeyGuard`のJSDoc | PROJECT_ARCHITECTURE.md:378「`CanvasCursorTracker`・`AltKeyGuard`はDOMの購読」 |  |

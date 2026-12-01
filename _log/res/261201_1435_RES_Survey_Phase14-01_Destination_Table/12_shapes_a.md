@@ -40,7 +40,7 @@
 | 12-033 | 3「Phase 10-01」 | applyAffineTransformToPoint を足したPhase | 消す:経緯 |  |  |  |
 | 12-034 | 3「Phase 10-02から」 | core/RotationRules も使い始めたPhase | 消す:経緯 |  |  |  |
 | 12-035 | 3「回している間の外枠の角・ハンドルの位置」 | core/RotationRules は回している間の外枠の角・ハンドルの位置の変換に applyAffineTransformToPoint を使う | 消す:ソース | `js/core/RotationRules.js` `rotateScaleFrame`（JSDoc「点の写しは`applyAffineTransformToPoint`」。先頭の責務定義「`shapes/ShapeGeometry`（点への変換）だけをimportする」） | PROJECT_ARCHITECTURE.md:385 |  |
-| 12-036 | 3「`core/`から`shapes/`への」 | core/ から shapes/ への import の例外は core/RotationRules | 残す:1章 |  | PROJECT_ARCHITECTURE.md:385 |  |
+| 12-036 | 3「`core/`から`shapes/`への」 | core/ から shapes/ への import の例外は core/RotationRules | 消す:重なる | A1-1238 | PROJECT_ARCHITECTURE.md:385 |  |
 | 12-037 | 3「`isPlainObject`（`exp」 | isPlainObject を export し Path が使う（プレーンオブジェクトの判定） | 消す:ソース | `js/shapes/ShapeDataValidation.js` `isPlainObject`（JSDoc「`Path.fromJSON`の区間の要素の判定にも使う（`export`）」） |  |  |
 | 12-038 | 3「`Path`が持っていた二重定義」 | Path が持っていた isPlainObject の二重定義を消してここへ寄せた | 消す:経緯 |  |  |  |
 | 12-039 | 3「`fromJSON`の共通項目の検証」 | validateShapeData は fromJSON の共通項目の検証と、キーが無い項目の既定値の解決を行う | 消す:ソース | `js/shapes/ShapeDataValidation.js` `validateShapeData`（JSDoc） |  |  |
@@ -51,7 +51,7 @@
 | 12-044 | 3「`shapes/`内の唯一の定義」 | DEFAULT_STROKE_WIDTH（非公開定数）は shapes/ 内の唯一の定義で、io/SpriteSerializer.js の同名の定数と同じ値であるべき別の定義 | 消す:ソース | `js/shapes/ShapeDataValidation.js` `DEFAULT_STROKE_WIDTH`（JSDoc「`shapes/`内の唯一の定義。`io/SpriteSerializer.js`の`DEFAULT_STROKE_WIDTH`…と同じ値であるべき」） | PROJECT_ARCHITECTURE.md:404・405・15_io.md:31・32 |  |
 | 12-045 | 3「キーが無ければ`null`」 | fillColor のキーが無ければ null | 消す:ソース | `js/shapes/ShapeDataValidation.js` `validateShapeData`（JSDoc「`fillColor`は`undefined`（キーなし）なら`null`として読み」） |  |  |
 | 12-046 | 4「`shapes/`の図形クラスのみ」 | 共通モジュールを import するのは shapes/ の図形クラスのみ（io/ 等からは使わない） | 消す:ソース | `js/shapes/PathVertexRules.js` `js/core/RotationRules.js` `js/core/ShapeFactory.js` の import（コード） | PROJECT_ARCHITECTURE.md:385 | 相違 |
-| 12-047 | 4「`core/ShapeFactory`が」 | core/ から shapes/ を import するのは core/ShapeFactory と core/RotationRules | 残す:1章 |  | PROJECT_ARCHITECTURE.md:385 |  |
+| 12-047 | 4「`core/ShapeFactory`が」 | core/ から shapes/ を import するのは core/ShapeFactory と core/RotationRules | 消す:重なる | A1-1238 | PROJECT_ARCHITECTURE.md:385 |  |
 | 12-048 | 4「Phase 10-02」 | core/RotationRules が使い始めたPhase | 消す:経緯 |  |  |  |
 | 12-049 | 4「共通モジュールは`shapes/`の外お」 | 共通モジュールは shapes/ の外および互いを import しない | 消す:ソース | `js/shapes/ShapeGeometry.js`（import 文が無い：コード）・`js/shapes/ShapeDataValidation.js`（import 文が無い：コード） |  |  |
 | 12-050 | 5 | 共通モジュールの式を変えると複数の図形の当たり判定・検証が同時に変わるため、変えるときは test/shapes/ の全テストを確かめる | 移す:先頭 | `js/shapes/ShapeGeometry.js`（同じ注意は `js/shapes/ShapeDataValidation.js` の `validateShapeData` にも当てはまる） |  |  |
@@ -345,7 +345,7 @@
 | 12-338 | 44「引数を書き換えない」 | PathSegmentKindRules の関数は引数を書き換えない | 消す:ソース | `js/shapes/PathSegmentKindRules.js` `planSegmentKindSwitch`（JSDoc「引数を書き換えない」） |  |  |
 | 12-339 | 44「形の決め方の式（`ShapeGeomet」 | PathSegmentKindRules は、形の決め方の式（ShapeGeometry）・角の状態の判定（resolveCornerState）・corners の読み方（readCornerFlags）・「直線は直線の区間1つ」（segmentKindsOf）を写さず、それぞれに任せる | 移す:JSDoc | `js/shapes/PathSegmentKindRules.js` `buildCurvedPath` | 12_shapes.md:45 |  |
 | 12-340 | 45「区間の種類を足すときは非公開の`chan」 | 区間の種類を足すときは changedSegmentIndexes と buildCurvedPath／buildStraightenedPath を直す | 移す:JSDoc | `js/shapes/PathSegmentKindRules.js` `changedSegmentIndexes` |  |  |
-| 12-341 | 45「角の状態は`resolveCornerS」 | 角の状態は resolveCornerState に任せ写さない | 移す:JSDoc | `js/shapes/PathSegmentKindRules.js` `buildCurvedPath` | 12_shapes.md:44 |  |
+| 12-341 | 45「角の状態は`resolveCornerS」 | 角の状態は resolveCornerState に任せ写さない | 消す:重なる | 12-339 | 12_shapes.md:44 |  |
 | 12-342 | 45「今の曲線の頂点の並び（始点0・制御点1・」 | 今の曲線の頂点の並び（始点0・制御点1・終点2）は toJSON().points の約束から読んでいる | 消す:ソース | `js/shapes/PathSegmentKindRules.js` `buildLineFromCurve`（@param `data`「`points[0]`＝始点・`[1]`＝制御点・`[2]`＝終点」） |  |  |
 | 12-343 | 45「角を操作できる点にならない両端の点の角の」 | 「曲線に」で角を操作できる点にならない両端の点の角の情報は元の値のまま | 消す:ソース | `js/shapes/PathSegmentKindRules.js` `buildCurvedPath`（JSDoc「それ以外（片側がまだ直線の区間の点・曲がり方を持つ区間に接する点・端の点）は元の値のまま」） |  |  |
 | 12-344 | 45「Phase 09-03aの発注者の決定で」 | 今の曲線の「曲線に」を何もしないと決めたPhaseと決定者の記録 | 消す:経緯 |  |  |  |

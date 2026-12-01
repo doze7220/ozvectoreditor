@@ -7,7 +7,8 @@
 | ---- | ---- | ---- | ------ | ------------ | ---------- | ---- |
 | A3-501 | 567 | ワールド座標（図形データの座標）とスクリーン座標（キャンバス要素の左上が原点のCSSピクセル）の定義と、変換式 スクリーン＝ワールド×倍率＋オフセット | 消す:ソース | `js/core/ViewTransform.js` `ViewTransform`（クラスJSDoc） |  |  |
 | A3-502 | 567「原点は画面の左上ではなく」 | 原点は画面の左上でなくキャンバス要素（キャンバスの領域）の左上 | 消す:ソース | `js/core/ViewTransform.js` `ViewTransform`（クラスJSDoc「スクリーン座標：キャンバス要素の左上を原点とする」） |  |  |
-| A3-503 | 567「キャンバスの領域は定規（横は」 | キャンバスの領域は定規の分だけ狭い（`--toolbar-height`・`--ruler-size`・`--canvas-area-top`・`--canvas-area-left`の関係）。画面の領域の寸法の持ち主はindex.htmlの`:root`の1か所 | 残す:2章 | `index.html` `:root`（画面の領域の寸法の唯一の定義箇所のコメント） | PROJECT_ARCHITECTURE.md:23・1091 |  |
+| A3-503 | 567「キャンバスの領域は定規（横は」 | 画面の領域の寸法の持ち主は index.html の `:root` の1か所 | 消す:重なる | A1-031 | PROJECT_ARCHITECTURE.md:23・1091 |  |
+| A3-657 | 567「キャンバスの領域は定規（横は」 | キャンバスの領域は定規の分だけ狭い（`--toolbar-height`・`--ruler-size`・`--canvas-area-top`・`--canvas-area-left` の関係） | 消す:ソース | `index.html` `:root`（コード：`--canvas-area-top: calc(var(--toolbar-height) + var(--ruler-size))`・`--canvas-area-left`） | PROJECT_ARCHITECTURE.md:23・1091 |  |
 | A3-504 | 567「定規の位置はキャンバスの」 | 定規の位置はキャンバスのスクリーン座標の同じ軸の値にそろえてある | 消す:ソース | `index.html` `#ruler-horizontal`（コード。`left`・`width`がキャンバスと同じ`--canvas-area-left`・`--canvas-area-width`） |  |  |
 | A3-505 | 567「`ViewTransform.setVi」 | `setView`は倍率とオフセットの一括設定で、全体を画面に収めるが使う | 消す:ソース | `js/core/ViewTransform.js` `setView`、`js/wiring/DisplayWiring.js` `#fitViewToShapes` | PROJECT_ARCHITECTURE.md:785 |  |
 | A3-506 | 567「`InputTracker.getScr」 | `getScreenCoordinate`が`getBoundingClientRect`で差し引くためキャンバスの領域が動いても入力の座標は変わらない。そのためキャンバスに枠線・内側の余白を付けない | 消す:ソース | `js/core/InputTracker.js` `getScreenCoordinate`、`index.html` `#editor-canvas`（枠線・余白を付けない旨のコメント） | PROJECT_ARCHITECTURE.md:753 |  |
@@ -83,7 +84,7 @@
 | A3-576 | 598「取り消し・やり直しの後は頂点の選択が外れ」 | 取り消し・やり直しの後は頂点の選択が外れ、図形の選択だけが戻る（スナップショットは頂点の選択を含まない。角・区間の切り替えと同じ） | 移す:JSDoc | `js/edit/SnapshotAdapter.js` `restore`（頂点の選択を復元しない旨を足す） | PROJECT_ARCHITECTURE.md:599 |  |
 | A3-577 | 598「（Phase 12-01。頂点の選択での」 | 「Phase 12-01」という時期の記録 | 消す:経緯 |  |  |  |
 | A3-578 | 599「分割・区間の削除」 | 分割・区間の削除は`PathSplitEditor.splitAtSelectedVertices`／`deleteSelectedSegments`で`clearSelectedVertices`→`replaceShape`×k→`addShapesWithNewIds`×k'→`deleteShapes`→`setSelection`の前後（鍵なし・複数の図形でも1件）。計画が空なら`beginEdit`も呼ばない | 消す:ソース | `js/edit/PathSplitEditor.js`（クラスJSDoc）・`splitAtSelectedVertices`・`deleteSelectedSegments` |  |  |
-| A3-579 | 599「取り消し・やり直しの後は頂点の選択が外れ」 | 取り消し・やり直しの後は頂点の選択が外れ、図形の選択だけが戻る | 移す:JSDoc | `js/edit/SnapshotAdapter.js` `restore`（頂点の選択を復元しない旨を足す） | PROJECT_ARCHITECTURE.md:598 |  |
+| A3-579 | 599「取り消し・やり直しの後は頂点の選択が外れ」 | 取り消し・やり直しの後は頂点の選択が外れ、図形の選択だけが戻る | 消す:重なる | A3-576 | PROJECT_ARCHITECTURE.md:598 |  |
 | A3-580 | 599「結合（11.）の閉じるも今の」 | 結合の閉じるも`PathJoiner.join`・`EndpointSnapper.commitDrawnLine`の1組で取り消し1回で戻る（弧1本を閉じるのも同じ） | 消す:ソース | `js/edit/PathJoiner.js` `join`、`js/edit/EndpointSnapper.js` `commitDrawnLine` |  |  |
 | A3-581 | 599「結合（11.）の閉じるも今の」 | 「今の〜の1組のまま」「押せる条件は`planJoin`の結果になった」という過去の形との比較 | 消す:経緯 |  |  |  |
 | A3-582 | 599「（Phase 12-02。オプションバー」 | 「Phase 12-02」という時期の記録 | 消す:経緯 |  |  |  |
@@ -158,6 +159,6 @@
 | A3-651 | 626「`Ctrl`+`D`で作ったフォルダは足さない」 | 複製（`Ctrl`+`D`）で作ったフォルダは自分のコピーに足さない。選んで貼り付けると、その中に入る | 移す:JSDoc | `js/edit/ClipboardController.js` `duplicate`（JSDocに、選んで貼り付けるとその中に入ることを足す） | PROJECT_ARCHITECTURE.md:626「貼り付けで入ったフォルダ（入れ子の中」 |  |
 | A3-652 | 631「今までの`#pickSelection()`」 | 「今までの」という過去の形との比較 | 消す:経緯 |  |  |  |
 | A3-653 | 578「選択・ホバー等）は変わらない」 | 「変わらない」という過去の形との比較 | 消す:経緯 |  |  |  |
-| A3-656 | 578「記録しない操作（折りたたみ・選択・ホバー」 | 折りたたみ・選択・ホバーなどは記録しない | 移す:JSDoc | `js/core/HistoryManager.js` `HistoryManager`（クラスJSDocに、記録しない操作の一覧を足す。折りたたみ・選択は`js/main.js`のコメントにあるが、ホバーはソースに無い） | PROJECT_ARCHITECTURE.md:603 |  |
+| A3-656 | 578「記録しない操作（折りたたみ・選択・ホバー」 | 折りたたみ・選択・ホバーなどは記録しない | 消す:重なる | A3-588 | PROJECT_ARCHITECTURE.md:603 |  |
 | A3-654 | 626「空のフォルダだけの貼り付け」 | 空のフォルダだけの貼り付けは、追加した図形が無いため閉じたフォルダを開かない | 消す:ソース | `js/core/VectorModel.js` `addShapesWithNewIds`（JSDoc(5)「追加した図形を含む、変わる前にあった閉じたフォルダは開く」） |  |  |
 | A3-655 | 626「見えない行の印が出る」 | 閉じたフォルダの行に見えない行の印が出る | 消す:ソース | `js/core/ItemRowRules.js` `hiddenMark`（JSDoc） |  |  |

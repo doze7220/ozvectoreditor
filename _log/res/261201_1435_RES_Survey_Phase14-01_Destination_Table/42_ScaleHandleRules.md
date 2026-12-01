@@ -18,7 +18,7 @@
 | 42-011 | 3「描画と当たりが共有する唯一の組み立て」 | `collectScaleFrame` は描画と当たりが共有する唯一の組み立て | 残す:2章 | `js/core/ScaleHandleRules.js` `collectScaleFrame`（持ち主。描画・当たりの外枠の組み立てをほかで書かない） | PROJECT_ARCHITECTURE.md:974 |  |
 | 42-012 | 3「`mode`が選択（`Operation」 | 外枠を出さない条件（選択以外・bounds が null・viewScale 不正・bounds 非有限・幅も高さも0）、幅だけ0なら n・s、高さだけ0なら w・e、それ以外は角4つ常に・辺は長さ×表示倍率が24px以上のときだけ | 消す:ソース | `js/core/ScaleHandleRules.js` `collectScaleFrame` |  |  |
 | 42-013 | 3「角のハンドルの位置は」 | 角のハンドルの位置は `collectFrameCorners`、辺のハンドルの位置は `computeFrameCenter` から作る | 消す:ソース | `js/core/ScaleHandleRules.js` `collectScaleFrame`（コード） |  |  |
-| 42-014 | 3「外枠の角の位置・中心の式を1か所にする」 | 外枠の角の位置は `collectFrameCorners`、中心の式は `computeFrameCenter` の1か所で、`RotationRules`・`ReferencePointRules` は式を写さず呼ぶ | 残す:2章 | `js/core/ScaleHandleRules.js` `collectFrameCorners`・`computeFrameCenter`（持ち主。ほかで外枠の角の位置・中心の式を書かない） | PROJECT_ARCHITECTURE.md:989 | 相違 |
+| 42-014 | 3「外枠の角の位置・中心の式を1か所にする」 | 外枠の角の位置は `collectFrameCorners`、中心の式は `computeFrameCenter` の1か所で、`RotationRules`・`ReferencePointRules` は式を写さず呼ぶ | 消す:重なる | A3-4028 | PROJECT_ARCHITECTURE.md:989 | 相違 |
 | 42-015 | 3「＝Phase 10-02。」 | 角の位置・中心の式を1か所にしたのが Phase 10-02 という記録 | 消す:経緯 |  |  |  |
 | 42-016 | 3「`handles`の並びは辺→角で」 | `handles` の並びは辺→角で後ろほど優先（描画は前から、当たりは後ろから探す＝角が優先） | 消す:ソース | `js/core/ScaleHandleRules.js` `ScaleFrame`（typedef）・`collectScaleFrame` |  |  |
 | 42-017 | 3「`bounds`は線を含まない外枠」 | `bounds` は線を含まない外枠 | 消す:ソース | `js/core/ScaleHandleRules.js` `collectScaleFrame`（`@param bounds`） |  |  |
@@ -38,7 +38,7 @@
 | 42-031 | 5「`b`・`c`は0なので円・弧の」 | b・c は0なので円・弧の `createTransformed` にも渡せる | 消す:ソース | `js/core/ScaleHandleRules.js` `toScaleTransform`（コード）・`js/shapes/Ellipse.js` `Ellipse.createTransformed`（任意のアフィン変換を受ける） |  |  |
 | 42-032 | 6「importは`./InputModes.js`の`OperationMode`と」 | import は `InputModes.js` の `OperationMode` と `UnitSnapRules.js` の `roundPointToUnit` のみ（丸めは呼ぶだけで丸め方を持たない） | 消す:ソース | `js/core/ScaleHandleRules.js` import 文（コード）・先頭の責務定義 | PROJECT_ARCHITECTURE.md:385・30_UnitSnapRules.md:12・32_InputModes.md:4 |  |
 | 42-033 | 6「`AffineTransform`はJSDocの」 | `AffineTransform` は JSDoc の `import()` 型参照だけで、import 文は書かない（実行時の依存は無い） | 消す:ソース | `js/core/ScaleHandleRules.js` `toScaleTransform`（`@returns`。コード：import 文なし） |  |  |
-| 42-034 | 6「`core/ → shapes/`の型参照は本ファイルと」 | `core/` から `shapes/` への JSDoc 型参照の例外は `ScaleHandleRules`・`RotationRules` の2か所だけ | 残す:1章 |  | PROJECT_ARCHITECTURE.md:385 |  |
+| 42-034 | 6「`core/ → shapes/`の型参照は本ファイルと」 | `core/` から `shapes/` への JSDoc 型参照の例外は `ScaleHandleRules`・`RotationRules` の2か所だけ | 消す:重なる | A1-1240 | PROJECT_ARCHITECTURE.md:385 |  |
 | 42-035 | 6「何もimportしないため循環しない」 | `UnitSnapRules`・`InputModes` は何も import しないため循環しない | 消す:ソース | `js/core/UnitSnapRules.js`・`js/core/InputModes.js`（コード：import 文なし） |  |  |
 | 42-036 | 7「**知らないこと**：DOM」 | DOM・図形・`VectorModel`・修飾キーの読み取りを持たない（Shift・Alt は真偽値、Ctrl は step が null かどうかとして受けるだけ） | 消す:ソース | `js/core/ScaleHandleRules.js` 先頭の責務定義・`BoundsScaleInput`（typedef） |  |  |
 | 42-037 | 7「・スナップの設定・外枠の求め方・履歴」 | スナップの設定・外枠の求め方・履歴を知らない | 移す:先頭 | `js/core/ScaleHandleRules.js` |  |  |

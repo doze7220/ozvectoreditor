@@ -109,8 +109,8 @@
 | A3-2602 | 838「端点への吸い付きを優先する／」 | 端点への吸い付きを優先する（吸い付かなかったときだけ丸める） | 消す:ソース | `js/core/InputTracker.js` `handleClick`・`handleMouseMove`（JSDoc） | PROJECT_ARCHITECTURE.md:832 |  |
 | A3-2603 | 838「`Ctrl`を押しながらのドラッグ＝スナップを一時的に無効に」 | Ctrlを押しながらのドラッグ＝スナップを一時的に無効にする | 消す:ソース | `js/core/UnitSnapRules.js` `resolveUnitSnapStep`（JSDoc）・`js/core/InputTracker.js` `#resolveMoveDelta`（JSDoc） | PROJECT_ARCHITECTURE.md:830 |  |
 | A3-2604 | 838「スナップの設定は作業データに入れず」 | スナップの設定は作業データに入れず、取り消し/やり直しの対象にせず、ブラウザにも保存しない | 消す:ソース | `js/core/UnitSnapSettings.js` `UnitSnapSettings`（クラスのJSDoc） | PROJECT_ARCHITECTURE.md:817 |  |
-| A3-2605 | 838「スナップのON/OFFのボタンに`aria-pressed`を付けない」 | ON/OFFのボタンに`aria-pressed`を付けない（押した直後の`Space`はパン） | 移す:JSDoc | `js/palette/UnitSnapGroup.js` `UnitSnapGroup`（クラスのJSDoc。付けない理由として押した直後のSpaceがパンになることを足す） | PROJECT_ARCHITECTURE.md:835 |  |
-| A3-2606 | 838「既存の図形の座標の丸め・書き出し時の丸めは行わない」 | 既存の図形の座標の丸め・書き出し時の丸めは行わない | 移す:JSDoc | `js/core/InputTracker.js` `InputTracker`（クラスのJSDoc。丸めを当てる範囲に既存の図形・書き出し時を含まないことを足す） | PROJECT_ARCHITECTURE.md:827・842 |  |
+| A3-2605 | 838「スナップのON/OFFのボタンに`aria-pressed`を付けない」 | ON/OFFのボタンに`aria-pressed`を付けない（押した直後の`Space`はパン） | 消す:重なる | A3-2585 | PROJECT_ARCHITECTURE.md:835 |  |
+| A3-2606 | 838「既存の図形の座標の丸め・書き出し時の丸めは行わない」 | 既存の図形の座標の丸め・書き出し時の丸めは行わない | 消す:重なる | A3-2541 | PROJECT_ARCHITECTURE.md:827・842 |  |
 | A3-2607 | 838「端点への吸い付きの対象は広げない」 | 端点への吸い付きの対象は広げない、という当時の決定 | 消す:経緯 |  | PROJECT_ARCHITECTURE.md:842 |  |
 | A3-2608 | 839「**本作業の指示書（REQ）で決まっていた点」 | 指示書（REQ）で決まっていた点の見出し（発注者の承認済み・実装側で変えない） | 消す:経緯 |  |  |  |
 | A3-2609 | 839「丸める点は図形の作成で打つ2点」 | 丸める点は図形の作成で打つ2点で図形種別によらず、作成途中の図形は丸めた位置に表示される | 消す:ソース | `js/core/InputTracker.js` `InputTracker`（クラスのJSDoc）・`handleMouseMove`（JSDoc） | PROJECT_ARCHITECTURE.md:821 |  |
@@ -134,7 +134,7 @@
 | A3-2627 | 842「スナップのキー、`Ctrl`以外の修飾キー」 | やらないこと：スナップのキー | 消す:ソース | `js/core/KeyboardShortcuts.js` `SHORTCUT_BINDINGS`（コード。スナップのエントリが無い） | PROJECT_ARCHITECTURE.md:835 |  |
 | A3-2628 | 842「`Ctrl`以外の修飾キーでの一時無効」 | やらないこと：Ctrl以外の修飾キーでの一時無効・キーの購読による即時の反映 | 消す:ソース | `js/core/InputTracker.js` `hasCtrlModifier`（JSDoc。Ctrlだけを読む）・`InputTracker`（クラスのJSDoc。キーの購読なし） | PROJECT_ARCHITECTURE.md:830 |  |
 | A3-2629 | 842「丸めた位置を示す表示・定規の印を」 | やらないこと：丸めた位置を示す表示・定規の印を丸めた位置へ動かすこと | 消す:ソース | `js/wiring/DisplayWiring.js` `#syncCursorReadout`（JSDoc。定規の印は丸めないカーソル位置のまま） | PROJECT_ARCHITECTURE.md:827 |  |
-| A3-2630 | 842「既存の図形・読み込み・出力・貼り付けのずらし量の丸め」 | やらないこと：既存の図形・読み込み・出力・貼り付けのずらし量の丸め | 移す:JSDoc | `js/core/InputTracker.js` `InputTracker`（クラスのJSDoc。丸めを当てる範囲に既存の図形・読み込み・出力・貼り付けを含まないことを足す） | PROJECT_ARCHITECTURE.md:827・838 |  |
+| A3-2630 | 842「既存の図形・読み込み・出力・貼り付けのずらし量の丸め」 | やらないこと：既存の図形・読み込み・出力・貼り付けのずらし量の丸め | 消す:重なる | A3-2541 | PROJECT_ARCHITECTURE.md:827・838 |  |
 | A3-2631 | 842「曲線の作成時の制御点の丸め。結合する吸い付きの対象」 | やらないこと：曲線の作成時の制御点の丸め（曲線のツールは作成時に`curve`を作らない） | 消す:経緯 |  | PROJECT_ARCHITECTURE.md:821 |  |
 | A3-2632 | 842「結合する吸い付きの対象は広げていない」 | 結合する吸い付きの対象は広げていない・Phase 12-03は別の種類の吸い付くだけを足した、という変更の記録 | 消す:経緯 |  |  |  |
 | A3-2633 | 843「18. **頂点の選択（ツールの分割・頂点のハンドルの表示と操作）」 | 節の見出しと、関係するモジュール・フォルダの並び | 消す:ソース | `js/core/InputTracker.js` `InputTracker`（コード。import・呼び出しの並び） |  |  |
@@ -277,7 +277,7 @@
 | A3-2770 | 865「頂点のドラッグの始まりのid引き（`getShapes()`）」 | 頂点のドラッグの始まりのid引き（`getShapes()`）は全部のまま | 消す:ソース | `js/core/InputTracker.js` `#applyLeftDragUpdate`（コード。`model.getShapes()`で図形を引く） |  |  |
 | A3-2771 | 865「`PathCornerEditor`（角・区間の切り替え）は」 | `PathCornerEditor`は選んだ頂点だけを見る（`SELECT`では図形の対象が空配列になり何もしない） | 消す:ソース | `js/core/VertexTargetRules.js` `collectVertexTargets`（JSDoc）・`js/edit/PathCornerEditor.js` ファイル先頭の責務定義 |  |  |
 | A3-2772 | 865「は選んだ頂点だけを見るため変えていない」 | `PathCornerEditor`は変えていない、という変更の記録 | 消す:経緯 |  |  |  |
-| A3-2773 | 835「押した直後の`Space`はパン」 | 押した直後の`Space`はパン | 移す:JSDoc | `js/palette/UnitSnapGroup.js` `UnitSnapGroup`（クラスのJSDoc。`aria-pressed`を付けないので押した直後のSpaceがパンになることを足す。`FocusKeyYieldRules.js`にあるのはaria-pressedを持つボタンだけがSpaceを譲られることまで） | PROJECT_ARCHITECTURE.md:838・565 |  |
+| A3-2773 | 835「押した直後の`Space`はパン」 | 押した直後の`Space`はパン | 消す:重なる | A3-2585 | PROJECT_ARCHITECTURE.md:838・565 |  |
 | A3-2774 | 835「`Ctrl`なしのショートカットは働く」 | 押した直後でも`Ctrl`なしのショートカットは働く | 移す:JSDoc | `js/palette/UnitSnapGroup.js` `UnitSnapGroup`（クラスのJSDoc。スナップのボタンを押した直後もCtrlなしのショートカットが働くことを足す。`FocusKeyYieldRules.js` `isSpaceYieldedElement`のJSDocにあるのはON/OFFのボタン（aria-pressedを持つ）についてだけ） | PROJECT_ARCHITECTURE.md:835 |  |
 | A3-2775 | 829「丸めはその隅の移動量に掛かる」 | 丸めはその隅の移動量に掛かる | 消す:ソース | `js/core/InputTracker.js` `InputTracker.#applyLeftDragUpdate`（JSDoc。ドラッグを始めた時点のハンドルの位置を基準に、そこからの移動量をスナップの刻みで丸める） | PROJECT_ARCHITECTURE.md:829「`Rect`の隅は`setVertex`でその隅だけが動く」 |  |
 | A3-2776 | 840「`renderRulers`も呼ばれる」 | `cursorTracker.onChange`のときも`renderRulers`も呼ばれる | 消す:ソース | `js/main.js`（コード。`cursorTracker.onChange(renderRulers)`、281行） |  |  |

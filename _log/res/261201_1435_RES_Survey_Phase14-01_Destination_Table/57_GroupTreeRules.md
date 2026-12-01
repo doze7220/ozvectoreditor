@@ -9,7 +9,7 @@
 | 57-002 | 1「Phase 11-04aで新設」 | GroupTreeRules.js を新設したPhase番号 | 消す:経緯 |  |  |  |
 | 57-003 | 1「Phase 11-04bで`pickItems`」 | Phase 11-04bで pickItems・listGroupIds を足し hasGroupItem を消したという記録 | 消す:経緯 |  |  |  |
 | 57-004 | 2「**公開**」 | 公開は itemIdOf・pickItems・listGroupIds・wrapUnits・unwrapGroups・removeItems・listSiblingLists・mapSiblingLists・isSameTree | 消す:ソース | `js/core/GroupTreeRules.js` export の並び・引数の並び（コード） |  |  |
-| 57-005 | 3「**種類で分ける式の唯一の箇所**」 | アイテムのidを種類（図形は shape.id、フォルダは id）で分けて求める式の持ち主は itemIdOf で、新しく書くコードは必ずこれを使う | 残す:2章 | `js/core/GroupTreeRules.js` `itemIdOf`（持ち主。アイテムのidを種類で分ける式をほかで書かない） | PROJECT_ARCHITECTURE.md:70 | 相違 |
+| 57-005 | 3「**種類で分ける式の唯一の箇所**」 | アイテムのidを種類（図形は shape.id、フォルダは id）で分けて求める式の持ち主は itemIdOf で、新しく書くコードは必ずこれを使う | 消す:重なる | A1-1037 | PROJECT_ARCHITECTURE.md:70 | 相違 |
 | 57-006 | 3「にある同じ式はそのまま」 | 既存の2か所にある同じ式はそのまま残してあるという過去との比較 | 消す:経緯 |  |  |  |
 | 57-032 | 3「既存の`ItemAttributeRules.applyItemRename`」 | ItemAttributeRules.applyItemRename・VectorModel.replaceAllShapes には itemIdOf を使わず、アイテムのidを種類で分ける同じ式を書いた箇所がある | 消す:ソース | `js/core/ItemAttributeRules.js` `applyItemRename`・`js/core/VectorModel.js` `replaceAllShapes` の本文（コード） | | |
 | 57-007 | 3「**`itemIdOf(item)`**」 | itemIdOf(item) はアイテムのid（図形は item.shape.id、フォルダは item.id）を返す | 消す:ソース | `js/core/GroupTreeRules.js` `itemIdOf` のJSDoc |  |  |

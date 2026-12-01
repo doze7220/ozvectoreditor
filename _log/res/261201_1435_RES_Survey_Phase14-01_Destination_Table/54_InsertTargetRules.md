@@ -25,7 +25,7 @@
 | 54-018 | 8「**読むもの**」 | 読むものは渡された入れ子の kind・itemIdOf の結果・選択の Set・場所の値だけ。import は ItemTreeRules（ITEM_KIND）・GroupTreeRules（itemIdOf）・GroupSelectionRules（resolveSelectedUnitIds）・ItemPlaceRules（PLACE_KIND・findItemLocation）のみ | 消す:ソース | `js/core/InsertTargetRules.js` 先頭の責務定義・import の並び（コード） |  |  |
 | 54-019 | 9「**知らないこと**」 | DOM・VectorModel・図形・操作モード・履歴を知らず、状態を持たず、保存しない | 消す:ソース | `js/core/InsertTargetRules.js` 先頭の責務定義・import の並び（コード） |  |  |
 | 54-020 | 10「**使う側**」 | 使う側は core/VectorModel（#applyState が resolveNextInsertTarget、setInsertTarget が resolveRowInsertTarget・isSameInsertTarget）、wiring/ItemListWiring（sync が resolveInsertMark）、edit/ClipboardController（resolvePastePlace・resolveDuplicatePlace） | 消す:ソース | `js/core/VectorModel.js`・`js/wiring/ItemListWiring.js`・`js/edit/ClipboardController.js` の import・呼び出し（コード） | 03_VectorModel.md:14・53_ItemListWiring.md:12 |  |
-| 54-021 | 11「描き込む先の決まり方の唯一の定義箇所」 | 描き込む先の決まり方の唯一の定義箇所にするため状態を持たない関数として置いた（VectorModel は規則を知らず持ち主であるだけ） | 残す:2章 | `js/core/InsertTargetRules.js` `resolveNextInsertTarget`（描き込む先の決まり方の持ち主。ほかで書かない） | 03_VectorModel.md:14・54_InsertTargetRules.md:5 |  |
+| 54-021 | 11「描き込む先の決まり方の唯一の定義箇所」 | 描き込む先の決まり方の唯一の定義箇所にするため状態を持たない関数として置いた（VectorModel は規則を知らず持ち主であるだけ） | 消す:重なる | A2-1075 | 03_VectorModel.md:14・54_InsertTargetRules.md:5 |  |
 | 54-022 | 11「`node --test`で確かめるため」 | node --test で確かめるため、状態を持たない関数として core/ に置いた | 消す:ソース | `js/core/InsertTargetRules.js` 先頭の責務定義（状態を持たず、DOMにも触れない） |  |  |
 | 54-023 | 11「貼り付け・複製の入る場所も、」 | 貼り付け・複製の入る場所も、描き込む先の言葉（場所）で決まるためこのファイルに置いた | 移す:先頭 | `js/core/InsertTargetRules.js` |  |  |
 | 54-024 | 12「（46件。」 | テストの件数の記録（46件） | 消す:経緯 |  |  |  |

@@ -15,7 +15,7 @@
 | 50-008 | 3「サムネイルを描く行の範囲に使う」 | サムネイルを描く行の範囲に使い、ItemListWiringが余裕4行で呼ぶ | 消す:ソース | `js/wiring/ItemListWiring.js` `THUMBNAIL_OVERSCAN_ROWS`・`js/wiring/ItemListWiring.js` `#drawVisibleThumbnails` JSDoc |  |  |
 | 50-009 | 4「**`hasSelectionChanged(previousIds, nextIds)`**」 | 選択が集合として違えば真（並びの違いは同じとみなす） | 消す:ソース | `js/core/ListScrollRules.js` `hasSelectionChanged` JSDoc |  |  |
 | 50-010 | 4「「前」は選択集合の写しではなく、今の**表示**」 | 「前」には今の表示（panel.getSelectedRowIds()）を渡す | 消す:ソース | `js/wiring/ItemListWiring.js` `sync`（コード） |  |  |
-| 50-011 | 4「（一覧は選択集合の写しを持たない。2章）」 | 一覧は選択集合の写しを持たない（選択の持ち主はVectorModel） | 残す:2章 | `js/core/VectorModel.js` | PROJECT_ARCHITECTURE.md:523・53_ItemListWiring.md:11 |  |
+| 50-011 | 4「（一覧は選択集合の写しを持たない。2章）」 | 一覧は選択集合の写しを持たない（選択の持ち主はVectorModel） | 消す:重なる | A2-1021 | PROJECT_ARCHITECTURE.md:523・53_ItemListWiring.md:11 |  |
 | 50-012 | 5「**`hasHighlightChanged({ previousSelectedIds,」 | hasHighlightChangedの引数 | 消す:ソース | `js/core/ListScrollRules.js` `hasHighlightChanged` JSDoc @param |  |  |
 | 50-013 | 5「（Phase 11-03）：強調が変わったか」 | hasHighlightChangedを足したPhaseの記録 | 消す:経緯 |  |  |  |
 | 50-014 | 5「強調が変わったか。`hasSelectionChanged」 | 強調が変わったとは、選択が集合として違う、または印のidが違うこと | 消す:ソース | `js/core/ListScrollRules.js` `hasHighlightChanged` JSDoc |  |  |
