@@ -207,7 +207,7 @@
   * **調査内容**:
     * 共通の手順に従う。
 
-* [ ] タスク14: 本体3章 19.矢印キーでの微調整〜22.線を続けて引く
+* [x] タスク14: 本体3章 19.矢印キーでの微調整〜22.線を続けて引く
   * **対象ファイル**:
     * `./PROJECT_ARCHITECTURE.md` 867〜939行 :（調査対象）→ 表 `PROJECT_ARCHITECTURE_3_g.md`（番号 `A3-3001` から）
     * 範囲が述べているソース :（先頭の責務定義・JSDocを閲覧）
@@ -745,7 +745,22 @@
 （未実施）
 
 ### タスク14: 本体3章 19.矢印キーでの微調整〜22.線を続けて引く
-（未実施）
+* **調査内容**: 表のファイルは `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/PROJECT_ARCHITECTURE_3_g.md`（本体867〜939行＝3章 19.矢印キーでの微調整〜22.線を続けて引く。番号 `A3-3001`〜`A3-3305`。項目305件）。行き先ごとの件数：残す:2章 4／残す:3章 1／移す:先頭 1／移す:JSDoc 37／消す:経緯 82／消す:ソース 178／保留 2（残す:冒頭・1章は0）。相違は2件。読んだソース：`js/core/KeyboardShortcuts.js`、`js/core/NudgeTargetRules.js`、`js/core/HistoryManager.js`、`js/core/InputTracker.js`、`js/core/VectorModel.js`（`replaceDraft`・`commitDraft`・`replaceShape`・`setInsertTarget`・`moveShapesBy`）、`js/core/ReferencePointRules.js`、`js/core/StatusReadoutRules.js`、`js/core/FocusKeyYieldRules.js`、`js/core/VertexEditRules.js`、`js/core/VertexHandleRules.js`、`js/core/CanvasManager.js`、`js/core/ShapeFactory.js`、`js/edit/NudgeEditor.js`、`js/edit/PositionInputEditor.js`、`js/edit/PositionInputRules.js`、`js/edit/ShapeAlignEditor.js`、`js/edit/ShapeAlignRules.js`、`js/edit/ShapeExtentReader.js`、`js/edit/ShapeOrderEditor.js`、`js/edit/EndpointSnapper.js`、`js/shapes/PathJoinRules.js`、`js/shapes/EndpointSnapRules.js`、`js/shapes/VertexSnapRules.js`、`js/shapes/Path.js`、`js/io/SpriteSerializer.js`、`js/palette/OptionBarPositionGroup.js`、`js/palette/OptionBarAlignGroup.js`、`js/main.js`（`// 7.9.`〜`// 7.11.`・`performUndo`・ツール切り替えの各JSDoc）、`index.html`（位置・整列のまとまり）、`test/core/KeyboardShortcuts.keydown.test.js`（先頭）。
+* **事実（実コードの記述）**:
+  * 矢印キー：`KeyboardShortcuts.js` の非公開定数 `NUDGE_STEPS`（1・10）・`NUDGE_DIRECTIONS`（4方向）から対応表の8エントリ（`ctrl: false`・`repeatable: true`・`Shift` は `FORBIDDEN`／`REQUIRED`）を作り、コールバック `nudgeSelection` は `main.js` の `nudgeEditor.nudge(dx, dy)`。`NudgeEditor` のクラスJSDocに、ワールド座標のpx・スナップと吸い付きを通さない・対象なしは記録先に触れない・`nudge`（鍵あり）と `nudgeWithoutGrouping`（鍵なし）が記載されている。`NudgeTargetRules.resolveNudgeTarget`・`buildNudgeGroupKey` の JSDoc に対象の決め方と鍵の作り方（`JSON.stringify`）がある。`HistoryManager.#lastGroupKey` の JSDoc に「`undo`・`redo`・`clear`・鍵なしの記録で必ず忘れる」、`clear` の JSDoc に呼び出し元が `CanvasLibrary` の切り替えのみ、`commitEdit` の JSDoc に往復で戻るとエントリが消える旨が記載されている。
+  * 位置の数値入力：`PositionInputEditor` のクラスJSDocと `#resolveTargetAndBounds` に、図形は線を含まない外枠の上の基準点・頂点は選んだ頂点全体の範囲の左上・`HistoryManager` を持たない・スナップを通さない。`PositionInputRules` の JSDoc に表示の丸め（`formatReadoutNumber`）と移動量を丸めないこと・指定した軸だけ動かすこと・有限でない値を弾くこと。`OptionBarPositionGroup` のクラスJSDocに `change` のみ購読・フォーカス中は書き換えない・受理されなければ書き戻す。`main.js` の `// 7.10.` のコメントに `isDragging()` を見ない理由。`FocusKeyYieldRules` の一覧に `number` がある（コード）。
+  * 整列・分布：`ShapeAlignRules` の JSDoc に操作の値の唯一の定義・移動量の規則（全体の範囲は外枠の和・分布の式・すき間が負でも特別扱いしない・`1e-9`）・`canApplyAlign`。`ShapeAlignEditor` のクラスJSDocと `apply` の処理順に鍵を渡さないこと・操作モードを知らないこと・ドラッグ中でないことは呼び出し側の責務。`ShapeAlignAvailability` の二重定義注記。`main.js` の `performShapeAlign` の JSDoc と `// 7.11.` のコメントにドラッグ中の不受理・キーを割り当てない。`ShapeExtentReader` の JSDoc に線を含む・含まない外枠の求め方は `SpriteSerializer.computeShapesBounds`・`computeShapesGeometryBounds` に任せること。
+  * 線を続けて引く：`PathJoinRules` の先頭の責務定義と `buildLineOrPath`（直線とパスの作り分けの唯一の箇所）・`buildDrawnDraft`・`drawnSegmentKind`・`addDrawnPoint`・`removeLastDrawnPoint`・`buildFinishedDrawnLine`・`isOnLastDrawnPoint`・`canCloseDrawnLine`・`planDrawnLineJoin`・`chainSourceOf` の JSDoc。`EndpointSnapper` のクラスJSDocと `clickDrawnLine`・`finishDrawnLine`・`removeDrawnLinePoint`・`#toUsableSnap`・`#commitDrawnShape` の JSDoc。`InputTracker` のクラスJSDocと `handleMouseMove`・`cancelDraftOrClearSelection`・`finishLineDrawing`・`removeLastLinePoint`・`deleteLastLinePointOrSelection` の JSDoc。`VectorModel.replaceDraft`・`commitDraft`・`replaceShape`・`setInsertTarget` の JSDoc。
+* **判断に迷った点**:
+  * 878行の「矢印キーの受理判定…は `node --test` で確かめられない（`document`・`KeyboardEvent` に依存）」：`test/core/KeyboardShortcuts.keydown.test.js` は仮の `document` を置いて keydown ハンドラの受理判定を検証している（反転キーの一致・不一致、行のドラッグ中の矢印の見送りを含む）ため、事実と合わない。ただし矢印キーの微調整そのものの専用テストは見当たらない。行き先は `消す:ソース`（根拠＝テストファイルの先頭コメント）とし相違を付けた。
+  * 884・902行の「線を含む外枠・線を含まない外枠の求め方」は、整列・分布・書き出し・ステータスバー・位置欄など多くの箇所が使い、2通りにすると壊れる概念として `残す:2章`（持ち主は `SpriteSerializer.computeShapesBounds`・`computeShapesGeometryBounds`）にした。918行の「打った点の並びは `VectorModel` の作成途中の図形（`#draftShape`）だけが持つ」も同じ理由で `残す:2章`。
+  * `保留`（2件）：928行の「この番号は `EndpointSnapper.js` の JSDoc の処理順とずれる」（資料自身についての文）、937行(f)の「12.の注意と同じ」（12.の注意＝`PROJECT_ARCHITECTURE.md:727` への参照だけで、その行き先が決まるまで決められない）。877行の「書き出しの際の座標の丸め」は `SpriteSerializer.serialize` に丸めの処理も記述も無いため `移す:JSDoc`、912行の記号が仮であることは `index.html` の整列・分布ボタン付近のコメントとして `移す:先頭`、938行の「`InputTracker`・`main.js` はテストを置かない」はテスト全体の約束として `残す:3章`（同じ事実を述べる878・894・912・938行の確認状況の記録は特定の作業の記録として `消す:経緯`。`test/core` に `InputTracker*` のテストは無い）にした。
+  * 資料の `_doc/arch/*.md` への参照（869・883・894・912・938行の括弧書き）は、それが付いた項目の行に含め、独立した行にはしていない。
+  * 「発注者の決定（日付）」「現場設計セッションが決めた点」の見出し・日付は `消す:経緯` の行に分け、中身は別の行に分けた。「従来どおり」「のまま」など過去の形との比較は、中身の行とは別の `消す:経緯` の行にした（同じ場所の語句を使う行が重なる箇所がある）。
+* **推測・所見**:
+  * 891行(1)(3)の「Phase 10-03で置き換え」とされた旧決定（図形の位置は線を含む外枠の左上）は、今の実コードと合わないため、中身ごと `消す:経緯`（置き換え済み）にした。
+  * 903行の「並べた先頭は動かず、末尾の右端が全体の右端にそろう」は JSDoc に文としては無いが、JSDoc の式（先頭は全体の最小端に置き、以降は直前の置いた後の最大端＋すき間）から導けるため `消す:ソース（コード）` にした。
+  * 872行の「パン・ズーム・表示の切り替えでは区切らない」と、872行の「選び直して動かすと畳まれる」の注意は JSDoc に無いため `移す:JSDoc`（`HistoryManager.commitEdit`・`NudgeTargetRules.buildNudgeGroupKey`）にした。移し先の名前は決めたが、どちらの JSDoc が適切かは後の作業で見直してよい。
 
 ### タスク15: 本体3章 23.点の滑らかさ〜25.外枠のハンドルでの拡大縮小
 * **調査内容**: 表のファイルは `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/PROJECT_ARCHITECTURE_3_h.md`（番号 A3-3501〜A3-3694、覆う行は 940〜985 行。970行は空行）。項目は194件。行き先ごとの件数は、残す:冒頭 1・残す:1章 0・残す:2章 1・残す:3章 0・移す:先頭 0・移す:JSDoc 20・消す:経緯 34・消す:ソース 125・保留 13。相違は6件（A3-3504・A3-3598・A3-3609・A3-3675・A3-3688・A3-3691）。取りこぼしの確認は統括の検査スクリプトで `OK`（範囲の全行の番号が「場所」に出ている）。読んだソースは、shapes/ の PathCornerRules・PathSegmentKindRules・PathVertexRules（`selectedSegmentIndexesOf`）・PathJoinRules（`chainOf`・`isJoinableLine`）・Path・Ellipse・ShapeGeometry、core/ の VertexTargetRules・ScaleHandleRules・InputTracker・InputModes・CursorShapeRules・PressActionRules・DragTracker・KeyboardShortcuts・FocusKeyYieldRules・VectorModel・CanvasManager、edit/ の PathCornerEditor・ShapeExtentReader・ShapeStyleEditor・TransformInputRules、io/ の SpriteSerializer・DocumentSerializer（版の定数）、palette/OptionBarCornerGroup、main.js（`// 7.12.`・`syncOptionBarCornerGroup`・`performCornerToggle`・`performSegmentKindSwitch`・`renderCurrentState`・`// 4.`・`isCancelableDrag` の注入）、index.html（`#option-corner-group` の並び）、test/core/KeyboardShortcuts.keydown.test.js と test/ 配下のテストファイル名・先頭の責務定義。
@@ -924,6 +939,8 @@
 * **A3-3675（PROJECT_ARCHITECTURE.md:979）**：`#handleKeyDown` を通した修飾キー付きの `Esc` は今はテストが無い → `test/core/KeyboardShortcuts.keydown.test.js:188〜198` が、`Escape` を修飾キーなし・Shift・Alt・Ctrl 付きで押して `cancel` が1回呼ばれることを確かめている。
 * **A3-3688（PROJECT_ARCHITECTURE.md:982）**：「大きさ」を線を含まない外枠にそろえることはやらない → `js/edit/TransformInputRules.js:139` の `resolveSizeTransform` は `bounds` を「線を含まない外枠」として受け、`index.html:998` の幅の欄の説明も線を含まない外枠の幅である（今は行っている）。
 * **A3-3691（PROJECT_ARCHITECTURE.md:983）**：`#handleKeyDown` を通した修飾キー付きの `Esc` は今はテストが無い → A3-3675 と同じ（`test/core/KeyboardShortcuts.keydown.test.js:188〜198`）。
+* **A3-3048（PROJECT_ARCHITECTURE.md:878）**：矢印キーの受理判定（`event.code` での一致・`Shift` の分かれ方・キーリピート・入力欄とドラッグ中の見送り・`preventDefault()` の有無）は `document`・`KeyboardEvent` に依存し `node --test` で確かめられない → `test/core/KeyboardShortcuts.keydown.test.js:1-3` は仮の `document` を `globalThis` に置いて `KeyboardShortcuts` の keydown ハンドラの受理判定を検証しており（反転キー Shift+H・Shift+V の一致・不一致・IME変換中、`:174-185` は行のドラッグ中に `ArrowLeft` を実行しないこと）、受理判定は `node --test` で確かめられる。ただし矢印キーの微調整（`nudgeSelection`）を直接検証するテストは確認できなかった。
+* **A3-3276（PROJECT_ARCHITECTURE.md:932）**：同じ線のもう一方の端点で終えると閉じる（頂点が3つ以上の開いたパスなら途中の点なしでも閉じる）。途中の点が要るのは頂点2つの線・今の曲線・弧は途中の点なしでは閉じない → `js/shapes/PathJoinRules.js:299-318`（`buildClosedPath`）は `chainOf` で読んだ頂点が3つ以上なら閉じ、弧は `chainSourceOf`（`:130`・`:162`）で頂点3つに読み替わるため途中の点なしで閉じる（`js/shapes/PathJoinRules.js:478-488` `planCloseOf` の JSDoc「弧も閉じたパスにする」）。途中の点が要るのは頂点2つの線・今の曲線のみ。同じ資料の916行（「同じ弧の両端の間を途中の点なしで引くと弧を閉じる」）とも食い違う。
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
@@ -977,3 +994,7 @@
 * （タスク15）947・953・955・967・968 行の「キーは割り当てない」は、すべて `js/main.js` の `// 7.12.` のコメントを根拠に `消す:ソース` にした。ソースのコメントを移す作業で、このコメントを消さないこと。
 * （タスク15）966 行の「今はどちらも4」は実際は5（相違）。資料を書き直すときにこの文は残さず、バージョンの値は `DocumentSerializer.js`・`SpriteSerializer.js` の定数から読む形にすること。
 * （タスク15）`移す:JSDoc` の `js/core/VectorModel.js` `replaceAllShapes`（A3-3536・A3-3591）は、「取り消し／やり直しの後は頂点の選択が外れ図形の選択だけが戻る」を移す。図形の選択を戻すのは `replaceAllShapes` の呼び出し側（履歴）側かもしれず、移し先を書くときにこの点を確かめること（HistoryManager の JSDoc には頂点の選択の記述が無い）。
+* （タスク14）878行の「矢印キーの受理判定は `node --test` で確かめられない」は、`KeyboardShortcuts.keydown.test.js` が仮の `document` で keydown を検証しているため事実と合わない（5章 A3-3048）。矢印キー専用のテストが無いことが書きたかった主旨なら、書き直した資料の側でテストの章に言い直す必要がある。
+* （タスク14）884・902行の「線を含む・含まない外枠の求め方」と918行の「作成途中の図形の持ち主」を `残す:2章` にした。2章の定義に当たるかは固定タスクで他の資料の同じ事実（ほかの場所に挙げた884・902・919行）と合わせて確かめる。
+* （タスク14）`保留` は2件（928行の資料自身についての文・937行(f)の12.への参照）。877行の「書き出しの際の座標の丸め」は `SpriteSerializer.serialize` の JSDoc へ、912行の記号が仮である旨は `index.html` のボタン付近のコメントへ、938行の「`InputTracker`・`main.js` はテストを置かない」は `残す:3章` にした。`移す:先頭` を `index.html` のボタン付近のコメントに使ったのは、`index.html` に先頭の責務定義が無いため。
+* （タスク14）916行と932行は同じ事実（弧は途中の点なしで閉じる）を逆に述べている。932行は実コードに合わない記述なので、移す・残す対象にせず `消す:ソース`（相違）にした。固定タスク51で916行との重なりを解決するときは、916行の記述（実コードと一致）を残す側に取ること。
