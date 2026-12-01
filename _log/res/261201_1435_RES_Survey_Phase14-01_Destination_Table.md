@@ -408,7 +408,7 @@
   * **調査内容**:
     * 共通の手順に従う（判定の要点はタスク39の欄と同じ）。
 
-* [ ] タスク41: `16_test.md` (c)（Phase 09-03a〜「テストできない箇所（Node.js …）」）
+* [x] タスク41: `16_test.md` (c)（Phase 09-03a〜「テストできない箇所（Node.js …）」）
   * **対象ファイル**:
     * `./_doc/arch/16_test.md` 166〜235行 :（調査対象）→ 表 `16_test_c.md`（番号 `16-1001` から）
     * 範囲が述べている `test/` のファイル :（先頭のコメントを閲覧）
@@ -1215,7 +1215,22 @@
 * **推測・所見**: 事実ではなく推測：上の判断(1)のとおり、ケース名との突き合わせは代表のファイルでしか行っていない。16_test.md の69〜165行は、今の中身（テストが何を確かめるか）がほぼすべてテストのケース名にあり、資料に残す必要のある項目は無いと見られる（`残す:3章` の候補は、この範囲には無かった）。
 
 ### タスク41: `16_test.md` (c)
-（未実施）
+* **調査内容**: 表のファイル `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/16_test_c.md`（`./_doc/arch/16_test.md` の166〜235行。番号 16-1001〜16-1187。項目187件）。行き先ごとの件数：消す:経緯 109・消す:ソース 72・移す:先頭 2・移す:JSDoc 1・残す:3章 3・保留 0。相違 2件（16-1115・16-1146）。
+  * 読んだソース：`test/` の各テストファイルの先頭の責務定義（`shapes/Path`・`PathJoinRules`・`EndpointSnapRules`・`ScaleHandleRules`・`VectorModel.replaceShapesKeepingIds`・`InputModes`・`RotationRules`・`DocumentSerializer.migration`・`SpriteSerializer`・`TransformInputEditor`・`KeyboardShortcuts(.keydown)`・`ReferencePointRules`・`TransformInputSettings`・`TransformInputRules`・`PointHitRules`・`DocumentFileIO`・`PathJoiner`・`EndpointSnapper`・`ToolRules`・`ShapeStyleEditor`・`CanvasFileOperations.export` ほか）と、`js/io/DocumentSerializer.js`（`MIGRATIONS`・`CURRENT_DOCUMENT_VERSION`）、`js/core/InputModes.js`、`js/core/FocusKeyYieldRules.js`、`js/core/InputTracker.js`、`js/edit/CanvasFileOperations.js`。
+* **事実（実コードの記述）**:
+  * 166〜235行はPhaseごとの「追加分・書き換えた既存のテスト・テストできない箇所・件数」の記録で、大半は経緯（件数・describe数・新設・書き換え・テストプレイで確かめる）。各テストファイルが確かめる中身の列挙は、テストのコード（`describe`・`it`・補助関数）と先頭の責務定義に同じ内容があるため、件数の記録を `消す:経緯`、中身を `消す:ソース`（コード）に分けた。
+  * `DocumentSerializer.js` の `MIGRATIONS` のJSDocは、版を足す手順3つ（`MIGRATIONS` へ追加・`CURRENT_DOCUMENT_VERSION` を+1・図形のtoJSON/fromJSONの更新）と登録済みの移行（1→2〜4→5）を書いているが、テストを足す手順は無い（16-1144 は `移す:JSDoc`）。
+  * `test/io/DocumentSerializer.migration.test.js` の `describe` は版1→2と版2→3だけ。先頭の責務定義は版3→4も挙げているが、`describe` は無い。版4→5の移行は `test/io/DocumentSerializer.compound.test.js:106` の `describe` にある。
+  * `FocusKeyYieldRules.js` の `isToggleButtonElement` は非公開、`isSpaceYieldedElement` は `export`。先頭の責務定義は「DOMの型は関数の中でだけ参照する」と書く。
+* **判断に迷った点**:
+  * 「期待値はすべて手計算の固定値」（16-1042・1068・1100。184・195・208行）：その Phase で足したテストの書き方の記録として `消す:経緯`。16-1100 の「許容誤差1e-9」は `消す:ソース`（16-1187。`Ellipse.test.js:959`・`RotationRules.test.js:22`、コード）に分けた。
+  * 235行の「（Node.js v24.20.0で確認）」（16-1170）：確認時の記録として `消す:経緯`。
+  * 227行「版を上げるとき」（16-1144）：版を足す手順の一部（`MIGRATIONS` のJSDoc＝`移す:JSDoc`）か、テスト全体の決まり（`残す:3章`）かの2通りがあり得る。手順の持ち主が `MIGRATIONS` なので `移す:JSDoc` にした。
+  * 235行の依存の理由（`CanvasStorage` の `indexedDB`・偽の `ctx`）は16-1185・1186 として `消す:ソース` に分け、16-1171・1172 は確認していない部分だけを `消す:経緯` に残した。
+  * 「テストできない箇所」の各行：確認の状況の記録（判定の基準18）として `消す:経緯` にした。理由の部分（`HTMLInputElement` に依存・DOMに依存）は、ソースに同じことがある範囲だけ `消す:ソース` に分けた。
+  * 「テストのためにソースを書き換えない」「DOMからの切り離しは行っていない」（16-1158・1167・1173）はテスト全体の約束として `残す:3章`（ほかの場所 `16_test.md:7・72`）にした。
+  * 235行の「閉じる…redoと履歴1件は確かめていない」：`EndpointSnapper.test.js:634` は題に「履歴1件」を持つが `redo` は無く、`canUndo`・`undo` だけ。相違とは断定せず `消す:経緯`（確認の記録）にした。
+* **推測・所見**: テストのコードを根拠にした `消す:ソース` は、各テストの中身を全件開いて照合したものではなく、先頭の責務定義・`describe` 名・補助関数名・主な `it` の存在を確かめた範囲に基づく（推測を含む）。
 
 ### タスク42: `16_test.md` (d)
 * **調査内容**: 表のファイル `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/16_test_d.md`（`./_doc/arch/16_test.md` 236〜307行、番号 16-1501〜16-1654）。項目154件：消す:経緯 92／消す:ソース 62／残す・移す・保留 0。相違 4件（16-1548・16-1550・16-1552・16-1572相当の4行＝259・260・261・270行）。読んだもの：`16_test.md` 236〜307行、記載の `test/` のテストファイル（約60個）の先頭の責務コメント。参照されたテストのファイルがすべて実在することを確認した（`VectorModel.reorderShapes.test.js` は296行が「消した」と書くとおり無い）。統括の検査スクリプトは OK。
@@ -1329,6 +1344,8 @@
 * **16-1550（16_test.md:260）**：`VectorModel.insertTarget.test.js` が `reorderShapes` を使う全経路を確かめると書く → `reorderShapes` は `js/` にも `test/` にも無く、`rearrangeItems` で並びを作る形になっている（296・297行も参照）。
 * **16-1552（16_test.md:261）**：`ListDragRules.test.js` が「動かす行・動かした後の並び・`toDrawOrder`・`isSameOrder`」等を確かめると書く → 今の `js/core/ListDragRules.js` にはこれらが無く、`resolveDraggedUnitIds`（:53）・`resolveDropPlace`（:86）・`resolvePlaceMark`（:128）・`isSameRows`（:152）・`resolveAutoScrollTop`（:172）がある。
 * **16-1572（16_test.md:270）**：`GroupTreeRules.test.js` が `hasGroupItem` を確かめると書く → `hasGroupItem` は `js/`・`test/` のどこにも無い（295行は「`hasGroupItem`の1件を消した」と書く）。
+* **16-1146（16_test.md:227）**：「移行は `test/io/DocumentSerializer.migration.test.js` で確かめている」（現在は版5で `MIGRATIONS` に版1→版2・2→3・3→4・4→5） → 実態：`test/io/DocumentSerializer.migration.test.js` の `describe` は版1→2（64行）と版2→3（186行）だけ。版4→5の移行は `test/io/DocumentSerializer.compound.test.js:106`（`describe('DocumentSerializer 版5: 版4から版5への移行')`）にある。版3→4の移行の `describe` は `test/io/` に見つからない（`migration.test.js:2` の責務定義は版3→4を挙げる）。
+* **16-1115（16_test.md:214）**：「`SpriteSerializer.serialize` の最上位のキー（`format`・`formatVersion`（5）・`bounds`・`elements`。Phase 11-06aで`source`が無くなった）」 → 実態：`test/edit/TransformInputEditor.test.js:378-382` は `source` を含む5つ（`bounds`・`elements`・`format`・`formatVersion`・`source`）を期待し、`js/io/SpriteSerializer.js:22` は「版5のまま、`source`（作業データ）を入れ直した」と書く。16-1113（「Phase 11-06aで`source`が無くなった」、`消す:経緯`）も、今は `source` があるので古い。16-1115 は行き先を `消す:ソース` のままにし相違の印を付けた。
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
@@ -1476,3 +1493,6 @@
 * （タスク36）「ほかの場所」の `PROJECT_ARCHITECTURE.md` の行番号は語の出現行を確かめただけで、同じ事実かの確認は固定タスク51の重なりの解決で行うこと。
 * （タスク42）相違の4行は259・260・261・270行（表では 16-1548・1550・1552・1572）。
 * （タスク42）236〜307行の各行は、行き先が `消す:経緯`（件数・Phase・当時の記録）と `消す:ソース`（各テストファイルの検証範囲）だけで、`残す`・`移す` は無い。`消す:ソース` の根拠は各テストの先頭の責務定義と各ケース名である（`移す:先頭` で足すべき内容は見つからなかった）。
+* （タスク41）16-1146（227行）は相違の行で、`移す:先頭`（`test/io/DocumentSerializer.migration.test.js`）にした。移す作業では、先頭の責務定義が版3→4を挙げているのに `describe` が無い点と、版4→5が `DocumentSerializer.compound.test.js` にある点の扱いを決めること。
+* （タスク41）保留は無い（16-1042・1068・1100・1170 は `消す:経緯`、16-1100 の許容誤差は 16-1187 で `消す:ソース`）。16-1170 の Node.js v24.20.0 は `16_test.md:2` の v24.15.0 と食い違う（確認時の記録としてどちらも古くなり得る）。
+* （タスク41）`消す:ソース`（コード）の根拠のうち、多数の `it` の中身は全件を照合していない。最終の突き合わせで漏れを見るときは、`describe` 名・補助関数名だけでなく `it` の中身も見ること。
