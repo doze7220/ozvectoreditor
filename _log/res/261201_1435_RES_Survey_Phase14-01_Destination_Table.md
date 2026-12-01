@@ -264,7 +264,7 @@
   * **調査内容**:
     * 共通の手順に従う。2行（約6KB）・3行（約4KB）は太字の小見出し・文の切れ目で分ける。
 
-* [ ] タスク22: `01_index_html.md` 後半（オプションバー〜右のパネルの列）
+* [x] タスク22: `01_index_html.md` 後半（オプションバー〜右のパネルの列）
   * **対象ファイル**:
     * `./_doc/arch/01_index_html.md` 15〜26行 :（調査対象）→ 表 `01_index_html_b.md`（番号 `01-501` から）
     * `./index.html` と、範囲が述べている `js/` のファイル :（先頭・コメント・JSDocを閲覧）
@@ -894,7 +894,22 @@
 * **推測・所見**: `index.html` には先頭の責務定義が無い（`<style>` の前のコメントは寸法の定義の説明）。`移す:先頭` の20件（`index.html`）のうち、特定のルール・要素に付く9件は「移し先・相手」にそのルール・要素の名前を書いた。残りは後の作業で `<head>` 先頭のコメントなどに置く場所を決める必要がある（これは推測）。
 
 ### タスク22: `01_index_html.md` 後半
-（未実施）
+* **調査内容**: `./_doc/arch/01_index_html.md` 15〜26行の行き先の表を `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/01_index_html_b.md`（番号 `01-501` から `01-689`）に作った。項目は189行。行き先ごとの件数は 消す:ソース 120・消す:経緯 56・移す:先頭 4・移す:JSDoc 3・残す:3章 3・保留 3（消す:重なる は0）。相違は3件（01-531・01-539・01-607）。読んだソースは `index.html`（全体）、`js/main.js`（`syncOptionBar*Group` と `// 5.` `// 7.11.`〜`// 7.17.` `// 9.` のコメント）、`js/palette/` の `OptionBarAlignGroup`・`OptionBarCornerGroup`・`OptionBarSplitGroup`・`OptionBarSizeGroup`・`OptionBarTransformGroup`・`OptionBarPositionGroup`・`OptionBarStyleGroup`・`MenuBar`・`SidePanelColumn`・`ItemListPanel`・`DevPanel`、`js/wiring/` の `DisplayWiring`・`SidePanelWiring`・`ItemListWiring`、`js/core/` の `FocusKeyYieldRules`・`KeyboardShortcuts`・`ReferencePointRules`・`SidePanelLayoutRules`・`WindowManager`・`ItemRowRules`・`InsertTargetRules`・`ThumbnailRules`・`InputTracker`（`getScreenCoordinate`）・`MenuItemRules`。範囲外の資料は `Grep -o` で行番号を確かめるだけにした（「ほかの場所」は `PROJECT_ARCHITECTURE.md`・`13_palette.md` の行）。統括の検査スクリプトは `OK`。
+* **事実（実コードの記述）**:
+  * 15〜26行の中身の大半は `index.html` の HTML の並び・CSS の値と CSS コメント、および `palette/` の各クラスの JSDoc に既にあるため `消す:ソース` にした。根拠が CSS・HTML の値そのものの行は `（コード）`、CSS コメントのある行は「CSSコメント「…」」と書いた。
+  * `index.html` には先頭の責務定義（HTML コメント）が無い。ソースに無い中身は `移す:先頭` として `index.html` へ HTML／CSS コメントを新設する形にした（既存の他の表の例に合わせた）。
+  * `移す:先頭`（4件）：01-508（整列・分布の記号は仮・環境により絵文字表示で大きさがそろわない可能性）・01-521（初期値を HTML に書かない理由「既定値を二重に書かない」）・01-621（サムネイルの枠の灰色と同じ灰色の図形は枠の上で見えない）・01-687（右のパネルの列へパネルを足す手順）。
+  * `移す:JSDoc`（3件）：01-533（`OptionBarCornerGroup` のチェックボックスは常に置く）・01-596（`WindowManager` は確認用ウィンドウの位置・表示状態を保存しない。クラスの JSDoc 自体が無い）・01-674（`SidePanelColumn` の見出し・境目を `button` にせず `div` にする理由）。いずれも該当の JSDoc を開いて、無いことを確かめた。
+  * 経緯（56行）は、Phase 番号・足した／変えた／直した・「のまま」・更新済み・発注者の決定・計画で決めた値・目視で調整する予定・テストプレイで確かめる・古い幅の見積もりの記録を、今の中身から別の行に分けたもの。
+* **判断に迷った点**:
+  * 分冊への案内（17行「DOMの部品は`13_palette.md`の`MenuBar`、規則は…」、26行「DOMの部品は`13_palette.md`の`SidePanelColumn`、…」）は、層の地図（フォルダごとの責務と import の向き）にもソースの引き方にも当たらず `保留`（01-558・01-668）にした。
+  * 15行「CSSコメント…が正」・21行「位置の根拠の数値は…CSSコメントを正とする」は、ソースのどこに何が書いてあるかの約束（`PROJECT_ARCHITECTURE.md:9` のソースの引き方）として `残す:3章`（01-528・01-595）にした。25行「ボタンの見た目・絵はDOM・CSSのためテストは置かない」は、DOM・CSS に自動テストを置かない約束（`PROJECT_ARCHITECTURE.md:938` ほか）として `残す:3章`（01-665）にした。「（テストプレイで確かめる範囲）」の部分は `消す:経緯` に分けた。23行「クラスの付け外しは`wiring/DisplayWiring`のまま」の「のまま」は別の `消す:経緯` 行（01-689）に分けた。
+  * 23行の 1280×800 の位置の数値（x 1041〜1280・y 約434〜772・`#item-list` 約281px・フッター約33px）は、ソースに置き場の無い実測の目安で、CSS の値から求めた値と食い違うため `保留`（01-607）にして `相違` を付けた（下の推測・所見）。
+  * 「位置の根拠」「行の高さ36px・サムネイル28px」のような値は CSS の値そのもの（コード）なので `消す:ソース`（`（コード）`）とし、値の理由が CSS コメントにあるものはそのコメントを根拠に書いた。
+  * 23行 11-03 の「`left: 0; right: 0`」は現状の `left: var(--drop-indent, 0px)` と違うが、同じ行の (a) で資料自身が「0 から変えた」と書いているため、相違にはせず経緯の側に含めた。
+* **推測・所見**:
+  * 事実：23行「約434〜772・`#item-list` 約281px」と、26行「キャンバスの一覧のパネルは見出し24＋上下の余白16＋一覧186（5行）、その下に境目5px」は資料の中で合わない。CSS の値（`.side-panel-header` 24px・`.canvas-panel-body` の `padding: 8px`・`.canvas-list` の `height` は 5×34＋4×4＝186px・`.side-panel-splitter` 5px・起動時の配分は CSS だけで決まる `SidePanelWiring` のコメント）から求めると、図形の一覧のパネルは y 約311から始まる。推測：23行の数値は、キャンバスの一覧のパネルにボタンの段などがあった以前の形のまま残った値と思われる（計算は筆者による。実測はしていない）。
+  * 事実：`index.html` の 2行目は `#option-position-group`・`#option-size-group`・`#option-transform-group`・`#option-align-group`・`#option-corner-group`・`#option-split-group` の順で、`#option-corner-group` の直後に `#option-split-group` が続く。15行の「角のまとまり…`</header>`の前」「2行目では角→整列・分布→…の順に切れる」はこの現状と違う（01-531・01-539）。
 
 ### タスク23: `02_main.md` 前半
 * **調査内容**: 表のファイルは `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/02_main_a.md`（`./_doc/arch/02_main.md` の1〜36行。番号 02-001〜02-114、項目114件）。行き先ごとの件数：残す:1章 1・移す:先頭 2・移す:JSDoc 1・消す:経緯 52・消す:ソース 58（残す:冒頭・残す:2章・残す:3章・保留は0）。相違は0件。統括の検査スクリプトは OK。読んだソース：`js/main.js`（先頭の責務定義・配線ブロックのコメント・JSDoc・生成と注入のコード）、`js/wiring/DisplayWiring.js`・`js/wiring/ToolIconWiring.js`・`js/wiring/MenuBarWiring.js`・`js/wiring/SidePanelWiring.js`・`js/edit/ShapeInserter.js`・`js/edit/ClipboardController.js`・`js/core/WindowManager.js`・`js/core/MenuItemRules.js`・`js/core/InputTracker.js`（該当部分）。3行（行数の記述）は、件数の記録・Phaseごとの増減の記録・RES/git参照・切り出しの経緯・切り出しの検討の方針に分けた。14〜35行の配線ブロックの表は1行ずつ載せ、行ごとに今の中身（main.js のコメント番号の見出し・コメント・JSDoc・コードにある）と経緯（Phase番号・足した・移した・旧称）を別の行に分けた。
@@ -1056,6 +1071,9 @@
 * **A3-5651（PROJECT_ARCHITECTURE.md:1082）**：「`edit/ShapeStyleEditor`・`StylePanelRules`・`StyleEyedropper`＝反映先・表示の対象・手本の読み替え」のうち `StylePanelRules` が読み替える部分 → 複合パスの中の図形を一番下の図形へ読み替えるのは `js/edit/ShapeStyleEditor.js:305-311` の `#styleTargets`（`resolveStyleTargets` を呼ぶ）で、`js/edit/StylePanelRules.js` に複合パスの記述・読み替えは無い（`compound`・複合パスの語が1つも無い）。`ShapeStyleEditor` の部分は A3-5615（相違なし）。
 * **A3-4112（PROJECT_ARCHITECTURE.md:999）**：(h)「エディタはこの形を作らず、版2のファイルは版2→3の変換で約束の位置にそろうため、今あるデータの見た目は変わらない」 → 反転（`Shift`+`H`・オプションバーの横の反転。`js/edit/TransformInputEditor.js` `flip` → `js/shapes/Ellipse.js` `createTransformed` の JSDoc「裏返した円・弧の `points[1]`〜`[4]` は写した位置のまま」）は円・弧を左右に裏返すので、エディタはこの形（`points[1]`〜`[4]` が約束の位置にそろわない形）を作る。`Ellipse.createTransformed` の JSDoc 742行・`TransformInputEditor` のクラスの JSDoc、PROJECT_ARCHITECTURE.md:1011「円・弧も反転できる」と食い違う。
 * **01-142（01_index_html.md:10）**：「メニューの項目の右に出すキーの表記は…対応表と手で合わせる（`test/core/KeyboardShortcuts.menu.test.js`が突き合わせる）」 → 突き合わせているのは `test/core/MenuItemRules.test.js`（`keyLabel` を押すキーへ読み直し、偽のdocumentを置いた `KeyboardShortcuts` の keydown で照合。同ファイル先頭のコメント3行目、`parseKeyLabel` 164〜168行）。`test/core/KeyboardShortcuts.menu.test.js` は `menuKeyGate`（メニューを開いている間のキーの扱い。手順2b）の検証で、`keyLabel` を突き合わせない（同ファイル先頭2行目）。`js/core/KeyboardShortcuts.js` の `SHORTCUT_BINDINGS` のJSDoc（159〜160行）も `MenuItemRules.test.js` と書いている。
+* **01-531（01_index_html.md:15）**：角のまとまりは「`#option-align-group`の直後・`</header>`の前」 → `index.html:1032-1041`：`#option-corner-group` は `#option-align-group` の直後だが、その後ろに `#option-split-group`（1037行）が続き、`</header>` の前ではない（`</div>` で2行目を閉じ、その後に `</header>`）。
+* **01-539（01_index_html.md:15）**：収まらないときに右から切れる順は「2行目では角→整列・分布→変形→大きさ→位置の順」 → `index.html:989-1041`：2行目の並びは位置・大きさ・変形・整列・分布・角・分割で、右端は分割のまとまり。右から切れるので最初に切れるのは分割（`index.html:934-937` の CSS コメントでも2行目に分割約68px を含めた約1111px）。
+* **01-607（01_index_html.md:23）**：1280×800では図形の一覧のパネルが「x 1041〜1280・y 約434〜772（見出し24px・`#item-list`約281px・`.item-list-footer`約33px）」 → `index.html:123-136,788-798`・`js/wiring/SidePanelWiring.js:70-72`：初期の配分は CSS の値だけで決まり、キャンバスの一覧のパネルは見出し24＋余白16＋一覧186＝226px（y 80〜306）、境目5px の下の y 約311から図形の一覧のパネル、`#item-list` は約404px。同じ資料の26行「1280×800の位置」（見出し24＋余白16＋一覧186）とも合わない（値は CSS から求めたもので実測ではない）。
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
@@ -1141,3 +1159,6 @@
 * （タスク21）`index.html` の CSSコメント772行は「文字は1／10でmain.jsが付ける」と書くが、実際に付けるのは `js/palette/UnitSnapGroup.js` の `render`（コード）。資料ではなくソースのコメントの食い違いなので5章には挙げていない（後でソースへ移す作業でコメントを直す際に注意）。
 * （タスク21）01-010・01-011（`残す:2章`）は、画面の領域の寸法の持ち主（`index.html` の `:root`）を2章に挙げるかの判断を含む。ほかに `PROJECT_ARCHITECTURE.md:23・567` が同じ事実を述べており、固定タスク51の重なりの解決で扱う。
 * （タスク21）01-092・01-094（`保留`）は1280px幅の実測値。後の設計側の判断で、残す・消すを決める。
+* （タスク22）15行・23行・24行・26行の大半の行は、`index.html` の CSS コメント・HTML・`palette/` の JSDoc に既にあるため `消す:ソース` にした。ソースに無い4件は、`index.html` に先頭の責務定義が無いため `移す:先頭`（`index.html` へ HTML／CSS コメントを新設）にした：01-508・01-521・01-621・01-687。移す作業で `index.html` のコメントを新設するかどうかは設計側で決めてほしい。
+* （タスク22）`保留` の3行（01-558・01-607・01-668）は、分冊への案内・実測値の目安で、書き直し後の資料で残すかどうかの方針に依る。`残す:3章` の3行（01-528・01-595・01-665）は、ソースの引き方の約束・テストを置かない約束として扱った。
+* （タスク22）01-607 は、資料の数値（y 約434・約281px）が CSS の値から求めた値（y 約311・約404px）と食い違う。数値は実測でなく CSS から筆者が求めたもの（推測を含む）なので、設計側で実測するか消すかを決めてほしい。
