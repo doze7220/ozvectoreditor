@@ -179,7 +179,7 @@
   * **調査内容**:
     * 共通の手順に従う。
 
-* [ ] タスク10: 本体3章 8.キャンバス管理〜11.結合
+* [x] タスク10: 本体3章 8.キャンバス管理〜11.結合
   * **対象ファイル**:
     * `./PROJECT_ARCHITECTURE.md` 632〜705行 :（調査対象）→ 表 `PROJECT_ARCHITECTURE_3_c.md`（番号 `A3-1001` から）
     * 範囲が述べているソース :（先頭の責務定義・JSDocを閲覧）
@@ -674,7 +674,25 @@
 * **推測・所見**: 事実：上記の対応は JSDoc・コードを読んで確かめた。事実：`keepsCollapsed: true` を渡すのは `SnapshotAdapter.js:97`・`ItemListWiring.js:151,361` だけで、描く（`commitDraft`、`js/core/VectorModel.js:771`）・行のドラッグ（`rearrangeItems`、`:1226`）は `setSelection` を通らず、`#applyState`（`:1331`）へ `revealIds` を渡さないため開かない。
 
 ### タスク10: 本体3章 8.キャンバス管理〜11.結合
-（未実施）
+* **調査内容**: 表のファイル `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/PROJECT_ARCHITECTURE_3_c.md`。対象は `./PROJECT_ARCHITECTURE.md` の632〜704行（683行は空行）。項目は227件（A3-1001〜A3-1227）。行き先ごとの件数：消す:ソース 150／消す:経緯 54／移す:JSDoc 18／保留 5（残す:冒頭・1章・2章・3章、移す:先頭は0件）。相違は1件（A3-1225。673行の「フォルダなしで入り」。同じ文の正しい部分は A3-1102・A3-1224 に分けた）。表の「場所」に632〜704の空でない全行が出ていることはスクリプトで確かめた。読んだソース：js/edit/CanvasLibrary.js（クラスJSDoc・typedef・`requestSave`）、js/edit/CanvasFileOperations.js（クラスJSDoc全体）、js/io/DocumentFileIO.js（先頭・クラスJSDoc）、js/io/FileContentReader.js（先頭・クラスJSDoc）、js/io/SpriteSerializer.js（先頭・typedef・import）、js/io/DocumentSerializer.js（`compound` の移行）、js/io/CodeExporter.js（`DRAW_SOURCE`）、js/io/CanvasStorage.js（クラスJSDoc）、js/edit/PathJoiner.js（全体）、js/edit/ShapeInserter.js・ShapeExtentReader.js（JSDoc）、js/shapes/PathJoinRules.js（先頭・各関数のJSDoc）、js/shapes/PathCornerRules.js・Line.js、js/core/VectorModel.js（`replaceAllShapes`・`replaceShape`・`addShapesWithNewIds`・`onCollapsedChange`）、js/core/MenuItemRules.js・ItemListRules.js・ViewFitRules.js、js/core/InputTracker.js（`hitTolerance`）、js/check/SpriteCheckPage.js・SpriteCheckInspector.js、js/palette/CanvasPalette.js・ItemListPanel.js、js/wiring/MenuBarWiring.js・ItemListWiring.js、js/main.js（`performJoin`・表示同期・beforeunload 付近）。
+* **事実（実コードの記述）**:
+  * キャンバス管理：`CanvasLibrary` のクラスJSDocに、自動保存（契機・待ち時間・予約しない条件・同期取得）、保存に失敗した変更の保持（再試行の契機・未保存）、切り替え処理（手順1〜6・確定手順・クリップボードに触れない）、非同期保存と切り替えの順序の保証（1〜4）、`#isSwitching`、名前の変更（最終更新日時を更新しない理由）、削除（(1)〜(5)）、開く（ファイル）が書かれている。`CanvasIssue`・`CanvasLibraryState` の typedef に問題の種類・解除条件・`busy`・`openCanvasName` が書かれている。`requestSave` の JSDoc に「`#scheduleSave()` を呼ぶだけ」。
+  * ファイル入出力：`CanvasFileOperations` のクラスJSDocに、操作と受理条件・出力（JS）・開く（ファイル）・インポート・読み込みの判定の表・通知の持ち方と解除条件・読み取り中の扱い・依存の制約。`DocumentFileIO` のクラスJSDocに、拡張子・MIME・ファイル名の規則の唯一の定義と「作業データファイルは本アプリは書き出さない」。`FileContentReader` のクラスJSDocに、判別の順序・`source` の有無・`compoundPath` を複合パスのフォルダとして読むこと。`SpriteSerializer` の先頭と typedef に、版5・`compoundPath`・`source` の中身。
+  * 確認用ページ：`SpriteCheckPage` のクラスJSDocに「エディタ本体とは状態を共有しない」、`FAILURE_MESSAGES` の JSDoc に文言の唯一の定義箇所。`SpriteCheckInspector` のクラスJSDocに「識別子・版の条件は `SpriteSerializer.checkFormat` に任せ、定数を重複して持たない」。選び直しの連番は `#sequence` のコメント「最新でない結果を捨てるため」とコード。
+  * 結合：`PathJoiner` のクラスJSDoc・`join`・`canJoin`、`PathJoinRules` の `classifyJoin`・`buildClosedPath`・`buildJoinedPath`・`buildJoinedPathAt`・`buildExtendedPath`・`planDrawnLineJoin`・`planEndpointDragJoin`・`planJoin`・`chainSourceOf`・`arcChainSourceOf`・`lineEndpointOf`・`endpointVertexIndexOf`・`chainOf`・`assembleOpenPath`・`isJoinableLine` の JSDoc に、規則・優先順・区間の種類・角の点・弧と今の曲線の読み替えが書かれている。`VectorModel.replaceShape` の JSDoc に、位置の引き継ぎ・フォルダが空になっても残ること・選択の扱い・閉じたフォルダを開くこと。
+* **判断に迷った点**:
+  * 「正本は〜のJSDoc」「分冊は〜へ」といった所在の案内の文（632「細則の正本は」・645「手順の番号と細則は」・661「読み込みの判定の表・通知の解除条件の正本は」・676「ページの役割・要素・注意点は」・700「規則の詳細の正本は」の5件）：判定の基準追加分15の「資料そのものについての文」に当たるが、新しい資料の冒頭の記載基準・3章のどちらに当たるか決められないため `保留`。676の分冊への案内は、分冊を書き直した後に残すかも決まらない（タスク1の4章の表と同じ扱い）。
+  * 695「今の曲線の「曲線に」は…何もしない」：`PathSegmentKindRules.planSegmentKindSwitch` の JSDoc に「今の曲線の「曲線に」は何も変えない」があるため `消す:ソース`（「今までどおり」は別行の `消す:経緯`）。
+  * 699「閉じたパスを開く操作は「分割」・「区間を消す」が兼ね、専用のボタン・キーは無い」：閉じた形を切って開いたパスにすることは `PathSplitRules` にあるが、専用のボタン・キーが無いことは無いため `移す:JSDoc`（`planSplitAtVertices`）。
+  * 多くの行は、ソースの JSDoc に同じ事実があるため `消す:ソース` にした。一方、理由・存在しないもの・呼び出し元を限る決まり（642「確認の小窓は無い」・647「中止しても副作用が残る」・657「openCanvasId は一覧に無い id を指す」・664「形式を選ぶ小窓は出さない」・671「getShapes() は渡さない」・686「ズームだけで押せる・押せないが変わる」・695「両端の組がどちらも重なる」「引っ張る点を動かさない」・696「半月形の作り方」「弧を閉じるツール操作」・697「つなぎ目は角／なめらか」・700「hitTolerance は別の定義」ほか）はソースに無いため `移す:JSDoc` にした。
+  * 662・664・672・679 などの、モジュール名の並び（呼び出しの連なり）や処理の順番は、コードそのもの（import・呼び出し）から読めるとして `消す:ソース`（コード）にした。
+  * 経緯は判定の基準追加分1に従い、Phase 番号・「今までどおり」「〜のまま」・発注者の決定の日付・Interrupt への参照・テストプレイの結果を、行き先に関わらず別行の `消す:経緯` に分けた。
+  * 「発注者の決定」という見出しの語だけの行（687）は `消す:経緯`（中身は各項目の行に分けた）。
+  * 2章の候補（保存先・選択状態・描き込む先など）は、タスク7で `残す:2章` にしたものと重なる行が 658・660・666・667・691 などにあるが、本範囲では持ち主の定義というより手順・動作の記述が中心で、置き場が1つに決まるため `残す:2章` は付けなかった。
+* **推測・所見**:
+  * 本範囲はソースへの移行がほぼ済んでおり、`移す:JSDoc` の18件は、ソースにまだ無い「理由」と「存在しないものの記述」が中心。移し先の関数（`CanvasLibrary.createCanvasFromShapes`・`PathJoinRules.assembleOpenPath`・`buildClosedPath`・`buildJoinedPath`・`planDrawnLineJoin`・`PathJoiner.canJoin`・`CanvasFileOperations.exportSprite` ほか）の JSDoc は開いて確かめた。
+  * 683・705行は空行。「ほかの場所」は短い語の Grep（-o）で行番号を確かめた範囲に限る。`02_main.md`・`12_shapes.md`・`14_edit.md`・`74_MenuItemRules.md`・`13_palette.md` に同じ事実が重なっていることが多いので、固定タスクでの重なりの解決の対象になる。
+  * 673行の相違のほか、666「Phase 11-03・11-04b」のように行内に Phase 番号が複数あるものは1行にまとめた。
 
 ### タスク11: 本体3章 12.端点への吸い付きと描き足し・13.オプションバー
 （未実施）
@@ -839,6 +857,7 @@
 * **A1-1240（PROJECT_ARCHITECTURE.md:385「JSDocの`import()`型参照は、`core/ScaleHandleRules`」）**：JSDocの `import()` 型参照は `core/ScaleHandleRules`・`core/RotationRules` が `shapes/ShapeGeometry` の `AffineTransform` を参照する「2か所だけ」 → `import('../shapes/ShapeGeometry.js').AffineTransform` は3つある（`js/core/ScaleHandleRules.js:317`、`js/core/RotationRules.js:211`・`:236`）。ファイルは2つ。
 * **A1-1255（PROJECT_ARCHITECTURE.md:385「`wiring/`どうしのimportは無い（`MenuBarWiring`は」）**：「`wiring/`どうしのimportは無い」 → `js/wiring/ItemListWiring.js:33` が `./ItemListRowDrag.js` をimportしている（同じ385行の前半と383行は「`wiring/`内のimportは`ItemListWiring → ItemListRowDrag`の1件だけ」と書く）。`MenuBarWiring` がほかの `wiring/` をimportしない点は実コードと合う（行の要旨には、この合う部分だけを書いた）。
 * **A1-1257（PROJECT_ARCHITECTURE.md:378「`edit/`の編集操作は`VectorModel`の照会」）**：「表示・ロックの規則を知らない」 → `js/edit/ItemStateEditor.js:5` が `../core/ItemStateRules.js`、`:6` が `../core/SoloVisibilityRules.js` をimportしている（同ファイル先頭の責務定義も「判定・計算は`core/`の規則に従う」）。ほかの `edit/` のファイルは両者をimportしない（`js/edit/` を検索して確認）。
+* **A3-1225（PROJECT_ARCHITECTURE.md:673）**：`source` の無い JS を開く・インポートすると、見えていた図形だけが「自動の名前・表示あり・ロックなし・フォルダなし」で入る → 複合パス（`compoundPath` の要素）は複合パスのフォルダとして読まれるため、フォルダが入る場合がある（`js/io/FileContentReader.js:34`・`:89-92`、`js/io/DrawElementReader.js:273` `toCompoundPathShapeData`）。正しい部分（見えていた図形だけ・隠した図形・名前・フォルダ・ロックは戻らない）は A3-1102・A3-1224、食い違う部分は A3-1225 に分け、いずれも実コードの事実（`FileContentReader` のクラスJSDoc「■ 規則」）に合わせて `消す:ソース` にした。
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
@@ -875,3 +894,5 @@
 * （タスク9）A3-503（画面の領域の寸法。持ち主 `index.html` `:root`）と A3-536（編集操作の記録は `beginEdit`/`commitEdit` で挟む。持ち主 `HistoryManager`）は `残す:2章` の候補。2章に載せるかは設計側の判断。
 * （タスク9）重なりの結び付け：まとめの鍵（604〜608）は 08_HistoryManager.md:12・13・14_edit.md:10・12 と、`performUndo`（609）は 565・925・02_main.md:13 と、貼り付け系（625・626）は 530・1040・1054・14_edit.md:118〜122 と重なる。固定タスク51で行き先を合わせる際、これらの組は `消す:ソース` と `移す` が混ざり得るので注意。
 * （タスク9）「ほかの場所」に挙げたのは Grep で語の出現を確かめた行だけで、内容の同一性までは読んでいない（範囲外の行を読まない決まりのため）。
+* （タスク10）保留5件（所在の案内5件）は、全タスクの後に設計側が決める。所在の案内の文（「〜の正本は…」）を新しい資料に残すかは、3章の書き方と合わせて決めたい。
+* （タスク10）後で行を足すときは A3-1223 以降の続き番号を使う（A3-1501 からはタスク11の割り当て）。
