@@ -285,7 +285,7 @@
   * **調査内容**:
     * 共通の手順に従う。注入の一覧の表は1行ずつ載せる。87行・88行（各約5.6KB）は文の切れ目で分ける。
 
-* [ ] タスク25: `03_VectorModel.md`
+* [x] タスク25: `03_VectorModel.md`
   * **対象ファイル**:
     * `./_doc/arch/03_VectorModel.md` 全33行 :（調査対象）→ 表 `03_VectorModel.md`（番号 `03-001` から）
     * `./js/core/VectorModel.js` と、範囲が述べている `js/` のファイル :（先頭・JSDocを閲覧）
@@ -598,7 +598,26 @@
 （未実施）
 
 ### タスク25: `03_VectorModel.md`
-（未実施）
+* **調査内容**:
+  * 表のファイル：`./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/03_VectorModel.md`（1〜33行の全行を覆う）
+  * 項目数：131（`03-001`〜`03-131`）
+  * 行き先ごとの件数：残す:冒頭 0／残す:1章 0／残す:2章 3／残す:3章 0／移す:先頭 0／移す:JSDoc 15／消す:経緯 46／消す:ソース 67／保留 0
+  * `移す:JSDoc` の移し先は `js/core/VectorModel.js` が14行、`js/io/DocumentSerializer.js` が1行。`js/core/VectorModel.js` は（getSelectedIds・setItemStates・setGroupCompound・setSelection・getInsertTargetId・setSelectionByUser・#applyState・rearrangeItems・setSelectedVertices・moveShapes・moveShapesBy・replaceShape（2行）・replaceShapesKeepingIds）。ほかに `js/io/DocumentSerializer.js` `GROUP_TYPE` へ1行
+  * 読んだソース：`js/core/VectorModel.js`（全文）、`js/core/ItemStateRules.js`・`InsertTargetRules.js`・`CompoundPathRules.js`（先頭）、`js/core/InputTracker.js`（setMode）、`js/core/GroupTreeRules.js`（isSameTree）、`js/core/ItemAttributeRules.js`・`js/io/DocumentSerializer.js`・`js/main.js`・`js/edit/PathSplitEditor.js`・`PathVertexEditor.js`・`StylePanelRules.js`（該当箇所）
+* **事実（実コードの記述）**:
+  * `VectorModel.js` のクラスJSDoc・各メソッドのJSDocに、状態の持ち方・書き込みの一本化（`#applyState`）・描き込む先・選んでいるフォルダ・折りたたみ・頂点の選択・吸い付きの点・新しく描く図形のスタイル・id採番・複合パス・表示ロックの照会が書いてあるため、資料の大半は `消す:ソース` とした。
+  * `js/` に `getInsertTargetId` の呼び出し元は無い（`VectorModel.js` 内の定義だけ）。
+  * `isSameTree` は種類・id・並びだけを見て名前等の属性は見ない（`GroupTreeRules.js`）。
+  * `#pruneSelectedVertices` は選択集合に無い図形に加え、変えられない図形の組も落とす（`VectorModel.js`）。
+  * `main.js` に `model.onCollapsedChange(() => canvasLibrary.requestSave())` がある。
+* **判断に迷った点**:
+  * 資料の「〜が唯一の持ち主／定義箇所」の3文は、どのファイルにも書けてしまい1か所に置かないと壊れる概念に当たるため、ソースに同じ記述があるかによらず `残す:2章` とした（03-018 表示・ロックの判定＝`ItemStateRules`、03-051 描き込む先の決まり方＝`InsertTargetRules.resolveNextInsertTarget`、03-130 id形式の知識＝`VectorModel` `#issueId`）。
+  * 各メソッドの呼び出し元の列挙は、コードの呼び出しから読めるものとして `消す:ソース` とした。
+  * 経緯（Phase番号・件数・足した/変えた/変えていない）が今の中身と混ざる文は、行き先によらず `消す:経緯` の行に分けた。`消す:ソース` の行は、移し先・相手に根拠が JSDoc・コメントか、コードそのものかを区別して書いた。ソースに一部だけある中身は `移す:JSDoc` とし、要旨にはソースにまだ無い部分だけを書いた（`js/io/DocumentSerializer.js` `GROUP_TYPE` の 03-126 など）。
+* **推測・所見**:
+  * 特になし
+
+（相違は5章の 03-107 を参照）
 
 ### タスク26: `04_CanvasManager.md`・`05_ViewTransform.md`・`07_KeyboardShortcuts.md`
 （未実施）
@@ -691,6 +710,7 @@
 * `PROJECT_ARCHITECTURE.md`（および `_doc/arch/` の分冊）の記述と、実コードに相違があった場合のみ記載する。
 * 形式: **（表の番号（資料のファイル名:行番号））**： （資料の記述） → （実コードの実態）
 * 相違が見つからなかった場合は「相違なし」と記載すること（未確認と区別するため。タスク54で確かめる）。
+* **03-107（03_VectorModel.md:26）**：`#pruneSelectedVertices` は選択集合に無い図形の組だけを落とす → 実コードは選択集合に無い図形に加え、変えられない（隠れた・ロックされた）図形の組も落とす（`js/core/VectorModel.js` `#pruneSelectedVertices`）
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
