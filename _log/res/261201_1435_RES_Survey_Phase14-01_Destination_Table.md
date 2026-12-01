@@ -338,7 +338,7 @@
   * **調査内容**:
     * 共通の手順に従う。
 
-* [ ] タスク31: `12_shapes.md` 中盤（PathVertexRules.js〜変換の変更時の注意）
+* [x] タスク31: `12_shapes.md` 中盤（PathVertexRules.js〜変換の変更時の注意）
   * **対象ファイル**:
     * `./_doc/arch/12_shapes.md` 46〜102行 :（調査対象）→ 表 `12_shapes_b.md`（番号 `12-501` から）
     * 範囲が述べている `js/shapes/` のファイル（図形クラスの公開メソッドの契約を含む）:（先頭・JSDocを閲覧）
@@ -1066,7 +1066,24 @@
 （未実施）
 
 ### タスク31: `12_shapes.md` 中盤
-（未実施）
+* **調査内容**: 表のファイルは `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/12_shapes_b.md`（`./_doc/arch/12_shapes.md` の46〜102行。番号 12-501〜12-699。項目199件）。行き先ごとの件数：残す:冒頭 0／残す:1章 0／残す:2章 1／残す:3章 0／移す:先頭 11／移す:JSDoc 18／消す:経緯 46／消す:ソース 121／保留 2。相違は1件（12-587）。統括の検査スクリプト（check.mjs）は OK。読んだソース：`js/shapes/` の `PathVertexRules.js`・`PathSplitRules.js`（先頭の責務定義と全JSDoc）、`Line.js`・`Rect.js`・`Ellipse.js`・`Path.js`・`Curve.js`（クラスJSDocと20メソッドのJSDoc）、`ShapeDataValidation.js`・`ShapeGeometry.js`の先頭と`validateShapeData`のJSDoc。ほか、呼び出し元・関連の `js/core/`（`ShapeFactory.js`・`ThumbnailRenderer.js`・`CompoundPathRenderer.js`・`CompoundPathRules.js`・`PointHitRules.js`・`VertexHandleRules.js`・`InputTracker.js`・`VectorModel.js`・`CanvasManager.js`）、`js/core/CompoundPathRules.js`、`js/edit/`（`StylePanelRules.js`・`ShapeStyleEditor.js`・`PathVertexEditor.js`・`PathSplitEditor.js`）、`js/io/`（`CodeExporter.js`の`DRAW_SOURCE`・`DocumentSerializer.js`の`MIGRATIONS`・`DrawElementReader.js`）、`js/palette/OptionBarSplitGroup.js`、`test/shapes/` の先頭の責務定義。
+* **事実（実コードの記述）**:
+  * `PathVertexRules.js`・`PathSplitRules.js` の公開関数・typedef・非公開関数の中身（輪郭の元・区間の上の最も近い位置・消す点のつなぎ方・ピースの組み立て・元の行を引き継ぐ1本の決め方）は、先頭の責務定義と各関数のJSDocにほぼ書いてあるので `消す:ソース` にした。
+  * 図形クラス5つのクラスJSDocは20メソッドを列挙し、`isFillable`・`hitTestFill`・`drawOutline`・`getHandlePosition`・`getVertexHandleNames`・`createTransformed`・`appendOutline`・`isInsideOutline`・`toDrawElement`・`toJSON`・`fromJSON` の各JSDocに、資料の契約の記述（返り値・`null`を返す条件・新しい配列／オブジェクトを返すこと・スタイルを読まないこと）がある。
+  * `CodeExporter.js` の `DRAW_SOURCE` のJSDocに「`shapes/`の各図形の`draw`に揃える・`test/io/CodeExporter.test.js`を確認する」とあり、テキスト中に「塗るのは`fillColor`が文字列で…`closed`が`true`の要素だけ」とある。
+  * `ShapeDataValidation.js` の `validateShapeData` のJSDocに、`strokeWidth`の0以下を不正とする理由・頂点数の指定（数値か`{ min }`）・検査の順序がある。
+  * `DocumentSerializer.js` の `MIGRATIONS` のJSDocに版の追加手順がある。`DrawElementReader.js` の先頭に「描画要素→図形データの知識はここだけ」とある。`ShapeGeometry.js` の先頭に「点へのアフィン変換（変形の式の唯一の箇所）」とある。
+  * 呼び出し元：`getHandlePosition`＝`InputTracker`・`VertexHandleRules`・`NudgeEditor`、`createTransformed`＝`InputTracker`（`#replaceWithTransformed`）・`TransformInputEditor`・`ThumbnailRenderer`、`hitTestFill`＝`PointHitRules`、`drawOutline`＝`CanvasManager`、`appendOutline`＝`CompoundPathRenderer`、`isInsideOutline`＝`CompoundPathRules`、`toDrawElement`＝`SpriteSerializer`。いずれもコードで確かめ、資料の記述と合っている。
+  * 移した先（`移す:JSDoc`）に決めた箇所は、該当のJSDocを読み、資料の中身がJSDocに書かれていないことを確かめた（例：`findNearestSegmentLocation`のJSDocに`Path.resolveSegmentControls`への任せ方と`Curve.hitTest`の101点との差は無い。`planVertexInsertion`のJSDocに`smooth`の区間の膨らみは無い。`collectEntries`のJSDocに「3つ目の写し」の理由は無い。`Rect.hitTestFill`のJSDocに`hitTest`と分けた理由は無い）。
+* **判断に迷った点**:
+  * 「第3の種類」（46・58行。`PathJoinRules`・`EndpointSnapRules`・`PathCornerRules`・`PathSegmentKindRules`・`PathVertexRules`・`PathSplitRules` が共通の分類）：ソースにこの語は無く、1章（`shapes/`の説明）に残すか決められないので `保留`（12-502・12-553。ほかに本体 `PROJECT_ARCHITECTURE.md` 側の同じ語は範囲外のため確かめていない）。
+  * 「`try/catch`を持たない」：55行は `PathVertexRules.js`・64行は `PathSplitRules.js`・95行の`ShapeFactory`の分は `ShapeFactory.js`（12-699）の `移す:先頭`、95行の図形クラスの分は `Line.fromJSON` のJSDocに「例外の捕捉は行わない」があるので `消す:ソース`（12-689）。
+  * 「塗れるかの規則はこのメソッドだけに置く」（69行）：各図形クラスの `isFillable` が持ち主なので `残す:2章`（持ち主が5クラスにまたがる）。
+  * 「新規図形を追加するとき」の手順（82・83・87行）：複数のファイルに書き足す手順なので、種類の一覧を持つ `js/core/ShapeFactory.js` の先頭へ `移す:先頭` にした。先頭は3行以内の制約があり、載せきれない場合は移し先を決め直す必要がある。
+  * 「知らないこと」（55・64行）：先頭の責務定義にある分（モデル・履歴・選択・操作モード・表示倍率・名前・一覧の位置）は `消す:ソース`、先頭に無い分（DOM・idの形式・ハンドル名の形式、`PathSplitRules` は表示倍率も）だけを `移す:先頭` にした。
+* **推測・所見**:
+  * 20メソッドの契約を述べる行（67〜89行）は、各クラスのJSDocに同じ記述がほぼあるため `消す:ソース` が多くなった。移し先の名前は代表として `Line.js` の名前を書き、ほか4クラスの同名メソッドも同様と注記した（個別のクラスで差があるのは、`Ellipse`の`getHandlePosition`が常に`null`であることなど、JSDocに書いてある）。
+  * 12-587（69行の呼び出し元）：`ShapeStyleEditor`は`StylePanelRules`の関数を経由して塗れるかを使うだけで、`isFillable()`の直接の呼び出しは`StylePanelRules.js`だけ（ほか`js/core/CompoundPathRules.js:277`も呼ぶが資料の記述の対象外）（推測：資料は間接の利用も含めて書いた可能性がある）。
 
 ### タスク32: `12_shapes.md` 後半
 （未実施）
@@ -1182,6 +1199,7 @@
 * **07-148（07_KeyboardShortcuts.md:21）**：`#handleKeyDown` を通した修飾キー付きの `Esc` は今はテストが無い → 同上（`test/core/KeyboardShortcuts.keydown.test.js:188`）。
 * **07-152（07_KeyboardShortcuts.md:22）**：メニュー項目の右に出すキーの表記を `test/core/KeyboardShortcuts.menu.test.js` が対応表と突き合わせる → 突き合わせるのは `test/core/MenuItemRules.test.js`（先頭に「表示するキーと対応表の突き合わせは、偽のdocumentを置いたKeyboardShortcutsのkeydownで行い」とある。`js/core/KeyboardShortcuts.js` の `SHORTCUT_BINDINGS` の JSDoc も `MenuItemRules.test.js` と書く）。`KeyboardShortcuts.menu.test.js` は `menuKeyGate`（手順2b）を検証する。
 * **08-018（08_HistoryManager.md:12）**：`beginEdit`/`commitEdit` の呼び出し元として `InputTracker`・`GroupEditor`・`main.js`・`ShapeInserter`・`PathJoiner`・`EndpointSnapper`・`ShapeStyleEditor`・`ShapeOrderEditor`・`NudgeEditor`・`ShapeAlignEditor`・`CompoundPathEditor` を挙げる → 実コードの呼び出し元はこのほかに `ItemRenameEditor`・`ItemStateEditor`・`PathCornerEditor`・`PathSplitEditor`・`PathVertexEditor`・`TransformInputEditor` も含む（`js/edit/ItemRenameEditor.js`・`ItemStateEditor.js`・`PathCornerEditor.js`・`PathSplitEditor.js`・`PathVertexEditor.js`・`TransformInputEditor.js` の `commitEdit(` の呼び出し）。資料の一覧は不完全。
+* **12-587（_doc/arch/12_shapes.md:69）**：`edit/StylePanelRules`・`edit/ShapeStyleEditor`（…オプションバーの塗りのON/OFFのボタンと色の欄）が`isFillable()`を外から使っている → `isFillable()`を直接呼ぶのは `js/edit/StylePanelRules.js:137`（`sampleStyleFromShape`）・`:209`（`buildStylePanelView`）だけ。`js/core/CompoundPathRules.js:277`（`resolveStyleTargets`）も `shape.isFillable()` を呼ぶ。`js/edit/ShapeStyleEditor.js` に `isFillable` の呼び出しは無く、`buildStylePanelView` を import して経由するのみ。
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
@@ -1294,3 +1312,7 @@
 * （タスク29）`10_ShapeFactory.md` の `10-009`（種別一覧の正本は `SHAPE_REGISTRY`）を `残す:2章`、`10-025`（`shapes/` から `core/` への import が無い向き）を `残す:1章` にした。本体の2章・1章の行（`PROJECT_ARCHITECTURE.md:399` 周辺ほか）との重なりは固定タスク51で突き合わせること。
 * （タスク29）`17_sprite_check.md` の `17-002`（check/ の import の向き）は `残す:1章` にした。本体の同じ事実は `PROJECT_ARCHITECTURE.md:381`・`385` にあり、重なりは固定タスク51で解決すること。
 * （タスク29）`19_ToolRules.md` の `19-012`（`InputModes.js` が import も DOM も持たず `node --test` で import できること）は `js/core/InputModes.js` の先頭へ `移す:先頭`。先頭は3行以内なので、書き足すときに収まるか確かめること。
+* （タスク31）`保留` の2行（12-502・12-553 の「第3の種類」2件。表の「行き先」が `保留` の行で確かめる）は、1章（`shapes/`の説明）の書き方が決まってから設計側で決める。
+* （タスク31）82・83・87・95行の「図形の種類を足すときの手順」「`ShapeFactory`は`try/catch`を持たない」は `js/core/ShapeFactory.js` の先頭への `移す:先頭` にした（12-655〜658・660・667・699の7行）。先頭は憲法で3行以内なので、書き込みの作業では長さに収まるか確かめ、収まらなければ `Line.js` などの JSDoc か設計側の決定が要る。
+* （タスク31）`消す:ソース` の根拠が「コード」（export・import の並び・呼び出し元の呼び出し）の行が多い（PathVertexRules・PathSplitRules の公開／非公開の一覧、import、使う側の列挙）。固定タスク51での照合では、これらのコードが後の作業で変わらないことが前提。
+* （タスク31）`ほかの場所` に本体（`PROJECT_ARCHITECTURE.md`）の3章29・30・31の節への参照（流れ・表の正本）があるが、範囲内では節への参照を要旨に含めず、行番号での対応づけは行っていない。
