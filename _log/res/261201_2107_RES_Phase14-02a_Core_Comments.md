@@ -136,7 +136,7 @@
         *   直す経緯（要件3）：`InputTracker.js` の計画時点 960・1010・1174・1202・1801 行（2章の表。タスク1で行番号がずれているので語句で探す）。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク3: `VectorModel` の選択・照会・アイテムの状態・描き込む先（25行）
+*   [x] タスク3: `VectorModel` の選択・照会・アイテムの状態・描き込む先（25行）
     *   **対象ファイル** :
         *   `./js/core/VectorModel.js` :（更新・コメントのみ。`getSelectedIds`・`isSelected`・`setItemStates`・`setGroupCompound`・`setSelection`・`setSelectionByUser`・`setSelectedVertices`・`getInsertTargetId`・`getInsertTarget`・`setInsertTarget`・`getShapes`・`getItems`・`getVisibleShapes`・`getEditableShapes`・`getEditableSelectedShapes`・`hasRemovableSelection` の JSDoc）
     *   **作業内容** :
@@ -571,7 +571,35 @@
 
 ### タスク3: `VectorModel` の選択・照会・アイテムの状態・描き込む先
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/VectorModel.js` のコメントだけを変更。要件4のコマンドの出力は空、`git diff --name-only` は `js/core/VectorModel.js`（本RESを除く）のみ、`node --test` は 4457 件全件合格。行末コメントの書き換えは無し。触れた JSDoc の `@param`・`@returns` に欠けは無い。
+    *   書いた先（25行）：
+    *   `03-025` → `js/core/VectorModel.js` `getSelectedIds`・`isSelected`（全体を返すことは`getItems`・`getShapes`にも）
+    *   `03-029` → `js/core/VectorModel.js` `setItemStates`
+    *   `03-040` → `js/core/VectorModel.js` `setGroupCompound`
+    *   `03-055` → `js/core/VectorModel.js` `setSelection`
+    *   `03-057` → `js/core/VectorModel.js` `getInsertTargetId`
+    *   `03-063` → `js/core/VectorModel.js` `setSelectionByUser`（`additive`の項目）
+    *   `03-087` → `js/core/VectorModel.js` `setSelectedVertices`
+    *   `63-024` → `js/core/VectorModel.js` `getEditableShapes`
+    *   `A1-893` → `js/core/VectorModel.js` `setSelectedVertices`
+    *   `A1-922` → `js/core/VectorModel.js` `getInsertTarget`
+    *   `A2-078` → `js/core/VectorModel.js` `getVisibleShapes`
+    *   `A2-084` → `js/core/VectorModel.js` `getVisibleShapes`・`getEditableShapes`・`getEditableSelectedShapes`・`hasRemovableSelection`
+    *   `A2-087` → `js/core/VectorModel.js` `getShapes`・`getItems`
+    *   `A2-090` → `js/core/VectorModel.js` `getEditableSelectedShapes`
+    *   `A2-1026` → `js/core/VectorModel.js` `setSelection`（`getEditableSelectedShapes`にも関連する文）
+    *   `A2-1055` → `js/core/VectorModel.js` `setItemStates`
+    *   `A2-1057` → `js/core/VectorModel.js` `setSelectedVertices`
+    *   `A2-1084` → `js/core/VectorModel.js` `setSelection`
+    *   `A2-1086` → `js/core/VectorModel.js` `setSelectionByUser`
+    *   `A3-2030` → `js/core/VectorModel.js` `getShapes`
+    *   `A3-2031` → `js/core/VectorModel.js` `getShapes`
+    *   `A3-2035` → `js/core/VectorModel.js` `getShapes`
+    *   `A3-2769` → `js/core/VectorModel.js` `setItemStates`
+    *   `A3-3271` → `js/core/VectorModel.js` `setInsertTarget`
+    *   `A3-5056` → `js/core/VectorModel.js` `setSelection`（`keepsCollapsed`の項目）
+    *   経緯：該当なし（`VectorModel.js` に直す語句は無かった）
+    *   監査後の修正：`setSelectionByUser` の呼び出し元の列挙から `Esc` を `#applySelectionChange` の分から外し `cancelDraftOrClearSelection` に直した。`getShapes` の「作業データの`shapes`・書き出しの`elements`」は `DocumentSerializer`・`SpriteSerializer` を読んで実コードに合わせた（入れ子・見えている図形だけ・複合パスは1要素）。
 
 ### タスク4: `VectorModel` の図形の変更・状態の適用・作成中の図形・新しく描く図形のスタイル
 *   **作業内容** :
@@ -652,3 +680,6 @@
 * タスク2：`06-587` の「単体テストが無い」は今の状態を述べる文なので、将来 `InputTracker` の単体テストを足したら `handleDoubleClick` の該当の文を直すこと。
 * タスク2：`06-321` の「回転の範囲で押して閾値以内で離した場合」は、`handleClick` に回転の分岐が無く `#isEditOpen` が `#onLeftDragStart`（閾値超過時）でしか立たないことから書いた（`#finishLeftDrag` の `commitEdit` は `#isEditOpen` が真のときだけ）。
 * タスク2：`A3-5161` の「補助が点を足すときにその図形だけを選ぶ」は `js/edit/PathVertexEditor.js` の `insertAt`（`replaceShape(…, { select: true })`）の事実。`handleDoubleClick` の説明が `PathVertexEditor` の手順に依存するので、`select: true` を外すときはこの文も直すこと。
+* タスク3：`A2-1026` の本文は変えられない図形を選べる事実で、移し先は表どおり `setSelection` に書いた。`getEditableSelectedShapes` 側の「選ばれている図形のうち変えられないものは対象にならない」（`A2-090`）とは別の文で、同じ事実は2か所に書いていない。
+* タスク3：`A2-1086` の呼び出し元の列挙（`InputTracker` の `#applySelectionChange`（クリック・範囲選択・`Ctrl`+クリック）・`cancelDraftOrClearSelection`（`Esc`。`InputTracker.js:792`）・`ItemListWiring` の行のクリック・ドラッグ開始時）は、`setSelectionByUser` の JSDoc に書いた。呼び出し元が増えたらこの文を直すこと。`03-055`・`A2-1084` の選択を空にする経路（`setMode`・取り消し/やり直し・`Ctrl`+`I`・`Ctrl`+`A`）も同様。`setMode` の選択解除は `InputTracker.js` の `this.model.clearSelection()`（`clearSelection` は描き込む先を残す）。
+* タスク3：`A3-2030` の「作業データの `shapes`・書き出しの `elements`」の対応は資料の記述どおり `getShapes` に書いた（監査後に確認済み：作業データの`shapes`はフォルダの入れ子を持つ（`js/io/DocumentSerializer.js:196`）、書き出しの`elements`は見えている図形だけを深さ優先・前順で並べ、効いている複合パスは1要素（`js/io/SpriteSerializer.js:348-358`）。資料の記述「同じ」は食い違うので、`getShapes` の文を「並び順の向きが同じ」の形に直した）。`03-057` の「テストが確かめている値」は表の要旨どおりで、テストの個数は書いていない。

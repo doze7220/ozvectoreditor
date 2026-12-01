@@ -257,6 +257,8 @@ export class VectorModel {
     /**
      * 現在保持しているアイテム（図形・フォルダ）の入れ子の写しを取得する。
      * 作業データへ入れ子ごと書き出すには`DocumentSerializer.serialize(model.getItems())`へ渡す。
+     * 隠れている・ロックされているものも含む全体を返す（変えられるものに絞るのは`getEditableShapes`など）。
+     * 一覧の表示・フォルダの操作・コピー・名前の変更・履歴の記録が使う。
      * @returns {Array<Object>} 新しいアイテムの入れ子（入れ子まで新しいオブジェクト。図形インスタンスは共有する）
      */
     getItems() {
@@ -264,7 +266,10 @@ export class VectorModel {
     }
 
     /**
-     * 現在保持している全図形の配列を取得する。
+     * 現在保持している全図形の配列を取得する。隠れている・ロックされているものも含む全体を返す（変えられるものに絞るのは`getEditableShapes`など）。
+     * 並び（先頭＝最も奥、末尾＝最も手前）が「重なり順」の正本で、作業データの`shapes`（フォルダの入れ子を持つ）・書き出しの`elements`（見えている図形だけ。効いている複合パスは1要素）の並び順・描画順・当たり分類の手前優先の順と同じ向き。
+     * 正本は`#items`（入れ子）で、これはそれを深さ優先・前順で平らにした図形の並び。並びを変えるだけで、保存・書き出し・描画・クリックで選ばれる図形のすべてが追従する。
+     * 並べ替え・フォルダの操作・コピー・名前の変更・一覧の表示・履歴の記録が使う。
      * @returns {Array<Object>} 図形オブジェクトの配列（変更防止のためシャローコピーを返す）
      */
     getShapes() {
@@ -273,6 +278,7 @@ export class VectorModel {
 
     /**
      * 見えている（隠れていない）図形の配列を取得する。値は`#items`から毎回求める。ロックされた図形は含む。
+     * 表示・ロックは描画・当たり判定・選択・変更・端点への吸い付き・書き出し（`elements`・`bounds`）に効く。この照会は描く・書き出し・⛶の外枠が使う。
      * @returns {Array<Object>} 図形オブジェクトの新しい配列（重なり順）
      */
     getVisibleShapes() {
@@ -281,6 +287,7 @@ export class VectorModel {
 
     /**
      * 変えられる（隠れてもロックされてもいない）図形の配列を取得する。値は`#items`から毎回求める。
+     * 当たり判定・範囲選択・端点への吸い付き・スポイト・全選択が使う。当たり用の別の照会は作らない（当たりもここから求めるので、隠れた・ロックされた図形に当たらない）。
      * @returns {Array<Object>} 図形オブジェクトの新しい配列（重なり順）
      */
     getEditableShapes() {
@@ -289,6 +296,8 @@ export class VectorModel {
 
     /**
      * 選ばれている図形のうち変えられるものの配列を取得する。
+     * 隠れている・ロックされている図形も一覧の行からは選択集合に入るが、ここには含まれず、動かす・変形・色・結合・削除・外枠・数値入力・頂点の選択の対象にならない。
+     * 動かす・変形・色・結合・外枠・数値入力が使う。
      * @returns {Array<Object>} 図形オブジェクトの新しい配列（描画順）
      */
     getEditableSelectedShapes() {
@@ -305,6 +314,7 @@ export class VectorModel {
 
     /**
      * 選んでいるまとまりに、削除・切り取りで消えるものが1つ以上あるかを返す（`RemovalRules.resolveRemoval`が`null`でないか）。
+     * メニューの「削除」の有効判定と、削除の受理（`InputTracker.deleteSelection`）が使う。
      * @returns {boolean} 消えるものがあればtrue
      */
     hasRemovableSelection() {
@@ -319,7 +329,9 @@ export class VectorModel {
     /**
      * アイテムの表示・ロックの値を変える唯一の公開操作。変わらなければ何もせず（通知もせず）falseを返す。
      * 変われば入れ子を差し替え、頂点の選択から変えられなくなった図形の組を落とし、変更を通知して（1回）trueを返す。
-     * 選択・選んでいるフォルダ・描き込む先・作成途中の図形・折りたたみには触れない。履歴の記録はしない。
+     * 選択・選んでいるフォルダ・描き込む先・作成途中の図形・折りたたみには触れない。履歴の記録はしない（記録は呼び出し側が行う）。
+     * 選んでいる図形を隠す・ロックしても選択集合には残る（一覧からは選べる）が、頂点の選択は外れる。外れた頂点の選択は、表示・ロックを戻しても戻らない（ハンドルは出るが頂点は選ばれていない）。
+     * 描き込む先が隠したフォルダの中でも保たれる（その後に描いた図形は入ったとたんに隠れる）。
      * @param {Array<{id: string, visible?: boolean, locked?: boolean}>} changes 変更（真偽値でない値・無いidは無視）
      * @returns {boolean} 値が変わったか
      */
@@ -346,7 +358,8 @@ export class VectorModel {
      * フォルダの複合パスの値を変える唯一の公開操作。変わらない（同じ値・無いid・図形のid）なら何もせず（通知もせず）falseを返す。
      * 変われば入れ子を差し替え、変更を通知して（1回）trueを返す。
      * 選択・選んでいるフォルダ・描き込む先・頂点の選択・ホバー・作成途中の図形・折りたたみ（`onCollapsedChange`）には触れない。
-     * 履歴の記録はしない（記録は`CompoundPathEditor`が`beginEdit`・`commitEdit`で挟む）。
+     * 履歴の記録はしない（記録は`CompoundPathEditor`が`beginEdit`・`commitEdit`で挟む。折りたたみの`setGroupCollapsed`と違い、切り替えは取り消しの対象）。
+     * 複合パスの切り替えに`rearrangeItems`は使えない（構造が同じなら`false`を返し、`isSameTree`は名前などの属性を見ない）。
      * @param {string} id フォルダのid
      * @param {boolean} compound 複合パスにするならtrue、普通のフォルダへ戻すならfalse
      * @returns {boolean} 値が変わったか
@@ -369,10 +382,12 @@ export class VectorModel {
      * 選んでいるフォルダは`groupIds`で指定したものになる（省けば空。不変条件を通り、中の図形がすべて選ばれているものだけ残る）。
      * `keepsCollapsed`が偽なら、選択が変わったとき新しく選ばれた図形を含む閉じたフォルダを開く（`GroupSelectionRules.resolveRevealIds`。変わる前にあったフォルダだけ）。
      * 描き込む先は、結果の選択（図形・フォルダ）が1つ以上ならその一番上のまとまり（図形は行の上・フォルダはその中）になり、空になっても残る（利用者が外す操作は`setSelectionByUser`）。
+     * 空になっても残るのは、ツールの切り替え（`InputTracker.setMode`）・取り消し/やり直しの復元・選択の反転（`Ctrl`+`I`）・全選択（`Ctrl`+`A`）が選択を空にすることがあるため。
+     * 隠れている・ロックされている図形（上のフォルダから受け継いだものを含む）も、一覧の行からは選択集合に入れられる。キャンバスの`Ctrl`+クリックで別の図形を足しても保たれる。
      * @param {Iterable<string>} ids 新しい選択集合とする図形idの集合
      * @param {Object} [options] オプション
      * @param {Iterable<string>} [options.groupIds] 選ぶフォルダのid（省けば空）
-     * @param {boolean} [options.keepsCollapsed=false] 真なら閉じたフォルダを開かない（一覧の選択・取り消し/やり直し）
+     * @param {boolean} [options.keepsCollapsed=false] 真なら閉じたフォルダを開かない（一覧の選択・取り消し/やり直し）。偽（既定）は、一覧以外で選ぶ操作（`Ctrl`+`A`・`Ctrl`+`I`・結合・貼り付け・複製）で、選択が変わったとき中の図形のある閉じたフォルダを開く
      */
     setSelection(ids, { groupIds, keepsCollapsed = false } = {}) {
         const selectedIds = this.#filterExistingIds(ids);
@@ -387,7 +402,7 @@ export class VectorModel {
     }
 
     /**
-     * 利用者が選ぶ・外す操作の入口。`setSelection`と同じく現存しないidを除き、頂点の選択から選択中でなくなった図形の組を落とす。
+     * 利用者が選ぶ・外す操作の入口。呼ぶのは`InputTracker`の`#applySelectionChange`（クリック・範囲選択・`Ctrl`+クリック）と`cancelDraftOrClearSelection`（`Esc`）、`ItemListWiring`の行のクリック・ドラッグ開始時の選択だけ。`setSelection`と同じく現存しないidを除き、頂点の選択から選択中でなくなった図形の組を落とす。
      * 選んでいるフォルダは、`groupIds`が渡されていればそれ、無ければ`additive`が真なら今の値、偽なら空になる（`GroupSelectionRules.resolveGroupCandidates`。不変条件を通る）。
      * 結果の図形の選択もフォルダの選択も空なら、描き込む先も無しにする（空にならなければ描き込む先は規則どおり選んでいる一番上のまとまり。図形なら行の上・フォルダならその中）。
      * 図形の選択・フォルダの選択が今も結果も空で、描き込む先も無いときだけ、何もせず（通知もせず）falseを返す。それ以外は変更を通知して（1回）trueを返す。
@@ -395,7 +410,8 @@ export class VectorModel {
      * @param {Iterable<string>} ids 新しい選択集合とする図形idの集合
      * @param {Object} [options] オプション
      * @param {Iterable<string>} [options.groupIds] 選ぶフォルダのid
-     * @param {boolean} [options.additive=false] 足しただけ（`Ctrl`）か。`groupIds`が無いとき今のフォルダの選択を引き継ぐかを決める
+     * @param {boolean} [options.additive=false] 足しただけ（`Ctrl`）か。`groupIds`が無いとき今のフォルダの選択を引き継ぐかを決める。
+     *     呼び出し側が`Ctrl`の値をそのまま渡す。集合の差では、中の図形が1つのフォルダを選んだまま、その図形をふつうにクリックしたことを見分けられないため
      * @param {boolean} [options.keepsCollapsed=false] 真なら閉じたフォルダを開かない（一覧の選択）
      * @returns {boolean} 通知したか（状態を書き換えたか）
      */
@@ -456,6 +472,7 @@ export class VectorModel {
 
     /**
      * 描き込む先（新しい図形の入る場所）を取得する。製品コードはこちらを使う。
+     * 描き込む先は書き出し・スナップショットに入れない。ページを開き直す・キャンバスを切り替えると無しになる。
      * @returns {{kind: string, id: (string|null)}|null} 描き込む先の写し。無ければnull（いちばん外側の末尾へ入る）
      */
     getInsertTarget() {
@@ -464,6 +481,7 @@ export class VectorModel {
 
     /**
      * 描き込む先が`above`（行のすぐ上）のときの行のidを取得する。ほかの形・無しはnull（値は`#insertTarget`から毎回求める）。
+     * `js/`に呼び出し元は無い。テストが確かめている値を変えないために残している。
      * @returns {string|null} `above`のときの行のid。それ以外はnull
      */
     getInsertTargetId() {
@@ -475,6 +493,7 @@ export class VectorModel {
      * 描き込む先を、今ある行へ変える（図形なら行の上・フォルダならその中）。今あるアイテムのidでなければ何もしない（通知もしない）。
      * 規則（`InsertTargetRules`）を通した結果、描き込む先が変わったときだけ変更を通知する（1回。選んでいるまとまりが1つ以上あれば規則により変わらない）。
      * 図形・選択・作成中の図形・履歴には触れない。
+     * 一覧の行の押下（描くツールのとき）がこの経路で呼ぶ。線を引いている途中に行を押す・ドラッグしても作成途中の線は残り、`InputTracker`の`DRAWING`は保たれ、離した後に続きの点を打てる。
      * @param {string} id 描き込む先にする行（図形またはフォルダ）のid
      * @returns {boolean} 描き込む先が変わったか
      */
@@ -493,7 +512,7 @@ export class VectorModel {
     }
 
     /**
-     * 選択集合の図形idを取得する。
+     * 選択集合の図形idを取得する。隠れている・ロックされているものも含む選択集合の全体を返す（変えられるものに絞るのは`getEditableSelectedIds`）。
      * @returns {Array<string>} 選択中の図形idの新しい配列（#shapesの並び順＝描画順。未選択時は空配列）
      */
     getSelectedIds() {
@@ -503,7 +522,7 @@ export class VectorModel {
     }
 
     /**
-     * 指定したidの図形が選択集合に含まれるかを判定する。
+     * 指定したidの図形が選択集合に含まれるかを判定する。変えられない図形も、選択集合に入っていればtrueを返す（変えられるかは見ない）。
      * @param {string} id 判定する図形のid
      * @returns {boolean} 選択集合に含まれる場合true
      */
@@ -515,6 +534,9 @@ export class VectorModel {
      * 頂点の選択を、指定した「図形のid＋ハンドル名」の組の配列で置き換える。
      * 受理するのは、`shapeId`が現在の選択集合に含まれ、かつ変えられる図形で、かつ`handle`が空でない文字列の組だけ（与えられた順。同じ組の重複は除く）。
      * 要素は新しいオブジェクトとして持つ（引数のオブジェクトを保持せず、書き換えない）。
+     * `handle`の意味（どの図形のどの名前が頂点か）は知らず、文字列として持つだけ。
+     * 2つ以上の組を持てる（入れる操作は`Ctrl`＋クリックでの追加・解除、範囲選択、頂点を選び直すクリック・押下。選び直しでは1つだけになる）。
+     * 頂点の選択は保存・履歴の対象にせず、書き出しにも入れない。
      * 内容（組と順）が変わったときだけ変更を通知する（1回）。
      * @param {Array<{shapeId: string, handle: string}>} pairs 新しい頂点の選択
      */
