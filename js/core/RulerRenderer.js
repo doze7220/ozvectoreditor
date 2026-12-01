@@ -46,6 +46,8 @@ const LABEL_MARGIN = 2;
  * 定規2本を描くレンダラー。render()の引数（ビュー変換値・カーソル位置）のみから毎回描画し、
  * アプリケーション状態は保持しない（保持するのは2つのCanvas要素・2Dコンテキスト・dprのみ）。
  * 地の色は描かない（CSSの背景色に任せ、Canvasは透明に消す）。
+ * 定規は常に表示し、表示・非表示の切り替え・ガイド・定規からのドラッグ・原点の変更・単位の切り替えは持たない。
+ * 定規の上の`Ctrl`+ホイールのブラウザの拡大縮小は抑止しない（このクラスはイベントを扱わない）。
  */
 export class RulerRenderer {
     /**
@@ -82,6 +84,7 @@ export class RulerRenderer {
      * dprの算出と2つの内部バッファサイズの同期のみを行う（`render()`は呼ばない）。
      * 呼ばれた時点の`clientWidth/Height` × dprへ同期する。
      * 要素が無い場合は何もしない。
+     * 要素が表示されて大きさを持ってから呼ぶ（大きさが0だと内部バッファは1pxになる）。
      */
     resize() {
         if (!this.#ready) return;
@@ -98,7 +101,7 @@ export class RulerRenderer {
      * `view.scale`が正の有限値でない（`view`未指定を含む）ときは、例外を投げず目盛り・数字を描かない
      * （カーソル位置の印は`cursor`があれば描く）。
      * @param {Object} params
-     * @param {{scale: number, offsetX: number, offsetY: number}} params.view - ビュー変換値（必須。`viewTransform.getState()`）
+     * @param {{scale: number, offsetX: number, offsetY: number}} params.view - ビュー変換値（必須。`viewTransform.getState()`。`CanvasManager`の`DEFAULT_VIEW`と同じ値の定数を2ファイルに持たないため、このクラスは`DEFAULT_VIEW`を持たない）
      * @param {{x: number, y: number}|null} [params.cursor=null] - キャンバス要素左上基準のスクリーン座標、または`null`
      */
     render({ view, cursor = null } = {}) {
@@ -133,7 +136,10 @@ export class RulerRenderer {
 
     /**
      * 目盛り・数字を2本の定規へ描く（描画変換はCSSピクセル単位に設定済みであること）。
-     * ワールド⇔定規の位置は、ビュー変換値の行列とその逆行列で写す。
+     * ワールド⇔定規の位置は、ビュー変換値の行列とその逆行列で写す（変換式を手で書かない）。
+     * 定規の位置はキャンバスのスクリーン座標の同じ軸の値で、写し方は回転を含まないビュー変換を前提とする。
+     * ビューに回転を足す場合は、`CanvasManager`の可視範囲（`#getVisibleWorldBounds`）と同じくこの写し方を見直す。
+     * 位置は画素に丸めず（CSSピクセル単位のまま）描くので、グリッドの線と同じ位置に出る。
      * @param {{scale: number, offsetX: number, offsetY: number}} view - ビュー変換値（scaleは正の有限値）
      * @param {number} hWidth - 横の定規の幅（CSSピクセル）
      * @param {number} hHeight - 横の定規の高さ（CSSピクセル）

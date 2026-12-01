@@ -15,9 +15,12 @@ const DEFAULT_VIEW = Object.freeze({ scale: 1, offsetX: 0, offsetY: 0 });
 
 /**
  * 配色の組（背景の白/黒に対応する2組）。各組は背景・グリッドの細線・太線・軸線・原点マーク・アウトラインの色を持つ。
- * - `light`：白の背景用（従来の見た目と同じ値）。
+ * - `light`：白の背景用。
  * - `dark`：黒の背景用（白系は黒の上で薄く見えやすいため透明度を少し上げている）。
- * 軸線（`originAxis`）はグリッドの太線（`gridMajor`）より濃くして区別する。
+ * 軸線（`originAxis`）はグリッドの太線（`gridMajor`）より濃くして区別する。軸線はグリッド線と重なって描かれるため、色を変えるときは見分けやすさを確かめ直す。
+ * 背景の色はこの組が唯一の定義箇所で、CSSには置かない（`index.html`の`#editor-canvas`に背景色を付けない）。
+ * ホバーの強調・ハンドル・頂点のハンドル・外枠とそのハンドル・範囲選択の矩形・吸い付きの表示の色はこの組に含めず、白黒どちらの組でも同じ固定色で描く。
+ * 組は白と黒の2つだけで、それ以外の背景色やダークモードは持たない。
  * @type {Readonly<{light: Readonly<ColorScheme>, dark: Readonly<ColorScheme>}>}
  */
 const COLOR_SCHEMES = Object.freeze({
@@ -100,6 +103,8 @@ const SNAP_INDICATOR_FILL_COLOR = '#4a90e2';
 
 /**
  * 吸い付くだけ（ほかの図形の頂点への吸い付き。結合しない）の表示の中の色。結合する吸い付き（`SNAP_INDICATOR_FILL_COLOR`）と見分けるため白にする。
+ * 枠の色（`SNAP_INDICATOR_STROKE_COLOR`の`#1f4e8c`）は結合する吸い付きと同じで、大きさ・形は選ばれていない頂点のハンドル（白・枠`#4a90e2`）と同じ。
+ * 吸い付く先の図形も選んでハンドルが出ていると、表示とハンドルが重なって見分けにくい。
  * @type {string}
  */
 const SNAP_INDICATOR_VERTEX_FILL_COLOR = '#ffffff';
@@ -191,25 +196,29 @@ export class CanvasManager {
      * outline / darkBackground / showGrid）をそのまま描画に反映するだけの純粋なレンダラーとして振る舞う。
      * 描画変換は毎フレーム`setTransform`で「dpr × ビュー変換」を明示設定する（累積させない）。
      * 図形・選択矩形はワールド座標で描画される。
-     * 新しい引数（outline・darkBackground・showGrid）の省略時の値では、従来（白の背景・グリッドあり・通常描画）と同じ見た目になる。
+     * outline・darkBackground・showGridの省略時は、白の背景・グリッドあり・通常描画になる。
+     * 図形の色は配色の組で変えない（黒い線の図形は黒の背景では見えない。仕様）。ハンドル・ホバーの強調・範囲選択の矩形・吸い付きの表示の色も配色の組で変えない。
+     * 軸線・原点マークは、グリッドを隠していても描く（原点はスプライトの基準点のため）。
+     * 描画の既知の制約：線なしの塗りどうしが辺を共有すると、座標をぴったり合わせてもアンチエイリアスで境目にごく薄い線が見える
+     * （ズームしても幅は画面上1px程度。座標がずれていた場合のすき間はズームするほど広がる）。
      * 描画順：背景の塗り → 背景グリッド（showGridが偽なら省略） → 軸線・原点マーク
      * → (1)描く単位ごとの描画（`buildDrawUnits(shapes, compoundPaths)`。図形1つの単位は draw（outlineが真なら drawOutline。＋ホバー中図形の drawHover）、
      *   複合パスの単位は、outlineが偽なら`drawCompoundPath`で1つのパスとして描き、図形ごとの draw は呼ばない（ホバー中図形の drawHover は呼ぶ）。
-     *   outlineが真なら複合パスの単位も図形ごとの drawOutline。複合パスが無ければ命令の並びは従来と同じ）
+     *   outlineが真なら複合パスの単位も図形ごとの drawOutline。複合パスが無ければ図形ごとの描画だけが並ぶ）
      * → (2)頂点のハンドル（vertexHandles。全図形の描画後・作成中の図形の前）
      *   → (2-2)外枠とそのハンドル（scaleFrame。頂点のハンドルの後・作成中の図形の前。省略・nullなら描かない）
      * → (3)作成中の図形 → (3-2)吸い付きの表示 → (4)選択矩形。
      * 頂点のハンドルを全図形の描画後にまとめて描くのは、複数選択時に前面の図形が背面図形のハンドルを覆い隠さないためである。
      * @param {Array<Object>} shapes - draw(ctx) / drawOutline(ctx, viewScale, color) / drawHover(ctx, viewScale) メソッドを持つ図形オブジェクトの配列
      * @param {Object} [state] - 描画状態
-     * @param {Array<Object>} [state.compoundPaths] - 効いている複合パス（`CompoundPathRules`の`CompoundPath`の配列）。中の図形は`shapes`の中のインスタンスで引く。省略時は空（従来と同じ）
+     * @param {Array<Object>} [state.compoundPaths] - 効いている複合パス（`CompoundPathRules`の`CompoundPath`の配列）。中の図形は`shapes`の中のインスタンスで引く。省略時は空（複合パスの単位は作らない）
      * @param {string|null} [state.hoveredId] - ホバー中の図形id（単一）。一致する図形の drawHover(ctx, viewScale) を追加で呼び出す
      * @param {Array<{shapeId: string, handles: Array<{x: number, y: number, selected: boolean}>}>} [state.vertexHandles] -
      *     描く頂点のハンドル（ワールド座標の位置と、選ばれているか）。全図形の描画後・作成中の図形の前に描く。省略時は空配列
      * @param {{bounds: {minX: number, minY: number, maxX: number, maxY: number}, handles: Array<{name: string, x: number, y: number}>, corners?: Array<{x: number, y: number}>}|null} [state.scaleFrame] -
      *     描く外枠（`corners`（nw・ne・se・swの4点）があればその傾いた四角形、無ければ`bounds`の矩形）とそのハンドル
      *     （ワールド座標の位置。`handles`の並びの順に描くため後ろほど前面。四角は傾けない）。
-     *     頂点のハンドルの後・作成中の図形の前に描く。省略時・nullは描かない（従来と同じ）
+     *     頂点のハンドルの後・作成中の図形の前に描く。省略時・nullは描かない
      * @param {Object|null} [state.draftShape] - 作成中の未確定図形。draw(ctx) メソッドを持つ場合、全図形・ハンドルの後に重ねて描画する
      * @param {{x1: number, y1: number, x2: number, y2: number}|null} [state.selectionRect] - 範囲選択中の選択矩形。
      *     ワールド座標の対角2点（正規化不要。幅・高さが負でもよい）。非nullの場合、最前面に描画する
@@ -334,6 +343,7 @@ export class CanvasManager {
      * ハンドルの四角は外枠が傾いていても傾けず、位置だけを使う。
      * 呼び出し時点でワールド座標の描画変換が設定済みであることを前提とする。
      * - 線幅・ハンドルの大きさ・枠の線幅は`÷ scale`し、画面上で一定にする。
+     * - 外枠の位置は渡された`bounds`・`corners`をそのまま使い、図形の線の太さを足し引きしない（線を含むかどうかは渡す側が決める。`main.js`の`renderCurrentState`は線を含まない外枠を渡す）。
      * - ハンドルは`handles`の並びの順に描く（後ろほど前面）。
      * - 倍率が正の有限値でなければ描かない。
      * - スタイルは`save()`/`restore()`で後続の描画へ残さない。
@@ -514,6 +524,7 @@ export class CanvasManager {
      * 現在の描画変換の逆行列でバッファの対角2隅をワールド座標へ写して求める
      * （スクリーン⇔ワールドの変換式を重複させないため。描画変換は拡大縮小＋平行移動のみのため対角2隅で足りる）。
      * 呼び出し時点でワールド座標の描画変換が設定済みであることを前提とする。状態は持たない。
+     * 回転・せん断を含む描画変換は扱えない。ビューに回転を加えるなら四隅を写す実装へ変える必要があり、グリッド（`#drawGrid`）・原点表示（`#drawOrigin`）の両方に影響する。
      * @returns {{minX: number, maxX: number, minY: number, maxY: number}} 可視範囲（ワールド座標）
      */
     #getVisibleWorldBounds() {

@@ -195,7 +195,7 @@
         *   直す経緯（要件3）：なし。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク6: キャンバスと定規の描画（`CanvasManager`・`RulerRenderer`）（20行）
+*   [x] タスク6: キャンバスと定規の描画（`CanvasManager`・`RulerRenderer`）（20行）
     *   **対象ファイル** :
         *   `./js/core/CanvasManager.js` :（更新・コメントのみ）
         *   `./js/core/RulerRenderer.js` :（更新・コメントのみ）
@@ -668,7 +668,33 @@
 
 ### タスク6: キャンバスと定規の描画（`CanvasManager`・`RulerRenderer`）
 *   **作業内容** :
-    *   (未記入)
+    *   `04-057` → `js/core/CanvasManager.js` `COLOR_SCHEMES`
+    *   `04-065` → `js/core/CanvasManager.js` `#getVisibleWorldBounds`
+    *   `04-066` → `js/core/CanvasManager.js` `COLOR_SCHEMES`
+    *   `23-008` → `js/core/RulerRenderer.js` `RulerRenderer.resize`
+    *   `23-009` → `js/core/RulerRenderer.js` `RulerRenderer.render`
+    *   `23-016` → `js/core/RulerRenderer.js` `RulerRenderer.#drawTicks`
+    *   `23-020` → `js/core/RulerRenderer.js` `RulerRenderer.#drawTicks`
+    *   `A1-838` → `js/core/RulerRenderer.js` `RulerRenderer`
+    *   `A3-1602` → `js/core/CanvasManager.js` `SNAP_INDICATOR_VERTEX_FILL_COLOR`
+    *   `A3-1601` → `js/core/CanvasManager.js` `CanvasManager.render`（REQ指定の行。表の移し先は保留）
+    *   `A3-2121` → `js/core/CanvasManager.js` `COLOR_SCHEMES`
+    *   `A3-2123` → `js/core/CanvasManager.js` `CanvasManager.render`
+    *   `A3-2124` → `js/core/CanvasManager.js` `CanvasManager.render`
+    *   `A3-2131` → `js/core/RulerRenderer.js` `RulerRenderer`
+    *   `A3-2140` → 書かなかった（理由：すでに書いてあった（`js/core/RulerRenderer.js` `#drawTicks`。回転を足すときの見直しの注意は `23-016` の分として1か所だけ書いた））
+    *   `A3-2142` → `js/core/RulerRenderer.js` `RulerRenderer`
+    *   `A3-2188` → `js/core/CanvasManager.js` `CanvasManager.render`
+    *   `A3-2199` → `js/core/RulerRenderer.js` `RulerRenderer`
+    *   `A3-2201` → `js/core/CanvasManager.js` `COLOR_SCHEMES`
+    *   `A3-5634` → `js/core/CanvasManager.js` `#drawScaleFrame`（REQ指定の行。「選択の外枠」の部分だけ。表の移し先は保留）
+    *   経緯：`CanvasManager.js` `COLOR_SCHEMES`「従来の見た目と同じ値」→ 消した（`light`は「白の背景用。」）
+    *   経緯：`CanvasManager.js` `render`「新しい引数（…）の省略時の値では、従来（…）と同じ見た目になる」→「outline・darkBackground・showGridの省略時は、白の背景・グリッドあり・通常描画になる。」
+    *   経緯：`CanvasManager.js` `render`「命令の並びは従来と同じ」→「複合パスが無ければ図形ごとの描画だけが並ぶ」
+    *   経緯：`CanvasManager.js` `render`の`state.compoundPaths`「省略時は空（従来と同じ）」→「省略時は空（複合パスの単位は作らない）」
+    *   経緯：`CanvasManager.js` `render`の`state.scaleFrame`「描かない（従来と同じ）」→ 「従来と同じ」を消した
+    *   (b) コメント以外の差分の行：0（2章のコマンドの出力は空）。変わったファイルは `js/core/CanvasManager.js`・`js/core/RulerRenderer.js` のみ（本RESを除く）。`node --test`：4457件合格・0件失敗。
+    *   (d) 触れた関数・型の JSDoc の `@param`・`@returns` の欠けは無い（足したのは本文の文のみ）。
 
 ### タスク7: 複合パスとサムネイルの描画（`CompoundPathRenderer`・`ThumbnailRenderer`・`ThumbnailRules`）
 *   **作業内容** :
@@ -749,3 +775,5 @@
 * タスク5：`A1-892` の「オプションバーの出し分けと折りたたみは無い」はキーの話ではないので書いていない（`SHORTCUT_BINDINGS` の担当外）。`A1-839` の「Ctrl+0は表示倍率を100%へ戻す」は `main.js` `resetViewToCenter`（倍率1.0・原点をキャンバス中央）で確かめ、その形で書いた。
 * タスク5：`01-132`（スナップにキーは割り当てない）は `js/palette/UnitSnapGroup.js` が担う。`js/core/KeyboardShortcuts.js` `SHORTCUT_BINDINGS` に割り当てないキーを足す必要は無いと判断し書かなかった。`A3-4591`（名前の編集欄は `isTextInputElement` が真になるため編集中は `KeyboardShortcuts`・スペースパンが働かない）は `js/palette/ItemListPanel.js` `startNameEdit` が担い、`js/core/` には書く分が無かった。
 * タスク5：`A3-6139`・`A3-6168` は `#handleKeyDown` の手順2b の JSDoc に書いた。`A3-6139` の「`cancelDraftOrClearSelection` まで届かない」は、手順2b がメニューを閉じるだけで `actions.cancel` を呼ばないことを述べる形にした（`cancel` の実体 `InputTracker.cancelDraftOrClearSelection` へ届かない）。ブラウザ依存の `A3-6168` はテストプレイで確かめる事柄。
+* タスク6：`A3-5634`（資料と実コードの食い違い）。資料の記述：選択の外枠は図形ごとの太さを使う。実コードの事実：選択の外枠の位置は `main.js:240` で `shapeExtentReader.getSelectedGeometryBounds()`（`js/edit/ShapeExtentReader.js:47`。`SpriteSerializer.computeShapesGeometryBounds`＝線を含まない外枠）から求めて渡され、`CanvasManager` の `#drawScaleFrame` は渡された `bounds`・`corners` をそのまま描く。そのため `#drawScaleFrame` には「線の太さを足し引きしない・線を含むかどうかは渡す側が決める・`main.js` は線を含まない外枠を渡す」と書いた。「⛶の外枠」の部分は書いていない（後のサブフェイズ）。
+* タスク6：`A3-1601` は `render` の JSDoc に既知の制約として書いた（`VertexDragRules` 側には書いていない）。`A3-2140` は `23-016` と同じ事実（回転を足す場合に見直す）のため `#drawTicks` に1か所だけ書き、`CanvasManager` の `#getVisibleWorldBounds` と相互に言及した。`#drawTicks` の文は `#getVisibleWorldBounds` の名前を挙げているので、その関数名を変えるときは直すこと。
