@@ -129,7 +129,7 @@
   * **調査内容**:
     * 共通の手順に従う。構成図の1行ごとに1項目とする（行の `#` の後の説明に、行き先の違う中身が混ざっていれば分ける）。23行（`index.html` の説明。約5.5KB）は中身ごとに分ける。ファイル単位の責務は1章に残さない（判定の基準）。
 
-* [ ] タスク3: 本体1章 フォルダ構成図（後半：`wiring/`〜`_log/`）と「存在しないもの」の段落
+* [x] タスク3: 本体1章 フォルダ構成図（後半：`wiring/`〜`_log/`）と「存在しないもの」の段落
   * **対象ファイル**:
     * `./PROJECT_ARCHITECTURE.md` 119〜375行 :（調査対象）→ 表 `PROJECT_ARCHITECTURE_1_b.md`（番号 `A1-501` から）
     * 構成図の各行と375行が述べているファイル（`js/wiring/`・`js/edit/`・`js/io/`・`js/check/`・`test/` の各ファイル）:（先頭の責務定義・JSDocを閲覧）
@@ -543,7 +543,33 @@
 （未実施）
 
 ### タスク3: 本体1章 フォルダ構成図（後半）と「存在しないもの」の段落
-（未実施）
+* **調査内容**: 表のファイルは `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/PROJECT_ARCHITECTURE_1_b.md`（番号 A1-501〜A1-965、覆う行は 119〜375 行）。項目は465件。行き先ごとの件数は、残す:1章 19・残す:3章 5・移す:先頭 6・移す:JSDoc 78・消す:経緯 74・消す:ソース 276・保留 7（残す:冒頭・残す:2章は0）。相違は2件（A1-858・A1-963）。取りこぼしの確認は、119〜375行の空行・囲み線を除く全行の番号が「場所」に出ていることをスクリプト（check.mjs）で確かめ、漏れは無い。読んだソースは、js/wiring/ 全6ファイル・js/edit/ 全ファイル・js/io/ 全7ファイル・js/check/ 全3ファイルの先頭の責務定義、各 `移す`・`消す:ソース` の移し先のファイルの JSDoc の該当部分（監査後の見直しで、`移す:JSDoc` の全91件について、移し先の関数・クラス・定数の JSDoc と、その行の主張に関わる語句を `grep`・`sed` で実際に読んだ。読んだ主なファイル：core/ の SelectionRules・KeyboardShortcuts・UnitSnapRules・UnitSnapSettings・DisplayState・RotationRules・ScaleHandleRules・ReferencePointRules・MenuBarRules・MenuItemRules・VertexEditRules・VectorModel・CanvasCursorTracker・ItemTreeRules など、edit/ の EndpointSnapper・PathCornerEditor・ShapeAlignEditor・ShapeAlignRules・NudgeEditor・TransformInputEditor・PositionInputEditor・StylePanelRules・CanvasFileOperations・ShapeOrderRules・ShapeOrderEditor など、shapes/ の PathJoinRules・PathCornerRules・PathSegmentKindRules・PathVertexRules・PathSplitRules・VertexSnapRules・Curve・Ellipse・Path、io/ の FileContentReader・DrawElementReader・SpriteSerializer、wiring/・palette/ の該当クラス）。`asset/` 配下は先頭のコメントだけ（select-arrow.js）。表の「移し先・相手」は、`移す`・`消す:ソース` の全行をファイルのパスと名前をそれぞれバッククォートで囲む形（例：`js/core/SelectionRules.js` `resolveClickSelection`）にそろえた（名前の無い行は、先頭の責務定義やテストのファイル名・フォルダ名だけを指すもの）。
+* **事実（実コードの記述）**:
+    * wiring/ 6ファイルと edit/ 31ファイルの構成図の説明は、各ファイルの先頭の責務定義・クラスや引数のJSDocにほぼ書いてある。そのため、構成図の説明は `消す:ソース` とし、Phase 番号・「足した」の部分を `消す:経緯` に分けた。
+    * 「main.jsだけが使う」は、`main.js` の import から読める（コード）として `消す:ソース` にした。
+    * 141行の「入力の数値の判定3行は`TransformInputRules`の非公開`parseInputNumber`にもある」は、`js/edit/PositionInputRules.js` の `resolvePositionDelta` の JSDoc に書かれていない（`Number(text)`・`Number.isFinite` は51〜52行のコードにある）ので `移す:JSDoc` とした。
+    * 168行の `asset/sprite/` の「生成物で手で書き換えない・何もimportしない」は、select-arrow.js の先頭に書いてある。使うのは `wiring/ToolIconWiring.js` の import だけ。167行の `asset/icon/` は、index.html・sprite-check.html の `<link>` だけが参照している。
+    * test/ のフォルダ・ファイル名の一覧（171〜359行）は、実際の `test/` 配下のファイル名と完全に一致する（`ls` と照合）。
+    * 150行（A1-580）の「線を含まない外枠の上の基準点が位置の欄・幅・高さ・角度・反転の基準になる」は、`PositionInputEditor` のクラスの JSDoc（15行）と `TransformInputEditor` のクラスの JSDoc（20〜21行「変換の動かない点は、外枠の上の基準点」）の両方に書いてあるので `消す:ソース`。
+    * 375行の `移す:JSDoc` の見直しの結果（監査の指摘への対応）：
+        * ソースに全部あったので `消す:ソース` に変えたもの 12件：A1-823（`ShapeOrderRules.reorderSelected` の JSDoc 40行「重なっているかは見ない」「離れた選択中の要素はまとまらず」・`ShapeOrderEditor.apply` の「兄弟の並びごと」）、A1-837（`DisplayState` のクラスの JSDoc 15行）、A1-845（`StylePanelRules.RESET_COLORS_STYLE` の JSDoc 69行「太さは含めない＝変えない」）、A1-862・A1-870（`PathCornerRules.CornerState` の `LINE_CORNER` の JSDoc・`resolveCornerState` の JSDoc 85行）、A1-875（`EndpointSnapper.findDrawSnap`・`findDrawStartSnap` の JSDoc と `VertexSnapRules.isVertexSnapDrawStartShapeType`）、A1-896（`InputTracker.#applyLeftDragUpdate` の JSDoc 1639・1641行「動かす点の数・端点かによらず」「吸い付くだけは押した点（アンカー）について常に照会する」と `EndpointSnapper.findVertexDragSnap` の JSDoc 207行）、A1-910（`SpriteSerializer.serialize` の JSDoc「戻り値は…`source`」）、A1-929（`FileContentReader` のクラスの JSDoc「`source`のキーがあれば`source`だけを使い…`elements`から組み立てない」）、A1-934（`PathVertexRules.planVertexInsertion`・`outlineSourceOf` の JSDoc「円・弧などは`null`」）、A1-940（`VertexSnapRules.isVertexSnapDrawEndShapeType` の JSDoc 99行「円・弧の2つ目の点は…吸い付かせない」・`EndpointSnapper.findDrawEndSnap` の JSDoc「結合する吸い付きは返さない」）、A1-960（`MenuBarRules.resolveMenuNamePress` の JSDoc 18行「閉じていてドラッグ中なら開かない」）。
+        * 一部だけソースにあるので、要旨をソースにまだ無い部分だけにして `移す:JSDoc` のままにしたもの：A1-842（Shift+クリックでの追加だけ）、A1-874（頂点の選択で弧に点を出すこと・弧の角度の変更だけ。約0.03%のずれは `arcChainSourceOf` の JSDoc にある）、A1-887（回転への端点吸い付きほか。回転にスナップを当てないことは `computeRotationAngle` の JSDoc にある）、A1-890（`TransformInputEditor` に「スナップ・端点への吸い付きを通さない」28行がある。残りの傾き・頂点だけの拡大縮小など）、A1-904（`NudgeEditor` の先頭・14行に「スナップを持たない」「端点への吸い付きを通さない」がある。残りは整列・分布の結果での端点への吸い付き）、A1-921（`ItemListWiring` の先頭・40行に保存しない一時的な値だけを持つことがある。残りは選択の履歴への記録・スクロール位置の保存）、A1-922（`VectorModel` の `#insertTarget` の JSDoc 147行に「保存せず、履歴の対象外」がある。残りは書き出し・スナップショット・開き直しの扱い）、A1-958（`MenuBarWiring` の JSDoc 40行に「保存しない・履歴に入れない」がある。残りは Alt・矢印キー・右クリック・✓）、A1-853（`ToolIconWiring.drawToolIcons` の JSDoc 43行に「選択・頂点の選択のボタンへアイコンを描く。起動時に1回だけ呼ぶ」がある。残りはスポイト・キャンバス移動・図形のボタンは文字のアイコンであること、devicePixelRatio の変化・ウィンドウの移動で描き直さないこと。「今までの文字のアイコン」の「今までの」は A1-965 の `消す:経緯` に分けた）。
+        * A1-858 は、相違のある文を移さないため3行に分けた：A1-858「曲線に」で点の数を変えない（相違。正しい事実が `PathCornerEditor.switchSegmentsToCurve` の JSDoc 102行・`SegmentKindSwitch` の `TO_CURVE` の JSDoc 19行にあるので `消す:ソース`）、A1-963「直線に」で点の数を変えない（パスでは `buildStraightenedPath` の JSDoc 174行「点は足さない・消さない」のとおりだが、今の曲線では `buildLineFromCurve` の JSDoc 189行「制御点は捨てる」で点が3つから2つになるので相違。正しい事実はソースにあるので `消す:ソース`）、A1-964 点の追加はダブルクリック・削除は Delete（`VertexEditRules` の先頭の責務定義2行・`PathVertexEditor` の先頭にあるので `消す:ソース`）。
+        * 残りは、移し先の関数・クラス・定数の JSDoc を開いて、その行の内容がまだ書かれていないことを確かめて `移す:JSDoc` のままにし、名前を決めた。
+    * 375行の「〜は無い」の記述のうち、ソースに同じ記述があると確かめたもの：JSは実行しない（FileContentReader 先頭）、`isFillable`（Curve・Ellipse の JSDoc）、複合パスは一番下の図形のスタイルで `evenodd`（CompoundPathRenderer 先頭）、スナップの設定は保存せず履歴の対象でもない（UnitSnapSettings の JSDoc）、カーソルの形の規則は操作モードなどから決める（CursorShapeRules 先頭）、右のパネルの状態は保存しない（SidePanelWiring 先頭）。これらは `消す:ソース`。
+* **判断に迷った点**:
+    * A1-963（「直線に」で点の数を変えない）は、パスについては正しく、今の曲線については制御点を捨てて点が減るので、相違とした。今の曲線の制御点を「点の数」に数えるかで判定が変わるので、設計側で再確認してよい（どちらでもソースに正しい事実があるので行き先は `消す:ソース`）。
+    * A1-865・A1-933（「頂点2つの閉じた形」）は、`canCloseByMergingEnds`・`canCloseDrawnLine` の JSDoc に「頂点が3つ以上残る」「打った点が`CLOSED_MIN_POINTS`以上」の条件があるが、半月形・レンズ形の例はソースに無いので `移す:JSDoc` のままにした。ソースの条件だけで足りるとするなら `消す:ソース` に変えてよい。
+    * A1-910（`source` を外した軽量版は無い）は、`serialize` の JSDoc が戻り値に常に `source` が入ると書くことを根拠に `消す:ソース` にした。「軽量版は無い」という言い方そのものはソースに無いので、設計側で再確認してよい。
+    * 「〜は無い」の記述の置き場に、機能を担うクラスの名前（`ItemListWiring`・`MenuBar` など）をそのまま書いた行がある（個別の関数に分けられないため）。`移す` の作業では、同じファイルに集まる項目をまとめて1つの JSDoc にする方法を設計側で決めるとよい。
+    * 保留 7件：375行の見出し「存在しないもの」・見出し「メニューバー（3章33.）でやらないと決めたこと」（見出しの置き場は各項目の行き先が決まってから決める）、「選択の有無はキャンバス上のハンドルで見分ける）」（置き場の候補が複数）、「ツールバー・ステータスバーの折り返し・横スクロール」（index.html の CSS と palette/ にまたがる）、「性能の改善を目的とした変更」（方針）、「エンジン側の資料の更新。」（このアプリのソースに置き場が無い）、「線の位置（内側・外側。」（線の描画が図形クラスごとに分かれる）。
+    * 「透明度・グラデーション」「レイヤー、`package.json`…ビルド手順」「テストの自動実行…画面の操作や描画のテスト」は、プロジェクト全体の約束として `残す:3章` にした（5件）。
+    * 構成図のうち、コメントの無いファイル名だけの行は、ファイルの存在がコードから読める（`消す:ソース`（コード））とした。test/ のサブフォルダの行は、中が js/ の構成に合わせてあるので `消す:ソース`（コード）とした。`残す:1章` にするかは設計側で再確認してよい。
+    * 構成図の区切りだけの縦線の行（360・363・367行）は `残す:1章`。365・366行（`_doc/arch/` の説明）は `残す:3章`（365行の「本資料4章の本文」は書き直し後の資料に合わせた直しが要る）。
+* **推測・所見**:
+    * 構成図の説明の `消す:ソース` は、各ファイルの先頭と JSDoc に書いてあることを確かめたうえでの判断。ただし、1行が長い説明（121・130・135・136・150行）の細かい語句まで1つずつ照合してはいない。後の移す作業・最後の突き合わせで、`消す:ソース` の根拠に挙げた箇所を再確認するとよい。
+    * 375行の `移す:JSDoc` のうち、移し先がクラス名だけの行は、そのクラスの JSDoc を開いて内容が無いことを確かめたもの。メソッド単位に絞れない項目（機能がクラス全体にまたがるもの）である。
+    * 経緯の行が73件あるのは、構成図の説明の末尾に「Phase NN…で足した」が続く形が多いため。
 
 ### タスク4: 本体1章 フォルダ分割の方針・依存方向
 （未実施）
@@ -738,6 +764,8 @@
 * 形式: **（表の番号（資料のファイル名:行番号））**： （資料の記述） → （実コードの実態）
 * 相違が見つからなかった場合は「相違なし」と記載すること（未確認と区別するため。タスク54で確かめる）。
 * **03-107（03_VectorModel.md:26）**：`#pruneSelectedVertices` は選択集合に無い図形の組だけを落とす → 実コードは選択集合に無い図形に加え、変えられない（隠れた・ロックされた）図形の組も落とす（`js/core/VectorModel.js` `#pruneSelectedVertices`）
+* **A1-858（PROJECT_ARCHITECTURE.md:375）**：「曲線に」で点の数を変えることは無い → 「曲線に」は直線の区間の中点に点を足す。`js/edit/PathCornerEditor.js:102`（`switchSegmentsToCurve` の JSDoc「選んでいる点の両端の区間を曲線にする（直線の区間の中点に点を足す）」）、`js/shapes/PathSegmentKindRules.js:19`（`SegmentKindSwitch.TO_CURVE` の JSDoc）、`js/shapes/PathSegmentKindRules.js:126`（`buildCurvedPath`：変わる区間は「足した点（両端の中点）」を入れる）
+* **A1-963（PROJECT_ARCHITECTURE.md:375）**：「直線に」で点の数を変えることは無い → パスでは点を足さない・消さない（`js/shapes/PathSegmentKindRules.js:174` `buildStraightenedPath`）が、今の曲線の「直線に」は制御点を捨てて始点と終点の直線にする（点が3つから2つになる。`js/shapes/PathSegmentKindRules.js:189` `buildLineFromCurve`、対応は `[0, null, 1]`）
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
@@ -754,3 +782,6 @@
 * （タスク1）……4章の表（A4-001〜A4-078の78件すべて）が `保留`。設計側が「分冊（`_doc/arch/`）を書き直し後に残すか」を決めれば、残す場合は一括で `残す:3章`、無くす場合は一括で消す扱いにできる。
 * （タスク7）……2章の持ち主に挙げた6件（A2-1001・1020・1021・1067・1075・1099）は、粒度（例：基準点・比率の鍵や直前に使った値まで2章に挙げるか）を設計側で見直してほしい。
 * （タスク7）……`消す:ソース` の根拠にした JSDoc の多くは `VectorModel.js` にある。後の作業で `VectorModel.js` の JSDoc を書き換える場合は、A2-1031〜A2-1051・A2-1075〜A2-1111 の行が消える前提になっていることに注意する。
+* （タスク3）375行（約2万バイト）は、「〜は無い」「〜しない」の項目が多数あり、`移す:JSDoc` の移し先を、担うファイル・関数単位で決めた。ソースへ移す作業では、同じファイルへ多数の項目が集まる（js/edit/EndpointSnapper.js・js/core/KeyboardShortcuts.js・js/core/UnitSnapRules.js・js/shapes/PathJoinRules.js・js/core/SelectionRules.js・js/edit/ShapeAlignEditor.js など）ので、まとめて1つの JSDoc にする方法を設計側で決めるとよい。
+* （タスク3）A1-858・A1-963 は資料と実コードが食い違う（5章）。どちらも正しい事実がソースにあるので `消す:ソース` にした（資料の文はソースへ移さない）。
+* （タスク3）「ほかの場所」は、375行の中の重なり（「頂点2つの閉じた形」と「頂点2つの閉じたパス」）と、375行と本体463行（2章「エディタで開くときの規則」）の1組だけ書いた。ほかの範囲の資料の重なりは調べていない。
