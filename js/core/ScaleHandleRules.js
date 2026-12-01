@@ -1,6 +1,7 @@
 /**
  * 責務: 選択（V）の外枠と外枠のハンドルの出し方・位置・当たり・カーソルの向きと、引いたときの倍率・動かない点・スナップの当て方・変換の組み立てを、状態を持たない関数として提供する。
- * 引数を書き換えず新しいオブジェクトを返す。丸めは`UnitSnapRules`を呼ぶだけ（丸め方を持たない）。DOM・図形・VectorModel・修飾キーの読み取りを持たない。
+ * 引数を書き換えず新しいオブジェクトを返す。丸めは`UnitSnapRules`を呼ぶだけ（丸め方を持たない）。DOM・図形・VectorModel・修飾キーの読み取り・スナップの設定・外枠の求め方・履歴を持たない。
+ * `core/`の状態を持たない規則に置く理由：判定・計算を`node --test`で確かめるため。`InputTracker`は`DragTracker`・DOMに依存し、`CanvasManager`は位置を引数で受けるだけ、`main.js`は判定・計算を持たない。
  */
 import { OperationMode } from './InputModes.js';
 import { roundPointToUnit } from './UnitSnapRules.js';
@@ -121,6 +122,10 @@ export function computeFrameCenter(bounds) {
  * - それ以外 → 角の4つは常に出す。`n`・`s`は`幅 × viewScale ≥ SCALE_EDGE_HANDLE_MIN_SCREEN_PX`のとき、`e`・`w`は`高さ × viewScale ≥ …`のときだけ出す。
  * - 並び：辺（`n`・`e`・`s`・`w`の順で出すものだけ）→ 角（`nw`・`ne`・`se`・`sw`）。後ろほど優先（角が優先）。
  * 引数を書き換えない。`bounds`は新しいオブジェクトに写して返す。
+ * 規則は外枠を求めない。`bounds`は、選択中の変えられる図形の線を含まない外枠を、求め方を持つ側（`main.js`と`InputTracker`は`ShapeExtentReader.getSelectedGeometryBounds()`の結果）から引数で受ける（`core/`は`io/`・`edit/`をimportできないため）。
+ * 外枠とハンドルの位置は、呼び出しのたびに選択中の図形から求める。保存しない・履歴に入れない・作業データに入れない・`VectorModel`に持たせない。
+ * 外枠のハンドルは図形ごとのハンドル（`hitTestHandle`）を使わず、この関数で作る。ハンドルを足す・出し方を変えるときは、描画（`CanvasManager`の`#drawScaleFrame`）と当たり（`hitTestScaleHandle`）が同じ結果を使うことと、`CursorShapeRules`の(3b)・`InputTracker`の`#findScaleHandle`との整合を保つ。
+ * 外枠のハンドルでの拡大縮小に、変形の状態に入る操作・傾き（シアー）・遠近・線の太さを拡大縮小に合わせること・頂点の選択で選んだ頂点だけの拡大縮小・外枠のハンドルの端点への吸い付きは無い。回転用のハンドルも無い（回転は`RotationRules`）。
  * @param {string} mode 操作モード（`OperationMode`の値）
  * @param {{minX: number, minY: number, maxX: number, maxY: number}|null} bounds 選択中の変えられる図形の線を含まない外枠
  * @param {number} viewScale 表示倍率
@@ -240,7 +245,7 @@ function readAxis(dir, min, max, pointerValue, fromCenter, center) {
  * 丸めた目標位置から倍率を求め、ちょうど0なら直前の倍率にする（`computeBoundsScale`の手順5・6）。モジュール内だけで使う。
  * @param {AxisState} axis 軸の状態
  * @param {number} snapped 丸めたカーソル位置のこの軸の値
- * @param {number} previousScale 直前の倍率
+ * @param {number} previousScale 直前の倍率（丸めた結果がちょうど0なら、倍率0＝図形がつぶれる形にしないため、この値のまま。符号も直前の倍率の符号）
  * @returns {number} 倍率
  */
 function snapAxisScale(axis, snapped, previousScale) {
@@ -255,11 +260,12 @@ function snapAxisScale(axis, snapped, previousScale) {
  * 2. 動かない点：引く軸は`fromCenter`なら外枠の中心、そうでなければ反対側の辺。引かない軸は中心。
  * 3. 丸めない倍率：`raw = (pointer − 動かない点) / (動く辺の元の位置 − 動かない点)`。
  * 4. 倍率を決める向き（角で`keepAspect`かつ両方の軸を引くときだけ）：`|rawX − 1| ≥ |rawY − 1|`なら横、そうでなければ縦（同じなら横）。
- * 5. 丸め：丸める軸＝角で`keepAspect`でない→引く軸すべて、角で`keepAspect`→倍率を決めた向きだけ、辺→その軸だけ。目標の位置`roundPointToUnit(pointer, step)`を使い`s = (目標 − 動かない点) / (動く辺の元の位置 − 動かない点)`（刻みの目への絶対位置の丸め）。丸めない軸は`s = raw`。`step`が`null`なら丸めない。
+ * 5. 丸め：丸める軸＝角で`keepAspect`でない→引く軸すべて、角で`keepAspect`→倍率を決めた向きだけ、辺→その軸だけ。目標の位置`roundPointToUnit(pointer, step)`を使い`s = (目標 − 動かない点) / (動く辺の元の位置 − 動かない点)`（刻みの目への絶対位置の丸め。動かした量を刻みの倍数にするのではなく、引いている辺・角そのものを刻みの目に乗せる。外枠の辺が半端な位置にある図形でも、引くとすぐ目にそろう）。丸めない軸は`s = raw`。`step`が`null`なら丸めない。
  * 6. ちょうど0の位置：引く軸の`s`が0なら`previous`の倍率のまま。角で`keepAspect`は、倍率を決めた向きが0なら両方とも`previous`のまま。
  * 7. 組み合わせ：辺・`keepAspect`なし→引く軸＝`s`・もう一方＝1。辺・`keepAspect`→引く軸＝`s`・もう一方（長さが0でなければ）＝`|s|`（裏返らない。動かない点は中心）・長さ0なら1。
  *    角・`keepAspect`なし→`sX`・`sY`。角・`keepAspect`→`m = |倍率を決めた向きのs|`、倍率を決めた向きの符号は丸めた後の`s`の符号、もう一方の向きの符号はその向きの`raw`の符号（ちょうど0なら`previous`の符号）、`scale = 符号 · m`。長さ0の軸は常に1。
  * 8. 戻り値`{ scaleX, scaleY, originX, originY }`。
+ * 拡大縮小は基準点（`ReferencePointRules`）を使わない。動かない点は手順2のとおり、反対側の辺か外枠の中心。
  * 精度の注意：倍率は割り算で求めるため、ちょうど表せない値では引いた辺の位置が刻みの目から浮動小数の誤差（`1e-12`程度以下）だけずれることがある（許容）。
  * @param {BoundsScaleInput} input 引数
  * @returns {BoundsScale} 倍率と動かない点（新しいオブジェクト）
@@ -313,6 +319,7 @@ export function computeBoundsScale(input) {
 /**
  * 倍率と動かない点から、動かない点を固定した縦横の拡大縮小・裏返しの変換を組み立てる。
  * `{ a: scaleX, b: 0, c: 0, d: scaleY, e: originX − scaleX · originX, f: originY − scaleY · originY }`。
+ * 戻り値の型は`shapes/ShapeGeometry`の`AffineTransform`を型参照で使う（実行時のimportは無い）。同じtypedefを写さないのは、変換の形の定義が2か所になるため。`RotationRules`の`toRotationTransform`も同じ型参照を使う。
  * @param {BoundsScale} scale `computeBoundsScale`の結果
  * @returns {import('../shapes/ShapeGeometry.js').AffineTransform} 変換（新しいオブジェクト）
  */

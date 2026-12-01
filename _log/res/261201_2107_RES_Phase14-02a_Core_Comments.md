@@ -250,7 +250,7 @@
         *   直す経緯（要件3）：`PointHitRules.js` の計画時点 93 行。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク9: 外枠の拡大縮小と回転（`ScaleHandleRules`・`RotationRules`）（21行）
+*   [x] タスク9: 外枠の拡大縮小と回転（`ScaleHandleRules`・`RotationRules`）（21行）
     *   **対象ファイル** :
         *   `./js/core/ScaleHandleRules.js` :（更新・コメントのみ）
         *   `./js/core/RotationRules.js` :（更新・コメントのみ）
@@ -754,7 +754,30 @@
 
 ### タスク9: 外枠の拡大縮小と回転（`ScaleHandleRules`・`RotationRules`）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/ScaleHandleRules.js`・`RotationRules.js` のコメントだけを変更。要件4のコマンドの出力は空、`git diff --name-only` は上の2ファイル（本RESを除く）のみ、`node --test` は全件合格（4457件、失敗0）。行末コメントの書き換えは無い。先頭の責務定義は両方とも3行（`ScaleHandleRules` は1行足し、`RotationRules` も1行足した）。
+    *   書いた先（21行）：
+    *   `42-018` → `js/core/ScaleHandleRules.js` `collectScaleFrame`
+    *   `42-023` → `js/core/ScaleHandleRules.js` `computeBoundsScale`（手順5）
+    *   `42-025` → `js/core/ScaleHandleRules.js` `snapAxisScale`（`previousScale` の `@param`）
+    *   `42-037` → `js/core/ScaleHandleRules.js` 先頭
+    *   `42-048` → `js/core/ScaleHandleRules.js` 先頭
+    *   `42-050` → `js/core/ScaleHandleRules.js` `collectScaleFrame`
+    *   `42-053` → `js/core/ScaleHandleRules.js` `collectScaleFrame`
+    *   `43-009` → `js/core/RotationRules.js` `hitTestRotationZone`
+    *   `43-030` → `js/core/RotationRules.js` 先頭
+    *   `43-037` → `js/core/RotationRules.js` 先頭
+    *   `43-046` → `js/core/RotationRules.js` `hitTestRotationZone`（実コードの事実で書いた。5章）
+    *   `A1-882` → `js/core/ScaleHandleRules.js` `collectScaleFrame`
+    *   `A1-885` → `js/core/RotationRules.js` `resolveDisplayedScaleFrame`
+    *   `A1-887` → `js/core/RotationRules.js` `computeRotationAngle`
+    *   `A1-1012` → `js/core/RotationRules.js` 先頭
+    *   `A1-1241` → `js/core/ScaleHandleRules.js` `toScaleTransform`（型の定義を持つ側。`toRotationTransform` は同じ型参照であることだけ書いた）
+    *   `A2-1061` → `js/core/ScaleHandleRules.js` `collectScaleFrame`
+    *   `A3-2536` → `js/core/ScaleHandleRules.js` `computeBoundsScale`（`42-023` と同じ文に含めた）
+    *   `A3-4045` → `js/core/ScaleHandleRules.js` `computeBoundsScale`
+    *   `A3-4050` → `js/core/RotationRules.js` `toRotationTransform`
+    *   `A3-4104` → `js/core/RotationRules.js` `hitTestRotationZone`（`43-046` と同じ文）
+    *   経緯：該当なし（この2ファイルに直す語句は無かった）
 
 ### タスク10: 基準点と変形の数値入力の設定（`ReferencePointRules`・`TransformInputSettings`）
 *   **作業内容** :
@@ -828,3 +851,5 @@
 * タスク6：`A3-1601` は `render` の JSDoc に既知の制約として書いた（`VertexDragRules` 側には書いていない）。`A3-2140` は `23-016` と同じ事実（回転を足す場合に見直す）のため `#drawTicks` に1か所だけ書き、`CanvasManager` の `#getVisibleWorldBounds` と相互に言及した。`#drawTicks` の文は `#getVisibleWorldBounds` の名前を挙げているので、その関数名を変えるときは直すこと。
 * タスク7：`A1-945` は資料の「存在しないもの」の記述（中の図形の行のサムネイルを複合パスの色で描くこと・フォルダの行のサムネイル・複合パス専用のホバーの強調は無い）を `drawThumbnail` の JSDoc に「図形1つの `draw` だけを呼ぶので複合パスの中の図形も図形自身のスタイルで描く」と書いた。フォルダの行に描かないのは呼び出し元（`js/wiring/ItemListWiring.js` `#drawVisibleThumbnails`）が図形の行だけを渡すためで、`ThumbnailRenderer` 側には書いていない。
 * タスク7：`CompoundPathRenderer` の先頭の責務定義は3行（本文3行）に収めた。`CompoundPathRenderer` の `node --test` の理由の文は `test/core/CompoundPathRenderer.test.js` が実在することを確かめた。`drawCompoundPath` の JSDoc が長くなったので、書き出し側（`js/io/CodeExporter.js` の `DRAW_SOURCE`）の命令の順を変えるときはここも見直すこと。
+* タスク9：`43-046`（相違）。資料の記述：水平・垂直な直線では「上端・左端は`nw`、下端・右端は`se`。高さ0の外枠では左端`nw`・右端`ne`」（「右端は`se`」と「右端`ne`」が両立しない）。実コードの事実：`js/core/RotationRules.js` `hitTestRotationZone` は`collectFrameCorners`（`js/core/ScaleHandleRules.js`）の並び`nw`・`ne`・`se`・`sw`を`distance < bestDistance`で見るので同じ距離は並びの先。幅0（垂直な線）は上端`nw`・下端`se`、高さ0（水平な線）は左端`nw`・右端`ne`。この形で書いた。`A3-4104` も同じ文。
+* タスク9：`A1-1241` の型の定義は`shapes/ShapeGeometry`にあり、`js/core/` の外なので、型を参照で使う側のうち`toScaleTransform`に理由を書き、`toRotationTransform` は同じ参照であることだけ書いた。`42-018` の呼び出し元は`js/main.js`・`js/core/InputTracker.js`（`getSelectedGeometryBounds`の結果を渡す）。

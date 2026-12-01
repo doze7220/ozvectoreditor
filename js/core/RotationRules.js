@@ -1,6 +1,7 @@
 /**
  * 責務: 選択（V）の外枠の角の外側の回転の範囲の当たり・回転のカーソルの絵と向きと、回した角度・回転の変換・回している間の外枠の位置の規則を、状態を持たない関数として提供する。
- * `ScaleHandleRules`（外枠の角・ハンドルの当たり）・`ReferencePointRules`（基準点の位置）と`shapes/ShapeGeometry`（点への変換）だけをimportする。DOM・図形・VectorModel・修飾キーの読み取り・座標のスナップを知らない。
+ * `ScaleHandleRules`（外枠の角・ハンドルの当たり）・`ReferencePointRules`（基準点の位置）と`shapes/ShapeGeometry`（点への変換）だけをimportする。DOM・図形・VectorModel・操作モード・修飾キーの読み取り・座標のスナップ・外枠の求め方・履歴を知らない。
+ * `core/`の状態を持たない規則に置く理由：判定・計算を`node --test`で確かめるため（`InputTracker`は`DragTracker`・DOMに依存し、`CanvasManager`は位置を引数で受けるだけ、`main.js`は判定・計算を持たない）。`ScaleHandleRules`と別のファイルにする理由：その責務は拡大縮小の規則で、回転の角度・カーソルの絵・回した外枠は別の責務のため。
  */
 import { SCALE_HANDLE_NAMES, hitTestScaleHandle, collectFrameCorners } from './ScaleHandleRules.js';
 import { resolveReferencePointPosition } from './ReferencePointRules.js';
@@ -121,6 +122,8 @@ function normalizeZero(value) {
  * - 外枠のハンドルの当たりの上（`hitTestScaleHandle`）→ `null`（拡大縮小が優先）。
  * - 外枠の矩形の内側・境界上（幅か高さが0なら線分の上）→ `null`。
  * - それ以外は、角から`ROTATION_ZONE_SCREEN_PX / viewScale`以内（境界を含む）のうち最も近い角の名前（同じ距離なら並びの先）。
+ * 選択モード以外では`collectScaleFrame`が`null`を返すので当たらない（この関数は操作モードを知らない）。
+ * 水平・垂直な直線の外枠では同じ位置の角が2つずつ重なり、`collectFrameCorners`の並びの先の角名が当たる：幅が0の外枠（垂直な線）は上端が`nw`・下端が`se`、高さが0の外枠（水平な線）は左端が`nw`・右端が`ne`。回転のカーソルはその角の向きになる。
  * @param {import('./ScaleHandleRules.js').ScaleFrame|null} frame `collectScaleFrame`の結果
  * @param {{x: number, y: number}} point カーソル位置（ワールド）
  * @param {number} viewScale 表示倍率
@@ -180,6 +183,7 @@ export function computeRotationCenter(frame, referencePoint) {
  * 2. それ以外は`target = atan2(pointer − center) − atan2(origin − center)`、`delta = target − previousRaw`を`[−π, π]`へ寄せ（`delta − 2π·round(delta / 2π)`）、`raw = previousRaw + delta`（±180°の境目で跳ねず、何周でも追従する）。
  * 3. `snapToStep`なら`angle`は`raw`を最も近い15°の倍数にした値（ちょうど中間は0から遠い側。`-0`は0）。そうでなければ`angle = raw`。
  * 座標のスナップは使わない（回転にはスナップを当てない）。引数を書き換えない。
+ * 回転に無いもの：変形の状態に入る操作、端点への吸い付き・スマートガイド（`Shift`の15°刻みだけ）、`Shift`以外の刻み、傾き（シアー）・遠近、線の太さを変形に合わせること、頂点の選択で選んだ頂点だけを回すこと、頂点の選択で円・弧に点を出すこと、弧の角度（開始角・終了角）の編集。
  * @param {RotationAngleInput} input 入力
  * @returns {RotationAngle} 丸めない角度と、当てる角度（ラジアン）
  */
@@ -206,6 +210,8 @@ export function computeRotationAngle(input) {
  * 点`(x, y)`→`(cos·x − sin·y + e, sin·x + cos·y + f)`、`e = center.x − (cos·center.x − sin·center.y)`、`f = center.y − (sin·center.x + cos·center.y)`。
  * `angle`が90°の倍数から`1e-9`ラジアン以内なら、ちょうどの`cos`・`sin`（0・±1）を使う（`Shift`の90°・180°で座標に誤差を入れないため）。`angle`が0なら恒等の変換。
  * `-0`は0にする。引数を書き換えず、新しいオブジェクトを返す。
+ * 90°の倍数にちょうどの`cos`・`sin`を使っても、ずれは`1e-9`ラジアン以内で見た目に影響しない。
+ * 戻り値の型の参照のしかた（実行時のimportは無い）は`ScaleHandleRules`の`toScaleTransform`と同じ。
  * @param {{x: number, y: number}} center 回転の中心（ワールド）
  * @param {number} angle 回す角度（ラジアン。時計回りが正）
  * @returns {import('../shapes/ShapeGeometry.js').AffineTransform} 回転の変換
@@ -250,6 +256,7 @@ export function rotateScaleFrame(frame, transform) {
 
 /**
  * 表示する外枠を選ぶ。`rotationView`が`null`なら`frame`をそのまま返し、あれば引き始めの外枠を回した形を返す（回している間は図形から求め直さない）。
+ * 回した後も外枠を傾いたまま残さない（離して`rotationView`が`null`に戻ると縦横の外枠に戻る）。回した角度・図形ごとの今の角度の表示は無い。回転用の専用のハンドルは無い（回転の範囲は外枠の角の外側。`hitTestRotationZone`）。
  * @param {import('./ScaleHandleRules.js').ScaleFrame|null} frame 今の図形から求めた外枠
  * @param {RotationDragView|null} rotationView 回している間の控え。回していなければ`null`
  * @returns {import('./ScaleHandleRules.js').ScaleFrame|RotatedScaleFrame|null} 表示する外枠
