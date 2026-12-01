@@ -24,7 +24,7 @@
 | Phase 14-00 | DIR策定・手順の移植      | 完了   |
 | Phase 14-01 | 行き先の表               | 完了   |
 | Phase 14-02a | ソースへ移す（`js/core/`） | 完了   |
-| Phase 14-02b | ソースへ移す（`js/shapes/`・`js/io/`） | 未着手 |
+| Phase 14-02b | ソースへ移す（`js/shapes/`・`js/io/`） | 進行中 |
 | Phase 14-02c | ソースへ移す（`js/edit/`） | 未着手 |
 | Phase 14-02d | ソースへ移す（`js/palette/`・`js/wiring/`・`js/main.js`・`index.html`・`sprite-check.html`・`js/check/`・`test/`） | 未着手 |
 | Phase 14-03 | 資料を書き直す           | 未着手 |
@@ -77,7 +77,7 @@
     * ③ `残す:3章`：アイコンの絵 `asset/sprite/` の約束（`40-003`・`40-011`・`40-013`・`40-023`・`40-026`）と、用語の使い分け（`A1-1027`）。
     * 無い機能・やらないことで、担うファイルを決められないものは、3章に短い一覧として残す（`残す:3章`。`A1-808`（一覧の見出し）・`A1-822`・`A1-832`・`A1-906`・`A1-930`・`A1-946`・`A1-1101`・`A3-1557`・`A3-3542`・`A3-3607`・`A3-3687`・`A3-5591`）。担うファイルを決められる「無い」は、これまでどおりそのファイルのコメントへ移す。
     * ④ 置き場が複数考えられる・意味をコードで確かめる必要があるもの（`02-722`・`12-003`・`14-618`・`14-729`・`14-751`・`A2-555`・`A2-557`・`A3-1601`・`A3-1629`・`A3-2691`・`A3-5045`・`A3-5064`・`A3-5634`・`A1-1257`、移し先が食い違う重なりの3組 `11-008`/`A3-6082`・`A1-950`/`A3-6085`・`A1-958`/`A3-6153`）は、14-02のREQで現場設計が移し先を指定する。コードで成り立たなければ消す。
-    * ④の移し先（現場設計の決定、2026-12-01）：`02-722` は `残す:2章`。`11-008` は `移す:先頭` `js/core/WindowManager.js`（左のツールバーは管理対象外）、`A3-6082` はそのうちの「キャンバスの子でない兄弟要素のため、その上の押下はキャンバスに届かない」を `移す:JSDoc` `js/palette/ToolPalette.js`。`A3-1601` は `移す:JSDoc` `js/core/CanvasManager.js` `render`。`A3-2691` は `移す:JSDoc` `js/core/InputModes.js` `OperationMode`（頂点の選択モードでも働く操作）。`A3-5634` は、選択の外枠の部分を `js/core/CanvasManager.js`、⛶の外枠の部分を `js/wiring/DisplayWiring.js` の JSDoc へ。`A1-950` は `消す:重なる`（`A3-6085` を `js/wiring/SidePanelWiring.js` `SidePanelWiring` へ）。`A1-958` は `消す:重なる`（`A3-6153` を `js/palette/MenuBar.js` `MenuBar` へ）。`14-618` は `移す:JSDoc` `js/edit/ShapeStyleEditor.js` `ShapeStyleEditor`。`14-729`・`14-751`・`A3-5045` は `消す:ソース`。`12-003`（14-02b）、`A2-555`・`A2-557`（14-02b）、`A1-1257`・`A3-1629`・`A3-5064`（14-02c）は、そのサブフェイズのREQ作成時にコードで確かめて決める。
+    * ④の移し先（現場設計の決定、2026-12-01）：`02-722` は `残す:2章`。`11-008` は `移す:先頭` `js/core/WindowManager.js`（左のツールバーは管理対象外）、`A3-6082` はそのうちの「キャンバスの子でない兄弟要素のため、その上の押下はキャンバスに届かない」を `移す:JSDoc` `js/palette/ToolPalette.js`。`A3-1601` は `移す:JSDoc` `js/core/CanvasManager.js` `render`。`A3-2691` は `移す:JSDoc` `js/core/InputModes.js` `OperationMode`（頂点の選択モードでも働く操作）。`A3-5634` は、選択の外枠の部分を `js/core/CanvasManager.js`、⛶の外枠の部分を `js/wiring/DisplayWiring.js` の JSDoc へ。`A1-950` は `消す:重なる`（`A3-6085` を `js/wiring/SidePanelWiring.js` `SidePanelWiring` へ）。`A1-958` は `消す:重なる`（`A3-6153` を `js/palette/MenuBar.js` `MenuBar` へ）。`14-618` は `移す:JSDoc` `js/edit/ShapeStyleEditor.js` `ShapeStyleEditor`。`14-729`・`14-751`・`A3-5045` は `消す:ソース`。`12-003` は `残す:1章`（`js/shapes/` の層の約束：図形クラスの座標はワールド座標で、オフセットは渡されない。14-02bのREQ作成時に決めた）。`A2-555` は `移す:JSDoc` `js/io/DocumentSerializer.js` `MIGRATIONS`、`A2-557` は `消す:重なる`（`A2-555`）。`A1-1257`・`A3-1629`・`A3-5064`（14-02c）は、そのサブフェイズのREQ作成時にコードで確かめて決める。
   * 14-02a 完了（2026-12-01。REQ `_log/req/261201_2102_REQ_Phase14-02a_Core_Comments.md`・RES `_log/res/261201_2107_RES_Phase14-02a_Core_Comments.md`・最終コミット `31f1298`）：表の416行を `js/core/` の56ファイルのコメントへ移した。差分はコメントだけ、`node --test` 4457件合格、テストプレイOK。後のサブフェイズへの申し送り：
     * 移し先の主が `js/core/` の外で、14-02a では書かなかった行：`01-132`（`js/palette/UnitSnapGroup.js`）・`13-604`（`js/palette/ItemListPanel.js` `startNameEdit`）・`A3-4591`（`js/palette/ItemListPanel.js`）は14-02d、`14-1152`（`js/edit/CompoundPathEditor.js`）は14-02c で書く。
     * `js/main.js:88`・`js/main.js:1090`・`js/wiring/DisplayWiring.js:91`・`js/wiring/DisplayWiring.js:174` に「名前は旧来のfloatWindowsのまま」という経緯の言い方が残っている（14-02d で直す。経緯の検索語に「旧来」を入れる）。
