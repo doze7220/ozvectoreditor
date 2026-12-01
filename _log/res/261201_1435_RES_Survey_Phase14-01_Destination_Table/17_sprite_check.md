@@ -7,7 +7,7 @@
 | ---- | ---- | ---- | ------ | ------------ | ---------- | ---- |
 | 17-001 | 1「sprite-check.html・check/」 | sprite-check.html・check/ は書き出したスプライトをエディタ側だけで読み込み→描画して確かめる確認用ページで、エディタ本体とは状態を共有しない（流れは3章10.、スプライトの形は2章への参照） | 消す:ソース | `js/check/SpriteCheckPage.js` 先頭の責務定義・`js/check/SpriteCheckPage.js` `SpriteCheckPage` クラスのJSDoc（「エディタ本体とは状態を共有しない」） |  |  |
 | 17-002 | 2「**依存**」 | main.js・edit/・palette/・core/ の状態を持つモジュールを import せず、js/ の他のモジュール・index.html は check/ を import しない | 消す:重なる | A1-1133 | PROJECT_ARCHITECTURE.md:381 |  |
-| 17-044 | 2「**依存**」 | check/ は check/ 内と io/ の SpriteSerializer（SpriteCheckInspector から）のみ import する | 消す:重なる | A1-1131 | PROJECT_ARCHITECTURE.md:381 |  |
+| 17-044 | 2「依存**：`check/`内と`io/`」 | check/ は check/ 内と io/ の SpriteSerializer（SpriteCheckInspector から）のみ import する | 消す:重なる | A1-1131 | PROJECT_ARCHITECTURE.md:381 |  |
 | 17-003 | 2「`SpriteSerializer`のimportを通じて」 | SpriteSerializer の import を通じて core/ItemTreeRules・ItemStateRules・GroupTreeRules・CompoundPathRules が読み込まれるが、いずれも状態を持たない規則で、確認用ページはそれらを呼ばない | 消す:ソース | `js/io/SpriteSerializer.js` の import（コード）・`js/check/SpriteCheckInspector.js` の import（コード） |  |  |
 | 17-004 | 2「（Phase 12-04で足された）」 | CompoundPathRules が読み込まれるようになったPhase番号 | 消す:経緯 |  |  |  |
 | 17-005 | 2「`io/DocumentSerializer`・`core/ShapeFactory`」 | DocumentSerializer・ShapeFactory・ItemAttributeRules・shapes/ の図形クラスと ShapeGeometry・ShapeDataValidation も読み込まれるが、確認用ページはそれらを呼ばない | 消す:ソース | `js/io/DocumentSerializer.js` の import（コード） |  |  |

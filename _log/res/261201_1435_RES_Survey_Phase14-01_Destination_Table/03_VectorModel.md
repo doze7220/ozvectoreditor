@@ -81,7 +81,7 @@
 | 03-073 | 19「図形・フォルダの削除は`rearrangeItems`へ一本化」 | フォルダの削除は rearrangeItems で行い、deleteShapes の呼び出し元は PathVertexEditor・PathSplitEditor だけ | 消す:ソース | `js/core/VectorModel.js` `rearrangeItems`・`deleteShapes` のJSDoc（JSDoc） |  |  |
 | 03-074 | 19「`targetsNewGroup`が真なら描き込む先の候補を」 | targetsNewGroup は、作るボタンができた空のフォルダを描き込む先にするための引数（ソースは「中にする」とだけ書く） | 移す:JSDoc | `js/core/VectorModel.js` `rearrangeItems` |  |  |
 | 03-075 | 20「**テスト**：`test/core/VectorModel.collapse.test.js」 | 折りたたみ・フォルダの選択・並べ替え・描き込む先のテストの置き場 | 消す:ソース | `test/core/VectorModel.collapse.test.js`・`VectorModel.groupSelection.test.js`・`VectorModel.rearrangeItems.test.js`・`VectorModel.addPlace.test.js`・`VectorModel.insertTarget.test.js`（ファイル名） | 16_test.md:276・16_test.md:287 |  |
-| 03-076 | 20「（19件）」ほか各件数と「Phase 11-04bで〜足した」 | テスト件数と、11-04bで足した件数の記録 | 消す:経緯 |  |  |  |
+| 03-076 | 20「（19件）」ほか各件数と「（25件。Phase 11-04bで」 | テスト件数と、11-04bで足した件数の記録 | 消す:経緯 |  |  |  |
 | 03-077 | 21「**吸い付きの表示の点**：ワールド座標の1点」 | 吸い付きの表示の点（座標と「吸い付くだけか」の別）の保持・通知・消去・main.js が canvasManager.render へ渡すこと・replaceAllShapes で消えること・設定は InputTracker | 消す:ソース | `js/core/VectorModel.js` `#snapPoint`・`#snapPointVertex`・`setSnapPoint`・`clearSnapPoint`・`getSnapPoint`・`isSnapPointVertex`・`replaceAllShapes` のJSDoc、`js/main.js`（JSDoc・コード） | PROJECT_ARCHITECTURE.md:531・02_main.md:87 |  |
 | 03-078 | 21「（Phase 12-03。非公開の`#snapPointVertex`）」 | 吸い付くだけの別を足した Phase 番号 | 消す:経緯 |  |  |  |
 | 03-079 | 22「**頂点の選択**（Phase 08-02a。」 | 見出しの括弧の Phase 番号と2章・3章への参照 | 消す:経緯 |  |  |  |
@@ -114,7 +114,7 @@
 | 03-106 | 26「Phase 09-02a・09-02b」「Phase 12-02。」「Phase 12-01。」「に加わる」 | 呼び出し元の括弧に付いた Phase 番号と、setSelection・addShapesWithNewIds・deleteShapes の呼び出し元に「加わる」という記録 | 消す:経緯 |  |  |  |
 | 03-107 | 26「区間の切り替えでは変わる図形の数`k`回呼ばれ」 | 資料の記述：区間の切り替えで k 回呼ばれ途中の通知で頂点の選択のハンドル名が新しい図形に合わないことがあっても、VectorModel はハンドル名の意味を知らず、`#pruneSelectedVertices` は選択集合に無い図形の組だけを落とすので例外・残る誤表示は無い | 移す:JSDoc | `js/core/VectorModel.js` `replaceShape`（移す内容は実コードの事実に合わせる：`#pruneSelectedVertices` は選択集合に無い図形と変えられない図形の組を落とす。5章の 03-107） |  | 相違 |
 | 03-108 | 26「`select`が真のとき選択モードまたは頂点の選択モード」 | select が真のときは呼び出し側が選択モードまたは頂点の選択モードであること。偽なら作成モードでも選択集合の不変条件を崩さない | 消す:ソース | `js/core/VectorModel.js` `replaceShape` のJSDoc（前提）（JSDoc） |  |  |
-| 03-109 | 26「クラスのJSDocには「`select`が真のときは呼び出し側が」」 | 旧い JSDoc の前提の記述と、それを Interrupt で直したことの経緯 | 消す:経緯 |  |  |  |
+| 03-109 | 26「`select`が真のときは呼び出し側が」 | 旧い JSDoc の前提の記述と、それを Interrupt で直したことの経緯 | 消す:経緯 |  |  |  |
 | 03-110 | 26「`addShapesWithNewIds`のJSDocにも同じ古い前提」 | addShapesWithNewIds の JSDoc の旧い前提と、Interrupt で直したことの経緯 | 消す:経緯 |  |  |  |
 | 03-111 | 26「分割で新しくできた線を`place:」 | PathSplitEditor が分割でできた新しい線を `place: ABOVE` で元の行のすぐ上へ足し、直後に setSelection で選び直すため、足した図形だけの選択は残らない | 消す:ソース | `js/edit/PathSplitEditor.js` 先頭のコメント（3.の流れ）と呼び出しコード（コメント・コード） |  |  |
 | 03-131 | 26「（Phase 12-02。分割で新しくできた線を」の「Phase 12-02。」 | 分割で新しくできた線の説明の括弧に付いた Phase 番号 | 消す:経緯 |  |  |  |
@@ -122,7 +122,7 @@
 | 03-113 | 27「`replacements`＝`{ id, shape }`の配列」 | replaceShapesKeepingIds の引数・配列でなければ0・同じ位置の同じインスタンスは差し替えた扱い・通知1回・触れないもの・履歴の記録は呼び出し側・戻り値 | 消す:ソース | `js/core/VectorModel.js` `replaceShapesKeepingIds` のJSDoc（JSDoc） | PROJECT_ARCHITECTURE.md:522・06_InputTracker.md:29 |  |
 | 03-114 | 27「`replaceShape`との違い：」 | replaceShapesKeepingIds と replaceShape の違い：本メソッドは複数をまとめて必ず id を引き継ぎ、選択に触れない（replaceShape は1図形・select 既定が真・keepId が偽なら新しい id）。ソースの JSDoc は replaceShape との対比を書かない | 移す:JSDoc | `js/core/VectorModel.js` `replaceShapesKeepingIds` |  |  |
 | 03-115 | 27「呼び出し元は`InputTracker`の拡大縮小・回転のドラッグ」 | 呼び出し元は InputTracker の拡大縮小・回転のドラッグと TransformInputEditor。回転を離したとき今のインスタンスを渡して通知1回出す目的 | 消す:ソース | `js/core/VectorModel.js` `replaceShapesKeepingIds` のJSDoc（用途）、呼び出しコード（`js/core/InputTracker.js`・`js/edit/TransformInputEditor.js`）（JSDoc・コード） | PROJECT_ARCHITECTURE.md:1005・06_InputTracker.md:29 |  |
-| 03-116 | 27「Phase 10-02で回転を加えた」「Phase 10-03」「Phase 10-02で〜コードは変えていない」 | 呼び出し元に付いた Phase 番号と、JSDoc の用途の記述だけを直しコードは変えていないという記録 | 消す:経緯 |  |  |  |
+| 03-116 | 27「Phase 10-02で回転を加えた」「Phase 10-03」「コードは変えていない」 | 呼び出し元に付いた Phase 番号と、JSDoc の用途の記述だけを直しコードは変えていないという記録 | 消す:経緯 |  |  |  |
 | 03-117 | 27「テスト：`test/core/VectorModel.replaceShapesKeepingIds.test.js」 | replaceShapesKeepingIds のテストの置き場 | 消す:ソース | `test/core/VectorModel.replaceShapesKeepingIds.test.js`（ファイル名） |  |  |
 | 03-118 | 27「（13件。`_doc/arch/16_test.md`）」 | テスト件数13件 | 消す:経緯 |  |  |  |
 | 03-119 | 28「**`replaceDraft(shape)`**」 | replaceDraft の意味・作成途中の図形が無いとき false・追加済みの図形は warn して false・id を null にして直前に使った値を当てる・通知1回・呼び出し元は EndpointSnapper のみ | 消す:ソース | `js/core/VectorModel.js` `replaceDraft` のJSDoc、`js/edit/EndpointSnapper.js`（JSDoc・コード） | PROJECT_ARCHITECTURE.md:535・14_edit.md:54 |  |

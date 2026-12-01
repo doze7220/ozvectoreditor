@@ -490,7 +490,7 @@
     * 書き換えた後、`消す:重なる` の行が指す相手が `消す`（経緯・ソース・重なる）の行になっていないことをスクリプトで確かめる。
     * 4章の当該タスクの欄に、組の数・`消す:重なる` にした行の数・`保留` にした組の一覧・使ったスクリプトを書く。
 
-* [ ] タスク52: 取りこぼしの確認（要件4）
+* [x] タスク52: 取りこぼしの確認（要件4）
   * **依存**: タスク51（重なりの解決の後の表を確かめるため）。
   * **対象ファイル**:
     * `./PROJECT_ARCHITECTURE.md`・`./_doc/arch/*.md` :（行番号の数え上げのみ）
@@ -1561,7 +1561,98 @@
     * 検査：`verify2.mjs` で `消す:重なる` の相手147件はすべて表にあり、`消す` の行を指すものは0件、番号の重複は0件、控えにある行の番号・場所・ほかの場所・相違の列の変化は0件（A3-5652 は控えに無い、1回目の修正で足した行）。全108表に `check.mjs`（`ALLOW_OVERLAP=1`）を回した誤りは202件で、増えていない。
 
 ### タスク52: 取りこぼしの確認
-（未実施）
+* **調査内容**: 全108表（10759行）を、資料76本（本体＋分冊75）に対して確かめた。確かめた資料の行は2947行（空行・`---`・表の区切り行・コードブロックの囲み線を除く）。「場所」の「」の語句は10238件を原文の該当行と照合した。
+* **結果の数**（直す前→直した後）：
+    * 取りこぼし（場所の欄のどこにも出ない行）：0件→0件（本体は 1〜17→`_0`、18〜388→`_1_*`、389〜541→`_2_*`、542〜1117→`_3_*`、1118〜1197→`_4` の対応も確かめ、範囲違いは0件）。
+    * 番号の重複：0件→0件（全表を通して）。番号が `<接頭>-<数字>` でないもの：0件。
+    * 「行き先」が要件2の書き方でないもの：0件→0件。
+    * `移す:先頭`・`移す:JSDoc`・`消す:ソース`・`消す:重なる`・`保留` で「移し先・相手」が空の行：0件→0件。`消す:重なる` の「移し先・相手」が番号だけでない行：0件。
+    * 7列でない行：0件→0件。相違の欄が `相違`・空以外の行：0件。
+    * 「移し先・相手」のパス（`js/`・`test/`・`index.html`・`sprite-check.html`）がバッククォートで囲まれていない行（`移す`・`消す:ソース`・`残す:2章`。基準9）：202件→0件（`PROJECT_ARCHITECTURE_1_a.md` 124行、`PROJECT_ARCHITECTURE_2_c.md` 78行。パスの文字だけをバッククォートで囲み、ほかの文字は変えていない。変更の前後で、バッククォートを除いた表の文字列が同じことを `diff` で確かめた）。
+    * 「ほかの場所」の欄にバッククォートが残る行（書式は `<資料のファイル名>:<行番号>`、バッククォートなし）：56行→0件（`02_main_a.md`・`PROJECT_ARCHITECTURE_3_l.md`。バッククォートを外しただけ）。
+    * 「場所」の「」の語句が原文の行に含まれない行（基準16）：4件→0件。03-076（「（25件。Phase 11-04bで」）・03-116（「コードは変えていない」。ほかの2つの語句は原文のまま）・A2-1039（「複製。Phase 11-04b）」）は、原文にある語句に直した。03-109 は、入れ子の「」の閉じる位置が原文と違っていたので、「`select`が真のときは呼び出し側が」に直した。
+    * 場所の語句の長さ（基準16の10〜20字）：17-044（6字。「**依存**」→「依存**：`check/`内と`io/`」の20字）・24-027（52字。→「Shortcuts`が別に読む」の15字）を直した。
+    * 統括の `check.mjs`（`ALLOW_OVERLAP=1`）を全108表に回した誤り：202件→0件（全表で `OK`）。`PROJECT_ARCHITECTURE_1_a.md`・`PROJECT_ARCHITECTURE_2_c.md` の `path not in backticks` 202件と、`quote not in line` 4件（上の4行）がなくなった。
+* **直した件数**：行を足したもの 0行。書式（バッククォート）を直したもの 258行（1章124・2章78・「ほかの場所」56）。場所の語句を直したもの 6行（03-076・03-109・03-116・A2-1039・17-044・24-027）。直した表のファイル：`02_main_a.md`・`03_VectorModel.md`・`17_sprite_check.md`・`24_CanvasCursorTracker.md`・`PROJECT_ARCHITECTURE_1_a.md`・`PROJECT_ARCHITECTURE_2_c.md`・`PROJECT_ARCHITECTURE_3_l.md`（7ファイル）。行き先・移し先の名前・要旨・番号は変えていない。
+* **直せなかった（直さなかった）もの**：「場所」の「」の語句の長さが基準16の10〜20字を外れるものが 5548 件ある（20字を超えるものが大半。10字に満たないものは少数）。原文に含まれることは確かめてあるので取りこぼしではなく、統括の指示で直す対象とされた2行（17-044・24-027）だけを直した。一括で切り詰める場合は、語句の頭を残して20字までにすれば原文に含まれたままになるが、本タスクでは行わなかった（6章に書いた）。
+* **使ったスクリプト**（リポジトリの外 `C:\Users\TAKAYU~1.OZA\AppData\Local\Temp\claude\4777130a3775abe1\995f0d67-22ca-44e9-8df1-cea0f40fa25e\scratchpad\survey\fixed52\`。表の控えは同じ場所の `bak\`）：`check52.mjs`（確かめる本体。下に全文）、`runcheck.mjs`（統括の `check.mjs` を全表に回す）、`fixpath.mjs`（パスをバッククォートで囲む）、`fixbt.mjs`（「ほかの場所」のバッククォートを外す）、`fixquote.mjs`（場所の語句を6行直す）。
+```js
+// Task 52 check. usage: node check52.mjs   (prints counts and every error)
+import fs from 'node:fs';
+const R = 'D:/ozlab/ozvectoreditor/';
+const T = R + '_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/';
+const DEST = ['残す:冒頭', '残す:1章', '残す:2章', '残す:3章', '移す:先頭', '移す:JSDoc', '消す:経緯', '消す:ソース', '消す:重なる', '保留'];
+const NEED5 = new Set(['移す:先頭', '移す:JSDoc', '消す:ソース', '消す:重なる', '保留']);
+const BODY = [[1, 17, /^PROJECT_ARCHITECTURE_0\.md$/], [18, 388, /^PROJECT_ARCHITECTURE_1_[a-z]\.md$/], [389, 541, /^PROJECT_ARCHITECTURE_2_[a-z]\.md$/], [542, 1117, /^PROJECT_ARCHITECTURE_3_[a-z]\.md$/], [1118, 1197, /^PROJECT_ARCHITECTURE_4\.md$/]];
+const SPLIT = /(?<!\\)\|/;
+const errs = []; const stat = { rows: 0, checked: 0, missing: 0, dupId: 0, badDest: 0, empty5: 0, format: 0, quote: 0 };
+const ids = new Map(); const locsByDoc = new Map();
+const files = fs.readdirSync(T).filter(f => f.endsWith('.md'));
+const docOf = f => f.startsWith('PROJECT_ARCHITECTURE') ? 'PROJECT_ARCHITECTURE.md' : '_doc/arch/' + f.replace(/(_[a-e])?\.md$/, '.md');
+const docLines = new Map();
+const getDoc = d => { if (!docLines.has(d)) docLines.set(d, fs.readFileSync(R + d, 'utf8').split(/\r?\n/)); return docLines.get(d); };
+const stripQuotes = s => { let o = '', d = 0; for (const ch of s) { if (ch === '「') d++; else if (ch === '」' && d > 0) d--; else if (d === 0) o += ch; } return o; };
+const outerQuotes = s => { const r = []; let d = 0, st = -1; for (let k = 0; k < s.length; k++) { if (s[k] === '「') { if (d++ === 0) st = k + 1; } else if (s[k] === '」' && d > 0) { if (--d === 0) r.push(s.slice(st, k)); } } return r; };
+for (const f of files) {
+  const doc = docOf(f); const dl = getDoc(doc);
+  if (!locsByDoc.has(doc)) locsByDoc.set(doc, new Map());
+  const lm = locsByDoc.get(doc);
+  for (const l of fs.readFileSync(T + f, 'utf8').split(/\r?\n/)) {
+    if (!/^\|\s*[A-Z0-9]+-\w+\s*\|/.test(l)) { if (/^\|/.test(l) && !/^\|\s*(番号|[-\s|:]+)\s*\|/.test(l)) errs.push(`${f}: odd table line ${l.slice(0, 60)}`); continue; }
+    stat.rows++;
+    const c = l.split(SPLIT).slice(1, -1).map(x => x.trim());
+    if (c.length !== 7) { errs.push(`${f}: cols=${c.length} ${l.slice(0, 60)}`); stat.format++; continue; }
+    const [id, loc0, , dest, to, other, diff] = c; const loc = loc0.split('\\|').join('|');
+    if (!/^[A-Z0-9]+-\d+$/.test(id)) { errs.push(`${id}: bad id`); stat.format++; }
+    if (ids.has(id)) { errs.push(`dup id ${id} (${ids.get(id)}, ${f})`); stat.dupId++; } else ids.set(id, f);
+    if (!DEST.includes(dest)) { errs.push(`${id}: bad dest ${dest}`); stat.badDest++; }
+    if (NEED5.has(dest) && !to) { errs.push(`${id}: empty col5 (${dest})`); stat.empty5++; }
+    if (diff && diff !== '相違') { errs.push(`${id}: 相違 col`); stat.format++; }
+    if (/^(移す|消す:ソース|残す:2章)/.test(dest)) {
+      const bare = to.replace(/`[^`]*`/g, '').match(/(?:js|test)\/[\w\/.-]+\.(?:js|mjs)|index\.html|sprite-check\.html/);
+      if (bare) { errs.push(`${id}: path not in backticks ${bare[0]}`); stat.format++; }
+    }
+    if (dest === '消す:重なる' && !/^[A-Z0-9]+-\d+$/.test(to)) { errs.push(`${id}: 重なる col5 not an id: ${to.slice(0, 40)}`); stat.format++; }
+    if (other) {
+      const o = stripQuotes(other).trim();
+      const ref = '`?(?:(?:_doc/arch/)?[\\w.-]+\\.md:)?\\d+(?:[〜~-]\\d+)?(?:[,，、・]\\d+(?:[〜~-]\\d+)?)*`?';
+      if (!/\.md:\d/.test(o) || !new RegExp(`^${ref}(?:[・、,，／/\\s]+${ref})*$`).test(o)) { errs.push(`${id}: ほかの場所 format ${other.slice(0, 50)}`); stat.format++; }
+      if (/`/.test(o)) { errs.push(`${id}: ほかの場所 has backtick ${other.slice(0, 50)}`); stat.format++; }
+    }
+    // 場所
+    const m = loc.match(/^(\d+)/);
+    if (!m) { errs.push(`${id}: 場所 not start with number: ${loc.slice(0, 40)}`); stat.format++; continue; }
+    const n = +m[1];
+    const nums = [...stripQuotes(loc).matchAll(/\d+/g)].map(x => +x[0]);
+    if (/\d[〜~-]\d/.test(stripQuotes(loc))) { errs.push(`${id}: 場所 is a range ${loc.slice(0, 30)}`); stat.format++; }
+    for (const x of nums) lm.set(x, (lm.get(x) || 0) + 1);
+    if (doc === 'PROJECT_ARCHITECTURE.md') { const b = BODY.find(([a, z]) => n >= a && n <= z); if (!b || !b[2].test(f)) { errs.push(`${id}: line ${n} not in range of ${f}`); stat.format++; } }
+    const src = dl[n - 1] ?? '';
+    for (const q of outerQuotes(loc)) {
+      stat.checked++;
+      const len = [...q].length;
+      const ok = src.includes(q) || src.replace(/\*\*/g, '').includes(q.replace(/\*\*/g, ''));
+      if (!ok) { errs.push(`${id}: quote not in line ${n}: 「${q.slice(0, 30)}」`); stat.quote++; }
+      else if (len < 10 || len > 20) errs.push(`${id}: quote length ${len} (${n}): 「${q.slice(0, 30)}」`);
+    }
+  }
+}
+for (const [doc, lm] of locsByDoc) {
+  const dl = getDoc(doc); const miss = [];
+  for (let n = 1; n <= dl.length; n++) {
+    const t = dl[n - 1].trim();
+    if (!t || /^-{3,}$/.test(t) || /^```/.test(t) || /^\|[\s:|-]+\|$/.test(t)) continue;
+    if (!lm.has(n)) miss.push(n);
+  }
+  if (miss.length) { errs.push(`${doc}: missing lines ${miss.join(',')}`); stat.missing += miss.length; }
+}
+// every doc has a table
+for (const d of ['PROJECT_ARCHITECTURE.md', ...fs.readdirSync(R + '_doc/arch').filter(f => /^\d+_.*\.md$/.test(f)).map(f => '_doc/arch/' + f)]) if (!locsByDoc.has(d)) errs.push(`no table for ${d}`);
+for (const [doc, lm] of locsByDoc) { const dl = getDoc(doc); for (const n of lm.keys()) if (n > dl.length) errs.push(`${doc}: line ${n} beyond end ${dl.length}`); }
+let nonblank = 0; for (const [doc] of locsByDoc) for (const l of getDoc(doc)) { const t = l.trim(); if (t && !/^-{3,}$/.test(t) && !/^```/.test(t) && !/^\|[\s:|-]+\|$/.test(t)) nonblank++; }
+console.log(JSON.stringify({ docs: locsByDoc.size, tables: files.length, targetLines: nonblank, ...stat, errors: errs.length }));
+console.log(errs.join('\n'));
+```
 
 ### タスク53: 集計
 （未実施。結果は6章に書く）
@@ -1849,3 +1940,7 @@
 * （タスク51）2章の判定を基準2にそろえた行：62-012・30-008・A1-176 は `消す:ソース`（置き場が1つ）、A2-166 は `移す:JSDoc`（置き場が1つで、JSDoc に「唯一の箇所」が無い）に変えた。ほかの `残す:2章` の行（53行）は「どのファイルにも書けてしまいそうで、1か所に置かないと壊れる」に当たるかを、この欄の約束どおりには1行ずつ読み直していない。`StatusReadoutRules`（26-004）・`UnitSnapSettings`（A3-2579）・`MenuItemRules`（A1-232・A3-6117）・`GroupSelectionRules`（58-005・58-008）・`ItemAttributeRules`（A2-069）・`GroupTreeRules`（A1-1037）・`ScaleHandleRules`（42-011・A3-4151）・`HistoryManager`（A3-536）などは置き場が1つしか考えられない可能性があり、設計側で2章に残すか決めてほしい。
 * （タスク51）A3-5129 は、元の `消す:ソース`（根拠：コード）のうち「共有する唯一の箇所」の部分を `移す:JSDoc` の 67-009 に重ね（A3-5514 も同じ）、残りを A3-5182（`消す:ソース`）に分けた。`PathCornerEditor`・`PathVertexEditor`・`PathSplitEditor` が `collectVertexTargets` を import しているのはコードから読めるが、「共有する唯一の箇所」の旨は JSDoc にも先頭にも書かれていない。
 * （タスク51）次のタスク52で、キーパー（残す側）の「移し先・相手」のうち、バッククォートで囲まれていないパス（A1-031・A2-1075 など）と、「場所」の「」の語句が原文に含まれない行は、今までどおり直す対象（本タスクで増やしていない）。
+* （タスク52）統括の `check.mjs` は全表で `OK`（誤り0件）、取りこぼし・重複・書き方の誤り・空欄はすべて0件。ただし「場所」の「」の語句の長さ（基準16の10〜20字）を外れる行が 5548 件残る（原文には含まれる）。設計側で10〜20字にそろえる必要があると判断した場合は、語句の頭を残して20字までに切り詰める（入れ子の「」を含む語句は、括弧の閉じ位置に注意）。
+* （タスク52）設計への申し送り：ソースのコメントが資料の章を指している箇所がある（`js/main.js:630`「PROJECT_ARCHITECTURE.md 3章13.」、`js/io/CodeExporter.js:37`、`js/main.js` のほか）。資料を書き直すと参照が切れるので、次のサブフェイズで直す必要がある。
+* （タスク52）表のセルの `\|` は、原文の `||`・`|` を表すための書き方である。場所の語句を原文と照合するときは、`\|` を `|` に戻してから比べる（戻さないと 06-546・06-551・12-1035・12-1047・53-031・A3-2224・A3-2556 が誤って「原文に無い」と出る）。
+* （タスク52）開発資料（`PROJECT_ARCHITECTURE.md`）の更新予定：本タスクは表の書式と場所の語句だけを直した。資料本体に影響はない。
