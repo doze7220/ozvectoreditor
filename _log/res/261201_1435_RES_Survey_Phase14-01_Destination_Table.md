@@ -151,7 +151,7 @@
   * **調査内容**:
     * 共通の手順に従う。
 
-* [ ] タスク6: 本体2章 作業データ形式・作業データファイル・スプライト（書き出し形式）
+* [x] タスク6: 本体2章 作業データ形式・作業データファイル・スプライト（書き出し形式）
   * **対象ファイル**:
     * `./PROJECT_ARCHITECTURE.md` 419〜503行 :（調査対象）→ 表 `PROJECT_ARCHITECTURE_2_b.md`（番号 `A2-501` から）
     * 範囲が述べているソース（主に `js/io/`）:（先頭の責務定義・JSDocを閲覧）
@@ -623,7 +623,24 @@
     * 推測：A2-044・A2-090・A2-091・A2-107 の移し先（`validateShapeData`・`getEditableSelectedShapes`・`resolveNextInsertTarget`・`Item`）は、挙動を担うファイルが複数に分かれるため、最も近い関数を選んだ。移し先は後の作業で見直してよい。
 
 ### タスク6: 本体2章 作業データ形式・作業データファイル・スプライト（書き出し形式）
-（未実施）
+* **調査内容**: 本体2章の作業データ形式（419〜433行）・作業データファイル（434行）・スプライト（書き出し形式。435〜503行）を読み、表 `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/PROJECT_ARCHITECTURE_2_b.md`（番号 A2-501〜A2-734。A2-690〜734は監査後に足した行）を作った。項目は234件。行き先ごとの件数は 残す:2章 4・残す:3章 4・移す:先頭 1・移す:JSDoc 50・消す:ソース 92・消す:経緯 80・保留 3（消す:重なる は付けていない）。相違は0件。読んだソース：js/io/ の7ファイル（DocumentSerializer・SpriteSerializer・CodeExporter・FileContentReader・DrawElementReader・DocumentFileIO・CanvasStorage の先頭と JSDoc・コメント）、js/shapes/（Line・Rect・Path・Curve・Ellipse の toDrawElement の JSDoc）、js/core/（ItemAttributeRules.resolveItems・CompoundPathRules の listCompoundPaths・buildDrawUnits の JSDoc）、js/shapes/PathJoinRules.js（先頭・chainSourceOf・arcChainSourceOf の JSDoc）、js/edit/（CanvasFileOperations・SnapshotAdapter の JSDoc）、js/wiring/ToolIconWiring.js の先頭、asset/sprite/ の2ファイルの先頭と版の値。表の場所の欄の行番号は、範囲419〜503の空行・コードブロックの囲み線を除く全行が漏れなく出ていることをスクリプトで確かめた（490〜501行はコードブロックの中身で、1行ずつ載せた）。
+* **事実（実コードの記述）**:
+  * 作業データの版・マイグレーション・読み込みの規則・読み飛ばしの記録は DocumentSerializer の先頭・各 migrateVersion*・MIGRATIONS・DocumentData・SkippedShape・DeserializeResult・deserialize の JSDoc にほぼすべて書いてあり、419〜428行の大半は `消す:ソース`。ソースに無かったのは「版を上げた理由」（版2→3・3→4・1→2）、`collapsed` を書かない理由、含めないものの一覧（選んでいるフォルダ・描き込む先・吸い付き・表示の状態・スナップ設定など）、`kind` が作業データに出ないこと、図形クラスが name 等を知らないこと、`id` は VectorModel が付けること、など（`移す:JSDoc`）。
+  * 書き出し形式の版ごとの上げた理由は SpriteSerializer の SPRITE_FORMAT_VERSION の JSDoc に、描画要素のキー列は SpriteSerializer の DrawElement typedef と各図形の toDrawElement に、描き方と読む側の規則は CodeExporter の DRAW_SOURCE のテキスト内の JSDoc（draw・canTrace・traceElement・drawElement・drawCompoundPath）にある。ソースに無いのは、エンジンが読む／読まないキーの取り決め、`bounds` を `null` にする理由、外枠の近似の注意、`draw` の明示設定（と明示しないもの）の理由、JS の形の理由（既定のexportのみ・this を使わない・ES2019・注入の安全性）、版を上げる基準の一般則、など。
+  * 読み込みの入口の規則は FileContentReader のクラスの JSDoc（判別の順序・規則）にほぼ全部ある。DrawElementReader の変換関数の JSDoc は短く、「四角い閉じたパスは矩形に戻さない」「角（corners）は付けない」「3点でなければ Curve.fromJSON が断る」「共役な半径の求め方」「曲線の区間は常に曲がり方を持つ区間になる」はソースに無い（`移す:JSDoc`）。
+  * エンジン（`D:\ozlab\ozengine-web`）・`ENGINE_API.md`・連絡票への言及は js/ 配下に1件も無い（ソースに置き場が無い）。CodeExporter の DRAW_SOURCE の JSDoc と main.js のコメントには `PROJECT_ARCHITECTURE.md` の章への参照がある（CodeExporter.js:37、main.js:630）。
+  * asset/sprite/select-arrow.js・vertex-arrow.js は formatVersion 2・source.version 2（資料503行と一致）。先頭のヘッダコメントは CodeExporter の HEADER_COMMENT と同じで「責務:」を含まない。
+* **判断に迷った点**:
+  * 432行・433行の「ブラウザ内に保存された旧版の記録は開いただけでは書き換わらず、編集して自動保存されると新しい版になる」：旧版ごとに繰り返される一般則で、置き場（CanvasStorage か自動保存の配線）が1つに決められないため `保留`。
+  * 429・431〜433行の「古いエディタで開くと全体が断られる」：古いエディタの挙動（DIRの決定・許容）で、今のコードの動きではないため `消す:経緯` とした。
+  * 436行 (b)（エンジンが読む／読まないキー）：エンジンはこのリポジトリの外だが、キーの読み手を述べる記述なので SpriteData の typedef へ `移す:JSDoc` とした。(a)(c)(d)（外部資料の参照・連絡票・ship.js の運用）は `残す:3章`。
+  * 419・435・461・463行：2章の候補（作業データ形式、スプライト（書き出し形式）、版番号が2つあること、ファイル読み込みの入口）。ソースに同じ記述があるかではなく、1か所に置かないと壊れる概念かで `残す:2章` とした。
+  * 503行の「ソースの先頭に責務が無い生成物（asset/sprite/）」は、3章（ソースの引き方）の候補として `残す:3章`。
+  * 490〜501行の使い方の例のコードは、「アニメーションエディタモードで書き出す想定」（488行。予定＝`消す:経緯`）の例だが、`import` して `draw(ctx)` を呼ぶ今の使い方の例として `移す:JSDoc`（CodeExporter.toModuleText）とした。
+  * 419行の`elements`・`bounds`は変わらない、今までどおり等の過去の形との比較、436・459行の括弧書きの経緯、461行の版の履歴の括弧ごとのPhase番号・Interrupt番号・`checkFormat`の当時の受理範囲・「〜のまま」は、すべて別の `消す:経緯` 行に分けた。
+  * A2-566「本項がスプライトの形の唯一の記載箇所」は資料そのものの位置づけを述べる文で、冒頭の記載基準に当たらないため `保留`。
+  * A2-508（「`undefined`のキーが残らない」）は、`resolveItems` の JSDoc「true 以外ならキーを消す」とコードの `delete`（js/core/ItemAttributeRules.js:72・101〜103）からキーが残らないことが読めるため `消す:ソース`。A2-680 は図形0個でもダウンロードすることを `exportSprite` のコード、通知なしを JSDoc の根拠として `消す:ソース`。
+* **推測・所見**: 相違を示す事実は見つからなかった（資料の記述は DocumentSerializer・SpriteSerializer・CodeExporter・FileContentReader・DrawElementReader・DocumentFileIO の実コードと照合して矛盾なし）。資料の「3章9.」「3章11.」「ファイル名の規則」「下記」の参照先は範囲外で、本タスクでは確かめていない。15_io.md が本範囲とほぼ同じ内容を持つため、重なりの組は後の固定タスクで多数できる見込み（「ほかの場所」の欄に行番号の分かったものを書いた）。
 
 ### タスク7: 本体2章 ファイル名の規則・キャンバス・保存先・座標・選択状態ほか
 * **調査内容**: 表のファイル `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/PROJECT_ARCHITECTURE_2_c.md`。対象は `./PROJECT_ARCHITECTURE.md` の504〜538行（541行は区切り線、539行は空行）。項目は115件（A2-1001〜A2-1115。A2-1113〜1115は過去との比較を分けた経緯の行）。行き先ごとの件数：残す:2章 6／移す:JSDoc 28／消す:経緯 27／消す:ソース 54／保留 0（残す:冒頭・1章・3章、移す:先頭は0件）。相違は0件。表の「場所」に504〜538の全行が出ていることはスクリプトで確かめた。読んだソース：js/io/DocumentFileIO.js、js/io/CanvasStorage.js、js/edit/CanvasLibrary.js（JSDoc）、js/edit/CanvasFileOperations.js（先頭）、js/core/VectorModel.js（先頭・フィールド・選択・折りたたみ・描き込む先・吸い付き・新しく描く図形のスタイル・`#applyState` 周辺の JSDoc）、js/core/GroupSelectionRules.js、js/core/GroupCollapseRules.js、js/core/InsertTargetRules.js、js/core/ViewTransform.js、js/core/TransformInputSettings.js、js/core/ReferencePointRules.js（先頭）、js/core/InputTracker.js（`setMode`・`#rotateDrag`）、js/core/ScaleHandleRules.js（`collectScaleFrame`）、js/edit/ShapeStyleEditor.js・ItemStateEditor.js・ShapeExtentReader.js・SnapshotAdapter.js（先頭・JSDoc）、js/wiring/ItemListWiring.js、js/palette/ItemListPanel.js、js/main.js（539行付近・971行付近）。
@@ -1758,3 +1775,6 @@
 * （タスク46）`core/` から `shapes/` への import・型参照の例外（`ScaleHandleRules`・`RotationRules`・`ShapeFactory`。42-034・43-026）、規則どうしの import の例外（`ReferencePointRules → ScaleHandleRules`・`ItemAttributeRules → ItemTreeRules`・`ShapeFactory`。44-016・47-046）、状態を持つクラスが規則を import する向き（45-007）、`ItemTreeRules` が何も import せずどこからも使われること（46-045）は `残す:1章`にした。本体385行の依存方向の記述（1章の候補）と重なるので、重なりの解決のとき揃える。
 * （タスク46）47-042（表示・ロックの値が効く先の一覧）は `移す:先頭`（`ItemStateRules.js`）。効く先は `getVisibleShapes`・`getEditableShapes`・`listVisibleShapes` の経路で監査が裏づけた（`js/core/InputTracker.js:785,1882,1897,2054`、`js/edit/EndpointSnapper.js:108`、`js/main.js:233`、`js/io/SpriteSerializer.js:357`、`js/edit/ShapeExtentReader.js:86`）。
 * （タスク46）43-009・43-046 `hitTestRotationZone` に移す内容（操作モードを知らない・水平垂直な直線で当たる角名）は、資料の誤り（5章 43-046）を直した事実を書くこと。
+* （タスク6）A2-621・677・678（`draw(ctx)`の明示設定・塗りの分を足さない理由）の移し先は `DRAW_SOURCE` 定数の JSDoc（文字列の外）にした。書き出す JS の `draw` のコメント（`DRAW_SOURCE` の文字列の中）へ入れるかは、書き出す JS の中身が変わる（`test/io/CodeExporter.test.js` の期待にも関わる）ため設計側の判断。
+* （タスク6）……CodeExporter.js:37 の DRAW_SOURCE の JSDoc は「開発資料（PROJECT_ARCHITECTURE.md 2章「スプライト（書き出し形式）」）の描画要素の表・描き方に揃えること」と資料の章を参照している。資料を書き直すと参照先が無くなるので、資料側の書き直し後にこの文言をソースで直す作業が必要（範囲外のため本調査では変更しない）。main.js:630 の「PROJECT_ARCHITECTURE.md 3章13.」も同様。
+* （タスク6）……`消す:ソース` の根拠にした JSDoc の多くは CodeExporter の DRAW_SOURCE（JS文字列の中の JSDoc）にある。ソースを読む入口としては CodeExporter.js の先頭の責務定義からは見つけにくいので、`消す:ソース` のまま資料から消すと、読む側が DRAW_SOURCE の中の JSDoc に気づけない恐れがある（資料の3章「ソースの引き方」に書くかどうかは設計側で判断）。
