@@ -257,7 +257,7 @@
     * 共通の手順に従う。
 
 ### 分冊（`./_doc/arch/`）
-* [ ] タスク21: `01_index_html.md` 前半（画面の領域〜キャンバスの一覧のパネルのファイル）
+* [x] タスク21: `01_index_html.md` 前半（画面の領域〜キャンバスの一覧のパネルのファイル）
   * **対象ファイル**:
     * `./_doc/arch/01_index_html.md` 1〜14行 :（調査対象）→ 表 `01_index_html_a.md`（番号 `01-001` から）
     * `./index.html` と、範囲が述べている `js/` のファイル :（先頭・コメント・JSDocを閲覧）
@@ -872,7 +872,26 @@
 （未実施）
 
 ### タスク21: `01_index_html.md` 前半
-（未実施）
+* **調査内容**: 表のファイルは `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/01_index_html_a.md`（番号 01-001〜01-184、覆う行は `./_doc/arch/01_index_html.md` の1〜14行）。項目は184件（監査の指摘で6行を足した：01-179〜01-184）。行き先ごとの件数は、残す:2章 2・移す:先頭 20・移す:JSDoc 9・消す:経緯 40・消す:ソース 111・保留 2（残す:冒頭・残す:1章・残す:3章は0）。相違は1件（01-142）。検査スクリプト（check.mjs）は `OK`。読んだソースは、`index.html`（CSS・コメント・HTML全体）、`js/main.js`（`resizeAndRenderViews`・`syncLoadingCover`・`getElementById`）、`js/wiring/DisplayWiring.js`・`js/wiring/ToolIconWiring.js`、`js/palette/` の `UnitSnapGroup`・`ViewToggleGroup`・`ToolPalette`・`OptionBarStyleGroup`・`MenuBar`・`CanvasPalette`、`js/core/` の `KeyboardShortcuts`・`FocusKeyYieldRules`・`ToolRules`・`MenuItemRules`・`DisplayState`・`WindowManager`、`js/io/DocumentFileIO.js`、`test/core/KeyboardShortcuts.menu.test.js`・`test/core/MenuItemRules.test.js` の先頭。
+* **事実（実コードの記述）**:
+  * 画面の領域・寸法・重なり・ツールバー／ステータスバー／定規／左のツールバー／覆い要素の作りの大半は、`index.html` のCSSコメント（12〜14・21・35〜36・47・52〜55・394〜396・404・408〜410・426〜436・456〜482・575〜633・644・683〜686・714・733〜749・772〜778・836〜852行）とコード（HTML・CSS）にすでに書いてあるので `消す:ソース`（根拠はコメントの行番号またはコード）にした。
+  * `aria-pressed` を付けない規則は `ViewToggleGroup`・`UnitSnapGroup` のJSDoc（「`aria-pressed`は付けない」）、理由は `FocusKeyYieldRules` の `isSpaceYieldedElement` のJSDoc（ON/OFFのボタンは Space を部品に譲る）にある。
+  * `resizeAndRenderViews` のJSDocに、呼ぶ経路（`window` の `resize` と `displayState.onChange`）・ビュー変換の値に触れないので絵の位置と倍率は動かないことが書いてある。「画面の上では左右へ動いて見える」は書いていない（01-040 は `移す:JSDoc`）。
+  * `ToolIconWiring` のJSDocに、`<canvas>` を入れること・`ICON_CANVAS_SIZE`（20）・「ボタンは32×32のまま」はあるが、「アイコンの定義をスプライトJSの1か所にするため」の理由は無い（01-071）。
+  * `DisplayWiring` の `#syncViewToggleGroup`・`#syncUnitSnapGroup` のJSDocに、起動時に `syncAll()` で同期することはあるが、`index.html` に初期状態を書かない理由（既定値の二重化）は無い（01-082・01-089）。
+  * `KeyboardShortcuts` の `SHORTCUT_BINDINGS` のJSDocに、「`index.html` の各ボタンの title は表と手動で一致」「メニューの keyLabel は `MenuItemRules.test.js` で突き合わせる」はある。「キーを割り当てないボタン」の列挙は無いが、`#view-fit` は `js/wiring/DisplayWiring.js` の `#fitViewToShapes` のJSDoc（188行「キーは割り当てない」）、整列・分布は `js/main.js` の `performShapeAlign` のJSDoc（722行）と718行のコメント、区間の切り替えは `performSegmentKindSwitch` のJSDoc（776行）にある（01-127・136・141は `消す:ソース`）。`js/main.js` 756・762行は角（チェックボックス）の記述で、基準点・比率の鍵・幅・高さ・角度（01-139）にはどこにも無いので `移す:JSDoc`（`OptionBarTransformGroup`・`OptionBarSizeGroup`）。スナップ（01-132）は `UnitSnapGroup` のJSDocに無く `移す:JSDoc`（`UnitSnapGroup`）。
+  * 定規・ツールバー・左のツールバーの「兄弟要素のため届かない・専用のイベント遮断は不要」は `index.html` 408〜410・426〜429・683〜686行に無い（そこは重なり順を理由にする）。01-035・042・149 は、ソースにある部分（`消す:ソース`）とこの理由の部分（01-182・183・184、`移す:先頭`）に分けた。`.active` を併用しない（01-181）は `OptionBarStyleGroup` のJSDocに無く `移す:JSDoc`。`.json` を `accept` から外さない理由（01-176）は `DocumentFileIO` のJSDoc（60・123行）に無く `移す:先頭`（`index.html` の該当要素のコメント）。
+  * 「アイコンはボタンの中身の1か所だけ」（01-083・086・162）は `index.html` 748〜749行のCSSコメントに一部（`.icon-btn` の中身の文字だけ）しか無いので `移す:先頭`（01-066と同じ）にし、コードから読める `title`・`aria-pressed` なし・キーなしは別の行（01-179・180）で `消す:ソース`（コード）にした。
+  * 左のツールバーのidの約束は `ToolRules` の `TOOL_IDS` のJSDoc、照合の警告は `ToolPalette` のコンストラクタのJSDocにある。
+  * `.json` を作業データとして読むこと・開く／インポートで読むだけで書き出さないことは `DocumentFileIO` のJSDocにある。メニューの `title`（出力（JS）・開く・インポート）は `MenuItemRules` の `MENU_DEFINITIONS`（コード）にある。
+* **判断に迷った点**:
+  * 画面の領域の寸法のカスタムプロパティ（01-010・01-011）：テンプレートの2章の例「画面の配置の値」に当たると見て、追加基準2に従い、ソースに同じ記述（`:root` のコメント）があっても `残す:2章`（持ち主 `index.html` の `:root`）にした。各変数の意味と値（01-013）は `消す:ソース`。
+  * 1280px幅の実測の位置・残りの幅（01-092・01-094）：CSSから読める値だが、実測値の記録で古くなりうるため `保留`。「637pxのまま・テストプレイ」（01-093）は `消す:経緯`。
+  * 「〜は無い」（01-047・150・168）は `移す:先頭`（`index.html`）にした。コードを見れば分かる性質のものなので、設計側で `消す:ソース`（コード）に寄せる判断もありうる。キーを割り当てない旨は上の事実のとおり、ソースにあるもの（01-127・136・141）は `消す:ソース`、無いもの（01-132・139）は責務に合う UI 部品の `移す:JSDoc` にした。
+  * 座標・大きさの値（01-025・163）：ソースに数値は書かれておらず、CSSの寸法から計算で出る値なので `消す:ソース`（コード）にした（01-163 の左のツールバーの範囲だけは684行のコメントにある）。01-092・094 は文字の幅に左右される1280px幅の実測値で、CSSの寸法だけでは計算で出ないため `保留` のまま。
+  * 特定のCSSルール・要素に付く `移す:先頭`（01-073・107・165・175・168・176・182・183・184）：移し先は `index.html` のまま、「移し先・相手」に該当のルール・要素の名前と「（CSSのコメント）」「（HTMLのコメント）」を書いて区別した。ファイル先頭の責務定義には収まらないが、`index.html` にはクラス・関数のJSDocが無く、置き場がそのルール・要素のコメントの1か所しか考えられないため、`保留` にはせず `移す:先頭` のままとした。
+  * 「アイコンは `index.html` の1か所だけ（JSは書き換えない・CSSの `content` で重ねない）」（01-066）：2章に当たるかどうか迷ったが、置き場が `index.html` 1つなので `移す:先頭` にした。
+* **推測・所見**: `index.html` には先頭の責務定義が無い（`<style>` の前のコメントは寸法の定義の説明）。`移す:先頭` の20件（`index.html`）のうち、特定のルール・要素に付く9件は「移し先・相手」にそのルール・要素の名前を書いた。残りは後の作業で `<head>` 先頭のコメントなどに置く場所を決める必要がある（これは推測）。
 
 ### タスク22: `01_index_html.md` 後半
 （未実施）
@@ -1036,6 +1055,7 @@
 * **A3-5561（PROJECT_ARCHITECTURE.md:1075）**：(h)「結合のボタンが表示倍率で変わる…`viewTransform.onChange`で同期するため見た目と`J`の結果は一致する」 → 結合のボタンは `index.html` に無く（`join` の語は SVG の画像のみ）、`main.js` に結合のボタンの同期も `viewTransform.onChange` への登録も無い。結合は `main.js:1046` の `join: performJoin`（キー`J`）と、メニュー（`js/wiring/MenuBarWiring.js:227` の `canJoin: pathJoiner.canJoin()` → `js/core/MenuItemRules.js:205`）が、メニューを開くときに `canJoin()` を照会する形。`canJoin` が表示倍率で換算した許容距離で判定することは `js/edit/PathJoiner.js:56-62` のJSDocにある。
 * **A3-5651（PROJECT_ARCHITECTURE.md:1082）**：「`edit/ShapeStyleEditor`・`StylePanelRules`・`StyleEyedropper`＝反映先・表示の対象・手本の読み替え」のうち `StylePanelRules` が読み替える部分 → 複合パスの中の図形を一番下の図形へ読み替えるのは `js/edit/ShapeStyleEditor.js:305-311` の `#styleTargets`（`resolveStyleTargets` を呼ぶ）で、`js/edit/StylePanelRules.js` に複合パスの記述・読み替えは無い（`compound`・複合パスの語が1つも無い）。`ShapeStyleEditor` の部分は A3-5615（相違なし）。
 * **A3-4112（PROJECT_ARCHITECTURE.md:999）**：(h)「エディタはこの形を作らず、版2のファイルは版2→3の変換で約束の位置にそろうため、今あるデータの見た目は変わらない」 → 反転（`Shift`+`H`・オプションバーの横の反転。`js/edit/TransformInputEditor.js` `flip` → `js/shapes/Ellipse.js` `createTransformed` の JSDoc「裏返した円・弧の `points[1]`〜`[4]` は写した位置のまま」）は円・弧を左右に裏返すので、エディタはこの形（`points[1]`〜`[4]` が約束の位置にそろわない形）を作る。`Ellipse.createTransformed` の JSDoc 742行・`TransformInputEditor` のクラスの JSDoc、PROJECT_ARCHITECTURE.md:1011「円・弧も反転できる」と食い違う。
+* **01-142（01_index_html.md:10）**：「メニューの項目の右に出すキーの表記は…対応表と手で合わせる（`test/core/KeyboardShortcuts.menu.test.js`が突き合わせる）」 → 突き合わせているのは `test/core/MenuItemRules.test.js`（`keyLabel` を押すキーへ読み直し、偽のdocumentを置いた `KeyboardShortcuts` の keydown で照合。同ファイル先頭のコメント3行目、`parseKeyLabel` 164〜168行）。`test/core/KeyboardShortcuts.menu.test.js` は `menuKeyGate`（メニューを開いている間のキーの扱い。手順2b）の検証で、`keyLabel` を突き合わせない（同ファイル先頭2行目）。`js/core/KeyboardShortcuts.js` の `SHORTCUT_BINDINGS` のJSDoc（159〜160行）も `MenuItemRules.test.js` と書いている。
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
@@ -1116,3 +1136,8 @@
 * （タスク16）A3-4109・A3-4226（`移す:先頭`）はテストの比べ方の記述。`test/shapes/Ellipse.test.js` の先頭に比べ方の記述が無いことを確かめたので、先頭に移すか、`消す` にするかを設計側で確かめてほしい。
 * （タスク23）7章〜8.1 の配線ブロックの表と、37行以降の「注入の一覧」の表（タスク24の範囲）は、同じ注入を二重に述べている行が多い。「ほかの場所」には `02_main.md:41〜68` を書いた（`消す:重なる` の解決は固定タスク51）。
 * （タスク23）表の `消す:ソース` の多くは「main.js のコメント番号のブロックのコメント・JSDoc」を根拠にした。後の作業で main.js のブロックのコメントを書き直す・消すときは、この表の `消す:ソース` の根拠が失われないよう注意が要る。
+* （タスク21）`index.html` の `移す:先頭` 20件のうち、ファイル全体に関わるもの（01-001・002・003・047・066・083・086・095・162）は `index.html` に先頭の責務定義が無いため `<head>` 先頭のコメントなどの置き場を後の作業で決める必要がある。特定のルール・要素に付くもの（01-073・107・165・175・168・176・182・183・184）は移し先をそのルール・要素のコメントにしてある。01-022（`:root` の `--canvas-area-top`・`--canvas-area-left`）・01-150（`.left-toolbar`）も同じ種類だが、今回は移し先を `index.html` のままにしてある。
+* （タスク21）座標・大きさの値の扱いの方針：ソースに数値が無くても、CSSの寸法から計算で出る値（01-025・163）は `消す:ソース`（コード）、文字の幅など実測が要る1280px幅の値（01-092・094）は `保留`。
+* （タスク21）`index.html` の CSSコメント772行は「文字は1／10でmain.jsが付ける」と書くが、実際に付けるのは `js/palette/UnitSnapGroup.js` の `render`（コード）。資料ではなくソースのコメントの食い違いなので5章には挙げていない（後でソースへ移す作業でコメントを直す際に注意）。
+* （タスク21）01-010・01-011（`残す:2章`）は、画面の領域の寸法の持ち主（`index.html` の `:root`）を2章に挙げるかの判断を含む。ほかに `PROJECT_ARCHITECTURE.md:23・567` が同じ事実を述べており、固定タスク51の重なりの解決で扱う。
+* （タスク21）01-092・01-094（`保留`）は1280px幅の実測値。後の設計側の判断で、残す・消すを決める。
