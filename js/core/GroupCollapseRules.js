@@ -1,6 +1,6 @@
 /**
  * 責務：フォルダの折りたたみの規則（閉じる/開く・図形を含む閉じたフォルダを開く・取り除く・今の状態を引き継ぐ）。
- * 状態を持たず、DOMにも触れない。importするのは ItemTreeRules・GroupTreeRules のみ。閉じているときだけ collapsed: true のキーを持つ。
+ * 状態を持たず、DOMにも触れない。importするのは ItemTreeRules・GroupTreeRules のみ。閉じているときだけ collapsed: true のキーを持ち、開いているときはキー自体を持たない（作業データ・テストの形に合わせるため）。
  */
 import { ITEM_KIND } from './ItemTreeRules.js';
 import { itemIdOf } from './GroupTreeRules.js';
@@ -105,6 +105,7 @@ export function expandGroupsContaining(items, shapeIds, canExpand) {
 
 /**
  * すべてのフォルダから collapsed のキーを取り除いた新しい入れ子を返す（履歴の記録から折りたたみを外すため）。引数は書き換えない。
+ * 取り除くのは collapsed のキーだけで、compound は保つ（写すときのスプレッドで値が残る）。そのため SnapshotAdapter.capture の document（serialize(withoutCollapsed(...))）は compound を含み、複合パスの切り替えは履歴の前後比較・取り消しの対象になる（折りたたみが対象外なのと逆）。
  * @param {Item[]} items - アイテムの入れ子
  * @returns {Item[]} 折りたたみの無い新しい入れ子
  */

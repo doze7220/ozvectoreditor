@@ -1,6 +1,7 @@
 /**
  * 責務：選んでいるまとまりのうち消えるもの・残すもの・写すものを求める（削除・切り取り・Alt+ドラッグの複製の共通の規則）。
- * 状態を持たず、DOMにも触れない。importするのは ItemTreeRules・GroupTreeRules・ItemStateRules のみ。図形は id だけを読む。
+ * 状態を持たず、DOMにも触れない。importするのは ItemTreeRules・GroupTreeRules・ItemStateRules のみ。図形は id だけを読む。DOM・VectorModel・図形クラス・図形種別・選択・折りたたみ・描き込む先・操作モード・履歴・作業データ形式を知らない。
+ * 置き場所の理由：削除・切り取り・Alt+ドラッグの複製が同じ「何が消えるか」の規則を使うため（GroupEditor と ClipboardController が別々に求めない）。GroupTreeRules は表示・ロックの値を知らないため、ItemStateRules を使う計算は別のファイルに置く。
  */
 import { ITEM_KIND } from './ItemTreeRules.js';
 import { itemIdOf } from './GroupTreeRules.js';

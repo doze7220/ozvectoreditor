@@ -349,7 +349,7 @@
         *   直す経緯（要件3）：`HistoryManager.js` の計画時点 140 行。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク14: アイテムの入れ子・フォルダ・入る場所・消すもの（`ItemTreeRules`・`GroupTreeRules`・`GroupCollapseRules`・`GroupSelectionRules`・`ItemPlaceRules`・`RemovalRules`）（21行）
+*   [x] タスク14: アイテムの入れ子・フォルダ・入る場所・消すもの（`ItemTreeRules`・`GroupTreeRules`・`GroupCollapseRules`・`GroupSelectionRules`・`ItemPlaceRules`・`RemovalRules`）（21行）
     *   **対象ファイル** :
         *   `./js/core/ItemTreeRules.js` :（更新・コメントのみ）
         *   `./js/core/GroupTreeRules.js` :（更新・コメントのみ）
@@ -878,7 +878,29 @@
 
 ### タスク14: アイテムの入れ子・フォルダ・入る場所・消すもの（`ItemTreeRules`・`GroupTreeRules`・`GroupCollapseRules`・`GroupSelectionRules`・`ItemPlaceRules`・`RemovalRules`）
 *   **作業内容** :
-    *   (未記入)
+    *   `46-031` → `js/core/ItemTreeRules.js` 先頭
+    *   `46-046` → `js/core/ItemTreeRules.js` 先頭
+    *   `57-028` → `js/core/GroupTreeRules.js` 先頭
+    *   `58-007` → `js/core/GroupSelectionRules.js` `resolveGroupCandidates`
+    *   `58-010` → `js/core/GroupSelectionRules.js` `resolveSelectedGroupIds`
+    *   `58-013` → `js/core/GroupSelectionRules.js` `resolveSelectedUnitIds`
+    *   `58-029` → `js/core/GroupSelectionRules.js` `resolveSelectedUnitIds`
+    *   `59-004` → `js/core/GroupCollapseRules.js` 先頭
+    *   `59-016` → `js/core/GroupCollapseRules.js` `withoutCollapsed`
+    *   `62-018` → `js/core/ItemPlaceRules.js` 先頭
+    *   `62-025` → `js/core/ItemPlaceRules.js` 先頭
+    *   `64-011` → `js/core/RemovalRules.js` 先頭
+    *   `64-018` → `js/core/RemovalRules.js` 先頭
+    *   `A1-915` → `js/core/ItemTreeRules.js` `ITEM_KIND`（入れ子の深さの制限が無いことは `A2-107` と同じ `Item` に書き、重複を避けた）
+    *   `A1-917` → `js/core/GroupSelectionRules.js` `resolveGroupCandidates`
+    *   `A1-1050` → `js/core/GroupTreeRules.js` 先頭（`57-028` と同じ置き場所の理由の1文にまとめた）
+    *   `A2-047` → `js/core/ItemTreeRules.js` `Item`（`@typedef` を複数行のコメントにした）
+    *   `A2-065` → `js/core/ItemTreeRules.js` `toItems`（素の図形を渡す呼び出し元：`VectorModel`・`SpriteSerializer` ほか）
+    *   `A2-107` → `js/core/ItemTreeRules.js` `Item`
+    *   `A2-1036` → `js/core/GroupSelectionRules.js` `resolveGroupCandidates`（`58-007` と同じ文）
+    *   `A3-2042` → `js/core/GroupSelectionRules.js` `resolveSelectedUnitIds`（呼び出し元は `js/` 全体の検索で `GroupEditor`・`ShapeOrderEditor`・`ClipboardController`・`InsertTargetRules`・`VectorModel`・`ItemListWiring` を確認）
+    *   経緯：なし。
+    *   確認：要件4の確認コマンドの出力は空。`git diff --name-only` は対象6ファイル（と本RES）。`node --test` は 4457 件全件合格。
 
 ### タスク15: 表示・ロック・属性・描き込む先・その行だけの表示（`ItemStateRules`・`ItemAttributeRules`・`InsertTargetRules`・`SoloVisibilityRules`）
 *   **作業内容** :
@@ -939,3 +961,4 @@
 * タスク12：`A3-6074`・`A3-6077` の理由のうち「`?dev` のフロートウィンドウが含まれる」は `DisplayState` の先頭の責務定義で述べているので重ねていない。`setFloatWindowsVisible` の呼び出し元は `js/` に無い（`test/core/DisplayState.test.js` のみ）。キー `Tab`・メニュー「パネルを隠す」が `toggleFloatWindows` を呼ぶことを `setFloatWindowsVisible` の JSDoc に書いたので、呼び出し元の経路を変えるときは直すこと。`A1-850` の「`curve` が作られない」は、曲線のツールが `js/core/ShapeFactory.js:61` で `Path` を作ることで確かめた。`A1-1023` の `UnitSnapSettings` 先頭の責務定義は3行に収まらないためクラスのJSDocに書いた。
 * タスク12（後のサブフェイズへの申し送り）：`js/main.js:88`・`js/main.js:1090`・`js/wiring/DisplayWiring.js:91`・`js/wiring/DisplayWiring.js:174` に「名前は旧来のfloatWindowsのまま」という経緯の言い方が残っている（`js/core/` の外のため未修正。`DisplayState.js` 側は今の名前の説明に直した）。
 * タスク13：`A1-841` は `InputTracker` のクラスのJSDocに同じ事実があるので `CanvasCursorTracker` には重ねていない。`A3-588` の記録しない操作の一覧は `HistoryManager` が操作の種類を知っているようには書かず、呼び出し側が `beginEdit`/`commitEdit` を呼ばない操作として書いた（一覧は資料の記述を `js/` の呼び出し側の実態と1つずつは突き合わせていない。呼び出し側が増えたときは一覧を見直すこと）。`A3-3025` の区切りになる操作は、`HistoryManager` が見える範囲（鍵なし・別の鍵・`undo`・`redo`・`clear`）で書いた（選ぶ対象の変更による鍵の変化は `NudgeEditor` が担う）。
+* タスク14：先頭の責務定義は3行以内に収めるため、置き場所の理由・知らないことを長い1行にした（`ItemTreeRules`・`GroupTreeRules`・`ItemPlaceRules`・`RemovalRules`）。`resolveSelectedUnitIds` の呼び出し元の一覧は、呼び出し元を足す・消すときにこのJSDocも直すこと。

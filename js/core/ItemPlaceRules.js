@@ -1,6 +1,7 @@
 /**
  * 責務：アイテムの入る場所（行の上・行の下・フォルダの中・一番下）の値と、その場所へ入れる・動かす計算、アイテムの位置の照会。
- * 状態を持たず、DOMにも触れない。importするのは ItemTreeRules・GroupTreeRules のみ。図形は id だけを読む。
+ * 状態を持たず、DOMにも触れない。importするのは ItemTreeRules・GroupTreeRules のみ。図形は id だけを読む。DOM・VectorModel・図形クラス・図形種別・選択・折りたたみ・描き込む先の決まり方・操作モード・履歴を知らない。
+ * 置き場所の理由：入る場所の値と入れる・動かす計算を1か所に置くため（描き込む先・行のドラッグ・作るボタン・貼り付けと複製が同じ「場所」で話す）。ItemTreeRules は図形のプロパティを読まず、GroupTreeRules は入れ子を動かす基本の計算を持つため、場所の計算は別のファイルに置く。
  */
 import { ITEM_KIND } from './ItemTreeRules.js';
 import { itemIdOf, pickItems, removeItems, mapSiblingLists } from './GroupTreeRules.js';

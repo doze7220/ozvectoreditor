@@ -10,6 +10,8 @@ import { itemIdOf } from './GroupTreeRules.js';
 /**
  * 次に選んでいるフォルダの候補を決める。
  * requestedIds が渡されていればそれ、無ければ additive が真なら今の値、偽なら空（選び直し）。
+ * additive（呼び出し側の Ctrl）を受けるのは、集合の差では「中に図形が1つだけのフォルダを選んでいて、その図形を Ctrl なしでクリックした」を見分けられないため。
+ * キャンバスのクリックでフォルダごと選ぶことは無い。
  * @param {Object} params - 引数
  * @param {Iterable<string>} params.currentIds - 今選んでいるフォルダのid
  * @param {Iterable<string>} [params.requestedIds] - 呼び出し側が指定したフォルダのid
@@ -28,6 +30,7 @@ export function resolveGroupCandidates({ currentIds, requestedIds, additive }) {
  * 条件：(1) items に今あるフォルダ、(2) items での中の図形（入れ子の中も）がすべて selectedIds にある、
  * (3) previousItems でそのフォルダの中にあった図形もすべて selectedIds にある。中が空のフォルダは(2)(3)を満たす。
  * 候補が空なら入れ子を見ずに空を返す。引数は書き換えない。
+ * 条件(3)があるので、中の図形が削除・結合で消えたときもフォルダは外れる。
  * @param {Object} params - 引数
  * @param {Item[]} params.previousItems - 変わる前のアイテムの入れ子
  * @param {Item[]} params.items - 変わった後のアイテムの入れ子
@@ -82,7 +85,9 @@ function collectShapeIdsByGroup(items) {
 
 /**
  * 選んでいるまとまり（選んでいるフォルダと、選んでいるフォルダの中に無い選ばれている図形）のidを前順で返す。
- * 選んでいるフォルダに当たったら中へは進まない。
+ * 選んでいるフォルダに当たったら中へは進まない。まとまりは互いに含み合わないため、前順で最後のものが一覧で一番上の行になる。
+ * まとまりを求めるのはここだけで、GroupEditor・ShapeOrderEditor・ClipboardController・InsertTargetRules・VectorModel・ItemListWiring が毎回ここで求める（ほかで数え直さない）。
+ * 隠れている・ロックされているものも含めた選択（isSelected・選んでいるフォルダの全部）から求める（変えられないものも一覧からは選べるため）。
  * @param {Object} params - 引数
  * @param {Item[]} params.items - アイテムの入れ子
  * @param {(id: string) => boolean} params.isSelected - 図形が選ばれているかを返す関数
