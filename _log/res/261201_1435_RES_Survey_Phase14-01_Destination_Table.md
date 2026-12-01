@@ -450,7 +450,7 @@
   * **調査内容**:
     * 共通の手順に従う。
 
-* [ ] タスク47: `48_ItemListRules.md`〜`53_ItemListWiring.md`
+* [x] タスク47: `48_ItemListRules.md`〜`53_ItemListWiring.md`
   * **対象ファイル**（各ファイルの全行が調査対象。表はファイルごとに同名で作り、番号は各ファイル `<分冊の番号>-001` から）:
     * `./_doc/arch/48_ItemListRules.md`（全19行）・`49_ListSelectionRules.md`（全9行）・`50_ListScrollRules.md`（全9行）・`51_ThumbnailRules.md`（全9行）・`52_ThumbnailRenderer.md`（全7行）・`53_ItemListWiring.md`（全18行）
     * 各分冊と同名の `js/core/`・`js/wiring/` のファイルと、各分冊が述べているファイル :（先頭・JSDocを閲覧）
@@ -1329,7 +1329,28 @@
 （未実施）
 
 ### タスク47: `48_ItemListRules.md`〜`53_ItemListWiring.md`
-（未実施）
+* **調査内容**:
+    * 表のファイル（`./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/` の下）：`48_ItemListRules.md`（元 `./_doc/arch/48_ItemListRules.md` 全19行）・`49_ListSelectionRules.md`（全9行）・`50_ListScrollRules.md`（全9行）・`51_ThumbnailRules.md`（全9行）・`52_ThumbnailRenderer.md`（全7行）・`53_ItemListWiring.md`（全18行）。番号は各ファイル `<分冊の番号>-001` から。
+    * 項目の数：48＝74、49＝33、50＝25、51＝21、52＝25、53＝117（合計295）。
+    * 行き先ごとの件数（6ファイルの合計）：`消す:ソース` 191、`消す:経緯` 69、`移す:JSDoc` 26、`移す:先頭` 3、`残す:1章` 2、`残す:2章` 2、`残す:3章` 2、`保留` 0、`消す:重なる` 0。
+        * 48＝消す:ソース49・消す:経緯17・移す:JSDoc7・移す:先頭1／49＝消す:ソース24・消す:経緯5・移す:JSDoc4／50＝消す:ソース19・消す:経緯5・残す:2章1／51＝消す:ソース15・消す:経緯3・移す:JSDoc3／52＝消す:ソース16・消す:経緯4・移す:JSDoc3・移す:先頭1・残す:1章1／53＝消す:ソース68・消す:経緯35・移す:JSDoc9・移す:先頭1・残す:1章1・残す:2章1・残す:3章2。
+    * 相違のある行：1件（49-004）。
+    * 読んだソース：`js/core/ItemListRules.js`・`ListSelectionRules.js`・`ListScrollRules.js`・`ThumbnailRules.js`・`ThumbnailRenderer.js`・`SpriteFitRules.js`・`ItemRowRules.js`・`ListDragRules.js`・`ItemPlaceRules.js`・`GroupCommandRules.js`・`InsertTargetRules.js`・`MenuItemRules.js`・`VectorModel.js`（該当箇所）、`js/wiring/ItemListWiring.js`・`ItemListRowDrag.js`、`js/palette/ItemListPanel.js`、`js/edit/CanvasFileOperations.js`・`ItemStateEditor.js`、`js/main.js`（`// 7.15.`・`shortcutActions`・起動時の同期）、`index.html`（`.item-row-thumbnail`）、`test/core/ItemListRules.test.js` ほか5つのテストの先頭。検査スクリプトは6つの表すべてで `OK`。
+* **事実（実コードの記述）**:
+    * `ItemListRules.js` の JSDoc には、関数の引数・判定の順・「操作モードは見ない」（`canStartRowDrag`・`canToggleGroup`・`resolveStateIconAction`）などが書いてあり、48の多くは `消す:ソース`。ソースに無かったのは、`ROW_HOVER_ACTION` の `record` がある理由、`isListLocked` の `loading`・`busy` の使い分けの理由、`canStartNameEdit` の修飾キーを除く理由、`canStartNameEdit` が操作モードを見ないこと、`shouldSelectPressedRow` の「選んでいるフォルダの中の行は真になる」、`resolveStateIconAction` の「`isLocked` はアイテムの `locked` とは別」、`canStartRowDrag` が「フォルダのある絵でも始める」こと、`ROW_PRESS_ACTION` の `none` の意味。
+    * `ListSelectionRules.js` の JSDoc に、Ctrl で外す行の「上のフォルダ」を引く理由・Shift の範囲で範囲の外の中身も選ばれること・`resolveListClickSelection` の Ctrl で外した後の起点の理由は無い。
+    * `ThumbnailRules.js`・`ThumbnailRenderer.js` の JSDoc に無かったのは、`resolveThumbnailStrokeWidth` の「外枠より片側0.5pxまで広がるが余白2pxの内側に収まる」、`buildThumbnailKey` が図形のインスタンスの一致を使わない理由、`drawThumbnail` が写しの `strokeWidth` を書き換える理由・線も塗りもない図形が空になること・キャンバスの背景の影響を受けないこと、`computeThumbnailFit` が小さい図形も枠いっぱいに描くこと。枠の背景色 `#b0b0b0` は `index.html` の `.item-row-thumbnail`（305行）にある。
+    * `ItemListWiring.js` は先頭の責務定義・クラスの JSDoc・各メソッドの JSDoc と、`constructor`・`#handleRowClick`・`sync` のコメントに、53の手順の大半がある。ソースに無かったのは、`#handleRowHover` の `isRowDragging`（閾値以前）を `isMoving()` で見る理由、複合パスのボタンの見た目にロック中・ドラッグ中を含めない理由、`isCompoundToggleAvailable` の「読み込み中・キャンバスの切り替え中は押せない見た目になる」、`onNameCommit` が `isDragging()`・ロック中を見ない理由（打った名前を失わないため）、行の要素を作り直さないことがダブルクリックの前提であること、ロックされた図形の行でもホバーが出ること。
+* **判断に迷った点**:
+    * 53 の注意 (c)（行の要素を作り直さない→ダブルクリックが成り立つ）は、`ItemListPanel.js` の先頭に「行の要素はidごとに持ち回る」とあるが、理由（ダブルクリック）は無い。移し先を `ItemListPanel` の `render` の JSDoc にした。
+    * 52「`CanvasManager`・`RulerRenderer`と同じ…レンダラー」は、ソースに無く、2章・3章にも当たらない。`移す:先頭`（`ThumbnailRenderer.js`）にした。
+    * 52「`core/`は`io/`をimportできないため」は、層の import の向きなので `残す:1章`（理由の文だけを分けた行）にした。
+    * `選択集合の写しを持たない`（50・53）は、前の任務の A3-4708 と同じ扱いで `残す:2章`（持ち主は `js/core/VectorModel.js`）。
+    * 53「テストは置かない（DOMの取得と配線）」・テスト節の「なし（DOMの取得と購読の配線）」は、テスト全体の置き方の約束として `残す:3章`（基準18）にした。「テストプレイで確かめる」は `消す:経緯`。
+    * 48「呼び出し側がhasGroupsを渡さない」「（発注者の決定）」「（計画での判断）」は、経緯の語として `消す:経緯`（今の中身と別の行に分けた）。
+* **推測・所見**:
+    * 推測：53「`js/`の他のフォルダは`wiring/`をimportしない」は `残す:1章` にしたが、1章に書く向きの記述が `PROJECT_ARCHITECTURE.md` の依存方向にすでにあれば、後の重なりの解決で `消す:重なる` になると思われる。
+    * 推測：48の「操作モードは見ない」は `canStartNameEdit` も引数に `mode` が無いことからコードで読めるので `消す:ソース`（コード）にした（理由の行 48-026 は `移す:JSDoc`）。
 
 ### タスク48: `54_InsertTargetRules.md`〜`60_GroupCommandRules.md`
 * **調査内容**:
@@ -1479,6 +1500,7 @@
 * **32-034（32_InputModes.md:8）**：InputModes の値を使うテストの一覧（`test/core/ToolRules.test.js` ほか12ファイル） → 32-016 と同じ。`InputModes.js` を import するテストは35ファイルあり、資料の一覧は一部だけ。
 * **57-005（`57_GroupTreeRules.md:3`）**：「種類で分ける式の唯一の箇所」（`itemIdOf` の1か所だけ） → アイテムのidを種類で分ける同じ式が `itemIdOf` を使わずに2か所ある：`js/core/VectorModel.js:977`（`replaceAllShapes`、`item.kind === ITEM_KIND.GROUP ? item.id : item.shape.id`）・`js/core/ItemAttributeRules.js:136`（`applyItemRename`）。
 * **36-014（36_DisplayWiring.md:5）**：「`core/ViewTransform`（`MIN_SCALE`・`MAX_SCALE`）」を import すると書く → 実コードは `js/wiring/DisplayWiring.js:10` で クラス `ViewTransform` を import し、`js/wiring/DisplayWiring.js:196` で `ViewTransform.MIN_SCALE`・`ViewTransform.MAX_SCALE` を静的メンバーとして参照する（`MIN_SCALE`・`MAX_SCALE` という名前の import は無い。`js/core/ViewTransform.js:22`）。
+* **49-004（49_ListSelectionRules.md:2）**：`rowIds` は「行の図形idの並び」 → `js/core/ListSelectionRules.js:23` の JSDoc は `rowIds` を「行のid（図形またはフォルダ）の並び」とし、`resolveRowClickSelection`（`:85`）が行のidの並び（図形の行とフォルダの行）を渡して呼ぶ。
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
@@ -1650,3 +1672,7 @@
 * （タスク45）`34-022`・`35-010`・`37-004`・`38-037` は「正本は〜」の約束で `残す:3章` にした。3章に何をどの粒度で書くか（`PROJECT_ARCHITECTURE.md:9` との重なり）は固定タスク51で突き合わせること。
 * （タスク45）`36-015`・`36-017`・`36-021`・`37-013`・`39-009`・`39-011`・`39-013`・`40-001`・`40-014`・`40-019`・`40-022`・`41-017` は `残す:1章`（wiring/・asset/ の import の向き、wiring/ のフォルダの責務、`main.js → edit → io → core → shapes` の下向き）。いずれも「ほかの場所」に `PROJECT_ARCHITECTURE.md:385` を付けたので、重なりの解決のとき本体の1章の行と突き合わせること。
 * （タスク45）カーソルの形（`resolveCursorShape`）・外枠のハンドルのカーソルの向き・回転のカーソルの絵と向きは、それぞれ持ち主が1つに決まっているため 2章（責務の持ち主）の候補にせず `消す:ソース` にした（基準2）。設計側が2章に挙げたいときは、35-018・35-019を見直すこと。
+* （タスク47）53 の注意 (c)（行の要素を作り直さない→ダブルクリックが成り立つ前提）は、移し先を `js/palette/ItemListPanel.js` の `render` の JSDoc にした。ソースの `ItemListPanel` の責務定義（`render` の説明）に「同じidで種類が変わったときだけ作り直す」とあるので、ソースへ移すときに理由（ダブルクリックの間に同期が走るため）だけを足すこと。
+* （タスク47）48（`ItemListRules.md`）の `isListLocked` の「渡すのは `canvasFileOperations.getState()`…この `busy` はファイル操作の処理中も真」は、`js/edit/CanvasFileOperations.js` の `getState()` の戻り値の typedef（`busy`）の JSDoc に同じことがあるので `消す:ソース` にした。
+* （タスク47）48・53 で `消す:ソース` の根拠にした `js/wiring/ItemListWiring.js` の `constructor`・`#handleRowClick`・`sync` のコメント（例：「切り替えの後は修飾キーによらず、ふつうのクリックとして選ぶ」「表示を先に今の選択へそろえ…」「切り替え（setMode）がホバーを消すため、その行のホバーを当て直す」）を、ソースを書き直す作業で消さないこと。
+* （タスク47）48 の `resolveRowHover` の `record` の理由は、`ROW_HOVER_ACTION` の JSDoc へ移す（`resolveRowHover` の JSDoc にも書いてよい）。
