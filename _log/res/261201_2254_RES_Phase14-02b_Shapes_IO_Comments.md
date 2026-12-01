@@ -211,7 +211,7 @@
         *   直す経緯（要件3）：`PathJoinRules.js` の計画時点 11・62・73・75・76・154・566 行（2章の表）。Phaseの番号は、今の使い手を `Grep` で確かめて「〜も使う」の形にするか消す。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク6: `PathSplitRules`・`PathCornerRules`（分割と区間の削除・角の状態）（22行）
+*   [x] タスク6: `PathSplitRules`・`PathCornerRules`（分割と区間の削除・角の状態）（22行）
     *   **対象ファイル** :
         *   `./js/shapes/PathSplitRules.js` :（更新・コメントのみ。先頭、`collectEntries`・`buildPieces`・`pieceToPath`・`planSplitAtVertices`・`planSegmentDeletion` の JSDoc）
         *   `./js/shapes/PathCornerRules.js` :（更新・コメントのみ。先頭、`CornerState`・`resolveCornerState` の JSDoc）
@@ -453,7 +453,32 @@
 
 ### タスク6: `PathSplitRules`・`PathCornerRules`（分割と区間の削除・角の状態）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/shapes/PathSplitRules.js`・`js/shapes/PathCornerRules.js`（コメントのみ）
+    *   `12-299` → `js/shapes/PathCornerRules.js` 先頭
+    *   `12-304` → `js/shapes/PathCornerRules.js` `resolveCornerState`
+    *   `12-572` → `js/shapes/PathSplitRules.js` 先頭
+    *   `12-573` → `js/shapes/PathSplitRules.js` 先頭
+    *   `12-575` → `js/shapes/PathSplitRules.js` `collectEntries`
+    *   `12-577` → `js/shapes/PathSplitRules.js` `pieceToPath`
+    *   `A1-935` → `js/shapes/PathSplitRules.js` `planSplitAtVertices`
+    *   `A1-937` → `js/shapes/PathSplitRules.js` `planSplitAtVertices`
+    *   `A2-146` → `js/shapes/PathSplitRules.js` `buildPieces`
+    *   `A3-1209` → 書かなかった（理由：「閉じたパスを開く専用のボタン・キーが無い」は UI の有無で、`PathSplitRules` が担う事実ではない（閉じた形が開いたパスに分かれることは先頭の責務定義・`pieces`・`planSegmentDeletion` にすでにある）。担うのは `js/shapes/` の外。5章へ）
+    *   `A3-3507` → `js/shapes/PathCornerRules.js` `CornerState`（`LINE_CORNER` の説明に、弧の結合でできた頂上の点・パスの途中になった弧の端の点が当たることを足した）
+    *   `A3-5521` → `js/shapes/PathSplitRules.js` `planSplitAtVertices`
+    *   `A3-5522` → `js/shapes/PathSplitRules.js` `planSplitAtVertices`
+    *   `A3-5523` → `js/shapes/PathSplitRules.js` `planSplitAtVertices`
+    *   `A3-5524` → `js/shapes/PathSplitRules.js` `planSplitAtVertices`（矩形の結果の例だけ。矩形を閉じた4点と読むことは `PathVertexRules.outlineSourceOf` を指した）
+    *   `A3-5530` → `js/shapes/PathSplitRules.js` `planSegmentDeletion`（`pieces: []` になること。フォルダが残ることは `PathSplitEditor` が担うので「この関数の外で扱う」とだけ書いた）
+    *   `A3-5531` → `js/shapes/PathSplitRules.js` `planSegmentDeletion`
+    *   `A3-5535` → `js/shapes/PathSplitRules.js` `pieceToPath`
+    *   `A3-5542` → `js/shapes/PathSplitRules.js` `pieceToPath`（表の移し先：`js/shapes/PathSplitRules.js` `planSplitAtVertices`。`12-577` と同じ事実で、分割と区間の削除が共有する `pieceToPath` に1か所だけ書いた）
+    *   `A3-5554` → `js/shapes/PathSplitRules.js` `pieceToPath`
+    *   `A3-5556` → `js/shapes/PathSplitRules.js` `collectEntries`（`12-575` と同じ文）
+    *   `A3-5562` → `js/shapes/PathSplitRules.js` `planSplitAtVertices`
+    *   経緯：無し（直す経緯の行は無い）
+    *   確認：コード差分なし（確認コマンドの出力は空）。空行の `+`・`-` は無し。`git diff --name-only` は `js/shapes/PathSplitRules.js`・`js/shapes/PathCornerRules.js` のみ（RES更新前）。`node --test` 4457件全件合格。先頭の責務定義は本文3行以内（`PathSplitRules` は3行・`PathCornerRules` は3行）。新しい関数・引数は無く、`@param`・`@returns` の欠けなし。
+    *   確かめた事実：直線・曲線・点2つのパスは点が両端だけで開いた線の端は切れない（`cutPointsOf`）。閉じた形1点で切ると `buildPieces` が `n+1` 点の1本を作る。閉じた形の1区間を消すと `n` 点の1本になる。矩形の対角2点は隣り合わず選んでいる区間が無い。`chainOf` は端の点の角を偽にする（`PathJoinRules.js`）。
 
 ### タスク7: `PathVertexRules`・`PathSegmentKindRules`（頂点の追加と削除・区間の種類の切り替え）
 *   **作業内容** :
@@ -485,3 +510,6 @@
 * タスク4：`01-176` の `accept` から `.json` を外さない理由は `index.html` の `#canvas-open-file-input`・`#canvas-import-file-input` の HTML のコメントに書く（後のサブフェイズへの申し送り。`DocumentFileIO.js` には書かなかった）。`15-127` の `onversionchange` は `js/` に無いことを確認済み。`A2-1014` の「保存しないもの」の一覧は資料514行の項目名のまま JSDoc に並べ、Phase 番号は書かなかった。目視推奨：`convertEllipse`・`FileContentReader.deserializeFromText` の JSDoc の長さ。
 
 * タスク5：`A3-1227`（つなぎ目の近くの形が少し変わるのを許容する旨）は、表の移し先は `buildJoinedPath` だが、描いて終えた線の結合は `planDrawnLineJoin` → `planJoinWithPoints` → `assembleOpenPath` で `buildJoinedPath` を通らないため、`planDrawnLineJoin` に書いた（タスク5の詳細作業内容に記載）。`A3-1174`・`12-151`・`A1-864` は同じ事実のため、全文は `assembleOpenPath`、`buildJoinedPath` には短く書いた。`A1-874` の「弧の角度の変更は無い」は `arcChainSourceOf` に「結合の計算の中だけの値」として書いた。目視推奨：`planDrawnLineJoin`・`buildFinishedDrawnLine` の JSDoc の長さ。
+*   タスク6（`A3-1209`）：「閉じたパスを開く専用のボタン・キーは無い」は `PathSplitRules` が担う事実ではないため書かなかった。担うのは UI 側（`js/palette/OptionBarSplitGroup.js`・`js/main.js` など `js/shapes/` の外）。後のサブフェイズへの申し送り。
+*   タスク6：`A3-5542` は表の移し先（`planSplitAtVertices`）でなく、`12-577` と同じ事実として `pieceToPath` にだけ書いた。「結合で閉じ直す」は資料の `J` キーを、キー名でなく操作の言い方にした（キーの割り当ては `js/shapes/` の外のため）。
+

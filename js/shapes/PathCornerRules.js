@@ -1,6 +1,7 @@
 /**
  * 責務: パスの点の角の状態（角／なめらか／直線の角／角の考えなし）の判定と、選んだ点から「角」のチェックボックスの表示内容と、
  * 押したときに角の状態を変えた新しいパスを組み立てる規則を、状態を持たない関数と定数として提供する。
+ * 表示倍率・`VectorModel`・履歴・DOM・操作モード・idの形式を知らない。
  */
 import { Path, SEGMENT_KIND_SMOOTH, readCornerFlags } from './Path.js';
 
@@ -14,7 +15,7 @@ export const CornerState = Object.freeze({
     CORNER: 'corner',
     /** なめらかな点（両側とも打った点の曲線の区間の点で、角を立てていない点） */
     SMOOTH: 'smooth',
-    /** 直線の角の点（片側でも打った点の曲線の区間でない（直線の区間・曲がり方を持つ区間）パスの点。実際に角が立っていて操作できない） */
+    /** 直線の角の点（片側でも打った点の曲線の区間でない（直線の区間・曲がり方を持つ区間）パスの点。実際に角が立っていて操作できない。弧の結合でできた頂上の点・パスの途中になった弧の端の点もここに当たる） */
     LINE_CORNER: 'lineCorner',
     /** 角の考えがない点（開いたパスの端の点・パス以外の図形の点・範囲外の番号） */
     NONE: 'none',
@@ -83,6 +84,7 @@ function cornerStateOfData(data, vertexIndex) {
  * 図形の点の角の状態を返す。判定の唯一の箇所。
  * パス以外の図形・範囲外や整数でない番号・開いたパスの端の点は`NONE`、
  * 両側とも打った点の曲線の区間なら角の情報で`CORNER`／`SMOOTH`、どちらかが打った点の曲線の区間でない（直線の区間・曲がり方を持つ区間）なら`LINE_CORNER`。
+ * `Path`に区間の種類（`SEGMENT_KIND_SMOOTH`以外の曲線の種類）を足すときは、「両側が曲線か」の判定（`cornerStateOfData`の`SEGMENT_KIND_SMOOTH`との比較）を見直す。
  * @param {Object} shape - 図形
  * @param {number} vertexIndex - 頂点の番号
  * @returns {string} `CornerState`の値
