@@ -1,6 +1,7 @@
 /**
  * 責務: 頂点の選択から、点を対象にする編集操作へ渡す図形と頂点の番号の組を集める規則を、状態を持たない関数として提供する。
  * importは`NudgeTargetRules`のみ。DOM・VectorModel・履歴・図形種別・ハンドル名の形式を知らない。
+ * 対象を集めるには操作モードの知識（`resolveNudgeTarget`）を要し、`edit/`は操作モードを解釈しないため、3つの編集操作に共通の手順を`edit/`に置かず、`core/`の状態を持たない規則に置く（`NudgeTargetRules`・`VertexEditRules`と同じ形）。
  */
 import { resolveNudgeTarget } from './NudgeTargetRules.js';
 
@@ -18,6 +19,7 @@ import { resolveNudgeTarget } from './NudgeTargetRules.js';
  * 頂点の選択の順に、`shapes`から`id`で図形を探して`getVertexIndexForHandle(handle)`で番号を得る。
  * 図形が無い組・番号が`null`の組は飛ばす。同じ組が重複していれば重複したまま並べる。それ以外は空配列。
  * 図形は共通プロパティ`id`と共通メソッド`getVertexIndexForHandle`だけを使う。引数を書き換えない。
+ * `edit/`の`PathCornerEditor`・`PathVertexEditor`・`PathSplitEditor`の3つが対象を集めるときに共有する唯一の箇所で、3つ目の写しを作らない（各自で同じ手順を書かずここを呼ぶ）。
  * @param {string} mode 操作モード（`OperationMode`の値。解釈は`resolveNudgeTarget`に任せる）
  * @param {string[]} selectedIds 選択中の図形id
  * @param {Array<{shapeId: string, handle: string}>} selectedVertices 選択中の頂点

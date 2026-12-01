@@ -1,5 +1,6 @@
 /**
  * 責務: スプライトの外枠を描画先の余白の内側へ収めて中央に置くための倍率と平行移動を求める（状態・DOMを持たない規則）。
+ * 収める計算を`node --test`で確かめるため、DOM・Canvasに依存する`wiring/ToolIconWiring`には置かず、状態を持たない関数として`core/`に置く（`wiring/`は判定・計算の規則を持たない）。
  */
 
 /**
@@ -15,6 +16,8 @@ function isFiniteNumber(v) {
  * スプライトの外枠を、余白の内側へ収めて中央に置くための倍率と平行移動を求める。
  * スクリーン = ワールド × scale + offset（ViewTransform・ViewFitRulesと同じ向き）。
  * 拡大も行い、倍率の上限・下限は設けない。外枠の幅・高さが0の軸は倍率の制約にしない（両方0なら scale = 1）。
+ * `ViewFitRules.computeFitView`とは別の定義である（あちらは表示倍率の上限・下限があり、`ViewTransform`のオフセットを返す）。
+ * `bounds`は`SpriteSerializer`が作るスプライトデータの`bounds`の形（ワールド座標の外枠）で、受け取るだけである。
  * bounds が null・オブジェクトでない・値が有限でない・最小が最大を超える場合、
  * width/height が有限の正の数でない場合、padding が有限の0以上でない場合、
  * 余白を引いた領域が0以下の場合は null を返す。

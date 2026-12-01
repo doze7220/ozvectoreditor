@@ -454,7 +454,7 @@
         *   直す経緯（要件3）：`CursorShapeRules.js` の計画時点 28・29・42 行、`PressActionRules.js` 26 行、`SelectionRules.js` 16・57 行。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク19: 頂点の編集の規則とスプライトの収め方（`VertexHandleRules`・`VertexEditRules`・`VertexTargetRules`・`VertexDragRules`・`SpriteFitRules`）（18行）
+*   [x] タスク19: 頂点の編集の規則とスプライトの収め方（`VertexHandleRules`・`VertexEditRules`・`VertexTargetRules`・`VertexDragRules`・`SpriteFitRules`）（18行）
     *   **対象ファイル** :
         *   `./js/core/VertexHandleRules.js` :（更新・コメントのみ）
         *   `./js/core/VertexEditRules.js` :（更新・コメントのみ）
@@ -1015,7 +1015,28 @@
 
 ### タスク19: 頂点の編集の規則とスプライトの収め方（`VertexHandleRules`・`VertexEditRules`・`VertexTargetRules`・`VertexDragRules`・`SpriteFitRules`）
 *   **作業内容** :
-    *   (未記入)
+    *   書き方の決定：`SpriteFitRules`・`VertexHandleRules`・`VertexTargetRules`・`VertexDragRules`は先頭が3行以内に収まったので先頭に書いた。`VertexEditRules`の先頭は`66-008`を3行目に足して収め、`66-011`（置き場所の理由）は3行に収まらないため`resolveDoubleClickInsertTarget`のJSDocに書いた。使い手は`js/`の検索で確認した（`computeSpriteFitTransform`は`ThumbnailRules`・`ToolIconWiring`、`collectVertexHandles`は`main.js`、`computeVertexHandlesBounds`は`PositionInputEditor`、`collectVertexTargets`は`PathCornerEditor`・`PathVertexEditor`・`PathSplitEditor`）。
+    *   `37-008` → `js/core/SpriteFitRules.js` `computeSpriteFitTransform`
+    *   `37-012` → `js/core/SpriteFitRules.js` 先頭
+    *   `37-014` → `js/core/SpriteFitRules.js` `computeSpriteFitTransform`
+    *   `38-014` → `js/core/VertexHandleRules.js` `collectVertexHandlesInRect`
+    *   `38-015` → `js/core/VertexHandleRules.js` `collectVertexHandlesInRect`（表どおり。`collectVertexHandles`とは集める条件と戻り値の形が違うため走査を共有しない、を書いた。`computeVertexHandlesBounds`のJSDocにある同趣旨の文は`38-023`の分で、足していた括弧書きは重なるので消した）
+    *   `38-031` → `js/core/VertexHandleRules.js` `collectVertexHandles`
+    *   `38-032` → `js/core/VertexHandleRules.js` `computeVertexHandlesBounds`
+    *   `38-034` → `js/core/VertexHandleRules.js` 先頭
+    *   `38-038` → `js/core/VertexHandleRules.js` `isVertexHandle`
+    *   `66-008` → `js/core/VertexEditRules.js` 先頭
+    *   `66-011` → `js/core/VertexEditRules.js` `resolveDoubleClickInsertTarget`（表の移し先：先頭。先頭が3行に収まらないため）
+    *   `67-009` → `js/core/VertexTargetRules.js` `collectVertexTargets`
+    *   `67-010` → `js/core/VertexTargetRules.js` 先頭
+    *   `68-012` → `js/core/VertexDragRules.js` 先頭
+    *   `A1-854` → `js/core/VertexEditRules.js` `resolveDeleteRoute`
+    *   `A1-938` → `js/core/VertexEditRules.js` `resolveDoubleClickInsertTarget`（点を足した直後のカーソルの形の再評価が無い・修飾キーでダブルクリックのふるまいを変えることが無い）と`resolveDeleteRoute`（頂点の選択での切り取りが無い）
+    *   `A1-1032` → `js/core/VertexDragRules.js` 先頭（`68-012`と同じ文）
+    *   `A3-122` → 書かなかった（理由：すでに書いてあった（`js/core/VertexDragRules.js` `buildVertexDragUpdates`））
+    *   経緯の直し：なし。
+    *   監査後の修正：(1) `38-015`を`collectVertexHandlesInRect`のJSDocに書いた（両関数の実コードで、表示は`VERTEX`のとき選択中の図形すべてを図形ごとのハンドル配列で返し、範囲は矩形に入る頂点の組だけを返す、と確認）。`computeVertexHandlesBounds`の括弧書きは消した。(2) `A1-938`の3つ目（頂点の選択での切り取り）を`resolveDeleteRoute`に書いた。実コードで確認：`ClipboardController.cut()`は`InputTracker.deleteSelection()`を呼び、これは`canDeleteSelection()`（選択モードだけ受理。`InputTracker.js`）が偽なら何もしないため、頂点の選択では頂点も図形も切り取らずクリップボードも変えない（`main.js`の切り取り注入のコメントとも一致。食い違いなし）。(3) `resolveDeleteRoute`の「`main.js`は操作モードを判定しない」は誤り（`main.js`は`getMode()`を複数箇所で使う）だったため、削除の判定に限った言い方に直した。
+    *   確認：要件4の確認コマンドの出力は空。`git diff --name-only`は対象5ファイル（と本RES）。`node --test`は 4457 件全件合格。
 
 ### タスク20: 突き合わせ（固定タスク）
 *   **作業内容** :
