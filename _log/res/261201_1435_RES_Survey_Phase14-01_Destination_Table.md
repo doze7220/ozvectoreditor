@@ -200,7 +200,7 @@
   * **調査内容**:
     * 共通の手順に従う。
 
-* [ ] タスク13: 本体3章 17.スナップ・18.頂点の選択
+* [x] タスク13: 本体3章 17.スナップ・18.頂点の選択
   * **対象ファイル**:
     * `./PROJECT_ARCHITECTURE.md` 817〜866行 :（調査対象）→ 表 `PROJECT_ARCHITECTURE_3_f.md`（番号 `A3-2501` から）
     * 範囲が述べているソース :（先頭の責務定義・JSDocを閲覧）
@@ -742,7 +742,25 @@
     * 所見：「ほかの場所」には、同じ事実が書かれている資料の行（分冊の先頭行など）を `Grep -o` で確かめて書いた。ただし分冊の中身（範囲外）は読んでいないので、事実が完全に一致するかは未確認。
 
 ### タスク13: 本体3章 17.スナップ・18.頂点の選択
-（未実施）
+* **調査内容**:
+    * 表のファイル：`./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/PROJECT_ARCHITECTURE_3_f.md`（番号 `A3-2501`〜`A3-2777`、本体 817〜865行。866行は空行）。統括の検査スクリプトは `OK`。
+    * 項目の数：277。行き先ごとの件数：残す:2章 3・残す:3章 3・移す:JSDoc 20・消す:経緯 83・消す:ソース 167・保留 1・相違 0。
+    * 読んだソース：`js/core/`（`UnitSnapRules.js`・`UnitSnapSettings.js`・`InputTracker.js`・`InputModes.js`・`ToolRules.js`・`SelectionRules.js`・`PressActionRules.js`・`CursorShapeRules.js`・`PointHitRules.js`・`VertexHandleRules.js`・`VertexDragRules.js`・`VertexTargetRules.js`・`ScaleHandleRules.js`・`RotationRules.js`・`SpriteFitRules.js`・`CanvasManager.js`・`CanvasCursorTracker.js`・`RulerRenderer.js`・`FocusKeyYieldRules.js`・`VectorModel.js`・`KeyboardShortcuts.js`・`AltKeyGuard.js`・`ItemListRules.js`）、`js/shapes/`（`Line.js`・`Curve.js`・`Rect.js`・`Path.js`・`Ellipse.js`・`VertexSnapRules.js`）、`js/palette/UnitSnapGroup.js`、`js/wiring/`（`DisplayWiring.js`・`ToolIconWiring.js`・`ItemListWiring.js`）、`js/edit/`（`EndpointSnapper.js`・`NudgeEditor.js`・`PathCornerEditor.js`・`PathSplitEditor.js`）、`js/main.js`、`index.html`。
+* **事実（実コードの記述）**:
+    * `InputTracker` のクラスのJSDocと `handleClick`・`handleMouseMove`・`#beginLeftDrag`・`#applyLeftDragUpdate`・`#commitMarquee`・`cancelDraftOrClearSelection`・`deleteSelectionOrVertices`・`canDeleteSelectionOrVertices` のJSDocに、丸めの当て方・Ctrlを見る時点・頂点のまとめ移動・範囲選択・Escと削除の振り分けが書いてある。このため17.・18.の動作の記述の大半は `消す:ソース` にした。
+    * `hasCtrlModifier`（`InputTracker.js:210`）のJSDocは「Ctrlの読み取りを二重に定義しないため exportする」と書いてある。`UNIT_SNAP_STEPS`（`UnitSnapSettings.js:22`）は「単位の値の唯一の定義箇所」と書いてある。
+    * `getHandlePosition` は5つの図形クラスすべてにJSDocがあり（`Line.js:127`・`Curve.js:190`・`Rect.js:234`・`Path.js:481`・`Ellipse.js:197`）、第16メソッドである。
+    * 頂点の選択を落とす処理は `VectorModel.#pruneSelectedVertices`（`VectorModel.js:1486`）と `setSelection`・`setSelectionByUser`・`setItemStates` のJSDocにある。
+* **判断に迷った点**:
+    * 17.の「結果として直線は両端、矩形は4隅、円・弧は中心と半径…」（821行）は、`Ellipse.js` のコンストラクタ（中心と半径＝x2-x1・y2-y1の絶対値から頂点を作る）と食い違わないことを確かめ、帰結の列挙は `InputTracker.handleClick` のJSDocに無いため `移す:JSDoc`（A3-2526）にした。
+    * 852行の「コピー・複製・結合・重なり順・スタイルの変更は選択集合に対して働くため頂点の選択モードでも働く」は、守る側の関数が複数にまたがるため `保留`（A3-2691）にした。
+    * `残す:2章` にしたのは、丸めの持ち主（A3-2523）、Ctrlの読み取りの持ち主 `hasCtrlModifier`（A3-2556）、単位の値の唯一の定義 `UNIT_SNAP_STEPS`（A3-2579）の3件である。どれもソースにも同じ記述がある（追加基準2）。
+    * `残す:3章` にしたのは、識別子の約束3件（`UnitSnap`系・`snap`＝結合する吸い付き・`Vertex`系＝吸い付くだけ。A3-2509・2510・2514）である。設計側が、これらを3章に残すか消すかを決める余地がある。
+    * 「〜しない・〜は無い」の記述（スナップにキーは割り当てない、既存の図形・読み込み・出力・貼り付けは丸めない、など）は、持ち主のJSDoc（`移す:JSDoc`）か、コードから読めるもの（`消す:ソース`（コード））に振り分けた。
+* **推測・所見**:
+    * 859行の「黒い矢印＝選択、白い矢印＝頂点の選択（Photoshopと同じ色の約束）」は、監査で `asset/sprite/select-arrow.js`（fillColor `#000000`）・`vertex-arrow.js`（`#ffffff`）と合うことを確かめた（A3-2722。自分では `asset/` を読んでいない）。
+    * 833行の「`DisplayState`へ足さなかった理由は1章」は、過去の判断への参照と見て `消す:経緯` にした。「ほかの場所」の `PROJECT_ARCHITECTURE.md:378` は `Grep -o` で `UnitSnapSettings` の出現位置から選んだもので、内容は確かめていない。
+    * 「ほかの場所」の `PROJECT_ARCHITECTURE.md:559・783・1030`（`hasCtrlModifier`）・`:445`（制御点は作業データ）・`:565`（aria-pressed）・`:392`・`:562`（getHandlePosition）・`:858` などは、`Grep -o` の語の出現行だけで選んだ。範囲外の行は読んでいない。
 
 ### タスク14: 本体3章 19.矢印キーでの微調整〜22.線を続けて引く
 * **調査内容**: 表のファイルは `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/PROJECT_ARCHITECTURE_3_g.md`（本体867〜939行＝3章 19.矢印キーでの微調整〜22.線を続けて引く。番号 `A3-3001`〜`A3-3305`。項目305件）。行き先ごとの件数：残す:2章 4／残す:3章 1／移す:先頭 1／移す:JSDoc 37／消す:経緯 82／消す:ソース 178／保留 2（残す:冒頭・1章は0）。相違は2件。読んだソース：`js/core/KeyboardShortcuts.js`、`js/core/NudgeTargetRules.js`、`js/core/HistoryManager.js`、`js/core/InputTracker.js`、`js/core/VectorModel.js`（`replaceDraft`・`commitDraft`・`replaceShape`・`setInsertTarget`・`moveShapesBy`）、`js/core/ReferencePointRules.js`、`js/core/StatusReadoutRules.js`、`js/core/FocusKeyYieldRules.js`、`js/core/VertexEditRules.js`、`js/core/VertexHandleRules.js`、`js/core/CanvasManager.js`、`js/core/ShapeFactory.js`、`js/edit/NudgeEditor.js`、`js/edit/PositionInputEditor.js`、`js/edit/PositionInputRules.js`、`js/edit/ShapeAlignEditor.js`、`js/edit/ShapeAlignRules.js`、`js/edit/ShapeExtentReader.js`、`js/edit/ShapeOrderEditor.js`、`js/edit/EndpointSnapper.js`、`js/shapes/PathJoinRules.js`、`js/shapes/EndpointSnapRules.js`、`js/shapes/VertexSnapRules.js`、`js/shapes/Path.js`、`js/io/SpriteSerializer.js`、`js/palette/OptionBarPositionGroup.js`、`js/palette/OptionBarAlignGroup.js`、`js/main.js`（`// 7.9.`〜`// 7.11.`・`performUndo`・ツール切り替えの各JSDoc）、`index.html`（位置・整列のまとまり）、`test/core/KeyboardShortcuts.keydown.test.js`（先頭）。
@@ -998,3 +1016,7 @@
 * （タスク14）884・902行の「線を含む・含まない外枠の求め方」と918行の「作成途中の図形の持ち主」を `残す:2章` にした。2章の定義に当たるかは固定タスクで他の資料の同じ事実（ほかの場所に挙げた884・902・919行）と合わせて確かめる。
 * （タスク14）`保留` は2件（928行の資料自身についての文・937行(f)の12.への参照）。877行の「書き出しの際の座標の丸め」は `SpriteSerializer.serialize` の JSDoc へ、912行の記号が仮である旨は `index.html` のボタン付近のコメントへ、938行の「`InputTracker`・`main.js` はテストを置かない」は `残す:3章` にした。`移す:先頭` を `index.html` のボタン付近のコメントに使ったのは、`index.html` に先頭の責務定義が無いため。
 * （タスク14）916行と932行は同じ事実（弧は途中の点なしで閉じる）を逆に述べている。932行は実コードに合わない記述なので、移す・残す対象にせず `消す:ソース`（相違）にした。固定タスク51で916行との重なりを解決するときは、916行の記述（実コードと一致）を残す側に取ること。
+* （タスク13）A3-2526（821行「結果として直線は両端…」）と A3-2691（852行「コピー・複製・結合・重なり順・スタイルの変更は…頂点の選択モードでも働く」）の2件のうち、A3-2526 は確かめて `移す:JSDoc` にし、`保留` は A3-2691 の1件だけ。理由は表の「移し先・相手」の欄に書いた。
+* （タスク13）識別子の約束（`UnitSnap`系・`snap`・`Vertex`系。A3-2509・2510・2514）を `残す:3章` にした。3章の「ソースの引き方」に識別子の約束を置くかどうかは設計側で最終確認してほしい。
+* （タスク13）`残す:2章` の3件（A3-2523 丸め・A3-2556 Ctrlの読み取り・A3-2579 単位の値）の持ち主は `UnitSnapRules`・`InputTracker`・`hasCtrlModifier`・`UNIT_SNAP_STEPS`。固定タスク51で他の表の同じ事実と重なるときは、本体2章の記述を残す側にするか確かめる。
+* （タスク13）`移す:JSDoc` 20件のうち、`InputTracker`（クラスのJSDoc）への3件（A3-2541・2606・2630）は同じ内容（丸めを当てる範囲に既存の図形・読み込み・出力・貼り付け・複製を含まない）。移すときは1か所にまとめてよい。
