@@ -326,7 +326,7 @@
         *   直す経緯（要件3）：`DisplayState.js` の計画時点 2・11・37・70 行（旧称）。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク13: 履歴・ウィンドウ・カーソル位置・ドラッグ（`HistoryManager`・`WindowManager`・`CanvasCursorTracker`・`DragTracker`）（19行）
+*   [x] タスク13: 履歴・ウィンドウ・カーソル位置・ドラッグ（`HistoryManager`・`WindowManager`・`CanvasCursorTracker`・`DragTracker`）（19行）
     *   **対象ファイル** :
         *   `./js/core/HistoryManager.js` :（更新・コメントのみ）
         *   `./js/core/WindowManager.js` :（更新・コメントのみ）
@@ -853,7 +853,28 @@
 
 ### タスク13: 履歴・ウィンドウ・カーソル位置・ドラッグ（`HistoryManager`・`WindowManager`・`CanvasCursorTracker`・`DragTracker`）
 *   **作業内容** :
-    *   (未記入)
+    *   `01-596` → `js/core/WindowManager.js` `WindowManager`（クラスのJSDoc。位置・表示状態を保存しない）
+    *   `08-017` → `js/core/HistoryManager.js` `HistoryCallbacks`
+    *   `08-020` → `js/core/HistoryManager.js` `HistoryManager.commitEdit`
+    *   `08-025` → `js/core/HistoryManager.js` `HistoryManager.commitEdit`
+    *   `09-007` → `js/core/DragTracker.js` `DragTracker`
+    *   `09-009` → `js/core/DragTracker.js` `DragTracker`
+    *   `11-003` → `js/core/WindowManager.js` 先頭
+    *   `11-006` → `js/core/WindowManager.js` `WindowManager` のコンストラクタ
+    *   `11-008` → `js/core/WindowManager.js` `WindowManager`（先頭の責務定義は3行に収めるため、対象外のものの一覧は先頭に入らずクラスのJSDocに書いた。ツールバーの上の押下がキャンバスに届かない点は書いていない）
+    *   `24-003` → `js/core/CanvasCursorTracker.js` `CanvasCursorTracker`
+    *   `24-018` → `js/core/CanvasCursorTracker.js` `CanvasCursorTracker`
+    *   `A1-833` → `js/core/WindowManager.js` `WindowManager`（`01-596` と同じクラスのJSDoc。動かせる範囲の制限が無いことも書いた）
+    *   `A1-841` → 書かなかった（理由：すでに書いてあった（`js/core/InputTracker.js` クラスのJSDoc「キャンバスのmouseleaveは購読しないため、…ホバーの強調は解除しない」））
+    *   `A1-1025` → `js/core/CanvasCursorTracker.js` `CanvasCursorTracker`（先頭の責務定義は3行以内に収まるため変えず、`24-003` と同じ文をクラスのJSDocに書いた）
+    *   `A3-588` → `js/core/HistoryManager.js` `HistoryManager`（記録の単位は呼び出し側が `beginEdit`/`commitEdit` で挟んで決め、記録しない操作は呼び出し側がこれらを呼ばない、という呼び出し側の決まりとして書いた。折りたたみの自動保存は書いていない）
+    *   `A3-592` → `js/core/HistoryManager.js` `HistoryManager.commitEdit`
+    *   `A3-3025` → `js/core/HistoryManager.js` `HistoryManager.commitEdit`
+    *   `A3-3681` → `js/core/DragTracker.js` `DragTracker.#handleWindowBlur`
+    *   `A3-6136` → `js/core/WindowManager.js` `WindowManager.#currentMaxZIndex`（1000000 は `index.html` の `.toolbar.is-menu-open`）
+    *   経緯：`js/core/HistoryManager.js` `commitEdit`「既存の呼び出しのふるまいは変わらない」→ 消した（`groupKey` の説明を「省略時・空文字列は畳まない。渡す呼び出し元は`NudgeEditor`だけ」に直した）
+    *   確認：要件4の確認コマンドの出力は空。`git diff --name-only` は対象4ファイル（と本RES）。`node --test` は 4457 件全件合格。
+    *   監査後の修正：`js/core/WindowManager.js` 先頭の責務定義から「今は」を消し「（`?dev`の確認用ウィンドウ`#window-dev-panel`だけ）」にした（3行のまま）。
 
 ### タスク14: アイテムの入れ子・フォルダ・入る場所・消すもの（`ItemTreeRules`・`GroupTreeRules`・`GroupCollapseRules`・`GroupSelectionRules`・`ItemPlaceRules`・`RemovalRules`）
 *   **作業内容** :
@@ -917,3 +938,4 @@
 * タスク10：`ReferencePointRules` 先頭の「呼び出し元」は `RotationRules`・`edit/` の2つの入力の部品（`js/` 全体の検索で確認）。呼び出し元が増えたら先頭の理由の文を直すこと。
 * タスク12：`A3-6074`・`A3-6077` の理由のうち「`?dev` のフロートウィンドウが含まれる」は `DisplayState` の先頭の責務定義で述べているので重ねていない。`setFloatWindowsVisible` の呼び出し元は `js/` に無い（`test/core/DisplayState.test.js` のみ）。キー `Tab`・メニュー「パネルを隠す」が `toggleFloatWindows` を呼ぶことを `setFloatWindowsVisible` の JSDoc に書いたので、呼び出し元の経路を変えるときは直すこと。`A1-850` の「`curve` が作られない」は、曲線のツールが `js/core/ShapeFactory.js:61` で `Path` を作ることで確かめた。`A1-1023` の `UnitSnapSettings` 先頭の責務定義は3行に収まらないためクラスのJSDocに書いた。
 * タスク12（後のサブフェイズへの申し送り）：`js/main.js:88`・`js/main.js:1090`・`js/wiring/DisplayWiring.js:91`・`js/wiring/DisplayWiring.js:174` に「名前は旧来のfloatWindowsのまま」という経緯の言い方が残っている（`js/core/` の外のため未修正。`DisplayState.js` 側は今の名前の説明に直した）。
+* タスク13：`A1-841` は `InputTracker` のクラスのJSDocに同じ事実があるので `CanvasCursorTracker` には重ねていない。`A3-588` の記録しない操作の一覧は `HistoryManager` が操作の種類を知っているようには書かず、呼び出し側が `beginEdit`/`commitEdit` を呼ばない操作として書いた（一覧は資料の記述を `js/` の呼び出し側の実態と1つずつは突き合わせていない。呼び出し側が増えたときは一覧を見直すこと）。`A3-3025` の区切りになる操作は、`HistoryManager` が見える範囲（鍵なし・別の鍵・`undo`・`redo`・`clear`）で書いた（選ぶ対象の変更による鍵の変化は `NudgeEditor` が担う）。

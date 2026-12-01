@@ -48,7 +48,10 @@ const BUTTON_TO_BUTTONS_BIT = Object.freeze({ 0: 1, 1: 4, 2: 2 });
  * ブラウザ外でボタンを離した場合も追従・終了を検知できる。それでもmouseupを取りこぼした場合は、次のmousemoveの
  * buttonsに開始ボタンが含まれないことで解放とみなして終了する。座標はすべてスクリーン座標で扱い、ドラッグの意味
  * （パン・ハンドルドラッグ等）の解釈は呼び出し側がコールバックで行う。セッションは同時に1つのみ。
- * InputTracker・VectorModel・ViewTransform・canvas要素には依存しない（スクリーン座標取得関数のみ注入される。使う側はInputTrackerとItemListRowDragの2つ）。
+ * InputTracker・VectorModel・ViewTransform・canvas要素には依存しない（スクリーン座標取得関数のみ注入される）。
+ * 使う側は`InputTracker`・`wiring/ItemListRowDrag`・`wiring/SidePanelWiring`の3つで、依存はそれらから本クラスへの一方向。
+ * `SidePanelWiring`（右のパネルの列の境目のドラッグ）はクライアント座標・閾値0で使う。
+ * `window`の購読に依存するため、自動テストは置かない。
  */
 export class DragTracker {
     /**
@@ -246,6 +249,8 @@ export class DragTracker {
      * windowのblurイベントのハンドラ（タブ切替・ウィンドウ非アクティブ化）。
      * mouseupを取りこぼしてもセッションが残らないよう、セッション中であればcancel()で中断する
      * （blur後にclickは来ないため、click抑止フラグもcancel()内で解除される）。
+     * Windowsで`Ctrl`+`Esc`・`Alt`+`Esc`・`Ctrl`+`Shift`+`Esc`をOSが先に使い、ページにkeydownが届かない場合も、
+     * ウィンドウのフォーカスが外れてこの経路で中断され、`onCancel`で呼び出し側が操作を取りやめる（引き始めの形へ戻す）。
      */
     #handleWindowBlur() {
         this.cancel();

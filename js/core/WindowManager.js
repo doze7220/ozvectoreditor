@@ -1,12 +1,21 @@
 /**
- * 責務: `.float-window`要素群の「ドラッグ移動」「アクティブ最前面化」「子要素からの
- * イベント伝播遮断」を一元的に管理する。図形データ・選択状態・操作モードなど
+ * 責務: `.float-window`要素群（`?dev`の確認用ウィンドウ`#window-dev-panel`だけ）の「ドラッグ移動」
+ * 「アクティブ最前面化」「子要素からのイベント伝播遮断」を一元的に管理する。
  * VectorModel/InputTrackerが持つ状態には一切関与しない（DOM操作専任）。
  */
 
+/**
+ * `.float-window`要素のドラッグ移動・最前面化・イベント遮断を管理するクラス。
+ * 管理するのは`.float-window`要素だけで、上端の2行（`#toolbar`）・ステータスバー・定規・左のツールバー（`#left-toolbar`）・
+ * 右のパネルの列（`#side-panel-column`）は`.float-window`ではないので管理の対象外（ドラッグ移動・最前面化・イベント遮断をしない）。
+ * それらとの重なりは`z-index`で決まり、フロートウィンドウ（10以上）はそれらの上へ動かせる。
+ * 位置・表示状態は保存しない。動かせる範囲の制限もない。
+ */
 export class WindowManager {
     /**
      * @type {number} 最前面化のためのz-index採番カウンタ。mousedownの度に++してから書き込む。
+     * 初期値は10。`index.html`の`.toolbar.is-menu-open`の`z-index`（1000000）は、この採番が届かない値として決めてある
+     * （メニューを開いている間、上端の2行・プルダウン・覆いが`?dev`のウィンドウより手前に出る）。
      * @private
      */
     #currentMaxZIndex;
@@ -49,6 +58,8 @@ export class WindowManager {
      * （マウスがウィンドウ外に外れても追従・解除が継続するようにするため）。
      * mouseupの取りこぼしに備え、windowの`blur`でもドラッグを解除する。
      * 動的に後から追加される`.float-window`の再検知（MutationObserver等）は行わない。
+     * `hidden`で静的に置いたウィンドウ（`#window-dev-panel`。`?dev`のとき`main.js`が表示する）も起動時に配線される。
+     * ドラッグ移動は表示中に位置を取得するので、表示に切り替えた後も働く。
      */
     constructor() {
         this.#currentMaxZIndex = 10;
