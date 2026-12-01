@@ -46,11 +46,14 @@ const ELLIPSE_TYPES = Object.freeze(['circle', 'arc']);
  * `[2]`＝上端制御点、`[3]`＝開始角制御点、`[4]`＝終了角制御点。開始角・終了角は`type`から決まり、図形データには保存しない。
  * 形は`u = points[1] − points[0]`・`w = points[2] − points[0]`を共役な半径として読み（輪郭＝中心＋`u`·cos t − `w`·sin t）、
  * 傾いた楕円・楕円の弧・上下に裏返った弧を表せる（今の約束の位置では`u`が横向き・`w`が上向きで、縦横に沿った楕円）。
+ * 頂点のハンドル（`hitTestHandle`・`getVertexHandleNames`）も半径のハンドルも持たないため、弧自身の端のハンドルをドラッグして吸い付ける・結合する操作は無い。
  * 共通メソッド契約（20メソッド：draw・drawHover・hitTest・hitTestHandle・setVertex・translate・
  * updateDraftEnd・getVertexIndexForHandle・intersectsRect・toJSON・static fromJSON・toDrawElement・isFillable・hitTestFill・drawOutline・getHandlePosition・getVertexHandleNames・createTransformed・appendOutline・isInsideOutline）を自律実装する。座標はすべてワールド座標。
  */
 export class Ellipse {
     /**
+     * 中心`(x1, y1)`と終点`(x2, y2)`から5つの頂点を約束の位置に作る。半径は`rx = |x2 − x1|`・`ry = |y2 − y1|`の絶対値で、
+     * `points[1]`は中心の右（`x1 + rx`）・`points[2]`は中心の上（`y1 − ry`）に置くため、終点がどの向きにあっても同じ形になる。
      * @param {number} x1 - 中心のX座標（1回目クリック地点）
      * @param {number} y1 - 中心のY座標（1回目クリック地点）
      * @param {number} x2 - 終点のX座標（ドラッグ位置）
@@ -67,7 +70,7 @@ export class Ellipse {
         /** @type {string} 図形種別（`ShapeFactory`が受理する文字列と一致）。'circle'|'arc'で振る舞いも分岐する。 */
         this.type = shapeType;
         
-        /** @type {number} 描画開始角度（円の場合は0、弧の場合はπ固定。ctx.ellipseは時計回りのため弧はπ→2πで画面の上半分を描く） */
+        /** @type {number} 描画開始角度（円の場合は0、弧の場合はπ固定。ctx.ellipseは時計回りのため弧はπ→2πで画面の上半分を描く。上半分にするのは、弧のボタンの絵`◠`と揃えるため） */
         this.startAngle = (this.type === 'circle') ? 0 : Math.PI;
 
         /** @type {number} 描画終了角度（常に2π固定） */
@@ -105,7 +108,7 @@ export class Ellipse {
      * 塗るのは`isFillable()`が真で`fillColor`が文字列のときだけ、線を描くのは`strokeColor`が文字列のときだけ。
      * どちらも偽なら何も呼ばない。順序は`io/CodeExporter.js`の`DRAW_SOURCE`と同じ（パス → 塗り → 線）。
      * @param {CanvasRenderingContext2D} ctx - 描画対象の2Dコンテキスト
-     * @param {number} [t=0] - 将来のモーフィング機能用の予約引数（本Phaseでは未使用）
+     * @param {number} [t=0] - 使わない引数（契約の形を揃えるために受け取る。呼び出し側は渡さない）
      */
     draw(ctx, t = 0) {
         const shouldFill = this.isFillable() && typeof this.fillColor === 'string';
@@ -157,7 +160,7 @@ export class Ellipse {
      * アウトライン表示として、輪郭だけを画面上1pxの細線で描画する（共通メソッド契約の第15メソッド）。
      * 輪郭のパスは`draw`と同じ（`#readGeometry`の形を`ctx.ellipse(x, y, radiusX, radiusY, rotation, startAngle, endAngle)`へ渡す。円のみ`closePath`、弧は閉じない）。
      * 塗らず（`fill`を呼ばない）、図形のスタイル（`strokeColor`・`strokeWidth`・`fillColor`）は読まないため、線なしの図形でも描く。
-     * `draw`は変えない（`io/CodeExporter.js`の`DRAW_SOURCE`と手で揃えているため、本メソッドを別に持つ）。
+     * `draw`の描画命令は`io/CodeExporter.js`の`DRAW_SOURCE`と手で揃えるため、アウトラインは`draw`と別に本メソッドで描く。
      * @param {CanvasRenderingContext2D} ctx - 描画対象の2Dコンテキスト
      * @param {number} [viewScale=1] - 現在の表示倍率。線の太さを画面上1pxに保つために用いる（`lineWidth = 1 / viewScale`）
      * @param {string} color - 輪郭線の色（`strokeStyle`へそのまま渡す）
@@ -222,7 +225,7 @@ export class Ellipse {
      * 円・弧の形（描画に使う中心・2つの半径・傾き・開始角・終了角）を求める唯一の箇所。
      * `u = points[1] − points[0]`・`w = points[2] − points[0]`を共役な半径として読む（輪郭＝中心＋`u`·cos t − `w`·sin t、
      * `t`は`startAngle`〜`endAngle`）。`points[3]`・`[4]`は読まない。
-     * 1. 縦横に沿った枝（`uy === 0 && wx === 0`）：今の式（`radiusX = |points[1].x − xc|`・`radiusY = |points[2].y − yc|`）のまま、`rotation`は0。
+     * 1. 縦横に沿った枝（`uy === 0 && wx === 0`）：`radiusX = |points[1].x − xc|`・`radiusY = |points[2].y − yc|`、`rotation`は0。
      *    円は`this.startAngle`・`this.endAngle`。弧は`flipX = ux < 0`・`flipY = wy > 0`で範囲を取り直す（どちらも偽なら今の値そのもの）。
      * 2. 一般の枝：2×2行列`[[ux, −wx], [uy, −wy]]`を`R(φ)·diag(sx, sy)·R(θ)`に分解し、`radiusX = sx`・`radiusY = |sy|`・`rotation = φ`。
      *    弧は`sy ≥ 0`なら`[start + θ, end + θ]`、`sy < 0`（裏返った形）なら`[−(end + θ), −(start + θ)]`。
@@ -379,6 +382,7 @@ export class Ellipse {
      * 単純な座標代入を行わず、中心からの絶対距離(rx, ry)を再計算して
      * 正準位置（右端・上端）へ再配置する正規化を行う。
      * これにより、左端や下端をドラッグしても図形が反転ワープする不具合を防止する。
+     * 受けるのは0〜2のみで、3・4は何もしない。`setVertex(1)`は`y`を、`setVertex(2)`は`x`を無視する。
      * 注意：円・弧は頂点のハンドルを持たないため画面の操作からは番号が渡らない。`VectorModel.updateVertices`が種別を分けず呼ぶ契約のメソッドで、
      * テストの図形の組み立てが使うため残す。今の約束の位置（`points[1]`が中心の右の同じ高さ・`points[2]`が中心の上の同じ横位置）を前提にした式で、回した・裏返した円・弧では正しくない。
      * @param {number} vertexIndex - 更新する頂点のインデックス (0, 1, 2)
@@ -438,6 +442,8 @@ export class Ellipse {
      * `#distanceToOutline`による輪郭の折れ線までの距離が`tolerance + strokeWidth / 2`以下かで判定する。
      * 弧は角度（縦横に沿った枝は`atan2(ly, lx)`、一般の枝は媒介変数の角度`atan2(ly / ry, lx / rx)`）を`(endAngle − 2π, endAngle]`へ写し、
      * `startAngle`より小さければ範囲外（空隙）として除外する（今の約束の位置の弧では右端のatan2=0は2πとして当たる）。
+     * 回した弧（一般の枝）の範囲の端（開始・終了角ちょうどの点）は、媒介変数の角度の丸めにより当たりが不定になる。
+     * 縦横に沿った枝（今の約束の位置の弧・裏返した弧）は`atan2(ly, lx)`で軸上の端点が厳密な値になり、当たりは不定にならない。
      * @param {number} x - 判定するX座標
      * @param {number} y - 判定するY座標
      * @param {number} tolerance - 当たり判定の許容誤差
@@ -522,7 +528,7 @@ export class Ellipse {
      * 自分の輪郭を、呼び出し側が`beginPath`した今のパスへ新しいサブパスとして足す（共通メソッド契約の第19メソッド）。
      * `beginPath`は呼ばない。命令は`draw`のパスの部分（`ctx.ellipse(...)`。円のみ`closePath`、弧は閉じない）と同じ並び・同じ値だが、
      * 前のサブパスの終点とつながる直線ができないよう、`ctx.ellipse`の前に輪郭の始点（`#pointOnOutline(g, g.startAngle)`）へ`moveTo`する
-     * （`draw`は変えない）。塗り・線・スタイルは呼ばない・読まない。
+     * （`draw`の描画命令にはこの`moveTo`が無い。`draw`は`beginPath`の直後に`ctx.ellipse`を呼ぶ）。塗り・線・スタイルは呼ばない・読まない。
      * @param {CanvasRenderingContext2D} ctx - 輪郭を足す先の2Dコンテキスト
      */
     appendOutline(ctx) {
@@ -540,6 +546,7 @@ export class Ellipse {
      * 円は`hitTestFill`と同じ式（局所座標の`(lx² / rx²) + (ly² / ry²) < 1`。半径の2乗が0なら`false`）。
      * 弧は`ELLIPSE_INTERSECT_SEGMENTS`（100）分割で`startAngle`〜`endAngle`を`#pointOnOutline`で取った101点の多角形（弦で閉じる）の交差の数の偶奇で判定する。
      * スタイル・`isFillable()`は読まない。境界の上は`false`。
+     * 円の式は`hitTestFill`と重複して持つため、`hitTestFill`の式を直すときは本メソッドの式も見直すこと。
      * @param {number} x - 判定対象点のX座標（ワールド座標）
      * @param {number} y - 判定対象点のY座標（ワールド座標）
      * @returns {boolean} 輪郭の内側（境界を除く）なら`true`
@@ -568,6 +575,8 @@ export class Ellipse {
      * `intersectsRect`と同じパラメータ化（θ = g.startAngle + (g.endAngle − g.startAngle) × i / N、i = 0..N、
      * N = ELLIPSE_INTERSECT_SEGMENTS）で点を`#pointOnOutline`によりサンプリングし、隣接点を結ぶ各線分への距離の最小値を返す。
      * 弧は描画されている部分のみが対象となる。長さ0の線分は点までの距離として扱い、0除算しない。
+     * 点と線分の距離は`Math.hypot`で求める式を本メソッドが自前で持つ。`ShapeGeometry.distanceToSegment`は`Math.sqrt`で求める別の式で、
+     * 統一すると値が変わり得るため、その関数を呼ばない。
      * @param {number} x - 判定するX座標（ワールド座標）
      * @param {number} y - 判定するY座標（ワールド座標）
      * @param {EllipseGeometry} g - `#readGeometry`の結果
@@ -657,8 +666,9 @@ export class Ellipse {
      * 自身をスプライトの描画要素へ変換する（共通メソッド契約の第12メソッド。呼び出し元は`SpriteSerializer`のみ）。
      * 形（キー順もこの順。`rotation`は`ctx.ellipse`の引数の順で`radiusY`の後）:
      * `{ kind: 'ellipse', x, y, radiusX, radiusY, rotation, startAngle, endAngle, closed, strokeColor, strokeWidth, fillColor }`。
-     * `x`・`y`・`radiusX`・`radiusY`・`rotation`・`startAngle`・`endAngle`は`draw`と同じ`#readGeometry`の形（今の約束の位置では`rotation`は0で、
-     * ほかの値は従来と同じ）、`closed`は`type === 'circle'`。回した・裏返した円・弧では分解の取り方により等価な別の値になることがある。
+     * `x`・`y`・`radiusX`・`radiusY`・`rotation`・`startAngle`・`endAngle`は`draw`と同じ`#readGeometry`の形（今の約束の位置では`rotation`は0）、`closed`は`type === 'circle'`。
+     * 値を`draw`と同じ式で求めるのは、`points`の約束・角度が`type`から決まることなどの内部の約束を図形クラスの外へ出さないため。
+     * 回した・裏返した円・弧では分解の取り方により等価な別の値になることがある（書き出し直しても見た目・外枠は同じ）。
      * `strokeColor`・`strokeWidth`は検証・補完せずそのまま入れる（`strokeColor`の`null`も）。
      * `fillColor`は塗れる形（円）のときだけ図形の値、塗れない形（弧）は`null`。値はすべてプリミティブのため、戻り値と自身は状態を共有しない。
      * @returns {{kind: string, x: number, y: number, radiusX: number, radiusY: number, rotation: number, startAngle: number, endAngle: number, closed: boolean, strokeColor: string|null, strokeWidth: number, fillColor: string|null}} 新しい描画要素
@@ -741,6 +751,7 @@ export class Ellipse {
      * （回した円・弧は傾いた楕円・楕円の弧になり、弧の上下の裏返しは下半分の弧になる）。`Error`は投げない。
      * 点は約束の位置にそろえ直さない（裏返した円・弧の`points[1]`〜`[4]`は写した位置のまま。形は`#readGeometry`が読む）。種別で分岐しない。
      * `transform`の検証はしない（呼び出し側の責任）。
+     * 回した円・弧の座標と、弧の外枠の値には、回転の行列の三角関数由来の約1e-14の誤差が出る（裏返しだけの円・弧の座標には出ない）。
      * @param {import('./ShapeGeometry.js').AffineTransform} transform - 当てる変換（点`(x, y)`→`(a·x + c·y + e, b·x + d·y + f)`）
      * @returns {Ellipse} 変換を当てた新しい図形
      */

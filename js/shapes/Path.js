@@ -48,6 +48,7 @@ export const SEGMENT_KIND_BEZIER = 'bezier';
 /**
  * 曲線の区間（打った点の曲線の区間・曲がり方を持つ区間）1つを折れ線で近似するときの分割数。当たり判定・範囲選択・塗りの内側が共有する唯一の定義。
  * 使う側は`Path`自身と`PathVertexRules`（区間の上の最も近い位置の距離を`hitTest`と同じ測り方にするため）。
+ * `Curve`の分割数（`CURVE_INTERSECT_SEGMENTS`・`hitTest`の100分割）とは別の定義で、同じ値（100）でも`Curve`側と揃える関係にはない。
  * @type {number}
  */
 export const SMOOTH_SEGMENT_SAMPLE_COUNT = 100;
@@ -146,11 +147,16 @@ export function resolveSegmentControls(data) {
  * 打った点の曲線の区間の形は両端の頂点と前後の頂点から`computeSmoothSegmentControls`で決まり、制御点は作業データにも図形にも持たない（描くたび・判定するたびに求める）。
  * 曲がり方を持つ区間は引っ張る点`control1`（始点側）・`control2`（終点側）をワールド座標の絶対座標で区間に持ち、形は両端の頂点と引っ張る点の3次ベジェで決まる。
  * 引っ張る点は頂点ではない（ハンドルにならない。`getVertexHandleNames`・`hitTestHandle`は`points`だけを扱う）。
+ * 引っ張る点を絶対座標で持つ理由：書き出しの`cubic`の制御点と同じ値で読みやすい・変形で頂点と同じ変換を当てれば形も追従する・
+ * 動かす経路が`setVertex`と`translate`だけで`core/`・`edit/`に分岐を持ち込まない。
+ * 頂点数の下限は開いたパス2・閉じたパス3で、上限は無い。長さ0の区間（隣り合う頂点が同じ座標）も可。
+ * 点の本当の共有・1つの図形に輪郭を複数持たせることは無い（穴は複合パスのフォルダで作る）。
  * 曲がり方を持つ区間とのつなぎ目は常に角（隣の打った点の曲線の区間は、隣を打った点の曲線の区間として数えず仮の点を使う）。
  * 頂点を動かす（`setVertex`）と、その頂点につながる曲がり方を持つ区間の、その頂点の側の引っ張る点が同じだけついていく（反対側は動かない）。`translate`は引っ張る点もすべて動かす。
  * 区間ごとに種類を指定して作るのは、コンストラクタへ区間の指定の配列を渡す場合（`PathJoinRules`の結合・描き足し・閉じる。結果は元の区間を保つ）と`fromJSON`（`segments`を作り直す）。
  * 角の点：公開プロパティ`corners`（頂点と同じ並びの真偽値の配列）で、曲線の連なりの途中の点を、なめらかにつなぐか角を立てるかを点ごとに持つ。
  * 角が形に効くのは両側とも曲線の区間の点だけ（直線の区間との境目・開いたパスの端はもともと角）。図形データでは角の点が1つ以上あるときだけ`corners`を`segments`の直後に出す。
+ * `corners`は`toJSON`・`fromJSON`を通る操作（作業データの往復・取り消し／やり直し・コピー＆ペースト・複製・キャンバスの切り替え）で保たれる。
  * 共通メソッド契約（20メソッド：draw・drawHover・hitTest・hitTestHandle・setVertex・translate・
  * updateDraftEnd・getVertexIndexForHandle・intersectsRect・toJSON・static fromJSON・toDrawElement・isFillable・hitTestFill・drawOutline・getHandlePosition・getVertexHandleNames・createTransformed・appendOutline・isInsideOutline）を自律実装する。座標はすべてワールド座標。
  * パスは`ShapeFactory.create`の曲線のツールの描き始めでも作られる（頂点2つ・区間1つの曲線）。
@@ -187,13 +193,18 @@ export class Path {
                 { length: closed ? this.points.length : this.points.length - 1 },
                 () => ({ kind: segmentKind }),
             );
-        /** @type {boolean[]} 頂点と同じ並びの「角の点か」。常に`points`と同じ要素数（初めはすべて`false`）。角が効くのは両側とも曲線の区間の点だけ */
+        /**
+         * @type {boolean[]} 頂点と同じ並びの「角の点か」。常に`points`と同じ要素数（初めはすべて`false`）。角が効くのは両側とも曲線の区間の点だけ。
+         * 頂点のオブジェクトと別の配列のため、`setVertex`（頂点を`{ x, y }`で置き換える）・`translate`・`updateDraftEnd`では失われない。
+         * 頂点の側（`points[i].corner`）に持つと`setVertex`・頂点の写し（`x`・`y`だけを写す）で失われ、区間の側に持つと1つの点が前後2つの区間のどちらに属すかの約束と
+         * 結合での逆順の付け替えが要り、頂点の番号の並びで持つと逆順・連結のたびに付け替えが要る。頂点と同じ並びの配列なら、逆順・連結のときに頂点と一緒に並べるだけで済む。
+         */
         this.corners = this.points.map((_, i) => Array.isArray(corners) && corners[i] === true);
         /** @type {string|null} 線の色。nullは線なし */
         this.strokeColor = strokeColor;
         /** @type {number} 線の太さ */
         this.strokeWidth = strokeWidth;
-        /** @type {string|null} 塗りの色。nullは塗りなし。塗れない形でも保持する（描かないだけ） */
+        /** @type {string|null} 塗りの色。nullは塗りなし。塗れない形でも保持する（描かないだけ。パスを開く・閉じるなどをしても塗りが壊れないため） */
         this.fillColor = fillColor;
     }
 
@@ -216,7 +227,7 @@ export class Path {
 
     /**
      * パスの輪郭をCanvasのパスとして組み立てる（`draw`・`drawHover`・`drawOutline`が共有）。
-     * `beginPath` → `#traceSubpath`（輪郭の命令）。命令の並びは従来のまま変わらない。
+     * `beginPath` → `#traceSubpath`（輪郭の命令）。
      * @param {CanvasRenderingContext2D} ctx - 描画対象の2Dコンテキスト
      */
     #tracePath(ctx) {
@@ -229,7 +240,7 @@ export class Path {
      * `moveTo(points[0])` → 区間`i`ごとに終点`points[(i+1) % n]`へ、
      * 曲線の区間（打った点の曲線の区間・曲がり方を持つ区間）なら`bezierCurveTo`、直線の区間なら`lineTo` → `closed`なら`closePath`。
      * ただし閉じたパスの閉じる区間（最後の区間）が直線なら`lineTo`を呼ばず`closePath`で結ぶ。閉じる区間が曲線ならその曲線を描いてから`closePath`。
-     * 区間がすべて直線のパスの命令は`lineTo`（i=1…n-1）→`closePath`のまま。
+     * 区間がすべて直線のパスの命令は`lineTo`（i=1…n-1）→`closePath`になる。
      * @param {CanvasRenderingContext2D} ctx - 輪郭を足す先の2Dコンテキスト
      */
     #traceSubpath(ctx) {
@@ -318,7 +329,7 @@ export class Path {
      * 塗る（`isFillable()`かつ`fillColor`が文字列）・線を描く（`strokeColor`が文字列）のどちらも偽なら何も呼ばない。
      * 順序は パス → 塗り（`fillStyle`→`fill()`引数なし） → 線（`strokeStyle`→`lineWidth`→`stroke()`）。
      * @param {CanvasRenderingContext2D} ctx - 描画対象の2Dコンテキスト
-     * @param {number} [t=0] - 将来のモーフィング機能用の予約引数（未使用）
+     * @param {number} [t=0] - 使わない引数（契約の形を揃えるために受け取る。呼び出し側は渡さない）
      */
     draw(ctx, t = 0) {
         const shouldFill = this.isFillable() && typeof this.fillColor === 'string';
@@ -573,6 +584,7 @@ export class Path {
      * `bezierPath`の形（キー順もこの順）: `{ kind: 'bezierPath', points: 各頂点{x, y}, closed, segments, strokeColor, strokeWidth, fillColor }`。
      * `segments[i]`は`points[i]`→`points[(i+1) % n]`の区間で、直線は`{ kind: 'line' }`、曲線の区間は`{ kind: 'cubic', control1: {x, y}, control2: {x, y} }`
      * （3次ベジェの制御点。描画要素の区間の語は作業データの`'smooth'`とは別の`'cubic'`）。
+     * `cubic`の制御点は`#segmentControls`の結果をそのまま入れるため、角の点（`corners`）が反映される。
      * 閉じたパスでも頂点は`n`個で始点を重複させない。
      * `strokeColor`・`strokeWidth`は検証・補完せずそのまま入れる。`fillColor`は塗れる形（閉じたパス）なら図形の値、塗れない形（開いたパス）なら`null`。戻り値と自身は配列・頂点を共有しない。
      * @returns {{kind: string, points: {x: number, y: number}[], closed: boolean, segments?: Object[], strokeColor: string|null, strokeWidth: number, fillColor: string|null}} 新しい描画要素
@@ -613,7 +625,7 @@ export class Path {
      * 形（キー順もこの順）: `{ type: 'path', id, points: [{x, y}, ...], closed, segments: [{ kind }, ...], strokeColor, strokeWidth, fillColor }`。
      * `segments`の要素は`'line'`・`'smooth'`なら`{ kind }`、`'bezier'`なら`{ kind, control1: {x, y}, control2: {x, y} }`（絶対座標の引っ張る点）。
      * `fillColor`は塗れない形でも保持している値をそのまま出力する。
-     * 角の点が1つ以上あるときだけ、`segments`の直後・`strokeColor`の前に`corners`（頂点と同じ並びの真偽値の配列。新しい配列）を出す。角の点が1つもなければキーを出さない（今までと同じ）。
+     * 角の点が1つ以上あるときだけ、`segments`の直後・`strokeColor`の前に`corners`（頂点と同じ並びの真偽値の配列。新しい配列）を出す。角の点が1つもなければキーを出さない。
      * 戻り値と自身は配列・頂点・区間の要素を共有しない。`id`が`null`の場合もそのまま出力する。
      * `JSON.stringify(path)`でも本メソッドの戻り値が出力される。
      * @returns {{type: string, id: *, points: {x: number, y: number}[], closed: boolean, segments: {kind: string, control1?: {x: number, y: number}, control2?: {x: number, y: number}}[], corners?: boolean[], strokeColor: string|null, strokeWidth: number, fillColor: string|null}} 新しい図形データ

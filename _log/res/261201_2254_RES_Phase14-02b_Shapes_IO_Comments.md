@@ -245,7 +245,7 @@
         *   直す経緯（要件3）：無し。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク8: `Path`・`Ellipse`（図形クラス）（20行）
+*   [x] タスク8: `Path`・`Ellipse`（図形クラス）（20行）
     *   **対象ファイル** :
         *   `./js/shapes/Path.js` :（更新・コメントのみ。`SMOOTH_SEGMENT_SAMPLE_COUNT`、`Path` のクラス（`corners`・`fillColor` を含む）・`draw`・`#tracePath`・`#traceSubpath`・`toJSON`・`toDrawElement` の JSDoc）
         *   `./js/shapes/Ellipse.js` :（更新・コメントのみ。`Ellipse` のクラス（`startAngle` の説明を含む）・コンストラクタ・`draw`・`drawOutline`・`#readGeometry`・`hitTest`・`#distanceToOutline`・`setVertex`・`appendOutline`・`isInsideOutline`・`toDrawElement`・`createTransformed` の JSDoc）
@@ -511,7 +511,38 @@
 
 ### タスク8: `Path`・`Ellipse`（図形クラス）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/shapes/Path.js`・`js/shapes/Ellipse.js`（コメントのみ）
+    *   `12-052` → `js/shapes/Ellipse.js` `#distanceToOutline`（`distanceToSegment` が `Math.sqrt`、本メソッドが `Math.hypot` であることを `ShapeGeometry.js` で確かめた）
+    *   `12-346` → `js/shapes/Path.js` `SMOOTH_SEGMENT_SAMPLE_COUNT`（`Curve.js` の `CURVE_INTERSECT_SEGMENTS` = 100 を確かめた）
+    *   `12-645` → `js/shapes/Ellipse.js` `isInsideOutline`
+    *   `12-676` → `js/shapes/Ellipse.js` `toDrawElement`
+    *   `12-1029` → `js/shapes/Ellipse.js` `hitTest`
+    *   `12-1034` → `js/shapes/Ellipse.js` `setVertex`
+    *   `12-1038` → `js/shapes/Ellipse.js` コンストラクタの `startAngle` プロパティの JSDoc（表の移し先：`Ellipse`（`startAngle`の説明）。クラスの JSDoc には書かず、`startAngle` の説明の行に足した）
+    *   `12-1104` → `js/shapes/Path.js` `corners` プロパティの JSDoc（`setVertex` が頂点を `{ x, y }` で置き換えることを確かめた）
+    *   `15-313` → `js/shapes/Ellipse.js` `toDrawElement`
+    *   `A1-872` → `js/shapes/Ellipse.js` `Ellipse`（クラスの JSDoc。`hitTestHandle`・`getVertexHandleNames` が常に空・`null` であることを確かめた）
+    *   `A1-932` → `js/shapes/Path.js` `Path`（クラスの JSDoc）
+    *   `A2-043` → `js/shapes/Path.js` `fillColor` プロパティの JSDoc（表の移し先：`Path`（`fillColor`プロパティ）。コンストラクタ内のプロパティ）
+    *   `A2-158` → `js/shapes/Path.js` `Path`（クラスの JSDoc）
+    *   `A2-174` → `js/shapes/Path.js` `corners` プロパティの JSDoc（`12-1104` と同じ JSDoc に続けて書いた）
+    *   `A2-181` → `js/shapes/Path.js` `Path`（クラスの JSDoc。`fromJSON`・コンストラクタが頂点の重複を検証しないことを確かめた）
+    *   `A3-2526` → `js/shapes/Ellipse.js` コンストラクタ（`rx = |x2 − x1|`・`ry = |y2 − y1|` の絶対値から中心の右・上に頂点を作ることは JSDoc に無かったので説明の文を足した）
+    *   `A3-3540` → `js/shapes/Path.js` `Path`（クラスの JSDoc。取り消し・やり直し・コピー＆ペースト・複製・キャンバスの切り替えが `DocumentSerializer.serialize`/`deserialize`（`toJSON`・`fromJSON`）を通ることを `js/edit/` で確かめた）
+    *   `A3-3541` → `js/shapes/Path.js` `toDrawElement`
+    *   `A3-4110` → `js/shapes/Ellipse.js` `hitTest`（`12-1029` と同じ文）
+    *   `A3-4225` → `js/shapes/Ellipse.js` `createTransformed`（外枠の値の計算は `js/io/SpriteSerializer.js` が担うが、誤差の出どころの回転の行列の説明として本メソッドに1文で書いた）
+    *   経緯：`js/shapes/Ellipse.js` `draw`「将来のモーフィング機能用の予約引数（本Phaseでは未使用）」→「使わない引数（契約の形を揃えるために受け取る。呼び出し側は渡さない）」に直した（`js/` の `draw(` の呼び出しが引数1つであることを `Grep` で確かめた）
+    *   経緯：`js/shapes/Ellipse.js` `drawOutline`「`draw`は変えない（…ため、本メソッドを別に持つ）」→「`draw`の描画命令は`io/CodeExporter.js`の`DRAW_SOURCE`と手で揃えるため、アウトラインは`draw`と別に本メソッドで描く」に直した
+    *   経緯：`js/shapes/Ellipse.js` `#readGeometry`「今の式（…）のまま、`rotation`は0」→「`radiusX = |points[1].x − xc|`・`radiusY = |points[2].y − yc|`、`rotation`は0」に直した
+    *   経緯：`js/shapes/Ellipse.js` `appendOutline`「（`draw`は変えない）」→「（`draw`の描画命令にはこの`moveTo`が無い。`draw`は`beginPath`の直後に`ctx.ellipse`を呼ぶ）」に直した（`draw`の中身で確かめた）
+    *   経緯：`js/shapes/Ellipse.js` `toDrawElement`「ほかの値は従来と同じ」→ 消した
+    *   経緯：`js/shapes/Path.js` `#tracePath`「命令の並びは従来のまま変わらない」→ 消した
+    *   経緯：`js/shapes/Path.js` `#traceSubpath`「…→`closePath`のまま」→「…→`closePath`になる」に直した
+    *   経緯：`js/shapes/Path.js` `draw`「将来のモーフィング機能用の予約引数（未使用）」→ `Ellipse.js` と同じ「使わない引数（…）」に直した
+    *   経緯：`js/shapes/Path.js` `toJSON`「（今までと同じ）」→ 消した
+    *   確認：コード差分なし（確認コマンドの出力は空）。空行の `+`・`-` は無し。`git diff --name-only` は `js/shapes/Path.js`・`js/shapes/Ellipse.js` のみ（RES更新前）。`node --test` 4457件全件合格。`Path.js`・`Ellipse.js` に「Phase」「従来」「今まで」「将来」は残っていない。先頭の責務定義は変えていない（`Ellipse` 3行・`Path` 3行）。新しい関数・引数は無く、`@param`・`@returns` の欠けなし。
+    *   確かめた事実：`Ellipse` の `hitTestHandle`・`getHandlePosition`・`getVertexIndexForHandle` は常に `null`、`getVertexHandleNames` は空配列。`setVertex(1)` は `x` だけ、`setVertex(2)` は `y` だけを読む。`Path.setVertex` は `points[i] = { x, y }` で頂点を置き換え、`corners` は別配列のまま。`69-037` は本タスクの対象の行に入っていない（タスク9で `Curve`・`Ellipse` の `isInsideOutline` を確かめる）。
 
 ### タスク9: 小さな図形クラスと幾何・検証・吸い付き（`Curve`・`Line`・`Rect`・`ShapeGeometry`・`ShapeDataValidation`・`EndpointSnapRules`・`VertexSnapRules`）
 *   **作業内容** :
@@ -539,3 +570,5 @@
 *   タスク6：`A3-5542` は表の移し先（`planSplitAtVertices`）でなく、`12-577` と同じ事実として `pieceToPath` にだけ書いた。「結合で閉じ直す」は資料の `J` キーを、キー名でなく操作の言い方にした（キーの割り当ては `js/shapes/` の外のため）。
 
 *   タスク7：`A1-877`（引っ張る点のハンドル・区間をクリックして選ぶ仕組み・引きながらの切り替えが無いこと）はUIの有無で、担うのは `js/shapes/` の外（パレット・編集のファイル）。`planSegmentKindSwitch` には入力が選んだ点だけであることだけを書いた。後のサブフェイズへの申し送り。`12-543` の「`planVertexRemoval` の分岐」は、実コードでは `planVertexInsertion` も `type` の判定を持つので両方を挙げた（資料の記述より1つ多い）。`12-541`・`12-539` は先頭の責務定義の3行目に足した（3行に収まる）。`A3-5166` は `12-545` と同じ事実のため `planVertexInsertion` には書かなかった。目視推奨：`buildCurvedPath` の JSDoc の長さ。
+
+*   タスク8：`A3-4225` の「弧の外枠の値」を計算するのは `js/io/SpriteSerializer.js`（外枠の計算）だが、誤差の出どころは回転の行列なので `Ellipse.createTransformed` に書いた。`12-1038`（弧が上半分なのは`◠`と揃えたため）は、表の移し先どおり `startAngle` の説明の行に足した。`12-1104`・`A2-174` は同じ `corners` プロパティの JSDoc に続けて書いた。目視推奨：`Path` のクラスの JSDoc・`corners` プロパティの JSDoc の長さ。
