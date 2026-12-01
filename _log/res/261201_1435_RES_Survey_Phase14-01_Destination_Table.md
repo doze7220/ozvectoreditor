@@ -242,7 +242,7 @@
   * **調査内容**:
     * 共通の手順に従う。1056行（約5KB）は太字の小見出し・文の切れ目で分ける。「確認の状況」の記述は判定の基準（テストプレイの結果の記録は経緯）に照らす。
 
-* [ ] タスク19: 本体3章 30.線の分割と区間の削除・31.複合パス
+* [x] タスク19: 本体3章 30.線の分割と区間の削除・31.複合パス
   * **対象ファイル**:
     * `./PROJECT_ARCHITECTURE.md` 1068〜1088行 :（調査対象）→ 表 `PROJECT_ARCHITECTURE_3_l.md`（番号 `A3-5501` から）
     * 範囲が述べているソース :（先頭の責務定義・JSDocを閲覧）
@@ -834,7 +834,23 @@
 * **推測・所見**: 各項目の行き先は、実コードで確かめた事実だけを根拠にした。推測は「1052(b) の `Ctrl`+`A` 等の一覧のコマンドの列挙は `VectorModel.setSelection` の呼び出し側（`keepsCollapsed` を渡さない側）の事実であり、`setSelection` の JSDoc に書く」としたこと、「1052(f) 空のフォルダだけのコピー・切り取りは `ClipboardController.copy`・`cut` のJSDocの『フォルダの形のまま』に含まれる」と見たこと。
 
 ### タスク19: 本体3章 30.線の分割と区間の削除・31.複合パス
-（未実施）
+* **調査内容**: 本体3章 30.線の分割と区間の削除（1068〜1078行）・31.複合パス（1079〜1088行）の全21行を、行き先ごとの表にした。表のファイルは `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/PROJECT_ARCHITECTURE_3_l.md`（番号 `A3-5501`〜`A3-5651`）。項目は151件（行き先の内訳：消す:ソース 98、消す:経緯 31、移す:JSDoc 14、移す:先頭 1、保留 5、残す:3章 2）。相違は2件（A3-5561・A3-5651）。読んだソースは、`js/shapes/PathSplitRules.js`・`PathVertexRules.js`・`PathJoinRules.js`・`EndpointSnapRules.js`・`Curve.js`・`Line.js`・`ShapeGeometry.js`、`js/core/VertexTargetRules.js`・`CompoundPathRules.js`・`CompoundPathRenderer.js`・`CanvasManager.js`・`PointHitRules.js`・`GroupCommandRules.js`・`VectorModel.js`・`ItemRowRules.js`・`ItemAttributeRules.js`・`MenuItemRules.js`・`InputTracker.js`、`js/edit/PathSplitEditor.js`・`CompoundPathEditor.js`・`PathJoiner.js`・`ShapeStyleEditor.js`・`StyleEyedropper.js`・`EndpointSnapper.js`、`js/palette/OptionBarSplitGroup.js`・`ItemListPanel.js`、`js/wiring/ItemListWiring.js`・`MenuBarWiring.js`、`js/io/SpriteSerializer.js`・`CodeExporter.js`・`DocumentSerializer.js`・`DrawElementReader.js`・`FileContentReader.js`、`js/main.js`、`index.html`。統括の検査スクリプトは `OK`。
+* **事実（実コードの記述）**:
+  * 30.の流れ・手順・表示・ロックの引き継ぎ・通知の回数・依存の制約は `PathSplitEditor` のクラスJSDocに、ほぼそのまま書いてある（`消す:ソース`）。キーを割り当てない・ドラッグ中の不受理・同期は `main.js` の `// 7.17.` のコメントと `performPathSplit`・`syncOptionBarSplitGroup` のJSDocにある。
+  * `PathSplitRules` の JSDoc には、ピースを作る唯一の箇所（`buildPieces`）と引き継ぐ1本の決め方（`orderPieces`）はあるが、表Aの「図形の種類ごとの結果（点の数・本数・矩形の例）」と `smooth` の曲がり方が変わること、`collectEntries` を括らない理由は無い（`移す:JSDoc`）。
+  * `VertexTargetRules.collectVertexTargets` のJSDocには、3つの編集操作（`PathCornerEditor`・`PathVertexEditor`・`PathSplitEditor`）が共有する唯一の箇所だという決まりが書かれていない（実際に3つが import している）。
+  * 31.の用語・描く単位・塗られた所・スタイルの読み替え・当たり（穴の素通り・ロックの素通り）・書き出し（`compoundPath`・`drawCompoundPath`）・保存・開く・メニューの注入は、それぞれ `CompoundPathRules`・`PointHitRules`・`CodeExporter` の `drawCompoundPath`・`SpriteSerializer`・`DocumentSerializer`・`FileContentReader`・`ItemListWiring` のJSDocにある。
+  * 「穴」の定義・「ロックされた図形も中の図形に入る」・`CompoundPathRules` が図形から読むものと種別の分岐を持たないこと、は JSDoc・先頭の責務定義に無い。
+* **判断に迷った点**:
+  * 資料内の節への参照だけの文（1072「**表C：1本の結合**は11.」・1080「以下で単に「複合パス」と書いたときはこれ」・1086「やらないこと：1章「存在しないもの」…」）は、判定の基準のどれにも当たらず `保留`。
+  * テストについて「DOM・配線・見た目はテストを置かない」と述べる2か所（1077・1087）は、テスト全体の置き方の約束なので `残す:3章`（ほかの場所は `PROJECT_ARCHITECTURE.md:938`）。
+  * 1081「（アウトライン表示・範囲選択は図形ごとのまま）」は、範囲選択が複合パスを知らないという否定で、持ち主が決められず `保留`（「のまま」は別行の `消す:経緯`）。
+  * 1085 (f)「選択の外枠・⛶の外枠は図形ごとの太さのまま」は、持ち主が選択枠（`CanvasManager`）と全体表示の外枠（`DisplayWiring`・`SpriteSerializer`）に分かれるため `保留`（「のまま」は別行の `消す:経緯`）。
+  * 1074 の (2)・1075 (i)・(f)・(d)の後半など、ソースに一部しか無い項目は `移す:JSDoc`（要旨にはソースに無い部分だけを書いた）。
+* **推測・所見**:
+  * 事実：`OptionBarSplitGroup` の記号✂・✕ は `index.html:1038-1039` にあるが、「2行目」「仮」の記述が `index.html` にあるかは確かめていない（推測：コードそのものから読める範囲として `消す:ソース` にした）。
+  * 事実：1073「取り消し・やり直しの後は頂点の選択が外れ、図形の選択だけが戻る」は、`VectorModel.replaceAllShapes` のJSDoc(5)（頂点の選択をクリア）と `SnapshotAdapter.restore` のJSDoc（選択集合を復元する）から読めるため `消す:ソース`。
+  * 推測：1085 (c) の「その奥で囲む変えられる中の図形へ進む」は `classifyPointHit` のJSDoc「隠れた・ロックされた図形は渡されないので素通りになる」から読める帰結として `消す:ソース` にした。
 
 ### タスク20: 本体3章 32.画面の骨組み・33.メニューバー
 （未実施）
@@ -987,6 +1003,8 @@
 * **A3-4556（PROJECT_ARCHITECTURE.md:1029。ほかの場所 :382・385）**：「外枠は`ShapeExtentReader.getShapeBounds`＝線の太さを含む。`core/`は`io/`をimportできないため`wiring`が渡す」→ `ShapeExtentReader` は `js/edit/ShapeExtentReader.js` にあり、`io/` ではない。`js/wiring/ItemListWiring.js` の `#drawVisibleThumbnails` が `this.#shapeExtentReader.getShapeBounds(row.shape)` を `drawThumbnail`（`js/core/ThumbnailRenderer.js`）へ渡している。
 * **A3-5004（PROJECT_ARCHITECTURE.md:1043）**：行の項目を `{ id, kind, name, depth, ancestorIds, shape, shapeIds, groupIds, collapsed, isEmpty, visible, locked, hiddenByAncestor, lockedByAncestor, hidden }` と列挙し「末尾の5つはPhase 11-05」と書く → 実コードの `ItemRow` は `compound`（複合パスのフォルダか）も持つ（`js/core/ItemRowRules.js:11-31` の typedef）。`buildItemRows` は行に `compound: isCompoundGroup(item)` を入れる。
 * **A3-5010（PROJECT_ARCHITECTURE.md:1043）**：`resolveRowViews` が行ごとに決める項目を `{ id, kind, name, indent, collapsed, canToggle, selected, selectedInGroup, insertTarget, insertLine, hiddenMark, visible, locked, hiddenByAncestor, lockedByAncestor, hidden }` と列挙する → 実コードの `RowView` は `compound` も持つ（`js/core/ItemRowRules.js:34-53` の typedef と `resolveRowViews` の JSDoc「`compound`…行の値をそのまま渡す」）。
+* **A3-5561（PROJECT_ARCHITECTURE.md:1075）**：(h)「結合のボタンが表示倍率で変わる…`viewTransform.onChange`で同期するため見た目と`J`の結果は一致する」 → 結合のボタンは `index.html` に無く（`join` の語は SVG の画像のみ）、`main.js` に結合のボタンの同期も `viewTransform.onChange` への登録も無い。結合は `main.js:1046` の `join: performJoin`（キー`J`）と、メニュー（`js/wiring/MenuBarWiring.js:227` の `canJoin: pathJoiner.canJoin()` → `js/core/MenuItemRules.js:205`）が、メニューを開くときに `canJoin()` を照会する形。`canJoin` が表示倍率で換算した許容距離で判定することは `js/edit/PathJoiner.js:56-62` のJSDocにある。
+* **A3-5651（PROJECT_ARCHITECTURE.md:1082）**：「`edit/ShapeStyleEditor`・`StylePanelRules`・`StyleEyedropper`＝反映先・表示の対象・手本の読み替え」のうち `StylePanelRules` が読み替える部分 → 複合パスの中の図形を一番下の図形へ読み替えるのは `js/edit/ShapeStyleEditor.js:305-311` の `#styleTargets`（`resolveStyleTargets` を呼ぶ）で、`js/edit/StylePanelRules.js` に複合パスの記述・読み替えは無い（`compound`・複合パスの語が1つも無い）。`ShapeStyleEditor` の部分は A3-5615（相違なし）。
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
@@ -1055,3 +1073,9 @@
 * （タスク18）1052(h)「`?dev`の復元…自動保存の契機にならない」は、`js/edit/CanvasLibrary.js` のクラスJSDoc（契機は `historyManager.onChange` と `requestSave()`）に近い記述があるが、`?dev` の復元（`main.js` の `onImport`）に触れる文がソースに無く、置き場を決められず `保留`にした。
 * （タスク18）3章28.の1056（Phase 11-05）の「(4)CSS」は `index.html` の `<style>` のコメントと値に置き、`消す:ソース` にした。CSS はコメントが少ない（「開いた目」「閉じた目」などの1行コメントと `is-inherited` の説明のみ）ため、後の作業で `index.html` 側へ「不透明度 .4・点線」の説明を足すかを確かめること。
 * （タスク18）1064「発注者の決定」(3) と 1060・1061 の流れの記述は、今の削除の入口が `InputTracker.deleteLastLinePointOrSelection`（`KeyboardShortcuts` の `deleteSelection`）→ `deleteSelectionOrVertices` であることを前提に `消す:ソース` にした。3章18.（853〜860行付近の「発注者の決定」）側の判定と食い違わないよう、固定タスク51で「ほかの場所」を確かめること。
+* （タスク19）1072「**表C：1本の結合**は11.」・1080「以下で単に「複合パス」と書いたときはこれ」・1086「やらないこと：1章「存在しないもの」…」は、資料内の節・用語の約束への参照で `保留`（A3-5536・A3-5579・A3-5638）。1086 は `PROJECT_ARCHITECTURE.md:375`（タスク3）の判定と合わせて決める。
+* （タスク19）テストの方針「DOM部品・配線・見た目はテストを置かない」を述べる行（A3-5569・A3-5642）は `残す:3章`（ほかの場所 `PROJECT_ARCHITECTURE.md:938`）。
+* （タスク19）A3-5591（範囲選択は図形ごと）・A3-5634（選択の外枠・⛶の外枠）は持ち主が決められず `保留`（「のまま」は別行 A3-5647・A3-5648 で `消す:経緯`）。
+* （タスク19）A3-5514（`collectVertexTargets` が3つの編集操作で共有する唯一の箇所）は、2章の候補にはせず `移す:JSDoc` にした（置き場が1つしか考えられないため）。
+* （タスク19）A3-5605（`CompoundPathRules` が図形から読むものと種別の分岐を持たないこと）は `移す:先頭`。先頭の責務定義は現在2行で、足しても3行以内に収まる。
+* （タスク19）`PathJoiner` のJSDocの冒頭は「ボタン（`main.js`の`performJoin`）…」と書いているが、結合のボタンは `index.html` に無い（A3-5561 の相違に関連。範囲外のため直していない）。
