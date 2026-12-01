@@ -359,7 +359,7 @@
   * **調査内容**:
     * 共通の手順に従う。
 
-* [ ] タスク34: `13_palette.md` 後半（ツールバーの位置づけ〜SidePanelColumn.js）
+* [x] タスク34: `13_palette.md` 後半（ツールバーの位置づけ〜SidePanelColumn.js）
   * **対象ファイル**:
     * `./_doc/arch/13_palette.md` 74〜105行 :（調査対象）→ 表 `13_palette_b.md`（番号 `13-501` から）
     * 範囲が述べている `js/palette/` のファイル :（先頭・JSDocを閲覧）
@@ -1107,7 +1107,14 @@
 （未実施）
 
 ### タスク34: `13_palette.md` 後半
-（未実施）
+* **調査内容**: 表のファイルは `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/13_palette_b.md`（`./_doc/arch/13_palette.md` の74〜105行。番号 `13-501`〜`13-639`（13-634〜639は監査で足した経緯の行）。項目139件）。行き先ごとの件数：残す:3章 1／移す:先頭 3／移す:JSDoc 18／消す:経緯 36／消す:ソース 81／保留 0（残す:冒頭・1章・2章は0）。相違0件。読んだソース：`js/palette/CanvasPalette.js`・`MenuBar.js`・`ItemListPanel.js`・`SidePanelColumn.js`（先頭・JSDoc・イベントの処理部）、`js/wiring/MenuBarWiring.js`・`SidePanelWiring.js`・`ItemListWiring.js`・`ItemListRowDrag.js`（先頭と該当行）、`js/core/ItemRowRules.js`・`ItemListRules.js`・`SidePanelLayoutRules.js`・`GroupCommandRules.js`・`ItemAttributeRules.js`・`MenuItemRules.js`（該当のexport・typedef）、`index.html`（ツールバー・ステータスバー・右のパネルの列のCSSコメントとDOM）、`js/main.js`、`test/core/` と `test/palette/` のファイルの有無。
+* **事実（実コードの記述）**: `CanvasPalette` のクラスJSDocに操作・表示の規則（`textContent`のみ・`isManageLocked`・`ISSUE_MESSAGES`・ファイル選択の小窓）があり、`CanvasPaletteActions`・`CanvasLibraryState`・`FileNotice` の typedef が二重定義を述べる。`MenuBar` のクラスJSDocに構成・操作・表示、`MenuBarMenu` typedef に二重定義がある。`ItemListPanel` のクラスJSDoc・`ItemListPanelOptions`・`ItemListRowView`・`ItemListRowEntry` と各公開メソッドのJSDoc、`#finishNameEdit` の「唯一の出口」、`render` と `startNameEdit` のコードコメント（編集中の行を動かさない・`stopPropagation`の理由）に大半がある。`SidePanelColumn` の先頭・クラスJSDoc（構成・高さの決め方）・各メソッドJSDocに大半がある。`MenuBarWiring`（77行）・`SidePanelWiring`（66行）・`ItemListWiring`（115行）がそれぞれ `new MenuBar`・`new SidePanelColumn`・`new ItemListPanel` を持つ。`test/core/` に `MenuBarRules.test.js`・`MenuItemRules.test.js`・`SidePanelLayoutRules.test.js` がある。ソースに無く `移す:JSDoc` にした中身は、`blur()`・`aria-pressed`を付けない・`mousemove`・`maxlength`・確定が`isDragging()`・ロック中を見ない・`cancelNameEdit`をキャンバスの切り替えで呼ぶ、などの理由、および各クラスの「知らないこと」の持ち主のファイル名。
+* **判断に迷った点**:
+  * 74行の「ツールバーの位置づけ」「頻繁には使わない機能は右のパネルの列へパネルを足して置く」：`index.html` は先頭の責務定義を持たないため、`移す:先頭`（移し先 `index.html`）にした。別の置き場がよければ設計側で決める。
+  * 86・97・105行の「テスト：なし」：基準18に従い `消す:経緯`（確認の状況）にした。「規則にテストがある」の部分は `消す:ソース`（`test/core/*.test.js` の存在。根拠はコード）。
+  * 同じ「テスト：なし」でも `test/palette/CanvasPalette.test.js` が実在する（`CanvasPalette` は今回の範囲の前半にある。範囲外）。
+  * `ItemListPanel` の長い行（88〜93）は、`render`・イベント・名前の編集ごとに分けた。同じ内容が JSDoc とコードコメントの両方にあるものは `消す:ソース`（コード）と書いた。
+* **推測・所見**: 特になし（`PROJECT_ARCHITECTURE.md:660`（`CanvasPalette` の保存・読み込みの問題の文言）と同じ事実が78行にある可能性を、行番号の確認だけで「ほかの場所」に書いた。中身は読んでいない）。
 
 ### タスク35: `14_edit.md` 前半
 （未実施）
@@ -1336,3 +1343,8 @@
 * （タスク32）119・125行の使い手の列挙（`12-1076`・`12-1121`）は実コードと食い違う（`PathVertexRules`・`PathSplitRules` が抜けている）。使い手の一覧は資料に書かず、コードの import から読む扱いにする。
 * （タスク32）119・122・125行の「〜の唯一の箇所」（`resolveSegmentControls`・`readCornerFlags`・`copySegment`・`ACCEPTED_SEGMENT_KINDS` など）は、置き場が `Path.js` の1つしか考えられず2章の定義に当たらない。そのうえでソースに全部あるため `消す:ソース` にした。2章に挙げるかは固定タスクでの設計側の判断。同じ語が `PROJECT_ARCHITECTURE.md:379・408・411・413` にある（重なりの解決は固定タスク51）。
 * （タスク32）127行の「エンジンへの連絡票」の記述（`12-1134`）は `移す:JSDoc`（`js/io/SpriteSerializer.js` `SPRITE_FORMAT_VERSION`）にした。`js/` に「連絡票」の記述が無く、エンジンの資料への参照の約束（`残す:3章`）に当たるかは設計側が見直してよい。
+* （タスク34）74行の「ツールバーの位置づけ」「右のパネルの列へパネルを足して置く」は `index.html` に先頭の責務定義が無く、`移す:先頭` の移し先が曖昧。設計側で置き場を決める。
+* （タスク34）資料の `移す:JSDoc` 18件は、ほぼ「理由」の追記（`MenuBar`・`ItemListPanel`・`CanvasPalette`・`SidePanelColumn` のクラスJSDocと `startNameEdit`・`cancelNameEdit`・`render`・`getSelectedRowIds`）で、ソースへ移す作業は `js/palette/` に集中する。
+* （タスク34）`CanvasPalette` の資料（75行）の「作業ファイルの出力は無い」は `移す:先頭` にした。ほかの場所（`PROJECT_ARCHITECTURE.md` 3章の保存の節。660行付近）との重なりは固定タスクで確かめること。
+* （タスク34）74行「ツールバーは頻繁に使う操作（削除・結合・取り消し/やり直し等）を置く場所」（13-501）：`index.html` の `header#toolbar`（976〜）には削除・結合・取り消し・やり直しのボタンは無く、これらは `#menu-bar`（979行）の中のメニュー項目（`js/core/MenuItemRules.js` 117・118・126行の`undo`・`redo`・`delete`）である。ツールバー＝`header#toolbar`（メニューバーを含む）と読めば食い違うとまでは言えないため、相違にせず `移す:先頭` のままにした。書き直すときは「操作はメニューバーの項目」と正しく書くか、文ごと落とすかを設計側で決める。
+* （タスク34）13-526（`ISSUE_MESSAGES`・`FILE_NOTICE_MESSAGES`の唯一の定義箇所）は、文言を表示するのはこのパネルだけで置き場が1つしか考えられないため2章に当たらないとして `消す:ソース` のまま（根拠は両定数のJSDoc「対応表はこのファイルにのみ持つ」）。
