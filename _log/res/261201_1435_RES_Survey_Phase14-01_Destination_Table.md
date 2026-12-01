@@ -373,7 +373,7 @@
   * **調査内容**:
     * 共通の手順に従う。4行（依存。約5.8KB）は文の切れ目で分ける。
 
-* [ ] タスク36: `14_edit.md` 中盤（PathJoiner.js〜PathSplitEditor.js）
+* [x] タスク36: `14_edit.md` 中盤（PathJoiner.js〜PathSplitEditor.js）
   * **対象ファイル**:
     * `./_doc/arch/14_edit.md` 49〜117行 :（調査対象）→ 表 `14_edit_b.md`（番号 `14-501` から）
     * 範囲が述べている `js/edit/` のファイル :（先頭・JSDocを閲覧）
@@ -1165,7 +1165,23 @@
   * 同じ事実が3章にもある（`PROJECT_ARCHITECTURE.md` の3章19.・20.・27. など）。「ほかの場所」には、確かめられた行（589・626・628・629・882・898・1018・1029）だけを書いた。固定タスク51で漏れが無いか確かめるとよい。
 
 ### タスク36: `14_edit.md` 中盤
-（未実施）
+* **調査内容**: 表のファイルは `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/14_edit_b.md`（`./_doc/arch/14_edit.md` の49〜117行。番号 14-501〜14-773）。項目は273件。行き先ごとの件数：消す:ソース 178／消す:経緯 76／移す:JSDoc 8／移す:先頭 3／残す:1章 4／保留 4（残す:冒頭・残す:2章・残す:3章は0）。相違は4件（14-607・14-610・14-642・14-643）。範囲の空行・区切り線を除く全行（49〜117）の番号が「場所」に出ていることを、検査スクリプトで確かめて `OK`。読んだソース：`js/edit/` の PathJoiner・EndpointSnapper・StylePanelRules・ShapeStyleEditor・ShapeOrderRules・ShapeOrderEditor・ShapeAlignRules・ShapeAlignEditor・PathCornerEditor・PathVertexEditor・PathSplitEditor の全文、StyleEyedropper の import、`js/shapes/` の PathJoinRules（isDrawnLineShape・isJoinableLine・lineEndpointOf・chainOf・buildClosedPath・planJoin）・EndpointSnapRules（resolveEndpointHandle）・VertexSnapRules（先頭・isVertexSnapDrawEndShapeType）、`js/core/` の VectorModel（replaceShape・commitDraft・頂点の選択のフィールド）・CompoundPathRules（resolveStyleTargets）・ItemPlaceRules（moveItems・canMoveItems）・GroupTreeRules（isSameTree）・VertexTargetRules（collectVertexTargets）・InputTracker（constructor）、`js/wiring/` の MenuBarWiring（canJoin・canApply の収集）・ItemListRowDrag（canDrop）、`test/edit/` の該当12ファイルの先頭の責務定義。
+* **事実（実コードの記述）**:
+    * 11クラス（PathJoiner〜PathSplitEditor）は、先頭の責務定義・クラスの JSDoc（依存の制約・前提・手順・通知の回数）・各メソッドの JSDoc に、資料の公開メソッド・依存・契約・手順・前提・知らないことをほぼそのまま書いてある。資料の該当項目は `消す:ソース` にし、Phase 番号・「変えていない」「置き換えた」「足した」・テストの件数は別の `消す:経緯` の行に分けた。
+    * `ShapeStyleEditor` の依存の制約は、import が `../core/CompoundPathRules.js` の `resolveStyleTargets` と `./StylePanelRules.js` の2つ、`model` が `getCompoundPaths` も使うと書く（先頭の責務定義・クラスの JSDoc 39〜40行）。
+    * `ShapeOrderEditor` は `#resolveOrderPlan` で `canReorderSelected` を呼び、`apply` と `canApply` の両方がそれを通る（`ShapeOrderEditor.js:132`）。`ShapeOrderOperation` は `main.js:46` と `wiring/MenuBarWiring.js:13` が import している。
+    * `EndpointSnapper` の `#reflectDrawnJoin` の JSDoc には `replaceShape` の戻り値を見ないことと理由が無い（14-582 を `移す:JSDoc`）。`ShapeStyleEditor` の `COLOR_ITEMS` の JSDoc は「直前に使った値の色のキーも同じ名前」とだけ書き、項目を足すときにそろえる旨が無い。`#styleTargets` の JSDoc には一番下がロックされた複合パスを表示から外す理由が無い。`PathCornerEditor` のクラスの JSDoc にはクラス名と中身がずれる理由（`#collectTargets` を1か所で共有するため）が無い。`ShapeOrderEditor.moveTo` の JSDoc には空になったフォルダが残ることが無い。`ShapeOrderEditor` のクラスの JSDoc には表示・ロックの影響を受けないことが無い。これらは `移す:JSDoc`。ほかに `#finishPreview`（14-769）と `PathVertexEditor` のクラス（14-770）も `移す:JSDoc`。
+    * 弧1本が結合できて閉じた半月形になることは `PathJoinRules.buildClosedPath` の JSDoc（288〜293行）、結合の後の選択が結果の図形だけになることは `VectorModel.replaceShape` の `select` の既定（真）、描き込む先の扱いは `VectorModel.commitDraft`・`replaceShape` の JSDoc にある。頂点の選択が変えられる図形の組だけを持ち保存しないことは `VectorModel` の頂点の選択のフィールドの JSDoc（192〜193行）にある。
+* **判断に迷った点**:
+    * 14-618（`直前に使った値を更新するのはこのクラスだけ`）：新しく描く図形の直前に使った値の更新の持ち主を述べる文で、2章（責務の持ち主）の候補とも、`ShapeStyleEditor.applyStyle` の JSDoc（同文あり）に任せる `消す:ソース` とも決められないため `保留`。
+    * 14-729・14-751（`PathVertexEditor`・`PathSplitEditor` の「`PathCornerEditor`と同じ形の手順のクラス」）：他クラスとの類似を述べるだけで、移す・消すのどちらの定義にも当たらないため `保留`。
+    * 14-661（`ItemPlaceRules`＝`62_ItemPlaceRules.md`）：分冊への案内で、書き直し後の資料に分冊が残るか未定のため `保留`（資料の構成の文で、基準15の `残す:冒頭` に当たるかも未定）。
+    * 「呼び出し元は…」の記述：ソースのクラスの JSDoc に呼び出し元が書いてあるものは `消す:ソース`、書いていないと見ていた14-605（`ShapeStyleEditor` の `OptionBarStyleGroup` 経由のコールバック）は、`js/main.js:625-649`（コメント・注入・`syncOptionBarStyleGroup` の JSDoc）にあるので `消す:ソース` にした。
+    * 14-583・14-637・14-675の「手順の〜Editor と分けた規則」「外枠は `ShapeAlignEditor` が求めたもの」は各 Rules ファイルの先頭に無いため、別の行（14-768・14-772・14-773）に分けて `移す:先頭`。`export` の並びはコードから読めるので元の行は（コード）で `消す:ソース`。14-615の「`getEditableShapes()` へ寄せると〜戻らなくなる」は `#finishPreview` の JSDoc に無いので14-769に分け `移す:JSDoc`。14-745の「カーソルの更新を自分で行わない」は14-770に分け `PathVertexEditor` クラスの `移す:JSDoc`。14-678の「履歴・操作モードを知らず、図形種別の分岐〜持たない」は先頭に無いがコードから読めるので14-771に分け `消す:ソース`（コード）。第7引数などの並びはコードから読めるものとして `（コード）` を付けた。
+    * `core/` は `edit/` を import しない（14-555）と `edit/ → shapes/`・`edit/ → core/` の例外（14-712・14-735・14-755）は、層の向きの文なので `残す:1章` にした（ほかの場所に `PROJECT_ARCHITECTURE.md:385`）。
+* **推測・所見**:
+    * 「ほかの場所」の `PROJECT_ARCHITECTURE.md:686` ほかの行番号は、`Grep -o` で語が出る行を確かめただけで、同じ事実かどうかは本調査の範囲では中身まで読んでいない（統括の重なりの解決の段階で確かめる必要がある）。
+    * 14_edit.md の49〜117行はほとんどが `消す:ソース` になり、残すものは層の向きの4行だけになる見込み。
 
 ### タスク37: `14_edit.md` 後半
 * **調査内容**: 表のファイル `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/14_edit_c.md`（`./_doc/arch/14_edit.md` の118〜176行。番号 14-1001〜14-1154。項目154件）。行き先ごとの件数：消す:ソース 74／消す:経緯 50／移す:JSDoc 26／残す:3章 4／保留 0（移す:先頭・残す:冒頭・残す:1章・残す:2章は0）。相違0件。検査スクリプト `OK`。
@@ -1295,6 +1311,10 @@
 * **16-023（16_test.md:10）**：実物の `VectorModel` を組み合わせるテストは「計55ファイル（`test/edit/*.test.js` の51ファイルと `test/core/` の4ファイル）」 → 実物の `core/VectorModel.js` を import する `test/edit/*.test.js` は 54 ファイル（`grep -l "core/VectorModel.js" test/edit/*.test.js`）で、`test/core/` の4ファイルと合わせて 58 ファイル。
 * **16-042（16_test.md:15）**：共通モジュールの関数そのものを直接テストするのは `isPointInPolygonNonzero`・`cubicBezierPoint`・`computeSmoothSegmentControls` だけ → `test/shapes/ShapeGeometry.test.js:2-3` の責務は `isPointInPolygonNonzero`・3次ベジェの点・曲線の区間の制御点・`applyAffineTransformToPoint` を検証し、`test/shapes/ShapeGeometry.evenodd.test.js:2-3` が `isPointInPolygonEvenOdd` を検証している。
 * **16-125（16_test.md:58）**：`EYEDROPPER_TOOL_ID` が `TOOL_IDS` の3番目 → `test/core/ToolRules.test.js:22-23` は「4番目に含まれる」・`TOOL_IDS[3]` を確かめ、並びは `select, vertex, pan, eyedropper, ...SHAPE_TYPES`（同:18-20）。
+* **14-607（_doc/arch/14_edit.md:66）**：`ShapeStyleEditor` の依存の `model` は `getShapes`・`getEditableSelectedShapes`・`getNewShapeStyle`・`updateNewShapeStyle`・`updateShapeStyles` のみ → 実コードは `getCompoundPaths` も使う（`js/edit/ShapeStyleEditor.js:39〜40`・`#styleTargets` 311行。資料の69行は後でこれを足している）。
+* **14-610（_doc/arch/14_edit.md:66）**：`ShapeStyleEditor` は import が `./StylePanelRules.js` のみ → 実コードは `../core/CompoundPathRules.js` の `resolveStyleTargets` と `./StylePanelRules.js` の2つを import する（`js/edit/ShapeStyleEditor.js:5〜6`）。
+* **14-642（_doc/arch/14_edit.md:72）**：`canReorderSelected` は `ShapeOrderEditor.apply` だけが使う → 実コードは `#resolveOrderPlan` が `canReorderSelected` を呼び、`apply` と `canApply`（メニューの押せる/押せないにも使う）の両方がそれを通る（`js/edit/ShapeOrderEditor.js:124〜133`）。資料の75行は `canApply` を書いているため、72行の記述が古い。
+* **14-643（_doc/arch/14_edit.md:73）**：`ShapeOrderRules` の使う側は `ShapeOrderEditor` と `main.js`（定数のみ） → 実コードは `wiring/MenuBarWiring.js:13` も `ShapeOrderOperation` を import している（`ShapeOrderEditor.js:5` の import、`main.js:46` の import は資料のとおり）。
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
@@ -1435,3 +1455,8 @@
 * （タスク39）16_test.md の「テストできない箇所」（50・60・67 行）は、Phase ごとの一覧とテストプレイの記録として `消す:経緯` にした。テスト全体の「描画・配線はテストを置かない」という総論（235 行の範囲）は別タスクで `残す:3章` になるはずなので、後の作業では重なりを見て 3 章に1行だけ残すこと。
 * （タスク39）`消す:ソース` の行は、先頭のコメントを根拠に、ケースの細目は各テストの `it` 名・assert（コード）にあるものとして付けた。ケース名を1件ずつ照合してはいないので、後の作業で必要なら照合すること。
 * （タスク39）`移す:先頭` の3行（`test/io/CodeExporter.test.js`・`test/io/DocumentFileIO.test.js`・`test/check/SpriteCheckInspector.test.js`）は、先頭のコメントが3行以内に収まるかを移す作業で確かめること。
+* （タスク36）14-618（`直前に使った値を更新するのはこのクラスだけ`）は、2章（新しく描く図形の直前に使った値の更新の持ち主＝`ShapeStyleEditor`）の候補とも読めるため `保留`。設計側が2章に挙げるかを決める。
+* （タスク36）14-729・14-751（`PathVertexEditor`・`PathSplitEditor` を `PathCornerEditor` と同じ形のクラスとする文）は `保留`。他クラスとの類似を述べるだけで、移す・消すの定義に当たらない。設計側が資料に残すかを決める。
+* （タスク36）14-661（`62_ItemPlaceRules.md` への案内）は `保留`。理由は別：資料の構成の文で、書き直し後に分冊が残るか（`残す:冒頭` に当たるか）が決まってから扱いを決める。
+* （タスク36）14-582・14-619・14-632・14-663・14-670・14-702・14-769・14-770 の `移す:JSDoc` の8行は、移し先の JSDoc を後の作業で書き足す（`EndpointSnapper.#reflectDrawnJoin`・`COLOR_ITEMS`・`#styleTargets`・`ShapeOrderEditor` のクラス・`moveTo`・`PathCornerEditor` のクラス・`ShapeStyleEditor.#finishPreview`・`PathVertexEditor` のクラス）。`移す:先頭` の3行（14-768・14-772・14-773）は `StylePanelRules.js`・`ShapeOrderRules.js`・`ShapeAlignRules.js` の先頭に書き足す。
+* （タスク36）「ほかの場所」の `PROJECT_ARCHITECTURE.md` の行番号は語の出現行を確かめただけで、同じ事実かの確認は固定タスク51の重なりの解決で行うこと。
