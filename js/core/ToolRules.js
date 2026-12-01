@@ -2,6 +2,14 @@
  * 責務: ツール（選択・頂点の選択・キャンバス移動・スポイト・図形の種別）の識別子と、操作モード・図形種別・スポイトの待ち受けから
  * 押し込みの表示にするツールを求める規則を、状態を持たない関数として提供する。DOMに触れない。
  */
+/*
+ * 置き場所の理由: 規則は操作モード（`InputModes`の`OperationMode`）と図形種別（`ShapeFactory`の`SHAPE_TYPES`）の知識を要する。
+ * `edit/`は操作モードを知らず、`palette/`はimportを持たず、`main.js`は判定を持たず、`InputTracker`へは入れないため、`core/`に状態を持たない関数として置いた。
+ * `core/`の他の規則（`PointHitRules`）は`core/`の処理から使われるが、本ファイルは`main.js`だけから使われる。
+ *
+ * 新しいツールの足し方: ツールの識別子を`TOOL_IDS`へ足し、`index.html`へ`#tool-<識別子>`のボタンを足し、`main.js`の`toolActions`へその操作を足す。
+ * 図形のツールは`SHAPE_TYPES`から自動で`TOOL_IDS`に入り、スポイトの識別子は`EYEDROPPER_TOOL_ID`。
+ */
 import { OperationMode } from './InputModes.js';
 import { SHAPE_TYPES } from './ShapeFactory.js';
 
@@ -20,6 +28,8 @@ export const EYEDROPPER_TOOL_ID = 'eyedropper';
  * スポイトは独自の識別子`EYEDROPPER_TOOL_ID`（操作モードの値でも図形種別の値でもない）、
  * 図形のツールは図形種別の値（`SHAPE_TYPES`の各要素）と同じ。
  * ボタンのid`tool-${toolId}`は`index.html`側の約束であり、本ファイルはDOMを知らない。
+ * 図形種別に`'select'`・`'vertex'`・`'pan'`・`'eyedropper'`という名前を足さない（`TOOL_IDS`の重複はテストで検出する）。
+ * `OperationMode`の値を変えると`#tool-select`・`#tool-vertex`・`#tool-pan`と食い違う（起動時に`ToolPalette`の警告で分かる）。
  * @type {ReadonlyArray<string>}
  */
 export const TOOL_IDS = Object.freeze([OperationMode.SELECT, OperationMode.VERTEX, OperationMode.PAN, EYEDROPPER_TOOL_ID, ...SHAPE_TYPES]);
@@ -31,9 +41,9 @@ export const TOOL_IDS = Object.freeze([OperationMode.SELECT, OperationMode.VERTE
  * 引数を書き換えない。
  * @param {string} mode - 操作モード（`OperationMode`の値）
  * @param {string} shapeType - 図形種別（`SHAPE_TYPES`の要素）
- * @param {boolean} [picking=false] - スポイトの待ち受け中か。`true`のときだけスポイトを優先する（省略・偽なら従来どおり）
+ * @param {boolean} [picking=false] - スポイトの待ち受け中か。`true`のときだけスポイトを優先する（省略・偽なら`mode`・`shapeType`だけで決める）
  * @returns {string|null} `TOOL_IDS`の要素のいずれか（スポイトも含む）。未知の`mode`、または図形作成モードで`SHAPE_TYPES`外の
- *     `shapeType`のときは`null`（どのボタンも押し込みにしない）。`picking`が`true`のときは常に`EYEDROPPER_TOOL_ID`
+ *     `shapeType`のときは`null`（どのボタンも押し込みにしない。`InputTracker`は不正値を受け付けないため実際には起きない）。`picking`が`true`のときは常に`EYEDROPPER_TOOL_ID`
  */
 export function resolveActiveTool(mode, shapeType, picking = false) {
     if (picking === true) {

@@ -2,6 +2,30 @@
  * 責務: 図形種別一覧の正本（対応表）と、種別に応じたインスタンス生成・図形データからの復元の振り分けを一元的に担うFactory。
  * `core/`層で図形種別の対応づけを許容する唯一の例外。
  */
+/*
+ * 依存の制約: `shapes/`のみをimportし、`core/`内の他モジュールをimportしない（`shapes/`も本ファイル・`core/`をimportしない）。
+ * `InputTracker`・`KeyboardShortcuts`・`ToolRules`・`VectorModel`・`ItemAttributeRules`・`io/DocumentSerializer`・`main.js`が本ファイルをimportしているため、
+ * 逆向きのimportは循環importとなり、`KeyboardShortcuts`のモジュール最上位での`SHAPE_TYPES`参照が未初期化で失敗し得る。
+ * 本ファイルは`try/catch`を持たない（図形データの不正による例外の捕捉は`DocumentSerializer`）。
+ *
+ * 図形種別の追加手順:
+ *   1. 図形クラスを`shapes/`に追加する。20メソッドの契約（各図形クラスのクラスJSDocが列挙する。`hitTestFill`・`drawOutline`・`createTransformed`・`getVertexHandleNames`などを含む）を満たす。
+ *      - `hitTestFill`は塗れない形なら常に偽を返す。
+ *      - `drawOutline`の輪郭のパスは`draw`・`drawHover`と同じにし、塗らず、図形のスタイルを読まない。
+ *      - `createTransformed`は変換を当てた新しい図形を返し、自身を変えず、`id`を引き継ぐ。
+ *      - `getVertexHandleNames`は、`hitTestHandle`が返しうる名前のうち、`getVertexIndexForHandle`が頂点の番号を返し`getHandlePosition`が位置を返すものだけを返す。
+ *      - 幾何の計算（点と線分の距離・線分と矩形の交差・2次ベジェの点・多角形の内側の判定）と`fromJSON`の共通項目の検証は共通モジュールの関数を使い、図形クラスへ複製しない。
+ *      - メソッドを増減するときは、`Path`を含む5つの図形クラスのクラスJSDocも更新する。
+ *      - 契約を満たせば、`VectorModel`・`CanvasManager`・`InputTracker`・`io/`を変えずに、作成・選択・範囲選択・再編集・作業データの変換と復元に組み込める。
+ *        スプライトの出力は、`toDrawElement`の戻り値を既存の`kind`で表せない場合に限り、`io/`の`SpriteSerializer`・`CodeExporter`も変える。
+ *        あわせて、`source`の無いJSをエディタで開くための`io/DrawElementReader`の変換も要る。
+ *   2. `SHAPE_REGISTRY`へ1エントリを追加する（`label`＝種類の呼び名も決める）。
+ *   3. `index.html`の左のツールバーに`id="tool-<type>"`のボタンを手で追加する（読み込み専用の種別＝`create: null`は不要）。
+ *      忘れると、起動時に`ToolPalette`の警告が出て、その種別は左のツールバーから選べない（数字キーでは選べる）。
+ *      `ToolRules`の`TOOL_IDS`は`SHAPE_TYPES`から導出されるため、`ToolRules`は変えない。
+ *   4. テストを足す: `test/shapes/<クラス名>.test.js`へ当たり判定（`hitTestFill`を含む）と`fromJSON`のエラー文、`test/io/DocumentSerializer.roundtrip.test.js`へ往復のケース、
+ *      `test/io/SpriteSerializer.test.js`・`test/io/CodeExporter.test.js`へスプライトのケース。
+ */
 import { Line } from '../shapes/Line.js';
 import { Curve } from '../shapes/Curve.js';
 import { Rect } from '../shapes/Rect.js';
@@ -25,8 +49,11 @@ import { Path, SEGMENT_KIND_SMOOTH } from '../shapes/Path.js';
  * 図形種別の対応表（図形種別一覧の正本）。
  * 並び順＝ツールパレットの図形のボタン順＝数字キー（1〜）の割り当て順（KeyboardShortcutsがこの並びを前提とする）。
  * curveのcreateは曲線のパス（Path）を作るため、createの戻り値のtypeはcurveでは種別と一致しない。
+ * curveのcreateをPathにした置き場所の理由：`ShapeFactory.create`の`js/`内の呼び出し元は`VectorModel.startDraft`だけで、ツールと作成途中の図形の対応づけをこの対応表（`core/`で唯一許された対応づけ）に閉じれば、`VectorModel`・`InputTracker`に図形種別の比較や配線を足さずに済む。
+ * 足す区間の種類は作成途中のパスの区間が持つ。
  * この並びの意味はcreateがnullでないエントリについてのもの。createがnullの読み込み専用のエントリ（path）は末尾に置き、ツールパレットのボタンは不要。
- * 作成できる図形種別を追加する際は、ここへ1エントリ（`label`＝種類の呼び名も決めること）を追加し、index.htmlのツールパレットに`#tool-${type}`のボタンを用意する（`ToolRules`の`TOOL_IDS`は`SHAPE_TYPES`から導出されるため変更不要）。
+ * 並びを変えるときは、`index.html`の左のツールバーのボタン順と各ボタンの`title`（ショートカット併記）も手動で揃える。
+ * 図形種別を追加する手順は、ファイル先頭の「図形種別の追加手順」を参照。
  * @type {ReadonlyArray<Readonly<ShapeRegistryEntry>>}
  */
 const SHAPE_REGISTRY = Object.freeze([

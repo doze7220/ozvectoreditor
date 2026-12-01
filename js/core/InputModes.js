@@ -2,6 +2,11 @@
  * 責務：入力の状態（InputState）と操作モード（OperationMode）の値の定義だけを持つ。
  * import・DOM・判定を持たない。
  */
+/*
+ * 置き場所の理由: 値だけを使う側（`ToolRules`・`KeyboardShortcuts`・`CursorShapeRules`）が、`DragTracker`・DOMに依存する`InputTracker.js`をimportしないで済むよう、値を本ファイルに置く。
+ * `CursorShapeRules`は両方の値を使うため、`CursorShapeRules`から`InputTracker`へのimportを避ける理由もある。
+ * 本ファイルはimportもDOMも持たない値の定義のため、`node --test`でimportできる（最上位でDOMに触れる変更をするとテストが壊れる）。
+ */
 
 /**
  * InputTrackerが取りうる内部状態。
@@ -12,6 +17,8 @@
  * MARQUEE_SELECTING: 範囲選択を押下・ドラッグ中（閾値以前を含む）。
  * SCALING_SELECTION: 選択モードで外枠のハンドルを押下・ドラッグし、選んでいる図形をまとめて拡大縮小している状態（閾値以前を含む）。
  * ROTATING_SELECTION: 選択モードで外枠の角の外側の回転の範囲を押下・ドラッグし、選んでいる図形をまとめて回転している状態（閾値以前を含む）。
+ * 拡大縮小・回転をDRAGGING_HANDLEに載せない理由：頂点のハンドルの扱い（端点への吸い付き・'move'のカーソル・頂点の押下時の位置の記憶）と混ざるため。
+ * 回転をSCALING_SELECTIONの控えを広げずに別の状態にした理由：カーソルの判定（引いているハンドル名で向きの形を返す）・倍率の計算と混ざるため。
  * @readonly
  * @enum {string}
  */
@@ -27,6 +34,8 @@ export const InputState = {
 
 /**
  * `Esc`で中断して引き始めの形に戻すドラッグの入力状態の一覧（値の定義。判定は`InputTracker.isScalingSelection()`が行う）。
+ * 一覧を値として本ファイルに置くのは、対象の状態の一覧だけをここに置いてテストで確かめられるようにするため。
+ * 中断できるドラッグの状態を足すときは、ここへ1エントリを足す。
  * @type {ReadonlyArray<string>}
  */
 export const CANCELABLE_DRAG_STATES = Object.freeze([InputState.SCALING_SELECTION, InputState.ROTATING_SELECTION]);
@@ -37,6 +46,7 @@ export const CANCELABLE_DRAG_STATES = Object.freeze([InputState.SCALING_SELECTIO
  * CREATE: 図形作成モード（currentShapeTypeの図形を新規作成）。
  * PAN: キャンバス移動モード（左ドラッグでパン）。
  * VERTEX: 頂点の選択モード（選択中の図形の頂点を選んで動かす）。
+ * 頂点の選択モードでも、選択集合に対して働く操作（コピー・複製・結合・重なり順・スタイルの変更）は働く。
  * モードを追加する際は、ここへ1エントリを追加する（InputTracker.setMode()のバリデーションは本定義の値を正とする）。
  * @readonly
  * @enum {string}

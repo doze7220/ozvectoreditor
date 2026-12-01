@@ -282,7 +282,7 @@
         *   直す経緯（要件3）：なし。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク11: 図形種別・ツール・入力の状態（`ShapeFactory`・`ToolRules`・`InputModes`）（23行）
+*   [x] タスク11: 図形種別・ツール・入力の状態（`ShapeFactory`・`ToolRules`・`InputModes`）（23行）
     *   **対象ファイル** :
         *   `./js/core/ShapeFactory.js` :（更新・コメントのみ）
         *   `./js/core/ToolRules.js` :（更新・コメントのみ）
@@ -798,7 +798,31 @@
 
 ### タスク11: 図形種別・ツール・入力の状態（`ShapeFactory`・`ToolRules`・`InputModes`）
 *   **作業内容** :
-    *   (未記入)
+    *   `02-770` → `js/core/ToolRules.js` 先頭（先頭の責務定義とは別のコメントブロック）
+    *   `06-253` → `js/core/InputModes.js` `InputState`
+    *   `06-303` → `js/core/InputModes.js` `InputState`
+    *   `10-018` → `js/core/ShapeFactory.js` `SHAPE_REGISTRY`
+    *   `10-021` → `js/core/ShapeFactory.js` `SHAPE_REGISTRY`
+    *   `10-024` → `js/core/ShapeFactory.js` 先頭（責務定義とは別のコメントブロック。3行以内に収まらないため）
+    *   `10-026` → `js/core/ShapeFactory.js` 先頭（同上。`SHAPE_REGISTRY` にあった追加の一文は先頭を指す文に置き換え）
+    *   `12-655` → `js/core/ShapeFactory.js` 先頭（同上）
+    *   `12-656` → `js/core/ShapeFactory.js` 先頭（同上）
+    *   `12-657` → `js/core/ShapeFactory.js` 先頭（同上）
+    *   `12-658` → `js/core/ShapeFactory.js` 先頭（同上）
+    *   `12-660` → `js/core/ShapeFactory.js` 先頭（同上）
+    *   `12-667` → `js/core/ShapeFactory.js` 先頭（同上）
+    *   `12-699` → `js/core/ShapeFactory.js` 先頭（同上。実コードに `try/catch` は無いことを確認）
+    *   `19-006` → `js/core/ToolRules.js` `TOOL_IDS`
+    *   `19-009` → `js/core/ToolRules.js` `resolveActiveTool`
+    *   `19-012` → `js/core/InputModes.js` 先頭（責務定義とは別のコメントブロック）
+    *   `19-015` → `js/core/ToolRules.js` 先頭（`02-770` と同じブロック）
+    *   `32-009` → `js/core/InputModes.js` `CANCELABLE_DRAG_STATES`
+    *   `32-012` → `js/core/InputModes.js` `CANCELABLE_DRAG_STATES`
+    *   `32-022` → `js/core/InputModes.js` 先頭（`19-012` と同じブロック）
+    *   `A3-4031` → `js/core/InputModes.js` `InputState`（`06-303` と同じ文）
+    *   `A3-2691` → `js/core/InputModes.js` `OperationMode`
+    *   経緯：`js/core/ToolRules.js` `resolveActiveTool`「省略・偽なら従来どおり」→「省略・偽なら`mode`・`shapeType`だけで決める」に直した
+    *   確認：要件4の確認コマンドの出力は空。`git diff --name-only` は3ファイル（と本RES）。`node --test` は 4457 件全件合格。
 
 ### タスク12: 表示の状態・スナップ・小さな規則（`DisplayState`・`UnitSnapSettings`・`UnitSnapRules`・`GridSpacingRules`・`ViewFitRules`・`StatusReadoutRules`）
 *   **作業内容** :
