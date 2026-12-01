@@ -464,7 +464,7 @@
   * **調査内容**:
     * 共通の手順に従う。
 
-* [ ] タスク49: `61_ItemRowRules.md`〜`68_VertexDragRules.md`
+* [x] タスク49: `61_ItemRowRules.md`〜`68_VertexDragRules.md`
   * **対象ファイル**（各ファイルの全行が調査対象。表はファイルごとに同名で作り、番号は各ファイル `<分冊の番号>-001` から）:
     * `./_doc/arch/61_ItemRowRules.md`（全14行）・`62_ItemPlaceRules.md`（全12行）・`63_ItemStateRules.md`（全13行）・`64_RemovalRules.md`（全12行）・`65_SoloVisibilityRules.md`（全17行）・`66_VertexEditRules.md`（全10行）・`67_VertexTargetRules.md`（全8行）・`68_VertexDragRules.md`（全9行）
     * 各分冊と同名の `js/core/` のファイルと、各分冊が述べているファイル :（先頭・JSDocを閲覧）
@@ -1381,7 +1381,44 @@
     * 「置き場所の理由」の文のうち、ファイルの責務（状態を持たない・DOMに触れない）で言い切れる部分は `消す:ソース` に、それを超える理由（なぜそのファイルを分けたか）は `移す:先頭` にした。先頭は3行以内のため、後の作業で収まらなければJSDocへ回す必要がある（54-023、55-023、56-025、57-028、59-004）。
 
 ### タスク49: `61_ItemRowRules.md`〜`68_VertexDragRules.md`
-（未実施）
+* **調査内容**: 表のファイルは8つ（置き場 `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/`）。各ファイルの範囲の空行・囲み線を除く全行が「場所」に出ていることを check.mjs で確かめ、すべて OK。
+  * `61_ItemRowRules.md`（1〜14行。項目50件）：消す:ソース 27／消す:経緯 16／移す:JSDoc 4／移す:先頭 3
+  * `62_ItemPlaceRules.md`（1〜12行。項目31件）：残す:1章 1／残す:2章 1／消す:ソース 19／消す:経緯 8／移す:先頭 2
+  * `63_ItemStateRules.md`（1〜13行。項目28件）：残す:2章 2／消す:ソース 17／消す:経緯 3／移す:JSDoc 4／移す:先頭 2。相違1件（63-016）
+  * `64_RemovalRules.md`（1〜12行。項目22件）：消す:ソース 14／消す:経緯 4／移す:JSDoc 2／移す:先頭 2
+  * `65_SoloVisibilityRules.md`（1〜17行。項目26件）：消す:ソース 19／消す:経緯 3／移す:JSDoc 2／移す:先頭 2
+  * `66_VertexEditRules.md`（1〜10行。項目17件）：消す:ソース 11／消す:経緯 4／移す:先頭 2
+  * `67_VertexTargetRules.md`（1〜8行。項目13件）：消す:ソース 8／消す:経緯 3／移す:JSDoc 1／移す:先頭 1
+  * `68_VertexDragRules.md`（1〜9行。項目14件）：消す:ソース 9／消す:経緯 4／移す:先頭 1
+  * 合計201件（残す:冒頭 0・1章 1・2章 3・3章 0、移す:先頭 15、移す:JSDoc 13、消す:経緯 45、消す:ソース 124、保留 0）。相違は1件。
+  * 読んだソース：`js/core/` の ItemRowRules・ItemPlaceRules・ItemStateRules・RemovalRules・SoloVisibilityRules・VertexEditRules・VertexTargetRules・VertexDragRules（先頭の責務定義・JSDoc・必要な処理）、InsertTargetRules・ItemListRules（resolveRowHover・isListLocked）・CompoundPathRules（先頭・isCompoundGroup・listCompoundPaths）・PointHitRules（classifyPointHitのJSDoc）・InputTracker（先頭・公開メソッド・`#applyLeftDragUpdate`のJSDoc）・VectorModel（setItemStates・hasRemovableSelection ほか）、`js/edit/` の ItemStateEditor・ClipboardController・GroupEditor・PathSplitEditor・PathCornerEditor（`#collectTargets`）、`js/wiring/ItemListWiring.js`、`js/palette/ItemListPanel.js`、`js/io/SpriteSerializer.js`（import）、`test/core/` の8つのテストの先頭とテスト名。
+* **事実（実コードの記述）**:
+  * 8つの規則の先頭の責務定義・公開関数・typedef のJSDocに、責務・戻り値・引数の扱い・import の列・「受け継ぐ計算はここだけ」「唯一の判定箇所」（`canMoveItems`）・アンカーをそのまま渡す理由（`buildVertexDragUpdates`）が書かれている。これらは `消す:ソース` にした。
+  * `ItemStateEditor` のクラスのJSDocに、記憶は保存せず履歴の対象にもせず、取り消し・やり直しで変わらず、忘れるのは `forgetSolo()` だけと書かれている（65:14）。`toggleSolo` のJSDocに「変えるものが無いときは何もせず記憶も変えず false」とある。
+  * `InputTracker` のクラスのJSDocと `deleteSelectionOrVertices`・`canDeleteSelectionOrVertices`・`deleteSelection` のJSDocに、`VertexEditRules` の呼び方（66:7・66:9）と `VertexDragRules` の使い方（68:6・68:7）が書かれている。
+  * `PointHitRules.classifyPointHit` のJSDocに、`shapes` は `model.getEditableShapes()` の戻り値（隠れてもロックされてもいない図形だけ）とある（63:12）。
+  * `ItemStateRules` の先頭・各JSDocには、`ItemListRules.isListLocked` と区別する注意・当たり用の別の照会を作らない決まり・「一覧からは選べる」・ロックされた図形も複合パスの中の図形に入ること（`listCompoundPaths` のJSDocは「隠れていない」だけ）が無いので `移す:JSDoc` にした。
+  * `resolveRowIndent` のJSDocは字下げ（1段12px・6段で頭打ち）だけで、名前の幅の見積もりが無い（61:4）。`buildItemRows` のJSDocに計算量の記述が無い（61:3）。`resolveRowHover`・`ItemListWiring` の `queryExists`（`getShapes` で図形だけを見る）のJSDocに、フォルダのidで `clear` になることが無い（61:8）。
+  * `resolveSoloToggle` のJSDocは概要だけで、「何も変わらない」条件と例（65:16）が無い。
+  * `resolveDuplicatePlace` のJSDocに、変えられないまとまりがロックしたフォルダの中にあるときの理由が無い（64:10）。`ClipboardController.cut` のJSDocに「自分のコピー」の範囲が無い。
+  * `collectVertexTargets` のJSDocに、3つの編集操作が同じ手順の写しを作らない決まりが無い（67:6）。
+  * `InsertTargetRules.InsertTarget` のtypedefに「`'below'` にはならない」とある（62:3）。`ListDragRules` だけが `PLACE_KIND.BELOW` を使う（コード）。
+* **判断に迷った点**:
+  * 各分冊の「使う側」の行（呼び出し元の列挙）：呼び出し元のimport（コード）から読める事実なので `消す:ソース`（コード）にした。ただし `ItemStateRules` の使う側は、`wiring/ItemListWiring.js` が `collectEditableIds` を import しているのに資料に無い（63:10 を相違にした）。
+  * 各分冊の「置き場所の理由」・「知らないこと」のうち先頭に無い分：先頭の責務定義へ寄せる既存の運用に合わせて `移す:先頭`（そのファイル）にした。先頭の責務定義は3行以内なので、移すときに収まらなければ設計側でJSDocへ振り直す判断が要る。
+  * 「テスト：`test/core/X.test.js`（N件。…）」の行：テストの観点はテスト名（コード）にあるので `消す:ソース`、件数・Phase別の増減は `消す:経緯` に分けた（基準18）。
+  * 62:10「`edit/ → core/` の例外に `GroupEditor`・`ShapeOrderEditor` が加わる」：例外のファイル名なので `残す:1章`（本体385行にも同じ列挙がある）。「加わる」は変更の言い回しなので、別の `消す:経緯` の行（62-031）に分けた。
+  * 2章（責務の持ち主）の3件の判定をそろえた（基準2の定義：1か所に置かないと壊れる概念か・使い手が複数のファイルにあるか）。いずれも「この判定・この値の読み取りは1か所だけ」という約束で、使い手が複数のファイルにある（`ItemStateRules` の使い手は `VectorModel`・`ItemRowRules`・`RemovalRules`・`SoloVisibilityRules`・`ItemStateEditor`・`SpriteSerializer`・`CompoundPathRules`・`ItemListWiring`。`canMoveItems` の使い手は `ItemListWiring` の `canDrop` と `moveItems`）ので、JSDoc に同じ文があっても `残す:2章` にした。
+    * 63:8「`visible`・`locked` の値を読むのはここだけ」（63-012）：`残す:2章`（持ち主 `listItemStates`。本体378・400行と同じ事実）。
+    * 63:4「上のフォルダから受け継ぐ計算と「変えられるか」の判定はここだけ」（63-006から分けて63-028）：`残す:2章`（持ち主 `listItemStates`。`listItemStates` のJSDocにも同じ文がある）。63-006の残り（前順・`ItemState` の形）は `消す:ソース`。
+    * 62:6「自分の中・自分の中のフォルダの中へは入れられない」の唯一の判定箇所（62-012）：`残す:2章`（持ち主 `canMoveItems`。JSDocにも同じ文がある）。
+  * 66:9 の「頂点の選択で `Delete` を押したときに点でなく図形を消す振り分けへ戻す場合は…を見る」（66-015）：`deleteSelectionOrVertices` のJSDocにこの案内は無く、今の事実ではなく将来の手順の案内なので `消す:経緯`にした。
+  * 64:10 の「今の `#pickSelection()`＝…のまま」（64-015）：「選んでいるまとまり」と `resolveRemoval` を使わない点（コード）は `消す:ソース`、「今の」「のまま」は64-022（`消す:経緯`）に分けた。
+  * 65:16 の「取り消し1回で戻る」（65-026）：`resolveSoloToggle` のJSDocに無いので `移す:JSDoc`（65-021と同じ移し先）に分けた。「その行だけにした後に描いた図形は兄弟でもみなさない」は `isSoloDisplay` のJSDoc「その後に増えた行を見ない」にあるので65-022（`消す:ソース`）に残した。
+  * 61:3 の `ItemRow`・61:5 の `RowView` の各フィールドの説明は typedef に同じ内容があるので `消す:ソース`にした。
+* **推測・所見**:
+  * 61:4 の名前の幅の見積もり（約50px・約42px）は、`index.html` のCSSの値から計算したと資料にあるが、CSSの値と合うかは確かめていない（`移す:JSDoc` の行の要旨は資料の記述のまま）。移す作業の時点で、CSSの現在の値と照らして直す必要がある。
+  * 61:12「重さ」の行は、`ItemListWiring` の `#requestSync` の「通知のたびに行を組み立てない」・`ItemListPanel` の `render` の「差分だけをDOMへ反映する」・サムネイルの描画のJSDoc（フォルダの行は `shape` が `null` で飛ばす）が同じ内容を述べていると読んで `消す:ソース` にした。「行の組み立ては1回」は `sync` の呼び出しから読んだ推測を含む。
 
 ### タスク50: `69_CompoundPathRules.md`〜`75_MenuBarWiring.md`
 * **調査内容**: 表のファイル7つを `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/` に作成した（資料の全行を載せた。検査スクリプトは7つとも `OK`）。
@@ -1501,6 +1538,7 @@
 * **57-005（`57_GroupTreeRules.md:3`）**：「種類で分ける式の唯一の箇所」（`itemIdOf` の1か所だけ） → アイテムのidを種類で分ける同じ式が `itemIdOf` を使わずに2か所ある：`js/core/VectorModel.js:977`（`replaceAllShapes`、`item.kind === ITEM_KIND.GROUP ? item.id : item.shape.id`）・`js/core/ItemAttributeRules.js:136`（`applyItemRename`）。
 * **36-014（36_DisplayWiring.md:5）**：「`core/ViewTransform`（`MIN_SCALE`・`MAX_SCALE`）」を import すると書く → 実コードは `js/wiring/DisplayWiring.js:10` で クラス `ViewTransform` を import し、`js/wiring/DisplayWiring.js:196` で `ViewTransform.MIN_SCALE`・`ViewTransform.MAX_SCALE` を静的メンバーとして参照する（`MIN_SCALE`・`MAX_SCALE` という名前の import は無い。`js/core/ViewTransform.js:22`）。
 * **49-004（49_ListSelectionRules.md:2）**：`rowIds` は「行の図形idの並び」 → `js/core/ListSelectionRules.js:23` の JSDoc は `rowIds` を「行のid（図形またはフォルダ）の並び」とし、`resolveRowClickSelection`（`:85`）が行のidの並び（図形の行とフォルダの行）を渡して呼ぶ。
+* **63-016（63_ItemStateRules.md:10）**：使う側の列挙に `core/VectorModel`・`core/ItemRowRules`・`core/RemovalRules`・`core/SoloVisibilityRules`・`edit/ItemStateEditor`・`io/SpriteSerializer`・`core/CompoundPathRules` だけを挙げている → `js/wiring/ItemListWiring.js:25`（`import { collectEditableIds }`。415行で使う）も `ItemStateRules` の `collectEditableIds` を import している（列挙に無い）。
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
@@ -1676,3 +1714,9 @@
 * （タスク47）48（`ItemListRules.md`）の `isListLocked` の「渡すのは `canvasFileOperations.getState()`…この `busy` はファイル操作の処理中も真」は、`js/edit/CanvasFileOperations.js` の `getState()` の戻り値の typedef（`busy`）の JSDoc に同じことがあるので `消す:ソース` にした。
 * （タスク47）48・53 で `消す:ソース` の根拠にした `js/wiring/ItemListWiring.js` の `constructor`・`#handleRowClick`・`sync` のコメント（例：「切り替えの後は修飾キーによらず、ふつうのクリックとして選ぶ」「表示を先に今の選択へそろえ…」「切り替え（setMode）がホバーを消すため、その行のホバーを当て直す」）を、ソースを書き直す作業で消さないこと。
 * （タスク47）48 の `resolveRowHover` の `record` の理由は、`ROW_HOVER_ACTION` の JSDoc へ移す（`resolveRowHover` の JSDoc にも書いてよい）。
+* （タスク49）61〜68の分冊の「置き場所の理由」・「知らないこと」のうち先頭の責務定義に無い分を `移す:先頭` にした行（61-044・61-047、62-025 など）は、先頭が3行以内の制約に収まらない場合に、移す作業でJSDoc（クラス・主な関数）へ振り直す必要がある。
+* （タスク49）61-012（61_ItemRowRules.md:4「名前の幅の見積もり」）は `index.html` のCSSの値からの計算で、CSSが変わると古くなる。移す前に現在のCSSの値で確かめる。
+* （タスク49）62-012・63-006の分け（63-028）・63-012は `残す:2章`（`canMoveItems`・`listItemStates`が持ち主）。JSDocにも同じ文があるので、重なりの解決（タスク51）で本体770行・400行・378行と組にして、2章の一覧に載せるか選ぶ。
+* （タスク49）62-024（62_ItemPlaceRules.md:10「`edit/ → core/` の例外に…が加わる」）は `残す:1章`（「加わる」は62-031に分けた）。重なりの解決（タスク51）で本体385行（A1-1209 付近の `edit/ → core/` の列挙）と組にして選ぶ。
+* （タスク49）63-012（63_ItemStateRules.md:8「`visible`・`locked` の値を読むのはここだけ」）は `残す:2章`。本体378行の行（A1-1040）と同じ事実で、重なりの解決の対象。
+* （タスク49）65:16（注意）の長い例は `移す:JSDoc`（`resolveSoloToggle`）にした。移すときに例を短くするかどうかは設計側で決める。
