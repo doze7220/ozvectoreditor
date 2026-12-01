@@ -1,6 +1,7 @@
 /**
  * 責務：アイテムの表示・ロックの規則（自分の値・上のフォルダから受け継ぐ計算・変えられるかの判定・値を変えた入れ子の計算）。
  * 状態を持たず、DOMにも触れない。importするのは ItemTreeRules・GroupTreeRules のみ。図形は id だけを読む。
+ * VectorModel・図形クラス・図形種別・選択・折りたたみ・描き込む先・操作モード・履歴を知らない。
  */
 import { ITEM_KIND } from './ItemTreeRules.js';
 import { itemIdOf } from './GroupTreeRules.js';
@@ -31,6 +32,9 @@ import { itemIdOf } from './GroupTreeRules.js';
 /**
  * アイテムの入れ子を前順（フォルダ自身 → 中身）にたどり、各アイテムの状態を返す。
  * 上のフォルダから受け継ぐ計算と「変えられるか」の判定はここだけで行う。引数は書き換えない。
+ * 1か所に置くのは、表示・ロックの値が効く先（描画・当たり判定・変更・端点への吸い付き・書き出し・一覧の見た目）が
+ * 同じ判定を使い、食い違いを作らないため。値の意味を持つ計算は、図形のプロパティを読まない ItemTreeRules と
+ * 入れ子を動かす計算の責務の GroupTreeRules に置けないので、別のファイルにしている。
  * @param {Item[]} items - アイテムの入れ子
  * @returns {ItemState[]} 状態の配列（前順）
  */
@@ -74,6 +78,7 @@ export function listVisibleShapes(items) {
 
 /**
  * 変えられる（隠れてもロックされてもいない）図形を重なり順で返す。
+ * 隠れているもの・ロックされているものの両方がキャンバスの当たり・変更の対象から外れる（一覧からは選べる）。
  * @param {Item[]} items - アイテムの入れ子
  * @returns {Object[]} 図形の配列（重なり順）
  */
@@ -122,6 +127,7 @@ export function resolveVisibleToggle(items, id) {
 
 /**
  * 鍵の切り替え（自分のロックの反対）を求める。
+ * ロックは図形・フォルダ単位の入／切の1つだけで、位置だけ・色だけのロックは無い。ロックした図形を選んでもキャンバスに外枠や印は出さない。
  * @param {Item[]} items - アイテムの入れ子
  * @param {string} id - 切り替えるアイテムのid
  * @returns {{id: string, locked: boolean}|null} 変更。無いidなら null

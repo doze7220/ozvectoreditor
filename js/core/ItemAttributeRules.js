@@ -1,6 +1,7 @@
 /**
  * 責務：アイテムの名前・表示・ロック・フォルダの折りたたみ・複合パスの値の規則（名前の整え方・自動の名前の番号・不備の補い・名前の変更）。
- * 状態を持たず、DOMにも触れない。
+ * 状態を持たず、DOMにも触れない。VectorModel・作業データ形式・図形固有のプロパティ名を知らない。
+ * 表示・ロックの値は、不備の補いと DocumentSerializer（書く・読む）のほかは ItemStateRules だけが読み、ここは値の意味・効かせ方を持たない。
  */
 import { ITEM_KIND, toItems, listItems } from './ItemTreeRules.js';
 import { ShapeFactory } from './ShapeFactory.js';
@@ -60,6 +61,7 @@ function countName(maxByLabel, name) {
 
 /**
  * アイテムの自動の名前の呼び名を返す。
+ * 図形の呼び名は、図形データの `type` で決まる。曲線のツールで点を2つだけ打って終えた線は `type` が line なので「直線 n」になる。
  * @param {Object} item - アイテム
  * @returns {string} 呼び名（フォルダは「フォルダ」、図形は種別の呼び名）
  */
@@ -72,6 +74,8 @@ function labelOf(item) {
  * フォルダの collapsed・compound は true のときだけ残し、true 以外ならキーを消す（図形のアイテムには付けない）。
  * 手順：(1) 全アイテムの名前を整える (2) 整えた名前と existingItems の名前から呼び名ごとの最大番号を数える
  * (3) visible が真偽値でなければ true、locked が真偽値でなければ false (4) 名前なしに描画順で「呼び名 最大番号+1」を付ける。
+ * (1) を (2) より先に行うのは、整えて初めて自動の名前の形になる名前も数えるため。
+ * 番号は図形の `type` ではなく名前の文字列から数える（種別が変わった「直線 2」も直線の番号に数える。フォルダの名前も数える）。重複は許す。
  * 毎回新しいアイテムを返し、引数は書き換えない。2回通しても値は変わらない。
  * @param {Array<Object>} values - アイテムまたは素の図形インスタンスの配列
  * @param {Array<Object>} [existingItems] - 今のキャンバスのアイテムの入れ子（番号の重複を避けるために名前を読むだけ）
@@ -120,6 +124,7 @@ export function resolveItems(values, existingItems = []) {
 /**
  * アイテムの名前を変えた新しい入れ子を作る。図形のアイテムは`item.shape.id`、フォルダは`item.id`で探す。
  * 変えない場合（idのアイテムが無い・整えた名前が空・今の名前と同じ）は`null`を返す。
+ * `ItemTreeRules`は図形のプロパティを読まない責務のため、図形の id で探す処理はここに置く。
  * 毎回新しいアイテムへ写してから書き換え、引数は書き換えない（図形インスタンスは共有）。
  * @param {Object[]} items - アイテムの入れ子
  * @param {string} id - 名前を変えるアイテムのid（図形のid、またはフォルダのid）

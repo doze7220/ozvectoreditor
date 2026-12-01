@@ -373,7 +373,7 @@
         *   直す経緯（要件3）：なし。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク15: 表示・ロック・属性・描き込む先・その行だけの表示（`ItemStateRules`・`ItemAttributeRules`・`InsertTargetRules`・`SoloVisibilityRules`）（23行）
+*   [x] タスク15: 表示・ロック・属性・描き込む先・その行だけの表示（`ItemStateRules`・`ItemAttributeRules`・`InsertTargetRules`・`SoloVisibilityRules`）（23行）
     *   **対象ファイル** :
         *   `./js/core/ItemStateRules.js` :（更新・コメントのみ）
         *   `./js/core/ItemAttributeRules.js` :（更新・コメントのみ）
@@ -904,7 +904,32 @@
 
 ### タスク15: 表示・ロック・属性・描き込む先・その行だけの表示（`ItemStateRules`・`ItemAttributeRules`・`InsertTargetRules`・`SoloVisibilityRules`）
 *   **作業内容** :
-    *   (未記入)
+    *   `10-008` → `js/core/ItemAttributeRules.js` `labelOf`
+    *   `13-604` → 書かなかった（理由：`js/palette/ItemListPanel.js` `startNameEdit` が担う。5章へ）
+    *   `47-011` → `js/core/ItemAttributeRules.js` `resolveItems`
+    *   `47-032` → `js/core/ItemAttributeRules.js` `applyItemRename`
+    *   `47-042` → `js/core/ItemStateRules.js` `listItemStates`（表の移し先：`js/core/ItemStateRules.js` 先頭。効く先は置き場所の理由と同じ文にまとめ、先頭に収まらないため `listItemStates` の JSDoc へ。`ItemAttributeRules.js` 先頭には値の意味を持たないことを書いた）
+    *   `47-044` → `js/core/ItemAttributeRules.js` 先頭
+    *   `54-009` → `js/core/InsertTargetRules.js` `resolveNextInsertTarget`
+    *   `54-023` → `js/core/InsertTargetRules.js` 先頭
+    *   `63-004` → `js/core/ItemStateRules.js` `listEditableShapes`
+    *   `63-015` → `js/core/ItemStateRules.js` 先頭
+    *   `63-021` → `js/core/ItemStateRules.js` `listItemStates`（表の移し先：`js/core/ItemStateRules.js` 先頭。先頭の3行に収まらないため）
+    *   `64-016` → `js/core/InsertTargetRules.js` `resolveDuplicatePlace`（呼び出し元は `js/` 全体の検索で `ClipboardController` の `duplicate`・`duplicateInPlaceWithinEdit` を確認）
+    *   `65-016` → `js/core/SoloVisibilityRules.js` 先頭
+    *   `65-019` → `js/core/SoloVisibilityRules.js` `resolveSoloToggle`（表の移し先：`js/core/SoloVisibilityRules.js` 先頭。先頭の3行に収まらないため）
+    *   `65-021` → `js/core/SoloVisibilityRules.js` `resolveSoloToggle`
+    *   `65-026` → `js/core/SoloVisibilityRules.js` `resolveSoloToggle`（`65-021` と同じ箇所）
+    *   `A1-927` → `js/core/InsertTargetRules.js` `resolveNextInsertTarget`
+    *   `A1-928` → `js/core/ItemStateRules.js` `resolveLockToggle`
+    *   `A2-068` → `js/core/ItemAttributeRules.js` `resolveItems`
+    *   `A2-091` → `js/core/InsertTargetRules.js` `resolveNextInsertTarget`
+    *   `A2-1082` → `js/core/InsertTargetRules.js` `resolveNextInsertTarget`（`54-009` と同じ文）
+    *   `A3-4693` → `js/core/InsertTargetRules.js` `resolveNextInsertTarget`
+    *   `A3-4695` → `js/core/InsertTargetRules.js` `resolveNextInsertTarget`
+    *   経緯：なし。
+    *   確認：要件4の確認コマンドの出力は空。`git diff --name-only` は対象4ファイル（と本RES）。`node --test` は 4457 件全件合格。
+    *   監査後の修正：`resolveSoloToggle` の JSDoc の「何も変わらないのは…ときだけ」を、changes が空になる2条件（覚えている表示が使えて戻すものが無い／使えず隠れた行が無い）の形に直した。
 
 ### タスク16: 図形の一覧の行の操作と並び（`ItemListRules`・`ItemRowRules`）
 *   **作業内容** :
@@ -962,3 +987,5 @@
 * タスク12（後のサブフェイズへの申し送り）：`js/main.js:88`・`js/main.js:1090`・`js/wiring/DisplayWiring.js:91`・`js/wiring/DisplayWiring.js:174` に「名前は旧来のfloatWindowsのまま」という経緯の言い方が残っている（`js/core/` の外のため未修正。`DisplayState.js` 側は今の名前の説明に直した）。
 * タスク13：`A1-841` は `InputTracker` のクラスのJSDocに同じ事実があるので `CanvasCursorTracker` には重ねていない。`A3-588` の記録しない操作の一覧は `HistoryManager` が操作の種類を知っているようには書かず、呼び出し側が `beginEdit`/`commitEdit` を呼ばない操作として書いた（一覧は資料の記述を `js/` の呼び出し側の実態と1つずつは突き合わせていない。呼び出し側が増えたときは一覧を見直すこと）。`A3-3025` の区切りになる操作は、`HistoryManager` が見える範囲（鍵なし・別の鍵・`undo`・`redo`・`clear`）で書いた（選ぶ対象の変更による鍵の変化は `NudgeEditor` が担う）。
 * タスク14：先頭の責務定義は3行以内に収めるため、置き場所の理由・知らないことを長い1行にした（`ItemTreeRules`・`GroupTreeRules`・`ItemPlaceRules`・`RemovalRules`）。`resolveSelectedUnitIds` の呼び出し元の一覧は、呼び出し元を足す・消すときにこのJSDocも直すこと。
+* タスク15：`13-604`（`js/palette/ItemListPanel.js` `startNameEdit` が担う）。`js/core/` に書く分は無い（長さを切る規則 `normalizeItemName` の JSDoc に先頭100文字へ切ることが既にある。`maxlength` を付けない理由は `startNameEdit` 側）。
+* タスク15：`65-021`（相違）。資料の記述：もう一度押して何も変わらないのは、その行だけの表示で覚えている表示が使え戻すものが無いときだけ。実コードの事実：覚えている表示が使えなくても、隠れた行が1つも無ければ changes が空になる（`js/core/SoloVisibilityRules.js:124-128`。使える場合は `:120-123`）。JSDoc は2条件の形に直した。

@@ -1,6 +1,7 @@
 /**
  * 責務：描き込む先の決まり方と、一覧で印に出す描き込む先・貼り付けと複製の入る場所の規則。
  * 状態を持たず、DOMにも触れない。importするのは ItemTreeRules・GroupTreeRules・GroupSelectionRules・ItemPlaceRules のみ。
+ * 貼り付け・複製の入る場所も描き込む先の言葉（場所）で決まるので、このファイルに置く。
  */
 import { ITEM_KIND } from './ItemTreeRules.js';
 import { itemIdOf } from './GroupTreeRules.js';
@@ -75,6 +76,12 @@ function resolveVanishedTarget(previousItems, items, target) {
  * 2. target が null → null
  * 3. target が今も有効 → 同じ内容の値
  * 4. 無くなった → previousItems での元の場所から、同じフォルダに残っている近い行の above、無ければそのフォルダの bottom（外側が空なら null）
+ * 選んでいるまとまりが1つ以上あれば、描き込む先は必ず選んでいるまとまりの一番上の行になるので、選択と食い違う状態を作れない。
+ * 描き込む先は、隠した・ロックしたフォルダの中でも変えない（描いた・貼り付けた図形は入ったとたんに隠れる・ロックされる）。
+ * 描き込む先を隠したフォルダ・ロックしたフォルダの外へずらすことも、描けないことの知らせも無い。
+ * 例：いちばん下の行を切り取って貼り付ける（いちばん下に描いた図形を取り消して描き直すのも同じ）と、手順4で
+ * 描き込む先がいちばん外側の一番下（bottom・id が null）になり、元のいちばん下へ入る。
+ * やり直しでは、図形の選択が戻らない限り描き込む先は動かない（描いた図形をやり直しても、その図形にはならない）。
  * 引数は書き換えない。
  * @param {Object} params - 引数
  * @param {Item[]} params.previousItems - 変わる前のアイテムの入れ子
@@ -149,6 +156,9 @@ export function resolvePastePlace({ target, copiedGroupIds }) {
 
 /**
  * 複製の入る場所を返す（選んでいるまとまりの一番上のもののすぐ上）。
+ * Alt＋ドラッグの複製には、変えられるまとまり（ClipboardController の `#pickRemovable` が選ぶもの）のidを渡す。
+ * 変えられないまとまりがロックしたフォルダの中にあるとき、複製がその中へ入って動かせなくなるのを防ぐためである
+ * （写すまとまりの上のフォルダはすべて変えられるので、複製は必ず変えられる）。
  * @param {string[]} unitIds - 選んでいるまとまりのid（前順）
  * @returns {InsertTarget|null} 入る場所。まとまりが空なら null
  */
