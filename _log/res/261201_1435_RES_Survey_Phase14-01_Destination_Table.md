@@ -308,7 +308,7 @@
   * **調査内容**:
     * 共通の手順に従う。
 
-* [ ] タスク28: `06_InputTracker.md` 後半（修飾キー〜行数）
+* [x] タスク28: `06_InputTracker.md` 後半（修飾キー〜行数）
   * **対象ファイル**:
     * `./_doc/arch/06_InputTracker.md` 44〜66行 :（調査対象）→ 表 `06_InputTracker_b.md`（番号 `06-501` から）
     * `./js/core/InputTracker.js` と、範囲が述べている `js/` のファイル :（先頭・JSDocを閲覧）
@@ -997,7 +997,10 @@
 （未実施）
 
 ### タスク28: `06_InputTracker.md` 後半
-（未実施）
+* **調査内容**: `./_doc/arch/06_InputTracker.md` の44〜66行（修飾キー〜行数）を調べ、表 `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/06_InputTracker_b.md`（番号 `06-501`〜`06-657`、項目157件）を作った。行き先ごとの件数：`消す:ソース` 91・`消す:経緯` 51・`移す:JSDoc` 12・`残す:2章` 2・`保留` 1（`残す:1章`・`残す:3章`・`残す:冒頭`・`移す:先頭` は0）。相違は0件。読んだソース：`js/core/InputTracker.js`（先頭の責務定義・typedef・クラスのJSDoc・各メソッドのJSDoc・コンストラクタ）、`js/main.js`（InputTrackerの生成と注入の周辺）、`js/core/KeyboardShortcuts.js`・`js/core/AltKeyGuard.js`・`js/core/CursorShapeRules.js`・`js/core/RemovalRules.js`・`js/core/VectorModel.js`（`setSelectionByUser`・`moveShapes`）、`js/edit/ClipboardController.js`・`js/edit/GroupEditor.js`・`js/edit/EndpointSnapper.js`、`test/core/VertexEditRules.test.js`・`test/edit/PathVertexEditor*.test.js` の先頭。44・45・46・47・55・59・60・63・64・66行は文の切れ目ごとに分け、Phase・日付・「〜のまま」「変えていない」・旧名・行数の推移は別の `消す:経緯` の行にした（46行「今と同じ値」・47行「Phase 11-05から、」・61行「今までどおり」は06-655〜06-657）。
+* **事実（実コードの記述）**: 44〜66行の大半は `js/core/InputTracker.js` の先頭の責務定義・`InputAssist`／`EndpointSnapAssist` のtypedef・各メソッドのJSDocにすでに書かれている（修飾キーを読む場面と用途、`handleClick`・`#commitMarquee`・`#applySelectionChange` の選択の受け渡し、`canDeleteSelection`・`deleteSelection`・`deleteSelectionOrVertices` の受理、`handleDoubleClick`・`#lastClickSuppressed`、`#duplicateOnMove`・`#beginMoveSelection`、スポイトの待ち受け、吸い付きの配線、`#resolveMoveDelta`・`#unitSnapHandleOrigin`・`#vertexDragOrigins`）ので `消す:ソース` にした。ソースに無い部分は `移す:JSDoc` にした：ホバー・カーソルはCtrlで変えない（`handleMouseMove`）、拡大縮小のShift/Alt/Ctrlは押した・離しただけでは切り替わらない（`#applyScaleUpdate`）、拡大縮小は基準点を使わない（`InputAssist` の `getReferencePoint`）、`handleDoubleClick` は点を足した後に `#updateCursor` を呼ばない・`InputTracker` の単体テストが無い、`moveShapes` は選択に触れない（`VectorModel.js`）、ズームでは吸い付きを照会し直さない（`handleWheel`）、吸い付きの作業用フィールドの寿命と遷移のたびに消す対応（`#resetSnapState`）、`#unitSnapHandleOrigin` の同じ趣旨の注意、Ctrlを押してクリック・離すと結合になる（`handleClick`）、`getUnitSnapStep` はコンストラクタから呼ばれない（`InputAssist`）、塗った内側の切り替え直後のホバー・カーソルは次のmousemoveまで前のまま（コンストラクタの `isFillHitExcluded`）。`main.js` の `styleEyedropper` の生成順の制約は `main.js` のコメントにある。`hasCtrlModifier` のJSDocには「`main.js` が `CanvasCursorTracker` へ注入するためexport（二重に定義しないため）」がある。`InputTracker.js` は実測2135行（`wc -l`）。
+* **判断に迷った点**: (1) 44行の「マウスのイベントの`Ctrl`の読み取りは`hasCtrlModifier`に寄せ、二重に書かない」（06-504）は、どのファイルにも書けてしまい1か所に置かないと壊れる概念なので、ソースに同じ記述がある（JSDocあり）ことと関係なく `残す:2章`（持ち主 `InputTracker.js` `hasCtrlModifier`）にした。(2) 47行の「受理条件の判定は`canDeleteSelection()`の1か所」（06-573）も同じ理由で `残す:2章` にした（削除の受理判定を持つファイルは1つに決めるべき概念と判断）。(3) 44行の「`InputTracker.js`先頭の責務定義・3章3.・16.・17.と揃えてある」（06-520）は資料内の整合の注記で、冒頭の記載基準に当たらず経緯とも決めきれないので `保留`。(4) 54行の「`InputTracker`の単体テストが無い」は、判定の基準の「〜は無い」の項に従い、担うファイルの `handleDoubleClick` のJSDocへ `移す:JSDoc` にした（`残す:3章` とも取れる）。(5) 66行の行数「2135行」は、判定の基準（ファイルの行数はコードから読める）に従い `消す:ソース`（コード）にした。「新しい判定を持たない」を含む `canDeleteSelection` の説明（06-651）は `canDeleteSelection` のJSDocにあるため `消す:ソース`。
+* **推測・所見**: 推測：06-572（切り取りで変えられる空のフォルダは写して消える）は、`RemovalRules.js` の `splitUnit` のJSDocと `ClipboardController.js` の `#pickRemovable` のJSDocを合わせて読んだ結果で、「切り取り」の語そのものを使った一文は `RemovalRules.js` の先頭の責務定義（削除・切り取り・Alt+ドラッグの複製の共通の規則）にあるだけである。06-610（`EndpointSnapper` に旧名の照会が残る）は `EndpointSnapper.js` の先頭付近のJSDoc（通知の回数の記述）と各メソッドの存在から確かめた。表の「ほかの場所」には `PROJECT_ARCHITECTURE.md` の553〜565行付近（同じ話題の入口の段落）と、44行の `hasCtrlModifier` の記述に重なる `PROJECT_ARCHITECTURE.md:830`・`02_main.md:47`・`24_CanvasCursorTracker.md:3` を書いたが、これらは `Grep -o` で語を引いて行番号を確かめただけで、本文は読んでいない。重なりの解決（固定タスク）で本体側の行を読み直す必要がある。
 
 ### タスク29: `08_HistoryManager.md`〜`11_WindowManager.md`・`17_sprite_check.md`〜`22_RulerTickRules.md`
 （未実施）
@@ -1208,3 +1211,6 @@
 * （タスク24）88行「キャンバス要素の大きさを使う計算は〜に集める」は `保留`（02-722）。持ち主が `js/main.js`（`resetViewToCenter`・`zoomAtCanvasCenter`）と `js/wiring/DisplayWiring.js`（`#fitViewToShapes`）にまたがるため、設計側が `残す:2章`（画面の配置の値）にするか `移す:JSDoc` にするかを決める。
 * （タスク24）`02_main.md` の87〜100行の中身の多くは `PROJECT_ARCHITECTURE.md` 3章（17.・22.・25.・26.・29.〜33. など）の流れの記述と重なる可能性がある。「ほかの場所」には行番号の確認ができた同じ分冊内（`02_main.md:30・32・34・84・95・97`）だけを書いた。本体との重なりは固定タスク51で確かめる。
 * （タスク24）02-722 の例外の言い切り（「例外は `CanvasManager.resize` と `InputTracker.getScreenCoordinate` の2つ」）は、`js/core/RulerRenderer.js:91-92`（定規のキャンバスの `clientWidth`・`clientHeight`）と `js/check/SpriteCheckCanvas.js:82-83`（確認ページの領域の `clientWidth`・`clientHeight`）でも `clientWidth` を使うため、これらが「キャンバス要素の大きさを使う計算」に入るかの設計側の判断が要る（「相違」の欄は空のまま）。
+* （タスク28）44行の `hasCtrlModifier` の記述（06-504・06-505）は `PROJECT_ARCHITECTURE.md:830` に同じ文があり、本体の830行が `残す` か `移す` かによって06-504（`残す:2章`）の扱いが変わる。重なりの解決で本体側と `残す:2章` が食い違っていないか確かめること。
+* （タスク28）06-573（`canDeleteSelection` が受理条件の判定を持つ1か所であること）を `残す:2章` にした。同じ事実が `PROJECT_ARCHITECTURE.md:559`・`14_edit.md:118・119`・`02_main.md:54` にもあるため、2章の「削除の受理」の持ち主の行として1つにまとめるかを設計側で決めること。
+* （タスク28）06-520（保留）は、資料内の整合の注記で、書き直し後の資料に残さなくてよい（消す）と思われるが、行き先の候補にぴったり当たるものが無く設計側の判断が要る。
