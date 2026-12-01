@@ -415,7 +415,7 @@
   * **調査内容**:
     * 共通の手順に従う（判定の要点はタスク39の欄と同じ）。227行（版を上げるとき）・235行（テストできない箇所の総論）はテスト全体の決まりかどうかを判定の基準に照らす。
 
-* [ ] タスク42: `16_test.md` (d)（Phase 11-01〜Phase 11-05の件数）
+* [x] タスク42: `16_test.md` (d)（Phase 11-01〜Phase 11-05の件数）
   * **対象ファイル**:
     * `./_doc/arch/16_test.md` 236〜307行 :（調査対象）→ 表 `16_test_d.md`（番号 `16-1501` から）
     * 範囲が述べている `test/` のファイル :（先頭のコメントを閲覧）
@@ -1218,7 +1218,17 @@
 （未実施）
 
 ### タスク42: `16_test.md` (d)
-（未実施）
+* **調査内容**: 表のファイル `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/16_test_d.md`（`./_doc/arch/16_test.md` 236〜307行、番号 16-1501〜16-1654）。項目154件：消す:経緯 92／消す:ソース 62／残す・移す・保留 0。相違 4件（16-1548・16-1550・16-1552・16-1572相当の4行＝259・260・261・270行）。読んだもの：`16_test.md` 236〜307行、記載の `test/` のテストファイル（約60個）の先頭の責務コメント。参照されたテストのファイルがすべて実在することを確認した（`VectorModel.reorderShapes.test.js` は296行が「消した」と書くとおり無い）。統括の検査スクリプトは OK。
+* **事実（実コードの記述）**:
+  * 各テストファイルが何を検証するかの記述（各行の「`関数名`（ケースの列挙）」）は、そのテストファイルの先頭の責務定義と各ケースの題名にあるため `消す:ソース`（根拠はテストのファイルの各ケース名・コード）。
+  * 件数・Phase・新設／追加／消した件数・書き換えた既存テスト・件数（Phase完了時）・テストできない箇所と実ブラウザ確認の状況・「当時の版4（今は5）」などは `消す:経緯`。
+  * 現在の `js/` に `resolveInsertTarget`・`resolveInsertMarkId`・`toDrawOrder`・`isSameOrder`・`applyOrder`・`insertItemsAbove`・`reorderShapes`・`hasGroupItem` は無い（Grep で js・test とも0件）。現行の `InsertTargetRules.js` は `resolveNextInsertTarget`・`resolveRowInsertTarget`・`isSameInsertTarget`・`resolvePastePlace`・`resolveDuplicatePlace`・`resolveInsertMark`、`ListDragRules.js` は `resolveDraggedUnitIds`・`resolveDraggedRowIds`・`resolveDropPlace`・`resolvePlaceMark`・`isSameRows`・`resolveAutoScrollTop`。`DocumentSerializer.js:21` の `CURRENT_DOCUMENT_VERSION = 5`。
+* **判断に迷った点**:
+  * 259・260・261・270行（Phase 11-03・11-04aの新設の記述）：書かれた関数が今は無い。265行は「当時の記録」と自分で書くが、259・260・261・270行にはその断りが無い。基準13に従い、正しい事実（今のテストが検証する関数）はテストのファイルにあるので `消す:ソース` とし、相違を付けた。
+  * 265行の `applyOrder`・`insertItemsAbove` の件：資料自身が「今は無い・当時の記録」と書くため `消す:経緯`（相違にはしない）。
+  * 「テストできない箇所（〜の追加）」の各行（256・267・287・298・306）：「DOM・配線は規則のファイルに判定を出し、テストプレイで確かめる」という約束は含むが、基準18のとおり確認状況の記録なので `消す:経緯`。テスト全体の約束は `16_test.md:10・56` 付近（注入される依存の例外）にあり、別のタスクの範囲。
+  * 242・253行の「これらは『注入される依存』の例外の数え方に加わる」：数え方の約束そのものは 16_test.md:10・56 にある。この行は加わった旨の記録なので `消す:経緯`、ほかの場所に 16_test.md:10・56 を書いた。
+* **推測・所見**: 記述のうち「ケースの列挙」はテストを正とする（`消す:ソース`）。個々のケースが各テストファイルに本当に1対1で存在するかは、先頭の責務定義と主なケース名で確認し、全ケース名は照合していない（推測）。
 
 ### タスク43: `16_test.md` (e)
 （未実施）
@@ -1315,6 +1325,10 @@
 * **14-610（_doc/arch/14_edit.md:66）**：`ShapeStyleEditor` は import が `./StylePanelRules.js` のみ → 実コードは `../core/CompoundPathRules.js` の `resolveStyleTargets` と `./StylePanelRules.js` の2つを import する（`js/edit/ShapeStyleEditor.js:5〜6`）。
 * **14-642（_doc/arch/14_edit.md:72）**：`canReorderSelected` は `ShapeOrderEditor.apply` だけが使う → 実コードは `#resolveOrderPlan` が `canReorderSelected` を呼び、`apply` と `canApply`（メニューの押せる/押せないにも使う）の両方がそれを通る（`js/edit/ShapeOrderEditor.js:124〜133`）。資料の75行は `canApply` を書いているため、72行の記述が古い。
 * **14-643（_doc/arch/14_edit.md:73）**：`ShapeOrderRules` の使う側は `ShapeOrderEditor` と `main.js`（定数のみ） → 実コードは `wiring/MenuBarWiring.js:13` も `ShapeOrderOperation` を import している（`ShapeOrderEditor.js:5` の import、`main.js:46` の import は資料のとおり）。
+* **16-1548（16_test.md:259）**：「`resolveInsertTarget`の規則1〜5のすべて…`resolveInsertMarkId`」のテストを新設したと書く → 今の `js/core/InsertTargetRules.js` には両関数が無く、`resolveNextInsertTarget`（:87）・`resolveRowInsertTarget`（:111）・`resolveInsertMark`（:169）等がある。`test/core/InsertTargetRules.test.js` は新しい関数を検証する。
+* **16-1550（16_test.md:260）**：`VectorModel.insertTarget.test.js` が `reorderShapes` を使う全経路を確かめると書く → `reorderShapes` は `js/` にも `test/` にも無く、`rearrangeItems` で並びを作る形になっている（296・297行も参照）。
+* **16-1552（16_test.md:261）**：`ListDragRules.test.js` が「動かす行・動かした後の並び・`toDrawOrder`・`isSameOrder`」等を確かめると書く → 今の `js/core/ListDragRules.js` にはこれらが無く、`resolveDraggedUnitIds`（:53）・`resolveDropPlace`（:86）・`resolvePlaceMark`（:128）・`isSameRows`（:152）・`resolveAutoScrollTop`（:172）がある。
+* **16-1572（16_test.md:270）**：`GroupTreeRules.test.js` が `hasGroupItem` を確かめると書く → `hasGroupItem` は `js/`・`test/` のどこにも無い（295行は「`hasGroupItem`の1件を消した」と書く）。
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
@@ -1460,3 +1474,5 @@
 * （タスク36）14-661（`62_ItemPlaceRules.md` への案内）は `保留`。理由は別：資料の構成の文で、書き直し後に分冊が残るか（`残す:冒頭` に当たるか）が決まってから扱いを決める。
 * （タスク36）14-582・14-619・14-632・14-663・14-670・14-702・14-769・14-770 の `移す:JSDoc` の8行は、移し先の JSDoc を後の作業で書き足す（`EndpointSnapper.#reflectDrawnJoin`・`COLOR_ITEMS`・`#styleTargets`・`ShapeOrderEditor` のクラス・`moveTo`・`PathCornerEditor` のクラス・`ShapeStyleEditor.#finishPreview`・`PathVertexEditor` のクラス）。`移す:先頭` の3行（14-768・14-772・14-773）は `StylePanelRules.js`・`ShapeOrderRules.js`・`ShapeAlignRules.js` の先頭に書き足す。
 * （タスク36）「ほかの場所」の `PROJECT_ARCHITECTURE.md` の行番号は語の出現行を確かめただけで、同じ事実かの確認は固定タスク51の重なりの解決で行うこと。
+* （タスク42）相違の4行は259・260・261・270行（表では 16-1548・1550・1552・1572）。
+* （タスク42）236〜307行の各行は、行き先が `消す:経緯`（件数・Phase・当時の記録）と `消す:ソース`（各テストファイルの検証範囲）だけで、`残す`・`移す` は無い。`消す:ソース` の根拠は各テストの先頭の責務定義と各ケース名である（`移す:先頭` で足すべき内容は見つからなかった）。
