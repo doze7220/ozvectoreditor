@@ -987,7 +987,7 @@ export class InputTracker {
      * 線を引いている途中の、吸い付かなかったときの付いてくる線の先を求める。刻みはresolveUnitSnapStep(getUnitSnapStep(), suppressed)。
      * Shiftが押されていて最後の点（補助のgetDrawnLineLastPoint()）があれば、最後の点を基準にMoveDirectionRulesのconstrainMoveDirectionで
      * 限定した移動量をroundConstrainedPointFromOriginToUnitで丸めた位置（Ctrlの間も限定は働き、丸めだけが止まる）。
-     * それ以外は今までどおりroundPointToUnit。Shiftを見るのはこのmousemoveイベント（キーの購読は足さない）。
+     * それ以外（Shiftなし、または最後の点が無い）はroundPointToUnit。Shiftを見るのはこのmousemoveイベント（キーの購読は足さない）。
      * @param {{x: number, y: number}} point 丸めていないカーソル位置（ワールド座標）
      * @param {MouseEvent} event mousemoveイベント（shiftKeyを読む）
      * @param {boolean} suppressed Ctrlが押されているか（真なら丸めない）
@@ -1004,7 +1004,8 @@ export class InputTracker {
 
     /**
      * 吸い付きの作業用フィールド（#drawStartSnap・#drawEndSnap・#dragEndpoint・#dragSnap）をnullに戻し、
-     * 表示もmodel.clearSnapPoint()で消す。
+     * 表示もmodel.clearSnapPoint()で消す（表示を消す責任は本クラスにある）。
+     * 作業用フィールドの寿命は入力状態（DRAWING・DRAGGING_HANDLE）と同じで、状態の所有者を分けるときも遷移のたびに消す対応を崩さない。
      */
     #resetSnapState() {
         this.#drawStartSnap = null;
@@ -1020,7 +1021,9 @@ export class InputTracker {
      * mousemoveイベントのハンドラ。
      * IDLE状態かつ選択モードまたは頂点の選択のモード中のみ、カーソル位置を#classifyPointで1回だけ当たり分類し、その結果を
      * ホバー更新（bodyIdがあればModelへホバー登録、なければホバー解除）とカーソル形状の更新で共用する
-     * （カーソル形状へは外枠のハンドル（#findScaleHandle。頂点の選択のモードでは規則がnullを返す）の名前も渡す。ホバーは外枠のハンドルの下でも今のまま）
+     * （カーソル形状へは外枠のハンドル（#findScaleHandle。頂点の選択のモードでは規則がnullを返す）の名前も渡す。ホバーは外枠のハンドルの下でも、
+     * 回転の範囲（外枠の角の外側）の上でも解除せず、図形の本体のホバーの強調を出す。クリックした図形を外へ渡す待ち受け中（isPickingShapeが真）も同じ。
+     * このホバー・カーソルの形はCtrlで変えない）
      * （それ以外のモードのIDLE状態では何もしない）。
      * DRAWING状態では、丸めていないカーソル位置で吸い付きを照会して（弧・矩形・円は補助のfindDrawEndSnap。吸い付くだけは矩形だけ）
      * #drawEndSnapに保持・表示し、作成中の図形の終点を
@@ -1037,7 +1040,7 @@ export class InputTracker {
      * ドラッグセッション中（パン・左ドラッグ。閾値以前を含む）は何もしない。追従はDragTrackerのonMoveが担い
      * （パンは#beginPan、左ドラッグは#applyLeftDragUpdate）、ホバー判定・作成途中図形の更新は走らせない。
      * パン中はカーソル下のワールド点がカーソルに追従するため、パン終了後の次のmousemoveから作成途中図形の終点は
-     * 従来どおりカーソルに追従する。
+     * カーソルに追従する。
      * @param {MouseEvent} event
      */
     handleMouseMove(event) {
@@ -1198,15 +1201,19 @@ export class InputTracker {
      * clickイベントのハンドラ。
      * DRAWING状態で線を引いている途中（直線・曲線のツール。補助のisDrawingLine()が真）は、補助のclickDrawnLine(#drawStartSnap, #drawEndSnap)へ委ねる
      * （閉じる・開いたまま終える・つながる・点を打つの判定と反映・記録は補助側）。戻り値が偽（終えた）ならIDLE状態へ戻して#resetSnapState()、
-     * 真（点を打って引き続ける）なら#drawEndSnapをnull・表示を消す（次のmousemoveで照会し直す）。次の段落以降は直線・曲線のツール以外のDRAWING状態の説明。
+     * 真（点を打って引き続ける）なら#drawEndSnapをnull・表示を消す（次のmousemoveで照会し直す）。
+     * 打つ点の位置はクリック位置で取り直さず、直前のmousemoveで決めた付いてくる線の先（吸い付けばその座標、吸い付かなければ#resolveDrawnLineEndの位置）。次の段落以降は直線・曲線のツール以外のDRAWING状態の説明。
      * DRAWING状態（直線・曲線のツール以外）では、まず注入された吸い付きの補助のcommitDrawnLine(#drawStartSnap, #drawEndSnap)を呼ぶ
-     * （描き終えの端点は、クリック位置で取り直さず直前のmousemoveで照会した#drawEndSnapを使う）。
-     * trueなら補助が反映済み（記録も補助側）。falseのときだけ従来どおり、作成中の図形を確定登録する。
+     * （描き終えの端点は、クリック位置で取り直さず直前のmousemoveで照会した#drawEndSnapを使う。吸い付いた状態で止めてからCtrlを押してクリックしても、
+     * Ctrlを見るのはmousemoveなので保持した結果で結合になる）。
+     * trueなら補助が反映済み（記録も補助側）。falseのときだけ、作成中の図形を確定登録する。
      * 確定登録（commitDraft({ atInsertTarget: true })。行の上ならその行のすぐ上・フォルダの中ならその一番上か一番下へ入り、描き込む先が無ければいちばん外側の末尾）の直前に記録先のbeginEdit()、直後にcommitEdit()を呼び、図形の作成を1件の編集操作として伝える
      * （作成の開始・作成途中の破棄は伝えない）。その後IDLE状態へ遷移し、#resetSnapState()で吸い付きの状態と表示を消す。
      * IDLE状態かつ図形作成モード中の描き始めは、丸めていないクリック位置で吸い付きを照会し（ホバー状態は参照しない）、
      * 結果を#drawStartSnapに保持・表示し、吸い付いていれば端点の座標をそのまま、吸い付かなかったときだけクリック位置を
      * スナップの刻みで丸めた位置（roundPointToUnit。スナップOFFでは丸めずクリック位置）でstartDraftする。
+     * 丸めは描き始め・描いている途中の終点（mousemove）・線のツールの打つ点のそれぞれに当たり、図形種別の分岐は持たない。吸い付かず、スナップが有効でCtrlを押さないとき、
+     * 直線は両端・矩形は4隅・円と弧は中心と半径・曲線のパスは打った点のそれぞれが単位の倍数になる。
      * Ctrl（hasCtrlModifier）を見るのはこのclickイベント。Ctrlの間は吸い付きを照会せず（照会結果がnullのときと同じ経路）、丸めもしない。
      * IDLE状態かつ選択モード中では、クリック位置を#classifyPointで当たり分類し（ホバー状態は参照しない）、
      * 当たり分類の直後・外枠のハンドルの判定より前に、注入された補助のisPickingShape()が真（クリックした図形を外へ渡す待ち受け中）なら、
@@ -1227,9 +1234,11 @@ export class InputTracker {
      * （本体上なら図形の選択へ追加・解除、空白なら規則がnullを返し何もしない。頂点の選択は空にしない）。
      * ハンドル上でなくCtrlなしなら、clearSelectedVertices()の後にresolveUserClickSelection(選択集合, bodyId, false)の結果を#applySelectionChangeで反映する
      * （本体上ならその図形のみの単一選択、空白なら選択の有無によらず全解除）。
-     * 図形の選択から外れた図形の頂点は、VectorModelが頂点の選択から落とす。通知は頂点の選択の変更と図形の選択の変更で別々に起こり得る（最大2回）。
+     * 図形の選択から外れた図形の頂点は、VectorModelが頂点の選択から落とす。通知は頂点の選択の変更と図形の選択の変更で別々に起こり得る（最大2回で、
+     * 再描画も2回になるが見た目・結果に違いは無い。Ctrlありの本体のクリックは頂点の選択を空にしないため1回）。2回になるのは頂点の選択と図形の選択をVectorModelの別々のメソッドで変えるためで、
+     * 1回にまとめるにはVectorModelへ専用のメソッドが要る。
      * 押下の判定表（PressActionRules）はCtrlで変えないため、選ばれている頂点をCtrlで押して閾値以内で離すと、このclickで選択から外れる。
-     * REQどおりの正しいふるまいであり、ガード処理を足さない（閾値を超えて動かした場合は移動し、直後のclickはconsumeSuppressedClick()で抑止されるため選択は変わらない）。
+     * これは意図したふるまいで、ガード処理（押下でCtrlを見て分岐を変える・clickを抑止する等）は置かない（閾値を超えて動かした場合は移動し、直後のclickはconsumeSuppressedClick()で抑止されるため選択は変わらない）。
      * IDLE状態かつ図形作成モード中では、補助のfindDrawStartSnapで描き始めの吸い付き（結合する吸い付き・吸い付くだけ）を照会して#drawStartSnapに保持・表示し
      * （Ctrlの間は照会しない）、Modelへ新規図形作成の開始を指示してDRAWING状態へ遷移する（吸い付けばその座標、吸い付かなければスナップで丸めた位置から始める）。
      * 作成する図形のtypeには、現在記憶している図形種別（currentShapeType）をそのまま使用し、
@@ -1240,6 +1249,9 @@ export class InputTracker {
      * DragTrackerのclick抑止フラグをconsumeSuppressedClick()で消費したうえで1回だけ無視する
      * （作成開始・確定・選択・選択解除を起こさない）。それ以外で左ドラッグを閾値以内で離した場合のclickは抑止せず、上記の通常処理を行う
      * （外枠のハンドル上で離した場合は選択集合を維持し、選択集合内の図形の本体上で離した場合はその図形のみの単一選択になる）。
+     * 回転の範囲（外枠の角の外側）で押して閾値以内で離した場合も同じで、回転は始まらず、#isEditOpenが偽のため確定の処理も走らない。
+     * 選択集合そのものを見る箇所（押下の判定のisSelected・クリックの次の選択・範囲選択の今の選択・カーソルの形）と、id引きのgetShapes()
+     * （頂点のドラッグの始まり・追従・回転の終わり）は、変えられる図形に絞らない（理由はクラスのJSDocのCtrl+クリックの段落）。
      * @param {MouseEvent} event
      */
     handleClick(event) {
@@ -1331,6 +1343,11 @@ export class InputTracker {
      * クリックと同じ当たり分類（#classifyPoint・同じ許容幅）の結果を、操作モード・入力状態・ドラッグ中か・直前のclickが抑止されたか（#lastClickSuppressed）と共に
      * VertexEditRules.resolveDoubleClickInsertTargetへ渡し、図形のidが返ったときだけ補助のinsertVertexAt(idのワールド座標・許容幅)を呼ぶ。
      * 計算・判定は持たない（足せるか・足す形・履歴の記録は補助の実体の側）。修飾キーは見ない。
+     * 点を足した後に#updateCursorを呼ばないため、カーソルの形は次にマウスを動かすまで前のままになる。
+     * Ctrlのダブルクリックでは1回目・2回目のクリックで図形の選択の追加・解除が起きるが、補助が点を足すときにその図形だけを選ぶため、最後は足した図形だけが選ばれる。
+     * InputTrackerの単体テストは無く、dblclickの購読・本メソッド・deleteSelectionOrVertices・canDeleteSelectionOrVerticesはnode --testで確かめられない
+     * （規則はtest/core/VertexEditRules.test.js、編集の手順はtest/edit/PathVertexEditor*.test.js）。ブラウザのダブルクリックの判定（間隔・位置）と
+     * メニューの「削除」の押せない見た目はテストプレイで確かめる範囲。
      * @param {MouseEvent} event
      */
     handleDoubleClick(event) {
@@ -1393,6 +1410,8 @@ export class InputTracker {
      * 操作モード・入力状態によらず常に有効（DRAWING・左ドラッグ中も、カーソル下のワールド点は不変）。
      * ズーム方向はdeltaYの符号のみで決め（負：拡大、正：縮小）、大きさは用いない。deltaYが0（横スクロールのみ）なら何もしない。
      * ズーム中心はスクリーン座標（getScreenCoordinate由来）。ズーム後のホバー・カーソル形状は次のmousemoveで再評価する。
+     * ズームでは、描いている途中・図形作成モードのIDLEの吸い付きを照会し直さず表示も消さないため、ズームの後も表示が残る（作成途中の終点・保持した端点も更新されない）。
+     * 端点のハンドルを閾値を超えてドラッグしている最中だけは#applyLeftDragUpdateで照会し直し、吸い付く距離を表示倍率で換算し直すため、吸い付きが外れて表示が消えることがある。
      * 左ドラッグ中（閾値超過後）は、ズーム直後にホイールイベントの座標で#applyLeftDragUpdateを呼び、
      * ドラッグ対象をズーム後のカーソル位置へ追従し直す（パン中・閾値以前は何もしない。本体ドラッグではホイールイベントの
      * shiftKeyで移動方向を限定する。本体ドラッグ・頂点のハンドルのドラッグのどちらでも、ctrlKey・metaKey（Ctrl）が
@@ -1570,6 +1589,7 @@ export class InputTracker {
      * 選択集合の平行移動のドラッグ（MOVING_SELECTION。選択中の図形の本体）を開始する。handleMouseDownから呼ばれる。
      * #beginLeftDragの戻り値（開始できたか）が真のときだけ、押した時点のevent.altKeyを#duplicateOnMoveへ記憶する
      * （閾値超過時に#onLeftDragStartが複製を呼ぶ。押した後のAltは見ない）。
+     * 以後の追従（MOVING_SELECTION）では、端点への吸い付き（吸い付くだけも）を照会しない。
      * @param {MouseEvent} event ドラッグを開始したmousedownイベント
      * @param {{x: number, y: number}} point 押下点（ワールド座標）
      */
@@ -1669,10 +1689,13 @@ export class InputTracker {
      * 頂点を渡す前に、動かす点の数・端点かによらず注入された補助のfindVertexDragSnap(#dragEndpoint, 動かしている点を持つ図形のid, カーソル位置)で
      * 吸い付きを照会して#dragSnapに保持・表示し、吸い付いていればその点の座標、いなければカーソル位置を頂点の座標にする（Ctrlの間は照会せず吸い付かない）。
      * 結合する吸い付き（端点への吸い付き）は動かす点が1つで端点のハンドルのとき（#dragEndpointがあるとき）だけで、吸い付くだけは押した点（アンカー）について常に照会する
-     * （結果の種類は解釈しない）。座標の組はVertexDragRulesのbuildVertexDragUpdatesで組み立てる。
+     * （結果の種類は解釈しない）。結合する吸い付きを動かす点が1つのときに限るのは、2つ以上をまとめて動かして意図せず結合しないため
+     * （吸い付くだけは結合しないので、この目的は保たれる）。座標の組はVertexDragRulesのbuildVertexDragUpdatesで組み立てる。
      * 吸い付かなかったときは、ドラッグを始めた時点のハンドルの位置（#unitSnapHandleOrigin）を基準に、そこからの移動量を
      * スナップの刻みで丸めた位置（roundPointFromOriginToUnit。Ctrlの間・スナップOFFでは丸めずカーソル位置）を頂点の座標にする。
-     * 位置が得られない（#unitSnapHandleOriginがnull）ときは丸めない。Shiftは頂点のハンドルには効かせない。
+     * 位置が得られない（#unitSnapHandleOriginがnull）ときは丸めず、アンカーの移動量は0になって、アンカーだけがカーソルへ追従する（通常は通らない退避）。Shiftは頂点のハンドルには効かせない。
+     * トラックパッドのピンチはctrlKeyが真のwheelとして届くため、ドラッグ中のピンチの直後の追従のし直し（handleWheelから）だけは
+     * 丸めず端点へも吸い付かない状態になり、次のmousemoveで戻る（許容）。
      * @param {MouseEvent} event カーソル位置とshiftKey・ctrlKey・metaKeyを持つイベント（window captureのmousemove、またはwheel。shiftKeyはMOVING_SELECTIONの移動方向の限定とSCALING_SELECTIONの比率の保持に、altKeyはSCALING_SELECTIONの中心からの拡大縮小にのみ（ROTATING_SELECTIONの15度刻みにもshiftKey）、Ctrlの有無は丸め・吸い付きの照会の省略に使う）
      */
     #applyLeftDragUpdate(event) {
@@ -1737,6 +1760,7 @@ export class InputTracker {
      * 丸めの刻みは注入された補助のgetUnitSnapStep()を、Ctrl（hasCtrlModifier。追従のイベントで見る）と組み合わせて
      * UnitSnapRulesのresolveUnitSnapStepで決める（Ctrlの間は丸めない。Shiftの限定は効く）。
      * Shift時は限定した直線の上に保つ丸め（roundConstrainedDeltaToUnit）、そうでなければ軸ごとの丸め（roundDeltaToUnit）。
+     * 押した位置からの移動量を毎回の追従のイベントで求め直すため、途中でShiftを離すとカーソルの位置へ戻り、押すとその時点から限定される。
      * @param {{dx: number, dy: number}} rawDelta 押した位置からの移動量（ワールド座標）
      * @param {MouseEvent} event カーソル位置とshiftKey・ctrlKey・metaKeyを持つ追従のイベント（mousemoveまたはwheel）
      * @returns {{dx: number, dy: number}} 加工後の目標の移動量
@@ -1753,6 +1777,7 @@ export class InputTracker {
      * 拡大縮小のドラッグの追従（#applyLeftDragUpdateから）。倍率と動かない点の計算・スナップの当て方・変換の組み立ては規則の関数
      * （ScaleHandleRulesのcomputeBoundsScale・toScaleTransform）へ渡すだけ。刻みはresolveUnitSnapStep(getUnitSnapStep(), Ctrl)、
      * keepAspectはevent.shiftKey、fromCenterはevent.altKey（いずれも追従のイベントで読む）、previousは#scaleDrag.lastScale。
+     * Shift・Alt・Ctrlは、押した・離しただけでは切り替わらず、次の追従のイベント（mousemoveまたはドラッグ中のwheel）で変わる。
      * 求めた倍率でlastScaleを更新し、押下時のインスタンス（originals）それぞれにcreateTransformedで変換を当てた新しい図形を、
      * model.replaceShapesKeepingIdsで同じidの位置へ1回で差し替える（変更通知1回。引き始めの図形から毎回求めるため誤差がたまらない）。
      * @param {MouseEvent} event カーソル位置とshiftKey・altKey・ctrlKey・metaKeyを持つ追従のイベント（mousemoveまたはwheel）
@@ -1779,6 +1804,7 @@ export class InputTracker {
     /**
      * 回転のドラッグの追従（#applyLeftDragUpdateから）。角度の計算・丸めは規則の関数（RotationRulesのcomputeRotationAngle・toRotationTransform）へ渡すだけ。
      * previousRawは#rotateDrag.rawAngle、snapToStepはevent.shiftKey（追従のイベントで読む。Alt・Ctrlは読まない＝スナップを当てない）。
+     * Shiftは押した・離しただけでは切り替わらず、次の追従のイベントで反映される。
      * 控え（rawAngle・angle）を先に更新してから（描画がgetRotationDragViewで新しい角度を読むため）、押下時のインスタンスから毎回求めた回転を#replaceWithTransformedで差し替える。
      * @param {MouseEvent} event カーソル位置とshiftKeyを持つ追従のイベント（mousemoveまたはwheel）
      * @param {{x: number, y: number}} point カーソル位置（ワールド座標）
@@ -1828,7 +1854,7 @@ export class InputTracker {
      * #finishLeftDragの前に注入された補助のjoinDraggedEndpoint(#dragEndpoint, #dragSnap)を呼ぶ（結合・閉じる）。
      * #dragSnapが吸い付くだけの結果のときは補助が結合せずfalseを返す（本クラスは種類を解釈しない）。
      * この反映は閾値超過時にbeginEdit()済みの編集操作の中で行われ、#finishLeftDragのcommitEdit()で頂点の移動とあわせて1件になる。
-     * 吸い付いていなければ従来どおり頂点を動かしただけで終わる（中断の#onLeftDragCancelでは結合しない）。
+     * 吸い付いていなければ頂点を動かしただけで終わる（中断の#onLeftDragCancelでは結合しない）。
      * ROTATING_SELECTIONで閾値を超えて動かし（#isEditOpen）#rotateDragがあるときは、#finishLeftDragの前に#rotateDragをnullにしてから、
      * 今の図形（model.getShapes()のうち控えのoriginalsと同じidのインスタンスそのもの）を同じインスタンスのままreplaceShapesKeepingIdsへ渡して1回通知する
      * （図形は変わらない。回している間の外枠の表示を回した後の形を囲む縦横の外枠へ戻すための再描画で、今のmodel.onChangeの経路を使う。
@@ -1887,7 +1913,7 @@ export class InputTracker {
      * 押下点（#marqueeAnchor）と終了位置（イベントのワールド座標。キャンバス外で離してもキャンバス左上基準で求まる）から
      * 選択矩形を正規化し（**矩形の正規化を行う唯一の箇所**。Modelの選択矩形・描画側では正規化しない）、
      * 変えられる図形（隠れてもロックされてもいない図形）のshape.intersectsRect(minX, minY, maxX, maxY)（ワールド座標・正規化済み）をポリモーフィックに呼んで、
-     * 輪郭線が矩形に掛かる図形のidを求め、選択集合・求めたid・Ctrlの有無（hasCtrlModifier。見るのは終了のイベント＝確定の時点）を
+     * 輪郭線が矩形に掛かる図形のidを求め（複合パスは見ず、図形ごとに判定する。複合パスの当たりはクリック・押下・ホバー・カーソルの当たり分類#classifyPointだけ）、選択集合・求めたid・Ctrlの有無（hasCtrlModifier。見るのは終了のイベント＝確定の時点）を
      * SelectionRulesのresolveMarqueeSelectionへ渡し、結果を#applySelectionChangeで反映する。図形種別の分岐は持たない。
      * Ctrlなし：選択集合を置き換える（0件なら空集合）。Ctrlあり：選択集合へ追加する（重複しない。0件なら選択を変えない）。
      * Modelへの変更通知は選択矩形の破棄と選択集合の置き換えの2回（図形数に比例しない。Ctrlありで0件のときは選択の通知なし）。

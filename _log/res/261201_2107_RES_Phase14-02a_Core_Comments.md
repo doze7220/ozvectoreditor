@@ -119,7 +119,7 @@
         *   直す経緯（要件3）：`InputTracker.js` の計画時点 411・449・451・453・456・592・711・822・836・875 行（2章の表）。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク2: `InputTracker` のイベント処理とドラッグの更新（27行）
+*   [x] タスク2: `InputTracker` のイベント処理とドラッグの更新（27行）
     *   **対象ファイル** :
         *   `./js/core/InputTracker.js` :（更新・コメントのみ。`handleClick`・`handleMouseMove`・`handleDoubleClick`・`handleWheel`・`#resetSnapState`・`#resolveDrawnLineEnd`・`#beginMoveSelection`・`#applyLeftDragUpdate`・`#resolveMoveDelta`・`#applyScaleUpdate`・`#applyRotateUpdate`・`#onLeftDragEnd`・`#commitMarquee` の JSDoc）
     *   **作業内容** :
@@ -534,7 +534,40 @@
 
 ### タスク2: `InputTracker` のイベント処理とドラッグの更新
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/InputTracker.js` のコメントだけを変更。要件4のコマンドの出力は空、`git diff --name-only` は `js/core/InputTracker.js`（本RESを除く）のみ、`node --test` は 4457 件全件合格。行末コメントの書き換えは無し。触れた JSDoc の `@param`・`@returns` に欠けは無い。
+    *   書いた先（27行）：
+    *   `06-189` → `js/core/InputTracker.js` `handleClick`（頂点の選択のモードの段落の「通知は最大2回」の文に、再描画も2回・見た目に違いなし・Ctrlありの本体は1回を足した）
+    *   `06-240` → `js/core/InputTracker.js` `#applyLeftDragUpdate`
+    *   `06-321` → `js/core/InputTracker.js` `handleClick`
+    *   `06-326` → `js/core/InputTracker.js` `#applyRotateUpdate`
+    *   `06-514` → `js/core/InputTracker.js` `#applyScaleUpdate`
+    *   `06-526` → `js/core/InputTracker.js` `handleMouseMove`
+    *   `06-578` → `js/core/InputTracker.js` `handleDoubleClick`
+    *   `06-587` → `js/core/InputTracker.js` `handleDoubleClick`
+    *   `06-622` → `js/core/InputTracker.js` `handleWheel`
+    *   `06-629` → `js/core/InputTracker.js` `#resetSnapState`
+    *   `06-634` → `js/core/InputTracker.js` `handleClick`
+    *   `A3-077` → `js/core/InputTracker.js` `#commitMarquee`
+    *   `A3-114` → `js/core/InputTracker.js` `#resolveMoveDelta`（帰結の部分だけ。「Shiftを見るのは追従のたびのイベント」は `#applyLeftDragUpdate` に既にある）
+    *   `A3-118` → 書かなかった（理由：すでに書いてあった（`js/core/InputTracker.js` `#applyLeftDragUpdate`「閾値分の移動量は閾値超過時の最初の更新でまとめて反映される」））
+    *   `A3-133` → `js/core/InputTracker.js` `handleMouseMove`
+    *   `A3-177` → `js/core/InputTracker.js` `handleClick`（絞らない箇所の範囲を足し、理由はクラスのJSDocの既存の文を指した）
+    *   `A3-1545` → `js/core/InputTracker.js` `#resetSnapState`
+    *   `A3-1556` → `js/core/InputTracker.js` `#beginMoveSelection`
+    *   `A3-1564` → `js/core/InputTracker.js` `handleWheel`
+    *   `A3-2233` → 書かなかった（理由：`06-514`（`#applyScaleUpdate`）と `06-326`（`#applyRotateUpdate`）で同じ事実をそれぞれに書いた）
+    *   `A3-2525` → `js/core/InputTracker.js` `handleClick`
+    *   `A3-2526` → `js/core/InputTracker.js` `handleClick`（図形種別ごとの結果の形。`js/shapes/Ellipse.js` の分は書かなかった）
+    *   `A3-2620` → `js/core/InputTracker.js` `#applyLeftDragUpdate`
+    *   `A3-2744` → `js/core/InputTracker.js` `#applyLeftDragUpdate`
+    *   `A3-2761` → `js/core/InputTracker.js` `handleClick`（`06-189` と同じ文に足した）
+    *   `A3-4020` → `js/core/InputTracker.js` `handleMouseMove`
+    *   `A3-5161` → `js/core/InputTracker.js` `handleDoubleClick`
+    *   経緯：`InputTracker.js` `#resolveDrawnLineEnd`「それ以外は今までどおりroundPointToUnit」→ 「それ以外（Shiftなし、または最後の点が無い）はroundPointToUnit」
+    *   経緯：`InputTracker.js` `handleMouseMove`「従来どおりカーソルに追従する」→ 「カーソルに追従する」
+    *   経緯：`InputTracker.js` `handleClick`「falseのときだけ従来どおり、作成中の図形を確定登録する」→ 「falseのときだけ、作成中の図形を確定登録する」
+    *   経緯：`InputTracker.js` `handleClick`「REQどおりの正しいふるまいであり、ガード処理を足さない」→ 「意図したふるまいで、ガード処理（…）は置かない」
+    *   経緯：`InputTracker.js` `#onLeftDragEnd`「吸い付いていなければ従来どおり頂点を動かしただけで終わる」→ 「吸い付いていなければ頂点を動かしただけで終わる」
 
 ### タスク3: `VectorModel` の選択・照会・アイテムの状態・描き込む先
 *   **作業内容** :
@@ -615,3 +648,7 @@
 * タスク1：`06-338` と `A2-1063` は同じ事実（控えを保存・履歴・`VectorModel` に持たせない）の別の移し先（`getRotationDragView` と `#rotateDrag`）。重複を避けるため前者は照会の側の1文だけ、後者に回した角度が図形に残らないことまで書いた。
 * タスク1：`A3-553` は「閾値以内で離したときは図形を変えず記録もしない」のみ書いた。押した位置が外枠の外（回転の範囲）のとき、離した後の click は抑止されず通常の選択処理になる（`handleClick`）。この click の挙動は資料の記述の範囲外なので書いていない。目視確認推奨。
 * タスク1：`A3-134` の「選択モード以外から待ち受けを始めるときは `setMode` がカーソルを再評価する」は `main.js` の `ensureSelectMode` 経由の事実（`main.js:454-459`）で、`InputTracker` の側からは `setMode` が `#updateCursor` を呼ぶことで確かめた。
+* タスク2：`A3-2526` の `Ellipse` の分（円・弧は中心と半径から頂点が作られる）は `handleClick` に結果の形として書いたのみで、`js/shapes/Ellipse.js` 側のコメントは扱わない。「単位の倍数になる」は吸い付かず、スナップが有効でCtrlを押さないときの話として条件を付けて書いた。
+* タスク2：`06-587` の「単体テストが無い」は今の状態を述べる文なので、将来 `InputTracker` の単体テストを足したら `handleDoubleClick` の該当の文を直すこと。
+* タスク2：`06-321` の「回転の範囲で押して閾値以内で離した場合」は、`handleClick` に回転の分岐が無く `#isEditOpen` が `#onLeftDragStart`（閾値超過時）でしか立たないことから書いた（`#finishLeftDrag` の `commitEdit` は `#isEditOpen` が真のときだけ）。
+* タスク2：`A3-5161` の「補助が点を足すときにその図形だけを選ぶ」は `js/edit/PathVertexEditor.js` の `insertAt`（`replaceShape(…, { select: true })`）の事実。`handleDoubleClick` の説明が `PathVertexEditor` の手順に依存するので、`select: true` を外すときはこの文も直すこと。
