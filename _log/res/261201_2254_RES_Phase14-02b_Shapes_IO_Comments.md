@@ -150,7 +150,7 @@
         *   直す経緯（要件3）：`SpriteSerializer.js` の計画時点 19（括弧書き「（`checkFormat`は版1〜4を受理する）」を消す）・20・22（「版4のまま〜外した」「版5のまま〜入れ直した」を、`source`・`id` の有無では版を変えないという今のコードで確かめた事実の文に書き直す）・188・349 行（2章の表と書き直しの方針）。18 行・19 行の本体・21 行（各版で加わった描画要素・キーと版を上げた理由）は直さない。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク2: `DocumentSerializer`（作業データの形・移行・読み込み）（27行）
+*   [x] タスク2: `DocumentSerializer`（作業データの形・移行・読み込み）（27行）
     *   **対象ファイル** :
         *   `./js/io/DocumentSerializer.js` :（更新・コメントのみ。`GROUP_TYPE`・`DocumentData` の typedef、`migrateVersion1To2`・`migrateVersion2To3`・`migrateVersion3To4`・`migrateVersion4To5`・`MIGRATIONS`、`DocumentSerializer` のクラス・`serialize`・`deserialize`・`deserializeShapeElements`・`#itemToElement` の JSDoc）
     *   **作業内容** :
@@ -341,7 +341,37 @@
 
 ### タスク2: `DocumentSerializer`（作業データの形・移行・読み込み）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/io/DocumentSerializer.js` のコメントだけを変更（コード・文字列・テストは不変）。
+    *   `03-126` → `js/io/DocumentSerializer.js` `GROUP_TYPE`
+    *   `15-009` → `js/io/DocumentSerializer.js` `DocumentSerializer`（クラスのJSDoc）
+    *   `15-039` → `js/io/DocumentSerializer.js` `migrateVersion3To4`
+    *   `15-053` → `js/io/DocumentSerializer.js` `DocumentSerializer.serialize`
+    *   `15-078` → `js/io/DocumentSerializer.js` `DocumentSerializer.deserialize`
+    *   `15-080` → `js/io/DocumentSerializer.js` `MIGRATIONS`
+    *   `15-083` → `js/io/DocumentSerializer.js` `MIGRATIONS`
+    *   `15-084` → `js/io/DocumentSerializer.js` `MIGRATIONS`（「版を追加する手順」の4.にテストを足す手順を足した）
+    *   `15-093` → `js/io/DocumentSerializer.js` `DocumentSerializer.deserializeShapeElements`
+    *   `15-104` → `js/io/DocumentSerializer.js` `migrateVersion4To5`
+    *   `16-1144` → 書かなかった（理由：`15-084` と同じ事実。すでに書いてあった（`js/io/DocumentSerializer.js` `MIGRATIONS`））
+    *   `47-036` → `js/io/DocumentSerializer.js` `DocumentSerializer.deserialize`
+    *   `A1-1127` → `js/io/DocumentSerializer.js` `DocumentSerializer.deserializeShapeElements`
+    *   `A2-503` → `js/io/DocumentSerializer.js` `DocumentData`（`03-126` の `GROUP_TYPE` にも同じ趣旨の1文。表の移し先どおり2か所）
+    *   `A2-506` → `js/io/DocumentSerializer.js` `DocumentSerializer.#itemToElement`
+    *   `A2-516` → `js/io/DocumentSerializer.js` `DocumentSerializer`（クラスのJSDoc）
+    *   `A2-519` → `js/io/DocumentSerializer.js` `DocumentSerializer.#itemToElement`
+    *   `A2-527` → `js/io/DocumentSerializer.js` `migrateVersion2To3`
+    *   `A2-528` → `js/io/DocumentSerializer.js` `migrateVersion2To3`
+    *   `A2-532` → `js/io/DocumentSerializer.js` `migrateVersion3To4`（`15-039` と同じ文）
+    *   `A2-551` → `js/io/DocumentSerializer.js` `migrateVersion1To2`
+    *   `A2-552` → `js/io/DocumentSerializer.js` `migrateVersion1To2`
+    *   `A2-560` → `js/io/DocumentSerializer.js` `DocumentSerializer`（クラスのJSDoc）
+    *   `A2-659` → `js/io/DocumentSerializer.js` `DocumentSerializer.deserializeShapeElements`（`15-093` と同じ文）
+    *   `A2-663` → `js/io/DocumentSerializer.js` `DocumentSerializer.deserializeShapeElements`
+    *   `A2-555` → `js/io/DocumentSerializer.js` `MIGRATIONS`
+    *   `A2-557` → 書かなかった（理由：`A2-555` と同じ事実。`A2-555` に書いた（`js/io/DocumentSerializer.js` `MIGRATIONS`））
+    *   経緯：`js/io/DocumentSerializer.js` `migrateVersion3To4`「版3以前の`type: 'group'`の要素は未知の図形種別として読み飛ばされていた」→ 「版3以前の作業データにフォルダは無く、`type: 'group'`は版3の図形種別ではない。…`children: null`を入れる（`deserialize`は…1件の読み飛ばしにする）」と現在形に直した（`GROUP_TYPE`・`migrateVersion3To4`・`#readElement` の中身で確かめた）
+    *   確認：コード差分なし（確認コマンドの出力は空）。空行の `+`・`-` は無し。`git diff --name-only` は `js/io/DocumentSerializer.js` のみ（RES更新前）。`node --test` 4457件全件合格。触れた関数・型の `@param`・`@returns` に欠けなし（新しい関数・引数は無い）。
+    *   確認した事実：`serialize` は `item.shape.toJSON()` を呼ぶので `toJSON` の無い要素で例外になる・`deserialize` は最初の移行に入力そのものを渡し、現行版は移行を通らず `documentData` をそのまま読む・`#readElement` の図形単位の捕捉は RangeError 以外の Error を吸収する・`serialize` の出力は `format`・`version`・`shapes` のみ・`deserializeShapeElements` の複合パスのフォルダは `children` が図形データの配列なので平ら・組み立てた図形の `id` は `ShapeFactory.fromJSON` 直後で `undefined`（`VectorModel` が採番）・`SnapshotAdapter` は履歴の凍結スナップショット（現行版）を `deserialize` に渡す・`Ellipse` は `points[3]`・`[4]` を形に使わない。
 
 ### タスク3: `CodeExporter`（スプライトJSのテキスト）
 *   **作業内容** :
@@ -383,3 +413,5 @@
 * 計画の数：対象の行 210（抽出 208＋REQ指定 2）。タスク1〜9 に 28・27・21・17・25・22・22・20・28 行を割り当てた（計210。漏れ・重複なし）。
 
 * タスク1：`15-218` の手順⑤は「未知の`kind`として読み飛ばされる」を、コードで確かめた「`toShapeData`が例外を投げ、その要素は読み飛ばされる」と書いた。`A2-589` の単位・基準点は `HEADER_COMMENT`（文字列）にもあるが、`SpriteData` にも書いた（資料の指示どおり。タスク3で `HEADER_COMMENT` の重複を気にしないこと）。`A2-612` は見出しの行のため、資料451行（未知のキー・未知の`kind`）を要約して書いた。個別の規則は `CodeExporter` の `DRAW_SOURCE` 側（タスク3）。
+
+* タスク2：`A2-503`（`DocumentData`）と `03-126`（`GROUP_TYPE`）は表の移し先が別々なので、`kind` が作業データに出ない事実を短く2か所に書いた。`15-083`（履歴のスナップショットは凍結）は `HistoryManager.#deepFreeze` と `SnapshotAdapter` の `deserialize` 呼び出しで確かめたが、凍結の担い手は `js/core/` のため `MIGRATIONS` には「現行版なので渡らない」の事実のみを書いた。`A2-527`・`A2-528`・`15-104` の「古いエディタ」の挙動は過去の版の読み手の説明（データの版を上げた理由）で、今のコードでは確かめられない（資料の記述のまま書いた）。目視推奨：`MIGRATIONS` の JSDoc の長さ。
