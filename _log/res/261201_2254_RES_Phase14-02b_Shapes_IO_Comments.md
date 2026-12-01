@@ -134,7 +134,7 @@
 各実装タスクの作業内容は、共通して次の(a)〜(e)を含む（手順の詳細は2章）。
 (a) 扱う表の行ごとに、元の資料の該当する行を読み、移し先のコメントと対象の処理（中身と呼び出し元）を読んで、書く事実をコードで確かめてから書く（要件1・2）。(b) 差分がコメントだけであることを2章のコマンドで確かめ、`node --test` が全件合格することを確かめる（要件4）。(c) RESの詳細作業内容に、表の行ごとの書いた先を2章の形で漏れなく書く（要件5）。(d) コード修正完了後、JSDocコメントの記載漏れがないことを確認する（触れた関数・型の JSDoc に `@param`・`@returns` の欠けが無いこと）。(e) タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させ、タスクを [x] にする。
 
-*   [ ] タスク1: `SpriteSerializer`（スプライトデータの形・判別・組み立て・外枠）（28行）
+*   [x] タスク1: `SpriteSerializer`（スプライトデータの形・判別・組み立て・外枠）（28行）
     *   **対象ファイル** :
         *   `./js/io/SpriteSerializer.js` :（更新・コメントのみ。`SPRITE_FORMAT_VERSION`・`SpriteData`・`DrawElement` の typedef、`SHAPE_RANGE_BY_KIND`・`cubicAxisRange`・`bezierPathRange`・`ellipseRange`、`SpriteSerializer` のクラス・`serialize`・`stringify`・`checkFormat`・`computeShapesBounds`・`#computeBounds` の JSDoc）
     *   **作業内容** :
@@ -303,7 +303,41 @@
 
 ### タスク1: `SpriteSerializer`（スプライトデータの形・判別・組み立て・外枠）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/io/SpriteSerializer.js` のコメントだけを変更（コード・文字列・テストは不変）。
+    *   `12-056` → `js/io/SpriteSerializer.js` `cubicAxisRange`
+    *   `12-1134` → `js/io/SpriteSerializer.js` `SPRITE_FORMAT_VERSION`
+    *   `15-074` → `js/io/SpriteSerializer.js` `bezierPathRange`
+    *   `15-157` → `js/io/SpriteSerializer.js` `SpriteSerializer.serialize`
+    *   `15-170` → `js/io/SpriteSerializer.js` `SpriteSerializer`
+    *   `15-187` → `js/io/SpriteSerializer.js` `ellipseRange`
+    *   `15-215` → `js/io/SpriteSerializer.js` `SpriteSerializer.computeShapesBounds`
+    *   `15-218` → `js/io/SpriteSerializer.js` `SHAPE_RANGE_BY_KIND`
+    *   `15-219` → `js/io/SpriteSerializer.js` `SHAPE_RANGE_BY_KIND`
+    *   `A1-815` → `js/io/SpriteSerializer.js` `stringify`
+    *   `A1-905` → `js/io/SpriteSerializer.js` `serialize`
+    *   `A2-568` → `js/io/SpriteSerializer.js` `SpriteData`
+    *   `A2-577` → `js/io/SpriteSerializer.js` `SpriteData`
+    *   `A2-588` → `js/io/SpriteSerializer.js` `SpriteData`
+    *   `A2-589` → `js/io/SpriteSerializer.js` `SpriteData`
+    *   `A2-591` → `js/io/SpriteSerializer.js` `DrawElement`
+    *   `A2-593` → `js/io/SpriteSerializer.js` `DrawElement`（`fillColor`の項に「`source`には元の値が残る」を足した。塗れない形でnullになる点は各図形の`toDrawElement`とtypedefにすでにあった）
+    *   `A2-605` → `js/io/SpriteSerializer.js` `DrawElement`
+    *   `A2-612` → `js/io/SpriteSerializer.js` `DrawElement`
+    *   `A2-627` → `js/io/SpriteSerializer.js` `SpriteData`
+    *   `A2-628` → `js/io/SpriteSerializer.js` `SPRITE_FORMAT_VERSION`
+    *   `A2-635` → `js/io/SpriteSerializer.js` `SPRITE_FORMAT_VERSION`
+    *   `A2-639` → `js/io/SpriteSerializer.js` `SpriteSerializer.checkFormat`
+    *   `A2-666` → `js/io/SpriteSerializer.js` `SpriteData`
+    *   `A2-669` → `js/io/SpriteSerializer.js` `ellipseRange`
+    *   `A2-671` → `js/io/SpriteSerializer.js` `SpriteSerializer.#computeBounds`
+    *   `A3-3046` → `js/io/SpriteSerializer.js` `serialize`（`A1-905` と同じ一文）
+    *   `A3-4098` → `js/io/SpriteSerializer.js` `ellipseRange`
+    *   経緯：`js/io/SpriteSerializer.js` `SPRITE_FORMAT_VERSION`「（`checkFormat`は版1〜4を受理する）」→ 消した
+    *   経緯：`js/io/SpriteSerializer.js` `SPRITE_FORMAT_VERSION`「版4のまま、`source`と描画要素の`id`を外した…」「版5のまま、`source`を入れ直した…」→ 1つの今の形の文「`source`と描画要素の`id`の有無では版を変えない（…）」に直した
+    *   経緯：`js/io/SpriteSerializer.js` `ellipseRange`「（値も従来と同じ）」→ 「（弧の両端と軸上の端の点の最小・最大）」
+    *   経緯：`js/io/SpriteSerializer.js` `serialize`「そのほかの図形は今までどおり図形ごとの`toDrawElement()`」→ 「今までどおり」を消した
+    *   確認：コード差分なし（確認コマンドの出力は空）。空行の `+`・`-` は無し。`git diff --name-only` は `js/io/SpriteSerializer.js` のみ（RES更新前）。`node --test` 4457件全件合格。触れた関数・型の `@param`・`@returns` に欠けなし。
+    *   確認した事実：`checkFormat` は `source` を見ない・`serialize` は `elements` から `bounds` を作る・`DrawElementReader` は `id` を読まない・`FileContentReader` は `source` のキーが無いと `elements` から読む・`CodeExporter` が `stringify` を埋め込みに使う・`toShapeData` は未知の `kind` で例外（`deserializeShapeElements` が図形単位で読み飛ばす）。
 
 ### タスク2: `DocumentSerializer`（作業データの形・移行・読み込み）
 *   **作業内容** :
@@ -347,3 +381,5 @@
 * 経緯の判断：データの版ごとの違い（`SpriteSerializer.js:18`・`19`（括弧書きを除く本体）・`21` の、各版で加わった描画要素・キーとその版を上げた理由。`DocumentSerializer.js` の移行の説明）は今受理する版の説明として直さない（2章 要件2・要件3）。版を変えずにした変更の経緯（`SpriteSerializer.js:20`・`22`）、今のコードと合わない受理範囲の括弧書き（`SpriteSerializer.js:19`）、過去形の経緯（`DocumentSerializer.js:128`）は直す（タスク1・タスク2）。`CodeExporter.js:109`（「版3以前の要素も描ける」）は書き出される文字列の中なので変えない。
 * 表では `保留` で今回扱わない行：`12-003`（図形クラスにオフセットは渡されない。資料の1章に残す）。
 * 計画の数：対象の行 210（抽出 208＋REQ指定 2）。タスク1〜9 に 28・27・21・17・25・22・22・20・28 行を割り当てた（計210。漏れ・重複なし）。
+
+* タスク1：`15-218` の手順⑤は「未知の`kind`として読み飛ばされる」を、コードで確かめた「`toShapeData`が例外を投げ、その要素は読み飛ばされる」と書いた。`A2-589` の単位・基準点は `HEADER_COMMENT`（文字列）にもあるが、`SpriteData` にも書いた（資料の指示どおり。タスク3で `HEADER_COMMENT` の重複を気にしないこと）。`A2-612` は見出しの行のため、資料451行（未知のキー・未知の`kind`）を要約して書いた。個別の規則は `CodeExporter` の `DRAW_SOURCE` 側（タスク3）。

@@ -16,10 +16,12 @@ const SPRITE_FORMAT = 'oz-vector-editor-sprite';
 /**
  * スプライトデータ形式（書き出し形式）の現行版番号（唯一の定義箇所）。作業データの版とは別。
  * 版3: 曲線のパスの描画要素`bezierPath`を足した。古い読み手は未知の`kind`として描かず正しく描けないため版を上げた。
- * 版4: 描画要素`ellipse`に回転の角度`rotation`（ラジアン）を足した。版3の読み手は未知のキーとして無視すると回した楕円を正しく描けないため版を上げた（`checkFormat`は版1〜4を受理する）。
- * 版4のまま、`source`と描画要素の`id`を外した（読む側が使っていない項目を外すだけで、古い読み手も正しく描けるため版を上げない）。
+ * 版4: 描画要素`ellipse`に回転の角度`rotation`（ラジアン）を足した。版3の読み手は未知のキーとして無視すると回した楕円を正しく描けないため版を上げた。
  * 版5: 複合パスの描画要素`compoundPath`を足した。古い読み手は未知の`kind`として描かず正しく描けないため版を上げた（`checkFormat`は版1〜5を受理する）。
- * 版5のまま、`source`（作業データ）を入れ直した（エンジンも利用側も読まない項目を足すだけで、描く処理・`bounds`が変わらないため版を上げない）。
+ * `source`（作業データ）と描画要素の`id`の有無では版を変えない（描く処理・`bounds`は`source`を読まず、`checkFormat`も`source`を見ない。描画要素は`id`を持たず、`DrawElementReader`は`id`を読まない。`source`のキーが無いスプライトデータは`FileContentReader`が`elements`から読む）。
+ * 版を上げる基準: エンジンが読む部分（`format`・`formatVersion`・`bounds`・`elements`の形と意味、JSのexportの形）が変わったとき（項目の追加で、古い読み手が未知の項目として無視すると正しく描けなくなる場合を含む）。読む側が使っていない項目を外すだけなら上げない。
+ * 作業データの版（`source.version`。`DocumentSerializer`）だけが上がる変更では本版を上げない（エンジンは`source`を読まないため、エンジンへの連絡票も要らない）。本版を上げるとき・JSのexportの形や`draw`の約束を変えるときは、エンジンへ連絡票を出す。
+ * 新しい区間の種類で`bezierPath`でも表せなくなるときは、新しい描画要素の`kind`と本版を上げるかの判断（エンジンへの連絡票）が要る。
  * @type {number}
  */
 const SPRITE_FORMAT_VERSION = 5;
@@ -45,15 +47,22 @@ export const DEFAULT_STROKE_WIDTH = 2;
  * `bezierPath`の`segments[i]`は`points[i]`→`points[(i + 1) % points.length]`の区間で、直線は`{kind: 'line'}`、3次ベジェは`{kind: 'cubic', control1: {x, y}, control2: {x, y}}`。
  * キー列: `polyline`＝`kind, points, closed, strokeColor, strokeWidth, fillColor`／`bezierPath`＝`kind, points, closed, segments, strokeColor, strokeWidth, fillColor`／`quadratic`＝`kind, points, strokeColor, strokeWidth, fillColor`（`fillColor`は常に`null`）／`ellipse`＝`kind, x, y, radiusX, radiusY, rotation, startAngle, endAngle, closed, strokeColor, strokeWidth, fillColor`／`compoundPath`＝`kind, outlines, strokeColor, strokeWidth, fillColor`。
  * `compoundPath`（版5）は複合パス（フォルダの属性`compound`）1つを輪郭を複数持つ要素1つにしたもの。`outlines`は中の図形（見えているもの。描画順）の`toDrawElement()`から`strokeColor`・`strokeWidth`・`fillColor`を除いた輪郭（`kind`と形の項目だけ）の配列で、スタイルは複合パスのスタイル（一番下の図形の値。`fillColor`は塗れない形でも値のまま）。
+ * 描画要素に`id`・名前は無い。頂点は作業データの`points`の並び順のまま。`ellipse`の`x`・`y`・`radiusX`・`radiusY`・`rotation`・`startAngle`・`endAngle`は`Ellipse.draw`と同じ式の結果なので、読む側は`Ellipse`の`points`の約束を知らなくてよい。
+ * 読む側の規則（書き出したJSの`draw`もこれに従う）: 項目を足しても既存の項目の意味を変えないため、未知のキー（最上位・描画要素とも）は無視し、未知の`kind`の要素は描かない。
  * @typedef {Object} DrawElement
  * @property {string} kind 描き方の種類（'polyline'|'bezierPath'|'quadratic'|'ellipse'|'compoundPath'）
  * @property {string|null} strokeColor 線の色（nullは線なし）
  * @property {number} strokeWidth 線の太さ
- * @property {string|null} fillColor 塗りの色（nullは塗りなし。塗れない形の図形からはnullが入る）
+ * @property {string|null} fillColor 塗りの色（nullは塗りなし。塗れない形の図形からはnullが入る。`source`には元の値が残る）
  */
 
 /**
  * スプライトデータ（書き出し形式・版5）の最上位の形。
+ * キーはこの順で出力するが、読む側はキーの順に依存しないこと。最上位に`version`キーは置かない（版は`formatVersion`）。
+ * 単位はpx、角度はラジアン。基準点はワールド座標の原点(0, 0)、y軸は下向き。エディタのワールド座標をそのまま使い、平行移動・拡大・丸めをしない。
+ * 含めないもの: スプライトごとの変わらないID・キャンバス名・作成日時（参照はファイル名で行う）。
+ * エンジン本体は既定のexportの`draw(ctx)`だけを使う（`CanvasCache`も範囲をスプライトから読まず、`create`の`options.bounds`で受ける）。`bounds`は利用側が`CanvasCache.create(sprite, {bounds: sprite.bounds})`の形で読んでよい。`format`・`formatVersion`・`elements`・`source`は、エンジンも利用側も読まない。
+ * `bounds`は書き出し時にエディタが計算した値で、読む側は再計算しない。図形0個のときは`null`（0×0の原点の点にすると、アニメーションエディタモードで外枠の和を取るとき原点が誤って含まれるため）。読む側は`null`を確かめること。
  * @typedef {Object} SpriteData
  * @property {string} format 書き出し形式の識別子（'oz-vector-editor-sprite'）
  * @property {number} formatVersion 書き出し形式の版（現行は5。1以上の整数）
@@ -120,6 +129,7 @@ function quadraticRange(element) {
 /**
  * 3次ベジェ曲線の1軸分の最小・最大（始点・終点と、内部の極値）。制御点そのものは含めない。
  * この3次ベジェの計算は`shapes/ShapeGeometry`の`cubicBezierPoint`とは別の定義（`io/`は`shapes/`をimportできない。`quadraticAxisRange`と同じ扱い）。
+ * 極値は描画要素の制御点（`control1`・`control2`。式の結果）から求め、Catmull-Romの式は持たない。
  * @param {number} p0 - 始点の値
  * @param {number} c1 - 制御点1の値
  * @param {number} c2 - 制御点2の値
@@ -159,6 +169,7 @@ function cubicAxisRange(p0, c1, c2, p3) {
 /**
  * `bezierPath`の形の範囲（全頂点の最小・最大と、`kind`が`'cubic'`の区間ごとの各軸の極値の和。制御点そのものは含めない）。
  * 区間`i`の始点は`points[i]`、終点は`points[(i + 1) % points.length]`。
+ * 弧と外接矩形の内側の直線の結合でできた区間の範囲は、両端と頂上で極値を取るため元の弧の範囲と一致する。
  * @param {DrawElement} element - `kind`が`bezierPath`の描画要素
  * @returns {ShapeRange} 形の範囲
  */
@@ -185,7 +196,8 @@ function bezierPathRange(element) {
 /**
  * `ellipse`の形の範囲（弧の両端の点と、弧が通る軸上の端の点の最小・最大。弦は範囲に影響しない）。
  * `rotation`が有限の数値で0でないときは、回した楕円として両端の点と、x・yそれぞれの極値の角度（範囲内のもの）の点の最小・最大を返す。
- * `rotation`が0・キーが無い・数値でないときは回していない楕円の手順（値も従来と同じ）。
+ * `rotation`が0・キーが無い・数値でないときは回していない楕円の手順（弧の両端と軸上の端の点の最小・最大）。
+ * 描画要素の値だけから求め、`Ellipse`の`points`の約束を知らない。`io/`は`shapes/`をimportできないため、回した楕円の外接矩形の式は`io/`のここ1か所だけが持つ（`shapes/`は持たない）。
  * @param {DrawElement} element - `kind`が`ellipse`の描画要素
  * @returns {ShapeRange} 形の範囲
  */
@@ -271,6 +283,9 @@ function compoundPathRange(element) {
 
 /**
  * `kind`→形の範囲を求める関数の対応表。`kind`を足すときはここへ追加する。
+ * 描画要素の`kind`を足す手順（複数のファイルに書き足す）: ①図形の`toDrawElement()`（`shapes/`）②本表（`kind`ごとの形の範囲）③`CodeExporter`の描画処理 ④`test/io/SpriteSerializer.test.js`・`test/io/CodeExporter.test.js`のケース
+ * ⑤`source`の無いJSをエディタで開くときの変換（`DrawElementReader`の`CONVERTER_BY_KIND`と`test/io/DrawElementReader.test.js`・`test/io/SpriteRoundTrip.test.js`。足さなければ、`DrawElementReader.toShapeData`が未知の`kind`として例外を投げ、その要素は読み飛ばされる）⑥書き出し形式の版（`SPRITE_FORMAT_VERSION`）を上げるか判断する。
+ * 既存の`kind`で表せる図形なら①のみで`io/`の変更は要らない（開くときは既存の`kind`の変換のとおりに戻る）。
  * @type {Readonly<Object<string, (element: DrawElement) => ShapeRange>>}
  */
 const SHAPE_RANGE_BY_KIND = Object.freeze({
@@ -320,11 +335,13 @@ export function resolveStrokeWidth(strokeWidth) {
 
 /**
  * スプライトデータ形式の判別（識別子・版）・組み立て・JSON文字列化を行う静的メソッド群。インスタンス状態を持たず、DOMにも依存しない。
+ * キャンバス名・図形種別の分岐・図形固有のプロパティ名を知らず、各図形の`toDrawElement()`（`shapes/`の共通契約）を呼ぶだけ。知っているのは描画要素の`kind`の語彙と形の項目名（外枠の計算で`strokeColor`が文字列かを見る）。
  */
 export class SpriteSerializer {
     /**
      * 値が本アプリのスプライトデータ（書き出し形式）かを、識別子`format`と版`formatVersion`だけで判別する。
      * `bounds`・`elements`の形は見ない（必要な側が見る。`source`も見ない）。例外を投げず、警告も出さない。
+     * 識別子は本アプリが書き出したものかを見分ける手がかり（エディタの「開く」「インポート」ではJSに埋め込まれたデータ、確認用ページではJSの既定のexport）。判別は本メソッドが唯一の入口で、識別子・版の条件を呼び出し側で重ねて持たない。
      * 呼び出し元: `FileContentReader`・確認用ページの`SpriteCheckInspector`。
      * @param {*} value - 判別する値（JSON.parseの結果など。任意）
      * @returns {SpriteFormatCheck} `'notSprite'`（プレーンなオブジェクトでない／`format`不一致）、`'unsupportedVersion'`（`format`一致だが`formatVersion`が整数でない・1未満・現行版より大きい・キーが無い）、`'supported'`（上記以外）
@@ -346,8 +363,9 @@ export class SpriteSerializer {
     /**
      * アイテムまたは素の図形インスタンスの配列をスプライトデータ（現行版）へ変換する。入力を検証しない（`toDrawElement`を持たない図形が混ざると例外）。
      * `elements`・`bounds`は入れ子を描画順（深さ優先・前順）に平らにした図形のうち、見えている図形（自分の表示が切でなく、上のフォルダのどれも表示が切でないもの。ロックは効かない）だけから求める（名前・ロックは効かない）。
-     * 描く単位ごとに要素を作る。効いている複合パスの中の図形は複合パス1つの要素`compoundPath`（最初の中の図形の位置に置く）、そのほかの図形は今までどおり図形ごとの`toDrawElement()`。中が空・すべて隠れた複合パスは要素を作らない。すべて隠れていれば`elements`は空・`bounds`は`null`。戻り値は`format`・`formatVersion`・`bounds`・`elements`・`source`（この順）。`source`は`DocumentSerializer.serialize(values)`の戻り値そのもので、隠した図形も含む全部（名前・表示・ロック・フォルダの入れ子・折りたたみ・複合パス）を持つ（`elements`・`bounds`には名前・フォルダ・ロック・隠した図形の情報は残らない）。
-     * 名前・表示・ロック・フォルダを保つには`model.getItems()`または`DocumentSerializer.deserialize`の`items`を渡す（素の図形を渡すと名前が振り直され、フォルダは無い）。
+     * 描く単位ごとに要素を作る。効いている複合パスの中の図形は複合パス1つの要素`compoundPath`（最初の中の図形の位置に置く）、そのほかの図形は図形ごとの`toDrawElement()`。中が空・すべて隠れた複合パスは要素を作らない。すべて隠れていれば`elements`は空・`bounds`は`null`。戻り値は`format`・`formatVersion`・`bounds`・`elements`・`source`（この順）。`source`は`DocumentSerializer.serialize(values)`の戻り値そのもので、隠した図形も含む全部（名前・表示・ロック・フォルダの入れ子・折りたたみ・複合パス）を持つ（`elements`・`bounds`には名前・フォルダ・ロック・隠した図形の情報は残らない）。
+     * 名前・表示・ロック・フォルダを保つには`model.getItems()`または`DocumentSerializer.deserialize`の`items`を渡す（素の図形を渡すと名前が振り直され、フォルダは無い）。素の図形はすべて表示として扱う（隠した図形を除くには`items`を渡す）。
+     * 座標は丸めない（位置の欄の値の保存も書き出しの座標も、エディタのワールド座標のまま）。
      * @param {Array<Object>} values - アイテムまたは素の図形インスタンスの配列（描画順）
      * @returns {SpriteData} 新しいスプライトデータ（図形インスタンスと配列・頂点を共有しない。引数は書き換えない）
      * @throws {Error} 未知の`kind`の描画要素が得られた場合、または`toDrawElement`を持たない要素が混ざった場合
@@ -368,6 +386,7 @@ export class SpriteSerializer {
 
     /**
      * 図形の配列から外枠を求める（`serialize(shapes).bounds`と同じ値。`serialize`の外枠の計算をそのまま使う）。
+     * 図形ごとの描画要素から求めるため、複合パスの中に線の太さの違う図形があると、`serialize`が複合パスのスタイル（一番下の図形の値）で求める`bounds`とわずかに違い得る（外枠のハンドルの位置は線を含まない外枠（`computeShapesGeometryBounds`）のため影響しない）。
      * @param {Array<Object>} shapes - 図形インスタンスの配列（描画順。引数は書き換えない）
      * @returns {SpriteBounds|null} 外枠（図形0個ならnull）
      * @throws {Error} `serialize`の外枠の計算と同じ（未知の`kind`の描画要素が得られた場合、または`toDrawElement`を持たない要素が混ざった場合）
@@ -390,6 +409,7 @@ export class SpriteSerializer {
 
     /**
      * スプライトデータをJSON文字列へ変換する（字下げ2。作業データファイルと同じ）。
+     * 戻り値は`CodeExporter`がJSに埋め込む文字列で、ファイルとして出力・読み込みはしない（スプライトはJSだけ。`.json`は作業データファイル）。
      * @param {SpriteData} spriteData - スプライトデータ
      * @returns {string} JSON文字列
      */
@@ -400,6 +420,7 @@ export class SpriteSerializer {
     /**
      * 描画要素の配列から外枠を求める（各要素の形の範囲の和。`strokeColor`が文字列の要素は形の範囲を線の太さの半分だけ広げ、線を描かない要素は形の範囲のまま。線なしで塗れない要素も和に含める）。
      * `includeStroke`が偽なら線の太さの半分を広げない（線を含まない外枠。形の範囲の和そのもの）。
+     * 外枠は近似: 鋭い角の継ぎ目（`miter`）の尖りは考慮しない（はみ出すことがある）。線の端・長さ0の線も太さの半分を広げるため、実際より大きくなることがある（保守的な値）。弧の両端は三角関数の誤差（1e-15程度）を含む。
      * @param {Array<DrawElement>} elements - 描画要素の配列
      * @param {boolean} [includeStroke=true] - 線の太さの半分を広げるか（省略時は広げる）
      * @returns {SpriteBounds|null} 外枠（要素0個ならnull）
