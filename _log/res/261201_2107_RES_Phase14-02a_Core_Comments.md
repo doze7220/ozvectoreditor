@@ -153,7 +153,7 @@
         *   直す経緯（要件3）：なし（`VectorModel.js` に該当なし）。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク4: `VectorModel` の図形の変更・状態の適用・作成中の図形・新しく描く図形のスタイル（28行）
+*   [x] タスク4: `VectorModel` の図形の変更・状態の適用・作成中の図形・新しく描く図形のスタイル（28行）
     *   **対象ファイル** :
         *   `./js/core/VectorModel.js` :（更新・コメントのみ。`#applyState`・`rearrangeItems`・`moveShapes`・`moveShapesBy`・`replaceShape`・`replaceShapesKeepingIds`・`deleteShapes`・`startDraft`・`commitDraft`・`updateNewShapeStyle`・`#newShapeStyle`・`addShapesWithNewIds`・`replaceAllShapes` の JSDoc）
     *   **作業内容** :
@@ -603,7 +603,37 @@
 
 ### タスク4: `VectorModel` の図形の変更・状態の適用・作成中の図形・新しく描く図形のスタイル
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/VectorModel.js` のコメントだけを変更。要件4のコマンドの出力は空、`git diff --name-only` は `js/core/VectorModel.js`（本RESを除く）のみ、`node --test` は 4457 件全件合格。行末コメントの書き換えは無し。触れた JSDoc の `@param`・`@returns` に欠けは無い（足したのは説明の文だけ）。
+    *   書いた先（28行）：
+    *   `03-069` → `js/core/VectorModel.js` `#applyState`（`A2-1048` と同じ事実。1文だけ書いた）
+    *   `03-074` → `js/core/VectorModel.js` `rearrangeItems`（`targetsNewGroup` の使い手を書き、`A2-1091` と同じ文にまとめた）
+    *   `03-095` → `js/core/VectorModel.js` `moveShapes`（`NudgeEditor` の呼び出し元も `js/` を検索して確かめた：`InputTracker.js:1726`・`NudgeEditor.js:97` の2か所）
+    *   `03-100` → `js/core/VectorModel.js` `moveShapesBy`（呼び出し元は `ShapeAlignEditor.js:94` のみ）
+    *   `03-104` → `js/core/VectorModel.js` `replaceShape`（`A2-1092` と同じ文）
+    *   `03-107` → `js/core/VectorModel.js` `replaceShape`（相違。実コードの事実を書いた。5章へ）
+    *   `03-114` → `js/core/VectorModel.js` `replaceShapesKeepingIds`
+    *   `06-595` → `js/core/VectorModel.js` `moveShapes`
+    *   `A2-103` → `js/core/VectorModel.js` `deleteShapes`
+    *   `A2-1040` → `js/core/VectorModel.js` `replaceShape`（表の移し先：`replaceShapesKeepingIds`。「`J` で閉じる」は `PathJoiner.js:90` の `replaceShape` で、`replaceShapesKeepingIds` の呼び出し元（`InputTracker`・`TransformInputEditor`）ではないため）
+    *   `A2-1046` → `js/core/VectorModel.js` `#applyState`
+    *   `A2-1048` → `js/core/VectorModel.js` `#applyState`
+    *   `A2-1091` → `js/core/VectorModel.js` `rearrangeItems`
+    *   `A2-1092` → `js/core/VectorModel.js` `replaceShape`
+    *   `A2-1105` → `js/core/VectorModel.js` `startDraft`
+    *   `A2-1107` → `js/core/VectorModel.js` `startDraft`
+    *   `A2-1108` → `js/core/VectorModel.js` `updateNewShapeStyle`
+    *   `A2-1109` → `js/core/VectorModel.js` `#newShapeStyle`
+    *   `A2-1110` → `js/core/VectorModel.js` `#newShapeStyle`
+    *   `A2-1111` → `js/core/VectorModel.js` `startDraft`（表の移し先：`updateNewShapeStyle`・`startDraft`。「当てる・当てない」の一覧は当てる側の `startDraft` に1か所だけ書いた）
+    *   `A3-639` → `js/core/VectorModel.js` `commitDraft`（行のドラッグ・作るボタンが開かないことは `addShapesWithNewIds` の文の中で `rearrangeItems` として触れた）
+    *   `A3-650` → `js/core/VectorModel.js` `addShapesWithNewIds`（`ItemStateRules` の JSDoc には受け継ぐ計算の文が既にあり、重ねて書かなかった）
+    *   `A3-1092` → `js/core/VectorModel.js` `replaceAllShapes`
+    *   `A3-1716` → `js/core/VectorModel.js` `replaceAllShapes`
+    *   `A3-3536` → `js/core/VectorModel.js` `replaceAllShapes`
+    *   `A3-4706` → `js/core/VectorModel.js` `replaceAllShapes`
+    *   `A3-5057` → `js/core/VectorModel.js` `addShapesWithNewIds`
+    *   `A3-5077` → `js/core/VectorModel.js` `addShapesWithNewIds`
+    *   経緯：該当なし（`VectorModel.js` に直す語句は無かった）
 
 ### タスク5: キー入力（`KeyboardShortcuts`・`AltKeyGuard`・`FocusKeyYieldRules`）
 *   **作業内容** :
@@ -683,3 +713,9 @@
 * タスク3：`A2-1026` の本文は変えられない図形を選べる事実で、移し先は表どおり `setSelection` に書いた。`getEditableSelectedShapes` 側の「選ばれている図形のうち変えられないものは対象にならない」（`A2-090`）とは別の文で、同じ事実は2か所に書いていない。
 * タスク3：`A2-1086` の呼び出し元の列挙（`InputTracker` の `#applySelectionChange`（クリック・範囲選択・`Ctrl`+クリック）・`cancelDraftOrClearSelection`（`Esc`。`InputTracker.js:792`）・`ItemListWiring` の行のクリック・ドラッグ開始時）は、`setSelectionByUser` の JSDoc に書いた。呼び出し元が増えたらこの文を直すこと。`03-055`・`A2-1084` の選択を空にする経路（`setMode`・取り消し/やり直し・`Ctrl`+`I`・`Ctrl`+`A`）も同様。`setMode` の選択解除は `InputTracker.js` の `this.model.clearSelection()`（`clearSelection` は描き込む先を残す）。
 * タスク3：`A3-2030` の「作業データの `shapes`・書き出しの `elements`」の対応は資料の記述どおり `getShapes` に書いた（監査後に確認済み：作業データの`shapes`はフォルダの入れ子を持つ（`js/io/DocumentSerializer.js:196`）、書き出しの`elements`は見えている図形だけを深さ優先・前順で並べ、効いている複合パスは1要素（`js/io/SpriteSerializer.js:348-358`）。資料の記述「同じ」は食い違うので、`getShapes` の文を「並び順の向きが同じ」の形に直した）。`03-057` の「テストが確かめている値」は表の要旨どおりで、テストの個数は書いていない。
+* タスク4：`03-107`（相違）。資料の記述：区間の切り替えで途中の通知の頂点の選択のハンドル名が合わなくても、`#pruneSelectedVertices` は「選択集合に無い図形の組だけ」を落とすので例外・残る誤表示は無い。実コードの事実：`VectorModel.js` の `#pruneSelectedVertices` は選択集合に無い図形の組に加え、変えられない図形（`collectEditableIds` に無いもの）の組も落とす。ハンドル名の合否は見ない。`replaceShape` の JSDoc には実コードの事実を書いた（「残る誤表示は無い」は書かず、例外が起きないことだけ）。
+* タスク4：`A2-1040` は表の移し先（`replaceShapesKeepingIds`）ではなく `replaceShape` に書いた（`J` は `PathJoiner.js:90` が `replaceShape` を `keepId` 付き・`select` 既定の真で呼ぶため）。「選んでいるフォルダも折りたたみも残る」は、選択が変わらない（元がその1図形だけの選択）ときに限る。他の選択状態からの `J` では選択が変わるので当てはまらない。目視確認推奨。
+* タスク4：`A3-3536` の「角のチェックボックスは押せない表示に戻る」は `OptionBarCornerGroup.js` の表示（押せない）と頂点の選択が空になることからの説明で、`replaceAllShapes` 直後の画面での実機確認はしていない。目視確認推奨。
+* タスク4：`A3-4706` の文は「同じ図形インスタンスが渡されると前のidが現在のidになる」という資料の記述をそのまま写した。`resolveItems` が入れ子を作り直す点との関係はコードで追い切っていない。将来 `#applyState` の前の並びの求め方を変えるときはこの文を見直すこと。
+* タスク4：`A3-5077` の「一覧のフォルダの行に見えない行の印が出る」は `ItemRowRules.js`・`ItemListPanel.js` に「見えない行」の語があることまでの確認。
+* タスク4：`03-095`・`03-074` の呼び出し元は `js/` 全体を検索して確かめた（`moveShapes(`：`InputTracker.js:1726`・`NudgeEditor.js:97`、`moveShapesBy(`：`ShapeAlignEditor.js:94`、`targetsNewGroup`：`GroupEditor.js:143`、`updateNewShapeStyle(`：`ShapeStyleEditor.js` のみ）。呼び出し元が増えたら該当の JSDoc の列挙を直すこと。
