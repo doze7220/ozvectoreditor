@@ -345,7 +345,7 @@
   * **調査内容**:
     * 共通の手順に従う。
 
-* [ ] タスク32: `12_shapes.md` 後半（Line.js〜Path.js）
+* [x] タスク32: `12_shapes.md` 後半（Line.js〜Path.js）
   * **対象ファイル**:
     * `./_doc/arch/12_shapes.md` 103〜127行 :（調査対象）→ 表 `12_shapes_c.md`（番号 `12-1001` から）
     * `./js/shapes/Line.js`・`Curve.js`・`Rect.js`・`Ellipse.js`・`Path.js` ほか範囲が述べているファイル :（先頭・JSDocを閲覧）
@@ -1086,7 +1086,22 @@
   * 12-587（69行の呼び出し元）：`ShapeStyleEditor`は`StylePanelRules`の関数を経由して塗れるかを使うだけで、`isFillable()`の直接の呼び出しは`StylePanelRules.js`だけ（ほか`js/core/CompoundPathRules.js:277`も呼ぶが資料の記述の対象外）（推測：資料は間接の利用も含めて書いた可能性がある）。
 
 ### タスク32: `12_shapes.md` 後半
-（未実施）
+* **調査内容**: 表のファイルは `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/12_shapes_c.md`（`./_doc/arch/12_shapes.md` の103〜127行。項目136件、番号 `12-1001`〜`12-1136`）。行き先ごとの件数：消す:ソース 92／消す:経緯 37／移す:JSDoc 7（保留・残す:冒頭・1章・2章・3章、移す:先頭は0）。相違は2件（12-1076・12-1121）。108・115・119・122・124・125行など、経緯と今の中身が混ざる行は、経緯の部分を別の `消す:経緯` の行に分けた。読んだソース（監査後の修正で `PathJoinRules.js` の `planCloseOf`・`planDrawnLineJoin`・`PathVertexRules.js`・`PathSplitRules.js` の import も読んだ）：`js/shapes/` の `Line.js`・`Curve.js`・`Rect.js`・`Ellipse.js`・`Path.js`（先頭の責務定義とJSDoc全体）、`PathJoinRules.js`・`PathCornerRules.js`・`PathSegmentKindRules.js`・`PathVertexRules.js`（先頭とJSDocの該当部分）、`js/core/ShapeFactory.js`、`js/io/DocumentSerializer.js`・`js/io/SpriteSerializer.js`、`js/edit/PathJoiner.js`、`test/shapes/PathSegmentKindRules.test.js`（`it` の題だけ）、`index.html`（`◠` のボタン）。
+* **事実（実コードの記述）**:
+  * `Line`・`Curve`・`Rect`・`Ellipse`・`Path` の各クラスのJSDocと各メソッドのJSDocに、頂点の並び・ハンドル名・`hitTestHandle` の戻り値・`getVertexHandleNames` の一覧・`toJSON` の形・`createTransformed` の動き・`hitTest` の許容誤差（`Ellipse` だけ `strokeWidth/2` を足し、`Path` は足さない）が書いてある。
+  * `Ellipse.js`：`#readGeometry`（唯一の箇所）・`EllipseGeometry`・`#toLocalPoint`・`#pointOnOutline`・`#distanceToOutline`・`#updatePointsFromRadii` のJSDocがある。弧の角度の判定の式は `hitTest` のJSDocにある。`axisAligned` の偽での媒介変数の角度の判定はコード（`hitTest` の `g.axisAligned` の分岐）。ハンドル系3メソッドが常に `null`、`getVertexHandleNames` が `[]` はJSDocにある。
+  * `Path.js`：クラスのJSDocに区間の3種類・`corners`・曲がり方を持つ区間の引っ張る点・`setVertex`／`translate` の動きがある。`SEGMENT_KIND_*`・`SMOOTH_SEGMENT_SAMPLE_COUNT`・`ACCEPTED_SEGMENT_KINDS`・`SegmentSpec`・`copySegment`・`readCornerFlags`・`resolveSegmentControls` はそれぞれJSDocに唯一の箇所である旨が書いてある。`fromJSON` のエラー文はコード、検査の順はJSDoc。`SEGMENT_KIND_*` の使い手は `PathJoinRules`・`ShapeFactory`・`PathCornerRules`・`PathSegmentKindRules` のほか `PathVertexRules`（3つとも）も import する。`readCornerFlags` の使い手は `PathCornerRules`・`PathJoinRules`・`PathSegmentKindRules`・`PathVertexRules`（`js/shapes/PathVertexRules.js:5-13`）・`PathSplitRules`（`js/shapes/PathSplitRules.js:5`）と `Path.js` の `resolveSegmentControls`・`fromJSON`。
+  * `ShapeFactory.js` の `SHAPE_TYPES` のJSDocに `path` の `create` が `null`（読み込み専用）、`curve` のツールが頂点2つ・区間1つのパスを作る旨がある。`PathJoinRules.js` の `arcChainSourceOf`・`lineEndpointOf`・`isJoinableLine` のJSDocに、弧を頂点3つと曲がり方を持つ区間2つへ読み替える・弧の始点終点・円は結合できない旨がある。`PathJoiner.js` のJSDocに弧1本を閉じる旨がある。`DocumentSerializer.js` に版2→3の変換（円・弧の5つの点を約束の位置へそろえる）のJSDocがある。
+  * ソースに無かった（`移す:JSDoc`）：`Rect` の `topLeft` 等は論理名で見た目の位置を保証しない旨（107行）、`Ellipse.hitTest` の回した弧の範囲の端の当たりが不定になる旨（108行）、`Ellipse.setVertex` が3・4を受けても何もしない・`setVertex(1)` が `y`、`setVertex(2)` が `x` を無視する旨（110行。JSDocは「0, 1, 2」と式の説明のみ）、弧が上半分なのは `◠` のボタンの絵と揃えたため（112行。`js/` に `◠` の記述なし、`index.html:1053` のボタンのみ）、`Path` の `corners` が頂点と別の配列のため `setVertex`・`translate`・`updateDraftEnd` で失われない旨（123行）、`PathVertexRules` の頂点の追加・削除が `points`・`segments`・`corners` を同じ並びで組み立てる旨（123行。JSDocは「新しいパスを組み立てる」まで）、新しい区間の種類で `bezierPath` でも表せなくなるときに新しい `kind` と書き出し形式の版の判断が要る旨（127行。`SPRITE_FORMAT_VERSION` のJSDocは版を上げた理由の履歴のみで、今後の判断の基準は無い。`js/` にエンジンへの連絡票の記述も無い）。
+* **判断に迷った点**:
+  * 126行「頂点の選択・移動・微調整・整列・位置の数値入力は既存の共通メソッドで働く」（12-1127）：括弧書きは今の設計を述べる文で、`Path` のクラスJSDoc（`Path.js:154-155`、共通メソッド契約20メソッドを自律実装する）に当たるため `消す:ソース` にした。「既存の」には新規メソッド不要だったという当時の含みもあるが、独立した文ではなく経緯の語（Phase・足した・変えていない）は無いので分けなかった。
+  * 108行「縦横に沿った枝は今の式のまま」（12-1020→新設12-1135）：過去の式との比較なので `消す:経緯` に分けた。118行「`setVertex`は今の約束の位置を前提にした式のまま」（12-1064→新設12-1136）：「前提にした式」は `Ellipse.setVertex` のJSDoc（`Ellipse.js:383`）の今の事実、「のまま」は直前の文の Interrupt（ハンドル関連を消した）で変えなかったという過去との比較と読んだので、「のまま」だけを分けた。迷ったが、基準10の「〜のまま」は経緯に当たると判断した。
+  * 119行・125行（12-1076・12-1121）：資料が挙げる使い手の列挙が実コードと食い違うため `相違` にした（5章）。使い手の一覧と `export` の事実はコード（import の並び）から読めるので `消す:ソース`（コード）。
+  * 115行「弧1本も`J`・線を引く経路で閉じる」（12-1052）：「線を引く経路」は `planDrawnLineJoin`（同じ線の別の端点に吸い付くと閉じる。JSDoc `PathJoinRules.js:568`）が `planCloseOf`（JSDoc「弧も閉じたパスにする」`PathJoinRules.js:478`）を呼ぶコードで確かめた（`js/` を `弧`・`arcChainSourceOf`・`planCloseOf` で検索）。ソースに全部あるので `消す:ソース`（コード）のままにした。
+  * 119・122・125行の「区間の種類による分岐の唯一の箇所」「角の点の読み方の唯一の箇所」「区間の写しの唯一の箇所」：置き場が `Path.js` の1つしか考えられず2章の定義（どのファイルにも書けてしまい、1か所に置かないと壊れる概念）に当たらない。そのうえでソースに全部あるため `消す:ソース` にした。2章の候補にするかは設計側の判断（`PROJECT_ARCHITECTURE.md:379・408・411・413` にも同じ語がある）。
+  * 126行「連なりの外の区間が変わらないことは…テストで確かめている」：テストの `it` の題に「隣の曲線の区間の制御点が変わらない」「その区間だけ line・角の情報と対応は元のまま」などはあるが、「連なりの外の区間」そのものの題は無いため、近い題（`test/shapes/PathSegmentKindRules.test.js:287,296,306`）を根拠にして `消す:ソース` にした（弱い根拠）。
+  * 119行「作る操作は…」の列挙：`Path` クラスのJSDocに「結合・描き足し・閉じる」「直線・曲線のツールで続けて引く線」が書いてあるため `消す:ソース` にした。`PathCornerRules` の `planCornerToggle` が `Path` を作るという書き方は、JSDocにはなく、`PathCornerRules.js` が `Path` を `import` してコンストラクタを呼ぶ処理（コード）である。
+* **推測・所見**: 特になし。
 
 ### タスク33: `13_palette.md` 前半
 （未実施）
@@ -1200,6 +1215,8 @@
 * **07-152（07_KeyboardShortcuts.md:22）**：メニュー項目の右に出すキーの表記を `test/core/KeyboardShortcuts.menu.test.js` が対応表と突き合わせる → 突き合わせるのは `test/core/MenuItemRules.test.js`（先頭に「表示するキーと対応表の突き合わせは、偽のdocumentを置いたKeyboardShortcutsのkeydownで行い」とある。`js/core/KeyboardShortcuts.js` の `SHORTCUT_BINDINGS` の JSDoc も `MenuItemRules.test.js` と書く）。`KeyboardShortcuts.menu.test.js` は `menuKeyGate`（手順2b）を検証する。
 * **08-018（08_HistoryManager.md:12）**：`beginEdit`/`commitEdit` の呼び出し元として `InputTracker`・`GroupEditor`・`main.js`・`ShapeInserter`・`PathJoiner`・`EndpointSnapper`・`ShapeStyleEditor`・`ShapeOrderEditor`・`NudgeEditor`・`ShapeAlignEditor`・`CompoundPathEditor` を挙げる → 実コードの呼び出し元はこのほかに `ItemRenameEditor`・`ItemStateEditor`・`PathCornerEditor`・`PathSplitEditor`・`PathVertexEditor`・`TransformInputEditor` も含む（`js/edit/ItemRenameEditor.js`・`ItemStateEditor.js`・`PathCornerEditor.js`・`PathSplitEditor.js`・`PathVertexEditor.js`・`TransformInputEditor.js` の `commitEdit(` の呼び出し）。資料の一覧は不完全。
 * **12-587（_doc/arch/12_shapes.md:69）**：`edit/StylePanelRules`・`edit/ShapeStyleEditor`（…オプションバーの塗りのON/OFFのボタンと色の欄）が`isFillable()`を外から使っている → `isFillable()`を直接呼ぶのは `js/edit/StylePanelRules.js:137`（`sampleStyleFromShape`）・`:209`（`buildStylePanelView`）だけ。`js/core/CompoundPathRules.js:277`（`resolveStyleTargets`）も `shape.isFillable()` を呼ぶ。`js/edit/ShapeStyleEditor.js` に `isFillable` の呼び出しは無く、`buildStylePanelView` を import して経由するのみ。
+* **12-1076（12_shapes.md:119）**：区間の種類の定数3つの使い手を `PathJoinRules`・`ShapeFactory`・`PathCornerRules`・`PathSegmentKindRules` の4つとする → `PathVertexRules` も3つとも import している（`js/shapes/PathVertexRules.js:5-13`）。
+* **12-1121（12_shapes.md:125）**：`readCornerFlags` の使い手を `Path.fromJSON`・`PathJoinRules`・`PathCornerRules`・`PathSegmentKindRules` の4つとする → `PathVertexRules`（`js/shapes/PathVertexRules.js:11`）・`PathSplitRules`（`js/shapes/PathSplitRules.js:5`）も import している（`Path.js:127` の `resolveSegmentControls` も使う）。
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
@@ -1316,3 +1333,6 @@
 * （タスク31）82・83・87・95行の「図形の種類を足すときの手順」「`ShapeFactory`は`try/catch`を持たない」は `js/core/ShapeFactory.js` の先頭への `移す:先頭` にした（12-655〜658・660・667・699の7行）。先頭は憲法で3行以内なので、書き込みの作業では長さに収まるか確かめ、収まらなければ `Line.js` などの JSDoc か設計側の決定が要る。
 * （タスク31）`消す:ソース` の根拠が「コード」（export・import の並び・呼び出し元の呼び出し）の行が多い（PathVertexRules・PathSplitRules の公開／非公開の一覧、import、使う側の列挙）。固定タスク51での照合では、これらのコードが後の作業で変わらないことが前提。
 * （タスク31）`ほかの場所` に本体（`PROJECT_ARCHITECTURE.md`）の3章29・30・31の節への参照（流れ・表の正本）があるが、範囲内では節への参照を要旨に含めず、行番号での対応づけは行っていない。
+* （タスク32）119・125行の使い手の列挙（`12-1076`・`12-1121`）は実コードと食い違う（`PathVertexRules`・`PathSplitRules` が抜けている）。使い手の一覧は資料に書かず、コードの import から読む扱いにする。
+* （タスク32）119・122・125行の「〜の唯一の箇所」（`resolveSegmentControls`・`readCornerFlags`・`copySegment`・`ACCEPTED_SEGMENT_KINDS` など）は、置き場が `Path.js` の1つしか考えられず2章の定義に当たらない。そのうえでソースに全部あるため `消す:ソース` にした。2章に挙げるかは固定タスクでの設計側の判断。同じ語が `PROJECT_ARCHITECTURE.md:379・408・411・413` にある（重なりの解決は固定タスク51）。
+* （タスク32）127行の「エンジンへの連絡票」の記述（`12-1134`）は `移す:JSDoc`（`js/io/SpriteSerializer.js` `SPRITE_FORMAT_VERSION`）にした。`js/` に「連絡票」の記述が無く、エンジンの資料への参照の約束（`残す:3章`）に当たるかは設計側が見直してよい。
