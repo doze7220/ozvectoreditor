@@ -193,7 +193,7 @@
   * **調査内容**:
     * 共通の手順に従う。
 
-* [ ] タスク12: 本体3章 14.重なり順の変更〜16.選択と移動の操作
+* [x] タスク12: 本体3章 14.重なり順の変更〜16.選択と移動の操作
   * **対象ファイル**:
     * `./PROJECT_ARCHITECTURE.md` 758〜816行 :（調査対象）→ 表 `PROJECT_ARCHITECTURE_3_e.md`（番号 `A3-2001` から）
     * 範囲が述べているソース :（先頭の責務定義・JSDocを閲覧）
@@ -698,7 +698,29 @@
 （未実施）
 
 ### タスク12: 本体3章 14.重なり順の変更〜16.選択と移動の操作
-（未実施）
+* **調査内容**:
+    * 表のファイル: `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/PROJECT_ARCHITECTURE_3_e.md`（番号 `A3-2001`〜`A3-2296`）。
+    * 範囲: `./PROJECT_ARCHITECTURE.md` 758〜816行（14.重なり順の変更〜16.選択と移動の操作。775行・800行は空行）。範囲の空行・区切り線を除く全行（758〜774・776〜799・801〜815）を、スクリプトで表の「場所」に漏れなく出ていることと、「場所」の語句が原文の行に含まれることを確かめた。
+    * 項目の数: 296行。行き先ごとの件数: `残す:3章` 1／`移す:JSDoc` 36／`消す:ソース` 184／`消す:経緯` 73／`保留` 2。`相違` 1件（A3-2139）。
+    * 読んだソース: `js/edit/ShapeOrderEditor.js`・`js/edit/ShapeOrderRules.js`・`js/core/GroupTreeRules.js`・`js/core/GroupSelectionRules.js`・`js/core/ItemPlaceRules.js`・`js/edit/GroupEditor.js`・`js/core/VectorModel.js`（`getShapes`・`rearrangeItems`）・`js/core/DisplayState.js`・`js/core/CanvasManager.js`（`COLOR_SCHEMES`・`render`）・`js/core/RulerRenderer.js`・`js/core/CanvasCursorTracker.js`・`js/core/StatusReadoutRules.js`・`js/wiring/DisplayWiring.js`・`js/edit/ShapeExtentReader.js`・`js/core/ViewFitRules.js`・`js/core/InputTracker.js`（クラスのJSDoc・拡大縮小・回転の追従）・`js/core/SelectionRules.js`・`js/core/MoveDirectionRules.js`・`js/core/AltKeyGuard.js`・`js/edit/StyleEyedropper.js`・`js/edit/ClipboardController.js`・`js/edit/ShapeInserter.js`・`js/edit/ShapeStyleEditor.js`・`js/core/ItemListRules.js`・`js/core/ListSelectionRules.js`・`js/core/ListDragRules.js`・`js/core/InsertTargetRules.js`・`js/core/KeyboardShortcuts.js`・`js/core/MenuItemRules.js`・`js/core/GroupCommandRules.js`・`js/core/FocusKeyYieldRules.js`・`js/main.js`・`js/shapes/Curve.js`／`Ellipse.js`（`drawOutline`）・`js/palette/ToolPalette.js`・`js/palette/ViewToggleGroup.js`・`js/wiring/ItemListRowDrag.js`・`js/wiring/ItemListWiring.js`・`index.html`（CSSのコメント）。
+* **事実（実コードの記述）**:
+    * 14.の大半（モジュールの分担・流れ・押せる/押せない・規則・兄弟の並びごとの動き・入れ子を動かす計算・`moveTo`・`ItemPlaceRules`の各関数）は、`ShapeOrderEditor`・`ShapeOrderRules.reorderSelected`・`GroupTreeRules`・`ItemPlaceRules`・`GroupEditor`・`VectorModel.rearrangeItems` のJSDocに同じことが書かれており、`消す:ソース`にした。
+    * 15.の表示は、`DisplayState`・`DisplayWiring`（`#syncCursorReadout`・`#fitViewToShapes` ほか）・`CanvasManager.render`・`RulerRenderer`・`CanvasCursorTracker`・`StatusReadoutRules`・`index.html` のCSSコメント（定規の z-index・フロートウィンドウでないこと・隠している間の `visibility: hidden`）にほぼ書かれている。
+    * 16.の修飾キーの読み取りは `InputTracker` のクラスのJSDoc・`#applyScaleUpdate`・`#applyRotateUpdate`・`#duplicateOnMove`・`hasCtrlModifier`、`KeyboardShortcuts` のJSDoc、`AltKeyGuard` のJSDocに書かれている。スポイトの経路は `main.js` の `startEyedropper`・`applyMode`・`ensureSelectMode`・`performInvertSelection` のJSDocと `StyleEyedropper` のJSDoc。選択の規則は `SelectionRules` のJSDoc。
+    * ソースに無い部分（`移す:JSDoc`にした36件）：機能の用途（758）、重なり順の並びの正本（763・764。`getShapes` のJSDocは「全図形の配列」だけ）、選んでいるまとまりを求める唯一の箇所の宣言（766）、折りたたんだフォルダの中にできたフォルダの扱い（768）、表示・ロックとの関係（774）、`DisplayState` の持ち主・他モジュールが知らないこと（778）、`COLOR_SCHEMES` の唯一の定義箇所・図形の色を変えない（779）、定規の常時表示・ブラウザ拡大縮小を抑止しない（782）、隠している間のショートカット・ビューが動かないこと（784）、`#fitViewToShapes` が触れないもの（785）、右のパネルの列の見出しが div である点（787）、スポイトを4つ目の操作モードにしない理由・待ち受けが続く／やめる操作（808・810）、修飾キーの Shift が移動だけに効くこと・Alt+ドラッグの対象（804）、`Ctrl` の mousedown の時点（803）など。
+    * `残す:*` は 772 の「レイヤーを持たない」（`残す:3章`）の1件だけ。2章（責務の持ち主）の候補に近い「重なり順の並びの正本」「選んでいるまとまりを求める箇所」は、置き場が1つ（`VectorModel.getShapes`／`GroupSelectionRules.resolveSelectedUnitIds`）と考えて `移す:JSDoc` にした。
+* **判断に迷った点**:
+    * 763・764 の「重なり順＝`getShapes()` の並び（先頭＝最も奥、末尾＝最も手前）で、保存・書き出し・描画・当たり分類の手前優先が同じ並びに従う」は、2章（責務の持ち主）に残すか `getShapes` のJSDocへ移すか迷い、`移す:JSDoc` `VectorModel.getShapes` にした。描画・当たり分類側（`CanvasManager`・`PointHitRules`）のJSDocにも同じ約束があるかは確かめていない。
+    * 766 の「選んでいるまとまりを求めるのは `resolveSelectedUnitIds` の1か所」は、「守る側」（`GroupEditor`・`ShapeOrderEditor`）のJSDocか `resolveSelectedUnitIds` のJSDocか迷い、後者にした。
+    * 772 の「レイヤー」を持たないことは、「存在しないもの」（PROJECT_ARCHITECTURE.md:375）と同じ、プロジェクト全体の約束として `残す:3章` にした。804 の「／`D`とスポイトの動きは次のとおり。」と 814 の「やらないこと：1章「存在しないもの」のとおり。」は、資料の中の導入・参照の文で、冒頭の記載基準にも当たらず `保留`。
+    * 774 の「重なり順のキー・行のドラッグ・まとめる・解除・名前の変更は隠れている・ロックされているものにも働く」は複数のファイル（`ShapeOrderEditor`・`GroupEditor`・`ItemRenameEditor`）にまたがるが、主な `ShapeOrderEditor` のクラスのJSDocへ移すことにした。
+    * 803 の「`Ctrl` を見る時点」の mousedown・click の別、804 の「`Shift` は移動だけ」「選択集合外の `Alt`+ドラッグは何も起きない」は `InputTracker` のクラスのJSDocに該当の文を見つけられず `移す:JSDoc` にした（クラスのJSDocは長く、一部の文を見落としている可能性がある）。
+    * 「今のまま」「今までどおり」「変えていない」「〜の同じ式は変えていない」は経緯として別の行に分けた（769・770・777・780・784・809 ほか）。
+    * 資料中の「発注者の決定」「発注者の承認済みで決まっていた点」の見出し・出どころの注記は、経緯として `消す:経緯` に分け、中身は別の行で `消す:ソース`／`移す:JSDoc` にした。
+* **推測・所見**:
+    * 推測：`移す:JSDoc` の移し先に挙げたクラス・関数の選び方（`ShapeOrderEditor` のクラスのJSDoc、`DisplayState` のクラスのJSDoc、`StyleEyedropper` のクラスのJSDoc、`ViewToggleGroup` のクラスのJSDoc など）は、責務が近いという判断で、他に適切な置き場があるかもしれない。
+    * 所見：758〜774（14.）は、ほぼ全文が `ShapeOrderEditor`・`GroupTreeRules`・`ItemPlaceRules`・`VectorModel.rearrangeItems` の記述と重なっており、書き直し後の資料には残すものがほとんど無い。
+    * 所見：「ほかの場所」には、同じ事実が書かれている資料の行（分冊の先頭行など）を `Grep -o` で確かめて書いた。ただし分冊の中身（範囲外）は読んでいないので、事実が完全に一致するかは未確認。
 
 ### タスク13: 本体3章 17.スナップ・18.頂点の選択
 （未実施）
@@ -858,6 +880,7 @@
 * **A1-1255（PROJECT_ARCHITECTURE.md:385「`wiring/`どうしのimportは無い（`MenuBarWiring`は」）**：「`wiring/`どうしのimportは無い」 → `js/wiring/ItemListWiring.js:33` が `./ItemListRowDrag.js` をimportしている（同じ385行の前半と383行は「`wiring/`内のimportは`ItemListWiring → ItemListRowDrag`の1件だけ」と書く）。`MenuBarWiring` がほかの `wiring/` をimportしない点は実コードと合う（行の要旨には、この合う部分だけを書いた）。
 * **A1-1257（PROJECT_ARCHITECTURE.md:378「`edit/`の編集操作は`VectorModel`の照会」）**：「表示・ロックの規則を知らない」 → `js/edit/ItemStateEditor.js:5` が `../core/ItemStateRules.js`、`:6` が `../core/SoloVisibilityRules.js` をimportしている（同ファイル先頭の責務定義も「判定・計算は`core/`の規則に従う」）。ほかの `edit/` のファイルは両者をimportしない（`js/edit/` を検索して確認）。
 * **A3-1225（PROJECT_ARCHITECTURE.md:673）**：`source` の無い JS を開く・インポートすると、見えていた図形だけが「自動の名前・表示あり・ロックなし・フォルダなし」で入る → 複合パス（`compoundPath` の要素）は複合パスのフォルダとして読まれるため、フォルダが入る場合がある（`js/io/FileContentReader.js:34`・`:89-92`、`js/io/DrawElementReader.js:273` `toCompoundPathShapeData`）。正しい部分（見えていた図形だけ・隠した図形・名前・フォルダ・ロックは戻らない）は A3-1102・A3-1224、食い違う部分は A3-1225 に分け、いずれも実コードの事実（`FileContentReader` のクラスJSDoc「■ 規則」）に合わせて `消す:ソース` にした。
+* **A3-2139（PROJECT_ARCHITECTURE.md:782）**：再描画は viewTransform.onChange・cursorTracker.onChange・ウィンドウリサイズの renderRulers() のみ → 実コードでは js/main.js:364 の displayState.onChange(resizeAndRenderViews) → resizeAndRenderViews（:293-297）→ renderRulers() の経路と、起動時の直接呼び出し（:1203-1205）もある（:222 のコメント「4経路」）。正しい事実は renderRulers の JSDoc（:271）にある。
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
@@ -896,3 +919,7 @@
 * （タスク9）「ほかの場所」に挙げたのは Grep で語の出現を確かめた行だけで、内容の同一性までは読んでいない（範囲外の行を読まない決まりのため）。
 * （タスク10）保留5件（所在の案内5件）は、全タスクの後に設計側が決める。所在の案内の文（「〜の正本は…」）を新しい資料に残すかは、3章の書き方と合わせて決めたい。
 * （タスク10）後で行を足すときは A3-1223 以降の続き番号を使う（A3-1501 からはタスク11の割り当て）。
+* （タスク12）保留2件：804（「／`D`とスポイトの動きは次のとおり。」導入句）・814（「やらないこと：1章「存在しないもの」のとおり。」参照の文）。2件とも、書き直し後の資料の構成が決まってから設計側が決める。
+* （タスク12）763・764 の「重なり順の並びの正本（`getShapes` の並び）」を `移す:JSDoc` `VectorModel.getShapes` にした。これを2章（責務の持ち主）に残す候補とするかは設計側で決めてほしい。固定タスク51でほかの行（本体の別の行・分冊で同じ事実を述べる行）と重なりを解決するときに、行き先が食い違う可能性がある。
+* （タスク12）`移す:JSDoc` の移し先は、そのファイルの現在のJSDocを読んで決めたが、`InputTracker` のクラスのJSDocは長く、803・804 の `Ctrl`／`Shift`／`Alt` に関する行の一部は、すでに書かれているのを見落としている可能性がある。ソースへ移す作業をする担当は、移す前に該当のJSDocを改めて読み、すでにあれば移さないこと。
+* （タスク12）`移す:JSDoc` の行のうち、移し先に非公開の関数・フィールド（`DisplayWiring.#syncFloatWindowVisibility`・`InputTracker.#duplicateOnMove`・`#applyScaleUpdate`・`#applyRotateUpdate`・`VectorModel.#pruneSelectedVertices` など）を挙げたものがある。名前は現在のコードに実在する。
