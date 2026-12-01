@@ -228,7 +228,7 @@
   * **調査内容**:
     * 共通の手順に従う。
 
-* [ ] タスク17: 本体3章 28.図形の一覧（前半：見出し〜Phase 11-03のふるまいの注意）
+* [x] タスク17: 本体3章 28.図形の一覧（前半：見出し〜Phase 11-03のふるまいの注意）
   * **対象ファイル**:
     * `./PROJECT_ARCHITECTURE.md` 1025〜1041行 :（調査対象）→ 表 `PROJECT_ARCHITECTURE_3_j.md`（番号 `A3-4501` から）
     * 範囲が述べているソース :（先頭の責務定義・JSDocを閲覧）
@@ -803,7 +803,20 @@
 （未実施）
 
 ### タスク17: 本体3章 28.図形の一覧（前半）
-（未実施）
+* **調査内容**: 表のファイルは `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/PROJECT_ARCHITECTURE_3_j.md`（番号 A3-4501〜A3-4709、覆う行は 1025〜1041 行）。項目は209件。行き先ごとの件数は、消す:ソース 134・消す:経緯 44・移す:JSDoc 30・残す:2章 1（残す:冒頭／1章／3章・移す:先頭・保留は0）。相違は1件（1029行の「`core/`は`io/`をimportできないため」）。取りこぼしの確認は、範囲の全行（1025〜1041）が「場所」に出ていることを確かめた。統括の検査スクリプト（check.mjs）は `OK`。読んだソースは、`js/palette/ItemListPanel.js`（先頭・クラスのJSDoc・各メソッドのJSDoc・typedef）、`js/wiring/ItemListWiring.js`・`js/wiring/ItemListRowDrag.js`（先頭・クラスのJSDoc・各メソッドの JSDoc・コンストラクタの処理）、`js/core/` の `ItemListRules`・`ItemRowRules`・`ListSelectionRules`・`ListScrollRules`・`ListDragRules`・`ThumbnailRules`・`ThumbnailRenderer`・`InsertTargetRules`・`GroupCommandRules`・`KeyboardShortcuts`・`InputTracker`・`DragTracker`・`VectorModel` の該当部分、`js/edit/ItemRenameEditor.js`・`ShapeOrderEditor.js`・`CanvasLibrary.js`・`ShapeExtentReader.js`（置き場）、`js/main.js` の `// 7.15.`・`// 8.`・`resizeAndRenderViews` まわり、`index.html` の `:root`・`body` の変数のコメントと `.item-row-thumbnail`・`.item-row-folder-icon`・`.item-list-footer`。
+* **事実（実コードの記述）**:
+  * 一覧の構成・同期の流れ・名前の編集の出口・行のドラッグの進行・描き込む先の印の割り当て・サムネイルの描き方は、`ItemListPanel`（先頭・クラスのJSDoc ■構成／■行のドラッグの表示・`render`・`#finishNameEdit`）、`ItemListWiring`（先頭・クラスのJSDoc・`sync`・`#requestSync`・`#drawVisibleThumbnails`・`#handleRowClick` 等）、`ItemListRowDrag`（先頭・各メソッドのJSDoc）、各規則（`resolveRowHover`・`canStartRowDrag`・`resolveDropPlace`・`resolveAutoScrollTop`・`resolveInsertMark`・`resolveCompoundButtonState`・`resolveThumbnailStrokeWidth`・`buildThumbnailKey` 等のJSDoc）に書かれている。そのため大半を `消す:ソース` とした。
+  * `ThumbnailRenderer.drawThumbnail` の JSDoc は、`createTransformed` の写しを描くこと・元の図形を書き換えないこと・内部バッファを正方形にし直す（内容も消える）ことを述べるが、キャンバスの背景・アウトライン表示の影響を受けないこと、同じ灰色の図形が枠の上で見えないこと、図形種別の分岐を持たないことは書かれていない（`移す:JSDoc`）。
+  * `ItemListPanel` のクラスのJSDoc は `.item-list` の子に要素を足さないことを述べるが、その理由（`render`・`getSelectedRowIds`・`getViewport` が子＝行を前提にしている）と、描き込む先の線を行のドラッグ中に隠す理由（疑似要素を取り合わないため）は書かれていない。
+  * `ListDragRules` の `SCROLL_END_TOLERANCE`（1px）のコメントは値の説明だけで、表示倍率が125%等でスクロール位置が小数になる理由が無い。`resolveRowHover` は RECORD の理由（キャンバスで出たホバーの図形の行に最初に乗る場合）を述べていない。`ItemListWiring` に、名前の確定がドラッグ中・ロック中を見ない理由（打った名前を失わないため）と、パネルをたたむときのホバーの消え方（`mouseleave`）の記述は無い。
+  * `1029行` の「外枠は…`core/`は`io/`をimportできないため`wiring`が渡す」は、`ShapeExtentReader` が `js/edit/ShapeExtentReader.js` にあり `io/` にはない（`ItemListWiring.#drawVisibleThumbnails` が `this.#shapeExtentReader.getShapeBounds(row.shape)` を `drawThumbnail` へ渡している）。
+* **判断に迷った点**:
+  * 1026行・1038行のような「モジュールの分担」の列挙は、ファイル単位の責務なので `残す:1章` にせず、各ファイルの先頭の責務定義・JSDocと重なるものを `消す:ソース` にした。2章（責務の持ち主）にあたる概念は、「一覧は選択集合の写しを持たない」（選択の持ち主は VectorModel。A3-4708）の1件だけで、`残す:2章` とした（「描き込む先」は2章への参照だけで、持ち主の記述は別の行にある）。
+  * 1038行の「行のドラッグの規則・進行・配線・表示・編集操作」の並びは、各担当の先頭の責務定義とJSDocに分散して書いてあるため、機能ごとに行を分けて `消す:ソース`（複数の移し先を `・` で並べた）とした。
+  * 1033行の `isTextInputElement` が真になるため編集中はショートカット・スペースパンが働かない点は、`FocusKeyYieldRules`・`KeyboardShortcuts` が持つ規則そのものはそちらのJSDocにあるが、「名前の欄が `<input type="text">` であること」の側（`ItemListPanel.startNameEdit`）には書かれていないため `移す:JSDoc` とした。
+  * ほかの場所（`53_ItemListWiring.md`・`48_ItemListRules.md`・`51_ThumbnailRules.md`・`55_ListDragRules.md`・`56_ItemListRowDrag.md`・`61_ItemRowRules.md` 等）の行番号は、`Grep -o` で関数名が出る行を確かめた範囲の目安で、同じ事実かの全文の照合は行っていない。
+* **推測・所見**:
+  * 範囲の `移す:JSDoc` 30件のうち、1030行のフォーカスの扱い・1033行の編集欄の `renderの value に触れない` ・1037行の `⌘＋クリック` は、ソースのコメントに近い記述はあるが言い切った記述は無いと判断したもので、移し先は筆者の判断（推測）である。
 
 ### タスク18: 本体3章 28.図形の一覧（後半）・29.頂点の追加と削除
 （未実施）
@@ -959,6 +972,7 @@
 * **A3-3691（PROJECT_ARCHITECTURE.md:983）**：`#handleKeyDown` を通した修飾キー付きの `Esc` は今はテストが無い → A3-3675 と同じ（`test/core/KeyboardShortcuts.keydown.test.js:188〜198`）。
 * **A3-3048（PROJECT_ARCHITECTURE.md:878）**：矢印キーの受理判定（`event.code` での一致・`Shift` の分かれ方・キーリピート・入力欄とドラッグ中の見送り・`preventDefault()` の有無）は `document`・`KeyboardEvent` に依存し `node --test` で確かめられない → `test/core/KeyboardShortcuts.keydown.test.js:1-3` は仮の `document` を `globalThis` に置いて `KeyboardShortcuts` の keydown ハンドラの受理判定を検証しており（反転キー Shift+H・Shift+V の一致・不一致・IME変換中、`:174-185` は行のドラッグ中に `ArrowLeft` を実行しないこと）、受理判定は `node --test` で確かめられる。ただし矢印キーの微調整（`nudgeSelection`）を直接検証するテストは確認できなかった。
 * **A3-3276（PROJECT_ARCHITECTURE.md:932）**：同じ線のもう一方の端点で終えると閉じる（頂点が3つ以上の開いたパスなら途中の点なしでも閉じる）。途中の点が要るのは頂点2つの線・今の曲線・弧は途中の点なしでは閉じない → `js/shapes/PathJoinRules.js:299-318`（`buildClosedPath`）は `chainOf` で読んだ頂点が3つ以上なら閉じ、弧は `chainSourceOf`（`:130`・`:162`）で頂点3つに読み替わるため途中の点なしで閉じる（`js/shapes/PathJoinRules.js:478-488` `planCloseOf` の JSDoc「弧も閉じたパスにする」）。途中の点が要るのは頂点2つの線・今の曲線のみ。同じ資料の916行（「同じ弧の両端の間を途中の点なしで引くと弧を閉じる」）とも食い違う。
+* **A3-4556（PROJECT_ARCHITECTURE.md:1029。ほかの場所 :382・385）**：「外枠は`ShapeExtentReader.getShapeBounds`＝線の太さを含む。`core/`は`io/`をimportできないため`wiring`が渡す」→ `ShapeExtentReader` は `js/edit/ShapeExtentReader.js` にあり、`io/` ではない。`js/wiring/ItemListWiring.js` の `#drawVisibleThumbnails` が `this.#shapeExtentReader.getShapeBounds(row.shape)` を `drawThumbnail`（`js/core/ThumbnailRenderer.js`）へ渡している。
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
@@ -1020,3 +1034,5 @@
 * （タスク13）識別子の約束（`UnitSnap`系・`snap`・`Vertex`系。A3-2509・2510・2514）を `残す:3章` にした。3章の「ソースの引き方」に識別子の約束を置くかどうかは設計側で最終確認してほしい。
 * （タスク13）`残す:2章` の3件（A3-2523 丸め・A3-2556 Ctrlの読み取り・A3-2579 単位の値）の持ち主は `UnitSnapRules`・`InputTracker`・`hasCtrlModifier`・`UNIT_SNAP_STEPS`。固定タスク51で他の表の同じ事実と重なるときは、本体2章の記述を残す側にするか確かめる。
 * （タスク13）`移す:JSDoc` 20件のうち、`InputTracker`（クラスのJSDoc）への3件（A3-2541・2606・2630）は同じ内容（丸めを当てる範囲に既存の図形・読み込み・出力・貼り付け・複製を含まない）。移すときは1か所にまとめてよい。
+* （タスク17）番号が A3-4556 の行（1029行）は、行き先を `消す:ソース` にしたが、「`core/`は`io/`をimportできない」の部分は資料の記述が実コードと食い違う（正しくは `ShapeExtentReader` が `edit/` にある）。層の地図（1章）に同じ事実がある（PROJECT_ARCHITECTURE.md:382・385）ので、重なりの解決のとき `A3-4556` をそれらの行と突き合わせること。
+* （タスク17）1038行・1040行の行は、移し先を複数の関数・ファイルへ `・` でつないだ `消す:ソース` が多い。ソースへ移す作業では、新しく書く項目ではなく、すでにある JSDoc の確認だけで足りる。
