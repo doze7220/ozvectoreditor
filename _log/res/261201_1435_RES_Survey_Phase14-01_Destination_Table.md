@@ -144,7 +144,7 @@
   * **調査内容**:
     * 共通の手順に従う。378〜385行の各フォルダの方針（`core/` 約10KB・`shapes/` 約6KB・`edit/` 約5KB）と依存方向（385行。約8.6KB）は、フォルダ単位の責務・import の向き（`残す:1章`）と、ファイル単位の責務・個別の例外の理由（`移す`）とを、文の切れ目で分ける。
 
-* [ ] タスク5: 本体2章 図形・アイテム・図形データ
+* [x] タスク5: 本体2章 図形・アイテム・図形データ
   * **対象ファイル**:
     * `./PROJECT_ARCHITECTURE.md` 389〜418行 :（調査対象）→ 表 `PROJECT_ARCHITECTURE_2_a.md`（番号 `A2-001` から）
     * 範囲が述べているソース（主に `js/shapes/`・`js/core/VectorModel.js`）:（先頭の責務定義・JSDocを閲覧）
@@ -575,7 +575,29 @@
 （未実施）
 
 ### タスク5: 本体2章 図形・アイテム・図形データ
-（未実施）
+* **調査内容**:
+    * 表のファイル：`./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/PROJECT_ARCHITECTURE_2_a.md`（`./PROJECT_ARCHITECTURE.md` 389〜418行。番号 `A2-001`〜`A2-192`）。
+    * 項目の数：192件。行き先ごとの件数：残す:冒頭 0／残す:1章 0／残す:2章 10／残す:3章 0／移す:先頭 0／移す:JSDoc 26／消す:経緯 44／消す:ソース 111／保留 1。相違の印を付けた行は1件（A2-030）。範囲（389〜418行）の空でない全30行が「場所」に出ていることをスクリプトで確かめた（場所の「」内の語句が原文の行に含まれることも確かめた）。
+    * 読んだソース：`js/shapes/`（`Line.js`・`Curve.js`・`Rect.js`・`Ellipse.js`・`Path.js`・`ShapeDataValidation.js`・`ShapeGeometry.js`・`PathJoinRules.js`・`PathVertexRules.js`・`PathSplitRules.js`・`PathSegmentKindRules.js`・`PathCornerRules.js` の先頭とJSDoc）、`js/core/`（`VectorModel.js`・`ShapeFactory.js`・`ItemTreeRules.js`・`ItemAttributeRules.js`・`ItemStateRules.js`・`GroupTreeRules.js`・`ItemPlaceRules.js`・`InsertTargetRules.js`・`CompoundPathRules.js`・`CompoundPathRenderer.js`・`GroupCollapseRules.js`・`ThumbnailRenderer.js`）、`js/io/`（`DocumentSerializer.js`・`SpriteSerializer.js`）、`js/edit/`（`GroupEditor.js`・`ItemRenameEditor.js`・`ItemStateEditor.js`・`CompoundPathEditor.js`・`ShapeOrderEditor.js`・`ShapeStyleEditor.js`・`StylePanelRules.js`・`PathVertexEditor.js`・`PathSplitEditor.js` の先頭とJSDoc）。
+* **事実（実コードの記述）**:
+    * 共通メソッド契約は20メソッドと、各図形クラスのクラスJSDocに列挙されている（`Rect.js:17`ほか）。`appendOutline`（`Ellipse`は`ctx.ellipse`の前に`moveTo`）・`isInsideOutline`・`hitTestFill`・`drawOutline`・`getHandlePosition`・`getVertexHandleNames`・`createTransformed`の意味は各メソッドのJSDocにある。スタイルの読み書きのメソッドが契約に無いことと、各メソッドを足した目的（呼ぶ側の用途）はソースに書かれていない。
+    * `Ellipse`の形の読み方・縦横に沿った枝・一般の枝・当たり判定・`createTransformed`・ハンドルが常に`null`・`setVertex`の注意は`Ellipse.js`のクラスJSDoc・`#readGeometry`・`hitTest`・各メソッドのJSDocにある。
+    * `CURRENT_DOCUMENT_VERSION = 5`（`DocumentSerializer.js:21`）、`SPRITE_FORMAT_VERSION = 5`（`SpriteSerializer.js:25`）。
+    * アイテムの2種類の形・`id`の持ち方は`ItemTreeRules.js`の`ShapeItem`・`GroupItem`、自動の名前・名前の整え方・不備の補いは`ItemAttributeRules.js`の`resolveItems`・`normalizeItemName`・`applyItemRename`、表示・ロックの受け継ぎ計算は`ItemStateRules.js`の`listItemStates`（「ここだけで行う」と書いてある）、複合パスの値の読み書きは`CompoundPathRules.js`の`isCompoundGroup`・`setCompound`（「ここだけ」と書いてある）にある。
+    * `VectorModel.js`のクラスJSDocと各メソッドのJSDocに、`#items`だけが状態であること・`replaceAllShapes`・`addShapesWithNewIds`・`replaceShape`・`replaceShapesKeepingIds`・`rearrangeItems`（検証→構造が同じなら`false`→整える→採番→反映）・`setItemStates`・`setGroupCompound`・`renameItem`・`deleteShapes`・`#issueId`・`#placeAdded`・`DEFAULT_NEW_SHAPE_STYLE`（線の太さ2pxの4つの定義の整理）が書かれている。
+    * `PathJoinRules.js`の`chainSourceOf`（2次→3次）・`arcChainSourceOf`（弧の近似・`QUARTER_ELLIPSE_BEZIER_K`）、`PathVertexRules.js`の`connectRun`・`buildRemovedPath`・`buildRemovedCurve`・`planVertexInsertion`・`findNearestSegmentLocation`、`PathSplitRules.js`の`buildPieces`・`orderPieces`・`cutPointsOf`、`ShapeGeometry.js`の`computeSmoothSegmentControls`、`Path.js`の`SEGMENT_KIND_*`・`readCornerFlags`・`resolveSegmentControls`・`copySegment`・`fromJSON`のJSDocに、本体の該当記述の中身が書かれている。
+    * `ShapeDataValidation.js`の`validateShapeData`と`DEFAULT_STROKE_WIDTH`のJSDoc、`SpriteSerializer.js`の`DEFAULT_STROKE_WIDTH`に、色・太さの読み込みの規則と既定値の別定義が書かれている。
+    * `deleteShapes`の呼び出し元：`edit/PathVertexEditor.js:113`と`edit/PathSplitEditor.js:137`。
+* **判断に迷った点**:
+    * 389行（旧2章の見出し）：どの章にも当たらないので `保留` にした（A2-001）。
+    * 経緯の語句（「Phase 〜で足した」「今までどおり」「のまま残す」）を、規則どおり別の `消す:経緯` の行に分けたため、経緯の行が44件と多い。
+    * A2-102（401行「頂点の選択で点を消して図形ごと消えるとき」）：資料は`removeSelectedVertices`が呼ぶと書くだけで「だけ」とは言っていないので相違としない。ただし`PathSplitEditor`も呼ぶ点は資料に書かれておらず、記述が不完全。
+    * 2章（責務の持ち主）に当たるかの判断：図形の並びの状態の持ち主（`#items`）・id の採番・`rearrangeItems`・`setItemStates`・名前の付け方（`resolveItems`）・表示・ロックの値を読む箇所と受け継ぎ計算（`ItemStateRules`）・複合パスの値の読み書き（`CompoundPathRules`）・曲線の制御点の式（`computeSmoothSegmentControls`）・スタイル3つの読み書き、の10件を `残す:2章` にした。`#readGeometry`・`buildPieces`・`connectRun`・`readCornerFlags`・線の太さ2pxの4つの定義・弧の近似の式は、置き場が1つのファイル（または互いに別の定義）なので `残す:2章` にせず `消す:ソース` にした。2章に載せすぎかどうかは設計側で見直してよい。
+    * 「他章への参照だけ」の文（399行「並べ替えは3章14.」・400行「表示・ロックの切り替えの手順は3章6.・28.」）は、参照先の操作を担うファイルの先頭の責務定義を相手にして `消す:ソース` にした（重なりの解決で消す:重なるになる可能性がある）。
+    * 392行の「呼ぶ側の用途」（`getHandlePosition`はスナップが…丸めるため等）と400行の各照会の用途は、各メソッドのJSDocにまだ無いので `移す:JSDoc` にした。呼ぶ側のJSDocにすでに書いてあるかは今回は確かめていない（規則4に従い、ソースに無い部分として扱った）。
+* **推測・所見**:
+    * 推測：A2-136（矩形・直線の点の削除の具体の結果）と A2-146（閉じた形を1点で切った結果）は、コード（`buildRemovedPath`・`buildPieces`）から読み取れる内容だが、JSDocには具体の列挙が無いため `移す:JSDoc` にした。コードそのものから読めるとみなすなら `消す:ソース（コード）` に変えられる。
+    * 推測：A2-044・A2-090・A2-091・A2-107 の移し先（`validateShapeData`・`getEditableSelectedShapes`・`resolveNextInsertTarget`・`Item`）は、挙動を担うファイルが複数に分かれるため、最も近い関数を選んだ。移し先は後の作業で見直してよい。
 
 ### タスク6: 本体2章 作業データ形式・作業データファイル・スプライト（書き出し形式）
 （未実施）
@@ -766,6 +788,7 @@
 * **03-107（03_VectorModel.md:26）**：`#pruneSelectedVertices` は選択集合に無い図形の組だけを落とす → 実コードは選択集合に無い図形に加え、変えられない（隠れた・ロックされた）図形の組も落とす（`js/core/VectorModel.js` `#pruneSelectedVertices`）
 * **A1-858（PROJECT_ARCHITECTURE.md:375）**：「曲線に」で点の数を変えることは無い → 「曲線に」は直線の区間の中点に点を足す。`js/edit/PathCornerEditor.js:102`（`switchSegmentsToCurve` の JSDoc「選んでいる点の両端の区間を曲線にする（直線の区間の中点に点を足す）」）、`js/shapes/PathSegmentKindRules.js:19`（`SegmentKindSwitch.TO_CURVE` の JSDoc）、`js/shapes/PathSegmentKindRules.js:126`（`buildCurvedPath`：変わる区間は「足した点（両端の中点）」を入れる）
 * **A1-963（PROJECT_ARCHITECTURE.md:375）**：「直線に」で点の数を変えることは無い → パスでは点を足さない・消さない（`js/shapes/PathSegmentKindRules.js:174` `buildStraightenedPath`）が、今の曲線の「直線に」は制御点を捨てて始点と終点の直線にする（点が3つから2つになる。`js/shapes/PathSegmentKindRules.js:189` `buildLineFromCurve`、対応は `[0, null, 1]`）
+* **A2-030（PROJECT_ARCHITECTURE.md:394「作業データの版は4（Phase 11-01で3→4。…）、書き出し形式の版は4（下記）」）**：作業データの版は4、書き出し形式の版は4 → 実際はどちらも5（`js/io/DocumentSerializer.js:21` `CURRENT_DOCUMENT_VERSION = 5`、`js/io/SpriteSerializer.js:25` `SPRITE_FORMAT_VERSION = 5`）。同じ本体の408・409・411・413行は「今は5」と書いている。
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
@@ -785,3 +808,6 @@
 * （タスク3）375行（約2万バイト）は、「〜は無い」「〜しない」の項目が多数あり、`移す:JSDoc` の移し先を、担うファイル・関数単位で決めた。ソースへ移す作業では、同じファイルへ多数の項目が集まる（js/edit/EndpointSnapper.js・js/core/KeyboardShortcuts.js・js/core/UnitSnapRules.js・js/shapes/PathJoinRules.js・js/core/SelectionRules.js・js/edit/ShapeAlignEditor.js など）ので、まとめて1つの JSDoc にする方法を設計側で決めるとよい。
 * （タスク3）A1-858・A1-963 は資料と実コードが食い違う（5章）。どちらも正しい事実がソースにあるので `消す:ソース` にした（資料の文はソースへ移さない）。
 * （タスク3）「ほかの場所」は、375行の中の重なり（「頂点2つの閉じた形」と「頂点2つの閉じたパス」）と、375行と本体463行（2章「エディタで開くときの規則」）の1組だけ書いた。ほかの範囲の資料の重なりは調べていない。
+* （タスク5）……2章（責務の持ち主）の候補を10件に絞ったが、判断の幅がある。特に A2-053（`VectorModel`の`#items`）・A2-088（`setItemStates`）・A2-095（`rearrangeItems`）・A2-104（id の採番）は、`VectorModel`がすでにクラスJSDocで持ち主と書いているため、2章に載せずに `消す:ソース` にする案もある。設計側で2章の粒度を決めてほしい。
+* （タスク5）……401行の`deleteShapes`の呼び出し元の記述（A2-102）は不完全（相違ではない）。後の作業で`VectorModel.deleteShapes`のJSDocへ呼び出し元を移すときは、`PathSplitEditor`も含めること。
+* （タスク5）……394行・408行・409行・411行・413行などの「今は5」と394行の「版は4」が、本体の中で食い違っている。ほかのタスクが同じ版の記述を持つ場合は、実コードの5に合わせること。
