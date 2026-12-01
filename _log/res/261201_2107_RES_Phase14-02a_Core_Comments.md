@@ -1,0 +1,573 @@
+# RES: 作業計画・作業レポート (Phase 14-02a) : 資料の中身を `js/core/` のコメントへ移す
+* 参照元REQ: `./_log/req/261201_2102_REQ_Phase14-02a_Core_Comments.md`
+
+## 1. 作業目的
+開発資料（`PROJECT_ARCHITECTURE.md`・`_doc/arch/`）の中身のうち、`js/core/` のファイルが担うものを、そのファイルのコメント（先頭の責務定義・JSDoc）へ移す。資料を入口の地図に作り替える途中で、資料から消す前に中身をソースへ移しきるのが目的である。あわせて `js/core/` の既存のコメントに残る経緯の言い方を、今の形を述べる文に直す。**処理は一切変えない（差分はコメントだけ）。** 資料・行き先の表は読むだけで変えない。
+
+## 2. アーキテクチャ設計
+### 要件1: 対象の行の中身を、移し先のコメントに書く
+*   **対象の行（計416行）**：
+    *   (1) 行き先の表（`./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/`）から次のコマンド（リポジトリのルートで）で取り出した412行。
+        `grep -H -E "\| 移す:(先頭|JSDoc) \|" ./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/*.md | grep "js/core/"`
+    *   (2) 表では `保留` だが REQ が行き先を決めた4行（REQ の指定を正とする。表は書き換えない）：
+        *   `11-008` → `移す:先頭` `js/core/WindowManager.js`：左のツールバー（ほか上端の2行・ステータスバー・定規・右のパネルの列）は `.float-window` ではないので `WindowManager` の管理の対象外であること。「キャンバスの子でない兄弟要素のため、その上の押下はキャンバスに届かない」は今回書かない（後のサブフェイズで `js/palette/ToolPalette.js`）。先頭の責務定義（3行以内）に収まらなければ `WindowManager` クラスの JSDoc に書く。
+        *   `A3-1601` → `移す:JSDoc` `js/core/CanvasManager.js` `render`（描画の既知の制約として：線なしの塗りどうしが辺を共有すると、座標をぴったり合わせてもアンチエイリアスで境目にごく薄い線が見える）。
+        *   `A3-2691` → `移す:JSDoc` `js/core/InputModes.js` `OperationMode`（頂点の選択モードでも、選択集合に対して働く操作（コピー・複製・結合・重なり順・スタイルの変更）は働くこと）。
+        *   `A3-5634` → 「選択の外枠」の部分だけ `移す:JSDoc` `js/core/CanvasManager.js`（選択の外枠を描く関数）。「⛶の外枠」の部分は今回書かない（後のサブフェイズ）。
+*   **行ごとの手順（全実装タスク共通。各タスクの「作業内容」の(a)）**：
+    1.  表の行を引く：`grep -H "| 〈番号〉 |" ./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/*.md`。表のファイルの冒頭の「元の資料」で元の資料のファイルを知る（`PROJECT_ARCHITECTURE_*` の表は `./PROJECT_ARCHITECTURE.md`、`NN_*` の表は `./_doc/arch/NN_*.md`）。
+    2.  元の資料の「場所」の行（行番号。`「」` の語句の部分）を `Read` の offset/limit でその行だけ読み、中身を確かめる（要旨だけで書かない）。**資料の本文・`_doc/arch/` を通して読まない。**
+    3.  移し先のコメントと、対象の関数・型の中身、呼び出し元（`js/` 全体を `Grep`。読むだけ）を読み、書く事実（何を返す・誰が呼ぶ・どの順に呼ぶ・何を変えない など）をコードで確かめる。
+    4.  すでに同じことがコメントにあれば書き足さない（足りない部分だけ足す）。同じ事実を2つのファイル・2つの関数に書かない。表の「相違」に `相違` の印がある行、および資料とコードが食い違う行は、**実コードの事実を書き**、5章に「表の番号・資料の記述・実コードの事実（`ファイル:行`）」を挙げる。コードは直さない。
+    5.  表の移し先が実コードに合わない（関数が無い・担うのは別の関数）ときは `js/core/` の中のより適切な関数・型へ書き、詳細作業内容に「表の移し先」と「実際に書いた先」を両方書く。担うのが `js/core/` の外なら書かず、5章に「表の番号・担うファイル・理由」を挙げる。
+    6.  「移し先・相手」に `js/core/` 以外のパスも挙がっている行は、`js/core/` のファイルに書く分だけを書く。次の4行は移し先の主が `js/core/` の外で、`js/core/` は参照として挙がっているだけである。`js/core/` に書く分があるかを確かめ、無ければ「書かなかった（`js/…` が担う）」とし5章へ申し送る：`01-132`（`js/palette/UnitSnapGroup.js`）・`13-604`（`js/palette/ItemListPanel.js`）・`14-1152`（`js/edit/CompoundPathEditor.js`）・`A3-4591`（`js/palette/ItemListPanel.js`）。
+*   **タスク間の注意**：`js/core/InputTracker.js` はタスク1・2、`js/core/VectorModel.js` はタスク3・4が分けて書く。前のタスクで行番号がずれるので、場所は関数名・文言で探す（5章・本欄の行番号は計画時点＝コミット `31e57a8` のもの）。
+
+### 要件2: コメントの書き方
+*   先頭の責務定義は3行以内。収まらない中身は、そのファイルの主なクラス・関数の JSDoc に書く。責務定義を書き直すときも、今のコードがしている範囲を超えない。
+*   今の形だけを書く。経緯（Phaseの番号、足した・変えた・変えていない・以前は・従来の、旧称、予定、DIR・REQ・RES への参照）と、開発資料の章・節への参照（「3章13.」「`_doc/arch/…`」など）は書かない。今の動きを述べる文（「位置は 0 のまま」など）は経緯に当たらない。
+*   既存の書きぶり（日本語、`@param`・`@returns` の形）に合わせる。理由が要る決まり（「ここだけで求める」「この順に呼ぶ」など）は理由も書く。
+
+### 要件3: `js/core/` の既存のコメントの経緯を直す
+計画の最初に `git grep -n -E "従来|旧来|旧称|今まで|これまで|もともと|以前の|将来|予定|まだ|足した|既存の呼び出し|新しい引数|REQ|DIR|RES|Phase|章" -- js/core` で検索し、目で確かめた結果（コミット `31e57a8` 時点の行番号）。Phaseの番号・資料の章への参照・DIR/RES への参照は無かった（`REQ` の一致は `REQUIRED` を除くと下の1件だけ）。`まだ`・`足した`・`閾値以前` の一致は今の動きを述べる文で、経緯ではないので扱わない。各行は、そのファイルを扱うタスクで直す（今の形を述べる文に書き直すか、要らなければ消す）。
+| ファイル:行（計画時点） | 語句 | 扱うタスク |
+| ---- | ---- | ---- |
+| `js/core/InputTracker.js:411` | `#unitSnapHandleOrigin`「従来どおりポインタ位置のまま変形する」 | タスク1 |
+| `js/core/InputTracker.js:449`・`451`・`453`・`456` | コンストラクタの引数「既存の呼び出しは従来どおり動作する」「従来どおり動作する」 | タスク1 |
+| `js/core/InputTracker.js:592` | `setMode`「（従来はクリアの後。最終状態は同一）」 | タスク1 |
+| `js/core/InputTracker.js:711` | `deleteSelection`「今までどおり何もしない」 | タスク1 |
+| `js/core/InputTracker.js:822` | `finishLineDrawing`「今までどおり捨てる」 | タスク1 |
+| `js/core/InputTracker.js:836` | `removeLastLinePoint`「経路はもともと無い」 | タスク1 |
+| `js/core/InputTracker.js:875` | `canDeleteSelectionOrVertices`「以前の削除ボタンの式そのまま」 | タスク1 |
+| `js/core/InputTracker.js:960` | `#resolveDrawnLineEnd`「それ以外は今までどおり」 | タスク2 |
+| `js/core/InputTracker.js:1010` | `handleMouseMove`「従来どおりカーソルに追従する」 | タスク2 |
+| `js/core/InputTracker.js:1174` | `handleClick`「falseのときだけ従来どおり」 | タスク2 |
+| `js/core/InputTracker.js:1202` | `handleClick`「REQどおりの正しいふるまいであり」 | タスク2 |
+| `js/core/InputTracker.js:1801` | `#onLeftDragEnd`「従来どおり頂点を動かしただけで終わる」 | タスク2 |
+| `js/core/CanvasManager.js:18`・`194`・`198`・`205`・`212` | 「従来の見た目と同じ値」「新しい引数（…）の省略時の値では、従来（…）と同じ見た目」「命令の並びは従来と同じ」「省略時は空（従来と同じ）」「描かない（従来と同じ）」 | タスク6 |
+| `js/core/PointHitRules.js:93` | 「省略時は空＝今までと同じ」 | タスク8 |
+| `js/core/ToolRules.js:34` | 「省略・偽なら従来どおり」 | タスク11 |
+| `js/core/DisplayState.js:2`・`11`・`37`・`70` | 「名前は旧来のfloatWindowsのまま」（旧称） | タスク12 |
+| `js/core/HistoryManager.js:140` | 「既存の呼び出しのふるまいは変わらない」 | タスク13 |
+| `js/core/CursorShapeRules.js:28`・`29`・`42` | 「省いたときは従来と同じ結果」×2、「（将来のモード追加時の既定値）」（予定） | タスク18 |
+| `js/core/PressActionRules.js:26` | 「これまでと同じ結果・同じisSelectedの呼び出しになる」 | タスク18 |
+| `js/core/SelectionRules.js:16`・`57` | 「従来の`InputTracker`の呼び出し（…）と1対1で一致する」「従来の`setSelection(ids)`と同じ」 | タスク18 |
+*   書き直しの例：「従来の`InputTracker`の呼び出しと1対1で一致する」→ 今の呼び出し元とその呼び出しとの対応として書く。「省略時は従来と同じ」→ 省略時の今のふるまい（何を描く／描かない、何を返す）を書く。旧称は今の名前の説明（「プロパティ名は`floatWindows…`」など）として書くか、要らなければ消す。
+
+### 要件4: コメントだけを変える（各タスクの「作業内容」の(b)）
+*   差分はコメント（`/** … */`・`/* … */`・`//`）の行と、コメントだけの空行に限る。コード・名前・空白・ファイルの分け方・テストは変えない。
+*   確かめ方（Git Bash。リポジトリのルートで。出力が空なら合格）：
+    ```
+    git diff -U0 -- js/core | grep -E '^[+-]' | grep -v -E '^(\+\+\+|---) ' | sed -E 's/^[+-][[:space:]]*//' | grep -v -E '^(\*|/\*|//)' | grep -v -E '^$'
+    ```
+    行末のコメントを書き換えた行（コードの後ろに `//` がある行）はこれで弾かれるので、その行は個別に目で見てコード部分が同じことを確かめ、詳細作業内容に挙げる。あわせて `git diff --name-only` で、変わったファイルがそのタスクの対象ファイルと本RESだけであることを確かめる。
+*   `node --test` が全件合格する。
+
+### 要件5: 書いた先の記録（各タスクの「作業内容」の(c)）
+*   各タスクの「4. 詳細作業内容」に、扱った表の行ごとに次の形で**1行ずつ**、漏れなく書く（最後の突き合わせタスクがこの形をスクリプトで数える。番号はバッククォートで囲み、直後に ` → ` を置く。ほかの箇所では「`番号` →」の形を使わない）：
+    *   `` `06-092` → `js/core/InputTracker.js` `deleteLastLinePointOrSelection` ``
+    *   `` `11-008` → `js/core/WindowManager.js` 先頭／`WindowManager` ``
+    *   `` `A3-xxxx` → 書かなかった（理由：すでに書いてあった（`ファイル` `関数`）） `` ／ `` → 書かなかった（理由：`js/palette/…` が担う。5章へ） ``
+    *   表の移し先と違う所へ書いたときは `` `番号` → `実際に書いた先`（表の移し先：`…`） ``
+*   要件3で直した経緯の行は、別に「経緯：`ファイル` `関数`「直す前の語句」→ 直した／消した」の形で書く。
+
+### 要件6: テストプレイ（発注者が行う）
+*   エディタを開き、図形を描く・選ぶ・動かす、保存して開き直す、スプライトのJSを出力する、がこれまでどおりできる（コメントだけの変更なので、ふるまいは変わらない）。
+
+### 関連フォルダと論理クラス
+*   **対象フォルダ**: `./js/core/` - 状態（モデル・表示の状態・設定）・入力の解釈・描画・状態を持たない規則の関数を持つ層（コメントだけを変える）。
+*   **関連する論理クラス**: `InputTracker`・`VectorModel`・`CanvasManager`・`KeyboardShortcuts`・`HistoryManager`・`WindowManager` ほか、各タスクの対象ファイルのクラス・規則の関数。
+
+### 参照する責務
+*   各ファイルの責務は、そのファイルの先頭の責務定義（`head -4 js/core/〈ファイル〉.js`）を正とする。責務定義を書き直すときも、今のコードがしている範囲を超える責務を書かない。
+*   主な対象の責務（先頭の責務定義から抜粋）：
+    *   `InputTracker`：ユーザー入力（図形作成・選択・範囲選択・本体ドラッグ・ハンドルドラッグ・頂点の選択・外枠の拡大縮小と回転 など）の解釈と、Model・ビュー変換への反映、入力状態に応じたカーソル形状の適用。
+    *   `VectorModel`：図形とフォルダのアイテムの入れ子の並び・選択集合・ホバー・作成中図形・選択矩形・吸い付きの表示の点・新しく描く図形のスタイル などの状態管理（SSOT）と更新通知。頂点の選択・描き込む先（保存しない）も保持する。
+    *   `CanvasManager`・`RulerRenderer`・`CompoundPathRenderer`・`ThumbnailRenderer`：引数だけから描く純粋な描画（状態を持たない）。
+    *   `KeyboardShortcuts`：キー→操作の対応表と keydown の受理判定（操作の実体は main.js から注入されたコールバック）。
+    *   `HistoryManager`：編集操作の履歴の保持と記録・取り消し・やり直し（スナップショットの実体は注入された関数）。
+    *   `WindowManager`：`.float-window` 要素のドラッグ移動・最前面化・イベント伝播遮断（DOM操作専任）。
+    *   `*Rules.js`：状態を持たない規則の関数（DOM・`VectorModel` に触れないものが多い。各先頭を参照）。
+    *   `DisplayState`・`UnitSnapSettings`・`TransformInputSettings`・`CanvasCursorTracker`：表示・設定・カーソル位置の保持と変更通知。
+*   開発資料（`PROJECT_ARCHITECTURE.md`）は冒頭の「記載基準」（1〜17行）と、表の行が指す行だけを読む。`_doc/arch/` も表の行が指す行だけを読む。
+
+### 開発資料（`PROJECT_ARCHITECTURE.md`）の更新予定
+*   特になし（今回は資料・`_doc/arch/`・行き先の表を変えない。資料の書き直しは後のサブフェイズで行う）。
+
+## 3. タスクリスト
+各実装タスクの作業内容は、共通して次の(a)〜(e)を含む（手順の詳細は2章）。
+(a) 扱う表の行ごとに、元の資料の該当する行を読み、移し先のコメントと対象の処理（中身と呼び出し元）を読んで、書く事実をコードで確かめてから書く（要件1・2）。(b) 差分がコメントだけであることを2章のコマンドで確かめ、`node --test` が全件合格することを確かめる（要件4）。(c) RESの詳細作業内容に、表の行ごとの書いた先を2章の形で漏れなく書く（要件5）。(d) コード修正完了後、JSDocコメントの記載漏れがないことを確認する（触れた関数・型の JSDoc に `@param`・`@returns` の欠けが無いこと）。(e) タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させ、タスクを [x] にする。
+
+*   [ ] タスク1: `InputTracker` のクラス・コンストラクタ・フィールド・`InputAssist`・公開の照会と命令（30行）
+    *   **対象ファイル** :
+        *   `./js/core/InputTracker.js` :（更新・コメントのみ。クラスの JSDoc、`InputAssist` の typedef、コンストラクタ、フィールド（`#vertexDragOrigins`・`#scaleDrag`・`#rotateDrag`・`#unitSnapHandleOrigin`・`#drawEndSnap`・`#dragSnap`・`#duplicateOnMove`・`hitTolerance`）、`hasCtrlModifier`、`getRotationDragView`、`deleteLastLinePointOrSelection`・`finishLineDrawing`・`removeLastLinePoint` の JSDoc）
+    *   **作業内容** :
+        *   扱う表の行（30行）：
+            *   `06_InputTracker_a.md`：`06-092`・`06-224`・`06-226`・`06-263`・`06-312`・`06-338`
+            *   `06_InputTracker_b.md`：`06-554`・`06-643`・`06-644`・`06-649`
+            *   `24_CanvasCursorTracker.md`：`24-027`・`24-024`
+            *   `PROJECT_ARCHITECTURE_2_c.md`：`A2-1063`・`A2-1066`
+            *   `PROJECT_ARCHITECTURE_3_a.md`：`A3-134`
+            *   `PROJECT_ARCHITECTURE_3_b.md`：`A3-553`
+            *   `PROJECT_ARCHITECTURE_3_c.md`：`A3-1213`
+            *   `PROJECT_ARCHITECTURE_3_d.md`：`A3-1518`・`A3-1551`
+            *   `PROJECT_ARCHITECTURE_3_e.md`：`A3-2202`・`A3-2214`・`A3-2238`・`A3-2241`・`A3-2291`
+            *   `PROJECT_ARCHITECTURE_3_f.md`：`A3-2541`
+            *   `PROJECT_ARCHITECTURE_3_g.md`：`A3-3248`・`A3-3252`・`A3-3295`
+            *   `PROJECT_ARCHITECTURE_3_h.md`：`A3-3677`
+            *   `PROJECT_ARCHITECTURE_3_j.md`：`A3-4638`
+        *   直す経緯（要件3）：`InputTracker.js` の計画時点 411・449・451・453・456・592・711・822・836・875 行（2章の表）。
+        *   上の(a)〜(e)を行う。
+
+*   [ ] タスク2: `InputTracker` のイベント処理とドラッグの更新（27行）
+    *   **対象ファイル** :
+        *   `./js/core/InputTracker.js` :（更新・コメントのみ。`handleClick`・`handleMouseMove`・`handleDoubleClick`・`handleWheel`・`#resetSnapState`・`#resolveDrawnLineEnd`・`#beginMoveSelection`・`#applyLeftDragUpdate`・`#resolveMoveDelta`・`#applyScaleUpdate`・`#applyRotateUpdate`・`#onLeftDragEnd`・`#commitMarquee` の JSDoc）
+    *   **作業内容** :
+        *   扱う表の行（27行）：
+            *   `06_InputTracker_a.md`：`06-189`・`06-240`・`06-321`・`06-326`
+            *   `06_InputTracker_b.md`：`06-514`・`06-526`・`06-578`・`06-587`・`06-622`・`06-629`・`06-634`
+            *   `PROJECT_ARCHITECTURE_3_a.md`：`A3-077`・`A3-114`・`A3-118`・`A3-133`・`A3-177`
+            *   `PROJECT_ARCHITECTURE_3_d.md`：`A3-1545`・`A3-1556`・`A3-1564`
+            *   `PROJECT_ARCHITECTURE_3_e.md`：`A3-2233`
+            *   `PROJECT_ARCHITECTURE_3_f.md`：`A3-2525`・`A3-2526`・`A3-2620`・`A3-2744`・`A3-2761`
+            *   `PROJECT_ARCHITECTURE_3_i.md`：`A3-4020`
+            *   `PROJECT_ARCHITECTURE_3_k.md`：`A3-5161`
+        *   `A3-2526` は `js/shapes/Ellipse.js` も挙がるが、`js/core/InputTracker.js` `handleClick` に書く分だけを書く。
+        *   直す経緯（要件3）：`InputTracker.js` の計画時点 960・1010・1174・1202・1801 行（2章の表。タスク1で行番号がずれているので語句で探す）。
+        *   上の(a)〜(e)を行う。
+
+*   [ ] タスク3: `VectorModel` の選択・照会・アイテムの状態・描き込む先（25行）
+    *   **対象ファイル** :
+        *   `./js/core/VectorModel.js` :（更新・コメントのみ。`getSelectedIds`・`isSelected`・`setItemStates`・`setGroupCompound`・`setSelection`・`setSelectionByUser`・`setSelectedVertices`・`getInsertTargetId`・`getInsertTarget`・`setInsertTarget`・`getShapes`・`getItems`・`getVisibleShapes`・`getEditableShapes`・`getEditableSelectedShapes`・`hasRemovableSelection` の JSDoc）
+    *   **作業内容** :
+        *   扱う表の行（25行）：
+            *   `03_VectorModel.md`：`03-025`・`03-029`・`03-040`・`03-055`・`03-057`・`03-063`・`03-087`
+            *   `63_ItemStateRules.md`：`63-024`
+            *   `PROJECT_ARCHITECTURE_1_b.md`：`A1-893`・`A1-922`
+            *   `PROJECT_ARCHITECTURE_2_a.md`：`A2-078`・`A2-084`・`A2-087`・`A2-090`
+            *   `PROJECT_ARCHITECTURE_2_c.md`：`A2-1026`・`A2-1055`・`A2-1057`・`A2-1084`・`A2-1086`
+            *   `PROJECT_ARCHITECTURE_3_e.md`：`A3-2030`・`A3-2031`・`A3-2035`
+            *   `PROJECT_ARCHITECTURE_3_f.md`：`A3-2769`
+            *   `PROJECT_ARCHITECTURE_3_g.md`：`A3-3271`
+            *   `PROJECT_ARCHITECTURE_3_k.md`：`A3-5056`
+        *   直す経緯（要件3）：なし（`VectorModel.js` に該当なし）。
+        *   上の(a)〜(e)を行う。
+
+*   [ ] タスク4: `VectorModel` の図形の変更・状態の適用・作成中の図形・新しく描く図形のスタイル（28行）
+    *   **対象ファイル** :
+        *   `./js/core/VectorModel.js` :（更新・コメントのみ。`#applyState`・`rearrangeItems`・`moveShapes`・`moveShapesBy`・`replaceShape`・`replaceShapesKeepingIds`・`deleteShapes`・`startDraft`・`commitDraft`・`updateNewShapeStyle`・`#newShapeStyle`・`addShapesWithNewIds`・`replaceAllShapes` の JSDoc）
+    *   **作業内容** :
+        *   扱う表の行（28行）：
+            *   `03_VectorModel.md`：`03-069`・`03-074`・`03-095`・`03-100`・`03-104`・`03-107`・`03-114`
+            *   `06_InputTracker_b.md`：`06-595`
+            *   `PROJECT_ARCHITECTURE_2_a.md`：`A2-103`
+            *   `PROJECT_ARCHITECTURE_2_c.md`：`A2-1040`・`A2-1046`・`A2-1048`・`A2-1091`・`A2-1092`・`A2-1105`・`A2-1107`・`A2-1108`・`A2-1109`・`A2-1110`・`A2-1111`
+            *   `PROJECT_ARCHITECTURE_3_b.md`：`A3-639`・`A3-650`
+            *   `PROJECT_ARCHITECTURE_3_c.md`：`A3-1092`
+            *   `PROJECT_ARCHITECTURE_3_d.md`：`A3-1716`
+            *   `PROJECT_ARCHITECTURE_3_h.md`：`A3-3536`
+            *   `PROJECT_ARCHITECTURE_3_j.md`：`A3-4706`
+            *   `PROJECT_ARCHITECTURE_3_k.md`：`A3-5057`・`A3-5077`
+        *   `03-107` は表で `相違` の行。実コードの事実（`#pruneSelectedVertices` が落とす組）を書き、5章に挙げる。`A3-650` は `js/core/ItemStateRules.js` が参照として挙がるが、書くのは `VectorModel` `addShapesWithNewIds` だけ（受け継ぐ計算の中身は `ItemStateRules` の JSDoc に書いてあれば重ねて書かない）。
+        *   直す経緯（要件3）：なし。
+        *   上の(a)〜(e)を行う。
+
+*   [ ] タスク5: キー入力（`KeyboardShortcuts`・`AltKeyGuard`・`FocusKeyYieldRules`）（24行）
+    *   **対象ファイル** :
+        *   `./js/core/KeyboardShortcuts.js` :（更新・コメントのみ）
+        *   `./js/core/AltKeyGuard.js` :（更新・コメントのみ）
+        *   `./js/core/FocusKeyYieldRules.js` :（更新・コメントのみ）
+    *   **作業内容** :
+        *   扱う表の行（24行）：
+            *   `01_index_html_a.md`：`01-132`
+            *   `02_main_b.md`：`02-836`・`02-837`・`02-838`
+            *   `06_InputTracker_a.md`：`06-052`
+            *   `07_KeyboardShortcuts.md`：`07-027`・`07-135`・`07-149`・`07-184`
+            *   `16_test_b.md`：`16-509`
+            *   `29_AltKeyGuard.md`：`29-006`・`29-009`
+            *   `33_FocusKeyYieldRules.md`：`33-020`
+            *   `PROJECT_ARCHITECTURE_1_b.md`：`A1-839`・`A1-892`・`A1-899`・`A1-936`
+            *   `PROJECT_ARCHITECTURE_3_g.md`：`A3-3010`・`A3-3033`
+            *   `PROJECT_ARCHITECTURE_3_i.md`：`A3-4244`・`A3-4107`
+            *   `PROJECT_ARCHITECTURE_3_j.md`：`A3-4591`
+            *   `PROJECT_ARCHITECTURE_3_m.md`：`A3-6139`・`A3-6168`
+        *   `01-132`・`A3-4591` は移し先の主が `js/palette/` で、`js/core/` は参照として挙がるだけ（2章 要件1 手順6）。
+        *   直す経緯（要件3）：なし。
+        *   上の(a)〜(e)を行う。
+
+*   [ ] タスク6: キャンバスと定規の描画（`CanvasManager`・`RulerRenderer`）（20行）
+    *   **対象ファイル** :
+        *   `./js/core/CanvasManager.js` :（更新・コメントのみ）
+        *   `./js/core/RulerRenderer.js` :（更新・コメントのみ）
+    *   **作業内容** :
+        *   扱う表の行（20行）：
+            *   `04_CanvasManager.md`：`04-057`・`04-065`・`04-066`
+            *   `23_RulerRenderer.md`：`23-008`・`23-009`・`23-016`・`23-020`
+            *   `PROJECT_ARCHITECTURE_1_b.md`：`A1-838`
+            *   `PROJECT_ARCHITECTURE_3_d.md`：`A3-1602`・`A3-1601`
+            *   `PROJECT_ARCHITECTURE_3_e.md`：`A3-2121`・`A3-2123`・`A3-2124`・`A3-2131`・`A3-2140`・`A3-2142`・`A3-2188`・`A3-2199`・`A3-2201`
+            *   `PROJECT_ARCHITECTURE_3_l.md`：`A3-5634`
+        *   `A3-1601`・`A3-5634` は REQ 指定の行（2章 要件1 (2)）。`A3-5634` は「選択の外枠」の部分だけを、選択の外枠を描く関数の JSDoc に書く。`23-009` は `RulerRenderer` `render` に書く（`CanvasManager` の `DEFAULT_VIEW` と同じ値を2ファイルに持たない理由）。
+        *   直す経緯（要件3）：`CanvasManager.js` の計画時点 18・194・198・205・212 行。
+        *   上の(a)〜(e)を行う。
+
+*   [ ] タスク7: 複合パスとサムネイルの描画（`CompoundPathRenderer`・`ThumbnailRenderer`・`ThumbnailRules`）（21行）
+    *   **対象ファイル** :
+        *   `./js/core/CompoundPathRenderer.js` :（更新・コメントのみ）
+        *   `./js/core/ThumbnailRenderer.js` :（更新・コメントのみ）
+        *   `./js/core/ThumbnailRules.js` :（更新・コメントのみ）
+    *   **作業内容** :
+        *   扱う表の行（21行）：
+            *   `04_CanvasManager.md`：`04-051`
+            *   `51_ThumbnailRules.md`：`51-009`・`51-012`・`51-014`
+            *   `52_ThumbnailRenderer.md`：`52-002`・`52-009`・`52-013`・`52-014`
+            *   `69_CompoundPathRules.md`：`69-036`
+            *   `70_CompoundPathRenderer.md`：`70-007`・`70-010`・`70-013`・`70-015`
+            *   `PROJECT_ARCHITECTURE_1_a.md`：`A1-166`
+            *   `PROJECT_ARCHITECTURE_1_b.md`：`A1-945`
+            *   `PROJECT_ARCHITECTURE_1_c.md`：`A1-1058`
+            *   `PROJECT_ARCHITECTURE_2_a.md`：`A2-015`
+            *   `PROJECT_ARCHITECTURE_3_j.md`：`A3-4552`・`A3-4553`・`A3-4560`・`A3-4563`
+        *   直す経緯（要件3）：なし。
+        *   上の(a)〜(e)を行う。
+
+*   [ ] タスク8: 複合パスの規則と当たり分類（`CompoundPathRules`・`PointHitRules`）（22行）
+    *   **対象ファイル** :
+        *   `./js/core/CompoundPathRules.js` :（更新・コメントのみ）
+        *   `./js/core/PointHitRules.js` :（更新・コメントのみ）
+    *   **作業内容** :
+        *   扱う表の行（22行）：
+            *   `14_edit_c.md`：`14-1152`
+            *   `18_PointHitRules.md`：`18-009`・`18-010`・`18-019`・`18-020`・`18-022`・`18-024`・`18-027`
+            *   `63_ItemStateRules.md`：`63-018`
+            *   `69_CompoundPathRules.md`：`69-005`・`69-010`・`69-026`・`69-029`・`69-032`・`69-034`・`69-037`・`69-039`
+            *   `PROJECT_ARCHITECTURE_1_b.md`：`A1-943`
+            *   `PROJECT_ARCHITECTURE_1_c.md`：`A1-1057`
+            *   `PROJECT_ARCHITECTURE_3_a.md`：`A3-056`
+            *   `PROJECT_ARCHITECTURE_3_f.md`：`A3-2763`
+            *   `PROJECT_ARCHITECTURE_3_l.md`：`A3-5605`
+        *   `14-1152` は移し先の主が `js/edit/CompoundPathEditor.js`（2章 要件1 手順6）。`69-037` は `js/shapes/` も挙がるが、`CompoundPathRules` `hitTestCompoundFill` に書く分だけを書く。
+        *   直す経緯（要件3）：`PointHitRules.js` の計画時点 93 行。
+        *   上の(a)〜(e)を行う。
+
+*   [ ] タスク9: 外枠の拡大縮小と回転（`ScaleHandleRules`・`RotationRules`）（21行）
+    *   **対象ファイル** :
+        *   `./js/core/ScaleHandleRules.js` :（更新・コメントのみ）
+        *   `./js/core/RotationRules.js` :（更新・コメントのみ）
+    *   **作業内容** :
+        *   扱う表の行（21行）：
+            *   `42_ScaleHandleRules.md`：`42-018`・`42-023`・`42-025`・`42-037`・`42-048`・`42-050`・`42-053`
+            *   `43_RotationRules.md`：`43-009`・`43-030`・`43-037`・`43-046`
+            *   `PROJECT_ARCHITECTURE_1_b.md`：`A1-882`・`A1-885`・`A1-887`
+            *   `PROJECT_ARCHITECTURE_1_c.md`：`A1-1012`・`A1-1241`
+            *   `PROJECT_ARCHITECTURE_2_c.md`：`A2-1061`
+            *   `PROJECT_ARCHITECTURE_3_f.md`：`A3-2536`
+            *   `PROJECT_ARCHITECTURE_3_i.md`：`A3-4045`・`A3-4050`・`A3-4104`
+        *   `43-046` は表で `相違` の行（実コードの事実を書き、5章に挙げる）。`A1-1241` は `toScaleTransform`・`toRotationTransform` の2つにまたがるので、同じ事実を2か所に書かないよう、型の定義を持つ側に書き、もう一方は参照にとどめる。
+        *   直す経緯（要件3）：なし。
+        *   上の(a)〜(e)を行う。
+
+*   [ ] タスク10: 基準点と変形の数値入力の設定（`ReferencePointRules`・`TransformInputSettings`）（12行）
+    *   **対象ファイル** :
+        *   `./js/core/ReferencePointRules.js` :（更新・コメントのみ）
+        *   `./js/core/TransformInputSettings.js` :（更新・コメントのみ）
+    *   **作業内容** :
+        *   扱う表の行（12行）：
+            *   `44_ReferencePointRules.md`：`44-008`・`44-018`・`44-025`・`44-028`・`44-029`
+            *   `45_TransformInputSettings.md`：`45-017`・`45-018`
+            *   `PROJECT_ARCHITECTURE_1_b.md`：`A1-889`
+            *   `PROJECT_ARCHITECTURE_1_c.md`：`A1-1017`・`A1-1024`
+            *   `PROJECT_ARCHITECTURE_3_i.md`：`A3-4161`・`A3-4211`
+        *   `A1-1017` は表で `相違` の行（実コードの事実を書き、5章に挙げる）。
+        *   直す経緯（要件3）：なし。
+        *   上の(a)〜(e)を行う。
+
+*   [ ] タスク11: 図形種別・ツール・入力の状態（`ShapeFactory`・`ToolRules`・`InputModes`）（23行）
+    *   **対象ファイル** :
+        *   `./js/core/ShapeFactory.js` :（更新・コメントのみ）
+        *   `./js/core/ToolRules.js` :（更新・コメントのみ）
+        *   `./js/core/InputModes.js` :（更新・コメントのみ）
+    *   **作業内容** :
+        *   扱う表の行（23行）：
+            *   `02_main_b.md`：`02-770`
+            *   `06_InputTracker_a.md`：`06-253`・`06-303`
+            *   `10_ShapeFactory.md`：`10-018`・`10-021`・`10-024`・`10-026`
+            *   `12_shapes_b.md`：`12-655`・`12-656`・`12-657`・`12-658`・`12-660`・`12-667`・`12-699`
+            *   `19_ToolRules.md`：`19-006`・`19-009`・`19-012`・`19-015`
+            *   `32_InputModes.md`：`32-009`・`32-012`・`32-022`
+            *   `PROJECT_ARCHITECTURE_3_i.md`：`A3-4031`
+            *   `PROJECT_ARCHITECTURE_3_f.md`：`A3-2691`
+        *   `A3-2691` は REQ 指定の行（2章 要件1 (2)）。`02-770`（新しいツールの足し方）は種類の一覧（`TOOL_IDS`）を持つ `ToolRules.js` の先頭のコメントに書く（先頭の責務定義の3行とは別のコメントとして置くか、3行に収まらなければ `TOOL_IDS` の JSDoc に書く）。
+        *   直す経緯（要件3）：`ToolRules.js` の計画時点 34 行。
+        *   上の(a)〜(e)を行う。
+
+*   [ ] タスク12: 表示の状態・スナップ・小さな規則（`DisplayState`・`UnitSnapSettings`・`UnitSnapRules`・`GridSpacingRules`・`ViewFitRules`・`StatusReadoutRules`）（21行）
+    *   **対象ファイル** :
+        *   `./js/core/DisplayState.js` :（更新・コメントのみ）
+        *   `./js/core/UnitSnapSettings.js` :（更新・コメントのみ）
+        *   `./js/core/UnitSnapRules.js` :（更新・コメントのみ）
+        *   `./js/core/GridSpacingRules.js` :（更新・コメントのみ）
+        *   `./js/core/ViewFitRules.js` :（更新・コメントのみ）
+        *   `./js/core/StatusReadoutRules.js` :（更新・コメントのみ）
+    *   **作業内容** :
+        *   扱う表の行（21行）：
+            *   `20_DisplayState.md`：`20-005`・`20-015`・`20-018`・`20-019`
+            *   `21_GridSpacingRules.md`：`21-012`
+            *   `25_ViewFitRules.md`：`25-006`
+            *   `26_StatusReadoutRules.md`：`26-016`
+            *   `30_UnitSnapRules.md`：`30-021`
+            *   `31_UnitSnapSettings.md`：`31-011`
+            *   `PROJECT_ARCHITECTURE_1_b.md`：`A1-840`・`A1-847`・`A1-848`・`A1-849`・`A1-850`
+            *   `PROJECT_ARCHITECTURE_1_c.md`：`A1-1023`
+            *   `PROJECT_ARCHITECTURE_3_e.md`：`A3-2111`・`A3-2113`
+            *   `PROJECT_ARCHITECTURE_3_f.md`：`A3-2549`・`A3-2576`
+            *   `PROJECT_ARCHITECTURE_3_m.md`：`A3-6074`・`A3-6077`
+        *   `31-011` は `UnitSnapSettings` クラスの JSDoc に書く（`DisplayState` が表示専用であることは `DisplayState.js` 先頭にあるので重ねない）。
+        *   直す経緯（要件3）：`DisplayState.js` の計画時点 2・11・37・70 行（旧称）。
+        *   上の(a)〜(e)を行う。
+
+*   [ ] タスク13: 履歴・ウィンドウ・カーソル位置・ドラッグ（`HistoryManager`・`WindowManager`・`CanvasCursorTracker`・`DragTracker`）（19行）
+    *   **対象ファイル** :
+        *   `./js/core/HistoryManager.js` :（更新・コメントのみ）
+        *   `./js/core/WindowManager.js` :（更新・コメントのみ）
+        *   `./js/core/CanvasCursorTracker.js` :（更新・コメントのみ）
+        *   `./js/core/DragTracker.js` :（更新・コメントのみ）
+    *   **作業内容** :
+        *   扱う表の行（19行）：
+            *   `01_index_html_b.md`：`01-596`
+            *   `08_HistoryManager.md`：`08-017`・`08-020`・`08-025`
+            *   `09_DragTracker.md`：`09-007`・`09-009`
+            *   `11_WindowManager.md`：`11-003`・`11-006`・`11-008`
+            *   `24_CanvasCursorTracker.md`：`24-003`・`24-018`
+            *   `PROJECT_ARCHITECTURE_1_b.md`：`A1-833`・`A1-841`
+            *   `PROJECT_ARCHITECTURE_1_c.md`：`A1-1025`
+            *   `PROJECT_ARCHITECTURE_3_b.md`：`A3-588`・`A3-592`
+            *   `PROJECT_ARCHITECTURE_3_g.md`：`A3-3025`
+            *   `PROJECT_ARCHITECTURE_3_h.md`：`A3-3681`
+            *   `PROJECT_ARCHITECTURE_3_m.md`：`A3-6136`
+        *   `11-008` は REQ 指定の行（2章 要件1 (2)。ツールバーの上の押下がキャンバスに届かない点は書かない）。`A3-588` は `HistoryManager` クラスの JSDoc に書く分（記録しない操作の一覧）だけを書く（折りたたみの自動保存は `js/edit/CanvasLibrary.js`・`js/main.js` が担う）。
+        *   直す経緯（要件3）：`HistoryManager.js` の計画時点 140 行。
+        *   上の(a)〜(e)を行う。
+
+*   [ ] タスク14: アイテムの入れ子・フォルダ・入る場所・消すもの（`ItemTreeRules`・`GroupTreeRules`・`GroupCollapseRules`・`GroupSelectionRules`・`ItemPlaceRules`・`RemovalRules`）（21行）
+    *   **対象ファイル** :
+        *   `./js/core/ItemTreeRules.js` :（更新・コメントのみ）
+        *   `./js/core/GroupTreeRules.js` :（更新・コメントのみ）
+        *   `./js/core/GroupCollapseRules.js` :（更新・コメントのみ）
+        *   `./js/core/GroupSelectionRules.js` :（更新・コメントのみ）
+        *   `./js/core/ItemPlaceRules.js` :（更新・コメントのみ）
+        *   `./js/core/RemovalRules.js` :（更新・コメントのみ）
+    *   **作業内容** :
+        *   扱う表の行（21行）：
+            *   `46_ItemTreeRules.md`：`46-031`・`46-046`
+            *   `57_GroupTreeRules.md`：`57-028`
+            *   `58_GroupSelectionRules.md`：`58-007`・`58-010`・`58-013`・`58-029`
+            *   `59_GroupCollapseRules.md`：`59-004`・`59-016`
+            *   `62_ItemPlaceRules.md`：`62-018`・`62-025`
+            *   `64_RemovalRules.md`：`64-011`・`64-018`
+            *   `PROJECT_ARCHITECTURE_1_b.md`：`A1-915`・`A1-917`
+            *   `PROJECT_ARCHITECTURE_1_c.md`：`A1-1050`
+            *   `PROJECT_ARCHITECTURE_2_a.md`：`A2-047`・`A2-065`・`A2-107`
+            *   `PROJECT_ARCHITECTURE_2_c.md`：`A2-1036`
+            *   `PROJECT_ARCHITECTURE_3_e.md`：`A3-2042`
+        *   直す経緯（要件3）：なし。
+        *   上の(a)〜(e)を行う。
+
+*   [ ] タスク15: 表示・ロック・属性・描き込む先・その行だけの表示（`ItemStateRules`・`ItemAttributeRules`・`InsertTargetRules`・`SoloVisibilityRules`）（23行）
+    *   **対象ファイル** :
+        *   `./js/core/ItemStateRules.js` :（更新・コメントのみ）
+        *   `./js/core/ItemAttributeRules.js` :（更新・コメントのみ）
+        *   `./js/core/InsertTargetRules.js` :（更新・コメントのみ）
+        *   `./js/core/SoloVisibilityRules.js` :（更新・コメントのみ）
+    *   **作業内容** :
+        *   扱う表の行（23行）：
+            *   `10_ShapeFactory.md`：`10-008`
+            *   `13_palette_b.md`：`13-604`
+            *   `47_ItemAttributeRules.md`：`47-011`・`47-032`・`47-042`・`47-044`
+            *   `54_InsertTargetRules.md`：`54-009`・`54-023`
+            *   `63_ItemStateRules.md`：`63-004`・`63-015`・`63-021`
+            *   `64_RemovalRules.md`：`64-016`
+            *   `65_SoloVisibilityRules.md`：`65-016`・`65-019`・`65-021`・`65-026`
+            *   `PROJECT_ARCHITECTURE_1_b.md`：`A1-927`・`A1-928`
+            *   `PROJECT_ARCHITECTURE_2_a.md`：`A2-068`・`A2-091`
+            *   `PROJECT_ARCHITECTURE_2_c.md`：`A2-1082`
+            *   `PROJECT_ARCHITECTURE_3_j.md`：`A3-4693`・`A3-4695`
+        *   `13-604` は移し先の主が `js/palette/ItemListPanel.js`（2章 要件1 手順6）。
+        *   直す経緯（要件3）：なし。
+        *   上の(a)〜(e)を行う。
+
+*   [ ] タスク16: 図形の一覧の行の操作と並び（`ItemListRules`・`ItemRowRules`）（23行）
+    *   **対象ファイル** :
+        *   `./js/core/ItemListRules.js` :（更新・コメントのみ）
+        *   `./js/core/ItemRowRules.js` :（更新・コメントのみ）
+    *   **作業内容** :
+        *   扱う表の行（23行）：
+            *   `48_ItemListRules.md`：`48-013`・`48-015`・`48-022`・`48-026`・`48-042`・`48-051`・`48-061`・`48-072`
+            *   `61_ItemRowRules.md`：`61-007`・`61-012`・`61-030`・`61-037`・`61-039`・`61-044`・`61-047`
+            *   `63_ItemStateRules.md`：`63-025`
+            *   `PROJECT_ARCHITECTURE_3_a.md`：`A3-031`
+            *   `PROJECT_ARCHITECTURE_3_f.md`：`A3-2757`
+            *   `PROJECT_ARCHITECTURE_3_j.md`：`A3-4581`・`A3-4625`・`A3-4627`・`A3-4634`
+            *   `PROJECT_ARCHITECTURE_3_k.md`：`A3-5009`
+        *   直す経緯（要件3）：なし。
+        *   上の(a)〜(e)を行う。
+
+*   [ ] タスク17: 一覧のドラッグと選択・メニュー・右のパネルの列（`ListDragRules`・`ListSelectionRules`・`MenuBarRules`・`MenuItemRules`・`SidePanelLayoutRules`）（21行）
+    *   **対象ファイル** :
+        *   `./js/core/ListDragRules.js` :（更新・コメントのみ）
+        *   `./js/core/ListSelectionRules.js` :（更新・コメントのみ）
+        *   `./js/core/MenuBarRules.js` :（更新・コメントのみ）
+        *   `./js/core/MenuItemRules.js` :（更新・コメントのみ）
+        *   `./js/core/SidePanelLayoutRules.js` :（更新・コメントのみ）
+    *   **作業内容** :
+        *   扱う表の行（21行）：
+            *   `49_ListSelectionRules.md`：`49-008`・`49-019`・`49-020`
+            *   `55_ListDragRules.md`：`55-009`・`55-010`・`55-023`
+            *   `71_SidePanelLayoutRules.md`：`71-015`・`71-020`
+            *   `73_MenuBarRules.md`：`73-010`
+            *   `74_MenuItemRules.md`：`74-013`
+            *   `PROJECT_ARCHITECTURE_1_b.md`：`A1-925`・`A1-961`
+            *   `PROJECT_ARCHITECTURE_1_c.md`：`A1-1063`・`A1-1065`・`A1-1067`
+            *   `PROJECT_ARCHITECTURE_3_j.md`：`A3-4653`
+            *   `PROJECT_ARCHITECTURE_3_m.md`：`A3-6049`・`A3-6151`・`A3-6176`・`A3-6177`・`A3-6178`
+        *   `A1-1065` は `MenuBarRules.js`・`MenuItemRules.js` の両方の先頭が移し先。`core/` に置く理由が `SidePanelLayoutRules` と同じであること（`A1-1063`）と合わせ、同じ理由を3ファイルに重ねて書かないよう、書き方（各先頭に短く書く／1か所に書いてほかは参照）をコードと既存の先頭を読んで決め、詳細作業内容に書く。
+        *   直す経緯（要件3）：なし。
+        *   上の(a)〜(e)を行う。
+
+*   [ ] タスク18: カーソル・押下の判定・選択・微調整・移動の向き（`CursorShapeRules`・`PressActionRules`・`SelectionRules`・`NudgeTargetRules`・`MoveDirectionRules`）（17行）
+    *   **対象ファイル** :
+        *   `./js/core/CursorShapeRules.js` :（更新・コメントのみ）
+        *   `./js/core/PressActionRules.js` :（更新・コメントのみ）
+        *   `./js/core/SelectionRules.js` :（更新・コメントのみ）
+        *   `./js/core/NudgeTargetRules.js` :（更新・コメントのみ）
+        *   `./js/core/MoveDirectionRules.js` :（更新・コメントのみ）
+    *   **作業内容** :
+        *   扱う表の行（17行）：
+            *   `27_SelectionRules.md`：`27-021`
+            *   `34_PressActionRules.md`：`34-049`・`34-051`
+            *   `35_CursorShapeRules.md`：`35-024`・`35-026`・`35-035`・`35-042`・`35-044`
+            *   `41_NudgeTargetRules.md`：`41-015`
+            *   `PROJECT_ARCHITECTURE_1_b.md`：`A1-827`・`A1-842`・`A1-843`・`A1-894`・`A1-898`
+            *   `PROJECT_ARCHITECTURE_3_a.md`：`A3-093`
+            *   `PROJECT_ARCHITECTURE_3_g.md`：`A3-3026`
+            *   `PROJECT_ARCHITECTURE_3_k.md`：`A3-5034`
+        *   直す経緯（要件3）：`CursorShapeRules.js` の計画時点 28・29・42 行、`PressActionRules.js` 26 行、`SelectionRules.js` 16・57 行。
+        *   上の(a)〜(e)を行う。
+
+*   [ ] タスク19: 頂点の編集の規則とスプライトの収め方（`VertexHandleRules`・`VertexEditRules`・`VertexTargetRules`・`VertexDragRules`・`SpriteFitRules`）（18行）
+    *   **対象ファイル** :
+        *   `./js/core/VertexHandleRules.js` :（更新・コメントのみ）
+        *   `./js/core/VertexEditRules.js` :（更新・コメントのみ）
+        *   `./js/core/VertexTargetRules.js` :（更新・コメントのみ）
+        *   `./js/core/VertexDragRules.js` :（更新・コメントのみ）
+        *   `./js/core/SpriteFitRules.js` :（更新・コメントのみ）
+    *   **作業内容** :
+        *   扱う表の行（18行）：
+            *   `37_SpriteFitRules.md`：`37-008`・`37-012`・`37-014`
+            *   `38_VertexHandleRules.md`：`38-014`・`38-015`・`38-031`・`38-032`・`38-034`・`38-038`
+            *   `66_VertexEditRules.md`：`66-008`・`66-011`
+            *   `67_VertexTargetRules.md`：`67-009`・`67-010`
+            *   `68_VertexDragRules.md`：`68-012`
+            *   `PROJECT_ARCHITECTURE_1_b.md`：`A1-854`・`A1-938`
+            *   `PROJECT_ARCHITECTURE_1_c.md`：`A1-1032`
+            *   `PROJECT_ARCHITECTURE_3_a.md`：`A3-122`
+        *   直す経緯（要件3）：なし。
+        *   上の(a)〜(e)を行う。
+
+*   [ ] タスク20: 突き合わせ（固定タスク）
+    *   **対象ファイル** :
+        *   `./_log/res/261201_2107_RES_Phase14-02a_Core_Comments.md` :（更新・結果の数を書く）
+    *   **作業内容** :
+        *   【前提】の抽出のコマンドをもう一度実行し、412行の番号と REQ 指定の4行（`11-008`・`A3-1601`・`A3-2691`・`A3-5634`）の計416の番号が、本RESの「4. 詳細作業内容」に「`` `番号` → ``」の形でそれぞれちょうど1回ずつ出ていることを、スクリプト（node。スクラッチの場所に置き、リポジトリには置かない）で機械的に確かめる。不足・重複があれば番号を挙げ、該当タスクの欄を直す（コードは直さない）。
+        *   計画のコミット（`git log --diff-filter=A --format=%h -- _log/res/261201_2107_RES_Phase14-02a_Core_Comments.md`）を基準に、`git diff 〈計画のコミット〉 -- js/core` がコメントだけであること（2章 要件4のコマンドの `git diff -U0 -- js/core` を `git diff -U0 〈計画のコミット〉 -- js/core` に替えて実行し、出力が空）と、`git diff --name-only 〈計画のコミット〉` に `js/core/` のファイルと本RES以外が無いことを確かめる。
+        *   `node --test` が全件合格することを確かめる。
+        *   結果の数（対象の番号の数・1回ずつ出た数・不足と重複の数・変わった `js/core/` のファイルの数・コメント以外の差分の行の数・`node --test` の合格数）を詳細作業内容に書く。
+        *   開発資料（`PROJECT_ARCHITECTURE.md`）への反映は**行わない**（資料の書き直しは後のサブフェイズで行うため。今回は資料を変えない）。
+
+## 4. 詳細作業内容
+※ 「3. タスクリスト」と同数の見出しを立て、タスク実行時にそれぞれ記入する。表の行ごとの書いた先は2章 要件5の形で書く。
+
+### タスク1: `InputTracker` のクラス・コンストラクタ・フィールド・`InputAssist`・公開の照会と命令
+*   **作業内容** :
+    *   (未記入)
+
+### タスク2: `InputTracker` のイベント処理とドラッグの更新
+*   **作業内容** :
+    *   (未記入)
+
+### タスク3: `VectorModel` の選択・照会・アイテムの状態・描き込む先
+*   **作業内容** :
+    *   (未記入)
+
+### タスク4: `VectorModel` の図形の変更・状態の適用・作成中の図形・新しく描く図形のスタイル
+*   **作業内容** :
+    *   (未記入)
+
+### タスク5: キー入力（`KeyboardShortcuts`・`AltKeyGuard`・`FocusKeyYieldRules`）
+*   **作業内容** :
+    *   (未記入)
+
+### タスク6: キャンバスと定規の描画（`CanvasManager`・`RulerRenderer`）
+*   **作業内容** :
+    *   (未記入)
+
+### タスク7: 複合パスとサムネイルの描画（`CompoundPathRenderer`・`ThumbnailRenderer`・`ThumbnailRules`）
+*   **作業内容** :
+    *   (未記入)
+
+### タスク8: 複合パスの規則と当たり分類（`CompoundPathRules`・`PointHitRules`）
+*   **作業内容** :
+    *   (未記入)
+
+### タスク9: 外枠の拡大縮小と回転（`ScaleHandleRules`・`RotationRules`）
+*   **作業内容** :
+    *   (未記入)
+
+### タスク10: 基準点と変形の数値入力の設定（`ReferencePointRules`・`TransformInputSettings`）
+*   **作業内容** :
+    *   (未記入)
+
+### タスク11: 図形種別・ツール・入力の状態（`ShapeFactory`・`ToolRules`・`InputModes`）
+*   **作業内容** :
+    *   (未記入)
+
+### タスク12: 表示の状態・スナップ・小さな規則（`DisplayState`・`UnitSnapSettings`・`UnitSnapRules`・`GridSpacingRules`・`ViewFitRules`・`StatusReadoutRules`）
+*   **作業内容** :
+    *   (未記入)
+
+### タスク13: 履歴・ウィンドウ・カーソル位置・ドラッグ（`HistoryManager`・`WindowManager`・`CanvasCursorTracker`・`DragTracker`）
+*   **作業内容** :
+    *   (未記入)
+
+### タスク14: アイテムの入れ子・フォルダ・入る場所・消すもの（`ItemTreeRules`・`GroupTreeRules`・`GroupCollapseRules`・`GroupSelectionRules`・`ItemPlaceRules`・`RemovalRules`）
+*   **作業内容** :
+    *   (未記入)
+
+### タスク15: 表示・ロック・属性・描き込む先・その行だけの表示（`ItemStateRules`・`ItemAttributeRules`・`InsertTargetRules`・`SoloVisibilityRules`）
+*   **作業内容** :
+    *   (未記入)
+
+### タスク16: 図形の一覧の行の操作と並び（`ItemListRules`・`ItemRowRules`）
+*   **作業内容** :
+    *   (未記入)
+
+### タスク17: 一覧のドラッグと選択・メニュー・右のパネルの列（`ListDragRules`・`ListSelectionRules`・`MenuBarRules`・`MenuItemRules`・`SidePanelLayoutRules`）
+*   **作業内容** :
+    *   (未記入)
+
+### タスク18: カーソル・押下の判定・選択・微調整・移動の向き（`CursorShapeRules`・`PressActionRules`・`SelectionRules`・`NudgeTargetRules`・`MoveDirectionRules`）
+*   **作業内容** :
+    *   (未記入)
+
+### タスク19: 頂点の編集の規則とスプライトの収め方（`VertexHandleRules`・`VertexEditRules`・`VertexTargetRules`・`VertexDragRules`・`SpriteFitRules`）
+*   **作業内容** :
+    *   (未記入)
+
+### タスク20: 突き合わせ（固定タスク）
+*   **作業内容** :
+    *   (未記入)
+
+## 5. 懸念事項・要確認ポイント
+* 表で `相違` の印がある対象の行は3行（`03-107`・`43-046`・`A1-1017`）。実コードの事実を書き、担当タスクでここに「表の番号・資料の記述・実コードの事実（`ファイル:行`）」を挙げる。
+* 移し先の主が `js/core/` の外の対象の行は4行（`01-132`・`13-604`・`14-1152`・`A3-4591`）。`js/core/` に書く分が無ければ、担当タスクでここに「表の番号・担うファイル・理由」を挙げる（後のサブフェイズへの申し送り）。
+* `js/core/` の中で対象の行が無く、経緯の語句も見つからなかったファイル（`GroupCommandRules.js`・`ListScrollRules.js`・`RulerTickRules.js`・`ViewTransform.js`）は、どのタスクでも変えない。
