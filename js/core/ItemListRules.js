@@ -1,11 +1,14 @@
 /**
  * 責務：図形の一覧の行の操作（押す・カーソルを置く・名前の編集・行のドラッグ・三角・目と鍵のアイコン）の判定の規則。
  * 状態を持たず、DOMにも`VectorModel`にも触れない。importは`InputModes`だけ（行の並びは`ItemRowRules`）。
+ * `core/`に置くのは、判定を`wiring/`（判定を持たない）にも`palette/`（何もimportしない）にも置けず、`node --test`で確かめるため。
  */
 import { OperationMode } from './InputModes.js';
 
 /**
  * 行を押したときの動作の値。
+ * `NONE`はこの規則の結果として何もしない（ツール・選択・引いている途中の線に触れない）。
+ * `SWITCH_AND_SELECT`は呼び出し側が選択ツールへ切り替えてから、修飾キーによらずふつうのクリックとして選ぶ。
  * @readonly
  * @enum {string}
  */
@@ -17,6 +20,10 @@ export const ROW_PRESS_ACTION = Object.freeze({
 
 /**
  * 行を押したときに何をするかを決める。
+ * 上から、ロック中またはドラッグ中なら`NONE`／スポイトの待ち受け中なら`SWITCH_AND_SELECT`／選択・頂点の選択なら`SELECT`／キャンバス移動なら`SWITCH_AND_SELECT`／それ以外（図形作成・未知の値）は`NONE`。
+ * 頂点の選択でも行を押すとモードを切り替えずに図形が選ばれ、頂点が出る。
+ * `SWITCH_AND_SELECT`の切り替えは左のツールバーの選択のボタンと同じ経路で、スポイトの待ち受けは終わり、選択集合は空になってから選ぶ（色は取り込まれない）。
+ * ドラッグ中を受け付けないのは、`isDragging`が左ドラッグとキャンバス移動のパンを区別しないため（パン中も受け付けない）。
  * @param {Object} params - 判定の材料
  * @param {string} params.mode - 操作モード（OperationMode の値）
  * @param {boolean} params.isPicking - スポイトの待ち受け中か
@@ -55,7 +62,7 @@ export function canSetInsertTargetByRow({ mode, isPicking, isDragging, isLocked 
 }
 
 /**
- * 行のドラッグ（出し入れ・並べ替え）を始めてよいかを判定する。操作モードは見ない。
+ * 行のドラッグ（出し入れ・並べ替え）を始めてよいかを判定する。操作モードは見ない。フォルダのある絵でも始める（行にはフォルダの行を含む）。
  * 左ボタンで、修飾キーなし・編集中の行でない（名前の欄の中の押下を含む）・キャンバスのドラッグ/パン中でない・ロック中でないときだけ真。
  * @param {Object} params - 判定の材料
  * @param {number} params.button - `MouseEvent.button`
@@ -133,6 +140,7 @@ export function canToggleGroup({ isDragging, isLocked }) {
 /**
  * 行のドラッグが始まったとき、押した行を選ぶかを判定する。
  * 選択・頂点の選択モードで、スポイトの待ち受け中でなく、押した行が選んでいるまとまり（図形またはフォルダ）に無いときだけ真。
+ * 選んでいるフォルダの中の行は、まとまりの1つ（フォルダ）ではないため真になり、その行だけが選ばれる。
  * @param {Object} params - 判定の材料
  * @param {string} params.mode - 操作モード（OperationMode の値）
  * @param {boolean} params.isPicking - スポイトの待ち受け中か
@@ -145,6 +153,10 @@ export function shouldSelectPressedRow({ mode, isPicking, isSelected }) {
 
 /**
  * 一覧の操作をロックする状態かを判定する（読み込み中・キャンバスの切り替え中など）。
+ * ロックの対象は図形の一覧の行の操作（押す・カーソルを置く・名前の編集の開始・行のドラッグ・描くツールでの描き込む先の指定）で、覆いの要素は足さない。
+ * `loading`は起動時だけ真で、キャンバスの切り替え中は`busy`が真になる。キャンバスの名前の変更・削除の間も`busy`のため、その間も一覧の操作を受け付けない（切り替えと区別する照会は無い）。
+ * 「一覧のロック中」は、図形・フォルダの表示・ロック（アイテムの`locked`）とは別の言葉で、混同しない。
+ * メニューの項目の判定（`MenuItemRules`）も、渡された状態の`loading`・`busy`をこの関数で見る。
  * @param {Object} state - キャンバスの一覧の状態
  * @param {boolean} [state.loading] - 起動時の読み込み中か
  * @param {boolean} [state.busy] - 切り替え等の処理中か
@@ -156,6 +168,8 @@ export function isListLocked({ loading, busy }) {
 
 /**
  * 行にカーソルを置いたとき・外れたときの動作の値。
+ * `RECORD`があるのは、カーソルがキャンバスの外へ出てもホバーを消さないため、キャンバスで出たホバーの図形の行に最初に乗ることがあり、
+ * その行から外れたときにも消えるよう、一覧が出したホバーとして記録だけを行うため。
  * @readonly
  * @enum {string}
  */
@@ -168,6 +182,7 @@ export const ROW_HOVER_ACTION = Object.freeze({
 
 /**
  * 行へのカーソルの動きに対する、ホバーの扱いを決める。照会の関数は、表の順にその行まで進んだときだけ呼ぶ。
+ * フォルダの行は、`queryExists`が図形だけを見るのでフォルダのidでは偽になり、`CLEAR`になる。
  * @param {Object} params - 判定の材料
  * @param {?string} params.id - カーソルの下の行の id（図形またはフォルダ。行が無ければ null）
  * @param {?string} params.hoveredRowId - 一覧が出したホバーとして記録している id
@@ -207,7 +222,8 @@ export function isOwnHover(hoveredRowId, hoveredId) {
 }
 
 /**
- * 名前の編集を始めるかを判定する。
+ * 名前の編集を始めるかを判定する。操作モードは見ない（どのツールでもできる）。
+ * 修飾キーを押したままのダブルクリックで始めないのは、2回のクリックが追加・解除／範囲選択の操作であるため。
  * @param {Object} params - 判定の材料
  * @param {boolean} params.isDragging - ドラッグ・パンの最中か
  * @param {boolean} params.isLocked - 一覧がロック中か

@@ -396,7 +396,7 @@
         *   直す経緯（要件3）：なし。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク16: 図形の一覧の行の操作と並び（`ItemListRules`・`ItemRowRules`）（23行）
+*   [x] タスク16: 図形の一覧の行の操作と並び（`ItemListRules`・`ItemRowRules`）（23行）
     *   **対象ファイル** :
         *   `./js/core/ItemListRules.js` :（更新・コメントのみ）
         *   `./js/core/ItemRowRules.js` :（更新・コメントのみ）
@@ -933,7 +933,31 @@
 
 ### タスク16: 図形の一覧の行の操作と並び（`ItemListRules`・`ItemRowRules`）
 *   **作業内容** :
-    *   (未記入)
+    *   `48-013` → `js/core/ItemListRules.js` `ROW_PRESS_ACTION`
+    *   `48-015` → `js/core/ItemListRules.js` `isListLocked`
+    *   `48-022` → `js/core/ItemListRules.js` `ROW_HOVER_ACTION`
+    *   `48-026` → `js/core/ItemListRules.js` `canStartNameEdit`
+    *   `48-042` → `js/core/ItemListRules.js` `canStartRowDrag`
+    *   `48-051` → `js/core/ItemListRules.js` `shouldSelectPressedRow`
+    *   `48-061` → `js/core/ItemListRules.js` `isListLocked`（表の移し先：`resolveStateIconAction`。「ロック中」とアイテムの`locked`の区別は `63-025` と同じ事実のため `isListLocked` の1か所に書いた）
+    *   `48-072` → `js/core/ItemListRules.js` 先頭
+    *   `61-007` → `js/core/ItemRowRules.js` `buildItemRows`
+    *   `61-012` → `js/core/ItemRowRules.js` `resolveRowIndent`
+    *   `61-030` → `js/core/ItemRowRules.js` `ItemRow`
+    *   `61-037` → `js/core/ItemListRules.js` `resolveRowHover`
+    *   `61-039` → `js/core/ItemRowRules.js` `buildItemRows`（表の移し先：先頭。先頭の責務定義は3行以内のため、読むものの文は `buildItemRows` の JSDoc に書いた）
+    *   `61-044` → `js/core/ItemRowRules.js` `buildItemRows`（表の移し先：先頭。同上）
+    *   `61-047` → `js/core/ItemRowRules.js` 先頭
+    *   `63-025` → `js/core/ItemListRules.js` `isListLocked`
+    *   `A3-031` → `js/core/ItemListRules.js` `isListLocked`
+    *   `A3-2757` → `js/core/ItemListRules.js` `resolveRowPressAction`
+    *   `A3-4581` → `js/core/ItemListRules.js` `ROW_HOVER_ACTION`（表の移し先：`resolveRowHover`。`48-022` と同じ事実のため1か所）
+    *   `A3-4625` → `js/core/ItemListRules.js` `canStartNameEdit`（`48-026` と同じ文）
+    *   `A3-4627` → `js/core/ItemListRules.js` `resolveRowPressAction`
+    *   `A3-4634` → `js/core/ItemListRules.js` `resolveRowPressAction`
+    *   `A3-5009` → `js/core/ItemRowRules.js` `resolveRowIndent`
+    *   経緯：なし。
+    *   確認：要件4の確認コマンドの出力は空。`git diff --name-only` は対象2ファイル（と本RES）。`node --test` は 4457 件全件合格。
 
 ### タスク17: 一覧のドラッグと選択・メニュー・右のパネルの列（`ListDragRules`・`ListSelectionRules`・`MenuBarRules`・`MenuItemRules`・`SidePanelLayoutRules`）
 *   **作業内容** :
@@ -989,3 +1013,6 @@
 * タスク14：先頭の責務定義は3行以内に収めるため、置き場所の理由・知らないことを長い1行にした（`ItemTreeRules`・`GroupTreeRules`・`ItemPlaceRules`・`RemovalRules`）。`resolveSelectedUnitIds` の呼び出し元の一覧は、呼び出し元を足す・消すときにこのJSDocも直すこと。
 * タスク15：`13-604`（`js/palette/ItemListPanel.js` `startNameEdit` が担う）。`js/core/` に書く分は無い（長さを切る規則 `normalizeItemName` の JSDoc に先頭100文字へ切ることが既にある。`maxlength` を付けない理由は `startNameEdit` 側）。
 * タスク15：`65-021`（相違）。資料の記述：もう一度押して何も変わらないのは、その行だけの表示で覚えている表示が使え戻すものが無いときだけ。実コードの事実：覚えている表示が使えなくても、隠れた行が1つも無ければ changes が空になる（`js/core/SoloVisibilityRules.js:124-128`。使える場合は `:120-123`）。JSDoc は2条件の形に直した。
+* タスク16：`A3-4627` の「`isDragging()`が左ドラッグと区別しない」は、`ItemListWiring` が `isDragging` を `resolveRowPressAction` へそのまま渡すこと（`ItemListWiring.js:319-324`）と、資料の記述から書いた。`isDragging` の実体（`main.js` の注入）までは追っていない。
+* タスク16：`48-015` の「メニューの項目・`CanvasPalette` の行のボタンも使う」は、`MenuItemRules.js:170,183` の `isListLocked` の使用までを書いた（`isCanvasManageLocked` の方は `MenuItemRules` 側の JSDoc が持つ）。資料にある「メニュー側の `busy` はファイル操作の処理中も真」は実装（`canvasFileOperations` の中身）を追っていないため書いていない。
+* タスク16：`61-012` の名前の幅の見積もりの数値（240−枠1−…≒50px／約42px）は資料の値をそのまま写した。`index.html` の CSS を変えたらこの見積もりを見直すこと。

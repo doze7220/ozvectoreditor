@@ -1,6 +1,7 @@
 /**
  * 責務：図形の一覧の行の並び（フォルダの入れ子・折りたたみ）と、字下げ・行の見た目・スクロールの対象を決める規則。
  * 状態を持たず、DOMにも`VectorModel`にも触れない。importは`ItemTreeRules`・`GroupTreeRules`（`itemIdOf`）・`ItemPlaceRules`（`PLACE_KIND`）・`ItemStateRules`（`collectItemStates`）・`CompoundPathRules`（`isCompoundGroup`）だけ。
+ * `core/`に置くのは、行の並び・見た目の判定を`wiring/`（判定を持たない）にも`palette/`（何もimportしない）にも置けず、`node --test`で確かめるため。
  */
 import { ITEM_KIND } from './ItemTreeRules.js';
 import { itemIdOf } from './GroupTreeRules.js';
@@ -21,7 +22,7 @@ import { isCompoundGroup } from './CompoundPathRules.js';
  * @property {string[]} groupIds - フォルダの中のフォルダすべて（入れ子の中も。行の並びの順）。図形は空
  * @property {boolean} collapsed - 折りたたまれているフォルダか（図形は false）
  * @property {boolean} isEmpty - 中身（children）が空のフォルダか（図形は false）
- * @property {boolean} compound - 複合パスのフォルダか（`isCompoundGroup(item)`。図形は false）
+ * @property {boolean} compound - 複合パスのフォルダか（`isCompoundGroup(item)`。図形は false）。内側の複合パス（外側の複合パスの中のフォルダ）・閉じた／空のフォルダも、値を持てば true（効くかは絵では示さない）
  * @property {boolean} visible - 自分の表示が入か（`visible !== false`。値が無ければ true）
  * @property {boolean} locked - 自分のロックが入か（`locked === true`。値が無ければ false）
  * @property {boolean} hiddenByAncestor - 上のフォルダのどれかの表示が切か
@@ -60,6 +61,9 @@ const INDENT_MAX_DEPTH = 6;
  * アイテムの入れ子から、一覧の見えている行を作る。先頭が前面（並びの後ろの要素から順。フォルダは行の次に中身の行）。
  * 折りたたんだフォルダの中身は行にしない。隠れている・ロックの図形も含める。引数は書き換えない。
  * 表示・ロックの項目は`collectItemStates`を1回求めてidで引く（受け継ぐ計算はここに書かない）。
+ * 読むのは渡された入れ子の`kind`・`name`・`children`・`collapsed`、図形のアイテムの`item.shape`と`itemIdOf`の結果だけ（`visible`・`locked`の値は読まず、`ItemStateRules`が決めた状態を受け取る。複合パスかは`isCompoundGroup`が決める）。
+ * `ItemListPanel`・図形のプロパティ・図形種別・操作モードを知らない。
+ * 計算量は図形の数×深さ（図形・フォルダごとに、上のフォルダすべての行へidを足すため）。
  * @param {Array<Object>} items - アイテムの入れ子
  * @returns {ItemRow[]} 見えている行の配列（先頭が前面）
  */
@@ -120,7 +124,11 @@ function visitList(list, ancestorRows, visible, rows, states) {
 }
 
 /**
- * 入れ子の深さから字下げ（px）を決める。1段12px、6段で頭打ち（7段目以降は同じ）。
+ * 入れ子の深さから字下げ（px）を決める。1段12px、6段で頭打ち（72px。7段目以降は同じ）。
+ * 7段目以降も、深さは行の並び（`ItemRow`の`depth`）だけで分かる（字下げの頭打ちで深さが隠れない）。
+ * 頭打ちを72pxにするのは、名前の幅を残すため。名前の幅は`index.html`のCSSの値からの見積もり（実測ではない）で、
+ * 240−枠1−スクロールバー約17−左右の余白16−サムネイル28−間8−字下げ72−名前の後ろの間8−目・鍵のアイコンの帯`.item-row-states`40（20×2）≒50px（図形）。
+ * フォルダはサムネイルと間（28＋8）の代わりに三角（16−4＋間8）とフォルダの絵（16＋間8）を引いて約42px。
  * @param {number} depth - 入れ子の深さ（いちばん外側が0）
  * @returns {number} 字下げ（px）
  */
