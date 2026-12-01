@@ -15,7 +15,8 @@ import { resolveRotationCursor } from './RotationRules.js';
 /**
  * resolveCursorShapeへ渡す入力。
  * isPickingShape・isSelectedは値ではなく関数で受ける。呼び出し元の短絡評価
- * （isPickingShape()は選択モードのときだけ、isSelected()は本体に当たったときだけ呼ぶ）を保ち、呼び出しの回数を変えないため。
+ * （isPickingShape()は選択モードのときだけ、isSelected()は本体に当たったときだけ呼ぶ）を保ち、呼び出しの回数を増やさないため。
+ * 値で受けると、呼ばれない場面でもisPickingShape()・isSelected()の評価が起きる（どちらも副作用のない照会）。
  * @typedef {Object} CursorShapeInput
  * @property {boolean} isPanning パンのドラッグ中か
  * @property {boolean} isSpacePressed スペース押下中か
@@ -25,13 +26,13 @@ import { resolveRotationCursor } from './RotationRules.js';
  * @property {() => boolean} isPickingShape クリックした図形を外へ渡す待ち受け中かを返す関数
  * @property {PointHit | null} hit カーソル位置の当たり分類。座標が不明なときはnull
  * @property {(id: string) => boolean} isSelected 図形IDが選択集合内かを返す関数
- * @property {string|null} [scaleHandle] カーソル位置（拡大縮小のドラッグ中はドラッグしているハンドル）の外枠のハンドル名。省略・undefined・nullは外枠のハンドルなし（省いたときは従来と同じ結果）
- * @property {string|null} [rotationCorner] カーソル位置（回転のドラッグ中は押した角）の回転の範囲の角の名前。省略・undefined・nullは回転の範囲なし（省いたときは従来と同じ結果）
+ * @property {string|null} [scaleHandle] カーソル位置（拡大縮小のドラッグ中はドラッグしているハンドル）の外枠のハンドル名。省略・undefined・nullは外枠のハンドルなし（(3b)の分岐に入らない）
+ * @property {string|null} [rotationCorner] カーソル位置（回転のドラッグ中は押した角）の回転の範囲の角の名前。省略・undefined・nullは回転の範囲なし（(3c)の分岐に入らない）
  */
 
 /**
  * 現在の操作モード・入力状態・カーソル位置の当たり分類から、キャンバスに適用すべきCSS cursor値を判定する。
- * DOMには触れない純粋な判定関数。判定順序：
+ * DOMには触れない純粋な判定関数。判定表を`node --test`で確かめるため、`InputTracker`だけが使う状態のない規則として`core/`に置く。判定順序：
  * (0a)パンのドラッグ中 → 'grabbing'、
  * (0b)スペース押下中かつ左ドラッグ状態（DRAGGING_HANDLE/MOVING_SELECTION/MARQUEE_SELECTING/SCALING_SELECTION/ROTATING_SELECTION）でない → 'grab'
  * （左ドラッグ中はパンを開始しないため除外し、ドラッグ中のカーソルを維持）、
@@ -39,21 +40,22 @@ import { resolveRotationCursor } from './RotationRules.js';
  * (2)キャンバス移動モード → 'grab'、
  * (2a)頂点の選択モード → DRAGGING_HANDLE状態なら'move'、hit === nullなら'default'、hit.handle（頂点のハンドル上）なら'move'、
  * hit.bodyId（図形の本体上。選択中かは見ない）なら'pointer'、それ以外は'default'（isPickingShape・isSelectedは呼ばない）、
- * (3)選択モード・頂点の選択モード以外のモード → 'default'（将来のモード追加時の既定値）、
+ * (3)選択モード・頂点の選択モード以外のモード → 'default'（図形作成・キャンバス移動のモードは(1)(2)で返り、ここへ来るのは上の分岐に無いモードの値）、
  * (3a)クリックした図形を外へ渡す待ち受け中（isPickingShape()が真） → 'cell'（パン中・スペース押下中の
- * 'grabbing'・'grab'は先に判定されるため優先順は変わらない）、
+ * 'grabbing'・'grab'が先に判定される）、
  * (3b)stateがIDLEかSCALING_SELECTIONで、scaleHandle（外枠のハンドル名）があり、resolveScaleHandleCursor(scaleHandle)がnullでない
  * → その値（'nwse-resize'・'nesw-resize'・'ew-resize'・'ns-resize'。パン中・スペース押下中・待ち受け中が優先されるのは(0a)(0b)(3a)の順のとおり。
- * 頂点の選択モードでは使わない＝(2a)が先に返る。ツールごとにカーソルを変えない約束は変わらない）、
+ * 頂点の選択モードでは使わない＝(2a)が先に返る。(3b)でもツールごとにカーソルを変えない）、
  * (3c)stateがIDLEかROTATING_SELECTIONで、rotationCorner（回転の範囲の角の名前）があり、resolveRotationCursor(rotationCorner)がnullでない
  * → その値（回転のカーソルの`url(…)`の文字列。(3b)の外枠のハンドルが優先。パン中・スペース押下中・待ち受け中が優先されるのは(0a)(0b)(3a)の順のとおり）、
- * (4)DRAGGING_HANDLE・MOVING_SELECTION状態 → 'move'、
+ * (4)DRAGGING_HANDLE・MOVING_SELECTION状態 → 'move'（DRAGGING_HANDLEは選択モードでは状態に入る経路が無く、頂点の選択モードは(2a)で先に返る）、
  * (5)MARQUEE_SELECTING状態 → 'default'、
  * (6)当たり分類なし（hit === null。座標不明） → 'default'、
  * (7)欠番（図形ごとのハンドルの枝は消した）、
  * (8)選択集合内の図形の本体上（hit.bodyIdが選択集合内） → 'move'、
  * (9)それ以外の図形の本体上（hit.bodyId） → 'pointer'、
  * (10)それ以外 → 'default'。
+ * ツールごとにカーソルの形を変えない。ホバー・カーソルの形は修飾キー（Ctrl）で変えない（入力にも修飾キーを含まない）。
  * @param {CursorShapeInput} input 判定に必要な値（引数は書き換えない）
  * @returns {'grabbing'|'grab'|'crosshair'|'cell'|'move'|'pointer'|'default'|'nwse-resize'|'nesw-resize'|'ew-resize'|'ns-resize'|string} 適用すべきCSS cursor値（回転のカーソルは`url(…)`の文字列）
  */

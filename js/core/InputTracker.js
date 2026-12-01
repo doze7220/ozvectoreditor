@@ -988,6 +988,7 @@ export class InputTracker {
      * Shiftが押されていて最後の点（補助のgetDrawnLineLastPoint()）があれば、最後の点を基準にMoveDirectionRulesのconstrainMoveDirectionで
      * 限定した移動量をroundConstrainedPointFromOriginToUnitで丸めた位置（Ctrlの間も限定は働き、丸めだけが止まる）。
      * それ以外（Shiftなし、または最後の点が無い）はroundPointToUnit。Shiftを見るのはこのmousemoveイベント（キーの購読は足さない）。
+     * 作成のドラッグでShiftを読むのはここ（線を引いている途中の向きの限定）だけで、Shiftで矩形・楕円を正方形・正円にすることは無い。
      * @param {{x: number, y: number}} point 丸めていないカーソル位置（ワールド座標）
      * @param {MouseEvent} event mousemoveイベント（shiftKeyを読む）
      * @param {boolean} suppressed Ctrlが押されているか（真なら丸めない）

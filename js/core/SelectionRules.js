@@ -1,6 +1,7 @@
 /**
  * 責務: 図形と頂点の、クリック・範囲選択の次の選択と、図形の選択の反転の結果を、状態を持たない関数として提供する。
  * 引数を書き換えず新しい配列を返す。importなし・DOMなし。
+ * `InputTracker`（クリック・範囲選択）・`main.js`（選択の反転）・`ListSelectionRules`（一覧のクリック）の複数から使うため独立させ、規則を`node --test`で確かめる。
  */
 
 /**
@@ -13,7 +14,8 @@
 
 /**
  * クリックで当たった図形から、次の選択の変更を決める。
- * `additive`が偽のときの結果は、従来の`InputTracker`の呼び出し（`setSelection([bodyId])`／選択が空でないときだけ`clearSelection()`／何もしない）と1対1で一致する。
+ * `additive`が偽のときは、図形に当たっていればその1つだけで置き換え（`set`）、空白なら選択が空でないときだけ全解除（`clear`）し、空なら何もしない（`null`）。
+ * 追加・解除は`Ctrl`だけで、`Shift`+クリックでの選択の追加は無い（この関数は`Shift`を受けない）。
  * `additive`が真のとき、空白は解除しない。当たった図形が選択中なら外し、未選択なら末尾へ追加する。
  * @param {string[]} selectedIds 現在の選択中の図形id（書き換えない）
  * @param {string|null} hitId クリックした位置の図形本体のid（空白ならnull）
@@ -38,6 +40,7 @@ export function resolveClickSelection(selectedIds, hitId, additive) {
 
 /**
  * 利用者のクリックで当たった図形から、次の選択の変更を決める（`resolveClickSelection`との違いは空いている所のクリックだけ）。
+ * キャンバスのクリックではフォルダごと選ぶことはせず、図形だけを選ぶ（フォルダは一覧側で選ぶ）。
  * `additive`が偽で`hitId`が無ければ、選択の有無によらず`{ type: 'clear' }`（何も選んでいなくても、描き込む先を外すため）。
  * それ以外は`resolveClickSelection`の結果と同じ。
  * @param {string[]} selectedIds 現在の選択中の図形id（書き換えない）
@@ -54,7 +57,8 @@ export function resolveUserClickSelection(selectedIds, hitId, additive) {
 
 /**
  * 範囲選択で当たった図形から、次の選択の変更を決める。
- * `additive`が偽のときは当たった図形で置き換える（0件でも`set([])`。従来の`setSelection(ids)`と同じ）。
+ * 範囲選択は輪郭だけで当たりを取る。塗った内側による範囲選択は無く、`hitIds`は輪郭線が範囲に掛かった図形のid。
+ * `additive`が偽のときは当たった図形で置き換える（0件でも`set`で空になる）。
  * `additive`が真のときは既存の選択へ未選択のものだけを足す（重複しない）。0件なら何もしない。
  * @param {string[]} selectedIds 現在の選択中の図形id（書き換えない）
  * @param {string[]} hitIds 範囲に当たった図形id（書き換えない）
@@ -133,6 +137,7 @@ export function resolveVertexClickSelection(selectedVertices, hitVertex, additiv
 
 /**
  * 範囲選択で当たった頂点から、次の頂点の選択の変更を決める。
+ * 範囲選択で図形そのものを選ぶことは無く、頂点が出ていない図形の頂点を選ぶことも無い（`hitVertices`は選択中の図形の頂点だけ）。
  * `additive`が偽のときは当たった頂点で置き換える（0件でも`set`で空になる）。
  * `additive`が真のときは既存の選択へ未選択のものだけを足す（重複しない。並びは既存→当たった順）。0件なら何もしない。
  * 戻り値は`VectorModel`の`setSelectedVertices`を呼ぶ想定の形。

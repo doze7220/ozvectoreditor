@@ -434,7 +434,7 @@
         *   直す経緯（要件3）：なし。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク18: カーソル・押下の判定・選択・微調整・移動の向き（`CursorShapeRules`・`PressActionRules`・`SelectionRules`・`NudgeTargetRules`・`MoveDirectionRules`）（17行）
+*   [x] タスク18: カーソル・押下の判定・選択・微調整・移動の向き（`CursorShapeRules`・`PressActionRules`・`SelectionRules`・`NudgeTargetRules`・`MoveDirectionRules`）（17行）
     *   **対象ファイル** :
         *   `./js/core/CursorShapeRules.js` :（更新・コメントのみ）
         *   `./js/core/PressActionRules.js` :（更新・コメントのみ）
@@ -988,7 +988,30 @@
 
 ### タスク18: カーソル・押下の判定・選択・微調整・移動の向き（`CursorShapeRules`・`PressActionRules`・`SelectionRules`・`NudgeTargetRules`・`MoveDirectionRules`）
 *   **作業内容** :
-    *   (未記入)
+    *   書き方の決定：`PressActionRules.js` の先頭は既に4行あり3行以内に収まらないため、`34-049` は先頭ではなく `resolvePressAction` の JSDoc に書いた（`34-051` も同じ所）。`SelectionRules.js`・`NudgeTargetRules.js` の先頭は3行に収まったので先頭に書いた。`CursorShapeRules.js` の `35-044` は `resolveCursorShape` の JSDoc に書いた。
+    *   監査後の修正：(1) `35-044` を `resolveCursorShape` に追記。(2) `A1-843` の「Shiftでの正方形・正円は無い」を `InputTracker` `#resolveDrawnLineEnd` に追記。(3) `PressActionRules.js` の先頭の責務定義を4行から3行に詰めた（4・5行目を1行に統合）。(4) `SelectionRules.js` の「フォルダを選ぶのは一覧の行の押下だけ」を「フォルダは一覧側で選ぶ」に弱めた。(5) `CursorShapeRules.js` の「操作モードの分岐だけで決める」を削除。
+    *   `27-021` → `js/core/SelectionRules.js` 先頭（使い手は実際のimportに合わせ、`InputTracker`・`main.js`・`ListSelectionRules`の3つを書いた。資料は前2つだけ）
+    *   `34-049` → `js/core/PressActionRules.js` `resolvePressAction`（表の移し先：先頭。先頭が3行に収まらないため）
+    *   `34-051` → `js/core/PressActionRules.js` `resolvePressAction`
+    *   `35-024` → `js/core/CursorShapeRules.js` `resolveCursorShape`
+    *   `35-026` → `js/core/CursorShapeRules.js` `resolveCursorShape`
+    *   `35-035` → `js/core/CursorShapeRules.js` `CursorShapeInput`（typedef）（「`main.js`の生成順の制約と食い違う」は、実コードの制約（`InputTracker`の生成時に`#updateCursor`が`isPickingShape()`を呼ぶ。`main.js:177`）とは別の話なので書かず、「呼ばれない場面でも評価が起きる（副作用のない照会）」だけ書いた）
+    *   `35-042` → `js/core/CursorShapeRules.js` `resolveCursorShape`
+    *   `35-044` → `js/core/CursorShapeRules.js` `resolveCursorShape`（置き場所の理由「`node --test`で確かめるため、`InputTracker`だけが使う状態のない規則として`core/`に置く」を1文で書いた。使い手は`js/`の検索で`InputTracker.js:14`のimportと`InputTracker.js:2178`付近の呼び出しだけ）
+    *   `41-015` → `js/core/NudgeTargetRules.js` 先頭（資料の「`main.js`は判定を持たず、`InputTracker`は矢印キーの経路に関わらない」は書かなかった。使い手は`NudgeEditor`・`PositionInputEditor`・`TransformInputEditor`と`VertexTargetRules`で、`edit/`の呼び出し元が`getMode`の戻り値をそのまま渡すことだけ書いた）
+    *   `A1-827` → `js/core/SelectionRules.js` `resolveMarqueeSelection`
+    *   `A1-842` → `js/core/SelectionRules.js` `resolveClickSelection`
+    *   `A1-843` → 表の移し先：`js/core/PressActionRules.js` `resolvePressAction`（「選択集合外の押してそのままのドラッグ」「Alt+ドラッグは押した時点のAltで決まる」）。実際に書いた先：`js/core/InputTracker.js` `#resolveDrawnLineEnd`（「作成のドラッグでShiftを読むのは線を引いている途中の向きの限定だけで、Shiftで矩形・楕円を正方形・正円にすることは無い」。`js/`を`shiftKey`で検索して確認）。「ドラッグの途中でのAltの切り替え」は押した時点で決まる形で`resolvePressAction`に書いた
+    *   `A1-894` → `js/core/MoveDirectionRules.js` `constrainMoveDirection`
+    *   `A1-898` → `js/core/SelectionRules.js` `resolveVertexMarqueeSelection`
+    *   `A3-093` → `js/core/CursorShapeRules.js` `resolveCursorShape`（`35-042`と同じ文）
+    *   `A3-3026` → `js/core/NudgeTargetRules.js` `buildNudgeGroupKey`
+    *   `A3-5034` → `js/core/SelectionRules.js` `resolveUserClickSelection`
+    *   経緯：`CursorShapeRules.js` `CursorShapeInput`の`scaleHandle`「（省いたときは従来と同じ結果）」→ 「（(3b)の分岐に入らない）」に直した。同`rotationCorner`「（省いたときは従来と同じ結果）」→ 「（(3c)の分岐に入らない）」。同`resolveCursorShape`(3)「（将来のモード追加時の既定値）」→ 「（図形作成・キャンバス移動のモードは(1)(2)で返り、ここへ来るのは上の分岐に無いモードの値）」。
+    *   経緯：`PressActionRules.js` `resolvePressAction`「これまでと同じ結果・同じisSelectedの呼び出しになる（以下の順のうち回転の範囲を除く）」→ 「その行を飛ばして本体・空白の判定へ進む」。
+    *   経緯：`SelectionRules.js` `resolveClickSelection`「従来の`InputTracker`の呼び出し（…）と1対1で一致する」→ `additive`が偽のときの今の結果（`set`・`clear`・`null`）を直接書いた。`resolveMarqueeSelection`「従来の`setSelection(ids)`と同じ」→ 「`set`で空になる」。
+    *   経緯の判定（追加指示）：`CursorShapeRules.js` (3a)「優先順は変わらない」は、前後を比べる言い方にも読めるため「'grabbing'・'grab'が先に判定される」に直した。(3b)「ツールごとにカーソルを変えない約束は変わらない」も同様に「(3b)でもツールごとにカーソルを変えない」に直した。
+    *   確認：要件4の確認コマンドの出力は空。`git diff --name-only` は対象5ファイル（と本RES）。`node --test` は 4457 件全件合格。
 
 ### タスク19: 頂点の編集の規則とスプライトの収め方（`VertexHandleRules`・`VertexEditRules`・`VertexTargetRules`・`VertexDragRules`・`SpriteFitRules`）
 *   **作業内容** :
@@ -1043,3 +1066,4 @@
 * タスク17：`A3-6049` の「約74px＝見出し24px＋上下の余白16px＋行1つ34px」「図形の一覧は約93px」は資料の見積もりの写し。確かめられたのは行の高さ（`index.html` の `--canvas-row-height: 34px`）だけ。`index.html` の CSS を変えたら見直すこと。`resolvePanelMinHeight` の JSDoc には「見積もり」と書いた。
 * タスク17：`A1-961` の資料の文（「ステータスバー・オプションバー・左のツールバーのボタンの移動・項目の追加…は無い」）は主語が省かれている。メニューバーでやらないと決めたことの列挙なので、`MENU_DEFINITIONS` の JSDoc には「この定義にない項目の追加（キーの割り当ての追加・変更を含む）は無い」と読んで書いた。目視確認推奨。
 * タスク17：`A3-6176`〜`A3-6178` の「常に押せる」の一覧は、実コード `enabledById` が `true` 固定の項目のうち、キーを持つもの（すべて選択・選択の反転・アウトライン・背景（黒）・グリッド・拡大・縮小・表示のリセット・パネルを隠す）を書いた。「全体を画面に収める」も常に押せるがキーが無いので「キーが常に受理するため」の理由に当たらず、一覧に入れていない。
+* タスク18：`35-044`は`CursorShapeRules.js`の`resolveCursorShape`のJSDocに置き場所の理由を書いた（使い手は`InputTracker`だけ）。`34-049`（`PressActionRules`先頭）は先頭が4行あったため`resolvePressAction`のJSDocに書いた（先頭は後で3行に詰めた）。`A1-843`の「Shiftでの正方形・正円の作成は無い」は`InputTracker`の`#resolveDrawnLineEnd`のJSDocに書いた。`resolvePressAction`の「Alt+ドラッグは押した時点のAltで決まる」は`InputTracker`の`#beginMoveSelection`が押下時に`#duplicateOnMove`へ記憶する事実（`InputTracker.js:1598`付近）。

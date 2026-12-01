@@ -1,6 +1,7 @@
 /**
  * 責務: 矢印キーの微調整で動かす対象（図形の組／頂点の組）の決定と、続けた微調整をまとめるための鍵の組み立てを、状態を持たない関数として提供する。
  * importは`InputModes`の`OperationMode`のみ。DOM・VectorModel・図形・履歴を知らない。
+ * 対象の決定は操作モードの知識を要し、`edit/`は操作モードを解釈しないため`edit/`には置かず、状態を持たない規則として`core/`に置く（`edit/`の呼び出し元は`getMode`の戻り値をそのまま渡すだけ）。
  */
 import { OperationMode } from './InputModes.js';
 
@@ -36,6 +37,8 @@ export function resolveNudgeTarget(mode, selectedIds, selectedVertices) {
 /**
  * 動かす対象から、続けた微調整を取り消し1件にまとめるための鍵を作る。
  * 同じ対象を続けて動かしたときだけ同じ鍵になり、対象（種類・図形の並び・頂点の並び）が変わると別の鍵になる。
+ * 畳むかどうかは次の微調整の時点で対象（鍵）が違うかで決まる。選択の変更そのものは記録先（`HistoryManager`）に届かないため、
+ * 間に別の編集操作の記録が挟まらない限り、いったん別の対象を選んでから同じ対象を選び直して動かすと、直前の微調整のまとまりへ畳まれる。
  * 区切り文字を自前で決めず`JSON.stringify`にしているのは、図形のidの形やハンドル名の文字（`-`等）を知らないまま、文字の衝突を起こさないため。
  * @param {NudgeTarget|null} target 動かす対象
  * @returns {string|null} まとめの鍵。対象がnullならnull
