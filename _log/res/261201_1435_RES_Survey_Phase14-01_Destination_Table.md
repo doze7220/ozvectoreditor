@@ -443,7 +443,7 @@
   * **調査内容**:
     * 共通の手順に従う。`40_asset_sprite.md` は `asset/sprite/` について述べるが、`asset/` は読まない範囲なので、行き先は `js/` のファイル（`js/wiring/ToolIconWiring.js` など）の先頭・JSDocを読んで決め、`asset/` を読まないと決められない項目は `保留`（理由：`asset/` を読まない範囲のため）とする。
 
-* [ ] タスク46: `42_ScaleHandleRules.md`〜`47_ItemAttributeRules.md`
+* [x] タスク46: `42_ScaleHandleRules.md`〜`47_ItemAttributeRules.md`
   * **対象ファイル**（各ファイルの全行が調査対象。表はファイルごとに同名で作り、番号は各ファイル `<分冊の番号>-001` から）:
     * `./_doc/arch/42_ScaleHandleRules.md`（全11行）・`43_RotationRules.md`（全14行）・`44_ReferencePointRules.md`（全9行）・`45_TransformInputSettings.md`（全9行）・`46_ItemTreeRules.md`（全12行）・`47_ItemAttributeRules.md`（全13行）
     * 各分冊と同名の `js/core/` のファイルと、各分冊が述べているファイル :（先頭・JSDocを閲覧）
@@ -1326,7 +1326,37 @@
   * `PROJECT_ARCHITECTURE.md:385` を `残す:1章` の相手に付けたが、385行目の中身が該当の import の向きを述べているかは、語の出現だけで選んだ（範囲外を読んでいない）。
 
 ### タスク46: `42_ScaleHandleRules.md`〜`47_ItemAttributeRules.md`
-（未実施）
+* **調査内容**: 表のファイルは6つ（置き場 `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/`）。いずれも検査スクリプトで `OK`。
+  * `42_ScaleHandleRules.md`（資料1〜11行。項目56件。番号 42-001〜42-056）：消す:ソース 32／消す:経緯 12／移す:JSDoc 5／移す:先頭 2／残す:3章 2／残す:2章 2／残す:1章 1。相違1件（42-014）。
+  * `43_RotationRules.md`（1〜14行。項目48件）：消す:ソース 29／消す:経緯 11／残す:2章 2／移す:JSDoc 2／移す:先頭 2／残す:3章 1／残す:1章 1。相違1件（43-046）。
+  * `44_ReferencePointRules.md`（1〜9行。項目31件）：消す:ソース 16／残す:2章 5／消す:経緯 4／移す:先頭 3／移す:JSDoc 2／残す:1章 1。相違0件。
+  * `45_TransformInputSettings.md`（1〜9行。項目20件）：消す:ソース 14／消す:経緯 3／残す:1章 1／移す:先頭 1／移す:JSDoc 1。相違0件。
+  * `46_ItemTreeRules.md`（1〜12行。項目49件）：消す:ソース 30／消す:経緯 13／残す:2章 3／移す:先頭 2／残す:1章 1。相違1件（46-049）。
+  * `47_ItemAttributeRules.md`（1〜13行。項目51件）：消す:ソース 27／消す:経緯 14／残す:2章 4／移す:JSDoc 3／移す:先頭 2／残す:1章 1。相違0件。
+  * 合計255項目（保留は0件）。取りこぼしの確認は検査スクリプトが各資料の全行（空行・囲み線を除く）が「場所」に出ていることを確かめて `OK`。
+  * 読んだソース：`js/core/` の ScaleHandleRules・RotationRules・ReferencePointRules・TransformInputSettings・ItemTreeRules・ItemAttributeRules（全文）、UnitSnapRules・InputModes・UnitSnapSettings・ShapeFactory・PressActionRules・CursorShapeRules・GroupTreeRules・GroupCollapseRules・ItemPlaceRules・ItemStateRules・CompoundPathRules・InputTracker（関連箇所）・VectorModel（関連箇所）の先頭・JSDoc、`js/shapes/Ellipse.js` の `createTransformed` の JSDoc、`js/edit/` の TransformInputRules・PositionInputEditor・ItemRenameEditor・PathSplitEditor・ShapeExtentReader・EndpointSnapper、`js/io/` の DocumentSerializer・SpriteSerializer、`js/main.js` の関連箇所、`test/core/` の6つのテストの `describe` と先頭、`index.html` の `data-reference-point`。
+* **事実（実コードの記述）**:
+  * `ScaleHandleRules.js` の先頭の責務定義・各 export の JSDoc に、公開の一覧・`collectScaleFrame` の条件と並び・`computeBoundsScale` の手順1〜8・`toScaleTransform` の式・`@throws`・精度の注意が書いてあるため、資料の該当部分は `消す:ソース`。
+  * `computeBoundsScale` の手順5（スナップ）は目標位置を `roundPointToUnit` で丸める式までで、『動かした量ではなく引いている辺・角そのものを目に乗せる』という説明と、倍率0を避ける理由（図形がつぶれる形にしない）は JSDoc に無い（`js/` 全体を『目に乗』『半端な位置』『つぶれ』で Grep して他に無し）ため `移す:JSDoc`（`computeBoundsScale`・`snapAxisScale`）。
+  * `collectScaleFrame` の JSDoc は `bounds` を『線を含まない外枠』とだけ書き、規則が外枠を求めず引数で受ける理由は無い（『外枠を求め』『引数で受け』で Grep して他に無し）ため `移す:JSDoc`。
+  * `RotationRules.js` は `ScaleHandleRules`・`ReferencePointRules`・`shapes/ShapeGeometry` だけを import し、`core/` から `shapes/` を import 文で import するのは `ShapeFactory.js` と `RotationRules.js` の2つだけ（`js/core/` を Grep）。JSDoc の `import()` 型参照だけで `shapes/` を指す `core/` のファイルは `ScaleHandleRules.js`・`RotationRules.js`。この例外は `残す:1章`。
+  * `hitTestRotationZone` の JSDoc は『同じ距離なら並びの先』までで、水平・垂直な直線で当たる角名の例と『この関数は操作モードを知らない』は無いため `移す:JSDoc`。
+  * `ReferencePointRules.js` の `REFERENCE_POINT_AXES` の JSDoc は『名前の文字を読まず、この表で引く』までで、`'center'` が `'e'`・`'n'` を含むためという理由は無い。`REFERENCE_POINT` の JSDoc に `index.html` の `data-reference-point` との二重定義の注意はある。
+  * `TransformInputSettings.js` のクラスの JSDoc に、作業データ・履歴・書き出し・保存先に含まれないこと・アプリ全体で1つ・ページを開き直すと初期値に戻ることが書いてある。`main.js` の `// 3.4.` のコメントに生成の位置（`InputTracker` より前）がある。`TransformInputSettings` を import するのは `main.js` だけ（`js/` を Grep）。
+  * `ItemTreeRules.js` の `ShapeItem`・`GroupItem` の typedef に `compound`・`collapsed`・`name`・`visible`・`locked` の形がある。`ItemTreeRules` を import 文で import するのは `core/` 12（`CompoundPathRules`・`GroupCollapseRules`・`GroupSelectionRules`・`GroupTreeRules`・`InsertTargetRules`・`ItemAttributeRules`・`ItemPlaceRules`・`ItemRowRules`・`ItemStateRules`・`ListDragRules`・`RemovalRules`・`VectorModel`）・`io/` 2（`DocumentSerializer`・`SpriteSerializer`）・`edit/` 2（`GroupEditor`・`PathSplitEditor`）の計16。ほかに `core/SoloVisibilityRules` が typedef の `import()` だけで参照する（`js/core/SoloVisibilityRules.js:9`）。
+  * `ItemAttributeRules.js` の `resolveItems` の JSDoc に手順(1)〜(4)・`collapsed`・`compound` の整え・不変性が書いてある。手順の順序の理由（名前を整えるのを番号を数えるより先にする理由）は JSDoc に無い。`applyItemRename` の JSDoc は探し方・`null` を返す条件までで、図形の id を読む処理をここに置く理由（`ItemTreeRules` は図形のプロパティを読まない責務のため）は無い。
+  * `DocumentSerializer.js` の `deserialize` の JSDoc に『ファイルの中だけで自動の名前の番号を決める』はあるが、キャンバスにある番号と重なる名前が付くことがあるという結果は書いていない。
+  * 各分冊の『テスト』欄の件数・追加の記録は `消す:経緯`。テストが確かめる内容は、テストファイルの `describe`（コード）と同じなので `消す:ソース`（43-048・44-031・45-020・47-027・42-055）。
+* **判断に迷った点**:
+  * 2章（責務の持ち主）にするかの境目。基準2の定義（複数のファイルに書けてしまい、1か所に置かないと壊れる概念か。使い手が複数のファイルにあるか）で決め、JSDoc に「唯一」と書いてあるかどうかでは決めない。使い手のファイルを `js/` で Grep して確かめた結果：
+    * `残す:2章`（使い手が複数）：42-011 `collectScaleFrame`（コードの使い手は `InputTracker.js:1437` と `main.js:15,240`。`RotationRules.js:124` は JSDoc の言及だけでコードの呼び出しではない。描画と当たりが共有。`消す:ソース` から変えた）、42-014・43-015・43-040・44-009・44-027 `collectFrameCorners`・`computeFrameCenter`（`RotationRules.js`・`ReferencePointRules.js`）、44-004 `REFERENCE_POINT`（`RotationRules.js`・`TransformInputSettings.js`・`PositionInputEditor.js`・`TransformInputEditor.js`・`index.html`）、44-006（`ReferencePointRules`）、44-019（`TransformInputSettings`）、46-032・47-004・47-038（`ItemStateRules`）、46-009・47-026（`CompoundPathRules.isCompoundGroup`）、46-017（`DocumentSerializer`）、47-009（`ItemAttributeRules.resolveItems`）。
+    * `消す:ソース`（使い手が1つ）：42-019 `computeBoundsScale`（`InputTracker.js` だけ）、43-018 `computeRotationAngle`（`InputTracker.js` だけ）、43-010 `resolveRotationCursor`（`CursorShapeRules.js` だけ）。置き場が1つしか考えられない。
+  * 43-046（水平・垂直な直線の当たる角名）：資料の文に誤りがあり（5章）、正しい内容はソースに無いので、正しい事実を要旨にして `移す:JSDoc` にした。
+  * 47-042（表示・ロックの値が描画・当たり判定・選択・変更・端点への吸い付き・書き出しに効く）：`ItemStateRules` の先頭・JSDoc に効く先の一覧は無く、`移す:先頭`（`ItemStateRules.js`）にした。効く先は `getVisibleShapes`・`getEditableShapes`・`listVisibleShapes` の経路で監査が裏づけた（`InputTracker.js:785,1882,1897,2054`、`EndpointSnapper.js:108`、`main.js:233`、`SpriteSerializer.js:357`、`ShapeExtentReader.js:86`））。
+  * 46-038（`ItemListRules` が `ItemTreeRules` を import しなくなった記録）：現在 `ItemListRules` は `ItemTreeRules` を import しない（`js/` を Grep）ことは資料と合う。経緯の記録として `消す:経緯`。
+* **推測・所見**:
+  * 資料の『使う側』の欄（42・43・44・45・46・47の各ファイル）は、import 文や呼び出し（コード）と、呼び出し側のファイル（`InputTracker`・`CursorShapeRules`・`main.js`・`VectorModel`・`DocumentSerializer`・`edit/` のエディタ）の JSDoc で全部読み取れるので `消す:ソース`にした。個々の呼び出し側のメソッド名（`#findScaleHandle` など）まで JSDoc に書いてあることを確かめた。
+  * 資料にある『3章25.』『3章27.』などの節への参照は、判定の基準10のとおり表に別の行を作らず、その項目に含めた。
 
 ### タスク47: `48_ItemListRules.md`〜`53_ItemListWiring.md`
 * **調査内容**:
@@ -1539,6 +1569,9 @@
 * **36-014（36_DisplayWiring.md:5）**：「`core/ViewTransform`（`MIN_SCALE`・`MAX_SCALE`）」を import すると書く → 実コードは `js/wiring/DisplayWiring.js:10` で クラス `ViewTransform` を import し、`js/wiring/DisplayWiring.js:196` で `ViewTransform.MIN_SCALE`・`ViewTransform.MAX_SCALE` を静的メンバーとして参照する（`MIN_SCALE`・`MAX_SCALE` という名前の import は無い。`js/core/ViewTransform.js:22`）。
 * **49-004（49_ListSelectionRules.md:2）**：`rowIds` は「行の図形idの並び」 → `js/core/ListSelectionRules.js:23` の JSDoc は `rowIds` を「行のid（図形またはフォルダ）の並び」とし、`resolveRowClickSelection`（`:85`）が行のidの並び（図形の行とフォルダの行）を渡して呼ぶ。
 * **63-016（63_ItemStateRules.md:10）**：使う側の列挙に `core/VectorModel`・`core/ItemRowRules`・`core/RemovalRules`・`core/SoloVisibilityRules`・`edit/ItemStateEditor`・`io/SpriteSerializer`・`core/CompoundPathRules` だけを挙げている → `js/wiring/ItemListWiring.js:25`（`import { collectEditableIds }`。415行で使う）も `ItemStateRules` の `collectEditableIds` を import している（列挙に無い）。
+* **42-014（42_ScaleHandleRules.md:3）**：『`RotationRules`が回転の範囲・回転の中心・回した外枠の角に同じ関数（`collectFrameCorners`・`computeFrameCenter`）を使い、式を写さない』 → `RotationRules.js` が import するのは `SCALE_HANDLE_NAMES`・`hitTestScaleHandle`・`collectFrameCorners` だけで、`computeFrameCenter` は import しない（`js/core/RotationRules.js:5`）。回転の中心は `computeRotationCenter` が `ReferencePointRules.resolveReferencePointPosition` を返すだけ（`js/core/RotationRules.js:172-174`）で、その中で `computeFrameCenter` を呼ぶ（`js/core/ReferencePointRules.js:59`）。回転の範囲・回した外枠の角は `collectFrameCorners` を使う（`js/core/RotationRules.js:143,243`）。
+* **43-046（43_RotationRules.md:13）**：『水平・垂直な直線の外枠では… 上端・左端は `nw`、下端・右端は `se`。高さ0の外枠では左端 `nw`・右端 `ne`』（同じ行で右端が `se` と `ne` に食い違う） → `hitTestRotationZone` は距離が同じなら並びの先の角を返す（`js/core/RotationRules.js:143-148`。`distance < bestDistance`）。角の並びは `nw`・`ne`・`se`・`sw`（`js/core/ScaleHandleRules.js:97-105`）なので、高さ0の水平な線は左端 `nw`・右端 `ne`、幅0の垂直な線は上端 `nw`・下端 `se`。『右端は `se`』は実コードに合わない。
+* **46-049（46_ItemTreeRules.md:10）**：『使う側』の一覧に `core/CompoundPathRules` が無い → `CompoundPathRules.js` は `ItemTreeRules` から `ITEM_KIND`・`listShapeItems` を import して使う（`js/core/CompoundPathRules.js:5`）。
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
@@ -1720,3 +1753,8 @@
 * （タスク49）62-024（62_ItemPlaceRules.md:10「`edit/ → core/` の例外に…が加わる」）は `残す:1章`（「加わる」は62-031に分けた）。重なりの解決（タスク51）で本体385行（A1-1209 付近の `edit/ → core/` の列挙）と組にして選ぶ。
 * （タスク49）63-012（63_ItemStateRules.md:8「`visible`・`locked` の値を読むのはここだけ」）は `残す:2章`。本体378行の行（A1-1040）と同じ事実で、重なりの解決の対象。
 * （タスク49）65:16（注意）の長い例は `移す:JSDoc`（`resolveSoloToggle`）にした。移すときに例を短くするかどうかは設計側で決める。
+* （タスク46）同じ概念を同じ表で2行 `残す:2章` にしている（43_RotationRules の 43-015 と 43-040、44_ReferencePointRules の 44-009 と 44-027）。行き先はそのままで、重なりは固定タスク51で解く。
+* （タスク46）2章（責務の持ち主）にした項目は他の分冊・本体の行と同じ事実になる可能性が高い（外枠の角の位置・中心の式 `42-011`・`42-014`・`43-015`・`43-040`・`44-009`・`44-027`、基準点の名前・位置 `44-004`・`44-006`、表示・ロックの値の持ち主 `46-032`・`47-004`・`47-038`、`compound` の持ち主 `46-009`・`47-026`、作業データのフォルダ `type: 'group'` の持ち主 `46-017`）。重なりの解決（タスク51）で、本体や他の分冊（`PROJECT_ARCHITECTURE.md:51`・`:72`・`:989`、`15_io.md:5`・`:15`、`03_VectorModel.md:3` など）の行き先と食い違うときは `保留` にする。
+* （タスク46）`core/` から `shapes/` への import・型参照の例外（`ScaleHandleRules`・`RotationRules`・`ShapeFactory`。42-034・43-026）、規則どうしの import の例外（`ReferencePointRules → ScaleHandleRules`・`ItemAttributeRules → ItemTreeRules`・`ShapeFactory`。44-016・47-046）、状態を持つクラスが規則を import する向き（45-007）、`ItemTreeRules` が何も import せずどこからも使われること（46-045）は `残す:1章`にした。本体385行の依存方向の記述（1章の候補）と重なるので、重なりの解決のとき揃える。
+* （タスク46）47-042（表示・ロックの値が効く先の一覧）は `移す:先頭`（`ItemStateRules.js`）。効く先は `getVisibleShapes`・`getEditableShapes`・`listVisibleShapes` の経路で監査が裏づけた（`js/core/InputTracker.js:785,1882,1897,2054`、`js/edit/EndpointSnapper.js:108`、`js/main.js:233`、`js/io/SpriteSerializer.js:357`、`js/edit/ShapeExtentReader.js:86`）。
+* （タスク46）43-009・43-046 `hitTestRotationZone` に移す内容（操作モードを知らない・水平垂直な直線で当たる角名）は、資料の誤り（5章 43-046）を直した事実を書くこと。
