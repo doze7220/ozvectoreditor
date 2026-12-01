@@ -457,7 +457,7 @@
   * **調査内容**:
     * 共通の手順に従う。
 
-* [ ] タスク48: `54_InsertTargetRules.md`〜`60_GroupCommandRules.md`
+* [x] タスク48: `54_InsertTargetRules.md`〜`60_GroupCommandRules.md`
   * **対象ファイル**（各ファイルの全行が調査対象。表はファイルごとに同名で作り、番号は各ファイル `<分冊の番号>-001` から）:
     * `./_doc/arch/54_InsertTargetRules.md`（全12行）・`55_ListDragRules.md`（全13行）・`56_ItemListRowDrag.md`（全15行）・`57_GroupTreeRules.md`（全15行）・`58_GroupSelectionRules.md`（全12行）・`59_GroupCollapseRules.md`（全13行）・`60_GroupCommandRules.md`（全14行）
     * 各分冊と同名の `js/core/`・`js/wiring/` のファイルと、各分冊が述べているファイル :（先頭・JSDocを閲覧）
@@ -1308,7 +1308,32 @@
 （未実施）
 
 ### タスク48: `54_InsertTargetRules.md`〜`60_GroupCommandRules.md`
-（未実施）
+* **調査内容**:
+    * 表のファイル（`./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/` の下。分冊と同名）と項目の数・行き先ごとの件数（いずれも検査スクリプトで `OK`）：
+        * `54_InsertTargetRules.md`（資料1〜12行）：25項目。消す:ソース17・消す:経緯4・移す:JSDoc1・移す:先頭1・残す:2章2
+        * `55_ListDragRules.md`（1〜13行）：26項目。消す:ソース16・消す:経緯7・移す:JSDoc2・移す:先頭1
+        * `56_ItemListRowDrag.md`（1〜15行）：28項目。消す:ソース18・消す:経緯6・移す:JSDoc2・移す:先頭1・残す:3章1
+        * `57_GroupTreeRules.md`（1〜15行）：32項目。消す:ソース21・消す:経緯9・移す:先頭1・残す:2章1
+        * `58_GroupSelectionRules.md`（1〜12行）：32項目。消す:ソース17・消す:経緯9・移す:JSDoc4・残す:2章2
+        * `59_GroupCollapseRules.md`（1〜13行）：25項目。消す:ソース18・消す:経緯4・移す:先頭1・移す:JSDoc1・残す:2章1
+        * `60_GroupCommandRules.md`（1〜14行）：25項目。消す:ソース17・消す:経緯8
+        * 合計193項目（残す:2章6・残す:3章1・移す:先頭5・移す:JSDoc10・消す:経緯47・消す:ソース124・保留0）。相違1件（57-005）。
+    * 読んだソース：`js/core/InsertTargetRules.js`・`ListDragRules.js`・`GroupTreeRules.js`・`GroupSelectionRules.js`・`GroupCollapseRules.js`・`GroupCommandRules.js`・`ItemTreeRules.js`・`ItemPlaceRules.js`・`ItemListRules.js`・`RemovalRules.js`（先頭）・`VectorModel.js`（該当のJSDoc）、`js/wiring/ItemListRowDrag.js`・`ItemListWiring.js`、`js/edit/GroupEditor.js`・`SnapshotAdapter.js`・`ClipboardController.js`・`ShapeOrderEditor.js`（先頭・import）、`js/palette/ItemListPanel.js`（JSDoc）、`js/core/ItemAttributeRules.js`（先頭）、各テスト（`test/core/` の7ファイルの先頭と describe・it の名前、`test/edit/CompoundPath.flow.test.js` の先頭）。
+* **事実（実コードの記述）**:
+    * 各ファイルの先頭の責務定義・関数のJSDocは、公開関数の中身・引数・戻り値、「使う側」にあたる import・呼び出し、「知らないこと」にあたる import の限定を、ほぼそのまま持っている。そのため説明の大半は `消す:ソース`。
+    * `InsertTargetRules.resolveVanishedTarget` の探し方の詳細（元の並びを index−1 から0へたどる・フォルダごと消えたときはさかのぼる）はJSDocに要約だけがあり、詳細はコードから読める（`消す:ソース`（コード））。
+    * `withoutCollapsed` のJSDocには、`compound` のキーを保つことと、その結果として複合パスの切り替えが履歴の前後比較の対象になることが書かれていない（`移す:JSDoc`）。
+    * `ListDragRules.resolveDropPlace` のJSDocには、送り切りの判定を足した理由（`clientHeight` の丸め）と、入れられない場所を見ないこと（`canMoveItems` は `canDrop` 側）が無い（`移す:JSDoc`）。
+    * `resolveSelectedGroupIds` の条件(3)を置く理由・`resolveGroupCandidates` が `additive` を受ける理由・`resolveSelectedUnitIds` の「前順で最後が一覧で一番上」・「隠れたもの・ロックされたものも含めた選択から求める」はJSDocに無い（`移す:JSDoc`）。
+    * `ItemListRowDrag.cancel` のJSDocには、始まる前の `Esc` がキャンバスの拡大縮小・回転の `Esc` と同じ範囲であることが無い（`移す:JSDoc`）。
+    * `ItemListRowDrag` の「三角の上から押して動かしても行のドラッグになる」は `ItemListPanel` の JSDoc（`onRowPress`・`onGroupToggle`）に無い（`移す:JSDoc`、56-022）。
+    * 「唯一の定義箇所」と書かれた概念（描き込む先の決まり方＝`resolveNextInsertTarget`・`resolveRowInsertTarget`、フォルダの選択の候補＝`resolveGroupCandidates`、不変条件＝`resolveSelectedGroupIds`、アイテムのidを種類で分ける式の持ち主＝`itemIdOf`（ただし「唯一」は実コードと相違。5章）、折りたたみを保つ判定＝`restoreCollapsed`）は `残す:2章` とした。
+* **判断に迷った点**:
+    * 「使う側」の列挙は、すべて import・呼び出し（コード）から確かめられるため `消す:ソース`（コード）にした。「ほかのファイルが使う」という事実が1章の層の地図の例外（`edit → core` など）に当たるかは、設計側の判断（`ClipboardController` の先頭コメントに import の方針がある）。
+    * `resolveRowInsertTarget` の「規則を二重に書かない」（54-012）と `resolveNextInsertTarget` の「唯一の定義箇所」（54-021）は、同じ概念（描き込む先の決まり方）を指す2行。2章に挙げる場合は1行にまとまるはず（重なりの解決は固定タスクで）。
+    * 57-005 の「唯一」は実コードと食い違う（5章）。行き先は持ち主の概念として `残す:2章` のまま。
+* **推測・所見**:
+    * 「置き場所の理由」の文のうち、ファイルの責務（状態を持たない・DOMに触れない）で言い切れる部分は `消す:ソース` に、それを超える理由（なぜそのファイルを分けたか）は `移す:先頭` にした。先頭は3行以内のため、後の作業で収まらなければJSDocへ回す必要がある（54-023、55-023、56-025、57-028、59-004）。
 
 ### タスク49: `61_ItemRowRules.md`〜`68_VertexDragRules.md`
 （未実施）
@@ -1397,6 +1422,7 @@
 * **32-016（32_InputModes.md:4）**：InputModes の値を使うテストの一覧（ToolRules・ItemListRules・CursorShapeRules・NudgeTargetRules・NudgeEditor・VertexHandleRules・PositionInputEditor・RotationRules・ScaleHandleRules・PathCornerEditor・PathCornerEditor.segmentSwitch・TransformInputEditor・InputModes・KeyboardShortcuts） → `test/` で `InputModes.js` を import するテストは35ファイルあり、資料に無いものが多い（`test/core/EditableHit.test.js`・`GroupCommandRules.test.js`・`VertexEditRules.test.js`・`VertexTargetRules.test.js`、`test/edit/` の `CanvasFileOperations.elements`・`ClipboardController.groups`・`CompoundPath.flow`・`EditableTargets.move`・`EditableTargets.removal`・`FolderDragTargetCopy.flow`・`GroupEditor.*`・`InsertTarget.flow`・`PathCornerEditor.items`・`PathSplitEditor.*`・`PathVertexEditor.*`・`TransformInputEditor.items`・`VisibilityAndLock.flow` など）。`grep -rln "InputModes.js" test` の結果。
 * **32-020（32_InputModes.md:5）**：`PointHit` の typedef は `InputTracker.js` に残る（ここへ移していない） → `PointHit` の typedef の定義は `js/core/PointHitRules.js:12` にあり、`js/core/InputTracker.js:26` は `@typedef {import('./PointHitRules.js').PointHit} PointHit` の別名を置くだけ。
 * **32-034（32_InputModes.md:8）**：InputModes の値を使うテストの一覧（`test/core/ToolRules.test.js` ほか12ファイル） → 32-016 と同じ。`InputModes.js` を import するテストは35ファイルあり、資料の一覧は一部だけ。
+* **57-005（`57_GroupTreeRules.md:3`）**：「種類で分ける式の唯一の箇所」（`itemIdOf` の1か所だけ） → アイテムのidを種類で分ける同じ式が `itemIdOf` を使わずに2か所ある：`js/core/VectorModel.js:977`（`replaceAllShapes`、`item.kind === ITEM_KIND.GROUP ? item.id : item.shape.id`）・`js/core/ItemAttributeRules.js:136`（`applyItemRename`）。
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
@@ -1559,3 +1585,5 @@
 * （タスク44）2章に `残す:2章` として挙げた6項目（マウスの Ctrl の読み取り・スクリーン⇔ワールドの変換・ステータスバーの文言と数字の形・スナップの単位の値・丸めの刻みの決定）は、設計側が2章の件数を見て取捨してよい（ソースにも同じ記述がある。取り消す場合は `消す:ソース` に変える）。
 * （タスク44）`移す:先頭` にした「置き場所の理由」（27-021・30-021・32-022・33-020）は、先頭が3行以内の制限なので、先頭に入るかを移す作業側で確かめること。入らなければクラスの JSDoc へ回す。
 * （タスク44）24-012・25-006・25-011・26-004・26-013・30-006・31-005・32-029・33-022 は他の分冊・本体と同じ事実を述べる（「ほかの場所」に記載）。固定タスクの重なり解決で組を確かめること。
+* （タスク48）57-005 は「唯一」が偽のため、移し先の `itemIdOf` の説明に「唯一」と書かない。`VectorModel.js:977`・`ItemAttributeRules.js:136` の2か所が `itemIdOf` を使わない例外として残る事実は57-032（`消す:ソース`（コード））に分けた。持ち主の外にある例外なので、設計側が `itemIdOf` への置き換えの要否に注意する。
+* （タスク48）`移す:先頭` の5行（54-023・55-023・56-025・57-028・59-004）は、移し先の先頭の責務定義がすでに2〜3行あり、憲法の3行以内に収めるか、JSDocへ回すかを、移す作業で決める必要がある。
