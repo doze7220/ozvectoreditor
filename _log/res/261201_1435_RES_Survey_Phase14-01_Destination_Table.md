@@ -249,7 +249,7 @@
   * **調査内容**:
     * 共通の手順に従う。
 
-* [ ] タスク20: 本体3章 32.画面の骨組み・33.メニューバー
+* [x] タスク20: 本体3章 32.画面の骨組み・33.メニューバー
   * **対象ファイル**:
     * `./PROJECT_ARCHITECTURE.md` 1089〜1117行 :（調査対象）→ 表 `PROJECT_ARCHITECTURE_3_m.md`（番号 `A3-6001` から）
     * 範囲が述べているソース :（先頭の責務定義・JSDocを閲覧）
@@ -869,7 +869,30 @@
   * 推測：1085 (c) の「その奥で囲む変えられる中の図形へ進む」は `classifyPointHit` のJSDoc「隠れた・ロックされた図形は渡されないので素通りになる」から読める帰結として `消す:ソース` にした。
 
 ### タスク20: 本体3章 32.画面の骨組み・33.メニューバー
-（未実施）
+### タスク20: 本体3章 32.画面の骨組み・33.メニューバー
+* **調査内容**: 表のファイルは `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/PROJECT_ARCHITECTURE_3_m.md`（`./PROJECT_ARCHITECTURE.md` 1089〜1117行。1115・1117行は空行、1116行は区切り線。番号 A3-6001〜A3-6183。項目183件）。
+  * 行き先ごとの件数：消す:ソース 125／消す:経緯 29／移す:JSDoc 23／移す:先頭 2／残す:2章 4／保留 0。相違は2件（A3-6055・A3-6113）。
+  * 1089〜1114の各行を、用語ごと・規則の関数ごと・文の切れ目ごとに分けた。経緯（Phase番号・旧称・変えていない・「消したもの」・テスト件数の記録・テストプレイ・予定）は別の行にして `消す:経緯`。
+  * 範囲の行番号の漏れの確認：統括の検査スクリプトで `OK`（範囲の全行が場所に出ている）。
+  * 読んだソース：`index.html`（`:root`・`body`・右のパネルの列・左のツールバー・メニューバー・覆い・キャンバスの一覧・`#window-dev-panel` のCSSとコメント、1043〜1074行のDOM）、`js/core/SidePanelLayoutRules.js`・`js/palette/SidePanelColumn.js`・`js/wiring/SidePanelWiring.js`・`js/core/MenuItemRules.js`・`js/core/MenuBarRules.js`・`js/wiring/MenuBarWiring.js`・`js/palette/MenuBar.js`・`js/palette/ToolPalette.js`・`js/core/DisplayState.js`・`js/core/DragTracker.js`・`js/core/KeyboardShortcuts.js`（typedef・対応表のJSDoc・`#handleKeyDown`）・`js/core/InputTracker.js`（削除の入口）・`js/core/WindowManager.js`・`js/core/FocusKeyYieldRules.js`・`js/core/ItemListRules.js`・`js/wiring/ItemListWiring.js`・`js/wiring/DisplayWiring.js`・`js/palette/DevPanel.js`・`js/palette/CanvasPalette.js`・`js/edit/ClipboardController.js`・`js/edit/GroupEditor.js`・`js/edit/ShapeOrderEditor.js`・`js/edit/CanvasFileOperations.js`・`js/main.js`（7.18.・8.・8.1.・`resizeAndRenderViews`）、`test/core/` ほかのテストファイルの先頭。
+* **事実（実コードの記述）**:
+  * `SidePanelLayoutRules.js` の JSDoc に、各関数（`resolveAvailableHeight`・`resolveChromeHeight`・`resolvePanelMinHeight`・`resolvePanelHeights` の手順(1)〜(5)・`resolveScrollHeight`・`resolveSplitterStates`・`resolveSplitterDrag`・`togglePanelOpen`）の中身と、覚えている高さを変えず画面が戻れば元に戻ることが書いてある。`SidePanelColumn.js` のクラスJSDocに構成（■構成）・高さの決め方があり、`SidePanelWiring.js` のクラスJSDocに保存しないこと・`DragTracker` を自分で生成する理由がある。
+  * `MenuItemRules.js` の `MENU_DEFINITIONS` が項目の並びの唯一の定義で（コード）、`MenuItemDefinition` typedef に `keyAction`・`command` の区別がある。`MenuBarRules.js` の各関数のJSDocに開閉の規則がある。`MenuBarWiring.js` の `#handleItemPress` のJSDocに「先に閉じてから項目を働かせる理由・同期的に呼ぶ理由」がある。`MenuBar.js` のクラスJSDocに構成・操作・表示と `aria-pressed` を付けない理由がある。
+  * 突き合わせのテスト：`KeyboardShortcuts.js` の `SHORTCUT_BINDINGS` のJSDocに「メニューの項目の表示するキーはこの表とテスト（MenuItemRules.test.js）で突き合わせる」とある。`test/core/MenuItemRules.test.js` の `describe('MENU_DEFINITIONS 表示するキーと対応表の突き合わせ')`（219行）がそれを行い、`test/core/KeyboardShortcuts.menu.test.js` は第2引数（`menuKeyGate`）の手順2bを検証する。
+  * `canCopy`・`canCut`・`canGroupSelection`・`canUngroupSelection`・`canApply`・`canDeleteSelection` の各JSDocに「キーの経路と同じ判定」と書いてある。
+  * `SidePanelColumn.js` の `setScrollHeights` は、各パネルの `style.flex` を `'none'` にし、スクロールする部分の `style.flex`・`style.height` を書く（JSDoc・コード）。
+  * `index.html` のコメントに、領域の寸法の唯一の定義箇所・1280×800での位置（左のツールバー・右のパネルの列・`?dev` のウィンドウ）・`z-index` の関係・`Tab` で隠す間の扱い・`0px` の単位を省かない理由・プルダウンが `position: fixed` の理由・覆いと `.toolbar.is-menu-open` の `z-index` がある。`main.js` の `resizeAndRenderViews` のJSDocに「ビュー変換の値には触れないため、絵の位置と倍率は動かない」がある。
+  * ソースに無かったもの（`移す`）：パネルを足す手順、見出し・境目を `div` にする理由、境目の `mousedown` で `preventDefault()` を呼ぶ理由、最小の高さの目安（約74px・約93px）、`DisplayState` の名前を旧来のままにする理由と `setFloatWindowsVisible` に呼び出し元が無いこと、左のツールバーがキャンバスの兄弟要素で押下が届かないこと、`blur()` の理由、1000000が `WindowManager` の採番が届かない値であること、覆いがホイールを購読しないこと、Esc でメニューを閉じても線を引いている途中の線は消えない具体例、(e)(f)(g) の既知の制限、「ボタンを持たない項目」「常に押せる項目とその理由」、メニューの「やらないこと」の一部、テストが対象外にしているもの。
+* **判断に迷った点**:
+  * 1113行 (c) の「🗑と同じ判定で」「↷と同じで」、1105行の「既存のボタンのあったものはそのボタンと同じ判定」は、今は無いボタンとの比較なので `消す:経緯` に分けた。残りの中身（線を引いている途中は押せない・作成途中の図形があり履歴が無いと押せない）は、コードとJSDocにあるため `消す:ソース`。
+  * 1098行・1112行の「やらないこと」は1章（375行）と重なる。「〜しない」の項ごとに、担うファイルのJSDocにあれば `消す:ソース`、無ければ `移す:JSDoc`（担う先は `SidePanelWiring`・`MenuBar`）にした。1098行の「1章『存在しないもの』の Phase 13-01 の項」の参照部分は Phase の番号を含むため `消す:経緯`（A3-6083）。1112行の同じ参照は個別の項の行に含めて別の行にしなかった。
+  * 1102行の「開いているメニュー」は、JSDocが「保存しない・履歴に入れない」までで、`VectorModel`・`HistoryManager`・`DisplayState`・作業データに入れないことまでは書いていないため、基準4に従い `移す:JSDoc`（A3-6106）にした。
+  * `残す:2章` は4件：A3-6020（寸法の出どころは `index.html`）・A3-6036（高さの配分の規則の持ち主は `SidePanelLayoutRules`）・A3-6109（`MENU_DEFINITIONS` が項目の並びの唯一の定義）・A3-6117（判定は `resolveMenuItemStates` の1か所）。いずれも1か所に置かないと壊れる概念の持ち主なので、ソースに同じ記述があっても `残す:2章` にした。要旨は持ち主の部分だけにし、同じ行の性質の記述（`SidePanelLayoutRules` の状態なし・DOMなし・importなし・引数を書き換えない・長さの引数を0扱い、`MenuItemRules` の状態なし・DOMなし）は責務定義・`toLength` のJSDocにあるため A3-6182・A3-6183 に分けて `消す:ソース`。A3-6044（実測の生の値から規則が引き算し、`palette/` と配線は足し引きをしない）は置き場が規則のファイルしか考えられず、`SidePanelColumn` の責務定義・`measure` のJSDoc・`SidePanelWiring` のクラスJSDoc・`resolveAvailableHeight` のJSDocに書いてあるため `消す:ソース`。`残す:3章` の候補は無い。A3-6091・A3-6173（DOMに触れる部品は自動テストの対象外）は、その機能の「確認の状況」の記録（PROJECT_ARCHITECTURE.md:938・1099・1114 が各機能ごとに書いている）でテスト全体の約束ではないため、今のまま `移す:先頭`。「ほかの場所」に `_doc/arch/16_test.md` の「テストできない箇所」の行（353・360）を書いた。
+  * 経緯の分け直し：A3-6179（1094行の「の追加だけ」）・A3-6180（1096行の「今も」）・A3-6181（1097行の「残したもの：」）を `消す:経緯` に分けた。
+  * 最小の高さの目安（約74px・約93px。A3-6049）は、DOMの実測で決まる値の見積もりで、ソースに無い。`resolvePanelMinHeight` のJSDocへの追記にしたが、数値はCSSを変えると古くなるため、書き直しの段階で追記せず消す判断もありうる。
+* **推測・所見**:
+  * 1094行の `ItemListWiring` の `ResizeObserver`（A3-6066）は、`ItemListWiring.js` のコンストラクタ内のコードと直前のコメントを根拠に `消す:ソース` とした（コンストラクタのJSDocには書いていない）。
+  * 1091行の各領域の座標（x 64〜1040 など）は、`index.html` の変数（`--canvas-area-left`＝`--vertical-ruler-left`＋`--ruler-size` ほか）からの計算値で、`index.html` のコメントに数値が書いてあるのは左のツールバー・右のパネルの列・`?dev` のウィンドウだけである。ほかの数値は A3-6175 に分け、変数の定義（コード）から読めるとして `消す:ソース` にした。A3-6021 はコメントにある3つの領域の数値だけ。常に押せる項目の理由（キーが常に受理するため）は `MenuItemRules.js` に無いため、A3-6176・6177・6178 を `移す:JSDoc`（`resolveMenuItemStates`）に分けた。
 
 ### タスク21: `01_index_html.md` 前半
 * **調査内容**: 表のファイルは `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/01_index_html_a.md`（番号 01-001〜01-184、覆う行は `./_doc/arch/01_index_html.md` の1〜14行）。項目は184件（監査の指摘で6行を足した：01-179〜01-184）。行き先ごとの件数は、残す:2章 2・移す:先頭 20・移す:JSDoc 9・消す:経緯 40・消す:ソース 111・保留 2（残す:冒頭・残す:1章・残す:3章は0）。相違は1件（01-142）。検査スクリプト（check.mjs）は `OK`。読んだソースは、`index.html`（CSS・コメント・HTML全体）、`js/main.js`（`resizeAndRenderViews`・`syncLoadingCover`・`getElementById`）、`js/wiring/DisplayWiring.js`・`js/wiring/ToolIconWiring.js`、`js/palette/` の `UnitSnapGroup`・`ViewToggleGroup`・`ToolPalette`・`OptionBarStyleGroup`・`MenuBar`・`CanvasPalette`、`js/core/` の `KeyboardShortcuts`・`FocusKeyYieldRules`・`ToolRules`・`MenuItemRules`・`DisplayState`・`WindowManager`、`js/io/DocumentFileIO.js`、`test/core/KeyboardShortcuts.menu.test.js`・`test/core/MenuItemRules.test.js` の先頭。
@@ -1074,6 +1097,8 @@
 * **01-531（01_index_html.md:15）**：角のまとまりは「`#option-align-group`の直後・`</header>`の前」 → `index.html:1032-1041`：`#option-corner-group` は `#option-align-group` の直後だが、その後ろに `#option-split-group`（1037行）が続き、`</header>` の前ではない（`</div>` で2行目を閉じ、その後に `</header>`）。
 * **01-539（01_index_html.md:15）**：収まらないときに右から切れる順は「2行目では角→整列・分布→変形→大きさ→位置の順」 → `index.html:989-1041`：2行目の並びは位置・大きさ・変形・整列・分布・角・分割で、右端は分割のまとまり。右から切れるので最初に切れるのは分割（`index.html:934-937` の CSS コメントでも2行目に分割約68px を含めた約1111px）。
 * **01-607（01_index_html.md:23）**：1280×800では図形の一覧のパネルが「x 1041〜1280・y 約434〜772（見出し24px・`#item-list`約281px・`.item-list-footer`約33px）」 → `index.html:123-136,788-798`・`js/wiring/SidePanelWiring.js:70-72`：初期の配分は CSS の値だけで決まり、キャンバスの一覧のパネルは見出し24＋余白16＋一覧186＝226px（y 80〜306）、境目5px の下の y 約311から図形の一覧のパネル、`#item-list` は約404px。同じ資料の26行「1280×800の位置」（見出し24＋余白16＋一覧186）とも合わない（値は CSS から求めたもので実測ではない）。
+* **A3-6055（PROJECT_ARCHITECTURE.md:1094）**：「`setScrollHeights()`（JSはパネルの高さを直接書かず、スクロールする部分の`flex: none`・`height`だけを書く。…）」 → 実コードは、スクロールする部分の `style.flex`・`style.height` に加えて、各パネルの `style.flex` も `'none'` にする（`js/palette/SidePanelColumn.js:213-222`。JSDocにも「各パネルの`style.flex`を`'none'`にし」と書いてある）。パネルの高さを直接書かない点は合っている。
+* **A3-6113（PROJECT_ARCHITECTURE.md:1103）**：「`KeyboardShortcuts.menu.test.js`が突き合わせて確かめる」 → 表示するキーと対応表を突き合わせるのは `test/core/MenuItemRules.test.js:219`（`describe('MENU_DEFINITIONS 表示するキーと対応表の突き合わせ')`）。`test/core/KeyboardShortcuts.menu.test.js` は第2引数 `menuKeyGate` による開いている間のキーの扱い（手順2b）を検証する（先頭の責務定義）。`js/core/KeyboardShortcuts.js:160` のJSDocも「テスト（MenuItemRules.test.js）で突き合わせる」と書いている。
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
@@ -1162,3 +1187,7 @@
 * （タスク22）15行・23行・24行・26行の大半の行は、`index.html` の CSS コメント・HTML・`palette/` の JSDoc に既にあるため `消す:ソース` にした。ソースに無い4件は、`index.html` に先頭の責務定義が無いため `移す:先頭`（`index.html` へ HTML／CSS コメントを新設）にした：01-508・01-521・01-621・01-687。移す作業で `index.html` のコメントを新設するかどうかは設計側で決めてほしい。
 * （タスク22）`保留` の3行（01-558・01-607・01-668）は、分冊への案内・実測値の目安で、書き直し後の資料で残すかどうかの方針に依る。`残す:3章` の3行（01-528・01-595・01-665）は、ソースの引き方の約束・テストを置かない約束として扱った。
 * （タスク22）01-607 は、資料の数値（y 約434・約281px）が CSS の値から求めた値（y 約311・約404px）と食い違う。数値は実測でなく CSS から筆者が求めたもの（推測を含む）なので、設計側で実測するか消すかを決めてほしい。
+* （タスク20）1103行の「突き合わせるテスト」の資料の記述（`KeyboardShortcuts.menu.test.js`）は誤りで、正しくは `MenuItemRules.test.js`。同じ誤りが `PROJECT_ARCHITECTURE.md:378` にもある（grepでの確認。他の範囲の担当は同じ判断にすること）。
+* （タスク20）1098行・1112行（やらないこと）は、1章375行の「存在しないもの」と同じ列挙を指している。重なりの解決（固定タスク51）で、残す側・移す側を揃えること。表では項ごとに行き先を決め、`PROJECT_ARCHITECTURE.md:375` を「ほかの場所」に書いてある。
+* （タスク20）A3-6049（最小の高さの目安 約74px・約93px）は数値がCSSの見積もりで古くなりやすい。ソースへ移す作業で、JSDocに入れるか、数値を書かず「実測で決まる」だけにするかを設計側で決めること。
+* （タスク20）A3-6060・A3-6133・A3-6139・A3-6168 など `移す:JSDoc` の移し先に、private メソッド（`#handleSplitterPress`・`#handleKeyDown`）が含まれる。移す作業は、その private メソッドのJSDocに追記すること。
