@@ -214,7 +214,7 @@
   * **調査内容**:
     * 共通の手順に従う。
 
-* [ ] タスク15: 本体3章 23.点の滑らかさ〜25.外枠のハンドルでの拡大縮小
+* [x] タスク15: 本体3章 23.点の滑らかさ〜25.外枠のハンドルでの拡大縮小
   * **対象ファイル**:
     * `./PROJECT_ARCHITECTURE.md` 940〜985行 :（調査対象）→ 表 `PROJECT_ARCHITECTURE_3_h.md`（番号 `A3-3501` から）
     * 範囲が述べているソース :（先頭の責務定義・JSDocを閲覧）
@@ -748,7 +748,23 @@
 （未実施）
 
 ### タスク15: 本体3章 23.点の滑らかさ〜25.外枠のハンドルでの拡大縮小
-（未実施）
+* **調査内容**: 表のファイルは `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/PROJECT_ARCHITECTURE_3_h.md`（番号 A3-3501〜A3-3694、覆う行は 940〜985 行。970行は空行）。項目は194件。行き先ごとの件数は、残す:冒頭 1・残す:1章 0・残す:2章 1・残す:3章 0・移す:先頭 0・移す:JSDoc 20・消す:経緯 34・消す:ソース 125・保留 13。相違は6件（A3-3504・A3-3598・A3-3609・A3-3675・A3-3688・A3-3691）。取りこぼしの確認は統括の検査スクリプトで `OK`（範囲の全行の番号が「場所」に出ている）。読んだソースは、shapes/ の PathCornerRules・PathSegmentKindRules・PathVertexRules（`selectedSegmentIndexesOf`）・PathJoinRules（`chainOf`・`isJoinableLine`）・Path・Ellipse・ShapeGeometry、core/ の VertexTargetRules・ScaleHandleRules・InputTracker・InputModes・CursorShapeRules・PressActionRules・DragTracker・KeyboardShortcuts・FocusKeyYieldRules・VectorModel・CanvasManager、edit/ の PathCornerEditor・ShapeExtentReader・ShapeStyleEditor・TransformInputRules、io/ の SpriteSerializer・DocumentSerializer（版の定数）、palette/OptionBarCornerGroup、main.js（`// 7.12.`・`syncOptionBarCornerGroup`・`performCornerToggle`・`performSegmentKindSwitch`・`renderCurrentState`・`// 4.`・`isCancelableDrag` の注入）、index.html（`#option-corner-group` の並び）、test/core/KeyboardShortcuts.keydown.test.js と test/ 配下のテストファイル名・先頭の責務定義。
+* **事実（実コードの記述）**:
+  * 23.（角）と24.（区間の切り替え）の仕組みの大半は、`PathCornerRules`・`PathSegmentKindRules`・`PathCornerEditor`・`OptionBarCornerGroup`・`main.js` の `// 7.12.` の先頭の責務定義・JSDoc・コメントにすでに書いてある（`CornerState`・`resolveCornerToggleView`・`planCornerToggle`・`changedSegmentIndexes`・`buildCurvedPath`・`buildStraightenedPath`・`buildLineFromCurve`・`#switchSegments` の手順・`performCornerToggle`・`performSegmentKindSwitch`・`syncOptionBarCornerGroup`）ため `消す:ソース` にした。
+  * 25.（外枠のハンドル）も、`ScaleHandleRules` の `collectScaleFrame`・`hitTestScaleHandle`・`computeBoundsScale`（手順1〜8と精度の注意）・`toScaleTransform`、`InputTracker` のクラスJSDocと `#beginScaleSelection`・`#applyScaleUpdate`・`#onLeftDragCancel`、`DragTracker.cancel` の `suppressClick`、`KeyboardShortcuts.findCancelableDragBinding`、`VectorModel.replaceShapesKeepingIds`、`CanvasManager.#drawScaleFrame`、各図形の `createTransformed` の JSDoc にある。
+  * 「ソースに無い部分」として `移す:JSDoc` にしたもの：弧の結合でできた頂上の点・パスの途中の弧の端の点が直線の角の点になること（`CornerState`）、追従する操作の一覧（`syncOptionBarCornerGroup`）、`replaceShape` が k 回でも表示が崩れない理由（`PathCornerEditor`）、取り消し／やり直しの後に頂点の選択が外れ図形の選択だけが戻ること（`VectorModel.replaceAllShapes` の JSDoc(5)は「頂点の選択をクリアする」までで、図形の選択だけが戻ることは書かれていない）、`change` 後の `Tab`/`Space` のふるまいと `Enter` のふるまい（`OptionBarCornerGroup`）、`corners` が保たれること・書き出しの `cubic` に角の点が反映されること（`Path`）、「曲線に」で端の点の角の情報を元のままにする理由・制御点が1/3・2/3に乗る式 Q0 = 2A − M・Q3 = B・隣の区間が変わらない理由（`buildCurvedPath`）、`SCALING_SELECTION` を `DRAGGING_HANDLE` に載せない理由（`InputState`）、W:・H:・整列・分布が線を含む外枠を使うこと（`ShapeExtentReader`）、`(b)`スポイト待ち受け中も外枠が出たままであること・`(d)`色の欄のピッカーを開いたまま引くと色の変化が捨てられること・`(f)`Windows の `Ctrl`+`Esc` 等。
+  * 「第3の種類の規則」（945・959行）：`js/` のソースに規則の種類分け（第1・第2・第3の種類）の定義は見つからない（grep で「第3の種類」はソースに無い）。
+* **判断に迷った点**:
+  * 945・959行「第3の種類の規則」：1章 shapes/ の方針（379行）で述べる分類であり、ソースに定義が無いため、`保留`（A3-3516・A3-3564）。
+  * テストの範囲・テストプレイで確かめる範囲の記述（954・963・969・983 行の「確認の状況」ほか）：判定の基準は「テストについての記述はテストのファイルの先頭か消す」だが、DOM など自動テストで確かめられない範囲の記述はテストの先頭に置いても置き場が無く、「自動テストで確かめている」の範囲も多数のテストに散るため、`保留`にした。「見積もり約1261px」と「2026-11-22 に発注者のテストプレイで合格」は `消す:経緯`。
+  * 953・968・982 行「やらないこと」：「角の点の見分け表示・方向線」「区間のハイライト表示」「変形の状態に入る操作ほか」は担うはずのファイル・関数が決められず `保留`（1章「存在しないもの」375行と同じ列挙）。キーを割り当てないこと・点の数を変えないこと・つなぎ目をなめらかにしないことは、`main.js` の `// 7.12.` のコメント・`buildStraightenedPath`・`CornerState` にあり `消す:ソース`。
+  * 967 行「ボタンの記号（╱・∿）は仮」：将来の変更を匂わせる「仮」の注記が経緯か今の決まりか判断できず `保留`。
+  * 972 行「再描画は既存の `model.onChange` の経路のみ」：再描画・UI同期の入口の約束（543行の同種の記述）にあたるため `残す:2章`（`js/main.js` `renderCurrentState`）にし、「足していない」を `消す:経緯` に分けた。
+  * 976 行「手順の正本はJSDoc」：資料そのものについての文で、冒頭の記載基準（関数の中身は JSDoc）に当たるため `残す:冒頭`。
+  * 940・956・971 行の見出しの部品の連なり：import・依存の制約（コード）から読めるため `消す:ソース`（`PathCornerEditor`・`InputTracker`）にした。
+* **推測・所見**:
+  * 948・964 行の「ドラッグ中は受理しない」は 14.・21. の同じ文と重なるため、「ほかの場所」には 948↔964 のみを書いた（14.・21. の行番号は範囲外で未確認）。
+  * 974 行「配線＝`InputTracker`（…）・`PressActionRules`・…」は、一つの文に多くのモジュール名が並ぶが、各モジュールの JSDoc に同じ呼び出し関係が書かれているため1行にまとめた（行き先がすべて `消す:ソース` のため）。
 
 ### タスク16: 本体3章 26.回転・27.基準点・大きさと角度の数値入力・反転
 （未実施）
@@ -902,6 +918,12 @@
 * **A3-2139（PROJECT_ARCHITECTURE.md:782）**：再描画は viewTransform.onChange・cursorTracker.onChange・ウィンドウリサイズの renderRulers() のみ → 実コードでは js/main.js:364 の displayState.onChange(resizeAndRenderViews) → resizeAndRenderViews（:293-297）→ renderRulers() の経路と、起動時の直接呼び出し（:1203-1205）もある（:222 のコメント「4経路」）。正しい事実は renderRulers の JSDoc（:271）にある。
 * **A3-1675（PROJECT_ARCHITECTURE.md:752）**：「現在は「スタイル」・「位置」・「整列・分布」・「大きさ」・「変形」・「角」…」とまとまりを列挙し、分割のまとまりを挙げていない（753行には「分割」がある） → 実際には分割のまとまり `#option-split-group` があり（`index.html:1037`）、`js/palette/OptionBarSplitGroup.js` と `js/main.js:914` の `// 7.17. オプションバー（分割のまとまり）配線` が対応する
 * **A3-1706（PROJECT_ARCHITECTURE.md:755）**：「`ShapeStyleEditor`の`#selectedShapes`＝`getEditableSelectedShapes()`」だけに当てる → `#selectedShapes` は実コードに無く、反映先は `#styleTargets()`（`js/edit/ShapeStyleEditor.js:310`。`getEditableSelectedShapes()` を `resolveStyleTargets` で読み替えた結果）
+* **A3-3504（PROJECT_ARCHITECTURE.md:940）**：「角」のまとまりはツールバーのオプションバーの右端にある → 実コードでは `#option-corner-group`（`index.html:1032`）の後ろに `#option-split-group`（`index.html:1037`）が続き、右端ではない。
+* **A3-3598（PROJECT_ARCHITECTURE.md:966）**：作業データの版・書き出しの版は今はどちらも4 → `js/io/DocumentSerializer.js:21` の `CURRENT_DOCUMENT_VERSION` と `js/io/SpriteSerializer.js:25` の `SPRITE_FORMAT_VERSION` はどちらも5。
+* **A3-3609（PROJECT_ARCHITECTURE.md:968）**：「曲線に」「直線に」で点の数を変えることはやらない → 「曲線に」は区間の中点に点を足す（`js/shapes/PathSegmentKindRules.js:136` の `buildCurvedPath`、同ファイル 961行の資料の記述とも矛盾）。点を増減しないのは「直線に」（`buildStraightenedPath`、同:181）だけ。
+* **A3-3675（PROJECT_ARCHITECTURE.md:979）**：`#handleKeyDown` を通した修飾キー付きの `Esc` は今はテストが無い → `test/core/KeyboardShortcuts.keydown.test.js:188〜198` が、`Escape` を修飾キーなし・Shift・Alt・Ctrl 付きで押して `cancel` が1回呼ばれることを確かめている。
+* **A3-3688（PROJECT_ARCHITECTURE.md:982）**：「大きさ」を線を含まない外枠にそろえることはやらない → `js/edit/TransformInputRules.js:139` の `resolveSizeTransform` は `bounds` を「線を含まない外枠」として受け、`index.html:998` の幅の欄の説明も線を含まない外枠の幅である（今は行っている）。
+* **A3-3691（PROJECT_ARCHITECTURE.md:983）**：`#handleKeyDown` を通した修飾キー付きの `Esc` は今はテストが無い → A3-3675 と同じ（`test/core/KeyboardShortcuts.keydown.test.js:188〜198`）。
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
@@ -948,3 +970,10 @@
 * （タスク11）A3-1668（直前に使った値の更新元）と A3-1690（`--toolbar-height` の唯一の定義）は `残す:2章` にした。2章の項目に採るかは固定タスクで他の2章の候補と合わせて確認する。
 * （タスク11）固定タスク51（重なりの解決）：12.の `**発注者の決定**` 配下と13.の「表示の規則」「発注者の決定」には、同じ事実が2行にまたがって書かれている（例：743行の斜線の覆い・placeholder と751行、745行の「塗りは塗れる形だけ」と751行、749行の太さと751行）。「ほかの場所」に相手を書いたが、どちらも `消す:ソース` のため残す側は無い。また吸い付くだけの用語の説明は706行・729行・736行にもまたがる。
 * （タスク11）`移す:JSDoc` の移し先の `#drawEndSnap`・`#dragSnap`・`#resetSnapState`・`#finishPreview`・`#setEnabled`・`#beginMoveSelection` は非公開のメンバーである。移すときは各メンバーの既存の JSDoc に追記する。
+* （タスク15）945・959行「第3の種類の規則」（A3-3516・A3-3564）は、1章 shapes/ の方針（379行・タスク4の表）の分類と一体で決める必要があり、`保留`にした。固定タスクで379行側の行き先に合わせて決めること。
+* （タスク15）954・963・969・983 行の「確認の状況」（テストで確かめている範囲・テストプレイで確かめる範囲）の `保留`は、テストの記述をテストのファイル先頭へ移すか消すかを、全タスクで統一して決めること。
+* （タスク15）953・968・982 行「やらないこと」の `保留`（見分け表示・方向線、区間のハイライト表示、変形の状態に入る操作ほか）は、1章「存在しないもの」（375行）の同種の項目と扱いをそろえること。982行は 回転 が今は外枠の角の外側の範囲で入っているため、列挙が今の形と合わない。
+* （タスク15）967 行「ボタンの記号（╱・∿）は仮」（A3-3602）は `保留`。
+* （タスク15）947・953・955・967・968 行の「キーは割り当てない」は、すべて `js/main.js` の `// 7.12.` のコメントを根拠に `消す:ソース` にした。ソースのコメントを移す作業で、このコメントを消さないこと。
+* （タスク15）966 行の「今はどちらも4」は実際は5（相違）。資料を書き直すときにこの文は残さず、バージョンの値は `DocumentSerializer.js`・`SpriteSerializer.js` の定数から読む形にすること。
+* （タスク15）`移す:JSDoc` の `js/core/VectorModel.js` `replaceAllShapes`（A3-3536・A3-3591）は、「取り消し／やり直しの後は頂点の選択が外れ図形の選択だけが戻る」を移す。図形の選択を戻すのは `replaceAllShapes` の呼び出し側（履歴）側かもしれず、移し先を書くときにこの点を確かめること（HistoryManager の JSDoc には頂点の選択の記述が無い）。
