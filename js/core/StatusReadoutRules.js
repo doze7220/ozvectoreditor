@@ -44,6 +44,7 @@ export function formatCursorReadout(point) {
 
 /**
  * 図形の外枠の大きさ（幅と高さ）の表示文字列を返す。
+ * 大きさも座標と同じ固定の小数第1位にする（桁が変わっても右側の項目が揺れないため）。整数だけで表示するときは、この関数の1か所を変える。
  * @param {{minX: number, minY: number, maxX: number, maxY: number}|null} bounds - 外枠。無ければ`null`
  * @returns {string} 例：`W: 120.0  H: 80.0`。`null`なら`W: —  H: —`
  */

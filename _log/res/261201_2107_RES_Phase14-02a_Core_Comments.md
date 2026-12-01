@@ -301,7 +301,7 @@
         *   直す経緯（要件3）：`ToolRules.js` の計画時点 34 行。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク12: 表示の状態・スナップ・小さな規則（`DisplayState`・`UnitSnapSettings`・`UnitSnapRules`・`GridSpacingRules`・`ViewFitRules`・`StatusReadoutRules`）（21行）
+*   [x] タスク12: 表示の状態・スナップ・小さな規則（`DisplayState`・`UnitSnapSettings`・`UnitSnapRules`・`GridSpacingRules`・`ViewFitRules`・`StatusReadoutRules`）（21行）
     *   **対象ファイル** :
         *   `./js/core/DisplayState.js` :（更新・コメントのみ）
         *   `./js/core/UnitSnapSettings.js` :（更新・コメントのみ）
@@ -826,7 +826,30 @@
 
 ### タスク12: 表示の状態・スナップ・小さな規則（`DisplayState`・`UnitSnapSettings`・`UnitSnapRules`・`GridSpacingRules`・`ViewFitRules`・`StatusReadoutRules`）
 *   **作業内容** :
-    *   (未記入)
+    *   `20-005` → `js/core/DisplayState.js` `DisplayState.isOutline`
+    *   `20-015` → `js/core/DisplayState.js` `DisplayState.setFloatWindowsVisible`
+    *   `20-018` → `js/core/DisplayState.js` `DisplayState`（クラスのJSDoc）
+    *   `20-019` → `js/core/DisplayState.js` `DisplayStateSnapshot`
+    *   `21-012` → `js/core/GridSpacingRules.js` 先頭
+    *   `25-006` → `js/core/ViewFitRules.js` `computeFitView`
+    *   `26-016` → `js/core/StatusReadoutRules.js` `formatSizeReadout`
+    *   `30-021` → `js/core/UnitSnapRules.js` 先頭
+    *   `31-011` → `js/core/UnitSnapSettings.js` `UnitSnapSettings`
+    *   `A1-840` → `js/core/DisplayState.js` `DisplayState`
+    *   `A1-847` → `js/core/UnitSnapSettings.js` `UNIT_SNAP_STEPS`
+    *   `A1-848` → `js/core/UnitSnapRules.js` `resolveUnitSnapStep`
+    *   `A1-849` → `js/core/UnitSnapRules.js` `roundPointToUnit`
+    *   `A1-850` → `js/core/UnitSnapRules.js` `roundDeltaToUnit`
+    *   `A1-1023` → 書かなかった（理由：`31-011` と同じ文を `UnitSnapSettings` クラスのJSDocに書いた（`js/core/UnitSnapSettings.js` `UnitSnapSettings`））
+    *   `A3-2111` → `js/core/DisplayState.js` `DisplayState`（クラスのJSDoc）
+    *   `A3-2113` → `js/core/DisplayState.js` `DisplayState`（クラスのJSDoc）
+    *   `A3-2549` → `js/core/UnitSnapRules.js` `roundPointFromOriginToUnit`
+    *   `A3-2576` → `js/core/UnitSnapSettings.js` `UnitSnapSettings.onChange`
+    *   `A3-6074` → `js/core/DisplayState.js` `DisplayState`（クラスのJSDoc）
+    *   `A3-6077` → `js/core/DisplayState.js` `DisplayState.setFloatWindowsVisible`（`20-015` と同じ JSDoc に書いた）
+    *   経緯：`js/core/DisplayState.js` 先頭・`DisplayStateSnapshot.floatWindowsVisible`・`#floatWindowsVisible`・`isFloatWindowsVisible`「名前は旧来のfloatWindowsのまま」→ 先頭は「この表示の名前は`floatWindows…`」に直し、ほかは消した（名前の説明はクラスのJSDocにまとめた）
+    *   確認：要件4の確認コマンドの出力は空。`git diff --name-only` は対象6ファイル（と本RES）。`node --test` は 4457 件全件合格。
+    *   監査後の修正：`UnitSnapRules` 先頭の使い手の列挙をやめ「点を打つ位置・移動量・拡大縮小・座標の表示」の場面で述べた（`InputTracker`・`ScaleHandleRules`・`DisplayWiring` の import を確認）。`DisplayStateSnapshot` の「項目を足すときは」の文を typedef の説明文（`@typedef` の前）へ移した。`GridSpacingRules` 先頭の使い手の列挙（共有の言い直し）を消した。
 
 ### タスク13: 履歴・ウィンドウ・カーソル位置・ドラッグ（`HistoryManager`・`WindowManager`・`CanvasCursorTracker`・`DragTracker`）
 *   **作業内容** :
@@ -892,3 +915,5 @@
 * タスク9：`A1-1241` の型の定義は`shapes/ShapeGeometry`にあり、`js/core/` の外なので、型を参照で使う側のうち`toScaleTransform`に理由を書き、`toRotationTransform` は同じ参照であることだけ書いた。`42-018` の呼び出し元は`js/main.js`・`js/core/InputTracker.js`（`getSelectedGeometryBounds`の結果を渡す）。
 * タスク10：`A1-1017`（相違）。資料の記述：`ReferencePointRules` を `core/` に置く理由は「規則は操作モード（`OperationMode`）と図形種別（`SHAPE_TYPES`）の知識を要し、`edit/` は操作モードを知らない…」（`PROJECT_ARCHITECTURE.md:378`。ほかの規則の理由の文型で、基準点の規則には当てはまらない）。実コードの事実：`js/core/ReferencePointRules.js` は操作モード・図形種別を知らず `bounds` と基準点の名前だけを受ける。使うのは `js/core/RotationRules.js:176`（`InputTracker` の回転のドラッグの中心）と `js/edit/PositionInputEditor.js:88`・`js/edit/TransformInputEditor.js:95` ほか。この形で先頭に書いた。
 * タスク10：`ReferencePointRules` 先頭の「呼び出し元」は `RotationRules`・`edit/` の2つの入力の部品（`js/` 全体の検索で確認）。呼び出し元が増えたら先頭の理由の文を直すこと。
+* タスク12：`A3-6074`・`A3-6077` の理由のうち「`?dev` のフロートウィンドウが含まれる」は `DisplayState` の先頭の責務定義で述べているので重ねていない。`setFloatWindowsVisible` の呼び出し元は `js/` に無い（`test/core/DisplayState.test.js` のみ）。キー `Tab`・メニュー「パネルを隠す」が `toggleFloatWindows` を呼ぶことを `setFloatWindowsVisible` の JSDoc に書いたので、呼び出し元の経路を変えるときは直すこと。`A1-850` の「`curve` が作られない」は、曲線のツールが `js/core/ShapeFactory.js:61` で `Path` を作ることで確かめた。`A1-1023` の `UnitSnapSettings` 先頭の責務定義は3行に収まらないためクラスのJSDocに書いた。
+* タスク12（後のサブフェイズへの申し送り）：`js/main.js:88`・`js/main.js:1090`・`js/wiring/DisplayWiring.js:91`・`js/wiring/DisplayWiring.js:174` に「名前は旧来のfloatWindowsのまま」という経緯の言い方が残っている（`js/core/` の外のため未修正。`DisplayState.js` 側は今の名前の説明に直した）。

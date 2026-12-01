@@ -17,6 +17,7 @@ export const UnitSnapUnit = Object.freeze({
  * 単位ごとの刻み（ワールド座標の長さ）。単位の値の唯一の定義箇所。
  * グリッドの10は表示倍率で変わらない固定値で、画面のグリッドの線の間隔の規則（GridSpacingRules.js の computeGridSpacing）とは別の定義。
  * 表示倍率80%未満では画面の細線は100px間隔になり一致しない。GridSpacingRules.js はimportしない。
+ * 単位は1pxとグリッド10pxの2つだけで、それ以外の単位・単位の数値の入力欄・画面のグリッドの線の間隔に合わせる単位は持たない。
  * @type {Readonly<{pixel: number, grid: number}>}
  */
 export const UNIT_SNAP_STEPS = Object.freeze({
@@ -34,6 +35,7 @@ export const UNIT_SNAP_STEPS = Object.freeze({
 /**
  * スナップの設定を保持するクラス。作業データ・履歴・ブラウザの保存先には含まれず、取り消し/やり直しの対象でもない
  * （ページを開き直すと初期値（ON・1px）に戻る）。main.js だけが1つ生成する。
+ * DisplayState へ足さず別のクラスにしている。DisplayState は表示専用の状態だが、スナップの設定は入力の座標を変える設定で、表示専用ではないため。
  */
 export class UnitSnapSettings {
     /**
@@ -122,6 +124,7 @@ export class UnitSnapSettings {
 
     /**
      * 変更通知のコールバックを登録する。関数以外は無視する。
+     * 変更でキャンバスは再描画しない。作成途中・ドラッグ中の図形は次の入力で更新される。
      * @param {Function} callback - 変更のたびに引数なしで呼ばれる関数
      * @returns {void}
      */

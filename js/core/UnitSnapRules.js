@@ -1,6 +1,7 @@
 /**
  * 責務: スナップ（座標・移動量を刻みの倍数へ丸めること。端点への吸い付きとは別）の規則を、状態を持たない関数として提供する。
  * 引数を書き換えず新しいオブジェクトを返す。importなし・DOMなし（図形・VectorModel・表示倍率・修飾キーを知らない）。
+ * 点を打つ位置・移動量・拡大縮小・座標の表示が同じ規則を使うので、規則を変えるとそれらが同時に変わる。
  */
 
 /**
@@ -28,7 +29,8 @@ function roundScalarToUnit(value, step) {
 
 /**
  * 今効いている刻みと「一時無効か」を組み合わせて、実際に丸めに使う刻みを返す（この組み合わせを行う唯一の箇所）。
- * `suppressed`は呼び出し側が読んだ`Ctrl`（`⌘`を含む）の有無。
+ * `suppressed`は呼び出し側が読んだ`Ctrl`（`⌘`を含む）の有無。一時無効にする修飾キーは`Ctrl`だけで、`Ctrl`以外の修飾キーでの一時無効・キーの購読による即時の反映は持たない
+ * （`Ctrl`を押した・離しただけでは反映せず、次のマウスの移動・wheelで切り替わる）。
  * @param {number|null} activeStep 今効いている刻み（`null`＝スナップOFF）
  * @param {boolean} suppressed 一時無効か（真なら丸めない）
  * @returns {number|null} 一時無効なら`null`、そうでなければ`activeStep`をそのまま返す
@@ -41,6 +43,7 @@ export function resolveUnitSnapStep(activeStep, suppressed) {
  * (a) 点の座標を軸ごとに独立に刻みの倍数へ丸める。
  * 刻みが正の有限の数値でないとき（`null`等）は丸めず、入力と同じ値（`-0`もそのまま）を新しいオブジェクトで返す。
  * 丸めた結果に`-0`は含めない。引数を書き換えない。
+ * 丸めた位置を示す表示や、定規の印を丸めた位置へ動かすことはしない（この関数は値を返すだけ）。
  * @param {{x: number, y: number}} point 点（ワールド座標）
  * @param {number|null} step 刻み
  * @returns {{x: number, y: number}} 丸めた点（新しいオブジェクト）
@@ -56,6 +59,7 @@ export function roundPointToUnit(point, step) {
  * (b) 移動量を軸ごとに独立に刻みの倍数へ丸める。
  * 刻みが正の有限の数値でないときは丸めず、入力と同じ値を新しいオブジェクトで返す。
  * 丸めた結果に`-0`は含めない。引数を書き換えない。
+ * 既存の図形・読み込み・出力・貼り付けのずらし量は丸めない。曲線の作成時の制御点も丸めない（曲線のツールは `Path` を作り、制御点を持つ`Curve`を作らないので該当する操作が無い）。
  * @param {{dx: number, dy: number}} delta 移動量
  * @param {number|null} step 刻み
  * @returns {{dx: number, dy: number}} 丸めた移動量（新しいオブジェクト）
@@ -107,6 +111,7 @@ export function roundConstrainedDeltaToUnit(delta, step) {
  * 基準点が小数の座標でも小数の部分が保たれる（`origin + 丸めた移動量`）。
  * 刻みが正の有限の数値でないときは`{ x: target.x, y: target.y }`をそのまま返し、`origin + (target − origin)`は計算しない
  * （浮動小数の誤差で今の値と変わってしまうため）。結果に`-0`は含めない。引数を書き換えない。
+ * 小数の座標の基準点に丸めた移動量を足すため、`0.1`のような値は`1e-15`程度の誤差を含み得る。
  * @param {{x: number, y: number}} origin 基準点（ドラッグ開始時のハンドルの位置）
  * @param {{x: number, y: number}} target 目標の点（カーソル位置）
  * @param {number|null} step 刻み

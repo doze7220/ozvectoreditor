@@ -1,18 +1,25 @@
 /**
- * 責務：表示の状態（アウトライン表示・背景の白/黒・グリッドの表示・左右のパネル（左のツールバー・右のパネルの列）と?devの確認用ウィンドウの表示。名前は旧来のfloatWindowsのまま）の保持・切り替え・変更通知のみを担う。
+ * 責務：表示の状態（アウトライン表示・背景の白/黒・グリッドの表示・左右のパネル（左のツールバー・右のパネルの列）と?devの確認用ウィンドウの表示。この表示の名前は`floatWindows…`）の保持・切り替え・変更通知のみを担う。
  * DOM・VectorModel・CanvasManager・図形に依存しない（表示専用の状態。ViewTransformと同じ位置づけ）。
  */
 
 /**
+ * 項目を足すときは、`palette/ViewToggleGroup.js` の typedef `ViewToggleView`（このスナップショットの一部の写し）も揃えること。
  * @typedef {Object} DisplayStateSnapshot
  * @property {boolean} outline - アウトライン表示がONか
  * @property {boolean} darkBackground - 背景が黒か
  * @property {boolean} gridVisible - グリッドを表示しているか
- * @property {boolean} floatWindowsVisible - 左右のパネル（左のツールバー・右のパネルの列）と?devの確認用ウィンドウを表示しているか（名前は旧来のfloatWindowsのまま）
+ * @property {boolean} floatWindowsVisible - 左右のパネル（左のツールバー・右のパネルの列）と?devの確認用ウィンドウを表示しているか
  */
 
 /**
  * 表示の状態を保持するクラス。作業データ・履歴・保存先には含まれない（ページを開き直すと初期値に戻る）。
+ * `main.js` だけが1つ生成して持ち、キャンバスの切り替え（開く・新規作成・開く（ファイル）・削除後・取り消し/やり直し・?dev の復元）では触れないため、表示の状態は切り替えの前後で保たれる。
+ * `VectorModel`・`InputTracker`・`CanvasManager`・`CanvasLibrary`・`SnapshotAdapter`・`HistoryManager`・`DocumentSerializer` は表示の状態を知らない。
+ * 白・黒以外の背景・図形の色を背景に合わせて変えること・ダークモード（定規・バー・ウィンドウの配色の切り替え）は持たない。
+ * 隠す対象は左右のパネルと?devの確認用ウィンドウで、`floatWindowsVisible`・`isFloatWindowsVisible`・`setFloatWindowsVisible`・`toggleFloatWindows` の名前は
+ * `KeyboardShortcuts` のアクション名・`DisplayWiring` の `#syncFloatWindowVisibility`・CSS のクラス `float-windows-hidden` と対になっている。
+ * これらの名前とスナップショットのキーは `test/core/DisplayState.test.js` が確かめているので、名前を変えるときはそのテストの確かめる名前も一緒に変える。
  */
 export class DisplayState {
     /**
@@ -34,7 +41,7 @@ export class DisplayState {
     #gridVisible = true;
 
     /**
-     * @type {boolean} 左右のパネル（左のツールバー・右のパネルの列）と?devの確認用ウィンドウを表示しているか（名前は旧来のfloatWindowsのまま）
+     * @type {boolean} 左右のパネル（左のツールバー・右のパネルの列）と?devの確認用ウィンドウを表示しているか
      * @private
      */
     #floatWindowsVisible = true;
@@ -60,6 +67,7 @@ export class DisplayState {
 
     /**
      * アウトライン表示がONかを返す。
+     * `InputTracker` へ注入する照会（`main.js` が `() => displayState.isOutline()` を渡す）に使い、`main.js` で否定（`!getState().outline` など）を書かないために持つ。
      * @returns {boolean}
      */
     isOutline() {
@@ -67,7 +75,7 @@ export class DisplayState {
     }
 
     /**
-     * 左右のパネル（左のツールバー・右のパネルの列）と?devの確認用ウィンドウを表示しているか（名前は旧来のfloatWindowsのまま）を返す。
+     * 左右のパネル（左のツールバー・右のパネルの列）と?devの確認用ウィンドウを表示しているかを返す。
      * @returns {boolean}
      */
     isFloatWindowsVisible() {
@@ -121,6 +129,7 @@ export class DisplayState {
 
     /**
      * 左右のパネル（左のツールバー・右のパネルの列）と?devの確認用ウィンドウの表示を設定する。真偽値でなければ警告して何もしない。値が変わらなければ通知しない。
+     * 製品コードの呼び出し元は無い（キー（`Tab`）とメニューの「パネルを隠す」は `toggleFloatWindows` を呼ぶ）。`set…`/`toggle…` の対の形とテストのために持つ。
      * @param {boolean} value - 表示ならtrue
      * @returns {void}
      */
