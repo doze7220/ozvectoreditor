@@ -122,7 +122,7 @@
   * **調査内容**:
     * 共通の手順に従う。1〜17行は記載基準・読者・資料の題、1118〜1197行は分冊への案内とモジュール→分冊の表。表の行（モジュール→分冊のファイル）は1行ずつ載せる。
 
-* [ ] タスク2: 本体1章 フォルダ構成図（前半：`index.html`・`js/` の `main.js`・`core/`・`shapes/`・`palette/`）
+* [x] タスク2: 本体1章 フォルダ構成図（前半：`index.html`・`js/` の `main.js`・`core/`・`shapes/`・`palette/`）
   * **対象ファイル**:
     * `./PROJECT_ARCHITECTURE.md` 18〜118行 :（調査対象）→ 表 `PROJECT_ARCHITECTURE_1_a.md`（番号 `A1-001` から）
     * 構成図の各行が述べているファイル（`index.html`・`js/main.js`・`js/core/`・`js/shapes/`・`js/palette/` の各ファイル）:（先頭の責務定義・JSDocを閲覧）
@@ -540,7 +540,29 @@
 * **推測・所見**: 特になし。
 
 ### タスク2: 本体1章 フォルダ構成図（前半）
-（未実施）
+* **調査内容**:
+    * 表のファイル: `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/PROJECT_ARCHITECTURE_1_a.md`（番号 `A1-001`〜`A1-240`。`A1-228`〜`A1-240` は行を分けて足した行で、表の中では場所の順に置いた）。覆う範囲は `./PROJECT_ARCHITECTURE.md` の18〜118行（空行20行・囲み線21行を除く全行。取りこぼしはスクリプトで確認済み）。
+    * 項目の数: 240。行き先ごとの件数: `残す:冒頭` 0／`残す:1章` 20／`残す:2章` 9／`消す:重なる` 0／`残す:3章` 0／`移す:先頭` 3／`移す:JSDoc` 0／`消す:経緯` 88／`消す:ソース` 120／`保留` 0。相違の印を付けた行は3（A1-106・A1-125・A1-135。5章の行番号 `SidePanelWiring.js:5`・`ListDragRules.js:6`・`CompoundPathRules.js:6`・`ItemListWiring.js:25` は現在のファイルで確かめ、すべて合っている）。
+    * 読んだソース: `index.html`（先頭・`<style>` のコメントと `:root`・`body` の変数・各id・メニューのCSS・幅の見積もりのコメント）、`sprite-check.html`（先頭）、`js/main.js`・`js/core/` 全ファイル・`js/shapes/` 全ファイル・`js/palette/` 全ファイルの先頭の責務定義、および本体の記述が名指す関数・型のJSDoc（`CANCELABLE_DRAG_STATES`・`findCancelableDragBinding`・`resolveUserClickSelection`・`classifyPointHit`・`buildVertexDragUpdates`・`computeRotationCenter`・`MENU_DEFINITIONS`・`DragTracker`・`ItemTreeRules`・`ItemAttributeRules`・`ItemListRules`・`ItemRowRules`・`ItemListPanel`・`CanvasPalette`・`SidePanelColumn`・`PathJoinRules`・`PathVertexRules`・`ShapeGeometry` ほか）、`js/wiring/ToolIconWiring.js` の先頭。「〜から使う」「importは〜のみ」は、`js/` 全体のimportを正規表現で集めた結果（コード）と突き合わせた。
+* **事実（実コードの記述）**:
+    * 各ファイルの責務・内容・importの縛りは、ほぼすべて先頭の責務定義かJSDocに書いてあり、`消す:ソース` にした。「使う側」の一覧と「importは〜のみ」はimportの並び（コード）から読めるので `（コード）` と書いた。
+    * `index.html` には先頭の責務定義が無いが、`<style>` の冒頭のコメント（12行）に画面の領域の寸法の唯一の定義、35-36行に `:root` と `body` の置き分けの理由、`:root` の変数（16-33行）、各CSSの直前のコメント（52・86・127・146・165・218・239・280・297・324-367・408・426・456・488・562・571・575・683・934-937行）に、本体23行の中身がほぼ書いてある。
+    * `core/DragTracker.js` のJSDoc（51行）は「使う側は `InputTracker` と `ItemListRowDrag` の2つ」だが、`wiring/SidePanelWiring.js` も import している（相違の元）。
+    * `core/CompoundPathRenderer.js` に `node --test` の記述は無い。`index.html` に取り消し・やり直し・削除・結合のボタンの id は無い。
+* **判断に迷った点**:
+    * 「唯一の定義」の行の決め直し（共通指示の基準2）。2章は「どのファイルにも書けてしまいそうで、1か所に置かないと壊れる概念と持ち主」で、2章本体に `formatVersion`・`STORAGE_CONFIG`・ファイル名の規則などの「唯一の定義箇所」が載っている。これに合わせ、資料の記述に「唯一」と書いてある次の行を決めた。
+        * 残す:2章：A1-031（寸法のカスタムプロパティ。持ち主 `index.html` の `:root`・`body`）、A1-231（基準点の名前。`REFERENCE_POINT`。`index.html` の `data-reference-point` が同じ文字列を二重に持つので、1か所に置かないと壊れる）、A1-232（`MENU_DEFINITIONS`。項目・区切りの並びの唯一の箇所で、`MenuBar` と `MenuBarWiring` が共有する）、A1-176（`resolveSegmentControls`）、A1-180（`applyAffineTransformToPoint`）、A1-136（`visible`・`locked`）。
+        * 残す:2章（A1-031 と同じ事実）：A1-228（`--toolbar-height`）・A1-229（`--item-list-width`）・A1-230（`--left-toolbar-width`）。同じ概念（画面の領域の寸法の唯一の定義）を A1-031 も持つので、「ほかの場所」に互いの行（`PROJECT_ARCHITECTURE.md:23`）を書いた（重なりの解決は固定タスク51に任せる）。
+        * 消す:ソース のまま：A1-195（ピースを組み立てる唯一の箇所。`PathSplitRules` の中の関数の話で、`js/shapes/PathSplitRules.js` の JSDoc 103・181行に書いてある。ほかのファイルが持ち得ない）。A1-099（`StatusReadoutRules` の文言）は、ソース側に「唯一の定義箇所」とあるが、資料の記述にその言い方が無く、使うのも1ファイルだけなので `消す:ソース` のまま（A1-084・A1-098 の本体の行も同じく、`消す:ソース` を残した）。
+        * 判断は、まず2章に当たるか（複数のファイルが同じ値を持ち得る・二重に持つ）で分け、当たらず置き場が1つしか考えられないものは `消す:ソース` とした。A1-232 と A1-099 の境は微妙で、設計側で最終判断してよい。
+    * 「図形クラスではない（図形をまたぐ規則）」（A1-179・184・186・188・190・191・193・195）は、該当ファイルのソースに書いていないので、別の行（A1-233〜A1-240）に分けて `残す:1章`（A1-175 と同じ `shapes/` の構成の約束）にした。残りの本体の行は `消す:ソース` のまま。「`shapes/` の外から使う」は import から読めるので（コード）を根拠にした。A1-179（分けた行は A1-233）は監査の指摘に無いが同じ形だったので同じく分けた。
+    * ファイル名だけの行（`main.js`・`VectorModel.js` など説明の無い行）は、ファイルの存在（コード）として `消す:ソース` にした。ファイルの一覧は3章のコマンドで引く前提。
+    * フォルダの行（`js/`・`core/`・`shapes/`・`palette/`）と、フォルダ単位の約束（「図形クラスは種別ごとに1ファイル」「オプションバーのまとまりごとに1ファイル」「自己完結するUI部品をここに追加する」）は `残す:1章`。`core/RotationRules` が `shapes/ShapeGeometry` を import する例外（94行）も `残す:1章`（例外のファイル名だけ）にした。
+    * `index.html` と `sprite-check.html` には先頭の責務定義が無いため、「ボタンを置かない」（23行）と「確認用ページ。`index.html` とは別に開く」（24行）は `移す:先頭`（HTMLの先頭コメントを新設する前提）にした。
+    * `VertexEditRules.js` の先頭は削除の入口を「削除ボタン」と書き、本体48行は「メニューの『削除』」と書く。`MenuItemRules.js:126` にメニューの「削除」はあり、`index.html` に削除のボタンは無い。先頭の記述の方が古い可能性がある（相違としては挙げていない）。
+* **推測・所見**:
+    * 「削除ボタン」の件は、先頭の責務定義の文言が `index.html` の現状とずれている可能性がある、という推測である（事実は上記の2点）。
+    * 本体23行の「ファイルの責務」にあたる内容は、ほぼ `index.html` のCSSコメントに既にあるため、`移す` はごく少数になった。
 
 ### タスク3: 本体1章 フォルダ構成図（後半）と「存在しないもの」の段落
 * **調査内容**: 表のファイルは `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/PROJECT_ARCHITECTURE_1_b.md`（番号 A1-501〜A1-965、覆う行は 119〜375 行）。項目は465件。行き先ごとの件数は、残す:1章 19・残す:3章 5・移す:先頭 6・移す:JSDoc 78・消す:経緯 74・消す:ソース 276・保留 7（残す:冒頭・残す:2章は0）。相違は2件（A1-858・A1-963）。取りこぼしの確認は、119〜375行の空行・囲み線を除く全行の番号が「場所」に出ていることをスクリプト（check.mjs）で確かめ、漏れは無い。読んだソースは、js/wiring/ 全6ファイル・js/edit/ 全ファイル・js/io/ 全7ファイル・js/check/ 全3ファイルの先頭の責務定義、各 `移す`・`消す:ソース` の移し先のファイルの JSDoc の該当部分（監査後の見直しで、`移す:JSDoc` の全91件について、移し先の関数・クラス・定数の JSDoc と、その行の主張に関わる語句を `grep`・`sed` で実際に読んだ。読んだ主なファイル：core/ の SelectionRules・KeyboardShortcuts・UnitSnapRules・UnitSnapSettings・DisplayState・RotationRules・ScaleHandleRules・ReferencePointRules・MenuBarRules・MenuItemRules・VertexEditRules・VectorModel・CanvasCursorTracker・ItemTreeRules など、edit/ の EndpointSnapper・PathCornerEditor・ShapeAlignEditor・ShapeAlignRules・NudgeEditor・TransformInputEditor・PositionInputEditor・StylePanelRules・CanvasFileOperations・ShapeOrderRules・ShapeOrderEditor など、shapes/ の PathJoinRules・PathCornerRules・PathSegmentKindRules・PathVertexRules・PathSplitRules・VertexSnapRules・Curve・Ellipse・Path、io/ の FileContentReader・DrawElementReader・SpriteSerializer、wiring/・palette/ の該当クラス）。`asset/` 配下は先頭のコメントだけ（select-arrow.js）。表の「移し先・相手」は、`移す`・`消す:ソース` の全行をファイルのパスと名前をそれぞれバッククォートで囲む形（例：`js/core/SelectionRules.js` `resolveClickSelection`）にそろえた（名前の無い行は、先頭の責務定義やテストのファイル名・フォルダ名だけを指すもの）。
@@ -1589,6 +1611,9 @@
 * **42-014（42_ScaleHandleRules.md:3）**：『`RotationRules`が回転の範囲・回転の中心・回した外枠の角に同じ関数（`collectFrameCorners`・`computeFrameCenter`）を使い、式を写さない』 → `RotationRules.js` が import するのは `SCALE_HANDLE_NAMES`・`hitTestScaleHandle`・`collectFrameCorners` だけで、`computeFrameCenter` は import しない（`js/core/RotationRules.js:5`）。回転の中心は `computeRotationCenter` が `ReferencePointRules.resolveReferencePointPosition` を返すだけ（`js/core/RotationRules.js:172-174`）で、その中で `computeFrameCenter` を呼ぶ（`js/core/ReferencePointRules.js:59`）。回転の範囲・回した外枠の角は `collectFrameCorners` を使う（`js/core/RotationRules.js:143,243`）。
 * **43-046（43_RotationRules.md:13）**：『水平・垂直な直線の外枠では… 上端・左端は `nw`、下端・右端は `se`。高さ0の外枠では左端 `nw`・右端 `ne`』（同じ行で右端が `se` と `ne` に食い違う） → `hitTestRotationZone` は距離が同じなら並びの先の角を返す（`js/core/RotationRules.js:143-148`。`distance < bestDistance`）。角の並びは `nw`・`ne`・`se`・`sw`（`js/core/ScaleHandleRules.js:97-105`）なので、高さ0の水平な線は左端 `nw`・右端 `ne`、幅0の垂直な線は上端 `nw`・下端 `se`。『右端は `se`』は実コードに合わない。
 * **46-049（46_ItemTreeRules.md:10）**：『使う側』の一覧に `core/CompoundPathRules` が無い → `CompoundPathRules.js` は `ItemTreeRules` から `ITEM_KIND`・`listShapeItems` を import して使う（`js/core/CompoundPathRules.js:5`）。
+* **A1-106（PROJECT_ARCHITECTURE.md:64）**：`DragTracker` の使う側は `InputTracker` と `wiring/ItemListRowDrag` の2つ → `wiring/SidePanelWiring.js:5` も `DragTracker` を import して使う（3つ。`core/DragTracker.js:51` のJSDocも同じく2つと書いており古い）
+* **A1-125（PROJECT_ARCHITECTURE.md:69）**：`ItemRowRules` は `wiring/ItemListWiring` から使う → `core/ListDragRules.js:6` も `ItemRowRules`（`resolveRowIndent`）を import する（81行の記述とも合わない）
+* **A1-135（PROJECT_ARCHITECTURE.md:72）**：`ItemStateRules` の使う側は `VectorModel`・`RemovalRules`・`SoloVisibilityRules`・`ItemRowRules`・`edit/ItemStateEditor`・`io/SpriteSerializer` → `core/CompoundPathRules.js:6` と `wiring/ItemListWiring.js:25` も import する
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
@@ -1778,3 +1803,7 @@
 * （タスク6）A2-621・677・678（`draw(ctx)`の明示設定・塗りの分を足さない理由）の移し先は `DRAW_SOURCE` 定数の JSDoc（文字列の外）にした。書き出す JS の `draw` のコメント（`DRAW_SOURCE` の文字列の中）へ入れるかは、書き出す JS の中身が変わる（`test/io/CodeExporter.test.js` の期待にも関わる）ため設計側の判断。
 * （タスク6）……CodeExporter.js:37 の DRAW_SOURCE の JSDoc は「開発資料（PROJECT_ARCHITECTURE.md 2章「スプライト（書き出し形式）」）の描画要素の表・描き方に揃えること」と資料の章を参照している。資料を書き直すと参照先が無くなるので、資料側の書き直し後にこの文言をソースで直す作業が必要（範囲外のため本調査では変更しない）。main.js:630 の「PROJECT_ARCHITECTURE.md 3章13.」も同様。
 * （タスク6）……`消す:ソース` の根拠にした JSDoc の多くは CodeExporter の DRAW_SOURCE（JS文字列の中の JSDoc）にある。ソースを読む入口としては CodeExporter.js の先頭の責務定義からは見つけにくいので、`消す:ソース` のまま資料から消すと、読む側が DRAW_SOURCE の中の JSDoc に気づけない恐れがある（資料の3章「ソースの引き方」に書くかどうかは設計側で判断）。
+* （タスク2）……本体23行（`index.html`）は先頭の責務定義が無く、`移す:先頭` の移し先は「HTMLの先頭コメントの新設」になる（A1-043・A1-047）。後の作業で `index.html`・`sprite-check.html` の先頭にコメントを足してよいかを設計側で決めること。
+* （タスク2）……寸法の唯一の定義（A1-031）・基準点の名前（A1-231）・`MENU_DEFINITIONS`（A1-232）を `残す:2章` にした。`StatusReadoutRules` の文言（A1-099）は `消す:ソース` のまま。2章に入れる概念の範囲は設計側で最終判断すること。
+* （タスク2）……`core/CompoundPathRenderer.js` の「`node --test` のために `CanvasManager` から分けた」（85行）は、理由だけを `移す:先頭` にした。ソースに該当の記述が無い。
+* （タスク2）……`VertexEditRules.js` の先頭の「削除ボタン」の文言が現状（メニューの「削除」のみ・削除ボタン無し）とずれている可能性がある。相違としては挙げていない。
