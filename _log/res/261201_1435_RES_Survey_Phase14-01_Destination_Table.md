@@ -366,7 +366,7 @@
   * **調査内容**:
     * 共通の手順に従う。
 
-* [ ] タスク35: `14_edit.md` 前半（edit/の責務〜ShapeInserter.js）
+* [x] タスク35: `14_edit.md` 前半（edit/の責務〜ShapeInserter.js）
   * **対象ファイル**:
     * `./_doc/arch/14_edit.md` 1〜48行 :（調査対象）→ 表 `14_edit_a.md`（番号 `14-001` から）
     * 範囲が述べている `js/edit/` のファイル :（先頭・JSDocを閲覧）
@@ -1144,7 +1144,25 @@
 * **推測・所見**: 特になし（`PROJECT_ARCHITECTURE.md:660`（`CanvasPalette` の保存・読み込みの問題の文言）と同じ事実が78行にある可能性を、行番号の確認だけで「ほかの場所」に書いた。中身は読んでいない）。
 
 ### タスク35: `14_edit.md` 前半
-（未実施）
+* **調査内容**: 表のファイル `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/14_edit_a.md`（`./_doc/arch/14_edit.md` 1〜48行。全行が本文。番号 `14-001`〜`14-266`）。項目266件：残す:1章 10／移す:JSDoc 11／移す:先頭 1／消す:経緯 63／消す:ソース 181（残す:冒頭・2章・3章・保留は0）。相違は2件（14-025・14-044）。4行（依存）は文の切れ目ごとに分け、Phase 番号の付く部分は別の `消す:経緯` の行にした。統括の検査スクリプトは `OK`。読んだソース：`js/edit/` の `ShapeExtentReader.js`・`NudgeEditor.js`・`PositionInputRules.js`・`PositionInputEditor.js`・`TransformInputRules.js`・`TransformInputEditor.js`・`ShapeInserter.js`・`ClipboardController.js`・`CanvasFileOperations.js`・`ShapeStyleEditor.js`・`StylePanelRules.js`・`SnapshotAdapter.js` と、`js/edit/` の全ファイルの先頭の責務・import、`js/main.js`・`js/wiring/DisplayWiring.js`・`js/wiring/ItemListWiring.js`・`js/core/VectorModel.js`・`js/core/KeyboardShortcuts.js`・`js/core/VertexTargetRules.js`・`js/core/NudgeTargetRules.js`・`js/shapes/Rect.js`・`test/edit/` の関連テスト。
+* **事実（実コードの記述）**:
+  * 4行の「`edit/` から `core/` を import するのは17個だけ」は実コードと一致する（`js/edit/*.js` の import を数えた）。`edit/` から `shapes/` を import する5つ（`PathJoiner`・`PathCornerEditor`・`PathVertexEditor`・`PathSplitEditor`・`EndpointSnapper`）も一致する。`core/` は `edit/` を import しない（`js/core` に `../edit/` の import が無い）。
+  * ShapeInserter は `main.js:491` の1か所だけが `insertsAtTarget: true` で生成する。`ShapeExtentReader` は `main.js:189` と `wiring/DisplayWiring.js:63` の2か所で生成する。
+  * 3行の `duplicate` は `main.js:1067` で `ensureSelectMode()` を通らず `clipboardController.duplicate()` を呼ぶ。`performPaste` は `ensureSelectMode()` を呼ぶ（`main.js:510-514`）。
+  * 選択集合の不変条件「選択モード・頂点の選択モード以外では空」は `VectorModel.addShapesWithNewIds` のJSDoc（`VectorModel.js:1034`）にある。`ShapeInserter` のクラスJSDocは「選択モード以外では常に空」と書いており、頂点の選択モードを含まない（資料の方が新しい）。
+  * テスト件数は `ShapeInserter.insertTarget.test.js` 17件・`TransformInputRules.test.js` 23件・`TransformInputEditor.test.js` 23件・`ShapeExtentReader.test.js` の `getShapeBounds` 3件で、資料と一致する。`TransformInputEditor.test.js:378-383` は `formatVersion` 5・スプライトのキー5つ・作業データのキー `format`・`shapes`・`version` を確かめている。
+* **判断に迷った点**:
+  * 1・2行（edit/ の責務・「知らないこと（全クラス共通）」）は、フォルダ単位の責務と import の向きなので `残す:1章` にした。2行の「例外：`StylePanelRules`・`ShapeStyleEditor`」は例外のファイル名だけを `残す:1章`、例外の理由（スタイル3つは共通プロパティ）は `ShapeStyleEditor` と `buildStylePanelView` のJSDocにあるので `消す:ソース` にした。
+  * 4行の「`edit/` から `core/` を import する17個」「`shapes/` を import する5つ」「他のクラスは import しない」は、件数と一覧を別の行（14-265・14-266。`消す:ソース`（コード））に分け、14-035・14-069 は「状態を持たない規則の関数だけを import する（例外はファイル名のみ）」の形で `残す:1章` にした。14-018・14-021 も個別の import と注入関数の名前を14-263・14-264に分けた。
+  * 「呼び出し元は〜」「〜が使う」の列挙は、呼び出しコードから読めるので `消す:ソース（コード）` にした（他のタスクの運用に合わせた）。
+  * 7行（契約）の「作成途中の図形は照会に含まれないため対象外」と、8行（置き場所の理由）、16行（呼び出し側の責務：手順2・4・5）、28行の「範囲を0×0にして規則に渡す」、23・35行の「受理の条件は欄ごとに違う。まとめるときは `PositionInputRules` を変える」は、ソースのJSDocに無いので `移す:JSDoc` にした。
+  * 6行の「`core/` の `ThumbnailRenderer` は `io/` を import できないため」は `ShapeExtentReader.getShapeBounds` のJSDoc（「サムネイルの収め方に使う」まで）に理由が無く、`移す:JSDoc` にした。
+  * 47行の「既存のテスト `ClipboardController.test.js`・`.items.test.js` が値を確かめているため」（14-246）は、ソースのJSDocに既定が偽の理由が無いので `移す:JSDoc`（`ShapeInserter` の `#insertsAtTarget`）にした。
+  * 37行の「手計算の固定値」はテストのファイルの先頭に無いので `移す:先頭` にした。
+* **推測・所見**:
+  * 4行の「`ShapeOrderEditor` も例外で `./ShapeOrderRules.js` のみを import する」は、同じ行の後半が `core/GroupTreeRules` などの追加を書いており、前半が古いまま残った記述と思われる（推測）。実コードは5つを import している。
+  * 6行の `ShapeAlignRules` の「全体の範囲を `items` から求める」の根拠は `ShapeAlignRules.js:103` の関数内コメントで、JSDocではない。
+  * 同じ事実が3章にもある（`PROJECT_ARCHITECTURE.md` の3章19.・20.・27. など）。「ほかの場所」には、確かめられた行（589・626・628・629・882・898・1018・1029）だけを書いた。固定タスク51で漏れが無いか確かめるとよい。
 
 ### タスク36: `14_edit.md` 中盤
 （未実施）
@@ -1253,6 +1271,8 @@
 * **12-1121（12_shapes.md:125）**：`readCornerFlags` の使い手を `Path.fromJSON`・`PathJoinRules`・`PathCornerRules`・`PathSegmentKindRules` の4つとする → `PathVertexRules`（`js/shapes/PathVertexRules.js:11`）・`PathSplitRules`（`js/shapes/PathSplitRules.js:5`）も import している（`Path.js:127` の `resolveSegmentControls` も使う）。
 * **13-008（13_palette.md:1）**：「ツールバーのオプションバーのまとまりは`palette/`のUI部品（`OptionBarStyleGroup`・`OptionBarPositionGroup`・`OptionBarAlignGroup`・`OptionBarCornerGroup`。…）」と4つだけ挙げている → `js/palette/` には `OptionBarSizeGroup.js`・`OptionBarTransformGroup.js`・`OptionBarSplitGroup.js` もあり、`js/main.js:632`・`697`・`737`・`791`・`825`・`861`・`937` で7つのまとまりを生成している。
 * **12-046（12_shapes.md:4）**：共通モジュールを import するのは shapes/ の図形クラスのみ → 図形クラス以外の `js/shapes/PathVertexRules.js:16` も `import { cubicBezierPoint } from './ShapeGeometry.js';` で ShapeGeometry を import している（ほかに `js/core/RotationRules.js:7` が `applyAffineTransformToPoint` を import）。正しい事実は各ファイルの import 文にあるので、基準13により行き先は `消す:ソース`（根拠は `js/shapes/PathVertexRules.js`・`js/core/RotationRules.js`・`js/core/ShapeFactory.js` の import 文（コード））。PathVertexRules の import は別行12-349で `消す:ソース`。
+* **14-025（14_edit.md:4）**：`PositionInputEditor` は `core/NudgeTargetRules`・`core/VertexHandleRules` と `edit/PositionInputRules` を import する → 実コードはこの3つに加えて `core/ReferencePointRules`（`DEFAULT_REFERENCE_POINT`・`resolveReferencePointPosition`）も import する（`js/edit/PositionInputEditor.js:6-9`。27行の記述には書いてある）。
+* **14-044（14_edit.md:4）**：`ShapeOrderEditor` は `edit/` 内の `./ShapeOrderRules.js` のみを import する → 実コードは `./ShapeOrderRules.js` に加えて `core/GroupTreeRules`・`core/GroupSelectionRules`・`core/ItemPlaceRules` を import する（`js/edit/ShapeOrderEditor.js:5-8`。同じ行の後半の記述とは合う）。
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
@@ -1383,3 +1403,6 @@
 * （タスク30）保留7件の中身：12-003（1行目「オフセットは渡されない」）と、ファイルの種類分け（2行・7行・16行・22行・33行・39行。shapes/ 内の分類「共通モジュール／図形をまたぐ規則」をどこに残すか）。設計側が決める。
 * （タスク30）`PathJoinRules.js`・`EndpointSnapRules.js`・`VertexSnapRules.js`・`PathCornerRules.js`・`PathSegmentKindRules.js` の「知らないこと」「読むもの」の `移す:先頭` は、先頭の責務定義が3行以内に収まらない場合に `移す:JSDoc` へ振り替える必要がある（ソースへ移す作業で見直す）。
 * （タスク30）12_shapes.md の1〜45行の行き先のうち、本体との重なりの候補：`shapes/` のフォルダ責務（1行目と `PROJECT_ARCHITECTURE.md:379`）、core/→shapes/ の import の例外（3行目・4行目と `PROJECT_ARCHITECTURE.md:385`）、`DEFAULT_STROKE_WIDTH`（`PROJECT_ARCHITECTURE.md:404・405`・`15_io.md:31・32`）、`cubicAxisRange`（`PROJECT_ARCHITECTURE.md:460`・`15_io.md:33`）、`buildLineOrPath`（`PROJECT_ARCHITECTURE.md:406`・`10_ShapeFactory.md:6`）、楕円の4分の1の近似（`PROJECT_ARCHITECTURE.md:411`）。表の「ほかの場所」に書いた（重なりの解決は固定タスク51）。
+* （タスク35）4行の import の向き（14-035・14-069）を `残す:1章` にした。1章の edit/ の例外一覧として持つかは、固定タスクで他のフォルダの扱いと合わせて決めること。
+* （タスク35）`移す:JSDoc` の移し先：`ShapeExtentReader`（クラス：置き場所の理由2件・作成途中の図形の扱い）、`ShapeExtentReader.getShapeBounds`（`ThumbnailRenderer` の理由）、`NudgeEditor`（クラス：呼び出し側の責務）、`PositionInputRules.resolvePositionDelta`（入力の数値の判定3行が `TransformInputRules.parseInputNumber` にもあること。表の 14-161 と 14-209 は同じ事実で、重なりの解決は固定タスク51）、`PositionInputEditor.#resolveTargetAndBounds`（範囲を0×0にする理由）、`ClipboardController.duplicate`（頂点の選択モードでも実行される）。
+* （タスク35）`ShapeInserter` のクラスJSDoc（`ShapeInserter.js:38`）の「選択集合は選択モード以外では常に空」は、`VectorModel.addShapesWithNewIds` のJSDoc（選択モード・頂点の選択モード以外では常に空）より狭い。ソースへ移す作業で `ShapeInserter` を触るときは、どちらを正とするか確かめること。
