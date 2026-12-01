@@ -158,7 +158,7 @@
   * **調査内容**:
     * 共通の手順に従う。エンジン（外部の資料）を参照する記述は、参照してよい外部の資料の約束なら `残す:3章` の候補として判定の基準に照らす。
 
-* [ ] タスク7: 本体2章 ファイル名の規則・キャンバス・保存先・座標・選択状態ほか
+* [x] タスク7: 本体2章 ファイル名の規則・キャンバス・保存先・座標・選択状態ほか
   * **対象ファイル**:
     * `./PROJECT_ARCHITECTURE.md` 504〜541行 :（調査対象）→ 表 `PROJECT_ARCHITECTURE_2_c.md`（番号 `A2-1001` から）
     * 範囲が述べているソース（主に `js/io/`・`js/edit/`・`js/core/VectorModel.js`）:（先頭の責務定義・JSDocを閲覧）
@@ -555,7 +555,23 @@
 （未実施）
 
 ### タスク7: 本体2章 ファイル名の規則・キャンバス・保存先・座標・選択状態ほか
-（未実施）
+* **調査内容**: 表のファイル `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/PROJECT_ARCHITECTURE_2_c.md`。対象は `./PROJECT_ARCHITECTURE.md` の504〜538行（541行は区切り線、539行は空行）。項目は115件（A2-1001〜A2-1115。A2-1113〜1115は過去との比較を分けた経緯の行）。行き先ごとの件数：残す:2章 6／移す:JSDoc 28／消す:経緯 27／消す:ソース 54／保留 0（残す:冒頭・1章・3章、移す:先頭は0件）。相違は0件。表の「場所」に504〜538の全行が出ていることはスクリプトで確かめた。読んだソース：js/io/DocumentFileIO.js、js/io/CanvasStorage.js、js/edit/CanvasLibrary.js（JSDoc）、js/edit/CanvasFileOperations.js（先頭）、js/core/VectorModel.js（先頭・フィールド・選択・折りたたみ・描き込む先・吸い付き・新しく描く図形のスタイル・`#applyState` 周辺の JSDoc）、js/core/GroupSelectionRules.js、js/core/GroupCollapseRules.js、js/core/InsertTargetRules.js、js/core/ViewTransform.js、js/core/TransformInputSettings.js、js/core/ReferencePointRules.js（先頭）、js/core/InputTracker.js（`setMode`・`#rotateDrag`）、js/core/ScaleHandleRules.js（`collectScaleFrame`）、js/edit/ShapeStyleEditor.js・ItemStateEditor.js・ShapeExtentReader.js・SnapshotAdapter.js（先頭・JSDoc）、js/wiring/ItemListWiring.js、js/palette/ItemListPanel.js、js/main.js（539行付近・971行付近）。
+* **事実（実コードの記述）**:
+  * ファイル名の規則：`DocumentFileIO` クラス JSDoc に「拡張子・MIMEタイプ・ファイル名の規則は本クラスが唯一の定義箇所」「作業データファイルは開く・インポートで読み取るだけで本アプリは書き出さない」。`toSpriteModuleFileName` の JSDoc に規則1〜5と往復の条件、`toCanvasName` の JSDoc に末尾の `.ozve.json`・`.json`・`.js` を1回だけ除く規則と例3つ。`CanvasFileOperations` の JSDoc に「拡張子・MIMEタイプ・ファイル名の規則は fileIO が持つ」。
+  * キャンバス記録・保存先：`CanvasStorage.js` に `CanvasRecord` typedef（保存しないものの一覧は履歴・選択集合・ホバー・作成中の図形・選択矩形・ビュー変換・クリップボード・操作モードの8項目だけ）と `STORAGE_CONFIG`（ストア名2つ・IndexedDB を呼ぶ唯一のモジュール）。`CanvasLibrary.js` の JSDoc に id の形式・名前の規則（前後の空白除去・100文字・重複を許す）・名前の変更で `updatedAt` を更新しないこと。オリジン単位・複数タブの整合を述べる記述はソースに無い。
+  * 座標：`ViewTransform` の JSDoc に変換式は本クラスにのみ実装し他ファイルに重複させない旨。
+  * 選択状態：`VectorModel` のクラス JSDoc・各フィールド・`setSelection`・`setSelectionByUser`・`clearSelection`・`setGroupCollapsed`・`onCollapsedChange`・`getInsertTarget`・`setInsertTarget`・`commitDraft`・`replaceAllShapes`・`replaceShape`・`rearrangeItems`・`#applyState` の JSDoc に、持ち主・代入の入口・保存しないこと・経路ごとの候補が書かれている。不変条件・候補・自動で開く図形・描き込む先の決まり方・印・貼り付け/複製の入る場所は、それぞれ `GroupSelectionRules`・`GroupCollapseRules`・`InsertTargetRules` の関数の JSDoc にある。`TransformInputSettings` のクラス JSDoc に保存しない・`VectorModel` に持たせない・キャンバスの切り替え等で触れない旨。`ItemListWiring` のクラス JSDoc と `#anchorId`・`openCanvasId` の変化で起点を捨てる処理（167〜170行）。`SnapshotAdapter` の JSDoc に `document` は `collapsed` を含まず `collapsedGroupIds` を別に持つこと。`InputTracker.setMode` の JSDoc に「選択集合・ホバー状態の無条件クリア」。
+  * 新しく描く図形のスタイル：`NewShapeStyle` typedef（有無と色を分ける理由）・`DEFAULT_NEW_SHAPE_STYLE`・`startDraft`・`replaceDraft`・`updateNewShapeStyle` の JSDoc。
+* **判断に迷った点**:
+  * 508（「キャンバス」の定義）：置き場が `CanvasLibrary` のクラス JSDoc以外に考えにくいため `移す:JSDoc`（A2-1008）。
+  * 504（A2-1001）：判定の基準の追加分2に従い、複数のファイルが関わるため `残す:2章`。515（A2-1016）は `CanvasStorage.js` の中の定数で置き場が1つのため `消す:ソース`。
+  * 530（描き込む先）・532（直前に使った値）・528（基準点・比率の鍵）・518（座標）・519（選択状態）も同じ考えで `残す:2章` とし、中身の細かい決まりは `消す:ソース`／`移す:JSDoc` に分けた。2章に挙げる粒度は設計側で最終判断が要る。
+  * 経緯（Phase 番号・3章への参照）は、行き先に関わらず別行の `消す:経緯` に分けた。1行の中に Phase 番号が複数ある行（514）は、1行にまとめて要旨に列挙した（A2-1015）。
+  * 522・523・530 の長い行は、文の切れ目ごとに分けた。ソースの JSDoc が個別に書いていない経路（`addShape` の「候補は今の値のまま」など）は、`#applyState` の JSDoc の「省いた引数は今の値のまま」で読めるとして `消す:ソース`（A2-1038・A2-1090）にした。
+* **推測・所見**:
+  * 移す:JSDoc の28件は、ソースにまだ無い「理由」「呼び出し元を限る決まり」「保存しないものの追加項目」「当てないものの一覧」が中心。移し先の関数（`setSelectionByUser`・`#applyState`・`replaceShape`・`updateNewShapeStyle`・`startDraft`・`CanvasRecord`・`CanvasStorage` クラス等）の JSDoc は開いて確かめた。
+  * A2-1026・A2-1027（変えられないものも選べる）は、ソース側にまとまった記述が見つからず（`main.js` の反転の JSDoc に一部）、移し先を `VectorModel.setSelection` と `main.js` の関数に分けた。後の作業で移し先をそろえてよい。
+  * 「ほかの場所」は短い語の Grep（-o）で行番号を確かめた範囲に限る。_doc/arch/03_VectorModel.md・54_InsertTargetRules.md・58_GroupSelectionRules.md・15_io.md に同じ事実が重なっていることが多いので、固定タスクでの重なりの解決の対象になる。
 
 ### タスク8: 本体3章 冒頭・1.起動処理〜3.入力監視
 （未実施）
@@ -736,3 +752,5 @@
 
 ### タスクごとの注意点（調査タスクが書いたもの）
 * （タスク1）……4章の表（A4-001〜A4-078の78件すべて）が `保留`。設計側が「分冊（`_doc/arch/`）を書き直し後に残すか」を決めれば、残す場合は一括で `残す:3章`、無くす場合は一括で消す扱いにできる。
+* （タスク7）……2章の持ち主に挙げた6件（A2-1001・1020・1021・1067・1075・1099）は、粒度（例：基準点・比率の鍵や直前に使った値まで2章に挙げるか）を設計側で見直してほしい。
+* （タスク7）……`消す:ソース` の根拠にした JSDoc の多くは `VectorModel.js` にある。後の作業で `VectorModel.js` の JSDoc を書き換える場合は、A2-1031〜A2-1051・A2-1075〜A2-1111 の行が消える前提になっていることに注意する。
