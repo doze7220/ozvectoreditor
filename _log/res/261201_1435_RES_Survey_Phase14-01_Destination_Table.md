@@ -352,7 +352,7 @@
   * **調査内容**:
     * 共通の手順に従う。
 
-* [ ] タスク33: `13_palette.md` 前半（palette/の責務〜OptionBarSplitGroup.js）
+* [x] タスク33: `13_palette.md` 前半（palette/の責務〜OptionBarSplitGroup.js）
   * **対象ファイル**:
     * `./_doc/arch/13_palette.md` 1〜73行 :（調査対象）→ 表 `13_palette_a.md`（番号 `13-001` から）
     * 範囲が述べている `js/palette/` のファイル :（先頭・JSDocを閲覧）
@@ -1104,7 +1104,20 @@
 * **推測・所見**: 特になし。
 
 ### タスク33: `13_palette.md` 前半
-（未実施）
+* **調査内容**: 表のファイルは `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/13_palette_a.md`（番号 13-001〜13-141、覆う行は 1〜73 行）。項目は141件。行き先ごとの件数は、残す:1章 1・残す:3章 7・移す:先頭 2・移す:JSDoc 13・消す:経緯 30・消す:ソース 88（残す:冒頭・残す:2章・保留は0）。保留は0件。相違は1件（13-008）。統括の検査スクリプト（check.mjs）は `OK`、範囲 1〜73 行の全行が「場所」に出ている。読んだソースは `js/palette/` の ToolPalette・DevPanel・OptionBarStyleGroup・ViewToggleGroup・UnitSnapGroup・OptionBarPositionGroup・OptionBarSizeGroup・OptionBarTransformGroup・OptionBarAlignGroup・OptionBarCornerGroup・OptionBarSplitGroup の全文（先頭の責務定義・typedef・クラスと関数の JSDoc）と、SidePanelColumn・CanvasPalette・ItemListPanel・MenuBar の先頭、`js/wiring/` の DisplayWiring（先頭・`syncAll`・`#syncViewToggleGroup`・`#syncUnitSnapGroup`・`#syncFloatWindowVisibility`）・MenuBarWiring・SidePanelWiring・ItemListWiring・ToolIconWiring の先頭、`js/main.js` の各 `new OptionBar…Group(`・`syncZoomDisplay`・`syncCanvasNameDisplay`・`performFlip`・`syncOptionBarCornerGroup`・`syncOptionBarSplitGroup`・DevPanel の注入、`js/core/` の ToolRules（`TOOL_IDS`）・UnitSnapSettings（`UNIT_SNAP_STEPS`）・ReferencePointRules（`REFERENCE_POINT`）・FocusKeyYieldRules、`js/edit/ShapeAlignEditor.js` の `apply`、`index.html` の該当要素。
+* **事実（実コードの記述）**:
+    * 11個のUI部品（ToolPalette・DevPanel・オプションバーの7まとまり・ViewToggleGroup・UnitSnapGroup）は、公開メソッド・コンストラクタの引数・コールバックの契約・「importを持たず〜を参照しない」・二重定義の typedef・`console.warn` による配線の打ち切りまで、先頭の責務定義・クラスの JSDoc・typedef の JSDoc に書いてあるため、該当する項目は `消す:ソース` にした。
+    * ソースに無い部分（`移す`）：`aria-pressed` を付けない理由（ViewToggleGroup・UnitSnapGroup の JSDoc は `.active` のみで表すことしか書かない）、太さの欄・色の欄の書き換えを控える理由（OptionBarStyleGroup の JSDoc は規則だけ）、OptionBarTransformGroup の角度の欄を書き戻す理由、OptionBarSizeGroup の鍵の `Space` の扱い、OptionBarCornerGroup の「名前と中身がずれる」点（今の事実だけ。経緯は 13-117 の `消す:経緯`）と `Enter` のふるまい、OptionBarSplitGroup の「角のまとまりに入れない」理由と「キーを割り当てない」こと、DevPanel の例外を漏らすと結果表示が更新されないこと（`main.js` のコメントに「例外を漏らさないこと（DevPanelは捕捉しない）」はあるが理由は無い）、OptionBarStyleGroup の「選択中：n個」「次に描く図形」の表示を持たないこと・独自のカラーピッカーが無いこと。まとまりの足し方（13-051）は `main.js:628` のコメントと `OptionBarStyleGroup.js:62-63` に一部があるため、要旨をソースに無い部分（`index.html`・`palette/`・`main.js` の3か所に足す手順）だけにして `移す:先頭`（`index.html`）にした。
+    * `index.html` の `<style>`（456行）のコメントに「項目は行（.toolbar-row）の中にまとまり（.toolbar-group）ごとに足す」とあるのみ。
+    * テストの記述7箇所は、「このファイルは DOM に依存するため自動テストを置かない」（原文の要約）を `残す:3章`（ほかの場所 `16_test.md:333`）、「テストプレイで確かめる」の確認状況の記録を `消す:経緯` に分けた。
+* **判断に迷った点**:
+    * 1行目の「独自のカラーピッカーは未実装」「選択中：n個」「次に描く図形の表示は持たない」は、「無い」の記述なので判定の基準の最後の項に従い、担う関数・クラスの JSDoc（`OptionBarStyleGroup`）への `移す:JSDoc` とした。
+    * 23行の「`ViewToggleGroup`と同じ形」は、両クラスの JSDoc の構成が同じことを言うだけなので `消す:ソース`（クラスの JSDoc）にした（比較そのものはソースに書かれていない）。
+    * 59・68・70行の「発注者の決定…責務を広げた」は、経緯（発注者の決定でそうした）を `消す:経緯`、今の事実（名前と中身がずれる・角に入れない）を `移す:JSDoc` に分けた。
+    * 5行の「`PaletteController`の`setEnabled`に当たるものは無い」は、`PaletteController` が `js/` に存在せず旧称なので `消す:経緯` にした。
+* **推測・所見**:
+    * `js/palette/ToolPalette.js` のクラスの JSDoc は、`Tab` で隠す仕組みを「`index.html`のCSSと`main.js`」と書いているが、実際は `wiring/DisplayWiring.js` の `#syncFloatWindowVisibility`（`body` のクラス `float-windows-hidden` の付け外し）である。資料の5行目（`wiring/DisplayWiring`）は正しい。ToolPalette の JSDoc 側の古い記述の可能性がある（推測）。
+    * 17行の「まとまりの足し方」は、複数のファイルに書き足す手順なので、その種類の一覧・表を持つファイル（`index.html` のツールバーのCSSコメント）の先頭へ移す候補とした。移し先を `main.js:628` の「まとまりを足すときは…ブロックを足す」のコメントにする案もある（設計側の判断。表は `index.html` の456行付近のCSSコメントにしてある）。
 
 ### タスク34: `13_palette.md` 後半
 * **調査内容**: 表のファイルは `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/13_palette_b.md`（`./_doc/arch/13_palette.md` の74〜105行。番号 `13-501`〜`13-639`（13-634〜639は監査で足した経緯の行）。項目139件）。行き先ごとの件数：残す:3章 1／移す:先頭 3／移す:JSDoc 18／消す:経緯 36／消す:ソース 81／保留 0（残す:冒頭・1章・2章は0）。相違0件。読んだソース：`js/palette/CanvasPalette.js`・`MenuBar.js`・`ItemListPanel.js`・`SidePanelColumn.js`（先頭・JSDoc・イベントの処理部）、`js/wiring/MenuBarWiring.js`・`SidePanelWiring.js`・`ItemListWiring.js`・`ItemListRowDrag.js`（先頭と該当行）、`js/core/ItemRowRules.js`・`ItemListRules.js`・`SidePanelLayoutRules.js`・`GroupCommandRules.js`・`ItemAttributeRules.js`・`MenuItemRules.js`（該当のexport・typedef）、`index.html`（ツールバー・ステータスバー・右のパネルの列のCSSコメントとDOM）、`js/main.js`、`test/core/` と `test/palette/` のファイルの有無。
@@ -1224,6 +1237,7 @@
 * **12-587（_doc/arch/12_shapes.md:69）**：`edit/StylePanelRules`・`edit/ShapeStyleEditor`（…オプションバーの塗りのON/OFFのボタンと色の欄）が`isFillable()`を外から使っている → `isFillable()`を直接呼ぶのは `js/edit/StylePanelRules.js:137`（`sampleStyleFromShape`）・`:209`（`buildStylePanelView`）だけ。`js/core/CompoundPathRules.js:277`（`resolveStyleTargets`）も `shape.isFillable()` を呼ぶ。`js/edit/ShapeStyleEditor.js` に `isFillable` の呼び出しは無く、`buildStylePanelView` を import して経由するのみ。
 * **12-1076（12_shapes.md:119）**：区間の種類の定数3つの使い手を `PathJoinRules`・`ShapeFactory`・`PathCornerRules`・`PathSegmentKindRules` の4つとする → `PathVertexRules` も3つとも import している（`js/shapes/PathVertexRules.js:5-13`）。
 * **12-1121（12_shapes.md:125）**：`readCornerFlags` の使い手を `Path.fromJSON`・`PathJoinRules`・`PathCornerRules`・`PathSegmentKindRules` の4つとする → `PathVertexRules`（`js/shapes/PathVertexRules.js:11`）・`PathSplitRules`（`js/shapes/PathSplitRules.js:5`）も import している（`Path.js:127` の `resolveSegmentControls` も使う）。
+* **13-008（13_palette.md:1）**：「ツールバーのオプションバーのまとまりは`palette/`のUI部品（`OptionBarStyleGroup`・`OptionBarPositionGroup`・`OptionBarAlignGroup`・`OptionBarCornerGroup`。…）」と4つだけ挙げている → `js/palette/` には `OptionBarSizeGroup.js`・`OptionBarTransformGroup.js`・`OptionBarSplitGroup.js` もあり、`js/main.js:632`・`697`・`737`・`791`・`825`・`861`・`937` で7つのまとまりを生成している。
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
@@ -1348,3 +1362,6 @@
 * （タスク34）`CanvasPalette` の資料（75行）の「作業ファイルの出力は無い」は `移す:先頭` にした。ほかの場所（`PROJECT_ARCHITECTURE.md` 3章の保存の節。660行付近）との重なりは固定タスクで確かめること。
 * （タスク34）74行「ツールバーは頻繁に使う操作（削除・結合・取り消し/やり直し等）を置く場所」（13-501）：`index.html` の `header#toolbar`（976〜）には削除・結合・取り消し・やり直しのボタンは無く、これらは `#menu-bar`（979行）の中のメニュー項目（`js/core/MenuItemRules.js` 117・118・126行の`undo`・`redo`・`delete`）である。ツールバー＝`header#toolbar`（メニューバーを含む）と読めば食い違うとまでは言えないため、相違にせず `移す:先頭` のままにした。書き直すときは「操作はメニューバーの項目」と正しく書くか、文ごと落とすかを設計側で決める。
 * （タスク34）13-526（`ISSUE_MESSAGES`・`FILE_NOTICE_MESSAGES`の唯一の定義箇所）は、文言を表示するのはこのパネルだけで置き場が1つしか考えられないため2章に当たらないとして `消す:ソース` のまま（根拠は両定数のJSDoc「対応表はこのファイルにのみ持つ」）。
+* （タスク33）13_palette.md の `テスト対象外` の7行（29・37・44・51・58・67・73）は、「DOMに依存するため自動テストは無い」を `残す:3章` の行（ほかの場所：`16_test.md:333`）、テストプレイの確認状況を `消す:経緯` の行に分けた。`残す:3章` の7行は同じ事実なので、固定タスク51で重なりを1つにまとめること。
+* （タスク33）17行（まとまりの足し方）の `移す:先頭` の移し先を `index.html`（ツールバーのCSSコメント）にした。`index.html` は先頭の責務定義を持たない（`<style>` のコメントの形）ので、移し先をほかのファイル（`js/main.js` の該当ブロックのコメントなど）にするかは設計側で決めること。
+* （タスク33）`js/palette/ToolPalette.js` のクラスの JSDoc は `Tab` で隠す仕組みを `main.js` としているが、実際は `wiring/DisplayWiring.js` である。移す作業のとき、`ToolPalette` の JSDoc を直す必要がある（13-029 の `消す:ソース` はこの JSDoc ではなく `DisplayWiring.js` `#syncFloatWindowVisibility`（173-177行）と `index.html`（705行）を根拠にし、`ToolPalette` は「関与しない」の部分だけ括弧で添えた）。
