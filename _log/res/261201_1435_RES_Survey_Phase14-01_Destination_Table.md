@@ -436,7 +436,7 @@
   * **調査内容**:
     * 共通の手順に従う。
 
-* [ ] タスク45: `34_PressActionRules.md`〜`41_NudgeTargetRules.md`
+* [x] タスク45: `34_PressActionRules.md`〜`41_NudgeTargetRules.md`
   * **対象ファイル**（各ファイルの全行が調査対象。表はファイルごとに同名で作り、番号は各ファイル `<分冊の番号>-001` から）:
     * `./_doc/arch/34_PressActionRules.md`（全28行）・`35_CursorShapeRules.md`（全8行）・`36_DisplayWiring.md`（全12行）・`37_SpriteFitRules.md`（全8行）・`38_VertexHandleRules.md`（全12行）・`39_ToolIconWiring.md`（全9行）・`40_asset_sprite.md`（全6行）・`41_NudgeTargetRules.md`（全9行）
     * 各分冊と同名の `js/core/`・`js/wiring/` のファイルと、各分冊が述べているファイル :（先頭・JSDocを閲覧）
@@ -1299,7 +1299,31 @@
   * 資料「注意」の「ホバーの強調が残る」は、`InputTracker` のクラスの JSDoc にも無いため `移す:JSDoc` にした。
 
 ### タスク45: `34_PressActionRules.md`〜`41_NudgeTargetRules.md`
-（未実施）
+* **調査内容**: `./_doc/arch/34_PressActionRules.md`〜`41_NudgeTargetRules.md` の8分冊（全行）の全項目の行き先を決めた。表のファイルは `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/` の下に分冊と同名で作成し、統括の検査スクリプトはすべて `OK`。項目の数は合計260件。読んだソース：`js/core/PressActionRules.js`・`CursorShapeRules.js`・`SpriteFitRules.js`・`VertexHandleRules.js`・`NudgeTargetRules.js`・`PointHitRules.js`・`InputTracker.js`（handleMouseDown・handleClick・#updateCursor・#classifyPoint ほか）・`ScaleHandleRules.js`・`RotationRules.js`・`ThumbnailRules.js`・`VertexTargetRules.js`・`ViewFitRules.js`・`HistoryManager.js`・`KeyboardShortcuts.js`、`js/wiring/DisplayWiring.js`・`ToolIconWiring.js`、`js/edit/ShapeExtentReader.js`・`NudgeEditor.js`・`PositionInputEditor.js`、`js/io/SpriteSerializer.js`・`CodeExporter.js`、`js/shapes/Line.js`・`Ellipse.js`、`js/main.js`、`index.html`、`test/core/` の各テストの先頭（`asset/sprite/` は先頭の数行を誤って見たが、行き先の根拠には使わず `保留` にした）。
+  * `34_PressActionRules.md`（全28行。項目54件）：消す:ソース 33・消す:経緯 18・残す:3章 1・移す:先頭 1・移す:JSDoc 1。相違 0件。
+  * `35_CursorShapeRules.md`（全8行。項目47件）：消す:ソース 21・消す:経緯 20・残す:3章 1・移す:JSDoc 4・移す:先頭 1。相違 0件。
+  * `36_DisplayWiring.md`（全12行。項目39件）：消す:ソース 18・消す:経緯 18・残す:1章 3。相違 1件（`36-014`）。
+  * `37_SpriteFitRules.md`（全8行。項目16件）：消す:ソース 8・消す:経緯 3・残す:3章 1・残す:1章 1・移す:JSDoc 2・移す:先頭 1。相違 0件。
+  * `38_VertexHandleRules.md`（全12行。項目40件）：消す:ソース 19・消す:経緯 14・移す:JSDoc 5・移す:先頭 1・残す:3章 1。相違 0件。
+  * `39_ToolIconWiring.md`（全9行。項目19件）：消す:ソース 9・消す:経緯 5・残す:1章 3・移す:JSDoc 2。相違 0件。
+  * `40_asset_sprite.md`（全6行。項目26件）：消す:ソース 6・消す:経緯 10・残す:1章 4・残す:3章 1・保留 5。相違 0件。
+  * `41_NudgeTargetRules.md`（全9行。項目19件）：消す:ソース 10・消す:経緯 7・移す:先頭 1・残す:1章 1。相違 0件。
+* **事実（実コードの記述）**:
+  * 各分冊の「判定の表」「規則の要約」「使う側」は、`PressActionRules.js`・`CursorShapeRules.js`・`VertexHandleRules.js`・`NudgeTargetRules.js`・`InputTracker.js` の JSDoc とコードに同じ内容がある（`消す:ソース`）。選ばれている頂点を Ctrl で押して閾値以内で離すと選択から外れる件は、`InputTracker.handleClick` の JSDoc にある。
+  * `ShapeExtentReader`（`getSelectedBounds`・`getAllBounds`）の対象の絞り込み、`HistoryManager` のまとめの鍵の約束、`RotationRules.resolveRotationCursor`・`ScaleHandleRules.resolveScaleHandleCursor` の「表の唯一の箇所」は、それぞれの JSDoc に書いてある。
+  * `wiring/` から `io/` への import は無く、`asset/` を import するのは `ToolIconWiring.js` だけ（`js/` 全体を grep で確認）。
+  * 現行の書き出し形式の版は `SpriteSerializer.js` の `SPRITE_FORMAT_VERSION = 5`、`checkFormat` は版1〜現行版を受理する。`Line.toDrawElement` は `id` を持たない。
+* **判断に迷った点**:
+  * `40_asset_sprite.md` は `asset/` を読まない範囲のため、次の5件を `保留`（理由は「移し先・相手」の欄）にした：2本の矢印のファイルの中身と色の約束（40-003）、`bezierPath` を含まない（40-011）、生成スクリプト・ビルド手順がリポジトリに無い（40-013。3章に当たるか決められない）、差し替え方（40-026。手で書き換えない部分は40-014で残す:1章、PROJECT_ARCHITECTURE.md:168）、エンジンへは渡さない・連絡票の対象にならない（40-023）。
+  * `40` の「先頭のコメントは `CodeExporter` の固定のヘッダコメントで『責務:』の語を含まない（監査時に誤検知しないこと）」のうち、前半は `消す:ソース`（`CodeExporter.js` の固定ヘッダ）、後半（憲法の責務の記載とは別の形で、違反と誤検知しない約束）は `残す:3章` にした（40-016）。
+  * `36-014`（`DisplayWiring` の import の文）は、資料が「`core/ViewTransform`（`MIN_SCALE`・`MAX_SCALE`）をimport」と書くが、実コードはクラス `ViewTransform` を import して静的メンバーを参照する。コードそのものから読めるため `消す:ソース`、相違の印を付けた。
+  * 各分冊の「置き場所の理由」（node --test で確かめるため・3つの制約を同時に満たす・wiring/ へ切り出した理由）は、ソースに無い部分を `移す:先頭` にした（34-049・35-044・37-012・38-034・41-015）。`36` の置き場所の理由（`wiring/` が DOM の取得と購読の登録だけを持つ）は、フォルダの責務なので `残す:1章`（36-021）。
+  * 「ソースの JSDoc が正本」「頂点として扱う名前の正本は図形の `getVertexHandleNames`」は基準19により `残す:3章`（`PROJECT_ARCHITECTURE.md:9` を相手に付けた）。
+  * テストの記述（件数・内訳・削除の記録・「テスト：なし」・テストプレイの結果）は `消す:経緯`、テストのファイルがあることは `消す:ソース`（テストの先頭の責務）にした。
+* **推測・所見**:
+  * 「ほかの場所」の行番号は `Grep -o` で語の出現行だけを確かめて付けた。重なりの内容の一致は、すべては読んで確かめていない（固定タスク51で突き合わせること）。
+  * `resolveCursorShape` の「(4)の `DRAGGING_HANDLE` → `'move'` は、選択モードでは状態に入る経路が無い」は、`InputTracker.handleMouseDown` の分岐（頂点の選択のモードだけが `DRAGGING_HANDLE` で始める）から読み取った推測を含む。ソースに無い部分として `移す:JSDoc` にした（35-024）。
+  * `PROJECT_ARCHITECTURE.md:385` を `残す:1章` の相手に付けたが、385行目の中身が該当の import の向きを述べているかは、語の出現だけで選んだ（範囲外を読んでいない）。
 
 ### タスク46: `42_ScaleHandleRules.md`〜`47_ItemAttributeRules.md`
 （未実施）
@@ -1454,6 +1478,7 @@
 * **32-020（32_InputModes.md:5）**：`PointHit` の typedef は `InputTracker.js` に残る（ここへ移していない） → `PointHit` の typedef の定義は `js/core/PointHitRules.js:12` にあり、`js/core/InputTracker.js:26` は `@typedef {import('./PointHitRules.js').PointHit} PointHit` の別名を置くだけ。
 * **32-034（32_InputModes.md:8）**：InputModes の値を使うテストの一覧（`test/core/ToolRules.test.js` ほか12ファイル） → 32-016 と同じ。`InputModes.js` を import するテストは35ファイルあり、資料の一覧は一部だけ。
 * **57-005（`57_GroupTreeRules.md:3`）**：「種類で分ける式の唯一の箇所」（`itemIdOf` の1か所だけ） → アイテムのidを種類で分ける同じ式が `itemIdOf` を使わずに2か所ある：`js/core/VectorModel.js:977`（`replaceAllShapes`、`item.kind === ITEM_KIND.GROUP ? item.id : item.shape.id`）・`js/core/ItemAttributeRules.js:136`（`applyItemRename`）。
+* **36-014（36_DisplayWiring.md:5）**：「`core/ViewTransform`（`MIN_SCALE`・`MAX_SCALE`）」を import すると書く → 実コードは `js/wiring/DisplayWiring.js:10` で クラス `ViewTransform` を import し、`js/wiring/DisplayWiring.js:196` で `ViewTransform.MIN_SCALE`・`ViewTransform.MAX_SCALE` を静的メンバーとして参照する（`MIN_SCALE`・`MAX_SCALE` という名前の import は無い。`js/core/ViewTransform.js:22`）。
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
@@ -1621,3 +1646,7 @@
 * （タスク50）69-013・69-015 は `残す:2章` とした（持ち主は `js/core/CompoundPathRules.js` の `isCompoundGroup`・`setCompound`）。本体2章402行の同じ概念との重なりを、固定タスク51で扱う。
 * （タスク50）`移す:先頭` の追記は、69（29・32・34の3件）、70〜75 は各1件。ファイル先頭の責務定義は3行以内なので、書き込みの作業では、追記が3行に収まらないものを `移す:JSDoc` へ振り替える判断が要る。
 * （タスク50）72-036・75-026・70-016 は `残す:3章`（テスト全体の約束：描画・配線はテストを置かない）。本体の938行にも同じ約束がある。
+* （タスク45）`40_asset_sprite.md` は `asset/` を読まない範囲のため、40-003・40-011・40-013・40-023・40-026 の5件を `保留` にした。うち 40-013（生成スクリプト・ビルド手順は無い）・40-026（差し替え方）は、3章（プロジェクト全体の約束）に当たるかを設計側で決めること。40-023（エンジンへは渡さない・連絡票の対象にならない）は、書き出し形式の版の連絡の約束（`PROJECT_ARCHITECTURE.md` の書き出し形式の節）と一緒に決めること。
+* （タスク45）`34-022`・`35-010`・`37-004`・`38-037` は「正本は〜」の約束で `残す:3章` にした。3章に何をどの粒度で書くか（`PROJECT_ARCHITECTURE.md:9` との重なり）は固定タスク51で突き合わせること。
+* （タスク45）`36-015`・`36-017`・`36-021`・`37-013`・`39-009`・`39-011`・`39-013`・`40-001`・`40-014`・`40-019`・`40-022`・`41-017` は `残す:1章`（wiring/・asset/ の import の向き、wiring/ のフォルダの責務、`main.js → edit → io → core → shapes` の下向き）。いずれも「ほかの場所」に `PROJECT_ARCHITECTURE.md:385` を付けたので、重なりの解決のとき本体の1章の行と突き合わせること。
+* （タスク45）カーソルの形（`resolveCursorShape`）・外枠のハンドルのカーソルの向き・回転のカーソルの絵と向きは、それぞれ持ち主が1つに決まっているため 2章（責務の持ち主）の候補にせず `消す:ソース` にした（基準2）。設計側が2章に挙げたいときは、35-018・35-019を見直すこと。
