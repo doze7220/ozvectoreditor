@@ -292,7 +292,7 @@
   * **調査内容**:
     * 共通の手順に従う。
 
-* [ ] タスク26: `04_CanvasManager.md`・`05_ViewTransform.md`・`07_KeyboardShortcuts.md`
+* [x] タスク26: `04_CanvasManager.md`・`05_ViewTransform.md`・`07_KeyboardShortcuts.md`
   * **対象ファイル**:
     * `./_doc/arch/04_CanvasManager.md` 全9行 :（調査対象）→ 表 `04_CanvasManager.md`（番号 `04-001` から）
     * `./_doc/arch/05_ViewTransform.md` 全4行 :（調査対象）→ 表 `05_ViewTransform.md`（番号 `05-001` から）
@@ -991,7 +991,28 @@
 （相違は5章の 03-107 を参照）
 
 ### タスク26: `04_CanvasManager.md`・`05_ViewTransform.md`・`07_KeyboardShortcuts.md`
-（未実施）
+* **調査内容**:
+  * 表のファイル（`./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/` の下）：
+    * `04_CanvasManager.md`（`./_doc/arch/04_CanvasManager.md` 1〜9行。項目71件）：消す:ソース 45・消す:経緯 21・残す:3章 1・移す:JSDoc 4（`04-051` `drawCompoundPath`、`04-057` `COLOR_SCHEMES`、`04-065` `#getVisibleWorldBounds`、`04-066` `COLOR_SCHEMES`）。相違 2件。
+    * `05_ViewTransform.md`（`./_doc/arch/05_ViewTransform.md` 1〜4行。項目9件）：消す:ソース 8・残す:2章 1（`05-002` 変換式の持ち主 `ViewTransform`）。相違 0件。
+    * `07_KeyboardShortcuts.md`（`./_doc/arch/07_KeyboardShortcuts.md` 1〜26行。項目184件）：消す:ソース 109・消す:経緯 67・移す:JSDoc 4（`07-027` `SHORTCUT_BINDINGS`、`07-135`・`07-149` `findCancelableDragBinding`、`07-184` `#handleKeyDown`）・移す:先頭 1（`07-183` `test/core/KeyboardShortcuts.keydown.test.js`）・残す:3章 3（`07-002`・`07-103`・`07-172`）。相違 4件。
+  * 合計：項目264件。検査スクリプト（check.mjs）は3表とも `OK`。
+  * 読んだソース：`js/core/CanvasManager.js`・`js/core/ViewTransform.js`・`js/core/KeyboardShortcuts.js`（全文）、`js/core/CompoundPathRules.js`（`buildDrawUnits`）・`js/core/CompoundPathRenderer.js`・`js/core/GridSpacingRules.js`・`js/core/AltKeyGuard.js`・`js/core/DragTracker.js`・`js/core/InputTracker.js`（`isScalingSelection`・`deleteLastLinePointOrSelection`）・`js/core/InputModes.js`・`js/core/MenuItemRules.js`・`js/wiring/DisplayWiring.js`（`#fitViewToShapes`）・`js/wiring/MenuBarWiring.js`・`js/wiring/ItemListWiring.js`（`cancelRowDrag`）・`js/edit/CanvasLibrary.js`・`js/edit/CanvasFileOperations.js`・`js/main.js`（`renderCurrentState`・`resizeAndRenderViews`・`resetViewToCenter`・`shortcutActions`・`performGroupCommand`・`performShapeOrder`）・`index.html`（`#editor-canvas` のCSSコメント）・`test/core/KeyboardShortcuts*.test.js`・`test/core/CompoundPathRenderer.test.js`・`test/core/ViewTransform.setView.test.js`。
+* **事実（実コードの記述）**:
+  * `CanvasManager` の JSDoc（`render` の `state.*`・描画順、`#drawVertexHandles`・`#drawScaleFrame`・`#drawSnapIndicator`・`#drawGrid`・`#getVisibleWorldBounds`・`resize`、`COLOR_SCHEMES`）に、04 の現在形の中身のほとんどが書かれている。
+  * `ViewTransform` の JSDoc に05の契約（クランプ・通知・`setView` の検査）がすべて書かれている。変換式を1か所にする決まりはクラスの JSDoc にあり、2章の持ち主の候補とした。
+  * `KeyboardShortcuts.js` の `SHORTCUT_BINDINGS` の JSDoc・`ShortcutActions` の typedef・`#handleKeyDown`・`#findBinding`・`findCancelableDragBinding` の JSDoc に、07 の現在形の中身のほとんどが書かれている。
+  * メニュー項目にも重なり順の4操作がある（`js/core/MenuItemRules.js:144-147`）。
+* **判断に迷った点**:
+  * `07-002`・`07-172`（「〜の JSDoc を正とする」）：ソースの引き方の約束なので `残す:3章`（基準19。`PROJECT_ARCHITECTURE.md:9`）にした。
+  * `04-056`（背景の色は配色の組が唯一の定義箇所）：2章の候補になりうるが、`index.html` のCSSコメントと `COLOR_SCHEMES` の JSDoc に同じことがあり、置き場が1つに決まるので `消す:ソース` にした。
+  * `05-002`（変換式は `ViewTransform` にのみ実装）：どのファイルにも書けてしまう概念で、1か所に置かないと壊れるので `残す:2章` にした。
+  * `04-050`・`07-103`：テスト全体の置き方（描画はテストを置かない、`node --test` はファイルごとに別プロセス）として `残す:3章` にした。
+  * `07-147`・`07-070`・`07-109`：「テストが無く／確かめておらず、テストプレイで確かめる」は確認の状況の記録（基準18）として `消す:経緯` にした。
+  * `07-108` は反転のキー（テスト先頭コメントにある）を `消す:ソース`、行のドラッグ中のキー（先頭コメントに無い）を `07-183` として `移す:先頭` に分けた。`07-140` は blur の中断（`DragTracker.js` 先頭）を `消す:ソース`、「ドラッグを始めた時点でフォーカスが色の欄に残っている場合」（ソースに無い）を `07-184` として `移す:JSDoc` に分けた。
+* **推測・所見**:
+  * 経緯（Phase番号・足した・変えていない・件数）が各行に混ざっていたため、`07` は `消す:経緯` が65件と多い。
+  * 07の15行・21行・12行の「テストで確かめていない」の記述は、`test/core/KeyboardShortcuts.keydown.test.js` の `it` から読み取れる範囲（反転のキーと、一覧の行のドラッグ中のキー・`Esc`）と食い違う部分を相違とした。矢印キー・色の欄の受理判定のテストが無いことは、`it` の名前を grep して確かめた範囲の事実で、全 `it` の本文までは読んでいない。
 
 ### タスク27: `06_InputTracker.md` 前半
 * **調査内容**: 表のファイルは `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/06_InputTracker_a.md`（番号 06-001〜06-340、覆う行は `./_doc/arch/06_InputTracker.md` の 1〜43 行）。項目は340件。行き先ごとの件数は、残す:冒頭 0・残す:1章 0・残す:2章 1・残す:3章 1・移す:先頭 1・移す:JSDoc 12・消す:経緯 92・消す:ソース 233・保留 0。相違は2件（06-032・06-091）。1〜43行の空行・囲み線を除く全行の番号が「場所」に出ていることを、検査スクリプト（check.mjs）で確かめ、OK が出た。読んだソースは、`js/core/InputTracker.js` の全体（先頭の責務定義・各 typedef・全メソッドと非公開メソッドの JSDoc・コード）、`js/core/InputModes.js`、`js/core/FocusKeyYieldRules.js`、`js/core/PointHitRules.js`（`findHandleHit`・`classifyPointHit` の JSDoc）、`js/core/VertexDragRules.js`、`js/core/CursorShapeRules.js`・`PressActionRules.js`・`VertexHandleRules.js`・`RotationRules.js`・`ScaleHandleRules.js`・`ToolRules.js`・`KeyboardShortcuts.js`・`AltKeyGuard.js` の先頭と該当部分、`js/core/VectorModel.js`（先頭・`setSelectedVertices`・`replaceShapesKeepingIds`・`clearSelection` の JSDoc）、`js/core/CanvasManager.js`（ハンドル描画順の記述）、`js/main.js`（`finishLineDrawing`・`selectShapeTool`・`startEyedropper`・`isCancelableDrag`・`cancel` の呼び出し箇所）。1行を、原文の語句（10〜20字）で場所を示して中身ごと・経緯ごとに分けた（経緯は別の行 92 件）。
@@ -1131,6 +1152,12 @@
 * **A3-6113（PROJECT_ARCHITECTURE.md:1103）**：「`KeyboardShortcuts.menu.test.js`が突き合わせて確かめる」 → 表示するキーと対応表を突き合わせるのは `test/core/MenuItemRules.test.js:219`（`describe('MENU_DEFINITIONS 表示するキーと対応表の突き合わせ')`）。`test/core/KeyboardShortcuts.menu.test.js` は第2引数 `menuKeyGate` による開いている間のキーの扱い（手順2b）を検証する（先頭の責務定義）。`js/core/KeyboardShortcuts.js:160` のJSDocも「テスト（MenuItemRules.test.js）で突き合わせる」と書いている。
 * **06-032（06_InputTracker.md:4）**：「`OperationMode`のimport元は`KeyboardShortcuts`・`core/ToolRules`・`core/CursorShapeRules`・`core/NudgeTargetRules`・`core/VertexHandleRules`・`wiring/ToolIconWiring`・`main.js`」と、7か所だけを挙げている → 実コードの `OperationMode` の import 元は、この7か所と `InputTracker.js` 自身に加えて `js/core/GroupCommandRules.js:5`・`js/core/ItemListRules.js:5`・`js/core/ScaleHandleRules.js:5`・`js/core/VertexEditRules.js:5` がある（`grep -rn "import.*OperationMode" js/` で確かめた）。値の定義は `js/core/InputModes.js:44`。
 * **06-091（06_InputTracker.md:8）**：「`deleteLastLinePointOrSelection()`は`Backspace`/`Delete`の実体。線を引いている途中なら`removeLastLinePoint()`、でなければ従来の`deleteSelection()`」 → 実コードは `return this.removeLastLinePoint() || this.deleteSelectionOrVertices();`（`js/core/InputTracker.js:891-893`）。線を引いている途中でなければ `deleteSelectionOrVertices()`（頂点の選択のモードでは選んだ点の削除、ほかは `deleteSelection()`）へ進む。JSDoc（`js/core/InputTracker.js:885-889`）は正しい。
+* **04-061（04_CanvasManager.md:8）**：`resize()` を呼ぶのは「図形の一覧のパネルの出し入れでキャンバスの領域の右端が変わるときの `displayState.onChange`」 → 実際は左のツールバーと右のパネルの列の出し入れ（`Tab`）で領域の左端・右端が変わるときの `displayState.onChange`（`js/main.js:289-290`・`js/main.js:364`）。
+* **04-069（04_CanvasManager.md:9）**：初期表示の原点はキャンバス要素全体（定規の分と、一覧のパネルが出ている間はその幅の分だけ狭まった領域）の中央 → 実際は上端の2行・定規・ステータスバーと、左のツールバー・右のパネルの列（出ているとき）を除いた領域の中心（`js/main.js:323-331` `resetViewToCenter`）。
+* **07-026（07_KeyboardShortcuts.md:4）**：重なり順を変える手段は、このキーと一覧の行のドラッグ → メニュー項目「最前面へ」「最背面へ」ほかの4操作もある（`js/core/MenuItemRules.js:144-147`）。
+* **07-111（07_KeyboardShortcuts.md:15）**：修飾キー付きの `Esc` を `#handleKeyDown` を通して確かめる自動テストは無い → `test/core/KeyboardShortcuts.keydown.test.js:188` の `it('行のドラッグ中のEscは、修飾キーなし・Shift・Alt・Ctrlのどれでもcancelを1回呼び…')` が確かめている。
+* **07-148（07_KeyboardShortcuts.md:21）**：`#handleKeyDown` を通した修飾キー付きの `Esc` は今はテストが無い → 同上（`test/core/KeyboardShortcuts.keydown.test.js:188`）。
+* **07-152（07_KeyboardShortcuts.md:22）**：メニュー項目の右に出すキーの表記を `test/core/KeyboardShortcuts.menu.test.js` が対応表と突き合わせる → 突き合わせるのは `test/core/MenuItemRules.test.js`（先頭に「表示するキーと対応表の突き合わせは、偽のdocumentを置いたKeyboardShortcutsのkeydownで行い」とある。`js/core/KeyboardShortcuts.js` の `SHORTCUT_BINDINGS` の JSDoc も `MenuItemRules.test.js` と書く）。`KeyboardShortcuts.menu.test.js` は `menuKeyGate`（手順2b）を検証する。
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
@@ -1232,3 +1259,7 @@
 * （タスク27）06-145（`残す:2章`）は設計側の判断が要る。2章に挙げる概念の粒度（頂点の選択・選択集合・ホバーなどの状態の持ち主を1行にまとめるか）を、タスク28（`06_InputTracker.md` 後半の `hasCtrlModifier`）の判定と合わせて決めること。
 * （タスク27）資料の `InputTracker` の項は、各行が経緯（Phase番号・「変えていない」「従来どおり」「今のまま」「〜に切り出した」）と今の中身が混在しており、`消す:経緯` が 92 件と多い。後の作業で `移す` が 13 件（`移す:JSDoc` 12・`移す:先頭` 1）あり、いずれも移し先は `js/core/InputTracker.js`（10件）・`js/core/InputModes.js` の `InputState`（2件）・`js/core/FocusKeyYieldRules.js` の先頭（1件）に限られる。
 * （タスク27）`消す:ソース` の移し先に `js/main.js` を3件挙げた（`selectModeTool`・`selectShapeTool`・`startEyedropper` の呼び出し（コード）、`startEyedropper` の JSDoc、`cancel` の呼び出し（コード））。`main.js` 側の JSDoc を後で書き直す場合は、これらの記述が残ることを確かめること。
+* （タスク26）`07-183`（行のドラッグ中のキーも自動テストで確かめている）は `test/core/KeyboardShortcuts.keydown.test.js` の先頭コメントへ移す行。そのテストの先頭コメントは今「反転のキー」の検証だけを述べているので、書き直す必要がある。
+* （タスク26）`04-051` は `drawCompoundPath` の JSDoc へ移す行。`evenodd` の穴・アンチエイリアスの見た目はテストプレイで確かめる範囲、という記述は `js/core/CompoundPathRenderer.js` に無い。
+* （タスク26）`07-027` は、重なり順の4つの action に分ける理由（`core/` が `edit/` の `ShapeOrderOperation` を知らない）を `SHORTCUT_BINDINGS` のコメントへ移す行。反転の2つの理由は同じコメントにすでにあり、`07-093` が `07_KeyboardShortcuts.md:4` を「ほかの場所」に持つので、重なり解決のときに2行を組にして扱う。
+* （タスク26）`05-002`（変換式は `ViewTransform` にのみ実装）は本体 `PROJECT_ARCHITECTURE.md:782` と同じ事実。本体側が `残す:2章` なら重なりは本体の行を残す側にする。
