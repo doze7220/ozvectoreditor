@@ -186,7 +186,7 @@
   * **調査内容**:
     * 共通の手順に従う。
 
-* [ ] タスク11: 本体3章 12.端点への吸い付きと描き足し・13.オプションバー
+* [x] タスク11: 本体3章 12.端点への吸い付きと描き足し・13.オプションバー
   * **対象ファイル**:
     * `./PROJECT_ARCHITECTURE.md` 706〜757行 :（調査対象）→ 表 `PROJECT_ARCHITECTURE_3_d.md`（番号 `A3-1501` から）
     * 範囲が述べているソース :（先頭の責務定義・JSDocを閲覧）
@@ -695,7 +695,26 @@
   * 673行の相違のほか、666「Phase 11-03・11-04b」のように行内に Phase 番号が複数あるものは1行にまとめた。
 
 ### タスク11: 本体3章 12.端点への吸い付きと描き足し・13.オプションバー
-（未実施）
+* **調査内容**: 表のファイルは `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/PROJECT_ARCHITECTURE_3_d.md`（番号 A3-1501〜A3-1717。706〜756行、739・757行は空行で載せない。項目 217 件）。行き先ごとの件数：残す:冒頭 0／残す:1章 0／残す:2章 2／残す:3章 0／移す:先頭 2／移す:JSDoc 22／消す:経緯 65／消す:ソース 121／保留 5。相違は 2 件（A3-1675・A3-1706）。1行の中の経緯（Phase番号・決定の日付・「今までどおり」「変えていない」・REQ参照・予定）は別の `消す:経緯` の行に分けた。読んだソース：`js/edit/EndpointSnapper.js`（全文）、`js/shapes/EndpointSnapRules.js`（全文）、`js/shapes/VertexSnapRules.js`（全文）、`js/shapes/PathJoinRules.js`（先頭・`lineEndpointOf`・`endpointVertexIndexOf`・`classifyJoin`・`buildClosedPath`・`canCloseByMergingEnds`・`planDrawnLineJoin`・作成途中の線の関数・`planEndpointDragJoin`）、`js/core/VertexDragRules.js`（全文）、`js/core/InputTracker.js`（先頭・フィールド・`#showSnap`・`#resetSnapState`・`handleMouseMove`・`handleClick`・`handleWheel`・`#applyLeftDragUpdate`・`#onLeftDragEnd`・`setShapeType`・`#abortOngoingOperation`・`#finishLeftDrag`・`#beginPan`・`getScreenCoordinate` の JSDoc とコード）、`js/core/CanvasManager.js`（吸い付きの表示の定数・`render`・`#drawSnapIndicator`）、`js/core/VectorModel.js`（先頭・`setSnapPoint`・`clearSnapPoint`・`isSnapPointVertex`・`updateNewShapeStyle`・`commitDraft`・`replaceShape`・`replaceAllShapes`・`DEFAULT_NEW_SHAPE_STYLE`）、`js/core/CompoundPathRules.js`（`resolveStyleTargets`）、`js/palette/OptionBarStyleGroup.js`（全文）・`js/palette/OptionBarCornerGroup.js`（先頭）、`js/edit/ShapeStyleEditor.js`（全文）、`js/edit/StylePanelRules.js`（全文）、`js/edit/StyleEyedropper.js`（先頭・`pickFrom`）、`js/edit/CanvasFileOperations.js`（`prepareInsert` の手順）、`js/core/UnitSnapRules.js`（先頭）、`js/main.js`（`// 7.7.` の配線・`syncOptionBarStyleGroup`・`renderCurrentState`・`shortcutActions` の `resetColors`）、`index.html`（`:root` の寸法・ツールバーのマークアップ・CSS コメント）。
+* **事実（実コードの記述）**:
+  * 吸い付き（12.）の中身の大部分は `EndpointSnapper.js` の先頭・クラスJSDoc・各メソッドのJSDoc（処理順・通知の回数・前提）、`EndpointSnapRules.js`・`VertexSnapRules.js`・`PathJoinRules.js` の各関数のJSDoc、`InputTracker.js` の先頭・各メソッドのJSDocにすでにある（`消す:ソース`）。`#toUsableSnap` は「結合として扱わない唯一の関門」と JSDoc にある。
+  * `isVertexSnapDrawEndShapeType` の JSDoc に矩形だけ真の理由（外接する四角の角に当たる）と「発注者の決定 2026-11-27」がある。
+  * `PathJoinRules.js` の `chainOf` の JSDoc に「つながってできた点はなめらかな点」の唯一の箇所とある。`buildClosedPath` の JSDoc は弧1本を頂点3つとして閉じ、頂点2つのパスは `null` とある。
+  * `index.html` の CSS コメントに「ツールバーの各行の幅の見積もり（1280px幅）」（1行目約481px・2行目約1111px）、行の呼び名（1行目＝メニューバーの行、2行目＝オプションバーの行）、`.tool-btn[aria-pressed="mixed"]` の破線の枠、`.option-color-frame[data-color-note]` の斜線の覆い、`:root` の寸法の唯一の定義の説明がある。位置のまとまり（`#option-position-group`）に `px` の `span` は無く、大きさのまとまりに `px` が1つある。
+  * `ShapeStyleEditor.js` のクラスJSDocに、反映先（選択中で変えられる図形を `resolveStyleTargets` で読み替えたもの）、`isDragging()` を見ない理由、ピッカー操作中の記録の方式、`getPanelView()` が純粋な照会でないことがある。`applyStyle` の JSDoc に「既存の変更メソッドを続けて呼ばない」・直前に使った値への写し方・検証をしないことがある。`#finishPreview` の JSDoc に `getShapes()`（全部）で見ることがある。
+  * `ShapeStyleEditor.js` に `#selectedShapes` は無い（反映先は `#styleTargets()`）。`VectorModel.updateNewShapeStyle` を呼ぶのは `ShapeStyleEditor.js` だけ（`js/` 配下を検索）。
+  * `main.js` の `// 7.7.` のコメントに「まとまりを足すときはブロックを足す」「`isDragging()` を見ない理由は資料に記載」、`shortcutActions` の `resetColors` に「操作モードは切り替えず、どの状態でも働く」とある。`syncOptionBarStyleGroup()` は起動時にも1回呼ばれる（`js/main.js:1217`）。
+  * `index.html` に `#option-split-group`（`js/palette/OptionBarSplitGroup.js`・`js/main.js` の `// 7.17.`）がある。
+* **判断に迷った点**:
+  * 706行の「以下で単に「吸い付き」…」と729行の「…＝17.で、混ぜない。」は、資料の中の用語の約束で、冒頭の記載基準にも2章・3章にも当たるか決められず `保留`（A3-1506・A3-1717。729行の用語の定義の部分 A3-1572 は、端点・頂点の定義が `EndpointSnapper.js`・`VertexSnapRules.js` の先頭にあるので `消す:ソース`）。
+  * 724行の「自動で閉じる」が何を指すかが資料だけでは決められず、担う関数を特定できないので `保留`（A3-1557）。
+  * 737行(d)のアンチエイリアスで境目に薄い線が見える既知の制約は、持ち主の候補が塗りの描画側と座標を合わせる側に分かれ `保留`（A3-1601）。
+  * 745行の「読み込み中もこちら」は、`ShapeStyleEditor.js`・`OptionBarStyleGroup.js` に根拠の記述が見つからず `保留`（A3-1629）。
+  * 751行の「直前に使った値を更新するのは `ShapeStyleEditor` だけ」と753行の「`--toolbar-height` が唯一の定義」は、2章の定義（どこにでも書けてしまうが1か所に置かないと壊れる概念）に当たると判断して `残す:2章`（A3-1668・A3-1690）。置き場が1つしか考えられないという見方もありうる。
+  * 733・735・736行など一部しか書かれていない JSDoc と、全部書かれている JSDoc の境目は、各 JSDoc を開いて読み、足りない部分（理由・場面の列挙・取り消しで戻れなくなる点など）がある行だけを `移す:JSDoc` にした。
+* **推測・所見**:
+  * 資料の12.・13.の中身はほとんどがソースの JSDoc・CSS コメントにあり、残る意味のある中身は、ソースに無い理由・制約の記述（`移す:JSDoc` 22件・`移す:先頭` 2件）と、2章の2件、保留5件である。
+  * 12.の `**発注者の決定**` 配下の箇条は、日付・Phase番号を除くと今のふるまいの説明で、ほとんどソースにある（推測：Phase 12-03 で JSDoc にも同じ内容を足したため）。
 
 ### タスク12: 本体3章 14.重なり順の変更〜16.選択と移動の操作
 * **調査内容**:
@@ -881,6 +900,8 @@
 * **A1-1257（PROJECT_ARCHITECTURE.md:378「`edit/`の編集操作は`VectorModel`の照会」）**：「表示・ロックの規則を知らない」 → `js/edit/ItemStateEditor.js:5` が `../core/ItemStateRules.js`、`:6` が `../core/SoloVisibilityRules.js` をimportしている（同ファイル先頭の責務定義も「判定・計算は`core/`の規則に従う」）。ほかの `edit/` のファイルは両者をimportしない（`js/edit/` を検索して確認）。
 * **A3-1225（PROJECT_ARCHITECTURE.md:673）**：`source` の無い JS を開く・インポートすると、見えていた図形だけが「自動の名前・表示あり・ロックなし・フォルダなし」で入る → 複合パス（`compoundPath` の要素）は複合パスのフォルダとして読まれるため、フォルダが入る場合がある（`js/io/FileContentReader.js:34`・`:89-92`、`js/io/DrawElementReader.js:273` `toCompoundPathShapeData`）。正しい部分（見えていた図形だけ・隠した図形・名前・フォルダ・ロックは戻らない）は A3-1102・A3-1224、食い違う部分は A3-1225 に分け、いずれも実コードの事実（`FileContentReader` のクラスJSDoc「■ 規則」）に合わせて `消す:ソース` にした。
 * **A3-2139（PROJECT_ARCHITECTURE.md:782）**：再描画は viewTransform.onChange・cursorTracker.onChange・ウィンドウリサイズの renderRulers() のみ → 実コードでは js/main.js:364 の displayState.onChange(resizeAndRenderViews) → resizeAndRenderViews（:293-297）→ renderRulers() の経路と、起動時の直接呼び出し（:1203-1205）もある（:222 のコメント「4経路」）。正しい事実は renderRulers の JSDoc（:271）にある。
+* **A3-1675（PROJECT_ARCHITECTURE.md:752）**：「現在は「スタイル」・「位置」・「整列・分布」・「大きさ」・「変形」・「角」…」とまとまりを列挙し、分割のまとまりを挙げていない（753行には「分割」がある） → 実際には分割のまとまり `#option-split-group` があり（`index.html:1037`）、`js/palette/OptionBarSplitGroup.js` と `js/main.js:914` の `// 7.17. オプションバー（分割のまとまり）配線` が対応する
+* **A3-1706（PROJECT_ARCHITECTURE.md:755）**：「`ShapeStyleEditor`の`#selectedShapes`＝`getEditableSelectedShapes()`」だけに当てる → `#selectedShapes` は実コードに無く、反映先は `#styleTargets()`（`js/edit/ShapeStyleEditor.js:310`。`getEditableSelectedShapes()` を `resolveStyleTargets` で読み替えた結果）
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
@@ -923,3 +944,7 @@
 * （タスク12）763・764 の「重なり順の並びの正本（`getShapes` の並び）」を `移す:JSDoc` `VectorModel.getShapes` にした。これを2章（責務の持ち主）に残す候補とするかは設計側で決めてほしい。固定タスク51でほかの行（本体の別の行・分冊で同じ事実を述べる行）と重なりを解決するときに、行き先が食い違う可能性がある。
 * （タスク12）`移す:JSDoc` の移し先は、そのファイルの現在のJSDocを読んで決めたが、`InputTracker` のクラスのJSDocは長く、803・804 の `Ctrl`／`Shift`／`Alt` に関する行の一部は、すでに書かれているのを見落としている可能性がある。ソースへ移す作業をする担当は、移す前に該当のJSDocを改めて読み、すでにあれば移さないこと。
 * （タスク12）`移す:JSDoc` の行のうち、移し先に非公開の関数・フィールド（`DisplayWiring.#syncFloatWindowVisibility`・`InputTracker.#duplicateOnMove`・`#applyScaleUpdate`・`#applyRotateUpdate`・`VectorModel.#pruneSelectedVertices` など）を挙げたものがある。名前は現在のコードに実在する。
+* （タスク11）保留5件（A3-1506・A3-1557・A3-1601・A3-1629・A3-1717）は設計側の判断が要る。うち A3-1506・A3-1717 は資料内の用語の約束で、新しい資料の冒頭に残すか消すかを決める。A3-1557 は「自動で閉じる」の意味の確認が要る。
+* （タスク11）A3-1668（直前に使った値の更新元）と A3-1690（`--toolbar-height` の唯一の定義）は `残す:2章` にした。2章の項目に採るかは固定タスクで他の2章の候補と合わせて確認する。
+* （タスク11）固定タスク51（重なりの解決）：12.の `**発注者の決定**` 配下と13.の「表示の規則」「発注者の決定」には、同じ事実が2行にまたがって書かれている（例：743行の斜線の覆い・placeholder と751行、745行の「塗りは塗れる形だけ」と751行、749行の太さと751行）。「ほかの場所」に相手を書いたが、どちらも `消す:ソース` のため残す側は無い。また吸い付くだけの用語の説明は706行・729行・736行にもまたがる。
+* （タスク11）`移す:JSDoc` の移し先の `#drawEndSnap`・`#dragSnap`・`#resetSnapState`・`#finishPreview`・`#setEnabled`・`#beginMoveSelection` は非公開のメンバーである。移すときは各メンバーの既存の JSDoc に追記する。
