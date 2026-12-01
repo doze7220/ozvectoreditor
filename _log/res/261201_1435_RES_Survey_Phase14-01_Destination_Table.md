@@ -137,7 +137,7 @@
     * 共通の手順に従う。構成図の1行ごとに1項目とする。`test/` 配下のテストファイル名だけの行は、1行ずつ載せる。`asset/` の行は表に載せるが、`asset/` 配下のファイルは読まない（関係しない範囲）。
     * 375行（「存在しないもの」。約2万バイトの1行）は、太字の小見出し・文の切れ目ごとに中身を見て分ける。「〜は無い」「〜しない」の記述は判定の基準の最後の項に従う。
 
-* [ ] タスク4: 本体1章 フォルダ分割の方針・依存方向
+* [x] タスク4: 本体1章 フォルダ分割の方針・依存方向
   * **対象ファイル**:
     * `./PROJECT_ARCHITECTURE.md` 376〜388行 :（調査対象）→ 表 `PROJECT_ARCHITECTURE_1_c.md`（番号 `A1-1001` から）
     * 範囲が述べているソース :（行き先の確認のため閲覧）
@@ -572,7 +572,30 @@
     * 経緯の行が73件あるのは、構成図の説明の末尾に「Phase NN…で足した」が続く形が多いため。
 
 ### タスク4: 本体1章 フォルダ分割の方針・依存方向
-（未実施）
+* **調査内容**: 表のファイル `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/PROJECT_ARCHITECTURE_1_c.md`（番号 A1-1001〜A1-1258）。覆う範囲は `./PROJECT_ARCHITECTURE.md` の376〜388行（内容の行は377〜385行。376・386・388行は空行、387行は区切り線）。項目の数は258。行き先ごとの件数：残す:冒頭 0／残す:1章 45／残す:2章 3／残す:3章 1／移す:先頭 18／移す:JSDoc 3／消す:経緯 62／消す:ソース 121／保留 5。相違は4件（A1-1017・A1-1240・A1-1255・A1-1257）。「移し先・相手」は、移す・消す:ソース・残す:2章の145行すべてでファイルのパスと名前をバッククォートで囲んだ。読んだソース：`js/core/` の責務定義（ScaleHandleRules・RotationRules・ReferencePointRules・DisplayState・UnitSnapSettings・TransformInputSettings・CanvasCursorTracker・AltKeyGuard・InputModes・FocusKeyYieldRules・PressActionRules・CursorShapeRules・VertexDragRules・VertexHandleRules・ItemTreeRules・ItemAttributeRules・GroupTreeRules・ItemPlaceRules・ItemStateRules・GroupSelectionRules・GroupCollapseRules・InsertTargetRules・RemovalRules・SoloVisibilityRules・GroupCommandRules・ItemRowRules・ItemListRules・ListSelectionRules・ListScrollRules・ListDragRules・ThumbnailRules・ThumbnailRenderer・CompoundPathRules・CompoundPathRenderer・SidePanelLayoutRules・MenuBarRules・MenuItemRules・DragTracker・VertexTargetRules・NudgeTargetRules・VectorModel の `rearrangeItems`・`getVisibleShapes` ほか、InputTracker の `InputAssist`）、`js/shapes/`（ShapeGeometry・ShapeDataValidation・Path・PathJoinRules・EndpointSnapRules・VertexSnapRules・PathCornerRules・PathSegmentKindRules・PathVertexRules・PathSplitRules）、`js/io/` 全7ファイル、`js/check/` 全3ファイル、`js/palette/`（ItemListPanel・SidePanelColumn・MenuBar・CanvasPalette・ToolPalette）、`js/edit/`（責務定義：CanvasLibrary・CanvasFileOperations・SnapshotAdapter・ShapeInserter・ShapeExtentReader・ShapeOrderRules・ShapeOrderEditor・PathCornerEditor・PathVertexEditor・PathSplitEditor・NudgeEditor・CompoundPathEditor・ShapeStyleEditor・StyleEyedropper・ClipboardController・ItemStateEditor・ItemRenameEditor・GroupEditor・PositionInputEditor・PositionInputRules・TransformInputEditor・TransformInputRules・PathJoiner・EndpointSnapper・ShapeAlignEditor・ShapeAlignRules）、`js/wiring/` 全6ファイル、`js/main.js`（import・`// 4.` のコメント・注入箇所）。`js/core/・shapes/・io/・edit/・wiring/・check/・palette/` 全ファイルのimport文を機械的に集計して385行の依存方向と突き合わせた。
+* **事実（実コードの記述）**:
+  * 各ファイルの責務（core/ のフォルダ・一覧の規則、shapes/ の各規則、io/ 全7、palette/ の主要部品、edit/ の各手順、wiring/ 全6）は、それぞれ先頭の責務定義に書いてある（`消す:ソース` の根拠）。
+  * `shapes/ShapeGeometry.js` 先頭と `applyAffineTransformToPoint` のJSDocに「変形の式の唯一の箇所」。`shapes/Path.js` `resolveSegmentControls` のJSDocに「区間の種類による制御点の分岐の唯一の箇所」。`shapes/PathJoinRules.js` の `isJoinableLine`・`isDrawnLineShape`・`segmentKindsOf`・`segmentSpecsOf`・`chainSourceOf`・`lineEndpointOf`・`endpointVertexIndexOf`、`shapes/PathVertexRules.js` の `outlineSourceOf`・`outlineVertexIndexOf`・`selectedSegmentIndexesOf`、`shapes/PathSplitRules.js` の `buildPieces`、`shapes/VertexSnapRules.js` のJSDocに、それぞれ379行の記述と同じことが書いてある。
+  * `core/VectorModel.js` `rearrangeItems` のJSDocに「入れ子を新しい形へ動かす唯一の公開操作」。`core/ItemStateRules.js` 先頭に「上のフォルダから受け継ぐ計算と「変えられるか」の判定はここだけ」。`core/GroupTreeRules.js` に `itemIdOf`（種類で分ける唯一の箇所）。
+  * `core/ItemRowRules.js`・`ItemListRules.js` ほか各規則の先頭にimport先が書いてあり、385行の段（ItemTreeRules → GroupTreeRules → …）と一致した。
+  * import集計の結果：edit/ のうち core/ をimportするのは17ファイル、shapes/ をimportするのは PathJoiner・EndpointSnapper・PathCornerEditor・PathVertexEditor・PathSplitEditor の5ファイル。io/ のcore/へのimportは DocumentSerializer（ShapeFactory・ItemTreeRules・ItemAttributeRules）と SpriteSerializer（ItemTreeRules・ItemStateRules・CompoundPathRules）のみ。core/ が io/・edit/・palette/・wiring/・asset/ をimportするものは無い。core/ から shapes/ へのimport文は `core/ShapeFactory`（5図形クラス）と `core/RotationRules`（ShapeGeometry）のみ。palette/ と asset/sprite/ は静的importを持たない。wiring/ 内のimportは `ItemListWiring → ItemListRowDrag` の1件。check/ は `SpriteSerializer` と check/ 内のみ。`js/` の他のフォルダは `wiring/`・`check/` をimportしない。
+  * `js/wiring/SidePanelWiring.js` の `#dragTracker` のJSDocに「`main.js` から注入せず自分で生成する・ほかのドラッグとセッションを共有しない」。`js/wiring/MenuBarWiring.js` のJSDocに「持つのは開いているメニューのidだけ。保存しない・履歴に入れない」。
+  * `js/main.js` の `// 4.` のコメントに、`ShapeExtentReader` を `// 4.` で生成し他のブロックが同じインスタンスを使うことが書いてある。`js/wiring/DisplayWiring.js:63` に別のインスタンスの生成がある。
+  * `js/palette/CanvasPalette.js` のJSDocに `isManageLocked` の注入（`core/MenuItemRules.isCanvasManageLocked` を渡す）と、`#canvas-list-panel` が書いてある。
+  * `shapes/` のクラスは `extends` を持たない（継承なし）。
+* **判断に迷った点**:
+  * 資料のあちこちにある「3章N.」「4章」「`_doc/arch/`」への案内は、同じ文の中身と同じ行き先の行に含め、独立の行にしなかった。独立した文になっているもの（378行「各ファイルの使う側は1章の構成図…」、385行「各ファイルのimportの詳細は`_doc/arch/`…」）は、書き直し後の資料で分冊を残すかで決まるため `保留` にした。
+  * 378行「用語は「スナップ」…」（用語の使い分け）は、プロジェクト全体の約束だが3章に置くか各ファイルの先頭の定義で足りるか決められず `保留`。
+  * 378行「`edit/`の編集操作は`VectorModel`の照会で対象を絞るだけで、表示・ロックの規則を知らない」は、前半（照会で絞る）は `VectorModel` の `getEditableShapes`・`getEditableSelectedShapes`・`getEditableSelectedIds` のJSDocにあるので A1-1052 を `消す:ソース` にし、後半（表示・ロックの規則を知らない）は実コードと食い違う（`edit/ItemStateEditor.js:5-6` が `core/ItemStateRules.js`・`core/SoloVisibilityRules.js` をimportする）ので A1-1257 に分けて `保留`（守る側が多数のファイルにまたがり、1章に置くか決められない）にした。
+  * 378行「`CanvasCursorTracker`・`AltKeyGuard`はDOMの購読」は、`AltKeyGuard` の分（InputTracker・KeyboardShortcutsへ入れない）は `js/core/AltKeyGuard.js` のJSDocにあるので A1-1258 に分けて `消す:ソース`、ソースに無い `CanvasCursorTracker` の分だけを A1-1025（`移す:先頭`）に残した。
+  * 383行・385行の「`MenuBarWiring`はほかのwiring/をimportせず、インスタンスも受けない」は、A1-1255 の要旨から偽の前半「wiring/どうしのimportは無い」を外し、この真の部分だけを `移す:先頭` にした（A1-1188 と同じ内容で、「ほかの場所」に書いた）。偽の前半は正しい事実の行 A1-1242 と5章で足りる。
+  * 379行「ツールバー自体を配線するクラスは無い」は、担うはずのファイルが無いので `保留`。
+  * 378行・382行・383行・385行の「Phase NN で足した」などは、1つの文に今の中身と混ざっているので、`消す:経緯` の行を別に起こした（同じ行番号と原文の語句で場所を示した）。同じ段落内に同じ種類のPhase記号が続く箇所は、記号ごとに行を分けた。
+  * 379行の `ShapeGeometry` の「形の決め方の式（制御点）の唯一の箇所」は、先頭の責務定義に「形の決め方（制御点）」はあるが「唯一」が無いので `移す:JSDoc`（`computeSmoothSegmentControls`）にした。
+  * 378行の `ReferencePointRules` の「置く理由」は、後半（edit/・palette/・main.js・CanvasManager・InputTracker の事情）がフォルダの方針と重なるが、ReferencePointRules を core/ に置く理由の文なので `移す:先頭` にした。
+* **推測・所見**:
+  * （推測）385行の「JSDocの`import()`型参照は…2か所だけ」の「2か所」は、2ファイルのことと読んだ。実コードでは `import('../shapes/ShapeGeometry.js')` が `core/ScaleHandleRules.js:317` に1つ、`core/RotationRules.js:211` と `:236` に2つ、合計3つある。ファイル数を指すなら相違ではないが、記述どおり「2か所」を数えるなら3か所なので、相違として5章に挙げた。
+  * 同じ事実が378行・382行・383行・385行に重なって出てくる（edit/ → shapes/ の5ファイル、wiring/ の `DragTracker` の例外2ファイル、`io/` は `edit/` を import しない、`core/` 内の複合パスのimport、`MenuBarWiring` のimportなど）。「ほかの場所」の欄に行番号を書いた。`残す:1章` の組と `消す:ソース（コード）` の組が混ざるものは、後の重なりの解決で `保留` になる可能性がある。
 
 ### タスク5: 本体2章 図形・アイテム・図形データ
 * **調査内容**:
@@ -789,6 +812,10 @@
 * **A1-858（PROJECT_ARCHITECTURE.md:375）**：「曲線に」で点の数を変えることは無い → 「曲線に」は直線の区間の中点に点を足す。`js/edit/PathCornerEditor.js:102`（`switchSegmentsToCurve` の JSDoc「選んでいる点の両端の区間を曲線にする（直線の区間の中点に点を足す）」）、`js/shapes/PathSegmentKindRules.js:19`（`SegmentKindSwitch.TO_CURVE` の JSDoc）、`js/shapes/PathSegmentKindRules.js:126`（`buildCurvedPath`：変わる区間は「足した点（両端の中点）」を入れる）
 * **A1-963（PROJECT_ARCHITECTURE.md:375）**：「直線に」で点の数を変えることは無い → パスでは点を足さない・消さない（`js/shapes/PathSegmentKindRules.js:174` `buildStraightenedPath`）が、今の曲線の「直線に」は制御点を捨てて始点と終点の直線にする（点が3つから2つになる。`js/shapes/PathSegmentKindRules.js:189` `buildLineFromCurve`、対応は `[0, null, 1]`）
 * **A2-030（PROJECT_ARCHITECTURE.md:394「作業データの版は4（Phase 11-01で3→4。…）、書き出し形式の版は4（下記）」）**：作業データの版は4、書き出し形式の版は4 → 実際はどちらも5（`js/io/DocumentSerializer.js:21` `CURRENT_DOCUMENT_VERSION = 5`、`js/io/SpriteSerializer.js:25` `SPRITE_FORMAT_VERSION = 5`）。同じ本体の408・409・411・413行は「今は5」と書いている。
+* **A1-1017（PROJECT_ARCHITECTURE.md:378「置く理由：規則は操作モード」）**：`ReferencePointRules` を core/ に置く理由として「規則は操作モード（`InputModes` の `OperationMode`）と図形種別（`ShapeFactory` の `SHAPE_TYPES`）の知識を要し」と書いてある → `ReferencePointRules` は `./ScaleHandleRules.js` だけをimportし、`InputModes`・`ShapeFactory` のimportも `OperationMode`・`SHAPE_TYPES` の参照も持たない（`js/core/ReferencePointRules.js:5`。先頭の責務定義も「DOM・図形・VectorModelを知らない」）。操作モードの知識は `ScaleHandleRules` が `InputModes` をimportする形で間接に持つだけ。
+* **A1-1240（PROJECT_ARCHITECTURE.md:385「JSDocの`import()`型参照は、`core/ScaleHandleRules`」）**：JSDocの `import()` 型参照は `core/ScaleHandleRules`・`core/RotationRules` が `shapes/ShapeGeometry` の `AffineTransform` を参照する「2か所だけ」 → `import('../shapes/ShapeGeometry.js').AffineTransform` は3つある（`js/core/ScaleHandleRules.js:317`、`js/core/RotationRules.js:211`・`:236`）。ファイルは2つ。
+* **A1-1255（PROJECT_ARCHITECTURE.md:385「`wiring/`どうしのimportは無い（`MenuBarWiring`は」）**：「`wiring/`どうしのimportは無い」 → `js/wiring/ItemListWiring.js:33` が `./ItemListRowDrag.js` をimportしている（同じ385行の前半と383行は「`wiring/`内のimportは`ItemListWiring → ItemListRowDrag`の1件だけ」と書く）。`MenuBarWiring` がほかの `wiring/` をimportしない点は実コードと合う（行の要旨には、この合う部分だけを書いた）。
+* **A1-1257（PROJECT_ARCHITECTURE.md:378「`edit/`の編集操作は`VectorModel`の照会」）**：「表示・ロックの規則を知らない」 → `js/edit/ItemStateEditor.js:5` が `../core/ItemStateRules.js`、`:6` が `../core/SoloVisibilityRules.js` をimportしている（同ファイル先頭の責務定義も「判定・計算は`core/`の規則に従う」）。ほかの `edit/` のファイルは両者をimportしない（`js/edit/` を検索して確認）。
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
@@ -811,3 +838,7 @@
 * （タスク5）……2章（責務の持ち主）の候補を10件に絞ったが、判断の幅がある。特に A2-053（`VectorModel`の`#items`）・A2-088（`setItemStates`）・A2-095（`rearrangeItems`）・A2-104（id の採番）は、`VectorModel`がすでにクラスJSDocで持ち主と書いているため、2章に載せずに `消す:ソース` にする案もある。設計側で2章の粒度を決めてほしい。
 * （タスク5）……401行の`deleteShapes`の呼び出し元の記述（A2-102）は不完全（相違ではない）。後の作業で`VectorModel.deleteShapes`のJSDocへ呼び出し元を移すときは、`PathSplitEditor`も含めること。
 * （タスク5）……394行・408行・409行・411行・413行などの「今は5」と394行の「版は4」が、本体の中で食い違っている。ほかのタスクが同じ版の記述を持つ場合は、実コードの5に合わせること。
+* （タスク4）……378行「各ファイルの使う側は1章の構成図…」と385行「各ファイルのimportの詳細は`_doc/arch/`…」は案内文で、書き直し後に分冊を残すかで行き先が決まる（`保留`）。
+* （タスク4）……378行の用語の使い分け（スナップ／結合する吸い付き／吸い付くだけ）は、3章に置くか各ファイルの先頭に任せるか、設計側で決める必要がある（`保留`）。
+* （タスク4）……「edit/ → shapes/ の5ファイル」「wiring/ の `DragTracker` を生成する2ファイル」「`io/` は `edit/` を import しない」などは、378行・379行・382行・383行・385行で重なっている。重なりの解決では、`残す:1章` の行（385行側）と、各ファイル先頭へ移す／ソースで消す行が混ざる組が出るので、組ごとの判断が要る。
+* （タスク4）……385行の `core/` 内のimportの組の一覧・`io/`・`edit/` のimportの一覧は `消す:ソース（コード）` にした。書き直し後の1章の「import してよい向き」だけが残り、個々のimport一覧は残らない前提である。
