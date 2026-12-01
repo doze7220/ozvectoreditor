@@ -172,7 +172,7 @@
   * **調査内容**:
     * 共通の手順に従う。565行（キーボード操作。約10KB）・554行（当たり分類。約4KB）は太字の小見出し・文の切れ目で分ける。
 
-* [ ] タスク9: 本体3章 4.座標系〜7.コピー・貼り付け・複製
+* [x] タスク9: 本体3章 4.座標系〜7.コピー・貼り付け・複製
   * **対象ファイル**:
     * `./PROJECT_ARCHITECTURE.md` 567〜631行 :（調査対象）→ 表 `PROJECT_ARCHITECTURE_3_b.md`（番号 `A3-501` から）
     * 範囲が述べているソース :（先頭の責務定義・JSDocを閲覧）
@@ -668,7 +668,10 @@
 * **推測・所見**: 543行の同期のonChange登録の列挙（`main.js` の登録・`DisplayWiring` の登録）は、コードを読めば分かるため `消す:ソース（コード）` にした。ただし、「登録先は〜だけで、キャンバスは再描画しない」という「ほかへ登録しない」ことは、登録の並びから読めるだけで、JSDocには書いていない。後の作業で、この列挙を `renderCurrentState` のJSDocへ足すかは設計側で決めてよい。
 
 ### タスク9: 本体3章 4.座標系〜7.コピー・貼り付け・複製
-（未実施）
+* **調査内容**: 本体3章 4.座標系〜7.コピー・貼り付け・複製（`./PROJECT_ARCHITECTURE.md` 567〜631行）の行き先の表を `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/PROJECT_ARCHITECTURE_3_b.md` に作った（番号 `A3-501`〜`A3-650` と追加行 `A3-651`〜`A3-656`、項目数156）。行き先ごとの件数：`残す:2章` 2、`移す:JSDoc` 17、`消す:経緯` 43、`消す:ソース` 92、`保留` 2（`残す:1章`・`残す:3章`・`移す:先頭`は0）。相違は0件。範囲の空行を除く全行（567〜631）が「場所」に出ていることをスクリプトで確かめた（漏れ0）。読んだソース：`js/core/ViewTransform.js`・`js/core/HistoryManager.js`・`js/core/InputTracker.js`（座標取得・削除・ドラッグの確定・JSDoc）・`js/core/VectorModel.js`（`addShapesWithNewIds`・`replaceAllShapes`・`clearSelection`・`setSelection`・`commitDraft`・`replaceShape`・`rearrangeItems`・`#applyState`・`#resolveReveal`）・`js/core/RemovalRules.js`・`js/core/InsertTargetRules.js`・`js/core/GroupCollapseRules.js`・`js/core/GroupTreeRules.js`・`js/core/GroupSelectionRules.js`・`js/io/DocumentSerializer.js`・`js/main.js`（履歴・貼り付け・`?dev`の復元・`ensureSelectMode`）・`js/edit/` の `SnapshotAdapter`・`ClipboardController`・`ShapeInserter`・`GroupEditor`・`NudgeEditor`・`PathJoiner`・`PathCornerEditor`・`PathVertexEditor`・`PathSplitEditor`・`ShapeOrderEditor`・`ShapeAlignEditor`・`ShapeStyleEditor`・`ItemStateEditor`・`ItemRenameEditor`・`TransformInputEditor`・`CompoundPathEditor`・`EndpointSnapper`、`js/wiring/DisplayWiring.js`、`index.html`（`:root`・`#editor-canvas`・`.ruler` のコメント）。
+* **事実（実コードの記述）**: 567〜631行の記録の操作の項目（580〜602）は、多くが各エディタの JSDoc に `beginEdit` → 変更 → `commitEdit` の並び・鍵なし・何も起きないときは `beginEdit` も呼ばない旨まで書いてあり、`消す:ソース` にした。まとめの鍵（604〜608）は `HistoryManager.commitEdit` の JSDoc とコードに全部ある。`ClipboardController` のクラスJSDoc に、クリップボードの保持・段数・自分のコピーの見分けが書いてある。
+* **判断に迷った点**: (1) 見出しだけの行（570「5.」、579「記録する操作と時点」）は新しい資料のどの章にも当たらず `保留`（A3-512・A3-541）。(2) 576の「見えない行の印」は `hiddenMark` と `restore` のJSDocにあり `消す:ソース`（A3-533）。626の開く条件・空のフォルダだけの貼り付け・印は `addShapesWithNewIds` (5)・`hiddenMark` にあり `消す:ソース`（A3-654・A3-655）、「描く・行のドラッグ・作るボタンでは開かない」は、閉じたフォルダを開くのが `#applyState` の `revealIds` だけで、行のドラッグ・作るボタン（`rearrangeItems`）はJSDocに「折りたたみは入れたアイテムの値のまま保ち」とあるが、描く（`commitDraft`）はJSDocに無いため、描く部分だけを `commitDraft` へ `移す:JSDoc`（A3-639）。(3) 631の隠した・ロックしたフォルダへ貼り付けた図形が隠れる・ロックされる動きはJSDocに無く `addShapesWithNewIds` へ `移す:JSDoc`（A3-650）。(4) 座標系の「画面の領域の寸法」（567）は `index.html` の `:root` が唯一の定義箇所と明記しているため `残す:2章`（A3-503）。履歴の「記録の規則」（577。`beginEdit`/`commitEdit` で挟み、`model.onChange` ごとの記録はしない）は `HistoryManager` を持ち主にする `残す:2章`（A3-536）とした。この2件は2章に挙げるかを設計側で確かめてよい。(4b) 631（貼り付けで入ったフォルダ）は前半 `消す:ソース`（A3-631）・後半 `移す:JSDoc`（A3-651）に分け、経緯の語句は A3-652 に分けた。578の「記録しない操作（折りたたみ・選択・ホバー等）は変わらない」は、経緯「変わらない」を A3-653（`消す:経緯`）、今の事実「折りたたみ・選択・ホバーなどは記録しない」を A3-656 に分け、603（A3-588）と同じく `HistoryManager` のクラスJSDocへ `移す:JSDoc` とした（折りたたみ・選択は `js/main.js` のコメントにあるがホバーは無いため）。(5) 「記録しない操作」の一覧（603）は、`HistoryManager` のクラスJSDoc に無い（記録の方式は書いてあるが、記録しない操作の一覧は無い）ため `移す:JSDoc`。
+* **推測・所見**: 事実：上記の対応は JSDoc・コードを読んで確かめた。事実：`keepsCollapsed: true` を渡すのは `SnapshotAdapter.js:97`・`ItemListWiring.js:151,361` だけで、描く（`commitDraft`、`js/core/VectorModel.js:771`）・行のドラッグ（`rearrangeItems`、`:1226`）は `setSelection` を通らず、`#applyState`（`:1331`）へ `revealIds` を渡さないため開かない。
 
 ### タスク10: 本体3章 8.キャンバス管理〜11.結合
 （未実施）
@@ -867,3 +870,8 @@
 * （タスク8）549行の「読み込み中の扱い」の一連の記述（図形一式を変える操作を足すときは読み込み中の扱いが要る、など）は `js/edit/CanvasLibrary.js` のクラスJSDocへ `移す:JSDoc` にした（同じ移し先の行が4件ある）。書き足す作業では、1つの段落にまとめて足す。
 * （タスク8）565行（キーボード操作）の `消す:ソース` の行の根拠は、ほぼ `js/core/KeyboardShortcuts.js` の `SHORTCUT_BINDINGS`・`#handleKeyDown`・`ShortcutActions` のJSDocである。このJSDocを後の作業で消さない・縮めないこと（資料の記述を消す根拠になっている）。
 * （タスク8）「ほかの場所」に書いた `_doc/arch/` の行番号（06_InputTracker.md・07_KeyboardShortcuts.md・18_PointHitRules.md・27_SelectionRules.md・28_MoveDirectionRules.md・29_AltKeyGuard.md・66_VertexEditRules.md・14_edit.md・01_index_html.md・02_main.md）は、同じ語が出る行を示しただけである。全タスクの後の重なりの解決では、行の中身が同じ事実か確かめてから `消す:重なる` を付けること。
+* （タスク9）A3-512・A3-541 は見出しだけの行で `保留`。ほかの見出しだけの行（タスク2で A2-001 を `保留` にした扱い）と同じ扱いに設計側でそろえる。
+* （タスク9）A3-639（折りたたんだフォルダが開かない場面）と A3-650（隠した・ロックしたフォルダへ貼り付けた図形が隠れる・ロックされる）の移し先は `commitDraft`・`addShapesWithNewIds` とした。A3-639 は、開く・開かないが `#applyState` の `revealIds` を渡すかどうかで各操作に散っているため、描く部分だけを `commitDraft` に置いた。開かない場面の一覧を1か所に置くなら `#applyState` のJSDocも候補になる。設計側で持ち主を確かめてよい。
+* （タスク9）A3-503（画面の領域の寸法。持ち主 `index.html` `:root`）と A3-536（編集操作の記録は `beginEdit`/`commitEdit` で挟む。持ち主 `HistoryManager`）は `残す:2章` の候補。2章に載せるかは設計側の判断。
+* （タスク9）重なりの結び付け：まとめの鍵（604〜608）は 08_HistoryManager.md:12・13・14_edit.md:10・12 と、`performUndo`（609）は 565・925・02_main.md:13 と、貼り付け系（625・626）は 530・1040・1054・14_edit.md:118〜122 と重なる。固定タスク51で行き先を合わせる際、これらの組は `消す:ソース` と `移す` が混ざり得るので注意。
+* （タスク9）「ほかの場所」に挙げたのは Grep で語の出現を確かめた行だけで、内容の同一性までは読んでいない（範囲外の行を読まない決まりのため）。
