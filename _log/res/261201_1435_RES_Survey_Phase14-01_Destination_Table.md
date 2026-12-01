@@ -380,7 +380,7 @@
   * **調査内容**:
     * 共通の手順に従う。
 
-* [ ] タスク37: `14_edit.md` 後半（ClipboardController.js〜ItemStateEditor.js）
+* [x] タスク37: `14_edit.md` 後半（ClipboardController.js〜ItemStateEditor.js）
   * **対象ファイル**:
     * `./_doc/arch/14_edit.md` 118〜176行 :（調査対象）→ 表 `14_edit_c.md`（番号 `14-1001` から）
     * 範囲が述べている `js/edit/` のファイル :（先頭・JSDocを閲覧）
@@ -1168,7 +1168,20 @@
 （未実施）
 
 ### タスク37: `14_edit.md` 後半
-（未実施）
+* **調査内容**: 表のファイル `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/14_edit_c.md`（`./_doc/arch/14_edit.md` の118〜176行。番号 14-1001〜14-1154。項目154件）。行き先ごとの件数：消す:ソース 74／消す:経緯 50／移す:JSDoc 26／残す:3章 4／保留 0（移す:先頭・残す:冒頭・残す:1章・残す:2章は0）。相違0件。検査スクリプト `OK`。
+  * 読んだソース：`js/edit/` の ClipboardController・StyleEyedropper・SnapshotAdapter・CanvasLibrary・CanvasFileOperations・GroupEditor・ItemRenameEditor・CompoundPathEditor・ItemStateEditor（先頭の責務定義・クラスJSDoc・メソッドJSDocと、要旨に関わるコード）。`js/main.js`（注入箇所の確認）、`js/io/SpriteSerializer.js`・`js/io/DocumentSerializer.js`・`js/core/VectorModel.js` の該当語の確認。テスト（`test/edit/` の13ファイル）は先頭の責務定義のみ。
+* **事実（実コードの記述）**:
+  * 各クラスのクラスJSDocに、責務・依存の制約（import・model の使う関数）・前提（呼び出し側の責務）・手順（ClipboardController の段数の規則・自分のコピーの見分け、CanvasLibrary の切り替え処理・自動保存・`#isSwitching`、CanvasFileOperations の受理条件・判定の表・通知・busy の合成）が書いてある。各メソッドのJSDocに戻り値・何もしない条件が書いてある。
+  * ソースに無かったもの（`移す:JSDoc`にした）：各クラスの「使う側・呼び出し元」（ClipboardController・StyleEyedropper・GroupEditor・ItemRenameEditor・CompoundPathEditor・ItemStateEditor）、`cut` が削除の前に `serialize` する理由、`copy`/`duplicate` が隠れている・ロックされているものも写せること、`Alt`＋ドラッグの入る場所を `resolveDuplicatePlace` で求める理由、貼り付けの判定が「選ばれているか」を見ないこと、複製を別クラスに分けない理由、`restore` で選択が空のときの描き込む先の決まり方、CanvasLibrary を分割しない理由、起動時に全記録を一度読み出す注意、`CanvasFileOperations` に作業ファイルの出力が無いこと、インポートが `place`・`asUnits` を使わないこと、`removeSelection` 後の描き込む先の付け替え、`toggle`・`toggleVisible`/`toggleLocked` が取り消しで戻る理由と触れないもの、`ItemRenameEditor` が選択の変更を記録しないこと、`CompoundPathEditor` の受理判定の担い手。
+  * `source` の扱い（14-1091）は `js/io/SpriteSerializer.js` が `source` を入れる事実、`js/core/VectorModel.js` の `rearrangeItems` の JSDoc に新しいフォルダ名「フォルダ n」の決定が書いてあることを根拠にした。
+* **判断に迷った点**:
+  * 14-1083（142行「判定・通知・手順を変えたらテストも直す」）：テスト全体の約束のため `残す:3章`（ほかの場所 `15_io.md:8・30`）。
+  * 各「使う側・呼び出し元」の行（14-1009・1040・1109・1120・1132・1143）：ソースの JSDoc には書かれておらず、置き場は担うクラスのJSDocしか考えられないため `移す:JSDoc`にした。呼び出し元の一覧は grep で分かる情報でもあるため、後で `消す` に寄せるかは設計側の判断。
+  * テストの行（14-1035 ほか）：テストの検証内容はテストの先頭の責務定義に同じことが書いてあるため `消す:ソース`、件数・Phase の記録は `消す:経緯` に分けた。
+  * 14-1075（140行の「**注意**：」の見出しだけの行）：置き場は中身（14-1077）と同じ `CanvasLibrary.start` とした。
+  * 「規則はクラスJSDoc」「細則の正本はクラスJSDoc」「詳細の正本はクラスJSDoc」（14-1003・1063・1080）：判定の基準19に従い `残す:3章`（「ほかの場所」は、本体の該当行の番号が確かめられず空）。
+  * 監査の指摘で直した点：144行・137行の経緯を `消す:経緯` に分けた（14-1146〜1150）。14-1131・1129・1142・1137 の一部（`ItemStateEditor` と同じ形のクラス・ロック中を知らない・図形種別を知らない・`forgetSolo` を呼ぶ側）は JSDoc に無いため `移す:JSDoc` に分けた（14-1151〜1154）。14-1011・1016・1028・1055・1121 は、テストの題名・`RemovalRules.splitUnit`・`InsertTargetRules.resolvePastePlace`・`VectorModel.setGroupCollapsed` のJSDoc／コードに同じことがあったため `消す:ソース` のまま根拠を足した。
+* **推測・所見**: 特になし。
 
 ### タスク38: `15_io.md`
 （未実施）
@@ -1406,3 +1419,5 @@
 * （タスク35）4行の import の向き（14-035・14-069）を `残す:1章` にした。1章の edit/ の例外一覧として持つかは、固定タスクで他のフォルダの扱いと合わせて決めること。
 * （タスク35）`移す:JSDoc` の移し先：`ShapeExtentReader`（クラス：置き場所の理由2件・作成途中の図形の扱い）、`ShapeExtentReader.getShapeBounds`（`ThumbnailRenderer` の理由）、`NudgeEditor`（クラス：呼び出し側の責務）、`PositionInputRules.resolvePositionDelta`（入力の数値の判定3行が `TransformInputRules.parseInputNumber` にもあること。表の 14-161 と 14-209 は同じ事実で、重なりの解決は固定タスク51）、`PositionInputEditor.#resolveTargetAndBounds`（範囲を0×0にする理由）、`ClipboardController.duplicate`（頂点の選択モードでも実行される）。
 * （タスク35）`ShapeInserter` のクラスJSDoc（`ShapeInserter.js:38`）の「選択集合は選択モード以外では常に空」は、`VectorModel.addShapesWithNewIds` のJSDoc（選択モード・頂点の選択モード以外では常に空）より狭い。ソースへ移す作業で `ShapeInserter` を触るときは、どちらを正とするか確かめること。
+* （タスク37）「使う側・呼び出し元」の記述の行（14-1009・1040・1109・1120・1132・1143）は、クラスのJSDocへ移す前提にした。移す作業のとき、書く量が多いので、ソースに残すか消すかの方針を先に決めておく。
+* （タスク37）14-1139 と 14-1127 は、同じ事実（「スナップショットの `document` が表示・ロックの値／`compound` を含むため取り消しで戻る」）を、別のクラスで述べている。移す作業で、`SnapshotAdapter` の `capture` JSDoc に1か所だけ書くかを判断する。
