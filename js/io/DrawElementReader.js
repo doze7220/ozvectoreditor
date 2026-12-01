@@ -66,6 +66,8 @@ function copyPoints(points) {
 
 /**
  * 角度の余弦・正弦を返す。角度が4分の1回転の整数倍（許容差`ANGLE_TOLERANCE`以内）ならちょうどの値（0・1・−1）を返す。
+ * ちょうどの値を使う理由：回していない円・約束の位置の弧が`Ellipse`の縦横に沿った枝に入り、描いたときと同じ点になるため
+ * （`Math.cos`・`Math.sin`の丸め誤差が入ると、縦横に沿った枝の判定から外れる）。
  * @param {number} angle - 角度（ラジアン）
  * @returns {{cos: number, sin: number}} 余弦・正弦
  */
@@ -108,6 +110,7 @@ function requirePoints(element) {
 
 /**
  * `polyline`を図形データへ変換する。閉じていない2点は直線、ほかはすべて直線区間のパス。
+ * 四角い閉じたパスも矩形には戻さず、4点・4区間の閉じたパスになる。
  * @param {Object} element - 描画要素
  * @returns {Object} 図形データ
  * @throws {Error} `points`が配列でないとき
@@ -150,6 +153,8 @@ function convertSegment(segment, index) {
 
 /**
  * `bezierPath`を図形データ（パス）へ変換する。
+ * 曲線の通る点・角（`corners`）は推し量らず付けない。組み立てた曲線のパスの区間はすべて曲がり方を持つ区間（`bezier`）になるため、
+ * 頂点を動かしてもなめらかにつなぎ直さない。
  * @param {Object} element - 描画要素
  * @returns {Object} 図形データ
  * @throws {Error} `points`・`segments`が配列でない・区間が不正なとき
@@ -170,7 +175,7 @@ function convertBezierPath(element) {
 }
 
 /**
- * `quadratic`を図形データ（曲線）へ変換する。
+ * `quadratic`を図形データ（曲線）へ変換する。点が3点でなければ`Curve.fromJSON`が断り、その要素は読み飛ばされる（ここでは点の数を見ない）。
  * @param {Object} element - 描画要素
  * @returns {Object} 図形データ
  * @throws {Error} `points`が配列でないとき
@@ -181,6 +186,9 @@ function convertQuadratic(element) {
 
 /**
  * `ellipse`を図形データ（円・弧）へ変換する。閉じた1周は円、開いた半周は弧。ほかは断る。
+ * `Ellipse`の`points`の約束（`[0]`＝中心・`[1]`＝`u`・`[2]`＝`w`・`[3]`＝開始角の点・`[4]`＝終了角の点。輪郭は`中心 + u·cos t − w·sin t`）に合わせ、
+ * 描画要素の輪郭（`rotation`・開始角を含む）と同じ輪郭になる共役な半径`u`・`w`を求め、`points`を`[中心, 中心 + u, 中心 + w, 開始角の点, 中心 + u]`にする。
+ * 角度が4分の1回転の整数倍のときは`exactCosSin`のちょうどの値を使う。
  * @param {Object} element - 描画要素
  * @returns {Object} 図形データ
  * @throws {Error} 項目が有限の数値でない・半径が負・円でも弧でもない角度のとき
@@ -245,6 +253,8 @@ export class DrawElementReader {
     /**
      * 描画要素1つを図形データ（新しいオブジェクト。`id`・名前・表示・ロックのキーは持たない）へ変換する。
      * 図形データの規則（点の数・座標の有限性・区間の数等）は検証しない（`ShapeFactory.fromJSON`に任せる）。引数を書き換えず、警告を出さない。知らないキー（`id`等）は読まない。
+     * 推し量って戻すことはしない：四角い閉じたパスを矩形に戻すこと・曲線の通る点や角・フォルダ・名前を付けること、
+     * 半周でない弧や1周でない円を図形として表すこと（後者は断って例外にする）。
      * @param {Object} element - 描画要素（`polyline`・`bezierPath`・`quadratic`・`ellipse`）
      * @returns {Object} 図形データ（`ShapeFactory.fromJSON`が受ける形）
      * @throws {Error} 要素がプレーンなオブジェクトでない・`kind`が未知・変換に要る項目が無い・表に当てはまらない円弧のとき

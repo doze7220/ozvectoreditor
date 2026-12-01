@@ -24,10 +24,10 @@ import { DrawElementReader } from './DrawElementReader.js';
  *   | ---------------------- | --------------------------------------------------------------------------- |
  *   | 'notSprite'            | 読み込み不可                                                                |
  *   | 'unsupportedVersion'   | 読み込み不可                                                                |
- *   | 'supported'            | `source`のキーがあれば`DocumentSerializer.deserialize(data.source)`（`source`入りのJS：本アプリが書き出したJS）。無ければ`elements`から組み立てる（`source`の無いJS：Phase 11-06aから本作業までの間に書き出したJS・ほかが作ったJS） |
+ *   | 'supported'            | `source`のキーがあれば`DocumentSerializer.deserialize(data.source)`（`source`入りのJS：本アプリが書き出したJS）。無ければ`elements`から組み立てる（`source`のキーを持たないスプライトのJS：ほかが作ったJS） |
  *
  * ■ 規則
- *   - `source`のキーがあれば`source`だけを使い、`elements`・`bounds`は読まない（`null`・不正な値も今までどおり読み込み不可。`elements`から組み立てない）。
+ *   - `source`のキーがあれば`source`だけを使い、`elements`・`bounds`は読まない（`null`・不正な値も読み込み不可。`elements`から組み立てない）。
  *   - `source`のキーが無ければ、`elements`が配列でない場合は読み込み不可、配列なら
  *     `DocumentSerializer.deserializeShapeElements(elements, DrawElementReader.toShapeData, DrawElementReader.toCompoundPathShapeData)`で図形を組み立てる
  *     （`bounds`は読まない。読めない要素は読み飛ばして`skipped`に記録。名前は自動、表示・ロックは既定）。
@@ -43,6 +43,11 @@ import { DrawElementReader } from './DrawElementReader.js';
 export class FileContentReader {
     /**
      * ファイルのテキストを中身で判別し、アイテムの入れ子（`items`）と図形（`shapes`）を復元する。例外を投げない。
+     * 本アプリが書き出した形から外れたJS（手で整形し直したJS等）は読み込まない（スプライトデータのJSONを取り出せず読み込み不可）。
+     * `compoundPath`は複合パスのフォルダ（自動の名前「フォルダ n」・表示・ロックなし）の中に、輪郭ごとの図形（自動の名前。線・塗り・太さはすべて要素の値）として戻る。
+     * 内側のフォルダは書き出しに無いため戻らず、平らに外側の複合パスのフォルダ1つの中に並ぶ。隠れていた図形は戻らない。
+     * 輪郭を変換できない要素は要素ごと1件の読み飛ばし、図形データとして不正な輪郭はその図形だけ読み飛ばす（フォルダと残りは入る）。
+     * エディタが書き出すJSには、変換できない輪郭も不正な輪郭も現れない。
      * @param {string} text - ファイルのテキスト（作業データのJSON・スプライトのJS。スプライトのJSONは作業データとして判定され読み込み不可）
      * @returns {import('./DocumentSerializer.js').DeserializeResult} 結果オブジェクト（`DocumentSerializer`の結果と同じ形）
      */

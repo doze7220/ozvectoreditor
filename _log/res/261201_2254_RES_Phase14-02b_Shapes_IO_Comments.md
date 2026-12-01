@@ -178,7 +178,7 @@
         *   直す経緯（要件3）：`CodeExporter.js` の計画時点 37・38 行（資料の章への参照。2章の表）。描画要素の表の持ち主（`js/io/SpriteSerializer.js` の `DrawElement`）と各図形の `draw`・`toDrawElement` を指す形に直す。109 行（文字列の中）は変えない。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク4: 読み込みの入口・描画要素の変換・ファイル・保存（`DrawElementReader`・`FileContentReader`・`DocumentFileIO`・`CanvasStorage`）（17行）
+*   [x] タスク4: 読み込みの入口・描画要素の変換・ファイル・保存（`DrawElementReader`・`FileContentReader`・`DocumentFileIO`・`CanvasStorage`）（17行）
     *   **対象ファイル** :
         *   `./js/io/DrawElementReader.js` :（更新・コメントのみ。`toShapeData`・`convertPolyline`・`convertBezierPath`・`convertQuadratic`・`convertEllipse`・`exactCosSin` の JSDoc）
         *   `./js/io/FileContentReader.js` :（更新・コメントのみ。`FileContentReader` の先頭・`deserializeFromText` の JSDoc）
@@ -389,7 +389,30 @@
 
 ### タスク4: 読み込みの入口・描画要素の変換・ファイル・保存（`DrawElementReader`・`FileContentReader`・`DocumentFileIO`・`CanvasStorage`）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/io/DrawElementReader.js`・`FileContentReader.js`・`DocumentFileIO.js`・`CanvasStorage.js`（コメントのみ）
+    *   `01-176` → 書かなかった（理由：`.json` を読むことはすでに書いてあった〈`js/io/DocumentFileIO.js` `DocumentFileIO`〉。`accept` から外さない理由は `index.html` が担う。懸念事項（申し送り）へ）
+    *   `15-127` → `js/io/CanvasStorage.js` `STORAGE_CONFIG`（`onversionchange` が `js/` に無いことを Grep で確かめた）
+    *   `15-278` → `js/io/DrawElementReader.js` `convertEllipse`
+    *   `15-280` → `js/io/DrawElementReader.js` `exactCosSin`
+    *   `15-291` → `js/io/FileContentReader.js` `FileContentReader.deserializeFromText`
+    *   `15-293` → `js/io/FileContentReader.js` `FileContentReader.deserializeFromText`
+    *   `A1-810` → `js/io/FileContentReader.js` `FileContentReader.deserializeFromText`
+    *   `A1-812` → `js/io/DrawElementReader.js` `DrawElementReader.toShapeData`
+    *   `A2-650` → `js/io/DrawElementReader.js` `convertPolyline`
+    *   `A2-652` → `js/io/DrawElementReader.js` `convertBezierPath`
+    *   `A2-653` → `js/io/DrawElementReader.js` `convertQuadratic`（`Curve.fromJSON` が `validateShapeData` の点の数 3 で断ることを確かめた）
+    *   `A2-655` → `js/io/DrawElementReader.js` `convertEllipse`（`15-278` と同じ JSDoc にまとめた）
+    *   `A2-661` → `js/io/DrawElementReader.js` `convertBezierPath`（`A2-652` と同じ JSDoc）
+    *   `A2-1007` → `js/io/DocumentFileIO.js` `DocumentFileIO.toSpriteModuleFileName`
+    *   `A2-1014` → `js/io/CanvasStorage.js` `CanvasRecord`
+    *   `A2-1018` → `js/io/CanvasStorage.js` `CanvasStorage`（クラスのJSDoc）
+    *   `A2-1019` → `js/io/CanvasStorage.js` `CanvasStorage`（クラスのJSDoc）
+    *   経緯：`js/io/DocumentFileIO.js` `DocumentFileIO`「従来の`.json`も読む」→「拡張子`.json`の作業データファイルも読む」に直した
+    *   経緯：`js/io/DocumentFileIO.js` `toCanvasName`「従来の`.json`の作業データファイルも、スプライトのJSも開ける」→「拡張子`.json`の…」に直した
+    *   経緯：`js/io/FileContentReader.js` クラスのJSDocの表「Phase 11-06aから本作業までの間に書き出したJS・ほかが作ったJS」→「`source`のキーを持たないスプライトのJS：ほかが作ったJS」に直した
+    *   経緯：`js/io/FileContentReader.js` 規則「今までどおり読み込み不可」→「読み込み不可」に直した
+    *   確認：コード差分なし（確認コマンドの出力は空）。空行の `+`・`-` は無し（足した空行は ` *` のコメントの行のみ）。`git diff --name-only` は対象4ファイルのみ（RES更新前）。`node --test` 4457件全件合格。新しい関数・引数は無く `@param`・`@returns` の欠けなし。
+    *   確かめた事実：`convertQuadratic` は点の数を見ない・`toShapeData` は半周でない弧・1周でない円を `convertEllipse` で例外にする・`extractSpriteDataText` は形から外れたJSを `null` にし得る。
 
 ### タスク5: `PathJoinRules`（線の結合と作成途中の線の点の並び）
 *   **作業内容** :
@@ -425,3 +448,5 @@
 * タスク1：`15-218` の手順⑤は「未知の`kind`として読み飛ばされる」を、コードで確かめた「`toShapeData`が例外を投げ、その要素は読み飛ばされる」と書いた。`A2-589` の単位・基準点は `HEADER_COMMENT`（文字列）にもあるが、`SpriteData` にも書いた（資料の指示どおり。タスク3で `HEADER_COMMENT` の重複を気にしないこと）。`A2-612` は見出しの行のため、資料451行（未知のキー・未知の`kind`）を要約して書いた。個別の規則は `CodeExporter` の `DRAW_SOURCE` 側（タスク3）。
 
 * タスク2：`A2-503`（`DocumentData`）と `03-126`（`GROUP_TYPE`）は表の移し先が別々なので、`kind` が作業データに出ない事実を短く2か所に書いた。`15-083`（履歴のスナップショットは凍結）は `HistoryManager.#deepFreeze` と `SnapshotAdapter` の `deserialize` 呼び出しで確かめたが、凍結の担い手は `js/core/` のため `MIGRATIONS` には「現行版なので渡らない」の事実のみを書いた。`A2-527`・`A2-528`・`15-104` の「古いエディタ」の挙動は過去の版の読み手の説明（データの版を上げた理由）で、今のコードでは確かめられない（資料の記述のまま書いた）。目視推奨：`MIGRATIONS` の JSDoc の長さ。
+
+* タスク4：`01-176` の `accept` から `.json` を外さない理由は `index.html` の `#canvas-open-file-input`・`#canvas-import-file-input` の HTML のコメントに書く（後のサブフェイズへの申し送り。`DocumentFileIO.js` には書かなかった）。`15-127` の `onversionchange` は `js/` に無いことを確認済み。`A2-1014` の「保存しないもの」の一覧は資料514行の項目名のまま JSDoc に並べ、Phase 番号は書かなかった。目視推奨：`convertEllipse`・`FileContentReader.deserializeFromText` の JSDoc の長さ。
