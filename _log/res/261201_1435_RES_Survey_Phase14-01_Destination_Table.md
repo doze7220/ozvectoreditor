@@ -429,7 +429,7 @@
   * **調査内容**:
     * 共通の手順に従う（判定の要点はタスク39の欄と同じ）。362行（やらないと決めたこと）は判定の基準の最後の項に従う。
 
-* [ ] タスク44: `23_RulerRenderer.md`〜`33_FocusKeyYieldRules.md`
+* [x] タスク44: `23_RulerRenderer.md`〜`33_FocusKeyYieldRules.md`
   * **対象ファイル**（各ファイルの全行が調査対象。表はファイルごとに同名で作り、番号は各ファイル `<分冊の番号>-001` から）:
     * `./_doc/arch/23_RulerRenderer.md`（全8行）・`24_CanvasCursorTracker.md`（全9行）・`25_ViewFitRules.md`（全8行）・`26_StatusReadoutRules.md`（全7行）・`27_SelectionRules.md`（全10行）・`28_MoveDirectionRules.md`（全7行）・`29_AltKeyGuard.md`（全7行）・`30_UnitSnapRules.md`（全14行）・`31_UnitSnapSettings.md`（全10行）・`32_InputModes.md`（全8行）・`33_FocusKeyYieldRules.md`（全9行）
     * 各分冊と同名の `js/core/` のファイルと、各分冊が述べているファイル :（先頭・JSDocを閲覧）
@@ -1267,7 +1267,36 @@
 * **推測・所見**: 308〜362行の約8割（86行中61行）は件数・Phase・テストプレイ・書き換え記録・「テストできない箇所」の列挙で、すべて `消す:経緯`。「テストできない箇所」の列挙（`InputTracker`・`main.js` など）は、判定の基準18の「今は〜のテストが無い」「テストプレイで確かめる」に当たるとして `消す:経緯` にした。ただし、その中の「描画・配線はテストを置かない」（333行）はテスト全体の約束として `残す:3章` にした。358行の「出力（JS）の実行は `main.js` の配線でテスト対象外」は特定のテスト（CanvasPalette）の範囲の記録なので `消す:経緯`（全般の約束は333行の行が担う）。316・330・338行の過去の形との比較（「今までどおり」「今の値のまま」など）は `消す:ソース` の行から別の `消す:経緯` 行（16-2087〜2091）に分けた。341・353・360行の「規則・判定は〜のテストが確かめる」という今の事実は `消す:経緯` の行から別の `消す:ソース` 行（16-2092〜2097）に分けた。362行（やらないと決めたこと）は、プロジェクト全体の約束として `残す:3章`（ほかの場所 `PROJECT_ARCHITECTURE.md:384`）。
 
 ### タスク44: `23_RulerRenderer.md`〜`33_FocusKeyYieldRules.md`
-（未実施）
+* **調査内容**: 表のファイルは11個（`./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/` の下。項目は合計229件）。各ファイルの全行（空行・区切り線なし）を載せ、検査スクリプトで `OK` を確かめた。
+  * `23_RulerRenderer.md`（1〜8行。25件）：消す:ソース 17／消す:経緯 4／移す:JSDoc 4
+  * `24_CanvasCursorTracker.md`（1〜9行。26件）：消す:ソース 14／消す:経緯 7／移す:JSDoc 4／残す:2章 1
+  * `25_ViewFitRules.md`（1〜8行。13件）：消す:ソース 8／消す:経緯 1／移す:JSDoc 3／残す:2章 1
+  * `26_StatusReadoutRules.md`（1〜7行。17件）：消す:ソース 9／消す:経緯 4／残す:2章 3／移す:JSDoc 1
+  * `27_SelectionRules.md`（1〜10行。26件）：消す:ソース 12／消す:経緯 13／移す:先頭 1
+  * `28_MoveDirectionRules.md`（1〜7行。13件）：消す:ソース 10／消す:経緯 3
+  * `29_AltKeyGuard.md`（1〜7行。12件）：消す:ソース 7／消す:経緯 3／移す:JSDoc 2
+  * `30_UnitSnapRules.md`（1〜14行。22件）：消す:ソース 16／消す:経緯 3／残す:2章 2／移す:先頭 1
+  * `31_UnitSnapSettings.md`（1〜10行。14件）：消す:ソース 10／消す:経緯 2／残す:2章 1／移す:JSDoc 1
+  * `32_InputModes.md`（1〜8行。34件）：消す:ソース 18／消す:経緯 13／移す:JSDoc 2／移す:先頭 1（相違 3件）
+  * `33_FocusKeyYieldRules.md`（1〜9行。27件）：消す:ソース 11／消す:経緯 13／移す:JSDoc 1／移す:先頭 1／残す:3章 1
+  * 合計：消す:ソース 132／消す:経緯 66／移す:JSDoc 18／移す:先頭 4／残す:2章 8／残す:3章 1／保留 0。相違 3件（すべて `32_InputModes.md`）。
+  * 読んだソース：`js/core/` の `RulerRenderer`・`CanvasCursorTracker`・`ViewFitRules`・`StatusReadoutRules`・`SelectionRules`・`MoveDirectionRules`・`AltKeyGuard`・`UnitSnapRules`・`UnitSnapSettings`・`InputModes`・`FocusKeyYieldRules`・`ToolRules`・`ListSelectionRules`（先頭・JSDoc）、`InputTracker`・`KeyboardShortcuts`・`ScaleHandleRules`・`ViewTransform`・`DisplayState`・`CanvasManager`（該当箇所）、`js/main.js`（renderRulers・resizeAndRenderViews・`// 3.3.`・AltKeyGuard の呼び出し・isCancelableDrag）、`js/wiring/DisplayWiring.js`・`ToolIconWiring.js`、`js/edit/PositionInputRules.js`・`TransformInputRules.js`、`js/palette/UnitSnapGroup.js`・`OptionBarCornerGroup.js`・`ItemListPanel.js`、`index.html`（`.ruler` の CSS・ボタンの id）、`test/core/` の `ViewFitRules`・`StatusReadoutRules`・`SelectionRules`・`MoveDirectionRules`・`UnitSnapRules`・`UnitSnapSettings`・`InputModes`・`KeyboardShortcuts`（先頭・describe）。
+  * 範囲の行番号の漏れの確認：検査スクリプトが11表とも全行を確認済み。
+* **事実（実コードの記述）**:
+  * 23〜31・33 の `消す:ソース` は、各ファイルの先頭の責務定義・クラスや関数の JSDoc に、公開関数の形・契約・知らないこと・注入・置き場所の理由が書かれていることによる。例：`CanvasCursorTracker` のクラスの JSDoc に「ドラッグ中・パン中・フロートウィンドウの上・読み込み中」の動きが書かれている。`AltKeyGuard` のクラスの JSDoc に抑止の対象・対象外と、`InputTracker`・`KeyboardShortcuts` へ入れない理由が書かれている。`UnitSnapRules` の各関数の JSDoc に丸めの規則が書かれている。`UnitSnapSettings` の `UNIT_SNAP_STEPS` の JSDoc にグリッドの10と `GridSpacingRules` が別定義であることが書かれている。
+  * 関数の JSDoc に無かった部分は `移す` にした。`RulerRenderer.render` の `DEFAULT_VIEW` を持たない理由・`resize` を呼ぶ時点・`#drawTicks` の回転を想定しないこと、`CanvasCursorTracker` の Ctrl をキーで購読しないこと・`InputTracker` がキャンバスの mouseleave でホバーを解除しないこと、`computeFitView` が `ViewTransform` の変換の定義に依存すること、`DisplayWiring.#fitViewToShapes` が隠れる部分を考慮しないこと、`formatSizeReadout` の小数第1位固定の理由、`AltKeyGuard` が `metaKey` を見ないこと、`main.js` の `renderRulers` が Ctrl だけの変化でも呼ばれること、`CANCELABLE_DRAG_STATES` を値として置く理由と足し方、`ItemListPanel.startNameEdit` の Esc の理由。
+  * 2章の候補にしたもの（ソースに同じ記述があっても `残す:2章`）：マウスの Ctrl の読み取り（`InputTracker.js` `hasCtrlModifier`。24-012）、スクリーン⇔ワールドの変換（`ViewTransform.js` `screenToWorld`・`worldToScreen`。25-007）、ステータスバーの文言・記号（`StatusReadoutRules.js` `READOUT_TEXT`。26-002）、数字の形（`formatReadoutNumber`。26-004・26-013）、スナップの単位の値（`UnitSnapSettings.js` `UNIT_SNAP_STEPS`。30-006・31-005）、丸めに使う刻みの決定（`UnitSnapRules.js` `resolveUnitSnapStep`。30-008）。
+  * `残す:3章`：「テストのためにソースを書き換えない」（33-026。`16_test.md:72・230・233` にも同じ文）。
+  * `InputModes.js` の importer は、コード上は資料の一覧（12ファイル）と一致する。
+* **判断に迷った点**:
+  * 2章に入れるか `消す:ソース` かの線引き（上の6項目）：「どのファイルにも書けてしまいそうで、1か所に置かないと壊れる」に当たるかを、入力（Ctrl）・座標変換・表示の文言と数字の形・スナップの単位と刻みの決定、で判断した。固定タスクの重なり解決で、2章の全体の件数と釣り合うかを見直してよい。
+  * 「置き場所の理由」（27-021 SelectionRules、32-022 InputModes、33-020 FocusKeyYieldRules、31-011 UnitSnapSettings、24-003・29-009）：ソースのどこにも無い。先頭は3行以内なので、27-021・30-021・32-022・33-020 は `移す:先頭`、クラスの JSDoc に入れる向きのものは `移す:JSDoc` にした。ファイルの置き場所をどの形で書くかは移し先の担当の判断になる。
+  * 「過去の形の記述（していた・移した・なった）」と今の理由が混ざる文（32-022〜027・33-020〜024）：今の理由だけを `移す:先頭` に、過去の部分を別の `消す:経緯` に分けた。
+  * 「〜は無い・テストが無い」（24-026・29-011・33-025・8行のテスト）：`消す:経緯`（基準18）。33-026 だけ、プロジェクト全体の約束なので `残す:3章`。
+  * 「従来の…と1対1で一致する」（27-008・27-009）：ソースの JSDoc（`resolveClickSelection`）にも同じ文があるが、過去の形との比較なので `消す:経緯` にした。ソースの JSDoc からも消すかは移す作業側の判断。
+* **推測・所見**:
+  * 24-024（`InputTracker` がキャンバスの外でホバーを解除しない）：`InputTracker` に canvas の `mouseleave` のリスナーが無いこと（`InputTracker.js:559-570` の `addEventListener` は mousemove・mousedown・click・dblclick・wheel・keydown・keyup・window blur）から導いた。実際にホバーが残るかは動かして確かめていない。
+  * 資料「注意」の「ホバーの強調が残る」は、`InputTracker` のクラスの JSDoc にも無いため `移す:JSDoc` にした。
 
 ### タスク45: `34_PressActionRules.md`〜`41_NudgeTargetRules.md`
 （未実施）
@@ -1365,6 +1394,9 @@
 * **16-1146（16_test.md:227）**：「移行は `test/io/DocumentSerializer.migration.test.js` で確かめている」（現在は版5で `MIGRATIONS` に版1→版2・2→3・3→4・4→5） → 実態：`test/io/DocumentSerializer.migration.test.js` の `describe` は版1→2（64行）と版2→3（186行）だけ。版4→5の移行は `test/io/DocumentSerializer.compound.test.js:106`（`describe('DocumentSerializer 版5: 版4から版5への移行')`）にある。版3→4の移行の `describe` は `test/io/` に見つからない（`migration.test.js:2` の責務定義は版3→4を挙げる）。
 * **16-1115（16_test.md:214）**：「`SpriteSerializer.serialize` の最上位のキー（`format`・`formatVersion`（5）・`bounds`・`elements`。Phase 11-06aで`source`が無くなった）」 → 実態：`test/edit/TransformInputEditor.test.js:378-382` は `source` を含む5つ（`bounds`・`elements`・`format`・`formatVersion`・`source`）を期待し、`js/io/SpriteSerializer.js:22` は「版5のまま、`source`（作業データ）を入れ直した」と書く。16-1113（「Phase 11-06aで`source`が無くなった」、`消す:経緯`）も、今は `source` があるので古い。16-1115 は行き先を `消す:ソース` のままにし相違の印を付けた。
 * **15-233（15_io.md:44）**：「`DRAW_SOURCE`の`drawElement`は…`case 'bezierPath'`は形の項目（点2つ以上・`segments`の要素数・各区間の`kind`・`cubic`の`control1`/`control2`）の確認をパスの組み立てより前に行い、足りなければ描かずに`return`する」 → `drawElement` は `switch` を持たない。形の項目の確認は `canTrace`（`js/io/CodeExporter.js:70`。`case 'bezierPath'` が点2つ以上・`segments` の数・各区間の `kind`・`control1`/`control2` を確かめる）、パスの組み立ては `traceElement`（`js/io/CodeExporter.js:113`）、`drawElement` は `js/io/CodeExporter.js:220`。15_io.md:45 の記述（4関数への分割）とも食い違う。
+* **32-016（32_InputModes.md:4）**：InputModes の値を使うテストの一覧（ToolRules・ItemListRules・CursorShapeRules・NudgeTargetRules・NudgeEditor・VertexHandleRules・PositionInputEditor・RotationRules・ScaleHandleRules・PathCornerEditor・PathCornerEditor.segmentSwitch・TransformInputEditor・InputModes・KeyboardShortcuts） → `test/` で `InputModes.js` を import するテストは35ファイルあり、資料に無いものが多い（`test/core/EditableHit.test.js`・`GroupCommandRules.test.js`・`VertexEditRules.test.js`・`VertexTargetRules.test.js`、`test/edit/` の `CanvasFileOperations.elements`・`ClipboardController.groups`・`CompoundPath.flow`・`EditableTargets.move`・`EditableTargets.removal`・`FolderDragTargetCopy.flow`・`GroupEditor.*`・`InsertTarget.flow`・`PathCornerEditor.items`・`PathSplitEditor.*`・`PathVertexEditor.*`・`TransformInputEditor.items`・`VisibilityAndLock.flow` など）。`grep -rln "InputModes.js" test` の結果。
+* **32-020（32_InputModes.md:5）**：`PointHit` の typedef は `InputTracker.js` に残る（ここへ移していない） → `PointHit` の typedef の定義は `js/core/PointHitRules.js:12` にあり、`js/core/InputTracker.js:26` は `@typedef {import('./PointHitRules.js').PointHit} PointHit` の別名を置くだけ。
+* **32-034（32_InputModes.md:8）**：InputModes の値を使うテストの一覧（`test/core/ToolRules.test.js` ほか12ファイル） → 32-016 と同じ。`InputModes.js` を import するテストは35ファイルあり、資料の一覧は一部だけ。
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
@@ -1522,3 +1554,8 @@
 * （タスク38）15-105・15-107 は、ソースに `compound` の記述が無いため `移す:JSDoc`（`SnapshotAdapter.capture`・`ShapeInserter.insertDocument`）。15-312（`DRAW_SOURCE` に `toDrawElement` を足す）・15-313（`Ellipse.toDrawElement` に「見た目・外枠は同じ」を足す）も同じく移す。
 * （タスク38）`残す:2章` にした7件（15-012・15-076・15-099・15-115・15-120・15-168・15-256）は、固定タスク51で他の資料の同じ事実（本体2章・`27_*`など）との重なりを選ぶときに、持ち主の記述が2章に1行で残るかを確かめること。
 * （タスク38）`移す:JSDoc` の移し先に `DocumentSerializer.js` の `MIGRATIONS`（12行の3件）・`migrateVersion3To4`・`migrateVersion4To5`（版を上げた理由）、`SpriteSerializer.js` の `SHAPE_RANGE_BY_KIND`（40行の `kind` を足す手順）・`ellipseRange`・`computeShapesBounds`・`serialize`、`CodeExporter.js` の `toModuleText`・`DRAW_SOURCE`，`SnapshotAdapter.js` の `capture`，`ShapeInserter.js` の `insertDocument`，`Ellipse.js` の `toDrawElement`、`DrawElementReader.js` の `convertEllipse`・`exactCosSin`、`FileContentReader.js` の `deserializeFromText`、`CanvasStorage.js` の `STORAGE_CONFIG` が集まる。
+* （タスク44）32-016・32-034 の「値を使うテストの一覧」は、ソース（各テストの import）から読めるので `消す:ソース` にした。移す作業は不要。
+* （タスク44）32-020 の `PointHit` の typedef は `PointHitRules.js` が持つ。これを `InputModes` の移し先に書かないこと。
+* （タスク44）2章に `残す:2章` として挙げた6項目（マウスの Ctrl の読み取り・スクリーン⇔ワールドの変換・ステータスバーの文言と数字の形・スナップの単位の値・丸めの刻みの決定）は、設計側が2章の件数を見て取捨してよい（ソースにも同じ記述がある。取り消す場合は `消す:ソース` に変える）。
+* （タスク44）`移す:先頭` にした「置き場所の理由」（27-021・30-021・32-022・33-020）は、先頭が3行以内の制限なので、先頭に入るかを移す作業側で確かめること。入らなければクラスの JSDoc へ回す。
+* （タスク44）24-012・25-006・25-011・26-004・26-013・30-006・31-005・32-029・33-022 は他の分冊・本体と同じ事実を述べる（「ほかの場所」に記載）。固定タスクの重なり解決で組を確かめること。

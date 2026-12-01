@@ -1,0 +1,21 @@
+# 行き先の表：`31_UnitSnapSettings.md`
+* 元の資料：`./_doc/arch/31_UnitSnapSettings.md`
+* 表が覆う行の範囲：1〜10行（全行。空行・区切り線なし。行き先の違う中身は分け、経緯は別の `消す:経緯` の行にした。分けた箇所は「場所」に原文の語句を添えた）
+* 番号：`31-001` から
+
+| 番号 | 場所 | 要旨 | 行き先 | 移し先・相手 | ほかの場所 | 相違 |
+| ---- | ---- | ---- | ------ | ------------ | ---------- | ---- |
+| 31-001 | 1「**UnitSnapSettings.js**」 | UnitSnapSettings.js はスナップ（座標・移動量を単位の倍数へ丸めること。端点への吸い付きとは別）の設定（ON/OFF・単位）の保持・切り替え・変更通知のみを担う（DisplayState と同じ形） | 消す:ソース | `js/core/UnitSnapSettings.js` 先頭の責務定義（DisplayState と同じ位置づけ） | PROJECT_ARCHITECTURE.md:40 |  |
+| 31-002 | 1「Phase 07-05で新設」 | UnitSnapSettings.js を新設したPhase番号 | 消す:経緯 |  |  |  |
+| 31-003 | 2「**公開**」 | 公開は export の UnitSnapUnit（PIXEL: 'pixel'・GRID: 'grid'）・UNIT_SNAP_STEPS・typedef UnitSnapSettingsSnapshot（enabled・unit・unitStep）、クラス UnitSnapSettings のメソッド getState()（呼ぶたびに新しいプレーンオブジェクト。unitStep は今の単位の値で OFF でも入る）・getActiveStep()（ON なら今の単位の値、OFF なら null。UnitSnapRules の関数へそのまま渡せる）・setEnabled・toggleEnabled・setUnit・toggleUnit・onChange。初期値は ON・1px | 消す:ソース | `js/core/UnitSnapSettings.js` `UnitSnapUnit`・`UNIT_SNAP_STEPS`・`UnitSnapSettingsSnapshot`・`UnitSnapSettings`（`getState`・`getActiveStep`・`setEnabled`・`toggleEnabled`・`setUnit`・`toggleUnit`・`onChange` のJSDoc。初期値はクラスのJSDocとコード） |  |  |
+| 31-004 | 3「**契約**」 | setEnabled は真偽値でなければ console.warn して何もしない。setUnit は UnitSnapUnit の値でなければ console.warn して何もしない。どちらも値が変わらなければ通知せず、変われば1回通知する。toggleEnabled は反転して1回通知する。toggleUnit は1px⇄グリッドを入れ替えて1回通知する（ON/OFF は変えない。OFF の間も単位だけが変わる）。onChange は関数以外を無視し、通知は引数なしで呼ぶ | 消す:ソース | `js/core/UnitSnapSettings.js` `setEnabled`・`toggleEnabled`・`setUnit`・`toggleUnit`・`onChange` のJSDoc |  |  |
+| 31-005 | 4「**単位の値の唯一の定義箇所**」 | スナップの単位の値の唯一の定義箇所は UNIT_SNAP_STEPS（pixel: 1・grid: 10。ワールド座標の長さ） | 残す:2章 | `js/core/UnitSnapSettings.js` `UNIT_SNAP_STEPS`（スナップの単位の値の持ち主） | 30_UnitSnapRules.md:4 |  |
+| 31-006 | 4「グリッドの10は表示倍率で変わらない固定値で」 | グリッドの10は表示倍率で変わらない固定値で、画面のグリッドの線の間隔の規則（GridSpacingRules.computeGridSpacing）とは別の定義（表示倍率80%未満では画面の細線は100px間隔になり一致しない）。GridSpacingRules を import しない | 消す:ソース | `js/core/UnitSnapSettings.js` `UNIT_SNAP_STEPS` のJSDoc |  |  |
+| 31-007 | 5「**読むもの**」 | 何も import しない。DOM・VectorModel・InputTracker・図形を知らない | 消す:ソース | `js/core/UnitSnapSettings.js` 先頭の責務定義（importなし。DOM・VectorModel・InputTracker・図形に依存しない） |  |  |
+| 31-008 | 6「**使う側**」 | main.js だけが1つ生成して持つ（InputTracker より前）。InputTracker へは注入する照会 getUnitSnapStep: () => unitSnapSettings.getActiveStep() で刻みだけを渡し、DisplayWiring へも渡す。DisplayWiring が UnitSnapGroup へ toggleEnabled・toggleUnit をコールバックとして渡し（表示は getState() を render へ）、ステータスバーの座標の表示は getActiveStep() で刻みを得る。通知 unitSnapSettings.onChange → syncUnitSnapGroup・syncCursorReadout（登録は DisplayWiring） | 消す:ソース | `js/core/UnitSnapSettings.js` `UnitSnapSettings` のJSDoc（main.js だけが1つ生成する）・`js/main.js` の `// 3.3.` のコメントと `getUnitSnapStep`（コード）・`js/wiring/DisplayWiring.js` `DisplayWiring.#syncCursorReadout`・`#syncUnitSnapGroup` のJSDoc | 36_DisplayWiring.md:6 |  |
+| 31-009 | 7「**知らないこと／知られないこと**」 | VectorModel・CanvasManager・CanvasLibrary・SnapshotAdapter・HistoryManager・DocumentSerializer・DisplayState・InputTracker はこのクラスを知らない。作業データ・スナップショット・書き出し・保存先に含まれず、履歴（取り消し/やり直し）の対象でもない。ページを開き直すと初期値（ON・1px）に戻る | 消す:ソース | `js/core/UnitSnapSettings.js` `UnitSnapSettings` のJSDoc（作業データ・履歴・ブラウザの保存先には含まれず、取り消し/やり直しの対象でもない。ページを開き直すと初期値に戻る）・各ファイルの import の無さ（コード） |  |  |
+| 31-010 | 7「キャンバスの切り替え・取り消し/やり直し・`?dev`の復元では触れないため保たれ」 | キャンバスの切り替え・取り消し/やり直し・?dev の復元では触れないため設定が保たれる | 消す:ソース | `js/main.js` の `// 3.3.` のコメント（キャンバスの切り替え・取り消し/やり直し・?devの復元では触れない） |  |  |
+| 31-011 | 8「**置き場所の理由**」 | DisplayState へ足さず別のクラスにした。DisplayState は表示専用の状態だが、スナップの設定は入力の座標を変える設定で、表示専用ではないため | 移す:JSDoc | `js/core/UnitSnapSettings.js` `UnitSnapSettings`（クラスのJSDocに DisplayState へ足さない理由は無い。DisplayState が表示専用の状態であることは `js/core/DisplayState.js` 先頭の責務定義にある） |  |  |
+| 31-012 | 8「（Phase 13-01で📁をなくした）」 | DisplayState が過去にフロートウィンドウを隠している間の📁の動きにも効いたこと・Phase 13-01で📁をなくしたという経緯 | 消す:経緯 |  |  |  |
+| 31-013 | 9「**注意**」 | 項目を足すときは UnitSnapSettingsSnapshot と palette/UnitSnapGroup.js の typedef UnitSnapView（写し）を揃える | 消す:ソース | `js/palette/UnitSnapGroup.js` `UnitSnapView` のJSDoc（`UnitSnapSettingsSnapshot` の写し。キー名を変える場合は両方を揃える） |  |  |
+| 31-014 | 10「**テスト**」 | UnitSnapSettings のテストは test/core/UnitSnapSettings.test.js にある | 消す:ソース | `test/core/UnitSnapSettings.test.js` 先頭の責務定義 |  |  |
