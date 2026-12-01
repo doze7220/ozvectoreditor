@@ -195,7 +195,7 @@
         *   直す経緯（要件3）：`DocumentFileIO.js` の計画時点 60・123 行、`FileContentReader.js` の計画時点 27・30 行（2章の表）。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク5: `PathJoinRules`（線の結合と作成途中の線の点の並び）（25行）
+*   [x] タスク5: `PathJoinRules`（線の結合と作成途中の線の点の並び）（25行）
     *   **対象ファイル** :
         *   `./js/shapes/PathJoinRules.js` :（更新・コメントのみ。先頭、`JOIN_TOLERANCE_SCREEN_PX`、`isJoinableLine` ほか結合の条件、`arcChainSourceOf`・`assembleOpenPath`・`buildJoinedPath`・`buildJoinedPathAt`・`buildClosedPath`・`canCloseByMergingEnds`・`planDrawnLineJoin`・`planEndpointDragJoin`・`buildLineOrPath`・`drawnSegmentKind`・`buildDrawnDraft`・`buildFinishedDrawnLine`・`isOnLastDrawnPoint` の JSDoc）
     *   **作業内容** :
@@ -416,7 +416,40 @@
 
 ### タスク5: `PathJoinRules`（線の結合と作成途中の線の点の並び）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/shapes/PathJoinRules.js`（コメントのみ）
+    *   `12-111` → `js/shapes/PathJoinRules.js` 先頭
+    *   `12-127` → `js/shapes/PathJoinRules.js` 先頭
+    *   `12-130` → `js/shapes/PathJoinRules.js` 先頭
+    *   `12-151` → `js/shapes/PathJoinRules.js` `assembleOpenPath`
+    *   `12-171` → `js/shapes/PathJoinRules.js` `planDrawnLineJoin`
+    *   `12-191` → `js/shapes/PathJoinRules.js` `JOIN_TOLERANCE_SCREEN_PX`
+    *   `12-193` → `js/shapes/PathJoinRules.js` `assembleOpenPath`
+    *   `12-194` → `js/shapes/PathJoinRules.js` `planDrawnLineJoin`（`startSnap`・`endSnap` の `@param`）・`planEndpointDragJoin`（`snap` の `@param`）
+    *   `12-197` → `js/shapes/PathJoinRules.js` `buildLineOrPath`
+    *   `12-201` → `js/shapes/PathJoinRules.js` `drawnSegmentKind`
+    *   `A1-864` → `js/shapes/PathJoinRules.js` `buildJoinedPath`
+    *   `A1-865` → `js/shapes/PathJoinRules.js` `canCloseByMergingEnds`
+    *   `A1-874` → `js/shapes/PathJoinRules.js` `arcChainSourceOf`
+    *   `A2-071` → `js/shapes/PathJoinRules.js` `buildFinishedDrawnLine`
+    *   `A2-163` → 書かなかった（理由：`12-151` と同じ事実。`12-151` に書いた（`js/shapes/PathJoinRules.js` `assembleOpenPath`）。`buildJoinedPathAt` は `assembleOpenPath` を呼ぶだけで、`buildJoinedPath` に書いた分と重ねない）
+    *   `A3-1171` → `js/shapes/PathJoinRules.js` `buildJoinedPath`
+    *   `A3-1174` → `js/shapes/PathJoinRules.js` `assembleOpenPath`
+    *   `A3-1187` → `js/shapes/PathJoinRules.js` `buildClosedPath`
+    *   `A3-1188` → `js/shapes/PathJoinRules.js` `planDrawnLineJoin`
+    *   `A3-1227` → `js/shapes/PathJoinRules.js` `buildJoinedPath`（表の移し先。実際に書いたのは `planDrawnLineJoin`。描いて終えた線の結合は `planDrawnLineJoin` → `planJoinWithPoints` → `assembleOpenPath` で、`buildJoinedPath` を通らないため。`buildJoinedPath` には「まとめた端点の側の引っ張る点の扱いは `assembleOpenPath`」とだけ書いた）
+    *   `A3-1524` → `js/shapes/PathJoinRules.js` `planEndpointDragJoin`
+    *   `A3-3202` → `js/shapes/PathJoinRules.js` `buildFinishedDrawnLine`
+    *   `A3-3230` → `js/shapes/PathJoinRules.js` `buildLineOrPath`（`12-197` と同じ JSDoc）
+    *   `A3-3279` → `js/shapes/PathJoinRules.js` `buildDrawnDraft`
+    *   `A3-3296` → `js/shapes/PathJoinRules.js` `isOnLastDrawnPoint`
+    *   経緯：`js/shapes/PathJoinRules.js` `JOIN_TOLERANCE_SCREEN_PX`「（Phase 05-04も使い回す）」→「（`PathJoiner`・`EndpointSnapper`が使う）」に直した（`Grep` で使い手を確かめた）
+    *   経緯：`js/shapes/PathJoinRules.js` `isDrawnLineShape`「（Phase 09-03a・09-03b。今の曲線・弧はこの関数では偽のまま）」→「（今の曲線・弧はこの関数では偽のまま）」に直した
+    *   経緯：`js/shapes/PathJoinRules.js` `isJoinableLine`「Phase 09-01bで広げた」「Phase 09-03aで足した」「Phase 09-03bで足した」「（Phase 09-03bで弧を足した）」→ 消した。「Phase 05-04が吸い付く対象の判定として使い回す」→「端点への吸い付きの対象の判定（`EndpointSnapRules`）もこの関数を使う」に直した（`EndpointSnapRules.js` の `isJoinableLine` の使用を確かめた）
+    *   経緯：`js/shapes/PathJoinRules.js` `arcChainSourceOf`「今までと同じ値になる」→ 消した
+    *   経緯：`js/shapes/PathJoinRules.js` `planDrawnLineJoin`「呼び出し側が従来の確定を行う」→「呼び出し側が吸い付きなしの確定を行う」に直した
+    *   確認：コード差分なし（確認コマンドの出力は空）。空行の `+`・`-` は無し。`git diff --name-only` は `js/shapes/PathJoinRules.js` のみ（RES更新前）。`node --test` 4457件全件合格。`PathJoinRules.js` に「Phase」「従来」「今まで」は残っていない。新しい関数・引数は無く、`@param`・`@returns` の欠けなし（`planEndpointDragJoin` の `snap` の型に `undefined` を足した）。
+    *   確かめた事実：`planDrawnLineJoin` は `undefined` の `startSnap`/`endSnap` を `=== null` でしか見ないため、片方が `undefined` だと `snap.shapeId` で例外になる。`planEndpointDragJoin` は `snap === null || snap === undefined` で `null` を返す。
+    *   `先頭` の責務定義は3行のまま（3行目に「`ViewTransform`・DOM・操作モードを知らない」を畳んだ）。`12-111`・`12-127`・`12-130` のうち、図形から読むのは `type`・`id`・`toJSON()` だけで内部プロパティを読まない分は `planDrawnLineJoin` に、結果が元の図形と配列・頂点を共有しない分は `assembleOpenPath` に書いた（3行以内の規則のため、表の移し先の先頭から移した）。
 
 ### タスク6: `PathSplitRules`・`PathCornerRules`（分割と区間の削除・角の状態）
 *   **作業内容** :
@@ -450,3 +483,5 @@
 * タスク2：`A2-503`（`DocumentData`）と `03-126`（`GROUP_TYPE`）は表の移し先が別々なので、`kind` が作業データに出ない事実を短く2か所に書いた。`15-083`（履歴のスナップショットは凍結）は `HistoryManager.#deepFreeze` と `SnapshotAdapter` の `deserialize` 呼び出しで確かめたが、凍結の担い手は `js/core/` のため `MIGRATIONS` には「現行版なので渡らない」の事実のみを書いた。`A2-527`・`A2-528`・`15-104` の「古いエディタ」の挙動は過去の版の読み手の説明（データの版を上げた理由）で、今のコードでは確かめられない（資料の記述のまま書いた）。目視推奨：`MIGRATIONS` の JSDoc の長さ。
 
 * タスク4：`01-176` の `accept` から `.json` を外さない理由は `index.html` の `#canvas-open-file-input`・`#canvas-import-file-input` の HTML のコメントに書く（後のサブフェイズへの申し送り。`DocumentFileIO.js` には書かなかった）。`15-127` の `onversionchange` は `js/` に無いことを確認済み。`A2-1014` の「保存しないもの」の一覧は資料514行の項目名のまま JSDoc に並べ、Phase 番号は書かなかった。目視推奨：`convertEllipse`・`FileContentReader.deserializeFromText` の JSDoc の長さ。
+
+* タスク5：`A3-1227`（つなぎ目の近くの形が少し変わるのを許容する旨）は、表の移し先は `buildJoinedPath` だが、描いて終えた線の結合は `planDrawnLineJoin` → `planJoinWithPoints` → `assembleOpenPath` で `buildJoinedPath` を通らないため、`planDrawnLineJoin` に書いた（タスク5の詳細作業内容に記載）。`A3-1174`・`12-151`・`A1-864` は同じ事実のため、全文は `assembleOpenPath`、`buildJoinedPath` には短く書いた。`A1-874` の「弧の角度の変更は無い」は `arcChainSourceOf` に「結合の計算の中だけの値」として書いた。目視推奨：`planDrawnLineJoin`・`buildFinishedDrawnLine` の JSDoc の長さ。

@@ -1,14 +1,15 @@
 /**
  * 責務: 線の結合の規則（結合できる線＝直線・開いたパス（区間の種類によらない）・今の曲線・弧。結果は元の区間の種類と途中の角の点を保つ。閉じる（開いたパス・弧1本）／2本の結合／描き足し／吸い付いた端点での計画）と、
  * 直線・曲線のツールで続けて引く作成途中の線の点の並びの規則（足す区間の種類は作成途中の線のもの。点2つの開いた線は直線）を、
- * 状態を持たない関数と定数として提供する。表示倍率・モデル・履歴を知らず、ワールド座標の許容距離を引数で受け取る。
+ * 状態を持たない関数と定数として提供する。表示倍率・`ViewTransform`・モデル・履歴・DOM・操作モードを知らず、ワールド座標の許容距離を引数で受け取る。
  */
 import { Path, SEGMENT_KIND_LINE, SEGMENT_KIND_BEZIER, readCornerFlags } from './Path.js';
 import { Line } from './Line.js';
 
 /**
  * 端点が「重なっている」とみなす距離（画面上のpx）。唯一の定義箇所。
- * ワールド座標への換算は呼び出し側が行い、規則の関数へ`tolerance`として渡す（Phase 05-04も使い回す）。
+ * ワールド座標への換算は呼び出し側が行い、規則の関数へ`tolerance`として渡す（`PathJoiner`・`EndpointSnapper`が使う）。
+ * `InputTracker`の`hitTolerance`も同じ5pxだが別の定義で、どちらを変えても他方は変わらない。
  * @type {number}
  */
 export const JOIN_TOLERANCE_SCREEN_PX = 5;
@@ -59,7 +60,7 @@ const QUARTER_ELLIPSE_BEZIER_K = 4 * (Math.SQRT2 - 1) / 3;
 /**
  * 続けて引く線の形か（`type`が`'line'`、または`type`が`'path'`で`closed`が真でない。区間の種類によらない）。
  * 「線を引いている途中か」（`EndpointSnapper.isDrawingLine`）と、作成途中の線の規則の関数の受け付け条件の唯一の箇所。
- * 結合できる線（`isJoinableLine`）はこの形に今の曲線・弧を足した条件（Phase 09-03a・09-03b。今の曲線・弧はこの関数では偽のまま）。図形を書き換えない。
+ * 結合できる線（`isJoinableLine`）はこの形に今の曲線・弧を足した条件（今の曲線・弧はこの関数では偽のまま）。図形を書き換えない。
  * @param {Object} shape 図形（`type`と`toJSON()`を持つ）
  * @returns {boolean}
  */
@@ -70,10 +71,10 @@ export function isDrawnLineShape(shape) {
 }
 
 /**
- * 結合できる線か。直線、区間の種類によらず開いたパス（曲線のパスを含む。Phase 09-01bで広げた）、今の曲線（Phase 09-03aで足した）、または弧（Phase 09-03bで足した。円は含めない）。
+ * 結合できる線か。直線、区間の種類によらず開いたパス（曲線のパスを含む）、今の曲線、または弧（円は含めない）。
  * 続けて引く線の形の条件は`isDrawnLineShape`に任せ、ここでは今の曲線（`type`が`'curve'`）・弧（`'arc'`）だけを足す。2つの関数を分けて残すのは意味が違うため
- * （結合・吸い付きの対象／続けて引く線の形）で、結合できる線を広げるときはこの関数だけを変える（Phase 09-03bで弧を足した）。
- * 結合・吸い付きの対象の判定はすべてこの関数に従う。Phase 05-04が吸い付く対象の判定として使い回す。図形を書き換えない。
+ * （結合・吸い付きの対象／続けて引く線の形）で、結合できる線を広げるときはこの関数だけを変える。
+ * 結合・吸い付きの対象の判定はすべてこの関数に従い、端点への吸い付きの対象の判定（`EndpointSnapRules`）もこの関数を使う。図形を書き換えない。
  * 弧でも`toJSON()`を呼ばずに真を返す。
  * @param {Object} shape 図形（`type`と`toJSON()`を持つ）
  * @returns {boolean}
@@ -151,7 +152,8 @@ export function chainSourceOf(data) {
  * 弧の`points`の約束だけから読む（`[0]`中心・`[1]`右端の制御点・`[2]`上端の制御点）。`u = right - 中心`・`w = top - 中心`として、
  * 輪郭`P(t) = 中心 + u cos t - w sin t`（`Ellipse`の読み方と同じ）の頂点を、始点`P(π) = 中心 - u`・頂上`P(3π/2) = 中心 + w`・終点`P(2π) = 中心 + u`とする。
  * `points[3]`・`[4]`（開始角・終了角の制御点）は読まない。回した・裏返した・縦横別に伸ばした弧でも点のとおりに読む。
- * 今の約束の位置（`u = (rx, 0)`・`w = (0, -ry)`）では始点が左端・頂上が上端・終点が右端で、今までと同じ値になる（点を先に求めてから`k`倍のずれを足す計算の順）。
+ * 今の約束の位置（`u = (rx, 0)`・`w = (0, -ry)`）では始点が左端・頂上が上端・終点が右端になる（点を先に求めてから`k`倍のずれを足す計算の順）。
+ * ここで求める始点・頂上・終点は結合の計算の中だけの値で、弧の頂点の選択（弧は頂点のハンドルを持たない）にも弧の角度の変更にも使わない。
  * 区間は頂上で2つに分けた楕円の4分の1ずつ（どちらも`'bezier'`）。両端と頂上の点は弧の上にちょうど乗り、接線の向きも弧と同じ。
  * ずれは半径の約0.03%以内（`QUARTER_ELLIPSE_BEZIER_K`。アフィン変換で保たれる）。
  * 左右に裏返した弧（`u`が左向き）は始点が右側になる（弧の描く向きの始点）。
@@ -290,6 +292,7 @@ export function classifyJoin(shapes) {
  * 区間の種類・途中の角の点は元のまま保つ（始点・終点は`chainOf`で端の点としてなめらかな点になる）。始点と終点が離れているときは閉じる区間（終点→始点）を`gapSegmentKind`で足し、
  * 重なっているときは除いた頂点につながっていた区間（最後の区間）が閉じる区間として種類を保つ。
  * 弧1本は`chainOf`（→`chainSourceOf`）の頂点3つ（始点・頂上・終点）・曲がり方を持つ区間2つに閉じる区間（終点→始点）を足した半月形の閉じたパスになる（見た目の弧は変わらない）。
+ * 半月形は、弧1本と直線1本を結合（頂点4つで始点と終点が重なる開いたパス）した後にもう一度閉じても得られる（始点と終点が重なるため最後の頂点を除いた頂点3つの閉じたパス。塗れる）。
  * 直線・今の曲線・頂点2つのパス（`chainOf`の頂点が2つ）・閉じたパス・矩形・円は`null`。
  * @param {Object} shape 図形
  * @param {number} tolerance ワールド座標の許容距離（長さ）
@@ -324,6 +327,8 @@ export function buildClosedPath(shape, tolerance, gapSegmentKind = JOIN_GAP_SEGM
  * 選んだ組の距離が`tolerance`以下なら、Bの側のつなぐ端点を除く（Aの端点の座標を残す）。
  * 結果は開いたパスで、色・太さ・塗りはAのもの。区間の種類・途中の角の点は元のまま保ち（Bを逆順にするときは区間の種類・角の点も逆順）、つないだ点・間を埋める区間の両端はなめらかな点（`corners`が偽）で、間を埋める区間は直線（発注者の決定）。
  * 端点は`lineEndpointOf`（Bは`chainOf`の並び）で読む（弧は左端・右端）。
+ * まとめるのは選んだ組1つだけ。両端の端点の組がどちらも重なる（曲線1本と直線1本の半月形・曲線2本のレンズ形の）2本は、頂点3つで始点と終点が重なる開いたパスになる（もう一方の組はまとめない）。
+ * まとめた端点の側の引っ張る点の扱いは`assembleOpenPath`に書く。
  * @param {Object} a 基準の線A（重なり順で奥）
  * @param {Object} b もう一方の線B
  * @param {number} tolerance ワールド座標の許容距離（長さ）
@@ -357,8 +362,10 @@ export function buildJoinedPath(a, b, tolerance) {
 
 /**
  * Aの頂点・区間とBの頂点・区間をつないで開いたパスを作る（非公開。`buildJoinedPath`・`buildJoinedPathAt`・`buildExtendedPath`が共有する）。
- * 頂点・区間の種類・角の点の並べ方の規則はここだけに置く。入力の配列は書き換えない。結果は元の区間の種類と途中の角の点を保つ（`chainOf`が端の点を偽にしているため、つないだ点はなめらかな点）。
+ * 頂点・区間の種類・角の点の並べ方の規則はここだけに置く。入力の配列は書き換えない。結果の`Path`は頂点・区間を写して持つため、元の図形と配列・頂点を共有しない（`buildClosedPath`の閉じたパスも`Path`のコンストラクタが写すため同じ）。結果は元の区間の種類と途中の角の点を保つ（`chainOf`が端の点を偽にしているため、つないだ点はなめらかな点）。
  * `merge`のとき除くのはBの端点だけで、その端点につながっていた区間（`bChain.kinds`の先頭／末尾）は残ったAの端点につながる区間として種類を保つ。
+ * 除いたBの端点の側の引っ張る点は動かさない（Bの区間が曲がり方を持つ区間で2つの端点が`tolerance`以内で離れていた場合だけ、その差の分Bの区間の端が動いて端の近くの形が変わる。完全に重なっていれば元のまま）。
+ * 頂点の並べ方・まとめ方はここだけに置くため、規則を変えると`buildJoinedPath`・`buildJoinedPathAt`・`buildExtendedPath`が同時に変わる。変えるときは`test/shapes/PathJoinRules.test.js`の全ケースで確かめる。
  * 離れているとき（`merge`が偽）はAの区間とBの区間の間に間を埋める区間`gapSegmentKind`を1つ入れる。
  * @param {{points: Array<{x: number, y: number}>, strokeColor: *, strokeWidth: *, fillColor: *, type?: string, segments?: Array<{kind: string}>}} dataA 基準の線Aの`toJSON()`（頂点・区間・色・太さ・塗りの元）
  * @param {SegmentChain} bChain 向きを合わせ済みのBの頂点と区間の種類の並び
@@ -432,6 +439,7 @@ export function buildExtendedPath(shape, end, point, tolerance, segmentKind = JO
 
 /**
  * 開いたパスの両端を1つにまとめて閉じても、頂点が3つ以上残るか（頂点4つ以上の開いたパスか）。
+ * 頂点2つの閉じた形（曲線1本と直線1本の半月形・曲線2本のレンズ形を頂点2つで作ること）は作らない（閉じたパスの下限`CLOSED_MIN_POINTS`未満になる）。
  * 端点のハンドルのドラッグで「吸い付く＝閉じられる」を判定するために使う。図形を書き換えない。
  * @param {Object} shape 図形
  * @returns {boolean} `type`が'path'・結合できる線・`closed`が偽・頂点数`- 1`が閉じたパスの下限以上なら真
@@ -563,7 +571,11 @@ function planJoinWithPoints(shapes, startRef, endRef, interior, tolerance, segme
 
 /**
  * 直線または続けて引いた線を描いた結果の計画を作る（吸い付いた端点での描き足し・閉じる・結合）。
- * 描き足しは元のid・重なり順の位置を保つ計画になる（`keepId: true`）。両方nullなら計画はnullで、呼び出し側が従来の確定を行う。
+ * 描き足しは元のid・重なり順の位置を保つ計画になる（`keepId: true`）。両方nullなら計画はnullで、呼び出し側が吸い付きなしの確定を行う。
+ * 図形から読むのは`type`・公開プロパティ`id`・`toJSON()`の図形データだけで、図形クラスの内部プロパティを読まない（idは不透明な値として読み写すだけ）。
+ * 確定した瞬間につなぎ目の近くの形が少し変わるのは許容し、描いている間に元の線を含めた形を見せる仕組みは設けない（まとめた端点の側の引っ張る点は`assembleOpenPath`）。
+ * 作成途中の線の点は`lineEndpointOf`で読まない（結合できる線の端点の読み方ではないため。`toJSON().points`の先頭・末尾・間をそのまま読む）。
+ * 同じ線を閉じる計画は`planCloseOf`（途中の点が無い）・`planCloseWithPoints`（途中の点を1つ以上打った）が作る。弧の一方の端から引き始め、途中に点を打たずに同じ弧のもう一方の端で終えると、`planCloseOf`が`buildClosedPath(弧, tolerance, 描いた区間の種類)`で弧を閉じる（足す区間はツールの種類。idを保つ）。途中に点を1つ以上打てば`planCloseWithPoints`で閉じる。
  * 始点側のみ吸い付き→描き始めの次から描き終えまでの点を描き足す／終点側のみ→描き終えの手前から描き始めまでの点を逆順に描き足す／
  * 同じ線の別の端点→打った途中の点を加えて閉じる／同じ端点→何も起きない（null）／別の線の端点→途中の点を間に入れて結合（基準＝`shapes`で奥の方）。
  * 足す頂点が端点と重なる場合は足さない（足せる点が無ければ何も起きない）。引数を書き換えない。
@@ -571,8 +583,8 @@ function planJoinWithPoints(shapes, startRef, endRef, interior, tolerance, segme
  * 開いたまま終えたときは`drawn`に終えた線（点2つなら区間の種類を持たない`Line`）を渡すため、呼び出し側が作成途中の線を`drawnKindSource`に渡す。
  * @param {Array<Object>} shapes 重なり順（奥が先）の図形の配列
  * @param {Object} drawn 作成途中の線（頂点2つ以上の直線か開いたパス。`toJSON().points`の先頭＝描き始めの点、末尾＝描き終えの点、間＝打った途中の点）
- * @param {EndpointRef|null} startSnap 描き始めの点が吸い付いた端点。吸い付いていなければnull
- * @param {EndpointRef|null} endSnap 描き終えの点が吸い付いた端点。吸い付いていなければnull
+ * @param {EndpointRef|null} startSnap 描き始めの点が吸い付いた端点。吸い付いていなければnull（`undefined`は渡さない前提で、未対応）
+ * @param {EndpointRef|null} endSnap 描き終えの点が吸い付いた端点。吸い付いていなければnull（`undefined`は渡さない前提で、未対応）
  * @param {number} tolerance ワールド座標の許容距離（長さ）
  * @param {Object} [drawnKindSource] 描いた区間の種類を読む作成途中の線（`toJSON()`を持つ直線か開いたパス）。省くと`drawn`
  * @returns {JoinPlan|null} 両方nullの場合、図形が無い・結合できる線でない場合、何も起きない場合はnull
@@ -602,6 +614,8 @@ export function planDrawnLineJoin(shapes, drawn, startSnap, endSnap, tolerance, 
 
 /**
  * 頂点の並びから直線かパスを作る（非公開。直線とパスの作り分けの唯一の箇所）。
+ * 作り分けは`ShapeFactory`の入口にしない。使うのは`edit/EndpointSnapper`だけで、`PathJoinRules`は`EndpointSnapper`がすでにimportしているため。`ShapeFactory`へ入口を足すと`edit/`から`core/ShapeFactory`へのimportの例外が増えるか、`VectorModel`が点の並びを読む（図形固有の構造を知る）ことになる。
+ * ここに置くと、閉じたパスの頂点数の下限・結合できる線の判定・描き足しの組み立てを同じファイルで共有でき、二重定義を避けられる。
  * `closed`が偽で頂点が`LINE_POINT_COUNT`個なら`Line`（区間の種類によらない）、それ以外は全区間`segmentKind`の`Path`。頂点数の検証はしない（呼び出し側が下限を満たす値を渡す）。
  * @param {Array<{x: number, y: number}>} points 頂点の並び
  * @param {boolean} closed 閉じたパスか
@@ -620,6 +634,7 @@ function buildLineOrPath(points, closed, data, segmentKind) {
 /**
  * 作成途中の線の図形データから、足す区間の種類を読む（非公開）。
  * `segmentKindsOf`の最後の要素（直線は直線の区間1つとして扱う規則は`segmentKindsOf`に任せる）。作成途中の線の区間はすべて同じ種類。
+ * 足す区間の種類は作成途中の線が持つ（直線のツールなら直線、曲線のツールなら曲線の区間）。そのため`InputTracker`・`EndpointSnapper`へツールの種別を渡さない。
  * @param {{type?: string, segments?: Array<{kind: string}>}} data 作成途中の線の`toJSON()`の値
  * @returns {string} 区間の種類
  */
@@ -631,7 +646,7 @@ function drawnSegmentKind(data) {
 /**
  * 作成途中の線を組み立てる（非公開）。区間の種類が`SEGMENT_KIND_LINE`なら`buildLineOrPath`へ任せる（頂点2つなら`Line`）。
  * それ以外は頂点の数によらず全区間`segmentKind`の開いた`Path`（点が1つに戻っても足す区間の種類を失わないため）。
- * 直線とパスの作り分けの規則そのものは持たない。
+ * 直線とパスの作り分けの規則そのものは持たない。作成途中の線は角の点を持たない（`Path`へ`corners`を渡さない）。終えた線が既存の線とつながる・閉じるときの角の点は`chainOf`が決める（端の点はなめらかな点）。
  * @param {Array<{x: number, y: number}>} points 頂点の並び
  * @param {{strokeColor: *, strokeWidth: *, fillColor: *}} data 色・太さ・塗りの元
  * @param {string} segmentKind 足す区間の種類
@@ -676,6 +691,8 @@ export function removeLastDrawnPoint(drawn) {
 /**
  * 終えた線を作る。打った点（頂点の末尾＝付いてくる線の先を除いた並び）から組み立てる。
  * 作成途中の線の約束・引数を書き換えないこと・共有しないことは`addDrawnPoint`と同じ。スタイルは`drawn`のもの。
+ * 点2つで開いたまま終えた線は足す区間の種類によらず`Line`になる（曲線のツールで点を2つだけ打って終えた線もデータ上は直線）。点を3つ以上打つと`Path`になる（直線のツールの線も`Path`）。このため自動の名前（図形のデータ上の種類で決まる）は、前者が「直線 n」、後者（直線のツールで3点以上）が「パス n」になる。
+ * 閉じて終えるとき、足す区間の種類が曲線の区間（`'smooth'`）なら閉じたパスは1周がひとつの連なりで始点のところもなめらかになる。このため、始点へ吸い付いている間の形と閉じた後の形は始点付近で少し変わる。
  * @param {Object} drawn 作成途中の線
  * @param {boolean} [closed=false] 閉じて終えるか
  * @returns {Line|Path|null} 開いたまま：打った点が2つ未満でnull・2つで`Line`・3つ以上で全区間が足す区間の種類の開いた`Path`。閉じて：打った点が`CLOSED_MIN_POINTS`未満でnull、それ以外は全区間が足す区間の種類の閉じた`Path`（始点を重ねて足さない）。続けて引く線の形でなければnull（idはnull）
@@ -709,6 +726,7 @@ export function getLastDrawnPoint(drawn) {
 /**
  * 付いてくる線の先（末尾の頂点）が最後の点と重なるか。距離が`tolerance`以下（ちょうどを含む）なら真。
  * 「最後の点をもう1回クリック」の判定の唯一の箇所（`JOIN_TOLERANCE_SCREEN_PX`のワールド座標への換算は呼び出し側が行う）。`drawn`を書き換えない。
+ * 許容距離は画面上のpxなので、打った点の間隔が狭いまま表示を縮小すると、点を打つつもりのクリックが「最後の点と重なる」と判定されて終えることがある。
  * @param {Object} drawn 作成途中の線
  * @param {number} tolerance ワールド座標の許容距離（長さ）
  * @returns {boolean} 重なっていれば真。続けて引く線の形でない・頂点が2つ未満なら偽
@@ -738,10 +756,11 @@ export function canCloseDrawnLine(drawn) {
  * ドラッグした頂点はもう一方の端点（`snap`）の座標に置かれている前提で、
  * 同じ線の別の端点なら`buildClosedPath`が距離0でまとめて閉じる（元のidと位置を保つ）。
  * 別の線なら基準＝`shapes`で奥の方として結合する（新しいid）。同じ端点・`snap`なしは何も起きない。
+ * 弧の自分の端点どうしでも閉じたパスの計画を返すが、弧は頂点のハンドルを持たず`resolveEndpointHandle`が`null`を返すため、実際の操作では起きない。
  * ドラッグした頂点は吸い付いた端点の座標にあり端点が重なっているため、間を埋める区間はできない（形式上、既定の種類`JOIN_GAP_SEGMENT_KIND`を渡す）。区間の種類は元の区間の種類を保つ。
  * @param {Array<Object>} shapes 重なり順（奥が先）の図形の配列
  * @param {EndpointRef} dragged ドラッグしていた端点
- * @param {EndpointRef|null} snap 吸い付いた端点。無ければnull
+ * @param {EndpointRef|null|undefined} snap 吸い付いた端点。無ければnull（`undefined`もnullとして扱い、何も起きない）
  * @param {number} tolerance ワールド座標の許容距離（長さ）
  * @returns {JoinPlan|null} 図形が無い・結合できる線でない・結果が作れない場合、何も起きない場合はnull
  */
