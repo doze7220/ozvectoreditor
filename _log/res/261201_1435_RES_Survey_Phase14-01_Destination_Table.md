@@ -165,7 +165,7 @@
   * **調査内容**:
     * 共通の手順に従う。
 
-* [ ] タスク8: 本体3章 冒頭・1.起動処理〜3.入力監視
+* [x] タスク8: 本体3章 冒頭・1.起動処理〜3.入力監視
   * **対象ファイル**:
     * `./PROJECT_ARCHITECTURE.md` 542〜566行 :（調査対象）→ 表 `PROJECT_ARCHITECTURE_3_a.md`（番号 `A3-001` から）
     * 範囲が述べているソース（主に `js/main.js`・`js/core/CanvasManager.js`・`js/core/InputTracker.js`・`js/core/KeyboardShortcuts.js`）:（先頭の責務定義・JSDocを閲覧）
@@ -645,7 +645,27 @@
   * 「ほかの場所」は短い語の Grep（-o）で行番号を確かめた範囲に限る。_doc/arch/03_VectorModel.md・54_InsertTargetRules.md・58_GroupSelectionRules.md・15_io.md に同じ事実が重なっていることが多いので、固定タスクでの重なりの解決の対象になる。
 
 ### タスク8: 本体3章 冒頭・1.起動処理〜3.入力監視
-（未実施）
+* **調査内容**: 表のファイル `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/PROJECT_ARCHITECTURE_3_a.md`（`./PROJECT_ARCHITECTURE.md` 542〜566行。544行は空行。番号 `A3-001`〜`A3-200`）。項目200件：残す:2章 2／移す:JSDoc 20／移す:先頭 0／消す:経緯 69／消す:ソース 108／保留 1（残す:冒頭・1章・3章は0）。相違は0件。
+  * 範囲の行番号の漏れの確認：542・543・545〜566行がすべて「場所」に出ている（スクリプトで確認。漏れ0）。表の全行が7列。
+  * 543・549〜551・554〜565行は、太字の小見出し・文の切れ目ごとに分けた。経緯（Phase番号・足した・変えた・変えていない・発注者の決定の日付・節番号）が今の中身と同じ文に混ざっている所は、すべて別の `消す:経緯` の行に分けた（「今までどおり」「今のまま」「従来どおり」「変えない」など過去の形との比較の語は、語句ごとに1行）。
+  * 読んだソース：`js/main.js`、`js/core/InputTracker.js`・`KeyboardShortcuts.js`・`CanvasManager.js`・`PointHitRules.js`・`SelectionRules.js`・`PressActionRules.js`・`DragTracker.js`・`VertexEditRules.js`・`VertexDragRules.js`・`FocusKeyYieldRules.js`・`AltKeyGuard.js`・`CompoundPathRules.js`・`CompoundPathRenderer.js`・`ItemListRules.js`・`MenuItemRules.js`・`CursorShapeRules.js`（該当部分）、`js/edit/CanvasLibrary.js`・`EndpointSnapper.js`・`ClipboardController.js`・`StyleEyedropper.js`（先頭）、`js/shapes/VertexSnapRules.js`、`js/wiring/MenuBarWiring.js`・`ItemListWiring.js`・`DisplayWiring.js`（該当部分）、`js/palette/MenuBar.js`（先頭・JSDoc）、`index.html`（覆い要素のCSSコメント）。
+* **事実（実コードの記述）**:
+  * 当たり分類・複合パスの当たり：`PointHitRules.js` の `classifyPointHit`・`findBodyHit`・`findHandleHit` のJSDocに、手前優先・選択集合の輪郭優先・`includeFill`・`includeHandles`・複合パスの穴の素通り・隠れた／ロックされた図形は渡されない、が書いてある。`InputTracker.js` の `#classifyPoint` のJSDocに、`isFillHitExcluded` の否定を渡すだけ・頂点の選択モードのときだけ `includeHandles` を真にする、がある。外枠のハンドル→回転の範囲→本体の優先は `PressActionRules.js` の `resolvePressAction` のJSDocにある。
+  * クリック・範囲選択・Alt+ドラッグ・削除・ダブルクリック：`InputTracker.js` の `handleClick`・`#commitMarquee`・`#applySelectionChange`・`#applyVertexSelectionChange`・`#onLeftDragStart`・`#resolveMoveDelta`・`canDeleteSelection`・`deleteSelection`・`deleteSelectionOrVertices`・`handleDoubleClick`・`InputAssist` のJSDocに、資料の記述の中身が書いてある。`SelectionRules.js` の各関数のJSDocに、`Ctrl` あり／なしの結果が書いてある。
+  * キー：`KeyboardShortcuts.js` の `SHORTCUT_BINDINGS` のJSDoc（KeyA・KeyV・KeyH・KeyI・KeyD・KeyG・Tab・Alt付きの扱い）、`findCancelableDragBinding`、`#handleKeyDown` のJSDoc（手順1〜7・2b）、`ShortcutActions`・`MenuKeyGate` の型のJSDocに、資料の記述の中身が書いてある。`AltKeyGuard.js` のクラスJSDocに、対象・対象外の条件がある。`FocusKeyYieldRules.js` の各関数のJSDocに、テキスト入力・checkbox・color・ON/OFFのボタンの扱いがある。
+  * 起動・読み込み中：`CanvasLibrary.js` のクラスJSDoc（■ 起動時の復元）と `start` のJSDocに、開くキャンバスの決定規則・`'unavailable'`・形式不正の記録の扱いがある。`main.js` の `syncLoadingCover` のJSDocに、覆い要素で入力を遮る目的がある。`ItemListRules.js` の `isListLocked` のJSDocに、一覧の操作のロックがある。
+  * 描画・同期：`main.js` の `renderCurrentState`・`renderRulers`・`resizeAndRenderViews` のJSDocに、4経路・見えている図形・`scaleFrame`・複合パスの渡し方・呼び出し順がある。`CanvasManager.js` の `render` のJSDocに描画順と複合パスの単位ごとの描き方が、`CompoundPathRenderer.js` の `drawCompoundPath` のJSDocに `beginPath`→`appendOutline`→`fill('evenodd')`→線の順がある。
+  * 吸い付き：`VertexSnapRules.js` の `isVertexSnapDrawEndShapeType` は `'rect'` だけ真（弧・円は吸い付かない）。資料の553行（2つ目の点は矩形だけ）と一致する。
+* **判断に迷った点**:
+  * 542行（旧3章の見出し「描画・操作フロー（実行サイクル）」）：新しい資料の章立てでは3章が「ソースの引き方」になり、見出しを残す先が決まらない。行き先の種類のどれにも当たらないため `保留`。
+  * 543行の「同期の経路」の決まり（再描画・UI同期は既存の経路だけで行い、機能専用の再描画・同期処理を足さない）：どのファイルにも書けてしまい、1か所に置かないと壊れる概念と見て `残す:2章`（持ち主は `js/main.js` の `renderCurrentState` と各 sync 関数）にした。「再描画の入口」が2章に挙げる概念に当たるかは設計側で確かめてほしい（当たらないなら `移す:JSDoc`＝`main.js` の `renderCurrentState`）。
+  * 549行の「専用の判定は無い」系の記述（結合・重なり順・オプションバー・表示の切り替えは読み込み中も専用の判定なしで働く、キーボードショートカットは読み込み中も働く、図形一式を変える操作を足すときは読み込み中の扱いが要る）：担うファイルが1つに定まらない。読み込み中の扱いを書いている `js/edit/CanvasLibrary.js` のクラスJSDoc（■ 起動時の復元）へ `移す:JSDoc` にまとめた（ショートカットが働くことだけは `js/main.js` `syncLoadingCover`）。
+  * 558行の「ホバー・カーソルも `Ctrl` で変えない」、561行の「閾値分は最初の更新でまとめて反映」「途中で `Shift` を離すとカーソルの位置へ戻る」、564行の「`handleMouseMove` は変えない（ホバーは待ち受け中も働く）」、566行(3)の「選択集合そのものを見る箇所は変えられる図形に絞らない理由」：ソースのJSDocに無い部分だけを `移す:JSDoc` にした（移し先は `js/core/CursorShapeRules.js` `resolveCursorShape`・`js/core/InputTracker.js` `#resolveMoveDelta`・`#applyLeftDragUpdate`・`handleMouseMove`・`InputAssist`・`handleClick`）。
+  * 565行「メニューを開いている間」の「`Space` のパンは始まらない」：`palette/MenuBar.js` のJSDocは覆いの `mousedown` を外の押下として扱うことまでで、パンが始まらないことは書いていないため、その部分だけ `移す:JSDoc`（`js/palette/MenuBar.js` `MenuBar`）にした。
+  * 549行・543行で、JSDoc・コメントに一部しか無いと分かった次の行は `消す:ソース` から `移す:JSDoc` にした：図形の一覧の行の操作の列挙と「覆いは足さない」（`js/core/ItemListRules.js` `isListLocked`）、空のフォルダだけを選んでいるときの切り取り（`js/edit/ClipboardController.js` `cut`）、メニュー項目は購読で同期しないこと・✓（`js/wiring/MenuBarWiring.js` `MenuBarWiring`）。読み込み中もキーボードショートカットが働くことは `js/main.js` `syncLoadingCover`（`index.html` の CSSコメントに無い部分だけ）。
+  * 549行「今のボタンと同じ条件」は、今は無いボタンとの比較と見て `消す:経緯` に分けた（A3-182）。
+  * 「ほかの場所」の欄の `_doc/arch/` の行番号は、`Grep -o` で同じ語（`isFillHitExcluded`・`includeHandles`・`resolveUserClickSelection` など）が出る行を確かめただけで、行の中身が同じ事実かどうかは読んでいない（範囲外の行を読まない決まりのため）。
+* **推測・所見**: 543行の同期のonChange登録の列挙（`main.js` の登録・`DisplayWiring` の登録）は、コードを読めば分かるため `消す:ソース（コード）` にした。ただし、「登録先は〜だけで、キャンバスは再描画しない」という「ほかへ登録しない」ことは、登録の並びから読めるだけで、JSDocには書いていない。後の作業で、この列挙を `renderCurrentState` のJSDocへ足すかは設計側で決めてよい。
 
 ### タスク9: 本体3章 4.座標系〜7.コピー・貼り付け・複製
 （未実施）
@@ -842,3 +862,8 @@
 * （タスク4）……378行の用語の使い分け（スナップ／結合する吸い付き／吸い付くだけ）は、3章に置くか各ファイルの先頭に任せるか、設計側で決める必要がある（`保留`）。
 * （タスク4）……「edit/ → shapes/ の5ファイル」「wiring/ の `DragTracker` を生成する2ファイル」「`io/` は `edit/` を import しない」などは、378行・379行・382行・383行・385行で重なっている。重なりの解決では、`残す:1章` の行（385行側）と、各ファイル先頭へ移す／ソースで消す行が混ざる組が出るので、組ごとの判断が要る。
 * （タスク4）……385行の `core/` 内のimportの組の一覧・`io/`・`edit/` のimportの一覧は `消す:ソース（コード）` にした。書き直し後の1章の「import してよい向き」だけが残り、個々のimport一覧は残らない前提である。
+* （タスク8）542行の見出し（旧3章の見出し）は `保留` にした。新資料の章立てが決まってから設計側が消すか決める。
+* （タスク8）543行の「同期の経路」の決まりは `残す:2章` にした（A3-002・A3-013の2行。持ち主は `js/main.js` の `renderCurrentState` と各 sync 関数）。2章に挙げてよい概念か、全タスクの後の固定タスクで確かめる。
+* （タスク8）549行の「読み込み中の扱い」の一連の記述（図形一式を変える操作を足すときは読み込み中の扱いが要る、など）は `js/edit/CanvasLibrary.js` のクラスJSDocへ `移す:JSDoc` にした（同じ移し先の行が4件ある）。書き足す作業では、1つの段落にまとめて足す。
+* （タスク8）565行（キーボード操作）の `消す:ソース` の行の根拠は、ほぼ `js/core/KeyboardShortcuts.js` の `SHORTCUT_BINDINGS`・`#handleKeyDown`・`ShortcutActions` のJSDocである。このJSDocを後の作業で消さない・縮めないこと（資料の記述を消す根拠になっている）。
+* （タスク8）「ほかの場所」に書いた `_doc/arch/` の行番号（06_InputTracker.md・07_KeyboardShortcuts.md・18_PointHitRules.md・27_SelectionRules.md・28_MoveDirectionRules.md・29_AltKeyGuard.md・66_VertexEditRules.md・14_edit.md・01_index_html.md・02_main.md）は、同じ語が出る行を示しただけである。全タスクの後の重なりの解決では、行の中身が同じ事実か確かめてから `消す:重なる` を付けること。
