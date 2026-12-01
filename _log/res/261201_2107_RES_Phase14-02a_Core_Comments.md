@@ -98,7 +98,7 @@
 各実装タスクの作業内容は、共通して次の(a)〜(e)を含む（手順の詳細は2章）。
 (a) 扱う表の行ごとに、元の資料の該当する行を読み、移し先のコメントと対象の処理（中身と呼び出し元）を読んで、書く事実をコードで確かめてから書く（要件1・2）。(b) 差分がコメントだけであることを2章のコマンドで確かめ、`node --test` が全件合格することを確かめる（要件4）。(c) RESの詳細作業内容に、表の行ごとの書いた先を2章の形で漏れなく書く（要件5）。(d) コード修正完了後、JSDocコメントの記載漏れがないことを確認する（触れた関数・型の JSDoc に `@param`・`@returns` の欠けが無いこと）。(e) タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させ、タスクを [x] にする。
 
-*   [ ] タスク1: `InputTracker` のクラス・コンストラクタ・フィールド・`InputAssist`・公開の照会と命令（30行）
+*   [x] タスク1: `InputTracker` のクラス・コンストラクタ・フィールド・`InputAssist`・公開の照会と命令（30行）
     *   **対象ファイル** :
         *   `./js/core/InputTracker.js` :（更新・コメントのみ。クラスの JSDoc、`InputAssist` の typedef、コンストラクタ、フィールド（`#vertexDragOrigins`・`#scaleDrag`・`#rotateDrag`・`#unitSnapHandleOrigin`・`#drawEndSnap`・`#dragSnap`・`#duplicateOnMove`・`hitTolerance`）、`hasCtrlModifier`、`getRotationDragView`、`deleteLastLinePointOrSelection`・`finishLineDrawing`・`removeLastLinePoint` の JSDoc）
     *   **作業内容** :
@@ -489,7 +489,48 @@
 
 ### タスク1: `InputTracker` のクラス・コンストラクタ・フィールド・`InputAssist`・公開の照会と命令
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/InputTracker.js` のコメントだけを変更。要件4のコマンドの出力は空、`git diff --name-only` は `js/core/InputTracker.js`（本RESを除く）のみ、`node --test` は 4457 件全件合格。行末コメントの書き換えは無し。触れた JSDoc の `@param`・`@returns` に欠けは無い。
+    *   書いた先（30行）：
+    *   `06-092` → `js/core/InputTracker.js` `deleteLastLinePointOrSelection`
+    *   `06-224` → `js/core/InputTracker.js` `#vertexDragOrigins`
+    *   `06-226` → `js/core/InputTracker.js` `#vertexDragOrigins`
+    *   `06-263` → `js/core/InputTracker.js` `#scaleDrag`
+    *   `06-312` → `js/core/InputTracker.js` `#rotateDrag`
+    *   `06-338` → `js/core/InputTracker.js` `getRotationDragView`
+    *   `06-554` → `js/core/InputTracker.js` `InputAssist`（`getReferencePoint`の項目）
+    *   `06-643` → `js/core/InputTracker.js` `#unitSnapHandleOrigin`
+    *   `06-644` → `js/core/InputTracker.js` `InputAssist`（`getUnitSnapStep`の項目）
+    *   `06-649` → `js/core/InputTracker.js` `InputTracker`のコンストラクタ（第6引数`isFillHitExcluded`）
+    *   `24-027` → `js/core/InputTracker.js` `hasCtrlModifier`
+    *   `24-024` → `js/core/InputTracker.js` `InputTracker`（クラスのJSDoc。mouseleaveを購読しない・ホバーを解除しない）
+    *   `A2-1063` → `js/core/InputTracker.js` `#rotateDrag`
+    *   `A2-1066` → `js/core/InputTracker.js` `#rotateDrag`
+    *   `A3-134` → `js/core/InputTracker.js` `InputAssist`（`isPickingShape`の項目）
+    *   `A3-553` → `js/core/InputTracker.js` `InputTracker`（クラスのJSDocの回転の段落）
+    *   `A3-1213` → `js/core/InputTracker.js` `hitTolerance`
+    *   `A3-1518` → `js/core/InputTracker.js` `#drawEndSnap`
+    *   `A3-1551` → `js/core/InputTracker.js` `#drawEndSnap`・`#dragSnap`
+    *   `A3-2202` → 書かなかった（理由：すでに書いてあった（`InputTracker` クラスのJSDoc。`24-024` で書いたmouseleaveを購読せずホバーを解除しない旨と同じ事実））
+    *   `A3-2214` → `js/core/InputTracker.js` `#duplicateOnMove`
+    *   `A3-2238` → `js/core/InputTracker.js` `InputTracker`（クラスのJSDoc）
+    *   `A3-2241` → `js/core/InputTracker.js` `InputTracker`（クラスのJSDoc）
+    *   `A3-2291` → `js/core/InputTracker.js` `InputTracker`（クラスのJSDoc）
+    *   `A3-2541` → `js/core/InputTracker.js` `InputTracker`（クラスのJSDoc）
+    *   `A3-3248` → `js/core/InputTracker.js` `removeLastLinePoint`
+    *   `A3-3252` → `js/core/InputTracker.js` `finishLineDrawing`
+    *   `A3-3295` → `js/core/InputTracker.js` `removeLastLinePoint`
+    *   `A3-3677` → `js/core/InputTracker.js` `InputAssist`（`isPickingShape`の項目。表の移し先：`InputTracker`のクラスJSDoc。待ち受け中の押下・クリック・'cell' が項目に既にあり、外枠とハンドルが出たままであることの足し先として項目の方が適切なため）
+    *   `A3-4638` → `js/core/InputTracker.js` `hasCtrlModifier`
+    *   経緯：`InputTracker.js` `#unitSnapHandleOrigin`「従来どおりポインタ位置のまま変形する」→ 「ポインタ位置のまま変形する」に直した
+    *   経緯：`InputTracker.js` コンストラクタの引数 `editRecorder`「既存の呼び出しは従来どおり動作する」→ 消した
+    *   経緯：`InputTracker.js` コンストラクタの引数 `snapAssist`「（従来どおり動作する）」→ 消した
+    *   経緯：`InputTracker.js` コンストラクタの引数 `isFillHitExcluded`「（従来どおり動作する）」→ 消した（切り替えた直後の表示の説明に置き換え）
+    *   経緯：`InputTracker.js` コンストラクタの引数 `inputAssist`「省略時は従来どおり動作する（…）」→ 「省略時は次のとおり動作する（…）」
+    *   経緯：`InputTracker.js` `setMode`「中断処理の共通化に伴い…（従来はクリアの後。最終状態は同一）」→ 今の順序だけを述べる文に直した
+    *   経緯：`InputTracker.js` `deleteSelection`「今までどおり何もしない」→ 「何もしない」
+    *   経緯：`InputTracker.js` `finishLineDrawing`「今までどおり捨てる」→ 本メソッドを通らない経路の一覧に書き直した
+    *   経緯：`InputTracker.js` `removeLastLinePoint`「もともと無い」→ 「無い」
+    *   経緯：`InputTracker.js` `canDeleteSelectionOrVertices`「以前の削除ボタンの式そのまま」→ 消した
 
 ### タスク2: `InputTracker` のイベント処理とドラッグの更新
 *   **作業内容** :
@@ -571,3 +612,6 @@
 * 表で `相違` の印がある対象の行は3行（`03-107`・`43-046`・`A1-1017`）。実コードの事実を書き、担当タスクでここに「表の番号・資料の記述・実コードの事実（`ファイル:行`）」を挙げる。
 * 移し先の主が `js/core/` の外の対象の行は4行（`01-132`・`13-604`・`14-1152`・`A3-4591`）。`js/core/` に書く分が無ければ、担当タスクでここに「表の番号・担うファイル・理由」を挙げる（後のサブフェイズへの申し送り）。
 * `js/core/` の中で対象の行が無く、経緯の語句も見つからなかったファイル（`GroupCommandRules.js`・`ListScrollRules.js`・`RulerTickRules.js`・`ViewTransform.js`）は、どのタスクでも変えない。
+* タスク1：`06-338` と `A2-1063` は同じ事実（控えを保存・履歴・`VectorModel` に持たせない）の別の移し先（`getRotationDragView` と `#rotateDrag`）。重複を避けるため前者は照会の側の1文だけ、後者に回した角度が図形に残らないことまで書いた。
+* タスク1：`A3-553` は「閾値以内で離したときは図形を変えず記録もしない」のみ書いた。押した位置が外枠の外（回転の範囲）のとき、離した後の click は抑止されず通常の選択処理になる（`handleClick`）。この click の挙動は資料の記述の範囲外なので書いていない。目視確認推奨。
+* タスク1：`A3-134` の「選択モード以外から待ち受けを始めるときは `setMode` がカーソルを再評価する」は `main.js` の `ensureSelectMode` 経由の事実（`main.js:454-459`）で、`InputTracker` の側からは `setMode` が `#updateCursor` を呼ぶことで確かめた。

@@ -148,17 +148,19 @@ const NO_SNAP_ASSIST = Object.freeze({
  * @property {() => void} duplicateSelection 選択中の図形を同じ位置に複製して複製だけを選択する。
  *     Alt+ドラッグの閾値超過時、ドラッグの編集操作（beginEdit済み）の中で呼ばれ、記録しない。既定は何もしない（複製しない）
  * @property {() => boolean} isPickingShape クリックした図形を外へ渡す待ち受け中か。真の間、選択モード・IDLEの左ボタンの押下は何も始めず、
- *     クリックは当たった図形のidを pickShape へ渡すだけで選択を変えず、カーソルは'cell'になる。既定は常に偽（待ち受けなし）
+ *     クリックは当たった図形のidを pickShape へ渡すだけで選択を変えず、カーソルは'cell'になる。外枠とハンドルは待ち受け中も出たままで、押下だけが何も始めない。
+ *     取り込んだ直後・待ち受けを始めた直後のカーソルの形は、次にマウスを動かすまで前のまま（待ち受けの開始・終了ではカーソルを再評価しない。
+ *     選択モード以外から待ち受けを始めるときは、先に選択モードへ切り替える setMode がカーソルを再評価する）。既定は常に偽（待ち受けなし）
  * @property {(shapeId: string) => void} pickShape 待ち受け中にクリックした図形のidを外へ渡す（handleClickが当たった本体がある場合だけ呼ぶ）。
  *     既定は何もしない。渡した先で何をするか（待ち受けの終了を含む）は本クラスは知らない
  * @property {() => (number|null)} getUnitSnapStep スナップ（座標・移動量を刻みの倍数へ丸めること。端点への吸い付きとは別）の今効いている刻みの照会
- *     （`null`＝丸めない）。追従・クリックのたびに呼ぶ。戻り値は検証せずUnitSnapRulesの関数へ渡す（正の有限の数値以外は丸めない扱い）。
+ *     （`null`＝丸めない）。追従・クリックのたびに呼ぶ（コンストラクタからは呼ばない）。戻り値は検証せずUnitSnapRulesの関数へ渡す（正の有限の数値以外は丸めない扱い）。
  *     既定は常に`null`（丸めない）
  * @property {() => ({minX: number, minY: number, maxX: number, maxY: number}|null)} getSelectionFrameBounds 選択中の変えられる図形の外枠
  *     （線の太さを含まない。外枠のハンドルの元）の照会。変えられる選択なしは`null`。外枠のハンドルの当たり・押下・カーソルのたびに呼ぶ。
  *     戻り値は検証せずScaleHandleRulesの関数へ渡す。既定は常に`null`（外枠のハンドルなし）
  * @property {() => (string|null)} getReferencePoint 基準点の名前の照会。回転のドラッグの押下（#beginRotateSelection）で1回だけ呼び、
- *     戻り値は検証せずRotationRulesのcomputeRotationCenterへ渡す。既定は常に`null`（外枠の中心）
+ *     戻り値は検証せずRotationRulesのcomputeRotationCenterへ渡す。拡大縮小の経路は基準点を使わない（呼ばない）。既定は常に`null`（外枠の中心）
  * @property {() => void} deleteSelectedItems 選んでいる図形・フォルダの削除の実体（deleteSelectionが受理した後に1回だけ呼ぶ）。
  *     履歴の記録（beginEdit／commitEdit）は実体の側が挟み、本クラスは挟まない。既定は何もしない
  * @property {(shapeId: string, point: {x: number, y: number}, tolerance: number) => boolean} insertVertexAt 頂点の選択のダブルクリックで、
@@ -204,6 +206,8 @@ const NO_INPUT_ASSIST = Object.freeze({
  * マウスイベントでCtrl（macOSの⌘を含む）が押されているかを読み取る。
  * 用途は、選択の規則の関数へ渡す値（判定そのものは規則側）、スナップの一時無効（Ctrlの間は丸めない）、吸い付き（結合する吸い付き・吸い付くだけ）の省略。
  * main.jsがCanvasCursorTrackerへ注入するためexportする（Ctrl（⌘を含む）の読み取りを二重に定義しないため）。
+ * 読むのはマウスのイベントのCtrlだけで、キーボードのCtrlはKeyboardShortcutsが別に読む。
+ * macOSのCtrl＋クリックはブラウザが右クリックの扱いにするため、追加・解除は⌘＋クリックで行う。
  * @param {MouseEvent} event
  * @returns {boolean} ctrlKeyまたはmetaKeyが真ならtrue
  */
@@ -242,6 +246,13 @@ export function hasCtrlModifier(event) {
  * 編集操作（図形の作成・一括削除・選択集合の平行移動・ハンドルによる変形・外枠のハンドルでの拡大縮小・回転）は、変更処理を注入された記録先（EditRecorder）の
  * beginEdit()／commitEdit()で挟んで開始・確定を伝える（履歴の保持・適用は行わない。記録先はコンストラクタ第4引数）。
  * 範囲選択・クリック選択・全選択・選択解除・ホバー・パン・ズーム・モード/図形種別の切り替えは編集操作として伝えない。
+ * キャンバスのmouseleaveは購読しないため、カーソルがキャンバスの外へ出てもホバーの強調は解除しない（ホバーの強調がキャンバスの外で残る）。
+ * Shiftが効くのは、本体ドラッグの移動方向の限定・拡大縮小の比率の保持・回転の15度刻み・直線・曲線のツールで線を引いている途中の付いてくる線の先だけで、
+ * 頂点のハンドルのドラッグ・範囲選択・図形の作成（線を引いている途中の付いてくる線の先を除く）・パンには効かない。
+ * Alt+ドラッグの複製は選択集合の中の図形の本体を押したときだけ始まる。選択集合の外の図形の本体の上の押下は（Altを押していても）何も始めない。
+ * Ctrl+クリックは、一覧から選んだ変えられない図形の選択を保ったまま、当たった変えられる図形を足す・外す。
+ * スナップの丸めを当てるのは入力の入口（図形の作成で打つ点・本体の移動・頂点のドラッグ・拡大縮小）だけで、既存の図形の座標
+ * （開いただけ・スナップを切り替えただけでは変わらない）・読み込み・出力・貼り付け・複製のずらし量には当てない。
  * 吸い付きの照会と反映（結合する吸い付き＝直線・曲線のツールで描くときの描き足し・結合・閉じる、吸い付くだけ＝ほかの図形の頂点に合わせるだけで結合しない）は、
  * 注入された補助（EndpointSnapAssist。コンストラクタ第5引数）へ委ね、本クラスは呼ぶ場面の配線と吸い付きの表示（model.setSnapPoint/clearSnapPoint。
  * 結合する吸い付きか吸い付くだけかの別は補助のisVertexSnapへ問い合わせて渡す）の設定・消去のみを行う。
@@ -273,7 +284,8 @@ export function hasCtrlModifier(event) {
  * 押下の時点の外枠・回転の中心・押した位置・選択中の変えられる図形のインスタンス・直前の角度を#rotateDragに控え、追従のたびに規則の関数が返した角度の変換を控えの図形へ当てて
  * （図形のcreateTransformed）、同じくreplaceShapesKeepingIdsで差し替えるだけ（Shiftは追従のたびのイベントで読んで規則の関数へ渡す。Alt・Ctrlは読まない）。
  * 離す・中断では、控え（#rotateDrag）を消してから図形の差し替えを通知する（離したときは今の図形のインスタンスのまま、中断は控えのインスタンスへ戻す。
- * 回している間の外枠はgetRotationDragView()の控えから描かれるため、縦横の外枠へ戻すための再描画を今のmodel.onChangeの経路で起こす）。離して取り消し1件、中断は記録しない。
+ * 回している間の外枠はgetRotationDragView()の控えから描かれるため、縦横の外枠へ戻すための再描画を今のmodel.onChangeの経路で起こす）。離して取り消し1件（取り消し1回で回す前に戻り、選択は回す前のまま）、中断は記録しない。
+ * 閾値以内で離したときは図形を変えず記録もしない。
  * キャンバスのドラッグについての「Escで中断できるドラッグか」の判定は公開のisScalingSelection()の1か所（対象の状態の一覧はInputModesのCANCELABLE_DRAG_STATES）。
  * main.jsがKeyboardShortcutsのisCancelableDragへ注入する照会には、これに一覧の行のドラッグの照会（ItemListWiring）が並ぶ（本クラスは行のドラッグを知らない）。
  * Altを押して始めた本体ドラッグで移動量が閾値を超えた時点（beginEdit()の後）に、
@@ -371,6 +383,7 @@ export class InputTracker {
     /**
      * 本体ドラッグ（MOVING_SELECTION）を押した時点のAltキーの状態（event.altKey）。真なら閾値超過時（#onLeftDragStart）に
      * 選択中の図形を複製してから動かす。押した後のAltは見ない（途中で切り替わらない）。#beginMoveSelectionで立て、#finishLeftDrag()で下ろす。
+     * ドラッグ中だけの作業用フィールドで、この記憶と移動量の作業用フィールド（#moveOrigin・#appliedMoveDelta）は作業データ・履歴・ブラウザの保存先に入れない。
      * @type {boolean}
      */
     #duplicateOnMove = false;
@@ -384,7 +397,10 @@ export class InputTracker {
 
     /**
      * 描いている途中の直前のmousemoveで吸い付いていた点（吸い付いていなければnull。吸い付くだけの結果も入る）。
-     * 描き終えの端点として使う（クリック位置で取り直さない）。#resetSnapState()でnullに戻す。
+     * 描き終えの端点として使う（クリック位置で取り直さない。作成途中の終点は直前のmousemoveの位置で確定しており、
+     * 取り直すと吸い付きなしの直線の終点が変わるため）。Ctrl（hasCtrlModifier）で吸い付きの照会を省くのはmousemoveだけなので、
+     * 吸い付いた状態で止めてからCtrlを押してクリックしても、保持した直前の照会結果で結合・描き足しになる（マウスを動かせば外れる）。
+     * #resetSnapState()でnullに戻す。
      * @type {Object|null}
      */
     #drawEndSnap = null;
@@ -399,7 +415,8 @@ export class InputTracker {
 
     /**
      * 端点のハンドルのドラッグ中の直前の更新で吸い付いていた端点（吸い付いていなければnull）。
-     * 離したときのjoinDraggedEndpointへ渡す。#resetSnapState()でnullに戻す。
+     * 離したときのjoinDraggedEndpointへ渡す（離す時点では照会し直さないため、吸い付いた状態で止めてからCtrlを押して離しても、
+     * この保持した結果で結合・閉じるになる。マウスを動かせば外れる）。#resetSnapState()でnullに戻す。
      * @type {Object|null}
      */
     #dragSnap = null;
@@ -408,7 +425,8 @@ export class InputTracker {
      * 頂点のハンドルのドラッグ（DRAGGING_HANDLE）を始めた時点の、そのハンドルの位置（ワールド座標。図形がまだ動いていない時点の
      * shape.getHandlePositionの結果。位置が得られなければnull）。スナップの丸めの基準で、「この位置＋丸めた移動量」を頂点の目標にする。
      * #beginLeftDragで設定（それ以外の押下ではnull）し、#finishLeftDrag()でnullに戻す。
-     * nullのときは頂点のハンドルを丸めない（丸めの基準がないため、従来どおりポインタ位置のまま変形する）。
+     * DRAGGING_HANDLEと寿命が同じ作業用フィールドで、状態の所有者を分けるときも遷移のたびに消す対応を崩さない。
+     * nullのときは頂点のハンドルを丸めない（丸めの基準がないため、ポインタ位置のまま変形する）。
      * @type {{x: number, y: number}|null}
      */
     #unitSnapHandleOrigin = null;
@@ -416,9 +434,11 @@ export class InputTracker {
     /**
      * 頂点のハンドルのドラッグ（DRAGGING_HANDLE）で動かす頂点それぞれの、押下時の位置と頂点インデックス（アンカー＝押した頂点を含む）。
      * 押下した頂点が頂点の選択に含まれていればその全体、含まれていなければ押した頂点1つだけを、#beginLeftDragで組み立てる。
-     * 頂点インデックス（shape.getVertexIndexForHandle）と位置（shape.getHandlePosition）は押下の時点に1回だけ求める（追従では求め直さない）。
+     * 頂点インデックス（shape.getVertexIndexForHandle）と位置（shape.getHandlePosition）は押下の時点に1回だけ求める（追従では求め直さない。
+     * ドラッグ中に図形が入れ替わる経路は無く、押下時に求めた頂点インデックスは追従でも有効）。
      * 図形が見つからない組・位置が得られない組は含めない（ただしアンカーは位置が得られなくても含め、その場合x・yはnull）。
-     * 寿命は#unitSnapHandleOriginと同じ：#beginLeftDragで設定（DRAGGING_HANDLE以外の押下では空配列）し、#finishLeftDrag()で空配列に戻す。
+     * 寿命は#unitSnapHandleOriginと同じ：#beginLeftDragで設定（DRAGGING_HANDLE以外の押下では空配列）し、#finishLeftDrag()で空配列に戻す
+     * （状態の所有者を分けるときも遷移のたびに消す対応を崩さない）。
      * @type {Array<{shapeId: string, handle: string, vertexIndex: (number|null), x: (number|null), y: (number|null)}>}
      */
     #vertexDragOrigins = [];
@@ -427,7 +447,7 @@ export class InputTracker {
      * 外枠のハンドルでの拡大縮小（SCALING_SELECTION）の控え。handle＝引いているハンドル名、bounds＝押下時の外枠（線を含まない）、
      * originals＝押下時に選択中だった図形のインスタンス（描画順。変えられないため引き始めの形として毎回の計算の元・中断で戻す先になる）、
      * lastScale＝直前に当てた{ scaleX, scaleY }（引き始めは{ 1, 1 }。規則の関数のpreviousへ渡す）。
-     * #beginScaleSelectionで設定（それ以外の押下ではnull）し、#finishLeftDrag()でnullに戻す。
+     * #beginScaleSelectionで設定（それ以外の押下ではnull）し、#finishLeftDrag()でnullに戻す（状態の所有者を分けるときも遷移のたびに消す対応を崩さない）。
      * @type {{handle: string, bounds: {minX: number, minY: number, maxX: number, maxY: number}, originals: Array<Object>, lastScale: {scaleX: number, scaleY: number}}|null}
      */
     #scaleDrag = null;
@@ -436,7 +456,10 @@ export class InputTracker {
      * 外枠の角の外側での回転（ROTATING_SELECTION）の控え。corner＝押した角の名前、frame＝押下時の外枠（collectScaleFrameの結果そのもの）、
      * center＝回転の中心、origin＝押した位置、originals＝押下時に選択中だった図形のインスタンス（描画順。引き始めの形として毎回の計算の元・中断で戻す先になる）、
      * rawAngle＝直前の丸めない角度（規則の関数のpreviousRawへ渡す）、angle＝直前に当てた角度（getRotationDragViewが返す）。
-     * #beginRotateSelectionで設定（それ以外の押下ではnull）し、#finishLeftDrag()で必ずnullに戻す（離す・中断では差し替えの通知の前にnullにする）。
+     * #beginRotateSelectionで設定（それ以外の押下ではnull）し、#finishLeftDrag()で必ずnullに戻す（離す・中断では差し替えの通知の前にnullにする。
+     * 状態の所有者を分けるときも遷移のたびに消す対応を崩さない）。
+     * 回した角度・回している間の外枠は、この控えだけが持つ（保存しない・履歴に入れない・作業データに入れない・VectorModelに持たせない）。
+     * 回した結果は図形の座標そのものに入り、回した角度は図形に残らない。
      * @type {{corner: string, frame: Object, center: {x: number, y: number}, origin: {x: number, y: number}, originals: Array<Object>, rawAngle: number, angle: number}|null}
      */
     #rotateDrag = null;
@@ -446,14 +469,15 @@ export class InputTracker {
      * @param {Object} model - 図形データを管理するVectorModelインスタンス
      * @param {ViewTransform} viewTransform - スクリーン⇔ワールド変換とズーム・パンを担うビュー変換
      * @param {EditRecorder} [editRecorder=NO_EDIT_RECORDER] - 編集操作の開始・確定を受け取る記録先（実体はmain.jsが注入する
-     *     HistoryManager）。省略時は何も記録しない（既存の呼び出しは従来どおり動作する）
+     *     HistoryManager）。省略時は何も記録しない
      * @param {EndpointSnapAssist} [snapAssist=NO_SNAP_ASSIST] - 吸い付き（結合する吸い付き・吸い付くだけ）の照会と反映を委ねる補助（実体はmain.jsが注入する
-     *     EndpointSnapper）。省略時は吸い付かない（従来どおり動作する）
+     *     EndpointSnapper）。省略時は吸い付かない
      * @param {() => boolean} [isFillHitExcluded=() => false] - 塗った内側を当たりに含めないかの照会（真なら含めない。
-     *     当たり分類のたびに呼ぶ）。省略時は常に含める（従来どおり動作する）。関数でなければ`console.warn`して既定（常に含める）を使う
+     *     当たり分類のたびに呼ぶ）。省略時は常に含める。関数でなければ`console.warn`して既定（常に含める）を使う。
+     *     切り替えた直後のホバーの強調・カーソルの形は、次にマウスを動かすまで前のまま
      * @param {InputAssist} [inputAssist=NO_INPUT_ASSIST] - 入力の解釈の外へ委ねる補助（実体はmain.jsが注入する）。
      *     項目（duplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・hasRemovableVertices・removeSelectedVertices）ごとに、関数でなければ既定へ置き換える（`console.warn`は出さない）。
-     *     省略時は従来どおり動作する（複製しない・図形を渡す待ち受けなし・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除の実体は何もしない・点を足さない・点を消さない）
+     *     省略時は次のとおり動作する（複製しない・図形を渡す待ち受けなし・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除の実体は何もしない・点を足さない・点を消さない）
      */
     constructor(canvas, model, viewTransform, editRecorder = NO_EDIT_RECORDER, snapAssist = NO_SNAP_ASSIST, isFillHitExcluded = () => false, inputAssist = NO_INPUT_ASSIST) {
         this.canvas = canvas;
@@ -548,6 +572,7 @@ export class InputTracker {
          * 当たり判定（図形本体のhitTest・ハンドルのhitTestHandle共通）の許容誤差。
          * 画面上（スクリーン座標）のピクセル単位。当たり判定時は#getWorldHitTolerance()で
          * ワールド換算して渡す（表示倍率によらず画面上で一定の判定幅になる）。
+         * 値は線の結合の許容距離（js/shapes/PathJoinRules.jsのJOIN_TOLERANCE_SCREEN_PX）と同じ5pxだが、別の定義（片方を変えても他方は変わらない）。
          * @type {number}
          */
         this.hitTolerance = 5;
@@ -588,8 +613,7 @@ export class InputTracker {
      * 1件の編集操作として記録先へ確定する（選択集合のクリアより前のため、記録される選択集合は操作中のもの）。
      * 作成途中の図形の破棄・範囲選択の中断・拡大縮小・回転の中断は編集操作として伝えない。
      * (2)currentModeの更新、(3)選択集合・ホバー状態の無条件クリア、(4)カーソル形状の再評価。
-     * 中断処理の共通化に伴い、作成途中の図形の破棄（cancelDraftの変更通知）は選択集合・ホバーのクリアより前に行われる
-     * （従来はクリアの後。最終状態は同一）。
+     * 作成途中の図形の破棄（cancelDraftの変更通知）は選択集合・ホバーのクリアより前に行われる。
      * 図形種別（currentShapeType）は変更しない。
      * @param {'select'|'create'|'pan'|'vertex'} mode 切り替え先の操作モード（OperationModeの値）
      */
@@ -678,6 +702,7 @@ export class InputTracker {
      * 回転のドラッグ（ROTATING_SELECTION）で閾値を超えて回している間の、回している外枠の表示用の控えを返す（読み取り専用の照会。呼び出し元はmain.jsのrenderCurrentStateだけ）。
      * 外枠の傾け方・位置は規則（RotationRulesのresolveDisplayedScaleFrame）が求め、本メソッドは控えを渡すだけ。
      * 閾値以前（図形がまだ回っていない）・回転のドラッグでないとき・控えがないときはnull。
+     * 返す控えは保存・履歴・VectorModelに持たせず、InputTrackerのドラッグ中（#rotateDrag）だけが持つ。
      * @returns {{frame: Object, center: {x: number, y: number}, angle: number}|null} 押下時の外枠（控えのそのまま）・回転の中心の写し・直前に当てた角度。回していなければnull
      */
     getRotationDragView() {
@@ -708,7 +733,7 @@ export class InputTracker {
      * 履歴の記録（beginEdit／commitEdit）・削除の実行は補助の実体が行い、本メソッドは記録先を呼ばない・deleteShapesも呼ばない。
      * メニューの「削除」（main.js）・Delete/Backspaceショートカット（KeyboardShortcuts→main.jsの注入コールバック）・
      * 切り取り（`ClipboardController.cut()`へ`main.js`が注入）の唯一の「図形・フォルダの」削除経路であり、呼び出し側で条件を重複判定しないこと。
-     * 頂点の選択のモードで選んだ点を消す経路は別の公開メソッドdeleteSelectionOrVertices（本メソッドは頂点の選択では今までどおり何もしない）。
+     * 頂点の選択のモードで選んだ点を消す経路は別の公開メソッドdeleteSelectionOrVertices（本メソッドは頂点の選択では何もしない）。
      * ドラッグ中（パン中を含む）は受け付けない（ドラッグ対象の図形が消えたまま追従が続くことを防ぐため）。
      * @returns {boolean} 削除を受理したらtrue（呼び出し側はtrueのときのみpreventDefault()する）
      */
@@ -819,7 +844,8 @@ export class InputTracker {
      * パンのドラッグそのものは中断しない（続くsetModeの#abortOngoingOperationがDragTracker.cancel()で中断し、#finishPan()が走る。
      * 図形作成モードのまま図形のツールを選ぶ経路はsetModeを通らないため、パンは離すまで続く）。
      * カーソルは再評価しない（続くsetMode、またはパンの終わりの#finishPan()が再評価する）。
-     * 呼び出し元はmain.jsのツールの切り替えの経路だけ。ほかの中断（setMode・abortOngoingOperation）は今までどおり捨てる。
+     * 呼び出し元はmain.jsのツールの切り替えの経路だけ。次の経路は本メソッドを通らず、setMode・abortOngoingOperationが線を捨てる：
+     * ensureSelectModeの経路（全選択・貼り付け・同じ位置に貼り付け・選択の反転）・prepareSwitch・prepareInsert・performRedo・onImport。
      * @returns {boolean} 線を引いている途中で終えたらtrue（それ以外は何もせずfalse）
      */
     finishLineDrawing() {
@@ -833,9 +859,11 @@ export class InputTracker {
     /**
      * 線を引いている途中の最後の点を消す（取り消しとBackspace/Deleteの共通）。
      * ドラッグ中、または線を引いている途中でなければ何もせずfalse（ドラッグ中を除くのは、取り消しはperformUndoが、キーはKeyboardShortcutsが
-     * ドラッグ中は受け付けないため、パン中に点を消す経路はもともと無いことによる）。
+     * ドラッグ中は受け付けないため、パン中に点を消す経路は無いことによる）。
      * 注入された補助のremoveDrawnLinePoint()が真（引き続ける）なら、#drawEndSnapをnull・表示を消す（消した点に合わせた照会結果が古くなるため。
-     * 次のmousemoveで照会し直す）。偽（始点だけだったのでやめた）ならIDLE状態へ戻し#resetSnapState()で消す。記録先には触れない。
+     * 次のmousemoveで照会し直す）。点を消した後、付いてくる線の先は消す前の位置のままで、照会結果と表示は消える（キーのイベントはカーソル位置を持たないため）。
+     * 最後の点を消した直後にマウスを動かさずクリックすると、その位置に点が打たれる（吸い付かない。吸い付きの照会結果が無いため）。
+     * 偽（始点だけだったのでやめた）ならIDLE状態へ戻し#resetSnapState()で消す。記録先には触れない。
      * 呼び出し元はmain.jsのperformUndoとdeleteLastLinePointOrSelection。
      * @returns {boolean} 最後の点を消した（または引くのをやめた）ならtrue
      */
@@ -872,7 +900,7 @@ export class InputTracker {
 
     /**
      * 削除の入口が今受理できるかの照会（メニューの「削除」の押せる・押せないの唯一の照会）。VertexEditRules.resolveDeleteRouteがVERTICES（頂点の選択）なら
-     * 補助のhasRemovableVertices()、ITEMS（それ以外）ならmodel.hasRemovableSelection()（以前の削除ボタンの式そのまま）。
+     * 補助のhasRemovableVertices()、ITEMS（それ以外）ならmodel.hasRemovableSelection()。
      * @returns {boolean} 削除できる対象があればtrue
      */
     canDeleteSelectionOrVertices() {
@@ -886,6 +914,8 @@ export class InputTracker {
      * Backspace/Deleteキー（KeyboardShortcutsのdeleteSelection）の実体。線を引いている途中なら最後の点を消し（removeLastLinePoint）、
      * それ以外は削除の入口の振り分け（deleteSelectionOrVertices。頂点の選択では選んだ点の削除、ほかは選択集合の一括削除のdeleteSelection）へ進む。
      * deleteSelection()の中身は変えない（図形・フォルダの削除と切り取りで共有する唯一の削除経路のため）。
+     * メニューの「削除」（deleteSelectionOrVertices）・切り取り（deleteSelection）はどちらもIDLE状態でだけ受理するため、線を引いている途中の点は消さない
+     * （点を消すのは本メソッドのremoveLastLinePointの経路だけ）。
      * @returns {boolean} 受理したらtrue（呼び出し側はtrueのときのみpreventDefault()する）
      */
     deleteLastLinePointOrSelection() {
