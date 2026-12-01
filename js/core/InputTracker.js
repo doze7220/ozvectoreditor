@@ -691,7 +691,7 @@ export class InputTracker {
      * Escで中断して引き始めの形に戻すドラッグ）の最中かを返す。
      * **キャンバスのドラッグについての「Escで中断できるドラッグか」の判定の唯一の箇所**（main.jsがKeyboardShortcutsのisCancelableDragへ、一覧の行のドラッグの照会と並べて注入し、
      * cancelDraftOrClearSelectionの(1)もこのメソッドを呼ぶ。ほかの箇所でstateをこの判定のために直接比べない）。
-     * 対象の入力状態の一覧はInputModesのCANCELABLE_DRAG_STATES（名前は拡大縮小の時代のまま。意味を回転へ広げた）。
+     * 対象の入力状態の一覧はInputModesのCANCELABLE_DRAG_STATES（メソッド名は`isScalingSelection`だが、拡大縮小と回転の両方のドラッグを含む）。
      * @returns {boolean} 拡大縮小・回転のドラッグ中ならtrue
      */
     isScalingSelection() {

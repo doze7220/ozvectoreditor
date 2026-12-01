@@ -568,6 +568,7 @@
     *   経緯：`InputTracker.js` `handleClick`「falseのときだけ従来どおり、作成中の図形を確定登録する」→ 「falseのときだけ、作成中の図形を確定登録する」
     *   経緯：`InputTracker.js` `handleClick`「REQどおりの正しいふるまいであり、ガード処理を足さない」→ 「意図したふるまいで、ガード処理（…）は置かない」
     *   経緯：`InputTracker.js` `#onLeftDragEnd`「吸い付いていなければ従来どおり頂点を動かしただけで終わる」→ 「吸い付いていなければ頂点を動かしただけで終わる」
+    *   追補：`InputTracker.js:694` `isScalingSelection`「（名前は拡大縮小の時代のまま。意味を回転へ広げた）」→ 「（メソッド名は`isScalingSelection`だが、拡大縮小と回転の両方のドラッグを含む）」
 
 ### タスク3: `VectorModel` の選択・照会・アイテムの状態・描き込む先
 *   **作業内容** :
