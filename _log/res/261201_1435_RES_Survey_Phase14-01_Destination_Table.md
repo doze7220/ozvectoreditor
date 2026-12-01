@@ -278,7 +278,7 @@
   * **調査内容**:
     * 共通の手順に従う。3行（行数の記述。約11KB）は文の切れ目で分ける。配線ブロックの表は1行ずつ載せる（`main.js` のコメント番号と照らす）。
 
-* [ ] タスク24: `02_main.md` 後半（注入の一覧の表〜開発者向け確認用ウィンドウ）
+* [x] タスク24: `02_main.md` 後半（注入の一覧の表〜開発者向け確認用ウィンドウ）
   * **対象ファイル**:
     * `./_doc/arch/02_main.md` 37〜100行 :（調査対象）→ 表 `02_main_b.md`（番号 `02-501` から）
     * `./js/main.js` と、範囲が述べている `js/` のファイル :（先頭・コメント・JSDocを閲覧）
@@ -952,7 +952,21 @@
 * **推測・所見**: 特になし。
 
 ### タスク24: `02_main.md` 後半
-（未実施）
+* **調査内容**: 表のファイルは `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/02_main_b.md`（`./_doc/arch/02_main.md` の37〜100行。番号 `02-501`〜`02-839`、項目339件）。行き先ごとの件数は、残す:2章 1・残す:3章 1・移す:先頭 4・移す:JSDoc 8・消す:経緯 105・消す:ソース 219・保留 1（残す:冒頭・残す:1章は0）。相違は0件。注入の一覧の表（41〜85行）は1行ずつ載せ、Phase 番号・旧称・予定の部分は同じ行番号と原文の語句の `消す:経緯` の行に分けた（1つの行に複数の経緯の語句があるときは、同じ行き先の1行に語句を並べた）。87行・88行は文の切れ目で分けた。読んだソース：`js/main.js`（先頭・コメント・JSDoc・各クラスの生成と注入の実コード）、`js/core/` の InputTracker・KeyboardShortcuts・ToolRules・VertexHandleRules・VectorModel・MenuItemRules・DisplayState、`js/edit/` の StyleEyedropper・ShapeInserter・ClipboardController・GroupEditor・PathVertexEditor・PathSplitEditor・PathJoiner・ShapeStyleEditor、`js/wiring/` の DisplayWiring・SidePanelWiring・MenuBarWiring・ItemListWiring、`js/palette/` の ToolPalette（クラスの JSDoc に「活性・非活性は無い」とある）・DevPanel・OptionBarTransformGroup・OptionBarSplitGroup・OptionBarAlignGroup。範囲の行番号の漏れは、検査スクリプト（check.mjs）で確かめ、漏れは無い。
+* **事実（実コードの記述）**:
+  * 注入の一覧の表の各行（引数の並び・注入するコールバックの名前と実体）は、`js/main.js` の各 `new クラス(...)` の呼び出しと一致する（コード）。注入の理由・前方参照の注意は `js/main.js` の `// 3.3.`〜`// 7.18.` のコメントに書かれており `消す:ソース` とした。`UnitSnapGroup`・`ViewToggleGroup`・`ShapeExtentReader`（DisplayWiring 内）の生成は `js/wiring/DisplayWiring.js` のコンストラクタにある。
+  * 87行（生成順の制約）の大半は `js/main.js` の `// 3.3.` `// 3.4.` `// 3.5.` `// 4.` `// 7.6.` `// 7.18.` `// 8.1.` コメントと `renderCurrentState` の JSDoc に書かれている。
+  * 88行の同一経路の原則は、`performUndo`・`performRedo`・`performJoin`・`performShapeOrder`・`performShapeAlign`・`performFlip`・`performGroupCommand`・`resetViewToCenter`・`selectModeTool`・`selectShapeTool`・`startEyedropper` の JSDoc（`js/main.js`）と、`InputTracker.deleteSelectionOrVertices`・`canDeleteSelectionOrVertices`・`deleteLastLinePointOrSelection`・`finishLineDrawing` の JSDoc に書かれている。
+  * 92行の「押せる/押せない状態」は `js/wiring/MenuBarWiring.js` のクラスの JSDoc「■ 項目の状態」に、取り消しの押せる条件は `js/core/MenuItemRules.js` の `resolveMenuItemStates`（`canUndo` または `hasDraftShape`。コード）にある。
+  * 99行の `paste`・`pasteInPlace` はドラッグ中を自ら判定しない点は `js/core/KeyboardShortcuts.js` の `ShortcutActions` の JSDoc にある。`duplicate` のドラッグ中の扱い・undo/redo との対比・ショートカット以外から呼ぶときの注意は JSDoc に無く、`移す:JSDoc`（02-836〜02-838）に分けた。
+  * `移す` にした中身は、移し先の JSDoc に無かったもの：`js/main.js` の `performUndo`（起動処理中に `undo()`/`redo()` を呼ぶ変更への注意）・`resizeAndRenderViews`（Z・X・C でも呼ばれる点、左のツールバーの出し入れでの44pxの動き。JSDoc は Tab による左端・右端の変化までで、これらは書かれていない）・`DisplayWiring.syncAll`（押し込み・単位のボタンの文字と `title` が `index.html` に無いため、起動時の1回が初期表示を決める点）・`SidePanelWiring`（`Tab` での隠す/出しで `relayout()` を呼ばず状態が残る点）、`js/main.js` の先頭（持たないもの：`main.js` に操作モードの判定・押せる/押せないの同期関数・`model.deleteShapes` の直接呼び出しは無い）、`js/core/ToolRules.js` の先頭（新しいツールの足し方）。
+* **判断に迷った点**:
+  * 88行「キャンバス要素の大きさを使う計算は〜に集める（例外は〜）」：`main.js` の `resetViewToCenter`・`zoomAtCanvasCenter` と `wiring/DisplayWiring` の `#fitViewToShapes` の複数の持ち主にまたがる決まりで、`resetViewToCenter` の JSDoc は main.js 側の2関数までしか述べておらず、`DisplayWiring` 側と例外（`core/CanvasManager.resize`・`core/InputTracker.getScreenCoordinate`）は書かれていない。「画面の配置の値」として `残す:2章` にするか、`移す:JSDoc` にするかを決められず `保留`（02-722）にした。
+  * 99行冒頭「戻り値の意味はtypedef`ShortcutActions`を正とする」：ソースの引き方の約束（資料側が参照先を指す文）として `残す:3章` にした。
+  * 88行の「`main.js`に操作モードの判定は無い」「`model.deleteShapes`を直接呼ばない」と92行の「同期関数は無い」は、`main.js` の先頭の責務定義（3行以内）に収まるかが不明なため `移す:先頭` とした（収まらなければ JSDoc になる）。
+  * 93行「操作モード・図形種別の切替」を `applyMode`・`applyShapeType` が一元管理する点（02-756）は、切替が複数のファイルに散ると UI と内部状態が食い違う概念なので `残す:2章` とした（粒度は設計側で最終判断）。88行の「同一経路の原則」の各文（02-699〜02-730）は、操作ごとに持ち主が `perform*` などの1つの関数で、各 JSDoc に書かれているため `消す:ソース` のままとした（原則の一般形を2章に挙げるかは設計側で判断）。
+  * コードの不在・受け渡しだけから読める部分（02-670・02-676・02-745・02-736・02-748・02-839）は `消す:ソース` に `（コード）` と根拠を書いた。
+* **推測・所見**: 注入の一覧の表の各行は、後の作業で `js/main.js` の各 `new` のコードとコメントがそのまま正になるため、`消す:ソース` が大半になった（コードから読める事実は `（コード）` と書いた）。ただし表の注入の一覧のうち、実コードに書かれた理由のコメントが無い項目（例：`NudgeEditor`・`PathCornerEditor` の `getMode`）は、引数の並びのコード自体を根拠にした。
 
 ### タスク25: `03_VectorModel.md`
 * **調査内容**:
@@ -1191,3 +1205,6 @@
 * （タスク20）1098行・1112行（やらないこと）は、1章375行の「存在しないもの」と同じ列挙を指している。重なりの解決（固定タスク51）で、残す側・移す側を揃えること。表では項ごとに行き先を決め、`PROJECT_ARCHITECTURE.md:375` を「ほかの場所」に書いてある。
 * （タスク20）A3-6049（最小の高さの目安 約74px・約93px）は数値がCSSの見積もりで古くなりやすい。ソースへ移す作業で、JSDocに入れるか、数値を書かず「実測で決まる」だけにするかを設計側で決めること。
 * （タスク20）A3-6060・A3-6133・A3-6139・A3-6168 など `移す:JSDoc` の移し先に、private メソッド（`#handleSplitterPress`・`#handleKeyDown`）が含まれる。移す作業は、その private メソッドのJSDocに追記すること。
+* （タスク24）88行「キャンバス要素の大きさを使う計算は〜に集める」は `保留`（02-722）。持ち主が `js/main.js`（`resetViewToCenter`・`zoomAtCanvasCenter`）と `js/wiring/DisplayWiring.js`（`#fitViewToShapes`）にまたがるため、設計側が `残す:2章`（画面の配置の値）にするか `移す:JSDoc` にするかを決める。
+* （タスク24）`02_main.md` の87〜100行の中身の多くは `PROJECT_ARCHITECTURE.md` 3章（17.・22.・25.・26.・29.〜33. など）の流れの記述と重なる可能性がある。「ほかの場所」には行番号の確認ができた同じ分冊内（`02_main.md:30・32・34・84・95・97`）だけを書いた。本体との重なりは固定タスク51で確かめる。
+* （タスク24）02-722 の例外の言い切り（「例外は `CanvasManager.resize` と `InputTracker.getScreenCoordinate` の2つ」）は、`js/core/RulerRenderer.js:91-92`（定規のキャンバスの `clientWidth`・`clientHeight`）と `js/check/SpriteCheckCanvas.js:82-83`（確認ページの領域の `clientWidth`・`clientHeight`）でも `clientWidth` を使うため、これらが「キャンバス要素の大きさを使う計算」に入るかの設計側の判断が要る（「相違」の欄は空のまま）。
