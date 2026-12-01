@@ -1,5 +1,6 @@
 /**
  * 責務: 1つの`<canvas>`へ図形1つをサムネイルとして描く（引数だけから描き、状態を持たない）。
+ * `CanvasManager`・`RulerRenderer`と同じく、引数だけから毎回描くレンダラー。
  */
 
 import { THUMBNAIL_SIZE_PX, computeThumbnailFit, resolveThumbnailStrokeWidth } from './ThumbnailRules.js';
@@ -10,6 +11,10 @@ const IDENTITY_TRANSFORM = Object.freeze({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 })
 /**
  * 図形1つをサムネイルとして`<canvas>`へ描く。元の図形は書き換えず、`createTransformed`の写しへ線の太さの下限を当てて描く。
  * 内部バッファは `THUMBNAIL_SIZE_PX × pixelRatio` の正方形にし直す（代入で内容も消える）。外枠が求められなければ空のまま。
+ * 写しの`strokeWidth`を書き換えるのは、`draw`が`lineWidth`に自身の`strokeWidth`を使うため。図形種別の分岐・固有のプロパティ名は持たない。
+ * 線も塗りもない図形は`draw`が何も描かず、空の枠になる。
+ * `<canvas>`は透明に消えて図形だけを描くので、キャンバスの背景・アウトライン表示の影響を受けない（枠の背景はCSSの灰色で、同じ灰色の図形は枠の上で見えない）。
+ * 図形1つの`draw`だけを呼ぶので、複合パスの中の図形も図形自身のスタイルで描き、複合パスの色にはしない。フォルダ・複合パス専用の描き方やホバーの強調は持たない。
  * @param {HTMLCanvasElement} canvas 描画先
  * @param {{ strokeWidth: number, createTransformed: function(Object): Object }} shape 図形（共通メソッド`createTransformed`・`draw`を持つ）
  * @param {{minX:number, minY:number, maxX:number, maxY:number}|null} bounds 図形の外枠（線の太さを含む）

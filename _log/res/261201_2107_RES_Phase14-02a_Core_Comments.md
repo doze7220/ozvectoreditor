@@ -211,7 +211,7 @@
         *   直す経緯（要件3）：`CanvasManager.js` の計画時点 18・194・198・205・212 行。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク7: 複合パスとサムネイルの描画（`CompoundPathRenderer`・`ThumbnailRenderer`・`ThumbnailRules`）（21行）
+*   [x] タスク7: 複合パスとサムネイルの描画（`CompoundPathRenderer`・`ThumbnailRenderer`・`ThumbnailRules`）（21行）
     *   **対象ファイル** :
         *   `./js/core/CompoundPathRenderer.js` :（更新・コメントのみ）
         *   `./js/core/ThumbnailRenderer.js` :（更新・コメントのみ）
@@ -698,7 +698,30 @@
 
 ### タスク7: 複合パスとサムネイルの描画（`CompoundPathRenderer`・`ThumbnailRenderer`・`ThumbnailRules`）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/CompoundPathRenderer.js`・`ThumbnailRenderer.js`・`ThumbnailRules.js` のコメントだけを変更。要件4のコマンドの出力は空、`git diff --name-only` は上の3ファイル（本RESを除く）のみ、`node --test` は全件合格（4457件、失敗0）。JSDocの `@param`・`@returns` の欠けなし。コードの後ろの行末コメントの書き換えは無い。
+    *   書いた先（21行）：
+    *   `04-051` → `js/core/CompoundPathRenderer.js` `drawCompoundPath`
+    *   `51-009` → `js/core/ThumbnailRules.js` `computeThumbnailFit`
+    *   `51-012` → `js/core/ThumbnailRules.js` `resolveThumbnailStrokeWidth`
+    *   `51-014` → `js/core/ThumbnailRules.js` `buildThumbnailKey`
+    *   `52-002` → `js/core/ThumbnailRenderer.js` 先頭
+    *   `52-009` → `js/core/ThumbnailRenderer.js` `drawThumbnail`
+    *   `52-013` → `js/core/ThumbnailRenderer.js` `drawThumbnail`
+    *   `52-014` → `js/core/ThumbnailRenderer.js` `drawThumbnail`
+    *   `69-036` → `js/core/CompoundPathRenderer.js` `drawCompoundPath`
+    *   `70-007` → `js/core/CompoundPathRenderer.js` `drawCompoundPath`
+    *   `70-010` → `js/core/CompoundPathRenderer.js` `drawCompoundPath`
+    *   `70-013` → `js/core/CompoundPathRenderer.js` `drawCompoundPath`
+    *   `70-015` → `js/core/CompoundPathRenderer.js` 先頭
+    *   `A1-166` → `js/core/CompoundPathRenderer.js` 先頭（`70-015` と同じ事実。1文だけ書いた）
+    *   `A1-945` → `js/core/ThumbnailRenderer.js` `drawThumbnail`
+    *   `A1-1058` → `js/core/CompoundPathRenderer.js` 先頭（`70-015` と同じ事実。1文だけ書いた）
+    *   `A2-015` → `js/core/ThumbnailRenderer.js` `drawThumbnail`（`52-013` と同じ文）
+    *   `A3-4552` → `js/core/ThumbnailRenderer.js` `drawThumbnail`（`52-009` と同じ文）
+    *   `A3-4553` → `js/core/ThumbnailRenderer.js` `drawThumbnail`（`52-009` と同じ文に含めた）
+    *   `A3-4560` → `js/core/ThumbnailRenderer.js` `drawThumbnail`（`A2-015` と同じ文に含めた）
+    *   `A3-4563` → `js/core/ThumbnailRules.js` `buildThumbnailKey`（`51-014` と同じ文）
+    *   経緯：該当なし（この3ファイルに直す語句は無かった）
 
 ### タスク8: 複合パスの規則と当たり分類（`CompoundPathRules`・`PointHitRules`）
 *   **作業内容** :
@@ -777,3 +800,5 @@
 * タスク5：`A3-6139`・`A3-6168` は `#handleKeyDown` の手順2b の JSDoc に書いた。`A3-6139` の「`cancelDraftOrClearSelection` まで届かない」は、手順2b がメニューを閉じるだけで `actions.cancel` を呼ばないことを述べる形にした（`cancel` の実体 `InputTracker.cancelDraftOrClearSelection` へ届かない）。ブラウザ依存の `A3-6168` はテストプレイで確かめる事柄。
 * タスク6：`A3-5634`（資料と実コードの食い違い）。資料の記述：選択の外枠は図形ごとの太さを使う。実コードの事実：選択の外枠の位置は `main.js:240` で `shapeExtentReader.getSelectedGeometryBounds()`（`js/edit/ShapeExtentReader.js:47`。`SpriteSerializer.computeShapesGeometryBounds`＝線を含まない外枠）から求めて渡され、`CanvasManager` の `#drawScaleFrame` は渡された `bounds`・`corners` をそのまま描く。そのため `#drawScaleFrame` には「線の太さを足し引きしない・線を含むかどうかは渡す側が決める・`main.js` は線を含まない外枠を渡す」と書いた。「⛶の外枠」の部分は書いていない（後のサブフェイズ）。
 * タスク6：`A3-1601` は `render` の JSDoc に既知の制約として書いた（`VertexDragRules` 側には書いていない）。`A3-2140` は `23-016` と同じ事実（回転を足す場合に見直す）のため `#drawTicks` に1か所だけ書き、`CanvasManager` の `#getVisibleWorldBounds` と相互に言及した。`#drawTicks` の文は `#getVisibleWorldBounds` の名前を挙げているので、その関数名を変えるときは直すこと。
+* タスク7：`A1-945` は資料の「存在しないもの」の記述（中の図形の行のサムネイルを複合パスの色で描くこと・フォルダの行のサムネイル・複合パス専用のホバーの強調は無い）を `drawThumbnail` の JSDoc に「図形1つの `draw` だけを呼ぶので複合パスの中の図形も図形自身のスタイルで描く」と書いた。フォルダの行に描かないのは呼び出し元（`js/wiring/ItemListWiring.js` `#drawVisibleThumbnails`）が図形の行だけを渡すためで、`ThumbnailRenderer` 側には書いていない。
+* タスク7：`CompoundPathRenderer` の先頭の責務定義は3行（本文3行）に収めた。`CompoundPathRenderer` の `node --test` の理由の文は `test/core/CompoundPathRenderer.test.js` が実在することを確かめた。`drawCompoundPath` の JSDoc が長くなったので、書き出し側（`js/io/CodeExporter.js` の `DRAW_SOURCE`）の命令の順を変えるときはここも見直すこと。

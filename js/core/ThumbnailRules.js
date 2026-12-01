@@ -14,7 +14,7 @@ const THUMBNAIL_PADDING_PX = 2;
 const THUMBNAIL_MIN_STROKE_PX = 1;
 
 /**
- * 図形の外枠を、サムネイルの枠へ収める倍率と平行移動を求める。
+ * 図形の外枠を、サムネイルの枠へ収める倍率と平行移動を求める。小さい図形も拡大して、枠いっぱいに大きく描く。
  * @param {{minX:number, minY:number, maxX:number, maxY:number}|null} bounds 図形の外枠（線の太さを含む）
  * @returns {{scale:number, offsetX:number, offsetY:number}|null} 収める変換。求められなければ null（描かない）
  */
@@ -26,6 +26,7 @@ export function computeThumbnailFit(bounds) {
  * 枠の上で細くなりすぎないよう、線の太さへ下限を当てる。
  * 枠の上で `strokeWidth × scale` が1px未満なら `1 / scale`、それ以外は `strokeWidth`。
  * `scale` が正の有限でない、または `1 / scale` が有限でないときは `strokeWidth` のまま。
+ * 下限で太くした線は外枠より片側0.5pxまで広がるが、余白2pxの内側に収まる。
  * @param {number} strokeWidth 図形の線の太さ
  * @param {number} scale 枠へ収める倍率
  * @returns {number} 描くときの線の太さ
@@ -40,6 +41,7 @@ export function resolveThumbnailStrokeWidth(strokeWidth, scale) {
 
 /**
  * サムネイルを描き直すかの判定に使う鍵（文字列）を作る。図形の今の内容と画面の倍率で決まる。
+ * 図形はドラッグ等でその場で書き換わるため、インスタンスの一致では描き直しを判定できず、図形の今の内容（`toJSON()`）と`devicePixelRatio`から作る。
  * @param {Object} shapeData 図形の`toJSON()`の結果
  * @param {number} pixelRatio `devicePixelRatio`
  * @returns {string} 鍵
