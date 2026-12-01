@@ -1,10 +1,12 @@
 /**
  * 責務：変形の数値入力の設定（基準点・縦横比の鍵）の保持・切り替え・変更通知のみを担う。
  * DOM・VectorModel・InputTracker・図形に依存しない（基準点の名前の判定のため ReferencePointRules だけをimportする）。
+ * `UnitSnapSettings`へ足さず別のクラスにした理由：スナップは入力の座標の丸めで、基準点・縦横比の鍵は変形の入力の設定という別の責務のため。`core/`に置く理由：`InputTracker`（`core/`）へ注入する照会と`edit/`の入力の部品の照会の両方が使うため。
  */
 import { DEFAULT_REFERENCE_POINT, isReferencePoint } from './ReferencePointRules.js';
 
 /**
+ * 項目を足すときは、この型を直し、`main.js`の同期関数の登録（`transformInputSettings.onChange`）が必要な表示を網羅するかを確かめる。
  * @typedef {Object} TransformInputSettingsSnapshot
  * @property {string} referencePoint - 基準点の名前（REFERENCE_POINT の値）
  * @property {boolean} aspectLocked - 縦横比の鍵がかかっているか
@@ -14,6 +16,7 @@ import { DEFAULT_REFERENCE_POINT, isReferencePoint } from './ReferencePointRules
  * 基準点と縦横比の鍵を保持するクラス。作業データ・履歴・書き出し・ブラウザの保存先には含まれず、
  * VectorModel に持たせない。取り消し/やり直しの対象でもない。アプリ全体で1つ（main.js だけが生成する）で、
  * キャンバスの切り替え・選択の変更・取り消し/やり直しでは触れない。ページを開き直すと初期値（中心・鍵は外れている）に戻る。
+ * 基準点は名前だけを覚え、座標は覚えない（毎回今の外枠から求める）。
  */
 export class TransformInputSettings {
     /**

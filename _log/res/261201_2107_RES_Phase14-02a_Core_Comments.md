@@ -267,7 +267,7 @@
         *   直す経緯（要件3）：なし。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク10: 基準点と変形の数値入力の設定（`ReferencePointRules`・`TransformInputSettings`）（12行）
+*   [x] タスク10: 基準点と変形の数値入力の設定（`ReferencePointRules`・`TransformInputSettings`）（12行）
     *   **対象ファイル** :
         *   `./js/core/ReferencePointRules.js` :（更新・コメントのみ）
         *   `./js/core/TransformInputSettings.js` :（更新・コメントのみ）
@@ -781,7 +781,20 @@
 
 ### タスク10: 基準点と変形の数値入力の設定（`ReferencePointRules`・`TransformInputSettings`）
 *   **作業内容** :
-    *   (未記入)
+    *   `44-008` → `js/core/ReferencePointRules.js` `REFERENCE_POINT_AXES`
+    *   `44-018` → `js/core/ReferencePointRules.js` 先頭
+    *   `44-025` → `js/core/ReferencePointRules.js` 先頭
+    *   `44-028` → `js/core/TransformInputSettings.js` `TransformInputSettings`
+    *   `44-029` → `js/core/ReferencePointRules.js` 先頭
+    *   `45-017` → `js/core/TransformInputSettings.js` 先頭
+    *   `45-018` → `js/core/TransformInputSettings.js` `TransformInputSettingsSnapshot`
+    *   `A1-889` → `js/core/ReferencePointRules.js` `REFERENCE_POINT`（9か所だけ・印を出さない。拡大縮小の動かない点に使わないことは `ScaleHandleRules` `computeBoundsScale` に既にあるので書かず、図形ごとの角度・基準点と鍵の保存の部分はこの2ファイルの事実でない／`TransformInputSettings` のクラスの JSDoc に既にあるので重ねなかった）
+    *   `A1-1017` → `js/core/ReferencePointRules.js` 先頭（実コードの事実を書いた。5章へ）
+    *   `A1-1024` → `js/core/TransformInputSettings.js` 先頭
+    *   `A3-4161` → 書かなかった（理由：すでに書いてあった（`js/core/ReferencePointRules.js` `REFERENCE_POINT_AXES`。`44-008` と同じ文））
+    *   `A3-4211` → 書かなかった（理由：すでに書いてあった（`js/core/TransformInputSettings.js` 先頭。`A1-1024` と同じ文））
+    *   経緯：該当なし（この2ファイルに直す語句は無かった）
+    *   確認：要件4の確認コマンドの出力は空。`git diff --name-only` は2ファイル（と本RES）。`node --test` は 4457 件全件合格。
 
 ### タスク11: 図形種別・ツール・入力の状態（`ShapeFactory`・`ToolRules`・`InputModes`）
 *   **作業内容** :
@@ -853,3 +866,5 @@
 * タスク7：`CompoundPathRenderer` の先頭の責務定義は3行（本文3行）に収めた。`CompoundPathRenderer` の `node --test` の理由の文は `test/core/CompoundPathRenderer.test.js` が実在することを確かめた。`drawCompoundPath` の JSDoc が長くなったので、書き出し側（`js/io/CodeExporter.js` の `DRAW_SOURCE`）の命令の順を変えるときはここも見直すこと。
 * タスク9：`43-046`（相違）。資料の記述：水平・垂直な直線では「上端・左端は`nw`、下端・右端は`se`。高さ0の外枠では左端`nw`・右端`ne`」（「右端は`se`」と「右端`ne`」が両立しない）。実コードの事実：`js/core/RotationRules.js` `hitTestRotationZone` は`collectFrameCorners`（`js/core/ScaleHandleRules.js`）の並び`nw`・`ne`・`se`・`sw`を`distance < bestDistance`で見るので同じ距離は並びの先。幅0（垂直な線）は上端`nw`・下端`se`、高さ0（水平な線）は左端`nw`・右端`ne`。この形で書いた。`A3-4104` も同じ文。
 * タスク9：`A1-1241` の型の定義は`shapes/ShapeGeometry`にあり、`js/core/` の外なので、型を参照で使う側のうち`toScaleTransform`に理由を書き、`toRotationTransform` は同じ参照であることだけ書いた。`42-018` の呼び出し元は`js/main.js`・`js/core/InputTracker.js`（`getSelectedGeometryBounds`の結果を渡す）。
+* タスク10：`A1-1017`（相違）。資料の記述：`ReferencePointRules` を `core/` に置く理由は「規則は操作モード（`OperationMode`）と図形種別（`SHAPE_TYPES`）の知識を要し、`edit/` は操作モードを知らない…」（`PROJECT_ARCHITECTURE.md:378`。ほかの規則の理由の文型で、基準点の規則には当てはまらない）。実コードの事実：`js/core/ReferencePointRules.js` は操作モード・図形種別を知らず `bounds` と基準点の名前だけを受ける。使うのは `js/core/RotationRules.js:176`（`InputTracker` の回転のドラッグの中心）と `js/edit/PositionInputEditor.js:88`・`js/edit/TransformInputEditor.js:95` ほか。この形で先頭に書いた。
+* タスク10：`ReferencePointRules` 先頭の「呼び出し元」は `RotationRules`・`edit/` の2つの入力の部品（`js/` 全体の検索で確認）。呼び出し元が増えたら先頭の理由の文を直すこと。
