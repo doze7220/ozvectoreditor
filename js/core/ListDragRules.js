@@ -1,6 +1,7 @@
 /**
  * 責務：図形の一覧の行のドラッグ（並べ替え）の規則。動かすもの・ドロップ位置（場所）・線と目立たせる行・自動スクロールの量を求める。
  * 状態を持たず、DOMにも`VectorModel`にも触れない。importは`ItemRowRules`（`resolveRowIndent`）・`ItemPlaceRules`（`PLACE_KIND`）・`ItemTreeRules`（`ITEM_KIND`）だけ。
+ * 行の操作の判定（ドラッグを始めてよいか等）は操作モードを知る`ItemListRules`に置き、ここには操作モードを知らない計算だけを置く。
  */
 import { ITEM_KIND } from './ItemTreeRules.js';
 import { resolveRowIndent } from './ItemRowRules.js';
@@ -20,7 +21,7 @@ const GROUP_ABOVE_LIMIT = 0.25;
 const GROUP_INSIDE_LIMIT = 0.75;
 /** 図形の行の「すぐ上」と「すぐ下」の境の、行の中の割合。 */
 const SHAPE_HALF = 0.5;
-/** 一番下まで送り切ったとみなす、`maxScrollTop`との差の余裕（px）。 */
+/** 一番下まで送り切ったとみなす、`maxScrollTop`との差の余裕（px）。表示倍率が125%等で`scrollTop`が小数になっても、送り切った位置に届くようにする。 */
 const SCROLL_END_TOLERANCE = 1;
 
 /**
@@ -76,6 +77,12 @@ export function resolveDraggedRowIds({ rows, draggedIds }) {
  * 図形の行は上半分が'above'・下半分が'below'。フォルダの行は上の4分の1が'above'、真ん中が'inside'、下の4分の1は、
  * 開いていて中身があれば'inside'、折りたたみ・空なら'below'。最後の行より下の空いている所、および一番下まで送り切って下へ外れたときは
  * いちばん外側の一番下。上下へ外れたときは（送り切った場合を除き）見えている端として扱う。
+ * 一番下まで送り切って下へ外れた判定（`scrollTop`が`maxScrollTop`との差`SCROLL_END_TOLERANCE`以内）が、最後の行より下の判定とは別に要るのは、
+ * `height`（`clientHeight`）が整数へ丸められ`scrollTop`は小数を取り得て、送り切っても`y`が行の総高に1px未満だけ届かないことがあるため
+ * （例：見える高さ498.4px・20行（総高720）→ 498＋221.6＝719.6＜720）。
+ * 入れられない場所かどうか（自分の中など）はこの関数では見ない（`ItemPlaceRules.canMoveItems`。`ItemListRowDrag`が注入された`canDrop`で見る）。
+ * 場所は上下の位置だけで決まる（横の位置は一覧の箱の外かの判定にだけ使い、深さを変えない）。
+ * ドラッグで重ねている間にフォルダが自動で開くこと・キャンバスの上での重なり順のドラッグ・一覧から別のキャンバスへのドラッグは無い。
  * @param {Object} params - 判定の材料
  * @param {number} params.pointerX - ポインターのクライアントX
  * @param {number} params.pointerY - ポインターのクライアントY

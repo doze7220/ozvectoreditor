@@ -412,7 +412,7 @@
         *   直す経緯（要件3）：なし。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク17: 一覧のドラッグと選択・メニュー・右のパネルの列（`ListDragRules`・`ListSelectionRules`・`MenuBarRules`・`MenuItemRules`・`SidePanelLayoutRules`）（21行）
+*   [x] タスク17: 一覧のドラッグと選択・メニュー・右のパネルの列（`ListDragRules`・`ListSelectionRules`・`MenuBarRules`・`MenuItemRules`・`SidePanelLayoutRules`）（21行）
     *   **対象ファイル** :
         *   `./js/core/ListDragRules.js` :（更新・コメントのみ）
         *   `./js/core/ListSelectionRules.js` :（更新・コメントのみ）
@@ -961,7 +961,30 @@
 
 ### タスク17: 一覧のドラッグと選択・メニュー・右のパネルの列（`ListDragRules`・`ListSelectionRules`・`MenuBarRules`・`MenuItemRules`・`SidePanelLayoutRules`）
 *   **作業内容** :
-    *   (未記入)
+    *   書き方の決定（`A1-1063`・`A1-1065`・`71-020`・`73-010`・`74-013`）：`core/`に置く理由は `SidePanelLayoutRules.js` の先頭に1回だけ全文を書き、`MenuBarRules.js`・`MenuItemRules.js` の先頭は「`SidePanelLayoutRules`の先頭と同じ」と短く参照する（同じ理由を3か所に重ねない）。`MenuItemRules` の先頭にだけ、対応表を import しないこと（`A1-1067`）を足した。ロックを1か所にする理由は `isCanvasManageLocked` に既にある。
+    *   `49-008` → `js/core/ListSelectionRules.js` `resolveListClickSelection`
+    *   `49-019` → `js/core/ListSelectionRules.js` `resolveRowClickSelection`
+    *   `49-020` → `js/core/ListSelectionRules.js` `resolveRowClickSelection`
+    *   `55-009` → `js/core/ListDragRules.js` `resolveDropPlace`
+    *   `55-010` → `js/core/ListDragRules.js` `resolveDropPlace`
+    *   `55-023` → `js/core/ListDragRules.js` 先頭
+    *   `71-015` → `js/core/SidePanelLayoutRules.js` `resolveSplitterDrag`
+    *   `71-020` → `js/core/SidePanelLayoutRules.js` 先頭
+    *   `73-010` → `js/core/MenuBarRules.js` 先頭（`SidePanelLayoutRules`の先頭と同じ、と参照）
+    *   `74-013` → `js/core/MenuItemRules.js` 先頭（同上。ロックを1か所にする理由は `isCanvasManageLocked` に既にある）
+    *   `A1-925` → `js/core/ListDragRules.js` `resolveDropPlace`
+    *   `A1-961` → `js/core/MenuItemRules.js` `MENU_DEFINITIONS`
+    *   `A1-1063` → `js/core/SidePanelLayoutRules.js` 先頭
+    *   `A1-1065` → `js/core/MenuBarRules.js` 先頭・`js/core/MenuItemRules.js` 先頭（参照の1文。理由の全文は `SidePanelLayoutRules` 先頭）
+    *   `A1-1067` → `js/core/MenuItemRules.js` 先頭（資料の「`KeyboardShortcuts.menu.test.js`」は実コードでは `test/core/MenuItemRules.test.js` が突き合わせるため、そちらを書いた。5章）
+    *   `A3-4653` → `js/core/ListDragRules.js` `SCROLL_END_TOLERANCE`
+    *   `A3-6049` → `js/core/SidePanelLayoutRules.js` `resolvePanelMinHeight`
+    *   `A3-6151` → `js/core/MenuItemRules.js` `MENU_DEFINITIONS`
+    *   `A3-6176` → `js/core/MenuItemRules.js` `resolveMenuItemStates`
+    *   `A3-6177` → `js/core/MenuItemRules.js` `resolveMenuItemStates`
+    *   `A3-6178` → `js/core/MenuItemRules.js` `resolveMenuItemStates`
+    *   経緯：監査の指摘3件を直した。`MenuItemRules.js` 先頭の使い手を実際のimport（`wiring/MenuBarWiring`・`main.js`の`isCanvasManageLocked`）に合わせ、`palette/MenuBar`は型の形を揃えるだけと書いた。`SidePanelLayoutRules.js` 先頭の「置き場所が無い」を「判定・計算は`core/`に置き、`main.js`・`wiring/`が呼ぶ」に弱めた。`MenuBarRules.js` 先頭の括弧の言い直しを外し参照だけにした。
+    *   確認：要件4の確認コマンドの出力は空。`git diff --name-only` は対象5ファイル（と本RES）。`node --test` は 4457 件全件合格。
 
 ### タスク18: カーソル・押下の判定・選択・微調整・移動の向き（`CursorShapeRules`・`PressActionRules`・`SelectionRules`・`NudgeTargetRules`・`MoveDirectionRules`）
 *   **作業内容** :
@@ -1016,3 +1039,7 @@
 * タスク16：`A3-4627` の「`isDragging()`が左ドラッグと区別しない」は、`ItemListWiring` が `isDragging` を `resolveRowPressAction` へそのまま渡すこと（`ItemListWiring.js:319-324`）と、資料の記述から書いた。`isDragging` の実体（`main.js` の注入）までは追っていない。
 * タスク16：`48-015` の「メニューの項目・`CanvasPalette` の行のボタンも使う」は、`MenuItemRules.js:170,183` の `isListLocked` の使用までを書いた（`isCanvasManageLocked` の方は `MenuItemRules` 側の JSDoc が持つ）。資料にある「メニュー側の `busy` はファイル操作の処理中も真」は実装（`canvasFileOperations` の中身）を追っていないため書いていない。
 * タスク16：`61-012` の名前の幅の見積もりの数値（240−枠1−…≒50px／約42px）は資料の値をそのまま写した。`index.html` の CSS を変えたらこの見積もりを見直すこと。
+* タスク17：`A1-1067` の資料の記述「対応表と項目のキーの表記・呼ぶ注入の関数名は`KeyboardShortcuts.menu.test.js`が突き合わせる」は実コードと違う。`test/core/KeyboardShortcuts.menu.test.js` は `MENU_DEFINITIONS` を import せず、`MENU_DEFINITIONS` の `keyLabel`・`keyAction` を `KeyboardShortcuts` と突き合わせるのは `test/core/MenuItemRules.test.js`（`KeyboardShortcuts.js` の `SHORTCUT_BINDINGS` のコメントも同じ）。`MenuItemRules.js` 先頭には `MenuItemRules.test.js` と書いた。
+* タスク17：`A3-6049` の「約74px＝見出し24px＋上下の余白16px＋行1つ34px」「図形の一覧は約93px」は資料の見積もりの写し。確かめられたのは行の高さ（`index.html` の `--canvas-row-height: 34px`）だけ。`index.html` の CSS を変えたら見直すこと。`resolvePanelMinHeight` の JSDoc には「見積もり」と書いた。
+* タスク17：`A1-961` の資料の文（「ステータスバー・オプションバー・左のツールバーのボタンの移動・項目の追加…は無い」）は主語が省かれている。メニューバーでやらないと決めたことの列挙なので、`MENU_DEFINITIONS` の JSDoc には「この定義にない項目の追加（キーの割り当ての追加・変更を含む）は無い」と読んで書いた。目視確認推奨。
+* タスク17：`A3-6176`〜`A3-6178` の「常に押せる」の一覧は、実コード `enabledById` が `true` 固定の項目のうち、キーを持つもの（すべて選択・選択の反転・アウトライン・背景（黒）・グリッド・拡大・縮小・表示のリセット・パネルを隠す）を書いた。「全体を画面に収める」も常に押せるがキーが無いので「キーが常に受理するため」の理由に当たらず、一覧に入れていない。

@@ -1,6 +1,7 @@
 /**
  * 責務：右のパネルの列の高さの配分・最小の高さ・境目のドラッグ・折りたたみの規則（パネルの並びを配列で受け、何枚でも同じ規則）。
  * 状態を持たず、DOMにも触れず、何もimportしない。`wiring/SidePanelWiring`から使う。引数を書き換えず、新しい値・配列を返す。
+ * `core/`に置く理由：判定・計算を状態・DOMから切り離して`node --test`で確かめるため。`palette/`は何もimportしない。判定・計算は`core/`に置き、`main.js`・`wiring/`はそれを呼ぶ。
  */
 
 /**
@@ -54,6 +55,8 @@ export function resolveChromeHeight({ panelHeight, scrollHeight }) {
 
 /**
  * 開いているパネルの最小の高さを求める（見出しなどの固定の高さ＋スクロールする部分の最小の高さ）。
+ * 高さは実測で決まる。目安は、キャンバスの一覧が約74px（見出し24px＋上下の余白16px＋行1つ34pxの見積もり。知らせの欄は非表示のとき高さに入らない）、
+ * 図形の一覧が見出し＋下端のボタンの帯＋行1つで約93px。
  * @param {Object} params - 引数
  * @param {number} params.chromeHeight - 見出し以外の固定の高さ
  * @param {number} params.scrollMinHeight - スクロールする部分の最小の高さ（`parseFloat`の結果をそのまま受ける。数でなければ0）
@@ -144,6 +147,7 @@ export function resolveSplitterStates(panels) {
 
 /**
  * 境目をドラッグしたときの上下のパネルの新しい高さを求める。上下の合計は保つ。
+ * 移動量の計算では、y座標は負もありうるため`toLength`（負を0にする）を使わない。
  * @param {Object} params - 引数
  * @param {number} params.upperStartHeight - 上のパネルの引き始めの高さ
  * @param {number} params.lowerStartHeight - 下のパネルの引き始めの高さ

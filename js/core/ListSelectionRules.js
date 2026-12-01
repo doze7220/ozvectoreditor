@@ -16,7 +16,8 @@ import { resolveClickSelection } from './SelectionRules.js';
  * - `range`（`Shift`。`additive`によらず優先）：起点（`anchorId`が`rowIds`にあり`selectedIds`に含まれるならそれ、
  *   そうでなければ`rowIds`の順で最初の選ばれている行、無ければ`hitId`）から`hitId`までの`rowIds`の連続した部分（`rowIds`の並びで返す）。
  *   返す`anchorId`は渡されたまま。
- * - `additive`（`Ctrl`）：`resolveClickSelection(selectedIds, hitId, true)`の結果。`anchorId`は`hitId`。
+ * - `additive`（`Ctrl`）：`resolveClickSelection(selectedIds, hitId, true)`の結果。`anchorId`は`hitId`
+ *   （外したときも`hitId`。外した行は選ばれていないため、次の`Shift`では`rowIds`の順で最初の選ばれている行が起点になる）。
  * - どちらでもない：`[hitId]`、`anchorId`は`hitId`。
  * `hitId`が`rowIds`に無いときは、選択の写しと渡された`anchorId`をそのまま返す（防御）。
  * @param {Object} params
@@ -69,8 +70,10 @@ export function resolveListClickSelection({ rowIds, selectedIds, hitId, additive
  * 行ごとの「選ばれている」を、図形の行＝`selectedIds`にある、フォルダの行＝自分か上のフォルダが`selectedGroupIds`にある、とし、
  * その行のidの並びで`resolveListClickSelection`を呼んで次の行のidと起点を得る（起点・範囲の規則は二重に書かない）。
  * - ふつう・`Shift`：結果の行の`shapeIds`の和（重複なし）が`ids`、結果の行のうちフォルダが`groupIds`。
+ *   `Shift`の範囲ではフォルダの行が全中身を選ぶため、範囲の外の中身も選ばれる。
  * - `Ctrl`で足す：今の`selectedIds`＋押した行の`shapeIds`、今の`selectedGroupIds`＋（フォルダなら）そのid。
  * - `Ctrl`で外す：今の`selectedIds`−押した行の`shapeIds`、`selectedGroupIds`−（押した行のid・中のフォルダ・上のフォルダ）。
+ *   上のフォルダも引くのは、選んでいるフォルダの中の図形を外すと外側のフォルダも選んでいる状態から外れるため（ほかの図形は選ばれたまま）。
  * `hitId`の行が無いときは、今の選択と起点をそのまま返す（防御）。
  * @param {Object} params
  * @param {Array<Object>} params.rows - 見えている行（`ItemRowRules.buildItemRows`の結果。書き換えない）

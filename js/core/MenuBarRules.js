@@ -1,6 +1,7 @@
 /**
  * 責務：メニューバーの開閉（名前の押下・ホバー・外の押下・項目の押下）と、開いている間のキーの扱いの規則。
  * 状態を持たず、DOMにも触れず、何もimportしない。`wiring/MenuBarWiring`・`KeyboardShortcuts`から使う。引数を書き換えない。
+ * `core/`に置く理由は`SidePanelLayoutRules`の先頭と同じ。
  */
 
 /**

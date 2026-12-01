@@ -1,6 +1,7 @@
 /**
  * 責務：メニューの項目の定義と、項目ごとの押せる/押せない・✓の規則、キャンバスの管理のロック（メニューの新規・開くと、キャンバスの一覧の行のボタンが共有する）。
- * 状態を持たず、DOMにも触れない。importは`ItemListRules`の`isListLocked`だけ。`wiring/MenuBarWiring`・`palette/MenuBar`（定義）・`main.js`（ロックの注入）から使う。
+ * 状態を持たず、DOMにも触れない。importは`ItemListRules`の`isListLocked`だけ。`wiring/MenuBarWiring`・`main.js`（`isCanvasManageLocked`のみ）から使う。`palette/MenuBar`は型の形を揃えるだけでimportしない。
+ * `core/`に置く理由は`SidePanelLayoutRules`の先頭と同じ。`KeyboardShortcuts`の対応表はimportしない（対応表と項目のキーの表記・呼ぶ注入の関数名は`MenuItemRules.test.js`が突き合わせる）。
  */
 import { isListLocked } from './ItemListRules.js';
 
@@ -94,6 +95,8 @@ function menu(id, label, entries) {
 
 /**
  * メニューの定義（ファイル・編集・パス・表示の順）。項目・区切りの並びはこの1か所。
+ * 取り消し・やり直し・削除・結合と、新規・出力（JS）・開く・インポートは、ボタンを持たずメニューの項目だけで行う。
+ * ステータスバー・オプションバー・左のツールバーのボタンの移動と、この定義にない項目の追加（キーの割り当ての追加・変更を含む）は無い。
  * @type {ReadonlyArray<Readonly<MenuDefinition>>}
  */
 export const MENU_DEFINITIONS = Object.freeze([
@@ -172,6 +175,8 @@ export function isCanvasManageLocked(fileState) {
 
 /**
  * 全項目の押せる/押せない・✓を求める。引数を書き換えない。`true`以外の値は偽として扱う（`fileState`の`loading`・`busy`は`isListLocked`の扱いに従う）。
+ * すべて選択・選択の反転・アウトライン・背景（黒）・グリッド・拡大・縮小・表示のリセット・パネルを隠すは常に押せる
+ * （キーが常に受理するため。押しても何も変わらないことがある。拡大・縮小は倍率の上限・下限でも押せる）。
  * @param {MenuItemFacts} facts 照会の値の組
  * @returns {Object<string, MenuItemState>} 全項目のidをキーにした新しいオブジェクト
  */
