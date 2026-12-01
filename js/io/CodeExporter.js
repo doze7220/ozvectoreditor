@@ -34,9 +34,15 @@ const HEADER_COMMENT = [
 /**
  * 書き出すJSへそのまま埋め込む共通の描画処理（`draw`・`drawElement`・`export default`の行）のテキスト。
  * スプライトデータ（`spriteData`）と`DEFAULT_STROKE_WIDTH`は、このテキストの前に別途埋め込まれる。
- * 保守上の注意: 内容は開発資料（`PROJECT_ARCHITECTURE.md` 2章「スプライト（書き出し形式）」）の描画要素の表・描き方（塗りの規則を含む）と、
- * `shapes/`の各図形の`draw`（描画命令・引数・順序）に揃えること。変更したら`test/io/CodeExporter.test.js`の見た目の一致のテストを確認する。
+ * 保守上の注意: 内容は、描画要素の表（`SpriteSerializer.js`の`DrawElement`）の`kind`ごとの形・描き方（塗りの規則を含む）と、
+ * `shapes/`の各図形の`draw`（描画命令・引数・順序）に揃えること。図形の`toDrawElement`・`draw`・このテキストのどれかを変えたら、残りとテストを揃える。
+ * 変更したら`test/io/CodeExporter.test.js`の見た目の一致のテストを確認する。
  * このテキストの中で`import`・テンプレート文字列・外部の名前（`window`等）を使わない。
+ * `draw(ctx)`の最初に明示して設定するのは線の設定（`lineCap`・`lineJoin`・`miterLimit`・`setLineDash`）だけである。
+ * エディタの図形の線が既定値で描かれているため、ゲーム側の`ctx`の値に左右されないよう明示する。
+ * 塗りの分（`fillStyle`等）は明示設定に足さない（塗る要素は描くたびに`fillStyle`を設定するため、ゲーム側の`ctx`の値に左右されない）。
+ * `globalAlpha`・`globalCompositeOperation`・影・`filter`・変換は明示しない
+ * （ゲーム側が意図して使う合成・効果と配置であり、`ctx`の現在の変換の上に描く要件のため。配置は`ctx`の変換で行う）。
  * @type {string}
  */
 const DRAW_SOURCE = [
@@ -257,6 +263,31 @@ export class CodeExporter {
     /**
      * スプライトデータからスプライトJS（ESモジュール）のテキストを組み立てる。
      * `import`文を含まず、既定のexportのみを持つ（値はスプライトデータの全キーと`draw`を持つ1つのオブジェクト）。
+     * 名前付きexportを持たないのは、`import`する側が名前を付けるため衝突しないからである。`draw`は`this`を使わないので、
+     * `const { draw } = body`と取り出しても動く。
+     * スプライトデータはJSONのまま式として埋め込む（ES2019以降が前提）。キーは本アプリが組み立てる固定のもので、
+     * 利用者の入力（キャンバス名等）を含む値はJSONの文字列としてのみ入り、コードとして解釈されない（埋め込まない）。
+     * 宣言の行（`const spriteData = <JSON>;`）の形を変えるときは、`extractSpriteDataText`とテストも同時に直す
+     * （組み立てと取り出しが同じ2つの定数に頼るため）。
+     *
+     * 出力したJSの使い方（利用側は既定のimportで受け取り、位置・回転を`ctx`に設定してから`draw(ctx)`
+     * （焼き付けたときは焼き付けの`draw(ctx)`）を呼ぶ。`draw`は原点(0, 0)を基準に描く）。
+     * 複数のスプライトを組み立てる別のJSからの例（配置は`ctx`の変換で行う）:
+     * ```js
+     * // _hero.js
+     * import body from './body.js';
+     * import head from './head.js';
+     * export default {
+     *     draw(ctx) {
+     *         body.draw(ctx);              // 原点(0, 0)を基準に描く
+     *         ctx.save();
+     *         ctx.translate(0, -40);
+     *         head.draw(ctx);
+     *         ctx.restore();
+     *     }
+     * };
+     * ```
+     * 呼び出し元: `CanvasFileOperations`のみ。
      * @param {import('./SpriteSerializer.js').SpriteData} spriteData - `SpriteSerializer.serialize`の戻り値
      * @returns {string} JSのテキスト（末尾は改行）
      */

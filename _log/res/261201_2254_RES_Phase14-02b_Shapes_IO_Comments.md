@@ -166,7 +166,7 @@
         *   直す経緯（要件3）：`DocumentSerializer.js` の計画時点 128 行（`migrateVersion3To4`「…未知の図形種別として読み飛ばされていた」を、今のコードで確かめた事実として現在形に書き直す。2章の表と書き直しの方針）。18・127・147・175・178・183 行の版の説明は直さない。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク3: `CodeExporter`（スプライトJSのテキスト）（21行）
+*   [x] タスク3: `CodeExporter`（スプライトJSのテキスト）（21行）
     *   **対象ファイル** :
         *   `./js/io/CodeExporter.js` :（更新・コメントのみ。`DRAW_SOURCE` の定数の JSDoc（文字列の外）、`CodeExporter` の `toModuleText` の JSDoc。**`HEADER_COMMENT`・`DRAW_SOURCE` の文字列の中は変えない**）
     *   **作業内容** :
@@ -375,7 +375,17 @@
 
 ### タスク3: `CodeExporter`（スプライトJSのテキスト）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/io/CodeExporter.js`（コメントのみ。`HEADER_COMMENT`・`DRAW_SOURCE`の文字列の中は無変更）
+    *   `15-226` → `CodeExporter.toModuleText` のJSDoc（宣言の行の形を変えるときは`extractSpriteDataText`とテストも直す）
+    *   `15-249` → `toModuleText` のJSDoc（利用者の入力はJSONの文字列としてのみ入る）
+    *   `15-312` → `DRAW_SOURCE` のJSDoc（`toDrawElement`・`draw`・埋め込む描画処理のどれかを変えたら残りとテストを揃える）
+    *   `A2-569` → `toModuleText` のJSDoc（利用側の使い方）
+    *   `A2-621`・`A2-677`・`A2-678` → `DRAW_SOURCE` のJSDoc（塗りの分を明示設定に足さない・線の設定を明示する理由・明示しないもの）
+    *   `A2-674`・`A2-675` → `toModuleText` のJSDoc（既定のexportのみの理由・`this`を使わない・JSONを式として埋め込む）
+    *   `A2-683`・`A2-705`〜`A2-715` → `toModuleText` のJSDoc に使い方の例（`_hero.js`）を1つのコードブロックとして書いた。例は実コードの`export default { ...spriteData, draw }`の形と合う。
+    *   経緯（要件3）：`DRAW_SOURCE`の37・38行の資料の章への参照を、描画要素の表の持ち主（`SpriteSerializer.js`の`DrawElement`）と各図形の`draw`・`toDrawElement`を指す形に直した。109行（文字列の中）は無変更。
+    *   `HEADER_COMMENT`との重複：単位・基準点は`HEADER_COMMENT`（出力される文字列）にあるが、`toModuleText`のJSDocには書かなかった（重複させない）。
+    *   確認：差分はコメントのみ（`git diff --numstat` は `js/io/CodeExporter.js` のみ。文字列の行に変更なし）。`node --test` 4457件全件合格。
 
 ### タスク4: 読み込みの入口・描画要素の変換・ファイル・保存（`DrawElementReader`・`FileContentReader`・`DocumentFileIO`・`CanvasStorage`）
 *   **作業内容** :
