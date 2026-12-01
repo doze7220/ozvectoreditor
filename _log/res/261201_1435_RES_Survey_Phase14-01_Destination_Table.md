@@ -301,7 +301,7 @@
   * **調査内容**:
     * 共通の手順に従う。ショートカットを足すときの手順の記述は、判定の基準（複数のファイルに書き足す手順）に照らす。
 
-* [ ] タスク27: `06_InputTracker.md` 前半（責務〜外枠の角の外側での回転）
+* [x] タスク27: `06_InputTracker.md` 前半（責務〜外枠の角の外側での回転）
   * **対象ファイル**:
     * `./_doc/arch/06_InputTracker.md` 1〜43行 :（調査対象）→ 表 `06_InputTracker_a.md`（番号 `06-001` から）
     * `./js/core/InputTracker.js` と、範囲が述べている `js/core/` のファイル（`InputModes.js`・`PointHitRules.js` など）:（先頭・JSDocを閲覧）
@@ -994,7 +994,20 @@
 （未実施）
 
 ### タスク27: `06_InputTracker.md` 前半
-（未実施）
+* **調査内容**: 表のファイルは `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/06_InputTracker_a.md`（番号 06-001〜06-340、覆う行は `./_doc/arch/06_InputTracker.md` の 1〜43 行）。項目は340件。行き先ごとの件数は、残す:冒頭 0・残す:1章 0・残す:2章 1・残す:3章 1・移す:先頭 1・移す:JSDoc 12・消す:経緯 92・消す:ソース 233・保留 0。相違は2件（06-032・06-091）。1〜43行の空行・囲み線を除く全行の番号が「場所」に出ていることを、検査スクリプト（check.mjs）で確かめ、OK が出た。読んだソースは、`js/core/InputTracker.js` の全体（先頭の責務定義・各 typedef・全メソッドと非公開メソッドの JSDoc・コード）、`js/core/InputModes.js`、`js/core/FocusKeyYieldRules.js`、`js/core/PointHitRules.js`（`findHandleHit`・`classifyPointHit` の JSDoc）、`js/core/VertexDragRules.js`、`js/core/CursorShapeRules.js`・`PressActionRules.js`・`VertexHandleRules.js`・`RotationRules.js`・`ScaleHandleRules.js`・`ToolRules.js`・`KeyboardShortcuts.js`・`AltKeyGuard.js` の先頭と該当部分、`js/core/VectorModel.js`（先頭・`setSelectedVertices`・`replaceShapesKeepingIds`・`clearSelection` の JSDoc）、`js/core/CanvasManager.js`（ハンドル描画順の記述）、`js/main.js`（`finishLineDrawing`・`selectShapeTool`・`startEyedropper`・`isCancelableDrag`・`cancel` の呼び出し箇所）。1行を、原文の語句（10〜20字）で場所を示して中身ごと・経緯ごとに分けた（経緯は別の行 92 件）。
+* **事実（実コードの記述）**:
+    * `InputTracker.js` の先頭の責務定義・各 typedef（`EditRecorder`・`EndpointSnapAssist`・`InputAssist`）・各メソッドの JSDoc が、資料の各項目（公開メソッドの判定・受理条件、状態遷移、当たり分類、頂点の選択モードの分岐、まとめ移動、拡大縮小・回転の控えと追従・確定・中断、スペースパンの入力欄の規則）をほぼ書いているため、大半を `消す:ソース` にした。
+    * 値・並び・import を読めるものは `（コード）` と書いた（公開メソッドの一覧、`InputState` の値、import の一覧、`#beginLeftDrag` の `activeHandle` 等）。
+    * ソースに無く `移す:JSDoc` にした中身：`handleClick` の「③の再描画も2回で見た目・結果は同じ、②は通知1回」と「回転は閾値以内で離すと始まらず `#isEditOpen` が偽で確定は走らない」、`#vertexDragOrigins` の「ドラッグ中に図形が入れ替わる経路は無い」と「状態の所有者を分けるときは遷移のたびに消す対応を崩さない」（`#scaleDrag`・`#rotateDrag` も同じ）、`#applyLeftDragUpdate` の「位置が得られないアンカーはカーソルへ追従する退避で通常は通らない」、`#applyRotateUpdate` の「Shift は押した・離しただけでは切り替わらず次の追従で反映」、`InputState` の「拡大縮小を `DRAGGING_HANDLE` に載せない理由」と「回転を `SCALING_SELECTION` の控えに広げず別の状態にした理由」、`getRotationDragView` の「控えは保存・履歴・`VectorModel` に持たせない」、`deleteLastLinePointOrSelection` の「メニューの『削除』・切り取りは線の途中の点を消さない」。
+    * `移す:先頭` は `FocusKeyYieldRules.js` の「DOM 依存の3関数は `node --test` で確かめられない」（先頭の責務定義には DOM の型を関数の中でだけ参照するとあるが、テスト不可の記述は無い）。
+    * `PointHitRules.findHandleHit` の JSDoc に「頂点どうしが重なるときは手前の図形が優先される（`CanvasManager` が頂点のハンドルを図形配列の順にまとめて描くため重なり順と一致する）」があるため、資料13行のハンドルの優先順位の記述は `消す:ソース` にした。
+* **判断に迷った点**:
+    * 06-004（1行「各ハンドラの判定順はJSDocを正とする」）：基準19（「ソースの〜を正とする」）に当たると判断し `残す:3章`（ほかの場所 `PROJECT_ARCHITECTURE.md:9`）にした。
+    * 06-145（15行「頂点の選択の状態を持たず…持ち主は VectorModel」）：頂点の選択の持ち主が `VectorModel` であることは `VectorModel.js` の先頭の責務定義にもあるが、「選択状態の持ち主」が2章（どのファイルにも書けてしまいそうで、1か所に置かないと壊れる概念）に当たると判断し、基準2に従い `残す:2章`（持ち主 `js/core/VectorModel.js` `setSelectedVertices`・`clearSelectedVertices`）にした。選択集合（`setSelection`）側の持ち主も同じ扱いになるため、設計側で2章の粒度を決めてほしい。
+    * 44行の `hasCtrlModifier`（マウスの Ctrl の読み取りをこの関数に寄せ二重に書かない）は範囲外（タスク28の担当）。範囲内の3行（06-020）は `消す:ソース` にし、「ほかの場所」に `06_InputTracker.md:44` を書いた。2章に当たるかはタスク28の判定と合わせる必要がある。
+    * 「（Phase 08-01。...）」「Phase 10-02で〜を加えた」などの括弧書きは、中身（今の動き）と経緯が1文に混ざっているため、中身の行と `消す:経緯` の行に分けた。「〜は変えていない」「従来どおり」「今のまま」「〜のまま」（過去との比較）も `消す:経緯` に分けた。22行「変えていないもの」の項は、見出しと変えていないメソッド名の並びを `消す:経緯`、setMode・deleteSelection の中身だけを `消す:ソース` にした。
+    * 資料44行の「`InputTracker.js`先頭の責務定義・3章3.・16.・17.と揃えてある」は範囲外のため扱っていない。範囲内で同様の整合メモは無い。
+* **推測・所見**: 特になし。ただし以下は事実から導いた判断である。`消す:ソース` の根拠は `InputTracker.js` の JSDoc で、資料の記述がソースより細かい箇所（例：26行の端点の解決、20行の `Ctrl`＋選ばれている頂点の扱い）も JSDoc に同じ内容があることを開いて確かめた。
 
 ### タスク28: `06_InputTracker.md` 後半
 * **調査内容**: `./_doc/arch/06_InputTracker.md` の44〜66行（修飾キー〜行数）を調べ、表 `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/06_InputTracker_b.md`（番号 `06-501`〜`06-657`、項目157件）を作った。行き先ごとの件数：`消す:ソース` 91・`消す:経緯` 51・`移す:JSDoc` 12・`残す:2章` 2・`保留` 1（`残す:1章`・`残す:3章`・`残す:冒頭`・`移す:先頭` は0）。相違は0件。読んだソース：`js/core/InputTracker.js`（先頭の責務定義・typedef・クラスのJSDoc・各メソッドのJSDoc・コンストラクタ）、`js/main.js`（InputTrackerの生成と注入の周辺）、`js/core/KeyboardShortcuts.js`・`js/core/AltKeyGuard.js`・`js/core/CursorShapeRules.js`・`js/core/RemovalRules.js`・`js/core/VectorModel.js`（`setSelectionByUser`・`moveShapes`）、`js/edit/ClipboardController.js`・`js/edit/GroupEditor.js`・`js/edit/EndpointSnapper.js`、`test/core/VertexEditRules.test.js`・`test/edit/PathVertexEditor*.test.js` の先頭。44・45・46・47・55・59・60・63・64・66行は文の切れ目ごとに分け、Phase・日付・「〜のまま」「変えていない」・旧名・行数の推移は別の `消す:経緯` の行にした（46行「今と同じ値」・47行「Phase 11-05から、」・61行「今までどおり」は06-655〜06-657）。
@@ -1116,6 +1129,8 @@
 * **01-607（01_index_html.md:23）**：1280×800では図形の一覧のパネルが「x 1041〜1280・y 約434〜772（見出し24px・`#item-list`約281px・`.item-list-footer`約33px）」 → `index.html:123-136,788-798`・`js/wiring/SidePanelWiring.js:70-72`：初期の配分は CSS の値だけで決まり、キャンバスの一覧のパネルは見出し24＋余白16＋一覧186＝226px（y 80〜306）、境目5px の下の y 約311から図形の一覧のパネル、`#item-list` は約404px。同じ資料の26行「1280×800の位置」（見出し24＋余白16＋一覧186）とも合わない（値は CSS から求めたもので実測ではない）。
 * **A3-6055（PROJECT_ARCHITECTURE.md:1094）**：「`setScrollHeights()`（JSはパネルの高さを直接書かず、スクロールする部分の`flex: none`・`height`だけを書く。…）」 → 実コードは、スクロールする部分の `style.flex`・`style.height` に加えて、各パネルの `style.flex` も `'none'` にする（`js/palette/SidePanelColumn.js:213-222`。JSDocにも「各パネルの`style.flex`を`'none'`にし」と書いてある）。パネルの高さを直接書かない点は合っている。
 * **A3-6113（PROJECT_ARCHITECTURE.md:1103）**：「`KeyboardShortcuts.menu.test.js`が突き合わせて確かめる」 → 表示するキーと対応表を突き合わせるのは `test/core/MenuItemRules.test.js:219`（`describe('MENU_DEFINITIONS 表示するキーと対応表の突き合わせ')`）。`test/core/KeyboardShortcuts.menu.test.js` は第2引数 `menuKeyGate` による開いている間のキーの扱い（手順2b）を検証する（先頭の責務定義）。`js/core/KeyboardShortcuts.js:160` のJSDocも「テスト（MenuItemRules.test.js）で突き合わせる」と書いている。
+* **06-032（06_InputTracker.md:4）**：「`OperationMode`のimport元は`KeyboardShortcuts`・`core/ToolRules`・`core/CursorShapeRules`・`core/NudgeTargetRules`・`core/VertexHandleRules`・`wiring/ToolIconWiring`・`main.js`」と、7か所だけを挙げている → 実コードの `OperationMode` の import 元は、この7か所と `InputTracker.js` 自身に加えて `js/core/GroupCommandRules.js:5`・`js/core/ItemListRules.js:5`・`js/core/ScaleHandleRules.js:5`・`js/core/VertexEditRules.js:5` がある（`grep -rn "import.*OperationMode" js/` で確かめた）。値の定義は `js/core/InputModes.js:44`。
+* **06-091（06_InputTracker.md:8）**：「`deleteLastLinePointOrSelection()`は`Backspace`/`Delete`の実体。線を引いている途中なら`removeLastLinePoint()`、でなければ従来の`deleteSelection()`」 → 実コードは `return this.removeLastLinePoint() || this.deleteSelectionOrVertices();`（`js/core/InputTracker.js:891-893`）。線を引いている途中でなければ `deleteSelectionOrVertices()`（頂点の選択のモードでは選んだ点の削除、ほかは `deleteSelection()`）へ進む。JSDoc（`js/core/InputTracker.js:885-889`）は正しい。
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
@@ -1214,3 +1229,6 @@
 * （タスク28）44行の `hasCtrlModifier` の記述（06-504・06-505）は `PROJECT_ARCHITECTURE.md:830` に同じ文があり、本体の830行が `残す` か `移す` かによって06-504（`残す:2章`）の扱いが変わる。重なりの解決で本体側と `残す:2章` が食い違っていないか確かめること。
 * （タスク28）06-573（`canDeleteSelection` が受理条件の判定を持つ1か所であること）を `残す:2章` にした。同じ事実が `PROJECT_ARCHITECTURE.md:559`・`14_edit.md:118・119`・`02_main.md:54` にもあるため、2章の「削除の受理」の持ち主の行として1つにまとめるかを設計側で決めること。
 * （タスク28）06-520（保留）は、資料内の整合の注記で、書き直し後の資料に残さなくてよい（消す）と思われるが、行き先の候補にぴったり当たるものが無く設計側の判断が要る。
+* （タスク27）06-145（`残す:2章`）は設計側の判断が要る。2章に挙げる概念の粒度（頂点の選択・選択集合・ホバーなどの状態の持ち主を1行にまとめるか）を、タスク28（`06_InputTracker.md` 後半の `hasCtrlModifier`）の判定と合わせて決めること。
+* （タスク27）資料の `InputTracker` の項は、各行が経緯（Phase番号・「変えていない」「従来どおり」「今のまま」「〜に切り出した」）と今の中身が混在しており、`消す:経緯` が 92 件と多い。後の作業で `移す` が 13 件（`移す:JSDoc` 12・`移す:先頭` 1）あり、いずれも移し先は `js/core/InputTracker.js`（10件）・`js/core/InputModes.js` の `InputState`（2件）・`js/core/FocusKeyYieldRules.js` の先頭（1件）に限られる。
+* （タスク27）`消す:ソース` の移し先に `js/main.js` を3件挙げた（`selectModeTool`・`selectShapeTool`・`startEyedropper` の呼び出し（コード）、`startEyedropper` の JSDoc、`cancel` の呼び出し（コード））。`main.js` 側の JSDoc を後で書き直す場合は、これらの記述が残ることを確かめること。
