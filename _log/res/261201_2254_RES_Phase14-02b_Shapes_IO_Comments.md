@@ -264,7 +264,7 @@
         *   直す経緯（要件3）：`Ellipse.js` の計画時点 108・160（`drawOutline`「`draw`は変えない（…）」）・225（`#readGeometry`「今の式（…）のまま」）・525（`appendOutline`「（`draw`は変えない）」。`draw`の描画命令にはこの`moveTo`が無いなど、`draw` の中身で確かめた事実で今の形にする）・661 行、`Path.js` の計画時点 219・232（`#traceSubpath`「…→`closePath`のまま」）・321・616 行（2章の表と書き直しの方針）。`Ellipse.js:160` はタスク9の `Curve.js`・`Line.js`・`Rect.js` の同じ文と同じ言い方にそろえる。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク9: 小さな図形クラスと幾何・検証・吸い付き（`Curve`・`Line`・`Rect`・`ShapeGeometry`・`ShapeDataValidation`・`EndpointSnapRules`・`VertexSnapRules`）（28行）
+*   [x] タスク9: 小さな図形クラスと幾何・検証・吸い付き（`Curve`・`Line`・`Rect`・`ShapeGeometry`・`ShapeDataValidation`・`EndpointSnapRules`・`VertexSnapRules`）（28行）
     *   **対象ファイル** :
         *   `./js/shapes/Curve.js` :（更新・コメントのみ。`Curve` のクラス・`draw`・`drawOutline`・`isInsideOutline` の JSDoc）
         *   `./js/shapes/Line.js` :（更新・コメントのみ。`hitTestHandle`・`getHandlePosition`・`drawHover`・`drawOutline` の JSDoc）
@@ -546,7 +546,40 @@
 
 ### タスク9: 小さな図形クラスと幾何・検証・吸い付き（`Curve`・`Line`・`Rect`・`ShapeGeometry`・`ShapeDataValidation`・`EndpointSnapRules`・`VertexSnapRules`）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/shapes/Curve.js`・`Line.js`・`Rect.js`・`ShapeGeometry.js`・`ShapeDataValidation.js`・`EndpointSnapRules.js`・`VertexSnapRules.js`、`Ellipse.js`（`isInsideOutline` に1文）（コメントのみ）
+    *   `12-016` → `js/shapes/ShapeGeometry.js` `computeSmoothSegmentControls`
+    *   `12-027` → `js/shapes/ShapeGeometry.js` `isPointInPolygonEvenOdd`
+    *   `12-050` → `js/shapes/ShapeGeometry.js` 先頭（先頭の責務定義は3行のまま、行の折り方を変えて「式を変えると…全テストを確かめる」を入れた。`ShapeDataValidation.js` `validateShapeData` の分は `12-693` の文に含めた）
+    *   `12-238` → `js/shapes/EndpointSnapRules.js` 先頭（3行のまま。`ViewTransform`・履歴・DOM・操作モード・図形idの形式を知らないことを足した）
+    *   `12-242` → `js/shapes/EndpointSnapRules.js` `resolveEndpointHandle`（`endpointVertexIndexOf` が `points` の添字で返すことを確かめた）
+    *   `12-248` → `js/shapes/EndpointSnapRules.js` `SNAP_TOLERANCE_SCREEN_PX`
+    *   `12-267` → `js/shapes/VertexSnapRules.js` `snapVerticesOf`
+    *   `12-270` → `js/shapes/VertexSnapRules.js` 先頭（3行のまま）
+    *   `12-599` → `js/shapes/Rect.js` `hitTestFill`（`core/PointHitRules` の `findBodyHit` の規則で確かめた。ほか4クラスの `hitTestFill` には写さず、`Rect` の文に「`Line`・`Curve` は常に偽、`Ellipse`・`Path` は各クラスの式で、理由は共通」と1文で触れた）
+    *   `12-612` → `js/shapes/Line.js` `getHandlePosition`（呼び出し元 `InputTracker` の押下時の基準位置で確かめた）
+    *   `12-644` → `js/shapes/Curve.js` `isInsideOutline`（「呼ぶたびに作り、キャッシュしない」を足した。`js/shapes/Ellipse.js` `isInsideOutline` の弧にも1文「弧の多角形は呼ぶたびに作り、キャッシュしない」を足した）
+    *   `12-664` → `js/shapes/Line.js` `hitTestHandle`
+    *   `12-668` → `js/shapes/Line.js` `getHandlePosition`（`12-612` と同じ JSDoc に続けて書いた）
+    *   `12-693` → `js/shapes/ShapeDataValidation.js` `validateShapeData`（全図形クラスの `fromJSON` が通ることを `Grep` で確かめた）
+    *   `12-697` → `js/shapes/Rect.js` `fromJSON`（「将来」は使わず「加えるときは」と書いた）
+    *   `12-1016` → `js/shapes/Rect.js` `Rect`（クラスの JSDoc）
+    *   `69-037` → 書かなかった（理由：すでに書いてあった（`js/shapes/Curve.js` `isInsideOutline` の「`CURVE_INTERSECT_SEGMENTS`（100）分割の点の多角形」、`js/shapes/Ellipse.js` `isInsideOutline` の弧の「`ELLIPSE_INTERSECT_SEGMENTS`（100）分割…の多角形」。「毎回調べる」は `js/core/CompoundPathRules.js` `hitTestCompoundFill` に前のサブフェイズで書いてある））
+    *   `A1-863` → `js/shapes/Curve.js` `Curve`（クラスの JSDoc。`setVertex` が番号0〜2以外を無視することを確かめた）
+    *   `A1-1259` → `js/shapes/ShapeGeometry.js` `cubicBezierPoint`（`io/SpriteSerializer.js` に1次元の別の定義があること（同ファイルのコメントにすでに明記）を確かめ、「`shapes/`で唯一」と書いた）
+    *   `A2-009` → `js/shapes/Rect.js` `Rect`（共通メソッド契約の段落。ほかの4クラスへ写していない）
+    *   `A2-012` → `js/shapes/Rect.js` `Rect`（共通メソッド契約の段落。呼び出し元を `Grep` で確かめた）
+    *   `A2-044` → `js/shapes/ShapeDataValidation.js` `validateShapeData`
+    *   `A2-118` → `js/shapes/ShapeDataValidation.js` `validateShapeData`
+    *   `A2-193` → `js/shapes/ShapeGeometry.js` `computeSmoothSegmentControls`（式の使い手は `Path.resolveSegmentControls` と `PathVertexRules` を `Grep` で確かめた）
+    *   `A3-1562` → `js/shapes/EndpointSnapRules.js` `SNAP_TOLERANCE_SCREEN_PX`（`InputTracker.hitTolerance`・`CanvasManager` の `SNAP_INDICATOR_SIZE`・`VERTEX_HANDLE_SIZE` との別定義を足した）
+    *   `A3-1570` → `js/shapes/VertexSnapRules.js` 先頭（3行のまま）
+    *   `A3-1575` → `js/shapes/VertexSnapRules.js` `snapVerticesOf`（`12-267` と同じ文）
+    *   `A3-1599` → `js/shapes/VertexSnapRules.js` `findVertexSnapTarget`（「`mousemove`・ドラッグの更新のたびに呼ばれる」のみ。「重さは確かめていない」は検証の状態なので書かない）
+    *   経緯：`js/shapes/Curve.js`・`Rect.js` `draw`「将来のモーフィング機能用の予約引数（本Phaseでは未使用）」→「使わない引数（契約の形を揃えるために受け取る。呼び出し側は渡さない）」に直した（`Ellipse.js`・`Path.js` と同じ言い方）
+    *   経緯：`js/shapes/Curve.js`・`Rect.js`・`Line.js` `drawOutline`「`draw`は変えない（…ため、本メソッドを別に持つ）」→「`draw`の描画命令は`io/CodeExporter.js`の`DRAW_SOURCE`と手で揃えるため、アウトラインは`draw`と別に本メソッドで描く」に直した（`Ellipse.js` と同じ）
+    *   経緯：`js/shapes/Line.js` `drawHover`「（暫定デザイン）」→ 消した
+    *   確認：コード差分なし（確認コマンドの出力は空）。空行の `+`・`-` は無し。`git diff --name-only` は `js/shapes/` の8ファイル（`Curve`・`Ellipse`・`EndpointSnapRules`・`Line`・`Rect`・`ShapeDataValidation`・`ShapeGeometry`・`VertexSnapRules`）のみ（RES更新前）。`node --test` 4457件全件合格。7ファイルに「Phase」「従来」「今まで」「将来」「暫定」は残っていない。先頭の責務定義は全ファイル3行以内（`Curve` 2・`Line` 1・`Rect` 2・`ShapeGeometry` 3・`ShapeDataValidation` 2・`EndpointSnapRules` 3・`VertexSnapRules` 3）。新しい関数・引数は無く、`@param`・`@returns` の欠けなし。
+    *   確かめた事実：`Line`・`Curve`・`Rect` の `draw` は `t` を読まず `draw(ctx)` で呼ばれる。`computeSmoothSegmentControls` の呼び出し元は `Path.resolveSegmentControls` のみ。`Path.js` の `fromJSON` を含む全図形クラスが `validateShapeData` を通る。
 
 ### タスク10: 突き合わせ（固定タスク）
 *   **作業内容** :
@@ -572,3 +605,5 @@
 *   タスク7：`A1-877`（引っ張る点のハンドル・区間をクリックして選ぶ仕組み・引きながらの切り替えが無いこと）はUIの有無で、担うのは `js/shapes/` の外（パレット・編集のファイル）。`planSegmentKindSwitch` には入力が選んだ点だけであることだけを書いた。後のサブフェイズへの申し送り。`12-543` の「`planVertexRemoval` の分岐」は、実コードでは `planVertexInsertion` も `type` の判定を持つので両方を挙げた（資料の記述より1つ多い）。`12-541`・`12-539` は先頭の責務定義の3行目に足した（3行に収まる）。`A3-5166` は `12-545` と同じ事実のため `planVertexInsertion` には書かなかった。目視推奨：`buildCurvedPath` の JSDoc の長さ。
 
 *   タスク8：`A3-4225` の「弧の外枠の値」を計算するのは `js/io/SpriteSerializer.js`（外枠の計算）だが、誤差の出どころは回転の行列なので `Ellipse.createTransformed` に書いた。`12-1038`（弧が上半分なのは`◠`と揃えたため）は、表の移し先どおり `startAngle` の説明の行に足した。`12-1104`・`A2-174` は同じ `corners` プロパティの JSDoc に続けて書いた。目視推奨：`Path` のクラスの JSDoc・`corners` プロパティの JSDoc の長さ。
+
+* タスク9：`A2-009`・`A2-012` の共通メソッド契約の段落は `Rect` のクラスの JSDoc にだけ書き、`Line`・`Curve`・`Ellipse`・`Path` へは写していない。`12-599` の理由も `Rect.hitTestFill` にだけ書いた。`12-050` の `ShapeGeometry` 先頭は3行に収めるため折り方を変えた（目視推奨：長い行）。`EndpointSnapRules` 先頭も同様。`A3-1599` の「重さは確かめていない」は検証の状態なのでコメントに書かず、ここに残す。`A1-1259` は `io/SpriteSerializer.js` に1次元の別定義があるため「`shapes/`で唯一」とした（資料の「この1か所だけ」と矛盾はしない）。

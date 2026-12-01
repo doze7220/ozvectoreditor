@@ -16,6 +16,10 @@ const RECT_POINT_COUNT = 4;
  * 矩形の図形クラス（図形種別`'rect'`）。頂点は`points[0]`＝topLeft、`[1]`＝topRight、`[2]`＝bottomRight、`[3]`＝bottomLeft（4頂点独立）。
  * 共通メソッド契約（20メソッド：draw・drawHover・hitTest・hitTestHandle・setVertex・translate・
  * updateDraftEnd・getVertexIndexForHandle・intersectsRect・toJSON・static fromJSON・toDrawElement・isFillable・hitTestFill・drawOutline・getHandlePosition・getVertexHandleNames・createTransformed・appendOutline・isInsideOutline）を自律実装する。座標はすべてワールド座標。
+ * `topLeft`等は論理名で、見た目の位置を保証しない（右下から左上へ作図すると`points[0]`は見た目の右下になる）。
+ * スタイルの読み書きのための図形クラスのメソッドは契約に無い（スタイルは共通プロパティ`strokeColor`・`strokeWidth`・`fillColor`として読まれ、書き換えは`VectorModel.updateShapeStyles`が行う）。
+ * 契約のメソッドの用途（呼ぶ側の用途）：`getHandlePosition`はスナップが頂点のハンドルの移動量を丸めるため、`getVertexHandleNames`は頂点の選択の表示と当たりの絞り込みのため、
+ * `createTransformed`は拡大縮小などの変形を当てるため、`appendOutline`は複合パスの描画のため、`isInsideOutline`は複合パスの塗られた所の判定のため。
  */
 export class Rect {
     /**
@@ -59,7 +63,7 @@ export class Rect {
      * 塗るのは`isFillable()`が真で`fillColor`が文字列のときだけ、線を描くのは`strokeColor`が文字列のときだけ。
      * どちらも偽なら何も呼ばない。順序は`io/CodeExporter.js`の`DRAW_SOURCE`と同じ（パス → 塗り → 線）。
      * @param {CanvasRenderingContext2D} ctx - 描画対象の2Dコンテキスト
-     * @param {number} [t=0] - 将来のモーフィング機能用の予約引数（本Phaseでは未使用）
+     * @param {number} [t=0] - 使わない引数（契約の形を揃えるために受け取る。呼び出し側は渡さない）
      */
     draw(ctx, t = 0) {
         const shouldFill = this.isFillable() && typeof this.fillColor === 'string';
@@ -110,6 +114,8 @@ export class Rect {
      * 許容誤差は使わない。境界（辺の上・頂点の上）は内側に含めない（輪郭の`hitTest`が受け持つ）。
      * `points[0]`→`[1]`→`[2]`→`[3]`（閉じる辺`[3]`→`[0]`を含む）の4頂点の多角形としてnonzeroで判定し、
      * `setVertex`で頂点を動かせるため軸に平行・凸・自己交差なしを前提にしない。
+     * `hitTest`と分けてあるのは、`core/PointHitRules`が選択集合の図形の輪郭（`hitTest`）を先に判定し、塗った内側は手前から順の判定の中で別に扱う（`includeFill`で当たりから外せる）ため。
+     * 同じ契約の`hitTestFill`は`Line`・`Curve`が常に偽、`Ellipse`・`Path`は各クラスの式で、この理由は共通。
      * @param {number} x - 判定対象点のX座標（ワールド座標）
      * @param {number} y - 判定対象点のY座標（ワールド座標）
      * @returns {boolean} 塗られた矩形の内側（境界を除く）であれば`true`
@@ -290,7 +296,7 @@ export class Rect {
      * アウトライン表示として、輪郭だけを画面上1pxの細線で描画する（共通メソッド契約の第15メソッド）。
      * 輪郭のパスは`draw`と同じ（`points[0]`→`[1]`→`[2]`→`[3]`を結んで閉じる）。
      * 塗らず（`fill`を呼ばない）、図形のスタイル（`strokeColor`・`strokeWidth`・`fillColor`）は読まないため、線なしの図形でも描く。
-     * `draw`は変えない（`io/CodeExporter.js`の`DRAW_SOURCE`と手で揃えているため、本メソッドを別に持つ）。
+     * `draw`の描画命令は`io/CodeExporter.js`の`DRAW_SOURCE`と手で揃えるため、アウトラインは`draw`と別に本メソッドで描く。
      * @param {CanvasRenderingContext2D} ctx - 描画対象の2Dコンテキスト
      * @param {number} [viewScale=1] - 現在の表示倍率。線の太さを画面上1pxに保つために用いる（`lineWidth = 1 / viewScale`）
      * @param {string} color - 輪郭線の色（`strokeStyle`へそのまま渡す）
@@ -356,6 +362,7 @@ export class Rect {
      * `id`は検証せず`data.id`をそのまま保持する（欠落なら`undefined`）。idの正規化・振り直しは
      * 図形一式を管理する`VectorModel`の責務であり、図形クラスはidの規則を知らないため。
      * `data`内の配列・頂点オブジェクトは流用しない。余分なプロパティは無視する。
+     * コンストラクタで仮に生成した後に`points`を`data`の値で置き換える。コンストラクタに派生値の初期化を加えるときは、頂点の差し替え後に整合が崩れないか確かめること。
      * 例外の捕捉は行わない（呼び出し側の`DocumentSerializer`が図形単位で捕捉する）。
      * @param {Object} data - 図形データ（プレーンオブジェクト）
      * @returns {Rect} 復元した矩形

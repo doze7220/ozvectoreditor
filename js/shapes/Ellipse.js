@@ -544,7 +544,7 @@ export class Ellipse {
     /**
      * 点(x, y)が自分の輪郭（弧は始点と終点を弦で結んで閉じたもの）の内側にあるかを`evenodd`で判定する（共通メソッド契約の第20メソッド）。
      * 円は`hitTestFill`と同じ式（局所座標の`(lx² / rx²) + (ly² / ry²) < 1`。半径の2乗が0なら`false`）。
-     * 弧は`ELLIPSE_INTERSECT_SEGMENTS`（100）分割で`startAngle`〜`endAngle`を`#pointOnOutline`で取った101点の多角形（弦で閉じる）の交差の数の偶奇で判定する。
+     * 弧は`ELLIPSE_INTERSECT_SEGMENTS`（100）分割で`startAngle`〜`endAngle`を`#pointOnOutline`で取った101点の多角形（弦で閉じる）の交差の数の偶奇で判定する。弧の多角形は呼ぶたびに作り、キャッシュしない。
      * スタイル・`isFillable()`は読まない。境界の上は`false`。
      * 円の式は`hitTestFill`と重複して持つため、`hitTestFill`の式を直すときは本メソッドの式も見直すこと。
      * @param {number} x - 判定対象点のX座標（ワールド座標）

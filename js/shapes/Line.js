@@ -102,6 +102,7 @@ export class Line {
     /**
      * 点(x, y)が始点・終点のいずれかのハンドルの許容誤差(tolerance)以内にあるかを判定する。中点には頂点でないハンドルを持たない。
      * 複数のハンドルが同時にtolerance以内となる場合は、start → end の優先順位で先着1件を返す。
+     * 返すハンドル名は`getVertexIndexForHandle`で有効な番号に解決できなければならない（解決できないと`null`のまま`setVertex`へ渡り、エラーなしでドラッグが無反応になる）。
      * @param {number} x - 判定対象点のX座標（ワールド座標）
      * @param {number} y - 判定対象点のY座標（ワールド座標）
      * @param {number} tolerance - 許容誤差（ワールド座標の長さ。呼び出し側が画面上の許容誤差をワールド換算して渡す）
@@ -121,6 +122,9 @@ export class Line {
      * 位置は`hitTestHandle`と同じ式（`'start'`＝始点、`'end'`＝終点）で求める。中点（`'move'`）のハンドルは無く、`null`。
      * ハンドル名でない値（`null`・`undefined`・未知の文字列・文字列以外・`'constructor'`等の`Object.prototype`のキー名）は`null`。
      * 戻り値は新しいオブジェクトで、書き換えても自身は変わらない。
+     * 呼び出し元の`InputTracker`は、スナップが頂点のハンドルの移動量を丸める基準の位置として、押した時点に本メソッドで求める
+     * （`points[頂点の番号]`を基準にすると、円・弧の`setVertex(1, x, y)`が`y`を、`setVertex(2, x, y)`が`x`を無視して中心からの距離として半径を求めるため、左端・下端のドラッグで丸めが半径の変化に正しく効かない）。
+     * `hitTestHandle`が返し得るすべての名前は、本メソッドで位置に解決できなければならない（解決できないと頂点のハンドルのドラッグの丸めの基準を得られず、丸めずカーソル位置を使う）。
      * @param {*} handleName - ハンドル名（'start'|'end'）。任意の値を受け、これ以外は`null`を返す
      * @returns {{x: number, y: number}|null} ハンドルの位置（ワールド座標）。該当なしはnull
      */
@@ -234,7 +238,7 @@ export class Line {
     }
 
     /**
-     * ホバー時の強調表示を描画する（暫定デザイン）。
+     * ホバー時の強調表示を描画する。
      * 本体の線より太い半透明の線を重ねて強調する。
      * @param {CanvasRenderingContext2D} ctx - 描画対象の2Dコンテキスト
      * @param {number} [viewScale=1] - 現在の表示倍率。強調の上乗せ幅を画面上で一定に保つために用いる（図形本体の`strokeWidth`部分は倍率に比例して表示される）。省略時は倍率1.0として現行と同じ見た目になる
@@ -253,7 +257,7 @@ export class Line {
      * アウトライン表示として、輪郭だけを画面上1pxの細線で描画する（共通メソッド契約の第15メソッド）。
      * 輪郭のパスは`draw`と同じ（始点→終点の線分）。塗らず（`fill`を呼ばない）、図形のスタイル
      * （`strokeColor`・`strokeWidth`・`fillColor`）は読まないため、線なし・塗りなしの図形でも描く。
-     * `draw`は変えない（`io/CodeExporter.js`の`DRAW_SOURCE`と手で揃えているため、本メソッドを別に持つ）。
+     * `draw`の描画命令は`io/CodeExporter.js`の`DRAW_SOURCE`と手で揃えるため、アウトラインは`draw`と別に本メソッドで描く。
      * @param {CanvasRenderingContext2D} ctx - 描画対象の2Dコンテキスト
      * @param {number} [viewScale=1] - 現在の表示倍率。線の太さを画面上1pxに保つために用いる（`lineWidth = 1 / viewScale`）
      * @param {string} color - 輪郭線の色（`strokeStyle`へそのまま渡す）

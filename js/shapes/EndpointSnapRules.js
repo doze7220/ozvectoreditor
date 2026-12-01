@@ -1,13 +1,14 @@
 /**
  * 責務: 端点への吸い付きの規則（吸い付く対象の端点・候補の選び方・吸い付く距離・描く図形種別と端点のハンドルの判定、
- * 線を引いている途中の吸い付き＝描き始めの端点を除く端点と作成途中の線の始点、吸い付く先の点の走査と距離の測り方＝吸い付くだけの規則`VertexSnapRules`と共有）を、
- * 状態を持たない関数と定数として提供する。表示倍率・モデルを知らない。
+ * 線を引いている途中の吸い付き＝描き始めの端点を除く端点と作成途中の線の始点、吸い付く先の点の走査と距離の測り方＝吸い付くだけの規則`VertexSnapRules`と共有）を、状態を持たない関数と定数として提供する。
+ * 表示倍率（`ViewTransform`）・モデル・履歴・DOM・操作モード・図形idの形式を知らない（許容距離はワールドの長さで引数に受け取り、図形idは不透明な値として写す）。
  */
 import { isJoinableLine, canCloseByMergingEnds, canCloseDrawnLine, lineEndpointOf, endpointVertexIndexOf } from './PathJoinRules.js';
 
 /**
  * 端点へ吸い付く距離（画面上のpx）。唯一の定義箇所。
  * `PathJoinRules.JOIN_TOLERANCE_SCREEN_PX`（端点が重なっているとみなす距離）とは別の定数で、どちらを変えても他方は変わらない。
+ * `InputTracker`の`hitTolerance`（当たり判定の許容誤差）・`CanvasManager`の表示の大きさの定数（吸い付きの表示`SNAP_INDICATOR_SIZE`・頂点のハンドル`VERTEX_HANDLE_SIZE`）ともそれぞれ別の定義で、どれを変えても他は変わらない。
  * ワールド座標への換算は呼び出し側（`EndpointSnapper`）が行い、`findSnapTarget`へ`tolerance`として渡す。
  * @type {number}
  */
@@ -53,6 +54,8 @@ export function isSnapDrawShapeType(shapeType) {
  * 端点の頂点の番号は`endpointVertexIndexOf`に任せる（直線・パス・今の曲線は0が始点・`points.length - 1`が終点）。
  * 途中の頂点・番号の得られないハンドル名・結合できない線（矩形・円・閉じたパス）はnull。結合できる線は直線・開いたパス（曲線のパスを含む）・今の曲線（始点・終点が端点。制御点は端点でないためnull）・
  * 弧（結合できる線だが、頂点のハンドルを持たないためハンドル名の番号が得られず端点として解決しない＝null）。図形を書き換えない。
+ * 「頂点の番号`i`＝図形データの`points[i]`」に依る（`getVertexIndexForHandle`の番号を、`endpointVertexIndexOf`が図形データの`points`の添字で返す始点・終点の番号と比べる）。
+ * 結合できる線の種類を足すとき、`Line`・`Path`の頂点の番号の約束を変えるときは見直すこと。
  * @param {Object} shape 図形（`type`・`toJSON()`・`getVertexIndexForHandle`を持つ）
  * @param {*} handleName ハンドル名
  * @returns {'start'|'end'|null} 端点のハンドルなら'start'/'end'、それ以外はnull

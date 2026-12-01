@@ -21,6 +21,7 @@ const CURVE_POINT_COUNT = 3;
 
 /**
  * 2次ベジェ曲線の図形クラス（図形種別`'curve'`）。頂点は`points[0]`＝始点、`[1]`＝制御点、`[2]`＝終点。
+ * 頂点は常にこの3つで、制御点の追加・削除は無い（`setVertex`は番号0〜2以外を無視する）。
  * 共通メソッド契約（20メソッド：draw・drawHover・hitTest・hitTestHandle・setVertex・translate・
  * updateDraftEnd・getVertexIndexForHandle・intersectsRect・toJSON・static fromJSON・toDrawElement・isFillable・hitTestFill・drawOutline・getHandlePosition・getVertexHandleNames・createTransformed・appendOutline・isInsideOutline）を自律実装する。座標はすべてワールド座標。
  */
@@ -65,7 +66,7 @@ export class Curve {
      * 線を描くのは`strokeColor`が文字列のときだけ。どちらも偽なら何も呼ばない。
      * 順序は`io/CodeExporter.js`の`DRAW_SOURCE`と同じ（パス → 塗り → 線）。
      * @param {CanvasRenderingContext2D} ctx - 描画対象の2Dコンテキスト
-     * @param {number} [t=0] - 将来のモーフィング機能用の予約引数（本Phaseでは未使用）
+     * @param {number} [t=0] - 使わない引数（契約の形を揃えるために受け取る。呼び出し側は渡さない）
      */
     draw(ctx, t = 0) {
         const shouldFill = this.isFillable() && typeof this.fillColor === 'string';
@@ -146,6 +147,7 @@ export class Curve {
     /**
      * 点(x, y)が自分の輪郭（開いた形は始点と終点を結んで閉じたもの）の内側にあるかを`evenodd`で判定する（共通メソッド契約の第20メソッド）。
      * `CURVE_INTERSECT_SEGMENTS`（100）分割の点（`t=0〜1`の101点）の多角形（曲線と弦で囲まれた部分）として判定する。
+     * 多角形は呼ぶたびに作り、キャッシュしない（複合パスの塗られた所の判定は中の図形すべての本メソッドを毎回呼ぶ）。
      * スタイル・`isFillable()`は読まない。境界の上は`false`。
      * @param {number} x - 判定対象点のX座標（ワールド座標）
      * @param {number} y - 判定対象点のY座標（ワールド座標）
@@ -318,7 +320,7 @@ export class Curve {
      * アウトライン表示として、輪郭だけを画面上1pxの細線で描画する（共通メソッド契約の第15メソッド）。
      * 輪郭のパスは`draw`と同じ（`points[0]`から`points[1]`を制御点に`points[2]`への2次ベジェ。閉じない）。
      * 塗らず（`fill`を呼ばない）、図形のスタイル（`strokeColor`・`strokeWidth`・`fillColor`）は読まないため、線なしの図形でも描く。
-     * `draw`は変えない（`io/CodeExporter.js`の`DRAW_SOURCE`と手で揃えているため、本メソッドを別に持つ）。
+     * `draw`の描画命令は`io/CodeExporter.js`の`DRAW_SOURCE`と手で揃えるため、アウトラインは`draw`と別に本メソッドで描く。
      * @param {CanvasRenderingContext2D} ctx - 描画対象の2Dコンテキスト
      * @param {number} [viewScale=1] - 現在の表示倍率。線の太さを画面上1pxに保つために用いる（`lineWidth = 1 / viewScale`）
      * @param {string} color - 輪郭線の色（`strokeStyle`へそのまま渡す）

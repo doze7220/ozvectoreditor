@@ -1,6 +1,7 @@
 /**
  * 責務: 吸い付くだけ（ほかの図形の頂点への吸い付き。結合しない）の規則（図形から吸い付く先の頂点を読むこと・いちばん近い頂点・描くツールごとに働く点・結合する吸い付きとの選び方）を、
- * 状態を持たない関数と定数として提供する。表示倍率・モデル・操作モードを知らない。
+ * 状態を持たない関数と定数として提供する。目的は隣り合う塗りのすき間を防ぐこと（吸い付くだけで結合・閉じるにならない）。
+ * 表示倍率（`ViewTransform`）・モデル・履歴・DOM・操作モード・除く図形の決め方（`excludedShapeIds`は引数で受け取るだけ）・図形idの形式を知らない（許容距離はワールドの長さで引数に受け取る）。
  */
 import { findNearestSnapPoint, snapDistance } from './EndpointSnapRules.js';
 import { lineEndpointOf } from './PathJoinRules.js';
@@ -37,6 +38,7 @@ export function isVertexSnap(snap) {
  * 吸い付く先の頂点を図形から読む唯一の箇所（図形の種類ごとの分岐はここだけ）。`shape.toJSON()`を1回読む。
  * 直線＝両端、矩形＝4つの角、今の曲線＝始点・終点（制御点は入らない）、パス＝`points`のすべて（引っ張る点は`segments`側にあり入らない）、
  * 弧＝`lineEndpointOf`の始点・終点と中心（`points[0]`。頂上・`points[1]`〜`[4]`は入らない）、円＝中心（`points[0]`）、それ以外は空。
+ * 図形から読むのは`toJSON()`の値だけで、吸い付く先の頂点を返すための共通メソッドは図形クラスに無い（共通メソッド契約に足さない）。
  * 使う側は`findVertexSnapTarget`。引数を書き換えず、戻り値は図形の点と共有しない新しい配列・オブジェクト。
  * @param {Object} shape 図形（`toJSON()`を持つ）
  * @returns {Array<{x: number, y: number}>} 吸い付く先の頂点（並びの順）
@@ -57,6 +59,7 @@ export function snapVerticesOf(shape) {
  * 吸い付くだけの先（ほかの図形の頂点）をいちばん近い1つ選ぶ。
  * 走査は`findNearestSnapPoint`（末尾＝前面の図形から、図形の中は`snapVerticesOf`の並びの順。ちょうどの距離を含み、同距離なら先に見た方）。
  * `excludedShapeIds`に含まれるidの図形の点は候補にしない。引数を書き換えない。
+ * 変えられる図形すべての点を照会のたびに調べる（`mousemove`・ドラッグの更新のたびに呼ばれる）。
  * @param {Array<Object>} shapes 図形の配列（`model.getEditableShapes()`の並び。奥が先）
  * @param {{x: number, y: number}} point 照会する点（ワールド座標。丸めていないカーソル位置）
  * @param {number} tolerance ワールド座標の許容距離（長さ。表示倍率の換算は呼び出し側）

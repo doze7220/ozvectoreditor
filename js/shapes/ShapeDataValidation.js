@@ -52,6 +52,10 @@ function describeAcceptedTypes(acceptedTypes) {
  * `strokeWidth`の0以下を不正とするのは、Canvasが0以下の`lineWidth`代入を無視して直前の値が残り、
  * 描画結果が前に描いた図形に依存してしまうため。
  * `id`は検証しない。余分なプロパティは見ない。
+ * `strokeColor`・`fillColor`の文字列の中身はCSSの色として正しいかを検証しない（文字列かどうかだけを見る）。
+ * 線なし（`strokeColor: null`）で塗れない形（または塗りなし）の図形は描画では何も描かれないが、データとして受理する（当たり判定は色を読まないので選べる）。
+ * 共通項目の規則を変える場合は本関数を変え、`test/shapes/`の全図形クラス（`Path`の`test/shapes/Path.test.js`を含む）のエラー文のテストを確かめる
+ * （各図形クラスの`fromJSON`が本関数を通るため、変えると複数の図形の検証が同時に変わる）。
  * @param {*} data - 検証対象の図形データ
  * @param {string} className - エラー文の先頭に付けるクラス名（例：`'Line'`）
  * @param {string[]} acceptedTypes - 受理する`type`の配列（1つ以上）
