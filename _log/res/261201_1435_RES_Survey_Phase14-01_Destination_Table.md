@@ -387,7 +387,7 @@
   * **調査内容**:
     * 共通の手順に従う。
 
-* [ ] タスク38: `15_io.md`
+* [x] タスク38: `15_io.md`
   * **対象ファイル**:
     * `./_doc/arch/15_io.md` 全59行 :（調査対象）→ 表 `15_io.md`（番号 `15-001` から）
     * 範囲が述べている `js/io/` のファイル :（先頭・JSDocを閲覧）
@@ -1200,7 +1200,22 @@
 * **推測・所見**: 特になし。
 
 ### タスク38: `15_io.md`
-（未実施）
+* **調査内容**: 表のファイルは `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/15_io.md`（`./_doc/arch/15_io.md` の1〜59行。番号 `15-001`〜`15-313`。項目313件）。行き先ごとの件数：残す:1章 2／残す:2章 7／残す:3章 2／移す:先頭 1／移す:JSDoc 27／消す:経緯 100／消す:ソース 174／保留 0（`残す:冒頭` は0）。相違は1件。範囲の1〜59行の行番号がすべて「場所」に出ていることを検査スクリプト（check.mjs）で確かめた（OK）。
+  * 読んだソース：`js/io/` の7ファイル（`DocumentSerializer.js`・`SpriteSerializer.js`・`CodeExporter.js`・`DrawElementReader.js`・`FileContentReader.js`・`CanvasStorage.js`・`DocumentFileIO.js`）の先頭の責務定義・JSDoc、`DocumentSerializer.js` は全体、`js/shapes/Path.js`・`Ellipse.js` の `toJSON`・`toDrawElement`・`fromJSON` の JSDoc、`js/core/CompoundPathRules.js`・`CompoundPathRenderer.js`・`ItemAttributeRules.js`・`GroupCollapseRules.js` の該当 JSDoc、`js/edit/CanvasFileOperations.js`・`SnapshotAdapter.js`・`ClipboardController.js`・`ShapeExtentReader.js` の該当箇所、`test/io/` の21ファイルの先頭の責務。呼び出し元・import の並びは `js/` 全体を Grep で確かめた。
+* **事実（実コードの記述）**:
+  * `DocumentSerializer` の JSDoc：`MIGRATIONS`（版を追加する手順・旧版の知識を閉じる）、`migrateVersion1To2`〜`migrateVersion4To5`（変換の中身・引数を書き換えない・throw しない）、`alignEllipsePointsForVersion3`・`ARC_START_POINT_TOLERANCE_RATIO`、`DocumentData`・`SkippedShape`・`DeserializeResult` の typedef、`deserialize`（全体失敗の条件・図形単位の捕捉の唯一の箇所）、`deserializeShapeElements`（第3引数）、`#buildResult`・`#readElement`・`#recordSkip`。
+  * `SpriteSerializer` の JSDoc：`SPRITE_FORMAT_VERSION`（版3〜5の履歴と理由）、`DrawElement`・`SpriteData` typedef、`serialize`・`computeShapesBounds`・`computeShapesGeometryBounds`・`checkFormat`・`resolveStrokeWidth`、各 `*Range` 関数、`SHAPE_RANGE_BY_KIND`（「`kind`を足すときはここへ追加する」の1文のみ）。
+  * `CodeExporter` の JSDoc：`extractSpriteDataText`（手順と正しい理由）、`HEADER_COMMENT`・`DRAW_SOURCE`（描画要素の描き方・保守上の注意）、`DRAW_SOURCE` 内の `canTrace`・`traceElement`・`drawCompoundPath`・`drawElement`。
+  * `DrawElementReader`：`toShapeData`・`toCompoundPathShapeData` の JSDoc、`convertPolyline`・`convertBezierPath`・`convertEllipse`・`exactCosSin`・`readStyle`。`FileContentReader` のクラス JSDoc に「判別の順序」「規則」。`CanvasStorage`・`DocumentFileIO` はクラス JSDoc・各定数に責務・手順・理由が書いてある。
+  * 呼び出し元：`DocumentSerializer` を import するのは `edit/` の5ファイルと `main.js`・`io/FileContentReader.js`・`io/SpriteSerializer.js`、`CanvasStorage` は `edit/CanvasLibrary.js` と `main.js`、`DocumentFileIO` は `main.js`（`CanvasFileOperations` へ注入）。`io/` から `edit/` への import は無い。
+* **判断に迷った点**:
+  * 15-056・15-140（8行・30行の「契約・規則を変えたらテストも直す」）：テスト全体の置き方の約束のため基準18に従い `残す:3章`（他タスクの 14-1083 と同じ扱い）にした。
+  * `残す:2章` にした7件（作業データのフォルダ・`compound` を知る唯一の持ち主：5行・18行、図形単位の `try/catch`・読み飛ばしの記録：11行、複合パスの値を意味として読む持ち主：15行、IndexedDB を呼ぶ唯一のモジュール：20行、スプライトの識別子・版の持ち主：32行、描画要素→図形データの知識：47行）：2章の定義（1か所に置かないと壊れる概念と持ち主）に当たるとみなした。ソースに同じ記述があるかどうかでは決めていない（判定の基準の追加分2）。2章に載せるか3章（ソースの引き方）に寄せるかは設計側で再確認してよい。
+  * 40行の `kind` を足す手順（複数のファイルに書き足す手順）：その種類の一覧・表を持つファイルが複数ある（`SpriteSerializer` の `SHAPE_RANGE_BY_KIND`・`DrawElementReader` の `CONVERTER_BY_KIND`・`CodeExporter` の `DRAW_SOURCE`）。「`kind`を足すときはここへ追加する」の1文が既にある `SpriteSerializer.js` の `SHAPE_RANGE_BY_KIND` の JSDoc を移し先にした。
+  * 呼び出し元の列挙（4・21・27・32・42・48・55行）：ソースの JSDoc には書かれず、他ファイルの import（コード）から読めるため `消す:ソース`（コード）にした。
+* **推測・所見**:
+  * 15_io.md の約6割（`消す:ソース`・`消す:経緯`）は、ソースの JSDoc に同じ中身が既に書いてあるか経緯である。`移す:JSDoc` の27件は、ソースの JSDoc にまだ無い理由・「〜を知らない」の記述・複数ファイルに書き足す手順である。
+  * `移す:先頭` の1件（15-141。`test/io/DocumentFileIO.test.js`「`download*` は `document` に依存するためテストしない」）は、先頭の責務に書かれていないため移す。
 
 ### タスク39: `16_test.md` (a)
 * **調査内容**: `./_doc/arch/16_test.md` 1〜68行を調べ、表 `./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/16_test_a.md`（番号 `16-001`〜`16-147`、項目 147 件）を作った。行き先ごとの件数：`残す:1章` 2、`残す:3章` 16、`消す:ソース` 64、`消す:経緯` 59、`移す:先頭` 4、`移す:JSDoc` 0、`保留` 2（16-008・16-036 の見出し行）。相違は 3 件。読んだソース：`test/` 配下の全 184 ファイルの先頭のコメント（head）、`test/io/CodeExporter.assembly.test.js`（node:fs の import と `t.after` の `rmSync`）、`test/palette/CanvasPalette.test.js`・`test/core/MenuItemRules.test.js`（globalThis の置き方）、`test/io/FileContentReader.test.js`（`withSource`）、`js/io/SpriteSerializer.js`（版 5）。`globalThis`・node: 以外の import・`package.json` の有無・test/edit の VectorModel を import するファイル数・`test/` 以下のテスト以外の `.js`・Node の版を実際に調べた。検査スクリプトは `OK`。
@@ -1349,6 +1364,7 @@
 * **16-1572（16_test.md:270）**：`GroupTreeRules.test.js` が `hasGroupItem` を確かめると書く → `hasGroupItem` は `js/`・`test/` のどこにも無い（295行は「`hasGroupItem`の1件を消した」と書く）。
 * **16-1146（16_test.md:227）**：「移行は `test/io/DocumentSerializer.migration.test.js` で確かめている」（現在は版5で `MIGRATIONS` に版1→版2・2→3・3→4・4→5） → 実態：`test/io/DocumentSerializer.migration.test.js` の `describe` は版1→2（64行）と版2→3（186行）だけ。版4→5の移行は `test/io/DocumentSerializer.compound.test.js:106`（`describe('DocumentSerializer 版5: 版4から版5への移行')`）にある。版3→4の移行の `describe` は `test/io/` に見つからない（`migration.test.js:2` の責務定義は版3→4を挙げる）。
 * **16-1115（16_test.md:214）**：「`SpriteSerializer.serialize` の最上位のキー（`format`・`formatVersion`（5）・`bounds`・`elements`。Phase 11-06aで`source`が無くなった）」 → 実態：`test/edit/TransformInputEditor.test.js:378-382` は `source` を含む5つ（`bounds`・`elements`・`format`・`formatVersion`・`source`）を期待し、`js/io/SpriteSerializer.js:22` は「版5のまま、`source`（作業データ）を入れ直した」と書く。16-1113（「Phase 11-06aで`source`が無くなった」、`消す:経緯`）も、今は `source` があるので古い。16-1115 は行き先を `消す:ソース` のままにし相違の印を付けた。
+* **15-233（15_io.md:44）**：「`DRAW_SOURCE`の`drawElement`は…`case 'bezierPath'`は形の項目（点2つ以上・`segments`の要素数・各区間の`kind`・`cubic`の`control1`/`control2`）の確認をパスの組み立てより前に行い、足りなければ描かずに`return`する」 → `drawElement` は `switch` を持たない。形の項目の確認は `canTrace`（`js/io/CodeExporter.js:70`。`case 'bezierPath'` が点2つ以上・`segments` の数・各区間の `kind`・`control1`/`control2` を確かめる）、パスの組み立ては `traceElement`（`js/io/CodeExporter.js:113`）、`drawElement` は `js/io/CodeExporter.js:220`。15_io.md:45 の記述（4関数への分割）とも食い違う。
 
 ## 6. 懸念事項・今後の修正における注意点
 ### 集計（タスク53で書く）
@@ -1502,3 +1518,7 @@
 * （タスク43）308〜362行のテスト検証内容の行（22行。ほかに分けた行を足して表では28行）は `消す:ソース` にしたが、根拠は先頭の責務定義と `describe`／`it` 名（コード）で、`it` 名との1件ずつの突き合わせはしていない。固定タスク51・書き直し時に、ソースへ移さず消してよいか設計側で確認してほしい（一部の細部だけがソースに無い場合は `移す:先頭` に変わりうる）。
 * （タスク43）333・362行の `残す:3章` の2行は、3章に書くテスト全体の約束（描画・配線はテストを置かない／自動実行・ビルドツール・画面テストをしない）として、タスク39〜42の同種の行と重なるはず。固定タスク51で重なりを解決すること。
 * （タスク43）362行の `残す:3章` の行（16-2086）の「ほかの場所」`PROJECT_ARCHITECTURE.md:384` は一部しか重ならない。384行は「`test/`：自動テスト。Node.jsはテストの実行（`node --test`）にのみ使い、エディタのビルド・配信には使わない」で、362行にある `package.json`・npmパッケージの導入、テストの自動実行（フック・CI）、画面テスト、ブラウザの自動操作の禁止は384行に無い。固定タスク51で384行に足すか3章に書くかを決めること。
+* （タスク38）15-012（5行）と 15-115（18行）は同じ事実（作業データのフォルダ・`compound` を知るのは `DocumentSerializer` だけ）で、どちらも `残す:2章`。「ほかの場所」に互いの行（15_io.md:18・5）を書いた。どちらを2章に残すかは固定タスク51で決める。
+* （タスク38）15-105・15-107 は、ソースに `compound` の記述が無いため `移す:JSDoc`（`SnapshotAdapter.capture`・`ShapeInserter.insertDocument`）。15-312（`DRAW_SOURCE` に `toDrawElement` を足す）・15-313（`Ellipse.toDrawElement` に「見た目・外枠は同じ」を足す）も同じく移す。
+* （タスク38）`残す:2章` にした7件（15-012・15-076・15-099・15-115・15-120・15-168・15-256）は、固定タスク51で他の資料の同じ事実（本体2章・`27_*`など）との重なりを選ぶときに、持ち主の記述が2章に1行で残るかを確かめること。
+* （タスク38）`移す:JSDoc` の移し先に `DocumentSerializer.js` の `MIGRATIONS`（12行の3件）・`migrateVersion3To4`・`migrateVersion4To5`（版を上げた理由）、`SpriteSerializer.js` の `SHAPE_RANGE_BY_KIND`（40行の `kind` を足す手順）・`ellipseRange`・`computeShapesBounds`・`serialize`、`CodeExporter.js` の `toModuleText`・`DRAW_SOURCE`，`SnapshotAdapter.js` の `capture`，`ShapeInserter.js` の `insertDocument`，`Ellipse.js` の `toDrawElement`、`DrawElementReader.js` の `convertEllipse`・`exactCosSin`、`FileContentReader.js` の `deserializeFromText`、`CanvasStorage.js` の `STORAGE_CONFIG` が集まる。
