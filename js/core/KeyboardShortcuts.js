@@ -76,14 +76,17 @@ const ShiftRule = Object.freeze({
  *     （選択集合が空・削除の非受理ならfalse）
  * @property {() => boolean} paste クリップボードの図形を貼り付ける。クリップボードが空なら何もしない（操作モードも切り替えない）。
  *     選択モード以外では選択モードへ切り替えてから貼り付ける。クリップボードが空でも常にtrue（ブラウザ標準の貼り付けを起こさないため。
- *     ドラッグ中は受理判定（#handleKeyDownの手順5）によりそもそも呼ばれない）
+ *     ドラッグ中は受理判定（#handleKeyDownの手順5）によりそもそも呼ばれない）。
+ *     paste・pasteInPlace・duplicateはドラッグ中を自ら判定しない（undo・redoはコールバックの中で判定する）。
+ *     ボタン等ショートカット以外から呼ぶ場合は、呼び出し側でドラッグ中かを判定すること
  * @property {() => boolean} pasteInPlace クリップボードの図形を元と同じ位置に貼り付ける（Ctrl+Shift+V。貼り付けのずらしの段数は読まず変えない）。
  *     クリップボードが空なら何もしない（操作モードも切り替えない）。選択モード以外では選択モードへ切り替えてから貼り付ける。
  *     クリップボードが空でも常にtrue（ブラウザ標準の書式なし貼り付けを起こさないため。ドラッグ中・キーリピートは受理判定により呼ばれない）
  * @property {() => boolean} invertSelection 選択を反転する（Ctrl+I。変えられる図形のうち選択されていないものを選択する）。
  *     選択モード以外では選択モードへ切り替えた後（選択が空になるため結果は全選択）。編集操作として記録しない。
  *     図形0個でも常にtrue（ブラウザ標準のCtrl+I（Firefoxのページの情報等）を起こさないため）
- * @property {() => boolean} duplicate 選択集合の図形をその場で複製する。ブラウザ標準のブックマーク追加を抑止するため常にtrue
+ * @property {() => boolean} duplicate 選択集合の図形をその場で複製する。ブラウザ標準のブックマーク追加を抑止するため常にtrue。
+ *     ドラッグ中を自ら判定せず、ドラッグ中は受理判定により呼ばれないだけ（ショートカット以外から呼ぶ場合の注意はpasteと同じ）
  * @property {() => boolean} resetColors 線を黒・塗りを白にする（D。選択中の図形があればその変えられる図形へ記録し、直前に使った値も更新する。
  *     選択がなければ直前に使った値だけ更新して記録しない。太さは変えない）。操作モードは切り替えず、どの状態でも働く。
  *     ブラウザ標準の動作を起こさないよう常にtrue（ドラッグ中・キーリピートは受理判定により呼ばれない）
@@ -116,6 +119,8 @@ const ShiftRule = Object.freeze({
 /**
  * 矢印キーによる微調整の1回あたりの移動量（ワールド座標のpx）。Shiftなしが1px、Shiftありが10px。
  * スナップの設定には関係しない。矢印キーのエントリの組み立て（NUDGE_DIRECTIONSとの組み合わせ）でのみ用いる（exportしない）。
+ * 動く量（1px・Shiftで10px）の定義はここ1か所だけで、ほかに同じ値を書かない。
+ * ここでのShiftは「10px動かす」の意味だけを持ち、移動方向の限定（Shift+ドラッグ）とは別。
  * @type {Readonly<{normal: number, shift: number}>}
  */
 const NUDGE_STEPS = Object.freeze({ normal: 1, shift: 10 });
@@ -123,6 +128,7 @@ const NUDGE_STEPS = Object.freeze({ normal: 1, shift: 10 });
 /**
  * 矢印キーの4方向（event.codeと移動の符号）。上が縦方向のマイナス、下が縦方向のプラス、左が横方向のマイナス、
  * 右が横方向のプラスで、画面の見た目と一致する。矢印キーのエントリの組み立てでのみ用いる（exportしない）。
+ * 4方向の符号の定義はここ1か所だけで、ほかに同じ値を書かない。
  * @type {ReadonlyArray<Readonly<{code: string, x: number, y: number}>>}
  */
 const NUDGE_DIRECTIONS = Object.freeze([
@@ -156,6 +162,11 @@ const NUDGE_DIRECTIONS = Object.freeze([
  *   色の欄（手順4）にフォーカスがある間は何もせず、ブラウザのフォーカスの移動になる。ボタン・フォーカスなしでは実行され、
  *   受理するためpreventDefault()されてフォーカスは移らない。Shift+Tabは一致せず（FORBIDDEN）ブラウザのフォーカスの移動、
  *   Ctrl+Tabはctrlが一致せず、Alt+Tabは#findBindingがnullを返す。
+ * ・割り当てないキー：表示を画面全体に収めるキー・100%で表示する専用のキー（Ctrl+1）・選択中の図形だけを画面に収める操作は無い
+ *   （Ctrl+0のresetViewは表示倍率を1.0へ戻し、ワールド原点をキャンバス中央へ置く）。
+ *   Ctrl＋矢印・Alt＋矢印は割り当てない（ブラウザ・OSの操作を通すため一致させない）。Shift＋矢印は「10px動かす」で占めているため、方向の限定など別の操作は割り当てられない。
+ *   ハサミのツール・点を足す専用のツール・点を足す・消すキー・分割・区間を消す・開くのキーは無い
+ *   （点を足すのは頂点の選択でのダブルクリック、消すのはDelete・Backspace・メニューの「削除」、分割等はボタンだけ）。
  * ・index.htmlの各ボタンのtitle属性（例：「選択 (V)」「横に反転 (Shift+H)」）はこの表と手動で一致させている。
  *   メニューの項目の表示するキー（core/MenuItemRulesのkeyLabel）はこの表とテスト（MenuItemRules.test.js）で突き合わせる。
  * @type {ReadonlyArray<Readonly<ShortcutBinding>>}
@@ -181,7 +192,8 @@ const SHORTCUT_BINDINGS = Object.freeze([
     { codes: ['Delete', 'Backspace'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'deleteSelection' },
     // 選択中の線の結合。キーリピートでは実行しない
     { codes: ['KeyJ'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'join' },
-    // 重なり順の変更。前へ・後ろへは押しっぱなしで連続実行できるようrepeatable: true、最前面へ・最背面へは繰り返さない
+    // 重なり順の変更。前へ・後ろへは押しっぱなしで連続実行できるようrepeatable: true、最前面へ・最背面へは繰り返さない。
+    // actionを4つに分けるのはcore/がedit/の操作の値（ShapeOrderOperation）を知らないため（main.jsがperformShapeOrderへつなぐ）
     { codes: ['Home'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'bringToFront' },
     { codes: ['PageUp'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: true, action: 'bringForward' },
     { codes: ['PageDown'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: true, action: 'sendBackward' },
@@ -244,6 +256,9 @@ const CANCEL_BINDING = SHORTCUT_BINDINGS.find((binding) => binding.action === 'c
  * Shift・Alt・Ctrl・Metaとevent.repeatは読まない（拡大縮小・回転のドラッグ中は修飾キーを押したままでも中断できるようにするため。
  * 今の#findBindingはAlt押下で常に不一致、cancelはctrl: false・shift: FORBIDDENのため、その照合では拾えない）。
  * documentに触れず、eventを書き換えない。対応表の照合（#findBinding）の結果には影響しない。
+ * node --testで確かめるためにexportする（呼び出し元は#handleKeyDownとテストだけ）。
+ * Windowsでは、Ctrl+Esc・Alt+Esc・Ctrl+Shift+EscをOSが先に使い、ページにkeydownが届かないことがある。
+ * その場合はウィンドウのフォーカスが外れた中断として、DragTrackerのblurの中断で同じく引き始めの形に戻る。
  * @param {{code: string}} event keydownイベント（codeのみ読む）
  * @param {() => boolean} isCancelableDrag Escで中断できるドラッグの最中かの照会。codeが一致したときだけ1回呼ぶ
  * @returns {Readonly<ShortcutBinding> | null} cancelのエントリ（例外が当たらなければnull）
@@ -315,13 +330,17 @@ export class KeyboardShortcuts {
      * 2b. メニューを開いている間（isMenuOpen()が真）は、対応表から一致エントリを探し（#findBinding。拡大縮小・回転のドラッグ中の例外は見ない）、
      *    無ければ何もしない（preventDefault()もしない）。あればresolveMenuOpenKeyの結果がCLOSE（cancelのエントリ）ならcloseMenu()、BLOCKなら何も呼ばず、
      *    どちらもpreventDefault()して終わる（手順3以降へ進まない）。閉じている間は何もしない。
+     *    Escでメニューを閉じるだけでcancelの操作（actions.cancel）は呼ばれないため、直線・曲線のツールで線を引いている途中にメニューを開いてEscで閉じても、線は消えない。
+     *    ボタンを押してもフォーカスが移らないブラウザでは、テキスト入力の欄にフォーカスを残したままメニューを開けることがあり、
+     *    そのとき手順2が先に効いてEscでメニューが閉じない（欄の外をクリックすれば閉じる）。
      * 3. 一致エントリを求める。まず拡大縮小・回転・一覧の行のドラッグ中のcancelの例外（findCancelableDragBinding。Shift・Alt・Ctrl・Metaを問わず
      *    Escにcancelのエントリを返す）、当たらなければ対応表から探す（#findBinding）。一致なしなら何もしない。
      * 4. ctrl: falseのエントリで、Spaceで操作する入力部品（isSpaceOperatedInputElement(document.activeElement)。
      *    typeがcheckbox・colorのinput。色の欄）にフォーカスがあるなら何もしない（Ctrl付きのエントリは対象外）。
      *    ON/OFFのボタン（aria-pressedを持つbutton）はこの手順の対象外（Spaceの扱いはInputTrackerが決める）。
      * 5. ドラッグ中（isDragging()が真）なら実行しない。ただし手順3の例外が当たったとき（拡大縮小・回転・一覧の行のドラッグ中のEsc）は実行する
-     *    （手順4・6は例外のときもcancelのエントリの値のまま効く＝色の欄にフォーカスがある間・キーリピートは実行しない）。
+     *    （手順4・6は例外のときもcancelのエントリの値のまま効く＝色の欄にフォーカスがある間・キーリピートは実行しない。
+     *    色の欄にフォーカスがある間は拡大縮小・回転のドラッグ中でもEscで中断しない。これはドラッグを始めた時点でフォーカスが色の欄に残っている場合に起こり得る）。
      * 6. キーリピート（event.repeat）かつrepeatable: falseのエントリなら実行しない。
      * 7. 注入コールバックactions[binding.action](binding.arg)を呼び、trueが返った場合のみpreventDefault()する。
      * preventDefault()の原則：受理した（コールバックがtrueを返した）キーのみpreventDefault()し、受理しなかったキーは

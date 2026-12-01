@@ -172,7 +172,7 @@
         *   直す経緯（要件3）：なし。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク5: キー入力（`KeyboardShortcuts`・`AltKeyGuard`・`FocusKeyYieldRules`）（24行）
+*   [x] タスク5: キー入力（`KeyboardShortcuts`・`AltKeyGuard`・`FocusKeyYieldRules`）（24行）
     *   **対象ファイル** :
         *   `./js/core/KeyboardShortcuts.js` :（更新・コメントのみ）
         *   `./js/core/AltKeyGuard.js` :（更新・コメントのみ）
@@ -637,7 +637,34 @@
 
 ### タスク5: キー入力（`KeyboardShortcuts`・`AltKeyGuard`・`FocusKeyYieldRules`）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/KeyboardShortcuts.js`・`AltKeyGuard.js`・`FocusKeyYieldRules.js` のコメントだけを変更。要件4のコマンドの出力は空、`git diff --name-only` は上の3ファイル（本RESを除く）のみ、`node --test` は 4457 件全件合格。行末コメントの書き換えは無し。触れた JSDoc の `@param`・`@returns` に欠けは無い。`FocusKeyYieldRules.js` の先頭の責務定義は3行（本文）に収めた。呼び出し元（`FocusKeyYieldRules.js` を import するのは `InputTracker.js`・`KeyboardShortcuts.js`・`AltKeyGuard.js`、`findCancelableDragBinding` の呼び出し元は `#handleKeyDown` と `test/core/KeyboardShortcuts.test.js` のみ）は `js/` 全体の検索で確かめた。
+    *   書いた先（24行）：
+    *   `01-132` → 書かなかった（理由：`js/palette/UnitSnapGroup.js` が担う。5章へ）
+    *   `02-836` → `js/core/KeyboardShortcuts.js` `ShortcutActions`（`duplicate`）
+    *   `02-837` → `js/core/KeyboardShortcuts.js` `ShortcutActions`（`paste`）
+    *   `02-838` → `js/core/KeyboardShortcuts.js` `ShortcutActions`（`paste`）
+    *   `06-052` → `js/core/FocusKeyYieldRules.js` 先頭
+    *   `07-027` → `js/core/KeyboardShortcuts.js` `SHORTCUT_BINDINGS`（重なり順のエントリのコメント）
+    *   `07-135` → `js/core/KeyboardShortcuts.js` `findCancelableDragBinding`
+    *   `07-149` → `js/core/KeyboardShortcuts.js` `findCancelableDragBinding`
+    *   `07-184` → `js/core/KeyboardShortcuts.js` `KeyboardShortcuts.#handleKeyDown`（手順5・6の注）
+    *   `16-509` → `js/core/FocusKeyYieldRules.js` 先頭
+    *   `29-006` → `js/core/AltKeyGuard.js` `AltKeyGuard`
+    *   `29-009` → `js/core/AltKeyGuard.js` `AltKeyGuard`
+    *   `33-020` → `js/core/FocusKeyYieldRules.js` 先頭
+    *   `A1-839` → `js/core/KeyboardShortcuts.js` `SHORTCUT_BINDINGS`
+    *   `A1-892` → 書かなかった（理由：すでに書いてあった（`js/core/KeyboardShortcuts.js` `SHORTCUT_BINDINGS`。Shift規則がREQUIREDのキーはやり直し・同じ位置に貼り付け・フォルダの解除・10px微調整・Shift+H・Shift+Vだけと列挙済み））
+    *   `A1-899` → `js/core/KeyboardShortcuts.js` `SHORTCUT_BINDINGS`
+    *   `A1-936` → `js/core/KeyboardShortcuts.js` `SHORTCUT_BINDINGS`
+    *   `A3-3010` → `js/core/KeyboardShortcuts.js` `NUDGE_STEPS`・`NUDGE_DIRECTIONS`
+    *   `A3-3033` → `js/core/KeyboardShortcuts.js` `NUDGE_STEPS`
+    *   `A3-4244` → `js/core/KeyboardShortcuts.js` `findCancelableDragBinding`（`07-149`・`A3-4107` と同じ文）
+    *   `A3-4107` → `js/core/KeyboardShortcuts.js` `findCancelableDragBinding`（`07-149` と同じ文）
+    *   `A3-4591` → 書かなかった（理由：`js/palette/ItemListPanel.js` が担う。5章へ）
+    *   `A3-6139` → `js/core/KeyboardShortcuts.js` `KeyboardShortcuts.#handleKeyDown`（手順2b）
+    *   `A3-6168` → `js/core/KeyboardShortcuts.js` `KeyboardShortcuts.#handleKeyDown`（手順2b）
+    *   経緯：直す語句なし（要件3の対象外）
+    *   監査指摘の修正：`KeyboardShortcuts.js` `#handleKeyDown` のJSDocに足した行（手順2bの3行・手順5の1行）の行頭の空白を周囲に揃えた（文面は変更なし）
 
 ### タスク6: キャンバスと定規の描画（`CanvasManager`・`RulerRenderer`）
 *   **作業内容** :
@@ -719,3 +746,6 @@
 * タスク4：`A3-4706` の文は「同じ図形インスタンスが渡されると前のidが現在のidになる」という資料の記述をそのまま写した。`resolveItems` が入れ子を作り直す点との関係はコードで追い切っていない。将来 `#applyState` の前の並びの求め方を変えるときはこの文を見直すこと。
 * タスク4：`A3-5077` の「一覧のフォルダの行に見えない行の印が出る」は `ItemRowRules.js`・`ItemListPanel.js` に「見えない行」の語があることまでの確認。
 * タスク4：`03-095`・`03-074` の呼び出し元は `js/` 全体を検索して確かめた（`moveShapes(`：`InputTracker.js:1726`・`NudgeEditor.js:97`、`moveShapesBy(`：`ShapeAlignEditor.js:94`、`targetsNewGroup`：`GroupEditor.js:143`、`updateNewShapeStyle(`：`ShapeStyleEditor.js` のみ）。呼び出し元が増えたら該当の JSDoc の列挙を直すこと。
+* タスク5：`A1-892` の「オプションバーの出し分けと折りたたみは無い」はキーの話ではないので書いていない（`SHORTCUT_BINDINGS` の担当外）。`A1-839` の「Ctrl+0は表示倍率を100%へ戻す」は `main.js` `resetViewToCenter`（倍率1.0・原点をキャンバス中央）で確かめ、その形で書いた。
+* タスク5：`01-132`（スナップにキーは割り当てない）は `js/palette/UnitSnapGroup.js` が担う。`js/core/KeyboardShortcuts.js` `SHORTCUT_BINDINGS` に割り当てないキーを足す必要は無いと判断し書かなかった。`A3-4591`（名前の編集欄は `isTextInputElement` が真になるため編集中は `KeyboardShortcuts`・スペースパンが働かない）は `js/palette/ItemListPanel.js` `startNameEdit` が担い、`js/core/` には書く分が無かった。
+* タスク5：`A3-6139`・`A3-6168` は `#handleKeyDown` の手順2b の JSDoc に書いた。`A3-6139` の「`cancelDraftOrClearSelection` まで届かない」は、手順2b がメニューを閉じるだけで `actions.cancel` を呼ばないことを述べる形にした（`cancel` の実体 `InputTracker.cancelDraftOrClearSelection` へ届かない）。ブラウザ依存の `A3-6168` はテストプレイで確かめる事柄。

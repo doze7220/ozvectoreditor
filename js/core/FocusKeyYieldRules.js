@@ -1,6 +1,7 @@
 /**
- * 責務：フォーカスしている要素が、キー（Space・ショートカット）をその部品に譲るべきものかを判定する。
- * 判定対象の要素は引数で受け、DOMの型は関数の中でだけ参照する（最上位でDOMに触れない）。
+ * 責務：フォーカスしている要素が、キー（Space・ショートカット）をその部品に譲るべきものかを判定する。InputTracker・KeyboardShortcuts・AltKeyGuardが共有する判定を、InputTracker.jsをimportしなくても使えるよう別ファイルに置く。
+ * 判定対象の要素は引数で受け、DOMの型は関数の中でだけ参照する状態のない関数（最上位でDOMに触れない）。
+ * HTMLInputElement・HTMLButtonElement等のDOMの型に依存するため、node --testではimportはできても関数を呼べない（テストプレイで確かめる）。
  */
 
 /**
