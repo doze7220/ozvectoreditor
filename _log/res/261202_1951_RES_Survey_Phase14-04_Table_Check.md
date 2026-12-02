@@ -426,7 +426,7 @@ if __name__ == '__main__':
   * **調査内容**:
     * 共通の手順に従い、一覧の56個をすべて判定する。
 
-* [ ] タスク7: 要件1・2 照合（`js/core/` AltKeyGuard〜GridSpacingRules）
+* [x] タスク7: 要件1・2 照合（`js/core/` AltKeyGuard〜GridSpacingRules）
   * **対象ファイル**:
     * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task7_ids.md` :（番号の一覧。66個：要件1 63・要件2 3）
     * `./js/core/AltKeyGuard.js`（2）・`./js/core/CanvasCursorTracker.js`（4）・`./js/core/CanvasManager.js`（11）・`./js/core/CompoundPathRenderer.js`（9）・`./js/core/CompoundPathRules.js`（16）・`./js/core/CursorShapeRules.js`（7）・`./js/core/DisplayState.js`（10）・`./js/core/DragTracker.js`（3）・`./js/core/FocusKeyYieldRules.js`（3）・`./js/core/GridSpacingRules.js`（1） :（監査。括弧は番号の数。開くファイルの大きさの合計（`wc -c`）：95,729 バイト）
@@ -930,14 +930,76 @@ if __name__ == '__main__':
   * 56個＝`OK` 38（要件1 19・要件2 19）・`OK（場所違い）` 1（`16-007`）・`OK（書かない理由が成り立つ）` 1（`16-005`）・`不足` 16（要件1 3：`16-016`・`16-018`・`A3-4118`／要件2 13：`15-056`・`15-140`・`01-665`・`17-040`・`56-026`・`A3-5048`・`A3-5051`・`A3-5068`・`A3-5085`・`A3-5569`・`A3-5642`・`A3-6091`・`A3-6173`）・欠落 0・経緯 0・相違 0・記録なし 0。判定ごとの件数の合計は 38＋1＋1＋16＝56（要件1 19＋1＋1＋3＝24、要件2 19＋13＝32）。
 
 ### タスク7: 要件1・2 照合（`js/core/` AltKeyGuard〜GridSpacingRules）
-* **調査内容**:
-  * （タスク実行時に記入）
+* **調査内容**: 一覧の66個（要件1 63・要件2 3）を、記録の書いた先（`js/core/` の AltKeyGuard・CanvasCursorTracker・CanvasManager・CompoundPathRenderer・CompoundPathRules・CursorShapeRules・DisplayState・DragTracker・FocusKeyYieldRules・GridSpacingRules の各ファイル）を開いて判定した。「書かなかった」の4行（`A3-033`・`A3-5591`・`A3-5579`・`A1-1004`）は理由の根拠の場所を開いた。`A3-5591` の `InputTracker.js:1917` は周りだけ開いた。判定は書いた先の同じクラス・関数・typedef のコメントに要旨の事実があるかで行い、`A3-5579` の確認は `grep -n 複合パス PROJECT_ARCHITECTURE.md`（0件）。`A3-5634` は2か所（`CanvasManager.js` と `DisplayWiring.js`）を開いた。修正：要旨の語句（ファイル名・関数名・向き）が書いた先に一つずつあるかを全66番号で見直し、`不足` を6件に直した（`grep -n "RulerRenderer\|DisplayWiring"`・`grep -rn isFloatWindowsVisible js`・`grep -n "node --test" js/core/*.js` ほか）。
+* **判定ごとの件数**: `OK` 56（`A3-5634` を含む）・`OK（書かない理由が成り立つ）` 4・`OK（場所違い）` 0・`不足` 6（`21-012`・`35-044`・`70-015`・`06-052`・`20-005`・`35-035`）・`欠落` 0・`経緯` 0・`相違` 0・`記録なし` 0（合計66。要件1 63・要件2 3）。
 * **事実（実コードの記述）**:
-  * （判定：番号ごとに1行）
-* **推測・所見**:
-  * （なければ「特になし」）
-* **判定ごとの件数**:
-  * （タスク実行時に記入）
+* `29-006` → OK
+* `29-009` → OK
+* `A3-033` → OK（書かない理由が成り立つ）（`js/core/CanvasCursorTracker.js` クラスJSDoc「読み込み中：覆い要素がキャンバスの上にありmousemoveが来ないため「なし」のまま」。「なし」を「—」に出すのは `js/core/StatusReadoutRules.js:16` の `NONE: '—'`）
+* `24-003` → OK
+* `24-018` → OK
+* `A1-1025` → OK
+* `04-057` → OK
+* `04-065` → OK
+* `04-066` → OK
+* `A3-1602` → OK
+* `A3-1601` → OK
+* `A3-2121` → OK
+* `A3-2123` → OK
+* `A3-2124` → OK
+* `A3-2188` → OK
+* `A3-2201` → OK
+* `A3-5634` → OK（「選択の外枠」は `js/core/CanvasManager.js` `#drawScaleFrame` に「位置は渡された`bounds`・`corners`をそのまま使い、図形の線の太さを足し引きしない…`main.js`の`renderCurrentState`は線を含まない外枠を渡す」。「⛶の外枠」は `js/wiring/DisplayWiring.js` `#fitViewToShapes`（`:195`）に「線のある図形は、図形ごとの線の太さの半分だけ広げた外枠」。要旨の「選択の外枠も図形ごとの太さ」は実コードと逆で、02a の5章（L1074）に相違として記録済み。書かれているのは実コードの事実）
+* `A3-5591` → OK（書かない理由が成り立つ）（アウトライン表示が図形ごと：`js/core/CompoundPathRenderer.js:14`。範囲選択が図形ごと：`js/core/InputTracker.js:1917`「複合パスは見ず、図形ごとに判定する」）
+* `04-051` → OK
+* `69-036` → OK
+* `70-007` → OK
+* `70-010` → OK
+* `70-013` → OK
+* `70-015` → 不足（`js/core/CompoundPathRenderer.js:3-4` に、`CanvasManager`から分けた理由（`node --test`で確かめるため）と「`CanvasManager`が呼ぶ向き」はある。書かれていない部分：`core/`内で処理が規則・レンダラーを import する向き（もう一方の側）。:4 は`CanvasManager`が呼ぶ側だけ）
+* `A1-166` → OK
+* `A1-1058` → OK
+* `A3-5579` → OK（書かない理由が成り立つ）（`PROJECT_ARCHITECTURE.md` を `grep -n 複合パス` して0件で、資料の本文は「複合パス」を使わない。「効いている複合パス」の定義は `js/core/CompoundPathRules.js` の `listCompoundPaths`・typedef `CompoundPath`）
+* `18-019` → OK
+* `63-018` → OK
+* `69-005` → OK
+* `A3-5581` → OK
+* `69-010` → OK
+* `A3-5587` → OK
+* `69-026` → OK
+* `69-029` → OK
+* `69-032` → OK
+* `69-034` → OK
+* `69-037` → OK
+* `69-039` → OK
+* `A1-943` → OK
+* `A1-1057` → OK
+* `A3-5605` → OK
+* `A1-1004` → OK（書かない理由が成り立つ）（切り出しの理由（`node --test`で確かめるため）を各規則のファイルが書いている：`js/core/ScaleHandleRules.js:4`「`core/`の状態を持たない規則に置く理由：判定・計算を`node --test`で確かめるため」、`js/core/RotationRules.js:4` 同文、`js/core/SelectionRules.js:4`「…規則を`node --test`で確かめる」、`js/core/PointHitRules.js:103`、`js/core/CursorShapeRules.js:35`。`grep -n "node --test" js/core/*.js` で18ファイル。資料1章の `core/` 行 `PROJECT_ARCHITECTURE.md:24` に理由は無い）
+* `35-044` → 不足（`js/core/CursorShapeRules.js:35` に「判定表を`node --test`で確かめるため、`InputTracker`だけが使う状態のない規則として`core/`に置く」はある。書かれていない部分：「（`PointHitRules`と同じ形）」。:11 の `PointHitRules` は型の正本の参照で、置き方が同じとは書いていない）
+* `35-024` → OK
+* `35-026` → OK
+* `35-035` → 不足（`js/core/CursorShapeRules.js:17-19` `CursorShapeInput` に「値で受けると、呼ばれない場面でも…の評価が起きる（どちらも副作用のない照会）」はある。書かれていない部分：「`main.js`の生成順の制約と食い違う」。記録（02a タスク18 L999）は、実コードの制約とは別の話なので書かなかったとしている。6章に挙げる）
+* `35-042` → OK
+* `A3-093` → OK
+* `20-005` → 不足（`js/core/DisplayState.js:70` `isOutline` の JSDoc に「`InputTracker`へ注入する照会に使い、`main.js`で否定を書かないために持つ」はある。書かれていない部分：`isFloatWindowsVisible`（:78-81 の JSDoc に用途の記述が無い。`grep -rn isFloatWindowsVisible js` の使い手は `wiring/DisplayWiring.js`・`wiring/ItemListWiring.js` で、`InputTracker`への注入ではない）。要旨の「`isFloatWindowsVisible`も`InputTracker`へ注入する照会」自体が実コードと合わない可能性があり、6章に挙げる）
+* `20-015` → OK
+* `20-018` → OK
+* `20-019` → OK
+* `A1-840` → OK
+* `A3-2111` → OK
+* `A3-2184` → OK
+* `A3-2113` → OK
+* `A3-6074` → OK
+* `A3-6077` → OK
+* `09-007` → OK
+* `09-009` → OK
+* `A3-3681` → OK
+* `06-052` → 不足（`js/core/FocusKeyYieldRules.js:3-4` 先頭は、ファイル全体として「`HTMLInputElement`・`HTMLButtonElement`等のDOMの型に依存するため、`node --test`では…関数を呼べない」。書かれていない部分：`isSpaceOperatedInputElement`・`isToggleButtonElement`・`isSpaceYieldedElement` の3つがそれぞれ何に依存し、テストできないかの記述（各関数の JSDoc に `node --test` の記述が無い）。`isTextInputElement` を含む全関数への一般則でしかない）
+* `16-509` → OK
+* `33-020` → OK
+* `21-012` → 不足（`js/core/GridSpacingRules.js` 先頭に書かれているのは「`CanvasManager`からは規則だけを取り出せないので、状態を持たない規則として別に置く」（:3-4）と「グリッド・定規・ステータスバーで共有」（:2-3）まで。書かれていない部分：使い手の名前（`RulerRenderer`・`DisplayWiring`）。`grep -n "RulerRenderer\|DisplayWiring" js/core/GridSpacingRules.js` は0件）
+* **推測・所見**: 経緯の言い方（Phase 番号・「従来」「以前」など）は、判定した書いた先のコメントに見つからなかった。`js/core/CursorShapeRules.js` の `resolveCursorShape` の JSDoc の「(7)欠番（図形ごとのハンドルの枝は消した）」は前の形に触れる言い方だが、一覧の番号（`35-024`〜`A3-093`）の要旨とは別の文なので、今回の判定には使わない（要件4で扱う候補）。
 
 ### タスク8: 要件1・2 照合（`js/core/` GroupCollapseRules〜InputModes）
 * **調査内容**:
@@ -1264,6 +1326,12 @@ if __name__ == '__main__':
 * （タスク6）要件2の `01-665`・`17-040`・`56-026`・`A3-5048`・`A3-5051`・`A3-5068`・`A3-5085`・`A3-5569`・`A3-5642`・`A3-6091`・`A3-6173` は、資料92行が名指ししない名前（`ItemListPanel`・`ItemListRowDrag`・`SidePanelColumn`・`MenuBar`・`OptionBarSplitGroup`・`SpriteCheckPage`・`SpriteCheckCanvas`・`index.html`・CSS・`requestAnimationFrame`・`window`）を要旨に含むため `不足` とした。直すなら資料92行の例に足すか、一般則のままとするかを設計側で選ぶ。
 * （タスク6）`16-016` は、直すなら資料86行の末尾か89行に「`node --test` はファイルごとに別のプロセスで動くため、`globalThis` への仮の値は他のテストに影響しない」を足す1文で済む。
 * （タスク6）`16-005` は、資料に Node.js の版を書かないことを理由に `OK（書かない理由が成り立つ）` とした。3章86行は「古い Node.js で動かないときは Node.js の版を上げる」と書くだけで版の番号は無く、記載基準（経緯・確認状況を書かない）と合う。
+* （タスク7）`29-009`：`js/core/AltKeyGuard.js` クラスJSDocの末尾「DOMの購読を含む小さな部品としてcore/に分けた（CanvasCursorTrackerと同じ理由）」は、前の置き場の名前を出さず置き場所の理由が主なので境目。今の形だけの文にするなら「DOMの購読を含む小さな部品なので、`core/`の独立したクラスにしてある（`CanvasCursorTracker`と同じ理由）」。
+* （タスク7）`A3-5634`：要旨（保留の行の元の資料の文）の「選択の外枠も図形ごとの太さ」は実コードと逆（選択の外枠は線を含まない）。ソースのコメントは実コードの事実で書かれている。資料側の誤りは `02a` の5章（L1074）に記録済みなので、5章には重ねない。
+* （タスク7）`js/core/CursorShapeRules.js` `resolveCursorShape` JSDoc の「(7)欠番（図形ごとのハンドルの枝は消した）」は前の形との比較に当たる可能性がある（要件4の確認推奨）。
+* （タスク7）`20-005`：要旨は「`isOutline()`・`isFloatWindowsVisible()` は `InputTracker` へ注入する照会に使う」だが、`isFloatWindowsVisible` の使い手は `js/wiring/DisplayWiring.js:187`・`js/wiring/ItemListWiring.js:192` で、`InputTracker` への注入ではない。表の要旨の側の誤りの可能性（判定は `不足`）。
+* （タスク7）`35-035`：要旨の「`main.js`の生成順の制約と食い違う」は書かれていない。記録は実コード（`InputTracker`の生成時に`#updateCursor`が`isPickingShape()`を呼ぶ。`main.js:177`）と別の話として書かなかった。表の要旨を直すか書き足すかは固定タスクで決める（判定は `不足`）。
+* （タスク7）`06-052`：ファイル先頭に一般則（DOMの型に依存し`node --test`で関数を呼べない）はあるため、3つの関数名ごとの記述を求めるかは境目。
 
 ### 集計
 * （タスク36で記入。判定ごとの件数を、全体と表の行き先の種類ごとに表で。要件3・4で見つかった箇所の数も）
