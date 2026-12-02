@@ -166,7 +166,7 @@
         *   扱う行：`A1-031`・`A1-231`・`A1-180`・`A1-1037`・`A1-1048`・`A2-004`・`A2-053`・`A2-069`・`A2-079`・`A2-081`・`A2-088`・`A2-095`・`A2-104`・`A2-112`・`A2-501`・`A2-562`・`A2-626`・`A2-640`・`A2-1001`・`A2-1020`・`A2-1021`・`A2-1067`・`A2-1075`・`A2-1099`
         *   要件2の (a)〜(f)。
 
-*   [ ] タスク8: 2章 本体の3章にあった概念（19行）
+*   [x] タスク8: 2章 本体の3章にあった概念（19行）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（2章を書き足す）
     *   **作業内容** :
@@ -448,7 +448,26 @@
 
 ### タスク8: 2章 本体の3章にあった概念
 *   **作業内容** :
-    *   (未実施)
+    *   2章に2行（履歴の積み方／再描画・UI同期のきっかけ）を足し、画面の配置の値の行は既存の行に合わせた。導入の例の列には、実際に2章に挙げた「履歴の積み方・再描画のきっかけ」を足した。ほかは1行ずつ「どのファイルにも書けてしまいそうで、1か所に置かないと壊れるか」で判定し、迷うものは挙げず持ち主のコメントの場所を確かめた。コードブロック2個（偶数）、見出しは題・副題・1〜3章で確認済み。
+    *   `A3-002` → 2章（再描画・UI同期のきっかけの行。持ち主 `js/main.js` の `renderCurrentState` の JSDoc に「再描画トリガーの重複定義を避ける」とある）
+    *   `A3-536` → 2章（履歴の積み方の行。持ち主 `js/core/HistoryManager.js` のファイル先頭の次の JSDoc に「`beginEdit()`／`commitEdit()`の明示呼び出しでのみ記録する」とある）
+    *   `A3-1668` → 2章に挙げない（持ち主のコメントにある `js/edit/ShapeStyleEditor.js`：クラスの JSDoc「`model.updateNewShapeStyle` を更新するのは本クラスだけ」と、`js/core/VectorModel.js`：`updateNewShapeStyle` の JSDoc「呼び出し元は `edit/ShapeStyleEditor` だけ」）
+    *   `A3-1690` → 2章（画面の配置の値の行。持ち主 `index.html` の `<style>` 冒頭のコメントに「唯一の定義箇所」とある）
+    *   `A3-2523` → 2章に挙げない（持ち主のコメントにある `js/core/UnitSnapRules.js`：ファイル先頭の責務と、`js/core/InputTracker.js`：クラスの JSDoc「スナップの丸めを当てるのは入力の入口…だけ」）
+    *   `A3-2556` → 2章に挙げない（持ち主のコメントにある `js/core/InputTracker.js`：`hasCtrlModifier` の JSDoc「Ctrl（⌘を含む）の読み取りを二重に定義しないため」）
+    *   `A3-2579` → 2章に挙げない（持ち主のコメントにある `js/core/UnitSnapSettings.js`：`UNIT_SNAP_STEPS` の JSDoc「単位の値の唯一の定義箇所」）
+    *   `A3-3150` → 2章に挙げない（持ち主のコメントに足りない事実があるため、5章に挙げた）
+    *   `A3-3151` → 2章に挙げない（持ち主のコメントにある `js/io/SpriteSerializer.js`：`computeShapesGeometryBounds` の JSDoc「線を含まない外枠」）
+    *   `A3-3219` → 2章に挙げない（持ち主のコメントにある `js/core/InputTracker.js`：クラスの JSDoc「点の並びはVectorModelの作成途中の図形だけが持ち、作業用フィールドも足さない」）
+    *   `A3-4028` → 2章に挙げない（持ち主のコメントにある `js/core/ScaleHandleRules.js`：`collectFrameCorners`・`computeFrameCenter` の JSDoc「唯一の求め方」）
+    *   `A3-4046` → 2章に挙げない（持ち主のコメントにある `js/core/RotationRules.js`：`toRotationTransform` の JSDoc。「変換の式は既存の関数を呼ぶ」は `js/edit/TransformInputRules.js` のファイル先頭にある）
+    *   `A3-4151` → 2章に挙げない（持ち主のコメントにある `js/edit/TransformInputRules.js`：ファイル先頭「変換の式は拡大縮小・回転の既存の関数を呼ぶ」）
+    *   `A3-4158` → 2章に挙げない（持ち主のコメントにある `js/core/ReferencePointRules.js`：ファイル先頭の責務「外枠の上の基準点の位置の唯一の求め方」）
+    *   `A3-4191` → 2章に挙げない（持ち主のコメントにある `js/core/TransformInputSettings.js`：クラスの JSDoc「作業データ・履歴・書き出し・ブラウザの保存先には含まれず」）
+    *   `A3-6020` → 2章（画面の配置の値の行。JS が寸法の数値を持たない点の根拠は `index.html` の `<style>` 冒頭のコメント。行の中身は A1 側で書いた行と同じ）
+    *   `A3-6036` → 2章に挙げない（持ち主のコメントにある `js/core/SidePanelLayoutRules.js`：ファイル先頭の責務）
+    *   `A3-6109` → 2章に挙げない（持ち主のコメントにある `js/core/MenuItemRules.js`：`MENU_DEFINITIONS` の JSDoc「項目・区切りの並びはこの1か所」）
+    *   `A3-6117` → 2章に挙げない（持ち主のコメントにある `js/core/MenuItemRules.js`：`resolveMenuItemStates` の JSDoc。ファイル先頭の責務と合わせて判定の持ち主）
 
 ### タスク9: 2章 分冊にあった概念
 *   **作業内容** :
@@ -495,3 +514,4 @@
 * **（タスク5）`A1-1235`**：元の資料は「フォルダ・一覧の規則以外の規則は、何も import しないか `InputModes` の値だけ import する」とするが、実コードでは `js/core/ToolRules.js:14`（`SHAPE_TYPES`）と `js/core/ItemAttributeRules.js:7`（`ShapeFactory`。同ファイルは `ItemTreeRules.js` も `:6` で import する）が `ShapeFactory` を import するため、1章には `ShapeFactory` を加えて実コードの事実で書いた。
 * **（タスク6）`14-018`**：元の資料は「`edit/` の `io/` の import は `DocumentSerializer` のみで、例外は `CanvasFileOperations` だけ」とするが、実コードでは `js/edit/ShapeExtentReader.js:6` が `SpriteSerializer` を import し、`js/edit/CanvasFileOperations.js:6-9` は `DocumentSerializer`・`SpriteSerializer`・`CodeExporter`・`FileContentReader` を import する。1章には実コードの6ファイルを書いた。
 * **（タスク6）`14-069`**：元の資料は `edit/ → core/` を「規則の関数」とするが、実コードでは `ITEM_KIND` のような定数も import する（`js/edit/GroupEditor.js:6` など）ため、1章は「規則のファイルのみ」に直した。なお1章の構成図の `edit/` の行は、「core/ から使うのは規則のファイルだけ」にそろえ、例外の句（StylePanelRules・ShapeStyleEditor）は「図形固有のプロパティ名」の直後へ移して直した。
+* **（タスク8）`A3-3150`**：持ち主 `js/io/SpriteSerializer.js`（`computeShapesBounds`）のコメントに、足りない事実がある。足りない事実：線を含む外枠の求め方の持ち主が `computeShapesBounds` だけで、ほかで二通りにしないこと（JSDoc は「`serialize(shapes).bounds` と同じ値」「`serialize` の外枠の計算をそのまま使う」のみ）。ソースは今回変えない。
