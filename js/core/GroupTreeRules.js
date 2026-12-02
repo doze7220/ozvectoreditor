@@ -1,14 +1,14 @@
 /**
  * 責務：図形とフォルダのアイテムの入れ子を、まとめる・解除する・除く・並びごとに置き換える計算と、アイテムのidの照会。
  * 状態を持たず、DOMにも触れない。importするのは ItemTreeRules のみ。図形は id だけを読む。
- * 置き場所の理由：入れ子の計算を VectorModel に持たせると edit/ が同じ計算を使えず、ItemTreeRules は kind のほか図形のプロパティを読まないため id を読む計算（itemIdOf・wrapUnits など）を置けない。状態を持たないこのファイルに置き、edit/ は core/ の規則だけを import して入れ子を動かす。
+ * 置き場所の理由：入れ子の計算を VectorModel（状態を持つクラス）に持たせると計算の規則まで抱えることになり、edit/ も同じ計算を使えず、ItemTreeRules は kind のほか図形のプロパティを読まないため id を読む計算（itemIdOf・wrapUnits など）を置けない。状態を持たないこのファイルに置き、edit/ は core/ の規則だけを import して入れ子を動かす。
  */
 import { ITEM_KIND } from './ItemTreeRules.js';
 
 /** @typedef {import('./ItemTreeRules.js').Item} Item */
 
 /**
- * アイテムのid（図形は shape.id、フォルダは id）を返す。種類で分ける唯一の箇所。
+ * アイテムのid（図形は shape.id、フォルダは id）を返す。種類（`kind`）で分けてidを返す。
  * @param {Item} item - アイテム
  * @returns {string} アイテムのid
  */

@@ -31,10 +31,11 @@ export function resolveGroupCandidates({ currentIds, requestedIds, additive }) {
  * (3) previousItems でそのフォルダの中にあった図形もすべて selectedIds にある。中が空のフォルダは(2)(3)を満たす。
  * 候補が空なら入れ子を見ずに空を返す。引数は書き換えない。
  * 条件(3)があるので、中の図形が削除・結合で消えたときもフォルダは外れる。
+ * 選んでいるフォルダの不変条件を定めるのは本関数だけで、`VectorModel`の`#applyState`が書き込みのたびに通す。
  * @param {Object} params - 引数
  * @param {Item[]} params.previousItems - 変わる前のアイテムの入れ子
  * @param {Item[]} params.items - 変わった後のアイテムの入れ子
- * @param {Set<string>} params.selectedIds - 変わった後の図形の選択
+ * @param {Set<string>} params.selectedIds - 変わった後の図形の選択（隠れている・ロックされている図形も含む）
  * @param {Set<string>} params.candidateIds - 候補のフォルダのid
  * @returns {Set<string>} 選んでいるフォルダのid
  */

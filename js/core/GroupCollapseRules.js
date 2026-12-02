@@ -141,7 +141,7 @@ export function listCollapsedIds(items) {
 
 /**
  * items のフォルダごとに折りたたみを決める。currentItems に同じidのフォルダがあればその今の折りたたみ、
- * 無ければ recordedIds に含まれるときだけ閉じる。引数は書き換えない。
+ * 無ければ recordedIds に含まれるときだけ閉じる。今の折りたたみを保つかの判定は本関数だけで行う。引数は書き換えない。
  * @param {Item[]} items - 折りたたみを決める入れ子
  * @param {Item[]} currentItems - 今のアイテムの入れ子
  * @param {Iterable<string>} recordedIds - 記録していた閉じているフォルダのid

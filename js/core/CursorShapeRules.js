@@ -32,7 +32,7 @@ import { resolveRotationCursor } from './RotationRules.js';
 
 /**
  * 現在の操作モード・入力状態・カーソル位置の当たり分類から、キャンバスに適用すべきCSS cursor値を判定する。
- * DOMには触れない純粋な判定関数。判定表を`node --test`で確かめるため、`InputTracker`だけが使う状態のない規則として`core/`に置く。判定順序：
+ * DOMには触れない純粋な判定関数。判定表を`node --test`で確かめるため、`InputTracker`だけが使う状態のない規則として`core/`に置く（`PointHitRules`と同じ形）。判定順序：
  * (0a)パンのドラッグ中 → 'grabbing'、
  * (0b)スペース押下中かつ左ドラッグ状態（DRAGGING_HANDLE/MOVING_SELECTION/MARQUEE_SELECTING/SCALING_SELECTION/ROTATING_SELECTION）でない → 'grab'
  * （左ドラッグ中はパンを開始しないため除外し、ドラッグ中のカーソルを維持）、
@@ -51,10 +51,9 @@ import { resolveRotationCursor } from './RotationRules.js';
  * (4)DRAGGING_HANDLE・MOVING_SELECTION状態 → 'move'（DRAGGING_HANDLEは選択モードでは状態に入る経路が無く、頂点の選択モードは(2a)で先に返る）、
  * (5)MARQUEE_SELECTING状態 → 'default'、
  * (6)当たり分類なし（hit === null。座標不明） → 'default'、
- * (7)欠番（図形ごとのハンドルの枝は消した）、
- * (8)選択集合内の図形の本体上（hit.bodyIdが選択集合内） → 'move'、
- * (9)それ以外の図形の本体上（hit.bodyId） → 'pointer'、
- * (10)それ以外 → 'default'。
+ * (7)選択集合内の図形の本体上（hit.bodyIdが選択集合内） → 'move'、
+ * (8)それ以外の図形の本体上（hit.bodyId） → 'pointer'、
+ * (9)それ以外 → 'default'。
  * ツールごとにカーソルの形を変えない。ホバー・カーソルの形は修飾キー（Ctrl）で変えない（入力にも修飾キーを含まない）。
  * @param {CursorShapeInput} input 判定に必要な値（引数は書き換えない）
  * @returns {'grabbing'|'grab'|'crosshair'|'cell'|'move'|'pointer'|'default'|'nwse-resize'|'nesw-resize'|'ew-resize'|'ns-resize'|string} 適用すべきCSS cursor値（回転のカーソルは`url(…)`の文字列）

@@ -253,7 +253,7 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
     4.  ソースのタスクでは、2章の要件3の確かめ方（差分がコメントだけ・先頭3行・JSDoc の記載漏れが無い）を行い、`node --test` が全件合格することを確かめる。
     5.  4章の当該タスクの欄に、担当の `F-nnn` を漏れなく1行ずつ、要件4の形で書く。出力された要件3の目視の行・`node --test` の件数も書く。コードの重複・不具合・一覧外で気づいたことは5章に書く。
     6.  タスクのチェックボックスを `[x]` にする。
-*   [ ] タスク1: `js/core/` のコメント（1）AltKeyGuard〜GroupTreeRules（F-030〜F-042、13項目）
+*   [x] タスク1: `js/core/` のコメント（1）AltKeyGuard〜GroupTreeRules（F-030〜F-042、13項目）
     *   **対象ファイル** :
         *   `./js/core/AltKeyGuard.js`・`./js/core/CompoundPathRenderer.js`・`./js/core/CursorShapeRules.js`・`./js/core/DisplayState.js`・`./js/core/GridSpacingRules.js`・`./js/core/GroupCollapseRules.js`・`./js/core/GroupSelectionRules.js`・`./js/core/GroupTreeRules.js` :（更新：コメントのみ）
     *   **作業内容** :
@@ -334,7 +334,20 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
 
 ### タスク1: `js/core/` のコメント（1）AltKeyGuard〜GroupTreeRules（F-030〜F-042）
 *   **作業内容** :
-    *   (未実施)
+    *   F-030 → `AltKeyGuard.js` クラスJSDoc：「core/に分けた」を「core/の独立したクラスにしてある（CanvasCursorTrackerと同じ理由）」に直した
+    *   F-031 → 直さなかった（理由：案が実コードと合わない。`CompoundPathRenderer` を import するのは `core/CanvasManager.js:7` だけで、`InputTracker` など他の処理は import しない〈`grep -rn "drawCompoundPath" js`〉。`CompoundPathRenderer.js:3-4` は `CanvasManager` が呼ぶ向きまで書いてあり、それで足りる）
+    *   F-032 → `CursorShapeRules.js` `resolveCursorShape` の JSDoc：「`core/`に置く」の後に「（`PointHitRules`と同じ形）」を足した（どちらも状態を持たない規則の関数。`PointHitRules` は `InputTracker`・`PressActionRules` も使う）
+    *   F-033 → 直さなかった（理由：すでに書いてあった〈`js/main.js:186-188`。`InputTracker` のコンストラクタが `#updateCursor()` で `isPickingShape()` を呼ぶための生成順の制約を、守る側の `main.js` に書いてある。ファイルをまたぐ決まりは守る側にだけ書く〉）
+    *   F-034 → `CursorShapeRules.js` `resolveCursorShape` の JSDoc：`(8)`〜`(10)` を指す参照が `js/`・`test/` に無いことを `grep` で確かめ、「(7)欠番…」の行を消して (8)→(7)・(9)→(8)・(10)→(9) と詰めた
+    *   F-035 → `DisplayState.js` `isFloatWindowsVisible` の JSDoc：使い手（`DisplayWiring`〈`:187`〉・`ItemListWiring`〈`:192`〉）を書いた。`InputTracker` へ注入する照会という要旨は実コードと合わないため書かなかった
+    *   F-036 → `GridSpacingRules.js` `computeGridSpacing` の JSDoc：グリッド（`CanvasManager`）・定規（`RulerRenderer`）・ステータスバー（`DisplayWiring`）が同じ結果を使うこと・間隔の規則を各自で書かないこと・繰り上がりで3つが同時に変わることを足した（先頭は3行のまま）
+    *   F-037 → `GridSpacingRules.js` `computeGridSpacing` の JSDoc：F-036 の文に使い手の名前（`CanvasManager`・`RulerRenderer`・`DisplayWiring`。`grep` で import を確認。`RulerRenderer` はそのまま名指しした）を含めた
+    *   F-038 → `GroupCollapseRules.js` `restoreCollapsed` の JSDoc：「今の折りたたみを保つかの判定は本関数だけで行う」を足した（呼び元は `SnapshotAdapter.js:96` だけで、判定を持たない）
+    *   F-039 → `GroupSelectionRules.js` `resolveSelectedGroupIds` の JSDoc：「不変条件を定めるのは本関数だけで、`VectorModel` の `#applyState` が書き込みのたびに通す」を足した（`VectorModel.js:1406` で呼ぶことを確認）
+    *   F-040 → `GroupSelectionRules.js` `resolveSelectedGroupIds` の `@param params.selectedIds`：「（隠れている・ロックされている図形も含む）」を足した（`VectorModel.setSelection` の JSDoc〈`:386`〉と `resolveSelectedUnitIds` と同じ事実）
+    *   F-041 → `GroupTreeRules.js` `itemIdOf` の JSDoc：「種類で分ける唯一の箇所」を「種類（`kind`）で分けてidを返す」に直した（同じ式が `VectorModel.js`・`ItemAttributeRules.js`・`GroupSelectionRules.js` にもあるため）
+    *   F-042 → `GroupTreeRules.js` 先頭（3行）：置き場所の理由に「VectorModel（状態を持つクラス）に持たせると計算の規則まで抱えることになり」を足した
+    *   要件3の確かめ：コメント以外の差分の出力は空（目視の行は無し）。先頭の責務定義は `GridSpacingRules.js`・`GroupTreeRules.js` が3行、他は2行。消した `@param` の行は `GroupSelectionRules.js` の `selectedIds` の1行だけで、同じタグの行が `+` 側にある。`node --test`：tests 4457・pass 4457・fail 0。
 
 ### タスク2: `js/core/` のコメント（2）InputTracker〜ListDragRules（F-043〜F-054。F-047 を除く）
 *   **作業内容** :
@@ -392,3 +405,4 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
 * **コードの重複（直さない。DIR の「やらないこと」）**：種類（`kind`）で id を分ける式が `itemIdOf` の外にもある：`js/core/VectorModel.js`（`replaceAllShapes` 内。同ファイルで `itemIdOf` を import している）・`js/core/ItemAttributeRules.js`（`applyItemRename` 内）・`js/core/GroupSelectionRules.js`（`collectShapeIdsByGroup` 内）。F-041 はコメントだけを実コードに合わせる。
 * **資料61行と `editRecorder`**：計画の時点で、`js/edit/` は `historyManager` より `editRecorder`（`beginEdit`・`commitEdit` だけの口）を受け取るファイルのほうが多い。F-009 で概念の語で直すが、28行の「状態を持つ依存（`VectorModel`・`HistoryManager`・`CanvasStorage` など）」とも合わせて読めるかをタスク10で確かめる。
 * **テストの名前の「今までのJS」「今までどおり」**：`test/` のテストの名前（`it`・`describe`・`test` の文字列）に多数残るが、REQ により直さない。タスク13の再検索では除いて数える。
+* **タスク1で気づいた点**：(1) F-041 の指示にある「`:15` の「`itemIdOf` を定義するのは `GroupTreeRules` だけ」」は、今の `GroupTreeRules.js` に該当の文が無い（`grep -n "定義するのは" js/core/GroupTreeRules.js` が0件）。残す対象が無いので何も触れていない。(2) F-031・F-033 は案の前提が実コードと合わない・すでに書いてあるため直さなかった（目視推奨）。(3) F-032 の「`PointHitRules`と同じ形」は「状態を持たない規則の関数」の意味で書いた。

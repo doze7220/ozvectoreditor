@@ -76,6 +76,7 @@ export class DisplayState {
 
     /**
      * 左右のパネル（左のツールバー・右のパネルの列）と?devの確認用ウィンドウを表示しているかを返す。
+     * 使い手は、パネルの表示を切り替える`DisplayWiring`と、非表示になったとき一覧のホバー・行のドラッグを解除する`ItemListWiring`。
      * @returns {boolean}
      */
     isFloatWindowsVisible() {

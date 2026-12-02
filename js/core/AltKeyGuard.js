@@ -15,7 +15,7 @@ import { isTextInputElement } from './FocusKeyYieldRules.js';
  * 状態を持たず、公開メソッドもない。生成した時点から購読が有効になり、解除しない（アプリの存続中は有効）。
  * InputTrackerへは入れない（Alt+ドラッグのAltの読み取りとは別の関心事）。KeyboardShortcutsへも入れない
  * （KeyboardShortcutsはkeyupを購読せず、「Alt押下中は常に不一致」の規則も変えないため）。
- * DOMの購読を含む小さな部品としてcore/に分けた（CanvasCursorTrackerと同じ理由）。
+ * DOMの購読を含む小さな部品なのでcore/の独立したクラスにしてある（CanvasCursorTrackerと同じ理由）。
  */
 export class AltKeyGuard {
     /**
