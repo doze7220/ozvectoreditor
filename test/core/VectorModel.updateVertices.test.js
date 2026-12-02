@@ -1,5 +1,5 @@
 /**
- * 責務: VectorModel.updateVertices（複数の頂点の座標のまとめ更新・存在しないidの無視・通知1回）と、updateVertexの従来の振る舞いを検証する。
+ * 責務: VectorModel.updateVertices（複数の頂点の座標のまとめ更新・存在しないidの無視・通知1回）と、updateVertex（1頂点の更新・通知1回）の振る舞いを検証する。
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';

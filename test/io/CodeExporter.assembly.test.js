@@ -1,5 +1,5 @@
 /**
- * 責務: 書き出したパーツのJSを、組み立て用のJS（_hero.js）がファイル名でimportして原点基準に配置して描けること（P7のキャラ合成の形）を、一時フォルダの実ファイルで検証する。
+ * 責務: 書き出したパーツのJSを、組み立て用のJS（_hero.js）がファイル名でimportして原点基準に配置して描けること（パーツを重ねて1つのキャラクターを描く形）を、一時フォルダの実ファイルで検証する。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,7 +14,7 @@ import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 
 /**
- * 組み立て用のJS（開発資料2章の例と同じ形）の固定のテキスト。
+ * 組み立て用のJS（パーツbody・headをimportし、headを上へ40ずらして重ねて描く）の固定のテキスト。
  * @type {string}
  */
 const HERO_SOURCE = [

@@ -1,6 +1,6 @@
 /**
  * 責務: 確認用ページ（sprite-check.html）の起動と、ファイルの選択から表示まで（読み取り→判定→Blob URLの動的import→描画→情報欄・結果の文言）の流れと、表示中のスプライトの保持を担う。
- * 選んだJSはこのページで実行される。
+ * 選んだJSはこのページで実行される。File・Blob・URLを直接使い、エディタのDocumentFileIOは使わない（ファイル名の規則を持ち込まないため）。
  */
 import { SpriteCheckInspector } from './SpriteCheckInspector.js';
 import { SpriteCheckCanvas } from './SpriteCheckCanvas.js';
@@ -55,6 +55,11 @@ class CheckFailure extends Error {
 /**
  * 確認用ページ。ファイル選択から表示までの流れと、表示中のスプライト（既定のexportと外枠の値）を保持する。
  * 公開は起動（`start`）のみ。エディタ本体とは状態を共有しない。
+ *
+ * ■選んだJSの実行：選んだJSはページのDOM・`window`にも触れ得る。無限ループするJSを選ぶとページが固まり止められない（タブを閉じる）。
+ * 終わらない`await`を持つJSは「読み込み中…」のままになる（別のファイルを選べば、新しい読み込みが優先される）。
+ * これらへの対策は持たない。
+ * ■しないこと：拡大縮小・移動・編集、複数ファイルの同時表示、組み立て用のJSの表示、終わらない`import`への対策。
  */
 class SpriteCheckPage {
     /** @type {PageElements} */

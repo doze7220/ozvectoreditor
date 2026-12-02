@@ -1,6 +1,7 @@
 /**
  * 責務: ShapeStyleEditor（オプションバーでの変更とスタイルをまとめて当てる入口`applyStyle`・`resetColors`の反映・履歴の単位・ピッカー操作中の記録・直前に使った値の更新）の振る舞いを検証する。
  * 実物のVectorModel・SnapshotAdapter・HistoryManagerと組み合わせ、表示の同期をmodel.onChangeでmain.jsと同じ呼び方にして確かめる。
+ * ケース名の「パネル」は識別子のPanel（StylePanelRules）と同じ意味でオプションバーを指す。
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';

@@ -81,7 +81,7 @@ function makeLine(x1, y1, x2, y2, color = '#000000', width = 2, fill = null) {
 }
 
 /**
- * 続けて引く線の形でない種類の図形を種類名から作る（今の曲線・弧を含む。今の曲線はPhase 09-03a、弧はPhase 09-03bから結合できる線）。
+ * 続けて引く線の形でない種類の図形を種類名から作る（今の曲線・弧も結合できる線）。
  * @param {'curve'|'rect'|'circle'|'arc'|'closedPath'} kind - 図形の種類
  * @returns {Object} 図形
  */
@@ -96,7 +96,7 @@ function makeUnjoinable(kind) {
 }
 
 /**
- * 続けて引く線の形でない図形の種類名の並び（今の曲線・弧を含む。今の曲線はPhase 09-03a、弧はPhase 09-03bから結合できる線）。
+ * 続けて引く線の形でない図形の種類名の並び（今の曲線・弧も結合できる線）。
  * @type {string[]}
  */
 const UNJOINABLE_KINDS = ['curve', 'rect', 'circle', 'arc', 'closedPath'];
@@ -1792,7 +1792,7 @@ describe('planDrawnLineJoin・planEndpointDragJoin の区間の種類（Phase 09
 });
 
 /**
- * 区間の種類と角の点を指定したパスを作る（Phase 09-02a）。
+ * 区間の種類と角の点を指定したパスを作る。
  * @param {number[][]} coords - [x, y] の並び
  * @param {string[]} kinds - 区間ごとの種類
  * @param {number[]} cornerIdx - 角の点にする頂点の番号

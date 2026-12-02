@@ -1,5 +1,6 @@
 /**
  * 責務: 確認用ページの判定・要約（SpriteCheckInspector）が、JSの既定のexportの判定、JSONかの見分け、情報欄の要約を正しく行うことを検証する。
+ * SpriteCheckPage・SpriteCheckCanvas（DOM・描画）は対象外。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,7 +23,7 @@ function makeSpriteData() {
 }
 
 /**
- * 今までのJS（source入り）の形のスプライトデータを作る（`source` は作業データそのもの）。
+ * `source` 入りの JS の形のスプライトデータを作る（`source` は作業データそのもの）。
  * @returns {Object} スプライトデータ（書き出しの戻り値に `source` を足したもの）
  */
 function makeSpriteDataWithSource() {

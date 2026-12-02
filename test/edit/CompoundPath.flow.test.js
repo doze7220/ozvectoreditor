@@ -1,5 +1,5 @@
 /**
- * 責務: 複合パス（Phase 12-04）の切り替え・描く単位・クリック・スタイル・保存・コピー・書き出し・開き直しを、実物を組み合わせて公開APIだけで通して検証する。
+ * 責務: 複合パスの切り替え・描く単位・クリック・スタイル・保存・コピー・書き出し・開き直しを、実物を組み合わせて公開APIだけで通して検証する。
  * 実物はVectorModel・SnapshotAdapter・HistoryManager・GroupEditor・CompoundPathEditor・ShapeOrderEditor・ShapeStyleEditor・StyleEyedropper・ShapeInserter・ClipboardController・DocumentSerializer・SpriteSerializer・CodeExporter・FileContentReader。
  */
 import { describe, it } from 'node:test';

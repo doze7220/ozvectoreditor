@@ -1,5 +1,6 @@
 /**
  * 責務：KeyboardShortcutsのkeydownハンドラ経由で、反転のキー（Shift+H・Shift+V）の一致・不一致・受理判定を検証する。
+ * 行のドラッグ中（isDraggingとisCancelableDragがともに真）のキーの受理判定も確かめる。
  * documentとDOMの型の仮の値をglobalThisへ置き、置いた値はafterで元に戻す。
  */
 import { describe, it, before, after } from 'node:test';

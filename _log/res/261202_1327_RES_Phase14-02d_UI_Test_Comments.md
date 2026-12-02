@@ -287,7 +287,7 @@
         *   同じ事実の組（2章）：`13-515`・`A1-1113`（タスク1の `A1-043`（後半）・`01-168` もここに書く）、`01-674`・`A3-6028`・`A3-2181`（後半）、`A1-952`・`A3-6026`（→ `01-687`。タスク1で書いた）、`13-067`・`A3-2585`、`A3-6082`（タスク1の `01-184` もここに書く）。`13-515`・`A1-1113` の「作業ファイルの出力は無い」は `js/edit/CanvasFileOperations.js` にすでにあれば重ねない。`13-524` の「一覧の初期の高さ＝5行と最小の高さ＝1行は `index.html` の CSS の変数」は `index.html` の変数で確かめ、数を CSS と2か所に書かない（変数名を指す）。`13-523` は読み込みの判定が `CanvasFileOperations`、空の名前などの受理判定が `CanvasLibrary` にあることを確かめ、`CanvasPaletteActions` の `onRename` の既存の記述と重ねない。`A3-2774`（押した直後でも `Ctrl` なしのショートカットは働く）は `FocusKeyYieldRules` の `isSpaceYieldedElement` などで確かめる。`13-038` は `DevPanel` が `onImport` の例外を捕捉しないと結果表示が更新されないことを `DevPanel` のボタンの処理で確かめ、`js/main.js` の計画時点1171行「本コールバックから例外を漏らさないこと（DevPanelは捕捉しない）」と重ねない（`DevPanelActions` には部品側の事実＝捕捉しない・漏れると結果表示が更新されない、を書く）。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク9: 確認用ページとテスト（`sprite-check.html`・`SpriteCheckPage`・`test/`）（20行と、`test/` の経緯）
+*   [x] タスク9: 確認用ページとテスト（`sprite-check.html`・`SpriteCheckPage`・`test/`）（20行と、`test/` の経緯）
     *   **対象ファイル** :
         *   `./sprite-check.html` :（更新・コメントのみ。先頭の HTML のコメント（新設））
         *   `./js/check/SpriteCheckPage.js` :（更新・コメントのみ。先頭の責務定義、`SpriteCheckPage` のクラスの JSDoc）
@@ -575,7 +575,35 @@
 
 ### タスク9: 確認用ページとテスト（`sprite-check.html`・`SpriteCheckPage`・`test/`）
 *   **作業内容** :
-    *   (タスク実行時に記入)
+    *   `17-007` → `sprite-check.html` 先頭の HTML のコメント（ルートに置く・ビルドなしで開くだけで動く・スタイルは `<style>` に内包・`<script type="module">` は `js/check/SpriteCheckPage.js` の1つ。「`index.html` と同じく」の比較は書かなかった）
+    *   `17-009` → `sprite-check.html` 先頭の HTML のコメント（`index.html` とは別に開く・エディタ本体からのリンクは置かない。`index.html`・`js/` に `sprite-check` への参照が無いことを Grep で確認）
+    *   `A1-047` → 書かなかった（理由：`17-009` と同じ事実。`17-009` に書いた（`sprite-check.html` 先頭の HTML のコメント））
+    *   `17-012` → `js/check/SpriteCheckPage.js` `SpriteCheckPage`（表の移し先：先頭。先頭の責務定義の「選んだJSはこのページで実行される」は既存。ページの DOM・`window`に触れ得る・無限ループで固まる・終わらない `await` で「読み込み中…」のまま、はクラスの JSDoc「■選んだJSの実行」に書いた）
+    *   `17-014` → 書かなかった（理由：`17-012` と同じ事実。`17-012` に書いた（`js/check/SpriteCheckPage.js` `SpriteCheckPage`）。「（決定）」は書かず「対策は持たない」の形）
+    *   `17-023` → `js/check/SpriteCheckPage.js` 先頭（import が `SpriteCheckInspector`・`SpriteCheckCanvas` だけで `DocumentFileIO` を import しないこと、`file.text()`・`Blob`・`URL.createObjectURL` を使うことを確認。3行に収まった）
+    *   `17-042` → `js/check/SpriteCheckPage.js` `SpriteCheckPage`（表の移し先：先頭。クラスの JSDoc「■しないこと」：拡大縮小・移動・編集、複数ファイルの同時表示、組み立て用のJSの表示、終わらない `import` への対策。`js/check/`・`sprite-check.html` に wheel・mouse・pointer・`multiple` が無いことを確認）；エディタ本体からのリンク：`17-009` と同じ事実で `sprite-check.html` 先頭に書いた
+    *   `A1-813` → `js/check/SpriteCheckPage.js` `SpriteCheckPage`（表の移し先：先頭。残りの分は `17-042` と同じ「■しないこと」に1回）；エディタから確認用ページへのリンク：`17-009` と同じ事実で `sprite-check.html` 先頭に書いた
+    *   `07-183` → `test/core/KeyboardShortcuts.keydown.test.js` 先頭（行のドラッグ中のキーを確かめるテスト「行のドラッグ中（isDraggingとisCancelableDragがともに真）は…」が同ファイルにあることを中身で確認。表の移し先どおり）
+    *   `14-214` → `test/edit/TransformInputRules.test.js` 先頭（期待値が手計算の固定値であることを確認）
+    *   `15-141` → `test/io/DocumentFileIO.test.js` 先頭（`download*` は `document` に依存するためテストしない。同ファイルに `download` が0件であることを確認）
+    *   `16-084` → 書かなかった（理由：`15-141` と同じ事実。`15-141` に書いた（`test/io/DocumentFileIO.test.js` 先頭））
+    *   `16-080` → `test/io/CodeExporter.test.js` 先頭（偽の ctx の記録を `deepStrictEqual` で比べる・命令の並びと引数の一致でピクセルの一致ではない。`recordEditorDraw`・`recordExportedDraw`・`deepStrictEqual` を確認）
+    *   `16-088` → `test/check/SpriteCheckInspector.test.js` 先頭
+    *   `16-143` → `test/shapes/Ellipse.test.js` `describe('Ellipse.hitTest', …)` の直前のコメント（表の移し先：先頭。先頭の責務が3行を超えるため範囲のテストの前に書いた。`hitTest` の境界付近のテストが余裕を持たせた値（54.5・45.5・`limitRatio * 0.99`）であることを確認）
+    *   `A3-4109` → `test/shapes/Ellipse.test.js` `describe('Ellipse の形の読み方（回転・裏返し）と描画・描画要素', …)` の直前のコメント（表の移し先：先頭。`outlinePointOf`・`radiusX`・`radiusY` で比べるテストを確認）
+    *   `A3-4226` → 書かなかった（理由：`A3-4109` と同じ場所のコメントに「座標は許容誤差（1e-9）で比べる」として1文にまとめた。書いた先は `test/shapes/Ellipse.test.js` の同じコメント）
+    *   `16-697` → `test/edit/ShapeAlignEditor.test.js` 先頭（`beginEdit`・`commitEdit` の呼び出しだけを記録し `moveShapesBy` の呼び出しは観測しないことをテストの偽の記録先で確認。手順は `js/edit/ShapeAlignEditor.js` の `apply` の JSDoc 83行）
+    *   `16-1146` → `test/io/DocumentSerializer.migration.test.js` 先頭（【相違】実コードの事実：同ファイルの `describe` は版1→2・版2→3の2つだけ。先頭の責務定義は版3→4も挙げていたので版1→2・2→3だけに直し、版3→4の移行のテストは `DocumentSerializer.items.test.js` の「旧版からの移行」、版4→5は `DocumentSerializer.compound.test.js` の「版4から版5への移行」にある。5章へ）
+    *   `16-1169` → `test/edit/ShapeStyleEditor.test.js` 先頭（テスト名の文字列は変えず、「パネル」はオプションバーを指すと書いた。`js/edit/ShapeStyleEditor.js` 38行の同旨の記述と一致を確認）
+    *   経緯：`test/core/VectorModel.updateVertices.test.js` 先頭「updateVertexの従来の振る舞い」→「updateVertex（1頂点の更新・通知1回）の振る舞い」
+    *   経緯：`test/edit/CanvasFileOperations.elements.test.js` 先頭「（Phase 11-06aから本作業までの間に書き出したJS・ほかが作ったJS）」→「（`source`を持たない書き出しのJS・ほかが作ったJS）」
+    *   経緯：`test/edit/CompoundPath.flow.test.js` 先頭「複合パス（Phase 12-04）の」→「複合パスの」
+    *   経緯：`test/shapes/PathJoinRules.test.js` 84行・99行の JSDoc「今の曲線はPhase 09-03a、弧はPhase 09-03bから結合できる線」→「（今の曲線・弧も結合できる線）」
+    *   経緯：`test/shapes/PathJoinRules.test.js` 1795行の JSDoc「（Phase 09-02a）」→ 消した
+    *   経緯：`test/io/CodeExporter.assembly.test.js` 17行「（開発資料2章の例と同じ形）」→「（パーツbody・headをimportし、headを上へ40ずらして重ねて描く）」。2行目「（P7のキャラ合成の形）」は計画・マイルストーンへの参照なので「（パーツを重ねて1つのキャラクターを描く形）」に直した
+    *   経緯：`test/io/DocumentSerializer.roundtrip.test.js` 17行「（開発資料4章 shapes/）」→「（`toJSON().points`の長さ。arc・circleは5つ）」（`assertSameShape` が `toJSON().points.length` と比べることを確認）
+    *   経緯：`test/check/SpriteCheckInspector.test.js` 25行「今までのJS（source入り）の形」→「`source` 入りの JS の形」（`SpriteSerializer.serialize` が `source` を持つ戻り値を返すことを `js/io/SpriteSerializer.js` 383行で確認）
+    *   確かめ：`.js` のコマンドは出力が空、空行の `+`・`-` は無し。`sprite-check.html` はスクリプトで `OK`。変わったファイルは対象のファイルだけ（RES を除く）。`node --test` は 4457 件すべて合格。
 
 ### タスク10: 突き合わせ（固定タスク）
 *   **作業内容** :
@@ -609,3 +637,5 @@
 * （タスク6）目視確認の推奨：`SidePanelWiring` の `Tab` と `relayout()` の説明（`visibility: hidden` で高さ・折りたたみが残る）。`72-033` の「起動の後に知らせが出ると一覧の部分が縮む」は資料の記述を `relayout()`（`canvasFileOperations.onChange`）の流れから書いた（実機では未確認）。`A2-637` の `checkFormat` が版2を受理する点は `ToolIconWiring` の外の事実のため書いていない。
 * （タスク7）`A1-856`・`A1-868`・`A1-877`：区間の切り替えのハイライト表示・角の点を見分ける表示・方向線（ハンドル）・曲線の方向のハンドル（引っ張る点・ドラッグでの操作）・区間をクリックして選ぶ仕組み・引きながらの直線と曲線の切り替えが無いことは、描画・入力の側（`js/core/` の `CanvasManager`・`InputTracker` など）と `js/edit/PathCornerEditor.js`・`js/shapes/PathSegmentKindRules.js` の事実で、`OptionBarCornerGroup` は担わないため書かなかった（コードでは確かめていない。後のサブフェイズで資料の「無い機能・やらないこと」の一覧へ回す）。`OptionBarCornerGroup` には入口（キー・メニューの項目が無く、まとまりのボタン・チェックボックスだけ）のみ書いた。
 * （タスク7）`A1-878`：資料は閉じるを「結合 J・🔗」とするが、`index.html` に 🔗 のボタンは無い（`MENU_DEFINITIONS` の「結合」の項目とキー `J`）。実コードの事実（メニューの項目）を書いた。目視確認の推奨：`OptionBarPositionGroup` の「ブラウザの欄の文字の取り消しになる」「矢印の刻みはブラウザ既定（1）」（資料の記述と `step="any"`・`isTextInputElement` から書いた。ブラウザの実測はしていない）。
+* （タスク9）`16-1146`（相違）：`test/io/DocumentSerializer.migration.test.js` の先頭は版3→版4も検証すると述べていたが、同ファイルのテストは版1→2・版2→3だけだった。先頭を版1→2・2→3だけに直し、版3→4は `DocumentSerializer.items.test.js`、版4→5は `DocumentSerializer.compound.test.js` で確かめていることを書いた。
+* （タスク9）目視確認の推奨：`sprite-check.html` を開いて表示が変わらないこと（`<!DOCTYPE html>` の直後に HTML のコメントを置いた）。`test/check/SpriteCheckInspector.test.js` の `makeSpriteDataWithSource` の @returns「書き出しの戻り値に `source` を足したもの」は、`serialize` が既に `source` を含むため実態とずれるが、対象の行・経緯の表に無いので変えていない。

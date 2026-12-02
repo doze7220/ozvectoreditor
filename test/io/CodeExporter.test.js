@@ -1,5 +1,6 @@
 /**
  * 責務: CodeExporterが組み立てるスプライトJSのテキストを、動的importと描画命令を記録する偽のctxを通して検証する。
+ * エディタの描画との一致は、偽のctxに記録した各図形のdrawと書き出したdrawの命令をdeepStrictEqualで比べる（命令の並びと引数の一致の確認で、ピクセルの一致ではない）。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';

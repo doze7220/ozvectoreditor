@@ -14,7 +14,7 @@ import { Path, SEGMENT_KIND_SMOOTH } from '../../js/shapes/Path.js';
 import { SegmentKindSwitch, planSegmentKindSwitch } from '../../js/shapes/PathSegmentKindRules.js';
 import { planJoin } from '../../js/shapes/PathJoinRules.js';
 
-/** 種別ごとの頂点数（開発資料4章 shapes/）。 */
+/** 種別ごとの頂点数（`toJSON().points`の長さ。arc・circleは5つ）。 */
 const POINT_COUNTS = { line: 2, curve: 3, rect: 4, arc: 5, circle: 5 };
 
 /**

@@ -1,5 +1,5 @@
 /**
- * 責務: `source`の無いJS（Phase 11-06aから本作業までの間に書き出したJS・ほかが作ったJS）の開く・インポートと、組み立てた図形の出力（JS）・編集が、CanvasFileOperationsの手順として成り立つことを検証する。
+ * 責務: `source`の無いJS（`source`を持たない書き出しのJS・ほかが作ったJS）の開く・インポートと、組み立てた図形の出力（JS）・編集が、CanvasFileOperationsの手順として成り立つことを検証する。
  * 実物のVectorModel・ShapeInserter・HistoryManager・SnapshotAdapter・PathJoiner・ShapeStyleEditor・PathCornerEditorを組み合わせ、ダウンロード・キャンバス管理だけ偽物にする。公開APIだけを通す。
  */
 import { describe, it } from 'node:test';

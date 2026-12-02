@@ -208,6 +208,9 @@ describe('Ellipse.drawOutline の描画命令', () => {
     });
 });
 
+/*
+ * 境界ちょうどの点は浮動小数の誤差で当たる・当たらないが揺れるため、境界付近は余裕を持たせた値で確かめる。
+ */
 describe('Ellipse.hitTest', () => {
     it('円の輪郭線の上（右・上・下・左）は当たる', () => {
         const c = makeCircle();
@@ -959,6 +962,10 @@ function assertPointNear(actual, expected) {
     assert.ok(Math.abs(actual.x - expected[0]) < 1e-9 && Math.abs(actual.y - expected[1]) < 1e-9, `(${actual.x}, ${actual.y}) != (${expected})`);
 }
 
+/*
+ * 回した・裏返した円・弧は、描画要素から求めた輪郭の点と半径（radiusX・radiusY）の組で比べる。
+ * 座標は許容誤差（1e-9）で比べる。
+ */
 describe('Ellipse の形の読み方（回転・裏返し）と描画・描画要素', () => {
     it('回していない円・弧は ctx.ellipse の引数が今と同じ（回転0・今の開始角）で、draw・drawHover・drawOutline が一致する', () => {
         for (const [type, start] of [['circle', 0], ['arc', Math.PI]]) {

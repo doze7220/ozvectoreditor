@@ -1,5 +1,6 @@
 /**
  * 責務: DocumentFileIOのファイル名とキャンバス名の変換規則（作業データファイル・スプライトのJS）を検証する。
+ * download*はdocumentに依存するためテストしない。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';

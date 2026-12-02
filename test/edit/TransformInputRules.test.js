@@ -1,5 +1,6 @@
 /**
  * 責務: TransformInputRules（幅・高さ・角度・反転の押せる条件・表示内容・入力から変換を求める規則）の振る舞いを検証する。
+ * 期待値は手計算の固定値。
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';

@@ -1,6 +1,7 @@
 /**
  * 責務: ShapeAlignEditor（整列・分布の手順・押せる/押せないの照会・履歴の呼び出し・通知）の振る舞いを検証する。
  * 実物のVectorModel・図形クラス・ShapeExtentReaderと、呼び出しを記録する偽の記録先の組み合わせを扱う。
+ * beginEditとcommitEditの間でmoveShapesByが呼ばれることは観測しない（手順はShapeAlignEditor.applyのJSDoc）。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
