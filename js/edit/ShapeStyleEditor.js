@@ -7,7 +7,7 @@ import { buildStylePanelView, nextEnabledOnToggle, parseStrokeWidthInput, RESET_
 
 /**
  * 色の項目（線・塗り）ごとの対応表。項目による分岐はこの表引きで行う。
- * `shapeKey`は図形の共通プロパティ名（直前に使った値の色のキーも同じ名前）、`enabledKey`は直前に使った値の有無のキー、
+ * `shapeKey`は図形の共通プロパティ名（直前に使った値の色のキーも同じ名前。項目を足すときは`VectorModel`の`updateNewShapeStyle`が受理するキー（`NewShapeStyle`）とそろえる）、`enabledKey`は直前に使った値の有無のキー、
  * `selectTargets`は読み替えた反映先（`#styleTargets()`の結果）から反映の対象を選ぶ関数（線は`shapes`、塗りは`fillShapes`）。
  * @type {Readonly<Record<string, {shapeKey: string, enabledKey: string, selectTargets: (targets: {shapes: object[], fillShapes: object[]}) => object[]}>>}
  */
@@ -35,16 +35,22 @@ const COLOR_ITEMS = Object.freeze({
 /**
  * オプションバーでの変更と、スタイルをまとめて当てる入口（`applyStyle`・`resetColors`。`D`・スポイトが使う）を反映する編集操作のクラス。
  * 図形への反映の対象は「選択中で変えられる図形」（`model.getEditableSelectedShapes()`。隠れてもロックされてもいない図形）を`resolveStyleTargets`で読み替えたもの（複合パスの中の図形は、その複合パスの一番下の図形1つに読み替え、一番下の図形は塗りの対象にもなる。一番下がロックされた複合パスの分は外す）だけ。選択中の図形が変えられないものだけのときは、選択が無いときと同じ（直前に使った値だけが変わり、記録しない。オプションバーの表示も選択なしと同じ）。
- * 識別子の「Panel」（`getPanelView`・`StylePanelRules`等）は表示の部品一般を指す名前として残しており実体はオプションバー。テスト名（`test/edit/ShapeStyleEditor.test.js`）の「パネル」「パネルが覚えている色」は、オプションバー・「オプションバーが覚えている色」（`#rememberedColors`）のこと。
+ * 識別子の「Panel」の意味は`StylePanelRules`の先頭を見る。テスト名（`test/edit/ShapeStyleEditor.test.js`）の「パネル」「パネルが覚えている色」は、オプションバー・「オプションバーが覚えている色」（`#rememberedColors`）のこと。
  * 依存の制約：importは`../core/CompoundPathRules.js`の`resolveStyleTargets`（`edit/ → core/`の状態を持たない規則）と`./StylePanelRules.js`のみ。`model`（`getShapes`・`getEditableSelectedShapes`・`getCompoundPaths`・`getNewShapeStyle`・`updateNewShapeStyle`・`updateShapeStyles`だけを使う）と
  * `editRecorder`（`beginEdit()`・`commitEdit()`）は注入で受け取る。知らないこと：DOM・図形種別の分岐・操作モード・`InputTracker`。
  * 図形の共通プロパティのスタイル3つ（`strokeColor`・`strokeWidth`・`fillColor`）は読むが、書き換えは`model.updateShapeStyles`へ渡すだけ。
  * 前提：ドラッグ中（`isDragging()`）を判定しない。判定すると太さの欄に打ち込んで`Enter`を押さずにキャンバスを押したときに入力が失われるため
- * （閾値以前・パン中は編集操作が開いていないので対は崩れない。編集操作が開いている閾値超過後の左ドラッグ中は、キャンバスの押下でオプションバーの部品がフォーカスを失うため通常は起こらない。`Tab`でフォーカスを移して操作した場合だけ対が崩れ得るが`console.warn`のみで停止しない）。
+ * （閾値以前・パン中は編集操作が開いていないので対は崩れない。編集操作が開いている閾値超過後の左ドラッグ中は、キャンバスの押下でオプションバーの部品がフォーカスを失うため通常は起こらない。`Tab`でフォーカスを移して操作した場合だけ対が崩れ得る。
+ * そのとき`beginEdit()`がドラッグの前の状態を上書きし（`console.warn`）、その後のドラッグの`commitEdit()`は対を失って記録されず、ドラッグ前の位置へは取り消しで戻れなくなる。アプリは停止せず、対処していない）。
  * ピッカー操作中の記録の方式：`input`の間は編集操作を開かずに図形へ反映し、確定のときに開始時の色へ戻して
  * `beginEdit()` → 最後の色 → `commitEdit()`の1件として記録する（編集操作を開いたままにしないため、他の操作と対が崩れない）。
  * 確定の契機は`commitColor`・`finishColorPreview`、および他の変更メソッドの冒頭。反映した図形が入れ替わっていれば記録せず捨てる。
+ * 確定前に他の操作が起きた場合：`blur`・`keydown`の来ない操作（フォーカスを移さないボタンの押下、非同期に終わった読み込みによるキャンバスの切り替え）が確定の前に起きると、
+ * ピッカーで入れた色は他の操作のスナップショットに含まれる、または図形が入れ替わってその色の変化が履歴に残らないことがある（`console.warn`は出ず、停止しない）。
+ * ブラウザによっては1回のピッカーの操作が複数件の入力に分かれるため、確定前の入力の間に他の操作が入りうる。その例として、色の欄のピッカーを開いたまま（確定前に）外枠のハンドルで拡大縮小・回転すると、選んだ図形が入れ替わるため、その色の変化は記録されず捨てられる（通常のマウス操作では起こりにくく、対処していない）。
  * `getPanelView()`はオプションバーが覚えている色を更新するため、表示の同期とこのクラスの内部からだけ呼ぶ。
+ * 直前に使った値（`model.updateNewShapeStyle`）を更新するのは本クラスだけ（`js/`の中の呼び出し元は本クラスのみで、`VectorModel`の中にも別の更新経路は無い）。
+ * 持たないもの：直前に使った値の保存（作業データ・ブラウザの保存先に入れない）とキャンバスごとの既定の色、透明度、独自のカラーピッカー（色の欄はブラウザ標準の`<input type="color">`）。
  */
 export class ShapeStyleEditor {
     /** @type {object} */
@@ -71,6 +77,7 @@ export class ShapeStyleEditor {
     /**
      * オプションバーに出す内容を求め、色の欄に表示する色（`stroke.color`・`fill.color`）をオプションバーが覚えている色にする。
      * 表示の同期（`model.onChange`）とこのクラスの内部からだけ呼ぶこと。直前に使った値・図形は変えない。
+     * 同じ状態なら何度呼んでも結果は同じ（覚えている色は、色が決まらない項目で直前の表示を保つためだけに使う）。
      * @returns {import('./StylePanelRules.js').StylePanelView} オプションバーに出す内容
      */
     getPanelView() {
@@ -86,7 +93,7 @@ export class ShapeStyleEditor {
     }
 
     /**
-     * 線の有無を変える。
+     * 線の有無を変える。線を「なし」にした結果の見えない図形（何も描かれない図形）も受け付ける。
      * @param {boolean} enabled - 線ありか
      * @returns {boolean} 受理したか
      */
@@ -147,7 +154,7 @@ export class ShapeStyleEditor {
      * 選択中で変えられる図形があれば、当てる項目（線の色・太さは全図形、塗りの色は塗れる形だけ）を1件の編集操作で反映する
      * （前後が同じなら`HistoryManager`が記録しない）。選択の有無によらず、直前に使った値へ`updateNewShapeStyle`の1回で写す
      * （色が`null`なら有無を`false`にして色は変えない、文字列なら有無を`true`にして色、太さはその値）。
-     * 既存の変更メソッドを続けて呼ばない（直前に使った値を更新するのは本クラスだけ）。
+     * 既存の変更メソッドを続けて呼ばない（図形への反映を1件の編集操作に、直前に使った値の更新を`updateNewShapeStyle`の1回にまとめるため）。
      * @param {import('./StylePanelRules.js').StyleApplication} style - 当てる項目（持たない項目は変えない）
      * @returns {boolean} 受理したか（3項目のどれも持たなければ`false`で何も変えない）
      */
@@ -280,6 +287,7 @@ export class ShapeStyleEditor {
 
     /**
      * 線・塗りの有無を変える共通の処理。
+     * 「あり」にするときの色は`getPanelView()`の表示中の色（覚えている色を含む）なので、線を「なし」にした後に選択を変えずに「あり」にすると元の色に戻る。
      * @param {string} target - 色の項目（`'stroke'`・`'fill'`）
      * @param {boolean} enabled - 有無
      * @returns {boolean} 受理したか
@@ -305,6 +313,8 @@ export class ShapeStyleEditor {
     /**
      * 選択中で変えられる図形（隠れてもロックされてもいない図形）を、スタイルの反映先へ読み替えて返す
      * （複合パスの中の図形は一番下の図形へ。複合パスが無ければ選択中の図形のまま）。
+     * 一番下の図形が変えられない（ロックされた、または隠れた）複合パスは反映先からも表示からも外す（表示だけ一番下の値を出すと、変えても変わらない値が出るため）。
+     * 読み込み中（`CanvasLibrary`の`loading`）は選択集合が空なので、結果の`shapes`も空になり、変更は直前に使った値だけへ向く（理由は`CanvasLibrary`）。
      * @returns {{shapes: object[], fillShapes: object[]}} 反映先の図形と、塗りの反映先の図形
      */
     #styleTargets() {
@@ -327,7 +337,8 @@ export class ShapeStyleEditor {
     /**
      * ピッカー操作中の記録を確定する。無ければ何もしない。
      * 記録した図形が1つでも現在の図形に無ければ（入れ替わった）記録せず捨てる。
-     * 「現在の図形」は`getShapes()`（全部）で見る：プレビューの後に図形が隠れた・ロックされても、変えられる間に付けた色を1件として記録し終えるため（`getEditableShapes()`にしない）。
+     * 「現在の図形」は`getShapes()`（全部）で見る：プレビューの後に図形が隠れた・ロックされても、変えられる間に付けた色を1件として記録し終えるため（`getEditableShapes()`にしない。そうすると、プレビュー中にロックした図形の色が記録されないまま残り、取り消しで戻せなくなる）。
+     * 入れ替わる場面は、取り消し・やり直し、キャンバスの切り替え、`?dev`の復元、削除。
      * 残っていれば、開始時の色へ戻し、`beginEdit()` → 最後の色 → `commitEdit()`の1件として記録する。
      */
     #finishPreview() {

@@ -146,7 +146,7 @@
         *   同じ事実の組（2章）：`14-1079`・`A1-908`、`14-1075`・`14-1077`。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク3: スタイル（`ShapeStyleEditor`・`StylePanelRules`・`StyleEyedropper`）（22行。REQ 指定の `14-618`・`A3-1629` を含む）
+*   [x] タスク3: スタイル（`ShapeStyleEditor`・`StylePanelRules`・`StyleEyedropper`）（22行。REQ 指定の `14-618`・`A3-1629` を含む）
     *   **対象ファイル** :
         *   `./js/edit/ShapeStyleEditor.js` :（更新・コメントのみ。`COLOR_ITEMS`、`ShapeStyleEditor` のクラス・`getPanelView`・`setStrokeEnabled`・`applyStyle`・`#setEnabled`・`#styleTargets`・`#finishPreview` の JSDoc）
         *   `./js/edit/StylePanelRules.js` :（更新・コメントのみ。先頭の責務定義）
@@ -312,7 +312,34 @@
 
 ### タスク3: スタイル（`ShapeStyleEditor`・`StylePanelRules`・`StyleEyedropper`）
 *   **作業内容** :
-    *   (未記入)
+    *   (a) 22行の元の資料の該当行を読み、`git grep` で `updateNewShapeStyle` の呼び出し元（`js/` の中は `ShapeStyleEditor.js` だけ。`VectorModel` は定義・初期値・`#newShapeStyle` の更新が `updateNewShapeStyle` の中だけ）、`main.js`（`applyMode`・`startEyedropper`・`cancel`・`onImport`・`syncToolPalette`・`InputAssist` の注入）、`InputTracker`（拡大縮小・回転が `replaceShapesKeepingIds` で図形を差し替える）、`HistoryManager.beginEdit`（前の状態を上書きして `console.warn`）、`index.html`（色の欄は `<input type="color">`、スポイトのボタンは1つ）、`VectorModel` の初期状態（`#items = []`・`#selectedIds` が空）で事実を確かめて書いた。
+    *   (b) 差分は3ファイルのコメントだけ。確認コマンドの出力は空。空行の `+`・`-` の行は無い。行末コメントの書き換えは無い。`git diff --name-only` は `js/edit/ShapeStyleEditor.js`・`StyleEyedropper.js`・`StylePanelRules.js` のみ（RES は作業ツリー上の別更新）。`node --test` は 4457 件すべて合格。
+    *   (d) 触れた JSDoc の `@param`・`@returns` は変えていない（欠けは無い）。
+    *   経緯：`js/edit/StylePanelRules.js` 先頭「識別子の「Panel」は表示の部品一般を指す名前として残す（実体はオプションバー）」→「識別子の「Panel」は表示の部品一般を指す（実体はオプションバー）」に直した（先頭は3行のまま。`14-768` の「手順を持つ `ShapeStyleEditor` と分けて担う」を同じ書き直しで入れた）。
+    *   `` `14-618` → `js/edit/ShapeStyleEditor.js` `ShapeStyleEditor`（`js/` の中の呼び出し元が本クラスだけであること、`VectorModel` の中にも別の更新経路が無いことを確かめて書いた。`applyStyle` の「直前に使った値を更新するのは本クラスだけ」は、同じ事実を2か所に書かないよう「図形への反映を1件の編集操作に、直前に使った値の更新を `updateNewShapeStyle` の1回にまとめるため」（既存の変更メソッドを続けて呼ばない理由）に書き換えた） ``
+    *   `` `14-619` → `js/edit/ShapeStyleEditor.js` `COLOR_ITEMS` ``
+    *   `` `14-632` → `js/edit/ShapeStyleEditor.js` `#styleTargets` ``
+    *   `` `14-769` → `js/edit/ShapeStyleEditor.js` `#finishPreview`（`getEditableShapes()` にしないと、プレビュー中にロックした図形の色が記録されないまま残り取り消しで戻せなくなる、を足した） ``
+    *   `` `A1-826` → 書かなかった（理由：`A3-1703` と同じ事実。`A3-1703` に書いた（`js/edit/ShapeStyleEditor.js` `ShapeStyleEditor`）） ``
+    *   `` `A3-1623` → `js/edit/ShapeStyleEditor.js` `getPanelView` ``
+    *   `` `A3-1625` → `js/edit/ShapeStyleEditor.js` `#setEnabled` ``
+    *   `` `A3-1629` → `js/edit/ShapeStyleEditor.js` `#styleTargets`（読み込み中は `VectorModel` の初期状態で図形0個・選択集合が空なので `shapes` が空になり、`applyStyle`・`setStrokeWidth`・`#setEnabled`・`previewColor` の「選択中の変えられる図形が無い」分岐で直前に使った値だけへ向く。`CanvasLibrary` の「読み込み完了前の操作の扱い」（`A3-029`）を確かめ、中身は重ねず1文で触れた。確かめた範囲：`VectorModel` コンストラクタの `#items`・`#selectedIds`、`main.js` の覆い要素に読み込み中にオプションバーを止める処理が無いこと、`CanvasLibrary.start` の読み込み完了まで `#enterCanvas` が入れ替えを行うこと） ``
+    *   `` `A3-1652` → `js/edit/ShapeStyleEditor.js` `#finishPreview`（入れ替わる場面の列挙を足した） ``
+    *   `` `A3-1653` → `js/edit/ShapeStyleEditor.js` `ShapeStyleEditor`（「確定前に他の操作が起きた場合」を足した） ``
+    *   `` `A3-1659` → `js/edit/ShapeStyleEditor.js` `ShapeStyleEditor`（前提の段落に、`beginEdit()` がドラッグの前の状態を上書きし `commitEdit()` が対を失って、ドラッグ前の位置へ取り消しで戻れなくなる点だけを足した。`Tab` でフォーカスを移す条件の説明はすでにあったので重ねない） ``
+    *   `` `A3-1666` → `js/edit/ShapeStyleEditor.js` `setStrokeEnabled` ``
+    *   `` `A3-1703` → `js/edit/ShapeStyleEditor.js` `ShapeStyleEditor`（持たないもの：直前に使った値の保存・キャンバスごとの既定の色・透明度・独自のカラーピッカー。`js/core/`・`js/edit/` 以外の保存経路に `NewShapeStyle` が出ないこと、`index.html` の色の欄が `<input type="color">` であることを確かめた）；スポイトの取り込む項目を選ぶUIの分：書かなかった（理由：`A1-844` と同じ事実。`A1-844` に書いた（`js/edit/StyleEyedropper.js` `StyleEyedropper`）） ``
+    *   `` `A3-3679` → 書かなかった（理由：`A3-4105` と同じ事実。`A3-4105` に書いた（`js/edit/ShapeStyleEditor.js` `ShapeStyleEditor`）） ``
+    *   `` `A3-4105` → `js/edit/ShapeStyleEditor.js` `ShapeStyleEditor`（拡大縮小と回転の両方を1文で。`InputTracker` が `replaceShapesKeepingIds` で図形を差し替えることを確かめた。表の移し先 `A3-3679` は `#finishPreview` だが、クラスの JSDoc にまとめた） ``
+    *   `` `14-768` → `js/edit/StylePanelRules.js` 先頭 ``
+    *   `` `14-1040` → `js/edit/StyleEyedropper.js` `StyleEyedropper`（「呼び出し元」の節。`main.js` の `startEyedropper`・`applyMode`・`cancel`・`syncToolPalette` の登録と、`InputTracker` へ注入する `isPickingShape`・`pickShape` を `Grep` で確かめた） ``
+    *   `` `A1-844` → `js/edit/StyleEyedropper.js` `StyleEyedropper`（「持たないもの」の節。連続の取り込み・取り込む項目を選ぶUI・画面の色からの取り込み・押している間だけ働く一時的なスポイト。`index.html` のスポイトのボタンは1つで、`EyeDropper`・`getImageData` の使用が `js/` に無いことを確かめた） ``
+    *   `` `A3-2263` → `js/edit/StyleEyedropper.js` `StyleEyedropper`（「待ち受けを操作モードにしない理由」の節） ``
+    *   `` `A3-2264` → `js/edit/StyleEyedropper.js` `StyleEyedropper`（同じ節） ``
+    *   `` `A3-2269` → `js/edit/StyleEyedropper.js` `StyleEyedropper`（「待ち受けをやめる操作」の節。やめる側は `main.js` の `applyMode`・`cancel`・`onImport` で確かめた。キーの割り当て自体は書かず、`applyMode` を通る操作として書いた） ``
+    *   `` `A3-2270` → `js/edit/StyleEyedropper.js` `StyleEyedropper`（同じ段落。取り消し・やり直しが `applyMode` を通らず `stop` を呼ばないことを `main.js` で確かめた） ``
+    *   監査後の修正（コメントだけ）：(1) `ShapeStyleEditor` のクラスの JSDoc 38行付近の「識別子の「Panel」…名前として残しており…」は、`StylePanelRules` 先頭と同じ事実を2か所に書くことと旧称の経緯の言い方になるため消し、「識別子の「Panel」の意味は`StylePanelRules`の先頭を見る」の参照だけにした（テスト名の「パネル」→オプションバーの文は残した）。(2) `#styleTargets` の JSDoc の「一番下の図形がロックされた複合パス」は、`baseEditable`（`ItemStateRules` の `editable`。`CompoundPathRules.js` の `resolveStyleTargets` が偽なら飛ばす）が隠れた場合も偽になるため、「変えられない（ロックされた、または隠れた）複合パス」に直した。(3) クラスの JSDoc の「ブラウザによっては1回のピッカーの操作が複数件に分かれる。」を、直後の拡大縮小・回転の例とのつながりが分かるよう「…複数件の入力に分かれるため、確定前の入力の間に他の操作が入りうる。その例として、…」に言い直した。差分がコメントだけであること、`node --test` が4457件すべて合格することを再確認した。
+    *   メモ：`applyStyle` の JSDoc の「既存の変更メソッドを続けて呼ばない」の理由は、`updateShapeStyles` 1回・`updateNewShapeStyle` 1回の呼び出し構造から書いた（資料に理由の記述は無い）。`A3-1629` を `#styleTargets` に書いたのは、選択集合が空のときの分岐の入口（結果の `shapes` が空になる）がここだからで、分岐そのものは4つの変更メソッドにある。
 
 ### タスク4: 吸い付き・続けて引く線・結合（`EndpointSnapper`・`PathJoiner`）
 *   **作業内容** :
@@ -350,3 +377,4 @@
 * 表では `保留` で今回扱わない行：`14-729`・`14-751`・`A1-1257`・`A3-5064`（REQ の決定）。`14-1151` は対象の行だが `14-729`・`14-751` と同じ性質の文なので、タスク7で短く添えるだけにする。
 * 計画の数：対象の行 143（抽出 141＋REQ指定 2）。タスク1〜8 に 22・19・22・14・9・22・27・8 行を割り当てた（計143。漏れ・重複なし）。
 * タスク1：資料・要旨と実コードの食い違いは無かった。`ClipboardController` クラスの JSDoc に「複合パス」「複製を本クラスに置く理由」「呼び出し元」の節を足した（今後 `main.js` の呼び出し元を変えるときはこの節を揃える）。目視確認の推奨箇所：`SnapshotAdapter.restore` の JSDoc（括弧の入れ子が長くなった）。
+* タスク3：資料・要旨と実コードの食い違いは無かった。`ShapeStyleEditor` のクラスの JSDoc 38行付近の「Panel」の文は、監査の指摘で消し、`StylePanelRules` 先頭を見る参照だけにした（直した）。目視確認の推奨箇所：`StyleEyedropper` のクラスの JSDoc（節が増えた）。「キー・ボタンの割り当てだけの事実」（V・H・P・数字キーなど）は `applyMode` を通る操作として書き、担う `main.js`・`KeyboardShortcuts` への申し送りは無し。

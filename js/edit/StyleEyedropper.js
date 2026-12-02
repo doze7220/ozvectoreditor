@@ -19,6 +19,24 @@ import { sampleStyleFromShape } from './StylePanelRules.js';
  * 依存の制約:
  *   - importは ../core/CompoundPathRules.js の findCompoundOf（edit/ → core/ の状態を持たない規則）と、./StylePanelRules.js の sampleStyleFromShape（edit/内の例外）のみ。
  *   - modelはgetEditableShapes()だけ使う（隠れている図形・ロックされている図形は手本にならない）。複合パスは注入されたgetCompoundPathsで知る。
+ *
+ * 待ち受けを操作モードにしない理由:
+ *   - 操作モードを切り替えると選択集合が解除され（InputTracker.setModeは無条件にクリアする）、取り込んだスタイルを選択中の図形へ反映できない。
+ *   - 選択を保ったまま別の操作モードにすると、不変条件「選択集合は選択モード・頂点の選択モード以外では空」が崩れる。
+ *   待ち受けは選択モードのまま本クラスが持ち、InputTrackerは照会isPickingShapeと注入されたpickShapeの呼び出しで関わるだけ。
+ *   選択集合・ホバーの強調は待ち受け中も保たれ、取り込み後は選択の状態のまま元の図形のツールへは戻らない。
+ *
+ * 呼び出し元:
+ *   - main.js：startEyedropper（I・ボタン。start）・applyMode（必ずstop）・cancel（Esc。cancelPicking）・syncToolPaletteの登録（onChange）。
+ *   - InputTrackerへ注入する補助（isPickingShape・pickShape。pickShapeの実体がpickFrom）。
+ *
+ * 待ち受けをやめる操作（stopかcancelPicking、または取り込み）:
+ *   - Esc（待ち受けだけやめ、選択は残る）。取り込み（1回でやむ）。
+ *   - applyModeを通る操作（V・H・P・数字キー・左のツールバーのほかのボタン・インポート・キャンバスの切り替え・選択の状態以外からの貼り付けなど）。
+ *   - ?devの「JSONから復元」の成功（applyModeを通らないため、main.jsのonImportがstopを直接呼ぶ。操作モードは変えない。復元に失敗したときは続く）。
+ * 待ち受けが続く操作（applyModeを通らない）: 取り消し・やり直し・全選択・選択の反転・削除・D・表示の切り替え・複製（Ctrl+D）・選択の状態での貼り付け。
+ *
+ * 持たないもの: 連続の取り込み（1回取り込むと待ち受けがやむ）・取り込む項目を選ぶUI・画面の色からの取り込み・押している間だけ働く一時的なスポイト。
  */
 export class StyleEyedropper {
     /**
