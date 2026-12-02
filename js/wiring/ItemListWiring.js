@@ -476,6 +476,7 @@ export class ItemListWiring {
         const canStart = canStartNameEdit({
             isDragging: this.#isDragging(),
             isLocked: isListLocked(this.#canvasLibrary.getState()),
+            // `Ctrl`・`Shift`を押したままのダブルクリックでは名前の編集に入らない
             hasModifier: this.#readCtrlModifier(event) || event.shiftKey === true
         });
         if (!canStart) return;

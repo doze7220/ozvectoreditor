@@ -1,6 +1,7 @@
 /**
  * 責務：右端の図形の一覧のパネル（`#item-list-panel`内の`#item-list`）の行の表示（差分の反映。目と鍵のアイコン・複合パスのフォルダの絵を含む）・複合パスのボタンの表示・スクロール・サムネイル用`<canvas>`の提供を担う。
  * 図形・VectorModel・状態の持ち主には関与しない。DOM操作と通知だけ（表示・ロックの規則は持たない）。
+ * 一覧の幅の変更・検索・絞り込み・行を右クリックしたメニュー・すべて折りたたむ／開くボタンは持たない（右クリックの`contextmenu`は購読しない）。
  */
 
 /**
@@ -86,10 +87,10 @@
  * @typedef {Object} ItemListPanelOptions
  * @property {number} thumbnailSize サムネイルのCSS上の大きさ（正方形の一辺、px）
  * @property {() => void} onScroll 一覧がスクロールされたときに呼ばれる
- * @property {(id: string, event: MouseEvent, isEditingRow: boolean, isOnStateIcon: boolean) => void} onRowPress 行の上で`mousedown`されるたびに行のid・`MouseEvent`・その行が名前の編集中か・押したのが目か鍵のアイコンの上かで呼ばれる（名前の欄の中・修飾キー付き・左以外のボタンでも呼ぶ。`preventDefault()`しない）
+ * @property {(id: string, event: MouseEvent, isEditingRow: boolean, isOnStateIcon: boolean) => void} onRowPress 行の上で`mousedown`されるたびに行のid・`MouseEvent`・その行が名前の編集中か・押したのが目か鍵のアイコンの上かで呼ばれる（名前の欄の中・修飾キー付き・左以外のボタンでも呼ぶ。`preventDefault()`しない）。押下のたびに呼ぶのは、使う側が押下のたびにclick抑止の残りを消せるようにするため。フォルダの三角（`.item-row-toggle`）の上の押下でも呼ぶので、三角から押して動かせば行のドラッグになり、動かさずに離せば`onGroupToggle`で開閉する（始める側の仕組みは`ItemListRowDrag`の`press`）
  * @property {(id: string, icon: string, event: MouseEvent) => void} onStateIconClick 目・鍵のアイコンがクリックされたときに行のid・アイコンの種類（`data-state-icon`の値。`'visible'`／`'lock'`）・`MouseEvent`で呼ばれる（アイコンの上で押して離したときだけ。このとき`onRowClick`は呼ばれない）
  * @property {(id: string, event: MouseEvent) => void} onRowClick 行がクリックされたときに行のidと`MouseEvent`で呼ばれる（行の無い所のクリックでは呼ばれない）
- * @property {(id: string|null) => void} onRowHover カーソルが行の上を動いたときにその行のid、行の無い所・一覧の外へ出たときに`null`で呼ばれる
+ * @property {(id: string|null) => void} onRowHover カーソルが行の上を動いたときにその行のid、行の無い所・一覧の外へ出たときに`null`で呼ばれる（`mouseover`ではなく`mousemove`で通知する。キーでのモード切り替え・取り消し等でホバーが消えた後も、カーソルが動けば当て直されるため）
  * @property {(id: string, event: MouseEvent) => void} onNameEditRequest 名前の`<span>`がダブルクリックされたときに行のidと`MouseEvent`で呼ばれる
  * @property {(id: string, text: string) => void} onNameCommit 名前の欄が確定されたときに行のidと欄の文字列で呼ばれる
  * @property {(key: string, isComposing: boolean) => ('commit'|'cancel'|null)} resolveNameEditKey 名前の欄のキーを確定・取りやめ・無関係（`null`）に対応づける規則
@@ -100,9 +101,10 @@
 
 /**
  * 図形の一覧のパネルのUI部品。importを持たず、図形・VectorModel・InputTracker・HistoryManagerを参照しない。
+ * 操作モード・ロック中かどうか・選択の規則も知らない（受け取るのは`rows`の`selected`だけで、選択集合の写しを持たない）。
  *
  * ■ 行のドラッグの表示
- *   - `setDraggedRows`（行の`dragging`・一覧の`row-dragging`）・`showDropMark`（行の`drop-before`／`drop-after`／`drop-inside`とカスタムプロパティ`--drop-indent`）はクラスとプロパティだけを書く。線はCSSの疑似要素で描き、`.item-list`の子に要素を足さない。`drop-inside`は線を出さず、フォルダの行を目立たせる。
+ *   - `setDraggedRows`（行の`dragging`・一覧の`row-dragging`）・`showDropMark`（行の`drop-before`／`drop-after`／`drop-inside`とカスタムプロパティ`--drop-indent`）はクラスとプロパティだけを書く。線はCSSの疑似要素で描き、`.item-list`の子に行以外の要素を足さない（`render`・`getSelectedRowIds`・`getViewport`が子＝行を前提にしているため）。`drop-inside`は線を出さず、フォルダの行を目立たせる。
  *   - 描き込む先の線（`render`の`insertLine`）は行のクラス`insert-line-before`／`insert-line-after`とカスタムプロパティ`--insert-line-indent`で表す（行のドラッグ中はCSSが出さない）。
  *   - 控えに残ったidの行が`render`で除かれていても失敗しない（行が無ければ飛ばす）。
  *
@@ -115,6 +117,8 @@
  *   - 字下げはカスタムプロパティ`--row-indent`で行の左の余白に足す。弱い選択は`selected-in-group`、見えない行の印は`has-hidden-mark`のクラスで書く。
  *   - `render`は差分だけをDOMへ反映する（行の要素はidごとに持ち回る。同じidで種類が変わったときだけ作り直す）。
  *   - 名前の編集は行に`<input>`を足して行う（名前の`<span>`の直後。アイコンは右端のまま）。確定・取りやめの出口は`#finishNameEdit`の1つ。編集中の行の要素はDOMの中で動かさない。
+ *   - パネル・行に`tabindex`を付けず、`mousedown`を`preventDefault()`しない（数値の欄などのフォーカスが外れて確定するため）。
+ *   - スクロールする一覧の箱をクリックした後、ショートカットが受理されなかった矢印・`PageUp`・`PageDown`・`Home`・`End`は、ブラウザの既定で一覧がスクロールすることがある（選択が無いときなど）。
  */
 export class ItemListPanel {
     /** @type {HTMLElement|null} スクロールする一覧の要素（配線済みのときのみ） */
@@ -296,6 +300,9 @@ export class ItemListPanel {
 
     /**
      * 行を差分で反映する。無くなった行を除き、足りない行を作り（種類が変わった行は作り直し）、変わった名前・選択・印・字下げ・三角だけ書き、並びが違うときだけ並べ替える。
+     * 図形を変えない通知（ホバー等）ではDOMへの書き込みが0になる。
+     * 行の要素はidごとに持ち回り、作り直さない。ダブルクリック（2回のクリックの間に同期が走る）が成り立つ前提でもある。
+     * 編集中の名前の欄の`value`には触れない。
      * @param {ItemListRowView[]} rows 表示する行（先頭＝いちばん上）
      * @returns {void}
      */
@@ -433,7 +440,7 @@ export class ItemListPanel {
     }
 
     /**
-     * 表示中の選ばれた行（強い・弱いの両方）のidを上から返す。
+     * 表示中の選ばれた行（強い・弱いの両方）のidを上から返す。使う側（`ItemListWiring`の`sync`）が「選択が変わったか」を決める比較に使う。
      * @returns {string[]} `selected`か`selected-in-group`の行のid
      */
     getSelectedRowIds() {
@@ -570,6 +577,10 @@ export class ItemListPanel {
 
     /**
      * 行の名前を編集する欄を出し、全体を選んだ状態でフォーカスする。編集中なら先に確定する。行が無ければ何もしない。
+     * 欄は`<input type="text">`で、`spellcheck`・`autocomplete`は切り、`maxlength`は付けない（長さは規則`normalizeItemName`が整える）。
+     * `isTextInputElement`が真になるため、編集中はすべてのショートカット・スペースパンが働かない。
+     * `Enter`・`Esc`以外のキー（`Tab`を含む）は`resolveNameEditKey`が`null`を返して扱わない。`Tab`は既定のフォーカス移動で欄の`blur`になり確定するだけで、次の行の名前の編集へは移らない。
+     * 欄の`blur`で確定する（`onNameCommit`を呼ぶ）。
      * @param {string} id アイテム（図形またはフォルダ）のid
      * @param {string} name 欄に入れる今の名前
      * @returns {void}
@@ -589,7 +600,7 @@ export class ItemListPanel {
         input.addEventListener('keydown', (event) => {
             const action = this.#resolveNameEditKey(event.key, event.isComposing);
             if (action === null) return;
-            // 欄を消すとフォーカスがbodyへ移り、同じkeydownがdocumentへ届いた時点でテキスト入力中でなくなるため、伝播を止める
+            // 欄を消すとフォーカスがbodyへ移り、同じkeydownがdocumentへ届いた時点でテキスト入力中でなくなり、Escが選択の解除を起こしてしまうため、伝播を止める
             event.preventDefault();
             event.stopPropagation();
             this.#finishNameEdit(action === 'commit');
@@ -614,6 +625,7 @@ export class ItemListPanel {
 
     /**
      * 名前の編集の唯一の出口。控えを先に`null`にし（欄を除いたときのblurで二重に確定しない）、欄を除いて`<span>`を戻す。
+     * `blur`のハンドラ（`startNameEdit`の中）は控えが自分の欄でなければ何もしないので、取りやめの後に確定は起きない。
      * @param {boolean} shouldCommit 真なら欄の文字列で`onNameCommit`を呼ぶ
      * @returns {void}
      */

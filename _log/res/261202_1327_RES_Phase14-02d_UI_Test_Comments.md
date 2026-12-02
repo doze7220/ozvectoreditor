@@ -211,7 +211,7 @@
         *   直す経緯（要件3）：`js/wiring/ItemListRowDrag.js:186`（「続くclickは今までどおり」）。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク4: 図形の一覧のパネル（`ItemListPanel`）（27行。(3) の `A1-920` を含む）
+*   [x] タスク4: 図形の一覧のパネル（`ItemListPanel`）（27行。(3) の `A1-920` を含む）
     *   **対象ファイル** :
         *   `./js/palette/ItemListPanel.js` :（更新・コメントのみ。先頭の責務定義、`ItemListPanelOptions` の typedef（`onRowPress`・`onRowHover`）、`ItemListPanel` のクラス・`render`・`getSelectedRowIds`・`startNameEdit`・`cancelNameEdit`・`#finishNameEdit` の JSDoc）
         *   `./js/wiring/ItemListWiring.js` :（更新・コメントのみ。`A1-920` のダブルクリックの分だけ。名前の編集の開始の処理で `canStartNameEdit` に `hasModifier` を渡す箇所のコメント）
@@ -428,7 +428,36 @@
 
 ### タスク4: 図形の一覧のパネル（`ItemListPanel`）
 *   **作業内容** :
-    *   (タスク実行時に記入)
+    *   `js/palette/ItemListPanel.js`・`js/wiring/ItemListWiring.js` のコメントだけを変えた（`ItemListPanel` の先頭の責務定義・`ItemListPanelOptions` の `onRowPress`・`onRowHover`・クラスの JSDoc・`render`・`getSelectedRowIds`・`startNameEdit`（JSDoc と `keydown` の `//`）・`#finishNameEdit` の JSDoc、`ItemListWiring` の `#handleNameEditRequest` の `hasModifier` の直前に `//` を1行）。コードは変えていない。(b) の確かめ：`.js` のコマンドの出力は空、空行の `+`・`-` は無し、`git diff --name-only` は2ファイルだけ、`node --test` は 4457 件合格。
+    *   確かめた事実：`js/` と `index.html` に `contextmenu` の購読・一覧の幅を変える処理・検索・絞り込み・すべて折りたたむ/開くボタンは無い（幅は `--item-list-width` の固定値、`.item-list-footer` のボタンは `#item-list-add-group`・`#item-list-compound` の2つ）。`resolveNameEditKey`（`js/core/ItemListRules.js`）は `Enter`＝確定・`Esc`＝取りやめ以外（`Tab` を含む）と変換中で `null`。`maxlength` は `js/`・`index.html` に無い。`ItemListRowDrag.press` は先頭で `clearSuppressedClick()` を呼び、`suppressClick: 'whenMoved'` で始める。`mousedown` は `.item-row` の中なら三角の上でも `onRowPress` を呼ぶ。`render` は編集中の欄の `value` に触れない（名前の `<span>` の `textContent` だけ）。`ItemListWiring` の `sync` が `getSelectedRowIds()` を呼ぶ（計画時点の表は201行、実コードは210行）。`hasModifier` を渡す箇所は `#handleRowPress`（`canStartRowDrag`）と `#handleNameEditRequest`（`canStartNameEdit`）の2か所で、書いたのは後者だけ。
+    *   書いた先（表の行ごと）：
+        *   `13-554` → `js/palette/ItemListPanel.js` `getSelectedRowIds`（使う側は `ItemListWiring` の `sync`）
+        *   `13-588` → `js/palette/ItemListPanel.js` `ItemListPanel`（クラスの JSDoc ■行のドラッグの表示の「`.item-list` の子に要素を足さない」に理由を足した）
+        *   `A1-1105` → 書かなかった（理由：`13-588` と同じ事実。`13-588` に書いた（`js/palette/ItemListPanel.js` `ItemListPanel`））
+        *   `A3-4705` → 書かなかった（理由：`13-588` と同じ事実。`13-588` に書いた（`js/palette/ItemListPanel.js` `ItemListPanel`。`getViewport` も理由に挙げた））
+        *   `13-590` → `js/palette/ItemListPanel.js` `render`
+        *   `13-591` → `js/palette/ItemListPanel.js` `render`
+        *   `53-096` → 書かなかった（理由：`13-591` と同じ事実。`13-591` に書いた（`js/palette/ItemListPanel.js` `render`））
+        *   `A3-4548` → 書かなかった（理由：`13-591` と同じ事実。`13-591` に書いた（`js/palette/ItemListPanel.js` `render`））
+        *   `A3-4600` → `js/palette/ItemListPanel.js` `render`
+        *   `13-593` → `js/palette/ItemListPanel.js` `ItemListPanelOptions`（`onRowPress`。押下のたびに呼ぶ理由）
+        *   `53-104` → `js/palette/ItemListPanel.js` `ItemListPanelOptions`（`onRowPress`。三角の上の押下でも呼ぶこと、動かせば行のドラッグ・動かさずに離せば `onGroupToggle` で開閉すること。仕組みは `ItemListRowDrag` の `press` と参照だけ）
+        *   `56-022` → 書かなかった（理由：`53-104` と同じ事実。`53-104` に書いた（`js/palette/ItemListPanel.js` `ItemListPanelOptions` の `onRowPress`。仕組みは `A3-4666` に書いた `js/wiring/ItemListRowDrag.js` `press`））
+        *   `13-601` → `js/palette/ItemListPanel.js` `ItemListPanelOptions`（`onRowHover`。`mousemove` を使う理由）
+        *   `A3-4580` → 書かなかった（理由：`13-601` と同じ事実。`13-601` に書いた（`js/palette/ItemListPanel.js` `ItemListPanelOptions` の `onRowHover`。表の移し先はクラスの JSDoc だが、通知の定義の側に1回だけ書いた））
+        *   `13-604` → `js/palette/ItemListPanel.js` `startNameEdit`（`spellcheck`・`autocomplete` を切る・`maxlength` を付けない・長さは `normalizeItemName` が整える。`normalizeItemName` の中身は重ねていない）
+        *   `A1-920` → 欄の作り方：`js/palette/ItemListPanel.js` `startNameEdit`（`maxlength` を付けない・`Tab` は欄の `blur` で確定するだけで次の行の編集へ移らない）；ダブルクリック：`js/wiring/ItemListWiring.js` `#handleNameEditRequest`（`hasModifier` を渡す箇所の直前の `//`）
+        *   `13-605` → `js/palette/ItemListPanel.js` `startNameEdit`
+        *   `A3-4591` → 書かなかった（理由：`13-605` と同じ事実。`13-605` に書いた（`js/palette/ItemListPanel.js` `startNameEdit`））
+        *   `13-609` → `js/palette/ItemListPanel.js` `startNameEdit`（「`blur` で確定する（`onNameCommit` を呼ぶ）」の分だけ。`isDragging()`・ロック中を見ない理由は `53-098` に書いた（`js/wiring/ItemListWiring.js` `constructor`）ので重ねていない）
+        *   `A3-1045` → 書かなかった（理由：`53-098` と同じ事実。`53-098` に書いた（`js/wiring/ItemListWiring.js` `constructor`））
+        *   `13-611` → 書かなかった（理由：すでに書いてあった（`js/wiring/ItemListWiring.js` の `canvasLibrary` の変化を見る処理の「キャンバスを切り替えてもidが同じ図形があり得るため、編集中の名前は捨てる」）。`cancelNameEdit` の JSDoc の「確定せずに捨てる」はもとからある）
+        *   `13-613` → `js/palette/ItemListPanel.js` `ItemListPanel`（クラスの JSDoc の第1段落の次の行）
+        *   `33-019` → `js/palette/ItemListPanel.js` `startNameEdit`（`keydown` の処理の `//` に「`Esc` が選択の解除を起こしてしまうため」を足した）
+        *   `A1-919` → `js/palette/ItemListPanel.js` 先頭（先頭の責務定義に1行足した。3行に収まった）
+        *   `A3-4570` → `js/palette/ItemListPanel.js` `ItemListPanel`（クラスの JSDoc ■構成の末尾。`tabindex` を付けないこと・`mousedown` を `preventDefault()` しないこと）
+        *   `A3-4637` → `js/palette/ItemListPanel.js` `ItemListPanel`（クラスの JSDoc ■構成の末尾。ブラウザの既定でスクロールすることがある点。5章に確かめていない点を挙げた）
+        *   `A3-4709` → `js/palette/ItemListPanel.js` `#finishNameEdit`（JSDoc。`blur` のハンドラは控えが自分の欄でなければ何もしないので取りやめの後に確定は起きない）
 
 ### タスク5: メニューバー（`MenuBar`・`MenuBarWiring`）
 *   **作業内容** :
@@ -472,3 +501,7 @@
 * （タスク1）`01-066` の先頭への記述で、資料の「例外は2つ」を `#tool-select`・`#tool-vertex`（`ToolIconWiring`）と `#unit-snap-unit-toggle`（`UnitSnapGroup`）に直した。`index.html` の先頭のコメントは5行になり、「責務を3行以内」の義務（`.js` のみ）の対象外。目視確認を推奨：`index.html` を開いて表示が変わらないこと。
 * （タスク1）`01-168`・`A1-043` の後半は `CanvasPalette` にまだ書かれていない（タスク8で書く前提）。タスク8で書かない場合は `index.html` の `#canvas-list-panel` の直前へ戻す必要がある。
 * （タスク3で確かめた）`A3-4700` の「ドラッグ中の `Space` はカーソルの形だけが変わる」は `ItemListRowDrag` の外（`InputTracker` のキー・カーソル）が担う事実で、書かなかった（持ち主が確かめきれていないため）。`53-093` の置き場所の理由は先頭の責務定義でなくクラスの JSDoc に書いた。目視確認の推奨：`ItemListWiring` クラスの JSDoc の「`resize` は `devicePixelRatio` の変化も拾う」（資料の記述に従い、ブラウザの実測はしていない）。
+* （タスク4）`A3-4637`（スクロールする一覧の箱をクリックした後、矢印・`PageUp` などがブラウザの既定で一覧をスクロールすることがある）は、ブラウザの既定の動きで、コードだけでは確かめられない。資料の記述のとおり「ことがある」の形で `ItemListPanel` のクラスの JSDoc に書いた。実機での目視確認を推奨する（コンストラクタには `focus` で `blur()` する処理がある）。
+* （タスク4）`A3-4580` の書いた先：表の移し先はクラスの JSDoc だが、通知の定義（`ItemListPanelOptions` の `onRowHover`）に1回だけ書いた（`13-601` と同じ事実）。`33-019` は `startNameEdit` の `keydown` の `//` の既存の文に「`Esc` が選択の解除を起こしてしまうため」を足した。
+* （タスク4）`ItemListPanel` のコンストラクタの `mousedown` の `//` に「今のキャンバスと同じ」という比べる言い方が残っている（今回の対象の行・経緯の検索の語句に当たらないので変えていない）。
+* （タスク4）将来 `startNameEdit` に `Tab` の扱いを足すときは、`startNameEdit` の JSDoc の「`Tab` は `blur` で確定するだけ」と `resolveNameEditKey`（`js/core/ItemListRules.js`）の戻り値を合わせて直す。
