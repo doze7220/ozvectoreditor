@@ -158,7 +158,7 @@
         *   扱う行：`14-018`・`14-022`・`14-035`・`14-069`・`14-070`・`15-002`・`16-003`・`36-015`・`36-017`・`37-013`・`39-009`・`39-011`・`39-013`・`40-019`・`40-022`・`41-017`・`44-016`・`46-045`・`47-046`・`62-024`・`72-024`
         *   要件2の (a)〜(f)。
 
-*   [ ] タスク7: 2章 導入と、本体の1章・2章にあった概念（24行）
+*   [x] タスク7: 2章 導入と、本体の1章・2章にあった概念（24行）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（2章を書き足す）
     *   **作業内容** :
@@ -420,7 +420,31 @@
 
 ### タスク7: 2章 導入と、本体の1章・2章にあった概念
 *   **作業内容** :
-    *   (未実施)
+    *   2章の導入（雛形の2段落。「ドキュメントコメント」は「JSDoc」にした。1段落目の例の列は、2章に挙げた3行の概念に合わせて「作業データの版・スプライトデータ形式の版・画面の配置の値」にし、置き場が1つしか考えられないものの例は、持ち主のコメントを確かめた概念の「スクリーン座標とワールド座標の変換式、アフィン変換の式」にした）と、2章に3行（画面の配置の値／作業データの形式とその版／スプライトデータ形式の識別子とその版）を書いた。ほかの行は1行ずつ「どのファイルにも書けてしまいそうで、1か所に置かないと壊れるか」で判定し、迷うものは挙げず、持ち主のコメントの場所を確かめた。コードブロック2個（偶数）、見出しは題・副題・1〜3章で確認済み。
+    *   `A1-031` → 2章（画面の配置の値の行。持ち主 `index.html` の `<style>` 冒頭のコメントに「唯一の定義箇所」とある）
+    *   `A1-231` → 2章に挙げない（持ち主のコメントにある `js/core/ReferencePointRules.js`：ファイル先頭と `REFERENCE_POINT` の JSDoc。`index.html` の `data-reference-point` との二重定義と、そろえる指示がある）
+    *   `A1-180` → 2章に挙げない（持ち主のコメントにある `js/shapes/ShapeGeometry.js`：`applyAffineTransformToPoint` の JSDoc「変換の式の唯一の箇所」）。2章の導入の「置き場が1つしか考えられないものの例」に使った
+    *   `A1-1037` → 2章に挙げない（持ち主のコメントにある `js/core/GroupTreeRules.js`：`itemIdOf` の JSDoc「種類で分ける唯一の箇所」）
+    *   `A1-1048` → 2章に挙げない（持ち主のコメントにある `js/core/VectorModel.js`：ファイル先頭の責務・`#items` と `rearrangeItems` の JSDoc）
+    *   `A2-004` → 2章に挙げない（持ち主のコメントにある `js/core/VectorModel.js`：`updateShapeStyles` の JSDoc と、`js/edit/StylePanelRules.js`・`js/edit/ShapeStyleEditor.js` の JSDoc の「共通プロパティ…を読む」）
+    *   `A2-053` → 2章に挙げない（持ち主のコメントにある `js/core/VectorModel.js`：クラスの JSDoc「`#items` だけが状態。平らな図形の配列は毎回求める」と `getShapes` の JSDoc）
+    *   `A2-069` → 2章に挙げない（持ち主のコメントにある `js/core/ItemAttributeRules.js`：`resolveItems` の JSDoc）
+    *   `A2-079` → 2章に挙げない（持ち主のコメントにある `js/core/ItemStateRules.js`：ファイル先頭の責務と `listItemStates` の JSDoc）
+    *   `A2-081` → 2章に挙げない（持ち主のコメントにある `js/core/ItemStateRules.js`：`listItemStates` の JSDoc「ここだけで行う」）
+    *   `A2-088` → 2章に挙げない（持ち主のコメントにある `js/core/VectorModel.js`：`setItemStates` の JSDoc「唯一の公開操作」）
+    *   `A2-095` → 2章に挙げない（持ち主のコメントにある `js/core/VectorModel.js`：`rearrangeItems` の JSDoc）
+    *   `A2-104` → 2章に挙げない（持ち主のコメントにある `js/core/VectorModel.js`：連番カウンタ `#nextId` の JSDoc「`#issueId()` による採番（図形・フォルダ共通）」）
+    *   `A2-112` → 2章に挙げない（持ち主のコメントにある `js/core/CompoundPathRules.js`：`isCompoundGroup`・`setCompound` の JSDoc）
+    *   `A2-501` → 2章（作業データの形式とその版の行。持ち主 `js/io/DocumentSerializer.js` のファイル先頭と `CURRENT_DOCUMENT_VERSION` の JSDoc「現行版の唯一の定義箇所」）
+    *   `A2-562` → 2章（スプライトデータ形式の識別子とその版の行。持ち主 `js/io/SpriteSerializer.js` のファイル先頭「スプライトデータ形式（書き出し形式）の定義と判別（識別子・版）」。JS のテキストの形は `js/io/CodeExporter.js` のファイル先頭にあり、置き場が1つしか考えられないので挙げない）
+    *   `A2-626` → 2章（作業データの形式とその版の行と、スプライトデータ形式の識別子とその版の行。2つの版の関係は `SPRITE_FORMAT_VERSION` の JSDoc にある）
+    *   `A2-640` → 2章に挙げない（持ち主のコメントにある `js/io/FileContentReader.js`：`deserializeFromText` の JSDoc）
+    *   `A2-1001` → 2章に挙げない（持ち主のコメントにある `js/io/DocumentFileIO.js`：クラスの JSDoc「ファイル名の規則は本クラスが唯一の定義箇所」と `js/edit/CanvasFileOperations.js` の JSDoc）
+    *   `A2-1020` → 2章に挙げない（持ち主のコメントにある `js/core/ViewTransform.js`：クラスの JSDoc「変換式は本クラスにのみ実装し、他ファイルに重複させない」）。2章の導入の例に使った
+    *   `A2-1021` → 2章に挙げない（持ち主のコメントにある `js/core/VectorModel.js`：ファイル先頭の責務と `VectorModel` の JSDoc）
+    *   `A2-1067` → 2章に挙げない（持ち主のコメントにある `js/core/TransformInputSettings.js`：ファイル先頭の責務）
+    *   `A2-1075` → 2章に挙げない（持ち主のコメントにある `js/core/VectorModel.js`：クラスの JSDoc「描き込む先（`#insertTarget`）の唯一の持ち主」と、`js/core/InsertTargetRules.js` のファイル先頭）
+    *   `A2-1099` → 2章に挙げない（持ち主のコメントにある `js/core/VectorModel.js`：ファイル先頭の責務とクラスの JSDoc「新しく描く図形のスタイル（直前に使った値）も保持する」）
 
 ### タスク8: 2章 本体の3章にあった概念
 *   **作業内容** :
