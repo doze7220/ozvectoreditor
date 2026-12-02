@@ -44,6 +44,20 @@ import {
  *   - 図形種別の分岐・図形固有のプロパティ名・idの形式・操作モードの知識を持たない（読むのは共通プロパティ`id`のみ）。
  *   - `try/catch`を持たない。
  *
+ * 吸い付きと記録の時点: 吸い付きは座標（と結合の相手）を決めるだけで、それ自体は別の編集操作にならない。
+ *   記録の時点は吸い付きの有無で変わらず、頂点のドラッグは閾値超過の`beginEdit`から`InputTracker`の`#finishLeftDrag`の`commitEdit`まで、
+ *   線を引くのは終えるとき（`#reflectDrawnJoin`・`#commitDrawnShape`）、弧・矩形・円は`commitDraft`の前後（`InputTracker`）。
+ *
+ * 吸い付きを使う場面と持たないもの:
+ *   - 吸い付きを使うのは、図形作成モードの描き始め・2つ目の点・線を引いている途中、頂点のハンドルのドラッグだけ（`InputTracker`の呼び出し箇所）。
+ *   - 持たないもの: 結合する吸い付き（端点への吸い付き）の対象を広げること、選択（`V`）の本体のドラッグ・外枠のハンドルの拡大縮小・回転・矢印キー・位置の数値入力での吸い付き、
+ *     区間の上（線の途中）・図形の中心（円・弧の中心を除く）・外枠の角・グリッドの交点への吸い付き、吸い付く先を示す線（ガイド）の表示、
+ *     吸い付きのオン・オフの切り替え・吸い付く距離の設定、分割した直後の重なった端の点を結合させずに動かす特別な扱い、
+ *     描き始めが端点のときの、その線の頂点への吸い付くだけ（`findDrawnLinePointSnap`は描き始めの線の点を候補にしない）。
+ *   - 描いている間に元の線を含めた結合後の形を見せる仕組みを持たない（結合は終えるときの`#reflectDrawnJoin`で初めてモデルへ反映する）。
+ *   - 線を引く手順は、ドラッグによるフリーハンドの線・`Enter`や`Ctrl`＋クリックでの線の終了・線を引いている途中の「やり直し」で点を戻す仕組みを持たない
+ *     （点を戻すのは取り消しの`removeDrawnLinePoint`。やり直しは`InputTracker.abortOngoingOperation`が作成途中の線を捨てる）。
+ *
  * 前提（呼び出し側の責務）:
  *   - `commitDrawnLine`は作成途中の線があるときに呼ぶ。
  *   - 線を引く手順のメソッド（`findDrawnLineSnap`・`getDrawnLineLastPoint`・`clickDrawnLine`・`finishDrawnLine`・`removeDrawnLinePoint`）は、
@@ -169,7 +183,9 @@ export class EndpointSnapper {
      *   1. 作成途中の図形が無ければ`null`。
      *   2. `joinSnap = findDrawnLineSnap(startSnap, point)`。
      *   3. 除く図形＝`#toUsableSnap(startSnap)`が`null`・`undefined`でも始点への吸い付きでもない（描き始めが端点）なら`[その図形のid]`、それ以外は`[]`。
-     *      （描き始めが端点なら描き足しの結果はその線になるため、その線の点は吸い付くだけの候補にしない）
+     *      （描き始めが端点なら描き足しの結果はその線になるため、その線の点は吸い付くだけの候補にしない。候補にすると、描き始めの端点と自分の始点には吸い付かない結合する吸い付きの扱いと食い違う□を出してしまう）
+     *      描き始めが吸い付くだけ・吸い付き無しの線は新しい線で、作成途中の線は`getEditableShapes()`に入らないため、自分の打った点は吸い付くだけの候補にならない。
+     *      描き始めた位置の頂点には、カーソルがそこから吸い付く距離以内にある間□が出る（そこでクリックすると「最後の点と重なる」で終える・やめる。`clickDrawnLine`の3.）。
      *   4. `chooseSnapTarget(point, joinSnap, findVertexSnapTarget(model.getEditableShapes(), point, screenLengthToWorld(SNAP_TOLERANCE_SCREEN_PX), 除く図形))`。
      *
      * モデル・記録先を変えない。`InputTracker`が呼ぶ。
@@ -206,6 +222,9 @@ export class EndpointSnapper {
      *   1. `dragged`が`null`でなければ`joinSnap = findDragSnap(dragged, point)`、`null`なら`joinSnap = null`
      *      （動かす点が2つ以上・端点でない点では結合する吸い付きを照会しない）。
      *   2. `chooseSnapTarget(point, joinSnap, findVertexSnapTarget(model.getEditableShapes(), point, screenLengthToWorld(SNAP_TOLERANCE_SCREEN_PX), movingShapeIds))`。
+     *
+     * 吸い付くだけで2つの図形の点を重ねた後、その点を少しだけドラッグすると、重なっているもう一方の図形の点（距離0）に吸い付いたまま動かない
+     * （吸い付く距離より遠くへ動かすと離れる。両方が結合できる線の端点なら、離すと`joinDraggedEndpoint`で結合する。離したまま少し動かすには`Ctrl`で吸い付きを止める。`Ctrl`の判定は`InputTracker`）。
      *
      * モデル・記録先を変えない。`InputTracker`が呼ぶ。
      * @param {{shapeId: *, end: 'start'|'end'}|null} dragged 動かす点が1つで端点のハンドルのときの端点。それ以外はnull
@@ -274,7 +293,7 @@ export class EndpointSnapper {
      * `endSnap`に`DrawnStartSnap`（始点への吸い付き）を渡してはならない（`clickDrawnLine`が先に扱う）。
      *
      * 処理順:
-     *   1. 両方`null`なら何も呼ばず`false`（`screenLengthToWorld`も呼ばない。呼び出し側が従来の確定を行う）。
+     *   1. 両方`null`なら何も呼ばず`false`（`screenLengthToWorld`も呼ばない。呼び出し側が吸い付きの無い通常の確定登録（`commitDraft`）を行う）。
      *   2. `#reflectDrawnJoin(作成途中の図形, startSnap, endSnap)`で次の3.〜6.を行う（`finishDrawnLine`と共有）。
      *   3. `planDrawnLineJoin`で計画を作る（許容距離は`screenLengthToWorld(JOIN_TOLERANCE_SCREEN_PX)`）。作成途中の図形が無ければ計画なし。
      *   4. `model.cancelDraft()`で作成途中の線（直線・曲線のツールの線）を捨てる。
@@ -390,6 +409,13 @@ export class EndpointSnapper {
      *   3. 付いてくる線の先が最後の点と重なる（許容距離は`screenLengthToWorld(JOIN_TOLERANCE_SCREEN_PX)`）なら、`finishDrawnLine(startSnap)`（開いたまま終える）で`false`。
      *   4. `endSnap`が`null`でなく始点への吸い付きでもなければ、`commitDrawnLine(startSnap, endSnap)`（つながって終える）で`false`。
      *   5. それ以外（始点への吸い付きでも閉じられないときを含む）は`model.replaceDraft(addDrawnPoint(作成途中の図形))`（点を打つ。記録先に触れない）で`true`。
+     *
+     * 吸い付くだけ（□）の`endSnap`は`#toUsableSnap`で`null`と同じになるため、2.（始点で閉じる）・4.（端点につながる）に当たらず、3.（最後の点と重なる）を先に見て、5.で点を打つ
+     * （付いてくる線の先は直前の`mousemove`で吸い付いた頂点の座標へ動かしてあるため、その位置に点が打たれる）。
+     * □の位置で終えるには、同じ位置でもう一度クリックする（3.）・`Esc`・ツールの切り替え（`finishDrawnLine`で開いたまま終える）。
+     * 注意:
+     *   - 3.が4.より先のため、`Ctrl`で吸い付きを止めて端点の上に点を打った直後に、`Ctrl`を離して少し動かしその点でクリックすると、つながらず開いたまま終わる。
+     *   - 終えて`false`を返した後は入力が待機状態へ戻るため、閉じる・つながるの1回目で終わった後のダブルクリックの2回目は、新しい線の描き始めになる。
      *
      * @param {import('../shapes/PathJoinRules.js').EndpointRef|import('../shapes/VertexSnapRules.js').VertexSnap|null} startSnap 描き始めの点が吸い付いた端点（吸い付くだけ・変えられなくなった図形の端点は`null`と同じ扱い）
      * @param {import('../shapes/EndpointSnapRules.js').SnapTarget|import('../shapes/EndpointSnapRules.js').DrawnStartSnap|import('../shapes/VertexSnapRules.js').VertexSnap|null} endSnap 直前の照会結果（吸い付くだけ・変えられなくなった図形の端点は`null`と同じ扱い。`DrawnStartSnap`は始点への吸い付き）
@@ -515,6 +541,8 @@ export class EndpointSnapper {
      *   2. `model.cancelDraft()`で作成途中の線を捨てる。
      *   3. 計画が`null`なら終わる（`beginEdit`/`commitEdit`を呼ばない）。
      *   4. `editRecorder.beginEdit()` → `model.replaceShape(..., { keepId, removeIds, select: false })` → `editRecorder.commitEdit()`。
+     *
+     * `replaceShape`の戻り値は見ない（計画が有効なら`null`にならないため）。
      *
      * @param {Object|null|undefined} drawn 結合できる線（作成途中の図形、または`finishDrawnLine`が組み立てた終えた線）
      * @param {import('../shapes/PathJoinRules.js').EndpointRef|null} startSnap 描き始めの点が吸い付いた端点

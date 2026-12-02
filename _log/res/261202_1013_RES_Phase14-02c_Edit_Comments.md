@@ -161,7 +161,7 @@
         *   直す経緯（要件3）：`StylePanelRules.js` の計画時点 4 行（先頭の責務定義「識別子の「Panel」は表示の部品一般を指す名前として残す（実体はオプションバー）」→「識別子の「Panel」は表示の部品一般を指す（実体はオプションバー）」）。`14-768` を書き足すのと同じ書き直しで行い、先頭の責務定義を3行以内に収める。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク4: 吸い付き・続けて引く線・結合（`EndpointSnapper`・`PathJoiner`）（14行）
+*   [x] タスク4: 吸い付き・続けて引く線・結合（`EndpointSnapper`・`PathJoiner`）（14行）
     *   **対象ファイル** :
         *   `./js/edit/EndpointSnapper.js` :（更新・コメントのみ。`EndpointSnapper` のクラス・`findDrawnLinePointSnap`・`findVertexDragSnap`・`findDragSnap`・`clickDrawnLine`・`#reflectDrawnJoin` の JSDoc）
         *   `./js/edit/PathJoiner.js` :（更新・コメントのみ。`canJoin`・`join` の JSDoc）
@@ -343,7 +343,25 @@
 
 ### タスク4: 吸い付き・続けて引く線・結合（`EndpointSnapper`・`PathJoiner`）
 *   **作業内容** :
-    *   (未記入)
+    *   (a) 14行の元の資料の該当行を読み、`InputTracker`（`#snapAssist` の呼び出し箇所が描き始め・2つ目の点・線を引いている途中・頂点のハンドルのドラッグだけであること、`beginEdit`／`commitEdit` の位置、`clickDrawnLine` が `false` のとき待機状態へ戻ること、`removeLastLinePoint`）、`main.js`（`performUndo` から `removeLastLinePoint`、`performRedo` が `abortOngoingOperation` を呼ぶこと、`performJoin`）、`MenuBarWiring`（`canJoin` をメニューの状態を集めるときに呼ぶ）、`EndpointSnapRules.findDrawnLineSnapTarget`（`startSnap` の端点と始点を候補にしないこと）、`js/` 全体の `Grep`（`Enter` で線を終える処理が無いこと、吸い付きのガイド・オン/オフの設定が無いこと）で事実を確かめて書いた。
+    *   (b) 差分は `js/edit/EndpointSnapper.js`・`js/edit/PathJoiner.js` のコメントだけ。確認コマンドの出力は空。空行の `+`・`-` の行は無い。行末コメントの書き換えは無い。`git diff --name-only` は上の2ファイルのみ（RES は作業ツリー上の別更新）。`node --test` は 4457 件すべて合格。
+    *   (d) 触れた JSDoc の `@param`・`@returns` は変えていない（欠けは無い）。
+    *   経緯：`js/edit/EndpointSnapper.js` `commitDrawnLine` の処理順1.「呼び出し側が従来の確定を行う」→「呼び出し側が吸い付きの無い通常の確定登録（`commitDraft`）を行う」に直した（`InputTracker` が `commitDrawnLine` の `false` のとき `beginEdit`→`commitDraft`→`commitEdit` で確定することで確かめた）。
+    *   `` `14-582` → `js/edit/EndpointSnapper.js` `#reflectDrawnJoin` ``
+    *   `` `A1-866` → `js/edit/EndpointSnapper.js` `EndpointSnapper`（「吸い付きを使う場面と持たないもの」の節。結合は終えるときに初めてモデルへ反映する） ``
+    *   `` `A1-907` → 書かなかった（理由：`A3-3302` と同じ事実。`A3-3302` に書いた（`js/edit/EndpointSnapper.js` `EndpointSnapper`）） ``
+    *   `` `A1-939` → `js/edit/EndpointSnapper.js` `EndpointSnapper`（同じ節。`InputTracker` の `#snapAssist` の呼び出しが描き始め・2つ目の点・線を引いている途中・頂点のハンドルのドラッグだけで、ガイド・オン/オフ・距離の設定が `js/` に無いことを確かめた） ``
+    *   `` `A3-534` → `js/edit/EndpointSnapper.js` `EndpointSnapper`（「吸い付きと記録の時点」の節。記録の時点の詳細は `InputTracker` の `beginEdit`／`commitEdit` の呼び出しにあるため、`InputTracker` のコメントと重ならない書き方に留めた） ``
+    *   `` `A3-1579` → `js/edit/EndpointSnapper.js` `findDrawnLinePointSnap` ``
+    *   `` `A3-1596` → `js/edit/EndpointSnapper.js` `findDrawnLinePointSnap` ``
+    *   `` `A3-1598` → `js/edit/EndpointSnapper.js` `findVertexDragSnap` ``
+    *   `` `A3-3260` → `js/edit/EndpointSnapper.js` `clickDrawnLine` ``
+    *   `` `A3-3292` → `js/edit/EndpointSnapper.js` `clickDrawnLine` ``
+    *   `` `A3-3293` → `js/edit/EndpointSnapper.js` `clickDrawnLine` ``
+    *   `` `A3-3302` → `js/edit/EndpointSnapper.js` `EndpointSnapper`（同じ節。やり直しで点を戻さないことは、`performRedo` が `abortOngoingOperation` で作成途中の線を捨てることで確かめた） ``
+    *   `` `A3-1135` → `js/edit/PathJoiner.js` `join` ``
+    *   `` `A3-1138` → `js/edit/PathJoiner.js` `canJoin` ``
+    *   メモ：クリックの判定の順は、資料の番号（1.〜4.）と今のJSDocの番号（1.〜5.）がずれているため、今の番号（2.が閉じる・3.が最後の点と重なる・4.が端点につながる・5.が点を打つ）で書いた（資料の「2.が3.より先」は今の「3.が4.より先」）。`A3-1596` の「そこでクリックすると最後の点と重なる」は今の `clickDrawnLine` の3. で書いた。`A3-534` の記録の時点（弧・矩形・円の `commitDraft` の前後など）は `InputTracker` のコメントに書いてあるため、`EndpointSnapper` には記録の時点が吸い付きの有無で変わらないことと所在だけを書いた。
 
 ### タスク5: パスの点の編集（`PathCornerEditor`・`PathVertexEditor`・`PathSplitEditor`）
 *   **作業内容** :
@@ -378,3 +396,4 @@
 * 計画の数：対象の行 143（抽出 141＋REQ指定 2）。タスク1〜8 に 22・19・22・14・9・22・27・8 行を割り当てた（計143。漏れ・重複なし）。
 * タスク1：資料・要旨と実コードの食い違いは無かった。`ClipboardController` クラスの JSDoc に「複合パス」「複製を本クラスに置く理由」「呼び出し元」の節を足した（今後 `main.js` の呼び出し元を変えるときはこの節を揃える）。目視確認の推奨箇所：`SnapshotAdapter.restore` の JSDoc（括弧の入れ子が長くなった）。
 * タスク3：資料・要旨と実コードの食い違いは無かった。`ShapeStyleEditor` のクラスの JSDoc 38行付近の「Panel」の文は、監査の指摘で消し、`StylePanelRules` 先頭を見る参照だけにした（直した）。目視確認の推奨箇所：`StyleEyedropper` のクラスの JSDoc（節が増えた）。「キー・ボタンの割り当てだけの事実」（V・H・P・数字キーなど）は `applyMode` を通る操作として書き、担う `main.js`・`KeyboardShortcuts` への申し送りは無し。
+* タスク4：資料・要旨と実コードの食い違いは無かった。目視確認の推奨箇所：`EndpointSnapper` のクラスの JSDoc（節が2つ増えた）と `clickDrawnLine` の JSDoc の「注意」。

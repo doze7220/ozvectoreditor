@@ -56,6 +56,8 @@ export class PathJoiner {
     /**
      * 現在の選択（のうち変えられる図形）の結合の計画を、表示倍率で換算した許容距離で作れるか。
      * `join()`と同じ`planJoin`の入口（頂点3つ以上の開いたパス・弧の1本、結合できる線2本のとき真。両端が重なってまとめると頂点が2つになるパス・小さな弧は偽）。
+     * 求めるのは呼ばれた時点の表示倍率なので、`J`の結果と一致する（`MenuBarWiring`がメニューを開くとき・「結合」を押したときに呼び、開いている間はズームできない）。
+     * 両端の距離が画面上の許容距離をまたぐ形（頂点3つの開いたパス・小さな弧）では、ズームだけで真偽が変わる。
      * モデル・履歴を変えない。
      * @returns {boolean} 計画を作れる（`join()`が結合する）なら`true`
      */
@@ -74,6 +76,8 @@ export class PathJoiner {
      *   2. `planJoin`で計画を作る（許容距離は`screenLengthToWorld(JOIN_TOLERANCE_SCREEN_PX)`）。`null`なら何も呼ばず`false`。
      *   3. `editRecorder.beginEdit()` → `model.replaceShape(...)` → `editRecorder.commitEdit()`。
      *   4. `replaceShape`の戻り値が`null`でなければ`true`。
+     *
+     * `beginEdit`と`commitEdit`の1対で1件の編集操作になり、取り消し1回・やり直し1回で往復する。
      *
      * @returns {boolean} 結合したか（結合できない選択ではfalse）
      */
