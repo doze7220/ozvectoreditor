@@ -17,6 +17,7 @@ import { withoutCollapsed, listCollapsedIds, restoreCollapsed } from '../core/Gr
 /**
  * 履歴のスナップショットの取得（capture）と適用（restore）を行うクラス。
  * main.jsが生成し、`capture`/`restore`をHistoryManagerへ注入する。
+ * 選択モード以外でも動く（選択集合を復元するかどうかだけが、注入された`shouldRestoreSelection()`の戻り値で決まる）。
  *
  * 依存の制約:
  *   - importはDocumentSerializerと、状態を持たない規則GroupCollapseRulesのみ。VectorModelはインスタンスを注入で受け取る。
@@ -60,6 +61,7 @@ export class SnapshotAdapter {
      * `collapsed`を含まないため、履歴の比較・まとめの鍵の結果は折りたたみで変わらない）と、その時点の選択集合（図形idの配列）、
      * 選んでいるフォルダのid、閉じているフォルダのid（`collapsedGroupIds`）からなる。`serialize`は各図形の`toJSON()`で新しいオブジェクトを作り、
      * `getSelectedIds()`・`getSelectedGroupIds()`は新しい配列を返すため、図形インスタンス・Modelの内部状態とは共有しない。
+     * フォルダの`compound`（複合パス）は作業データに入るため、履歴の比較・記録の対象になる（`withoutCollapsed`は`collapsed`だけを外す）。
      * @returns {Snapshot} スナップショット
      */
     capture() {
@@ -76,7 +78,9 @@ export class SnapshotAdapter {
      * 作業データをデシリアライズし、全体の読み込み失敗またはスキップが1件以上あれば`console.warn`して
      * キャンバスを変更せず`false`を返す（一部の図形だけが戻る中途半端な状態を避けるため）。
      * 成功時は入れ子の並び（`result.items`。折りたたみは`restoreCollapsed`で決め直す：今あるフォルダは今の折りたたみを保ち、無いフォルダは記録時の閉じていたかに従う）を入れ替え（図形・フォルダのidは保持される。選択集合・ホバー・作成中の図形・選択矩形はクリアされる）、
-     * 描き込む先は今の値を規則に通して残す（`keepInsertTarget: true`。続く`setSelection`で1つ以上選ばれれば選んでいるまとまりの一番上のもので決まる。保存はしない）。
+     * 描き込む先は今の値を規則に通して残す（`keepInsertTarget: true`。続く`setSelection`で1つ以上選ばれれば選んでいるまとまりの一番上のもので決まり、選択が空なら今の値を引き継ぐ規則（元の場所のたどり）で決まる。保存はしない。
+     * 取り消し・やり直しで描き込む先を無しにしないため、切り取り → 貼り付け・描いた図形の取り消し → 描き直しでは、フォルダの中でも一番下でも元の場所になる）。
+     * 頂点の選択はスナップショットに含まれず、取り消し・やり直しの後は頂点の選択が外れて図形の選択だけが戻る。
      * `shouldRestoreSelection()`が真のときのみ記録時点の選択集合とフォルダの選択を復元する（存在しないidは`setSelection`が無視・不変条件で落とす。
      * 偽のときは選択集合は空のまま）。復元は`keepsCollapsed: true`で行い、折りたたみを開かない。`selectedGroupIds`・`collapsedGroupIds`が無いスナップショットは空として扱う。
      * 進行中の入力操作の中断は本メソッドでは行わない（呼び出し側の責務）。

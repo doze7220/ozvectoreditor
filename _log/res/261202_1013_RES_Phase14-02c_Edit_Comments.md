@@ -120,7 +120,7 @@
 (a) 扱う表の行ごとに、元の資料の該当する行を読み、移し先のコメントと対象の処理（中身と呼び出し元）を読んで、書く事実をコードで確かめてから書く（要件1・2）。(b) 差分がコメントだけであることを2章のコマンドで確かめ、`node --test` が全件合格することを確かめる（要件4）。(c) RESの詳細作業内容に、表の行ごとの書いた先を2章の形で漏れなく書く（要件5）。(d) コード修正完了後、JSDocコメントの記載漏れがないことを確認する（触れた関数・型の JSDoc に `@param`・`@returns` の欠けが無いこと）。(e) タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させ、タスクを [x] にする。
 各行の書式：`番号`（元の資料の行・表の移し先）。元の資料は `14-*` が `_doc/arch/14_edit.md`、`A*-*` が `PROJECT_ARCHITECTURE.md`。
 
-*   [ ] タスク1: クリップボード・挿入・スナップショット（`ClipboardController`・`ShapeInserter`・`SnapshotAdapter`）（22行）
+*   [x] タスク1: クリップボード・挿入・スナップショット（`ClipboardController`・`ShapeInserter`・`SnapshotAdapter`）（22行）
     *   **対象ファイル** :
         *   `./js/edit/ClipboardController.js` :（更新・コメントのみ。`ClipboardController` のクラス・`copy`・`cut`・`duplicate`・`duplicateInPlaceWithinEdit`・`#resolvePastePlace` の JSDoc）
         *   `./js/edit/ShapeInserter.js` :（更新・コメントのみ。`ShapeInserter` のクラス・`#insertsAtTarget`・`insertDocument` の JSDoc）
@@ -256,7 +256,33 @@
 
 ### タスク1: クリップボード・挿入・スナップショット（`ClipboardController`・`ShapeInserter`・`SnapshotAdapter`）
 *   **作業内容** :
-    *   (未記入)
+    *   (a) 22行すべてについて、元の資料の該当行を読み、`main.js`（`KeyboardShortcuts` のコールバック・`performPaste`・`duplicateSelection` の注入・`insertsAtTarget: true`）、`MenuBarWiring`、`CanvasFileOperations.importFile`（`insertDocument` の呼び出し）、`VectorModel.replaceAllShapes`、`InsertTargetRules` の番号の並び、テスト（`ClipboardController.items.test.js` が末尾へ入る値を確かめる・`CompoundPath.flow.test.js` が複合パスの copy→paste を確かめる）で事実を確かめて書いた。`14-010` は `main.js` の `duplicate` コールバックが `ensureSelectMode` を呼ばないことを確かめた。
+    *   (b) 差分は3ファイルのコメントだけ。確認コマンドの出力は空。空行の `+`・`-` の行は無い。行末コメントの書き換えは無い。`git diff --name-only` は `js/edit/ClipboardController.js`・`ShapeInserter.js`・`SnapshotAdapter.js` のみ（RES は作業ツリー上の別更新）。`node --test` は 4457 件すべて合格。
+    *   (d) 触れた JSDoc は `@param`・`@returns` を変えていない（欠けは無い）。
+    *   経緯：`js/edit/ShapeInserter.js` クラスの JSDoc「インポート（Phase 03-05）」→「インポート（`CanvasFileOperations.importFile`）」に直した。
+    *   `` `14-010` → `js/edit/ClipboardController.js` `duplicate` ``
+    *   `` `14-1009` → `js/edit/ClipboardController.js` `ClipboardController` ``
+    *   `` `14-1014` → `js/edit/ClipboardController.js` `copy` ``
+    *   `` `14-1017` → `js/edit/ClipboardController.js` `duplicateInPlaceWithinEdit` ``
+    *   `` `14-1023` → `js/edit/ClipboardController.js` `ClipboardController` ``
+    *   `` `14-1026` → `js/edit/ClipboardController.js` `#resolvePastePlace` ``
+    *   `` `14-1033` → `js/edit/ClipboardController.js` `cut` ``
+    *   `` `64-017` → `js/edit/ClipboardController.js` `cut` ``
+    *   `` `A3-103` → `js/edit/ClipboardController.js` `cut` ``
+    *   `` `A3-617` → `js/edit/ClipboardController.js` `ClipboardController` ``
+    *   `` `A3-622` → `js/edit/ClipboardController.js` `copy` ``
+    *   `` `A3-630` → 書かなかった（理由：`14-1026` と同じ事実。`14-1026` に書いた（`js/edit/ClipboardController.js` `#resolvePastePlace`。持ち替えの例も含めて書いた）） ``
+    *   `` `A3-648` → 書かなかった（理由：`64-017` と同じ事実。`64-017` に書いた（`js/edit/ClipboardController.js` `cut`）） ``
+    *   `` `A3-649` → 書かなかった（理由：`14-1017` と同じ事実。`14-1017` に書いた（`js/edit/ClipboardController.js` `duplicateInPlaceWithinEdit`）） ``
+    *   `` `A3-651` → `js/edit/ClipboardController.js` `duplicate` ``
+    *   `` `A3-5073` → `js/edit/ClipboardController.js` `duplicateInPlaceWithinEdit`（`Alt`＋ドラッグの複製は自分のコピーを変えないことを、コードで確かめて書いた。`Ctrl`+`D` の分は `A3-651` と同じ事実で `duplicate` に書いた） ``
+    *   `` `14-246` → `js/edit/ShapeInserter.js` `#insertsAtTarget`（表の移し先：`ShapeInserter` の `#insertsAtTarget` の JSDoc） ``
+    *   `` `15-107` → `js/edit/ShapeInserter.js` `insertDocument` ``
+    *   `` `14-262` → `js/edit/SnapshotAdapter.js` `SnapshotAdapter` ``
+    *   `` `14-1052` → `js/edit/SnapshotAdapter.js` `restore` ``
+    *   `` `15-105` → `js/edit/SnapshotAdapter.js` `capture` ``
+    *   `` `A3-576` → `js/edit/SnapshotAdapter.js` `restore` ``
+    *   メモ：`14-1014` は `copy` に書き、`duplicate` は「複製も同じ」の一言で `copy` に任せた。`14-1052` の「規則3・4」は番号が `InsertTargetRules.js` の先頭コメントにあるが、他ファイルの番号は使わず「今の値を引き継ぐ規則（元の場所のたどり）」と名前で書いた。`A3-579` は表で `消す:重なる`（`A3-576` と同じ）のため扱わない。
 
 ### タスク2: キャンバス一覧・ファイル操作（`CanvasLibrary`・`CanvasFileOperations`）
 *   **作業内容** :
@@ -301,3 +327,4 @@
 * 経緯の判断：「既存の」（今あるほかの箇所の働きを指す）・「旧版のマイグレーション」（データの版）・「まだ確定していない保存」などは経緯に当たらないとして直さない（2章 要件3）。直すのは `ShapeInserter.js:29`・`StylePanelRules.js:4`（監査で追加）・`EndpointSnapper.js:277`・`TransformInputRules.js:116` の4か所。
 * 表では `保留` で今回扱わない行：`14-729`・`14-751`・`A1-1257`・`A3-5064`（REQ の決定）。`14-1151` は対象の行だが `14-729`・`14-751` と同じ性質の文なので、タスク7で短く添えるだけにする。
 * 計画の数：対象の行 143（抽出 141＋REQ指定 2）。タスク1〜8 に 22・19・22・14・9・22・27・8 行を割り当てた（計143。漏れ・重複なし）。
+* タスク1：資料・要旨と実コードの食い違いは無かった。`ClipboardController` クラスの JSDoc に「複合パス」「複製を本クラスに置く理由」「呼び出し元」の節を足した（今後 `main.js` の呼び出し元を変えるときはこの節を揃える）。目視確認の推奨箇所：`SnapshotAdapter.restore` の JSDoc（括弧の入れ子が長くなった）。

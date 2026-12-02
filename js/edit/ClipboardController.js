@@ -51,6 +51,18 @@ const PASTE_OFFSET_STEP = 20;
  *   - coreからimportするのは状態を持たない規則の関数だけ（GroupTreeRulesのpickItems・listGroupIds、GroupSelectionRulesのresolveSelectedUnitIds、
  *     InsertTargetRulesのresolvePastePlace・resolveDuplicatePlace、RemovalRulesのresolveRemoval）。modelはgetItems・isSelected・getSelectedGroupIds・getInsertTargetだけを使う。
  *   - 貼り付け・複製はまとまりとして（asUnits）、入る場所（place）を指定してShapeInserterへ渡す。
+ *
+ * 複合パス:
+ *   - 複合パスのフォルダごと写すと、compound: trueを保ったまま新しいidで入る（中のフォルダ・内側の値・空・1つも保つ）。
+ *   - 中の図形だけを写すと普通の図形として入り、入る場所が複合パスの中ならその中で複合パスの一部になる。
+ *
+ * 複製を本クラスに置く理由: 複製はコピーと同じまとまりの選び方（#pickSelection）を使う。
+ *   別のクラスに分けると#pickSelectionを二重に実装することになるため、複製の手順は本クラスが担う。
+ *
+ * 呼び出し元:
+ *   - main.jsのKeyboardShortcutsのコールバック（copy・cut・paste・duplicate。pasteInPlaceはperformPaste経由）。
+ *   - InputTrackerへmain.jsが注入する補助duplicateSelection（duplicateInPlaceWithinEdit）。
+ *   - wiring/MenuBarWiring（canCopy・canCut・isEmptyの照会）。
  */
 export class ClipboardController {
     /**
@@ -155,6 +167,8 @@ export class ClipboardController {
      * 選んでいるまとまりが空なら何もせずfalseを返す（クリップボードの内容・段数を変えない）。
      * 記録した場合は段数を1にリセットする（コピー直後の貼り付けは1段ずれる）。
      * 図形一式・選択集合・履歴は変化させない（編集操作として記録しない）。
+     * 選んでいるまとまり全部を写し、隠れている・ロックされているものも写せる（写したものも表示・ロックの値のまま。duplicateも同じ）。
+     * 空のフォルダだけを選んでいるときも選んでいるまとまりがあるため、空のフォルダが写る（コピー・切り取り・貼り付けができる）。
      * 何もしなかった場合にfalseを返すのは、呼び出し側がpreventDefault()せず、ページ上で選択した文字の
      * ブラウザ標準のコピーを妨げないため。
      * @returns {boolean} 図形を記録したらtrue
@@ -175,6 +189,9 @@ export class ClipboardController {
      * 写すのは選んでいるまとまりのうち消えるもの（変えられるもの。隠れている・ロックされているものは写さず、元に残る）だけ。
      * 選んでいるまとまりが空・何も消えない（変えられるものが無い）なら何もせずfalseを返す（クリップボードの内容・段数・履歴を変えない）。
      * 先に消えるものを作業データへ変換して手元に保持し、注入されたdeleteSelection()を呼ぶ。
+     * 削除後は選択集合が空になり写すものを求められないため、変換は削除の前に行う（この順序を入れ替えない）。
+     * 空のフォルダだけを選んでいるときも、そのフォルダが変えられれば写して消える。
+     * 自分のコピーは、写したcopiesの中のフォルダ（元に残ったフォルダと同じidを含む）で見分ける。
      * 削除が受理された場合のみクリップボードをその内容で置き換え、段数を0にリセットしてtrueを返す
      * （切り取り直後の貼り付けは元の位置）。非受理ならクリップボードを変えずにfalseを返す。
      * 削除は既存の唯一の削除経路（deleteSelection）を通るため、結果（選択集合が空になる）・履歴への記録
@@ -225,9 +242,10 @@ export class ClipboardController {
      * 選んでいるまとまりの新しい複製を、クリップボードを経由せずフォルダの形のまま1段（PASTE_OFFSET_STEP）右下へずらして、
      * まとまりの一番上のもののすぐ上へ追加する（複製）。
      * 選んでいるまとまりが空なら何もせずfalseを返す。追加したものだけが選択されるため、続けて複製すると階段状に並ぶ。
-     * クリップボードの内容・段数・自分のコピーは変えない。
+     * クリップボードの内容・段数・自分のコピーは変えない。複製で作ったフォルダは自分のコピーに数えない（選んで貼り付けると、その中に入る）。
      * 追加・id採番・選択・1件の編集操作としての記録はShapeInserter.insertDocumentが行う。
      * 前提: 選択モードであること・ドラッグ中でないことは呼び出し側の責務（本クラスは操作モードを知らない）。
+     * Ctrl+Dの呼び出し（main.jsのKeyboardShortcutsのduplicateコールバック）はensureSelectModeを通らず操作モードを見ないため、頂点の選択モードでも選択集合が空でなければ実行され図形を追加する。
      * @returns {boolean} 1件以上複製したらtrue
      */
     duplicate() {
@@ -266,7 +284,9 @@ export class ClipboardController {
      * 選んでいるまとまりのうち変えられるもの（隠れている・ロックされているものは写さない）の新しい複製を、クリップボードを経由せずに同じ位置へフォルダの形のまま新しいidで、
      * 写したまとまりの一番上のもののすぐ上へ追加し、複製だけを選択する（Alt+ドラッグの複製の手順。入る場所は写したまとまりのidだけで求める）。
      * 選んでいるまとまりが空・変えられるものが無いなら何もせずfalseを返す。
-     * クリップボードの内容・段数は変えない。
+     * クリップボードの内容・段数・自分のコピーは変えない（作ったフォルダは自分のコピーに数えない。選んで貼り付けると、その中に入る）。
+     * 入る場所を写したまとまりのidだけで求めるのは、変えられないまとまりがロックしたフォルダの中にあるとき、
+     * 複製がその中へ入って動かせなくなるのを防ぐため（写すまとまりの上のフォルダはすべて変えられるので、複製は必ず変えられる）。
      * 履歴へは記録しない（ShapeInserter.insertDocumentWithinEditを使う）。呼び出し側が開いている編集操作
      * （ドラッグの編集操作。main.jsがInputTrackerへ注入して閾値超過時のbeginEditの後に呼ばせる）の中で呼ぶ前提で、
      * 開いている編集操作の外で呼ぶと記録されない。
@@ -334,6 +354,8 @@ export class ClipboardController {
 
     /**
      * 貼り付けの入る場所を求める（描き込む先。自分のコピーのフォルダの中ならそのフォルダのすぐ上）。
+     * 判定は「描き込む先がそのフォルダの中（inside）か」で行い、貼り付けの時点でフォルダが選ばれているかは見ない
+     * （フォルダをコピーして描くツールへ持ち替えて貼り付けると選択は外れているが、描き込む先はフォルダの中のままで、このときも中ではなくすぐ上に入る）。
      * @returns {import('../core/ItemPlaceRules.js').ItemPlace|null} 入る場所（無ければnull）
      */
     #resolvePastePlace() {

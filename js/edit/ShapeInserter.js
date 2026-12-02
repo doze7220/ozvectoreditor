@@ -26,7 +26,7 @@ import { DocumentSerializer } from '../io/DocumentSerializer.js';
 
 /**
  * 作業データ形式のオブジェクトの図形を、現在のキャンバスへ新しいidで追加する1件の編集操作を行うクラス。
- * 貼り付け・複製（ClipboardController）と、インポート（Phase 03-05）の共通処理として用いる。
+ * 貼り付け・複製（ClipboardController）と、インポート（CanvasFileOperations.importFile）の共通処理として用いる。
  * insertDocumentは1件の編集操作として記録し、insertDocumentWithinEditは呼び出し側が開いている編集操作の中で記録せずに追加する。
  *
  * 依存の制約:
@@ -58,6 +58,8 @@ export class ShapeInserter {
     /**
      * 真なら描き込む先（行の上・フォルダの中・一番下。無ければ末尾）、または呼び出し側が指定した入る場所へ追加する。
      * 偽なら常にいちばん外側の末尾（最前面）へ追加する（指定された入る場所も使わない）。
+     * 既定が偽なのは、ClipboardControllerのテストが「下の図形を選んで貼り付け・複製すると末尾に入る」値を確かめているため。
+     * 真で生成するのはmain.jsだけ。
      * @type {boolean}
      */
     #insertsAtTarget;
@@ -94,6 +96,8 @@ export class ShapeInserter {
      * 独立性: 呼び出しのたびにdeserializeで新しい図形インスタンスを生成するため、追加した図形は元の図形・documentData・
      * 他の呼び出しで追加した図形と状態を共有しない。同じdocumentDataから何回追加しても毎回別のid（VectorModelが採番）になる。
      * documentDataは書き換えない。
+     *
+     * 複合パス: フォルダのcompoundの値も保って追加する（コピー・貼り付け・複製・インポートとも）。
      *
      * スキップの扱い: 一部の図形が読み込めずスキップされた場合も、復元できた図形だけを追加する
      * （スキップはDocumentSerializerがconsole.warn済み。戻り値のskippedで呼び出し側へ伝える）。
