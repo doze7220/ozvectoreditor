@@ -639,7 +639,7 @@ if __name__ == '__main__':
     * 【すでに分かっている直しの候補】の6のうち `test/` の分（`test/edit/CanvasFileOperations.items.test.js`・`test/edit/CanvasFileOperations.test.js`・`test/io/FileContentReader.elements.test.js`（2か所）・`test/io/FileContentReader.test.js`・`test/io/SpriteSerializer.items.test.js`（「今までのJS」「本作業の前の値」））が今も残るかを確かめ、今の行番号を書く。`test/check/SpriteCheckInspector.test.js` の `makeSpriteDataWithSource` の `@returns` と処理のずれを確かめ、どうずれているかを書く。
     * 【すでに分かっている直しの候補】の4：リポジトリのルートで `git ls-files "*.js" | while read f; do echo "== $f"; head -3 "$f"; done` を実行し、先頭3行に責務の JSDoc（`/**` で始まり責務を述べる記述）が無いファイルを列挙する。`asset/sprite/` の2本（`CodeExporter` の固定のヘッダコメントで「責務:」の語を含まない）は資料3章の約束により責務の記載漏れとして扱わない。使った判定の式（例：先頭行が `/**` で始まるか）と、該当の件数を書く。
 
-* [ ] タスク34: 取りこぼしの確認（固定タスク。タスク1〜33の後に行う）
+* [x] タスク34: 取りこぼしの確認（固定タスク。タスク1〜33の後に行う）
   * **対象ファイル**:
     * 本RESの4章 :（監査）
     * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task1_ids.md`〜`task29_ids.md` :（照合の対象の番号の正）
@@ -1097,12 +1097,12 @@ if __name__ == '__main__':
 * **調査内容**:
   * 一覧56個（要件1 24・要件2 32）をすべて判定した。書いた先は `PROJECT_ARCHITECTURE.md` の3章「自動テスト」の項（85〜93行）を開いて確かめた。
   * 実コードとの照合（`git grep`・`git ls-files`・`node --test`）：
-    * `git ls-files test | grep -v '\.test\.js$'` → 0件（テスト以外の `.js` は無い）。`grep -E '(test\.js|test-*|*_test\.js|*-test\.js)'` に当たる名前 → 0件。`package.json` → 無い。
+    * 実行：`git ls-files test | grep -v '\.test\.js$'` → 0件（テスト以外の `.js` は無い）。`grep -E '(test\.js|test-*|*_test\.js|*-test\.js)'` に当たる名前 → 0件。`package.json` → 無い。
     * `git grep -nE "^import .* from '..'" -- test` から `node:test`・`node:assert/strict`・相対パス以外を除く → `test/io/CodeExporter.assembly.test.js:6-9`（`node:fs`・`node:os`・`node:path`・`node:url`）の1ファイルだけ。
-    * `git grep -lE "globalThis|\bwindow\b" -- test` → 6ファイル。代入（`globalThis.X =`・`globalThis[..] =`・`window.X =`・`Object.defineProperty(globalThis`）の件数を取ると、`KeyboardShortcuts.group/keydown/menu`・`MenuItemRules`・`CanvasPalette` の5ファイルだけ。残り1つの `test/io/CodeExporter.test.js:507,513` は文字列と読み取りの比較で代入ではない。資料の5ファイルと一致。
-    * `git grep -nE "console\.warn *=[^=]" -- test` → `test/core/TransformInputSettings.test.js:17,21`・`test/core/VectorModel.addPlace.test.js:215,220`・`test/core/VectorModel.replaceShapesKeepingIds.test.js:47,53` の3ファイル。資料90行の例外の3ファイルと一致。
+    * 実行：`git grep -lE "globalThis|\bwindow\b" -- test` → 6ファイル。代入（`globalThis.X =`・`globalThis[..] =`・`window.X =`・`Object.defineProperty(globalThis`）の件数を取ると、`KeyboardShortcuts.group/keydown/menu`・`MenuItemRules`・`CanvasPalette` の5ファイルだけ。残り1つの `test/io/CodeExporter.test.js:507,513` は文字列と読み取りの比較で代入ではない。資料の5ファイルと一致。
+    * 実行：`git grep -nE "console\.warn *=[^=]" -- test` → `test/core/TransformInputSettings.test.js:17,21`・`test/core/VectorModel.addPlace.test.js:215,220`・`test/core/VectorModel.replaceShapesKeepingIds.test.js:47,53` の3ファイル。資料90行の例外の3ファイルと一致。
     * `git ls-files test` は184ファイル。`test/` の下のフォルダは `check`・`core`・`edit`・`io`・`palette`・`shapes`。資料34行の「中はjs/の構成に合わせる」と合う。
-    * `node --test` → tests 4457・fail 0。
+    * 実行：`node --test` → tests 4457・fail 0。
     * 「テストを置かない」側：`test/` に `InputTracker`・`CanvasManager`・`js/wiring/` の各ファイル・`main.js`・`ItemListPanel`・`SpriteCheckPage`・`SpriteCheckCanvas`・`OptionBarSplitGroup`・`MenuBar`・`SidePanelColumn` のテストが無いことを `git ls-files test | grep -iE` で確認。
   * 探し方で使った式（`A3-4118` の不足の確認・`16-016` の確認、5式）：`git grep -n "テストプレイ" -- js index.html PROJECT_ARCHITECTURE.md test`（js 3件・資料1件）／`git grep -nE "回転.*(確かめ|テストプレイ|node --test)|(確かめ|テストプレイ).*回転|ピッカー.*(回転|開いたまま)|傾いた外枠" -- js index.html`（4件。いずれも `A3-4118` の事実を述べる文ではない）／`git grep -n "プロセス" -- test`（0件）／`git grep -n "別のプロセス\|ファイルごと" PROJECT_ARCHITECTURE.md`（86行のみ）／`git grep -n "確かめ" PROJECT_ARCHITECTURE.md`（86・92行など）。
 * **事実（実コードの記述）**:
@@ -1681,7 +1681,7 @@ if __name__ == '__main__':
   * `A3-1092` → OK（`replaceAllShapes`:987-988）
   * `A3-1716` → OK（`replaceAllShapes`:997）
   * `A3-3536` → OK（`replaceAllShapes`:996）
-  * `A3-3591`（要件2。相手 `A3-3536`）→ OK（`replaceAllShapes`:996「取り消し/やり直しの後は頂点の選択が外れ」。消した行の要旨はこの一部だけで、欠ける部分は無い）
+  * `A3-3591` → OK（要件2。相手 `A3-3536`）（`replaceAllShapes`:996「取り消し/やり直しの後は頂点の選択が外れ」。消した行の要旨はこの一部だけで、欠ける部分は無い）
   * `A3-4706` → OK（`replaceAllShapes`:1001-1002）
   * `A3-5057` → OK（`addShapesWithNewIds`:1075）
   * `A3-5077` → OK（`addShapesWithNewIds`:1076-1077）
@@ -2147,25 +2147,25 @@ if __name__ == '__main__':
   * `12-201` → OK（`PathJoinRules.js:637` `drawnSegmentKind`：足す区間の種類は作成途中の線が持つため `InputTracker`・`EndpointSnapper` へツールの種別を渡さない）
   * `A1-864` → OK（場所違い）（`buildJoinedPath` の `PathJoinRules.js:331` は「まとめた端点の側の引っ張る点の扱いは `assembleOpenPath` に書く」と指すだけ。「動かさない」の事実は `PathJoinRules.js:367` `assembleOpenPath`・`:576`）
   * `A1-865` → OK（`PathJoinRules.js:442` `canCloseByMergingEnds`：頂点2つの閉じた形（曲線1本と直線1本の半月形・曲線2本のレンズ形を頂点2つで作ること）は作らない）
-  * `A1-933`（要件2。相手 `A1-865`）→ OK（`PathJoinRules.js:442` `canCloseByMergingEnds`：半月形・レンズ形を頂点2つで作ることは作らない、と書かれている。消した行の要旨と同じ）
+  * `A1-933` → OK（要件2。相手 `A1-865`）（`PathJoinRules.js:442` `canCloseByMergingEnds`：半月形・レンズ形を頂点2つで作ることは作らない、と書かれている。消した行の要旨と同じ）
   * `A1-874` → OK（`PathJoinRules.js:156` `arcChainSourceOf`：求める点は結合の計算の中だけの値で、弧の頂点の選択（弧は頂点のハンドルを持たない）にも弧の角度の変更にも使わない）
   * `A2-071` → OK（`PathJoinRules.js:694` `buildFinishedDrawnLine`：点2つで開いたまま終えた線は足す区間の種類によらず `Line`、3つ以上で `Path`。名前が「直線 n」「パス n」になる）
   * `A2-163` → OK（書かない理由が成り立つ）（理由：`12-151` と同じ事実で `assembleOpenPath` に書いた。`PathJoinRules.js:367` に「除いた B の端点の側の引っ張る点は動かさない（…`tolerance` 以内で離れていた場合だけ、その差の分 B の区間の端が動いて…）」とあり、`A2-163` の要旨と同じ。`buildJoinedPathAt`（`:397-409`）は `assembleOpenPath` を呼ぶだけで重ねていない）
   * `A3-1171` → OK（`PathJoinRules.js:330` `buildJoinedPath`：両端の端点の組がどちらも重なる2本は、頂点3つで始点と終点が重なる開いたパスになる（もう一方の組はまとめない））
   * `A3-1174` → 不足（書かれていない部分：Bが今の曲線であること・2章 pathへの参照。`PathJoinRules.js:367` `assembleOpenPath` は「Bの区間が曲がり方を持つ区間で2つの端点が `tolerance` 以内で離れていた場合だけ端の近くの形が変わる。完全に重なっていれば元のまま」まで書くが、「今の曲線」の名指しも、結合後に頂点を動かしたときのふるまいを示す「2章 path」への参照も無い）
-  * `A3-1190`（要件2。相手 `A3-1174`）→ 不足（書かれていない部分：「今の曲線でも同じ」。`PathJoinRules.js:367` `assembleOpenPath` は「曲がり方を持つ区間」としか書かず、今の曲線に当たることは名指ししていない）
+  * `A3-1190` → 不足（要件2。相手 `A3-1174`）（書かれていない部分：「今の曲線でも同じ」。`PathJoinRules.js:367` `assembleOpenPath` は「曲がり方を持つ区間」としか書かず、今の曲線に当たることは名指ししていない）
   * `A3-1187` → OK（`PathJoinRules.js:295` `buildClosedPath`：半月形は、弧1本と直線1本を結合（頂点4つで始点と終点が重なる開いたパス）した後にもう一度閉じても得られる（頂点3つの閉じたパス。塗れる））
   * `A3-1188` → OK（`PathJoinRules.js:578` `planDrawnLineJoin`：途中に点を打たずに同じ弧のもう一方の端で終えると `planCloseOf` が `buildClosedPath(弧, tolerance, 描いた区間の種類)` で弧を閉じる（足す区間はツールの種類。id を保つ）。途中に点を1つ以上打てば `planCloseWithPoints`）
   * `A3-1227` → OK（`PathJoinRules.js:576` `planDrawnLineJoin`：確定した瞬間につなぎ目の近くの形が少し変わるのは許容し、描いている間に元の線を含めた形を見せる仕組みは設けない。記録のとおり表の移し先の `buildJoinedPath` ではなく `planDrawnLineJoin` に書いてあり、`buildJoinedPath` は `:331` で `assembleOpenPath` を指す）
   * `A3-1524` → OK（`PathJoinRules.js:759` `planEndpointDragJoin`：弧の自分の端点どうしでも閉じたパスの計画を返すが、弧は頂点のハンドルを持たず `resolveEndpointHandle` が `null` を返すため実際の操作では起きない）
   * `A3-3202` → OK（`PathJoinRules.js:695` `buildFinishedDrawnLine`：閉じて終えるとき足す区間が曲線の区間なら1周がひとつの連なりで始点のところもなめらかになり、始点へ吸い付いている間の形と閉じた後の形は始点付近で少し変わる）
   * `A3-3230` → OK（`PathJoinRules.js:617-618` `buildLineOrPath`：使うのは `edit/EndpointSnapper` だけで `PathJoinRules` はすでに import 済み、`ShapeFactory` へ入口を足すと `edit/` から `core/ShapeFactory` への import の例外が増えるか `VectorModel` が点の並びを読む。同じファイルで閉じたパスの頂点数の下限・結合できる線の判定・描き足しの組み立てを共有し二重定義を避ける。`:617` に `ShapeFactory` の入口にしないとも）
-  * `A3-3289`（要件2。相手 `A3-3230`）→ OK（`PathJoinRules.js:616` `buildLineOrPath`「直線とパスの作り分けの唯一の箇所」と `:617-618` の置き場所の理由。消した行の要旨「作り分けの置き場所は `PathJoinRules`」はこの関数が `PathJoinRules` にある事実と合わせて足りる）
+  * `A3-3289` → OK（要件2。相手 `A3-3230`）（`PathJoinRules.js:616` `buildLineOrPath`「直線とパスの作り分けの唯一の箇所」と `:617-618` の置き場所の理由。消した行の要旨「作り分けの置き場所は `PathJoinRules`」はこの関数が `PathJoinRules` にある事実と合わせて足りる）
   * `A3-3279` → OK（`PathJoinRules.js:649` `buildDrawnDraft`：作成途中の線は角の点を持たない（`Path` へ `corners` を渡さない）。終えた線が既存の線とつながる・閉じるときの角の点は `chainOf` が決める（端の点はなめらかな点））
   * `A3-3296` → OK（`PathJoinRules.js:729` `isOnLastDrawnPoint`：許容距離は画面上の px なので、打った点の間隔が狭いまま縮小すると、点を打つつもりのクリックが「最後の点と重なる」と判定されて終えることがある）
   * `12-336` → OK（`PathSegmentKindRules.js:4`：表示倍率・`VectorModel`・履歴・DOM・操作モード・id の形式・ハンドル名の形式を知らない）
   * `12-339` → OK（場所違い）（`PathSegmentKindRules.js:138` `buildCurvedPath`：形の決め方の式（`ShapeGeometry`）・角の状態の判定（`resolveCornerState`）・`corners` の読み方（`readCornerFlags`）・区間の指定（`segmentSpecsOf`）は写さず、それぞれに任せる。要旨の4つ目「直線は直線の区間1つ（`segmentKindsOf`）を写さず任せる」は `segmentKindsOf` の持ち主側 `js/shapes/PathJoinRules.js:97-98`「規則の唯一の定義箇所」「使う側は…`PathSegmentKindRules`」、`segmentSpecsOf` の `:109`「規則は `segmentKindsOf` に任せて写さない」に書かれている。`changedSegmentIndexes`（`PathSegmentKindRules.js:105`）の側には書かれていない（6章））
-  * `12-341`（要件2。相手 `12-339`）→ OK（`PathSegmentKindRules.js:138` `buildCurvedPath`：角の状態の判定（`resolveCornerState`）は写さず任せる、と名指しされている）
+  * `12-341` → OK（要件2。相手 `12-339`）（`PathSegmentKindRules.js:138` `buildCurvedPath`：角の状態の判定（`resolveCornerState`）は写さず任せる、と名指しされている）
   * `12-340` → OK（`PathSegmentKindRules.js:99` `changedSegmentIndexes`：区間の種類を足すときはここと `buildCurvedPath`・`buildStraightenedPath` を直す）
   * `A1-860` → OK（`PathSegmentKindRules.js:224-226` `planSegmentKindSwitch`：今の曲線の「曲線に」は何も変えない。今の曲線をパスにするには結合する。`:20` の `TO_CURVE` にも）
   * `A1-877` → 不足（書かれていない部分：「曲線の方向のハンドル（引っ張る点の表示を含む）が無い」こと。`PathSegmentKindRules.js:227` `planSegmentKindSwitch` は入力が選んだ点だけで、区間を直接指す入力・引っ張る点を動かす入力・引きながらの直線と曲線の切り替えを持たない、までで、ハンドル・引っ張る点の表示には触れない。`js/shapes/Path.js:149` は「引っ張る点は頂点ではない（ハンドルにならない）」まで。記録 `03` の「ソースのコメントにある」は区間をクリックして選ぶ・引きながらの切り替え・ドラッグでの操作には当たるが、ハンドルの表示の無さを言う文は無い）
@@ -2550,11 +2550,73 @@ if __name__ == '__main__':
 
 ### タスク34: 取りこぼしの確認
 * **調査内容**:
-  * （使ったスクリプトの全文）
+  * 照合の対象の 1,395 個（`task1_ids.md`〜`task29_ids.md` の表の行の番号）が、4章のタスク1〜29の欄に判定付きで1回ずつ出ているかを、次のスクリプトで確かめた（`python -I chk34.py`。リポジトリには置いていない）。判定の行は、4章の `### タスクn` の欄の中で `` `番号` → `` で始まる行（行頭の空白と `*` は問わない）として読み、判定の語は矢印の直後を、長い語から順に【判定の基準】の語（`OK`・`OK（場所違い）`・`OK（書かない理由が成り立つ）`・`不足`・`欠落`・`経緯`・`相違`と、それぞれの `記録なし・` 付き）に前方一致させ、語の後ろが空か `（`・空白で続くことを確かめた。
+  * 1回目の実行で見つかった誤りを直し、2回目の実行（下の結果）で漏れ・重複・書き方の誤りが0になった。
+
+```python
+import re, collections, sys
+D='D:/ozlab/ozvectoreditor/_log/res/'
+RES=D+'261202_1951_RES_Survey_Phase14-04_Table_Check.md'
+F=D+'261202_1951_RES_Survey_Phase14-04_Table_Check/'
+exp={}  # id -> task
+for n in range(1,30):
+    for l in open(F+f'task{n}_ids.md',encoding='utf-8'):
+        m=re.match(r'\| `([^`]+)` \| (要件[12]) \|',l)
+        if m:
+            if m.group(1) in exp: print('dup in ids',m.group(1))
+            exp[m.group(1)]=n
+print('対象',len(exp))
+allowed=['OK','OK（場所違い）','OK（書かない理由が成り立つ）','不足','欠落','経緯','相違']
+allowed+= ['記録なし・'+a for a in allowed]
+lines=open(RES,encoding='utf-8').read().split('\n')
+start=None
+for i,l in enumerate(lines):
+    if l.startswith('## 4.'): start=i
+    if l.startswith('## 5.'): end=i
+cur=None; found=collections.defaultdict(list); bad=[]
+for l in lines[start:end]:
+    m=re.match(r'### タスク(\d+):',l)
+    if m: cur=int(m.group(1)); continue
+    if cur is None or cur>29: continue
+    m=re.match(r'^[\s*]*`([^`]+)` → (.*)$',l)
+    if m:
+        i,rest=m.groups()
+        found[i].append((cur,rest))
+        # judgment word
+        w=None
+        for a in sorted(allowed,key=len,reverse=True):
+            if rest.startswith(a): w=a;break
+        if w is None: bad.append((cur,i,'語不明',rest[:50])); continue
+        after=rest[len(w):]
+        if after and not after.startswith('（') and not after[0] in ' 　':
+            bad.append((cur,i,'語の後ろ',rest[:60]))
+        # OK followed by （ is explanation; but if 'OK' followed by （場所違い etc. handled by longest
+missing=[i for i in exp if i not in found]
+dups=[i for i,v in found.items() if len(v)>1]
+wrongtask=[(i,v[0][0],exp[i]) for i,v in found.items() if i in exp and any(t!=exp[i] for t,_ in v)]
+extra=[(i,v) for i,v in found.items() if i not in exp]
+print('判定のある番号',len([i for i in found if i in exp]))
+print('漏れ',len(missing),missing[:50])
+print('重複',len(dups),[(i,[t for t,_ in found[i]]) for i in dups][:30])
+print('別タスク',len(wrongtask),wrongtask[:30])
+print('対象外',len(extra),[(i,[t for t,_ in v]) for i,v in extra][:30])
+print('書き方誤り',len(bad)); 
+for b in bad[:60]: print(b)
+c=collections.Counter()
+for i,v in found.items():
+    for t,r in v:
+        for a in sorted(allowed,key=len,reverse=True):
+            if r.startswith(a): c[a]+=1;break
+print({k.encode("unicode_escape").decode():v for k,v in c.items()})
+```
 * **事実（実コードの記述）**:
-  * （結果の数：対象・判定のある番号・漏れ・重複・書き方の誤り・直した数）
+  * 2回目の結果：対象 1,395・判定のある番号 1,395・漏れ 0・重複 0・別のタスクの欄に出ている番号 0・一覧にない番号の判定の行 0・書き方の誤り 0。判定の内訳：`OK` 1,135・`OK（書かない理由が成り立つ）` 77・`OK（場所違い）` 41・`不足` 136・`欠落` 0・`経緯` 2・`相違` 4・`記録なし` 0（合計 1,395）。
+  * 1回目の結果と直し（直した行数 9）：
+    * 漏れ5（`A3-3591`（タスク14）・`A1-933`・`A3-1190`・`A3-3289`・`12-341`（タスク24））：判定の行が `` `番号`（要件2。相手 `…`）→ 判定 `` の形で、矢印が番号の直後に無かった。5行とも `` `番号` → 判定（要件2。相手 `…`）… `` の形に直した（判定の語と内容は変えていない）。
+    * 一覧にない番号の判定の行4（タスク6の調査内容の `` `git ls-files test | grep …` → 0件 `` など、コマンドを `` ` `` で囲んで行頭に置いた行）：番号の判定の行と読まれるので、行頭に「実行：」を足して読まれないようにした（4行。内容は変えていない）。
+  * 補足：3章のタスク9・タスク22の項にある `` `A1-843`（要件1）は、… ``・`` `01-184`（要件1）は、… `` の行は、矢印が無く4章の外なので判定の行ではない（これらの番号の判定は、4章のタスク9・タスク22の欄にある）。
 * **推測・所見**:
-  * （なければ「特になし」）
+  * 特になし。
 
 ### タスク35: 直しの一覧
 * **調査内容**:
