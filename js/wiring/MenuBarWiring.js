@@ -1,6 +1,7 @@
 /**
  * 責務：メニューバーの配線と開閉の状態（開いているメニュー）の保持を担う。
  * 開閉・項目の押せる/押せないの判定は`core/`の規則へ、DOMは`palette/MenuBar`へ、項目の処理は注入された関数へ委ねる。
+ * ほかの`wiring/`はimportせず、そのインスタンスも受けない（`main.js`だけが使う）。
  */
 import { MenuBar } from '../palette/MenuBar.js';
 import {
@@ -36,11 +37,23 @@ import { ShapeOrderOperation } from '../edit/ShapeOrderRules.js';
 /**
  * メニューバーの配線。生成時に`MenuBar`を作って初期表示を描き、押下・ホバーを規則に通して開閉の状態へ反映する。
  *
+ * ■ 置き場所
+ * - 購読（`canvasFileOperations.onChange`）・DOMの取得（UI部品`MenuBar`の生成）・規則の結果の受け渡しと開閉の状態の
+ *   保持を持つため、`core/`の規則にも、importを持たない`palette/`にも置けない。`main.js`は判定を持たないので
+ *   そこにも置かず、配線だけを持つ`wiring/`に置く。
+ *
+ * ■ 知らないこと
+ * - 判定・計算（開閉は`core/MenuBarRules`、項目の定義・押せる/押せない・✓は`core/MenuItemRules`）・DOM
+ *   （`palette/MenuBar`）・項目を押したときの処理の中身（注入の関数）・キーの対応表（`KeyboardShortcuts`）・
+ *   図形・履歴の中身。
+ *
  * ■ 状態
- * - 持つのは開いているメニューのid（閉じていれば`null`）だけ。保存しない・履歴（取り消し/やり直し）に入れない。
+ * - 持つのは開いているメニューのid（閉じていれば`null`）だけ。保存しない。作業データ・`VectorModel`・
+ *   `HistoryManager`・`DisplayState`・ブラウザの保存先に入れず、取り消し/やり直しの対象外。
  *
  * ■ 項目の状態
- * - メニューを開くとき・項目を押したとき・開いている間の`canvasFileOperations.onChange`で、各部品の照会を集めて
+ * - 項目の押せる/押せない（結合の`PathJoiner.canJoin()`を含む）・✓は購読で同期しない。各部品の照会は、
+ *   メニューを開くとき・項目を押したとき・開いている間の`canvasFileOperations.onChange`で集めて
  *   `resolveMenuItemStates`で求める（集めるだけで判定はしない）。
  *
  * ■ 公開
@@ -83,6 +96,7 @@ export class MenuBarWiring {
         });
         this.#menuBar.render({ openMenuId: null, itemStates: null });
         // 読み込みの完了・ファイルの読み取りの終わりでファイルの項目が変わるため、開いている間だけ描き直す
+        // （ほかの項目は開いている間に変わらない前提：Esc以外のキーと覆いで編集が止まるため）
         options.canvasFileOperations.onChange(() => {
             if (this.#openMenuId !== null) {
                 this.#render();

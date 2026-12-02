@@ -1,6 +1,7 @@
 /**
  * 責務：メニューバー（メニューの名前・プルダウン・項目・覆い）のDOMの生成と、開閉・項目の状態の表示、
  * 押下・ホバーのコールバックへの通知を担う自己完結UI部品。開閉の判断と項目の処理は注入されたコールバックへ委譲する。
+ * メニューは生成時に1回だけ作り、上端の2行（メニューバーの行・オプションバーの行）の中身の入れ替えは持たない。
  */
 
 /**
@@ -54,18 +55,32 @@ const CHECK_MARK = '✓';
  * - `hostElement`（`header#toolbar`）の中の`#menu-bar`へ、メニューごとに`div.menu`（名前の`button.menu-name`と
  *   プルダウンの`div.menu-dropdown`）を作る。項目は`button.menu-item`（✓の`span.menu-item-check`・名前の
  *   `span.menu-item-label`・キーの`span.menu-item-key`）、区切りは`div.menu-separator`。
- * - `#menu-backdrop`（覆い）は`hostElement`の中にあるものを使う。メニューの名前・項目に`aria-pressed`・
- *   `aria-checked`は付けない（フォーカス中の`Space`のパンを保つため）。
+ * - `#menu-backdrop`（覆い）は`hostElement`の中にあるものを使う。メニューの名前・項目に`aria-checked`は付けない。
+ *   `aria-pressed`も付けない（付けると`FocusKeyYieldRules`の`isToggleButtonElement`が真になり、フォーカス中の
+ *   `Space`がパンにならなくなるため）。
  *
  * ■ 操作
  * - 名前の`click`・`mouseenter`、項目の`click`は`blur()`のうえ（`click`のみ）対応するコールバックへ通知する。
+ *   `blur()`するのは、押したボタンにフォーカスが残って`Tab`・`Space`を奪わないため。
  * - 覆いの`mousedown`は常に外の押下。`#menu-bar`の`mousedown`は、開いている間だけ（直近の`render`の
  *   `openMenuId`の控えで判断）、名前・プルダウンの外なら外の押下として扱う。どちらも`preventDefault()`する。
+ * - 覆いはキャンバスより手前で`mousedown`を受けてメニューを閉じるだけなので、`Space`を押していてもパンは始まらない。
+ *   右ボタンの`mousedown`でも閉じ（ボタンの種類は見ない）、そのあとにブラウザの右クリックのメニューが出ることがある。
+ * - 覆いはホイールを購読せず、`Ctrl`+ホイールも抑止しない。覆いの上のホイールは何もせず（キャンバスに届かないので
+ *   拡大縮小は起きない）、`Ctrl`+ホイールはブラウザの拡大縮小が働く。
+ * - `Alt`でメニューを開くこと・矢印キーでの項目の移動・右クリックのメニューは持たない（キー・`contextmenu`を購読しない）。
  *
  * ■ 表示
  * - `render`で開いているメニューのプルダウン・名前の`active`・覆い・`hostElement`の`is-menu-open`・項目の
  *   `disabled`と✓を切り替える。開閉の状態は持たない（直近の表示に使った値の控えのみ）。
- * - 位置・寸法は`index.html`のCSSで決め、本クラスは書かない。
+ * - ✓は`itemStates`の`checked`に従って描くだけで、どの項目に付くかは`core/MenuItemRules`が決める。
+ * - 位置・寸法は`index.html`のCSSで決め、本クラスは書かない。プルダウンが画面の右端・下端からはみ出るときの折り返しは
+ *   無い（メニューはメニューバーの左端に並び、項目の数が少ない前提）。
+ *
+ * ■ 知らないこと
+ * - 開閉の規則は`core/MenuBarRules`、項目の定義・押せる/押せない・✓の判定は`core/MenuItemRules`、開いている
+ *   メニューの状態の持ち主は`wiring/MenuBarWiring`。`VectorModel`・図形データ・選択状態・`InputTracker`・
+ *   `HistoryManager`も知らない。
  */
 export class MenuBar {
     /** @type {HTMLElement|null} ホスト要素（`header#toolbar`） */

@@ -222,7 +222,7 @@
         *   同じ事実の組（2章）：`13-588`・`A1-1105`・`A3-4705`、`13-591`・`53-096`・`A3-4548`、`13-601`・`A3-4580`、`13-605`・`A3-4591`、`13-604`・`A1-920`（`maxlength` の分）、`13-609`・`A3-1045`（→ `53-098`。タスク3で書いた）、`53-104`・`56-022`（仕組みは → `A3-4666`。タスク3で書いた。パネル側の事実だけを足す）。`13-611`（キャンバスの切り替えで呼ぶ理由）は呼び出し側の `js/wiring/ItemListWiring.js` の計画時点173行のコメント「キャンバスを切り替えてもidが同じ図形があり得るため、編集中の名前は捨てる」にすでにあるので、`cancelNameEdit` には重ねない見当（足りない分だけ）。`A1-919`・`A1-1105`（表の移し先は先頭）は、先頭の3行に収まらなければクラスの JSDoc に書く。`A1-919` の「無い」機能（一覧の幅の変更・検索・絞り込み・行を右クリックしたメニュー・すべて折りたたむ/開くボタン）は `index.html`・`js/` の `Grep` で確かめる。`33-019`（`Esc` の伝播を止める理由）は `startNameEdit` の `keydown` の処理で確かめる。
         *   上の(a)〜(e)を行う（`ItemListWiring.js` も(b)の確かめに含める）。
 
-*   [ ] タスク5: メニューバー（`MenuBar`・`MenuBarWiring`）（20行。(2) の `A3-6153` を含む）
+*   [x] タスク5: メニューバー（`MenuBar`・`MenuBarWiring`）（20行。(2) の `A3-6153` を含む）
     *   **対象ファイル** :
         *   `./js/palette/MenuBar.js` :（更新・コメントのみ。先頭の責務定義、`MenuBar` のクラスの JSDoc（■構成・■操作・■表示））
         *   `./js/wiring/MenuBarWiring.js` :（更新・コメントのみ。先頭の責務定義、`MenuBarWiring` のクラス・`constructor` の JSDoc）
@@ -461,7 +461,30 @@
 
 ### タスク5: メニューバー（`MenuBar`・`MenuBarWiring`）
 *   **作業内容** :
-    *   (タスク実行時に記入)
+    *   `js/palette/MenuBar.js`・`js/wiring/MenuBarWiring.js` のコメントだけを変えた。確かめ：2章のコマンドで `.js` の差分にコメント以外の行・空行の `+`・`-` は無し、`git diff --name-only` は2ファイルのみ（本RES除く）、`node --test` は 4457 件すべて合格。触れたクラス・コンストラクタの JSDoc の `@param`・`@returns` に欠けは無い（新しい関数は足していない）。
+    *   確かめた事実：`MenuBar` に `wheel`・`keydown`・`contextmenu` の購読は無く（`js/` 全体の `Grep` で `wheel` は `InputTracker`（キャンバスに購読）だけ、`contextmenu` は `ItemListPanel` のコメントだけ）、覆いは `mousedown` だけを購読し `event.button` を見ない（右ボタンでも閉じる）。`#menu-backdrop` は `position: fixed; inset: 0` で、`InputTracker` の `mousedown`・`wheel` は `canvas` に付くので覆いの上の操作は届かない。`SHORTCUT_BINDINGS` に `Alt` 単独の割り当ては無い（`Alt` は `AltKeyGuard` の既定動作の抑止だけ）。`MenuItemRules` の `checkable` は `outline`・`background`・`grid`・`hidePanels` の4項目だけ。`MenuBarWiring` の import は `palette/MenuBar`・`core/`・`edit/ShapeOrderRules` だけで `wiring/` は無く、`main.js` だけが `new MenuBarWiring` する。`#buildMenus` は `MenuBar` のコンストラクタだけが呼ぶ。
+    *   diff監査の指摘3件を直した（コメントだけ）：(1) `MenuBar` ■構成：`aria-checked` は付けないとだけ書き、`isToggleButtonElement` が真になる理由は `aria-pressed` にだけ掛けた（`FocusKeyYieldRules.js` の `isToggleButtonElement` は `aria-pressed` だけを見る。`aria-checked` の理由はコードで確かめられず、書かなかった）。(2) `MenuBarWiring` ■項目の状態：「押せる/押せない（結合の `PathJoiner.canJoin()` を含む）・✓」の順に直した。(3) `MenuBarWiring` の購読の `//`：「Esc以外のキーと覆いで編集が止まるため」を添えた（`main.js` の `isMenuOpen`・`closeMenu` の注入と `KeyboardShortcuts` の `isMenuOpen` で確認。覆いがキャンバスへの操作を止めることは `MenuBar` の覆いの購読による）。確かめ：2章のコメント以外の差分のコマンドの出力は空、`node --test` は 4457 件すべて合格。
+    *   書いた先（表の行ごと）：
+        *   `13-532` → `js/palette/MenuBar.js` `MenuBar`（クラスの JSDoc ■知らないこと。`VectorModel`・図形データ・選択状態・`InputTracker`・`HistoryManager`）
+        *   `13-537` → `js/palette/MenuBar.js` `MenuBar`（クラスの JSDoc ■操作。`blur()` の理由）
+        *   `13-539` → `js/palette/MenuBar.js` `MenuBar`（クラスの JSDoc ■構成。`isToggleButtonElement` の理由）
+        *   `13-541` → `js/palette/MenuBar.js` `MenuBar`（クラスの JSDoc ■知らないこと。各規則・持ち主のファイル名。`13-532` と同じ段に1つにまとめた）
+        *   `A1-956` → `js/palette/MenuBar.js` 先頭（責務定義の3行目。オプションバーの行側は `js/` に切り替えの処理が無いこと（タスク1で確かめ済み）を踏まえて「入れ替えは持たない」の形）
+        *   `A1-959` → `js/palette/MenuBar.js` `MenuBar`（クラスの JSDoc ■操作）
+        *   `A1-962` → `js/palette/MenuBar.js` `MenuBar`（クラスの JSDoc ■表示。`A3-6169` の数は書かなかった：下の `A3-6169`）
+        *   `A3-170` → `js/palette/MenuBar.js` `MenuBar`（クラスの JSDoc ■操作。覆いがキャンバスより手前で `mousedown` を受けるのでパンは始まらない）
+        *   `A3-6133` → 書かなかった（理由：`13-537` と同じ事実。`13-537` に書いた（`js/palette/MenuBar.js` `MenuBar`））
+        *   `A3-6137` → 書かなかった（理由：`A1-959` と同じ事実。`A1-959` に書いた（`js/palette/MenuBar.js` `MenuBar`））
+        *   `A3-6167` → `js/palette/MenuBar.js` `MenuBar`（クラスの JSDoc ■操作。右ボタンでも閉じ、その後にブラウザのメニューが出ることがある）
+        *   `A3-6169` → 書かなかった（理由：`A1-962` と同じ事実。`A1-962` に書いた（`js/palette/MenuBar.js` `MenuBar` ■表示）。「4つのメニュー・項目は最大12行」の数は変わり得るので書かず「メニューバーの左端に並び、項目の数が少ない前提」の形にした）
+        *   `A3-6153` → `js/palette/MenuBar.js` `MenuBar`（クラスの JSDoc ■操作「`Alt`でメニューを開くこと・矢印キーでの項目の移動・右クリックのメニューは持たない」。✓の分は ■表示「`itemStates` の `checked` に従って描くだけで、どの項目に付くかは `core/MenuItemRules` が決める」。「複合パスの項目は✓を持たない」は書かず5章へ）
+        *   `75-028` → `js/wiring/MenuBarWiring.js` `MenuBarWiring`（クラスの JSDoc ■状態）
+        *   `75-009` → `js/wiring/MenuBarWiring.js` `constructor`（`canvasFileOperations.onChange` の購読の直前の `//` に「ほかの項目は開いている間に変わらない前提」）
+        *   `75-019` → `js/wiring/MenuBarWiring.js` `MenuBarWiring`（クラスの JSDoc ■知らないこと）
+        *   `75-020` → `js/wiring/MenuBarWiring.js` `MenuBarWiring`（クラスの JSDoc ■置き場所。先頭の3行に収まらないため。他ファイルとの比較は書かず、今の理由だけ）
+        *   `A1-1188` → `js/wiring/MenuBarWiring.js` 先頭（責務定義の3行目）
+        *   `A3-015` → `js/wiring/MenuBarWiring.js` `MenuBarWiring`（クラスの JSDoc ■項目の状態）
+        *   `A3-2025` → 書かなかった（理由：`A3-015` と同じ事実。`A3-015` に書いた（`js/wiring/MenuBarWiring.js` `MenuBarWiring` ■項目の状態））
 
 ### タスク6: 表示・右のパネルの列・ツールのアイコンの配線（`DisplayWiring`・`SidePanelWiring`・`ToolIconWiring`）
 *   **作業内容** :
@@ -505,3 +528,5 @@
 * （タスク4）`A3-4580` の書いた先：表の移し先はクラスの JSDoc だが、通知の定義（`ItemListPanelOptions` の `onRowHover`）に1回だけ書いた（`13-601` と同じ事実）。`33-019` は `startNameEdit` の `keydown` の `//` の既存の文に「`Esc` が選択の解除を起こしてしまうため」を足した。
 * （タスク4）`ItemListPanel` のコンストラクタの `mousedown` の `//` に「今のキャンバスと同じ」という比べる言い方が残っている（今回の対象の行・経緯の検索の語句に当たらないので変えていない）。
 * （タスク4）将来 `startNameEdit` に `Tab` の扱いを足すときは、`startNameEdit` の JSDoc の「`Tab` は `blur` で確定するだけ」と `resolveNameEditKey`（`js/core/ItemListRules.js`）の戻り値を合わせて直す。
+* （タスク5）`A3-6153`・`A1-958` の「複合パスの項目に✓は付かない」は `MenuBar` に書かず、ここに挙げるだけにした（持ち主は `core/MenuItemRules` の `MENU_DEFINITIONS` の `checkable`。`checkable` は `outline`・`background`・`grid`・`hidePanels` だけ）。
+* （タスク5）`A1-956`：上端の2行のうちオプションバーの行側の事実（まとまりの出し分け・開閉の処理が無い）は `MenuBar` が担わないため、`MenuBar` の先頭には「中身の入れ替えは持たない」とだけ書いた。オプションバー側はタスク1で `index.html` に書いた分で足りる。目視確認の推奨：`MenuBar` の「メニューは左端に並び項目の数が少ない前提」（`MENU_DEFINITIONS` の今の形から書いた。ブラウザの実測はしていない）。
