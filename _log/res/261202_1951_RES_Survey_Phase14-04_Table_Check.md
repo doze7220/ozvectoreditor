@@ -390,7 +390,7 @@ if __name__ == '__main__':
     * 共通の手順に従い、一覧の86個をすべて判定する。
     * `A1-1240` は表で `相違` の印の行（5章に記載なし。import の向き・型参照を実コード（`git grep` で `import`・`import(` を引く）と直接照らす）。
 
-* [ ] タスク3: 要件1・2 照合（資料 2章の導入と、元の資料の本体の1章・2章にあった概念）
+* [x] タスク3: 要件1・2 照合（資料 2章の導入と、元の資料の本体の1章・2章にあった概念）
   * **対象ファイル**:
     * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task3_ids.md` :（番号の一覧。56個：要件1 24・要件2 32）
     * `./PROJECT_ARCHITECTURE.md` :（監査。開くファイルの大きさ（`wc -c`）：19,297 バイト。2章。`03` のタスク7）
@@ -774,13 +774,93 @@ if __name__ == '__main__':
 
 ### タスク3: 要件1・2 照合（資料 2章の導入と、元の資料の本体の1章・2章にあった概念）
 * **調査内容**:
-  * （タスク実行時に記入）
+    * `task3_ids.md` の56個（要件1 24・要件2 32）をすべて判定した。`PROJECT_ARCHITECTURE.md` の2章（72〜77行）と、記録の書いた先・理由に挙がった持ち主のソース（`index.html` の `<style>` 冒頭、`js/core/ReferencePointRules.js`・`GroupTreeRules.js`・`VectorModel.js`・`ItemStateRules.js`・`ItemAttributeRules.js`・`CompoundPathRules.js`・`InsertTargetRules.js`・`TransformInputSettings.js`・`ViewTransform.js`・`ViewFitRules.js`、`js/shapes/ShapeGeometry.js`、`js/io/DocumentSerializer.js`・`SpriteSerializer.js`・`CodeExporter.js`・`FileContentReader.js`・`DocumentFileIO.js`、`js/edit/CanvasFileOperations.js`・`ItemStateEditor.js`・`ShapeStyleEditor.js`・`StylePanelRules.js`）を実際に開いた。`VectorModel.js`（大きいファイル）は `Grep` で当たりを付けて該当の関数・型の周りだけを開いた。
+    * 記録が「2章に挙げない（持ち主のコメントにある…）」の行は、理由に挙がった持ち主の関数・型のコメントに要旨の事実があるかを開いて確かめた（あれば `OK（書かない理由が成り立つ）`）。
+    * `57-005` は表で `相違` の印の行（5章に記載なし）。実コードと直接照らした（`\.shape\.id\b` を `js/` に対して Grep：18件。`itemIdOf` を `js/` に対して Grep：37件・12ファイル）。`A1-1257`（`保留`・要件2・相手 `A2-079`）を含む。
+    * 要旨の語句と言い換えの Grep（使った式。件数は表示された行数）：
+        * `唯一|:root|--toolbar-height|--item-list-width|--left-toolbar-width`（`index.html`：20件以上、先頭の40件を確認）
+        * `唯一|1か所|のみ|だけ|閉じ`（`ReferencePointRules.js`：4件）／`唯一|ここだけ`（`ShapeGeometry.js`：5件）／`itemIdOf|唯一`（`GroupTreeRules.js`：7件）
+        * `ItemStateRules.*(だけ|のみ|ここ)|(visible|locked|表示・ロック).*(だけ|のみ).*読`（`js/` 全体：10件）／`ItemStateRules|SoloVisibilityRules|\.locked|\.visible`（`js/edit/`：4件）／`表示・ロック|表示とロック|ロックの規則|表示の規則`（`js/edit/`：9件）
+        * `\.(visible|locked)\b`（`ItemStateRules.js` を除く `js/`：19件）／`\.compound\b|compound ===|compound:`（`js/`：先頭の40件を確認）
+        * `共通プロパティ`（`js/edit/`：7件）／`唯一|だけ|のみ|1か所`（`ItemStateRules.js`：5件ほか）
+        * `ワールド座標(で|に)(ある|統一)|すべてワールド|オフセットは渡|ビュー(変換)?.{0,10}(知らない|含まない|関与)|倍率.{0,20}(知らない|渡されない)`（`js/`：10件）／`ワールド座標.{0,30}(オフセット|ビュー変換)|表示専用|ビュー変換.{0,20}(含まれ|図形データ)|パン・ズーム.{0,30}(書き換|変わ)`（`js/`：10件）／`パン・ズーム|ズーム・パン|パンやズーム`（`js/`：12件）／`書き換わ|書き換え|表示専用|図形データ`（`ViewTransform.js`：1件）
+        * `選択(状態|集合).{0,30}(持たない|持ち主|写し|保持)`（`js/`：10件）／`選択集合の写し|写しを持たない|写し`（`js/wiring/`：0件）／`InputTracker|頂点の選択.{0,30}(持ち主|だけ|呼ぶ)|setSelectedVertices|clearSelectedVertices`（`VectorModel.js`：12件）
+        * `(描き込む先).{0,40}(唯一|だけが決|ここだけ|1か所|のみ)|InsertTargetRules.{0,40}(だけ|のみ|唯一)`（`js/`：4件）／`基準点が今どれか|持ち主はTransformInputSettings`（`js/`：1件）
+        * `ゲーム|エンジン.{0,20}(import|読み込|描)|import.{0,10}して`（`CodeExporter.js`：3件）／`ゲーム|エンジン本体`（`SpriteSerializer.js`：1件）／`formatVersion|source\.version|作業データの版`（`DocumentSerializer.js`：0件）
+        * `deserializeFromText|FileContentReader`（`js/`：`FileContentReader.js` を除いて 9件）／`拡張子|MIME|ファイル名`（`CanvasFileOperations.js`・`DocumentFileIO.js`：先頭の25件ほか）／`applyAffineTransformToPoint`（`js/`：テストを除いて 20件）／`offsetX|\.scale\b|getOffset|getScale`（`ViewTransform.js` を除く `js/`：先頭の40件を確認）
 * **事実（実コードの記述）**:
-  * （判定：番号ごとに1行）
+    * 2章（`PROJECT_ARCHITECTURE.md`）に挙がっている行は、72行「画面の配置の値（領域の寸法・幅・高さ） → `index.html` の `:root`・`body` のカスタムプロパティだけ」、73行「作業データの形式とその版 → `js/io/DocumentSerializer.js` だけ」、74行「スプライトデータ形式の識別子とその版 → `js/io/SpriteSerializer.js` だけ」。69行の導入に、置き場が1つしか考えられないものの例として「スクリーン座標とワールド座標の変換式、アフィン変換の式など」がある。
+    * `index.html:18` の `<style>` 冒頭のコメントに「画面の領域の寸法の唯一の定義箇所」、`:23`（`--toolbar-height: 80px`）・`:24`（`--left-toolbar-width: 44px`、「唯一の定義箇所」）・`:26`（`--ruler-size: 20px`、「唯一の定義箇所」）・`:27`（`--item-list-width: 240px`、「唯一の定義箇所」）。`body` には `:42〜49` の派生の値（`--canvas-area-left` など）がある。
+    * 判定（番号ごとに1行）：
+    * `01-010` → OK（2章72行「領域の寸法…`:root`・`body` のカスタムプロパティだけ」。`index.html:18` の「画面の領域の寸法の唯一の定義箇所」と `:26` の定規の太さ「唯一の定義箇所」。要旨の事実はすべてある）
+    * `A1-031` → OK（2章72行「画面の配置の値（領域の寸法・幅・高さ） → `index.html` の `:root`・`body` のカスタムプロパティだけ」。持ち主の `index.html:18` に「唯一の定義箇所」）
+    * `A1-228` → OK（2章72行の「領域の寸法・幅・高さ」の「高さ」と `index.html:18`・`:23` の `--toolbar-height: 80px`「上端の2行の高さ」。相手の行 `A1-031` の書いた先に、上端の2行の高さが `:root` のカスタムプロパティに含まれる事実がある）
+    * `A1-229` → OK（2章72行と `index.html:27` の `--item-list-width: 240px`「右のパネルの列の幅…唯一の定義箇所」）
+    * `A1-230` → OK（2章72行と `index.html:24` の `--left-toolbar-width: 44px`「左のツールバーの幅…唯一の定義箇所」）
+    * `A3-503` → OK（2章72行「`index.html` の `:root`・`body`…だけ」。持ち主が `index.html` の1か所である事実が書かれている）
+    * `44-004` → OK（相手 `A1-231` の書いた先 `js/core/ReferencePointRules.js:9`「基準点の名前の唯一の定義」。`:10` に `index.html` の `data-reference-point` との二重定義と、そろえる指示もある）
+    * `A1-231` → OK（書かない理由が成り立つ）（`js/core/ReferencePointRules.js:2`（責務）・`:9`（`REFERENCE_POINT` の JSDoc「基準点の名前の唯一の定義」）・`:4`（基準点を足す・名前を変えるときの同時に直す箇所）。基準点が9か所である事実も `:11` にある）
+    * `A1-180` → OK（場所違い）（持ち主の `js/shapes/ShapeGeometry.js:282`「変換の式の唯一の箇所」と `:3` には、`core/RotationRules` が使う事実は無い（`Grep` `唯一|ここだけ|だけ|のみ|1か所` で `:3`・`:99`・`:122`・`:225`・`:282` を確認）。その事実は `js/core/RotationRules.js:240`「点の写しは `applyAffineTransformToPoint`」・`:249`・`:251`（回している間の外枠の点）にある。2章69行の導入が、アフィン変換の式を「置き場が1つしか考えられないもの」の例に挙げている）
+    * `57-005` → 相違（`相違` の印の行。`js/core/GroupTreeRules.js:11` の `itemIdOf` の JSDoc は「種類で分ける唯一の箇所」と要旨の事実を書いているが、実コードには種類で id を分ける式がほかにもある：`js/core/VectorModel.js:1017`（`item.kind === ITEM_KIND.GROUP ? item.id : item.shape.id`。同じファイルの `:11` で `itemIdOf` を import している）、`js/core/ItemAttributeRules.js:141`（`applyItemRename` 内。`:127` に自前で探す理由の記述あり）、`js/core/GroupSelectionRules.js:72〜77`（`collectShapeIdsByGroup` 内）。5章に書く）
+    * `A1-1037` → 相違（書いた先 `js/core/GroupTreeRules.js:11` の「種類で分ける唯一の箇所」が、上の `57-005` と同じ実コードと食い違う。「`itemIdOf` を定義するのは `GroupTreeRules` だけ」の部分は `:15` のとおり成り立つ。5章に書く）
+    * `A1-1048` → OK（書かない理由が成り立つ）（`js/core/VectorModel.js:92`「`#items` だけが状態」・`:93〜101`（選択集合・選んでいるフォルダ・折りたたみ・描き込む先を保持）・`:102`（代入はコンストラクタと `#applyState` だけ。決まり方は `InsertTargetRules` へ委譲）・`:95`（計算は規則へ委譲）・`:1258`「入れ子を新しい形へ動かす唯一の公開操作」）
+    * `A2-004` → OK（書かない理由が成り立つ）（`js/core/VectorModel.js:104`「共通プロパティの `strokeColor`・`strokeWidth`・`fillColor` の3つだけを書く」・`:64〜68`（`SHAPE_STYLE_KEYS`）・`:752〜756`（`updateShapeStyles` の JSDoc）・`:700`（`startDraft` が直前に使った値を作成中の図形へ当てる）。読む側は `js/edit/ShapeStyleEditor.js:41`「共通プロパティのスタイル3つは読むが…」・`js/edit/StylePanelRules.js:131`・`:191`「読むのは図形の共通プロパティ…だけ」）
+    * `A2-053` → OK（書かない理由が成り立つ）（`js/core/VectorModel.js:92`「`#items` だけが状態。平らな図形の配列は毎回求める」・`:240`（`#shapes` の「毎回求める（キャッシュしない）」）・`:273`（`getShapes` の「正本は `#items`」））
+    * `47-009` → 不足（相手 `A2-069` の書いた先 `js/core/ItemAttributeRules.js:72〜79`（`resolveItems` の JSDoc：名前を整える手順(1)・自動の名前の番号の数え方(2)(4)）と `:2`（責務：名前の整え方・自動の名前の番号）に、名前の整え・自動の名前の番号の規則はある。書かれていない部分＝「`resolveItems` の1か所」という限定（`:2`・`:72〜79` に「1か所」「ここだけ」「唯一」またはその言い換えが無い。`Grep` `唯一|1か所|ここだけ|だけ` で `:4`（表示・ロックの読み手）などは出るが、自動の名前の番号の限定は無い））
+    * `A2-069` → 不足（書かない理由に挙げた持ち主 `js/core/ItemAttributeRules.js:72〜79` の `resolveItems` の JSDoc と `:2` の責務に、名前の整え・自動の名前の番号の規則はあるが、書かれていない部分＝「`resolveItems` の1か所」という限定。`countName`・`labelOf` は同ファイルの非公開関数だが、そのことも書かれていない）
+    * `03-018` → OK（場所違い）（相手 `A2-079` の書いた先 `js/core/ItemStateRules.js:34`「上のフォルダから受け継ぐ計算と「変えられるか」の判定はここだけで行う」。要旨の「…を除く」の部分は `js/core/ItemAttributeRules.js:4`「表示・ロックの値は、不備の補いと DocumentSerializer（書く・読む）のほかは ItemStateRules だけが読み」にある）
+    * `46-032` → OK（`js/core/ItemStateRules.js:2`（責務：表示・ロックの規則）・`:34`（判定はここだけ））
+    * `47-004` → OK（場所違い）（`js/core/ItemStateRules.js:2`（責務：…変えられるかの判定・値を変えた入れ子の計算）。「`ItemAttributeRules` は不備を補うだけ」は `js/core/ItemAttributeRules.js:4`「ここは値の意味・効かせ方を持たない」）
+    * `47-038` → OK（場所違い）（`js/core/ItemAttributeRules.js:4`「不備の補いと DocumentSerializer（書く・読む）のほかは ItemStateRules だけが読み」）
+    * `63-012` → OK（場所違い）（`js/core/ItemAttributeRules.js:4`。`js/core/ItemStateRules.js:34` に「判定はここだけ」。`DocumentSerializer` が読み書きする事実は `js/io/DocumentSerializer.js:456〜457`・`:507〜508` の実処理と `ItemAttributeRules.js:4`）
+    * `A1-1040` → OK（場所違い）（`js/core/ItemAttributeRules.js:4`。例外の2者は `:97〜101`（不備の補い）と `DocumentSerializer.js:456〜457`（読み書き）で、コードと合う）
+    * `A1-1257` → 不足（相手 `A2-079` の書いた先（`js/core/ItemStateRules.js` の先頭・`listItemStates`）に、「`ItemStateEditor` 以外の `edit/` の編集操作は表示・ロックの規則を知らない」の記述が無い。見つけた近い記述：`js/edit/ItemStateEditor.js:12`「importは `core/` の `ItemStateRules`・`SoloVisibilityRules` のみ（`edit/` 内の例外…）」、`js/edit/PathSplitEditor.js:3`「表示とロックの値を持たない」、`js/edit/ShapeOrderEditor.js:16`、`js/edit/EndpointSnapper.js:42`・`NudgeEditor.js:21`・`PathJoiner.js:27`（`model.getEditableShapes()` などの照会だけを使う）。実コードの事実：`js/edit/` で `ItemStateRules` を import するのは `ItemStateEditor.js:5` だけ。書かれていない部分＝「`edit/` のほかの編集操作は `ItemStateRules` を import せず、`VectorModel` の照会で変えられる図形を得る」という全体の一文）
+    * `A1-136` → OK（場所違い）（`js/core/ItemAttributeRules.js:4`。`js/core/ItemStateRules.js:34`）
+    * `A2-079` → OK（場所違い）（持ち主 `js/core/ItemStateRules.js:2`（責務）・`:34`（`listItemStates` の JSDoc「受け継ぐ計算と変えられるかの判定はここだけで行う」）には、「値を読むのは…だけ」と除く2者（不備の補い・`DocumentSerializer`）の文が無い。その明記は `js/core/ItemAttributeRules.js:4` にある。実コードの確認：`\.(visible|locked)\b` の読み書き19件は `ItemAttributeRules`・`DocumentSerializer`・`ItemStateRules` の状態を写す `ItemRowRules`・`SoloVisibilityRules`・`ItemListPanel`（行の値）だけで、表示・ロックの判定を自前で行う箇所は無い）
+    * `63-028` → OK（`js/core/ItemStateRules.js:34`「上のフォルダから受け継ぐ計算と「変えられるか」の判定はここだけで行う」）
+    * `A2-081` → OK（書かない理由が成り立つ）（`js/core/ItemStateRules.js:34`。`:35〜37` に1か所に置く理由もある）
+    * `A2-088` → OK（書かない理由が成り立つ）（`js/core/VectorModel.js:332`「アイテムの表示・ロックの値を変える唯一の公開操作」）
+    * `A2-095` → OK（書かない理由が成り立つ）（`js/core/VectorModel.js:1258`「入れ子を新しい形へ動かす唯一の公開操作（まとめる・解除・フォルダの削除・フォルダの中での並べ替え・空のフォルダの追加・行のドラッグでの移動（フォルダへの出し入れ））」・`:1270`（`ShapeOrderEditor.moveTo`））
+    * `03-130` → OK（場所違い）（相手 `A2-104` の書いた先は `#nextId` の JSDoc（`js/core/VectorModel.js:198〜206`）。「id 形式の知識は本ファイル内に閉じる」は同ファイルの `ID_PREFIX` の JSDoc `:72`）
+    * `A2-104` → OK（書かない理由が成り立つ）（`js/core/VectorModel.js:78〜79`（`group-<連番>`・図形と同じカウンタ）・`:198〜200`（図形・フォルダ共通で `#issueId()` が採番）・`:1362〜1363`（`#issueId`）・`:1063`（採番したidは過去のidとも衝突しない））
+    * `15-099` → OK（`js/core/CompoundPathRules.js:49〜50`「`compound` の値を意味として読むのはここだけ（作業データの読み書きをする `DocumentSerializer` と、不備の補いをする `ItemAttributeRules` を除く）」）
+    * `46-009` → OK（`js/core/CompoundPathRules.js:49〜50`）
+    * `47-026` → OK（`js/core/CompoundPathRules.js:49〜50`・`:62`。`ItemAttributeRules` は `:108〜109` で不備の補いだけ）
+    * `69-013` → OK（`js/core/CompoundPathRules.js:49〜50`）
+    * `69-015` → OK（`js/core/CompoundPathRules.js:62`「`compound` のキーを書くのはここだけ（作業データの読み書きをする `DocumentSerializer` を除く）」）
+    * `A2-112` → OK（書かない理由が成り立つ）（`js/core/CompoundPathRules.js:49〜50`・`:62`。実コードで `compound` を読む・書くのは `CompoundPathRules.js:55`・`:79〜81`、`ItemAttributeRules.js:108〜109`、`DocumentSerializer.js:210`・`:376`・`:462〜463`・`:510`。値を行へ写す `ItemRowRules.js:103` は `isCompoundGroup` 経由）
+    * `A2-501` → OK（2章73行「作業データの形式とその版 → `js/io/DocumentSerializer.js` だけ」。持ち主の `js/io/DocumentSerializer.js:2〜3`（作業データ形式（版番号付きJSON表現）のシリアライズ・デシリアライズと旧版からのマイグレーション）・`:17`（`CURRENT_DOCUMENT_VERSION`「現行版の唯一の定義箇所」）・`:188`（`MIGRATIONS` の足し方））
+    * `A2-562` → 不足（2章74行は「スプライトデータ形式の識別子とその版 → `SpriteSerializer.js` だけ」。形式・版は `js/io/SpriteSerializer.js:2`（責務：スプライトデータ形式（書き出し形式）の定義と判別（識別子・版））・`:16〜17`、JS のテキストは `js/io/CodeExporter.js:2`（責務：スプライトJS（ESモジュール）のテキストの形）に書かれている。書かれていない部分＝「ゲームが `import` して描けるようにしたもの」という文（`SpriteSerializer.js:64` は「エンジン本体は既定のexportの `draw(ctx)` だけを使う」で、`import` して描けるという位置づけの文ではない。`CodeExporter.js:2` は「ESモジュール」と形を述べるだけ））
+    * `A2-626` → OK（2章73行・74行の版の持ち主が別々。`js/io/SpriteSerializer.js:16〜17`（`SPRITE_FORMAT_VERSION`「作業データの版とは別」）・`:23`（作業データの版（`source.version`。`DocumentSerializer`）だけが上がる変更では本版を上げない）。`source.version` は `DocumentSerializer.js:262` の `version: CURRENT_DOCUMENT_VERSION`）
+    * `A2-640` → OK（書かない理由が成り立つ）（`js/io/FileContentReader.js:2〜3`（責務：選ばれたファイルの中身を判別し…読み込みの入口）・`:11`（クラスの JSDoc「…から図形を復元する入口」）・`:40〜41`（スプライトの識別子・版は `SpriteSerializer`、JS の形は `CodeExporter`…だけが知る）・`js/edit/CanvasFileOperations.js:88`「スプライトの判別・`source` の取り出し…も `FileContentReader` に任せる。本クラスはスプライト形式を知らない」。`deserializeFromText` の呼び出し元は `CanvasFileOperations.js:342` だけ）
+    * `A2-1001` → OK（書かない理由が成り立つ）（`js/io/DocumentFileIO.js:62`「ファイル名の規則は本クラスが唯一の定義箇所」・`:60〜63`（拡張子・MIMEタイプ）・`js/edit/CanvasFileOperations.js:53`「名前は開いているキャンバスの名前。拡張子・MIMEタイプ・ファイル名の規則は `fileIO` が持つ」）
+    * `05-002` → OK（相手 `A2-1020` の書いた先 `js/core/ViewTransform.js:15`「スクリーン⇔ワールドの変換式は本クラスにのみ実装し、他ファイルに重複させない」）
+    * `25-007` → OK（場所違い）（`js/core/ViewFitRules.js:24`「スクリーン⇔ワールドの変換の関数はここに書かない」・`:23`（`ViewTransform` の変換の定義を変えるときはオフセットの式も合わせる）・`js/core/ViewTransform.js:15`）
+    * `A2-1020` → 不足（相手でなく本人。書いた先 `js/core/ViewTransform.js` のクラスの JSDoc（`:7〜17`）と先頭（`:1〜4`）に、「図形の座標はワールド座標」（`:12`「図形データ（VectorModel・shapes/）が保持する座標」）・「`ViewTransform` が表示倍率・オフセットを保持する」（`:2`）はあるが、「ビュー変換は図形データに含まれず表示専用」「パン・ズームで図形データは書き換わらない」は無い。「座標はすべてワールド座標」は各図形クラスの先頭にある（`js/shapes/Rect.js:18`・`Line.js:17`・`Ellipse.js:51`・`Curve.js:26`・`Path.js:161`）。`js/core/DisplayState.js:3` に「表示専用の状態。ViewTransform と同じ位置づけ」とあるが、`ViewTransform` 側ではない）
+    * `06-145` → 不足（相手 `A2-1021` の書いた先 `js/core/VectorModel.js:3`「頂点の選択…も保持する」・`:190〜196`（`#selectedVertices`）・`:545`・`:569`（`setSelectedVertices`・`clearSelectedVertices`）に、頂点の選択の持ち主が `VectorModel` である事実はある。書かれていない部分＝「`InputTracker` は頂点の選択の状態を持たない」。`js/core/InputTracker.js:232〜234`・`:1980` は、頂点の選択の次の状態の決定・判定を持たず規則へ渡す／受け渡しのみ、という文で、状態そのものを持たないとは書いていない。`InputTracker.js:2〜4` の責務にも無い）
+    * `50-011` → OK（場所違い）（`js/core/VectorModel.js:93`（選択集合を保持）・`:1376`「一覧は選択集合の写しを持たない約束」。`js/palette/ItemListPanel.js:104` にも「選択集合の写しを持たない」）
+    * `53-070` → OK（場所違い）（`js/core/VectorModel.js:93`・`:1376`。`js/palette/ItemListPanel.js:104`）
+    * `A2-1021` → OK（書かない理由が成り立つ）（`js/core/VectorModel.js:2〜3`（責務に選択集合を含む状態管理）・`:93`・`:1373`（選択集合への唯一の書き込み口））
+    * `A3-4708` → OK（場所違い）（`js/core/VectorModel.js:1376`「一覧は選択集合の写しを持たない約束」・`:93`・`:1373`。`js/palette/ItemListPanel.js:104`）
+    * `44-019` → OK（相手 `A2-1067` の書いた先 `js/core/TransformInputSettings.js:2`（責務：変形の数値入力の設定（基準点・縦横比の鍵）の保持）。`js/core/ReferencePointRules.js:3` にも「基準点が今どれか（持ち主は TransformInputSettings）」）
+    * `A2-1067` → OK（書かない理由が成り立つ）（`js/core/TransformInputSettings.js:2`・`:10〜12`（`referencePoint`・`aspectLocked`）・`:16〜18`（VectorModel に持たせない・初期値は中心・鍵は外れている）・`:26`・`:32`）
+    * `03-051` → 不足（相手 `A2-1075` の書いた先 `js/core/InsertTargetRules.js:2`（責務：描き込む先の決まり方…）・`js/core/VectorModel.js:101〜102`（描き込む先の決まり方は `InsertTargetRules` へ委譲）に、決まり方を `InsertTargetRules` が担う事実はある。書かれていない部分＝「`resolveNextInsertTarget` が唯一の定義箇所」という限定（`InsertTargetRules.js` に `唯一|1か所|だけ|のみ` を Grep：`:3` の import の列挙の「のみ」だけで、決まり方の限定は無い。`VectorModel.js:101` の「唯一」は `#insertTarget` の持ち主についての文）。`54-021` と同じ関数 `:74〜78` の JSDoc にも無い）
+    * `54-021` → 不足（相手 `A2-1075` の書いた先 `js/core/InsertTargetRules.js:2〜3`（責務と「状態を持たず」）・`js/core/VectorModel.js:101〜102`（持ち主であり決まり方は `InsertTargetRules` へ委譲）には、「VectorModel は規則を知らず持ち主であるだけ」の趣旨はある。書かれていない部分＝「決まり方の唯一の定義箇所にするため、状態を持たない関数として置いた」という置き場の理由（`InsertTargetRules.js:4` の「…このファイルに置く」は貼り付け・複製の入る場所の理由で別の事実）。探し方：`(描き込む先).{0,40}(唯一|だけが決|ここだけ|1か所|のみ)` 等を `js/` に Grep してもこの理由の文は無かった）
+    * `A2-1075` → 不足（書かない理由「決まり方は `InsertTargetRules.resolveNextInsertTarget` の1か所」の根拠の持ち主：`js/core/VectorModel.js:101`「描き込む先（`#insertTarget`。場所（`{ kind: 'above'|'inside'|'bottom', id }`）または null…）の唯一の持ち主」・`:102`（決まり方は `InsertTargetRules` へ委譲）・`js/core/InsertTargetRules.js:2`・`:15`（`above`・`inside`・`bottom` のいずれか）・`:74〜78`（`resolveNextInsertTarget`）に、持ち主・委譲・場所の形はあるが、書かれていない部分＝決まり方が「1か所」（`InsertTargetRules.resolveNextInsertTarget` だけ）という限定。書かない理由が成り立たず、一部だけが書かれているので `不足`）
+    * `A2-1099` → OK（書かない理由が成り立つ）（`js/core/VectorModel.js:2`（責務に「新しく描く図形のスタイル（直前に使った値）」の状態管理）・`:98`（クラスの JSDoc「新しく描く図形のスタイル（直前に使った値）も保持する」））
 * **推測・所見**:
-  * （なければ「特になし」）
+    * 事実：`A2-079` 系（表示・ロックの値を読むのは `ItemStateRules` だけ）の「…を除く」の2者は、`ItemStateRules.js` 側ではなく `ItemAttributeRules.js:4` に書かれている。`ItemStateRules.js` を開いた読み手には除く2者が見えない。推測：行き先として `ItemStateRules.js:34` の近くに一文足すと、`A2-079` 系（11個）が持ち主側だけで読める。
+    * 事実：`A1-1257`・`A2-1020`・`54-021`・`03-051`・`A2-1075`・`47-009`・`A2-069`・`A2-562`・`06-145` は上の判定の `不足` の部分が直しの対象。`03-051`・`A2-1075` は「唯一」「1か所」の限定が `InsertTargetRules.js` にも `VectorModel.js:101〜102` にも無い（推測：`InsertTargetRules.js` の先頭か `resolveNextInsertTarget` の JSDoc に「描き込む先の決まり方はここだけ」と足す）。`47-009`・`A2-069` は `ItemAttributeRules.js:72〜79` の `resolveItems` に「自動の名前の付け方はここだけ」の限定が無い。`A2-562` は「ゲームが `import` して描けるようにしたもの」の文が `SpriteSerializer.js`・`CodeExporter.js` に無い。`06-145` は `InputTracker` が頂点の選択の状態を持たない旨の文が無い。
 * **判定ごとの件数**:
-  * （タスク実行時に記入）
+    * `OK`：18（`01-010`・`A1-031`・`A1-228`・`A1-229`・`A1-230`・`A3-503`・`44-004`・`46-032`・`63-028`・`15-099`・`46-009`・`47-026`・`69-013`・`69-015`・`A2-501`・`A2-626`・`05-002`・`44-019`）
+    * `OK（場所違い）`：13（`03-018`・`47-004`・`47-038`・`63-012`・`A1-1040`・`A1-136`・`03-130`・`25-007`・`50-011`・`53-070`・`A3-4708`・`A1-180`・`A2-079`）
+    * `OK（書かない理由が成り立つ）`：14（`A1-231`・`A1-1048`・`A2-004`・`A2-053`・`A2-081`・`A2-088`・`A2-095`・`A2-104`・`A2-112`・`A2-640`・`A2-1001`・`A2-1021`・`A2-1067`・`A2-1099`）
+    * `不足`：9（`A1-1257`・`A2-1020`・`54-021`・`03-051`・`A2-1075`・`47-009`・`A2-069`・`A2-562`・`06-145`）
+    * `欠落`：0
+    * `経緯`：0
+    * `相違`：2（`57-005`・`A1-1037`）
+    * `記録なし・…`：0
+    * 合計：18＋13＋14＋9＋0＋0＋2＋0＝56（一覧の番号の数56と一致）
 
 ### タスク4: 要件1・2 照合（資料 2章の、元の資料の本体の3章・分冊にあった概念）
 * **調査内容**:
@@ -1310,6 +1390,7 @@ if __name__ == '__main__':
 * 相違が見つからなかった場合は「相違なし」と記載すること（未確認と区別するため）。タスク37で確認する。
 * （タスク実行時に記入）
 * （タスク1）**（PROJECT_ARCHITECTURE.md 1章 構成図 `shapes/` の行（25行目）、番号 `12-008`）**： 「図形クラスだけが使う共通の関数（ShapeGeometry・ShapeDataValidation）」 → `ShapeGeometry` は図形クラス以外も実行時に import する。`js/shapes/PathVertexRules.js:17`（`cubicBezierPoint`。図形をまたぐ規則）、`js/core/RotationRules.js:8`（`applyAffineTransformToPoint`。52行目の例外として別に書かれている）。`ShapeDataValidation` は図形クラスだけが import している（`grep "^import.*ShapeDataValidation" js`）。直し案：「図形クラスなどが使う共通の関数」のように「だけ」を外す。
+* （タスク3）**（`js/core/GroupTreeRules.js` `itemIdOf` の JSDoc（:11））**： 「アイテムのid（図形は shape.id、フォルダは id）を返す。種類で分ける唯一の箇所。」（`57-005`・`A1-1037` の書いた先） → 種類（`kind`）で id を分ける式がほかにもある：`js/core/VectorModel.js:1017`（`replaceAllShapes` 内の `item.kind === ITEM_KIND.GROUP ? item.id : item.shape.id`。同ファイル `:11` で `itemIdOf` を import しているのに使っていない）、`js/core/ItemAttributeRules.js:141`（`applyItemRename` 内。`:127` に「図形の id で探す処理はここに置く」と自前の理由が書かれている）、`js/core/GroupSelectionRules.js:72〜77`（`collectShapeIdsByGroup` 内で `kind` で分けて `item.id`・`item.shape.id` を使う）。直し方の案：「唯一の箇所」を「種類で分けて id を返す関数」などの文にするか、上の3か所の分岐を `itemIdOf` に置き換える（後者はソースの処理の変更なので Interrupt の範囲外）
 
 ## 6. 懸念事項・今後の修正における注意点
 * （タスク31）`js/core/`・`js/shapes/` のコメントに、経緯は確定で2箇所：`js/core/VertexDragRules.js:4`（「`InputTracker`から切り出し」）・`js/core/PointHitRules.js:102`（「`InputTracker`に残り、…ここに分けている」）。切れた参照は0箇所。境目は3件：`js/shapes/Ellipse.js:700-701`（「現状は」「実装する際に」）・`js/core/AltKeyGuard.js:18`（「core/に分けた」）・`js/core/SelectionRules.js:4`（「独立させ」）。タスク35で「直す」か「直さなくてよい」かを決める。
@@ -1332,6 +1413,11 @@ if __name__ == '__main__':
 * （タスク7）`20-005`：要旨は「`isOutline()`・`isFloatWindowsVisible()` は `InputTracker` へ注入する照会に使う」だが、`isFloatWindowsVisible` の使い手は `js/wiring/DisplayWiring.js:187`・`js/wiring/ItemListWiring.js:192` で、`InputTracker` への注入ではない。表の要旨の側の誤りの可能性（判定は `不足`）。
 * （タスク7）`35-035`：要旨の「`main.js`の生成順の制約と食い違う」は書かれていない。記録は実コード（`InputTracker`の生成時に`#updateCursor`が`isPickingShape()`を呼ぶ。`main.js:177`）と別の話として書かなかった。表の要旨を直すか書き足すかは固定タスクで決める（判定は `不足`）。
 * （タスク7）`06-052`：ファイル先頭に一般則（DOMの型に依存し`node --test`で関数を呼べない）はあるため、3つの関数名ごとの記述を求めるかは境目。
+* （タスク3）`A1-1257` を `不足` にしたのは、「`ItemStateEditor` 以外の `edit/` は表示・ロックの規則を知らない」を全体として述べた一文がどこにも無いため（個別のファイルには `EndpointSnapper.js:42` など近い記述がある）。`ItemStateEditor.js:12` の「`edit/` 内の例外」を、この趣旨と読んでよいかは目視確認を推奨する（読んでよければ `OK（場所違い）`）。
+* （タスク3）`A2-562` を `不足` にしたのは、「ゲームが `import` して描けるようにしたもの」を文として書いた箇所が無く、`SpriteSerializer.js:64` と `CodeExporter.js:2` から読み取る形のため。概念の説明として足りるかは目視確認を推奨する。
+* （タスク3）`A2-626` の書いた先 `js/io/SpriteSerializer.js:18〜20`（`SPRITE_FORMAT_VERSION` の JSDoc）に「版3: …を足した」「版4: …を足した」「版5: …を足した」の版ごとの行がある。版の中身を述べる台帳か、経緯の言い方かは判断に迷う（`A2-626` の要旨の文（`:16〜17`・`:23`）そのものには経緯の言い方が伴わないので `OK` とした）。ソースのコメントの経緯の探索（要件4）で扱うかの確認を推奨する。
+* （タスク3）`A2-1020` の要旨の後半（ビュー変換は図形データに含まれず表示専用・パン・ズームで図形データは書き換わらない）は、`ViewTransform` が `VectorModel`・図形クラスに依存しない（`ViewTransform.js:16`）ことからコードでは読めるが、そうは書かれていない。記録は「書かなかった」ではなく書いた先を挙げているため `不足` とした。
+* （タスク3）要件3に関係する気づき（網羅的な照合はタスク30）：2章77行の「キャンバス要素の大きさ（`clientWidth`・`clientHeight`）を使う計算」の一覧に対し、`js/check/SpriteCheckCanvas.js:82〜83` が確認用ページの領域（`#area`）の `clientWidth`・`clientHeight` を使っている。確認用ページのキャンバスの領域で、エディタのキャンバス要素ではないので資料の記述の範囲外と読めるが、「キャンバス要素」の指す範囲の確認を推奨する。そのほか、`main.js:346`・`:991`、`DisplayWiring.js:204〜205`、`CanvasManager.js:183〜184`、`RulerRenderer.js:94〜95`、`InputTracker.js:2136〜2137` が使う箇所は資料の列挙と合う。
 
 ### 集計
 * （タスク36で記入。判定ごとの件数を、全体と表の行き先の種類ごとに表で。要件3・4で見つかった箇所の数も）
