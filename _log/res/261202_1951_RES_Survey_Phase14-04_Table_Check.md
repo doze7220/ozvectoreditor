@@ -535,7 +535,7 @@ if __name__ == '__main__':
   * **調査内容**:
     * 共通の手順に従い、一覧の47個をすべて判定する。`保留` の `A3-6153`（要件1）と `A1-958`（要件2。相手 `A3-6153`）を含む。
 
-* [ ] タスク22: 要件1・2 照合（`js/palette/` OptionBarCornerGroup〜ViewToggleGroup）
+* [x] タスク22: 要件1・2 照合（`js/palette/` OptionBarCornerGroup〜ViewToggleGroup）
   * **対象ファイル**:
     * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task22_ids.md` :（番号の一覧。38個：要件1 35・要件2 3）
     * `./js/palette/OptionBarCornerGroup.js`（6）・`./js/palette/OptionBarPositionGroup.js`（4）・`./js/palette/OptionBarSizeGroup.js`（1）・`./js/palette/OptionBarSplitGroup.js`（3）・`./js/palette/OptionBarStyleGroup.js`（8）・`./js/palette/OptionBarTransformGroup.js`（2）・`./js/palette/SidePanelColumn.js`（3）・`./js/palette/ToolPalette.js`（4）・`./js/palette/UnitSnapGroup.js`（6）・`./js/palette/ViewToggleGroup.js`（1） :（監査。開くファイルの大きさの合計（`wc -c`）：78,585 バイト）
@@ -1943,14 +1943,50 @@ if __name__ == '__main__':
   * （タスク実行時に記入）
 
 ### タスク22: 要件1・2 照合（`js/palette/` OptionBarCornerGroup〜ViewToggleGroup）
-* **調査内容**:
-  * （タスク実行時に記入）
+* **調査内容**: 一覧 `task22_ids.md` の38番号（要件1 35・要件2 3＝`A3-3063`・`A3-2605`・`A3-2773`）を、記録の書いた先の `js/palette/` の10ファイル（`OptionBarCornerGroup.js`・`OptionBarPositionGroup.js`・`OptionBarSizeGroup.js`・`OptionBarSplitGroup.js`・`OptionBarStyleGroup.js`・`OptionBarTransformGroup.js`・`SidePanelColumn.js`・`ToolPalette.js`・`UnitSnapGroup.js`・`ViewToggleGroup.js`）の先頭コメント・クラスのJSDoc・`#renderColor` のJSDocを開いて照合した。ほかに、記録が挙げる根拠を `js/core/KeyboardShortcuts.js`（`SHORTCUT_BINDINGS` の `Tab` → `toggleFloatWindows`：221行、スナップのキーが無いこと：`grep -n "snap\|Snap"` 0件）、`js/core/FocusKeyYieldRules.js`（`isSpaceYieldedElement`：76行）、`index.html`（`step="any"`：1015〜1029行、`#editor-canvas`：989行、`#left-toolbar`：1067行）で確かめた。記録の書いた先に要旨があったので、【探し方】の grep（同じファイル・同じフォルダ・ほかの場所の検索）は使っていない（`欠落`・`記録なし` が無いため）。「書かなかった」の理由は、理由に挙げた持ち主（`13-116`・`13-002`・`13-049`・`13-044`・`01-674`・`A3-6082`・`13-067`・`A1-878`）の書いた先を開いて確かめた。相違の印のある行は無い。
 * **事実（実コードの記述）**:
-  * （判定：番号ごとに1行）
+  * `01-533` → OK（`OptionBarCornerGroup` クラスJSDoc「■ まとまりの構成」の「チェックボックスとラベルは常にDOMに置く（頂点の選択の間だけ現れる作りではない。押せないときは`disabled`）」。`js/palette/OptionBarCornerGroup.js` 52行付近）
+  * `13-116` → OK（同「■ 名前と中身」に、名前は`Corner`だが中身は角のチェックボックスと区間の切り替えの2つのボタン、まとまりごとにUI部品1つのため区間の切り替えも角のまとまりに置く、とある）
+  * `13-121` → OK（同「■ 区間の切り替えのボタン」に、`blur`しないので`Enter`で押せるときだけもう一度切り替わる（整列・分割のボタンと同じふるまい）とある）
+  * `A3-1682` → OK（書かない理由が成り立つ）（理由の `13-116` の書いた先「■ 名前と中身」に「まとまりの一部だけを別のUI部品にすると、ルート要素を2つの部品が分け合うことになり分け方が崩れる」がある。`js/palette/OptionBarCornerGroup.js`）
+  * `A3-3539` → OK（同「■ `change`のあとの処理」に、`Tab`でフォーカスして`Space`で切り替えても切り替え後に外れ、外れた後の`Tab`は`toggleFloatWindows`だけでチェックボックスへは戻らないとある。`Tab` の割り当ては `js/core/KeyboardShortcuts.js:221` で確認）
+  * `A3-3595` → 不足（書かれていない部分：不具合ではない）（理由の `13-121` の書いた先 `OptionBarCornerGroup`「■ 区間の切り替えのボタン」（`js/palette/OptionBarCornerGroup.js:50-51`）に、`Enter`で押せるときだけもう一度切り替わる（整列・分割のボタンと同じふるまい）・「チェックボックスは`Space`を譲るため`blur`が要る点が違う」はあるが、「不具合ではない」という言葉は無い）
+  * `A3-3096` → OK（`OptionBarPositionGroup` クラスJSDoc「■ 操作の通知」に「欄は`step="any"`（`index.html`）のため、欄の矢印の刻みはブラウザ既定（1）で、矢印を1回操作するごとに`change`で確定される」。`index.html:1015` で `step="any"` を確認）
+  * `A3-3102` → OK（同「■ キーとの関係」に、`isTextInputElement`が真で`Ctrl`+`Z`はブラウザの欄の文字の取り消しになり、アプリの取り消しはキャンバスのクリックなどで欄の外へフォーカスを出してから行う、とある）
+  * `A3-3063` → OK（相手 `A3-3121` の書いた先 `OptionBarPositionGroup` の「■ 保存」に「欄の値は保存しない（持つのは最後に表示した内容`#lastView`だけ）」がある。消した行の要旨は「欄の値は保存しない」だけ）
+  * `A3-3121` → OK（同「■ 保存」）
+  * `13-089` → OK（`OptionBarSizeGroup` クラスJSDoc「■ キー」に「鍵は`aria-pressed`を持つ`button`のため、フォーカス中の`Space`はパンにならず、ボタンの標準操作になる（`core/FocusKeyYieldRules`）」）
+  * `13-132` → OK（`OptionBarSplitGroup` クラスJSDoc「■ まとまりの構成」に「まとまり1つにUI部品1つを置く分け方に従い、本クラスは角のまとまり（`OptionBarCornerGroup`）の責務に入れない別のUI部品」がある）
+  * `13-136` → OK（同「■ 操作の入口」に「『分割』『区間を消す』のボタンにキーは割り当てない（`SHORTCUT_BINDINGS`に無い）」）
+  * `A3-1209` → OK（書かない理由が成り立つ）（理由の `A1-878` の書いた先 `OptionBarSplitGroup`「■ 操作の入口」に「閉じたパスを開く専用のボタン・キーは無く、閉じる専用のボタン・キーも無い」がある。02b の「書かなかった（`js/shapes/` の外が担う）」の理由も成り立つ）
+  * `01-181` → OK（`OptionBarStyleGroup` クラスJSDoc「■ 表示の規則」に「状態の持ち方は`aria-pressed`だけで、`.active`は併用しない」）
+  * `13-002` → OK（同クラスJSDoc本文に「色はブラウザ標準の`<input type="color">`で選び、独自のカラーピッカーは持たない」）
+  * `13-044` → OK（同「■ 表示の規則」に「太さの欄は、フォーカスがある間は値を書き換えない（`model.onChange`の経路で`render`が呼ばれても、打ち込み途中の値が消えないようにするため）」）
+  * `13-045` → OK（`OptionBarStyleGroup.#renderColor` のJSDocに「値は今の値と違うときだけ代入する（ピッカーの操作中の再描画で同じ値を入れ直さないため）」。同クラスJSDocの「色の欄は値が今の値と違うときだけ`value`へ代入する」にもある）
+  * `13-049` → OK（同クラスJSDoc本文に「オプションバーに『選択中：n個』『次に描く図形』の表示は無い」）
+  * `A1-818` → OK（書かない理由が成り立つ）（理由の `13-002` の書いた先 `OptionBarStyleGroup` クラスJSDocに、独自のカラーピッカーは持たず色はブラウザ標準の`<input type="color">`、とある）
+  * `A1-820` → OK（書かない理由が成り立つ）（理由の `13-049` の書いた先 `OptionBarStyleGroup` クラスJSDocに「『選択中：n個』『次に描く図形』の表示は無い」がある）
+  * `A3-1655` → OK（書かない理由が成り立つ）（理由の `13-044` の書いた先「■ 表示の規則」に、フォーカスがある間は書き換えない理由と「受理されなかったとき・フォーカスが外れたときは最後に表示した内容で書き戻す」がある）
+  * `01-139` → OK（基準点・角度：`OptionBarTransformGroup`「■ キー」に「基準点・角度の欄にキーは割り当てない（`SHORTCUT_BINDINGS`に無い）」。比率の鍵・幅・高さ：`OptionBarSizeGroup`「■ キー」に「比率の鍵・幅・高さの欄にキーは割り当てない」。両方に書かれている）
+  * `13-099` → OK（`OptionBarTransformGroup`「■ 表示の規則」に「角度の欄の`change`のあとは、戻り値によらず最後に表示した内容で書き戻す。受理すれば`model.onChange`の同期で最後の表示は0のままなので、フォーカスが残っていても欄は0に戻る（受理しなくても0に戻る）」）
+  * `01-674` → OK（`SidePanelColumn` クラスJSDoc「■ 構成」に「見出し・境目は`button`にせず`div`にする（フォーカスを受けないため、`Space`・`Enter`・`Tab`の扱いが変わらない）」）
+  * `A3-6028` → OK（書かない理由が成り立つ）（理由の `01-674` の書いた先に同じ文がある）
+  * `13-630` → OK（同「■ 知らないこと」に、`CanvasPalette`・`ItemListPanel`・`core/SidePanelLayoutRules`・`wiring/SidePanelWiring`・`VectorModel`・図形データ・操作モードを知らない、とある）
+  * `A1-953` → OK（`ToolPalette` クラスJSDocに「左のツールバーのドラッグ・見出しは無い」）
+  * `A3-2181` → OK（前半：`ToolPalette` クラスJSDocに「ボタンの押し込みは`.active`で表し、`aria-pressed`は付けない」。後半：`SidePanelColumn`「■ 構成」に見出し・境目は`div`でフォーカスを受けない旨。両方に書かれている）
+  * `A3-6082` → OK（`ToolPalette` クラスJSDocに「左のツールバーは`.float-window`ではなく、キャンバスの子でない兄弟要素（どちらも`<body>`の直下）のため、その上の押下はキャンバスに届かない（`WindowManager`の対象外）」。`index.html:989`・`:1067` で兄弟であることを確認）
+  * `01-184` → OK（書かない理由が成り立つ）（理由の `A3-6082` の書いた先 `ToolPalette` クラスJSDocに「キャンバスの子でない兄弟要素…その上の押下はキャンバスに届かない」がある）
+  * `01-132` → OK（`UnitSnapGroup`「■ まとまりの構成」に「スナップにキーは割り当てない（`SHORTCUT_BINDINGS`に無い）」。`KeyboardShortcuts.js` に snap の語が0件であることを確認。02a の「書かなかった（`UnitSnapGroup` が担う）」の先も同じ）
+  * `13-067` → OK（同「■ まとまりの構成」に「ON/OFFのボタンの押し込みは`.active`のみで表す（`aria-pressed`は付けない。付けるとフォーカス中の`Space`がパンにならないため。`core/FocusKeyYieldRules`）」）
+  * `A3-2585` → 不足（書かれていない部分：単位のボタンにも`aria-pressed`を付けない（2つとも））（理由の `13-067` の書いた先 `UnitSnapGroup`「■ まとまりの構成」（`js/palette/UnitSnapGroup.js:38-44`）には、ON/OFFのボタンに`aria-pressed`を付けない旨はある。単位のボタンについては「押し込みにせず、文字と`title`で状態を表す」とだけで、`aria-pressed`を付けない旨は無い）
+  * `A3-2605` → 不足（相手 `A3-2585` の書いた先 `UnitSnapGroup`「■ まとまりの構成」には、`aria-pressed`を付けない理由（付けるとフォーカス中の`Space`がパンにならない）と、押した直後も`blur`しない旨はあるが、書かれていない部分：「押した直後の`Space`はパンになる」という文そのもの。`blur`しない旨の文は`Ctrl`なしのショートカットの文脈で、`Space`のパンとは書かれていない）
+  * `A3-2773` → 不足（相手 `A3-2585` の書いた先に、書かれていない部分：「押した直後の`Space`はパンになる」。`aria-pressed`を付けない理由の文と、押した直後も`blur`せずショートカットが働く文があるだけで、要旨の事実を直接述べる文は無い）
+  * `A3-2774` → OK（`UnitSnapGroup`「■ まとまりの構成」に「押した直後も`blur`せず、`Ctrl`なしのショートカットは働く（`isSpaceYieldedElement`は`Space`の扱いだけを決め、ショートカットは止めない）」）
+  * `13-058` → OK（`ViewToggleGroup`「■ まとまりの構成」に「押し込みは`.active`のみで表す（`aria-pressed`は付けない。付けるとフォーカス中の`Space`がパンにならないため。`core/FocusKeyYieldRules`）」）
 * **推測・所見**:
-  * （なければ「特になし」）
+  * `A3-2605`・`A3-2773` は、記録（02d タスク8 L568）が「`13-067` と同じ事実」として書かなかった行。`13-067` の書いた先は「付けるとフォーカス中の`Space`がパンにならない」と「押した直後も`blur`せず」を別の文で書くが、「押した直後の`Space`はパン」という形では書いていない。直す案：`UnitSnapGroup` の「■ まとまりの構成」の `blur` の文に「押した直後も`Space`はパンになり、」を足す。
 * **判定ごとの件数**:
-  * （タスク実行時に記入）
+  * 一覧の番号数 38。OK 27・OK（場所違い）0・OK（書かない理由が成り立つ）7（`A3-1682`・`A3-1209`・`A1-818`・`A1-820`・`A3-1655`・`A3-6028`・`01-184`）・不足 4（`A3-2605`・`A3-2773`・`A3-2585`・`A3-3595`）。`A3-3063` は要件2でOK・欠落 0・経緯 0・相違 0・記録なし 0。合計 27+7+4＝38。要件の内訳：要件1 35（`A3-2605`・`A3-2773`・`A3-3063` の3つが要件2）。
 
 ### タスク23: 要件1 照合（`js/shapes/` Curve〜PathCornerRules）
 * **調査内容**:
@@ -2181,6 +2217,9 @@ if __name__ == '__main__':
 * （タスク20）`A2-593`：`OK` か `不足` か迷い、厳しめに不足とした（`isFillable()` の名前と塗れる形の側の条件が `DrawElement` typedef に無い）。
 * （タスク20）`A1-815`：`OK` か `不足` か迷い、厳しめに不足とした（要旨の「確認用ページでのJSONの表示をしない」に当たる文が `SpriteSerializer.js` に無い）。
 * （タスク20）`A2-635`：`OK` か `不足` か迷い、厳しめに不足とした（要旨の括弧書き「版4」が :23 付近に無い）。版の番号は例示に近いので、直すか不要とするかは直しの一覧で決めてよい。
+* （タスク22）`A3-2605`・`A3-2773` は、`blur`しない旨の文と`aria-pressed`を付けない理由の文を合わせれば「押した直後の`Space`はパン」が読み取れるが、要旨の文そのものは無いので、判定の基準（迷うものは `不足`）により厳しめに不足とした。
+* （タスク22）`A3-2585` は、要旨「2つとも`aria-pressed`を付けない」のうち単位のボタンについて `UnitSnapGroup.js:42` は「押し込みにしない」までで、`aria-pressed`を付けない旨は書かれていない（「押し込みにしない」からの読み取りは根拠にならない）ため、厳しめに不足とした。
+* （タスク22）`A3-3595` は、要旨の「不具合ではない」が `OptionBarCornerGroup.js:50-51` に言葉として無い（「整列・分割のボタンと同じふるまい」まで）ため、判定の基準（要旨の一部が無ければ不足・迷ったら不足）により厳しめに不足とした。
 
 ### 集計
 * （タスク36で記入。判定ごとの件数を、全体と表の行き先の種類ごとに表で。要件3・4で見つかった箇所の数も）
