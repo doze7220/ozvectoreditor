@@ -302,7 +302,7 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
         *   `./test/core/GridSpacingRules.test.js`・`./test/io/SpriteSerializer.items.test.js`・`./test/io/FileContentReader.elements.test.js`・`./test/io/FileContentReader.test.js`・`./test/edit/CanvasFileOperations.test.js`・`./test/edit/CanvasFileOperations.items.test.js`・`./test/shapes/Ellipse.test.js`・`./test/shapes/PathSegmentKindRules.test.js` :（更新：コメントのみ。テストのコードと名前は変えない）
     *   **作業内容** :
         *   共通の手順1〜6で F-121〜F-135 を直す。F-123 は2章の方針（F-045・F-046 と合わせる）に従う。F-124・F-125 は「現状でも」「将来」「必要が生じたら」を今の形にする（F-125 は先頭の責務定義を3行以内に保つ）。F-126 は決定の出所と日付の括弧を消す（CSS の行末のコメントなので、要件3の目視の行として4章に挙げる）。F-127 の(1)「JS は領域の寸法の数値（px）を持たない」は `js/` を `grep -rn "[0-9]px\|Height\|offsetHeight\|getBoundingClientRect" js` などで確かめ、確かめられた範囲だけを書く。F-128 は🧲（`#unit-snap-toggle`）と💉（`#tool-eyedropper`）を今の `index.html` で引いて名指す。F-129 は2章の方針で直さない。F-130〜F-133 は経緯の言い方を今の形にする（F-133 はテストの名前を変えない）。F-134 は誤差の原因の式を `js/shapes/Ellipse.js` の `hitTest` で確かめてから書く。F-135 は先頭に `/** 責務: … */` の形（3行以内。既存のテストの先頭の書きぶりに合わせる）を足す。`index.html` は `<style>`・`<script>` の中と HTML の部分のコメントの書き方を取り違えない。
-*   [ ] タスク10: 開発資料の直し（1章。F-001〜F-014、14項目）
+*   [x] タスク10: 開発資料の直し（1章。F-001〜F-014、14項目）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（更新：1章だけ）
     *   **作業内容** :
@@ -476,7 +476,22 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
 
 ### タスク10: 開発資料の直し（1章。F-001〜F-014）
 *   **作業内容** :
-    *   (未実施)
+    *   資料の変更は1章（`PROJECT_ARCHITECTURE.md` 21〜64行付近）だけ。
+    *   F-001 → 資料1章 構成図 `shapes/` の行：「図形クラスだけが使う共通の関数」を「図形クラスなどが使う共通の関数」にした（52行が `core/RotationRules` の例外を別に書くので括弧は足さない）
+    *   F-002 → 資料1章 構成図：`index.html`・`sprite-check.html`（ルート直下）と `js/main.js` の3行を、「入口」と分かる短い説明で足した
+    *   F-003 → 直さなかった（理由：2章の方針により重ねて書かない。`wiring/` が `asset/sprite/` を import することは27・50行に、「アイコンの絵」の項は3章にある）
+    *   F-004 → 資料1章 `test/` の行：「`js/` を import し、index.html・js/からは参照しない」と向きの両側を書いた
+    *   F-005 → 資料1章 `wiring/` の行：「DOMの購読・同期の配線」を「DOMの取得・購読の登録・同期の配線」にした
+    *   F-006 → 資料1章 `wiring/` の行：「注入された関数へ渡すだけ」を「注入された関数・core/ の状態を持つクラスのメソッドへ渡すだけ」にした（50行は変えていない）
+    *   F-007 → 資料1章 `io/` の行：「保存先（IndexedDB）とファイルの読み書き（読み取り・ダウンロード）」にした（`js/io/CanvasStorage.js` の `indexedDB`、`js/io/DocumentFileIO.js` の `downloadSpriteModule` で確認）
+    *   F-008 → 直さなかった（理由：2章の方針により、個別のファイル名を足すことになるため）
+    *   F-009 → 資料1章 `edit/` の注入（61行）：「（`VectorModel` と、履歴の `beginEdit`・`commitEdit` の口（`HistoryManager`）は注入で受け取る）」にした（個別のファイル名・件数は足していない）
+    *   F-010 → 直さなかった（理由：2章の方針により、個別のファイル名を足すことになるため）
+    *   F-011 → 直さなかった（理由：理由の文は資料に書かない基準〈資料10行〉で、一般形の理由は各規則の JSDoc にある〈`js/core/ScaleHandleRules.js:322`・`js/core/ReferencePointRules.js:2`〉。資料に足すと重なる）
+    *   F-012 → 資料1章 `check/` の import（57行）：「（利用者が選んだ JS を実行時に動的 import する点を除く）」を足した（`js/check/SpriteCheckPage.js:173` の `await import(url)` で確認）
+    *   F-013 → 資料1章 58行：「本線の列から外れる import のうち、上に書いたもの以外は次の3種だけ。」にした
+    *   F-014 → 資料1章 63行：「`InputModes` を import する向き（規則からの向きは次の行）」を足した（`js/core/InputTracker.js:8`・`KeyboardShortcuts.js:7` で確認。64行が規則からの向きを書く）
+    *   確かめ：`git diff -- PROJECT_ARCHITECTURE.md` で1章の外が変わっていないこと。ファイルの改行は元のまま（LF）。
 
 ### タスク11: 開発資料（冒頭の記載基準・2章・3章）と憲法の直し（F-015〜F-029）
 *   **作業内容** :
@@ -504,3 +519,4 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
 * **タスク5で気づいた点**：(1) F-086 は案が実コードと合わず直さなかった（目視推奨）。(2) F-078 は ShapeFactory の注記に1行足した（5つの図形クラスには写していない）。(3) F-084 の JSDoc は `shapes/` から `VectorModel.deleteShapes` を名前で指すだけで import はしない。
 * **タスク7の目視推奨**：F-105 は範囲選択・クリックの選択・頂点の選択が回した形の外枠で働くかを確かめられず書かなかった。F-106 は案の「角・区間の切り替えと同じ」が実コードと合わず直さなかった（区間の切り替えは頂点の選択を付け替えて残す）。開発資料への影響は無い。
 * **タスク8で気づいた点**：(1) F-111 は一覧の案どおり複合パスの項目の✓の旨だけを足した。(2) F-117 は `main.js` の行番号を書かず「`OptionBarPositionGroup` の生成の直前のコメント」と名指した（行は動くため。目視推奨）。(3) F-115 の文は `InputTracker` の `#updateCursor` の結果の形（パンの形）を `Space` 押下中の通常の動きとして書いた。(4) `CanvasPalette.js:93` にも「メニューの項目から呼ばれる」があるが一覧外のため変えていない。開発資料への影響は無い。
+* **タスク10で気づいた点**：(1) F-011 は、理由を資料に書かない基準（資料10行）を優先して直さなかった（目視推奨）。(2) F-002 の構成図の入口3行は、`index.html`・`sprite-check.html` をルート直下の行、`main.js` を `js/` の直下の行に置き、説明の桁そろえは厳密にしていない。(3) F-009 の語は28行の「状態を持つ依存（…HistoryManager…）」と矛盾しない（履歴の口が `historyManager` でも `editRecorder` でも `beginEdit`・`commitEdit` の口を指す）。(4) F-014 は「次の行」で64行を指すため、行の入れ替えで意味が変わる。

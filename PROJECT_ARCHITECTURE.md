@@ -20,18 +20,21 @@ AIは新規にファイルを作成、あるいはログを記録する際、必
 
 ```text
 /oz-vector-editor/
+├── index.html     # エディタ本体の入口
+├── sprite-check.html  # スプライト確認用ページの入口
 ├── js/
+│   ├── main.js    # エディタ本体の入口スクリプト
 │   ├── core/      # 横断的な処理（入力→状態→描画の複数層にまたがるもの）・状態を持たない規則の関数・状態を持つ設定と表示専用の状態のクラス・状態を持たないレンダラー・DOMの購読を含む小さな部品
-│   ├── shapes/    # 図形種別ごとのデータ保持・描画・当たり判定・図形データとの相互変換。図形クラス（種別ごとに1ファイル）／図形クラスだけが使う共通の関数（ShapeGeometry・ShapeDataValidation）／図形をまたぐ規則（shapes/ の外から使う）の3種類を置く。図形クラスが扱う座標はすべてワールド座標で、オフセットは渡されない。図形クラスに基底クラスは無く、共通部分は関数の切り出しで共有する
+│   ├── shapes/    # 図形種別ごとのデータ保持・描画・当たり判定・図形データとの相互変換。図形クラス（種別ごとに1ファイル）／図形クラスなどが使う共通の関数（ShapeGeometry・ShapeDataValidation）／図形をまたぐ規則（shapes/ の外から使う）の3種類を置く。図形クラスが扱う座標はすべてワールド座標で、オフセットは渡されない。図形クラスに基底クラスは無く、共通部分は関数の切り出しで共有する
 │   ├── palette/   # 自己完結するUI部品（DOM操作専任）。VectorModel・図形データ・選択状態に関与せず、受け取るのは注入された値とコールバックのみ。オプションバーのまとまりごとに1ファイル。自己完結するUI部品はここに追加する
-│   ├── wiring/    # DOMの購読・同期の配線。判定・計算の規則は持たず、core/ の規則と部品・palette/ のUI部品・edit/ の照会・asset/sprite/ のスプライトの描画・注入された関数へ渡すだけ
+│   ├── wiring/    # DOMの取得・購読の登録・同期の配線。判定・計算の規則は持たず、core/ の規則と部品・palette/ のUI部品・edit/ の照会・asset/sprite/ のスプライトの描画・注入された関数・core/ の状態を持つクラスのメソッドへ渡すだけ
 │   ├── edit/      # io/・core/ の機能を組み合わせて図形一式を扱う手順。DOM・図形種別の分岐・図形固有のプロパティ名（例外は StylePanelRules・ShapeStyleEditor。共通プロパティのスタイル3つを読む）・図形のid形式・操作モードを知らず、InputTracker に依存しない。状態を持つ依存（VectorModel・HistoryManager・CanvasStorage など）と操作モードに依存する判定・処理は注入で受け取る（実体は main.js が与える）。core/ から使うのは規則のファイルだけ
-│   ├── io/        # 作業データ形式の変換・スプライト（書き出し形式）の組み立て・開く／インポートで選ばれたファイルの中身の判別・保存先とファイルへの読み書きのみ
+│   ├── io/        # 作業データ形式の変換・スプライト（書き出し形式）の組み立て・開く／インポートで選ばれたファイルの中身の判別・保存先（IndexedDB）とファイルの読み書き（読み取り・ダウンロード）のみ
 │   └── check/     # スプライト確認用ページの起動・ファイルの判定・描画
 ├── asset/
 │   ├── icon/      # WEBアイコン（ブラウザのタブなどに出る4つのPNG）。HTMLの<link>だけが使う。JSからはimportしない
 │   └── sprite/    # ツールのアイコンのスプライトJSの置き場。本アプリの書き出しが作った生成物で、手で書き換えない。何もimportしない
-├── test/          # 自動テスト（node --test でのみ実行。index.html・js/からは参照しない）。中はjs/の構成に合わせる
+├── test/          # 自動テスト（node --test でのみ実行。js/ を import し、index.html・js/からは参照しない）。中はjs/の構成に合わせる
 │
 ├── PROJECT_CONSTITUTION.md
 ├── PROJECT_ARCHITECTURE.md
@@ -54,13 +57,13 @@ import・呼び出ししてよい向き：
 *   `io/` は `edit/` を import しない。
 *   `edit/` が `io/` を import するのは次の6ファイルだけ：`CanvasFileOperations`・`ShapeExtentReader`・`CanvasLibrary`・`ClipboardController`・`ShapeInserter`・`SnapshotAdapter`。
 *   `palette/` は何も import しない。`asset/sprite/` は何も import しない葉のモジュール。
-*   `check/` は `check/` 内と `io/SpriteSerializer` だけを import する。確認用ページ専用で、エディタ本体の依存の列とは独立。`main.js`・`edit/`・`palette/`・`core/` の状態を持つモジュールを import せず、`js/` の他のモジュール・`index.html` は `check/` を import しない。
-*   本線の列から外れる import は次の3種だけ。
+*   `check/` は `check/` 内と `io/SpriteSerializer` だけを import する（利用者が選んだ JS を実行時に動的 import する点を除く）。確認用ページ専用で、エディタ本体の依存の列とは独立。`main.js`・`edit/`・`palette/`・`core/` の状態を持つモジュールを import せず、`js/` の他のモジュール・`index.html` は `check/` を import しない。
+*   本線の列から外れる import のうち、上に書いたもの以外は次の3種だけ。
     *   `edit/ → shapes/`（下向き）：`PathJoiner`・`EndpointSnapper`・`PathCornerEditor`・`PathVertexEditor`・`PathSplitEditor` だけ。`edit/` の他のクラスは `shapes/` を import しない。
     *   `shapes/` 内：規則のファイルが図形クラス・ほかの規則のファイルを import する。
-    *   `edit/ → core/`：17ファイルだけ。import するのは `core/` の状態を持たない規則のファイルのみ（`VectorModel`・`HistoryManager` は注入で受け取る）。
+    *   `edit/ → core/`：17ファイルだけ。import するのは `core/` の状態を持たない規則のファイルのみ（`VectorModel` と、履歴の `beginEdit`・`commitEdit` の口（`HistoryManager`）は注入で受け取る）。
 *   `edit/` 内の import は、1件の編集操作の手順・UIの手順がその規則を import する形だけ。
-*   `core/` 内の import の向きは次だけ。処理・レンダラー・小さな部品・状態を持つクラスが状態を持たない規則の関数を import する向き／`ShapeFactory` を import する向き／`InputTracker` が生成して持つ `DragTracker` を import する向き／規則の関数が別の規則の関数を import する向き／`CanvasManager` が `CompoundPathRenderer` を import する向き。逆向き（規則が状態を持つクラスを import する）は無い。
+*   `core/` 内の import の向きは次だけ。処理・レンダラー・小さな部品・状態を持つクラスが状態を持たない規則の関数を import する向き／`ShapeFactory` を import する向き／`InputTracker` が生成して持つ `DragTracker` を import する向き／規則の関数が別の規則の関数を import する向き／`CanvasManager` が `CompoundPathRenderer` を import する向き／`InputModes` を import する向き（規則からの向きは次の行）。逆向き（規則が状態を持つクラスを import する）は無い。
 *   規則どうしの import は、使われる側が使う側を import しない一方向に限る。フォルダ・一覧の規則は段に分かれ、自分より前の段だけを import する（最前段は何も import しない `ItemTreeRules`）。フォルダ・一覧の規則以外の規則が import するのは、`InputModes` の値・`ShapeFactory` か、ほかの規則のファイルだけ。`ShapeFactory` を import する規則は `ToolRules`（`SHAPE_TYPES`）と `ItemAttributeRules` で、後者は `ItemTreeRules` も import する。
 
 ---
