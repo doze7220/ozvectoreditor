@@ -499,7 +499,7 @@ if __name__ == '__main__':
   * **調査内容**:
     * 共通の手順に従い、一覧の49個をすべて判定する。2つ以上の RES に記録がある番号（3個）は、すべての書いた先を開く。
 
-* [ ] タスク17: 要件1・2 照合（`js/edit/` PathCornerEditor〜ShapeOrderRules）
+* [x] タスク17: 要件1・2 照合（`js/edit/` PathCornerEditor〜ShapeOrderRules）
   * **対象ファイル**:
     * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task17_ids.md` :（番号の一覧。53個：要件1 48・要件2 5）
     * `./js/edit/PathCornerEditor.js`（8）・`./js/edit/PathJoiner.js`（2）・`./js/edit/PathSplitEditor.js`（1）・`./js/edit/PathVertexEditor.js`（3）・`./js/edit/PositionInputEditor.js`（2）・`./js/edit/PositionInputRules.js`（4）・`./js/edit/ShapeAlignEditor.js`（8）・`./js/edit/ShapeAlignRules.js`（6）・`./js/edit/ShapeExtentReader.js`（9）・`./js/edit/ShapeInserter.js`（2）・`./js/edit/ShapeOrderEditor.js`（7）・`./js/edit/ShapeOrderRules.js`（1） :（監査。開くファイルの大きさの合計（`wc -c`）：97,788 バイト）
@@ -1662,13 +1662,68 @@ if __name__ == '__main__':
 
 ### タスク17: 要件1・2 照合（`js/edit/` PathCornerEditor〜ShapeOrderRules）
 * **調査内容**:
-  * （タスク実行時に記入）
+  * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task17_ids.md` の53番号（要件1 48・要件2 5）を、記録の書いた先の12ファイル（`js/edit/PathCornerEditor.js`・`PathJoiner.js`・`PathSplitEditor.js`・`PathVertexEditor.js`・`PositionInputEditor.js`・`PositionInputRules.js`・`ShapeAlignEditor.js`・`ShapeAlignRules.js`・`ShapeExtentReader.js`・`ShapeInserter.js`・`ShapeOrderEditor.js`・`ShapeOrderRules.js`）を開いて照合した。ほかに `js/palette/OptionBarCornerGroup.js`・`OptionBarSplitGroup.js`、`js/edit/GroupEditor.js`・`ItemRenameEditor.js`・`TransformInputRules.js`、`js/core/InputTracker.js` を開いて記録の書いた先と探した範囲を確かめた。
+  * 記録の書いた先に無い番号の探し方（`Grep`、対象 `js/`）：`次にマウス|マウスを動かす`（3件。`js/core/InputTracker.js:152`・`:477`・`:1347`）／`複数置き換え|replaceShapes|図形ごとに.*replaceShape|k回|k個`（`js/edit/PathCornerEditor.js` の k回・k個のみ。複数置き換えを足さない旨は無し）／`受理|欄ごと|欄によって|parseInputNumber`（`js/edit/`。`TransformInputRules.js:116` に「受理の条件は欄ごとに違う」あり）／`吸い付`（`js/` 268件。`ShapeAlignEditor.js`・`ShapeAlignRules.js` には0件。`PositionInputEditor.js:22`・`PositionInputRules.js:41` にあり）／`回した(形|図形|後).*(外枠|範囲選択|縦横)|縦横の外枠|回した形を囲む`（`ShapeExtentReader.js:50` のほか core の回転の説明のみ。範囲選択・クリック選択・頂点選択・整列・分布の記述は無し）／`隠れ|ロック`（`GroupEditor.js:27`・`ItemRenameEditor.js:17`）／`OptionBarSplitGroup` の `ボタン|キー`（`:31-32`）。
 * **事実（実コードの記述）**:
-  * （判定：番号ごとに1行）
+  * `14-702` → OK（`PathCornerEditor.js:13` クラスJSDocに、名前と中身のずれと `#collectTargets` を1か所で使うため同じクラスに置く旨）
+  * `A1-856` → OK（ハイライト無し：`PathCornerEditor.js:90`。キー・メニュー無し、ボタンだけ：`js/palette/OptionBarCornerGroup.js:39-41`）
+  * `A1-868` → OK（見分ける表示・方向線を持たない：`PathCornerEditor.js:63`。キー・メニューの項目が無く入口はチェックボックスだけ：`OptionBarCornerGroup.js:39-41`）
+  * `A1-1147` → OK（`14-702` と同じ事実。`PathCornerEditor.js:13`）
+  * `A3-3533` → 不足（書かれていない部分：`VectorModel` に複数置き換えのメソッドを足さず `replaceShape` を図形ごとに呼ぶという選び方と、通知が `k` 回でも途中の通知の状態で表示が崩れないこと。`PathCornerEditor.js:18` は通知が `k` 回出ることだけ、`:25` は区間の切り替えで途中の通知の頂点の選択が合わないが最後に描き直される旨だけで、角の切り替え `toggle` の経路の「各通知の時点で正しい」は書かれていない。上の `複数置き換え|replaceShapes|…` の検索でも無し）
+  * `A3-3535` → OK（`PathCornerEditor.js:74` `toggle`）
+  * `A3-3542` → OK（書かない理由が成り立つ。`PathCornerEditor.js:63` に「角の点をキャンバス上で見分ける表示・角の点の方向線（ハンドル）に向けた照会は持たない」）
+  * `A3-3607` → OK（書かない理由が成り立つ。`PathCornerEditor.js:90` に「切り替える区間をキャンバス上で強調する表示に向けた照会は持たない」）
+  * `A3-1135` → OK（`PathJoiner.js:80`）
+  * `A3-1138` → OK（`PathJoiner.js:57-61` `canJoin`。呼ばれた時点の倍率で `J` の結果と一致、開いている間はズームできない、ズームだけで真偽が変わる形）
+  * `A1-878` → OK（`PathSplitEditor.js:17` 開く・閉じる専用の操作は持たない。閉じるは `PathJoiner`、開くは分割・区間の削除。ボタン・キーの割り当て無しは `js/palette/OptionBarSplitGroup.js:31-32`）
+  * `14-770` → OK（`PathVertexEditor.js:37` 「再描画・カーソル・UI同期を自分で呼ばない」）
+  * `A3-5126` → OK（場所違い）（`PathVertexEditor.js:68` はカーソルの更新を呼ばない旨と参照だけ。「次にマウスを動かすまで前のまま」は `js/core/InputTracker.js:1347`。検索 `次にマウス|マウスを動かす`）
+  * `A3-5164` → OK（場所違い）（`A3-5126` と同じ。`js/core/InputTracker.js:1347`）
+  * `14-184` → OK（`PositionInputEditor.js:80` `#resolveTargetAndBounds`）
+  * `A3-3104` → OK（`PositionInputEditor.js:17` クラスJSDoc。ドラッグ中を見ず拒まない・`Tab` での確定が `beginEdit` と `commitEdit` の対を崩し得る・通常のマウス操作では起こりにくく対処を持たない）
+  * `14-161` → OK（場所違い）（`PositionInputRules.js:43` に判定が `parseInputNumber` にも同じ形である旨と「受理の形を変えるときは両方を確かめる」。「受理の条件は欄ごとに違う」は `js/edit/TransformInputRules.js:116`。「まとめるときは変える」は予定の言い方で、書かなくてよい）
+  * `14-209` → OK（場所違い）（`14-161` と同じ。`PositionInputRules.js:43`・`TransformInputRules.js:116`）
+  * `A1-564` → OK（`PositionInputRules.js:43` 判定3行の内容（空でない・`Number`・有限）を挙げて `parseInputNumber` にも同じ形がある旨）
+  * `A3-3091` → OK（`PositionInputRules.js:42`）
+  * `A1-901` → OK（`ShapeAlignEditor.js:25`）
+  * `A1-904` → 不足（書かれていない部分：整列・分布の結果で端点への吸い付きをしないこと。`ShapeAlignEditor.js:35` は「ビュー変換・スナップの設定を読まない」、`ShapeAlignRules.js:158` は「座標は丸めない」までで、端点への吸い付きに当たる語・言い換えが無い。検索 `吸い付` は両ファイルとも0件。記録の「既にある」の理由は成り立たない）
+  * `A1-918` → OK（`ShapeAlignEditor.js:86`）
+  * `A3-3135` → OK（`ShapeAlignEditor.js:24`）
+  * `A3-3168` → OK（`ShapeAlignEditor.js:41-42`）
+  * `A3-3169` → OK（`ShapeAlignEditor.js:25`。`A3-3176` の相手の記録と同じ内容。要旨の限定は無く足りる）
+  * `A3-3176` → OK（`ShapeAlignEditor.js:25`）
+  * `A3-3182` → OK（`ShapeAlignEditor.js:25`）
+  * `14-773` → OK（`ShapeAlignRules.js:3` 先頭。外枠は `ShapeAlignEditor` が求めて渡す・手順と規則を分ける点は `ShapeOrderEditor`・`ShapeOrderRules` と同じ）
+  * `A1-903` → OK（`ShapeAlignRules.js:155-156`）
+  * `A3-3153` → OK（`ShapeAlignRules.js:152`）
+  * `A3-3158` → OK（`ShapeAlignRules.js:153-154`）
+  * `A3-3148` → OK（`ShapeAlignRules.js:155-156`。要旨の「基準にする図形・キャンバスを基準にする仕組みは作らない」は同じ文で足りる）
+  * `A3-3183` → OK（`ShapeAlignRules.js:155-156`）
+  * `14-105` → OK（`ShapeExtentReader.js:79-80` `getShapeBounds`。`core/` は `io/` を import できないため `wiring/ItemListWiring` が `drawThumbnail` へ渡す）
+  * `14-112` → OK（`ShapeExtentReader.js:22`）
+  * `14-117` → OK（`ShapeExtentReader.js:20`）
+  * `14-118` → OK（`ShapeExtentReader.js:21`）
+  * `A1-891` → OK（`ShapeExtentReader.js:49`）
+  * `A1-1160` → OK（書かない理由が成り立つ。`14-117` と同じ事実が `ShapeExtentReader.js:20` に書かれている）
+  * `A3-3640` → OK（書かない理由が成り立つ。`ShapeExtentReader.js:49` に書き出しの `bounds`・`W:`・`H:`・整列・分布が線を含む外枠である旨。`:2` 先頭にも書き出しの外枠と同じ求め方）
+  * `A3-3642` → OK（`ShapeExtentReader.js:49`）
+  * `A3-4070` → 不足（書かれていない部分：回した後も範囲選択・クリックの選択・頂点の選択・整列・分布が回した形を囲む縦横の外枠で働くこと。`ShapeExtentReader.js:48` は外枠のハンドル・位置の欄・幅と高さの欄の元であることを、`:50` は回した形を囲む縦横の外枠を返すことを書くが、範囲選択・クリックの選択・頂点の選択・整列・分布には触れない（整列・分布は `:49` で線を含む外枠を使う旨のみ）。検索 `回した(形|図形|後).*(外枠|範囲選択|縦横)|縦横の外枠|回した形を囲む` でも `js/edit/` には `:50` のみ）
+  * `14-246` → OK（`ShapeInserter.js:61` `#insertsAtTarget`）
+  * `15-107` → OK（`ShapeInserter.js:100` `insertDocument`）
+  * `14-663` → OK（`ShapeOrderEditor.js:101` `moveTo`）
+  * `14-670` → OK（`ShapeOrderEditor.js:16-17`）
+  * `A1-924` → OK（書かない理由が成り立つ。`ShapeOrderEditor.js:14` に「入口はこの2つだけで、重なり順を変えるボタンは持たない」）
+  * `A3-2003` → OK（`ShapeOrderEditor.js:13`）
+  * `A3-2096` → OK（`ShapeOrderEditor.js:14`）
+  * `A3-2098` → OK（`ShapeOrderEditor.js:16-18`、`GroupEditor.js:27`、`ItemRenameEditor.js:17`）
+  * `A3-3272` → OK（`ShapeOrderEditor.js:101`）
+  * `14-772` → OK（`ShapeOrderRules.js:4` 手順の `ShapeOrderEditor` と分けて規則だけをここに置く（`ShapeAlignRules` と同じ分け方））
 * **推測・所見**:
-  * （なければ「特になし」）
+  * `A3-3533` は、元の資料の「その時点の状態が正しい」が区間の切り替えでは実コードと合わない（`PathCornerEditor.js:25` が途中の通知の頂点の選択のずれを書いている）ため、記録が書き足さなかった。足すなら角の切り替えだけに限った言い方になる。
+  * `A1-904` は、`ShapeAlignEditor.js:35` の「スナップの設定を読まない」を読み取れば入口が無いことは言えるが、端点への吸い付き（`edit/EndpointSnapper.js`）という名指しの語が無い。直すなら `ShapeAlignEditor.js` の依存の制約に「端点への吸い付きを通さない」を足す（`PositionInputEditor.js:22` と同じ言い方）。
+  * `A3-4070` は、直すなら `ShapeExtentReader.js:50` の文に「範囲選択・クリックの選択・頂点の選択は選択の判定側が持つため通らない」といった事実を足すか、記録のとおり書かないとするなら理由を持ち主（`js/core/` のどのファイルか）のコメントで確かめる必要がある。範囲選択等の側のコメントは本タスクでは開いていない。
 * **判定ごとの件数**:
-  * （タスク実行時に記入）
+  * OK 41・OK（場所違い）4・OK（書かない理由が成り立つ）5・不足 3（`A3-3533`・`A1-904`・`A3-4070`）・欠落 0・経緯 0・相違 0・記録なし 0（合計 53）
 
 ### タスク18: 要件1・2 照合（`js/edit/` ShapeStyleEditor〜TransformInputRules）
 * **調査内容**:
@@ -1934,6 +1989,8 @@ if __name__ == '__main__':
 * （タスク15）`14-1075` は見出しの行で、中身は `14-1077`。`14-1077` の直し（`start` の JSDoc に「キャンバス数・図形数が極端に多い場合は起動時間を確認する」旨を足す）で、両方が解消する。ただし「起動時間を確認する」自体が作業の指示・将来の確認の言い方なので、足す場合は今の形の文（例：一覧の作成が全記録の一度の読み出しに依存するため、記録の数・大きさが起動時間に影響する）に書き直すことを推奨。
 * （タスク16）`A3-540` の「切り替え・戻し・中への出し入れ」のうち、戻し・中への出し入れの分が `CompoundPathEditor.js` に無い。これらを行うコードの在りか（`GroupEditor` の `ungroupSelection` など）を目視で確かめ、書き足す先を決める必要がある。
 * （タスク16）`A1-926` の「複数の行の一括の切り替えは無い」は、`toggleSolo`（Alt＋目）が1回で複数行の表示を変えるため、そのままの文では書けない。書き足す場合の文言を固定タスクで決める。
+* （タスク17）`A3-3533`：記録は書き足さなかったと書くが、`PathCornerEditor.js:18`・`:25` の既存の文だけでは要旨の「複数置き換えを足さず図形ごとに `replaceShape`」「表示は崩れない」が読み取れない。不足とした。
+* （タスク17）`A3-4070`：範囲選択・クリックの選択・頂点の選択が回した形を囲む縦横の外枠で働くことは、`ShapeExtentReader` を通らないため `edit/` には書かれない。`js/core/` 側のコメントに同じ事実があるか、目視で確かめることを推奨する（本タスクの探した範囲は `js/` 全体の語句検索のみで、該当無し）。
 
 ### 集計
 * （タスク36で記入。判定ごとの件数を、全体と表の行き先の種類ごとに表で。要件3・4で見つかった箇所の数も）
