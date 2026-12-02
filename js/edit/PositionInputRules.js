@@ -39,6 +39,8 @@ export function buildPositionInputView(target, bounds) {
  * 入力された値から、範囲の左上をその値へ動かす移動量を求める。
  * 指定した軸だけ動かし（もう一方は0）、スナップ（刻みへの丸め）・端点への吸い付きは行わない（入れた値そのものへ動かす）。
  * 欄の表示は小数第1位へ丸めるが、移動量は丸めない（表示の丸めを位置の値へ持ち込まない）。
+ * 例：座標が`10.04`の図形に`10`を入れると`0.04`動く。表示は`10.0`のままだが位置は実際に変わるため、取り消しが1件増える（`NudgeEditor`は移動量が0でないときだけ記録する）。
+ * 入力の文字列の判定（文字列で空でない・`Number`で変換・有限）は、`TransformInputRules`の非公開`parseInputNumber`にも同じ形がある。受理の形を変えるときは両方を確かめる。
  * @param {string} axis - `POSITION_AXIS`の値
  * @param {*} text - 欄の文字列（`<input type="number">`の`value`の形）
  * @param {{minX: number, minY: number}|null|undefined} bounds - 対象の範囲

@@ -14,6 +14,7 @@ import { buildPositionInputView, resolvePositionDelta } from './PositionInputRul
  * - 対象（選んでいる図形または頂点）と、その位置を求め、欄に出す内容と入力の反映を担う。
  * - 図形は線を含まない外枠の上の基準点（`getReferencePoint`の名前。省くと中心）、頂点は選んだ頂点全体の範囲の左上を位置とする。
  * - 記録（`beginEdit`・`commitEdit`）は`NudgeEditor.nudgeWithoutGrouping`に任せ、このクラスは`HistoryManager`を持たない。
+ * - ドラッグ中かを見ず、入力を拒まない（呼び出し元の`main.js`の`onPositionChange`も見ない。拒むと打ち込んだ値が失われるため）。ドラッグ中に`Tab`で欄へフォーカスを移して確定すると、ドラッグの編集操作の`beginEdit`と`commitEdit`の対を崩し得る。通常のマウス操作では起こりにくく、この経路への対処は持たない。
  *
  * 依存の制約:
  *   - `model`は`getEditableSelectedIds`・`getSelectedVertices`・`getShapes`だけを使う（読むだけ。書き換えない。図形の対象は変えられる図形に限る）。
@@ -76,7 +77,7 @@ export class PositionInputEditor {
     }
 
     /**
-     * 対象と、その範囲を求める。図形は線を含まない外枠の上の基準点の位置の0×0の範囲（左上＝基準点）、頂点は頂点全体の範囲。
+     * 対象と、その範囲を求める。図形は線を含まない外枠の上の基準点の位置の0×0の範囲（左上＝基準点）、頂点は頂点全体の範囲。図形の範囲を0×0にして渡すことで、規則`resolvePositionDelta`が求める「範囲の左上を入力値へ動かす量」が「基準点を入力値へ動かす量」になる。
      * @returns {{ target: (Object|null), bounds: ({minX: number, minY: number, maxX: number, maxY: number}|null) }} 対象と範囲（対象なしなら両方`null`）
      */
     #resolveTargetAndBounds() {

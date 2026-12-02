@@ -113,7 +113,7 @@ export function buildTransformInputView(enabled, referencePoint) {
 
 /**
  * 入力の文字列を数値にする。空・数値でない文字列は`null`。
- * `PositionInputRules.resolvePositionDelta`と同じ受理の形（`PositionInputRules`を変えないため、このファイルにも書く）。
+ * 受理の条件は欄ごとに違う（幅・高さは0以下も拒み、位置の欄は負の値・0も受ける）ため、`PositionInputRules.resolvePositionDelta`と共通の関数にまとめず、この関数は文字列を有限の数値にするところまでを担う。
  * @param {*} text - 欄の文字列
  * @returns {number|null} 有限の数値、受理しなければ`null`
  */

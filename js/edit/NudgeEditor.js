@@ -14,6 +14,7 @@ import { resolveNudgeTarget, buildNudgeGroupKey } from '../core/NudgeTargetRules
  * - **スナップ（丸め）・端点への吸い付きを通さない**（発注者の決定。座標が小数の図形は小数のまま動く）。
  * - 動かしたときは、モデルの変更通知が1回、取り消しが1件（`nudge`で続けて同じ対象を動かした分は`HistoryManager`が直前の1件へ畳む）。
  * - 動かす対象がない（何も選んでいない・頂点が0件に絞られた等）ときは、`beginEdit`も`commitEdit`も呼ばず記録先に一切触れない。
+ * - ドラッグ中の判定（`KeyboardShortcuts`の受理判定の手順5）・入力欄との競合（手順2・4）は呼び出し側にあり、本クラスは行わない。進行中の入力操作の中断もしない。
  *
  * 依存の制約:
  *   - importは`../core/NudgeTargetRules.js`の2関数のみ。VectorModel・HistoryManagerはimportせず、注入で受け取る。

@@ -218,7 +218,7 @@
         *   同じ事実の組（2章）：`14-670`・`A3-2098`、`A1-924`・`A3-2096`、`08-030`・`14-1127`（前半）、`14-1127`（後半）・`A3-540`。`A3-2098` の「`GroupEditor`・`ItemRenameEditor` も同じ」は2章 要件1の手順6に従う。`A3-2003`（用途：機体の絵で円を多角形より手前に描く）は機能の用途として短く書く。`14-1151`（`ItemStateEditor` と同じ形の別のクラス）は、REQ が `14-729`・`14-751`（同じ形のクラスという文）を「ソースから読めるので消す」としたのと同じ性質の文なので、クラスの JSDoc の「`GroupEditor`に置かない理由」に短く添えるだけにとどめ、書いた先を記録する。`14-1130`（受理の判定は `ItemListWiring` が `core/GroupCommandRules` の規則で行う）は `js/wiring/ItemListWiring.js` の `#handleCompoundToggle` で確かめる。`A1-920`・`A1-926`・`A1-944`（Tab で次の行・maxlength・ドラッグでの連続の切り替え・キー・右クリックのメニューが無い）は、本クラスが持たない入口として書ける分だけを書き、一覧の UI・キーの割り当てだけの事実は `js/palette/`・`js/wiring/` が担うので5章へ。`14-772` は「同じ分け方」の経緯の言い方にせず今の分け方として3行以内に収める。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク8: 微調整・位置と変形の数値入力（`NudgeEditor`・`PositionInputRules`・`PositionInputEditor`・`TransformInputRules`・`TransformInputEditor`）（8行）
+*   [x] タスク8: 微調整・位置と変形の数値入力（`NudgeEditor`・`PositionInputRules`・`PositionInputEditor`・`TransformInputRules`・`TransformInputEditor`）（8行）
     *   **対象ファイル** :
         *   `./js/edit/NudgeEditor.js` :（更新・コメントのみ。`NudgeEditor` のクラスの JSDoc）
         *   `./js/edit/PositionInputRules.js` :（更新・コメントのみ。`resolvePositionDelta` の JSDoc）
@@ -447,7 +447,18 @@
 
 ### タスク8: 微調整・位置と変形の数値入力（`NudgeEditor`・`PositionInputRules`・`PositionInputEditor`・`TransformInputRules`・`TransformInputEditor`）
 *   **作業内容** :
-    *   (未記入)
+    *   (a) 8行の元の資料の該当行を読み、`KeyboardShortcuts`（受理判定の手順2・4・5が今もコメントにあること、`nudgeSelection`）、`main.js`（`nudgeSelection` → `nudgeEditor.nudge`、`onPositionChange` → `setPosition` が `isDragging()` を見ない旨のコメント）、`TransformInputEditor`（`#resolveFrame` が頂点の対象で外枠を `null` にし `canTransformSelection` が偽になること、変換が `setSize`・`rotateBy`・`flip` の3種だけであること）、`TransformInputRules`（`resolveSizeTransform` が0以下を拒むこと）で事実を確かめて書いた。
+    *   (b) 差分は5ファイルのコメントだけ（`git diff --numstat -- js/edit`：`NudgeEditor.js` +1/-0、`PositionInputRules.js` +2/-0、`PositionInputEditor.js` +2/-1、`TransformInputRules.js` +1/-1、`TransformInputEditor.js` +1/-0）。確認コマンドの出力は空。空行の `+`・`-` の行は無い。行末コメントの書き換えは無い。`PositionInputEditor.js` の削除1行は `#resolveTargetAndBounds` の JSDoc の1行の書き換え前、`TransformInputRules.js` の削除1行は `parseInputNumber` の JSDoc の書き換え前の行。`git diff --name-only` は5ファイルのみ（RES は作業ツリー上の別更新）。`node --test` は 4457 件すべて合格。
+    *   (d) 触れた JSDoc の `@param`・`@returns` は変えていない（欠けは無い）。先頭の責務定義は変えていない。
+    *   経緯：`js/edit/TransformInputRules.js` `parseInputNumber`「（`PositionInputRules`を変えないため、このファイルにも書く）」→ 「受理の条件は欄ごとに違う（幅・高さは0以下も拒み、位置の欄は負の値・0も受ける）ため、…共通の関数にまとめず、この関数は文字列を有限の数値にするところまでを担う」に直した。
+    *   `` `14-143` → `js/edit/NudgeEditor.js` `NudgeEditor`（ドラッグ中の判定＝手順5、入力欄との競合＝手順2・4は呼び出し側。手順の番号は `KeyboardShortcuts` の `#handleKeyDown` のコメントに今もあることを確かめた。進行中の入力操作の中断は `nudgeSelection` の呼び出し先が `nudge` だけで何もしないことから「しない」と書いた） ``
+    *   `` `14-161` → `js/edit/PositionInputRules.js` `resolvePositionDelta`（入力の文字列の判定が `parseInputNumber` にも同じ形であり、受理の形を変えるときは両方を確かめる、と今の形で書いた。「まとめるときは本クラスを変える」は予定の言い方なので書かなかった。まとめない理由は `A3-4216` に任せた） ``
+    *   `` `A1-564` → 書かなかった（理由：`14-161` と同じ事実。`14-161` に書いた（`js/edit/PositionInputRules.js` `resolvePositionDelta`）） ``
+    *   `` `A3-3091` → `js/edit/PositionInputRules.js` `resolvePositionDelta`（`10.04` に `10` を入れると `0.04` 動く例と取り消しが1件増えること。`NudgeEditor` が移動量0でないときだけ記録することで確かめた） ``
+    *   `` `14-184` → `js/edit/PositionInputEditor.js` `PositionInputEditor.#resolveTargetAndBounds`（図形の範囲を0×0にして渡すことで、規則が求める量が「基準点を入力値へ動かす量」になる） ``
+    *   `` `A3-3104` → `js/edit/PositionInputEditor.js` `PositionInputEditor`（クラスの JSDoc。ドラッグ中を見ず拒まないこと、`main.js` の `onPositionChange` も見ないこと、`Tab` での確定が `beginEdit` の対を崩し得る残る経路。`PositionInputEditor` と `main.js` に `isDragging` が無いことを `Grep` で確かめた） ``
+    *   `` `A3-4216` → `js/edit/TransformInputRules.js` `parseInputNumber`（受理の条件は欄ごとに違うので共通の関数にまとめない。幅・高さは0以下を拒み、位置の欄は受ける） ``
+    *   `` `A1-890` → `js/edit/TransformInputEditor.js` `TransformInputEditor`（頂点の選択では欄・ボタンが押せず、頂点だけの拡大縮小・回転・反転、傾きの数値入力、外枠を傾いたまま残すこと、線の太さを変形に合わせることを持たない。刻みへの丸め・吸い付きを通さないことは依存の制約の行に既にあるので重ねなかった） ``
 
 ### タスク9: 突き合わせ（固定タスク）
 *   **作業内容** :
@@ -470,3 +481,4 @@
 * タスク5：食い違いが1件あった。表の `A3-3533`・元の資料の「`replaceShape` を図形ごとに呼ぶので通知はその時点の状態が正しい」は、区間の切り替えでは実コードと食い違う（途中の通知では頂点の選択に元の図形のハンドル名が残る。`js/core/VectorModel.js:1147-1148`）。書かず、既存の `PathCornerEditor` 26行の記述を残した。ほかに食い違いは無かった。後のサブフェイズへの申し送り：`A1-856`（区間の切り替えのキーは無く「直線に」「曲線に」のボタンだけ）・`A1-868`（角の切り替えのキーは無く「角」のチェックボックスだけ）は `js/palette/OptionBarCornerGroup.js`、`A1-878`（開く・閉じる専用のボタン・キーは無い）は `js/palette/OptionBarSplitGroup.js`・`js/core/MenuItemRules.js`（「分割」「区間を消す」にキー割り当て無し）が担う事実なので書かなかった。目視確認の推奨箇所：`PathCornerEditor` のクラスの JSDoc（段落が1つ増えた）。
 * タスク6：資料・要旨と実コードの食い違いは無かった。後のサブフェイズへの申し送り：`16-697`（`test/edit/ShapeAlignEditor.test.js` の先頭）、`A1-900`（整列・分布へのキーの割り当ては無くボタンだけ。担うのは `js/palette/OptionBarAlignGroup.js`・`js/core/` のキー割り当て側）。判断：`A3-3640` は `A1-891`・`A3-3642` と同じ事実として `getSelectedGeometryBounds` に1か所で書いた。目視確認の推奨箇所：`ShapeExtentReader.getSelectedGeometryBounds` の JSDoc（3文増えた）、`ShapeAlignRules.computeAlignMoves` の規則の箇条書き（3項目増えた）。
 * タスク7：資料・要旨と実コードの食い違いは無かった（資料 14_edit.md 167行の「`#handleCompoundToggle`」は今の `ItemListWiring` に無く、`toggleCompound`・`#canToggleCompoundNow` が担うため、メソッド名は書かず `canToggleCompound` で書いた）。後のサブフェイズへの申し送り：`A1-920` の名前の欄の `maxlength` が無いこと・`Ctrl`/`Shift` を押したままのダブルクリックで名前の編集に入らないこと（`ItemListWiring` の `canStartNameEdit` の `hasModifier`）・`Tab` で次の行へ移らないことは `js/palette/ItemListPanel.js`・`js/wiring/ItemListWiring.js` が担う事実、`A1-944` の複合パスにキーの割り当てが無いこと・右クリックのメニューが無いことは `js/core/KeyboardShortcuts.js`・`js/core/MenuItemRules.js`（メニュー項目は `toggleCompound`）が担う事実なので書かなかった。目視確認の推奨箇所：`GroupEditor`・`ItemStateEditor`・`CompoundPathEditor` のクラスの JSDoc（段落が増えた）。`A3-2059`・`14-1106` の「下の行」「閉じたフォルダの行に印」は `InsertTargetRules.resolveVanishedTarget` と `ItemRowRules` の `hiddenMark` で確かめたが、並べ替えの見た目はテストプレイで確認すると安全。
+* タスク8：資料・要旨と実コードの食い違いは無かった。申し送りは無し。判断：`14-161` の「まとめるときは本クラスを変える」は書かず、受理の形を変えるときは両方を確かめる決まりとして書いた。`14-143` の「進行中の入力操作の中断」は呼び出し先が `nudge` だけであることから「しない」と書いた。目視確認の推奨箇所：`PositionInputEditor` のクラスの JSDoc（箇条書きが1項目増えた）。
