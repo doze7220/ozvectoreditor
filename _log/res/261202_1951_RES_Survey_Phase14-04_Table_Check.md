@@ -514,7 +514,7 @@ if __name__ == '__main__':
   * **調査内容**:
     * 共通の手順に従い、一覧の29個をすべて判定する。`保留` の `14-618`・`A3-1629` を含む。
 
-* [ ] タスク19: 要件1・2 照合（`js/io/` CanvasStorage〜DrawElementReader）
+* [x] タスク19: 要件1・2 照合（`js/io/` CanvasStorage〜DrawElementReader）
   * **対象ファイル**:
     * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task19_ids.md` :（番号の一覧。61個：要件1 60・要件2 1）
     * `./js/io/CanvasStorage.js`（4）・`./js/io/CodeExporter.js`（21）・`./js/io/DocumentFileIO.js`（1）・`./js/io/DocumentSerializer.js`（27）・`./js/io/DrawElementReader.js`（8） :（監査。開くファイルの大きさの合計（`wc -c`）：94,817 バイト）
@@ -1879,14 +1879,71 @@ if __name__ == '__main__':
 * **判定ごとの件数**: OK 25／ OK（場所違い）0／ OK（書かない理由が成り立つ）2（`A1-826`・`A3-3679`）／ 不足 2（`14-768`・`A3-576`）／ 欠落 0／ 経緯 0／ 相違 0／ 記録なし 0（合計 29）
 
 ### タスク19: 要件1・2 照合（`js/io/` CanvasStorage〜DrawElementReader）
-* **調査内容**:
-  * （タスク実行時に記入）
+* **調査内容**: 番号の一覧 `task19_ids.md` の61番号（要件1が60、要件2が1（`A2-557`））を、記録の書いた先 `js/io/CanvasStorage.js`・`CodeExporter.js`・`DocumentFileIO.js`・`DocumentSerializer.js`・`DrawElementReader.js` を開いて照合した。各ファイルは通して読んだ（最大 DocumentSerializer.js 37KB のうち、番号の書いた先の JSDoc の周りを中心に開いた）。補助の検索：`grep -n "indexedDB\|IDBDatabase" js`（1ファイル。CanvasStorage.js のみ）、`grep -rn "onversionchange" js`（1件。CanvasStorage.js:15）、`grep -rn "source" js/io/DrawElementReader.js`（コメントに「sourceの無い」の言い方は無し）、`grep -rnE "sourceの無い|sourceが無い|sourceを持たない|sourceが.*ない" js`（0件）、`grep -rn "DrawElementReader" js -l`（4ファイル）、`grep -n "DrawElementReader\|source" js/io/FileContentReader.js`（27・30-34・88-97 行）、`grep -rnE "'group'|compound" js/io`（DocumentSerializer 以外では CodeExporter の描画要素 `compoundPath` の説明と DrawElementReader の `compoundPath` のみ。フォルダの語彙 `type: 'group'`・`compound: true` は DocumentSerializer 以外に無い）、`grep -rn "版を追加する手順" js`（1件。DocumentSerializer.js:187）。`A2-705`〜`A2-715` は表の「場所」（元の 491〜501 行＝コード例の各行）を表から引いて照合した。
 * **事実（実コードの記述）**:
-  * （判定：番号ごとに1行）
-* **推測・所見**:
-  * （なければ「特になし」）
-* **判定ごとの件数**:
-  * （タスク実行時に記入）
+  * `15-127` → OK（`js/io/CanvasStorage.js:15-16` `STORAGE_CONFIG` の JSDoc に「他のタブが古い版でデータベースを開いている場合の`onversionchange`は扱っていない（版を上げる際は、自タブの接続を閉じる処理の追加を検討する）」。`onversionchange` は `js/` に他に無い。末尾の「検討する」の言い方は6章に境目として挙げた）
+  * `A2-1014` → OK（`CanvasStorage.js:36-41` `CanvasRecord` の「保存しないもの」に、選んでいるフォルダ・描き込む先・頂点の選択・吸い付きの表示・新しく描く図形のスタイル（直前に使った値）・表示の状態（アウトライン・背景・グリッド・左右のパネルの表示）・スナップの設定（ON/OFF・単位）・基準点・比率の鍵・その行だけの表示にする前の表示の記憶が全部ある）
+  * `A2-1018` → OK（`CanvasStorage.js:62` クラスの JSDoc。`file://`・ローカルサーバー経由・ポート番号が違う場合は別のキャンバス一覧）
+  * `A2-1019` → OK（`CanvasStorage.js:63` クラスの JSDoc。後から書き込んだ側が残る）
+  * `15-226` → OK（`js/io/CodeExporter.js:270-271` `toModuleText` の JSDoc。宣言の行の形を変えるときは `extractSpriteDataText` とテストも同時に直す）
+  * `15-249` → OK（`CodeExporter.js:268-269` `toModuleText`。利用者の入力を含む値は JSON の文字列としてのみ入り、コードとして解釈されない）
+  * `15-312` → OK（`CodeExporter.js:37-38` `DRAW_SOURCE` の JSDoc。図形の `toDrawElement`・`draw`・このテキストのどれかを変えたら残りとテストを揃える）
+  * `A2-569` → OK（`CodeExporter.js:273-274` `toModuleText`。既定の import で受け取り、位置・回転を `ctx` に設定して `draw(ctx)`（焼き付けたときは焼き付けの `draw(ctx)`）を呼ぶ）
+  * `A2-621` → OK（`CodeExporter.js:43` `DRAW_SOURCE`。塗りの分は明示設定に足さない・理由もある）
+  * `A2-677` → OK（`CodeExporter.js:41-42` `DRAW_SOURCE`。エディタの図形の線が既定値で描かれているため、ゲーム側の `ctx` の値に左右されないよう明示する）
+  * `A2-678` → OK（`CodeExporter.js:44-45` `DRAW_SOURCE`。`globalAlpha`・`globalCompositeOperation`・影・`filter`・変換は明示しない・理由・配置は `ctx` の変換で行う）
+  * `A2-674` → OK（`CodeExporter.js:266-267` `toModuleText`。既定の export のみ・名前付き export を持たない理由・`this` を使わず `const { draw } = body` と取り出しても動く）
+  * `A2-675` → OK（`CodeExporter.js:268-269` `toModuleText`。JSON のまま式として埋め込む・ES2019以降が前提・キーは本アプリが組み立てる固定のもの・利用者の入力を含む値は JSON の文字列としてのみ）
+  * `A2-683` → OK（`CodeExporter.js:277` の例の1行目 `// _hero.js`）
+  * `A2-705` → OK（`CodeExporter.js:278` `import body from './body.js';`）
+  * `A2-706` → OK（`CodeExporter.js:279` `import head from './head.js';`）
+  * `A2-707` → OK（`CodeExporter.js:280` `export default {`）
+  * `A2-708` → OK（`CodeExporter.js:281` `draw(ctx) {`）
+  * `A2-709` → OK（`CodeExporter.js:282` `body.draw(ctx);` と注記）
+  * `A2-710` → OK（`CodeExporter.js:283` `ctx.save();`）
+  * `A2-711` → OK（`CodeExporter.js:284` `ctx.translate(0, -40);`）
+  * `A2-712` → OK（`CodeExporter.js:285` `head.draw(ctx);`）
+  * `A2-713` → OK（`CodeExporter.js:286` `ctx.restore();`）
+  * `A2-714` → OK（`CodeExporter.js:287` `}`）
+  * `A2-715` → OK（`CodeExporter.js:288` `};`）
+  * `A2-1007` → OK（`js/io/DocumentFileIO.js:111` `toSpriteModuleFileName` の JSDoc。名前の頭の `_` は規則3で除かれ、開いても戻らない（JSの往復で外れる。許容する判断））
+  * `03-126` → OK（`js/io/DocumentSerializer.js:24-25` `GROUP_TYPE` の JSDoc。エディタの中のアイテムの `kind` は作業データの要素に出ない。`type: 'group'` と `kind` が別であることも同じ文）
+  * `15-009` → OK（場所違い）（クラスの JSDoc `DocumentSerializer.js:237-243` に「DOM・図形種別の分岐・図形固有のプロパティ名を知らない（マイグレーション表の中だけは…知る）」「DOMにも依存しない」。「図形単位の変換は ShapeFactory・図形クラスへ委譲する」はクラスの JSDoc には無く、同じファイルの先頭の責務定義 `DocumentSerializer.js:4` にある）
+  * `15-039` → OK（`DocumentSerializer.js:137-138` `migrateVersion3To4`。古いエディタが `type: 'group'` を未知の図形種別としてフォルダの中の図形ごと失うため・版を上げれば全体が断られる）
+  * `15-053` → OK（`DocumentSerializer.js:251-255` `serialize`。入力は検証しない・`toJSON` を持たない要素が混ざると例外・アイテムまたは図形インスタンスの配列のみ・`model.getItems()` または `deserialize` の `items` を渡す・素の図形を渡すと名前の無い図形扱いで自動の名前が付き、フォルダは失われる）
+  * `15-078` → OK（`DocumentSerializer.js:291-292` `deserialize`。図形クラスの実装不具合による例外も吸収する・理由に検証メッセージ以外が出たときは実装不具合を疑う）
+  * `15-080` → OK（`DocumentSerializer.js:183` `MIGRATIONS`。引数を書き換えない・旧版の入力は呼び出し元の作業データそのものが渡るため）
+  * `15-083` → OK（`DocumentSerializer.js:185` `MIGRATIONS`。履歴のスナップショットは凍結されている（現行版なのでマイグレーションには渡らない））
+  * `15-084` → OK（`DocumentSerializer.js:192-193` `MIGRATIONS` の「版を追加する手順」4）
+  * `15-093` → OK（`DocumentSerializer.js:348` `deserializeShapeElements` の JSDoc。`id` は `undefined` のままで `VectorModel` が付ける）
+  * `15-104` → OK（`DocumentSerializer.js:160-161` `migrateVersion4To5`。古いエディタが複合パスを未知のキーとして黙って普通のフォルダとして開くと見た目が変わるため・版を上げれば全体が断られる・版5の作業データを古いエディタで開くと全体が断られる）
+  * `16-1144` → OK（書かない理由が成り立つ）（`15-084` と同じ事実。`DocumentSerializer.js:192-193` `MIGRATIONS` に「test/io/へマイグレーションのテストを追加する（旧版の作業データが現行版として読めること、マイグレーションが引数を書き換えないこと等）」とあり、要旨の括弧の中身も同じ）
+  * `47-036` → OK（`DocumentSerializer.js:295` `deserialize`。名前の無いファイルをインポートすると、ファイルの中の名前のまま入るため、キャンバスにある番号と重なる名前が付くことがある）
+  * `A1-1127` → OK（`DocumentSerializer.js:346` `deserializeShapeElements`。フォルダの語彙（`type: 'group'`・`compound`）を知るのは `DocumentSerializer` だけで、変換関数側は図形データの配列を返すだけ。`js/io` の他のファイルに `'group'`・フォルダの `compound` が無いことは grep で確かめた）
+  * `A2-503` → OK（`DocumentSerializer.js:208` `DocumentData` の JSDoc。要素に `kind` は出ない（図形は `type` で、フォルダは `type: 'group'`）。`GROUP_TYPE`（:25）にも同じ趣旨）
+  * `A2-506` → OK（`DocumentSerializer.js:446` `#itemToElement` の JSDoc。`collapsed` を持たない作業データ・テストの形を変えないため）
+  * `A2-516` → OK（`DocumentSerializer.js:241-242` クラスの JSDoc。選んでいるフォルダ・描き込む先・頂点の選択・吸い付きの表示・新しく描く図形のスタイル（直前に使った値）・表示の状態（アウトライン・背景・グリッド・左右のパネルの表示）・スナップの設定（ON/OFF・単位）。選択集合・ホバー・作成中の図形・選択矩形・ビュー変換は :239）
+  * `A2-519` → OK（`DocumentSerializer.js:445` `#itemToElement`。図形クラスは `name`・`visible`・`locked`・フォルダを知らないので、要素の組み立て（と `#readElement` での読み取り）はここで行う）
+  * `A2-527` → OK（`DocumentSerializer.js:116-117` `migrateVersion2To3`。そろえた後の描画・当たり・外枠・書き出しは版2の読み方と同じ・`points[3]`・`[4]` は版2・版3のどちらの読み方でも形に効かない）
+  * `A2-528` → OK（`DocumentSerializer.js:118` `migrateVersion2To3`。回した・上下に裏返した円・弧は半径を右端・上端の座標から読む古いエディタで形が変わって読まれるため）
+  * `A2-532` → OK（`DocumentSerializer.js:137-138` `migrateVersion3To4`）
+  * `A2-551` → OK（`DocumentSerializer.js:44-45` `migrateVersion1To2`。上げないと `strokeColor: null` の図形が古いエディタで黙って捨てられるため）
+  * `A2-552` → OK（`DocumentSerializer.js:42-43` `migrateVersion1To2`。`strokeColor` に触れない・版1で不正だった `strokeColor: null` も版2の規則で線なしとして読まれる・エディタが書き出した版1には現れない値・許容）
+  * `A2-560` → OK（`DocumentSerializer.js:241` クラスの JSDoc。作業データの内容にキャンバス名は含まれない）
+  * `A2-659` → OK（`DocumentSerializer.js:348` `deserializeShapeElements`。`15-093` と同じ文）
+  * `A2-663` → OK（`DocumentSerializer.js:347` `deserializeShapeElements`。組み立てた複合パスのフォルダは `children` が図形データの配列なので平らに1つの中へ並ぶ・内側のフォルダは戻らず、要素にあった隠す指定も戻らない）
+  * `A2-555` → OK（`DocumentSerializer.js:195-196` `MIGRATIONS`。旧版は読み込むときに戻り値の上で現行版へ移行するだけで、入力のデータ・ブラウザ内の記録は書き換えない・記録が現行版になるのは次に保存されたとき）
+  * `A2-557` → OK（相手 `A2-555` の書いた先と同じ `DocumentSerializer.js:195-196`。要旨は版4の記録が版5になるという一般則の1例で、`MIGRATIONS` の「現時点の登録」に版4→版5（:201）があり、現行版は `CURRENT_DOCUMENT_VERSION = 5`（:21）。消した行の要旨に具体的なファイル名・要素名・操作は無く、版の番号だけの具体化であるため `OK`）
+  * `15-278` → OK（`js/io/DrawElementReader.js:189-190` `convertEllipse`。`points` を `[中心, 中心 + u, 中心 + w, 開始角の点, 中心 + u]` にする・輪郭は `中心 + u·cos t − w·sin t`・`rotation`・開始角を含む輪郭と同じになる `u`・`w` を求める）
+  * `15-280` → OK（`DrawElementReader.js:69-70` `exactCosSin`。ちょうどの値を使う理由）
+  * `A1-812` → 不足（書かれていない部分：sourceの無いJSのelementsから組み立てるときの場面。`js/io/DrawElementReader.js:255-257` `toShapeData` の JSDoc には、四角い閉じたパスを矩形に戻さないこと・曲線の通る点や角・フォルダ・名前を付けないこと・半周でない弧や1周でない円を図形として表さないこと、という変換の規則はある。しかし「sourceの無いJSのelementsから組み立てるとき」という場面は `DrawElementReader.js` に無く、別ファイル `js/io/FileContentReader.js:27・31-33` にだけある。事実が2か所に分かれているため `OK（場所違い）` には当たらない）
+  * `A2-650` → OK（`DrawElementReader.js:113` `convertPolyline`。四角い閉じたパスも矩形には戻さず、4点・4区間の閉じたパスになる）
+  * `A2-652` → OK（`DrawElementReader.js:156` `convertBezierPath`。曲線の通る点・角（`corners`）は推し量らず付けない）
+  * `A2-653` → OK（`DrawElementReader.js:178` `convertQuadratic`。`quadratic` → `curve`（図形データの `type: 'curve'`）・3点でなければ `Curve.fromJSON` が断り読み飛ばされる）
+  * `A2-655` → OK（`DrawElementReader.js:189-191` `convertEllipse`。`points` の約束・輪郭の式・`rotation`・開始角を含む輪郭と同じになる共役な半径を求める・4分の1回転の整数倍のときはちょうどの値）
+  * `A2-661` → OK（`DrawElementReader.js:156-157` `convertBezierPath`。区間はすべて曲がり方を持つ区間（`bezier`）になるため、頂点を動かしてもなめらかにつなぎ直さない）
+* **判定ごとの件数**: `OK` 58 ／ `OK（場所違い）` 1（`15-009`）／ `OK（書かない理由が成り立つ）` 1（`16-1144`）／ `不足` 1（`A1-812`）／ `欠落` 0 ／ `経緯` 0 ／ `相違` 0 ／ `記録なし` 0。合計 61（一覧の番号の数と一致）。要件1が60、要件2が1（`A2-557`）。
+* **推測・所見**: 判定は `A1-812` の1件が `不足`（`toShapeData` の JSDoc に、sourceの無いJSのelementsから組み立てるときの場面を足す直しが要る）で、残りは `OK` 系。`A2-683`・`A2-705`〜`A2-715` のコード例は、`CodeExporter.js:277-288` の1つのコードブロックに1行ずつ入っていて、元の資料の 490〜501 行と同じ並び。
 
 ### タスク20: 要件1 照合（`js/io/` FileContentReader・SpriteSerializer）
 * **調査内容**:
@@ -2220,6 +2277,11 @@ if __name__ == '__main__':
 * （タスク22）`A3-2605`・`A3-2773` は、`blur`しない旨の文と`aria-pressed`を付けない理由の文を合わせれば「押した直後の`Space`はパン」が読み取れるが、要旨の文そのものは無いので、判定の基準（迷うものは `不足`）により厳しめに不足とした。
 * （タスク22）`A3-2585` は、要旨「2つとも`aria-pressed`を付けない」のうち単位のボタンについて `UnitSnapGroup.js:42` は「押し込みにしない」までで、`aria-pressed`を付けない旨は書かれていない（「押し込みにしない」からの読み取りは根拠にならない）ため、厳しめに不足とした。
 * （タスク22）`A3-3595` は、要旨の「不具合ではない」が `OptionBarCornerGroup.js:50-51` に言葉として無い（「整列・分割のボタンと同じふるまい」まで）ため、判定の基準（要旨の一部が無ければ不足・迷ったら不足）により厳しめに不足とした。
+* （タスク19）`15-127` の書いた先 `js/io/CanvasStorage.js:15-16` の「版を上げる際は、自タブの接続を閉じる処理の追加を検討する」は、将来の条件・予定の言い方に当たる（境目）。今の形だけの文に直す案：「版を上げる際は自タブの接続を閉じる処理が要る」。同じファイルの `CanvasStorage.js:10`（「現時点は版1のみ」）・`:216`（「現時点は版1のストア作成のみ」）は現状の事実を述べる文で、経緯・予定ではない。
+* （タスク19）`15-009` は、要旨の一部が書いた先と別の場所にあるため `OK（場所違い）` とした。「図形単位の変換は ShapeFactory・図形クラスへ委譲する」が、クラスの JSDoc ではなく同じファイルの先頭の責務定義（`DocumentSerializer.js:4`）にあり、事実が同じファイルの中で読める。
+* （タスク19）`A1-812` は厳しめに `不足` とした。`toShapeData` の JSDoc（`DrawElementReader.js:255-257`）には変換の規則はあるが、要旨の「sourceの無いJSのelementsから組み立てるとき」という場面は別ファイル `FileContentReader.js:27・31-33` にしか無く、事実が2か所に分かれていて `OK（場所違い）` の「同じ事実が別の場所に書かれている」にも当たらない。直すなら `toShapeData` の JSDoc に場面を1句足す。
+* （タスク19）`A2-557`（`消す:重なる`）は、相手 `A2-555` の書いた先が一般則（旧版の記録は開いただけでは書き換わらず、次に保存されたとき現行版になる）で、消した行の「版4→版5」の具体化は `MIGRATIONS` の「現時点の登録」と `CURRENT_DOCUMENT_VERSION` から読める。要旨に具体的なファイル名・要素名・操作が無いので `OK` としたが、版番号は現行版が上がると変わる値のため、コメントに「版4→版5」を残す必要は無い（書かない理由が成り立つ側）。
+* （タスク19）候補2（`MIGRATIONS` の「版を追加する手順」が先頭ではなく `DocumentSerializer.js:187` の JSDoc にある）は、本タスクの番号の判定には関係しないが、`DocumentSerializer.js:187-193` に今もある（当てはまる）ことを確かめた。
 
 ### 集計
 * （タスク36で記入。判定ごとの件数を、全体と表の行き先の種類ごとに表で。要件3・4で見つかった箇所の数も）
