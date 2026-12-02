@@ -82,7 +82,7 @@ export function resolveDraggedRowIds({ rows, draggedIds }) {
  * （例：見える高さ498.4px・20行（総高720）→ 498＋221.6＝719.6＜720）。
  * 入れられない場所かどうか（自分の中など）はこの関数では見ない（`ItemPlaceRules.canMoveItems`。`ItemListRowDrag`が注入された`canDrop`で見る）。
  * 場所は上下の位置だけで決まる（横の位置は一覧の箱の外かの判定にだけ使い、深さを変えない）。
- * ドラッグで重ねている間にフォルダが自動で開くこと・キャンバスの上での重なり順のドラッグ・一覧から別のキャンバスへのドラッグは無い。
+ * ドラッグで重ねている間に折りたたんだフォルダが自動で開くこと・キャンバスの上での重なり順のドラッグ・一覧から別のキャンバスへのドラッグは無い。
  * @param {Object} params - 判定の材料
  * @param {number} params.pointerX - ポインターのクライアントX
  * @param {number} params.pointerY - ポインターのクライアントY

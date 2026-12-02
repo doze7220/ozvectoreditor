@@ -258,7 +258,7 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
         *   `./js/core/AltKeyGuard.js`・`./js/core/CompoundPathRenderer.js`・`./js/core/CursorShapeRules.js`・`./js/core/DisplayState.js`・`./js/core/GridSpacingRules.js`・`./js/core/GroupCollapseRules.js`・`./js/core/GroupSelectionRules.js`・`./js/core/GroupTreeRules.js` :（更新：コメントのみ）
     *   **作業内容** :
         *   共通の手順1〜6で F-030〜F-042 を直す。F-034 は2章の方針（番号を詰めるか）に従う。F-041 は「唯一の箇所」を実コードの事実に合わせ、`:15` の「`itemIdOf` を定義するのは `GroupTreeRules` だけ」は残す。F-036・F-037 は先頭が3行を超えるなら主な関数（`computeGridSpacing` など）の JSDoc に書く。F-030 は過去形「分けた」を今の形にする。JSDoc（`@param`・`@returns`）の形を崩さない。
-*   [ ] タスク2: `js/core/` のコメント（2）InputTracker〜ListDragRules（F-043〜F-054。F-047 を除く。11項目）
+*   [x] タスク2: `js/core/` のコメント（2）InputTracker〜ListDragRules（F-043〜F-054。F-047 を除く。11項目）
     *   **対象ファイル** :
         *   `./js/core/InputTracker.js`・`./js/core/VectorModel.js`（F-046 の `getEditableShapes` の JSDoc だけ）・`./js/core/InsertTargetRules.js`・`./js/core/ItemAttributeRules.js`・`./js/core/ItemStateRules.js`・`./js/core/ItemTreeRules.js`・`./js/core/ListDragRules.js` :（更新：コメントのみ）
     *   **作業内容** :
@@ -351,7 +351,18 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
 
 ### タスク2: `js/core/` のコメント（2）InputTracker〜ListDragRules（F-043〜F-054。F-047 を除く）
 *   **作業内容** :
-    *   (未実施)
+    *   F-043 → `InputTracker.js` `InputAssist` の `isPickingShape` の項：「setMode」に「（呼び出し側のmain.jsのensureSelectMode経由）」を足し、その再評価は待ち受けを始める前なので'cell'にならず選択モードの通常の形になる旨を足した（`'default'`と断定せず「通常の形」とした。ホバー位置の当たりで'pointer'などになり得るため。`CursorShapeRules.js`）
+    *   F-044 → 直さなかった（理由：案が実コードと合わない。選択集合は図形idだけを持ち〈`VectorModel.js:120`「選択中の図形idの集合」〉、Alt+ドラッグの複製を始める押下の対象は図形の本体で、フォルダの本体は押せない。`:164`・`:730` の「フォルダ」は削除の対象の話で複製とは別）
+    *   F-045 → `InputTracker.js` `selectAll` の JSDoc：変えられる図形（`getEditableShapes`）だけが対象であること、複合パスは見ず図形ごとに判定することを足した（`selectAll` は `getEditableShapes().map(id)` を `setSelection` へ渡すだけ）
+    *   F-046 → `VectorModel.js` `getEditableShapes` の JSDoc：使い手に「選択の反転」を足し、範囲選択・全選択・クリック・選択の反転が変えられる図形だけを対象にすることを1か所にまとめて書いた（各操作の JSDoc には重ねていない）
+    *   F-048 → `InsertTargetRules.js` `resolveNextInsertTarget` の JSDoc：描き込む先の決まり方はこの関数だけが決め、VectorModel は規則を知らず持ち主として呼ぶだけで、決まり方を1か所に置くため状態を持たない関数にした旨を足した（`VectorModel.js:101-102` は持ち主・委譲の文で限定は無いことを確認）
+    *   F-049 → `InsertTargetRules.js` `resolveRowInsertTarget` の JSDoc：行から描き込む先を決める規則はここだけで、選んでいるまとまりの一番上から決めるとき（`resolveNextInsertTarget` の手順1）もこの関数を通る旨を足した（呼び出しは `InsertTargetRules.js` 内と `VectorModel.js:504`）
+    *   F-050 → `ItemAttributeRules.js` `resolveItems` の JSDoc：名前を整えることと自動の名前の番号の数え方はこの関数だけが行い、`countName`・`labelOf` は非公開の関数でほかからは呼べない旨を足した（`grep` で他ファイルからの参照が無いことを確認。先頭 `:2` は変えていない）
+    *   F-051 → `ItemStateRules.js` `listItemStates` の JSDoc：効く先に「選択」と書き出しの `elements`・`bounds` を足した（`VectorModel.js:283` の文に合わせた）
+    *   F-052 → `ItemStateRules.js` `listItemStates` の JSDoc：`edit/` でこの規則を import するのは ItemStateEditor だけで、ほかの `edit/` の編集操作は表示・ロックの規則を知らず、変えられる図形は VectorModel の照会で得る旨を足した（`grep` で `edit/` の import は `ItemStateEditor.js:5` だけ、`EndpointSnapper`・`PathJoiner` など6ファイルが `getEditableShapes` 系を使うことを確認。`ItemStateEditor.js:12` は import の例外を書いており、全体の趣旨はこちらに書いた。先頭は変えていない）
+    *   F-053 → `ItemTreeRules.js` 先頭 `:4`（行内の追記。先頭は3行のまま）：wiring/・palette/・main.js は入れ子の判定・計算を持たない（palette/ は何も import せず、wiring/ は配線だけ、main.js は生成と注入だけ）旨を足した（`grep` で `main.js`・`wiring/`・`palette/` が `ItemTreeRules` を import せず入れ子を走査しないことを確認）。名前の規則の二重持ちの理由は、既存の「名前の規則を知らない」の記述があるため足していない
+    *   F-054 → `ListDragRules.js` `resolveDropPlace` の JSDoc：「フォルダが自動で開くこと」を「折りたたんだフォルダが自動で開くこと」にした
+    *   要件3の確かめ：コメント以外の差分の出力は空（目視の行は無し）。先頭の責務定義を変えたファイルは `ItemTreeRules.js` で、`/**` と `*/` の間は3行のまま。消した行に `@param` などのタグ行は無い。`node --test`：tests 4457・pass 4457・fail 0。
 
 ### タスク3: `js/core/` のコメント（3）MenuBarRules〜UnitSnapRules（F-055〜F-068）
 *   **作業内容** :
@@ -406,3 +417,4 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
 * **資料61行と `editRecorder`**：計画の時点で、`js/edit/` は `historyManager` より `editRecorder`（`beginEdit`・`commitEdit` だけの口）を受け取るファイルのほうが多い。F-009 で概念の語で直すが、28行の「状態を持つ依存（`VectorModel`・`HistoryManager`・`CanvasStorage` など）」とも合わせて読めるかをタスク10で確かめる。
 * **テストの名前の「今までのJS」「今までどおり」**：`test/` のテストの名前（`it`・`describe`・`test` の文字列）に多数残るが、REQ により直さない。タスク13の再検索では除いて数える。
 * **タスク1で気づいた点**：(1) F-041 の指示にある「`:15` の「`itemIdOf` を定義するのは `GroupTreeRules` だけ」」は、今の `GroupTreeRules.js` に該当の文が無い（`grep -n "定義するのは" js/core/GroupTreeRules.js` が0件）。残す対象が無いので何も触れていない。(2) F-031・F-033 は案の前提が実コードと合わない・すでに書いてあるため直さなかった（目視推奨）。(3) F-032 の「`PointHitRules`と同じ形」は「状態を持たない規則の関数」の意味で書いた。
+* **タスク2で気づいた点**：(1) F-044 は案が実コードと合わず直さなかった（目視推奨）。(2) F-043 の再評価後のカーソルは、ホバー位置によって'default'以外にもなり得るため「選択モードの通常の形」と書いた。(3) F-053 の `:4` は、先頭の3行目への追記で行数は変えていない。

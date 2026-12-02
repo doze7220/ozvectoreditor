@@ -82,6 +82,7 @@ function resolveVanishedTarget(previousItems, items, target) {
  * 例：いちばん下の行を切り取って貼り付ける（いちばん下に描いた図形を取り消して描き直すのも同じ）と、手順4で
  * 描き込む先がいちばん外側の一番下（bottom・id が null）になり、元のいちばん下へ入る。
  * やり直しでは、図形の選択が戻らない限り描き込む先は動かない（描いた図形をやり直しても、その図形にはならない）。
+ * 描き込む先の決まり方はこの関数だけが決める。VectorModelは規則を知らず、描き込む先の持ち主として呼ぶだけで、決まり方を1か所に置くため状態を持たない関数にしてある。
  * 引数は書き換えない。
  * @param {Object} params - 引数
  * @param {Item[]} params.previousItems - 変わる前のアイテムの入れ子
@@ -111,6 +112,7 @@ export function resolveNextInsertTarget({ previousItems, items, selectedIds, sel
 
 /**
  * 行を押したときの描き込む先を返す。図形なら その行の above、フォルダなら その行の inside。
+ * 行から描き込む先を決める規則はここだけで、選んでいるまとまりの一番上から決めるとき（resolveNextInsertTarget の手順1）もこの関数を通る。
  * @param {Item[]} items - アイテムの入れ子
  * @param {string} id - 行のid
  * @returns {InsertTarget|null} 描き込む先。id のアイテムが無ければ null
