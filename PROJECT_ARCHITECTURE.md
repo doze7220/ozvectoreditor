@@ -7,7 +7,7 @@
 本資料は、ソースを読み始めるための入口の地図である。どのファイルが何を担うか・関数の中身・ファイルをまたぐ決まり・複数のファイルに書き足す手順は、ソースに書いてあり、ソースを直接読む。
 *   第一の目的はハルシネーションの防止、第二がコンテキストの削減。第二のために第一を犠牲にしない。
 *   書くのは次の3つだけ：層の地図（フォルダごとの責務と、import・呼び出ししてよい向き）、責務の持ち主（どのファイルにも書けてしまいそうで、1か所に置かないと壊れる概念と、その持ち主のファイル）、ソースの引き方（ソースのどこに何が書いてあるかの約束と、ソースに置き場のないプロジェクト全体の約束）。大きさは文字数で縛らず、中身で判断する。
-*   ソースに書くもの（本資料には書かない）：ファイルの責務（各ファイルの先頭の責務定義）、関数・型の中身と使い方（JSDoc）、「ここだけで求める」「ほかで数え直さない」「この順に呼ぶ」のようなファイルをまたぐ決まりの中身と理由（その決まりを守る側の関数・型のJSDoc）、複数のファイルに書き足す手順（その種類の一覧・表を持つファイルの先頭のコメント）。
+*   ソースに書くもの（本資料には書かない）：ファイルの責務（各ファイルの先頭の責務定義）、関数・型の中身と使い方（JSDoc）、「ここだけで求める」「ほかで数え直さない」「この順に呼ぶ」のようなファイルをまたぐ決まりの中身と理由（その決まりを守る側の関数・型のJSDoc）、複数のファイルに書き足す手順（その種類の一覧・表を持つファイルの、先頭のコメントか一覧・表の直前のコメント。JSDoc・HTML・CSS のコメント）。
 *   経緯は書かない：どのPhaseで足した・変えたか、まだ変えていないこと、旧称、予定（〜で作る・〜で直す）、DIR・REQ・RES への参照は書かない。今の形だけを書く。いつ・なぜ変えたかは DIR・REQ・RES と git の履歴で辿れる。
 *   重複させない：同じ事実は1か所にだけ書き、ほかからは参照する。ソースに書いてあることは、本資料に書かない。
 *   誤った記述は、長さに関係なく直すか消す。
@@ -76,7 +76,7 @@ import・呼び出ししてよい向き：
 *   作業データの形式とその版 → `js/io/DocumentSerializer.js` だけ
 *   スプライトデータ形式の識別子とその版 → `js/io/SpriteSerializer.js` だけ
 *   履歴の積み方 → `js/core/HistoryManager.js` の `beginEdit`・`commitEdit` だけ
-*   再描画・UI同期のきっかけ → `js/main.js` の `renderCurrentState` と各 `sync*` 関数・`applyMode`・`applyShapeType` だけ
+*   再描画・UI同期のきっかけ → `js/main.js` の `renderCurrentState` と各 `sync*` 関数・`applyMode`・`applyShapeType` だけ（例外：`js/wiring/` の配線のうち表示を同期するものは、担当の表示を同期する購読を持つ）
 *   キャンバス要素の大きさ（`clientWidth`・`clientHeight`）を使う計算 → `js/main.js` の `resetViewToCenter`・`zoomAtCanvasCenter` と `js/wiring/DisplayWiring.js` の `#fitViewToShapes` だけ（例外：`js/core/CanvasManager.js` の `resize`、`js/core/RulerRenderer.js` の `resize`、`js/core/InputTracker.js` の `getScreenCoordinate`）
 
 ---
@@ -84,16 +84,16 @@ import・呼び出ししてよい向き：
 ### 3. ソースの引き方
 * **ファイルの一覧と責務**：全 `.js`（`js/`・`test/`・`asset/`）の先頭3行を並べて読む。リポジトリのルートで `git ls-files "*.js" | while read f; do echo "== $f"; head -3 "$f"; done`
 * **細則の置き場**：判定の表・判定順・手順・契約の正本は、その関数・クラス・typedef の JSDoc。仕様を変えるときは、クラスとメソッドの JSDoc を併せて直す。行き先の例：キー入力の判定順と `preventDefault` の規則・キー識別と修飾キー → `js/core/KeyboardShortcuts.js` の `#handleKeyDown`・`#findBinding`、そのコールバックの契約 → 同ファイルの typedef `ShortcutActions`／マウス押下の判定順 → `js/core/InputTracker.js` の `handleMouseDown` ほか各ハンドラ／頂点の選択モードの押下の判定の表 → `js/core/PressActionRules.js` の `resolveVertexPressAction`／頂点として扱うハンドル名 → 各図形クラスの `getVertexHandleNames`。
-* **複数のファイルに書き足す手順**：その種類の一覧・表を持つファイルの先頭のコメントにある。図形種別の追加 → `js/core/ShapeFactory.js`。
+* **複数のファイルに書き足す手順**：その種類の一覧・表を持つファイルの、先頭のコメントか一覧・表の直前のコメント（JSDoc・HTML・CSS のコメント）にある。図形種別の追加 → `js/core/ShapeFactory.js` の先頭、作業データの版の追加 → `js/io/DocumentSerializer.js` の `MIGRATIONS` の JSDoc、書き出しの描画要素の `kind` の追加 → `js/io/SpriteSerializer.js` の `SHAPE_RANGE_BY_KIND` の JSDoc、オプションバーのまとまりの追加 → `index.html` の `.toolbar-group` の直前の CSS のコメント、右のパネルの列のパネルの追加 → `index.html` の `<aside id="side-panel-column">` の直前の HTML のコメント。
 * **自動テスト**（`test/`）：
-    *   **実行**：リポジトリのルートで `node --test`（引数なし）。結果は出力の `tests`・`pass`・`fail` の件数で見て、`fail 0` を確かめる。Node.js はテストの実行にだけ使い、エディタのビルド・配信には使わない。`package.json` は作らない（無くても `import`・`export` を含む `.js` は ES モジュールとして読み込まれる。古い Node.js で動かないときは、`package.json` を足さず Node.js の版を上げる）。`node --test` はファイルごとに別のプロセスで動く。
-    *   **命名**：`<対象モジュール名>[.<観点>].test.js`（置くフォルダは1章の構成図）。`test/` 以下の `.js` はすべて実行されるので、共有の補助モジュール・テスト以外の `.js` を置かず、補助関数は各テストファイルの中に書く。`test.js`・`test-*.js`・`*_test.js`・`*-test.js` の名前のファイルも作らない（同じく実行される）。
+    *   **実行**：リポジトリのルートで `node --test`（引数なし）。結果は出力の `tests`・`pass`・`fail` の件数で見て、`fail 0` を確かめる。Node.js はテストの実行にだけ使い、エディタのビルド・配信には使わない。`package.json` は作らない（無くても `import`・`export` を含む `.js` は ES モジュールとして読み込まれる。古い Node.js で動かないときは、`package.json` を足さず Node.js の版を上げる）。`node --test` はファイルごとに別のプロセスで動くため、`globalThis` への仮の値は他のテストに影響しない。
+    *   **命名**：`<対象モジュール名または機能の名前>[.<観点>].test.js`（置くフォルダは1章の構成図）。`test/` 以下の `.js` はすべて実行されるので、共有の補助モジュール・テスト以外の `.js` を置かず、補助関数は各テストファイルの中に書く。`test.js`・`test-*.js`・`*_test.js`・`*-test.js` の名前のファイルも作らない（同じく実行される）。
     *   **書き方**：先頭行に単一責務の JSDoc（3行以内）を書き、補助関数にも JSDoc（`@param`・`@returns`）を書く。`node:test`・`node:assert/strict` だけを使い、外部ライブラリ・DOM の模擬ライブラリを使わない（例外：`test/io/CodeExporter.assembly.test.js` は `node:fs`・`node:os`・`node:path`・`node:url` も使う）。対象は相対パスで `import` し、公開 API だけを通す。
     *   **`globalThis`・`window`**：代入しない。例外は `test/core/KeyboardShortcuts.keydown.test.js`・`test/core/KeyboardShortcuts.group.test.js`・`test/core/KeyboardShortcuts.menu.test.js`・`test/core/MenuItemRules.test.js`・`test/palette/CanvasPalette.test.js` の5ファイル。
-    *   **偽物の依存**：注入される依存は、テストファイル内の素のオブジェクトの偽物で置き換える。実物の `VectorModel` などを組み合わせるテスト（`test/edit/` の多く、`test/core/` の `EditableHit.test.js`・`PointHitRules.compound.test.js`・`SelectionRules.test.js` など）は例外。図形の `id` は、`VectorModel` を使わず、公開プロパティ `id` へ文字列を直接代入して設定する。`console.warn` の抑止は `t.mock.method(console, 'warn', () => {})` を使う（例外：`console.warn` へ直接代入して `finally` で戻す `test/core/VectorModel.addPlace.test.js`・`test/core/TransformInputSettings.test.js`・`test/core/VectorModel.replaceShapesKeepingIds.test.js`）。
-    *   **テストのためにソースを変えない**：`export` の追加・private の公開・処理の切り出し・DOM からの切り離しをしない。判定・通知・手順を変えたら、テストも直す。
-    *   **テストを置かないもの・確かめられない範囲**：描画・配線（DOM・Canvas・`indexedDB` に依存するもの。`js/main.js`・`js/wiring/`・`js/core/InputTracker.js`・`js/core/CanvasManager.js` など）にはテストを置かない。その見た目・操作・配線は `node --test` で確かめられず、発注者のテストプレイで確かめる。
-    *   **やらないこと**：`package.json`・npm パッケージ・ビルドツールの導入、テストの自動実行（フック・CI）、画面の操作・描画のテスト、ブラウザの自動操作。
+    *   **偽物の依存**：注入される依存は、テストファイル内の素のオブジェクトの偽物で置き換える。実物の `VectorModel` などを組み合わせるテスト（`test/edit/` の多く、`test/core/` の `EditableHit.test.js`・`PointHitRules.compound.test.js`・`SelectionRules.test.js` など）は例外。図形の `id` は、`VectorModel` を使わず、公開プロパティ `id` へ文字列を直接代入して設定する。`console.warn` の抑止は `t.mock.method(console, 'warn', () => {})` を使う（テストの終了時に自動で元に戻る。例外：`console.warn` へ直接代入して `finally` で戻す `test/core/VectorModel.addPlace.test.js`・`test/core/TransformInputSettings.test.js`・`test/core/VectorModel.replaceShapesKeepingIds.test.js`）。
+    *   **テストのためにソースを変えない**：`export` の追加・private の公開・処理の切り出し・DOM からの切り離しをしない。判定・通知・手順・契約・規則を変えたら、テストも直す。
+    *   **テストを置かないもの・確かめられない範囲**：描画・配線のうち、DOM・Canvas・`indexedDB` に依存する `js/main.js`・`js/wiring/`・`js/core/InputTracker.js`・`js/core/CanvasManager.js` にはテストを置かない（偽の `ctx`・偽の要素で確かめられる範囲のテストは置く）。その見た目・操作・配線は `node --test` で確かめられず、発注者のテストプレイで確かめる。
+    *   **やらないこと**：`package.json`・npm パッケージ・`node_modules`・ビルドツールの導入、テストの自動実行（保存時・コミット時のフック・CI）、画面の操作・描画のテスト、ブラウザの自動操作。
 * **アイコンの絵**（`asset/sprite/`）：`select-arrow.js`（黒の塗り・線なしの矢印。選択のアイコン）と `vertex-arrow.js`（白の塗り・黒の線の矢印。頂点の選択のアイコン。Photoshop と同じ色の約束）の2本で、`bezierPath` を含まない。生成スクリプト・ビルド手順は無い。差し替えるときは、本アプリで描いて書き出した JS で置き換える。先頭のコメントは `CodeExporter` の固定のヘッダコメントで「責務:」の語を含まないため、責務の記載漏れとして扱わない。エンジンへは渡さない（本アプリ自身の UI 用）ので、連絡票の対象にならない。
 * **エンジン（OZ Engine）との約束**：エンジンのリポジトリは `D:\ozlab\ozengine-web`。エンジン側の約束は本資料で確かめず、約束として書く。
     *   **書き出し形式の定義**：定義は `js/io/SpriteSerializer.js`・`js/io/CodeExporter.js` が正。エンジンの `oz/ENGINE_API.md` 23章「スプライトJS」は、形式を書き写さず、これを参照する。
@@ -108,7 +108,6 @@ import・呼び出ししてよい向き：
     *   グラデーション。
     *   レイヤー。
     *   線の位置（内側・外側）の選択（線は輪郭の中央に引く）。
-    *   オプションバーの選択の件数の表示（選択の有無はキャンバス上のハンドルで見分ける）。
     *   性能の改善だけを目的とした変更。
     *   エンジン側の資料の更新。
-    *   オプションバー全体を配線するクラス（まとまりごとの UI 部品を `js/main.js` が配線する）。
+    *   オプションバー全体を配線するクラス。

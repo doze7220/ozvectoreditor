@@ -196,7 +196,7 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
 | F-126 | 13. `index.html` | [タスク32（経緯・確定）] | `:39`「`--canvas-list-initial-rows: 5;   /* 初期に見えるキャンバスの行の数（発注者の決定、2026-11-30） */`」 | 3010 | タスク9 |
 | F-127 | 13. `index.html` | [A3-6020・01-011・タスク4] | `:18-23`（画面の領域の寸法の唯一の定義箇所） | 3011 | タスク9 |
 | F-128 | 13. `index.html` | [01-086・01-162・タスク28] | `index.html:5`（一般則） | 3012 | タスク9 |
-| F-129 | 13. `index.html` | [候補2・タスク30] | `:486-488`（オプションバーのまとまりを足す手順）・`:1083`（右のパネルの列へパネルを足す手順）。資料3章84行の項のとおり、資料側を直す案(A)なら変更なし。案(B… | 3013 | タスク9 |
+| F-129 | 13. `index.html` | [候補2・タスク30] | `:487-489`（オプションバーのまとまりを足す手順）・`:1084`（右のパネルの列へパネルを足す手順）。資料3章84行の項のとおり、資料側を直す案(A)なら変更なし。案(B… | 3013 | タスク9 |
 | F-130 | 14. `test/` | [タスク33（経緯・確定）] | `test/core/GridSpacingRules.test.js` `:10`「切り出し前の`CanvasManager.#drawGrid`の式の書き写し（参照用）。」 | 3017 | タスク9 |
 | F-131 | 14. `test/` | [タスク33（経緯・確定）] | `test/io/SpriteSerializer.items.test.js` `:93`「本作業の前の値を文字どおり固定した期待値（makeShapes の elements）。」 | 3019 | タスク9 |
 | F-132 | 14. `test/` | [候補6・タスク33（経緯・確定）] | `test/io/SpriteSerializer.items.test.js` `:28`「今までのJS」 | 3020 | タスク9 |
@@ -205,7 +205,7 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
 | F-135 | 14. `test/` | [候補4・タスク33] | `test/shapes/PathSegmentKindRules.test.js` 先頭（1行目から `import`。JSDoc コメント自体が無い） | 3026 | タスク9 |
 
 ### 項目ごとの方針（計画で決めたこと。ほかの項目は要件1〜4と「案」のとおり、事実を確かめて直す）
-*   **書き足す手順の置き場（F-017・F-028・F-129）**：REQ の【前提】の案A。憲法の新しい文の括弧だけは、発注者の決定（2026-12-02、計画の修正のセッション）で REQ の文から変える：REQ の「（JSDoc・HTML のコメント）」を「（JSDoc・HTML・CSS のコメント）」にする（理由：オプションバーのまとまりを足す手順の置き場は `index.html` の `<style>` の中の CSS のコメント（486〜488行）で、REQ の「HTML のコメント」と実際が違ったため）。すなわち `PROJECT_CONSTITUTION.md` 25行の「複数のファイルに書き足す手順（種類を1つ足すときの書き足す所など）は、その種類の一覧・表を持つファイルの先頭のコメントに書く。」を、「複数のファイルに書き足す手順（種類を1つ足すときの書き足す所など）は、その種類の一覧・表を持つファイルの、先頭のコメントか、その一覧・表の直前のコメント（JSDoc・HTML・CSS のコメント）に書く。」にする（25行のほかの文・ほかの行は変えない）。`PROJECT_ARCHITECTURE.md` 10行の括弧書き「（その種類の一覧・表を持つファイルの先頭のコメント）」と84行を、憲法と同じ意味（先頭のコメントか、一覧・表の直前のコメント。コメントは JSDoc・HTML・CSS のいずれか）に直す（10行の例：「（その種類の一覧・表を持つファイルの、先頭のコメントか一覧・表の直前のコメント。JSDoc・HTML・CSS のコメント）」。括弧の入れ子を避けるかは10行の書きぶりに合わせてよい）。84行に挙げる置き場（計画の修正の時点の `HEAD`＝`d3d7561` で確かめた。タスク11で引き直す）：図形種別の追加 → `js/core/ShapeFactory.js` の先頭（責務定義の直後のブロックコメント「図形種別の追加手順」）、作業データの版の追加 → `js/io/DocumentSerializer.js` の `MIGRATIONS` の JSDoc（「版を追加する手順」）、書き出しの描画要素の `kind` の追加 → `js/io/SpriteSerializer.js` の `SHAPE_RANGE_BY_KIND` の JSDoc、オプションバーのまとまりの追加 → `index.html` の `<style>` の中の `.toolbar-group` の直前の CSS のコメント（486〜488行の `/* … */`）、右のパネルの列のパネルの追加 → `index.html` の `<aside id="side-panel-column">` の直前の HTML のコメント（1083〜1086行の `<!-- … -->`）。84行では、それぞれのコメントの種類（JSDoc・CSS のコメント・HTML のコメント）を置き場どおりに書く。ほかに同じ形（複数のファイルに書き足す手順）のコメントがあるかを `grep -rn "手順\|を足すときは\|追加するときは" js index.html` で探し、見つかれば84行に挙げ、4章に記録する（1つのファイルの中だけで済む「〜を足すときは…」の条件の文は手順に当たらない）。ソースのコメントは動かさない（F-129 は直さない）。
+*   **書き足す手順の置き場（F-017・F-028・F-129）**：REQ の【前提】の案A。憲法の新しい文の括弧だけは、発注者の決定（2026-12-02、計画の修正のセッション）で REQ の文から変える：REQ の「（JSDoc・HTML のコメント）」を「（JSDoc・HTML・CSS のコメント）」にする（理由：オプションバーのまとまりを足す手順の置き場は `index.html` の `<style>` の中の CSS のコメント（487〜489行）で、REQ の「HTML のコメント」と実際が違ったため）。すなわち `PROJECT_CONSTITUTION.md` 25行の「複数のファイルに書き足す手順（種類を1つ足すときの書き足す所など）は、その種類の一覧・表を持つファイルの先頭のコメントに書く。」を、「複数のファイルに書き足す手順（種類を1つ足すときの書き足す所など）は、その種類の一覧・表を持つファイルの、先頭のコメントか、その一覧・表の直前のコメント（JSDoc・HTML・CSS のコメント）に書く。」にする（25行のほかの文・ほかの行は変えない）。`PROJECT_ARCHITECTURE.md` 10行の括弧書き「（その種類の一覧・表を持つファイルの先頭のコメント）」と84行を、憲法と同じ意味（先頭のコメントか、一覧・表の直前のコメント。コメントは JSDoc・HTML・CSS のいずれか）に直す（10行の例：「（その種類の一覧・表を持つファイルの、先頭のコメントか一覧・表の直前のコメント。JSDoc・HTML・CSS のコメント）」。括弧の入れ子を避けるかは10行の書きぶりに合わせてよい）。84行に挙げる置き場（計画の修正の時点の `HEAD`＝`d3d7561` で確かめた。タスク11で引き直す）：図形種別の追加 → `js/core/ShapeFactory.js` の先頭（責務定義の直後のブロックコメント「図形種別の追加手順」）、作業データの版の追加 → `js/io/DocumentSerializer.js` の `MIGRATIONS` の JSDoc（「版を追加する手順」）、書き出しの描画要素の `kind` の追加 → `js/io/SpriteSerializer.js` の `SHAPE_RANGE_BY_KIND` の JSDoc、オプションバーのまとまりの追加 → `index.html` の `<style>` の中の `.toolbar-group` の直前の CSS のコメント（487〜489行の `/* … */`）、右のパネルの列のパネルの追加 → `index.html` の `<aside id="side-panel-column">` の直前の HTML のコメント（1084〜1087行の `<!-- … -->`）。84行では、それぞれのコメントの種類（JSDoc・CSS のコメント・HTML のコメント）を置き場どおりに書く。ほかに同じ形（複数のファイルに書き足す手順）のコメントがあるかを `grep -rn "手順\|を足すときは\|追加するときは" js index.html` で探し、見つかれば84行に挙げ、4章に記録する（1つのファイルの中だけで済む「〜を足すときは…」の条件の文は手順に当たらない）。ソースのコメントは動かさない（F-129 は直さない）。
 *   **エンジン側（F-027・F-029）**：資料96行は変えない。リポジトリ外の `ENGINE_API.md` は扱わない（発注者がエンジン側で直す）。どちらも4章に「直さなかった」と書く。
 *   **資料3章「無い機能・やらないこと」とソースの重なり（F-025・F-026・F-113）**：資料の側を直し、`js/palette/OptionBarStyleGroup.js:61` のコメント（「オプションバーに「選択中：n個」「次に描く図形」の表示は無い。」）は変えない（F-113 は直さない）。108行（「オプションバーの選択の件数の表示（選択の有無はキャンバス上のハンドルで見分ける）。」）は、次の (a)・(b) のどちらかに限る（どちらにも当たらなければ、下の3つ目の点のとおり止める）：
     *   (a) 項目のうちソース（`OptionBarStyleGroup.js:61`）と重なる部分（オプションバーの選択の件数の表示が無いこと）は消し、資料にしか無い事実（選択がキャンバス上のハンドルで示されること）は「無い機能」としてではない形で残す。残す先は資料の記載基準（6〜14行。層の地図・責務の持ち主・ソースの引き方だけ）に合う行に限る。
@@ -307,7 +307,7 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
         *   `./PROJECT_ARCHITECTURE.md` :（更新：1章だけ）
     *   **作業内容** :
         *   タスク1〜9のソースのコメントの直しの後に行う（資料の直しが今のソースのコメントを指すため）。共通の手順1〜3・5・6で F-001〜F-014 を直す（ソースではないので手順4は行わず、代わりに `git diff -- PROJECT_ARCHITECTURE.md` で1章の外が変わっていないことを確かめる）。各項目は2章の要件2の「資料の書き方」と「項目ごとの方針」（F-002・F-003・F-008・F-009・F-010）に従う。F-001・F-012・F-013・F-014 は「だけ」を外すか例外を括弧で添えるかの短いほうで、資料のほかの行（49〜57行・64行・52行）に例外があればその行を指す。書く事実（`ShapeGeometry`・`check/` の動的 import・`InputModes` を import する状態を持つクラスなど）は `grep -rn "^import\|import(" js` で確かめる。
-*   [ ] タスク11: 開発資料（冒頭の記載基準・2章・3章）と憲法の直し（F-015〜F-029、15項目）
+*   [x] タスク11: 開発資料（冒頭の記載基準・2章・3章）と憲法の直し（F-015〜F-029、15項目）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（更新：冒頭の記載基準10行・2章・3章）
         *   `./PROJECT_CONSTITUTION.md` :（更新：25行の1文だけ）
@@ -465,7 +465,7 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
     *   F-126 → `index.html` `--canvas-list-initial-rows` の行末コメント：「（発注者の決定、2026-11-30）」を消した（CSS の `/* */`）
     *   F-127 → `index.html` `:root` 前のコメント末尾に「JSはこれらの領域の寸法の数値（px）を持たず、大きさが要るときはDOMの実測（clientWidth・clientHeightなど）で求める」を足し、`--toolbar-height` の行末コメントに「半分を別の値（40pxなど）に写して作らず、calc(var(--toolbar-height) / 2)の式のまま使う」を足した（`grep` で `js/` にこれらの領域の変数名・値が無いこと、実測は `clientWidth`・`clientHeight`・`getBoundingClientRect` であることを確認。字下げ・キーの px など領域の寸法でない数値は対象外。`:526` は `calc(var(--toolbar-height) / 2)` を確認）
     *   F-128 → `index.html` 冒頭の HTML コメント（`<!-- -->`）：アイコンの例として「#unit-snap-toggle の🧲、#tool-eyedropper の💉」を足した（どちらも `index.html` のボタンの中身に書かれ、`js/` は書き換えないことを `grep` で確認）
-    *   F-129 → 直さなかった（理由：2章の方針により資料側を直す案A。`index.html` の486〜488行・1083行のコメントは動かさない）
+    *   F-129 → 直さなかった（理由：2章の方針により資料側を直す案A。`index.html` の487〜489行・1084行のコメントは動かさない）
     *   F-130 → `GridSpacingRules.test.js` `legacyGridSpacing` の JSDoc：「`computeGridSpacing`の期待値を、倍率ごとに別の式で書き写した参照用の式。」に直した（関数名は変えていない）
     *   F-131 → `SpriteSerializer.items.test.js` `EXPECTED_ELEMENTS` のコメント：「`makeShapes`の`elements`を文字どおり固定した期待値。」に直した
     *   F-132 → `SpriteSerializer.items.test.js` のコメント：「今までのJSの形」を「`source`入りのJSの形」に直した
@@ -495,7 +495,23 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
 
 ### タスク11: 開発資料（冒頭の記載基準・2章・3章）と憲法の直し（F-015〜F-029）
 *   **作業内容** :
-    *   (未実施)
+    *   資料は今の `HEAD` の行で直した（調査RESの行番号は照合の時点のもの）。憲法は25行の1文だけ。
+    *   F-015 → 直さなかった（理由：前提により資料側は変えない。書き出した JS をゲームが `import` して描く位置づけは持ち主のコメント〈`js/io/CodeExporter.js`。F-089〉に書く）
+    *   F-016 → `PROJECT_ARCHITECTURE.md` 79行（再描画・UI同期のきっかけ）：「だけ」を残し、「（例外：`js/wiring/` の配線のうち表示を同期するものは、担当の表示を同期する購読を持つ）」を添えた（購読を持つのは `DisplayWiring.js:68-71` の `onChange`・`ItemListWiring.js`・`MenuBarWiring.js`。`SidePanelWiring.js`・`ToolIconWiring.js`・`ItemListRowDrag.js` には `onChange`・`subscribe` が無いので「各」とは書かない）
+    *   F-017 → `PROJECT_ARCHITECTURE.md` 10行（括弧書きを「先頭のコメントか一覧・表の直前のコメント。JSDoc・HTML・CSS のコメント」に）と87行（5つの置き場を置き場どおりのコメントの種類で挙げた：`js/core/ShapeFactory.js:11` の先頭、`js/io/DocumentSerializer.js:187` の `MIGRATIONS` の JSDoc、`js/io/SpriteSerializer.js:285-286` の `SHAPE_RANGE_BY_KIND`〈`:291`〉の JSDoc、`index.html:487-489` の `.toolbar-group` の直前の CSS のコメント、`index.html:1084-1087` の `<aside id="side-panel-column">`〈`:1088`〉の直前の HTML のコメント）。`grep -rn "手順\|を足すときは\|追加するときは" js index.html` で、ほかに「複数のファイルに書き足す手順」の形のコメントは無かった（`js/palette/SidePanelColumn.js:38` は上の HTML のコメントを指すだけ。`js/io/CanvasStorage.js:18` の版を上げる手順・`js/core/InputModes.js:38`・`js/core/DisplayState.js:7`・`js/core/TransformInputSettings.js:9` は1ファイルの中の手順・条件の文として、一覧には挙げない）
+    *   F-018 → `PROJECT_ARCHITECTURE.md` 90行（命名）：「`<対象モジュール名または機能の名前>[.<観点>].test.js`」にした
+    *   F-019 → `PROJECT_ARCHITECTURE.md` 94行：「判定・通知・手順・契約・規則を変えたら、テストも直す」にした
+    *   F-020 → `PROJECT_ARCHITECTURE.md` 89行（自動テストの「実行」の項）の末尾の「`node --test` はファイルごとに別のプロセスで動く。」を「`node --test` はファイルごとに別のプロセスで動くため、`globalThis` への仮の値は他のテストに影響しない。」にした（92行の `globalThis`・`window` の項には書かない。同じ事実を2か所に書かないため）
+    *   F-021 → `PROJECT_ARCHITECTURE.md` 93行（偽物の依存）：`t.mock.method(console, 'warn', …)` の後に「テストの終了時に自動で元に戻る。」を足した
+    *   F-022 → `PROJECT_ARCHITECTURE.md` 95行：テストを置かないものを `js/main.js`・`js/wiring/`・`js/core/InputTracker.js`・`js/core/CanvasManager.js` の名指しにし、「（偽の `ctx`・偽の要素で確かめられる範囲のテストは置く）」を添えた（`test/` にこの4つのテストが無いことを `ls` で確認）
+    *   F-023 → `PROJECT_ARCHITECTURE.md` 96行（やらないこと）：「`package.json`・npm パッケージ・`node_modules`・ビルドツールの導入」に `node_modules` を足した
+    *   F-024 → `PROJECT_ARCHITECTURE.md` 96行：「テストの自動実行（保存時・コミット時のフック・CI）」にした
+    *   F-025 → `PROJECT_ARCHITECTURE.md` 3章「無い機能・やらないこと」：「オプションバーの選択の件数の表示（…）」の項を消した（(b)。理由：残す事実〈選択がキャンバス上のハンドルで見分けられること〉は `js/core/CanvasManager.js:2` の責務定義「頂点のハンドル・選択全体の外枠とそのハンドル」を描く旨で足りると判断した。一覧の側も `js/palette/ItemListPanel.js:48` の `selected` で選択を表示する。重なる「オプションバーに「選択中：n個」…の表示は無い」は `js/palette/OptionBarStyleGroup.js:61` に残る）
+    *   F-026 → `PROJECT_ARCHITECTURE.md` 3章「無い機能・やらないこと」の最終項：括弧の中を消して「オプションバー全体を配線するクラス。」にした
+    *   F-027 → 直さなかった（理由：方針どおり資料の「エンジンとの約束」は変えない。エンジン側 `ENGINE_API.md` は発注者が直す）
+    *   F-028 → `PROJECT_CONSTITUTION.md` 25行：「…その種類の一覧・表を持つファイルの、先頭のコメントか、その一覧・表の直前のコメント（JSDoc・HTML・CSS のコメント）に書く。」にした（括弧は発注者の決定のとおり。ほかの文・行は変えていない）
+    *   F-029 → 直さなかった（理由：リポジトリ外の `D:\ozlab\ozengine-web\oz\ENGINE_API.md` は扱わない。発注者がエンジン側で直す）
+    *   確認：`git diff --stat` は `PROJECT_ARCHITECTURE.md`・`PROJECT_CONSTITUTION.md` の2ファイルだけ（RES を除く）。改行コードは元のまま（LF）。ソース・テストは変えていないので `node --test` は実行していない。
 
 ### タスク12: 突き合わせ
 *   **作業内容** :
@@ -507,8 +523,8 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
 
 ## 5. 懸念事項・要確認ポイント
 * **項目の数**：直しの一覧の項目は135で、REQ の数と一致した（数え方は2章「番号の付け方と数の確かめ」）。
-* **計画の時点で読んだ範囲と理由**（REQ の作業手順1）：直す項目の根拠の行に加え、方針を決めるために次を読んだ。`js/core/VectorModel.js` の `getEditableShapes`・`getEditableSelectedShapes` の JSDoc（F-046 の持ち主の1か所を決めるため）、`js/core/SidePanelLayoutRules.js` の先頭（F-055 の理由の本体の在りかを確かめるため。直しの一覧に項目は無い）、`js/core/ShapeFactory.js` の先頭〜`SHAPE_REGISTRY` の JSDoc と `isFillable` を名指すコメントの `grep`（F-078 の置き場を決めるため）、`js/io/DocumentSerializer.js` の `MIGRATIONS` の JSDoc・`js/io/SpriteSerializer.js` の版の台帳と `SHAPE_RANGE_BY_KIND` の JSDoc・`index.html` の486〜488行と1083〜1086行（F-017 の置き場の名前と位置）、`js/` を `を足すときは|追加手順` で検索した結果（ほかの手順の有無）、`js/edit/` の `editRecorder`・`historyManager` の `grep -ln`（F-009）、`test/` の「今までのJS」の `grep`（F-133 とテストの名前の区別）。
-* **憲法の新しい文の括弧（発注者の決定、2026-12-02、計画の修正のセッション）**：REQ の【前提】の新しい文の括弧「（JSDoc・HTML のコメント）」は、オプションバーのまとまりを足す手順の置き場（`index.html` の `<style>` の中の CSS のコメント。`.toolbar-group` の直前の486〜488行）と合わなかった。発注者の決定により、憲法25行の新しい文の括弧を「（JSDoc・HTML・CSS のコメント）」にする（括弧のほかは REQ の文のまま）。資料10行・84行も同じ意味で書き、84行ではオプションバーのまとまりを「CSS のコメント」、右のパネルの列のパネルを「HTML のコメント」（`<aside id="side-panel-column">` の直前の1083〜1086行）と置き場どおりに書く（2章の方針・タスク11）。
+* **計画の時点で読んだ範囲と理由**（REQ の作業手順1）：直す項目の根拠の行に加え、方針を決めるために次を読んだ。`js/core/VectorModel.js` の `getEditableShapes`・`getEditableSelectedShapes` の JSDoc（F-046 の持ち主の1か所を決めるため）、`js/core/SidePanelLayoutRules.js` の先頭（F-055 の理由の本体の在りかを確かめるため。直しの一覧に項目は無い）、`js/core/ShapeFactory.js` の先頭〜`SHAPE_REGISTRY` の JSDoc と `isFillable` を名指すコメントの `grep`（F-078 の置き場を決めるため）、`js/io/DocumentSerializer.js` の `MIGRATIONS` の JSDoc・`js/io/SpriteSerializer.js` の版の台帳と `SHAPE_RANGE_BY_KIND` の JSDoc・`index.html` の487〜489行と1084〜1087行（F-017 の置き場の名前と位置）、`js/` を `を足すときは|追加手順` で検索した結果（ほかの手順の有無）、`js/edit/` の `editRecorder`・`historyManager` の `grep -ln`（F-009）、`test/` の「今までのJS」の `grep`（F-133 とテストの名前の区別）。
+* **憲法の新しい文の括弧（発注者の決定、2026-12-02、計画の修正のセッション）**：REQ の【前提】の新しい文の括弧「（JSDoc・HTML のコメント）」は、オプションバーのまとまりを足す手順の置き場（`index.html` の `<style>` の中の CSS のコメント。`.toolbar-group` の直前の487〜489行）と合わなかった。発注者の決定により、憲法25行の新しい文の括弧を「（JSDoc・HTML・CSS のコメント）」にする（括弧のほかは REQ の文のまま）。資料10行・84行も同じ意味で書き、84行ではオプションバーのまとまりを「CSS のコメント」、右のパネルの列のパネルを「HTML のコメント」（`<aside id="side-panel-column">` の直前の1084〜1087行）と置き場どおりに書く（2章の方針・タスク11）。
 * **計画の修正のときに読んだ範囲と理由**：F-025 の方針を直すため、`js/palette/ItemListPanel.js` の行の `selected`（`:48`・`:367-368`）と `js/core/CanvasManager.js` の先頭の責務定義とハンドルの定数のコメント（`grep -n "ハンドル"` で引いた行）を読んだ。対応表の作り方を確かめるため、調査RESの6章「直しの一覧」の行（2794〜3027行）をスクリプトで読み、対応表と照合した。
 * **コードの重複（直さない。DIR の「やらないこと」）**：種類（`kind`）で id を分ける式が `itemIdOf` の外にもある：`js/core/VectorModel.js`（`replaceAllShapes` 内。同ファイルで `itemIdOf` を import している）・`js/core/ItemAttributeRules.js`（`applyItemRename` 内）・`js/core/GroupSelectionRules.js`（`collectShapeIdsByGroup` 内）。F-041 はコメントだけを実コードに合わせる。
 * **資料61行と `editRecorder`**：計画の時点で、`js/edit/` は `historyManager` より `editRecorder`（`beginEdit`・`commitEdit` だけの口）を受け取るファイルのほうが多い。F-009 で概念の語で直すが、28行の「状態を持つ依存（`VectorModel`・`HistoryManager`・`CanvasStorage` など）」とも合わせて読めるかをタスク10で確かめる。
@@ -520,3 +536,4 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
 * **タスク7の目視推奨**：F-105 は範囲選択・クリックの選択・頂点の選択が回した形の外枠で働くかを確かめられず書かなかった。F-106 は案の「角・区間の切り替えと同じ」が実コードと合わず直さなかった（区間の切り替えは頂点の選択を付け替えて残す）。開発資料への影響は無い。
 * **タスク8で気づいた点**：(1) F-111 は一覧の案どおり複合パスの項目の✓の旨だけを足した。(2) F-117 は `main.js` の行番号を書かず「`OptionBarPositionGroup` の生成の直前のコメント」と名指した（行は動くため。目視推奨）。(3) F-115 の文は `InputTracker` の `#updateCursor` の結果の形（パンの形）を `Space` 押下中の通常の動きとして書いた。(4) `CanvasPalette.js:93` にも「メニューの項目から呼ばれる」があるが一覧外のため変えていない。開発資料への影響は無い。
 * **タスク10で気づいた点**：(1) F-011 は、理由を資料に書かない基準（資料10行）を優先して直さなかった（目視推奨）。(2) F-002 の構成図の入口3行は、`index.html`・`sprite-check.html` をルート直下の行、`main.js` を `js/` の直下の行に置き、説明の桁そろえは厳密にしていない。(3) F-009 の語は28行の「状態を持つ依存（…HistoryManager…）」と矛盾しない（履歴の口が `historyManager` でも `editRecorder` でも `beginEdit`・`commitEdit` の口を指す）。(4) F-014 は「次の行」で64行を指すため、行の入れ替えで意味が変わる。
+* **タスク11の確認・注意**：(1) 資料87行の置き場の一覧は、置き場のコメントを動かしたとき・「複数のファイルに書き足す手順」を新しく書いたときに直す。(2) F-025 は (b) で消した。選択がハンドルで見分けられる事実の置き場は `js/core/CanvasManager.js:2` の責務定義だけで、「選択されたものにハンドルが出る」と明示する文は無いので、足りるかの目視確認を推奨する。(3) 資料2章の「だけ」は F-016 の行にだけ例外を添え、ほかの行は変えていない。
