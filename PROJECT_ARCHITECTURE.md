@@ -101,3 +101,11 @@ import・呼び出ししてよい向き：
     *   **吸い付くだけ**：ほかの図形の頂点への吸い付き（結合しない）。識別子は `Vertex`・`vertex` を含み（`VertexSnap`・`VertexSnapRules`・`findVertexSnapTarget`・`isVertexSnap`・`findVertexDragSnap`）、`UnitSnap` 系とは名前で区別する。
     *   `snap` を含む識別子は、上の `UnitSnap`・`unitSnap`・`UNIT_SNAP` を含むもの・`Snapshot`／`snapshot` を含むもの（状態の写し）と次を除き、すべて吸い付き（結合する吸い付き・吸い付くだけ）を指す。除くものは丸めを指す：`ROTATION_SNAP_STEP`・`snapToStep`（回転の15°刻み）、`snapAxisScale`・`snapped`・`dominantSnapped`（拡縮の丸め）。
 * **ソースの外の資料**：`_doc/` は人間・設計AI用の資料。指示（REQ・RES）でパス指定されない限り読まない。
+* **無い機能・やらないこと**：次は本アプリに無い。テストに関するやらないことは「自動テスト」の項の「やらないこと」にある。
+    *   グラデーション。
+    *   レイヤー。
+    *   線の位置（内側・外側）の選択（線は輪郭の中央に引く）。
+    *   オプションバーの選択の件数の表示（選択の有無はキャンバス上のハンドルで見分ける）。
+    *   性能の改善だけを目的とした変更。
+    *   エンジン側の資料の更新。
+    *   オプションバー全体を配線するクラス（まとまりごとの UI 部品を `js/main.js` が配線する）。
