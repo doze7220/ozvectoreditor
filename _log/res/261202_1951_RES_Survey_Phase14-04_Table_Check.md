@@ -449,7 +449,7 @@ if __name__ == '__main__':
     * 共通の手順に従い、一覧の62個をすべて判定する。
     * `A1-843`（要件1）は、`02a` L993 の補足の記録（`#resolveDrawnLineEnd` に追記）と L1005 の記録（表の移し先 `js/core/PressActionRules.js` `resolvePressAction`、実際に書いた先 `js/core/InputTracker.js` `#resolveDrawnLineEnd`、「ドラッグの途中でのAltの切り替え」は `resolvePressAction`）の、両方の書いた先を開いて判定する。
 
-* [ ] タスク10: 要件1・2 照合（`js/core/` InsertTargetRules〜ItemTreeRules）
+* [x] タスク10: 要件1・2 照合（`js/core/` InsertTargetRules〜ItemTreeRules）
   * **対象ファイル**:
     * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task10_ids.md` :（番号の一覧。52個：要件1 51・要件2 1）
     * `./js/core/InsertTargetRules.js`（8）・`./js/core/ItemAttributeRules.js`（5）・`./js/core/ItemListRules.js`（18）・`./js/core/ItemPlaceRules.js`（2）・`./js/core/ItemRowRules.js`（7）・`./js/core/ItemStateRules.js`（5）・`./js/core/ItemTreeRules.js`（7） :（監査。開くファイルの大きさの合計（`wc -c`）：69,964 バイト）
@@ -1348,13 +1348,68 @@ if __name__ == '__main__':
 
 ### タスク10: 要件1・2 照合（`js/core/` InsertTargetRules〜ItemTreeRules）
 * **調査内容**:
-  * （タスク実行時に記入）
+  * 番号の一覧 `task10_ids.md`（52番号。要件1が51、要件2が1）の記録の書いた先（`js/core/InsertTargetRules.js`・`ItemAttributeRules.js`・`ItemListRules.js`・`ItemPlaceRules.js`・`ItemRowRules.js`・`ItemStateRules.js`・`ItemTreeRules.js`）を、現在の `HEAD` のファイルで開いて行番号を確かめた。
+  * 記録の書いた先に要旨の一部が無かった番号（`47-042`・`A1-1047`）は、次の式で `js/core/` を `grep` した（件数）：`吸い付き`（`core/` 全体で多数。表示・ロックの効く先を述べるのは `VectorModel.js:283` と `ItemStateRules.js:35`）／`elements.*bounds|bounds.*elements`（1件：`VectorModel.js:283`）／`選択`（`ItemStateRules.js` は先頭4行目のみ）／`二重`（10件。名前の規則を VectorModel と io/ で二重に持たない旨の文は無い）／`ItemAttributeRules`（`js/io/` で `DocumentSerializer.js:8` の import のみ）。
+  * `64-016` の `#pickRemovable`・`resolveDuplicatePlace` は `js/edit/ClipboardController.js`（157・162・258・303行）で実在を確かめた。
+  * 番号の一覧に相違の印の行は無い。
 * **事実（実コードの記述）**:
-  * （判定：番号ごとに1行）
+  * `54-009` → OK（`InsertTargetRules.js:79` `resolveNextInsertTarget` の JSDoc「選んでいるまとまりが1つ以上あれば、描き込む先は必ず選んでいるまとまりの一番上の行になるので、選択と食い違う状態を作れない」）
+  * `54-023` → OK（`InsertTargetRules.js:4` 先頭「貼り付け・複製の入る場所も描き込む先の言葉（場所）で決まるので、このファイルに置く」）
+  * `64-016` → OK（`InsertTargetRules.js:158-161` `resolveDuplicatePlace`。Alt＋ドラッグの複製に変えられるまとまりのidを渡す・ロックしたフォルダの中へ入って動かせなくなるのを防ぐ・複製は必ず変えられる、のすべて）
+  * `A1-927` → OK（`InsertTargetRules.js:81`「描き込む先を隠したフォルダ・ロックしたフォルダの外へずらすことも、描けないことの知らせも無い」）
+  * `A2-091` → OK（`InsertTargetRules.js:80`）
+  * `A2-1082` → OK（`InsertTargetRules.js:79`）
+  * `A3-4693` → OK（`InsertTargetRules.js:82-83`）
+  * `A3-4695` → OK（`InsertTargetRules.js:84`）
+  * `10-008` → OK（`ItemAttributeRules.js:64` `labelOf`「曲線のツールで点を2つだけ打って終えた線は `type` が line なので『直線 n』になる」）
+  * `47-011` → OK（`ItemAttributeRules.js:77` `resolveItems`）
+  * `47-032` → OK（`ItemAttributeRules.js:127` `applyItemRename`）
+  * `47-044` → OK（`ItemAttributeRules.js:3` 先頭「VectorModel・作業データ形式・図形固有のプロパティ名を知らない」）
+  * `A2-068` → OK（`ItemAttributeRules.js:78` `resolveItems`。type ではなく名前の文字列・種別が変わった「直線 2」・フォルダの名前も数える・重複は許す、のすべて）
+  * `A3-2275` → OK（書かない理由が成り立つ）（記録「すでに書いてあった」。`ItemListRules.js:10` `ROW_PRESS_ACTION` の JSDoc「`NONE`はこの規則の結果として何もしない（ツール・選択・引いている途中の線に触れない）」を開いて確かめた）
+  * `48-013` → OK（`ItemListRules.js:10`）
+  * `48-015` → OK（`ItemListRules.js:157` `isListLocked`。loading は起動時だけ真・切り替え中は busy・名前の変更・削除の間も busy・切り替えと区別する照会は無い）
+  * `48-022` → OK（`ItemListRules.js:171-172` `ROW_HOVER_ACTION`）
+  * `48-026` → OK（`ItemListRules.js:226` `canStartNameEdit`）
+  * `48-042` → OK（`ItemListRules.js:65` `canStartRowDrag`「フォルダのある絵でも始める」）
+  * `48-051` → OK（`ItemListRules.js:143` `shouldSelectPressedRow`）
+  * `48-061` → OK（`ItemListRules.js:158` `isListLocked`「アイテムの `locked` とは別の言葉で、混同しない」）
+  * `48-072` → OK（`ItemListRules.js:4` 先頭「判定を `wiring/`（判定を持たない）にも `palette/`（何も import しない）にも置けず、`node --test` で確かめるため」）
+  * `61-037` → OK（`ItemListRules.js:185` `resolveRowHover`）
+  * `63-025` → OK（`ItemListRules.js:155,158` `isListLocked`）
+  * `A3-5100` → OK（相手 `63-025` の書いた先 `isListLocked` `ItemListRules.js:155`「読み込み中・キャンバスの切り替え中など」・`:158`「アイテムの `locked` とは別の言葉で、混同しない」。要旨の「（鍵）」はロックの言い換えに当たり、相手の書いた先は `isListLocked`・`locked` を名指ししているので足りる）
+  * `A3-031` → OK（`ItemListRules.js:156` `isListLocked`。対象の5操作と覆いの要素を足さないこと）
+  * `A3-2757` → OK（`ItemListRules.js:24` `resolveRowPressAction`）
+  * `A3-4581` → OK（`ItemListRules.js:171-172` `ROW_HOVER_ACTION`）
+  * `A3-4625` → OK（`ItemListRules.js:226,230` `canStartNameEdit`。`Ctrl`・`Shift` は `hasModifier` の説明に書かれている）
+  * `A3-4627` → OK（`ItemListRules.js:26` `resolveRowPressAction`）
+  * `A3-4634` → OK（`ItemListRules.js:25` `resolveRowPressAction`）
+  * `62-018` → OK（`ItemPlaceRules.js:3` 先頭）
+  * `62-025` → OK（`ItemPlaceRules.js:4` 先頭「置き場所の理由」）
+  * `61-007` → OK（`ItemRowRules.js:66` `buildItemRows`）
+  * `61-012` → OK（`ItemRowRules.js:129-131` `resolveRowIndent`。見積もりで実測ではない・式・図形≒50px・フォルダ約42px）
+  * `61-030` → OK（`ItemRowRules.js:25` `ItemRow` の `compound`）
+  * `61-039` → OK（`ItemRowRules.js:64` `buildItemRows`）
+  * `61-044` → OK（`ItemRowRules.js:65` `buildItemRows`）
+  * `61-047` → OK（`ItemRowRules.js:4` 先頭）
+  * `A3-5009` → OK（`ItemRowRules.js:128` `resolveRowIndent`）
+  * `47-042` → 不足（書き先 `ItemStateRules.js:35-37` `listItemStates` は「描画・当たり判定・変更・端点への吸い付き・書き出し・一覧の見た目」。書かれていない部分：「選択」、書き出しの `elements`・`bounds`。同じ文は `js/core/VectorModel.js:283` にある）
+  * `63-004` → OK（`ItemStateRules.js:81` `listEditableShapes`）
+  * `63-015` → OK（`ItemStateRules.js:3-4` 先頭。状態を持たない・DOMにも触れない・知らないものの列挙）
+  * `63-021` → OK（`ItemStateRules.js:34-37` `listItemStates`）
+  * `A1-928` → OK（`ItemStateRules.js:130` `resolveLockToggle`）
+  * `A1-1047` → 不足（記録は「書かなかった（理由：置く理由で `ItemTreeRules.js:4` にある）」。`ItemTreeRules.js:4` には VectorModel に持たせない・io/・edit/ が同じ計算を使う理由だけがある。書かれていない部分：判定を `wiring/`・`palette/`・`main.js` へ持ち込まない理由、名前の規則を VectorModel と io/ で二重に持たない理由。`wiring/`・`palette/` の理由は `ItemListRules.js:4`・`ItemRowRules.js:4` にあるが `main.js` は無い。理由が成り立たないので「書かなかった」は不可）
+  * `46-031` → OK（`ItemTreeRules.js:3`）
+  * `46-046` → OK（`ItemTreeRules.js:4`）
+  * `A1-915` → OK（`ItemTreeRules.js:38` `ITEM_KIND`）
+  * `A2-047` → OK（`ItemTreeRules.js:31` `Item`）
+  * `A2-065` → OK（`ItemTreeRules.js:57` `toItems`）
+  * `A2-107` → OK（`ItemTreeRules.js:32` `Item`）
 * **推測・所見**:
-  * （なければ「特になし」）
+  * `A1-1047` は、`ItemTreeRules.js:4` が入れ子の計算の理由を書く一方、`ItemListRules.js:4`・`ItemRowRules.js:4` が行の判定を `core/` に置く理由を書く。表の要旨（フォルダ・一覧の規則すべてに共通の理由）を足すなら、`ItemAttributeRules.js` 先頭（名前の規則を VectorModel と io/ で二重に持たない）と、`main.js` を含む理由の言い方を決める必要がある。
+  * `47-042` の足りない語（選択・`elements`・`bounds`）は `VectorModel.js:283` に同じ文があるので、`listItemStates` の JSDoc に足すか、持ち主を `VectorModel.js:283` と見なして場所違いにするかを直しの一覧で決める。
 * **判定ごとの件数**:
-  * （タスク実行時に記入）
+  * `OK` 49／`OK（場所違い）` 0／`OK（書かない理由が成り立つ）` 1（`A3-2275`）／`不足` 2（`47-042`・`A1-1047`）／`欠落` 0／`経緯` 0／`相違` 0／`記録なし` 0。合計 52（番号の一覧と一致。判定の行を数え直した）。
 
 ### タスク11: 要件1・2 照合（`js/core/` KeyboardShortcuts〜PointHitRules）
 * **調査内容**:
@@ -1681,6 +1736,8 @@ if __name__ == '__main__':
 * （タスク9）`A3-134`：要旨の「選択モード以外から I を押したときは ensureSelectMode の setMode が 'default' へ変える」のうち、`isPickingShape` の項目には「setMode がカーソルを再評価する」までが書かれ、`'default'` へ変わる旨と `ensureSelectMode` の名は無い（後者は `finishLineDrawing` :848 にある）。`不足` と判定した（書かれていない部分：`'default'`・`ensureSelectMode`）。
 * （タスク9）`A3-2241`：要旨は「選択中の図形・フォルダだけ」だが、クラスの JSDoc :252 は「選択集合の中の図形の本体」で、フォルダの語は無い。選択集合がフォルダを含むことは :164・:730 から読めるが、書いた先に語が無いため `不足` と判定した（書かれていない部分：フォルダ）。
 * （タスク9）`A3-077`：`selectAll`（:799-804）の JSDoc にも、選択の反転（`js/core/InputTracker.js` の外にある）にも「複合パスを見ず図形ごとに判定する」旨が見つからない。選択の反転の書いた先は `js/core/` 以外にある可能性があり、`js/` 全体の `grep` では他の当たりは無かった。
+* （タスク10）`A1-1047` の「書かなかった（理由：…）」は理由が部分的にしか成り立たない（`wiring/`・`palette/`・`main.js` と名前の規則の二重化の部分が `ItemTreeRules.js:4` に無い）ため `不足` とした。判定の基準（「書かない理由」は理由の場所に要旨の事実が実際にあるときだけ）に従った厳しめの判定なので、直しの要否は固定タスクで決めてよい。
+* （タスク10）`47-042` は、記録の移し先の先頭ではなく `listItemStates` の JSDoc に書かれ、さらに要旨の一部（選択・`elements`・`bounds`）が抜けている。`VectorModel.js:283` に同じ事実の完全な文があることに注意。
 
 ### 集計
 * （タスク36で記入。判定ごとの件数を、全体と表の行き先の種類ごとに表で。要件3・4で見つかった箇所の数も）
