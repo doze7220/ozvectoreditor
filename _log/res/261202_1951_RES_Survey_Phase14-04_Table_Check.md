@@ -558,7 +558,7 @@ if __name__ == '__main__':
   * **調査内容**:
     * 共通の手順に従い、一覧の56個をすべて判定する。
 
-* [ ] タスク25: 要件1・2 照合（`js/shapes/` PathVertexRules〜VertexSnapRules）
+* [x] タスク25: 要件1・2 照合（`js/shapes/` PathVertexRules〜VertexSnapRules）
   * **対象ファイル**:
     * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task25_ids.md` :（番号の一覧。34個：要件1 31・要件2 3）
     * `./js/shapes/PathVertexRules.js`（14）・`./js/shapes/Rect.js`（5）・`./js/shapes/ShapeDataValidation.js`（3）・`./js/shapes/ShapeGeometry.js`（7）・`./js/shapes/VertexSnapRules.js`（5） :（監査。開くファイルの大きさの合計（`wc -c`）：83,098 バイト）
@@ -2155,13 +2155,48 @@ if __name__ == '__main__':
 
 ### タスク25: 要件1・2 照合（`js/shapes/` PathVertexRules〜VertexSnapRules）
 * **調査内容**:
-  * （タスク実行時に記入）
+  * 番号の一覧 `task25_ids.md` の34番号（要件1が31、要件2が3）を、記録の書いた先の5ファイル（`js/shapes/PathVertexRules.js`・`Rect.js`・`ShapeDataValidation.js`・`ShapeGeometry.js`・`VertexSnapRules.js`）を全文開いて照合した。表の「相違」の印はこのタスクの番号に無い。
+  * 記録の書いた先だけで判定できたので、探し方の `grep` は使っていない（`12-050` の検証の側は `ShapeDataValidation.js` を全文開いて確かめた）。`12-545` は `Curve.hitTest` が101点（`for (let i = 0; i <= 100...)`、`js/shapes/Curve.js:102-107`）と `SMOOTH_SEGMENT_SAMPLE_COUNT = 100`（`js/shapes/Path.js:54`）を開いて確かめた。
+  * 検索式は `101|SAMPLE_COUNT|SEGMENT_COUNT`（Curve.js・1件）、`SMOOTH_SEGMENT_SAMPLE_COUNT =`（Path.js・1件）、`hitTest\(|HIT_TEST|サンプル|点までの距離|個の点`（Curve.js・1件）。
 * **事実（実コードの記述）**:
-  * （判定：番号ごとに1行）
+  * `12-526` → OK（`PathVertexRules.js:485-486` `planVertexRemoval` の JSDoc に、矩形は1点で三角形（閉じたパス）・隣り合う2点で開いた線（点2つ）・向かい合う2点で開いた線（直線の区間2つをつないだ1つ）・3点以上で `null`）
+  * `12-528` → OK（`PathVertexRules.js:487` `planVertexRemoval`：残った点の角・ほかの区間の種類・線の色・太さ・塗りは元のまま（`id` は `null`））
+  * `12-529` → OK（`PathVertexRules.js:412` `buildRemovedPath`：点が2つの開いた線は `line` にせず `path` のまま表す（残す区間が `bezier`・`smooth` でも形を保つため））
+  * `12-518` → OK（消した行の要旨は `PathVertexRules.js:257` `findNearestSegmentLocation` の「区間の制御点は `Path.resolveSegmentControls` に任せ、ここでは求め直さない」に全部ある）
+  * `12-533` → OK（`PathVertexRules.js:257`：2次→3次の式は `chainSourceOf`、「直線は直線の区間1つ」の定義は `segmentSpecsOf`、制御点は `Path.resolveSegmentControls` に任せる。`outlineSourceOf` の JSDoc 83-84 にも `segmentSpecsOf`・`chainSourceOf`）
+  * `12-539` → OK（`PathVertexRules.js:2-4` 先頭：モデル・履歴・選択・操作モード・表示倍率を知らず、DOM・idの形式・ハンドル名の形式も知らず、`try/catch` を持たない。3行に収まっている）
+  * `12-541` → OK（`PathVertexRules.js:4` 先頭「`try/catch` を持たない」）
+  * `12-543` → OK（`PathVertexRules.js:86` `outlineSourceOf`：点を足せる・消せる図形の種類を足すときは `switch` と `planVertexInsertion`・`planVertexRemoval` の `type` の判定を直す）
+  * `12-545` → OK（`PathVertexRules.js:258-259` `findNearestSegmentLocation`：区間ごとに100の小区間の折れ線の近似の距離・`Curve.hitTest` は101個の点までの距離・許容幅ちょうどの境目で「クリックでは当たるのに足さない（またはその逆）」がごくわずかに起き得る（許容））
+  * `12-1106` → OK（`PathVertexRules.js:320` `planVertexInsertion`：本関数が新しい `Path` を組み立て、`Path` に追加・削除のメソッドは無く、`points`・`segments`・`corners` を同じ並び・同じ要素数にそろえる）
+  * `A2-136` → OK（`PathVertexRules.js:485-486`。直線は1点でも消せば `null` が `:485`、矩形の4場合は `:485-486`。三角形は「塗りは描かれる」・隣り合う2点は「残る2点の間の辺を残した開いた線」まで書かれている）
+  * `A2-138` → OK（`PathVertexRules.js:412` `buildRemovedPath`：点が2つの開いた線は `line` にせず `path` のまま、`bezier`・`smooth` でも形を保つため、閉じるには点が3つ以上要る。`J` の語は無いが要旨の事実は含まれる）
+  * `A2-192` → OK（`PathVertexRules.js:488` `planVertexRemoval`：`Path` の結果は `Path.fromJSON` の受理範囲に入る（点の数・区間の数・`corners` の要素数））
+  * `A3-5166` → OK（書かない理由が成り立つ）（記録は `12-545` と同じ事実で書かなかった。`PathVertexRules.js:258-259` `findNearestSegmentLocation` に、今の曲線の `hitTest` は101個の点までの距離・許容幅の境目で「クリックでは当たるのに足さない（またはその逆）」がごくわずかに起き得る（許容）、が実際に書かれている。距離を測るのは `findNearestSegmentLocation`、`planVertexInsertion`（`:326`）はその結果を使うだけ）
+  * `12-599` → OK（`Rect.js:117` `hitTestFill`：`core/PointHitRules` が選択集合の図形の輪郭（`hitTest`）を先に判定し、塗った内側は手前から順の判定の中で別に扱う）
+  * `12-697` → OK（`Rect.js:365` `fromJSON`：コンストラクタに派生値の初期化を加えるときは、頂点の差し替え後に整合が崩れないか確かめること）
+  * `12-1016` → OK（`Rect.js:19` `Rect` のクラス JSDoc：`topLeft` 等は論理名で見た目の位置を保証しない（右下から左上へ作図すると `points[0]` は見た目の右下））
+  * `A2-009` → OK（`Rect.js:20` `Rect`：スタイルの読み書きのための図形クラスのメソッドは契約に無い）
+  * `A2-012` → OK（`Rect.js:21-22` `Rect`：`getHandlePosition`・`getVertexHandleNames`・`createTransformed`・`appendOutline`・`isInsideOutline` の5つの用途がすべて書かれている）
+  * `12-693` → OK（`ShapeDataValidation.js:57-58` `validateShapeData`：共通項目の規則を変える場合は本関数を変え、`test/shapes/` の全図形クラス（`Path` の `test/shapes/Path.test.js` を含む）のエラー文のテストを確かめる）
+  * `A2-044` → OK（`ShapeDataValidation.js:56` `validateShapeData`：線なしで塗れない形（または塗りなし）の図形は描画では何も描かれないが、データとして受理し、当たり判定は色を読まないので選べる）
+  * `A2-118` → OK（`ShapeDataValidation.js:55` `validateShapeData`：`strokeColor`・`fillColor` の文字列の中身は CSS の色として正しいかを検証しない）
+  * `12-016` → OK（`ShapeGeometry.js:122` `computeSmoothSegmentControls`：曲線の区間の形の決め方（制御点の式）の唯一の箇所）
+  * `A1-1071` → OK（消した行の要旨は、`ShapeGeometry.js:122` `computeSmoothSegmentControls` の「制御点の式の唯一の箇所」と、`:120-121` の「点を通るなめらかな曲線の区間の制御点」で全部ある）
+  * `A2-166` → OK（`ShapeGeometry.js:122` に「曲線の区間の形の決め方（制御点の式）の唯一の箇所」。関数名は同じ JSDoc が付く `computeSmoothSegmentControls` そのもの）
+  * `12-027` → OK（`ShapeGeometry.js:225` `isPointInPolygonEvenOdd`：evenodd の内外の式の唯一の箇所（`Line` を除く各図形クラスの `isInsideOutline` が使う））
+  * `12-050` → 不足（書かれていない部分：検証が同時に変わること）（記録の書いた先 `ShapeGeometry.js:4` は「式を変えると複数の図形クラスの当たり判定・範囲選択・描画が同時に変わるため、変えるときは `test/shapes/` の全テストを確かめる」で、「検証」が同時に変わることは `ShapeGeometry.js:1-4` のどこにも無い。「検証」の側は別の `ShapeDataValidation.js:57-58` `validateShapeData` にあるが、そちらは `fromJSON` が通る本関数を変える場合の話で、共通モジュールの式を変えると当たり判定と検証が同時に変わる、という1つの要旨を `ShapeGeometry.js` の側では満たさない）
+  * `A1-1259` → OK（`ShapeGeometry.js:99` `cubicBezierPoint`：`shapes/` で3次ベジェの点を求める唯一の箇所（`Path`・`PathVertexRules` が使う。`io/SpriteSerializer` の範囲の計算は別の定義））
+  * `A2-193` → OK（`ShapeGeometry.js:121-123` `computeSmoothSegmentControls`：一様な Catmull-Rom を3次ベジェに直したもの。`Path` の描画・当たり判定・範囲選択・塗りの内側・書き出しの `bezierPath` と `PathVertexRules` は `Path.resolveSegmentControls` を通してこの式の結果を使い、式を二重に持たない）
+  * `12-267` → OK（`VertexSnapRules.js:41` `snapVerticesOf`：吸い付く先の頂点を返すための共通メソッドは図形クラスに無い（共通メソッド契約に足さない）。読むのは `toJSON()` の値だけ）
+  * `12-270` → OK（`VertexSnapRules.js:4` 先頭：表示倍率（`ViewTransform`）・モデル・履歴・DOM・操作モード・除く図形の決め方（`excludedShapeIds` は引数で受け取るだけ）・図形idの形式を知らない）
+  * `A3-1570` → OK（`VertexSnapRules.js:3` 先頭「目的は隣り合う塗りのすき間を防ぐこと」）
+  * `A3-1575` → OK（`VertexSnapRules.js:41` `snapVerticesOf`：吸い付く先の頂点を返すための共通メソッドは図形クラスに無い）
+  * `A3-1599` → OK（`VertexSnapRules.js:62` `findVertexSnapTarget`：変えられる図形すべての点を照会のたびに調べる（`mousemove`・ドラッグの更新のたびに呼ばれる））
 * **推測・所見**:
-  * （なければ「特になし」）
+  * `12-050` が不足（`ShapeGeometry.js:4` に「検証」が同時に変わることが書かれていない）。ほかの33番号に相違・不足は無かった。
 * **判定ごとの件数**:
-  * （タスク実行時に記入）
+  * OK 32／OK（場所違い）0／OK（書かない理由が成り立つ）1（`A3-5166`）／不足 1（`12-050`）／欠落 0／経緯 0／相違 0／記録なし 0。合計34（一覧の番号の数34と一致）。
 
 ### タスク26: 要件1・2 照合（`js/wiring/`）
 * **調査内容**:
@@ -2379,6 +2414,8 @@ if __name__ == '__main__':
 * （タスク24）`A3-1174`：`PathJoinRules.js:367` `assembleOpenPath` は、要旨にある「Bが今の曲線」と「結合後に頂点を動かしたときのふるまいは2章 path」のどちらも書いていない。`A3-1190` を「今の曲線」の名指しが無いことで不足にしたのとそろえ、厳しめに不足とした。直す案：`assembleOpenPath` の「曲がり方を持つ区間」に「今の曲線も同じ」を足し、頂点を動かしたときのふるまいは2章 path にある旨を一言足す。
 * （タスク24）`12-339`：`segmentKindsOf` に任せる旨は `changedSegmentIndexes`（`PathSegmentKindRules.js:105`）の側には無く、持ち主側の `PathJoinRules.js:97-98` にある。`OK（場所違い）` とした。
 * （タスク24）`12-111`・`12-127`・`12-130`・`A3-1227`：表の移し先（先頭・`buildJoinedPath`）ではなく、記録のとおり `planDrawnLineJoin`・`assembleOpenPath` に書かれていた。事実は書いた先にあるので `OK`。
+* （タスク25）`12-050`：要旨「共通モジュールの式を変えると複数の図形の当たり判定・検証が同時に変わるため、変えるときは `test/shapes/` の全テストを確かめる」は1つの事実。`ShapeGeometry.js:4` には「当たり判定・範囲選択・描画」と「全テスト」までで「検証」が無い。「検証」の側は `ShapeDataValidation.js:57-58` にあるが、事実が2か所に分かれているだけで同じ事実が別の場所に書かれているわけではないので、場所違いには当たらず、厳しめに不足とした。直しの候補は `ShapeGeometry.js:4` に「検証」を足すこと。
+* （タスク25）参考：`js/shapes/VertexSnapRules.js:102` の `isVertexSnapDrawEndShapeType` の JSDoc に「（発注者の決定 2026-11-27）」という出所の参照が残る（このタスクの番号ではない。要件4の経緯・参照の検索の側で拾う候補）。
 
 ### 集計
 * （タスク36で記入。判定ごとの件数を、全体と表の行き先の種類ごとに表で。要件3・4で見つかった箇所の数も）
