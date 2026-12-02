@@ -373,7 +373,7 @@ if __name__ == '__main__':
 9.  タスクの欄の最後に、判定ごとの件数（`OK`・`OK（場所違い）`・`OK（書かない理由が成り立つ）`・`不足`・`欠落`・`経緯`・`相違`・`記録なし・…`）と合計（一覧の番号の数と一致すること）を書く。
 10. ファイル（ソース・資料・番号の一覧）は変更しない。終えたら3章の当該タスクのチェックボックスを `[x]` にする。
 
-* [ ] タスク1: 要件1・2 照合（資料 冒頭と1章の構成図）
+* [x] タスク1: 要件1・2 照合（資料 冒頭と1章の構成図）
   * **対象ファイル**:
     * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task1_ids.md` :（番号の一覧。72個：要件1 63・要件2 9）
     * `./PROJECT_ARCHITECTURE.md` :（監査。開くファイルの大きさ（`wc -c`）：19,297 バイト。冒頭 13・1章 59。`03` のタスク1〜3で書いた冒頭・1章の導入・構成図）
@@ -678,13 +678,89 @@ if __name__ == '__main__':
 
 ### タスク1: 要件1・2 照合（資料 冒頭と1章の構成図）
 * **調査内容**:
-  * （タスク実行時に記入）
+    * `task1_ids.md` の72個（要件1 63・要件2 9）を、`PROJECT_ARCHITECTURE.md`（冒頭 1〜14行・1章 18〜64行）を開いて判定した。以下、資料の行番号は作業時の現在のファイルの行。
+    * 構成図の事実の裏取り：`ls js js/shapes js/palette js/wiring js/check js/io asset asset/* test _log/*`（`asset/icon` は4PNG、`asset/sprite` は `select-arrow.js`・`vertex-arrow.js`、`_log/req/closed`・`_log/res/closed`・`_doc/` の在り）。`grep -rn "^import.*shapes/" js`（`core/` からの import は `RotationRules`・`ShapeFactory` だけ）、`grep -n "extends" js/shapes/*.js`（0件＝基底クラス無し）、`grep -n "offset" js/shapes/*.js`（0件）、`grep -n "^import" js/palette/*.js`（0件）、`grep -n import asset/sprite/*.js`（0件）、`grep -n "InputTracker" js/edit/*.js`（import は0件。コメントで「依存しない」と述べるものだけ）、`grep -n "document\.\|window\." js/edit/*.js`（コード上の使用は0件。`CanvasLibrary.js:229` はコメント）、`grep -rn "^import.*\(ShapeGeometry\|ShapeDataValidation\)" js`、`grep -n "^import" js/shapes/PathVertexRules.js js/shapes/PathSegmentKindRules.js`、`grep -n "asset/" index.html sprite-check.html js`。
+    * shapes/ のファイルの種類分け：図形クラス 5（Curve・Ellipse・Line・Path・Rect）／共通の関数 2（ShapeGeometry・ShapeDataValidation）／規則 7（EndpointSnapRules・PathCornerRules・PathJoinRules・PathSegmentKindRules・PathSplitRules・PathVertexRules・VertexSnapRules。いずれも `edit/`・`main.js` などから import される）。
+    * 記録が「書かなかった」の `A1-001`・`12-089` は、理由に挙げた場所（1章の見出し「### 1. 層の地図」、冒頭12行「重複させない」）を開いて確かめた。
 * **事実（実コードの記述）**:
-  * （判定：番号ごとに1行）
+    * `12-001` → OK（資料 1章 構成図 `shapes/` の行 25行目）
+    * `13-001` → OK（資料 1章 構成図 `palette/` の行 26行目。`palette/` は何も import しない：`grep "^import" js/palette/*.js` 0件）
+    * `A1-001` → OK（書かない理由が成り立つ）（見出しは `### 1. 層の地図`（18行目）で雛形にそろえている。元の見出し文言は資料に無い）
+    * `A1-002` → OK（資料 1章 導入の文 19行目「新規にファイルを作成、あるいはログを記録する際、必ずこの構造に準拠すること」）
+    * `A1-003` → OK（資料 1章 導入の文 19行目「ファイル単位の責務は各ファイルの先頭の責務定義を正とし、ここには書かない」）
+    * `A1-004` → OK（資料 1章 構成図 22行目 `/oz-vector-editor/`）
+    * `A1-049` → OK（資料 1章 構成図 23行目 `js/`）
+    * `A1-051` → OK（資料 1章 構成図 24行目 `core/`）
+    * `A1-170` → OK（資料 1章 構成図 25行目 `shapes/`）
+    * `A1-175` → OK（資料 1章 構成図 25行目「図形クラス（種別ごとに1ファイル）」。5クラスは1ファイルずつ）
+    * `A1-233` → OK（資料 1章 構成図 25行目「共通の関数（ShapeGeometry・ShapeDataValidation）」を図形クラスと別の種類に挙げている。2つとも図形クラスではない）
+    * `A1-181` → OK（資料 1章 import の向き 52行目「例外は `core/RotationRules`（`shapes/ShapeGeometry` の `applyAffineTransformToPoint` のみ）」。`js/core/RotationRules.js:8` と一致）
+    * `A1-234` → OK（資料 1章 構成図 25行目「図形をまたぐ規則（shapes/ の外から使う）」。EndpointSnapRules）
+    * `A1-235` → OK（同上。PathCornerRules）
+    * `A1-236` → OK（同上。PathJoinRules）
+    * `A1-237` → OK（同上。PathSegmentKindRules）
+    * `A1-238` → OK（同上。PathSplitRules）
+    * `A1-239` → OK（同上。PathVertexRules）
+    * `A1-240` → OK（同上。VertexSnapRules）
+    * `A1-197` → OK（資料 1章 構成図 26行目 `palette/`）
+    * `A1-203` → OK（資料 1章 構成図 26行目「オプションバーのまとまりごとに1ファイル」。`js/palette/OptionBar*Group.js` が7本）
+    * `A1-226` → OK（資料 1章 構成図 26行目「自己完結するUI部品はここに追加する」）
+    * `12-008` → 相違（資料 1章 構成図 25行目に共通の関数の種類は書かれている。ただし「図形クラスだけが使う共通の関数（ShapeGeometry・ShapeDataValidation）」は実コードと食い違う：`ShapeGeometry` は図形クラスのほか、規則の `js/shapes/PathVertexRules.js:17`（`cubicBezierPoint`）と `js/core/RotationRules.js:8`（`applyAffineTransformToPoint`）も実行時に import する。5章に記載）
+    * `12-059` → 不足（資料 1章 構成図 25行目に「図形をまたぐ規則（shapes/ の外から使う）」の種類は書かれている。書かれていない部分：PathJoinRules がその種類に当たること（資料 1章にこのファイル名は無い）。「第3の種類」の語も資料に無い）
+    * `12-210` → 不足（資料 1章 構成図 25行目に「図形をまたぐ規則（shapes/ の外から使う）」の種類は書かれている。書かれていない部分：EndpointSnapRules がその種類に当たること（資料 1章にこのファイル名は無い）。「第3の種類」の語も資料に無い）
+    * `12-251` → 不足（資料 1章 構成図 25行目に「図形をまたぐ規則（shapes/ の外から使う）」の種類は書かれている。書かれていない部分：VertexSnapRules がその種類に当たること（資料 1章にこのファイル名は無い）。「第3の種類」の語も資料に無い）
+    * `12-282` → 不足（資料 1章 構成図 25行目に「図形をまたぐ規則（shapes/ の外から使う）」の種類は書かれている。書かれていない部分：PathCornerRules がその種類に当たること（資料 1章にこのファイル名は無い）。「第3の種類」の語も資料に無い）
+    * `12-307` → 不足（資料 1章 構成図 25行目に「図形をまたぐ規則（shapes/ の外から使う）」の種類は書かれている。書かれていない部分：PathSegmentKindRules がその種類に当たること（資料 1章にこのファイル名は無い）。「第3の種類」の語も資料に無い）
+    * `12-502` → 不足（資料 1章 構成図 25行目に「図形をまたぐ規則（shapes/ の外から使う）」の種類は書かれている。書かれていない部分：PathJoinRulesなど がその種類に当たること（資料 1章にこのファイル名は無い）。「第3の種類」の語も資料に無い）
+    * `12-553` → 不足（資料 1章 構成図 25行目に「図形をまたぐ規則（shapes/ の外から使う）」の種類は書かれている。書かれていない部分：PathJoinRulesなど がその種類に当たること（資料 1章にこのファイル名は無い）。「第3の種類」の語も資料に無い）
+    * `A3-3516` → 不足（資料 1章 構成図 25行目に「図形をまたぐ規則（shapes/ の外から使う）」の種類は書かれている。書かれていない部分：PathCornerRules がその種類に当たること（資料 1章にこのファイル名は無い）。「第3の種類」の語も資料に無い）
+    * `A3-3564` → 不足（資料 1章 構成図 25行目に「図形をまたぐ規則（shapes/ の外から使う）」の種類は書かれている。書かれていない部分：PathSegmentKindRules がその種類に当たること（資料 1章にこのファイル名は無い）。「第3の種類」の語も資料に無い）
+    * `12-003` → OK（資料 1章 構成図 25行目「図形クラスが扱う座標はすべてワールド座標で、オフセットは渡されない」。`grep -n offset js/shapes/*.js` 0件）
+    * `14-001` → OK（資料 1章 構成図 28行目 `edit/`「io/・core/ の機能を組み合わせて図形一式を扱う手順」）
+    * `14-002` → OK（資料 1章 構成図 28行目「DOM・図形種別の分岐・図形固有のプロパティ名（…）・図形のid形式・操作モードを知らず、InputTracker に依存しない」。`js/edit/` に InputTracker の import は0件）
+    * `14-003` → OK（資料 1章 構成図 28行目「例外は StylePanelRules・ShapeStyleEditor」）
+    * `15-001` → OK（資料 1章 構成図 29行目 `io/`。要旨と同じ列挙と「のみ」）
+    * `16-001` → 不足（資料 1章 構成図 34行目 `test/`「node --test でのみ実行。index.html・js/からは参照しない」は「js/ → test/ は無い」側だけ。書かれていない部分：test/ が js/ を import する側（`test/check/SpriteCheckInspector.test.js:7` などが `../../js/...` を import している）と「一方向」の語）
+    * `40-001` → 不足（資料 1章 構成図 33行目 `asset/sprite/`「ツールのアイコンのスプライトJSの置き場」。`ToolIconWiring.js:5-6` が import。書かれていない部分：「本アプリ自身のUI用」（33行目は「本アプリの書き出しが作った生成物」とだけ書き、UI用の語は無い））
+    * `40-014` → OK（資料 1章 構成図 33行目「手で書き換えない」）
+    * `A1-501` → OK（資料 1章 構成図 27行目 `wiring/`）
+    * `A1-530` → OK（資料 1章 構成図 28行目 `edit/`）
+    * `A1-585` → OK（資料 1章 構成図 29行目 `io/`）
+    * `A1-593` → OK（資料 1章 構成図 30行目 `check/`）
+    * `A1-597` → OK（資料 1章 構成図 31行目 `asset/`）
+    * `A1-598` → OK（資料 1章 構成図 32行目 `asset/icon/`「WEBアイコン（…4つのPNG）」。`asset/icon/` は4PNG）
+    * `A1-601` → 不足（資料 1章 構成図 33行目 `asset/sprite/`「ツールのアイコンのスプライトJSの置き場」。責務は書かれている。書かれていない部分：2つのファイル名 `select-arrow.js`・`vertex-arrow.js`。`grep -n "select-arrow\|vertex-arrow" PROJECT_ARCHITECTURE.md` で資料内にも無い）
+    * `A1-604` → OK（資料 1章 構成図 34行目 `test/`「node --test でのみ実行。index.html・js/からは参照しない。中はjs/の構成に合わせる」）
+    * `A1-795` → OK（資料 1章 構成図 35行目の区切りの縦線の空の行）
+    * `A1-796` → OK（資料 1章 構成図 36行目 `PROJECT_CONSTITUTION.md`）
+    * `A1-797` → OK（資料 1章 構成図 37行目 `PROJECT_ARCHITECTURE.md`）
+    * `A1-798` → OK（資料 1章 構成図 38行目の区切りの縦線の空の行）
+    * `A1-799` → OK（資料 1章 構成図 39行目 `_doc/`。責務の注記は無い（記録どおり））
+    * `A1-802` → OK（資料 1章 構成図 40行目の区切りの縦線の空の行）
+    * `A1-803` → OK（資料 1章 構成図 41行目 `_log/`）
+    * `A1-804` → OK（資料 1章 構成図 42行目 `_log/req/`）
+    * `A1-805` → OK（資料 1章 構成図 43行目 `closed/`「アーカイブ済みREQの退避先」。`_log/req/closed/` は在る）
+    * `A1-806` → OK（資料 1章 構成図 44行目 `res/`）
+    * `A1-807` → OK（資料 1章 構成図 45行目 `closed/`「アーカイブ済みRESの退避先」。`_log/res/closed/` は在る）
+    * `A0-001` → OK（資料 冒頭 1行目 `# PROJECT_ARCHITECTURE.md`）
+    * `A0-002` → OK（資料 冒頭 2行目の副題「OZ Vector Editor 入口の地図」）
+    * `A0-003` → OK（資料 冒頭 4行目「読者：このリポジトリのコードを読めるAI」）
+    * `A0-004` → OK（資料 冒頭 6行目「記載基準」）
+    * `A0-005` → OK（資料 冒頭 7行目）
+    * `A0-006` → OK（資料 冒頭 8行目）
+    * `A0-007` → OK（資料 冒頭 9行目）
+    * `A0-008` → OK（資料 冒頭 10行目「ソースに書くもの（本資料には書かない）」）
+    * `A0-009` → OK（資料 冒頭 11行目。Phase・DIR・REQ・RES は「書かない」物の列挙で、経緯の言い方ではない）
+    * `A0-010` → OK（資料 冒頭 12行目）
+    * `A0-011` → OK（資料 冒頭 13行目）
+    * `A0-013` → OK（資料 冒頭 14行目）
+    * `12-089` → OK（書かない理由が成り立つ）（資料 冒頭 12行目「同じ事実は1か所にだけ書き、ほかからは参照する」の一般文に含まれる。1章・2章にも形の式の書き写しは無い）
 * **推測・所見**:
-  * （なければ「特になし」）
+    * 構成図の行の種類・ファイル名・フォルダの在りは、上のコマンドで実コードと照らして食い違いは無かった（`12-008` の「図形クラスだけが使う」を除く）。
+    * 構成図の行の種類・ファイル名・フォルダの在りのうち、資料に無いファイル名（`select-arrow.js`・`vertex-arrow.js`、shapes/ の規則7本の名前）は「フォルダの在りから分かる」ものとして `OK` にせず、`不足` とした。
+    * 1章の構成図に `index.html`・`sprite-check.html`・`js/main.js` が無いことは、【すでに分かっている直しの候補】の3（タスク30が扱う）。ここでは判定に含めない。
 * **判定ごとの件数**:
-  * （タスク実行時に記入）
+    * `OK` 57／`OK（場所違い）` 0／`OK（書かない理由が成り立つ）` 2（`A1-001`・`12-089`）／`不足` 12（`16-001`・`A1-601`・`40-001`・`12-059`・`12-210`・`12-251`・`12-282`・`12-307`・`12-502`・`12-553`・`A3-3516`・`A3-3564`）／`欠落` 0／`経緯` 0／`相違` 1（`12-008`）／`記録なし` 0。合計 72（57+2+12+1。一覧の72個と一致）。
 
 ### タスク2: 要件1・2 照合（資料 1章のフォルダの方針・import の向き）
 * **調査内容**:
@@ -1054,10 +1130,15 @@ if __name__ == '__main__':
 * 形式: **（対象）**： （資料の記述） → （実コードの実態）。先頭に見つけたタスクを `（タスクn）` で付ける。
 * 相違が見つからなかった場合は「相違なし」と記載すること（未確認と区別するため）。タスク37で確認する。
 * （タスク実行時に記入）
+* （タスク1）**（PROJECT_ARCHITECTURE.md 1章 構成図 `shapes/` の行（25行目）、番号 `12-008`）**： 「図形クラスだけが使う共通の関数（ShapeGeometry・ShapeDataValidation）」 → `ShapeGeometry` は図形クラス以外も実行時に import する。`js/shapes/PathVertexRules.js:17`（`cubicBezierPoint`。図形をまたぐ規則）、`js/core/RotationRules.js:8`（`applyAffineTransformToPoint`。52行目の例外として別に書かれている）。`ShapeDataValidation` は図形クラスだけが import している（`grep "^import.*ShapeDataValidation" js`）。直し案：「図形クラスなどが使う共通の関数」のように「だけ」を外す。
 
 ## 6. 懸念事項・今後の修正における注意点
 * （タスク31）`js/core/`・`js/shapes/` のコメントに、経緯は確定で2箇所：`js/core/VertexDragRules.js:4`（「`InputTracker`から切り出し」）・`js/core/PointHitRules.js:102`（「`InputTracker`に残り、…ここに分けている」）。切れた参照は0箇所。境目は3件：`js/shapes/Ellipse.js:700-701`（「現状は」「実装する際に」）・`js/core/AltKeyGuard.js:18`（「core/に分けた」）・`js/core/SelectionRules.js:4`（「独立させ」）。タスク35で「直す」か「直さなくてよい」かを決める。
 * 本章には、固定タスクの結果を次の順に書く。冒頭の「集計」はタスク36、「直しの一覧」「直さなくてよいもの」はタスク35が書く。
+* （タスク1）`A1-601`・`40-001`：2つのスプライトJSのファイル名と「本アプリ自身のUI用」が資料に無い。直すかどうかは固定タスクの直しの一覧で決める。
+* （タスク1）`16-001`：資料 34行目は「js/ → test/ は無い」側だけを書き、「test/ → js/」側と「一方向」は書いていない（`test/` 配下は `../../js/...` を import している）。
+* （タスク1）`12-059`〜`A3-3564`（9件）：要旨が個々のファイル名を挙げて「第3の種類」とするのに対し、資料は種類名を挙げるだけでファイルの所属を書かない。`A1-234`〜`A1-240`（要旨にファイル名が無く、「図形をまたぐ規則」の種類だけ）は `OK` とした。この線引きが厳しすぎるかは設計側の判断。
+* （タスク1）`A0-008`：要旨の「_doc/arch/には書かない」のうち `_doc/arch/` は資料に無い（`_doc/` に `arch/` は現存せず、記録も「本資料には書かない」にしたと書く）。`OK` とした。
 
 ### 集計
 * （タスク36で記入。判定ごとの件数を、全体と表の行き先の種類ごとに表で。要件3・4で見つかった箇所の数も）
