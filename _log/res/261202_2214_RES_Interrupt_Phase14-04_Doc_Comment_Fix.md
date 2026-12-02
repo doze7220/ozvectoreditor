@@ -273,7 +273,7 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
         *   `./js/core/VectorModel.js`・`./js/core/VertexDragRules.js`・`./js/core/VertexEditRules.js`・`./js/core/ViewTransform.js` :（更新：コメントのみ）
     *   **作業内容** :
         *   共通の手順1〜6で F-069〜F-077 を直す。F-074 は「切り出し」を今の形にし、理由は資料・方針を指さず今のコードの事実（`InputTracker` は DOM・`DragTracker` に依存し `node --test` で呼べないため、座標の組み立てを規則として置いて確かめる、など。`InputTracker.js` の import と先頭で確かめる）で書く（先頭3行以内。収まらなければ `buildVertexDragUpdates` の JSDoc へ）。F-073 は `addShapesWithNewIds` の処理で、表示・ロックの状態と描き込む先がそれぞれどうなるかを確かめてから直す。F-077 は `ViewTransform` が図形データに触れないことを処理で確かめてから書く。
-*   [ ] タスク5: `js/shapes/` のコメント（F-078〜F-087、10項目）
+*   [x] タスク5: `js/shapes/` のコメント（F-078〜F-087、10項目）
     *   **対象ファイル** :
         *   `./js/shapes/Ellipse.js`・`./js/shapes/PathJoinRules.js`・`./js/shapes/PathSegmentKindRules.js`・`./js/shapes/PathSplitRules.js`・`./js/shapes/ShapeGeometry.js`・`./js/shapes/VertexSnapRules.js` :（更新：コメントのみ）
         *   `./js/core/ShapeFactory.js` :（更新：F-078 を2章の方針で書く場合に限り、先頭の「図形種別の追加手順」の注記だけ）
@@ -397,7 +397,17 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
 
 ### タスク5: `js/shapes/` のコメント（F-078〜F-087）
 *   **作業内容** :
-    *   (未実施)
+    *   F-078 → `js/core/ShapeFactory.js` 先頭の「図形種別の追加手順」1.の契約の注記（`hitTestFill` の注記の次）：「塗れるかは各図形クラスの`isFillable()`だけが決め、ほかのモジュールは種別から塗れるかを決めず`isFillable()`を通して読む（`CompoundPathRules`・`PointHitRules`・`StylePanelRules`）」を足した（`grep` で `isFillable()` を呼ぶのは `CompoundPathRules.js:293`・`StylePanelRules.js:137,209` で、種別から塗れるかを決める箇所が無いことを確認）。5つの図形クラスの `isFillable` には重ねていない
+    *   F-079 → `Ellipse.js` `toJSON` の JSDoc：「`startAngle`/`endAngle`は`type`から一意に決まる固定値のため出力しない。出力する図形にするときは、保存対象へ加え、作業データ形式の版番号を上げること」に直した（約束の中身は変えていない）
+    *   F-080 → `PathJoinRules.js` `assembleOpenPath` の JSDoc：「曲がり方を持つ区間」に「（今の曲線も同じ）」を足し、結合後に頂点を動かしたときの引っ張る点のふるまいは`Path`クラスのJSDocにある（`setVertex`・`translate`）旨を足した（`Path.js:155` に同じ事実があることを確認。今の曲線を区間として読むのは `chainOf`〈`chainSourceOf`〉を通る）。資料の章は指していない
+    *   F-081 → `PathJoinRules.js` `JOIN_GAP_SEGMENT_KIND` の JSDoc：「（発注者の決定：直線）」を「（直線）」にした（理由の文は残した）
+    *   F-082 → `PathSegmentKindRules.js` `planSegmentKindSwitch` の JSDoc：「持たない」の列挙に「曲線の方向のハンドル（引っ張る点の表示を含む）」を足した（`js/` の `shapes/`・`io/` の外に `control1` の参照が無く、`Path.js:149` が引っ張る点はハンドルにならないと書いていることを確認）
+    *   F-083 → `PathSplitRules.js` `planSplitAtVertices` の JSDoc：「今の曲線」に「（制御点は線の上に無い）」の理由を足した（`PathVertexRules.js:136` の `outlineVertexIndexOf` が制御点1を `null` にすることを確認）
+    *   F-084 → `PathSplitRules.js` `planSegmentDeletion` の JSDoc：「入っていたフォルダはこの関数の外で扱う」を「入っていたフォルダは空になっても残る。図形の削除は`VectorModel.deleteShapes`が担う」に直した（`VectorModel.js:959` の `deleteShapes` の JSDoc「フォルダは中身が空になっても残す」と、`PathSplitEditor.js:138` が `deleteShapes` を呼ぶことを確認）
+    *   F-085 → `PathSplitRules.js` `collectEntries` の JSDoc：「4つ目が要るときに括り直しを検討する。」を消し、「写しが判定の食い違いを生まない。」で止めた
+    *   F-086 → 直さなかった（理由：案が実コードと合わない。`ShapeGeometry` を import するのは `core/InputTracker.js`・`core/RotationRules.js`・`core/ScaleHandleRules.js`・`edit/TransformInputRules.js`・図形クラス・`PathSegmentKindRules`・`PathVertexRules` で、検証の側の `shapes/ShapeDataValidation.js` は `ShapeGeometry` を import せず、式の変更が検証へ及ぶ事実が無い。`SpriteSerializer.js:131` も別定義と書いている。`ShapeGeometry.js:4` は変えていない）
+    *   F-087 → `VertexSnapRules.js` `isVertexSnapDrawEndShapeType` の JSDoc：「（発注者の決定 2026-11-27）」を消した（理由の文は残した）
+    *   要件3の確かめ：コメント以外の差分の出力は空（目視の行は無し）。先頭の責務定義は変えていない。変えたファイルは `Ellipse.js`・`PathJoinRules.js`・`PathSegmentKindRules.js`・`PathSplitRules.js`・`VertexSnapRules.js`・`core/ShapeFactory.js`（`ShapeGeometry.js` は変えていない）。消した `@param` などのタグ行は無し。`node --test`：tests 4457・pass 4457・fail 0。
 
 ### タスク6: `js/io/` のコメント（F-088〜F-096）
 *   **作業内容** :
@@ -442,3 +452,4 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
 * **タスク1で気づいた点**：(1) F-041 の指示にある「`:15` の「`itemIdOf` を定義するのは `GroupTreeRules` だけ」」は、今の `GroupTreeRules.js` に該当の文が無い（`grep -n "定義するのは" js/core/GroupTreeRules.js` が0件）。残す対象が無いので何も触れていない。(2) F-031・F-033 は案の前提が実コードと合わない・すでに書いてあるため直さなかった（目視推奨）。(3) F-032 の「`PointHitRules`と同じ形」は「状態を持たない規則の関数」の意味で書いた。
 * **タスク2で気づいた点**：(1) F-044 は案が実コードと合わず直さなかった（目視推奨）。(2) F-043 の再評価後のカーソルは、ホバー位置によって'default'以外にもなり得るため「選択モードの通常の形」と書いた。(3) F-053 の `:4` は、先頭の3行目への追記で行数は変えていない。
 * **タスク3で気づいた点**：(1) F-056 の案の「`main.js` にボタンの配線と同期関数は無い」は確かめきれず書いていない（目視推奨）。(2) F-063 の括弧の対比は、`PointHitRules` の使い手が `InputTracker` だけではないので足していない。(3) `NudgeTargetRules.js` の `main.js`・`KeyboardShortcuts` の経路（矢印キー→`nudgeSelection`→`NudgeEditor`）は先頭には1文だけ書いた。(4) 編集したファイルは作業ツリーで CRLF を保った。
+* **タスク5で気づいた点**：(1) F-086 は案が実コードと合わず直さなかった（目視推奨）。(2) F-078 は ShapeFactory の注記に1行足した（5つの図形クラスには写していない）。(3) F-084 の JSDoc は `shapes/` から `VectorModel.deleteShapes` を名前で指すだけで import はしない。

@@ -11,6 +11,7 @@
  * 図形種別の追加手順:
  *   1. 図形クラスを`shapes/`に追加する。20メソッドの契約（各図形クラスのクラスJSDocが列挙する。`hitTestFill`・`drawOutline`・`createTransformed`・`getVertexHandleNames`などを含む）を満たす。
  *      - `hitTestFill`は塗れない形なら常に偽を返す。
+ *      - 塗れるかは各図形クラスの`isFillable()`だけが決める。ほかのモジュールは種別から塗れるかを決めず、`isFillable()`を通して読む（`CompoundPathRules`・`PointHitRules`・`StylePanelRules`）。
  *      - `drawOutline`の輪郭のパスは`draw`・`drawHover`と同じにし、塗らず、図形のスタイルを読まない。
  *      - `createTransformed`は変換を当てた新しい図形を返し、自身を変えず、`id`を引き継ぐ。
  *      - `getVertexHandleNames`は、`hitTestHandle`が返しうる名前のうち、`getVertexIndexForHandle`が頂点の番号を返し`getHandlePosition`が位置を返すものだけを返す。

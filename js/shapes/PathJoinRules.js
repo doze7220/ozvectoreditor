@@ -27,7 +27,7 @@ const CLOSED_MIN_POINTS = 3;
 const LINE_POINT_COUNT = 2;
 
 /**
- * 結合（ボタン・`J`）で間を埋める区間の種類（発注者の決定：直線）。
+ * 結合（ボタン・`J`）で間を埋める区間の種類（直線）。
  * 間を埋める区間・描き足す区間の種類を受け取る組み立て関数の既定値。唯一の定義箇所。
  * @type {string}
  */
@@ -364,7 +364,8 @@ export function buildJoinedPath(a, b, tolerance) {
  * Aの頂点・区間とBの頂点・区間をつないで開いたパスを作る（非公開。`buildJoinedPath`・`buildJoinedPathAt`・`buildExtendedPath`が共有する）。
  * 頂点・区間の種類・角の点の並べ方の規則はここだけに置く。入力の配列は書き換えない。結果の`Path`は頂点・区間を写して持つため、元の図形と配列・頂点を共有しない（`buildClosedPath`の閉じたパスも`Path`のコンストラクタが写すため同じ）。結果は元の区間の種類と途中の角の点を保つ（`chainOf`が端の点を偽にしているため、つないだ点はなめらかな点）。
  * `merge`のとき除くのはBの端点だけで、その端点につながっていた区間（`bChain.kinds`の先頭／末尾）は残ったAの端点につながる区間として種類を保つ。
- * 除いたBの端点の側の引っ張る点は動かさない（Bの区間が曲がり方を持つ区間で2つの端点が`tolerance`以内で離れていた場合だけ、その差の分Bの区間の端が動いて端の近くの形が変わる。完全に重なっていれば元のまま）。
+ * 除いたBの端点の側の引っ張る点は動かさない（Bの区間が曲がり方を持つ区間（今の曲線も同じ）で2つの端点が`tolerance`以内で離れていた場合だけ、その差の分Bの区間の端が動いて端の近くの形が変わる。完全に重なっていれば元のまま）。
+ * 結合後に頂点を動かしたときの引っ張る点のふるまいは、`Path`クラスのJSDocにある（`setVertex`・`translate`）。
  * 頂点の並べ方・まとめ方はここだけに置くため、規則を変えると`buildJoinedPath`・`buildJoinedPathAt`・`buildExtendedPath`が同時に変わる。変えるときは`test/shapes/PathJoinRules.test.js`の全ケースで確かめる。
  * 離れているとき（`merge`が偽）はAの区間とBの区間の間に間を埋める区間`gapSegmentKind`を1つ入れる。
  * @param {{points: Array<{x: number, y: number}>, strokeColor: *, strokeWidth: *, fillColor: *, type?: string, segments?: Array<{kind: string}>}} dataA 基準の線Aの`toJSON()`（頂点・区間・色・太さ・塗りの元）

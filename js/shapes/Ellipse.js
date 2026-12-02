@@ -697,8 +697,8 @@ export class Ellipse {
      * 形（キー順もこの順）: `{ type: 'circle'|'arc', id, points: [中心{x, y}, 右端制御点{x, y}, 上端制御点{x, y}, 開始角制御点{x, y}, 終了角制御点{x, y}], strokeColor, strokeWidth, fillColor }`。
      * `fillColor`は塗れない形（弧）でも保持している値をそのまま出力する。
      * 座標はワールド座標。`points`は各頂点を新規オブジェクトとして複製するため、戻り値と自身は内部配列・頂点を共有しない。
-     * `startAngle`/`endAngle`は出力しない（現状は`type`から一意に決まる固定値のため。
-     * 弧の角度編集を実装する際に保存対象へ加え、作業データ形式の版番号を上げること）。
+     * `startAngle`/`endAngle`は`type`から一意に決まる固定値のため出力しない。
+     * 出力する図形にするときは、保存対象へ加え、作業データ形式の版番号を上げること。
      * `id`が`null`（作成中の図形など）の場合もそのまま出力する。
      * `JSON.stringify(ellipse)`でも本メソッドの戻り値が出力される。
      * @returns {{type: string, id: *, points: {x: number, y: number}[], strokeColor: string|null, strokeWidth: number, fillColor: string|null}} 新しい図形データ
