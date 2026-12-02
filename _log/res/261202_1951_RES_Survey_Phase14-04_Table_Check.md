@@ -399,7 +399,7 @@ if __name__ == '__main__':
     * 共通の手順に従い、一覧の56個をすべて判定する。
     * `57-005` は表で `相違` の印の行（5章に記載なし。実コードと直接照らす）。`A1-1257`（`保留`・要件2。相手 `A2-079`）を含む。
 
-* [ ] タスク4: 要件1・2 照合（資料 2章の、元の資料の本体の3章・分冊にあった概念）
+* [x] タスク4: 要件1・2 照合（資料 2章の、元の資料の本体の3章・分冊にあった概念）
   * **対象ファイル**:
     * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task4_ids.md` :（番号の一覧。56個：要件1 39・要件2 17）
     * `./PROJECT_ARCHITECTURE.md` :（監査。開くファイルの大きさ（`wc -c`）：19,297 バイト。2章。`03` のタスク8・9）
@@ -953,13 +953,82 @@ if __name__ == '__main__':
 
 ### タスク4: 要件1・2 照合（資料 2章の、元の資料の本体の3章・分冊にあった概念）
 * **調査内容**:
-  * （タスク実行時に記入）
+  * 番号の一覧 `task4_ids.md` の56個（要件1 39・要件2 17）を、記録の書いた先のファイル（`js/main.js`・`js/core/HistoryManager.js`・`js/core/VectorModel.js`・`js/edit/ShapeStyleEditor.js`・`index.html`・`js/core/UnitSnapRules.js`・`UnitSnapSettings.js`・`InputTracker.js`・`ScaleHandleRules.js`・`RotationRules.js`・`ReferencePointRules.js`・`TransformInputSettings.js`・`SidePanelLayoutRules.js`・`MenuItemRules.js`・`ShapeFactory.js`・`shapes/*.js`・`io/DocumentSerializer.js`・`CanvasStorage.js`・`SpriteSerializer.js`・`DrawElementReader.js`・`core/GridSpacingRules.js`・`StatusReadoutRules.js`・`InsertTargetRules.js`・`GroupSelectionRules.js`・`GroupCollapseRules.js`・`edit/TransformInputRules.js`・`edit/ShapeExtentReader.js`・`edit/SnapshotAdapter.js`、資料 `PROJECT_ARCHITECTURE.md` 2章 72〜77行）を実際に開いて照合した。記録が「2章に挙げない（持ち主のコメントにある…）」の行は、挙げられた持ち主のコメントを開いて、要旨の事実があるかを確かめた。2章の行（A3-002・A3-1690・A3-6020・01-011・02-756・02-722）は資料2章の72〜77行も開いた。
+  * 要件2（17個）は、消した行の要旨で判定した（相手の行の判定とは別）。
+  * 使った検索式（`Grep`。件数は出力の行数。対象は `js/` 以下）：
+    * 再描画・同期系：`再描画トリガー|renderCurrentState|機能専用|既存の経路|onChange.*経路`（main.js 内 21件）、`beginEdit|commitEdit|記録する|onChange`（HistoryManager 内 15件）、`updateNewShapeStyle|新しく描く|直前に使った`（js/ 内 40件超）。
+    * 画面の配置の値系：`唯一の定義|--toolbar-height|寸法の数値|写して作らない|実測`（index.html 内 14件）、`読み込み中|loading|var\(--canvas-area|追従`（index.html 内 17件）、`40px|半分`（index.html 内 3件）、`寸法の数値|数値（px）|pxの数値|px.*持たない|DOMの実測|実測`（js/ 内 40件超）。
+    * 丸め・スナップ系：`丸め|スナップ`（UnitSnapRules 内）、`スナップの丸め|丸めを当てる|丸めは|丸めを知らない`（js/ 内 7件）、`丸め|スナップ`（VectorModel 内 4件）、`丸め`（shapes/ 内 10件）、`UnitSnapSettings|単位の値|刻みの値|10|UNIT_SNAP`（UnitSnapRules 内 0件）、`UNIT_SNAP_STEPS|唯一の定義`（UnitSnapSettings 内 3件）。
+    * Ctrl系：`hasCtrlModifier`（js/ 内 約30件）、`hasCtrl|Ctrl|⌘`（CanvasCursorTracker 内 12件）、`hasCtrlModifier|isCtrl`（main.js 内 3件）。
+    * 外枠系：`computeShapesBounds|computeShapesGeometryBounds|線を含`（SpriteSerializer 内 7件）、`computeShapesBounds`（js/ 内 17件）、`ステータスバー|整列|分布|2通り|正本`（SpriteSerializer 内 0件）、`線を含む外枠|線を含まない外枠`（js/ 内 25件）、`collectFrameCorners|computeFrameCenter|唯一`（ScaleHandleRules 内 14件）、`collectFrameCorners|computeFrameCenter|resolveReferencePointPosition|toRotationTransform`（ScaleHandleRules 以外 28件）、`/ 2`（Rotation・ReferencePoint・ScaleHandle 内 5件）、`center|中心`（ReferencePointRules 内 12件）、`toScaleTransform`（js/ 内 9件）、`変換を組み立て|変換の式|アフィン変換を組み立`（js/ 内 6件）。
+    * 画面・メニュー系：`MENU_DEFINITIONS|resolveMenuItemStates`（MenuItemRules 内 6件）、`canDeleteSelection`（InputTracker 内 9件）。
+    * 図形・種別系：`SHAPE_REGISTRY|SHAPE_TYPES|正本`（ShapeFactory 内 15件）、`isFillable`（js/ 内 40件超。shapes/ の定義は Curve・Ellipse・Line・Path・Rect の5つ）。
+    * io系：`type: 'group'|知るのは|try|catch|スキップ`（DocumentSerializer 内 30件）、`indexedDB|IndexedDB`（CanvasStorage 内 6件）、`語彙|ここだけ`（DrawElementReader 内 2件）、`checkFormat|SPRITE_FORMAT|識別子`（SpriteSerializer 内 17件）。
+    * 数字・間隔・組み立て系：`formatReadoutNumber`（js/ 内 12件）、`ズーム|繰り上が|同時に変わ|二重`（GridSpacingRules 内 0件）、`computeGridSpacing`（js/ 内 9件）、`一番上|二重|同じ関数|最上位|まとまり`（InsertTargetRules 内 10件）、`resolveGroupCandidates|resolveSelectedGroupIds`（js/ 内 約20件）、`restoreCollapsed`（js/ 内 4件）、`clientWidth|clientHeight`（js/ 内 約25件）、`fitViewToShapes|function resetViewToCenter|function zoomAtCanvasCenter|getScreenCoordinate\(`（js/ 内 12件）、`function applyMode|function applyShapeType|一元`（main.js 内 3件）。
+  * 資料の要旨を1語の検索に頼らず、持ち主のコメントは関数・型の JSDoc を直接開いて読んだ（上の式は当たりを付ける用）。
 * **事実（実コードの記述）**:
-  * （判定：番号ごとに1行）
+  * `A3-002` → OK（場所違い）（記録の書いた先 `js/main.js` `renderCurrentState` の JSDoc（`js/main.js:232`「再描画トリガーの重複定義を避ける」）には「機能専用の再描画・同期処理を足さない」の部分は無い。同じ事実は `js/main.js:645`・`:703`・`:735`「機能専用の同期経路は足さない」、`:697`「再描画・UI同期は既存のmodel.onChange・historyManager.onChangeの経路のみで行う」にある。資料 `PROJECT_ARCHITECTURE.md:76` は持ち主を挙げるだけで、「足さない」という決まりの文は無い）
+  * `A3-013` → OK（場所違い）（要旨「機能専用の再描画・同期処理を足さない」は `js/main.js:645`・`:703`・`:735` にある。相手の記録の書いた先 `renderCurrentState` の JSDoc と資料 `:76` には無い）
+  * `A3-3625` → OK（場所違い）（要旨「再描画は model.onChange・viewTransform.onChange の経路のみで、専用の再描画・同期の経路は無い」は `js/main.js:232`（`renderCurrentState` の JSDoc。model.onChange・viewTransform.onChange・displayState.onChange の経路で呼ぶ）と `:822`「既存のmodel.onChangeだけで行い、専用の再描画の経路は無い」、`:266-270` の登録にある）
+  * `A3-536` → OK（`js/core/HistoryManager.js:46`「`model.onChange`ごとの記録は行わず、`beginEdit()`／`commitEdit()`の明示呼び出しでのみ記録する」、`:47`「記録の単位は呼び出し側が…挟んで決める」）
+  * `A3-1668` → OK（`js/edit/ShapeStyleEditor.js:52`「`model.updateNewShapeStyle`を更新するのは本クラスだけ」、`:53`「直前に使った値の保存（…ブラウザの保存先に入れない）」、`js/core/VectorModel.js:729`「呼び出し元は`edit/ShapeStyleEditor`だけ（オプションバーでの変更と、`applyStyle`を通る`D`・スポイト）」）
+  * `A3-1690` → OK（`index.html:18-21`「画面の領域の寸法の唯一の定義箇所（上端の2行…）」、`:23` `--toolbar-height: 80px`、`:31`・`:32` の `calc(var(--toolbar-height) …)` と、`:20`「…フロートウィンドウの既定の位置の基準はそれに追従する」、`:403-406` の読み込み中の覆いが同じ領域の変数を使う旨）
+  * `A3-2523` → OK（場所違い）（`js/core/InputTracker.js:254`「スナップの丸めを当てるのは入力の入口（…）だけ」。`VectorModel`・図形クラスが丸めを知らない旨は `js/core/VectorModel.js:907`「微調整であることも丸めも、このクラス・図形クラスは知らない」（移動の入口の JSDoc）にある。`js/core/UnitSnapRules.js:3` は逆向き（規則が図形・VectorModel を知らない））
+  * `06-504` → OK（`js/core/InputTracker.js:208`「main.jsがCanvasCursorTrackerへ注入するためexportする（Ctrl（⌘を含む）の読み取りを二重に定義しないため）」。注入は `js/main.js:277`・`:921`）
+  * `24-012` → OK（`js/core/InputTracker.js:206-208`（`hasCtrlModifier` の JSDoc）。実体を `main.js` が注入する旨も `:208`。`js/core/CanvasCursorTracker.js:8`「Ctrl の読み取りは注入された関数に任せ、二重に実装しない」）
+  * `A3-2556` → OK（`js/core/InputTracker.js:206-210`（`hasCtrlModifier` の JSDoc）。`main.js` が `CanvasCursorTracker` へ注入する旨は `:208`）
+  * `30-006` → 不足（`js/core/UnitSnapSettings.js:17`「単位の値の唯一の定義箇所」はあるが、`js/core/UnitSnapRules.js:1-4`（先頭のコメント）・`:34-35` に「単位の値（1・10）は UnitSnapRules に書かない」の旨は無い。「今効いている刻み」を引数で受ける文と、値が無いこと（`UnitSnapRules|単位の値|10|UNIT_SNAP` の式で0件）はコードの事実で、コメントの文ではない。書かれていない部分：UnitSnapRules が単位の値を書かない側）
+  * `31-005` → OK（`js/core/UnitSnapSettings.js:17`「単位ごとの刻み（ワールド座標の長さ）。単位の値の唯一の定義箇所」、`:23-26` の `pixel: 1`・`grid: 10`）
+  * `A3-2579` → OK（`js/core/UnitSnapSettings.js:17`）
+  * `A3-3082` → OK（場所違い）（要旨「ステータスバーの`W:`・`H:`・整列・分布・書き出しの`bounds`は線を含む外枠を使う」は `js/edit/ShapeExtentReader.js:49` に同じ文がある。`js/wiring/DisplayWiring.js:195` にも線のある図形の外枠の記述。相手 `A3-3150` の記録は「書かなかった」で書いた先が無い）
+  * `A3-3150` → 不足（`js/io/SpriteSerializer.js:394` `computeShapesBounds` の JSDoc（`:387-393`）は「`serialize(shapes).bounds`と同じ値」と複合パスの差だけで、「整列・分布・書き出しの`bounds`・ステータスバーの『大きさ』が使う線を含む外枠の求め方の正本で、2通りにしない」が無い。書かれているのは「線を含む＝線の太さの半分だけ広げる」（`:401`・`:421`）と、使う側が線を含む外枠を使う旨（`js/edit/ShapeExtentReader.js:49`）。書かれていない部分：`computeShapesBounds` が整列・分布・書き出しの`bounds`・ステータスバーの「大きさ」の外枠の正本であること・求め方を2通りにしないこと。すでに分かっている候補1の確認：今も当てはまる）
+  * `A3-3151` → OK（`js/io/SpriteSerializer.js:399-403`（`computeShapesGeometryBounds` の JSDoc「線を含まない外枠。線の太さの半分は広げない」）、`js/edit/ShapeExtentReader.js:18`「外枠の求め方は…`computeShapesGeometryBounds`（線を含まない）に任せ」、`:47-49`。使う側は `js/core/ScaleHandleRules.js:125`・`js/core/ReferencePointRules.js:3`・`js/edit/PositionInputEditor.js:3`・`js/edit/TransformInputEditor.js:20`）
+  * `A3-3219` → OK（`js/core/InputTracker.js:240`「点の並びはVectorModelの作成途中の図形だけが持ち、作業用フィールドも足さない」）
+  * `42-014` → OK（`相違` の印の行。実コードの事実：外枠の角は `js/core/ScaleHandleRules.js:93`「外枠の4つの角の位置の唯一の求め方」、中心は `:109`「外枠の中心の唯一の求め方」。`RotationRules` は `collectFrameCorners` を呼び（`js/core/RotationRules.js:146`・`:249`）、中心は `resolveReferencePointPosition` 経由（`:169`「位置の求め方は…1か所（写さない）」・`:176`）、`ReferencePointRules` は `computeFrameCenter` を呼ぶ（`js/core/ReferencePointRules.js:3`・`:61`）。`/ 2` の式は `ScaleHandleRules.js:114` だけ（`RotationRules`・`ReferencePointRules` に中心の式の写しは無い）。5章に記載なし。資料 `PROJECT_ARCHITECTURE.md` の文を実コードと照らしたが食い違いは見つからなかった）
+  * `43-015` → OK（`js/core/ScaleHandleRules.js:109` と `js/core/ReferencePointRules.js:3`「ScaleHandleRulesの名前と中心の式だけを使う」・`:61` の呼び出し）
+  * `43-040` → OK（`js/core/ScaleHandleRules.js:93`・`:109` の「唯一の求め方」と `js/core/ReferencePointRules.js:3`。「ここ」は `ReferencePointRules`・`RotationRules` の側で、式の写しは無い（`/ 2` の検索で `ScaleHandleRules.js:114` のみ））
+  * `44-009` → OK（`js/core/ScaleHandleRules.js:232`「外枠の中心のこの軸の値（`computeFrameCenter`の結果）」、`:282` の呼び出し。`readAxis` は中心を引数で受け式を持たない）
+  * `44-027` → OK（`js/core/ScaleHandleRules.js:109` と `js/core/ReferencePointRules.js:3`・`:61`）
+  * `A3-4028` → 不足（`js/core/ScaleHandleRules.js:93`・`:109` に「外枠の4つの角の位置の唯一の求め方」「外枠の中心の唯一の求め方」はあるが、使う側の3関数（`collectScaleFrame`・`computeBoundsScale`・`resolveReferencePointPosition`）と「式を写さない」の文は `:93`・`:109` に無い（`collectScaleFrame` の `:117-118` は「描画と当たりが共有する唯一の組み立て」で別の事実）。書かれていない部分：`collectScaleFrame`・`computeBoundsScale`・`resolveReferencePointPosition` がこれを使うこと・式を写さないこと）
+  * `A3-4094` → OK（`js/core/ScaleHandleRules.js:109`「外枠の中心の唯一の求め方」）
+  * `A3-4046` → 不足（`js/core/RotationRules.js:208-218` `toRotationTransform` の JSDoc は式と戻り値だけで、「変換を組み立てる唯一の箇所」が無い。「式を写さず呼ぶ」は呼ぶ側にある（`js/edit/TransformInputRules.js:3`「変換の式は拡大縮小・回転の既存の関数を呼ぶ」、`js/core/InputTracker.js:1806`）。書かれていない部分：`toRotationTransform` が回転の変換を組み立てる唯一の箇所であること）
+  * `A3-4151` → OK（`js/edit/TransformInputRules.js:3`「変換の式は拡大縮小・回転の既存の関数を呼ぶ」、`:7`・`:8` の import、`:157`・`:188-191` の `toScaleTransform`・`:177` の `toRotationTransform`）
+  * `44-006` → OK（`js/core/ReferencePointRules.js:2`「外枠の上の基準点の位置の唯一の求め方」、`:4`・`js/core/RotationRules.js:169`）
+  * `A3-4158` → OK（`js/core/ReferencePointRules.js:2`、`:4`「`RotationRules`（`InputTracker`の回転のドラッグの中心）と`edit/`の位置・変形の入力の部品の両方が使う」）
+  * `A3-4191` → OK（`js/core/TransformInputSettings.js:16-17`「作業データ・履歴・書き出し・ブラウザの保存先には含まれず、VectorModel に持たせない」「アプリ全体で1つ（main.js だけが生成する）」、`:2` の責務）
+  * `A3-6020` → 不足（`index.html:18-21` に「画面の領域の寸法の唯一の定義箇所」はあるが、「JSは寸法の数値（px）を持たず、高さはすべてDOMの実測」の一般の文は無い。近い文は右のパネルの列だけ：`js/wiring/SidePanelWiring.js:78`「ここは数値を持たない」、`js/core/SidePanelLayoutRules.js:58`「高さは実測で決まる」、`index.html:1086`。書かれていない部分：JSは領域の寸法の数値（px）を持たないこと・高さの出どころはDOMの実測であること（キャンバスの領域・ツールバーを含む一般則として））
+  * `A3-6036` → OK（`js/core/SidePanelLayoutRules.js:2`「右のパネルの列の高さの配分・最小の高さ・境目のドラッグ・折りたたみの規則」）
+  * `A1-232` → OK（`js/core/MenuItemRules.js:97`「項目・区切りの並びはこの1か所」、`:2`）
+  * `A3-6109` → OK（`js/core/MenuItemRules.js:97`）
+  * `A3-6117` → 不足（`js/core/MenuItemRules.js:2`「項目ごとの押せる/押せない・✓の規則」、`:176-183`（`resolveMenuItemStates` の JSDoc「全項目の押せる/押せない・✓を求める」）はあるが、`:97`「項目・区切りの並びはこの1か所」は並びの文で、押せる/押せない・✓の判定が `resolveMenuItemStates(facts)` の1か所だという文は無い。書かれていない部分：押せる/押せない・✓の判定が `resolveMenuItemStates` の1か所であること）
+  * `01-011` → 不足（`index.html:18`「画面の領域の寸法の唯一の定義箇所」、`:23`「上端の2行の高さ（2行固定。各行はこの半分）」はあるが、「半分を別の値（40pxなど）に写して作らない」の文は `:18-23` のコメントに無い。`:526` が `calc(var(--toolbar-height) / 2)` で半分を式のまま使うのはコードで、コメントの文ではない。書かれていない部分：半分を別の値（40pxなど）に写して作らないこと）
+  * `02-756` → OK（`js/main.js:401`「操作モードの切り替えを一元的に行う共通関数」・`:411` `@param {'select'|'vertex'|'create'|'pan'} mode`、`:431`「図形種別の切り替えを一元的に行う共通関数」）
+  * `06-573` → OK（`js/core/InputTracker.js:718`「受理条件…はこのメソッドでのみ判定する」、`:717`「状態・選択・記録先を変えない」、`:719`「`deleteSelection()`は本メソッドの結果で受理を決める」、`:731`）
+  * `10-009` → 不足（`js/core/ShapeFactory.js:2`・`:49`「図形種別一覧の正本」、`:75`「`SHAPE_REGISTRY`…から導出」はあるが、「他モジュールは種別一覧を自前で列挙しない」の文は無い（`:25`「`ToolRules`の`TOOL_IDS`は`SHAPE_TYPES`から導出されるため…変えない」は`ToolRules`1つだけの話）。書かれていない部分：他モジュールは種別一覧を自前で列挙しないこと）
+  * `12-586` → 不足（図形クラスの `isFillable` の JSDoc（`js/shapes/Rect.js:53-56`・`Line.js:45-48`・`Curve.js:56-59`・`Ellipse.js:98-100`・`Path.js:211-214`）は各形が塗れるかだけ。「塗れるかの規則は図形クラスの`isFillable()`だけに置き、ほかの場所では書かない」が無い。読む側に近い文：`js/core/CompoundPathRules.js:3`「図形は`isInsideOutline`・`isFillable`…だけを読み、種別の分岐を持たない」、`js/core/PointHitRules.js:57`、`js/edit/StylePanelRules.js:131`。書かれていない部分：塗れるかの規則の置き場が `isFillable()` だけで、ほかで書かないこと。すでに分かっている候補1の確認：今も当てはまる）
+  * `15-012` → OK（`js/io/DocumentSerializer.js:346`「フォルダの語彙（`type: 'group'`・`compound`）を知るのは`DocumentSerializer`だけ」、`:208`「要素に`kind`は出ない（図形は`type`で、フォルダは`type: 'group'`で表す）」）
+  * `46-017` → OK（`js/io/DocumentSerializer.js:208`・`:346`）
+  * `15-076` → OK（`js/io/DocumentSerializer.js:289`「図形単位の例外捕捉の唯一の箇所」、`:349-350`、`js/core/ShapeFactory.js:9`「本ファイルは`try/catch`を持たない（…例外の捕捉は`DocumentSerializer`）」）
+  * `15-115` → OK（`js/io/DocumentSerializer.js:346`、`js/io/DrawElementReader.js:277`「作業データの語彙はここでは扱わない」）
+  * `15-120` → OK（`js/io/CanvasStorage.js:3`「IndexedDBのAPIを呼ぶ唯一のモジュール」）
+  * `15-168` → OK（`js/io/SpriteSerializer.js:344`「判別は本メソッドが唯一の入口で、識別子・版の条件を呼び出し側で重ねて持たない」、`:14`・`:27` は `export` の無い定数）
+  * `15-256` → OK（`js/io/DrawElementReader.js:2`「描画要素→図形データの知識はここだけ」）
+  * `21-010` → 不足（`js/core/GridSpacingRules.js:2-3`「グリッド・定規・ステータスバーで共有」、`:9`・`:29` の繰り上げはあるが、`:1-4` に「間隔の規則を二重に書かない」「ズームで繰り上がるとグリッド・定規・ステータスバーが同時に変わる」の文は無い。書かれていない部分：二重に書かないこと・繰り上がりで3か所が同時に変わること）
+  * `26-002` → OK（`js/core/StatusReadoutRules.js:2`「文言・記号の唯一の定義箇所」、`:7`、`:10-18`）
+  * `26-004` → OK（`js/core/StatusReadoutRules.js:2-3` の先頭の責務「ステータスバーの座標・大きさ・グリッドの表示の文字列の規則…と、オプションバーの位置の欄も使う数字の形（小数第1位）」。その数字の形がこのファイルの `formatReadoutNumber`（`:26`。JSDoc `:20`「小数第1位まで固定」）で、ファイルの責務そのものがこの関数の事実を述べているので、要旨の事実は言い換えで含まれる。位置の欄側も `js/edit/PositionInputRules.js:25`「丸めは`formatReadoutNumber`に任せ」）
+  * `26-013` → 不足（`js/core/StatusReadoutRules.js:3` は数字の形をオプションバーの位置の欄も使う旨だけで、「数字の形の正本が1か所のため同じ形になる」の文は無い。`js/edit/PositionInputRules.js:25`「丸めは`formatReadoutNumber`に任せ」・`js/edit/TransformInputRules.js:79`「幅・高さを小数第1位の文字列にし」は各欄が何をするかの文で、位置・幅・高さの欄とステータスバーの座標・大きさが同じ形になることも正本が1か所であることも述べていない。書かれていない部分：数字の形の正本が1か所であること・位置・幅・高さの欄とステータスバーが同じ形になること）
+  * `42-011` → OK（`js/core/ScaleHandleRules.js:118`「描画と当たりが共有する唯一の組み立て」）
+  * `54-012` → 不足（`js/core/InsertTargetRules.js:2`・`:75`「選んでいるまとまりが1つ以上 → 一番上のものが図形なら above、フォルダなら inside」と `:113`（`resolveRowInsertTarget` の JSDoc）はあるが、「まとまりの一番上から決めるのも同じ関数（`resolveRowInsertTarget`。`:101`）で、行から描き込む先を決める規則を二重に書かない」が書かれていない。書かれていない部分：まとまりの一番上の決定が行の規則の関数を通ること・二重に書かないこと）
+  * `58-005` → OK（`js/core/GroupSelectionRules.js:10-14`（`resolveGroupCandidates` の JSDoc「additive を受けるのは、集合の差では…見分けられないため」）、`js/core/VectorModel.js:408`）
+  * `58-008` → 不足（`js/core/GroupSelectionRules.js:28-35`（`resolveSelectedGroupIds` の JSDoc）は不変条件の中身（条件(1)〜(3)）だけで、「唯一の定義箇所」の限定（または同じ意味の言い換え）が無い。`js/core/VectorModel.js:127` は「常に`GroupSelectionRules.resolveSelectedGroupIds`の不変条件を満たす…書き込みは`#applyState`だけが行う」で、`#applyState` が毎回この関数を通すとは書いていない。書かれていない部分：`resolveSelectedGroupIds` が不変条件の唯一の定義箇所であること・`#applyState` が毎回通すこと。なお同じファイルの `#applyState` の JSDoc `js/core/VectorModel.js:1378` に「選んでいるフォルダは候補を`GroupSelectionRules.resolveSelectedGroupIds`の不変条件に通した結果になる」（`:1373`「唯一の書き込み口」）があり、通す側の事実は書いた先の外にある）
+  * `59-012` → 不足（`js/core/GroupCollapseRules.js:142-149` `restoreCollapsed` の JSDoc は「今あるフォルダは今の折りたたみ、無ければ記録に含まれるときだけ閉じる」で、「今の状態を保つ判定は本関数の1か所」が無い。呼び元の `js/edit/SnapshotAdapter.js:80`「折りたたみは`restoreCollapsed`で決め直す：今あるフォルダは今の折りたたみを保ち…」にある。書かれていない部分：今の折りたたみを保つ判定の持ち主がこの関数1か所であること。すでに分かっている候補1の確認：今も当てはまる）
+  * `02-722` → OK（資料 `PROJECT_ARCHITECTURE.md:77` に「キャンバス要素の大きさ（`clientWidth`・`clientHeight`）を使う計算 → `js/main.js` の `resetViewToCenter`・`zoomAtCanvasCenter` と `js/wiring/DisplayWiring.js` の `#fitViewToShapes` だけ（例外：`CanvasManager.js` の `resize`、`RulerRenderer.js` の `resize`、`InputTracker.js` の `getScreenCoordinate`）」。実コードの `clientWidth|clientHeight` の読み取りは `main.js:346`・`:991`、`DisplayWiring.js:204-205`、`CanvasManager.js:183-184`、`RulerRenderer.js:94-95`、`InputTracker.js:2136-2137` と一致する（`js/check/SpriteCheckCanvas.js:82-83` は確認用ページ専用で別系統））
 * **推測・所見**:
-  * （なければ「特になし」）
+  * `A3-4046` の要旨「拡大縮小・数値入力の TransformInputRules も呼び」の「拡大縮小も呼ぶ」は、実コードでは拡大縮小のドラッグは `toScaleTransform` を呼び（`js/core/InputTracker.js:1802`）、`toRotationTransform` は回転のドラッグ（`:1827`）と `TransformInputRules`（`:177`）が呼ぶ。要旨の言い方がずれているだけで、資料・コメントの食い違いではない（推測）。
+  * `42-014` は表で `相違` の印の行だが、5章に記載が無く、何が相違なのかは一覧からは読めない。実コードの事実（角・中心の式の持ち主は `ScaleHandleRules`、`RotationRules`・`ReferencePointRules` は呼ぶ）で判定した。
 * **判定ごとの件数**:
-  * （タスク実行時に記入）
+  * `OK` 37・`OK（場所違い）` 5（`A3-002`・`A3-013`・`A3-3625`・`A3-2523`・`A3-3082`）・`OK（書かない理由が成り立つ）` 0・`不足` 14（`A3-3150`・`A3-4046`・`A3-6020`・`12-586`・`54-012`・`59-012`・`A3-4028`・`A3-6117`・`01-011`・`10-009`・`21-010`・`58-008`・`30-006`・`26-013`）・`欠落` 0・`経緯` 0・`相違` 0・`記録なし` 0。合計 56（一覧の番号の数 56 と一致）。
+  * 内訳：要件1 39 個＝`OK` 25・`OK（場所違い）` 2（`A3-002`・`A3-2523`）・`不足` 12（`A3-3150`・`A3-4046`・`A3-6020`・`12-586`・`54-012`・`59-012`・`A3-4028`・`A3-6117`・`01-011`・`10-009`・`21-010`・`58-008`）。要件2 17 個＝`OK` 12・`OK（場所違い）` 3（`A3-013`・`A3-3625`・`A3-3082`）・`不足` 2（`30-006`・`26-013`）。
 
 ### タスク5: 要件1 照合（資料 3章の引き方・細則の置き場・書き足す手順・アイコンの絵・エンジンとの約束・用語・無い機能）
 * **調査内容**: 番号の一覧 task5_ids.md の50個すべてを、`PROJECT_ARCHITECTURE.md`（3章。81〜111行）を開いて判定した。正本の指す先と、書かれた事実を実コードで確かめた。
@@ -1516,6 +1585,12 @@ if __name__ == '__main__':
 * （タスク2）59行「`edit/` の他のクラスは `shapes/` を import しない」：`js/edit/TransformInputRules.js:137`・`:170`・`:184` は JSDoc の `import()` 型参照で `shapes/ShapeGeometry` を指す（実行時の import ではない）。52行が型参照と import を分けて書いているので同じ読み方をして相違とはしなかった。型参照まで含めて「だけ」と読む場合は相違になる（目視推奨）。
 * （タスク2）`A1-1220`：「ShapeExtentReader は注入で受け取る」は `ShapeAlignEditor.js:28` の1か所の記述を根拠に `OK（場所違い）` とした。この文は edit→edit の規則の import を述べるもので、edit→core の17ファイルの項目の記述ではない。61行へ名前を足すかどうかは別の判断。
 * （タスク2）`14-069`：要旨の「（例外はファイル名のみ）」は書き方の指示と読み、61行の17ファイルの記述で `OK` とした。個別のファイル名を書くことを求める要旨なら `不足`（目視推奨）。
+* （タスク4）`A3-3150`・`12-586`・`59-012` は、すでに分かっている候補1のとおり、ソースのコメントに足りない事実が今も残っている（`SpriteSerializer.computeShapesBounds`・図形クラスの `isFillable`・`restoreCollapsed` の JSDoc）。いずれも 03 の2章に挙げない理由が「持ち主のコメントに足りない事実がある」ため、直しの Interrupt で JSDoc に足す。
+* （タスク4）`A3-4046`・`A3-6020`・`54-012` も、同じく持ち主のコメントに一文が足りない（`toRotationTransform` の「唯一の箇所」、画面の配置の値の「JSは寸法の数値を持たず高さは実測」、`resolveNextInsertTarget` が `resolveRowInsertTarget` を通る旨）。
+* （タスク4）`A3-002` の持ち主 `renderCurrentState` の JSDoc には「機能専用の再描画・同期処理を足さない」が無い（`js/main.js:645`・`:703`・`:735` の各節の `//` にある）。記録が「JSDoc にある」とした文は「再描画トリガーの重複定義を避ける」（`:232`）で、要旨と同じ文ではない。
+* （タスク4）`42-014` は表で `相違` の印が付くが、一覧の5章の抜き出しは「5章に記載なし」。何を相違としたか不明のまま、実コードの事実で判定した。
+* （タスク4）`A3-4028`・`A3-6117`・`01-011`・`10-009`・`21-010`・`58-008`・`30-006`・`26-013` は、要旨の一部（使う側・「1か所」・「写さない」・「自前で列挙しない」・「同時に変わる」・「唯一の定義箇所」と毎回通すこと・書かない側・正本が1か所）が書いた先に文として無いので `不足`。
+* （タスク4）`58-008` の「`#applyState` が毎回通す」は、書いた先（`js/core/VectorModel.js:127`）には無いが、同じファイルの `#applyState` の JSDoc（`:1373`「唯一の書き込み口」・`:1378`「候補を…不変条件に通した結果になる」）にある。直すときに足りないのは主に `resolveSelectedGroupIds` の JSDoc の「唯一の定義箇所」の限定。
 
 ### 集計
 * （タスク36で記入。判定ごとの件数を、全体と表の行き先の種類ごとに表で。要件3・4で見つかった箇所の数も）
