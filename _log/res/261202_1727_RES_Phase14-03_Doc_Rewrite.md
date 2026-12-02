@@ -244,7 +244,7 @@
         *   `git grep -n -E "_doc/arch|分冊" -- . ` を実行し、`_log/` の REQ・RES・DIR と `_doc/COWORK_STATUS*.md`・`_doc/PROJECT_MILESTONE.md` を除いて結果が無いことを確かめる。
         *   4章の欄には表の番号を書かない。
 
-*   [ ] タスク17: 突き合わせ（固定タスク）
+*   [x] タスク17: 突き合わせ（固定タスク）
     *   **対象ファイル** :
         *   なし（確かめた結果を RES の4章に書く）
     *   **作業内容** :
@@ -723,7 +723,12 @@
 
 ### タスク17: 突き合わせ（固定タスク）
 *   **作業内容** :
-    *   (未実施)
+    *   突き合わせ：対象は384の番号（【前提】(1) の抽出で251、REQ の (2)〜(4) で133）。RES 4章の「タスク1」〜「タスク14」の欄で、前後を区切った正規表現により数えた結果、384すべてがちょうど1回（1回でない番号は0件）。欄にあって384に含まれない番号の形の語は5件で、いずれも行番号の範囲を示す書き方（表の番号ではない）。
+    *   新しい資料の経緯の確認：`git grep` の結果は4件。内訳は、記載基準の文（冒頭の「経緯は書かない」の行）1件、構成図のフォルダ名 `closed/` の説明（アーカイブ済みの REQ・RES の退避先）2件、ソースの外の資料の約束（指示で `_doc/` のパスを指定されない限り読まない）1件。経緯・分冊への言及は0件。
+    *   差分：`git diff --name-status 20d80e8` の変更は、`PROJECT_ARCHITECTURE.md`・手順の文書の4ファイル・本 RES・`_doc/arch/` の75ファイル（削除）だけ。ソース（`js/`・`test/`・`index.html`・`sprite-check.html`）の差分は空。`_doc/arch/` は存在しない。`git status --porcelain` は空（確認時点で作業ツリーは全て確定済み）。
+    *   `node --test`：tests 4457・pass 4457・fail 0。
+    *   新しい資料の文字数：10132。
+    *   食い違いは見つからなかった。
 
 ## 5. 懸念事項・要確認ポイント
 * **（計画時）手順の文書の分冊への言及**：`git grep -n -E "_doc/arch|分冊" -- .` の結果から、`_log/` の REQ・RES・DIR、`_doc/arch/`、`_doc/COWORK_STATUS*.md`・`_doc/PROJECT_MILESTONE.md` を除くと、残るのは REQ が挙げた5行（`PROJECT_CONSTITUTION.md:25`・`.claude/agents/oz-auditor.md:41`・`:43`・`_doc/PROJECT_PHASE_TRANSITION_CLEANUP.md:62`・`_doc/PROJECT_README.md:30`）と、今回書き直す `PROJECT_ARCHITECTURE.md` だけだった。ほかに分冊に触れている手順の文書は無い（`.claude/skills/`・`CLAUDE.md`・`_log/TEMPLATE_*.md` にも無い）。
