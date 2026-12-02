@@ -478,7 +478,7 @@ if __name__ == '__main__':
     * 共通の手順に従い、一覧の60個をすべて判定する。`保留` の `11-008` を含む。
     * `11-008`（左のツールバーなどが `.float-window` ではなく管理対象外）と似た事実の `A3-6082`・`01-184` はタスク22に入っている。本タスクは `11-008` を自分の記録の書いた先だけで判定し、タスク22の結果を前提にしない。
 
-* [ ] タスク14: 要件1・2 照合（`js/core/VectorModel.js`）
+* [x] タスク14: 要件1・2 照合（`js/core/VectorModel.js`）
   * **対象ファイル**:
     * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task14_ids.md` :（番号の一覧。54個：要件1 53・要件2 1）
     * `./js/core/VectorModel.js` :（監査。開くファイルの大きさ（`wc -c`）：98,198 バイト。番号の書いた先のメソッド・クラスの名前を `grep -n` で引いて、その JSDoc の周りだけを開く）
@@ -1565,13 +1565,69 @@ if __name__ == '__main__':
 
 ### タスク14: 要件1・2 照合（`js/core/VectorModel.js`）
 * **調査内容**:
-  * （タスク実行時に記入）
+  * `task14_ids.md` の54個（要件1 53・要件2 1）を、`js/core/VectorModel.js`（1,570行）を通して開き、番号の書いた先のクラス・メソッドの JSDoc と照合した。
+  * 要旨の限定・列挙の要素（「だけ」・用途の一覧・経路の名前）を1つずつ確かめた。
+  * 書いた先に無かった2件（`03-025` の `getSelectedGroupIds`、`A2-090` の許される操作）は、`js/core/VectorModel.js` と `js/core/*.js` を `grep` した：`許される|まとめる|解除|複製`（VectorModel.js 内 9件、いずれも別の文脈）・`許される操作|並べ替え・まとめる|名前の変更・コピー・複製`（js/core 0件）・`getSelectedGroupIds`（js/core 内は定義の1件のみ）・`変えられない|ロックされている.*(並べ替え|コピー|名前)|(並べ替え|コピー).*ロック`（js/core 12件。`GroupSelectionRules.js:90`・`InputTracker.js:253` などは別の事実で、要旨の「許される操作」の列挙は無い）。ほかのファイル（`ItemStateRules.js` 等）の先頭は開いていない（探し方の範囲：同じファイル・同じフォルダを grep で確認）。
 * **事実（実コードの記述）**:
-  * （判定：番号ごとに1行）
+  * `03-025` → 不足（`getItems`:264・`getShapes`:271・`getSelectedIds`:517・`isSelected`:527 は「隠れている・ロックされているものも含む全体」「変えられるものに絞るのは〜」を書く。書かれていない部分：`getSelectedGroupIds`:447-450 の JSDoc に、変えられない図形の中のフォルダを含む全体を答える旨が無い（「明示して選んだフォルダだけ」のみ））
+  * `03-029` → OK（`setItemStates`:331-339 に、選択は残る・頂点の選択は外れ戻しても戻らない・描き込む先が隠したフォルダの中でも保たれる、が全部ある）
+  * `03-040` → OK（`setGroupCompound`:364「`rearrangeItems`は使えない（構造が同じなら`false`…`isSameTree`は名前などの属性を見ない）」）
+  * `03-055` → OK（`setSelection`:386-387。`setMode`・取り消し/やり直しの復元・`Ctrl`+`I`・`Ctrl`+`A`）
+  * `03-057` → OK（`getInsertTargetId`:486「`js/`に呼び出し元は無い。テストが確かめている値を変えないために残している」）
+  * `03-063` → OK（`setSelectionByUser`:415-416 `additive` の項目）
+  * `03-087` → OK（`setSelectedVertices`:539「`handle`の意味（…）は知らず、文字列として持つだけ」）
+  * `63-024` → OK（`getEditableShapes`:292「当たり用の別の照会は作らない」）
+  * `A1-893` → OK（`setSelectedVertices`:541「保存・履歴の対象にせず、書き出しにも入れない」）
+  * `A1-922` → OK（`getInsertTarget`:477）
+  * `A2-078` → OK（`getVisibleShapes`:283）
+  * `A2-084` → OK（`getVisibleShapes`:283・`getEditableShapes`:292・`getEditableSelectedShapes`:302・`hasRemovableSelection`:319 に、各用途が揃っている）
+  * `A2-087` → 不足（`getItems`:263 の JSDoc に、要旨の用途の列挙のうち「並べ替え」が無い。書かれていない部分：`getItems` の「並べ替え」。`getShapes`:274 には全要素がある）
+  * `A2-090` → 不足（`getEditableSelectedShapes`:301 は、一覧からは選択集合に入る・動かす・変形・色・結合・削除・外枠・数値入力・頂点の選択の対象にならない、を書く。書かれていない部分：許される操作（並べ替え・まとめる/解除・名前の変更・コピー・複製）。js/core の grep で他の場所にも無い）
+  * `A2-1026` → OK（`setSelection`:388）
+  * `A2-1055` → OK（`setItemStates`:335）
+  * `A2-1057` → OK（`setSelectedVertices`:540）
+  * `A2-1084` → OK（`setSelection`:387）
+  * `A2-1086` → OK（`setSelectionByUser`:407。「〜だけ」の限定も書かれている）
+  * `A3-2030` → OK（`getShapes`:272）
+  * `A3-2031` → OK（`getShapes`:273）
+  * `A3-2035` → OK（`getShapes`:273）
+  * `A3-2769` → OK（`setItemStates`:335）
+  * `A3-3271` → OK（`setInsertTarget`:498）
+  * `A3-5056` → OK（`setSelection`:392 `keepsCollapsed` の項目）
+  * `03-069` → OK（`#applyState`:1375）
+  * `03-074` → OK（`rearrangeItems`:1268）
+  * `03-095` → OK（`moveShapes`:906-907）
+  * `03-100` → OK（`moveShapesBy`:935。呼び出し側の責務）
+  * `03-104` → OK（`replaceShape`:1139-1140）
+  * `03-107` → OK（`replaceShape`:1147-1148 は実コードの事実「選択集合に無い図形と変えられない図形の組だけを落とす（ハンドル名の合否は見ない）」を書く。`#pruneSelectedVertices`:1547-1550 と合う）
+  * `03-114` → OK（`replaceShapesKeepingIds`:1217-1218）
+  * `06-595` → OK（`moveShapes`:905）
+  * `A2-103` → OK（`deleteShapes`:961）
+  * `A2-1040` → OK（`replaceShape`:1141）
+  * `A2-1046` → OK（`#applyState`:1376-1377）
+  * `A2-1048` → OK（`#applyState`:1375）
+  * `A2-1091` → OK（`rearrangeItems`:1268-1270）
+  * `A2-1092` → OK（`replaceShape`:1139-1140）
+  * `A2-1105` → OK（`startDraft`:700-701）
+  * `A2-1107` → OK（`startDraft`:701）
+  * `A2-1108` → OK（`updateNewShapeStyle`:729-730）
+  * `A2-1109` → OK（`#newShapeStyle`:210）
+  * `A2-1110` → OK（`#newShapeStyle`:211-212 に (1)(2)(3)）
+  * `A2-1111` → OK（`startDraft`:703-704 に当てないものの全列挙と、吸い付きなしで終えた線・始点で閉じた線）
+  * `A3-639` → OK（`commitDraft`:796）
+  * `A3-650` → 不足（`addShapesWithNewIds`:1074 は「入る場所は変えない」。表示・ロックの状態を変えない意味にも読め、同じメソッドの(5)（:1069）は描き込む先を規則で更新すると書く。書かれていない部分：描き込む先は変えない）
+  * `A3-1092` → OK（`replaceAllShapes`:987-988）
+  * `A3-1716` → OK（`replaceAllShapes`:997）
+  * `A3-3536` → OK（`replaceAllShapes`:996）
+  * `A3-3591`（要件2。相手 `A3-3536`）→ OK（`replaceAllShapes`:996「取り消し/やり直しの後は頂点の選択が外れ」。消した行の要旨はこの一部だけで、欠ける部分は無い）
+  * `A3-4706` → OK（`replaceAllShapes`:1001-1002）
+  * `A3-5057` → OK（`addShapesWithNewIds`:1075）
+  * `A3-5077` → OK（`addShapesWithNewIds`:1076-1077）
 * **推測・所見**:
-  * （なければ「特になし」）
+  * `03-025` の `getSelectedGroupIds` は、フォルダは「変えられる」の区別を持たないので、追記するなら「隠れている・ロックされているフォルダの中の図形も含め、明示して選んだフォルダ全体を返す」程度の1文で足りる（直すかは固定タスクで決める）。
+  * `A2-090` の許される操作の列挙は、`getEditableSelectedShapes` の JSDoc に1文足せば足りる。
 * **判定ごとの件数**:
-  * （タスク実行時に記入）
+  * OK 50（`A3-3591` の要件2を含む）・不足 4（`03-025`・`A2-087`・`A2-090`・`A3-650`）・OK（場所違い）0・OK（書かない理由が成り立つ）0・欠落 0・経緯 0・相違 0・記録なし 0。合計 54（番号の数と一致）。
 
 ### タスク15: 要件1 照合（`js/edit/` CanvasFileOperations・CanvasLibrary）
 * **調査内容**: 番号の一覧（`task15_ids.md`、18個、すべて要件1）の各番号について、記録の書いた先（`js/edit/CanvasFileOperations.js` のクラス JSDoc・`exportSprite`・`importFile`、`js/edit/CanvasLibrary.js` のクラス JSDoc・`CanvasLibraryState`・`start`・`createCanvasFromShapes`）を開き、要旨の事実を照合した。記録が「書かなかった」の2件（`A1-908`・`14-1075`）は、理由に挙げた場所を開いて確かめた。`14-1077` の「起動時間を確認する」の探し直しに使った式（`js/` 配下）：`起動時間`（0件。ほか `HistoryManager.js:149` の別件1件のみ）・`極端`（`HistoryManager.js:149` のみ）・`キャンバス数`・`全記録`（`CanvasLibrary.js:379` のみ）・`getAllRecords`（`CanvasLibrary.js:379`・`:398`）・`確認すること|確認する`（`CanvasLibrary.js` 内には起動時間に関するものなし）。
@@ -1991,6 +2047,9 @@ if __name__ == '__main__':
 * （タスク16）`A1-926` の「複数の行の一括の切り替えは無い」は、`toggleSolo`（Alt＋目）が1回で複数行の表示を変えるため、そのままの文では書けない。書き足す場合の文言を固定タスクで決める。
 * （タスク17）`A3-3533`：記録は書き足さなかったと書くが、`PathCornerEditor.js:18`・`:25` の既存の文だけでは要旨の「複数置き換えを足さず図形ごとに `replaceShape`」「表示は崩れない」が読み取れない。不足とした。
 * （タスク17）`A3-4070`：範囲選択・クリックの選択・頂点の選択が回した形を囲む縦横の外枠で働くことは、`ShapeExtentReader` を通らないため `edit/` には書かれない。`js/core/` 側のコメントに同じ事実があるか、目視で確かめることを推奨する（本タスクの探した範囲は `js/` 全体の語句検索のみで、該当無し）。
+* （タスク14）`A3-650`：「入る場所は変えない」（:1074）は表示・ロックの状態を変えない意味にも読め、(5)（:1069）は描き込む先を規則で更新すると書くため、要旨の括弧「描き込む先は変えない」に当たるとは言い切れない。厳しめに不足とした。
+* （タスク14）`A2-087`：`getItems`:263 の JSDoc には「並べ替え」が無い（`getShapes`:274 には全要素がある）。厳しめに不足とした。
+* （タスク14）`03-107`：表で相違の印の行。コメントは実コードの事実を書いているので OK。資料側の記述を直す対象かは、要件3の担当（タスク30）が見る。
 
 ### 集計
 * （タスク36で記入。判定ごとの件数を、全体と表の行き先の種類ごとに表で。要件3・4で見つかった箇所の数も）
