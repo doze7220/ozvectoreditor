@@ -82,4 +82,13 @@ import・呼び出ししてよい向き：
 * **ファイルの一覧と責務**：全 `.js`（`js/`・`test/`・`asset/`）の先頭3行を並べて読む。リポジトリのルートで `git ls-files "*.js" | while read f; do echo "== $f"; head -3 "$f"; done`
 * **細則の置き場**：判定の表・判定順・手順・契約の正本は、その関数・クラス・typedef の JSDoc。仕様を変えるときは、クラスとメソッドの JSDoc を併せて直す。行き先の例：キー入力の判定順と `preventDefault` の規則・キー識別と修飾キー → `js/core/KeyboardShortcuts.js` の `#handleKeyDown`・`#findBinding`、そのコールバックの契約 → 同ファイルの typedef `ShortcutActions`／マウス押下の判定順 → `js/core/InputTracker.js` の `handleMouseDown` ほか各ハンドラ／頂点の選択モードの押下の判定の表 → `js/core/PressActionRules.js` の `resolveVertexPressAction`／頂点として扱うハンドル名 → 各図形クラスの `getVertexHandleNames`。
 * **複数のファイルに書き足す手順**：その種類の一覧・表を持つファイルの先頭のコメントにある。図形種別の追加 → `js/core/ShapeFactory.js`。
+* **自動テスト**（`test/`）：
+    *   **実行**：リポジトリのルートで `node --test`（引数なし）。結果は出力の `tests`・`pass`・`fail` の件数で見て、`fail 0` を確かめる。Node.js はテストの実行にだけ使い、エディタのビルド・配信には使わない。`package.json` は作らない（無くても `import`・`export` を含む `.js` は ES モジュールとして読み込まれる。古い Node.js で動かないときは、`package.json` を足さず Node.js の版を上げる）。`node --test` はファイルごとに別のプロセスで動く。
+    *   **命名**：`<対象モジュール名>[.<観点>].test.js`（置くフォルダは1章の構成図）。`test/` 以下の `.js` はすべて実行されるので、共有の補助モジュール・テスト以外の `.js` を置かず、補助関数は各テストファイルの中に書く。`test.js`・`test-*.js`・`*_test.js`・`*-test.js` の名前のファイルも作らない（同じく実行される）。
+    *   **書き方**：先頭行に単一責務の JSDoc（3行以内）を書き、補助関数にも JSDoc（`@param`・`@returns`）を書く。`node:test`・`node:assert/strict` だけを使い、外部ライブラリ・DOM の模擬ライブラリを使わない（例外：`test/io/CodeExporter.assembly.test.js` は `node:fs`・`node:os`・`node:path`・`node:url` も使う）。対象は相対パスで `import` し、公開 API だけを通す。
+    *   **`globalThis`・`window`**：代入しない。例外は `test/core/KeyboardShortcuts.keydown.test.js`・`test/core/KeyboardShortcuts.group.test.js`・`test/core/KeyboardShortcuts.menu.test.js`・`test/core/MenuItemRules.test.js`・`test/palette/CanvasPalette.test.js` の5ファイル。
+    *   **偽物の依存**：注入される依存は、テストファイル内の素のオブジェクトの偽物で置き換える。実物の `VectorModel` などを組み合わせるテスト（`test/edit/` の多く、`test/core/` の `EditableHit.test.js`・`PointHitRules.compound.test.js`・`SelectionRules.test.js` など）は例外。図形の `id` は、`VectorModel` を使わず、公開プロパティ `id` へ文字列を直接代入して設定する。`console.warn` の抑止は `t.mock.method(console, 'warn', () => {})` を使う（例外：`console.warn` へ直接代入して `finally` で戻す `test/core/VectorModel.addPlace.test.js`・`test/core/TransformInputSettings.test.js`・`test/core/VectorModel.replaceShapesKeepingIds.test.js`）。
+    *   **テストのためにソースを変えない**：`export` の追加・private の公開・処理の切り出し・DOM からの切り離しをしない。判定・通知・手順を変えたら、テストも直す。
+    *   **テストを置かないもの・確かめられない範囲**：描画・配線（DOM・Canvas・`indexedDB` に依存するもの。`js/main.js`・`js/wiring/`・`js/core/InputTracker.js`・`js/core/CanvasManager.js` など）にはテストを置かない。その見た目・操作・配線は `node --test` で確かめられず、発注者のテストプレイで確かめる。
+    *   **やらないこと**：`package.json`・npm パッケージ・ビルドツールの導入、テストの自動実行（フック・CI）、画面の操作・描画のテスト、ブラウザの自動操作。
 * **ソースの外の資料**：`_doc/` は人間・設計AI用の資料。指示（REQ・RES）でパス指定されない限り読まない。
