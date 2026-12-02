@@ -409,7 +409,7 @@ if __name__ == '__main__':
     * 【すでに分かっている直しの候補】の1の `A3-3150`（`js/io/SpriteSerializer.js` `computeShapesBounds`）・`12-586`（図形クラスの `isFillable`）・`59-012`（`js/core/GroupCollapseRules.js` `restoreCollapsed`）を含む。記録は「2章に挙げない（持ち主のコメントに足りない事実があるため、5章に挙げた）」なので、持ち主のコメントに要旨の事実があるかを開いて判定し、無い部分を `不足`・`欠落` の欄に具体的に書く（タスク35がそのまま使う）。
     * `42-014` は表で `相違` の印の行（5章に記載なし。実コードと直接照らす）。`保留` の `02-722` を含む。
 
-* [ ] タスク5: 要件1 照合（資料 3章の引き方・細則の置き場・書き足す手順・アイコンの絵・エンジンとの約束・用語・無い機能）
+* [x] タスク5: 要件1 照合（資料 3章の引き方・細則の置き場・書き足す手順・アイコンの絵・エンジンとの約束・用語・無い機能）
   * **対象ファイル**:
     * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task5_ids.md` :（番号の一覧。50個：要件1 50）
     * `./PROJECT_ARCHITECTURE.md` :（監査。開くファイルの大きさ（`wc -c`）：19,297 バイト。3章。`03` のタスク10・12・13）
@@ -793,14 +793,67 @@ if __name__ == '__main__':
   * （タスク実行時に記入）
 
 ### タスク5: 要件1 照合（資料 3章の引き方・細則の置き場・書き足す手順・アイコンの絵・エンジンとの約束・用語・無い機能）
-* **調査内容**:
-  * （タスク実行時に記入）
+* **調査内容**: 番号の一覧 task5_ids.md の50個すべてを、`PROJECT_ARCHITECTURE.md`（3章。81〜111行）を開いて判定した。正本の指す先と、書かれた事実を実コードで確かめた。
+    * 開いたソース：`js/core/KeyboardShortcuts.js`（typedef `ShortcutActions` 42行、`#handleKeyDown`・`#findBinding` の言及）、`js/core/InputTracker.js`（`handleMouseDown` 1122行）、`js/core/PressActionRules.js`（`resolveVertexPressAction` 79行）、`js/shapes/` の5図形（`getVertexHandleNames` の定義）、`asset/sprite/select-arrow.js`・`vertex-arrow.js`（先頭コメント・色・`bezierPath` の有無）、`js/edit/ShapeStyleEditor.js:53`、`js/palette/OptionBarStyleGroup.js:61`、`js/main.js`、`js/palette/`・`js/wiring/` の一覧、`js/edit/EndpointSnapper.js`、`js/shapes/PathJoinRules.js`（`canCloseDrawnLine`・`planEndpointDragJoin`）、`js/io/SpriteSerializer.js`・`DocumentFileIO.js`・`edit/CanvasFileOperations.js`（`openFile` 224行）。
+    * 使った式と件数：`grep "#handleKeyDown|#findBinding|typedef.*ShortcutActions"`（12件）、`grep resolveVertexPressAction`（2件）、`grep getVertexHandleNames js/shapes`（5ファイル13件）、`grep -E "[A-Za-z_]*[Ss]nap[A-Za-z_]*" js` で資料102行の除外に入らない `snap` を含む識別子を一覧（すべて吸い付き系）、`grep "function round"`（`round…ToUnit` 系6件）、`grep "UNIT_SNAP|unit-snap|unitSnap"`（各ファイルあり）、`grep -i "gradient|layer|レイヤー|グラデーション" js index.html`（`index.html:895` の CSS の `linear-gradient` のみ）、`grep "内側|外側|strokeAlign|strokePosition"`（線の位置の選択は無い）、`ls package.json`（無い）、`git ls-files | grep -iE "build|\.sh$|generate"`（0件）、`git ls-files "*.js"`（319件。`asset` 2・`js` 133・`test` 184）、`test -d _doc/arch`（無い）。
+    * `A3-1557` は、`03` の5章（`261202_1727_RES_Phase14-03_Doc_Rewrite.md` 752行）と元の資料724行（`git show 41151d2:PROJECT_ARCHITECTURE.md`）を読んだうえで、実コードを確かめた。
 * **事実（実コードの記述）**:
-  * （判定：番号ごとに1行）
-* **推測・所見**:
-  * （なければ「特になし」）
-* **判定ごとの件数**:
-  * （タスク実行時に記入）
+    * 3章の「細則の置き場」（83行）は、「判定の表・判定順・手順・契約の正本は、その関数・クラス・typedef の JSDoc。仕様を変えるときは、クラスとメソッドの JSDoc を併せて直す」と書き、行き先の例として `KeyboardShortcuts.js` の `#handleKeyDown`・`#findBinding`・typedef `ShortcutActions`、`InputTracker.js` の `handleMouseDown`、`PressActionRules.js` の `resolveVertexPressAction`、各図形クラスの `getVertexHandleNames` を挙げる。これらはすべて実在する。
+    * 「ファイルの一覧と責務」（82行）のコマンドの対象 `*.js` は `asset/`・`js/`・`test/` だけで、319件。
+    * 「アイコンの絵」（94行）の記述：`select-arrow.js` は `fillColor "#000000"`・`strokeColor null`（黒の塗り・線なし）、`vertex-arrow.js` は `fillColor "#ffffff"`・`strokeColor "#000000"`（白の塗り・黒の線）。どちらも `bezierPath` を含まない。先頭コメントは `CodeExporter` のヘッダ（「責務:」の語なし）。生成スクリプトとビルドの設定のファイルはリポジトリに無い。
+    * 「エンジンとの約束」（95〜97行）・「用語」（98〜102行）・「ソースの外の資料」（103行）・「無い機能」（104〜111行）の各項目は、下の判定のとおり。
+* **推測・所見**: 47個は要旨の事実が3章（または場所違いの別の場所）に書かれているか、書かなかった理由が成り立つ。不足は `A2-687`（生成の経路の矢印の列）・`A1-835`（`node_modules`）・`A1-836`（保存時・コミット時の別）の3つ。`A1-822` は、オプションバーに選択中の表示が無いことが `OptionBarStyleGroup.js:61` と資料108行の両方にある（【すでに分かっている直しの候補】の5）。番号としては要旨「選択の有無はキャンバス上のハンドルで見分ける」が資料108行にあり、ソースにこの語は無いため OK とした。重なりの整理はタスク30に任せる。
+* **判定ごとの件数**: OK 43・OK（場所違い）1・OK（書かない理由が成り立つ）3・不足 3（`A2-687`・`A1-835`・`A1-836`）・欠落 0・経緯 0・相違 0・記録なし 0（計50）
+    * `02-815` → OK（3章83行「そのコールバックの契約 → 同ファイルの typedef `ShortcutActions`」。typedef は `KeyboardShortcuts.js:42` にあり、戻り値の意味は41行に書かれている）
+    * `06-004` → OK（3章83行「マウス押下の判定順 → `InputTracker.js` の `handleMouseDown` ほか各ハンドラ」。`InputTracker.js:1122` に実在）
+    * `07-002` → OK（3章83行「キー入力の判定順と `preventDefault` の規則・キー識別と修飾キー → `#handleKeyDown`・`#findBinding`、契約 → typedef `ShortcutActions`」。`KeyboardShortcuts.js` に3つとも実在）
+    * `07-172` → OK（3章83行。typedef `ShortcutActions` が契約の正本）
+    * `12-004` → OK（3章83行「判定の表・判定順・手順・契約の正本は、…JSDoc」）
+    * `12-061` → OK（3章83行。同上）
+    * `12-212` → OK（3章83行。同上）
+    * `12-253` → OK（3章83行。同上）
+    * `12-284` → OK（3章83行。同上）
+    * `12-309` → OK（3章83行。同上）
+    * `13-517` → OK（3章83行。同上。操作と表示の規則も「判定の表・判定順・手順・契約」の正本が JSDoc に含まれる言い方）
+    * `14-1003` → OK（3章83行。同上）
+    * `14-1063` → OK（3章83行「仕様を変えるときは、クラスとメソッドの JSDoc を併せて直す」）
+    * `14-1080` → OK（3章83行。同上）
+    * `34-022` → OK（3章83行「頂点の選択モードの押下の判定の表 → `PressActionRules.js` の `resolveVertexPressAction`」。`PressActionRules.js:79` に実在）
+    * `35-010` → OK（3章83行「判定の表…の正本は…JSDoc」）
+    * `37-004` → OK（3章83行「…の正本は…JSDoc」）
+    * `38-037` → OK（3章83行「頂点として扱うハンドル名 → 各図形クラスの `getVertexHandleNames`」。`js/shapes/` の5図形に定義がある）
+    * `42-010` → OK（3章83行）
+    * `42-020` → OK（3章83行。「手順の正本は JSDoc」）
+    * `43-007` → OK（3章83行）
+    * `A1-800` → OK（書かない理由が成り立つ：記録の理由は「分冊 `_doc/arch/` を消すため」。`_doc/arch/` は今は存在せず（`test -d _doc/arch`、`git ls-files _doc/arch` とも無し）、3章にも分冊を指す文は無い）
+    * `A1-801` → OK（3章103行「`_doc/` は人間・設計AI用の資料。指示（REQ・RES）でパス指定されない限り読まない」。「arch/以外」は arch が無くなったため `_doc/` 全体に直してある）
+    * `A0-015` → OK（3章82行に、`git ls-files "*.js"` と `head -3` を使うコマンドがある。`git ls-files "*.js"` は319件で `asset/`・`js/`・`test/` だけ。記録のとおり）
+    * `40-016` → OK（3章94行「先頭のコメントは `CodeExporter` の固定のヘッダコメントで「責務:」の語を含まないため、責務の記載漏れとして扱わない」。アイコンの2本の先頭コメントは実際に「責務:」を含まない）
+    * `A2-567` → OK（3章96行「定義は `SpriteSerializer.js`・`CodeExporter.js` が正。エンジンの `oz/ENGINE_API.md` 23章「スプライトJS」は、形式を書き写さず、これを参照する」）
+    * `A2-572` → OK（3章97行「`assets/sprites/ship.js` は本アプリの書き出しで、エンジン側では手で編集しない。直すときは、本アプリの「開く」（`CanvasFileOperations.js` の `openFile`）で開いて編集し、書き出し直した JS を連絡票を添えてエンジンへ渡す」。`openFile` は `CanvasFileOperations.js:224`）
+    * `A2-687` → 不足（書かれていない部分：生成の経路 `Path.fromJSON`→`SpriteSerializer.serialize`→`CodeExporter.toModuleText`。3章94行は「先頭のコメントは `CodeExporter` の固定のヘッダコメントで「責務:」の語を含まない」・「本アプリで描いて書き出した JS で置き換える」、1章33行は「本アプリの書き出しが作った生成物で、手で書き換えない」までで、`PROJECT_ARCHITECTURE.md` のどの章にも3つの名前の矢印の列は無い）
+    * `A3-2509` → OK（3章99行「スナップ：座標・移動量の丸め。識別子は `UnitSnap`・`unitSnap`・`unit-snap`・`UNIT_SNAP` を含み、丸めの関数は `round…ToUnit`」。`UnitSnapSettings.js`・`UnitSnapGroup.js`・`UNIT_SNAP`・`round…ToUnit` 6関数が実在）
+    * `A3-2510` → OK（3章100・102行「結合する吸い付き：端点への吸い付き」「`snap` を含む識別子は…除くものを除き、すべて吸い付きを指す」。除く識別子 `ROTATION_SNAP_STEP`・`snapToStep`・`snapAxisScale`・`snapped`・`dominantSnapped` は `RotationRules`・`ScaleHandleRules`・`InputTracker` に実在し、そのほかの `snap` を含む識別子を一覧しても丸めを指すものは無かった）
+    * `A3-2514` → OK（3章101行「吸い付くだけ：ほかの図形の頂点への吸い付き（結合しない）。識別子は `Vertex`・`vertex` を含み（`VertexSnap`・`VertexSnapRules`・`findVertexSnapTarget`・`isVertexSnap`・`findVertexDragSnap`）、`UnitSnap` 系とは名前で区別する」。5つの名前は `VertexSnapRules.js` などに実在）
+    * `40-003` → OK（3章94行「`select-arrow.js`（黒の塗り・線なしの矢印。選択のアイコン）と `vertex-arrow.js`（白の塗り・黒の線の矢印。頂点の選択のアイコン。Photoshop と同じ色の約束）の2本」。色は実ファイルと一致）
+    * `40-011` → OK（3章94行「`bezierPath` を含まない」。2ファイルとも `bezierPath` は0件）
+    * `40-013` → OK（3章94行「生成スクリプト・ビルド手順は無い」。リポジトリに生成スクリプト・ビルドの設定は無い。「package.json・ビルドを足さない」は3章93行「やらないこと：`package.json`・npm パッケージ・ビルドツールの導入」にある）
+    * `40-023` → OK（3章94行「エンジンへは渡さない（本アプリ自身の UI 用）ので、連絡票の対象にならない」）
+    * `40-026` → OK（3章94行「差し替えるときは、本アプリで描いて書き出した JS で置き換える」）
+    * `A1-1027` → OK（3章98〜101行「用語の使い分け：次を混ぜない」とスナップ・結合する吸い付き・吸い付くだけの3語）
+    * `A1-808` → OK（見出し「存在しないもの」の記録は「一覧の見出し」。3章104行「無い機能・やらないこと：次は本アプリに無い」の見出しに置き換わっている）
+    * `A1-831` → OK（場所違い。グラデーションは3章105行。透明度は `js/edit/ShapeStyleEditor.js:53`「持たないもの：…透明度、独自のカラーピッカー」にある。記録の注記のとおりで、行も一致。グラデーションのコードは `index.html:895` の CSS だけで、図形のグラデーションは無い）
+    * `A1-835` → 不足（書かれていない部分：`node_modules`（無いこと）。レイヤーは3章106行、`package.json`・ビルドツールの導入をしないことは3章93行・86行にあるが、`PROJECT_ARCHITECTURE.md` に `node_modules` の語は無い（`grep node_modules` 0件）。`node_modules` はリポジトリにも無い）
+    * `A1-836` → 不足（書かれていない部分：「保存時・コミット時」の別。3章93行「テストの自動実行（フック・CI）、画面の操作・描画のテスト、ブラウザの自動操作」。104行に「テストに関するやらないことは「自動テスト」の項の「やらないこと」にある」と案内あり）
+    * `A3-2091` → OK（3章106行「レイヤー。」。`js/` に layer・レイヤーの機能は無い）
+    * `A1-822` → OK（3章108行「オプションバーの選択の件数の表示（選択の有無はキャンバス上のハンドルで見分ける）」。要旨「選択の有無はキャンバス上のハンドルで見分ける」の事実は資料のみにあり、`OptionBarStyleGroup.js:61`「オプションバーに「選択中：n個」「次に描く図形」の表示は無い」とは「表示が無い」の部分が重なる。重なりの扱いはタスク30）
+    * `A1-906` → OK（3章109行「性能の改善だけを目的とした変更」）
+    * `A1-930` → OK（3章110行「エンジン側の資料の更新」）
+    * `A1-946` → OK（3章107行「線の位置（内側・外側）の選択（線は輪郭の中央に引く）」。線の位置を選ぶ機能は `js/` に無い）
+    * `A1-1101` → OK（3章111行「オプションバー全体を配線するクラス（まとまりごとの UI 部品を `js/main.js` が配線する）」。`js/wiring/` は `DisplayWiring`・`ItemListRowDrag`・`ItemListWiring`・`MenuBarWiring`・`SidePanelWiring`・`ToolIconWiring` の6本で、オプションバー全体の配線は無く、`main.js` が `OptionBar…Group` を生成して配線している）
+    * `A3-1557` → OK（書かない理由が成り立つ。実コードでは線を引いているときに始点への吸い付きで閉じる（`EndpointSnapper.js` の `clickDrawnLine`、`PathJoinRules.js` の `canCloseDrawnLine`）・ドラッグした端点を同じ線の別の端点へ吸い付かせると閉じる（`PathJoinRules.js:767` の `planEndpointDragJoin` が771行で `planCloseOf` を呼ぶ）ため、元の資料の「自動で閉じる」を「吸い付いたら閉じない」と読んで3章に書くと誤りになる。2本の結合 `PathJoiner.join` の結果が常に開いたパスなのは `PathJoinRules.js:401` で別の話。`03` の5章 752行の記載のとおり）
+    * `A3-1506` → OK（書かない理由が成り立つ。3章の本文は単独の「吸い付き」を結合する吸い付きの意味で使っていない。98〜102行の「吸い付き」は「結合する吸い付き・吸い付くだけ」のまとめの意味）
+    * `A3-1717` → OK（3章98行「用語の使い分け：次を混ぜない」と99〜101行の3語）
 
 ### タスク6: 要件1・2 照合（資料 3章の自動テスト）
 * **調査内容**:
@@ -1139,6 +1192,9 @@ if __name__ == '__main__':
 * （タスク1）`16-001`：資料 34行目は「js/ → test/ は無い」側だけを書き、「test/ → js/」側と「一方向」は書いていない（`test/` 配下は `../../js/...` を import している）。
 * （タスク1）`12-059`〜`A3-3564`（9件）：要旨が個々のファイル名を挙げて「第3の種類」とするのに対し、資料は種類名を挙げるだけでファイルの所属を書かない。`A1-234`〜`A1-240`（要旨にファイル名が無く、「図形をまたぐ規則」の種類だけ）は `OK` とした。この線引きが厳しすぎるかは設計側の判断。
 * （タスク1）`A0-008`：要旨の「_doc/arch/には書かない」のうち `_doc/arch/` は資料に無い（`_doc/` に `arch/` は現存せず、記録も「本資料には書かない」にしたと書く）。`OK` とした。
+* （タスク5）`A2-687`：生成の経路 `Path.fromJSON`→`SpriteSerializer.serialize`→`CodeExporter.toModuleText` は `PROJECT_ARCHITECTURE.md` のどの章にも無いため不足とした。
+* （タスク5）`A1-822`・`A1-831`：3章105行・108行（グラデーション・オプションバーの選択の件数の表示）は、`OptionBarStyleGroup.js:61`・`ShapeStyleEditor.js:53` のコメントと「無い」の事実が重なる。【すでに分かっている直しの候補】の5はタスク30で扱う。
+* （タスク5）`A2-567`・`A2-572`：エンジンのリポジトリ（`D:\ozlab\ozengine-web`）の `oz/ENGINE_API.md` 23章・`assets/sprites/ship.js` は本調査では開いていない（資料の文が「約束として書く」としているため、範囲外）。
 
 ### 集計
 * （タスク36で記入。判定ごとの件数を、全体と表の行き先の種類ごとに表で。要件3・4で見つかった箇所の数も）
