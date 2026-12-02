@@ -1,0 +1,376 @@
+# RES: 作業計画・作業レポート (Phase 14-02d) : 資料の中身を `js/palette/`・`js/wiring/`・`js/main.js`・`index.html`・`sprite-check.html`・`js/check/`・`test/` のコメントへ移す
+* 参照元REQ: `./_log/req/261202_1247_REQ_Phase14-02d_UI_Test_Comments.md`
+
+## 1. 作業目的
+開発資料（`PROJECT_ARCHITECTURE.md`・`_doc/arch/`）の中身のうち、`js/palette/`・`js/wiring/`・`js/check/`・`js/main.js`・`index.html`・`sprite-check.html`・`test/`（対象の行の移し先と、経緯の残るファイル）が担うものを、そのファイルのコメント（先頭の責務定義・JSDoc・`//`・`<!-- -->`・CSS の `/* */`）へ移す。資料を入口の地図に作り替える途中で、資料から消す前に中身をソースへ移しきるのが目的で、今回で資料の中身をソースへ移す作業（14-02）は終わる。あわせて今回のファイルの既存のコメントに残る経緯・資料への参照を、今の形を述べる文に直す。**処理は一切変えない（差分はコメントだけ）。** 資料・`_doc/arch/`・行き先の表・`js/core/`・`js/shapes/`・`js/io/`・`js/edit/` は読むだけで変えない。
+
+## 2. アーキテクチャ設計
+### 要件1: 対象の行の中身を、移し先のコメントに書く
+*   **対象の行（計213行）**：
+    *   (1) 行き先の表（`./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/`）から次のコマンド（リポジトリのルートで）で取り出した212行から、REQ が挙げた13行（`02-770`・`10-026`・`12-050`・`12-193`・`12-658`・`12-693`・`15-084`・`15-218`・`16-1144`・`44-029`・`61-012`・`A3-2121`・`A3-6151`。移し先は前のサブフェイズのフォルダで済み）を除いた199行。
+        `grep -H -E "\| 移す:(先頭|JSDoc) \|" ./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/*.md | grep -E "js/palette/|js/wiring/|js/main\.js|index\.html|sprite-check\.html|js/check/|test/"`
+        （計画時点で、199行に番号の重複が無いことをスクリプトで確かめた。）
+    *   (2) 表では `保留` だが REQ が行き先を決めた5行（REQ の指定を正とする。表は書き換えない。**コードで確かめられたときだけ書く**。確かめられなければ書かず、詳細作業内容に「書かなかった（理由：コードで確かめられなかった。確かめた範囲：…）」と書く）：`A3-6082`（タスク8）・`A3-6085`（タスク6）・`A3-6153`（タスク5）・`A3-5634`（タスク6）・`A3-5064`（タスク2）。
+    *   (3) 前のサブフェイズが、キー・ボタン・メニュー・一覧の画面の有無だけを述べる部分を今回のフォルダへ申し送った9行（表の移し先は前のフォルダで、その分は済み）：`A1-856`・`A1-868`・`A1-877`・`A1-878`・`A3-1209`・`A1-900`（タスク7）・`A1-920`（タスク4）・`A1-944`（タスク2）・`A1-892`（タスク1）。書く前に `js/core/KeyboardShortcuts.js` の `SHORTCUT_BINDINGS`・`js/core/MenuItemRules.js` の `MENU_DEFINITIONS`・`index.html` で、キー・メニューの項目・ボタンの有無を確かめる（`js/core/` は読むだけ）。置き場が実コードに合わないときは今回のフォルダの中のより適切なファイルへ書いてよい（書いた先を記録する）。今回のフォルダのどのファイルも担わないときは書かず、5章に「表の番号・理由」を挙げる（後のサブフェイズで資料の「無い機能・やらないこと」の一覧へ回す）。
+    *   扱わない行（REQ の決定）：`A1-950`・`A1-958`（(2) の相手に重なるので消す扱い。ただし `A1-958` にだけある「複合パスの項目に✓は付かない」はタスク5で `A3-6153` と一緒に扱う。`MenuBar` には✓を描く仕組みだけを書き、複合パスの項目の分は5章に挙げるだけにする）、`11-008`（`js/core/WindowManager.js` に済み）、資料の構成で決まる `保留`（`A4-*` など）、行き先が `消す:ソース`・`残す:*`・`消す:*` の行。
+    *   表の「相違」の列に `相違` の印がある対象の行は `16-1146` だけ（タスク9。実コードの事実＝今のテストのファイルの分け方を書く）。
+*   **移し先のファイルごとの件数**（表の「移し先・相手」に最初に出る今回のファイルで数えた。`01-082`・`02-780` は `DisplayWiring`、`A3-3096` は `OptionBarPositionGroup` に数えた。(2)・(3) を含まない）：
+    `index.html` 27・`js/palette/ItemListPanel.js` 26・`js/main.js` 24・`js/wiring/ItemListWiring.js` 17・`js/palette/MenuBar.js` 12・`js/wiring/DisplayWiring.js` 9・`js/palette/OptionBarStyleGroup.js` 8・`js/wiring/MenuBarWiring.js` 7・`js/palette/OptionBarCornerGroup.js` 6・`js/wiring/ToolIconWiring.js` 6・`js/wiring/ItemListRowDrag.js` 6・`js/palette/CanvasPalette.js` 5・`js/palette/SidePanelColumn.js` 5・`js/wiring/SidePanelWiring.js` 5・`js/check/SpriteCheckPage.js` 5・`js/palette/UnitSnapGroup.js` 4・`test/shapes/Ellipse.test.js` 3・`sprite-check.html` 3・`js/palette/OptionBarPositionGroup.js` 3・`js/palette/OptionBarTransformGroup.js` 2（`01-139` は `OptionBarSizeGroup` にも分けて書く）・`js/palette/OptionBarSplitGroup.js` 2・`js/palette/ToolPalette.js` 2・`test/io/DocumentFileIO.test.js` 2・1件ずつ：`js/palette/DevPanel.js`・`js/palette/ViewToggleGroup.js`・`js/palette/OptionBarSizeGroup.js`・`test/core/KeyboardShortcuts.keydown.test.js`・`test/edit/TransformInputRules.test.js`・`test/io/CodeExporter.test.js`・`test/check/SpriteCheckInspector.test.js`・`test/edit/ShapeAlignEditor.test.js`・`test/io/DocumentSerializer.migration.test.js`・`test/edit/ShapeStyleEditor.test.js`（計199）。
+    （REQ の件数との差：REQ は1行が2つのファイルを挙げるとき両方に数えている。`index.html` 30＝27＋`01-082`・`02-780`・`A3-3096` の括弧の中の言及、`js/main.js` 25＝24＋`01-139` の括弧の中の言及、`js/wiring/ItemListWiring.js` 18＝17＋`13-554` の括弧の中の言及（移し先は `js/palette/ItemListPanel.js` `getSelectedRowIds` で、「使う側は `js/wiring/ItemListWiring.js`:201」と添えてある。`ItemListPanel` に数えた）。）
+*   **行ごとの手順（全実装タスク共通。各タスクの「作業内容」の(a)）**：
+    1.  表の行を引く（各タスクの欄に番号・元の資料の行・表の移し先を書いてあるので、ふつうは検索し直さなくてよい）：`grep -H "| 〈番号〉 |" ./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/*.md`。元の資料は、`A*-*` の行は `./PROJECT_ARCHITECTURE.md`、`NN-*` の行は `./_doc/arch/NN_*.md`（`01-*`＝`01_index_html.md`、`02-*`＝`02_main.md`、`07-*`＝`07_KeyboardShortcuts.md`、`10-*`＝`10_ShapeFactory.md`、`13-*`＝`13_palette.md`、`14-*`＝`14_edit.md`、`15-*`＝`15_io.md`、`16-*`＝`16_test.md`、`17-*`＝`17_sprite_check.md`、`24-*`＝`24_CanvasCursorTracker.md`、`25-*`＝`25_ViewFitRules.md`、`33-*`＝`33_FocusKeyYieldRules.md`、`39-*`＝`39_ToolIconWiring.md`、`49-*`＝`49_ListSelectionRules.md`、`53-*`＝`53_ItemListWiring.md`、`56-*`＝`56_ItemListRowDrag.md`、`72-*`＝`72_SidePanelWiring.md`、`75-*`＝`75_MenuBarWiring.md`）。
+    2.  元の資料の「場所」の行（行番号。`「」` の語句の部分）を `Read` の offset/limit でその行（と前後数行）だけ読み、中身を確かめる（要旨だけで書かない）。**資料の本文・`_doc/arch/` を通して読まない。** `PROJECT_ARCHITECTURE.md` 375行・379行・382行・383行は1行に多くの項目が並ぶ長い行なので、`「」` の語句でその項目を探す。
+    3.  移し先のコメントと、対象の関数・型・クラス・要素の中身、呼び出し元・使い手（`js/` 全体を `Grep`。読むだけ）を読み、書く事実（何を返す・誰が呼ぶ・どの順に呼ぶ・何を変えない・どのキーやボタンがある など）をコードで確かめる。「〜は無い」（持たない機能）の行は、その入口（メソッド・キーの割り当て・メニューの項目・ボタン・イベントの購読）が無いことを `SHORTCUT_BINDINGS`・`MENU_DEFINITIONS`・`index.html`・`js/` 全体の `Grep` で確かめる。
+    4.  すでに同じことがコメントにあれば書き足さない（足りない部分だけ足す）。`js/core/` などほかのフォルダのコメントにすでにある事実も重ねて書かない。同じ事実を2つのファイル・2つの関数に書かない（ファイルをまたぐ決まりは、表が示す移し先＝決まりを守る側にだけ書く）。資料・要旨とコードが食い違う行は、**実コードの事実を書き**、5章に「表の番号・資料の記述・実コードの事実（`ファイル:行`）」を挙げる。コードは直さない。
+    5.  表の移し先が実コードに合わない（関数・要素が無い・担うのは別の関数）ときは、今回のファイルの中のより適切な関数・型・要素へ書き、詳細作業内容に「表の移し先」と「実際に書いた先」を両方書く。担うのが今回のファイルの外（`js/core/`・`js/shapes/`・`js/io/`・`js/edit/`）なら書かず、5章に「表の番号・担うファイル・理由」を挙げる。
+    6.  「移し先・相手」に前のサブフェイズのフォルダのパスも挙がっている8行は、今回のファイルに書く分だけを書く：
+        *   前のサブフェイズが「今回のフォルダが担う」として書かなかった行：`01-132`→`js/palette/UnitSnapGroup.js` `UnitSnapGroup`（タスク8）、`13-604`・`A3-4591`→`js/palette/ItemListPanel.js` `startNameEdit`（タスク4）、`01-176`→`index.html` の `#canvas-open-file-input`・`#canvas-import-file-input` の HTML のコメント（`accept` から `.json` を外さない理由。`.json` を読むことは `js/io/DocumentFileIO.js` `DocumentFileIO` に済み）（タスク1）、`16-697`→`test/edit/ShapeAlignEditor.test.js` の先頭（タスク9）。
+        *   前のサブフェイズで書いた行（今回のファイルの分が残っているかを確かめ、残っていなければ「書かなかった（理由：すでに書いてあった（…））」）：`10-021`（`js/core/ShapeFactory.js` `SHAPE_REGISTRY` の計画時点55行に「並びを変えるときは `index.html` の左のツールバーのボタン順と各ボタンの `title` も手動で揃える」がある。`index.html` へは重ねない見当）（タスク1）、`01-596`（`js/core/WindowManager.js` の計画時点12行「位置・表示状態は保存しない」。`js/main.js` の `DisplayState` のコメント「表示専用で保存しない」もある）（タスク2）、`A3-588`（`js/core/HistoryManager.js`・`js/edit/CanvasLibrary.js` に済み。`js/main.js` の計画時点538行「折りたたみの変化（履歴に入らない）の自動保存の予約」で足りるか）（タスク2）。
+*   **同じ事実を指す行の組**（どちらか1か所にだけ書き、もう一方は「書かなかった（理由：`番号` と同じ事実。`番号` に書いた（`ファイル` `関数`））」と記録する。下の「書く先」は計画時点の見当で、事実を担う側をコードで確かめて決める。**タスクをまたぐ組は、下に書いた先のタスクで書き、もう一方のタスクは「（タスクNで書く）」を添えて同じ事実として記録する**。後のタスクで書く先を変えたときは、先のタスクの記録も直す）：
+    *   タスク1（`index.html`）：`01-182`・`01-183`（定規・ツールバー・ステータスバーはキャンバスの子でない兄弟要素なので、上の押下はキャンバスに届かず専用のイベント遮断は不要。`01-182` は `01-183` に含まれる。CSS の `.toolbar, .status-bar`・`.ruler` の既存の重なり順のコメント（計画時点408〜410・426〜429行）に足す）。`01-184`・`A3-6082`（左のツールバー。REQ の指定で `A3-6082` を `js/palette/ToolPalette.js` `ToolPalette` に書く（タスク8）。`01-184` は「`A3-6082` と同じ事実（タスク8で書く）」と記録する）。`A1-043`（後半：キャンバスの一覧のパネルに新規作成・出力（JS）・開く・インポートのボタンを置かない）・`01-168`（キャンバスの一覧のパネルにボタンの段は無い）・`13-515`・`A1-1113`（タスク8 `CanvasPalette`）：ファイルの操作のボタンが無いことは `js/palette/CanvasPalette.js` の先頭か `CanvasPalette` に1回だけ書き（タスク8）、`index.html` には `A1-043` の前半（取り消し・やり直し・削除・結合のボタンを置かない）を書く。`01-168` は `CanvasPalette` 側と同じ事実かを確かめ、同じなら同じ事実として記録する。`01-687`・`A1-952`・`A3-6026`（右のパネルの列へパネルを足す手順）：パネルの一覧を持つ `index.html` の `#side-panel-column` の直前の HTML のコメントに1回だけ書く（憲法：複数のファイルに書き足す手順は、その種類の一覧を持つファイルの先頭のコメント）。`A1-952`・`A3-6026`（タスク8）は同じ事実として記録する（`SidePanelColumn` に「パネルを足しても本クラスは変えない」の参照を短く置くかはタスク8で決める）。`13-051`・`13-053`・`13-501`（ツールバーの位置づけ・まとまりの足し方）は `.toolbar`・`.toolbar-row` の CSS のコメント（計画時点456行付近）に書く。`js/main.js` の計画時点628行「まとまりを足すときは、まとまりごとにこのブロックと同じ形のブロックを足す」と重ねない（`index.html` には3か所を足すことと `index.html` 側の手順を書き、`main.js` 側の書き方は `main.js` のコメントに任せる）。`13-508`（頻繁には使わない機能は、右のパネルの列へパネルを足して置く）は、機能の置き方の方針で `13-501`（ツールバーは頻繁に使う操作を置く場所）と対になる事実であり、`01-687` の手順とは別の事実なので、どの組にも入れない。表の移し先どおり `.side-panel-column` の CSS のコメントに1回だけ書く（足す手順は `#side-panel-column` の直前の HTML のコメント（`01-687`）に任せ、写さない）。
+    *   タスク2（`js/main.js`）：`01-040`・`02-799`・`A3-4614`・`A3-509`・`A3-2163`（領域の端が変わってもビュー変換に触れないので、絵はキャンバスの左上からの位置を保ち、左のツールバーの出し入れでは画面の上で左のツールバーの幅だけ動いて見える）→ `resizeAndRenderViews` に1回だけ書く。`A3-509`・`A3-2163`（タスク6 `DisplayWiring`）は同じ事実として記録する（`DisplayWiring` の `#syncFloatWindowVisibility` には「広がった領域の大きさへの追従は main.js の `resizeAndRenderViews` が行う」がすでにある）。幅は数値（44px）でなく `index.html` の `--left-toolbar-width` を指す形で書く（値を2か所に書かない）。`02-797`・`A3-4611`（`Z`・`X`・`C` でも呼ばれ描き直しが1回増える）。`02-691`・`A3-3297`（`performUndo`。`performRedo` の既存の注意と重ねない）。`01-146`・`A3-023`・`A3-033`（`syncLoadingCover`。別の事実なので3つとも書いてよい。`01-146` の「コンソールのエラーを確認する」は手順の指示なので書かず、覆いが消えない事実だけを書く）。`A3-4140`・`A3-4212`（`syncOptionBarSizeGroup`。別の事実）。
+    *   タスク3（`ItemListWiring`・`ItemListRowDrag`）：`49-033`・`53-069`・`A1-921`（前半）・`A2-1072`（起点・一覧の選択を履歴・作業データ・書き出し・`VectorModel` に入れない）→ `ItemListWiring` のクラスの JSDoc に1回（クラスの JSDoc の計画時点40〜41行・`#anchorId` の JSDoc 75行の「一時的な値で保存しない」に足りない分だけ）。`53-053`・`53-056`（`#resolveCompoundButtonState`）。`53-049`・`53-108`（`#handleRowHover`。別の事実）。`53-098`・`A3-4598`・`13-609`・`A3-1045`（名前の確定は `isDragging()` もロック中も見ない。打った名前を失わないため）→ `ItemListWiring` の `constructor` の `onNameCommit`（確定の経路を持つ側）に1回だけ書き、`13-609`・`A3-1045`（タスク4 `ItemListPanel`）は同じ事実として記録する（パネル側に書くのは「`blur` で確定する（`onNameCommit` を呼ぶ）」がコメントに無いときのその分だけ）。`56-014`・`A3-4697`（`cancel`。別の事実）。`A3-4666`・`A3-5079`・`53-104`・`56-022`（三角の上から押して動かしても行のドラッグになり、動かさずに離せば開閉する）→ 仕組み（`press` が `suppressClick: 'whenMoved'` でドラッグを始めること）を持つ `ItemListRowDrag` の `press` に1回だけ書く。`53-104`・`56-022`（タスク4 `ItemListPanelOptions` の `onRowPress`）は、パネル側の事実（三角の上の押下でも `onRowPress` を呼ぶ）がコメントに無いときだけその分を足し、残りは同じ事実として記録する。
+    *   タスク4（`ItemListPanel`）：`13-588`・`A1-1105`・`A3-4705`（`.item-list` の子に行以外の要素を足さない。理由は `render`・`getSelectedRowIds`・`getViewport` が子＝行を前提にしている）→ クラスの JSDoc の「■行のドラッグの表示」の既存の「`.item-list` の子に要素を足さない」に理由を足す（1か所）。`13-591`・`53-096`・`A3-4548`（行の要素を作り直さないことがダブルクリックの前提）→ `render`。`13-601`・`A3-4580`（`mousemove` を使う理由）→ `ItemListPanelOptions` の `onRowHover`（またはクラスの JSDoc の一方）。`13-605`・`A3-4591`（欄は `<input type="text">` で `isTextInputElement` が真になるため、編集中はショートカット・スペースパンが働かない）→ `startNameEdit`。`13-604`・`A1-920`（`maxlength` を付けない。長さは `normalizeItemName`／`MAX_NAME_LENGTH` が整える。`js/core/`・`js/edit/` に済みの「長さが整う」ことは重ねない）→ `startNameEdit`。
+    *   タスク5（`MenuBar`・`MenuBarWiring`）：`13-537`・`A3-6133`（`blur()` の理由）、`A1-959`・`A3-6137`（覆いの上のホイール）、`A1-962`・`A3-6169`（はみ出るときの折り返しは無い）、`13-532`・`13-541`（知らないこと。別の事実を含むので重ならない分を書く）、`A3-015`・`A3-2025`（`MenuBarWiring`：項目の状態は購読で同期しない）、`75-020`・`A1-1188`（`MenuBarWiring` の先頭。置き場所の理由と、ほかの `wiring/` を import しない。3行に収まらなければクラスの JSDoc）。`A3-6153` の「右クリックのメニューは無い」は `A1-944`（タスク2）とも重なる（REQ の指定で `A1-944` 側には書かない）。
+    *   タスク6（`DisplayWiring`・`SidePanelWiring`・`ToolIconWiring`）：`01-082`・`01-089`・`02-780`（押し込みの初期状態・単位の文字と `title` を `index.html` に書かず、起動時の `syncAll()` の1回が初期表示を決める。既定値を二重に書かないため）→ `syncAll` に1回書き、`#syncViewToggleGroup`・`#syncUnitSnapGroup` には要素ごとに違う分（何を書くか）だけを足す。`25-010`・`A3-2171`・`A3-5634`（`#fitViewToShapes`。別の事実）。`39-015`・`A1-853`（後半：`devicePixelRatio` の変化で描き直さない）→ `drawToolIcons` に1回。`A1-853`（前半：スポイト・キャンバス移動・図形のボタンは文字のアイコン）・`39-016`・`01-066`（タスク1 `index.html`：アイコンはボタンの中身の1か所だけに書く）は、`index.html` 側に規則と例外（`#tool-select`・`#tool-vertex` は中身が空で `ToolIconWiring` が入れる）を書き（タスク1）、`drawToolIcons` には自分の働き（起動時に `<canvas>` を入れる）のうちコメントに無い分だけを書く。
+    *   タスク7（オプションバーのまとまり）：`13-002`・`A1-818`（独自のカラーピッカーは無い）、`13-049`・`A1-820`（「選択中：n個」「次に描く図形」の表示は無い）、`13-044`・`A3-1655`（太さの欄はフォーカスがある間は書き換えない理由）、`13-121`・`A3-3595`（`Enter` でもう一度切り替わる）、`13-116`・`A3-1682`（名前と中身のずれと、区間のボタンを同じUI部品に置く理由。理由の重なる部分は1回）、`A1-878`・`A3-1209`（閉じたパスを開く・閉じる専用のボタン・キーは無い。REQ の指定で1か所に書き、2行とも記録する）・`13-136`（分割のボタンにキーは無い）。`01-139` は1行を `OptionBarTransformGroup`（基準点・角度）と `OptionBarSizeGroup`（比率の鍵・幅・高さ）に分けて書く（要件5の「；」の形で1行に記録）。
+    *   タスク8（その他の `palette/`）：`13-515`・`A1-1113`（`CanvasPalette` はファイルの操作のボタンを持たない。「作業ファイルの出力は無い」は `js/edit/CanvasFileOperations.js` に済みかを確かめ、済みなら重ねない）。`13-067`・`A3-2585`（`UnitSnapGroup` の `aria-pressed` を付けない理由）。`01-674`・`A3-6028`・`A3-2181`（後半：右のパネルの列の見出し・境目は `div`）→ `SidePanelColumn`。`A3-2181`（前半：左のツールバーのボタンに `aria-pressed` を付けない）→ `ToolPalette`。`aria-pressed` を付けない理由（`core/FocusKeyYieldRules` の `isToggleButtonElement` が真になりフォーカス中の `Space` がパンにならない）は `FocusKeyYieldRules` の JSDoc にある規則なので、各部品には「付けない（`Space` をパンにするため。`FocusKeyYieldRules`）」と短く書き、規則の中身を写さない（`OptionBarSplitGroup` の計画時点31行の書き方に合わせる。ただし同じ行の「今どおりにする」はタスク7で「働かせる」に直すので、直した後の言い方に合わせる）。
+    *   タスク9（確認用ページ・テスト）：`17-009`・`17-042`（エディタ本体からのリンク）・`A1-813`（エディタから確認用ページへのリンクも無い）→ リンクの事実は `sprite-check.html` の先頭のコメントに1回（`17-009`）。`17-042`・`A1-813` の残り（拡大縮小・移動・編集・複数ファイルの同時表示・組み立て用のJSの表示・無限ループ・終わらない import への対策をしない）は `SpriteCheckPage` に1回。`17-012`・`17-014`（選んだJSがページで実行されることと、無限ループ・終わらない await への対策は無い）。`15-141`・`16-084`（`download*` はテストしない）。
+*   **(2)・(3) の確かめ方**（各タスクの欄にも書く）：
+    *   `A3-6082`（タスク8）：`index.html` で `#left-toolbar`（`<nav>`）と `#editor-canvas`（`<canvas>`）がどちらも `<body>` の直下の兄弟であること（計画時点971行・1043行）を確かめ、`ToolPalette` のクラスの JSDoc に「左のツールバーはキャンバスの子でない兄弟要素のため、その上の押下はキャンバスに届かない」を書く。「`.float-window` ではなく `WindowManager` の対象外」は `js/core/WindowManager.js` の先頭に済み（書かない）。
+    *   `A3-6085`（タスク6）：パネルのドラッグでの移動・つなぎ替え、列の幅の変更、利用者の操作としてのパネルの追加の入口が無いことを `js/palette/SidePanelColumn.js`・`js/wiring/SidePanelWiring.js`・`index.html`（列の幅は `--item-list-width` の固定値）で確かめ、`SidePanelWiring` のクラスの JSDoc に行わないこととして書く。`SidePanelColumn` には書かない。
+    *   `A3-6153`（タスク5）：`Alt` でメニューを開くこと・矢印キーでの項目の移動・右クリックのメニューが無いことを `SHORTCUT_BINDINGS`・`js/palette/MenuBar.js`・`js/wiring/MenuBarWiring.js`・`js/` 全体の `contextmenu` の `Grep` で確かめ、`MenuBar` のクラスの JSDoc に書く。`A1-958` の「複合パスの項目に✓は付かない」は、計画時点で次を確かめた：`MenuBar` は `itemStates` の `checked` が真の項目に `CHECK_MARK`（`✓`）を描く（計画時点 `MenuBar.js` 135行）。✓の値は `js/core/MenuItemRules.js` が `checkable` の項目（アウトライン・背景・グリッド・パネルを隠す）だけに持たせ、`compound` の項目は `checkable` でない（計画時点 `MenuItemRules.js` 145行・231〜247行）。✓を描く仕組みがあるので、タスク5は `MenuBar` のクラスの JSDoc に仕組みだけ（「✓は `itemStates` の `checked` に従って描くだけで、どの項目に付くかは `core/MenuItemRules` が決める」）を書く。どの項目が✓を持つかは `core/MenuItemRules` の `MENU_DEFINITIONS`（`checkable`）が決める事実なので、「複合パスの項目は✓を持たない」を `MenuBar` に写さない（持ち主の外に重複を作らない）。この点は5章に挙げるだけにする（計画時点で挙げてある。`MenuItemRules.js` の定義 145行・153〜162行の `checkable` で読み取れる）。
+    *   `A3-5634`（タスク6）：`#fitViewToShapes` が使う外枠は `ShapeExtentReader.getAllBounds()`（計画時点 `ShapeExtentReader.js` 94〜96行：`SpriteSerializer.computeShapesBounds(model.getVisibleShapes())`）。`computeShapesBounds` が線の太さを含むか（図形ごとの太さを使うか）を `js/io/SpriteSerializer.js` までたどって確かめ、実コードの事実を書く。`ShapeExtentReader` の JSDoc にすでに「書き出しの `bounds` と同じ求め方」などがあれば、`DisplayWiring` には重ねず「⛶ の外枠は `getAllBounds()`（見えている図形）」の形で参照だけにする。資料（図形ごとの太さを使う）と食い違えば5章へ。「選択の外枠」の部分は `js/core/CanvasManager.js` `#drawScaleFrame` に済み（書かない）。
+    *   `A3-5064`（タスク2）：`js/main.js` の `?dev` の復元（`DevPanel` に渡す `onImport`。計画時点1158行以降）で、復元が `historyManager` の `beginEdit`/`commitEdit` を挟むこと、`commitEdit` が `document` が同じなら記録しないこと（`js/core/HistoryManager.js`・`js/edit/SnapshotAdapter.js` に済み。重ねない）、自動保存（`CanvasLibrary.requestSave()`）がどの通知を契機にするか（履歴の変化・`model.onCollapsedChange`（計画時点538〜539行）など）と、復元で折りたたみだけが違うときに `onCollapsedChange` が通知されるかを `VectorModel.replaceAllShapes` などまでたどって確かめる。**折りたたみだけの違いで `onCollapsedChange` → `requestSave()` が走るなら「自動保存の契機にならない」は成り立たないので書かない**（5章に挙げる）。成り立てば `onImport` の側から見た結果（違いが折りたたみだけなら履歴に記録されず、自動保存も予約されない。次の編集で保存される）を書く。
+    *   `A1-856`・`A1-868`・`A1-877`（タスク7 `OptionBarCornerGroup`）：区間・角の切り替えのキーが `SHORTCUT_BINDINGS` に無いこと、`MENU_DEFINITIONS` に「直線に」「曲線に」「角」の項目があるか（あればその事実を書き、「ボタンだけ」とは書かない）を確かめ、入口が `#option-corner-group` のボタン・チェックボックスであることを書く。方向線・見分ける表示・引っ張る点のハンドル・区間をクリックして選ぶ仕組み・引きながらの切り替えのうち、描画・入力の側（`js/core/` の `CanvasManager`・`InputTracker` など）の事実で `OptionBarCornerGroup` が担わない部分は書かず、5章へ。
+    *   `A1-878`・`A3-1209`（タスク7 `OptionBarSplitGroup`）：閉じたパスを開く・閉じる専用のボタン・キー・メニューの項目が無いこと（閉じるは結合 `J`・メニュー、開くは「分割」「区間を消す」で兼ねる）を `SHORTCUT_BINDINGS`・`MENU_DEFINITIONS`・`index.html` で確かめ、`OptionBarSplitGroup` のクラスの JSDoc に1か所だけ書く。
+    *   `A1-900`（タスク7 `OptionBarAlignGroup`）：整列・分布のキーが `SHORTCUT_BINDINGS` に無いこと（メニューの項目の有無も確かめる）、左のツールバー（`index.html` の `#left-toolbar`）などに微調整のボタンが無いことを確かめて書く。
+    *   `A1-920`（タスク4）：欄の作り方（`maxlength` を付けない・`Tab` で次の行へ移らない）は `ItemListPanel` の `startNameEdit` で、ダブルクリックの分（`Ctrl`/`Shift` を押したままのダブルクリックでは名前の編集に入らない）は `ItemListWiring` の名前の編集を始める処理（`canStartNameEdit` に `hasModifier` を渡す箇所。計画時点で `hasModifier` は239行（`#handleRowPress` の `canStartRowDrag`）と468行（名前の編集の開始の `canStartNameEdit`）の2か所にあり、書くのは468行の側）で確かめて書く。
+    *   `A1-944`（タスク2）：複合パスにする入口がメニューの項目（`MENU_DEFINITIONS` の `compound`。`command: 'toggleCompound'`）と一覧の行のボタン（`ItemListPanel` の `onCompoundToggle`）だけで、キーの割り当て（`SHORTCUT_BINDINGS`）が無いこと、図形を選んだ状態から1回の操作で作る入口が無いことを確かめ、`js/main.js` の `MenuBarWiring` に渡す `toggleCompound` のコマンド（計画時点1142行）のコメントに書く。右クリックのメニューが無いことは `A3-6153` と同じ事実なので重ねない。
+    *   `A1-892`（タスク1）：オプションバーのまとまり（`#option-style-group`〜`#option-split-group`）を道具・選択によって出し分けたり折りたたんだりする処理が無いこと（まとまりの `hidden`・`display` を切り替える処理が `js/` に無い、まとまりの開閉のボタンが無い）を確かめ、`index.html` の `#toolbar` の2行目でまとまりを並べている行の前の HTML のコメントに書く。キーの部分は `js/core/KeyboardShortcuts.js` に済み（書かない）。
+*   **`index.html`・`sprite-check.html` の書き方**：
+    *   `<style>` の中は CSS のコメント（`/* */`）、`<body>` の中は HTML のコメント（`<!-- -->`）で書き、取り違えない（`<script>` の中身は無い：どちらのファイルも `<script type="module" src=…>` だけ）。
+    *   どちらのファイルにも先頭の責務定義は無い。表の移し先が「先頭」だけの行（要素の指定が無い行）は、`<!DOCTYPE html>` の次の行（`<html lang="ja">` の前）に HTML のコメントを新しく置き、そこに書く。先頭のコメントには、そのページの責務と、ファイル全体にかかる約束（`01-001`・`01-002`・`01-003`、`A1-043`、`17-007`・`17-009`・`A1-047` など）だけを短く置き、特定の要素・CSS の規則にかかる事実は、その要素の直前の HTML のコメントか、その規則の CSS のコメントに書く（このとき詳細作業内容に「（表の移し先：`index.html` 先頭）」を添える）。
+    *   要素の属性・CSS の値・要素の並びを変えない。CSS の値（44px など）を数値でコメントに写すときは、計算しただけの値・見積もりを確かめた事実のように書かない（要件1）。
+
+### 要件2: コメントの書き方
+*   `.js` の先頭の責務定義は3行以内。収まらない中身は、そのファイルの主なクラス・関数の JSDoc に書く（`js/main.js` はクラスを持たないので、`document.addEventListener('DOMContentLoaded', …)` の直前の計画時点69行のコメント「DOMが読み込まれた後に初期化を行う」を初期化の処理のコメントとして広げてよい。`test/` はテストのファイルの先頭に範囲を書き、収まらなければ、その範囲のテストの前のコメントに書く）。責務定義を書き直すときも、今のコードがしている範囲を超えない。
+*   今の形だけを書く。経緯（Phaseの番号、足した・変えた・変えていない・以前は・従来の・旧来の・今までの・〜だったときのまま、旧称、予定、仮の、DIR・REQ・RES への参照）と、開発資料の章・節への参照（「2章」「3章13.」「32.」「`_doc/arch/…`」「`01_index_html.md` の…」など）は書かない。今の動きを述べる文（「位置は 0 のまま」など）は経緯に当たらない。表の行の原文に Phase の番号や「決定」「（許容）」「選んだ」があっても、今の事実と理由の形で書く（`02-053`「Phase 08-02a」、`17-014`「（決定）」、`A3-4611`「選んだ」など）。
+*   `js/main.js` の節の番号（「`// 7.18.`」など）は、ほかのファイルのコメントに書かない（`72-033` など）。呼び出し元は関数・コールバックの名前で書く。
+*   確かめていないこと（検証の状態・実測していない数値の見積もり・「〜を確認する」の指示）は、確かめた事実のように書かない（`01-146` の「コンソールのエラーを確認する」など）。見積もりを書くときは「見積もり」と明記し、何から求めたかを書く。
+*   「〜は無い」（持たない機能）の行は、「〜を持たない」「〜はしない」「〜は無い」の今の形で書く（「作らない」「予定は無い」「未実装」のように予定の言い方にしない。`13-002`「未実装」、`01-508`「仮のもの」）。
+*   `test/` の先頭に書く行は、そのテストのファイルが何を確かめるか（範囲）を書く。テストの中身（ケースの数・名前）を写さない。
+*   既存の書きぶり（日本語、`@param`・`@returns` の形、クラスの JSDoc の「■」の節）に合わせる。理由が要る決まりは理由も書く。
+
+### 要件3: 今回のファイルの既存のコメントの経緯を直す
+計画の最初に次の検索をし、コメントの行を目で確かめた（コミット `ed6a237` 時点の行番号。テストの名前＝`describe`・`it`・`test` に渡す文字列とテストのデータの文字列は除いた）。
+`git grep -n -E "従来|旧来|Phase ?[0-9]|以前は|旧称|PROJECT_ARCHITECTURE|_doc/arch|[0-9]章|\b(REQ|RES|DIR)\b|開発資料" -- js/palette js/wiring js/main.js index.html sprite-check.html js/check test`
+`git grep -n -E "で足した|で広げた|を足した|に足した|広げた|まだ|予定|後で|今後|将来|これまで|かつて|元は|移した|移設|分離した|切り出した|新設|廃止|変更前|変えていない|互換|以前|ようになった|なくなった|サブフェイズ|フェイズ|今まで|もともと|足した|追加した|変えた|変更した|当面|暫定|いずれ|旧|置き換えた|これから|本作業|本Phase|今回|外した|入れ直|ていた|変えないため" -- 〈同じ範囲〉`
+`git grep -n -E "名前は|だったとき|当時|現状|未実装|仮の" -- 〈同じ範囲〉`
+`git grep -n -E "今どおり|今と同じ" -- 〈同じ範囲〉`（「今までどおり」と同じく前の形と比べる言い方。「今と同じ」の一致はテストの名前の文字列だけ）
+各行は、そのファイルを扱うタスクで直す（今の形を述べる文に書き直すか、要らなければ消す）。
+
+| ファイル:行（計画時点） | 語句 | 扱うタスク |
+| ---- | ---- | ---- |
+| `index.html:20` | `--item-list-width` の行末の CSS のコメント「（名前は図形の一覧の幅だったときのまま。唯一の定義箇所）」→ 名前と指すものが違うことを今の形で（例：「名前は item-list だが、指すのは右のパネルの列の幅」）。行末のコメントなのでコード部分を変えないことを目で確かめる | タスク1 |
+| `index.html:456` | `.toolbar` の CSS のコメント「中身の入れ替えは後のサブフェイズ」→ 消す（中身の入れ替えが無いことは `A1-956`（タスク5）が担う。ここで書くなら同じ事実を2か所にしない） | タスク1 |
+| `index.html:488` | メニューバーの CSS のコメント「色・大きさは今の画面に合わせた仮のもの」（「仮の」は予定の含みがある言い方。今の決め方＝`.tool-btn` に合わせていること（次の行489に既にある）で足りれば「仮のもの」を消す） | タスク1 |
+| `js/main.js:88` | 「（名前は旧来のfloatWindowsのまま）」→「名前は floatWindows だが、指すのは左のツールバー・右のパネルの列・`?dev` の確認用ウィンドウ」の形（`js/core/DisplayState.js` の今の書き方に合わせる） | タスク2 |
+| `js/main.js:429` | `selectModeTool` の JSDoc「（今どおり捨てる）」：比べる言い方なので直す。貼り付け・全選択・キャンバスの切り替え等の `applyMode` の経路では、`InputTracker.setMode` が進行中の操作を打ち切り（`#abortOngoingOperation`）作成途中の線を捨てる（`ensureSelectMode` の JSDoc の「作成途中の図形の破棄」）ことをコードで確かめ、「（作成途中の線は `applyMode` の切り替えで捨てる）」の形に | タスク2 |
+| `js/main.js:489` | 「処理本体はedit/の新設クラスが持ち」→「処理本体は `edit/ClipboardController` が持ち」の形 | タスク2 |
+| `js/main.js:538` | 「保存の可否・保留は今までどおりCanvasLibraryが判断する」→「…は CanvasLibrary が判断する」 | タスク2 |
+| `js/main.js:630` | 「inputTracker.isDragging()を見ない理由は開発資料（PROJECT_ARCHITECTURE.md 3章13.）に記載」→ 理由（閾値以前を含むドラッグの間に真になり、拒むと太さの欄に打ち込んだ値が失われる）を短く書くか、`ShapeStyleEditor` のクラスの JSDoc を指す形 | タスク2 |
+| `js/main.js:1090` | 「（名前は旧来のfloatWindowsのまま。…」→ 88行と同じ形 | タスク2 |
+| `js/wiring/DisplayWiring.js:91`・`:174` | 「名前は旧来の(`)floatWindows(`)のまま」→ 88行と同じ形 | タスク6 |
+| `js/palette/OptionBarCornerGroup.js:41`・`js/palette/OptionBarSplitGroup.js:31` | クラスの JSDoc「`Ctrl`なしのショートカットを今どおりにするため」：比べる言い方なので直す。`core/FocusKeyYieldRules` が `aria-pressed` の無いボタンにフォーカスがあっても `Ctrl` なしのショートカットを止めないことを確かめ、「`Ctrl`なしのショートカットを働かせるため」の形に（2か所とも同じ言い方にそろえる） | タスク7 |
+| `js/wiring/ItemListRowDrag.js:186` | `#handleEnd`（離したとき）の JSDoc「（続くclickは今までどおり）」：比べる言い方なので、コードで確かめて「続く click はそのまま届く（抑止しない）」の形に直す（始まっていなければ `suppressClick` が働かないことを確かめる） | タスク3 |
+| `test/core/VectorModel.updateVertices.test.js:2` | 先頭「updateVertexの従来の振る舞い」→「updateVertex（1頂点の更新・通知1回）の振る舞い」の形（テストの中身で確かめる） | タスク9 |
+| `test/edit/CanvasFileOperations.elements.test.js:2` | 先頭「（Phase 11-06aから本作業までの間に書き出したJS・ほかが作ったJS）」→「`source` を持たない書き出しのJS・ほかが作ったJS」の形 | タスク9 |
+| `test/edit/CompoundPath.flow.test.js:2` | 先頭「複合パス（Phase 12-04）の」→ Phase の番号を消す | タスク9 |
+| `test/shapes/PathJoinRules.test.js:84`・`:99` | 「今の曲線はPhase 09-03a、弧はPhase 09-03bから結合できる線」→ 消すか「今の曲線・弧も結合できる線」の形 | タスク9 |
+| `test/shapes/PathJoinRules.test.js:1795` | 「（Phase 09-02a）」→ 消す | タスク9 |
+| `test/io/CodeExporter.assembly.test.js:17` | 「（開発資料2章の例と同じ形）」→ 今の中身を述べる文に（固定のテキストが何をするか）。あわせて同じファイルの2行目「（P7のキャラ合成の形）」が計画・マイルストーンへの参照かを確かめ、参照なら今の中身の言い方に直す | タスク9 |
+| `test/io/DocumentSerializer.roundtrip.test.js:17` | 「（開発資料4章 shapes/）」→ 今の中身（種別ごとの頂点数の出どころ）を述べる文に | タスク9 |
+| `test/check/SpriteCheckInspector.test.js:25` | 「今までのJS（source入り）の形」（比べる言い方）→「`source` 入りの JS の形」など今の形に（`source` 入りが今の書き出しの形かを `js/io/` の書き出しで確かめる） | タスク9 |
+
+*   直さないもの（経緯に当たらないと判断した一致）：`js/main.js:1197〜1200`（「現状でも描画はされるが」「将来その通知を…」。変えてはいけない理由の注意で、REQ の指定で直さない）、`index.html:645`「外すと隠す前の状態（開いていたウィンドウだけが元の位置・重なりで）に戻る」（今の動き）、`ItemListPanel.js:470`・`:491`「今までの分は消す」「今までの表示は消す」（直前の表示を指す今の動き）、`main.js:493`・`:527`「後で宣言される」（宣言の順の説明）、「いずれか」「仮の値（テストの偽物）」「名前は`textContent`…」などの一般の語。テストの名前（`describe`・`it`・`test` の文字列）の「従来」「Phase …」「今と同じ」（`test/core/PointHitRules.compound.test.js:106` など）は REQ の決定で直さない。
+*   今回の範囲の外で見つかった経緯（変えない。5章に挙げる）：`test/edit/CanvasFileOperations.items.test.js:55`・`test/edit/CanvasFileOperations.test.js:319`・`test/io/FileContentReader.elements.test.js:3`・`:64`・`test/io/FileContentReader.test.js:73`・`test/io/SpriteSerializer.items.test.js:28`（「今までのJS」）、`test/io/SpriteSerializer.items.test.js:93`（「本作業の前の値」）。
+
+### 要件4: コメントだけを変える（各タスクの「作業内容」の(b)）
+*   差分はコメント（`/** … */`・`/* … */`・`//`・`<!-- … -->`）の行と、コメントだけの空行に限る。コード・名前・空白・ファイルの分け方・テストのコードと名前・HTML の要素と属性・CSS の値は変えない。
+*   `.js` の確かめ方（Git Bash。リポジトリのルートで。出力が空なら合格）：
+    ```
+    git diff -U0 -- 〈そのタスクの .js〉 | grep -E '^[+-]' | grep -v -E '^(\+\+\+|---) ' | sed -E 's/^[+-][[:space:]]*//' | grep -v -E '^(\*|/\*|//)' | grep -v -E '^$'
+    ```
+    行末のコメントを書き換えた行（コードの後ろに `//` がある行）はこのコマンドで弾かれるので、その行は個別に目で見てコード部分が同じことを確かめ、詳細作業内容に挙げる。空行は `git diff -U0 -- 〈ファイル〉 | grep -n -E '^[+-][[:space:]]*$'` で出し、出た行があれば `git diff -- 〈ファイル〉` の前後の行で、その空行がコメントの中か、隣接するコメントだけの空行であることを確かめる（コードの行どうしの間の空行を足した・消した差分は不合格）。
+*   `index.html`・`sprite-check.html` の確かめ方：CSS のコメントの途中の行・複数行の HTML のコメントの途中の行は `*` で始まらないので、上のコマンドではなく、コメントを除いた中身の比較で確かめる。スクラッチの場所（リポジトリの外）に次の node のスクリプトを置き、`node 〈スクリプト〉 HEAD index.html sprite-check.html` を実行して、触れたファイルが `OK` であること（`<!-- -->` と `/* */` を除き、行末の空白と空行を除いた残りが基準のコミットと同じ）：
+    ```js
+    const fs = require('fs');
+    const { execSync } = require('child_process');
+    const strip = (s) => s.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '')
+        .split(/\r?\n/).map((l) => l.replace(/\s+$/, '')).filter((l) => l.trim() !== '').join('\n');
+    const [base, ...files] = process.argv.slice(2);
+    for (const f of files) {
+        const before = execSync(`git show ${base}:${f}`, { encoding: 'utf8', maxBuffer: 1 << 26 });
+        const after = fs.readFileSync(f, 'utf8');
+        console.log(`${f}: ${strip(before) === strip(after) ? 'OK' : 'NG'}`);
+    }
+    ```
+    このスクリプトは空行を除いて比べるので、空行の `+`・`-` の行は `.js` と同じく別に目で確かめる。`index.html` の差分の `+` の行に、コメントの外に出たタグ・CSS の宣言が無いことも目で確かめる。
+*   あわせて `git diff --name-only` で、変わったファイルがそのタスクまでの対象ファイルと本RESだけであることを確かめる。`node --test` が全件合格する。
+
+### 要件5: 書いた先の記録（各タスクの「作業内容」の(c)）
+*   各タスクの「4. 詳細作業内容」に、扱った表の行ごとに次の形で**1行ずつ**、漏れなく書く（最後の突き合わせタスクがこの形をスクリプトで数える。番号はバッククォートで囲み、直後に ` → ` を置く。1行に番号を2つ以上「→」付きで並べない。ほかの箇所では「`番号` →」の形を使わない）：
+    *   `` `13-605` → `js/palette/ItemListPanel.js` `startNameEdit` ``
+    *   `` `53-093` → `js/wiring/ItemListWiring.js` 先頭 ``
+    *   `` `01-165` → `index.html` `#tool-select` の直前の HTML のコメント ``
+    *   `` `01-001` → `index.html` 先頭の HTML のコメント ``
+    *   `` `A3-4591` → 書かなかった（理由：`13-605` と同じ事実。`13-605` に書いた（`js/palette/ItemListPanel.js` `startNameEdit`）） ``
+    *   `` `番号` → 書かなかった（理由：すでに書いてあった（`ファイル` `関数`）） `` ／ `` → 書かなかった（理由：担うのは `js/core/…`。5章へ） `` ／ `` → 書かなかった（理由：コードで確かめられなかった。確かめた範囲：…） ``
+    *   表の移し先と違う所へ書いたときは `` `番号` → `実際に書いた先`（表の移し先：`…`） ``
+    *   1つの表の行を複数の書き先・理由に分けたとき（`01-139`・`A1-043`・`A1-853`・`A1-920`・`A3-2181`・`A1-921`・`17-042`・`A1-813` などが当たる見当）も、その番号の行は1行だけにし、その1行の中に全部の書き先・理由を「；」で区切って並べる。同じ番号を2行に分けて書かない。1行の中で、ほかの番号の直後に ` → ` を置かない。例：
+        *   `` `01-139` → 基準点・角度：`js/palette/OptionBarTransformGroup.js` `OptionBarTransformGroup`；比率の鍵・幅・高さ：`js/palette/OptionBarSizeGroup.js` `OptionBarSizeGroup` ``
+*   要件3で直した経緯の行は、別に「経緯：`ファイル` `関数（または要素）`「直す前の語句」→ 直した／消した」の形で書く。
+
+### 要件6: テストプレイ（発注者が行う）
+*   エディタ（`index.html`）を開き、次がこれまでどおりできる（コメントだけの変更なので、ふるまいは何も変わらない）：左のツールバーで道具を切り替える、オプションバーの各まとまり（スタイル・位置・大きさ・変形・整列・角・分割・スナップ）を使う、メニューを開いて項目を選ぶ、右のパネルの列の見出しを折りたたむ・境目をドラッグする、図形の一覧で行を選ぶ・名前を変える・行をドラッグで並べ替える・目と鍵を切り替える、キャンバスの一覧で新規作成・切り替え・名前の変更をする、表示の切り替え（アウトライン・背景・グリッド・`Tab` でパネルを隠す・⛶ 全体表示）、ファイルを開く・インポートする・JSを出力する。
+*   スプライトの確認のページ（`sprite-check.html`）を開き、出力したJSを読み込んで表示できる。
+*   `?dev` を付けて開き、確認用ウィンドウが出る。
+
+### 関連フォルダと論理クラス
+*   **対象フォルダ**（どれもコメントだけを変える）:
+    *   `./js/palette/` - 自己完結UI部品（DOM操作と通知だけ。import を持たない）。15ファイルのうち、対象の行を持つのは `ItemListPanel`・`MenuBar`・`OptionBarStyleGroup`・`OptionBarCornerGroup`・`CanvasPalette`・`SidePanelColumn`・`UnitSnapGroup`・`OptionBarPositionGroup`・`OptionBarTransformGroup`・`OptionBarSplitGroup`・`ToolPalette`・`DevPanel`・`ViewToggleGroup`・`OptionBarSizeGroup`・`OptionBarAlignGroup`（(3) の `A1-900`）。
+    *   `./js/wiring/` - 配線（購読・DOMの取得・規則の結果の受け渡し）。6ファイルすべて（`ItemListWiring`・`ItemListRowDrag`・`MenuBarWiring`・`DisplayWiring`・`SidePanelWiring`・`ToolIconWiring`）。
+    *   `./js/check/` - 確認用ページ。対象の行を持つのは `SpriteCheckPage` だけ（`SpriteCheckCanvas`・`SpriteCheckInspector` は対象の行・経緯が無いので変えない）。
+    *   `./js/main.js`・`./index.html`・`./sprite-check.html`。
+    *   `./test/` - 対象の行の移し先10ファイルと、経緯の残る6ファイル（`test/core/VectorModel.updateVertices.test.js`・`test/edit/CanvasFileOperations.elements.test.js`・`test/edit/CompoundPath.flow.test.js`・`test/shapes/PathJoinRules.test.js`・`test/io/CodeExporter.assembly.test.js`・`test/io/DocumentSerializer.roundtrip.test.js`）。
+*   **関連する論理クラス**: 上の各ファイルのクラス・関数（`ItemListPanel`・`ItemListPanelOptions`・`MenuBar`・`OptionBar*Group`・`CanvasPalette`・`SidePanelColumn`・`UnitSnapGroup`・`ViewToggleGroup`・`ToolPalette`・`DevPanelActions`・`ItemListWiring`・`ItemListRowDrag`・`MenuBarWiring`・`DisplayWiring`・`SidePanelWiring`・`drawToolIcons`・`SpriteCheckPage`、`main.js` の `resizeAndRenderViews`・`syncLoadingCover`・`renderCurrentState`・`renderRulers`・`performUndo`・`performShapeAlign`・`performInvertSelection`・`syncOptionBarCornerGroup`・`syncOptionBarSizeGroup`・`?dev` の `onImport`）。読むだけ：`js/core/KeyboardShortcuts.js`（`SHORTCUT_BINDINGS`）・`js/core/MenuItemRules.js`（`MENU_DEFINITIONS`）・`js/core/FocusKeyYieldRules.js`・`js/core/HistoryManager.js`・`js/core/WindowManager.js`・`js/core/ShapeFactory.js`・`js/edit/ShapeExtentReader.js`・`js/io/SpriteSerializer.js` ほか。
+
+### 参照する責務
+*   各ファイルの責務は、そのファイルの先頭の責務定義（`head -4 〈ファイル〉`）を正とする。責務定義を書き直すときも、今のコードがしている範囲を超える責務を書かない。
+*   主な対象の責務（先頭の責務定義から抜粋。計画時点）：
+    *   `js/main.js`：各モジュールの初期化と連携（依存性の注入）。
+    *   `ItemListPanel`：右端の図形の一覧のパネルの行の表示（差分の反映）・複合パスのボタンの表示・スクロール・サムネイル用 `<canvas>` の提供。図形・`VectorModel`・状態の持ち主に関与しない（表示・ロックの規則は持たない）。
+    *   `MenuBar`：メニューバー（名前・プルダウン・項目・覆い）の DOM の生成と、開閉・項目の状態の表示、押下・ホバーの通知。開閉の判断と項目の処理はコールバックへ委譲。
+    *   `OptionBarStyleGroup`・`OptionBarPositionGroup`・`OptionBarSizeGroup`・`OptionBarTransformGroup`・`OptionBarAlignGroup`・`OptionBarCornerGroup`・`OptionBarSplitGroup`：オプションバーの各まとまり（`#option-*-group`）の表示と操作の通知（DOM操作専任。図形データ・選択状態・判定に関与しない）。`OptionBarCornerGroup` は区間の「直線に」「曲線に」のボタンと「角」のチェックボックスを持つ。
+    *   `CanvasPalette`：キャンバス一覧・名前の変更・削除・ファイルを選ぶ小窓の入口・保存状態とファイル操作の通知の表示の DOM 操作。操作の実行・行のロックの判定はコールバック・規則の関数へ委譲。
+    *   `SidePanelColumn`：右のパネルの列の DOM の取得・見出しと境目のイベントの通知・開閉と境目の可否のクラス・高さの書き込み・実測値の読み取り。パネルの中身・高さの規則・折りたたみの状態は知らない。
+    *   `ToolPalette`：左のツールバーのツールのボタンの click 購読と `.active` の排他制御。`UnitSnapGroup`・`ViewToggleGroup`：ステータスバーのスナップ・表示の切り替えのボタンの表示と通知。`DevPanel`：`?dev` の確認用ウィンドウの DOM 操作（コールバックの結果を表示）。
+    *   `ItemListWiring`：図形の一覧の配線（規則の結果を `model`・パネル・`itemStateEditor`・`compoundPathEditor` へ渡す橋渡し）。保存しない一時的な値だけを持つ。`ItemListRowDrag`：一覧の行のドラッグの進行（判定・計算は `ListDragRules`）。`MenuBarWiring`：メニューバーの配線と開閉の状態の保持（判定は `core/`、DOM は `palette/MenuBar`、処理は注入された関数）。`DisplayWiring`：ステータスバー・表示の切り替え・スナップ・左右のパネルの表示・全体表示の配線。`SidePanelWiring`：右のパネルの列の配線（一時的な状態を持ち、保存・履歴に入れない）。`ToolIconWiring`：「選択」「頂点の選択」のボタンへスプライトJSを描いた `<canvas>` を入れる配線。
+    *   `SpriteCheckPage`：確認用ページの起動と、ファイルの選択から表示までの流れと、表示中のスプライトの保持。選んだJSはこのページで実行される。
+    *   `index.html`・`sprite-check.html`：先頭の責務定義は無い（今回、先頭の HTML のコメントを新しく置く）。`index.html` の CSS のコメントには「画面の領域の寸法の唯一の定義箇所」などの約束が既にある。
+*   開発資料（`PROJECT_ARCHITECTURE.md`）は冒頭の「記載基準」（1〜17行）と、表の行が指す行だけを読む。`_doc/arch/` も表の行が指す行だけを読む。
+
+### 開発資料（`PROJECT_ARCHITECTURE.md`）の更新予定
+*   特になし（今回は資料・`_doc/arch/`・行き先の表を変えない。資料の書き直しは後のサブフェイズで行う）。
+
+## 3. タスクリスト
+各実装タスクの作業内容は、共通して次の(a)〜(e)を含む（手順の詳細は2章）。
+(a) 扱う表の行ごとに、元の資料の該当する行を読み、移し先のコメントと対象の処理（中身と呼び出し元・使い手）を読んで、書く事実をコードで確かめてから書く（要件1・2）。(b) 差分がコメントだけであることを2章のコマンド（`.js`）・スクリプト（`index.html`・`sprite-check.html`）で確かめ、`node --test` が全件合格することを確かめる（要件4）。(c) RESの詳細作業内容に、表の行ごとの書いた先を2章の形で漏れなく書く（要件5）。(d) コード修正完了後、JSDocコメントの記載漏れがないことを確認する（触れた関数・型の JSDoc に `@param`・`@returns` の欠けが無いこと）。(e) タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させ、タスクを [x] にする。
+各行の書式：`番号`（元の資料の行・表の移し先）。元の資料は2章 要件1の手順1のとおり。行番号は計画時点（コミット `ed6a237`）のもので、前のタスクで同じファイルに触れていれば、ずれるので関数名・文言で探す。
+
+*   [ ] タスク1: `index.html`（28行。(3) の `A1-892` を含む）
+    *   **対象ファイル** :
+        *   `./index.html` :（更新・コメントのみ。先頭の HTML のコメント（新設）、`<style>` の中の CSS のコメント（`:root`・`.toolbar`・`.toolbar-row`・`.toolbar, .status-bar`・`.ruler`・`.left-toolbar`・`.icon-btn canvas`・`.float-window`・`.side-panel-column`・`.item-row-thumbnail` など）、`<body>` の中の HTML のコメント（`#toolbar` の2行目・`#option-align-group`・`#tool-select`・`#side-panel-column`・`#canvas-list-panel`・`#canvas-open-file-input`／`#canvas-import-file-input` などの直前））
+    *   **作業内容** :
+        *   扱う表の行（28行）：
+            *   先頭・ファイル全体（`01_index_html.md`）：`01-001`（1・先頭）・`01-002`（1・先頭）・`01-003`（1・先頭）・`01-022`（2・先頭。`--canvas-area-top`・左端の2行。`:root` の CSS のコメントの方が合えばそこへ）・`01-047`（3・先頭。省略メニューは無い）・`01-066`（4・先頭。アイコンはボタンの中身の1か所だけ）・`01-095`（6・先頭。ステータスバーの右側へ足すとき）・`01-150`（12・先頭。左のツールバーに見出し・`×` は無い）・`01-508`（15・先頭。整列・分布のボタンの記号。表は `#option-align-group` の8ボタンの直前）・`01-521`（15・先頭。オプションバーの初期値を HTML に書かない理由。表は `<body>` のオプションバーの前）・`01-621`（23・先頭。表は `.item-row-thumbnail` の CSS の直前）・`01-687`（26・先頭。パネルを足す手順。表は `#side-panel-column` の直前）
+            *   要素・CSS の規則（`01_index_html.md`）：`01-073`（4・`.icon-btn canvas`）・`01-107`（8・`.float-window`・`body.float-windows-hidden .float-window`）・`01-165`（12・`#tool-select`）・`01-168`（13・`#canvas-list-panel`）・`01-175`（14・`#canvas-open-file-input`・`#canvas-import-file-input`）・`01-176`（14・同。`accept` から `.json` を外さない理由）・`01-182`（2・`.ruler`）・`01-183`（3・`.toolbar, .status-bar`・`.ruler`）・`01-184`（12・`.left-toolbar`）
+            *   ほかの資料：`10-021`（`10_ShapeFactory.md` 8・表の移し先は `js/core/ShapeFactory.js` `SHAPE_REGISTRY`。今回のファイルの分が残るかを確かめる）・`13-051`（`13_palette.md` 17・`.toolbar-row`・`.toolbar-group` の CSS のコメント）・`13-053`（17・`.toolbar-row` の CSS のコメント）・`13-501`（74・`.toolbar` の CSS のコメント）・`13-508`（74・`.side-panel-column` の CSS のコメント）・`A1-043`（`PROJECT_ARCHITECTURE.md` 23・先頭）
+            *   (3)：`A1-892`（`PROJECT_ARCHITECTURE.md` 375「`Shift`+`H`・`Shift`」の「オプションバーの出し分けと折りたたみは無い」の部分・`#toolbar` の2行目でまとまりを並べている行の前の HTML のコメント）
+        *   同じ事実の組（2章）：`01-182`・`01-183`、`01-184`（→ `A3-6082`。タスク8で書く）、`A1-043`（後半）・`01-168`（→ `13-515`。タスク8で書く）、`01-687`（`A1-952`・`A3-6026` はタスク8で同じ事実として記録）、`13-051`・`13-053`・`13-501`、`01-066`（例外の `#tool-select`・`#tool-vertex` は `ToolIconWiring` が入れることもここに書き、`39-016`（タスク6）は重ねない）。
+        *   確かめること：`13-501`（ツールバーは削除・結合・取り消し/やり直し等の頻繁に使う操作を置く場所）と `A1-043`（それらのボタンは `index.html` に置かない）が今のツールバー（1行目＝メニューバー、2行目＝オプションバー）と合うか。合わなければ実コードの事実（それらはメニューの項目・キーで行い、ボタンは置かない など）を書き、5章に挙げる。`01-165` は `InputTracker` の初期モードと起動時の `applyMode(OperationMode.SELECT)` を `js/core/InputTracker.js`・`js/main.js` で確かめる。`01-175`・`01-176` は `js/io/DocumentFileIO.js` の拡張子の照合で確かめる（`.json` を読むことは `DocumentFileIO` に済み。`index.html` には `accept` を外さない理由だけ）。`01-107` は該当の CSS の宣言（`display` の有無）で確かめる。`01-003`（CSS のコメントの見積もりの数値は正本でない）は、計画時点934行の「ツールバーの各行の幅の見積もり」などを指す約束として先頭に書く（見積もりの数値自体を確かめた事実として書き足さない）。`01-508` は「仮のもの」と書かず、記号が文字で環境によって絵文字表示になり大きさがそろわないことがある、の今の形で書く。`01-687` の手順は、`#side-panel-column` の中の境目とパネルの並び、`SidePanelColumn`・`SidePanelWiring`・`core/SidePanelLayoutRules` が子の並びから読むことをコードで確かめて書く。`10-021` は `js/core/ShapeFactory.js` の計画時点55行で足りれば書かない。`13-508` は組にせず、`.side-panel-column` の CSS のコメントに置き方の方針（頻繁には使わない機能は右のパネルの列へパネルを足して置く）だけを書く（`13-501` と対の事実。足す手順は `01-687` の HTML のコメントに任せて写さない）。
+        *   直す経緯（要件3）：`index.html:20`（`--item-list-width` の行末のコメント）・`:456`（「中身の入れ替えは後のサブフェイズ」）・`:488`（「仮のもの」）。
+        *   上の(a)〜(e)を行う（(b) はスクリプトで `index.html` が `OK`）。
+
+*   [ ] タスク2: `js/main.js`（26行。(2) の `A3-5064`・(3) の `A1-944` を含む）
+    *   **対象ファイル** :
+        *   `./js/main.js` :（更新・コメントのみ。先頭の責務定義、`DOMContentLoaded` の直前のコメント、`resizeAndRenderViews`・`syncLoadingCover`・`renderCurrentState`・`renderRulers`・`performUndo`・`performShapeAlign`・`performInvertSelection`・`syncOptionBarCornerGroup`・`syncOptionBarSizeGroup` の JSDoc、`?dev` の `onImport` のコメント、`MenuBarWiring` に渡す `toggleCompound` のコマンドのコメント、経緯の残るコメント）
+    *   **作業内容** :
+        *   扱う表の行（26行）：
+            *   先頭（`02_main.md`）：`02-001`（1・先頭）・`02-002`（2・先頭）・`02-703`（88・先頭（持たないもの））・`02-704`（88・同）・`02-749`（92・同）。3行に収まらない分は `DOMContentLoaded` の直前のコメント（計画時点69行）に書く（表の移し先：先頭）。`02-703`（操作モードの判定は無い）は `applyMode`・`ensureSelectMode` などがある今の `main.js` で何を指すかを元の資料88行で確かめ、成り立つ形で書く（成り立たなければ5章へ）。`02-704`（`model.deleteShapes` を直接呼ばない）・`02-749`（取り消し・やり直し・削除・結合の押せる/押せないの同期関数は無い）は `Grep` で確かめる。
+            *   `resizeAndRenderViews`：`01-040`（`01_index_html.md` 2）・`02-797`（`02_main.md` 96）・`02-799`（96）・`A3-4611`（`PROJECT_ARCHITECTURE.md` 1034）・`A3-4614`（1034）
+            *   `syncLoadingCover`：`01-146`（`01_index_html.md` 11）・`A3-023`（549）・`A3-033`（549）
+            *   そのほかの関数：`02-691`（`02_main.md` 87・`performUndo`）・`A3-3297`（937・`performUndo`）・`24-022`（`24_CanvasCursorTracker.md` 6・`renderRulers`）・`A2-1027`（521・選択の反転の関数＝`performInvertSelection`）・`A3-034`（550・`renderCurrentState`。常時ループを持たないことが `js/core/CanvasManager.js` にすでにあれば重ねない）・`A3-3166`（907・`performShapeAlign`）・`A3-3510`（943・`syncOptionBarCornerGroup`）・`A3-4140`（1004・`syncOptionBarSizeGroup`）・`A3-4212`（1018・`syncOptionBarSizeGroup`）
+            *   前のサブフェイズで書いた行：`01-596`（`01_index_html.md` 21・表の移し先は `js/core/WindowManager.js` `WindowManager`）・`A3-588`（603・表の移し先は `js/core/HistoryManager.js` `HistoryManager`）。今回のファイルの分が残るかを確かめる（2章 要件1の手順6）。
+            *   (2)：`A3-5064`（`PROJECT_ARCHITECTURE.md` 1052・`?dev` の `onImport`。2章の確かめ方に従い、成り立たなければ書かない）
+            *   (3)：`A1-944`（375「図形を選んだ状態から1回の操作で複合」・`MenuBarWiring` に渡す `toggleCompound` のコマンドのコメント。2章の確かめ方）
+        *   同じ事実の組（2章）：`01-040`・`02-799`・`A3-4614`（タスク6の `A3-509`・`A3-2163` もここに書く）、`02-797`・`A3-4611`、`02-691`・`A3-3297`（`performRedo` の既存の注意と重ねない）。`A2-1027` はクリック・範囲選択・全選択が変えられる図形だけを対象にすることを、`js/core/SelectionRules.js`・`InputTracker` などの JSDoc にすでにあるか確かめ、あれば `performInvertSelection` には反転の分だけを書く。`A3-3166` は「重なり順と同じ」を書くなら `performShapeOrder` の今のコメントで確かめる。`A3-4140` の「`unitSnapSettings.onChange` と同じ形」は今の形（`transformInputSettings.onChange` に同期関数を登録する）で書く。
+        *   直す経緯（要件3）：`js/main.js:88`・`:429`（「今どおり捨てる」）・`:489`・`:538`・`:630`・`:1090`。`:1197〜1200` は直さない。
+        *   上の(a)〜(e)を行う。
+
+*   [ ] タスク3: 図形の一覧の配線（`ItemListWiring`・`ItemListRowDrag`）（23行）
+    *   **対象ファイル** :
+        *   `./js/wiring/ItemListWiring.js` :（更新・コメントのみ。先頭の責務定義、`ItemListWiring` のクラス・`constructor`・`#handleRowHover`・`#resolveCompoundButtonState`・`isCompoundToggleAvailable` の JSDoc）
+        *   `./js/wiring/ItemListRowDrag.js` :（更新・コメントのみ。先頭の責務定義、`ItemListRowDrag` のクラス・`press`・`cancel`・`#handleEnd` の JSDoc）
+    *   **作業内容** :
+        *   扱う表の行（23行）：
+            *   `ItemListWiring`（17行）：`49-033`（`49_ListSelectionRules.md` 6・クラス）・`53-049`（`53_ItemListWiring.md` 5・`#handleRowHover`）・`53-053`（7・`#resolveCompoundButtonState`）・`53-056`（7・同）・`53-064`（9・`isCompoundToggleAvailable`）・`53-069`（11・クラス）・`53-093`（16・先頭）・`53-098`（17・`constructor`）・`53-108`（17・`#handleRowHover`）・`A1-921`（375・クラス）・`A1-923`（375・クラス）・`A2-1072`（529・クラス）・`A3-2275`（813・クラス）・`A3-4547`（1028・クラス（コンストラクタの JSDoc））・`A3-4585`（1032・同）・`A3-4598`（1033・同）・`A3-4632`（1036・クラス）
+            *   `ItemListRowDrag`（6行）：`56-014`（`56_ItemListRowDrag.md` 7・`cancel`）・`56-025`（14・先頭）・`A3-4666`（1039・`press`）・`A3-4697`（1041・`cancel`）・`A3-4700`（1041・クラス）・`A3-5079`（1054・`press`）
+        *   同じ事実の組（2章）：`49-033`・`53-069`・`A1-921`（前半）・`A2-1072`、`53-053`・`53-056`、`53-098`・`A3-4598`（タスク4の `13-609`・`A3-1045` もここに書く）、`56-014`・`A3-4697`、`A3-4666`・`A3-5079`（タスク4の `53-104`・`56-022` の仕組みの分もここに書く）。`A1-921`（後半：一覧のスクロール位置の保存は無い）は保存先を持たないことをコードで確かめる。`53-093`・`56-025`（置き場所の理由）は先頭の3行に収め、収まらなければクラスの JSDoc に書く（`56-025` は `ItemListWiring` との分け方として今の形で書き、「切り出した」の経緯の言い方にしない）。`53-108` の「`queryExists` は `getShapes()`＝全部で引く」はコードで確かめる。`A3-4547`（`devicePixelRatio` の変化を含む `resize`）は、倍率がサムネイルのキーに入ることが `ThumbnailRules` の JSDoc にあるので重ねず、`window` の `resize` で描き直すことだけを書く。
+        *   直す経緯（要件3）：`js/wiring/ItemListRowDrag.js:186`（「続くclickは今までどおり」）。
+        *   上の(a)〜(e)を行う。
+
+*   [ ] タスク4: 図形の一覧のパネル（`ItemListPanel`）（27行。(3) の `A1-920` を含む）
+    *   **対象ファイル** :
+        *   `./js/palette/ItemListPanel.js` :（更新・コメントのみ。先頭の責務定義、`ItemListPanelOptions` の typedef（`onRowPress`・`onRowHover`）、`ItemListPanel` のクラス・`render`・`getSelectedRowIds`・`startNameEdit`・`cancelNameEdit`・`#finishNameEdit` の JSDoc）
+        *   `./js/wiring/ItemListWiring.js` :（更新・コメントのみ。`A1-920` のダブルクリックの分だけ。名前の編集の開始の処理で `canStartNameEdit` に `hasModifier` を渡す箇所のコメント）
+    *   **作業内容** :
+        *   扱う表の行（27行）：
+            *   `ItemListPanel`（26行）：`13-554`（`13_palette.md` 88・`getSelectedRowIds`）・`13-588`（91・クラス）・`13-590`（91・`render`）・`13-591`（91・`render`）・`13-593`（92・`ItemListPanelOptions`（`onRowPress`））・`13-601`（92・`ItemListPanelOptions`（`onRowHover`））・`13-604`（93・`startNameEdit`）・`13-605`（93・`startNameEdit`）・`13-609`（93・`startNameEdit`）・`13-611`（93・`cancelNameEdit`）・`13-613`（94・クラス）・`33-019`（`33_FocusKeyYieldRules.md` 7・`startNameEdit`）・`53-096`（`53_ItemListWiring.md` 17・`render`）・`53-104`（17・`ItemListPanelOptions` の `onRowPress`）・`56-022`（`56_ItemListRowDrag.md` 12・同）・`A1-919`（375・先頭）・`A1-1105`（379・先頭）・`A3-1045`（658・クラス「名前の編集」）・`A3-4548`（1028・`render`）・`A3-4570`（1030・クラス）・`A3-4580`（1032・クラス）・`A3-4591`（1033・`startNameEdit`）・`A3-4600`（1033・`render`）・`A3-4637`（1037・クラス）・`A3-4705`（1041・クラス）・`A3-4709`（1033・`#finishNameEdit`）
+            *   (3)：`A1-920`（375「名前の編集から`Tab`で次の行の名」・欄の作り方は `startNameEdit`、ダブルクリックの分は `ItemListWiring` の名前の編集の開始の処理。2章の確かめ方）
+        *   同じ事実の組（2章）：`13-588`・`A1-1105`・`A3-4705`、`13-591`・`53-096`・`A3-4548`、`13-601`・`A3-4580`、`13-605`・`A3-4591`、`13-604`・`A1-920`（`maxlength` の分）、`13-609`・`A3-1045`（→ `53-098`。タスク3で書いた）、`53-104`・`56-022`（仕組みは → `A3-4666`。タスク3で書いた。パネル側の事実だけを足す）。`13-611`（キャンバスの切り替えで呼ぶ理由）は呼び出し側の `js/wiring/ItemListWiring.js` の計画時点173行のコメント「キャンバスを切り替えてもidが同じ図形があり得るため、編集中の名前は捨てる」にすでにあるので、`cancelNameEdit` には重ねない見当（足りない分だけ）。`A1-919`・`A1-1105`（表の移し先は先頭）は、先頭の3行に収まらなければクラスの JSDoc に書く。`A1-919` の「無い」機能（一覧の幅の変更・検索・絞り込み・行を右クリックしたメニュー・すべて折りたたむ/開くボタン）は `index.html`・`js/` の `Grep` で確かめる。`33-019`（`Esc` の伝播を止める理由）は `startNameEdit` の `keydown` の処理で確かめる。
+        *   上の(a)〜(e)を行う（`ItemListWiring.js` も(b)の確かめに含める）。
+
+*   [ ] タスク5: メニューバー（`MenuBar`・`MenuBarWiring`）（20行。(2) の `A3-6153` を含む）
+    *   **対象ファイル** :
+        *   `./js/palette/MenuBar.js` :（更新・コメントのみ。先頭の責務定義、`MenuBar` のクラスの JSDoc（■構成・■操作・■表示））
+        *   `./js/wiring/MenuBarWiring.js` :（更新・コメントのみ。先頭の責務定義、`MenuBarWiring` のクラス・`constructor` の JSDoc）
+    *   **作業内容** :
+        *   扱う表の行（20行）：
+            *   `MenuBar`（13行）：`13-532`（`13_palette.md` 80・クラス）・`13-537`（83・クラス「操作」）・`13-539`（83・クラス「構成」）・`13-541`（84・クラス）・`A1-956`（375・先頭）・`A1-959`（375・クラス）・`A1-962`（375・クラス）・`A3-170`（565・クラス（覆いの `mousedown`））・`A3-6133`（1106・クラス■操作）・`A3-6137`（1107・クラス■操作）・`A3-6167`（1113・クラス■操作）・`A3-6169`（1113・クラス■表示）・(2) `A3-6153`（`PROJECT_ARCHITECTURE.md` 1112・クラス。`A1-958` の✓の分を含む）
+            *   `MenuBarWiring`（7行）：`75-028`（`75_MenuBarWiring.md` 3・クラス■状態）・`75-009`（5・`constructor`）・`75-019`（11・クラス）・`75-020`（12・先頭）・`A1-1188`（383・先頭）・`A3-015`（543・クラス■項目の状態）・`A3-2025`（761・クラス）
+        *   同じ事実の組（2章）：`13-537`・`A3-6133`、`A1-959`・`A3-6137`、`A1-962`・`A3-6169`、`13-532`・`13-541`（重ならない分）、`A3-015`・`A3-2025`、`75-020`・`A1-1188`（別の事実。先頭に収まらなければクラスの JSDoc）。`A1-956`（上端の2行の中身の入れ替えは無い）は、タスク1で `index.html:456` の「中身の入れ替えは後のサブフェイズ」を消したことを前提に、`MenuBar` の先頭（3行）かクラスの JSDoc に書く（`MenuBar` が担わない部分＝オプションバーの行の分が残るなら、今回のファイルの中のより適切な所を選び、書いた先を記録する）。`A3-6169` の「4つのメニューは左端にあり、項目は最大12行」は `MENU_DEFINITIONS` の今の項目数で確かめ、変わり得る数は書かない判断も可。`A3-6153` は2章の確かめ方に従う。`A1-958` の✓の分は、`MenuBar` のクラスの JSDoc に仕組みだけ（✓は `itemStates` の `checked` に従って描くだけで、どの項目に付くかは `core/MenuItemRules` が決める）を書き、「複合パスの項目は✓を持たない」は `MenuBar` に書かない（項目ごとの✓の有無は `core/MenuItemRules` の `MENU_DEFINITIONS` の `checkable` が持つ事実なので）。その点は5章に挙げるだけにする（計画時点で挙げてある）。`75-020` の置き場所の理由は「`wiring/DisplayWiring`・`wiring/SidePanelWiring` と同じく」のような他ファイルとの比較を短くし、今の理由（購読・DOM の取得・規則の結果の受け渡しと開閉の状態の保持を持つ）を書く。
+        *   上の(a)〜(e)を行う。
+
+*   [ ] タスク6: 表示・右のパネルの列・ツールのアイコンの配線（`DisplayWiring`・`SidePanelWiring`・`ToolIconWiring`）（22行。(2) の `A3-5634`・`A3-6085` を含む）
+    *   **対象ファイル** :
+        *   `./js/wiring/DisplayWiring.js` :（更新・コメントのみ。`syncAll`・`#syncCursorReadout`・`#syncViewToggleGroup`・`#syncUnitSnapGroup`・`#syncFloatWindowVisibility`・`#fitViewToShapes` の JSDoc、計画時点91行のコメント）
+        *   `./js/wiring/SidePanelWiring.js` :（更新・コメントのみ。先頭の責務定義、`SidePanelWiring` のクラス・`constructor`・`#handleSplitterPress` の JSDoc）
+        *   `./js/wiring/ToolIconWiring.js` :（更新・コメントのみ。先頭の責務定義、`drawToolIcons` の JSDoc）
+    *   **作業内容** :
+        *   扱う表の行（22行）：
+            *   `DisplayWiring`（10行）：`01-082`（`01_index_html.md` 5・`#syncViewToggleGroup`）・`01-089`（6・`#syncUnitSnapGroup`）・`02-780`（`02_main.md` 94・`syncAll`）・`25-010`（`25_ViewFitRules.md` 6・`#fitViewToShapes`）・`A3-509`（567・`#syncFloatWindowVisibility`）・`A3-2159`（784・同）・`A3-2163`（784・同）・`A3-2171`（785・`#fitViewToShapes`）・`A3-2593`（836・`#syncCursorReadout`）・(2) `A3-5634`（`PROJECT_ARCHITECTURE.md` 1085・`#fitViewToShapes`。2章の確かめ方）
+            *   `SidePanelWiring`（6行）：`02-806`（`02_main.md` 97・クラス）・`72-013`（`72_SidePanelWiring.md` 7・`#handleSplitterPress`）・`72-031`（13・先頭）・`72-033`（14・`constructor`）・`72-035`（14・`#handleSplitterPress`）・(2) `A3-6085`（`PROJECT_ARCHITECTURE.md` 1098・クラス。2章の確かめ方）
+            *   `ToolIconWiring`（6行）：`02-053`（`02_main.md` 18・`drawToolIcons`）・`39-015`（`39_ToolIconWiring.md` 7・`drawToolIcons`）・`39-016`（8・`drawToolIcons`）・`A1-853`（375・`drawToolIcons`）・`A2-637`（461・先頭）・`A3-2722`（859・`drawToolIcons`）
+        *   同じ事実の組（2章）：`01-082`・`01-089`・`02-780`（理由は `syncAll` に1回）、`A3-509`・`A3-2163`（→ `01-040`。タスク2で書いた）、`25-010`・`A3-2171`・`A3-5634`（別の事実）、`39-015`・`A1-853`（後半）、`39-016`・`A1-853`（前半）（→ `index.html` の `01-066` に例外まで書いてあれば、`drawToolIcons` には自分の働きのうち無い分だけ）。`02-780` の「🧲 の文字と `title` は `index.html` にある」は `index.html` で確かめる。`72-033` は `main.js` の節の番号を書かず「`main.js` での生成時（`canvasLibrary.start()` の前）」の形で書き、知らせの欄が `index.html` で `hidden` であることを確かめる。`02-806` は `Tab` の隠す/出すが `visibility: hidden` で `relayout()` を呼ばないことを `index.html` の CSS と `main.js`・`DisplayWiring` の購読で確かめる。`02-053` は「Phase 08-02a」を書かない。`A3-2722` の「Photoshop と同じ色の約束」は約束の中身（黒い矢印＝選択、白い矢印＝頂点の選択）を書き、スプライトの色を `asset/sprite/select-arrow.js`・`vertex-arrow.js` で確かめる（読むだけ）。`A2-637` は先頭の3行に収まらなければ `drawToolIcons` に書く。
+        *   直す経緯（要件3）：`js/wiring/DisplayWiring.js:91`・`:174`。
+        *   上の(a)〜(e)を行う。
+
+*   [ ] タスク7: オプションバーのまとまり（`OptionBarStyleGroup`・`OptionBarCornerGroup`・`OptionBarPositionGroup`・`OptionBarTransformGroup`・`OptionBarSizeGroup`・`OptionBarSplitGroup`・`OptionBarAlignGroup`）（28行。(3) の `A1-856`・`A1-868`・`A1-877`・`A1-878`・`A3-1209`・`A1-900` を含む）
+    *   **対象ファイル** :
+        *   `./js/palette/OptionBarStyleGroup.js` :（更新・コメントのみ。先頭の責務定義、`OptionBarStyleGroup` のクラス・`render`・`#renderColor` の JSDoc）
+        *   `./js/palette/OptionBarCornerGroup.js` :（更新・コメントのみ。先頭の責務定義、`OptionBarCornerGroup` のクラスの JSDoc）
+        *   `./js/palette/OptionBarPositionGroup.js` :（更新・コメントのみ。`OptionBarPositionGroup` のクラスの JSDoc）
+        *   `./js/palette/OptionBarTransformGroup.js` :（更新・コメントのみ。`OptionBarTransformGroup` のクラスの JSDoc）
+        *   `./js/palette/OptionBarSizeGroup.js` :（更新・コメントのみ。`OptionBarSizeGroup` のクラスの JSDoc）
+        *   `./js/palette/OptionBarSplitGroup.js` :（更新・コメントのみ。`OptionBarSplitGroup` のクラスの JSDoc）
+        *   `./js/palette/OptionBarAlignGroup.js` :（更新・コメントのみ。主なクラスの JSDoc）
+    *   **作業内容** :
+        *   扱う表の行（28行）：
+            *   `OptionBarStyleGroup`（8行）：`01-181`（`01_index_html.md` 4・クラス）・`13-002`（`13_palette.md` 1・クラス）・`13-044`（15・クラス）・`13-045`（15・`#renderColor`）・`13-049`（15・クラス）・`A1-818`（375・先頭）・`A1-820`（375・先頭）・`A3-1655`（749・`render`）
+            *   `OptionBarCornerGroup`（9行）：`01-533`（`01_index_html.md` 15・クラス「■まとまりの構成」）・`13-116`（`13_palette.md` 59・クラス）・`13-121`（61・クラス）・`A3-1682`（752・先頭）・`A3-3539`（951・クラス）・`A3-3595`（965・クラス）・(3) `A1-856`（375「区間の切り替えのハイライト表示、区間」・クラス）・(3) `A1-868`（375「角の点をキャンバス上で見分ける表示・」・クラス）・(3) `A1-877`（375「曲線の方向のハンドル（曲がり方を持つ」・クラス）
+            *   `OptionBarPositionGroup`（3行）：`A3-3096`（886・クラス）・`A3-3102`（889・クラス）・`A3-3121`（893・クラス）
+            *   `OptionBarTransformGroup`・`OptionBarSizeGroup`（3行）：`01-139`（`01_index_html.md` 10・基準点・角度は `OptionBarTransformGroup`、比率の鍵・幅・高さは `OptionBarSizeGroup`）・`13-099`（`13_palette.md` 48・`OptionBarTransformGroup`）・`13-089`（41・`OptionBarSizeGroup`）
+            *   `OptionBarSplitGroup`（4行）：`13-132`（`13_palette.md` 68・クラス）・`13-136`（70・クラス）・(3) `A1-878`（375「パスを開く／閉じる専用のボタン・キー」・クラス）・(3) `A3-1209`（699「閉じたパスを開く」・クラス）
+            *   `OptionBarAlignGroup`（1行）：(3) `A1-900`（375「左のツールバー等への微調整のボタンの」・主なクラス）
+        *   同じ事実の組（2章）：`13-002`・`A1-818`、`13-049`・`A1-820`（表の移し先は先頭。3行に収まらなければクラスの JSDoc）、`13-044`・`A3-1655`、`13-121`・`A3-3595`、`13-116`・`A3-1682`（重なる理由は1回）・`13-132`（`OptionBarSplitGroup` 側の「角のまとまりの責務に入れない」理由。`13-116`・`A3-1682` と同じ理由なら一方に書き、他方は参照か同じ事実の記録）、`A1-878`・`A3-1209`（1か所）・`13-136`。`01-181`・`13-089`・`01-139` の `aria-pressed`・`Space`・キーの事実は `FocusKeyYieldRules`・`SHORTCUT_BINDINGS` で確かめ、規則の中身を写さない。`13-121`・`A3-3595` の「既存のボタンと同じふるまい」は、比べる相手（ほかのまとまりのボタンの `Enter`）を今の形で書く（「既存の」は今あるボタンを指すので経緯に当たらないが、「23. のチェックボックス」のような資料の節の番号は書かない）。`A3-3539`（許容）は今の動きとして書く。`A3-3096` の `step="any"` は `index.html` で確かめる。`A3-3102` はブラウザの欄の取り消しになることを、`KeyboardShortcuts` が文字の入力欄の `Ctrl`+`Z` を譲ること（`isTextInputElement` など）で確かめる。(3) の4行の確かめ方は2章。
+        *   直す経緯（要件3）：`js/palette/OptionBarCornerGroup.js:41`・`js/palette/OptionBarSplitGroup.js:31`（「`Ctrl`なしのショートカットを今どおりにするため」）。
+        *   上の(a)〜(e)を行う。
+
+*   [ ] タスク8: そのほかのUI部品（`CanvasPalette`・`SidePanelColumn`・`UnitSnapGroup`・`ViewToggleGroup`・`ToolPalette`・`DevPanel`）（19行。(2) の `A3-6082` を含む）
+    *   **対象ファイル** :
+        *   `./js/palette/CanvasPalette.js` :（更新・コメントのみ。先頭の責務定義、`CanvasPalette` のクラスの JSDoc）
+        *   `./js/palette/SidePanelColumn.js` :（更新・コメントのみ。先頭の責務定義、`SidePanelColumn` のクラスの JSDoc）
+        *   `./js/palette/UnitSnapGroup.js` :（更新・コメントのみ。`UnitSnapGroup` のクラスの JSDoc）
+        *   `./js/palette/ViewToggleGroup.js` :（更新・コメントのみ。`ViewToggleGroup` のクラスの JSDoc）
+        *   `./js/palette/ToolPalette.js` :（更新・コメントのみ。`ToolPalette` のクラスの JSDoc）
+        *   `./js/palette/DevPanel.js` :（更新・コメントのみ。`DevPanelActions` の typedef）
+    *   **作業内容** :
+        *   扱う表の行（19行）：
+            *   `CanvasPalette`（5行）：`01-173`（`01_index_html.md` 14・クラス）・`13-515`（`13_palette.md` 75・先頭）・`13-523`（77・クラス）・`13-524`（77・クラス）・`A1-1113`（379・先頭）
+            *   `SidePanelColumn`（5行）：`01-674`（`01_index_html.md` 26・クラス「■構成」）・`13-630`（`13_palette.md` 103・クラス）・`A1-952`（375・先頭）・`A3-6026`（1092・クラス）・`A3-6028`（1092・クラス■構成）
+            *   `UnitSnapGroup`（4行）：`01-132`（`01_index_html.md` 10・クラス）・`13-067`（`13_palette.md` 27・クラス）・`A3-2585`（835・クラス）・`A3-2774`（835・クラス）
+            *   `ViewToggleGroup`（1行）：`13-058`（`13_palette.md` 21・クラス）
+            *   `ToolPalette`（3行）：`A1-953`（375・クラス）・`A3-2181`（787・クラス）・(2) `A3-6082`（`PROJECT_ARCHITECTURE.md` 1097・クラス。2章の確かめ方）
+            *   `DevPanel`（1行）：`13-038`（`13_palette.md` 10・`DevPanelActions`）
+        *   同じ事実の組（2章）：`13-515`・`A1-1113`（タスク1の `A1-043`（後半）・`01-168` もここに書く）、`01-674`・`A3-6028`・`A3-2181`（後半）、`A1-952`・`A3-6026`（→ `01-687`。タスク1で書いた）、`13-067`・`A3-2585`、`A3-6082`（タスク1の `01-184` もここに書く）。`13-515`・`A1-1113` の「作業ファイルの出力は無い」は `js/edit/CanvasFileOperations.js` にすでにあれば重ねない。`13-524` の「一覧の初期の高さ＝5行と最小の高さ＝1行は `index.html` の CSS の変数」は `index.html` の変数で確かめ、数を CSS と2か所に書かない（変数名を指す）。`13-523` は読み込みの判定が `CanvasFileOperations`、空の名前などの受理判定が `CanvasLibrary` にあることを確かめ、`CanvasPaletteActions` の `onRename` の既存の記述と重ねない。`A3-2774`（押した直後でも `Ctrl` なしのショートカットは働く）は `FocusKeyYieldRules` の `isSpaceYieldedElement` などで確かめる。`13-038` は `DevPanel` が `onImport` の例外を捕捉しないと結果表示が更新されないことを `DevPanel` のボタンの処理で確かめ、`js/main.js` の計画時点1171行「本コールバックから例外を漏らさないこと（DevPanelは捕捉しない）」と重ねない（`DevPanelActions` には部品側の事実＝捕捉しない・漏れると結果表示が更新されない、を書く）。
+        *   上の(a)〜(e)を行う。
+
+*   [ ] タスク9: 確認用ページとテスト（`sprite-check.html`・`SpriteCheckPage`・`test/`）（20行と、`test/` の経緯）
+    *   **対象ファイル** :
+        *   `./sprite-check.html` :（更新・コメントのみ。先頭の HTML のコメント（新設））
+        *   `./js/check/SpriteCheckPage.js` :（更新・コメントのみ。先頭の責務定義、`SpriteCheckPage` のクラスの JSDoc）
+        *   `./test/core/KeyboardShortcuts.keydown.test.js`・`./test/edit/TransformInputRules.test.js`・`./test/io/DocumentFileIO.test.js`・`./test/io/CodeExporter.test.js`・`./test/check/SpriteCheckInspector.test.js`・`./test/shapes/Ellipse.test.js`・`./test/edit/ShapeAlignEditor.test.js`・`./test/io/DocumentSerializer.migration.test.js`・`./test/edit/ShapeStyleEditor.test.js` :（更新・コメントのみ。先頭のコメント。`SpriteCheckInspector.test.js` は25行のコメントも）
+        *   `./test/core/VectorModel.updateVertices.test.js`・`./test/edit/CanvasFileOperations.elements.test.js`・`./test/edit/CompoundPath.flow.test.js`・`./test/shapes/PathJoinRules.test.js`・`./test/io/CodeExporter.assembly.test.js`・`./test/io/DocumentSerializer.roundtrip.test.js` :（更新・コメントのみ。経緯の行だけ）
+    *   **作業内容** :
+        *   扱う表の行（20行）：
+            *   `sprite-check.html`（3行）：`17-007`（`17_sprite_check.md` 3・先頭）・`17-009`（3・先頭）・`A1-047`（`PROJECT_ARCHITECTURE.md` 24・先頭）
+            *   `SpriteCheckPage`（5行）：`17-012`（`17_sprite_check.md` 4・先頭）・`17-014`（4・先頭）・`17-023`（10・先頭）・`17-042`（23・先頭）・`A1-813`（375・先頭）。先頭の3行に収まらない分は `SpriteCheckPage` のクラスの JSDoc に書く（表の移し先：先頭）。
+            *   `test/`（12行）：`07-183`（`07_KeyboardShortcuts.md` 15・`test/core/KeyboardShortcuts.keydown.test.js` 先頭）・`14-214`（`14_edit.md` 37・`test/edit/TransformInputRules.test.js` 先頭）・`15-141`（`15_io.md` 30・`test/io/DocumentFileIO.test.js` 先頭）・`16-084`（`16_test.md` 37・同）・`16-080`（34・`test/io/CodeExporter.test.js` 先頭）・`16-088`（38・`test/check/SpriteCheckInspector.test.js` 先頭）・`16-143`（15・`test/shapes/Ellipse.test.js` 先頭）・`A3-4109`（999・同）・`A3-4226`（1019・同）・`16-697`（109・`test/edit/ShapeAlignEditor.test.js` 先頭）・`16-1146`（227・`test/io/DocumentSerializer.migration.test.js` 先頭。【相違】）・`16-1169`（234・`test/edit/ShapeStyleEditor.test.js` 先頭）
+        *   同じ事実の組（2章）：`17-009`・`17-042`（リンクの分）・`A1-813`（リンクの分）（`sprite-check.html` に1回）、`17-042`（残り）・`A1-813`（残り）（`SpriteCheckPage` に1回）、`17-012`・`17-014`、`15-141`・`16-084`。`17-007` の「`index.html` と同じく」は比較を短くし、今の事実（ルートに置く・ビルドなしで開くだけで動く・スタイルは `<style>` に内包）を書く。`17-014`「（決定）」は書かず、対策を持たないことを今の形で書く。`17-023` は `DocumentFileIO` を import しないことを `SpriteCheckPage` の import で確かめる。
+        *   テストの先頭は範囲だけを書き、テストの中身（ケースの数・名前）を写さない（要件2）。`Ellipse.test.js` の先頭はすでに長いので、3行に収まらなければ該当の範囲のテストの前のコメントに書く。`07-183` は行のドラッグ中のキーを確かめるテストが `KeyboardShortcuts.keydown.test.js` にあるかを中身で確かめる（無ければ実際に確かめているファイルを探し、表の移し先と違うときは記録する。`test/` の外へは書かない）。`16-1146`（相違）は、版の移行のテストが今どのファイルにあるか（計画時点の `migration.test.js` の先頭は版1→2・2→3・3→4を挙げる。版4→5などは `DocumentSerializer.compound.test.js`・`DocumentSerializer.items.test.js` などのどれか）を中身で確かめ、`migration.test.js` の先頭に実コードの事実（ほかの版の移行のテストの場所）を書き、5章に挙げる。`16-1169` はテストの名前（文字列）は変えず、先頭のコメントに「ケース名の『パネル』はオプションバーを指す」の事実を書く。
+        *   直す経緯（要件3）：`test/core/VectorModel.updateVertices.test.js:2`・`test/edit/CanvasFileOperations.elements.test.js:2`・`test/edit/CompoundPath.flow.test.js:2`・`test/shapes/PathJoinRules.test.js:84`・`:99`・`:1795`・`test/io/CodeExporter.assembly.test.js:17`（と2行目の「P7」の確かめ）・`test/io/DocumentSerializer.roundtrip.test.js:17`・`test/check/SpriteCheckInspector.test.js:25`。
+        *   上の(a)〜(e)を行う（(b) は `.js` をコマンドで、`sprite-check.html` をスクリプトで）。
+
+*   [ ] タスク10: 突き合わせ（固定タスク）
+    *   **対象ファイル** :
+        *   `./_log/res/261202_1327_RES_Phase14-02d_UI_Test_Comments.md` :（更新・結果の数を書く）
+    *   **作業内容** :
+        *   【前提】の抽出のコマンドをもう一度実行して13行を除き、199行の番号と、(2) の5行（`A3-6082`・`A3-6085`・`A3-6153`・`A3-5634`・`A3-5064`）・(3) の9行（`A1-856`・`A1-868`・`A1-877`・`A1-878`・`A3-1209`・`A1-900`・`A1-920`・`A1-944`・`A1-892`）の計213の番号が、本RESの「4. 詳細作業内容」に「`` `番号` → ``」の形でそれぞれちょうど1回ずつ出ていることを（複数の書き先・理由を1行に並べた番号も、2章 要件5のとおり1回と数える）、スクリプト（node。スクラッチの場所に置き、リポジトリには置かない）で機械的に確かめる（番号は前後を区切って照合し、`14-115` が `14-1152` に一致するような部分一致で数えない。表の要旨の `\|` は列を分ける前にほかの文字に置き換える）。対象の外の番号（`A1-950`・`A1-958` など）が「`` `番号` → ``」の形で出ていないことも確かめる。不足・重複があれば番号を挙げ、該当タスクの欄を直す（コードは直さない）。
+        *   計画のコミット（`git log --diff-filter=A --format=%h -- _log/res/261202_1327_RES_Phase14-02d_UI_Test_Comments.md`）を基準に、`.js` は2章 要件4のコマンドの `git diff -U0 -- 〈ファイル〉` を `git diff -U0 〈計画のコミット〉 -- js/palette js/wiring js/check js/main.js test` に替えて実行し出力が空であること（空行の `+`・`-` の行の確かめも同じく基準のコミットに替えて行う）、`index.html`・`sprite-check.html` は2章のスクリプトを `node 〈スクリプト〉 〈計画のコミット〉 index.html sprite-check.html` で実行し `OK` であることを確かめる。`git diff --name-only 〈計画のコミット〉` に、2章「関連フォルダと論理クラス」の対象のファイルと本RES以外が無いこと（`js/core/`・`js/shapes/`・`js/io/`・`js/edit/`・資料・表が無いこと）を確かめる。
+        *   `node --test` が全件合格することを確かめる。
+        *   結果の数（対象の番号の数・1回ずつ出た数・不足と重複の数・変わったファイルの数・コメント以外の差分の行の数・`node --test` の合格数）を詳細作業内容に書く。
+
+*   [ ] タスク11: 開発資料への反映は行わない（固定タスク）
+    *   **対象ファイル** :
+        *   `./_log/res/261202_1327_RES_Phase14-02d_UI_Test_Comments.md` :（更新・確認の結果を書く）
+    *   **作業内容** :
+        *   開発資料（`PROJECT_ARCHITECTURE.md`）への反映は**行わない**（資料の書き直しは後のサブフェイズで行うため。今回は資料を変えない）。`git diff --name-only 〈計画のコミット〉 -- PROJECT_ARCHITECTURE.md _doc/arch ./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table` が空であることを確かめ、詳細作業内容に書く。
+
+## 4. 詳細作業内容
+※ 「3. タスクリスト」と同数の見出しを立て、タスク実行時にそれぞれ記入する。表の行ごとの書いた先は2章 要件5の形で書く。
+
+### タスク1: `index.html`
+*   **作業内容** :
+    *   (タスク実行時に記入)
+
+### タスク2: `js/main.js`
+*   **作業内容** :
+    *   (タスク実行時に記入)
+
+### タスク3: 図形の一覧の配線（`ItemListWiring`・`ItemListRowDrag`）
+*   **作業内容** :
+    *   (タスク実行時に記入)
+
+### タスク4: 図形の一覧のパネル（`ItemListPanel`）
+*   **作業内容** :
+    *   (タスク実行時に記入)
+
+### タスク5: メニューバー（`MenuBar`・`MenuBarWiring`）
+*   **作業内容** :
+    *   (タスク実行時に記入)
+
+### タスク6: 表示・右のパネルの列・ツールのアイコンの配線（`DisplayWiring`・`SidePanelWiring`・`ToolIconWiring`）
+*   **作業内容** :
+    *   (タスク実行時に記入)
+
+### タスク7: オプションバーのまとまり
+*   **作業内容** :
+    *   (タスク実行時に記入)
+
+### タスク8: そのほかのUI部品（`CanvasPalette`・`SidePanelColumn`・`UnitSnapGroup`・`ViewToggleGroup`・`ToolPalette`・`DevPanel`）
+*   **作業内容** :
+    *   (タスク実行時に記入)
+
+### タスク9: 確認用ページとテスト（`sprite-check.html`・`SpriteCheckPage`・`test/`）
+*   **作業内容** :
+    *   (タスク実行時に記入)
+
+### タスク10: 突き合わせ（固定タスク）
+*   **作業内容** :
+    *   (タスク実行時に記入)
+
+### タスク11: 開発資料への反映は行わない（固定タスク）
+*   **作業内容** :
+    *   (タスク実行時に記入)
+
+## 5. 懸念事項・要確認ポイント
+* 計画の数：対象の行 213（(1) 199・(2) 5・(3) 9）。タスク1〜9 に 28・26・23・27・20・22・28・19・20 行を割り当てた（計213。漏れ・重複なし）。
+* 表で `相違` の印がある対象の行は `16-1146`（タスク9）。計画時点で、`test/io/DocumentSerializer.migration.test.js` の先頭は版1→2・2→3・3→4を挙げており、表（版1→2・2→3だけ）とも食い違う。タスク9で今のテストのファイルの分け方を確かめて書く。
+* `A1-958`（✓の分。REQ の指定で `A3-6153` と同じ箇所に扱う）：計画時点で、`MenuBar` は `itemStates` の `checked` に従って項目に✓を描く仕組みを持つ（`js/palette/MenuBar.js` 135行）ことを確かめた。どの項目に✓が付くかは `js/core/MenuItemRules.js` の `MENU_DEFINITIONS` の `checkable` が決め、`compound`（複合パス）の項目は `checkable` でないので✓は付かない（`MenuItemRules.js` の定義 145行・153〜162行の `checkable`、231〜247行）。資料の「複合パスの項目に✓は付かない」は結果としては合うが、`MenuBar` が✓を描かないのではなく、規則が✓を持たせない。タスク5は `MenuBar` に仕組みだけ（✓は `checked` に従って描き、どの項目に付くかは `core/MenuItemRules` が決める）を書き、「複合パスの項目は✓を持たない」は持ち主（`core/MenuItemRules`）の外に写さないため、ここに挙げるだけにする（`js/core/` は今回変えない）。
+* `13-501`（ツールバーは削除・結合・取り消し/やり直し等の頻繁に使う操作を置く場所）と `A1-043`（それらのボタンは `index.html` に置かない）は、今のツールバー（1行目＝メニューバー、2行目＝オプションバー）では食い違う見込み。タスク1で確かめ、実コードの事実を書いて、食い違えばここに挙げる。
+* `A3-5064`（タスク2）は、復元で折りたたみだけが違うときに `model.onCollapsedChange` → `canvasLibrary.requestSave()`（`js/main.js` 538〜539行）が走るかで成り立つかが決まる。走るなら書かず、ここに挙げる。
+* 前のサブフェイズで書いた行（`10-021`・`01-596`・`A3-588`）は、計画時点で前のフォルダのコメントにあることを確かめた（`js/core/ShapeFactory.js` 55行・`js/core/WindowManager.js` 12行・`js/main.js` 538行）。今回のファイルに足す分は無い見込み。
+* 今回の範囲の外で見つかった経緯（変えない。後のサブフェイズへの申し送り）：`test/edit/CanvasFileOperations.items.test.js:55`・`test/edit/CanvasFileOperations.test.js:319`・`test/io/FileContentReader.elements.test.js:3`・`:64`・`test/io/FileContentReader.test.js:73`・`test/io/SpriteSerializer.items.test.js:28`（「今までのJS」）、`test/io/SpriteSerializer.items.test.js:93`（「本作業の前の値」）。テストの名前（文字列）に残る「従来」「Phase …」は REQ の決定で直さない。
+* タスクをまたぐ同じ事実の組（2章 要件1）は、書く先のタスクを計画で決めた。後のタスクで書く先を変えたときは、先のタスクの記録も直す。
