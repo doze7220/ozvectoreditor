@@ -592,7 +592,7 @@ if __name__ == '__main__':
   * **調査内容**:
     * 共通の手順に従い、一覧の42個をすべて判定する。`保留` の `A1-832` を含む。
 
-* [ ] タスク29: 要件1 照合（`test/`）
+* [x] タスク29: 要件1 照合（`test/`）
   * **対象ファイル**:
     * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task29_ids.md` :（番号の一覧。12個：要件1 12）
     * `./test/check/SpriteCheckInspector.test.js`・`./test/core/KeyboardShortcuts.keydown.test.js`・`./test/edit/ShapeAlignEditor.test.js`・`./test/edit/ShapeStyleEditor.test.js`・`./test/edit/TransformInputRules.test.js`・`./test/io/CodeExporter.test.js`・`./test/io/DocumentFileIO.test.js`・`./test/io/DocumentSerializer.migration.test.js`・`./test/shapes/Ellipse.test.js` :（監査。開くファイルの大きさの合計（`wc -c`）：189,271 バイト。`test/shapes/Ellipse.test.js` 63KB などテストのファイルは大きいので、先頭のコメントと、記録の書いた先のコメントを `grep -n` で引いた周りだけを開く）
@@ -2229,14 +2229,22 @@ if __name__ == '__main__':
   * （タスク実行時に記入）
 
 ### タスク29: 要件1 照合（`test/`）
-* **調査内容**:
-  * （タスク実行時に記入）
+* **調査内容**: `task29_ids.md` の12個すべてを判定した。各番号の書いた先（`test/` の9ファイル）を実際に開いて先頭のコメント・直前のコメントを確かめ、主張の裏づけをテスト本体と照らした（`grep -n "download" test/io/DocumentFileIO.test.js`＝先頭のコメントのみ1件、`grep -n "describe(" test/io/DocumentSerializer.migration.test.js`＝2件（版1→2・版2→3）、`grep -n "旧版からの移行\|版4から版5" test/io/DocumentSerializer.items.test.js test/io/DocumentSerializer.compound.test.js`＝各1件、`grep -n "行のドラッグ中" test/core/KeyboardShortcuts.keydown.test.js`＝先頭と it 2件、`grep -n "moveShapesBy" test/edit/ShapeAlignEditor.test.js`＝先頭のコメントのみ、`grep -n "パネル" test/edit/ShapeStyleEditor.test.js`＝先頭と it 2件ほか、`grep -n "outlinePointOf\|1e-9\|limitRatio" test/shapes/Ellipse.test.js`、`grep -n "recordEditorDraw\|deepStrictEqual" test/io/CodeExporter.test.js`、`grep -n "SpriteCheckPage\|SpriteCheckCanvas" test/check/SpriteCheckInspector.test.js`）。`16-143` は書いた先に無い語を `grep -n "比率" test/shapes/Ellipse.test.js` で探した。
 * **事実（実コードの記述）**:
-  * （判定：番号ごとに1行）
-* **推測・所見**:
-  * （なければ「特になし」）
-* **判定ごとの件数**:
-  * （タスク実行時に記入）
+  * `16-088` → OK（`test/check/SpriteCheckInspector.test.js:3`「SpriteCheckPage・SpriteCheckCanvas（DOM・描画）は対象外。」）
+  * `07-183` → OK（`test/core/KeyboardShortcuts.keydown.test.js:3`「行のドラッグ中（isDraggingとisCancelableDragがともに真）のキーの受理判定も確かめる。」。:177 の it が実在）
+  * `16-697` → OK（`test/edit/ShapeAlignEditor.test.js:4`「beginEditとcommitEditの間でmoveShapesByが呼ばれることは観測しない（手順はShapeAlignEditor.applyのJSDoc）。」。`02c` の「書かなかった」は `02d` で書いた先が補っている。:4 以外に moveShapesBy の出現は無く、記述と合う）
+  * `16-1169` → OK（`test/edit/ShapeStyleEditor.test.js:4`「ケース名の「パネル」は識別子のPanel（StylePanelRules）と同じ意味でオプションバーを指す。」。`js/edit/ShapeStyleEditor.js:38` の同旨の記述とも一致）
+  * `14-214` → OK（`test/edit/TransformInputRules.test.js:3`「期待値は手計算の固定値。」）
+  * `16-080` → OK（`test/io/CodeExporter.test.js:3`「エディタの描画との一致は、偽のctxに記録した各図形のdrawと書き出したdrawの命令をdeepStrictEqualで比べる（命令の並びと引数の一致の確認で、ピクセルの一致ではない）。」）
+  * `15-141` → OK（`test/io/DocumentFileIO.test.js:3`「download*はdocumentに依存するためテストしない。」。同ファイルに download の実行は無い）
+  * `16-084` → OK（書かない理由が成り立つ）（理由「`15-141` と同じ事実」。`test/io/DocumentFileIO.test.js:3` に「download*はdocumentに依存するためテストしない。」があり、要旨の「DOM に依存するためテストしない」が書かれている）
+  * `16-1146` → OK（相違の印の行。`test/io/DocumentSerializer.migration.test.js:2-4`「版1→版2…・版2→版3…のマイグレーションの契約を…検証する。版3→版4はDocumentSerializer.items.test.js、版4→版5はDocumentSerializer.compound.test.jsで確かめている。」。実コード：同ファイルの `describe` は :65（版1→2）・:187（版2→3）の2つだけ、`DocumentSerializer.items.test.js:303` が「旧版からの移行」、`DocumentSerializer.compound.test.js:106` が「版4から版5への移行」で、実コードの事実と一致）
+  * `16-143` → 不足（`test/shapes/Ellipse.test.js:211-213` の `describe('Ellipse.hitTest', …)` の直前のコメント「境界ちょうどの点は浮動小数の誤差で当たる・当たらないが揺れるため、境界付近は余裕を持たせた値で確かめる。」。書かれていない部分：誤差の出る原因が「Ellipse の比率の式」であること。`grep -n "比率" test/shapes/Ellipse.test.js` は式の中身（:432 `limitRatio`、:436 `ratio` のコード）だけで、コメントには無い）
+  * `A3-4109` → OK（`test/shapes/Ellipse.test.js:965-966`「回した・裏返した円・弧は、描画要素から求めた輪郭の点と半径（radiusX・radiusY）の組で比べる。」。:946 `outlinePointOf`、:1006 の `assertPointNear` が実在）
+  * `A3-4226` → OK（書かない理由が成り立つ）（理由「`A3-4109` と同じ場所のコメントに1文にまとめた」。`test/shapes/Ellipse.test.js:967`「座標は許容誤差（1e-9）で比べる。」があり、:962 の `assertPointNear` が 1e-9 を使う）
+* **推測・所見**: `16-143` の「比率の式」は要旨の原因の説明の一部。コメントは現象と対処（余裕を持たせた値で確かめる）だけを書く。足す案：「境界ちょうどの点は、比率の式（`limitRatio` を使う式）の浮動小数の誤差で…」と主語を足す。
+* **判定ごとの件数**: OK 9／OK（場所違い）0／OK（書かない理由が成り立つ）2（`16-084`・`A3-4226`）／不足 1（`16-143`）／欠落 0／経緯 0／相違 0／記録なし 0。合計 9+2+1 = 12（一覧の番号の数 12 と一致）。`16-1146` は相違の印の行で、実コードの事実が書かれているため OK。
 
 ### タスク30: 要件3 資料の照合（`PROJECT_ARCHITECTURE.md` 全111行）
 * **調査内容**:
@@ -2416,6 +2424,7 @@ if __name__ == '__main__':
 * （タスク24）`12-111`・`12-127`・`12-130`・`A3-1227`：表の移し先（先頭・`buildJoinedPath`）ではなく、記録のとおり `planDrawnLineJoin`・`assembleOpenPath` に書かれていた。事実は書いた先にあるので `OK`。
 * （タスク25）`12-050`：要旨「共通モジュールの式を変えると複数の図形の当たり判定・検証が同時に変わるため、変えるときは `test/shapes/` の全テストを確かめる」は1つの事実。`ShapeGeometry.js:4` には「当たり判定・範囲選択・描画」と「全テスト」までで「検証」が無い。「検証」の側は `ShapeDataValidation.js:57-58` にあるが、事実が2か所に分かれているだけで同じ事実が別の場所に書かれているわけではないので、場所違いには当たらず、厳しめに不足とした。直しの候補は `ShapeGeometry.js:4` に「検証」を足すこと。
 * （タスク25）参考：`js/shapes/VertexSnapRules.js:102` の `isVertexSnapDrawEndShapeType` の JSDoc に「（発注者の決定 2026-11-27）」という出所の参照が残る（このタスクの番号ではない。要件4の経緯・参照の検索の側で拾う候補）。
+* （タスク29）`16-143` は、「比率の式」の語が書いた先に無いだけで、厳しめに不足とした（原因の説明が要旨の事実の一部のため）。
 
 ### 集計
 * （タスク36で記入。判定ごとの件数を、全体と表の行き先の種類ごとに表で。要件3・4で見つかった箇所の数も）
