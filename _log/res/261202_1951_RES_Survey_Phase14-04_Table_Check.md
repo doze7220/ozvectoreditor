@@ -382,7 +382,7 @@ if __name__ == '__main__':
     * `保留` から決めた `12-003`・`12-008`（要件1）と、`12-008` と重なる `12-059`・`12-210`・`12-251`・`12-282`・`12-307`・`12-502`・`12-553`・`A3-3516`・`A3-3564`（要件2。消した行の要旨＝各ファイルの種類が、構成図の `shapes/` の行の種類分けで足りるか）を含む。
     * 構成図の行の事実が実コード（フォルダ・ファイルの在りか）と食い違うと気づいたときは `相違` とし5章に書く（網羅的な照合は要件3のタスク30が行う）。
 
-* [ ] タスク2: 要件1・2 照合（資料 1章のフォルダの方針・import の向き）
+* [x] タスク2: 要件1・2 照合（資料 1章のフォルダの方針・import の向き）
   * **対象ファイル**:
     * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task2_ids.md` :（番号の一覧。86個：要件1 63・要件2 23）
     * `./PROJECT_ARCHITECTURE.md` :（監査。開くファイルの大きさ（`wc -c`）：19,297 バイト。1章 86。`03` のタスク4〜6で書いた構成図の注記・import の向きの箇条書き）
@@ -764,13 +764,102 @@ if __name__ == '__main__':
 
 ### タスク2: 要件1・2 照合（資料 1章のフォルダの方針・import の向き）
 * **調査内容**:
-  * （タスク実行時に記入）
+  * 番号の一覧 `task2_ids.md` の86個（要件1 63・要件2 23）をすべて判定した。書いた先は `PROJECT_ARCHITECTURE.md` の1章（構成図 24〜30行・import の向き 49〜64行。ファイルを全文開いて確認した）。要件2は相手の記録（`A1-1131`・`A1-1133`・`A1-1198`・`A1-1199`・`A1-1208`・`A1-1209`・`A1-1220`・`A1-1223`・`A1-1238`・`A1-1240`・`A1-1242`・`A1-1243`）の書いた先も同じ1章。
+  * import の向きの主張は実コードと照合した。方法：`git ls-files '*.js'` の `js/`・`asset/` の全ファイル（135本）から、静的 import（`import … from`・`export … from`・複数行の `} from`）と JSDoc の `import()` 型参照を行ごとに取り、フォルダ間の向きに集計した（スクリプトは作業用の場所に置き、リポジトリは変えていない）。結果：core→core 90・core→shapes 6（RotationRules 1・ShapeFactory 5）／core の型参照→shapes 3行（RotationRules 2・ScaleHandleRules 1）／edit→io 9（6ファイル）／edit→core 35（17ファイル）／edit→shapes 8（5ファイル）／edit→edit 6／io→core 6・io→edit 0／shapes→shapes のみ／check→io 1（SpriteCheckInspector）・check→check 2／palette・asset/sprite は何も import しない／wiring→core・edit・palette・asset/sprite（ToolIconWiring の2本）・wiring 1（ItemListWiring→ItemListRowDrag）／wiring→io 0／`js/` 直下（main.js）だけが wiring を import／循環（有向グラフの深さ優先探索）0。
+  * 使った式（件数）：(1) `^(?:(?:import|export)\b.*?)?\}?\s*from\s+['"]…['"]`（静的 import。上記の集計）、(2) `import\(\s*['"]…['"]\s*\)`（型参照・動的 import。195行のうち非コメントの `import(url)` は SpriteCheckPage.js:173 の1件）、(3) `grep -E "from\s+['\"]"` でコメント以外の取りこぼし確認（0件）、(4) `grep -nE "new [A-Z][A-Za-z]+\("` を `js/wiring/` に（core の部品の生成は `DragTracker` の2件のみ：ItemListRowDrag.js:41・SidePanelWiring.js:52）、(5) `grep -nE "extends"` を `js/shapes/`（0件。基底クラスなし）、(6) `grep -rnE "import\(" js index.html sprite-check.html` から JSDoc 以外（1件）、(7) `grep -rnE "['\"][./]*test/"` を `js`・`index.html`・`sprite-check.html` に（0件）、(8) `grep -rnE "asset/"` を `js/` に（ToolIconWiring.js の import 2本とコメント2行のみ）、(9) `grep -rnE "式・表・定義|写さない|写さず|1か所に保つ|1か所に持"` を `js/`（`A1-1229` の理由の探索。12件。一般形の記述は無く、個別の関数のコメント）、(10) `grep -nE "ShapeExtentReader|shapeExtentReader" js/edit`（`A1-1220`）。
+  * `A1-1240`（表で `相違` の印の行。5章に記載なし）は実コードと直接照らした：`js/core/` の `import('…shapes/…')` は RotationRules.js:217・:242 と ScaleHandleRules.js:324 だけで、いずれも `AffineTransform`。ほかの `core/` のファイルに無い。
 * **事実（実コードの記述）**:
-  * （判定：番号ごとに1行）
+  * `14-020` → OK（`PROJECT_ARCHITECTURE.md` 28行 `edit/` の行「状態を持つ依存（VectorModel・HistoryManager・CanvasStorage など）…は注入で受け取る」。edit/ は VectorModel・HistoryManager を静的 import せず、CanvasStorage も型参照だけ（CanvasLibrary.js:237）で、実コードと合う）
+  * `14-021` → OK（28行「操作モードに依存する判定・処理は注入で受け取る（実体は main.js が与える）」）
+  * `A1-1001` → OK（書かない理由が成り立つ）（節の見出し。1章は「1. 層の地図」の1節で、構成図と向きの箇条書きだけを持ち、節を作っていない：18〜64行）
+  * `A1-1002` → OK（24行 `core/` の行：横断的な処理・状態を持たない規則の関数・状態を持つ設定と表示専用の状態のクラス・状態を持たないレンダラー・DOMの購読を含む小さな部品）
+  * `A1-1005` → OK（28行「core/ から使うのは規則のファイルだけ」、61行「import するのは core/ の状態を持たない規則のファイルのみ」。edit→core の静的 import 35本の相手はすべて `*Rules.js`）
+  * `A1-1070` → 相違（25行 `shapes/` の行は、種類と責務を書いているが「図形クラスだけが使う共通の関数（ShapeGeometry・ShapeDataValidation）」と書く。実コードでは `js/core/RotationRules.js:8` が `ShapeGeometry` の `applyAffineTransformToPoint` を静的 import しており、52行目の資料自身もこれを例外として挙げている。5章に挙げた）
+  * `A1-1077` → OK（25行「図形クラスに基底クラスは無く、共通部分は関数の切り出しで共有する」。`js/shapes/` に `extends` は0件。要旨の「詳細は4章への案内」は元の資料の構成（章への案内）で、書き直した資料に書く必要のない部分なので照合しない）
+  * `A1-1099` → OK（25行「図形をまたぐ規則（shapes/ の外から使う）」。edit/ が `EndpointSnapRules`・`PathJoinRules` などを import している）
+  * `A1-1100` → OK（26行 `palette/` の行「自己完結するUI部品…オプションバーのまとまりごとに1ファイル」。`js/palette/OptionBar*Group.js` が7本）
+  * `A1-1115` → 不足（29行 `io/` の行：作業データ形式の変換・スプライトの組み立て・ファイルの中身の判別・保存先とファイルへの読み書き。要旨の「IndexedDBへの読み書き」「ファイルの読み取りとダウンロード」のうち、書かれていない部分：IndexedDB・ダウンロードの語。保存先が `CanvasStorage` などに当たるかは書かれていない）
+  * `A1-1130` → OK（場所違い）（30行・57行は「確認用ページの起動・ファイルの判定・描画」「確認用ページ専用」まで。要旨の「DOM・選んだJSの実行」は `js/check/SpriteCheckPage.js:3`「選んだJSはこのページで実行される」・同 :59「■選んだJSの実行」・`js/check/SpriteCheckCanvas.js:50`「DOMは`canvas`と親要素のみ扱う」・`js/check/SpriteCheckInspector.js:3`「DOMに依存しない」に書かれている。使った式：`grep -nE "DOM" js/check/*.js`）
+  * `A1-1134` → OK（28行「io/・core/ の機能を組み合わせて図形一式を扱う手順」）
+  * `A1-1161` → OK（28行「…操作モードを知らず…」。edit/ から `InputModes` の import は0）
+  * `A1-1176` → 不足（27行 `wiring/` の行「DOMの購読・同期の配線」。要旨の「DOMの取得・購読の登録・同期の配線」のうち、書かれていない部分：DOMの取得・購読の登録。27行・ほかの1章に「取得」「登録」の語は無い）
+  * `A1-1189` → 不足（27行「判定・計算の規則は持たず、core/ の規則と部品・palette/ のUI部品・edit/ の照会・asset/sprite/ のスプライトの描画・注入された関数へ渡すだけ」、50行「ほかは注入された部品のメソッドを呼ぶだけ」。要旨の「注入で受け取ったcore/の状態の切り替え・照会・購読のメソッドを呼ぶ」のうち、書かれていない部分：呼ぶメソッドが切り替え・照会・購読であること、受け取る相手が core/ の状態であること。27行の「注入された関数」は core/ の状態のメソッドとは書いておらず、50行の「注入された部品」も DragTracker を生成する話の続きで、core/ の状態とは書かない）
+  * `A1-1194` → OK（34行 `test/` の行「自動テスト」）
+  * `A1-1196` → 不足（34行「index.html・js/からは参照しない」。要旨の向き「test/ は js/ へ一方向に依存し、index.html・js/ は test/ を参照しない」のうち、書かれていない部分：test/ が js/ へ依存する側（test/ → js/ の一方向）。「中はjs/の構成に合わせる」は構成の話で、依存の向きではない。実コードは `js/`・`index.html`・`sprite-check.html` に `test/` を指すコードは0件で、書かれている側は成り立つ）
+  * `02-005` → OK（51行「core/ は io/・edit/・palette/・wiring/・asset/ を import しない」。core の import は core と shapes だけ）
+  * `10-025` → OK（53行「shapes/ は shapes/ 内だけを import する（core/ も import しない）」。ShapeFactory は core/ なので含まれる）
+  * `17-044` → OK（場所違い）（57行は「check/ 内と io/SpriteSerializer だけ」まで。要旨の「SpriteCheckInspector から」は `js/io/SpriteSerializer.js:345`「呼び出し元: `FileContentReader`・確認用ページの`SpriteCheckInspector`」と `js/check/SpriteCheckInspector.js:5` にある。check/ から io/ への import は SpriteCheckInspector.js:5 の1本だけ）
+  * `A1-1131` → OK（57行。実コードは check→io が SpriteSerializer の1本・check→check が2本。ただし 5章のとおり選んだJSの動的 import がある）
+  * `17-002` → OK（57行「main.js・edit/・palette/・core/ の状態を持つモジュールを import せず、js/ の他のモジュール・index.html は check/ を import しない」。check/ の静的 import は上記3本のみ）
+  * `A1-1133` → OK（57行。同上）
+  * `A1-1197` → OK（49行「本線は main.js → edit/ → io/ → core/ → shapes/ の一方向」。main→edit 24・edit→io 9・io→core 6・core→shapes 6、逆向きは0）
+  * `53-092` → OK（50行「js/ の他のフォルダは wiring/ を import しない」。wiring を import するのは main.js:63〜66・68 だけ）
+  * `72-028` → OK（50行。同上）
+  * `75-017` → OK（50行。同上）
+  * `A1-1192` → OK（49行「main.js は加えて…wiring/ を import する」・50行「js/ の他のフォルダは wiring/ を import しない」で、wiring/ を使うのは main.js だけと読み取れる）
+  * `A1-1198` → OK（49行・50行。wiring→palette 5・edit 2・core 25・asset/sprite 2、実コードと合う）
+  * `14-555` → OK（51行「core/ は io/・edit/・…を import しない」）
+  * `52-020` → OK（51行）
+  * `A1-1199` → OK（51行）
+  * `A1-1200` → OK（54行「io/ は edit/ を import しない」）
+  * `A1-1203` → OK（56行「palette/ は何も import しない」。`js/palette/` の import・型参照とも0）
+  * `A1-1204` → OK（56行・33行「何も import しない葉のモジュール」。`asset/sprite/` の import は0）
+  * `A1-1205` → OK（57行「確認用ページ専用で、エディタ本体の依存の列とは独立」）
+  * `A1-1206` → OK（49行「循環 import は無い」。静的 import の有向グラフに循環0）
+  * `14-712` → OK（58〜61行「本線の列から外れる import は次の3種だけ」の3項目）
+  * `14-735` → OK（58〜61行）
+  * `14-755` → OK（58〜61行）
+  * `A1-1208` → OK（58〜61行。edit→shapes・shapes 内・edit→core 以外に、本線・main.js・wiring・check の別の行で挙げる向き以外の import は無い）
+  * `A1-1135` → OK（59行「`PathJoiner`・`EndpointSnapper`・`PathCornerEditor`・`PathVertexEditor`・`PathSplitEditor` だけ」。edit→shapes の静的 import 元はこの5ファイルのみ：EndpointSnapper.js:13・:25・:32、PathCornerEditor.js:7・:8、PathJoiner.js:5、PathSplitEditor.js:9、PathVertexEditor.js:7）
+  * `A1-1209` → OK（59行。同上）
+  * `A1-1212` → OK（60行「shapes/ 内：規則のファイルが図形クラス・ほかの規則のファイルを import する」。shapes→shapes 29本）
+  * `A1-1164` → 不足（要件2。28行・61行「VectorModel・HistoryManager は注入で受け取る」・62行「1件の編集操作の手順・UIの手順がその規則を import する形だけ」。要旨の `EditRecorder`（`js/core/InputTracker.js:49` の typedef 名で、edit/ のコンストラクタが受け取る `editRecorder` の型）は相手 `A1-1220` の書いた先（61行）に無い。書かれていない部分：`EditRecorder` の名前。相手が一般則（VectorModel・HistoryManager・ShapeExtentReader）で名指ししていない名前なので `OK` にしない）
+  * `A1-1220` → OK（場所違い）（61行は「17ファイルだけ。import するのは…規則のファイルのみ（VectorModel・HistoryManager は注入で受け取る）」まで。要旨の「ShapeExtentReader は注入で受け取る」は `js/edit/ShapeAlignEditor.js:28`「VectorModel・HistoryManager・ShapeExtentReaderはimportせず、インスタンスを注入で受け取る」にある。17ファイルは実コードの数と一致（edit→core の静的 import 元ファイル17））
+  * `A1-1221` → OK（62行。edit→edit の6本はいずれも `*Editor`/`StyleEyedropper` が `*Rules` を import する形：PositionInputEditor.js:9、ShapeAlignEditor.js:5、ShapeOrderEditor.js:5、ShapeStyleEditor.js:6、StyleEyedropper.js:6、TransformInputEditor.js:15）
+  * `45-007` → OK（63行「処理・レンダラー・小さな部品・状態を持つクラスが状態を持たない規則の関数を import する向き」）
+  * `A1-1223` → OK（63行。core→core 90本は、規則への import・ShapeFactory への import（InputTracker・KeyboardShortcuts・ToolRules・VectorModel・ItemAttributeRules）・InputTracker→DragTracker・CanvasManager→CompoundPathRenderer・規則→規則のいずれか）
+  * `A1-1228` → OK（63行「逆向き（規則が状態を持つクラスを import する）は無い」。規則の `*Rules.js` が VectorModel・InputTracker などを import するものは0）
+  * `A1-1229` → 不足（64行「規則どうしの import は、使われる側が使う側を import しない一方向に限る」までで、要旨の理由「式・表・定義を1か所に保ち写さないためのもの」が資料に無い。一般形の記述はソースにも見つからず、個別の関数のコメントだけにある：`js/core/ScaleHandleRules.js:322`「同じtypedefを写さないのは、変換の形の定義が2か所になるため」、`js/core/RotationRules.js:169`「位置の求め方は…1か所（写さな…）」、`js/core/ReferencePointRules.js:2`「唯一の求め方」）
+  * `A1-1232` → OK（64行「フォルダ・一覧の規則は段に分かれ、自分より前の段だけを import する（最前段は何も import しない ItemTreeRules）」。ItemTreeRules は import 0、GroupTreeRules→ItemTreeRules、ItemPlaceRules・ItemStateRules・CompoundPathRules・ItemRowRules が前の段を import、循環0）
+  * `A1-1235` → OK（64行「フォルダ・一覧の規則以外の規則が import するのは、InputModes の値・ShapeFactory か、ほかの規則のファイルだけ」。要旨は「何も import しないか InputModes の値だけ」で、実コードには ScaleHandleRules→UnitSnapRules・RotationRules→ReferencePointRules などがあり要旨のほうが狭い。資料の文が実コードに合う。6章に挙げた）
+  * `12-036` → OK（52行「例外は core/ShapeFactory と core/RotationRules の2ファイルだけ」）
+  * `12-047` → OK（52行）
+  * `43-026` → OK（52行）
+  * `A1-1238` → OK（52行。静的 import 元は ShapeFactory.js:29〜33・RotationRules.js:8 の2ファイル。RotationRules の import は `applyAffineTransformToPoint` のみ）
+  * `42-034` → OK（52行「JSDoc の import() 型参照で…指すのは core/ScaleHandleRules と core/RotationRules だけ」。実コードの該当は RotationRules.js:217・:242、ScaleHandleRules.js:324 のみ）
+  * `A1-1240` → OK（52行。相違の印の行。実コードで確認：型参照はすべて `import('../shapes/ShapeGeometry.js').AffineTransform`（RotationRules.js:217・:242、ScaleHandleRules.js:324）、ほかの `core/` のファイルに `shapes/` への型参照は0。「実行時の依存は無く」が指す型参照の自体は実行時に影響しない。同じ行の直前の文のとおり RotationRules は別の記号を実行時にも import している。6章に挙げた）
+  * `72-025` → OK（50行「wiring/ 内の import は `ItemListWiring → ItemListRowDrag` の1件だけ」。実コードは ItemListWiring.js:34 の1本のみ）
+  * `75-014` → OK（50行）
+  * `A1-1242` → 不足（50行「wiring/ 内の import は `ItemListWiring → ItemListRowDrag` の1件だけ」。要旨の括弧書き「ItemListRowDrag は ItemListWiring を import しない」は明示されていない。書かれていない部分：ItemListRowDrag が ItemListWiring を import しない旨（「1件だけ」から読み取れるだけで、書かれていない）。`A1-1243` の「core/DragTracker は wiring/ を import しない」は50行に明示があるので `OK` で、扱いが分かれる。実コードは ItemListRowDrag→ItemListWiring の import は0）
+  * `72-022` → OK（50行「ItemListRowDrag の DragTracker と SidePanelWiring の DragTracker の2つだけ」。実コードの生成は ItemListRowDrag.js:41・SidePanelWiring.js:52 の2件）
+  * `A1-1191` → OK（50行）
+  * `A1-1243` → OK（50行「ほかは注入された部品のメソッドを呼ぶだけ。core/DragTracker は wiring/ を import しない」。core の import に wiring は0）
+  * `14-018` → OK（55行は「edit/ が io/ を import するのは次の6ファイルだけ」と実コードの事実を書く。6ファイルは CanvasFileOperations・ShapeExtentReader・CanvasLibrary・ClipboardController・ShapeInserter・SnapshotAdapter で、実コードと一致。要旨の「DocumentSerializer のみ・例外は CanvasFileOperations だけ」は実コードと合わず（SpriteSerializer・CodeExporter・FileContentReader も import される）、資料の文のほうが合う。6章に挙げた）
+  * `14-022` → OK（61行 `edit/ → core/` の項目）
+  * `14-035` → OK（場所違い）（59行はファイル名と「他のクラスは import しない」まで。要旨の「状態を持たない規則の関数だけ」は `js/edit/PathVertexEditor.js:5`・`js/edit/PathCornerEditor.js:5`「`shapes/`（図形をまたぐ規則の関数）への下向きの依存のみ」にある。import の相手はすべて `*Rules.js`）
+  * `14-069` → OK（61行「`edit/ → core/`：17ファイルだけ。import するのは `core/` の状態を持たない規則のファイルのみ」で、規則の関数だけを import する旨と、他のクラスは core/ を import しない旨（「17ファイルだけ」）が足りる。要旨の「例外はファイル名のみ」は個別の名前を書かない書き方の指示で、書く事実ではないと読んだ。6章に挙げた）
+  * `14-070` → 不足（51行「core/ は io/・edit/・…を import しない」。要旨の括弧書き「VectorModel は StylePanelRules を知らない」は51行に無い。書かれていない部分：VectorModel が StylePanelRules を知らない旨。core→edit の import は0で、本体の「edit/ を import しない」は成り立つ）
+  * `15-002` → OK（54行）
+  * `16-003` → 不足（34行「index.html・js/からは参照しない」。要旨の「依存は test/ → js/ の一方向」のうち、書かれていない部分：test/ → js/ の側（test/ が js/ へ依存する旨）。向きの主張は両側が書かれて `OK` で、片側（js/ からは参照しない）だけなので `不足`）
+  * `36-015` → OK（50行「wiring/ は core/・edit/・palette/ と asset/sprite/（ToolIconWiring だけ）を import する。io/ は import しない」。wiring→io は静的・型参照とも0、asset/sprite は ToolIconWiring.js:5・:6 のみ）
+  * `36-017` → OK（50行）
+  * `37-013` → OK（51行「core/ は…asset/ を import しない」・56行「asset/sprite/ は何も import しない」）
+  * `39-009` → OK（50行「asset/sprite/（ToolIconWiring だけ）」）
+  * `39-011` → OK（56行・33行「何も import しない葉」。51行で core が asset を import しない）
+  * `39-013` → OK（50行）
+  * `40-019` → OK（56行・33行）
+  * `40-022` → 不足（要旨「core/・edit/・io/・palette/ は asset/ を import しない」のうち、core/ は51行、palette/ は56行「何も import しない」にあるが、edit/・io/ が asset/ を import しない旨が1章に無い。50行は「asset/sprite/（ToolIconWiring だけ）」と wiring の行に書くのみ。ソースにも `asset/` を指すコメントは ToolIconWiring.js の2行だけで、場所違いも無い。実コードは edit・io とも asset の import は0で、事実は成り立つ）
+  * `41-017` → OK（49行）
+  * `44-016` → OK（場所違い）（64行は「規則の関数が別の規則の関数を import する向き」と一般形だけで、`ReferencePointRules → ScaleHandleRules` の名前は無い。`js/core/ReferencePointRules.js:3`「（ScaleHandleRulesの名前と中心の式だけを使う）」・同 :5 の import にある）
+  * `46-045` → OK（場所違い）（64行・61行は ItemTreeRules が最前段であることと edit→core の一般形まで。io/・edit/ からも使われる旨は `js/core/ItemTreeRules.js:4`「io/・edit/ が同じ計算を使え…」にある。実コードも io（DocumentSerializer.js:7・SpriteSerializer.js:6）・edit（GroupEditor.js:5 ほか）・core が import している）
+  * `47-046` → OK（64行「ShapeFactory を import する規則は ToolRules（SHAPE_TYPES）と ItemAttributeRules で、後者は ItemTreeRules も import する」。実コードと一致）
+  * `62-024` → 不足（61行は「17ファイルだけ」と書き、個別の名前は書かない。要旨の「GroupEditor・ShapeOrderEditor が例外にある」のうち、書かれていない部分：この2ファイルの名前。記録は「書かなかった（理由：個別の名前は17ファイルに含まれる）」だが、理由の根拠は import 文（GroupEditor.js:5〜10・ShapeOrderEditor.js:6〜8）だけで、要旨の事実を述べるコメントではない。コメントも探した（`grep -nE "GroupEditor|ShapeOrderEditor" js/edit/*.js js/core/*.js`）：GroupEditor.js:3「入れ子の計算は`core/`の規則へ委ね」は core/ の規則に頼る旨だが名指しではなく、ShapeOrderEditor.js:2〜3 は edit/ 内の `ShapeOrderRules` だけを挙げ、core/ には触れない）
+  * `72-024` → 不足（50行「wiring/ 内の import は `ItemListWiring → ItemListRowDrag` の1件だけ」。要旨の「`ItemListWiring`・`DisplayWiring` は互いに import しない」のうち、書かれていない部分：`DisplayWiring` の名前と、互いに import しない旨（明示されていない。「1件だけ」から読み取れるだけ）。実コードは DisplayWiring の wiring→wiring が0）
 * **推測・所見**:
-  * （なければ「特になし」）
+  * `A1-1229` の理由の部分は、資料から外した記述がソースの個別の関数のコメントにだけ残っている形。直す案：64行の「一方向に限る」の後に「（式・表・定義を1か所に保ち写さないため）」を足す。または ReferencePointRules / ScaleHandleRules のどちらかの先頭に規則どうしの import の理由を1文置き、資料はそのままにする。
+  * `40-022` の直し案：56行を「`palette/`・`asset/sprite/` は何も import しない」とし、1章の末尾に「`edit/`・`io/` は `asset/` を import しない」を足す。または50行の「（`ToolIconWiring` だけ）」を「`asset/sprite/` を import するのは `ToolIconWiring` だけ」に書き直し、wiring 以外が import しないと読めるようにする（変更が小さい）。
 * **判定ごとの件数**:
-  * （タスク実行時に記入）
+  * `OK` 66／`OK（場所違い）` 6（`A1-1130`・`17-044`・`A1-1220`・`14-035`・`44-016`・`46-045`）／`OK（書かない理由が成り立つ）` 1（`A1-1001`）／`不足` 12（`A1-1176`・`A1-1115`・`A1-1189`・`A1-1196`・`A1-1164`・`14-070`・`A1-1242`・`62-024`・`72-024`・`16-003`・`A1-1229`・`40-022`）／`相違` 1（`A1-1070`）／`欠落` 0／`経緯` 0／`記録なし` 0。合計 66+6+1+12+1 = 86（一覧の番号の数と一致）。
 
 ### タスク3: 要件1・2 照合（資料 2章の導入と、元の資料の本体の1章・2章にあった概念）
 * **調査内容**:
@@ -1391,6 +1480,8 @@ if __name__ == '__main__':
 * （タスク実行時に記入）
 * （タスク1）**（PROJECT_ARCHITECTURE.md 1章 構成図 `shapes/` の行（25行目）、番号 `12-008`）**： 「図形クラスだけが使う共通の関数（ShapeGeometry・ShapeDataValidation）」 → `ShapeGeometry` は図形クラス以外も実行時に import する。`js/shapes/PathVertexRules.js:17`（`cubicBezierPoint`。図形をまたぐ規則）、`js/core/RotationRules.js:8`（`applyAffineTransformToPoint`。52行目の例外として別に書かれている）。`ShapeDataValidation` は図形クラスだけが import している（`grep "^import.*ShapeDataValidation" js`）。直し案：「図形クラスなどが使う共通の関数」のように「だけ」を外す。
 * （タスク3）**（`js/core/GroupTreeRules.js` `itemIdOf` の JSDoc（:11））**： 「アイテムのid（図形は shape.id、フォルダは id）を返す。種類で分ける唯一の箇所。」（`57-005`・`A1-1037` の書いた先） → 種類（`kind`）で id を分ける式がほかにもある：`js/core/VectorModel.js:1017`（`replaceAllShapes` 内の `item.kind === ITEM_KIND.GROUP ? item.id : item.shape.id`。同ファイル `:11` で `itemIdOf` を import しているのに使っていない）、`js/core/ItemAttributeRules.js:141`（`applyItemRename` 内。`:127` に「図形の id で探す処理はここに置く」と自前の理由が書かれている）、`js/core/GroupSelectionRules.js:72〜77`（`collectShapeIdsByGroup` 内で `kind` で分けて `item.id`・`item.shape.id` を使う）。直し方の案：「唯一の箇所」を「種類で分けて id を返す関数」などの文にするか、上の3か所の分岐を `itemIdOf` に置き換える（後者はソースの処理の変更なので Interrupt の範囲外）
+* （タスク2）**`PROJECT_ARCHITECTURE.md` 25行（1章の構成図 `shapes/` の行）**： 「図形クラスだけが使う共通の関数（ShapeGeometry・ShapeDataValidation）」 → `js/core/RotationRules.js:8` が `shapes/ShapeGeometry` の `applyAffineTransformToPoint` を静的 import している（資料の52行目も「例外は core/RotationRules（shapes/ShapeGeometry の applyAffineTransformToPoint のみ）」と書き、25行目と食い違う）。ほかに型参照でも `js/core/ScaleHandleRules.js:324`・`js/core/RotationRules.js:217`・`:242`・`js/edit/TransformInputRules.js:137`・`:170`・`:184` が `ShapeGeometry` を指す。直し案：「図形クラスが使う共通の関数（`ShapeGeometry` は `core/RotationRules` も使う）」のようにするか、「だけ」を落とす。（`A1-1070`）
+* （タスク2）**`PROJECT_ARCHITECTURE.md` 57行（check/ の import）**： 「`check/` は `check/` 内と `io/SpriteSerializer` だけを import する」 → 静的 import はそのとおり（`js/check/SpriteCheckInspector.js:5`・`SpriteCheckPage.js:5`・`:6`）だが、`js/check/SpriteCheckPage.js:173` の `const module = await import(url);` が、利用者が選んだ JS を Blob URL で動的 import している（`SpriteCheckPage.js:3`「選んだJSはこのページで実行される」）。文字どおりには「だけ」と食い違う。直し案：「（利用者が選んだ JS の実行時の動的 import を除く）」を足す。（関連する `A1-1131`・`17-044`・`17-002`・`A1-1133`・`A1-1130` は、静的 import の事実と実行する旨の記述が別にあるため `OK` のままにした）
 
 ## 6. 懸念事項・今後の修正における注意点
 * （タスク31）`js/core/`・`js/shapes/` のコメントに、経緯は確定で2箇所：`js/core/VertexDragRules.js:4`（「`InputTracker`から切り出し」）・`js/core/PointHitRules.js:102`（「`InputTracker`に残り、…ここに分けている」）。切れた参照は0箇所。境目は3件：`js/shapes/Ellipse.js:700-701`（「現状は」「実装する際に」）・`js/core/AltKeyGuard.js:18`（「core/に分けた」）・`js/core/SelectionRules.js:4`（「独立させ」）。タスク35で「直す」か「直さなくてよい」かを決める。
@@ -1418,6 +1509,13 @@ if __name__ == '__main__':
 * （タスク3）`A2-626` の書いた先 `js/io/SpriteSerializer.js:18〜20`（`SPRITE_FORMAT_VERSION` の JSDoc）に「版3: …を足した」「版4: …を足した」「版5: …を足した」の版ごとの行がある。版の中身を述べる台帳か、経緯の言い方かは判断に迷う（`A2-626` の要旨の文（`:16〜17`・`:23`）そのものには経緯の言い方が伴わないので `OK` とした）。ソースのコメントの経緯の探索（要件4）で扱うかの確認を推奨する。
 * （タスク3）`A2-1020` の要旨の後半（ビュー変換は図形データに含まれず表示専用・パン・ズームで図形データは書き換わらない）は、`ViewTransform` が `VectorModel`・図形クラスに依存しない（`ViewTransform.js:16`）ことからコードでは読めるが、そうは書かれていない。記録は「書かなかった」ではなく書いた先を挙げているため `不足` とした。
 * （タスク3）要件3に関係する気づき（網羅的な照合はタスク30）：2章77行の「キャンバス要素の大きさ（`clientWidth`・`clientHeight`）を使う計算」の一覧に対し、`js/check/SpriteCheckCanvas.js:82〜83` が確認用ページの領域（`#area`）の `clientWidth`・`clientHeight` を使っている。確認用ページのキャンバスの領域で、エディタのキャンバス要素ではないので資料の記述の範囲外と読めるが、「キャンバス要素」の指す範囲の確認を推奨する。そのほか、`main.js:346`・`:991`、`DisplayWiring.js:204〜205`、`CanvasManager.js:183〜184`、`RulerRenderer.js:94〜95`、`InputTracker.js:2136〜2137` が使う箇所は資料の列挙と合う。
+* （タスク2）`A1-1176`：要旨は「DOMの取得・購読の登録・同期の配線」。資料27行は「DOMの購読・同期の配線」で「取得」「購読の登録」の部分が無いので `不足` とした。
+* （タスク2）`A1-1164`：要旨の `EditRecorder` は相手 `A1-1220` の書いた先（61行）に無いので `不足`。`js/edit/` のコンストラクタは `historyManager` を受け取るものと `editRecorder`（`beginEdit`・`commitEdit` だけを使う。`js/edit/ShapeAlignEditor.js:29`）を受け取るものが混ざる。
+* （タスク2）`A1-1235`・`14-018`：表の要旨が実コードより狭い・合わない（`A1-1235`：規則が import するのは InputModes だけと読めるが `ScaleHandleRules → UnitSnapRules` などがある。`14-018`：edit/ の io/ からの import は DocumentSerializer だけと読めるが SpriteSerializer・CodeExporter・FileContentReader もある）。資料の文は実コードに合っているので `OK`。表の要旨のほうが誤り。
+* （タスク2）`A1-1240`・`42-034`：資料52行は「`core/` から `shapes/` を import しない。例外は…`RotationRules`（`applyAffineTransformToPoint` のみ）」の次の文で「JSDoc の `import()` 型参照で…指すのは `ScaleHandleRules` と `RotationRules` だけ（実行時の依存は無く…）」と書く。「実行時の依存は無く」は型参照そのものを指すが、`RotationRules` は別の記号を実行時にも import しているので、読み違えるおそれがある（相違とはしなかった）。
+* （タスク2）59行「`edit/` の他のクラスは `shapes/` を import しない」：`js/edit/TransformInputRules.js:137`・`:170`・`:184` は JSDoc の `import()` 型参照で `shapes/ShapeGeometry` を指す（実行時の import ではない）。52行が型参照と import を分けて書いているので同じ読み方をして相違とはしなかった。型参照まで含めて「だけ」と読む場合は相違になる（目視推奨）。
+* （タスク2）`A1-1220`：「ShapeExtentReader は注入で受け取る」は `ShapeAlignEditor.js:28` の1か所の記述を根拠に `OK（場所違い）` とした。この文は edit→edit の規則の import を述べるもので、edit→core の17ファイルの項目の記述ではない。61行へ名前を足すかどうかは別の判断。
+* （タスク2）`14-069`：要旨の「（例外はファイル名のみ）」は書き方の指示と読み、61行の17ファイルの記述で `OK` とした。個別のファイル名を書くことを求める要旨なら `不足`（目視推奨）。
 
 ### 集計
 * （タスク36で記入。判定ごとの件数を、全体と表の行き先の種類ごとに表で。要件3・4で見つかった箇所の数も）
