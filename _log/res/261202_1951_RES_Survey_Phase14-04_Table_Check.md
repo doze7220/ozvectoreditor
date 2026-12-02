@@ -521,7 +521,7 @@ if __name__ == '__main__':
   * **調査内容**:
     * 共通の手順に従い、一覧の61個をすべて判定する。`CodeExporter` の記録はファイルの名前を省いた形（`` `toModuleText` のJSDoc `` など）で、書いた先は `js/io/CodeExporter.js`。`保留` の `A2-555`（要件1）と `A2-557`（要件2。相手 `A2-555`）を含む。
 
-* [ ] タスク20: 要件1 照合（`js/io/` FileContentReader・SpriteSerializer）
+* [x] タスク20: 要件1 照合（`js/io/` FileContentReader・SpriteSerializer）
   * **対象ファイル**:
     * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task20_ids.md` :（番号の一覧。32個：要件1 32）
     * `./js/io/FileContentReader.js`（3）・`./js/io/SpriteSerializer.js`（29） :（監査。開くファイルの大きさの合計（`wc -c`）：38,932 バイト）
@@ -1890,13 +1890,47 @@ if __name__ == '__main__':
 
 ### タスク20: 要件1 照合（`js/io/` FileContentReader・SpriteSerializer）
 * **調査内容**:
-  * （タスク実行時に記入）
+  * 一覧の32個すべてについて、記録の書いた先を実際に開いて照合した。`js/io/FileContentReader.js`（`deserializeFromText` のJSDoc :44-53）と `js/io/SpriteSerializer.js`（全体 456行を通読）。
+  * 書いた先に要旨がすべてあったため `grep` での探索は不要だった。補助の確認として `grep -n "CONVERTER_BY_KIND" js/io/DrawElementReader.js`（:242・:270 の2件）、`grep -n "未知" js/io/DrawElementReader.js`（:260・:268・:297 の3件）、`grep -n "isFillable" js/io/SpriteSerializer.js`（0件。`A2-593` の判定根拠）を使った。
+  * 相違の印の行は一覧に無い。
 * **事実（実コードの記述）**:
-  * （判定：番号ごとに1行）
+  * `15-291` → OK（`FileContentReader.deserializeFromText` のJSDoc :47-48。フォルダ（自動の名前「フォルダ n」・表示・ロックなし）・輪郭ごとの図形（自動の名前・線塗り太さは要素の値）・内側のフォルダは戻らず平ら・隠れていた図形は戻らない、のすべてあり）
+  * `15-293` → OK（`FileContentReader.deserializeFromText` のJSDoc :50）
+  * `A1-810` → OK（`FileContentReader.deserializeFromText` のJSDoc :46）
+  * `12-056` → OK（`cubicAxisRange` のJSDoc :132「制御点（式の結果）から求め、Catmull-Romの式は持たない」）
+  * `12-1134` → OK（`SPRITE_FORMAT_VERSION` のJSDoc :24）
+  * `15-074` → OK（`bezierPathRange` のJSDoc :172。外枠を「範囲」と書くが同じ事実）
+  * `15-157` → OK（`SpriteSerializer.serialize` のJSDoc :367。`model.getItems()`・`DocumentSerializer.deserialize` の `items`・素の図形はすべて表示）
+  * `15-170` → OK（`SpriteSerializer` クラスのJSDoc :337-338。DOM非依存・キャンバス名・図形種別の分岐・図形固有のプロパティ名を知らず、各図形の `toDrawElement()`（`shapes/` の共通契約）を呼ぶだけ）
+  * `15-187` → OK（`ellipseRange` のJSDoc :200。描画要素の値だけから求め `points` の約束を知らない・`io/` は `shapes/` を import できない・式は `io/` のここ1か所だけ）
+  * `15-215` → OK（`SpriteSerializer.computeShapesBounds` のJSDoc :389）
+  * `15-218` → OK（`SHAPE_RANGE_BY_KIND` のJSDoc :286-287。①〜⑥すべて、⑤は `CONVERTER_BY_KIND` とテスト・足さなければ未知の kind として読み飛ばし。`CONVERTER_BY_KIND` は `js/io/DrawElementReader.js:242` に実在）
+  * `15-219` → OK（`SHAPE_RANGE_BY_KIND` のJSDoc :288）
+  * `A1-815` → 不足（`SpriteSerializer.stringify` のJSDoc :412-413「ファイルとして出力・読み込みはしない（スプライトはJSだけ。`.json`は作業データファイル）」。書かれていない部分：確認用ページでのJSONの表示をしない。`grep -n "確認用" js/io/SpriteSerializer.js` は :344・:345 のみで、JSON表示に触れる文は無い）
+  * `A1-905` → OK（`SpriteSerializer.serialize` のJSDoc :368。位置の欄の値の保存も書き出しの座標も丸めない）
+  * `A2-568` → OK（`SpriteData` typedef :64。`draw(ctx)` だけ・`CanvasCache` の `options.bounds`・`bounds` の読み方・`format`・`formatVersion`・`elements`・`source` は読まない）
+  * `A2-577` → OK（`SpriteData` typedef :61）
+  * `A2-588` → OK（`SpriteData` typedef :63）
+  * `A2-589` → OK（`SpriteData` typedef :62）
+  * `A2-591` → OK（`DrawElement` typedef :50）
+  * `A2-593` → 不足（`DrawElement` typedef の `fillColor` :56「塗れない形の図形からはnullが入る。`source`には元の値が残る」。書かれていない部分：塗れる形（`isFillable()` が真）なら図形の `fillColor` を出す、という条件の側と `isFillable()` の名前。`SpriteSerializer.js` に `isFillable` は0件）
+  * `A2-605` → OK（`DrawElement` typedef :50）
+  * `A2-612` → OK（`DrawElement` typedef :51。書き出したJSの `draw` もこれに従う・項目を足しても既存の項目の意味を変えないため、の両方あり）
+  * `A2-627` → OK（`SpriteData` typedef :61）
+  * `A2-628` → OK（`SPRITE_FORMAT_VERSION` のJSDoc :22-23。エンジンが読む部分の列挙・読む側が使っていない項目を外すだけなら上げない・作業データだけ版が上がっても上げない）
+  * `A2-635` → 不足（`SPRITE_FORMAT_VERSION` のJSDoc :23。`source.version` だけが上がる変更では上げない・エンジンは `source` を読まないため連絡票も要らない、はある。書かれていない部分：版4。「版4」は :19 の版の履歴にだけあり、:23 付近には無い）
+  * `A2-639` → OK（`SpriteSerializer.checkFormat` のJSDoc :344。識別子は手がかり・「開く」「インポート」と確認用ページ・唯一の入口。3値は :347）
+  * `A2-666` → OK（`SpriteData` typedef :65。0×0の原点の点にしない理由・`null` を確かめる・書き出し時にエディタが計算した値で再計算しない）
+  * `A2-669` → OK（`ellipseRange` のJSDoc :200）
+  * `A2-671` → OK（`SpriteSerializer.#computeBounds` のJSDoc :423）
+  * `A3-3046` → OK（`SpriteSerializer.serialize` のJSDoc :368）
+  * `A3-4098` → OK（`ellipseRange` のJSDoc :200「`io/` のここ1か所だけが持つ（`shapes/` は持たない）」）
+  * `A2-570` → OK（書かない理由が成り立つ。`SPRITE_FORMAT_VERSION` のJSDoc `js/io/SpriteSerializer.js:23` に「本版を上げるとき・JSのexportの形や`draw`の約束を変えるときは、エンジンへ連絡票を出す」とある。記録の言う「:23-24」のうち :23 が該当）
 * **推測・所見**:
-  * （なければ「特になし」）
+  * `A2-593` は、記録が「塗れない形でnullになる点は各図形の `toDrawElement` と typedef にすでにあった」としていた。typedef にあるのは「塗れない形の図形からはnullが入る」までで、`isFillable()` の名前と「図形に `fillColor` が残っていても出さない」の趣旨は `source` の注記から読める程度。厳しめに不足とした。
+  * `A2-570` は、理由に挙げた `SpriteSerializer.js:23` の文を開いて確認した。理由にある「2章の行 `js/io/SpriteSerializer.js` だけ」は、資料側の確認は本タスクの範囲外のため見ていない。
 * **判定ごとの件数**:
-  * （タスク実行時に記入）
+  * OK 28・OK（場所違い）0・OK（書かない理由が成り立つ）1・不足 3（`A2-593`・`A1-815`・`A2-635`）・欠落 0・経緯 0・相違 0・記録なし 0。合計 32（一覧の番号の数と一致）。
 
 ### タスク21: 要件1・2 照合（`js/palette/` CanvasPalette〜OptionBarAlignGroup）
 * **調査内容**:
@@ -2144,6 +2178,9 @@ if __name__ == '__main__':
 * （タスク18）`14-768` は、要旨の括弧書き「`PathJoinRules`と`PathJoiner`の分け方に合わせたもの」が `StylePanelRules.js` の先頭に無いので、厳しめに不足とした。この括弧書きは分け方の由来の説明で、「合わせたもの」という前の形・他ファイルとの比較に近い言い方のため、直すか「経緯の部分で行き先に無くてよい」とするかは固定タスクの直しの一覧で決めてよい。直すなら先頭に今の形で「（`PathJoinRules`と`PathJoiner`と同じ分け方）」を足す案。現状 `StylePanelRules.js` の先頭の本文は `:2-4` の3行で、行を足すと3行を超えるため、既存の文との合わせ直しが要る。
 * （タスク18）`A3-576` は、要旨の「角・区間の切り替えと同じ」が `SnapshotAdapter.js` の `restore` の JSDoc に無い（頂点の選択が外れ、図形の選択だけが戻る、までは `:83` にある）ので、厳しめに不足とした。`A3-579`（消す:重なる）は、相手の `A3-576` の書いた先に消した行の要旨「頂点の選択が外れ、図形の選択だけが戻る」が含まれるので OK のまま。
 * （タスク18）`14-1052` は OK のまま。要旨は規則を番号（規則1、空なら規則3・4）で書くが、書いた先 `SnapshotAdapter.js` の `restore` は名前で書いてある。`js/core/InsertTargetRules.js` を開き、`:75-78` の規則1（選んでいるまとまりが1つ以上 → 一番上のもの）・規則3（今も有効 → 同じ値）・規則4（無くなった → 元の場所）に、書かれた内容が当たることを確かめた（番号の行は先頭の責務の注記ではなく `:75` 以降）。
+* （タスク20）`A2-593`：`OK` か `不足` か迷い、厳しめに不足とした（`isFillable()` の名前と塗れる形の側の条件が `DrawElement` typedef に無い）。
+* （タスク20）`A1-815`：`OK` か `不足` か迷い、厳しめに不足とした（要旨の「確認用ページでのJSONの表示をしない」に当たる文が `SpriteSerializer.js` に無い）。
+* （タスク20）`A2-635`：`OK` か `不足` か迷い、厳しめに不足とした（要旨の括弧書き「版4」が :23 付近に無い）。版の番号は例示に近いので、直すか不要とするかは直しの一覧で決めてよい。
 
 ### 集計
 * （タスク36で記入。判定ごとの件数を、全体と表の行き先の種類ごとに表で。要件3・4で見つかった箇所の数も）
