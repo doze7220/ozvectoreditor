@@ -268,7 +268,7 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
         *   `./js/core/MenuBarRules.js`・`./js/core/MenuItemRules.js`・`./js/core/NudgeTargetRules.js`・`./js/core/PointHitRules.js`・`./js/core/RotationRules.js`・`./js/core/ScaleHandleRules.js`・`./js/core/SelectionRules.js`・`./js/core/ShapeFactory.js`・`./js/core/StatusReadoutRules.js`・`./js/core/UnitSnapRules.js`・`./js/core/UnitSnapSettings.js` :（更新：コメントのみ。F-055 で `./js/core/SidePanelLayoutRules.js` に足すと決めた場合はそれも含む）
     *   **作業内容** :
         *   共通の手順1〜6で F-055〜F-068 を直す。F-055・F-067 は2章の方針に従う。F-059 は前の置き場と比べる言い方を今の形にする。F-063 は「独立させ」を今の形にし、括弧の対比は実コードの使い手（`grep -rn "PointHitRules\|ToolRules" js --include=*.js` の import）で確かめてから足す。F-058 の「`InputTracker` は矢印キーの経路に関わらない」は `InputTracker.js` を `Arrow` で検索して確かめる。先頭が3行に収まらない中身は主な関数の JSDoc に書く（`NudgeTargetRules`・`SelectionRules`・`UnitSnapRules` は今3行）。
-*   [ ] タスク4: `js/core/` のコメント（4）VectorModel〜ViewTransform（F-069〜F-077、9項目）
+*   [x] タスク4: `js/core/` のコメント（4）VectorModel〜ViewTransform（F-069〜F-077、9項目）
     *   **対象ファイル** :
         *   `./js/core/VectorModel.js`・`./js/core/VertexDragRules.js`・`./js/core/VertexEditRules.js`・`./js/core/ViewTransform.js` :（更新：コメントのみ）
     *   **作業内容** :
@@ -384,7 +384,16 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
 
 ### タスク4: `js/core/` のコメント（4）VectorModel〜ViewTransform（F-069〜F-077）
 *   **作業内容** :
-    *   (未実施)
+    *   F-069 → `VectorModel.js` `#selectedVertices` の JSDoc：「この状態を持つのは本クラスだけで、`InputTracker`は頂点の選択の状態を持たない（`setSelectedVertices`・`clearSelectedVertices`などを呼ぶだけ）」を足した（`InputTracker.js` に頂点の選択を保持するフィールドが無く、`model.getSelectedVertices`・`setSelectedVertices`・`clearSelectedVertices` を呼ぶだけであることを `grep` で確認。先頭 `:3` は変えていない）
+    *   F-070 → `VectorModel.js` `getSelectedGroupIds` の JSDoc：隠れている・ロックされているフォルダ、変えられない図形の中のフォルダも含む全体を返す旨を足した（処理は `listItems` の全体を選択集合で絞るだけで、表示・ロックの絞り込みが無いことを確認）
+    *   F-071 → `VectorModel.js` `getItems` の JSDoc：使い手に「並べ替え」を足した（`ShapeOrderEditor`・`GroupEditor` の `rearrangeItems` の前に `getItems` を使う）
+    *   F-072 → `VectorModel.js` `getEditableSelectedShapes` の JSDoc：一覧の行から許される操作（並べ替え・まとめる・解除・名前の変更・コピー・複製）は隠れている・ロックされている図形も含む選択（`isSelected`・`getSelectedIds`）で行い、ここを通らない旨を足した（`GroupEditor`・`ShapeOrderEditor`・`ClipboardController` が `isSelected`・`getSelectedGroupIds`・`getItems` を使うことを確認）
+    *   F-073 → `VectorModel.js` `addShapesWithNewIds` の JSDoc：「入る場所は変えない」を「追加する図形・フォルダ自身の表示・ロックの値は書き換えない。描き込む先の更新は(5)」に直した（`resolveItems` は値が真偽値でなければ補うだけ、描き込む先は `#placeAdded`・(5)で更新されることを処理で確認）
+    *   F-074 → `VertexDragRules.js` 先頭 `:4`（3行のまま）：「切り出し」を「座標の組み立ては`InputTracker`が呼ぶ。`InputTracker`はDOM・`DragTracker`に依存し`node --test`で直接呼べないため、…この規則で`node --test`により確かめる」に直した（`InputTracker.js:7` の `DragTracker` の import・`:584` の `canvas.addEventListener`、`test/core/VertexDragRules.test.js` の存在で確認）。資料・方針は指していない
+    *   F-075 → `VertexDragRules.js` `buildVertexDragUpdates` の JSDoc：頂点を1つだけ選んだときの結果は、アンカーの行き先をそのまま使うため`target`と完全に同じになる旨を足した（`o === anchor` のとき `target` を直接入れ、1つだけなら他の頂点が無いため）
+    *   F-076 → 直さなかった（理由：すでに書いてあった〈`js/main.js:72-74`。削除の操作モードの判定が`main.js`に無いこと・振り分けは`InputTracker`と`core/VertexEditRules`が持つこと、`:75-`で押せる/押せないの同期関数が`main.js`に無いことを、守る側の`main.js`に書いてある〉。同じ事実を `resolveDeleteRoute` に重ねない）
+    *   F-077 → `ViewTransform.js` クラスの JSDoc：「表示専用の状態で、図形データには含まれない。パン・ズームで書き換わるのは本クラスの倍率とオフセットだけで、図形データ（ワールド座標）は書き換わらない」を足した（`ViewTransform.js` は import が無く図形に触れないこと、`io/` に ViewTransform の参照が無いことを確認。先頭 `:1〜4` は変えていない）
+    *   要件3の確かめ：コメント以外の差分の出力は空（目視の行は無し）。先頭の責務定義を変えたファイルは `VertexDragRules.js` で、`/**` と `*/` の間は3行のまま。消した行に `@param` などのタグ行は無い（`VectorModel.js` で消えた行は文言を直した `addShapesWithNewIds` の1行と `getItems` の1行で、どちらも説明の行）。変えたファイルは `VectorModel.js`・`VertexDragRules.js`・`ViewTransform.js`（`VertexEditRules.js` は変えていない）。`node --test`：tests 4457・pass 4457・fail 0。
 
 ### タスク5: `js/shapes/` のコメント（F-078〜F-087）
 *   **作業内容** :

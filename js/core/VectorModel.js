@@ -191,6 +191,7 @@ export class VectorModel {
      * @type {Array<{shapeId: string, handle: string}>}
      * 頂点の選択（選んだ順）。表示専用で保存しない（作業データ・履歴・書き出しに入れない）。
      * 常に選択集合に含まれ、かつ変えられる図形の組だけを含む（#pruneSelectedVerticesで保つ）。
+     * この状態を持つのは本クラスだけで、`InputTracker`は頂点の選択の状態を持たない（`setSelectedVertices`・`clearSelectedVertices`などを呼ぶだけ）。
      * @private
      */
     #selectedVertices;
@@ -260,7 +261,7 @@ export class VectorModel {
      * 現在保持しているアイテム（図形・フォルダ）の入れ子の写しを取得する。
      * 作業データへ入れ子ごと書き出すには`DocumentSerializer.serialize(model.getItems())`へ渡す。
      * 隠れている・ロックされているものも含む全体を返す（変えられるものに絞るのは`getEditableShapes`など）。
-     * 一覧の表示・フォルダの操作・コピー・名前の変更・履歴の記録が使う。
+     * 一覧の表示・並べ替え・フォルダの操作・コピー・名前の変更・履歴の記録が使う。
      * @returns {Array<Object>} 新しいアイテムの入れ子（入れ子まで新しいオブジェクト。図形インスタンスは共有する）
      */
     getItems() {
@@ -301,6 +302,7 @@ export class VectorModel {
      * 選ばれている図形のうち変えられるものの配列を取得する。
      * 隠れている・ロックされている図形も一覧の行からは選択集合に入るが、ここには含まれず、動かす・変形・色・結合・削除・外枠・数値入力・頂点の選択の対象にならない。
      * 動かす・変形・色・結合・外枠・数値入力が使う。
+     * 一覧の行から許される操作（並べ替え・まとめる・解除・名前の変更・コピー・複製）は、隠れている・ロックされている図形も含む選択（`isSelected`・`getSelectedIds`）で行い、ここを通らない。
      * @returns {Array<Object>} 図形オブジェクトの新しい配列（描画順）
      */
     getEditableSelectedShapes() {
@@ -446,6 +448,7 @@ export class VectorModel {
 
     /**
      * 選んでいるフォルダのidを取得する（明示して選んだフォルダだけ）。
+     * 隠れている・ロックされているフォルダや、変えられない図形の中のフォルダも含む全体を返す（`getItems`・`getShapes`・`getSelectedIds`・`isSelected`と同じ形）。
      * @returns {Array<string>} 選んでいるフォルダのidの新しい配列（前順。未選択時は空配列）
      */
     getSelectedGroupIds() {
@@ -1072,7 +1075,7 @@ export class VectorModel {
      * (6)変更を通知する（1回。図形数分は発行しない）。
      * 受け取った図形インスタンスをそのまま保持して`id`を書き換えるため、呼び出し側は追加後にそのインスタンスを他の用途に流用しない。
      * 図形インスタンスには`id`の代入以外で触れない（頂点・図形固有のプロパティ・図形種別を関知しない）。
-     * 入る場所が隠した・ロックしたフォルダの中なら、入った図形も隠れる・ロックされる（入る場所は変えない。上のフォルダから受け継ぐ計算は`ItemStateRules.listItemStates`の`hiddenByAncestor`・`lockedByAncestor`）。
+     * 入る場所が隠した・ロックしたフォルダの中なら、入った図形も隠れる・ロックされる（追加する図形・フォルダ自身の表示・ロックの値は書き換えない。描き込む先の更新は(5)。上のフォルダから受け継ぐ計算は`ItemStateRules.listItemStates`の`hiddenByAncestor`・`lockedByAncestor`）。
      * 追加したフォルダ自身の折りたたみは入れた値のまま保つ（インポートしたフォルダを開かない。`#applyState`が開くのは変わる前にあったフォルダだけ）。
      * 折りたたんだフォルダの中へ貼り付け・複製すると、入った図形が選ばれるためそのフォルダは開く。開かない場合（描く`commitDraft`・行のドラッグと作るボタンの`rearrangeItems`・
      * 空のフォルダだけを`asUnits`で入れるとき）は閉じたままで、一覧のフォルダの行に見えない行の印が出る（`ItemRowRules`）。
