@@ -543,7 +543,7 @@ if __name__ == '__main__':
     * 共通の手順に従い、一覧の38個をすべて判定する。`保留` の `A3-6082`（要件1。記録 `02d` タスク8 L573 → `js/palette/ToolPalette.js` `ToolPalette`）を含む。
     * `01-184`（要件1）は、`02d` L349 の「書かなかった（理由：`A3-6082` と同じ事実…）」と L574 の補足の記録（`A3-6082` に書いた（`js/palette/ToolPalette.js` `ToolPalette`））の両方を見て判定する。`A3-6082`・`01-184` は、似た事実の `11-008`（タスク13）の結果を前提にせず、自分の記録の書いた先で独立に判定する。
 
-* [ ] タスク23: 要件1 照合（`js/shapes/` Curve〜PathCornerRules）
+* [x] タスク23: 要件1 照合（`js/shapes/` Curve〜PathCornerRules）
   * **対象ファイル**:
     * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task23_ids.md` :（番号の一覧。31個：要件1 31）
     * `./js/shapes/Curve.js`（2）・`./js/shapes/Ellipse.js`（10）・`./js/shapes/EndpointSnapRules.js`（4）・`./js/shapes/Line.js`（3）・`./js/shapes/Path.js`（9）・`./js/shapes/PathCornerRules.js`（3） :（監査。開くファイルの大きさの合計（`wc -c`）：164,584 バイト。`Path.js` 48KB・`Ellipse.js` 45KB・`Curve.js` 24KB・`Line.js` 20KB の図形クラスは頭から読み通さない）
@@ -2047,13 +2047,44 @@ if __name__ == '__main__':
 
 ### タスク23: 要件1 照合（`js/shapes/` Curve〜PathCornerRules）
 * **調査内容**:
-  * （タスク実行時に記入）
+  * `task23_ids.md` の31番号（すべて要件1）について、記録の書いた先（`js/shapes/Curve.js`・`Ellipse.js`・`EndpointSnapRules.js`・`Line.js`・`Path.js`・`PathCornerRules.js`）を開き、要旨の事実が書かれているかを判定した。記録の書いた先で要旨が確認できたため、【探し方】の grep は不要だった（0式）。相違の印の行は一覧に無い。
+  * 経緯の言い方（Phase の番号・「従来」「以前」・前の形との比較）が書いた先の文に伴っていないかを、各該当文で確認した。
 * **事実（実コードの記述）**:
-  * （判定：番号ごとに1行）
+  * `12-644` → OK（`js/shapes/Curve.js:150`「多角形は呼ぶたびに作り、キャッシュしない」。`js/shapes/Ellipse.js:547`にも弧の多角形について同文）
+  * `A1-863` → OK（`js/shapes/Curve.js:24`「頂点は常にこの3つで、制御点の追加・削除は無い（`setVertex`は番号0〜2以外を無視する）」）
+  * `12-052` → OK（`js/shapes/Ellipse.js:578-579`「`Math.hypot`で求める式を本メソッドが自前で持つ。`distanceToSegment`は`Math.sqrt`…統一すると値が変わり得るため」）
+  * `12-645` → OK（`js/shapes/Ellipse.js:549`「円の式は`hitTestFill`と重複して持つため、`hitTestFill`の式を直すときは本メソッドの式も見直すこと」）
+  * `12-676` → OK（`js/shapes/Ellipse.js:670`「`points`の約束・角度が`type`から決まることなどの内部の約束を図形クラスの外へ出さないため」）
+  * `12-1029` → OK（`js/shapes/Ellipse.js:445-446` 回した弧の端は丸めで不定・縦横に沿った枝は`atan2(ly, lx)`で軸上の端点が厳密）
+  * `12-1034` → OK（`js/shapes/Ellipse.js:385`「3・4は何もしない。`setVertex(1)`は`y`を、`setVertex(2)`は`x`を無視する」）
+  * `12-1038` → OK（`js/shapes/Ellipse.js:73`「上半分にするのは、弧のボタンの絵`◠`と揃えるため」）
+  * `15-313` → OK（`js/shapes/Ellipse.js:671`「書き出し直しても見た目・外枠は同じ」）
+  * `A1-872` → OK（`js/shapes/Ellipse.js:49` 頂点のハンドルも半径のハンドルも持たず、吸い付ける・結合する操作は無い）
+  * `A3-4110` → OK（`js/shapes/Ellipse.js:445-446`）
+  * `A3-4225` → OK（`js/shapes/Ellipse.js:754` 回した円・弧の座標と弧の外枠の値に約1e-14の誤差、裏返しだけの円・弧の座標には出ない）
+  * `12-238` → OK（`js/shapes/EndpointSnapRules.js:4` 表示倍率（`ViewTransform`）・モデル・履歴・DOM・操作モード・図形idの形式を知らない）
+  * `12-242` → OK（`js/shapes/EndpointSnapRules.js:57-58`「頂点の番号`i`＝図形データの`points[i]`に依る…結合できる線の種類を足すとき、`Line`・`Path`の頂点の番号の約束を変えるときは見直すこと」）
+  * `12-248` → 不足（書かれていない部分：`SNAP_TOLERANCE_SCREEN_PX`の8・`JOIN_TOLERANCE_SCREEN_PX`の5の値。`js/shapes/EndpointSnapRules.js:10-11`には「別の定数で、どちらを変えても他方は変わらない」とあるが値は書かれていない。値は定数の行（`EndpointSnapRules.js:15` = 8、`PathJoinRules.js:15` = 5）にだけある）
+  * `A3-1562` → 不足（書かれていない部分：`JOIN_TOLERANCE_SCREEN_PX`の5・`InputTracker`の`hitTolerance`の5の値。`js/shapes/EndpointSnapRules.js:10-11`には各定数が別の定義で、どれを変えても他は変わらないとあるが値は無い。`InputTracker.js:578`の`this.hitTolerance = 5`、`PathJoinRules.js:15`の`= 5`にだけある）
+  * `12-612` → OK（`js/shapes/Line.js:125-126` 円・弧の`setVertex(1)`が`y`を、`setVertex(2)`が`x`を無視して半径を求めるため、`points[頂点の番号]`を基準にすると左端・下端のドラッグで丸めが正しく効かない）
+  * `12-664` → OK（`js/shapes/Line.js:105`）
+  * `12-668` → OK（`js/shapes/Line.js:127`）
+  * `12-346` → OK（`js/shapes/Path.js:51` `Curve`の分割数（`CURVE_INTERSECT_SEGMENTS`・`hitTest`の100分割）とは別の定義）
+  * `12-1104` → OK（`js/shapes/Path.js:187-188`の`corners`プロパティ JSDoc。`setVertex`・`translate`・`updateDraftEnd`では失われない）
+  * `A1-932` → OK（`js/shapes/Path.js:155`）
+  * `A2-043` → OK（`js/shapes/Path.js:207` `fillColor`の JSDoc「パスを開く・閉じるなどをしても塗りが壊れないため」）
+  * `A2-158` → OK（`js/shapes/Path.js:151-152` 3つの理由とも書かれている）
+  * `A2-174` → OK（`js/shapes/Path.js:189-191` 頂点側・区間側・頂点の番号の並びの3案の不都合が書かれている）
+  * `A2-181` → OK（`js/shapes/Path.js:154`「長さ0の区間…も可」）
+  * `A3-3540` → OK（`js/shapes/Path.js:159`）
+  * `A3-3541` → OK（`js/shapes/Path.js:587`）
+  * `12-299` → OK（`js/shapes/PathCornerRules.js:4` 表示倍率・`VectorModel`・履歴・DOM・操作モード・idの形式を知らない）
+  * `12-304` → OK（`js/shapes/PathCornerRules.js:87` `resolveCornerState`の JSDoc）
+  * `A3-3507` → OK（`js/shapes/PathCornerRules.js:18` `LINE_CORNER`の説明）
 * **推測・所見**:
-  * （なければ「特になし」）
+  * 特になし。書いた先の文に経緯の言い方（Phase の番号・前の形との比較）は無かった。
 * **判定ごとの件数**:
-  * （タスク実行時に記入）
+  * OK 29／OK（場所違い）0／OK（書かない理由が成り立つ）0／不足 2／欠落 0／経緯 0／相違 0／記録なし 0（合計31＝一覧の番号の数）
 
 ### タスク24: 要件1・2 照合（`js/shapes/` PathJoinRules〜PathSplitRules）
 * **調査内容**:
@@ -2282,6 +2313,10 @@ if __name__ == '__main__':
 * （タスク19）`A1-812` は厳しめに `不足` とした。`toShapeData` の JSDoc（`DrawElementReader.js:255-257`）には変換の規則はあるが、要旨の「sourceの無いJSのelementsから組み立てるとき」という場面は別ファイル `FileContentReader.js:27・31-33` にしか無く、事実が2か所に分かれていて `OK（場所違い）` の「同じ事実が別の場所に書かれている」にも当たらない。直すなら `toShapeData` の JSDoc に場面を1句足す。
 * （タスク19）`A2-557`（`消す:重なる`）は、相手 `A2-555` の書いた先が一般則（旧版の記録は開いただけでは書き換わらず、次に保存されたとき現行版になる）で、消した行の「版4→版5」の具体化は `MIGRATIONS` の「現時点の登録」と `CURRENT_DOCUMENT_VERSION` から読める。要旨に具体的なファイル名・要素名・操作が無いので `OK` としたが、版番号は現行版が上がると変わる値のため、コメントに「版4→版5」を残す必要は無い（書かない理由が成り立つ側）。
 * （タスク19）候補2（`MIGRATIONS` の「版を追加する手順」が先頭ではなく `DocumentSerializer.js:187` の JSDoc にある）は、本タスクの番号の判定には関係しないが、`DocumentSerializer.js:187-193` に今もある（当てはまる）ことを確かめた。
+* （タスク23）`12-242`・`12-304` は判定を `OK` とするが、書いた先の文が将来の条件の言い方で、共通指示の基準では「境目」に当たる。
+  * `js/shapes/EndpointSnapRules.js:58`「結合できる線の種類を足すとき、`Line`・`Path`の頂点の番号の約束を変えるときは見直すこと」→ 今の形だけの文に直す案：「頂点の番号の約束は`Line`・`Path`の`points`の添字に依る（`endpointVertexIndexOf`が`points`の添字で始点・終点の番号を返し、`getVertexIndexForHandle`の番号と比べる）」。
+  * `js/shapes/PathCornerRules.js:87`「`Path`に区間の種類（`SEGMENT_KIND_SMOOTH`以外の曲線の種類）を足すときは、…見直す」→ 今の形だけの文に直す案：「`cornerStateOfData`は`SEGMENT_KIND_SMOOTH`だけを曲線の区間として扱い、それ以外の区間の種類は曲線とみなさない（`LINE_CORNER`になる）」。
+* （タスク23）`12-248`・`A3-1562` は、要旨にある数値（`12-248` は SNAP の8と JOIN の5、`A3-1562` は JOIN の5と`hitTolerance`の5）が書いた先のコメントに無いため、厳しめに `不足` とした（コードの定数の行から読めることは `OK` の根拠にしない）。数値は値が変わると食い違いやすいので、コメントに足すか、不要として要旨側を直すかは直しの一覧で決める。
 
 ### 集計
 * （タスク36で記入。判定ごとの件数を、全体と表の行き先の種類ごとに表で。要件3・4で見つかった箇所の数も）
