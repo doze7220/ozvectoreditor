@@ -40,7 +40,13 @@ function drawIconInto(buttonId, sprite) {
 }
 
 /**
- * ツールパレットの選択・頂点の選択のボタンへアイコンを描く。起動時に1回だけ呼ぶ。
+ * ツールパレットの選択・頂点の選択のボタンへアイコンを描く。起動時に1回だけ呼ぶ（購読の登録は無い）。
+ * `index.html`の`#tool-select`・`#tool-vertex`は中身が空で、ここが`<canvas>`を入れる（`index.html`の「アイコンはボタンの中身の1か所だけに書く」の例外。絵の定義はスプライトJS）。
+ * ボタンのidの規則（`tool-${toolId}`）を変えると食い違う。
+ * 絵は黒い矢印＝選択、白い矢印＝頂点の選択（Photoshopと同じ色の約束。`asset/sprite/select-arrow.js`は塗り`#000000`、`vertex-arrow.js`は塗り`#ffffff`・線`#000000`）。
+ * スポイト・キャンバス移動・図形のボタンは文字のアイコンのままで、差し替えない。
+ * `devicePixelRatio`の変化・ウィンドウの移動では描き直さない（別解像度のディスプレイへ移すとアイコンだけがぼやけたままになり、再読み込みで直る）。
+ * スプライトJSのうち`bounds`と`draw`だけを使い、`formatVersion`などは見ない（同じ形のスプライトJSなら差し替えられる）。
  * @returns {void}
  */
 export function drawToolIcons() {

@@ -88,7 +88,7 @@ export class DisplayWiring {
         });
         this.#unitSnapSettings.onChange(() => this.#syncUnitSnapGroup());
 
-        // 左のツールバー・右のパネルの列・?devの確認用ウィンドウの表示（キーTabの切り替え。名前は旧来のfloatWindowsのまま）に、bodyのクラスを同期する
+        // 左のツールバー・右のパネルの列・?devの確認用ウィンドウの表示（キーTabの切り替え。名前はfloatWindowsだが、指すのは左のツールバー・右のパネルの列・?devの確認用ウィンドウ）に、bodyのクラスを同期する
         this.#displayState.onChange(() => this.#syncFloatWindowVisibility());
 
         // 全体を画面に収める（⛶。単独のボタン。🎯と同じく判定を持たない）
@@ -98,6 +98,8 @@ export class DisplayWiring {
     /**
      * 起動時の同期を1回で行う。index.htmlの初期状態やonChange通知に依存させず、実値で明示的に同期する
      * （座標→大きさ→グリッド→表示の切り替え→スナップ→左右のパネルの表示の順。カーソル位置は未取得のため座標は「—」）。
+     * 表示の切り替えの押し込み（`.active`）と、スナップの押し込み・単位のボタンの文字・`title`は`index.html`に書かない（既定値を二重に書かないため。
+     * 🧲の文字と`title`は`index.html`にある）。この1回が初期表示を決める。
      * @returns {void}
      */
     syncAll() {
@@ -124,6 +126,7 @@ export class DisplayWiring {
      * スナップがONで、最後のmousemoveでCtrlが押されていなかったときは、点を打つ位置と同じ規則（resolveUnitSnapStep・roundPointToUnit）で
      * 丸めた値を表示する。丸めるかの判定は規則の関数が持つ（world === nullの分岐は「位置なし」の受け渡し）。
      * 端点への吸い付きの結果は反映しない。定規の印（renderRulers）は丸めないカーソル位置のまま。
+     * ドラッグ中・吸い付いているときは、表示（カーソル位置を丸めた値）と実際の点（移動量の丸め・ハンドルの元の位置を基準にした格子・吸い付いた点）が一致しないことがある。
      * @returns {void}
      */
     #syncCursorReadout() {
@@ -154,6 +157,7 @@ export class DisplayWiring {
      * ステータスバーの表示の切り替えのまとまり（▢◐▦）の押し込みを、表示の状態（`displayState.getState()`）に同期する
      * （`viewToggleGroup.render`）。displayState.onChangeに登録し、起動時にも`syncAll()`で1回呼び出す
      * （キーで切り替えてもボタンの表示が追従する）。DOMの更新はViewToggleGroupが担い、ここは橋渡しのみ。
+     * 3つのボタンの押し込みの初期状態は`index.html`に書かず、この同期が付ける（既定値を二重に書かないため）。
      * @returns {void}
      */
     #syncViewToggleGroup() {
@@ -164,6 +168,7 @@ export class DisplayWiring {
      * ステータスバーのスナップのまとまり（🧲・単位のボタン）の表示を、スナップの設定（`unitSnapSettings.getState()`）に同期する
      * （`unitSnapGroup.render`）。unitSnapSettings.onChangeに登録し、起動時にも`syncAll()`で1回呼び出す。
      * DOMの更新はUnitSnapGroupが担い、ここは橋渡しのみ。
+     * 押し込みの初期状態と単位のボタンの文字・`title`は`index.html`に書かず、この同期が付ける（既定値を二重に書かないため）。
      * @returns {void}
      */
     #syncUnitSnapGroup() {
@@ -171,9 +176,10 @@ export class DisplayWiring {
     }
 
     /**
-     * 左のツールバー・右のパネルの列・`?dev`の確認用ウィンドウの表示の状態（`displayState.isFloatWindowsVisible()`。名前は旧来の`floatWindows`のまま）を、
+     * 左のツールバー・右のパネルの列・`?dev`の確認用ウィンドウの表示の状態（`displayState.isFloatWindowsVisible()`。名前は`floatWindows`だが、指すのは左のツールバー・右のパネルの列・`?dev`の確認用ウィンドウ）を、
      * `body`のクラス`float-windows-hidden`に同期する（index.htmlのCSSが左のツールバー・右のパネルの列・すべての`.float-window`を隠し、
      * キャンバスの領域を左右へ広げる。広がった領域の大きさへの追従はmain.jsの`resizeAndRenderViews`が行う）。
+     * 隠している間もツールのショートカットは働く（キーの割り当ては表示の状態を見ない）。
      * displayState.onChangeに登録し、起動時にも`syncAll()`で1回呼び出す。
      * @returns {void}
      */
@@ -186,6 +192,10 @@ export class DisplayWiring {
      * 見えている図形の外枠がキャンバスの領域（キャンバス要素）に余白を空けて収まるよう、表示倍率とオフセットを設定する。
      * 求める規則は`computeFitView`（図形0個のときは表示のリセットと同じ結果）。再描画・倍率表示・定規・座標の表示は
      * viewTransform.onChangeが追従する。⛶（`#view-fit`）のclickと公開の`fitView()`から呼ぶ（キーは割り当てない）。
+     * 外枠は`ShapeExtentReader.getAllBounds()`（見えている図形。線のある図形は、図形ごとの線の太さの半分だけ広げた外枠。`SpriteSerializer.computeShapesBounds`が求める）。
+     * キャンバスの領域は左のツールバー・右のパネルの列を除いた所で、`?dev`の確認用ウィンドウに隠れる部分は考慮しない。
+     * ウィンドウの大きさの変化には追従せず、押した時点のキャンバス要素の大きさで求める。
+     * 操作モード・選択集合・図形一式・履歴には触れない（変えるのはビュー変換だけ）。
      * @returns {void}
      */
     #fitViewToShapes() {

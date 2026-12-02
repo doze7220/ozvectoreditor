@@ -233,7 +233,7 @@
         *   同じ事実の組（2章）：`13-537`・`A3-6133`、`A1-959`・`A3-6137`、`A1-962`・`A3-6169`、`13-532`・`13-541`（重ならない分）、`A3-015`・`A3-2025`、`75-020`・`A1-1188`（別の事実。先頭に収まらなければクラスの JSDoc）。`A1-956`（上端の2行の中身の入れ替えは無い）は、タスク1で `index.html:456` の「中身の入れ替えは後のサブフェイズ」を消したことを前提に、`MenuBar` の先頭（3行）かクラスの JSDoc に書く（`MenuBar` が担わない部分＝オプションバーの行の分が残るなら、今回のファイルの中のより適切な所を選び、書いた先を記録する）。`A3-6169` の「4つのメニューは左端にあり、項目は最大12行」は `MENU_DEFINITIONS` の今の項目数で確かめ、変わり得る数は書かない判断も可。`A3-6153` は2章の確かめ方に従う。`A1-958` の✓の分は、`MenuBar` のクラスの JSDoc に仕組みだけ（✓は `itemStates` の `checked` に従って描くだけで、どの項目に付くかは `core/MenuItemRules` が決める）を書き、「複合パスの項目は✓を持たない」は `MenuBar` に書かない（項目ごとの✓の有無は `core/MenuItemRules` の `MENU_DEFINITIONS` の `checkable` が持つ事実なので）。その点は5章に挙げるだけにする（計画時点で挙げてある）。`75-020` の置き場所の理由は「`wiring/DisplayWiring`・`wiring/SidePanelWiring` と同じく」のような他ファイルとの比較を短くし、今の理由（購読・DOM の取得・規則の結果の受け渡しと開閉の状態の保持を持つ）を書く。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク6: 表示・右のパネルの列・ツールのアイコンの配線（`DisplayWiring`・`SidePanelWiring`・`ToolIconWiring`）（22行。(2) の `A3-5634`・`A3-6085` を含む）
+*   [x] タスク6: 表示・右のパネルの列・ツールのアイコンの配線（`DisplayWiring`・`SidePanelWiring`・`ToolIconWiring`）（22行。(2) の `A3-5634`・`A3-6085` を含む）
     *   **対象ファイル** :
         *   `./js/wiring/DisplayWiring.js` :（更新・コメントのみ。`syncAll`・`#syncCursorReadout`・`#syncViewToggleGroup`・`#syncUnitSnapGroup`・`#syncFloatWindowVisibility`・`#fitViewToShapes` の JSDoc、計画時点91行のコメント）
         *   `./js/wiring/SidePanelWiring.js` :（更新・コメントのみ。先頭の責務定義、`SidePanelWiring` のクラス・`constructor`・`#handleSplitterPress` の JSDoc）
@@ -488,7 +488,31 @@
 
 ### タスク6: 表示・右のパネルの列・ツールのアイコンの配線（`DisplayWiring`・`SidePanelWiring`・`ToolIconWiring`）
 *   **作業内容** :
-    *   (タスク実行時に記入)
+    *   `js/wiring/DisplayWiring.js`・`SidePanelWiring.js`・`ToolIconWiring.js` のコメントだけを変えた（`git diff` でコメント以外の差分なし。`node --test` は 4457 件すべて合格）。JSDoc の `@param`・`@returns` に欠けは無い（触れたのはコメントの文だけ）。
+    *   直す経緯（要件3）：`DisplayWiring.js` の91行・174行の「名前は旧来のfloatWindowsのまま」を「名前はfloatWindowsだが、指すのは左のツールバー・右のパネルの列・?devの確認用ウィンドウ」に直した。
+    *   書いた先（表の行ごと）：
+        *   `01-082` → `js/wiring/DisplayWiring.js` `#syncViewToggleGroup`（表の移し先どおり。`index.html` の `#view-toggle-group` の3つのボタンに `active` が無いことを確かめた）。理由は `syncAll` にも1回書いた（下の `02-780`）
+        *   `01-089` → `js/wiring/DisplayWiring.js` `#syncUnitSnapGroup`（`#unit-snap-unit-toggle` が空・🧲に `title="スナップ"` があることを `index.html` で確認）
+        *   `02-780` → `js/wiring/DisplayWiring.js` `syncAll`（この1回が初期表示を決める。🧲の文字と `title` は `index.html` にある）
+        *   `25-010` → `js/wiring/DisplayWiring.js` `#fitViewToShapes`（隠れる部分は考慮しない・押した時点のキャンバス要素の大きさで求める。`this.#canvas.clientWidth`・`clientHeight` を呼ぶ時点で読むことで確認）
+        *   `A3-509` → 書かなかった（理由：`01-040` と同じ事実。タスク2で `js/main.js` `resizeAndRenderViews` に書いた）
+        *   `A3-2159` → `js/wiring/DisplayWiring.js` `#syncFloatWindowVisibility`（キーの割り当ては表示の状態を見ない。`SHORTCUT_BINDINGS` に `Tab` のほか表示の状態を条件にするものが無いことを確認）
+        *   `A3-2163` → 書かなかった（理由：`A3-509` と同じ事実で、`01-040` に書いた（`js/main.js` `resizeAndRenderViews`。タスク2で書いた））
+        *   `A3-2171` → `js/wiring/DisplayWiring.js` `#fitViewToShapes`（変えるのは `viewTransform.setView` だけ）
+        *   `A3-2593` → `js/wiring/DisplayWiring.js` `#syncCursorReadout`
+        *   `A3-5634`（(2)） → `js/wiring/DisplayWiring.js` `#fitViewToShapes`。`getAllBounds()` は `SpriteSerializer.computeShapesBounds(model.getVisibleShapes())`、`computeShapesBounds` は図形ごとの描画要素から求め、`strokeColor` が文字列の要素を `resolveStrokeWidth(element.strokeWidth) / 2` だけ広げる（`SpriteSerializer.js` `#computeBounds`）ので、資料（図形ごとの太さのまま）と合う。`ShapeExtentReader.getAllBounds` の JSDoc には線の太さの記述が無いため、`#fitViewToShapes` に書いた
+        *   `02-806` → `js/wiring/SidePanelWiring.js` `SidePanelWiring`（クラスの JSDoc。`index.html` の CSS が `body.float-windows-hidden .side-panel-column { visibility: hidden }`、`relayout()` の呼び出しは `main.js` の `canvasFileOperations.onChange`・`SidePanelWiring` 自身の `resize` だけで、`DisplayWiring` の購読には無いことを確認）
+        *   `72-013` → `js/wiring/SidePanelWiring.js` `#handleSplitterPress`
+        *   `72-031` → `js/wiring/SidePanelWiring.js` `SidePanelWiring`（クラスの JSDoc。先頭は3行で埋まっているため。「`DisplayWiring`・`ItemListWiring` と同じく」の比較は書かず今の理由だけ）
+        *   `72-033` → `js/wiring/SidePanelWiring.js` `constructor`（`main.js` の生成は `canvasLibrary.start()` の前。`#canvas-notice`・`#canvas-file-notice` は `index.html` で `hidden`。節の番号は書かない）
+        *   `72-035` → `js/wiring/SidePanelWiring.js` `#handleSplitterPress`
+        *   `A3-6085`（(2)） → `js/wiring/SidePanelWiring.js` `SidePanelWiring`（クラスの JSDoc「行わないこと」）。`SidePanelColumn` は見出しの `click`・境目の `mousedown` だけを登録し、`index.html` の列の幅は `--item-list-width: 240px` の固定値で、パネルを足す入口は無いことを確認。`SidePanelColumn` には書かなかった
+        *   `02-053` → `js/wiring/ToolIconWiring.js` `drawToolIcons`（「購読の登録は無い」。`main.js` の呼び出しは `drawToolIcons()` の1行だけ。「Phase 08-02a」は書かない）
+        *   `39-015` → `js/wiring/ToolIconWiring.js` `drawToolIcons`
+        *   `39-016` → `js/wiring/ToolIconWiring.js` `drawToolIcons`（`index.html` の先頭のコメントに例外の `#tool-select`・`#tool-vertex` が書いてあるため、ここは自分の働き（`<canvas>` を入れる）と id の規則だけ）
+        *   `A1-853` → `js/wiring/ToolIconWiring.js` `drawToolIcons`（後半＝`39-015`。前半＝スポイト・キャンバス移動・図形のボタンは文字のアイコン、は `39-016` と同じく `index.html` 側の規則に任せ、ここには差し替えないことだけ短く書いた）
+        *   `A2-637` → `js/wiring/ToolIconWiring.js` `drawToolIcons`（先頭の3行に収まらないため。`bounds` と `draw` だけを使い `checkFormat` は通さないことをコードで確認。資料の「`checkFormat` が版2を受理する」は `ToolIconWiring` の事実でないので書かなかった）
+        *   `A3-2722` → `js/wiring/ToolIconWiring.js` `drawToolIcons`（`select-arrow.js` の `fillColor` は `#000000`、`vertex-arrow.js` は塗り `#ffffff`・線 `#000000` で確認）
 
 ### タスク7: オプションバーのまとまり
 *   **作業内容** :
@@ -530,3 +554,4 @@
 * （タスク4）将来 `startNameEdit` に `Tab` の扱いを足すときは、`startNameEdit` の JSDoc の「`Tab` は `blur` で確定するだけ」と `resolveNameEditKey`（`js/core/ItemListRules.js`）の戻り値を合わせて直す。
 * （タスク5）`A3-6153`・`A1-958` の「複合パスの項目に✓は付かない」は `MenuBar` に書かず、ここに挙げるだけにした（持ち主は `core/MenuItemRules` の `MENU_DEFINITIONS` の `checkable`。`checkable` は `outline`・`background`・`grid`・`hidePanels` だけ）。
 * （タスク5）`A1-956`：上端の2行のうちオプションバーの行側の事実（まとまりの出し分け・開閉の処理が無い）は `MenuBar` が担わないため、`MenuBar` の先頭には「中身の入れ替えは持たない」とだけ書いた。オプションバー側はタスク1で `index.html` に書いた分で足りる。目視確認の推奨：`MenuBar` の「メニューは左端に並び項目の数が少ない前提」（`MENU_DEFINITIONS` の今の形から書いた。ブラウザの実測はしていない）。
+* （タスク6）目視確認の推奨：`SidePanelWiring` の `Tab` と `relayout()` の説明（`visibility: hidden` で高さ・折りたたみが残る）。`72-033` の「起動の後に知らせが出ると一覧の部分が縮む」は資料の記述を `relayout()`（`canvasFileOperations.onChange`）の流れから書いた（実機では未確認）。`A2-637` の `checkFormat` が版2を受理する点は `ToolIconWiring` の外の事実のため書いていない。

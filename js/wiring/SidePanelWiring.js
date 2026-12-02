@@ -1,6 +1,7 @@
 /**
  * 責務：右のパネルの列の配線を担う。実測を規則へ渡して高さをUI部品へ渡し、見出しの折りたたみ・境目のドラッグを受けて一時的な状態（開閉・覚えている高さ）を更新する。
  * 判定・計算は`core/SidePanelLayoutRules`、DOMは`palette/SidePanelColumn`が持つ。状態は保存せず履歴にも入れない。
+ * 購読・DOMの取得・規則の結果の受け渡しと一時的な状態の保持を持つため、`core/`の規則にも、importを持たない`palette/`にも置けず、`main.js`は判定を持たないので、配線だけを持つ`wiring/`に置く。
  */
 import { DragTracker } from '../core/DragTracker.js';
 import {
@@ -35,6 +36,11 @@ import { SidePanelColumn } from '../palette/SidePanelColumn.js';
  * 作業データ・`VectorModel`・`HistoryManager`・`CanvasLibrary`・`DisplayState`・ブラウザの保存先には入れない。キャンバスの切り替えでは触れない。
  * 判定・計算は書かず、実測値を規則の関数へ渡してその結果をUI部品へ渡すだけにする。
  *
+ * `Tab`での隠す/出すでは`relayout()`を呼ばない（`index.html`のCSSが`visibility: hidden`にするため、高さ・折りたたみ・スクロール位置はそのまま残る）。
+ *
+ * 行わないこと：パネルのドラッグでの移動・つなぎ替え、列の幅の変更（幅は`index.html`の`--item-list-width`の固定値）、利用者の操作としてのパネルの追加
+ * （見出し・境目のイベントの入口は、見出しの`click`と境目の`mousedown`だけ）。
+ *
  * `DragTracker`は`main.js`から注入せず、この配線が自分で1つ生成する。境目のドラッグはこの配線の中で閉じており、
  * `InputTracker`のドラッグ（キャンバスのパン等）や一覧の行のドラッグとセッションを共有する必要が無く、共有すると互いのセッションを取り合うため。
  */
@@ -59,6 +65,8 @@ export class SidePanelWiring {
 
     /**
      * 列のUI部品を生成し、起動時の実測で覚えている高さの初期値を決め、`window`の`resize`で`relayout()`し、1回`relayout()`する。
+     * 覚えている高さの初期値は、`main.js`での生成時（`canvasLibrary.start()`の前）のCSSだけの高さ。このとき知らせの欄は出ていない（`index.html`で`hidden`）。
+     * 起動の後に知らせが出た場合は、パネルの高さは保ったまま一覧の部分が縮む。
      * @param {Object} deps
      * @param {HTMLElement} deps.columnElement 列のルート要素（`#side-panel-column`）
      */
@@ -162,6 +170,8 @@ export class SidePanelWiring {
 
     /**
      * 境目に`mousedown`したとき、ドラッグを開始する。左ボタン以外・ドラッグ中・ドラッグできない境目なら何もしない。
+     * `event.preventDefault()`を呼ぶのは、文字の選択とフォーカスの移動を起こさないため。
+     * 境目のドラッグ中にキャンバスの上でほかのボタン（中ボタン等）を押したときの取り合いは止めない（通常の操作では起こりにくい）。
      * @param {number} index 境目の番号
      * @param {MouseEvent} event `mousedown`イベント
      * @returns {void}
