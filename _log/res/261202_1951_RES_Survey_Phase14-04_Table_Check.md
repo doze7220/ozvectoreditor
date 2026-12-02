@@ -418,7 +418,7 @@ if __name__ == '__main__':
     * `保留` から決めた16行（`40-003`・`40-011`・`40-013`・`40-023`・`40-026`・`A0-015`・`A1-808`・`A1-822`・`A1-906`・`A1-930`・`A1-946`・`A1-1027`・`A1-1101`・`A3-1506`・`A3-1557`・`A3-1717`）を含む。
     * `A3-1557`（「自動で閉じる」はやらない）は記録が「書かなかった（理由：実コードで今も無いと確かめられない。5章に挙げた）」。`03` の5章の該当の記載を読み、理由が成り立つか（資料の誤りだったか）を判定する。
 
-* [ ] タスク6: 要件1・2 照合（資料 3章の自動テスト）
+* [x] タスク6: 要件1・2 照合（資料 3章の自動テスト）
   * **対象ファイル**:
     * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task6_ids.md` :（番号の一覧。56個：要件1 24・要件2 32）
     * `./PROJECT_ARCHITECTURE.md` :（監査。開くファイルの大きさ（`wc -c`）：19,297 バイト。3章「自動テスト」の項。`03` のタスク11）
@@ -857,13 +857,77 @@ if __name__ == '__main__':
 
 ### タスク6: 要件1・2 照合（資料 3章の自動テスト）
 * **調査内容**:
-  * （タスク実行時に記入）
+  * 一覧56個（要件1 24・要件2 32）をすべて判定した。書いた先は `PROJECT_ARCHITECTURE.md` の3章「自動テスト」の項（85〜93行）を開いて確かめた。
+  * 実コードとの照合（`git grep`・`git ls-files`・`node --test`）：
+    * `git ls-files test | grep -v '\.test\.js$'` → 0件（テスト以外の `.js` は無い）。`grep -E '(test\.js|test-*|*_test\.js|*-test\.js)'` に当たる名前 → 0件。`package.json` → 無い。
+    * `git grep -nE "^import .* from '..'" -- test` から `node:test`・`node:assert/strict`・相対パス以外を除く → `test/io/CodeExporter.assembly.test.js:6-9`（`node:fs`・`node:os`・`node:path`・`node:url`）の1ファイルだけ。
+    * `git grep -lE "globalThis|\bwindow\b" -- test` → 6ファイル。代入（`globalThis.X =`・`globalThis[..] =`・`window.X =`・`Object.defineProperty(globalThis`）の件数を取ると、`KeyboardShortcuts.group/keydown/menu`・`MenuItemRules`・`CanvasPalette` の5ファイルだけ。残り1つの `test/io/CodeExporter.test.js:507,513` は文字列と読み取りの比較で代入ではない。資料の5ファイルと一致。
+    * `git grep -nE "console\.warn *=[^=]" -- test` → `test/core/TransformInputSettings.test.js:17,21`・`test/core/VectorModel.addPlace.test.js:215,220`・`test/core/VectorModel.replaceShapesKeepingIds.test.js:47,53` の3ファイル。資料90行の例外の3ファイルと一致。
+    * `git ls-files test` は184ファイル。`test/` の下のフォルダは `check`・`core`・`edit`・`io`・`palette`・`shapes`。資料34行の「中はjs/の構成に合わせる」と合う。
+    * `node --test` → tests 4457・fail 0。
+    * 「テストを置かない」側：`test/` に `InputTracker`・`CanvasManager`・`js/wiring/` の各ファイル・`main.js`・`ItemListPanel`・`SpriteCheckPage`・`SpriteCheckCanvas`・`OptionBarSplitGroup`・`MenuBar`・`SidePanelColumn` のテストが無いことを `git ls-files test | grep -iE` で確認。
+  * 探し方で使った式（`A3-4118` の不足の確認・`16-016` の確認、5式）：`git grep -n "テストプレイ" -- js index.html PROJECT_ARCHITECTURE.md test`（js 3件・資料1件）／`git grep -nE "回転.*(確かめ|テストプレイ|node --test)|(確かめ|テストプレイ).*回転|ピッカー.*(回転|開いたまま)|傾いた外枠" -- js index.html`（4件。いずれも `A3-4118` の事実を述べる文ではない）／`git grep -n "プロセス" -- test`（0件）／`git grep -n "別のプロセス\|ファイルごと" PROJECT_ARCHITECTURE.md`（86行のみ）／`git grep -n "確かめ" PROJECT_ARCHITECTURE.md`（86・92行など）。
 * **事実（実コードの記述）**:
-  * （判定：番号ごとに1行）
+  * `07-103` → OK（資料86行末「`node --test` はファイルごとに別のプロセスで動く」）
+  * `14-1083` → OK（資料91行「判定・通知・手順を変えたら、テストも直す」）
+  * `15-056` → 不足（資料91行「判定・通知・手順を変えたら、テストも直す」に「契約」の語も言い換えも無い。書かれていない部分：契約。「判定・通知・手順」は契約と同じ意味とは言えない）
+  * `15-140` → 不足（資料91行「判定・通知・手順を変えたら、テストも直す」に「規則」の語も言い換えも無い。書かれていない部分：規則）
+  * `16-002` → OK（資料86行「ルートで `node --test`」・88行「`node:test`・`node:assert/strict` だけを使い」）
+  * `16-004` → OK（資料86行。引数なし・`tests`・`pass`・`fail` の件数・`fail 0`・Node.js はテストの実行にだけ使う、がすべてある）
+  * `16-005` → OK（書かない理由が成り立つ）（資料86行に版の記載は無い。「版は古くなる」は、バージョン番号を資料に置くと食い違うという記載基準に沿った理由。経緯・記録にあたる確認状況の記録なので、資料に書かないことは妥当）
+  * `16-006` → OK（資料86行「`package.json` は作らない（無くても…ES モジュールとして読み込まれる。古い Node.js で動かないときは、`package.json` を足さず Node.js の版を上げる）」。`package.json` が無いことを確認）
+  * `16-007` → OK（場所違い）（資料87行「置くフォルダは1章の構成図」と、1章34行「test/ … 中はjs/の構成に合わせる」。命名の形・全部実行される・補助モジュール・`test.js` 等の名前を置かない、は87行に書かれている。見つけた場所：`PROJECT_ARCHITECTURE.md:34`。`grep -n "test/" PROJECT_ARCHITECTURE.md`）
+  * `16-009` → OK（資料88行「先頭行に単一責務の JSDoc（3行以内）を書き、補助関数にも JSDoc（`@param`・`@returns`）」）
+  * `16-010` → OK（資料88行「外部ライブラリ・DOM の模擬ライブラリを使わない」・87行「テスト以外の `.js` を置かず」）
+  * `16-012` → OK（資料88行「対象は相対パスで `import` し、公開 API だけを通す」・91行「`export` の追加・private の公開・処理の切り出し…をしない」）
+  * `16-013` → OK（資料89行「代入しない。例外は…5ファイル」。「原則」の言い方ではなく例外つきで書かれている）
+  * `16-016` → 不足（86行の「ファイルごとに別のプロセスで動く」はあるが、「だから `globalThis` への仮の値は他のテストに影響しない」という帰結が、86行にも89行にも書かれていない。89行は「代入しない」とだけ書く）
+  * `16-018` → 不足（資料90行に `t.mock.method(console, 'warn', () => {})` を使うことと、例外の3ファイルは書かれている。書かれていない部分：「テスト終了時に自動で戻る」こと。3ファイルは実コードと一致。要旨の「各テストで」は元の資料の誤りで、03 の5章に記録済み）
+  * `16-019` → OK（資料90行「注入される依存は、テストファイル内の素のオブジェクトの偽物で置き換える」）
+  * `16-020` → OK（資料90行「実物の `VectorModel` などを組み合わせるテスト（`test/edit/` の多く、`test/core/` の `EditableHit.test.js`…など）は例外」。該当ファイルは `git grep "new VectorModel" -- test` で確認）
+  * `16-035` → OK（資料90行「図形の `id` は、`VectorModel` を使わず、公開プロパティ `id` へ文字列を直接代入して設定する」）
+  * `16-144` → OK（資料88行「例外：`test/io/CodeExporter.assembly.test.js` は `node:fs`・`node:os`・`node:path`・`node:url` も使う」。実コード `test/io/CodeExporter.assembly.test.js:6-9` の1ファイルだけ）
+  * `16-145` → OK（資料89行の5ファイル。実コードの代入ありは同じ5ファイルだけ）
+  * `16-1158` → OK（資料91行「テストのためにソースを変えない」の項。相手 `16-695` と同じ事実）
+  * `16-1167` → OK（資料91行。同上）
+  * `16-695` → OK（資料91行の項見出し「テストのためにソースを変えない」と、その中身）
+  * `33-026` → OK（資料91行。同上）
+  * `16-1173` → OK（資料91行「DOM からの切り離しをしない」）
+  * `16-2086` → OK（資料93行「`package.json`・npm パッケージ・ビルドツールの導入、テストの自動実行（フック・CI）、画面の操作・描画のテスト、ブラウザの自動操作」。要旨の4項目すべてある。`package.json` は無く、`test/` に画面のテストも無い）
+  * `A1-1195` → OK（資料86行「Node.js はテストの実行にだけ使い、エディタのビルド・配信には使わない」）
+  * `01-665` → 不足（資料92行は DOM・Canvas に依存するものを一般に挙げるだけで、複合パスのボタン・CSS の語は無い。書かれていない部分：複合パスのボタンの見た目・絵が DOM・CSS であること）
+  * `04-050` → OK（資料92行が `js/core/CanvasManager.js` を名指しして「テストを置かない」。`test/core/` に `CanvasManager` のテストは無い）
+  * `13-072` → OK（資料92行「DOM … に依存するもの…にはテストを置かない」）
+  * `13-082` → OK（同上）
+  * `13-092` → OK（同上）
+  * `13-102` → OK（同上）
+  * `13-111` → OK（同上）
+  * `13-128` → OK（同上）
+  * `13-140` → OK（同上）
+  * `16-2044` → OK（資料92行「描画・配線（DOM…）…にはテストを置かない」。`InputTracker`・`main.js` も名指し）
+  * `17-040` → 不足（資料92行は `SpriteCheckPage`・`SpriteCheckCanvas`（`js/check/`）を名指ししない。書かれていない部分：各ファイル名 `SpriteCheckPage`・`SpriteCheckCanvas`。`test/check/` は `SpriteCheckInspector.test.js` だけ）
+  * `53-067` → OK（資料92行「`js/wiring/`…にはテストを置かない」）
+  * `53-112` → OK（同上。`ItemListWiring` は `js/wiring/` にあり、テストは無い）
+  * `56-026` → 不足（資料92行は `js/wiring/` などを挙げるが、`requestAnimationFrame`・`window` の購読の語は無い。書かれていない部分：`requestAnimationFrame`・`window` の購読を持つ配線という要素名）
+  * `70-016` → OK（資料92行が `js/core/CanvasManager.js` を名指し）
+  * `72-036` → OK（資料92行「`js/wiring/`」）
+  * `75-026` → OK（資料92行「`js/wiring/`」）
+  * `A3-3300` → OK（資料92行「描画・配線（…`js/main.js`・`js/wiring/`・`js/core/InputTracker.js`・`js/core/CanvasManager.js` など）にはテストを置かない」）
+  * `A3-5048` → 不足（資料92行は `InputTracker`・`main.js`・`js/wiring/` を名指しするが、`ItemListPanel`・CSS は無い。書かれていない部分：`ItemListPanel`・`ItemListWiring` のファイル名・CSS）
+  * `A3-5051` → 不足（資料92行は `InputTracker`・`main.js`・`js/wiring/` を名指しする。書かれていない部分：`ItemListPanel`・`ItemListRowDrag`・`ItemListWiring` のファイル名・CSS）
+  * `A3-5068` → 不足（資料92行は `InputTracker`・`main.js`・`js/wiring/` を名指しする。書かれていない部分：`ItemListPanel`・`ItemListWiring` のファイル名・CSS）
+  * `A3-5085` → 不足（資料92行は `main.js`・`js/wiring/` を名指しする。書かれていない部分：`ItemListPanel`・`ItemListRowDrag`・`ItemListWiring` のファイル名・CSS）
+  * `A3-5180` → OK（資料92行「`node --test` で確かめられず」）
+  * `A3-5569` → 不足（資料92行に `OptionBarSplitGroup`・`index.html` の名指しは無い。書かれていない部分：`OptionBarSplitGroup`・`index.html` のファイル名）
+  * `A3-5642` → 不足（資料92行は `main.js` を名指しするが、`ItemListPanel`・`index.html` の CSS は無い。書かれていない部分：`ItemListPanel`・`ItemListWiring` のファイル名・`index.html` の CSS）
+  * `A3-5652` → OK（資料92行「`js/main.js`」）
+  * `A3-6091` → 不足（資料92行は `js/wiring/` を名指しするので `SidePanelWiring`・`ItemListWiring` は含まれるが、`SidePanelColumn`・CSS は無い。書かれていない部分：`SidePanelColumn` のファイル名・CSS）
+  * `A3-6173` → 不足（資料92行は `js/main.js`・`js/wiring/` を名指しするので `MenuBarWiring` は含まれるが、`MenuBar`・`index.html` の CSS は無い。書かれていない部分：`MenuBar` のファイル名・`index.html` の CSS）
+  * `A3-4118` → 不足（資料92行は「見た目・操作・配線は `node --test` で確かめられず、発注者のテストプレイで確かめる」と一般に書くだけ。要旨にある、回転の配線・傾いた外枠の描画・回転のカーソルの実際の絵と向き・ピッカーを開いたままの回転・離した瞬間の再描画、は書かれていない。探し方の5式でも、これらを「テストプレイで確かめる」と書いたコメントは見つからない（`js/core/CanvasManager.js:342`・`js/main.js:236` は処理の説明）。ただし、一般則に含まれる具体例であり、資料の記載基準（資料は入口の地図）に照らせば、書かないことも成り立つ。判断は6章）
 * **推測・所見**:
-  * （なければ「特になし」）
+  * 特になし（資料との相違は5章に挙げた。無し）
 * **判定ごとの件数**:
-  * （タスク実行時に記入）
+  * 56個＝`OK` 38（要件1 19・要件2 19）・`OK（場所違い）` 1（`16-007`）・`OK（書かない理由が成り立つ）` 1（`16-005`）・`不足` 16（要件1 3：`16-016`・`16-018`・`A3-4118`／要件2 13：`15-056`・`15-140`・`01-665`・`17-040`・`56-026`・`A3-5048`・`A3-5051`・`A3-5068`・`A3-5085`・`A3-5569`・`A3-5642`・`A3-6091`・`A3-6173`）・欠落 0・経緯 0・相違 0・記録なし 0。判定ごとの件数の合計は 38＋1＋1＋16＝56（要件1 19＋1＋1＋3＝24、要件2 19＋13＝32）。
 
 ### タスク7: 要件1・2 照合（`js/core/` AltKeyGuard〜GridSpacingRules）
 * **調査内容**:
@@ -1195,6 +1259,11 @@ if __name__ == '__main__':
 * （タスク5）`A2-687`：生成の経路 `Path.fromJSON`→`SpriteSerializer.serialize`→`CodeExporter.toModuleText` は `PROJECT_ARCHITECTURE.md` のどの章にも無いため不足とした。
 * （タスク5）`A1-822`・`A1-831`：3章105行・108行（グラデーション・オプションバーの選択の件数の表示）は、`OptionBarStyleGroup.js:61`・`ShapeStyleEditor.js:53` のコメントと「無い」の事実が重なる。【すでに分かっている直しの候補】の5はタスク30で扱う。
 * （タスク5）`A2-567`・`A2-572`：エンジンのリポジトリ（`D:\ozlab\ozengine-web`）の `oz/ENGINE_API.md` 23章・`assets/sprites/ship.js` は本調査では開いていない（資料の文が「約束として書く」としているため、範囲外）。
+* （タスク6）`15-056`（契約）・`15-140`（規則）は、資料91行「判定・通知・手順を変えたら、テストも直す」に「契約」「規則」の語も言い換えも無いので `不足` とした。直す場合は「判定・通知・手順・契約・規則」と足す。
+* （タスク6）`A3-4118` は、資料の記載基準（入口の地図で、ソースに置き場があるものは書かない）からは、回転の具体例を資料に書かないことも成り立つ。具体例を書く置き場は、`js/core/InputTracker.js` の回転の項のコメントか `js/core/RotationRules.js` 先頭のコメントになる。直すなら「資料92行の一般則のまま」か「ソースのコメントに足す」かを、設計側で選ぶ。
+* （タスク6）要件2の `01-665`・`17-040`・`56-026`・`A3-5048`・`A3-5051`・`A3-5068`・`A3-5085`・`A3-5569`・`A3-5642`・`A3-6091`・`A3-6173` は、資料92行が名指ししない名前（`ItemListPanel`・`ItemListRowDrag`・`SidePanelColumn`・`MenuBar`・`OptionBarSplitGroup`・`SpriteCheckPage`・`SpriteCheckCanvas`・`index.html`・CSS・`requestAnimationFrame`・`window`）を要旨に含むため `不足` とした。直すなら資料92行の例に足すか、一般則のままとするかを設計側で選ぶ。
+* （タスク6）`16-016` は、直すなら資料86行の末尾か89行に「`node --test` はファイルごとに別のプロセスで動くため、`globalThis` への仮の値は他のテストに影響しない」を足す1文で済む。
+* （タスク6）`16-005` は、資料に Node.js の版を書かないことを理由に `OK（書かない理由が成り立つ）` とした。3章86行は「古い Node.js で動かないときは Node.js の版を上げる」と書くだけで版の番号は無く、記載基準（経緯・確認状況を書かない）と合う。
 
 ### 集計
 * （タスク36で記入。判定ごとの件数を、全体と表の行き先の種類ごとに表で。要件3・4で見つかった箇所の数も）
