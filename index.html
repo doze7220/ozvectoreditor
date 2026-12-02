@@ -2,7 +2,7 @@
 <!--
     OZ Vector Editor の画面（マークアップと内包のスタイル）を持つHTML。処理はここに書かず、末尾の js/main.js が持つ。
     ・スタイルはCSSファイルに分けず、style要素に内包する。配置・見た目の正はマークアップとCSSの宣言で、CSSのコメントの中の見積もりの数値（ツールバーの各行の幅の見積もりなど）は正本でなく、古いことがある。
-    ・ボタンのアイコンは、index.html のそのボタンの中身の1か所だけに書く（JSはボタンの中身を書き換えず、CSSの content で重ねない）。例外は2つ：#tool-select・#tool-vertex は中身を空にし、起動時に wiring/ToolIconWiring が canvas を入れる。#unit-snap-unit-toggle の文字（今の単位の数字）は palette/UnitSnapGroup が書く。
+    ・ボタンのアイコンは、index.html のそのボタンの中身の1か所だけに書く（JSはボタンの中身を書き換えず、CSSの content で重ねない）。例（絵文字）：#unit-snap-toggle の🧲、#tool-eyedropper の💉。例外は2つ：#tool-select・#tool-vertex は中身を空にし、起動時に wiring/ToolIconWiring が canvas を入れる。#unit-snap-unit-toggle の文字（今の単位の数字）は palette/UnitSnapGroup が書く。
     ・取り消し・やり直し・削除・結合のボタンは置かない（メニューバーの項目とキーで行う）。
 -->
 <html lang="ja">
@@ -18,9 +18,10 @@
         /* 画面の領域の寸法の唯一の定義箇所（上端の2行・左のツールバー・ステータスバー・定規・キャンバスの領域・フロートウィンドウの既定の位置の基準）。
            キャンバスの領域は、上端の2行・横の定規の下、縦の定規の右、ステータスバーの上、右のパネルの列の左（左のツールバーの幅--left-toolbar-widthと定規の太さ--ruler-sizeの分、右のパネルの列の幅--item-list-widthの分だけ狭い。Tabで隠している間は左のツールバーの分と右のパネルの列の分が広がる）。
            --canvas-area-width・--canvas-area-heightとフロートウィンドウの既定の位置の基準はそれに追従する。
-           領域を狭めるときに直すのは、上端の--canvas-area-top（ここ）と左端の--canvas-area-left（下のbody）の2行 */
+           領域を狭めるときに直すのは、上端の--canvas-area-top（ここ）と左端の--canvas-area-left（下のbody）の2行。
+           JSはこれらの領域の寸法の数値（px）を持たず、大きさが要るときはDOMの実測（clientWidth・clientHeightなど）で求める */
         :root {
-            --toolbar-height: 80px;          /* 上端の2行の高さ（2行固定。各行はこの半分） */
+            --toolbar-height: 80px;          /* 上端の2行の高さ（2行固定。各行はこの半分。半分を別の値（40pxなど）に写して作らず、calc(var(--toolbar-height) / 2)の式のまま使う） */
             --left-toolbar-width: 44px;      /* 左のツールバーの幅（右の罫線1pxを含む。唯一の定義箇所） */
             --statusbar-height: 28px;        /* ステータスバーの高さ（1行固定） */
             --ruler-size: 20px;              /* 定規の太さ（横の定規の高さ・縦の定規の幅。唯一の定義箇所） */
@@ -36,7 +37,7 @@
             /* 右のパネルの列の行の高さ（キャンバスの一覧・図形の一覧。初期の高さと最小の高さをCSSの変数だけで決めるため） */
             --canvas-row-height: 34px;       /* キャンバスの一覧の1行の高さ */
             --canvas-row-gap: 4px;           /* キャンバスの一覧の行の間隔 */
-            --canvas-list-initial-rows: 5;   /* 初期に見えるキャンバスの行の数（発注者の決定、2026-11-30） */
+            --canvas-list-initial-rows: 5;   /* 初期に見えるキャンバスの行の数 */
             --item-row-height: 36px;         /* 図形の一覧の1行の高さ */
         }
         /* キャンバスの領域の左端（左のツールバーの幅の分＋縦の定規の幅）・右端（右のパネルの列の幅の分）と幅、フロートウィンドウの既定の位置の左端。

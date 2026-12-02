@@ -1,6 +1,6 @@
 /**
  * 責務: FileContentReaderが、`source`の無いスプライトのJS（新しいJS）を`elements`から組み立て、
- * `source`のあるJS（今までのJS）を今までどおり`source`だけから戻すことを、公開APIだけで検証する。
+ * `source`入りのJSを`source`だけから戻すことを、公開APIだけで検証する。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -61,7 +61,7 @@ function withElementIds(data) {
 }
 
 /**
- * 今までのJSの形（`source`入り）のスプライトデータを作る（書き出しの戻り値の`source`は読まない）。
+ * `source`入りのJSの形のスプライトデータを作る（書き出しの戻り値の`source`は読まない）。
  * @param {Array<object>} values - 図形（またはアイテム）
  * @returns {object} `source`を持つスプライトデータ
  */

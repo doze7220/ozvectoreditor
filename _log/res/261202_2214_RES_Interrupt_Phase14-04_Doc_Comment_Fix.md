@@ -296,7 +296,7 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
         *   `./js/core/InputTracker.js` :（変更しない。F-047 の事実を確かめるために `Space` の処理を読むだけ）
     *   **作業内容** :
         *   共通の手順1〜6で F-107〜F-120 と F-047 を直す。F-047 と F-115 は2章の方針（行のドラッグ中の `Space`）のとおり一緒に扱い、書く先は `js/wiring/ItemListRowDrag.js` のクラスの JSDoc の1か所。4章には `F-047 → 直さなかった（理由：書く先は F-115 の1か所〈ItemListRowDrag.js のクラスの JSDoc〉）` と F-115 の行を、それぞれ1行ずつ書く。F-108・F-109 は同じファイルの同じ事実なので書き方をそろえ、「今のキャンバスと同じ」の比べ方を今の形にする（事実を2か所に重ねない）。F-110・F-113・F-120 は2章の方針に従う。F-114 は「押した直後の `Space` はパンになる」を `UnitSnapGroup` の処理（`blur` の有無）と `FocusKeyYieldRules` の `Space` の譲り方で確かめてから書く。F-116 の `edit/`・`main.js` に置けない理由は、`wiring/` の他のファイルの書きぶり（`SidePanelWiring.js:4`）に合わせ、先頭3行に収まらなければクラスの JSDoc に書く。F-117・F-118・F-119 は他ファイルを名指す今の形の文で書く（比べる相手の事実が今のコードで成り立つかを確かめる）。
-*   [ ] タスク9: `js/main.js`・`index.html`・`test/` のコメント（F-121〜F-135、15項目）
+*   [x] タスク9: `js/main.js`・`index.html`・`test/` のコメント（F-121〜F-135、15項目）
     *   **対象ファイル** :
         *   `./js/main.js`・`./index.html` :（更新：コメントのみ）
         *   `./test/core/GridSpacingRules.test.js`・`./test/io/SpriteSerializer.items.test.js`・`./test/io/FileContentReader.elements.test.js`・`./test/io/FileContentReader.test.js`・`./test/edit/CanvasFileOperations.test.js`・`./test/edit/CanvasFileOperations.items.test.js`・`./test/shapes/Ellipse.test.js`・`./test/shapes/PathSegmentKindRules.test.js` :（更新：コメントのみ。テストのコードと名前は変えない）
@@ -457,7 +457,22 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
 
 ### タスク9: `js/main.js`・`index.html`・`test/` のコメント（F-121〜F-135）
 *   **作業内容** :
-    *   (未実施)
+    *   F-121 → `main.js` `renderCurrentState` の JSDoc 末尾に「機能専用の再描画・同期処理は足さない（再描画・UI同期のきっかけはこの関数に集める）」を足した
+    *   F-122 → `main.js` `syncLoadingCover` の JSDoc：「（その場合はコンソールのエラーを確認する）」を足した
+    *   F-123 → `main.js` `performInvertSelection` の JSDoc：「複合パスは見ず、図形ごとに判定する」を足した（`setSelection` へ渡す id の組は `getEditableShapes()` の図形ごとの id で、複合パスを見ないことを処理で確認）。「変えられる図形だけを対象にする」の本体は持ち主の `VectorModel.getEditableShapes`（タスク2）にあり、重ねていない
+    *   F-124 → `main.js` 起動直後の描画のコメント：「現状でも」「将来」を外し、「…描画はされるが、それは副作用への偶然の依存になる。通知を「値が変化した場合のみ」にすると起動直後に何も描画されなくなる。」に直した
+    *   F-125 → `main.js` 先頭（3行のまま）：「持たせる必要が生じたら別モジュールへ分離する」を「別モジュールに置く」に直した
+    *   F-126 → `index.html` `--canvas-list-initial-rows` の行末コメント：「（発注者の決定、2026-11-30）」を消した（CSS の `/* */`）
+    *   F-127 → `index.html` `:root` 前のコメント末尾に「JSはこれらの領域の寸法の数値（px）を持たず、大きさが要るときはDOMの実測（clientWidth・clientHeightなど）で求める」を足し、`--toolbar-height` の行末コメントに「半分を別の値（40pxなど）に写して作らず、calc(var(--toolbar-height) / 2)の式のまま使う」を足した（`grep` で `js/` にこれらの領域の変数名・値が無いこと、実測は `clientWidth`・`clientHeight`・`getBoundingClientRect` であることを確認。字下げ・キーの px など領域の寸法でない数値は対象外。`:526` は `calc(var(--toolbar-height) / 2)` を確認）
+    *   F-128 → `index.html` 冒頭の HTML コメント（`<!-- -->`）：アイコンの例として「#unit-snap-toggle の🧲、#tool-eyedropper の💉」を足した（どちらも `index.html` のボタンの中身に書かれ、`js/` は書き換えないことを `grep` で確認）
+    *   F-129 → 直さなかった（理由：2章の方針により資料側を直す案A。`index.html` の486〜488行・1083行のコメントは動かさない）
+    *   F-130 → `GridSpacingRules.test.js` `legacyGridSpacing` の JSDoc：「`computeGridSpacing`の期待値を、倍率ごとに別の式で書き写した参照用の式。」に直した（関数名は変えていない）
+    *   F-131 → `SpriteSerializer.items.test.js` `EXPECTED_ELEMENTS` のコメント：「`makeShapes`の`elements`を文字どおり固定した期待値。」に直した
+    *   F-132 → `SpriteSerializer.items.test.js` のコメント：「今までのJSの形」を「`source`入りのJSの形」に直した
+    *   F-133 → `FileContentReader.elements.test.js`（先頭責務・`:64`）・`FileContentReader.test.js:73`・`CanvasFileOperations.test.js:319`・`CanvasFileOperations.items.test.js:55` のコメント：「今までのJS」を「`source`入りのJS」に、先頭の「今までどおり」を外した。テストの名前（`describe`・`it`・`test` の文字列）は変えていない
+    *   F-134 → `Ellipse.test.js` `describe('Ellipse.hitTest', …)` 前のコメント：誤差の原因が `Ellipse.hitTest` の距離比率 `sqrt((lx/rx)^2 + (ly/ry)^2)` と許容幅の比率（`tolerance + strokeWidth / 2` を平均半径で割った値）の比べ方であることを足した（`js/shapes/Ellipse.js` の `hitTest` で確認）
+    *   F-135 → `PathSegmentKindRules.test.js` 先頭に `/** 責務: … */`（3行）を足した
+    *   要件3の確かめ：目視の行は `index.html` の `--canvas-list-initial-rows: 5;   /* 初期に見えるキャンバスの行の数 */`（CSS の行末コメントのみ変更）。`index.html` の変更は `<style>` 内は `/* */`、冒頭は `<!-- -->` のまま。改行コードは元のまま（`main.js`・`Ellipse.test.js` ほかは CRLF、`index.html`・一部のテストは LF）。先頭の責務定義を変えたファイルは `main.js`（3行）・`PathSegmentKindRules.test.js`（3行）・`FileContentReader.elements.test.js`（4行・元から4行）。`node --test`：tests 4457・pass 4457・fail 0。
 
 ### タスク10: 開発資料の直し（1章。F-001〜F-014）
 *   **作業内容** :

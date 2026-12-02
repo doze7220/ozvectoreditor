@@ -70,7 +70,7 @@ function assertUnreadable(t, text) {
 }
 
 /**
- * 今までのJSの形（書き出しのキーに、作業データの`source`を足したもの）のスプライトデータを作る。
+ * `source`入りのJSの形（書き出しのキーに、作業データの`source`を足したもの）のスプライトデータを作る。
  * @param {Array<object>} values - 図形またはアイテム
  * @returns {object} `source`を持つスプライトデータ
  */

@@ -52,7 +52,7 @@ function nestedItems() {
 }
 
 /**
- * 今までのJS（source入り）の形のスプライトデータを作る（`source` は作業データそのもの）。
+ * `source`入りのJSの形のスプライトデータを作る（`source` は作業データそのもの）。
  * @param {object[]} items - アイテムの入れ子
  * @returns {object} スプライトデータ（書き出しの戻り値に `source` を足したもの）
  */

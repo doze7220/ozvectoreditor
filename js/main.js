@@ -1,6 +1,6 @@
 /**
  * 責務：アプリのエントリポイントとして、各モジュールのインスタンス化・依存の注入・イベントバインドと、既存モジュールのAPIを決められた順に呼ぶ連携を担う。
- * 判定ロジック・作業データの中身の解釈は持たず、持たせる必要が生じたら別モジュールへ分離する（持たないものの個別の例は`DOMContentLoaded`の直前のコメント）。
+ * 判定ロジック・作業データの中身の解釈は持たず、別モジュールに置く（持たないものの個別の例は`DOMContentLoaded`の直前のコメント）。
  */
 
 import { VectorModel } from './core/VectorModel.js';
@@ -237,7 +237,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * （回転のドラッグ中でなければ`collectScaleFrame`の結果がそのまま渡る。分岐は規則の関数の中）。頂点のハンドルは`collectVertexHandles`が現在の操作モード・
      * 変えられる図形（`model.getEditableShapes()`）のうち選択中の図形・選択中の頂点から求めた位置の一覧を`vertexHandles`として渡す（頂点の選択のモードのときだけ中身が入る）。
      * 複合パスは`model.getCompoundPaths()`を`compoundPaths`として渡す（描く単位ごとの呼び分けと描き方はCanvasManager・CompoundPathRendererが持つ。ここに判定・計算は書かない）。
-     * 常時ループ（requestAnimationFrame）は持たない。再描画は上の4経路の変化の通知で、この関数を同期的に呼んで行う。
+     * 常時ループ（requestAnimationFrame）は持たない。再描画は上の4経路の変化の通知で、この関数を同期的に呼んで行う。機能専用の再描画・同期処理は足さない（再描画・UI同期のきっかけはこの関数に集める）。
      */
     function renderCurrentState() {
         const display = displayState.getState();
@@ -607,7 +607,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * 別のキャンバスに保存されたりしないようにする。覆い要素はindex.htmlの時点で表示状態で始まる。
      * canvasLibrary.onChangeのコールバックとして登録し、起動時にも明示的に1回呼び出す。要素が無ければ`console.warn`のみ。
      * キーボードショートカットは読み込み中も働く（`KeyboardShortcuts`は読み込みの状態を見ず、覆いが遮るのはキャンバスの領域へのマウス入力だけ）。
-     * 覆いを消すのはこの関数だけで、起動の初期化が途中で失敗してこの関数（と`canvasLibrary.start()`による読み込みの完了）まで届かないと、覆いは消えない。
+     * 覆いを消すのはこの関数だけで、起動の初期化が途中で失敗してこの関数（と`canvasLibrary.start()`による読み込みの完了）まで届かないと、覆いは消えない（その場合はコンソールのエラーを確認する）。
      */
     function syncLoadingCover() {
         if (!canvasLoadingCoverEl) {
@@ -992,7 +992,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /**
-     * 選択の反転（`Ctrl`+`I`）。`ensureSelectMode()`で選択モードへ切り替えた後、変えられる図形のid（`model.getEditableShapes()`。一覧から選んだ変えられない図形は外れる）と現在の選択から
+     * 選択の反転（`Ctrl`+`I`）。`ensureSelectMode()`で選択モードへ切り替えた後、変えられる図形のid（`model.getEditableShapes()`。一覧から選んだ変えられない図形は外れる。複合パスは見ず、図形ごとに判定する）と現在の選択から
      * `invertSelection`（SelectionRules）で求めた選択を`model.setSelection`へ渡す。規則の結果をモデルへ渡すだけで
      * 判定を持たない。編集操作として記録しない（選択の変更は履歴の対象外）。InputTrackerへは入れない。
      */
@@ -1223,8 +1223,8 @@ document.addEventListener('DOMContentLoaded', () => {
     applyMode(OperationMode.SELECT);
 
     // 起動直後の初回描画を明示的に行う。上記applyModeの経路（setMode → clearSelection）が
-    // 無条件にmodel.onChangeを通知するため現状でも描画はされるが、それは副作用への偶然の依存であり、
-    // 将来その通知を「値が変化した場合のみ」に最適化すると起動直後に何も描画されなくなる。
+    // 無条件にmodel.onChangeを通知するため描画はされるが、それは副作用への偶然の依存になる。
+    // 通知を「値が変化した場合のみ」にすると起動直後に何も描画されなくなる。
     // 初期化の最後に1回描画することで、起動時の表示（背景グリッド等）を通知の有無から独立させる。
     renderCurrentState();
 

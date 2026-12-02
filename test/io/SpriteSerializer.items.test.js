@@ -25,7 +25,7 @@ function withId(shape, id) {
 }
 
 /**
- * 今までのJSの形（書き出しのキーに、作業データの`source`を足したもの）のスプライトデータを作る。
+ * `source`入りのJSの形（書き出しのキーに、作業データの`source`を足したもの）のスプライトデータを作る。
  * @param {Array<object>} values - 図形またはアイテム
  * @returns {object} `source`を持つスプライトデータ
  */
@@ -90,7 +90,7 @@ function makeItems(shapes, withHidden = true) {
     ];
 }
 
-/** 本作業の前の値を文字どおり固定した期待値（makeShapes の elements）。 */
+/** `makeShapes`の`elements`を文字どおり固定した期待値。 */
 const EXPECTED_ELEMENTS = [
     { kind: 'polyline', points: [{ x: 0, y: 0 }, { x: 10, y: 10 }], closed: false, strokeColor: '#111111', strokeWidth: 2, fillColor: null },
     { kind: 'quadratic', points: [{ x: 0, y: 0 }, { x: 10, y: 10 }, { x: 20, y: 20 }], strokeColor: '#000000', strokeWidth: 2, fillColor: null },

@@ -7,7 +7,7 @@ import { computeGridSpacing } from '../../js/core/GridSpacingRules.js';
 import { ViewTransform } from '../../js/core/ViewTransform.js';
 
 /**
- * 切り出し前の`CanvasManager.#drawGrid`の式の書き写し（参照用）。
+ * `computeGridSpacing`の期待値を、倍率ごとに別の式で書き写した参照用の式。
  * @param {number} scale - 表示倍率
  * @returns {{minor: number, major: number}}
  */

@@ -210,6 +210,7 @@ describe('Ellipse.drawOutline の描画命令', () => {
 
 /*
  * 境界ちょうどの点は浮動小数の誤差で当たる・当たらないが揺れるため、境界付近は余裕を持たせた値で確かめる。
+ * 誤差の出る原因は、`Ellipse.hitTest`の距離比率`sqrt((lx/rx)^2 + (ly/ry)^2)`と許容幅の比率（`tolerance + strokeWidth / 2`を平均半径で割った値）の比べ方。
  */
 describe('Ellipse.hitTest', () => {
     it('円の輪郭線の上（右・上・下・左）は当たる', () => {

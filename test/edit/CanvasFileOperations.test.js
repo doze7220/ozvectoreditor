@@ -316,7 +316,7 @@ function makeSpriteDataWithSourceShapes(shapes, shapesData) {
 }
 
 /**
- * 今までのJS（source入り）の形のスプライトデータを作る（`source` は作業データそのもの）。
+ * `source`入りのJSの形のスプライトデータを作る（`source` は作業データそのもの）。
  * @param {object[]} shapes - 図形インスタンスの配列
  * @returns {object} スプライトデータ（書き出しの戻り値に `source` を足したもの）
  */

@@ -1,3 +1,6 @@
+/**
+ * 責務: PathSegmentKindRules（resolveSegmentSwitchAvailability・planSegmentKindSwitch ほか）の規則を検証する。
+ */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
