@@ -79,3 +79,7 @@ import・呼び出ししてよい向き：
 ---
 
 ### 3. ソースの引き方
+* **ファイルの一覧と責務**：全 `.js`（`js/`・`test/`・`asset/`）の先頭3行を並べて読む。リポジトリのルートで `git ls-files "*.js" | while read f; do echo "== $f"; head -3 "$f"; done`
+* **細則の置き場**：判定の表・判定順・手順・契約の正本は、その関数・クラス・typedef の JSDoc。仕様を変えるときは、クラスとメソッドの JSDoc を併せて直す。行き先の例：キー入力の判定順と `preventDefault` の規則・キー識別と修飾キー → `js/core/KeyboardShortcuts.js` の `#handleKeyDown`・`#findBinding`、そのコールバックの契約 → 同ファイルの typedef `ShortcutActions`／マウス押下の判定順 → `js/core/InputTracker.js` の `handleMouseDown` ほか各ハンドラ／頂点の選択モードの押下の判定の表 → `js/core/PressActionRules.js` の `resolveVertexPressAction`／頂点として扱うハンドル名 → 各図形クラスの `getVertexHandleNames`。
+* **複数のファイルに書き足す手順**：その種類の一覧・表を持つファイルの先頭のコメントにある。図形種別の追加 → `js/core/ShapeFactory.js`。
+* **ソースの外の資料**：`_doc/` は人間・設計AI用の資料。指示（REQ・RES）でパス指定されない限り読まない。
