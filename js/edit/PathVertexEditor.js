@@ -34,7 +34,7 @@ import { planVertexInsertion, planVertexRemoval } from '../shapes/PathVertexRule
  *   - `editRecorder`（実体は`HistoryManager`）は`beginEdit`・`commitEdit`だけを使う。
  *   - 操作モードの値は解釈せず（`getMode`の戻り値を規則へ渡すだけ）、DOMを知らない。
  *   - 図形種別の分岐・図形固有のプロパティ名（ハンドル名の形式を含む）を持たない。
- *   - 再描画・UI同期を自分で呼ばない。`try/catch`を持たない。
+ *   - 再描画・カーソル・UI同期を自分で呼ばない。`try/catch`を持たない。
  *
  * 前提（呼び出し側の責務）: ドラッグ中でないこと・頂点の選択であること（`core/InputTracker`が判定する）。
  * 本クラスは進行中の入力操作の中断・モード切り替えを行わない。
@@ -65,6 +65,7 @@ export class PathVertexEditor {
      * 図形の輪郭の上の点に最も近い区間へ、点を1つ足す。
      * 足せないとき（図形が無い・変えられない図形・円・弧・許容幅の外・頂点と同じ位置）は、記録先・モデルに一切触れず`false`。
      * 足せるときは`beginEdit`→`replaceShape`→`setSelectedVertices`→`commitEdit`の順で、取り消し1件になる。
+     * カーソルの更新は呼ばない（`InputTracker.handleDoubleClick`側の説明を見る）。
      * @param {string} shapeId 足す相手の図形のid
      * @param {{x: number, y: number}} point ダブルクリックしたワールド座標
      * @param {number} tolerance 輪郭からの許容幅（ワールド座標）

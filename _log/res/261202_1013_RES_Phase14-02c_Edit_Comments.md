@@ -173,7 +173,7 @@
         *   直す経緯（要件3）：`EndpointSnapper.js` の計画時点 277 行（「呼び出し側が従来の確定を行う」）。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク5: パスの点の編集（`PathCornerEditor`・`PathVertexEditor`・`PathSplitEditor`）（9行）
+*   [x] タスク5: パスの点の編集（`PathCornerEditor`・`PathVertexEditor`・`PathSplitEditor`）（9行）
     *   **対象ファイル** :
         *   `./js/edit/PathCornerEditor.js` :（更新・コメントのみ。先頭の責務定義、`PathCornerEditor` のクラス・`getView`・`toggle`・`getSegmentSwitchAvailability` の JSDoc）
         *   `./js/edit/PathVertexEditor.js` :（更新・コメントのみ。`PathVertexEditor` のクラス・`insertAt` の JSDoc）
@@ -365,7 +365,21 @@
 
 ### タスク5: パスの点の編集（`PathCornerEditor`・`PathVertexEditor`・`PathSplitEditor`）
 *   **作業内容** :
-    *   (未記入)
+    *   (a) 9行の元の資料の該当行を読み、`PathCornerEditor`・`PathVertexEditor`・`PathSplitEditor` の中身、`InputTracker.handleDoubleClick`（`insertVertexAt` を呼ぶだけで `#updateCursor` を呼ばないこと。コメントにも既にある）、`main.js`（`performCornerToggle`・`performSegmentKindSwitch`・`performPathSplit` の呼び出し）、`js/palette/OptionBarCornerGroup.js`・`OptionBarSplitGroup.js`、`js/core/MenuItemRules.js`（「分割」「区間を消す」にキーが無いこと）、`Grep`（区間・角のハイライト表示を持つ照会が `js/edit/` に無いこと）で事実を確かめて書いた。
+    *   (b) 差分は `js/edit/PathCornerEditor.js`・`PathVertexEditor.js`・`PathSplitEditor.js` のコメントだけ（`git diff --numstat -- js/edit` で追加8行・削除1行。`PathCornerEditor.js` +5（うち1行は段落を区切る空のコメント行 ` *`）、`PathVertexEditor.js` +2/-1（37行の1行の書き換えと1行の追加）、`PathSplitEditor.js` +1。削除の1行は `PathVertexEditor.js` 37行の書き換え前の行）。確認コマンドの出力は空。何も書いていない空行の `+`・`-` の行は無い。行末コメントの書き換えは無い。`git diff --name-only` は上の3ファイルのみ（RES は作業ツリー上の別更新）。`node --test` は 4457 件すべて合格。
+    *   (d) 触れた JSDoc の `@param`・`@returns` は変えていない（欠けは無い）。
+    *   経緯：3ファイルに直す経緯の言い方は無かった（変更なし）。
+    *   `` `14-702` → `js/edit/PathCornerEditor.js` `PathCornerEditor` ``
+    *   `` `A1-856` → `js/edit/PathCornerEditor.js` `getSegmentSwitchAvailability`（強調表示に向けた照会を持たないことだけ。キーが無いこと・ボタンだけであることは `js/palette/OptionBarCornerGroup.js` が担うため5章へ） ``
+    *   `` `A1-868` → `js/edit/PathCornerEditor.js` `getView`（見分ける表示・方向線に向けた照会を持たないことだけ。キーが無いこと・チェックボックスだけであることは `js/palette/OptionBarCornerGroup.js` が担うため5章へ） ``
+    *   `` `A1-1147` → 書かなかった（理由：`14-702` と同じ事実。`14-702` に書いた（`js/edit/PathCornerEditor.js` `PathCornerEditor`）） ``
+    *   `` `A3-3533` → `js/edit/PathCornerEditor.js` `PathCornerEditor`（書き足さなかった。通知の事実は既存の18行・26行にある。元の資料の「その時点の状態が正しい」は区間の切り替えでは実コードと食い違う（`js/core/VectorModel.js:1147-1148`）ため5章へ） ``
+    *   `` `A3-3535` → `js/edit/PathCornerEditor.js` `toggle` ``
+    *   `` `14-770` → `js/edit/PathVertexEditor.js` `PathVertexEditor`（依存の制約の「再描画・カーソル・UI同期を自分で呼ばない」にまとめた） ``
+    *   `` `A3-5126` → `js/edit/PathVertexEditor.js` `insertAt`（カーソルの更新を呼ばないことだけ。事実の持ち主は `js/core/InputTracker.js:1347` なので「`InputTracker.handleDoubleClick`側の説明を見る」に縮めた） ``
+    *   `` `A1-878` → `js/edit/PathSplitEditor.js` `PathSplitEditor`（開く・閉じる専用の操作を持たない。閉じるのは `PathJoiner` の閉じる、開くのは分割・区間の削除。ボタン・キーの割り当ては `js/palette/OptionBarSplitGroup.js`・`js/core/MenuItemRules.js` が担うため5章へ） ``
+    *   メモ：5章への申し送り（追記は5章末尾）。
+    *   監査の指摘による修正：(1) `PathCornerEditor` 19行（「その時点の状態が正しい」）を消した。(2) `PathVertexEditor` 18行を消し、依存の制約を「再描画・カーソル・UI同期を自分で呼ばない」にまとめた。(3) `PathVertexEditor.insertAt` のカーソルの記述を「`InputTracker.handleDoubleClick`側の説明を見る」に縮めた。(4) `PathCornerEditor.toggle` の頂点の選択の文を一文に縮めた。(5) `PathSplitEditor` の「`PathJoiner` の結合」を「`PathJoiner` の閉じる」に直した。`PathSplitEditor` 41行の「途中の通知の時点でも状態は正しい」は今回の差分ではなく、同じ言い回しはほかへ広がっていない（`Grep`）。
 
 ### タスク6: 外枠・整列・分布（`ShapeExtentReader`・`ShapeAlignEditor`・`ShapeAlignRules`）
 *   **作業内容** :
@@ -397,3 +411,4 @@
 * タスク1：資料・要旨と実コードの食い違いは無かった。`ClipboardController` クラスの JSDoc に「複合パス」「複製を本クラスに置く理由」「呼び出し元」の節を足した（今後 `main.js` の呼び出し元を変えるときはこの節を揃える）。目視確認の推奨箇所：`SnapshotAdapter.restore` の JSDoc（括弧の入れ子が長くなった）。
 * タスク3：資料・要旨と実コードの食い違いは無かった。`ShapeStyleEditor` のクラスの JSDoc 38行付近の「Panel」の文は、監査の指摘で消し、`StylePanelRules` 先頭を見る参照だけにした（直した）。目視確認の推奨箇所：`StyleEyedropper` のクラスの JSDoc（節が増えた）。「キー・ボタンの割り当てだけの事実」（V・H・P・数字キーなど）は `applyMode` を通る操作として書き、担う `main.js`・`KeyboardShortcuts` への申し送りは無し。
 * タスク4：資料・要旨と実コードの食い違いは無かった。目視確認の推奨箇所：`EndpointSnapper` のクラスの JSDoc（節が2つ増えた）と `clickDrawnLine` の JSDoc の「注意」。
+* タスク5：食い違いが1件あった。表の `A3-3533`・元の資料の「`replaceShape` を図形ごとに呼ぶので通知はその時点の状態が正しい」は、区間の切り替えでは実コードと食い違う（途中の通知では頂点の選択に元の図形のハンドル名が残る。`js/core/VectorModel.js:1147-1148`）。書かず、既存の `PathCornerEditor` 26行の記述を残した。ほかに食い違いは無かった。後のサブフェイズへの申し送り：`A1-856`（区間の切り替えのキーは無く「直線に」「曲線に」のボタンだけ）・`A1-868`（角の切り替えのキーは無く「角」のチェックボックスだけ）は `js/palette/OptionBarCornerGroup.js`、`A1-878`（開く・閉じる専用のボタン・キーは無い）は `js/palette/OptionBarSplitGroup.js`・`js/core/MenuItemRules.js`（「分割」「区間を消す」にキー割り当て無し）が担う事実なので書かなかった。目視確認の推奨箇所：`PathCornerEditor` のクラスの JSDoc（段落が1つ増えた）。

@@ -10,6 +10,8 @@ import { SegmentKindSwitch, resolveSegmentSwitchAvailability, planSegmentKindSwi
 /**
  * 角の切り替え・区間の切り替えの編集操作クラス。main.jsが1つだけ生成する。
  *
+ * 名前の`Corner`は角の切り替えを指すが、区間の切り替えも同じクラスが担う。どちらも頂点の選択から対象の点を集める手順（`#collectTargets`）を同じくし、それを1か所で使うため同じクラスに置いている。
+ *
  * - 頂点の選択（`A`）で選んでいる点を対象に、角の表示内容（`getView`）と切り替え（`toggle`）、区間の切り替えの押せるかの照会（`getSegmentSwitchAvailability`）と切り替え（`switchSegmentsToLine`・`switchSegmentsToCurve`）を担う。
  * - 角・なめらかの判定、表示内容の決め方、切り替え後のパスの組み立ては`shapes/PathCornerRules`に任せる。
  * - 切り替える区間・押せるか・切り替えた新しい図形・元の点の番号から新しい点の番号への対応は`shapes/PathSegmentKindRules`に任せる。
@@ -58,6 +60,7 @@ export class PathCornerEditor {
 
     /**
      * 「角」のチェックボックスに出す内容を返す（純粋な照会。図形・選択・履歴を変更しない）。
+     * 角の点をキャンバス上で見分ける表示・角の点の方向線（ハンドル）に向けた照会は持たない（チェックボックスの表示内容だけを返す）。
      * @returns {{ enabled: boolean, checked: boolean, mixed: boolean }} 表示内容（`PathCornerRules.resolveCornerToggleView`の結果）
      */
     getView() {
@@ -68,6 +71,7 @@ export class PathCornerEditor {
      * 選んでいる点の角・なめらかを切り替える。
      * 変わる図形が無いとき（頂点の選択以外のモード・点なし・角を操作できる点なし）は、記録先・モデルに一切触れず`false`。
      * 変わるときは`beginEdit`→図形ごとの`replaceShape`→`commitEdit`の順で、取り消し1件になる。
+     * 頂点の選択は保たれる（頂点の数が変わらずハンドル名が有効なまま）。
      * @returns {boolean} 切り替えたとき`true`
      */
     toggle() {
@@ -83,6 +87,7 @@ export class PathCornerEditor {
 
     /**
      * 「直線に」「曲線に」のボタンの押せる・押せないを返す（純粋な照会。図形・選択・履歴を変更しない）。
+     * 切り替える区間をキャンバス上で強調する表示に向けた照会は持たない（押せるかだけを返す）。
      * @returns {{ toLine: boolean, toCurve: boolean }} 押せるか（`PathSegmentKindRules.resolveSegmentSwitchAvailability`の結果）
      */
     getSegmentSwitchAvailability() {

@@ -14,6 +14,7 @@ import { resolveSplitAvailability, planSplitAtVertices, planSegmentDeletion } fr
  * - 分割（`splitAtSelectedVertices`）：頂点の選択で選んだ切れる点のすべてで線・パスを切り分ける。
  * - 区間の削除（`deleteSelectedSegments`）：頂点の選択で両端の点を選んだ区間をすべて消す。
  * - 照会（`getAvailability`）：「分割」「区間を消す」が押せるか（純粋な照会）。
+ * - パスを開く・閉じる専用の操作は持たない。閉じるのは`PathJoiner`の閉じる、開くのは本クラスの分割・区間の削除が兼ねる。
  * - 切り方・消し方の計算（ピースの組み立て・元の行を引き継ぐ1本の決め方・図形ごと消えるか）は`shapes/PathSplitRules`に任せる。
  * - それぞれ`beginEdit`と`commitEdit`で1回だけ挟み、取り消し1件にする（まとめの鍵なし。複数の図形でも1件）。何も変わらないときは記録先・モデルに触れない。
  *
