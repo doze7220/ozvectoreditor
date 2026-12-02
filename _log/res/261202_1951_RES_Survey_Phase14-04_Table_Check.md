@@ -528,7 +528,7 @@ if __name__ == '__main__':
   * **調査内容**:
     * 共通の手順に従い、一覧の32個をすべて判定する。
 
-* [ ] タスク21: 要件1・2 照合（`js/palette/` CanvasPalette〜OptionBarAlignGroup）
+* [x] タスク21: 要件1・2 照合（`js/palette/` CanvasPalette〜OptionBarAlignGroup）
   * **対象ファイル**:
     * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task21_ids.md` :（番号の一覧。47個：要件1 45・要件2 2）
     * `./js/palette/CanvasPalette.js`（6）・`./js/palette/DevPanel.js`（1）・`./js/palette/ItemListPanel.js`（24）・`./js/palette/MenuBar.js`（15）・`./js/palette/OptionBarAlignGroup.js`（1） :（監査。開くファイルの大きさの合計（`wc -c`）：92,234 バイト）
@@ -1990,14 +1990,57 @@ if __name__ == '__main__':
   * OK 28・OK（場所違い）0・OK（書かない理由が成り立つ）1・不足 3（`A2-593`・`A1-815`・`A2-635`）・欠落 0・経緯 0・相違 0・記録なし 0。合計 32（一覧の番号の数と一致）。
 
 ### タスク21: 要件1・2 照合（`js/palette/` CanvasPalette〜OptionBarAlignGroup）
-* **調査内容**:
-  * （タスク実行時に記入）
+* **調査内容**: 番号の一覧 `task21_ids.md` の47個（要件1 45・要件2 2）を、書いた先の `js/palette/CanvasPalette.js`・`DevPanel.js`・`ItemListPanel.js`・`MenuBar.js`・`OptionBarAlignGroup.js` のコメントを開いて照合した。書いた先に無い部分の探索に使った式（件数）：`grep -n "作業ファイルの出力|作業ファイル.*出力" js/edit/CanvasFileOperations.js`（1件：41行）、`grep -rn "作業ファイル.*(出力|書き出).*(無|ない|しない|持たない)" js`（0件）、`grep -n "isDragging|ロック中|打った名前" js/wiring/ItemListWiring.js`（90・134行ほか）、`grep -rn "✓" js | grep 複合|compound`（0件）、`grep -rn "複合パス.*✓|✓.*複合パス|複合パスの項目" js index.html`（0件）、`grep -n "checkable" js/core/MenuItemRules.js`（153〜155・162行ほか）、`grep -rn "Space.*パン" js/core/InputTracker.js js/core/KeyboardShortcuts.js`（InputTracker.js:1372、KeyboardShortcuts.js:145）、`grep -n "canvas-list-initial-rows|canvas-row-height" index.html`（37・39・810・811行）。相違の印の行・補足の記録は5章の抜き出しが無い番号を含め、いずれも一覧に相違の印は無かった。
 * **事実（実コードの記述）**:
-  * （判定：番号ごとに1行）
-* **推測・所見**:
-  * （なければ「特になし」）
-* **判定ごとの件数**:
-  * （タスク実行時に記入）
+  * `01-173` → OK（`CanvasPalette.js` `CanvasPalette` ■操作 89行「ファイルを選ぶ`input`を…2つに分けるのは、どちらの項目から開いた小窓かを覚える状態を持たずに済むため」）
+  * `13-515` → OK（場所違い）（`CanvasPalette.js` 先頭4行に「新規作成・出力（JS）・開く・インポートのボタンは持たず…メニューの項目から呼ばれる」。「作業ファイルの出力は無い」は `js/edit/CanvasFileOperations.js:41`「作業データファイル（`.ozve.json`）の出力は持たない」にある）
+  * `A1-1113` → 不足（書かれていない部分：メニュー名「ファイル」）（`13-515` と同じ事実。`CanvasPalette.js` 先頭4行は「メニューの項目から呼ばれる」までで、要旨の「メニューの『ファイル』から行う」のメニュー名「ファイル」が無い。6章参照）
+  * `13-523` → OK（`CanvasPalette.js` ■持たないもの 96行：読み込みの判定は `CanvasFileOperations`、空の名前などは `CanvasLibrary` 側）
+  * `13-524` → OK（場所違い）（`index.html:39`・`:806-807`）（`CanvasPalette.js` ■持たないもの 97〜99行は開閉・高さ・`×`を持たないこと、`SidePanelColumn`・`SidePanelWiring`、`index.html` のCSSの変数、`SidePanelColumn.setScrollHeights` を書くが、要旨の「初期の高さ＝5行・最小の高さ＝1行」の数は無く「数は`index.html`にだけ書く」と指すだけ。数は `index.html:39`（`--canvas-list-initial-rows: 5`）と `index.html:806-807` のキャンバスの一覧のコメント（807行目「初期の高さ（5行…）、min-heightは最小の高さ（1行）」）にある）
+  * `01-168` → OK（`CanvasPalette.js` 4行「パネルにボタンの段は無い」）
+  * `13-038` → OK（`DevPanel.js` `DevPanelActions` 20〜21行「例外を捕捉しないため…結果表示欄が更新されない。`onImport`側の処理を増やすときは例外を漏らさないこと」）
+  * `13-554` → OK（`ItemListPanel.js` `getSelectedRowIds` 443行「使う側（`ItemListWiring`の`sync`）が「選択が変わったか」を決める比較に使う」）
+  * `13-588` → OK（`ItemListPanel.js` `ItemListPanel` ■行のドラッグの表示 107行「`.item-list`の子に行以外の要素を足さない（`render`・`getSelectedRowIds`・`getViewport`が子＝行を前提にしているため）」）
+  * `A1-1105` → OK（書かない理由が成り立つ）（`13-588` と同じ事実。107行に書かれている）
+  * `A3-4705` → OK（書かない理由が成り立つ）（`13-588` と同じ事実。107行に `getViewport` も含めて書かれている）
+  * `13-590` → OK（`ItemListPanel.js` `render` 303行「図形を変えない通知（ホバー等）ではDOMへの書き込みが0になる」）
+  * `13-591` → OK（`ItemListPanel.js` `render` 304行「行の要素はidごとに持ち回り、作り直さない。ダブルクリック（2回のクリックの間に同期が走る）が成り立つ前提でもある」）
+  * `53-096` → OK（書かない理由が成り立つ）（`13-591` と同じ事実。304行）
+  * `A3-4548` → OK（書かない理由が成り立つ）（`13-591` と同じ事実。304行）
+  * `A3-4600` → OK（`ItemListPanel.js` `render` 305行「編集中の名前の欄の`value`には触れない」）
+  * `13-593` → OK（`ItemListPanel.js` `ItemListPanelOptions` の `onRowPress` 90行「押下のたびに呼ぶのは、使う側が押下のたびにclick抑止の残りを消せるようにするため」）
+  * `53-104` → OK（同 90行「三角（`.item-row-toggle`）の上の押下でも呼ぶので、三角から押して動かせば行のドラッグになり、動かさずに離せば`onGroupToggle`で開閉する」）
+  * `56-022` → OK（書かない理由が成り立つ）（`53-104` と同じ事実。90行に書かれている）
+  * `13-601` → OK（`ItemListPanel.js` `ItemListPanelOptions` の `onRowHover` 93行「`mouseover`ではなく`mousemove`で通知する。キーでのモード切り替え・取り消し等でホバーが消えた後も、カーソルが動けば当て直されるため」）
+  * `A3-4580` → OK（書かない理由が成り立つ）（`13-601` と同じ事実。93行に書かれている）
+  * `13-604` → OK（`ItemListPanel.js` `startNameEdit` 580行「`spellcheck`・`autocomplete`は切り、`maxlength`は付けない（長さは規則`normalizeItemName`が整える）」。`02a` の「書かなかった（`startNameEdit` が担う）」とも合う）
+  * `13-605` → OK（同 581行「`isTextInputElement`が真になるため、編集中はすべてのショートカット・スペースパンが働かない」）
+  * `13-609` → OK（場所違い）（`startNameEdit` 583行に「欄の`blur`で確定する（`onNameCommit`を呼ぶ）」。「確定は`isDragging()`もロック中も見ない（打った名前を失わないため）」は `js/wiring/ItemListWiring.js` 90行（`constructor` の JSDoc）と134行の `//` にある）
+  * `13-613` → OK（`ItemListPanel.js` `ItemListPanel` 103〜104行「操作モード・ロック中かどうか・選択の規則も知らない（受け取るのは`rows`の`selected`だけで、選択集合の写しを持たない）」）
+  * `33-019` → OK（`ItemListPanel.js` `startNameEdit` の `keydown` の `//` 603行「Escが選択の解除を起こしてしまうため、伝播を止める」）
+  * `A1-919` → OK（`ItemListPanel.js` 先頭4行「一覧の幅の変更・検索・絞り込み・行を右クリックしたメニュー・すべて折りたたむ／開くボタンは持たない」）
+  * `A3-4570` → 不足（書かれていない部分：キャンバスと同じ動きであること）（`ItemListPanel.js` `ItemListPanel` ■構成 120行「パネル・行に`tabindex`を付けず、`mousedown`を`preventDefault()`しない（数値の欄などのフォーカスが外れて確定するため）」。要旨の「今のキャンバスと同じ動き」の比較が無い。6章参照）
+  * `A3-4637` → OK（同 121行）
+  * `A3-4709` → OK（`ItemListPanel.js` `#finishNameEdit` 628行「`blur`のハンドラ（`startNameEdit`の中）は控えが自分の欄でなければ何もしないので、取りやめの後に確定は起きない」。コードは609行で `this.#editing && this.#editing.input === input`）
+  * `A3-4591` → OK（書かない理由が成り立つ）（`13-605` と同じ事実。`startNameEdit` 580〜581行に `<input type="text">`・`isTextInputElement`・ショートカット・スペースパンが書かれている）
+  * `13-532` → OK（`MenuBar.js` `MenuBar` ■知らないこと 82〜83行「`VectorModel`・図形データ・選択状態・`InputTracker`・`HistoryManager`も知らない」）
+  * `13-537` → OK（同 ■操作 63〜64行「`blur()`するのは、押したボタンにフォーカスが残って`Tab`・`Space`を奪わないため」）
+  * `13-539` → OK（同 ■構成 58〜60行「`aria-checked`は付けない。`aria-pressed`も付けない（付けると`FocusKeyYieldRules`の`isToggleButtonElement`が真になり、フォーカス中の`Space`がパンにならなくなるため）」）
+  * `13-541` → OK（同 ■知らないこと 81〜83行（`core/MenuBarRules`・`core/MenuItemRules`・`wiring/MenuBarWiring`）と、75・96行「開閉の状態は持たない（直近の表示に使った値の控えのみ）」・`#renderedOpenMenuId` の JSDoc。3つのファイルは実在）
+  * `A1-956` → OK（`MenuBar.js` 先頭4行「上端の2行（メニューバーの行・オプションバーの行）の中身の入れ替えは持たない」）
+  * `A1-959` → OK（同 ■操作 69〜70行「覆いはホイールを購読せず、`Ctrl`+ホイールも抑止しない。覆いの上のホイールは何もせず…`Ctrl`+ホイールはブラウザの拡大縮小が働く」）
+  * `A1-962` → OK（同 ■表示 77〜78行「プルダウンが画面の右端・下端からはみ出るときの折り返しは無い（メニューはメニューバーの左端に並び、項目の数が少ない前提）」）
+  * `A3-170` → OK（場所違い）（`MenuBar.js` ■操作 67行「覆いはキャンバスより手前で`mousedown`を受けてメニューを閉じるだけなので、`Space`を押していてもパンは始まらない」。「Space のパンは KeyboardShortcuts ではなく InputTracker の担当」は `js/core/KeyboardShortcuts.js:145`・`js/core/InputTracker.js:1372` にある）
+  * `A3-6133` → OK（書かない理由が成り立つ）（`13-537` と同じ事実。`MenuBar.js` 63〜64行）
+  * `A3-6137` → OK（書かない理由が成り立つ）（`A1-959` と同じ事実。`MenuBar.js` 69〜70行）
+  * `A3-6156` → OK（相手 `A3-6137` の記録の書いた先 `MenuBar.js` ■操作 69行「覆いはホイールを購読せず、`Ctrl`+ホイールも抑止しない」に、消した行の要旨「ホイールの抑止はしない」がある）
+  * `A3-6167` → OK（`MenuBar.js` ■操作 68行「右ボタンの`mousedown`でも閉じ（ボタンの種類は見ない）、そのあとにブラウザの右クリックのメニューが出ることがある」）
+  * `A3-6169` → 不足（書かれていない部分：4つのメニュー・最大12行の数）（`A1-962` と同じ事実。`MenuBar.js` 77〜78行は「メニューはメニューバーの左端に並び、項目の数が少ない前提」までで、「4つ」「最大12行」の数が無い。6章参照）
+  * `A1-958` → 不足（相手 `A3-6153` の書いた先 `MenuBar.js` `MenuBar`：「`Alt`でメニューを開くこと・矢印キーでの項目の移動・右クリックのメニューは持たない」は ■操作 71行、✓は ■表示 76行「`itemStates`の`checked`に従って描くだけで、どの項目に付くかは`core/MenuItemRules`が決める」。書かれていない部分：「複合パスの項目に✓は無い（付かない）」。`MenuItemRules.js` にも `checkable` が `outline`・`background`・`grid`・`hidePanels` だけという記述は無く、`grep` で 0件。記録も「書かず5章へ」）
+  * `A3-6153` → OK（`MenuBar.js` ■操作 71行「`Alt`でメニューを開くこと・矢印キーでの項目の移動・右クリックのメニューは持たない（キー・`contextmenu`を購読しない）」）
+  * `A1-900` → OK（`OptionBarAlignGroup.js` `OptionBarAlignGroup` ■操作の入口 55〜56行「整列・分布の入口は、このまとまりの8つのボタンだけ。`core/KeyboardShortcuts`の`SHORTCUT_BINDINGS`にキーの割り当ては無く…左のツールバー（`index.html`の`#left-toolbar`）などに、微調整のボタンは置かない」）
+* **判定ごとの件数**: OK 30・OK（場所違い）4・OK（書かない理由が成り立つ）9・不足 4・欠落 0・経緯 0・相違 0・記録なし 0。合計 47（一覧の番号の数 47 と一致）。
+* **推測・所見**: `A1-958` の不足は「複合パスの項目に✓は無い」の1点だけ。直す案は、`MenuBar` ■表示の✓の行に「複合パスの項目には✓が付かない」を足すか、`MenuItemRules` の `MENU_DEFINITIONS` の `checkable` の JSDoc に「✓を持つのは `outline`・`background`・`grid`・`hidePanels` だけ」を足す（持ち主は `MenuItemRules` 側）。@@SECTION5
 
 ### タスク22: 要件1・2 照合（`js/palette/` OptionBarCornerGroup〜ViewToggleGroup）
 * **調査内容**: 一覧 `task22_ids.md` の38番号（要件1 35・要件2 3＝`A3-3063`・`A3-2605`・`A3-2773`）を、記録の書いた先の `js/palette/` の10ファイル（`OptionBarCornerGroup.js`・`OptionBarPositionGroup.js`・`OptionBarSizeGroup.js`・`OptionBarSplitGroup.js`・`OptionBarStyleGroup.js`・`OptionBarTransformGroup.js`・`SidePanelColumn.js`・`ToolPalette.js`・`UnitSnapGroup.js`・`ViewToggleGroup.js`）の先頭コメント・クラスのJSDoc・`#renderColor` のJSDocを開いて照合した。ほかに、記録が挙げる根拠を `js/core/KeyboardShortcuts.js`（`SHORTCUT_BINDINGS` の `Tab` → `toggleFloatWindows`：221行、スナップのキーが無いこと：`grep -n "snap\|Snap"` 0件）、`js/core/FocusKeyYieldRules.js`（`isSpaceYieldedElement`：76行）、`index.html`（`step="any"`：1015〜1029行、`#editor-canvas`：989行、`#left-toolbar`：1067行）で確かめた。記録の書いた先に要旨があったので、【探し方】の grep（同じファイル・同じフォルダ・ほかの場所の検索）は使っていない（`欠落`・`記録なし` が無いため）。「書かなかった」の理由は、理由に挙げた持ち主（`13-116`・`13-002`・`13-049`・`13-044`・`01-674`・`A3-6082`・`13-067`・`A1-878`）の書いた先を開いて確かめた。相違の印のある行は無い。
@@ -2499,6 +2542,13 @@ if __name__ == '__main__':
 * （タスク26）`53-093`・`72-031` は、記録の「クラスの JSDoc」ではなく、ファイル先頭（`ItemListWiring.js:4`・`SidePanelWiring.js:4`）に置き場所の理由がある。表の移し先（先頭）には合っているので判定には影響しない。
 * （タスク26）`56-025` の「分けている」・`A3-4666` ほかに、経緯の言い方（切り出し・従来など）は無かった。`js/wiring/` の6ファイルを全文開いたが `経緯` の語は見つからなかった。
 * （タスク26）`PROJECT_ARCHITECTURE.md` は今112行で、一覧の「ほかの場所」の欄の行番号（`:385`・`:1110` など）は今の資料と対応しない。要件1・2では照合に使っていない。ただし資料 L50 の「`wiring/` 内の import は `ItemListWiring → ItemListRowDrag` の1件だけ」は実コードと一致した。
+* （タスク21）`A3-6169` は、要旨「4つのメニューは左端にあり、項目は最大12行」のうち `MenuBar.js:77-78` は「左端に並び、項目の数が少ない前提」までで「4つ」「最大12行」の数が無いため、厳しめに不足とした。数を書くかどうかは直しの一覧で決める。
+* （タスク21）`13-524` は、要旨の「初期の高さ＝5行・最小の高さ＝1行」の数が `CanvasPalette.js:97-99` に無く（「数は`index.html`にだけ書く」と指すだけ）、`index.html:39`（`--canvas-list-initial-rows: 5;`）と `index.html:806-807` のキャンバスの一覧のコメント（807行目）にあるため `OK（場所違い）` とした。
+* （タスク21）`A1-1113` は、要旨の「メニューの『ファイル』から行う」のメニュー名「ファイル」が `CanvasPalette.js` 先頭（「メニューの項目から呼ばれる」）に無いため、厳しめに不足とした。
+* （タスク21）`A3-4570` は、要旨の「今のキャンバスと同じ動き」の比較が `ItemListPanel.js:120`（「数値の欄などのフォーカスが外れて確定するため」まで）に無いため、厳しめに不足とした。
+* （タスク21）`13-609`・`A3-170` は、要旨の一部（`isDragging()`・ロック中を見ない理由／Space のパンの持ち主）が書いた先に無く、別の場所（`ItemListWiring.js:90`・`KeyboardShortcuts.js:145`）にあるため `OK（場所違い）` とした。書いた先に重ねて書く方針なら 不足 になる。
+* （タスク21）`13-515` の「作業ファイルの出力は無い」は `CanvasFileOperations.js:41` にあり `CanvasPalette.js` には無い（記録も重ねないと書いている）ので `OK（場所違い）`。
+* （タスク21）`A3-6153` の表の「ほかの場所」の `PROJECT_ARCHITECTURE.md:375`（1章「存在しないもの」に同じ列挙がある）は、本タスクでは照合していない（要件3の担当）。
 
 ### 集計
 * （タスク36で記入。判定ごとの件数を、全体と表の行き先の種類ごとに表で。要件3・4で見つかった箇所の数も）
