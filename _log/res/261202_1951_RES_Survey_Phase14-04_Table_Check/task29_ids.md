@@ -1,0 +1,23 @@
+# タスク29 の番号の一覧：test
+
+* 列：番号／要件／表の行き先／表の要旨／相手（要件2：番号・相手の行き先・相手の要旨）／記録の書いた先（要件2は相手の記録。`RES略号 タスク L行 → 書いた先` をすべて。` ／ ` で区切る。番号が行頭に来ない記録・補足の記録は、書いた先の代わりに `（補足）` とその行の全文）／書いた先のファイル（タスク分けに使った、最初の記録の書いた先）／相違の印／表のほかの場所
+* RES略号：`02a`＝`./_log/res/261201_2107_RES_Phase14-02a_Core_Comments.md`・`02b`＝`./_log/res/261201_2254_RES_Phase14-02b_Shapes_IO_Comments.md`・`02c`＝`./_log/res/261202_1013_RES_Phase14-02c_Edit_Comments.md`・`02d`＝`./_log/res/261202_1327_RES_Phase14-02d_UI_Test_Comments.md`・`03`＝`./_log/res/261202_1727_RES_Phase14-03_Doc_Rewrite.md`
+* 番号の数：12
+
+| 番号 | 要件 | 表の行き先 | 表の要旨 | 相手 | 記録の書いた先 | 書いた先のファイル | 相違 | ほかの場所 |
+| ---- | ---- | ---------- | -------- | ---- | -------------- | ------------------ | ---- | ---------- |
+| `16-088` | 要件1 | 移す:先頭 | SpriteCheckPage・SpriteCheckCanvas（DOM・描画）は SpriteCheckInspector.test.js の対象外。 |  | 02d タスク9 L592 → `test/check/SpriteCheckInspector.test.js` 先頭 | test/check/SpriteCheckInspector.test.js |  |  |
+| `07-183` | 要件1 | 移す:先頭 | 行のドラッグ中のキーも自動テストで確かめている |  | 02d タスク9 L587 → `test/core/KeyboardShortcuts.keydown.test.js` 先頭（行のドラッグ中のキーを確かめるテスト「行のドラッグ中（isDraggingとisCancelableDragがともに真）は…」が同ファイルにあることを中身で確認。表の移し先どおり） | test/core/KeyboardShortcuts.keydown.test.js |  |  |
+| `16-697` | 要件1 | 移す:先頭 | ShapeAlignEditorのテストは`beginEdit`と`commitEdit`の間で`moveShapesBy`が呼ばれることを観測しない（テストの範囲） |  | 02c タスク6 L406 → 書かなかった（理由：移し先が `test/edit/ShapeAlignEditor.test.js` の先頭。`test/` は後のサブフェイズ。5章へ） ／ 02d タスク9 L596 → `test/edit/ShapeAlignEditor.test.js` 先頭（`beginEdit`・`commitEdit` の呼び出しだけを記録し `moveShapesBy` の呼び出しは観測しないことをテストの偽の記録先で確認。手順は `js/edit/ShapeAlignEditor.js` の `apply` の JSDoc 83行） | test/edit/ShapeAlignEditor.test.js |  |  |
+| `16-1169` | 要件1 | 移す:先頭 | ShapeStyleEditor.test.jsのケース名に残る「パネル」は識別子のPanelと同じ意味でオプションバーを指す |  | 02d タスク9 L598 → `test/edit/ShapeStyleEditor.test.js` 先頭（テスト名の文字列は変えず、「パネル」はオプションバーを指すと書いた。`js/edit/ShapeStyleEditor.js` 38行の同旨の記述と一致を確認） | test/edit/ShapeStyleEditor.test.js |  |  |
+| `14-214` | 要件1 | 移す:先頭 | 期待値は手計算の固定値 |  | 02d タスク9 L588 → `test/edit/TransformInputRules.test.js` 先頭（期待値が手計算の固定値であることを確認） | test/edit/TransformInputRules.test.js |  |  |
+| `16-080` | 要件1 | 移す:先頭 | エディタの描画との一致は、描画命令を記録する偽の ctx で各図形の draw の記録と書き出した draw の記録を deepStrictEqual で比べる。命令の並びと引数の一致の確認であり、ピクセルの一致ではない。 |  | 02d タスク9 L591 → `test/io/CodeExporter.test.js` 先頭（偽の ctx の記録を `deepStrictEqual` で比べる・命令の並びと引数の一致でピクセルの一致ではない。`recordEditorDraw`・`recordExportedDraw`・`deepStrictEqual` を確認） | test/io/CodeExporter.test.js |  |  |
+| `15-141` | 要件1 | 移す:先頭 | download* は document に依存するためテストしない。 |  | 02d タスク9 L589 → `test/io/DocumentFileIO.test.js` 先頭（`download*` は `document` に依存するためテストしない。同ファイルに `download` が0件であることを確認） | test/io/DocumentFileIO.test.js |  |  |
+| `16-084` | 要件1 | 移す:先頭 | download* はテストしない（DOM に依存するため）という DocumentFileIO.test.js の範囲。 |  | 02d タスク9 L590 → 書かなかった（理由：`15-141` と同じ事実。`15-141` に書いた（`test/io/DocumentFileIO.test.js` 先頭）） | test/io/DocumentFileIO.test.js |  |  |
+| `16-1146` | 要件1 | 移す:先頭 | 移行のテストは版1→2・2→3がDocumentSerializer.migration.test.js、版4→5がDocumentSerializer.compound.test.jsにある |  | 02d タスク9 L597 → `test/io/DocumentSerializer.migration.test.js` 先頭（【相違】実コードの事実：同ファイルの `describe` は版1→2・版2→3の2つだけ。先頭の責務定義は版3→4も挙げていたので版1→2・2→3だけに直し、版3→4の移行のテストは `DocumentSerializer.items.test.js` の「旧版からの移行」、版4→5は `DocumentSerializer.compound.test.js` の「版4から版5への移行」にある。5章へ） | test/io/DocumentSerializer.migration.test.js | 相違 |  |
+| `16-143` | 要件1 | 移す:先頭 | Ellipse の比率の式は境界ちょうどで浮動小数の誤差が出るため、境界付近は余裕を持たせた値で確かめる。 |  | 02d タスク9 L593 → `test/shapes/Ellipse.test.js` `describe('Ellipse.hitTest', …)` の直前のコメント（表の移し先：先頭。先頭の責務が3行を超えるため範囲のテストの前に書いた。`hitTest` の境界付近のテストが余裕を持たせた値（54.5・45.5・`limitRatio * 0.99`）であることを確認） | test/shapes/Ellipse.test.js |  |  |
+| `A3-4109` | 要件1 | 移す:先頭 | テストは輪郭の点と半径の組で比べる。 |  | 02d タスク9 L594 → `test/shapes/Ellipse.test.js` `describe('Ellipse の形の読み方（回転・裏返し）と描画・描画要素', …)` の直前のコメント（表の移し先：先頭。`outlinePointOf`・`radiusX`・`radiusY` で比べるテストを確認） | test/shapes/Ellipse.test.js |  |  |
+| `A3-4226` | 要件1 | 移す:先頭 | テストは許容誤差で比べる。 |  | 02d タスク9 L595 → 書かなかった（理由：`A3-4109` と同じ場所のコメントに「座標は許容誤差（1e-9）で比べる」として1文にまとめた。書いた先は `test/shapes/Ellipse.test.js` の同じコメント） | test/shapes/Ellipse.test.js |  |  |
+
+## 相違の印の行の、5つの RES の5章の記載（機械的に抜き出したもの。無ければ実コードと直接照らす）
+* `16-1146`：02d:625: * 表で `相違` の印がある対象の行は `16-1146`（タスク9）。計画時点で、`test/io/DocumentSerializer.migration.test.js` の先頭は版1→2・2→3・3→4を挙げており、表（版1→2・2→3だけ）とも食い違う。タスク9で今のテストのファイルの分け方を確かめて書く。 ／ 02d:647: * （タスク9）`16-1146`（相違）：`test/io/DocumentSerializer.migration.test.js` の先頭は版3→版4も検証すると述べていたが、同ファイルのテストは版1→2・版2→3だけだった。先頭を版1→2・2→3だけに直し、版3→4は `DocumentSerializer.items.test.js`、版4→5は `DocumentSerializer.compound.test.js` で確かめていることを書いた。

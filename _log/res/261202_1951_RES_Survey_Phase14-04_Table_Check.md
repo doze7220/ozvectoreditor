@@ -1,0 +1,1049 @@
+# RES: 調査計画・調査レポート Survey : Phase 14-04 行き先の表との突き合わせ
+* 参照元REQ: `./_log/req/261202_1911_REQ_Survey_Phase14-04_Table_Check.md`
+
+## 1. 調査目的
+Phase 14 では、開発資料の全項目に行き先（地図に残す・ソースへ移す・消す）を決めた表を作り、表に従ってソースのコメントへ移し、資料（`PROJECT_ARCHITECTURE.md`）を書き直した。本調査は、表の項目が行き先に実際に書かれていて取りこぼしがないことを確かめ、食い違い・取りこぼしを、直しの Interrupt（資料とコメントだけを直す）にそのまま渡せる一覧にする。本Phaseのクローズの資料の整合確認を兼ねる。
+
+本調査では、ソースコード・資料ファイル（`PROJECT_ARCHITECTURE.md` を含む）・コメントを一切変更しない。書き込んでよいのは本RES（4章の自分のタスクの欄・5章・6章・3章のチェックボックス）だけである。番号の一覧のフォルダ（`./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/`）は計画立案で作成済みで、タスク実行では読むだけにする。
+
+## 2. 調査要件
+
+### 照合の材料（REQ の全文の写し）
+*   **行き先の表**：`./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/` の108ファイル。各ファイルに `| 番号 | 場所 | 要旨 | 行き先 | 移し先・相手 | ほかの場所 | 相違 |` の表がある。
+    *   「場所」の行番号は、コミット `41151d2` の時点の元の資料（`PROJECT_ARCHITECTURE.md` と `_doc/arch/`）の行番号。
+    *   「要旨」の欄に `\|` を含む行があるので、列を分けるときは `\|` を別の文字に置き換えてから `|` で分ける（awk・sed で単純に分けると列がずれる）。
+    *   「行き先」は `残す:冒頭`・`残す:1章`・`残す:2章`・`残す:3章`・`移す:先頭`・`移す:JSDoc`・`消す:経緯`・`消す:ソース`・`消す:重なる`・`保留` のどれか。`相違` の印の行は、資料の文ではなく実コードの事実を行き先に書く決まりで作業した。
+*   **行ごとの書いた先の記録**：表の「移し先・相手」と違う場所に書いた行があるので、**行き先は表ではなく、次の5つの RES の4章の記録で引く**。記録は `` `番号` → 書いた先 `` の形の1行（書かなかった行は `` `番号` → 書かなかった（理由：…） ``）。同じ番号が2つ以上の RES に記録されている行がある（2つ以上のフォルダにまたがる行、前のサブフェイズから後へ回した行）ので、5つの RES のすべての記録を集める。
+    *   `./_log/res/261201_2107_RES_Phase14-02a_Core_Comments.md`（`js/core/`）… 略号 `02a`
+    *   `./_log/res/261201_2254_RES_Phase14-02b_Shapes_IO_Comments.md`（`js/shapes/`・`js/io/`）… 略号 `02b`
+    *   `./_log/res/261202_1013_RES_Phase14-02c_Edit_Comments.md`（`js/edit/`）… 略号 `02c`
+    *   `./_log/res/261202_1327_RES_Phase14-02d_UI_Test_Comments.md`（`js/palette/`・`js/wiring/`・`js/check/`・`js/main.js`・`index.html`・`sprite-check.html`・`test/`）… 略号 `02d`
+    *   `./_log/res/261202_1727_RES_Phase14-03_Doc_Rewrite.md`（`PROJECT_ARCHITECTURE.md`。`残す` の行と、`保留` から決めた行）… 略号 `03`
+*   **`保留` の168行の決め方**（表は書き換えていない。決めた結果は上の RES の記録にある）：
+    *   ソースへ移す・資料に残すと決めた行は、上の RES のどれかに記録がある。記録のとおりに照合する。
+    *   消すと決めた行（画面の実測の px の値・自動テストの確認状況の記録・「記号は仮」の注記の `01-092`・`01-094`・`01-607`・`A3-3545`・`A3-3547`・`A3-3590`・`A3-3613`・`A3-3614`・`A3-3689`・`A3-3690`・`A3-3602`、`js/shapes/` の各ファイルの種類を述べる `12-059`・`12-210`・`12-251`・`12-282`・`12-307`・`12-502`・`12-553`・`A3-3516`・`A3-3564`（`12-008` と重なる）、`14-729`・`14-751`・`A3-5045`（ソースにある）、`A2-557`（`A2-555` と重なる）、`A1-1257`（`A2-079` と重なる）、`A1-950`（`A3-6085` と重なる）、`A1-958`（`A3-6153` と重なる）、分冊への案内・見出し・節への参照などの資料の構成の行）は、照合の対象にしない。ただし、重なる相手のある行（`12-059` など、`A2-557`・`A1-1257`・`A1-950`・`A1-958`）は、要件2の `消す:重なる` と同じ扱いで照合する。
+*   **番号の一覧**：上の表と記録を機械的に引いて、タスクごとの番号の一覧（`task<n>_ids.md`）を作った（作り方・数の確かめ・解釈は3章の冒頭）。**タスク実行では、まず自分の番号の一覧を読む**。一覧には、各番号の表の行き先・要旨・相違の印・ほかの場所と、5つの RES のすべての記録（要件2は相手の記録。番号が行頭に来ない記録・補足の記録は `（補足）` とその行の全文）が並んでいるので、表と RES を引き直さなくても照合を始められる。一覧の内容に疑いがあるときだけ、表・RES の該当箇所を開いて確かめる。
+
+### 調査範囲（REQ の写し）
+*   **照合の対象**：表の行き先が `移す:先頭`・`移す:JSDoc`・`残す:冒頭`・`残す:1章`・`残す:2章`・`残す:3章`・`消す:重なる` の行と、`保留` のうち【照合の材料】で照合の対象とした行。行き先は、作業時の `HEAD` のソースと `PROJECT_ARCHITECTURE.md`。
+*   **照合しない行**：表の行き先が `消す:経緯`（3,042行）・`消す:ソース`（6,203行）の行と、`保留` のうち消すと決めた行（重なる相手のある行を除く）。`消す:ソース` は、表を作るときにソースを読んで決めたものなので、本調査では照合しない。
+*   **今回やらないこと**：ソース・資料の書き換え（コメントを含む。直しは後の Interrupt で行う）、ソースの処理と資料・コメントの網羅的な照合、テストの名前の文字列の直し。
+*   **関係しない**：`_doc/` 配下の設計AI用の資料（`COWORK_STATUS.md`・`PROJECT_MILESTONE.md`・`PROJECT_AI_WORKFLOW.md` など）、`.claude/`、`README.md`。関数の処理そのものの正しさ（気づいた食い違いだけを記録する）。`test/` のテストの名前（`describe`・`it`・`test` に渡す文字列）。コードの文字列なので Phase 14 では直さない（発注者の決定）。経緯の言い方が残っていても挙げない。
+
+### 要件1: `移す`・`残す` の行が行き先に書かれているか
+*   対象：表の行き先が `移す:先頭`・`移す:JSDoc`（948行）、`残す:冒頭`・`残す:1章`・`残す:2章`・`残す:3章`（251行）の行と、`保留` から移す・残すと決めた行（36行）。番号の一覧の「要件」の列が `要件1` の行。
+*   各行について、RES の4章の記録の書いた先を開き、表の「要旨」の事実が書かれているかを判定する（判定は下の【判定の基準】の書き方）。
+*   記録が「書かなかった（理由：…）」の行（`03` の「2章に挙げない（…）」の形の記録も同じ扱い）は、理由が今のソース・資料で成り立つか（理由に挙げた場所に同じ事実があるか、経緯・資料の誤りという理由が正しいか）を判定する。
+*   どの RES にも記録の無い番号は、`記録なし` として挙げ、【判定の基準】の探し方で探した結果を書く（計画立案の時点では該当なし。照合の対象のすべての番号に、5つの RES のどれかの記録がある（3章の冒頭））。
+
+### 要件2: `消す:重なる` の行の事実が、重なる相手の行き先にあるか
+*   対象：表の行き先が `消す:重なる` の147行と、【照合の材料】で重なる相手を決めた `保留` の13行。番号の一覧の「要件」の列が `要件2` の行。
+*   各行について、「移し先・相手」の番号（相手の行。一覧の「相手」の列）の、RES の4章の記録の書いた先（一覧の「記録の書いた先」の列は相手の記録）を開き、**消した行の「要旨」の事実**が書かれているかを判定する。相手の行より消した行のほうが詳しく、その詳しい部分が行き先に無いときは `不足` とする。
+
+### 要件3: 書き直した資料が実コードと合っているか
+*   `PROJECT_ARCHITECTURE.md` の全111行（冒頭・1章・2章・3章）の、コードで真偽が決まる主張（フォルダ・ファイル・関数の名前と在りか、import の向き、「〜だけ」「〜にある」「無い」）を実コードと照らす。判定は【判定の基準】の資料の照合の項に従い、食い違いは本RESの5章に挙げる。
+*   あわせて、資料に経緯（Phase の番号・前の形との比較・DIR・REQ・RES への参照）と、ソースのコメントと重なる記述（ソースに置き場のある事実）が残っていないかを見る。
+
+### 要件4: ソースのコメントと資料に残る経緯・切れた参照を探す
+*   ソースのコメント（`js/`・`test/`・`index.html`・`sprite-check.html`）と `PROJECT_ARCHITECTURE.md` から、経緯の言い方（Phase の番号、「従来」「旧来」「以前」「今までの」「本作業の前」「変更前」「〜のまま」のような前の形との比較、旧称、予定、DIR・REQ・RES への参照）と、消えた資料への参照（`_doc/arch`・分冊・資料の章や節の番号を指す言い方）を探す。テストの名前の文字列は対象にしない。
+*   すでに分かっている候補（下の【すでに分かっている直しの候補】の6）は、今も残っているかを確かめて含める。
+*   検索は1つの言い方だけで行わず、式・言い換えを5種類以上使い、使った式と件数を『調査内容』に残す。見つかった箇所は、今の形を述べる文に直せばよいか、消せばよいかの案を添える。
+
+### 判定の基準（REQ の全文の写し）
+*   **判定の書き方**（要件1・2。1つの番号に1つ）：
+    *   `OK` … 要旨の事実が、記録の書いた先（同じファイルの同じ関数・型・クラスのコメント、資料の同じ章）に書かれている。言い回しが違ってもよい。要旨の事実が言い換えで含まれていれば足りる。
+    *   `OK（場所違い）` … 記録の書いた先には無いが、同じ事実が別の場所のコメント（または資料の別の章）に書かれている。見つけた場所を書く。
+    *   `OK（書かない理由が成り立つ）` … 記録が「書かなかった」で、理由が今のソース・資料で成り立つ。理由の根拠の場所を書く。
+    *   `不足` … 要旨の事実の一部だけが書かれている。**書かれていない部分**を書く。
+    *   `欠落` … 記録の書いた先にも、【探し方】で探した範囲にも無い。または「書かなかった」の理由が成り立たない。
+    *   `経緯` … 事実は書かれているが、経緯の言い方（Phase の番号・前の形との比較など）を伴っている。該当の文を書く。
+    *   `相違` … 書かれている文が実コードと食い違っている（照合の途中で気づいたものだけ。網羅的に処理を照らす必要はない）。RES の5章にも挙げる。
+    *   `記録なし` … どの RES にも記録が無い（要件1の最後）。探した結果を併せて書く（例：`記録なし・OK（js/core/X.js Y）`）。
+*   **探し方**（記録の書いた先に無いとき）：同じファイルのほかのコメント → 同じフォルダのファイルのコメント → 表の「ほかの場所」の欄が指す場所、の順に、要旨の語句と言い換えで `grep` する（使った式を書く）。それでも無ければ `欠落`。
+*   **判定の基準の細目**：
+    *   表の行に `相違` の印があるときは、資料の文ではなく実コードの事実が書かれていれば `OK` とする（RES の5章に、その行の実コードの事実が記録されているのでそれと照らす）。※番号の一覧の末尾に、5つの RES の5章からその番号を含む行を機械的に抜き出して載せた。「5章に記載なし」の番号は、実コードと直接照らす。
+    *   要旨のうち経緯の部分（「〜で足した」など）は、行き先に無くてよい。
+    *   「無い」「しない」の行は、その旨（または、その機能の入口が無いことが読み取れる文）が書かれていれば `OK`。コードに機能が無いことから読めるだけで、コメントに一言も無いものは、記録が「書かなかった（理由：コードから読める）」なら `OK（書かない理由が成り立つ）`、そうでなければ `欠落`。
+    *   `消す:重なる` の行は、相手の行の判定とは別に、消した行の要旨で判定する（相手の行が `OK` でも、消した行の要旨の一部が無ければ `不足`）。
+*   **資料の照合**（要件3）：
+    *   コードで真偽が決まる主張（「〜だけ」「〜のみ」「import は〜のみ」「すべて」「〜件」「〜行」）がコードと文字どおりに食い違う場合は、好意的に読めば成り立つとしても『開発資料との相違』に挙げる（「推測・所見」へ回さない）。
+    *   「だけ」と書かれていない列挙が網羅でないだけのもの（資料に書かれていない事項がコードに存在するだけのもの）は、相違としない。ただし、1章の構成図に入口のファイル（`index.html`・`sprite-check.html`・`js/main.js`）が無いことは、【すでに分かっている直しの候補】の3として扱う。
+    *   経緯の記述は、資料の記載基準に反するので、今の値と合っていても『開発資料との相違』に挙げる。今の動きを述べる文（「位置は 0 のまま」など）は経緯に当たらない。
+    *   『開発資料との相違』に挙げたものを、「推測・所見」に重ねて書かない。
+
+### すでに分かっている直しの候補（REQ の全文の写し）
+前のサブフェイズの RES の5章と設計側の確認で、すでに挙がっている候補。固定タスク（タスク35「直しの一覧」）に、今も当てはまるかを確かめたうえで含める（当てはまらなくなっていれば、その旨を書く）。各候補を確かめるタスクを括弧に示す。
+1.  ソースのコメントに足りない事実：`A3-3150`（`js/io/SpriteSerializer.js` `computeShapesBounds`）・`12-586`（図形クラスの `isFillable`）・`59-012`（`js/core/GroupCollapseRules.js` `restoreCollapsed`）・`A2-1027`（範囲選択は変えられる図形だけを対象にする。`js/core/InputTracker.js`）・`A3-4700`（行のドラッグ中の `Space` はカーソルの形だけが変わる。`js/core/InputTracker.js` のキー・カーソル）。（`A3-3150`・`12-586`・`59-012` はタスク4、`A2-1027` はタスク27、`A3-4700` はタスク26 の番号の一覧に入っている。番号の判定として確かめる）
+2.  資料の3章は「複数のファイルに書き足す手順は、その種類の一覧・表を持つファイルの先頭のコメントにある」として `js/core/ShapeFactory.js` だけを挙げるが、版を足す手順（`js/io/DocumentSerializer.js` `MIGRATIONS` の JSDoc）・描画要素の `kind` を足す手順（`js/io/SpriteSerializer.js` の対応表の JSDoc）・オプションバーのまとまりを足す手順（`index.html` のコメント）は、先頭ではなく JSDoc・HTML のコメントにある。ほかにも同じ形の手順が無いかを確かめ、3章の書き方を直す案と、コメントの位置を合わせる案のどちらが少ない変更で済むかを添える。（タスク30）
+3.  資料の1章の構成図に `index.html`・`sprite-check.html`・`js/main.js` が無い。（タスク30）
+4.  `test/shapes/PathSegmentKindRules.test.js` の先頭に責務の記述が無い。ほかのテストのファイル・ソースのファイルにも、先頭3行に責務の記述が無いものが無いかを確かめる。（タスク33）
+5.  資料の3章の「無い機能・やらないこと」の `A1-822` の項目に、`js/palette/OptionBarStyleGroup.js` のクラスの JSDoc（「選択中：n個」の表示が無い）と重なる語が残る。3章の一覧の各項目について、ソースのコメントに同じ事実があるもの（資料に残すとソースと重なるもの）が無いかを確かめる。（タスク30。`A1-822` の番号の判定はタスク5）
+6.  コメントに残る前の形との比較の言い方：`test/edit/CanvasFileOperations.items.test.js:55`・`test/edit/CanvasFileOperations.test.js:319`・`test/io/FileContentReader.elements.test.js:3`・`:64`・`test/io/FileContentReader.test.js:73`・`test/io/SpriteSerializer.items.test.js:28`（「今までのJS」）・`:93`（「本作業の前の値」）、`js/palette/ItemListPanel.js` のコンストラクタの `mousedown` の `//`（「今のキャンバスと同じ」）。コメントと処理がずれている `@returns`：`test/check/SpriteCheckInspector.test.js` の `makeSpriteDataWithSource`。行番号は作業時の `HEAD` で引き直す。（`test/` の分はタスク33、`js/palette/ItemListPanel.js` の分はタスク32）
+
+### 参照する責務
+*   **`PROJECT_ARCHITECTURE.md` の冒頭の「記載基準」（抜粋。原文のまま）**：
+    *   本資料は、ソースを読み始めるための入口の地図である。どのファイルが何を担うか・関数の中身・ファイルをまたぐ決まり・複数のファイルに書き足す手順は、ソースに書いてあり、ソースを直接読む。
+    *   第一の目的はハルシネーションの防止、第二がコンテキストの削減。第二のために第一を犠牲にしない。
+    *   書くのは次の3つだけ：層の地図（フォルダごとの責務と、import・呼び出ししてよい向き）、責務の持ち主（どのファイルにも書けてしまいそうで、1か所に置かないと壊れる概念と、その持ち主のファイル）、ソースの引き方（ソースのどこに何が書いてあるかの約束と、ソースに置き場のないプロジェクト全体の約束）。大きさは文字数で縛らず、中身で判断する。
+    *   ソースに書くもの（本資料には書かない）：ファイルの責務（各ファイルの先頭の責務定義）、関数・型の中身と使い方（JSDoc）、「ここだけで求める」「ほかで数え直さない」「この順に呼ぶ」のようなファイルをまたぐ決まりの中身と理由（その決まりを守る側の関数・型のJSDoc）、複数のファイルに書き足す手順（その種類の一覧・表を持つファイルの先頭のコメント）。
+    *   経緯は書かない：どのPhaseで足した・変えたか、まだ変えていないこと、旧称、予定（〜で作る・〜で直す）、DIR・REQ・RES への参照は書かない。今の形だけを書く。いつ・なぜ変えたかは DIR・REQ・RES と git の履歴で辿れる。
+    *   重複させない：同じ事実は1か所にだけ書き、ほかからは参照する。ソースに書いてあることは、本資料に書かない。
+    *   誤った記述は、長さに関係なく直すか消す。
+    *   書き足す・書き換える行は、この基準で書く。
+*   **1〜3章が何を書く章か（抜粋）**：
+    *   1章「層の地図」：フォルダの構成図（各フォルダの責務の注記）と、import・呼び出ししてよい向きの箇条書き。ファイル単位の責務は各ファイルの先頭の責務定義を正とし、1章には書かない。
+    *   2章「責務の持ち主」：どのファイルにも書けてしまいそうで、かつ1か所に置かないと壊れる概念だけを、1行ずつ「概念 → 持ち主のファイル・関数」の形で挙げる。置き場が1つしか考えられないものは挙げない。理由と細かい決まりは、持ち主のファイルの先頭とJSDocに書く。
+    *   3章「ソースの引き方」：ファイルの一覧と責務の引き方、細則の置き場、複数のファイルに書き足す手順の置き場、自動テスト（実行・命名・書き方・`globalThis`・偽物の依存・テストのためにソースを変えない・テストを置かないもの・やらないこと）、アイコンの絵、エンジンとの約束、用語の使い分け、ソースの外の資料、無い機能・やらないこと。
+*   **ルール（`PROJECT_CONSTITUTION.md` 3章の関係する項）**：すべての `.js` の最先頭行に単一の責務を JSDoc で3行以内に書く。ファイルをまたぐ決まりは守る側の関数・型の JSDoc に、複数のファイルに書き足す手順はその種類の一覧・表を持つファイルの先頭のコメントに書き、開発資料には書かない。
+*   **各タスクが読んでよいもの**：
+    *   自分のタスクの番号の一覧のファイル（`./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task<n>_ids.md`）。
+    *   行き先の表（`./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/` の108ファイル）の該当行。
+    *   5つの RES（上の略号 `02a`〜`03`）の4章・5章の該当番号の記録。
+    *   行き先のファイル（とその周りのソースのコメント）。要件1・2のタスクは、自分の番号の記録の書いた先のファイルを読み、無いときは【探し方】の範囲だけを探す。
+    *   元の資料の原文：表の「場所」の行を確かめるときだけ、`git show 41151d2:PROJECT_ARCHITECTURE.md`・`git show 41151d2:_doc/arch/<ファイル名>` で読んでよい（`_doc/arch/` は今は消えている）。
+    *   要件3（タスク30）で資料が述べるフォルダの中身を確かめるときに限り、`asset/` のファイルの一覧を見てよい（中身は読まない）。
+    *   `_doc/` の他のファイル・他の DIR・REQ・RES・`.claude/`・`README.md` は読まない。
+
+## 3. タスクリスト
+
+### 番号の一覧の作り方と、番号の数の確かめ（計画立案で実施済み。計画監査の指摘で式・補足の記録を直して作り直した）
+*   **作ったもの**：`./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task1_ids.md`〜`task29_ids.md`（29ファイル。要件1・2のタスク1〜29に1つずつ）。各ファイルは、冒頭に列の説明・RES略号・番号の数、続いて1番号1行の表（`| 番号 | 要件 | 表の行き先 | 表の要旨 | 相手 | 記録の書いた先 | 書いた先のファイル | 相違 | ほかの場所 |`）、相違の印の行があるときは末尾に5つの RES の5章からの抜き出し、を持つ。
+    *   「相手」の列：要件2は相手の番号・相手の表の行き先・相手の要旨。要件1は空。
+    *   「記録の書いた先」の列：要件1はその番号の、要件2は相手の番号の、5つの RES のすべての記録を `RES略号 タスク L行 → 書いた先` の形で ` ／ ` で区切って並べた（`L行` は各 RES の行番号）。番号が行頭に来ない記録・補足の記録（下の「記録」の項）は、書いた先の代わりに `（補足）` とその行の全文を置いた。
+    *   「書いた先のファイル」の列：タスク分けに使った、最初の記録の書いた先（資料は `PROJECT_ARCHITECTURE.md#章`）。照合では、この列だけでなく「記録の書いた先」の列のすべての書いた先（`（補足）` の記録を含む）を見る。
+*   **照合の対象の決め方と数**（スクリプトの出力）：
+    *   表の全行 10,759 行（番号の重複なし）。行き先の内訳：`消す:ソース` 6,203・`消す:経緯` 3,042・`移す:JSDoc` 783・`保留` 168・`移す:先頭` 165・`消す:重なる` 147・`残す:1章` 114・`残す:2章` 62・`残す:3章` 61・`残す:冒頭` 14。
+    *   記録：5つの RES の4章から、1,341 個の番号・1,395 件の記録を引いた（`` `番号` → `` の形の記録 1,366 件と、番号が行頭に来ない記録・補足の記録 29 件。すべて表にある番号）。式は、`02c` の ``` `` `番号` → … `` ``` の二重の逆引用符の形と、`02d` タスク8 L573 の `` (2) `A3-6082` → … `` のような行頭の `(n) ` を許す形にした。
+    *   番号が行頭に来ない記録・補足の記録は式で拾えないので、目で拾ってスクリプトの `SUPPL` に行と番号を書いた。拾い方：5つの RES の4章で、逆引用符で囲んだ番号を含み、上の式に当たらない行をすべて出した（23行。うち1行は `(n) ` の形の L573 で、式を直して拾えた）。残る22行のうち、番号の中身を書いた・足した・追記した旨を述べる14行（`02a` L965・L992・L993・L1019・L1039、`02b` L466、`02c` L285・L289・L318・L342・L364・L446、`02d` L560・L574）を記録とした。照合のスクリプトの説明・確かめただけ・扱わない旨の行（`02b` L559・L600・L602、`02c` L259・L311・L465、`02d` L611・L612、`02c` L285 の `A3-579`）は記録としない。例：`02d` L560「タスク1の `A1-043`（後半）・`01-168` … → `CanvasPalette` 先頭の…に書いた」は `A1-043`・`01-168` の、`02d` L574「（タスク1の欄の `01-184` の記録の補足）`A3-6082` と同じ事実で、`A3-6082` に書いた（`js/palette/ToolPalette.js` `ToolPalette`）」は `01-184` の記録とした。
+    *   補足の記録の行の中のファイル名は、確かめた場所のこともある（`02d` L560 の `index.html` など）ので、補足の記録の書いた先のファイルは式で取らず、行が述べる書いた先を `SUPPL` に書いた（行が番号ごとの書いた先を述べないもの（`02a` L965 の `A1-1063` など・`02c` L285 の `14-1052`・L289 の `A3-588`・L364 の `A3-1596`）は None とし、タスク分けに使わない）。
+    *   照合の対象の 1,395 個はすべて記録がある（要件2は相手の記録。出力：`記録の無い対象 []`）。
+    *   `保留` の168行：記録のある142行（修正前の141行と、式を直して拾えた `A3-6082`）のうち、理由が「分冊への案内」（84）・「見出し・導入句・節への参照」（14）・「正本の所在・資料についての注記」（7）の「書かなかった」105行を、REQ の「分冊への案内・見出し・節への参照などの資料の構成の行」として照合の対象から外した。REQ で消すと決めた14行（`01-092`・`01-094`・`01-607`・`A3-3545`・`A3-3547`・`A3-3590`・`A3-3613`・`A3-3614`・`A3-3689`・`A3-3690`・`A3-3602`・`14-729`・`14-751`・`A3-5045`）も外した。重なる相手を決めた13行（`12-059`・`12-210`・`12-251`・`12-282`・`12-307`・`12-502`・`12-553`・`A3-3516`・`A3-3564` → `12-008`、`A2-557` → `A2-555`、`A1-1257` → `A2-079`、`A1-950` → `A3-6085`、`A1-958` → `A3-6153`）は要件2とした（`A2-557` は自分の「書かなかった」の記録もあるが、REQ のとおり要件2で照合する）。残りの36行（すべて記録がある）を要件1とした。`A3-6082` の記録は `02d` タスク8 L573（`` (2) `A3-6082` → `js/palette/ToolPalette.js` `ToolPalette` ``）にあり、通常の要件1として照合する（`記録なし` の番号は無い）。
+    *   **照合の対象：1,395 個**＝要件1 1,235（`移す` 948・`残す` 251・`保留` 36）＋要件2 160（`消す:重なる` 147・`保留` 13）。
+*   **タスク分け**：最初の記録の書いた先のファイルで分けた。最初の記録は、5つの RES の順（`02a`→`02b`→`02c`→`02d`→`03`）・行の順で、書いた記録（「書かなかった」でないもの。補足の記録は `SUPPL` に書いた先のファイルがあるもの）を優先し、書いた記録が無ければ「書かなかった」の理由に挙がったファイル → 表の「移し先・相手」のファイル（`残す` の行は表の章）→ 同じ RES のタスクの多くの記録の書いた先、の順に取った（「…が担う。5章へ」と後のサブフェイズへ回した行が、回した先のファイルのタスクに入るようにするため）。`消す:重なる` は相手の行の書いた先で分けた。`PROJECT_ARCHITECTURE.md` に書いた番号は、`03` のタスク（＝資料の節）の区切りで6つに分けた。
+*   **番号の数の確かめ**：直したスクリプトで29ファイルを作り直し、読み直して、照合の対象の 1,395 個がどれか1つの一覧に1回だけ出ていることを確かめた。出力：`記録 番号 1341 記録 1395 （うち補足 29 ） 表に無い番号 [] 記録の無い対象 []`・`対象 1395 一覧に出た番号 1395 重複 [] 漏れ [] 対象外の混入 []`・`要件別 Counter({'要件1': 1235, '要件2': 160})`。表の列の数（9列）も全1,395行で崩れていないことを確かめた（`\|` を含む行は2行）。
+*   **作り直しで変わった数**（修正前の一覧との比較）：対象の総数（1,395）と要件1・2の内訳（1,235・160）は変わらない。要件1のうち `記録なし` は1（`A3-6082`）→ 0。記録は、修正前のスクリプトの出力 1,340 個・1,365 件（修正前の本章の「1,206 個・1,222 件」はスクリプトの出力と合わない誤りだった）→ 1,341 個・1,395 件。タスクが変わった番号は2つ：`A3-6082`（タスク13 → タスク22。記録の書いた先 `js/palette/ToolPalette.js`）、`A1-843`（タスク12 → タスク9。`02a` L993 の補足の記録「`A1-843` の…を `InputTracker` `#resolveDrawnLineEnd` に追記」が、`js/core/PressActionRules.js` を先に挙げる L1005 の記録より前にあるため。L1005 も「実際に書いた先：`js/core/InputTracker.js` `#resolveDrawnLineEnd`」と書く）。「記録の書いた先」の列が変わった行は30行（`A3-6082`、補足の記録のある28個（`01-168`・`01-184`・`A1-043` など）、相手 `A3-588` の補足の記録を引く要件2の `A3-656`）で、上の2つのほかにタスクが変わった番号は無い。
+*   **タスクごとの番号の数**：1:72・2:86・3:56・4:56・5:50・6:56・7:66・8:27・9:62・10:52・11:47・12:69・13:60・14:54・15:18・16:49・17:53・18:29・19:61・20:32・21:47・22:38・23:31・24:56・25:34・26:56・27:24・28:42・29:12（計 1,395。修正前から変わったのは 9:61→62・12:70→69・13:61→60・22:37→38）。各タスクの開くファイルの大きさの合計（`wc -c`）は、各タスクの対象ファイルに添えた。50KB を超えるタスクがあるが、照合で開くのは番号の書いた先の関数・型のコメントの周りだけで、ファイルを読み通す必要はない（共通の手順の2のとおり、`grep -n` で行番号の当たりを付けてから開く。大きいファイルの `js/core/InputTracker.js`・`js/core/VectorModel.js`・`js/main.js` は単独のタスクにした）。
+*   **スクリプト**（リポジトリのルートで `python gen.py` として実行した。本スクリプトはリポジトリに置いていない）：
+
+```python
+# Phase 14-04 タスクごとの番号の一覧を作る（リポジトリのルートで python gen.py を実行）
+import re, glob, os, collections
+OUT = '_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check'
+TD = '_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table'
+RESS = [('02a', '_log/res/261201_2107_RES_Phase14-02a_Core_Comments.md'),
+        ('02b', '_log/res/261201_2254_RES_Phase14-02b_Shapes_IO_Comments.md'),
+        ('02c', '_log/res/261202_1013_RES_Phase14-02c_Edit_Comments.md'),
+        ('02d', '_log/res/261202_1327_RES_Phase14-02d_UI_Test_Comments.md'),
+        ('03', '_log/res/261202_1727_RES_Phase14-03_Doc_Rewrite.md')]
+IDRE = r'[0-9A][0-9]-\d{3,4}'
+R1 = {'移す:先頭', '移す:JSDoc', '残す:冒頭', '残す:1章', '残す:2章', '残す:3章'}
+STRUCT = ('分冊への案内', '見出し・導入句・節への参照', '正本の所在・資料についての注記')
+# 保留のうち、REQ【照合の材料】で重なる相手を決めた行（要件2）と、消すと決めた行（照合しない）
+HOLD_OVERLAP = dict(**{k: '12-008' for k in ['12-059', '12-210', '12-251', '12-282', '12-307', '12-502',
+                    '12-553', 'A3-3516', 'A3-3564']}, **{'A2-557': 'A2-555', 'A1-1257': 'A2-079',
+                    'A1-950': 'A3-6085', 'A1-958': 'A3-6153'})
+HOLD_DELETE = {'01-092', '01-094', '01-607', 'A3-3545', 'A3-3547', 'A3-3590', 'A3-3613', 'A3-3614',
+               'A3-3689', 'A3-3690', 'A3-3602', '14-729', '14-751', 'A3-5045'}
+# 番号が行頭に来ない記録・補足の記録（`番号` → の形でない行。目で拾った）。(RES略号, 行): {番号: その行が述べる書いた先のファイル}
+# 行の中のファイル名は確かめた場所のこともあるので、書いた先は式で取らず、ここに書く（行が番号ごとの書いた先を述べないときは None。タスク分けに使わない）
+C, E = 'js/core/', 'js/edit/'
+SUPPL = {('02a', 965): {'A1-1063': None, 'A1-1065': None, '71-020': None, '73-010': None, '74-013': None,
+                        'A1-1067': C + 'MenuItemRules.js'},
+         ('02a', 992): {'34-049': C + 'PressActionRules.js', '34-051': C + 'PressActionRules.js',
+                        '35-044': C + 'CursorShapeRules.js'},
+         ('02a', 993): {'35-044': C + 'CursorShapeRules.js', 'A1-843': C + 'InputTracker.js'},
+         ('02a', 1019): {'66-008': C + 'VertexEditRules.js', '66-011': C + 'VertexEditRules.js'},
+         ('02a', 1039): {'38-015': C + 'VertexHandleRules.js', 'A1-938': C + 'VertexEditRules.js'},
+         ('02b', 466): {k: 'js/shapes/PathJoinRules.js' for k in ['12-111', '12-127', '12-130']},
+         ('02c', 285): {'14-1014': E + 'ClipboardController.js', '14-1052': None},
+         ('02c', 289): {'A3-588': None}, ('02c', 318): {'14-768': E + 'StylePanelRules.js'},
+         ('02c', 342): {'A3-1629': E + 'ShapeStyleEditor.js'},
+         ('02c', 364): {'A3-1596': None, 'A3-534': E + 'EndpointSnapper.js'},
+         ('02c', 446): {'A1-920': E + 'ItemRenameEditor.js'},
+         ('02d', 560): {'A1-043': 'js/palette/CanvasPalette.js', '01-168': 'js/palette/CanvasPalette.js'},
+         ('02d', 574): {'01-184': 'js/palette/ToolPalette.js'}}
+FILERE = re.compile(r'`((?:js|test)/[^`\s:]+?\.js|index\.html|sprite-check\.html)')
+CHRE = re.compile(r'^(冒頭|1章|2章|3章)')
+
+def load_table():
+    rows = collections.OrderedDict()
+    for f in sorted(glob.glob(TD + '/*.md')):
+        for ln in open(f, encoding='utf-8'):
+            if not ln.startswith('| '):
+                continue
+            c = [x.strip() for x in ln.rstrip('\n').replace(r'\|', '¦').strip().strip('|').split('|')]
+            if re.fullmatch(IDRE, c[0]):
+                assert len(c) == 7 and c[0] not in rows, c[0]
+                rows[c[0]] = dict(id=c[0], place=c[1], summary=c[2], dest=c[3], to=c[4], other=c[5], diff=c[6])
+    return rows
+
+def load_records():
+    recs, ch5 = collections.defaultdict(list), collections.defaultdict(list)
+    for ab, path in RESS:
+        sec, task = None, None
+        for n, ln in enumerate(open(path, encoding='utf-8').read().split('\n'), 1):
+            if ln.startswith('## '):
+                sec = ln[3:5]
+                continue
+            if sec == '5.':
+                for i in set(re.findall('`(' + IDRE + ')`', ln)):
+                    ch5[i].append(f'{ab}:{n}: {ln.strip()}')
+            if sec != '4.':
+                continue
+            m = re.match(r'### (タスク\d+)', ln)
+            if m:
+                task = m.group(1)
+                continue
+            if (ab, n) in SUPPL:
+                for i, f in SUPPL[(ab, n)].items():
+                    assert '`' + i + '`' in ln, (ab, n, i)
+                    recs[i].append(dict(ab=ab, task=task, line=n, sup=True, file=f,
+                                        dest='（補足）' + re.sub(r'^\s*\*\s+', '', ln).strip()))
+                continue
+            m = re.match(r'^\s*\*\s+(?:\(\d+\)\s*)?(?:``\s*)?((?:`' + IDRE + r'`[・、, ]*)+)\s*→\s*(.*?)(?:\s*``)?\s*$', ln)
+            if m:
+                for i in re.findall(IDRE, m.group(1)):
+                    recs[i].append(dict(ab=ab, task=task, line=n, sup=False, dest=m.group(2).strip()))
+    return recs, ch5
+
+def rec_file(x):
+    return x['file'] if x['sup'] else file_of(x['dest'])
+
+def file_of(dest):
+    m = CHRE.match(dest)
+    if m:
+        return 'PROJECT_ARCHITECTURE.md#' + m.group(1)
+    m = FILERE.search(dest)
+    return m.group(1) if m else None
+
+def primary(src, rows, recs, tm):
+    """最初の記録の書いた先（書いた記録を優先。無ければ書かなかった理由の中のファイル→表の移し先→同じRESタスクの多数）"""
+    rs = recs.get(src, [])
+    for x in [x for x in rs if not x['dest'].startswith('書かなかった')] + rs:
+        f = rec_file(x)
+        if f:
+            return f, x
+    r = rows[src]
+    if r['dest'].startswith('残す:'):
+        return 'PROJECT_ARCHITECTURE.md#' + r['dest'][3:], (rs[0] if rs else None)
+    m = FILERE.search(r['to'])
+    if m:
+        return m.group(1), (rs[0] if rs else None)
+    return (tm.get((rs[0]['ab'], rs[0]['task'])), rs[0]) if rs else (None, None)
+
+def build():
+    rows = load_table()
+    recs, ch5 = load_records()
+    tmc = collections.defaultdict(collections.Counter)
+    for v in recs.values():
+        for x in v:
+            if rec_file(x):
+                tmc[(x['ab'], x['task'])][rec_file(x)] += 1
+    tm = {k: c.most_common(1)[0][0] for k, c in tmc.items()}
+    T = collections.OrderedDict()
+    for k, r in rows.items():
+        d = r['dest']
+        if d in R1:
+            T[k] = dict(req='要件1', partner=None)
+        elif d == '消す:重なる':
+            T[k] = dict(req='要件2', partner=re.findall(IDRE, r['to'])[0])
+        elif d == '保留' and k in HOLD_OVERLAP:
+            T[k] = dict(req='要件2', partner=HOLD_OVERLAP[k])
+        elif d == '保留' and k not in HOLD_DELETE:
+            assert k in recs, k
+            d0 = [x for x in recs[k] if not x['sup']][0]['dest']
+            if not (d0.startswith('書かなかった') and any(s in d0 for s in STRUCT)):
+                T[k] = dict(req='要件1', partner=None)
+    for k, t in T.items():
+        t['file'], t['rec'] = primary(t['partner'] or k, rows, recs, tm)
+        assert t['file'], k
+    return rows, recs, ch5, T
+
+CORE = 'js/core/'
+GROUPS = [  # (タスク番号, 名前, 書いた先のファイルの一覧（資料は「章#RES03のタスク」）)
+ (1, '資料 冒頭と1章（構成図）', ['冒頭#*', '1章#タスク2', '1章#タスク3']),
+ (2, '資料 1章（フォルダの方針・import の向き）', ['1章#タスク4', '1章#タスク5', '1章#タスク6']),
+ (3, '資料 2章（導入と本体の1章・2章にあった概念）', ['2章#タスク7']),
+ (4, '資料 2章（本体の3章・分冊にあった概念）', ['2章#タスク8', '2章#タスク9']),
+ (5, '資料 3章（引き方・細則・書き足す手順・アイコン・エンジン・用語・無い機能）', ['3章#タスク10', '3章#タスク12', '3章#タスク13']),
+ (6, '資料 3章（自動テスト）', ['3章#タスク11']),
+ (7, 'core A〜G（AltKeyGuard〜GridSpacingRules）', [CORE + x + '.js' for x in 'AltKeyGuard CanvasCursorTracker CanvasManager CompoundPathRenderer CompoundPathRules CursorShapeRules DisplayState DragTracker FocusKeyYieldRules GridSpacingRules'.split()]),
+ (8, 'core Group〜InputModes', [CORE + x + '.js' for x in 'GroupCollapseRules GroupSelectionRules GroupTreeRules HistoryManager InputModes'.split()]),
+ (9, 'core InputTracker', [CORE + 'InputTracker.js']),
+ (10, 'core InsertTarget〜ItemTree', [CORE + x + '.js' for x in 'InsertTargetRules ItemAttributeRules ItemListRules ItemPlaceRules ItemRowRules ItemStateRules ItemTreeRules'.split()]),
+ (11, 'core KeyboardShortcuts〜PointHitRules', [CORE + x + '.js' for x in 'KeyboardShortcuts ListDragRules ListSelectionRules MenuBarRules MenuItemRules MoveDirectionRules NudgeTargetRules PointHitRules'.split()]),
+ (12, 'core PressActionRules〜SoloVisibilityRules', [CORE + x + '.js' for x in 'PressActionRules ReferencePointRules RemovalRules RotationRules RulerRenderer ScaleHandleRules SelectionRules ShapeFactory SidePanelLayoutRules SoloVisibilityRules'.split()]),
+ (13, 'core SpriteFitRules〜WindowManager（VectorModel を除く）', [CORE + x + '.js' for x in 'SpriteFitRules StatusReadoutRules ThumbnailRenderer ThumbnailRules ToolRules TransformInputSettings UnitSnapRules UnitSnapSettings VertexDragRules VertexEditRules VertexHandleRules VertexTargetRules ViewFitRules WindowManager'.split()]),
+ (14, 'core VectorModel', [CORE + 'VectorModel.js']),
+ (15, 'edit CanvasFileOperations・CanvasLibrary', ['js/edit/CanvasFileOperations.js', 'js/edit/CanvasLibrary.js']),
+ (16, 'edit ClipboardController〜NudgeEditor', ['js/edit/' + x + '.js' for x in 'ClipboardController CompoundPathEditor EndpointSnapper GroupEditor ItemRenameEditor ItemStateEditor NudgeEditor'.split()]),
+ (17, 'edit PathCornerEditor〜ShapeOrderRules', ['js/edit/' + x + '.js' for x in 'PathCornerEditor PathJoiner PathSplitEditor PathVertexEditor PositionInputEditor PositionInputRules ShapeAlignEditor ShapeAlignRules ShapeExtentReader ShapeInserter ShapeOrderEditor ShapeOrderRules'.split()]),
+ (18, 'edit ShapeStyleEditor〜TransformInputRules', ['js/edit/' + x + '.js' for x in 'ShapeStyleEditor SnapshotAdapter StyleEyedropper StylePanelRules TransformInputEditor TransformInputRules'.split()]),
+ (19, 'io CanvasStorage〜DrawElementReader', ['js/io/' + x + '.js' for x in 'CanvasStorage CodeExporter DocumentFileIO DocumentSerializer DrawElementReader'.split()]),
+ (20, 'io FileContentReader・SpriteSerializer', ['js/io/FileContentReader.js', 'js/io/SpriteSerializer.js']),
+ (21, 'palette CanvasPalette〜OptionBarAlignGroup', ['js/palette/' + x + '.js' for x in 'CanvasPalette DevPanel ItemListPanel MenuBar OptionBarAlignGroup'.split()]),
+ (22, 'palette OptionBarCornerGroup〜ViewToggleGroup', ['js/palette/' + x + '.js' for x in 'OptionBarCornerGroup OptionBarPositionGroup OptionBarSizeGroup OptionBarSplitGroup OptionBarStyleGroup OptionBarTransformGroup SidePanelColumn ToolPalette UnitSnapGroup ViewToggleGroup'.split()]),
+ (23, 'shapes Curve〜PathCornerRules', ['js/shapes/' + x + '.js' for x in 'Curve Ellipse EndpointSnapRules Line Path PathCornerRules'.split()]),
+ (24, 'shapes PathJoinRules〜PathSplitRules', ['js/shapes/' + x + '.js' for x in 'PathJoinRules PathSegmentKindRules PathSplitRules'.split()]),
+ (25, 'shapes PathVertexRules〜VertexSnapRules', ['js/shapes/' + x + '.js' for x in 'PathVertexRules Rect ShapeDataValidation ShapeGeometry VertexSnapRules'.split()]),
+ (26, 'wiring', ['js/wiring/' + x + '.js' for x in 'DisplayWiring ItemListRowDrag ItemListWiring MenuBarWiring SidePanelWiring ToolIconWiring'.split()]),
+ (27, 'main.js', ['js/main.js']),
+ (28, 'index.html・sprite-check.html・check', ['index.html', 'sprite-check.html', 'js/check/SpriteCheckPage.js']),
+ (29, 'test', ['test/*']),
+]
+
+def group_key(t, rows, recs):
+    f = t['file']
+    if f.startswith('PROJECT_ARCHITECTURE.md#'):
+        ch = f.split('#')[1]
+        if ch == '冒頭':
+            return '冒頭#*'
+        src = t['partner'] or t['id']
+        r4 = [x for x in recs.get(src, []) if x['ab'] == '03']
+        return ch + '#' + r4[0]['task']
+    return 'test/*' if f.startswith('test/') else f
+
+def esc(s):
+    return s.replace('¦', '|').replace('|', r'\|')
+
+def main():
+    rows, recs, ch5, T = build()
+    where = {}
+    for n, _, keys in GROUPS:
+        for key in keys:
+            where[key] = n
+    per = collections.defaultdict(list)
+    for k, t in T.items():
+        t['id'] = k
+        per[where[group_key(t, rows, recs)]].append(k)
+    os.makedirs(OUT, exist_ok=True)
+    for n, name, _ in GROUPS:
+        ids = sorted(per[n], key=lambda k: (T[k]['file'], (T[k]['rec'] or {}).get('line', 0), k))
+        o = [f'# タスク{n} の番号の一覧：{name}', '',
+             '* 列：番号／要件／表の行き先／表の要旨／相手（要件2：番号・相手の行き先・相手の要旨）／記録の書いた先（要件2は相手の記録。`RES略号 タスク L行 → 書いた先` をすべて。` ／ ` で区切る。番号が行頭に来ない記録・補足の記録は、書いた先の代わりに `（補足）` とその行の全文）／書いた先のファイル（タスク分けに使った、最初の記録の書いた先）／相違の印／表のほかの場所',
+             '* RES略号：' + '・'.join(f'`{a}`＝`./{p}`' for a, p in RESS),
+             f'* 番号の数：{len(ids)}', '',
+             '| 番号 | 要件 | 表の行き先 | 表の要旨 | 相手 | 記録の書いた先 | 書いた先のファイル | 相違 | ほかの場所 |',
+             '| ---- | ---- | ---------- | -------- | ---- | -------------- | ------------------ | ---- | ---------- |']
+        for k in ids:
+            t, r = T[k], rows[k]
+            p = t['partner']
+            pc = f"`{p}`（{rows[p]['dest']}）{rows[p]['summary']}" if p else ''
+            rs = recs.get(p if t['req'] == '要件2' else k, [])
+            rc = ' ／ '.join(f"{x['ab']} {x['task']} L{x['line']} → {x['dest']}" for x in rs) or '記録なし'
+            o.append('| ' + ' | '.join(esc(c) for c in [f'`{k}`', t['req'], r['dest'], r['summary'], pc, rc,
+                                                      t['file'], r['diff'], r['other']]) + ' |')
+        dd = [k for k in ids if rows[k]['diff']]
+        if dd:
+            o += ['', '## 相違の印の行の、5つの RES の5章の記載（機械的に抜き出したもの。無ければ実コードと直接照らす）']
+            for k in dd:
+                o.append(f'* `{k}`：' + (' ／ '.join(ch5.get(k, [])) or '5章に記載なし'))
+        open(f'{OUT}/task{n}_ids.md', 'w', encoding='utf-8', newline='\n').write('\n'.join(o) + '\n')
+    # 番号の数の確かめ：生成した一覧を読み直し、対象の全番号が1回だけ出ているか
+    seen = collections.Counter()
+    for f in glob.glob(OUT + '/task*_ids.md'):
+        for ln in open(f, encoding='utf-8'):
+            m = re.match(r'\| `(' + IDRE + r')` \|', ln)
+            if m:
+                seen[m.group(1)] += 1
+    nrec = sum(len(v) for v in recs.values())
+    nsup = sum(1 for v in recs.values() for x in v if x['sup'])
+    print('記録 番号', len(recs), '記録', nrec, '（うち補足', nsup, '）', '表に無い番号', [k for k in recs if k not in rows],
+          '記録の無い対象', [k for k in T if not recs.get(T[k]['partner'] or k)])
+    print('対象', len(T), '一覧に出た番号', len(seen), '重複', [k for k, v in seen.items() if v > 1],
+          '漏れ', [k for k in T if k not in seen], '対象外の混入', [k for k in seen if k not in T])
+    print('要件別', collections.Counter(t['req'] for t in T.values()))
+    print('表の行き先別', collections.Counter(rows[k]['dest'] for k in T))
+    print('タスク別', {n: len(per[n]) for n, _, _ in GROUPS})
+
+if __name__ == '__main__':
+    main()
+```
+
+### 要件1・2のタスク（タスク1〜29）の共通の手順
+各タスクは他のタスクの結果を読まずに実行できる（タスク1〜33は互いに独立で、並列に実行してよい）。
+1.  自分の番号の一覧（`task<n>_ids.md`）を読む。**一覧のすべての番号を判定する（飛ばさない）**。
+2.  要件1の行：「記録の書いた先」の列の書いた先（2つ以上あればすべて。`（補足）` の記録が述べる書いた先も含む）を、**ファイルを実際に開いて**確かめ、表の要旨の事実が書かれているかを【判定の基準】で判定する（記録を読んだだけで `OK` にしない）。記録が「書かなかった（理由：…）」・「N章に挙げない（…）」のときは、理由に挙げた場所を開いて理由が成り立つかを判定する。`記録なし` の行（計画立案の時点では無い）は【探し方】で探す。ファイルを開くときは、50KB を超えるファイルを頭から読み通さず、書いた先の関数・型・クラスの名前を `grep -n` で引いて行番号の当たりを付け、その周りのコメントだけを開く。
+3.  要件2の行：「相手」の列の番号の、「記録の書いた先」の列（相手の記録）の書いた先を開き、**消した行の要旨**の事実が書かれているかを判定する。消した行のほうが詳しく、その部分が無ければ `不足`。
+4.  `相違` の印の行：一覧の末尾の5章の抜き出し（無ければ実コード）と照らし、実コードの事実が書かれていれば `OK`。
+5.  書いた先に無いときは【探し方】の順に `grep` する。1つの言い方だけで検索せず、要旨の語句と言い換えの式を使い、使った式と件数を『調査内容』に残す。
+6.  判定は、4章の当該タスクの欄の『事実』の下に、**番号ごとに1行**で `` * `番号` → 判定（見つけた場所：ファイル・関数、または資料の章。`不足`・`欠落`・`経緯`・`相違` は何が足りない・どこが違うかも） `` の形で書く。判定の語は【判定の基準】の8つ（`記録なし` は `記録なし・<判定>` の形）のどれかを、矢印の直後に書く（タスク34のスクリプトがこの形で読む）。`ファイル:行` を書くときは、書く前に今のファイルで行番号を開いて確かめる。
+7.  実コードから読み取れる事実のみを根拠にする。推測を含める場合はどこまでが事実でどこからが推測かを明示して『推測・所見』に書く。
+8.  資料（`PROJECT_ARCHITECTURE.md`）の記述と実コードの食い違いと、判定が `相違` の行は、本RESの5章（『開発資料との相違』）にも書く（作業は中断しない）。5章の形：`**（対象）**： （資料・コメントの記述） → （実コードの実態）`。先頭に `（タスクn）` を付ける。
+9.  タスクの欄の最後に、判定ごとの件数（`OK`・`OK（場所違い）`・`OK（書かない理由が成り立つ）`・`不足`・`欠落`・`経緯`・`相違`・`記録なし・…`）と合計（一覧の番号の数と一致すること）を書く。
+10. ファイル（ソース・資料・番号の一覧）は変更しない。終えたら3章の当該タスクのチェックボックスを `[x]` にする。
+
+* [ ] タスク1: 要件1・2 照合（資料 冒頭と1章の構成図）
+  * **対象ファイル**:
+    * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task1_ids.md` :（番号の一覧。72個：要件1 63・要件2 9）
+    * `./PROJECT_ARCHITECTURE.md` :（監査。開くファイルの大きさ（`wc -c`）：19,297 バイト。冒頭 13・1章 59。`03` のタスク1〜3で書いた冒頭・1章の導入・構成図）
+  * **調査内容**:
+    * 共通の手順に従い、一覧の72個をすべて判定する。
+    * `保留` から決めた `12-003`・`12-008`（要件1）と、`12-008` と重なる `12-059`・`12-210`・`12-251`・`12-282`・`12-307`・`12-502`・`12-553`・`A3-3516`・`A3-3564`（要件2。消した行の要旨＝各ファイルの種類が、構成図の `shapes/` の行の種類分けで足りるか）を含む。
+    * 構成図の行の事実が実コード（フォルダ・ファイルの在りか）と食い違うと気づいたときは `相違` とし5章に書く（網羅的な照合は要件3のタスク30が行う）。
+
+* [ ] タスク2: 要件1・2 照合（資料 1章のフォルダの方針・import の向き）
+  * **対象ファイル**:
+    * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task2_ids.md` :（番号の一覧。86個：要件1 63・要件2 23）
+    * `./PROJECT_ARCHITECTURE.md` :（監査。開くファイルの大きさ（`wc -c`）：19,297 バイト。1章 86。`03` のタスク4〜6で書いた構成図の注記・import の向きの箇条書き）
+  * **調査内容**:
+    * 共通の手順に従い、一覧の86個をすべて判定する。
+    * `A1-1240` は表で `相違` の印の行（5章に記載なし。import の向き・型参照を実コード（`git grep` で `import`・`import(` を引く）と直接照らす）。
+
+* [ ] タスク3: 要件1・2 照合（資料 2章の導入と、元の資料の本体の1章・2章にあった概念）
+  * **対象ファイル**:
+    * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task3_ids.md` :（番号の一覧。56個：要件1 24・要件2 32）
+    * `./PROJECT_ARCHITECTURE.md` :（監査。開くファイルの大きさ（`wc -c`）：19,297 バイト。2章。`03` のタスク7）
+    * 記録が「書かなかった」・「2章に挙げない」だけの要件1の行（21個）の、理由に挙がった持ち主のソースのファイル :（監査。持ち主のファイルには大きいもの（`js/core/VectorModel.js` 98KB・`js/core/InputTracker.js` 166KB・`index.html` 64KB など）があるので、理由に挙がった関数・型の名前を `grep -n` で引いて、その周りだけを開く）
+  * **調査内容**:
+    * 共通の手順に従い、一覧の56個をすべて判定する。
+    * `57-005` は表で `相違` の印の行（5章に記載なし。実コードと直接照らす）。`A1-1257`（`保留`・要件2。相手 `A2-079`）を含む。
+
+* [ ] タスク4: 要件1・2 照合（資料 2章の、元の資料の本体の3章・分冊にあった概念）
+  * **対象ファイル**:
+    * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task4_ids.md` :（番号の一覧。56個：要件1 39・要件2 17）
+    * `./PROJECT_ARCHITECTURE.md` :（監査。開くファイルの大きさ（`wc -c`）：19,297 バイト。2章。`03` のタスク8・9）
+    * 記録が「書かなかった」・「2章に挙げない」だけの要件1の行（31個）の、理由に挙がった持ち主のソースのファイル :（監査。持ち主のファイルには大きいもの（`js/core/VectorModel.js` 98KB・`js/core/InputTracker.js` 166KB・`index.html` 64KB など）があるので、理由に挙がった関数・型の名前を `grep -n` で引いて、その周りだけを開く）
+  * **調査内容**:
+    * 共通の手順に従い、一覧の56個をすべて判定する。
+    * 【すでに分かっている直しの候補】の1の `A3-3150`（`js/io/SpriteSerializer.js` `computeShapesBounds`）・`12-586`（図形クラスの `isFillable`）・`59-012`（`js/core/GroupCollapseRules.js` `restoreCollapsed`）を含む。記録は「2章に挙げない（持ち主のコメントに足りない事実があるため、5章に挙げた）」なので、持ち主のコメントに要旨の事実があるかを開いて判定し、無い部分を `不足`・`欠落` の欄に具体的に書く（タスク35がそのまま使う）。
+    * `42-014` は表で `相違` の印の行（5章に記載なし。実コードと直接照らす）。`保留` の `02-722` を含む。
+
+* [ ] タスク5: 要件1 照合（資料 3章の引き方・細則の置き場・書き足す手順・アイコンの絵・エンジンとの約束・用語・無い機能）
+  * **対象ファイル**:
+    * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task5_ids.md` :（番号の一覧。50個：要件1 50）
+    * `./PROJECT_ARCHITECTURE.md` :（監査。開くファイルの大きさ（`wc -c`）：19,297 バイト。3章。`03` のタスク10・12・13）
+  * **調査内容**:
+    * 共通の手順に従い、一覧の50個をすべて判定する。
+    * `保留` から決めた16行（`40-003`・`40-011`・`40-013`・`40-023`・`40-026`・`A0-015`・`A1-808`・`A1-822`・`A1-906`・`A1-930`・`A1-946`・`A1-1027`・`A1-1101`・`A3-1506`・`A3-1557`・`A3-1717`）を含む。
+    * `A3-1557`（「自動で閉じる」はやらない）は記録が「書かなかった（理由：実コードで今も無いと確かめられない。5章に挙げた）」。`03` の5章の該当の記載を読み、理由が成り立つか（資料の誤りだったか）を判定する。
+
+* [ ] タスク6: 要件1・2 照合（資料 3章の自動テスト）
+  * **対象ファイル**:
+    * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task6_ids.md` :（番号の一覧。56個：要件1 24・要件2 32）
+    * `./PROJECT_ARCHITECTURE.md` :（監査。開くファイルの大きさ（`wc -c`）：19,297 バイト。3章「自動テスト」の項。`03` のタスク11）
+    * `test/` の該当ファイル :（監査。資料が名前を挙げる例外のファイルの在りかを確かめるときだけ）
+  * **調査内容**:
+    * 共通の手順に従い、一覧の56個をすべて判定する。
+
+* [ ] タスク7: 要件1・2 照合（`js/core/` AltKeyGuard〜GridSpacingRules）
+  * **対象ファイル**:
+    * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task7_ids.md` :（番号の一覧。66個：要件1 63・要件2 3）
+    * `./js/core/AltKeyGuard.js`（2）・`./js/core/CanvasCursorTracker.js`（4）・`./js/core/CanvasManager.js`（11）・`./js/core/CompoundPathRenderer.js`（9）・`./js/core/CompoundPathRules.js`（16）・`./js/core/CursorShapeRules.js`（7）・`./js/core/DisplayState.js`（10）・`./js/core/DragTracker.js`（3）・`./js/core/FocusKeyYieldRules.js`（3）・`./js/core/GridSpacingRules.js`（1） :（監査。括弧は番号の数。開くファイルの大きさの合計（`wc -c`）：95,729 バイト）
+  * **調査内容**:
+    * 共通の手順に従い、一覧の66個をすべて判定する。`保留` の `A3-1601`・`A3-5579`・`A3-5591`・`A3-5634` を含む（`A3-5634` は `js/core/CanvasManager.js` と `js/wiring/DisplayWiring.js` の2か所に記録がある）。
+
+* [ ] タスク8: 要件1・2 照合（`js/core/` GroupCollapseRules〜InputModes）
+  * **対象ファイル**:
+    * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task8_ids.md` :（番号の一覧。27個：要件1 25・要件2 2）
+    * `./js/core/GroupCollapseRules.js`（2）・`./js/core/GroupSelectionRules.js`（7）・`./js/core/GroupTreeRules.js`（2）・`./js/core/HistoryManager.js`（7）・`./js/core/InputModes.js`（9） :（監査。開くファイルの大きさの合計（`wc -c`）：45,362 バイト）
+  * **調査内容**:
+    * 共通の手順に従い、一覧の27個をすべて判定する。`保留` の `A3-2691` を含む。
+
+* [ ] タスク9: 要件1・2 照合（`js/core/InputTracker.js`）
+  * **対象ファイル**:
+    * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task9_ids.md` :（番号の一覧。62個：要件1 59・要件2 3）
+    * `./js/core/InputTracker.js` :（監査。開くファイルの大きさ（`wc -c`）：166,024 バイト。番号の書いた先の関数・フィールド・typedef・クラスの名前を `grep -n` で引いて、その JSDoc の周りだけを開く）
+    * `./js/core/PressActionRules.js` :（監査。7,382 バイト。`A1-843` のもう1つの書いた先 `resolvePressAction` だけ）
+  * **調査内容**:
+    * 共通の手順に従い、一覧の62個をすべて判定する。
+    * `A1-843`（要件1）は、`02a` L993 の補足の記録（`#resolveDrawnLineEnd` に追記）と L1005 の記録（表の移し先 `js/core/PressActionRules.js` `resolvePressAction`、実際に書いた先 `js/core/InputTracker.js` `#resolveDrawnLineEnd`、「ドラッグの途中でのAltの切り替え」は `resolvePressAction`）の、両方の書いた先を開いて判定する。
+
+* [ ] タスク10: 要件1・2 照合（`js/core/` InsertTargetRules〜ItemTreeRules）
+  * **対象ファイル**:
+    * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task10_ids.md` :（番号の一覧。52個：要件1 51・要件2 1）
+    * `./js/core/InsertTargetRules.js`（8）・`./js/core/ItemAttributeRules.js`（5）・`./js/core/ItemListRules.js`（18）・`./js/core/ItemPlaceRules.js`（2）・`./js/core/ItemRowRules.js`（7）・`./js/core/ItemStateRules.js`（5）・`./js/core/ItemTreeRules.js`（7） :（監査。開くファイルの大きさの合計（`wc -c`）：69,964 バイト）
+  * **調査内容**:
+    * 共通の手順に従い、一覧の52個をすべて判定する。
+
+* [ ] タスク11: 要件1・2 照合（`js/core/` KeyboardShortcuts〜PointHitRules）
+  * **対象ファイル**:
+    * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task11_ids.md` :（番号の一覧。47個：要件1 44・要件2 3）
+    * `./js/core/KeyboardShortcuts.js`（18）・`./js/core/ListDragRules.js`（5）・`./js/core/ListSelectionRules.js`（3）・`./js/core/MenuBarRules.js`（2）・`./js/core/MenuItemRules.js`（8）・`./js/core/MoveDirectionRules.js`（1）・`./js/core/NudgeTargetRules.js`（2）・`./js/core/PointHitRules.js`（8） :（監査。開くファイルの大きさの合計（`wc -c`）：94,681 バイト）
+  * **調査内容**:
+    * 共通の手順に従い、一覧の47個をすべて判定する。
+
+* [ ] タスク12: 要件1・2 照合（`js/core/` PressActionRules〜SoloVisibilityRules）
+  * **対象ファイル**:
+    * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task12_ids.md` :（番号の一覧。69個：要件1 67・要件2 2）
+    * `./js/core/PressActionRules.js`（2）・`./js/core/ReferencePointRules.js`（7）・`./js/core/RemovalRules.js`（2）・`./js/core/RotationRules.js`（9）・`./js/core/RulerRenderer.js`（9）・`./js/core/ScaleHandleRules.js`（16）・`./js/core/SelectionRules.js`（5）・`./js/core/ShapeFactory.js`（11）・`./js/core/SidePanelLayoutRules.js`（4）・`./js/core/SoloVisibilityRules.js`（4） :（監査。開くファイルの大きさの合計（`wc -c`）：98,638 バイト）
+  * **調査内容**:
+    * 共通の手順に従い、一覧の69個をすべて判定する。`43-046`・`A1-1017` は表で `相違` の印の行（一覧の末尾の `02a` の5章の抜き出しと照らす）。`保留` の `A3-3687` を含む。
+
+* [ ] タスク13: 要件1・2 照合（`js/core/` SpriteFitRules〜WindowManager。VectorModel を除く）
+  * **対象ファイル**:
+    * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task13_ids.md` :（番号の一覧。60個：要件1 57・要件2 3）
+    * `./js/core/SpriteFitRules.js`（3）・`./js/core/StatusReadoutRules.js`（1）・`./js/core/ThumbnailRenderer.js`（9）・`./js/core/ThumbnailRules.js`（4）・`./js/core/ToolRules.js`（4）・`./js/core/TransformInputSettings.js`（5）・`./js/core/UnitSnapRules.js`（5）・`./js/core/UnitSnapSettings.js`（4）・`./js/core/VertexDragRules.js`（3）・`./js/core/VertexEditRules.js`（4）・`./js/core/VertexHandleRules.js`（6）・`./js/core/VertexTargetRules.js`（4）・`./js/core/ViewFitRules.js`（2）・`./js/core/WindowManager.js`（6） :（監査。開くファイルの大きさの合計（`wc -c`）：65,365 バイト）
+  * **調査内容**:
+    * 共通の手順に従い、一覧の60個をすべて判定する。`保留` の `11-008` を含む。
+    * `11-008`（左のツールバーなどが `.float-window` ではなく管理対象外）と似た事実の `A3-6082`・`01-184` はタスク22に入っている。本タスクは `11-008` を自分の記録の書いた先だけで判定し、タスク22の結果を前提にしない。
+
+* [ ] タスク14: 要件1・2 照合（`js/core/VectorModel.js`）
+  * **対象ファイル**:
+    * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task14_ids.md` :（番号の一覧。54個：要件1 53・要件2 1）
+    * `./js/core/VectorModel.js` :（監査。開くファイルの大きさ（`wc -c`）：98,198 バイト。番号の書いた先のメソッド・クラスの名前を `grep -n` で引いて、その JSDoc の周りだけを開く）
+  * **調査内容**:
+    * 共通の手順に従い、一覧の54個をすべて判定する。`03-107` は表で `相違` の印の行（一覧の末尾の `02a` の5章の抜き出しと照らす）。
+
+* [ ] タスク15: 要件1 照合（`js/edit/` CanvasFileOperations・CanvasLibrary）
+  * **対象ファイル**:
+    * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task15_ids.md` :（番号の一覧。18個：要件1 18）
+    * `./js/edit/CanvasFileOperations.js`（5）・`./js/edit/CanvasLibrary.js`（13） :（監査。開くファイルの大きさの合計（`wc -c`）：104,247 バイト。`CanvasLibrary.js` は 77KB なので、書いた先の名前を `grep -n` で引いてから開く）
+  * **調査内容**:
+    * 共通の手順に従い、一覧の18個をすべて判定する。
+
+* [ ] タスク16: 要件1・2 照合（`js/edit/` ClipboardController〜NudgeEditor）
+  * **対象ファイル**:
+    * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task16_ids.md` :（番号の一覧。49個：要件1 48・要件2 1）
+    * `./js/edit/ClipboardController.js`（16）・`./js/edit/CompoundPathEditor.js`（8）・`./js/edit/EndpointSnapper.js`（12）・`./js/edit/GroupEditor.js`（3）・`./js/edit/ItemRenameEditor.js`（4）・`./js/edit/ItemStateEditor.js`（5）・`./js/edit/NudgeEditor.js`（1） :（監査。開くファイルの大きさの合計（`wc -c`）：95,165 バイト）
+  * **調査内容**:
+    * 共通の手順に従い、一覧の49個をすべて判定する。2つ以上の RES に記録がある番号（3個）は、すべての書いた先を開く。
+
+* [ ] タスク17: 要件1・2 照合（`js/edit/` PathCornerEditor〜ShapeOrderRules）
+  * **対象ファイル**:
+    * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task17_ids.md` :（番号の一覧。53個：要件1 48・要件2 5）
+    * `./js/edit/PathCornerEditor.js`（8）・`./js/edit/PathJoiner.js`（2）・`./js/edit/PathSplitEditor.js`（1）・`./js/edit/PathVertexEditor.js`（3）・`./js/edit/PositionInputEditor.js`（2）・`./js/edit/PositionInputRules.js`（4）・`./js/edit/ShapeAlignEditor.js`（8）・`./js/edit/ShapeAlignRules.js`（6）・`./js/edit/ShapeExtentReader.js`（9）・`./js/edit/ShapeInserter.js`（2）・`./js/edit/ShapeOrderEditor.js`（7）・`./js/edit/ShapeOrderRules.js`（1） :（監査。開くファイルの大きさの合計（`wc -c`）：97,788 バイト）
+    * 記録の書いた先が `js/palette/` のオプションバーのファイル・`js/shapes/` のファイルにもある番号は、そのファイル :（監査）
+  * **調査内容**:
+    * 共通の手順に従い、一覧の53個をすべて判定する。`保留` の `A3-3542`・`A3-3607` を含む。2つ以上の RES に記録がある番号（3個。`A1-856`・`A1-868`・`A1-878` など）は、すべての書いた先を開く。
+
+* [ ] タスク18: 要件1・2 照合（`js/edit/` ShapeStyleEditor〜TransformInputRules）
+  * **対象ファイル**:
+    * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task18_ids.md` :（番号の一覧。29個：要件1 28・要件2 1）
+    * `./js/edit/ShapeStyleEditor.js`（15）・`./js/edit/SnapshotAdapter.js`（5）・`./js/edit/StyleEyedropper.js`（6）・`./js/edit/StylePanelRules.js`（1）・`./js/edit/TransformInputEditor.js`（1）・`./js/edit/TransformInputRules.js`（1） :（監査。開くファイルの大きさの合計（`wc -c`）：70,422 バイト）
+  * **調査内容**:
+    * 共通の手順に従い、一覧の29個をすべて判定する。`保留` の `14-618`・`A3-1629` を含む。
+
+* [ ] タスク19: 要件1・2 照合（`js/io/` CanvasStorage〜DrawElementReader）
+  * **対象ファイル**:
+    * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task19_ids.md` :（番号の一覧。61個：要件1 60・要件2 1）
+    * `./js/io/CanvasStorage.js`（4）・`./js/io/CodeExporter.js`（21）・`./js/io/DocumentFileIO.js`（1）・`./js/io/DocumentSerializer.js`（27）・`./js/io/DrawElementReader.js`（8） :（監査。開くファイルの大きさの合計（`wc -c`）：94,817 バイト）
+  * **調査内容**:
+    * 共通の手順に従い、一覧の61個をすべて判定する。`CodeExporter` の記録はファイルの名前を省いた形（`` `toModuleText` のJSDoc `` など）で、書いた先は `js/io/CodeExporter.js`。`保留` の `A2-555`（要件1）と `A2-557`（要件2。相手 `A2-555`）を含む。
+
+* [ ] タスク20: 要件1 照合（`js/io/` FileContentReader・SpriteSerializer）
+  * **対象ファイル**:
+    * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task20_ids.md` :（番号の一覧。32個：要件1 32）
+    * `./js/io/FileContentReader.js`（3）・`./js/io/SpriteSerializer.js`（29） :（監査。開くファイルの大きさの合計（`wc -c`）：38,932 バイト）
+  * **調査内容**:
+    * 共通の手順に従い、一覧の32個をすべて判定する。
+
+* [ ] タスク21: 要件1・2 照合（`js/palette/` CanvasPalette〜OptionBarAlignGroup）
+  * **対象ファイル**:
+    * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task21_ids.md` :（番号の一覧。47個：要件1 45・要件2 2）
+    * `./js/palette/CanvasPalette.js`（6）・`./js/palette/DevPanel.js`（1）・`./js/palette/ItemListPanel.js`（24）・`./js/palette/MenuBar.js`（15）・`./js/palette/OptionBarAlignGroup.js`（1） :（監査。開くファイルの大きさの合計（`wc -c`）：92,234 バイト）
+  * **調査内容**:
+    * 共通の手順に従い、一覧の47個をすべて判定する。`保留` の `A3-6153`（要件1）と `A1-958`（要件2。相手 `A3-6153`）を含む。
+
+* [ ] タスク22: 要件1・2 照合（`js/palette/` OptionBarCornerGroup〜ViewToggleGroup）
+  * **対象ファイル**:
+    * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task22_ids.md` :（番号の一覧。38個：要件1 35・要件2 3）
+    * `./js/palette/OptionBarCornerGroup.js`（6）・`./js/palette/OptionBarPositionGroup.js`（4）・`./js/palette/OptionBarSizeGroup.js`（1）・`./js/palette/OptionBarSplitGroup.js`（3）・`./js/palette/OptionBarStyleGroup.js`（8）・`./js/palette/OptionBarTransformGroup.js`（2）・`./js/palette/SidePanelColumn.js`（3）・`./js/palette/ToolPalette.js`（4）・`./js/palette/UnitSnapGroup.js`（6）・`./js/palette/ViewToggleGroup.js`（1） :（監査。開くファイルの大きさの合計（`wc -c`）：78,585 バイト）
+  * **調査内容**:
+    * 共通の手順に従い、一覧の38個をすべて判定する。`保留` の `A3-6082`（要件1。記録 `02d` タスク8 L573 → `js/palette/ToolPalette.js` `ToolPalette`）を含む。
+    * `01-184`（要件1）は、`02d` L349 の「書かなかった（理由：`A3-6082` と同じ事実…）」と L574 の補足の記録（`A3-6082` に書いた（`js/palette/ToolPalette.js` `ToolPalette`））の両方を見て判定する。`A3-6082`・`01-184` は、似た事実の `11-008`（タスク13）の結果を前提にせず、自分の記録の書いた先で独立に判定する。
+
+* [ ] タスク23: 要件1 照合（`js/shapes/` Curve〜PathCornerRules）
+  * **対象ファイル**:
+    * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task23_ids.md` :（番号の一覧。31個：要件1 31）
+    * `./js/shapes/Curve.js`（2）・`./js/shapes/Ellipse.js`（10）・`./js/shapes/EndpointSnapRules.js`（4）・`./js/shapes/Line.js`（3）・`./js/shapes/Path.js`（9）・`./js/shapes/PathCornerRules.js`（3） :（監査。開くファイルの大きさの合計（`wc -c`）：164,584 バイト。`Path.js` 48KB・`Ellipse.js` 45KB・`Curve.js` 24KB・`Line.js` 20KB の図形クラスは頭から読み通さない）
+  * **調査内容**:
+    * 図形クラスのファイルは、開く前に、一覧の「記録の書いた先」の列の関数・型・フィールドの名前を `grep -n` で引いて行番号の当たりを付け、その周りの JSDoc・コメントだけを `Read` の offset/limit で開く（例：`grep -n "class Ellipse\|isInsideOutline\|#distanceToOutline\|toDrawElement\|hitTest\|setVertex\|createTransformed" js/shapes/Ellipse.js`、`grep -n "class Path\|SMOOTH_SEGMENT_SAMPLE_COUNT\|corners\|fillColor\|toDrawElement" js/shapes/Path.js`）。
+    * 共通の手順に従い、一覧の31個をすべて判定する。
+
+* [ ] タスク24: 要件1・2 照合（`js/shapes/` PathJoinRules〜PathSplitRules）
+  * **対象ファイル**:
+    * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task24_ids.md` :（番号の一覧。56個：要件1 52・要件2 4）
+    * `./js/shapes/PathJoinRules.js`（28）・`./js/shapes/PathSegmentKindRules.js`（10）・`./js/shapes/PathSplitRules.js`（18） :（監査。開くファイルの大きさの合計（`wc -c`）：89,310 バイト。`PathJoinRules.js` は 57KB なので、書いた先の名前を `grep -n` で引いてから開く）
+  * **調査内容**:
+    * 共通の手順に従い、一覧の56個をすべて判定する。
+
+* [ ] タスク25: 要件1・2 照合（`js/shapes/` PathVertexRules〜VertexSnapRules）
+  * **対象ファイル**:
+    * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task25_ids.md` :（番号の一覧。34個：要件1 31・要件2 3）
+    * `./js/shapes/PathVertexRules.js`（14）・`./js/shapes/Rect.js`（5）・`./js/shapes/ShapeDataValidation.js`（3）・`./js/shapes/ShapeGeometry.js`（7）・`./js/shapes/VertexSnapRules.js`（5） :（監査。開くファイルの大きさの合計（`wc -c`）：83,098 バイト）
+  * **調査内容**:
+    * 共通の手順に従い、一覧の34個をすべて判定する。
+
+* [ ] タスク26: 要件1・2 照合（`js/wiring/`）
+  * **対象ファイル**:
+    * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task26_ids.md` :（番号の一覧。56個：要件1 51・要件2 5）
+    * `./js/wiring/DisplayWiring.js`（7）・`./js/wiring/ItemListRowDrag.js`（6）・`./js/wiring/ItemListWiring.js`（19）・`./js/wiring/MenuBarWiring.js`（9）・`./js/wiring/SidePanelWiring.js`（8）・`./js/wiring/ToolIconWiring.js`（7） :（監査。開くファイルの大きさの合計（`wc -c`）：86,863 バイト）
+    * `./js/core/InputTracker.js` :（監査。166,024 バイト。`A3-4700` の探し方の範囲として、キー・カーソルの処理のコメントだけを `grep -n` で引いて開く）
+  * **調査内容**:
+    * 共通の手順に従い、一覧の56個をすべて判定する。
+    * 【すでに分かっている直しの候補】の1の `A3-4700`（行のドラッグ中の `Space` はカーソルの形だけが変わる）を含む。記録は「`Space` はカーソルの形だけが変わる」を書かなかった旨なので、`js/core/InputTracker.js` のキー・カーソルのコメントにその事実があるかを確かめ、無い部分を書く。
+    * `A1-1255` は表で `相違` の印の行（5章に記載なし。実コードと直接照らす）。`保留` の `A3-6085`（要件1）と `A1-950`（要件2。相手 `A3-6085`）を含む。
+
+* [ ] タスク27: 要件1 照合（`js/main.js`）
+  * **対象ファイル**:
+    * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task27_ids.md` :（番号の一覧。24個：要件1 24）
+    * `./js/main.js` :（監査。開くファイルの大きさ（`wc -c`）：98,214 バイト。番号の書いた先の関数・コメントを `grep -n` で引いて、その周りだけを開く）
+    * `./js/core/InputTracker.js` :（監査。166,024 バイト。`A2-1027` の探し方の範囲として、範囲選択の処理のコメントだけを `grep -n` で引いて開く）
+  * **調査内容**:
+    * 共通の手順に従い、一覧の24個をすべて判定する。
+    * 【すでに分かっている直しの候補】の1の `A2-1027`（範囲選択は変えられる図形だけを対象にする）を含む。記録の「書かなかった（理由：すでに書いてあった…）」の理由が範囲選択まで成り立つかを、`js/core/InputTracker.js` の範囲選択のコメントで確かめる。
+    * `保留` の `A3-5064` を含む。
+
+* [ ] タスク28: 要件1・2 照合（`index.html`・`sprite-check.html`・`js/check/`）
+  * **対象ファイル**:
+    * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task28_ids.md` :（番号の一覧。42個：要件1 38・要件2 4）
+    * `./index.html`（34）・`./sprite-check.html`（3）・`./js/check/SpriteCheckPage.js`（5） :（監査。開くファイルの大きさの合計（`wc -c`）：80,215 バイト。`index.html` は 64KB で、HTML と CSS のコメントを見る。書いた先の要素の id・コメントの語を `grep -n` で引いてから開く）
+  * **調査内容**:
+    * 共通の手順に従い、一覧の42個をすべて判定する。`保留` の `A1-832` を含む。
+
+* [ ] タスク29: 要件1 照合（`test/`）
+  * **対象ファイル**:
+    * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task29_ids.md` :（番号の一覧。12個：要件1 12）
+    * `./test/check/SpriteCheckInspector.test.js`・`./test/core/KeyboardShortcuts.keydown.test.js`・`./test/edit/ShapeAlignEditor.test.js`・`./test/edit/ShapeStyleEditor.test.js`・`./test/edit/TransformInputRules.test.js`・`./test/io/CodeExporter.test.js`・`./test/io/DocumentFileIO.test.js`・`./test/io/DocumentSerializer.migration.test.js`・`./test/shapes/Ellipse.test.js` :（監査。開くファイルの大きさの合計（`wc -c`）：189,271 バイト。`test/shapes/Ellipse.test.js` 63KB などテストのファイルは大きいので、先頭のコメントと、記録の書いた先のコメントを `grep -n` で引いた周りだけを開く）
+  * **調査内容**:
+    * 共通の手順に従い、一覧の12個をすべて判定する。テストの名前の文字列は照合の根拠にも直しの対象にもしない（コメントだけを見る）。
+    * `16-1146` は表で `相違` の印の行（一覧の末尾の `02d` の5章の抜き出しと照らす）。
+
+* [ ] タスク30: 要件3 資料の照合（`PROJECT_ARCHITECTURE.md` 全111行）
+  * **対象ファイル**:
+    * `./PROJECT_ARCHITECTURE.md` :（監査。全111行）
+    * `./js/` 配下・`./index.html`・`./sprite-check.html`・`./test/` 配下 :（監査。資料の主張を照らすために必要な箇所だけ。`git grep`・`git ls-files` で引く）
+    * `./asset/` :（ファイルの一覧だけ。中身は読まない）
+  * **調査内容**:
+    * 資料の冒頭・1章・2章・3章の各行から、コードで真偽が決まる主張（フォルダ・ファイル・関数の名前と在りか、import の向き、「〜だけ」「〜のみ」「すべて」「〜件」「無い」）を抜き出し、実コードと照らす。import の向きは `git grep -n "^import\|from '" -- js/` などで全件を引いて数える（1章の「`edit/` が `io/` を import するのは6ファイルだけ」「`edit/ → core/`：17ファイルだけ」「`wiring/` 内の import は1件だけ」などの数を、実際の件数で確かめる）。2章の持ち主の「だけ」は、その概念を書く箇所を `git grep` で引いて確かめる。3章の例外のファイルの列挙（`globalThis`・`console.warn` の例外など）も `git grep` で確かめる。
+    * 食い違いは【判定の基準】の資料の照合の項に従って5章に挙げる（「推測・所見」に重ねて書かない）。主張ごとに、照らした結果（合う／相違）を4章に1行で書く（行番号を添える）。
+    * 資料に残る経緯（Phase の番号・前の形との比較・DIR・REQ・RES への参照）と、ソースのコメントと重なる記述（ソースに置き場のある事実）を探し、見つけたものを5章（経緯）・4章（重なる記述と、そのソースの場所）に書く。
+    * 【すでに分かっている直しの候補】の2・3・5を確かめる：
+      * 2：`js/` 配下・`index.html` のコメントから、複数のファイルに書き足す手順（「足すとき」「追加するとき」「書き足す」「増やすとき」「新しい種類」などの式で5種類以上）を探し、ファイルの先頭のコメントにあるもの・JSDoc や HTML のコメントにあるものを列挙する。3章の書き方を直す案と、コメントの位置を合わせる案の、それぞれの変更の箇所の数を添える。
+      * 3：1章の構成図に `index.html`・`sprite-check.html`・`js/main.js` が今も無いかを確かめる。
+      * 5：3章「無い機能・やらないこと」の各項目について、ソースのコメントに同じ事実があるか（`grep` の式と結果を添える）を確かめる。
+    * 検索は1つの言い方だけで行わず、使った式と件数を『調査内容』に残す。
+
+* [ ] タスク31: 要件4 経緯・切れた参照の検索（`js/core/`・`js/shapes/`）
+  * **対象ファイル**:
+    * `./js/core/` 配下・`./js/shapes/` 配下 :（監査。コメントだけ）
+  * **調査内容**:
+    * 範囲のファイルのコメント（先頭の責務定義・JSDoc・`//`）から、経緯の言い方と消えた資料への参照を探す。式・言い換えを5種類以上使う。少なくとも次の式を使い、式ごとの件数を『調査内容』に残す：`Phase`・`従来`・`旧来|旧称|旧版|旧い|旧`（「旧版の作業データ」のような今の形を述べる語は除く）・`以前|今まで|これまで|もともと|元は|かつて`・`本作業|変更前|変更後|前の値|前は`・`のまま`（今の動きを述べる文は経緯に当たらないので、前の形との比較だけを挙げる）・`予定|後で|将来|TODO|で作る|で直す`・`DIR|REQ|RES`（大文字の語として）・`_doc|arch|分冊`・`[0-9]+章|[0-9]+節|[0-9]+\.[0-9]+\.`（資料の章・節の番号を指す言い方）。
+    * 見つけた箇所ごとに、`ファイル:行`（今のファイルで開いて確かめる）・該当の文・今の形を述べる文に直す案か消す案を、4章に1行で書く。誤検出（今の形を述べる文・識別子・コードの文字列）は件数だけを書き、挙げない。
+
+* [ ] タスク32: 要件4 経緯・切れた参照の検索（`js/io/`・`js/edit/`・`js/palette/`・`js/wiring/`・`js/check/`・`js/main.js`・`index.html`・`sprite-check.html`・`PROJECT_ARCHITECTURE.md`）
+  * **対象ファイル**:
+    * `./js/io/`・`./js/edit/`・`./js/palette/`・`./js/wiring/`・`./js/check/` 配下、`./js/main.js`・`./index.html`・`./sprite-check.html`・`./PROJECT_ARCHITECTURE.md` :（監査。コメント、HTML と CSS のコメント、資料の本文）
+  * **調査内容**:
+    * タスク31と同じ式（5種類以上）で範囲を探し、式ごとの件数を『調査内容』に残す。見つけた箇所ごとに `ファイル:行`・該当の文・直す案か消す案を4章に1行で書く。
+    * 【すでに分かっている直しの候補】の6のうち、`js/palette/ItemListPanel.js` のコンストラクタの `mousedown` の `//`（「今のキャンバスと同じ」）が今も残るかを確かめ、今の行番号を書く。
+    * `PROJECT_ARCHITECTURE.md` で見つけた経緯は、タスク30と重なることがある。重なっても本タスクの範囲として書く（タスク35でまとめる）。
+
+* [ ] タスク33: 要件4 経緯・切れた参照の検索（`test/`）と、全 `.js` の先頭の責務の記述
+  * **対象ファイル**:
+    * `./test/` 配下 :（監査。コメントだけ。テストの名前の文字列は対象にしない）
+    * `git ls-files "*.js"` の全ファイル :（監査。先頭3行だけ）
+  * **調査内容**:
+    * タスク31と同じ式（5種類以上）で `test/` のコメントを探し、式ごとの件数を『調査内容』に残す。`describe`・`it`・`test` に渡す文字列の中の一致は数えず挙げない。見つけた箇所ごとに `ファイル:行`・該当の文・直す案か消す案を4章に1行で書く。
+    * 【すでに分かっている直しの候補】の6のうち `test/` の分（`test/edit/CanvasFileOperations.items.test.js`・`test/edit/CanvasFileOperations.test.js`・`test/io/FileContentReader.elements.test.js`（2か所）・`test/io/FileContentReader.test.js`・`test/io/SpriteSerializer.items.test.js`（「今までのJS」「本作業の前の値」））が今も残るかを確かめ、今の行番号を書く。`test/check/SpriteCheckInspector.test.js` の `makeSpriteDataWithSource` の `@returns` と処理のずれを確かめ、どうずれているかを書く。
+    * 【すでに分かっている直しの候補】の4：リポジトリのルートで `git ls-files "*.js" | while read f; do echo "== $f"; head -3 "$f"; done` を実行し、先頭3行に責務の JSDoc（`/**` で始まり責務を述べる記述）が無いファイルを列挙する。`asset/sprite/` の2本（`CodeExporter` の固定のヘッダコメントで「責務:」の語を含まない）は資料3章の約束により責務の記載漏れとして扱わない。使った判定の式（例：先頭行が `/**` で始まるか）と、該当の件数を書く。
+
+* [ ] タスク34: 取りこぼしの確認（固定タスク。タスク1〜33の後に行う）
+  * **対象ファイル**:
+    * 本RESの4章 :（監査）
+    * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task1_ids.md`〜`task29_ids.md` :（照合の対象の番号の正）
+  * **調査内容**:
+    * 依存：タスク1〜29（4章の判定の行を使う）。
+    * スクリプトで、照合の対象の 1,395 個の番号（29個の一覧の表の行の番号）が、4章のタスク1〜29のどれか1つの欄に1回だけ判定付きで出ていること、判定がそのタスクの一覧にある番号であること、判定の語が【判定の基準】の書き方（`OK`・`OK（場所違い）`・`OK（書かない理由が成り立つ）`・`不足`・`欠落`・`経緯`・`相違`、`記録なし・<これらのどれか>`）のどれかであることを確かめる。判定の行は、4章の `### タスクn` の欄の中で `` `番号` → `` で始まる行（行頭の空白と `*` は問わない）として読む。
+    * 漏れ・重複・書き方の誤りは、該当のタスクの欄を直す（判定をやり直すときは、そのタスクと同じ手順で行う）。使ったスクリプトの全文と、結果の数（対象・判定のある番号・漏れ・重複・書き方の誤り・直した数）を4章のタスク34の欄に書く。
+
+* [ ] タスク35: 直しの一覧（固定タスク。タスク34の後に行う）
+  * **対象ファイル**:
+    * 本RESの4章・5章 :（監査）
+    * 直す場所のファイル :（監査。根拠の `ファイル:行` を今のファイルで確かめるときだけ）
+  * **調査内容**:
+    * 依存：タスク1〜34。
+    * 判定が `OK` 系以外（`不足`・`欠落`・`経緯`・`相違`、探しても見つからない `記録なし`）の番号、要件3・4（タスク30〜33）で見つかった箇所、【すでに分かっている直しの候補】の1〜6を、**直す場所のファイルごとに**まとめ、本RESの6章の「直しの一覧」に書く。各項目に、直す場所（資料の章、またはファイルと関数・型）、何を足す・直す・消すかの案、根拠（番号・表の要旨・実コードの `ファイル:行`）を書く。同じ箇所を指す項目（タスク30とタスク32の資料の経緯など）は1つにまとめる。
+    * 【すでに分かっている直しの候補】の1〜6は、各タスクの結果で今も当てはまるかを確かめたうえで含める（当てはまらなくなっていれば、その旨を書く）。
+    * 直さなくてよいと判断したもの（`A3-1557` のように資料の誤りだったもの等）は、理由を添えて6章の「直さなくてよいもの」の小見出しに分ける。
+    * この一覧は、そのまま直しの Interrupt の REQ の材料になる形にする（直す場所ごとに、案と根拠が1か所で読める）。
+
+* [ ] タスク36: 集計（固定タスク。タスク35の後に行う）
+  * **対象ファイル**:
+    * 本RESの4章 :（監査）
+  * **調査内容**:
+    * 依存：タスク30〜33（要件3・4で見つかった箇所の数を使う）・タスク34（判定の行がそろっていること）。
+    * 判定ごとの件数を、全体と、表の行き先の種類ごと（`移す:先頭`・`移す:JSDoc`・`残す:冒頭`・`残す:1章`・`残す:2章`・`残す:3章`・`消す:重なる`・`保留`）に、スクリプトで数えて本RESの6章の冒頭の「集計」に表で書く（行き先の種類は番号の一覧の「表の行き先」の列で引く）。要件3・4で見つかった箇所の数も併せて書く。使ったスクリプトを4章のタスク36の欄に書く。
+
+* [ ] タスク37: 『開発資料との相違』欄の確認（固定タスク。タスク36の後に行う）
+  * **対象ファイル**:
+    * 本RESの5章 :（監査）
+  * **調査内容**:
+    * 依存：タスク1〜36。
+    * 5章を確認し、相違が一件もなかった場合は「相違なし」と明記する（未確認と区別するため）。相違があれば、各項目が `**（対象）**： （記述） → （実コードの実態）` の形で、どのタスクで見つけたか（`（タスクn）`）が付いていることを確かめ、6章の直しの一覧に対応する項目があることを確かめる。
+
+## 4. 調査結果
+※ 「3. タスクリスト」と同数の見出しを立て、タスク実行時にそれぞれ記入する。タスク1〜29の判定は『事実』の下に番号ごとに1行（3章の共通の手順の6の形）で書き、欄の最後に判定ごとの件数を書く。
+
+### タスク1: 要件1・2 照合（資料 冒頭と1章の構成図）
+* **調査内容**:
+  * （タスク実行時に記入）
+* **事実（実コードの記述）**:
+  * （判定：番号ごとに1行）
+* **推測・所見**:
+  * （なければ「特になし」）
+* **判定ごとの件数**:
+  * （タスク実行時に記入）
+
+### タスク2: 要件1・2 照合（資料 1章のフォルダの方針・import の向き）
+* **調査内容**:
+  * （タスク実行時に記入）
+* **事実（実コードの記述）**:
+  * （判定：番号ごとに1行）
+* **推測・所見**:
+  * （なければ「特になし」）
+* **判定ごとの件数**:
+  * （タスク実行時に記入）
+
+### タスク3: 要件1・2 照合（資料 2章の導入と、元の資料の本体の1章・2章にあった概念）
+* **調査内容**:
+  * （タスク実行時に記入）
+* **事実（実コードの記述）**:
+  * （判定：番号ごとに1行）
+* **推測・所見**:
+  * （なければ「特になし」）
+* **判定ごとの件数**:
+  * （タスク実行時に記入）
+
+### タスク4: 要件1・2 照合（資料 2章の、元の資料の本体の3章・分冊にあった概念）
+* **調査内容**:
+  * （タスク実行時に記入）
+* **事実（実コードの記述）**:
+  * （判定：番号ごとに1行）
+* **推測・所見**:
+  * （なければ「特になし」）
+* **判定ごとの件数**:
+  * （タスク実行時に記入）
+
+### タスク5: 要件1 照合（資料 3章の引き方・細則の置き場・書き足す手順・アイコンの絵・エンジンとの約束・用語・無い機能）
+* **調査内容**:
+  * （タスク実行時に記入）
+* **事実（実コードの記述）**:
+  * （判定：番号ごとに1行）
+* **推測・所見**:
+  * （なければ「特になし」）
+* **判定ごとの件数**:
+  * （タスク実行時に記入）
+
+### タスク6: 要件1・2 照合（資料 3章の自動テスト）
+* **調査内容**:
+  * （タスク実行時に記入）
+* **事実（実コードの記述）**:
+  * （判定：番号ごとに1行）
+* **推測・所見**:
+  * （なければ「特になし」）
+* **判定ごとの件数**:
+  * （タスク実行時に記入）
+
+### タスク7: 要件1・2 照合（`js/core/` AltKeyGuard〜GridSpacingRules）
+* **調査内容**:
+  * （タスク実行時に記入）
+* **事実（実コードの記述）**:
+  * （判定：番号ごとに1行）
+* **推測・所見**:
+  * （なければ「特になし」）
+* **判定ごとの件数**:
+  * （タスク実行時に記入）
+
+### タスク8: 要件1・2 照合（`js/core/` GroupCollapseRules〜InputModes）
+* **調査内容**:
+  * （タスク実行時に記入）
+* **事実（実コードの記述）**:
+  * （判定：番号ごとに1行）
+* **推測・所見**:
+  * （なければ「特になし」）
+* **判定ごとの件数**:
+  * （タスク実行時に記入）
+
+### タスク9: 要件1・2 照合（`js/core/InputTracker.js`）
+* **調査内容**:
+  * （タスク実行時に記入）
+* **事実（実コードの記述）**:
+  * （判定：番号ごとに1行）
+* **推測・所見**:
+  * （なければ「特になし」）
+* **判定ごとの件数**:
+  * （タスク実行時に記入）
+
+### タスク10: 要件1・2 照合（`js/core/` InsertTargetRules〜ItemTreeRules）
+* **調査内容**:
+  * （タスク実行時に記入）
+* **事実（実コードの記述）**:
+  * （判定：番号ごとに1行）
+* **推測・所見**:
+  * （なければ「特になし」）
+* **判定ごとの件数**:
+  * （タスク実行時に記入）
+
+### タスク11: 要件1・2 照合（`js/core/` KeyboardShortcuts〜PointHitRules）
+* **調査内容**:
+  * （タスク実行時に記入）
+* **事実（実コードの記述）**:
+  * （判定：番号ごとに1行）
+* **推測・所見**:
+  * （なければ「特になし」）
+* **判定ごとの件数**:
+  * （タスク実行時に記入）
+
+### タスク12: 要件1・2 照合（`js/core/` PressActionRules〜SoloVisibilityRules）
+* **調査内容**:
+  * （タスク実行時に記入）
+* **事実（実コードの記述）**:
+  * （判定：番号ごとに1行）
+* **推測・所見**:
+  * （なければ「特になし」）
+* **判定ごとの件数**:
+  * （タスク実行時に記入）
+
+### タスク13: 要件1・2 照合（`js/core/` SpriteFitRules〜WindowManager。VectorModel を除く）
+* **調査内容**:
+  * （タスク実行時に記入）
+* **事実（実コードの記述）**:
+  * （判定：番号ごとに1行）
+* **推測・所見**:
+  * （なければ「特になし」）
+* **判定ごとの件数**:
+  * （タスク実行時に記入）
+
+### タスク14: 要件1・2 照合（`js/core/VectorModel.js`）
+* **調査内容**:
+  * （タスク実行時に記入）
+* **事実（実コードの記述）**:
+  * （判定：番号ごとに1行）
+* **推測・所見**:
+  * （なければ「特になし」）
+* **判定ごとの件数**:
+  * （タスク実行時に記入）
+
+### タスク15: 要件1 照合（`js/edit/` CanvasFileOperations・CanvasLibrary）
+* **調査内容**:
+  * （タスク実行時に記入）
+* **事実（実コードの記述）**:
+  * （判定：番号ごとに1行）
+* **推測・所見**:
+  * （なければ「特になし」）
+* **判定ごとの件数**:
+  * （タスク実行時に記入）
+
+### タスク16: 要件1・2 照合（`js/edit/` ClipboardController〜NudgeEditor）
+* **調査内容**:
+  * （タスク実行時に記入）
+* **事実（実コードの記述）**:
+  * （判定：番号ごとに1行）
+* **推測・所見**:
+  * （なければ「特になし」）
+* **判定ごとの件数**:
+  * （タスク実行時に記入）
+
+### タスク17: 要件1・2 照合（`js/edit/` PathCornerEditor〜ShapeOrderRules）
+* **調査内容**:
+  * （タスク実行時に記入）
+* **事実（実コードの記述）**:
+  * （判定：番号ごとに1行）
+* **推測・所見**:
+  * （なければ「特になし」）
+* **判定ごとの件数**:
+  * （タスク実行時に記入）
+
+### タスク18: 要件1・2 照合（`js/edit/` ShapeStyleEditor〜TransformInputRules）
+* **調査内容**:
+  * （タスク実行時に記入）
+* **事実（実コードの記述）**:
+  * （判定：番号ごとに1行）
+* **推測・所見**:
+  * （なければ「特になし」）
+* **判定ごとの件数**:
+  * （タスク実行時に記入）
+
+### タスク19: 要件1・2 照合（`js/io/` CanvasStorage〜DrawElementReader）
+* **調査内容**:
+  * （タスク実行時に記入）
+* **事実（実コードの記述）**:
+  * （判定：番号ごとに1行）
+* **推測・所見**:
+  * （なければ「特になし」）
+* **判定ごとの件数**:
+  * （タスク実行時に記入）
+
+### タスク20: 要件1 照合（`js/io/` FileContentReader・SpriteSerializer）
+* **調査内容**:
+  * （タスク実行時に記入）
+* **事実（実コードの記述）**:
+  * （判定：番号ごとに1行）
+* **推測・所見**:
+  * （なければ「特になし」）
+* **判定ごとの件数**:
+  * （タスク実行時に記入）
+
+### タスク21: 要件1・2 照合（`js/palette/` CanvasPalette〜OptionBarAlignGroup）
+* **調査内容**:
+  * （タスク実行時に記入）
+* **事実（実コードの記述）**:
+  * （判定：番号ごとに1行）
+* **推測・所見**:
+  * （なければ「特になし」）
+* **判定ごとの件数**:
+  * （タスク実行時に記入）
+
+### タスク22: 要件1・2 照合（`js/palette/` OptionBarCornerGroup〜ViewToggleGroup）
+* **調査内容**:
+  * （タスク実行時に記入）
+* **事実（実コードの記述）**:
+  * （判定：番号ごとに1行）
+* **推測・所見**:
+  * （なければ「特になし」）
+* **判定ごとの件数**:
+  * （タスク実行時に記入）
+
+### タスク23: 要件1 照合（`js/shapes/` Curve〜PathCornerRules）
+* **調査内容**:
+  * （タスク実行時に記入）
+* **事実（実コードの記述）**:
+  * （判定：番号ごとに1行）
+* **推測・所見**:
+  * （なければ「特になし」）
+* **判定ごとの件数**:
+  * （タスク実行時に記入）
+
+### タスク24: 要件1・2 照合（`js/shapes/` PathJoinRules〜PathSplitRules）
+* **調査内容**:
+  * （タスク実行時に記入）
+* **事実（実コードの記述）**:
+  * （判定：番号ごとに1行）
+* **推測・所見**:
+  * （なければ「特になし」）
+* **判定ごとの件数**:
+  * （タスク実行時に記入）
+
+### タスク25: 要件1・2 照合（`js/shapes/` PathVertexRules〜VertexSnapRules）
+* **調査内容**:
+  * （タスク実行時に記入）
+* **事実（実コードの記述）**:
+  * （判定：番号ごとに1行）
+* **推測・所見**:
+  * （なければ「特になし」）
+* **判定ごとの件数**:
+  * （タスク実行時に記入）
+
+### タスク26: 要件1・2 照合（`js/wiring/`）
+* **調査内容**:
+  * （タスク実行時に記入）
+* **事実（実コードの記述）**:
+  * （判定：番号ごとに1行）
+* **推測・所見**:
+  * （なければ「特になし」）
+* **判定ごとの件数**:
+  * （タスク実行時に記入）
+
+### タスク27: 要件1 照合（`js/main.js`）
+* **調査内容**:
+  * （タスク実行時に記入）
+* **事実（実コードの記述）**:
+  * （判定：番号ごとに1行）
+* **推測・所見**:
+  * （なければ「特になし」）
+* **判定ごとの件数**:
+  * （タスク実行時に記入）
+
+### タスク28: 要件1・2 照合（`index.html`・`sprite-check.html`・`js/check/`）
+* **調査内容**:
+  * （タスク実行時に記入）
+* **事実（実コードの記述）**:
+  * （判定：番号ごとに1行）
+* **推測・所見**:
+  * （なければ「特になし」）
+* **判定ごとの件数**:
+  * （タスク実行時に記入）
+
+### タスク29: 要件1 照合（`test/`）
+* **調査内容**:
+  * （タスク実行時に記入）
+* **事実（実コードの記述）**:
+  * （判定：番号ごとに1行）
+* **推測・所見**:
+  * （なければ「特になし」）
+* **判定ごとの件数**:
+  * （タスク実行時に記入）
+
+### タスク30: 要件3 資料の照合（`PROJECT_ARCHITECTURE.md` 全111行）
+* **調査内容**:
+  * （タスク実行時に記入。使った式と件数を含む）
+* **事実（実コードの記述）**:
+  * （主張ごとの照らした結果、重なる記述とそのソースの場所、候補2・3・5の確認結果）
+* **推測・所見**:
+  * （なければ「特になし」）
+
+### タスク31: 要件4 経緯・切れた参照の検索（`js/core/`・`js/shapes/`）
+* **調査内容**:
+  * （タスク実行時に記入。使った式と件数を含む）
+* **事実（実コードの記述）**:
+  * （見つけた箇所ごとに `ファイル:行`・該当の文・直す案か消す案）
+* **推測・所見**:
+  * （なければ「特になし」）
+
+### タスク32: 要件4 経緯・切れた参照の検索（`js/io/`・`js/edit/`・`js/palette/`・`js/wiring/`・`js/check/`・`js/main.js`・`index.html`・`sprite-check.html`・`PROJECT_ARCHITECTURE.md`）
+* **調査内容**:
+  * （タスク実行時に記入。使った式と件数を含む）
+* **事実（実コードの記述）**:
+  * （見つけた箇所ごとに `ファイル:行`・該当の文・直す案か消す案）
+* **推測・所見**:
+  * （なければ「特になし」）
+
+### タスク33: 要件4 経緯・切れた参照の検索（`test/`）と、全 `.js` の先頭の責務の記述
+* **調査内容**:
+  * （タスク実行時に記入。使った式と件数を含む）
+* **事実（実コードの記述）**:
+  * （見つけた箇所ごとに `ファイル:行`・該当の文・直す案か消す案。先頭3行に責務の記述が無いファイルの一覧）
+* **推測・所見**:
+  * （なければ「特になし」）
+
+### タスク34: 取りこぼしの確認
+* **調査内容**:
+  * （使ったスクリプトの全文）
+* **事実（実コードの記述）**:
+  * （結果の数：対象・判定のある番号・漏れ・重複・書き方の誤り・直した数）
+* **推測・所見**:
+  * （なければ「特になし」）
+
+### タスク35: 直しの一覧
+* **調査内容**:
+  * （タスク実行時に記入。一覧は6章に書く）
+* **事実（実コードの記述）**:
+  * （タスク実行時に記入）
+* **推測・所見**:
+  * （なければ「特になし」）
+
+### タスク36: 集計
+* **調査内容**:
+  * （使ったスクリプト。集計の表は6章の冒頭に書く）
+* **事実（実コードの記述）**:
+  * （タスク実行時に記入）
+* **推測・所見**:
+  * （なければ「特になし」）
+
+### タスク37: 『開発資料との相違』欄の確認
+* **調査内容**:
+  * （タスク実行時に記入）
+* **事実（実コードの記述）**:
+  * （タスク実行時に記入）
+* **推測・所見**:
+  * （なければ「特になし」）
+
+## 5. 開発資料との相違
+* `PROJECT_ARCHITECTURE.md` および『参照する責務』の記述と、実コードに相違があった場合のみ記載する。判定が `相違` の番号（ソースのコメントと実コードの食い違い）もここに挙げる。
+* 形式: **（対象）**： （資料の記述） → （実コードの実態）。先頭に見つけたタスクを `（タスクn）` で付ける。
+* 相違が見つからなかった場合は「相違なし」と記載すること（未確認と区別するため）。タスク37で確認する。
+* （タスク実行時に記入）
+
+## 6. 懸念事項・今後の修正における注意点
+* 本章には、固定タスクの結果を次の順に書く。冒頭の「集計」はタスク36、「直しの一覧」「直さなくてよいもの」はタスク35が書く。
+
+### 集計
+* （タスク36で記入。判定ごとの件数を、全体と表の行き先の種類ごとに表で。要件3・4で見つかった箇所の数も）
+
+### 直しの一覧
+* （タスク35で記入。直す場所のファイルごとの小見出しの下に、項目ごとに：直す場所（資料の章、またはファイルと関数・型）／何を足す・直す・消すかの案／根拠（番号・表の要旨・実コードの `ファイル:行`））
+
+### 直さなくてよいもの
+* （タスク35で記入。項目ごとに理由を添える）

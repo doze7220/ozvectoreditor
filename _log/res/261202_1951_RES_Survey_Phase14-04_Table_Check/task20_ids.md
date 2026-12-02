@@ -1,0 +1,40 @@
+# タスク20 の番号の一覧：io FileContentReader・SpriteSerializer
+
+* 列：番号／要件／表の行き先／表の要旨／相手（要件2：番号・相手の行き先・相手の要旨）／記録の書いた先（要件2は相手の記録。`RES略号 タスク L行 → 書いた先` をすべて。` ／ ` で区切る。番号が行頭に来ない記録・補足の記録は、書いた先の代わりに `（補足）` とその行の全文）／書いた先のファイル（タスク分けに使った、最初の記録の書いた先）／相違の印／表のほかの場所
+* RES略号：`02a`＝`./_log/res/261201_2107_RES_Phase14-02a_Core_Comments.md`・`02b`＝`./_log/res/261201_2254_RES_Phase14-02b_Shapes_IO_Comments.md`・`02c`＝`./_log/res/261202_1013_RES_Phase14-02c_Edit_Comments.md`・`02d`＝`./_log/res/261202_1327_RES_Phase14-02d_UI_Test_Comments.md`・`03`＝`./_log/res/261202_1727_RES_Phase14-03_Doc_Rewrite.md`
+* 番号の数：32
+
+| 番号 | 要件 | 表の行き先 | 表の要旨 | 相手 | 記録の書いた先 | 書いた先のファイル | 相違 | ほかの場所 |
+| ---- | ---- | ---------- | -------- | ---- | -------------- | ------------------ | ---- | ---------- |
+| `15-291` | 要件1 | 移す:JSDoc | compoundPath は複合パスのフォルダ（自動の名前「フォルダ n」・表示・ロックなし）の中に、輪郭ごとの図形（自動の名前。線・塗り・太さはすべて要素の値）として戻る。内側のフォルダは書き出しに無いため戻らず、平らに外側の複合パスのフォルダ1つの中に並ぶ。隠れていた図形は戻らない。 |  | 02b タスク4 L411 → `js/io/FileContentReader.js` `FileContentReader.deserializeFromText` | js/io/FileContentReader.js |  |  |
+| `15-293` | 要件1 | 移す:JSDoc | エディタが書き出すJSには、変換できない輪郭も不正な輪郭も現れない。 |  | 02b タスク4 L412 → `js/io/FileContentReader.js` `FileContentReader.deserializeFromText` | js/io/FileContentReader.js |  |  |
+| `A1-810` | 要件1 | 移す:JSDoc | 本アプリが書き出した形から外れたJS（手で整形し直したJS等）は読み込まない |  | 02b タスク4 L413 → `js/io/FileContentReader.js` `FileContentReader.deserializeFromText` | js/io/FileContentReader.js |  |  |
+| `12-056` | 要件1 | 移す:JSDoc | cubicAxisRange は極値を式の結果の制御点から求め、Catmull-Rom の式は持たない |  | 02b タスク1 L307 → `js/io/SpriteSerializer.js` `cubicAxisRange` | js/io/SpriteSerializer.js |  |  |
+| `12-1134` | 要件1 | 移す:JSDoc | 新しい区間の種類で`bezierPath`でも表せなくなるときは、新しい`kind`と書き出し形式の版の判断（エンジンへの連絡票）が要る |  | 02b タスク1 L308 → `js/io/SpriteSerializer.js` `SPRITE_FORMAT_VERSION` | js/io/SpriteSerializer.js |  |  |
+| `15-074` | 要件1 | 移す:JSDoc | 弧と外接矩形の内側の直線の結合の外枠は、両端と頂上で極値を取るため元の弧の外枠と一致する。 |  | 02b タスク1 L309 → `js/io/SpriteSerializer.js` `bezierPathRange` | js/io/SpriteSerializer.js |  |  |
+| `15-157` | 要件1 | 移す:JSDoc | 隠した図形を除くには model.getItems()・deserialize の items を渡し、素の図形はすべて表示として扱う。 |  | 02b タスク1 L310 → `js/io/SpriteSerializer.js` `SpriteSerializer.serialize` | js/io/SpriteSerializer.js |  |  |
+| `15-170` | 要件1 | 移す:JSDoc | SpriteSerializer は DOM・キャンバス名・図形種別の分岐・図形固有のプロパティ名を知らず、各図形の toDrawElement()（shapes/ の共通契約）をポリモーフィックに呼ぶだけ。 |  | 02b タスク1 L311 → `js/io/SpriteSerializer.js` `SpriteSerializer` | js/io/SpriteSerializer.js |  |  |
+| `15-187` | 要件1 | 移す:JSDoc | ellipseRange は描画要素の値だけから求め Ellipse の points の約束を知らない。io/ は shapes/ を import できないため回した楕円の外接矩形の式は io/ にだけ持つ。 |  | 02b タスク1 L312 → `js/io/SpriteSerializer.js` `ellipseRange` | js/io/SpriteSerializer.js |  |  |
+| `15-215` | 要件1 | 移す:JSDoc | 複合パスの中に線の太さの違う図形があると、computeShapesBounds の結果は書き出しの bounds とわずかに違い得る（外枠のハンドルの位置は線を含まない外枠のため影響しない）。 |  | 02b タスク1 L313 → `js/io/SpriteSerializer.js` `SpriteSerializer.computeShapesBounds` | js/io/SpriteSerializer.js |  |  |
+| `15-218` | 要件1 | 移す:JSDoc | 描画要素の kind を足す手順：①図形の toDrawElement()（shapes/）②SpriteSerializer の kind ごとの形の範囲の表 ③CodeExporter の描画処理 ④test/io/SpriteSerializer.test.js・CodeExporter.test.js のケース ⑤source の無いJSをエディタで開くときの変換（DrawElementReader の kind→変換関数の表とテスト。足さなければ未知の kind として読み飛ばされる）⑥書き出し形式の版を上げるか判断する。 |  | 02b タスク1 L314 → `js/io/SpriteSerializer.js` `SHAPE_RANGE_BY_KIND` | js/io/SpriteSerializer.js |  | PROJECT_ARCHITECTURE.md:481 |
+| `15-219` | 要件1 | 移す:JSDoc | 既存の kind で表せる図形なら①のみで io/ の変更は要らず、開くときは既存の kind の変換のとおりに戻る。 |  | 02b タスク1 L315 → `js/io/SpriteSerializer.js` `SHAPE_RANGE_BY_KIND` | js/io/SpriteSerializer.js |  |  |
+| `A1-815` | 要件1 | 移す:JSDoc | スプライトのJSON（<名前>.json）の出力・読み込み・確認用ページでのJSONの表示をしない。スプライトはJSだけで、.jsonは作業データファイル |  | 02b タスク1 L316 → `js/io/SpriteSerializer.js` `stringify` | js/io/SpriteSerializer.js |  |  |
+| `A1-905` | 要件1 | 移す:JSDoc | 位置の欄の値の保存、書き出しの際の座標の丸めは無い |  | 02b タスク1 L317 → `js/io/SpriteSerializer.js` `serialize` | js/io/SpriteSerializer.js |  |  |
+| `A2-568` | 要件1 | 移す:JSDoc | エンジン・利用側が読む／読まないキー：エンジン本体は既定のexportの`draw(ctx)`だけを使い（`CanvasCache`も範囲を`create`の`options.bounds`で受ける）、`bounds`は利用側が`CanvasCache.create(sprite, {bounds: sprite.bounds})`の形で読んでよい。`format`・`formatVersion`・`elements`・`source`はエンジンも利用側も読まない |  | 02b タスク1 L318 → `js/io/SpriteSerializer.js` `SpriteData` | js/io/SpriteSerializer.js |  |  |
+| `A2-577` | 要件1 | 移す:JSDoc | 読む側はキーの順に依存しないこと |  | 02b タスク1 L319 → `js/io/SpriteSerializer.js` `SpriteData` | js/io/SpriteSerializer.js |  |  |
+| `A2-588` | 要件1 | 移す:JSDoc | スプライトデータに含めないもの：スプライトごとの変わらないID・キャンバス名・作成日時（参照はファイル名で行う） |  | 02b タスク1 L320 → `js/io/SpriteSerializer.js` `SpriteData` | js/io/SpriteSerializer.js |  |  |
+| `A2-589` | 要件1 | 移す:JSDoc | 単位はpx・基準点はワールド座標の原点(0,0)・y軸は下向き。角度はラジアン。エディタのワールド座標をそのまま使い、平行移動・拡大・丸めをしない |  | 02b タスク1 L321 → `js/io/SpriteSerializer.js` `SpriteData` | js/io/SpriteSerializer.js |  |  |
+| `A2-591` | 要件1 | 移す:JSDoc | 描画要素に`id`・名前は無い。頂点は作業データの`points`の並び順のまま |  | 02b タスク1 L322 → `js/io/SpriteSerializer.js` `DrawElement` | js/io/SpriteSerializer.js |  |  |
+| `A2-593` | 要件1 | 移す:JSDoc | `fillColor`は塗れる形（`isFillable()`が真）なら図形の`fillColor`、塗れない形なら`null`（図形に`fillColor`が残っていても出さない。`source`には元の値が残る） |  | 02b タスク1 L323 → `js/io/SpriteSerializer.js` `DrawElement`（`fillColor`の項に「`source`には元の値が残る」を足した。塗れない形でnullになる点は各図形の`toDrawElement`とtypedefにすでにあった） | js/io/SpriteSerializer.js |  |  |
+| `A2-605` | 要件1 | 移す:JSDoc | 読む側は`Ellipse`の`points`の約束を知らなくてよい |  | 02b タスク1 L324 → `js/io/SpriteSerializer.js` `DrawElement` | js/io/SpriteSerializer.js |  |  |
+| `A2-612` | 要件1 | 移す:JSDoc | 読む側の規則（書き出したJSの`draw`もこれに従う）：項目を足しても既存の項目の意味を変えないための規則 |  | 02b タスク1 L325 → `js/io/SpriteSerializer.js` `DrawElement` | js/io/SpriteSerializer.js |  |  |
+| `A2-627` | 要件1 | 移す:JSDoc | スプライトデータの最上位に`version`キーは置かない |  | 02b タスク1 L326 → `js/io/SpriteSerializer.js` `SpriteData` | js/io/SpriteSerializer.js |  |  |
+| `A2-628` | 要件1 | 移す:JSDoc | 書き出し形式の版を上げる基準：エンジンが読む部分（`format`・`formatVersion`・`bounds`・`elements`の形と意味・JSのexportの形）が変わったとき（古い読み手が正しく描けなくなるとき）。読む側が使っていない項目を外すだけなら上げない。作業データだけ版が上がっても書き出し形式の版は上げなくてよい |  | 02b タスク1 L327 → `js/io/SpriteSerializer.js` `SPRITE_FORMAT_VERSION` | js/io/SpriteSerializer.js |  |  |
+| `A2-635` | 要件1 | 移す:JSDoc | 作業データの版だけが上がる変更（版4）は書き出し形式の版を上げず、エンジンは`source`を読まないため連絡票は不要 |  | 02b タスク1 L328 → `js/io/SpriteSerializer.js` `SPRITE_FORMAT_VERSION` | js/io/SpriteSerializer.js |  |  |
+| `A2-639` | 要件1 | 移す:JSDoc | 識別子は本アプリが書き出したものかを見分ける手がかり（エディタの「開く」「インポート」ではJSに埋め込まれたデータ、確認用ページではJSの既定のexport）。判別は`checkFormat`（`'supported'`・`'notSprite'`・`'unsupportedVersion'`）が唯一の入口 |  | 02b タスク1 L329 → `js/io/SpriteSerializer.js` `SpriteSerializer.checkFormat` | js/io/SpriteSerializer.js |  |  |
+| `A2-666` | 要件1 | 移す:JSDoc | `null`にする理由：0×0の原点の点にするとアニメーションエディタモードで外枠の和を取るとき原点が誤って含まれるため。読む側は`null`を確かめる。外枠は書き出し時にエディタが計算した値で読む側は再計算しない |  | 02b タスク1 L330 → `js/io/SpriteSerializer.js` `SpriteData` | js/io/SpriteSerializer.js |  |  |
+| `A2-669` | 要件1 | 移す:JSDoc | 回した`ellipse`の範囲は`ellipseRange`の1か所で、描画要素の値だけから求め`Ellipse`の`points`の約束を知らない |  | 02b タスク1 L331 → `js/io/SpriteSerializer.js` `ellipseRange` | js/io/SpriteSerializer.js |  |  |
+| `A2-671` | 要件1 | 移す:JSDoc | 外枠は近似：鋭い角の継ぎ目（`miter`）の尖りは考慮しない（はみ出すことがある）。線の端・長さ0の線も太さの半分を広げるため実際より大きくなることがある（保守的な値）。弧の両端は三角関数の誤差（1e-15程度）を含む |  | 02b タスク1 L332 → `js/io/SpriteSerializer.js` `SpriteSerializer.#computeBounds` | js/io/SpriteSerializer.js |  |  |
+| `A3-3046` | 要件1 | 移す:JSDoc | 書き出しの際の座標の丸めはしない |  | 02b タスク1 L333 → `js/io/SpriteSerializer.js` `serialize`（`A1-905` と同じ一文） | js/io/SpriteSerializer.js |  |  |
+| `A3-4098` | 要件1 | 移す:JSDoc | 回した楕円の外接矩形の式は io/ の ellipseRange だけが持つ（shapes/ は持たない）。 |  | 02b タスク1 L334 → `js/io/SpriteSerializer.js` `ellipseRange` | js/io/SpriteSerializer.js |  |  |
+| `A2-570` | 要件1 | 残す:3章 | 書き出し形式の版を上げるとき・JSのexportの形や`draw`の約束を変えるときは、エンジンへ連絡票を出す |  | 03 タスク12 L559 → 書かなかった（理由：ソースのコメントにある。`js/io/SpriteSerializer.js:23-24` に、版を上げるとき・JS の export の形や `draw` の約束を変えるときはエンジンへ連絡票を出す、と書いてある。スプライトデータ形式の識別子とその版は、2章の行「`js/io/SpriteSerializer.js` だけ」にある） | js/io/SpriteSerializer.js |  | 15_io.md:36 |
