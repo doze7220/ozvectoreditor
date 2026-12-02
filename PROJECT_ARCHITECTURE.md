@@ -25,7 +25,7 @@ AIは新規にファイルを作成、あるいはログを記録する際、必
 │   ├── shapes/    # 図形種別ごとのデータ保持・描画・当たり判定・図形データとの相互変換。図形クラス（種別ごとに1ファイル）／図形クラスだけが使う共通の関数（ShapeGeometry・ShapeDataValidation）／図形をまたぐ規則（shapes/ の外から使う）の3種類を置く。図形クラスが扱う座標はすべてワールド座標で、オフセットは渡されない。図形クラスに基底クラスは無く、共通部分は関数の切り出しで共有する
 │   ├── palette/   # 自己完結するUI部品（DOM操作専任）。VectorModel・図形データ・選択状態に関与せず、受け取るのは注入された値とコールバックのみ。オプションバーのまとまりごとに1ファイル。自己完結するUI部品はここに追加する
 │   ├── wiring/    # DOMの購読・同期の配線。判定・計算の規則は持たず、core/ の規則と部品・palette/ のUI部品・edit/ の照会・asset/sprite/ のスプライトの描画・注入された関数へ渡すだけ
-│   ├── edit/      # io/・core/ の機能を組み合わせて図形一式を扱う手順。DOM・図形種別の分岐・図形固有のプロパティ名・図形のid形式・操作モードを知らず、InputTracker に依存しない。状態を持つ依存（VectorModel・HistoryManager・CanvasStorage など）と操作モードに依存する判定・処理は注入で受け取る（実体は main.js が与える）。core/ から使うのは状態を持たない規則の関数だけ。例外は StylePanelRules・ShapeStyleEditor（共通プロパティのスタイル3つを読む）
+│   ├── edit/      # io/・core/ の機能を組み合わせて図形一式を扱う手順。DOM・図形種別の分岐・図形固有のプロパティ名（例外は StylePanelRules・ShapeStyleEditor。共通プロパティのスタイル3つを読む）・図形のid形式・操作モードを知らず、InputTracker に依存しない。状態を持つ依存（VectorModel・HistoryManager・CanvasStorage など）と操作モードに依存する判定・処理は注入で受け取る（実体は main.js が与える）。core/ から使うのは規則のファイルだけ
 │   ├── io/        # 作業データ形式の変換・スプライト（書き出し形式）の組み立て・開く／インポートで選ばれたファイルの中身の判別・保存先とファイルへの読み書きのみ
 │   └── check/     # スプライト確認用ページの起動・ファイルの判定・描画
 ├── asset/
@@ -47,17 +47,18 @@ AIは新規にファイルを作成、あるいはログを記録する際、必
 
 import・呼び出ししてよい向き：
 *   本線は `main.js → edit/ → io/ → core/ → shapes/` の一方向。`main.js` は加えて `core/`・`palette/`・`wiring/` を import する。循環 import は無い。
-*   `wiring/` は `core/`・`edit/`・`palette/`・`asset/sprite/` を import する。`js/` の他のフォルダは `wiring/` を import しない。`wiring/` 内の import は `ItemListWiring → ItemListRowDrag` の1件だけ。`wiring/` が `core/` の状態を持つ部品を生成して持つのは、`ItemListRowDrag` の `DragTracker` と `SidePanelWiring` の `DragTracker` の2つだけ（ほかは注入された部品のメソッドを呼ぶだけ。`core/DragTracker` は `wiring/` を import しない）。
+*   `wiring/` は `core/`・`edit/`・`palette/` と `asset/sprite/`（`ToolIconWiring` だけ）を import する。`io/` は import しない。`js/` の他のフォルダは `wiring/` を import しない。`wiring/` 内の import は `ItemListWiring → ItemListRowDrag` の1件だけ。`wiring/` が `core/` の状態を持つ部品を生成して持つのは、`ItemListRowDrag` の `DragTracker` と `SidePanelWiring` の `DragTracker` の2つだけ（ほかは注入された部品のメソッドを呼ぶだけ。`core/DragTracker` は `wiring/` を import しない）。
 *   `core/` は `io/`・`edit/`・`palette/`・`wiring/`・`asset/` を import しない。
 *   `core/` は `shapes/` を import しない。例外は `core/ShapeFactory`（図形クラス）と `core/RotationRules`（`shapes/ShapeGeometry` の `applyAffineTransformToPoint` のみ）の2ファイルだけ。JSDoc の `import()` 型参照で `shapes/ShapeGeometry` の `AffineTransform` を指すのは `core/ScaleHandleRules` と `core/RotationRules` だけ（実行時の依存は無く、ほかの `core/` のファイルは `shapes/` への型参照を足さない）。
 *   `shapes/` は `shapes/` 内だけを import する（`core/` も import しない）。
 *   `io/` は `edit/` を import しない。
+*   `edit/` が `io/` を import するのは次の6ファイルだけ：`CanvasFileOperations`・`ShapeExtentReader`・`CanvasLibrary`・`ClipboardController`・`ShapeInserter`・`SnapshotAdapter`。
 *   `palette/` は何も import しない。`asset/sprite/` は何も import しない葉のモジュール。
 *   `check/` は `check/` 内と `io/SpriteSerializer` だけを import する。確認用ページ専用で、エディタ本体の依存の列とは独立。`main.js`・`edit/`・`palette/`・`core/` の状態を持つモジュールを import せず、`js/` の他のモジュール・`index.html` は `check/` を import しない。
 *   本線の列から外れる import は次の3種だけ。
     *   `edit/ → shapes/`（下向き）：`PathJoiner`・`EndpointSnapper`・`PathCornerEditor`・`PathVertexEditor`・`PathSplitEditor` だけ。`edit/` の他のクラスは `shapes/` を import しない。
     *   `shapes/` 内：規則のファイルが図形クラス・ほかの規則のファイルを import する。
-    *   `edit/ → core/`：17ファイルだけ。import するのは `core/` の状態を持たない規則の関数のみ（`VectorModel`・`HistoryManager` は注入で受け取る）。
+    *   `edit/ → core/`：17ファイルだけ。import するのは `core/` の状態を持たない規則のファイルのみ（`VectorModel`・`HistoryManager` は注入で受け取る）。
 *   `edit/` 内の import は、1件の編集操作の手順・UIの手順がその規則を import する形だけ。
 *   `core/` 内の import の向きは次だけ。処理・レンダラー・小さな部品・状態を持つクラスが状態を持たない規則の関数を import する向き／`ShapeFactory` を import する向き／`InputTracker` が生成して持つ `DragTracker` を import する向き／規則の関数が別の規則の関数を import する向き／`CanvasManager` が `CompoundPathRenderer` を import する向き。逆向き（規則が状態を持つクラスを import する）は無い。
 *   規則どうしの import は、使われる側が使う側を import しない一方向に限る。フォルダ・一覧の規則は段に分かれ、自分より前の段だけを import する（最前段は何も import しない `ItemTreeRules`）。フォルダ・一覧の規則以外の規則が import するのは、`InputModes` の値・`ShapeFactory` か、ほかの規則のファイルだけ。`ShapeFactory` を import する規則は `ToolRules`（`SHAPE_TYPES`）と `ItemAttributeRules` で、後者は `ItemTreeRules` も import する。

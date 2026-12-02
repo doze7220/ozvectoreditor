@@ -150,7 +150,7 @@
         *   扱う行：`02-005`・`10-025`・`A1-1131`・`A1-1133`・`A1-1197`・`A1-1198`・`A1-1199`・`A1-1200`・`A1-1203`・`A1-1204`・`A1-1205`・`A1-1206`・`A1-1208`・`A1-1209`・`A1-1212`・`A1-1220`・`A1-1221`・`A1-1223`・`A1-1229`・`A1-1232`・`A1-1235`・`A1-1238`・`A1-1240`・`A1-1242`・`A1-1243`
         *   要件2の (a)〜(f)。
 
-*   [ ] タスク6: 1章 import の向き（分冊の各ファイルにある向き・例外）（21行）
+*   [x] タスク6: 1章 import の向き（分冊の各ファイルにある向き・例外）（21行）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（1章を書き足す・書き換える）
     *   **作業内容** :
@@ -390,7 +390,33 @@
 
 ### タスク6: 1章 import の向き（分冊の各ファイルにある向き・例外）
 *   **作業内容** :
-    *   (未実施)
+    *   `git grep "^import"` と全 `js/` の import 文の集計で、`edit/ → io/`・`edit/ → shapes/`・`edit/ → core/`・`wiring/`・`asset/`・`core/` の規則どうしの向きを実コードと照らした。足りなかった次の3点を1章の向きの箇条書きに書き足し、1点を実コードに合わせて直した。
+        *   `edit/ → io/` の6ファイル名（箇条書きに新しい1行。各ファイルが import する io/ のファイル名は書かない）。
+        *   `wiring/ → asset/sprite/` は `ToolIconWiring` だけ、`wiring/` は `io/` を import しない（`wiring/` の行）。
+        *   `edit/ → core/` の行の「規則の関数のみ」を、実コードの import に定数（`ITEM_KIND` など）が含まれるため「規則のファイルのみ」に直した。構成図の `edit/` の行の「core/ から使うのは…」も「規則のファイルだけ」にそろえ、「例外は StylePanelRules・ShapeStyleEditor」は「図形固有のプロパティ名」の直後へ移した（`js/edit/StylePanelRules.js:131`）。
+    *   例外はファイル名だけを書き、理由は書かなかった。`edit/ → shapes/`・`edit/ → core/`・`core/` の規則どうしの例外の理由は、持ち主のファイルの先頭か import 直前の JSDoc にあることを確かめた（`ReferencePointRules`・`ItemAttributeRules`・`ItemTreeRules`・`GroupEditor`・`EndpointSnapper`・`PathJoiner`・`PathCornerEditor`）。
+    *   記録：
+    *   `14-018` → 1章（import の向き：`edit/ → io/` の行。実コードの事実で書いた）
+    *   `14-022` → 1章（import の向き：`edit/ → core/` の行。個別の名前は「17ファイル」に含まれ、名前は書かない）
+    *   `14-035` → 1章（import の向き：本線の列から外れる3種の `edit/ → shapes/`）
+    *   `14-069` → 1章（import の向き：本線の列から外れる3種の `edit/ → core/`）
+    *   `14-070` → 1章（import の向き：`core/` の行）
+    *   `15-002` → 1章（import の向き：`io/` の行）
+    *   `16-003` → 1章（構成図の `test/` の行）
+    *   `36-015` → 1章（import の向き：`wiring/` の行）
+    *   `36-017` → 1章（import の向き：`wiring/` の行）
+    *   `37-013` → 1章（import の向き：`asset/sprite/` の行）
+    *   `39-009` → 1章（import の向き：`wiring/` の行）
+    *   `39-011` → 1章（import の向き：`asset/sprite/` の行）
+    *   `39-013` → 1章（import の向き：`wiring/` の行）
+    *   `40-019` → 1章（import の向き：`asset/sprite/` の行）
+    *   `40-022` → 1章（import の向き：`asset/sprite/` の行）
+    *   `41-017` → 1章（import の向き：本線の行）
+    *   `44-016` → 1章（import の向き：規則どうしの行）
+    *   `46-045` → 1章（import の向き：`edit/ → core/` の行。個別の名前は「17ファイル」に含まれ、名前は書かない）
+    *   `47-046` → 1章（import の向き：規則どうしの行）
+    *   `62-024` → 1章（import の向き：`edit/ → core/` の行。個別の名前は「17ファイル」に含まれ、名前は書かない）
+    *   `72-024` → 1章（import の向き：`wiring/` の行）
 
 ### タスク7: 2章 導入と、本体の1章・2章にあった概念
 *   **作業内容** :
@@ -443,3 +469,5 @@
 * **（計画時）雛形の13行（`_log/dir/` の注記）**：表の行に無い中身なので新しい資料に入れない。
 * **（タスク4）`A1-1189`**：表・元の資料は wiring/ が呼ぶのを「core/ の規則」とするが、実コードでは `js/wiring/DisplayWiring.js:10`（`ViewTransform`）・`ItemListRowDrag.js:5`・`SidePanelWiring.js:6`（`DragTracker`）・`ItemListWiring.js:32`（`ThumbnailRenderer`）・`ToolIconWiring.js:8`（`OperationMode`）のように規則以外の core/ の部品も使うため、構成図には「core/ の規則と部品」と書いた。
 * **（タスク5）`A1-1235`**：元の資料は「フォルダ・一覧の規則以外の規則は、何も import しないか `InputModes` の値だけ import する」とするが、実コードでは `js/core/ToolRules.js:14`（`SHAPE_TYPES`）と `js/core/ItemAttributeRules.js:7`（`ShapeFactory`。同ファイルは `ItemTreeRules.js` も `:6` で import する）が `ShapeFactory` を import するため、1章には `ShapeFactory` を加えて実コードの事実で書いた。
+* **（タスク6）`14-018`**：元の資料は「`edit/` の `io/` の import は `DocumentSerializer` のみで、例外は `CanvasFileOperations` だけ」とするが、実コードでは `js/edit/ShapeExtentReader.js:6` が `SpriteSerializer` を import し、`js/edit/CanvasFileOperations.js:6-9` は `DocumentSerializer`・`SpriteSerializer`・`CodeExporter`・`FileContentReader` を import する。1章には実コードの6ファイルを書いた。
+* **（タスク6）`14-069`**：元の資料は `edit/ → core/` を「規則の関数」とするが、実コードでは `ITEM_KIND` のような定数も import する（`js/edit/GroupEditor.js:6` など）ため、1章は「規則のファイルのみ」に直した。なお1章の構成図の `edit/` の行は、「core/ から使うのは規則のファイルだけ」にそろえ、例外の句（StylePanelRules・ShapeStyleEditor）は「図形固有のプロパティ名」の直後へ移して直した。
