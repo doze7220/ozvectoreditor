@@ -1,6 +1,7 @@
 /**
  * 責務：キャンバスパレット（キャンバス一覧・名前の変更・削除・ファイルを選ぶ小窓の入口・保存状態とファイル操作の通知の表示）の
  * DOM操作を担う自己完結UI部品。操作の実行・行のロックの判定は注入されたコールバック・規則の関数へ委譲する。
+ * 新規作成・出力（JS）・開く・インポートのボタンは持たず（パネルにボタンの段は無い）、メニューの項目から呼ばれる。
  */
 
 /**
@@ -85,10 +86,17 @@ const LOADING_TEXT = '読み込み中…';
  *   - 新しいキャンバスの記録を書けないとき（公開メソッド`confirmOpenUnsaved()`）：`window.confirm('新しいキャンバスを保存できませんでした。保存しないまま開きますか？')`を表示し、結果を返す
  *     （`CanvasLibrary`の注入関数から呼ばれる。配線の有無によらず動く）。
  *   - 押されたボタンにフォーカスが残ると`Enter`で再度押されるため、操作の処理前に押されたボタンの`blur()`を呼ぶ。
+ *   - ファイルを選ぶ`input`を「開く」用と「インポート」用の2つに分けるのは、どちらの項目から開いた小窓かを覚える状態を持たずに済むため。
  *   - 非表示の`input type="file"`（`#canvas-open-file-input`・`#canvas-import-file-input`）の`change`で選ばれたファイルを取り出し、
  *     `input.value`を空にして（同じファイルを続けて選んでも毎回`change`が起きるように）`input`を`blur()`したのち、
  *     ファイルがあれば`onOpenFile(file)`／`onImportFile(file)`を呼ぶ。小窓のキャンセルでは`change`が起きず、何も呼ばない。`file`の中身・名前は読まない。
  *   - 公開メソッド`openFilePicker()`・`openImportPicker()`は、`input`の`click()`を同期的に呼んで小窓を開く（メニューの項目から呼ばれる。配線していなければ何もしない）。選ばれたファイルの扱いは上と同じ。
+ *
+ * ■ 持たないもの
+ *   - 読み込みの判定（ファイルの形式・版の判定）は`CanvasFileOperations`が持ち、本クラスは持たない（空の名前などの受理判定は`CanvasPaletteActions`の`onRename`のとおり`CanvasLibrary`側）。
+ *   - パネルの開閉・高さ・`×`は持たない。見出しの折りたたみ・境目は`SidePanelColumn`・`SidePanelWiring`、
+ *     一覧の初期の高さと最小の高さは`index.html`のCSSの変数（`--canvas-list-initial-rows`・`--canvas-row-height`。数は`index.html`にだけ書く）、
+ *     決めた後の高さは`SidePanelColumn.setScrollHeights`が書く。
  *
  * ■ 表示の規則（`render(state)`）
  *   - `loading`：一覧の代わりに「読み込み中…」を表示する。

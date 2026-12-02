@@ -268,7 +268,7 @@
         *   直す経緯（要件3）：`js/palette/OptionBarCornerGroup.js:41`・`js/palette/OptionBarSplitGroup.js:31`（「`Ctrl`なしのショートカットを今どおりにするため」）。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク8: そのほかのUI部品（`CanvasPalette`・`SidePanelColumn`・`UnitSnapGroup`・`ViewToggleGroup`・`ToolPalette`・`DevPanel`）（19行。(2) の `A3-6082` を含む）
+*   [x] タスク8: そのほかのUI部品（`CanvasPalette`・`SidePanelColumn`・`UnitSnapGroup`・`ViewToggleGroup`・`ToolPalette`・`DevPanel`）（19行。(2) の `A3-6082` を含む）
     *   **対象ファイル** :
         *   `./js/palette/CanvasPalette.js` :（更新・コメントのみ。先頭の責務定義、`CanvasPalette` のクラスの JSDoc）
         *   `./js/palette/SidePanelColumn.js` :（更新・コメントのみ。先頭の責務定義、`SidePanelColumn` のクラスの JSDoc）
@@ -551,7 +551,27 @@
 
 ### タスク8: そのほかのUI部品（`CanvasPalette`・`SidePanelColumn`・`UnitSnapGroup`・`ViewToggleGroup`・`ToolPalette`・`DevPanel`）
 *   **作業内容** :
-    *   (タスク実行時に記入)
+    *   コメントのみ変更（処理は変えていない）。変更：`js/palette/CanvasPalette.js`・`SidePanelColumn.js`・`UnitSnapGroup.js`・`ViewToggleGroup.js`・`ToolPalette.js`・`DevPanel.js`。
+    *   `01-173` → `js/palette/CanvasPalette.js` `CanvasPalette`（■操作。ファイル選択の `input` を2つに分ける理由）
+    *   `13-515` → `js/palette/CanvasPalette.js` 先頭（ファイルの操作のボタンを持たず、メニューの項目から呼ばれる。「作業ファイルの出力は無い」は `js/edit/CanvasFileOperations.js` `CanvasFileOperations`（41行）に済みのため重ねない）
+    *   `A1-1113` → 書かなかった（理由：`13-515` と同じ事実。`13-515` に書いた（`js/palette/CanvasPalette.js` 先頭））
+    *   `13-523` → `js/palette/CanvasPalette.js` `CanvasPalette`（■持たないもの。読み込みの判定は `CanvasFileOperations`。空の名前などは `CanvasPaletteActions` の `onRename` の既存の記述を指すだけにした）
+    *   `13-524` → `js/palette/CanvasPalette.js` `CanvasPalette`（■持たないもの。`index.html` の `--canvas-list-initial-rows`・`--canvas-row-height`（`.canvas-list` の `height`・`min-height`）と `SidePanelColumn.setScrollHeights`（`style.height`）で確かめた。数は書かず変数名を指した）
+    *   タスク1の `A1-043`（後半）・`01-168`（ボタンの段は無い）→ `CanvasPalette` 先頭の「パネルにボタンの段は無い」に書いた（`index.html` の `#canvas-list-panel` の中身にボタンの段が無いことを確認。`01-168` は同じ事実）
+    *   `01-674` → `js/palette/SidePanelColumn.js` `SidePanelColumn`（■構成。見出し・境目は `div`。`index.html` の `.side-panel-header`・`.side-panel-splitter` が `div` であることを確認）
+    *   `A3-6028` → 書かなかった（理由：`01-674` と同じ事実。`01-674` に書いた（`js/palette/SidePanelColumn.js` `SidePanelColumn` ■構成））
+    *   `13-630` → `js/palette/SidePanelColumn.js` `SidePanelColumn`（■知らないこと。持ち主の名前を足した。`SidePanelColumn.js` は import を持たないことを確認）
+    *   `A1-952`・`A3-6026` → 書かなかった（理由：`01-687` と同じ事実。`index.html` の `#side-panel-column` の直前のコメントに書いた）。`SidePanelColumn` ■構成には「手順はそのコメントにある・本クラスは列の子の並びから読むので変えない」と参照だけを短く置いた
+    *   `01-132` → `js/palette/UnitSnapGroup.js` `UnitSnapGroup`（■まとまりの構成。`SHORTCUT_BINDINGS` にスナップのキーが無いことを確認）
+    *   `13-067` → `js/palette/UnitSnapGroup.js` `UnitSnapGroup`（`aria-pressed` を付けない理由。規則の中身は写さず `core/FocusKeyYieldRules` を指す）
+    *   `A3-2585` → 書かなかった（理由：`13-067` と同じ事実。`13-067` に書いた（`js/palette/UnitSnapGroup.js` `UnitSnapGroup`））
+    *   `A3-2774` → `js/palette/UnitSnapGroup.js` `UnitSnapGroup`（押した直後も `blur` せず、`Ctrl` なしのショートカットは働く。`KeyboardShortcuts` の手順4が `aria-pressed` のボタンを対象外にすることと、`isSpaceYieldedElement` が `Space` の扱いだけを決めることで確認）
+    *   `13-058` → `js/palette/ViewToggleGroup.js` `ViewToggleGroup`（`aria-pressed` を付けない理由。`core/FocusKeyYieldRules` を指す）
+    *   `A1-953` → `js/palette/ToolPalette.js` `ToolPalette`（左のツールバーのドラッグ・見出しは無い。`index.html` の `#left-toolbar` に見出しが無く、`ToolPalette` にドラッグの処理が無いことを確認）
+    *   `A3-2181` → `js/palette/ToolPalette.js` `ToolPalette`（前半：左のツールバーのボタンに `aria-pressed` を付けない）。後半（右のパネルの列の見出し・境目は `div`）は `01-674` と同じ事実で `SidePanelColumn` に書いた
+    *   (2) `A3-6082` → `js/palette/ToolPalette.js` `ToolPalette`（`index.html` で `<canvas id="editor-canvas">`（989行）と `<nav id="left-toolbar">`（1067行）が `<body>` の直下の兄弟であることを確認して書いた。「`.float-window` ではなく `WindowManager` の対象外」は `js/core/WindowManager.js` の先頭に済みの事実なので、`WindowManager` の名前を挙げるだけにした）
+    *   タスク1の `01-184` → 書かなかった（理由：`A3-6082` と同じ事実。`A3-6082` に書いた（`js/palette/ToolPalette.js` `ToolPalette`））
+    *   `13-038` → `js/palette/DevPanel.js` `DevPanelActions`（`DevPanel` の `#handleExport`・`#handleImport` が `try/catch` を持たず、`onImport` が例外を漏らすと結果表示欄の代入に進まないことを確認。`main.js` のコメントとは重ねず、部品側の事実だけ書いた）
 
 ### タスク9: 確認用ページとテスト（`sprite-check.html`・`SpriteCheckPage`・`test/`）
 *   **作業内容** :
@@ -577,7 +597,8 @@
 * タスクをまたぐ同じ事実の組（2章 要件1）は、書く先のタスクを計画で決めた。後のタスクで書く先を変えたときは、先のタスクの記録も直す。
 * （タスク1で確かめた）`13-501`：資料は「ツールバーは削除・結合・取り消し/やり直し等の頻繁に使う操作を置く場所」だが、実コードのツールバー（`index.html` の `#toolbar`）は1行目＝メニューバー・スタイル、2行目＝位置・大きさ・変形・整列・角・分割で、取り消し・やり直し・削除・結合のボタンは無い（`js/core/MenuItemRules.js` の `MENU_DEFINITIONS` の `undo`・`redo`・`delete`・`join` の項目とキー）。実コードの事実を `A1-043` として `index.html` の先頭に書き、`13-501` の「頻繁に使う操作を置く場所」は書かなかった。
 * （タスク1）`01-066` の先頭への記述で、資料の「例外は2つ」を `#tool-select`・`#tool-vertex`（`ToolIconWiring`）と `#unit-snap-unit-toggle`（`UnitSnapGroup`）に直した。`index.html` の先頭のコメントは5行になり、「責務を3行以内」の義務（`.js` のみ）の対象外。目視確認を推奨：`index.html` を開いて表示が変わらないこと。
-* （タスク1）`01-168`・`A1-043` の後半は `CanvasPalette` にまだ書かれていない（タスク8で書く前提）。タスク8で書かない場合は `index.html` の `#canvas-list-panel` の直前へ戻す必要がある。
+* （タスク1）`01-168`・`A1-043` の後半は `CanvasPalette` にまだ書かれていない（タスク8で書く前提）。タスク8で書かない場合は `index.html` の `#canvas-list-panel` の直前へ戻す必要がある。→ タスク8で `CanvasPalette` 先頭に書いた（戻す必要は無い）。
+* （タスク8）目視確認の推奨：`DevPanelActions` の「両コールバックの例外を捕捉しない」は `#handleExport`・`#handleImport` のコードから書いた（実行して確かめていない）。`ToolPalette` の「ボタン上の押下がキャンバスに届かない」は DOM が兄弟であること（イベントが伝わる経路に無い）から書いた（実機では未確認）。
 * （タスク3で確かめた）`A3-4700` の「ドラッグ中の `Space` はカーソルの形だけが変わる」は `ItemListRowDrag` の外（`InputTracker` のキー・カーソル）が担う事実で、書かなかった（持ち主が確かめきれていないため）。`53-093` の置き場所の理由は先頭の責務定義でなくクラスの JSDoc に書いた。目視確認の推奨：`ItemListWiring` クラスの JSDoc の「`resize` は `devicePixelRatio` の変化も拾う」（資料の記述に従い、ブラウザの実測はしていない）。
 * （タスク4）`A3-4637`（スクロールする一覧の箱をクリックした後、矢印・`PageUp` などがブラウザの既定で一覧をスクロールすることがある）は、ブラウザの既定の動きで、コードだけでは確かめられない。資料の記述のとおり「ことがある」の形で `ItemListPanel` のクラスの JSDoc に書いた。実機での目視確認を推奨する（コンストラクタには `focus` で `blur()` する処理がある）。
 * （タスク4）`A3-4580` の書いた先：表の移し先はクラスの JSDoc だが、通知の定義（`ItemListPanelOptions` の `onRowHover`）に1回だけ書いた（`13-601` と同じ事実）。`33-019` は `startNameEdit` の `keydown` の `//` の既存の文に「`Esc` が選択の解除を起こしてしまうため」を足した。

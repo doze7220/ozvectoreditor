@@ -14,6 +14,10 @@ const TOOL_BUTTON_ID_PREFIX = 'tool-';
  * ツールの選択要求としてコールバックへ通知し、各ボタンの押し込み表示を外部からの指示に従って切り替える。
  * 全体を非活性にするクラスは無く、左のツールバーは常に押せる。`Tab`で右のパネルの列と一緒に隠れる
  * （隠す仕組みは`index.html`のCSSと`main.js`。本クラスは関与しない）。
+ * 左のツールバーのドラッグ・見出しは無い。ボタンの押し込みは`.active`で表し、`aria-pressed`は付けない
+ * （付けるとフォーカス中の`Space`がパンにならないため。`core/FocusKeyYieldRules`）。
+ * 左のツールバーは`.float-window`ではなく、キャンバスの子でない兄弟要素（どちらも`<body>`の直下）のため、その上の押下はキャンバスに届かない
+ * （`WindowManager`の対象外）。
  */
 export class ToolPalette {
     /**

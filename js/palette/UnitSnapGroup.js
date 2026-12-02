@@ -36,7 +36,9 @@ const UNIT_TITLE_FORMATS = Object.freeze({
  * ■ まとまりの構成
  *   - 本クラスのルート要素は自分の`<div id="unit-snap-group" class="status-bar-group">`。
  *   - 要素はルート要素内の`querySelector('#id')`で解決する。他のまとまりには触れない。
- *   - ON/OFFのボタンの押し込みは`.active`のみで表す（`aria-pressed`は付けない）。
+ *   - ON/OFFのボタンの押し込みは`.active`のみで表す（`aria-pressed`は付けない。付けるとフォーカス中の`Space`がパンにならないため。`core/FocusKeyYieldRules`）。
+ *     押した直後も`blur`せず、`Ctrl`なしのショートカットは働く（`FocusKeyYieldRules`の`isSpaceYieldedElement`は`Space`の扱いだけを決め、ショートカットは止めない）。
+ *   - スナップにキーは割り当てない（`core/KeyboardShortcuts`の`SHORTCUT_BINDINGS`に無い）。
  *   - 単位のボタンは押し込みにせず、文字（今の単位の数字）と`title`で状態を表す。
  */
 export class UnitSnapGroup {

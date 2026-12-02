@@ -17,7 +17,8 @@
  * 確認用ウィンドウのコールバック群。
  * @typedef {Object} DevPanelActions
  * @property {() => string} onExport 作業データ形式のJSON文字列を返す
- * @property {(text: string) => ImportSummary} onImport JSON文字列から図形一式を復元し、結果の要約を返す
+ * @property {(text: string) => ImportSummary} onImport JSON文字列から図形一式を復元し、結果の要約を返す。
+ *     `DevPanel`は両コールバックの例外を捕捉しないため、例外を漏らすと結果表示欄が更新されない。`onImport`側の処理を増やすときは例外を漏らさないこと
  */
 
 /**

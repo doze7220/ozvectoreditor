@@ -37,7 +37,7 @@ const TOGGLE_BUTTONS = Object.freeze([
  * ■ まとまりの構成
  *   - 本クラスのルート要素は自分の`<div id="view-toggle-group" class="status-bar-group">`。
  *   - 要素はルート要素内の`querySelector('#id')`で解決する。表示倍率のまとまり等、他のまとまりには触れない。
- *   - 押し込みは`.active`のみで表す（`aria-pressed`は付けない）。
+ *   - 押し込みは`.active`のみで表す（`aria-pressed`は付けない。付けるとフォーカス中の`Space`がパンにならないため。`core/FocusKeyYieldRules`）。
  */
 export class ViewToggleGroup {
     /** @type {Array<{key: string, button: HTMLButtonElement}>} 解決済みのボタン（配線済みのときのみ要素を持つ） */

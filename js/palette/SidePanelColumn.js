@@ -34,6 +34,12 @@
  * - 列`aside#side-panel-column`の直接の子は「パネル（`.side-panel`）・境目（`.side-panel-splitter`）・パネル…」の交互の並び（先頭と末尾はパネル。パネルは1枚以上）。
  * - パネルの直接の子は見出し`.side-panel-header`と中身`.side-panel-body`。中身の中に、縦にスクロールする部分`.side-panel-scroll`がちょうど1つある（最初の1つを使う）。
  * - たたんでいるパネルには`is-collapsed`のクラスを付ける（印と中身の非表示はCSSが描く）。上下のパネルが両方開いていない境目（ドラッグできない境目）には`is-disabled`のクラスを付ける。
+ * - 見出し・境目は`button`にせず`div`にする（フォーカスを受けないため、`Space`・`Enter`・`Tab`の扱いが変わらない）。
+ * - パネルを足す手順は`index.html`の`#side-panel-column`の直前のコメントにある。本クラスは列の子の並びから読むので、パネルを足しても変えない。
+ *
+ * ■ 知らないこと
+ * パネルの中身（`CanvasPalette`・`ItemListPanel`）・高さの規則（`core/SidePanelLayoutRules`）・開閉と覚えている高さの状態（`wiring/SidePanelWiring`）・
+ * `VectorModel`・図形データ・操作モードを知らない。
  *
  * ■ 高さの決め方
  * 使う側はパネルの高さを直接書かず、スクロールする部分の高さだけを書く（`setScrollHeights`）。パネルは中身の高さ＝見出し以外の固定の高さ＋スクロールする部分で決まる。
