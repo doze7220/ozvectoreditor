@@ -666,7 +666,7 @@ if __name__ == '__main__':
     * 依存：タスク30〜33（要件3・4で見つかった箇所の数を使う）・タスク34（判定の行がそろっていること）。
     * 判定ごとの件数を、全体と、表の行き先の種類ごと（`移す:先頭`・`移す:JSDoc`・`残す:冒頭`・`残す:1章`・`残す:2章`・`残す:3章`・`消す:重なる`・`保留`）に、スクリプトで数えて本RESの6章の冒頭の「集計」に表で書く（行き先の種類は番号の一覧の「表の行き先」の列で引く）。要件3・4で見つかった箇所の数も併せて書く。使ったスクリプトを4章のタスク36の欄に書く。
 
-* [ ] タスク37: 『開発資料との相違』欄の確認（固定タスク。タスク36の後に行う）
+* [x] タスク37: 『開発資料との相違』欄の確認（固定タスク。タスク36の後に行う）
   * **対象ファイル**:
     * 本RESの5章 :（監査）
   * **調査内容**:
@@ -2696,17 +2696,41 @@ print('直しの一覧の項目',n1,'直さなくてよいもの',n2)
 
 ### タスク37: 『開発資料との相違』欄の確認
 * **調査内容**:
-  * （タスク実行時に記入）
+  * 5章（13項目）の各項目が `**（対象）**： （記述） → （実コードの実態）` の形で、先頭に `（タスクn）` が付いているかを確かめ、6章の「直しの一覧」の対応する項目を探した。あわせて、6章の「直さなくてよいもの」が `42-014` について「タスク37で確認」とした点を、実コードで確かめた。
+  * 判定が `相違` の件数との突き合わせ：4章の `→ 相違` の行は4つ（`12-008`・`A1-1070`・`57-005`・`A1-1037`）。集計の表の `相違` 4件と一致し、4つとも5章に項目がある（`12-008`・`A1-1070`→25行の2項目と、タスク30の25行の項目。`57-005`・`A1-1037`→タスク3の1項目）。
+  * 5章の項目ごと（形・`（タスクn）`・6章の対応）：
+    * 1. （タスク1）25行 `shapes/` の行・`12-008`：形OK・タスク付きOK → 6章 1.（1章）の先頭項目 `[12-008・A1-1070・…]` に対応。
+    * 2. （タスク3）`GroupTreeRules.js` `itemIdOf` の JSDoc・`57-005`・`A1-1037`：形OK・タスク付きOK → 6章 6.（`js/core/`）`GroupTreeRules.js` の `[57-005・A1-1037・タスク3（5章に記載）]` に対応。
+    * 3. （タスク2）25行・`A1-1070`：形OK・タスク付きOK → 上の 1. と同じ6章の項目（まとめて1項目）。
+    * 4. （タスク2）57行（`check/` の import）：形OK・タスク付きOK → 6章 1. の `[タスク2・30（5章に記載）] 57行`。
+    * 5. （タスク30）25行：形OK・タスク付きOK → 6章 1. の先頭項目に併記（根拠に `ShapeDataValidation` の5ファイルを含む）。
+    * 6. （タスク30）57行：形OK・タスク付きOK → 4. と同じ6章の項目。
+    * 7. （タスク30）58行（「3種だけ」）：形OK・タスク付きOK → 6章 1. の `[タスク30（5章に記載）] 58行`。
+    * 8. （タスク30）63行（`core/` 内の import の向き）：形OK・タスク付きOK → 6章 1. の `[タスク30（5章に記載）] 63行`。
+    * 9. （タスク30）76行（再描画・UI同期のきっかけ）：形OK・タスク付きOK → 6章 2. の `[タスク30（5章に記載）] 76行`。
+    * 10. （タスク30・候補2）84行（書き足す手順）：形OK・タスク付きOK → 6章 3. の `[候補2・タスク30（5章に記載）・タスク19の確認] 84行` と、6章 4.（憲法）。
+    * 11. （タスク30）87行（テストの命名）：形OK・タスク付きOK → 6章 3. の `87行`。
+    * 12. （タスク30）92行（テストを置かないもの）：形OK・タスク付きOK → 6章 3. の `92行`。
+    * 13. （タスク30）96行（エンジンとの約束）：形OK・タスク付きOK → 6章 3. の `96行` と、6章 5.（`ENGINE_API.md` 726行）。
+  * 5章に項目が無いのに6章の直しの一覧に「5章に記載」とあるものは無い（6章の「（5章に記載）」の付いた項目は、上の13項目のどれかに当たる）。5章の末尾の「相違なし」は不要（相違がある）。冒頭の「（タスク実行時に記入）」の行は、確認結果の1行に置き換えた。
+  * `42-014`（表で `相違` の印。5章に記載なし）の確認：
+    * 表の行（`42_ScaleHandleRules.md:21`）：要旨「外枠の角の位置は `collectFrameCorners`、中心の式は `computeFrameCenter` の1か所で、`RotationRules`・`ReferencePointRules` は式を写さず呼ぶ」、行き先 `消す:重なる`（相手 `A3-4028`）。
+    * 元の資料の文（`git show 41151d2:PROJECT_ARCHITECTURE.md` 989行）：「外枠の角の位置・中心の式は`core/ScaleHandleRules`の`collectFrameCorners`・`computeFrameCenter`の唯一の箇所（`collectScaleFrame`の角のハンドル・辺のハンドルの位置・`computeBoundsScale`の`Alt`の中心・`ReferencePointRules.resolveReferencePointPosition`（中心の式。`RotationRules.computeRotationCenter`はこれを呼ぶ。Phase 10-03）がこれを使い、式を写さない）」。
+    * 実コードで確かめた事実：`js/core/ScaleHandleRules.js:98`（`collectFrameCorners`）・`:113`（`computeFrameCenter`）が定義。使う側は `ScaleHandleRules.js:144`（`collectScaleFrame` 内で `computeFrameCenter`）・`:164`（`collectFrameCorners`）・`:282`（`computeBoundsScale` 内で `computeFrameCenter`）・`js/core/ReferencePointRules.js:6`・`:61`（`resolveReferencePointPosition` が `computeFrameCenter` を import して呼ぶ）・`js/core/RotationRules.js:6`・`:146`・`:249`（`collectFrameCorners` を import して呼ぶ）。`js/` で `(minX + maxX) / 2` の中心の式を持つのは `ScaleHandleRules.js:114` と `js/core/ViewFitRules.js:59`（図形全体の外接の中心でビューを合わせる別の用途）だけ。角を `minX, minY` から組み立てる式の写しは `collectFrameCorners` のほかに無い。つまり、要旨の事実は実コードと合っている。
+    * 行き先のコメント：`ScaleHandleRules.js:93`・`:109` の JSDoc に「唯一の求め方」がある（使う側の3関数と「式を写さない」は無い。これは `A3-4028` の `不足` として6章の直しの一覧にある）。
+    * 判定：資料の文に食い違い（経緯の `Phase 10-03` を除く。これは元の資料の文で、書き直し後の資料には残っていない。`grep -n "collectFrameCorners\|computeFrameCenter\|ScaleHandleRules" PROJECT_ARCHITECTURE.md` で1章52行の `core/ScaleHandleRules` の型参照の文だけ）はなく、コメントと実コードも食い違わない。したがって `42-014` のための5章の項目は**要らない**。5章に足していないので、6章の直しの一覧との対応の確認も要らない（`A3-4028` の `不足` の直しは6章 6.（`js/core/`）`ScaleHandleRules.js` の項にある）。6章の「直さなくてよいもの」の `42-014` の項（「5章に項目は要らない」）は、この確認で成り立つ。
 * **事実（実コードの記述）**:
-  * （タスク実行時に記入）
+  * 5章は13項目で、相違なしの記載は不要。13項目すべてが `**（対象）**： （記述） → （実コードの実態）` の形で、先頭に `（タスクn）` が付き、6章の直しの一覧に対応する項目がある（上の1行ずつの記録）。
+  * 並びはタスク番号順でない（5章のタスク3の項が、タスク2の2項より前にある）。内容・形には影響しない。
+  * `42-014`：5章の項目は要らない（上のとおり）。
 * **推測・所見**:
-  * （なければ「特になし」）
+  * 表の `42-014` の `相違` の印は、元の資料989行の文に書かれた個別の事項（`computeRotationCenter` を呼ぶ、`Phase 10-03` の経緯など）に対するもので、表を作った時点の状況に基づくものと思われる。今の実コードとは食い違わない。
 
 ## 5. 開発資料との相違
 * `PROJECT_ARCHITECTURE.md` および『参照する責務』の記述と、実コードに相違があった場合のみ記載する。判定が `相違` の番号（ソースのコメントと実コードの食い違い）もここに挙げる。
 * 形式: **（対象）**： （資料の記述） → （実コードの実態）。先頭に見つけたタスクを `（タスクn）` で付ける。
 * 相違が見つからなかった場合は「相違なし」と記載すること（未確認と区別するため）。タスク37で確認する。
-* （タスク実行時に記入）
+* （タスク37の確認）下の13項目は、すべて形が `**（対象）**： （記述） → （実コードの実態）` で、`（タスクn）` が付き、6章の直しの一覧に対応する項目がある。表で `相違` の印がある `42-014` は、実コードと合っているので5章に項目は要らない（4章のタスク37の欄）。
 * （タスク1）**（PROJECT_ARCHITECTURE.md 1章 構成図 `shapes/` の行（25行目）、番号 `12-008`）**： 「図形クラスだけが使う共通の関数（ShapeGeometry・ShapeDataValidation）」 → `ShapeGeometry` は図形クラス以外も実行時に import する。`js/shapes/PathVertexRules.js:17`（`cubicBezierPoint`。図形をまたぐ規則）、`js/core/RotationRules.js:8`（`applyAffineTransformToPoint`。52行目の例外として別に書かれている）。`ShapeDataValidation` は図形クラスだけが import している（`grep "^import.*ShapeDataValidation" js`）。直し案：「図形クラスなどが使う共通の関数」のように「だけ」を外す。
 * （タスク3）**（`js/core/GroupTreeRules.js` `itemIdOf` の JSDoc（:11））**： 「アイテムのid（図形は shape.id、フォルダは id）を返す。種類で分ける唯一の箇所。」（`57-005`・`A1-1037` の書いた先） → 種類（`kind`）で id を分ける式がほかにもある：`js/core/VectorModel.js:1017`（`replaceAllShapes` 内の `item.kind === ITEM_KIND.GROUP ? item.id : item.shape.id`。同ファイル `:11` で `itemIdOf` を import しているのに使っていない）、`js/core/ItemAttributeRules.js:141`（`applyItemRename` 内。`:127` に「図形の id で探す処理はここに置く」と自前の理由が書かれている）、`js/core/GroupSelectionRules.js:72〜77`（`collectShapeIdsByGroup` 内で `kind` で分けて `item.id`・`item.shape.id` を使う）。直し方の案：「唯一の箇所」を「種類で分けて id を返す関数」などの文にするか、上の3か所の分岐を `itemIdOf` に置き換える（後者はソースの処理の変更なので Interrupt の範囲外）
 * （タスク2）**`PROJECT_ARCHITECTURE.md` 25行（1章の構成図 `shapes/` の行）**： 「図形クラスだけが使う共通の関数（ShapeGeometry・ShapeDataValidation）」 → `js/core/RotationRules.js:8` が `shapes/ShapeGeometry` の `applyAffineTransformToPoint` を静的 import している（資料の52行目も「例外は core/RotationRules（shapes/ShapeGeometry の applyAffineTransformToPoint のみ）」と書き、25行目と食い違う）。ほかに型参照でも `js/core/ScaleHandleRules.js:324`・`js/core/RotationRules.js:217`・`:242`・`js/edit/TransformInputRules.js:137`・`:170`・`:184` が `ShapeGeometry` を指す。直し案：「図形クラスが使う共通の関数（`ShapeGeometry` は `core/RotationRules` も使う）」のようにするか、「だけ」を落とす。（`A1-1070`）
