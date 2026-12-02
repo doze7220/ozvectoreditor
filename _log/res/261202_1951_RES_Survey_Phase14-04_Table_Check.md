@@ -565,7 +565,7 @@ if __name__ == '__main__':
   * **調査内容**:
     * 共通の手順に従い、一覧の34個をすべて判定する。
 
-* [ ] タスク26: 要件1・2 照合（`js/wiring/`）
+* [x] タスク26: 要件1・2 照合（`js/wiring/`）
   * **対象ファイル**:
     * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task26_ids.md` :（番号の一覧。56個：要件1 51・要件2 5）
     * `./js/wiring/DisplayWiring.js`（7）・`./js/wiring/ItemListRowDrag.js`（6）・`./js/wiring/ItemListWiring.js`（19）・`./js/wiring/MenuBarWiring.js`（9）・`./js/wiring/SidePanelWiring.js`（8）・`./js/wiring/ToolIconWiring.js`（7） :（監査。開くファイルの大きさの合計（`wc -c`）：86,863 バイト）
@@ -2200,13 +2200,81 @@ if __name__ == '__main__':
 
 ### タスク26: 要件1・2 照合（`js/wiring/`）
 * **調査内容**:
-  * （タスク実行時に記入）
+  * 番号の一覧 `task26_ids.md` の56個（要件1 51・要件2 5）を、`js/wiring/` の6ファイル（`DisplayWiring.js`・`ItemListRowDrag.js`・`ItemListWiring.js`・`MenuBarWiring.js`・`SidePanelWiring.js`・`ToolIconWiring.js`）を全文開いて判定した。
+  * 記録が「書かなかった」の行は、理由に挙げた場所（`ItemListRowDrag.js` `cancel`、`ItemListWiring.js` の `constructor`・`#resolveCompoundButtonState`・クラスの JSDoc、`MenuBarWiring.js` の JSDoc、`js/core/KeyboardShortcuts.js` の `isCancelableDrag`、`js/palette/ItemListPanel.js` の `cancelNameEdit`）を開いて確かめた。
+  * 書いた先に無かった `A3-4700`（Space）・`36-021`・`A2-637`・`01-071`・`A3-4598` は、次の式で `js/` 配下を `grep` した（件数）：`Space|スペース`（`js/wiring/` 0件。`InputTracker.js` は 36件だがいずれもスペースパンの記述で、一覧の行のドラッグ中の記述は無い）／`カーソルの形|カーソル形状|Spaceはカーソル|スペース.*カーソル`（30件。行のドラッグ中のSpaceに触れるものは0件）／`行のドラッグ|一覧のドラッグ|rowDrag|isRowDrag`（`wiring/` 以外で `InputTracker.js:290`・`:692`、`KeyboardShortcuts.js` ほか。Space との関係を述べるものは0件）／`判定を持たない`（`wiring/` では `MenuBarWiring.js:42`・`SidePanelWiring.js:4` のみ。`ItemListWiring.js` には0件）／`edit/.{0,20}(DOMを知らない|DOMに触れない)|DOMを知らない`（4件。いずれも `wiring/` の置き場所の理由ではない）／`checkFormat`（`js/io`・`js/core` で6件。`ToolIconWiring.js` には0件）／`打った(名前|値|数値).{0,12}失わ|失わないため`（4件。位置の欄は `main.js:744`、名前は `ItemListWiring.js:90`・`:134`）／`アイコンはボタンの中身|tool-select|tool-vertex`（`index.html` 側の確認）。
+  * `wiring/` どうしの import は `grep "from '\./|from '\.\./wiring" js/wiring` で1件（`ItemListWiring.js:34` の `ItemListRowDrag`）。`MenuBarWiring` の import 元は `grep MenuBarWiring` で `js/main.js:66` のみ（`A1-1188`・`A1-1255` の確認）。
+  * `A1-1255` は表で `相違` の印の行。一覧の末尾に5章の記載は無い（「5章に記載なし」）ため、実コードと直接照らした。
 * **事実（実コードの記述）**:
-  * （判定：番号ごとに1行）
+  * `01-082` → OK（`js/wiring/DisplayWiring.js` `#syncViewToggleGroup` L160「3つのボタンの押し込みの初期状態は`index.html`に書かず、この同期が付ける（既定値を二重に書かないため）」）
+  * `01-089` → OK（`DisplayWiring.js` `#syncUnitSnapGroup` L171「押し込みの初期状態と単位のボタンの文字・`title`は`index.html`に書かず、この同期が付ける（既定値を二重に書かないため）」）
+  * `02-780` → OK（`DisplayWiring.js` `syncAll` L101-102「…`index.html`に書かない（既定値を二重に書かないため。🧲の文字と`title`は`index.html`にある）。この1回が初期表示を決める」）
+  * `25-010` → OK（`DisplayWiring.js` `#fitViewToShapes` L196-197「左のツールバー・右のパネルの列を除いた所で、`?dev`の確認用ウィンドウに隠れる部分は考慮しない。ウィンドウの大きさの変化には追従せず、押した時点のキャンバス要素の大きさで求める」）
+  * `A3-2159` → OK（`DisplayWiring.js` `#syncFloatWindowVisibility` L182「隠している間もツールのショートカットは働く（キーの割り当ては表示の状態を見ない）」）
+  * `A3-2171` → OK（`DisplayWiring.js` `#fitViewToShapes` L198「操作モード・選択集合・図形一式・履歴には触れない（変えるのはビュー変換だけ）」）
+  * `A3-2593` → OK（`DisplayWiring.js` `#syncCursorReadout` L129「ドラッグ中・吸い付いているときは、表示（カーソル位置を丸めた値）と実際の点（…）が一致しないことがある」）
+  * `56-014` → OK（書かない理由が成り立つ）（`js/wiring/ItemListRowDrag.js` `cancel` L106「ドラッグを取りやめる（始まる前の押下中を含む）」。`Esc` の受理の範囲は `js/core/KeyboardShortcuts.js` `ShortcutActions.isCancelableDrag` L44「拡大縮小・回転のドラッグ、または一覧の行のドラッグの最中か（閾値以前を含む）」・`findCancelableDragBinding` L254-255）
+  * `A3-4697` → OK（`ItemListRowDrag.js` `cancel` L107「選ばれていない行をドラッグして取りやめたとき、並びは変わらないが、選択・頂点の選択（`V`・`A`）では始まった時点でその行を選んでいるため、選択はその行になったまま」）
+  * `56-025` → OK（`ItemListRowDrag.js` クラスの JSDoc L20「`ItemListWiring`に書くと橋渡しだけという役割を超えるため、`wiring/`の中でも行のドラッグだけをこのクラスに分けている」。今のファイル分けの理由を述べる文で、前の形との比較は無い）
+  * `A3-4666` → OK（`ItemListRowDrag.js` `press` L86「フォルダの行の三角の上から押して動かしても行のドラッグになる。…動かさずに離せばclickが届いて開閉する」）
+  * `A3-5079` → OK（書かない理由が成り立つ）（`A3-4666` と同じ事実が `ItemListRowDrag.js` `press` L86 にある）
+  * `A3-4700` → 不足（書かれていない部分：「ドラッグ中の`Space`はカーソルの形だけが変わる」。`ItemListRowDrag.js` クラスの JSDoc L21 は「キャンバス側のホバーと引いている途中の線の先の追従は止めない」までで、Space の記述は `wiring/` に0件。`InputTracker.js` にも行のドラッグ中の Space の記述は無い（`InputTracker.js:290`・`:692` は行のドラッグを知らないことと中断の照会のみ）。記録は「確かめきれず書かなかった」。RES の「すでに分かっている直しの候補」の1にも挙がっている番号）
+  * `36-021` → 不足（書かれていない部分：`main.js` が判定を持たないため置けないこと。記録の指す `js/wiring/ItemListWiring.js` 先頭 L4「購読の登録・DOMの取得・規則の結果の受け渡しを持つため、`core/`・`palette/`・`edit/`のどれにも置けず、配線だけを持つ`wiring/`に置く」は、`core/` が状態もDOMも持たない・`palette/` が import を持たない・`edit/` がDOMを知らない、の各理由も、`main.js` に置けない理由も書いていない。`MenuBarWiring.js` L41-43・`SidePanelWiring.js` L4 には `core/`・`palette/`・`main.js` の理由があるが `edit/` の理由は `wiring/` のどこにも無い）
+  * `49-033` → OK（`ItemListWiring.js` クラスの JSDoc L42「起点は履歴・作業データ・書き出し・`VectorModel`に入れず、キャンバスの切り替え（`openCanvasId`の変化）で忘れる」）
+  * `53-069` → OK（書かない理由が成り立つ）（同じ事実が `ItemListWiring.js` クラスの JSDoc L42 にある）
+  * `A2-1072` → OK（書かない理由が成り立つ）（`ItemListWiring.js` クラスの JSDoc L41-42「`Shift`＋クリックの起点…は履歴・作業データ・書き出し・`VectorModel`に入れず」）
+  * `A1-921` → OK（`ItemListWiring.js` クラスの JSDoc L43「一覧での選択の変化は履歴に記録せず、一覧のスクロール位置は保存しない」）
+  * `A1-923` → OK（`ItemListWiring.js` クラスの JSDoc L44「一覧の空いている所（行の無い所）のクリックでは選択も描き込む先も変えない（変えるのは行のクリックだけ）」）
+  * `A3-4632` → OK（`ItemListWiring.js` クラスの JSDoc L45「一覧専用の通知の経路は持たない」）
+  * `53-093` → OK（`ItemListWiring.js` 先頭 L4「置き場所：購読の登録・DOMの取得・規則の結果の受け渡しを持つため、`core/`・`palette/`・`edit/`のどれにも置けず、配線だけを持つ`wiring/`に置く」。表の移し先（先頭）どおり。記録は「クラスの JSDoc」としているが、実際は L4 にある）
+  * `53-098` → OK（`ItemListWiring.js` `constructor` L90「名前の確定（`onNameCommit`）は`isDragging()`もロック中も見ず、`itemRenameEditor.rename`を直接呼ぶ（打った名前を失わないため。欄の`blur`で確定する）」・L134）
+  * `A3-4598` → 不足（書かれていない部分：「位置の欄と同じ判断」。`ItemListWiring.js` `constructor` L90 は blur で確定・`isDragging()`もロック中も見ない・打った名前を失わないため、までは書いている。位置の欄の同じ判断は `js/main.js:744` にあり、そことの対応は `wiring/` に無い。記録は「書かなかった」。厳しめに不足とした）
+  * `A3-4547` → OK（`ItemListWiring.js` `constructor` L89「`resize`は`devicePixelRatio`の変化も拾う（倍率が変わるとサムネイルの鍵が変わり、見えている行を描き直す。鍵は`ThumbnailRules`）」）
+  * `A3-4585` → OK（`ItemListWiring.js` `constructor` L91「パネルをたたむのは見出しを押す操作で、カーソルが一覧から出た時点で一覧の`mouseleave`により消える」）
+  * `53-049` → OK（`ItemListWiring.js` `#handleRowHover` L491「ドラッグ中は`isDragging() || rowDrag.isMoving()`で、押しただけ（閾値以前）の行のドラッグではホバーを消さない」）
+  * `53-108` → OK（`ItemListWiring.js` `#handleRowHover` L492「`queryExists`は`getShapes()`（ロック・隠れた図形を含む全部）で引くため、ロックされた図形の行でもホバーは出る（キャンバスの上では強調されない。…）。隠れている図形は描かれないため強調は見えない」）
+  * `53-053` → OK（`ItemListWiring.js` `#resolveCompoundButtonState` L418-419「見た目なのでドラッグ中・ロック中は含めない。含めると、行のドラッグの終わりにはボタンが描き直されない…ため、見た目が古くなる」）
+  * `53-056` → OK（書かない理由が成り立つ）（同じ事実が `ItemListWiring.js` `#resolveCompoundButtonState` L418-419 にある）
+  * `53-064` → OK（`ItemListWiring.js` `isCompoundToggleAvailable` L451「メニューの「複合パス」の押せる/押せないにこの受理の式が使われるため、読み込み中・キャンバスの切り替え中は押せない見た目になる（ボタンの見た目`#resolveCompoundButtonState`にはロック中・ドラッグ中を含めない）」）
+  * `A3-1045` → OK（書かない理由が成り立つ）（`ItemListWiring.js` `constructor` L90「打った名前を失わないため。欄の`blur`で確定する」）
+  * `13-611` → OK（書かない理由が成り立つ）（`ItemListWiring.js` L182「キャンバスを切り替えてもidが同じ図形があり得るため、編集中の名前は捨てる」＋ `js/palette/ItemListPanel.js` `cancelNameEdit` L619「編集中の名前の欄を、確定せずに捨てる」。呼び出しは `ItemListWiring.js:183` の1か所だけ）
+  * `75-028` → OK（`js/wiring/MenuBarWiring.js` クラスの JSDoc ■状態 L51-52「作業データ・`VectorModel`・`HistoryManager`・`DisplayState`・ブラウザの保存先に入れず」）
+  * `A3-6106` → OK（相手 `75-028` の書いた先 `MenuBarWiring.js` ■状態 L51-52「持つのは開いているメニューのid（閉じていれば`null`）だけ。保存しない。作業データ・`VectorModel`・`HistoryManager`・`DisplayState`・ブラウザの保存先に入れず」。消した行の要旨の事実はすべて含まれる）
+  * `75-009` → OK（`MenuBarWiring.js` `constructor` L98-99「（ほかの項目は開いている間に変わらない前提：Esc以外のキーと覆いで編集が止まるため）」。開いている間に描き直すのはファイルの項目、も L98 にある）
+  * `75-019` → OK（`MenuBarWiring.js` ■知らないこと L45-48「…項目を押したときの処理の中身（注入の関数）・キーの対応表（`KeyboardShortcuts`）・図形・履歴の中身」）
+  * `75-020` → 不足（書かれていない部分：「`wiring/DisplayWiring`・`wiring/SidePanelWiring` と同じく」の指名。`MenuBarWiring.js` ■置き場所 L41-43 は購読・DOMの取得・規則の結果の受け渡しと開閉の状態の保持を持つため `core/` にも `palette/`（importを持たない）にも置けず、`main.js` は判定を持たないので置かず、配線だけを持つ `wiring/` に置く、までを書いている。記録が「他ファイルとの比較は書かず」としたもの。厳しめに不足とした）
+  * `A1-1188` → OK（`MenuBarWiring.js` 先頭 L4「ほかの`wiring/`はimportせず、そのインスタンスも受けない（`main.js`だけが使う）」。import は `palette/`・`core/`・`edit/ShapeOrderRules` のみ、`main.js:66` が唯一の import 元であることをコードで確認）
+  * `A1-1255` → OK（相違の印の行。相手 `A1-1188` の書いた先 `MenuBarWiring.js` 先頭 L4「ほかの`wiring/`はimportせず、そのインスタンスも受けない」。消した行の要旨は全部含まれる。実コードも `MenuBarWiring.js` の import に `wiring/` は無く、`options` の型（L19-34）にも `wiring/` のインスタンスは無い）
+  * `A3-015` → OK（`MenuBarWiring.js` ■項目の状態 L55-57「項目の押せる/押せない（結合の`PathJoiner.canJoin()`を含む）・✓は購読で同期しない。各部品の照会は、メニューを開くとき・項目を押したとき・開いている間の`canvasFileOperations.onChange`で集めて…」）
+  * `A3-2025` → OK（書かない理由が成り立つ）（同じ事実が `MenuBarWiring.js` ■項目の状態 L55-57 にある。「購読で同期しない。照会は集めるとき」と読める）
+  * `02-806` → OK（`js/wiring/SidePanelWiring.js` クラスの JSDoc L39「`Tab`での隠す/出すでは`relayout()`を呼ばない（`index.html`のCSSが`visibility: hidden`にするため、高さ・折りたたみ・スクロール位置はそのまま残る）」）
+  * `72-013` → OK（`SidePanelWiring.js` `#handleSplitterPress` L173「`event.preventDefault()`を呼ぶのは、文字の選択とフォーカスの移動を起こさないため」）
+  * `A3-6060` → OK（相手 `72-013` の書いた先 `SidePanelWiring.js` `#handleSplitterPress` L173 に、消した行の要旨（境目の `mousedown` で `preventDefault()` を呼ぶ理由＝文字の選択・フォーカスの移動を起こさない）がすべてある）
+  * `72-031` → 不足（書かれていない部分：「`wiring/DisplayWiring`・`wiring/ItemListWiring` と同じく」の指名。`SidePanelWiring.js` 先頭 L4 は購読・DOMの取得・規則の結果の受け渡しと一時的な状態の保持を持つため `core/` にも `palette/`（importを持たない）にも置けず、`main.js` は判定を持たないので、配線だけを持つ `wiring/` に置く、までを書いている。記録は「クラスの JSDoc」とするが、実際は先頭 L4。厳しめに不足とした）
+  * `72-033` → OK（`SidePanelWiring.js` `constructor` L68-69「覚えている高さの初期値は、`main.js`での生成時（`canvasLibrary.start()`の前）のCSSだけの高さ。このとき知らせの欄は出ていない（`index.html`で`hidden`）。起動の後に知らせが出た場合は、パネルの高さは保ったまま一覧の部分が縮む」）
+  * `72-035` → OK（`SidePanelWiring.js` `#handleSplitterPress` L174「境目のドラッグ中にキャンバスの上でほかのボタン（中ボタン等）を押したときの取り合いは止めない（通常の操作では起こりにくい）」）
+  * `A1-950` → OK（保留の行。相手 `A3-6085` の書いた先 `SidePanelWiring.js` クラスの JSDoc L41-42「行わないこと：パネルのドラッグでの移動・つなぎ替え、列の幅の変更（…）、利用者の操作としてのパネルの追加」に、消した行の要旨（パネルのドラッグでの移動・つなぎ替え、列の幅の変更は無い）が含まれる）
+  * `A3-6085` → OK（保留の行。`SidePanelWiring.js` クラスの JSDoc L41-42「行わないこと：パネルのドラッグでの移動・つなぎ替え、列の幅の変更（幅は`index.html`の`--item-list-width`の固定値）、利用者の操作としてのパネルの追加（見出し・境目のイベントの入口は、見出しの`click`と境目の`mousedown`だけ）」）
+  * `02-053` → OK（`js/wiring/ToolIconWiring.js` `drawToolIcons` L43「起動時に1回だけ呼ぶ（購読の登録は無い）」）
+  * `39-015` → OK（`ToolIconWiring.js` `drawToolIcons` L47-48「スポイト・キャンバス移動・図形のボタンは文字のアイコンのままで、差し替えない。`devicePixelRatio`の変化・ウィンドウの移動では描き直さない（別解像度のディスプレイへ移すとアイコンだけがぼやけたままになり、再読み込みで直る）」）
+  * `01-071` → 不足（消した行の要旨「アイコンの定義をスプライトJSの1か所にするため」のうち、書かれていない部分：「1か所にする」という限定とその理由。相手 `39-016` の書いた先 `ToolIconWiring.js` `drawToolIcons` L44 は「中身が空で、ここが`<canvas>`を入れる（`index.html`の「アイコンはボタンの中身の1か所だけに書く」の例外。絵の定義はスプライトJS）」。「1か所」は `index.html` の規則の引用で、スプライトJSの1か所という書き方は無い。厳しめに不足とした）
+  * `39-016` → OK（`ToolIconWiring.js` `drawToolIcons` L44。引用の文言は `index.html:5` の実際の文言「ボタンのアイコンは、…ボタンの中身の1か所だけに書く」と一致する）
+  * `A1-853` → OK（`ToolIconWiring.js` `drawToolIcons` L47-48「スポイト・キャンバス移動・図形のボタンは文字のアイコンのままで、差し替えない。`devicePixelRatio`の変化・ウィンドウの移動では描き直さない」）
+  * `A2-637` → 不足（書かれていない部分：「`checkFormat`が版2を受理する」こと。`ToolIconWiring.js` `drawToolIcons` L49「スプライトJSのうち`bounds`と`draw`だけを使い、`formatVersion`などは見ない（同じ形のスプライトJSなら差し替えられる）」は、差し替えられる理由の後半（`bounds`と`draw`だけを使う）までを書いている。`ToolIconWiring.js` は `checkFormat` を通さない（0件）ため、この文は資料側の事実で、`js/io/SpriteSerializer.js:20` は「版1〜5を受理する」と書く。表の移し先は先頭だが、書かれているのは `drawToolIcons` の JSDoc。厳しめに不足とした）
+  * `A3-2722` → OK（`ToolIconWiring.js` `drawToolIcons` L46「絵は黒い矢印＝選択、白い矢印＝頂点の選択（Photoshopと同じ色の約束。…選択は塗り`#000000`、…頂点の選択は塗り`#ffffff`・線`#000000`）」。`asset/sprite/select-arrow.js:52` の `fillColor` は `#000000`、`vertex-arrow.js:50-52` は `strokeColor` が `#000000`・`fillColor` が `#ffffff`）
 * **推測・所見**:
-  * （なければ「特になし」）
+  * `A3-4700` は、行のドラッグ中の Space がカーソルの形だけを変えることは、コード側の `InputTracker`（スペースパンの状態）に属する事実で、`ItemListRowDrag.js` L77-81 の capture の `mousedown` の抑止はその別の話。コメントの置き場は `InputTracker.js` のクラスの JSDoc か `ItemListRowDrag` のどちらかになる（事実の確認は発注者側）。
+  * `36-021`・`75-020`・`72-031` の三者は同じ形（置き場所の理由）の文で、書き方が揃っていない（`ItemListWiring.js` は `main.js` の理由が無く、`SidePanelWiring.js`・`MenuBarWiring.js` にはある）。
 * **判定ごとの件数**:
-  * （タスク実行時に記入）
+  * `OK`：41
+  * `OK（場所違い）`：0
+  * `OK（書かない理由が成り立つ）`：8（`56-014`・`A3-5079`・`53-069`・`A2-1072`・`53-056`・`A3-1045`・`13-611`・`A3-2025`）
+  * `不足`：7（`A3-4700`・`36-021`・`A3-4598`・`75-020`・`72-031`・`01-071`・`A2-637`）
+  * `欠落`：0
+  * `経緯`：0
+  * `相違`：0
+  * `記録なし・…`：0
+  * 合計：56（一覧の番号の数と一致）
 
 ### タスク27: 要件1 照合（`js/main.js`）
 * **調査内容**:
@@ -2425,6 +2493,12 @@ if __name__ == '__main__':
 * （タスク25）`12-050`：要旨「共通モジュールの式を変えると複数の図形の当たり判定・検証が同時に変わるため、変えるときは `test/shapes/` の全テストを確かめる」は1つの事実。`ShapeGeometry.js:4` には「当たり判定・範囲選択・描画」と「全テスト」までで「検証」が無い。「検証」の側は `ShapeDataValidation.js:57-58` にあるが、事実が2か所に分かれているだけで同じ事実が別の場所に書かれているわけではないので、場所違いには当たらず、厳しめに不足とした。直しの候補は `ShapeGeometry.js:4` に「検証」を足すこと。
 * （タスク25）参考：`js/shapes/VertexSnapRules.js:102` の `isVertexSnapDrawEndShapeType` の JSDoc に「（発注者の決定 2026-11-27）」という出所の参照が残る（このタスクの番号ではない。要件4の経緯・参照の検索の側で拾う候補）。
 * （タスク29）`16-143` は、「比率の式」の語が書いた先に無いだけで、厳しめに不足とした（原因の説明が要旨の事実の一部のため）。
+* （タスク26）`A3-4598` は、記録が「位置の欄と同じ判断は書かなかった」としたもの。同じ判断の記述が `js/main.js:744` にあるが、`ItemListWiring.js` から指す書き方が無いため、厳しめに不足とした。
+* （タスク26）`75-020`・`72-031` は、「`wiring/DisplayWiring` などと同じく」の指名が書いた先に無いだけで、置き場所の理由の本体は書かれている。記録は「他ファイルとの比較は書かず今の理由だけ」としている。要旨の名前の一部が無いので厳しめに不足とした（直す・直さないは固定タスクで決める）。
+* （タスク26）`01-071`・`A2-637` も同様に、要旨の「スプライトJSの1か所」「`checkFormat`が版2を受理する」の限定・名前が書いた先に無いため厳しめに不足とした。`A2-637` は、`ToolIconWiring` は `checkFormat` を通さないので、この文を `ToolIconWiring.js` に書くと実コードと食い違う書き方になりうる（記録の判断どおり）。直すなら書く先の検討が要る。
+* （タスク26）`53-093`・`72-031` は、記録の「クラスの JSDoc」ではなく、ファイル先頭（`ItemListWiring.js:4`・`SidePanelWiring.js:4`）に置き場所の理由がある。表の移し先（先頭）には合っているので判定には影響しない。
+* （タスク26）`56-025` の「分けている」・`A3-4666` ほかに、経緯の言い方（切り出し・従来など）は無かった。`js/wiring/` の6ファイルを全文開いたが `経緯` の語は見つからなかった。
+* （タスク26）`PROJECT_ARCHITECTURE.md` は今112行で、一覧の「ほかの場所」の欄の行番号（`:385`・`:1110` など）は今の資料と対応しない。要件1・2では照合に使っていない。ただし資料 L50 の「`wiring/` 内の import は `ItemListWiring → ItemListRowDrag` の1件だけ」は実コードと一致した。
 
 ### 集計
 * （タスク36で記入。判定ごとの件数を、全体と表の行き先の種類ごとに表で。要件3・4で見つかった箇所の数も）
