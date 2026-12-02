@@ -38,6 +38,8 @@ import { FileContentReader } from '../io/FileContentReader.js';
  * ファイルの読み書きは`DocumentFileIO`、キャンバスの登録と切り替えは`CanvasLibrary`、図形の追加は`ShapeInserter`に任せ、
  * 本クラスはそれらの呼び出し順と通知の状態だけを持つ。
  *
+ * 出力はスプライトのJSの出力（出力（JS））だけで、作業データファイル（`.ozve.json`）の出力は持たない（開く（ファイル）・インポートでは作業データファイルも読める）。
+ *
  * ■ 操作と受理条件（パレットの`disabled`を一次、本クラスの判定を二次とする。不受理なら通知を含め何も変えず`false`）
  *   - 出力（JS）：操作の開始時点（`#isProcessing`を真にする前）の`getState()`（合成後）の`loading`・`busy`が偽（`'unavailable'`でも受理）。
  *   - インポート：同上。
@@ -188,6 +190,7 @@ export class CanvasFileOperations {
      * （同期。例外は投げない。ただしリスナー（表示同期）の例外を除く）。
      * 受理条件を満たさなければ何も変えず`false`。受理時にファイル操作の通知を消す。
      * JSのテキストを組み立ててからダウンロードする。失敗時は通知`spriteExportFailed`。
+     * 出力の形はスプライトのJS1つだけで、形式を選ぶ小窓は出さない。複数キャンバスの一括出力、PNG・SVGなどほかの形式の出力は持たない。
      * @returns {boolean} JSをダウンロードしたか
      */
     exportSprite() {
@@ -248,6 +251,8 @@ export class CanvasFileOperations {
 
     /**
      * ファイルの図形を開いているキャンバスへ追加する（ファイル内の座標のまま）。rejectしない（リスナーの例外を除く）。
+     * `insertDocument`は引数なしの`(…, 0, 0)`で呼び、`place`・`asUnits`は使わない。そのためインポートの後の選択は図形だけで、
+     * フォルダだけのファイルは何も入らない（通知`noShapes`）。
      * @param {File} file インポートするファイル（不透明に扱い、`fileIO`へ渡すのみ）
      * @returns {Promise<boolean>} 図形を追加したか
      */

@@ -134,7 +134,7 @@
         *   直す経緯（要件3）：`ShapeInserter.js` の計画時点 29 行（「インポート（Phase 03-05）」）。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク2: キャンバス一覧・ファイル操作（`CanvasLibrary`・`CanvasFileOperations`）（19行）
+*   [x] タスク2: キャンバス一覧・ファイル操作（`CanvasLibrary`・`CanvasFileOperations`）（19行）
     *   **対象ファイル** :
         *   `./js/edit/CanvasLibrary.js` :（更新・コメントのみ。`CanvasLibraryState` の typedef、`CanvasLibrary` のクラス・`start`・`createCanvasFromShapes` の JSDoc）
         *   `./js/edit/CanvasFileOperations.js` :（更新・コメントのみ。`CanvasFileOperations` のクラス・`exportSprite`・`importFile` の JSDoc）
@@ -286,7 +286,29 @@
 
 ### タスク2: キャンバス一覧・ファイル操作（`CanvasLibrary`・`CanvasFileOperations`）
 *   **作業内容** :
-    *   (未記入)
+    *   (a) 19行すべてについて元の資料の該当行を読み、`main.js`（`#canvas-loading-cover` の同期・`onImport` の `loading` 判定・`prepareSwitch`＝`applyMode(SELECT)`・`model.onCollapsedChange` → `requestSave()`）、`VectorModel`（初期状態の `#items`・`#selectedIds`、`replaceAllShapes` が選択集合を空にし `onCollapsedChange` を通知しないこと）、`InputTracker.setMode`（作成途中の図形の破棄・選択解除）、`ItemAttributeRules.resolveItems`（フォルダの `collapsed: true` を残す）、`ShapeInserter.insertDocument`（`place`・`asUnits`）、`DocumentFileIO`（作業データの出力メソッドが無いこと）で事実を確かめて書いた。`A3-588` は計画時点 76 行に折りたたみの記述があったが「履歴に記録しない」が無かったため足した。
+    *   (b) 差分は `js/edit/CanvasLibrary.js`・`js/edit/CanvasFileOperations.js` のコメントだけ。確認コマンドの出力は空。空行の `+`・`-` の行は無い。行末コメントの書き換えは無い。`git diff --name-only` は上の2ファイルのみ（RES は作業ツリー上の別更新）。`node --test` は 4457 件すべて合格。
+    *   (d) 触れた JSDoc の `@param`・`@returns` は変えていない（欠けは無い）。
+    *   `` `14-1072` → `js/edit/CanvasLibrary.js` `CanvasLibrary`（「■ 1クラスにまとめている理由」を足した） ``
+    *   `` `14-1075` → 書かなかった（理由：`14-1077` と同じ事実。見出しの行で中身は `14-1077`。`14-1077` に書いた（`js/edit/CanvasLibrary.js` `start`）） ``
+    *   `` `14-1077` → `js/edit/CanvasLibrary.js` `start`（全記録を `getAllRecords` で一度読み出すことだけを書き、「起動時間を確認する」は書かなかった） ``
+    *   `` `A2-1008` → `js/edit/CanvasLibrary.js` `CanvasLibrary` ``
+    *   `` `A3-025` → `js/edit/CanvasLibrary.js` `CanvasLibrary`（「■ 起動時の復元」の読み込み完了前の操作の扱い） ``
+    *   `` `A3-028` → `js/edit/CanvasLibrary.js` `CanvasLibrary`（同じ段落に「図形一式を変える操作を新しく足すときは読み込み中の扱いを決める」と書いた） ``
+    *   `` `A3-029` → `js/edit/CanvasLibrary.js` `CanvasLibrary`（同じ段落。タスク3の `A3-1629` はこの記述を重ねず1文で触れる） ``
+    *   `` `A3-030` → `js/edit/CanvasLibrary.js` `CanvasLibrary`（同じ段落） ``
+    *   `` `A3-588` → `js/edit/CanvasLibrary.js` `CanvasLibrary`（「■ 自動保存」の `requestSave()` の行に「折りたたみは履歴に記録しないため」を足した。`js/core/HistoryManager.js` の分は前のサブフェイズ） ``
+    *   `` `A3-1021` → `js/edit/CanvasLibrary.js` `CanvasLibrary`（「■ 保存に失敗した変更の保持」に確認の小窓を持たないことを足した） ``
+    *   `` `A3-1026` → `js/edit/CanvasLibrary.js` `createCanvasFromShapes` ``
+    *   `` `A3-1031` → `js/edit/CanvasLibrary.js` `CanvasLibrary`（切り替え処理の手順1） ``
+    *   `` `A3-1042` → `js/edit/CanvasLibrary.js` `CanvasLibraryState`（`openCanvasId`。`#deleteOpenCanvas` で、削除成功後は `#summaries` から除かれ `#openCanvasId` が旧 id のまま `#enterCanvas` まで残ることを確かめた） ``
+    *   `` `A3-1084` → `js/edit/CanvasLibrary.js` `createCanvasFromShapes` ``
+    *   `` `14-1079` → `js/edit/CanvasFileOperations.js` `CanvasFileOperations`（作業データファイルの出力を持たないことをクラスの JSDoc に書いた） ``
+    *   `` `A1-908` → 書かなかった（理由：`14-1079` と同じ事実。`14-1079` に書いた（`js/edit/CanvasFileOperations.js` `CanvasFileOperations`）） ``
+    *   `` `14-1088` → `js/edit/CanvasFileOperations.js` `importFile` ``
+    *   `` `A1-817` → `js/edit/CanvasFileOperations.js` `exportSprite` ``
+    *   `` `A3-1069` → `js/edit/CanvasFileOperations.js` `exportSprite` ``
+    *   メモ：`A3-029` の「オプションバーは読み込み中も操作できる」は、`main.js` に読み込み中にオプションバーを止める処理が無いことで確かめた（`ShapeStyleEditor` の選択集合が空のときの分岐はタスク3で確かめる）。「`?dev` の復元は受理しない」は `main.js` の `onImport` の判定で確かめて書いた。
 
 ### タスク3: スタイル（`ShapeStyleEditor`・`StylePanelRules`・`StyleEyedropper`）
 *   **作業内容** :
