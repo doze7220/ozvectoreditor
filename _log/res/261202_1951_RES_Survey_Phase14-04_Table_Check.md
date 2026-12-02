@@ -551,7 +551,7 @@ if __name__ == '__main__':
     * 図形クラスのファイルは、開く前に、一覧の「記録の書いた先」の列の関数・型・フィールドの名前を `grep -n` で引いて行番号の当たりを付け、その周りの JSDoc・コメントだけを `Read` の offset/limit で開く（例：`grep -n "class Ellipse\|isInsideOutline\|#distanceToOutline\|toDrawElement\|hitTest\|setVertex\|createTransformed" js/shapes/Ellipse.js`、`grep -n "class Path\|SMOOTH_SEGMENT_SAMPLE_COUNT\|corners\|fillColor\|toDrawElement" js/shapes/Path.js`）。
     * 共通の手順に従い、一覧の31個をすべて判定する。
 
-* [ ] タスク24: 要件1・2 照合（`js/shapes/` PathJoinRules〜PathSplitRules）
+* [x] タスク24: 要件1・2 照合（`js/shapes/` PathJoinRules〜PathSplitRules）
   * **対象ファイル**:
     * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task24_ids.md` :（番号の一覧。56個：要件1 52・要件2 4）
     * `./js/shapes/PathJoinRules.js`（28）・`./js/shapes/PathSegmentKindRules.js`（10）・`./js/shapes/PathSplitRules.js`（18） :（監査。開くファイルの大きさの合計（`wc -c`）：89,310 バイト。`PathJoinRules.js` は 57KB なので、書いた先の名前を `grep -n` で引いてから開く）
@@ -2088,13 +2088,70 @@ if __name__ == '__main__':
 
 ### タスク24: 要件1・2 照合（`js/shapes/` PathJoinRules〜PathSplitRules）
 * **調査内容**:
-  * （タスク実行時に記入）
+  * 番号の一覧 `task24_ids.md`（56個：要件1 52・要件2 4）の全番号を、記録の書いた先の関数・型のコメントを実際に開いて判定した。開いたファイル：`js/shapes/PathJoinRules.js`（`grep -n` で関数名の行を引いてから、先頭・`isDrawnLineShape`〜`chainSourceOf`・`arcChainSourceOf`・`buildClosedPath`〜`canCloseByMergingEnds`・`planDrawnLineJoin`〜`planEndpointDragJoin` の周りを開いた）・`js/shapes/PathSegmentKindRules.js`（全体）・`js/shapes/PathSplitRules.js`（全体）。
+  * 補助の検索（記録の書いた先に一部しか無かった番号の探し方）：`grep -n "shape\.|shapes\[|\.id\b|\.type\b|内部プロパティ|共有しない|不透明" PathJoinRules.js`（図形から読むものの確認。多数当たり、`12-111`・`12-127`・`12-130` の根拠に使用）／`grep -n "ハンドル|引っ張る点を動か|区間をクリック|引きながら" Path.js`（`A1-877`。5件、`Path.js:149` が関係）／`grep -n "制御点は線の上|線の上に無い|線の上にな|切れる点|分割" Curve.js Line.js PathVertexRules.js`（`A1-935`。`PathVertexRules.js:136` が当たり）／`grep -n "フォルダ.{0,20}残" js/`（`A3-5530`。15件で、`js/core/VectorModel.js:956-961` が関係）／`grep -n "PathJoinRules\.js" js/`（`A3-3230` の「使うのは `EndpointSnapper` だけ」の確認。作り分けを含む作成途中の線の関数を使う `js/edit/` は `EndpointSnapper.js:25` のみで、`PathJoiner.js:5` は `planJoin`・`JOIN_TOLERANCE_SCREEN_PX` だけ）。
+  * 相違の印の行は一覧に無い（「相違」の列はすべて空）。
 * **事実（実コードの記述）**:
-  * （判定：番号ごとに1行）
+  * `12-111` → OK（`PathJoinRules.js:575` `planDrawnLineJoin`：図形から読むのは `type`・公開プロパティ `id`・`toJSON()` の図形データだけで内部プロパティを読まない。先頭ではなく `planDrawnLineJoin` に書いた記録のとおり）
+  * `12-127` → OK（先頭 `PathJoinRules.js:4`「表示倍率・`ViewTransform`・モデル・履歴・DOM・操作モードを知らず」。id が不透明な値であることは `:575`・`:779`・`:47`）
+  * `12-130` → OK（`PathJoinRules.js:365` `assembleOpenPath`：結果の `Path` は頂点・区間を写して持つため元の図形と配列・頂点を共有しない（`buildClosedPath` も同じ）。描き足しも `:365` の対象。`:505`・`:527`・`:548` にも共有しない旨）
+  * `12-151` → OK（`PathJoinRules.js:367` `assembleOpenPath`：除いた B の端点の側の引っ張る点は動かさず、`tolerance` 以内で離れていた場合だけ B の区間の端が動く）
+  * `12-171` → OK（`PathJoinRules.js:577` `planDrawnLineJoin`：作成途中の線の点は `lineEndpointOf` で読まない。結合できる線の端点の読み方ではないため）
+  * `12-191` → OK（`PathJoinRules.js:12` `JOIN_TOLERANCE_SCREEN_PX`：`InputTracker` の `hitTolerance` も同じ5pxだが別の定義で、どちらを変えても他方は変わらない）
+  * `12-193` → OK（`PathJoinRules.js:368` `assembleOpenPath`：規則を変えるときは `test/shapes/PathJoinRules.test.js` の全ケースで確かめる）
+  * `12-194` → OK（`PathJoinRules.js:586-587` `planDrawnLineJoin` の `startSnap`・`endSnap` の `@param`：`undefined` は渡さない前提で未対応。`:763` `planEndpointDragJoin` の `snap`：`undefined` も null として扱う）
+  * `12-197` → OK（`PathJoinRules.js:616-617` `buildLineOrPath`：作り分けの唯一の箇所で、`ShapeFactory` の入口にしない理由も `:617`）
+  * `12-201` → OK（`PathJoinRules.js:637` `drawnSegmentKind`：足す区間の種類は作成途中の線が持つため `InputTracker`・`EndpointSnapper` へツールの種別を渡さない）
+  * `A1-864` → OK（場所違い）（`buildJoinedPath` の `PathJoinRules.js:331` は「まとめた端点の側の引っ張る点の扱いは `assembleOpenPath` に書く」と指すだけ。「動かさない」の事実は `PathJoinRules.js:367` `assembleOpenPath`・`:576`）
+  * `A1-865` → OK（`PathJoinRules.js:442` `canCloseByMergingEnds`：頂点2つの閉じた形（曲線1本と直線1本の半月形・曲線2本のレンズ形を頂点2つで作ること）は作らない）
+  * `A1-933`（要件2。相手 `A1-865`）→ OK（`PathJoinRules.js:442` `canCloseByMergingEnds`：半月形・レンズ形を頂点2つで作ることは作らない、と書かれている。消した行の要旨と同じ）
+  * `A1-874` → OK（`PathJoinRules.js:156` `arcChainSourceOf`：求める点は結合の計算の中だけの値で、弧の頂点の選択（弧は頂点のハンドルを持たない）にも弧の角度の変更にも使わない）
+  * `A2-071` → OK（`PathJoinRules.js:694` `buildFinishedDrawnLine`：点2つで開いたまま終えた線は足す区間の種類によらず `Line`、3つ以上で `Path`。名前が「直線 n」「パス n」になる）
+  * `A2-163` → OK（書かない理由が成り立つ）（理由：`12-151` と同じ事実で `assembleOpenPath` に書いた。`PathJoinRules.js:367` に「除いた B の端点の側の引っ張る点は動かさない（…`tolerance` 以内で離れていた場合だけ、その差の分 B の区間の端が動いて…）」とあり、`A2-163` の要旨と同じ。`buildJoinedPathAt`（`:397-409`）は `assembleOpenPath` を呼ぶだけで重ねていない）
+  * `A3-1171` → OK（`PathJoinRules.js:330` `buildJoinedPath`：両端の端点の組がどちらも重なる2本は、頂点3つで始点と終点が重なる開いたパスになる（もう一方の組はまとめない））
+  * `A3-1174` → 不足（書かれていない部分：Bが今の曲線であること・2章 pathへの参照。`PathJoinRules.js:367` `assembleOpenPath` は「Bの区間が曲がり方を持つ区間で2つの端点が `tolerance` 以内で離れていた場合だけ端の近くの形が変わる。完全に重なっていれば元のまま」まで書くが、「今の曲線」の名指しも、結合後に頂点を動かしたときのふるまいを示す「2章 path」への参照も無い）
+  * `A3-1190`（要件2。相手 `A3-1174`）→ 不足（書かれていない部分：「今の曲線でも同じ」。`PathJoinRules.js:367` `assembleOpenPath` は「曲がり方を持つ区間」としか書かず、今の曲線に当たることは名指ししていない）
+  * `A3-1187` → OK（`PathJoinRules.js:295` `buildClosedPath`：半月形は、弧1本と直線1本を結合（頂点4つで始点と終点が重なる開いたパス）した後にもう一度閉じても得られる（頂点3つの閉じたパス。塗れる））
+  * `A3-1188` → OK（`PathJoinRules.js:578` `planDrawnLineJoin`：途中に点を打たずに同じ弧のもう一方の端で終えると `planCloseOf` が `buildClosedPath(弧, tolerance, 描いた区間の種類)` で弧を閉じる（足す区間はツールの種類。id を保つ）。途中に点を1つ以上打てば `planCloseWithPoints`）
+  * `A3-1227` → OK（`PathJoinRules.js:576` `planDrawnLineJoin`：確定した瞬間につなぎ目の近くの形が少し変わるのは許容し、描いている間に元の線を含めた形を見せる仕組みは設けない。記録のとおり表の移し先の `buildJoinedPath` ではなく `planDrawnLineJoin` に書いてあり、`buildJoinedPath` は `:331` で `assembleOpenPath` を指す）
+  * `A3-1524` → OK（`PathJoinRules.js:759` `planEndpointDragJoin`：弧の自分の端点どうしでも閉じたパスの計画を返すが、弧は頂点のハンドルを持たず `resolveEndpointHandle` が `null` を返すため実際の操作では起きない）
+  * `A3-3202` → OK（`PathJoinRules.js:695` `buildFinishedDrawnLine`：閉じて終えるとき足す区間が曲線の区間なら1周がひとつの連なりで始点のところもなめらかになり、始点へ吸い付いている間の形と閉じた後の形は始点付近で少し変わる）
+  * `A3-3230` → OK（`PathJoinRules.js:617-618` `buildLineOrPath`：使うのは `edit/EndpointSnapper` だけで `PathJoinRules` はすでに import 済み、`ShapeFactory` へ入口を足すと `edit/` から `core/ShapeFactory` への import の例外が増えるか `VectorModel` が点の並びを読む。同じファイルで閉じたパスの頂点数の下限・結合できる線の判定・描き足しの組み立てを共有し二重定義を避ける。`:617` に `ShapeFactory` の入口にしないとも）
+  * `A3-3289`（要件2。相手 `A3-3230`）→ OK（`PathJoinRules.js:616` `buildLineOrPath`「直線とパスの作り分けの唯一の箇所」と `:617-618` の置き場所の理由。消した行の要旨「作り分けの置き場所は `PathJoinRules`」はこの関数が `PathJoinRules` にある事実と合わせて足りる）
+  * `A3-3279` → OK（`PathJoinRules.js:649` `buildDrawnDraft`：作成途中の線は角の点を持たない（`Path` へ `corners` を渡さない）。終えた線が既存の線とつながる・閉じるときの角の点は `chainOf` が決める（端の点はなめらかな点））
+  * `A3-3296` → OK（`PathJoinRules.js:729` `isOnLastDrawnPoint`：許容距離は画面上の px なので、打った点の間隔が狭いまま縮小すると、点を打つつもりのクリックが「最後の点と重なる」と判定されて終えることがある）
+  * `12-336` → OK（`PathSegmentKindRules.js:4`：表示倍率・`VectorModel`・履歴・DOM・操作モード・id の形式・ハンドル名の形式を知らない）
+  * `12-339` → OK（場所違い）（`PathSegmentKindRules.js:138` `buildCurvedPath`：形の決め方の式（`ShapeGeometry`）・角の状態の判定（`resolveCornerState`）・`corners` の読み方（`readCornerFlags`）・区間の指定（`segmentSpecsOf`）は写さず、それぞれに任せる。要旨の4つ目「直線は直線の区間1つ（`segmentKindsOf`）を写さず任せる」は `segmentKindsOf` の持ち主側 `js/shapes/PathJoinRules.js:97-98`「規則の唯一の定義箇所」「使う側は…`PathSegmentKindRules`」、`segmentSpecsOf` の `:109`「規則は `segmentKindsOf` に任せて写さない」に書かれている。`changedSegmentIndexes`（`PathSegmentKindRules.js:105`）の側には書かれていない（6章））
+  * `12-341`（要件2。相手 `12-339`）→ OK（`PathSegmentKindRules.js:138` `buildCurvedPath`：角の状態の判定（`resolveCornerState`）は写さず任せる、と名指しされている）
+  * `12-340` → OK（`PathSegmentKindRules.js:99` `changedSegmentIndexes`：区間の種類を足すときはここと `buildCurvedPath`・`buildStraightenedPath` を直す）
+  * `A1-860` → OK（`PathSegmentKindRules.js:224-226` `planSegmentKindSwitch`：今の曲線の「曲線に」は何も変えない。今の曲線をパスにするには結合する。`:20` の `TO_CURVE` にも）
+  * `A1-877` → 不足（書かれていない部分：「曲線の方向のハンドル（引っ張る点の表示を含む）が無い」こと。`PathSegmentKindRules.js:227` `planSegmentKindSwitch` は入力が選んだ点だけで、区間を直接指す入力・引っ張る点を動かす入力・引きながらの直線と曲線の切り替えを持たない、までで、ハンドル・引っ張る点の表示には触れない。`js/shapes/Path.js:149` は「引っ張る点は頂点ではない（ハンドルにならない）」まで。記録 `03` の「ソースのコメントにある」は区間をクリックして選ぶ・引きながらの切り替え・ドラッグでの操作には当たるが、ハンドルの表示の無さを言う文は無い）
+  * `A3-3577` → OK（`PathSegmentKindRules.js:226` `planSegmentKindSwitch`：今の曲線の「曲線に」は何もしないので、今の曲線をパスにするには結合する）
+  * `A3-3582` → OK（`PathSegmentKindRules.js:136-137` `buildCurvedPath`：元の値のままにする理由として、形に効かない値であること、端の点を `true` にすると角の点が1つも無いのに `corners` のキーが出て「角の点＝両側とも曲線の区間の点」の約束とずれること、後でもう一方の区間を「曲線に」すればそのときに角の点になること）
+  * `A3-3584` → OK（`PathSegmentKindRules.js:133-134` `buildCurvedPath`：2つの曲線の区間の制御点が区間の1/3・2/3の位置に乗る。`A` が角の点または直線との境目・端なので `Q0 = 2A − M`、足した点 `M` はなめらかな点なので `Q3 = B`）
+  * `A3-3585` → OK（`PathSegmentKindRules.js:135` `buildCurvedPath`：`A`（`B`）の反対側が曲線の区間でも、`A` が角の点なので反対側の区間の `Q3` は元と同じで隣の区間の形も変わらない）
+  * `12-572` → OK（`PathSplitRules.js:3`：モデル・履歴・選択・操作モード・名前・一覧の位置・表示倍率・DOM・id の形式・ハンドル名の形式を知らない）
+  * `12-573` → OK（`PathSplitRules.js:3`：`try/catch` を持たない）
+  * `12-575` → OK（`PathSplitRules.js:50-51` `collectEntries`：「選んだ点を図形のオブジェクトで束ね、番号を範囲の中に絞る」手順は `PathVertexRules.planVertexRemoval`・`PathSegmentKindRules.collectSwitchEntries` に続く3つ目の写しで、対象の図形の種類・データの読み方・束ねた後の使い方が3か所で違うため括らない。判定の食い違いを生まない理由も同じ。「4つ目が要るときに括り直しを検討する」は将来の条件の言い方（境目。6章））
+  * `12-577` → OK（`PathSplitRules.js:209` `pieceToPath`：`smooth` の区間は端になった点の近くで曲がり方が少し変わる（点を通る曲線の式で端になった点では折り返した仮の点を使うため）。`line`・`bezier` は形が変わらない）
+  * `A1-935` → 不足（書かれていない部分：今の曲線が切れる点を持たない理由「今の曲線の制御点は線の上に無い」。`PathSplitRules.js:233` `planSplitAtVertices` は「切れる点を持たないのは、直線・今の曲線・点2つのパス…」までで理由を書かない。理由の文は `js/shapes/PathVertexRules.js:136`「制御点1は線の上に無いので `null`」にある）
+  * `A1-937` → OK（`PathSplitRules.js:237` `planSplitAtVertices`：切った点の位置をずらさない。分かれた線を自動でまとめる（フォルダに入れる）ことも、端になった点の角の値をそろえ直すこともしない）
+  * `A2-146` → OK（`PathSplitRules.js:109` `buildPieces`：閉じた形を1点で切ると始点と終点が重なる点 `n + 1` 個の1本になる（新しい線は無い）。矩形の1点は点5つ・`line`×4の開いたパス）
+  * `A3-5521` → OK（`PathSplitRules.js:233` `planSplitAtVertices`：切れる点を持たないのは直線・今の曲線・点2つのパス・円・弧で、結果に入らず「分割」は押せない）
+  * `A3-5522` → OK（`PathSplitRules.js:234` `planSplitAtVertices`：開いたパス（点 `n`≥3）は途中の点で切り、切った点 `c1<…<ck` で `k+1` 本になる（`[0..c1]` が元の行を引き継ぎ、`[c1..c2]`・… が新しい線））
+  * `A3-5523` → OK（`PathSplitRules.js:235` `planSplitAtVertices`：閉じたパスは1点 `c` で切ると `[c, …, n−1, 0, …, c]` の点 `n + 1` 個の1本（新しい線は無い）、2点以上なら `k` 本）
+  * `A3-5524` → OK（`PathSplitRules.js:236` `planSplitAtVertices`：矩形は閉じた4点として読む（読み替えは `PathVertexRules.outlineSourceOf`）。1点なら点5つ・`line`×4の1本、4点すべてなら点2つの線が4本）
+  * `A3-5530` → 不足（書かれていない部分：入っていたフォルダは空になっても残る。`PathSplitRules.js:259` `planSegmentDeletion` は「入っていたフォルダはこの関数の外で扱う」とだけ書く。「空になっても残す」は `js/core/VectorModel.js:956-961` に、`PathSplitEditor` の図形ごと消える場合の扱いとして書かれている）
+  * `A3-5531` → OK（`PathSplitRules.js:260` `planSegmentDeletion`：閉じたパス・矩形の1区間を消すと点 `n` 個の1本の開いた線になる。矩形の対角の2点だけでは選んでいる区間が無く、「区間を消す」は押せない）
+  * `A3-5535` → OK（`PathSplitRules.js:207` `pieceToPath`：`fillColor` は開いたパスでも元の値を保つ（開いた線では塗りが描かれないが、結合で閉じ直すと塗りが戻る））
+  * `A3-5542` → OK（`PathSplitRules.js:209` `pieceToPath`：`smooth` の区間の端になった点の近くの曲がり方が少し変わることは許す。分割と区間の削除が共有する `pieceToPath` に書いた）
+  * `A3-5554` → OK（`PathSplitRules.js:208` `pieceToPath`：端の点では角の値は形に効かない。閉じ直すと `PathJoinRules` の `chainOf` が端の点の角を偽にするため、角だった切った点は閉じ直すとなめらかな点になる）
+  * `A3-5556` → OK（`PathSplitRules.js:50-51` `collectEntries`：`PathVertexRules.planVertexRemoval`・`PathSegmentKindRules.collectSwitchEntries` に続く3つ目の写しで、3か所で違うため括らず、承知のうえで残している）
+  * `A3-5562` → OK（`PathSplitRules.js:237` `planSplitAtVertices`：分割した直後は切った点の位置に2本の線の端の点が重なる）
 * **推測・所見**:
-  * （なければ「特になし」）
+  * 特になし（判定の根拠は上の各行に書いた。相違は無い）。
 * **判定ごとの件数**:
-  * （タスク実行時に記入）
+  * `OK`：48／`OK（場所違い）`：2（`A1-864`・`12-339`）／`OK（書かない理由が成り立つ）`：1（`A2-163`）／`不足`：5（`A3-1174`・`A3-1190`・`A1-877`・`A1-935`・`A3-5530`）／`欠落`：0／`経緯`：0／`相違`：0／`記録なし`：0。合計 56（一覧の番号の数と一致。要件1 52・要件2 4）。
 
 ### タスク25: 要件1・2 照合（`js/shapes/` PathVertexRules〜VertexSnapRules）
 * **調査内容**:
@@ -2317,6 +2374,11 @@ if __name__ == '__main__':
   * `js/shapes/EndpointSnapRules.js:58`「結合できる線の種類を足すとき、`Line`・`Path`の頂点の番号の約束を変えるときは見直すこと」→ 今の形だけの文に直す案：「頂点の番号の約束は`Line`・`Path`の`points`の添字に依る（`endpointVertexIndexOf`が`points`の添字で始点・終点の番号を返し、`getVertexIndexForHandle`の番号と比べる）」。
   * `js/shapes/PathCornerRules.js:87`「`Path`に区間の種類（`SEGMENT_KIND_SMOOTH`以外の曲線の種類）を足すときは、…見直す」→ 今の形だけの文に直す案：「`cornerStateOfData`は`SEGMENT_KIND_SMOOTH`だけを曲線の区間として扱い、それ以外の区間の種類は曲線とみなさない（`LINE_CORNER`になる）」。
 * （タスク23）`12-248`・`A3-1562` は、要旨にある数値（`12-248` は SNAP の8と JOIN の5、`A3-1562` は JOIN の5と`hitTolerance`の5）が書いた先のコメントに無いため、厳しめに `不足` とした（コードの定数の行から読めることは `OK` の根拠にしない）。数値は値が変わると食い違いやすいので、コメントに足すか、不要として要旨側を直すかは直しの一覧で決める。
+* （タスク24）`A3-1190`・`A1-877`・`A1-935`・`A3-5530` は、残る事実が一部書かれていて、足りない部分が別の場所（`PathVertexRules.js:136`・`VectorModel.js:956-961`・`Path.js:149`）にあるか名指しされていないだけのため、基準の「迷うものは不足」に従い厳しめに不足とした。直す案：`A1-935` は `planSplitAtVertices` に「今の曲線の制御点は線の上に無い」を一言足す。`A3-5530` は `planSegmentDeletion` の「この関数の外で扱う」を「入っていたフォルダは空になっても残る（`VectorModel` の削除が担う）」に直す。`A3-1190` は `assembleOpenPath` の「曲がり方を持つ区間」に「今の曲線も同じ」を足す。`A1-877` は `planSegmentKindSwitch` の「持たない」の列挙に曲線の方向のハンドルを足す。
+* （タスク24）`12-575`・`A3-5556`：`PathSplitRules.js:51` の「4つ目が要るときに括り直しを検討する」は将来の条件の言い方（境目）。今の形だけの文にするなら、この一文を消して「3か所で違うため括らない」で止める案。判定は事実が書かれているため `OK` とした。「続く3つ目の写し」は写しの数の説明で、前の置き場との比較ではないので経緯とはしなかった。
+* （タスク24）`A3-1174`：`PathJoinRules.js:367` `assembleOpenPath` は、要旨にある「Bが今の曲線」と「結合後に頂点を動かしたときのふるまいは2章 path」のどちらも書いていない。`A3-1190` を「今の曲線」の名指しが無いことで不足にしたのとそろえ、厳しめに不足とした。直す案：`assembleOpenPath` の「曲がり方を持つ区間」に「今の曲線も同じ」を足し、頂点を動かしたときのふるまいは2章 path にある旨を一言足す。
+* （タスク24）`12-339`：`segmentKindsOf` に任せる旨は `changedSegmentIndexes`（`PathSegmentKindRules.js:105`）の側には無く、持ち主側の `PathJoinRules.js:97-98` にある。`OK（場所違い）` とした。
+* （タスク24）`12-111`・`12-127`・`12-130`・`A3-1227`：表の移し先（先頭・`buildJoinedPath`）ではなく、記録のとおり `planDrawnLineJoin`・`assembleOpenPath` に書かれていた。事実は書いた先にあるので `OK`。
 
 ### 集計
 * （タスク36で記入。判定ごとの件数を、全体と表の行き先の種類ごとに表で。要件3・4で見つかった箇所の数も）
