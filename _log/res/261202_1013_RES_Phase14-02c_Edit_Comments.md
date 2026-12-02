@@ -1,0 +1,303 @@
+# RES: 作業計画・作業レポート (Phase 14-02c) : 資料の中身を `js/edit/` のコメントへ移す
+* 参照元REQ: `./_log/req/261202_0102_REQ_Phase14-02c_Edit_Comments.md`
+
+## 1. 作業目的
+開発資料（`PROJECT_ARCHITECTURE.md`・`_doc/arch/`）の中身のうち、`js/edit/` のファイルが担うものを、そのファイルのコメント（先頭の責務定義・JSDoc）へ移す。資料を入口の地図に作り替える途中で、資料から消す前に中身をソースへ移しきるのが目的である。あわせて `js/edit/` の既存のコメントに残る経緯の言い方を、今の形を述べる文に直す。**処理は一切変えない（差分はコメントだけ）。** 資料・`_doc/arch/`・行き先の表は読むだけで変えない。
+
+## 2. アーキテクチャ設計
+### 要件1: 対象の行の中身を、移し先のコメントに書く
+*   **対象の行（計143行）**：
+    *   (1) 行き先の表（`./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/`）から次のコマンド（リポジトリのルートで）で取り出した141行。
+        `grep -H -E "\| 移す:(先頭|JSDoc) \|" ./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/*.md | grep "js/edit/"`
+        （表のファイルごとの件数：`08_HistoryManager` 1・`14_edit_a` 10・`14_edit_b` 11・`14_edit_c` 25・`15_io` 2・`16_test_b` 1・`64_RemovalRules` 1・`PROJECT_ARCHITECTURE_1_b` 22・`_1_c` 2・`_2_a` 1・`_2_c` 1・`_3_a` 5・`_3_b` 10・`_3_c` 8・`_3_d` 10・`_3_e` 8・`_3_g` 13・`_3_h` 5・`_3_i` 3・`_3_k` 2）
+    *   (2) 表では `保留` だが REQ が行き先を決めた2行（REQ の指定を正とする。表は書き換えない）：
+        *   `14-618`（`_doc/arch/14_edit.md` 67行「直前に使った値を更新するのはこのクラスだけ」）→ `移す:JSDoc` `js/edit/ShapeStyleEditor.js` `ShapeStyleEditor`（クラスの JSDoc）。タスク3。
+        *   `A3-1629`（`PROJECT_ARCHITECTURE.md` 745行「。読み込み中もこちら」）→ コードで確かめられたときだけ `js/edit/ShapeStyleEditor.js` の該当する関数の JSDoc に1文で書く。タスク3。
+    *   扱わない行（REQ の決定。表では `保留`）：`14-729`・`14-751`（ソースから読めるので消す）、`A1-1257`（資料2章と同じ事実。`ItemStateEditor.js` 先頭にすでにある）、`A3-5064`（`js/main.js` の復元の処理。後のサブフェイズ）。行き先が `消す:ソース` の行も扱わない。
+    *   表の「相違」の列に `相違` の印がある対象の行は無い（抽出結果を確かめた）。資料・要旨と実コードが食い違うと分かったときは、下の手順4に従う。
+*   **移し先のファイルごとの件数**（「移し先・相手」に最初に出る `js/edit/` のパスで数えた。REQ 指定の2行を含む）：
+    `ClipboardController` 16・`ShapeStyleEditor` 15・`CanvasLibrary` 14・`EndpointSnapper` 12・`ShapeExtentReader` 9・`CompoundPathEditor` 8・`ShapeAlignEditor` 8（うち `16-697` は移し先が `test/`）・`ShapeOrderEditor` 7・`PathCornerEditor` 6・`StyleEyedropper` 6・`CanvasFileOperations` 5・`ShapeAlignRules` 5・`SnapshotAdapter` 4・`ItemRenameEditor` 4・`ItemStateEditor` 4・`GroupEditor` 3・`PositionInputRules` 3・`ShapeInserter` 2・`PositionInputEditor` 2・`PathVertexEditor` 2・`PathJoiner` 2・`NudgeEditor` 1・`TransformInputRules` 1・`TransformInputEditor` 1・`StylePanelRules` 1・`ShapeOrderRules` 1・`PathSplitEditor` 1（計143）。`ShapeExtentReader`・`ItemStateEditor`・`SnapshotAdapter` などほかは表の行を持ち、`js/edit/` の27ファイルすべてがいずれかのタスクに入る。
+*   **行ごとの手順（全実装タスク共通。各タスクの「作業内容」の(a)）**：
+    1.  表の行を引く（各タスクの欄に番号・表のファイル・元の資料の行を書いてあるので、ふつうは検索し直さなくてよい）：`grep -H "| 〈番号〉 |" ./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table/*.md`。元の資料は、`PROJECT_ARCHITECTURE_*` の表は `./PROJECT_ARCHITECTURE.md`、`NN_*` の表は `./_doc/arch/NN_*.md`（`14_edit_a/b/c` は `./_doc/arch/14_edit.md`）。
+    2.  元の資料の「場所」の行（行番号。`「」` の語句の部分）を `Read` の offset/limit でその行（と前後数行）だけ読み、中身を確かめる（要旨だけで書かない）。**資料の本文・`_doc/arch/` を通して読まない。** `PROJECT_ARCHITECTURE.md` 375行・382行は1行に多くの項目が並ぶ長い行なので、`「」` の語句でその項目を探す。
+    3.  移し先のコメントと、対象の関数・型・定数の中身、呼び出し元（`js/` 全体を `Grep`。読むだけ）を読み、書く事実（何を返す・誰が呼ぶ・どの順に呼ぶ・何を変えない など）をコードで確かめる。「〜は無い」（作らない機能）の行は、その入口（メソッド・キーの割り当て・ボタン）が `js/` に無いことを `Grep` で確かめる。
+    4.  すでに同じことがコメントにあれば書き足さない（足りない部分だけ足す）。`js/core/` などほかのフォルダのコメントにすでにある事実も重ねて書かない。同じ事実を2つのファイル・2つの関数に書かない（ファイルをまたぐ決まりは、表が示す移し先＝決まりを守る側にだけ書く）。資料・要旨とコードが食い違う行は、**実コードの事実を書き**、5章に「表の番号・資料の記述・実コードの事実（`ファイル:行`）」を挙げる。コードは直さない。
+    5.  表の移し先が実コードに合わない（関数が無い・担うのは別の関数）ときは `js/edit/` の中のより適切な関数・型へ書き、詳細作業内容に「表の移し先」と「実際に書いた先」を両方書く。担うのが `js/edit/` の外（`js/palette/`・`js/wiring/`・`js/main.js`・`index.html`・`test/` など。キー・ボタンの割り当てだけの事実を含む）なら書かず、5章に「表の番号・担うファイル・理由」を挙げる（後のサブフェイズへの申し送り）。
+    6.  「移し先・相手」に2つ以上のファイル・フォルダが挙がっている行は、`js/edit/` のファイルに書く分だけを書く。該当の行：
+        *   `A3-588`（主は `js/core/HistoryManager.js` `HistoryManager`。`js/core/` の分は前のサブフェイズで扱った）：`js/edit/CanvasLibrary.js` のクラスの JSDoc に、折りたたみは履歴に記録せず自動保存は `model.onCollapsedChange` → `requestSave()` で別に予約する、が書いてあるかを確かめる（計画時点 76 行に「履歴によらない`requestSave()`（折りたたみの変化。main.jsが`model.onCollapsedChange`でつなぐ）」がある）。足りない分（履歴に記録しないこと）があれば足す。
+        *   `16-697`（移し先は `test/edit/ShapeAlignEditor.test.js` の先頭。`js/edit/ShapeAlignEditor.js` は手順のある場所として挙がっているだけ）：`test/` は後のサブフェイズで扱うので書かない。5章に申し送る。
+        *   `A3-2098`（`ShapeOrderEditor` のクラスの JSDoc。「`GroupEditor`・`ItemRenameEditor` も同じ」）：`ShapeOrderEditor` に書く。`GroupEditor`・`ItemRenameEditor` は、そのクラス自身のふるまい（隠れている・ロックされているものにも働く）がそのクラスの JSDoc に無いときだけ短く足す（同じ文を3クラスへ写さない）。
+*   **同じ事実を指す行の組**（どちらか1か所にだけ書き、もう一方は「書かなかった（理由：`番号` と同じ事実。`番号` に書いた（`ファイル` `関数`））」と記録する。どちらに書くかは、事実を担う側をコードで確かめて決める。下の「書く先の目安」はその初めの見当）：
+    *   タスク1：`14-1017`・`A3-649`（`duplicateInPlaceWithinEdit`）、`64-017`・`A3-648`（`cut`）、`14-1026`・`A3-630`（`#resolvePastePlace`）、`14-1014`・`A3-622`（`copy`。中身は別の事実なので両方書いてよい）、`A3-651`・`A3-5073`（`Ctrl`+`D` の複製で作ったフォルダを自分のコピーに数えない。`duplicate` に書き、`duplicateInPlaceWithinEdit`（`Alt`＋ドラッグ）が自分のコピーに足すか足さないかはコードで確かめて別に書く）。
+    *   タスク2：`14-1079`・`A1-908`（作業ファイルの出力は無い。`CanvasFileOperations` のクラスか `exportSprite` の一方）、`14-1075`・`14-1077`（`14-1075` は見出しの行。中身は `14-1077`）。
+    *   タスク3：`A1-826`・`A3-1703`（直前に使った値の保存は無い）、`A3-1703`・`A1-844`（スポイトの取り込む項目を選ぶUIは無い。`StyleEyedropper` に書く）、`A3-3679`・`A3-4105`（ピッカーを開いたまま拡大縮小・回転すると色の変化が記録されない）、`A3-029`（タスク2で `CanvasLibrary` に書く）・`A3-1629`（`ShapeStyleEditor` には1文だけ）、`14-618` と `applyStyle` の既存の「直前に使った値を更新するのは本クラスだけ」（計画時点 150 行）。
+    *   タスク4：`A1-907`・`A3-3302`（フリーハンドの線・`Enter`・`Ctrl`＋クリックでの終了・やり直しで点を戻す仕組みは無い）。
+    *   タスク5：`14-702`・`A1-1147`（角と区間の切り替えを同じクラスに置く理由。先頭の責務定義は3行以内なので、理由はクラスの JSDoc に書く見当）。
+    *   タスク6：`14-117`・`A1-1160`（`ShapeExtentReader` を `edit/` に置く理由。同上）、`A1-901`・`A3-3176`（整列・分布の対象は図形だけ）、`A1-903`・`A3-3183`（キーオブジェクト・キャンバス基準・指定間隔・中心の間隔の分布は無い）。
+    *   タスク7：`14-670`・`A3-2098`（表示・ロックの影響を受けない）、`A1-924`・`A3-2096`（重なり順のボタンは無い）、`08-030`・`14-1127`（取り消し1回で戻る理由）、`14-1127`（後半）・`A3-540`（図形のスタイルを書き換えない）。
+    *   タスク8：`14-161`・`A1-564`（`resolvePositionDelta` と `parseInputNumber` の受理の形の重複）・`A3-4216`（受理の条件は欄ごとに違う＝まとめない理由）。重複の事実は `resolvePositionDelta` に、まとめない理由は `parseInputNumber`（表の移し先）に書き、同じ文を両方に書かない。
+*   **REQ 指定の2行の確かめ方（タスク3）**：
+    *   `14-618`：書く前に `git grep -n "updateNewShapeStyle" -- js` で呼び出し元を確かめる（計画時点では `js/` の中の呼び出しは `js/edit/ShapeStyleEditor.js` だけ。`js/core/VectorModel.js` は定義と型の説明）。ほかに呼び出し元があれば、その事実を書き、5章に挙げる。`VectorModel` の中で直前に使った値を変える経路（`updateNewShapeStyle` 以外）があるかも `VectorModel.js` で確かめ、あれば5章に挙げる。
+    *   `A3-1629`：読み込み中（`CanvasLibrary` の `getState().loading` が真の間）に選択中の変えられる図形が無いこと（またはこの経路を通ること）を、次でコードから確かめる：`VectorModel` の初期状態（図形・選択集合）、`CanvasLibrary.start()` の中で `#enterCanvas`（`replaceAllShapes`）から `#isLoading = false` までに `await` を挟むか、`replaceAllShapes` が選択集合を空にするか、`js/main.js` の読み込み中の入力の止め方（覆い要素・キー入力）。確かめられたら該当する関数（`#styleTargets` など、選択中の変えられる図形が無いときに直前に使った値だけへ向く分岐を持つ関数）の JSDoc に1文で書く（理由の詳しい中身は `CanvasLibrary` 側＝`A3-029` に任せ、重ねない）。確かめられなければ書かず、詳細作業内容に「書かなかった（理由：コードで確かめられなかった。確かめた範囲：…）」と書く。
+*   **タスク間の注意**：場所の行番号は計画時点（コミット `0655c3c`）のもの。前のタスクで同じファイルに触れていれば（タスク2→タスク3の `A3-029`・`A3-1629` など）行番号がずれるので、関数名・文言で探す。
+
+### 要件2: コメントの書き方
+*   先頭の責務定義は3行以内。収まらない中身は、そのファイルの主なクラス・関数の JSDoc に書く。責務定義を書き直すときも、今のコードがしている範囲を超えない。
+*   今の形だけを書く。経緯（Phaseの番号、足した・変えた・変えていない・以前は・従来の・旧来の、旧称、予定、DIR・REQ・RES への参照）と、開発資料の章・節への参照（「2章」「3章13.」「`_doc/arch/…`」など）は書かない。今の動きを述べる文（「位置は 0 のまま」「足した点」など）は経緯に当たらない。表の行の原文に Phase の番号があっても（`14-670`「Phase 11-05：」、`A3-617`「Phase 12-04」など）書かない。
+*   呼び出し元を書く行（`14-1009`・`14-1040`・`14-1109`・`14-1120`・`14-1132`・`14-1143`）は、`js/main.js` の節の番号（「`// 7.15.`」など）を書かず、呼び出し元のファイル・関数・コールバックの名前で書く（`Grep` で今の呼び出し元を確かめる）。他ファイルの手順の番号（`14-143` の「受理判定の手順5」など）も、その番号が相手のファイルのコメントに今もある場合だけ使い、無ければ判定の名前・中身で書く。
+*   確かめていないこと（検証の状態・実測していない数値の見積もり・「〜を確認する」のような検証の指示）は、確かめた事実のように書かない（`14-1077` の「起動時間を確認する」など。書けるのはコードで確かめた事実＝起動時に全記録を一度読み出すこと。書かなかった部分は詳細作業内容に記す）。
+*   「〜は無い」（作らない機能）の行は、「〜を持たない」「〜はしない」の今の形で書く（「作らない」「予定は無い」のように予定の言い方にしない）。
+*   既存の書きぶり（日本語、`@param`・`@returns` の形）に合わせる。理由が要る決まり（「ここだけで求める」「この順に呼ぶ」など）は理由も書く。
+
+### 要件3: `js/edit/` の既存のコメントの経緯を直す
+計画の最初に次の3つで検索し、目で確かめた結果（コミット `0655c3c` 時点の行番号）。
+`git grep -n -E "従来|旧来|Phase ?[0-9]|以前は|旧称|PROJECT_ARCHITECTURE|_doc/arch|[0-9]章|\b(REQ|RES|DIR)\b" -- js/edit`
+`git grep -n -E "で足した|で広げた|を足した|に足した|広げた|まだ|予定|後で|今後|将来|これまで|かつて|元は|移した|移設|分離した|切り出した|新設|廃止|変更前|変えていない|互換|以前|ようになった|なくなった|サブフェイズ|フェイズ" -- js/edit`
+`git grep -n -E "今まで|もともと|足した|追加した|変えた|変更した|当面|暫定|いずれ|旧|置き換えた|これから|本作業|本Phase|今回|外した|入れ直|ていた|変えないため|既存の" -- js/edit`
+各行は、そのファイルを扱うタスクで直す（今の形を述べる文に書き直すか、要らなければ消す）。
+
+| ファイル:行（計画時点） | 語句 | 扱うタスク |
+| ---- | ---- | ---- |
+| `js/edit/ShapeInserter.js:29` | クラスの JSDoc「インポート（Phase 03-05）の共通処理として用いる」の Phase の番号 | タスク1 |
+| `js/edit/StylePanelRules.js:4` | 先頭の責務定義「識別子の「Panel」は表示の部品一般を指す名前として残す（実体はオプションバー）」（名前を「残す」は、実体がオプションバーになっても旧称を残したという経緯の言い方。上の3つの検索には掛からず、監査で見つかった。「識別子の「Panel」は表示の部品一般を指す（実体はオプションバー）」の今の形に直す） | タスク3 |
+| `js/edit/EndpointSnapper.js:277` | `findDragSnap` の手順1「呼び出し側が従来の確定を行う」 | タスク4 |
+| `js/edit/TransformInputRules.js:116` | `parseInputNumber`「（`PositionInputRules`を変えないため、このファイルにも書く）」（`PositionInputRules` を変えなかったという経緯の言い方。`A3-4216` の「受理の条件は欄ごとに違う（共通の関数にまとめない理由）」に書き直す） | タスク8 |
+
+*   書き直しの例：「インポート（Phase 03-05）」→「インポート（`CanvasFileOperations.importFile`）」（呼び出し元を `Grep` で確かめる）。「呼び出し側が従来の確定を行う」→ 吸い付かないときに呼び出し側が行う確定（何を呼ぶか）を呼び出し元（`js/core/InputTracker.js` など）で確かめて今の形で書く（例：「呼び出し側が吸い付きの無い通常の確定を行う」）。
+*   直さないもの（経緯に当たらないと判断した一致）：
+    *   「既存の」（`CanvasFileOperations.js:73`「`insertDocument`の既存の働き」、`CanvasLibrary.js:139`「既存の通知経路」・`:179`「手順6の既存の働き」、`ClipboardController.js:69`・`:180`「既存の唯一の削除経路」、`ShapeStyleEditor.js:146`・`:150`「既存のメソッド」「既存の変更メソッド」、`TransformInputRules.js:3`「既存の関数」）：今あるもの（ほかの箇所の今の働き）を指す言い方で、経緯に当たらない。
+    *   「旧版のマイグレーション」（`CanvasLibrary.js:69`）：データの版の説明で経緯に当たらない。
+    *   「まだ確定していない保存」（`CanvasLibrary.js:84`・`:307`）・「足した点」「追加した図形」「変更したか」「最後に開いていた」「入っていた」「ドラッグしていた」「選んでいた点」「閾値以前」（`ShapeStyleEditor.js:43`）・「いずれ」（「いずれか」）・「外した入れ子」（`SnapshotAdapter.js:59`。折りたたみを除いた入れ子）・「変えない」（今の動き）：今の状態・動きを述べる言い方。
+    *   `ShapeStyleEditor.js:150`（`applyStyle`「直前に使った値を更新するのは本クラスだけ」）は経緯ではないが、`14-618` をクラスの JSDoc に書くときに同じ事実が2か所になる。タスク3で、クラスの JSDoc に書いたうえで `applyStyle` 側は「既存の変更メソッドを続けて呼ばない」理由として残すか短くするかを決める（同じ事実を2か所に書かない）。
+
+### 要件4: コメントだけを変える（各タスクの「作業内容」の(b)）
+*   差分はコメント（`/** … */`・`/* … */`・`//`）の行と、コメントだけの空行に限る。コード・名前・空白・ファイルの分け方・テストは変えない。
+*   確かめ方（Git Bash。リポジトリのルートで。出力が空なら合格）：
+    ```
+    git diff -U0 -- js/edit | grep -E '^[+-]' | grep -v -E '^(\+\+\+|---) ' | sed -E 's/^[+-][[:space:]]*//' | grep -v -E '^(\*|/\*|//)' | grep -v -E '^$'
+    ```
+    行末のコメントを書き換えた行（コードの後ろに `//` がある行）はこのコマンドで弾かれるので、その行は個別に目で見てコード部分が同じことを確かめ、詳細作業内容に挙げる。このコマンドは空行を一律に通すので、`git diff -U0 -- js/edit | grep -n -E '^[+-][[:space:]]*$'` で空行の `+`・`-` の行を出し、出た行があれば1つずつ `git diff -- 〈ファイル〉` の前後の行で、その空行がコメント（`/** … */`・`/* … */`）の中か、隣接するコメントだけの空行であることを確かめる（コードの行どうしの間の空行を足した・消した差分は不合格）。確かめた空行は詳細作業内容に挙げる。あわせて `git diff --name-only` で、変わったファイルがそのタスクまでの対象ファイルと本RESだけであることを確かめる。
+*   `node --test` が全件合格する。
+
+### 要件5: 書いた先の記録（各タスクの「作業内容」の(c)）
+*   各タスクの「4. 詳細作業内容」に、扱った表の行ごとに次の形で**1行ずつ**、漏れなく書く（最後の突き合わせタスクがこの形をスクリプトで数える。番号はバッククォートで囲み、直後に ` → ` を置く。1行に番号を2つ以上並べない。ほかの箇所では「`番号` →」の形を使わない）：
+    *   `` `14-1033` → `js/edit/ClipboardController.js` `cut` ``
+    *   `` `14-768` → `js/edit/StylePanelRules.js` 先頭 ``
+    *   `` `A3-648` → 書かなかった（理由：`64-017` と同じ事実。`64-017` に書いた（`js/edit/ClipboardController.js` `cut`）） ``
+    *   `` `番号` → 書かなかった（理由：すでに書いてあった（`ファイル` `関数`）） `` ／ `` → 書かなかった（理由：担うのは `js/palette/…`。5章へ） ``
+    *   表の移し先と違う所へ書いたときは `` `番号` → `実際に書いた先`（表の移し先：`…`） ``
+    *   1つの表の行を複数の書き先・理由に分けたとき（中身を2か所に分けて書いた・一部だけが別の行と同じ事実で残りを書いた など。`A3-1703`・`14-1127`・`A3-2098` が当たる）も、その番号の行は1行だけにし、その1行の中に全部の書き先・理由を「；」で区切って並べる。同じ番号を2行に分けて書かない（タスク9は番号ごとにちょうど1回を数える）。1行の中で、ほかの番号の直後に ` → ` を置かない。例（形の例。どこに書くか・書かないかは各タスクでコードを確かめて決める）：
+        *   `` `14-1127` → 前半：`js/edit/CompoundPathEditor.js` `toggle`；後半：書かなかった（理由：`A3-540` と同じ事実。`A3-540` に書いた（`js/edit/CompoundPathEditor.js` `toggle`）） ``
+        *   `` `A3-2098` → `js/edit/ShapeOrderEditor.js` `ShapeOrderEditor`；`js/edit/GroupEditor.js` `GroupEditor`（自身のふるまいとして短く）；`ItemRenameEditor` には書かなかった（理由：すでに書いてあった（`js/edit/ItemRenameEditor.js` `ItemRenameEditor`）） ``
+*   要件3で直した経緯の行は、別に「経緯：`ファイル` `関数`「直す前の語句」→ 直した／消した」の形で書く。
+
+### 要件6: テストプレイ（発注者が行う）
+*   エディタを開き、次がこれまでどおりできる（コメントだけの変更なので、ふるまいは変わらない）：図形を描いて線・塗りの色と太さを変える、スポイト（`I`）で色を写す、コピー・貼り付け・複製、整列・分布、重なり順の変更、フォルダにまとめる・解除、複合パスにする、パスの点を足す・消す・角を切り替える、位置・大きさの数値を入れる、取り消し・やり直し、キャンバスの新規作成・切り替え・名前の変更、ファイルを開く・インポートする。
+
+### 関連フォルダと論理クラス
+*   **対象フォルダ**:
+    *   `./js/edit/` - 編集操作の手順（1件の編集操作としてモデルへ反映し、`beginEdit`／`commitEdit` を挟む）と、その規則（状態を持たない関数）、キャンバス一覧・ファイル操作・履歴のスナップショット・外枠の照会。（コメントだけを変える）
+*   **関連する論理クラス**: `ClipboardController`・`ShapeInserter`・`SnapshotAdapter`・`CanvasLibrary`・`CanvasFileOperations`・`ShapeStyleEditor`・`StyleEyedropper`・`EndpointSnapper`・`PathJoiner`・`PathCornerEditor`・`PathVertexEditor`・`PathSplitEditor`・`ShapeExtentReader`・`ShapeAlignEditor`・`ShapeOrderEditor`・`GroupEditor`・`ItemRenameEditor`・`ItemStateEditor`・`CompoundPathEditor`・`NudgeEditor`・`PositionInputEditor`・`TransformInputEditor` と、規則の `StylePanelRules`・`ShapeAlignRules`・`ShapeOrderRules`・`PositionInputRules`・`TransformInputRules`。
+
+### 参照する責務
+*   各ファイルの責務は、そのファイルの先頭の責務定義（`head -4 〈ファイル〉`）を正とする。責務定義を書き直すときも、今のコードがしている範囲を超える責務を書かない。
+*   主な対象の責務（先頭の責務定義から抜粋）：
+    *   `ClipboardController`：アプリ内部のクリップボード（コピー・切り取りしたアイテム一式と貼り付けの段数）の保持と、コピー・切り取り・貼り付け・同じ位置に貼り付け・複製（Alt+ドラッグの記録しない複製を含む）の手順を、フォルダの形を保ったまま担う。`ShapeInserter`：作業データ形式の図形を平行移動して新しいidで追加し、追加した図形だけを選択する1件の編集操作（貼り付け・複製・インポートの共通処理）。`SnapshotAdapter`：履歴のスナップショットの取得とキャンバスへの適用（`HistoryManager` へ注入する capture/restore の実体）。
+    *   `CanvasLibrary`：キャンバス一覧の管理（起動時の復元・開く・新規作成・名前の変更・削除・切り替え処理・自動保存・保存失敗の状態）。`CanvasFileOperations`：作業データファイル・スプライトを開く・インポートする手順と、出力（JS）の組み立て、キャンバスパレットの表示同期用の状態。
+    *   `ShapeStyleEditor`：オプションバーでの変更とスタイルをまとめて当てる入口（`D`・スポイト）を、選択中で変えられる図形と直前に使った値へ反映する編集操作・ピッカー操作中の記録の確定・覚えている色の保持。`StylePanelRules`：スタイルのまとまりに出す値・色の変換・太さの受理・ON/OFF・まとめて当てる値の規則。`StyleEyedropper`：スポイトの待ち受けの状態の保持と通知、手本の図形からスタイルを取り込んで反映する手順（操作モード・InputTracker・ボタンを知らない）。
+    *   `EndpointSnapper`：吸い付きの照会と、吸い付いた端点での描き足し・結合・閉じる操作、続けて引く線の点を打つ・消す・終える操作のモデルへの反映。`PathJoiner`：選択中の線の結合（閉じる・2本の結合）の1件の編集操作と、結合できる選択かの照会。
+    *   `PathCornerEditor`・`PathVertexEditor`・`PathSplitEditor`：頂点の選択で選んだ点を対象にした、角・区間の切り替え／点の追加・削除／分割・区間の削除の1件の編集操作と照会（DOM・操作モードの解釈・図形種別の判定・ハンドル名の形式を持たない）。
+    *   `ShapeExtentReader`：選択中で変えられる図形などの外枠（書き出しの `bounds` と同じ求め方）と、線を含まない外枠の照会のみ（図形・選択集合・履歴を変えない）。`ShapeAlignEditor`・`ShapeAlignRules`：整列・分布の1件の編集操作と、その移動量の規則。
+    *   `ShapeOrderEditor`・`ShapeOrderRules`：重なり順の変更と行のドラッグでの出し入れ・並べ替えの1件の編集操作と、並びの規則。`GroupEditor`：まとめる・解除・空のフォルダ・削除の1件の編集操作。`ItemRenameEditor`：名前を変える1件の編集操作。`ItemStateEditor`：表示・ロックの切り替えの1件の編集操作とその行だけの表示の一時的な記憶。`CompoundPathEditor`：複合パスの切り替えの1件の編集操作。
+    *   `NudgeEditor`：選んでいる図形・頂点を指定の量だけ動かす1件の編集操作。`PositionInputEditor`・`PositionInputRules`：位置の数値入力の表示と移動の手順、その規則。`TransformInputEditor`・`TransformInputRules`：幅・高さ・角度・反転の数値入力の表示と変形の手順、その規則。
+*   開発資料（`PROJECT_ARCHITECTURE.md`）は冒頭の「記載基準」（1〜17行）と、表の行が指す行だけを読む。`_doc/arch/` も表の行が指す行だけを読む。
+
+### 開発資料（`PROJECT_ARCHITECTURE.md`）の更新予定
+*   特になし（今回は資料・`_doc/arch/`・行き先の表を変えない。資料の書き直しは後のサブフェイズで行う）。
+
+## 3. タスクリスト
+各実装タスクの作業内容は、共通して次の(a)〜(e)を含む（手順の詳細は2章）。
+(a) 扱う表の行ごとに、元の資料の該当する行を読み、移し先のコメントと対象の処理（中身と呼び出し元）を読んで、書く事実をコードで確かめてから書く（要件1・2）。(b) 差分がコメントだけであることを2章のコマンドで確かめ、`node --test` が全件合格することを確かめる（要件4）。(c) RESの詳細作業内容に、表の行ごとの書いた先を2章の形で漏れなく書く（要件5）。(d) コード修正完了後、JSDocコメントの記載漏れがないことを確認する（触れた関数・型の JSDoc に `@param`・`@returns` の欠けが無いこと）。(e) タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させ、タスクを [x] にする。
+各行の書式：`番号`（元の資料の行・表の移し先）。元の資料は `14-*` が `_doc/arch/14_edit.md`、`A*-*` が `PROJECT_ARCHITECTURE.md`。
+
+*   [ ] タスク1: クリップボード・挿入・スナップショット（`ClipboardController`・`ShapeInserter`・`SnapshotAdapter`）（22行）
+    *   **対象ファイル** :
+        *   `./js/edit/ClipboardController.js` :（更新・コメントのみ。`ClipboardController` のクラス・`copy`・`cut`・`duplicate`・`duplicateInPlaceWithinEdit`・`#resolvePastePlace` の JSDoc）
+        *   `./js/edit/ShapeInserter.js` :（更新・コメントのみ。`ShapeInserter` のクラス・`#insertsAtTarget`・`insertDocument` の JSDoc）
+        *   `./js/edit/SnapshotAdapter.js` :（更新・コメントのみ。`SnapshotAdapter` のクラス・`capture`・`restore` の JSDoc）
+    *   **作業内容** :
+        *   扱う表の行（22行）：
+            *   `ClipboardController`（16行）：`14-010`（14_edit.md 3・`duplicate`）・`14-1009`（119・クラス）・`14-1014`（120・`copy`。`duplicate` も同じ）・`14-1017`（120・`duplicateInPlaceWithinEdit`）・`14-1023`（120・クラス）・`14-1026`（121・`#resolvePastePlace`）・`14-1033`（122・`cut`）・`64-017`（`_doc/arch/64_RemovalRules.md` 10・`cut`）・`A3-103`（559・`cut`）・`A3-617`（623・クラス）・`A3-622`（625・`copy`）・`A3-630`（626・`#resolvePastePlace`）・`A3-648`（631・`cut`）・`A3-649`（631・`duplicateInPlaceWithinEdit`）・`A3-651`（626・`duplicate`）・`A3-5073`（1054・`duplicateInPlaceWithinEdit`）
+            *   `ShapeInserter`（2行）：`14-246`（14_edit.md 47・`#insertsAtTarget` の JSDoc）・`15-107`（`_doc/arch/15_io.md` 17・`insertDocument`）
+            *   `SnapshotAdapter`（4行）：`14-262`（14_edit.md 3・クラス）・`14-1052`（129・`restore`）・`15-105`（`_doc/arch/15_io.md` 17・`capture`）・`A3-576`（598・`restore`）
+        *   同じ事実の組（2章）：`14-1017`・`A3-649`、`64-017`・`A3-648`、`14-1026`・`A3-630`、`A3-651`・`A3-5073`。`14-010`（頂点の選択モードでも複製が動く）は `ensureSelectMode()` を通らないことを `duplicate` と呼び出し元（`js/main.js` の `KeyboardShortcuts` のコールバック）で確かめる。`14-246` の理由（テストが末尾に入る値を確かめている）は `test/edit/ClipboardController.test.js` を読んで確かめ、`insertsAtTarget: true` を渡す側（`js/main.js`）も確かめる。
+        *   直す経緯（要件3）：`ShapeInserter.js` の計画時点 29 行（「インポート（Phase 03-05）」）。
+        *   上の(a)〜(e)を行う。
+
+*   [ ] タスク2: キャンバス一覧・ファイル操作（`CanvasLibrary`・`CanvasFileOperations`）（19行）
+    *   **対象ファイル** :
+        *   `./js/edit/CanvasLibrary.js` :（更新・コメントのみ。`CanvasLibraryState` の typedef、`CanvasLibrary` のクラス・`start`・`createCanvasFromShapes` の JSDoc）
+        *   `./js/edit/CanvasFileOperations.js` :（更新・コメントのみ。`CanvasFileOperations` のクラス・`exportSprite`・`importFile` の JSDoc）
+    *   **作業内容** :
+        *   扱う表の行（19行）：
+            *   `CanvasLibrary`（14行）：`14-1072`（14_edit.md 138・クラス）・`14-1075`（140・`start`。見出しの行）・`14-1077`（141・`start`）・`A2-1008`（508・クラス）・`A3-025`（549・クラスの「■ 起動時の復元」）・`A3-028`（549・同）・`A3-029`（549・同）・`A3-030`（549・同）・`A3-588`（603・クラスの「■ 自動保存」。`js/edit/` の分だけ）・`A3-1021`（642・クラスの「■ 保存に失敗した変更の保持」）・`A3-1026`（644・`createCanvasFromShapes`）・`A3-1031`（647・クラスの「■ 切り替え処理」手順1）・`A3-1042`（657・`CanvasLibraryState` の `openCanvasId`）・`A3-1084`（667・`createCanvasFromShapes`）
+            *   `CanvasFileOperations`（5行）：`14-1079`（14_edit.md 142・クラス）・`14-1088`（144・`importFile`）・`A1-817`（375・`exportSprite`）・`A1-908`（375・`exportSprite`）・`A3-1069`（664・`exportSprite`）
+        *   `A3-025`・`A3-029`・`A3-030`（読み込み中の操作の扱い）は、`js/main.js` の読み込み中の覆い要素・キー入力の扱いと `VectorModel` の初期状態をコードで確かめてから、クラスの JSDoc の「読み込み完了前の操作の扱い」（計画時点 154〜156 行）に足す。`A3-029` はタスク3の `A3-1629` の詳しい中身を持つ側になる（ここに書いた事実をタスク3が重ねない）。`A3-028`（図形一式を変える操作を足すときは読み込み中の扱いが要る）は同じ段落に、今の決まりの言い方で書く。`14-1077` は全記録を一度読み出すことだけを書き、「起動時間を確認する」は書かない（2章 要件2）。`A3-588` は計画時点 76 行にある事実で足りるかを確かめる（2章 要件1の手順6）。`A3-1042`（同じ間＝開いているキャンバスの記録の削除に成功してから切り替えが完了するまで）は `#deleteOpenCanvas` で確かめる。
+        *   同じ事実の組（2章）：`14-1079`・`A1-908`、`14-1075`・`14-1077`。
+        *   上の(a)〜(e)を行う。
+
+*   [ ] タスク3: スタイル（`ShapeStyleEditor`・`StylePanelRules`・`StyleEyedropper`）（22行。REQ 指定の `14-618`・`A3-1629` を含む）
+    *   **対象ファイル** :
+        *   `./js/edit/ShapeStyleEditor.js` :（更新・コメントのみ。`COLOR_ITEMS`、`ShapeStyleEditor` のクラス・`getPanelView`・`setStrokeEnabled`・`applyStyle`・`#setEnabled`・`#styleTargets`・`#finishPreview` の JSDoc）
+        *   `./js/edit/StylePanelRules.js` :（更新・コメントのみ。先頭の責務定義）
+        *   `./js/edit/StyleEyedropper.js` :（更新・コメントのみ。`StyleEyedropper` のクラスの JSDoc）
+    *   **作業内容** :
+        *   扱う表の行（22行）：
+            *   `ShapeStyleEditor`（15行）：`14-618`（14_edit.md 67・クラス。REQ 指定）・`14-619`（67・`COLOR_ITEMS`）・`14-632`（69・`#styleTargets`）・`14-769`（67・`#finishPreview`）・`A1-826`（375・クラス）・`A3-1623`（744・`getPanelView`）・`A3-1625`（744・`#setEnabled`）・`A3-1629`（745・該当する関数。REQ 指定）・`A3-1652`（747・`#finishPreview`）・`A3-1653`（748・クラス）・`A3-1659`（750・クラス）・`A3-1666`（751・`setStrokeEnabled`）・`A3-1703`（754・クラス）・`A3-3679`（980・`#finishPreview`）・`A3-4105`（999・クラス）
+            *   `StylePanelRules`（1行）：`14-768`（14_edit.md 58・先頭）
+            *   `StyleEyedropper`（6行）：`14-1040`（14_edit.md 124・クラス）・`A1-844`（375・クラス）・`A3-2263`（808・クラス）・`A3-2264`（808・クラス）・`A3-2269`（810・クラス）・`A3-2270`（810・クラス）
+        *   `14-618`・`A3-1629` は2章 要件1の「REQ 指定の2行の確かめ方」に従う。`14-618` を書いたら、`applyStyle` の計画時点 150 行の同じ事実との重なりを解く（2章 要件3の末尾）。
+        *   同じ事実の組（2章）：`A1-826`・`A3-1703`、`A3-1703`・`A1-844`（取り込む項目を選ぶUIは `StyleEyedropper` 側）、`A3-3679`・`A3-4105`。`A3-1653`・`A3-1659` はクラスの JSDoc の計画時点 43 行（`Tab` でフォーカスを移した場合の対の崩れ）と重ならないよう、足りない分（取り消しで戻れなくなる点など）だけを足す。`A3-2269`・`A3-2270`（待ち受けが続く／やめる操作）は、やめる・続くを決める側（`js/main.js` の `applyMode`・`abortOngoingOperation` など）をコードで確かめ、`StyleEyedropper` が担う範囲（`stop`・`cancelPicking` の呼ばれ方）として書く。キーの割り当てだけの事実で `js/edit/` が担わない分は5章へ。`14-768`（`PathJoinRules` と `PathJoiner` の分け方に合わせた）は「合わせた」の経緯の言い方にせず、今の分け方（手順は `ShapeStyleEditor`、規則は本ファイル）として3行以内に収める。
+        *   直す経緯（要件3）：`StylePanelRules.js` の計画時点 4 行（先頭の責務定義「識別子の「Panel」は表示の部品一般を指す名前として残す（実体はオプションバー）」→「識別子の「Panel」は表示の部品一般を指す（実体はオプションバー）」）。`14-768` を書き足すのと同じ書き直しで行い、先頭の責務定義を3行以内に収める。
+        *   上の(a)〜(e)を行う。
+
+*   [ ] タスク4: 吸い付き・続けて引く線・結合（`EndpointSnapper`・`PathJoiner`）（14行）
+    *   **対象ファイル** :
+        *   `./js/edit/EndpointSnapper.js` :（更新・コメントのみ。`EndpointSnapper` のクラス・`findDrawnLinePointSnap`・`findVertexDragSnap`・`findDragSnap`・`clickDrawnLine`・`#reflectDrawnJoin` の JSDoc）
+        *   `./js/edit/PathJoiner.js` :（更新・コメントのみ。`canJoin`・`join` の JSDoc）
+    *   **作業内容** :
+        *   扱う表の行（14行）：
+            *   `EndpointSnapper`（12行）：`14-582`（14_edit.md 57・`#reflectDrawnJoin`）・`A1-866`（375・クラス）・`A1-907`（375・`clickDrawnLine`）・`A1-939`（375・クラス）・`A3-534`（576・クラス）・`A3-1579`（732・`findDrawnLinePointSnap`）・`A3-1596`（737・`findDrawnLinePointSnap`）・`A3-1598`（737・`findVertexDragSnap`）・`A3-3260`（928・`clickDrawnLine`）・`A3-3292`（937・`clickDrawnLine`）・`A3-3293`（937・`clickDrawnLine`）・`A3-3302`（939・クラス）
+            *   `PathJoiner`（2行）：`A3-1135`（685・`join`）・`A3-1138`（686・`canJoin`）
+        *   同じ事実の組（2章）：`A1-907`・`A3-3302`。`A3-534` の記録の時点（頂点のドラッグ・線を引く・弧・矩形・円）は `js/core/InputTracker.js` の `beginEdit`／`commitEdit` の呼び出しで確かめ、`EndpointSnapper` には「吸い付きは座標を決めるだけで別の編集操作にならない」ことを中心に書く（記録の時点の詳細が `js/core/InputTracker.js` のコメントにすでにあれば重ねない）。`A3-3292`・`A3-3293` の判定の順（2.が3.より先）は `clickDrawnLine` の今の手順の番号で確かめる。`A1-939` は吸い付きの対象・ガイド・オン/オフ等を持たないことを `js/` 全体の `Grep` で確かめる。
+        *   直す経緯（要件3）：`EndpointSnapper.js` の計画時点 277 行（「呼び出し側が従来の確定を行う」）。
+        *   上の(a)〜(e)を行う。
+
+*   [ ] タスク5: パスの点の編集（`PathCornerEditor`・`PathVertexEditor`・`PathSplitEditor`）（9行）
+    *   **対象ファイル** :
+        *   `./js/edit/PathCornerEditor.js` :（更新・コメントのみ。先頭の責務定義、`PathCornerEditor` のクラス・`getView`・`toggle`・`getSegmentSwitchAvailability` の JSDoc）
+        *   `./js/edit/PathVertexEditor.js` :（更新・コメントのみ。`PathVertexEditor` のクラス・`insertAt` の JSDoc）
+        *   `./js/edit/PathSplitEditor.js` :（更新・コメントのみ。`PathSplitEditor` のクラスの JSDoc）
+    *   **作業内容** :
+        *   扱う表の行（9行）：
+            *   `PathCornerEditor`（6行）：`14-702`（14_edit.md 93・クラス）・`A1-856`（375・`getSegmentSwitchAvailability`）・`A1-868`（375・`getView`）・`A1-1147`（382・先頭）・`A3-3533`（949・クラス）・`A3-3535`（950・`toggle`）
+            *   `PathVertexEditor`（2行）：`14-770`（14_edit.md 106・クラス）・`A3-5126`（1060・`insertAt`）
+            *   `PathSplitEditor`（1行）：`A1-878`（375・クラス）
+        *   同じ事実の組（2章）：`14-702`・`A1-1147`。`A1-856`・`A1-868`・`A1-878`（ハイライト表示・キー・ボタンが無い）は、本クラスが持たない入口として書ける分だけを書き、キー・ボタンの割り当て・表示だけの事実は `js/palette/`・`js/main.js` などが担うので5章へ（前のサブフェイズの `A3-1209`・`A1-877` と同じ扱い）。`A3-5126`（カーソルが次にマウスを動かすまで前のまま）は、`insertAt` がカーソルの更新を呼ばないことと呼び出し元（`js/core/InputTracker.js`）で確かめる。
+        *   上の(a)〜(e)を行う。
+
+*   [ ] タスク6: 外枠・整列・分布（`ShapeExtentReader`・`ShapeAlignEditor`・`ShapeAlignRules`）（22行）
+    *   **対象ファイル** :
+        *   `./js/edit/ShapeExtentReader.js` :（更新・コメントのみ。先頭の責務定義、`ShapeExtentReader` のクラス・`getSelectedGeometryBounds`・`getShapeBounds` の JSDoc）
+        *   `./js/edit/ShapeAlignEditor.js` :（更新・コメントのみ。`ShapeAlignEditor` のクラス・`apply` の JSDoc）
+        *   `./js/edit/ShapeAlignRules.js` :（更新・コメントのみ。先頭の責務定義、`computeAlignMoves` の JSDoc）
+    *   **作業内容** :
+        *   扱う表の行（22行）：
+            *   `ShapeExtentReader`（9行）：`14-105`（14_edit.md 6・`getShapeBounds`）・`14-112`（7・クラス）・`14-117`（8・クラス）・`14-118`（8・クラス）・`A1-891`（375・`getSelectedGeometryBounds`）・`A1-1160`（382・先頭）・`A3-3640`（975・クラス）・`A3-3642`（975・`getSelectedGeometryBounds`）・`A3-4070`（996・`getSelectedGeometryBounds`）
+            *   `ShapeAlignEditor`（8行）：`A1-900`（375・クラス）・`A1-901`（375・`apply`）・`A1-904`（375・`apply`）・`A1-918`（375・`apply`）・`A3-3135`（897・クラス）・`A3-3168`（908・クラス）・`A3-3176`（910・クラス）・`16-697`（`_doc/arch/16_test.md` 109・移し先は `test/edit/ShapeAlignEditor.test.js` の先頭）
+            *   `ShapeAlignRules`（5行）：`14-773`（14_edit.md 80・先頭）・`A1-903`（375・`computeAlignMoves`）・`A3-3153`（902・`computeAlignMoves`）・`A3-3158`（903・`computeAlignMoves`）・`A3-3183`（911・`computeAlignMoves`）
+        *   同じ事実の組（2章）：`14-117`・`A1-1160`、`A1-901`・`A3-3176`、`A1-903`・`A3-3183`。`14-105`（サムネイルの外枠は `edit/` のこの照会で求めて wiring が渡す）は `getShapeBounds` の呼び出し元（`js/wiring/` など）で確かめる。`A3-3640`・`A3-4070`（ステータスバー・整列・分布・ハンドル・範囲選択などが使う外枠）は、それぞれの呼び出し元を `Grep` で確かめた分だけを書く（`ShapeExtentReader` を通らない使い手の事実は書かない）。`A3-3158`（`max` が最大の図形が並べた末尾でないとき）は `computeAxisMoves` の分布の手順で確かめる。`16-697` は書かない（2章 要件1の手順6。5章へ）。`14-773`（`ShapeOrderRules` と同じ分け方）は「合わせた」の経緯の言い方にせず今の分け方として3行以内に収める。
+        *   上の(a)〜(e)を行う。
+
+*   [ ] タスク7: 重なり順・フォルダ・名前・表示とロック・複合パス（`ShapeOrderEditor`・`ShapeOrderRules`・`GroupEditor`・`ItemRenameEditor`・`ItemStateEditor`・`CompoundPathEditor`）（27行）
+    *   **対象ファイル** :
+        *   `./js/edit/ShapeOrderEditor.js` :（更新・コメントのみ。`ShapeOrderEditor` のクラス・`moveTo` の JSDoc）
+        *   `./js/edit/ShapeOrderRules.js` :（更新・コメントのみ。先頭の責務定義）
+        *   `./js/edit/GroupEditor.js` :（更新・コメントのみ。`GroupEditor` のクラス・`groupSelection`・`removeSelection` の JSDoc）
+        *   `./js/edit/ItemRenameEditor.js` :（更新・コメントのみ。`ItemRenameEditor` のクラス・`rename` の JSDoc）
+        *   `./js/edit/ItemStateEditor.js` :（更新・コメントのみ。`ItemStateEditor` のクラスの JSDoc）
+        *   `./js/edit/CompoundPathEditor.js` :（更新・コメントのみ。`CompoundPathEditor` のクラス・`toggle` の JSDoc）
+    *   **作業内容** :
+        *   扱う表の行（27行）：
+            *   `ShapeOrderEditor`（7行）：`14-663`（14_edit.md 77・`moveTo`）・`14-670`（78・クラス）・`A1-924`（375・クラス）・`A3-2003`（758・クラス）・`A3-2096`（773・クラス）・`A3-2098`（774・クラス）・`A3-3272`（930・`moveTo`）
+            *   `ShapeOrderRules`（1行）：`14-772`（14_edit.md 70・先頭）
+            *   `GroupEditor`（3行）：`14-1106`（14_edit.md 151・`removeSelection`）・`14-1109`（153・クラス）・`A3-2059`（768・`groupSelection`）
+            *   `ItemRenameEditor`（4行）：`14-1119`（14_edit.md 159・クラス）・`14-1120`（160・クラス）・`A1-920`（375・`rename`）・`A2-075`（399・クラス）
+            *   `ItemStateEditor`（4行）：`14-1139`（14_edit.md 171・クラス）・`14-1143`（175・クラス）・`14-1153`（174・クラス）・`A1-926`（375・クラス）
+            *   `CompoundPathEditor`（8行）：`08-030`（`_doc/arch/08_HistoryManager.md` 12・`toggle`）・`14-1127`（14_edit.md 164・`toggle`）・`14-1130`（165・クラス）・`14-1132`（167・クラス）・`14-1151`（166・クラス）・`14-1152`（165・クラス）・`A1-944`（375・クラス）・`A3-540`（578・`toggle`）
+        *   同じ事実の組（2章）：`14-670`・`A3-2098`、`A1-924`・`A3-2096`、`08-030`・`14-1127`（前半）、`14-1127`（後半）・`A3-540`。`A3-2098` の「`GroupEditor`・`ItemRenameEditor` も同じ」は2章 要件1の手順6に従う。`A3-2003`（用途：機体の絵で円を多角形より手前に描く）は機能の用途として短く書く。`14-1151`（`ItemStateEditor` と同じ形の別のクラス）は、REQ が `14-729`・`14-751`（同じ形のクラスという文）を「ソースから読めるので消す」としたのと同じ性質の文なので、クラスの JSDoc の「`GroupEditor`に置かない理由」に短く添えるだけにとどめ、書いた先を記録する。`14-1130`（受理の判定は `ItemListWiring` が `core/GroupCommandRules` の規則で行う）は `js/wiring/ItemListWiring.js` の `#handleCompoundToggle` で確かめる。`A1-920`・`A1-926`・`A1-944`（Tab で次の行・maxlength・ドラッグでの連続の切り替え・キー・右クリックのメニューが無い）は、本クラスが持たない入口として書ける分だけを書き、一覧の UI・キーの割り当てだけの事実は `js/palette/`・`js/wiring/` が担うので5章へ。`14-772` は「同じ分け方」の経緯の言い方にせず今の分け方として3行以内に収める。
+        *   上の(a)〜(e)を行う。
+
+*   [ ] タスク8: 微調整・位置と変形の数値入力（`NudgeEditor`・`PositionInputRules`・`PositionInputEditor`・`TransformInputRules`・`TransformInputEditor`）（8行）
+    *   **対象ファイル** :
+        *   `./js/edit/NudgeEditor.js` :（更新・コメントのみ。`NudgeEditor` のクラスの JSDoc）
+        *   `./js/edit/PositionInputRules.js` :（更新・コメントのみ。`resolvePositionDelta` の JSDoc）
+        *   `./js/edit/PositionInputEditor.js` :（更新・コメントのみ。`PositionInputEditor` のクラス・`#resolveTargetAndBounds` の JSDoc）
+        *   `./js/edit/TransformInputRules.js` :（更新・コメントのみ。`parseInputNumber` の JSDoc）
+        *   `./js/edit/TransformInputEditor.js` :（更新・コメントのみ。`TransformInputEditor` のクラスの JSDoc）
+    *   **作業内容** :
+        *   扱う表の行（8行）：
+            *   `NudgeEditor`（1行）：`14-143`（14_edit.md 16・クラス）
+            *   `PositionInputRules`（3行）：`14-161`（14_edit.md 23・`resolvePositionDelta`）・`A1-564`（141・`resolvePositionDelta`）・`A3-3091`（885・`resolvePositionDelta`）
+            *   `PositionInputEditor`（2行）：`14-184`（14_edit.md 28・`#resolveTargetAndBounds`）・`A3-3104`（890・クラス）
+            *   `TransformInputRules`（1行）：`A3-4216`（1018・`parseInputNumber`）
+            *   `TransformInputEditor`（1行）：`A1-890`（375・クラス）
+        *   同じ事実の組（2章）：`14-161`・`A1-564`（重複の事実は `resolvePositionDelta`）・`A3-4216`（まとめない理由は `parseInputNumber`）。`14-161` の「まとめるときは本クラスを変える」は予定の言い方にせず、2つの関数の受理の形をそろえておく決まり（片方を変えるときはもう一方も確かめる）として今の形で書くか、`parseInputNumber` 側の記述で足りれば書かない。`14-143` の呼び出し側の判定（ドラッグ中・入力欄との競合・進行中の入力操作の中断）は `js/core/KeyboardShortcuts.js` などの呼び出し側で確かめ、手順の番号は相手のコメントに今あるときだけ使う。`A3-3091` は小数第1位の表示と丸めない移動量（`resolvePositionDelta` の計画時点 41 行にある）に、例と取り消しが1件増えることを足す（取り消しが1件増えることは `NudgeEditor` が移動量0でないとき記録することで確かめる）。
+        *   直す経緯（要件3）：`TransformInputRules.js` の計画時点 116 行（「（`PositionInputRules`を変えないため、このファイルにも書く）」を `A3-4216` の今の理由に書き直す）。
+        *   上の(a)〜(e)を行う。
+
+*   [ ] タスク9: 突き合わせ（固定タスク）
+    *   **対象ファイル** :
+        *   `./_log/res/261202_1013_RES_Phase14-02c_Edit_Comments.md` :（更新・結果の数を書く）
+    *   **作業内容** :
+        *   【前提】の抽出のコマンドをもう一度実行し、141行の番号と REQ 指定の2行（`14-618`・`A3-1629`）の計143の番号が、本RESの「4. 詳細作業内容」に「`` `番号` → ``」の形でそれぞれちょうど1回ずつ出ていることを（複数の書き先・理由を1行に並べた番号も、2章 要件5のとおり1回と数える）、スクリプト（node。スクラッチの場所に置き、リポジトリには置かない）で機械的に確かめる（番号は前後を区切って照合し、`14-115` が `14-1152` に一致するような部分一致で数えない）。不足・重複があれば番号を挙げ、該当タスクの欄を直す（コードは直さない）。
+        *   計画のコミット（`git log --diff-filter=A --format=%h -- _log/res/261202_1013_RES_Phase14-02c_Edit_Comments.md`）を基準に、`git diff 〈計画のコミット〉 -- js/edit` がコメントだけであること（2章 要件4のコマンドの `git diff -U0 -- js/edit` を `git diff -U0 〈計画のコミット〉 -- js/edit` に替えて実行し、出力が空。空行の `+`・`-` の行の確かめも同じく基準のコミットに替えて行い、出た空行がコメントの中か隣接するコメントだけの空行であることを確かめる）と、`git diff --name-only 〈計画のコミット〉` に `js/edit/` のファイルと本RES以外が無いことを確かめる。
+        *   `node --test` が全件合格することを確かめる。
+        *   結果の数（対象の番号の数・1回ずつ出た数・不足と重複の数・変わった `js/edit/` のファイルの数・コメント以外の差分の行の数・`node --test` の合格数）を詳細作業内容に書く。
+
+*   [ ] タスク10: 開発資料への反映は行わない（固定タスク）
+    *   **対象ファイル** :
+        *   `./_log/res/261202_1013_RES_Phase14-02c_Edit_Comments.md` :（更新・確認の結果を書く）
+    *   **作業内容** :
+        *   開発資料（`PROJECT_ARCHITECTURE.md`）への反映は**行わない**（資料の書き直しは後のサブフェイズで行うため。今回は資料を変えない）。`git diff --name-only 〈計画のコミット〉 -- PROJECT_ARCHITECTURE.md _doc/arch ./_log/res/261201_1435_RES_Survey_Phase14-01_Destination_Table` が空であることを確かめ、詳細作業内容に書く。
+
+## 4. 詳細作業内容
+※ 「3. タスクリスト」と同数の見出しを立て、タスク実行時にそれぞれ記入する。表の行ごとの書いた先は2章 要件5の形で書く。
+
+### タスク1: クリップボード・挿入・スナップショット（`ClipboardController`・`ShapeInserter`・`SnapshotAdapter`）
+*   **作業内容** :
+    *   (未記入)
+
+### タスク2: キャンバス一覧・ファイル操作（`CanvasLibrary`・`CanvasFileOperations`）
+*   **作業内容** :
+    *   (未記入)
+
+### タスク3: スタイル（`ShapeStyleEditor`・`StylePanelRules`・`StyleEyedropper`）
+*   **作業内容** :
+    *   (未記入)
+
+### タスク4: 吸い付き・続けて引く線・結合（`EndpointSnapper`・`PathJoiner`）
+*   **作業内容** :
+    *   (未記入)
+
+### タスク5: パスの点の編集（`PathCornerEditor`・`PathVertexEditor`・`PathSplitEditor`）
+*   **作業内容** :
+    *   (未記入)
+
+### タスク6: 外枠・整列・分布（`ShapeExtentReader`・`ShapeAlignEditor`・`ShapeAlignRules`）
+*   **作業内容** :
+    *   (未記入)
+
+### タスク7: 重なり順・フォルダ・名前・表示とロック・複合パス（`ShapeOrderEditor`・`ShapeOrderRules`・`GroupEditor`・`ItemRenameEditor`・`ItemStateEditor`・`CompoundPathEditor`）
+*   **作業内容** :
+    *   (未記入)
+
+### タスク8: 微調整・位置と変形の数値入力（`NudgeEditor`・`PositionInputRules`・`PositionInputEditor`・`TransformInputRules`・`TransformInputEditor`）
+*   **作業内容** :
+    *   (未記入)
+
+### タスク9: 突き合わせ（固定タスク）
+*   **作業内容** :
+    *   (未記入)
+
+### タスク10: 開発資料への反映は行わない（固定タスク）
+*   **作業内容** :
+    *   (未記入)
+
+## 5. 懸念事項・要確認ポイント
+* 表で `相違` の印がある対象の行は無い。資料・要旨と実コードの食い違いを見つけたときは、担当タスクでここに「表の番号・資料の記述・実コードの事実（`ファイル:行`）」を挙げる。
+* 移し先の主が `js/edit/` の外の対象の行：`16-697`（`test/edit/ShapeAlignEditor.test.js` の先頭。`test/` は後のサブフェイズで扱う）。`A3-588`（主は `js/core/HistoryManager.js`。`js/edit/CanvasLibrary.js` の分だけを確かめる）。このほか、キー・ボタン・一覧の UI の有無だけを述べる行（`A1-856`・`A1-868`・`A1-878`・`A1-920`・`A1-926`・`A1-944`・`A1-900`・`A3-2269`・`A3-2270` など）で、担うのが `js/palette/`・`js/wiring/`・`js/main.js` と分かった分は、担当タスクでここに「表の番号・担うファイル・理由」を挙げる（後のサブフェイズへの申し送り）。
+* REQ 指定の行：`14-618` は計画時点で `js/` の中の `updateNewShapeStyle` の呼び出しが `js/edit/ShapeStyleEditor.js` だけであることを確かめた（タスク3でもう一度確かめる）。`A3-1629` は書くかどうかをタスク3でコードから決める。
+* 経緯の判断：「既存の」（今あるほかの箇所の働きを指す）・「旧版のマイグレーション」（データの版）・「まだ確定していない保存」などは経緯に当たらないとして直さない（2章 要件3）。直すのは `ShapeInserter.js:29`・`StylePanelRules.js:4`（監査で追加）・`EndpointSnapper.js:277`・`TransformInputRules.js:116` の4か所。
+* 表では `保留` で今回扱わない行：`14-729`・`14-751`・`A1-1257`・`A3-5064`（REQ の決定）。`14-1151` は対象の行だが `14-729`・`14-751` と同じ性質の文なので、タスク7で短く添えるだけにする。
+* 計画の数：対象の行 143（抽出 141＋REQ指定 2）。タスク1〜8 に 22・19・22・14・9・22・27・8 行を割り当てた（計143。漏れ・重複なし）。
