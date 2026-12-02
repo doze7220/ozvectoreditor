@@ -492,7 +492,7 @@ if __name__ == '__main__':
   * **調査内容**:
     * 共通の手順に従い、一覧の18個をすべて判定する。
 
-* [ ] タスク16: 要件1・2 照合（`js/edit/` ClipboardController〜NudgeEditor）
+* [x] タスク16: 要件1・2 照合（`js/edit/` ClipboardController〜NudgeEditor）
   * **対象ファイル**:
     * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task16_ids.md` :（番号の一覧。49個：要件1 48・要件2 1）
     * `./js/edit/ClipboardController.js`（16）・`./js/edit/CompoundPathEditor.js`（8）・`./js/edit/EndpointSnapper.js`（12）・`./js/edit/GroupEditor.js`（3）・`./js/edit/ItemRenameEditor.js`（4）・`./js/edit/ItemStateEditor.js`（5）・`./js/edit/NudgeEditor.js`（1） :（監査。開くファイルの大きさの合計（`wc -c`）：95,165 バイト）
@@ -1599,13 +1599,66 @@ if __name__ == '__main__':
 
 ### タスク16: 要件1・2 照合（`js/edit/` ClipboardController〜NudgeEditor）
 * **調査内容**:
-  * （タスク実行時に記入）
+  * 一覧 `task16_ids.md` の49個（要件1 48・要件2 1）を、書いた先の7ファイル（`js/edit/ClipboardController.js`・`CompoundPathEditor.js`・`EndpointSnapper.js`・`GroupEditor.js`・`ItemRenameEditor.js`・`ItemStateEditor.js`・`NudgeEditor.js`）を全文開いて照合した。
+  * 複数の RES に記録がある3個（`14-1014`・`A1-944`・`A1-920` など）は、記録の書いた先（`js/main.js` の `toggleCompound` のコメント、`js/palette/ItemListPanel.js` の `startNameEdit`、`js/wiring/ItemListWiring.js` の `#handleNameEditRequest`）も開いた。
+  * 探し方（不足の番号の確認）：`Grep` で `strokeWidth.*fillColor|スタイル.*書き換え|書き換えない`（`js/edit/*.js`・`core/CompoundPathRules.js`・`GroupTreeRules.js`・`ItemPlaceRules.js`・`VectorModel.js`、0件）、`compound|複合パス`（`core/CompoundPathRules.js`、スタイルを書き換えない旨は無し）、`CompoundPathEditor|compoundPathEditor|toggleCompound|canToggleCompound`（`js/` 全体、`main.js:910-911`・`ItemListWiring.js` の使い方の確認）、`maxlength|hasModifier|Tab`（`ItemListPanel.js`・`ItemListWiring.js`）、`手順5|手順2`（`KeyboardShortcuts.js`、手順の番号が `#handleKeyDown` のコメントに今もあることの確認）。
+  * 判定の合計：49個＝OK 40 ＋ OK（場所違い）2 ＋ OK（書かない理由が成り立つ）4 ＋ 不足 3。
 * **事実（実コードの記述）**:
-  * （判定：番号ごとに1行）
+  * `14-010` → OK（`ClipboardController.js:248` `duplicate` の JSDoc に、ensureSelectMode を通らず操作モードを見ないため頂点の選択モードでも実行され図形を追加する旨）
+  * `14-1009` → OK（`ClipboardController.js:62-65` クラス JSDoc「呼び出し元」に KeyboardShortcuts のコールバック・`pasteInPlace` は `performPaste` 経由・`duplicateSelection`（`duplicateInPlaceWithinEdit`）・`MenuBarWiring` の `canCopy`・`canCut`・`isEmpty`）
+  * `14-1014` → OK（`ClipboardController.js:170` `copy` の JSDoc。隠れている・ロックされているものも写せる・表示・ロックの値のまま・`duplicate` も同じ）
+  * `14-1017` → OK（場所違い）（`ClipboardController.js:285-289` `duplicateInPlaceWithinEdit` に、写したまとまりのidだけで入る場所を求める理由（変えられないまとまりがロックしたフォルダの中にあるとき動かせなくなるのを防ぐ・上のフォルダはすべて変えられるので複製は必ず変えられる）がある。関数名 `resolveDuplicatePlace` はその JSDoc には無く、同じファイルのクラス JSDoc `:52` の import 一覧と `:303` のコードにある）
+  * `14-1023` → OK（`ClipboardController.js:59-60` クラス JSDoc「複製を本クラスに置く理由」。`#pickSelection` の二重実装を避けるため）
+  * `14-1026` → OK（`ClipboardController.js:357-358` `#resolvePastePlace` の JSDoc。描き込む先が中（inside）かで判定し、貼り付けの時点でフォルダが選ばれているかは見ない）
+  * `14-1033` → OK（`ClipboardController.js:191-192` `cut` の JSDoc。削除後は選択集合が空になるため変換は削除の前に行い順序を入れ替えない）
+  * `64-017` → OK（`ClipboardController.js:194` `cut` の JSDoc。自分のコピーは写した `copies` の中のフォルダ（元に残ったフォルダと同じidを含む））
+  * `A3-103` → OK（`ClipboardController.js:193` `cut` の JSDoc。空のフォルダだけを選んでいても、変えられれば写して消える）
+  * `A3-617` → OK（`ClipboardController.js:55-57` クラス JSDoc「複合パス」。フォルダごと写すと `compound: true` を保ったまま新しいidで入る・中の図形だけなら普通の図形・入る場所が複合パスの中ならその中で一部になる）
+  * `A3-622` → OK（`ClipboardController.js:171` `copy` の JSDoc。空のフォルダだけを選んでいるときも空のフォルダが写る（コピー・切り取り・貼り付けができる）。切り取りでフォルダごと消える旨は `:193`）
+  * `A3-630` → OK（書かない理由が成り立つ）（`14-1026` と同じ事実で、`ClipboardController.js:357-358` に持ち替えて貼り付けた例（選択は外れているが描き込む先はフォルダの中のまま、中ではなくすぐ上に入る）まで書かれている）
+  * `A3-648` → OK（書かない理由が成り立つ）（`64-017` と同じ事実で、`ClipboardController.js:194` に書かれている）
+  * `A3-649` → OK（書かない理由が成り立つ）（`14-1017` と同じ事実で、`ClipboardController.js:285-289` に書かれている。写したまとまりのidだけで求めることも `:288`）
+  * `A3-651` → OK（`ClipboardController.js:245` `duplicate` の JSDoc。複製で作ったフォルダは自分のコピーに数えない（選んで貼り付けると、その中に入る））
+  * `A3-5073` → OK（`ClipboardController.js:287` `duplicateInPlaceWithinEdit` の JSDoc。作ったフォルダは自分のコピーに数えない（選んで貼り付けると、その中に入る）。`Ctrl`+`D` の分は `:245` `duplicate`）
+  * `08-030` → OK（書かない理由が成り立つ）（`14-1127` の前半と同じ事実で、`CompoundPathEditor.js:53` `toggle` の JSDoc に「1件の記録になり、取り消し1回で戻る（`SnapshotAdapter.capture` の `document` がフォルダの `compound` を含むため）」とある）
+  * `14-1127` → OK（前半は `CompoundPathEditor.js:53`、後半（中の図形のスタイルは書き換えない）は `:54` `toggle` の JSDoc）
+  * `14-1130` → OK（`CompoundPathEditor.js:16-17` クラス JSDoc。受理の判定（選んでいるフォルダが1つで変えられるか・ロック中・ドラッグ中・行のドラッグ中でないか）は `ItemListWiring` が `core/GroupCommandRules` の `canToggleCompound` で行う。`GroupCommandRules.js:86` に `canToggleCompound` が有る）
+  * `14-1132` → 不足（`CompoundPathEditor.js:18-19` に、使う側は `wiring/ItemListWiring` だけ・メニュー項目は `toggleCompound` を通す・`main.js` が `new CompoundPathEditor({ model, editRecorder })` で生成して注入、と書かれている（`main.js:911` と一致、`ItemListWiring.js:463` `toggleCompound`）。書かれていない部分：`itemStateEditor` の次に生成する、という生成の順（要旨の「`itemStateEditor` の次に生成して注入する」）。`#handleCompoundToggle` は今は無く、書かない理由は成り立つ）
+  * `14-1151` → OK（`CompoundPathEditor.js:21-22`。`GroupEditor` に置かない理由の括弧に「`ItemStateEditor` と同じ形の別のクラス」）
+  * `14-1152` → OK（`CompoundPathEditor.js:13`。ロック中を知らない（ロック中かの判定は呼び出し側））
+  * `A1-944` → OK（`CompoundPathEditor.js:24-25`。1回の操作で複合パスを作る入口・`Ctrl`+`8` などのキーの割り当て・右クリックのメニューは持たない。`main.js:1166-1167` にも入口が2つだけである旨がある）
+  * `A3-540` → 不足（`CompoundPathEditor.js:54` `toggle` の JSDoc に、中の図形のスタイル（`strokeColor`・`strokeWidth`・`fillColor`）は書き換えない旨はある。書かれていない部分：戻し・中への出し入れ（フォルダへの出し入れ）でもスタイルを書き換えない旨。上の `Grep` で `js/edit/`・`core/` の別の箇所にも無い）
+  * `14-582` → OK（`EndpointSnapper.js:545` `#reflectDrawnJoin` の JSDoc。`replaceShape` の戻り値は見ない（計画が有効なら `null` にならないため））
+  * `A1-866` → OK（`EndpointSnapper.js:57`。描いている間に元の線を含めた結合後の形を見せる仕組みを持たない（結合は終えるときの `#reflectDrawnJoin` で初めてモデルへ反映する））
+  * `A1-907` → OK（書かない理由が成り立つ。`A3-3302` と同じ事実で `EndpointSnapper.js:58-59` に、フリーハンドの線・`Enter`や`Ctrl`＋クリックでの線の終了・やり直しで点を戻す仕組みを持たない旨と、点を戻すのは取り消しの `removeDrawnLinePoint`・やり直しは作成途中の線を捨てる旨がある）
+  * `A1-939` → OK（`EndpointSnapper.js:53-56`。要旨の列挙（対象を広げること・選択の本体のドラッグ・拡大縮小・回転・矢印キー・数値入力・区間の上・図形の中心・外枠の角・グリッドの交点・ガイド・オン/オフ・距離の設定・分割直後の特別な扱い・描き始めが端点のときの頂点への吸い付くだけ）をすべて挙げている）
+  * `A3-534` → OK（`EndpointSnapper.js:47-49`。吸い付きは座標を決めるだけで別の編集操作にならず、記録の時点は変わらない。頂点のドラッグは閾値超過の `beginEdit` から `#finishLeftDrag` の `commitEdit`、線を引くのは終えるとき、弧・矩形・円は `commitDraft` の前後）
+  * `A3-1579` → OK（`EndpointSnapper.js:186` `findDrawnLinePointSnap` の JSDoc。描き始めの端点の線の点を候補にしない理由（描き始めの端点と自分の始点には吸い付かない扱いと食い違う□を出してしまう））
+  * `A3-1596` → OK（`EndpointSnapper.js:187-188`。描き始めが吸い付くだけの線は新しい線で作成途中の線は `getEditableShapes()` に入らないため自分の打った点は候補にならない・描き始めた位置の頂点には吸い付く距離以内の間□が出る・そこでクリックすると「最後の点と重なる」で終える（`clickDrawnLine` の3.）。「8px」は今は「吸い付く距離」と書かれている）
+  * `A3-1598` → OK（`EndpointSnapper.js:226-227` `findVertexDragSnap` の JSDoc。点を重ねた後の少しだけのドラッグで吸い付いたまま動かない・吸い付く距離より遠くへ動かすと離れる・両方が結合できる線の端点なら離すと `joinDraggedEndpoint` で結合・離したまま動かすには `Ctrl`）
+  * `A3-3260` → OK（`EndpointSnapper.js:415` `clickDrawnLine` の JSDoc。□の位置で終えるには同じ位置でもう一度クリックする（3.）・`Esc`・ツールの切り替え（`finishDrawnLine` で開いたまま終える））
+  * `A3-3292` → OK（`EndpointSnapper.js:417` `clickDrawnLine` の JSDoc。3.が4.より先のため、`Ctrl` で吸い付きを止めて端点の上に点を打った直後に `Ctrl` を離して少し動かしその点でクリックすると、つながらず開いたまま終わる）
+  * `A3-3293` → OK（`EndpointSnapper.js:418` `clickDrawnLine` の JSDoc。閉じる・つながるの1回目で終わった後のダブルクリックの2回目は新しい線の描き始めになる）
+  * `A3-3302` → OK（`EndpointSnapper.js:58-59`。フリーハンドの線・`Enter`・`Ctrl`＋クリックでの線の終了・やり直しで点を戻す仕組みを持たない）
+  * `14-1106` → OK（`GroupEditor.js:161` `removeSelection` の JSDoc。描き込む先が消えた行だったとき `InsertTargetRules` の規則で残っている下の行へ付け替わる）
+  * `14-1109` → OK（`GroupEditor.js:21-25` クラス JSDoc「呼び出し元」に `main.js` が生成して注入・`KeyboardShortcuts` の `group`・`ungroup`（`performGroupCommand` 経由）・`InputTracker` の `deleteSelectedItems`（`removeSelection`）・`ItemListWiring`（作るボタン）・`MenuBarWiring`（`canGroupSelection`・`canUngroupSelection`）。ドラッグ中でないことは呼び出し側の責務が `:30-31`）
+  * `A3-2059` → OK（`GroupEditor.js:95` `groupSelection` の JSDoc。一番上の行が折りたたんだフォルダの中ならできたフォルダはその中に隠れる（選択の変化では開かない・閉じたフォルダの行に印が出る））
+  * `14-1119` → OK（`ItemRenameEditor.js:14`。選択の変更は扱わない（一覧での選択は本クラスを通らず、記録しない））
+  * `14-1120` → OK（`ItemRenameEditor.js:16`。使う側は `wiring/ItemListWiring` だけで、`onNameCommit` の実体として `rename` を呼ぶ。`main.js` が生成して注入する。`ItemListWiring.js:135` と一致）
+  * `A1-920` → OK（場所違い）（`ItemRenameEditor.js:46` `rename` に `Tab` で次の行の名前へ移る操作は持たない旨、`:14` に長さを含む名前の整えは `ItemAttributeRules` に任せる旨がある。`maxlength` を付けないことと `Ctrl`/`Shift` を押したままのダブルクリックで名前の編集に入らないことは、`ItemListPanel.js:580-582` `startNameEdit` の JSDoc と `ItemListWiring.js:479-480` `#handleNameEditRequest` の `//` に書かれている）
+  * `A2-075` → OK（`ItemRenameEditor.js:17`。利用者が名前を変えるのは一覧の名前の編集だけである）
+  * `14-1139` → OK（`ItemStateEditor.js:17-18`。1件の記録になり取り消し・やり直しで元に戻る（`SnapshotAdapter.capture` の `document` が表示・ロックの値を含むため）。選択・描き込む先・折りたたみには触れない）
+  * `14-1143` → OK（`ItemStateEditor.js:22-23`。使う側は `wiring/ItemListWiring` だけ・`#handleStateIconClick` が結果に従って呼ぶ・`forgetSolo` は `canvasLibrary.onChange` で開いているキャンバスが変わったとき・`main.js` が生成して注入する）
+  * `14-1154` → OK（`ItemStateEditor.js:22-23` と `:103`。`forgetSolo` を呼ぶのは `ItemListWiring` で、キャンバスの切り替えのとき（相手 `14-1143` の書いた先にある。要旨の名前 `forgetSolo`・`ItemListWiring`・キャンバスの切り替えがすべて有る））
+  * `14-1153` → OK（`ItemStateEditor.js:14`。図形種別を知らない（ドラッグ中かの判定は `ItemListWiring` が `resolveStateIconAction` で行う））
+  * `A1-926` → 不足（`ItemStateEditor.js:19-20` に、目・鍵のドラッグでの連続の切り替え・目・鍵のキーボードショートカット・すべて表示／すべてロック解除のボタンの入口は持たない旨がある。書かれていない部分：複数の行の一括の切り替えを持たない旨。記録は `toggleSolo` が1回のクリックでほかの行も変えるため書かなかったとしているが、`:84` `toggleSolo` の JSDoc にも該当の文は無い）
+  * `14-143` → OK（`NudgeEditor.js:17`。ドラッグ中の判定（`KeyboardShortcuts` の受理判定の手順5）・入力欄との競合（手順2・4）は呼び出し側にあり、本クラスは行わない・進行中の入力操作の中断もしない。`KeyboardShortcuts.js:329・338・341` に手順2・4・5が今もある）
 * **推測・所見**:
-  * （なければ「特になし」）
+  * `14-1132` の不足は生成順だけの細部（`main.js:910-911`）。直すなら `CompoundPathEditor.js:19` の文に生成の順を足すか、要旨のこの部分を足りる細部として扱うかを固定タスクで決める。
+  * `A1-926` は、記録が「複数の行の一括の切り替え」を書かなかった理由として `toggleSolo` がほかの行をまとめて変えることを挙げている。「無い」の主張がそのままでは偽になるため、書くなら「目・鍵の複数の行をまとめて切り替える操作を持たない（`toggleSolo` を除く）」のように範囲を分ける必要がある。
+  * `A3-540` の「戻し・中への出し入れ」は `toggle` の外（フォルダの出し入れを担うファイル）の事実であり、`CompoundPathEditor.js` に置くより出し入れを行う側に置くほうが自然かもしれない。
 * **判定ごとの件数**:
-  * （タスク実行時に記入）
+  * OK 40／OK（場所違い）2／OK（書かない理由が成り立つ）4／不足 3／欠落 0／経緯 0／相違 0／記録なし 0（合計49）
 
 ### タスク17: 要件1・2 照合（`js/edit/` PathCornerEditor〜ShapeOrderRules）
 * **調査内容**:
@@ -1879,6 +1932,8 @@ if __name__ == '__main__':
 * （タスク12）`A1-889` は上のとおり `不足`（図形ごとの今の角度の保存が無い旨）。`27-021` も `不足`（表の括弧の対比「`PointHitRules` は `InputTracker` だけ、`ToolRules` は `main.js` だけが使う」が `SelectionRules.js` に無い）。
 * （タスク15）`CanvasLibrary.js:170`「図形一式を変える操作を新しく足すときは、読み込み中の扱い（受理しない・何もしない）を決めること」は、将来の条件の言い方（「〜を新しく足すときは」）なので、境目。今の形だけの文に直す案：「図形一式を変える操作は、読み込み中の扱い（受理しない・何もしない）を決める必要がある」。ただし `A3-028` の要旨自体が「新しく足す場合」の注意であり、判定は `OK` とした。
 * （タスク15）`14-1075` は見出しの行で、中身は `14-1077`。`14-1077` の直し（`start` の JSDoc に「キャンバス数・図形数が極端に多い場合は起動時間を確認する」旨を足す）で、両方が解消する。ただし「起動時間を確認する」自体が作業の指示・将来の確認の言い方なので、足す場合は今の形の文（例：一覧の作成が全記録の一度の読み出しに依存するため、記録の数・大きさが起動時間に影響する）に書き直すことを推奨。
+* （タスク16）`A3-540` の「切り替え・戻し・中への出し入れ」のうち、戻し・中への出し入れの分が `CompoundPathEditor.js` に無い。これらを行うコードの在りか（`GroupEditor` の `ungroupSelection` など）を目視で確かめ、書き足す先を決める必要がある。
+* （タスク16）`A1-926` の「複数の行の一括の切り替えは無い」は、`toggleSolo`（Alt＋目）が1回で複数行の表示を変えるため、そのままの文では書けない。書き足す場合の文言を固定タスクで決める。
 
 ### 集計
 * （タスク36で記入。判定ごとの件数を、全体と表の行き先の種類ごとに表で。要件3・4で見つかった箇所の数も）
