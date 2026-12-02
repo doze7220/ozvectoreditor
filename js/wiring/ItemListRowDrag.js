@@ -18,7 +18,7 @@ const DRAG_THRESHOLD_PX = 3;
 /**
  * 行のドラッグの進行。`DragTracker`を1つ持ち、始まってから終わる（離す・取りやめ）までの控えだけを持つ（保存しない）。
  * `ItemListWiring`に書くと橋渡しだけという役割を超えるため、`wiring/`の中でも行のドラッグだけをこのクラスに分けている。
- * ドラッグ中にカーソルがキャンバスの上へ出ても、キャンバス側のホバーと引いている途中の線の先の追従は止めない（止めるのは行のドラッグ中のcaptureの`mousedown`だけ）。
+ * ドラッグ中にカーソルがキャンバスの上へ出ても、キャンバス側のホバーと引いている途中の線の先の追従は止めない（止めるのは行のドラッグ中のcaptureの`mousedown`だけ）。行のドラッグ中に`Space`を押すと、`InputTracker`はカーソルの形だけをパンの形へ変え、パンは始まらない（`InputTracker`は行のドラッグを知らず、パンを始める`mousedown`はこのcaptureで止まっているため）。
  */
 export class ItemListRowDrag {
     /** @type {import('../palette/ItemListPanel.js').ItemListPanel} 一覧のUI部品（動かす行・線の表示、箱の寸法、スクロール） */

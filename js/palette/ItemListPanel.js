@@ -117,7 +117,7 @@
  *   - 字下げはカスタムプロパティ`--row-indent`で行の左の余白に足す。弱い選択は`selected-in-group`、見えない行の印は`has-hidden-mark`のクラスで書く。
  *   - `render`は差分だけをDOMへ反映する（行の要素はidごとに持ち回る。同じidで種類が変わったときだけ作り直す）。
  *   - 名前の編集は行に`<input>`を足して行う（名前の`<span>`の直後。アイコンは右端のまま）。確定・取りやめの出口は`#finishNameEdit`の1つ。編集中の行の要素はDOMの中で動かさない。
- *   - パネル・行に`tabindex`を付けず、`mousedown`を`preventDefault()`しない（数値の欄などのフォーカスが外れて確定するため）。
+ *   - パネル・行に`tabindex`を付けず、`mousedown`を`preventDefault()`しない（キャンバスの`mousedown`と同じく、数値の欄などのフォーカスが外れて確定するため）。
  *   - スクロールする一覧の箱をクリックした後、ショートカットが受理されなかった矢印・`PageUp`・`PageDown`・`Home`・`End`は、ブラウザの既定で一覧がスクロールすることがある（選択が無いときなど）。
  */
 export class ItemListPanel {
@@ -226,7 +226,7 @@ export class ItemListPanel {
         list.addEventListener('scroll', () => this.#onScroll());
         // スクロールする箱はクリックでフォーカスを受けることがある。キー操作をキャンバス側に残すため自分で手放す
         list.addEventListener('focus', () => list.blur());
-        // クリック・ホバーは.item-listへのイベント委譲。mousedownはpreventDefaultしない（今のキャンバスと同じ、他の欄の確定を妨げない）
+        // クリック・ホバーは.item-listへのイベント委譲。mousedownはpreventDefaultしない（キャンバスのmousedownと同じく、他の欄の確定を妨げない）
         // 名前の欄の中のクリック・ドラッグ（欄から文字を選ぶドラッグの終わりのclick）は行を押したことにしない
         list.addEventListener('mousedown', (event) => {
             this.#mouseDownInInput = this.#isInNameInput(event.target);

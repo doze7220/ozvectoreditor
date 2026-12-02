@@ -73,7 +73,7 @@ const CHECK_MARK = '✓';
  * ■ 表示
  * - `render`で開いているメニューのプルダウン・名前の`active`・覆い・`hostElement`の`is-menu-open`・項目の
  *   `disabled`と✓を切り替える。開閉の状態は持たない（直近の表示に使った値の控えのみ）。
- * - ✓は`itemStates`の`checked`に従って描くだけで、どの項目に付くかは`core/MenuItemRules`が決める。
+ * - ✓は`itemStates`の`checked`に従って描くだけで、どの項目に付くかは`core/MenuItemRules`が決める（複合パスの項目に✓は付かない）。
  * - 位置・寸法は`index.html`のCSSで決め、本クラスは書かない。プルダウンが画面の右端・下端からはみ出るときの折り返しは
  *   無い（メニューはメニューバーの左端に並び、項目の数が少ない前提）。
  *

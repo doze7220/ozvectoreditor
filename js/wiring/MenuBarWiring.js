@@ -38,7 +38,7 @@ import { ShapeOrderOperation } from '../edit/ShapeOrderRules.js';
  * メニューバーの配線。生成時に`MenuBar`を作って初期表示を描き、押下・ホバーを規則に通して開閉の状態へ反映する。
  *
  * ■ 置き場所
- * - 購読（`canvasFileOperations.onChange`）・DOMの取得（UI部品`MenuBar`の生成）・規則の結果の受け渡しと開閉の状態の
+ * - `wiring/DisplayWiring`・`wiring/SidePanelWiring`と同じく、購読（`canvasFileOperations.onChange`）・DOMの取得（UI部品`MenuBar`の生成）・規則の結果の受け渡しと開閉の状態の
  *   保持を持つため、`core/`の規則にも、importを持たない`palette/`にも置けない。`main.js`は判定を持たないので
  *   そこにも置かず、配線だけを持つ`wiring/`に置く。
  *

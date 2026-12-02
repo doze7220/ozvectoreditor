@@ -289,7 +289,7 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
         *   `./js/edit/CanvasLibrary.js`・`./js/edit/CompoundPathEditor.js`・`./js/edit/ItemStateEditor.js`・`./js/edit/NudgeEditor.js`・`./js/edit/PathCornerEditor.js`・`./js/edit/ShapeAlignEditor.js`・`./js/edit/ShapeAlignRules.js`・`./js/edit/StylePanelRules.js`・`./js/edit/ShapeExtentReader.js`・`./js/edit/SnapshotAdapter.js` :（更新：コメントのみ。F-099 で書く先を `./js/edit/GroupEditor.js` に決めた場合はそれも含む）
     *   **作業内容** :
         *   共通の手順1〜6で F-097〜F-106 を直す。F-097 は「起動時間を確認する」のような作業の指示の言い方を避け、今の形の文で書く。F-099 は、戻し・中への出し入れを行うコード（`GroupEditor` の `ungroupSelection` など）を読み、中の図形のスタイルを書き換えないことを確かめてから、書く先を1か所に決める。F-100 は `toggleSolo`（Alt＋目）が1回のクリックでほかの行の表示も変える事実と食い違わない文にする。F-101 は決定の出所の括弧を消す。F-103 は整列・分布の処理が端点への吸い付きを呼ばないことを確かめてから、どちらか1か所（手順を持つ `ShapeAlignEditor` か規則の `ShapeAlignRules`）に書く。F-104 は先頭の責務定義を3行以内に収める（今は3行。足すなら既存の文を合わせ直す）。F-105 は `js/core/` 側に同じ事実のコメントが無いかを確かめてから書く。
-*   [ ] タスク8: `js/palette/`・`js/wiring/` のコメント（F-107〜F-120 と F-047、15項目）
+*   [x] タスク8: `js/palette/`・`js/wiring/` のコメント（F-107〜F-120 と F-047、15項目）
     *   **対象ファイル** :
         *   `./js/palette/CanvasPalette.js`・`./js/palette/ItemListPanel.js`・`./js/palette/MenuBar.js`・`./js/palette/OptionBarCornerGroup.js`・`./js/palette/UnitSnapGroup.js`・`./js/wiring/ItemListRowDrag.js`・`./js/wiring/ItemListWiring.js`・`./js/wiring/MenuBarWiring.js`・`./js/wiring/SidePanelWiring.js`・`./js/wiring/ToolIconWiring.js` :（更新：コメントのみ）
         *   `./js/palette/OptionBarStyleGroup.js` :（変更しない。F-113 は2章の方針で直さない）
@@ -438,7 +438,22 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
 
 ### タスク8: `js/palette/`・`js/wiring/` のコメント（F-107〜F-120 と F-047）
 *   **作業内容** :
-    *   (未実施)
+    *   F-107 → `CanvasPalette.js` 先頭（3行のまま）：「メニューの項目から呼ばれる」を「メニューの「ファイル」の項目から呼ばれる」に直した（`MenuItemRules.js:103` で新規・開く・インポート・出力（JS）が「ファイル」にあることを確認。`:93` の同じ言い回しは一覧外なので変えていない）
+    *   F-108 → `ItemListPanel.js` `■構成`：`tabindex`を付けず`mousedown`を`preventDefault()`しない理由に「キャンバスの`mousedown`と同じく」を足した（`InputTracker` の左ボタンの押下は `preventDefault` しないことを確認）
+    *   F-109 → `ItemListPanel.js` コンストラクタの `//`：「今のキャンバスと同じ」を「キャンバスのmousedownと同じく」に直し、F-108 と書き方をそろえた（事実は `■構成` と同じで、重ねず比べ方だけをそろえた）
+    *   F-110 → 直さなかった（理由：数を書くと `core/MenuItemRules` の定義を変えたときに食い違うため。項目の定義は `core/MenuItemRules` にあり、`MenuBar.js` の `■知らないこと` にもそう書いてある）
+    *   F-111 → `MenuBar.js` クラスの JSDoc `■表示`：「（複合パスの項目に✓は付かない）」を足した（`MenuItemRules.js:146` の `compound` は `checkable` を持たない。`checkable: true` は `outline`・`background`・`grid`・`hidePanels` だけ）
+    *   F-112 → `OptionBarCornerGroup.js` `■区間の切り替えのボタン`：「整列・分割のボタンと同じふるまいで、不具合ではない」に直した
+    *   F-113 → 直さなかった（理由：2章の方針により資料側を直し、`OptionBarStyleGroup.js:61` は変えない）
+    *   F-114 → `UnitSnapGroup.js` `■まとまりの構成`：単位のボタンも `aria-pressed` を付けず `blur` もしないので `FocusKeyYieldRules` は `Space` を譲らず、押した直後の `Space` はパンになる旨を足した（`UnitSnapGroup.js` に `blur` が無く、`FocusKeyYieldRules.js` の `isToggleButtonElement` は `aria-pressed` を持つ button だけを譲ることで確認）
+    *   F-115 → `ItemListRowDrag.js` クラスの JSDoc：行のドラッグ中に `Space` を押すと `InputTracker` はカーソルの形だけをパンの形へ変え、パンは始まらない（`InputTracker` は行のドラッグを知らず、パンを始める `mousedown` が capture で止まる）旨を足した（`InputTracker.js:2079-2092` の `#handleSpaceKeyDown` はフラグとカーソルの再評価だけ、パンの開始は `:1138` の `mousedown`、止めるのは `ItemListRowDrag.js:77-81` で確認）
+    *   F-116 → `ItemListWiring.js` 先頭の `置き場所`（3行のまま）：`core/`は状態もDOMも持たず、`palette/`はimportを持たず、`edit/`はDOMを知らず、`main.js`は判定を持たないため置けない旨を足し、`SidePanelWiring` と同じとした
+    *   F-117 → `ItemListWiring.js` コンストラクタの JSDoc：名前の確定が位置の欄と同じ判断である旨を足し、`main.js` の `OptionBarPositionGroup` の生成の直前のコメント（`main.js:714`）を指した（行番号は書かず、そのコメントが `isDragging()` を見ない理由を持つことを確認）
+    *   F-118 → `MenuBarWiring.js` `■置き場所`：「`wiring/DisplayWiring`・`wiring/SidePanelWiring`と同じく」を足した
+    *   F-119 → `SidePanelWiring.js` 先頭（3行のまま）：「`wiring/DisplayWiring`・`wiring/ItemListWiring`と同じく」を足した
+    *   F-120 → `ToolIconWiring.js` `drawToolIcons` の JSDoc：(1) 絵の定義が「スプライトJSの1か所だけ」と直した。(2) `checkFormat` の件は `ToolIconWiring` が `checkFormat` を通さないので書いていない（受理する版は `js/io/SpriteSerializer.js` の版の台帳にある）
+    *   F-047 → 直さなかった（理由：書く先は F-115 の1か所〈`ItemListRowDrag.js` のクラスの JSDoc〉。`js/core/InputTracker.js` は変えていない）
+    *   要件3の確かめ：コメント以外の差分の出力は空（目視の行は無し）。先頭の責務定義を変えたファイルは `CanvasPalette.js`（3行）・`ItemListWiring.js`（3行）・`SidePanelWiring.js`（3行）で、`head -5` で3行以内を確認。消した `@param` などのタグ行は無し。変えたファイルは `CanvasPalette.js`・`ItemListPanel.js`・`MenuBar.js`・`OptionBarCornerGroup.js`・`UnitSnapGroup.js`・`ItemListRowDrag.js`・`ItemListWiring.js`・`MenuBarWiring.js`・`SidePanelWiring.js`・`ToolIconWiring.js`。`node --test`：tests 4457・pass 4457・fail 0。
 
 ### タスク9: `js/main.js`・`index.html`・`test/` のコメント（F-121〜F-135）
 *   **作業内容** :
@@ -473,3 +488,4 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
 * **タスク3で気づいた点**：(1) F-056 の案の「`main.js` にボタンの配線と同期関数は無い」は確かめきれず書いていない（目視推奨）。(2) F-063 の括弧の対比は、`PointHitRules` の使い手が `InputTracker` だけではないので足していない。(3) `NudgeTargetRules.js` の `main.js`・`KeyboardShortcuts` の経路（矢印キー→`nudgeSelection`→`NudgeEditor`）は先頭には1文だけ書いた。(4) 編集したファイルは作業ツリーで CRLF を保った。
 * **タスク5で気づいた点**：(1) F-086 は案が実コードと合わず直さなかった（目視推奨）。(2) F-078 は ShapeFactory の注記に1行足した（5つの図形クラスには写していない）。(3) F-084 の JSDoc は `shapes/` から `VectorModel.deleteShapes` を名前で指すだけで import はしない。
 * **タスク7の目視推奨**：F-105 は範囲選択・クリックの選択・頂点の選択が回した形の外枠で働くかを確かめられず書かなかった。F-106 は案の「角・区間の切り替えと同じ」が実コードと合わず直さなかった（区間の切り替えは頂点の選択を付け替えて残す）。開発資料への影響は無い。
+* **タスク8で気づいた点**：(1) F-111 は一覧の案どおり複合パスの項目の✓の旨だけを足した。(2) F-117 は `main.js` の行番号を書かず「`OptionBarPositionGroup` の生成の直前のコメント」と名指した（行は動くため。目視推奨）。(3) F-115 の文は `InputTracker` の `#updateCursor` の結果の形（パンの形）を `Space` 押下中の通常の動きとして書いた。(4) `CanvasPalette.js:93` にも「メニューの項目から呼ばれる」があるが一覧外のため変えていない。開発資料への影響は無い。

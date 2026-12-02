@@ -1,7 +1,7 @@
 /**
  * 責務：右端の図形の一覧の配線（購読・生成・注入と、規則の結果を`model`・パネル・`itemStateEditor`・`compoundPathEditor`へ渡す橋渡し。複合パスのボタンの見た目と切り替えを含む）を担う。
  * 判定・計算の規則は持たず、各規則のモジュールへ渡すだけ。保存しない一時的な値だけを持つ。
- * 置き場所：購読の登録・DOMの取得・規則の結果の受け渡しを持つため、`core/`・`palette/`・`edit/`のどれにも置けず、配線だけを持つ`wiring/`に置く。
+ * 置き場所：購読の登録・DOMの取得・規則の結果の受け渡しを持つため、`core/`・`palette/`・`edit/`のどれにも置けず、配線だけを持つ`wiring/`に置く（`core/`は状態もDOMも持たず、`palette/`はimportを持たず、`edit/`はDOMを知らず、`main.js`は判定を持たないため。`SidePanelWiring`と同じ）。
  */
 import {
     ROW_HOVER_ACTION,
@@ -87,7 +87,7 @@ export class ItemListWiring {
     /**
      * 一覧のパネルを生成し、`model.onChange`・`window`の`resize`・パネルのスクロール・パネルの大きさの変化で同期を予約する。
      * `resize`は`devicePixelRatio`の変化も拾う（倍率が変わるとサムネイルの鍵が変わり、見えている行を描き直す。鍵は`ThumbnailRules`）。
-     * 名前の確定（`onNameCommit`）は`isDragging()`もロック中も見ず、`itemRenameEditor.rename`を直接呼ぶ（打った名前を失わないため。欄の`blur`で確定する）。
+     * 名前の確定（`onNameCommit`）は`isDragging()`もロック中も見ず、`itemRenameEditor.rename`を直接呼ぶ（打った名前を失わないため。欄の`blur`で確定する。位置の欄と同じ判断で、`js/main.js`の`OptionBarPositionGroup`の生成の直前のコメントを参照）。
      * 左右のパネルを隠したとき（`displayState.onChange`）は自分が出したホバーを消す。パネルをたたむのは見出しを押す操作で、カーソルが一覧から出た時点で一覧の`mouseleave`により消える。
      * @param {Object} deps
      * @param {import('../core/VectorModel.js').VectorModel} deps.model - 図形一式・選択の持ち主

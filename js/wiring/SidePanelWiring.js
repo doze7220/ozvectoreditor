@@ -1,7 +1,7 @@
 /**
  * 責務：右のパネルの列の配線を担う。実測を規則へ渡して高さをUI部品へ渡し、見出しの折りたたみ・境目のドラッグを受けて一時的な状態（開閉・覚えている高さ）を更新する。
  * 判定・計算は`core/SidePanelLayoutRules`、DOMは`palette/SidePanelColumn`が持つ。状態は保存せず履歴にも入れない。
- * 購読・DOMの取得・規則の結果の受け渡しと一時的な状態の保持を持つため、`core/`の規則にも、importを持たない`palette/`にも置けず、`main.js`は判定を持たないので、配線だけを持つ`wiring/`に置く。
+ * `wiring/DisplayWiring`・`wiring/ItemListWiring`と同じく、購読・DOMの取得・規則の結果の受け渡しと一時的な状態の保持を持つため、`core/`の規則にも、importを持たない`palette/`にも置けず、`main.js`は判定を持たないので、配線だけを持つ`wiring/`に置く。
  */
 import { DragTracker } from '../core/DragTracker.js';
 import {

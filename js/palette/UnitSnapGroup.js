@@ -39,7 +39,7 @@ const UNIT_TITLE_FORMATS = Object.freeze({
  *   - ON/OFFのボタンの押し込みは`.active`のみで表す（`aria-pressed`は付けない。付けるとフォーカス中の`Space`がパンにならないため。`core/FocusKeyYieldRules`）。
  *     押した直後も`blur`せず、`Ctrl`なしのショートカットは働く（`FocusKeyYieldRules`の`isSpaceYieldedElement`は`Space`の扱いだけを決め、ショートカットは止めない）。
  *   - スナップにキーは割り当てない（`core/KeyboardShortcuts`の`SHORTCUT_BINDINGS`に無い）。
- *   - 単位のボタンは押し込みにせず、文字（今の単位の数字）と`title`で状態を表す。
+ *   - 単位のボタンは押し込みにせず、文字（今の単位の数字）と`title`で状態を表す。ON/OFFのボタンと同じく`aria-pressed`は付けないが、`blur`もしないので、`FocusKeyYieldRules`は`Space`を譲らず、押した直後の`Space`はパンになる。
  */
 export class UnitSnapGroup {
     /** @type {HTMLButtonElement|null} ON/OFFのボタン（配線済みのときのみ要素を持つ） */
