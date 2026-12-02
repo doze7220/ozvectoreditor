@@ -470,7 +470,7 @@ if __name__ == '__main__':
   * **調査内容**:
     * 共通の手順に従い、一覧の69個をすべて判定する。`43-046`・`A1-1017` は表で `相違` の印の行（一覧の末尾の `02a` の5章の抜き出しと照らす）。`保留` の `A3-3687` を含む。
 
-* [ ] タスク13: 要件1・2 照合（`js/core/` SpriteFitRules〜WindowManager。VectorModel を除く）
+* [x] タスク13: 要件1・2 照合（`js/core/` SpriteFitRules〜WindowManager。VectorModel を除く）
   * **対象ファイル**:
     * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task13_ids.md` :（番号の一覧。60個：要件1 57・要件2 3）
     * `./js/core/SpriteFitRules.js`（3）・`./js/core/StatusReadoutRules.js`（1）・`./js/core/ThumbnailRenderer.js`（9）・`./js/core/ThumbnailRules.js`（4）・`./js/core/ToolRules.js`（4）・`./js/core/TransformInputSettings.js`（5）・`./js/core/UnitSnapRules.js`（5）・`./js/core/UnitSnapSettings.js`（4）・`./js/core/VertexDragRules.js`（3）・`./js/core/VertexEditRules.js`（4）・`./js/core/VertexHandleRules.js`（6）・`./js/core/VertexTargetRules.js`（4）・`./js/core/ViewFitRules.js`（2）・`./js/core/WindowManager.js`（6） :（監査。開くファイルの大きさの合計（`wc -c`）：65,365 バイト）
@@ -1555,13 +1555,75 @@ if __name__ == '__main__':
 
 ### タスク13: 要件1・2 照合（`js/core/` SpriteFitRules〜WindowManager。VectorModel を除く）
 * **調査内容**:
-  * （タスク実行時に記入）
+    * `task13_ids.md` の60個（要件1 57・要件2 3）をすべて判定した。`js/core/` の SpriteFitRules・StatusReadoutRules・ThumbnailRenderer・ThumbnailRules・ToolRules・TransformInputSettings・UnitSnapRules・UnitSnapSettings・VertexDragRules・VertexEditRules・VertexHandleRules・VertexTargetRules・ViewFitRules・WindowManager の14ファイルを開いて、各番号の書いた先の先頭・JSDoc を確かめた（行番号は現在のファイルで確認）。
+    * 記録の書いた先に要旨の一部が無かった `30-021`・`A1-854` は、探し方の順に探した。使った式と件数（`js/core/` ほかを対象）：`grep -n "丸める箇所\|優先" UnitSnapRules.js UnitSnapSettings.js InputTracker.js`（5件。丸める箇所の一覧の見出しは無く、`優先` は図形の本体・ハンドルの話）／`grep -n "スナップ" js/core/InputTracker.js`（25件で先頭付近のコメントに入口の一覧と Ctrl・吸い付きの記述）／`grep -n "吸い付" js/core/*.js`（15件。表示の話が中心）／`grep -rn "canDeleteSelectionOrVertices" js`（5件）／`grep -n "toolbar\|left-toolbar\|side-panel-column" js/main.js`（5件）／`grep -n "z-index" index.html`・`grep -n "is-menu-open" index.html`（`.float-window` が `z-index: 10`・`.toolbar.is-menu-open` が `z-index: 1000000` を確認）。
+    * 要旨の事実が実コードと合うかを、照合の途中で次のとおり確かめた：`#window-dev-panel` ほかの `.float-window` は `index.html:650`、`.left-toolbar`・`.side-panel-column`・`#toolbar` は `.float-window` ではない（`index.html:994`・`1067`・`1087`）。`ToolRules` を import するのは `js/main.js:22`（と `test/`）だけ。`toolActions` は `js/main.js:484`。`computeSpriteFitTransform` を使うのは `ThumbnailRules.js:5` と `js/wiring/ToolIconWiring.js:7`。
 * **事実（実コードの記述）**:
-  * （判定：番号ごとに1行）
+    * `37-008` → OK（`js/core/SpriteFitRules.js` `computeSpriteFitTransform` L20「`SpriteSerializer`が作るスプライトデータの`bounds`の形（ワールド座標の外枠）で、受け取るだけである」）
+    * `37-012` → OK（`js/core/SpriteFitRules.js` 先頭 L3「`node --test`で確かめるため、DOM・Canvasに依存する`wiring/ToolIconWiring`には置かず…`wiring/`は判定・計算の規則を持たない」）
+    * `37-014` → OK（`js/core/SpriteFitRules.js` `computeSpriteFitTransform` L18「拡大も行い、倍率の上限・下限は設けない」・L19「`ViewFitRules.computeFitView`とは別の定義…上限・下限があり、`ViewTransform`のオフセットを返す」）
+    * `26-016` → OK（`js/core/StatusReadoutRules.js` `formatSizeReadout` L47「座標と同じ固定の小数第1位…右側の項目が揺れないため。整数だけで表示するときは、この関数の1か所を変える」）
+    * `52-002` → OK（`js/core/ThumbnailRenderer.js` 先頭 L3「`CanvasManager`・`RulerRenderer`と同じく、引数だけから毎回描くレンダラー」・L2「状態を持たない」）
+    * `52-009` → OK（`js/core/ThumbnailRenderer.js` `drawThumbnail` L16「キャンバスの背景・アウトライン表示の影響を受けない」）
+    * `52-013` → OK（`js/core/ThumbnailRenderer.js` `drawThumbnail` L14「写しの`strokeWidth`を書き換えるのは、`draw`が`lineWidth`に自身の`strokeWidth`を使うため」）
+    * `52-014` → OK（`js/core/ThumbnailRenderer.js` `drawThumbnail` L15「線も塗りもない図形は`draw`が何も描かず、空の枠になる」）
+    * `A1-945` → OK（`js/core/ThumbnailRenderer.js` `drawThumbnail` L17「複合パスの中の図形も図形自身のスタイルで描き、複合パスの色にはしない。フォルダ・複合パス専用の描き方やホバーの強調は持たない」）
+    * `A2-015` → OK（`js/core/ThumbnailRenderer.js` `drawThumbnail` L14「`draw`が…自身の`strokeWidth`を使うため。図形種別の分岐・固有のプロパティ名は持たない」）
+    * `A3-4552` → OK（`js/core/ThumbnailRenderer.js` `drawThumbnail` L16）
+    * `A3-4553` → OK（`js/core/ThumbnailRenderer.js` `drawThumbnail` L16「同じ灰色の図形は枠の上で見えない」）
+    * `A3-4560` → OK（`js/core/ThumbnailRenderer.js` `drawThumbnail` L14「図形種別の分岐・固有のプロパティ名は持たない」）
+    * `51-009` → OK（`js/core/ThumbnailRules.js` `computeThumbnailFit` L17「小さい図形も拡大して、枠いっぱいに大きく描く」）
+    * `51-012` → OK（`js/core/ThumbnailRules.js` `resolveThumbnailStrokeWidth` L29「下限で太くした線は外枠より片側0.5pxまで広がるが、余白2pxの内側に収まる」）
+    * `51-014` → OK（`js/core/ThumbnailRules.js` `buildThumbnailKey` L44「図形はドラッグ等でその場で書き換わるため、インスタンスの一致では描き直しを判定できず、図形の今の内容（`toJSON()`）と`devicePixelRatio`から作る」）
+    * `A3-4563` → OK（`js/core/ThumbnailRules.js` `buildThumbnailKey` L44）
+    * `02-770` → OK（`js/core/ToolRules.js` 先頭の2つ目のコメントブロック L5-12「新しいツールの足し方: `TOOL_IDS`へ…`index.html`へ`#tool-<識別子>`のボタン…`main.js`の`toolActions`へ…図形のツールは`SHAPE_TYPES`から自動…スポイトの識別子は`EYEDROPPER_TOOL_ID`」）
+    * `19-006` → OK（`js/core/ToolRules.js` `TOOL_IDS` L31「図形種別に`'select'`・`'vertex'`・`'pan'`・`'eyedropper'`という名前を足さない（`TOOL_IDS`の重複はテストで検出する）」・L32「`OperationMode`の値を変えると…食い違う（起動時に`ToolPalette`の警告で分かる）」）
+    * `19-009` → OK（`js/core/ToolRules.js` `resolveActiveTool` の `@returns` L45-46「`InputTracker`は不正値を受け付けないため実際には起きない」）
+    * `19-015` → OK（`js/core/ToolRules.js` 先頭 L6-8「置き場所の理由: …`edit/`は操作モードを知らず、`palette/`はimportを持たず、`main.js`は判定を持たず、`InputTracker`へは入れないため、`core/`に…。`core/`の他の規則（`PointHitRules`）は`core/`の処理から使われるが、本ファイルは`main.js`だけから使われる」。使い手が `main.js` だけなのは `js/main.js:22` で確認）
+    * `44-028` → OK（`js/core/TransformInputSettings.js` `TransformInputSettings` L19「基準点は名前だけを覚え、座標は覚えない（毎回今の外枠から求める）」）
+    * `45-017` → OK（`js/core/TransformInputSettings.js` 先頭 L4「`core/`に置く理由：`InputTracker`（`core/`）へ注入する照会と`edit/`の入力の部品の照会の両方が使うため」）
+    * `45-018` → OK（`js/core/TransformInputSettings.js` `TransformInputSettingsSnapshot` L9「項目を足すときは、この型を直し、`main.js`の同期関数の登録（`transformInputSettings.onChange`）が必要な表示を網羅するかを確かめる」）
+    * `A1-1024` → OK（`js/core/TransformInputSettings.js` 先頭 L4「`UnitSnapSettings`へ足さず別のクラスにした理由：スナップは入力の座標の丸めで、基準点・縦横比の鍵は変形の入力の設定という別の責務…`core/`に置く理由…」）
+    * `A3-4211` → OK（書かない理由が成り立つ：記録は「`A1-1024` と同じ文が先頭にある」。`js/core/TransformInputSettings.js` 先頭 L4 に要旨（UnitSnapSettings へ足さない理由・InputTracker と edit/ の両方が使うため core/）が実際にある）
+    * `30-021` → 不足（`js/core/UnitSnapRules.js` 先頭 L4「点を打つ位置・移動量・拡大縮小・座標の表示が同じ規則を使うので、規則を変えるとそれらが同時に変わる」は有り。書かれていない部分：「丸める箇所の一覧・Ctrl を見る時点・吸い付き（結合する・だけ）との優先は別の節にある」に当たる所在の案内。同じ事実は `js/core/InputTracker.js` L254-255（丸めを当てる入口の一覧）・L207/L236（Ctrl の間は丸めない）・L263（吸い付いたときはその座標をそのまま使う）にあるが、`UnitSnapRules.js` 先頭には無い）
+    * `A1-848` → 不足（`js/core/UnitSnapRules.js` `resolveUnitSnapStep` L32-33「一時無効にする修飾キーは`Ctrl`だけで、`Ctrl`以外の修飾キーでの一時無効・キーの購読による即時の反映は持たない（`Ctrl`を押した・離しただけでは反映せず、次のマウスの移動・wheelで切り替わる）」は有り。書かれていない部分：スナップを切り替える専用のキーが無い。`UnitSnapRules.js`・`UnitSnapSettings.js` を `キー` で grep して確かめた（`UnitSnapRules.js` L3・L32 の2件のみで、専用キーが無い旨の記述は無い））
+    * `A1-849` → OK（`js/core/UnitSnapRules.js` `roundPointToUnit` L46「丸めた位置を示す表示や、定規の印を丸めた位置へ動かすことはしない」）
+    * `A1-850` → OK（`js/core/UnitSnapRules.js` `roundDeltaToUnit` L62「既存の図形・読み込み・出力・貼り付けのずらし量は丸めない。曲線の作成時の制御点も丸めない（曲線のツールは `Path` を作り、制御点を持つ`Curve`を作らないので該当する操作が無い）」）
+    * `A3-2549` → OK（`js/core/UnitSnapRules.js` `roundPointFromOriginToUnit` L114「`0.1`のような値は`1e-15`程度の誤差を含み得る」）
+    * `31-011` → OK（`js/core/UnitSnapSettings.js` `UnitSnapSettings` L38「DisplayState へ足さず別のクラスにしている。DisplayState は表示専用の状態だが、スナップの設定は入力の座標を変える設定で、表示専用ではないため」）
+    * `A1-847` → OK（`js/core/UnitSnapSettings.js` `UNIT_SNAP_STEPS` L20「単位は1pxとグリッド10pxの2つだけで、それ以外の単位・単位の数値の入力欄・画面のグリッドの線の間隔に合わせる単位は持たない」）
+    * `A1-1023` → OK（書かない理由が成り立つ：記録は「`31-011` と同じ文を `UnitSnapSettings` クラスのJSDocに書いた」。`js/core/UnitSnapSettings.js` `UnitSnapSettings` L38 に要旨（DisplayState は表示専用・スナップの設定は入力の座標を変える設定）が実際にある）
+    * `A3-2576` → OK（`js/core/UnitSnapSettings.js` `onChange` L127「変更でキャンバスは再描画しない。作成途中・ドラッグ中の図形は次の入力で更新される」）
+    * `68-012` → 経緯（`js/core/VertexDragRules.js` 先頭 L4「頂点のハンドルの一覧・判定・範囲（`VertexHandleRules`）とは別の責務のため別ファイルにする。座標の組み立てを`InputTracker`から切り出し、押した点だけが吸い付きほかの選んだ点は同じ量だけ動くことを`node --test`で確かめる」。「座標の組み立てを`InputTracker`から切り出し」は前の置き場の名前を出す構造の経緯。あわせて、要旨の「`InputTracker`はテストを置かない方針のため」の部分は先頭に書かれていない）
+    * `A1-1032` → OK（`js/core/VertexDragRules.js` 先頭 L4「`VertexHandleRules`とは別の責務のため別ファイルにする」）
+    * `A3-122` → 不足（`js/core/VertexDragRules.js` `buildVertexDragUpdates` L28-30「アンカー自身には`target`の座標をそのまま入れる（足し算を通さない）。`origin + (target - origin)`は浮動小数では`target`と厳密に一致しないことがあり…アンカーの行き先をそのまま渡すことが要点である」は有り。書かれていない部分：頂点を1つだけ選んだときの結果を完全に同じにする、という要点）
+    * `66-008` → OK（`js/core/VertexEditRules.js` 先頭 L3「DOM・VectorModel・図形・履歴・点の足し方・消し方（`shapes/PathVertexRules`・`edit/PathVertexEditor`が持つ）・表示倍率・許容幅を知らない」。補足の記録どおり先頭の3行目に入っている）
+    * `66-011` → OK（`js/core/VertexEditRules.js` `resolveDoubleClickInsertTarget` L35-36「操作モードの知識を要する。`edit/`の点の編集操作は操作モードを解釈せず、`main.js`は判定を持たないため、`InputTracker`に判定を持ち込まず`node --test`で確かめられる状態を持たない規則として`core/`に置く（`NudgeTargetRules`・`PressActionRules`と同じ形）」）
+    * `A1-854` → 不足（`js/core/VertexEditRules.js` `resolveDeleteRoute` L22「削除の判定は持たない（メニューの削除の押せる・押せないは`InputTracker`の`canDeleteSelectionOrVertices()`を`MenuBarWiring`経由で渡す）」で、押せる/押せないの照会の持ち主（`InputTracker.canDeleteSelectionOrVertices()`）は書かれている（`js/wiring/MenuBarWiring.js:239` と一致）。書かれていない部分：「`main.js`に操作モードの判定を足さない」「メニューの『削除』の見た目の判定は`main.js`に無い」。`main.js` について書いてあるのは `resolveDoubleClickInsertTarget` L35-36 の「`main.js`は判定を持たない」（点を足す判定の話）だけ）
+    * `A1-938` → OK（`js/core/VertexEditRules.js` `resolveDoubleClickInsertTarget` L34「修飾キーは見ない（修飾キーでダブルクリックのふるまいを変えることは無い）。点を足した直後のカーソルの形の再評価もここでは行わない」・`resolveDeleteRoute` L23「頂点の選択では切り取り…は何もしない（頂点も選択集合の図形も切り取らず、クリップボードも変えない）」）
+    * `38-014` → OK（`js/core/VertexHandleRules.js` `collectVertexHandlesInRect` L54「`intersectsRect`は線が矩形にかかれば真になり、頂点が矩形の外でも選ばれてしまう」）
+    * `38-015` → OK（`js/core/VertexHandleRules.js` `collectVertexHandlesInRect` L55「`collectVertexHandles`とは集める条件と戻り値の形が違うため、走査を共有しない（共通化すると`collectVertexHandles`の本体を書き換えることになる）」）
+    * `38-031` → OK（`js/core/VertexHandleRules.js` `collectVertexHandles` L13「`shapes`を走査するだけで、図形が変えられるかは知らない。`selectedIds`には`getSelectedIds()`（変えられないものを含む選択）を渡せる」）
+    * `38-032` → OK（`js/core/VertexHandleRules.js` `computeVertexHandlesBounds` L88「`shapes`は全部の図形でよい（`PositionInputEditor`は`getShapes()`を渡す）。選んだ頂点のidで図形を引くだけで、頂点の選択は変えられる図形だけなので結果は変わらない」）
+    * `38-034` → OK（`js/core/VertexHandleRules.js` 先頭 L4「`CanvasManager`は状態・図形を知らず、`main.js`は判定・計算を持たず、`InputTracker`は図形種別を知らないため、この3つを満たす置き場所として`core/`に置く（ハンドル名の一覧の読み取りもここ1か所）」）
+    * `38-038` → OK（`js/core/VertexHandleRules.js` `isVertexHandle` L40「表示（`collectVertexHandles`）と当たりの絞り込み（`PointHitRules`の`findHandleHit`）が同じ一覧（`getVertexHandleNames`）を読むため、表示と当たりが食い違わない」）
+    * `67-009` → OK（`js/core/VertexTargetRules.js` `collectVertexTargets` L22「3つが対象を集めるときに共有する唯一の箇所で、3つ目の写しを作らない（各自で同じ手順を書かずここを呼ぶ）」）
+    * `A3-5129` → OK（相手 `67-009` の書いた先 `js/core/VertexTargetRules.js` `collectVertexTargets` L22「`PathCornerEditor`・`PathVertexEditor`・`PathSplitEditor`の3つが…共有する唯一の箇所」。要旨の`PathCornerEditor`・`PathSplitEditor`・`collectVertexTargets`・「唯一」が含まれる）
+    * `A3-5514` → OK（相手 `67-009` の書いた先 `js/core/VertexTargetRules.js` `collectVertexTargets` L18-22「頂点の対象（`'vertices'`）を返すとき…頂点の選択から対象を集める」「`PathCornerEditor`・`PathVertexEditor`・`PathSplitEditor`の3つが…共有する唯一の箇所」）
+    * `67-010` → OK（`js/core/VertexTargetRules.js` 先頭 L4「対象を集めるには操作モードの知識（`resolveNudgeTarget`）を要し、`edit/`は操作モードを解釈しないため、3つの編集操作に共通の手順を`edit/`に置かず、`core/`の状態を持たない規則に置く（`NudgeTargetRules`・`VertexEditRules`と同じ形）」）
+    * `25-006` → OK（`js/core/ViewFitRules.js` `computeFitView` L23「`ViewTransform`の変換の定義（スクリーン＝ワールド×倍率＋オフセット）を、範囲の中心を領域の中心に置く向きに解いた配置の計算」）
+    * `25-011` → OK（相手 `25-006` の書いた先 `js/core/ViewFitRules.js` `computeFitView` L24「`ViewTransform`の変換の定義を変えるときはこのオフセットの式も合わせる」）
+    * `01-596` → OK（`js/core/WindowManager.js` `WindowManager` L12「位置・表示状態は保存しない」）
+    * `11-003` → OK（`js/core/WindowManager.js` 先頭 L2「`.float-window`要素群（`?dev`の確認用ウィンドウ`#window-dev-panel`だけ）」。`index.html:650` の `.float-window` 定義と `#window-dev-panel` の対応も確認）
+    * `11-006` → OK（`js/core/WindowManager.js` `constructor` の JSDoc L61-62「`hidden`で静的に置いたウィンドウ（`#window-dev-panel`。`?dev`のとき`main.js`が表示する）も起動時に配線される。ドラッグ移動は表示中に位置を取得するので、表示に切り替えた後も働く」）
+    * `11-008` → OK（`js/core/WindowManager.js` `WindowManager` L9-11「上端の2行（`#toolbar`）・ステータスバー・定規・左のツールバー（`#left-toolbar`）・右のパネルの列（`#side-panel-column`）は`.float-window`ではないので管理の対象外（ドラッグ移動・最前面化・イベント遮断をしない）。それらとの重なりは`z-index`で決まり、フロートウィンドウ（10以上）はそれらの上へ動かせる」。`index.html:652`（`.float-window` の `z-index: 10`）・`index.html:994`・`1067`・`1087` と一致）
+    * `A1-833` → OK（`js/core/WindowManager.js` 先頭 L2「`?dev`の確認用ウィンドウ`#window-dev-panel`だけ」・`WindowManager` L12「位置・表示状態は保存しない。動かせる範囲の制限もない」）
+    * `A3-6136` → OK（`js/core/WindowManager.js` `#currentMaxZIndex` L17-18「`index.html`の`.toolbar.is-menu-open`の`z-index`（1000000）は、この採番が届かない値として決めてある」。`index.html:585-586` と一致）
 * **推測・所見**:
-  * （なければ「特になし」）
+    * 事実：書いた先に要旨が無かったのは `30-021`（所在の案内）と `A1-854`（`main.js` の部分）。どちらも探し方の式（調査内容）で `UnitSnapRules.js` と同じフォルダの中を探した結果、`30-021` の中身は `InputTracker.js` のコメントにある。`A1-854` の `main.js` 側の記述は見つからなかった。
+    * 推測：`68-012` の「切り出し」は、今のファイル分けの理由だけを述べる形（例：「`InputTracker`はテストを置かない方針のため、座標の組み立てを状態を持たない規則として別ファイルに置き、`node --test`で確かめる」）に直せば経緯ではなくなり、不足の部分も同時に補える。
 * **判定ごとの件数**:
-  * （タスク実行時に記入）
+    * `OK` 53・`OK（場所違い）` 0・`OK（書かない理由が成り立つ）` 2（`A3-4211`・`A1-1023`）・`不足` 4（`30-021`・`A1-854`・`A3-122`・`A1-848`）・`欠落` 0・`経緯` 1（`68-012`）・`相違` 0・`記録なし` 0。合計 60（一覧の番号の数と一致。要件1 57・要件2 3）。
 
 ### タスク14: 要件1・2 照合（`js/core/VectorModel.js`）
 * **調査内容**:
@@ -2050,6 +2112,10 @@ if __name__ == '__main__':
 * （タスク14）`A3-650`：「入る場所は変えない」（:1074）は表示・ロックの状態を変えない意味にも読め、(5)（:1069）は描き込む先を規則で更新すると書くため、要旨の括弧「描き込む先は変えない」に当たるとは言い切れない。厳しめに不足とした。
 * （タスク14）`A2-087`：`getItems`:263 の JSDoc には「並べ替え」が無い（`getShapes`:274 には全要素がある）。厳しめに不足とした。
 * （タスク14）`03-107`：表で相違の印の行。コメントは実コードの事実を書いているので OK。資料側の記述を直す対象かは、要件3の担当（タスク30）が見る。
+* （タスク13）`A3-122`：要旨の「頂点を1つだけ選んだときの結果を完全に同じにする」は `buildVertexDragUpdates` に書かれていない（代わりに「吸い付いた先の頂点の座標からずれて隣り合う塗りにすき間ができるため」の理由がある）。これは前の形との比較ではなく今の動きの事実なので、厳しめに `不足` とした。
+* （タスク13）`A1-848`：要旨の「スナップを切り替える専用のキーが無い」は `UnitSnapRules.js`・`UnitSnapSettings.js` のどちらにも書かれていない（有るのは「一時無効にする修飾キーは `Ctrl` だけ」「キーの購読による即時の反映は持たない」まで）。厳しめに `不足` とした。
+* （タスク13）`45-017`・`A1-1024`・`31-011`・`A3-4211`・`A1-1023`：`TransformInputSettings.js` 先頭 L4・`UnitSnapSettings.js` `UnitSnapSettings` L38 の「〜へ足さず別のクラスにした（している）」は、別のクラスと比べる言い方で、前の形との比較ではないので `OK` とした。境目なので、目視確認を推奨する。今の形だけの文に直すなら「スナップの設定は入力の座標を変える設定で、表示専用の`DisplayState`とは別のクラスにしている」のようにする。
+* （タスク13）`30-021`：要旨は別の節への案内の文で、案内先の中身（丸める箇所の一覧・Ctrl を見る時点・吸い付きとの優先）は `InputTracker.js` L254-263 などにある。`UnitSnapRules.js` 先頭に案内を足すか、案内は不要として `OK（場所違い）` に読み替えるかは、直しの一覧で決める。
 
 ### 集計
 * （タスク36で記入。判定ごとの件数を、全体と表の行き先の種類ごとに表で。要件3・4で見つかった箇所の数も）
