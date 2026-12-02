@@ -585,7 +585,7 @@ if __name__ == '__main__':
     * 【すでに分かっている直しの候補】の1の `A2-1027`（範囲選択は変えられる図形だけを対象にする）を含む。記録の「書かなかった（理由：すでに書いてあった…）」の理由が範囲選択まで成り立つかを、`js/core/InputTracker.js` の範囲選択のコメントで確かめる。
     * `保留` の `A3-5064` を含む。
 
-* [ ] タスク28: 要件1・2 照合（`index.html`・`sprite-check.html`・`js/check/`）
+* [x] タスク28: 要件1・2 照合（`index.html`・`sprite-check.html`・`js/check/`）
   * **対象ファイル**:
     * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task28_ids.md` :（番号の一覧。42個：要件1 38・要件2 4）
     * `./index.html`（34）・`./sprite-check.html`（3）・`./js/check/SpriteCheckPage.js`（5） :（監査。開くファイルの大きさの合計（`wc -c`）：80,215 バイト。`index.html` は 64KB で、HTML と CSS のコメントを見る。書いた先の要素の id・コメントの語を `grep -n` で引いてから開く）
@@ -2358,13 +2358,56 @@ if __name__ == '__main__':
 
 ### タスク28: 要件1・2 照合（`index.html`・`sprite-check.html`・`js/check/`）
 * **調査内容**:
-  * （タスク実行時に記入）
+  * 番号の一覧 `task28_ids.md` の42番号（要件1が38、要件2が4）を、書いた先のファイルを開いて照合した。`index.html`（先頭の HTML のコメント `index.html:2-7`、`<style>` 内の CSS のコメント、本体の HTML のコメント）・`sprite-check.html` 先頭 `:2-6`・`js/check/SpriteCheckPage.js` 先頭と `SpriteCheckPage` の JSDoc・`js/palette/CanvasPalette.js` 先頭・`js/core/KeyboardShortcuts.js` を読んだ。
+  * 「書かなかった」の理由（別の行に書いた・ソースのコメントにある）は、理由に挙げた場所を実際に開いて、要旨の事実があることを確かめた。
+  * 補助の検索（件数）：`grep -n "<!--" index.html`（コメントの位置・8件）／`grep -n "toolbar, .status-bar|.status-bar-right|.left-toolbar|.item-row-thumbnail|.icon-btn canvas|.float-window|.toolbar-group|.toolbar-row|side-panel-column|display: none" index.html`（CSS のコメントの位置・約25件）／`grep -n "🧲|💉" index.html js -r`（5件。`index.html:1073`・`:1121`・`js/wiring/DisplayWiring.js` の3か所）／`grep -rn "innerHTML|.textContent *=" js/palette js/wiring js/main.js`（ボタンの中身を書き換える箇所。`ToolIconWiring.js:27`・`UnitSnapGroup.js:92` が例外として先頭のコメントにあり、ほかは名前・開閉の記号で、アイコンのボタンではない）／`grep -rn "sprite-check" index.html js`（`js/check/SpriteCheckPage.js` の責務の文言だけ。リンクは無い）／`grep -n "wheel|mouse|pointer|multiple|DocumentFileIO|createObjectURL|.text()|Blob" js/check/*.js sprite-check.html`（`DocumentFileIO` は import されず、`file.text()`・`Blob`・`URL.createObjectURL` を使う。拡大縮小・移動・複数選択の入口は無い）／`grep -rn "option-.*-group" js | grep "hidden|display"`（0件。オプションバーのまとまりを出し分ける処理は無い）／`grep -n "Shift" js/core/KeyboardShortcuts.js`（REQUIRED の列挙が `:16`・`:149` にある）／`git show 41151d2:PROJECT_ARCHITECTURE.md | grep -n "新しいキー"`（1件。`:375` の「存在しないもの」の段落。`A1-892` の原文の確かめ）。
 * **事実（実コードの記述）**:
-  * （判定：番号ごとに1行）
+  * `01-001` → OK（`index.html:4` 先頭のコメント「スタイルはCSSファイルに分けず、style要素に内包する」）
+  * `01-002` → OK（`index.html:4`「配置・見た目の正はマークアップとCSSの宣言」）
+  * `01-003` → OK（`index.html:4`「CSSのコメントの中の見積もりの数値…は正本でなく、古いことがある」）
+  * `01-022` → OK（`index.html:18-21` の `:root` の直前の CSS のコメント「領域を狭めるときに直すのは、上端の--canvas-area-top（ここ）と左端の--canvas-area-left（下のbody）の2行」）
+  * `01-047` → OK（`index.html:418`「折り返し・横スクロール・省略メニューは無い」）
+  * `01-066` → OK（`index.html:5`「ボタンのアイコンは、index.html のそのボタンの中身の1か所だけに書く（JSはボタンの中身を書き換えず、CSSの content で重ねない）。例外は2つ…」。例外の `ToolIconWiring`・`UnitSnapGroup` も実コードと合う）
+  * `01-083` → OK（相手 `01-066` の `index.html:5`。「アイコンは各ボタンのマークアップの1か所だけ」は一般則の言い方で足りる）
+  * `01-086` → 不足（書かれていない部分：🧲のボタン（`#unit-snap-toggle`、`index.html:1121`）の名指し。相手の `index.html:5` は一般則だけで、🧲・`#unit-snap-toggle` を挙げていない。`js/wiring/DisplayWiring.js:102` の JSDoc に「🧲の文字と title は index.html にある」があるが、相手の書いた先の外）
+  * `01-162` → 不足（書かれていない部分：`#tool-eyedropper` と💉（`index.html:1073`）の名指し。相手の `index.html:5` は一般則だけ）
+  * `01-095` → OK（`index.html:612-614` の `.status-bar-right` の CSS のコメント「項目を足すときは項目の並び・幅の見直しが要る」）
+  * `01-150` → OK（`index.html:699-703` の `.left-toolbar` の CSS のコメント「見出し（.window-header）・×は無い」）
+  * `01-508` → OK（`index.html:1045`（`#option-align-group` の直前のコメント）「整列・分布の8ボタンの記号（⬅ ↔ ➡ ⬆ ↕ ⬇ ⋯ ⋮）は文字で…環境によって絵文字表示になり、大きさがそろわないことがある」。整列・分布のボタンの記号であること・文字の記号であること・環境によって絵文字表示になること・大きさがそろわないことがある、が全部ある。「仮のもの」は書かない注記のため判定に入れない）
+  * `A3-3188` → OK（消した行の要旨で判定。書いた先は `01-508` と同じ `index.html:1045` で、整列・分布の8ボタンの名指し・文字の記号・環境による絵文字表示・大きさがそろわないことがある、が全部ある。「仮のもの」は書かない注記のため判定に入れない）
+  * `01-521` → OK（`index.html:998`「初期値は書かない（起動時に main.js が1回描画する。既定値を二重に書かないため）」）
+  * `01-621` → OK（`index.html:311`「枠の背景と同じ灰色の図形は枠の上で見えない」）
+  * `01-687` → OK（`index.html:1083-1087`。境目 `div.side-panel-splitter`・パネル `section.side-panel` を交互に足す、見出し・中身・`.side-panel-scroll` をちょうど1つ、`min-height`＝1行の高さ・CSS の `height`＝初期の高さ、UI 部品を作って配線するだけ、3つは変えない、の全部がある）
+  * `01-073` → OK（`index.html:780`「.icon-btnのルールの後に置く（canvasのベースラインの隙間をなくす）」）
+  * `01-107` → OK（`index.html:648-649`「.float-windowと、hidden属性を付ける要素はdisplayを指定しないため、hidden属性と衝突しない」と、`:659-661`「ウィンドウ自体がdisplay: noneになるため、中のdisplayを指定した要素…も隠れる」）
+  * `01-165` → OK（`index.html:1069` のコメント。`active` を `#tool-select` だけに付ける理由と、`applyMode(OperationMode.SELECT)` が同期することが書かれている）
+  * `01-175` → OK（`index.html:1091`「2つの accept は拡張子の末尾で照合するため、.ozve.json も選べ、スプライトのJSも選べる」）
+  * `01-176` → OK（`index.html:1091`「.json は作業データファイルのため accept から外さない」。`02b` の「書かなかった」は `index.html` が担う旨で、実際に `index.html` にある）
+  * `01-182` → OK（書かない理由が成り立つ）（`01-183` に書いた `index.html:414-419` の `.toolbar, .status-bar` のコメント「定規（.ruler）はキャンバスの子でない兄弟要素のため…専用のイベント遮断は要らない」に定規も入っている）
+  * `01-183` → OK（`index.html:417-421`。ツールバー・ステータスバー・定規が兄弟要素で、上の押下・クリックはキャンバスの操作にならず、専用のイベント遮断は要らない）
+  * `13-051` → OK（`index.html:486-488`（`.toolbar-group` の CSS のコメント）「index.htmlに<div class="toolbar-group">、palette/にそのまとまりのUI部品、main.jsにそのまとまりの配線のブロックの3か所を足す」）
+  * `13-053` → OK（`index.html:475-476`「行は<div class="toolbar-row">で、まとまりをどちらの行へ足すかもindex.htmlで決める」）
+  * `13-501` → OK（書かない理由が成り立つ）（元の行の「ツールバーは削除・結合・取り消し/やり直しを置く場所」は実コードと食い違う。実コードは `index.html:6`「取り消し・やり直し・削除・結合のボタンは置かない」。理由の根拠は `A1-043` 前半と同じ事実で `index.html:6` にあり、資料の誤りは `02d` の5章に記録済み）
+  * `13-508` → OK（`index.html:63` の `.side-panel-column` の CSS のコメント「頻繁には使わない機能は、この列へパネルを足して置く」）
+  * `A1-043` → OK（前半：`index.html:6`。後半：`js/palette/CanvasPalette.js:4`「新規作成・出力（JS）・開く・インポートのボタンは持たず（パネルにボタンの段は無い）」。`index.html:1087-` の `#canvas-list-panel` の中にボタンの段が無いことも確かめた）
+  * `A1-892` → OK（後半の「オプションバーの出し分けと折りたたみは無い」は `index.html:1010-1011`「道具・選択によって出し分けたり折りたたんだりしない。まとまりの hidden・display を切り替える処理も、まとまりの開閉のボタンも無い」にある。前半の「Shift+H・Shift+V以外の新しいキー」は、原文 `41151d2:PROJECT_ARCHITECTURE.md:375` の「変形のPhase 10-03…でやらないと決めたこと＝…`Shift`+`H`・`Shift`+`V`以外の新しいキー・オプションバーの出し分けと折りたたみ…」の一部で、Phase 10-03 で足さなかったという経緯の部分のため、行き先に無くてよい。なお反転の Shift+H・Shift+V が REQUIRED のキーの列挙にあることは `js/core/KeyboardShortcuts.js:16`・`:149` にある）
+  * `01-528` → OK（書かない理由が成り立つ）（`index.html:4` に「CSSのコメントの中の見積もりの数値は正本でなく」がある。元の資料の「CSSコメントが正」とは実コードが相違。`03` の5章に記録済み）
+  * `01-595` → OK（書かない理由が成り立つ）（`index.html:4` に同じ文がある。`#window-dev-panel` の CSS のコメントは `index.html:956-957` で、数値は見積もりの扱い。`03` の5章に記録済み）
+  * `A1-952` → OK（書かない理由が成り立つ）（`01-687` と同じ事実が `index.html:1083-1087` にある）
+  * `A3-6026` → OK（書かない理由が成り立つ）（`01-687` と同じ事実が `index.html:1083-1087` にある。「`SidePanelColumn`・`SidePanelWiring`・`SidePanelLayoutRules` は変えない」も同じコメントにある）
+  * `A1-832` → OK（書かない理由が成り立つ）（`index.html:417`「ツールバー（上端。2行）とステータスバー（下端。1行）…行数は固定」、`:418`「収まらない右側の項目は画面の外へ切れる（折り返し・横スクロール・省略メニューは無い）」）
+  * `17-012` → OK（`js/check/SpriteCheckPage.js:3` と `SpriteCheckPage` の JSDoc「■選んだJSの実行」。DOM・`window` に触れ得る、無限ループで止められない（タブを閉じる）、終わらない `await` で「読み込み中…」のまま、が全部ある）
+  * `17-014` → OK（書かない理由が成り立つ）（`SpriteCheckPage` の JSDoc「これらへの対策は持たない」）
+  * `17-023` → OK（`js/check/SpriteCheckPage.js:3`「File・Blob・URLを直接使い、エディタのDocumentFileIOは使わない（ファイル名の規則を持ち込まないため）」。`import` は `SpriteCheckInspector`・`SpriteCheckCanvas` の2つだけで実コードと合う）
+  * `17-042` → OK（`SpriteCheckPage` の JSDoc「■しないこと：拡大縮小・移動・編集、複数ファイルの同時表示、組み立て用のJSの表示、終わらない`import`への対策」と、無限ループは「■選んだJSの実行」。エディタ本体からのリンクは `sprite-check.html:3`）
+  * `A1-813` → OK（上の「■しないこと」。エディタから確認用ページへのリンクが無いことは `sprite-check.html:3`）
+  * `17-007` → OK（`sprite-check.html:4-5`（コメント）「プロジェクトのルートに置き、ビルドなしで同じフォルダの HTML をブラウザで開くだけで動く（スタイルは `<style>` に内包）」、`:5` のコメントの `<script type="module" src="js/check/SpriteCheckPage.js">` の1つだけ。実コードの `<script>` も `:93` の1つだけ）
+  * `17-009` → OK（`sprite-check.html:3`「エディタ本体からのリンクは置かない」。`index.html`・`js/` に確認用ページへのリンクが無いことを Grep で確かめた）
+  * `A1-047` → OK（書かない理由が成り立つ）（`17-009` と同じ事実が `sprite-check.html:3`「`index.html` とは別に開く」にある）
 * **推測・所見**:
-  * （なければ「特になし」）
+  * `01-086`・`01-162` は、相手 `01-066` の書いた先（`index.html:5`）が一般則だけで、個別のボタン（🧲の `#unit-snap-toggle`・💉の `#tool-eyedropper`）を名指ししていない。共通指示の基準（要件2の具体名）どおり `不足` とした。直す案：`index.html:5` の一般則のままにして済ませるか、個別の名前は挙げずに「各ボタンの1か所」と読ませるかは、直しの一覧で決める。名指しを足す案なら、`index.html:5` に「🧲（#unit-snap-toggle）・💉（#tool-eyedropper）も同じ」を足す。
 * **判定ごとの件数**:
-  * （タスク実行時に記入）
+  * OK 31（うち `OK` のみ。要件2の `01-083`・`A3-3188` を含む）／OK（場所違い）0／OK（書かない理由が成り立つ）9（`01-182`・`13-501`・`01-528`・`01-595`・`A1-952`・`A3-6026`・`A1-832`・`17-014`・`A1-047`）／不足 2（`01-086`・`01-162`）／欠落 0／経緯 0／相違 0／記録なし 0。合計 31＋9＋2＝42 で番号の数と一致。
 
 ### タスク29: 要件1 照合（`test/`）
 * **調査内容**: `task29_ids.md` の12個すべてを判定した。各番号の書いた先（`test/` の9ファイル）を実際に開いて先頭のコメント・直前のコメントを確かめ、主張の裏づけをテスト本体と照らした（`grep -n "download" test/io/DocumentFileIO.test.js`＝先頭のコメントのみ1件、`grep -n "describe(" test/io/DocumentSerializer.migration.test.js`＝2件（版1→2・版2→3）、`grep -n "旧版からの移行\|版4から版5" test/io/DocumentSerializer.items.test.js test/io/DocumentSerializer.compound.test.js`＝各1件、`grep -n "行のドラッグ中" test/core/KeyboardShortcuts.keydown.test.js`＝先頭と it 2件、`grep -n "moveShapesBy" test/edit/ShapeAlignEditor.test.js`＝先頭のコメントのみ、`grep -n "パネル" test/edit/ShapeStyleEditor.test.js`＝先頭と it 2件ほか、`grep -n "outlinePointOf\|1e-9\|limitRatio" test/shapes/Ellipse.test.js`、`grep -n "recordEditorDraw\|deepStrictEqual" test/io/CodeExporter.test.js`、`grep -n "SpriteCheckPage\|SpriteCheckCanvas" test/check/SpriteCheckInspector.test.js`）。`16-143` は書いた先に無い語を `grep -n "比率" test/shapes/Ellipse.test.js` で探した。
@@ -2606,6 +2649,9 @@ if __name__ == '__main__':
 * （タスク32）`js/io/SpriteSerializer.js:18-20` の版ごとの「足した」は、版の台帳（今の形）か経緯かの判断に迷い、境目に入れた。同じ書式の `js/io/DocumentSerializer.js:131-204` の「版2→版3」「版3以前」は、読み込みの規則（今の動き）として挙げていない。
 * （タスク32）`js/wiring/ItemListRowDrag.js:20` の「…このクラスに分けている」は、前の置き場の名前（`ItemListWiring`）が出るが仮定の理由で、境目の下限として今の形に入れた。
 * （タスク32）`PROJECT_ARCHITECTURE.md:96` の「`oz/ENGINE_API.md` 23章」はリポジトリ外（`D:\ozlab\ozengine-web`）の参照。実在（`ENGINE_API.md:674` が「## 23. スプライトJS」）を確かめたので、切れた参照ではない。
+* （タスク28）`01-508`・`A3-3188`：要旨の「ボタンの記号は仮のもの」の「仮」は、行き先に書かない決まりの注記（発注者の決定 2026-12-01）なので判定に入れなかった。`index.html:1045` に要旨のほかの部分（整列・分布の8ボタンの記号・文字の記号・環境によって絵文字表示・大きさがそろわないことがある）が全部あるため `OK` とした。
+* （タスク28）`A1-892`：前半は経緯の部分と読んだ。原文 `41151d2:PROJECT_ARCHITECTURE.md:375`（「存在しないもの」の段落）の文言は「**変形のPhase 10-03（基準点・大きさと角度の数値入力・反転。3章27.）でやらないと決めたこと**＝…・`Shift`+`H`・`Shift`+`V`以外の新しいキー・オプションバーの出し分けと折りたたみ・…」で、「新しいキー」は Phase 10-03 で足すキーを Shift+H・Shift+V に留めたという、Phase を区切った比較の言い方であり、今のキーの一覧を限る主張（「反転のキーは Shift+H・Shift+V だけ」の形）ではない。後半は `index.html:1010-1011` にある。
+* （タスク28）`01-086`・`01-162`：`不足` の根拠は上の所見のとおり。厳しめに `不足` とした（相手の行が個別のボタンを名指ししないため）。`js/wiring/DisplayWiring.js:102` に🧲が `index.html` にある旨の JSDoc があるが、相手の書いた先ではないので判定には使わない。
 
 ### 集計
 * （タスク36で記入。判定ごとの件数を、全体と表の行き先の種類ごとに表で。要件3・4で見つかった箇所の数も）
