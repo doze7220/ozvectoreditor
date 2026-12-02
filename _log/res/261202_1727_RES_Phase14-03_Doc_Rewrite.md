@@ -142,7 +142,7 @@
         *   扱う行：`14-020`・`14-021`・`36-021`・`A1-1001`・`A1-1002`・`A1-1004`・`A1-1005`・`A1-1047`・`A1-1070`・`A1-1077`・`A1-1099`・`A1-1100`・`A1-1115`・`A1-1130`・`A1-1134`・`A1-1161`・`A1-1176`・`A1-1189`・`A1-1194`・`A1-1196`
         *   要件2の (a)〜(f)。
 
-*   [ ] タスク5: 1章 import の向き（本体の「依存方向」）（25行）
+*   [x] タスク5: 1章 import の向き（本体の「依存方向」）（25行）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（1章を書き足す）
     *   **作業内容** :
@@ -360,7 +360,33 @@
 
 ### タスク5: 1章 import の向き（本体の「依存方向」）
 *   **作業内容** :
-    *   (未実施)
+    *   構成図の下の向きの箇条書き（タスク2の1行目を本線の行・`core/` の行などに分けた）に、本線・`wiring/`・`core/`・`shapes/`・`io/`・`palette/`・`asset/sprite/`・`check/`・列から外れる3種・`edit/` 内・`core/` 内・規則どうしの向きを書いた。`git grep "^import"` を、スクリプトでフォルダ単位・ファイル単位に集計して実コードと照らした（`edit/ → core/` は17ファイル、`edit/ → shapes/` は5ファイル、`core/ → shapes/` は `ShapeFactory`・`RotationRules`、`wiring/` 内は1件、`wiring/` の `new DragTracker` は2か所、`check/` は `check/` 内と `SpriteSerializer` だけ、`index.html` は `js/main.js` だけを読む）。`core/` の JSDoc の `import()` 型参照で `shapes/` を指すのは `RotationRules`・`ScaleHandleRules` の2ファイルだけ（`git grep "import("`）で、元の資料と同じ。`core/` 内の向きには、実コードにある `CanvasManager → CompoundPathRenderer` を足した。例外のファイル名だけを書き、理由は書かなかった（`ShapeFactory` と `RotationRules` の先頭コメントに `shapes/` への依存の記述があることを確かめた）。コードブロック2個、見出しは題・副題・1〜3章で確認済み。
+    *   （diff監査の指摘で修正）規則どうしの行の末尾を、`ToolRules.js:14`・`ItemAttributeRules.js:7` が `ShapeFactory` を import する実コードに合わせた。`edit/ → core/` の行の注入の括弧から `edit/` のファイルである `ShapeExtentReader` を除いた。
+    *   `02-005` → 1章（import の向き：`core/` の行）
+    *   `10-025` → 1章（import の向き：`shapes/` の行）
+    *   `A1-1131` → 1章（import の向き：`check/` の行）
+    *   `A1-1133` → 1章（import の向き：`check/` の行）
+    *   `A1-1197` → 1章（import の向き：本線の行）
+    *   `A1-1198` → 1章（import の向き：本線の行と `wiring/` の行）
+    *   `A1-1199` → 1章（import の向き：`core/` の行）
+    *   `A1-1200` → 1章（import の向き：`io/` の行）
+    *   `A1-1203` → 1章（import の向き：`palette/` の行）
+    *   `A1-1204` → 1章（import の向き：`asset/sprite/` の行）
+    *   `A1-1205` → 1章（import の向き：`check/` の行）
+    *   `A1-1206` → 1章（import の向き：本線の行）
+    *   `A1-1208` → 1章（import の向き：本線の列から外れる3種の行）
+    *   `A1-1209` → 1章（import の向き：本線の列から外れる3種の `edit/ → shapes/`）
+    *   `A1-1212` → 1章（import の向き：本線の列から外れる3種の `shapes/` 内）
+    *   `A1-1220` → 1章（import の向き：本線の列から外れる3種の `edit/ → core/`）
+    *   `A1-1221` → 1章（import の向き：`edit/` 内の行）
+    *   `A1-1223` → 1章（import の向き：`core/` 内の行）
+    *   `A1-1229` → 1章（import の向き：規則どうしの行）
+    *   `A1-1232` → 1章（import の向き：規則どうしの行の段）
+    *   `A1-1235` → 1章（import の向き：規則どうしの行の「フォルダ・一覧の規則以外」）
+    *   `A1-1238` → 1章（import の向き：`core/` → `shapes/` の行）
+    *   `A1-1240` → 1章（import の向き：`core/` → `shapes/` の行の JSDoc の型参照。実コードの事実で書いた）
+    *   `A1-1242` → 1章（import の向き：`wiring/` の行）
+    *   `A1-1243` → 1章（import の向き：`wiring/` の行）
 
 ### タスク6: 1章 import の向き（分冊の各ファイルにある向き・例外）
 *   **作業内容** :
@@ -416,3 +442,4 @@
 * **（計画時）`A1-800`**：表では `残す:3章`（`_doc/arch/` の責務と読み方）だが、分冊を消すので書かない（タスク10で「書かなかった」と記録する）。
 * **（計画時）雛形の13行（`_log/dir/` の注記）**：表の行に無い中身なので新しい資料に入れない。
 * **（タスク4）`A1-1189`**：表・元の資料は wiring/ が呼ぶのを「core/ の規則」とするが、実コードでは `js/wiring/DisplayWiring.js:10`（`ViewTransform`）・`ItemListRowDrag.js:5`・`SidePanelWiring.js:6`（`DragTracker`）・`ItemListWiring.js:32`（`ThumbnailRenderer`）・`ToolIconWiring.js:8`（`OperationMode`）のように規則以外の core/ の部品も使うため、構成図には「core/ の規則と部品」と書いた。
+* **（タスク5）`A1-1235`**：元の資料は「フォルダ・一覧の規則以外の規則は、何も import しないか `InputModes` の値だけ import する」とするが、実コードでは `js/core/ToolRules.js:14`（`SHAPE_TYPES`）と `js/core/ItemAttributeRules.js:7`（`ShapeFactory`。同ファイルは `ItemTreeRules.js` も `:6` で import する）が `ShapeFactory` を import するため、1章には `ShapeFactory` を加えて実コードの事実で書いた。
