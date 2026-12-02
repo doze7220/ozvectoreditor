@@ -303,7 +303,7 @@
         *   直す経緯（要件3）：`test/core/VectorModel.updateVertices.test.js:2`・`test/edit/CanvasFileOperations.elements.test.js:2`・`test/edit/CompoundPath.flow.test.js:2`・`test/shapes/PathJoinRules.test.js:84`・`:99`・`:1795`・`test/io/CodeExporter.assembly.test.js:17`（と2行目の「P7」の確かめ）・`test/io/DocumentSerializer.roundtrip.test.js:17`・`test/check/SpriteCheckInspector.test.js:25`。
         *   上の(a)〜(e)を行う（(b) は `.js` をコマンドで、`sprite-check.html` をスクリプトで）。
 
-*   [ ] タスク10: 突き合わせ（固定タスク）
+*   [x] タスク10: 突き合わせ（固定タスク）
     *   **対象ファイル** :
         *   `./_log/res/261202_1327_RES_Phase14-02d_UI_Test_Comments.md` :（更新・結果の数を書く）
     *   **作業内容** :
@@ -500,13 +500,13 @@
         *   `A3-2163` → 書かなかった（理由：`A3-509` と同じ事実で、`01-040` に書いた（`js/main.js` `resizeAndRenderViews`。タスク2で書いた））
         *   `A3-2171` → `js/wiring/DisplayWiring.js` `#fitViewToShapes`（変えるのは `viewTransform.setView` だけ）
         *   `A3-2593` → `js/wiring/DisplayWiring.js` `#syncCursorReadout`
-        *   `A3-5634`（(2)） → `js/wiring/DisplayWiring.js` `#fitViewToShapes`。`getAllBounds()` は `SpriteSerializer.computeShapesBounds(model.getVisibleShapes())`、`computeShapesBounds` は図形ごとの描画要素から求め、`strokeColor` が文字列の要素を `resolveStrokeWidth(element.strokeWidth) / 2` だけ広げる（`SpriteSerializer.js` `#computeBounds`）ので、資料（図形ごとの太さのまま）と合う。`ShapeExtentReader.getAllBounds` の JSDoc には線の太さの記述が無いため、`#fitViewToShapes` に書いた
+        *   `A3-5634` → `js/wiring/DisplayWiring.js` `#fitViewToShapes`。`getAllBounds()` は `SpriteSerializer.computeShapesBounds(model.getVisibleShapes())`、`computeShapesBounds` は図形ごとの描画要素から求め、`strokeColor` が文字列の要素を `resolveStrokeWidth(element.strokeWidth) / 2` だけ広げる（`SpriteSerializer.js` `#computeBounds`）ので、資料（図形ごとの太さのまま）と合う。`ShapeExtentReader.getAllBounds` の JSDoc には線の太さの記述が無いため、`#fitViewToShapes` に書いた
         *   `02-806` → `js/wiring/SidePanelWiring.js` `SidePanelWiring`（クラスの JSDoc。`index.html` の CSS が `body.float-windows-hidden .side-panel-column { visibility: hidden }`、`relayout()` の呼び出しは `main.js` の `canvasFileOperations.onChange`・`SidePanelWiring` 自身の `resize` だけで、`DisplayWiring` の購読には無いことを確認）
         *   `72-013` → `js/wiring/SidePanelWiring.js` `#handleSplitterPress`
         *   `72-031` → `js/wiring/SidePanelWiring.js` `SidePanelWiring`（クラスの JSDoc。先頭は3行で埋まっているため。「`DisplayWiring`・`ItemListWiring` と同じく」の比較は書かず今の理由だけ）
         *   `72-033` → `js/wiring/SidePanelWiring.js` `constructor`（`main.js` の生成は `canvasLibrary.start()` の前。`#canvas-notice`・`#canvas-file-notice` は `index.html` で `hidden`。節の番号は書かない）
         *   `72-035` → `js/wiring/SidePanelWiring.js` `#handleSplitterPress`
-        *   `A3-6085`（(2)） → `js/wiring/SidePanelWiring.js` `SidePanelWiring`（クラスの JSDoc「行わないこと」）。`SidePanelColumn` は見出しの `click`・境目の `mousedown` だけを登録し、`index.html` の列の幅は `--item-list-width: 240px` の固定値で、パネルを足す入口は無いことを確認。`SidePanelColumn` には書かなかった
+        *   `A3-6085` → `js/wiring/SidePanelWiring.js` `SidePanelWiring`（クラスの JSDoc「行わないこと」）。`SidePanelColumn` は見出しの `click`・境目の `mousedown` だけを登録し、`index.html` の列の幅は `--item-list-width: 240px` の固定値で、パネルを足す入口は無いことを確認。`SidePanelColumn` には書かなかった
         *   `02-053` → `js/wiring/ToolIconWiring.js` `drawToolIcons`（「購読の登録は無い」。`main.js` の呼び出しは `drawToolIcons()` の1行だけ。「Phase 08-02a」は書かない）
         *   `39-015` → `js/wiring/ToolIconWiring.js` `drawToolIcons`
         *   `39-016` → `js/wiring/ToolIconWiring.js` `drawToolIcons`（`index.html` の先頭のコメントに例外の `#tool-select`・`#tool-vertex` が書いてあるため、ここは自分の働き（`<canvas>` を入れる）と id の規則だけ）
@@ -561,7 +561,8 @@
     *   `01-674` → `js/palette/SidePanelColumn.js` `SidePanelColumn`（■構成。見出し・境目は `div`。`index.html` の `.side-panel-header`・`.side-panel-splitter` が `div` であることを確認）
     *   `A3-6028` → 書かなかった（理由：`01-674` と同じ事実。`01-674` に書いた（`js/palette/SidePanelColumn.js` `SidePanelColumn` ■構成））
     *   `13-630` → `js/palette/SidePanelColumn.js` `SidePanelColumn`（■知らないこと。持ち主の名前を足した。`SidePanelColumn.js` は import を持たないことを確認）
-    *   `A1-952`・`A3-6026` → 書かなかった（理由：`01-687` と同じ事実。`index.html` の `#side-panel-column` の直前のコメントに書いた）。`SidePanelColumn` ■構成には「手順はそのコメントにある・本クラスは列の子の並びから読むので変えない」と参照だけを短く置いた
+    *   `A1-952` → 書かなかった（理由：`01-687` と同じ事実。`index.html` の `#side-panel-column` の直前のコメントに書いた）。`SidePanelColumn` ■構成には「手順はそのコメントにある・本クラスは列の子の並びから読むので変えない」と参照だけを短く置いた
+    *   `A3-6026` → 書かなかった（理由：`01-687` と同じ事実。`index.html` の `#side-panel-column` の直前のコメントに書いた。`A1-952` と同じく `SidePanelColumn` ■構成に参照だけを置いた）
     *   `01-132` → `js/palette/UnitSnapGroup.js` `UnitSnapGroup`（■まとまりの構成。`SHORTCUT_BINDINGS` にスナップのキーが無いことを確認）
     *   `13-067` → `js/palette/UnitSnapGroup.js` `UnitSnapGroup`（`aria-pressed` を付けない理由。規則の中身は写さず `core/FocusKeyYieldRules` を指す）
     *   `A3-2585` → 書かなかった（理由：`13-067` と同じ事実。`13-067` に書いた（`js/palette/UnitSnapGroup.js` `UnitSnapGroup`））
@@ -570,7 +571,7 @@
     *   `A1-953` → `js/palette/ToolPalette.js` `ToolPalette`（左のツールバーのドラッグ・見出しは無い。`index.html` の `#left-toolbar` に見出しが無く、`ToolPalette` にドラッグの処理が無いことを確認）
     *   `A3-2181` → `js/palette/ToolPalette.js` `ToolPalette`（前半：左のツールバーのボタンに `aria-pressed` を付けない）。後半（右のパネルの列の見出し・境目は `div`）は `01-674` と同じ事実で `SidePanelColumn` に書いた
     *   (2) `A3-6082` → `js/palette/ToolPalette.js` `ToolPalette`（`index.html` で `<canvas id="editor-canvas">`（989行）と `<nav id="left-toolbar">`（1067行）が `<body>` の直下の兄弟であることを確認して書いた。「`.float-window` ではなく `WindowManager` の対象外」は `js/core/WindowManager.js` の先頭に済みの事実なので、`WindowManager` の名前を挙げるだけにした）
-    *   タスク1の `01-184` → 書かなかった（理由：`A3-6082` と同じ事実。`A3-6082` に書いた（`js/palette/ToolPalette.js` `ToolPalette`））
+    *   （タスク1の欄の `01-184` の記録の補足）`A3-6082` と同じ事実で、`A3-6082` に書いた（`js/palette/ToolPalette.js` `ToolPalette`）
     *   `13-038` → `js/palette/DevPanel.js` `DevPanelActions`（`DevPanel` の `#handleExport`・`#handleImport` が `try/catch` を持たず、`onImport` が例外を漏らすと結果表示欄の代入に進まないことを確認。`main.js` のコメントとは重ねず、部品側の事実だけ書いた）
 
 ### タスク9: 確認用ページとテスト（`sprite-check.html`・`SpriteCheckPage`・`test/`）
@@ -607,7 +608,12 @@
 
 ### タスク10: 突き合わせ（固定タスク）
 *   **作業内容** :
-    *   (タスク実行時に記入)
+    *   突き合わせのスクリプト（node。リポジトリの外のスクラッチに置いた）で、表から取り出した212行（番号の重複なし）から REQ が挙げた13行を除いた199行と、(2) の5行・(3) の9行（計213の番号）が、4章に「`番号` → 」の形でちょうど1回ずつ出ているかを数えた（4章のタスク10・11の見出しの中は数えない。番号は行頭の列から取り、`14-115` と `14-1152` のような部分一致は起きない）。対象の外の番号が「`番号` → 」の形で出ていないことも同じスクリプトで確かめた。
+    *   最初の実行で不足・重複が見つかったので、4章の記録の書き方だけを直した（コードは直していない）：(1) `A1-952` が `A1-952`・`A3-6026` の1行にまとめてあり `A1-952` に「→」が付いていなかった → 番号ごとの2行に分けた（タスク8の欄）。(2) `A3-5634`・`A3-6085` が「`番号`（(2)） →」の形で書いてあった → 「`番号` →」の形に直した（タスク6の欄）。(3) `01-184` がタスク1の欄とタスク8の欄の2か所に「→」付きで出ていた → タスク1の欄の記録を残し、タスク8の欄は補足の文（「→」なし）に直した。
+    *   結果：対象の番号の数 213（(1) 199・(2) 5・(3) 9）、1回ずつ出た数 213、不足 0、重複 0、対象の外の番号 0。
+    *   コメント以外の差分：`git diff -U0 c7e54cc -- js/palette js/wiring js/check js/main.js test` に2章 要件4のコマンドを掛けた出力は空（0行）。空行の `+`・`-` の行は 0。`index.html: OK`・`sprite-check.html: OK`（`node 〈スクリプト〉 c7e54cc index.html sprite-check.html`）。
+    *   変わったファイルの数：`git diff --name-only c7e54cc` は41（本RES 1・`index.html`・`sprite-check.html`・`js/main.js`・`js/check/SpriteCheckPage.js`・`js/palette/` 15・`js/wiring/` 6・`test/` 16）。すべて2章「関連フォルダと論理クラス」の対象のファイルと本RESで、`js/core/`・`js/shapes/`・`js/io/`・`js/edit/`・資料・表は含まれない。
+    *   `node --test`：4457 件中 4457 件合格（失敗 0・取り消し 0・飛ばし 0）。
 
 ### タスク11: 開発資料への反映は行わない（固定タスク）
 *   **作業内容** :
