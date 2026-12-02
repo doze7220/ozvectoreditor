@@ -433,7 +433,7 @@ if __name__ == '__main__':
   * **調査内容**:
     * 共通の手順に従い、一覧の66個をすべて判定する。`保留` の `A3-1601`・`A3-5579`・`A3-5591`・`A3-5634` を含む（`A3-5634` は `js/core/CanvasManager.js` と `js/wiring/DisplayWiring.js` の2か所に記録がある）。
 
-* [ ] タスク8: 要件1・2 照合（`js/core/` GroupCollapseRules〜InputModes）
+* [x] タスク8: 要件1・2 照合（`js/core/` GroupCollapseRules〜InputModes）
   * **対象ファイル**:
     * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task8_ids.md` :（番号の一覧。27個：要件1 25・要件2 2）
     * `./js/core/GroupCollapseRules.js`（2）・`./js/core/GroupSelectionRules.js`（7）・`./js/core/GroupTreeRules.js`（2）・`./js/core/HistoryManager.js`（7）・`./js/core/InputModes.js`（9） :（監査。開くファイルの大きさの合計（`wc -c`）：45,362 バイト）
@@ -1240,14 +1240,37 @@ if __name__ == '__main__':
 * **推測・所見**: 経緯の言い方（Phase 番号・「従来」「以前」など）は、判定した書いた先のコメントに見つからなかった。`js/core/CursorShapeRules.js` の `resolveCursorShape` の JSDoc の「(7)欠番（図形ごとのハンドルの枝は消した）」は前の形に触れる言い方だが、一覧の番号（`35-024`〜`A3-093`）の要旨とは別の文なので、今回の判定には使わない（要件4で扱う候補）。
 
 ### タスク8: 要件1・2 照合（`js/core/` GroupCollapseRules〜InputModes）
-* **調査内容**:
-  * （タスク実行時に記入）
+* **調査内容**: 番号の一覧 task8_ids.md の27番号（要件1が25、要件2が2）について、記録の書いた先の `js/core/GroupCollapseRules.js`・`GroupSelectionRules.js`・`GroupTreeRules.js`・`HistoryManager.js`・`InputModes.js` を開き、要旨の事実を照合した。`A3-588` は補足の記録が指す `js/edit/CanvasLibrary.js`・`js/main.js` も開いた。`A3-656` は相手 `A3-588` の書いた先の `HistoryManager` クラスのコメントで、消した行の要旨を照合した。`08-020` は `grep -rnE "commitEdit\([^)]+\)" js/` で、引数つきの呼び出しが `js/edit/NudgeEditor.js:121` だけ（ほかは定義と NudgeEditor のコメント）であることを確かめた。`A3-588` の折りたたみの自動保存は `grep -n "折りたたみ" js/edit/CanvasLibrary.js js/main.js`（5件）で確かめた。`58-029` は `grep -nE "隠れ|ロック|全部|含めた" js/core/GroupSelectionRules.js` で、書かれていない部分を確かめた。ほかは書いた先に要旨が見つかったので、【探し方】の追加検索は不要だった。相違の印の行は無い。
 * **事実（実コードの記述）**:
-  * （判定：番号ごとに1行）
-* **推測・所見**:
-  * （なければ「特になし」）
-* **判定ごとの件数**:
-  * （タスク実行時に記入）
+  * `59-004` → OK（`js/core/GroupCollapseRules.js:3`「閉じているときだけ collapsed: true のキーを持ち、開いているときはキー自体を持たない（作業データ・テストの形に合わせるため）」）
+  * `59-016` → OK（`js/core/GroupCollapseRules.js:108` `withoutCollapsed` の JSDoc。collapsed のキーだけを取り除き compound は保つ・capture の document に compound が入る・履歴の前後比較・取り消しの対象・折りたたみと逆、のすべて）
+  * `58-007` → OK（`js/core/GroupSelectionRules.js:13` `resolveGroupCandidates`）
+  * `58-010` → OK（`js/core/GroupSelectionRules.js:33` `resolveSelectedGroupIds`「条件(3)があるので、中の図形が削除・結合で消えたときもフォルダは外れる」）
+  * `58-013` → OK（`js/core/GroupSelectionRules.js:88` `resolveSelectedUnitIds`）
+  * `58-029` → 不足（書かれていない部分：「選んでいるフォルダ・不変条件」の求め方。`js/core/GroupSelectionRules.js:90` `resolveSelectedUnitIds` には「隠れている・ロックされているものも含めた選択（isSelected・選んでいるフォルダの全部）から求める（変えられないものも一覧からは選べるため）」があり、まとまりの部分は書かれている。一方、不変条件を求める `resolveSelectedGroupIds`（`:28-40`）のコメントには、selectedIds が隠れている・ロックされているものも含めた選択であるという文が無い（`:37` は「変わった後の図形の選択」だけ）。`grep -nE "隠れ|ロック|全部|含めた" js/core/GroupSelectionRules.js` は `:90` と `:120`（別の文）のみ）
+  * `A1-917` → OK（`js/core/GroupSelectionRules.js:14` `resolveGroupCandidates`「キャンバスのクリックでフォルダごと選ぶことは無い」）
+  * `A2-1036` → OK（`js/core/GroupSelectionRules.js:13` `resolveGroupCandidates`。additive を受ける理由）
+  * `A3-2042` → OK（`js/core/GroupSelectionRules.js:89` `resolveSelectedUnitIds`「まとまりを求めるのはここだけで、GroupEditor・ShapeOrderEditor・ClipboardController・InsertTargetRules・VectorModel・ItemListWiring が毎回ここで求める（ほかで数え直さない）」）
+  * `57-028` → 不足（書かれていない部分：「状態を持つクラスが計算の規則まで抱える」という理由。`js/core/GroupTreeRules.js:3` 先頭の「置き場所の理由」には、VectorModel に持たせると edit/ が同じ計算を使えない・ItemTreeRules は kind のほか図形のプロパティを読まないため id を読む計算を置けない・状態を持たないこのファイルに置き edit/ は core/ の規則だけを import して動かす、はあるが、VectorModel が状態を持つクラスであることを理由にする部分は無い）
+  * `A1-1050` → OK（`js/core/GroupTreeRules.js:3`。ItemTreeRules が kind のほか図形のプロパティを読まない約束と、itemIdOf・wrapUnits など id を読む計算をここに置く理由）
+  * `08-017` → OK（`js/core/HistoryManager.js:34` `HistoryCallbacks`「取得・適用を注入にするのは、`core/`から`io/`をimportしないため」）
+  * `08-020` → OK（`js/core/HistoryManager.js:150` `commitEdit`「渡す呼び出し元は`NudgeEditor`だけ」。実コードも `js/edit/NudgeEditor.js:121` だけ）
+  * `08-025` → OK（`js/core/HistoryManager.js:148-149` `commitEdit`）
+  * `A3-588` → OK（`js/core/HistoryManager.js:47-50` `HistoryManager` に記録しない操作の一覧が全部ある（直前に使った値の変更・選択系・描き込む先・折りたたみ・ホバー・パン・ズーム・表示の切り替え・モード切替・コピー・出力・開く・キャンバスの切り替え）。折りたたみの自動保存の文（`onCollapsedChange`→`requestSave()`）は HistoryManager には無いが、記録の書いた先の列に挙がっている `js/edit/CanvasLibrary.js` `CanvasLibrary` の「■ 自動保存」`:83-84`「履歴によらない`requestSave()`（折りたたみの変化。折りたたみは履歴に記録しないため、main.jsが`model.onCollapsedChange`でつなぐ）」と、`requestSave()` の JSDoc（`:618` 付近）にある。`js/main.js:554-555` にも同趣旨のコメントがある）
+  * `A3-656` → OK（相手 `A3-588` の書いた先 `js/core/HistoryManager.js:47-50` `HistoryManager` に「選択系・折りたたみ・ホバー」を含む記録しない操作の一覧がある）
+  * `A3-592` → OK（`js/core/HistoryManager.js:145-146` `commitEdit`）
+  * `A3-3025` → OK（`js/core/HistoryManager.js:147` `commitEdit`）
+  * `06-253` → OK（`js/core/InputModes.js:20` `InputState`。端点への吸い付き・'move' のカーソル・頂点の押下時の位置の記憶）
+  * `A3-3632` → OK（相手 `06-253` の書いた先 `js/core/InputModes.js:20` `InputState`。消した行の要旨の理由3点がすべてある）
+  * `06-303` → OK（`js/core/InputModes.js:21` `InputState`）
+  * `19-012` → OK（`js/core/InputModes.js:5-9` 先頭の責務定義とは別のコメントブロック）
+  * `32-009` → OK（`js/core/InputModes.js:37` `CANCELABLE_DRAG_STATES`）
+  * `32-012` → OK（`js/core/InputModes.js:38` `CANCELABLE_DRAG_STATES`）
+  * `32-022` → OK（`js/core/InputModes.js:6-7` 先頭のコメントブロック）
+  * `A3-4031` → OK（`js/core/InputModes.js:19,21` `InputState`。`ROTATING_SELECTION` の説明と、別の状態にした理由）
+  * `A3-2691` → OK（`js/core/InputModes.js:49` `OperationMode`）
+* **推測・所見**: `A3-3632` の表の要旨は「頂点のハンドルの DRAGGING_HANDLE に載せない理由」と読めるが、`InputModes.js:20` は「拡大縮小・回転を DRAGGING_HANDLE に載せない理由」。理由の3点は同じなので `OK` にした（要旨の言い回しの誤りは表の側）。`A3-588` の書いた先は複数（HistoryManager・CanvasLibrary）にまたがり、`02d` の記録は「書かなかった（すでに書いてある）」で、理由は `js/main.js:554` と CanvasLibrary のコメントで成り立つ。 `08-025` の要旨の「serialize」は、書いた先では `capture`（スナップショットの取得）と書かれている。同じ事実の言い換えとして `OK` にした。
+* **判定ごとの件数**: OK 25／OK（場所違い）0／OK（書かない理由が成り立つ）0／不足 2（`58-029`・`57-028`）／欠落 0／経緯 0／相違 0／記録なし 0。合計 27（一覧の番号の数 27 と一致）。
 
 ### タスク9: 要件1・2 照合（`js/core/InputTracker.js`）
 * **調査内容**:
