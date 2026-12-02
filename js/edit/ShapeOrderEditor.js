@@ -10,6 +10,12 @@ import { moveItems } from '../core/ItemPlaceRules.js';
 /**
  * 選んでいるまとまりの重なり順を変える1件の編集操作と、動かすまとまりを場所へ動かす1件の編集操作（`moveTo`）を行うクラス。
  * `apply`はキー（`main.js`の`performShapeOrder`）の手順、`moveTo`は一覧の行のドラッグの手順である。
+ * 用途は、機体の絵で円を多角形より手前に描くための重なり順の変更である。
+ * 入口はこの2つ（メニューの4項目はキーと同じ`performShapeOrder`を呼ぶ）だけで、重なり順を変えるボタンは持たない。
+ *
+ * 表示・ロックの影響を受けない：隠れている・ロックされているまとまりも、キー・行のドラッグで並べ替え・出し入れできる。
+ * 選んでいるまとまりは`isSelected`・`getSelectedGroupIds()`＝全部の選択から求める。
+ * 隠れている・ロックされているものにも働くのは、`GroupEditor`のまとめる・解除と`ItemRenameEditor`も同じである。
  *
  * 依存の制約:
  *   - importは`./ShapeOrderRules.js`（`edit/`内）と、`core/GroupTreeRules.js`・`core/GroupSelectionRules.js`・`core/ItemPlaceRules.js`（状態を持たない規則の関数。
@@ -92,6 +98,7 @@ export class ShapeOrderEditor {
     /**
      * 動かすまとまり（アイテムのid）を`place`の場所へ動かす（一覧の行のドラッグの結果）1件の編集操作。
      * 選択・選んでいるフォルダ・折りたたみは変えない（選択・選んでいるフォルダは`rearrangeItems`の既定で、不変条件に絞られる）。
+     * 行のドラッグで動かして空になったフォルダは残る。作成途中の図形は`getItems()`の入れ子に無いため、線を引いている途中のドラッグでも残る。
      *
      * 処理順:
      *   1. `moveItems(model.getItems(), new Set(ids), place)`で新しい入れ子を求める。

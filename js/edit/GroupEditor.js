@@ -18,6 +18,15 @@ import { canEditGroups } from '../core/GroupCommandRules.js';
  *   - 操作モードは解釈せず`canEditGroups(getMode())`へ渡す（まとめる・解除のみ）。図形種別・図形固有のプロパティ名を知らない。
  *   - `try/catch`を持たない。
  *
+ * 呼び出し元（`main.js`が生成して注入する）:
+ *   - `KeyboardShortcuts`の`group`・`ungroup`（`main.js`の`performGroupCommand`経由）が`groupSelection`・`ungroupSelection`を呼ぶ。
+ *   - `InputTracker`の補助`deleteSelectedItems`が`removeSelection`を呼ぶ。
+ *   - `ItemListWiring`（フォルダを作るボタン）が`hasSelectedUnits`・`groupSelection`・`addEmptyGroup`を呼ぶ。
+ *   - `MenuBarWiring`が`canGroupSelection`・`canUngroupSelection`でメニュー項目の押せる/押せないを照会する（押したときは`group`・`ungroup`のキーと同じ経路）。
+ *
+ * まとめる・解除は、隠れている・ロックされているまとまりにも働く（選んでいるまとまりは`isSelected`・`getSelectedGroupIds()`＝全部の選択から求める）。
+ * 削除だけは変えられるものに限る（`removeSelection`）。
+ *
  * 前提（呼び出し側の責務）:
  *   - ドラッグ中でないこと。`removeSelection`・`addEmptyGroup`は操作モード・ドラッグ中を見ない
  *     （受理の判定は`InputTracker.deleteSelection()`・作るボタンの`resolveFolderButtonAction`が行う）。
@@ -83,6 +92,7 @@ export class GroupEditor {
      * 選んでいるまとまりを新しいフォルダにまとめる（1件の編集操作）。
      * 操作モードが受け付けない・まとまりが無いときは、`beginEdit`も呼ばずに`false`（判定は`canGroupSelection()`と同じ）。
      * 新しいフォルダが選ばれた状態になる（図形の選択は今のまま）。
+     * 一番上の行が折りたたんだフォルダの中なら、できたフォルダはその中に隠れる（選択の変化では開かないため。閉じたフォルダの行に印が出る）。
      * @returns {boolean} 変更したか
      */
     groupSelection() {
@@ -148,6 +158,7 @@ export class GroupEditor {
      * 選んでいるまとまり（フォルダは中身ごと）を削除する（1件の編集操作。削除の履歴の記録はここだけ）。
      * 消えるのは変えられるもの（隠れても、ロックされてもいないもの）だけで、変えられないものは残る（`resolveRemoval`）。
      * まとまりが無い・何も消えないときは`beginEdit`も呼ばずに`false`（選択も変えない）。1つでも消えると選択は空になる。
+     * 描き込む先が消えた行だったときは、`InsertTargetRules`の規則で残っている下の行へ付け替わる。
      * 操作モード・ドラッグ中かは見ない。
      * @returns {boolean} 変更したか
      */

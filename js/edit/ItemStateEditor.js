@@ -11,7 +11,16 @@ import { resolveSoloToggle } from '../core/SoloVisibilityRules.js';
  * 依存の制約:
  *   - importは`core/`の`ItemStateRules`・`SoloVisibilityRules`のみ（`edit/`内の例外。状態を持たない規則の関数）。
  *   - `model`は`getItems`・`setItemStates`だけを使う。操作モード・選択・ドラッグ中は見ない（受理の判定は呼び出し側が行う）。
+ *   - 図形種別を知らない（ドラッグ中かの判定は呼び出し側の`ItemListWiring`が`resolveStateIconAction`で行う）。
  *   - `try/catch`を持たない。
+ *
+ * 目・鍵の切り替えは1件の記録になり、取り消し・やり直しで元に戻る（`SnapshotAdapter.capture`の`document`が表示・ロックの値を含むため）。
+ * 選択・描き込む先・折りたたみには触れない。
+ * 目・鍵のドラッグでの連続の切り替え・目・鍵のキーボードショートカット・すべて表示／すべてロック解除のボタンの入口は持たない
+ * （呼び出し元は下の`ItemListWiring`のアイコンのクリックだけ）。
+ *
+ * 使う側は`wiring/ItemListWiring`だけ。`#handleStateIconClick`が`resolveStateIconAction`の結果に従って`toggleVisible`・`toggleSolo`・`toggleLocked`を呼び、
+ * `forgetSolo`は`canvasLibrary.onChange`で開いているキャンバスが変わったときに呼ぶ。`main.js`が生成して注入する。
  *
  * 記憶（その行だけの表示にする前の表示）は保存せず、履歴の対象にもしない。取り消し・やり直しでは変わらない
  * （次のAlt＋クリックで、今の表示に当たる控えを値から探すため）。忘れるのは`forgetSolo()`だけ。

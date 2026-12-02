@@ -199,7 +199,7 @@
         *   同じ事実の組（2章）：`14-117`・`A1-1160`、`A1-901`・`A3-3176`、`A1-903`・`A3-3183`。`14-105`（サムネイルの外枠は `edit/` のこの照会で求めて wiring が渡す）は `getShapeBounds` の呼び出し元（`js/wiring/` など）で確かめる。`A3-3640`・`A3-4070`（ステータスバー・整列・分布・ハンドル・範囲選択などが使う外枠）は、それぞれの呼び出し元を `Grep` で確かめた分だけを書く（`ShapeExtentReader` を通らない使い手の事実は書かない）。`A3-3158`（`max` が最大の図形が並べた末尾でないとき）は `computeAxisMoves` の分布の手順で確かめる。`16-697` は書かない（2章 要件1の手順6。5章へ）。`14-773`（`ShapeOrderRules` と同じ分け方）は「合わせた」の経緯の言い方にせず今の分け方として3行以内に収める。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク7: 重なり順・フォルダ・名前・表示とロック・複合パス（`ShapeOrderEditor`・`ShapeOrderRules`・`GroupEditor`・`ItemRenameEditor`・`ItemStateEditor`・`CompoundPathEditor`）（27行）
+*   [x] タスク7: 重なり順・フォルダ・名前・表示とロック・複合パス（`ShapeOrderEditor`・`ShapeOrderRules`・`GroupEditor`・`ItemRenameEditor`・`ItemStateEditor`・`CompoundPathEditor`）（27行）
     *   **対象ファイル** :
         *   `./js/edit/ShapeOrderEditor.js` :（更新・コメントのみ。`ShapeOrderEditor` のクラス・`moveTo` の JSDoc）
         *   `./js/edit/ShapeOrderRules.js` :（更新・コメントのみ。先頭の責務定義）
@@ -412,7 +412,38 @@
 
 ### タスク7: 重なり順・フォルダ・名前・表示とロック・複合パス（`ShapeOrderEditor`・`ShapeOrderRules`・`GroupEditor`・`ItemRenameEditor`・`ItemStateEditor`・`CompoundPathEditor`）
 *   **作業内容** :
-    *   (未記入)
+    *   (a) 27行の元の資料の該当行を読み、`main.js`（`performShapeOrder`・`performGroupCommand`・`deleteSelectedItems`・各エディタの生成と注入・`shortcutActions`）、`ItemListWiring`（`onNameCommit` → `rename`・`#handleStateIconClick`・`toggleCompound`・`#canToggleCompoundNow`・`forgetSolo`）、`MenuBarWiring`（`canGroupSelection`・`canUngroupSelection`・`canApply`・`canToggleCompound`）、`GroupCommandRules.canToggleCompound`（受理の条件）、`CompoundPathRules.setCompound`（`compound` だけを変える）、`VectorModel`（`rearrangeItems`・作成途中の図形が `getItems()` の入れ子に無いこと）、`InsertTargetRules.resolveVanishedTarget`（消えた先は下の行へ）、`SnapshotAdapter`・`DocumentSerializer`（`compound`・表示・ロックが `document` に入る）、`ItemAttributeRules`（名前の長さ）、`MenuItemRules`・`KeyboardShortcuts`（複合パスにキーが無い）、`index.html`・`js/` の `Grep`（重なり順のボタン・`getAvailability`・「すべて表示」のボタンが無いこと）で事実を確かめて書いた。
+    *   (b) 差分は6ファイルのコメントだけ（`git diff --numstat -- js/edit`：`ShapeOrderEditor.js` +7/-0、`ShapeOrderRules.js` +1/-0、`GroupEditor.js` +11/-0、`ItemRenameEditor.js` +5/-0、`ItemStateEditor.js` +9/-0、`CompoundPathEditor.js` +13/-1。`CompoundPathEditor.js` の削除1行は「`GroupEditor`に置かない理由」の行の書き換え前の行）。確認コマンドの出力は空。何も書いていない空行の `+`・`-` の行は無い（段落区切りの ` *` の行を除く）。行末コメントの書き換えは無い。作業ツリーの改行は CRLF のまま。`git diff --name-only` は6ファイルのみ（RES は作業ツリー上の別更新）。`node --test` は 4457 件すべて合格。
+    *   (d) 触れた JSDoc の `@param`・`@returns` は変えていない（欠けは無い）。`ShapeOrderRules.js` の先頭の責務定義は3行のまま（足した行は1行）。
+    *   経緯：6ファイルに直す経緯の言い方は無かった（変更なし）。
+    *   `` `14-663` → `js/edit/ShapeOrderEditor.js` `moveTo` ``
+    *   `` `14-670` → `js/edit/ShapeOrderEditor.js` `ShapeOrderEditor`（「表示・ロックの影響を受けない」の段落。元の「Phase 11-05：」は書かなかった） ``
+    *   `` `A1-924` → 書かなかった（理由：`A3-2096` と同じ事実。`A3-2096` に書いた（`js/edit/ShapeOrderEditor.js` `ShapeOrderEditor`）） ``
+    *   `` `A3-2003` → `js/edit/ShapeOrderEditor.js` `ShapeOrderEditor`（用途として1文） ``
+    *   `` `A3-2096` → `js/edit/ShapeOrderEditor.js` `ShapeOrderEditor`（重なり順を変えるボタンを持たず、入口は `apply` のキー（メニュー項目も同じ `performShapeOrder`）と `moveTo` の行のドラッグだけ。`getAvailability` が `ShapeOrderEditor` に無く、`index.html`・`js/` にボタンが無いことを `Grep` で確かめた。表の `A1-924` と同じ事実） ``
+    *   `` `A3-2098` → `js/edit/ShapeOrderEditor.js` `ShapeOrderEditor`（表示・ロックの影響を受けないことは `14-670` と同じ段落に書き、`GroupEditor`・`ItemRenameEditor` も同じと1文で触れた）；`js/edit/GroupEditor.js` `GroupEditor`（まとめる・解除は隠れている・ロックされているまとまりにも働く。削除だけは変えられるものに限る）；`js/edit/ItemRenameEditor.js` `ItemRenameEditor`（隠れている・ロックされているアイテムの名前も変えられる） ``
+    *   `` `A3-3272` → `js/edit/ShapeOrderEditor.js` `moveTo`（作成途中の図形が `getItems()` の入れ子に無く、行のドラッグで残る） ``
+    *   `` `14-772` → `js/edit/ShapeOrderRules.js` 先頭（3行に収め、「手順の `ShapeOrderEditor` と分けて規則だけを持つ（`ShapeAlignRules` と同じ分け方）」と今の分け方で書いた。表の「`StylePanelRules` と同じ分け方」は、同じ分け方でタスク6が `ShapeAlignRules` に書いた形に合わせた） ``
+    *   `` `14-1106` → `js/edit/GroupEditor.js` `removeSelection`（消えた先は `InsertTargetRules` の規則で残っている下の行へ付け替わる） ``
+    *   `` `14-1109` → `js/edit/GroupEditor.js` `GroupEditor`（「呼び出し元」の節。`main.js` の節の番号は書かず、`KeyboardShortcuts` の `group`・`ungroup`（`performGroupCommand` 経由）・`InputTracker` の補助 `deleteSelectedItems`・`ItemListWiring`・`MenuBarWiring` を `Grep` で確かめた） ``
+    *   `` `A3-2059` → `js/edit/GroupEditor.js` `groupSelection`（選択の変化では開かず、閉じたフォルダの行に印が出る。`rearrangeItems` が折りたたみを変えず、`ItemRowRules` の `hiddenMark` が閉じたフォルダの中の選択の印であることを確かめた） ``
+    *   `` `14-1119` → `js/edit/ItemRenameEditor.js` `ItemRenameEditor`（選択の変更は扱わない。一覧での選択は本クラスを通らず記録しない） ``
+    *   `` `14-1120` → `js/edit/ItemRenameEditor.js` `ItemRenameEditor`（使う側は `ItemListWiring` だけ。`onNameCommit` の `rename`。`main.js` の節の番号は書かなかった） ``
+    *   `` `A1-920` → `js/edit/ItemRenameEditor.js` `rename`（1つのアイテムの名前だけを扱い、`Tab` で次の行へ移る操作を持たないことだけ。`maxlength` が `ItemListPanel` に無いこと、長さが `ItemAttributeRules` の `MAX_NAME_LENGTH` で整うこと、`Ctrl`/`Shift` を押したままのダブルクリックを除くのは `ItemListWiring` の `canStartNameEdit` の `hasModifier` であることを確かめた。一覧の UI の分は担うのが `js/palette/ItemListPanel.js`・`js/wiring/ItemListWiring.js` なので5章へ。長さの整えは class の JSDoc の依存の制約の行に `ItemAttributeRules` と書いた） ``
+    *   `` `A2-075` → `js/edit/ItemRenameEditor.js` `ItemRenameEditor`（利用者が名前を変えるのは一覧の名前の編集だけ。`rename` の呼び出し元が `ItemListWiring` の `onNameCommit` だけであることを `Grep` で確かめた） ``
+    *   `` `14-1139` → `js/edit/ItemStateEditor.js` `ItemStateEditor`（取り消し・やり直しで戻る理由は `SnapshotAdapter.capture` の `document` が表示・ロックの値を含むこと。選択・描き込む先・折りたたみに触れないことも書いた） ``
+    *   `` `14-1143` → `js/edit/ItemStateEditor.js` `ItemStateEditor`（使う側は `ItemListWiring` だけ。`#handleStateIconClick` が `toggleVisible`・`toggleSolo`・`toggleLocked` を呼び、`forgetSolo` は `canvasLibrary.onChange` で `openCanvasId` が変わったとき。`main.js` の節の番号は書かなかった） ``
+    *   `` `14-1153` → `js/edit/ItemStateEditor.js` `ItemStateEditor`（図形種別を知らない。ドラッグ中かの判定は `ItemListWiring` が `resolveStateIconAction` で行う） ``
+    *   `` `A1-926` → `js/edit/ItemStateEditor.js` `ItemStateEditor`（目・鍵のドラッグでの連続の切り替え・目・鍵のキーボードショートカット・すべて表示／すべてロック解除のボタンの入口を持たない。呼び出し元が `ItemListWiring` のアイコンのクリックだけであることを `Grep` で確かめた。「複数の行の一括の切り替え」は、`toggleSolo` が1回のクリックでほかの行の表示もまとめて変えるため書かなかった） ``
+    *   `` `08-030` → 書かなかった（理由：`14-1127` の前半と同じ事実。`14-1127` に書いた（`js/edit/CompoundPathEditor.js` `toggle`）） ``
+    *   `` `14-1127` → 前半：`js/edit/CompoundPathEditor.js` `toggle`（取り消し1回で戻る理由は `SnapshotAdapter.capture` の `document` がフォルダの `compound` を含むこと。`08-030` はこれに書いたとして書かなかった）；後半：書かなかった（理由：`A3-540` と同じ事実。`A3-540` に書いた（`js/edit/CompoundPathEditor.js` `toggle`）） ``
+    *   `` `14-1130` → `js/edit/CompoundPathEditor.js` `CompoundPathEditor`（受理の判定は `ItemListWiring` が `core/GroupCommandRules` の `canToggleCompound` で行う。資料の `#handleCompoundToggle` は今は無いため、`toggleCompound`・`#canToggleCompoundNow` で確かめて書いた） ``
+    *   `` `14-1132` → `js/edit/CompoundPathEditor.js` `CompoundPathEditor`（使う側は `ItemListWiring` だけ。複合パスのボタンと `main.js` が注入するメニュー項目が `toggleCompound` を通して `toggle` を呼ぶ。`main.js` の節の番号は書かず、`new CompoundPathEditor({ model, editRecorder })` の生成だけを書いた） ``
+    *   `` `14-1151` → `js/edit/CompoundPathEditor.js` `CompoundPathEditor`（「`GroupEditor` に置かない理由」の括弧に「`ItemStateEditor` と同じ形の別のクラス」と短く添えた） ``
+    *   `` `14-1152` → `js/edit/CompoundPathEditor.js` `CompoundPathEditor`（ロック中を知らない。ここでの「ロック中」は `canToggleCompound` が見るキャンバスの管理のロック（`isLocked`）。フォルダ自身のロックは `resolveCompoundButtonState` の `isEditable` で呼び出し側が判定する） ``
+    *   `` `A1-944` → `js/edit/CompoundPathEditor.js` `CompoundPathEditor`（1回の操作で複合パスを作る入口・`Ctrl`+`8` などのキーの割り当て・右クリックのメニューを持たない。`KeyboardShortcuts`・`MenuItemRules` に複合パスのキーが無く `js/` に `contextmenu` が無いことを `Grep` で確かめた。メニュー項目は `toggleCompound` を呼ぶ。キー・メニューの割り当てだけの事実は担うのが `js/core/KeyboardShortcuts.js`・`js/core/MenuItemRules.js` なので5章へ） ``
+    *   `` `A3-540` → `js/edit/CompoundPathEditor.js` `toggle`（中の図形のスタイルを書き換えない。`setCompound` が `compound` だけを変えることを確かめた。「中への出し入れ」の分は `toggle` の外（`moveTo` など）の話なので書かなかった） ``
+    *   メモ：`A1-920` は記録の形（1番号1行）に合わせ、`Tab` の分は `rename`、整え方は class の依存の制約の行に書き、UI の分は5章へ送った。`CompoundPathEditor` の「ロック中」は、資料の「ドラッグ中・ロック中を知らず」のロックがキャンバスの管理のロックであることを `canToggleCompound` で確かめたうえで、「ロック中を知らない」と短く書いた（誤解を避けるため判定の中身は受理の判定の段落に書いた）。
 
 ### タスク8: 微調整・位置と変形の数値入力（`NudgeEditor`・`PositionInputRules`・`PositionInputEditor`・`TransformInputRules`・`TransformInputEditor`）
 *   **作業内容** :
@@ -438,3 +469,4 @@
 * タスク4：資料・要旨と実コードの食い違いは無かった。目視確認の推奨箇所：`EndpointSnapper` のクラスの JSDoc（節が2つ増えた）と `clickDrawnLine` の JSDoc の「注意」。
 * タスク5：食い違いが1件あった。表の `A3-3533`・元の資料の「`replaceShape` を図形ごとに呼ぶので通知はその時点の状態が正しい」は、区間の切り替えでは実コードと食い違う（途中の通知では頂点の選択に元の図形のハンドル名が残る。`js/core/VectorModel.js:1147-1148`）。書かず、既存の `PathCornerEditor` 26行の記述を残した。ほかに食い違いは無かった。後のサブフェイズへの申し送り：`A1-856`（区間の切り替えのキーは無く「直線に」「曲線に」のボタンだけ）・`A1-868`（角の切り替えのキーは無く「角」のチェックボックスだけ）は `js/palette/OptionBarCornerGroup.js`、`A1-878`（開く・閉じる専用のボタン・キーは無い）は `js/palette/OptionBarSplitGroup.js`・`js/core/MenuItemRules.js`（「分割」「区間を消す」にキー割り当て無し）が担う事実なので書かなかった。目視確認の推奨箇所：`PathCornerEditor` のクラスの JSDoc（段落が1つ増えた）。
 * タスク6：資料・要旨と実コードの食い違いは無かった。後のサブフェイズへの申し送り：`16-697`（`test/edit/ShapeAlignEditor.test.js` の先頭）、`A1-900`（整列・分布へのキーの割り当ては無くボタンだけ。担うのは `js/palette/OptionBarAlignGroup.js`・`js/core/` のキー割り当て側）。判断：`A3-3640` は `A1-891`・`A3-3642` と同じ事実として `getSelectedGeometryBounds` に1か所で書いた。目視確認の推奨箇所：`ShapeExtentReader.getSelectedGeometryBounds` の JSDoc（3文増えた）、`ShapeAlignRules.computeAlignMoves` の規則の箇条書き（3項目増えた）。
+* タスク7：資料・要旨と実コードの食い違いは無かった（資料 14_edit.md 167行の「`#handleCompoundToggle`」は今の `ItemListWiring` に無く、`toggleCompound`・`#canToggleCompoundNow` が担うため、メソッド名は書かず `canToggleCompound` で書いた）。後のサブフェイズへの申し送り：`A1-920` の名前の欄の `maxlength` が無いこと・`Ctrl`/`Shift` を押したままのダブルクリックで名前の編集に入らないこと（`ItemListWiring` の `canStartNameEdit` の `hasModifier`）・`Tab` で次の行へ移らないことは `js/palette/ItemListPanel.js`・`js/wiring/ItemListWiring.js` が担う事実、`A1-944` の複合パスにキーの割り当てが無いこと・右クリックのメニューが無いことは `js/core/KeyboardShortcuts.js`・`js/core/MenuItemRules.js`（メニュー項目は `toggleCompound`）が担う事実なので書かなかった。目視確認の推奨箇所：`GroupEditor`・`ItemStateEditor`・`CompoundPathEditor` のクラスの JSDoc（段落が増えた）。`A3-2059`・`14-1106` の「下の行」「閉じたフォルダの行に印」は `InsertTargetRules.resolveVanishedTarget` と `ItemRowRules` の `hiddenMark` で確かめたが、並べ替えの見た目はテストプレイで確認すると安全。
