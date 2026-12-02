@@ -91,4 +91,13 @@ import・呼び出ししてよい向き：
     *   **テストのためにソースを変えない**：`export` の追加・private の公開・処理の切り出し・DOM からの切り離しをしない。判定・通知・手順を変えたら、テストも直す。
     *   **テストを置かないもの・確かめられない範囲**：描画・配線（DOM・Canvas・`indexedDB` に依存するもの。`js/main.js`・`js/wiring/`・`js/core/InputTracker.js`・`js/core/CanvasManager.js` など）にはテストを置かない。その見た目・操作・配線は `node --test` で確かめられず、発注者のテストプレイで確かめる。
     *   **やらないこと**：`package.json`・npm パッケージ・ビルドツールの導入、テストの自動実行（フック・CI）、画面の操作・描画のテスト、ブラウザの自動操作。
+* **アイコンの絵**（`asset/sprite/`）：`select-arrow.js`（黒の塗り・線なしの矢印。選択のアイコン）と `vertex-arrow.js`（白の塗り・黒の線の矢印。頂点の選択のアイコン。Photoshop と同じ色の約束）の2本で、`bezierPath` を含まない。生成スクリプト・ビルド手順は無い。差し替えるときは、本アプリで描いて書き出した JS で置き換える。先頭のコメントは `CodeExporter` の固定のヘッダコメントで「責務:」の語を含まないため、責務の記載漏れとして扱わない。エンジンへは渡さない（本アプリ自身の UI 用）ので、連絡票の対象にならない。
+* **エンジン（OZ Engine）との約束**：エンジンのリポジトリは `D:\ozlab\ozengine-web`。エンジン側の約束は本資料で確かめず、約束として書く。
+    *   **書き出し形式の定義**：定義は `js/io/SpriteSerializer.js`・`js/io/CodeExporter.js` が正。エンジンの `oz/ENGINE_API.md` 23章「スプライトJS」は、形式を書き写さず、これを参照する。
+    *   **エンジンの機体**：`assets/sprites/ship.js` は本アプリの書き出しで、エンジン側では手で編集しない。直すときは、本アプリの「開く」（`js/edit/CanvasFileOperations.js` の `openFile`）で開いて編集し、書き出し直した JS を連絡票を添えてエンジンへ渡す。
+* **用語の使い分け**：次を混ぜない。
+    *   **スナップ**：座標・移動量の丸め。識別子は `UnitSnap`・`unitSnap`・`unit-snap`・`UNIT_SNAP` を含み、丸めの関数は `round…ToUnit`。
+    *   **結合する吸い付き**：端点への吸い付き。
+    *   **吸い付くだけ**：ほかの図形の頂点への吸い付き（結合しない）。識別子は `Vertex`・`vertex` を含み（`VertexSnap`・`VertexSnapRules`・`findVertexSnapTarget`・`isVertexSnap`・`findVertexDragSnap`）、`UnitSnap` 系とは名前で区別する。
+    *   `snap` を含む識別子は、上の `UnitSnap`・`unitSnap`・`UNIT_SNAP` を含むもの・`Snapshot`／`snapshot` を含むもの（状態の写し）と次を除き、すべて吸い付き（結合する吸い付き・吸い付くだけ）を指す。除くものは丸めを指す：`ROTATION_SNAP_STEP`・`snapToStep`（回転の15°刻み）、`snapAxisScale`・`snapped`・`dominantSnapped`（拡縮の丸め）。
 * **ソースの外の資料**：`_doc/` は人間・設計AI用の資料。指示（REQ・RES）でパス指定されない限り読まない。
