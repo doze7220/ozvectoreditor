@@ -174,7 +174,7 @@
         *   扱う行：`A3-002`・`A3-536`・`A3-1668`・`A3-1690`・`A3-2523`・`A3-2556`・`A3-2579`・`A3-3150`・`A3-3151`・`A3-3219`・`A3-4028`・`A3-4046`・`A3-4151`・`A3-4158`・`A3-4191`・`A3-6020`・`A3-6036`・`A3-6109`・`A3-6117`
         *   要件2の (a)〜(f)。
 
-*   [ ] タスク9: 2章 分冊にあった概念（20行）
+*   [x] タスク9: 2章 分冊にあった概念（20行）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（2章を書き足す）
     *   **作業内容** :
@@ -471,7 +471,27 @@
 
 ### タスク9: 2章 分冊にあった概念
 *   **作業内容** :
-    *   (未実施)
+    *   2章に1行（キャンバス要素の大きさを使う計算）を足した。持ち主は実コードで確かめた：`js/main.js` の `resetViewToCenter`（`:345`）・`zoomAtCanvasCenter`（`:990`）、`js/wiring/DisplayWiring.js` の `#fitViewToShapes`（`:201`）、例外 `js/core/CanvasManager.js` の `resize`（`:177`、`clientWidth/Height`）・`js/core/RulerRenderer.js` の `resize`（`:94-95`、定規の canvas 要素の `clientWidth`・`clientHeight`）・`js/core/InputTracker.js` の `getScreenCoordinate`（`:2131`）。`resetViewToCenter` の JSDoc は main.js の2関数までしか述べず、`#fitViewToShapes` と例外の2つにはこの決まりの記述が無いため、2章に挙げた。導入の1段落目の例の列に「キャンバス要素の大きさを使う計算」を足して、2章の行と合わせた。ほかは1行ずつ「どのファイルにも書けてしまいそうで、1か所に置かないと壊れるか」で判定し、迷うものは挙げず持ち主のコメントの場所を確かめた。コードブロック2個（偶数）、見出しは題・副題・1〜3章で確認済み。
+    *   `01-011` → 2章（画面の配置の値の行。持ち主 `index.html` の `<style>` 冒頭のコメントに「画面の領域の寸法の唯一の定義箇所」とあり、`--toolbar-height` の行にも注記がある）
+    *   `02-756` → 2章（再描画・UI同期のきっかけの行。持ち主 `js/main.js` の `applyMode`・`applyShapeType` の JSDoc に「一元的に行う共通関数」とある）
+    *   `06-573` → 2章に挙げない（持ち主のコメントにある `js/core/InputTracker.js`：`deleteSelection` の JSDoc「受理条件は`canDeleteSelection()`でのみ判定する」）
+    *   `10-009` → 2章に挙げない（持ち主のコメントにある `js/core/ShapeFactory.js`：ファイル先頭の責務「図形種別一覧の正本（対応表）」と `SHAPE_TYPES` の JSDoc「`SHAPE_REGISTRY`から導出」）
+    *   `12-586` → 2章に挙げない（持ち主のコメントに足りない事実があるため、5章に挙げた）
+    *   `15-012` → 2章に挙げない（持ち主のコメントにある `js/io/DocumentSerializer.js`：`deserializeShapeElements` の JSDoc「フォルダの語彙（`type: 'group'`・`compound`）を知るのは`DocumentSerializer`だけ」。作業データの形式とその版の行の持ち主と同じファイル）
+    *   `15-076` → 2章に挙げない（持ち主のコメントにある `js/io/DocumentSerializer.js`：`deserializeShapeElements` の JSDoc「図形単位で捕捉し…スキップとして記録」と、`js/core/ShapeFactory.js` ファイル先頭「例外の捕捉は`DocumentSerializer`」）
+    *   `15-115` → 2章に挙げない（持ち主のコメントにある `js/io/DocumentSerializer.js`：`deserializeShapeElements` の JSDoc「フォルダの語彙…を知るのは`DocumentSerializer`だけ」）
+    *   `15-120` → 2章に挙げない（持ち主のコメントにある `js/io/CanvasStorage.js`：ファイル先頭「IndexedDBのAPIを呼ぶ唯一のモジュール」）
+    *   `15-168` → 2章（スプライトデータ形式の識別子とその版の行。持ち主 `js/io/SpriteSerializer.js` の `checkFormat` の JSDoc「判別は本メソッドが唯一の入口で、識別子・版の条件を呼び出し側で重ねて持たない」）
+    *   `15-256` → 2章に挙げない（持ち主のコメントにある `js/io/DrawElementReader.js`：ファイル先頭「描画要素→図形データの知識はここだけ」）
+    *   `21-010` → 2章に挙げない（持ち主のコメントにある `js/core/GridSpacingRules.js`：ファイル先頭「グリッド・定規・ステータスバーで共有」）
+    *   `26-002` → 2章に挙げない（持ち主のコメントにある `js/core/StatusReadoutRules.js`：ファイル先頭「文言・記号の唯一の定義箇所」と `READOUT_TEXT` の JSDoc）
+    *   `26-004` → 2章に挙げない（持ち主のコメントにある `js/core/StatusReadoutRules.js`：ファイル先頭「オプションバーの位置の欄も使う数字の形（小数第1位）」と、`js/edit/PositionInputRules.js` の JSDoc「丸めは`formatReadoutNumber`に任せ」）
+    *   `42-011` → 2章に挙げない（持ち主のコメントにある `js/core/ScaleHandleRules.js`：`collectScaleFrame` の JSDoc「描画と当たりが同じ結果を使う」）
+    *   `54-012` → 2章に挙げない（持ち主のコメントにある `js/core/InsertTargetRules.js`：ファイル先頭の責務「描き込む先の決まり方」）
+    *   `58-005` → 2章に挙げない（持ち主のコメントにある `js/core/GroupSelectionRules.js`：`resolveGroupCandidates` の JSDoc「additive を受けるのは、集合の差では…見分けられないため」）
+    *   `58-008` → 2章に挙げない（持ち主のコメントにある `js/core/GroupSelectionRules.js`：`resolveSelectedGroupIds` の JSDoc「条件」と、`js/core/VectorModel.js` の JSDoc「常に`resolveSelectedGroupIds`の不変条件を満たす」）
+    *   `59-012` → 2章に挙げない（持ち主のコメントに足りない事実があるため、5章に挙げた）
+    *   `02-722` → 2章（キャンバス要素の大きさを使う計算の行。持ち主は上のとおり実コードで確かめた）
 
 ### タスク10: 3章 ファイルの一覧の引き方・細則の置き場・書き足す手順・ソースの外の資料
 *   **作業内容** :
@@ -515,3 +535,5 @@
 * **（タスク6）`14-018`**：元の資料は「`edit/` の `io/` の import は `DocumentSerializer` のみで、例外は `CanvasFileOperations` だけ」とするが、実コードでは `js/edit/ShapeExtentReader.js:6` が `SpriteSerializer` を import し、`js/edit/CanvasFileOperations.js:6-9` は `DocumentSerializer`・`SpriteSerializer`・`CodeExporter`・`FileContentReader` を import する。1章には実コードの6ファイルを書いた。
 * **（タスク6）`14-069`**：元の資料は `edit/ → core/` を「規則の関数」とするが、実コードでは `ITEM_KIND` のような定数も import する（`js/edit/GroupEditor.js:6` など）ため、1章は「規則のファイルのみ」に直した。なお1章の構成図の `edit/` の行は、「core/ から使うのは規則のファイルだけ」にそろえ、例外の句（StylePanelRules・ShapeStyleEditor）は「図形固有のプロパティ名」の直後へ移して直した。
 * **（タスク8）`A3-3150`**：持ち主 `js/io/SpriteSerializer.js`（`computeShapesBounds`）のコメントに、足りない事実がある。足りない事実：線を含む外枠の求め方の持ち主が `computeShapesBounds` だけで、ほかで二通りにしないこと（JSDoc は「`serialize(shapes).bounds` と同じ値」「`serialize` の外枠の計算をそのまま使う」のみ）。ソースは今回変えない。
+* **（タスク9）`12-586`**：持ち主 `js/shapes/` の図形クラス（`isFillable`）のコメントに、足りない事実がある。足りない事実：塗れるかの規則を `isFillable()` だけに置き、ほかで書かないこと（`js/shapes/Rect.js:54-56` の JSDoc は「塗れる形かを返す。矩形は常に塗れる」のみ）。ソースは今回変えない。
+* **（タスク9）`59-012`**：持ち主 `js/core/GroupCollapseRules.js`（`restoreCollapsed`）のコメントに、足りない事実がある。足りない事実：今の折りたたみを保つ判定を `restoreCollapsed` の1か所に置き、ほかで書かないこと（`:142-150` の JSDoc は「同じidなら今の折りたたみを使う」動作のみ。「取り消し/やり直し時」の語もファイル先頭の責務の「今の状態を引き継ぐ」しか無い）。ソースは今回変えない。
