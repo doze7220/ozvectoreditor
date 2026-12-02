@@ -169,7 +169,7 @@
 (a) 扱う表の行ごとに、元の資料の該当する行を読み、移し先のコメントと対象の処理（中身と呼び出し元・使い手）を読んで、書く事実をコードで確かめてから書く（要件1・2）。(b) 差分がコメントだけであることを2章のコマンド（`.js`）・スクリプト（`index.html`・`sprite-check.html`）で確かめ、`node --test` が全件合格することを確かめる（要件4）。(c) RESの詳細作業内容に、表の行ごとの書いた先を2章の形で漏れなく書く（要件5）。(d) コード修正完了後、JSDocコメントの記載漏れがないことを確認する（触れた関数・型の JSDoc に `@param`・`@returns` の欠けが無いこと）。(e) タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させ、タスクを [x] にする。
 各行の書式：`番号`（元の資料の行・表の移し先）。元の資料は2章 要件1の手順1のとおり。行番号は計画時点（コミット `ed6a237`）のもので、前のタスクで同じファイルに触れていれば、ずれるので関数名・文言で探す。
 
-*   [ ] タスク1: `index.html`（28行。(3) の `A1-892` を含む）
+*   [x] タスク1: `index.html`（28行。(3) の `A1-892` を含む）
     *   **対象ファイル** :
         *   `./index.html` :（更新・コメントのみ。先頭の HTML のコメント（新設）、`<style>` の中の CSS のコメント（`:root`・`.toolbar`・`.toolbar-row`・`.toolbar, .status-bar`・`.ruler`・`.left-toolbar`・`.icon-btn canvas`・`.float-window`・`.side-panel-column`・`.item-row-thumbnail` など）、`<body>` の中の HTML のコメント（`#toolbar` の2行目・`#option-align-group`・`#tool-select`・`#side-panel-column`・`#canvas-list-panel`・`#canvas-open-file-input`／`#canvas-import-file-input` などの直前））
     *   **作業内容** :
@@ -323,7 +323,40 @@
 
 ### タスク1: `index.html`
 *   **作業内容** :
-    *   (タスク実行時に記入)
+    *   `index.html` のコメントだけを変えた（`<!DOCTYPE html>` の次の行に先頭の HTML のコメントを新設。`<style>` 内の CSS のコメント、`<body>` 内の HTML のコメントを追加・修正）。要素・属性・CSS の宣言は変えていない。確かめ：2章のスクリプトで `index.html: OK`、空行の `+`・`-` は無し、`git diff --name-only` は `index.html` のみ、`node --test` は 4457 件すべて合格。行末のコメントを書き換えた行は `--item-list-width: 240px;`（コード部分は同じ）の1行。
+    *   確かめた事実：`js/` に、オプションバーのまとまりの `hidden`・`display` を切り替える処理は無い（`hidden` を切り替えるのは覆い・メニューのプルダウン・通知欄・一覧の名前欄・`?dev` のウィンドウだけ）。アイコンは `ToolIconWiring`（`#tool-select`・`#tool-vertex` の `textContent = ''` と `appendChild`）と `UnitSnapGroup`（`#unit-snap-unit-toggle` の `textContent`）以外にボタンの中身を書き換える処理が無く、CSS の `content` はボタンのアイコンに使っていない。`InputTracker` の初期モードは `OperationMode.SELECT`（`InputTracker.js` 545行）、`main.js` の起動時に `applyMode(OperationMode.SELECT)`（1195行）。`MENU_DEFINITIONS` に新規・開く・インポート・出力（JS）・取り消し・やり直し・削除・結合の項目があり、`index.html` にそれらのボタンは無い。`DocumentFileIO` の拡張子の照合は `.ozve.json`・`.json`・`.js`。`#window-dev-panel`（`hidden` 付き）の CSS に `display` の指定は無い。
+    *   書いた先（表の行ごと）：
+        *   `01-001` → `index.html` 先頭の HTML のコメント
+        *   `01-002` → `index.html` 先頭の HTML のコメント
+        *   `01-003` → `index.html` 先頭の HTML のコメント
+        *   `01-022` → `index.html` `:root` の直前の CSS のコメント（表の移し先：`index.html` 先頭）
+        *   `01-047` → `index.html` `.toolbar, .status-bar` の CSS のコメント（表の移し先：`index.html` 先頭）
+        *   `01-066` → `index.html` 先頭の HTML のコメント（例外の `#tool-select`・`#tool-vertex`（`ToolIconWiring`）と `#unit-snap-unit-toggle`（`UnitSnapGroup`）もここ。`39-016`（タスク6）は重ねない）
+        *   `01-095` → `index.html` `.status-bar-right` の CSS のコメント（表の移し先：`index.html` 先頭）
+        *   `01-150` → `index.html` `.left-toolbar` の CSS のコメント（表の移し先：`index.html` 先頭）
+        *   `01-508` → `index.html` `#option-align-group` の直前の HTML のコメント（「仮のもの」と書かず、文字の記号で環境によって絵文字表示になり大きさがそろわないことがある、の形）
+        *   `01-521` → `index.html` `#option-style-group` の直前の HTML のコメント（オプションバーの先頭のまとまりの前。例外の `aria-pressed="false"`・`disabled` も書いた）
+        *   `01-621` → `index.html` `.item-row-thumbnail` の直前の CSS のコメント
+        *   `01-687` → `index.html` `#side-panel-column` の直前の HTML のコメント（`A1-952`・`A3-6026` は同じ事実としてタスク8で記録）
+        *   `01-073` → `index.html` `.icon-btn canvas` の直前の CSS のコメント
+        *   `01-107` → `index.html` `.float-window` と `body.float-windows-hidden .float-window` の CSS のコメント
+        *   `01-165` → `index.html` `#tool-select` の直前の HTML のコメント
+        *   `01-168` → 書かなかった（理由：`A1-043` の後半と同じ事実（ファイルの操作のボタンが無い）で、`js/palette/CanvasPalette.js` に1回書く（タスク8で書く））
+        *   `01-175` → `index.html` `#canvas-open-file-input` の直前の HTML のコメント
+        *   `01-176` → `index.html` `#canvas-open-file-input` の直前の HTML のコメント（`01-175` と1つのコメント）
+        *   `01-182` → 書かなかった（理由：`01-183` と同じ事実。`01-183` に書いた（`index.html` `.toolbar, .status-bar` の CSS のコメント。定規もそこで述べた））
+        *   `01-183` → `index.html` `.toolbar, .status-bar` の CSS のコメント
+        *   `01-184` → 書かなかった（理由：`A3-6082` と同じ事実（左のツールバーはキャンバスの子でない兄弟要素）。`js/palette/ToolPalette.js` `ToolPalette` に書く（タスク8で書く））
+        *   `10-021` → 書かなかった（理由：すでに書いてあった（`js/core/ShapeFactory.js` `SHAPE_REGISTRY`「並びを変えるときは、`index.html` の左のツールバーのボタン順と各ボタンの `title`…も手動で揃える」））
+        *   `13-051` → `index.html` `.toolbar-group` の CSS のコメント
+        *   `13-053` → `index.html` `.toolbar-row` の CSS のコメント
+        *   `13-501` → 書かなかった（理由：`A1-043` の前半と同じ事実（取り消し・やり直し・削除・結合のボタンを置かない）。`A1-043` に書いた（`index.html` 先頭の HTML のコメント）。資料の記述との食い違いは5章）
+        *   `13-508` → `index.html` `.side-panel-column` の CSS のコメント
+        *   `A1-043` → 前半（取り消し・やり直し・削除・結合のボタンを置かない）：`index.html` 先頭の HTML のコメント；後半（キャンバスの一覧のパネルのファイルの操作のボタン）：書かなかった（理由：`js/palette/CanvasPalette.js` に1回書く（タスク8で書く））
+        *   `A1-892` → `index.html` `#toolbar` の2行目の `<div class="toolbar-row">` の直前の HTML のコメント
+    *   経緯：`index.html:20` `--item-list-width` の行末のコメント「名前は図形の一覧の幅だったときのまま」→「名前は item-list だが、指すのは右のパネルの列の幅」
+    *   経緯：`index.html` `.toolbar` の CSS のコメント「中身の入れ替えは後のサブフェイズ」→ 消した
+    *   経緯：`index.html` メニューバー（`.menu-bar`）の CSS のコメント「色・大きさは今の画面に合わせた仮のもの」→ 消した（次の行の「名前は.tool-btnと同じ13px…」が今の決め方）
 
 ### タスク2: `js/main.js`
 *   **作業内容** :
@@ -374,3 +407,6 @@
 * 前のサブフェイズで書いた行（`10-021`・`01-596`・`A3-588`）は、計画時点で前のフォルダのコメントにあることを確かめた（`js/core/ShapeFactory.js` 55行・`js/core/WindowManager.js` 12行・`js/main.js` 538行）。今回のファイルに足す分は無い見込み。
 * 今回の範囲の外で見つかった経緯（変えない。後のサブフェイズへの申し送り）：`test/edit/CanvasFileOperations.items.test.js:55`・`test/edit/CanvasFileOperations.test.js:319`・`test/io/FileContentReader.elements.test.js:3`・`:64`・`test/io/FileContentReader.test.js:73`・`test/io/SpriteSerializer.items.test.js:28`（「今までのJS」）、`test/io/SpriteSerializer.items.test.js:93`（「本作業の前の値」）。テストの名前（文字列）に残る「従来」「Phase …」は REQ の決定で直さない。
 * タスクをまたぐ同じ事実の組（2章 要件1）は、書く先のタスクを計画で決めた。後のタスクで書く先を変えたときは、先のタスクの記録も直す。
+* （タスク1で確かめた）`13-501`：資料は「ツールバーは削除・結合・取り消し/やり直し等の頻繁に使う操作を置く場所」だが、実コードのツールバー（`index.html` の `#toolbar`）は1行目＝メニューバー・スタイル、2行目＝位置・大きさ・変形・整列・角・分割で、取り消し・やり直し・削除・結合のボタンは無い（`js/core/MenuItemRules.js` の `MENU_DEFINITIONS` の `undo`・`redo`・`delete`・`join` の項目とキー）。実コードの事実を `A1-043` として `index.html` の先頭に書き、`13-501` の「頻繁に使う操作を置く場所」は書かなかった。
+* （タスク1）`01-066` の先頭への記述で、資料の「例外は2つ」を `#tool-select`・`#tool-vertex`（`ToolIconWiring`）と `#unit-snap-unit-toggle`（`UnitSnapGroup`）に直した。`index.html` の先頭のコメントは5行になり、「責務を3行以内」の義務（`.js` のみ）の対象外。目視確認を推奨：`index.html` を開いて表示が変わらないこと。
+* （タスク1）`01-168`・`A1-043` の後半は `CanvasPalette` にまだ書かれていない（タスク8で書く前提）。タスク8で書かない場合は `index.html` の `#canvas-list-panel` の直前へ戻す必要がある。

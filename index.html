@@ -1,4 +1,10 @@
 <!DOCTYPE html>
+<!--
+    OZ Vector Editor の画面（マークアップと内包のスタイル）を持つHTML。処理はここに書かず、末尾の js/main.js が持つ。
+    ・スタイルはCSSファイルに分けず、style要素に内包する。配置・見た目の正はマークアップとCSSの宣言で、CSSのコメントの中の見積もりの数値（ツールバーの各行の幅の見積もりなど）は正本でなく、古いことがある。
+    ・ボタンのアイコンは、index.html のそのボタンの中身の1か所だけに書く（JSはボタンの中身を書き換えず、CSSの content で重ねない）。例外は2つ：#tool-select・#tool-vertex は中身を空にし、起動時に wiring/ToolIconWiring が canvas を入れる。#unit-snap-unit-toggle の文字（今の単位の数字）は palette/UnitSnapGroup が書く。
+    ・取り消し・やり直し・削除・結合のボタンは置かない（メニューバーの項目とキーで行う）。
+-->
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
@@ -11,13 +17,14 @@
     <style>
         /* 画面の領域の寸法の唯一の定義箇所（上端の2行・左のツールバー・ステータスバー・定規・キャンバスの領域・フロートウィンドウの既定の位置の基準）。
            キャンバスの領域は、上端の2行・横の定規の下、縦の定規の右、ステータスバーの上、右のパネルの列の左（左のツールバーの幅--left-toolbar-widthと定規の太さ--ruler-sizeの分、右のパネルの列の幅--item-list-widthの分だけ狭い。Tabで隠している間は左のツールバーの分と右のパネルの列の分が広がる）。
-           --canvas-area-width・--canvas-area-heightとフロートウィンドウの既定の位置の基準はそれに追従する */
+           --canvas-area-width・--canvas-area-heightとフロートウィンドウの既定の位置の基準はそれに追従する。
+           領域を狭めるときに直すのは、上端の--canvas-area-top（ここ）と左端の--canvas-area-left（下のbody）の2行 */
         :root {
             --toolbar-height: 80px;          /* 上端の2行の高さ（2行固定。各行はこの半分） */
             --left-toolbar-width: 44px;      /* 左のツールバーの幅（右の罫線1pxを含む。唯一の定義箇所） */
             --statusbar-height: 28px;        /* ステータスバーの高さ（1行固定） */
             --ruler-size: 20px;              /* 定規の太さ（横の定規の高さ・縦の定規の幅。唯一の定義箇所） */
-            --item-list-width: 240px;        /* 右のパネルの列の幅（名前は図形の一覧の幅だったときのまま。唯一の定義箇所） */
+            --item-list-width: 240px;        /* 右のパネルの列の幅（名前は item-list だが、指すのは右のパネルの列の幅。唯一の定義箇所） */
             /* 上端の2行・左のツールバー・ステータスバー・定規・定規の角の地の色（1か所で共有する） */
             --frame-background-color: #f0f0f0;
             /* キャンバスの領域の上端（上端の2行＋横の定規。高さはそれに追従する。左端は下のbodyに置く） */
@@ -52,7 +59,8 @@
         /* 右のパネルの列（画面の右端に固定。フロートウィンドウではなくWindowManagerの対象外）。上端の2行の下からステータスバーの上まで、
            幅--item-list-width（左の罫線1pxを含む）。1280×800ではx 1040〜1280、y 80〜772。中身は「パネル・境目・パネル…」の交互の並び。
            重なりはツールバー・定規と同じ8（キャンバス1・覆い5より前面、フロートウィンドウ10以上より背面）。
-           Tabで隠す間はvisibility: hidden（displayにしない：高さの配分・折りたたみ・スクロール位置が失われるのを避ける。マウスの操作も受けない） */
+           Tabで隠す間はvisibility: hidden（displayにしない：高さの配分・折りたたみ・スクロール位置が失われるのを避ける。マウスの操作も受けない）。
+           頻繁には使わない機能は、この列へパネルを足して置く */
         .side-panel-column {
             display: flex;
             flex-direction: column;
@@ -300,6 +308,7 @@
             outline: 2px solid #1a73e8;
             outline-offset: -2px;
         }
+        /* サムネイル（canvas）。枠の背景と同じ灰色の図形は枠の上で見えない */
         .item-row-thumbnail {
             flex: none;
             background-color: #b0b0b0;
@@ -406,8 +415,9 @@
             z-index: 1;
         }
         /* ツールバー（上端。2行）とステータスバー（下端。1行）の共通。画面に固定する枠（フロートウィンドウではない）で、行数は固定。
-           収まらない右側の項目は画面の外へ切れる（折り返し・横スクロールはしない）。
-           重なりは定規と同じく、キャンバス（1）・覆い要素（5）より前面（8）・フロートウィンドウ（10以上）より背面のため、読み込み中も押せ、フロートウィンドウはその上へ動かせる */
+           収まらない右側の項目は画面の外へ切れる（折り返し・横スクロール・省略メニューは無い）。
+           重なりは定規と同じく、キャンバス（1）・覆い要素（5）より前面（8）・フロートウィンドウ（10以上）より背面のため、読み込み中も押せ、フロートウィンドウはその上へ動かせる。
+           ツールバー・ステータスバー・定規（.ruler）はキャンバスの子でない兄弟要素のため、その上の押下・クリックはキャンバスの操作にならず、専用のイベント遮断は要らない */
         .toolbar, .status-bar {
             position: fixed;
             left: 0;
@@ -453,7 +463,7 @@
             width: var(--ruler-size);
             height: var(--ruler-size);
         }
-        /* ツールバー（上端。高さは--toolbar-heightで固定。2行を縦に並べる。1行目＝メニューバーの行、2行目＝オプションバーの行。中身の入れ替えは後のサブフェイズ）。項目は行（.toolbar-row）の中にまとまり（.toolbar-group）ごとに足す */
+        /* ツールバー（上端。高さは--toolbar-heightで固定。2行を縦に並べる。1行目＝メニューバーの行、2行目＝オプションバーの行）。項目は行（.toolbar-row）の中にまとまり（.toolbar-group）ごとに足す */
         .toolbar {
             top: 0;
             height: var(--toolbar-height);
@@ -462,7 +472,8 @@
             flex-direction: column;
             align-items: stretch;
         }
-        /* ツールバーの1行（高さを等分する。収まらない右側のまとまりは行ごとに切れる） */
+        /* ツールバーの1行（高さを等分する。収まらない右側のまとまりは行ごとに切れる）。
+           行は<div class="toolbar-row">で、まとまりをどちらの行へ足すかもindex.htmlで決める */
         .toolbar-row {
             display: flex;
             flex-wrap: nowrap;
@@ -472,7 +483,9 @@
             overflow: hidden;
             white-space: nowrap;
         }
-        /* ツールバーの項目のまとまり（縮まない。収まらないときはまとまりごと右側から切れる） */
+        /* ツールバーの項目のまとまり（縮まない。収まらないときはまとまりごと右側から切れる）。
+           オプションバーはまとまりごとに1つのUI部品を持つ。まとまりを足すときは、index.htmlに<div class="toolbar-group">、
+           palette/にそのまとまりのUI部品、main.jsにそのまとまりの配線のブロックの3か所を足す */
         .toolbar-group {
             display: flex;
             align-items: center;
@@ -485,7 +498,7 @@
             margin-left: 8px;
             padding-left: 8px;
         }
-        /* メニューバー（1行目の左端。メニューの名前・プルダウン・項目の中身はpalette/MenuBarが作る。色・大きさは今の画面に合わせた仮のもの）。
+        /* メニューバー（1行目の左端。メニューの名前・プルダウン・項目の中身はpalette/MenuBarが作る）。
            名前は.tool-btnと同じ13px・枠なしで、開いている名前（.active）は.tool-btn.activeと同じ配色 */
         .menu-bar {
             z-index: 2;
@@ -597,7 +610,8 @@
         }
         /* 右側：縮まない。margin-left: autoで右端へ寄せる。padding-leftは左側との最小の間隔。
            右側へまとまりを足すときは、中へ.status-bar-groupを足すだけでよい
-           （表示の切り替え・スナップ（#unit-snap-group）・表示倍率の3つのまとまりが並ぶ） */
+           （表示の切り替え・スナップ（#unit-snap-group）・表示倍率の3つのまとまりが並ぶ）。
+           収まらない分は右端から画面の外へ切れるため、項目を足すときは項目の並び・幅の見直しが要る */
         .status-bar-right {
             flex: none;
             margin-left: auto;
@@ -631,7 +645,8 @@
         #cursor-readout { min-width: 24ch; }
         #selection-size-readout { min-width: 22ch; }
         #grid-size-readout { min-width: 17ch; }
-        /* 共通フロートウィンドウ規格（WindowManagerの管理対象）: 個々のウィンドウはこのクラス群に準拠する */
+        /* 共通フロートウィンドウ規格（WindowManagerの管理対象）: 個々のウィンドウはこのクラス群に準拠する。
+           .float-windowと、hidden属性を付ける要素（#window-dev-panel）はdisplayを指定しないため、hidden属性と衝突しない */
         .float-window {
             position: fixed;
             z-index: 10;
@@ -642,7 +657,8 @@
             user-select: none;
         }
         /* フロートウィンドウ（?devの確認用ウィンドウ）をまとめて隠す（Tab）。各ウィンドウのhidden属性・位置・重なり順には触れないため、
-           外すと隠す前の状態（開いていたウィンドウだけが元の位置・重なりで）に戻る */
+           外すと隠す前の状態（開いていたウィンドウだけが元の位置・重なりで）に戻る。
+           ウィンドウ自体がdisplay: noneになるため、中のdisplayを指定した要素（.window-header・.window-body）も隠れる */
         body.float-windows-hidden .float-window {
             display: none;
         }
@@ -683,7 +699,8 @@
         /* 左のツールバー（画面の左端に固定。ドラッグで動かない。フロートウィンドウではなくWindowManagerの対象外。常に押せる＝半透明にしない）。
            上端の2行の下からステータスバーの上まで、幅--left-toolbar-width（右の罫線1pxを含む）。1280×800ではx 0〜44、y 80〜772。
            ボタン（32px）は中央に縦に並ぶ。重なりは上端の2行・定規と同じ8（キャンバス1・覆い5より前面、フロートウィンドウ10以上より背面）。
-           Tabで隠す間はvisibility: hidden（場所は占めるが見えず、マウスの操作も受けない） */
+           Tabで隠す間はvisibility: hidden（場所は占めるが見えず、マウスの操作も受けない）。
+           見出し（.window-header）・×は無い（フロートウィンドウではない）。 */
         .left-toolbar {
             position: fixed;
             top: var(--toolbar-height);
@@ -760,6 +777,7 @@
             line-height: 1;
             text-align: center;
         }
+        /* .icon-btnのルールの後に置く（canvasのベースラインの隙間をなくす） */
         .icon-btn canvas {
             display: block;
         }
@@ -977,6 +995,9 @@
         <div id="menu-backdrop" class="menu-backdrop" hidden></div>
         <div class="toolbar-row">
             <nav id="menu-bar" class="toolbar-group menu-bar"></nav>
+            <!-- オプションバー（スタイルから分割までのまとまり）。value・checked などの初期値は書かない（起動時に main.js が1回描画する。既定値を二重に書かないため）。
+                 例外は、ON/OFFのボタンの aria-pressed="false"（FocusKeyYieldRules の isToggleButtonElement が属性の有無で判定するため、起動時から持たせる）と、
+                 押せない状態で始まるボタンの disabled -->
             <div id="option-style-group" class="toolbar-group">
                 <button type="button" id="option-stroke-toggle" class="tool-btn icon-btn" title="線のあり／なしを切り替え" aria-pressed="false">🖊</button>
                 <span id="option-stroke-color-frame" class="option-color-frame"><input type="color" id="option-stroke-color" title="線の色"></span>
@@ -986,6 +1007,8 @@
                 <span class="option-unit">px</span>
             </div>
         </div>
+        <!-- オプションバーのまとまり（1行目のスタイルと、この2行目の位置・大きさ・変形・整列・角・分割）は、道具・選択によって出し分けたり折りたたんだりしない。
+             まとまりの hidden・display を切り替える処理も、まとまりの開閉のボタンも無い -->
         <div class="toolbar-row">
             <div id="option-position-group" class="toolbar-group">
                 <span class="option-unit">X:</span>
@@ -1019,6 +1042,7 @@
                 <button type="button" id="option-flip-horizontal" class="tool-btn icon-btn" title="横に反転 (Shift+H)" disabled>⇆</button>
                 <button type="button" id="option-flip-vertical" class="tool-btn icon-btn" title="縦に反転 (Shift+V)" disabled>⇅</button>
             </div>
+            <!-- 整列・分布の8ボタンの記号（⬅ ↔ ➡ ⬆ ↕ ⬇ ⋯ ⋮）は文字で、各ボタンの中身の1か所だけに書く。環境によって絵文字表示になり、大きさがそろわないことがある -->
             <div id="option-align-group" class="toolbar-group">
                 <button type="button" id="option-align-left" class="tool-btn icon-btn" title="左へそろえる" disabled>⬅</button>
                 <button type="button" id="option-align-horizontal-center" class="tool-btn icon-btn" title="左右中央へそろえる" disabled>↔</button>
@@ -1042,6 +1066,7 @@
     </header>
     <nav id="left-toolbar" class="left-toolbar">
         <div class="tool-palette-group">
+            <!-- 起動時は #tool-select だけに index.html で active を付ける（InputTracker の初期モードは選択で、JSの読み込み前も押し込みを見せるため。起動時の applyMode(OperationMode.SELECT) が同じ結果を同期する） -->
             <button type="button" id="tool-select" class="tool-btn icon-btn active" title="選択 (V)"></button>
             <button type="button" id="tool-vertex" class="tool-btn icon-btn" title="頂点の選択 (A)"></button>
             <button type="button" id="tool-pan" class="tool-btn icon-btn" title="キャンバス移動 (H)">✋</button>
@@ -1055,10 +1080,15 @@
             <button type="button" id="tool-circle" class="tool-btn icon-btn" title="円 (5)">◯</button>
         </div>
     </nav>
+    <!-- 右のパネルの列へパネルを足す手順：この列へ、境目 div.side-panel-splitter とパネル section.side-panel を「パネル・境目・パネル…」の交互（先頭と末尾はパネル）になるよう足し、
+         中身のUI部品（palette/）を作って配線するだけ。パネルは見出し div.side-panel-header と中身 div.side-panel-body を持ち、中身の中に縦にスクロールする部分 .side-panel-scroll をちょうど1つ置く。
+         そのスクロールする部分の min-height が最小の高さ（1行の高さ）、CSS の height が初期の高さになる。
+         palette/SidePanelColumn が列の子の並びから読み、wiring/SidePanelWiring・core/SidePanelLayoutRules はその実測から高さを決めるので、3つは変えない -->
     <aside id="side-panel-column" class="side-panel-column">
         <section id="canvas-list-panel" class="side-panel">
             <div class="side-panel-header"><span class="side-panel-title">キャンバス</span></div>
             <div class="side-panel-body canvas-panel-body">
+                <!-- 2つの accept は拡張子の末尾で照合するため、.ozve.json も選べ、スプライトのJSも選べる。.json は作業データファイルのため accept から外さない -->
                 <input type="file" id="canvas-open-file-input" accept=".json,.js,application/json,text/javascript" hidden>
                 <input type="file" id="canvas-import-file-input" accept=".json,.js,application/json,text/javascript" hidden>
                 <div id="canvas-list" class="canvas-list side-panel-scroll"></div>
