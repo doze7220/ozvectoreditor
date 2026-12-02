@@ -1,5 +1,6 @@
 /**
- * 責務：各モジュールの初期化と連携(依存性の注入)を担う。
+ * 責務：アプリのエントリポイントとして、各モジュールのインスタンス化・依存の注入・イベントバインドと、既存モジュールのAPIを決められた順に呼ぶ連携を担う。
+ * 判定ロジック・作業データの中身の解釈は持たず、持たせる必要が生じたら別モジュールへ分離する（持たないものの個別の例は`DOMContentLoaded`の直前のコメント）。
  */
 
 import { VectorModel } from './core/VectorModel.js';
@@ -66,7 +67,13 @@ import { MenuBarWiring } from './wiring/MenuBarWiring.js';
 import { isCanvasManageLocked } from './core/MenuItemRules.js';
 import { drawToolIcons } from './wiring/ToolIconWiring.js';
 
-// DOMが読み込まれた後に初期化を行う
+// DOMが読み込まれた後に初期化を行う。
+// 判定ロジック・作業データの中身の解釈は持たず、生成と注入・購読の登録・既存の関数を呼ぶ順の連携だけを書く。持たないものの例：
+// - 削除：メニューの「削除」は`commands.deleteSelectionOrVertices`（`inputTracker.deleteSelectionOrVertices()`）を呼ぶだけで、頂点の選択のときは選んだ点、
+//   それ以外は選択の削除という振り分けは`InputTracker`（振り分けの規則は`core/VertexEditRules`）が持つため、削除のための操作モードの判定はここに無い。
+//   `model.deleteShapes`も直接呼ばない（受理判定は`InputTracker`、削除の実体は注入する`groupEditor.removeSelection()`）。
+// - 項目の押せる/押せない：取り消し・やり直し・削除・結合などの押せる/押せないを同期する関数は無い。メニューの項目の状態は`MenuBarWiring`が、
+//   メニューを開くときと項目を押したときに各部品の照会を集めて求める（`model.onChange`・`historyManager.onChange`・`viewTransform.onChange`へは登録しない）。
 document.addEventListener('DOMContentLoaded', () => {
     const canvas = document.getElementById('editor-canvas');
     if (!canvas) {
@@ -85,7 +92,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 3. ViewTransform (ビュー変換：表示倍率・オフセットの保持とスクリーン⇔ワールド座標変換)
     const viewTransform = new ViewTransform();
 
-    // 3.2. DisplayState (表示の状態：アウトライン表示・背景の白/黒・グリッドの表示・左右のパネルと?devの確認用ウィンドウの表示（名前は旧来のfloatWindowsのまま）。表示専用で保存しない)
+    // 3.2. DisplayState (表示の状態：アウトライン表示・背景の白/黒・グリッドの表示・左右のパネルと?devの確認用ウィンドウの表示（名前はfloatWindowsだが、指すのは左のツールバー・右のパネルの列・?devの確認用ウィンドウ）。表示専用で保存しない)
     const displayState = new DisplayState();
 
     // 3.3. UnitSnapSettings (スナップの設定：ON/OFF・単位（1px／グリッド10px）。端点への吸い付きとは別。保存せず、履歴・取り消し/やり直しの対象外)
@@ -127,8 +134,11 @@ document.addEventListener('DOMContentLoaded', () => {
      *     (1)でドラッグ中でないことを確認済みのため、ここで中断し得るのは直線・曲線のツール以外（弧・矩形・円）の作成途中の図形のみ）。
      * (4) それ以外は履歴の取り消しを行いtrue。
      * 戻り値の方針：ドラッグ中でなければ、取り消せる履歴がなくても常にtrue（ブラウザ標準のCtrl+Zを起こさないため）。
+     * Ctrl+Zはキーリピートでも実行される（`SHORTCUT_BINDINGS`の`repeatable`）ため、押し続けると(2)で線の点が1つずつ消え、
+     * 始点だけで引くのをやめた後は、続くリピートで(4)の履歴の取り消しが進む。
      * 本体で後に`const`宣言される`inputTracker`を参照するが、本関数が呼ばれるのは起動完了後のみのため問題ない
      * （8.の注入・6.のボタン登録より前で宣言しており、関数宣言の巻き上げには頼らない）。
+     * 起動処理の中で`undo()`・`redo()`（本関数・`performRedo`を含む）を呼ぶ変更をするときは、`inputTracker`の宣言より後になるかを確かめること。
      * @returns {boolean} 受理したか（ドラッグ中のみfalse）
      */
     function performUndo() {
@@ -227,6 +237,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * （回転のドラッグ中でなければ`collectScaleFrame`の結果がそのまま渡る。分岐は規則の関数の中）。頂点のハンドルは`collectVertexHandles`が現在の操作モード・
      * 変えられる図形（`model.getEditableShapes()`）のうち選択中の図形・選択中の頂点から求めた位置の一覧を`vertexHandles`として渡す（頂点の選択のモードのときだけ中身が入る）。
      * 複合パスは`model.getCompoundPaths()`を`compoundPaths`として渡す（描く単位ごとの呼び分けと描き方はCanvasManager・CompoundPathRendererが持つ。ここに判定・計算は書かない）。
+     * 常時ループ（requestAnimationFrame）は持たない。再描画は上の4経路の変化の通知で、この関数を同期的に呼んで行う。
      */
     function renderCurrentState() {
         const display = displayState.getState();
@@ -269,6 +280,7 @@ document.addEventListener('DOMContentLoaded', () => {
     /**
      * 現在のビュー変換とカーソル位置（スクリーン座標）で、定規（目盛り・数字・カーソル位置の印）を再描画するローカル関数。
      * viewTransform.onChange・cursorTracker.onChange・resizeAndRenderViewsから呼ぶ（キャンバスは再描画しない）。
+     * cursorTrackerは`Ctrl`の状態だけが変わった通知でも呼ぶので本関数も呼ばれるが、定規は位置から毎回描くため結果は同じ。
      */
     function renderRulers() {
         rulerRenderer.render({
@@ -288,7 +300,11 @@ document.addEventListener('DOMContentLoaded', () => {
      * キャンバスと定規の内部バッファの大きさを今の領域の大きさへ同期し、最新の状態で両方を再描画するローカル関数。
      * windowのresizeと、displayState.onChange（DisplayWiringの後に登録）から呼ぶ。
      * 後者は、左のツールバーと右のパネルの列の出し入れ（Tab）でキャンバスの領域の左端・右端が変わるため。
-     * ビュー変換の値には触れないため、絵の位置と倍率は動かない。
+     * ビュー変換の値には触れないため、絵の位置と倍率は動かない（絵はキャンバスの左上からの位置を保つ）。
+     * キャンバスの左上は、右のパネルの列の出し入れでは変わらない。左のツールバーの出し入れでは`index.html`の`--left-toolbar-width`の分だけ動くので、
+     * 絵は画面の上で左のツールバーの幅だけ左右へ動いて見える。
+     * `Z`・`X`・`C`（アウトライン・背景・グリッドの切り替え）でも`displayState.onChange`から呼ばれるため、キー1回につき描き直しが1回増える
+     * （切り替え前の値を覚える状態を持たないため、`Tab`の出し入れだけに絞ることはしない）。
      */
     function resizeAndRenderViews() {
         canvasManager.resize();
@@ -426,7 +442,7 @@ document.addEventListener('DOMContentLoaded', () => {
     /**
      * ツールの切り替えでモードを選ぶ（左のツールバーの選択・頂点の選択・キャンバス移動のボタンと、キー`V`・`A`・`P`・`H`の共通経路）。
      * 線を引いている途中なら描いた分を残して終えてから（`inputTracker.finishLineDrawing()`。判定は`InputTracker`が持つ）
-     * `applyMode`で切り替える。貼り付け・全選択・キャンバスの切り替え等の`applyMode`の経路は通らない（今どおり捨てる）。
+     * `applyMode`で切り替える。貼り付け・全選択・キャンバスの切り替え等の`applyMode`の経路は通らない（作成途中の線は`applyMode`の切り替えで、`InputTracker.setMode`が進行中の操作を打ち切って捨てる）。
      * @param {'select'|'vertex'|'create'|'pan'} mode - 切り替え先の操作モード（OperationModeの値）
      */
     function selectModeTool(mode) {
@@ -486,7 +502,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // 7.5. クリップボード（コピー・切り取り・貼り付け・複製）配線
-    // 処理本体はedit/の新設クラスが持ち、ここは生成と注入のみを行う。
+    // 処理本体はedit/ClipboardControllerが持ち、ここは生成と注入のみを行う。
     // 貼り付け・複製は編集操作の記録先（EditRecorder）としてhistoryManagerを注入する
     const shapeInserter = new ShapeInserter({ model, editRecorder: historyManager, insertsAtTarget: true });
     // 切り取りの削除は、既存の唯一の削除経路inputTracker.deleteSelection()を注入する（Delete/BackspaceはdeleteLastLinePointOrSelection()を通り、線を引いている途中でなければメニューの削除と同じ振り分けの削除。頂点の選択で点を消す振り分けがあっても、切り取りはdeleteSelection()のままなので何もしない）
@@ -535,7 +551,7 @@ document.addEventListener('DOMContentLoaded', () => {
         confirmOpenUnsaved: () => canvasPalette.confirmOpenUnsaved()
     });
 
-    // 折りたたみの変化（履歴に入らない）の自動保存の予約。保存の可否・保留は今までどおりCanvasLibraryが判断する
+    // 折りたたみの変化（履歴に入らない）の自動保存の予約。保存の可否・保留はCanvasLibraryが判断する
     model.onCollapsedChange(() => canvasLibrary.requestSave());
 
     // ファイル操作（出力（JS）・開く（ファイル）・インポート）の組み立てはCanvasFileOperationsが持つ。
@@ -590,6 +606,8 @@ document.addEventListener('DOMContentLoaded', () => {
      * 前面の覆い要素で遮り、読み込み完了時の切り替え処理（図形一式の入れ替え・履歴のリセット）で利用者の操作が消されたり、
      * 別のキャンバスに保存されたりしないようにする。覆い要素はindex.htmlの時点で表示状態で始まる。
      * canvasLibrary.onChangeのコールバックとして登録し、起動時にも明示的に1回呼び出す。要素が無ければ`console.warn`のみ。
+     * キーボードショートカットは読み込み中も働く（`KeyboardShortcuts`は読み込みの状態を見ず、覆いが遮るのはキャンバスの領域へのマウス入力だけ）。
+     * 覆いを消すのはこの関数だけで、起動の初期化が途中で失敗してこの関数（と`canvasLibrary.start()`による読み込みの完了）まで届かないと、覆いは消えない。
      */
     function syncLoadingCover() {
         if (!canvasLoadingCoverEl) {
@@ -627,7 +645,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 表示の同期はmodel.onChangeのみで行う（機能専用の同期経路は足さない）。
     // まとまりを足すときは、まとまりごとにこのブロックと同じ形のブロックを足す（既存のまとまりの配線は変えない）。
     // コールバックはshapeStyleEditorのメソッドを呼ぶだけで、判定を持たない。
-    // inputTracker.isDragging()を見ない理由は開発資料（PROJECT_ARCHITECTURE.md 3章13.）に記載（ここでは判定しない）。
+    // inputTracker.isDragging()は見ない（ここでは判定しない）。見ると、太さの欄に打ち込んで`Enter`を押さずにキャンバスを押したときに入力が失われる（理由の詳細はShapeStyleEditorのクラスのJSDoc）。
     const shapeStyleEditor = new ShapeStyleEditor({ model, editRecorder: historyManager });
     const optionBarStyleGroup = new OptionBarStyleGroup(document.getElementById('option-style-group'), {
         onStrokeToggle: () => shapeStyleEditor.toggleStrokeEnabled(),
@@ -722,6 +740,8 @@ document.addEventListener('DOMContentLoaded', () => {
      * 選択中の図形を整列・分布する。オプションバーの整列・分布のボタンの経路（キーは割り当てない）。
      * (1) ドラッグ中（InputTracker.isDragging()が真）なら何もせずfalse（不受理）。メニューの項目はショートカット以外の
      *     呼び出し元のため、中ボタンのパン中に左クリックで押される場合に備えてここで判定する。
+     *     ドラッグが開いている編集操作とbeginEdit／commitEditの対を崩さないため（重なり順のperformShapeOrderと同じ。
+     *     位置の欄・スタイルの欄は打ち込んだ値を失わないためisDragging()を見ず、拒まない）。
      * (2) それ以外はshapeAlignEditor.apply(operation)の結果を返す。
      * @param {string} operation - ShapeAlignOperationの値
      * @returns {boolean} 図形を動かした場合のみtrue（不受理・動かない操作ではfalse）
@@ -799,6 +819,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * （optionBarCornerGroup.render（pathCornerEditor.getView()）と
      * optionBarCornerGroup.renderSegmentSwitch（pathCornerEditor.getSegmentSwitchAvailability()））。
      * model.onChangeのコールバックとして登録し、起動時にも明示的に1回呼び出す。DOMの更新はOptionBarCornerGroupが担い、ここは橋渡しのみ。
+     * 選択・頂点の選択・頂点の移動・取り消し/やり直し・キャンバスの切り替え・操作モードの切り替えへの追従は、既存のmodel.onChangeだけで行い、専用の再描画の経路は無い。
      */
     function syncOptionBarCornerGroup() {
         optionBarCornerGroup.render(pathCornerEditor.getView());
@@ -831,6 +852,9 @@ document.addEventListener('DOMContentLoaded', () => {
      * オプションバーの大きさのまとまりの幅・高さの欄と比率の鍵の表示を、現在の選択・操作モード・外枠・鍵の実値
      * （transformInputEditor.getSizeView()）に同期する（optionBarSizeGroup.render）。
      * model.onChangeとtransformInputSettings.onChangeのコールバックとして登録し、起動時にも明示的に1回呼び出す。DOMの更新はOptionBarSizeGroupが担い、ここは橋渡しのみ。
+     * 基準点・鍵のボタンは設定を変えるだけで図形を変えず、model.onChangeが来ないため、同期はボタンのコールバックから本関数を直接呼ばず、
+     * 設定の持ち主のtransformInputSettings.onChangeに登録する（設定に依存する表示が増えても配線を直さずに済む）。
+     * unitSnapSettings.onChange（DisplayWiring）と同じ形で、この通知ではキャンバスを再描画しない（基準点の印はキャンバスに出さない）。
      */
     function syncOptionBarSizeGroup() {
         optionBarSizeGroup.render(transformInputEditor.getSizeView());
@@ -1087,7 +1111,7 @@ document.addEventListener('DOMContentLoaded', () => {
             displayState.toggleGrid();
             return true;
         },
-        // 左のツールバー・右のパネルの列・?devの確認用ウィンドウをまとめて隠す/出す（名前は旧来のfloatWindowsのまま。常にtrue。
+        // 左のツールバー・右のパネルの列・?devの確認用ウィンドウをまとめて隠す/出す（名前はfloatWindowsだが、指すのは左のツールバー・右のパネルの列・?devの確認用ウィンドウ。常にtrue。
         // bodyのクラスの同期はdisplayState.onChangeの通知で行われる）
         toggleFloatWindows: () => {
             displayState.toggleFloatWindows();
@@ -1139,6 +1163,8 @@ document.addEventListener('DOMContentLoaded', () => {
             deleteSelectionOrVertices: () => inputTracker.deleteSelectionOrVertices(),
             splitAtVertices: () => performPathSplit(() => pathSplitEditor.splitAtSelectedVertices()),
             deleteSegments: () => performPathSplit(() => pathSplitEditor.deleteSelectedSegments()),
+            // 複合パスにする入口は、このメニューの項目（MENU_DEFINITIONSのcompound）と一覧の行のボタン（ItemListPanelのonCompoundToggle）の2つだけ。
+            // どちらも選んでいるフォルダ1つの切り替えで、キーの割り当て（SHORTCUT_BINDINGS）は無く、図形を選んだ状態から1回の操作で複合パスを作る入口も無い
             toggleCompound: () => itemListWiring.toggleCompound(),
             fitView: () => displayWiring.fitView()
         }
@@ -1166,6 +1192,8 @@ document.addEventListener('DOMContentLoaded', () => {
             // 再描画はmodel.onChange経路のみで行い、ここでは呼ばない。
             // 復元は1件の編集操作として履歴に記録する（失敗時は記録しない）。中断を先に行うのは、
             // ドラッグ中だった場合にその中断分が先に1件として確定するため（beginEditは必ず中断の後）。
+            // 復元前後の違いが折りたたみだけのときは、commitEditは作業データ（折りたたみを含まない）が同じなら記録せず、model.replaceAllShapesはonCollapsedChangeを通知しないため、
+            // 履歴にも自動保存の予約（requestSave）にも入らない（開発用の画面だけ。折りたたみは次に自動保存が走るときに一緒に保存される）。
             // 成功時はスポイトの待ち受けもやめる（通常のインポートはapplyModeの経路でやめるが、復元はapplyModeを通らないためここで呼ぶ。
             // 押し込みの同期はstyleEyedropper.onChange経路に任せる）。失敗時は何も変えない
             // 本コールバックから例外を漏らさないこと（DevPanelは捕捉しない）

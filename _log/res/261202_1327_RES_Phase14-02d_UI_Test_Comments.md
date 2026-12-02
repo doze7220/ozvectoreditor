@@ -183,7 +183,7 @@
         *   直す経緯（要件3）：`index.html:20`（`--item-list-width` の行末のコメント）・`:456`（「中身の入れ替えは後のサブフェイズ」）・`:488`（「仮のもの」）。
         *   上の(a)〜(e)を行う（(b) はスクリプトで `index.html` が `OK`）。
 
-*   [ ] タスク2: `js/main.js`（26行。(2) の `A3-5064`・(3) の `A1-944` を含む）
+*   [x] タスク2: `js/main.js`（26行。(2) の `A3-5064`・(3) の `A1-944` を含む）
     *   **対象ファイル** :
         *   `./js/main.js` :（更新・コメントのみ。先頭の責務定義、`DOMContentLoaded` の直前のコメント、`resizeAndRenderViews`・`syncLoadingCover`・`renderCurrentState`・`renderRulers`・`performUndo`・`performShapeAlign`・`performInvertSelection`・`syncOptionBarCornerGroup`・`syncOptionBarSizeGroup` の JSDoc、`?dev` の `onImport` のコメント、`MenuBarWiring` に渡す `toggleCompound` のコマンドのコメント、経緯の残るコメント）
     *   **作業内容** :
@@ -360,7 +360,41 @@
 
 ### タスク2: `js/main.js`
 *   **作業内容** :
-    *   (タスク実行時に記入)
+    *   `js/main.js` のコメントだけを変えた（先頭の責務定義を書き直し、`DOMContentLoaded` の直前のコメントを広げ、`performUndo`・`renderCurrentState`・`renderRulers`・`resizeAndRenderViews`・`syncLoadingCover`・`performShapeAlign`・`syncOptionBarCornerGroup`・`syncOptionBarSizeGroup` の JSDoc と、`?dev` の `onImport`・`toggleCompound` のコマンドのコメント、経緯の残る6か所を直した）。コードは変えていない。確かめ：2章の `.js` のコマンドの出力は空、空行の `+`・`-` は無し、`git diff --name-only` は `js/main.js` のみ（本RESはまだ未コミットの別扱い）、`node --test` は 4457 件すべて合格。行末のコメントを書き換えた行は無し。
+    *   確かめた事実：`js/main.js` に `model.deleteShapes`・`canUndo`・`canRedo`・`canJoin`・`canDelete` の呼び出しは無く（削除は `commands.deleteSelectionOrVertices`）、取り消し・やり直し・削除・結合の押せる/押せないは `MenuBarWiring` が `resolveMenuItemStates` でメニューを開くとき・項目を押したときに集める（`MenuBarWiring.js` 151・202行）。`SHORTCUT_BINDINGS` に複合パスのキーは無く、`MENU_DEFINITIONS` の `compound`（`command: 'toggleCompound'`）と `ItemListWiring` の `onCompoundToggle` だけが入口で、`resolveCompoundButtonState` は選んだフォルダ1つが対象。`js/` に `requestAnimationFrame` で描く常時ループは無い（`ItemListRowDrag`・`ItemListWiring` の別の用途のみ）。`index.html` の `body.float-windows-hidden` は `--vertical-ruler-left: 0px`・`--canvas-area-right: 0px` で、`--canvas-area-left` は `--left-toolbar-width` を含む（左のツールバーの出し入れでキャンバスの左上が動く）。`undo`・`redo` は `SHORTCUT_BINDINGS` で `repeatable: true`。`CanvasCursorTracker` は位置か `Ctrl` が変わったとき通知する。`KeyboardShortcuts` に読み込み中の判定は無い。`VectorModel.replaceAllShapes` は `#applyState` を `revealIds` なしで呼ぶので `#collapsedChanged` を立てず `onCollapsedChange` を通知しない。`HistoryManager.commitEdit` は `document`（`SnapshotAdapter` の `document` は `collapsed` を含まない）が同じなら `false`。
+    *   書いた先（表の行ごと）：
+        *   `02-001` → `js/main.js` 先頭の責務定義
+        *   `02-002` → `js/main.js` 先頭の責務定義（個別の例は `DOMContentLoaded` の直前のコメント）
+        *   `02-703` → `js/main.js` `DOMContentLoaded` の直前のコメント（表の移し先：`js/main.js` 先頭（持たないもの）。範囲は「削除のための操作モードの判定は無い」に限った。`main.js` には `applyMode`・`ensureSelectMode`・`shouldRestoreSelection` など別の目的の `getMode()` の比較があり、一般に「操作モードの判定は無い」とは書けないため）
+        *   `02-704` → `js/main.js` `DOMContentLoaded` の直前のコメント（表の移し先：`js/main.js` 先頭（持たないもの））
+        *   `02-749` → `js/main.js` `DOMContentLoaded` の直前のコメント（表の移し先：`js/main.js` 先頭（持たないもの））
+        *   `01-040` → `js/main.js` `resizeAndRenderViews`
+        *   `02-797` → `js/main.js` `resizeAndRenderViews`
+        *   `02-799` → `js/main.js` `resizeAndRenderViews`（幅は数値でなく `index.html` の `--left-toolbar-width` を指す形）
+        *   `A3-4611` → 書かなかった（理由：`02-797` と同じ事実。`02-797` に書いた（`js/main.js` `resizeAndRenderViews`））
+        *   `A3-4614` → 書かなかった（理由：`01-040` と同じ事実。`01-040` に書いた（`js/main.js` `resizeAndRenderViews`））
+        *   `01-146` → `js/main.js` `syncLoadingCover`（「コンソールのエラーを確認する」は手順の指示なので書かず、覆いが消えない事実だけ）
+        *   `A3-023` → `js/main.js` `syncLoadingCover`
+        *   `A3-033` → 書かなかった（理由：すでに書いてあった（`js/core/CanvasCursorTracker.js` 先頭の「読み込み中：覆い要素がキャンバスの上にありmousemoveが来ないため「なし」のまま」。「なし」を「—」に出すのは `js/core/StatusReadoutRules.js`））
+        *   `02-691` → `js/main.js` `performUndo`（`performRedo` の既存の注意には足さず、`performUndo` に「`performRedo` を含む起動処理で呼ぶ変更をするとき」の1文）
+        *   `A3-3297` → `js/main.js` `performUndo`
+        *   `24-022` → `js/main.js` `renderRulers`
+        *   `A2-1027` → 書かなかった（理由：すでに書いてあった（`js/main.js` `performInvertSelection` の「一覧から選んだ変えられない図形は外れる」、全選択は `js/core/InputTracker.js` `selectAll`、クリックは `InputTracker` のヒット判定の JSDoc）。範囲選択は `InputTracker` のコードが `getEditableShapes()` を使うが、その JSDoc に言葉では無い。5章へ）
+        *   `A3-034` → `js/main.js` `renderCurrentState`（表の移し先どおり。`js/core/CanvasManager.js` には「常時ループを持たない」の言葉が無いことを `Grep` で確かめた）
+        *   `A3-3166` → `js/main.js` `performShapeAlign`
+        *   `A3-3510` → `js/main.js` `syncOptionBarCornerGroup`
+        *   `A3-4140` → `js/main.js` `syncOptionBarSizeGroup`（「`unitSnapSettings.onChange` と同じ形」は今の形で書き、`transformInputSettings.onChange` に同期関数を登録することを述べた）
+        *   `A3-4212` → `js/main.js` `syncOptionBarSizeGroup`（`A3-4140` と同じ JSDoc の節に別の事実として書いた）
+        *   `01-596` → 書かなかった（理由：すでに書いてあった（`js/core/WindowManager.js` `WindowManager`「位置・表示状態は保存しない」。`js/main.js` の `DisplayState` のコメントにも「表示専用で保存しない」））
+        *   `A3-588` → 書かなかった（理由：すでに書いてあった（`js/core/HistoryManager.js` `HistoryManager`・`js/edit/CanvasLibrary.js`。`js/main.js` の `model.onCollapsedChange` の直前のコメント「折りたたみの変化（履歴に入らない）の自動保存の予約」で足りる））
+        *   `A3-5064` → `js/main.js` `?dev` の `onImport` のコメント（表の移し先：保留。確かめ：`replaceAllShapes` は `onCollapsedChange` を通知せず、`commitEdit` は `document` が同じなら記録しないので、成り立つ）
+        *   `A1-944` → `js/main.js` `MenuBarWiring` に渡す `commands.toggleCompound` のコメント（右クリックのメニューが無いことは `A3-6153` と同じ事実なので書かず、`SHORTCUT_BINDINGS` のキーが無いことと入口が2つだけであることを書いた）
+    *   経緯：`js/main.js` `DisplayState` の節のコメント「（名前は旧来のfloatWindowsのまま）」→「名前はfloatWindowsだが、指すのは左のツールバー・右のパネルの列・?devの確認用ウィンドウ」
+    *   経緯：`js/main.js` `selectModeTool` の JSDoc「（今どおり捨てる）」→「作成途中の線は`applyMode`の切り替えで、`InputTracker.setMode`が進行中の操作を打ち切って捨てる」
+    *   経緯：`js/main.js` 「// 7.5.」「処理本体はedit/の新設クラスが持ち」→「処理本体はedit/ClipboardControllerが持ち」
+    *   経緯：`js/main.js` `model.onCollapsedChange` の直前のコメント「保存の可否・保留は今までどおりCanvasLibraryが判断する」→「…CanvasLibraryが判断する」
+    *   経緯：`js/main.js` 「// 7.7.」「inputTracker.isDragging()を見ない理由は開発資料（PROJECT_ARCHITECTURE.md 3章13.）に記載」→ 見ない理由（太さの欄に打ち込んで `Enter` を押さずにキャンバスを押すと入力が失われる）を短く書き、詳細は `ShapeStyleEditor` のクラスの JSDoc を指す形
+    *   経緯：`js/main.js` `toggleFloatWindows` のコメント「（名前は旧来のfloatWindowsのまま。…」→ 上の `DisplayState` の節と同じ形
 
 ### タスク3: 図形の一覧の配線（`ItemListWiring`・`ItemListRowDrag`）
 *   **作業内容** :
@@ -406,6 +440,7 @@
 * `A3-5064`（タスク2）は、復元で折りたたみだけが違うときに `model.onCollapsedChange` → `canvasLibrary.requestSave()`（`js/main.js` 538〜539行）が走るかで成り立つかが決まる。走るなら書かず、ここに挙げる。
 * 前のサブフェイズで書いた行（`10-021`・`01-596`・`A3-588`）は、計画時点で前のフォルダのコメントにあることを確かめた（`js/core/ShapeFactory.js` 55行・`js/core/WindowManager.js` 12行・`js/main.js` 538行）。今回のファイルに足す分は無い見込み。
 * 今回の範囲の外で見つかった経緯（変えない。後のサブフェイズへの申し送り）：`test/edit/CanvasFileOperations.items.test.js:55`・`test/edit/CanvasFileOperations.test.js:319`・`test/io/FileContentReader.elements.test.js:3`・`:64`・`test/io/FileContentReader.test.js:73`・`test/io/SpriteSerializer.items.test.js:28`（「今までのJS」）、`test/io/SpriteSerializer.items.test.js:93`（「本作業の前の値」）。テストの名前（文字列）に残る「従来」「Phase …」は REQ の決定で直さない。
+* タスク2の実施で見つかった点：(1) `02-703`（資料「`main.js` に操作モードの判定は無い」）は、実コードの `main.js` に `inputTracker.getMode()` の比較（`shouldRestoreSelection` 71〜72行付近・`ensureSelectMode`・`selectShapeTool`）があるため、一般には成り立たない。削除の振り分けに限って書いた。(2) `A2-1027`：範囲選択（`InputTracker` の `getEditableShapes().filter(... intersectsRect ...)`）が変えられる図形だけを対象にすることは、`InputTracker` の JSDoc に言葉では無い（`js/core/` は今回変えない）。(3) `A3-5064` は成り立つため `onImport` のコメントに書いた（上の「`A3-5064`（タスク2）は…走るなら書かず」の見込みは外れ、`replaceAllShapes` は `onCollapsedChange` を通知しない）。目視確認の推奨：`resizeAndRenderViews` の JSDoc の「キー1回につき描き直しが1回増える」と `Tab` の動き（コードの流れから書いた。実機の計測はしていない）。
 * タスクをまたぐ同じ事実の組（2章 要件1）は、書く先のタスクを計画で決めた。後のタスクで書く先を変えたときは、先のタスクの記録も直す。
 * （タスク1で確かめた）`13-501`：資料は「ツールバーは削除・結合・取り消し/やり直し等の頻繁に使う操作を置く場所」だが、実コードのツールバー（`index.html` の `#toolbar`）は1行目＝メニューバー・スタイル、2行目＝位置・大きさ・変形・整列・角・分割で、取り消し・やり直し・削除・結合のボタンは無い（`js/core/MenuItemRules.js` の `MENU_DEFINITIONS` の `undo`・`redo`・`delete`・`join` の項目とキー）。実コードの事実を `A1-043` として `index.html` の先頭に書き、`13-501` の「頻繁に使う操作を置く場所」は書かなかった。
 * （タスク1）`01-066` の先頭への記述で、資料の「例外は2つ」を `#tool-select`・`#tool-vertex`（`ToolIconWiring`）と `#unit-snap-unit-toggle`（`UnitSnapGroup`）に直した。`index.html` の先頭のコメントは5行になり、「責務を3行以内」の義務（`.js` のみ）の対象外。目視確認を推奨：`index.html` を開いて表示が変わらないこと。
