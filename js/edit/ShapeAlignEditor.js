@@ -21,6 +21,8 @@ import { ShapeAlignOperation, computeAlignMoves, canApplyAlign } from './ShapeAl
 /**
  * 選んでいる図形の整列・分布を行う1件の編集操作のクラス。
  * ボタン（`main.js`の`performShapeAlign`）の手順であり、押せる/押せないの同期（`getAvailability`）にも使う。
+ * 結果は図形の座標そのもの（`moveShapesBy`）に入り、整列・分布の別のデータを持たない。
+ * 対象は図形だけで、頂点の選択（`A`で選んだ頂点）をそろえる機能は持たない。
  *
  * 依存の制約:
  *   - importは`./ShapeAlignRules.js`のみ（`edit/`内の例外）。VectorModel・HistoryManager・ShapeExtentReaderはimportせず、インスタンスを注入で受け取る。
@@ -36,6 +38,8 @@ import { ShapeAlignOperation, computeAlignMoves, canApplyAlign } from './ShapeAl
  *   - ドラッグ中でないこと（`main.js`の`performShapeAlign()`が判定する）。
  *   - 選択モード・頂点の選択モード以外・キャンバスの読み込み中は選択集合が空のため何もしない（操作モードは知らない）。
  *   本クラスは進行中の入力操作の中断・モード切り替えを行わない。
+ *   - 操作モードを見ないため、頂点の選択モードでも変えられる図形を選んでいれば押せる。
+ *     ただしモードを切り替えた直後は`InputTracker.setMode`が選択集合を空にするため押せない（頂点の選択モードのまま`Ctrl`+クリックで図形を2つ以上選べば押せる）。
  */
 export class ShapeAlignEditor {
     /**
@@ -78,6 +82,8 @@ export class ShapeAlignEditor {
      *   3. `computeAlignMoves`で図形ごとの移動量を求める。
      *   4. `editRecorder.beginEdit()` → `model.moveShapesBy(移動量)`（1回） → `editRecorder.commitEdit()`（まとめの鍵は渡さない）。
      *   5. `true`を返す。
+     *
+     * フォルダを1つのまとまりとして扱わず、図形ごとに外枠を求めて動かす。
      *
      * @param {ShapeAlignOperation} operation 操作
      * @returns {boolean} 図形を動かしたか

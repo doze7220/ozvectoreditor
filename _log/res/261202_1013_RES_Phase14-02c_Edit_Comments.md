@@ -186,7 +186,7 @@
         *   同じ事実の組（2章）：`14-702`・`A1-1147`。`A1-856`・`A1-868`・`A1-878`（ハイライト表示・キー・ボタンが無い）は、本クラスが持たない入口として書ける分だけを書き、キー・ボタンの割り当て・表示だけの事実は `js/palette/`・`js/main.js` などが担うので5章へ（前のサブフェイズの `A3-1209`・`A1-877` と同じ扱い）。`A3-5126`（カーソルが次にマウスを動かすまで前のまま）は、`insertAt` がカーソルの更新を呼ばないことと呼び出し元（`js/core/InputTracker.js`）で確かめる。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク6: 外枠・整列・分布（`ShapeExtentReader`・`ShapeAlignEditor`・`ShapeAlignRules`）（22行）
+*   [x] タスク6: 外枠・整列・分布（`ShapeExtentReader`・`ShapeAlignEditor`・`ShapeAlignRules`）（22行）
     *   **対象ファイル** :
         *   `./js/edit/ShapeExtentReader.js` :（更新・コメントのみ。先頭の責務定義、`ShapeExtentReader` のクラス・`getSelectedGeometryBounds`・`getShapeBounds` の JSDoc）
         *   `./js/edit/ShapeAlignEditor.js` :（更新・コメントのみ。`ShapeAlignEditor` のクラス・`apply` の JSDoc）
@@ -383,7 +383,32 @@
 
 ### タスク6: 外枠・整列・分布（`ShapeExtentReader`・`ShapeAlignEditor`・`ShapeAlignRules`）
 *   **作業内容** :
-    *   (未記入)
+    *   (a) 22行の元の資料の該当行を読み、`ItemListWiring`（`getShapeBounds` の結果を `drawThumbnail` へ渡す）、`DisplayWiring`（`getSelectedBounds`・`getAllBounds`）、`main.js`（`renderCurrentState`・`InputTracker` の注入 `getSelectionFrameBounds`・`performShapeAlign`）、`PositionInputEditor`・`TransformInputEditor`（`getSelectedGeometryBounds`）、`SpriteSerializer`（`computeShapesBounds`・`computeShapesGeometryBounds`・`ellipseRange`）、`VectorModel`（`getVisibleShapes`・`getEditableSelectedShapes`・作成途中の図形は別の保持）、`InputTracker.setMode`（選択集合を空にする）、`js/core` が `js/io` を import していないこと（`Grep`）、`computeAxisMoves` の分布の手順で事実を確かめて書いた。
+    *   (b) 差分は3ファイルのコメントだけ（`git diff --numstat -- js/edit`：`ShapeAlignEditor.js` +6/-0、`ShapeAlignRules.js` +6/-1、`ShapeExtentReader.js` +9/-0。`ShapeAlignRules.js` の削除1行は先頭の責務定義の2行目の書き換え前の行）。何も書いていない空行の `+`・`-` の行は無い（クラスの JSDoc の段落区切りの ` *` の行を除く）。行末コメントの書き換えは無い。作業ツリーの改行は CRLF のまま。`node --test` は 4457 件すべて合格。
+    *   (d) 触れた JSDoc の `@param`・`@returns` は変えていない（欠けは無い）。
+    *   経緯：3ファイルに直す経緯の言い方は無かった（変更なし）。
+    *   `` `14-105` → `js/edit/ShapeExtentReader.js` `getShapeBounds` ``
+    *   `` `14-112` → `js/edit/ShapeExtentReader.js` `ShapeExtentReader`（作成途中の図形は照会元に含まれないため対象外。`VectorModel` で作成途中の図形が一覧の `#items` と別の保持であることを確かめた） ``
+    *   `` `14-117` → `js/edit/ShapeExtentReader.js` `ShapeExtentReader`（「置き場所（`edit/`）の理由」の段落） ``
+    *   `` `14-118` → `js/edit/ShapeExtentReader.js` `ShapeExtentReader`（同じ段落） ``
+    *   `` `A1-891` → `js/edit/ShapeExtentReader.js` `getSelectedGeometryBounds`（ステータスバーの `W:`・`H:`・整列・分布・書き出しの `bounds` は線を含む外枠を使い、これにそろえない） ``
+    *   `` `A1-1160` → 書かなかった（理由：`14-117` と同じ事実。`14-117` に書いた（`js/edit/ShapeExtentReader.js` `ShapeExtentReader`。先頭の責務定義は3行以内の余裕が無く、クラスの JSDoc に書く見当どおり）） ``
+    *   `` `A3-3640` → 書かなかった（理由：`A1-891`・`A3-3642` と同じ事実。`getSelectedGeometryBounds` に書いた（`js/edit/ShapeExtentReader.js`）。書き出しの `bounds` が書き出しの外枠と同じ求め方であることは先頭の責務定義にすでにある） ``
+    *   `` `A3-3642` → `js/edit/ShapeExtentReader.js` `getSelectedGeometryBounds`（`W:`・`H:` と外枠のハンドルの位置は、線を描く図形では線の太さの半分ずれる） ``
+    *   `` `A3-4070` → `js/edit/ShapeExtentReader.js` `getSelectedGeometryBounds`（回した形を囲む縦横の外枠を返す。回した円・弧は `SpriteSerializer` が回した楕円の極値で求める。範囲選択・クリックの選択・頂点の選択は `ShapeExtentReader` を通らないので書かなかった。整列・分布は `getSelectedBoundsPerShape` が `computeShapesBounds` で求めるので `ShapeAlignRules` 側の扱いは変えていない） ``
+    *   `` `A1-900` → 書かなかった（理由：整列・分布へのキーの割り当てが無い・ボタンだけであるのは `js/palette/OptionBarAlignGroup.js`・キー割り当て側の事実で、`ShapeAlignEditor` はボタン・キーの入口を持たない。5章へ） ``
+    *   `` `A1-901` → `js/edit/ShapeAlignEditor.js` `ShapeAlignEditor`（表の移し先は `apply`。`A3-3176` と同じ事実でクラスの JSDoc に1か所だけ書いた） ``
+    *   `` `A1-904` → 書かなかった（理由：既にある。クラスの JSDoc の依存の制約に「ビュー変換（表示倍率・スクロール）・スナップの設定を読まない（値はワールド座標のpx）」がある） ``
+    *   `` `A1-918` → `js/edit/ShapeAlignEditor.js` `apply`（フォルダを1つのまとまりとして扱わず、図形ごとに外枠を求めて動かす。`getSelectedBoundsPerShape` が図形ごとに求めることで確かめた） ``
+    *   `` `A3-3135` → `js/edit/ShapeAlignEditor.js` `ShapeAlignEditor` ``
+    *   `` `A3-3168` → `js/edit/ShapeAlignEditor.js` `ShapeAlignEditor`（「前提」の末尾の項目。`InputTracker.setMode` が選択集合を空にすること、頂点の選択モードの本体の `Ctrl`+クリックが図形の選択を足すことを確かめた） ``
+    *   `` `A3-3176` → `js/edit/ShapeAlignEditor.js` `ShapeAlignEditor`（クラスの JSDoc。`A1-901` と同じ事実） ``
+    *   `` `16-697` → 書かなかった（理由：移し先が `test/edit/ShapeAlignEditor.test.js` の先頭。`test/` は後のサブフェイズ。5章へ） ``
+    *   `` `14-773` → `js/edit/ShapeAlignRules.js` 先頭の責務定義（3行に収め、「手順と規則を分ける点は `ShapeOrderEditor`・`ShapeOrderRules` と同じ」と今の分け方で書いた） ``
+    *   `` `A1-903` → `js/edit/ShapeAlignRules.js` `computeAlignMoves`（`A3-3183` と同じ事実で1か所だけ。整列の基準は選択全体の外枠、分布は外枠どうしのすき間とした） ``
+    *   `` `A3-3153` → `js/edit/ShapeAlignRules.js` `computeAlignMoves`（外枠は `ShapeAlignEditor` が `computeShapesBounds` で求めた線の太さの半分を含む値） ``
+    *   `` `A3-3158` → `js/edit/ShapeAlignRules.js` `computeAlignMoves`（`computeAxisMoves` の分布の手順から、並べた先頭は移動量 0・並べた末尾の端が全体の端にそろうことを確かめた） ``
+    *   `` `A3-3183` → 書かなかった（理由：`A1-903` と同じ事実。`A1-903` に書いた（`js/edit/ShapeAlignRules.js` `computeAlignMoves`）） ``
 
 ### タスク7: 重なり順・フォルダ・名前・表示とロック・複合パス（`ShapeOrderEditor`・`ShapeOrderRules`・`GroupEditor`・`ItemRenameEditor`・`ItemStateEditor`・`CompoundPathEditor`）
 *   **作業内容** :
@@ -412,3 +437,4 @@
 * タスク3：資料・要旨と実コードの食い違いは無かった。`ShapeStyleEditor` のクラスの JSDoc 38行付近の「Panel」の文は、監査の指摘で消し、`StylePanelRules` 先頭を見る参照だけにした（直した）。目視確認の推奨箇所：`StyleEyedropper` のクラスの JSDoc（節が増えた）。「キー・ボタンの割り当てだけの事実」（V・H・P・数字キーなど）は `applyMode` を通る操作として書き、担う `main.js`・`KeyboardShortcuts` への申し送りは無し。
 * タスク4：資料・要旨と実コードの食い違いは無かった。目視確認の推奨箇所：`EndpointSnapper` のクラスの JSDoc（節が2つ増えた）と `clickDrawnLine` の JSDoc の「注意」。
 * タスク5：食い違いが1件あった。表の `A3-3533`・元の資料の「`replaceShape` を図形ごとに呼ぶので通知はその時点の状態が正しい」は、区間の切り替えでは実コードと食い違う（途中の通知では頂点の選択に元の図形のハンドル名が残る。`js/core/VectorModel.js:1147-1148`）。書かず、既存の `PathCornerEditor` 26行の記述を残した。ほかに食い違いは無かった。後のサブフェイズへの申し送り：`A1-856`（区間の切り替えのキーは無く「直線に」「曲線に」のボタンだけ）・`A1-868`（角の切り替えのキーは無く「角」のチェックボックスだけ）は `js/palette/OptionBarCornerGroup.js`、`A1-878`（開く・閉じる専用のボタン・キーは無い）は `js/palette/OptionBarSplitGroup.js`・`js/core/MenuItemRules.js`（「分割」「区間を消す」にキー割り当て無し）が担う事実なので書かなかった。目視確認の推奨箇所：`PathCornerEditor` のクラスの JSDoc（段落が1つ増えた）。
+* タスク6：資料・要旨と実コードの食い違いは無かった。後のサブフェイズへの申し送り：`16-697`（`test/edit/ShapeAlignEditor.test.js` の先頭）、`A1-900`（整列・分布へのキーの割り当ては無くボタンだけ。担うのは `js/palette/OptionBarAlignGroup.js`・`js/core/` のキー割り当て側）。判断：`A3-3640` は `A1-891`・`A3-3642` と同じ事実として `getSelectedGeometryBounds` に1か所で書いた。目視確認の推奨箇所：`ShapeExtentReader.getSelectedGeometryBounds` の JSDoc（3文増えた）、`ShapeAlignRules.computeAlignMoves` の規則の箇条書き（3項目増えた）。

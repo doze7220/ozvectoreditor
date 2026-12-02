@@ -16,6 +16,10 @@ import { SpriteSerializer } from '../io/SpriteSerializer.js';
 /**
  * 図形の外枠（選択中で変えられる図形・見えている図形全部・選択中で変えられる図形1つずつ・渡された図形1つ）の照会クラス。main.jsの`// 4.`とwiring/DisplayWiringの内部の2か所で生成する。
  * 外枠の求め方は`SpriteSerializer.computeShapesBounds`（線を含む）・`computeShapesGeometryBounds`（線を含まない）に任せ、本クラスは対象の図形の絞り込みだけを持つ。
+ *
+ * 置き場所（`edit/`）の理由: `core/`は`io/`をimportできないため、`SpriteSerializer`の外枠の入口を使う本クラスは`edit/`に置く。
+ * 選択の絞り込みの判定を`main.js`に書かないためでもある。
+ * 作成途中の図形は、照会元の`getEditableSelectedShapes`・`getVisibleShapes`に含まれないため対象外。
  */
 export class ShapeExtentReader {
     /** @type {{ getVisibleShapes: function(): Array<Object>, getEditableSelectedShapes: function(): Array<Object> }} */
@@ -41,6 +45,9 @@ export class ShapeExtentReader {
 
     /**
      * 選択中で変えられる図形の線を含まない外枠を求める（描画順のまま。線も塗りも無い図形は含む。隠れている・ロックされている図形は含まない。線の太さの半分を広げない形の範囲の和）。
+     * 外枠のハンドルの位置・位置の欄・幅と高さの欄の元（呼び出し元は`main.js`の`renderCurrentState`・`InputTracker`の注入`getSelectionFrameBounds`・`PositionInputEditor`・`TransformInputEditor`）。
+     * ステータスバーの`W:`・`H:`・整列・分布・書き出しの`bounds`は線を含む外枠を使い、これらにそろえない。そのため`W:`・`H:`と外枠のハンドルの位置は、線を描く図形では線の太さの半分ずれる。
+     * 回した図形でも、回した形を囲む縦横の外枠を返す（回した円・弧の範囲は`SpriteSerializer`が回した楕円の極値で求める）。
      * @returns {{minX: number, minY: number, maxX: number, maxY: number}|null} 線を含まない外枠。変えられる選択なしならnull
      * @throws {Error} `SpriteSerializer.computeShapesGeometryBounds`と同じ（未知の`kind`・`toDrawElement`を持たない要素）
      */
@@ -69,6 +76,8 @@ export class ShapeExtentReader {
 
     /**
      * 図形1つの外枠を求める（線の太さの半分を含む。選択に依らない。図形の一覧のサムネイルの収め方に使う）。
+     * 呼び出し元は`wiring/ItemListWiring`で、求めた外枠をサムネイルの描画（`core/ThumbnailRenderer`の`drawThumbnail`）へ渡す。
+     * `core/`は`io/`をimportできないため、サムネイルの外枠は本メソッドで求めて渡す。
      * @param {Object} shape 図形
      * @returns {{minX: number, minY: number, maxX: number, maxY: number}|null} 外枠
      * @throws {Error} `SpriteSerializer.computeShapesBounds`と同じ
