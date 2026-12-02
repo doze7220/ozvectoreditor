@@ -456,7 +456,7 @@ if __name__ == '__main__':
   * **調査内容**:
     * 共通の手順に従い、一覧の52個をすべて判定する。
 
-* [ ] タスク11: 要件1・2 照合（`js/core/` KeyboardShortcuts〜PointHitRules）
+* [x] タスク11: 要件1・2 照合（`js/core/` KeyboardShortcuts〜PointHitRules）
   * **対象ファイル**:
     * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task11_ids.md` :（番号の一覧。47個：要件1 44・要件2 3）
     * `./js/core/KeyboardShortcuts.js`（18）・`./js/core/ListDragRules.js`（5）・`./js/core/ListSelectionRules.js`（3）・`./js/core/MenuBarRules.js`（2）・`./js/core/MenuItemRules.js`（8）・`./js/core/MoveDirectionRules.js`（1）・`./js/core/NudgeTargetRules.js`（2）・`./js/core/PointHitRules.js`（8） :（監査。開くファイルの大きさの合計（`wc -c`）：94,681 バイト）
@@ -1413,13 +1413,63 @@ if __name__ == '__main__':
 
 ### タスク11: 要件1・2 照合（`js/core/` KeyboardShortcuts〜PointHitRules）
 * **調査内容**:
-  * （タスク実行時に記入）
+  * 一覧 `task11_ids.md` の47個（要件1 44・要件2 3）を、記録の書いた先のファイルを実際に開いて判定した。開いたファイル：`js/core/KeyboardShortcuts.js`・`ListDragRules.js`・`ListSelectionRules.js`・`MenuBarRules.js`・`MenuItemRules.js`・`MoveDirectionRules.js`・`NudgeTargetRules.js`・`PointHitRules.js`、場所違いの確認に `SidePanelLayoutRules.js` の先頭、`main.js:692-698`。
+  * 探した式と件数：`resolveNudgeTarget|NudgeTargetRules`（`js/` 全体で 18 件。使い手は `NudgeEditor`・`PositionInputEditor`・`TransformInputEditor`・`VertexTargetRules`）／`Arrow|nudge|Nudge`（`InputTracker.js` で 0 件）／`ボタンを持たず|ボタンの配線|ボタンは無い|ボタンを置かない|ボタンが無い|ボタンは持たない`（`js/`・`test/` で 7 件。`MenuItemRules.js:98` と無関係の箇所のみ。`index.html`・`main.js`・`CanvasPalette` のボタンの配線が無いことを述べる文は無い）／`MenuItemRules|MenuBarRules`（`js/` 全体で 18 件。`MenuItemRules.js` 先頭・`MenuBarRules.js` 先頭の記述と使い手が合う）／`SHORTCUT_BINDINGS|KeyboardShortcuts`（`test/core/MenuItemRules.test.js` で 4 件。突き合わせるテストは実在）／`getEditableShapes`（`InputTracker.js` で 5 件）。
+  * `A1-1067` は表の文が `KeyboardShortcuts.menu.test.js` と書くが、実コードでは `test/core/MenuItemRules.test.js` が突き合わせる（02a の5章に記録あり）。実コードの事実が書かれていれば `OK` とした。
 * **事実（実コードの記述）**:
-  * （判定：番号ごとに1行）
+  * `02-836` → OK（`KeyboardShortcuts.js:88-89` `ShortcutActions` の `duplicate`：「ドラッグ中を自ら判定せず、ドラッグ中は受理判定により呼ばれないだけ」）
+  * `02-837` → OK（`KeyboardShortcuts.js:80` `paste`：「paste・pasteInPlace・duplicateはドラッグ中を自ら判定しない（undo・redoはコールバックの中で判定する）」）
+  * `02-838` → OK（`KeyboardShortcuts.js:80-81` `paste`：「ボタン等ショートカット以外から呼ぶ場合は、呼び出し側でドラッグ中かを判定すること」。`:89` の `duplicate` も同じ）
+  * `07-027` → OK（`KeyboardShortcuts.js:195-196`：「actionを4つに分けるのはcore/がedit/の操作の値（ShapeOrderOperation）を知らないため（main.jsがperformShapeOrderへつなぐ）」）
+  * `07-135` → OK（`KeyboardShortcuts.js:259` `findCancelableDragBinding`：「node --testで確かめるためにexportする」）
+  * `07-149` → OK（`KeyboardShortcuts.js:260-261`：Ctrl+Esc・Alt+Esc・Ctrl+Shift+Esc を OS が先に使い keydown が届かないことがある → フォーカスが外れた中断として DragTracker の blur の中断で引き始めの形に戻る）
+  * `07-184` → OK（`KeyboardShortcuts.js:342-343` `#handleKeyDown` 手順5：「色の欄にフォーカスがある間は…中断しない。これはドラッグを始めた時点でフォーカスが色の欄に残っている場合に起こり得る」）
+  * `A1-839` → OK（`KeyboardShortcuts.js:165-166` `SHORTCUT_BINDINGS`：全体を画面に収めるキー・100%専用のキー（Ctrl+1）・選択中の図形だけを画面に収める操作は無い、Ctrl+0 の `resetView` は倍率を1.0へ戻す）
+  * `A1-899` → OK（`KeyboardShortcuts.js:167`：Ctrl＋矢印・Alt＋矢印は割り当てない（ブラウザ・OSの操作を通すため）、Shift＋矢印は「10px動かす」で占めているため方向の限定など別の操作は割り当てられない）
+  * `A1-936` → OK（`KeyboardShortcuts.js:168-169`：ハサミのツール・点を足す専用のツール・点を足す・消すキー・分割・区間を消す・開くのキーは無い（点を足すのは頂点の選択でのダブルクリック、消すのは Delete・Backspace・メニューの「削除」、分割等はボタンだけ））
+  * `A3-3010` → OK（`KeyboardShortcuts.js:122` `NUDGE_STEPS`：「動く量（1px・Shiftで10px）の定義はここ1か所だけで、ほかに同じ値を書かない」。`:131` `NUDGE_DIRECTIONS`：「4方向の符号の定義はここ1か所だけで、ほかに同じ値を書かない」）
+  * `A3-3033` → OK（`KeyboardShortcuts.js:123` `NUDGE_STEPS`：「ここでのShiftは『10px動かす』の意味だけを持ち、移動方向の限定（Shift+ドラッグ）とは別」）
+  * `A3-3040` → OK（要件2。消した行の要旨「Shiftは『10px動かす』の意味だけを持つ」は `KeyboardShortcuts.js:123` に書かれている）
+  * `A3-4244` → OK（`KeyboardShortcuts.js:260-261`：keydown が届かない場合は、フォーカスが外れた中断として DragTracker の blur の中断で同じく引き始めの形に戻る）
+  * `A3-4061` → OK（要件2。消した行の要旨「OSが先に使う組み合わせは keydown が届かない場合がある」は `KeyboardShortcuts.js:260` に書かれている）
+  * `A3-4107` → OK（`KeyboardShortcuts.js:260`：Windows では Ctrl+Esc・Alt+Esc・Ctrl+Shift+Esc を OS が先に使い、ページに keydown が届かないことがある）
+  * `A3-6139` → OK（`KeyboardShortcuts.js:333` `#handleKeyDown` 手順2b：「直線・曲線のツールで線を引いている途中にメニューを開いてEscで閉じても、線は消えない」。cancel の操作が呼ばれないことも `:332-333` に書かれている）
+  * `A3-6168` → OK（`KeyboardShortcuts.js:334-335`：ボタンを押してもフォーカスが移らないブラウザでは、テキスト入力の欄にフォーカスを残したままメニューを開けることがあり、手順2が先に効いて Esc でメニューが閉じない（欄の外をクリックすれば閉じる））
+  * `55-009` → OK（`ListDragRules.js:80-82` `resolveDropPlace`：丸め・小数の scrollTop・1px 未満届かない・例 498.4px・20行・498＋221.6＝719.6＜720）。表示倍率 125% 等は `:24` `SCROLL_END_TOLERANCE` にある
+  * `55-010` → OK（`ListDragRules.js:83` `resolveDropPlace`：入れられない場所かどうか（自分の中など）はこの関数では見ない（`ItemPlaceRules.canMoveItems`。`ItemListRowDrag` が注入された `canDrop` で見る））
+  * `55-023` → OK（`ListDragRules.js:4` 先頭：「行の操作の判定（ドラッグを始めてよいか等）は操作モードを知る `ItemListRules` に置き、ここには操作モードを知らない計算だけを置く」）
+  * `A1-925` → 不足（`ListDragRules.js:84-85` `resolveDropPlace`：横の位置は深さを変えない、「ドラッグで重ねている間にフォルダが自動で開くこと」・キャンバスの上での重なり順のドラッグ・一覧から別のキャンバスへのドラッグは無い。書かれていない部分：要旨は「折りたたんだフォルダが自動で開くこと」だが、`:85` に「折りたたんだ」が無い）
+  * `A3-4653` → OK（`ListDragRules.js:24` `SCROLL_END_TOLERANCE`：`maxScrollTop` との差の余裕 1px、表示倍率が125%等で `scrollTop` が小数になっても届くように）
+  * `49-008` → OK（`ListSelectionRules.js:19-20` `resolveListClickSelection`：Ctrl で外したときも `anchorId` は `hitId`、外した行は選ばれていないので次の Shift では最初の選ばれている行が起点）
+  * `49-019` → OK（`ListSelectionRules.js:76` `resolveRowClickSelection`：上のフォルダも引くのは、選んでいるフォルダの中の図形を外すと外側のフォルダも選んでいる状態から外れるため（ほかの図形は選ばれたまま））
+  * `49-020` → OK（`ListSelectionRules.js:73` `resolveRowClickSelection`：Shift の範囲ではフォルダの行が全中身を選ぶため、範囲の外の中身も選ばれる）
+  * `73-010` → 不足（記録の書いた先は `MenuBarRules.js:4` の参照の1文のみ。理由の全文は `SidePanelLayoutRules.js:4`：「判定・計算を状態・DOMから切り離して `node --test` で確かめるため。`palette/` は何もimportしない。判定・計算は `core/` に置き、`main.js`・`wiring/` はそれを呼ぶ」。書かれていない部分：`palette/` が判定を持たない部品であること（「何もimportしない」だけ）、「ここ以外に置き場所が無い」という結論）
+  * `A1-1065` → OK（場所違い）（記録の書いた先 `MenuBarRules.js:3-4`・`MenuItemRules.js:3-4` は「`core/` に置く理由は `SidePanelLayoutRules` の先頭と同じ」という参照だけで、要旨「`palette/` は import を持たず、`main.js`・`wiring/` は判定を持たない」は無い。見つけた場所：`js/core/SidePanelLayoutRules.js:4`「`palette/` は何もimportしない。判定・計算は `core/` に置き、`main.js`・`wiring/` はそれを呼ぶ」）
+  * `A1-1067` → OK（`MenuItemRules.js:4`：「`KeyboardShortcuts` の対応表はimportしない（対応表と項目のキーの表記・呼ぶ注入の関数名は `MenuItemRules.test.js` が突き合わせる）」。`相違` の印あり：資料は `KeyboardShortcuts.menu.test.js` だが実在は `test/core/MenuItemRules.test.js` で、実コードの事実が書かれている）
+  * `74-013` → 不足（記録の書いた先は `MenuItemRules.js:4` の参照の1文と `isCanvasManageLocked`。理由の本体は `SidePanelLayoutRules.js:4`。書かれていない部分：`palette/` が判定・計算を持たないこと（「何もimportしない」のみ）。`main.js`・`wiring/` は「呼ぶ」側として書かれている）
+  * `A1-961` → OK（`MenuItemRules.js:99` `MENU_DEFINITIONS`：ステータスバー・オプションバー・左のツールバーのボタンの移動と、この定義にない項目の追加（キーの割り当ての追加・変更を含む）は無い）
+  * `A3-6097` → OK（要件2。消した行の要旨は `MenuItemRules.js:98` に書かれている：取り消し・やり直し・削除・結合と、新規・出力（JS）・開く・インポートは、ボタンを持たずメニューの項目だけで行う）
+  * `A3-6151` → 不足（`MenuItemRules.js:98` は「ボタンを持たずメニューの項目だけで行う」まで。書かれていない部分：「`index.html` にボタン、`main.js` にボタンの配線と同期関数、`CanvasPalette` にそのボタンの配線は無い」の括弧内。探した式：`ボタンを持たず|ボタンの配線|ボタンは無い` ほか。`index.html`・`main.js`・`CanvasPalette` のコメントにも無い）
+  * `A3-6176` → OK（`MenuItemRules.js:178-179` `resolveMenuItemStates`：常に押せる項目は「キーが常に受理するため」）
+  * `A3-6177` → OK（`MenuItemRules.js:178-179`：すべて選択・選択の反転が常に押せる項目に挙がり、「キーが常に受理するため」）
+  * `A3-6178` → OK（`MenuItemRules.js:179`：拡大・縮小が常に押せる、「倍率の上限・下限でも押せる」、理由は「キーが常に受理するため」）
+  * `A1-894` → OK（`MoveDirectionRules.js:21` `constrainMoveDirection`：呼ぶのは本体の移動量と、直線・曲線のツールで線を引いている途中の付いてくる線の先だけ。頂点のハンドルのドラッグには使わず、Shiftによる方向の限定は無い）
+  * `41-015` → 不足（`NudgeTargetRules.js:4`：「対象の決定は操作モードの知識を要し、`edit/` は操作モードを解釈しないため `edit/` には置かず、状態を持たない規則として `core/` に置く（`edit/` の呼び出し元は `getMode` の戻り値をそのまま渡すだけ）」。書かれていない部分：「`InputTracker` は矢印キーの経路に関わらない」（`InputTracker.js` に `Arrow|nudge|Nudge` は 0 件で、どこにも無い）。「`main.js` は判定を持たない」は `main.js:696-697` に場所違いである。記録の「書かなかった」の理由（使い手は `NudgeEditor` 等）は実在するが、その使い手の一覧もこのファイルの先頭に書かれていない）
+  * `A3-3026` → OK（`NudgeTargetRules.js:40-42` `buildNudgeGroupKey`：畳むかどうかは次の微調整の時点で対象（鍵）が違うかで決まる、選択の変更そのものは `HistoryManager` に届かない、間に別の編集操作が挟まらない限り別の対象を選んでから同じ対象を選び直して動かすと直前のまとまりへ畳まれる）
+  * `18-009` → OK（`PointHitRules.js:111` `classifyPointHit` の `isSelected` の `@param`：「変えられない図形も含めて答える。渡される `shapes` に変えられない図形は無いので、結果は変わらない」。`:110` で `getEditableShapes()` の戻り値と明記。`InputTracker.js` が `getEditableShapes` を使うことは確認した）
+  * `18-010` → OK（`PointHitRules.js:104-105`（表の移し先は先頭だが、記録のとおり `classifyPointHit` の JSDoc）：importは `VertexHandleRules` の `isVertexHandle` と `CompoundPathRules` の `mapCompoundsByShape`・`hitTestCompoundFill` のみ、両ファイルはこのファイルをimportしないので循環しない。実際のimport（`:6-7`）と一致）
+  * `18-020` → OK（`PointHitRules.js:96-98`・`:110`：`shapes` は `getEditableShapes()` の戻り値なので隠れた・ロックされた図形は素通り。複合パスの塗られた所は中の図形（ロックも含む）で決まり、囲む図形がロックされていても変わらない。その奥で点を囲む変えられる中の図形へ、無ければ複合パスの後ろの図形へ進む）
+  * `18-022` → 経緯（`PointHitRules.js:102-103` に「`node --test` で直接確かめるため」「`InputTracker.js` は `DragTracker`・DOMに依存し、ソースを書き換えないテストでは非公開メソッドを確かめられない」と事実は書かれているが、「入力状態・カーソル・ホバーは `InputTracker` に残り、この規則だけをここに分けている」は前の置き場の名前を出して比べる言い方（構造の経緯。確定）。今の形の言い方の案：「入力状態・カーソル・ホバーは `InputTracker` が持ち、この規則はここに置く」）
+  * `18-024` → OK（`PointHitRules.js:107-108` `classifyPointHit`：ハンドルの優先順位（図形配列の後ろ＝前面優先）は `CanvasManager` のハンドル描画順と一致させる、規則を変えるときはこのファイルだけを変え `InputTracker` の押下・クリックの分岐の表（`bodyId` が選択集合の内か外か）と食い違わせない）
+  * `18-027` → OK（`PointHitRules.js:25-26` `findHandleHit`：頂点のハンドル名だけに絞り込む `isVertexHandle` の判定は「当たるのは頂点だけ」を保証する規則の側の唯一の箇所。図形クラスの `hitTestHandle` の返す名前に頼らない（偽の図形を使うテストで固定））
+  * `A3-056` → OK（`PointHitRules.js:58` `findBodyHit`：塗られていない図形は `hitTestFill` が当たらないので、輪郭の当たりだけで選ばれる）
+  * `A3-2763` → OK（`PointHitRules.js:109` `classifyPointHit`：頂点の選択を足す・変えるときは、`includeHandles` と `findHandleHit` の絞り込み・`VertexHandleRules`・`CursorShapeRules` の3か所の整合を保つ）
 * **推測・所見**:
-  * （なければ「特になし」）
+  * `73-010`・`74-013` は、理由の本体が `SidePanelLayoutRules.js:4` の1か所で、書いた先の `MenuBarRules`・`MenuItemRules` の先頭は参照の1文だけ（`A1-1065` は書いた先が参照だけのため `OK（場所違い）`）。直すなら `SidePanelLayoutRules.js:4` に「`palette/` は判定・計算を持たない」を足すと3番号が揃う。
+  * `A3-6151` の括弧内の3か所（`index.html`・`main.js`・`CanvasPalette`）は、該当ファイルの側に書かれていない。直すなら `MenuItemRules.js:98` に足すか、「ボタンの入口が無い」旨を括弧つきで書く。
+  * `41-015` の「`InputTracker` は矢印キーの経路に関わらない」は、`InputTracker.js` の責務の側に書くか、`NudgeTargetRules.js:4` に1文足す案がある。
 * **判定ごとの件数**:
-  * （タスク実行時に記入）
+  * OK 40（`02-836`・`02-837`・`02-838`・`07-027`・`07-135`・`07-149`・`07-184`・`A1-839`・`A1-899`・`A1-936`・`A3-3010`・`A3-3033`・`A3-3040`・`A3-4244`・`A3-4061`・`A3-4107`・`A3-6139`・`A3-6168`・`55-009`・`55-010`・`55-023`・`A3-4653`・`49-008`・`49-019`・`49-020`・`A1-1067`・`A1-961`・`A3-6097`・`A3-6176`・`A3-6177`・`A3-6178`・`A1-894`・`A3-3026`・`18-009`・`18-010`・`18-020`・`18-024`・`18-027`・`A3-056`・`A3-2763`）／OK（場所違い）1（`A1-1065`）／OK（書かない理由が成り立つ）0／不足 5（`73-010`・`74-013`・`A3-6151`・`41-015`・`A1-925`）／欠落 0／経緯 1（`18-022`）／相違 0／記録なし 0。合計 47（一覧の47個と一致。要件1 44・要件2 3）
 
 ### タスク12: 要件1・2 照合（`js/core/` PressActionRules〜SoloVisibilityRules）
 * **調査内容**:
@@ -1738,6 +1788,8 @@ if __name__ == '__main__':
 * （タスク9）`A3-077`：`selectAll`（:799-804）の JSDoc にも、選択の反転（`js/core/InputTracker.js` の外にある）にも「複合パスを見ず図形ごとに判定する」旨が見つからない。選択の反転の書いた先は `js/core/` 以外にある可能性があり、`js/` 全体の `grep` では他の当たりは無かった。
 * （タスク10）`A1-1047` の「書かなかった（理由：…）」は理由が部分的にしか成り立たない（`wiring/`・`palette/`・`main.js` と名前の規則の二重化の部分が `ItemTreeRules.js:4` に無い）ため `不足` とした。判定の基準（「書かない理由」は理由の場所に要旨の事実が実際にあるときだけ）に従った厳しめの判定なので、直しの要否は固定タスクで決めてよい。
 * （タスク10）`47-042` は、記録の移し先の先頭ではなく `listItemStates` の JSDoc に書かれ、さらに要旨の一部（選択・`elements`・`bounds`）が抜けている。`VectorModel.js:283` に同じ事実の完全な文があることに注意。
+* （タスク11）`73-010`・`74-013` の判定は、「`palette/` が判定を持たない」を「何もimportしない」では足りないとみなした点が厳しめ。`A1-1065` は同じ事実を `SidePanelLayoutRules.js:4` で見つけて `OK（場所違い）` とした。
+* （タスク11）`18-010` は表の移し先が「先頭」、記録の書いた先は `classifyPointHit` の JSDoc（先頭の3行に収まらないため）。事実は書かれているので `OK` とした。
 
 ### 集計
 * （タスク36で記入。判定ごとの件数を、全体と表の行き先の種類ごとに表で。要件3・4で見つかった箇所の数も）
