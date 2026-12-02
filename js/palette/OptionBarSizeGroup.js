@@ -39,6 +39,10 @@ const AXIS_HEIGHT = 'height';
  * ■ 操作の通知
  *   - 幅・高さの欄の`change`で`onSizeChange(軸, 欄の文字列)`を呼ぶ。`input`は購読しない（確定は`change`のみ）。
  *   - 比率の鍵の`click`で`onAspectLockToggle()`を呼ぶ。
+ *
+ * ■ キー
+ *   - 比率の鍵・幅・高さの欄にキーは割り当てない（`core/KeyboardShortcuts`の`SHORTCUT_BINDINGS`に無い）。
+ *   - 鍵は`aria-pressed`を持つ`button`のため、フォーカス中の`Space`はパンにならず、ボタンの標準操作になる（`core/FocusKeyYieldRules`）。
  */
 export class OptionBarSizeGroup {
     /** @type {HTMLInputElement|null} */

@@ -31,7 +31,11 @@ const FLIP_VERTICAL = 'vertical';
  *
  * ■ 表示の規則
  *   - `disabled`・`aria-pressed`は`render`のたびに当てる。角度の欄の値は、フォーカスがある間は書き換えない。
- *   - 角度の欄の`change`のあとは、戻り値によらず最後に表示した内容（`#lastView.angle`）で書き戻す（受理しても欄は0に戻る）。
+ *   - 角度の欄の`change`のあとは、戻り値によらず最後に表示した内容（`#lastView.angle`）で書き戻す。受理すれば`model.onChange`の同期で最後の表示は0のままなので、
+ *     フォーカスが残っていても欄は0に戻る（受理しなくても0に戻る）。
+ *
+ * ■ キー
+ *   - 基準点・角度の欄にキーは割り当てない（`core/KeyboardShortcuts`の`SHORTCUT_BINDINGS`に無い）。
  *
  * ■ 操作の通知
  *   - 角度の欄の`change`で`onAngleChange(欄の文字列)`、基準点のボタンの`click`で`onReferencePointSelect(名前)`、反転のボタンの`click`で`onFlip(向き)`を呼ぶ。`input`は購読しない。

@@ -32,19 +32,30 @@
  * オプションバーの「角」のまとまり（区間の切り替えの2つのボタンと「角」のチェックボックス）のUI部品。importを持たず、判定・選択状態を持たず、VectorModel・図形・PathCornerEditor・角の規則を参照しない。
  * 持つ状態は最後に表示した内容（`#lastView`）だけ。
  *
+ * ■ 名前と中身
+ *   - 名前は`Corner`だが、中身は「角」のチェックボックスと区間の切り替えの2つのボタン。オプションバーはまとまり（`.toolbar-group`）ごとにUI部品を1つ持つため、
+ *     区間の切り替えのボタンも同じ角のまとまりに置き、本クラスが担う。まとまりの一部だけを別のUI部品にすると、ルート要素を2つの部品が分け合うことになり分け方が崩れる。
+ *
+ * ■ 操作の入口
+ *   - 区間の「直線に」「曲線に」と角の切り替えは、このまとまりの2つのボタンとチェックボックスだけが入口。`core/KeyboardShortcuts`の`SHORTCUT_BINDINGS`にキーの割り当ては無く、
+ *     `core/MenuItemRules`の`MENU_DEFINITIONS`にも項目は無い。
+ *
  * ■ まとまりの構成
  *   - ルート要素は自分の`<div id="option-corner-group" class="toolbar-group">`。要素はルート要素内の`querySelector('#id')`で解決する。
  *   - 要素は`#option-corner-toggle`（チェックボックス）・`#option-segment-to-line`（「直線に」）・`#option-segment-to-curve`（「曲線に」）。1つでも欠ければ配線しない。
+ *   - チェックボックスとラベルは常にDOMに置く（頂点の選択の間だけ現れる作りではない。押せないときは`disabled`）。
  *
  * ■ 区間の切り替えのボタン
  *   - `click`でコールバックを呼ぶだけ（押せない判定は持たない。`disabled`のボタンは`click`が来ない）。押せる・押せないは`renderSegmentSwitch`で当てる。
- *   - `blur`しない・`aria-pressed`を付けない（`core/FocusKeyYieldRules`が`Space`をパンに、`Ctrl`なしのショートカットを今どおりにするため。整列のボタンと同じ）。
+ *   - `blur`しない・`aria-pressed`を付けない（`core/FocusKeyYieldRules`が`Space`をパンに使わせ、`Ctrl`なしのショートカットを働かせるため。整列のボタンと同じ）。
+ *   - `blur`しないので、ボタンにフォーカスがある間に`Enter`を押すと、押せるときだけもう一度切り替わる（整列・分割のボタンと同じふるまい。チェックボックスは`Space`を譲るため`blur`が要る点が違う）。
  *
  * ■ `change`のあとの処理
  *   - ブラウザは`change`の前に`checked`を反転し`indeterminate`を外す。受理されれば`model.onChange`の経路で`render`が先に呼ばれて正しい内容になるが、
  *     受理されない（ドラッグ中・変わる点が無い）と`render`が来ず反転した見た目が残るため、コールバックの後に最後の表示内容を当て直す。
  *   - 続けて`blur()`する。フォーカスが残ると、`core/FocusKeyYieldRules`が`Space`をチェックボックスに譲り（パンできず、意図せず切り替わる）、
  *     `Ctrl`なしのショートカット（`V`・`A`・矢印の微調整等）を止めてしまうため。
+ *   - `Tab`でフォーカスして`Space`で切り替えた場合も、切り替え後にフォーカスが外れる。外れた後の`Tab`は左右のパネルを隠す/出す（`SHORTCUT_BINDINGS`の`toggleFloatWindows`）だけで、チェックボックスへは戻らない。
  */
 export class OptionBarCornerGroup {
     /** @type {HTMLInputElement|null} 解決済みのチェックボックス（配線済みのときのみ） */

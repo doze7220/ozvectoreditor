@@ -247,7 +247,7 @@
         *   直す経緯（要件3）：`js/wiring/DisplayWiring.js:91`・`:174`。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク7: オプションバーのまとまり（`OptionBarStyleGroup`・`OptionBarCornerGroup`・`OptionBarPositionGroup`・`OptionBarTransformGroup`・`OptionBarSizeGroup`・`OptionBarSplitGroup`・`OptionBarAlignGroup`）（28行。(3) の `A1-856`・`A1-868`・`A1-877`・`A1-878`・`A3-1209`・`A1-900` を含む）
+*   [x] タスク7: オプションバーのまとまり（`OptionBarStyleGroup`・`OptionBarCornerGroup`・`OptionBarPositionGroup`・`OptionBarTransformGroup`・`OptionBarSizeGroup`・`OptionBarSplitGroup`・`OptionBarAlignGroup`）（28行。(3) の `A1-856`・`A1-868`・`A1-877`・`A1-878`・`A3-1209`・`A1-900` を含む）
     *   **対象ファイル** :
         *   `./js/palette/OptionBarStyleGroup.js` :（更新・コメントのみ。先頭の責務定義、`OptionBarStyleGroup` のクラス・`render`・`#renderColor` の JSDoc）
         *   `./js/palette/OptionBarCornerGroup.js` :（更新・コメントのみ。先頭の責務定義、`OptionBarCornerGroup` のクラスの JSDoc）
@@ -516,7 +516,38 @@
 
 ### タスク7: オプションバーのまとまり
 *   **作業内容** :
-    *   (タスク実行時に記入)
+    *   `js/palette/OptionBar{Style,Corner,Position,Transform,Size,Split,Align}Group.js` のコメントだけを変えた（2章のコマンドで `.js` のコメント以外の差分なし・空行の `+`・`-` なし。`git diff --name-only` は上の7ファイルのみ。`node --test` は 4457 件すべて合格）。JSDoc の `@param`・`@returns` に欠けは無い（触れたのはクラス・`#renderColor` の説明の文だけ）。
+    *   確かめた事実：`SHORTCUT_BINDINGS` に区間の切り替え・角・整列・分布・分割・基準点・角度・幅・高さ・比率の鍵のキーは無い。`MENU_DEFINITIONS` に「直線に」「曲線に」「角」・整列・分布の項目は無く、「パス」に「結合」（`J`）・「分割」・「区間を消す」の項目がある。`index.html` の `#left-toolbar` は道具のボタンだけで微調整のボタンは無い。`js/` と `index.html` に「選択中：n個」「次に描く図形」の表示は無い。結合は開いたパスの両端を閉じる（`PathJoinRules.js` の責務定義）。`FocusKeyYieldRules` は `aria-pressed` の無いボタンを譲る対象にせず（`isSpaceYieldedElement`）、`KeyboardShortcuts` の手順4は `checkbox`・`color` の `input` だけを `Ctrl`なしのキーの停止対象にする。位置・大きさ・変形の数値の欄は `<input type="number">`（`isTextInputElement` が真）。位置の欄の `step="any"` は `index.html` で確認。
+    *   直す経緯（要件3）：経緯：`js/palette/OptionBarCornerGroup.js` クラスの JSDoc「`Ctrl`なしのショートカットを今どおりにするため」→「`Space`をパンに使わせ、`Ctrl`なしのショートカットを働かせるため」に直した。経緯：`js/palette/OptionBarSplitGroup.js` クラスの JSDoc の同じ語句 → 同じ言い方に直した。
+    *   書いた先（表の行ごと）：
+        *   `01-181` → `js/palette/OptionBarStyleGroup.js` `OptionBarStyleGroup`（■表示の規則「状態の持ち方は `aria-pressed` だけで `.active` は併用しない」。`index.html` の CSS が `.tool-btn[aria-pressed="true"]` で押し込みを決め、`js/palette/OptionBar*Group.js` に `classList` が無いことを確認）
+        *   `13-002` → `js/palette/OptionBarStyleGroup.js` `OptionBarStyleGroup`（クラスの JSDoc。3行に収まらないため。`A1-818` と同じ事実で、ここに1回だけ書いた）
+        *   `13-044` → `js/palette/OptionBarStyleGroup.js` `OptionBarStyleGroup`（■表示の規則。`model.onChange` で `render` が呼ばれる経路は `main.js` の `syncOptionBarStyleGroup` で確認）
+        *   `13-045` → `js/palette/OptionBarStyleGroup.js` `#renderColor`
+        *   `13-049` → `js/palette/OptionBarStyleGroup.js` `OptionBarStyleGroup`（クラスの JSDoc。`A1-820` と同じ事実で、ここに1回だけ書いた）
+        *   `A1-818` → 書かなかった（理由：`13-002` と同じ事実。`13-002` に書いた（`js/palette/OptionBarStyleGroup.js` `OptionBarStyleGroup`。表の移し先は先頭だが3行に収まらないためクラスの JSDoc））
+        *   `A1-820` → 書かなかった（理由：`13-049` と同じ事実。`13-049` に書いた（`js/palette/OptionBarStyleGroup.js` `OptionBarStyleGroup`））
+        *   `A3-1655` → 書かなかった（理由：`13-044` と同じ事実（打ち込み途中の値が消えない理由）。`13-044` に書いた（`js/palette/OptionBarStyleGroup.js` `OptionBarStyleGroup` ■表示の規則）。書き戻しの条件は既存の文にある）
+        *   `01-533` → `js/palette/OptionBarCornerGroup.js` `OptionBarCornerGroup`（■まとまりの構成。`index.html` で `#option-corner-toggle` が常に置かれ `disabled` から始まることを確認）
+        *   `13-116` → `js/palette/OptionBarCornerGroup.js` `OptionBarCornerGroup`（■名前と中身。理由は `A3-1682` と重なるので1回）
+        *   `13-121` → `js/palette/OptionBarCornerGroup.js` `OptionBarCornerGroup`（■区間の切り替えのボタン。比べる相手は整列・分割のボタンの今の形で書いた。資料の節の番号は書かない）
+        *   `A3-1682` → 書かなかった（理由：`13-116` と同じ事実（ルート要素を2つの部品が分け合うことになるため）。`13-116` に書いた（`js/palette/OptionBarCornerGroup.js` `OptionBarCornerGroup` ■名前と中身））
+        *   `A3-3539` → `js/palette/OptionBarCornerGroup.js` `OptionBarCornerGroup`（■`change`のあとの処理。`change` で `blur()` すること・`Tab` が `toggleFloatWindows` の割り当てであることを確認。「許容」とは書かず今の動きとして書いた）
+        *   `A3-3595` → 書かなかった（理由：`13-121` と同じ事実。`13-121` に書いた（`js/palette/OptionBarCornerGroup.js` `OptionBarCornerGroup` ■区間の切り替えのボタン））
+        *   `A1-856` → `js/palette/OptionBarCornerGroup.js` `OptionBarCornerGroup`（■操作の入口。区間の切り替えのキー・メニューの項目が無く、入口がこのまとまりのボタンだけであることだけ。切り替えのハイライト表示が無いことは書かず5章へ）（表の移し先：`js/edit/PathCornerEditor.js` `getSegmentSwitchAvailability`）
+        *   `A1-868` → 角の切り替えのキー・メニューの項目が無く、入口がチェックボックスだけであること：`js/palette/OptionBarCornerGroup.js` `OptionBarCornerGroup`（■操作の入口。`A1-856` と1つの文）；角の点を見分ける表示・方向線（ハンドル）が無いこと：書かなかった（理由：描画・入力側（`js/core/`）の事実で `OptionBarCornerGroup` は担わない。5章へ）（表の移し先：`js/edit/PathCornerEditor.js` `getView`）
+        *   `A1-877` → 書かなかった（理由：担うのは `js/core/`・`js/shapes/` 側（曲線の方向のハンドル・区間をクリックして選ぶ仕組み・引きながらの切り替えが無いことは描画・入力の事実）。5章へ）
+        *   `A3-3096` → `js/palette/OptionBarPositionGroup.js` `OptionBarPositionGroup`（■操作の通知。`step="any"` は `index.html` で確認。刻みは「ブラウザ既定（1）」の形）
+        *   `A3-3102` → `js/palette/OptionBarPositionGroup.js` `OptionBarPositionGroup`（■キーとの関係。`isTextInputElement` が `number` を含み `KeyboardShortcuts` の手順2が何もしないことで確認。「ブラウザの欄の文字の取り消し」になる点は資料の記述で、ブラウザの実測はしていない）
+        *   `A3-3121` → `js/palette/OptionBarPositionGroup.js` `OptionBarPositionGroup`（■保存。`js/palette/` に `localStorage` が無く、`#lastView` だけを持つことを確認）
+        *   `01-139` → 基準点・角度：`js/palette/OptionBarTransformGroup.js` `OptionBarTransformGroup`（■キー）；比率の鍵・幅・高さ：`js/palette/OptionBarSizeGroup.js` `OptionBarSizeGroup`（■キー）
+        *   `13-099` → `js/palette/OptionBarTransformGroup.js` `OptionBarTransformGroup`（■表示の規則）
+        *   `13-089` → `js/palette/OptionBarSizeGroup.js` `OptionBarSizeGroup`（■キー。規則の中身は写さず `core/FocusKeyYieldRules` を指す）
+        *   `13-132` → `js/palette/OptionBarSplitGroup.js` `OptionBarSplitGroup`（■まとまりの構成。理由は `OptionBarCornerGroup` の「名前と中身」を指す形にして重ねない）
+        *   `13-136` → `js/palette/OptionBarSplitGroup.js` `OptionBarSplitGroup`（■操作の入口。メニューの「分割」「区間を消す」の項目があることも `MENU_DEFINITIONS` で確認して書いた）
+        *   `A1-878` → `js/palette/OptionBarSplitGroup.js` `OptionBarSplitGroup`（■操作の入口。閉じるは結合（`J`・メニュー）、開くは「分割」「区間を消す」。資料の「🔗」のボタンは `index.html` に無いので書かず、メニューの項目と書いた）（表の移し先：`js/edit/PathSplitEditor.js` `PathSplitEditor`）
+        *   `A3-1209` → 書かなかった（理由：`A1-878` と同じ事実。`A1-878` に書いた（`js/palette/OptionBarSplitGroup.js` `OptionBarSplitGroup` ■操作の入口））
+        *   `A1-900` → `js/palette/OptionBarAlignGroup.js` `OptionBarAlignGroup`（■操作の入口。キー・メニューの項目・左のツールバーの微調整のボタンが無いことを確認）（表の移し先：`js/edit/ShapeAlignEditor.js` `ShapeAlignEditor`）
 
 ### タスク8: そのほかのUI部品（`CanvasPalette`・`SidePanelColumn`・`UnitSnapGroup`・`ViewToggleGroup`・`ToolPalette`・`DevPanel`）
 *   **作業内容** :
@@ -555,3 +586,5 @@
 * （タスク5）`A3-6153`・`A1-958` の「複合パスの項目に✓は付かない」は `MenuBar` に書かず、ここに挙げるだけにした（持ち主は `core/MenuItemRules` の `MENU_DEFINITIONS` の `checkable`。`checkable` は `outline`・`background`・`grid`・`hidePanels` だけ）。
 * （タスク5）`A1-956`：上端の2行のうちオプションバーの行側の事実（まとまりの出し分け・開閉の処理が無い）は `MenuBar` が担わないため、`MenuBar` の先頭には「中身の入れ替えは持たない」とだけ書いた。オプションバー側はタスク1で `index.html` に書いた分で足りる。目視確認の推奨：`MenuBar` の「メニューは左端に並び項目の数が少ない前提」（`MENU_DEFINITIONS` の今の形から書いた。ブラウザの実測はしていない）。
 * （タスク6）目視確認の推奨：`SidePanelWiring` の `Tab` と `relayout()` の説明（`visibility: hidden` で高さ・折りたたみが残る）。`72-033` の「起動の後に知らせが出ると一覧の部分が縮む」は資料の記述を `relayout()`（`canvasFileOperations.onChange`）の流れから書いた（実機では未確認）。`A2-637` の `checkFormat` が版2を受理する点は `ToolIconWiring` の外の事実のため書いていない。
+* （タスク7）`A1-856`・`A1-868`・`A1-877`：区間の切り替えのハイライト表示・角の点を見分ける表示・方向線（ハンドル）・曲線の方向のハンドル（引っ張る点・ドラッグでの操作）・区間をクリックして選ぶ仕組み・引きながらの直線と曲線の切り替えが無いことは、描画・入力の側（`js/core/` の `CanvasManager`・`InputTracker` など）と `js/edit/PathCornerEditor.js`・`js/shapes/PathSegmentKindRules.js` の事実で、`OptionBarCornerGroup` は担わないため書かなかった（コードでは確かめていない。後のサブフェイズで資料の「無い機能・やらないこと」の一覧へ回す）。`OptionBarCornerGroup` には入口（キー・メニューの項目が無く、まとまりのボタン・チェックボックスだけ）のみ書いた。
+* （タスク7）`A1-878`：資料は閉じるを「結合 J・🔗」とするが、`index.html` に 🔗 のボタンは無い（`MENU_DEFINITIONS` の「結合」の項目とキー `J`）。実コードの事実（メニューの項目）を書いた。目視確認の推奨：`OptionBarPositionGroup` の「ブラウザの欄の文字の取り消しになる」「矢印の刻みはブラウザ既定（1）」（資料の記述と `step="any"`・`isTextInputElement` から書いた。ブラウザの実測はしていない）。

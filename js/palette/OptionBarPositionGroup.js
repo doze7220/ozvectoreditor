@@ -35,6 +35,14 @@ const AXIS_Y = 'y';
  * ■ 操作の通知
  *   - X・Yの欄の`change`で`onPositionChange(軸, 欄の文字列)`を呼ぶ。
  *   - `input`は購読しない。1文字打つごとに図形が動いたり、取り消しの記録が増えたりしないようにするため（確定は`change`のみ）。
+ *   - 欄は`step="any"`（`index.html`）のため、欄の矢印の刻みはブラウザ既定（1）で、矢印を1回操作するごとに`change`で確定される。
+ *
+ * ■ キーとの関係
+ *   - 欄は`<input type="number">`で、`core/FocusKeyYieldRules`の`isTextInputElement`が真になる。`core/KeyboardShortcuts`はテキスト入力中のキーを処理しないため、
+ *     欄にフォーカスが残ったままの`Ctrl`+`Z`はアプリの取り消しではなく、ブラウザの欄の文字の取り消しになる。アプリの取り消しは、キャンバスのクリックなどで欄の外へフォーカスを出してから行う。
+ *
+ * ■ 保存
+ *   - 欄の値は保存しない（持つのは最後に表示した内容`#lastView`だけ）。
  */
 export class OptionBarPositionGroup {
     /** @type {HTMLInputElement|null} */

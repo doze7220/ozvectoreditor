@@ -50,6 +50,10 @@ const ALIGN_BUTTONS = Object.freeze([
  *   - オプションバーはまとまりごとにUI部品を1つ持つ。本クラスのルート要素は自分の`<div id="option-align-group" class="toolbar-group">`。
  *   - 要素はルート要素内の`querySelector('#id')`で解決する。既存のまとまり（スタイル・位置）・そのUI部品は変えない。隣に別のまとまりを足せる。
  *   - `disabled`のボタンは`click`が来ないため、押せない判定は`click`側では行わない。
+ *
+ * ■ 操作の入口
+ *   - 整列・分布の入口は、このまとまりの8つのボタンだけ。`core/KeyboardShortcuts`の`SHORTCUT_BINDINGS`にキーの割り当ては無く、`core/MenuItemRules`の`MENU_DEFINITIONS`にも項目は無い。
+ *   - 左のツールバー（`index.html`の`#left-toolbar`）などに、微調整のボタンは置かない。
  */
 export class OptionBarAlignGroup {
     /** @type {Array<{operation: string, button: HTMLButtonElement}>} 解決済みのボタン（配線済みのときのみ要素を持つ） */

@@ -25,10 +25,15 @@
  * ■ まとまりの構成
  *   - ルート要素は自分の`<div id="option-split-group" class="toolbar-group">`。要素はルート要素内の`querySelector('#id')`で解決する。
  *   - 要素は`#option-split-at-vertices`（「分割」）・`#option-delete-segments`（「区間を消す」）。1つでも欠ければ配線しない。
+ *   - まとまり1つにUI部品1つを置く分け方に従い、本クラスは角のまとまり（`OptionBarCornerGroup`）の責務に入れない別のUI部品（理由は`OptionBarCornerGroup`の「名前と中身」）。
+ *
+ * ■ 操作の入口
+ *   - 閉じたパスを開く専用のボタン・キーは無く、閉じる専用のボタン・キーも無い。閉じるのは結合（キー`J`・メニューの「結合」）、開くのは「分割」「区間を消す」が兼ねる。
+ *   - 「分割」「区間を消す」のボタンにキーは割り当てない（`core/KeyboardShortcuts`の`SHORTCUT_BINDINGS`に無い）。2つの操作は、このまとまりのボタンのほか、メニューの「パス」の「分割」「区間を消す」からも行う（`core/MenuItemRules`の`MENU_DEFINITIONS`）。
  *
  * ■ ボタン
  *   - `click`でコールバックを呼ぶだけ（押せない判定は持たない。`disabled`のボタンは`click`が来ない）。押せる・押せないは`render`で当てる。
- *   - `blur`しない・`aria-pressed`を付けない（`core/FocusKeyYieldRules`が`Space`をパンに、`Ctrl`なしのショートカットを今どおりにするため。「直線に」「曲線に」・整列のボタンと同じ）。
+ *   - `blur`しない・`aria-pressed`を付けない（`core/FocusKeyYieldRules`が`Space`をパンに使わせ、`Ctrl`なしのショートカットを働かせるため。「直線に」「曲線に」・整列のボタンと同じ）。
  */
 export class OptionBarSplitGroup {
     /** @type {HTMLButtonElement|null} 解決済みの「分割」ボタン（配線済みのときのみ） */

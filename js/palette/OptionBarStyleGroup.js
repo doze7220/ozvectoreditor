@@ -57,6 +57,8 @@ const STROKE_WIDTH_MIXED_PLACEHOLDER = '混在';
 /**
  * オプションバーの「スタイル」のまとまりのUI部品。importを持たず、VectorModel・図形データ・選択状態・ShapeStyleEditorを参照しない。
  * 受け取るのは`render(view)`の表示内容とコンストラクタのコールバックのみ。
+ * 色はブラウザ標準の`<input type="color">`で選び、独自のカラーピッカーは持たない。
+ * オプションバーに「選択中：n個」「次に描く図形」の表示は無い。
  *
  * ■ まとまりの構成
  *   - オプションバーはまとまりごとにUI部品を1つ持つ。本クラスのルート要素は自分の`<div id="option-style-group" class="toolbar-group">`。
@@ -65,8 +67,10 @@ const STROKE_WIDTH_MIXED_PLACEHOLDER = '混在';
  *
  * ■ 表示の規則
  *   - ON/OFFのボタンは`aria-pressed`で状態を表す（ON＝`"true"`・OFF＝`"false"`・そろっていない＝`"mixed"`）。見た目はCSSが`aria-pressed`の値で決める。
+ *     状態の持ち方は`aria-pressed`だけで、`.active`は併用しない。
  *   - 色の欄は値が今の値と違うときだけ`value`へ代入する。色の欄とそれを包む要素の`data-color-note`・`title`を`colorNote`から決める（覆いと斜線の見た目はCSSが`data-color-note`で決める）。
- *   - 太さの欄は、フォーカスがある間は値を書き換えない。受理されなかったとき・フォーカスが外れたときは最後に表示した内容で書き戻す。
+ *   - 太さの欄は、フォーカスがある間は値を書き換えない（`model.onChange`の経路で`render`が呼ばれても、打ち込み途中の値が消えないようにするため）。
+ *     受理されなかったとき・フォーカスが外れたときは最後に表示した内容で書き戻す。
  */
 export class OptionBarStyleGroup {
     /** @type {HTMLButtonElement|null} */
@@ -218,7 +222,7 @@ export class OptionBarStyleGroup {
     }
 
     /**
-     * 色の欄とそれを包む要素の`data-color-note`・`title`を反映する。値は今の値と違うときだけ代入する。
+     * 色の欄とそれを包む要素の`data-color-note`・`title`を反映する。値は今の値と違うときだけ代入する（ピッカーの操作中の再描画で同じ値を入れ直さないため）。
      * @param {HTMLInputElement} input 色の欄
      * @param {HTMLElement} frameElement 色の欄を包む要素（`data-color-note`を持つ）
      * @param {'stroke'|'fill'} target 色の項目
