@@ -463,7 +463,7 @@ if __name__ == '__main__':
   * **調査内容**:
     * 共通の手順に従い、一覧の47個をすべて判定する。
 
-* [ ] タスク12: 要件1・2 照合（`js/core/` PressActionRules〜SoloVisibilityRules）
+* [x] タスク12: 要件1・2 照合（`js/core/` PressActionRules〜SoloVisibilityRules）
   * **対象ファイル**:
     * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task12_ids.md` :（番号の一覧。69個：要件1 67・要件2 2）
     * `./js/core/PressActionRules.js`（2）・`./js/core/ReferencePointRules.js`（7）・`./js/core/RemovalRules.js`（2）・`./js/core/RotationRules.js`（9）・`./js/core/RulerRenderer.js`（9）・`./js/core/ScaleHandleRules.js`（16）・`./js/core/SelectionRules.js`（5）・`./js/core/ShapeFactory.js`（11）・`./js/core/SidePanelLayoutRules.js`（4）・`./js/core/SoloVisibilityRules.js`（4） :（監査。開くファイルの大きさの合計（`wc -c`）：98,638 バイト）
@@ -1473,13 +1473,85 @@ if __name__ == '__main__':
 
 ### タスク12: 要件1・2 照合（`js/core/` PressActionRules〜SoloVisibilityRules）
 * **調査内容**:
-  * （タスク実行時に記入）
+  * 番号の一覧 `task12_ids.md`（69番号。要件1が67・要件2が2）の全番号について、記録の書いた先のファイル（`js/core/PressActionRules.js`・`ReferencePointRules.js`・`RemovalRules.js`・`RotationRules.js`・`RulerRenderer.js`・`ScaleHandleRules.js`・`SelectionRules.js`・`ShapeFactory.js`・`SidePanelLayoutRules.js`・`SoloVisibilityRules.js`）を開き、該当の関数・型・先頭のコメントを読んで判定した。
+  * 要旨の一部が別ファイルにある `A1-889`（「図形ごとの今の角度の保存」「基準点と鍵の保存」）は `grep -rn "今の角度" js index.html`（1件：`js/core/RotationRules.js:259`）、`grep -rn "角度.*\(保存\|覚え\|持たな\|含まれ\)\|\(保存\|覚え\).*角度" js index.html`（4件：`InputTracker.js:283`・`:461`・`RotationRules.js:2`・`Ellipse.js:701`。いずれも図形ごとの今の角度の保存が無い旨ではない）、`js/core/TransformInputSettings.js` のクラスの JSDoc（基準点と鍵は保存しない）で探した。
+  * 「書かなかった」の理由の確かめ：`A3-4161`・`A3-2140` は理由に挙がった場所（`ReferencePointRules.js` `REFERENCE_POINT_AXES`・`RulerRenderer.js` `#drawTicks`）を開いて同じ事実を確認。`A3-3645` は `ScaleHandleRules.js` `computeBoundsScale` の JSDoc の手順1〜8と、`PROJECT_ARCHITECTURE.md` に `computeBoundsScale`・手順が無いこと（`grep -n "computeBoundsScale\|Phase 10\|基準点" PROJECT_ARCHITECTURE.md` が0件）を確認。`A3-3687` は `ScaleHandleRules.js:128`・`RotationRules.js:186` を開いて確認（行番号は現在も合っている）。
+  * 相違の印の行：`A1-1017`・`43-046`。`ReferencePointRules.js` 先頭が操作モード・図形種別を知らないこと、`RotationRules.js` `hitTestRotationZone` の角名の説明が、`collectFrameCorners`（`ScaleHandleRules.js`）の並び `nw`・`ne`・`se`・`sw` と「同じ距離は並びの先」から導かれる実コードの事実（幅0の外枠：上端 `nw`・下端 `se`、高さ0の外枠：左端 `nw`・右端 `ne`）と合うことを確認。
+  * ヘッダの import の主張も途中で確認：`RemovalRules.js`（ItemTreeRules・GroupTreeRules・ItemStateRules）、`RotationRules.js`（ScaleHandleRules・ReferencePointRules・shapes/ShapeGeometry）、`SoloVisibilityRules.js`（GroupTreeRules・ItemPlaceRules・ItemStateRules）、`ShapeFactory.js`（shapes/ のみ）はすべて実コードと合う。`SelectionRules` の使い手（`27-021`）は `grep -rn "[/']SelectionRules.js'" js` で `InputTracker.js:15`・`ListSelectionRules.js:5`・`main.js:14` の3つ。
 * **事実（実コードの記述）**:
-  * （判定：番号ごとに1行）
+  * `34-049` → OK（`PressActionRules.js` `resolvePressAction` の JSDoc :19「分岐の表を状態のない規則に置くのは、`node --test`で確かめるため（`InputTracker`は`DragTracker`・DOMに依存し、…非公開メソッドを確かめられない）」）
+  * `34-051` → OK（同 :20「押下時の分岐の表を変えるときは、本ファイルの`resolvePressAction`・`resolveVertexPressAction`だけを変える」）
+  * `44-008` → OK（`ReferencePointRules.js` `REFERENCE_POINT_AXES` :29「名前の文字を`includes`で読まず…（`'center'`が`'e'`・`'n'`を含むため）」）
+  * `44-018` → OK（同 先頭 :3「図形・図形種別・VectorModel・操作モード・外枠の求め方…を知らない。外枠`bounds`は引数で、線を含まない外枠は呼び出し側が渡す」）
+  * `44-025` → OK（同 先頭 :4「`RotationRules`（`InputTracker`の回転のドラッグの中心）と`edit/`の位置・変形の入力の部品の両方が使うため」）
+  * `44-029` → OK（同 先頭 :4「`REFERENCE_POINT`・`REFERENCE_POINT_AXES`・`index.html`のボタンの`data-reference-point`・`title`を同時に直す」）
+  * `A1-889` → 不足（`REFERENCE_POINT` :11「9か所だけ・印をキャンバスに出さない」は書かれ、基準点・鍵の保存が無いことは `TransformInputSettings.js` のクラスの JSDoc :16-19、拡大縮小の動かない点に基準点を使わないことは `ScaleHandleRules.js` `computeBoundsScale` :268 にある。書かれていない部分：**図形ごとの今の角度の保存が無い旨**。`RotationRules.js:259` は「図形ごとの今の角度の表示は無い」だけで、保存には触れず、ほかのどこにも無い）
+  * `A1-1017` → OK（相違の印の行。`ReferencePointRules.js` 先頭 :3-4 が実コードの事実を書く：操作モード・図形種別を知らず `bounds` と名前だけを受ける、使い手は `RotationRules` と `edit/` の入力の部品。5章の `02a:1080` の記載と合う）
+  * `A3-4161` → OK（書かない理由が成り立つ）（`ReferencePointRules.js` `REFERENCE_POINT_AXES` :29 に同じ文がある）
+  * `64-011` → OK（`RemovalRules.js` 先頭 :3「状態を持たず、DOMにも触れない。…DOM・VectorModel・図形クラス・図形種別・選択・折りたたみ・描き込む先・操作モード・履歴・作業データ形式を知らない」）
+  * `64-018` → OK（同 先頭 :4「削除・切り取り・Alt+ドラッグの複製が同じ「何が消えるか」の規則を使うため（GroupEditor と ClipboardController が別々に求めない）。GroupTreeRules は表示・ロックの値を知らないため、ItemStateRules を使う計算は別のファイルに置く」）
+  * `43-009` → OK（`RotationRules.js` `hitTestRotationZone` :125「選択モード以外では`collectScaleFrame`が`null`を返すので当たらない（この関数は操作モードを知らない）」）
+  * `43-030` → OK（同 先頭 :3「DOM・図形・VectorModel・操作モード・修飾キーの読み取り・座標のスナップ・外枠の求め方・履歴を知らない」）
+  * `43-037` → OK（同 先頭 :4「`core/`の状態を持たない規則に置く理由：判定・計算を`node --test`で確かめるため（`InputTracker`は`DragTracker`・DOMに依存し、`CanvasManager`は位置を引数で受けるだけ、`main.js`は判定・計算を持たない）」）
+  * `43-046` → OK（相違の印の行。`hitTestRotationZone` :126 が実コードの事実（幅0＝上端`nw`・下端`se`、高さ0＝左端`nw`・右端`ne`）を書く。`collectFrameCorners` の並び `nw`・`ne`・`se`・`sw` と合う）
+  * `A1-885` → OK（`resolveDisplayedScaleFrame` :259「回した後も外枠を傾いたまま残さない（離して…縦横の外枠に戻る）。回した角度・図形ごとの今の角度の表示は無い。回転用の専用のハンドルは無い（回転の範囲は外枠の角の外側。`hitTestRotationZone`）」）
+  * `A1-887` → OK（`computeRotationAngle` :186「回転に無いもの：変形の状態に入る操作、端点への吸い付き・スマートガイド（`Shift`の15°刻みだけ）、`Shift`以外の刻み、傾き（シアー）・遠近、線の太さを…、頂点の選択で選んだ頂点だけを回すこと、…円・弧に点を出すこと、弧の角度…の編集」）
+  * `A1-1012` → OK（`RotationRules.js` 先頭 :4「`ScaleHandleRules`と別のファイルにする理由：その責務は拡大縮小の規則で、回転の角度・カーソルの絵・回した外枠は別の責務のため」）
+  * `A3-4050` → OK（`toRotationTransform` :213「90°の倍数にちょうどの`cos`・`sin`を使っても、ずれは`1e-9`ラジアン以内で見た目に影響しない」）
+  * `A3-4104` → OK（`hitTestRotationZone` :126。`43-046` と同じ文）
+  * `23-008` → OK（`RulerRenderer.resize` :87「要素が表示されて大きさを持ってから呼ぶ（大きさが0だと内部バッファは1pxになる）」）
+  * `23-009` → OK（`RulerRenderer.render` の `params.view` :104「必須。…`CanvasManager`の`DEFAULT_VIEW`と同じ値の定数を2ファイルに持たないため、このクラスは`DEFAULT_VIEW`を持たない」）
+  * `23-016` → OK（`#drawTicks` :141「ビューに回転を足す場合は、`CanvasManager`の可視範囲（`#getVisibleWorldBounds`）と同じくこの写し方を見直す」）
+  * `23-020` → OK（`#drawTicks` :142「位置は画素に丸めず（CSSピクセル単位のまま）描くので、グリッドの線と同じ位置に出る」）
+  * `A1-838` → OK（`RulerRenderer` クラスの JSDoc :49「表示・非表示の切り替え・ガイド・定規からのドラッグ・原点の変更・単位の切り替えは持たない」）
+  * `A3-2131` → OK（同 :49「定規は常に表示し」）
+  * `A3-2140` → OK（書かない理由が成り立つ）（`#drawTicks` :139-141「ビュー変換値の行列とその逆行列で写す（変換式を手で書かない）。定規の位置はキャンバスのスクリーン座標の同じ軸の値…回転を足す場合は…`CanvasManager`の可視範囲と同じく見直す」に全部ある）
+  * `A3-2142` → OK（クラスの JSDoc :50「定規の上の`Ctrl`+ホイールのブラウザの拡大縮小は抑止しない」）
+  * `A3-2199` → OK（クラスの JSDoc :49）
+  * `A3-3645` → OK（書かない理由が成り立つ）（`ScaleHandleRules.js` `computeBoundsScale` の JSDoc :258-268 に手順1〜8がある。`PROJECT_ARCHITECTURE.md` に倍率の手順は無い）
+  * `A3-3687` → OK（書かない理由が成り立つ）（`ScaleHandleRules.js:128`（`collectScaleFrame` の JSDoc）に「変形の状態に入る操作・傾き（シアー）・遠近・線の太さを拡大縮小に合わせること・頂点の選択で選んだ頂点だけの拡大縮小・外枠のハンドルの端点への吸い付きは無い。回転用のハンドルも無い」、`RotationRules.js:186` に回転側の同じ列挙がある。ほかの場所の `PROJECT_ARCHITECTURE.md:375`「Phase 10-01」は現在の資料に該当語が無い）
+  * `42-018` → OK（`collectScaleFrame` :125「規則は外枠を求めない。…引数で受ける（`core/`は`io/`・`edit/`をimportできないため）」）
+  * `42-023` → OK（`computeBoundsScale` 手順5 :263「動かした量を刻みの倍数にするのではなく、引いている辺・角そのものを刻みの目に乗せる」）
+  * `42-025` → OK（`snapAxisScale` の `previousScale` の `@param` :248「丸めた結果がちょうど0なら、倍率0＝図形がつぶれる形にしないため、この値のまま。符号も直前の倍率の符号」）
+  * `42-037` → OK（`ScaleHandleRules.js` 先頭 :3「DOM・図形・VectorModel・修飾キーの読み取り・スナップの設定・外枠の求め方・履歴を持たない」）
+  * `42-048` → OK（同 先頭 :4）
+  * `42-050` → OK（`collectScaleFrame` :127「外枠のハンドルは図形ごとのハンドル（`hitTestHandle`）を使わず、この関数で作る」）
+  * `42-053` → OK（同 :127「`CursorShapeRules`の(3b)・`InputTracker`の`#findScaleHandle`との整合を保つ」）
+  * `A1-882` → OK（同 :128）
+  * `A1-1241` → OK（`toScaleTransform` :322「同じtypedefを写さないのは、変換の形の定義が2か所になるため。`RotationRules`の`toRotationTransform`も同じ型参照を使う」）
+  * `A2-1061` → OK（`collectScaleFrame` :125-126「`bounds`は…`main.js`と`InputTracker`は`ShapeExtentReader.getSelectedGeometryBounds()`の結果から引数で受ける」「呼び出しのたびに選択中の図形から求める。保存しない・履歴に入れない・作業データに入れない・`VectorModel`に持たせない」）
+  * `A3-2536` → OK（`computeBoundsScale` 手順5 :263「外枠の辺が半端な位置にある図形でも、引くとすぐ目にそろう」）
+  * `A3-4045` → OK（同 :268「拡大縮小は基準点（`ReferencePointRules`）を使わない。動かない点は手順2のとおり、反対側の辺か外枠の中心」）
+  * `A3-4135` → OK（消した行の要旨「外枠のハンドルの拡大縮小は基準点を使わない」が `computeBoundsScale` :268 にある）
+  * `A3-4198` → OK（同上）
+  * `27-021` → 不足（`SelectionRules.js` 先頭 :4「`InputTracker`（クリック・範囲選択）・`main.js`（選択の反転）・`ListSelectionRules`（一覧のクリック）の複数から使うため独立させ、規則を`node --test`で確かめる」。3つの import は実コードと合う。書かれていない部分：**表の括弧の対比（`PointHitRules` は `InputTracker` だけ、`ToolRules` は `main.js` だけが使う）**。`SelectionRules.js:3-4` に `PointHitRules`・`ToolRules` の語は0件）
+  * `A1-827` → OK（`resolveMarqueeSelection` :60「範囲選択は輪郭だけで当たりを取る。塗った内側による範囲選択は無く」）
+  * `A1-842` → OK（`resolveClickSelection` :18「`Shift`+クリックでの選択の追加は無い（この関数は`Shift`を受けない）」）
+  * `A1-898` → OK（`resolveVertexMarqueeSelection` :140「範囲選択で図形そのものを選ぶことは無く、頂点が出ていない図形の頂点を選ぶことも無い」）
+  * `A3-5034` → OK（`resolveUserClickSelection` :43「キャンバスのクリックではフォルダごと選ぶことはせず、図形だけを選ぶ（フォルダは一覧側で選ぶ）」）
+  * `10-018` → OK（`ShapeFactory.js` `SHAPE_REGISTRY` :52-53。`js/` 内の `ShapeFactory.create` の呼び出し元が `VectorModel.startDraft` だけであることも `grep -rn "ShapeFactory.create" js` 前提の記述で、`VectorModel` 側のみの呼び出しと合う）
+  * `10-021` → OK（`SHAPE_REGISTRY` :55「並びを変えるときは、`index.html`の左のツールバーのボタン順と各ボタンの`title`（ショートカット併記）も手動で揃える」）
+  * `10-024` → OK（`ShapeFactory.js` 先頭の `/* */` :6-8「逆向きのimportは循環importとなり、`KeyboardShortcuts`のモジュール最上位での`SHAPE_TYPES`参照が未初期化で失敗し得る」）
+  * `10-026` → OK（同 :11-25「図形種別の追加手順」1〜3：20メソッドの契約・`SHAPE_REGISTRY`（`label`も決める）・`index.html` の `id="tool-<type>"`のボタン・忘れた場合の警告・`TOOL_IDS` は導出で `ToolRules` 不変・`create: null` は不要）
+  * `12-655` → OK（同 :19「契約を満たせば、`VectorModel`・`CanvasManager`・`InputTracker`・`io/`を変えずに、作成・選択・範囲選択・再編集・作業データの変換と復元に組み込める」。対応表への登録・ボタンは手順2・3、`create: null` は :23）
+  * `12-656` → OK（同 :20-21）
+  * `12-657` → OK（同 :13-17）
+  * `12-658` → OK（同 :26-27）
+  * `12-660` → OK（同 :18）
+  * `12-667` → OK（同 :16）
+  * `12-699` → OK（同 :9「本ファイルは`try/catch`を持たない（…捕捉は`DocumentSerializer`）」。実コードに `try/catch` が無いことも確認）
+  * `71-015` → OK（`SidePanelLayoutRules.js` `resolveSplitterDrag` :150「移動量の計算では、y座標は負もありうるため`toLength`（負を0にする）を使わない」）
+  * `71-020` → OK（同 先頭 :3「`core/`に置く理由：判定・計算を状態・DOMから切り離して`node --test`で確かめるため。`palette/`は何もimportしない。判定・計算は`core/`に置き、`main.js`・`wiring/`はそれを呼ぶ」）
+  * `A1-1063` → OK（同 先頭 :3）
+  * `A3-6049` → OK（`resolvePanelMinHeight` :56-58「高さは実測で決まる。目安は、キャンバスの一覧が約74px（見出し24px＋上下の余白16px＋行1つ34pxの見積もり。知らせの欄は非表示のとき高さに入らない）、図形の一覧が見出し＋下端のボタンの帯＋行1つで約93px」）
+  * `65-016` → OK（`SoloVisibilityRules.js` 先頭 :3-4「VectorModel・図形クラス・図形種別・選択・折りたたみ・描き込む先・操作モード・履歴を知らない（記憶の持ち主は edit/ItemStateEditor）」。状態を持たない旨は :3。DOM は :3「DOMにも触れない」）
+  * `65-019` → OK（`resolveSoloToggle` :92-93「見分けと戻し方は…複雑な規則で、手順（ItemStateEditor）・配線（ItemListWiring）に置けず、node --test で確かめるため、状態を持たない関数としてここに置く」）
+  * `65-021` → OK（同 :94-100。何も変わらない条件と例1・例2）
+  * `65-026` → OK（同 :101-102「兄弟の無い行をはじめからその行だけの表示のまま、覚えている表示無しで押したときも全部の行が表示になり、取り消し1回で戻る」）
 * **推測・所見**:
-  * （なければ「特になし」）
+  * `A1-889` は、要旨が複数のファイルにまたがる項目（拡大縮小の動かない点・基準点と鍵の保存・図形ごとの角度）の寄せ集めで、記録は2ファイルに分けて書いたと説明しているが、「図形ごとの今の角度の保存が無い」だけがどこにも書かれていない。直すなら `RotationRules.js` `resolveDisplayedScaleFrame` の「図形ごとの今の角度の表示は無い」を「…の表示・保存は無い」とするのが最小。
 * **判定ごとの件数**:
-  * （タスク実行時に記入）
+  * OK 63（うち `A3-4135`・`A3-4198` は要件2）、OK（書かない理由が成り立つ）4（`A3-4161`・`A3-2140`・`A3-3645`・`A3-3687`）、不足 2（`A1-889`・`27-021`）、OK（場所違い）0、欠落 0、経緯 0、相違 0、記録なし 0。合計 69（一覧の番号の数と一致）。
 
 ### タスク13: 要件1・2 照合（`js/core/` SpriteFitRules〜WindowManager。VectorModel を除く）
 * **調査内容**:
@@ -1790,6 +1862,7 @@ if __name__ == '__main__':
 * （タスク10）`47-042` は、記録の移し先の先頭ではなく `listItemStates` の JSDoc に書かれ、さらに要旨の一部（選択・`elements`・`bounds`）が抜けている。`VectorModel.js:283` に同じ事実の完全な文があることに注意。
 * （タスク11）`73-010`・`74-013` の判定は、「`palette/` が判定を持たない」を「何もimportしない」では足りないとみなした点が厳しめ。`A1-1065` は同じ事実を `SidePanelLayoutRules.js:4` で見つけて `OK（場所違い）` とした。
 * （タスク11）`18-010` は表の移し先が「先頭」、記録の書いた先は `classifyPointHit` の JSDoc（先頭の3行に収まらないため）。事実は書かれているので `OK` とした。
+* （タスク12）`A1-889` は上のとおり `不足`（図形ごとの今の角度の保存が無い旨）。`27-021` も `不足`（表の括弧の対比「`PointHitRules` は `InputTracker` だけ、`ToolRules` は `main.js` だけが使う」が `SelectionRules.js` に無い）。
 
 ### 集計
 * （タスク36で記入。判定ごとの件数を、全体と表の行き先の種類ごとに表で。要件3・4で見つかった箇所の数も）
