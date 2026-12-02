@@ -46,6 +46,7 @@ export class ShapeExtentReader {
     /**
      * 選択中で変えられる図形の線を含まない外枠を求める（描画順のまま。線も塗りも無い図形は含む。隠れている・ロックされている図形は含まない。線の太さの半分を広げない形の範囲の和）。
      * 外枠のハンドルの位置・位置の欄・幅と高さの欄の元（呼び出し元は`main.js`の`renderCurrentState`・`InputTracker`の注入`getSelectionFrameBounds`・`PositionInputEditor`・`TransformInputEditor`）。
+     * 回した結果は図形の座標に入っているため、回した後も外枠のハンドル・位置の欄・幅と高さの欄・整列・分布は、回した形を囲む縦横の外枠で働く。
      * ステータスバーの`W:`・`H:`・整列・分布・書き出しの`bounds`は線を含む外枠を使い、これらにそろえない。そのため`W:`・`H:`と外枠のハンドルの位置は、線を描く図形では線の太さの半分ずれる。
      * 回した図形でも、回した形を囲む縦横の外枠を返す（回した円・弧の範囲は`SpriteSerializer`が回した楕円の極値で求める）。
      * @returns {{minX: number, minY: number, maxX: number, maxY: number}|null} 線を含まない外枠。変えられる選択なしならnull

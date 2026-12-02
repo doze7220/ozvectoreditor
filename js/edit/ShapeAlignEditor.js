@@ -32,7 +32,7 @@ import { ShapeAlignOperation, computeAlignMoves, canApplyAlign } from './ShapeAl
  *   - InputTrackerには依存しない。DOMに触れない。
  *   - 図形種別の分岐・図形固有のプロパティ名・idの形式・操作モードの知識を持たない。
  *   - `try/catch`を持たない。再描画・UI同期を自分で呼ばない（`model.onChange`の経路のみ）。
- *   - ビュー変換（表示倍率・スクロール）・スナップの設定を読まない（値はワールド座標のpx）。
+ *   - ビュー変換（表示倍率・スクロール）・スナップの設定を読まない（値はワールド座標のpx）。整列・分布の結果で端点への吸い付きもしない。
  *
  * 前提（呼び出し側の責務）:
  *   - ドラッグ中でないこと（`main.js`の`performShapeAlign()`が判定する）。

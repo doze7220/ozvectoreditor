@@ -17,7 +17,8 @@ import { resolveSoloToggle } from '../core/SoloVisibilityRules.js';
  * 目・鍵の切り替えは1件の記録になり、取り消し・やり直しで元に戻る（`SnapshotAdapter.capture`の`document`が表示・ロックの値を含むため）。
  * 選択・描き込む先・折りたたみには触れない。
  * 目・鍵のドラッグでの連続の切り替え・目・鍵のキーボードショートカット・すべて表示／すべてロック解除のボタンの入口は持たない
- * （呼び出し元は下の`ItemListWiring`のアイコンのクリックだけ）。
+ * （呼び出し元は下の`ItemListWiring`のアイコンのクリックだけ）。複数の行をまとめて切り替える専用の入口は無く、
+ * 1回のクリックでほかの行の表示も変わるのは`toggleSolo`（Alt＋目）だけ。
  *
  * 使う側は`wiring/ItemListWiring`だけ。`#handleStateIconClick`が`resolveStateIconAction`の結果に従って`toggleVisible`・`toggleSolo`・`toggleLocked`を呼び、
  * `forgetSolo`は`canvasLibrary.onChange`で開いているキャンバスが変わったときに呼ぶ。`main.js`が生成して注入する。
@@ -82,6 +83,7 @@ export class ItemStateEditor {
 
     /**
      * その行だけの表示（Alt＋目）にする、またはその前の表示へ戻す（1件の編集操作）。
+     * 押した行のほか、ほかの行の表示も1回の操作で変わる（その行だけを表示する、または前の表示へ戻す）。
      * 変えるものが無いときは何もせず（記録先にも触れず、記憶も変えず）`false`。
      * @param {string} id - 押した行のid
      * @returns {boolean} 変更したか

@@ -284,7 +284,7 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
         *   `./js/io/CanvasStorage.js`・`./js/io/CodeExporter.js`・`./js/io/DrawElementReader.js`・`./js/io/SpriteSerializer.js` :（更新：コメントのみ）
     *   **作業内容** :
         *   共通の手順1〜6で F-088〜F-096 を直す。F-089・F-090 は `CodeExporter` の先頭（今2行）に3行以内で収まる分だけを書き、収まらない分は `toModuleText` などの主な関数の JSDoc に書く。F-090 の生成の経路の名前（`Path.fromJSON` など）は、案のとおりとせず、実際の呼び出しの列（`grep -rn "toModuleText\|SpriteSerializer.serialize" js`）で確かめた名前で書く。F-089 は F-015（資料74行）の書く先を兼ねる。F-095・F-096 は2章の方針に従う。F-088 は「検討する」を書き手が守る条件の文にする。
-*   [ ] タスク7: `js/edit/` のコメント（F-097〜F-106、10項目）
+*   [x] タスク7: `js/edit/` のコメント（F-097〜F-106、10項目）
     *   **対象ファイル** :
         *   `./js/edit/CanvasLibrary.js`・`./js/edit/CompoundPathEditor.js`・`./js/edit/ItemStateEditor.js`・`./js/edit/NudgeEditor.js`・`./js/edit/PathCornerEditor.js`・`./js/edit/ShapeAlignEditor.js`・`./js/edit/ShapeAlignRules.js`・`./js/edit/StylePanelRules.js`・`./js/edit/ShapeExtentReader.js`・`./js/edit/SnapshotAdapter.js` :（更新：コメントのみ。F-099 で書く先を `./js/edit/GroupEditor.js` に決めた場合はそれも含む）
     *   **作業内容** :
@@ -424,7 +424,17 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
 
 ### タスク7: `js/edit/` のコメント（F-097〜F-106）
 *   **作業内容** :
-    *   (未実施)
+    *   F-097 → `CanvasLibrary.js` `start` の JSDoc：一覧の作成は全記録の一度の読み出しに依存するため、記録の数・大きさが多いほど起動時間が長くなる旨を足した（要旨の前半は既にあったため後半だけ）
+    *   F-098 → `CompoundPathEditor.js` クラスの JSDoc：`main.js` が `ItemStateEditor` の次に生成して注入する旨を足した（`main.js:909`・`:911` で確認）
+    *   F-099 → `CompoundPathEditor.js` `toggle` の JSDoc：複合パスへの切り替えでも戻しでも、フォルダへの出し入れ（入れ子の変更）はせず中の図形のスタイルも書き換えない旨を足した（`toggle` は `setGroupCompound` だけを呼ぶことを確認。`GroupEditor` 側には足していない）
+    *   F-100 → `ItemStateEditor.js` クラスの JSDoc と `toggleSolo` の JSDoc：複数の行をまとめて切り替える専用の入口は無く、1回のクリックでほかの行の表示も変わるのは `toggleSolo`（Alt＋目）だけ、と足した
+    *   F-101 → `NudgeEditor.js` クラスの JSDoc：「発注者の決定。」を消した
+    *   F-102 → `PathCornerEditor.js` クラスの JSDoc：`VectorModel` に複数の図形を一度に置き換えるメソッドは無く `replaceShape` を図形ごとに呼ぶこと、`toggle` の経路は各通知の時点でモデルが正しい状態であることを足した（区間の切り替えの途中の通知の文は既にあった）
+    *   F-103 → `ShapeAlignEditor.js:35`・`ShapeAlignRules.js:158`：整列・分布の結果で端点への吸い付きもしない旨を足した
+    *   F-104 → `StylePanelRules.js` 先頭（3行のまま）：「（`PathJoinRules`と`PathJoiner`と同じ分け方）」を足した（`PathJoiner.js` が `edit/` にあることを確認）
+    *   F-105 → `ShapeExtentReader.js` `getSelectedGeometryBounds` の JSDoc：回した結果は図形の座標に入る（`InputTracker.js:462`）ため、外枠のハンドル・位置の欄・幅と高さの欄・整列・分布は回した形を囲む縦横の外枠で働く旨を足した。範囲選択・クリックの選択・頂点の選択は確かめられなかったので書かなかった
+    *   F-106 → 直さなかった（理由：案が実コードと合わない。`PathCornerEditor` の区間の切り替えは選んでいた点を付け替えて選んだままにし〈`PathCornerEditor.js:24-26`〉、頂点の選択が外れる `restore` とは扱いが違うため「同じ」と書けない）
+    *   要件3の確かめ：コメント以外の差分の出力は空（目視の行は無し）。先頭の責務定義を変えたファイルは `StylePanelRules.js` で、`/**` と `*/` の間は3行のまま。消した `@param` などのタグ行は無し。変えたファイルは `CanvasLibrary.js`・`CompoundPathEditor.js`・`ItemStateEditor.js`・`NudgeEditor.js`・`PathCornerEditor.js`・`ShapeAlignEditor.js`・`ShapeAlignRules.js`・`ShapeExtentReader.js`・`StylePanelRules.js`（`SnapshotAdapter.js` は変えていない）。`node --test`：tests 4457・pass 4457・fail 0。
 
 ### タスク8: `js/palette/`・`js/wiring/` のコメント（F-107〜F-120 と F-047）
 *   **作業内容** :
@@ -462,3 +472,4 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
 * **タスク2で気づいた点**：(1) F-044 は案が実コードと合わず直さなかった（目視推奨）。(2) F-043 の再評価後のカーソルは、ホバー位置によって'default'以外にもなり得るため「選択モードの通常の形」と書いた。(3) F-053 の `:4` は、先頭の3行目への追記で行数は変えていない。
 * **タスク3で気づいた点**：(1) F-056 の案の「`main.js` にボタンの配線と同期関数は無い」は確かめきれず書いていない（目視推奨）。(2) F-063 の括弧の対比は、`PointHitRules` の使い手が `InputTracker` だけではないので足していない。(3) `NudgeTargetRules.js` の `main.js`・`KeyboardShortcuts` の経路（矢印キー→`nudgeSelection`→`NudgeEditor`）は先頭には1文だけ書いた。(4) 編集したファイルは作業ツリーで CRLF を保った。
 * **タスク5で気づいた点**：(1) F-086 は案が実コードと合わず直さなかった（目視推奨）。(2) F-078 は ShapeFactory の注記に1行足した（5つの図形クラスには写していない）。(3) F-084 の JSDoc は `shapes/` から `VectorModel.deleteShapes` を名前で指すだけで import はしない。
+* **タスク7の目視推奨**：F-105 は範囲選択・クリックの選択・頂点の選択が回した形の外枠で働くかを確かめられず書かなかった。F-106 は案の「角・区間の切り替えと同じ」が実コードと合わず直さなかった（区間の切り替えは頂点の選択を付け替えて残す）。開発資料への影響は無い。

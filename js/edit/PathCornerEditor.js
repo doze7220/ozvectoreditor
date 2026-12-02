@@ -15,14 +15,14 @@ import { SegmentKindSwitch, resolveSegmentSwitchAvailability, planSegmentKindSwi
  * - 頂点の選択（`A`）で選んでいる点を対象に、角の表示内容（`getView`）と切り替え（`toggle`）、区間の切り替えの押せるかの照会（`getSegmentSwitchAvailability`）と切り替え（`switchSegmentsToLine`・`switchSegmentsToCurve`）を担う。
  * - 角・なめらかの判定、表示内容の決め方、切り替え後のパスの組み立ては`shapes/PathCornerRules`に任せる。
  * - 切り替える区間・押せるか・切り替えた新しい図形・元の点の番号から新しい点の番号への対応は`shapes/PathSegmentKindRules`に任せる。
- * - 切り替えは`beginEdit`と`commitEdit`で1回だけ挟み、取り消し1件にする（まとめの鍵なし）。変わる図形が`k`個なら`replaceShape`の通知が`k`回出る。
+ * - 切り替えは`beginEdit`と`commitEdit`で1回だけ挟み、取り消し1件にする（まとめの鍵なし）。変わる図形が`k`個なら`replaceShape`の通知が`k`回出る（`VectorModel`に複数の図形を一度に置き換えるメソッドは無く、`replaceShape`を図形ごとに呼ぶ）。
  * - 置き換えは`keepId: true`・`select: false`なので、図形の選択・重なり順・スタイル・頂点の位置は変わらない。
  *
  * 区間の切り替えの手順（`#switchSegments`）:
  *   1. 規則の計画が空なら、記録先・モデルに触れず`false`。
  *   2. 置き換える前に、選んでいる点の付け替え先を求める（`getVertexIndexForHandle`・`getVertexHandleNames`と計画の`vertexIndexMap`だけを使う。ハンドル名の形式・図形種別は解釈しない）。
  *   3. `beginEdit` → 図形ごとの`replaceShape` → `setSelectedVertices`（付け替えた頂点の選択） → `commitEdit`。
- *   通知は`replaceShape`が`k`回、続けて頂点の選択の内容が変わったときだけ`setSelectedVertices`が1回（途中の通知では頂点の選択に元の図形のハンドル名が残るが、同期の処理は合わない名前を飛ばし、最後の通知で正しく描き直される）。
+ *   通知は`replaceShape`が`k`回、続けて頂点の選択の内容が変わったときだけ`setSelectedVertices`が1回（途中の通知では頂点の選択に元の図形のハンドル名が残るが、同期の処理は合わない名前を飛ばし、最後の通知で正しく描き直される。角の切り替え`toggle`の経路は、各通知の時点でモデルが正しい状態になっている）。
  *   選んでいた点は選ばれたまま付け替わる（足した点は選ばれない。今の曲線を直線にしたときの制御点の選択は外れる）。
  *
  * 依存の制約:
