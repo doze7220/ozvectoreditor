@@ -90,7 +90,7 @@ function isFiniteBounds(bounds) {
 }
 
 /**
- * 外枠の4つの角の位置の唯一の求め方。並びは`nw (minX, minY)`・`ne (maxX, minY)`・`se (maxX, maxY)`・`sw (minX, maxY)`。
+ * 外枠の4つの角の位置の唯一の求め方（使う側は`collectScaleFrame`と`RotationRules`の関数で、角の式を写さずこの関数を呼ぶ）。並びは`nw (minX, minY)`・`ne (maxX, minY)`・`se (maxX, maxY)`・`sw (minX, maxY)`。
  * 幅・高さが0でも4つ返す。検証はしない。引数を書き換えず、毎回新しいオブジェクトを返す。
  * @param {{minX: number, minY: number, maxX: number, maxY: number}} bounds 外枠
  * @returns {ScaleHandle[]} 角のハンドル4つ（`nw`・`ne`・`se`・`sw`の順）
@@ -106,7 +106,7 @@ export function collectFrameCorners(bounds) {
 }
 
 /**
- * 外枠の中心の唯一の求め方（`(min + max) / 2`）。検証はしない。引数を書き換えず、毎回新しいオブジェクトを返す。
+ * 外枠の中心の唯一の求め方（`(min + max) / 2`。使う側は`collectScaleFrame`・`computeBoundsScale`・`ReferencePointRules`の`resolveReferencePointPosition`で、式を写さずこの関数を呼ぶ）。検証はしない。引数を書き換えず、毎回新しいオブジェクトを返す。
  * @param {{minX: number, minY: number, maxX: number, maxY: number}} bounds 外枠
  * @returns {{x: number, y: number}} 中心（ワールド）
  */

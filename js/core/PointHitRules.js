@@ -99,7 +99,7 @@ function findBodyHit(shapes, isSelected, x, y, tolerance, includeFill, compoundB
  * `includeHandles`が偽のときは`findHandleHit`を呼ばず`handle`を常にnullにする（`bodyId`・`includeFill`の意味は変わらない）。
  * 渡された図形だけを見る（変えられる図形かどうかの判定は持たない）。使う図形のメンバーは`id`・`hitTestHandle`・`getVertexHandleNames`・`hitTest`・`hitTestFill`のみ。
  * `shapes`は読むだけで書き換えず、`isSelected`は呼ぶだけ。例外を投げない（図形が契約を満たす前提）。
- * 規則を置く場所：入力状態・カーソル・ホバーは`InputTracker`に残り、この規則だけをここに分けている。`InputTracker.js`は`DragTracker`・DOMに依存し、
+ * 規則を置く場所：入力状態・カーソル・ホバーは`InputTracker`が持ち、この規則はここに置く。`InputTracker.js`は`DragTracker`・DOMに依存し、
  * ソースを書き換えないテストでは非公開メソッドを確かめられないので、規則を`node --test`で直接確かめるために置く。
  * importは`VertexHandleRules`の`isVertexHandle`と、`CompoundPathRules`の`mapCompoundsByShape`・`hitTestCompoundFill`のみ。
  * `VertexHandleRules`・`CompoundPathRules`はこのファイルをimportしないので循環しない。

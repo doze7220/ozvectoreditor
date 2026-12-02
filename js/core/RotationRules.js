@@ -210,6 +210,7 @@ export function computeRotationAngle(input) {
  * 点`(x, y)`→`(cos·x − sin·y + e, sin·x + cos·y + f)`、`e = center.x − (cos·center.x − sin·center.y)`、`f = center.y − (sin·center.x + cos·center.y)`。
  * `angle`が90°の倍数から`1e-9`ラジアン以内なら、ちょうどの`cos`・`sin`（0・±1）を使う（`Shift`の90°・180°で座標に誤差を入れないため）。`angle`が0なら恒等の変換。
  * `-0`は0にする。引数を書き換えず、新しいオブジェクトを返す。
+ * 回転の変換を組み立てる唯一の箇所（呼ぶ側は式を写さず、この関数を呼ぶ）。
  * 90°の倍数にちょうどの`cos`・`sin`を使っても、ずれは`1e-9`ラジアン以内で見た目に影響しない。
  * 戻り値の型の参照のしかた（実行時のimportは無い）は`ScaleHandleRules`の`toScaleTransform`と同じ。
  * @param {{x: number, y: number}} center 回転の中心（ワールド）
@@ -256,7 +257,7 @@ export function rotateScaleFrame(frame, transform) {
 
 /**
  * 表示する外枠を選ぶ。`rotationView`が`null`なら`frame`をそのまま返し、あれば引き始めの外枠を回した形を返す（回している間は図形から求め直さない）。
- * 回した後も外枠を傾いたまま残さない（離して`rotationView`が`null`に戻ると縦横の外枠に戻る）。回した角度・図形ごとの今の角度の表示は無い。回転用の専用のハンドルは無い（回転の範囲は外枠の角の外側。`hitTestRotationZone`）。
+ * 回した後も外枠を傾いたまま残さない（離して`rotationView`が`null`に戻ると縦横の外枠に戻る）。回した角度・図形ごとの今の角度の表示と保存は無い。回転用の専用のハンドルは無い（回転の範囲は外枠の角の外側。`hitTestRotationZone`）。
  * @param {import('./ScaleHandleRules.js').ScaleFrame|null} frame 今の図形から求めた外枠
  * @param {RotationDragView|null} rotationView 回している間の控え。回していなければ`null`
  * @returns {import('./ScaleHandleRules.js').ScaleFrame|RotatedScaleFrame|null} 表示する外枠

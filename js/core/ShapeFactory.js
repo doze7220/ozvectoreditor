@@ -74,6 +74,7 @@ const REGISTRY_BY_TYPE = new Map(SHAPE_REGISTRY.map((entry) => [entry.type, entr
 /**
  * 作成できる図形種別一覧（SHAPE_REGISTRYのうちcreateがnullでないエントリから導出。並び順も対応表と同一）。
  * createがnullの読み込み専用の種別（path）は含まない。
+ * ほかのモジュールは作成できる図形種別の一覧を自前で列挙せず、この値を使う。
  * 図形種別の受理判定・ツールパレットの配線（`ToolRules`の`TOOL_IDS`経由）・数字キーの割り当てはすべてこの値を用いる。
  * @type {ReadonlyArray<string>}
  */

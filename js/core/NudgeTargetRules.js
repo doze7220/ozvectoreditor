@@ -1,6 +1,6 @@
 /**
  * 責務: 矢印キーの微調整で動かす対象（図形の組／頂点の組）の決定と、続けた微調整をまとめるための鍵の組み立てを、状態を持たない関数として提供する。
- * importは`InputModes`の`OperationMode`のみ。DOM・VectorModel・図形・履歴を知らない。
+ * importは`InputModes`の`OperationMode`のみ。DOM・VectorModel・図形・履歴を知らない。矢印キーは`KeyboardShortcuts`が受け、`InputTracker`は矢印キーの経路に関わらない。
  * 対象の決定は操作モードの知識を要し、`edit/`は操作モードを解釈しないため`edit/`には置かず、状態を持たない規則として`core/`に置く（`edit/`の呼び出し元は`getMode`の戻り値をそのまま渡すだけ）。
  */
 import { OperationMode } from './InputModes.js';

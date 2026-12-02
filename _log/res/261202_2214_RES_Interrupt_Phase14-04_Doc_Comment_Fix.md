@@ -263,7 +263,7 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
         *   `./js/core/InputTracker.js`・`./js/core/VectorModel.js`（F-046 の `getEditableShapes` の JSDoc だけ）・`./js/core/InsertTargetRules.js`・`./js/core/ItemAttributeRules.js`・`./js/core/ItemStateRules.js`・`./js/core/ItemTreeRules.js`・`./js/core/ListDragRules.js` :（更新：コメントのみ）
     *   **作業内容** :
         *   共通の手順1〜6で F-043〜F-054（F-047 を除く）を直す。F-047 はタスク8で F-115 と一緒に扱うので、本タスクでは扱わず4章にも書かない。F-045・F-046 は2章の方針に従う（F-046 は `VectorModel.getEditableShapes` の JSDoc、F-045 は `selectAll` の JSDoc）。F-052 は `js/edit/ItemStateEditor.js:12` の「`edit/` 内の例外」が全体の趣旨を書いているかを読んで決める（足すときは先頭が3行を超えないよう、`listItemStates` などの JSDoc に書く）。F-053 は `main.js` に置かない理由が実コードで成り立つか（`main.js` が `ItemTreeRules` の判定を持たないか）を確かめてから書く。
-*   [ ] タスク3: `js/core/` のコメント（3）MenuBarRules〜UnitSnapRules（F-055〜F-068、14項目）
+*   [x] タスク3: `js/core/` のコメント（3）MenuBarRules〜UnitSnapRules（F-055〜F-068、14項目）
     *   **対象ファイル** :
         *   `./js/core/MenuBarRules.js`・`./js/core/MenuItemRules.js`・`./js/core/NudgeTargetRules.js`・`./js/core/PointHitRules.js`・`./js/core/RotationRules.js`・`./js/core/ScaleHandleRules.js`・`./js/core/SelectionRules.js`・`./js/core/ShapeFactory.js`・`./js/core/StatusReadoutRules.js`・`./js/core/UnitSnapRules.js`・`./js/core/UnitSnapSettings.js` :（更新：コメントのみ。F-055 で `./js/core/SidePanelLayoutRules.js` に足すと決めた場合はそれも含む）
     *   **作業内容** :
@@ -366,7 +366,21 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
 
 ### タスク3: `js/core/` のコメント（3）MenuBarRules〜UnitSnapRules（F-055〜F-068）
 *   **作業内容** :
-    *   (未実施)
+    *   F-055 → 直さなかった（理由：すでに書いてあった〈`SidePanelLayoutRules.js:4`「`palette/`は何もimportしない。判定・計算は`core/`に置き、`main.js`・`wiring/`はそれを呼ぶ」。`MenuBarRules.js:4`・`MenuItemRules.js:4` はそこを指しており、案の「`palette/` は判定を持たない部品」は同じ事実。同じ文を2ファイルに写さない〉）
+    *   F-056 → `MenuItemRules.js` `MENU_DEFINITIONS` の JSDoc：「ボタンを持たずメニューの項目だけで行う」の後に「（`index.html`にこれらのボタンは無く、`CanvasPalette`のパネルにもボタンの段は無い）」を足した（`index.html` の `<button` にこれらの項目のボタンが無いこと・`CanvasPalette.js:4` で確認）。案の「`main.js` にボタンの配線と同期関数は無い」は網羅して確かめられなかったので書かなかった
+    *   F-057 → `MenuItemRules.js` `resolveMenuItemStates` の JSDoc：押せる/押せない・✓の判定はこの関数の1か所だけで行い、`palette/MenuBar` は求めた値に従って描くだけ、と足した（呼び出しは `MenuBarWiring.js:165`・`:216`、`MenuBar.js:76` で確認）
+    *   F-058 → `NudgeTargetRules.js` 先頭（3行のまま。2行目に追記）：「矢印キーは`KeyboardShortcuts`が受け、`InputTracker`は矢印キーの経路に関わらない」を足した（`InputTracker.js` に `Arrow`・`nudge` の語が0件、`KeyboardShortcuts.js:100,237` の `nudgeSelection` で確認）
+    *   F-059 → `PointHitRules.js` `classifyPointHit` の JSDoc：「`InputTracker`に残り、この規則だけをここに分けている」を「`InputTracker`が持ち、この規則はここに置く」に直した（事実の文は変えない）
+    *   F-060 → `RotationRules.js` `toRotationTransform` の JSDoc：「回転の変換を組み立てる唯一の箇所（呼ぶ側は式を写さず、この関数を呼ぶ）」を足した（呼び出しは `InputTracker.js:1828`・`TransformInputRules.js:177`・`RotationRules.js:268`）
+    *   F-061 → `RotationRules.js` `resolveDisplayedScaleFrame` の JSDoc：「図形ごとの今の角度の表示は無い」を「…の表示と保存は無い」にした（`RotationRules.js` に図形ごとの角度を保存する処理が無いことを確認）
+    *   F-062 → `ScaleHandleRules.js` `collectFrameCorners`・`computeFrameCenter` の JSDoc：使う側（角は `collectScaleFrame`・`RotationRules` の関数、中心は `collectScaleFrame`・`computeBoundsScale`・`ReferencePointRules.resolveReferencePointPosition`）と、式を写さずこの関数を呼ぶ旨を足した（`grep -rn` で確認。案の3関数をそのまま両方に書かず、実際の使い手に合わせた）
+    *   F-063 → `SelectionRules.js` 先頭 `:4`（3行のまま）：「独立させ」を「独立したファイルに置き」に直した。括弧の対比は足していない（案が実コードと合わない：`PointHitRules` を import するのは `InputTracker`・`CursorShapeRules`・`PressActionRules`・`main.js` の4つで「`InputTracker`だけ」ではなく、`ToolRules` だけを対比に出すのは不自然）
+    *   F-064 → `ShapeFactory.js` `SHAPE_TYPES` の JSDoc：「ほかのモジュールは作成できる図形種別の一覧を自前で列挙せず、この値を使う」を足した（`grep` で `js/` に図形種別の一覧の直書きが無いことを確認。先頭 `:2` は変えていない）
+    *   F-065 → `StatusReadoutRules.js` 先頭（3行に増やした）：数字の形の正本は`formatReadoutNumber`の1か所で、ステータスバーの座標・大きさと位置・幅・高さの欄が同じ形になる旨を足した（`PositionInputRules.js:6`・`TransformInputRules.js:6` が import）
+    *   F-066 → `UnitSnapRules.js` 先頭 `:4`（3行のまま）：「単位の値（1・10）はここに書かず、`UnitSnapSettings`の`UNIT_SNAP_STEPS`が唯一の定義箇所」を足した（`UnitSnapSettings.js:17` で確認）
+    *   F-067 → 直さなかった（理由：案が実コードと合わない／場所違い。`UnitSnapRules` は修飾キー・吸い付きを知らない規則〈先頭 `:3`〉で、丸める箇所の一覧・`Ctrl` を見る時点・吸い付きとの優先は `InputTracker.js:207`・`:236`・`:254-255`・`:263` にある）
+    *   F-068 → `UnitSnapRules.js` `resolveUnitSnapStep` の JSDoc：「スナップのON/OFFを切り替える専用のキーは無い（切り替えは`UnitSnapGroup`のボタン）」を足した（`KeyboardShortcuts.js` に snap の語が無いこと、`DisplayWiring.js:86` の `toggleEnabled` で確認。`UnitSnapSettings.js` は変えていない）
+    *   要件3の確かめ：コメント以外の差分の出力は空（目視の行は無し）。先頭を変えたファイルは `NudgeTargetRules.js`・`SelectionRules.js`・`StatusReadoutRules.js`・`UnitSnapRules.js` で、いずれも `/**` と `*/` の間は3行以内。消した `@param` などのタグ行は無し。変えたファイルは `MenuItemRules.js`・`NudgeTargetRules.js`・`PointHitRules.js`・`RotationRules.js`・`ScaleHandleRules.js`・`SelectionRules.js`・`ShapeFactory.js`・`StatusReadoutRules.js`・`UnitSnapRules.js`（`MenuBarRules.js`・`UnitSnapSettings.js`・`SidePanelLayoutRules.js` は変えていない）。`node --test`：tests 4457・pass 4457・fail 0。
 
 ### タスク4: `js/core/` のコメント（4）VectorModel〜ViewTransform（F-069〜F-077）
 *   **作業内容** :
@@ -418,3 +432,4 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
 * **テストの名前の「今までのJS」「今までどおり」**：`test/` のテストの名前（`it`・`describe`・`test` の文字列）に多数残るが、REQ により直さない。タスク13の再検索では除いて数える。
 * **タスク1で気づいた点**：(1) F-041 の指示にある「`:15` の「`itemIdOf` を定義するのは `GroupTreeRules` だけ」」は、今の `GroupTreeRules.js` に該当の文が無い（`grep -n "定義するのは" js/core/GroupTreeRules.js` が0件）。残す対象が無いので何も触れていない。(2) F-031・F-033 は案の前提が実コードと合わない・すでに書いてあるため直さなかった（目視推奨）。(3) F-032 の「`PointHitRules`と同じ形」は「状態を持たない規則の関数」の意味で書いた。
 * **タスク2で気づいた点**：(1) F-044 は案が実コードと合わず直さなかった（目視推奨）。(2) F-043 の再評価後のカーソルは、ホバー位置によって'default'以外にもなり得るため「選択モードの通常の形」と書いた。(3) F-053 の `:4` は、先頭の3行目への追記で行数は変えていない。
+* **タスク3で気づいた点**：(1) F-056 の案の「`main.js` にボタンの配線と同期関数は無い」は確かめきれず書いていない（目視推奨）。(2) F-063 の括弧の対比は、`PointHitRules` の使い手が `InputTracker` だけではないので足していない。(3) `NudgeTargetRules.js` の `main.js`・`KeyboardShortcuts` の経路（矢印キー→`nudgeSelection`→`NudgeEditor`）は先頭には1文だけ書いた。(4) 編集したファイルは作業ツリーで CRLF を保った。
