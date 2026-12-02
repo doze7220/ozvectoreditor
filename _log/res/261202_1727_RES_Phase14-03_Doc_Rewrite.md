@@ -232,7 +232,7 @@
         *   タスク1〜14がすべて `[x]` であることを確かめてから、`git rm -r -q _doc/arch` を実行する（コミットはしない）。`git ls-files _doc/arch | wc -l` が 0、`ls _doc/arch` でディレクトリが無いことを確かめる。
         *   4章の欄には表の番号を書かない。
 
-*   [ ] タスク16: 手順の文書の5行から分冊への言及を消す
+*   [x] タスク16: 手順の文書の5行から分冊への言及を消す
     *   **対象ファイル** :
         *   `./PROJECT_CONSTITUTION.md` :（更新。25行のみ）
         *   `./.claude/agents/oz-auditor.md` :（更新。41行・43行のみ）
@@ -713,7 +713,13 @@
 
 ### タスク16: 手順の文書の5行から分冊への言及を消す
 *   **作業内容** :
-    *   (未実施)
+    *   次の5行から分冊（`_doc/arch/`）への言及だけを消した。`.claude/agents/oz-auditor.md` の2行（41行・43行）は、フックでサブエージェントの編集が拒否されたため発注者が直した（`git diff` で確認済み）。コミットはしていない。
+        *   `.claude/agents/oz-auditor.md` 41行：「`PROJECT_ARCHITECTURE.md` か `_doc/arch/` を変えているときは」→「`PROJECT_ARCHITECTURE.md` を変えているときは」
+        *   `.claude/agents/oz-auditor.md` 43行：「本体・分冊の別の箇所」→「本資料の別の箇所」
+        *   `PROJECT_CONSTITUTION.md` 25行：「（`PROJECT_ARCHITECTURE.md`・`_doc/arch/`）には」→「（`PROJECT_ARCHITECTURE.md`）には」
+        *   `_doc/PROJECT_PHASE_TRANSITION_CLEANUP.md` 62行：「（バイト数ではなく文字数。`_doc/arch/` の分冊を含めた合計）」→「（バイト数ではなく文字数）」
+        *   `_doc/PROJECT_README.md` 30行：「ソースの引き方。分冊は `_doc/arch/`）」→「ソースの引き方）」
+    *   確認：`git grep -n -E "_doc/arch|分冊" -- .claude PROJECT_CONSTITUTION.md CLAUDE.md "_doc/PROJECT_*.md" "_log/TEMPLATE_*.md"` を実行し、0件だった。
 
 ### タスク17: 突き合わせ（固定タスク）
 *   **作業内容** :
