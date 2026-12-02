@@ -440,7 +440,7 @@ if __name__ == '__main__':
   * **調査内容**:
     * 共通の手順に従い、一覧の27個をすべて判定する。`保留` の `A3-2691` を含む。
 
-* [ ] タスク9: 要件1・2 照合（`js/core/InputTracker.js`）
+* [x] タスク9: 要件1・2 照合（`js/core/InputTracker.js`）
   * **対象ファイル**:
     * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task9_ids.md` :（番号の一覧。62個：要件1 59・要件2 3）
     * `./js/core/InputTracker.js` :（監査。開くファイルの大きさ（`wc -c`）：166,024 バイト。番号の書いた先の関数・フィールド・typedef・クラスの名前を `grep -n` で引いて、その JSDoc の周りだけを開く）
@@ -1274,13 +1274,77 @@ if __name__ == '__main__':
 
 ### タスク9: 要件1・2 照合（`js/core/InputTracker.js`）
 * **調査内容**:
-  * （タスク実行時に記入）
+  * 番号の一覧 `task9_ids.md` の62個（要件1 59・要件2 3）をすべて判定した。`js/core/InputTracker.js`（166,024 バイト）は、`grep -n "^    (get |async )?#?[A-Za-z]+\(.*\) \{"` でメソッドの行を引いてから、冒頭〜2035行（クラスのJSDoc・フィールド・コンストラクタ・公開API・イベントハンドラ・左ドラッグ）を開いて確かめた。`js/core/PressActionRules.js` は `A1-843` の確認のため `grep -n "選択集合外|選択集合の外|押した時点|Alt|複合パス"`（3件）で当たりを付けた。
+  * 漏れの探し方（`A3-077` の全選択・選択の反転）：`grep -rn "図形ごとに判定|複合パスを見ず|複合パスは見ず|複合パスの当たり" js`（1件。`InputTracker.js:1917` の `#commitMarquee` のみ）、`grep -n "複合パス" js/core`（40件で打ち切り。当たり分類・範囲選択の判定に関わる文は `InputTracker.js:1917` のみ）、`grep -n "ensureSelectMode" InputTracker.js`（1件。`:848`）、`grep -n "'default'|ensureSelectMode" InputTracker.js`（`'default'` は0件）、`grep -n "フォルダ" InputTracker.js`（9件。Alt+ドラッグの文に「フォルダ」は無い）。
+  * `InputTracker` の単体テストが無いという `06-587` の文は、`Glob test/**/InputTracker*` が0件で、成り立つことを確かめた。
+  * 一覧に相違の印の行は無い（末尾の5章の抜き出しも無い）。
 * **事実（実コードの記述）**:
-  * （判定：番号ごとに1行）
+  * `06-092` → OK（`js/core/InputTracker.js` `deleteLastLinePointOrSelection` の JSDoc :917-918「メニューの「削除」（deleteSelectionOrVertices）・切り取り（deleteSelection）はどちらもIDLE状態でだけ受理するため、線を引いている途中の点は消さない」）
+  * `06-224` → OK（`#vertexDragOrigins` の JSDoc :437-438「ドラッグ中に図形が入れ替わる経路は無く、押下時に求めた頂点インデックスは追従でも有効」）
+  * `06-226` → OK（`#vertexDragOrigins` の JSDoc :440-441「状態の所有者を分けるときも遷移のたびに消す対応を崩さない」）
+  * `06-263` → OK（`#scaleDrag` の JSDoc :450）
+  * `06-312` → OK（`#rotateDrag` の JSDoc :459-460）
+  * `06-338` → OK（`getRotationDragView` の JSDoc :705「返す控えは保存・履歴・VectorModelに持たせず、InputTrackerのドラッグ中（#rotateDrag）だけが持つ」）
+  * `06-554` → OK（`InputAssist` の `getReferencePoint` の項目 :162-163「拡大縮小の経路は基準点を使わない（呼ばない）」）
+  * `06-643` → OK（`#unitSnapHandleOrigin` の JSDoc :428「DRAGGING_HANDLEと寿命が同じ作業用フィールドで、状態の所有者を分けるときも遷移のたびに消す対応を崩さない」）
+  * `06-644` → OK（`InputAssist` の `getUnitSnapStep` の項目 :157「コンストラクタからは呼ばない」）
+  * `06-649` → OK（コンストラクタの JSDoc 第6引数 `isFillHitExcluded` :476-477「切り替えた直後のホバーの強調・カーソルの形は、次にマウスを動かすまで前のまま」）
+  * `24-027` → OK（`hasCtrlModifier` の JSDoc :209「読むのはマウスのイベントのCtrlだけで、キーボードのCtrlはKeyboardShortcutsが別に読む」）
+  * `24-024` → OK（`InputTracker` クラスの JSDoc :249「キャンバスのmouseleaveは購読しないため、…ホバーの強調は解除しない（ホバーの強調がキャンバスの外で残る）」）
+  * `A2-1063` → OK（`#rotateDrag` の JSDoc :461「保存しない・履歴に入れない・作業データに入れない・VectorModelに持たせない」）
+  * `A2-1066` → OK（`#rotateDrag` の JSDoc :462「回した結果は図形の座標そのものに入り、回した角度は図形に残らない」）
+  * `A3-134` → 不足（`InputAssist` の `isPickingShape` の項目 :152-153「取り込んだ直後・待ち受けを始めた直後のカーソルの形は、次にマウスを動かすまで前のまま（待ち受けの開始・終了ではカーソルを再評価しない。選択モード以外から待ち受けを始めるときは、先に選択モードへ切り替える setMode がカーソルを再評価する）」。書かれていない部分：`'default'` へ変わる旨・`ensureSelectMode` の名前（項目 :150-153 には無く、`ensureSelectMode` は別のメソッド `finishLineDrawing` の JSDoc :848 にあるだけ）。6章へ）
+  * `A3-553` → OK（クラスの JSDoc の回転の段落 :287-288「離して取り消し1件（取り消し1回で回す前に戻り、選択は回す前のまま）…閾値以内で離したときは図形を変えず記録もしない」）
+  * `A3-1213` → OK（`hitTolerance` の JSDoc :575「線の結合の許容距離（…JOIN_TOLERANCE_SCREEN_PX）と同じ5pxだが、別の定義」）
+  * `A3-1518` → OK（`#drawEndSnap` の JSDoc :400-402「クリック位置で取り直さない。作成途中の終点は直前のmousemoveの位置で確定しており、取り直すと吸い付きなしの直線の終点が変わるため」）
+  * `A3-1551` → OK（`#drawEndSnap` の JSDoc :401-403 と `#dragSnap` の JSDoc :418-419「吸い付いた状態で止めてからCtrlを押して…結合・閉じる。マウスを動かせば外れる」）
+  * `A3-2202` → OK（書かない理由が成り立つ）（クラスの JSDoc :249「ホバーの強調は解除しない」に同じ事実がある）
+  * `A3-2214` → OK（`#duplicateOnMove` の JSDoc :386「この記憶と移動量の作業用フィールドは作業データ・履歴・ブラウザの保存先に入れない」）
+  * `A3-2238` → OK（クラスの JSDoc :250-251「Shiftが効くのは…だけで、頂点のハンドルのドラッグ・範囲選択・図形の作成（線を引いている途中の付いてくる線の先を除く）・パンには効かない」）
+  * `A3-2241` → 不足（クラスの JSDoc :252「Alt+ドラッグの複製は選択集合の中の図形の本体を押したときだけ始まる。選択集合の外の図形の本体の上の押下は（Altを押していても）何も始めない」。書かれていない部分：フォルダ（:252 は「選択集合の中の図形の本体」で、フォルダの語が無い）。6章へ）
+  * `A3-2291` → OK（クラスの JSDoc :253）
+  * `A3-2541` → OK（クラスの JSDoc :254-255「丸めを当てるのは入力の入口…だけで、既存の図形の座標（開いただけ・スナップを切り替えただけでは変わらない）・読み込み・出力・貼り付け・複製のずらし量には当てない」）
+  * `A3-2606` → OK（相手 `A3-2541` の書いた先 クラスの JSDoc :254-255 に「既存の図形の座標…読み込み・出力…には当てない」。書き出し時の丸めも「出力」に当たる）
+  * `A3-2630` → OK（相手 `A3-2541` の書いた先 クラスの JSDoc :254-255 に、既存の図形・読み込み・出力・貼り付け・複製のずらし量に当てない旨が全部ある）
+  * `A3-3248` → OK（`removeLastLinePoint` の JSDoc :864「点を消した後、付いてくる線の先は消す前の位置のままで、照会結果と表示は消える（キーのイベントはカーソル位置を持たないため）」）
+  * `A3-3252` → OK（`finishLineDrawing` の JSDoc :847-848「ensureSelectModeの経路（全選択・貼り付け・同じ位置に貼り付け・選択の反転）・prepareSwitch・prepareInsert・performRedo・onImport」は本メソッドを通らず、setMode・abortOngoingOperationが線を捨てる）
+  * `A3-3295` → OK（`removeLastLinePoint` の JSDoc :865「最後の点を消した直後にマウスを動かさずクリックすると、その位置に点が打たれる（吸い付かない。…）」）
+  * `A3-3677` → OK（`isPickingShape` の項目は用途（スポイト）を知らない形で一般化して書いている（`InputTracker` は用途を知らない。「スポイト」の名は `js/core/KeyboardShortcuts.js:155` 側にある）。`isPickingShape` の項目 :150-152「押下は何も始めず、クリックは…pickShape へ渡すだけ…カーソルは'cell'。外枠とハンドルは待ち受け中も出たままで、押下だけが何も始めない」。(3a) が (3b) より前の順序は `handleClick` :1220-1221「当たり分類の直後・外枠のハンドルの判定より前」と `handleMouseDown` :1108-1109 にある）
+  * `A3-4638` → OK（`hasCtrlModifier` の JSDoc :210-211「macOSのCtrl＋クリックはブラウザが右クリックの扱いにするため、追加・解除は⌘＋クリックで行う」）
+  * `06-189` → OK（`handleClick` の JSDoc :1238-1239「最大2回で、再描画も2回になるが見た目・結果に違いは無い。Ctrlありの本体のクリックは頂点の選択を空にしないため1回」）
+  * `06-240` → OK（`#applyLeftDragUpdate` の JSDoc :1697「位置が得られない…アンカーだけがカーソルへ追従する（通常は通らない退避）」）
+  * `06-321` → OK（`handleClick` の JSDoc :1253「回転は始まらず、#isEditOpenが偽のため確定の処理も走らない」）
+  * `06-326` → OK（`#applyRotateUpdate` の JSDoc :1808）
+  * `06-514` → OK（`#applyScaleUpdate` の JSDoc :1781）
+  * `06-526` → OK（`handleMouseMove` の JSDoc :1027「このホバー・カーソルの形はCtrlで変えない」）
+  * `06-578` → OK（`handleDoubleClick` の JSDoc :1347）
+  * `06-587` → OK（`handleDoubleClick` の JSDoc :1349-1351。`InputTracker` の単体テストが無いことは `Glob test/**/InputTracker*` が0件で確認）
+  * `06-622` → OK（`handleWheel` の JSDoc :1414）
+  * `06-629` → OK（`#resetSnapState` の JSDoc :1009）
+  * `06-634` → OK（場所違い）（`handleClick` の JSDoc :1207-1209 に描き終え側（直前の `#drawEndSnap`・Ctrlを押してクリックしても結合）はあるが、「離したとき」側は `#dragSnap` の JSDoc :417-419「離すときは照会し直さないため、吸い付いた状態で止めてからCtrlを押して離しても、この保持した結果で結合・閉じる」にある）
+  * `A3-077` → 不足（`#commitMarquee` の JSDoc :1917「複合パスは見ず、図形ごとに判定する。複合パスの当たりはクリック・押下・ホバー・カーソルの当たり分類#classifyPointだけ」は範囲選択のみ。書かれていない部分：全選択（`selectAll` の JSDoc :799-804 に無い）・選択の反転が複合パスを見ず図形ごとに判定する旨。`grep -rn "複合パスは見ず|図形ごとに判定" js` は :1917 の1件のみ）
+  * `A3-114` → OK（`#resolveMoveDelta` の JSDoc :1764「毎回の追従のイベントで求め直すため、途中でShiftを離すとカーソルの位置へ戻り、押すとその時点から限定される」。Shift を見るのは追従のたびのイベントでキーの購読はしない旨は `#applyLeftDragUpdate` の JSDoc :1676）
+  * `A3-118` → OK（書かない理由が成り立つ）（`#applyLeftDragUpdate` の JSDoc :1675「閾値分の移動量は閾値超過時の最初の更新でまとめて反映される」）
+  * `A3-133` → OK（`handleMouseMove` の JSDoc :1026「クリックした図形を外へ渡す待ち受け中（isPickingShapeが真）も同じ」＝ホバーの強調を出す）
+  * `A3-177` → OK（`handleClick` の JSDoc :1254-1255 に絞らない箇所の範囲（選択集合そのものを見る箇所と id 引きの getShapes()）があり、理由は「クラスのJSDocのCtrl+クリックの段落」＝:253 を指す）
+  * `A3-1545` → OK（`#resetSnapState` の JSDoc :1008-1009「表示を消す責任は本クラスにある。作業用フィールドの寿命は入力状態（DRAWING・DRAGGING_HANDLE）と同じで、状態の所有者を分けるときも遷移のたびに消す対応を崩さない」）
+  * `A3-1556` → OK（`#beginMoveSelection` の JSDoc :1593「端点への吸い付き（吸い付くだけも）を照会しない」）
+  * `A3-1564` → OK（`handleWheel` の JSDoc :1414-1415）
+  * `A3-2233` → OK（書かない理由が成り立つ）（`#applyScaleUpdate` :1781 と `#applyRotateUpdate` :1808 の両方に同じ事実がある）
+  * `A3-2525` → OK（`handleClick` の JSDoc :1206「打つ点の位置はクリック位置で取り直さず、直前のmousemoveで決めた付いてくる線の先」）
+  * `A3-2526` → OK（`handleClick` の JSDoc :1216-1217「直線は両端・矩形は4隅・円と弧は中心と半径・曲線のパスは打った点のそれぞれが単位の倍数になる」）
+  * `A3-2620` → OK（`#applyLeftDragUpdate` の JSDoc :1698-1699）
+  * `A3-2744` → OK（`#applyLeftDragUpdate` の JSDoc :1693-1694）
+  * `A3-2761` → OK（`handleClick` の JSDoc :1239-1240「2回になるのは…別々のメソッドで変えるためで、1回にまとめるにはVectorModelへ専用のメソッドが要る」）
+  * `A3-4020` → OK（`handleMouseMove` の JSDoc :1025-1026「ホバーは外枠のハンドルの下でも、回転の範囲の上でも解除せず、図形の本体のホバーの強調を出す」）
+  * `A3-4101` → OK（相手 `A3-4020` の書いた先 `handleMouseMove` の JSDoc :1025-1026 に、回転の範囲の上でも図形の本体のホバーの強調を出す旨がある）
+  * `A3-5161` → OK（`handleDoubleClick` の JSDoc :1348）
+  * `A1-841` → OK（書かない理由が成り立つ）（クラスの JSDoc :249）
+  * `A1-843` → OK（Shiftでの正方形・正円は無い＝`#resolveDrawnLineEnd` の JSDoc :991。選択集合外の押下は何も始めない＝クラスの JSDoc :252 と `js/core/PressActionRules.js:24`。押した後のAltは見ない＝`#duplicateOnMove` の JSDoc :385 と `PressActionRules.js:28`）
 * **推測・所見**:
-  * （なければ「特になし」）
+  * `A3-134`・`A3-2241` は、書かれていない語があるため `不足` にした（`A3-134`：`'default'`・`ensureSelectMode`／`A3-2241`：フォルダ。下の6章に同じ内容）。
 * **判定ごとの件数**:
-  * （タスク実行時に記入）
+  * `OK` 54／`OK（場所違い）` 1（`06-634`）／`OK（書かない理由が成り立つ）` 4（`A3-2202`・`A3-118`・`A3-2233`・`A1-841`）／`不足` 3（`A3-077`・`A3-134`・`A3-2241`）／`欠落` 0／`経緯` 0／`相違` 0／`記録なし` 0。合計 54＋1＋4＋3＝62（一覧の番号の数 62 と一致）。
 
 ### タスク10: 要件1・2 照合（`js/core/` InsertTargetRules〜ItemTreeRules）
 * **調査内容**:
@@ -1614,6 +1678,9 @@ if __name__ == '__main__':
 * （タスク4）`42-014` は表で `相違` の印が付くが、一覧の5章の抜き出しは「5章に記載なし」。何を相違としたか不明のまま、実コードの事実で判定した。
 * （タスク4）`A3-4028`・`A3-6117`・`01-011`・`10-009`・`21-010`・`58-008`・`30-006`・`26-013` は、要旨の一部（使う側・「1か所」・「写さない」・「自前で列挙しない」・「同時に変わる」・「唯一の定義箇所」と毎回通すこと・書かない側・正本が1か所）が書いた先に文として無いので `不足`。
 * （タスク4）`58-008` の「`#applyState` が毎回通す」は、書いた先（`js/core/VectorModel.js:127`）には無いが、同じファイルの `#applyState` の JSDoc（`:1373`「唯一の書き込み口」・`:1378`「候補を…不変条件に通した結果になる」）にある。直すときに足りないのは主に `resolveSelectedGroupIds` の JSDoc の「唯一の定義箇所」の限定。
+* （タスク9）`A3-134`：要旨の「選択モード以外から I を押したときは ensureSelectMode の setMode が 'default' へ変える」のうち、`isPickingShape` の項目には「setMode がカーソルを再評価する」までが書かれ、`'default'` へ変わる旨と `ensureSelectMode` の名は無い（後者は `finishLineDrawing` :848 にある）。`不足` と判定した（書かれていない部分：`'default'`・`ensureSelectMode`）。
+* （タスク9）`A3-2241`：要旨は「選択中の図形・フォルダだけ」だが、クラスの JSDoc :252 は「選択集合の中の図形の本体」で、フォルダの語は無い。選択集合がフォルダを含むことは :164・:730 から読めるが、書いた先に語が無いため `不足` と判定した（書かれていない部分：フォルダ）。
+* （タスク9）`A3-077`：`selectAll`（:799-804）の JSDoc にも、選択の反転（`js/core/InputTracker.js` の外にある）にも「複合パスを見ず図形ごとに判定する」旨が見つからない。選択の反転の書いた先は `js/core/` 以外にある可能性があり、`js/` 全体の `grep` では他の当たりは無かった。
 
 ### 集計
 * （タスク36で記入。判定ごとの件数を、全体と表の行き先の種類ごとに表で。要件3・4で見つかった箇所の数も）
