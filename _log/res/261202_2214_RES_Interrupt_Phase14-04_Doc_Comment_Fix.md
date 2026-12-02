@@ -279,7 +279,7 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
         *   `./js/core/ShapeFactory.js` :（更新：F-078 を2章の方針で書く場合に限り、先頭の「図形種別の追加手順」の注記だけ）
     *   **作業内容** :
         *   共通の手順1〜6で F-078〜F-087 を直す。F-078 は2章の方針に従い、5つの図形クラスへ同じ文を写さない。F-079 は約束の中身（出力するときは保存対象へ加え、作業データの版を上げる）を変えず、「現状は」「実装する際に」を今の形にする。F-080 は資料の章を指さず、`Path` のコメントの指し先（`ファイル`と`クラス・関数`）で書く。F-081・F-087 は決定の出所の括弧を消す（理由の文は残す）。F-085 は「検討する」の一文を消す。
-*   [ ] タスク6: `js/io/` のコメント（F-088〜F-096、9項目）
+*   [x] タスク6: `js/io/` のコメント（F-088〜F-096、9項目）
     *   **対象ファイル** :
         *   `./js/io/CanvasStorage.js`・`./js/io/CodeExporter.js`・`./js/io/DrawElementReader.js`・`./js/io/SpriteSerializer.js` :（更新：コメントのみ）
     *   **作業内容** :
@@ -411,7 +411,16 @@ Phase 14 で開発資料（`PROJECT_ARCHITECTURE.md`）を入口の地図に作�
 
 ### タスク6: `js/io/` のコメント（F-088〜F-096）
 *   **作業内容** :
-    *   (未実施)
+    *   F-088 → `CanvasStorage.js` `STORAGE_CONFIG` の JSDoc：「（版を上げる際は、…追加を検討する）」を書き手が守る条件の文「（版を上げるときは、自タブの接続を閉じる処理を足すこと）」にした
+    *   F-089 → `CodeExporter.js` 先頭（2行→3行）：「書き出したJSは、ゲームが`import`して既定のexportの`draw(ctx)`で描けるもの」を足した（`HEADER_COMMENT`・`SpriteSerializer.js:64` の既定の export の `draw(ctx)` の記述と一致）。`toModuleText` の JSDoc に使い方が既にあるため、主な関数には重ねていない
+    *   F-090 → `CodeExporter.js` 先頭（F-089 と同じ行）：生成の経路を「図形の`toDrawElement`→`SpriteSerializer.serialize`→`toModuleText`」と書いた（`grep` で `CanvasFileOperations.js:206-207` が `SpriteSerializer.serialize` → `CodeExporter.toModuleText`、`SpriteSerializer.js:376` が `toDrawElement` を呼ぶことを確認）。案の `Path.fromJSON` は経路に無いため書かなかった。F-015（資料74行）の書く先は先頭の1文で兼ねる
+    *   F-091 → `DrawElementReader.js` `toShapeData` の JSDoc：「`source`のキーを持たないスプライトのJSの`elements`から図形を組み立てるときに使う（`FileContentReader`）」を足した（`FileContentReader.js` の規則の欄と `deserializeShapeElements` の呼び出しで確認）
+    *   F-092 → `SpriteSerializer.js` `computeShapesBounds` の JSDoc：線を含む外枠の求め方はここだけで、書き出しの`bounds`と整列・分布・ステータスバーの大きさ（`ShapeExtentReader`経由）が同じ値を使い、別の式で2通りにしないことを足した（使い手は `ShapeExtentReader.js`・`DisplayWiring.js` の `computeShapesBounds` 参照・`ShapeAlignEditor` が `ShapeExtentReader` を使うことで確認。`ShapeExtentReader.js:18` の「求め方は任せ」と整合）
+    *   F-093 → `SpriteSerializer.js` `DrawElement` typedef の `fillColor`：「塗れる形（`isFillable()`が真）の図形からは図形の`fillColor`が入る」を足した
+    *   F-094 → `SpriteSerializer.js` `stringify` の JSDoc：「確認用ページでJSONを表示することもしない」を足した
+    *   F-095 → 直さなかった（理由：2章の方針により直さない。版の番号の例は版の台帳 `SpriteSerializer.js:18-20` にあり重ねない）
+    *   F-096 → `SpriteSerializer.js` `SPRITE_FORMAT_VERSION` の JSDoc（版3・版4・版5の行）：「足した」「版を上げた」を「版N以降は…を持つ（…ため、版を分けている）」の今の形に直した（事実の中身は変えていない）
+    *   要件3の確かめ：コメント以外の差分の出力は空（目視の行は無し）。先頭の責務定義を変えたファイルは `CodeExporter.js` で、`/**` と `*/` の間は3行。消した `@param` などのタグ行は `SpriteSerializer.js` の `fillColor` の `@property` の1行だけで、同じタグの行が `+` 側にある。変えたファイルは `CanvasStorage.js`・`CodeExporter.js`・`DrawElementReader.js`・`SpriteSerializer.js`。`node --test`：tests 4457・pass 4457・fail 0。
 
 ### タスク7: `js/edit/` のコメント（F-097〜F-106）
 *   **作業内容** :

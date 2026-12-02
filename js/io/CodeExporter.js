@@ -1,6 +1,7 @@
 /**
  * 責務: スプライトJS（ESモジュール）のテキストの形を担う：組み立て（スプライトデータと共通の描画処理の埋め込み）と、
  * 実行せずにテキストから埋め込んだスプライトデータ（JSONのテキスト）を取り出すこと。DOMに依存しない。
+ * 書き出したJSは、ゲームが`import`して既定のexportの`draw(ctx)`で描けるもの。生成の経路は図形の`toDrawElement`→`SpriteSerializer.serialize`→`toModuleText`。
  */
 import { SpriteSerializer, DEFAULT_STROKE_WIDTH } from './SpriteSerializer.js';
 

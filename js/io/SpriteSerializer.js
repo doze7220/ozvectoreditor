@@ -15,9 +15,9 @@ const SPRITE_FORMAT = 'oz-vector-editor-sprite';
 
 /**
  * スプライトデータ形式（書き出し形式）の現行版番号（唯一の定義箇所）。作業データの版とは別。
- * 版3: 曲線のパスの描画要素`bezierPath`を足した。古い読み手は未知の`kind`として描かず正しく描けないため版を上げた。
- * 版4: 描画要素`ellipse`に回転の角度`rotation`（ラジアン）を足した。版3の読み手は未知のキーとして無視すると回した楕円を正しく描けないため版を上げた。
- * 版5: 複合パスの描画要素`compoundPath`を足した。古い読み手は未知の`kind`として描かず正しく描けないため版を上げた（`checkFormat`は版1〜5を受理する）。
+ * 版3以降は、曲線のパスの描画要素`bezierPath`を持つ（古い読み手は未知の`kind`として描かず正しく描けないため、版を分けている）。
+ * 版4以降は、描画要素`ellipse`に回転の角度`rotation`（ラジアン）を持つ（版3の読み手は未知のキーとして無視すると回した楕円を正しく描けないため、版を分けている）。
+ * 版5以降は、複合パスの描画要素`compoundPath`を持つ（古い読み手は未知の`kind`として描かず正しく描けないため、版を分けている。`checkFormat`は版1〜5を受理する）。
  * `source`（作業データ）と描画要素の`id`の有無では版を変えない（描く処理・`bounds`は`source`を読まず、`checkFormat`も`source`を見ない。描画要素は`id`を持たず、`DrawElementReader`は`id`を読まない。`source`のキーが無いスプライトデータは`FileContentReader`が`elements`から読む）。
  * 版を上げる基準: エンジンが読む部分（`format`・`formatVersion`・`bounds`・`elements`の形と意味、JSのexportの形）が変わったとき（項目の追加で、古い読み手が未知の項目として無視すると正しく描けなくなる場合を含む）。読む側が使っていない項目を外すだけなら上げない。
  * 作業データの版（`source.version`。`DocumentSerializer`）だけが上がる変更では本版を上げない（エンジンは`source`を読まないため、エンジンへの連絡票も要らない）。本版を上げるとき・JSのexportの形や`draw`の約束を変えるときは、エンジンへ連絡票を出す。
@@ -53,7 +53,7 @@ export const DEFAULT_STROKE_WIDTH = 2;
  * @property {string} kind 描き方の種類（'polyline'|'bezierPath'|'quadratic'|'ellipse'|'compoundPath'）
  * @property {string|null} strokeColor 線の色（nullは線なし）
  * @property {number} strokeWidth 線の太さ
- * @property {string|null} fillColor 塗りの色（nullは塗りなし。塗れない形の図形からはnullが入る。`source`には元の値が残る）
+ * @property {string|null} fillColor 塗りの色（nullは塗りなし。塗れない形の図形からはnullが入り、塗れる形（`isFillable()`が真）の図形からは図形の`fillColor`が入る。`source`には元の値が残る）
  */
 
 /**
@@ -386,6 +386,7 @@ export class SpriteSerializer {
 
     /**
      * 図形の配列から外枠を求める（`serialize(shapes).bounds`と同じ値。`serialize`の外枠の計算をそのまま使う）。
+     * 線を含む外枠の求め方はここだけで、書き出しの`bounds`と、整列・分布・ステータスバーの大きさ（`ShapeExtentReader`経由）が同じ値を使う。別の式で求めて2通りにしないこと。
      * 図形ごとの描画要素から求めるため、複合パスの中に線の太さの違う図形があると、`serialize`が複合パスのスタイル（一番下の図形の値）で求める`bounds`とわずかに違い得る（外枠のハンドルの位置は線を含まない外枠（`computeShapesGeometryBounds`）のため影響しない）。
      * @param {Array<Object>} shapes - 図形インスタンスの配列（描画順。引数は書き換えない）
      * @returns {SpriteBounds|null} 外枠（図形0個ならnull）
@@ -409,7 +410,7 @@ export class SpriteSerializer {
 
     /**
      * スプライトデータをJSON文字列へ変換する（字下げ2。作業データファイルと同じ）。
-     * 戻り値は`CodeExporter`がJSに埋め込む文字列で、ファイルとして出力・読み込みはしない（スプライトはJSだけ。`.json`は作業データファイル）。
+     * 戻り値は`CodeExporter`がJSに埋め込む文字列で、ファイルとして出力・読み込みはせず、確認用ページでJSONを表示することもしない（スプライトはJSだけ。`.json`は作業データファイル）。
      * @param {SpriteData} spriteData - スプライトデータ
      * @returns {string} JSON文字列
      */
