@@ -17,6 +17,8 @@ const DRAG_THRESHOLD_PX = 3;
 
 /**
  * 行のドラッグの進行。`DragTracker`を1つ持ち、始まってから終わる（離す・取りやめ）までの控えだけを持つ（保存しない）。
+ * `ItemListWiring`に書くと橋渡しだけという役割を超えるため、`wiring/`の中でも行のドラッグだけをこのクラスに分けている。
+ * ドラッグ中にカーソルがキャンバスの上へ出ても、キャンバス側のホバーと引いている途中の線の先の追従は止めない（止めるのは行のドラッグ中のcaptureの`mousedown`だけ）。
  */
 export class ItemListRowDrag {
     /** @type {import('../palette/ItemListPanel.js').ItemListPanel} 一覧のUI部品（動かす行・線の表示、箱の寸法、スクロール） */
@@ -81,6 +83,7 @@ export class ItemListRowDrag {
 
     /**
      * 行の押下を受ける。先にclick抑止の残りを消し、始めてよければドラッグの待ち受けを始める。
+     * フォルダの行の三角の上から押して動かしても行のドラッグになる。`suppressClick: 'whenMoved'`で、動いたときだけ続くclickを抑止するため、動かさずに離せばclickが届いて開閉する。
      * @param {string} id - 押した行のid
      * @param {MouseEvent} event - `mousedown`のイベント
      * @param {boolean} canStart - ドラッグを始めてよいか（規則の結果）
@@ -101,6 +104,7 @@ export class ItemListRowDrag {
 
     /**
      * ドラッグを取りやめる（始まる前の押下中を含む）。離したときのclickは1回無視する。
+     * 選ばれていない行をドラッグして取りやめたとき、並びは変わらないが、選択・頂点の選択（`V`・`A`）では始まった時点でその行を選んでいるため、選択はその行になったまま（選択は戻さない）。
      * @returns {boolean} 取りやめる対象があったら真
      */
     cancel() {
@@ -183,7 +187,7 @@ export class ItemListRowDrag {
     }
 
     /**
-     * 離したときの処理。始まっていなければ何もしない（続くclickは今までどおり）。
+     * 離したときの処理。始まっていなければ何もしない（続くclickはそのまま届く。抑止しない）。
      * 後始末を先に行い、行が変わっていず、入れられる場所があれば動かす。
      * @param {MouseEvent} event - 解放とみなしたイベント
      * @returns {void}

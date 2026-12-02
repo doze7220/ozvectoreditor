@@ -1,6 +1,7 @@
 /**
  * 責務：右端の図形の一覧の配線（購読・生成・注入と、規則の結果を`model`・パネル・`itemStateEditor`・`compoundPathEditor`へ渡す橋渡し。複合パスのボタンの見た目と切り替えを含む）を担う。
  * 判定・計算の規則は持たず、各規則のモジュールへ渡すだけ。保存しない一時的な値だけを持つ。
+ * 置き場所：購読の登録・DOMの取得・規則の結果の受け渡しを持つため、`core/`・`palette/`・`edit/`のどれにも置けず、配線だけを持つ`wiring/`に置く。
  */
 import {
     ROW_HOVER_ACTION,
@@ -38,6 +39,10 @@ const THUMBNAIL_OVERSCAN_ROWS = 4;
 /**
  * 図形の一覧の配線。生成時にパネル・行のドラッグの進行の生成と購読の登録を行い、公開するのはコンストラクタと`sync()`・`isRowDragging()`・`cancelRowDrag()`・`isCompoundToggleAvailable()`・`toggleCompound()`のみ。
  * 一時的な値として、`Shift`＋クリックの起点・自分が出したホバーのid・描いたサムネイルの鍵・最後に見た`openCanvasId`・同期の予約だけを持つ（保存しない）。
+ * 起点は履歴・作業データ・書き出し・`VectorModel`に入れず、キャンバスの切り替え（`openCanvasId`の変化）で忘れる。
+ * 一覧での選択の変化は履歴に記録せず、一覧のスクロール位置は保存しない（`ItemListPanel`の`scrollTop`を読んで同期に使うだけ）。
+ * 一覧の空いている所（行の無い所）のクリックでは選択も描き込む先も変えない（変えるのは行のクリックだけ）。
+ * 同期は`model.onChange`を`#requestSync`で1フレームにまとめて行い、一覧専用の通知の経路は持たない。
  */
 export class ItemListWiring {
     /** @type {import('../core/VectorModel.js').VectorModel} 図形一式・選択の持ち主 */
@@ -81,6 +86,9 @@ export class ItemListWiring {
 
     /**
      * 一覧のパネルを生成し、`model.onChange`・`window`の`resize`・パネルのスクロール・パネルの大きさの変化で同期を予約する。
+     * `resize`は`devicePixelRatio`の変化も拾う（倍率が変わるとサムネイルの鍵が変わり、見えている行を描き直す。鍵は`ThumbnailRules`）。
+     * 名前の確定（`onNameCommit`）は`isDragging()`もロック中も見ず、`itemRenameEditor.rename`を直接呼ぶ（打った名前を失わないため。欄の`blur`で確定する）。
+     * 左右のパネルを隠したとき（`displayState.onChange`）は自分が出したホバーを消す。パネルをたたむのは見出しを押す操作で、カーソルが一覧から出た時点で一覧の`mouseleave`により消える。
      * @param {Object} deps
      * @param {import('../core/VectorModel.js').VectorModel} deps.model - 図形一式・選択の持ち主
      * @param {import('../edit/ShapeExtentReader.js').ShapeExtentReader} deps.shapeExtentReader - 図形1つの外枠の照会
@@ -123,6 +131,7 @@ export class ItemListWiring {
             onRowClick: (id, event) => this.#handleRowClick(id, event),
             onRowHover: (id) => this.#handleRowHover(id),
             onNameEditRequest: (id, event) => this.#handleNameEditRequest(id, event),
+            // 確定は`isDragging()`もロック中も見ない（打った名前を失わないため）
             onNameCommit: (id, text) => this.#itemRenameEditor.rename(id, text),
             resolveNameEditKey,
             onGroupToggle: (id) => this.#handleGroupToggle(id),
@@ -407,6 +416,7 @@ export class ItemListWiring {
 
     /**
      * 複合パスのボタンの状態を、規則に任せて求める（見た目なのでドラッグ中・ロック中は含めない）。
+     * 含めると、行のドラッグの終わりにはボタンが描き直されない（`sync()`は`model.onChange`の同期に乗る）ため、見た目が古くなる。
      * @returns {{groupId: string|null, enabled: boolean, pressed: boolean}} ボタンの状態
      */
     #resolveCompoundButtonState() {
@@ -438,6 +448,7 @@ export class ItemListWiring {
 
     /**
      * 複合パスの切り替えを今受理するかの照会（押せる/押せないの判定。状態を変えない）。呼ぶのは`main.js`だけ（メニューの項目の判定へ関数にくるんで注入する）。
+     * メニューの「複合パス」の押せる/押せないにこの受理の式が使われるため、読み込み中・キャンバスの切り替え中は押せない見た目になる（ボタンの見た目`#resolveCompoundButtonState`にはロック中・ドラッグ中を含めない）。
      * @returns {boolean} 今`toggleCompound()`が切り替えを行うならtrue
      */
     isCompoundToggleAvailable() {
@@ -476,6 +487,8 @@ export class ItemListWiring {
 
     /**
      * 行へのカーソルの出入りを処理する。判定は`resolveRowHover`に任せ、返った値に従って`model`へ反映するだけ。
+     * ドラッグ中は`isDragging() || rowDrag.isMoving()`で、押しただけ（閾値以前）の行のドラッグではホバーを消さない。
+     * 存在の照会`queryExists`は`getShapes()`（ロック・隠れた図形を含む全部）で引くため、ロックされた図形の行でもホバーは出る（キャンバスの上では強調されない。`InputTracker`が当たりを`getEditableShapes()`で引くため）。隠れている図形は描かれないため強調は見えない。
      * @param {string|null} id - カーソルのある行のid（図形またはフォルダ。行の無い所・外へ出たときは`null`）
      * @returns {void}
      */

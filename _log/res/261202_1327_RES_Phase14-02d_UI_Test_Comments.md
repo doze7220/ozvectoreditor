@@ -199,7 +199,7 @@
         *   直す経緯（要件3）：`js/main.js:88`・`:429`（「今どおり捨てる」）・`:489`・`:538`・`:630`・`:1090`。`:1197〜1200` は直さない。
         *   上の(a)〜(e)を行う。
 
-*   [ ] タスク3: 図形の一覧の配線（`ItemListWiring`・`ItemListRowDrag`）（23行）
+*   [x] タスク3: 図形の一覧の配線（`ItemListWiring`・`ItemListRowDrag`）（23行）
     *   **対象ファイル** :
         *   `./js/wiring/ItemListWiring.js` :（更新・コメントのみ。先頭の責務定義、`ItemListWiring` のクラス・`constructor`・`#handleRowHover`・`#resolveCompoundButtonState`・`isCompoundToggleAvailable` の JSDoc）
         *   `./js/wiring/ItemListRowDrag.js` :（更新・コメントのみ。先頭の責務定義、`ItemListRowDrag` のクラス・`press`・`cancel`・`#handleEnd` の JSDoc）
@@ -398,7 +398,33 @@
 
 ### タスク3: 図形の一覧の配線（`ItemListWiring`・`ItemListRowDrag`）
 *   **作業内容** :
-    *   (タスク実行時に記入)
+    *   `js/wiring/ItemListWiring.js`・`js/wiring/ItemListRowDrag.js` のコメントだけを変えた（`ItemListWiring` のクラス・`constructor`・`#handleRowHover`・`#resolveCompoundButtonState`・`isCompoundToggleAvailable` の JSDoc と `onNameCommit` の `//`、`ItemListRowDrag` のクラス・`press`・`cancel`・`#handleEnd` の JSDoc）。コードは変えていない。確かめ：2章の `.js` のコマンドの出力は空、空行の `+`・`-` は無し、`git diff --name-only` は2ファイルのみ（本RESは別扱い）、`node --test` は 4457 件すべて合格。行末のコメントを書き換えた行は無し。
+    *   確かめた事実：`js/` に一覧のスクロール位置を保存する処理は無い（`ItemListWiring` は `getViewport()` で読むだけ）。`ItemListPanel` の `click` は行の無い所では `id === null` で何もしない。`resolveRowHover` の `queryExists` は `model.getShapes()`（全部）で引き、ロック（`isListLocked`）はキャンバスの一覧の読み込み中・切り替え中のこと。ホバーの当たりは `InputTracker` が `getEditableShapes()` を使い、描画は `getVisibleShapes()`。`DragTracker` は `suppressClick: 'whenMoved'` のとき動いたセッションの click だけ抑止する。三角の上の押下も `mousedown` で `onRowPress` が呼ばれ、click は `#handleGroupToggle` に届く。`shouldSelectPressedRow` は選択・頂点の選択で選ばれていない行のとき真。`KeyboardShortcuts`・`main.js` の `isCancelableDrag` が行のドラッグを含む（`Esc` の範囲はそちらに書いてある）。
+    *   書いた先（表の行ごと）：
+        *   `49-033` → `js/wiring/ItemListWiring.js` `ItemListWiring`（クラスの JSDoc）
+        *   `53-069` → 書かなかった（理由：`49-033` と同じ事実。`49-033` に書いた（`js/wiring/ItemListWiring.js` `ItemListWiring`））
+        *   `A2-1072` → 書かなかった（理由：`49-033` と同じ事実。`49-033` に書いた（`js/wiring/ItemListWiring.js` `ItemListWiring`。`VectorModel` に入れないこと・キャンバスの切り替えで忘れることまで述べた））
+        *   `A1-921` → `js/wiring/ItemListWiring.js` `ItemListWiring`（クラスの JSDoc。前半は `49-033` と同じ事実で、後半「一覧のスクロール位置は保存しない」を書いた）
+        *   `A1-923` → `js/wiring/ItemListWiring.js` `ItemListWiring`（クラスの JSDoc）
+        *   `A3-4632` → `js/wiring/ItemListWiring.js` `ItemListWiring`（クラスの JSDoc）
+        *   `A3-2275` → 書かなかった（理由：すでに書いてあった（`js/core/ItemListRules.js` `ROW_PRESS_ACTION.NONE`「ツール・選択・引いている途中の線に触れない」））
+        *   `53-093` → `js/wiring/ItemListWiring.js` `ItemListWiring`（クラスの JSDoc。表の移し先：`js/wiring/ItemListWiring.js` 先頭。先頭の責務定義は既存の2行のままにし、置き場所の理由はクラスの JSDoc に書いた）
+        *   `53-098` → `js/wiring/ItemListWiring.js` `constructor`（JSDoc と `onNameCommit` の直前の `//`）
+        *   `A3-4598` → 書かなかった（理由：`53-098` と同じ事実。`53-098` に書いた（`js/wiring/ItemListWiring.js` `constructor`。「位置の欄と同じ判断」は書かなかった））
+        *   `A3-4547` → `js/wiring/ItemListWiring.js` `constructor`（`ThumbnailRules` の鍵は重ねず参照だけ）
+        *   `A3-4585` → `js/wiring/ItemListWiring.js` `constructor`
+        *   `53-049` → `js/wiring/ItemListWiring.js` `#handleRowHover`
+        *   `53-108` → `js/wiring/ItemListWiring.js` `#handleRowHover`（`queryExists` が `getShapes()` で引くこと、キャンバスの上で強調されない理由、隠れた図形は描かれないこと）
+        *   `53-053` → `js/wiring/ItemListWiring.js` `#resolveCompoundButtonState`
+        *   `53-056` → 書かなかった（理由：`53-053` と同じ事実。`53-053` に書いた（`js/wiring/ItemListWiring.js` `#resolveCompoundButtonState`））
+        *   `53-064` → `js/wiring/ItemListWiring.js` `isCompoundToggleAvailable`
+        *   `56-014` → 書かなかった（理由：すでに書いてあった（`js/wiring/ItemListRowDrag.js` `cancel`「始まる前の押下中を含む」。`Esc` の受理の範囲は `js/core/KeyboardShortcuts.js` の `isCancelableDrag`））
+        *   `A3-4697` → `js/wiring/ItemListRowDrag.js` `cancel`
+        *   `56-025` → `js/wiring/ItemListRowDrag.js` `ItemListRowDrag`（クラスの JSDoc。表の移し先：先頭。「切り出した」の経緯の言い方にせず、今の分け方として書いた）
+        *   `A3-4666` → `js/wiring/ItemListRowDrag.js` `press`（タスク4の `53-104`・`56-022` の仕組みの分もここ）
+        *   `A3-5079` → 書かなかった（理由：`A3-4666` と同じ事実。`A3-4666` に書いた（`js/wiring/ItemListRowDrag.js` `press`））
+        *   `A3-4700` → `js/wiring/ItemListRowDrag.js` `ItemListRowDrag`（クラスの JSDoc。キャンバス側のホバー・線の先の追従を止めないことだけ。「`Space` はカーソルの形だけが変わる」は担うのが `InputTracker` 側で確かめきれず書かなかった）
+    *   経緯：`js/wiring/ItemListRowDrag.js` `#handleEnd` の JSDoc「（続くclickは今までどおり）」→「（続くclickはそのまま届く。抑止しない）」（`startRows === null` は閾値を超えていない＝`whenMoved` で抑止されない場合）
 
 ### タスク4: 図形の一覧のパネル（`ItemListPanel`）
 *   **作業内容** :
@@ -445,3 +471,4 @@
 * （タスク1で確かめた）`13-501`：資料は「ツールバーは削除・結合・取り消し/やり直し等の頻繁に使う操作を置く場所」だが、実コードのツールバー（`index.html` の `#toolbar`）は1行目＝メニューバー・スタイル、2行目＝位置・大きさ・変形・整列・角・分割で、取り消し・やり直し・削除・結合のボタンは無い（`js/core/MenuItemRules.js` の `MENU_DEFINITIONS` の `undo`・`redo`・`delete`・`join` の項目とキー）。実コードの事実を `A1-043` として `index.html` の先頭に書き、`13-501` の「頻繁に使う操作を置く場所」は書かなかった。
 * （タスク1）`01-066` の先頭への記述で、資料の「例外は2つ」を `#tool-select`・`#tool-vertex`（`ToolIconWiring`）と `#unit-snap-unit-toggle`（`UnitSnapGroup`）に直した。`index.html` の先頭のコメントは5行になり、「責務を3行以内」の義務（`.js` のみ）の対象外。目視確認を推奨：`index.html` を開いて表示が変わらないこと。
 * （タスク1）`01-168`・`A1-043` の後半は `CanvasPalette` にまだ書かれていない（タスク8で書く前提）。タスク8で書かない場合は `index.html` の `#canvas-list-panel` の直前へ戻す必要がある。
+* （タスク3で確かめた）`A3-4700` の「ドラッグ中の `Space` はカーソルの形だけが変わる」は `ItemListRowDrag` の外（`InputTracker` のキー・カーソル）が担う事実で、書かなかった（持ち主が確かめきれていないため）。`53-093` の置き場所の理由は先頭の責務定義でなくクラスの JSDoc に書いた。目視確認の推奨：`ItemListWiring` クラスの JSDoc の「`resize` は `devicePixelRatio` の変化も拾う」（資料の記述に従い、ブラウザの実測はしていない）。
