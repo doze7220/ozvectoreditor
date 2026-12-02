@@ -507,7 +507,7 @@ if __name__ == '__main__':
   * **調査内容**:
     * 共通の手順に従い、一覧の53個をすべて判定する。`保留` の `A3-3542`・`A3-3607` を含む。2つ以上の RES に記録がある番号（3個。`A1-856`・`A1-868`・`A1-878` など）は、すべての書いた先を開く。
 
-* [ ] タスク18: 要件1・2 照合（`js/edit/` ShapeStyleEditor〜TransformInputRules）
+* [x] タスク18: 要件1・2 照合（`js/edit/` ShapeStyleEditor〜TransformInputRules）
   * **対象ファイル**:
     * `./_log/res/261202_1951_RES_Survey_Phase14-04_Table_Check/task18_ids.md` :（番号の一覧。29個：要件1 28・要件2 1）
     * `./js/edit/ShapeStyleEditor.js`（15）・`./js/edit/SnapshotAdapter.js`（5）・`./js/edit/StyleEyedropper.js`（6）・`./js/edit/StylePanelRules.js`（1）・`./js/edit/TransformInputEditor.js`（1）・`./js/edit/TransformInputRules.js`（1） :（監査。開くファイルの大きさの合計（`wc -c`）：70,422 バイト）
@@ -1844,14 +1844,39 @@ if __name__ == '__main__':
   * OK 41・OK（場所違い）4・OK（書かない理由が成り立つ）5・不足 3（`A3-3533`・`A1-904`・`A3-4070`）・欠落 0・経緯 0・相違 0・記録なし 0（合計 53）
 
 ### タスク18: 要件1・2 照合（`js/edit/` ShapeStyleEditor〜TransformInputRules）
-* **調査内容**:
-  * （タスク実行時に記入）
+* **調査内容**: 番号の一覧（task18_ids.md）の29個（要件1 28・要件2 1）をすべて判定した。記録の書いた先を開いた：`js/edit/ShapeStyleEditor.js`（クラス・`COLOR_ITEMS`・`getPanelView`・`setStrokeEnabled`・`#setEnabled`・`#styleTargets`・`#finishPreview`）、`js/edit/SnapshotAdapter.js`（クラス・`capture`・`restore`）、`js/edit/StyleEyedropper.js`（クラス）、`js/edit/StylePanelRules.js`（先頭）、`js/edit/TransformInputEditor.js`（クラス）、`js/edit/TransformInputRules.js`（`parseInputNumber`）。2つ以上の RES に記録のある番号は無かった（`14-1052`・`A3-1629`・`14-768` は同じ RES の補足の記録つき。書いた先はすべて開いた）。「書かなかった」の2行（`A1-826`・`A3-3679`）は理由に挙がった `A3-1703`・`A3-4105` の書いた先（`ShapeStyleEditor` クラスの JSDoc）を開いて確かめた。`A3-1703` のスポイト分は `A1-844` の書いた先（`StyleEyedropper` クラスの「持たないもの」）を開いて確かめた。実コードとの突き合わせ：`grep -rn "updateNewShapeStyle" js`（`ShapeStyleEditor` 以外は `js/core/VectorModel.js` の定義と型の注記だけ）、`grep -n "startEyedropper\|cancelPicking\|isPickingShape\|pickShape\|syncToolPalette\|applyMode" js/main.js`（呼び出し元の記述と合う）。`14-768` の要旨「`PathJoinRules`と`PathJoiner`の分け方に合わせたもの」は、`grep -rn "PathJoin" js/edit/PathJoiner.js`・`grep -n "PathJoinRules\|PathJoiner" js/edit/StylePanelRules.js js/edit/ShapeStyleEditor.js`・`grep -rn "分け方に合わせ" js`・`grep -rn "StylePanelRules" js`（`StylePanelRules.js` と `ShapeStyleEditor.js` に該当なし）の4式で探して、無かった。
 * **事実（実コードの記述）**:
-  * （判定：番号ごとに1行）
-* **推測・所見**:
-  * （なければ「特になし」）
-* **判定ごとの件数**:
-  * （タスク実行時に記入）
+* `14-618` → OK（`ShapeStyleEditor.js:52` クラスの JSDoc「直前に使った値（`model.updateNewShapeStyle`）を更新するのは本クラスだけ（`js/`の中の呼び出し元は本クラスのみで、`VectorModel`の中にも別の更新経路は無い）」。`grep updateNewShapeStyle js` で `ShapeStyleEditor` 以外の呼び出しが無いことも確認）
+* `14-619` → OK（`ShapeStyleEditor.js:10` `COLOR_ITEMS` の JSDoc「`shapeKey`は…直前に使った値の色のキーも同じ名前。項目を足すときは`VectorModel`の`updateNewShapeStyle`が受理するキー（`NewShapeStyle`）とそろえる」）
+* `14-632` → OK（`ShapeStyleEditor.js:316` `#styleTargets` の JSDoc「一番下の図形が変えられない…複合パスは反映先からも表示からも外す（表示だけ一番下の値を出すと、変えても変わらない値が出るため）」）
+* `14-769` → OK（`ShapeStyleEditor.js:340` `#finishPreview` の JSDoc「`getShapes()`（全部）で見る…`getEditableShapes()`にしない。そうすると、プレビュー中にロックした図形の色が記録されないまま残り、取り消しで戻せなくなる」）
+* `A1-826` → OK（書かない理由が成り立つ。理由の `A3-1703` の書いた先 `ShapeStyleEditor.js:53` クラスの JSDoc に「持たないもの：直前に使った値の保存（作業データ・ブラウザの保存先に入れない）とキャンバスごとの既定の色、透明度、独自のカラーピッカー」がある）
+* `A3-1623` → OK（`ShapeStyleEditor.js:80` `getPanelView` の JSDoc「同じ状態なら何度呼んでも結果は同じ（覚えている色は…直前の表示を保つためだけに使う）」）
+* `A3-1625` → OK（`ShapeStyleEditor.js:290` `#setEnabled` の JSDoc「線を「なし」にした後に選択を変えずに「あり」にすると元の色に戻る」。理由は「表示中の色（覚えている色を含む）」）
+* `A3-1629` → OK（`ShapeStyleEditor.js:317` `#styleTargets` の JSDoc「読み込み中（`CanvasLibrary`の`loading`）は選択集合が空なので、結果の`shapes`も空になり、変更は直前に使った値だけへ向く（理由は`CanvasLibrary`）」）
+* `A3-1652` → OK（`ShapeStyleEditor.js:339-341` `#finishPreview` の JSDoc「記録した図形が1つでも現在の図形に無ければ（入れ替わった）記録せず捨てる…入れ替わる場面は、取り消し・やり直し、キャンバスの切り替え、`?dev`の復元、削除」）
+* `A3-1653` → OK（`ShapeStyleEditor.js:48-50` クラスの JSDoc「確定前に他の操作が起きた場合：`blur`・`keydown`の来ない操作（フォーカスを移さないボタンの押下、非同期に終わった読み込みによるキャンバスの切り替え）が確定の前に起きると…スナップショットに含まれる、または図形が入れ替わってその色の変化が履歴に残らないことがある（`console.warn`は出ず、停止しない）。ブラウザによっては1回のピッカーの操作が複数件の入力に分かれる」）
+* `A3-1659` → OK（`ShapeStyleEditor.js:43-45` クラスの JSDoc「`Tab`でフォーカスを移して操作した場合だけ対が崩れ得る。そのとき`beginEdit()`がドラッグの前の状態を上書きし（`console.warn`）、その後のドラッグの`commitEdit()`は対を失って記録されず、ドラッグ前の位置へは取り消しで戻れなくなる。アプリは停止せず、対処していない」）
+* `A3-1666` → OK（`ShapeStyleEditor.js:96` `setStrokeEnabled` の JSDoc「線を「なし」にした結果の見えない図形（何も描かれない図形）も受け付ける」）
+* `A3-1703` → OK（`ShapeStyleEditor.js:53` クラスの JSDoc「持たないもの：直前に使った値の保存…透明度、独自のカラーピッカー（色の欄はブラウザ標準の`<input type="color">`）」。スポイトの取り込む項目を選ぶUIの分は、書かなかった（`A1-844` と同じ事実）で、`StyleEyedropper.js:39` クラスの JSDoc「持たないもの: …取り込む項目を選ぶUI…」を開いて確認した）
+* `A3-3679` → OK（書かない理由が成り立つ。理由の `A3-4105` の書いた先 `ShapeStyleEditor.js:50` クラスの JSDoc に「色の欄のピッカーを開いたまま（確定前に）外枠のハンドルで拡大縮小・回転すると、選んだ図形が入れ替わるため、その色の変化は記録されず捨てられる（通常のマウス操作では起こりにくく、対処していない）」がある）
+* `A3-4105` → OK（同上。`ShapeStyleEditor.js:50` に拡大縮小・回転の両方、図形が入れ替わるため色の変化が記録されず捨てられる旨がある）
+* `14-262` → OK（`SnapshotAdapter.js:20` クラスの JSDoc「選択モード以外でも動く（選択集合を復元するかどうかだけが、注入された`shouldRestoreSelection()`の戻り値で決まる）」）
+* `14-1052` → OK（`SnapshotAdapter.js:81-82` `restore` の JSDoc「続く`setSelection`で1つ以上選ばれれば選んでいるまとまりの一番上のもので決まり、選択が空なら今の値を引き継ぐ規則（元の場所のたどり）で決まる。保存はしない。取り消し・やり直しで描き込む先を無しにしないため、切り取り → 貼り付け・描いた図形の取り消し → 描き直しでは、フォルダの中でも一番下でも元の場所になる」。規則の番号は書かず名前で書いてある。`InsertTargetRules.js:75-78` を開いて、規則1「選んでいるまとまりが1つ以上 → 一番上のもの」、規則3「今も有効 → 同じ値」、規則4「無くなった → 元の場所」、規則2「null → null」と、書かれた内容が合うことを確かめた）
+* `15-105` → OK（`SnapshotAdapter.js:64` `capture` の JSDoc「フォルダの`compound`（複合パス）は作業データに入るため、履歴の比較・記録の対象になる（`withoutCollapsed`は`collapsed`だけを外す）」）
+* `A3-576` → 不足（`SnapshotAdapter.js:83` `restore` の JSDoc「頂点の選択はスナップショットに含まれず、取り消し・やり直しの後は頂点の選択が外れて図形の選択だけが戻る」はあるが、書かれていない部分：角・区間の切り替えと同じ。`SnapshotAdapter.js` を「角」「区間」で探しても該当なし。6章に挙げる）
+* `A3-579` → OK（消した行の要旨「取り消し・やり直しの後は頂点の選択が外れ、図形の選択だけが戻る」は、相手 `A3-576` の書いた先 `SnapshotAdapter.js:83` `restore` の JSDoc にそのまま含まれる）
+* `14-1040` → OK（`StyleEyedropper.js:29-31` クラスの JSDoc「呼び出し元: main.js：startEyedropper（I・ボタン。start）・applyMode（必ずstop）・cancel（Esc。cancelPicking）・syncToolPaletteの登録（onChange）。InputTrackerへ注入する補助（isPickingShape・pickShape…）」。`main.js:210-211`・`:398`・`:473`・`:1052` と合う）
+* `A1-844` → OK（`StyleEyedropper.js:39` クラスの JSDoc「持たないもの: 連続の取り込み（1回取り込むと待ち受けがやむ）・取り込む項目を選ぶUI・画面の色からの取り込み・押している間だけ働く一時的なスポイト」）
+* `A3-2263` → OK（`StyleEyedropper.js:23-25` 「待ち受けを操作モードにしない理由」の節：`InputTracker.setMode`は無条件にクリア・不変条件「選択集合は選択モード・頂点の選択モード以外では空」が崩れる）
+* `A3-2264` → OK（`StyleEyedropper.js:26-27` 同じ節：選択モードのまま本クラスが持ち、InputTracker は照会`isPickingShape`と`pickShape`の呼び出しで関わるだけ、選択集合・ホバーの強調は保たれ、取り込み後は選択の状態のまま元の図形のツールへは戻らない）
+* `A3-2269` → OK（`StyleEyedropper.js:33-36` 「待ち受けをやめる操作」の節：Esc・取り込み・`applyMode`を通る操作（V・H・P・数字キー・左のツールバーのほかのボタン…）・`?dev`の「JSONから復元」の成功。復元に失敗したときは続く）
+* `A3-2270` → OK（`StyleEyedropper.js:37` 「待ち受けが続く操作」：取り消し・やり直し・全選択・選択の反転・削除・D・表示の切り替え・複製（Ctrl+D）・選択の状態での貼り付け）
+* `14-768` → 不足（`StylePanelRules.js:2-3` 先頭「…を、手順を持つ`ShapeStyleEditor`と分けて担う」はあるが、書かれていない部分：「`PathJoinRules`と`PathJoiner`の分け方に合わせたもの」。上の4式で探して無かった。6章に挙げる）
+* `A1-890` → OK（`TransformInputEditor.js:22` クラスの JSDoc「対象が頂点の選択のときは欄・ボタンを押せず、選んだ頂点だけの拡大縮小・回転・反転は持たない。傾き（シアー）の数値入力・回した後に外枠を傾いたまま残すこと・線の太さを変形に合わせることも持たない」）
+* `A3-4216` → OK（`TransformInputRules.js:116` `parseInputNumber` の JSDoc「受理の条件は欄ごとに違う（幅・高さは0以下も拒み、位置の欄は負の値・0も受ける）ため…共通の関数にまとめず」）
+* **推測・所見**: 確認した書いた先に、経緯の言い方（Phase の番号・「従来」など）は見当たらない。`14-1052` は規則の番号（規則1・3・4）を書かず名前で書いているが、要旨の事実（決まり方・元の場所になる場面）は含まれていると読んだ。`A3-576` は「角・区間の切り替えと同じ」が無いので不足とした。
+* **判定ごとの件数**: OK 25／ OK（場所違い）0／ OK（書かない理由が成り立つ）2（`A1-826`・`A3-3679`）／ 不足 2（`14-768`・`A3-576`）／ 欠落 0／ 経緯 0／ 相違 0／ 記録なし 0（合計 29）
 
 ### タスク19: 要件1・2 照合（`js/io/` CanvasStorage〜DrawElementReader）
 * **調査内容**:
@@ -2116,6 +2141,9 @@ if __name__ == '__main__':
 * （タスク13）`A1-848`：要旨の「スナップを切り替える専用のキーが無い」は `UnitSnapRules.js`・`UnitSnapSettings.js` のどちらにも書かれていない（有るのは「一時無効にする修飾キーは `Ctrl` だけ」「キーの購読による即時の反映は持たない」まで）。厳しめに `不足` とした。
 * （タスク13）`45-017`・`A1-1024`・`31-011`・`A3-4211`・`A1-1023`：`TransformInputSettings.js` 先頭 L4・`UnitSnapSettings.js` `UnitSnapSettings` L38 の「〜へ足さず別のクラスにした（している）」は、別のクラスと比べる言い方で、前の形との比較ではないので `OK` とした。境目なので、目視確認を推奨する。今の形だけの文に直すなら「スナップの設定は入力の座標を変える設定で、表示専用の`DisplayState`とは別のクラスにしている」のようにする。
 * （タスク13）`30-021`：要旨は別の節への案内の文で、案内先の中身（丸める箇所の一覧・Ctrl を見る時点・吸い付きとの優先）は `InputTracker.js` L254-263 などにある。`UnitSnapRules.js` 先頭に案内を足すか、案内は不要として `OK（場所違い）` に読み替えるかは、直しの一覧で決める。
+* （タスク18）`14-768` は、要旨の括弧書き「`PathJoinRules`と`PathJoiner`の分け方に合わせたもの」が `StylePanelRules.js` の先頭に無いので、厳しめに不足とした。この括弧書きは分け方の由来の説明で、「合わせたもの」という前の形・他ファイルとの比較に近い言い方のため、直すか「経緯の部分で行き先に無くてよい」とするかは固定タスクの直しの一覧で決めてよい。直すなら先頭に今の形で「（`PathJoinRules`と`PathJoiner`と同じ分け方）」を足す案。現状 `StylePanelRules.js` の先頭の本文は `:2-4` の3行で、行を足すと3行を超えるため、既存の文との合わせ直しが要る。
+* （タスク18）`A3-576` は、要旨の「角・区間の切り替えと同じ」が `SnapshotAdapter.js` の `restore` の JSDoc に無い（頂点の選択が外れ、図形の選択だけが戻る、までは `:83` にある）ので、厳しめに不足とした。`A3-579`（消す:重なる）は、相手の `A3-576` の書いた先に消した行の要旨「頂点の選択が外れ、図形の選択だけが戻る」が含まれるので OK のまま。
+* （タスク18）`14-1052` は OK のまま。要旨は規則を番号（規則1、空なら規則3・4）で書くが、書いた先 `SnapshotAdapter.js` の `restore` は名前で書いてある。`js/core/InsertTargetRules.js` を開き、`:75-78` の規則1（選んでいるまとまりが1つ以上 → 一番上のもの）・規則3（今も有効 → 同じ値）・規則4（無くなった → 元の場所）に、書かれた内容が当たることを確かめた（番号の行は先頭の責務の注記ではなく `:75` 以降）。
 
 ### 集計
 * （タスク36で記入。判定ごとの件数を、全体と表の行き先の種類ごとに表で。要件3・4で見つかった箇所の数も）
