@@ -474,7 +474,7 @@
             align-items: stretch;
         }
         /* ツールバーの1行（高さを等分する。収まらない右側のまとまりは行ごとに切れる）。
-           行は<div class="toolbar-row">で、まとまりをどちらの行へ足すかもindex.htmlで決める */
+           行は<div class="toolbar-row">で、1行目はメニューバーだけ、オプションバーのまとまりは2行目に足す */
         .toolbar-row {
             display: flex;
             flex-wrap: nowrap;
@@ -485,16 +485,21 @@
             white-space: nowrap;
         }
         /* ツールバーの項目のまとまり（縮まない。収まらないときはまとまりごと右側から切れる）。
-           オプションバーはまとまりごとに1つのUI部品を持つ。まとまりを足すときは、index.htmlに<div class="toolbar-group">、
-           palette/にそのまとまりのUI部品、main.jsにそのまとまりの配線のブロックの3か所を足す */
+           オプションバーはまとまりごとに1つのUI部品を持つ。まとまりを足すときは、index.htmlの2行目に<div class="toolbar-group">（左からの並びの位置。hiddenは書かない）、
+           palette/にそのまとまりのUI部品（renderとsetVisibleを持つ）、main.jsにそのまとまりの配線のブロックとsyncOptionBarGroupVisibilityへのsetVisibleの1行、
+           core/OptionBarGroupRules.jsのOPTION_BAR_GROUP_KEYSとツールごとの出すまとまりの表（手順はその表の直前のJSDoc）の4か所を足し、各行の幅の見積もりのコメントを直す */
         .toolbar-group {
             display: flex;
             align-items: center;
             gap: 4px;
             flex: none;
         }
-        /* まとまりの間の区切り（左の罫線と余白。区切りの要素は置かず、まとまりを足すだけで付く） */
-        .toolbar-group + .toolbar-group {
+        /* 隠したまとまり（.toolbar-groupのdisplay: flexがhidden属性の既定の非表示を上書きするため、非表示を明示する。出す・隠すはmain.jsが各UI部品のsetVisibleで切り替える） */
+        .toolbar-group[hidden] {
+            display: none;
+        }
+        /* まとまりの間の区切り（左の罫線と余白）。出ているまとまりのうち、同じ行でそれより前に出ているまとまりがあるものにだけ付く（左端のまとまりの左・隠したまとまりの所には付かない）。区切りの要素は置かない */
+        .toolbar-group:not([hidden]) ~ .toolbar-group:not([hidden]) {
             border-left: 1px solid #ccc;
             margin-left: 8px;
             padding-left: 8px;
@@ -573,7 +578,7 @@
             margin: 4px 0;
             background-color: #ddd;
         }
-        /* 覆い（メニューを開いている間だけ画面全体を覆い、外のクリックを受けて閉じる。背景は透明。メニューバーより奥・1行目のスタイルのまとまりより手前） */
+        /* 覆い（メニューを開いている間だけ画面全体を覆い、外のクリックを受けて閉じる。背景は透明。メニューバーより奥・オプションバーのまとまりより手前） */
         .menu-backdrop {
             position: fixed;
             inset: 0;
@@ -951,9 +956,12 @@
             opacity: 0.4;
         }
         /* ツールバーの各行の幅の見積もり（1280px幅）：
-           1行目：左右の余白16px＋メニューバー約230px（名前4つ約218px＝左右の余白10px×2＋枠1px×2＋13pxの文字で「ファイル」約52px・「編集」「パス」「表示」各約26px、名前の間のgap4px×3）＋区切り17px＋スタイル約218px＝約481px。
-           2行目：左右の余白16px＋位置約154px（X:約15px＋欄56px＋Y:約15px＋欄56px＋gap4px×3）＋区切り17px＋大きさ約210px（W:約15px＋欄56px＋鍵32px＋H:約15px＋欄56px＋px約16px＋gap4px×5）＋区切り17px＋変形約188px（∠約10px＋欄56px＋°約6px＋基準点の3×3の32px＋反転32px×2＋gap4px×5）＋区切り17px＋整列・分布284px（ボタン32×8＋間隔4×7）＋区切り17px＋角約106px（ボタン32×2＋間隔4×2＋チェックの欄約13px＋既定の余白約7px＋間隔2px＋文字「角」約12px）＋区切り17px＋分割約68px（ボタン32×2＋間隔4）＝約1111px。
-           どちらの行も1280pxに収まる。幅が足りないときは行ごとに右のまとまりから切れる（.toolbar-rowのoverflow: hidden） */
+           1行目：左右の余白16px＋メニューバー約230px（名前4つ約218px＝左右の余白10px×2＋枠1px×2＋13pxの文字で「ファイル」約52px・「編集」「パス」「表示」各約26px、名前の間のgap4px×3）＝約246px。
+           2行目（出すまとまりだけを左から詰める。区切り17px（罫線1px＋余白8px×2）は出ているまとまりの間だけ）：
+             選択（いちばん多い）＝16＋スタイル約218＋17＋位置約154（X:約15px＋欄56px＋Y:約15px＋欄56px＋gap4px×3）＋17＋大きさ約210（W:約15px＋欄56px＋鍵32px＋H:約15px＋欄56px＋px約16px＋gap4px×5）＋17＋変形約188（∠約10px＋欄56px＋°約6px＋基準点の3×3の32px＋反転32px×2＋gap4px×5）＋17＋整列・分布284（ボタン32×8＋間隔4×7）＝約1138px。
+             頂点の選択＝16＋位置約154＋17＋角約106（ボタン32×2＋間隔4×2＋チェックの欄約13px＋既定の余白約7px＋間隔2px＋文字「角」約12px）＋17＋分割約68（ボタン32×2＋間隔4）＝約378px。
+             図形を描くツール・スポイト＝16＋スタイル約218＝約234px。キャンバス移動＝16px（まとまりなし）。
+           どのツールでも1280pxに収まる。幅が足りないときは行ごとに右のまとまりから切れる（.toolbar-rowのoverflow: hidden） */
         /* 開発者向け確認用ウィンドウ（?dev時のみ表示）。
            キャンバスの領域の左上から余白を空ける。1280×800ではx 72〜434、y 108〜。左のツールバー・右のパネルの列に重ならない */
         #window-dev-panel {
@@ -996,6 +1004,10 @@
         <div id="menu-backdrop" class="menu-backdrop" hidden></div>
         <div class="toolbar-row">
             <nav id="menu-bar" class="toolbar-group menu-bar"></nav>
+        </div>
+        <!-- オプションバーのまとまり（スタイルから分割まで。2行目だけに置く）は、今のツール（左のツールバーの押し込み）で出す・隠すが決まる（hidden属性。判定は core/OptionBarGroupRules.js、切り替えは各UI部品の setVisible、呼ぶのは main.js の syncOptionBarGroupVisibility）。
+             ここに hidden を書かない（起動時の同期で決まる）。選んでいるもので出し分けたり、折りたたんだりはしない。まとまりの開閉のボタンは無い -->
+        <div class="toolbar-row">
             <!-- オプションバー（スタイルから分割までのまとまり）。value・checked などの初期値は書かない（起動時に main.js が1回描画する。既定値を二重に書かないため）。
                  例外は、ON/OFFのボタンの aria-pressed="false"（FocusKeyYieldRules の isToggleButtonElement が属性の有無で判定するため、起動時から持たせる）と、
                  押せない状態で始まるボタンの disabled -->
@@ -1007,10 +1019,6 @@
                 <input type="number" id="option-stroke-width" min="1" max="100" step="1" title="線の太さ（1〜100の整数）">
                 <span class="option-unit">px</span>
             </div>
-        </div>
-        <!-- オプションバーのまとまり（1行目のスタイルと、この2行目の位置・大きさ・変形・整列・角・分割）は、道具・選択によって出し分けたり折りたたんだりしない。
-             まとまりの hidden・display を切り替える処理も、まとまりの開閉のボタンも無い -->
-        <div class="toolbar-row">
             <div id="option-position-group" class="toolbar-group">
                 <span class="option-unit">X:</span>
                 <input type="number" id="option-position-x" step="any" title="基準点のX座標（線の太さを含まない外枠の上。頂点の選択では選んだ頂点の左上）">

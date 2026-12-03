@@ -195,7 +195,7 @@ DOMの出す・隠すの配線（`main.js`・`palette/`）にはテストを置�
         *   タスク2と同じ形で`#groupElement`・`setVisible(visible)`・コンストラクタの代入・責務定義・クラスのJSDocの「■ 出す・隠す」を足す（タスク2で足した`OptionBarPositionGroup.js`の`setVisible`とJSDocの書き方にそろえる）。`OptionBarCornerGroup`は`render`・`renderSegmentSwitch`の後に置く。既存の処理・`blur`の扱い（チェックボックスの`change`後の`blur()`）は変えない。
         *   `OptionBarCornerGroup.js`のクラスのJSDocの「■ まとまりの構成」にある「チェックボックスとラベルは常にDOMに置く（頂点の選択の間だけ現れる作りではない。押せないときは`disabled`）」の行を、「チェックボックスとラベルはまとまりの中では常にDOMに置く（押せないときは`disabled`）。まとまり自体の出す・隠すは`setVisible`による」趣旨に直す（組み替えの後はまとまり全体が頂点の選択の間だけ出るため）。
         *   まだ呼ぶ側は無い。JSDocの漏れを確かめ、本RESの4章を記入する。
-*   [ ] タスク4: 上端の2行のHTML・CSS（スタイルの移動・隠したまとまり・区切り・幅の見積もり）
+*   [x] タスク4: 上端の2行のHTML・CSS（スタイルの移動・隠したまとまり・区切り・幅の見積もり）
     *   **対象ファイル** :
         *   `./index.html` :（更新）
     *   **作業内容** :
@@ -249,7 +249,10 @@ DOMの出す・隠すの配線（`main.js`・`palette/`）にはテストを置�
 
 ### タスク4: 上端の2行のHTML・CSS（スタイルの移動・隠したまとまり・区切り・幅の見積もり）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `index.html`のみ変更。`#option-style-group`（中身は不変）と直前のHTMLコメントを2行目の先頭へ移し、1行目は`#menu-bar`だけにした。2行目直前のHTMLコメントを「今のツールで出す・隠すが決まる」趣旨に書き直した。
+    *   CSS：`.toolbar-group[hidden] { display: none; }`を追加、区切りのセレクタを`.toolbar-group:not([hidden]) ~ .toolbar-group:not([hidden])`に置換（宣言は不変・コメント更新）。幅の見積もりのコメントを要件3の形に書き直した（スタイル約218pxは今のコメントの値を使用）。
+    *   コメント更新：`.toolbar-row`の直前、`.toolbar-group`の直前（まとまりの足し方4か所）、`.menu-backdrop`の直前。
+    *   `node --test`：tests 4464 / suites 728 / fail 0。
 
 ### タスク5: 出す・隠すの配線（`main.js`）
 *   **作業内容** :
