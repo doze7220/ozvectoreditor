@@ -1,34 +1,16 @@
 /**
  * 責務：定規（横・縦の2本）の`<canvas>`への純粋な描画（目盛り・数字・カーソル位置の印）のみを担う。
- * ビュー変換値・カーソル位置は引数で受け取り、状態は保持しない。
+ * ビュー変換値・カーソル位置は引数で受け取り、状態は保持しない。色は生成時に受け取る。
  */
 
 import { computeGridSpacing } from './GridSpacingRules.js';
 import { computeRulerTicks, formatRulerLabel } from './RulerTickRules.js';
 
 /**
- * 目盛りの線の色（背景の白/黒によらず一定）。
- * @type {string}
- */
-const TICK_COLOR = '#888888';
-
-/**
- * 数字の色（背景の白/黒によらず一定）。
- * @type {string}
- */
-const LABEL_COLOR = '#444444';
-
-/**
  * 数字のフォント。
  * @type {string}
  */
 const LABEL_FONT = '10px sans-serif';
-
-/**
- * カーソル位置の印の色。
- * @type {string}
- */
-const CURSOR_MARK_COLOR = '#e00000';
 
 /**
  * 細線の位置の短い目盛りの長さ（CSSピクセル。キャンバス側の辺から測る）。
@@ -43,8 +25,17 @@ const MINOR_TICK_LENGTH = 5;
 const LABEL_MARGIN = 2;
 
 /**
+ * 定規の描画色（生成時に呼ぶ側が渡す。それぞれCanvasの`strokeStyle`・`fillStyle`に渡すCSSの色の文字列）。
+ * @typedef {Object} RulerColors
+ * @property {string} tick - 目盛りの線の色
+ * @property {string} label - 数字の色
+ * @property {string} cursorMark - カーソル位置の印の色
+ */
+
+/**
  * 定規2本を描くレンダラー。render()の引数（ビュー変換値・カーソル位置）のみから毎回描画し、
- * アプリケーション状態は保持しない（保持するのは2つのCanvas要素・2Dコンテキスト・dprのみ）。
+ * アプリケーション状態は保持しない（保持するのは2つのCanvas要素・2Dコンテキスト・dprと、生成時に受け取った色（`RulerColors`。描画中に変えない設定）のみ）。
+ * 色はDOM・CSSを読まず、呼ぶ側（`main.js`が`index.html`の配色の定義から読む）から受け取る。色の既定値は持たない。
  * 地の色は描かない（CSSの背景色に任せ、Canvasは透明に消す）。
  * 定規は常に表示し、表示・非表示の切り替え・ガイド・定規からのドラッグ・原点の変更・単位の切り替えは持たない。
  * 定規の上の`Ctrl`+ホイールのブラウザの拡大縮小は抑止しない（このクラスはイベントを扱わない）。
@@ -63,13 +54,31 @@ export class RulerRenderer {
     #ready = false;
 
     /**
+     * 生成時に受け取った描画色（凍結。描画中に変えない）。
+     * @type {Readonly<RulerColors>}
+     */
+    #colors = Object.freeze({ tick: undefined, label: undefined, cursorMark: undefined });
+
+    /**
+     * 色が不正（文字列でない・空白だけ・`colors`自体が無い）のときは`console.warn`を1回出すが、描画は止めない
+     * （Canvasは不正な色の代入を無視し、既定の黒のまま描く）。
      * @param {HTMLCanvasElement} horizontalCanvas - 横の定規の要素
      * @param {HTMLCanvasElement} verticalCanvas - 縦の定規の要素
+     * @param {RulerColors} colors - 描画色（目盛り・数字・カーソル位置の印）
      */
-    constructor(horizontalCanvas, verticalCanvas) {
+    constructor(horizontalCanvas, verticalCanvas, colors) {
         if (!horizontalCanvas || !verticalCanvas) {
             console.warn('RulerRenderer: 定規の要素が見つかりません。描画しません。');
             return;
+        }
+        if (colors === null || typeof colors !== 'object') {
+            console.warn('RulerRenderer: 色が渡されていません。Canvasの既定の色（黒）で描きます。');
+        } else {
+            const isValid = (value) => typeof value === 'string' && value.trim() !== '';
+            if (!isValid(colors.tick) || !isValid(colors.label) || !isValid(colors.cursorMark)) {
+                console.warn('RulerRenderer: 色の値が不正なものがあります。そのCanvasの既定の色（黒）で描きます。');
+            }
+            this.#colors = Object.freeze({ tick: colors.tick, label: colors.label, cursorMark: colors.cursorMark });
         }
         this.horizontalCanvas = horizontalCanvas;
         this.verticalCanvas = verticalCanvas;
@@ -127,9 +136,9 @@ export class RulerRenderer {
         }
 
         if (cursor) {
-            hCtx.fillStyle = CURSOR_MARK_COLOR;
+            hCtx.fillStyle = this.#colors.cursorMark;
             hCtx.fillRect(cursor.x - 0.5, 0, 1, hHeight);
-            vCtx.fillStyle = CURSOR_MARK_COLOR;
+            vCtx.fillStyle = this.#colors.cursorMark;
             vCtx.fillRect(0, cursor.y - 0.5, vWidth, 1);
         }
     }
@@ -157,8 +166,8 @@ export class RulerRenderer {
             const minX = inverse.transformPoint({ x: 0, y: 0 }).x;
             const maxX = inverse.transformPoint({ x: hWidth, y: 0 }).x;
             ctx.lineWidth = 1;
-            ctx.strokeStyle = TICK_COLOR;
-            ctx.fillStyle = LABEL_COLOR;
+            ctx.strokeStyle = this.#colors.tick;
+            ctx.fillStyle = this.#colors.label;
             ctx.font = LABEL_FONT;
             ctx.textAlign = 'left';
             ctx.textBaseline = 'top';
@@ -181,8 +190,8 @@ export class RulerRenderer {
             const minY = inverse.transformPoint({ x: 0, y: 0 }).y;
             const maxY = inverse.transformPoint({ x: 0, y: vHeight }).y;
             ctx.lineWidth = 1;
-            ctx.strokeStyle = TICK_COLOR;
-            ctx.fillStyle = LABEL_COLOR;
+            ctx.strokeStyle = this.#colors.tick;
+            ctx.fillStyle = this.#colors.label;
             ctx.font = LABEL_FONT;
             ctx.textAlign = 'right';
             ctx.textBaseline = 'top';

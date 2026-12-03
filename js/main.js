@@ -87,8 +87,14 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // 2. View (描画管理)
     const canvasManager = new CanvasManager(canvas);
-    // 定規（横・縦の2本。目盛り・数字・カーソル位置の印の描画のみ。描画に使う値は`renderRulers`が渡す）
-    const rulerRenderer = new RulerRenderer(document.getElementById('ruler-horizontal'), document.getElementById('ruler-vertical'));
+    // 定規（横・縦の2本。目盛り・数字・カーソル位置の印の描画のみ。描画に使う値は`renderRulers`が渡す）。
+    // 色はindex.htmlの配色の定義（:rootの--color-ruler-*）から起動時に1回だけ読んで渡す（配色の切り替えは無いので読み直さない）
+    const rootStyle = getComputedStyle(document.documentElement);
+    const rulerRenderer = new RulerRenderer(document.getElementById('ruler-horizontal'), document.getElementById('ruler-vertical'), {
+        tick: rootStyle.getPropertyValue('--color-ruler-tick').trim(),
+        label: rootStyle.getPropertyValue('--color-ruler-label').trim(),
+        cursorMark: rootStyle.getPropertyValue('--color-ruler-cursor-mark').trim()
+    });
 
     // 3. ViewTransform (ビュー変換：表示倍率・オフセットの保持とスクリーン⇔ワールド座標変換)
     const viewTransform = new ViewTransform();

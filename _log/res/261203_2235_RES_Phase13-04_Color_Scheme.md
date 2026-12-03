@@ -249,7 +249,7 @@
         *   寸法の`:root`から`--frame-background-color`とその直前のコメント（29・30行目）を消し、使う所（76・433・444・724行目）を`var(--color-frame-background)`にする。
         *   対応表の「タスク1」の行をすべて置き換え、`body`に`color: var(--color-text);`を足し、定規の直前のCSSのコメントに定規の色の出どころを足す（「要件2・3・4」の「枠」）。
         *   この時点で定規の数字は今の`#444444`のまま暗い地で見えにくいが、起動時のエラーにはならない（タスク2で解消）。ボタン・メニュー・一覧の行は今の明るい色のまま残る（タスク3〜5で解消）。食い違うコメントを直し、本RESの4章を記入する。
-*   [ ] タスク2: 定規の色の受け渡し（`core/RulerRenderer`・`main.js`）
+*   [x] タスク2: 定規の色の受け渡し（`core/RulerRenderer`・`main.js`）
     *   **対象ファイル** :
         *   `./js/core/RulerRenderer.js` :（更新）
         *   `./js/main.js` :（更新。`RulerRenderer`を作る箇所とそのコメントだけ）
@@ -300,7 +300,9 @@
 
 ### タスク2: 定規の色の受け渡し（`core/RulerRenderer`・`main.js`）
 *   **作業内容** :
-    *   (未記入)
+    *   `RulerRenderer.js`：3定数（`TICK_COLOR`・`LABEL_COLOR`・`CURSOR_MARK_COLOR`）とJSDocを削除。typedef`RulerColors`を追加。コンストラクタを`(horizontalCanvas, verticalCanvas, colors)`にし、非公開フィールド`#colors`（凍結）へ控える。`colors`が無い/オブジェクトでない、または3つのうち文字列でない・空白だけのものがあれば`console.warn`を1回出し、例外にせず描画は止めない。色の既定値は持たない。`render`・`#drawTicks`の参照は`this.#colors.*`へ。クラスJSDoc・先頭の責務定義（3行以内）を更新。
+    *   `main.js`：`RulerRenderer`の生成を、`getComputedStyle(document.documentElement)`で`--color-ruler-tick`・`-label`・`-cursor-mark`を読んで渡す形にした（コメント付き）。行末CRLFを保持。
+    *   `node --test`は4464件全件合格（fail 0）。
 
 ### タスク3: ボタン・入力欄の配色と状態
 *   **作業内容** :
