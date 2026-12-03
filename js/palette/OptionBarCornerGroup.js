@@ -1,6 +1,6 @@
 /**
  * 責務：ツールバーのオプションバーの「角」のまとまり（`#option-corner-group`）の、区間の「直線に」「曲線に」のボタンの押せる・押せないと
- * 「角」のチェックボックスの表示（チェックあり・なし・「−」・押せない）、および操作のコールバックへの通知を担う。角・区間の判定・選択状態には関与しない。DOM操作専任。
+ * 「角」のチェックボックスの表示（チェックあり・なし・「−」・押せない）、および操作のコールバックへの通知を担う。角・区間の判定・選択状態には関与しない。DOM操作専任。まとまりの出す・隠す（`hidden`）も担う。
  */
 
 /**
@@ -43,7 +43,7 @@
  * ■ まとまりの構成
  *   - ルート要素は自分の`<div id="option-corner-group" class="toolbar-group">`。要素はルート要素内の`querySelector('#id')`で解決する。
  *   - 要素は`#option-corner-toggle`（チェックボックス）・`#option-segment-to-line`（「直線に」）・`#option-segment-to-curve`（「曲線に」）。1つでも欠ければ配線しない。
- *   - チェックボックスとラベルは常にDOMに置く（頂点の選択の間だけ現れる作りではない。押せないときは`disabled`）。
+ *   - チェックボックスとラベルはまとまりの中では常にDOMに置く（押せないときは`disabled`）。まとまり自体の出す・隠すのは`setVisible`による。
  *
  * ■ 区間の切り替えのボタン
  *   - `click`でコールバックを呼ぶだけ（押せない判定は持たない。`disabled`のボタンは`click`が来ない）。押せる・押せないは`renderSegmentSwitch`で当てる。
@@ -56,6 +56,11 @@
  *   - 続けて`blur()`する。フォーカスが残ると、`core/FocusKeyYieldRules`が`Space`をチェックボックスに譲り（パンできず、意図せず切り替わる）、
  *     `Ctrl`なしのショートカット（`V`・`A`・矢印の微調整等）を止めてしまうため。
  *   - `Tab`でフォーカスして`Space`で切り替えた場合も、切り替え後にフォーカスが外れる。外れた後の`Tab`は左右のパネルを隠す/出す（`SHORTCUT_BINDINGS`の`toggleFloatWindows`）だけで、チェックボックスへは戻らない。
+ *
+ * ■ 出す・隠す
+ *   - `setVisible(visible)`でルート要素の`hidden`を切り替える。判定は持たず、渡された値を当てるだけ（出すか隠すかは呼ぶ側が決める）。
+ *   - 同じ形の`setVisible`を各まとまりのUI部品が持つ（`palette/`はimportを持たないため）。
+ *   - 隠すとき、まとまりの中の要素にフォーカスがあれば先に`blur()`する（`change`・`blur`による確定・書き戻しを隠す前に済ませ、隠れた要素にフォーカスが残ってキーが効かなくなるのを防ぐ）。
  */
 export class OptionBarCornerGroup {
     /** @type {HTMLInputElement|null} 解決済みのチェックボックス（配線済みのときのみ） */
@@ -66,6 +71,8 @@ export class OptionBarCornerGroup {
     #toCurveButton = null;
     /** @type {boolean} 要素がそろい、配線済みか */
     #wired = false;
+    /** @type {HTMLElement|null} まとまりのルート要素（配線済みのときのみ。出す・隠すに使う） */
+    #groupElement = null;
     /** @type {OptionBarCornerGroupActions} */
     #actions;
     /** @type {CornerToggleView|null|undefined} 最後に表示した内容 */
@@ -110,6 +117,7 @@ export class OptionBarCornerGroup {
         toCurveButton.addEventListener('click', () => {
             this.#actions.onSegmentToCurve();
         });
+        this.#groupElement = groupElement;
         this.#wired = true;
     }
 
@@ -133,6 +141,25 @@ export class OptionBarCornerGroup {
         if (!this.#wired) return;
         this.#toLineButton.disabled = !(availability && availability.toLine === true);
         this.#toCurveButton.disabled = !(availability && availability.toCurve === true);
+    }
+
+    /**
+     * まとまりを出す・隠す（ルート要素の`hidden`）。判定は持たず、渡された値を当てるだけ（呼ぶ側が決める）。配線されていなければ何もしない。
+     * 隠すとき、まとまりの中の要素にフォーカスがあれば先に`blur()`する（打ち込み中の値の確定・書き戻しを隠す前に済ませ、
+     * 隠れた要素にフォーカスが残ってキー操作が効かなくなるのを防ぐ。隠した後は`change`・`blur`が来ない・遅れるブラウザがあるため）。
+     * @param {boolean} visible 出すなら`true`（`true`以外は隠す）
+     * @returns {void}
+     */
+    setVisible(visible) {
+        if (!this.#wired) return;
+        const hidden = visible !== true;
+        const active = document.activeElement;
+        if (hidden && active && this.#groupElement.contains(active)) {
+            active.blur();
+        }
+        if (this.#groupElement.hidden !== hidden) {
+            this.#groupElement.hidden = hidden;
+        }
     }
 
     /**

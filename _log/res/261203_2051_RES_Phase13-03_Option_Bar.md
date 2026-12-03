@@ -186,7 +186,7 @@ DOMの出す・隠すの配線（`main.js`・`palette/`）にはテストを置�
         *   「要件4」の「UI部品の`setVisible(visible)`」のとおりに、各ファイルへ`#groupElement`（JSDocの`@type`付き）と`setVisible(visible)`（JSDoc付き。`render`の直後に置く）を足し、コンストラクタの`this.#wired = true;`の直前で`this.#groupElement = groupElement;`を入れる。
         *   各ファイルの先頭の責務定義に「まとまりの出す・隠す（`hidden`）」を足し（3行以内を保つ）、クラスのJSDocに「■ 出す・隠す」の項を足す。`render`・`#wire`・既存のイベントの購読・typedefは変えない。importを足さない。
         *   まだ`setVisible`を呼ぶ側は無い（タスク5で`main.js`が呼ぶ）。JSDocの漏れを確かめ、本RESの4章を記入する。
-*   [ ] タスク3: UI部品の出す・隠す（整列と分布・角・分割）
+*   [x] タスク3: UI部品の出す・隠す（整列と分布・角・分割）
     *   **対象ファイル** :
         *   `./js/palette/OptionBarAlignGroup.js` :（更新）
         *   `./js/palette/OptionBarCornerGroup.js` :（更新）
@@ -242,7 +242,10 @@ DOMの出す・隠すの配線（`main.js`・`palette/`）にはテストを置�
 
 ### タスク3: UI部品の出す・隠す（整列と分布・角・分割）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `OptionBarAlignGroup`・`OptionBarCornerGroup`・`OptionBarSplitGroup`の3ファイルに、タスク2と同じ形で非公開フィールド`#groupElement`、`setVisible(visible)`（JSDoc付き。Alignは`render`の直後、Cornerは`renderSegmentSwitch`の直後、Splitは`render`の直後）、コンストラクタの`this.#groupElement = groupElement;`（`this.#wired = true;`の直前）、クラスのJSDocの「■ 出す・隠す」、先頭の責務定義への「まとまりの出す・隠す（`hidden`）も担う。」を足した。既存の処理・チェックボックスの`change`後の`blur()`・importは不変。
+    *   `OptionBarCornerGroup`の「■ まとまりの構成」の行を「チェックボックスとラベルはまとまりの中では常にDOMに置く（押せないときは`disabled`）。まとまり自体の出す・隠すのは`setVisible`による。」に直した。
+    *   行末は3ファイルとも今のままCRLF。
+    *   `node --test`：tests 4464 / suites 728 / fail 0。
 
 ### タスク4: 上端の2行のHTML・CSS（スタイルの移動・隠したまとまり・区切り・幅の見積もり）
 *   **作業内容** :

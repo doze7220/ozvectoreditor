@@ -1,6 +1,6 @@
 /**
  * 責務：ツールバーのオプションバーの「分割」のまとまり（`#option-split-group`）の「分割」「区間を消す」のボタンの押せる・押せないの表示と、
- * 操作のコールバックへの通知を担う。判定・選択状態には関与しない。DOM操作専任。
+ * 操作のコールバックへの通知を担う。判定・選択状態には関与しない。DOM操作専任。まとまりの出す・隠す（`hidden`）も担う。
  */
 
 /**
@@ -34,6 +34,11 @@
  * ■ ボタン
  *   - `click`でコールバックを呼ぶだけ（押せない判定は持たない。`disabled`のボタンは`click`が来ない）。押せる・押せないは`render`で当てる。
  *   - `blur`しない・`aria-pressed`を付けない（`core/FocusKeyYieldRules`が`Space`をパンに使わせ、`Ctrl`なしのショートカットを働かせるため。「直線に」「曲線に」・整列のボタンと同じ）。
+ *
+ * ■ 出す・隠す
+ *   - `setVisible(visible)`でルート要素の`hidden`を切り替える。判定は持たず、渡された値を当てるだけ（出すか隠すかは呼ぶ側が決める）。
+ *   - 同じ形の`setVisible`を各まとまりのUI部品が持つ（`palette/`はimportを持たないため）。
+ *   - 隠すとき、まとまりの中の要素にフォーカスがあれば先に`blur()`する（`change`・`blur`による確定・書き戻しを隠す前に済ませ、隠れた要素にフォーカスが残ってキーが効かなくなるのを防ぐ）。
  */
 export class OptionBarSplitGroup {
     /** @type {HTMLButtonElement|null} 解決済みの「分割」ボタン（配線済みのときのみ） */
@@ -42,6 +47,8 @@ export class OptionBarSplitGroup {
     #deleteButton = null;
     /** @type {boolean} 要素がそろい、配線済みか */
     #wired = false;
+    /** @type {HTMLElement|null} まとまりのルート要素（配線済みのときのみ。出す・隠すに使う） */
+    #groupElement = null;
     /** @type {OptionBarSplitGroupActions} */
     #actions;
 
@@ -74,6 +81,7 @@ export class OptionBarSplitGroup {
         deleteButton.addEventListener('click', () => {
             this.#actions.onDeleteSegments();
         });
+        this.#groupElement = groupElement;
         this.#wired = true;
     }
 
@@ -86,5 +94,24 @@ export class OptionBarSplitGroup {
         if (!this.#wired) return;
         this.#splitButton.disabled = !(availability && availability.split === true);
         this.#deleteButton.disabled = !(availability && availability.deleteSegments === true);
+    }
+
+    /**
+     * まとまりを出す・隠す（ルート要素の`hidden`）。判定は持たず、渡された値を当てるだけ（呼ぶ側が決める）。配線されていなければ何もしない。
+     * 隠すとき、まとまりの中の要素にフォーカスがあれば先に`blur()`する（打ち込み中の値の確定・書き戻しを隠す前に済ませ、
+     * 隠れた要素にフォーカスが残ってキー操作が効かなくなるのを防ぐ。隠した後は`change`・`blur`が来ない・遅れるブラウザがあるため）。
+     * @param {boolean} visible 出すなら`true`（`true`以外は隠す）
+     * @returns {void}
+     */
+    setVisible(visible) {
+        if (!this.#wired) return;
+        const hidden = visible !== true;
+        const active = document.activeElement;
+        if (hidden && active && this.#groupElement.contains(active)) {
+            active.blur();
+        }
+        if (this.#groupElement.hidden !== hidden) {
+            this.#groupElement.hidden = hidden;
+        }
     }
 }
