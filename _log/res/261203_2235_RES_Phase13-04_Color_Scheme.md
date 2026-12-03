@@ -274,7 +274,7 @@
     *   **作業内容** :
         *   対応表の「タスク5」の行をすべて置き換える（選んだ行・浅い強調・描き込む先の帯と線・ドラッグの線・中へ入れる枠・閉じたフォルダの印・▸・フォルダの絵・サムネイルの地・受け継いだ値の点線）。うすさ（`opacity`）の値は変えない。
         *   目・鍵のデータURIのSVGの色を`%23d5d5d5`にし、「要件1」の「データURIのSVG」のとおりにコメントを書く（形は変えない）。本RESの4章を記入する。
-*   [ ] タスク6: JSDoc・コメントの確かめと全体の確かめ
+*   [x] タスク6: JSDoc・コメントの確かめと全体の確かめ
     *   **対象ファイル** :
         *   タスク1〜5の対象ファイル :（確かめて、漏れ・食い違いがあれば更新）
     *   **作業内容** :
@@ -323,7 +323,12 @@
 
 ### タスク6: JSDoc・コメントの確かめと全体の確かめ
 *   **作業内容** :
-    *   (未記入)
+    *   確かめだけ行い、ファイルは変えていない（本RESのみ更新）。
+    *   `RulerRenderer.js`：先頭の責務定義は3行以内。typedef`RulerColors`・`#colors`（`@type`付き）・コンストラクタの`@param colors`・クラスのJSDocに漏れなし。色の値（`#`の16進）・`getComputedStyle`・`document`は無い。
+    *   `index.html`：色の値（`#`の16進・`rgb(`・`rgba(`・`%23`）は、配色の定義の中・決まりのコメント（説明文中の`#…`・`rgba(…)`）・目・鍵のデータURIのSVG（`%23d5d5d5`。394行目のコメントに「`--color-text`と同じ値」を記載）だけ。配色の定義の中で同じ値の重複は無い。`--frame-background-color`はリポジトリ（`_log/`・`_doc/`を除く）に無い。
+    *   `git diff`（タスク1〜5）：寸法のカスタムプロパティは変わらず。メニュー以外の`width`・`height`・`padding`・`margin`・`gap`・`font-size`・枠の太さの変更は無い（枠の変更は色・`border-style: solid`・`.tool-btn`の`1px solid transparent`・`.menu-dropdown`の`border: none`・`.icon-btn canvas`の`border-radius: 2px`のみ。いずれも計画どおり）。
+    *   食い違うコメントの検索：`.tool-btn.activeと同じ配色`・`背景の白/黒によらず一定`・`frame-background-color`は対象ファイルに無い。`.tool-btn:disabledと同じ薄さ`は「角」のチェックボックスのコメント（1059行目付近）に残るが、`.tool-btn:disabled`は`opacity: 0.4`のままで実際に同じ薄さのため食い違いではなく、直していない。
+    *   `node --test`は4464件全件合格（fail 0）。
 
 ### タスク7: 開発資料の反映（`PROJECT_ARCHITECTURE.md`）
 *   **作業内容** :
