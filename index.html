@@ -565,24 +565,24 @@
             padding-left: 8px;
         }
         /* メニューバー（1行目の左端。メニューの名前・プルダウン・項目の中身はpalette/MenuBarが作る）。
-           名前は.tool-btnと同じ13px・枠なしで、開いている名前（.active）は.tool-btn.activeと同じ配色 */
+           名前は.tool-btnと同じ13px・枠なしで、カーソルを当てた名前・開いている名前（.active）は地--color-hover-background（強調の青の印は付けない） */
         .menu-bar {
             z-index: 2;
         }
         .menu-name {
             padding: 4px 10px;
             font-size: 13px;
+            color: var(--color-text);
             border: 1px solid transparent;
             border-radius: 4px;
             background-color: transparent;
             cursor: pointer;
         }
         .menu-name:hover {
-            background-color: #eee;
+            background-color: var(--color-hover-background);
         }
         .menu-name.active {
-            background-color: #dbe9ff;
-            border-color: #6699ff;
+            background-color: var(--color-hover-background);
             font-weight: bold;
         }
         /* プルダウン。上端の2行は祖先のoverflow: hiddenで切れるため、position: fixedで出す（leftは書かず、メニューの名前の左端に静的に出る）。
@@ -592,37 +592,44 @@
             top: calc(var(--toolbar-height) / 2);
             display: flex;
             flex-direction: column;
-            min-width: 220px;
-            padding: 4px 0;
-            background-color: #fff;
-            border: 1px solid #ccc;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+            min-width: 190px;
+            padding: 0;
+            background-color: var(--color-menu-background);
+            border: none;
+            box-shadow: 0 2px 8px var(--color-shadow);
         }
         .menu-dropdown[hidden] {
             display: none;
         }
-        /* 項目（✓の欄・名前・キー（右寄せ・灰色））。押せない状態は.tool-btn:disabledと同じ薄さでホバーの色を変えない */
+        /* 項目（✓の欄・名前・キー（右寄せ・灰色））。押せない状態はうすさではなく色（名前--color-menu-disabled-text・キー--color-menu-disabled-key-text）で示し、ホバーの地を変えない。
+           寸法：項目の高さ32px・名前の左の余白24px（✓の欄）・キーの右の余白14px・区切り計8px・上下の端の余白なし・プルダウンの最小の幅190px */
         .menu-item {
+            box-sizing: border-box;
             display: flex;
             align-items: center;
-            gap: 8px;
-            padding: 4px 12px 4px 8px;
+            gap: 0;
+            height: 32px;
+            padding: 0 14px 0 0;
             font-size: 13px;
+            color: var(--color-menu-text);
             border: none;
             background-color: transparent;
             text-align: left;
             cursor: pointer;
         }
         .menu-item:hover:not(:disabled) {
-            background-color: #dbe9ff;
+            background-color: var(--color-menu-hover-background);
         }
         .menu-item:disabled {
-            opacity: 0.4;
+            color: var(--color-menu-disabled-text);
             cursor: default;
+        }
+        .menu-item:disabled .menu-item-key {
+            color: var(--color-menu-disabled-key-text);
         }
         .menu-item-check {
             flex: none;
-            width: 1em;
+            width: 24px;
             text-align: center;
         }
         .menu-item-label {
@@ -630,13 +637,13 @@
         }
         .menu-item-key {
             flex: none;
-            margin-left: 24px;
-            color: #888;
+            margin-left: 32px;
+            color: var(--color-menu-key-text);
         }
         .menu-separator {
             height: 1px;
-            margin: 4px 0;
-            background-color: #ddd;
+            margin: 3px 0 4px;
+            background-color: var(--color-menu-separator);
         }
         /* 覆い（メニューを開いている間だけ画面全体を覆い、外のクリックを受けて閉じる。背景は透明。メニューバーより奥・オプションバーのまとまりより手前） */
         .menu-backdrop {

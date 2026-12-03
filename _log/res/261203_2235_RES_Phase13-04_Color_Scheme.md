@@ -263,7 +263,7 @@
     *   **作業内容** :
         *   対応表の「タスク3」の行をすべて置き換え、「要件2・3・4」の「ボタン」「入力欄・ブラウザ標準の部品」のとおりにルールを足す（押し込みにカーソル・左のツールバーの左端の帯・キャンバスの一覧の開いている行のカーソル・下端の2つのボタン・スプライトの`<canvas>`の地・基準点の3×3のボタンのカーソルと押し込みにカーソル（`.option-reference-btn:hover:not(:disabled)`の地`var(--color-hover-background)`・`.option-reference-btn[aria-pressed="true"]:hover:not(:disabled)`の地`var(--color-pressed-hover-background)`。寸法は変えない）・入力欄とフォーカス）。足したルールにはコメントを付ける。配色の定義に名前は足さない。
         *   `.tool-btn`の直前・`.icon-btn`の直前のコメントのうち、新しい状態の示し方と食い違う所を直す（押し込みは強調の青の印で示す旨を、`.tool-btn.active`の直前にコメントとして書く）。本RESの4章を記入する。
-*   [ ] タスク4: メニューの配色と寸法
+*   [x] タスク4: メニューの配色と寸法
     *   **対象ファイル** :
         *   `./index.html` :（更新。`<style>`だけ）
     *   **作業内容** :
@@ -312,7 +312,9 @@
 
 ### タスク4: メニューの配色と寸法
 *   **作業内容** :
-    *   (未記入)
+    *   `index.html`の`<style>`のみ変更。`.menu-name`に`color`を足し、ホバー・開いている名前の地を`--color-hover-background`、開いている名前の`border-color`の行を消した。`.menu-dropdown`は`min-width: 190px`・`padding: 0`・`border: none`・地`--color-menu-background`・影`0 2px 8px var(--color-shadow)`（`position`・`top`・`display`・`flex-direction`は変えず）。
+    *   `.menu-item`は`box-sizing: border-box; height: 32px; padding: 0 14px 0 0; gap: 0; color`、ホバーは`--color-menu-hover-background`、`:disabled`は`opacity`を消して`color`にし、`.menu-item:disabled .menu-item-key`を足した。`.menu-item-check`の幅を24px、`.menu-item-key`は`margin-left: 32px`・色`--color-menu-key-text`、`.menu-separator`は`margin: 3px 0 4px`・色`--color-menu-separator`。
+    *   メニューバー・項目の直前のコメントを直した（寸法をコメントに記載）。配色の定義に名前は足していない。`MenuBar.js`は変えていない。`node --test`は4464件全件合格（fail 0）。
 
 ### タスク5: 図形の一覧・キャンバスの一覧の行の配色とアイコン
 *   **作業内容** :
