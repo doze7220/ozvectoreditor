@@ -26,8 +26,6 @@
             --statusbar-height: 28px;        /* ステータスバーの高さ（1行固定） */
             --ruler-size: 20px;              /* 定規の太さ（横の定規の高さ・縦の定規の幅。唯一の定義箇所） */
             --item-list-width: 240px;        /* 右のパネルの列の幅（名前は item-list だが、指すのは右のパネルの列の幅。唯一の定義箇所） */
-            /* 上端の2行・左のツールバー・ステータスバー・定規・定規の角の地の色（1か所で共有する） */
-            --frame-background-color: #f0f0f0;
             /* キャンバスの領域の上端（上端の2行＋横の定規。高さはそれに追従する。左端は下のbodyに置く） */
             --canvas-area-top: calc(var(--toolbar-height) + var(--ruler-size));
             --canvas-area-height: calc(100vh - var(--canvas-area-top) - var(--statusbar-height));
@@ -40,6 +38,53 @@
             --canvas-list-initial-rows: 5;   /* 初期に見えるキャンバスの行の数 */
             --item-row-height: 36px;         /* 図形の一覧の1行の高さ */
         }
+        /* 配色の定義（画面の色の唯一の定義箇所。色だけを持つ。寸法は上の:rootに置く）。
+           ・index.htmlのCSSの色と、定規の目盛り・数字・カーソル位置の印の色は、すべてここの名前をvar()で使い、値（#…・rgba(…)）を直接書かない。transparent・currentColor・inheritは色の値として扱わない（直接書いてよい）。
+           ・値は1つの値につき1回だけ書く。同じ値を別の役割で使うときは、役割の名前を足してvar()で既にある名前を指す。
+           ・色を変えるときは、ここの値だけを直す。色を足すときは、ここに役割の名前（--color-で始める）を足し、使う側でvar()で使う。
+           ・定規の3色（--color-ruler-tick・--color-ruler-label・--color-ruler-cursor-mark）はjs/main.jsが起動時に1回読んでcore/RulerRendererへ渡す（名前を変えるときはmain.jsも直す。配色の切り替えは無いので読み直さない）。
+           ・例外：データURIのSVGの中の色はカスタムプロパティを使えないため値を書き、すぐ上のコメントに「--color-…と同じ値」と書く（ここの値を変えたらそこも直す）。キャンバスの中の色（core/CanvasManager）とスプライトの絵（asset/sprite/）は対象外。
+           ・color-scheme: darkはブラウザ標準の部品（スクロールバー・チェックボックス・色の欄の外枠）を暗い配色で描かせるため、accent-colorはチェックボックスの印を強調の青にするため、ここに置く */
+        :root {
+            color-scheme: dark;
+            accent-color: var(--color-accent);
+            --color-frame-background: #474747;       /* 上端の2行・左のツールバー・右のパネルの列の中身・ステータスバー・定規・定規の角・?devのウィンドウの地 */
+            --color-divider: #252525;                /* 領域の境目（上端の2行の下・ステータスバーの上・左のツールバーの右・右のパネルの列の左・パネルどうしの境目・?devのウィンドウの枠）・bodyの地 */
+            --color-text: #d5d5d5;                   /* 文字 */
+            --color-text-muted: #999999;             /* うすい文字（単位・▾▸・閉じる×）・受け継いだ値の点線・そろっていないボタンの破線の枠・基準点のボタンの枠 */
+            --color-hover-background: #5d5d5d;       /* ボタンにカーソルを当てたとき・押し込みのボタン・基準点のボタンにカーソルを当てたとき・メニューの名前のカーソル・開いている名前の地 */
+            --color-accent: #3482f6;                 /* 押し込みの印・入力欄のフォーカスの枠・一覧の描き込む先・ドラッグの印・基準点の押し込み・チェックボックス */
+            --color-input-background: #363636;       /* 入力欄・選ぶ欄・基準点のボタンの地 */
+            --color-input-border: #4f4f4f;           /* 入力欄・選ぶ欄の枠 */
+            --color-selected-row-background: #353535; /* 図形の一覧の選んだ行の地 */
+            --color-panel-header-background: #3c3c3c; /* パネルの見出し・?devのウィンドウの見出しの地（中身と境目の間の明るさ） */
+            --color-separator: #333333;              /* 領域の中の区切り（まとまりの間・一覧の行の下・パネルの見出しの下など。境目より弱く見せる） */
+            --color-pressed-hover-background: #6a6a6a; /* 押し込みのボタンにカーソルを当てたときの地（押し込みだけのときより一段明るい） */
+            --color-row-weak-highlight-background: #3f3f3f; /* 選ばれたフォルダの中の行・描き込む先の行の地（選んだ行より浅く、地より濃い） */
+            --color-drop-inside-background: rgba(52, 130, 246, 0.35); /* フォルダの中へ入れるときの行の地（強調の青の半透明） */
+            --color-notice-text: #ff8080;            /* キャンバスの一覧のパネルの知らせの文字 */
+            --color-loading-cover-background: rgba(0, 0, 0, 0.4); /* 読み込み中の覆いの地 */
+            --color-shadow: rgba(0, 0, 0, 0.5);      /* メニューのプルダウン・?devのウィンドウの影 */
+            --color-sprite-icon-backing: var(--color-text-muted); /* 「選択」「頂点の選択」のボタンの中の<canvas>の地 */
+            --color-red: #e00000;                    /* 下の2つの名前が指す赤 */
+            --color-ruler-cursor-mark: var(--color-red); /* 定規のカーソル位置の印（main.jsが読む） */
+            --color-color-note-slash: var(--color-red);  /* 色の欄の「色を表示できない」表示の赤の斜線 */
+            --color-color-note-background: #c8c8c8;  /* 色の欄の「色を表示できない」表示の灰色の地 */
+            --color-ruler-tick: var(--color-text-muted); /* 定規の目盛りの線（main.jsが読む） */
+            --color-ruler-label: var(--color-text);  /* 定規の数字（main.jsが読む） */
+            --color-thumbnail-background: #b0b0b0;   /* 図形の一覧のサムネイルの地 */
+            --color-folder-icon: #e8b94a;            /* フォルダの絵 */
+            --color-compound-folder-icon: #5b9bd5;   /* 複合パスのフォルダの絵 */
+            --color-white: #ffffff;                  /* 下の2つの名前が指す白 */
+            --color-folder-hole: var(--color-white); /* 複合パスのフォルダの絵の穴 */
+            --color-menu-background: var(--color-white); /* メニューのプルダウンの地 */
+            --color-menu-text: #000000;              /* メニューの項目の名前・✓ */
+            --color-menu-key-text: #4d4d4d;          /* メニューの項目のキー */
+            --color-menu-hover-background: #bee6ff;  /* メニューのカーソルを当てた項目の地 */
+            --color-menu-disabled-text: #a0a0a0;     /* 押せない項目の名前・✓ */
+            --color-menu-disabled-key-text: #b8b8b8; /* 押せない項目のキー */
+            --color-menu-separator: #bebebe;         /* メニューの区切りの線 */
+        }
         /* キャンバスの領域の左端（左のツールバーの幅の分＋縦の定規の幅）・右端（右のパネルの列の幅の分）と幅、フロートウィンドウの既定の位置の左端。
            :rootに置くと、bodyのクラスで上書きしても:rootで解決済みの値には届かないため、bodyに置く（使う側はすべてbodyの子孫）。0pxの単位は省かない（calcの引き算が無効になる） */
         body {
@@ -50,7 +95,8 @@
             --canvas-area-width: calc(100vw - var(--canvas-area-left) - var(--canvas-area-right));
             margin: 0;
             overflow: hidden;
-            background-color: #f9f9f9;
+            background-color: var(--color-divider);
+            color: var(--color-text);
         }
         /* 左のツールバーと右のパネルの列を隠している間（Tab）は、キャンバスの領域を左端・右端まで広げる（縦の定規は画面の左端に寄る） */
         body.float-windows-hidden {
@@ -73,8 +119,8 @@
             box-sizing: border-box;
             overflow: hidden;
             z-index: 8;
-            background-color: var(--frame-background-color);
-            border-left: 1px solid #ccc;
+            background-color: var(--color-frame-background);
+            border-left: 1px solid var(--color-divider);
             font-family: sans-serif;
             user-select: none;
         }
@@ -101,11 +147,11 @@
             height: 24px;
             box-sizing: border-box;
             padding: 0 8px;
-            border-bottom: 1px solid #ccc;
-            background-color: #e4e4e4;
+            border-bottom: 1px solid var(--color-separator);
+            background-color: var(--color-panel-header-background);
             font-size: 12px;
             font-weight: bold;
-            color: #333;
+            color: var(--color-text);
             cursor: pointer;
         }
         .side-panel-header::before {
@@ -113,7 +159,7 @@
             flex: none;
             width: 10px;
             font-size: 11px;
-            color: #555;
+            color: var(--color-text-muted);
         }
         .side-panel.is-collapsed > .side-panel-header::before {
             content: '▸';
@@ -138,9 +184,9 @@
             flex: none;
             height: 5px;
             box-sizing: border-box;
-            border-top: 1px solid #ccc;
-            border-bottom: 1px solid #ccc;
-            background-color: #e4e4e4;
+            border-top: 1px solid var(--color-divider);
+            border-bottom: 1px solid var(--color-divider);
+            background-color: var(--color-divider);
             cursor: ns-resize;
         }
         .side-panel-splitter.is-disabled {
@@ -157,7 +203,7 @@
             flex: none;
             display: flex;
             padding: 4px 8px;
-            border-top: 1px solid #ccc;
+            border-top: 1px solid var(--color-separator);
         }
         .item-list-add-group {
             display: flex;
@@ -430,18 +476,18 @@
             overflow: hidden;
             white-space: nowrap;
             z-index: 8;
-            background-color: var(--frame-background-color);
+            background-color: var(--color-frame-background);
             font-family: sans-serif;
             user-select: none;
         }
         /* 定規（横・縦の<canvas>と左上の角の要素。画面に固定する枠で、フロートウィンドウではない）。
-           地の色はここ（<canvas>は透明に消して目盛りだけを描く）。重なりはツールバー・ステータスバーと同じ（8）で、
+           地の色はここ（<canvas>は透明に消して目盛りだけを描く）。目盛り・数字・カーソル位置の印の色は配色の定義の--color-ruler-*（js/main.jsが読んでcore/RulerRendererへ渡す）。重なりはツールバー・ステータスバーと同じ（8）で、
            キャンバス・覆い要素より前面のため、定規の上の押下・ホイールはキャンバスへ届かない。
            キャンバスの座標と位置がずれるため、<canvas>に枠線・内側の余白を付けてはならない */
         .ruler {
             position: fixed;
             z-index: 8;
-            background-color: var(--frame-background-color);
+            background-color: var(--color-frame-background);
         }
         /* 横の定規（ツールバーの下。左端はキャンバスの領域の左端にそろえ、縦の定規の上には重ならない） */
         #ruler-horizontal {
@@ -469,7 +515,7 @@
             top: 0;
             height: var(--toolbar-height);
             padding: 0 8px;
-            border-bottom: 1px solid #ccc;
+            border-bottom: 1px solid var(--color-divider);
             flex-direction: column;
             align-items: stretch;
         }
@@ -500,7 +546,7 @@
         }
         /* まとまりの間の区切り（左の罫線と余白）。出ているまとまりのうち、同じ行でそれより前に出ているまとまりがあるものにだけ付く（左端のまとまりの左・隠したまとまりの所には付かない）。区切りの要素は置かない */
         .toolbar-group:not([hidden]) ~ .toolbar-group:not([hidden]) {
-            border-left: 1px solid #ccc;
+            border-left: 1px solid var(--color-separator);
             margin-left: 8px;
             padding-left: 8px;
         }
@@ -596,10 +642,10 @@
             bottom: 0;
             height: var(--statusbar-height);
             padding: 0 8px;
-            border-top: 1px solid #ccc;
+            border-top: 1px solid var(--color-divider);
             justify-content: flex-start;
             font-size: 12px;
-            color: #333;
+            color: var(--color-text);
         }
         /* ステータスバーの左側・右側（中に.status-bar-groupを足す）。左側はこの後のルールでdisplay: contentsに上書きする */
         .status-bar-side {
@@ -632,7 +678,7 @@
         }
         /* まとまりの間の区切り（左の罫線と余白） */
         .status-bar-group + .status-bar-group {
-            border-left: 1px solid #ccc;
+            border-left: 1px solid var(--color-separator);
             margin-left: 8px;
             padding-left: 8px;
         }
@@ -656,9 +702,9 @@
         .float-window {
             position: fixed;
             z-index: 10;
-            background-color: #ffffff;
-            border: 1px solid #ccc;
-            box-shadow: -2px 0 6px rgba(0,0,0,0.1);
+            background-color: var(--color-frame-background);
+            border: 1px solid var(--color-divider);
+            box-shadow: -2px 0 6px var(--color-shadow);
             font-family: sans-serif;
             user-select: none;
         }
@@ -674,11 +720,11 @@
             justify-content: space-between;
             padding: 10px 12px;
             min-height: 18px;
-            border-bottom: 1px solid #ddd;
+            border-bottom: 1px solid var(--color-separator);
             font-size: 13px;
             font-weight: bold;
-            color: #333;
-            background-color: #f0f0f0;
+            color: var(--color-text);
+            background-color: var(--color-panel-header-background);
             cursor: move;
         }
         .window-title {
@@ -689,12 +735,12 @@
             background: none;
             font-size: 14px;
             line-height: 1;
-            color: #666;
+            color: var(--color-text-muted);
             cursor: pointer;
             padding: 2px 4px;
         }
         .window-close-btn:hover {
-            color: #333;
+            color: var(--color-text);
         }
         .window-body {
             padding: 12px;
@@ -718,10 +764,10 @@
             flex-direction: column;
             align-items: center;
             padding: 6px 0;
-            border-right: 1px solid #ccc;
+            border-right: 1px solid var(--color-divider);
             overflow: hidden;
             z-index: 8;
-            background-color: var(--frame-background-color);
+            background-color: var(--color-frame-background);
             font-family: sans-serif;
             user-select: none;
         }
@@ -736,7 +782,7 @@
         }
         /* まとまりの間の区切り（上の罫線と余白。区切りの要素は置かず、まとまりを足すだけで付く） */
         .tool-palette-group + .tool-palette-group {
-            border-top: 1px solid #ddd;
+            border-top: 1px solid var(--color-separator);
             margin-top: 4px;
             padding-top: 4px;
         }
@@ -804,7 +850,7 @@
             min-width: 0;
             font-size: 12px;
             line-height: 18px;
-            color: #333;
+            color: var(--color-text);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -854,7 +900,7 @@
         .canvas-notice {
             margin: 0;
             font-size: 12px;
-            color: #b00020;
+            color: var(--color-notice-text);
             overflow-wrap: anywhere;
         }
         /* 読み込み中の覆い要素（キャンバスの領域だけを覆い、読み込み完了までキャンバスへのマウス入力を遮る。位置と大きさは上のまとめたルール）。
@@ -866,10 +912,10 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background-color: rgba(255, 255, 255, 0.6);
+            background-color: var(--color-loading-cover-background);
             font-family: sans-serif;
             font-size: 14px;
-            color: #666;
+            color: var(--color-text);
             cursor: progress;
             user-select: none;
         }
@@ -944,7 +990,7 @@
         /* 単位と欄の見出し（px・X:・Y:）に使う小さな添え字 */
         .option-unit {
             font-size: 12px;
-            color: #666;
+            color: var(--color-text-muted);
         }
         /* 「角」のチェックボックスと文字（文字のクリックでも切り替わる。押せないときは文字も.tool-btn:disabledと同じ薄さ） */
         .option-corner-label {
@@ -989,7 +1035,7 @@
             white-space: pre-wrap;
             font-family: monospace;
             font-size: 12px;
-            color: #333;
+            color: var(--color-text);
             user-select: text;
         }
     </style>
