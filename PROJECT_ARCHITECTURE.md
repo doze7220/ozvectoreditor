@@ -64,7 +64,7 @@ import・呼び出ししてよい向き：
     *   `edit/ → core/`：17ファイルだけ。import するのは `core/` の状態を持たない規則のファイルのみ（`VectorModel` と、履歴の `beginEdit`・`commitEdit` の口（`HistoryManager`）は注入で受け取る）。
 *   `edit/` 内の import は、1件の編集操作の手順・UIの手順がその規則を import する形だけ。
 *   `core/` 内の import の向きは次だけ。処理・レンダラー・小さな部品・状態を持つクラスが状態を持たない規則の関数を import する向き／`ShapeFactory` を import する向き／`InputTracker` が生成して持つ `DragTracker` を import する向き／規則の関数が別の規則の関数を import する向き／`CanvasManager` が `CompoundPathRenderer` を import する向き／`InputModes` を import する向き（規則からの向きは次の行）。逆向き（規則が状態を持つクラスを import する）は無い。
-*   規則どうしの import は、使われる側が使う側を import しない一方向に限る。フォルダ・一覧の規則は段に分かれ、自分より前の段だけを import する（最前段は何も import しない `ItemTreeRules`）。フォルダ・一覧の規則以外の規則が import するのは、`InputModes` の値・`ShapeFactory` か、ほかの規則のファイルだけ。`ShapeFactory` を import する規則は `ToolRules`（`SHAPE_TYPES`）と `ItemAttributeRules` で、後者は `ItemTreeRules` も import する。
+*   規則どうしの import は、使われる側が使う側を import しない一方向に限る。フォルダ・一覧の規則は段に分かれ、自分より前の段だけを import する（最前段は何も import しない `ItemTreeRules`）。フォルダ・一覧の規則以外の規則が import するのは、`InputModes` の値・`ShapeFactory` か、ほかの規則のファイルだけ。`ShapeFactory` を import する規則は `ToolRules`（`SHAPE_TYPES`）・`OptionBarGroupRules`（`SHAPE_TYPES`。`ToolRules` も import する）・`ItemAttributeRules` で、`ItemAttributeRules` は `ItemTreeRules` も import する。
 
 ---
 
@@ -77,6 +77,7 @@ import・呼び出ししてよい向き：
 *   スプライトデータ形式の識別子とその版 → `js/io/SpriteSerializer.js` だけ
 *   履歴の積み方 → `js/core/HistoryManager.js` の `beginEdit`・`commitEdit` だけ
 *   再描画・UI同期のきっかけ → `js/main.js` の `renderCurrentState` と各 `sync*` 関数・`applyMode`・`applyShapeType` だけ（例外：`js/wiring/` の配線のうち表示を同期するものは、担当の表示を同期する購読を持つ）
+*   オプションバーのまとまりの出す・隠す（今のツール → 出すまとまり） → `js/core/OptionBarGroupRules.js` の `resolveOptionBarGroupVisibility` だけ（`main.js`・`palette/`・`index.html` は照会の結果を当てるだけ）
 *   キャンバス要素の大きさ（`clientWidth`・`clientHeight`）を使う計算 → `js/main.js` の `resetViewToCenter`・`zoomAtCanvasCenter` と `js/wiring/DisplayWiring.js` の `#fitViewToShapes` だけ（例外：`js/core/CanvasManager.js` の `resize`、`js/core/RulerRenderer.js` の `resize`、`js/core/InputTracker.js` の `getScreenCoordinate`）
 
 ---

@@ -218,7 +218,7 @@ DOMの出す・隠すの配線（`main.js`・`palette/`）にはテストを置�
         *   タスク1〜5で足した・変えたクラス・関数・メソッド・定数・typedef・テストの補助関数のJSDocと、新しい`.js`の先頭の責務定義（3行以内）に漏れが無いことを確かめる。
         *   リポジトリ全体（`js/`・`index.html`・`test/`）で次を検索し、今の形と食い違うコメントが対象ファイルに残っていないことを確かめる（対象ファイル以外で見つかったときは直さず懸念事項に書く）：`toolbar-group + .toolbar-group`・`1行目のスタイル`・`出し分けたり`・`hidden・display を切り替える`・``本ファイルは`main.js`だけから使われる``・`頂点の選択の間だけ現れる`・`setVisible`（7つのUI部品と`main.js`の7行がそろっているか）。
         *   出す・隠すの判定が`OptionBarGroupRules.js`の外（`main.js`・`palette/`・`index.html`）に書かれていないこと、`palette/`にimportが無いことを確かめる。`node --test`の全件合格を確かめ、本RESの4章を記入する。
-*   [ ] タスク7: 開発資料の反映（`PROJECT_ARCHITECTURE.md`）
+*   [x] タスク7: 開発資料の反映（`PROJECT_ARCHITECTURE.md`）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（更新）
     *   **作業内容** :
@@ -272,7 +272,8 @@ DOMの出す・隠すの配線（`main.js`・`palette/`）にはテストを置�
 
 ### タスク7: 開発資料の反映（`PROJECT_ARCHITECTURE.md`）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `PROJECT_ARCHITECTURE.md`のみ変更。1章の`ShapeFactory`をimportする規則の文を、`OptionBarGroupRules`（`SHAPE_TYPES`。`ToolRules`もimport）を加えた形に直した。2章「責務の持ち主」に「オプションバーのまとまりの出す・隠す → `resolveOptionBarGroupVisibility`だけ」の1行を足した。3章の手順の行き先は変わらないので直していない。
+    *   更新予定への追記項目は無く、計画の3項目をそのまま反映した。
 
 ## 5. 懸念事項・要確認ポイント
 * **【関係する範囲】の外で読んだもの**（REQ手順1）：
