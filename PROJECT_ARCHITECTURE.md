@@ -73,6 +73,7 @@ import・呼び出ししてよい向き：
 ここに挙げた概念を、持ち主の外で書いてはならない（監査で責務違反として扱う）。理由と細かい決まりは、持ち主のファイルの先頭とJSDocに書く。
 
 *   画面の配置の値（領域の寸法・幅・高さ） → `index.html` の `:root`・`body` のカスタムプロパティだけ
+*   画面の配色（色の値） → `index.html` の配色の定義（色だけを持つ `:root` のカスタムプロパティ）だけ
 *   作業データの形式とその版 → `js/io/DocumentSerializer.js` だけ
 *   スプライトデータ形式の識別子とその版 → `js/io/SpriteSerializer.js` だけ
 *   履歴の積み方 → `js/core/HistoryManager.js` の `beginEdit`・`commitEdit` だけ
@@ -85,7 +86,7 @@ import・呼び出ししてよい向き：
 ### 3. ソースの引き方
 * **ファイルの一覧と責務**：全 `.js`（`js/`・`test/`・`asset/`）の先頭3行を並べて読む。リポジトリのルートで `git ls-files "*.js" | while read f; do echo "== $f"; head -3 "$f"; done`
 * **細則の置き場**：判定の表・判定順・手順・契約の正本は、その関数・クラス・typedef の JSDoc。仕様を変えるときは、クラスとメソッドの JSDoc を併せて直す。行き先の例：キー入力の判定順と `preventDefault` の規則・キー識別と修飾キー → `js/core/KeyboardShortcuts.js` の `#handleKeyDown`・`#findBinding`、そのコールバックの契約 → 同ファイルの typedef `ShortcutActions`／マウス押下の判定順 → `js/core/InputTracker.js` の `handleMouseDown` ほか各ハンドラ／頂点の選択モードの押下の判定の表 → `js/core/PressActionRules.js` の `resolveVertexPressAction`／頂点として扱うハンドル名 → 各図形クラスの `getVertexHandleNames`。
-* **複数のファイルに書き足す手順**：その種類の一覧・表を持つファイルの、先頭のコメントか一覧・表の直前のコメント（JSDoc・HTML・CSS のコメント）にある。図形種別の追加 → `js/core/ShapeFactory.js` の先頭、作業データの版の追加 → `js/io/DocumentSerializer.js` の `MIGRATIONS` の JSDoc、書き出しの描画要素の `kind` の追加 → `js/io/SpriteSerializer.js` の `SHAPE_RANGE_BY_KIND` の JSDoc、オプションバーのまとまりの追加 → `index.html` の `.toolbar-group` の直前の CSS のコメント、右のパネルの列のパネルの追加 → `index.html` の `<aside id="side-panel-column">` の直前の HTML のコメント。
+* **複数のファイルに書き足す手順**：その種類の一覧・表を持つファイルの、先頭のコメントか一覧・表の直前のコメント（JSDoc・HTML・CSS のコメント）にある。図形種別の追加 → `js/core/ShapeFactory.js` の先頭、作業データの版の追加 → `js/io/DocumentSerializer.js` の `MIGRATIONS` の JSDoc、書き出しの描画要素の `kind` の追加 → `js/io/SpriteSerializer.js` の `SHAPE_RANGE_BY_KIND` の JSDoc、オプションバーのまとまりの追加 → `index.html` の `.toolbar-group` の直前の CSS のコメント、右のパネルの列のパネルの追加 → `index.html` の `<aside id="side-panel-column">` の直前の HTML のコメント、画面の色の追加・変更 → `index.html` の配色の定義の `:root` の直前の CSS のコメント。
 * **自動テスト**（`test/`）：
     *   **実行**：リポジトリのルートで `node --test`（引数なし）。結果は出力の `tests`・`pass`・`fail` の件数で見て、`fail 0` を確かめる。Node.js はテストの実行にだけ使い、エディタのビルド・配信には使わない。`package.json` は作らない（無くても `import`・`export` を含む `.js` は ES モジュールとして読み込まれる。古い Node.js で動かないときは、`package.json` を足さず Node.js の版を上げる）。`node --test` はファイルごとに別のプロセスで動くため、`globalThis` への仮の値は他のテストに影響しない。
     *   **命名**：`<対象モジュール名または機能の名前>[.<観点>].test.js`（置くフォルダは1章の構成図）。`test/` 以下の `.js` はすべて実行されるので、共有の補助モジュール・テスト以外の `.js` を置かず、補助関数は各テストファイルの中に書く。`test.js`・`test-*.js`・`*_test.js`・`*-test.js` の名前のファイルも作らない（同じく実行される）。

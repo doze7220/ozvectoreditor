@@ -282,7 +282,7 @@
         *   `index.html`の`<style>`で色の値（`#`の16進・`rgb(`・`rgba(`・`%23`）を検索し、配色の定義の中と目・鍵のデータURIのSVG（コメント付き）以外に残っていないこと、配色の定義の中で同じ値が2回書かれていないことを確かめる。`js/core/RulerRenderer.js`に色の値（`#`の16進）が無いこと、`getComputedStyle`・`document`を使っていないことを確かめる。`--frame-background-color`がリポジトリに残っていないことを確かめる。
         *   寸法のカスタムプロパティと、メニュー以外の`width`・`height`・`padding`・`margin`・`gap`・`font-size`・枠の太さが計画時から変わっていないことを`git diff`で確かめる。
         *   食い違うコメント（`.tool-btn.activeと同じ配色`・`.tool-btn:disabledと同じ薄さ`・`背景の白/黒によらず一定`・`frame-background-color`）が対象ファイルに残っていないことを確かめる（対象ファイル以外で見つかったときは直さず懸念事項に書く）。`node --test`の全件合格を確かめ、本RESの4章を記入する。
-*   [ ] タスク7: 開発資料の反映（`PROJECT_ARCHITECTURE.md`）
+*   [x] タスク7: 開発資料の反映（`PROJECT_ARCHITECTURE.md`）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（更新）
     *   **作業内容** :
@@ -332,7 +332,7 @@
 
 ### タスク7: 開発資料の反映（`PROJECT_ARCHITECTURE.md`）
 *   **作業内容** :
-    *   (未記入)
+    *   `PROJECT_ARCHITECTURE.md`のみ変更。2章「責務の持ち主」に「画面の配色（色の値）」の1行を足し（他の行と同じ短い形。例外の列挙と定規の色の受け渡しは重複を避けるため書かず、`index.html`のコメントにだけ残す）、3章「複数のファイルに書き足す手順」に「画面の色の追加・変更 → 配色の定義の`:root`の直前のCSSのコメント」を足した。更新予定は2項目のみで、各タスクからの追記は無かった。`index.html`41行目に該当のコメントがあることを確かめた。経緯・Phase番号は書いていない。
 
 ## 5. 懸念事項・要確認ポイント
 * **読んだ範囲**：【関係する範囲】のファイルのほか、色のクラスを付け外しする`palette/`の部品を確かめるため`js/palette/`全体をクラス名・`style`で検索し、`CanvasPalette.js`の行の作り（`#createRow`）と`ItemListPanel.js`の名前の欄の作り（`<input type="text">`）を読んだ。RESの書き方を合わせるため、前回の`_log/res/261203_2051_RES_Phase13-03_Option_Bar.md`の一部を読んだ。
