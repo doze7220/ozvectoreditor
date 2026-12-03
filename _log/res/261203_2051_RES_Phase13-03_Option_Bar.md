@@ -211,7 +211,7 @@ DOMの出す・隠すの配線（`main.js`・`palette/`）にはテストを置�
         *   コメント・JSDocを直す：`applyMode`・`applyShapeType`のJSDocに出すまとまりも同じツールに合わせる旨、7.7.のブロックのコメントの「まとまりを足すときは、まとまりごとにこのブロックと同じ形のブロックを足す」に「と、7.17.1.の`syncOptionBarGroupVisibility`への1行」を足す、起動時の`applyMode(OperationMode.SELECT)`の直前のコメントの「UIの初期表示（左のツールバーの押し込みの表示）」に「とオプションバーの出すまとまり」を足す。
         *   各まとまりの配線ブロック・`sync*`関数・`model.onChange`の登録・起動時の各`sync*`の呼び出し・`styleEyedropper.onChange(syncToolPalette)`の登録・`selectTool`・`toolActions`は変えない。判定（ツールの識別子・操作モードでの分岐）を書かない。
         *   JSDocの漏れを確かめ、本RESの4章を記入し、開発資料への影響があれば更新予定へ追記する。
-*   [ ] タスク6: JSDoc・コメントの確かめと全体の確かめ
+*   [x] タスク6: JSDoc・コメントの確かめと全体の確かめ
     *   **対象ファイル** :
         *   タスク1〜5の対象ファイル :（確かめて、漏れ・食い違いがあれば更新）
     *   **作業内容** :
@@ -264,7 +264,11 @@ DOMの出す・隠すの配線（`main.js`・`palette/`）にはテストを置�
 
 ### タスク6: JSDoc・コメントの確かめと全体の確かめ
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   確かめのみ（ファイルの変更なし）。`OptionBarGroupRules.js`・各`palette/OptionBar*Group.js`・`main.js`の新規・変更分のJSDocと先頭の責務定義（3行以内）に漏れ無し。
+    *   検索：`toolbar-group + .toolbar-group`・`1行目のスタイル`・`hidden・display を切り替える`・`本ファイルはmain.jsだけから使われる`・`頂点の選択の間だけ現れる`は`js/`・`test/`・`index.html`に残っていない。`出し分けたり`は`index.html`の新しいコメント（出し分けたりしない、の否定の文）に1件のみで、今の形と合っている。
+    *   `setVisible`：7つのUI部品に各1つ（定義）と`main.js`の`syncOptionBarGroupVisibility`に7行がそろっている。
+    *   出す・隠すの判定（ツールの識別子・操作モードの分岐）は`OptionBarGroupRules.js`だけにあり、`main.js`・`palette/`・`index.html`に無い（`index.html`に出すまとまりの`hidden`無し）。`palette/OptionBar*Group.js`にimport無し。
+    *   `node --test`：tests 4464 / suites 728 / pass 4464 / fail 0。
 
 ### タスク7: 開発資料の反映（`PROJECT_ARCHITECTURE.md`）
 *   **作業内容** :
