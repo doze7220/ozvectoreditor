@@ -227,9 +227,23 @@
             font-size: 13px;
             cursor: pointer;
         }
+        /* 下端の2つのボタン（ブラウザ標準のボタン）。ふつうは地・枠とも透明（太さ・余白はブラウザの既定のまま） */
+        .item-list-add-group, .item-list-compound {
+            color: var(--color-text);
+            background-color: transparent;
+            border-color: transparent;
+            border-style: solid;
+        }
+        .item-list-add-group:hover:not(:disabled), .item-list-compound:hover:not(:disabled) {
+            background-color: var(--color-hover-background);
+        }
         .item-list-compound[aria-pressed="true"] {
-            background-color: #dbe9ff;
-            border-color: #6699ff;
+            background-color: var(--color-hover-background);
+            border-color: var(--color-accent);
+        }
+        /* 複合パスのボタンの押し込みにカーソルを当てたとき（青の枠は残る） */
+        .item-list-compound[aria-pressed="true"]:hover:not(:disabled) {
+            background-color: var(--color-pressed-hover-background);
         }
         .item-list-compound:disabled {
             opacity: 0.4;
@@ -789,30 +803,41 @@
         .tool-btn {
             padding: 8px 10px;
             font-size: 13px;
-            border: 1px solid #ccc;
+            color: var(--color-text);
+            border: 1px solid transparent;
             border-radius: 4px;
-            background-color: #fafafa;
+            background-color: transparent;
             cursor: pointer;
             text-align: left;
         }
         /* 押せる状態のボタンのみホバー色を変える（押せない状態＝:disabledでは色を変えない） */
         .tool-btn:hover:not(:disabled) {
-            background-color: #eee;
+            background-color: var(--color-hover-background);
         }
         /* ボタン単体の押せない状態（HTMLのdisabled属性。例：選択集合が空の削除ボタン） */
         .tool-btn:disabled {
             opacity: 0.4;
             cursor: default;
         }
+        /* 押し込み（.active・aria-pressed="true"）は地--color-hover-background＋強調の青の印で示す（印は枠の色。左のツールバーだけ下の左端の帯） */
         .tool-btn.active, .tool-btn[aria-pressed="true"] {
-            background-color: #dbe9ff;
-            border-color: #6699ff;
+            background-color: var(--color-hover-background);
+            border-color: var(--color-accent);
             font-weight: bold;
+        }
+        /* 押し込みにカーソルを当てたとき（押し込みだけのときより一段明るい地。青の印は残る） */
+        .tool-btn.active:hover:not(:disabled), .tool-btn[aria-pressed="true"]:hover:not(:disabled) {
+            background-color: var(--color-pressed-hover-background);
+        }
+        /* 左のツールバーの押し込みは、枠ではなく左端の幅3pxの帯で示す（大きさは変わらない） */
+        .left-toolbar .tool-btn.active {
+            border-color: transparent;
+            box-shadow: inset 3px 0 0 var(--color-accent);
         }
         /* ON/OFFのボタン（aria-pressed）のそろっていない表示（破線の枠。押し込みの色は付けない。ON＝押し込みは上の.tool-btn.activeのルールを共有する） */
         .tool-btn[aria-pressed="mixed"] {
             border-style: dashed;
-            border-color: #666;
+            border-color: var(--color-text-muted);
         }
         /* アイコンのみのボタン（.tool-btnと併用。押し込み・押せない・ホバーの見た目は.tool-btnのルールを使い、大きさと中央寄せだけを上書きする。
            上端の2行・左のツールバーは32×32。アイコンはindex.htmlのボタンの中身の文字だけに書く） */
@@ -829,9 +854,12 @@
             line-height: 1;
             text-align: center;
         }
-        /* .icon-btnのルールの後に置く（canvasのベースラインの隙間をなくす） */
+        /* .icon-btnのルールの後に置く（canvasのベースラインの隙間をなくす）。
+           <canvas>は#tool-select・#tool-vertexだけ（wiring/ToolIconWiringが入れる）。黒の矢印・白の矢印が暗い地でも見えるよう地を敷く（絵は変えない） */
         .icon-btn canvas {
             display: block;
+            background-color: var(--color-sprite-icon-backing);
+            border-radius: 2px;
         }
         /* ステータスバー（高さ28px）の中のアイコンのボタンは24×24 */
         .status-bar .icon-btn {
@@ -889,11 +917,17 @@
         .canvas-row-btn {
             flex: none;
         }
-        /* 開いているキャンバスの行の名前のボタン（.tool-btn.activeと同じ配色） */
+        /* 開いているキャンバスの行の名前のボタン（押し込みと同じ配色：地--color-hover-background＋強調の青の枠） */
         .canvas-row.current .canvas-row-open {
-            background-color: #dbe9ff;
-            border-color: #6699ff;
+            background-color: var(--color-hover-background);
+            border-color: var(--color-accent);
             font-weight: bold;
+        }
+        /* 開いている行にカーソルを当てたとき。この名前のボタンには.activeもaria-pressedも付かない（CanvasPaletteが付けるのは行の.currentだけ）ため
+           上の.tool-btn.active:hover:not(:disabled)が当たらず、また上のルール（クラス3つ）は.tool-btn:hover:not(:disabled)と詳細度が同じで後に書かれ
+           カーソルでも地が変わらない。そこで詳細度がどちらより高いこのルールで押し込みにカーソルの地にする（書く位置によらず勝つ） */
+        .canvas-row.current .canvas-row-open:hover:not(:disabled) {
+            background-color: var(--color-pressed-hover-background);
         }
         /* キャンバスの一覧のパネルの保存・読み込みの問題（#canvas-notice）とファイル操作の通知（#canvas-file-notice）の短い文言
            （無いときはhidden属性で非表示）。区切りの無い長いファイル名がパネルからはみ出さないよう、どこでも折り返す */
@@ -945,9 +979,22 @@
             pointer-events: none;
             background:
                 linear-gradient(to bottom right,
-                    transparent calc(50% - 1px), #e00000 calc(50% - 1px),
-                    #e00000 calc(50% + 1px), transparent calc(50% + 1px)),
-                #c8c8c8;
+                    transparent calc(50% - 1px), var(--color-color-note-slash) calc(50% - 1px),
+                    var(--color-color-note-slash) calc(50% + 1px), transparent calc(50% + 1px)),
+                var(--color-color-note-background);
+        }
+        /* 入力欄・選ぶ欄（数値・文字・複数行・選択）の配色。枠の太さ・余白はブラウザの既定のまま変えない
+           （色を付けるとブラウザ固有の描き方が外れ、solidの枠になる）。色の欄（input[type="color"]）・チェックボックスには当てない（色の見本は変えない） */
+        input[type="number"], input[type="text"], textarea, select {
+            color: var(--color-text);
+            background-color: var(--color-input-background);
+            border-color: var(--color-input-border);
+            border-style: solid;
+        }
+        /* 入力欄のフォーカスは強調の青の枠で示す（大きさは変わらない） */
+        input[type="number"]:focus, input[type="text"]:focus, textarea:focus, select:focus {
+            border-color: var(--color-accent);
+            outline: none;
         }
         /* 線の太さの欄・位置の欄・幅と高さの欄・角度の欄（.toolbarのuser-select: noneは変えず、これらの欄に限り文字の選択を許可する） */
         #option-stroke-width,
@@ -974,14 +1021,24 @@
             width: 10px;
             height: 10px;
             padding: 0;
-            border: 1px solid #999;
+            border: 1px solid var(--color-text-muted);
             border-radius: 1px;
-            background-color: #fff;
+            background-color: var(--color-input-background);
             cursor: pointer;
         }
+        /* 基準点の押し込み（10×10のマスで見えるよう、地と枠をどちらも強調の青にする） */
         .option-reference-btn[aria-pressed="true"] {
-            background-color: #6699ff;
-            border-color: #3366cc;
+            background-color: var(--color-accent);
+            border-color: var(--color-accent);
+        }
+        /* カーソルを当てたとき（枠は--color-text-mutedのまま。押せないときは:not(:disabled)で地を変えない） */
+        .option-reference-btn:hover:not(:disabled) {
+            background-color: var(--color-hover-background);
+        }
+        /* 押し込みにカーソルを当てたとき（枠は押し込みの--color-accentのまま残るので、カーソルだけのときと枠の色で見分ける。
+           詳細度は押し込みにカーソル＞カーソル＞押し込みなので、書く順によらずこの順に勝つ） */
+        .option-reference-btn[aria-pressed="true"]:hover:not(:disabled) {
+            background-color: var(--color-pressed-hover-background);
         }
         .option-reference-btn:disabled {
             opacity: 0.4;

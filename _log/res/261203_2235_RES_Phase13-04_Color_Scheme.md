@@ -257,7 +257,7 @@
         *   「要件1」の「定規の色の受け渡し」のとおりに、typedef`RulerColors`（JSDoc付き）・コンストラクタの第3引数`colors`と`#colors`（`@type`付き）・3つの定数の削除と参照の置き換え・クラスとコンストラクタのJSDocの更新を行う。色が不正なとき・`colors`自体が無いときは`console.warn`を1回出して例外にしない。色の値の既定値を置かない。DOM・CSSを読まない。
         *   `main.js`の`RulerRenderer`の生成を、配色の定義の3つの名前を読んで渡す形にする（コメント付き）。ほかの箇所は変えない。
         *   JSDocの漏れを確かめ、本RESの4章を記入する。
-*   [ ] タスク3: ボタン・入力欄の配色と状態
+*   [x] タスク3: ボタン・入力欄の配色と状態
     *   **対象ファイル** :
         *   `./index.html` :（更新。`<style>`だけ）
     *   **作業内容** :
@@ -306,7 +306,9 @@
 
 ### タスク3: ボタン・入力欄の配色と状態
 *   **作業内容** :
-    *   (未記入)
+    *   `index.html`の`<style>`のみ変更。対応表の「タスク3」の行をすべて置き換え（`.tool-btn`は`color`を足し枠`1px solid transparent`・地`transparent`、ホバー・押し込み・そろっていない、`.canvas-row.current .canvas-row-open`、色の欄の斜線・地、`.option-reference-btn`）。
+    *   足したルール（コメント付き）：`.tool-btn.active:hover…`（押し込みにカーソル）、`.left-toolbar .tool-btn.active`（左端の帯）、`.canvas-row.current .canvas-row-open:hover:not(:disabled)`、下端の2つのボタンの共通ルール・ホバー・複合パスの押し込みとそのカーソル、`.icon-btn canvas`の地・`border-radius: 2px`、`.option-reference-btn`のホバーと押し込みにカーソル、入力欄・選ぶ欄とフォーカスのルール（色の欄・チェックボックスには当てない）。配色の定義に名前は足していない。
+    *   食い違うコメントを直した：`.canvas-row.current .canvas-row-open`の「.tool-btn.activeと同じ配色」。`node --test`は4464件全件合格（fail 0）。
 
 ### タスク4: メニューの配色と寸法
 *   **作業内容** :
