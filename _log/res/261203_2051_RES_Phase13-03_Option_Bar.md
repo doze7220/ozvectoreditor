@@ -203,7 +203,7 @@ DOMの出す・隠すの配線（`main.js`・`palette/`）にはテストを置�
         *   「要件3」のとおりにCSSの`.toolbar-group[hidden]`を足し、区切りのセレクタとそのコメントを直し、幅の見積もりのコメントを書き直す。
         *   コメントを直す：`.toolbar-row`の直前のコメントの「まとまりをどちらの行へ足すかもindex.htmlで決める」を「1行目はメニューバーだけ、オプションバーのまとまりは2行目に足す」趣旨に、`.toolbar-group`の直前のコメント（まとまりの足し方）を「まとまりを足すときは、index.htmlの2行目に`<div class="toolbar-group">`（左からの並びの位置。`hidden`は書かない）、palette/にそのまとまりのUI部品（`render`と`setVisible`を持つ）、main.jsにそのまとまりの配線のブロックと`syncOptionBarGroupVisibility`への`setVisible`の1行、core/OptionBarGroupRules.jsの`OPTION_BAR_GROUP_KEYS`とツールごとの出すまとまりの表（手順はその表の直前のJSDoc）の4か所を足し、各行の幅の見積もりのコメントを直す」趣旨に、`.menu-backdrop`の直前のコメントの「1行目のスタイルのまとまりより手前」を「オプションバーのまとまりより手前」に直す。
         *   寸法の値（`--toolbar-height`ほか`:root`・`body`のカスタムプロパティ）・メニューバー・左のツールバー以下のHTMLは変えない。この時点では`main.js`がまだ`setVisible`を呼ばないため、2行目に7つのまとまりがすべて出て右端（分割など）が切れるが、起動時のエラーにはならない（タスク5で解消）。JSDoc・コメントの漏れを確かめ、本RESの4章を記入する。
-*   [ ] タスク5: 出す・隠すの配線（`main.js`）
+*   [x] タスク5: 出す・隠すの配線（`main.js`）
     *   **対象ファイル** :
         *   `./js/main.js` :（更新）
     *   **作業内容** :
@@ -256,7 +256,11 @@ DOMの出す・隠すの配線（`main.js`・`palette/`）にはテストを置�
 
 ### タスク5: 出す・隠すの配線（`main.js`）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/main.js`のみ変更（行末はCRLFのまま）。`resolveOptionBarGroupVisibility`のimportを`ToolRules`の直後に足した。
+    *   `syncToolPalette`を、今のツールを1回求めて`toolPalette.setActiveTool(activeTool)`と`syncOptionBarGroupVisibility(activeTool)`へ渡す形に直し、JSDocも直した。
+    *   `// 7.17.1.`のブロック（コメントとJSDoc付き`syncOptionBarGroupVisibility`。7つの`setVisible`の1行ずつ）を7.17.の`model.onChange(syncOptionBarSplitGroup);`の後、7.18.の前に足した。JSDocに「起動の途中（7.17.1.より前）で`syncToolPalette`を呼ばないこと」を記載。
+    *   コメント更新：`applyMode`・`applyShapeType`のJSDoc、7.7.のブロックのコメント（7.17.1.への1行）、起動時の`applyMode`直前のコメント。
+    *   ツールの識別子・操作モードによる分岐は書いていない。`node --test`：tests 4464 / suites 728 / fail 0。`node --check js/main.js`も通過。
 
 ### タスク6: JSDoc・コメントの確かめと全体の確かめ
 *   **作業内容** :

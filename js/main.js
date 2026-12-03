@@ -20,6 +20,7 @@ import { ViewTransform } from './core/ViewTransform.js';
 import { HistoryManager } from './core/HistoryManager.js';
 import { ToolPalette } from './palette/ToolPalette.js';
 import { TOOL_IDS, EYEDROPPER_TOOL_ID, resolveActiveTool } from './core/ToolRules.js';
+import { resolveOptionBarGroupVisibility } from './core/OptionBarGroupRules.js';
 import { SHAPE_TYPES } from './core/ShapeFactory.js';
 import { DocumentSerializer } from './io/DocumentSerializer.js';
 import { DevPanel } from './palette/DevPanel.js';
@@ -385,12 +386,15 @@ document.addEventListener('DOMContentLoaded', () => {
     drawToolIcons();
 
     /**
-     * 左のツールバーの押し込みの表示を、InputTrackerの現在の操作モード・図形種別・スポイトの待ち受けに同期する。
-     * 求める規則はToolRulesのresolveActiveTool。呼ばれる経路は、applyMode・applyShapeTypeの中と、
+     * 左のツールバーの押し込みと、オプションバーの出すまとまりを、InputTrackerの現在の操作モード・図形種別・スポイトの待ち受けから求めた今のツールに同期する。
+     * 今のツールはここで1回だけ求め（ToolRulesのresolveActiveTool）、押し込み（toolPalette.setActiveTool）と
+     * 出すまとまり（syncOptionBarGroupVisibility）の両方へ同じ値を渡す（食い違わないようにするため）。呼ばれる経路は、applyMode・applyShapeTypeの中と、
      * styleEyedropper.onChange（待ち受けの開始・終了（?devの復元でやめる場合を含む）・取り込み。applyMode・applyShapeTypeを通らないため）の2系統だけ。
      */
     function syncToolPalette() {
-        toolPalette.setActiveTool(resolveActiveTool(inputTracker.getMode(), inputTracker.getShapeType(), styleEyedropper.isPicking()));
+        const activeTool = resolveActiveTool(inputTracker.getMode(), inputTracker.getShapeType(), styleEyedropper.isPicking());
+        toolPalette.setActiveTool(activeTool);
+        syncOptionBarGroupVisibility(activeTool);
     }
 
     // スポイトの待ち受けの変化（I・ボタン・Esc・applyModeでのやめる・?devの復元でのやめる・取り込み）のたびに押し込みを同期する。
@@ -404,7 +408,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * （いずれも`ensureSelectMode`経由）、キャンバスの切り替え（`prepareSwitch`）・インポート（`prepareInsert`）、
      * 起動時の初期化から呼び出される。
      * InputTrackerへのモード切り替え要求の後、切替後に`inputTracker.getMode()`・`getShapeType()`で
-     * 実際の内部状態を読み返し、`resolveActiveTool`で求めたツールを押し込みにする（未知の値が渡され
+     * 実際の内部状態を読み返し、`resolveActiveTool`で求めたツールを押し込みにする（オプションバーの出すまとまりも同じツールに合わせる。未知の値が渡され
      * InputTracker側で無視された場合でも、UI表示と内部状態が乖離しないようにするため）。
      * applyModeを通ったらスポイトの待ち受けは必ずやめる（`styleEyedropper.stop()`）。待ち受け中だったときは
      * stopの通知によるsyncToolPaletteと末尾の呼び出しの2回呼ばれ得るが、同じ結果を設定するだけで害はない。
@@ -430,7 +434,7 @@ document.addEventListener('DOMContentLoaded', () => {
     /**
      * 図形種別の切り替えを一元的に行う共通関数。操作モードは変更しない。
      * InputTrackerへの図形種別切り替え要求の後、切替後に`inputTracker.getMode()`・`getShapeType()`で
-     * 実際の内部状態を読み返し、`resolveActiveTool`で求めたツールを押し込みにする
+     * 実際の内部状態を読み返し、`resolveActiveTool`で求めたツールを押し込みにする（オプションバーの出すまとまりも同じツールに合わせる）
      * （未知の値が無視された場合でもUIと内部状態を一致させるため）。
      * @param {string} type - 切り替え先の図形種別（`SHAPE_TYPES`のいずれか）
      */
@@ -643,7 +647,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 表示（描き分け・入力値の受け取り）はOptionBarStyleGroup（palette/）が、変更の手順（選択中の図形または
     // 直前に使った値への適用・履歴への記録・色のプレビュー）はShapeStyleEditor（edit/）が持ち、ここは生成・注入・同期のみを行う。
     // 表示の同期はmodel.onChangeのみで行う（機能専用の同期経路は足さない）。
-    // まとまりを足すときは、まとまりごとにこのブロックと同じ形のブロックを足す（既存のまとまりの配線は変えない）。
+    // まとまりを足すときは、まとまりごとにこのブロックと同じ形のブロックと、7.17.1.のsyncOptionBarGroupVisibilityへの1行を足す（既存のまとまりの配線は変えない）。
     // コールバックはshapeStyleEditorのメソッドを呼ぶだけで、判定を持たない。
     // inputTracker.isDragging()は見ない（ここでは判定しない）。見ると、太さの欄に打ち込んで`Enter`を押さずにキャンバスを押したときに入力が失われる（理由の詳細はShapeStyleEditorのクラスのJSDoc）。
     const shapeStyleEditor = new ShapeStyleEditor({ model, editRecorder: historyManager });
@@ -974,6 +978,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
     model.onChange(syncOptionBarSplitGroup);
 
+    // 7.17.1. オプションバーの各まとまりの出す・隠す
+    // 判定（今のツール → 出すまとまり）はOptionBarGroupRules（core/）だけが持ち、ここは照会の結果を各まとまりのsetVisibleへ渡すだけ（判定を書かない）。
+    /**
+     * オプションバーの各まとまりの出す・隠すを今のツールに同期する。判定はOptionBarGroupRulesの
+     * resolveOptionBarGroupVisibilityだけが持ち、ここは照会の結果を各まとまりのsetVisibleへ渡すだけ。
+     * 呼ぶのはsyncToolPaletteだけ（今のツールを求める所を1か所にするため）。まとまりを足すときはここへ1行足す。
+     * 起動の途中（7.17.1.より前）でsyncToolPalette（applyMode・applyShapeTypeを含む）を呼ばないこと
+     * （上の7つのまとまりのconstが未生成のまま参照されてエラーになる）。
+     * @param {string|null} activeTool - 今のツール（resolveActiveToolの戻り値）
+     * @returns {void}
+     */
+    function syncOptionBarGroupVisibility(activeTool) {
+        const visibility = resolveOptionBarGroupVisibility(activeTool);
+        optionBarStyleGroup.setVisible(visibility.style);
+        optionBarPositionGroup.setVisible(visibility.position);
+        optionBarSizeGroup.setVisible(visibility.size);
+        optionBarTransformGroup.setVisible(visibility.transform);
+        optionBarAlignGroup.setVisible(visibility.align);
+        optionBarCornerGroup.setVisible(visibility.corner);
+        optionBarSplitGroup.setVisible(visibility.split);
+    }
+
     // 7.18. 右のパネルの列配線
     // 見出しの折りたたみ・境目のドラッグ・高さの配分はSidePanelWiring（wiring/）が、DOMはSidePanelColumn（palette/）が、規則はSidePanelLayoutRules（core/）が持つ。ここは生成と注入のみ（判定・計算を書かない）。
     const sidePanelWiring = new SidePanelWiring({ columnElement: document.getElementById('side-panel-column') });
@@ -1218,7 +1244,7 @@ document.addEventListener('DOMContentLoaded', () => {
         devPanel.show();
     }
 
-    // 起動時初期化：UIの初期表示（左のツールバーの押し込みの表示）を
+    // 起動時初期化：UIの初期表示（左のツールバーの押し込みの表示とオプションバーの出すまとまり）を
     // InputTrackerの内部状態に同期させる
     applyMode(OperationMode.SELECT);
 
