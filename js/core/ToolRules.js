@@ -5,9 +5,10 @@
 /*
  * 置き場所の理由: 規則は操作モード（`InputModes`の`OperationMode`）と図形種別（`ShapeFactory`の`SHAPE_TYPES`）の知識を要する。
  * `edit/`は操作モードを知らず、`palette/`はimportを持たず、`main.js`は判定を持たず、`InputTracker`へは入れないため、`core/`に状態を持たない関数として置いた。
- * `core/`の他の規則（`PointHitRules`）は`core/`の処理から使われるが、本ファイルは`main.js`だけから使われる。
+ * `core/`の他の規則（`PointHitRules`）は`core/`の処理から使われるが、本ファイルは`main.js`と`OptionBarGroupRules`（`EYEDROPPER_TOOL_ID`）から使われる。
  *
  * 新しいツールの足し方: ツールの識別子を`TOOL_IDS`へ足し、`index.html`へ`#tool-<識別子>`のボタンを足し、`main.js`の`toolActions`へその操作を足す。
+ * 図形以外のツールは`core/OptionBarGroupRules.js`の`GROUPS_BY_TOOL`へ出すまとまりを足す（図形のツールは`SHAPE_TYPES`から自動でスタイルだけ）。
  * 図形のツールは`SHAPE_TYPES`から自動で`TOOL_IDS`に入り、スポイトの識別子は`EYEDROPPER_TOOL_ID`。
  */
 import { OperationMode } from './InputModes.js';

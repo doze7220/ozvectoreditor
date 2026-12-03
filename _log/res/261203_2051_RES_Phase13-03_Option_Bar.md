@@ -166,7 +166,7 @@ DOMの出す・隠すの配線（`main.js`・`palette/`）にはテストを置�
 ## 3. タスクリスト
 ※ 各タスクは「2. アーキテクチャ設計」の「全タスク共通の作業の決まり」に従う（JSDocの漏れの確認・本RESの4章の記入と`[x]`・開発資料の更新予定への追記・`node --test`の全件合格・画面が開ける状態）。
 
-*   [ ] タスク1: 出す・隠すの規則（`core/OptionBarGroupRules`）とテスト
+*   [x] タスク1: 出す・隠すの規則（`core/OptionBarGroupRules`）とテスト
     *   **対象ファイル** :
         *   `./js/core/OptionBarGroupRules.js` :（新規）
         *   `./test/core/OptionBarGroupRules.test.js` :（新規）
@@ -230,7 +230,10 @@ DOMの出す・隠すの配線（`main.js`・`palette/`）にはテストを置�
 
 ### タスク1: 出す・隠すの規則（`core/OptionBarGroupRules`）とテスト
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/core/OptionBarGroupRules.js`を新規作成（LF）。`OPTION_BAR_GROUP_KEYS`・typedef`OptionBarGroupVisibility`・非公開の`GROUPS_BY_TOOL`・`SHAPE_TOOL_GROUPS`・`resolveOptionBarGroupVisibility`。先頭の責務定義2行、置き場所の理由・まとまりを足す手順・ツールを足す手順をJSDocに記述。`toolId`が文字列でないとき（`null`・`undefined`）に`Object.hasOwn`へ渡さないよう`typeof toolId === 'string'`を前置した（結果は設計どおり「どれでもない」）。
+    *   `test/core/OptionBarGroupRules.test.js`を新規作成（観点1〜7。補助関数`expectedVisibleKeys`・`visibleKeysOf`にJSDoc）。
+    *   `js/core/ToolRules.js`は先頭のブロックコメントだけ更新（使われる側の記述、新しいツールの足し方に`GROUPS_BY_TOOL`の一文）。コードは不変。
+    *   `node --test`：tests 4464 / suites 728 / fail 0。
 
 ### タスク2: UI部品の出す・隠す（スタイル・位置・大きさ・変形）
 *   **作業内容** :
