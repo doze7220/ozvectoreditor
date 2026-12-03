@@ -176,7 +176,7 @@ DOMの出す・隠すの配線（`main.js`・`palette/`）にはテストを置�
         *   「要件5」の観点1〜7のとおりにテストを書く（補助関数にJSDoc）。
         *   `ToolRules.js`は先頭のブロックコメントだけを直す：「本ファイルは`main.js`だけから使われる」を「本ファイルは`main.js`と`OptionBarGroupRules`（`EYEDROPPER_TOOL_ID`）から使われる」趣旨に、「新しいツールの足し方」に「図形以外のツールは`core/OptionBarGroupRules.js`の`GROUPS_BY_TOOL`へ出すまとまりを足す（図形のツールは`SHAPE_TYPES`から自動でスタイルだけ）」を足す。コード・`TOOL_IDS`・`resolveActiveTool`・`test/core/ToolRules.test.js`は変えない。
         *   製品コードの使う側はまだ無い（タスク5で`main.js`が使う）。JSDocの漏れを確かめ、本RESの4章を記入し、開発資料への影響があれば更新予定へ追記する。
-*   [ ] タスク2: UI部品の出す・隠す（スタイル・位置・大きさ・変形）
+*   [x] タスク2: UI部品の出す・隠す（スタイル・位置・大きさ・変形）
     *   **対象ファイル** :
         *   `./js/palette/OptionBarStyleGroup.js` :（更新）
         *   `./js/palette/OptionBarPositionGroup.js` :（更新）
@@ -237,7 +237,8 @@ DOMの出す・隠すの配線（`main.js`・`palette/`）にはテストを置�
 
 ### タスク2: UI部品の出す・隠す（スタイル・位置・大きさ・変形）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `OptionBarStyleGroup`・`OptionBarPositionGroup`・`OptionBarSizeGroup`・`OptionBarTransformGroup`の4ファイルに、非公開フィールド`#groupElement`、`render`直後の`setVisible(visible)`（JSDoc付き。要件4の形のとおり）、コンストラクタの`this.#groupElement = groupElement;`（`this.#wired = true;`の直前）、クラスのJSDocの「■ 出す・隠す」、先頭の責務定義への「まとまりの出す・隠す（`hidden`）も担う。」を足した。既存の処理・importは不変。行末は各ファイルの今のまま（Styleは作業ツリーがLF、他3つはCRLF）。
+    *   `node --test`：tests 4464 / suites 728 / fail 0。
 
 ### タスク3: UI部品の出す・隠す（整列と分布・角・分割）
 *   **作業内容** :

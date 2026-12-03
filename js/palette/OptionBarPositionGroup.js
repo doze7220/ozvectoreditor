@@ -1,6 +1,6 @@
 /**
  * 責務：ツールバーのオプションバーの「位置」のまとまり（`#option-position-group`）の表示と、X・Yの数値の欄の操作のコールバックへの通知を担う。
- * 図形データ・選択状態には関与しない。DOM操作専任。
+ * 図形データ・選択状態には関与しない。DOM操作専任。まとまりの出す・隠す（`hidden`）も担う。
  */
 
 /**
@@ -43,6 +43,11 @@ const AXIS_Y = 'y';
  *
  * ■ 保存
  *   - 欄の値は保存しない（持つのは最後に表示した内容`#lastView`だけ）。
+ *
+ * ■ 出す・隠す
+ *   - `setVisible(visible)`でルート要素の`hidden`を切り替える。判定は持たず、渡された値を当てるだけ（出すか隠すかは呼ぶ側が決める）。
+ *   - 同じ形の`setVisible`を各まとまりのUI部品が持つ（`palette/`はimportを持たないため）。
+ *   - 隠すとき、まとまりの中の要素にフォーカスがあれば先に`blur()`する（`change`・`blur`による確定・書き戻しを隠す前に済ませ、隠れた要素にフォーカスが残ってキーが効かなくなるのを防ぐ）。
  */
 export class OptionBarPositionGroup {
     /** @type {HTMLInputElement|null} */
@@ -51,6 +56,8 @@ export class OptionBarPositionGroup {
     #yInput = null;
     /** @type {boolean} 要素がそろい、配線済みか */
     #wired = false;
+    /** @type {HTMLElement|null} まとまりのルート要素（配線済みのときのみ。出す・隠すに使う） */
+    #groupElement = null;
     /** @type {PositionInputView|null} 最後に表示した内容（書き戻しに使う） */
     #lastView = null;
     /** @type {OptionBarPositionGroupActions} */
@@ -77,6 +84,7 @@ export class OptionBarPositionGroup {
             return;
         }
         this.#wire();
+        this.#groupElement = groupElement;
         this.#wired = true;
     }
 
@@ -95,6 +103,25 @@ export class OptionBarPositionGroup {
         }
         if (document.activeElement !== this.#yInput) {
             this.#writeBack(this.#yInput, view.y);
+        }
+    }
+
+    /**
+     * まとまりを出す・隠す（ルート要素の`hidden`）。判定は持たず、渡された値を当てるだけ（呼ぶ側が決める）。配線されていなければ何もしない。
+     * 隠すとき、まとまりの中の要素にフォーカスがあれば先に`blur()`する（打ち込み中の値の確定・書き戻しを隠す前に済ませ、
+     * 隠れた要素にフォーカスが残ってキー操作が効かなくなるのを防ぐ。隠した後は`change`・`blur`が来ない・遅れるブラウザがあるため）。
+     * @param {boolean} visible 出すなら`true`（`true`以外は隠す）
+     * @returns {void}
+     */
+    setVisible(visible) {
+        if (!this.#wired) return;
+        const hidden = visible !== true;
+        const active = document.activeElement;
+        if (hidden && active && this.#groupElement.contains(active)) {
+            active.blur();
+        }
+        if (this.#groupElement.hidden !== hidden) {
+            this.#groupElement.hidden = hidden;
         }
     }
 
