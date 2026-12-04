@@ -230,7 +230,7 @@
         *   2章「要件2」の「配線」のとおり `class PngExportWiring`（`constructor({ dialogElement, sizeStorage, exportPng })`・`open()`・`#syncSubmit()`・`onSubmit`/`onCancel` の処理）を作る。import は `../core/PngExportRules.js`（`PNG_SIZE_MIN`・`PNG_SIZE_MAX`・`resolvePngSizeInput`）と `../palette/PngExportDialog.js` だけ。`io/` を import しない。
         *   先頭の責務定義（例：「責務：出力（PNG）の小窓の配線（開くときに覚えた値を出す・入力のたびに検証の規則の結果を［出力］へ渡す・出力で値を覚えて注入された出力の関数を呼ぶ・キャンセルで閉じる）。判定・計算は core/PngExportRules、DOMは palette/PngExportDialog、記憶は注入された sizeStorage、出力の手順は注入された exportPng が持つ」）。オプションの typedef は `sizeStorage` を `{load: function(): {width: number, height: number}, save: function({width: number, height: number}): void}` の形で書く（`import('../io/…')` の型参照を使わない）。覚えるのは出力を始めたとき（成否によらない）であること、キャンセルでは何も保存しないことを JSDoc に書く。
         *   この時点ではまだどこからも生成しない（タスク9で `main.js` が生成する）。
-*   [ ] タスク9: `main.js` で出力（PNG）の部品を生成・注入する
+*   [x] タスク9: `main.js` で出力（PNG）の部品を生成・注入する
     *   **監査** : あり（ファイルをまたぐ配線）
     *   **対象ファイル** :
         *   `./js/main.js` :（更新）
@@ -311,7 +311,8 @@
 
 ### タスク9: `main.js` で出力（PNG）の部品を生成・注入する
 *   **作業内容** :
-    *   (未記入)
+    *   `js/main.js`：import に `SpriteRasterizer`・`PngSizeStorage`・`PngExportWiring` を追加。「7.6.」の `new CanvasFileOperations({...})` に `extentReader: shapeExtentReader`・`pngRenderer: new SpriteRasterizer()`（両方注入済み）を追加し、その直後に `pngExportWiring`（`PngExportWiring`：`dialogElement`・`sizeStorage: new PngSizeStorage()`・`exportPng`）を生成。「7.6.」の2か所のコメントに出力（PNG）を足し、配線・記憶・描き出しの持ち主を示す2行のコメントを付けた。判定は書いていない。`pngExportWiring` はタスク10で `commands` から使う（現時点では未使用）。
+    *   `node --test`（4498件 fail 0）・`node tools/check-rules.js`（違反0件）合格。
 
 ### タスク10: 「ファイル」メニューに「出力（PNG）」を足す
 *   **作業内容** :

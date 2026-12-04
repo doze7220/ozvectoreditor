@@ -33,6 +33,9 @@ import { CanvasStorage } from './io/CanvasStorage.js';
 import { CanvasLibrary } from './edit/CanvasLibrary.js';
 import { DocumentFileIO } from './io/DocumentFileIO.js';
 import { CanvasFileOperations } from './edit/CanvasFileOperations.js';
+import { SpriteRasterizer } from './io/SpriteRasterizer.js';
+import { PngSizeStorage } from './io/PngSizeStorage.js';
+import { PngExportWiring } from './wiring/PngExportWiring.js';
 import { CanvasPalette } from './palette/CanvasPalette.js';
 import { ShapeStyleEditor } from './edit/ShapeStyleEditor.js';
 import { StyleEyedropper } from './edit/StyleEyedropper.js';
@@ -544,7 +547,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 7.6. キャンバス管理（キャンバス一覧・自動保存・ファイル操作・キャンバスパレット）配線
     // 処理本体（起動時の復元・開く・新規作成・名前の変更・削除・切り替え処理・自動保存）はCanvasLibrary（edit/）が、
-    // ファイル操作（出力（JS）・開く（ファイル）・インポート）の組み立てはCanvasFileOperations（edit/）が持ち、
+    // ファイル操作（出力（JS）・出力（PNG）・開く（ファイル）・インポート）の組み立てはCanvasFileOperations（edit/）が持ち、
     // ここは生成・注入コールバック・表示の同期・イベントの配線のみを行う。
     // applyMode・viewTransform・historyManagerの生成後であること（切り替え処理の前提）。
 
@@ -564,14 +567,24 @@ document.addEventListener('DOMContentLoaded', () => {
     // 折りたたみの変化（履歴に入らない）の自動保存の予約。保存の可否・保留はCanvasLibraryが判断する
     model.onCollapsedChange(() => canvasLibrary.requestSave());
 
-    // ファイル操作（出力（JS）・開く（ファイル）・インポート）の組み立てはCanvasFileOperationsが持つ。
+    // ファイル操作（出力（JS）・出力（PNG）・開く（ファイル）・インポート）の組み立てはCanvasFileOperationsが持つ。
     // ファイルの読み書きはDocumentFileIOを注入し、インポートの前提（選択モード）はprepareInsertで満たす
     const canvasFileOperations = new CanvasFileOperations({
         fileIO: new DocumentFileIO(),
         canvasLibrary,
         inserter: shapeInserter,
         model,
+        extentReader: shapeExtentReader,
+        pngRenderer: new SpriteRasterizer(),
         prepareInsert: () => applyMode(OperationMode.SELECT)
+    });
+
+    // 出力（PNG）の小窓の配線はPngExportWiring（wiring/）が、幅と高さの記憶はPngSizeStorage（io/）が、
+    // PNGの描き出しはSpriteRasterizer（io/。上のCanvasFileOperationsへ注入）が持つ。ここは生成・注入のみを行う。
+    const pngExportWiring = new PngExportWiring({
+        dialogElement: document.getElementById('png-export-dialog'),
+        sizeStorage: new PngSizeStorage(),
+        exportPng: (width, height) => canvasFileOperations.exportPng(width, height)
     });
 
     // キャンバスパレットの操作は通知をCanvasLibrary／CanvasFileOperationsへ渡すのみ（受理判定は各クラスが行う）。
