@@ -204,7 +204,7 @@
         *   4章のとおり。`Rect`のJSDoc（プロパティ・コンストラクタ・`draw`・`toJSON`・`fromJSON`・`toDrawElement`・`createTransformed`・クラスのJSDocの「スタイルの共通プロパティ」）を直す。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク3: 円・弧（`Ellipse`）に線の位置を持たせる
+*   [x] タスク3: 円・弧（`Ellipse`）に線の位置を持たせる
     *   **監査** : あり（図形データの形の変更・描画の変更）
     *   **対象ファイル** :
         *   `./js/shapes/Ellipse.js` :（更新）
@@ -380,7 +380,8 @@
         *   円：タスク2の`Rect`のテストと同じ観点（エラー文は`Ellipse.fromJSON: …`）。外側の`retrace`が`draw`の最初のパスと同じ命令（`ellipse`→`closePath`）。
         *   弧：`strokePosition`が`null`／`'inside'`を持つ図形データを読んでも`null`・toJSONにキーが無い／不正な値は（共通の検証で）エラー／コンストラクタに`'inside'`を渡しても`null`。
 *   **作業内容** :
-    *   （実行時に記入）
+    *   `Ellipse.js`：第9引数`strokePosition`・`resolveStrokePosition(this.isFillable(), …)`で決める`this.strokePosition`（円は値、弧は`null`）、`draw`の線を`strokeCurrentPath`（外側の組み立て直しは最初のパスと同じ`ctx.ellipse`＋円のみ`closePath`）、`toJSON`・`toDrawElement`は`strokePositionEntry`、`fromJSON`・`createTransformed`で値を渡す。クラス・コンストラクタ・`draw`・`toJSON`・`fromJSON`・`toDrawElement`・`createTransformed`のJSDocを直した。
+    *   `test/shapes/Ellipse.test.js`：円9件・弧4件を末尾に追加（偽ctxは`makeStrokePositionCtx`）。`node --test`全件合格（4570）、`node tools/check-rules.js`合格。
 
 ### タスク4: パス（`Path`）に線の位置を持たせる
 *   **指示** :

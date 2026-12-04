@@ -1228,3 +1228,136 @@ describe('Ellipse.createTransformed（回転・傾き・Phase 10-02）', () => {
         assert.equal(out.hitTest(40 * c, 40 * s, 1), true);
     });
 });
+
+/**
+ * 線の位置の検証用に、save・restore・clip・rect を含めて呼び出し・代入を順に記録する偽のctxを作る。
+ * @returns {{ctx: Object, log: Array}} 偽のctxと、記録の配列（呼び出しは`['name', ...args]`、代入は`['set:name', value]`）
+ */
+function makeStrokePositionCtx() {
+    const log = [];
+    const ctx = {};
+    for (const name of ['beginPath', 'ellipse', 'closePath', 'fill', 'stroke', 'save', 'restore', 'clip', 'rect']) {
+        ctx[name] = (...args) => { log.push([name, ...args]); };
+    }
+    for (const name of ['strokeStyle', 'lineWidth', 'fillStyle']) {
+        Object.defineProperty(ctx, name, {
+            set(value) { log.push(['set:' + name, value]); },
+            get() { return undefined; },
+        });
+    }
+    return { ctx, log };
+}
+
+describe('Ellipse（円）の線の位置（strokePosition）', () => {
+    const path = [['ellipse', 0, 0, 50, 50, 0, 0, Math.PI * 2], ['closePath']];
+
+    it('既定は\'center\'で、toJSON・toDrawElementにキーが無い', () => {
+        const circle = makeCircle();
+        assert.equal(circle.strokePosition, 'center');
+        assert.equal('strokePosition' in circle.toJSON(), false);
+        assert.equal('strokePosition' in circle.toDrawElement(), false);
+    });
+
+    it('不正な値はコンストラクタで\'center\'になる', () => {
+        assert.equal(new Ellipse(0, 0, 50, 50, 'circle', '#000000', 2, null, 'middle').strokePosition, 'center');
+    });
+
+    it('内側・外側はtoJSON・toDrawElementでstrokeWidthの直後にキーが出る', () => {
+        for (const position of ['inside', 'outside']) {
+            const circle = new Ellipse(0, 0, 50, 50, 'circle', '#ff0000', 5, '#00ff00', position);
+            assert.deepEqual(Object.keys(circle.toJSON()), ['type', 'id', 'points', 'strokeColor', 'strokeWidth', 'strokePosition', 'fillColor']);
+            assert.equal(circle.toJSON().strokePosition, position);
+            assert.deepEqual(Object.keys(circle.toDrawElement()), [
+                'kind', 'x', 'y', 'radiusX', 'radiusY', 'rotation', 'startAngle', 'endAngle', 'closed',
+                'strokeColor', 'strokeWidth', 'strokePosition', 'fillColor',
+            ]);
+            assert.equal(circle.toDrawElement().strokePosition, position);
+        }
+    });
+
+    it('fromJSON(toJSON())の往復で保たれる', () => {
+        for (const position of ['inside', 'center', 'outside']) {
+            const circle = new Ellipse(0, 0, 50, 50, 'circle', '#ff0000', 5, null, position);
+            assert.equal(Ellipse.fromJSON(circle.toJSON()).strokePosition, position);
+        }
+    });
+
+    it('createTransformedで保たれる', () => {
+        const circle = new Ellipse(0, 0, 50, 50, 'circle', '#ff0000', 5, null, 'outside');
+        const transformed = circle.createTransformed({ a: 2, b: 0, c: 0, d: 2, e: 1, f: 1 });
+        assert.equal(transformed.strokePosition, 'outside');
+    });
+
+    it('fromJSONは\'center\'を受け、キーなしは\'center\'', () => {
+        const data = makeValidData();
+        data.strokePosition = 'center';
+        assert.equal(Ellipse.fromJSON(data).strokePosition, 'center');
+        assert.equal(Ellipse.fromJSON(makeValidData()).strokePosition, 'center');
+    });
+
+    it('fromJSONは\'middle\'・null・1をエラーにする', () => {
+        for (const bad of ['middle', null, 1]) {
+            const data = makeValidData();
+            data.strokePosition = bad;
+            assertFromJSONError(data, "strokePositionが'inside'・'center'・'outside'のいずれでもありません");
+        }
+    });
+
+    it('draw: 中央は今までと同じ命令', () => {
+        const { ctx, log } = makeStrokePositionCtx();
+        new Ellipse(0, 0, 50, 50, 'circle', '#ff0000', 5, null, 'center').draw(ctx);
+        assert.deepEqual(log, [['beginPath'], ...path, ['set:strokeStyle', '#ff0000'], ['set:lineWidth', 5], ['stroke']]);
+    });
+
+    it('draw: 内側はsave → clip() → 倍の太さ → stroke → restore（塗りの後）', () => {
+        const { ctx, log } = makeStrokePositionCtx();
+        new Ellipse(0, 0, 50, 50, 'circle', '#ff0000', 5, '#00ff00', 'inside').draw(ctx);
+        assert.deepEqual(log, [
+            ['beginPath'], ...path,
+            ['set:fillStyle', '#00ff00'], ['fill'],
+            ['save'], ['clip'], ['set:strokeStyle', '#ff0000'], ['set:lineWidth', 10], ['stroke'], ['restore'],
+        ]);
+    });
+
+    it('draw: 外側はsave → rect → clip(evenodd) → beginPath → 最初のパスと同じ輪郭 → 倍の太さ → stroke → restore', () => {
+        const { ctx, log } = makeStrokePositionCtx();
+        new Ellipse(0, 0, 50, 50, 'circle', '#ff0000', 5, null, 'outside').draw(ctx);
+        assert.deepEqual(log, [
+            ['beginPath'], ...path,
+            ['save'], ['rect', -1e6, -1e6, 2e6, 2e6], ['clip', 'evenodd'], ['beginPath'], ...path,
+            ['set:strokeStyle', '#ff0000'], ['set:lineWidth', 10], ['stroke'], ['restore'],
+        ]);
+    });
+});
+
+describe('Ellipse（弧）の線の位置（常にnull）', () => {
+    it('コンストラクタに\'inside\'を渡してもnullで、toJSONにキーが無い', () => {
+        const arc = new Ellipse(0, 0, 50, 50, 'arc', '#000000', 2, null, 'inside');
+        assert.equal(arc.strokePosition, null);
+        assert.equal('strokePosition' in arc.toJSON(), false);
+        assert.equal('strokePosition' in arc.toDrawElement(), false);
+    });
+
+    it('strokePositionがnull・\'inside\'の図形データを読んでもnullで、toJSONにキーが無い', () => {
+        const data = makeValidData('arc');
+        data.strokePosition = 'inside';
+        const arc = Ellipse.fromJSON(data);
+        assert.equal(arc.strokePosition, null);
+        assert.equal('strokePosition' in arc.toJSON(), false);
+        assert.equal(Ellipse.fromJSON(makeValidData('arc')).strokePosition, null);
+    });
+
+    it('不正な値は共通の検証でエラーになる', () => {
+        for (const bad of ['middle', null, 1]) {
+            const data = makeValidData('arc');
+            data.strokePosition = bad;
+            assertFromJSONError(data, "strokePositionが'inside'・'center'・'outside'のいずれでもありません");
+        }
+    });
+
+    it('draw: 中央の命令で描く', () => {
+        const { ctx, log } = makeStrokePositionCtx();
+        new Ellipse(0, 0, 50, 50, 'arc', '#ff0000', 5, null, 'inside').draw(ctx);
+        assert.deepEqual(log.map((entry) => entry[0]), ['beginPath', 'ellipse', 'set:strokeStyle', 'set:lineWidth', 'stroke']);
+    });
+});

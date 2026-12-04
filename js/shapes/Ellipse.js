@@ -5,6 +5,7 @@
 
 import { applyAffineTransformToPoint, isPointInPolygonEvenOdd, segmentIntersectsRect } from './ShapeGeometry.js';
 import { validateShapeData } from './ShapeDataValidation.js';
+import { STROKE_POSITION, resolveStrokePosition, strokePositionEntry, strokeCurrentPath } from './StrokePosition.js';
 
 /**
  * 範囲選択の交差判定（`intersectsRect`）と、縮退時の当たり判定（`hitTest`）で用いる輪郭サンプリングの分割数。
@@ -47,6 +48,7 @@ const ELLIPSE_TYPES = Object.freeze(['circle', 'arc']);
  * 形は`u = points[1] − points[0]`・`w = points[2] − points[0]`を共役な半径として読み（輪郭＝中心＋`u`·cos t − `w`·sin t）、
  * 傾いた楕円・楕円の弧・上下に裏返った弧を表せる（今の約束の位置では`u`が横向き・`w`が上向きで、縦横に沿った楕円）。
  * 頂点のハンドル（`hitTestHandle`・`getVertexHandleNames`）も半径のハンドルも持たないため、弧自身の端のハンドルをドラッグして吸い付ける・結合する操作は無い。
+ * スタイルは共通プロパティ`strokeColor`・`strokeWidth`・`strokePosition`・`fillColor`として読まれる（`strokePosition`は円だけ`'inside'`・`'center'`・`'outside'`、弧は常に`null`＝中央）。
  * 共通メソッド契約（20メソッド：draw・drawHover・hitTest・hitTestHandle・setVertex・translate・
  * updateDraftEnd・getVertexIndexForHandle・intersectsRect・toJSON・static fromJSON・toDrawElement・isFillable・hitTestFill・drawOutline・getHandlePosition・getVertexHandleNames・createTransformed・appendOutline・isInsideOutline）を自律実装する。座標はすべてワールド座標。
  */
@@ -62,8 +64,9 @@ export class Ellipse {
      * @param {string|null} [strokeColor='#000000'] - 線の色。`null`は線なし
      * @param {number} [strokeWidth=2] - 線の太さ
      * @param {string|null} [fillColor=null] - 塗りの色。`null`は塗りなし
+     * @param {string} [strokePosition='center'] - 線の位置（`'inside'`・`'center'`・`'outside'`。それ以外は`'center'`。弧は線の位置を選べず常に`null`になる）
      */
-    constructor(x1, y1, x2, y2, shapeType = 'circle', strokeColor = '#000000', strokeWidth = 2, fillColor = null) {
+    constructor(x1, y1, x2, y2, shapeType = 'circle', strokeColor = '#000000', strokeWidth = 2, fillColor = null, strokePosition = STROKE_POSITION.CENTER) {
         /** @type {*} 図形の一意なID。作成中は`null`。`VectorModel`の採番・正規化の後は文字列。`fromJSON`直後は`data.id`のまま（欠落なら`undefined`、任意の型を取り得る）。 */
         this.id = null;
         
@@ -93,6 +96,8 @@ export class Ellipse {
         this.strokeWidth = strokeWidth;
         /** @type {string|null} 塗りの色。nullは塗りなし。塗れない形（弧）でも保持する（描かないだけ） */
         this.fillColor = fillColor;
+        /** @type {'inside'|'center'|'outside'|null} 線の位置。選べない形（弧）は`null`。決め方は`StrokePosition.resolveStrokePosition` */
+        this.strokePosition = resolveStrokePosition(this.isFillable(), strokePosition);
     }
 
     /**
@@ -107,6 +112,9 @@ export class Ellipse {
      * Canvasに円または弧を描画する。
      * 塗るのは`isFillable()`が真で`fillColor`が文字列のときだけ、線を描くのは`strokeColor`が文字列のときだけ。
      * どちらも偽なら何も呼ばない。順序は`io/CodeExporter.js`の`DRAW_SOURCE`と同じ（パス → 塗り → 線）。
+     * 線は`StrokePosition.strokeCurrentPath`で`strokePosition`に従って描く（中央は`strokeStyle`・`lineWidth`・`stroke`、
+     * 内側は`clip`して倍の太さ、外側は外側だけに`clip`して倍の太さ。外側の輪郭の組み立て直しは最初のパスと同じ`ctx.ellipse`（円のみ`closePath`）。
+     * `appendOutline`は先頭に`moveTo`があるため使わない）。
      * @param {CanvasRenderingContext2D} ctx - 描画対象の2Dコンテキスト
      * @param {number} [t=0] - 使わない引数（契約の形を揃えるために受け取る。呼び出し側は渡さない）
      */
@@ -130,9 +138,12 @@ export class Ellipse {
             ctx.fill();
         }
         if (shouldStroke) {
-            ctx.strokeStyle = this.strokeColor;
-            ctx.lineWidth = this.strokeWidth;
-            ctx.stroke();
+            strokeCurrentPath(ctx, this.strokeColor, this.strokeWidth, this.strokePosition, () => {
+                ctx.ellipse(g.x, g.y, g.radiusX, g.radiusY, g.rotation, g.startAngle, g.endAngle);
+                if (this.type === 'circle') {
+                    ctx.closePath();
+                }
+            });
         }
     }
 
@@ -665,13 +676,14 @@ export class Ellipse {
     /**
      * 自身をスプライトの描画要素へ変換する（共通メソッド契約の第12メソッド。呼び出し元は`SpriteSerializer`のみ）。
      * 形（キー順もこの順。`rotation`は`ctx.ellipse`の引数の順で`radiusY`の後）:
-     * `{ kind: 'ellipse', x, y, radiusX, radiusY, rotation, startAngle, endAngle, closed, strokeColor, strokeWidth, fillColor }`。
+     * `{ kind: 'ellipse', x, y, radiusX, radiusY, rotation, startAngle, endAngle, closed, strokeColor, strokeWidth, (strokePosition), fillColor }`。
+     * `strokePosition`は`'inside'`・`'outside'`のときだけ`strokeWidth`の直後に書く（中央・弧は書かない）。
      * `x`・`y`・`radiusX`・`radiusY`・`rotation`・`startAngle`・`endAngle`は`draw`と同じ`#readGeometry`の形（今の約束の位置では`rotation`は0）、`closed`は`type === 'circle'`。
      * 値を`draw`と同じ式で求めるのは、`points`の約束・角度が`type`から決まることなどの内部の約束を図形クラスの外へ出さないため。
      * 回した・裏返した円・弧では分解の取り方により等価な別の値になることがある（書き出し直しても見た目・外枠は同じ）。
      * `strokeColor`・`strokeWidth`は検証・補完せずそのまま入れる（`strokeColor`の`null`も）。
      * `fillColor`は塗れる形（円）のときだけ図形の値、塗れない形（弧）は`null`。値はすべてプリミティブのため、戻り値と自身は状態を共有しない。
-     * @returns {{kind: string, x: number, y: number, radiusX: number, radiusY: number, rotation: number, startAngle: number, endAngle: number, closed: boolean, strokeColor: string|null, strokeWidth: number, fillColor: string|null}} 新しい描画要素
+     * @returns {{kind: string, x: number, y: number, radiusX: number, radiusY: number, rotation: number, startAngle: number, endAngle: number, closed: boolean, strokeColor: string|null, strokeWidth: number, strokePosition?: string, fillColor: string|null}} 新しい描画要素
      */
     toDrawElement() {
         const g = this.#readGeometry();
@@ -688,20 +700,22 @@ export class Ellipse {
             closed: this.type === 'circle',
             strokeColor: this.strokeColor,
             strokeWidth: this.strokeWidth,
+            ...strokePositionEntry(this.strokePosition),
             fillColor: this.isFillable() ? this.fillColor : null,
         };
     }
 
     /**
      * 自身を図形データ（1図形のJSON表現・現行版）へ変換する（共通メソッド契約の第10メソッド）。
-     * 形（キー順もこの順）: `{ type: 'circle'|'arc', id, points: [中心{x, y}, 右端制御点{x, y}, 上端制御点{x, y}, 開始角制御点{x, y}, 終了角制御点{x, y}], strokeColor, strokeWidth, fillColor }`。
+     * 形（キー順もこの順）: `{ type: 'circle'|'arc', id, points: [中心{x, y}, 右端制御点{x, y}, 上端制御点{x, y}, 開始角制御点{x, y}, 終了角制御点{x, y}], strokeColor, strokeWidth, (strokePosition), fillColor }`。
+     * `strokePosition`は`'inside'`・`'outside'`のときだけ`strokeWidth`の直後に書く（中央・弧は書かない）。
      * `fillColor`は塗れない形（弧）でも保持している値をそのまま出力する。
      * 座標はワールド座標。`points`は各頂点を新規オブジェクトとして複製するため、戻り値と自身は内部配列・頂点を共有しない。
      * `startAngle`/`endAngle`は`type`から一意に決まる固定値のため出力しない。
      * 出力する図形にするときは、保存対象へ加え、作業データ形式の版番号を上げること。
      * `id`が`null`（作成中の図形など）の場合もそのまま出力する。
      * `JSON.stringify(ellipse)`でも本メソッドの戻り値が出力される。
-     * @returns {{type: string, id: *, points: {x: number, y: number}[], strokeColor: string|null, strokeWidth: number, fillColor: string|null}} 新しい図形データ
+     * @returns {{type: string, id: *, points: {x: number, y: number}[], strokeColor: string|null, strokeWidth: number, strokePosition?: string, fillColor: string|null}} 新しい図形データ
      */
     toJSON() {
         return {
@@ -710,6 +724,7 @@ export class Ellipse {
             points: this.points.map((point) => ({ x: point.x, y: point.y })),
             strokeColor: this.strokeColor,
             strokeWidth: this.strokeWidth,
+            ...strokePositionEntry(this.strokePosition),
             fillColor: this.fillColor,
         };
     }
@@ -732,13 +747,14 @@ export class Ellipse {
      * @throws {Error} `data`がプレーンオブジェクトでない／`type`が`'circle'`・`'arc'`のいずれでもない／
      *     `points`が5要素の配列でない／頂点がオブジェクトでないか`x`・`y`が有限の数値でない／
      *     `strokeColor`が文字列でも`null`でもない／`strokeWidth`が`undefined`以外で有限の数値でないか0以下／
-     *     `fillColor`が`undefined`・文字列・`null`以外の場合
-     *     （`strokeWidth`のキーなしは2px、`fillColor`のキーなしは`null`として読む）
+     *     `fillColor`が`undefined`・文字列・`null`以外／
+     *     `strokePosition`が`undefined`以外で`'inside'`・`'center'`・`'outside'`以外（`null`を含む）の場合
+     *     （`strokeWidth`のキーなしは2px、`fillColor`のキーなしは`null`、`strokePosition`のキーなしは`'center'`として読む。弧は読んでも`strokePosition`が`null`になる）
      */
     static fromJSON(data) {
         const style = validateShapeData(data, 'Ellipse', ELLIPSE_TYPES, ELLIPSE_POINT_COUNT);
         const center = data.points[0];
-        const ellipse = new Ellipse(center.x, center.y, center.x, center.y, data.type, style.strokeColor, style.strokeWidth, style.fillColor);
+        const ellipse = new Ellipse(center.x, center.y, center.x, center.y, data.type, style.strokeColor, style.strokeWidth, style.fillColor, style.strokePosition);
         ellipse.points = data.points.map((point) => ({ x: point.x, y: point.y }));
         ellipse.id = data.id;
         return ellipse;
@@ -746,7 +762,7 @@ export class Ellipse {
 
     /**
      * アフィン変換を当てた新しいEllipse（円・弧）を返す（共通メソッド契約の第18メソッド）。自身は変えない。
-     * 戻り値は自身と配列・頂点のオブジェクトを共有しない。`type`・`id`（そのまま）・`strokeColor`・`strokeWidth`・`fillColor`は自身と同じ（線の太さは変えない）。
+     * 戻り値は自身と配列・頂点のオブジェクトを共有しない。`type`・`id`（そのまま）・`strokeColor`・`strokeWidth`・`strokePosition`・`fillColor`は自身と同じ（線の太さは変えない）。
      * 5つの点（`points[0]`〜`[4]`）をそのまま`applyAffineTransformToPoint`で写すだけ（`Rect`と同じ形）。拡大縮小・回転・傾き・裏返しの組み合わせを同じ入口で表せる
      * （回した円・弧は傾いた楕円・楕円の弧になり、弧の上下の裏返しは下半分の弧になる）。`Error`は投げない。
      * 点は約束の位置にそろえ直さない（裏返した円・弧の`points[1]`〜`[4]`は写した位置のまま。形は`#readGeometry`が読む）。種別で分岐しない。
@@ -757,7 +773,7 @@ export class Ellipse {
      */
     createTransformed(transform) {
         const center = applyAffineTransformToPoint(transform, this.points[0]);
-        const transformed = new Ellipse(center.x, center.y, center.x, center.y, this.type, this.strokeColor, this.strokeWidth, this.fillColor);
+        const transformed = new Ellipse(center.x, center.y, center.x, center.y, this.type, this.strokeColor, this.strokeWidth, this.fillColor, this.strokePosition);
         transformed.points = this.points.map((point) => applyAffineTransformToPoint(transform, point));
         transformed.id = this.id;
         return transformed;
