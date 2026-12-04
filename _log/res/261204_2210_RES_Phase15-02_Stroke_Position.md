@@ -241,7 +241,7 @@
         *   2章の「道筋の表」のとおり（4章）。各関数のJSDocに線の位置の扱いを1行書く。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク7: 作業データの版を6に上げ、版5→6の移行を足す
+*   [x] タスク7: 作業データの版を6に上げ、版5→6の移行を足す
     *   **監査** : あり（作業データの形と版の変更）
     *   **対象ファイル** :
         *   `./js/io/DocumentSerializer.js` :（更新）
@@ -432,7 +432,9 @@
         *   `DocumentSerializer.roundtrip.test.js`：内側・外側の四角・円・閉じたパスの往復（`serialize`の出力に`strokePosition`があり、`deserialize`で保つ）。中央の図形の要素にキーが無い。
         *   出力の版（`version: 5`の期待値）を6へ直す（入力として版5を読ませているテストは直さない）。
 *   **作業内容** :
-    *   （実行時に記入）
+    *   `DocumentSerializer.js`：`CURRENT_DOCUMENT_VERSION = 6`、`migrateVersion5To6`（フォルダの`children`の中も再帰で、図形の要素から`strokePosition`のキーを除く。引数は書き換えない）、`MIGRATIONS[5]`と「現時点の登録」、typedef`DocumentData`（現行版6・図形の要素のキー列と線の位置の持ち方）を直した。
+    *   版の期待値を5から6へ直したテスト（出力の版だけ。入力として版5を読ませる箇所は直していない）：`test/check/SpriteCheckInspector.test.js`・`test/edit/ItemStateEditor.test.js`・`PathSplitEditor.items.test.js`・`PathVertexEditor.items.test.js`・`TransformInputEditor.test.js`・`test/io/DocumentSerializer.collapsed.test.js`・`DocumentSerializer.compound.test.js`・`DocumentSerializer.items.test.js`・`DocumentSerializer.roundtrip.test.js`・`SpriteSerializer.items.test.js`・`SpriteSerializer.source.test.js`・`SpriteSerializer.test.js`・`SpriteSerializer.visibility.test.js`。「版6以上は全体失敗」の2件（`compound`・`items`）は「版7以上」（入力を`doc(7, [])`）に直した。
+    *   テスト9件を追加：`DocumentSerializer.migration.test.js`に5件（版5の図形が持つ`strokePosition`は捨てられ閉じた図形は中央・開いた線は`null`（フォルダの中も）／キーなしでも同じ／引数を書き換えない／`children`が配列でないフォルダは1件の読み飛ばし／版6は読め版7は断る）、`DocumentSerializer.roundtrip.test.js`に4件（内側・外側の四角・円・閉じたパスの往復2件・中央はキーなし・キー順）。`node --test`全件合格（4616）、`node tools/check-rules.js`合格。
 
 ### タスク8: 複合パスのスタイルに線の位置を足す（`CompoundPathRules`）
 *   **指示** :

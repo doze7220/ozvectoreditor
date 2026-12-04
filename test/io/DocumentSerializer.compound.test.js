@@ -60,7 +60,7 @@ describe('DocumentSerializer 版5: 複合パスの書き出し', () => {
             { ...groupItem('G2', [], true), collapsed: true },
             groupItem('G3', [shapeItem('b')]),
         ]);
-        assert.equal(data.version, 5);
+        assert.equal(data.version, 6);
         assert.deepStrictEqual(Object.keys(data.shapes[0]), ['type', 'id', 'name', 'visible', 'locked', 'compound', 'children']);
         assert.deepStrictEqual(Object.keys(data.shapes[1]), ['type', 'id', 'name', 'visible', 'locked', 'collapsed', 'compound', 'children']);
         assert.equal(Object.hasOwn(data.shapes[2], 'compound'), false);
@@ -127,8 +127,8 @@ describe('DocumentSerializer 版5: 版4から版5への移行', () => {
         assert.equal(result.skipped.length, 1);
     });
 
-    it('版6以上は全体失敗', (t) => {
+    it('版7以上は全体失敗', (t) => {
         t.mock.method(console, 'warn', () => {});
-        assert.equal(DocumentSerializer.deserialize(doc(6, [])).ok, false);
+        assert.equal(DocumentSerializer.deserialize(doc(7, [])).ok, false);
     });
 });

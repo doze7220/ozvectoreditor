@@ -18,7 +18,7 @@ const DOCUMENT_FORMAT = 'oz-vector-editor';
  * シリアライズは常にこの版で出力し、デシリアライズは1〜この版までを受理する（旧版はMIGRATIONSで現行版へ変換する）。
  * @type {number}
  */
-const CURRENT_DOCUMENT_VERSION = 5;
+const CURRENT_DOCUMENT_VERSION = 6;
 
 /**
  * 作業データのフォルダの要素の`type`の値（作業データ上の識別子。エディタの中のアイテムの`kind`とは別）。
@@ -178,6 +178,37 @@ function migrateVersion4To5(doc) {
 }
 
 /**
+ * 版5の作業データを版6へ変換する（図形の要素から線の位置`strokePosition`のキーを除く）。
+ * 版5以前に線の位置の意味は無く、キーが無い図形は中央（今までの見た目）として読まれる。`shapes`の要素を再帰でたどり、
+ * `type: 'group'`のプレーンオブジェクトは`children`が配列ならその中を同じく写し（配列でなければそのまま＝後段の読み飛ばしに任せる）、
+ * ほかのプレーンオブジェクト（図形の要素）は`strokePosition`のキーを除いた新しいオブジェクトにする（キーが無ければそのまま返す）。
+ * プレーンオブジェクトでない要素・配列でない`shapes`はそのまま残す。引数を書き換えない。
+ * 極端に深い・循環する入れ子は再帰の限界の例外をthrowし、呼び出し側で全体の読み込み失敗になる。
+ * 版を上げた理由：古いエディタ（版5まで）が線の位置を未知のキーとして黙って捨てると、中央に描いて見た目が変わるため
+ * （版を上げれば全体が断られる。版6の作業データを古いエディタで開くと全体が断られる）。
+ * @param {Object} doc - 版5の作業データ（プレーンオブジェクト）
+ * @returns {Object} 版6の作業データ（新しいオブジェクト）
+ */
+function migrateVersion5To6(doc) {
+    /**
+     * 要素1つから、図形の要素の`strokePosition`を再帰で除く。
+     * @param {*} item - `shapes`・`children`の要素
+     * @returns {*} フォルダなら`children`の中を写した新しいオブジェクト、図形の要素なら`strokePosition`を除いたもの、ほかはそのまま
+     */
+    const strip = (item) => {
+        if (typeof item !== 'object' || item === null || Array.isArray(item)) return item;
+        if (item.type === GROUP_TYPE) {
+            return Array.isArray(item.children) ? { ...item, children: item.children.map(strip) } : item;
+        }
+        if (!Object.prototype.hasOwnProperty.call(item, 'strokePosition')) return item;
+        const { strokePosition, ...rest } = item;
+        return rest;
+    };
+    const shapes = Array.isArray(doc.shapes) ? doc.shapes.map(strip) : doc.shapes;
+    return { ...doc, version: 6, shapes };
+}
+
+/**
  * 作業データ形式のマイグレーション表。
  * キー＝変換元の版n、値＝「版nの作業データ（プレーンオブジェクト）を受け取り、版n+1の作業データを新しいオブジェクトとして返す関数」。
  * 関数は引数を書き換えてはならない（旧版の入力は、`deserialize`の呼び出し元の作業データそのものが渡るため）。
@@ -198,20 +229,22 @@ function migrateVersion4To5(doc) {
  * 現時点の登録: 版1→版2（migrateVersion1To2。全図形のfillColorをnullにする）、
  * 版2→版3（migrateVersion2To3。円・弧の5つの点を今の約束の位置へそろえる）、
  * 版3→版4（migrateVersion3To4。図形に名前なし・表示・ロックなしを補う）、
- * 版4→版5（migrateVersion4To5。フォルダの`compound`のキーを除く。版4以前に複合パスの意味は無い）。
+ * 版4→版5（migrateVersion4To5。フォルダの`compound`のキーを除く。版4以前に複合パスの意味は無い）、
+ * 版5→版6（migrateVersion5To6。図形の要素から`strokePosition`のキーを除く＝中央。版5以前に線の位置の意味は無い）。
  * @type {Readonly<Object<number, (doc: Object) => Object>>}
  */
-const MIGRATIONS = Object.freeze({ 1: migrateVersion1To2, 2: migrateVersion2To3, 3: migrateVersion3To4, 4: migrateVersion4To5 });
+const MIGRATIONS = Object.freeze({ 1: migrateVersion1To2, 2: migrateVersion2To3, 3: migrateVersion3To4, 4: migrateVersion4To5, 5: migrateVersion5To6 });
 
 /**
- * 作業データ形式（現行版5）の最上位の形。知らないキーは最上位・図形の要素・フォルダの要素とも読まない。
+ * 作業データ形式（現行版6）の最上位の形。知らないキーは最上位・図形の要素・フォルダの要素とも読まない。
  * 要素に`kind`は出ない（図形は`type`で、フォルダは`type: 'group'`で表す）。
- * 図形の要素は`{ type, id, points, strokeColor, strokeWidth, fillColor, name, visible, locked }`（pathは`closed`・`segments`が加わり、角の点があるときだけ`corners`も加わる）。
+ * 図形の要素は`{ type, id, points, strokeColor, strokeWidth, (strokePosition), fillColor, name, visible, locked }`（pathは`closed`・`segments`が加わり、角の点があるときだけ`corners`も加わる）。
+ * `strokePosition`（線の位置）は閉じた図形（四角・円・閉じたパス）で`'inside'`・`'outside'`のときだけ書き、キーが無ければ中央。読むときは`'center'`も受理し、3つ以外の値はその図形をエラー（読み飛ばし）にする。開いた線（直線・曲線・弧・開いたパス）は値を読んでも中央（図形の値は`null`）。
  * フォルダの要素は`{ type: 'group', id, name, visible, locked, (collapsed), (compound), children }`（`collapsed: true`は閉じているときだけ書く。無ければ開いている。`compound: true`は複合パスのときだけ書く。無ければ普通のフォルダ。`children`は図形・フォルダの要素の配列。空でもよい）。
  * strokeColorは色の文字列またはnull（線なし）、fillColorは色の文字列またはnull（塗りなし。キーが無ければnullとして読む）。
  * @typedef {Object} DocumentData
  * @property {string} format 作業データ形式の識別子（'oz-vector-editor'）
- * @property {number} version 作業データ形式の版番号（1以上の整数。シリアライズは常に現行版の5）
+ * @property {number} version 作業データ形式の版番号（1以上の整数。シリアライズは常に現行版の6）
  * @property {Array<Object>} shapes 図形の要素・フォルダの要素の配列（描画順。フォルダは自身の次にその中身が並ぶ順で重なる）
  */
 

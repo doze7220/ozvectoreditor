@@ -116,8 +116,8 @@ describe('SpriteSerializer.serialize: 表示・ロックの書き出し', () => 
         const items = makeItems({ folderVisible: false });
         const data = SpriteSerializer.serialize(items);
         assert.equal(data.formatVersion, 5);
-        assert.equal(DocumentSerializer.serialize(items).version, 5);
-        assert.equal(data.source.version, 5);
+        assert.equal(DocumentSerializer.serialize(items).version, 6);
+        assert.equal(data.source.version, 6);
         assert.deepEqual(Object.keys(data), ['format', 'formatVersion', 'bounds', 'elements', 'source']);
     });
 

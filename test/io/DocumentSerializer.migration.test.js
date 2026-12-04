@@ -299,3 +299,93 @@ describe('DocumentSerializer: 版2→版3のマイグレーション（円・弧
         assert.deepEqual(result.shapes[0].toJSON().points, rotated);
     });
 });
+
+/**
+ * 版5の作業データの図形の要素（四角・直線・閉じたパス）を作る。`strokePosition`を持たせるかを選ぶ。
+ * @param {string|undefined} strokePosition - 持たせる値（undefinedならキーを持たない）
+ * @returns {object[]} 図形の要素（rect・line・閉じたpath）
+ */
+function makeVersion5Elements(strokePosition) {
+    const extra = strokePosition === undefined ? {} : { strokePosition };
+    const square = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }];
+    return [
+        { type: 'rect', id: 'r', points: square.map((p) => ({ ...p })), strokeColor: '#333333', strokeWidth: 5, fillColor: null, ...extra },
+        { type: 'line', id: 'l', points: [{ x: 0, y: 0 }, { x: 10, y: 10 }], strokeColor: '#111111', strokeWidth: 3, fillColor: null, ...extra },
+        {
+            type: 'path', id: 'p', points: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }], closed: true,
+            segments: [{ kind: 'line' }, { kind: 'line' }, { kind: 'line' }], strokeColor: '#666666', strokeWidth: 1, fillColor: null, ...extra,
+        },
+    ];
+}
+
+/**
+ * 版5の作業データを作る。
+ * @param {*} shapes - shapesに入れる値
+ * @returns {object} 版5の作業データ
+ */
+function makeVersion5Doc(shapes) {
+    return { format: 'oz-vector-editor', version: 5, shapes };
+}
+
+/**
+ * フォルダの要素を作る。
+ * @param {string} id - フォルダのid
+ * @param {*} children - childrenに入れる値
+ * @returns {object} フォルダの要素
+ */
+function makeVersion5Group(id, children) {
+    return { type: 'group', id, name: 'G', visible: true, locked: false, children };
+}
+
+/**
+ * 版4以前の図形の要素に必要な名前・表示・ロックを足す。
+ * @param {object[]} elements - 図形の要素
+ * @returns {object[]} 名前・表示・ロックを足した要素
+ */
+function withItemAttributes(elements) {
+    return elements.map((e) => ({ ...e, name: '', visible: true, locked: false }));
+}
+
+describe('DocumentSerializer: 版5→版6のマイグレーション（線の位置のキーを除く）', () => {
+    it('版5の図形が持つstrokePositionは捨てられ、閉じた図形は中央・開いた線はnullになる（フォルダの中も）', (t) => {
+        silenceWarn(t);
+        const top = withItemAttributes(makeVersion5Elements('inside'));
+        const nested = withItemAttributes(makeVersion5Elements('outside'));
+        const result = DocumentSerializer.deserialize(makeVersion5Doc([...top, makeVersion5Group('g', nested)]));
+        assert.equal(result.ok, true);
+        assert.deepStrictEqual(result.skipped, []);
+        assert.equal(result.shapes.length, 6);
+        assert.deepStrictEqual(result.shapes.map((s) => s.strokePosition), ['center', null, 'center', 'center', null, 'center']);
+    });
+
+    it('strokePositionを持たない版5の図形も、閉じた図形は中央・開いた線はnullで読める', (t) => {
+        silenceWarn(t);
+        const result = DocumentSerializer.deserialize(makeVersion5Doc(withItemAttributes(makeVersion5Elements(undefined))));
+        assert.equal(result.ok, true);
+        assert.deepStrictEqual(result.shapes.map((s) => s.strokePosition), ['center', null, 'center']);
+    });
+
+    it('移行は引数を書き換えない', (t) => {
+        silenceWarn(t);
+        const input = makeVersion5Doc([
+            ...withItemAttributes(makeVersion5Elements('inside')),
+            makeVersion5Group('g', withItemAttributes(makeVersion5Elements('outside'))),
+        ]);
+        const before = JSON.stringify(input);
+        DocumentSerializer.deserialize(input);
+        assert.equal(JSON.stringify(input), before);
+    });
+
+    it('childrenが配列でないフォルダは1件の読み飛ばしのまま', (t) => {
+        silenceWarn(t);
+        const result = DocumentSerializer.deserialize(makeVersion5Doc([makeVersion5Group('g', null)]));
+        assert.equal(result.ok, true);
+        assert.equal(result.skipped.length, 1);
+    });
+
+    it('版6の上限：版6は読め、版7は全体失敗', (t) => {
+        silenceWarn(t);
+        assert.equal(DocumentSerializer.deserialize({ format: 'oz-vector-editor', version: 6, shapes: [] }).ok, true);
+        assert.equal(DocumentSerializer.deserialize({ format: 'oz-vector-editor', version: 7, shapes: [] }).ok, false);
+    });
+});

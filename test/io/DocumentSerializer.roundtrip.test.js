@@ -541,8 +541,8 @@ describe('塗り・線なしの往復（作業データの版5）', () => {
 
     it('serializeの version が 5 である', (t) => {
         silenceWarn(t);
-        assert.equal(DocumentSerializer.serialize(makeFillStrokeShapes()).version, 5);
-        assert.equal(JSON.parse(DocumentSerializer.serializeToString(makeFillStrokeShapes())).version, 5);
+        assert.equal(DocumentSerializer.serialize(makeFillStrokeShapes()).version, 6);
+        assert.equal(JSON.parse(DocumentSerializer.serializeToString(makeFillStrokeShapes())).version, 6);
     });
 });
 
@@ -648,7 +648,7 @@ describe('区間の切り替えで作った図形の往復（Phase 09-02b）', (
     it('作業データの版は5のまま・図形データのキーは名前・表示・ロックのほかに増えない', () => {
         const path = switched(new Path(openPoints, false, '#102030', 3), [0, 1, 2], SegmentKindSwitch.TO_CURVE);
         const doc = DocumentSerializer.serialize([path]);
-        assert.equal(doc.version, 5);
+        assert.equal(doc.version, 6);
         assert.deepStrictEqual(Object.keys(doc.shapes[0]), [
             'type', 'id', 'points', 'closed', 'segments', 'corners', 'strokeColor', 'strokeWidth', 'fillColor',
             'name', 'visible', 'locked',
@@ -718,8 +718,8 @@ describe('曲がり方を持つ区間を含むパスの往復（Phase 09-03a）'
             assertRestoredWithPaths(result, [joined]);
             assert.deepStrictEqual(result.shapes[0].toJSON(), joined.toJSON());
         }
-        assert.equal(DocumentSerializer.serialize([joined]).version, 5);
-        assert.equal(JSON.parse(DocumentSerializer.serializeToString([joined])).version, 5);
+        assert.equal(DocumentSerializer.serialize([joined]).version, 6);
+        assert.equal(JSON.parse(DocumentSerializer.serializeToString([joined])).version, 6);
         assert.equal(warn.mock.callCount(), 0);
     });
 });
@@ -787,7 +787,7 @@ describe('弧を結合した結果の往復（Phase 09-03b）', () => {
                 assertRestoredWithPaths(result, [path]);
                 assert.deepStrictEqual(result.shapes[0].toJSON(), path.toJSON());
                 assert.deepStrictEqual(result.shapes[0].segments, path.segments);
-                assert.equal(DocumentSerializer.serialize([path]).version, 5);
+                assert.equal(DocumentSerializer.serialize([path]).version, 6);
                 assert.equal(warn.mock.callCount(), 0);
             });
         }
@@ -904,7 +904,7 @@ describe('拡大縮小（createTransformed）した図形の往復（Phase 10-01
     it('変換後の図形の作業データは版5で、図形データのキーが名前・表示・ロックのほかに増えない', (t) => {
         silenceWarn(t);
         const doc = DocumentSerializer.serialize(makeTransformedShapes());
-        assert.equal(doc.version, 5);
+        assert.equal(doc.version, 6);
         assert.deepStrictEqual(doc.shapes.map((s) => Object.keys(s)), [
             ['type', 'id', 'points', 'strokeColor', 'strokeWidth', 'fillColor', 'name', 'visible', 'locked'],
             ['type', 'id', 'points', 'strokeColor', 'strokeWidth', 'fillColor', 'name', 'visible', 'locked'],
@@ -971,8 +971,52 @@ describe('回した図形の往復（Phase 10-02）', () => {
         silenceWarn(t);
         const shapes = makeRotatedShapes(ROTATIONS[1].transform).slice(0, 2);
         const doc = DocumentSerializer.serialize(shapes);
-        assert.equal(doc.version, 5);
+        assert.equal(doc.version, 6);
         const result = DocumentSerializer.deserialize(structuredClone(doc));
         assert.deepStrictEqual(result.shapes.map((s) => s.toJSON().points), doc.shapes.map((s) => s.points));
+    });
+});
+
+describe('線の位置の往復（作業データの版6）', () => {
+    /**
+     * 線の位置を指定した閉じた図形（四角・円・閉じたパス）を作る。
+     * @param {string} position - 'inside'|'center'|'outside'
+     * @returns {object[]} 図形インスタンス3つ
+     */
+    function makePositionedShapes(position) {
+        const triangle = [{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 20, y: 30 }];
+        return [
+            new Rect(0, 0, 40, 30, '#112233', 4, '#ffffff', position),
+            new Ellipse(0, 0, 40, 30, 'circle', '#112233', 4, null, position),
+            new Path(triangle, true, '#112233', 4, null, undefined, [], position),
+        ];
+    }
+
+    ['inside', 'outside'].forEach((position) => {
+        it(`${position}の四角・円・閉じたパスは出力にstrokePositionがあり、読み込みで保たれる`, () => {
+            const shapes = makePositionedShapes(position);
+            const doc = DocumentSerializer.serialize(shapes);
+            doc.shapes.forEach((element) => assert.equal(element.strokePosition, position));
+            const result = DocumentSerializer.deserialize(structuredClone(doc));
+            assertRestoredWithPaths(result, shapes);
+            assert.deepStrictEqual(result.shapes.map((s) => s.strokePosition), [position, position, position]);
+            const viaString = DocumentSerializer.deserializeFromString(DocumentSerializer.serializeToString(shapes));
+            assert.deepStrictEqual(viaString.shapes.map((s) => s.strokePosition), [position, position, position]);
+        });
+    });
+
+    it('中央の図形の要素にstrokePositionのキーが無く、読み込みで中央に戻る', () => {
+        const shapes = makePositionedShapes('center');
+        const doc = DocumentSerializer.serialize(shapes);
+        doc.shapes.forEach((element) => assert.equal(Object.hasOwn(element, 'strokePosition'), false));
+        const result = DocumentSerializer.deserialize(structuredClone(doc));
+        assert.deepStrictEqual(result.shapes.map((s) => s.strokePosition), ['center', 'center', 'center']);
+    });
+
+    it('内側の図形の要素ではstrokePositionがstrokeWidthの直後・fillColorの前に並ぶ', () => {
+        const [rect] = DocumentSerializer.serialize(makePositionedShapes('inside')).shapes;
+        const keys = Object.keys(rect);
+        assert.equal(keys.indexOf('strokePosition'), keys.indexOf('strokeWidth') + 1);
+        assert.ok(keys.indexOf('strokePosition') < keys.indexOf('fillColor'));
     });
 });
