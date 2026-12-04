@@ -182,7 +182,7 @@
         *   `getAllGeometryBounds()` を `getAllBounds()` の後に足す（2章「要件3」の「範囲」）。JSDoc に「見えている図形全部の線を含まない外枠（線も塗りも無い図形は含む。隠れている図形は含まず、ロックされている図形は含む。選択に依らない）。出力（PNG）の範囲の元（呼び出し元は `CanvasFileOperations.exportPng`）。書き出しの `bounds`（線を含む）にはそろえない」と `@returns`（0個なら `null`）・`@throws`（`computeShapesGeometryBounds` と同じ）。
         *   先頭の責務定義とクラスの JSDoc の列挙に「見えている図形全部の線を含まない外枠」を足す。
         *   テスト：`SpriteSerializer.computeShapesGeometryBounds(model.getVisibleShapes())` と同じ値、隠した図形を含まずロックした図形を含む、線も塗りも無い図形を含む、見えている図形0個で `null`、モデルを変えず `onChange` を呼ばない（既存のテストの組み立て方に合わせる）。
-*   [ ] タスク4: PNGのファイル名とダウンロードを `DocumentFileIO` に足す
+*   [x] タスク4: PNGのファイル名とダウンロードを `DocumentFileIO` に足す
     *   **監査** : あり（ダウンロードの手順の変更・ファイル名の規則の共有）
     *   **対象ファイル** :
         *   `./js/io/DocumentFileIO.js` :（更新）
@@ -282,7 +282,9 @@
 
 ### タスク4: PNGのファイル名とダウンロードを `DocumentFileIO` に足す
 *   **作業内容** :
-    *   (未記入)
+    *   `js/io/DocumentFileIO.js` に `PNG_IMAGE_EXTENSION`・`PNG_IMAGE_MIME_TYPE`（非export）、`toPngFileName`（`#toBaseName` を共有）、`async downloadPng(canvas, canvasName)`（`toBlob` を Promise で包み、`null` は reject、得た Blob を `#downloadBlob` へ）を追加。`#downloadBlob` の第1引数を `content`（`string|Blob`）に広げた（手順は不変）。先頭の責務定義・クラスの JSDoc・`#toBaseName`・`#downloadBlob` の JSDoc を更新。
+    *   `test/io/DocumentFileIO.test.js` に `describe('DocumentFileIO.toPngFileName')` を追加（`ship.png`、`toSpriteModuleFileName` と拡張子だけが違うこと、`_hero`→`hero.png`、空→`無題.png`）。`downloadPng` は DOM 依存のためテストなし。
+    *   `node --test`（fail 0）・`node tools/check-rules.js`（終了コード0）合格。
 
 ### タスク5: JSのテキストからPNG用の `<canvas>` を描く `io/SpriteRasterizer.js` を作る
 *   **作業内容** :

@@ -1,6 +1,6 @@
 /**
- * 責務：作業データファイル・スプライトのJSのブラウザ内での読み取り（Fileの読み取り）と、スプライトのJSのダウンロード（Blob）、
- * ファイル名とキャンバス名の変換を担う。中身は解釈しない（文字列として受け渡す）。
+ * 責務：作業データファイル・スプライトのJSのブラウザ内での読み取り（Fileの読み取り）と、スプライトのJS・PNGのダウンロード（Blob）、
+ * ファイル名（拡張子・MIMEタイプを含む）とキャンバス名の変換を担う。中身は解釈しない（文字列・canvasとして受け渡す）。
  */
 
 /**
@@ -14,6 +14,18 @@ const SPRITE_MODULE_EXTENSION = '.js';
  * @type {string}
  */
 const SPRITE_MODULE_MIME_TYPE = 'text/javascript';
+
+/**
+ * PNG画像の拡張子（唯一の定義箇所）。
+ * @type {string}
+ */
+const PNG_IMAGE_EXTENSION = '.png';
+
+/**
+ * PNG画像のBlobのMIMEタイプ（唯一の定義箇所）。
+ * @type {string}
+ */
+const PNG_IMAGE_MIME_TYPE = 'image/png';
 
 /**
  * ファイル名の変換結果が空になった場合の既定のファイル名（拡張子を除く）。
@@ -60,6 +72,7 @@ const FILE_EXTENSION_PATTERN = /(?:\.ozve)?\.json$|\.js$/i;
  * 作業データファイルは、開く・インポートで読み取るだけで、本アプリは書き出さない（既定の拡張子`.ozve.json`。拡張子`.json`の作業データファイルも読む）。
  * スプライトのファイルとは、スプライトのJS（`<名前>.js`）である。
  * スプライトのJSの拡張子（`.js`）・MIMEタイプ（`text/javascript`）・ファイル名の規則は本クラスが唯一の定義箇所である。
+ * PNG画像の拡張子（`.png`）・MIMEタイプ（`image/png`）・ファイル名（スプライトのJSと同じ規則で拡張子だけ違う）・ダウンロードも本クラスが唯一の定義箇所である。
  * ファイルを開くときにキャンバス名から除く拡張子（`.ozve.json`・`.json`・`.js`）も本クラスが定める。
  * 本クラスは作業データ・スプライトの形式・版・図形の知識を持たず、状態も持たない。
  * 例外・rejectは捕捉しない。呼び出し側で捕捉すること。
@@ -74,6 +87,29 @@ export class DocumentFileIO {
      */
     downloadSpriteModule(text, canvasName) {
         this.#downloadBlob(text, this.toSpriteModuleFileName(canvasName), SPRITE_MODULE_MIME_TYPE);
+    }
+
+    /**
+     * `<canvas>`の絵をPNG（`<名前>.png`）としてダウンロードする。
+     *
+     * `canvas.toBlob`を`Promise`で包み、得た`Blob`を`#downloadBlob`へ渡す。`canvas`は解釈しない（`toBlob`を呼ぶだけ）。
+     * `toBlob`が`null`を渡したらrejectする。例外・rejectは捕捉しない（呼び出し側で捕捉すること）。
+     *
+     * @param {HTMLCanvasElement} canvas PNGにする`<canvas>`
+     * @param {string} canvasName キャンバス名（ファイル名へ`toPngFileName`で変換する）
+     * @returns {Promise<void>} ダウンロードの開始後に解決する
+     */
+    async downloadPng(canvas, canvasName) {
+        const blob = await new Promise((resolve, reject) => {
+            canvas.toBlob((result) => {
+                if (result === null) {
+                    reject(new Error('DocumentFileIO: PNGのBlobを作れませんでした'));
+                } else {
+                    resolve(result);
+                }
+            }, PNG_IMAGE_MIME_TYPE);
+        });
+        this.#downloadBlob(blob, this.toPngFileName(canvasName), PNG_IMAGE_MIME_TYPE);
     }
 
     /**
@@ -118,6 +154,17 @@ export class DocumentFileIO {
     }
 
     /**
+     * キャンバス名をPNGのファイル名（`<名前>.png`）へ変換する。
+     * 規則は`toSpriteModuleFileName`と同じ（`#toBaseName`を共有）で、拡張子だけ`.png`。
+     *
+     * @param {string} canvasName キャンバス名
+     * @returns {string} ファイル名（拡張子`.png`を含む）
+     */
+    toPngFileName(canvasName) {
+        return this.#toBaseName(canvasName) + PNG_IMAGE_EXTENSION;
+    }
+
+    /**
      * ファイル名をキャンバス名の元になる文字列へ変換する。
      *
      * 本メソッドは末尾の`.ozve.json`・`.json`・`.js`のいずれか（大文字小文字を区別しない）を1回だけ除く
@@ -134,20 +181,20 @@ export class DocumentFileIO {
     }
 
     /**
-     * Blobを作成して`<a download>`でダウンロードする（スプライトのJSのダウンロードの手順）。
+     * Blobを作成して`<a download>`でダウンロードする（スプライトのJS・PNGのダウンロードの手順）。
      *
      * 手順：Blobを作成しオブジェクトURLを得る → 非表示の`<a download>`を`document.body`へ追加して`click()` → 削除。
      * オブジェクトURLの解放は`try/finally`で必ず予約し、`OBJECT_URL_REVOKE_DELAY_MS`（10秒）後に行う。
      * 理由：ブラウザによってはダウンロードの開始が`click()`より後になり、直後に解放すると失敗するため。
      * ダウンロードの準備中の例外はそのまま投げる（呼び出し側で捕捉すること）。
      *
-     * @param {string} text ファイルの内容
+     * @param {string|Blob} content ファイルの内容（文字列またはBlob）
      * @param {string} fileName ダウンロードのファイル名
      * @param {string} mimeType BlobのMIMEタイプ
      * @returns {void}
      */
-    #downloadBlob(text, fileName, mimeType) {
-        const blob = new Blob([text], { type: mimeType });
+    #downloadBlob(content, fileName, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
         const url = URL.createObjectURL(blob);
         try {
             const link = document.createElement('a');
@@ -166,7 +213,7 @@ export class DocumentFileIO {
     }
 
     /**
-     * キャンバス名からスプライトのJSのファイル名の拡張子を除いた部分を求める（スプライトのJSのファイル名の手順）。
+     * キャンバス名からファイル名の拡張子を除いた部分を求める（スプライトのJS・PNGのファイル名の共通の手順）。
      *
      * @param {string} canvasName キャンバス名（文字列以外は空として扱う）
      * @returns {string} ファイル名の拡張子を除いた部分（空なら既定の`無題`）

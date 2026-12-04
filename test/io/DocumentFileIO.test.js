@@ -63,6 +63,21 @@ describe('DocumentFileIO.toSpriteModuleFileName', () => {
     });
 });
 
+describe('DocumentFileIO.toPngFileName', () => {
+    it('キャンバス名に拡張子.pngを付ける', () => {
+        assert.equal(createIO().toPngFileName('ship'), 'ship.png');
+    });
+
+    it('使えない文字の置換・先頭の_の除去・空なら無題は toSpriteModuleFileName と拡張子だけが違う', () => {
+        const io = createIO();
+        for (const name of ['_hero', 'a/b', '  ship. ', 'a\b/c:d*e?f"g<h>i|j', '___', '', undefined, null, 42]) {
+            assert.equal(io.toPngFileName(name), io.toSpriteModuleFileName(name).replace(/\.js$/, '.png'));
+        }
+        assert.equal(io.toPngFileName('_hero'), 'hero.png');
+        assert.equal(io.toPngFileName(''), '無題.png');
+    });
+});
+
 describe('DocumentFileIO.toCanvasName', () => {
     it('.ozve.jsonを除く', () => {
         assert.equal(createIO().toCanvasName('ship.ozve.json'), 'ship');
