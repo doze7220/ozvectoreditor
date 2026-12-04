@@ -164,7 +164,7 @@
         *   2章「要件2」の「規則」のとおり、`PNG_SIZE_MIN`・`PNG_SIZE_MAX`・`DEFAULT_PNG_SIZE`・`isValidPngSize`・`parsePngSizeText`・`resolvePngSizeInput`・`resolveStoredPngSize`・`formatStoredPngSize` を export する。import なし・DOM なし・状態なし。引数を書き換えず、オブジェクトは毎回新しく返す（`DEFAULT_PNG_SIZE` は凍結）。
         *   先頭の責務定義（例：「責務：PNG出力の幅・高さの範囲・初期値と、入力の文字列の検証・保存の文字列の読み直しと形の規則（状態・DOMを持たない）。import なし。localStorage は呼ばない（呼ぶのは io/PngSizeStorage）」）。各定数・関数に JSDoc（範囲・初期値の唯一の定義箇所であること、`parsePngSizeText` の通す/通さない例、`resolveStoredPngSize` が例外を投げず初期値へ倒すこと、`formatStoredPngSize` と往復すること）。
         *   テスト：`isValidPngSize`（1・4096は真、0・4097・1.5・NaN・'512'は偽）、`parsePngSizeText`（'512'・' 256 '・'0512'→数、''・'0'・'4097'・'5000'・'1.5'・'-1'・'1e3'・'abc'・null→null）、`resolvePngSizeInput`（両方OK／片方NG）、`resolveStoredPngSize`（null・'{'・'[]'・範囲外・小数・キー欠け→512×512の新しいオブジェクト、正しい値→その値）、`formatStoredPngSize` と `resolveStoredPngSize` の往復。
-*   [ ] タスク2: 幅・高さの記憶 `io/PngSizeStorage.js` を作る
+*   [x] タスク2: 幅・高さの記憶 `io/PngSizeStorage.js` を作る
     *   **監査** : あり（新しい保存の仕組み：localStorage を初めて使う）
     *   **対象ファイル** :
         *   `./js/io/PngSizeStorage.js` :（新規）
@@ -270,7 +270,9 @@
 
 ### タスク2: 幅・高さの記憶 `io/PngSizeStorage.js` を作る
 *   **作業内容** :
-    *   (未記入)
+    *   `js/io/PngSizeStorage.js` を新規作成。`PNG_SIZE_STORAGE_KEY`（export）と `class PngSizeStorage`（`constructor({ getStorage } = {})`・`load()`・`save(size)`）。import は `../core/PngExportRules.js` のみ。取得は `load`・`save` の都度 try の中。例外を投げない（`save` 失敗は `console.warn`）。先頭に責務定義、各要素に JSDoc。
+    *   `test/io/PngSizeStorage.test.js` を新規作成（計画のテスト項目すべて。`save` で `getStorage` 自体が例外のケースも追加）。先頭に責務コメント（検査コマンドの header 規則のため）。
+    *   `node --test`（fail 0）・`node tools/check-rules.js`（終了コード0）合格。
 
 ### タスク3: 見えている図形全部の線を含まない外枠の照会を足す
 *   **作業内容** :
