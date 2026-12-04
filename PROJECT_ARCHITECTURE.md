@@ -85,7 +85,7 @@ tools/         -> node:
 
 *   表で照らせない、判断の要る向き（監査で見る）：
     *   `edit/ → core/` で import するのは `core/` の状態を持たない規則のファイルのみ（`VectorModel` と、履歴の `beginEdit`・`commitEdit` の口（`HistoryManager`）は注入で受け取る）。
-    *   `edit/` 内の import は、1件の編集操作の手順・UIの手順がその規則を import する形だけ。
+    *   `edit/` 内の import は、1件の編集操作の手順・UIの手順がその規則を import する形と、規則の `StylePanelRules` が色の規則 `ColorRules` を import する形だけ。
     *   `shapes/` 内は、規則のファイルが図形クラス・ほかの規則のファイルを import する。
     *   `wiring/` が `core/` の状態を持つ部品を生成して持つのは、`ItemListRowDrag` の `DragTracker` と `SidePanelWiring` の `DragTracker` の2つだけ（ほかは注入された部品のメソッドを呼ぶだけ）。
     *   表の `js/core/ -> js/shapes/` の行の細部：`RotationRules` が `ShapeGeometry` から import するのは `applyAffineTransformToPoint` のみ。`(型参照)` の行の型参照が指すのは `ShapeGeometry` の `AffineTransform`。
@@ -104,6 +104,7 @@ tools/         -> node:
 *   作業データの形式とその版 → `js/io/DocumentSerializer.js` だけ
 *   スプライトデータ形式の識別子とその版 → `js/io/SpriteSerializer.js` だけ
 *   履歴の積み方 → `js/core/HistoryManager.js` の `beginEdit`・`commitEdit` だけ
+*   色の文字列の読み書きと受理（16進の形。不透明は `#rrggbb`・半透明は `#rrggbbaa`）・色相/彩度/明度との変換・アルファと不透明度の%の換算 → `js/edit/ColorRules.js` だけ（`StylePanelRules` の `toColorInputValue` はこれを呼ぶ入口）
 *   再描画・UI同期のきっかけ → `js/main.js` の `renderCurrentState` と各 `sync*` 関数・`applyMode`・`applyShapeType` だけ（例外：`js/wiring/` の配線のうち表示を同期するものは、担当の表示を同期する購読を持つ）
 *   オプションバーのまとまりの出す・隠す（今のツール → 出すまとまり） → `js/core/OptionBarGroupRules.js` の `resolveOptionBarGroupVisibility` だけ（`main.js`・`palette/`・`index.html` は照会の結果を当てるだけ）
 *   キャンバス要素の大きさ（`clientWidth`・`clientHeight`）を使う計算 → `js/main.js` の `resetViewToCenter`・`zoomAtCanvasCenter` と `js/wiring/DisplayWiring.js` の `#fitViewToShapes` だけ（例外：`js/core/CanvasManager.js` の `resize`、`js/core/RulerRenderer.js` の `resize`、`js/core/InputTracker.js` の `getScreenCoordinate`）

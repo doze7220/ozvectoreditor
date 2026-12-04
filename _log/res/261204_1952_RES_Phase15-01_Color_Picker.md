@@ -267,7 +267,7 @@ model.onChange → syncOptionBarStyleGroup（今のまま）→ 色の欄の色�
         *   今の3つのメソッドを使うテストを、新しい口で同じ観点を確かめる形に置き換える（4章）。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク8: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
+*   [x] タスク8: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
     *   **監査** : なし（資料の反映）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（更新）
@@ -456,7 +456,7 @@ model.onChange → syncOptionBarStyleGroup（今のまま）→ 色の欄の色�
 *   **指示** :
     *   2章「開発資料の更新予定」の各項目（とタスク中に追記された項目）を、資料冒頭の記載基準で反映する。`import-rules`の表は変えない。
 *   **作業内容** :
-    *   (実行時に記入)
+    *   「開発資料の更新予定」の2項目だけを`PROJECT_ARCHITECTURE.md`へ反映した（ほかのタスクからの追記は無かった）。①2章「責務の持ち主」の`履歴の積み方`の行の下に`ColorRules`の行を足した。②1章「表で照らせない、判断の要る向き」の`edit/`内のimportの行に、規則の`StylePanelRules`が`ColorRules`をimportする形を加えた。`import-rules`の表は変えていない。
 
 ## 5. 懸念事項・要確認ポイント
 *   **【関係する範囲】の外で読んだもの（理由）**：`js/core/VectorModel.js`の`updateNewShapeStyle`・`updateShapeStyles`（値を検証しないこと、idで図形を探すこと＝入れ替わった図形への誤った反映を避ける判定が要ることの確認）、`js/core/HistoryManager.js`の`beginEdit`・`commitEdit`の行（前後が同じなら記録しないことの確認）、`js/core/InputTracker.js`の`handleKeyUp`（普通のボタンでのSpaceの扱いの確認）、`js/core/KeyboardShortcuts.js`・`js/core/AltKeyGuard.js`のFocusKeyYieldRulesを使う行（同）、`js/shapes/`の各図形の`draw`の色の行・`js/core/ThumbnailRenderer.js`・`js/core/CompoundPathRenderer.js`・`js/core/CanvasManager.js`の色の行・`js/shapes/ShapeDataValidation.js`・`js/io/DocumentSerializer.js`・`js/io/SpriteSerializer.js`・`js/io/DrawElementReader.js`・`js/io/CodeExporter.js`の色の行（要件3・5の「直さずに済む」の確認）、`tools/check-rules.js`の先頭（import の表の照らし方）、`js/wiring/`の各ファイルのimportの行（wiring/からedit/の規則をimportする前例）、`_log/res/261204_1608_RES_Interrupt_Png_Export.md`の冒頭（計画書の書き方の前例）。
