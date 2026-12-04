@@ -191,7 +191,7 @@
         *   2章「要件4」の「ファイル名とダウンロード」のとおり、`PNG_IMAGE_EXTENSION`・`PNG_IMAGE_MIME_TYPE`・`toPngFileName`・`downloadPng` を足し、`#downloadBlob` の第1引数を `string|Blob` に広げる（`downloadSpriteModule` の動きは変えない）。
         *   先頭の責務定義・クラスの JSDoc（PNG の拡張子・MIMEタイプ・ファイル名の規則も本クラスが唯一の定義箇所）・`#toBaseName`・`#downloadBlob` の JSDoc を直す。`downloadPng` の JSDoc に「`toBlob` が `null` を渡したら reject。例外・reject は捕捉しない」。
         *   テスト：`toPngFileName`（`ship`→`ship.png`、使えない文字の置換・先頭の `_` の除去・空なら `無題.png` など、`toSpriteModuleFileName` と拡張子だけが違うこと）。`downloadPng` は DOM に依存するためテストしない。
-*   [ ] タスク5: JSのテキストからPNG用の `<canvas>` を描く `io/SpriteRasterizer.js` を作る
+*   [x] タスク5: JSのテキストからPNG用の `<canvas>` を描く `io/SpriteRasterizer.js` を作る
     *   **監査** : あり（新しい仕組み：Blob URL の動的 import と画面外の `<canvas>`）
     *   **対象ファイル** :
         *   `./js/io/SpriteRasterizer.js` :（新規）
@@ -288,7 +288,8 @@
 
 ### タスク5: JSのテキストからPNG用の `<canvas>` を描く `io/SpriteRasterizer.js` を作る
 *   **作業内容** :
-    *   (未記入)
+    *   `js/io/SpriteRasterizer.js` を新規作成。`class SpriteRasterizer` の `async render(moduleText, bounds, width, height)`（幅・高さ検査 → `computeSpriteFitTransform(bounds, w, h, 0)` → Blob URL の動的 import（private `#importModule`、`finally` で revoke）→ `draw` 関数の検査 → 画面外 `<canvas>`（入力値そのまま・背景なし）→ `setTransform` → `draw(ctx)` 1回 → canvas を返す）。import は `SpriteFitRules`・`PngExportRules` のみ。モジュール最上位で DOM に触れない。先頭に責務定義、クラス・メソッドに JSDoc。テストは置かない（DOM依存）。
+    *   `node --test`・`node tools/check-rules.js` を実行し、合格（4487件 fail 0・違反0件）。
 
 ### タスク6: 出力（PNG）の手順 `CanvasFileOperations.exportPng` と失敗の通知を足す
 *   **作業内容** :
