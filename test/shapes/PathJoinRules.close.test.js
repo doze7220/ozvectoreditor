@@ -208,3 +208,16 @@ describe('planDrawnLineJoin：同じ弧の両端の間を途中の点なしで�
         assert.equal(planDrawnLineJoin([arc], new Line(40, 200, 40, 200), ref('A', 'start'), ref('A', 'start'), 1), null);
     });
 });
+
+describe('線の位置：閉じる・結合', () => {
+    it('開いたパス・弧1本を閉じた結果は中央', () => {
+        const closed = buildClosedPath(makePath([[0, 0], [50, 50], [100, 0], [1, 1]]), 5);
+        assert.equal(closed.strokePosition, 'center');
+        assert.equal(buildClosedPath(makeArc(), 5).strokePosition, 'center');
+    });
+
+    it('結合（2本）の結果の線の位置は null', () => {
+        const joined = buildJoinedPath(new Line(0, 0, 10, 0), new Line(10, 0, 20, 0), 0);
+        assert.equal(joined.strokePosition, null);
+    });
+});

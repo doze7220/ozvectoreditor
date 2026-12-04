@@ -320,3 +320,35 @@ describe('planVertexRemoval: 対象外・入力の扱い', () => {
         assert.notEqual(r.corners, path.corners);
     });
 });
+
+describe('planVertexRemoval: 線の位置', () => {
+    /**
+     * 外側の閉じたパスを作る。
+     * @param {number} count - 頂点数（3以上）
+     * @returns {Path} 閉じたパス（idは'c'）
+     */
+    function closedOutside(count) {
+        const points = Array.from({ length: count }, (_, i) => P(i * 10, (i % 2) * 20));
+        const path = new Path(points, true, '#111111', 3, '#222222', SEGMENT_KIND_LINE, [], 'outside');
+        path.id = 'c';
+        return path;
+    }
+
+    it('閉じたまま残る（4点から1点）と受け継ぐ', () => {
+        const plan = planVertexRemoval(pick(closedOutside(4), 1));
+        assert.equal(plan[0].shape.closed, true);
+        assert.equal(plan[0].shape.strokePosition, 'outside');
+    });
+
+    it('3点の閉じたパスから1点を消すと開いた線になり null', () => {
+        const plan = planVertexRemoval(pick(closedOutside(3), 1));
+        assert.equal(plan[0].shape.closed, false);
+        assert.equal(plan[0].shape.strokePosition, null);
+    });
+
+    it('4点の閉じたパスから隣り合う2点を消すと開いた線になり null', () => {
+        const plan = planVertexRemoval(pick(closedOutside(4), 1, 2));
+        assert.equal(plan[0].shape.closed, false);
+        assert.equal(plan[0].shape.strokePosition, null);
+    });
+});

@@ -326,3 +326,28 @@ describe('「曲線に」の結果が今の値のまま', () => {
         assert.deepEqual(plan[0].vertexIndexMap, [0, 1, 2]);
     });
 });
+
+describe('planVertexInsertion: 線の位置', () => {
+    const SQUARE = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }];
+
+    it('矩形（内側）に点を足した閉じたパスは内側', () => {
+        const rect = new Rect(0, 0, 100, 100, '#112233', 3, '#445566', 'inside');
+        rect.id = 'r';
+        const plan = planVertexInsertion(rect, { x: 50, y: 1 }, TOL);
+        assert.equal(plan.shape.strokePosition, 'inside');
+    });
+
+    it('閉じたパス（外側）に点を足した結果は外側', () => {
+        const path = new Path(SQUARE, true, '#112233', 3, '#445566', SEGMENT_KIND_LINE, [], 'outside');
+        path.id = 'p';
+        const plan = planVertexInsertion(path, { x: 50, y: 1 }, TOL);
+        assert.equal(plan.shape.strokePosition, 'outside');
+    });
+
+    it('開いたパスに足した結果の線の位置は null', () => {
+        const path = new Path(SQUARE, false, '#112233', 3, '#445566', SEGMENT_KIND_LINE);
+        path.id = 'p';
+        const plan = planVertexInsertion(path, { x: 50, y: 1 }, TOL);
+        assert.equal(plan.shape.strokePosition, null);
+    });
+});

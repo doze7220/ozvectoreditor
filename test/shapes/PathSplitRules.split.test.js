@@ -287,3 +287,17 @@ describe('planSplitAtVertices：複数の図形・引数', () => {
         }
     });
 });
+
+describe('planSplitAtVertices：線の位置', () => {
+    it('閉じたパス・矩形（内側）の分割の結果はすべて null', () => {
+        const closed = withId(new Path([P(0, 0), P(10, 0), P(20, 5), P(30, 0), P(40, 10)], true, ...STYLE, SEGMENT_KIND_LINE, [], 'inside'), 'c');
+        const rect = withId(new Rect(0, 0, 40, 20, ...STYLE, 'inside'), 'r');
+        for (const shape of [closed, rect]) {
+            const plan = planSplitAtVertices(targets(shape, 1, 2));
+            assert.ok(plan[0].pieces.length > 0);
+            for (const piece of plan[0].pieces) {
+                assert.equal(piece.strokePosition, null);
+            }
+        }
+    });
+});

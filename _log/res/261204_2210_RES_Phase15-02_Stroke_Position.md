@@ -231,7 +231,7 @@
         *   4章のとおり。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク6: 図形を作り直す規則で線の位置を受け継ぐ・中央にする
+*   [x] タスク6: 図形を作り直す規則で線の位置を受け継ぐ・中央にする
     *   **監査** : あり（作り直しの規則の変更）
     *   **対象ファイル** :
         *   `./js/shapes/PathCornerRules.js`・`./js/shapes/PathSegmentKindRules.js`・`./js/shapes/PathVertexRules.js` :（更新）
@@ -418,7 +418,8 @@
         *   分割・区間の削除：閉じたパス・矩形（内側）の結果がすべて`null`。
         *   閉じる：開いたパス・弧1本を閉じた結果が`'center'`。結合（2本）の結果が`null`。
 *   **作業内容** :
-    *   （実行時に記入）
+    *   `PathCornerRules.planCornerToggle`・`PathSegmentKindRules`（`buildCurvedPath`・`buildStraightenedPath`。`buildLineFromCurve`は渡さない）・`PathVertexRules`（`outlineSourceOf`の`'rect'`にキーがあるときだけ`strokePosition`を写す・typedef`OutlineSource`に`strokePosition`・点の追加と`buildRemovedPath`の`new Path`に`source.strokePosition`。`buildRemovedCurve`は渡さない）で第8引数に元の値を渡した。`PathJoinRules`（`buildClosedPath`・`assembleOpenPath`・`buildLineOrPath`・`buildDrawnDraft`）・`PathSplitRules.pieceToPath`はコード変更なしでJSDocに「線の位置は渡さない」を書いた。
+    *   テスト15件を各ファイルの末尾に追加（`PathCornerRules.test.js`2・`PathSegmentKindRules.test.js`3・`PathVertexRules.insert.test.js`3・`PathVertexRules.remove.test.js`3・`PathSplitRules.split.test.js`1・`PathSplitRules.segments.test.js`1・`PathJoinRules.close.test.js`2）。`node --test`全件合格（4607）、`node tools/check-rules.js`合格。
 
 ### タスク7: 作業データの版を6に上げ、版5→6の移行を足す
 *   **指示** :

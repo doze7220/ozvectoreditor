@@ -518,3 +518,37 @@ describe('PathSegmentKindRules と弧の結合（Phase 09-03b）', () => {
         assert.deepEqual(planSegmentKindSwitch(pick(p, [0, 1]), SegmentKindSwitch.TO_CURVE), []);
     });
 });
+
+describe('PathSegmentKindRules と線の位置', () => {
+    const SQUARE = [[0, 0], [100, 0], [100, 100], [0, 100]];
+
+    /**
+     * 線の位置を持つ閉じたパスを作る（idは'p1'）。
+     * @param {string[]} kinds - 区間の種類
+     * @param {string} strokePosition - 線の位置
+     * @returns {Path} 閉じたパス
+     */
+    function makeClosed(kinds, strokePosition) {
+        const path = new Path(pts(SQUARE), true, '#112233', 3, '#445566', kinds, [], strokePosition);
+        path.id = 'p1';
+        return path;
+    }
+
+    it('閉じたパス（内側）を曲線にした結果は内側', () => {
+        const p = makeClosed(['line', 'line', 'line', 'line'], 'inside');
+        const plan = planSegmentKindSwitch(pick(p, [0, 1]), SegmentKindSwitch.TO_CURVE);
+        assert.equal(plan[0].shape.strokePosition, 'inside');
+    });
+
+    it('閉じたパス（内側）を直線にした結果は内側', () => {
+        const p = makeClosed(['smooth', 'smooth', 'smooth', 'smooth'], 'inside');
+        const plan = planSegmentKindSwitch(pick(p, [0, 1]), SegmentKindSwitch.TO_LINE);
+        assert.equal(plan[0].shape.strokePosition, 'inside');
+    });
+
+    it('開いたパスの結果の線の位置は null', () => {
+        const p = makePath(SQUARE, false, ['line', 'line', 'line']);
+        const plan = planSegmentKindSwitch(pick(p, [0, 1]), SegmentKindSwitch.TO_CURVE);
+        assert.equal(plan[0].shape.strokePosition, null);
+    });
+});

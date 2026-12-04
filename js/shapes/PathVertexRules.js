@@ -33,6 +33,7 @@ const NEAREST_REFINE_ITERATIONS = 40;
  * @property {string|null} strokeColor 線の色
  * @property {number} strokeWidth 線の太さ
  * @property {string|null} fillColor 塗りの色
+ * @property {string} [strokePosition] 閉じた輪郭の線の位置（`'inside'`・`'outside'`。`toJSON()`が書いたときだけ。無ければ中央）
  */
 
 /**
@@ -109,6 +110,7 @@ export function outlineSourceOf(data) {
                 strokeColor: data.strokeColor,
                 strokeWidth: data.strokeWidth,
                 fillColor: data.fillColor,
+                ...(data.strokePosition !== undefined ? { strokePosition: data.strokePosition } : {}),
             };
         case 'curve': {
             const source = chainSourceOf(data);
@@ -317,6 +319,7 @@ export function splitCubicBezier(p0, p1, p2, p3, t) {
  * 足した点の角は`false`、ほかの点の角・ほかの区間・スタイル3つは元のまま。直線の区間は`line`×2、曲がり方を持つ区間（`bezier`）はde Casteljauで分けた`bezier`×2（形は同じ）、
  * 打った点の曲線の区間（`smooth`）は`smooth`×2（足した点は元の曲線の上に乗る。足した区間と隣の曲線の区間の曲がり方は少し変わる）。
  * 直線・矩形・今の曲線はパス（点が1つ増えた開いたパス・閉じたパス）になる。`shape`の`type`・`toJSON()`だけを読み、引数を書き換えない。
+ * 線の位置は元の図形のものを受け継ぐ（矩形・閉じたパスは`source.strokePosition`を渡す。開いた線はコンストラクタが`null`にする）。
  * 点の追加は本関数が新しい`Path`を組み立てて行い（`Path`に追加・削除のメソッドは無い）、`points`・`segments`・`corners`を同じ並び・同じ要素数にそろえる（`planVertexRemoval`も同じ並びで組み立てる）。
  * @param {Object} shape - 図形（`type`・`toJSON()`を持つ。`type`が対象外なら`toJSON()`を呼ばない）
  * @param {{x: number, y: number}} point - ダブルクリックしたワールド座標
@@ -363,7 +366,7 @@ export function planVertexInsertion(shape, point, tolerance) {
     segments.splice(index, 1, ...replacement);
     const corners = readCornerFlags(source);
     corners.splice(insertedIndex, 0, false);
-    const built = new Path(points, source.closed, source.strokeColor, source.strokeWidth, source.fillColor, segments, corners);
+    const built = new Path(points, source.closed, source.strokeColor, source.strokeWidth, source.fillColor, segments, corners, source.strokePosition);
     return { shape: built, insertedIndex };
 }
 
@@ -409,6 +412,7 @@ function connectRun(run) {
  * 輪郭の元から、消す点の集合を除いた新しいパスを組み立てる。残りが1点以下なら`null`。
  * 開いたパスは残る点の間を`run`の規則でつなぐ。閉じたパスは残りが3点以上なら閉じたまま（最後の残る点から最初の残る点へ戻る区間も同じ規則）、
  * 残りが2点なら開いた線（`a`→`b`が1区間ならそれ、折り返しが1区間なら`[b, a]`でそれ、どちらでもなければ`a`→`b`の`run`をつなぐ）。
+ * 線の位置は`source.strokePosition`を渡す（閉じたまま残れば受け継ぎ、開いた線になればコンストラクタが`null`＝中央にする）。
  * 点が2つの開いた線は`line`にせず`path`のまま表す（残す区間が`bezier`・`smooth`でも形を保つため。閉じるには点が3つ以上要る）。
  * @param {OutlineSource} source - 輪郭の元
  * @param {Set<number>} removed - 消す点の番号の集合
@@ -441,6 +445,7 @@ function buildRemovedPath(source, removed) {
         source.fillColor,
         segments,
         indices.map((i) => flags[i]),
+        source.strokePosition,
     );
     if (!source.closed) {
         const segments = [];
@@ -464,7 +469,7 @@ function buildRemovedPath(source, removed) {
 }
 
 /**
- * 今の曲線（始点・制御点・終点）から1点を消した結果を作る。残った2点を結ぶ直線（残った順）。残りが1点以下なら`null`。
+ * 今の曲線（始点・制御点・終点）から1点を消した結果を作る。残った2点を結ぶ直線（残った順）。残りが1点以下なら`null`。直線は線の位置を選べない（中央）ので渡さない。
  * @param {Object} data - 曲線の`toJSON()`の値（`points`は3点）
  * @param {Set<number>} removed - 消す点の番号の集合
  * @returns {Line|null} 残った2点を結ぶ直線。図形ごと消えるときは`null`

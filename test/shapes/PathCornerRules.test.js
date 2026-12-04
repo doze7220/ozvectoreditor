@@ -330,3 +330,18 @@ describe('PathCornerRules と弧の結合（Phase 09-03b）', () => {
         );
     });
 });
+
+describe('PathCornerRules と線の位置', () => {
+    it('閉じたパス（外側）の角の切り替えは線の位置を受け継ぐ', () => {
+        const path = new Path(makePoints(5), true, '#123456', 3, '#abcdef', SEGMENT_KIND_SMOOTH, [], 'outside');
+        path.id = 'o';
+        const plan = planCornerToggle([{ shape: path, vertexIndex: 1 }]);
+        assert.equal(plan.length, 1);
+        assert.equal(plan[0].path.strokePosition, 'outside');
+    });
+
+    it('開いたパスの結果の線の位置は null', () => {
+        const plan = planCornerToggle([{ shape: smoothOpen('s'), vertexIndex: 1 }]);
+        assert.equal(plan[0].path.strokePosition, null);
+    });
+});

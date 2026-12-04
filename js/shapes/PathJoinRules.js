@@ -294,6 +294,7 @@ export function classifyJoin(shapes) {
  * 弧1本は`chainOf`（→`chainSourceOf`）の頂点3つ（始点・頂上・終点）・曲がり方を持つ区間2つに閉じる区間（終点→始点）を足した半月形の閉じたパスになる（見た目の弧は変わらない）。
  * 半月形は、弧1本と直線1本を結合（頂点4つで始点と終点が重なる開いたパス）した後にもう一度閉じても得られる（始点と終点が重なるため最後の頂点を除いた頂点3つの閉じたパス。塗れる）。
  * 直線・今の曲線・頂点2つのパス（`chainOf`の頂点が2つ）・閉じたパス・矩形・円は`null`。
+ * 線の位置は渡さない（元は開いた線で線の位置を持たず、結果は既定の中央。開いた線を閉じても見た目を変えない）。
  * @param {Object} shape 図形
  * @param {number} tolerance ワールド座標の許容距離（長さ）
  * @param {string} [gapSegmentKind] 始点と終点が離れているときの閉じる区間の種類。省くと直線。重なっているときは使わない（閉じる区間は最後の区間の種類のまま。全区間が曲線なら1周なめらかな輪）
@@ -368,6 +369,7 @@ export function buildJoinedPath(a, b, tolerance) {
  * 結合後に頂点を動かしたときの引っ張る点のふるまいは、`Path`クラスのJSDocにある（`setVertex`・`translate`）。
  * 頂点の並べ方・まとめ方はここだけに置くため、規則を変えると`buildJoinedPath`・`buildJoinedPathAt`・`buildExtendedPath`が同時に変わる。変えるときは`test/shapes/PathJoinRules.test.js`の全ケースで確かめる。
  * 離れているとき（`merge`が偽）はAの区間とBの区間の間に間を埋める区間`gapSegmentKind`を1つ入れる。
+ * 線の位置は渡さない（結果は開いた線で、開いた線は線の位置を選べない）。
  * @param {{points: Array<{x: number, y: number}>, strokeColor: *, strokeWidth: *, fillColor: *, type?: string, segments?: Array<{kind: string}>}} dataA 基準の線Aの`toJSON()`（頂点・区間・色・太さ・塗りの元）
  * @param {SegmentChain} bChain 向きを合わせ済みのBの頂点と区間の種類の並び
  * @param {boolean} aFirst trueならA＋bChain、falseならbChain＋A
@@ -617,6 +619,7 @@ export function planDrawnLineJoin(shapes, drawn, startSnap, endSnap, tolerance, 
  * 頂点の並びから直線かパスを作る（非公開。直線とパスの作り分けの唯一の箇所）。
  * 作り分けは`ShapeFactory`の入口にしない。使うのは`edit/EndpointSnapper`だけで、`PathJoinRules`は`EndpointSnapper`がすでにimportしているため。`ShapeFactory`へ入口を足すと`edit/`から`core/ShapeFactory`へのimportの例外が増えるか、`VectorModel`が点の並びを読む（図形固有の構造を知る）ことになる。
  * ここに置くと、閉じたパスの頂点数の下限・結合できる線の判定・描き足しの組み立てを同じファイルで共有でき、二重定義を避けられる。
+ * 線の位置は渡さない（基準の線は開いた線で線の位置を持たず、結果は中央。既存の線を閉じた結果も中央）。
  * `closed`が偽で頂点が`LINE_POINT_COUNT`個なら`Line`（区間の種類によらない）、それ以外は全区間`segmentKind`の`Path`。頂点数の検証はしない（呼び出し側が下限を満たす値を渡す）。
  * @param {Array<{x: number, y: number}>} points 頂点の並び
  * @param {boolean} closed 閉じたパスか
@@ -647,6 +650,7 @@ function drawnSegmentKind(data) {
 /**
  * 作成途中の線を組み立てる（非公開）。区間の種類が`SEGMENT_KIND_LINE`なら`buildLineOrPath`へ任せる（頂点2つなら`Line`）。
  * それ以外は頂点の数によらず全区間`segmentKind`の開いた`Path`（点が1つに戻っても足す区間の種類を失わないため）。
+ * 線の位置は渡さない（作成途中は開いた線で中央。始点に戻って閉じた線は`VectorModel.replaceDraft`が直前に使った値を当てる）。
  * 直線とパスの作り分けの規則そのものは持たない。作成途中の線は角の点を持たない（`Path`へ`corners`を渡さない）。終えた線が既存の線とつながる・閉じるときの角の点は`chainOf`が決める（端の点はなめらかな点）。
  * @param {Array<{x: number, y: number}>} points 頂点の並び
  * @param {{strokeColor: *, strokeWidth: *, fillColor: *}} data 色・太さ・塗りの元

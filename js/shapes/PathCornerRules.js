@@ -138,6 +138,7 @@ export function resolveCornerToggleView(targets) {
  * 直線の角の点・角の考えがない点は変えない。図形ごと（`targets`に最初に現れた順。同じ図形インスタンスは1つにまとめる）に、
  * 角の状態が1つでも変わる図形だけを結果に入れる。新しいパスは頂点・閉じているか・区間（曲がり方を持つ区間の引っ張る点を含む）・スタイルを元のままにし、idは`null`。
  * 結果は引数と配列・頂点を共有せず、引数を書き換えない。同じ点が2回あっても結果は変わらない。
+ * 線の位置は元のまま受け継ぐ（角の切り替えは閉じているかを変えないので、`data.strokePosition`をそのまま渡す）。
  * @param {CornerTarget[]} targets - 選んだ点（0件可）
  * @returns {CornerTogglePlanItem[]} 角の状態が変わる図形ごとの計画（変わる図形が無ければ空配列）
  */
@@ -182,6 +183,7 @@ export function planCornerToggle(targets) {
             data.fillColor,
             data.segments,
             newCorners,
+            data.strokePosition,
         );
         plan.push({ targetId: shape.id, path });
     }

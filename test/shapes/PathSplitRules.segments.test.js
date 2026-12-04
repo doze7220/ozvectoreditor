@@ -319,3 +319,17 @@ describe('resolveSplitAvailability', () => {
         assert.equal(JSON.stringify(input.map((t) => t.vertexIndex)), before);
     });
 });
+
+describe('planSegmentDeletion：線の位置', () => {
+    it('閉じたパス・矩形（内側）の区間の削除の結果はすべて null', () => {
+        const closed = withId(new Path(PTS, true, ...STYLE, SEGMENT_KIND_LINE, [], 'inside'), 'c');
+        const rect = withId(new Rect(0, 0, 40, 20, ...STYLE, 'inside'), 'r');
+        for (const shape of [closed, rect]) {
+            const plan = planSegmentDeletion([{ shape, vertexIndex: 0 }, { shape, vertexIndex: 1 }]);
+            assert.ok(plan[0].pieces.length > 0);
+            for (const piece of plan[0].pieces) {
+                assert.equal(piece.strokePosition, null);
+            }
+        }
+    });
+});
