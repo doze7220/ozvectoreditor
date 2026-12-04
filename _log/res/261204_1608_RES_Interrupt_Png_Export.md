@@ -155,7 +155,7 @@
 *   開発資料の記載に影響が出る場合は、資料本体は直さず、「開発資料の更新予定」欄に追記する。
 *   タスクの後に `node --test`（`fail 0`）と `node tools/check-rules.js`（終了コード0）が通ること。
 
-*   [ ] タスク1: 幅・高さの規則 `core/PngExportRules.js` を作る
+*   [x] タスク1: 幅・高さの規則 `core/PngExportRules.js` を作る
     *   **監査** : あり（新しい規則：入力値の検証と覚えた値の読み直し）
     *   **対象ファイル** :
         *   `./js/core/PngExportRules.js` :（新規）
@@ -264,7 +264,9 @@
 
 ### タスク1: 幅・高さの規則 `core/PngExportRules.js` を作る
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/PngExportRules.js` を新規作成（import なし・DOM なし・状態なし）。`PNG_SIZE_MIN`・`PNG_SIZE_MAX`・`DEFAULT_PNG_SIZE`（凍結）・`isValidPngSize`・`parsePngSizeText`・`resolvePngSizeInput`・`resolveStoredPngSize`・`formatStoredPngSize` を export。先頭に責務定義、各定数・関数に JSDoc。
+    *   `test/core/PngExportRules.test.js` を新規作成（計画のテスト項目すべて）。
+    *   `node --test`（fail 0）・`node tools/check-rules.js`（終了コード0）合格。
 
 ### タスク2: 幅・高さの記憶 `io/PngSizeStorage.js` を作る
 *   **作業内容** :
