@@ -1,5 +1,5 @@
 /**
- * 責務: ShapeStyleEditor（オプションバーでの変更とスタイルをまとめて当てる入口`applyStyle`・`resetColors`の反映・履歴の単位・ピッカー操作中の記録・直前に使った値の更新）の振る舞いを検証する。
+ * 責務: ShapeStyleEditor（オプションバーでの変更とスタイルをまとめて当てる入口`applyStyle`・`resetColors`の反映・履歴の単位・カラーピッカーの開いた記録・直前に使った値の更新）の振る舞いを検証する。
  * 実物のVectorModel・SnapshotAdapter・HistoryManagerと組み合わせ、表示の同期をmodel.onChangeでmain.jsと同じ呼び方にして確かめる。
  * ケース名の「パネル」は識別子のPanel（StylePanelRules）と同じ意味でオプションバーを指す。
  */
@@ -68,6 +68,18 @@ function setup(shapes, selectedIds = []) {
  */
 function dump(model) {
     return model.getShapes().map((s) => s.toJSON());
+}
+
+/**
+ * カラーピッカーを開いてすぐ確定する（開いたときの色と同じ色なら「動かしていない」扱いになる）。
+ * @param {ShapeStyleEditor} editor 対象のエディタ
+ * @param {string} target 色の項目（`'stroke'`・`'fill'`）
+ * @param {string} color 確定する色
+ * @returns {boolean} `commitColorEdit`の結果（開けなければfalse）
+ */
+function commitColor(editor, target, color) {
+    editor.beginColorEdit(target);
+    return editor.commitColorEdit(color);
 }
 
 /**
@@ -160,13 +172,13 @@ test('setStrokeWidth: 不正な入力はfalse。図形・履歴・直前に使�
 test('前後が同じ（同じ太さ・同じ色の選び直し）なら履歴に記録されない', () => {
     const { history, editor } = setup([makeRect('a', '#112233', 3)], ['a']);
     editor.setStrokeWidth('3');
-    editor.commitColor('stroke', '#112233');
+    commitColor(editor, 'stroke', '#112233');
     assert.equal(history.canUndo(), false);
 });
 
 test('commitColor(stroke): 線なしの図形にも線が付き、色と有無が直前に使った値に入る。1件', () => {
     const { model, history, editor } = setup([makeRect('a', null)], ['a']);
-    assert.equal(editor.commitColor('stroke', '#00ff00'), true);
+    assert.equal(commitColor(editor, 'stroke', '#00ff00'), true);
     assert.equal(model.getShapes()[0].strokeColor, '#00ff00');
     assert.deepEqual(model.getNewShapeStyle(), { strokeEnabled: true, strokeColor: '#00ff00', strokeWidth: 2, fillEnabled: false, fillColor: '#ffffff' });
     assert.equal(countUndo(history), 1);
@@ -175,127 +187,68 @@ test('commitColor(stroke): 線なしの図形にも線が付き、色と有無�
 
 test('commitColor(fill): 塗れる形だけに塗りが付く。塗れる形が無ければfalse', () => {
     const both = setup([makeRect('a'), makeLine('b')], ['a', 'b']);
-    assert.equal(both.editor.commitColor('fill', '#ff0000'), true);
+    assert.equal(commitColor(both.editor, 'fill', '#ff0000'), true);
     assert.equal(both.model.getShapes()[0].fillColor, '#ff0000');
     assert.equal(both.model.getShapes()[1].fillColor, '#abcdef');
     assert.deepEqual(both.model.getNewShapeStyle(), { strokeEnabled: true, strokeColor: '#000000', strokeWidth: 2, fillEnabled: true, fillColor: '#ff0000' });
     const lineOnly = setup([makeLine('b')], ['b']);
-    assert.equal(lineOnly.editor.commitColor('fill', '#ff0000'), false);
+    assert.equal(commitColor(lineOnly.editor, 'fill', '#ff0000'), false);
     assert.equal(lineOnly.history.canUndo(), false);
     assert.equal(lineOnly.model.getNewShapeStyle().fillColor, '#ffffff');
 });
 
-test('previewColor: 表に無いtarget・変換できない色はfalse', () => {
-    const { model, history, editor } = setup([makeRect('a')], ['a']);
-    assert.equal(editor.previewColor('width', '#ff0000'), false);
-    assert.equal(editor.previewColor('stroke', 'red'), false);
-    assert.equal(editor.commitColor('stroke', 'nope'), false);
-    assert.equal(model.getShapes()[0].strokeColor, '#112233');
-    assert.equal(history.canUndo(), false);
-});
-
-test('previewColor: inputの連続は図形へすぐ反映され、履歴は開かず、確定でUndo1回で開く前の色に戻る', (t) => {
-    const warn = t.mock.method(console, 'warn', () => {});
-    const { model, history, editor } = setup([makeRect('a', '#112233')], ['a']);
-    editor.previewColor('stroke', '#aa0000');
-    editor.previewColor('stroke', '#bb0000');
-    editor.previewColor('stroke', '#cc0000');
-    assert.equal(model.getShapes()[0].strokeColor, '#cc0000');
-    assert.equal(history.canUndo(), false);
-    editor.commitColor('stroke', '#cc0000');
-    assert.equal(model.getShapes()[0].strokeColor, '#cc0000');
-    history.undo();
-    assert.equal(model.getShapes()[0].strokeColor, '#112233');
-    assert.equal(history.canUndo(), false);
-    history.redo();
-    assert.equal(model.getShapes()[0].strokeColor, '#cc0000');
-    assert.equal(warn.mock.calls.length, 0);
-});
-
-test('finishColorPreview: 確定して1件記録する。記録が無ければ何もしない', (t) => {
-    const warn = t.mock.method(console, 'warn', () => {});
-    const { model, history, editor } = setup([makeRect('a', '#112233')], ['a']);
-    editor.finishColorPreview();
-    assert.equal(history.canUndo(), false);
-    editor.previewColor('stroke', '#aa0000');
-    editor.finishColorPreview();
-    editor.finishColorPreview();
-    assert.equal(countUndo(history), 1);
-    assert.equal(model.getShapes()[0].strokeColor, '#112233');
-    assert.equal(warn.mock.calls.length, 0);
-});
-
-test('ピッカー操作中に別の変更メソッドが呼ばれると、先に確定されて2件になる', (t) => {
-    const warn = t.mock.method(console, 'warn', () => {});
-    const { model, history, editor } = setup([makeRect('a', '#112233', 3)], ['a']);
-    editor.previewColor('stroke', '#aa0000');
-    editor.setStrokeWidth('9');
-    assert.equal(model.getShapes()[0].strokeColor, '#aa0000');
-    assert.equal(model.getShapes()[0].strokeWidth, 9);
-    assert.equal(countUndo(history), 2);
-    assert.equal(model.getShapes()[0].strokeColor, '#112233');
-    assert.equal(model.getShapes()[0].strokeWidth, 3);
-    assert.equal(warn.mock.calls.length, 0);
-});
-
-test('ピッカー操作中に別の項目のpreviewColorが来ると、先の項目が確定される', (t) => {
+test('開いている間に別の項目を開くと、先の項目が確定される（色を動かしていれば1件ずつで2件）', (t) => {
     const warn = t.mock.method(console, 'warn', () => {});
     const { model, history, editor } = setup([makeRect('a')], ['a']);
-    editor.previewColor('stroke', '#aa0000');
-    editor.previewColor('fill', '#00bb00');
-    editor.finishColorPreview();
+    editor.beginColorEdit('stroke');
+    editor.previewColorEdit('#aa0000');
+    editor.beginColorEdit('fill');
+    editor.previewColorEdit('#00bb00');
+    editor.commitColorEdit('#00bb00');
     assert.equal(model.getShapes()[0].strokeColor, '#aa0000');
     assert.equal(model.getShapes()[0].fillColor, '#00bb00');
     assert.equal(countUndo(history), 2);
     assert.equal(warn.mock.calls.length, 0);
 });
 
-test('ピッカー操作中に選択が変わると、先の図形の分を確定してから作り直す', (t) => {
+test('開いている間に選択が変わっても、先の図形の分は確定され、後の図形の分は別の1件になる', (t) => {
     const warn = t.mock.method(console, 'warn', () => {});
     const { model, history, editor } = setup([makeRect('a', '#112233'), makeRect('b', '#112233')], ['a']);
-    editor.previewColor('stroke', '#aa0000');
+    editor.beginColorEdit('stroke');
+    editor.previewColorEdit('#aa0000');
     model.setSelection(['b']);
-    editor.previewColor('stroke', '#bb0000');
-    editor.finishColorPreview();
+    editor.beginColorEdit('stroke');
+    editor.previewColorEdit('#bb0000');
+    editor.commitColorEdit('#bb0000');
     assert.equal(model.getShapes()[0].strokeColor, '#aa0000');
     assert.equal(model.getShapes()[1].strokeColor, '#bb0000');
     assert.equal(countUndo(history), 2);
     assert.equal(warn.mock.calls.length, 0);
 });
 
-test('ピッカー操作中に図形が入れ替わる（replaceAllShapes）と、確定は記録せず捨てる。console.warnは出ない', (t) => {
-    const warn = t.mock.method(console, 'warn', () => {});
-    const { model, history, editor } = setup([makeRect('a', '#112233')], ['a']);
-    editor.previewColor('stroke', '#aa0000');
-    const replaced = makeRect('a', '#778899');
-    model.replaceAllShapes([replaced]);
-    editor.finishColorPreview();
-    assert.equal(model.getShapes()[0].strokeColor, '#778899');
-    assert.equal(history.canUndo(), false);
-    assert.equal(warn.mock.calls.length, 0);
-});
-
-test('ピッカー操作中に外部のbeginEdit/commitEdit（図形インスタンスはそのまま）が挟まっても、後の確定は1件として記録される。console.warnは出ない', (t) => {
+test('開いている間に外部のbeginEdit/commitEdit（図形インスタンスはそのまま）が挟まっても、後の確定は1件として記録される。console.warnは出ない', (t) => {
     const warn = t.mock.method(console, 'warn', () => {});
     const { model, history, editor } = setup([makeRect('a', '#112233', 3)], ['a']);
-    editor.previewColor('stroke', '#aa0000');
+    editor.beginColorEdit('stroke');
+    editor.previewColorEdit('#aa0000');
     history.beginEdit();
     model.getShapes()[0].strokeWidth = 8;
     history.commitEdit();
-    editor.finishColorPreview();
+    editor.commitColorEdit('#aa0000');
     assert.equal(model.getShapes()[0].strokeColor, '#aa0000');
     assert.equal(model.getShapes()[0].strokeWidth, 8);
     assert.equal(countUndo(history), 2);
     assert.equal(warn.mock.calls.length, 0);
 });
 
-test('ピッカー操作中にundoが起きても対が崩れない。console.warnは出ない', (t) => {
+test('開いている間にundoが起きても対が崩れない。console.warnは出ない', (t) => {
     const warn = t.mock.method(console, 'warn', () => {});
     const { model, history, editor } = setup([makeRect('a', '#112233', 3)], ['a']);
     editor.setStrokeWidth('8');
-    editor.previewColor('stroke', '#aa0000');
+    editor.beginColorEdit('stroke');
+    editor.previewColorEdit('#aa0000');
     history.undo();
-    editor.finishColorPreview();
+    editor.commitColorEdit('#aa0000');
     assert.equal(model.getShapes()[0].strokeWidth, 3);
     assert.equal(model.getShapes()[0].strokeColor, '#112233');
     assert.equal(warn.mock.calls.length, 0);
@@ -307,8 +260,9 @@ test('選択なし：直前に使った値だけが変わり、図形・履歴�
     assert.equal(editor.setStrokeEnabled(false), true);
     assert.equal(editor.setFillEnabled(true), true);
     assert.equal(editor.setStrokeWidth('6'), true);
-    assert.equal(editor.commitColor('fill', '#123456'), true);
-    assert.equal(editor.previewColor('stroke', '#654321'), true);
+    assert.equal(commitColor(editor, 'fill', '#123456'), true);
+    editor.beginColorEdit('stroke');
+    assert.equal(editor.previewColorEdit('#654321'), true);
     assert.deepEqual(dump(model), before);
     assert.equal(history.canUndo(), false);
     assert.deepEqual(model.getNewShapeStyle(), { strokeEnabled: true, strokeColor: '#654321', strokeWidth: 6, fillEnabled: true, fillColor: '#123456' });
@@ -325,9 +279,9 @@ test('直前に使った値：選択中にパネルで変えたとき、変え�
     assert.deepEqual(model.getNewShapeStyle(), { ...initial, strokeEnabled: false, fillEnabled: true });
     editor.setStrokeWidth('9');
     assert.deepEqual(model.getNewShapeStyle(), { ...initial, strokeEnabled: false, fillEnabled: true, strokeWidth: 9 });
-    editor.commitColor('stroke', '#0000ff');
+    commitColor(editor, 'stroke', '#0000ff');
     assert.deepEqual(model.getNewShapeStyle(), { strokeEnabled: true, strokeColor: '#0000ff', strokeWidth: 9, fillEnabled: true, fillColor: '#ffffff' });
-    editor.commitColor('fill', '#ff00ff');
+    commitColor(editor, 'fill', '#ff00ff');
     assert.deepEqual(model.getNewShapeStyle(), { strokeEnabled: true, strokeColor: '#0000ff', strokeWidth: 9, fillEnabled: true, fillColor: '#ff00ff' });
 });
 
@@ -367,7 +321,7 @@ test('getPanelView: パネルが覚えている色を更新する。線なしに
 
 test('選択中の図形は描画順で扱われ、選択以外の図形は変わらない', () => {
     const { model, editor } = setup([makeRect('a', '#111111'), makeRect('b', '#222222'), makeRect('c', '#333333')], ['c', 'a']);
-    editor.commitColor('stroke', '#abcdef');
+    commitColor(editor, 'stroke', '#abcdef');
     assert.deepEqual(model.getShapes().map((s) => s.strokeColor), ['#abcdef', '#222222', '#abcdef']);
 });
 
@@ -450,10 +404,11 @@ test('toggleFillEnabled（塗れる形と塗れない形が混ざった選択）
     assert.equal(countUndo(history), 1);
 });
 
-test('toggleStrokeEnabled：ピッカー操作中は先にピッカーの分が確定され、履歴は2件になる', (t) => {
+test('toggleStrokeEnabled：カラーピッカーを開いて色を動かしている間は先にその分が確定され、履歴は2件になる', (t) => {
     const warn = t.mock.method(console, 'warn', () => {});
     const { model, history, editor } = setup([makeRect('a', '#112233')], ['a']);
-    editor.previewColor('stroke', '#123456');
+    editor.beginColorEdit('stroke');
+    editor.previewColorEdit('#123456');
     assert.equal(editor.toggleStrokeEnabled(), true);
     assert.equal(model.getShapes()[0].strokeColor, null);
     history.undo();
@@ -536,10 +491,11 @@ test('applyStyle: 3項目のどれも持たない引数はfalseで、図形・�
     assert.equal(history.canUndo(), false);
 });
 
-test('applyStyle: ピッカー操作中の記録が先に確定され、履歴は2件になる。console.warnは出ない', (t) => {
+test('applyStyle: カラーピッカーの開いた記録が先に確定され、履歴は2件になる。console.warnは出ない', (t) => {
     const warn = t.mock.method(console, 'warn', () => {});
     const { model, history, editor } = setup([makeRect('a', '#112233')], ['a']);
-    editor.previewColor('stroke', '#123456');
+    editor.beginColorEdit('stroke');
+    editor.previewColorEdit('#123456');
     assert.equal(editor.applyStyle({ strokeColor: '#abcdef' }), true);
     assert.equal(model.getShapes()[0].strokeColor, '#abcdef');
     history.undo();

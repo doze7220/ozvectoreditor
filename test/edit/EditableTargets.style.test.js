@@ -123,6 +123,18 @@ function mixedItems() {
     ];
 }
 
+/**
+ * カラーピッカーを開いてすぐ確定する（開いたときの色と同じ色なら「動かしていない」扱いになる）。
+ * @param {ShapeStyleEditor} editor 対象のエディタ
+ * @param {string} target 色の項目（`'stroke'`・`'fill'`）
+ * @param {string} color 確定する色
+ * @returns {boolean} `commitColorEdit`の結果（開けなければfalse）
+ */
+function commitColor(editor, target, color) {
+    editor.beginColorEdit(target);
+    return editor.commitColorEdit(color);
+}
+
 describe('色・太さ・有無（ShapeStyleEditor）: 変えられるものだけ', () => {
     it('混ざったとき: 線の色・太さ・有無・Dが変えられる図形だけに反映される', () => {
         const { model, history, style } = setup(mixedItems(), ['a', 'b', 'c', 'd']);
@@ -140,11 +152,12 @@ describe('色・太さ・有無（ShapeStyleEditor）: 変えられるものだ�
         assert.equal(countUndo(history), 4);
     });
 
-    it('混ざったとき: ピッカーのプレビューと確定が変えられる図形だけに働き、1件で記録される', () => {
+    it('混ざったとき: カラーピッカーの映す・確定が変えられる図形だけに働き、1件で記録される', () => {
         const { model, history, style } = setup(mixedItems(), ['a', 'b', 'c', 'd']);
-        assert.equal(style.previewColor('stroke', '#ff0000'), true);
+        style.beginColorEdit('stroke');
+        assert.equal(style.previewColorEdit('#ff0000'), true);
         assert.deepEqual(model.getShapes().map((s) => s.strokeColor), ['#ff0000', '#112233', '#112233', '#ff0000']);
-        assert.equal(style.commitColor('stroke', '#00ff00'), true);
+        assert.equal(style.commitColorEdit('#00ff00'), true);
         assert.deepEqual(model.getShapes().map((s) => s.strokeColor), ['#00ff00', '#112233', '#112233', '#00ff00']);
         assert.equal(countUndo(history), 1);
         assert.deepEqual(model.getShapes().map((s) => s.strokeColor), ['#112233', '#112233', '#112233', '#112233']);
@@ -154,7 +167,7 @@ describe('色・太さ・有無（ShapeStyleEditor）: 変えられるものだ�
         const { model, style } = setup(mixedItems(), ['a', 'b', 'c', 'd']);
         assert.equal(style.setFillEnabled(true), true);
         assert.deepEqual(model.getShapes().map((s) => s.fillColor !== null), [true, false, false, true]);
-        assert.equal(style.commitColor('fill', '#abcdef'), true);
+        assert.equal(commitColor(style, 'fill', '#abcdef'), true);
         assert.deepEqual(model.getShapes().map((s) => s.fillColor), ['#abcdef', null, null, '#abcdef']);
     });
 
@@ -167,7 +180,7 @@ describe('色・太さ・有無（ShapeStyleEditor）: 変えられるものだ�
         assert.equal(locked.style.applyStyle({ strokeColor: '#ff0000', strokeWidth: 9 }), true);
         assert.equal(locked.style.setStrokeWidth('7'), true);
         assert.equal(locked.style.setStrokeEnabled(false), true);
-        assert.equal(locked.style.commitColor('stroke', '#00ff00'), true);
+        assert.equal(commitColor(locked.style, 'stroke', '#00ff00'), true);
         assert.deepEqual(locked.model.getShapes().map((s) => s.toJSON()), before);
         assert.equal(locked.history.canUndo(), false);
         assert.equal(locked.model.getNewShapeStyle().strokeWidth, 7);
@@ -176,7 +189,7 @@ describe('色・太さ・有無（ShapeStyleEditor）: 変えられるものだ�
         none.style.applyStyle({ strokeColor: '#ff0000', strokeWidth: 9 });
         none.style.setStrokeWidth('7');
         none.style.setStrokeEnabled(false);
-        none.style.commitColor('stroke', '#00ff00');
+        commitColor(none.style, 'stroke', '#00ff00');
         assert.deepEqual(locked.model.getNewShapeStyle(), none.model.getNewShapeStyle());
         assert.deepEqual(locked.style.getPanelView(), none.style.getPanelView());
     });
@@ -192,11 +205,12 @@ describe('色・太さ・有無（ShapeStyleEditor）: 変えられるものだ�
         assert.equal(countUndo(history), 1);
     });
 
-    it('プレビューの後にロックしても、変えられる間に付けた色を1件として記録し終える', () => {
+    it('映した後にロックしても、変えられる間に付けた色を1件として記録し終える', () => {
         const { model, history, style } = setup([item(box('a')), item(box('d'))], ['a']);
-        assert.equal(style.previewColor('stroke', '#ff0000'), true);
+        style.beginColorEdit('stroke');
+        assert.equal(style.previewColorEdit('#ff0000'), true);
         assert.equal(model.setItemStates([{ id: 'a', locked: true }]), true);
-        style.finishColorPreview();
+        assert.equal(style.commitColorEdit('#ff0000'), true);
         assert.equal(shapeOf(model, 'a').strokeColor, '#ff0000');
         assert.equal(countUndo(history), 1);
         assert.equal(shapeOf(model, 'a').strokeColor, '#112233');

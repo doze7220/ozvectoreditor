@@ -101,14 +101,26 @@ function compoundItems(baseStates = {}) {
     return [g('c', [s('base', rect('#111111', 2, '#ff0000'), baseStates), s('top', rect('#222222', 5, '#00ff00'))], { compound: true })];
 }
 
+/**
+ * カラーピッカーを開いてすぐ確定する（開いたときの色と同じ色なら「動かしていない」扱いになる）。
+ * @param {ShapeStyleEditor} editor 対象のエディタ
+ * @param {string} target 色の項目（`'stroke'`・`'fill'`）
+ * @param {string} color 確定する色
+ * @returns {boolean} `commitColorEdit`の結果（開けなければfalse）
+ */
+function commitColor(editor, target, color) {
+    editor.beginColorEdit(target);
+    return editor.commitColorEdit(color);
+}
+
 describe('複合パスのスタイル変更', () => {
     it('中の図形（2つ目）を選んで変えると一番下の図形だけが変わる', () => {
         const { model, editor } = setup(compoundItems(), ['top']);
         assert.equal(editor.setStrokeWidth('9'), true);
         assert.equal(shapeOf(model, 'base').strokeWidth, 9);
         assert.equal(shapeOf(model, 'top').strokeWidth, 5);
-        editor.commitColor('stroke', '#abcdef');
-        editor.commitColor('fill', '#123456');
+        commitColor(editor, 'stroke', '#abcdef');
+        commitColor(editor, 'fill', '#123456');
         assert.equal(shapeOf(model, 'base').strokeColor, '#abcdef');
         assert.equal(shapeOf(model, 'base').fillColor, '#123456');
         assert.equal(shapeOf(model, 'top').strokeColor, '#222222');
@@ -148,7 +160,7 @@ describe('複合パスのスタイル変更', () => {
             const items = [g('c', [s('base', make()), s('top', rect())], { compound: true })];
             const { model, editor } = setup(items, ['top']);
             assert.equal(editor.getPanelView().fill.disabled, false);
-            assert.equal(editor.commitColor('fill', '#123456'), true);
+            assert.equal(commitColor(editor, 'fill', '#123456'), true);
             assert.equal(shapeOf(model, 'base').fillColor, '#123456');
         });
     }
@@ -200,13 +212,14 @@ describe('複合パスのスタイル変更', () => {
         assert.equal(shapeOf(model, 'deep').strokeWidth, 5);
     });
 
-    it('ピッカーの操作中も一番下の図形に1件で記録される', () => {
+    it('カラーピッカーの操作中も一番下の図形に1件で記録される', () => {
         const { model, history, editor } = setup(compoundItems(), ['top']);
-        editor.previewColor('fill', '#111111');
-        editor.previewColor('fill', '#222222');
+        editor.beginColorEdit('fill');
+        editor.previewColorEdit('#111111');
+        editor.previewColorEdit('#222222');
         assert.equal(shapeOf(model, 'base').fillColor, '#222222');
         assert.equal(shapeOf(model, 'top').fillColor, '#00ff00');
-        editor.commitColor('fill', '#333333');
+        editor.commitColorEdit('#333333');
         assert.equal(shapeOf(model, 'base').fillColor, '#333333');
         history.undo();
         assert.equal(shapeOf(model, 'base').fillColor, '#ff0000');

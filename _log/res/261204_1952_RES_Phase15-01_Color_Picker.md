@@ -255,7 +255,7 @@ model.onChange → syncOptionBarStyleGroup（今のまま）→ 色の欄の色�
         *   2章「要件3」「要件7」と4章のとおり、色の欄を`<button>`にし、`OptionBarStyleGroup`の通知を`onColorOpen(target, anchorElement)`に置き換え、`main.js`で`ColorPickerWiring`を生成して`ShapeStyleEditor`の新しい口へつなぐ。`FocusKeyYieldRules`・`KeyboardShortcuts`のコメントの今の事実を直す。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク7: `ShapeStyleEditor`の今のピッカー操作中の記録を消し、テストを新しい口へ置き換える
+*   [x] タスク7: `ShapeStyleEditor`の今のピッカー操作中の記録を消し、テストを新しい口へ置き換える
     *   **監査** : あり（公開メソッドの削除・テストの置き換え）
     *   **対象ファイル** :
         *   `./js/edit/ShapeStyleEditor.js` :（更新）
@@ -447,7 +447,10 @@ model.onChange → syncOptionBarStyleGroup（今のまま）→ 色の欄の色�
         *   `test/edit/EditableTargets.style.test.js`：`previewColor`・`commitColor`・`finishColorPreview`を新しい口へ（「プレビューの後にロックしても、変えられる間に付けた色を1件として記録し終える」は開いて映した後にロックしてから`commitColorEdit`する形に）。
     *   `js/`の中に`previewColor`・`commitColor`・`finishColorPreview`の呼び出しが残っていないことを`Grep`で確かめる。
 *   **作業内容** :
-    *   (実行時に記入)
+    *   `js/edit/ShapeStyleEditor.js`：`ColorPreview`のtypedef・`#preview`・`previewColor`・`commitColor`・`finishColorPreview`・`#isSamePreview`・`#finishPreview`と、各メソッド冒頭の`this.#finishPreview();`を消した。先頭の責務定義を「カラーピッカーの開いた記録（映す・確定・取り消し）」に直し、クラスのJSDocの「ピッカー操作中の記録の方式」「確定の契機」「確定前に他の操作が起きた場合」「ブラウザによっては…」を消して開いた記録の段落に一本化した（`isDragging()`を見ない理由は残した）。`#isSessionIntact`のJSDocが指していた`#finishPreview`の理由を、その場の文に書き直した。`applyStyle`・`#toggleEnabled`のJSDocの「ピッカー操作中の記録」の言い方も直した。
+    *   `test/edit/ShapeStyleEditor.test.js`：補助`commitColor(editor, target, color)`を足し、`commitColor`を使うケースを新しい口へ（色を入れるケースは開いたときと違う色で確定）。`previewColor`・`finishColorPreview`だけのケースのうち、タスク5のケースと重なるもの（表に無いtarget・変換できない色、inputの連続、`finishColorPreview`、`setStrokeWidth`の前の確定、図形の入れ替わり）は消した。重ならない観点（別の項目を開く・選択が変わる・外部の`beginEdit`/`commitEdit`・開いている間の`undo`）は新しい口で書き直し、`toggleStrokeEnabled`・`applyStyle`の前の確定も、開いて別の色を映してから呼ぶ形に直した。選択なしのケースの`previewColor`も新しい口へ。
+    *   `test/edit/CompoundStyle.test.js`・`test/edit/EditableTargets.style.test.js`：同じ補助を置き、`commitColor`・`previewColor`・`finishColorPreview`を新しい口へ（「ロックした後」のケースは、映した後にロックしてから`commitColorEdit`する形）。
+    *   `Grep`で`js/`・`test/`に`previewColor(`・`commitColor(`（補助を除く）・`finishColorPreview`が残っていないことを確認。`node --test`全件合格（4538）、`node tools/check-rules.js`合格。
 
 ### タスク8: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
 *   **指示** :
@@ -471,3 +474,4 @@ model.onChange → syncOptionBarStyleGroup（今のまま）→ 色の欄の色�
 *   **ゲーム側の`globalAlpha`**：書き出したJSの`draw`は今までどおり`globalAlpha`を明示しないので、ゲーム側で`globalAlpha`を下げて描くと、半透明の色はさらに薄くなる（今の不透明な色と同じ扱い。変えない）。
 *   **タスク5の実装メモ**：`originalRemembered`は`getPanelView()`を呼んだ後の`#rememberedColors[target]`（表示と同期した値）を記録した。`previewColorEdit`は`entries`が空のとき`updateShapeStyles`を呼ばない。動かしていない確定で`entries`の元の色が文字列の図形が0個なら記録しない。ここまでの口は画面から未接続（タスク6でつなぐ）。タスク7で先頭の責務定義の「ピッカー操作中の記録の確定」の直しが残る。
 *   **タスク6の実装メモ・目視確認を推奨**：色の欄ボタンの不透明・半透明の見え方（余白2px・枠・地）、混在・表示できない色の覆い（`::after`の`inset: 2px`）との重なり、小窓の開く位置は未確認（テストプレイ）。`js/core/InputTracker.js`の1388・2074行付近のコメントにも「checkbox・colorのinput」の言及があるが、判定の説明として残した（指示の対象外）。
+*   **タスク7の実装メモ**：テストの件数が4543→4538に減ったのは、タスク5のケースと重なる旧ケース（5件ほど）を消したため。ほかの変更メソッドの冒頭の暗黙の確定は`#finishColorEdit()`の1つだけになった。
