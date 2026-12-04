@@ -204,7 +204,7 @@ model.onChange → syncOptionBarStyleGroup（今のまま）→ 色の欄の色�
         *   関数（4章に一覧）を実装し、テストを書く。`export`するのは、ソース（`StylePanelRules`・`ColorPickerWiring`）が計画上importする口だけ（4章の「公開する口」）。それ以外の関数は非公開にし、テストは公開する口を通して確かめる（テストのためだけの`export`はしない。監査の指摘）。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク2: `StylePanelRules.toColorInputValue`を`ColorRules`へつなぎ、半透明の色を色の欄に出せるようにする
+*   [x] タスク2: `StylePanelRules.toColorInputValue`を`ColorRules`へつなぎ、半透明の色を色の欄に出せるようにする
     *   **監査** : あり（ファイルをまたぐ変更・受理する色の範囲が変わる）
     *   **対象ファイル** :
         *   `./js/edit/StylePanelRules.js` :（更新）
@@ -330,7 +330,9 @@ model.onChange → syncOptionBarStyleGroup（今のまま）→ 色の欄の色�
     *   JSDocの直し：先頭の責務定義の「importを持たない」→「importは`./ColorRules.js`の`normalizeHexColor`だけ（色の変換の規則はColorRulesが持つ）」。`toColorInputValue`は「色の文字列を、オプションバーの色の欄に出す形（不透明は`#rrggbb`・半透明は`#rrggbbaa`。小文字）へ変換する。変換と受理の規則は`ColorRules.normalizeHexColor`。名前のColorInputはオプションバーの色の欄を指す」。typedef`StylePanelColorView`の説明文（今の26行付近の「`color`は色の欄にそのまま入れる`#rrggbb`（小文字）」）と`@property color`・`RememberedColors`の`#rrggbb`を「`#rrggbb`または`#rrggbbaa`（`toColorInputValue`の結果）」へ（説明文は「小文字」を残してよい）。`resolveColorView`・`newShapeColorView`の`@param remembered`も同様。
     *   テスト：`toColorInputValue`の「変換できない値はnull」から`'#ff00aa80'`・`'#f0a8'`を外し、「#rrggbbaa・#rgbaは小文字・展開し、アルファffは6桁」のケースを足す（`'#FF00AA80'`→`'#ff00aa80'`、`'#f0a8'`→`'#ff00aa88'`、`'#ff00aaff'`→`'#ff00aa'`）。`buildStylePanelView`に半透明の色の図形を選んだとき`color`が`#rrggbbaa`で`colorNote`が`''`のケースを足す。先頭の責務のJSDocはそのままでよい（公開APIは同じ）。
 *   **作業内容** :
-    *   (実行時に記入)
+    *   `js/edit/StylePanelRules.js`：`import { normalizeHexColor } from './ColorRules.js';`を足し、`toColorInputValue`を`return normalizeHexColor(color);`だけにした。`HEX6_PATTERN`・`HEX3_PATTERN`を削除。先頭の責務定義の「importを持たない」をimportの記述に直し、`toColorInputValue`・`StylePanelColorView`・`RememberedColors`・`resolveColorView`の`@param remembered`のJSDocを`#rrggbb`または`#rrggbbaa`へ直した（`newShapeColorView`の`remembered`の説明は色の形を書いていないので変更なし）。
+    *   `test/edit/StylePanelRules.test.js`：`toColorInputValue`に半透明のケース（`'#FF00AA80'`→`'#ff00aa80'`・`'#f0a8'`→`'#ff00aa88'`・`'#ff00aaff'`→`'#ff00aa'`）を足し、「変換できない値」から`'#ff00aa80'`・`'#f0a8'`を外して`'#ff00a'`・`'ff00aa'`を足した。`buildStylePanelView`に半透明の色の図形（線・塗り）の`color`が`#rrggbbaa`で`colorNote`が`''`のケースを足した。
+    *   `node --test`全件合格（4525件）、`node tools/check-rules.js`合格。
 
 ### タスク3: カラーピッカーの小窓の画面（`index.html`）とUI部品`palette/ColorPickerDialog.js`を作る
 *   **指示** :

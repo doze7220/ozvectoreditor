@@ -62,8 +62,13 @@ describe('toColorInputValue', () => {
     it('#rgbは展開する', () => {
         assert.equal(toColorInputValue('#F0a'), '#ff00aa');
     });
+    it('#rrggbbaa・#rgbaは小文字・展開し、アルファffは6桁にする', () => {
+        assert.equal(toColorInputValue('#FF00AA80'), '#ff00aa80');
+        assert.equal(toColorInputValue('#f0a8'), '#ff00aa88');
+        assert.equal(toColorInputValue('#ff00aaff'), '#ff00aa');
+    });
     it('変換できない値はnull', () => {
-        for (const value of ['red', 'rgb(1,2,3)', '#ff00aa80', '#f0a8', '', null, undefined, 5, '#gggggg']) {
+        for (const value of ['red', 'rgb(1,2,3)', '', null, undefined, 5, '#gggggg', '#ff00a', 'ff00aa']) {
             assert.equal(toColorInputValue(value), null, String(value));
         }
     });
@@ -177,6 +182,13 @@ describe('buildStylePanelView: 選択あり', () => {
         assert.equal(view.stroke.color, '#123456');
         assert.equal(view.stroke.colorNote, 'unsupported');
         assert.equal(view.stroke.enabled, true);
+    });
+    it('半透明の色の図形は#rrggbbaaで出し、補足は無い', () => {
+        const view = build([rect('#FF000080', 2, '#0f08')]);
+        assert.equal(view.stroke.color, '#ff000080');
+        assert.equal(view.stroke.colorNote, '');
+        assert.equal(view.fill.color, '#00ff0088');
+        assert.equal(view.fill.colorNote, '');
     });
     it('色の種類が2つ以上なら変換できなくても混在を優先する', () => {
         const view = build([rect('red'), rect('blue')]);

@@ -1,20 +1,15 @@
 /**
  * 責務: オプションバーのスタイルのまとまりに出す値の算出・色の表示用の変換・線の太さの入力の受理・ON/OFFの次の有無の規則と、
  * スタイルをまとめて当てるときの値（`D`の色・手本の図形から取り込む値）の規則を、手順を持つ`ShapeStyleEditor`と分けて担う（`PathJoinRules`と`PathJoiner`と同じ分け方）。
- * 状態を持たずDOMに触れない。importを持たない。識別子の「Panel」は表示の部品一般を指す（実体はオプションバー）。
+ * 状態を持たずDOMに触れない。importは`./ColorRules.js`の`normalizeHexColor`だけ（色の変換の規則はColorRulesが持つ）。識別子の「Panel」は表示の部品一般を指す（実体はオプションバー）。
  */
+import { normalizeHexColor } from './ColorRules.js';
 
 /** @type {number} 線の太さの下限（整数。オプションバーの太さの入力の受理範囲） */
 export const STROKE_WIDTH_MIN = 1;
 
 /** @type {number} 線の太さの上限（整数。オプションバーの太さの入力の受理範囲） */
 export const STROKE_WIDTH_MAX = 100;
-
-/** 色の文字列（16進6桁）の形 */
-const HEX6_PATTERN = /^#[0-9a-fA-F]{6}$/;
-
-/** 色の文字列（16進3桁）の形 */
-const HEX3_PATTERN = /^#[0-9a-fA-F]{3}$/;
 
 /**
  * 色の欄の表示の補足。`''`＝なし、`'mixed'`＝混在、`'unsupported'`＝表示できない色。
@@ -23,11 +18,11 @@ const HEX3_PATTERN = /^#[0-9a-fA-F]{3}$/;
 
 /**
  * 線・塗りの1項目の表示内容。
- * `enabled`の`null`はそろっていない（ボタンの`aria-pressed="mixed"`）、`color`は色の欄にそのまま入れる`#rrggbb`（小文字）、
+ * `enabled`の`null`はそろっていない（ボタンの`aria-pressed="mixed"`）、`color`は色の欄にそのまま入れる`#rrggbb`または`#rrggbbaa`（`toColorInputValue`の結果。小文字）、
  * `disabled`は欄を無効にするか（線は常に`false`。塗りは塗れる形が選択中に1つも無いとき`true`）。
  * @typedef {Object} StylePanelColorView
  * @property {boolean|null} enabled - 有無（`null`＝混在）
- * @property {string} color - 色の欄に入れる`#rrggbb`
+ * @property {string} color - 色の欄に入れる`#rrggbb`または`#rrggbbaa`
  * @property {ColorNote} colorNote - 色の欄に重ねる表示（混在・表示できない色の覆いと斜線、`title`）の種類
  * @property {boolean} disabled - 欄を無効にするか
  */
@@ -43,8 +38,8 @@ const HEX3_PATTERN = /^#[0-9a-fA-F]{3}$/;
 /**
  * 覚えている色（色の欄に最後に表示した色）。
  * @typedef {Object} RememberedColors
- * @property {string} stroke - 線の色（`#rrggbb`）
- * @property {string} fill - 塗りの色（`#rrggbb`）
+ * @property {string} stroke - 線の色（`#rrggbb`または`#rrggbbaa`）
+ * @property {string} fill - 塗りの色（`#rrggbb`または`#rrggbbaa`）
  */
 
 /**
@@ -75,24 +70,14 @@ const HEX3_PATTERN = /^#[0-9a-fA-F]{3}$/;
 export const RESET_COLORS_STYLE = Object.freeze({ strokeColor: '#000000', fillColor: '#ffffff' });
 
 /**
- * 色の文字列を`<input type="color">`に入れられる`#rrggbb`（小文字）へ変換する。
- * `#rrggbb`は小文字化、`#rgb`は各桁を2回並べて展開する。それ以外（色名・`rgb(...)`・`#rrggbbaa`・`#rgba`・空文字・文字列でない値）は
- * DOMなしでは解釈できないため変換しない。
+ * 色の文字列を、オプションバーの色の欄に出す形（不透明は`#rrggbb`・半透明は`#rrggbbaa`。小文字）へ変換する。
+ * 変換と受理の規則は`ColorRules.normalizeHexColor`（`#rgb`・`#rgba`は展開し、アルファ`ff`は6桁にする）。
+ * それ以外（色名・`rgb(...)`・空文字・文字列でない値）は変換しない。名前の「ColorInput」はオプションバーの色の欄を指す。
  * @param {*} color - 色の値
- * @returns {string|null} `#rrggbb`（小文字）。変換できなければ`null`
+ * @returns {string|null} `#rrggbb`または`#rrggbbaa`（小文字）。変換できなければ`null`
  */
 export function toColorInputValue(color) {
-    if (typeof color !== 'string') {
-        return null;
-    }
-    if (HEX6_PATTERN.test(color)) {
-        return color.toLowerCase();
-    }
-    if (HEX3_PATTERN.test(color)) {
-        const [, r, g, b] = color.toLowerCase();
-        return `#${r}${r}${g}${g}${b}${b}`;
-    }
-    return null;
+    return normalizeHexColor(color);
 }
 
 /**
@@ -148,7 +133,7 @@ export function sampleStyleFromShape(shape) {
  * 図形は書き換えない。
  * @param {object[]} shapes - 対象の図形（描画順。1個以上）
  * @param {'strokeColor'|'fillColor'} key - 読む図形のプロパティ名
- * @param {string} remembered - 覚えている色（`#rrggbb`）
+ * @param {string} remembered - 覚えている色（`#rrggbb`または`#rrggbbaa`）
  * @returns {{enabled: boolean|null, color: string, colorNote: ColorNote}} 決めた内容
  */
 function resolveColorView(shapes, key, remembered) {
