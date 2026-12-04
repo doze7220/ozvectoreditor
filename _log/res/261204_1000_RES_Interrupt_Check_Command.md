@@ -207,7 +207,7 @@ tools/         -> node:
         *   `node --test` で全件合格を確かめる。JSDoc の記載漏れが無いことを確かめる。
         *   本RESの詳細作業内容を記載する。
         *   開発資料（`PROJECT_ARCHITECTURE.md`）の記載に影響が出る場合は、資料本体は修正せず、その旨を「開発資料の更新予定」欄に追記する。
-*   [ ] タスク4: 検査3 `import` を足す（資料の表の読み取り・向き・列挙の古さ・循環）
+*   [x] タスク4: 検査3 `import` を足す（資料の表の読み取り・向き・列挙の古さ・循環）
     *   **監査** : あり（新しい仕組み。資料の表を読む）
     *   **対象ファイル** :
         *   `./tools/check-rules.js` :更新
@@ -307,7 +307,11 @@ tools/         -> node:
 
 ### タスク4: 検査3 `import` を足す（資料の表の読み取り・向き・列挙の古さ・循環）
 *   **作業内容** :
-    *   (未実施)
+    *   `tools/check-rules.js` に `parseRuleLine`・`readImportRules`（表の読み取り。書式の誤りは資料の行番号を出して終了コード2）・`resolveSpecifier`・`extractImports`・`specMatches`・`pairMatches`・`ruleMatches`・`isImportAllowed`・`checkImports`（向きと列挙の古さ）・`findImportCycles`（`js/` の実行時の循環）を足し、`main` で表を読んでから呼ぶ。typedef は `ImportRule`・`ImportRef`。表の書式と照らし方は `parseRuleLine`・`isImportAllowed`・`checkImports` の JSDoc に、取り出す import の種類は `extractImports` の JSDoc に書いた。概要に `import` の一覧と資料の表の場所、終了コード2の資料まわりを足した。
+    *   `node tools/check-rules.js`：`import` の違反は 0 件、`header` 0 件、`jsdoc` 50 件（タスク3と同じ）。終了コード1（`jsdoc` のため）。実行時間は約0.4秒。
+    *   取り出しの判断：初回は `test/io/CodeExporter*.test.js` の `import('data:text/javascript,' + encodeURIComponent(text))`（文字列に `+` が続く動的 import）が裸の指定として3件出た。「`import(` の直後が文字列」を「文字列だけで `)` で閉じるもの」に絞り（`extractImports` の JSDoc にも記載）、式を渡す動的 import は読まない扱いにして0件になった。
+    *   確認：`js/check/SpriteCheckPage.js:173` の `import(url)` は読まれていない。`test/` の `import('node:test')` 型参照（`CanvasFileOperations.elements.test.js:26` など）は違反に出ていない（合格）。リポジトリ外の一時フォルダの写しに、表に無い向き・裸の名前の import を足したファイルを入れると、2件とも `[import]` で出ることを確かめた（一時フォルダは削除済み）。体系的な検出の確かめはタスク5。
+    *   `node --test`：4464件すべて合格。JSDoc：足した関数・typedef すべてに記載済み。
 
 ### タスク5: 検出できることと実行時間を確かめる
 *   **作業内容** :
@@ -340,3 +344,4 @@ tools/         -> node:
 *   **`jsdoc` の見落とし**：クラスのフィールドが `;` で終わらないと、その次のメンバーを見落とす（誤検知はしない）。今のコードのフィールドの書き方で見落としが出ていないかは、タスク3・5で確かめる。
 *   **タスク2**：`PROJECT_ARCHITECTURE.md` が無い／`import-rules` のブロックが0個・2個以上の終了コード2は、資料を読む検査3（タスク4）で足す（このタスクでは資料を読まない）。字句の読み取りは `=>` だけ2文字の記号字句にし、ほかの記号は1文字ずつ。正規表現の判定は、直前の字句が `}` のときは除算として読む（`}` の直後の正規表現リテラルは現コードに無い前提）。`checkHeader` の JSDoc 内は `*/` を書けないため「ブロックコメントの終端」と表現した。
 *   **タスク3**：クラスのフィールドが `;` で終わらない見落としが今のコードに出ているかは、`js/` が0件のため未確認（タスク5の検出の確かめで足せる）。ステートメントの始まりは直前の字句が `;`・`}`・無しのときだけ宣言として読むため、`;` を省いた直前の文の後ろの宣言は見落とす（誤検知はしない）。
+*   **タスク4**：向きの表は `import` の違反0件・列挙の古さ0件で、資料の表（タスク1）と今のコードは一致した。`import(` に式を渡す動的 import は読まない（`+` 連結の `data:` URL）。型参照の行 `(型参照)` が無い組は `出元だけ:`・`先だけ:` を当てない実装。`export` は `export * from`・`export { … } from` の形だけ読む（`export const …` などは import ではない）。`/**` 以外のブロックコメントに書いた `import(` の型参照は読まない。スクリプト自身の `/**` コメントに「import( の直後に引用符で囲んだ文字列」の例を書くと型参照として読まれるため、書かないこと。
