@@ -11,8 +11,19 @@ import { Rect } from '../../js/shapes/Rect.js';
 import { Curve } from '../../js/shapes/Curve.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 
+/** 座標の点を作る。
+ * @param {number} x - X座標
+ * @param {number} y - Y座標
+ * @returns {{x: number, y: number}} 点
+ */
 const P = (x, y) => ({ x, y });
+/** 点4つの開いたパスを作る。
+ * @returns {object} パス
+ */
 const openPath = () => new Path([P(0, 0), P(10, 0), P(20, 0), P(30, 0)], false, '#000000', 2, null, SEGMENT_KIND_LINE);
+/** 点4つの閉じたパスを作る。
+ * @returns {object} パス
+ */
 const closedPath = () => new Path([P(0, 0), P(10, 0), P(10, 10), P(0, 10)], true, '#000000', 2, null, SEGMENT_KIND_LINE);
 
 describe('outlineVertexIndexOf', () => {

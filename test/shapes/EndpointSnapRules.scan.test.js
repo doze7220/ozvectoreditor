@@ -8,6 +8,10 @@ import { snapDistance, findNearestSnapPoint } from '../../js/shapes/EndpointSnap
 
 /** 図形のid付きの簡易オブジェクトと、その点の並びを作る */
 const shapeOf = (id, points) => ({ id, points });
+/** 図形の点の並びを返す。
+ * @param {{points: Array}} shape - 対象の図形
+ * @returns {Array} 点の並び
+ */
 const pointsOf = (shape) => shape.points;
 
 describe('snapDistance', () => {

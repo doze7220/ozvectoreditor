@@ -10,23 +10,59 @@ import { Rect } from '../../js/shapes/Rect.js';
 import { Curve } from '../../js/shapes/Curve.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 
+/** 座標の点を作る。
+ * @param {number} x - X座標
+ * @param {number} y - Y座標
+ * @returns {{x: number, y: number}} 点
+ */
 const P = (x, y) => ({ x, y });
 const STYLE = ['#112233', 5, '#445566'];
 const PTS = [P(0, 0), P(10, 0), P(20, 5), P(30, 0), P(40, 10)];
 
+/** 図形にidを付けて返す。
+ * @param {object} shape - 対象の図形
+ * @param {string} id - 付けるid
+ * @returns {object} idを付けた同じ図形
+ */
 function withId(shape, id) {
     shape.id = id;
     return shape;
 }
+/** 点5つの開いたパスを作る。
+ * @param {*} kinds - 区間の種類
+ * @param {Array} corners - 角の指定
+ * @returns {object} id 'o' のパス
+ */
 function open5(kinds = SEGMENT_KIND_LINE, corners = []) {
     return withId(new Path(PTS, false, ...STYLE, kinds, corners), 'o');
 }
+/** 点5つの閉じたパスを作る。
+ * @param {*} kinds - 区間の種類
+ * @param {Array} corners - 角の指定
+ * @returns {object} id 'c' のパス
+ */
 function closed5(kinds = SEGMENT_KIND_LINE, corners = []) {
     return withId(new Path(PTS, true, ...STYLE, kinds, corners), 'c');
 }
+/** id 'r' の矩形を作る。
+ * @returns {object} 矩形
+ */
 const rect = () => withId(new Rect(0, 0, 40, 20, ...STYLE), 'r');
+/** 頂点の指定（図形と点番号）の配列を作る。
+ * @param {object} shape - 対象の図形
+ * @param {number[]} ...indexes - 点番号
+ * @returns {{shape: object, vertexIndex: number}[]} 点の指定の配列
+ */
 const targets = (shape, ...indexes) => indexes.map((vertexIndex) => ({ shape, vertexIndex }));
+/** パスの点を [x, y] の配列にして返す。
+ * @param {object} path - パス
+ * @returns {number[][]} [x, y] の並び
+ */
 const pointsOf = (path) => path.points.map((p) => [p.x, p.y]);
+/** 共通の点の並び PTS から、番号の点を [x, y] の配列にして返す。
+ * @param {number[]} ...ids - PTS の番号
+ * @returns {number[][]} [x, y] の並び
+ */
 const xy = (...ids) => ids.map((i) => [PTS[i].x, PTS[i].y]);
 
 describe('planSegmentDeletion：直線・曲線・点2つのパス・円', () => {

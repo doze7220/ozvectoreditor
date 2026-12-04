@@ -11,6 +11,11 @@ import { Ellipse } from '../../js/shapes/Ellipse.js';
 import { Path } from '../../js/shapes/Path.js';
 import { Rect } from '../../js/shapes/Rect.js';
 
+/** 座標の点を作る。
+ * @param {number} x - X座標
+ * @param {number} y - Y座標
+ * @returns {{x: number, y: number}} 点
+ */
 const P = (x, y) => ({ x, y });
 
 /**

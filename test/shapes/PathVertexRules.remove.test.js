@@ -10,7 +10,17 @@ import { Rect } from '../../js/shapes/Rect.js';
 import { Curve } from '../../js/shapes/Curve.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 
+/** 座標の点を作る。
+ * @param {number} x - X座標
+ * @param {number} y - Y座標
+ * @returns {{x: number, y: number}} 点
+ */
 const P = (x, y) => ({ x, y });
+/** ベジェ区間の指定を作る。
+ * @param {{x: number, y: number}} c1 - 制御点1
+ * @param {{x: number, y: number}} c2 - 制御点2
+ * @returns {{kind: *, control1: object, control2: object}} 区間の指定
+ */
 const bez = (c1, c2) => ({ kind: SEGMENT_KIND_BEZIER, control1: c1, control2: c2 });
 
 /**

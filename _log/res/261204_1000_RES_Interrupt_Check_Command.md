@@ -246,7 +246,7 @@ tools/         -> node:
         *   `node tools/check-rules.js` で `test/core/` の `jsdoc` の違反が0件になったことと、全体の終了コード・件数を書く。`node --test` で全件合格を確かめる。
         *   本RESの詳細作業内容を記載する。
         *   開発資料（`PROJECT_ARCHITECTURE.md`）の記載に影響が出る場合は、資料本体は修正せず、その旨を「開発資料の更新予定」欄に追記する。
-*   [ ] タスク7: `test/shapes/`・`test/io/` ほか残りの補助関数に JSDoc を足す
+*   [x] タスク7: `test/shapes/`・`test/io/` ほか残りの補助関数に JSDoc を足す
     *   **監査** : なし（コメントの行だけの追加）
     *   **対象ファイル** :
         *   `./test/` のうち `test/core/` 以外で `jsdoc` の違反に出たファイル :更新（コメントの行だけ）。目安は `test/shapes/PathSplitRules.segments.test.js`・`PathSplitRules.split.test.js`・`PathVertexRules.select.test.js`・`PathVertexRules.remove.test.js`・`EndpointSnapRules.scan.test.js`、`test/io/DrawElementReader.test.js`
@@ -337,7 +337,9 @@ tools/         -> node:
 
 ### タスク7: `test/shapes/`・`test/io/` ほか残りの補助関数に JSDoc を足す
 *   **作業内容** :
-    *   (未実施)
+    *   `test/io/DrawElementReader.test.js`（`P`）、`test/shapes/EndpointSnapRules.scan.test.js`（`pointsOf`）、`PathSplitRules.segments.test.js`（`P`・`withId`・`open5`・`closed5`・`rect`・`targets`・`pointsOf`・`xy`）、`PathSplitRules.split.test.js`（`P`・`withId`・`targets`・`pointsOf`）、`PathVertexRules.remove.test.js`（`P`・`bez`）、`PathVertexRules.select.test.js`（`P`・`openPath`・`closedPath`）の計19宣言の直前に JSDoc（責務・@param・@returns）を足した。@param は各関数が実際に取る引数だけ。テストのコード・名前・空行の位置は変えていない。
+    *   差分の確認：要件3のコマンドの出力は空。`git diff -U0 -- test/` の削除の行は0（`git diff --stat` は6ファイル 85 行の追加のみ。タスク6の分は既にコミット済み）。
+    *   `node tools/check-rules.js`：終了コード0、違反 0 件。`node --test`：4464件すべて合格。
 
 ### タスク8: 検査コマンドを憲法1章に書き、監査役の定義と運用の文書の範囲を合わせる
 *   **作業内容** :
