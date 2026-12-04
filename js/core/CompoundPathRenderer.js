@@ -1,12 +1,25 @@
 /**
  * 責務：複合パス（中の図形の輪郭を1つのパスにまとめ、一番下の図形のスタイルで`evenodd`の塗りと線を描く）のCanvas描画のみ。
- * 命令の順は書き出したJSの`compoundPath`の描き方と同じ。状態を持たない。
+ * 命令の順は書き出したJSの`compoundPath`の描き方と同じ。線の位置（内側・中央・外側）の描き分けを含む。状態を持たない。
  * `CanvasManager`から分けてあるのは、`ThumbnailRenderer`と同じく描き方を`node --test`で確かめられるようにするため（`CanvasManager`が呼ぶ向き）。
  */
 
 /**
+ * 外側の線の`clip`に足す四角の半分の幅（ワールド座標）。四角は線で描かないので見えない。
+ * `shapes/StrokePosition.js`の同名の非公開の定数と同じ値であるべき別の定義（`shapes/`と`core/`は互いをimportできない）。
+ * `io/CodeExporter.js`が書き出すJSへ埋め込む。ずれると一致テスト（図形の`draw`・`drawCompoundPath`と書き出した`draw`の`rect`の引数）が落ちる。
+ * @type {number}
+ */
+export const OUTSIDE_STROKE_CLIP_EXTENT = 1e6;
+
+/**
  * 複合パス1つを描く。`style`の塗りも線も無い（`fillColor`・`strokeColor`が文字列でない）、または`shapes`が空なら何も呼ばない。
  * そうでなければ`beginPath` → 中の図形ごとに`appendOutline` → 塗るなら`fillStyle`・`fill('evenodd')` → 線なら`strokeStyle`・`lineWidth`・`stroke`の順に呼ぶ。
+ * 線は`style.strokePosition`で描き分ける（`shapes/StrokePosition.js`の`strokeCurrentPath`・`io/CodeExporter.js`の`DRAW_SOURCE`の`drawCompoundPath`と並びをそろえる）：
+ * - `'inside'`: `save` → `clip('evenodd')`（塗りと同じ規則） → `strokeStyle` → `lineWidth`＝太さ×2 → `stroke` → `restore`。
+ * - `'outside'`: `save` → `rect(-E, -E, E*2, E*2)`（`E`は`OUTSIDE_STROKE_CLIP_EXTENT`） → `clip('evenodd')` → `beginPath` →
+ *   中の図形ごとに`appendOutline`をもう一度 → `strokeStyle` → `lineWidth`＝太さ×2 → `stroke` → `restore`。
+ * - それ以外（`'center'`・`null`・未指定）: 今までどおり`strokeStyle`・`lineWidth`＝太さ・`stroke`。一番下の図形が開いた線の複合パスの`strokePosition`は`null`なので中央に描く。
  * 塗りは`isFillable()`を問わず、`fillColor`が文字列なら塗る。図形の`draw`は呼ばず、図形を書き換えない。
  * 図形種別の分岐・固有のプロパティ名を持たず、`compound`の`shapes`と`style`だけを読む。
  * 命令の順を書き出したJSと揃えるのは、エディタで見えるものと書き出したJSで描かれるものを一致させるため。
@@ -15,7 +28,7 @@
  * `evenodd`なので、自己交差する閉じたパス（五芒星など）は`nonzero`の見た目と違う（中心が抜ける。図形1つの複合パスでも同じ）。
  * `evenodd`の穴・アンチエイリアスの見た目は自動テストで確かめられず、テストプレイで確かめる。
  * @param {CanvasRenderingContext2D} ctx - 描画先の2Dコンテキスト
- * @param {{shapes: Object[], style: {strokeColor: *, strokeWidth: *, fillColor: *}}} compound - 効いている複合パス（`CompoundPathRules`の`CompoundPath`・複合パスの描く単位）
+ * @param {{shapes: Object[], style: {strokeColor: *, strokeWidth: *, strokePosition: *, fillColor: *}}} compound - 効いている複合パス（`CompoundPathRules`の`CompoundPath`・複合パスの描く単位）
  * @returns {void}
  */
 export function drawCompoundPath(ctx, compound) {
@@ -34,8 +47,30 @@ export function drawCompoundPath(ctx, compound) {
         ctx.fill('evenodd');
     }
     if (hasStroke) {
-        ctx.strokeStyle = style.strokeColor;
-        ctx.lineWidth = style.strokeWidth;
-        ctx.stroke();
+        if (style.strokePosition === 'inside') {
+            ctx.save();
+            ctx.clip('evenodd');
+            ctx.strokeStyle = style.strokeColor;
+            ctx.lineWidth = style.strokeWidth * 2;
+            ctx.stroke();
+            ctx.restore();
+        } else if (style.strokePosition === 'outside') {
+            ctx.save();
+            ctx.rect(-OUTSIDE_STROKE_CLIP_EXTENT, -OUTSIDE_STROKE_CLIP_EXTENT,
+                OUTSIDE_STROKE_CLIP_EXTENT * 2, OUTSIDE_STROKE_CLIP_EXTENT * 2);
+            ctx.clip('evenodd');
+            ctx.beginPath();
+            for (const shape of shapes) {
+                shape.appendOutline(ctx);
+            }
+            ctx.strokeStyle = style.strokeColor;
+            ctx.lineWidth = style.strokeWidth * 2;
+            ctx.stroke();
+            ctx.restore();
+        } else {
+            ctx.strokeStyle = style.strokeColor;
+            ctx.lineWidth = style.strokeWidth;
+            ctx.stroke();
+        }
     }
 }

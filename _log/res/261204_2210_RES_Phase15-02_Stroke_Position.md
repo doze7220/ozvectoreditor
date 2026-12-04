@@ -280,7 +280,7 @@
         *   4章のとおり。タスク9で作った`SpriteSerializer.resolveElementStrokePosition`をimportして使う。`readStyle`・`toCompoundPathShapeData`のJSDocを直す。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク11: 複合パスの描画と書き出したJSの`draw`を線の位置で描き分ける（図形の`draw`とそろえる）
+*   [x] タスク11: 複合パスの描画と書き出したJSの`draw`を線の位置で描き分ける（図形の`draw`とそろえる）
     *   **監査** : あり（描き方を3か所でそろえる）
     *   **対象ファイル** :
         *   `./js/core/CompoundPathRenderer.js` :（更新）
@@ -489,7 +489,10 @@
         *   `CodeExporter.compound.test.js`：一番下が内側・外側の閉じた図形の複合パスで、`drawCompoundPath`（エディタ）と書き出しの`draw`の命令が一致。
         *   `CompoundPathRenderer.test.js`：内側・外側・`null`の命令の並び。
 *   **作業内容** :
-    *   （実行時に記入）
+    *   `CompoundPathRenderer.js`：`export const OUTSIDE_STROKE_CLIP_EXTENT = 1e6`を足し、`drawCompoundPath`の線を`style.strokePosition`で描き分けた（`'inside'`＝`save`→`clip('evenodd')`→太さ×2→`stroke`→`restore`／`'outside'`＝`save`→`rect`→`clip('evenodd')`→`beginPath`→各図形の`appendOutline`→太さ×2→`stroke`→`restore`／それ以外は今のまま）。先頭の責務の記述・JSDoc（描き分け・`strokeCurrentPath`・`DRAW_SOURCE`と並びをそろえること・`compound`の`style`の型）を直した。
+    *   `CodeExporter.js`：`OUTSIDE_STROKE_CLIP_EXTENT`をimportし、`toModuleText`で`DEFAULT_STROKE_WIDTH`の行の直後に`const STROKE_CLIP_EXTENT = …;`の行を足した。`DRAW_SOURCE`に`traceOutlines`・`strokeOutline`を足し、`drawElement`は`strokeOutline(ctx, element, false, …traceElement…)`、`drawCompoundPath`は`traceOutlines`で組み立てて`strokeOutline(ctx, element, true, …traceOutlines…)`で線を描く（内側の`clip`は図形が引数なし・複合パスが`'evenodd'`）。`DRAW_SOURCE`・`drawElement`・`drawCompoundPath`のコメントを直した。
+    *   `StrokePosition.js`のJSDocとの整合：同ファイルの「`test/io/CodeExporter.test.js`の一致テストが落ちる」「`core/CompoundPathRenderer.js`の`OUTSIDE_STROKE_CLIP_EXTENT`」の記述は、そのとおりの実装・テストになったので変更していない（`StrokePosition.js`は変えていない）。
+    *   テスト17件を追加：`CodeExporter.test.js`に8件（内側・外側それぞれの図形一式・半透明の線の一致で4件、中央・開いた線との混在1件、手で組み立てた要素3件）、`CodeExporter.compound.test.js`に5件、`CompoundPathRenderer.test.js`に4件。3ファイルの偽のctxに`clip`・`rect`（`CompoundPathRenderer.test.js`は`save`・`restore`も）を足し、`CodeExporter.compound.test.js`の`outlineOf`は輪郭から`strokePosition`も除くように直した。`CompoundPathRenderer.test.js`・`CodeExporter.test.js`・`CodeExporter.compound.test.js`の先頭の責務の記述に線の位置を足した。`node --test`全件合格（4652。追加17件）、`node tools/check-rules.js`合格。
 
 ### タスク12: 直前に使った値に線の位置（初期は内側）を足し、新しく描く図形へ当てる
 *   **指示** :

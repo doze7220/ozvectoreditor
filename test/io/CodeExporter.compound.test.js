@@ -1,6 +1,6 @@
 /**
  * 責務: CodeExporterが書き出すJSの`draw`の`compoundPath`（複数の輪郭を`evenodd`で塗る1つの要素）の描き方を、
- * 動的importと描画命令を記録する偽のctxで検証し、エディタの`drawCompoundPath`の命令と揃っていることを確かめる。
+ * 動的importと描画命令を記録する偽のctxで検証し、エディタの`drawCompoundPath`の命令と揃っていることを確かめる（線の位置の内側・外側を含む）。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -31,7 +31,7 @@ async function importSprite(spriteData) {
 function createRecordingCtx() {
     const log = [];
     const ctx = {};
-    for (const name of ['beginPath', 'moveTo', 'lineTo', 'quadraticCurveTo', 'bezierCurveTo', 'ellipse', 'closePath', 'fill', 'stroke', 'save', 'restore', 'setLineDash']) {
+    for (const name of ['beginPath', 'moveTo', 'lineTo', 'quadraticCurveTo', 'bezierCurveTo', 'ellipse', 'closePath', 'fill', 'stroke', 'save', 'restore', 'clip', 'rect', 'setLineDash']) {
         ctx[name] = (...args) => {
             log.push([name, ...args]);
         };
@@ -81,19 +81,19 @@ async function recordExported(elements) {
 }
 
 /**
- * 図形の`toDrawElement()`からスタイルの3キーを除いた輪郭を作る。
+ * 図形の`toDrawElement()`からスタイルのキー（線の位置を含む）を除いた輪郭を作る。
  * @param {object} shape - 図形
  * @returns {object} 輪郭
  */
 function outlineOf(shape) {
-    const { strokeColor, strokeWidth, fillColor, ...outline } = shape.toDrawElement();
+    const { strokeColor, strokeWidth, strokePosition, fillColor, ...outline } = shape.toDrawElement();
     return outline;
 }
 
 /**
  * 同じ複合パスを、エディタの`drawCompoundPath`と書き出したJSの`draw`で描いて記録が一致することを確かめる。
  * @param {object[]} shapes - 中の図形
- * @param {{strokeColor: *, strokeWidth: *, fillColor: *}} style - 複合パスのスタイル
+ * @param {{strokeColor: *, strokeWidth: *, strokePosition: *, fillColor: *}} style - 複合パスのスタイル
  * @returns {Promise<Array<Array<*>>>} 書き出したJSの`draw`の記録（前置きを除く本体）
  */
 async function assertSameAsRenderer(shapes, style) {
@@ -304,5 +304,41 @@ describe('CodeExporter: compoundPath以外は今までと同じ', () => {
         const { draw, ...rest } = sprite;
         assert.equal(typeof draw, 'function');
         assert.deepStrictEqual(JSON.parse(JSON.stringify(rest)), JSON.parse(SpriteSerializer.stringify(data)));
+    });
+});
+
+describe('CodeExporter: compoundPathの線の位置（エディタのdrawCompoundPathと同じ）', () => {
+    const shapesOf = () => [new Rect(0, 0, 100, 100), new Ellipse(50, 50, 80, 70, 'circle'), new Path(square, true)];
+    const entries = (log, name) => log.filter((entry) => entry[0] === name);
+
+    it('一番下が内側の閉じた図形: clip(evenodd)で太さの2倍の線', async () => {
+        const log = await assertSameAsRenderer(shapesOf(), { ...STYLE, strokePosition: 'inside' });
+        assert.deepStrictEqual(log.slice(-6), [
+            ['save'], ['clip', 'evenodd'], ['set:strokeStyle', '#112233'], ['set:lineWidth', 6], ['stroke'], ['restore'],
+        ]);
+    });
+
+    it('一番下が外側の閉じた図形: rect→clip(evenodd)→beginPath→輪郭をもう一度→太さの2倍の線', async () => {
+        const log = await assertSameAsRenderer(shapesOf(), { ...STYLE, strokePosition: 'outside' });
+        assert.deepStrictEqual(entries(log, 'rect'), [['rect', -1e6, -1e6, 2e6, 2e6]]);
+        assert.deepStrictEqual(entries(log, 'clip'), [['clip', 'evenodd']]);
+        assert.equal(entries(log, 'beginPath').length, 2);
+        assert.deepStrictEqual(log.slice(-4), [['set:strokeStyle', '#112233'], ['set:lineWidth', 6], ['stroke'], ['restore']]);
+    });
+
+    it('輪郭が楕円でも外側の組み立て直しで始点へmoveToする（エディタと一致）', async () => {
+        await assertSameAsRenderer([new Ellipse(50, 50, 90, 50, 'arc'), new Rect(0, 0, 5, 5)], { ...STYLE, strokePosition: 'outside' });
+    });
+
+    it('一番下が開いた線（strokePositionがnull）・キーなしは中央の命令', async () => {
+        const centerLog = await assertSameAsRenderer(shapesOf(), STYLE);
+        const nullLog = await assertSameAsRenderer(shapesOf(), { ...STYLE, strokePosition: null });
+        assert.deepStrictEqual(nullLog, centerLog);
+        assert.ok(!centerLog.some((entry) => entry[0] === 'clip' || entry[0] === 'rect'));
+    });
+
+    it('塗りなしでも線の位置に従う', async () => {
+        await assertSameAsRenderer(shapesOf(), { ...STYLE, fillColor: null, strokePosition: 'inside' });
+        await assertSameAsRenderer(shapesOf(), { ...STYLE, fillColor: null, strokePosition: 'outside' });
     });
 });

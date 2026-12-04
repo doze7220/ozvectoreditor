@@ -1,5 +1,6 @@
 /**
  * 責務: CodeExporterが組み立てるスプライトJSのテキストを、動的importと描画命令を記録する偽のctxを通して検証する。
+ * 線の位置（内側・中央・外側）の描き分けも同じ方法で、エディタの描画と、手で組み立てた描画要素の命令を確かめる。
  * エディタの描画との一致は、偽のctxに記録した各図形のdrawと書き出したdrawの命令をdeepStrictEqualで比べる（命令の並びと引数の一致の確認で、ピクセルの一致ではない）。
  */
 import { describe, it } from 'node:test';
@@ -31,7 +32,7 @@ async function importSprite(spriteData) {
 function createRecordingCtx() {
     const log = [];
     const ctx = {};
-    for (const name of ['beginPath', 'moveTo', 'lineTo', 'quadraticCurveTo', 'bezierCurveTo', 'ellipse', 'closePath', 'fill', 'stroke', 'save', 'restore', 'setLineDash']) {
+    for (const name of ['beginPath', 'moveTo', 'lineTo', 'quadraticCurveTo', 'bezierCurveTo', 'ellipse', 'closePath', 'fill', 'stroke', 'save', 'restore', 'clip', 'rect', 'setLineDash']) {
         ctx[name] = (...args) => {
             log.push([name, ...args]);
         };
@@ -767,5 +768,81 @@ describe('CodeExporter.toModuleText: ellipseのrotation（Phase 10-02）', () =>
         const arc = rotate(new Ellipse(10, 20, 40, 60, 'arc', '#abcdef', 1), 1);
         const quarter = rotate(new Ellipse(10, 20, 40, 60, 'arc', '#abcdef', 1), Math.PI / 2);
         await assertSameAsEditor([circle, arc, quarter]);
+    });
+});
+
+describe('CodeExporter.toModuleText: 線の位置の見た目の一致', () => {
+    const points = [{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 40, y: 30 }, { x: 0, y: 30 }];
+    const pathWith = (position, fillColor, kind = undefined) => new Path(points, true, '#112233', 3, fillColor,
+        kind, [], position);
+    for (const position of ['inside', 'outside']) {
+        it(`${position}の四角・円・閉じたパス・閉じた曲線のパス（塗りあり・なし）がエディタと一致する`, async () => {
+            await assertSameAsEditor([
+                new Rect(0, 0, 40, 30, '#112233', 3, '#abcdef', position),
+                new Rect(0, 0, 40, 30, '#112233', 3, null, position),
+                new Ellipse(5, 5, 45, 35, 'circle', '#112233', 3, '#abcdef', position),
+                new Ellipse(5, 5, 45, 35, 'circle', '#112233', 3, null, position),
+                pathWith(position, '#abcdef'),
+                pathWith(position, null),
+                pathWith(position, '#abcdef', SEGMENT_KIND_SMOOTH),
+                pathWith(position, null, SEGMENT_KIND_SMOOTH),
+            ]);
+        });
+
+        it(`${position}の半透明の線の色でもエディタと一致する`, async () => {
+            await assertSameAsEditor([
+                new Rect(0, 0, 40, 30, 'rgba(10, 20, 30, 0.5)', 4, '#abcdef', position),
+                new Ellipse(5, 5, 45, 35, 'circle', 'rgba(10, 20, 30, 0.5)', 4, null, position),
+            ]);
+        });
+    }
+
+    it('中央・開いた線との混在でもエディタと一致する', async () => {
+        await assertSameAsEditor([
+            new Rect(0, 0, 40, 30, '#112233', 3, '#abcdef', 'inside'),
+            new Rect(0, 0, 40, 30, '#112233', 3, '#abcdef', 'center'),
+            new Line(0, 0, 50, 50, '#112233', 3),
+            new Ellipse(5, 5, 45, 35, 'circle', '#112233', 3, null, 'outside'),
+            new Curve(0, 0, 100, 50, '#112233', 3),
+            new Path(points, false, '#112233', 3),
+        ]);
+    });
+
+    describe('手で組み立てた描画要素', () => {
+        const base = { kind: 'polyline', points, closed: true, strokeColor: '#112233', strokeWidth: 3, fillColor: null };
+        const draw = async (extra) => recordExportedDraw(await importSprite(dataWithElements([{ ...base, ...extra }])));
+        const names = (log) => log.map((entry) => entry[0]);
+
+        it('strokePositionが\'center\'・未知の値・キーなしは中央の命令（clip・rectを呼ばない）', async () => {
+            const expected = await draw({});
+            for (const extra of [{ strokePosition: 'center' }, { strokePosition: 'unknown' }, { strokePosition: null }]) {
+                assert.deepStrictEqual(await draw(extra), expected);
+            }
+            assert.ok(!names(expected).includes('clip'));
+            assert.ok(!names(expected).includes('rect'));
+            assert.deepStrictEqual(expected.slice(-4, -1), [['set:strokeStyle', '#112233'], ['set:lineWidth', 3], ['stroke']]);
+        });
+
+        it('\'inside\'はclip()（引数なし）で太さの2倍の線', async () => {
+            const log = await draw({ strokePosition: 'inside' });
+            assert.deepStrictEqual(log.slice(-7, -1), [
+                ['save'], ['clip'], ['set:strokeStyle', '#112233'], ['set:lineWidth', 6], ['stroke'], ['restore'],
+            ]);
+        });
+
+        it('\'outside\'はrectの引数が-1e6, -1e6, 2e6, 2e6で、clip(evenodd)・beginPathの後に輪郭をもう一度組み立てる', async () => {
+            const log = await draw({ strokePosition: 'outside' });
+            const rectIndex = names(log).indexOf('rect');
+            assert.deepStrictEqual(log[rectIndex], ['rect', -1e6, -1e6, 2e6, 2e6]);
+            assert.deepStrictEqual(log[rectIndex - 1], ['save']);
+            assert.deepStrictEqual(log[rectIndex + 1], ['clip', 'evenodd']);
+            assert.deepStrictEqual(log[rectIndex + 2], ['beginPath']);
+            assert.deepStrictEqual(log.slice(rectIndex + 3, rectIndex + 8), [
+                ['moveTo', 0, 0], ['lineTo', 40, 0], ['lineTo', 40, 30], ['lineTo', 0, 30], ['closePath'],
+            ]);
+            assert.deepStrictEqual(log.slice(-5, -1), [
+                ['set:strokeStyle', '#112233'], ['set:lineWidth', 6], ['stroke'], ['restore'],
+            ]);
+        });
     });
 });

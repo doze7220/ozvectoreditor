@@ -1,5 +1,5 @@
 /**
- * 責務: CompoundPathRenderer.drawCompoundPath の命令の順・スタイルの出所・何も描かない条件を、命令を記録する偽のctxと実物の図形で検証する。
+ * 責務: CompoundPathRenderer.drawCompoundPath の命令の順・スタイルの出所・線の位置（内側・外側・中央）の描き分け・何も描かない条件を、命令を記録する偽のctxと実物の図形で検証する。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,7 +15,7 @@ import { Path } from '../../js/shapes/Path.js';
 function makeCtx() {
     const calls = [];
     const ctx = {};
-    for (const name of ['beginPath', 'moveTo', 'lineTo', 'quadraticCurveTo', 'bezierCurveTo', 'ellipse', 'closePath', 'fill', 'stroke']) {
+    for (const name of ['beginPath', 'moveTo', 'lineTo', 'quadraticCurveTo', 'bezierCurveTo', 'ellipse', 'closePath', 'fill', 'stroke', 'save', 'restore', 'clip', 'rect']) {
         ctx[name] = (...args) => { calls.push([name, ...args]); };
     }
     for (const prop of ['fillStyle', 'strokeStyle', 'lineWidth']) {
@@ -34,7 +34,7 @@ function makeCompound(shapes) {
     return {
         groupId: 'g1',
         shapes,
-        style: { strokeColor: base.strokeColor, strokeWidth: base.strokeWidth, fillColor: base.fillColor },
+        style: { strokeColor: base.strokeColor, strokeWidth: base.strokeWidth, strokePosition: base.strokePosition, fillColor: base.fillColor },
         baseEditable: true
     };
 }
@@ -115,5 +115,56 @@ describe('drawCompoundPath', () => {
         assert.deepEqual(calls.map((c) => c[0]), ['beginPath', 'moveTo', 'ellipse', 'closePath', 'fillStyle', 'fill', 'strokeStyle', 'lineWidth', 'stroke']);
         delete a.draw;
         assert.equal(JSON.stringify(a.toDrawElement()), before);
+    });
+});
+
+describe('drawCompoundPath: 線の位置', () => {
+    const makeShapes = (position) => [
+        new Ellipse(0, 0, 100, 100, 'circle', '#112233', 4, '#aabbcc', position),
+        new Ellipse(25, 25, 75, 75, 'circle', '#ff0000', 9, '#00ff00')
+    ];
+
+    it('内側: 塗りの後にsave→clip(evenodd)→strokeStyle→lineWidth(太さ×2)→stroke→restore', () => {
+        const { ctx, calls } = makeCtx();
+        drawCompoundPath(ctx, makeCompound(makeShapes('inside')));
+        const names = calls.map((c) => c[0]);
+        assert.deepEqual(names.slice(names.indexOf('fill') + 1), ['save', 'clip', 'strokeStyle', 'lineWidth', 'stroke', 'restore']);
+        assert.deepEqual(calls[names.indexOf('clip')], ['clip', 'evenodd']);
+        assert.deepEqual(calls[names.indexOf('lineWidth')], ['lineWidth', 8]);
+        assert.equal(calls.filter((c) => c[0] === 'beginPath').length, 1);
+    });
+
+    it('外側: save→rect(-1e6, -1e6, 2e6, 2e6)→clip(evenodd)→beginPath→各輪郭をもう一度→strokeStyle→lineWidth(太さ×2)→stroke→restore', () => {
+        const { ctx, calls } = makeCtx();
+        drawCompoundPath(ctx, makeCompound(makeShapes('outside')));
+        const names = calls.map((c) => c[0]);
+        assert.deepEqual(names.slice(names.indexOf('fill') + 1), [
+            'save', 'rect', 'clip', 'beginPath',
+            'moveTo', 'ellipse', 'closePath', 'moveTo', 'ellipse', 'closePath',
+            'strokeStyle', 'lineWidth', 'stroke', 'restore'
+        ]);
+        assert.deepEqual(calls[names.indexOf('rect')], ['rect', -1e6, -1e6, 2e6, 2e6]);
+        assert.deepEqual(calls[names.indexOf('clip')], ['clip', 'evenodd']);
+        assert.deepEqual(calls[names.indexOf('lineWidth')], ['lineWidth', 8]);
+    });
+
+    it('strokePositionがnull・\'center\'・未指定は中央の命令（save・clip・rectを呼ばない）', () => {
+        for (const position of [null, 'center', undefined]) {
+            const { ctx, calls } = makeCtx();
+            const compound = makeCompound(makeShapes('center'));
+            compound.style.strokePosition = position;
+            drawCompoundPath(ctx, compound);
+            const names = calls.map((c) => c[0]);
+            assert.deepEqual(names.slice(names.indexOf('fill') + 1), ['strokeStyle', 'lineWidth', 'stroke']);
+            assert.deepEqual(calls[names.indexOf('lineWidth')], ['lineWidth', 4]);
+        }
+    });
+
+    it('塗りなしの内側でも線だけ描く', () => {
+        const { ctx, calls } = makeCtx();
+        const compound = makeCompound(makeShapes('inside'));
+        compound.style.fillColor = null;
+        drawCompoundPath(ctx, compound);
+        assert.deepEqual(calls.map((c) => c[0]).slice(-6), ['save', 'clip', 'strokeStyle', 'lineWidth', 'stroke', 'restore']);
     });
 });
