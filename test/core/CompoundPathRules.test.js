@@ -95,8 +95,22 @@ describe('listCompoundPaths', () => {
         assert.equal(list.length, 1);
         assert.equal(list[0].groupId, 'g');
         assert.deepEqual(list[0].shapes, [a, b]);
-        assert.deepEqual(list[0].style, { strokeColor: '#000000', strokeWidth: 2, fillColor: '#111111' });
+        assert.deepEqual(list[0].style, { strokeColor: '#000000', strokeWidth: 2, strokePosition: 'center', fillColor: '#111111' });
         assert.equal(list[0].baseEditable, true);
+    });
+
+    it('複合パス: styleの線の位置は一番下の図形の値（内側はそのまま）', () => {
+        const a = new Rect(0, 0, 10, 10, '#000000', 2, '#111111', 'inside');
+        const b = new Rect(2, 2, 8, 8, '#000000', 2, '#222222', 'outside');
+        const list = listCompoundPaths([g('g', [s(a), s(b)], { compound: true })]);
+        assert.equal(list[0].style.strokePosition, 'inside');
+    });
+
+    it('複合パス: 一番下の図形が開いた線ならstyleの線の位置はnull', () => {
+        const a = new Line(0, 0, 10, 10);
+        const b = new Rect(2, 2, 8, 8, '#000000', 2, '#222222', 'outside');
+        const list = listCompoundPaths([g('g', [s(a), s(b)], { compound: true })]);
+        assert.equal(list[0].style.strokePosition, null);
     });
 
     it('中のフォルダの図形も外側に入り、内側の複合パスは別に返さない', () => {

@@ -251,7 +251,7 @@
         *   4章のとおり。`CURRENT_DOCUMENT_VERSION`・`MIGRATIONS`・typedef`DocumentData`のJSDocに、線の位置のデータでの持ち方を書く。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク8: 複合パスのスタイルに線の位置を足す（`CompoundPathRules`）
+*   [x] タスク8: 複合パスのスタイルに線の位置を足す（`CompoundPathRules`）
     *   **監査** : あり（複合パスのスタイルの形の変更・ファイルをまたぐ期待値の直し）
     *   **対象ファイル** :
         *   `./js/core/CompoundPathRules.js` :（更新：複合パスのスタイルに線の位置）
@@ -444,7 +444,8 @@
         *   `CompoundPathRules.test.js`：`style`に`strokePosition`が入る（一番下の図形の値・開いた線は`null`）。`style`を丸ごと比べる期待値を直す。
         *   ほかのテストで複合パスの`style`を丸ごと比べて落ちる期待値に`strokePosition`を足す（`node --test`で落ちたものだけ。観点は変えない）。
 *   **作業内容** :
-    *   （実行時に記入）
+    *   `CompoundPathRules.js`：typedef`CompoundStyle`に`strokePosition`、`listCompoundPaths`の`style`に`strokePosition: base.strokePosition`を足し、先頭の責務定義を「共通プロパティのスタイル（線の色・太さ・線の位置・塗りの色）」にした。
+    *   テスト：`CompoundPathRules.test.js`の`style`を丸ごと比べる期待値1件に`strokePosition: 'center'`を足し、2件を追加（一番下が内側の四角なら`'inside'`／一番下が開いた線なら`null`）。ほかのファイルで落ちたテストは無く、直したのは`CompoundPathRules.test.js`だけ。`node --test`全件合格（4618）、`node tools/check-rules.js`合格。
 
 ### タスク9: 書き出し形式の版6・描画要素の線の位置・線を含む外枠（`SpriteSerializer`）
 *   **指示** :
