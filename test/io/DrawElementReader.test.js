@@ -1,5 +1,6 @@
 /**
  * 責務: DrawElementReader（描画要素1つ→図形データの変換）を、公開APIと`ShapeFactory.fromJSON`を通して検証する。
+ * 線の位置（`'inside'`・`'outside'`だけ図形データへ写り、開いた要素は図形で`null`）も検証する。
  * 入力は文字どおりの要素か`toDrawElement()`の戻り値から作り、戻り値の`id`の有無に依らない。
  */
 import { describe, it } from 'node:test';
@@ -376,5 +377,40 @@ describe('DrawElementReader.toShapeData: 共通', () => {
         DrawElementReader.toShapeData({ kind: 'polyline', points: [P(0, 0), P(1, 1)] });
         assert.throws(() => DrawElementReader.toShapeData({ kind: 'nope' }));
         assert.equal(warn.mock.callCount(), 0);
+    });
+});
+
+describe('DrawElementReader.toShapeData: 線の位置', () => {
+    const polygon = { kind: 'polyline', points: [P(0, 0), P(4, 0), P(4, 4)], closed: true, strokeColor: '#000000', strokeWidth: 2, fillColor: '#ff0000' };
+    const circle = { kind: 'ellipse', x: 1, y: 2, radiusX: 3, radiusY: 4, startAngle: 0, endAngle: 2 * Math.PI, closed: true, strokeColor: '#000000', strokeWidth: 2 };
+
+    it("閉じた要素の'inside'・'outside'は図形データにキーが写り、strokeWidthの直後に並ぶ", () => {
+        for (const position of ['inside', 'outside']) {
+            const data = DrawElementReader.toShapeData({ ...polygon, strokePosition: position });
+            assert.equal(data.strokePosition, position);
+            const keys = Object.keys(data);
+            assert.equal(keys[keys.indexOf('strokeWidth') + 1], 'strokePosition');
+            assert.equal(DrawElementReader.toShapeData({ ...circle, strokePosition: position }).strokePosition, position);
+            assert.equal(build({ ...polygon, strokePosition: position }).strokePosition, position);
+            assert.equal(build({ ...circle, strokePosition: position }).strokePosition, position);
+        }
+    });
+
+    it("'center'・未知の値・キーなしはキーなしで、図形は中央", () => {
+        for (const strokePosition of ['center', 'middle', 5, null, undefined]) {
+            const data = DrawElementReader.toShapeData({ ...polygon, strokePosition });
+            assert.equal(Object.prototype.hasOwnProperty.call(data, 'strokePosition'), false);
+            assert.equal(build({ ...polygon, strokePosition }).strokePosition, 'center');
+        }
+        assert.equal(Object.prototype.hasOwnProperty.call(DrawElementReader.toShapeData(polygon), 'strokePosition'), false);
+    });
+
+    it("開いた要素に'inside'があっても図形はnull", () => {
+        const line = { kind: 'polyline', points: [P(0, 0), P(1, 1)], closed: false, strokePosition: 'inside' };
+        const open = { kind: 'polyline', points: [P(0, 0), P(1, 1), P(2, 0)], closed: false, strokePosition: 'outside' };
+        const arc = { kind: 'ellipse', x: 0, y: 0, radiusX: 5, radiusY: 5, rotation: 0, startAngle: Math.PI, endAngle: 2 * Math.PI, closed: false, strokePosition: 'inside' };
+        assert.equal(build(line).strokePosition, null);
+        assert.equal(build(open).strokePosition, null);
+        assert.equal(build(arc).strokePosition, null);
     });
 });

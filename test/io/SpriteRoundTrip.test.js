@@ -1,6 +1,6 @@
 /**
  * 責務: 図形を書き出したスプライトのJSから`source`を取り除いたもの（`source`の無いJS）から、FileContentReaderが図形を組み立て、
- * 元の図形・書き出したJSの`draw`・組み立てた図形の`draw`・書き出し直した`elements`が同じ見た目になることを、公開APIだけで検証する。
+ * 元の図形・書き出したJSの`draw`・組み立てた図形の`draw`・書き出し直した`elements`が同じ見た目になることを、公開APIだけで検証する（内側・外側の線の位置が要素→図形データ→図形で保たれることを含む）。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,6 +9,7 @@ import { DocumentSerializer } from '../../js/io/DocumentSerializer.js';
 import { SpriteSerializer } from '../../js/io/SpriteSerializer.js';
 import { CodeExporter } from '../../js/io/CodeExporter.js';
 import { DrawElementReader } from '../../js/io/DrawElementReader.js';
+import { ShapeFactory } from '../../js/core/ShapeFactory.js';
 import { ITEM_KIND } from '../../js/core/ItemTreeRules.js';
 import { Line } from '../../js/shapes/Line.js';
 import { Curve } from '../../js/shapes/Curve.js';
@@ -515,5 +516,37 @@ describe('スプライトの往復: 書き出しのテキストと引数', () =>
         assert.equal(JSON.stringify(sourceless), sourcelessBefore);
         assert.equal(JSON.stringify(data), dataBefore);
         assert.equal(JSON.stringify(shapes.map((s) => s.toJSON())), shapesBefore);
+    });
+});
+
+describe('スプライトの往復: 線の位置', () => {
+    /**
+     * 図形の描画要素を図形データへ読み、図形へ組み立てる。
+     * @param {object} shape - 図形
+     * @returns {object} 組み立てた図形
+     */
+    function rebuild(shape) {
+        const [element] = SpriteSerializer.serialize([shape]).elements;
+        return ShapeFactory.fromJSON(DrawElementReader.toShapeData(element));
+    }
+
+    it('内側・外側の閉じた図形が、要素→図形データ→図形で同じ線の位置に戻る', () => {
+        for (const position of ['inside', 'outside']) {
+            const shapes = [
+                new Rect(20, 30, 100, 80, '#0000ff', 4, '#ffcc00', position),
+                new Ellipse(20, 30, 100, 80, 'circle', '#123456', 4, '#00ff00', position),
+                new Path([{ x: 0, y: 0 }, { x: 50, y: 0 }, { x: 50, y: 50 }], true, '#000000', 2, '#ff0000', undefined, undefined, position),
+            ];
+            for (const shape of shapes) {
+                assert.equal(shape.strokePosition, position);
+                assert.equal(rebuild(shape).strokePosition, position);
+            }
+        }
+    });
+
+    it("開いた要素に'strokePosition'があっても図形はnull", () => {
+        const [line] = SpriteSerializer.serialize([new Line(0, 0, 10, 10)]).elements;
+        const data = DrawElementReader.toShapeData({ ...line, strokePosition: 'inside' });
+        assert.equal(ShapeFactory.fromJSON(data).strokePosition, null);
     });
 });

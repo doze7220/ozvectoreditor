@@ -1,6 +1,6 @@
 /**
  * 責務: `compoundPath`の描画要素を、DrawElementReader.toCompoundPathShapeData（輪郭ごとの図形データ）と、
- * DocumentSerializer.deserializeShapeElementsの第3引数・FileContentReaderを通した複合パスのフォルダとして、公開APIだけで検証する。
+ * DocumentSerializer.deserializeShapeElementsの第3引数・FileContentReaderを通した複合パスのフォルダとして、公開APIだけで検証する（要素の線の位置が全輪郭へ写ることを含む）。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -278,5 +278,28 @@ describe('FileContentReader.deserializeFromText の複合パスの往復', () =>
         assert.equal(result.ok, true);
         assert.equal(result.items.length, 1);
         assert.equal(result.items[0].kind, 'shape');
+    });
+});
+
+describe('DrawElementReader.toCompoundPathShapeData: 線の位置', () => {
+    const outlines = () => [
+        squareOutline(0, 100),
+        { kind: 'ellipse', x: 50, y: 50, radiusX: 10, radiusY: 10, startAngle: 0, endAngle: Math.PI * 2, closed: true },
+    ];
+
+    it("要素の'inside'・'outside'が全輪郭の図形データへ写り、図形になって同じ値", () => {
+        for (const position of ['inside', 'outside']) {
+            const result = DrawElementReader.toCompoundPathShapeData(compoundElement(outlines(), { strokePosition: position }));
+            assert.deepEqual(result.map((data) => data.strokePosition), [position, position]);
+            assert.deepEqual(result.map((data) => ShapeFactory.fromJSON(data).strokePosition), [position, position]);
+        }
+    });
+
+    it("'center'・未知の値・キーなしは図形データにキーが無く、図形は中央", () => {
+        for (const strokePosition of ['center', 'middle', undefined]) {
+            const result = DrawElementReader.toCompoundPathShapeData(compoundElement(outlines(), { strokePosition }));
+            assert.equal(result.every((data) => !Object.prototype.hasOwnProperty.call(data, 'strokePosition')), true);
+            assert.equal(result.every((data) => ShapeFactory.fromJSON(data).strokePosition === 'center'), true);
+        }
     });
 });

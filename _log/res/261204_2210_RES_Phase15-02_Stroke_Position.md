@@ -271,7 +271,7 @@
         *   4章のとおり。`SPRITE_FORMAT_VERSION`・typedef`DrawElement`・`SpriteData`・`resolveElementStrokePosition`・`#computeBounds`・`computeShapesBounds`・`computeShapesGeometryBounds`・`buildCompoundPathElement`のJSDocに線の位置の持ち方・外枠の広げ方を書く。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク10: 描画要素からの組み立てで線の位置を読む（`DrawElementReader`）と書き出しの往復のテスト
+*   [x] タスク10: 描画要素からの組み立てで線の位置を読む（`DrawElementReader`）と書き出しの往復のテスト
     *   **監査** : あり（描画要素→図形データの規則の変更・ファイルをまたぐimport）
     *   **対象ファイル** :
         *   `./js/io/DrawElementReader.js` :（更新）
@@ -472,7 +472,8 @@
         *   `DrawElementReader.test.js`・`DrawElementReader.compound.test.js`：`strokePosition`が`'inside'`・`'outside'`の閉じた要素の図形データにキー、`'center'`・未知の値・キーなしはキーなし、`compoundPath`の各輪郭の図形データへ写る。
         *   `SpriteRoundTrip.test.js`：内側・外側の閉じた図形が、要素→図形データ→図形（`ShapeFactory.fromJSON`）で同じ線の位置に戻る（開いた要素に`strokePosition`があっても図形は`null`）。
 *   **作業内容** :
-    *   （実行時に記入）
+    *   `DrawElementReader.js`：`resolveElementStrokePosition`をimportし、`readStyle`が`'inside'`・`'outside'`のときだけ`strokeWidth`の直後に`strokePosition`を足す（`fillable`に関わらず写し、開いた要素は図形のコンストラクタが`null`にする）。`toCompoundPathShapeData`の変換関数へ渡すオブジェクトに`strokePosition: element.strokePosition`を足した。JSDocを直した。
+    *   テスト7件を追加：`DrawElementReader.test.js`に3件（閉じた要素の内側・外側がキーとして写りキー順・中央／未知／キーなしはキーなし・開いた要素は図形で`null`）、`DrawElementReader.compound.test.js`に2件（全輪郭へ写る・中央等はキーなし）、`SpriteRoundTrip.test.js`に2件（内側・外側の四角・円・閉じたパスが要素→図形データ→図形で戻る・開いた要素に値があっても`null`）。3ファイルの先頭の責務の記述に線の位置を足した。`node --test`全件合格（4635。追加7件）、`node tools/check-rules.js`合格。
 
 ### タスク11: 複合パスの描画と書き出したJSの`draw`を線の位置で描き分ける（図形の`draw`とそろえる）
 *   **指示** :

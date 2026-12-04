@@ -2,7 +2,7 @@
  * 責務: スプライトデータの描画要素1つを、図形クラスの`toJSON()`の形（図形データ）へ変換する規則を持つ（描画要素→図形データの知識はここだけ。`compoundPath`は輪郭ごとの図形データの並びへ変換する）。
  * 状態・DOMを持たず、図形データの規則（点の数・座標の有限性等）の検証は`ShapeFactory.fromJSON`に任せる。
  */
-import { resolveStrokeWidth } from './SpriteSerializer.js';
+import { resolveStrokeWidth, resolveElementStrokePosition } from './SpriteSerializer.js';
 
 /**
  * 角度の比較の許容差（ラジアン）。1周・半周・4分の1回転の整数倍の判定に使う。
@@ -82,15 +82,19 @@ function exactCosSin(angle) {
 }
 
 /**
- * スタイル（線の色・太さ・塗りの色）を図形データの項目へ読む（`draw`と同じ読み方）。
+ * スタイル（線の色・太さ・線の位置・塗りの色）を図形データの項目へ読む（`draw`と同じ読み方）。
+ * 線の位置は`resolveElementStrokePosition`で読み、`'inside'`・`'outside'`のときだけ`strokeWidth`の直後に`strokePosition`を足す（中央・未知の値・キーなしは足さない）。
+ * `fillable`に関わらず写し、開いた要素（直線・曲線・弧・開いたパス）は図形のコンストラクタが`null`（中央）にする。
  * @param {Object} element - 描画要素
  * @param {boolean} fillable - 塗れる要素か（塗れなければ`fillColor`は`null`）
- * @returns {{strokeColor: (string|null), strokeWidth: number, fillColor: (string|null)}} スタイル
+ * @returns {{strokeColor: (string|null), strokeWidth: number, strokePosition?: ('inside'|'outside'), fillColor: (string|null)}} スタイル（`strokePosition`は内側・外側のときだけ）
  */
 function readStyle(element, fillable) {
+    const strokePosition = resolveElementStrokePosition(element.strokePosition);
     return {
         strokeColor: typeof element.strokeColor === 'string' ? element.strokeColor : null,
         strokeWidth: resolveStrokeWidth(element.strokeWidth),
+        ...(strokePosition !== 'center' ? { strokePosition } : {}),
         fillColor: fillable && typeof element.fillColor === 'string' ? element.fillColor : null,
     };
 }
@@ -273,8 +277,9 @@ export class DrawElementReader {
 
     /**
      * 描画要素`compoundPath`を、輪郭ごとの図形データ（`ShapeFactory.fromJSON`が受ける形）の配列にして返す。
-     * 輪郭に要素のスタイル（線の色・太さ・塗りの色）を足したものを`toShapeData`と同じ変換関数で図形データにし、
+     * 輪郭に要素のスタイル（線の色・太さ・線の位置・塗りの色）を足したものを`toShapeData`と同じ変換関数で図形データにし、
      * 塗りの色だけを要素の値（文字列ならその値、でなければ`null`。塗れない形でも保つ）で上書きする。
+     * 線の位置は要素の値を全輪郭へ写す（効くのは閉じた輪郭だけ。開いた輪郭は図形のコンストラクタが`null`にする）。
      * 図形データの並びを返すだけで、それをどう組み立てて読むかは呼び出し側が決める（作業データの語彙はここでは扱わない）。
      * 引数を書き換えず、警告を出さない。
      * @param {*} element - 描画要素
@@ -301,6 +306,7 @@ export class DrawElementReader {
                 ...outline,
                 strokeColor: element.strokeColor,
                 strokeWidth: element.strokeWidth,
+                strokePosition: element.strokePosition,
                 fillColor: element.fillColor,
             });
             return { ...data, fillColor };
