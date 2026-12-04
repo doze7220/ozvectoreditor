@@ -183,7 +183,7 @@
 *   （各タスクの実行時に影響が判明した場合は、この欄へ追記する）
 
 ## 3. タスクリスト
-*   [ ] タスク1: 線の位置の共通の関数`shapes/StrokePosition.js`とそのテストを作る
+*   [x] タスク1: 線の位置の共通の関数`shapes/StrokePosition.js`とそのテストを作る
     *   **監査** : あり（新しい規則・描き方の正本）
     *   **対象ファイル** :
         *   `./js/shapes/StrokePosition.js` :（新規）
@@ -355,7 +355,8 @@
         *   `strokePositionEntry`：内側・外側はキーあり、中央・`null`・不正な値は`{}`。
         *   `strokeCurrentPath`：中央の命令（`strokeStyle`→`lineWidth`＝太さ→`stroke`）、内側の命令（`save`→`clip`（引数なし）→`strokeStyle`→`lineWidth`＝太さ×2→`stroke`→`restore`）、外側の命令（`save`→`rect(-1e6, -1e6, 2e6, 2e6)`→`clip('evenodd')`→`beginPath`→（`retrace`が足した命令）→`strokeStyle`→`lineWidth`＝太さ×2→`stroke`→`restore`）、`retrace`は外側のときだけ1回呼ばれる、`null`・不正な値は中央。
 *   **作業内容** :
-    *   （実行時に記入）
+    *   `js/shapes/StrokePosition.js`を新規作成（責務定義3行・先頭の決まりのJSDoc・`STROKE_POSITION`・`isStrokePosition`・`resolveStrokePosition`・`strokePositionEntry`・`strokeCurrentPath`。自己交差の範囲はRES参照なしでJSDocに直接記載）。どこからもまだ使っていない。
+    *   `test/shapes/StrokePosition.test.js`を新規作成（8件。偽のctxで3位置の命令列を確認）。`node --test`全件合格（4546）、`node tools/check-rules.js`合格。
 
 ### タスク2: 検証と四角（`Rect`）に線の位置を持たせる（値・描画・図形データ・描画要素・変形）と、図形種別の追加手順のコメント
 *   **指示** :
