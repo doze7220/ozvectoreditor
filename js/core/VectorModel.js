@@ -22,6 +22,7 @@ import { setCollapsed, expandGroupsContaining } from './GroupCollapseRules.js';
  * @property {boolean} strokeEnabled 線を付けるか
  * @property {string} strokeColor 線の色（strokeEnabledが偽でも保持する）
  * @property {number} strokeWidth 線の太さ
+ * @property {string} strokePosition 線の位置（'inside'|'center'|'outside'。線の位置を選べる図形にだけ当たる）
  * @property {boolean} fillEnabled 塗りを付けるか
  * @property {string} fillColor 塗りの色（fillEnabledが偽でも保持する）
  */
@@ -30,8 +31,8 @@ import { setCollapsed, expandGroupsContaining } from './GroupCollapseRules.js';
  * 図形のスタイルの書き換え1件。
  * @typedef {Object} ShapeStyleChange
  * @property {string} id 対象の図形のid
- * @property {{strokeColor?: (string|null), strokeWidth?: number, fillColor?: (string|null)}} style
- *   代入するスタイル（自身のプロパティとして持つキーだけを代入する）
+ * @property {{strokeColor?: (string|null), strokeWidth?: number, strokePosition?: string, fillColor?: (string|null)}} style
+ *   代入するスタイル（自身のプロパティとして持つキーだけを代入する。`strokePosition`は図形の今の値が文字列のときだけ）
  */
 
 /**
@@ -42,6 +43,7 @@ import { setCollapsed, expandGroupsContaining } from './GroupCollapseRules.js';
  *    `startDraft`が生成直後に直前に使った値で上書きするため、新しく描く図形の太さを決めない。
  * 3. `shapes/ShapeDataValidation.js`の`DEFAULT_STROKE_WIDTH`：読み込みで`strokeWidth`のキーが無いときの値。
  * 4. `io/SpriteSerializer.js`の`DEFAULT_STROKE_WIDTH`：書き出し形式を読む側の既定値（3.と同じ値であるべき）。
+ * `strokePosition`（線の位置）の初期は内側（保存しない。ページを開き直すと内側）。太さの定義ではない。
  * 既定のまま描いた図形のスタイルは、線あり`#000000`・2px・塗りなし（`fillColor: null`）。
  * `edit/StylePanelRules.js`の`RESET_COLORS_STYLE`（`D`キーの値。線あり黒・塗りあり白）とは色の値が重なるが別の定義
  * （塗りの有無が違い、`edit/`は本ファイルをimportしない）。片方を変えてももう片方は変わらない。
@@ -51,6 +53,7 @@ const DEFAULT_NEW_SHAPE_STYLE = Object.freeze({
     strokeEnabled: true,
     strokeColor: '#000000',
     strokeWidth: 2,
+    strokePosition: 'inside',
     fillEnabled: false,
     fillColor: '#ffffff',
 });
@@ -59,13 +62,13 @@ const DEFAULT_NEW_SHAPE_STYLE = Object.freeze({
  * NewShapeStyleのキー（updateNewShapeStyleが受理するキー）。
  * @type {ReadonlyArray<string>}
  */
-const NEW_SHAPE_STYLE_KEYS = Object.freeze(['strokeEnabled', 'strokeColor', 'strokeWidth', 'fillEnabled', 'fillColor']);
+const NEW_SHAPE_STYLE_KEYS = Object.freeze(['strokeEnabled', 'strokeColor', 'strokeWidth', 'strokePosition', 'fillEnabled', 'fillColor']);
 
 /**
- * 図形の共通プロパティのスタイル3つ（図形固有のプロパティではない）。
+ * 図形の共通プロパティのスタイル4つ（線の色・太さ・線の位置・塗りの色。図形固有のプロパティではない）。
  * @type {ReadonlyArray<string>}
  */
-const SHAPE_STYLE_KEYS = Object.freeze(['strokeColor', 'strokeWidth', 'fillColor']);
+const SHAPE_STYLE_KEYS = Object.freeze(['strokeColor', 'strokeWidth', 'strokePosition', 'fillColor']);
 
 /**
  * 図形idの接頭辞。VectorModelが採番するidは `shape-<連番>`（例：'shape-1'）の形式とする。
@@ -101,7 +104,8 @@ const ID_PATTERN = new RegExp(`^(?:${ID_PREFIX}|${GROUP_ID_PREFIX})(\\d+)$`);
  * 描き込む先（`#insertTarget`。場所（`{ kind: 'above'|'inside'|'bottom', id }`）またはnull。新しい図形はその場所へ入る。保存せず、履歴の対象外）の唯一の持ち主でもある。
  * `#items`・選択集合・選んでいるフォルダ・描き込む先への代入は、コンストラクタと非公開メソッド`#applyState`だけが行い、描き込む先の決まり方は`InsertTargetRules`へ委譲する。
  * 図形の差し替えの入口として、既定では新しいidを採番する`replaceShape`・並びを変えない`replaceShapesKeepingIds`（複数・同じidのまま・通知1回）を持つ。
- * 図形のスタイルについては、共通プロパティの`strokeColor`・`strokeWidth`・`fillColor`の3つだけを書く（図形固有のプロパティ名は知らない）。
+ * 図形のスタイルについては、共通プロパティの`strokeColor`・`strokeWidth`・`strokePosition`・`fillColor`の4つだけを書く（図形固有のプロパティ名は知らない）。
+ * `strokePosition`は、図形の今の値が文字列（線の位置を選べる図形）のときだけ書く（開いた線の`null`には書かない）。
  */
 export class VectorModel {
     /**
@@ -701,7 +705,7 @@ export class VectorModel {
     /**
      * 始点を確定し、始点・終点が同一座標の仮図形を作成中データとして生成する。
      * 生成した時点ではidを持たず、#shapesにも登録しない（コミットはcommitDraftで行う）。
-     * 生成直後に、直前に使った値（新しく描く図形のスタイル）を作成中の図形へ当てる。当てる場所をこのクラスにしたのは、
+     * 生成直後に、直前に使った値（新しく描く図形のスタイル。線の色・太さ・線の位置・塗り）を作成中の図形へ当てる（線の位置は四角・円など線の位置を選べる図形だけ。直線・曲線・弧は`null`のまま）。当てる場所をこのクラスにしたのは、
      * `InputTracker`・`ShapeFactory`・図形クラスを変えずに済むため。塗れない形も`fillColor`を持つ（描かれないが保持する）。
      * 作成中の図形を作る・置き換えるのは、このメソッドと`replaceDraft`だけである。
      * 直前に使った値を当てないもの：貼り付け・複製・インポート・開く（ファイル）・取り消し/やり直し・直線・曲線のツールで線を引いた結果の描き足し・つながり・既存の線を閉じること
@@ -727,7 +731,7 @@ export class VectorModel {
 
     /**
      * 新しく描く図形のスタイル（直前に使った値）を部分的に更新する。
-     * `patch`のうちNewShapeStyleの5つのキー（自身のプロパティとして持つもの）だけを上書きし、他のキーは無視する。
+     * `patch`のうちNewShapeStyleの6つのキー（自身のプロパティとして持つもの）だけを上書きし、他のキーは無視する。
      * 値の検証はしない（呼び出し側の責務）。値が1つでも変わった場合のみ、作成中の図形があればそのスタイルも
      * 新しい値にしたうえで、変更を通知する（1回）。選択集合・ホバー・図形一式には触れない。
      * 呼び出し元は`edit/ShapeStyleEditor`だけ（オプションバーでの変更と、`applyStyle`を通る`D`・スポイト）。
@@ -755,11 +759,12 @@ export class VectorModel {
 
     /**
      * 指定した図形のスタイルを書き換える。各idの図形へ、`style`が自身のプロパティとして持つ
-     * `strokeColor`・`strokeWidth`・`fillColor`だけを代入する（他のキーは無視。値の検証はしない）。
-     * 存在しないidは無視する。1件以上の図形に代入した場合のみ変更を通知する（1回）。
+     * `strokeColor`・`strokeWidth`・`strokePosition`・`fillColor`だけを代入する（他のキーは無視。値の検証はしない）。
+     * `strokePosition`は図形の今の値が文字列（線の位置を選べる図形）のときだけ代入する。
+     * 存在しないidは無視する。1件以上の図形が見つかった場合のみ変更を通知する（1回。線の位置を代入しなかった図形も数える）。
      * 選択集合・ホバー・作成中の図形・選択矩形・吸い付きの表示の点・直前に使った値には触れない。
      * @param {Array<ShapeStyleChange>} changes 書き換えの配列
-     * @returns {number} 代入した図形の数
+     * @returns {number} 見つかった図形の数（線の位置を代入しなかった開いた線も数える）
      */
     updateShapeStyles(changes) {
         let count = 0;
@@ -834,7 +839,8 @@ export class VectorModel {
      * (1)作成中の図形が無ければ、何もせず（通知もせず）falseを返す。
      * (2)`shape`のインスタンスが#shapesに含まれていれば、console.warnのうえ何もせずfalseを返す（`replaceShape`と同じ防御）。
      * (3)`shape.id`をnull（作成中の図形はidを持たない）にし、直前に使った値（新しく描く図形のスタイル）を当てる
-     *    （`startDraft`と同じ）。`shape`を作成中の図形として保持する。#shapesには入れない。
+     *    （`startDraft`と同じ。線の位置は閉じたパスなど選べる図形だけに当たり、開いたパスは`null`のまま。
+     *    始点に戻って閉じた線は、新しく描いた図形として直前に使った値の線の位置になる）。`shape`を作成中の図形として保持する。#shapesには入れない。
      * (4)変更を通知して（1回）trueを返す。
      * 選択集合・頂点の選択・ホバー・選択矩形・吸い付きの表示の点・直前に使った値・idの採番には触れない。
      * 図形の種別・頂点を関知しない。受け取ったインスタンスをそのまま保持して書き換えるため、
@@ -1516,8 +1522,8 @@ export class VectorModel {
     }
 
     /**
-     * 直前に使った値から、図形へ代入するスタイル（共通プロパティ3つ）を求める。
-     * @returns {{strokeColor: (string|null), strokeWidth: number, fillColor: (string|null)}} 無効の項目はnull
+     * 直前に使った値から、図形へ代入するスタイル（共通プロパティ4つ）を求める。
+     * @returns {{strokeColor: (string|null), strokeWidth: number, strokePosition: string, fillColor: (string|null)}} 無効の項目はnull
      * @private
      */
     #toShapeStyle() {
@@ -1525,18 +1531,25 @@ export class VectorModel {
         return {
             strokeColor: s.strokeEnabled ? s.strokeColor : null,
             strokeWidth: s.strokeWidth,
+            strokePosition: s.strokePosition,
             fillColor: s.fillEnabled ? s.fillColor : null,
         };
     }
 
     /**
      * 図形へスタイルを代入する。`style`が自身のプロパティとして持つSHAPE_STYLE_KEYSのキーだけを代入する。
+     * `strokePosition`は、図形の今の`strokePosition`が文字列（線の位置を選べる図形。決めるのは`shapes/StrokePosition.js`の
+     * `resolveStrokePosition`）のときだけ代入する。作成途中の直線・曲線・弧・開いたパスに直前に使った値の線の位置を入れないため。
+     * 選べるかを`isFillable()`・種別から決め直さない。
      * @param {Object} shape 代入先の図形
      * @param {Object} style 代入するスタイル
      * @private
      */
     #assignShapeStyle(shape, style) {
         for (const key of SHAPE_STYLE_KEYS) {
+            if (key === 'strokePosition' && typeof shape.strokePosition !== 'string') {
+                continue;
+            }
             if (Object.prototype.hasOwnProperty.call(style, key)) {
                 shape[key] = style[key];
             }

@@ -290,7 +290,7 @@
         *   2章「線の位置の描き方」と4章のとおり。`drawCompoundPath`・`DRAW_SOURCE`のJSDoc（と`DRAW_SOURCE`の中のコメント）に描き方を書き、`StrokePosition.strokeCurrentPath`とそろえることを書く。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク12: 直前に使った値に線の位置（初期は内側）を足し、新しく描く図形へ当てる
+*   [x] タスク12: 直前に使った値に線の位置（初期は内側）を足し、新しく描く図形へ当てる
     *   **監査** : あり（モデルの状態とスタイルを当てる規則の変更）
     *   **対象ファイル** :
         *   `./js/core/VectorModel.js` :（更新）
@@ -502,7 +502,10 @@
     *   テスト（`VectorModel.style.test.js`・`VectorModel.replaceDraft.test.js`に足す）：既定の直前に使った値に`strokePosition: 'inside'`／`updateNewShapeStyle({ strokePosition })`で変わり、作成途中の四角へも当たる／`startDraft('rect')`・`('circle')`の作成途中の図形が内側、`('line')`・`('arc')`・`('curve')`は`null`／`replaceDraft`に閉じたパスを渡すと内側、開いたパスは`null`／`updateShapeStyles`で四角へ`strokePosition`が入り、直線は`null`のまま。
     *   直前に使った値の全体（`getNewShapeStyle()`の期待値の文字通りのオブジェクト）・`startDraft`で描いた四角・円の図形データを丸ごと比べる期待値に`strokePosition`を足す（`node --test`で落ちたものだけ。観点は変えない）。
 *   **作業内容** :
-    *   （実行時に記入）
+    *   `VectorModel.js`：`NewShapeStyle`に`strokePosition`、`DEFAULT_NEW_SHAPE_STYLE`に`strokePosition: 'inside'`（JSDocに初期は内側・保存しない）、`NEW_SHAPE_STYLE_KEYS`・`SHAPE_STYLE_KEYS`に`'strokePosition'`、`#toShapeStyle`の戻り値に`strokePosition`を足した。`#assignShapeStyle`は`strokePosition`のキーを、図形の今の`strokePosition`が文字列のときだけ代入する（開いた線の`null`には入れない。理由と「`isFillable()`・種別から決め直さない」をJSDocに書いた）。`ShapeStyleChange`の型・`startDraft`・`replaceDraft`・`updateNewShapeStyle`（6つのキー）・`updateShapeStyles`（戻り値は見つかった図形の数のまま。開いた線も数えるとJSDocに書いた）・クラスのJSDoc（共通プロパティ4つ）を直した。
+    *   テスト4件を追加：`VectorModel.style.test.js`に3件（`updateNewShapeStyle`で線の位置が変わり作成途中の四角へ当たる／`startDraft`の四角・円は内側・直線・弧・曲線は`null`・直前に使った値を変えた後の値・確定後／`updateShapeStyles`で四角へ入り直線は`null`のまま）、`VectorModel.replaceDraft.test.js`に1件（閉じたパスは内側・開いたパスは`null`・値を変えた後の閉じたパスはその値）。既定の直前に使った値の期待値に`strokePosition: 'inside'`を足した。直したファイル：`test/core/VectorModel.style.test.js`・`test/edit/ShapeStyleEditor.test.js`（`getNewShapeStyle()`の期待値10行）。2つのテストの先頭の責務の記述に線の位置を足した（`VectorModel.replaceDraft.test.js`は直前に使った値の当て込みに線の位置を含める形）。`node --test`全件合格（4656。追加4件）、`node tools/check-rules.js`合格。
+    *   diff監査の指摘（軽微）を直した：`VectorModel.js`の`DEFAULT_NEW_SHAPE_STYLE`のJSDocで、番号付きの太さ2pxの定義の一覧に混ざっていた`strokePosition`の行（番号「4.」の重複）を、番号なしの文にして一覧の外に出した。
+    *   REQ要件3の確認（直線・曲線のツールで始点に戻って閉じたパスが、新しく描いた図形として直前に使った値の線の位置になること）：`EndpointSnapper`は閉じるとき`replaceDraft`と`commitDraft`を呼び（`EndpointSnapper.js`のJSDocと実装）、`PathJoinRules.buildDrawnDraft`は線の位置を渡さない（既定`'center'`）。`replaceDraft`が`#assignShapeStyle(shape, #toShapeStyle())`で、閉じたパス（`strokePosition`が文字列）には直前に使った値（初期は内側）を当てるので、そのとおりになる。`VectorModel.replaceDraft.test.js`の追加テスト（閉じたパス→内側、値を`'outside'`に変えた後の閉じたパス→外側、開いたパスは`null`のまま）で確かめた。`PathJoinRules.buildDrawnDraft`のJSDocの記述は変えていない（実装と合っている）。
 
 ### タスク13: スタイルの反映・スポイト・オプションバーの表示内容に線の位置を足す
 *   **指示** :

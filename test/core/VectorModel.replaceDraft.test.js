@@ -1,5 +1,5 @@
 /**
- * 責務: VectorModel.replaceDraft（作成途中の図形の置き換え・idのnull化・直前に使った値の当て込み・通知1回・触れない状態）の振る舞いを検証する。
+ * 責務: VectorModel.replaceDraft（作成途中の図形の置き換え・idのnull化・直前に使った値（線の位置を含む）の当て込み・通知1回・触れない状態）の振る舞いを検証する。
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -156,4 +156,20 @@ test('置き換えた後のupdateDraftが、置き換えた図形のupdateDraftE
     model.updateDraft(50, 60);
     assert.deepEqual(path.points[path.points.length - 1], { x: 50, y: 60 });
     assert.deepEqual(path.points[0], { x: 0, y: 0 });
+});
+
+test('replaceDraft: 閉じたパスには直前に使った値の線の位置（初期は内側）が当たり、開いたパスは null のまま', () => {
+    const { model } = setupWithDraft();
+    const closed = new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }], true, '#123456', 9);
+    assert.equal(closed.strokePosition, 'center');
+    model.replaceDraft(closed);
+    assert.equal(closed.strokePosition, 'inside');
+    const open = makePath();
+    model.replaceDraft(open);
+    assert.equal(open.strokePosition, null);
+    model.updateNewShapeStyle({ strokePosition: 'outside' });
+    assert.equal(open.strokePosition, null);
+    const closed2 = new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }], true);
+    model.replaceDraft(closed2);
+    assert.equal(closed2.strokePosition, 'outside');
 });

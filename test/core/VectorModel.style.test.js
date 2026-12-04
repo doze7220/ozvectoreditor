@@ -1,5 +1,5 @@
 /**
- * 責務: VectorModel の新しく描く図形のスタイル（直前に使った値）・startDraftでの適用・updateShapeStylesの振る舞いを検証する。
+ * 責務: VectorModel の新しく描く図形のスタイル（直前に使った値。線の位置を含み、初期は内側）・startDraftでの適用・updateShapeStylesの振る舞いを検証する。
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -53,6 +53,7 @@ test('直前に使った値は既定値で始まり、コピーを返す', () =>
         strokeEnabled: true,
         strokeColor: '#000000',
         strokeWidth: 2,
+        strokePosition: 'inside',
         fillEnabled: false,
         fillColor: '#ffffff',
     });
@@ -196,4 +197,50 @@ test('updateShapeStyles: 選択集合・ホバー・直前に使った値・作�
     assert.equal(model.getDraftShape(), draft);
     assert.equal(draft.strokeColor, '#000000');
     assert.equal(draft.strokeWidth, 2);
+});
+
+test('updateNewShapeStyle: 線の位置が変わり、作成途中の四角へも当たる。変わらなければ通知しない', () => {
+    const { model, notifyCount } = createModel();
+    model.startDraft(0, 0, 'rect');
+    const base = notifyCount();
+    assert.equal(model.updateNewShapeStyle({ strokePosition: 'outside' }), true);
+    assert.equal(notifyCount() - base, 1);
+    assert.equal(model.getNewShapeStyle().strokePosition, 'outside');
+    assert.equal(model.getDraftShape().strokePosition, 'outside');
+    assert.equal(model.updateNewShapeStyle({ strokePosition: 'outside' }), false);
+    assert.equal(notifyCount() - base, 1);
+});
+
+test('startDraft: 四角・円の作成途中の図形は直前に使った値の線の位置（初期は内側）、直線・弧・曲線は null', () => {
+    const { model } = createModel();
+    for (const type of ['rect', 'circle']) {
+        model.startDraft(0, 0, type);
+        assert.equal(model.getDraftShape().strokePosition, 'inside', type);
+        model.cancelDraft();
+    }
+    for (const type of ['line', 'arc', 'curve']) {
+        model.startDraft(0, 0, type);
+        assert.equal(model.getDraftShape().strokePosition, null, type);
+        model.cancelDraft();
+    }
+    model.updateNewShapeStyle({ strokePosition: 'center' });
+    model.startDraft(0, 0, 'circle');
+    assert.equal(model.getDraftShape().strokePosition, 'center');
+    model.updateNewShapeStyle({ strokePosition: 'outside' });
+    assert.equal(model.getDraftShape().strokePosition, 'outside');
+    model.updateDraft(20, 20);
+    model.commitDraft();
+    assert.equal(model.getShapes()[0].strokePosition, 'outside');
+});
+
+test('updateShapeStyles: 線の位置は四角へ入り、直線は null のまま（どちらも数える）', () => {
+    const { model } = createModel();
+    const rect = drawAndCommit(model, 'rect');
+    const line = drawAndCommit(model, 'line');
+    assert.equal(model.updateShapeStyles([
+        { id: rect.id, style: { strokePosition: 'outside' } },
+        { id: line.id, style: { strokePosition: 'outside' } },
+    ]), 2);
+    assert.equal(model.getShapes().find((s) => s.id === rect.id).strokePosition, 'outside');
+    assert.equal(model.getShapes().find((s) => s.id === line.id).strokePosition, null);
 });

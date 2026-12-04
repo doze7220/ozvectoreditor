@@ -104,7 +104,7 @@ test('setStrokeEnabled(false): 選択中の全図形の線がnullになり、1�
     assert.equal(after[0].strokeColor, null);
     assert.equal(after[1].strokeColor, null);
     assert.equal(after[2].strokeColor, '#112233');
-    assert.deepEqual(model.getNewShapeStyle(), { strokeEnabled: false, strokeColor: '#000000', strokeWidth: 2, fillEnabled: false, fillColor: '#ffffff' });
+    assert.deepEqual(model.getNewShapeStyle(), { strokeEnabled: false, strokeColor: '#000000', strokeWidth: 2, strokePosition: 'inside', fillEnabled: false, fillColor: '#ffffff' });
     history.undo();
     assert.deepEqual(dump(model), before);
     history.redo();
@@ -152,7 +152,7 @@ test('setStrokeWidth: 線なしの図形を含む全図形へ反映し、直前�
     assert.equal(editor.setStrokeWidth('5'), true);
     assert.deepEqual(model.getShapes().map((s) => s.strokeWidth), [5, 5]);
     assert.equal(model.getShapes()[0].strokeColor, null);
-    assert.deepEqual(model.getNewShapeStyle(), { strokeEnabled: true, strokeColor: '#000000', strokeWidth: 5, fillEnabled: false, fillColor: '#ffffff' });
+    assert.deepEqual(model.getNewShapeStyle(), { strokeEnabled: true, strokeColor: '#000000', strokeWidth: 5, strokePosition: 'inside', fillEnabled: false, fillColor: '#ffffff' });
     history.undo();
     assert.deepEqual(model.getShapes().map((s) => s.strokeWidth), [3, 7]);
     assert.equal(history.canUndo(), false);
@@ -180,7 +180,7 @@ test('commitColor(stroke): 線なしの図形にも線が付き、色と有無�
     const { model, history, editor } = setup([makeRect('a', null)], ['a']);
     assert.equal(commitColor(editor, 'stroke', '#00ff00'), true);
     assert.equal(model.getShapes()[0].strokeColor, '#00ff00');
-    assert.deepEqual(model.getNewShapeStyle(), { strokeEnabled: true, strokeColor: '#00ff00', strokeWidth: 2, fillEnabled: false, fillColor: '#ffffff' });
+    assert.deepEqual(model.getNewShapeStyle(), { strokeEnabled: true, strokeColor: '#00ff00', strokeWidth: 2, strokePosition: 'inside', fillEnabled: false, fillColor: '#ffffff' });
     assert.equal(countUndo(history), 1);
     assert.equal(model.getShapes()[0].strokeColor, null);
 });
@@ -190,7 +190,7 @@ test('commitColor(fill): 塗れる形だけに塗りが付く。塗れる形が�
     assert.equal(commitColor(both.editor, 'fill', '#ff0000'), true);
     assert.equal(both.model.getShapes()[0].fillColor, '#ff0000');
     assert.equal(both.model.getShapes()[1].fillColor, '#abcdef');
-    assert.deepEqual(both.model.getNewShapeStyle(), { strokeEnabled: true, strokeColor: '#000000', strokeWidth: 2, fillEnabled: true, fillColor: '#ff0000' });
+    assert.deepEqual(both.model.getNewShapeStyle(), { strokeEnabled: true, strokeColor: '#000000', strokeWidth: 2, strokePosition: 'inside', fillEnabled: true, fillColor: '#ff0000' });
     const lineOnly = setup([makeLine('b')], ['b']);
     assert.equal(commitColor(lineOnly.editor, 'fill', '#ff0000'), false);
     assert.equal(lineOnly.history.canUndo(), false);
@@ -265,7 +265,7 @@ test('選択なし：直前に使った値だけが変わり、図形・履歴�
     assert.equal(editor.previewColorEdit('#654321'), true);
     assert.deepEqual(dump(model), before);
     assert.equal(history.canUndo(), false);
-    assert.deepEqual(model.getNewShapeStyle(), { strokeEnabled: true, strokeColor: '#654321', strokeWidth: 6, fillEnabled: true, fillColor: '#123456' });
+    assert.deepEqual(model.getNewShapeStyle(), { strokeEnabled: true, strokeColor: '#654321', strokeWidth: 6, strokePosition: 'inside', fillEnabled: true, fillColor: '#123456' });
 });
 
 test('直前に使った値：選択中にパネルで変えたとき、変えた項目だけが入る', () => {
@@ -280,9 +280,9 @@ test('直前に使った値：選択中にパネルで変えたとき、変え�
     editor.setStrokeWidth('9');
     assert.deepEqual(model.getNewShapeStyle(), { ...initial, strokeEnabled: false, fillEnabled: true, strokeWidth: 9 });
     commitColor(editor, 'stroke', '#0000ff');
-    assert.deepEqual(model.getNewShapeStyle(), { strokeEnabled: true, strokeColor: '#0000ff', strokeWidth: 9, fillEnabled: true, fillColor: '#ffffff' });
+    assert.deepEqual(model.getNewShapeStyle(), { strokeEnabled: true, strokeColor: '#0000ff', strokeWidth: 9, strokePosition: 'inside', fillEnabled: true, fillColor: '#ffffff' });
     commitColor(editor, 'fill', '#ff00ff');
-    assert.deepEqual(model.getNewShapeStyle(), { strokeEnabled: true, strokeColor: '#0000ff', strokeWidth: 9, fillEnabled: true, fillColor: '#ff00ff' });
+    assert.deepEqual(model.getNewShapeStyle(), { strokeEnabled: true, strokeColor: '#0000ff', strokeWidth: 9, strokePosition: 'inside', fillEnabled: true, fillColor: '#ff00ff' });
 });
 
 test('直前に使った値：選ぶだけ・getPanelView()だけでは変わらない', () => {
@@ -427,7 +427,7 @@ test('applyStyle: 線・塗り・太さの3項目を選択中の図形へ1件で
     assert.deepEqual([after[0].strokeColor, after[0].fillColor, after[0].strokeWidth], ['#ff0000', '#00ff00', 9]);
     assert.deepEqual([after[1].strokeColor, after[1].fillColor, after[1].strokeWidth], ['#ff0000', '#abcdef', 9]);
     assert.deepEqual(after[2], before[2]);
-    assert.deepEqual(model.getNewShapeStyle(), { strokeEnabled: true, strokeColor: '#ff0000', strokeWidth: 9, fillEnabled: true, fillColor: '#00ff00' });
+    assert.deepEqual(model.getNewShapeStyle(), { strokeEnabled: true, strokeColor: '#ff0000', strokeWidth: 9, strokePosition: 'inside', fillEnabled: true, fillColor: '#00ff00' });
     history.undo();
     assert.deepEqual(dump(model), before);
     history.redo();
@@ -439,7 +439,7 @@ test('applyStyle: 1項目だけ当てると、ほかの項目は図形も直前�
     const { model, editor } = setup([makeRect('a', '#112233', 3, '#445566')], ['a']);
     assert.equal(editor.applyStyle({ strokeWidth: 6 }), true);
     assert.deepEqual([model.getShapes()[0].strokeColor, model.getShapes()[0].fillColor, model.getShapes()[0].strokeWidth], ['#112233', '#445566', 6]);
-    assert.deepEqual(model.getNewShapeStyle(), { strokeEnabled: true, strokeColor: '#000000', strokeWidth: 6, fillEnabled: false, fillColor: '#ffffff' });
+    assert.deepEqual(model.getNewShapeStyle(), { strokeEnabled: true, strokeColor: '#000000', strokeWidth: 6, strokePosition: 'inside', fillEnabled: false, fillColor: '#ffffff' });
     assert.equal(editor.applyStyle({ fillColor: '#abcdef' }), true);
     assert.equal(model.getShapes()[0].fillColor, '#abcdef');
     assert.equal(model.getShapes()[0].strokeColor, '#112233');
@@ -452,7 +452,7 @@ test('applyStyle: nullは線なし・塗りなし。直前に使った値は有�
     assert.equal(editor.applyStyle({ strokeColor: null, fillColor: null }), true);
     assert.equal(model.getShapes()[0].strokeColor, null);
     assert.equal(model.getShapes()[0].fillColor, null);
-    assert.deepEqual(model.getNewShapeStyle(), { strokeEnabled: false, strokeColor: '#000000', strokeWidth: 2, fillEnabled: false, fillColor: '#ffffff' });
+    assert.deepEqual(model.getNewShapeStyle(), { strokeEnabled: false, strokeColor: '#000000', strokeWidth: 2, strokePosition: 'inside', fillEnabled: false, fillColor: '#ffffff' });
 });
 
 test('applyStyle: 塗れない形だけの選択に塗りを当てても図形・履歴は変わらず、直前に使った値の塗りは更新される', () => {
@@ -471,7 +471,7 @@ test('applyStyle: 選択なしでは直前に使った値だけが変わり、�
     assert.equal(editor.applyStyle({ strokeColor: '#ff0000', strokeWidth: 4 }), true);
     assert.deepEqual(dump(model), before);
     assert.equal(history.canUndo(), false);
-    assert.deepEqual(model.getNewShapeStyle(), { strokeEnabled: true, strokeColor: '#ff0000', strokeWidth: 4, fillEnabled: false, fillColor: '#ffffff' });
+    assert.deepEqual(model.getNewShapeStyle(), { strokeEnabled: true, strokeColor: '#ff0000', strokeWidth: 4, strokePosition: 'inside', fillEnabled: false, fillColor: '#ffffff' });
 });
 
 test('applyStyle: 前後が同じ値なら履歴に記録されない', () => {
@@ -513,7 +513,7 @@ test('resetColors: 選択中の線が黒・塗れる形の塗りが白になり�
     const after = dump(model);
     assert.deepEqual([after[0].strokeColor, after[0].fillColor, after[0].strokeWidth], ['#000000', '#ffffff', 7]);
     assert.deepEqual([after[1].strokeColor, after[1].fillColor, after[1].strokeWidth], ['#000000', '#abcdef', 5]);
-    assert.deepEqual(model.getNewShapeStyle(), { strokeEnabled: true, strokeColor: '#000000', strokeWidth: 2, fillEnabled: true, fillColor: '#ffffff' });
+    assert.deepEqual(model.getNewShapeStyle(), { strokeEnabled: true, strokeColor: '#000000', strokeWidth: 2, strokePosition: 'inside', fillEnabled: true, fillColor: '#ffffff' });
     history.undo();
     assert.deepEqual(dump(model), before);
     assert.equal(history.canUndo(), false);
@@ -535,7 +535,7 @@ test('resetColors: 選択なしでは直前に使った値だけが変わり、�
     assert.equal(editor.resetColors(), true);
     assert.deepEqual(dump(model), before);
     assert.equal(history.canUndo(), false);
-    assert.deepEqual(model.getNewShapeStyle(), { strokeEnabled: true, strokeColor: '#000000', strokeWidth: 6, fillEnabled: true, fillColor: '#ffffff' });
+    assert.deepEqual(model.getNewShapeStyle(), { strokeEnabled: true, strokeColor: '#000000', strokeWidth: 6, strokePosition: 'inside', fillEnabled: true, fillColor: '#ffffff' });
 });
 
 // ---- カラーピッカーの開いた記録（beginColorEdit / previewColorEdit / commitColorEdit / cancelColorEdit） ----
