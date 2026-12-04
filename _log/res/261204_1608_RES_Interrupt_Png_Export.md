@@ -222,7 +222,7 @@
         *   `PngExportDialog`：2章「要件2」の「UI部品」のとおり作る（コンストラクタ・`open`・`close`・`isOpen`・`readValues`・`setSubmitEnabled`、購読、capture の `keydown`）。import なし。数値の範囲・初期値を持たない（`open` の引数で受ける）。
         *   先頭の責務定義（例：「責務：出力（PNG）の小窓（#png-export-dialog）の開閉・幅と高さの欄・範囲の表示・［出力］の押せる/押せないの表示と、入力・出力・キャンセルのコールバックへの通知、開いている間のキーを後ろ（documentのbubbleの購読）へ渡さないことを担う自己完結UI部品。検証・保存・出力の処理は持たない」）。クラスの JSDoc に、キーの扱いの判定順（開いていない→何もしない／`Alt`→何もしない／ほか→`stopPropagation`、`Escape`→キャンセル、`Enter`→［キャンセル］にフォーカスが無ければ出力）と理由（capture の `document` は bubble の購読より先に走ること、`KeyboardShortcuts`・`InputTracker`・`AltKeyGuard` の名前）、`showModal()` で後ろが inert になること、`cancel` イベントの扱いを書く。
         *   この時点ではまだどこからも生成しない（タスク8・9で配線する）。
-*   [ ] タスク8: 小窓の配線 `wiring/PngExportWiring.js` を作る
+*   [x] タスク8: 小窓の配線 `wiring/PngExportWiring.js` を作る
     *   **監査** : あり（新しい配線：規則・記憶・出力の受け渡し）
     *   **対象ファイル** :
         *   `./js/wiring/PngExportWiring.js` :（新規）
@@ -306,7 +306,8 @@
 
 ### タスク8: 小窓の配線 `wiring/PngExportWiring.js` を作る
 *   **作業内容** :
-    *   (未記入)
+    *   `js/wiring/PngExportWiring.js` を新規作成。`class PngExportWiring`（`constructor({ dialogElement, sizeStorage, exportPng })`・`open()`・private `#syncSubmit()`・`#handleSubmit()`）。import は `../core/PngExportRules.js`（`PNG_SIZE_MIN`・`PNG_SIZE_MAX`・`resolvePngSizeInput`）と `../palette/PngExportDialog.js` のみ。`sizeStorage` の型は `{load, save}` の形で書き `io/` の型参照は使わない。`onCancel` は `dialog.close()` だけ。覚えるのは出力を始めたとき（成否によらない）・キャンセルでは保存しないことを JSDoc に記載。どこからも生成していない。
+    *   `node --test`（4498件 fail 0）・`node tools/check-rules.js`（違反0件）合格。
 
 ### タスク9: `main.js` で出力（PNG）の部品を生成・注入する
 *   **作業内容** :
