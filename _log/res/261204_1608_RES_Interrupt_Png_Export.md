@@ -327,6 +327,12 @@
     *   `PROJECT_ARCHITECTURE.md`：1章 層の地図の `io/` の行に「書き出したスプライトJSのPNG用の<canvas>への描き出し」「IndexedDB・localStorage」を反映。3章「テストを置かないもの」の列挙に `js/io/SpriteRasterizer.js` を追記。import の表・2章は変更なし。
     *   `node tools/check-rules.js` 終了コード0を確認。
 
+### 通しの監査の指摘の修正
+*   **作業内容** :
+    *   `PROJECT_ARCHITECTURE.md`：3章「テストを置かないもの」の `js/io/SpriteRasterizer.js` に付けた括弧書き（Blob URL の動的 import と `<canvas>` に依存する）を削除（ソースに書いてある内容の重複のため）。
+    *   `js/main.js`：「7.6.」の `canvasPalette` 生成直前のコメントに出力（PNG）もメニューから呼ぶことを追記（コメントのみ）。
+    *   `node --test`・`node tools/check-rules.js` 合格。
+
 ## 5. 懸念事項・要確認ポイント
 1. **覚えるタイミング**：幅・高さは［出力］/`Enter` で出力を始めたとき（小窓を閉じた直後）に覚え、PNGの描画・ダウンロードが失敗しても覚えた値は残す（REQ「出力したときに、その幅・高さを覚える」の読み。失敗しても入れた値をもう一度使えるため）。成功したときだけにしたい場合は `PngExportWiring.onSubmit` で `exportPng` の結果（`true`）を待ってから `save` する形に変える。
 2. **`localStorage` が使えないブラウザ**：`PngSizeStorage` は状態を持たないため、`localStorage` が例外を投げる環境では、開くたびに512×512に戻る（同じページの中でも前回の値を覚えない）。REQ の「初期値で動く」の範囲と判断した。

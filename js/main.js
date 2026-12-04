@@ -588,7 +588,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // キャンバスパレットの操作は通知をCanvasLibrary／CanvasFileOperationsへ渡すのみ（受理判定は各クラスが行う）。
-    // 行のボタンのロックは規則isCanvasManageLocked（メニューの新規・開くと同じ関数）を注入する。新規作成・出力（JS）はメニューから呼ぶ
+    // 行のボタンのロックは規則isCanvasManageLocked（メニューの新規・開くと同じ関数）を注入する。新規作成・出力（JS）・出力（PNG）はメニューから呼ぶ
     const canvasPalette = new CanvasPalette(document.getElementById('canvas-list-panel'), {
         onOpen: (id) => canvasLibrary.openCanvas(id),
         onRename: (id, name) => canvasLibrary.renameCanvas(id, name),
