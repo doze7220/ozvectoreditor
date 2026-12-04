@@ -40,6 +40,7 @@ import { CanvasPalette } from './palette/CanvasPalette.js';
 import { ShapeStyleEditor } from './edit/ShapeStyleEditor.js';
 import { StyleEyedropper } from './edit/StyleEyedropper.js';
 import { OptionBarStyleGroup } from './palette/OptionBarStyleGroup.js';
+import { StrokeSettingsPanel } from './palette/StrokeSettingsPanel.js';
 import { ColorPickerWiring } from './wiring/ColorPickerWiring.js';
 import { ShapeOrderEditor } from './edit/ShapeOrderEditor.js';
 import { GroupEditor } from './edit/GroupEditor.js';
@@ -701,14 +702,25 @@ document.addEventListener('DOMContentLoaded', () => {
         onColorOpen: (target, anchorElement) => openStyleColorPicker(target, anchorElement)
     });
 
+    // 「線の設定」の小パネル（スタイルのまとまりの中。開閉・選択の欄の表示はStrokeSettingsPanel（palette/）が持つ）。
+    // 選択の欄の押下は欄の名前ごとにshapeStyleEditorの変更メソッドへつなぐ（欄を足すときはここへ1行足す。手順はindex.htmlの小パネルの欄の直前のコメント）。
+    const strokeSettingsPanel = new StrokeSettingsPanel(document.getElementById('toolbar'), {
+        onOptionSelect: {
+            position: (value) => shapeStyleEditor.setStrokePosition(value)
+        }
+    });
+
     /**
      * オプションバーのスタイルのまとまりの表示を、`shapeStyleEditor.getPanelView()`（選択中の図形、
      * 選択がなければ直前に使った値）に同期する（`optionBarStyleGroup.render`）。
+     * 線の設定の小パネルの選択の欄も同じ`view`の`strokeOptions`で描く（`strokeSettingsPanel.render`。`getPanelView()`は1回だけ呼ぶ）。
      * model.onChangeのコールバックとして登録し、起動時にも明示的に1回呼び出す。
-     * DOMの更新はOptionBarStyleGroupが担い、ここは橋渡しのみ。
+     * DOMの更新はOptionBarStyleGroup・StrokeSettingsPanelが担い、ここは橋渡しのみ。
      */
     function syncOptionBarStyleGroup() {
-        optionBarStyleGroup.render(shapeStyleEditor.getPanelView());
+        const view = shapeStyleEditor.getPanelView();
+        optionBarStyleGroup.render(view);
+        strokeSettingsPanel.render(view.strokeOptions);
     }
 
     model.onChange(syncOptionBarStyleGroup);
@@ -1025,6 +1037,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * オプションバーの各まとまりの出す・隠すを今のツールに同期する。判定はOptionBarGroupRulesの
      * resolveOptionBarGroupVisibilityだけが持ち、ここは照会の結果を各まとまりのsetVisibleへ渡すだけ。
      * 呼ぶのはsyncToolPaletteだけ（今のツールを求める所を1か所にするため）。まとまりを足すときはここへ1行足す。
+     * 線の設定の小パネル（strokeSettingsPanel）はまとまりではなく、スタイルのまとまりが隠れるときに閉じるだけ（setVisible）。
      * 起動の途中（7.17.1.より前）でsyncToolPalette（applyMode・applyShapeTypeを含む）を呼ばないこと
      * （上の7つのまとまりのconstが未生成のまま参照されてエラーになる）。
      * @param {string|null} activeTool - 今のツール（resolveActiveToolの戻り値）
@@ -1033,6 +1046,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function syncOptionBarGroupVisibility(activeTool) {
         const visibility = resolveOptionBarGroupVisibility(activeTool);
         optionBarStyleGroup.setVisible(visibility.style);
+        strokeSettingsPanel.setVisible(visibility.style);
         optionBarPositionGroup.setVisible(visibility.position);
         optionBarSizeGroup.setVisible(visibility.size);
         optionBarTransformGroup.setVisible(visibility.transform);

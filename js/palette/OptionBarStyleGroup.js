@@ -23,6 +23,7 @@
  * @property {OptionBarColorView} stroke 線の表示内容
  * @property {number|null} strokeWidth 線の太さ（`null`は混在）
  * @property {OptionBarColorView} fill 塗りの表示内容
+ * @property {Object} strokeOptions 線の設定の小パネルの選択の欄ごとの表示（本部品は読まない。小パネルの部品`palette/StrokeSettingsPanel.js`が読む）
  */
 
 /**

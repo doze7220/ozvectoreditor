@@ -59,11 +59,11 @@
         :root {
             color-scheme: dark;
             accent-color: var(--color-accent);
-            --color-frame-background: #474747;       /* 上端の2行・左のツールバー・右のパネルの列の中身・ステータスバー・定規・定規の角・?devのウィンドウの地 */
-            --color-divider: #252525;                /* 領域の境目（上端の2行の下・ステータスバーの上・左のツールバーの右・右のパネルの列の左・パネルどうしの境目・?devのウィンドウの枠）・bodyの地 */
+            --color-frame-background: #474747;       /* 上端の2行・左のツールバー・右のパネルの列の中身・ステータスバー・定規・定規の角・?devのウィンドウ・線の設定の小パネルの地 */
+            --color-divider: #252525;                /* 領域の境目（上端の2行の下・ステータスバーの上・左のツールバーの右・右のパネルの列の左・パネルどうしの境目・?devのウィンドウの枠・線の設定の小パネルの枠）・bodyの地 */
             --color-text: #d5d5d5;                   /* 文字 */
             --color-text-muted: #999999;             /* うすい文字（単位・▾▸・閉じる×）・受け継いだ値の点線・そろっていないボタンの破線の枠・基準点のボタンの枠 */
-            --color-hover-background: #5d5d5d;       /* ボタンにカーソルを当てたとき・押し込みのボタン・基準点のボタンにカーソルを当てたとき・メニューの名前のカーソル・開いている名前の地 */
+            --color-hover-background: #5d5d5d;       /* ボタンにカーソルを当てたとき・押し込みのボタン・基準点のボタンにカーソルを当てたとき・メニューの名前のカーソル・開いている名前の地・開いている「線の設定」のボタンの地 */
             --color-accent: #3482f6;                 /* 押し込みの印・入力欄のフォーカスの枠・一覧の描き込む先・ドラッグの印・基準点の押し込み・チェックボックス */
             --color-input-background: #363636;       /* 入力欄・選ぶ欄・基準点のボタンの地 */
             --color-input-border: #4f4f4f;           /* 入力欄・選ぶ欄の枠 */
@@ -75,7 +75,7 @@
             --color-drop-inside-background: rgba(52, 130, 246, 0.35); /* フォルダの中へ入れるときの行の地（強調の青の半透明） */
             --color-notice-text: #ff8080;            /* キャンバスの一覧のパネルの知らせの文字 */
             --color-loading-cover-background: rgba(0, 0, 0, 0.4); /* 読み込み中の覆いの地 */
-            --color-shadow: rgba(0, 0, 0, 0.5);      /* メニューのプルダウン・?devのウィンドウの影 */
+            --color-shadow: rgba(0, 0, 0, 0.5);      /* メニューのプルダウン・?devのウィンドウ・線の設定の小パネルの影 */
             --color-modal-backdrop: var(--color-loading-cover-background); /* 出力（PNG）の小窓の後ろの覆いの地 */
             --color-sprite-icon-backing: var(--color-text-muted); /* 「選択」「頂点の選択」のボタンの中の<canvas>の地 */
             --color-red: #e00000;                    /* 下の2つの名前が指す赤 */
@@ -677,6 +677,48 @@
         .toolbar.is-menu-open {
             z-index: 1000000;
         }
+        /* 線の設定の小パネル（オプションバーのスタイルのまとまりの「線の設定」のボタンの下に開く。palette/StrokeSettingsPanelが開閉する。選択の欄の足し方はHTMLの小パネルの欄の直前のコメント）。
+           重なり：覆い（3）はメニューバー（2）より手前（開いている間にメニューの名前を押しても覆いで閉じるだけにする）、小パネル（4）は覆いより手前。
+           上端の2行は.toolbar-rowのoverflow: hiddenで切れるので小パネルはfixed（leftは書かない＝ボタンの左端に静的に出る）。
+           開いている間は.toolbar.is-stroke-settings-openで上端の2行の重なりを上げ、小パネル・覆いを定規・左のツールバー・右のパネルの列・ステータスバー（8）・?devの確認用ウィンドウ（10以上）より手前に出す（.is-menu-openと同じ理由） */
+        .stroke-settings {
+            flex: none;
+        }
+        .stroke-settings-panel {
+            position: fixed;
+            top: var(--toolbar-height);
+            z-index: 4;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 8px;
+            background-color: var(--color-frame-background);
+            color: var(--color-text);
+            border: 1px solid var(--color-divider);
+            box-shadow: 0 2px 8px var(--color-shadow);
+            font-size: 12px;
+        }
+        .stroke-settings-panel[hidden] {
+            display: none;
+        }
+        .stroke-settings-buttons {
+            display: flex;
+            gap: 4px;
+        }
+        .stroke-settings-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 3;
+        }
+        .stroke-settings-backdrop[hidden] {
+            display: none;
+        }
+        .toolbar.is-stroke-settings-open {
+            z-index: 1000000;
+        }
+        #option-stroke-settings[aria-expanded="true"] {
+            background-color: var(--color-hover-background);
+        }
         /* ステータスバー（下端。高さは--statusbar-heightで固定）。左詰めで並べ、右側（.status-bar-right）だけmargin-left: autoで右端へ寄せる */
         .status-bar {
             bottom: 0;
@@ -1101,9 +1143,9 @@
         /* ツールバーの各行の幅の見積もり（1280px幅）：
            1行目：左右の余白16px＋メニューバー約230px（名前4つ約218px＝左右の余白10px×2＋枠1px×2＋13pxの文字で「ファイル」約52px・「編集」「パス」「表示」各約26px、名前の間のgap4px×3）＝約246px。
            2行目（出すまとまりだけを左から詰める。区切り17px（罫線1px＋余白8px×2）は出ているまとまりの間だけ）：
-             選択（いちばん多い）＝16＋スタイル約218＋17＋位置約154（X:約15px＋欄56px＋Y:約15px＋欄56px＋gap4px×3）＋17＋大きさ約210（W:約15px＋欄56px＋鍵32px＋H:約15px＋欄56px＋px約16px＋gap4px×5）＋17＋変形約188（∠約10px＋欄56px＋°約6px＋基準点の3×3の32px＋反転32px×2＋gap4px×5）＋17＋整列・分布284（ボタン32×8＋間隔4×7）＝約1138px。
+             選択（いちばん多い）＝16＋スタイル約254（約218＋「線の設定」のボタン32px＋gap4px）＋17＋位置約154（X:約15px＋欄56px＋Y:約15px＋欄56px＋gap4px×3）＋17＋大きさ約210（W:約15px＋欄56px＋鍵32px＋H:約15px＋欄56px＋px約16px＋gap4px×5）＋17＋変形約188（∠約10px＋欄56px＋°約6px＋基準点の3×3の32px＋反転32px×2＋gap4px×5）＋17＋整列・分布284（ボタン32×8＋間隔4×7）＝約1174px。
              頂点の選択＝16＋位置約154＋17＋角約106（ボタン32×2＋間隔4×2＋チェックの欄約13px＋既定の余白約7px＋間隔2px＋文字「角」約12px）＋17＋分割約68（ボタン32×2＋間隔4）＝約378px。
-             図形を描くツール・スポイト＝16＋スタイル約218＝約234px。キャンバス移動＝16px（まとまりなし）。
+             図形を描くツール・スポイト＝16＋スタイル約254＝約270px。キャンバス移動＝16px（まとまりなし）。
            どのツールでも1280pxに収まる。幅が足りないときは行ごとに右のまとまりから切れる（.toolbar-rowのoverflow: hidden） */
         /* 開発者向け確認用ウィンドウ（?dev時のみ表示）。
            キャンバスの領域の左上から余白を空ける。1280×800ではx 72〜434、y 108〜。左のツールバー・右のパネルの列に重ならない */
@@ -1304,6 +1346,7 @@
     <div id="ruler-corner" class="ruler"></div>
     <header id="toolbar" class="toolbar">
         <div id="menu-backdrop" class="menu-backdrop" hidden></div>
+        <div id="stroke-settings-backdrop" class="stroke-settings-backdrop" hidden></div>
         <div class="toolbar-row">
             <nav id="menu-bar" class="toolbar-group menu-bar"></nav>
         </div>
@@ -1311,8 +1354,8 @@
              ここに hidden を書かない（起動時の同期で決まる）。選んでいるもので出し分けたり、折りたたんだりはしない。まとまりの開閉のボタンは無い -->
         <div class="toolbar-row">
             <!-- オプションバー（スタイルから分割までのまとまり）。value・checked などの初期値は書かない（起動時に main.js が1回描画する。既定値を二重に書かないため）。
-                 例外は、ON/OFFのボタンの aria-pressed="false"（FocusKeyYieldRules の isToggleButtonElement が属性の有無で判定するため、起動時から持たせる）と、
-                 押せない状態で始まるボタンの disabled -->
+                 例外は、ON/OFFのボタン・線の設定の小パネルの選択肢のボタンの aria-pressed="false"（FocusKeyYieldRules の isToggleButtonElement が属性の有無で判定するため、起動時から持たせる）と、
+                 押せない状態で始まるボタンの disabled と、閉じた状態で始まる「線の設定」のボタンの aria-expanded="false"・小パネルと覆いの hidden（開閉は palette/StrokeSettingsPanel が持つ） -->
             <div id="option-style-group" class="toolbar-group">
                 <button type="button" id="option-stroke-toggle" class="tool-btn icon-btn" title="線のあり／なしを切り替え" aria-pressed="false">🖊</button>
                 <span id="option-stroke-color-frame" class="option-color-frame"><button type="button" id="option-stroke-color" class="option-color-button" title="線の色"><span class="option-color-checker color-checker"><span id="option-stroke-color-swatch" class="option-color-swatch"></span></span></button></span>
@@ -1320,6 +1363,27 @@
                 <span id="option-fill-color-frame" class="option-color-frame"><button type="button" id="option-fill-color" class="option-color-button" title="塗りの色"><span class="option-color-checker color-checker"><span id="option-fill-color-swatch" class="option-color-swatch"></span></span></button></span>
                 <input type="number" id="option-stroke-width" min="1" max="100" step="1" title="線の太さ（1〜100の整数）">
                 <span class="option-unit">px</span>
+                <span class="stroke-settings">
+                    <button type="button" id="option-stroke-settings" class="tool-btn icon-btn" title="線の設定" aria-expanded="false" aria-haspopup="true">≡</button>
+                    <div id="stroke-settings-panel" class="stroke-settings-panel" hidden>
+                        <!-- 線の設定の小パネル。開閉は palette/StrokeSettingsPanel（importなし）が持ち、小パネルの中の [data-stroke-option="<名前>"] の要素1つが選択の欄1つ、
+                             その中の button[data-value] が選択肢（押し込みは aria-pressed、押せないは disabled を部品が当てる。押下は main.js の onOptionSelect[<名前>](data-value) へ通知される）。
+                             選択の欄を足す手順（手順の本体はここだけ。StrokeSettingsPanel.js は変えない）：
+                             ①この小パネルに data-stroke-option="<名前>" の欄（見出しと data-value のボタン）を足す
+                             ②edit/StylePanelRules.js の strokeOptions の項目と typedef StrokeOptionsView（と palette/StrokeSettingsPanel.js・palette/OptionBarStyleGroup.js の二重定義）
+                             ③edit/ShapeStyleEditor.js の変更メソッド
+                             ④main.js の onOptionSelect へ <名前>: (value) => … の1行
+                             ⑤テスト（StylePanelRules・ShapeStyleEditor） -->
+                        <div class="stroke-settings-section" data-stroke-option="position">
+                            <div class="stroke-settings-heading">線の位置</div>
+                            <div class="stroke-settings-buttons">
+                                <button type="button" class="tool-btn icon-btn" data-value="inside" title="内側" aria-pressed="false">内</button>
+                                <button type="button" class="tool-btn icon-btn" data-value="center" title="中央" aria-pressed="false">中</button>
+                                <button type="button" class="tool-btn icon-btn" data-value="outside" title="外側" aria-pressed="false">外</button>
+                            </div>
+                        </div>
+                    </div>
+                </span>
             </div>
             <div id="option-position-group" class="toolbar-group">
                 <span class="option-unit">X:</span>

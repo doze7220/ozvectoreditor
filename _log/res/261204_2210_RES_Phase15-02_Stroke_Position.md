@@ -311,7 +311,7 @@
         *   2章「要件1」「要件6」と4章のとおり。各関数・typedef・クラスのJSDocを書く。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク14: 線の設定の小パネル（画面・UI部品`palette/StrokeSettingsPanel.js`・配線）
+*   [x] タスク14: 線の設定の小パネル（画面・UI部品`palette/StrokeSettingsPanel.js`・配線）
     *   **監査** : あり（新しいUIの仕組み・ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./index.html` :（更新：スタイルのまとまりのHTML・選択の欄を足す手順のコメント・覆い・CSS・配色の定義のコメント・幅の見積もりのコメント）
@@ -544,7 +544,10 @@
     *   `main.js`：2章「要件1」の配線のとおり。7.7.のコメントに小パネルの生成とつなぎを1行書く。`syncOptionBarStyleGroup`のJSDocに小パネルも描くことを書く。`syncOptionBarGroupVisibility`のJSDocに、小パネルはスタイルのまとまりが隠れるとき閉じるだけ（まとまりではない）ことを書く。`KeyboardShortcuts`へ渡す`cancel`は変えない。
     *   テストは置かない（DOMの部品・配線）。`node --test`・`node tools/check-rules.js`が通ること。
 *   **作業内容** :
-    *   （実行時に記入）
+    *   `palette/StrokeSettingsPanel.js`を新規作成（importなし。typedef 3つ・開閉・覆いの`mousedown`・captureの`Esc`・`render`・`close`・`isOpen`・`setVisible`）。`OptionBarStyleGroup.js`のtypedef`StylePanelView`に`strokeOptions`を足した。
+    *   `index.html`：覆い・「線の設定」のボタン・小パネル（欄の直前に手順のHTMLコメント）・CSS（`.menu-backdrop`の後。z-indexの理由をコメントに書いた）・配色の定義のコメント4か所・幅の見積もり（スタイル約254・選択約1174px・描くツール／スポイト約270px）。オプションバーの初期値を書かない例外のコメントを、`aria-pressed="false"`（選択肢のボタンも）・`disabled`・`aria-expanded="false"`・小パネルと覆いの`hidden`に直した。
+    *   `main.js`：import・7.7.の生成とつなぎ・`syncOptionBarStyleGroup`（`getPanelView()`1回で両方を描く）・`syncOptionBarGroupVisibility`（`strokeSettingsPanel.setVisible(visibility.style)`）とそのJSDoc。
+    *   `node --test`は4684件全件合格、`node tools/check-rules.js`は違反0件。
 
 ### タスク15: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
 *   **指示** :
@@ -566,3 +569,4 @@
 *   **版を上げた影響**：版6の作業データ・書き出したJSは、版5までの古いエディタでは「対応していない版」として開けない（意図どおり）。OZ Engineへの連絡票は後のサブフェイズでまとめて出す（本計画では出さない）。確認用ページ（`js/check/`）は`SpriteSerializer.checkFormat`を呼ぶので版6を受け付け、描くのは書き出したJSの`draw`（変更なし）。
 *   **`updateShapeStyles`の戻り値**は今のまま「見つかった図形の数」で、線の位置を代入しなかった開いた線も数える。
 *   **計画時に【関係する範囲】の外で読んだもの**：`js/shapes/ShapeGeometry.js`の先頭（共通の関数の置き場を決めるため）、`js/core/ViewTransform.js`の`MIN_SCALE`・`MAX_SCALE`（`clip`の四角の大きさを決めるため。grepのみ）、`js/core/CanvasManager.js`の`drawCompoundPath`・`draw`の呼び出し箇所（複合パス・作成途中の図形の描き方の確認。grepのみ）、`tools/check-rules.js`の先頭（import表で照らす範囲の確認）、`test/`の該当ファイルの記録する偽のctxと期待値の書き方（grep）。
+*   **（タスク14）画面の目視確認の推奨**：小パネルの位置（`left`を書かずボタンの左端に静的に出る想定）・見出し`.stroke-settings-heading`はCSSの指定なし（既定の見た目）・仮のアイコン（`≡`・`内`・`中`・`外`）・開いている間のメニューバー／キャンバスの押下が覆いで閉じるだけになること・`Esc`で選択の解除が起きないことは、テストプレイで見る。DOMの部品なので自動テストは無い。
