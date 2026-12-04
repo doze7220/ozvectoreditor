@@ -581,3 +581,216 @@ test('resetColors: 選択なしでは直前に使った値だけが変わり、�
     assert.equal(history.canUndo(), false);
     assert.deepEqual(model.getNewShapeStyle(), { strokeEnabled: true, strokeColor: '#000000', strokeWidth: 6, fillEnabled: true, fillColor: '#ffffff' });
 });
+
+// ---- カラーピッカーの開いた記録（beginColorEdit / previewColorEdit / commitColorEdit / cancelColorEdit） ----
+
+test('beginColorEdit: 表に無い項目はnull。色の欄に出ている色（半透明も）を返す', () => {
+    const { editor } = setup([makeRect('a', '#11223380')], ['a']);
+    assert.equal(editor.beginColorEdit('width'), null);
+    assert.equal(editor.beginColorEdit('stroke'), '#11223380');
+});
+
+test('beginColorEdit: 塗れる形が無い選択の塗りはnullで何も変えない', () => {
+    const { model, history, editor } = setup([makeLine('l')], ['l']);
+    const before = dump(model);
+    assert.equal(editor.beginColorEdit('fill'), null);
+    assert.equal(editor.previewColorEdit('#ff0000'), false);
+    assert.deepEqual(dump(model), before);
+    assert.equal(history.canUndo(), false);
+});
+
+test('開いた記録: 何度映しても履歴は開かず、確定で1件。取り消し1回で開く前、やり直しで確定の色', (t) => {
+    const warn = t.mock.method(console, 'warn', () => {});
+    const { model, history, editor } = setup([makeRect('a', '#112233')], ['a']);
+    editor.beginColorEdit('stroke');
+    assert.equal(editor.previewColorEdit('#ff0000'), true);
+    assert.equal(model.getShapes()[0].strokeColor, '#ff0000');
+    assert.equal(editor.previewColorEdit('#00ff00'), true);
+    assert.equal(model.getShapes()[0].strokeColor, '#00ff00');
+    assert.equal(history.canUndo(), false);
+    assert.equal(editor.commitColorEdit('#0000ff'), true);
+    assert.equal(model.getShapes()[0].strokeColor, '#0000ff');
+    history.undo();
+    assert.equal(model.getShapes()[0].strokeColor, '#112233');
+    assert.equal(history.canUndo(), false);
+    history.redo();
+    assert.equal(model.getShapes()[0].strokeColor, '#0000ff');
+    assert.equal(warn.mock.calls.length, 0);
+});
+
+test('cancelColorEdit: 色・あり/なし・直前に使った値・覚えている色が開く前に戻り、履歴に記録されない', () => {
+    const { model, history, editor } = setup([makeRect('a', null)], ['a']);
+    const beforeNew = model.getNewShapeStyle();
+    const beforeView = editor.getPanelView().stroke;
+    editor.beginColorEdit('stroke');
+    editor.previewColorEdit('#ff0000');
+    assert.equal(model.getShapes()[0].strokeColor, '#ff0000');
+    assert.equal(editor.cancelColorEdit(), true);
+    assert.equal(model.getShapes()[0].strokeColor, null);
+    const afterNew = model.getNewShapeStyle();
+    assert.equal(afterNew.strokeColor, beforeNew.strokeColor);
+    assert.equal(afterNew.strokeEnabled, beforeNew.strokeEnabled);
+    assert.deepEqual(editor.getPanelView().stroke, beforeView);
+    assert.equal(history.canUndo(), false);
+    assert.equal(editor.cancelColorEdit(), false);
+});
+
+test('開いた色のまま確定すると記録されない。何も映さずに確定しても#rrggbbの図形は変わらない', () => {
+    const { model, history, editor } = setup([makeRect('a', '#112233')], ['a']);
+    const opened = editor.beginColorEdit('stroke');
+    assert.equal(editor.commitColorEdit(opened), true);
+    assert.equal(model.getShapes()[0].strokeColor, '#112233');
+    assert.equal(history.canUndo(), false);
+    editor.beginColorEdit('stroke');
+    assert.equal(editor.commitColorEdit('zzz'), false);
+    assert.equal(model.getShapes()[0].strokeColor, '#112233');
+    assert.equal(history.canUndo(), false);
+});
+
+test('色を動かさずに確定（混在でない）: 線なし・文字列・表示できない色は元のまま、記録されず直前に使った値も変わらない', () => {
+    for (const original of [null, '#FF0000', '#f00', 'red']) {
+        const { model, history, editor } = setup([makeRect('a', original)], ['a']);
+        const beforeNew = model.getNewShapeStyle();
+        const beforeView = editor.getPanelView().stroke;
+        const opened = editor.beginColorEdit('stroke');
+        assert.equal(editor.commitColorEdit(opened), true);
+        assert.equal(model.getShapes()[0].strokeColor, original);
+        assert.equal(history.canUndo(), false);
+        const afterNew = model.getNewShapeStyle();
+        assert.equal(afterNew.strokeColor, beforeNew.strokeColor);
+        assert.equal(afterNew.strokeEnabled, beforeNew.strokeEnabled);
+        assert.deepEqual(editor.getPanelView().stroke, beforeView);
+    }
+});
+
+test('途中で映してから開いたときの色へ戻して確定しても動かしていない扱い。開く前に戻り記録されない', () => {
+    const { model, history, editor } = setup([makeRect('a', '#FF0000')], ['a']);
+    const beforeNew = model.getNewShapeStyle();
+    const opened = editor.beginColorEdit('stroke');
+    editor.previewColorEdit('#00ff00');
+    editor.previewColorEdit(opened);
+    assert.equal(editor.commitColorEdit(opened), true);
+    assert.equal(model.getShapes()[0].strokeColor, '#FF0000');
+    assert.equal(model.getNewShapeStyle().strokeColor, beforeNew.strokeColor);
+    assert.equal(history.canUndo(), false);
+});
+
+test('混在で色を動かさずに確定: 色を持つ図形が表示中の色になり、線なしは線なしのまま。1件で記録、直前に使った値は開く前のまま', () => {
+    const { model, history, editor } = setup([makeRect('a', '#ff0000'), makeRect('b', '#00ff00'), makeRect('c', null)], ['a', 'b', 'c']);
+    const beforeNew = model.getNewShapeStyle();
+    const opened = editor.beginColorEdit('stroke');
+    assert.equal(opened, '#00ff00');
+    assert.equal(editor.commitColorEdit(opened), true);
+    const shapes = dump(model);
+    assert.equal(shapes[0].strokeColor, '#00ff00');
+    assert.equal(shapes[1].strokeColor, '#00ff00');
+    assert.equal(shapes[2].strokeColor, null);
+    const afterNew = model.getNewShapeStyle();
+    assert.equal(afterNew.strokeColor, beforeNew.strokeColor);
+    assert.equal(afterNew.strokeEnabled, beforeNew.strokeEnabled);
+    history.undo();
+    const undone = dump(model);
+    assert.equal(undone[0].strokeColor, '#ff0000');
+    assert.equal(undone[1].strokeColor, '#00ff00');
+    assert.equal(undone[2].strokeColor, null);
+    assert.equal(history.canUndo(), false);
+});
+
+test('色を動かして確定: 線なしの図形を含む反映先すべてがその色になり線ありになる（1件）', () => {
+    const { model, history, editor } = setup([makeRect('a', '#ff0000'), makeRect('b', null)], ['a', 'b']);
+    editor.beginColorEdit('stroke');
+    assert.equal(editor.commitColorEdit('#123456'), true);
+    const shapes = dump(model);
+    assert.equal(shapes[0].strokeColor, '#123456');
+    assert.equal(shapes[1].strokeColor, '#123456');
+    assert.equal(countUndo(history), 1);
+});
+
+test('半透明の色: 図形と直前に使った値にそのまま入り、アルファffは6桁になる。変換できない色・記録なしはfalse', () => {
+    const { model, editor } = setup([makeRect('a', '#112233')], ['a']);
+    assert.equal(editor.previewColorEdit('#ff0000'), false);
+    assert.equal(editor.commitColorEdit('#ff0000'), false);
+    editor.beginColorEdit('stroke');
+    assert.equal(editor.previewColorEdit('#11223380'), true);
+    assert.equal(model.getShapes()[0].strokeColor, '#11223380');
+    assert.equal(model.getNewShapeStyle().strokeColor, '#11223380');
+    assert.equal(editor.previewColorEdit('#112233ff'), true);
+    assert.equal(model.getShapes()[0].strokeColor, '#112233');
+    assert.equal(editor.previewColorEdit('red'), false);
+    editor.cancelColorEdit();
+});
+
+test('混在: 開くと最も手前の色が返り、確定で2つともその時の色、取り消しで各自の元の色', () => {
+    const { model, history, editor } = setup([makeRect('a', '#ff0000'), makeRect('b', '#00ff00')], ['a', 'b']);
+    assert.equal(editor.beginColorEdit('stroke'), '#00ff00');
+    editor.previewColorEdit('#0000ff');
+    editor.commitColorEdit('#0000ff');
+    assert.deepEqual(dump(model).map((s) => s.strokeColor), ['#0000ff', '#0000ff']);
+    history.undo();
+    assert.deepEqual(dump(model).map((s) => s.strokeColor), ['#ff0000', '#00ff00']);
+    editor.beginColorEdit('stroke');
+    editor.previewColorEdit('#0000ff');
+    editor.cancelColorEdit();
+    assert.deepEqual(dump(model).map((s) => s.strokeColor), ['#ff0000', '#00ff00']);
+});
+
+test('表示できない色: 開くと覚えている色が返り、映してから取り消すと元の文字列に戻る', () => {
+    const { model, editor } = setup([makeRect('a', 'red')], ['a']);
+    const remembered = editor.getPanelView().stroke.color;
+    assert.equal(editor.beginColorEdit('stroke'), remembered);
+    editor.previewColorEdit('#ff0000');
+    assert.equal(model.getShapes()[0].strokeColor, '#ff0000');
+    editor.cancelColorEdit();
+    assert.equal(model.getShapes()[0].strokeColor, 'red');
+});
+
+test('選択なし: 直前に使った値だけが変わり、取り消しで戻る。図形・履歴は変わらない', () => {
+    const { model, history, editor } = setup([makeRect('a', '#112233')], []);
+    const before = model.getNewShapeStyle();
+    editor.beginColorEdit('stroke');
+    editor.previewColorEdit('#ff0000');
+    assert.equal(model.getNewShapeStyle().strokeColor, '#ff0000');
+    assert.equal(model.getNewShapeStyle().strokeEnabled, true);
+    editor.cancelColorEdit();
+    assert.equal(model.getNewShapeStyle().strokeColor, before.strokeColor);
+    assert.equal(model.getNewShapeStyle().strokeEnabled, before.strokeEnabled);
+    assert.equal(dump(model)[0].strokeColor, '#112233');
+    assert.equal(history.canUndo(), false);
+});
+
+test('開いている間に図形が入れ替わると、previewColorEdit・commitColorEditはfalseで記録されない', () => {
+    const { model, history, editor } = setup([makeRect('a', '#112233')], ['a']);
+    editor.beginColorEdit('stroke');
+    editor.previewColorEdit('#ff0000');
+    model.replaceAllShapes([makeRect('a', '#112233')]);
+    assert.equal(editor.previewColorEdit('#00ff00'), false);
+    assert.equal(editor.commitColorEdit('#00ff00'), false);
+    assert.equal(history.canUndo(), false);
+});
+
+test('暗黙の確定: 別の色を映してから別の変更メソッドを呼ぶと2件になる', (t) => {
+    const warn = t.mock.method(console, 'warn', () => {});
+    const { model, history, editor } = setup([makeRect('a', '#112233')], ['a']);
+    editor.beginColorEdit('stroke');
+    editor.previewColorEdit('#123456');
+    assert.equal(editor.setStrokeWidth('9'), true);
+    assert.equal(model.getShapes()[0].strokeWidth, 9);
+    assert.equal(countUndo(history), 2);
+    assert.equal(warn.mock.calls.length, 0);
+});
+
+test('暗黙の確定: 色を映さずに呼ぶと開く前へ戻るだけで記録されず、混在でも揃わない', () => {
+    const { model, history, editor } = setup([makeRect('a', '#ff0000'), makeRect('b', '#00ff00')], ['a', 'b']);
+    editor.beginColorEdit('stroke');
+    editor.setStrokeWidth('9');
+    assert.deepEqual(dump(model).map((s) => s.strokeColor), ['#ff0000', '#00ff00']);
+    assert.equal(countUndo(history), 1);
+});
+
+test('暗黙の確定: 別の項目のbeginColorEditでも、色を動かしていなければ前の記録は記録されない', () => {
+    const { model, history, editor } = setup([makeRect('a', '#ff0000', 3, '#00ff00'), makeRect('b', '#00ff00', 3, '#00ff00')], ['a', 'b']);
+    editor.beginColorEdit('stroke');
+    assert.equal(editor.beginColorEdit('fill'), '#00ff00');
+    assert.deepEqual(dump(model).map((s) => s.strokeColor), ['#ff0000', '#00ff00']);
+    assert.equal(history.canUndo(), false);
+});

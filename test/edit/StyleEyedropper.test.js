@@ -227,3 +227,18 @@ test('実物: 塗れない形を手本にすると塗りは変わらない（線
     assert.equal(after.fillEnabled, before.fillEnabled);
     assert.equal(after.fillColor, before.fillColor);
 });
+
+test('実物: 半透明（#rrggbbaa）の線・塗りの手本を取り込むと、選択中の図形と直前に使った値にアルファを含めてそのまま入る', () => {
+    const { model, eyedropper } = setupReal([
+        makeRect('a', '#111111', 2, '#222222'),
+        makeRect('b', '#aa000080', 5, '#00bb0040')
+    ], ['a']);
+    eyedropper.start();
+    assert.equal(eyedropper.pickFrom('b'), true);
+    const rect = model.getShapes().find((s) => s.id === 'a');
+    assert.equal(rect.strokeColor, '#aa000080');
+    assert.equal(rect.fillColor, '#00bb0040');
+    const style = model.getNewShapeStyle();
+    assert.equal(style.strokeColor, '#aa000080');
+    assert.equal(style.fillColor, '#00bb0040');
+});

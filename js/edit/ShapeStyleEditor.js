@@ -33,6 +33,18 @@ const COLOR_ITEMS = Object.freeze({
  */
 
 /**
+ * カラーピッカーを開いている間の記録（［OK］まで履歴に記録せず、図形ごとの元の色・直前に使った値・覚えている色・開いたときの色を保持する）。
+ * @typedef {Object} ColorEditSession
+ * @property {string} target - 色の項目（`'stroke'`・`'fill'`）
+ * @property {Array<{shape: object, original: (string|null)}>} entries - 開いたときの反映先の図形のインスタンスと元の色
+ * @property {{color: string, enabled: boolean}} originalNewStyle - 開いたときの直前に使った値のその項目の色と有無
+ * @property {string} originalRemembered - 開いたときの覚えている色
+ * @property {string} openedColor - 開いたときに色の欄に出ていた色（`beginColorEdit`が返した正規の形）
+ * @property {boolean} mixed - 開いたときに反映先の色がそろっていなかったか（`colorNote === 'mixed'`）
+ * @property {string|null} color - 最後に反映した色（`toColorInputValue`で正規の形にした値。まだ無ければ`null`）
+ */
+
+/**
  * オプションバーでの変更と、スタイルをまとめて当てる入口（`applyStyle`・`resetColors`。`D`・スポイトが使う）を反映する編集操作のクラス。
  * 図形への反映の対象は「選択中で変えられる図形」（`model.getEditableSelectedShapes()`。隠れてもロックされてもいない図形）を`resolveStyleTargets`で読み替えたもの（複合パスの中の図形は、その複合パスの一番下の図形1つに読み替え、一番下の図形は塗りの対象にもなる。一番下がロックされた複合パスの分は外す）だけ。選択中の図形が変えられないものだけのときは、選択が無いときと同じ（直前に使った値だけが変わり、記録しない。オプションバーの表示も選択なしと同じ）。
  * 識別子の「Panel」の意味は`StylePanelRules`の先頭を見る。テスト名（`test/edit/ShapeStyleEditor.test.js`）の「パネル」「パネルが覚えている色」は、オプションバー・「オプションバーが覚えている色」（`#rememberedColors`）のこと。
@@ -45,12 +57,16 @@ const COLOR_ITEMS = Object.freeze({
  * ピッカー操作中の記録の方式：`input`の間は編集操作を開かずに図形へ反映し、確定のときに開始時の色へ戻して
  * `beginEdit()` → 最後の色 → `commitEdit()`の1件として記録する（編集操作を開いたままにしないため、他の操作と対が崩れない）。
  * 確定の契機は`commitColor`・`finishColorPreview`、および他の変更メソッドの冒頭。反映した図形が入れ替わっていれば記録せず捨てる。
+ * カラーピッカーの開いた記録の方式（`beginColorEdit`・`previewColorEdit`・`commitColorEdit`・`cancelColorEdit`）：開く→色を動かす間は編集操作を開かずに図形と直前に使った値へ映す
+ * →［OK］で開く前の色へ戻してから`beginEdit()` → 色 → `commitEdit()`の1件として記録／［キャンセル］で図形ごとの元の色・直前に使った値（色と有無）・覚えている色を開く前へ戻して記録しない。
+ * ［キャンセル］で覚えている色も戻すのは、続く通知の`getPanelView()`が線なし・表示できない色の欄の色を開く前の表示へ戻すため。他の変更メソッドの冒頭では暗黙に確定する
+ * （色を動かしていれば1件で記録、動かしていなければ開く前へ戻すだけ）。映した図形が入れ替わっていれば記録せず捨てる（入れ替わりは`getShapes()`全部で見る）。
  * 確定前に他の操作が起きた場合：`blur`・`keydown`の来ない操作（フォーカスを移さないボタンの押下、非同期に終わった読み込みによるキャンバスの切り替え）が確定の前に起きると、
  * ピッカーで入れた色は他の操作のスナップショットに含まれる、または図形が入れ替わってその色の変化が履歴に残らないことがある（`console.warn`は出ず、停止しない）。
  * ブラウザによっては1回のピッカーの操作が複数件の入力に分かれるため、確定前の入力の間に他の操作が入りうる。その例として、色の欄のピッカーを開いたまま（確定前に）外枠のハンドルで拡大縮小・回転すると、選んだ図形が入れ替わるため、その色の変化は記録されず捨てられる（通常のマウス操作では起こりにくく、対処していない）。
  * `getPanelView()`はオプションバーが覚えている色を更新するため、表示の同期とこのクラスの内部からだけ呼ぶ。
  * 直前に使った値（`model.updateNewShapeStyle`）を更新するのは本クラスだけ（`js/`の中の呼び出し元は本クラスのみで、`VectorModel`の中にも別の更新経路は無い）。
- * 持たないもの：直前に使った値の保存（作業データ・ブラウザの保存先に入れない）とキャンバスごとの既定の色、透明度、独自のカラーピッカー（色の欄はブラウザ標準の`<input type="color">`）。
+ * 持たないもの：直前に使った値の保存（作業データ・ブラウザの保存先に入れない）とキャンバスごとの既定の色、図形ごとの不透明度（色の文字列に含まれるアルファは色のまま通す）、カラーピッカーのDOM（`palette/ColorPickerDialog`が持つ）。
  */
 export class ShapeStyleEditor {
     /** @type {object} */
@@ -61,6 +77,8 @@ export class ShapeStyleEditor {
     #rememberedColors;
     /** @type {ColorPreview|null} ピッカー操作中の記録 */
     #preview = null;
+    /** @type {ColorEditSession|null} カラーピッカーを開いている間の記録 */
+    #colorEdit = null;
 
     /**
      * @param {Object} deps - 依存
@@ -133,6 +151,7 @@ export class ShapeStyleEditor {
      */
     setStrokeWidth(text) {
         this.#finishPreview();
+        this.#finishColorEdit();
         const width = parseStrokeWidthInput(text);
         if (width === null) {
             return false;
@@ -160,6 +179,7 @@ export class ShapeStyleEditor {
      */
     applyStyle(style) {
         this.#finishPreview();
+        this.#finishColorEdit();
         const has = (key) => Object.hasOwn(style, key);
         const colorTargets = Object.values(COLOR_ITEMS).filter((item) => has(item.shapeKey));
         const hasWidth = has('strokeWidth');
@@ -220,6 +240,7 @@ export class ShapeStyleEditor {
      * @returns {boolean} 受理したか
      */
     previewColor(target, color) {
+        this.#finishColorEdit();
         if (!Object.hasOwn(COLOR_ITEMS, target)) {
             return false;
         }
@@ -274,6 +295,168 @@ export class ShapeStyleEditor {
     }
 
     /**
+     * カラーピッカーを開く記録を作り、色の欄に出ている色を返す。先に開いている記録があれば暗黙に確定する（`#finishColorEdit()`）。
+     * 反映先は`#styleTargets()`と表の`selectTargets`（線＝変えられる全図形、塗り＝その中の塗れる形）。選んでいる図形が無ければ`entries`は空（直前に使った値だけが変わる）。
+     * @param {string} target - 色の項目（`'stroke'`・`'fill'`。表に無ければ`null`）
+     * @returns {string|null} 色の欄に出ている色（`#rrggbb`・`#rrggbbaa`）。開けなければ（表に無い項目、変えられる図形があるのに反映先が0個）`null`で記録を作らない
+     */
+    beginColorEdit(target) {
+        if (!Object.hasOwn(COLOR_ITEMS, target)) {
+            return null;
+        }
+        this.#finishPreview();
+        this.#finishColorEdit();
+        const item = COLOR_ITEMS[target];
+        const styleTargets = this.#styleTargets();
+        const targets = item.selectTargets(styleTargets);
+        if (styleTargets.shapes.length > 0 && targets.length === 0) {
+            return null;
+        }
+        const view = this.getPanelView()[target];
+        const newShapeStyle = this.#model.getNewShapeStyle();
+        this.#colorEdit = {
+            target,
+            entries: targets.map((shape) => ({ shape, original: shape[item.shapeKey] })),
+            originalNewStyle: { color: newShapeStyle[item.shapeKey], enabled: newShapeStyle[item.enabledKey] },
+            originalRemembered: this.#rememberedColors[target],
+            openedColor: view.color,
+            mixed: view.colorNote === 'mixed',
+            color: null
+        };
+        return view.color;
+    }
+
+    /**
+     * カラーピッカーで色を動かしている間の反映（履歴に記録しない）。`entries`の図形と直前に使った値（色と有無「あり」）へ映す。
+     * 記録が無い、`toColorInputValue`で変換できなければ`false`。`entries`の図形が1つでも`getShapes()`に無ければ（入れ替わった）記録を捨てて`false`（戻さず記録しない）。
+     * @param {string} color - 色
+     * @returns {boolean} 受理したか
+     */
+    previewColorEdit(color) {
+        const session = this.#colorEdit;
+        if (session === null) {
+            return false;
+        }
+        const converted = toColorInputValue(color);
+        if (converted === null) {
+            return false;
+        }
+        if (!this.#isSessionIntact(session)) {
+            this.#colorEdit = null;
+            return false;
+        }
+        const item = COLOR_ITEMS[session.target];
+        if (session.entries.length > 0) {
+            this.#model.updateShapeStyles(session.entries.map((entry) => ({ id: entry.shape.id, style: { [item.shapeKey]: converted } })));
+        }
+        this.#model.updateNewShapeStyle({ [item.shapeKey]: converted, [item.enabledKey]: true });
+        session.color = converted;
+        return true;
+    }
+
+    /**
+     * ［OK］の確定。`previewColorEdit(color)`の結果を返す値にし、続けて`#finishColorEdit({ alignMixed: true })`で確定する
+     * （`color`が受理されなくても、それまでに映した色で確定する）。`alignMixed: true`を渡すのはこの経路だけ。
+     * 確定時の色が開いたときの色と同じなら「色を動かしていない」とし（途中で動かして戻した場合も同じ）、混在のときだけ表示中の色で揃えて1件記録し
+     * （線・塗りのあり/なしは変えない）、混在でなければ何も変えず記録しない（`#finishColorEdit`）。
+     * @param {string} color - 色
+     * @returns {boolean} 受理したか（記録が無ければ`false`）
+     */
+    commitColorEdit(color) {
+        if (this.#colorEdit === null) {
+            return false;
+        }
+        const accepted = this.previewColorEdit(color);
+        this.#finishColorEdit({ alignMixed: true });
+        return accepted;
+    }
+
+    /**
+     * ［キャンセル］。図形ごとの元の色・直前に使った値・覚えている色を開く前へ戻す。履歴に記録しない。
+     * @returns {boolean} 記録があったか（無ければ`false`）
+     */
+    cancelColorEdit() {
+        const session = this.#colorEdit;
+        if (session === null) {
+            return false;
+        }
+        this.#colorEdit = null;
+        this.#restoreColorEdit(session);
+        return true;
+    }
+
+    /**
+     * カラーピッカーの記録を開く前の状態へ戻す（何も映していなければ何もしない）。先に覚えている色を戻してから
+     * （続く通知の`getPanelView()`が開く前の表示に戻るよう）、図形が全部残っていれば元の色へ、直前に使った値を開く前の色と有無へ戻す。記録しない。
+     * @param {ColorEditSession} session - 外した記録
+     */
+    #restoreColorEdit(session) {
+        if (session.color === null) {
+            return;
+        }
+        const item = COLOR_ITEMS[session.target];
+        this.#rememberedColors[session.target] = session.originalRemembered;
+        if (session.entries.length > 0 && this.#isSessionIntact(session)) {
+            this.#model.updateShapeStyles(session.entries.map((entry) => ({ id: entry.shape.id, style: { [item.shapeKey]: entry.original } })));
+        }
+        this.#model.updateNewShapeStyle({ [item.shapeKey]: session.originalNewStyle.color, [item.enabledKey]: session.originalNewStyle.enabled });
+    }
+
+    /**
+     * 記録した図形がすべて現在の図形（`getShapes()`全部）に残っているか。
+     * 全部で見る理由は`#finishPreview`と同じ（映した後に隠れた・ロックされた図形も、変えられる間に付けた色を記録し終えるため）。
+     * @param {ColorEditSession} session - 記録
+     * @returns {boolean} 残っていればtrue
+     */
+    #isSessionIntact(session) {
+        const current = new Set(this.#model.getShapes());
+        return session.entries.every((entry) => current.has(entry.shape));
+    }
+
+    /**
+     * カラーピッカーの記録を確定する。無ければ何もしない。記録を外し、図形が入れ替わっていれば何もしない（捨てる）。
+     * 確定時の色（`color ?? openedColor`）が`openedColor`と同じなら「動かしていない」、違えば「動かした」とする（発注者の決定（2026-12-04））。
+     * 動かした：`entries`が空なら何もしない（直前に使った値は映したまま）。それ以外は`entries`を元の色へ戻し、`#recordEdit`で全`entries`へその色を入れて1件（図形の色が文字列になるので「あり」になる）。
+     * 動かしていない：開く前へ戻す（`#restoreColorEdit`）。そのうえで`alignMixed`かつ開いたとき混在かつ`entries`のうち元の色が文字列の図形があれば、その図形だけに`openedColor`を入れて1件
+     * （`null`の図形は`null`のまま。あり/なしは変えず、直前に使った値は開く前のまま）。それ以外は戻すだけで記録しない。
+     * `alignMixed`は［OK］（`commitColorEdit`）だけが`true`で渡し、暗黙の確定（他の変更メソッド・`beginColorEdit`の冒頭。引数なし）では`false`。
+     * @param {{alignMixed?: boolean}} [options] - `alignMixed`：動かしていない混在を揃えて記録するか
+     */
+    #finishColorEdit({ alignMixed = false } = {}) {
+        const session = this.#colorEdit;
+        if (session === null) {
+            return;
+        }
+        this.#colorEdit = null;
+        if (!this.#isSessionIntact(session)) {
+            return;
+        }
+        const item = COLOR_ITEMS[session.target];
+        const finalColor = session.color ?? session.openedColor;
+        if (finalColor !== session.openedColor) {
+            if (session.entries.length === 0) {
+                return;
+            }
+            this.#model.updateShapeStyles(session.entries.map((entry) => ({ id: entry.shape.id, style: { [item.shapeKey]: entry.original } })));
+            this.#recordEdit(() => {
+                this.#model.updateShapeStyles(session.entries.map((entry) => ({ id: entry.shape.id, style: { [item.shapeKey]: finalColor } })));
+            });
+            return;
+        }
+        this.#restoreColorEdit(session);
+        if (!alignMixed || !session.mixed) {
+            return;
+        }
+        const aligned = session.entries.filter((entry) => typeof entry.original === 'string');
+        if (aligned.length === 0) {
+            return;
+        }
+        this.#recordEdit(() => {
+            this.#model.updateShapeStyles(aligned.map((entry) => ({ id: entry.shape.id, style: { [item.shapeKey]: session.openedColor } })));
+        });
+    }
+
+    /**
      * 有無の切り替えの共通処理。ピッカー操作中の記録を先に確定してから、今の表示内容（`getPanelView`）の有無に
      * `nextEnabledOnToggle`を当てて次の有無を求め、`#setEnabled`と同じ処理で反映する。
      * @param {string} target - 色の項目（`'stroke'`・`'fill'`）
@@ -281,6 +464,7 @@ export class ShapeStyleEditor {
      */
     #toggleEnabled(target) {
         this.#finishPreview();
+        this.#finishColorEdit();
         const next = nextEnabledOnToggle(this.getPanelView()[target].enabled);
         return this.#setEnabled(target, next);
     }
@@ -294,6 +478,7 @@ export class ShapeStyleEditor {
      */
     #setEnabled(target, enabled) {
         this.#finishPreview();
+        this.#finishColorEdit();
         const item = COLOR_ITEMS[target];
         const styleTargets = this.#styleTargets();
         if (styleTargets.shapes.length > 0) {

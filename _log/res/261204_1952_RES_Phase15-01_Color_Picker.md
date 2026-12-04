@@ -232,7 +232,7 @@ model.onChange → syncOptionBarStyleGroup（今のまま）→ 色の欄の色�
         *   4章のとおり作る。`open`のJSDocに、知らせの契約（`onChange`は色の文字列が変わったときだけ・`onCommit(color)`・`onCancel()`）と、色の欄を足すときに同じ部品で開く手順を書く。まだどこからも生成しない。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク5: `ShapeStyleEditor`に開いた記録の口（開く・映す・確定・取り消し）を足す
+*   [x] タスク5: `ShapeStyleEditor`に開いた記録の口（開く・映す・確定・取り消し）を足す
     *   **監査** : あり（履歴の1件への畳み方・取り消しの手順の新しい仕組み）
     *   **対象ファイル** :
         *   `./js/edit/ShapeStyleEditor.js` :（更新）
@@ -403,7 +403,8 @@ model.onChange → syncOptionBarStyleGroup（今のまま）→ 色の欄の色�
             *   開いている間に別の項目の`beginColorEdit`を呼んだときも同じ（色を動かしていなければ前の記録は記録されない）。
     *   テスト（`test/edit/StyleEyedropper.test.js`の末尾に足す）：実物で、`#rrggbbaa`の線・塗りの手本を取り込むと、選択中の図形と直前に使った値にアルファを含めてそのまま入る。
 *   **作業内容** :
-    *   (実行時に記入)
+    *   `js/edit/ShapeStyleEditor.js`：typedef`ColorEditSession`、フィールド`#colorEdit`、`beginColorEdit`・`previewColorEdit`・`commitColorEdit`・`cancelColorEdit`、private`#restoreColorEdit`（キャンセルと「動かしていない」確定の共通の戻す手順）・`#isSessionIntact`（`getShapes()`全部での入れ替わり判定）・`#finishColorEdit({ alignMixed })`を足した。`setStrokeWidth`・`applyStyle`・`#toggleEnabled`・`#setEnabled`・`previewColor`の冒頭に`#finishColorEdit()`を足し、`beginColorEdit`の冒頭で`#finishPreview()`・`#finishColorEdit()`を呼ぶ。今の`previewColor`・`commitColor`・`finishColorPreview`・`#preview`は残した。クラスのJSDocに開いた記録の方式を足し、「持たないもの」を直した（先頭の責務定義は未変更。タスク7）。
+    *   テスト：`test/edit/ShapeStyleEditor.test.js`末尾に開いた記録のテスト（開く・映す・確定・取り消し・色を動かさない確定の3つの場合・半透明・混在・表示できない色・選択なし・入れ替わり・暗黙の確定）、`test/edit/StyleEyedropper.test.js`末尾に半透明の取り込みのテストを足した。`node --test`全件合格、`node tools/check-rules.js`合格。
 
 ### タスク6: オプションバーの色の欄を`<button>`にし、`main.js`でカラーピッカーの小窓へつなぐ
 *   **指示** :
@@ -463,3 +464,4 @@ model.onChange → syncOptionBarStyleGroup（今のまま）→ 色の欄の色�
 *   **見た目の確認（テストプレイ）**：オプションバーの色の欄を`<button>`にしたことによる不透明な色の見え方（今のブラウザ標準の色見本との差）、色の四角・帯・つまみ・市松模様の見え方、小窓の外まで引いたときの追従、色相の帯の位置が灰色・黒で保たれること。寸法の値（`--picker-*`・`--checker-size`）・`--color-checker-dark`は目安。
 *   **途中のタスクの見え方**：タスク2〜5の間は、読み込んだ作業データの`#rrggbbaa`の色を今の`<input type="color">`に入れられず、色の欄が黒く見える（タスク6で直る）。
 *   **ゲーム側の`globalAlpha`**：書き出したJSの`draw`は今までどおり`globalAlpha`を明示しないので、ゲーム側で`globalAlpha`を下げて描くと、半透明の色はさらに薄くなる（今の不透明な色と同じ扱い。変えない）。
+*   **タスク5の実装メモ**：`originalRemembered`は`getPanelView()`を呼んだ後の`#rememberedColors[target]`（表示と同期した値）を記録した。`previewColorEdit`は`entries`が空のとき`updateShapeStyles`を呼ばない。動かしていない確定で`entries`の元の色が文字列の図形が0個なら記録しない。ここまでの口は画面から未接続（タスク6でつなぐ）。タスク7で先頭の責務定義の「ピッカー操作中の記録の確定」の直しが残る。
