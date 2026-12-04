@@ -194,7 +194,7 @@ model.onChange → syncOptionBarStyleGroup（今のまま）→ 色の欄の色�
 *   （各タスクの実行時に影響が判明した場合は、この欄へ追記する）
 
 ## 3. タスクリスト
-*   [ ] タスク1: 色の変換と受理の規則`edit/ColorRules.js`とそのテストを作る
+*   [x] タスク1: 色の変換と受理の規則`edit/ColorRules.js`とそのテストを作る
     *   **監査** : あり（新しい規則・換算と丸めの決まり）
     *   **対象ファイル** :
         *   `./js/edit/ColorRules.js` :（新規）
@@ -319,7 +319,10 @@ model.onChange → syncOptionBarStyleGroup（今のまま）→ 色の欄の色�
         *   `buildColorPickerView`：各項目の値（例：`#ff000080`で`hexText = '#ff0000'`・`opacityText = '50'`・`alphaStartColor = '#ff0000'`・`alphaEndColor = '#ff000000'`・`hueColor = '#ff0000'`）。
         *   `buildHueGradientColors`：7色の並びと、呼ぶたびに別の配列であること。
 *   **作業内容** :
-    *   (実行時に記入)
+    *   `js/edit/ColorRules.js`を新規作成。先頭に「責務:」で始まる3行の責務定義（検査の`[header]`が「責務」の語を要求するため付けた）、続けて色の持ち方・読む形・16進の欄の受理（4桁を受けない理由）・%とアルファの換算と丸め・色相を保つ規則のJSDoc。typedef（`RgbaColor`・`ColorPickerState`・`ColorPickerView`）と全関数にJSDoc。importなし。
+    *   `export`は公開する10個のみ（`normalizeHexColor`・`pickerStateFromColor`・`colorFromPickerState`・`updateStateFromSquare`・`Hue`・`Alpha`・`HexInput`・`OpacityInput`・`buildColorPickerView`・`buildHueGradientColors`）。それ以外（`parseHexColor`・`formatHexColor`・`parseHexInput`・`parseOpacityInput`・`percentToAlpha`・`alphaToPercent`・`hsvToRgb`・`rgbToHsv`・`clamp`、補助の`digitsToRgba`・`toHex2`）は非公開。
+    *   `test/edit/ColorRules.test.js`を新規作成（23件。公開する口だけをimport）。`node --test`全件合格（4523件）、`node tools/check-rules.js`合格。
+    *   補足：`updateStateFromHue`・`updateStateFromAlpha`は有限でない値のとき`{...state}`（変えない）を返す。`updateStateFromSquare`は軸ごとに変えない。
 
 ### タスク2: `StylePanelRules.toColorInputValue`を`ColorRules`へつなぎ、半透明の色を色の欄に出せるようにする
 *   **指示** :
