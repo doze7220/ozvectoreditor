@@ -261,7 +261,7 @@
         *   4章のとおり。typedef`CompoundStyle`・先頭の責務定義を直す。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク9: 書き出し形式の版6・描画要素の線の位置・線を含む外枠（`SpriteSerializer`）
+*   [x] タスク9: 書き出し形式の版6・描画要素の線の位置・線を含む外枠（`SpriteSerializer`）
     *   **監査** : あり（書き出し形式の形と版・外枠の計算の変更）
     *   **対象ファイル** :
         *   `./js/io/SpriteSerializer.js` :（更新）
@@ -462,7 +462,8 @@
         *   `SpriteSerializer.compound.test.js`：一番下が内側の閉じた図形の複合パスの要素に`strokePosition`、輪郭に`strokePosition`が無い、一番下が開いた線ならキーなし、`bounds`が線の位置で広がる。
         *   出力の`formatVersion: 5`の期待値を6へ直す（`node --test`で落ちたものだけ）。
 *   **作業内容** :
-    *   （実行時に記入）
+    *   `SpriteSerializer.js`：`SPRITE_FORMAT_VERSION`を6にし、JSDocに版6の行（`checkFormat`は版1〜6を受理）を足して版5の行から受理範囲の文を外した。typedef`DrawElement`にキー列（`(strokePosition)`）・`strokePosition`の持ち方の段落・`@property`を、`SpriteData`の版を6に。`export function resolveElementStrokePosition`と非公開`strokeOutset`を足し、`#computeBounds`の`half`を`strokeOutset(element)`にした（内側0・中央は太さの半分・外側は太さの全部）。`buildCompoundPathElement`は輪郭から`strokePosition`も除き、複合パスのスタイルが内側・外側のときだけ`strokeWidth`の直後に`strokePosition`を書く。`computeShapesBounds`・`computeShapesGeometryBounds`・`#computeBounds`・クラスのJSDocを直した。
+    *   テスト：`SpriteSerializer.test.js`に`describe`1件・6件を追加（キーの有無と並び・`bounds`の広がり・線なし・`computeShapes*Bounds`・`resolveElementStrokePosition`）、`SpriteSerializer.compound.test.js`に`describe`1件・4件を追加。先頭の責務の記述に線の位置を足した。版5を6にした期待値の直し：`test/io/SpriteSerializer.test.js`・`SpriteSerializer.compound.test.js`・`SpriteSerializer.items.test.js`・`SpriteSerializer.visibility.test.js`・`FileContentReader.test.js`・`test/edit/CompoundPath.flow.test.js`・`TransformInputEditor.test.js`（`checkFormat`の「6がunsupportedVersion」の期待は7へ）。`node --test`全件合格（4628。追加10件）、`node tools/check-rules.js`合格。
 
 ### タスク10: 描画要素からの組み立てで線の位置を読む（`DrawElementReader`）と書き出しの往復のテスト
 *   **指示** :

@@ -1,5 +1,5 @@
 /**
- * 責務: SpriteSerializer.serializeが複合パスのフォルダを描画要素`compoundPath`1つにすること（キー順・輪郭・位置・スタイル・外枠・版5）を、実物の図形と公開APIのみで検証する。
+ * 責務: SpriteSerializer.serializeが複合パスのフォルダを描画要素`compoundPath`1つにすること（キー順・輪郭・位置・スタイル・線の位置・外枠・版6）を、実物の図形と公開APIのみで検証する。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -45,12 +45,12 @@ function rect(a, b, fill = '#ff0000', stroke = '#000000', width = 2) {
 }
 
 /**
- * 図形の描画要素からスタイル3キーを除いたものを返す。
+ * 図形の描画要素からスタイル4キー（線の位置を含む）を除いたものを返す。
  * @param {object} shape - 図形
  * @returns {object} 輪郭
  */
 function outlineOf(shape) {
-    const { strokeColor, strokeWidth, fillColor, ...rest } = shape.toDrawElement();
+    const { strokeColor, strokeWidth, strokePosition, fillColor, ...rest } = shape.toDrawElement();
     return rest;
 }
 
@@ -177,13 +177,13 @@ describe('SpriteSerializer 複合パス（compoundPath）', () => {
         });
     });
 
-    it('formatVersionは5で、checkFormatは1〜5がsupported・6がunsupportedVersion', () => {
+    it('formatVersionは6で、checkFormatは1〜6がsupported・7がunsupportedVersion', () => {
         const data = SpriteSerializer.serialize([g('c', [s(rect(0, 10))], { compound: true })]);
-        assert.equal(data.formatVersion, 5);
-        for (const formatVersion of [1, 2, 3, 4, 5]) {
+        assert.equal(data.formatVersion, 6);
+        for (const formatVersion of [1, 2, 3, 4, 5, 6]) {
             assert.equal(SpriteSerializer.checkFormat({ ...data, formatVersion }), 'supported');
         }
-        assert.equal(SpriteSerializer.checkFormat({ ...data, formatVersion: 6 }), 'unsupportedVersion');
+        assert.equal(SpriteSerializer.checkFormat({ ...data, formatVersion: 7 }), 'unsupportedVersion');
     });
 
     it('入れ子のcompoundPathや未知の輪郭のkindは外枠の計算でError', () => {
@@ -193,5 +193,50 @@ describe('SpriteSerializer 複合パス（compoundPath）', () => {
         assert.throws(() => SpriteSerializer.computeShapesBounds([fake(mixed)]), /輪郭のkind/);
         const unknown = { ...nested, outlines: [{ kind: 'zzz' }] };
         assert.throws(() => SpriteSerializer.computeShapesBounds([fake(unknown)]), /輪郭のkind/);
+    });
+});
+
+describe('SpriteSerializer 複合パス（compoundPath）の線の位置', () => {
+    /**
+     * 線の位置を指定した塗りありの四角を作る。
+     * @param {number} a - 左上のx・y
+     * @param {number} b - 右下のx・y
+     * @param {string} position - 線の位置
+     * @returns {Rect} 四角
+     */
+    function rectAt(a, b, position) {
+        return new Rect(a, a, b, b, '#000000', 4, '#ff0000', position);
+    }
+
+    it('一番下が内側の閉じた図形なら要素にstrokePositionがstrokeWidthの直後にあり、輪郭には無い', () => {
+        const data = SpriteSerializer.serialize([g('c', [s(rectAt(0, 100, 'inside')), s(rectAt(20, 80, 'outside'))], { compound: true })]);
+        const element = data.elements[0];
+        assert.deepEqual(Object.keys(element), ['kind', 'outlines', 'strokeColor', 'strokeWidth', 'strokePosition', 'fillColor']);
+        assert.equal(element.strokePosition, 'inside');
+        for (const outline of element.outlines) {
+            assert.equal('strokePosition' in outline, false);
+        }
+    });
+
+    it('一番下が外側なら要素のstrokePositionは外側、中央ならキーなし', () => {
+        const outside = SpriteSerializer.serialize([g('c', [s(rectAt(0, 100, 'outside'))], { compound: true })]);
+        assert.equal(outside.elements[0].strokePosition, 'outside');
+        const center = SpriteSerializer.serialize([g('c', [s(rectAt(0, 100, 'center'))], { compound: true })]);
+        assert.equal('strokePosition' in center.elements[0], false);
+    });
+
+    it('一番下が開いた線ならキーなし（上の図形が内側でも書かない）', () => {
+        const data = SpriteSerializer.serialize([g('c', [s(new Line(0, 0, 50, 50, '#000000', 4)), s(rectAt(20, 80, 'inside'))], { compound: true })]);
+        assert.equal('strokePosition' in data.elements[0], false);
+        for (const outline of data.elements[0].outlines) {
+            assert.equal('strokePosition' in outline, false);
+        }
+    });
+
+    it('boundsが複合パスの線の位置で広がる（内側は形のまま・中央は2・外側は4）', () => {
+        const boundsOf = (position) => SpriteSerializer.serialize([g('c', [s(rectAt(0, 100, position))], { compound: true })]).bounds;
+        assert.deepEqual(boundsOf('inside'), { minX: 0, minY: 0, maxX: 100, maxY: 100 });
+        assert.deepEqual(boundsOf('center'), { minX: -2, minY: -2, maxX: 102, maxY: 102 });
+        assert.deepEqual(boundsOf('outside'), { minX: -4, minY: -4, maxX: 104, maxY: 104 });
     });
 });

@@ -1,10 +1,10 @@
 /**
  * 責務: SpriteSerializerが組み立てるスプライトデータ（描画要素・外枠・source・JSON文字列化）の中身を、公開APIのみを通して検証する。
- * 拡大縮小（createTransformed）した全図形の種類の書き出し（描画要素・外枠）も含む。
+ * 拡大縮小（createTransformed）した全図形の種類の書き出し（描画要素・外枠）、描画要素の線の位置（キーの有無と並び・外枠の広がり・resolveElementStrokePosition）も含む。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { SpriteSerializer, DEFAULT_STROKE_WIDTH } from '../../js/io/SpriteSerializer.js';
+import { SpriteSerializer, DEFAULT_STROKE_WIDTH, resolveElementStrokePosition } from '../../js/io/SpriteSerializer.js';
 import { DocumentSerializer } from '../../js/io/DocumentSerializer.js';
 import { Line } from '../../js/shapes/Line.js';
 import { Curve } from '../../js/shapes/Curve.js';
@@ -56,7 +56,7 @@ describe('SpriteSerializer.serialize: 描画要素', () => {
         const data = SpriteSerializer.serialize([withId(new Line(0, 0, 10, 10), 'a')]);
         assert.deepEqual(Object.keys(data), ['format', 'formatVersion', 'bounds', 'elements', 'source']);
         assert.equal(data.format, 'oz-vector-editor-sprite');
-        assert.equal(data.formatVersion, 5);
+        assert.equal(data.formatVersion, 6);
         assert.equal('version' in data, false);
         const work = DocumentSerializer.serialize([withId(new Line(0, 0, 10, 10), 'a')]);
         assert.deepEqual(data.source, work);
@@ -580,13 +580,13 @@ describe('SpriteSerializer: 版3・bezierPath', () => {
         assert.deepEqual(SpriteSerializer.computeShapesBounds(shapes), SpriteSerializer.serialize(shapes).bounds);
     });
 
-    it('checkFormat は版5・4・3・2・1を supported、6を unsupportedVersion とする', () => {
+    it('checkFormat は版6・5・4・3・2・1を supported、7を unsupportedVersion とする', () => {
         const base = SpriteSerializer.serialize([]);
-        assert.equal(base.formatVersion, 5);
-        for (const formatVersion of [5, 4, 3, 2, 1]) {
+        assert.equal(base.formatVersion, 6);
+        for (const formatVersion of [6, 5, 4, 3, 2, 1]) {
             assert.equal(SpriteSerializer.checkFormat({ ...base, formatVersion }), 'supported');
         }
-        assert.equal(SpriteSerializer.checkFormat({ ...base, formatVersion: 6 }), 'unsupportedVersion');
+        assert.equal(SpriteSerializer.checkFormat({ ...base, formatVersion: 7 }), 'unsupportedVersion');
     });
 });
 
@@ -678,9 +678,9 @@ describe('SpriteSerializer: 区間の切り替えで作った図形（Phase 09-0
         assert.deepEqual(element.points, [{ x: 0, y: 0 }, { x: 90, y: 30 }]);
     });
 
-    it('書き出し形式の版は5のまま', () => {
+    it('書き出し形式の版は6のまま', () => {
         const path = switched(new Path(points, false), [0, 1], SegmentKindSwitch.TO_CURVE);
-        assert.equal(SpriteSerializer.serialize([path]).formatVersion, 5);
+        assert.equal(SpriteSerializer.serialize([path]).formatVersion, 6);
     });
 });
 
@@ -689,10 +689,10 @@ describe('SpriteSerializer: 曲がり方を持つ区間を含むパス（Phase 0
     const control2 = { x: 70, y: -20 };
     const points = [{ x: 0, y: 0 }, { x: 80, y: 30 }, { x: 140, y: 0 }];
 
-    it('bezierPath の区間の cubic の control1・control2 が作業データの引っ張る点と一致し、版は5', () => {
+    it('bezierPath の区間の cubic の control1・control2 が作業データの引っ張る点と一致し、版は6', () => {
         const path = withId(new Path(points, false, '#102030', 2, null, [{ kind: 'bezier', control1, control2 }, 'line']), 'bz');
         const data = SpriteSerializer.serialize([path]);
-        assert.equal(data.formatVersion, 5);
+        assert.equal(data.formatVersion, 6);
         const element = data.elements[0];
         assert.equal(element.kind, 'bezierPath');
         assert.deepEqual(element.segments.map((s) => s.kind), ['cubic', 'line']);
@@ -752,10 +752,10 @@ describe('SpriteSerializer: 弧を結合した結果（Phase 09-03b）', () => {
         return withId(plan.path, id);
     }
 
-    it('bezierPath の区間は cubic・cubic・line で、引っ張る点が作業データと一致し、版は5・外枠は形を囲む', () => {
+    it('bezierPath の区間は cubic・cubic・line で、引っ張る点が作業データと一致し、版は6・外枠は形を囲む', () => {
         const path = joinArc(new Line(160, 200, 220, 260, '#102030', 4), 'jn');
         const data = SpriteSerializer.serialize([path]);
-        assert.equal(data.formatVersion, 5);
+        assert.equal(data.formatVersion, 6);
         const element = data.elements[0];
         assert.equal(element.kind, 'bezierPath');
         assert.deepEqual(element.segments.map((s) => s.kind), ['cubic', 'cubic', 'line']);
@@ -1052,13 +1052,13 @@ describe('SpriteSerializer: 回した楕円の外枠と版4（Phase 10-02）', (
         return range;
     }
 
-    it('formatVersionは5で、checkFormatは版1〜5をsupported・版6をunsupportedVersionとする', () => {
+    it('formatVersionは6で、checkFormatは版1〜6をsupported・版7をunsupportedVersionとする', () => {
         const base = SpriteSerializer.serialize([]);
-        assert.equal(base.formatVersion, 5);
-        for (const formatVersion of [1, 2, 3, 4, 5]) {
+        assert.equal(base.formatVersion, 6);
+        for (const formatVersion of [1, 2, 3, 4, 5, 6]) {
             assert.equal(SpriteSerializer.checkFormat({ ...base, formatVersion }), 'supported');
         }
-        assert.equal(SpriteSerializer.checkFormat({ ...base, formatVersion: 6 }), 'unsupportedVersion');
+        assert.equal(SpriteSerializer.checkFormat({ ...base, formatVersion: 7 }), 'unsupportedVersion');
     });
 
     it('45°回した全周の楕円の外枠は、サンプリングで求めた範囲と一致する（線を含まない）', () => {
@@ -1105,5 +1105,72 @@ describe('SpriteSerializer: 回した楕円の外枠と版4（Phase 10-02）', (
     it('serializeした円・弧の描画要素は`rotation`を持ち、回していなければ0', () => {
         const data = SpriteSerializer.serialize([new Ellipse(10, 20, 40, 60, 'circle'), new Ellipse(10, 20, 40, 60, 'arc')]);
         assert.deepEqual(data.elements.map((e) => e.rotation), [0, 0]);
+    });
+});
+
+describe('SpriteSerializer: 線の位置（版6）', () => {
+    /**
+     * 線の位置を指定した閉じた図形を種類ごとに作る。
+     * @param {string} position - 線の位置
+     * @returns {Array<object>} 四角・円・閉じたパス
+     */
+    function closedShapes(position) {
+        return [
+            new Rect(0, 0, 100, 100, '#000000', 4, null, position),
+            new Ellipse(0, 0, 100, 100, 'circle', '#000000', 4, null, position),
+            new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }], true, '#000000', 4, null, undefined, undefined, position),
+        ];
+    }
+
+    it('内側・外側の閉じた要素はstrokeWidthの直後にstrokePositionを持つ', () => {
+        for (const position of ['inside', 'outside']) {
+            for (const shape of closedShapes(position)) {
+                const element = SpriteSerializer.serialize([shape]).elements[0];
+                const keys = Object.keys(element);
+                assert.equal(element.strokePosition, position);
+                assert.equal(keys.indexOf('strokePosition'), keys.indexOf('strokeWidth') + 1);
+                assert.equal(keys[keys.length - 1], 'fillColor');
+            }
+        }
+    });
+
+    it('中央の閉じた要素・開いた線の要素はstrokePositionを持たない', () => {
+        for (const shape of closedShapes('center')) {
+            assert.equal('strokePosition' in SpriteSerializer.serialize([shape]).elements[0], false);
+        }
+        const open = [new Line(0, 0, 10, 10), makeCurve([{ x: 0, y: 0 }, { x: 5, y: 9 }, { x: 10, y: 0 }]), new Ellipse(0, 0, 10, 10, 'arc')];
+        for (const shape of open) {
+            assert.equal('strokePosition' in SpriteSerializer.serialize([shape]).elements[0], false);
+        }
+    });
+
+    it('boundsは太さ4の四角で、内側は形のまま・中央は2・外側は4ずつ広い', () => {
+        const boundsOf = (position) => SpriteSerializer.serialize([new Rect(0, 0, 100, 100, '#000000', 4, null, position)]).bounds;
+        assertBoundsClose(boundsOf('inside'), { minX: 0, minY: 0, maxX: 100, maxY: 100 });
+        assertBoundsClose(boundsOf('center'), { minX: -2, minY: -2, maxX: 102, maxY: 102 });
+        assertBoundsClose(boundsOf('outside'), { minX: -4, minY: -4, maxX: 104, maxY: 104 });
+    });
+
+    it('線なしの要素は線の位置に関わらず広げない', () => {
+        for (const position of ['inside', 'center', 'outside']) {
+            const bounds = SpriteSerializer.serialize([new Rect(0, 0, 100, 100, null, 4, '#ff0000', position)]).bounds;
+            assertBoundsClose(bounds, { minX: 0, minY: 0, maxX: 100, maxY: 100 });
+        }
+    });
+
+    it('computeShapesBoundsはserializeのboundsと同じ値、computeShapesGeometryBoundsは線の位置で変わらない', () => {
+        for (const position of ['inside', 'center', 'outside']) {
+            const shapes = [new Rect(0, 0, 100, 100, '#000000', 4, null, position)];
+            assert.deepEqual(SpriteSerializer.computeShapesBounds(shapes), SpriteSerializer.serialize(shapes).bounds);
+            assert.deepEqual(SpriteSerializer.computeShapesGeometryBounds(shapes), { minX: 0, minY: 0, maxX: 100, maxY: 100 });
+        }
+    });
+
+    it('resolveElementStrokePositionは内側・外側をそのまま返し、中央・未知の値・undefinedは中央', () => {
+        assert.equal(resolveElementStrokePosition('inside'), 'inside');
+        assert.equal(resolveElementStrokePosition('outside'), 'outside');
+        for (const value of ['center', 'other', undefined, null, 1]) {
+            assert.equal(resolveElementStrokePosition(value), 'center');
+        }
     });
 });

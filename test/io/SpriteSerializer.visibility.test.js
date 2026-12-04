@@ -112,10 +112,10 @@ describe('SpriteSerializer.serialize: 表示・ロックの書き出し', () => 
         assert.notDeepEqual(DocumentSerializer.serialize(items), DocumentSerializer.serialize([]));
     });
 
-    it('版は5で、キーはformat・formatVersion・bounds・elements・source（この順）', () => {
+    it('版は6で、キーはformat・formatVersion・bounds・elements・source（この順）', () => {
         const items = makeItems({ folderVisible: false });
         const data = SpriteSerializer.serialize(items);
-        assert.equal(data.formatVersion, 5);
+        assert.equal(data.formatVersion, 6);
         assert.equal(DocumentSerializer.serialize(items).version, 6);
         assert.equal(data.source.version, 6);
         assert.deepEqual(Object.keys(data), ['format', 'formatVersion', 'bounds', 'elements', 'source']);
