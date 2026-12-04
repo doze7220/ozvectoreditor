@@ -1,5 +1,5 @@
 /**
- * 責務: 結合・色と線と塗り・スポイトの対象が「変えられる図形」（隠れてもロックされてもいない図形）だけになることを、実物のVectorModelで検証する。
+ * 責務: 結合・色と線と塗り・スポイト・線の位置の変更の対象が「変えられる図形」（隠れてもロックされてもいない図形）だけになることを、実物のVectorModelで検証する。
  * PathJoiner・ShapeStyleEditor・StyleEyedropperを通して確かめる。
  */
 import { describe, it } from 'node:test';
@@ -283,6 +283,23 @@ describe('結合（PathJoiner）: 変えられる線だけが対象', () => {
         assert.equal(joiner.canJoin(), false);
         assert.equal(joiner.join(), false);
         assert.equal(model.getShapes().length, 3);
+        assert.equal(history.canUndo(), false);
+    });
+});
+
+describe('線の位置（ShapeStyleEditor）: 変えられるものだけ', () => {
+    it('ロック・非表示の図形は変わらず、変えられる図形だけに反映される', () => {
+        const { model, history, style } = setup(mixedItems(), ['a', 'b', 'c', 'd']);
+        assert.equal(style.setStrokePosition('outside'), true);
+        assert.deepEqual(model.getShapes().map((s) => s.strokePosition), ['outside', 'center', 'center', 'outside']);
+        assert.equal(countUndo(history), 1);
+    });
+
+    it('変えられる図形が無ければ直前に使った値だけが変わり、履歴に記録しない', () => {
+        const { model, history, style } = setup(mixedItems(), ['b', 'c']);
+        assert.equal(style.setStrokePosition('outside'), true);
+        assert.deepEqual(model.getShapes().map((s) => s.strokePosition), ['center', 'center', 'center', 'center']);
+        assert.equal(model.getNewShapeStyle().strokePosition, 'outside');
         assert.equal(history.canUndo(), false);
     });
 });

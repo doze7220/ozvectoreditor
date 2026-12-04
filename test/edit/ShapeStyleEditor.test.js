@@ -1,5 +1,5 @@
 /**
- * 責務: ShapeStyleEditor（オプションバーでの変更とスタイルをまとめて当てる入口`applyStyle`・`resetColors`の反映・履歴の単位・カラーピッカーの開いた記録・直前に使った値の更新）の振る舞いを検証する。
+ * 責務: ShapeStyleEditor（オプションバーでの変更とスタイルをまとめて当てる入口`applyStyle`・`resetColors`の反映・履歴の単位・カラーピッカーの開いた記録・直前に使った値の更新）と線の位置の変更（`setStrokePosition`・`applyStyle`の線の位置・`D`で変わらないこと）の振る舞いを検証する。
  * 実物のVectorModel・SnapshotAdapter・HistoryManagerと組み合わせ、表示の同期をmodel.onChangeでmain.jsと同じ呼び方にして確かめる。
  * ケース名の「パネル」は識別子のPanel（StylePanelRules）と同じ意味でオプションバーを指す。
  */
@@ -749,4 +749,100 @@ test('暗黙の確定: 別の項目のbeginColorEditでも、色を動かして�
     assert.equal(editor.beginColorEdit('fill'), '#00ff00');
     assert.deepEqual(dump(model).map((s) => s.strokeColor), ['#ff0000', '#00ff00']);
     assert.equal(history.canUndo(), false);
+});
+
+// ---- 線の位置（setStrokePosition・applyStyleの線の位置） ----
+
+/**
+ * idと線の位置を指定した矩形を作る。
+ * @param {string} id 代入するid
+ * @param {string} position 線の位置
+ * @returns {Rect} 矩形
+ */
+function makePositionedRect(id, position) {
+    const rect = new Rect(0, 0, 10, 10, '#112233', 3, null, position);
+    rect.id = id;
+    return rect;
+}
+
+test('setStrokePosition: 閉じた図形を選ぶと1件で変わり、直前に使った値も変わり、undoで戻る', () => {
+    const { model, history, editor } = setup([makePositionedRect('a', 'inside'), makePositionedRect('b', 'inside')], ['a', 'b']);
+    assert.equal(editor.setStrokePosition('outside'), true);
+    assert.deepEqual(model.getShapes().map((s) => s.strokePosition), ['outside', 'outside']);
+    assert.equal(model.getNewShapeStyle().strokePosition, 'outside');
+    history.undo();
+    assert.deepEqual(model.getShapes().map((s) => s.strokePosition), ['inside', 'inside']);
+    assert.equal(history.canUndo(), false);
+});
+
+test('setStrokePosition: 開いた線との混在は閉じた図形だけ変わる（開いた線はnullのまま）', () => {
+    const { model, history, editor } = setup([makePositionedRect('a', 'inside'), makeLine('b')], ['a', 'b']);
+    assert.equal(editor.setStrokePosition('center'), true);
+    assert.deepEqual(model.getShapes().map((s) => s.strokePosition), ['center', null]);
+    assert.equal(model.getNewShapeStyle().strokePosition, 'center');
+    history.undo();
+    assert.deepEqual(model.getShapes().map((s) => s.strokePosition), ['inside', null]);
+});
+
+test('setStrokePosition: 開いた線だけの選択はfalseで、図形・履歴・直前に使った値を変えない', () => {
+    const { model, history, editor } = setup([makeLine('b')], ['b']);
+    assert.equal(editor.setStrokePosition('outside'), false);
+    assert.equal(model.getShapes()[0].strokePosition, null);
+    assert.equal(model.getNewShapeStyle().strokePosition, 'inside');
+    assert.equal(history.canUndo(), false);
+});
+
+test('setStrokePosition: 選んでいないと直前に使った値だけが変わり、履歴に記録しない', () => {
+    const { model, history, editor } = setup([makePositionedRect('a', 'inside')], []);
+    assert.equal(editor.setStrokePosition('center'), true);
+    assert.equal(model.getNewShapeStyle().strokePosition, 'center');
+    assert.equal(model.getShapes()[0].strokePosition, 'inside');
+    assert.equal(history.canUndo(), false);
+});
+
+test('setStrokePosition: 不正な値はfalseで何も変えない', () => {
+    const { model, history, editor } = setup([makePositionedRect('a', 'inside')], ['a']);
+    for (const value of [null, undefined, 'middle', '', 1]) {
+        assert.equal(editor.setStrokePosition(value), false);
+    }
+    assert.equal(model.getShapes()[0].strokePosition, 'inside');
+    assert.equal(model.getNewShapeStyle().strokePosition, 'inside');
+    assert.equal(history.canUndo(), false);
+});
+
+test('getPanelView: strokeOptions.positionが選択に追従する', () => {
+    const { editor } = setup([makePositionedRect('a', 'outside'), makeLine('b')], ['a']);
+    assert.deepEqual(editor.getPanelView().strokeOptions, { position: { value: 'outside', disabled: false } });
+});
+
+test('applyStyle: 線の位置は選べる図形と直前に使った値へ当たる。nullとキーなしは当てない', () => {
+    const { model, history, editor } = setup([makePositionedRect('a', 'inside'), makeLine('b')], ['a', 'b']);
+    assert.equal(editor.applyStyle({ strokePosition: 'outside' }), true);
+    assert.deepEqual(model.getShapes().map((s) => s.strokePosition), ['outside', null]);
+    assert.equal(model.getNewShapeStyle().strokePosition, 'outside');
+    assert.equal(editor.applyStyle({ strokePosition: null }), false);
+    assert.equal(editor.applyStyle({ strokeWidth: 5 }), true);
+    assert.deepEqual(model.getShapes().map((s) => s.strokePosition), ['outside', null]);
+    assert.equal(model.getNewShapeStyle().strokePosition, 'outside');
+    history.undo();
+    history.undo();
+    assert.equal(model.getShapes()[0].strokePosition, 'inside');
+});
+
+test('applyStyle: 線の位置と色・太さは1件で当たる', () => {
+    const { model, history, editor } = setup([makePositionedRect('a', 'inside')], ['a']);
+    assert.equal(editor.applyStyle({ strokeColor: '#ff0000', strokeWidth: 9, strokePosition: 'center' }), true);
+    const shape = model.getShapes()[0];
+    assert.deepEqual([shape.strokeColor, shape.strokeWidth, shape.strokePosition], ['#ff0000', 9, 'center']);
+    history.undo();
+    assert.deepEqual([model.getShapes()[0].strokeColor, model.getShapes()[0].strokePosition], ['#112233', 'inside']);
+    assert.equal(history.canUndo(), false);
+});
+
+test('resetColors（D）: 線の位置は図形も直前に使った値も変わらない', () => {
+    const { model, editor } = setup([makePositionedRect('a', 'outside')], ['a']);
+    editor.setStrokePosition('outside');
+    assert.equal(editor.resetColors(), true);
+    assert.equal(model.getShapes()[0].strokePosition, 'outside');
+    assert.equal(model.getNewShapeStyle().strokePosition, 'outside');
 });

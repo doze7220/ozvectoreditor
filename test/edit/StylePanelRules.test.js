@@ -1,5 +1,5 @@
 /**
- * 責務: StylePanelRulesの公開API（buildStylePanelView・toColorInputValue・parseStrokeWidthInput・RESET_COLORS_STYLE・sampleStyleFromShape）を、実物の図形クラスを使って検証する。
+ * 責務: StylePanelRulesの公開API（buildStylePanelView・toColorInputValue・parseStrokeWidthInput・RESET_COLORS_STYLE・sampleStyleFromShape）と、線の位置（isStrokePosition・selectStrokePositionShapes・表示内容のstrokeOptions・スポイトの取り込み）を、実物の図形クラスを使って検証する。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,6 +10,8 @@ import {
     nextEnabledOnToggle,
     RESET_COLORS_STYLE,
     sampleStyleFromShape,
+    isStrokePosition,
+    selectStrokePositionShapes,
 } from '../../js/edit/StylePanelRules.js';
 import { Line } from '../../js/shapes/Line.js';
 import { Curve } from '../../js/shapes/Curve.js';
@@ -19,7 +21,7 @@ import { Path } from '../../js/shapes/Path.js';
 
 /** 次に描く図形のスタイルの例（線あり・黒・太さ2・塗りなし）。 */
 const NEW_STYLE = Object.freeze({
-    strokeEnabled: true, strokeColor: '#000000', strokeWidth: 2, fillEnabled: false, fillColor: '#ffffff',
+    strokeEnabled: true, strokeColor: '#000000', strokeWidth: 2, fillEnabled: false, fillColor: '#ffffff', strokePosition: 'inside',
 });
 /** パネルが覚えている色の例（線・塗り）。 */
 const REMEMBERED = Object.freeze({ stroke: '#123456', fill: '#abcdef' });
@@ -107,13 +109,14 @@ describe('buildStylePanelView: 選択なし', () => {
     it('直前に使った値をそのまま出す', () => {
         const view = buildStylePanelView({
             selectedShapes: [],
-            newShapeStyle: { strokeEnabled: false, strokeColor: '#F00', strokeWidth: 5, fillEnabled: true, fillColor: 'red' },
+            newShapeStyle: { strokeEnabled: false, strokeColor: '#F00', strokeWidth: 5, fillEnabled: true, fillColor: 'red', strokePosition: 'outside' },
             rememberedColors: REMEMBERED,
         });
         assert.deepEqual(view, {
             stroke: { enabled: false, color: '#ff0000', colorNote: '', disabled: false },
             strokeWidth: 5,
             fill: { enabled: true, color: '#abcdef', colorNote: '', disabled: false },
+            strokeOptions: { position: { value: 'outside', disabled: false } },
         });
     });
 });
@@ -125,6 +128,7 @@ describe('buildStylePanelView: 選択あり', () => {
             stroke: { enabled: true, color: '#ff0000', colorNote: '', disabled: false },
             strokeWidth: 3,
             fill: { enabled: true, color: '#00ff00', colorNote: '', disabled: false },
+            strokeOptions: { position: { value: 'center', disabled: false } },
         });
     });
     it('値がそろっている複数選択', () => {
@@ -222,7 +226,7 @@ describe('RESET_COLORS_STYLE', () => {
 describe('sampleStyleFromShape', () => {
     it('塗れる形は線の色・太さ・塗りの色を取り込む', () => {
         assert.deepEqual(sampleStyleFromShape(rect('#ff0000', 3, '#00ff00')), {
-            strokeColor: '#ff0000', strokeWidth: 3, fillColor: '#00ff00',
+            strokeColor: '#ff0000', strokeWidth: 3, fillColor: '#00ff00', strokePosition: 'center',
         });
         const pts = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }];
         assert.equal(Object.hasOwn(sampleStyleFromShape(new Ellipse(0, 0, 9, 9, 'circle', '#000000', 2, '#010101')), 'fillColor'), true);
@@ -236,7 +240,7 @@ describe('sampleStyleFromShape', () => {
         assert.equal(Object.hasOwn(sampleStyleFromShape(new Path(pts, false, '#000000', 2, '#010101')), 'fillColor'), false);
     });
     it('線なし・塗りなしはnullのまま取り込む', () => {
-        assert.deepEqual(sampleStyleFromShape(rect(null, 2, null)), { strokeColor: null, strokeWidth: 2, fillColor: null });
+        assert.deepEqual(sampleStyleFromShape(rect(null, 2, null)), { strokeColor: null, strokeWidth: 2, fillColor: null, strokePosition: 'center' });
     });
     it('小数の太さ・色の文字列をそのまま取り込む', () => {
         assert.equal(sampleStyleFromShape(rect('#000000', 2.5)).strokeWidth, 2.5);
@@ -254,5 +258,73 @@ describe('sampleStyleFromShape', () => {
         assert.equal(JSON.stringify(shape.toJSON()), before);
         assert.notEqual(first, second);
         assert.deepEqual(first, second);
+    });
+});
+
+describe('isStrokePosition', () => {
+    it('inside・center・outsideだけ真', () => {
+        for (const value of ['inside', 'center', 'outside']) {
+            assert.equal(isStrokePosition(value), true);
+        }
+    });
+    it('それ以外（null・未知の文字列・文字列でない値）は偽', () => {
+        for (const value of [null, undefined, '', 'Inside', 'middle', 0, {}, ['inside']]) {
+            assert.equal(isStrokePosition(value), false);
+        }
+    });
+});
+
+describe('selectStrokePositionShapes', () => {
+    it('strokePositionが文字列の図形だけを順序のまま新しい配列で返す', () => {
+        const closed = rect('#000000');
+        const open = line('#000000');
+        const circle = new Ellipse(0, 0, 9, 9, 'circle');
+        const shapes = [closed, open, circle];
+        const selected = selectStrokePositionShapes(shapes);
+        assert.deepEqual(selected, [closed, circle]);
+        assert.notEqual(selected, shapes);
+        assert.equal(shapes.length, 3);
+    });
+    it('開いた線だけなら空', () => {
+        assert.deepEqual(selectStrokePositionShapes([line('#000000'), new Curve(0, 0, 5, 5, '#000000', 2)]), []);
+    });
+});
+
+describe('buildStylePanelView: strokeOptions.position', () => {
+    it('選んでいない: 直前に使った値で押せる', () => {
+        assert.deepEqual(build([]).strokeOptions, { position: { value: 'inside', disabled: false } });
+    });
+    it('選んでいない: 直前に使った値が不正ならvalueはnull', () => {
+        const view = buildStylePanelView({
+            selectedShapes: [], newShapeStyle: { ...NEW_STYLE, strokePosition: 'x' }, rememberedColors: REMEMBERED,
+        });
+        assert.deepEqual(view.strokeOptions, { position: { value: null, disabled: false } });
+    });
+    it('閉じた図形がそろっていればその値', () => {
+        const a = new Rect(0, 0, 10, 10, '#000000', 2, null, 'outside');
+        const b = new Ellipse(0, 0, 9, 9, 'circle', '#000000', 2, null, 'outside');
+        assert.deepEqual(build([a, b]).strokeOptions, { position: { value: 'outside', disabled: false } });
+    });
+    it('閉じた図形がそろっていなければvalueはnull（押せる）', () => {
+        const a = new Rect(0, 0, 10, 10, '#000000', 2, null, 'outside');
+        const b = new Rect(0, 0, 10, 10, '#000000', 2, null, 'inside');
+        assert.deepEqual(build([a, b]).strokeOptions, { position: { value: null, disabled: false } });
+    });
+    it('開いた線だけなら{null, true}', () => {
+        assert.deepEqual(build([line('#000000')]).strokeOptions, { position: { value: null, disabled: true } });
+    });
+    it('開いた線と閉じた図形の混在は閉じた図形だけで決める', () => {
+        const closed = new Rect(0, 0, 10, 10, '#000000', 2, null, 'inside');
+        assert.deepEqual(build([line('#000000'), closed]).strokeOptions, { position: { value: 'inside', disabled: false } });
+    });
+});
+
+describe('sampleStyleFromShape: strokePosition', () => {
+    it('閉じた図形は線の位置を取り込む', () => {
+        assert.equal(sampleStyleFromShape(new Rect(0, 0, 10, 10, '#000000', 2, null, 'outside')).strokePosition, 'outside');
+        assert.equal(sampleStyleFromShape(new Ellipse(0, 0, 9, 9, 'circle', '#000000', 2, null, 'inside')).strokePosition, 'inside');
+    });
+    it('開いた線はstrokePositionのキーを持たない', () => {
+        assert.equal(Object.hasOwn(sampleStyleFromShape(line('#000000')), 'strokePosition'), false);
     });
 });

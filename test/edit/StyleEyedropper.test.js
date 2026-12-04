@@ -1,5 +1,5 @@
 /**
- * 責務: StyleEyedropper（スポイトの待ち受けの状態・通知・取り込みの手順）の振る舞いを検証する。
+ * 責務: StyleEyedropper（スポイトの待ち受けの状態・通知・取り込みの手順。線の位置の取り込みを含む）の振る舞いを検証する。
  * 偽物のmodel・applyStyleでの単体の確認と、実物のVectorModel・ShapeStyleEditor・SnapshotAdapter・HistoryManagerとの組み合わせを確かめる。
  */
 import test from 'node:test';
@@ -241,4 +241,27 @@ test('実物: 半透明（#rrggbbaa）の線・塗りの手本を取り込むと
     const style = model.getNewShapeStyle();
     assert.equal(style.strokeColor, '#aa000080');
     assert.equal(style.fillColor, '#00bb0040');
+});
+
+test('実物: 閉じた図形の手本の線の位置は、選んでいる閉じた図形と直前に使った値へ当たり、開いた線は変わらない', () => {
+    const src = new Rect(0, 0, 10, 10, '#aa0000', 7, null, 'outside');
+    src.id = 'src';
+    const { model, history, eyedropper } = setupReal([makeRect('a', '#111111', 2, null), makeLine('l', '#222222', 3, null), src], ['a', 'l']);
+    eyedropper.start();
+    assert.equal(eyedropper.pickFrom('src'), true);
+    assert.equal(model.getShapes().find((s) => s.id === 'a').strokePosition, 'outside');
+    assert.equal(model.getShapes().find((s) => s.id === 'l').strokePosition, null);
+    assert.equal(model.getNewShapeStyle().strokePosition, 'outside');
+    assert.equal(countUndo(history), 1);
+    assert.equal(model.getShapes().find((s) => s.id === 'a').strokePosition, 'center');
+});
+
+test('実物: 開いた線の手本では線の位置が変わらない', () => {
+    const target = new Rect(0, 0, 10, 10, '#111111', 2, null, 'outside');
+    target.id = 'a';
+    const { model, eyedropper } = setupReal([target, makeLine('l', '#00aa00', 9, null)], ['a']);
+    eyedropper.start();
+    assert.equal(eyedropper.pickFrom('l'), true);
+    assert.equal(model.getShapes().find((s) => s.id === 'a').strokePosition, 'outside');
+    assert.equal(model.getNewShapeStyle().strokePosition, 'inside');
 });

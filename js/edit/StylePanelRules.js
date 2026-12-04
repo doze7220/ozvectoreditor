@@ -1,6 +1,6 @@
 /**
  * 責務: オプションバーのスタイルのまとまりに出す値の算出・色の表示用の変換・線の太さの入力の受理・ON/OFFの次の有無の規則と、
- * スタイルをまとめて当てるときの値（`D`の色・手本の図形から取り込む値）の規則を、手順を持つ`ShapeStyleEditor`と分けて担う（`PathJoinRules`と`PathJoiner`と同じ分け方）。
+ * スタイルをまとめて当てるときの値（`D`の色・手本の図形から取り込む値）の規則と、線の位置（内側・中央・外側）の値の受理・線の設定の小パネルの選択の欄に出す値（`strokeOptions`）の算出を、手順を持つ`ShapeStyleEditor`と分けて担う（`PathJoinRules`と`PathJoiner`と同じ分け方）。
  * 状態を持たずDOMに触れない。importは`./ColorRules.js`の`normalizeHexColor`だけ（色の変換の規則はColorRulesが持つ）。識別子の「Panel」は表示の部品一般を指す（実体はオプションバー）。
  */
 import { normalizeHexColor } from './ColorRules.js';
@@ -10,6 +10,12 @@ export const STROKE_WIDTH_MIN = 1;
 
 /** @type {number} 線の太さの上限（整数。オプションバーの太さの入力の受理範囲） */
 export const STROKE_WIDTH_MAX = 100;
+
+/**
+ * 線の位置の値（内側・中央・外側）。`shapes/StrokePosition.js`の値と同じ並びであるべき別の定義（`edit/`は`shapes/`をimportできない）。
+ * @type {ReadonlyArray<string>}
+ */
+const STROKE_POSITION_VALUES = Object.freeze(['inside', 'center', 'outside']);
 
 /**
  * 色の欄の表示の補足。`''`＝なし、`'mixed'`＝混在、`'unsupported'`＝表示できない色。
@@ -33,6 +39,20 @@ export const STROKE_WIDTH_MAX = 100;
  * @property {StylePanelColorView} stroke - 線の表示
  * @property {number|null} strokeWidth - 線の太さ（`null`＝混在）
  * @property {StylePanelColorView} fill - 塗りの表示
+ * @property {StrokeOptionsView} strokeOptions - 線の設定の小パネルの選択の欄ごとの表示
+ */
+
+/**
+ * 線の設定の小パネルの選択の欄1つの表示内容。`value`は押し込む選択肢の値（`null`はどれも押し込みにしない）、`disabled`は欄の選択肢を押せないか。
+ * @typedef {Object} StrokeOptionView
+ * @property {string|null} value - 押し込む選択肢の値（`null`＝どれも押し込まない）
+ * @property {boolean} disabled - 押せないか
+ */
+
+/**
+ * 線の設定の小パネルの選択の欄ごとの表示（`palette/StrokeSettingsPanel.js`の同名の二重定義とそろえる。形を変えるときは両方をそろえる）。
+ * @typedef {Object} StrokeOptionsView
+ * @property {StrokeOptionView} position - 線の位置の欄
  */
 
 /**
@@ -50,6 +70,7 @@ export const STROKE_WIDTH_MAX = 100;
  * @property {number} strokeWidth - 線の太さ
  * @property {boolean} fillEnabled - 塗りありか
  * @property {string} fillColor - 塗りの色
+ * @property {string} strokePosition - 線の位置（`'inside'`・`'center'`・`'outside'`）
  */
 
 /**
@@ -59,6 +80,7 @@ export const STROKE_WIDTH_MAX = 100;
  * @property {(string|null)} [strokeColor] - 線の色（`null`＝線なし）
  * @property {(string|null)} [fillColor] - 塗りの色（`null`＝塗りなし）
  * @property {number} [strokeWidth] - 線の太さ
+ * @property {(string|null)} [strokePosition] - 線の位置（`isStrokePosition`が真のときだけ当てる。`null`＝手本が線の位置を選べない形）
  */
 
 /**
@@ -111,16 +133,48 @@ export function nextEnabledOnToggle(enabled) {
 }
 
 /**
+ * 線の位置の値として受理できるか（`'inside'`・`'center'`・`'outside'`のどれか）。
+ * @param {*} value - 値
+ * @returns {boolean} 3つのどれかなら`true`
+ */
+export function isStrokePosition(value) {
+    return STROKE_POSITION_VALUES.includes(value);
+}
+
+/**
+ * 図形が線の位置を選べるか（図形の`strokePosition`が文字列か）。`edit/`で「線の位置を選べる図形」を読む唯一の述語（`selectStrokePositionShapes`と`sampleStyleFromShape`が使う）。
+ * 選べるかは`shapes/StrokePosition.js`の`resolveStrokePosition`が図形の値に表した結果を読むだけで、`isFillable()`・種別から決め直さない。
+ * @param {{strokePosition?: *}} shape - 図形
+ * @returns {boolean} 文字列なら`true`
+ */
+function canSelectStrokePosition(shape) {
+    return typeof shape.strokePosition === 'string';
+}
+
+/**
+ * 図形の配列から、線の位置を選べる図形だけを取り出す（新しい配列。引数を書き換えない）。
+ * @param {object[]} shapes - 図形
+ * @returns {object[]} `strokePosition`が文字列の図形（順序は元のまま）
+ */
+export function selectStrokePositionShapes(shapes) {
+    return shapes.filter(canSelectStrokePosition);
+}
+
+/**
  * 手本の図形から取り込むスタイルの値を求める（スポイト用。検証・丸め・色の形式の変換はせず、図形を書き換えない）。
  * 線の色・太さは常に、塗りの色は`isFillable()`が真のときだけ取り込む（塗れない形は`fillColor`のキーを持たない）。
- * 読むのは図形の共通プロパティ`strokeColor`・`strokeWidth`・`fillColor`と`isFillable()`だけ。
- * @param {{strokeColor: (string|null), strokeWidth: number, fillColor: (string|null), isFillable: function(): boolean}} shape - 手本の図形
+ * 線の位置は、手本の`strokePosition`が文字列（線の位置を選べる閉じた図形）のときだけ取り込む（開いた線は`strokePosition`のキーを持たない）。
+ * 読むのは図形の共通プロパティ`strokeColor`・`strokeWidth`・`strokePosition`・`fillColor`と`isFillable()`だけ。
+ * @param {{strokeColor: (string|null), strokeWidth: number, strokePosition?: (string|null), fillColor: (string|null), isFillable: function(): boolean}} shape - 手本の図形
  * @returns {StyleApplication} 取り込む値（呼ぶたびに新しいオブジェクト）
  */
 export function sampleStyleFromShape(shape) {
     const style = { strokeColor: shape.strokeColor, strokeWidth: shape.strokeWidth };
     if (shape.isFillable()) {
         style.fillColor = shape.fillColor;
+    }
+    if (canSelectStrokePosition(shape)) {
+        style.strokePosition = shape.strokePosition;
     }
     return style;
 }
@@ -169,11 +223,33 @@ function newShapeColorView(enabled, color, remembered) {
 }
 
 /**
+ * 線の設定の小パネルの「線の位置」の欄の表示内容を求める。
+ * 選んでいない（`targetShapes`が空）なら`{value: 直前に使った値（受理できなければ null）, disabled: false}`。
+ * 反映先に線の位置を選べる図形があれば、その値がそろっていればその値・そろっていなければ`null`で、`disabled: false`。
+ * 反映先があって線の位置を選べる図形が1つも無い（開いた線だけ）なら`{value: null, disabled: true}`。
+ * @param {object[]} targetShapes - 反映先の図形（選んでいなければ空）
+ * @param {string} newShapeStylePosition - 直前に使った値の線の位置
+ * @returns {StrokeOptionView} 表示内容
+ */
+function buildPositionOptionView(targetShapes, newShapeStylePosition) {
+    if (targetShapes.length === 0) {
+        return { value: isStrokePosition(newShapeStylePosition) ? newShapeStylePosition : null, disabled: false };
+    }
+    const selectable = selectStrokePositionShapes(targetShapes);
+    if (selectable.length === 0) {
+        return { value: null, disabled: true };
+    }
+    const first = selectable[0].strokePosition;
+    return { value: selectable.every((shape) => shape.strokePosition === first) ? first : null, disabled: false };
+}
+
+/**
  * オプションバーのスタイルのまとまりに出す内容を求める（DOMに触れない純粋な関数。引数を書き換えない）。
  * 図形を1個以上選んでいるときは選択中の図形から、選んでいないときは直前に使った値から決める。
  * 太さは線の有無にかかわらず全図形の`strokeWidth`が`===`でそろえばその値、違えば`null`。
  * 塗りは`fillableShapes`（省くと`selectedShapes`のうち`isFillable()`が真の図形）だけで決め、1つも無ければ無効（`disabled: true`・`enabled: false`・`color: rememberedColors.fill`）。
- * 読むのは図形の共通プロパティ`strokeColor`・`strokeWidth`・`fillColor`と`isFillable()`だけ。
+ * 線の設定の小パネルの選択の欄（`strokeOptions`）は`buildPositionOptionView`の判定で決める（線の位置は`selectedShapes`のうち線の位置を選べる図形で決める）。
+ * 読むのは図形の共通プロパティ`strokeColor`・`strokeWidth`・`strokePosition`・`fillColor`と`isFillable()`だけ。
  * @param {Object} params - 引数
  * @param {object[]} params.selectedShapes - 選択中の図形（描画順＝重なり順で最も手前が最後）
  * @param {object[]} [params.fillableShapes] - 塗りの欄を決める図形（省くと`selectedShapes`のうち`isFillable()`が真のもの）
@@ -187,6 +263,7 @@ export function buildStylePanelView({ selectedShapes, fillableShapes, newShapeSt
             stroke: newShapeColorView(newShapeStyle.strokeEnabled, newShapeStyle.strokeColor, rememberedColors.stroke),
             strokeWidth: newShapeStyle.strokeWidth,
             fill: newShapeColorView(newShapeStyle.fillEnabled, newShapeStyle.fillColor, rememberedColors.fill),
+            strokeOptions: { position: buildPositionOptionView([], newShapeStyle.strokePosition) },
         };
     }
     const firstWidth = selectedShapes[0].strokeWidth;
@@ -199,5 +276,6 @@ export function buildStylePanelView({ selectedShapes, fillableShapes, newShapeSt
         stroke: { ...resolveColorView(selectedShapes, 'strokeColor', rememberedColors.stroke), disabled: false },
         strokeWidth,
         fill,
+        strokeOptions: { position: buildPositionOptionView(selectedShapes, newShapeStyle.strokePosition) },
     };
 }

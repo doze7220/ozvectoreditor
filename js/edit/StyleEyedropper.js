@@ -12,6 +12,10 @@ import { sampleStyleFromShape } from './StylePanelRules.js';
  *   - DOM・ボタン・操作モード・InputTracker（待ち受け中のクリックの受け渡しはmain.jsが注入する関数が仲立ちする）。
  *   - 図形のスタイルの反映の仕方（注入された applyStyle へ取り込んだ値を渡すだけ。実体はShapeStyleEditor.applyStyle）。
  *
+ * 取り込む項目:
+ *   - 線の色・太さ・塗りの色（塗れる形だけ）に加え、手本が閉じた図形なら線の位置も取り込む（開いた線は取り込まない。`sampleStyleFromShape`）。
+ *   - 複合パスの中の図形は複合パスのスタイル（`compound.style`）を取り込み、`strokePosition`が`null`（一番下が開いた線）なら`applyStyle`が線の位置を当てない。
+ *
  * 状態:
  *   - 「待ち受け中か」の真偽値だけを持つ。作業データ・履歴のスナップショット・VectorModel・ブラウザの保存先には入れない。
  *   - 待ち受けの変化（start・stop・取り込み）のたびに、onChangeで登録された関数へ通知する。

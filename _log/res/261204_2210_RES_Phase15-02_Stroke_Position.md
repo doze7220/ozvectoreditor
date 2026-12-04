@@ -300,7 +300,7 @@
         *   4章のとおり。`NewShapeStyle`・`DEFAULT_NEW_SHAPE_STYLE`・`ShapeStyleChange`・`startDraft`・`updateShapeStyles`・`#assignShapeStyle`・クラスのJSDocを直す。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク13: スタイルの反映・スポイト・オプションバーの表示内容に線の位置を足す
+*   [x] タスク13: スタイルの反映・スポイト・オプションバーの表示内容に線の位置を足す
     *   **監査** : あり（編集操作と表示内容の規則の追加）
     *   **対象ファイル** :
         *   `./js/edit/StylePanelRules.js`・`./js/edit/ShapeStyleEditor.js` :（更新）
@@ -526,7 +526,10 @@
         *   `StyleEyedropper.test.js`：閉じた図形の手本で、選んでいる閉じた図形と直前に使った値へ当たり開いた線は変わらない／開いた線の手本で線の位置が変わらない／複合パスの手本（一番下が閉じた図形・開いた線）。
         *   `CompoundStyle.test.js`・`EditableTargets.style.test.js`：複合パスの中の図形を選んで`setStrokePosition`すると一番下の図形へ入る（一番下が開いた線なら`false`）、ロック・非表示の図形は変わらない。
 *   **作業内容** :
-    *   （実行時に記入）
+    *   `StylePanelRules.js`：非公開`STROKE_POSITION_VALUES`、`isStrokePosition`、`selectStrokePositionShapes`（非公開の述語`canSelectStrokePosition`を`sampleStyleFromShape`と共有）、typedef`StrokeOptionView`・`StrokeOptionsView`、`StylePanelView.strokeOptions`、`PanelNewShapeStyle.strokePosition`、`StyleApplication.strokePosition`を足した。`buildStylePanelView`は非公開`buildPositionOptionView`で`strokeOptions.position`を求める（選んでいない＝直前に使った値／選べる図形がそろえばその値・そろわなければ`null`／開いた線だけ＝`{null, true}`）。`sampleStyleFromShape`は`strokePosition`が文字列のときだけ取り込む。先頭の責務の記述・各JSDocを直した。
+    *   `ShapeStyleEditor.js`：`setStrokePosition`を足し、`applyStyle`が`isStrokePosition`のときだけ選べる図形と直前に使った値へ線の位置を当てるようにした。先頭のクラスのJSDocを共通プロパティのスタイル4つに直した（先頭の責務定義の文は変えていない）。`getPanelView`は変えていない。
+    *   `StyleEyedropper.js`：JSDocに「取り込む項目」の段落を足しただけ（コードは変えていない）。
+    *   テスト28件を追加（`node --test`は4656→4684、全件合格。`node tools/check-rules.js`合格）：`StylePanelRules.test.js`に12件、`ShapeStyleEditor.test.js`に9件、`StyleEyedropper.test.js`に2件、`CompoundStyle.test.js`に3件、`EditableTargets.style.test.js`に2件。表示内容を丸ごと比べる期待値の直し（`strokeOptions`の追加と、`NEW_STYLE`・直前に使った値の例への`strokePosition`の追加、`sampleStyleFromShape`の期待値への`strokePosition: 'center'`）は`test/edit/StylePanelRules.test.js`だけ（ほかに落ちたテストは無い）。追加したテストのファイルの先頭の責務の記述に線の位置を足した。
 
 ### タスク14: 線の設定の小パネル（画面・UI部品`palette/StrokeSettingsPanel.js`・配線）
 *   **指示** :

@@ -1,5 +1,5 @@
 /**
- * 責務: 複合パスの中の図形へのスタイル変更（ShapeStyleEditor）とスポイト（StyleEyedropper）が一番下の図形へ読み替えられることを、
+ * 責務: 複合パスの中の図形へのスタイル変更（ShapeStyleEditor）とスポイト（StyleEyedropper）・線の位置の変更が一番下の図形へ読み替えられることを、
  * 実物のVectorModel・HistoryManager・SnapshotAdapterで検証する（取り消し後の複合パスの値は確かめない）。
  */
 import { describe, it } from 'node:test';
@@ -274,5 +274,36 @@ describe('複合パスのスポイト', () => {
         eyedropper.start();
         eyedropper.pickFrom('line');
         assert.deepEqual(styleOf(shapeOf(model, 'target')), { strokeColor: '#111111', strokeWidth: 4, fillColor: '#999999' });
+    });
+});
+
+describe('複合パスの線の位置', () => {
+    it('中の図形を選んで線の位置を変えると一番下の図形へ入る', () => {
+        const items = [g('c', [s('base', new Rect(0, 0, 10, 10, '#111111', 2, '#ff0000', 'inside')), s('top', new Rect(0, 0, 10, 10, '#222222', 5, '#00ff00', 'inside'))], { compound: true })];
+        const { model, editor } = setup(items, ['top']);
+        assert.equal(editor.setStrokePosition('outside'), true);
+        assert.equal(shapeOf(model, 'base').strokePosition, 'outside');
+        assert.equal(shapeOf(model, 'top').strokePosition, 'inside');
+    });
+
+    it('一番下が開いた線なら変えられずfalse', () => {
+        const items = [g('c', [s('base', new Line(0, 0, 10, 10, '#111111', 4, null)), s('top', rect())], { compound: true })];
+        const { model, editor } = setup(items, ['top']);
+        assert.equal(editor.setStrokePosition('outside'), false);
+        assert.equal(shapeOf(model, 'base').strokePosition, null);
+        assert.equal(shapeOf(model, 'top').strokePosition, 'center');
+    });
+
+    it('スポイトで複合パスの中の図形から拾うと一番下の図形の線の位置が当たり、一番下が開いた線なら当たらない', () => {
+        const closedItems = [g('c', [s('base', new Rect(0, 0, 10, 10, '#111111', 2, null, 'outside')), s('top', rect())], { compound: true }), s('target', rect())];
+        const closed = setup(closedItems, ['target']);
+        closed.eyedropper.start();
+        closed.eyedropper.pickFrom('top');
+        assert.equal(shapeOf(closed.model, 'target').strokePosition, 'outside');
+        const openItems = [g('c', [s('base', new Line(0, 0, 10, 10, '#111111', 4, null)), s('top', rect())], { compound: true }), s('target', new Rect(0, 0, 10, 10, '#555555', 1, null, 'inside'))];
+        const open = setup(openItems, ['target']);
+        open.eyedropper.start();
+        open.eyedropper.pickFrom('top');
+        assert.equal(shapeOf(open.model, 'target').strokePosition, 'inside');
     });
 });
