@@ -49,22 +49,48 @@ AIは新規にファイルを作成、あるいはログを記録する際、必
 ```
 
 import・呼び出ししてよい向き：
-*   本線は `main.js → edit/ → io/ → core/ → shapes/` の一方向。`main.js` は加えて `core/`・`palette/`・`wiring/` を import する。循環 import は無い。
-*   `wiring/` は `core/`・`edit/`・`palette/` と `asset/sprite/`（`ToolIconWiring` だけ）を import する。`io/` は import しない。`js/` の他のフォルダは `wiring/` を import しない。`wiring/` 内の import は `ItemListWiring → ItemListRowDrag` の1件だけ。`wiring/` が `core/` の状態を持つ部品を生成して持つのは、`ItemListRowDrag` の `DragTracker` と `SidePanelWiring` の `DragTracker` の2つだけ（ほかは注入された部品のメソッドを呼ぶだけ。`core/DragTracker` は `wiring/` を import しない）。
-*   `core/` は `io/`・`edit/`・`palette/`・`wiring/`・`asset/` を import しない。
-*   `core/` は `shapes/` を import しない。例外は `core/ShapeFactory`（図形クラス）と `core/RotationRules`（`shapes/ShapeGeometry` の `applyAffineTransformToPoint` のみ）の2ファイルだけ。JSDoc の `import()` 型参照で `shapes/ShapeGeometry` の `AffineTransform` を指すのは `core/ScaleHandleRules` と `core/RotationRules` だけ（実行時の依存は無く、ほかの `core/` のファイルは `shapes/` への型参照を足さない）。
-*   `shapes/` は `shapes/` 内だけを import する（`core/` も import しない）。
-*   `io/` は `edit/` を import しない。
-*   `edit/` が `io/` を import するのは次の6ファイルだけ：`CanvasFileOperations`・`ShapeExtentReader`・`CanvasLibrary`・`ClipboardController`・`ShapeInserter`・`SnapshotAdapter`。
-*   `palette/` は何も import しない。`asset/sprite/` は何も import しない葉のモジュール。
-*   `check/` は `check/` 内と `io/SpriteSerializer` だけを import する（利用者が選んだ JS を実行時に動的 import する点を除く）。確認用ページ専用で、エディタ本体の依存の列とは独立。`main.js`・`edit/`・`palette/`・`core/` の状態を持つモジュールを import せず、`js/` の他のモジュール・`index.html` は `check/` を import しない。
-*   本線の列から外れる import のうち、上に書いたもの以外は次の3種だけ。
-    *   `edit/ → shapes/`（下向き）：`PathJoiner`・`EndpointSnapper`・`PathCornerEditor`・`PathVertexEditor`・`PathSplitEditor` だけ。`edit/` の他のクラスは `shapes/` を import しない。
-    *   `shapes/` 内：規則のファイルが図形クラス・ほかの規則のファイルを import する。
-    *   `edit/ → core/`：17ファイルだけ。import するのは `core/` の状態を持たない規則のファイルのみ（`VectorModel` と、履歴の `beginEdit`・`commitEdit` の口（`HistoryManager`）は注入で受け取る）。
-*   `edit/` 内の import は、1件の編集操作の手順・UIの手順がその規則を import する形だけ。
-*   `core/` 内の import の向きは次だけ。処理・レンダラー・小さな部品・状態を持つクラスが状態を持たない規則の関数を import する向き／`ShapeFactory` を import する向き／`InputTracker` が生成して持つ `DragTracker` を import する向き／規則の関数が別の規則の関数を import する向き／`CanvasManager` が `CompoundPathRenderer` を import する向き／`InputModes` を import する向き（規則からの向きは次の行）。逆向き（規則が状態を持つクラスを import する）は無い。
-*   規則どうしの import は、使われる側が使う側を import しない一方向に限る。フォルダ・一覧の規則は段に分かれ、自分より前の段だけを import する（最前段は何も import しない `ItemTreeRules`）。フォルダ・一覧の規則以外の規則が import するのは、`InputModes` の値・`ShapeFactory` か、ほかの規則のファイルだけ。`ShapeFactory` を import する規則は `ToolRules`（`SHAPE_TYPES`）・`OptionBarGroupRules`（`SHAPE_TYPES`。`ToolRules` も import する）・`ItemAttributeRules` で、`ItemAttributeRules` は `ItemTreeRules` も import する。
+*   本線は `main.js → edit/ → io/ → core/ → shapes/` の一方向（隣どうしの向き）。`js/` の実行時の import に循環は無い。
+*   import してよい向きは次の表だけ。`tools/check-rules.js` がこの表を読んで照らす（書式・照らし方の細部はそのファイルにある）。
+
+```import-rules
+# <出元> -> <先> …  : 出元（フォルダは / で終わる。中のファイルすべて）が import してよい先
+# 出元だけ: <名> …  : その向きを使ってよい出元のファイル（.js を除いた名前）
+# 先だけ: <名> …    : その向きで import してよい先のファイル
+# (型参照)          : JSDoc の import('…') 型参照だけの行。この行のあるフォルダの組の型参照は、この行で照らす
+#                     （ほかの型参照はフォルダの向きだけを照らし、出元だけ・先だけを当てない）
+# なし              : 何も import しない
+# node:             : Node の組み込みモジュール
+js/main.js     -> js/edit/ js/io/ js/core/ js/palette/ js/wiring/
+js/edit/       -> js/edit/
+js/edit/       -> js/io/      出元だけ: CanvasFileOperations ShapeExtentReader CanvasLibrary ClipboardController ShapeInserter SnapshotAdapter
+js/edit/       -> js/core/    出元だけ: ClipboardController CompoundPathEditor GroupEditor ItemRenameEditor ItemStateEditor NudgeEditor PathCornerEditor PathSplitEditor PathVertexEditor PositionInputEditor PositionInputRules ShapeOrderEditor ShapeStyleEditor SnapshotAdapter StyleEyedropper TransformInputEditor TransformInputRules
+js/edit/       -> js/shapes/  出元だけ: PathJoiner EndpointSnapper PathCornerEditor PathVertexEditor PathSplitEditor
+js/io/         -> js/io/ js/core/
+js/core/       -> js/core/
+js/core/       -> js/shapes/  出元だけ: ShapeFactory
+js/core/       -> js/shapes/  出元だけ: RotationRules  先だけ: ShapeGeometry
+js/core/       -> js/shapes/  (型参照)  出元だけ: ScaleHandleRules RotationRules  先だけ: ShapeGeometry
+js/shapes/     -> js/shapes/
+js/wiring/     -> js/core/ js/edit/ js/palette/
+js/wiring/     -> asset/sprite/  出元だけ: ToolIconWiring
+js/wiring/     -> js/wiring/  出元だけ: ItemListWiring  先だけ: ItemListRowDrag
+js/palette/    -> なし
+js/check/      -> js/check/
+js/check/      -> js/io/      先だけ: SpriteSerializer
+asset/sprite/  -> なし
+test/          -> js/ node:
+tools/         -> node:
+```
+
+*   表で照らせない、判断の要る向き（監査で見る）：
+    *   `edit/ → core/` で import するのは `core/` の状態を持たない規則のファイルのみ（`VectorModel` と、履歴の `beginEdit`・`commitEdit` の口（`HistoryManager`）は注入で受け取る）。
+    *   `edit/` 内の import は、1件の編集操作の手順・UIの手順がその規則を import する形だけ。
+    *   `shapes/` 内は、規則のファイルが図形クラス・ほかの規則のファイルを import する。
+    *   `wiring/` が `core/` の状態を持つ部品を生成して持つのは、`ItemListRowDrag` の `DragTracker` と `SidePanelWiring` の `DragTracker` の2つだけ（ほかは注入された部品のメソッドを呼ぶだけ）。
+    *   表の `js/core/ -> js/shapes/` の行の細部：`RotationRules` が `ShapeGeometry` から import するのは `applyAffineTransformToPoint` のみ。`(型参照)` の行の型参照が指すのは `ShapeGeometry` の `AffineTransform`。
+    *   `core/` 内の import の向きは次だけ。処理・レンダラー・小さな部品・状態を持つクラスが状態を持たない規則の関数を import する向き／`ShapeFactory` を import する向き／`InputTracker` が生成して持つ `DragTracker` を import する向き／規則の関数が別の規則の関数を import する向き／`CanvasManager` が `CompoundPathRenderer` を import する向き／`InputModes` を import する向き（規則からの向きは次の項）。逆向き（規則が状態を持つクラスを import する）は無い。
+    *   規則どうしの import は、使われる側が使う側を import しない一方向に限る。フォルダ・一覧の規則は段に分かれ、自分より前の段だけを import する（最前段は何も import しない `ItemTreeRules`）。フォルダ・一覧の規則以外の規則が import するのは、`InputModes` の値・`ShapeFactory` か、ほかの規則のファイルだけ。`ShapeFactory` を import する規則は `ToolRules`（`SHAPE_TYPES`）・`OptionBarGroupRules`（`SHAPE_TYPES`。`ToolRules` も import する）・`ItemAttributeRules` で、`ItemAttributeRules` は `ItemTreeRules` も import する。
+*   `check/` は確認用ページ専用で、エディタ本体の依存の列とは独立。`index.html` は `check/` を読み込まない。利用者が選んだ JS を実行時に動的 import する（表の外）。
 
 ---
 
