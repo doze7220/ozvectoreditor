@@ -224,7 +224,7 @@ model.onChange → syncOptionBarStyleGroup（今のまま）→ 色の欄の色�
         *   `ColorPickerDialog`を作る（4章）。クラスのJSDocにキーの扱いの判定順・モーダル・`cancel`イベント・押下と引き・欄の書き戻し・位置・要素が欠けたときを書く。まだどこからも生成しない。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク4: カラーピッカーの小窓の配線`wiring/ColorPickerWiring.js`を作る
+*   [x] タスク4: カラーピッカーの小窓の配線`wiring/ColorPickerWiring.js`を作る
     *   **監査** : あり（新しい仕組み・部品と規則をつなぐ）
     *   **対象ファイル** :
         *   `./js/wiring/ColorPickerWiring.js` :（新規）
@@ -369,7 +369,10 @@ model.onChange → syncOptionBarStyleGroup（今のまま）→ 色の欄の色�
     *   クラスとファイル先頭のJSDoc：線・塗りを知らず、計算は`ColorRules`・DOMは`ColorPickerDialog`・反映は呼んだ側の知らせ先が持つこと。`open`のJSDocに、色の欄を足すときの手順（2章「要件6」）。
     *   このタスクでは`ColorPickerWiring`をどこからも生成しない。
 *   **作業内容** :
-    *   (実行時に記入)
+    *   `js/wiring/ColorPickerWiring.js`を新規作成（指示のとおり。typedef`ColorPickerOpenOptions`・`ColorPickerSession`、`constructor`・`open`・`isOpen`、private`#applyFrom`・`#apply`・`#finish`・`#reset`）。importは`../edit/ColorRules.js`と`../palette/ColorPickerDialog.js`だけ。どこからも生成しない。
+    *   `open`のJSDocに知らせの契約と色の欄を足す手順を記載。ファイル・クラス・open のコメントに「線」「塗り」を書いていない（配線の語を除く）。
+    *   `node --test`全件合格（4525件）、`node tools/check-rules.js`合格。
+    *   補足：`#finish`は`#reset()`（状態・知らせ先を外す）→`dialog.close()`→`onCommit`/`onCancel`の順（記録を外してから知らせる、の指示どおり）。`open`で`dialog.open`が`false`のときは`#reset()`して`false`。
 
 ### タスク5: `ShapeStyleEditor`に開いた記録の口（開く・映す・確定・取り消し）を足す
 *   **指示** :
