@@ -40,13 +40,21 @@
             /* 出力（PNG）の小窓（#png-export-dialog）の寸法 */
             --png-export-dialog-width: 260px; /* 小窓の幅 */
             --png-export-input-width: 80px;   /* 小窓の幅・高さの欄の幅 */
+            /* カラーピッカーの小窓（#color-picker-dialog）と市松模様の寸法（値は目安。名前は配色の--color-と区別するため--picker-・--checker-で始める） */
+            --picker-square-size: 200px;      /* 色の四角の一辺（色相・アルファの帯の高さも同じ） */
+            --picker-bar-width: 16px;         /* 色相・アルファの帯の幅 */
+            --picker-swatch-width: 64px;      /* 新旧の色見本1つの幅 */
+            --picker-swatch-height: 24px;     /* 新旧の色見本1つの高さ */
+            --picker-field-width: 80px;       /* 16進・不透明度の欄の幅 */
+            --picker-anchor-gap: 4px;         /* 押した色の欄の下端と小窓の上端の間 */
+            --checker-size: 8px;              /* 市松模様の1マスの一辺（オプションバーの色の欄・アルファの帯・新旧の色見本で共有） */
         }
         /* 配色の定義（画面の色の唯一の定義箇所。色だけを持つ。寸法は上の:rootに置く）。
            ・index.htmlのCSSの色と、定規の目盛り・数字・カーソル位置の印の色は、すべてここの名前をvar()で使い、値（#…・rgba(…)）を直接書かない。transparent・currentColor・inheritは色の値として扱わない（直接書いてよい）。
            ・値は1つの値につき1回だけ書く。同じ値を別の役割で使うときは、役割の名前を足してvar()で既にある名前を指す。
            ・色を変えるときは、ここの値だけを直す。色を足すときは、ここに役割の名前（--color-で始める）を足し、使う側でvar()で使う。
            ・定規の3色（--color-ruler-tick・--color-ruler-label・--color-ruler-cursor-mark）はjs/main.jsが起動時に1回読んでcore/RulerRendererへ渡す（名前を変えるときはmain.jsも直す。配色の切り替えは無いので読み直さない）。
-           ・例外：データURIのSVGの中の色はカスタムプロパティを使えないため値を書き、すぐ上のコメントに「--color-…と同じ値」と書く（ここの値を変えたらそこも直す）。キャンバスの中の色（core/CanvasManager）とスプライトの絵（asset/sprite/）は対象外。
+           ・例外：データURIのSVGの中の色はカスタムプロパティを使えないため値を書き、すぐ上のコメントに「--color-…と同じ値」と書く（ここの値を変えたらそこも直す）。キャンバスの中の色（core/CanvasManager）とスプライトの絵（asset/sprite/）は対象外。JSが要素の style に入れる、利用者の色（図形の色）と、ColorRules が求めた色（カラーピッカーの色相の帯・色の四角の地・アルファの帯・色見本、オプションバーの色の欄の色見本）も対象外。
            ・color-scheme: darkはブラウザ標準の部品（スクロールバー・チェックボックス・色の欄の外枠）を暗い配色で描かせるため、accent-colorはチェックボックスの印を強調の青にするため、ここに置く */
         :root {
             color-scheme: dark;
@@ -79,10 +87,17 @@
             --color-thumbnail-background: #b0b0b0;   /* 図形の一覧のサムネイルの地 */
             --color-folder-icon: #e8b94a;            /* フォルダの絵 */
             --color-compound-folder-icon: #5b9bd5;   /* 複合パスのフォルダの絵 */
-            --color-white: #ffffff;                  /* 下の2つの名前が指す白 */
+            --color-checker-dark: #cccccc;           /* 市松模様の暗いマス（半透明の色の下に見せる。.color-checker） */
+            --color-white: #ffffff;                  /* 下の5つの名前が指す白 */
             --color-folder-hole: var(--color-white); /* 複合パスのフォルダの絵の穴 */
             --color-menu-background: var(--color-white); /* メニューのプルダウンの地 */
-            --color-menu-text: #000000;              /* メニューの項目の名前・✓ */
+            --color-checker-light: var(--color-white); /* 市松模様の明るいマス */
+            --color-picker-square-white: var(--color-white); /* カラーピッカーの色の四角の左端（彩度0）へ重ねる白。純白でないと色の四角の見た目が求めた色とずれる */
+            --color-picker-thumb: var(--color-white); /* カラーピッカーのつまみの線 */
+            --color-black: #000000;                  /* 下の3つの名前が指す黒 */
+            --color-picker-square-black: var(--color-black); /* カラーピッカーの色の四角の下端（明度0）へ重ねる黒。純黒でないと色の四角の見た目が求めた色とずれる */
+            --color-picker-thumb-outline: var(--color-black); /* カラーピッカーのつまみの線の外側の縁（明るい色の上でも見えるように） */
+            --color-menu-text: var(--color-black);   /* メニューの項目の名前・✓ */
             --color-menu-key-text: #4d4d4d;          /* メニューの項目のキー */
             --color-menu-hover-background: #bee6ff;  /* メニューのカーソルを当てた項目の地 */
             --color-menu-disabled-text: #a0a0a0;     /* 押せない項目の名前・✓ */
@@ -1149,6 +1164,122 @@
             gap: 8px;
             margin: 10px;
         }
+        /* 市松模様（半透明の色の下に見せる共通のクラス。使う所：カラーピッカーのアルファの帯・新旧の色見本・オプションバーの色の欄）。
+           明暗2色は配色の定義の--color-checker-*、1マスの一辺は:rootの--checker-size */
+        .color-checker {
+            background: repeating-conic-gradient(var(--color-checker-dark) 0% 25%, var(--color-checker-light) 0% 50%) 0 0 / calc(var(--checker-size) * 2) calc(var(--checker-size) * 2);
+        }
+        /* カラーピッカーの小窓（palette/ColorPickerDialogが開閉する。showModal()で最上位の層に出るためz-indexは持たない）。
+           left・topはJSが押した色の欄の左下に合わせて入れる（ブラウザ既定の中央寄せを打ち消すためmargin・right・bottomを指定する）。
+           色相の帯・色の四角の地・アルファの帯・色見本の色はJSが要素のstyleに入れる値で、配色の定義の対象外 */
+        .color-picker-dialog {
+            position: fixed;
+            margin: 0;
+            margin-top: var(--picker-anchor-gap);
+            right: auto;
+            bottom: auto;
+            box-sizing: border-box;
+            padding: 10px;
+            background-color: var(--color-frame-background);
+            color: var(--color-text);
+            border: 1px solid var(--color-divider);
+            box-shadow: 0 2px 8px var(--color-shadow);
+        }
+        /* 後ろの覆い（キャンバスを暗くしない。transparentは色の値として扱わない） */
+        .color-picker-dialog::backdrop {
+            background-color: transparent;
+        }
+        .color-picker-body {
+            display: flex;
+            gap: 10px;
+        }
+        .color-picker-square,
+        .color-picker-bar {
+            position: relative;
+            flex: none;
+            height: var(--picker-square-size);
+            touch-action: none;
+            cursor: crosshair;
+            user-select: none;
+        }
+        .color-picker-square {
+            width: var(--picker-square-size);
+            background-image:
+                linear-gradient(to top, var(--color-picker-square-black), transparent),
+                linear-gradient(to right, var(--color-picker-square-white), transparent);
+        }
+        .color-picker-bar {
+            width: var(--picker-bar-width);
+            cursor: default;
+        }
+        .color-picker-alpha-fill {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+        }
+        /* つまみ（JSがleft・topを%で入れる。押下は四角・帯が受ける） */
+        .color-picker-thumb {
+            position: absolute;
+            box-sizing: border-box;
+            border: 2px solid var(--color-picker-thumb);
+            box-shadow: 0 0 0 1px var(--color-picker-thumb-outline);
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+        }
+        .color-picker-square .color-picker-thumb {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+        .color-picker-bar .color-picker-thumb {
+            left: 50%;
+            width: calc(var(--picker-bar-width) + 4px);
+            height: 6px;
+        }
+        .color-picker-side {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 13px;
+        }
+        .color-picker-swatches {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 2px;
+        }
+        .color-picker-swatch-label {
+            font-size: 12px;
+            color: var(--color-text-muted);
+        }
+        .color-picker-swatch {
+            width: var(--picker-swatch-width);
+            height: var(--picker-swatch-height);
+            border: 1px solid var(--color-input-border);
+            box-sizing: border-box;
+        }
+        .color-picker-swatch > span {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .color-picker-field {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .color-picker-field input {
+            width: var(--picker-field-width);
+            box-sizing: border-box;
+        }
+        .color-picker-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-top: auto;
+        }
     </style>
 </head>
 <body>
@@ -1317,6 +1448,31 @@
         <div class="png-export-buttons">
             <button type="button" id="png-export-submit" class="tool-btn">出力</button>
             <button type="button" id="png-export-cancel" class="tool-btn">キャンセル</button>
+        </div>
+    </dialog>
+    <!-- カラーピッカーの小窓。palette/ColorPickerDialog が開閉し（showModal。位置は押した色の欄の左下に合わせて JS が left・top を入れ、間は --picker-anchor-gap）、
+         色の変換・受理・割合の切り詰めは edit/ColorRules の1か所、開いている間の状態は wiring/ColorPickerWiring が持つ。
+         色相の帯・アルファの帯・色の四角の地・色見本の色は JS が style に入れる。<form> は使わない（Enter の扱いを ColorPickerDialog の1か所にするため）。
+         線・塗りを知らない（どの色の欄から開くかは ColorPickerWiring.open の呼び出し側が決める。別の色の欄から開く手順は ColorPickerWiring.open の JSDoc） -->
+    <dialog id="color-picker-dialog" class="color-picker-dialog" aria-label="カラーピッカー">
+        <div class="color-picker-body">
+            <div id="color-picker-square" class="color-picker-square"><div id="color-picker-square-thumb" class="color-picker-thumb"></div></div>
+            <div id="color-picker-hue" class="color-picker-bar"><div id="color-picker-hue-thumb" class="color-picker-thumb"></div></div>
+            <div id="color-picker-alpha" class="color-picker-bar color-checker"><div id="color-picker-alpha-fill" class="color-picker-alpha-fill"></div><div id="color-picker-alpha-thumb" class="color-picker-thumb"></div></div>
+            <div class="color-picker-side">
+                <div class="color-picker-swatches">
+                    <span class="color-picker-swatch-label">新規</span>
+                    <div class="color-picker-swatch color-checker"><span id="color-picker-new"></span></div>
+                    <div class="color-picker-swatch color-checker"><span id="color-picker-old"></span></div>
+                    <span class="color-picker-swatch-label">現在</span>
+                </div>
+                <label class="color-picker-field"><input type="text" id="color-picker-hex" spellcheck="false" maxlength="9"></label>
+                <label class="color-picker-field"><input type="number" id="color-picker-opacity" min="0" max="100" step="1"><span>%</span></label>
+                <div class="color-picker-buttons">
+                    <button type="button" id="color-picker-ok" class="tool-btn">OK</button>
+                    <button type="button" id="color-picker-cancel" class="tool-btn">キャンセル</button>
+                </div>
+            </div>
         </div>
     </dialog>
     <script type="module" src="js/main.js"></script>

@@ -214,7 +214,7 @@ model.onChange → syncOptionBarStyleGroup（今のまま）→ 色の欄の色�
         *   テストの`toColorInputValue`と`buildStylePanelView`の色の期待値を直し、半透明の色のケースを足す。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク3: カラーピッカーの小窓の画面（`index.html`）とUI部品`palette/ColorPickerDialog.js`を作る
+*   [x] タスク3: カラーピッカーの小窓の画面（`index.html`）とUI部品`palette/ColorPickerDialog.js`を作る
     *   **監査** : あり（新しい仕組み・キーの遮断・配色と寸法の定義）
     *   **対象ファイル** :
         *   `./index.html` :（更新：寸法の`:root`・配色の定義（と、その直前のコメントの「例外」の項）・小窓のCSS・小窓のHTMLとその直前のコメント）
@@ -351,7 +351,10 @@ model.onChange → syncOptionBarStyleGroup（今のまま）→ 色の欄の色�
         *   クラスのJSDocに：DOM操作専任でimportを持たず、色の計算・割合の切り詰め・線/塗りを知らないこと、キーの扱いの判定順と理由（`Enter`は［キャンセル］にフォーカスがあるときだけキャンセル、それ以外のフォーカスでは確定。発注者の決定（2026-12-04））、モーダル（後ろは操作を受けない・外を押しても閉じない・覆いは透明）、`cancel`イベント、押下と引き（`setPointerCapture`）、欄の書き戻し、位置、要素が欠けたとき。
     *   このタスクでは`ColorPickerDialog`をどこからも生成しない（小窓は閉じたまま。画面の起動に影響しない）。
 *   **作業内容** :
-    *   (実行時に記入)
+    *   `index.html`：`:root`に寸法（`--picker-*`・`--checker-size`）、配色の定義に`--color-checker-dark`・`--color-checker-light`・`--color-picker-square-white`・`--color-picker-square-black`・`--color-picker-thumb`・`--color-picker-thumb-outline`・`--color-black`を指定の位置に足し、`--color-menu-text`を`var(--color-black)`に。白の行のコメントを「下の5つ」、黒の行を「下の3つ」にした。配色の定義の直前のコメントの「例外」に、JSが`style`に入れる利用者の色・ColorRulesが求めた色は対象外と書き足した。CSS（`.color-checker`・`.color-picker-*`）を`.png-export-*`の後に、`<dialog id="color-picker-dialog">`とその直前のコメントを`#png-export-dialog`の後に足した。
+    *   `js/palette/ColorPickerDialog.js`を新規作成（typedef・クラスのJSDocにキーの判定順・モーダル・cancel・押下と引き・書き戻し・位置・要素欠けを記載。importなし。どこからも生成しない）。
+    *   `node --test`全件合格（4525件）、`node tools/check-rules.js`合格。
+    *   補足：新旧の色見本の見出し「新規」「現在」を上下に付けた。［OK］の表記は「OK」。`#okButton`は保持のみ（購読は`click`で登録済み）。
 
 ### タスク4: カラーピッカーの小窓の配線`wiring/ColorPickerWiring.js`を作る
 *   **指示** :
@@ -445,6 +448,7 @@ model.onChange → syncOptionBarStyleGroup（今のまま）→ 色の欄の色�
 
 ## 5. 懸念事項・要確認ポイント
 *   **【関係する範囲】の外で読んだもの（理由）**：`js/core/VectorModel.js`の`updateNewShapeStyle`・`updateShapeStyles`（値を検証しないこと、idで図形を探すこと＝入れ替わった図形への誤った反映を避ける判定が要ることの確認）、`js/core/HistoryManager.js`の`beginEdit`・`commitEdit`の行（前後が同じなら記録しないことの確認）、`js/core/InputTracker.js`の`handleKeyUp`（普通のボタンでのSpaceの扱いの確認）、`js/core/KeyboardShortcuts.js`・`js/core/AltKeyGuard.js`のFocusKeyYieldRulesを使う行（同）、`js/shapes/`の各図形の`draw`の色の行・`js/core/ThumbnailRenderer.js`・`js/core/CompoundPathRenderer.js`・`js/core/CanvasManager.js`の色の行・`js/shapes/ShapeDataValidation.js`・`js/io/DocumentSerializer.js`・`js/io/SpriteSerializer.js`・`js/io/DrawElementReader.js`・`js/io/CodeExporter.js`の色の行（要件3・5の「直さずに済む」の確認）、`tools/check-rules.js`の先頭（import の表の照らし方）、`js/wiring/`の各ファイルのimportの行（wiring/からedit/の規則をimportする前例）、`_log/res/261204_1608_RES_Interrupt_Png_Export.md`の冒頭（計画書の書き方の前例）。
+*   **タスク3の目視確認を推奨**：小窓の見た目（四角・帯・つまみの大きさ、色見本の並び、`.tool-btn`の縦並びのボタン、16進の欄の幅）は未確認（`:root`の寸法のみで調整可）。`.color-picker-field`は`<label>`だけで見出し文字を付けていない。開発資料への影響は新規に無し。
 *   **`js/core/KeyboardShortcuts.js`のコメントが古くなる（決定済み）**：先頭（3行目）・162行目・339〜343行目・382行目のコメントが「typeがcheckbox・colorのinput。色の欄」のように`type="color"`の`input`を「色の欄」と呼んでいる。タスク6の後、オプションバーの色の欄は`<button>`になり、この判定に当たらなくなるため、「色の欄」の言い方は事実と合わなくなる（判定そのものは変わらない）。→ 発注者の決定（2026-12-04）：タスク6の対象に`js/core/KeyboardShortcuts.js`を加え、コメントの今の事実だけを直す（判定のコードは変えない）。決定で挙がったのは3・339〜343・382行付近で、162行目も同じく`type="color"`の`input`を「色の欄（手順4）」と呼んでいるので、同じ直しの対象に含めた。
 *   **規則のファイルを`core/`でなく`edit/`に置いた**：`core/`に置くと`StylePanelRules`から呼ぶのに`import-rules`の表（`js/edit/ -> js/core/`の「出元だけ」）を変える必要があり、表の変更は最終タスクでしかできず途中のタスクで`node tools/check-rules.js`が通らなくなるため。代わりに「`edit/`内の規則が規則をimportする」形が1つ加わる（最終タスクで資料の判断の要る向きへ反映）。
 *   **色を動かさずに［OK］を押したときの振る舞い（決定済み）**：発注者の決定（2026-12-04）：確定時の色（正規の形）が開いたときに色の欄に出ていた色（正規の形）と同じなら「動かしていない」とする。①動かしていない・混在＝表示中の色を反映先すべてに入れて1件記録し、線・塗りのあり/なしは変えない（線なしの図形を線ありにしない）。②動かしていない・混在でない＝何も変えず記録もしない（線なしの図形は線なしのまま、`'#FF0000'`・`'#f00'`などの文字列も書き換えない。表示できない色の図形も元の文字列のまま。直前に使った値も開く前のまま）。③動かした＝反映先すべてにその色を入れ、その項目を「あり」にして1件記録する。2章「要件2」・タスク5の指示とテストに反映した。
