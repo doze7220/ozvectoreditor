@@ -213,7 +213,7 @@
         *   4章のとおり。`Ellipse`のJSDoc（タスク2の`Rect`と同じ箇所）を直す。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク4: パス（`Path`）に線の位置を持たせる
+*   [x] タスク4: パス（`Path`）に線の位置を持たせる
     *   **監査** : あり（図形データの形の変更・描画の変更）
     *   **対象ファイル** :
         *   `./js/shapes/Path.js` :（更新）
@@ -391,7 +391,8 @@
         *   閉じたパス：タスク2の`Rect`のテストと同じ観点（エラー文は`Path.fromJSON: …`。`toDrawElement`は`polyline`・`bezierPath`の両方）。
         *   開いたパス：`strokePosition`が`null`／`'inside'`を持つ図形データを読んでも`null`・toJSONにキーが無い／不正な値は（共通の検証で）エラー／コンストラクタに`'inside'`を渡しても`null`。
 *   **作業内容** :
-    *   （実行時に記入）
+    *   `Path.js`：第8引数`strokePosition`・`resolveStrokePosition(this.isFillable(), …)`で決める`this.strokePosition`（閉じたパスは値、開いたパスは`null`）、`draw`の線を`strokeCurrentPath`（外側の組み立て直しは`#traceSubpath`）、`toJSON`・`toDrawElement`（`polyline`・`bezierPath`の両方）は`strokePositionEntry`、`fromJSON`・`createTransformed`で値を渡す。クラス・コンストラクタ・`draw`・`toDrawElement`・`toJSON`・`fromJSON`・`createTransformed`のJSDocを直した。
+    *   `test/shapes/Path.test.js`：閉じたパス10件・開いたパス4件を末尾に追加（偽ctxは`makeStrokePositionCtx`）。`node --test`全件合格（4584）、`node tools/check-rules.js`合格。
 
 ### タスク5: 直線・曲線（`Line`・`Curve`）に線の位置（常に`null`）を持たせる
 *   **指示** :

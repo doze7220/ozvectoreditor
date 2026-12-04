@@ -1890,3 +1890,149 @@ describe('Path.createTransformed（回転・Phase 10-02）', () => {
         assert.equal(JSON.stringify(path.toJSON()), before);
     });
 });
+
+/**
+ * 線の位置の命令の並びを記録する偽のctxを作る（呼び出しは[名前, ...引数]、代入は['set:名前', 値]）。
+ * @returns {{ctx: Object, log: Array}} 偽のctxと記録の配列
+ */
+function makeStrokePositionCtx() {
+    const log = [];
+    const ctx = {};
+    for (const name of ['beginPath', 'moveTo', 'lineTo', 'bezierCurveTo', 'closePath', 'fill', 'stroke', 'save', 'restore', 'clip', 'rect']) {
+        ctx[name] = (...args) => { log.push([name, ...args]); };
+    }
+    for (const name of ['strokeStyle', 'lineWidth', 'fillStyle']) {
+        Object.defineProperty(ctx, name, {
+            set(value) { log.push(['set:' + name, value]); },
+            get() { return undefined; },
+        });
+    }
+    return { ctx, log };
+}
+
+/**
+ * 線の位置を指定した閉じたパスを作る（標準の頂点・直線の区間）。
+ * @param {string} position - 線の位置
+ * @param {string|null} [fillColor=null] - 塗りの色
+ * @returns {Path} 閉じたパス
+ */
+function makeClosedWithPosition(position, fillColor = null) {
+    return new Path(makePoints(), true, '#ff0000', 5, fillColor, SEGMENT_KIND_LINE, [], position);
+}
+
+describe('Path（閉じたパス）の線の位置（strokePosition）', () => {
+    const outline = [['moveTo', 0, 0], ['lineTo', 100, 0], ['lineTo', 100, 100], ['lineTo', 0, 100], ['closePath']];
+
+    it('既定は\'center\'で、toJSON・toDrawElementにキーが無い', () => {
+        const path = makePath(true);
+        assert.equal(path.strokePosition, 'center');
+        assert.equal('strokePosition' in path.toJSON(), false);
+        assert.equal('strokePosition' in path.toDrawElement(), false);
+    });
+
+    it('不正な値はコンストラクタで\'center\'になる', () => {
+        assert.equal(makeClosedWithPosition('middle').strokePosition, 'center');
+    });
+
+    it('内側・外側はtoJSON・toDrawElement（polyline・bezierPath）でstrokeWidthの直後にキーが出る', () => {
+        for (const position of ['inside', 'outside']) {
+            const path = makeClosedWithPosition(position, '#00ff00');
+            assert.deepEqual(Object.keys(path.toJSON()), ['type', 'id', 'points', 'closed', 'segments', 'strokeColor', 'strokeWidth', 'strokePosition', 'fillColor']);
+            assert.equal(path.toJSON().strokePosition, position);
+            const polyline = path.toDrawElement();
+            assert.equal(polyline.kind, 'polyline');
+            assert.deepEqual(Object.keys(polyline), ['kind', 'points', 'closed', 'strokeColor', 'strokeWidth', 'strokePosition', 'fillColor']);
+            assert.equal(polyline.strokePosition, position);
+
+            const curved = new Path(makePoints(), true, '#ff0000', 5, '#00ff00', SEGMENT_KIND_SMOOTH, [], position);
+            const bezier = curved.toDrawElement();
+            assert.equal(bezier.kind, 'bezierPath');
+            assert.deepEqual(Object.keys(bezier), ['kind', 'points', 'closed', 'segments', 'strokeColor', 'strokeWidth', 'strokePosition', 'fillColor']);
+            assert.equal(bezier.strokePosition, position);
+        }
+    });
+
+    it('fromJSON(toJSON())の往復で保たれる', () => {
+        for (const position of ['inside', 'center', 'outside']) {
+            assert.equal(Path.fromJSON(makeClosedWithPosition(position).toJSON()).strokePosition, position);
+        }
+    });
+
+    it('createTransformedで保たれる', () => {
+        const transformed = makeClosedWithPosition('outside').createTransformed({ a: 2, b: 0, c: 0, d: 2, e: 1, f: 1 });
+        assert.equal(transformed.strokePosition, 'outside');
+    });
+
+    it('fromJSONは\'center\'を受け、キーなしは\'center\'', () => {
+        const data = makeValidData(true);
+        data.strokePosition = 'center';
+        assert.equal(Path.fromJSON(data).strokePosition, 'center');
+        assert.equal(Path.fromJSON(makeValidData(true)).strokePosition, 'center');
+    });
+
+    it('fromJSONは\'middle\'・null・1をエラーにする', () => {
+        for (const bad of ['middle', null, 1]) {
+            const data = makeValidData(true);
+            data.strokePosition = bad;
+            assertFromJSONError(data, "strokePositionが'inside'・'center'・'outside'のいずれでもありません");
+        }
+    });
+
+    it('draw: 中央は今までと同じ命令', () => {
+        const { ctx, log } = makeStrokePositionCtx();
+        makeClosedWithPosition('center').draw(ctx);
+        assert.deepEqual(log, [['beginPath'], ...outline, ['set:strokeStyle', '#ff0000'], ['set:lineWidth', 5], ['stroke']]);
+    });
+
+    it('draw: 内側はsave → clip() → 倍の太さ → stroke → restore（塗りの後）', () => {
+        const { ctx, log } = makeStrokePositionCtx();
+        makeClosedWithPosition('inside', '#00ff00').draw(ctx);
+        assert.deepEqual(log, [
+            ['beginPath'], ...outline,
+            ['set:fillStyle', '#00ff00'], ['fill'],
+            ['save'], ['clip'], ['set:strokeStyle', '#ff0000'], ['set:lineWidth', 10], ['stroke'], ['restore'],
+        ]);
+    });
+
+    it('draw: 外側はsave → rect → clip(evenodd) → beginPath → 最初のパスと同じ輪郭 → 倍の太さ → stroke → restore', () => {
+        const { ctx, log } = makeStrokePositionCtx();
+        makeClosedWithPosition('outside').draw(ctx);
+        assert.deepEqual(log, [
+            ['beginPath'], ...outline,
+            ['save'], ['rect', -1e6, -1e6, 2e6, 2e6], ['clip', 'evenodd'], ['beginPath'], ...outline,
+            ['set:strokeStyle', '#ff0000'], ['set:lineWidth', 10], ['stroke'], ['restore'],
+        ]);
+    });
+});
+
+describe('Path（開いたパス）の線の位置（常にnull）', () => {
+    it('コンストラクタに\'inside\'を渡してもnullで、toJSONにキーが無い', () => {
+        const path = new Path(makePoints(), false, '#000000', 2, null, SEGMENT_KIND_LINE, [], 'inside');
+        assert.equal(path.strokePosition, null);
+        assert.equal('strokePosition' in path.toJSON(), false);
+        assert.equal('strokePosition' in path.toDrawElement(), false);
+    });
+
+    it('strokePositionがnull・\'inside\'の図形データを読んでもnullで、toJSONにキーが無い', () => {
+        const data = makeValidData(false);
+        data.strokePosition = 'inside';
+        const path = Path.fromJSON(data);
+        assert.equal(path.strokePosition, null);
+        assert.equal('strokePosition' in path.toJSON(), false);
+        assert.equal(Path.fromJSON(makeValidData(false)).strokePosition, null);
+    });
+
+    it('不正な値は共通の検証でエラーになる', () => {
+        for (const bad of ['middle', null, 1]) {
+            const data = makeValidData(false);
+            data.strokePosition = bad;
+            assertFromJSONError(data, "strokePositionが'inside'・'center'・'outside'のいずれでもありません");
+        }
+    });
+
+    it('draw: 中央の命令で描く', () => {
+        const { ctx, log } = makeStrokePositionCtx();
+        new Path(makePoints(), false, '#ff0000', 5, null, SEGMENT_KIND_LINE, [], 'inside').draw(ctx);
+        assert.deepEqual(log.map((entry) => entry[0]), ['beginPath', 'moveTo', 'lineTo', 'lineTo', 'lineTo', 'set:strokeStyle', 'set:lineWidth', 'stroke']);
+    });
+});

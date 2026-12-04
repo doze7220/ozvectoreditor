@@ -13,6 +13,7 @@ import {
     segmentIntersectsRect,
 } from './ShapeGeometry.js';
 import { validateShapeData, isPlainObject } from './ShapeDataValidation.js';
+import { STROKE_POSITION, resolveStrokePosition, strokePositionEntry, strokeCurrentPath } from './StrokePosition.js';
 
 /**
  * 開いたパスの頂点数の下限。
@@ -161,6 +162,7 @@ export function resolveSegmentControls(data) {
  * updateDraftEnd・getVertexIndexForHandle・intersectsRect・toJSON・static fromJSON・toDrawElement・isFillable・hitTestFill・drawOutline・getHandlePosition・getVertexHandleNames・createTransformed・appendOutline・isInsideOutline）を自律実装する。座標はすべてワールド座標。
  * パスは`ShapeFactory.create`の曲線のツールの描き始めでも作られる（頂点2つ・区間1つの曲線）。
  * 直線・曲線のツールで続けて引く線（点が3つ以上）も`PathJoinRules`が作り、作成途中の図形にもなる。
+ * スタイルは共通プロパティ`strokeColor`・`strokeWidth`・`strokePosition`・`fillColor`として読まれる（`strokePosition`は閉じたパスだけ`'inside'`・`'center'`・`'outside'`、開いたパスは常に`null`＝中央）。
  */
 export class Path {
     /**
@@ -176,8 +178,9 @@ export class Path {
      * @param {string|SegmentSpec[]} [segmentKind='line'] - 文字列なら全区間の種類（`'line'`か`'smooth'`。引っ張る点が無いため`'bezier'`は渡さない）。省くと全区間が直線。
      *   配列なら区間ごとの区間の指定（`SegmentSpec`）の並び（要素数は開いたパス`points.length - 1`・閉じたパス`points.length`であること。呼び出し側の責任で、検証しない）
      * @param {boolean[]} [corners=[]] - 頂点ごとの「角の点か」。保持せず写す（`true`以外は`false`、要素数は常に`points`にそろえる。検証しない）
+     * @param {string} [strokePosition='center'] - 線の位置（`'inside'`・`'center'`・`'outside'`。それ以外は`'center'`。開いたパスは線の位置を選べず常に`null`になる）
      */
-    constructor(points, closed = false, strokeColor = '#000000', strokeWidth = 2, fillColor = null, segmentKind = SEGMENT_KIND_LINE, corners = []) {
+    constructor(points, closed = false, strokeColor = '#000000', strokeWidth = 2, fillColor = null, segmentKind = SEGMENT_KIND_LINE, corners = [], strokePosition = STROKE_POSITION.CENTER) {
         /** @type {string} 図形種別（`ShapeFactory`が受理する文字列と一致） */
         this.type = 'path';
         /** @type {*} 図形の一意なID。作成中は`null`。`VectorModel`の採番・正規化の後は文字列。`fromJSON`直後は`data.id`のまま（欠落なら`undefined`、任意の型を取り得る）。 */
@@ -206,6 +209,8 @@ export class Path {
         this.strokeWidth = strokeWidth;
         /** @type {string|null} 塗りの色。nullは塗りなし。塗れない形でも保持する（描かないだけ。パスを開く・閉じるなどをしても塗りが壊れないため） */
         this.fillColor = fillColor;
+        /** @type {'inside'|'center'|'outside'|null} 線の位置。選べない形（開いたパス）は`null`。決め方は`StrokePosition.resolveStrokePosition` */
+        this.strokePosition = resolveStrokePosition(this.isFillable(), strokePosition);
     }
 
     /**
@@ -327,7 +332,8 @@ export class Path {
     /**
      * Canvasにパスを描画する。曲線の区間は曲線で描き、`closed`なら終点→始点を結ぶ（閉じる区間が直線なら`closePath`）。
      * 塗る（`isFillable()`かつ`fillColor`が文字列）・線を描く（`strokeColor`が文字列）のどちらも偽なら何も呼ばない。
-     * 順序は パス → 塗り（`fillStyle`→`fill()`引数なし） → 線（`strokeStyle`→`lineWidth`→`stroke()`）。
+     * 順序は パス → 塗り（`fillStyle`→`fill()`引数なし） → 線。
+     * 線は`StrokePosition.strokeCurrentPath`で`strokePosition`に従って描く（描き方の詳細はそちらが正本。外側の輪郭の組み立て直しは`#traceSubpath`）。
      * @param {CanvasRenderingContext2D} ctx - 描画対象の2Dコンテキスト
      * @param {number} [t=0] - 使わない引数（契約の形を揃えるために受け取る。呼び出し側は渡さない）
      */
@@ -345,9 +351,7 @@ export class Path {
             ctx.fill();
         }
         if (shouldStroke) {
-            ctx.strokeStyle = this.strokeColor;
-            ctx.lineWidth = this.strokeWidth;
-            ctx.stroke();
+            strokeCurrentPath(ctx, this.strokeColor, this.strokeWidth, this.strokePosition, () => this.#traceSubpath(ctx));
         }
     }
 
@@ -580,14 +584,15 @@ export class Path {
     /**
      * 自身をスプライトの描画要素へ変換する（共通メソッド契約の第12メソッド。呼び出し元は`SpriteSerializer`のみ）。
      * 区間がすべて直線なら`polyline`、曲線の区間（曲がり方を持つ区間を含む）を1つ以上持つなら`bezierPath`（曲がり方を持つ区間の`cubic`の制御点は引っ張る点）。
-     * `polyline`の形（キー順もこの順）: `{ kind: 'polyline', points: 各頂点{x, y}, closed, strokeColor, strokeWidth, fillColor }`。
-     * `bezierPath`の形（キー順もこの順）: `{ kind: 'bezierPath', points: 各頂点{x, y}, closed, segments, strokeColor, strokeWidth, fillColor }`。
+     * `polyline`の形（キー順もこの順）: `{ kind: 'polyline', points: 各頂点{x, y}, closed, strokeColor, strokeWidth, (strokePosition), fillColor }`。
+     * `bezierPath`の形（キー順もこの順）: `{ kind: 'bezierPath', points: 各頂点{x, y}, closed, segments, strokeColor, strokeWidth, (strokePosition), fillColor }`。
+     * `strokePosition`は`'inside'`・`'outside'`のときだけ`strokeWidth`の直後に書く（中央・開いたパスは書かない）。
      * `segments[i]`は`points[i]`→`points[(i+1) % n]`の区間で、直線は`{ kind: 'line' }`、曲線の区間は`{ kind: 'cubic', control1: {x, y}, control2: {x, y} }`
      * （3次ベジェの制御点。描画要素の区間の語は作業データの`'smooth'`とは別の`'cubic'`）。
      * `cubic`の制御点は`#segmentControls`の結果をそのまま入れるため、角の点（`corners`）が反映される。
      * 閉じたパスでも頂点は`n`個で始点を重複させない。
      * `strokeColor`・`strokeWidth`は検証・補完せずそのまま入れる。`fillColor`は塗れる形（閉じたパス）なら図形の値、塗れない形（開いたパス）なら`null`。戻り値と自身は配列・頂点を共有しない。
-     * @returns {{kind: string, points: {x: number, y: number}[], closed: boolean, segments?: Object[], strokeColor: string|null, strokeWidth: number, fillColor: string|null}} 新しい描画要素
+     * @returns {{kind: string, points: {x: number, y: number}[], closed: boolean, segments?: Object[], strokeColor: string|null, strokeWidth: number, strokePosition?: string, fillColor: string|null}} 新しい描画要素
      */
     toDrawElement() {
         const points = this.points.map((point) => ({ x: point.x, y: point.y }));
@@ -600,6 +605,7 @@ export class Path {
                 closed: this.closed,
                 strokeColor: this.strokeColor,
                 strokeWidth: this.strokeWidth,
+                ...strokePositionEntry(this.strokePosition),
                 fillColor,
             };
         }
@@ -616,19 +622,21 @@ export class Path {
                 })),
             strokeColor: this.strokeColor,
             strokeWidth: this.strokeWidth,
+            ...strokePositionEntry(this.strokePosition),
             fillColor,
         };
     }
 
     /**
      * 自身を図形データへ変換する（共通メソッド契約の第10メソッド）。
-     * 形（キー順もこの順）: `{ type: 'path', id, points: [{x, y}, ...], closed, segments: [{ kind }, ...], strokeColor, strokeWidth, fillColor }`。
+     * 形（キー順もこの順）: `{ type: 'path', id, points: [{x, y}, ...], closed, segments: [{ kind }, ...], strokeColor, strokeWidth, (strokePosition), fillColor }`。
+     * `strokePosition`は`'inside'`・`'outside'`のときだけ`strokeWidth`の直後に書く（中央・開いたパスは書かない）。
      * `segments`の要素は`'line'`・`'smooth'`なら`{ kind }`、`'bezier'`なら`{ kind, control1: {x, y}, control2: {x, y} }`（絶対座標の引っ張る点）。
      * `fillColor`は塗れない形でも保持している値をそのまま出力する。
      * 角の点が1つ以上あるときだけ、`segments`の直後・`strokeColor`の前に`corners`（頂点と同じ並びの真偽値の配列。新しい配列）を出す。角の点が1つもなければキーを出さない。
      * 戻り値と自身は配列・頂点・区間の要素を共有しない。`id`が`null`の場合もそのまま出力する。
      * `JSON.stringify(path)`でも本メソッドの戻り値が出力される。
-     * @returns {{type: string, id: *, points: {x: number, y: number}[], closed: boolean, segments: {kind: string, control1?: {x: number, y: number}, control2?: {x: number, y: number}}[], corners?: boolean[], strokeColor: string|null, strokeWidth: number, fillColor: string|null}} 新しい図形データ
+     * @returns {{type: string, id: *, points: {x: number, y: number}[], closed: boolean, segments: {kind: string, control1?: {x: number, y: number}, control2?: {x: number, y: number}}[], corners?: boolean[], strokeColor: string|null, strokeWidth: number, strokePosition?: string, fillColor: string|null}} 新しい図形データ
      */
     toJSON() {
         return {
@@ -640,13 +648,14 @@ export class Path {
             ...(this.corners.some((corner) => corner === true) ? { corners: this.corners.slice() } : {}),
             strokeColor: this.strokeColor,
             strokeWidth: this.strokeWidth,
+            ...strokePositionEntry(this.strokePosition),
             fillColor: this.fillColor,
         };
     }
 
     /**
      * 図形データ（`toJSON()`の形）からパスを復元する（共通メソッド契約の第11メソッド）。
-     * 共通項目は`validateShapeData`（頂点数は`{ min: 2 }`。戻り値は既定値を解決した`{ strokeColor, strokeWidth, fillColor }`）で検証し、その後にパス固有の項目（`closed`・閉じたパスの頂点数・`segments`）を検証する。
+     * 共通項目は`validateShapeData`（頂点数は`{ min: 2 }`。戻り値は既定値を解決した`{ strokeColor, strokeWidth, fillColor, strokePosition }`）で検証し、その後にパス固有の項目（`closed`・閉じたパスの頂点数・`segments`）を検証する。
      * コンストラクタが`data`の頂点を複製して生成し、`segments`は`data.segments`の区間（`'line'`・`'smooth'`・`'bezier'`。混ざってよい。`'bezier'`は引っ張る点も写す）から`copySegment`で作り直す。`data`内の配列・オブジェクトは流用しない。
      * `id`は検証せず`data.id`をそのまま保持する。余分なプロパティ（最上位・区間の要素とも）は無視する。
      * 例外の捕捉は行わない（呼び出し側の`DocumentSerializer`が図形単位で捕捉する）。
@@ -655,12 +664,13 @@ export class Path {
      * @returns {Path} 復元したパス
      * @throws {Error} `data`がプレーンオブジェクトでない／`type`が`'path'`でない／`points`が2要素以上の配列でない／
      *     頂点がオブジェクトでないか`x`・`y`が有限の数値でない／`strokeColor`が文字列でもnullでもない／`strokeWidth`が`undefined`以外で有限の数値でないか0以下／
-     *     `fillColor`が`undefined`以外で文字列でもnullでもない／`closed`が真偽値でない／閉じたパスで`points`が3要素未満／`segments`が配列でない／
+     *     `fillColor`が`undefined`以外で文字列でもnullでもない／`strokePosition`が`undefined`以外で`'inside'`・`'center'`・`'outside'`以外（`null`を含む）／`closed`が真偽値でない／閉じたパスで`points`が3要素未満／`segments`が配列でない／
      *     `segments`の要素数が期待値（開いたパス`n - 1`、閉じたパス`n`）と違う／`segments[i]`がオブジェクトでない／
      *     `segments[i].kind`が受理する種類（`'line'`・`'smooth'`・`'bezier'`。エラー文は既存の文面を保つため`'line'・'smooth'`だけを並べる）でない／
      *     `kind`が`'bezier'`の`segments[i]`の`control1`・`control2`がx・yを有限の数値で持つオブジェクトでない／
      *     `corners`が`undefined`以外で配列でない（`null`を含む）／`corners`の要素数が`points`の要素数と違う／`corners[i]`が真偽値でない場合
-     *     （`corners`の検査は`segments`の検査の後）。キーが無ければ角の点なし。すべて`false`の`corners`は受理し、`toJSON()`では出さない
+     *     （`corners`の検査は`segments`の検査の後）。キーが無ければ角の点なし。すべて`false`の`corners`は受理し、`toJSON()`では出さない。
+     *     `strokePosition`のキーなしは`'center'`として読む（開いたパスは読んでも`strokePosition`が`null`になる）
      */
     static fromJSON(data) {
         const style = validateShapeData(data, 'Path', ['path'], { min: OPEN_MIN_POINT_COUNT });
@@ -707,7 +717,7 @@ export class Path {
             });
         }
 
-        const path = new Path(data.points, data.closed, style.strokeColor, style.strokeWidth, style.fillColor, SEGMENT_KIND_LINE, readCornerFlags(data));
+        const path = new Path(data.points, data.closed, style.strokeColor, style.strokeWidth, style.fillColor, SEGMENT_KIND_LINE, readCornerFlags(data), style.strokePosition);
         path.segments = data.segments.map(copySegment);
         path.id = data.id;
         return path;
@@ -717,7 +727,7 @@ export class Path {
      * アフィン変換を当てた新しいPathを返す（共通メソッド契約の第18メソッド）。自身は変えない。
      * `points`をすべて写し、`'bezier'`の区間は引っ張る点`control1`・`control2`も写す（`'line'`・`'smooth'`は`{ kind }`のまま。
      * `'smooth'`の制御点は頂点の1次式のため、同じ変換に追従する）。`closed`・区間の種類・`corners`・`type`・`id`（そのまま）・
-     * `strokeColor`・`strokeWidth`・`fillColor`は自身と同じ（線の太さは変えない）。
+     * `strokeColor`・`strokeWidth`・`strokePosition`・`fillColor`は自身と同じ（線の太さは変えない）。
      * 戻り値は自身と配列・頂点・区間・引っ張る点のオブジェクトを共有しない。`transform`の検証はしない（呼び出し側の責任）。
      * @param {import('./ShapeGeometry.js').AffineTransform} transform - 当てる変換（点`(x, y)`→`(a·x + c·y + e, b·x + d·y + f)`）
      * @returns {Path} 変換を当てた新しい図形
@@ -734,7 +744,7 @@ export class Path {
                 control2: applyAffineTransformToPoint(transform, segment.control2),
             };
         });
-        const transformed = new Path(points, this.closed, this.strokeColor, this.strokeWidth, this.fillColor, segments, this.corners);
+        const transformed = new Path(points, this.closed, this.strokeColor, this.strokeWidth, this.fillColor, segments, this.corners, this.strokePosition);
         transformed.id = this.id;
         return transformed;
     }
