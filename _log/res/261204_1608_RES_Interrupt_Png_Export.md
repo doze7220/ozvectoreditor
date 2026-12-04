@@ -348,3 +348,5 @@
     *   `test/edit/CanvasFileOperations.export.test.js` の偽物の組み立て（1〜140行。新しいテストの組み立て方と、既存のテストがコンストラクタに何を渡しているかの確認）、`test/palette/CanvasPalette.test.js`・`test/io/DocumentFileIO.test.js`・`test/edit/ShapeExtentReader.test.js` のテスト名（`grep`。直す・足す所の確認）。
     *   `tools/check-rules.js` の先頭（1〜90行）と `extractImports` の冒頭（新しい import の向きが表で照らされることと、動的 `import(url)` が対象にならないことの確認）。
 9. **外枠の JSDoc**：`SpriteSerializer`（`computeShapesGeometryBounds`・`#computeBounds`）・`CodeExporter` の JSDoc は、今の言い回しで「線なしの要素も和に含める」ことが読めるため直さない（中身も変えない）。
+10. **観点外メモ（通しの監査・そのまま残した）**：`PROJECT_ARCHITECTURE.md` の「`check/` は…実行時に動的 import する（表の外）」は `check/` だけに触れ、`io/SpriteRasterizer.js` の Blob URL の動的 import には触れていない。読み込むのは書き出したJSのテキスト（ソースのファイルではない）で、import の向きの表に関わらないため、資料は直さなかった。`SpriteRasterizer.#importModule` が `check/SpriteCheckPage.js` の `#importModule` と同じ手順を2か所目として持つのは、REQ・RES が前例として認めた形で、`check/` は独立した列のためそのまま残した。
+11. **テストプレイ**：発注者が確認し OK。懸念事項1（覚えるのは［出力］を押した時点で、成否によらない）・5（小窓を出している間は `Alt` 以外のキーが効かない）は、今の形のままとした。
