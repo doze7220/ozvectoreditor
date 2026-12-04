@@ -251,7 +251,7 @@
         *   `MenuBarWiring`：`#collectFacts` に `visibleShapeCount: model.getVisibleShapes().length` を足す（比べない）。typedef `MenuBarWiringOptions` の `model` の説明に `getVisibleShapes()` を足す。
         *   `main.js`：「8.1.」の `commands` に `exportPng: () => pngExportWiring.open()` を `exportSprite` の次に足す。
         *   テスト `MenuItemRules.test.js`：期待の並び（`file` に `['exportPng', '出力（PNG）']` を `exportSprite` の次）、`command` の名前の列（10個。`exportSprite` の次に `exportPng`）、`title` の項目（4つ）、`createFacts` に `visibleShapeCount: 0`、出力（PNG）の押せる/押せない（`fileState` の全8通りで `!isListLocked(fileState) && visibleShapeCount > 0`、`visibleShapeCount` が 0・未指定・数でないとき押せない、1以上で押せる）を直す・足す。既存のテスト名「全34項目で、idの重複が無い」（`test/core/MenuItemRules.test.js:96`）は項目が1つ増えるため「全35項目で、idの重複が無い」に直し、中身の `ALL_ITEMS.length` と `Set` の `size` の期待（今は2つとも34）を35に直す。そのほか既存のテスト名の「4つ」等の数が変わるものも中身に合わせて直す（出力（PNG）は図形の数に依るので、ファイルの4項目の一括の検査には入れず別の `it` で確かめてよい）。
-*   [ ] タスク11: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
+*   [x] タスク11: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
     *   **監査** : なし（資料の反映）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（更新）
@@ -324,7 +324,8 @@
 
 ### タスク11: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
 *   **作業内容** :
-    *   (未記入)
+    *   `PROJECT_ARCHITECTURE.md`：1章 層の地図の `io/` の行に「書き出したスプライトJSのPNG用の<canvas>への描き出し」「IndexedDB・localStorage」を反映。3章「テストを置かないもの」の列挙に `js/io/SpriteRasterizer.js` を追記。import の表・2章は変更なし。
+    *   `node tools/check-rules.js` 終了コード0を確認。
 
 ## 5. 懸念事項・要確認ポイント
 1. **覚えるタイミング**：幅・高さは［出力］/`Enter` で出力を始めたとき（小窓を閉じた直後）に覚え、PNGの描画・ダウンロードが失敗しても覚えた値は残す（REQ「出力したときに、その幅・高さを覚える」の読み。失敗しても入れた値をもう一度使えるため）。成功したときだけにしたい場合は `PngExportWiring.onSubmit` で `exportPng` の結果（`true`）を待ってから `save` する形に変える。
