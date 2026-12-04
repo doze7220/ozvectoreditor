@@ -193,7 +193,7 @@
         *   テストを書く（4章）。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク2: 検証と四角（`Rect`）に線の位置を持たせる（値・描画・図形データ・描画要素・変形）と、図形種別の追加手順のコメント
+*   [x] タスク2: 検証と四角（`Rect`）に線の位置を持たせる（値・描画・図形データ・描画要素・変形）と、図形種別の追加手順のコメント
     *   **監査** : あり（図形データの形の変更・描画の変更・ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/shapes/ShapeDataValidation.js` :（更新）
@@ -367,7 +367,10 @@
     *   `Ellipse`・`Path`・`Line`・`Curve`はこのタスクでは変えない（`validateShapeData`の戻り値の`strokePosition`を読まないだけなので、テストはそのまま通る）。
     *   テスト（`test/shapes/Rect.test.js`に足す）：既定は`'center'`でtoJSON・toDrawElementにキーが無い／内側・外側でキーが`strokeWidth`の直後に出る（`Object.keys`の並び）／往復（`fromJSON(toJSON())`）で保つ／`createTransformed`で保つ／`fromJSON`で`'center'`を受ける・キーなしは`'center'`・`'middle'`・`null`・`1`はエラー文`Rect.fromJSON: strokePositionが'inside'・'center'・'outside'のいずれでもありません`／`draw`の命令（記録する偽のctx。中央は今と同じ、内側・外側は2章の並び。外側の`retrace`が`draw`の最初のパスと同じ命令）。
 *   **作業内容** :
-    *   （実行時に記入）
+    *   `ShapeDataValidation.js`：`strokePosition`の検査（キーなし＝`'center'`、3つ以外は`null`含めエラー）を`fillColor`の後に足し、戻り値・typedef・検査順・`@throws`・責務定義を直した。
+    *   `Rect.js`：第8引数`strokePosition`・`resolveStrokePosition`で決める`this.strokePosition`、`draw`の線を`strokeCurrentPath`（外側の輪郭の組み立て直しは`appendOutline`）、`toJSON`・`toDrawElement`は`strokePositionEntry`、`fromJSON`・`createTransformed`で値を渡す。JSDocを直した。
+    *   `ShapeFactory.js`：先頭の追加手順に線の位置の1項目と`fromJSON`の`@param data`を追記（コメントのみ）。
+    *   `test/shapes/Rect.test.js`：線の位置のケース9件を末尾に追加（偽ctxは`makeStrokePositionCtx`）。`node --test`全件合格（4556）、`node tools/check-rules.js`合格。
 
 ### タスク3: 円・弧（`Ellipse`）に線の位置を持たせる
 *   **指示** :

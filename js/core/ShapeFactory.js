@@ -16,6 +16,7 @@
  *      - `createTransformed`は変換を当てた新しい図形を返し、自身を変えず、`id`を引き継ぐ。
  *      - `getVertexHandleNames`は、`hitTestHandle`が返しうる名前のうち、`getVertexIndexForHandle`が頂点の番号を返し`getHandlePosition`が位置を返すものだけを返す。
  *      - 幾何の計算（点と線分の距離・線分と矩形の交差・2次ベジェの点・多角形の内側の判定）と`fromJSON`の共通項目の検証は共通モジュールの関数を使い、図形クラスへ複製しない。
+ *      - 線の位置：コンストラクタで`StrokePosition.resolveStrokePosition(this.isFillable(), …)`を`strokePosition`へ入れる。塗れる形は`toJSON`・`toDrawElement`で`strokePositionEntry`を展開し、`draw`の線を`strokeCurrentPath`で描き、`fromJSON`・`createTransformed`で値を渡す。
  *      - メソッドを増減するときは、`Path`を含む5つの図形クラスのクラスJSDocも更新する。
  *      - 契約を満たせば、`VectorModel`・`CanvasManager`・`InputTracker`・`io/`を変えずに、作成・選択・範囲選択・再編集・作業データの変換と復元に組み込める。
  *        スプライトの出力は、`toDrawElement`の戻り値を既存の`kind`で表せない場合に限り、`io/`の`SpriteSerializer`・`CodeExporter`も変える。
@@ -109,7 +110,7 @@ export class ShapeFactory {
     /**
      * 図形データ（1図形のJSON表現）のtypeに応じて、対応する図形クラスのstatic fromJSONへ復元を振り分ける。
      * 本メソッドは例外を捕捉しない（図形単位の捕捉はDocumentSerializer.deserializeの1箇所で行う）。
-     * @param {Object} data - 図形データ（{ type, id, points, strokeColor, strokeWidth, fillColor }。strokeColorはnull＝線なし、fillColorはnull＝塗りなし。pathは closed・segments も持つ）
+     * @param {Object} data - 図形データ（{ type, id, points, strokeColor, strokeWidth, strokePosition, fillColor }。strokeColorはnull＝線なし、fillColorはnull＝塗りなし、strokePositionは閉じた図形で内側・外側のときだけ。pathは closed・segments も持つ）
      * @returns {Line|Curve|Rect|Ellipse|Path} 復元された図形インスタンス
      * @throws {Error} dataがプレーンオブジェクト（null・配列以外のobject）でない場合、
      *     data.typeが対応表に無い（未知の図形種別）場合、
