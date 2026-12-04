@@ -222,7 +222,7 @@
         *   4章のとおり。`Path`のJSDoc（タスク2の`Rect`と同じ箇所）を直す。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク5: 直線・曲線（`Line`・`Curve`）に線の位置（常に`null`）を持たせる
+*   [x] タスク5: 直線・曲線（`Line`・`Curve`）に線の位置（常に`null`）を持たせる
     *   **監査** : あり（コンストラクタの変更。図形データの読み方の決まりをJSDocに書く）
     *   **対象ファイル** :
         *   `./js/shapes/Line.js`・`./js/shapes/Curve.js` :（更新：プロパティとJSDoc）
@@ -400,7 +400,8 @@
     *   クラスJSDocの「スタイルは共通プロパティ`strokeColor`・`strokeWidth`・`fillColor`として読まれ…」に`strokePosition`（常に`null`）を足す。
     *   テスト（`test/shapes/Line.test.js`・`Curve.test.js`に足す）：`strokePosition`が`null`／`'inside'`を持つ図形データを読んでも`null`・toJSONにキーが無い／不正な値は（共通の検証で）エラー。
 *   **作業内容** :
-    *   （実行時に記入）
+    *   `Line.js`・`Curve.js`：`StrokePosition.js`をimportし、コンストラクタの最後で`this.strokePosition = resolveStrokePosition(this.isFillable(), STROKE_POSITION.CENTER)`（常に`null`）。クラスJSDocに`strokePosition`（常に`null`・キーを扱わない）を足し、`fromJSON`のJSDocに「受理した`strokePosition`は読まずに捨てる」を書いた。`draw`・`toJSON`・`toDrawElement`・`createTransformed`は変えていない。
+    *   `test/shapes/Line.test.js`・`Curve.test.js`：各4件を末尾に追加（`null`・キー無し／`'inside'`を読んでも`null`／キーなし・`createTransformed`で`null`／不正な値のエラー）。`node --test`全件合格（4592）、`node tools/check-rules.js`合格。
 
 ### タスク6: 図形を作り直す規則で線の位置を受け継ぐ・中央にする
 *   **指示** :

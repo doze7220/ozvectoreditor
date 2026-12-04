@@ -631,3 +631,35 @@ describe('Curve.createTransformed（回転・Phase 10-02）', () => {
         assert.equal(JSON.stringify(shape.toJSON()), before);
     });
 });
+
+describe('Curveの線の位置（常にnull）', () => {
+    it('コンストラクタ生成のstrokePositionはnullで、toJSON・toDrawElementにキーが無い', () => {
+        const shape = new Curve(0, 0, 100, 0);
+        assert.equal(shape.strokePosition, null);
+        assert.equal('strokePosition' in shape.toJSON(), false);
+        assert.equal('strokePosition' in shape.toDrawElement(), false);
+    });
+
+    it('strokePositionが"inside"の図形データを読んでもnullで、toJSONにキーが無い', () => {
+        const data = makeValidData();
+        data.strokePosition = 'inside';
+        const shape = Curve.fromJSON(data);
+        assert.equal(shape.strokePosition, null);
+        assert.equal('strokePosition' in shape.toJSON(), false);
+    });
+
+    it('キーなしの図形データを読んでもnullで、createTransformedでもnullのまま', () => {
+        const shape = Curve.fromJSON(makeValidData());
+        assert.equal(shape.strokePosition, null);
+        const transformed = shape.createTransformed({ a: 1, b: 0, c: 0, d: 1, e: 5, f: 6 });
+        assert.equal(transformed.strokePosition, null);
+    });
+
+    it('不正な値（middle・null・1）は共通の検証でエラーになる', () => {
+        for (const bad of ['middle', null, 1]) {
+            const data = makeValidData();
+            data.strokePosition = bad;
+            assertFromJSONError(data, "strokePositionが'inside'・'center'・'outside'のいずれでもありません");
+        }
+    });
+});

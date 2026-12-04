@@ -5,6 +5,7 @@
 
 import { applyAffineTransformToPoint, isPointInPolygonEvenOdd, quadraticBezierPoint, segmentIntersectsRect } from './ShapeGeometry.js';
 import { validateShapeData } from './ShapeDataValidation.js';
+import { resolveStrokePosition, STROKE_POSITION } from './StrokePosition.js';
 
 /**
  * 範囲選択の交差判定（intersectsRect）で用いる輪郭サンプリングの分割数。
@@ -22,6 +23,8 @@ const CURVE_POINT_COUNT = 3;
 /**
  * 2次ベジェ曲線の図形クラス（図形種別`'curve'`）。頂点は`points[0]`＝始点、`[1]`＝制御点、`[2]`＝終点。
  * 頂点は常にこの3つで、制御点の追加・削除は無い（`setVertex`は番号0〜2以外を無視する）。
+ * スタイルは共通プロパティ`strokeColor`・`strokeWidth`・`fillColor`・`strokePosition`として読まれる。曲線は開いた線のため`strokePosition`は常に`null`
+ * （線の位置を選べず、常に中央に描く。`draw`・`toJSON`・`toDrawElement`・`createTransformed`はキーを扱わない）。
  * 共通メソッド契約（20メソッド：draw・drawHover・hitTest・hitTestHandle・setVertex・translate・
  * updateDraftEnd・getVertexIndexForHandle・intersectsRect・toJSON・static fromJSON・toDrawElement・isFillable・hitTestFill・drawOutline・getHandlePosition・getVertexHandleNames・createTransformed・appendOutline・isInsideOutline）を自律実装する。座標はすべてワールド座標。
  */
@@ -51,6 +54,8 @@ export class Curve {
         this.strokeWidth = strokeWidth;
         /** @type {string|null} 塗りの色。nullは塗りなし。塗れない形でも保持する（描かないだけ） */
         this.fillColor = fillColor;
+        /** @type {null} 線の位置。開いた線は線の位置を選べず常に`null`（常に中央に描く）。決め方は`StrokePosition.resolveStrokePosition` */
+        this.strokePosition = resolveStrokePosition(this.isFillable(), STROKE_POSITION.CENTER);
     }
 
     /**
@@ -381,6 +386,7 @@ export class Curve {
      * `id`は検証せず`data.id`をそのまま保持する（欠落なら`undefined`）。idの正規化・振り直しは
      * 図形一式を管理する`VectorModel`の責務であり、図形クラスはidの規則を知らないため。
      * `data`内の配列・頂点オブジェクトは流用しない。余分なプロパティは無視する。
+     * 検証が受理した`strokePosition`（`'inside'`・`'center'`・`'outside'`）は読まずに捨てる（開いた線は常に`null`。3つ以外は共通の検証がエラーにする）。
      * 例外の捕捉は行わない（呼び出し側の`DocumentSerializer`が図形単位で捕捉する）。
      * @param {Object} data - 図形データ（プレーンオブジェクト）
      * @returns {Curve} 復元した曲線

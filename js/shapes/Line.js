@@ -4,6 +4,7 @@
 
 import { applyAffineTransformToPoint, distanceToSegment, segmentIntersectsRect } from './ShapeGeometry.js';
 import { validateShapeData } from './ShapeDataValidation.js';
+import { resolveStrokePosition, STROKE_POSITION } from './StrokePosition.js';
 
 /**
  * 直線の図形データ（1図形のJSON表現・現行版）が持つ頂点数。
@@ -13,6 +14,8 @@ const LINE_POINT_COUNT = 2;
 
 /**
  * 直線の図形クラス（図形種別`'line'`）。頂点は`x1, y1`＝始点、`x2, y2`＝終点として保持する。
+ * スタイルは共通プロパティ`strokeColor`・`strokeWidth`・`fillColor`・`strokePosition`として読まれる。直線は開いた線のため`strokePosition`は常に`null`
+ * （線の位置を選べず、常に中央に描く。`draw`・`toJSON`・`toDrawElement`・`createTransformed`はキーを扱わない）。
  * 共通メソッド契約（20メソッド：draw・drawHover・hitTest・hitTestHandle・setVertex・translate・
  * updateDraftEnd・getVertexIndexForHandle・intersectsRect・toJSON・static fromJSON・toDrawElement・isFillable・hitTestFill・drawOutline・getHandlePosition・getVertexHandleNames・createTransformed・appendOutline・isInsideOutline）を自律実装する。座標はすべてワールド座標。
  */
@@ -40,6 +43,8 @@ export class Line {
         this.strokeWidth = strokeWidth;
         /** @type {string|null} 塗りの色。nullは塗りなし。塗れない形でも保持する（描かないだけ） */
         this.fillColor = fillColor;
+        /** @type {null} 線の位置。開いた線は線の位置を選べず常に`null`（常に中央に描く）。決め方は`StrokePosition.resolveStrokePosition` */
+        this.strokePosition = resolveStrokePosition(this.isFillable(), STROKE_POSITION.CENTER);
     }
 
     /**
@@ -324,6 +329,7 @@ export class Line {
      * `id`は検証せず`data.id`をそのまま保持する（欠落なら`undefined`）。idの正規化・振り直しは
      * 図形一式を管理する`VectorModel`の責務であり、図形クラスはidの規則を知らないため。
      * `data`内の配列・頂点オブジェクトは流用せず、座標値をコピーした新しい状態を持つ。余分なプロパティは無視する。
+     * 検証が受理した`strokePosition`（`'inside'`・`'center'`・`'outside'`）は読まずに捨てる（開いた線は常に`null`。3つ以外は共通の検証がエラーにする）。
      * 例外の捕捉は行わない（呼び出し側の`DocumentSerializer`が図形単位で捕捉する）。
      * @param {Object} data - 図形データ（プレーンオブジェクト）
      * @returns {Line} 復元した直線
