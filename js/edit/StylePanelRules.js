@@ -50,7 +50,7 @@ const STROKE_POSITION_VALUES = Object.freeze(['inside', 'center', 'outside']);
  */
 
 /**
- * 線の設定の小パネルの選択の欄ごとの表示（`palette/StrokeSettingsPanel.js`の同名の二重定義とそろえる。形を変えるときは両方をそろえる）。
+ * 線の設定の小パネルの選択の欄ごとの表示（`palette/StrokeSettingsPanel.js`の`StrokeSettingsView`（欄の名前→表示内容の汎用の型`Object<string, StrokeSettingsOptionView>`）の各欄が持つ形は、ここの`StrokeOptionView`と同じ内容。欄の中身の形を変えるときは両方をそろえる）。
  * @typedef {Object} StrokeOptionsView
  * @property {StrokeOptionView} position - 線の位置の欄
  */

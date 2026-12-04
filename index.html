@@ -1370,7 +1370,7 @@
                              その中の button[data-value] が選択肢（押し込みは aria-pressed、押せないは disabled を部品が当てる。押下は main.js の onOptionSelect[<名前>](data-value) へ通知される）。
                              選択の欄を足す手順（手順の本体はここだけ。StrokeSettingsPanel.js は変えない）：
                              ①この小パネルに data-stroke-option="<名前>" の欄（見出しと data-value のボタン）を足す
-                             ②edit/StylePanelRules.js の strokeOptions の項目と typedef StrokeOptionsView（と palette/StrokeSettingsPanel.js・palette/OptionBarStyleGroup.js の二重定義）
+                             ②edit/StylePanelRules.js の strokeOptions の項目と typedef StrokeOptionsView（palette/StrokeSettingsPanel.js・palette/OptionBarStyleGroup.js の型は欄の名前を問わない汎用の型なので、欄を足しても直さない）
                              ③edit/ShapeStyleEditor.js の変更メソッド
                              ④main.js の onOptionSelect へ <名前>: (value) => … の1行
                              ⑤テスト（StylePanelRules・ShapeStyleEditor） -->

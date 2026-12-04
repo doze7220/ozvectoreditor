@@ -473,13 +473,13 @@ export class SpriteSerializer {
                 throw new Error(`SpriteSerializer: 未知の描画要素のkindです: ${String(element.kind)}`);
             }
             const range = rangeOf(element);
-            const half = includeStroke && typeof element.strokeColor === 'string'
+            const outset = includeStroke && typeof element.strokeColor === 'string'
                 ? strokeOutset(element)
                 : 0;
-            minX = Math.min(minX, range.minX - half);
-            minY = Math.min(minY, range.minY - half);
-            maxX = Math.max(maxX, range.maxX + half);
-            maxY = Math.max(maxY, range.maxY + half);
+            minX = Math.min(minX, range.minX - outset);
+            minY = Math.min(minY, range.minY - outset);
+            maxX = Math.max(maxX, range.maxX + outset);
+            maxY = Math.max(maxY, range.maxY + outset);
         }
         return { minX, minY, maxX, maxY };
     }

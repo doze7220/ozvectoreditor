@@ -11,7 +11,7 @@
  */
 
 /**
- * 選択の欄ごとの表示（欄の名前→表示内容）。`edit/StylePanelRules.js`の`StrokeOptionsView`と同じ内容の二重定義（形を変えるときは両方をそろえる）。
+ * 選択の欄ごとの表示（欄の名前→表示内容）。各欄の形（`StrokeSettingsOptionView`）が`edit/StylePanelRules.js`の`StrokeOptionView`と同じ内容の二重定義（欄の中身の形を変えるときは両方をそろえる）。欄の名前の一覧は持たない汎用の型。
  * @typedef {Object<string, StrokeSettingsOptionView>} StrokeSettingsView
  */
 
@@ -45,7 +45,7 @@ const OPEN_CLASS = 'is-stroke-settings-open';
  *   - `document`のcaptureの`keydown`で受ける。開いていなければ何もしない。開いていて`event.key === 'Escape'`かつ`!event.isComposing`のとき、`preventDefault()`・`stopPropagation()`して閉じる。
  *     captureで先に受けて止めるので`KeyboardShortcuts`の`cancel`へ届かず、選択の解除・作成途中の取りやめは起きない。テキストの欄にフォーカスがあっても閉じる。ほかのキーは触らない。
  *
- * ■ キーの扱い（`core/FocusKeyYieldRules.js`は変えていない）
+ * ■ キーの扱い（フォーカス中の`Space`の扱いは`core/FocusKeyYieldRules.js`の判定に従う）
  *   - 選択肢のボタンは`aria-pressed`を持つので、フォーカス中の`Space`はボタンの押下（Spaceのパンにならない）、ショートカットは働く（オプションバーのON/OFFのボタンと同じ）。
  *   - 「線の設定」のボタンは`aria-pressed`を持たない普通のボタン（開閉は`aria-expanded`で表す）で、`Enter`＝開閉・`Space`＝Spaceのパン（色の欄と同じ）。
  */

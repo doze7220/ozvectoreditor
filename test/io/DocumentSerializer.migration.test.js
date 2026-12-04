@@ -1,6 +1,6 @@
 /**
- * 責務: DocumentSerializerの版1→版2（全図形をfillColor: nullにする）・版2→版3（円・弧の5つの点を今の約束の位置へそろえる）の
- * マイグレーションの契約を、公開APIのみを通して検証する。
+ * 責務: DocumentSerializerの版1→版2（全図形をfillColor: nullにする）・版2→版3（円・弧の5つの点を今の約束の位置へそろえる）・
+ * 版5→版6（図形の要素から`strokePosition`を除く）のマイグレーションの契約を、公開APIのみを通して検証する。
  * 版3→版4はDocumentSerializer.items.test.js、版4→版5はDocumentSerializer.compound.test.jsで確かめている。
  */
 import { describe, it } from 'node:test';
