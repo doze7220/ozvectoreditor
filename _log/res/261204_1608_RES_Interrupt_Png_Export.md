@@ -212,7 +212,7 @@
         *   `CanvasPalette`：typedef `FileNotice` の `kind` に `'pngExportFailed'`、`FILE_NOTICE_MESSAGES` に `pngExportFailed: () => 'PNG（.png）の出力に失敗しました。'`。先頭の責務定義の「新規作成・出力（JS）・開く・インポートのボタンは持たず」に出力（PNG）を足す。
         *   テスト `CanvasFileOperations.png.test.js`（`CanvasFileOperations.export.test.js` の偽物の組み立てにならい、`extentReader`・`pngRenderer`・`fileIO.downloadPng` の偽物を足す）：受理時に `render` が `(CodeExporter.toModuleText(SpriteSerializer.serialize(items)), extentReader の外枠, width, height)` で1回呼ばれ、`downloadPng` が `render` の返した値とキャンバス名で1回呼ばれて `true`／処理中（`render` の `Promise` が解決する前）は `getState().busy` が真で、終わると偽／受理時に前の通知が消える／`loading`・`busy` では何も呼ばず `false`／外枠が `null` なら `render` を呼ばず通知なしで `false`／`render`・`downloadPng` の reject・例外で `console.warn` と通知 `pngExportFailed`（`fileName: null`・`skippedCount: 0`）・`false`・reject しない／`openCanvasName` が `null` なら名前は `''`。
         *   テスト `CanvasPalette.test.js`：`pngExportFailed` の文言が `#canvas-file-notice` に出る（既存の `spriteExportFailed` のテストにならう）。
-*   [ ] タスク7: 小窓の画面（`index.html`）とUI部品 `palette/PngExportDialog.js` を作る
+*   [x] タスク7: 小窓の画面（`index.html`）とUI部品 `palette/PngExportDialog.js` を作る
     *   **監査** : あり（新しいUIの仕組み：モーダルとキーの遮断）
     *   **対象ファイル** :
         *   `./index.html` :（更新）
@@ -300,7 +300,9 @@
 
 ### タスク7: 小窓の画面（`index.html`）とUI部品 `palette/PngExportDialog.js` を作る
 *   **作業内容** :
-    *   (未記入)
+    *   `index.html`：`<div id="window-dev-panel">` の後・`<script>` の前に、コメント付きで `<dialog id="png-export-dialog">`（見出し・幅/高さの欄・範囲の `<p>`・［出力］［キャンセル］。`<form>` なし、value/min/max/範囲の文言なし）を追加。CSS（`.png-export-dialog`・`::backdrop`・見出し・欄・単位・範囲・ボタンの段）を追加。配色の `:root` に `--color-modal-backdrop: var(--color-loading-cover-background)`、配置の `:root` に `--png-export-dialog-width: 260px`・`--png-export-input-width: 80px` を追加（ルールに色・寸法の値は直書きしない。`font-size`・`padding`・`margin`・`gap` は既存の他ルールと同様に直書き）。
+    *   `js/palette/PngExportDialog.js` を新規作成（import なし）。コンストラクタ・`open`・`close`・`isOpen`・`readValues`・`setSubmitEnabled`、`input`/`click`/`cancel` の購読、capture の `document` `keydown`（開いていなければ何もしない→`Alt` は素通り→ほかは `stopPropagation`→`isComposing` でなければ `Escape`＝キャンセル・`Enter`＝［キャンセル］にフォーカスが無ければ出力）。先頭の責務定義・クラスの JSDoc にキーの判定順と理由・モーダル・`cancel` を記載。どこからも生成していない。
+    *   `node --test`（4498件 fail 0）・`node tools/check-rules.js`（違反0件）合格。
 
 ### タスク8: 小窓の配線 `wiring/PngExportWiring.js` を作る
 *   **作業内容** :

@@ -37,6 +37,9 @@
             --canvas-row-gap: 4px;           /* キャンバスの一覧の行の間隔 */
             --canvas-list-initial-rows: 5;   /* 初期に見えるキャンバスの行の数 */
             --item-row-height: 36px;         /* 図形の一覧の1行の高さ */
+            /* 出力（PNG）の小窓（#png-export-dialog）の寸法 */
+            --png-export-dialog-width: 260px; /* 小窓の幅 */
+            --png-export-input-width: 80px;   /* 小窓の幅・高さの欄の幅 */
         }
         /* 配色の定義（画面の色の唯一の定義箇所。色だけを持つ。寸法は上の:rootに置く）。
            ・index.htmlのCSSの色と、定規の目盛り・数字・カーソル位置の印の色は、すべてここの名前をvar()で使い、値（#…・rgba(…)）を直接書かない。transparent・currentColor・inheritは色の値として扱わない（直接書いてよい）。
@@ -65,6 +68,7 @@
             --color-notice-text: #ff8080;            /* キャンバスの一覧のパネルの知らせの文字 */
             --color-loading-cover-background: rgba(0, 0, 0, 0.4); /* 読み込み中の覆いの地 */
             --color-shadow: rgba(0, 0, 0, 0.5);      /* メニューのプルダウン・?devのウィンドウの影 */
+            --color-modal-backdrop: var(--color-loading-cover-background); /* 出力（PNG）の小窓の後ろの覆いの地 */
             --color-sprite-icon-backing: var(--color-text-muted); /* 「選択」「頂点の選択」のボタンの中の<canvas>の地 */
             --color-red: #e00000;                    /* 下の2つの名前が指す赤 */
             --color-ruler-cursor-mark: var(--color-red); /* 定規のカーソル位置の印（main.jsが読む） */
@@ -1102,6 +1106,49 @@
             color: var(--color-text);
             user-select: text;
         }
+        /* 出力（PNG）の小窓（palette/PngExportDialogが開閉する。showModal()で最上位の層に出るためz-indexは持たない）。
+           配色はパネルと同じ暗い配色、寸法は上の:rootの--png-export-*を使う */
+        .png-export-dialog {
+            width: var(--png-export-dialog-width);
+            box-sizing: border-box;
+            padding: 0;
+            background-color: var(--color-frame-background);
+            color: var(--color-text);
+            border: 1px solid var(--color-divider);
+            box-shadow: 0 2px 8px var(--color-shadow);
+        }
+        .png-export-dialog::backdrop {
+            background-color: var(--color-modal-backdrop);
+        }
+        .png-export-title {
+            padding: 6px 10px;
+            background-color: var(--color-panel-header-background);
+            font-size: 13px;
+        }
+        .png-export-field {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 10px 10px 0;
+            font-size: 13px;
+        }
+        .png-export-field input[type="number"] {
+            width: var(--png-export-input-width);
+        }
+        .png-export-unit {
+            color: var(--color-text-muted);
+        }
+        .png-export-range {
+            margin: 8px 10px 0;
+            font-size: 12px;
+            color: var(--color-text-muted);
+        }
+        .png-export-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin: 10px;
+        }
     </style>
 </head>
 <body>
@@ -1261,6 +1308,17 @@
             <pre id="dev-result"></pre>
         </div>
     </div>
+    <!-- 出力（PNG）の小窓。palette/PngExportDialog が開閉する。初期値・min・max・範囲の文言は JS が書く（範囲の値は core/PngExportRules の1か所）。<form> は使わない（Enter の扱いを PngExportDialog の1か所にするため） -->
+    <dialog id="png-export-dialog" class="png-export-dialog" aria-labelledby="png-export-title">
+        <div id="png-export-title" class="png-export-title">出力（PNG）</div>
+        <label class="png-export-field"><span>幅</span><input type="number" id="png-export-width" step="1"><span class="png-export-unit">px</span></label>
+        <label class="png-export-field"><span>高さ</span><input type="number" id="png-export-height" step="1"><span class="png-export-unit">px</span></label>
+        <p id="png-export-range" class="png-export-range"></p>
+        <div class="png-export-buttons">
+            <button type="button" id="png-export-submit" class="tool-btn">出力</button>
+            <button type="button" id="png-export-cancel" class="tool-btn">キャンセル</button>
+        </div>
+    </dialog>
     <script type="module" src="js/main.js"></script>
 </body>
 </html>
