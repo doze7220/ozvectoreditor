@@ -199,7 +199,7 @@
         *   2章「要件3」の「描く」の手順1〜5のとおり `class SpriteRasterizer` の `async render(moduleText, bounds, width, height)` を作る。import は `../core/SpriteFitRules.js`（`computeSpriteFitTransform`）と `../core/PngExportRules.js`（`isValidPngSize`）だけ。モジュールの最上位で DOM に触れない。
         *   先頭の責務定義（例：「責務：書き出したスプライトJSのテキストをBlob URLの動的importで読み込み、その既定のexportの draw(ctx) を、外枠を収める変換を当てた指定の大きさの画面外の<canvas>へ描くことだけを担う。描画命令を持たず、状態を持たない」）。クラス・メソッドの JSDoc に、描き方を出力（JS）と共有する理由（`DRAW_SOURCE` が変わってもPNG側を直さずに同じ見た目になる）、外枠は呼び出し側が渡す線を含まない外枠であること（スプライトJSの `bounds` は線を含むので使わない）、`devicePixelRatio` を掛けない・背景を塗らないこと、`check/SpriteCheckPage.js` の `#importModule` と同じ手順だが `check/` は import しないこと、例外を捕らえないこと。
         *   DOM に依存するため `node --test` のテストは置かない（開発資料の更新予定に記載済み）。
-*   [ ] タスク6: 出力（PNG）の手順 `CanvasFileOperations.exportPng` と失敗の通知を足す
+*   [x] タスク6: 出力（PNG）の手順 `CanvasFileOperations.exportPng` と失敗の通知を足す
     *   **監査** : あり（ファイルをまたぐ変更：手順・通知の二重定義・文言）
     *   **対象ファイル** :
         *   `./js/edit/CanvasFileOperations.js` :（更新）
@@ -293,7 +293,10 @@
 
 ### タスク6: 出力（PNG）の手順 `CanvasFileOperations.exportPng` と失敗の通知を足す
 *   **作業内容** :
-    *   (未記入)
+    *   `js/edit/CanvasFileOperations.js`：`async exportPng(width, height)` を `exportSprite` の後に追加（受理→`#isProcessing`・通知消去→`getAllGeometryBounds`（`null` は通知なしで `false`）→`CodeExporter.toModuleText(SpriteSerializer.serialize(getItems()))`→`await pngRenderer.render`→`await fileIO.downloadPng`。catch で `console.warn`＋通知 `pngExportFailed`、finally で処理中を戻す）。注入 `extentReader`・`pngRenderer` のフィールドと引数（検査なし）、`fileIO` の JSDoc に `downloadPng`、`FileNotice.kind` に `'pngExportFailed'`。先頭の責務・クラスの JSDoc（出力（PNG）の節・受理条件・解除条件・処理中・失敗で止めない・依存）・`#isProcessing` の JSDoc・`exportSprite` の JSDoc の一文を直した。import は足していない。
+    *   `js/palette/CanvasPalette.js`：`FileNotice.kind` に `'pngExportFailed'`、`FILE_NOTICE_MESSAGES.pngExportFailed`、先頭の責務に出力（PNG）。
+    *   `test/edit/CanvasFileOperations.png.test.js` を新規作成、`test/palette/CanvasPalette.test.js` に `pngExportFailed` の文言のテストを追加。
+    *   `node --test`（4498件前後 fail 0）・`node tools/check-rules.js`（違反0件）合格。
 
 ### タスク7: 小窓の画面（`index.html`）とUI部品 `palette/PngExportDialog.js` を作る
 *   **作業内容** :

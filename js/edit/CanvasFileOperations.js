@@ -1,5 +1,5 @@
 /**
- * 責務：作業データファイル・スプライトを開く・インポートする手順と、スプライトの出力（出力（JS））の組み立て（読み取り→判定→CanvasLibrary／ShapeInserter／SpriteSerializer／CodeExporterの呼び出し→通知の状態の更新）と、
+ * 責務：作業データファイル・スプライトを開く・インポートする手順と、スプライトの出力（出力（JS）・出力（PNG））の組み立て（読み取り→判定→CanvasLibrary／ShapeInserter／SpriteSerializer／CodeExporter／注入された描き出しの呼び出し→通知の状態の更新）と、
  * キャンバスパレットの表示同期用の状態（CanvasLibraryの状態＋busy・fileNoticeの合成）・変更通知の提供を担う。DOMに触れない。
  */
 
@@ -12,7 +12,7 @@ import { FileContentReader } from '../io/FileContentReader.js';
  * ファイル操作の通知（`issue`とは別の状態）。キャンバスパレット内の文言の元になる。
  * `CanvasPalette.js`にも同じ形の定義がある（二重定義のため揃えること）。
  * @typedef {Object} FileNotice
- * @property {'readFailed'|'partialRead'|'noShapes'|'spriteExportFailed'} kind 通知の種類
+ * @property {'readFailed'|'partialRead'|'noShapes'|'spriteExportFailed'|'pngExportFailed'} kind 通知の種類
  * @property {string|null} fileName 対象のファイル名（出力の失敗はnull）
  * @property {number} skippedCount 読めなかった図形の数（partialRead以外は0）
  */
@@ -34,14 +34,15 @@ import { FileContentReader } from '../io/FileContentReader.js';
  */
 
 /**
- * ファイル操作（出力（JS）・開く（ファイル）・インポート）の組み立てクラス。main.jsが1つだけ生成する。
+ * ファイル操作（出力（JS）・出力（PNG）・開く（ファイル）・インポート）の組み立てクラス。main.jsが1つだけ生成する。
  * ファイルの読み書きは`DocumentFileIO`、キャンバスの登録と切り替えは`CanvasLibrary`、図形の追加は`ShapeInserter`に任せ、
  * 本クラスはそれらの呼び出し順と通知の状態だけを持つ。
  *
- * 出力はスプライトのJSの出力（出力（JS））だけで、作業データファイル（`.ozve.json`）の出力は持たない（開く（ファイル）・インポートでは作業データファイルも読める）。
+ * 出力はスプライトのJSの出力（出力（JS））とPNGの出力（出力（PNG））だけで、作業データファイル（`.ozve.json`）の出力は持たない（開く（ファイル）・インポートでは作業データファイルも読める）。
  *
  * ■ 操作と受理条件（パレットの`disabled`を一次、本クラスの判定を二次とする。不受理なら通知を含め何も変えず`false`）
  *   - 出力（JS）：操作の開始時点（`#isProcessing`を真にする前）の`getState()`（合成後）の`loading`・`busy`が偽（`'unavailable'`でも受理）。
+ *   - 出力（PNG）：同上。
  *   - インポート：同上。
  *   - 開く（ファイル）：上に加えて`canManage`（`issue`が`'unavailable'`でない）。
  *   - 受理条件は操作の開始時点の判定であり、自身の`#isProcessing`を真にした後の判定には使わない。
@@ -53,6 +54,17 @@ import { FileContentReader } from '../io/FileContentReader.js';
  *   - 名前は開いているキャンバスの名前（`openCanvasName ?? ''`）。拡張子・MIMEタイプ・ファイル名の規則は`fileIO`が持つ。
  *   - 図形一式・選択集合・履歴・ビュー変換・操作モード・作成途中の図形に触れない（`prepareInsert`・`beginEdit`/`commitEdit`も呼ばない。自動保存の契機にならない）。
  *   - 失敗は`console.warn`＋通知`spriteExportFailed`（アプリを止めない）。成功時と図形0個のときは通知を出さない。
+ *
+ * ■ 出力（PNG）（`exportPng`。非同期）
+ *   1. 受理：開始時点の`getState()`の`loading`・`busy`が偽。不受理なら何も変えず`false`。
+ *   2. `#isProcessing`を真・通知を消して通知（処理中は`busy`が真になり、メニューのファイルの項目・パレットの行のボタンが押せない）。名前は`openCanvasName ?? ''`。
+ *   3. `extentReader.getAllGeometryBounds()`（見えている図形全部の線を含まない外枠。`null`＝見えている図形0個なら通知なしで`false`）→
+ *      出力（JS）と同じ経路でJSのテキストを組み立て（`CodeExporter.toModuleText(SpriteSerializer.serialize(model.getItems()))`）→
+ *      `await pngRenderer.render(JSのテキスト, 外枠, 幅, 高さ)`（画面外の`<canvas>`）→ `await fileIO.downloadPng(canvas, 名前)`。
+ *   - 幅・高さの検査・収める計算・描き方は`pngRenderer`が持つ。本クラスは呼び出し順だけを持つ。
+ *   - 図形一式・選択集合・履歴（`beginEdit`/`commitEdit`）・ビュー変換・操作モード・作成途中の図形・自動保存に触れない。
+ *   - 失敗（`render`・`downloadPng`のrejectや例外）は`console.warn`＋通知`pngExportFailed`（アプリを止めない）。成功時と図形0個のときは通知を出さない。
+ *   - 処理の終了時（`finally`）に`#isProcessing`を偽にして通知する。
  *
  * ■ 開く（ファイル）（`openFile`）
  *   - 読み取り→`FileContentReader.deserializeFromText`→判定→読み込めた場合のみ`canvasLibrary.createCanvasFromShapes(fileIO.toCanvasName(ファイル名), 図形)`。
@@ -90,28 +102,28 @@ import { FileContentReader } from '../io/FileContentReader.js';
  * ■ 通知の持ち方と解除条件
  *   - `CanvasLibrary`の`issue`とは別に、本クラスが`#notice`として保持する（`issue`は`'unavailable'`・`'writeFailed'`・`'partialLoad'`で
  *     解除条件が異なるため種類を足さない）。パレットは両方を独立に表示する。
- *   - 解除：(1)次のファイル操作の開始時（出力（JS）は受理時、開く・インポートはファイルが選ばれ受理された時点。小窓のキャンセルでは消えない）。
+ *   - 解除：(1)次のファイル操作の開始時（出力（JS）・出力（PNG）は受理時、開く・インポートはファイルが選ばれ受理された時点。小窓のキャンセルでは消えない）。
  *     (2)キャンバスの切り替えの成功時（`canvasLibrary.onChange`の中で`openCanvasId`の変化を検知して消す）。
  *   - 成功時（問題なく完了）には通知を出さない。
  *
- * ■ 読み取り中の扱い
- *   - 読み取りの開始から完了まで`#isProcessing`を真にし、`getState().busy`を真にする（パレットの全操作が押せなくなり、
+ * ■ 読み取り・出力（PNG）中の扱い
+ *   - 読み取りの開始から完了まで、および出力（PNG）の開始から完了まで`#isProcessing`を真にし、`getState().busy`を真にする（パレットの全操作が押せなくなり、
  *     読み取りの間にキャンバスの切り替え等は始まらない）。図形の編集（キャンバスの操作・ショートカット）は止めない。
  *
  * ■ 失敗で止めない
- *   - `openFile`・`importFile`は`Promise`をrejectしない（予期しない例外は`console.warn`＋通知`readFailed`）。`exportSprite`は例外を投げない。
+ *   - `openFile`・`importFile`は`Promise`をrejectしない（予期しない例外は`console.warn`＋通知`readFailed`）。`exportSprite`は例外を投げない。`exportPng`は`Promise`をrejectしない。
  *     ただしこの保証は、`#notifyChange`経由で呼ばれるリスナー（表示同期）が例外を投げた場合を除く（リスナーの例外は捕捉しない）。
  *
  * ■ 依存の制約
- *   - importは`DocumentSerializer`・`SpriteSerializer`・`CodeExporter`・`FileContentReader`のみ。`fileIO`・`canvasLibrary`・`inserter`・`model`・`prepareInsert`は注入で受け取る。
+ *   - importは`DocumentSerializer`・`SpriteSerializer`・`CodeExporter`・`FileContentReader`のみ。`fileIO`・`canvasLibrary`・`inserter`・`model`・`extentReader`・`pngRenderer`・`prepareInsert`は注入で受け取る。
  *   - DOMに触れない。操作モードを知らない（`prepareInsert`は中立な注入関数）。図形種別の分岐・図形固有のプロパティ名・図形のid形式・
  *     キャンバスの識別子の形式を持たない。作業データは不透明に扱う。`window`へ公開しない。
  *   - 履歴に記録するのはインポートのみ（`ShapeInserter`の経路で1件）。`HistoryManager`を直接呼ばない。
  */
 export class CanvasFileOperations {
     /**
-     * ファイルの読み取りとスプライトのJSのダウンロード（`downloadSpriteModule`・`readText`・`getFileName`・`toCanvasName`のみ使用）。
-     * @type {{downloadSpriteModule: Function, readText: Function, getFileName: Function, toCanvasName: Function}}
+     * ファイルの読み取りとスプライトのJS・PNGのダウンロード（`downloadSpriteModule`・`downloadPng`・`readText`・`getFileName`・`toCanvasName`のみ使用）。
+     * @type {{downloadSpriteModule: Function, downloadPng: Function, readText: Function, getFileName: Function, toCanvasName: Function}}
      */
     #fileIO;
 
@@ -134,6 +146,18 @@ export class CanvasFileOperations {
     #model;
 
     /**
+     * 見えている図形全部の線を含まない外枠の照会（`getAllGeometryBounds`のみ使用。`ShapeExtentReader`）。
+     * @type {{getAllGeometryBounds: Function}}
+     */
+    #extentReader;
+
+    /**
+     * JSのテキストからPNG用の`<canvas>`を描く（`render`のみ使用。`SpriteRasterizer`）。
+     * @type {{render: Function}}
+     */
+    #pngRenderer;
+
+    /**
      * インポートの前提（進行中の入力操作の中断と選択モード）を整える注入関数。
      * @type {Function}
      */
@@ -146,7 +170,7 @@ export class CanvasFileOperations {
     #notice = null;
 
     /**
-     * 読み取りの開始から完了までの処理中か。
+     * 読み取り・出力（PNG）の開始から完了までの処理中か。
      * @type {boolean}
      */
     #isProcessing = false;
@@ -169,10 +193,12 @@ export class CanvasFileOperations {
      * @param {Object} deps.canvasLibrary キャンバス一覧の管理（`CanvasLibrary`）
      * @param {Object} deps.inserter 作業データの図形追加（`ShapeInserter`）
      * @param {Object} deps.model 図形一式の読み取り元（`VectorModel`。`getItems`のみ使用）
+     * @param {Object} [deps.extentReader] 見えている図形全部の線を含まない外枠の照会（`ShapeExtentReader`。出力（PNG）で使う。ここでは検査しない）
+     * @param {Object} [deps.pngRenderer] JSのテキストからPNG用の`<canvas>`を描く（`SpriteRasterizer`。出力（PNG）で使う。ここでは検査しない）
      * @param {Function} deps.prepareInsert インポートの前提を整える関数（実体は選択モードへの切り替え。本クラスは操作モードを知らない）
      * @throws {Error} `prepareInsert`が関数でない場合
      */
-    constructor({ fileIO, canvasLibrary, inserter, model, prepareInsert }) {
+    constructor({ fileIO, canvasLibrary, inserter, model, extentReader, pngRenderer, prepareInsert }) {
         if (typeof prepareInsert !== 'function') {
             throw new Error('CanvasFileOperations: prepareInsertは関数である必要があります');
         }
@@ -180,6 +206,8 @@ export class CanvasFileOperations {
         this.#canvasLibrary = canvasLibrary;
         this.#inserter = inserter;
         this.#model = model;
+        this.#extentReader = extentReader;
+        this.#pngRenderer = pngRenderer;
         this.#prepareInsert = prepareInsert;
         this.#lastOpenCanvasId = canvasLibrary.getState().openCanvasId;
         canvasLibrary.onChange(() => this.#handleLibraryChange());
@@ -190,7 +218,7 @@ export class CanvasFileOperations {
      * （同期。例外は投げない。ただしリスナー（表示同期）の例外を除く）。
      * 受理条件を満たさなければ何も変えず`false`。受理時にファイル操作の通知を消す。
      * JSのテキストを組み立ててからダウンロードする。失敗時は通知`spriteExportFailed`。
-     * 出力の形はスプライトのJS1つだけで、形式を選ぶ小窓は出さない。複数キャンバスの一括出力、PNG・SVGなどほかの形式の出力は持たない。
+     * 出力の形はスプライトのJS1つだけで、形式を選ぶ小窓は出さない。複数キャンバスの一括出力、SVGなどほかの形式の出力は持たない（PNGは`exportPng`）。
      * @returns {boolean} JSをダウンロードしたか
      */
     exportSprite() {
@@ -213,6 +241,43 @@ export class CanvasFileOperations {
             this.#notice = { kind: 'spriteExportFailed', fileName: null, skippedCount: 0 };
             this.#notifyChange();
             return false;
+        }
+    }
+
+    /**
+     * 出力（PNG）：見えている図形全部を、指定の幅・高さのPNG（`<名前>.png`）としてダウンロードする
+     * （非同期。rejectしない。ただしリスナー（表示同期）の例外を除く）。
+     * 受理条件を満たさなければ何も変えず`false`。受理時にファイル操作の通知を消す。見えている図形が0個なら通知なしで`false`。
+     * 失敗時は通知`pngExportFailed`。成功時は通知を出さない。手順は本クラスのJSDocの「■ 出力（PNG）」を参照。
+     * @param {number} width 出力の幅（px。検査は`pngRenderer`が行う）
+     * @param {number} height 出力の高さ（px。検査は`pngRenderer`が行う）
+     * @returns {Promise<boolean>} PNGをダウンロードしたか
+     */
+    async exportPng(width, height) {
+        const state = this.getState();
+        if (state.loading || state.busy) {
+            return false;
+        }
+        this.#isProcessing = true;
+        this.#notice = null;
+        this.#notifyChange();
+        const canvasName = state.openCanvasName ?? '';
+        try {
+            const bounds = this.#extentReader.getAllGeometryBounds();
+            if (bounds === null) {
+                return false;
+            }
+            const moduleText = CodeExporter.toModuleText(SpriteSerializer.serialize(this.#model.getItems()));
+            const canvas = await this.#pngRenderer.render(moduleText, bounds, width, height);
+            await this.#fileIO.downloadPng(canvas, canvasName);
+            return true;
+        } catch (error) {
+            console.warn('CanvasFileOperations: 出力（PNG）に失敗しました', error);
+            this.#notice = { kind: 'pngExportFailed', fileName: null, skippedCount: 0 };
+            return false;
+        } finally {
+            this.#isProcessing = false;
+            this.#notifyChange();
         }
     }
 

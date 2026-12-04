@@ -1,7 +1,7 @@
 /**
  * 責務：キャンバスパレット（キャンバス一覧・名前の変更・削除・ファイルを選ぶ小窓の入口・保存状態とファイル操作の通知の表示）の
  * DOM操作を担う自己完結UI部品。操作の実行・行のロックの判定は注入されたコールバック・規則の関数へ委譲する。
- * 新規作成・出力（JS）・開く・インポートのボタンは持たず（パネルにボタンの段は無い）、メニューの「ファイル」の項目から呼ばれる。
+ * 新規作成・出力（JS）・出力（PNG）・開く・インポートのボタンは持たず（パネルにボタンの段は無い）、メニューの「ファイル」の項目から呼ばれる。
  */
 
 /**
@@ -25,7 +25,8 @@ const FILE_NOTICE_MESSAGES = Object.freeze({
     readFailed: (notice) => `${notice.fileName ?? ''} を読み込めませんでした。本アプリで出力したJS（.js）、または作業ファイル（.ozve.json）か確認してください。`,
     partialRead: (notice) => `${notice.fileName ?? ''} の一部の図形（${notice.skippedCount}個）を読み込めませんでした。`,
     noShapes: (notice) => `${notice.fileName ?? ''} に追加できる図形がありませんでした。`,
-    spriteExportFailed: () => 'JS（.js）の出力に失敗しました。'
+    spriteExportFailed: () => 'JS（.js）の出力に失敗しました。',
+    pngExportFailed: () => 'PNG（.png）の出力に失敗しました。'
 });
 
 /** 読み込み中に一覧の代わりに表示する文言。 */
@@ -50,7 +51,7 @@ const LOADING_TEXT = '読み込み中…';
 /**
  * ファイル操作の通知。`js/edit/CanvasFileOperations.js`のtypedef`FileNotice`と同じ内容であり、形を変える場合は両方を揃えること。
  * @typedef {Object} FileNotice
- * @property {'readFailed'|'partialRead'|'noShapes'|'spriteExportFailed'} kind 通知の種類
+ * @property {'readFailed'|'partialRead'|'noShapes'|'spriteExportFailed'|'pngExportFailed'} kind 通知の種類
  * @property {string|null} fileName 対象のファイル名（出力の失敗は`null`）
  * @property {number} skippedCount 読めなかった図形の数（`partialRead`以外は0）
  */

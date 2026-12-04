@@ -174,6 +174,14 @@ describe('CanvasPalette 通知・状態表示の文言と配線', () => {
         assert.equal(notice.textContent, 'a.js を読み込めませんでした。本アプリで出力したJS（.js）、または作業ファイル（.ozve.json）か確認してください。');
     });
 
+    it('render：pngExportFailedの文言', (t) => {
+        const { palette, root } = createWired(t);
+        const notice = root.elements['#canvas-file-notice'];
+        palette.render(createState({ fileNotice: { kind: 'pngExportFailed', fileName: null, skippedCount: 0 } }));
+        assert.equal(notice.hidden, false);
+        assert.equal(notice.textContent, 'PNG（.png）の出力に失敗しました。');
+    });
+
     it('render：issueのwriteFailedの文言は「出力（JS）」を含み「作業ファイル」を含まない', (t) => {
         const { palette, root } = createWired(t);
         palette.render(createState({ issue: 'writeFailed' }));
