@@ -55,7 +55,7 @@
  * ■ 押下と引き：色の四角・色相の帯・アルファの帯は、主ボタンの`pointerdown`で`setPointerCapture`して通知し、
  *   `pointermove`は`hasPointerCapture`の間だけ通知する（小窓の外まで引いても捕まえたまま届く）。
  *   通知する値は`getBoundingClientRect()`に対する割合で、0〜1への切り詰めはしない（切り詰めは色の規則の側）。
- *   `pointerdown`は`preventDefault()`して文字の選択を防ぐ。
+ *   `pointerdown`は`preventDefault()`して文字の選択を防ぐ。フォーカスが16進の欄か不透明度の欄にあれば、通知の前に`blur()`で外す（欄の書き戻しが効き、引いている間に欄が古い値のまま残らない）。
  *
  * ■ 欄の書き戻し：16進の欄・不透明度の欄は`input`のたびに文字をそのまま通知する。`render`はフォーカスのある欄の値を書き換えない
  *   （打っている途中の値を消さない）。`blur`で最後に`render`した内容へ書き戻す。`open`では16進の欄にフォーカスして全体を選ぶ。
@@ -240,6 +240,7 @@ export class ColorPickerDialog {
 
     /**
      * 要素に押下と引き（割合の通知）を配線する。
+     * 押下では、`setPointerCapture`・通知の前に、フォーカスが16進の欄か不透明度の欄にあればその欄を`blur()`して外す（欄の書き戻しがそのまま効く）。
      * @param {HTMLElement} element 色の四角または帯
      * @param {(x: number, y: number) => *} notify 要素に対する割合（切り詰めない）の通知先
      * @returns {void}
@@ -252,6 +253,8 @@ export class ColorPickerDialog {
         element.addEventListener('pointerdown', (event) => {
             if (event.button !== 0) return;
             event.preventDefault();
+            const focused = document.activeElement;
+            if (focused === this.#hexInput || focused === this.#opacityInput) focused.blur();
             element.setPointerCapture(event.pointerId);
             report(event);
         });
