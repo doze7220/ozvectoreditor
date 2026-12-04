@@ -17,7 +17,7 @@ import { ShapeOrderOperation } from '../edit/ShapeOrderRules.js';
  * `MenuBarWiring`のコンストラクタのオプション。
  * @typedef {Object} MenuBarWiringOptions
  * @property {HTMLElement} hostElement `header#toolbar`（中の`#menu-bar`・`#menu-backdrop`を`MenuBar`が解決する）
- * @property {import('../core/VectorModel.js').VectorModel} model 作成途中の図形の照会（`getDraftShape()`）
+ * @property {import('../core/VectorModel.js').VectorModel} model 作成途中の図形・見えている図形の照会（`getDraftShape()`・`getVisibleShapes()`）
  * @property {import('../core/HistoryManager.js').HistoryManager} historyManager 取り消し・やり直しの照会（`canUndo()`・`canRedo()`）
  * @property {import('../core/InputTracker.js').InputTracker} inputTracker 削除の照会（`canDeleteSelectionOrVertices()`）
  * @property {import('../edit/ClipboardController.js').ClipboardController} clipboardController `canCut()`・`canCopy()`・`isEmpty()`の照会
@@ -230,6 +230,7 @@ export class MenuBarWiring {
         const splitAvailability = pathSplitEditor.getAvailability();
         return {
             fileState: { loading: fileState.loading, busy: fileState.busy, canManage: fileState.canManage },
+            visibleShapeCount: model.getVisibleShapes().length,
             canUndo: historyManager.canUndo(),
             hasDraftShape: model.getDraftShape() !== null,
             canRedo: historyManager.canRedo(),

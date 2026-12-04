@@ -10,7 +10,7 @@ import { KeyboardShortcuts } from '../../js/core/KeyboardShortcuts.js';
 
 /** 表の項目idと表示する名前の並び（区切りは'-'）。 @type {Object<string, Array<[string, string]|string>>} */
 const EXPECTED_LAYOUT = {
-    file: [['newCanvas', '新規'], ['openFile', '開く'], ['importFile', 'インポート'], '-', ['exportSprite', '出力（JS）']],
+    file: [['newCanvas', '新規'], ['openFile', '開く'], ['importFile', 'インポート'], '-', ['exportSprite', '出力（JS）'], ['exportPng', '出力（PNG）']],
     edit: [
         ['undo', '取り消し'], ['redo', 'やり直し'], '-',
         ['cut', '切り取り'], ['copy', 'コピー'], ['paste', '貼り付け'], ['pasteInPlace', '同じ位置に貼り付け'], '-',
@@ -42,6 +42,7 @@ const ALL_ITEMS = MENU_DEFINITIONS.flatMap((menu) => menu.entries.filter((entry)
 function createFacts(overrides = {}) {
     return {
         fileState: { loading: false, busy: false, canManage: true },
+        visibleShapeCount: 0,
         canUndo: false,
         hasDraftShape: false,
         canRedo: false,
@@ -93,9 +94,9 @@ describe('MENU_DEFINITIONS 項目の定義', () => {
         }
     });
 
-    it('全34項目で、idの重複が無い', () => {
-        assert.equal(ALL_ITEMS.length, 34);
-        assert.equal(new Set(ALL_ITEMS.map((entry) => entry.id)).size, 34);
+    it('全35項目で、idの重複が無い', () => {
+        assert.equal(ALL_ITEMS.length, 35);
+        assert.equal(new Set(ALL_ITEMS.map((entry) => entry.id)).size, 35);
     });
 
     it('checkableは4項目だけ', () => {
@@ -105,10 +106,10 @@ describe('MENU_DEFINITIONS 項目の定義', () => {
         );
     });
 
-    it('commandの名前は9つ', () => {
+    it('commandの名前は10個', () => {
         assert.deepEqual(
             ALL_ITEMS.filter((entry) => entry.command !== null).map((entry) => entry.command),
-            ['createCanvas', 'openFile', 'importFile', 'exportSprite', 'deleteSelectionOrVertices',
+            ['createCanvas', 'openFile', 'importFile', 'exportSprite', 'exportPng', 'deleteSelectionOrVertices',
                 'splitAtVertices', 'deleteSegments', 'toggleCompound', 'fitView'],
         );
     });
@@ -125,10 +126,10 @@ describe('MENU_DEFINITIONS 項目の定義', () => {
         }
     });
 
-    it('titleは開く・インポート・出力（JS）の3つだけが文字列', () => {
+    it('titleは開く・インポート・出力（JS）・出力（PNG）の4つだけが文字列', () => {
         assert.deepEqual(
             ALL_ITEMS.filter((entry) => entry.title !== null).map((entry) => entry.id),
-            ['openFile', 'importFile', 'exportSprite'],
+            ['openFile', 'importFile', 'exportSprite', 'exportPng'],
         );
     });
 
@@ -320,6 +321,30 @@ describe('resolveMenuItemStates', () => {
             assert.equal(states.importFile.enabled, !isListLocked(fileState), label);
             assert.equal(states.exportSprite.enabled, !isListLocked(fileState), label);
         }
+    });
+
+    it('出力（PNG）は、fileStateの全8通りで !isListLocked && visibleShapeCount > 0', () => {
+        for (const fileState of allFileStates()) {
+            for (const visibleShapeCount of [0, 1, 5]) {
+                const states = resolveMenuItemStates(createFacts({ fileState, visibleShapeCount }));
+                assert.equal(
+                    states.exportPng.enabled,
+                    !isListLocked(fileState) && visibleShapeCount > 0,
+                    `${JSON.stringify(fileState)} ${visibleShapeCount}`,
+                );
+            }
+        }
+    });
+
+    it('出力（PNG）は、visibleShapeCountが0・未指定・数でないとき押せず、1以上で押せる', () => {
+        assert.equal(resolveMenuItemStates(createFacts({ visibleShapeCount: 0 })).exportPng.enabled, false);
+        const withoutCount = createFacts();
+        delete withoutCount.visibleShapeCount;
+        assert.equal(resolveMenuItemStates(withoutCount).exportPng.enabled, false);
+        for (const value of ['1', null, true, NaN]) {
+            assert.equal(resolveMenuItemStates(createFacts({ visibleShapeCount: value })).exportPng.enabled, false, String(value));
+        }
+        assert.equal(resolveMenuItemStates(createFacts({ visibleShapeCount: 1 })).exportPng.enabled, true);
     });
 
     it('busyでは4つとも押せず、canManage偽では新規・開くだけ押せず、loadingでは4つとも押せない', () => {

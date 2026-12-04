@@ -239,7 +239,7 @@
         *   「7.6.」の `new CanvasFileOperations({...})` に `extentReader: shapeExtentReader`（「// 4.」で生成済みのもの）・`pngRenderer: new SpriteRasterizer()` を足す。その後（`canvasFileOperations` の生成後）に `const pngExportWiring = new PngExportWiring({ dialogElement: document.getElementById('png-export-dialog'), sizeStorage: new PngSizeStorage(), exportPng: (width, height) => canvasFileOperations.exportPng(width, height) });` を足す。
         *   「7.6.」のコメント（「ファイル操作（出力（JS）・開く（ファイル）・インポート）の組み立てはCanvasFileOperations（edit/）が持ち」など）に出力（PNG）を足し、小窓の配線は `wiring/PngExportWiring`・幅と高さの記憶は `io/PngSizeStorage`・PNGの描き出しは `io/SpriteRasterizer` が持つ旨の1〜2行のコメントを付ける。判定を書かない。
         *   この時点ではメニューの項目はまだ無い（`pngExportWiring.open` はタスク10で `commands` から呼ぶ）。
-*   [ ] タスク10: 「ファイル」メニューに「出力（PNG）」を足す
+*   [x] タスク10: 「ファイル」メニューに「出力（PNG）」を足す
     *   **監査** : あり（押せる/押せないの判定の変更とファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/core/MenuItemRules.js` :（更新）
@@ -316,7 +316,11 @@
 
 ### タスク10: 「ファイル」メニューに「出力（PNG）」を足す
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/MenuItemRules.js`：`MENU_DEFINITIONS` の「ファイル」に `exportPng`（`出力（PNG）`・`command: 'exportPng'`・`title`）を `exportSprite` の次に追加。`MenuItemFacts` に `visibleShapeCount`、`resolveMenuItemStates` に `exportPng: listEnabled && typeof facts.visibleShapeCount === 'number' && facts.visibleShapeCount > 0` を追加。2か所の JSDoc に出力（PNG）を追記。
+    *   `js/wiring/MenuBarWiring.js`：`#collectFacts` に `visibleShapeCount: model.getVisibleShapes().length`、typedef の `model` の説明に `getVisibleShapes()` を追記。
+    *   `js/main.js`：`commands` に `exportPng: () => pngExportWiring.open()` を追加。
+    *   `test/core/MenuItemRules.test.js`：期待の並び・`createFacts`・「全35項目」・command 10個・title 4つを直し、出力（PNG）の押せる/押せないのテスト2件（全8通り×図形数、0・未指定・数でない値・1以上）を追加。
+    *   `node --test`（4500件 fail 0）・`node tools/check-rules.js`（違反0件）合格。
 
 ### タスク11: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
 *   **作業内容** :

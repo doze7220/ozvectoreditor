@@ -37,6 +37,7 @@ import { isListLocked } from './ItemListRules.js';
  * 項目の状態を求めるための照会の値の組。
  * @typedef {Object} MenuItemFacts
  * @property {{loading: boolean, busy: boolean, canManage: boolean}} fileState `canvasFileOperations.getState()`の3つ
+ * @property {number} visibleShapeCount 見えている図形の数（model.getVisibleShapes().length）
  * @property {boolean} canUndo 履歴に取り消せるものがあるか
  * @property {boolean} hasDraftShape 作成途中の図形があるか
  * @property {boolean} canRedo 履歴にやり直せるものがあるか
@@ -95,7 +96,7 @@ function menu(id, label, entries) {
 
 /**
  * メニューの定義（ファイル・編集・パス・表示の順）。項目・区切りの並びはこの1か所。
- * 取り消し・やり直し・削除・結合と、新規・出力（JS）・開く・インポートは、ボタンを持たずメニューの項目だけで行う（`index.html`にこれらのボタンは無く、`CanvasPalette`のパネルにもボタンの段は無い）。
+ * 取り消し・やり直し・削除・結合と、新規・出力（JS）・出力（PNG）・開く・インポートは、ボタンを持たずメニューの項目だけで行う（`index.html`にこれらのボタンは無く、`CanvasPalette`のパネルにもボタンの段は無い）。
  * ステータスバー・オプションバー・左のツールバーのボタンの移動と、この定義にない項目の追加（キーの割り当ての追加・変更を含む）は無い。
  * @type {ReadonlyArray<Readonly<MenuDefinition>>}
  */
@@ -114,6 +115,10 @@ export const MENU_DEFINITIONS = Object.freeze([
         item('exportSprite', '出力（JS）', null, null, undefined, {
             command: 'exportSprite',
             title: 'エディタで開き直せる作業データ入りのスプライトを、JS（.js）のファイルとしてダウンロードします',
+        }),
+        item('exportPng', '出力（PNG）', null, null, undefined, {
+            command: 'exportPng',
+            title: '絵全体（隠した図形を除く）を、指定の幅・高さのPNG（.png）の画像としてダウンロードします',
         }),
     ]),
     menu('edit', '編集', [
@@ -177,6 +182,7 @@ export function isCanvasManageLocked(fileState) {
  * 全項目の押せる/押せない・✓を求める（この判定はこの関数の1か所だけで行う。`palette/MenuBar`は求めた値に従って描くだけ）。引数を書き換えない。`true`以外の値は偽として扱う（`fileState`の`loading`・`busy`は`isListLocked`の扱いに従う）。
  * すべて選択・選択の反転・アウトライン・背景（黒）・グリッド・拡大・縮小・表示のリセット・パネルを隠すは常に押せる
  * （キーが常に受理するため。押しても何も変わらないことがある。拡大・縮小は倍率の上限・下限でも押せる）。
+ * 出力（PNG）は出力（JS）が押せる条件に加え、見えている図形が1つ以上のとき押せる。
  * @param {MenuItemFacts} facts 照会の値の組
  * @returns {Object<string, MenuItemState>} 全項目のidをキーにした新しいオブジェクト
  */
@@ -195,6 +201,7 @@ export function resolveMenuItemStates(facts) {
         openFile: manageEnabled,
         importFile: listEnabled,
         exportSprite: listEnabled,
+        exportPng: listEnabled && typeof facts.visibleShapeCount === 'number' && facts.visibleShapeCount > 0,
         undo: facts.canUndo === true || facts.hasDraftShape === true,
         redo: facts.canRedo === true,
         cut: facts.canCut === true,

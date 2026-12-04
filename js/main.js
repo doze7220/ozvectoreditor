@@ -1205,6 +1205,7 @@ document.addEventListener('DOMContentLoaded', () => {
             openFile: () => canvasPalette.openFilePicker(),
             importFile: () => canvasPalette.openImportPicker(),
             exportSprite: () => canvasFileOperations.exportSprite(),
+            exportPng: () => pngExportWiring.open(),
             deleteSelectionOrVertices: () => inputTracker.deleteSelectionOrVertices(),
             splitAtVertices: () => performPathSplit(() => pathSplitEditor.splitAtSelectedVertices()),
             deleteSegments: () => performPathSplit(() => pathSplitEditor.deleteSelectedSegments()),
