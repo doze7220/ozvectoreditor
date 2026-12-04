@@ -112,7 +112,7 @@ tools/         -> node:
 
 **検査3 `import`**（import の向き）
 *   対象：`js/`・`asset/`・`test/`・`tools/` の全 `.js`。
-*   読む import：コードの字句の `import`（直後が文字列、または `from` の次の文字列。複数行の `import { … } from '…'` を含む）、`export … from '…'`、`import(` の直後が文字列のもの（実行時）。`import(` の直後が文字列でない動的 import（`js/check/SpriteCheckPage.js` の `import(url)`）は見ない。`/**` で始まるブロックコメントの中の `import('…')`（型参照）。文字列・テンプレートリテラル・ほかのコメントの中の「import」は読まない。
+*   読む import：コードの字句の `import`（直後が文字列、または `from` の次の文字列。複数行の `import { … } from '…'` を含む）、`export … from '…'`、`import(` の直後が文字列だけで `)` で閉じるもの（実行時）。`import(` の直後が文字列でない、または文字列の後に `+` などの式が続く動的 import（`js/check/SpriteCheckPage.js` の `import(url)`）は見ない。`/**` で始まるブロックコメントの中の `import('…')`（型参照）。文字列・テンプレートリテラル・ほかのコメントの中の「import」は読まない。
 *   違反の行：実行時は `import`／`export` の字句の行、型参照は `import(` のある行。
 *   照らし方：要件1の「照らし方」のとおり。表は `PROJECT_ARCHITECTURE.md` の `import-rules` のブロックから読む（スクリプトは向きの表を自分で持たない）。
 *   循環：`js/` の実行時の import（相対パスで `js/` の中を指すもの）の有向グラフで循環を探し、見つけた循環ごとに、循環を閉じる import の行に `[import] 循環: a.js → b.js → a.js` を出す。循環は例外のコメントで打ち消せない。
@@ -218,7 +218,7 @@ tools/         -> node:
         *   `node --test` で全件合格を確かめる。JSDoc の記載漏れが無いことを確かめる。
         *   本RESの詳細作業内容を記載する。
         *   開発資料（`PROJECT_ARCHITECTURE.md`）の記載に影響が出る場合は、資料本体は修正せず、その旨を「開発資料の更新予定」欄に追記する。
-*   [ ] タスク5: 検出できることと実行時間を確かめる
+*   [x] タスク5: 検出できることと実行時間を確かめる
     *   **監査** : あり（誤検知・見落としが見つかればスクリプトを直す）
     *   **対象ファイル** :
         *   `./tools/check-rules.js` :更新（確かめで誤りが見つかったときだけ）
@@ -315,7 +315,17 @@ tools/         -> node:
 
 ### タスク5: 検出できることと実行時間を確かめる
 *   **作業内容** :
-    *   (未実施)
+    *   確かめ用の写し：OS の一時フォルダ（`mktemp -d`）に `PROJECT_ARCHITECTURE.md`・`js/`・`test/`・`asset/`・`tools/` を写し、`.js` の件数がリポジトリと一致（js 134・test 185・asset 2・tools 1）し、写しの出力も本物と同じ（`jsdoc` 50 件）であることを確かめてから、ケースごとに写しを作り直して1つずつ書き換えた（写しは確かめた後に削除。リポジトリの中に一時ファイルは作っていない）。`tools/check-rules.js` は変えていない（誤検知・見落としは見つからなかった）。以下は `test/` の既存の `jsdoc` 50 件を除いた出力。違反が出るケースは終了コード 1、終了コード2のケースは 2。
+    *   `header`（`js/core/GridSpacingRules.js:1`）：1行目を `/*` にする→`[header] 1行目が /** で始まる責務定義のコメントではない`、「責務」を消す→`[header] 先頭のコメントに「責務」の語が無い`、7行で閉じるコメントにする→`[header] 先頭のコメントが5行目までに閉じない`、先頭に `//` 行を足す→1行目が `/**` でない違反。
+    *   `jsdoc`（新規 `js/core/Zz.js`）：JSDoc の無い最上位の `export const f = () =>`・`async x =>`・`const f = function`・`export default class` とその `constructor`・メソッド・`get`・`set`・`static`・`async`・`*gen`・`#p`・`static async`・`export async function` が `[jsdoc] JSDoc が無い: 名前` で出た（14件。ファイル先頭の `function f1` は、直前の責務定義コメントが JSDoc 扱いになるため出ない。仕様どおり）。文字列（`'{'`・`"{{"`）・テンプレートリテラル（`${ '{' }` を含む）・正規表現（`/[{]/g`・`/"id":"[^"]*",/g`）・`//` と `/* */` のコメントに `{` を含む行の後の最上位関数 `afterBraces` が `:11` で出た。JSDoc 付き関数の内側の関数・コールバック・オブジェクトリテラルのメソッドとアロー・クラスのフィールド・`const K = class {}`・関数でない定数は出ず、JSDoc 付きクラスの JSDoc の無いメソッド `K2.nodoc` だけが出た。
+    *   `import`（各ケースは1行足した写し。出力は `ファイル:行 [import] …`）：`js/core/ → js/edit/`→`向きが表に無い（import）`、`js/edit/PathJoiner.js → js/io/DocumentSerializer.js`（列挙外）→向き違反、`js/check/SpriteCheckPage.js → js/io/DocumentSerializer.js`→向き違反（`SpriteCheckInspector → SpriteSerializer` は元から合格）、`js/ → node:fs`→`向きが表に無い（import）: … → node:`、`lodash`→`指定が相対パス（./・../）でも node: でもない、またはルートの外を指す`、複数行 `import {…} from`→`import` の字句の行（:43）で向き違反、`js/shapes/Line.js → js/core/ToolRules.js` の型参照→`向きが表に無い（型参照）`、`GridSpacingRules`（列挙外）から `shapes/ShapeGeometry` への型参照・実行時 import→どちらも違反、`GridSpacingRules` の自己 import と `GridSpacingRules ⇄ SpriteFitRules`→`[import] 循環: a → b → a` が閉じる import の行に出た（2件）。文字列・テンプレートリテラル・`//`・`/* */` の中の `import … from '…'` は読まれず違反は増えない。
+    *   列挙の古さ（`PROJECT_ARCHITECTURE.md:行 [import] 列挙が古い: …`）：`SnapshotAdapter.js` を消す→`出元だけ: のファイル … が無い`（2行）、`ShapeInserter` の `io/` の import を消す→`この行に当たる importが無い`、`ShapeGeometry.js` を消す→`先だけ: のファイル … が無い`（2行）、`ItemListWiring` の `ItemListRowDrag` の import を消す→`出元だけ` と `先だけ` の2件、`ScaleHandleRules` の型参照を消す→`出元だけ: のファイル … に、この行に当たる型参照が無い`。
+    *   例外のコメント：理由ありの `// check-rules-ignore import:`（`lodash`）と `jsdoc` は打ち消されて違反が増えない、理由なし→`[ignore] 例外のコメントの理由が空` と打ち消されない `[import]`、直後に違反の無いもの→`[ignore] … 直後の行に打ち消す jsdoc の違反が無い`、`header` の例外→`[ignore] … 検査名 "header" は使えない` と `[header]` が残る、検査名 `foo`→`[ignore] … 検査名 "foo" は使えない`、循環の行の直前の例外→`[ignore]`（打ち消す違反が無い）と `[import] 循環` が残る。
+    *   終了コード2（読めない箇所だけを出して終わる）：`import-rules` のブロックが 0 個→`PROJECT_ARCHITECTURE.md: import-rules のブロックが 0 個ある`、2 個→`… 2 個ある`、書式の誤り→`PROJECT_ARCHITECTURE.md:77 表の書式の誤り（読めない語: ほげ:）`、閉じない文字列・コメント・テンプレートリテラル・正規表現→`js/core/GridSpacingRules.js:43 字句を読めない（閉じない…）`、資料が無い→`PROJECT_ARCHITECTURE.md を読めない（ENOENT…）`。いずれも終了コード 2。
+    *   出力の形：違反があるとき終了コード 1、`ファイル:行 [検査名] 内容` の行と最後の `違反 N 件` の1行。引数なしで、リポジトリの外のカレントディレクトリ（`/tmp`）から実行しても、リポジトリを調べて `違反 50 件`・終了コード 1 になった。
+    *   実行時間：リポジトリで `node tools/check-rules.js` は約 0.44 秒（写しは約 0.48 秒）。
+    *   リポジトリの `node tools/check-rules.js`：タスク4と同じ（`jsdoc` 50 件、`header`・`import` 0 件、終了コード 1）。`node --test`：4464件すべて合格。スクリプトは変えていないので JSDoc の確認は不要。
+    *   RES の修正（タスク4の監査の指摘）：2章 要件2「検査3 `import`」の「読む import」を、実装（`extractImports`）に合わせて「`import(` の直後が文字列だけで `)` で閉じるもの（実行時）」に直し、読まないものに「文字列の後に `+` などの式が続く動的 import」を足した。
 
 ### タスク6: `test/core/` の補助関数に JSDoc を足す
 *   **作業内容** :
@@ -345,3 +355,4 @@ tools/         -> node:
 *   **タスク2**：`PROJECT_ARCHITECTURE.md` が無い／`import-rules` のブロックが0個・2個以上の終了コード2は、資料を読む検査3（タスク4）で足す（このタスクでは資料を読まない）。字句の読み取りは `=>` だけ2文字の記号字句にし、ほかの記号は1文字ずつ。正規表現の判定は、直前の字句が `}` のときは除算として読む（`}` の直後の正規表現リテラルは現コードに無い前提）。`checkHeader` の JSDoc 内は `*/` を書けないため「ブロックコメントの終端」と表現した。
 *   **タスク3**：クラスのフィールドが `;` で終わらない見落としが今のコードに出ているかは、`js/` が0件のため未確認（タスク5の検出の確かめで足せる）。ステートメントの始まりは直前の字句が `;`・`}`・無しのときだけ宣言として読むため、`;` を省いた直前の文の後ろの宣言は見落とす（誤検知はしない）。
 *   **タスク4**：向きの表は `import` の違反0件・列挙の古さ0件で、資料の表（タスク1）と今のコードは一致した。`import(` に式を渡す動的 import は読まない（`+` 連結の `data:` URL）。型参照の行 `(型参照)` が無い組は `出元だけ:`・`先だけ:` を当てない実装。`export` は `export * from`・`export { … } from` の形だけ読む（`export const …` などは import ではない）。`/**` 以外のブロックコメントに書いた `import(` の型参照は読まない。スクリプト自身の `/**` コメントに「import( の直後に引用符で囲んだ文字列」の例を書くと型参照として読まれるため、書かないこと。
+*   **タスク5**：確かめでスクリプトの誤検知・見落としは見つからず、変更なし。クラスのフィールドが `;` で終わらない見落としは、確かめでは足していない（仕様どおり誤検知はしない前提）。ファイル先頭の責務定義コメントの直後の宣言は、そのコメントが JSDoc として扱われるため `jsdoc` の違反に出ない（`header` が責務定義の有無を見るので実害は小さいが、先頭の宣言の JSDoc 漏れは見落とす）。存在しないファイルへの import（写しで `SnapshotAdapter.js` を消した場合）は、向きの表の照合だけで、ファイルの有無は見ない。
