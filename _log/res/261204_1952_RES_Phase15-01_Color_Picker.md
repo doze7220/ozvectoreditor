@@ -243,7 +243,7 @@ model.onChange → syncOptionBarStyleGroup（今のまま）→ 色の欄の色�
         *   テストを足す（4章）。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク6: オプションバーの色の欄を`<button>`にし、`main.js`でカラーピッカーの小窓へつなぐ
+*   [x] タスク6: オプションバーの色の欄を`<button>`にし、`main.js`でカラーピッカーの小窓へつなぐ
     *   **監査** : あり（ファイルをまたぐ変更・操作の経路の切り替え）
     *   **対象ファイル** :
         *   `./index.html` :（更新：色の欄のHTML・CSS、関連するCSSのコメント）
@@ -431,7 +431,12 @@ model.onChange → syncOptionBarStyleGroup（今のまま）→ 色の欄の色�
         *   ほかのコメント・判定は変えない。`Grep`で`色の欄`が`js/core/KeyboardShortcuts.js`に残っていないことを確かめる。
     *   このタスクの後、`ShapeStyleEditor`の`previewColor`・`commitColor`・`finishColorPreview`はどこからも呼ばれない（タスク7で消す）。
 *   **作業内容** :
-    *   (実行時に記入)
+    *   `index.html`：色の欄を`<button type="button" class="option-color-button">`（中に`.option-color-checker.color-checker`と`.option-*-color-swatch`）にし、CSSを`.option-color-button`（32×24px・`box-sizing: border-box`・余白2px・枠`--color-input-border`・地`--color-input-background`）・`:disabled`（`opacity: 0.4`）・`.option-color-checker`／`.option-color-swatch`（欄いっぱい）に置き換えた。`color-scheme: dark`の説明と入力欄の配色のコメントから色の欄の言及を除いた。
+    *   `js/palette/OptionBarStyleGroup.js`：`#strokeColor`・`#fillColor`をボタンにし、色見本のフィールドを足した。`onColorInput`・`onColorChange`・`onColorEditEnd`を`onColorOpen(target, anchorElement)`（`click`）に置き換え、確かめを4つにした。`#renderColor`は色見本の`style.backgroundColor`・ボタンの`disabled`・`title`・包む要素の`data-color-note`。JSDoc（typedef・クラス・色の欄のキーの扱い）を直した。
+    *   `js/main.js`：`ColorPickerWiring`をimportし、`colorPickerWiring`の生成と`openStyleColorPicker(target, anchorElement)`（`open`が`false`なら`cancelColorEdit()`）を足し、3つのコールバックを`onColorOpen`に置き換えた。ブロック先頭のコメントを直した。
+    *   `js/core/FocusKeyYieldRules.js`：`SPACE_OPERATED_INPUT_TYPES`のJSDocの「現在…」を直した。`js/core/KeyboardShortcuts.js`：先頭・162行目・手順4・手順5・手順4のコードのコメントの「色の欄」を直した（`Grep`で残りなしを確認。判定のコードは変更なし、先頭の責務定義は3行のまま）。
+    *   343行付近の「ドラッグ開始時にフォーカスが残っている場合」の確認：今手順4に当たるのは角のまとまりのチェックボックスだけ（`OptionBarCornerGroup.js`が`change`の後に`blur()`する）。起こり得るのはTabで入ったがまだ切り替えていない間などに限られるため、「その入力部品に残っている場合に起こり得る（チェックボックスは`change`の後にフォーカスを外すため通常は起こりにくい）」と書いた。
+    *   `node --test`全件合格（4543）、`node tools/check-rules.js`合格。`previewColor`・`commitColor`・`finishColorPreview`は`js/`の`ShapeStyleEditor`の定義だけが残る（タスク7で消す）。
 
 ### タスク7: `ShapeStyleEditor`の今のピッカー操作中の記録を消し、テストを新しい口へ置き換える
 *   **指示** :
@@ -465,3 +470,4 @@ model.onChange → syncOptionBarStyleGroup（今のまま）→ 色の欄の色�
 *   **途中のタスクの見え方**：タスク2〜5の間は、読み込んだ作業データの`#rrggbbaa`の色を今の`<input type="color">`に入れられず、色の欄が黒く見える（タスク6で直る）。
 *   **ゲーム側の`globalAlpha`**：書き出したJSの`draw`は今までどおり`globalAlpha`を明示しないので、ゲーム側で`globalAlpha`を下げて描くと、半透明の色はさらに薄くなる（今の不透明な色と同じ扱い。変えない）。
 *   **タスク5の実装メモ**：`originalRemembered`は`getPanelView()`を呼んだ後の`#rememberedColors[target]`（表示と同期した値）を記録した。`previewColorEdit`は`entries`が空のとき`updateShapeStyles`を呼ばない。動かしていない確定で`entries`の元の色が文字列の図形が0個なら記録しない。ここまでの口は画面から未接続（タスク6でつなぐ）。タスク7で先頭の責務定義の「ピッカー操作中の記録の確定」の直しが残る。
+*   **タスク6の実装メモ・目視確認を推奨**：色の欄ボタンの不透明・半透明の見え方（余白2px・枠・地）、混在・表示できない色の覆い（`::after`の`inset: 2px`）との重なり、小窓の開く位置は未確認（テストプレイ）。`js/core/InputTracker.js`の1388・2074行付近のコメントにも「checkbox・colorのinput」の言及があるが、判定の説明として残した（指示の対象外）。

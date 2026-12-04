@@ -40,6 +40,7 @@ import { CanvasPalette } from './palette/CanvasPalette.js';
 import { ShapeStyleEditor } from './edit/ShapeStyleEditor.js';
 import { StyleEyedropper } from './edit/StyleEyedropper.js';
 import { OptionBarStyleGroup } from './palette/OptionBarStyleGroup.js';
+import { ColorPickerWiring } from './wiring/ColorPickerWiring.js';
 import { ShapeOrderEditor } from './edit/ShapeOrderEditor.js';
 import { GroupEditor } from './edit/GroupEditor.js';
 import { ItemRenameEditor } from './edit/ItemRenameEditor.js';
@@ -664,19 +665,40 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 7.7. オプションバー（スタイルのまとまり）配線
     // 表示（描き分け・入力値の受け取り）はOptionBarStyleGroup（palette/）が、変更の手順（選択中の図形または
-    // 直前に使った値への適用・履歴への記録・色のプレビュー）はShapeStyleEditor（edit/）が持ち、ここは生成・注入・同期のみを行う。
+    // 直前に使った値への適用・履歴への記録・カラーピッカーの開いた記録）はShapeStyleEditor（edit/）が持ち、ここは生成・注入・同期のみを行う。
     // 表示の同期はmodel.onChangeのみで行う（機能専用の同期経路は足さない）。
     // まとまりを足すときは、まとまりごとにこのブロックと同じ形のブロックと、7.17.1.のsyncOptionBarGroupVisibilityへの1行を足す（既存のまとまりの配線は変えない）。
     // コールバックはshapeStyleEditorのメソッドを呼ぶだけで、判定を持たない。
     // inputTracker.isDragging()は見ない（ここでは判定しない）。見ると、太さの欄に打ち込んで`Enter`を押さずにキャンバスを押したときに入力が失われる（理由の詳細はShapeStyleEditorのクラスのJSDoc）。
     const shapeStyleEditor = new ShapeStyleEditor({ model, editRecorder: historyManager });
+    // 小窓の配線はColorPickerWiring（wiring/）が持ち、線・塗りを知らない。ここは生成とつなぎだけ。
+    const colorPickerWiring = new ColorPickerWiring({ dialogElement: document.getElementById('color-picker-dialog') });
+
+    /**
+     * 線・塗りの色の欄が押されたとき、カラーピッカーの小窓を開く。開いた記録は`shapeStyleEditor`が持ち、
+     * 小窓へは初めの色・押した欄の要素・反映／確定／取り消しの3つの知らせ先を渡すだけ。開けなかったとき（`false`）は開いた記録を閉じる。
+     * @param {'stroke'|'fill'} target 色の項目
+     * @param {HTMLElement} anchorElement 押した色の欄（小窓を出す位置の手がかり）
+     * @returns {void}
+     */
+    function openStyleColorPicker(target, anchorElement) {
+        const opened = colorPickerWiring.open({
+            color: shapeStyleEditor.beginColorEdit(target),
+            anchorElement,
+            onChange: (color) => shapeStyleEditor.previewColorEdit(color),
+            onCommit: (color) => shapeStyleEditor.commitColorEdit(color),
+            onCancel: () => shapeStyleEditor.cancelColorEdit()
+        });
+        if (!opened) {
+            shapeStyleEditor.cancelColorEdit();
+        }
+    }
+
     const optionBarStyleGroup = new OptionBarStyleGroup(document.getElementById('option-style-group'), {
         onStrokeToggle: () => shapeStyleEditor.toggleStrokeEnabled(),
         onFillToggle: () => shapeStyleEditor.toggleFillEnabled(),
         onStrokeWidthChange: (text) => shapeStyleEditor.setStrokeWidth(text),
-        onColorInput: (target, color) => shapeStyleEditor.previewColor(target, color),
-        onColorChange: (target, color) => shapeStyleEditor.commitColor(target, color),
-        onColorEditEnd: () => shapeStyleEditor.finishColorPreview()
+        onColorOpen: (target, anchorElement) => openStyleColorPicker(target, anchorElement)
     });
 
     /**

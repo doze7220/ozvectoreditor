@@ -12,7 +12,7 @@
  * 線または塗りの表示内容。
  * @typedef {Object} OptionBarColorView
  * @property {boolean|null} enabled 有無（`null`はそろっていない＝ON/OFFのボタンの`aria-pressed="mixed"`）
- * @property {string} color 色の欄にそのまま入れる`#rrggbb`（小文字）
+ * @property {string} color 色見本にそのまま入れる`#rrggbb`または`#rrggbbaa`（小文字）
  * @property {OptionBarColorNote} colorNote 色の欄に重ねる表示（覆いと斜線、`title`）の種類
  * @property {boolean} disabled ON/OFFのボタンと色の欄を無効にするか
  */
@@ -26,15 +26,14 @@
  */
 
 /**
- * 利用者の操作を受け取るコールバック群。6つとも関数であること。
+ * 利用者の操作を受け取るコールバック群。4つとも関数であること。
  * @typedef {Object} OptionBarStyleGroupActions
  * @property {() => void} onStrokeToggle 線のON/OFFのボタンの`click`で呼ばれる（「押された」ことだけを通知する。引数なし）
  * @property {() => void} onFillToggle 塗りのON/OFFのボタンの`click`で呼ばれる（「押された」ことだけを通知する。引数なし）
  * @property {(value: string) => boolean} onStrokeWidthChange 太さの欄の`change`（`Enter`・欄から出たとき・矢印の操作）で呼ばれる（引数：欄の文字列）。
  *   戻り値が`false`（受理されなかった）なら、最後に表示した内容で欄の値を書き戻す
- * @property {(target: 'stroke'|'fill', value: string) => void} onColorInput 色の欄の`input`（ピッカーで色を動かしている間）で呼ばれる
- * @property {(target: 'stroke'|'fill', value: string) => void} onColorChange 色の欄の`change`（ピッカーを閉じて確定）で呼ばれる
- * @property {() => void} onColorEditEnd 色の欄の`blur`・`keydown`で呼ばれる（ピッカー操作中の変更の確定の契機）
+ * @property {(target: 'stroke'|'fill', anchorElement: HTMLElement) => void} onColorOpen 色の欄（`<button>`）の`click`で呼ばれる
+ *   （引数：色の項目、押した`<button>`。小窓を開く位置の手がかりになる）
  */
 
 /** 色の欄の`title`の文言（`target`→`colorNote`→文字列。唯一の定義箇所）。 */
@@ -57,7 +56,7 @@ const STROKE_WIDTH_MIXED_PLACEHOLDER = '混在';
 /**
  * オプションバーの「スタイル」のまとまりのUI部品。importを持たず、VectorModel・図形データ・選択状態・ShapeStyleEditorを参照しない。
  * 受け取るのは`render(view)`の表示内容とコンストラクタのコールバックのみ。
- * 色はブラウザ標準の`<input type="color">`で選び、独自のカラーピッカーは持たない。
+ * 色の欄は色見本の`<button>`で、押すと`onColorOpen`を知らせるだけ（小窓は持たない。半透明の色は市松模様の上に重ねて見せる）。
  * オプションバーに「選択中：n個」「次に描く図形」の表示は無い。
  *
  * ■ まとまりの構成
@@ -68,7 +67,11 @@ const STROKE_WIDTH_MIXED_PLACEHOLDER = '混在';
  * ■ 表示の規則
  *   - ON/OFFのボタンは`aria-pressed`で状態を表す（ON＝`"true"`・OFF＝`"false"`・そろっていない＝`"mixed"`）。見た目はCSSが`aria-pressed`の値で決める。
  *     状態の持ち方は`aria-pressed`だけで、`.active`は併用しない。
- *   - 色の欄は値が今の値と違うときだけ`value`へ代入する。色の欄とそれを包む要素の`data-color-note`・`title`を`colorNote`から決める（覆いと斜線の見た目はCSSが`data-color-note`で決める）。
+ *   - 色の欄は`<button>`で、中の色見本の`style.backgroundColor`へ`color`を入れる（市松模様の上に重なり、半透明の色は下の市松模様が透ける）。
+ *     色の欄とそれを包む要素の`data-color-note`・`title`を`colorNote`から決める（覆いと斜線の見た目はCSSが`data-color-note`で決める）。
+ *   - 色の欄のキーの扱い：色の欄は`aria-pressed`を持たない普通の`<button>`で、`core/FocusKeyYieldRules.js`の判定は変えていないので、
+ *     オプションバーのほかの普通のボタン（反転・整列）と同じ扱いになる。`Enter`＝小窓を開く（ボタンの標準の押下）、
+ *     `Space`＝Spaceのパン（`InputTracker`がSpaceの`keyup`を`preventDefault()`するのでボタンは押されない）、ショートカット＝働く。
  *   - 太さの欄は、フォーカスがある間は値を書き換えない（`model.onChange`の経路で`render`が呼ばれても、打ち込み途中の値が消えないようにするため）。
  *     受理されなかったとき・フォーカスが外れたときは最後に表示した内容で書き戻す。
  *
@@ -80,14 +83,18 @@ const STROKE_WIDTH_MIXED_PLACEHOLDER = '混在';
 export class OptionBarStyleGroup {
     /** @type {HTMLButtonElement|null} */
     #strokeToggle = null;
-    /** @type {HTMLInputElement|null} */
+    /** @type {HTMLButtonElement|null} */
     #strokeColor = null;
+    /** @type {HTMLElement|null} 線の色見本 */
+    #strokeColorSwatch = null;
     /** @type {HTMLElement|null} 線の色の欄を包む要素 */
     #strokeColorFrame = null;
     /** @type {HTMLButtonElement|null} */
     #fillToggle = null;
-    /** @type {HTMLInputElement|null} */
+    /** @type {HTMLButtonElement|null} */
     #fillColor = null;
+    /** @type {HTMLElement|null} 塗りの色見本 */
+    #fillColorSwatch = null;
     /** @type {HTMLElement|null} 塗りの色の欄を包む要素 */
     #fillColorFrame = null;
     /** @type {HTMLInputElement|null} */
@@ -112,9 +119,7 @@ export class OptionBarStyleGroup {
             'onStrokeToggle',
             'onFillToggle',
             'onStrokeWidthChange',
-            'onColorInput',
-            'onColorChange',
-            'onColorEditEnd'
+            'onColorOpen'
         ];
         for (const name of names) {
             if (!actions || typeof actions[name] !== 'function') {
@@ -126,15 +131,17 @@ export class OptionBarStyleGroup {
         const find = (id) => (groupElement ? groupElement.querySelector(id) : null);
         this.#strokeToggle = find('#option-stroke-toggle');
         this.#strokeColor = find('#option-stroke-color');
+        this.#strokeColorSwatch = find('#option-stroke-color-swatch');
         this.#strokeColorFrame = find('#option-stroke-color-frame');
         this.#fillToggle = find('#option-fill-toggle');
         this.#fillColor = find('#option-fill-color');
+        this.#fillColorSwatch = find('#option-fill-color-swatch');
         this.#fillColorFrame = find('#option-fill-color-frame');
         this.#strokeWidth = find('#option-stroke-width');
 
         const elements = [
-            this.#strokeToggle, this.#strokeColor, this.#strokeColorFrame,
-            this.#fillToggle, this.#fillColor, this.#fillColorFrame,
+            this.#strokeToggle, this.#strokeColor, this.#strokeColorSwatch, this.#strokeColorFrame,
+            this.#fillToggle, this.#fillColor, this.#fillColorSwatch, this.#fillColorFrame,
             this.#strokeWidth
         ];
         if (elements.some((element) => !element)) {
@@ -157,8 +164,8 @@ export class OptionBarStyleGroup {
 
         OptionBarStyleGroup.#renderToggle(this.#strokeToggle, view.stroke);
         OptionBarStyleGroup.#renderToggle(this.#fillToggle, view.fill);
-        OptionBarStyleGroup.#renderColor(this.#strokeColor, this.#strokeColorFrame, 'stroke', view.stroke);
-        OptionBarStyleGroup.#renderColor(this.#fillColor, this.#fillColorFrame, 'fill', view.fill);
+        OptionBarStyleGroup.#renderColor(this.#strokeColor, this.#strokeColorSwatch, this.#strokeColorFrame, 'stroke', view.stroke);
+        OptionBarStyleGroup.#renderColor(this.#fillColor, this.#fillColorSwatch, this.#fillColorFrame, 'fill', view.fill);
 
         if (document.activeElement !== this.#strokeWidth) {
             this.#writeBackStrokeWidth();
@@ -203,15 +210,12 @@ export class OptionBarStyleGroup {
             this.#writeBackStrokeWidth();
         });
 
-        const colorInputs = [
+        const colorButtons = [
             { element: this.#strokeColor, target: 'stroke' },
             { element: this.#fillColor, target: 'fill' }
         ];
-        for (const { element, target } of colorInputs) {
-            element.addEventListener('input', () => actions.onColorInput(target, element.value));
-            element.addEventListener('change', () => actions.onColorChange(target, element.value));
-            element.addEventListener('blur', () => actions.onColorEditEnd());
-            element.addEventListener('keydown', () => actions.onColorEditEnd());
+        for (const { element, target } of colorButtons) {
+            element.addEventListener('click', () => actions.onColorOpen(target, element));
         }
     }
 
@@ -249,20 +253,19 @@ export class OptionBarStyleGroup {
     }
 
     /**
-     * 色の欄とそれを包む要素の`data-color-note`・`title`を反映する。値は今の値と違うときだけ代入する（ピッカーの操作中の再描画で同じ値を入れ直さないため）。
-     * @param {HTMLInputElement} input 色の欄
+     * 色の欄の色見本の色と、色の欄・それを包む要素の`disabled`・`data-color-note`・`title`を反映する。
+     * @param {HTMLButtonElement} button 色の欄
+     * @param {HTMLElement} swatchElement 色の欄の中の色見本（市松模様の上に重なる）
      * @param {HTMLElement} frameElement 色の欄を包む要素（`data-color-note`を持つ）
      * @param {'stroke'|'fill'} target 色の項目
      * @param {OptionBarColorView} colorView 線または塗りの表示内容
      * @returns {void}
      */
-    static #renderColor(input, frameElement, target, colorView) {
-        if (input.value !== colorView.color) {
-            input.value = colorView.color;
-        }
-        input.disabled = colorView.disabled;
+    static #renderColor(button, swatchElement, frameElement, target, colorView) {
+        swatchElement.style.backgroundColor = colorView.color;
+        button.disabled = colorView.disabled;
         frameElement.setAttribute('data-color-note', colorView.colorNote);
         const titles = COLOR_TITLE_TEXT[target];
-        input.title = titles[colorView.colorNote] ?? titles[''];
+        button.title = titles[colorView.colorNote] ?? titles[''];
     }
 }

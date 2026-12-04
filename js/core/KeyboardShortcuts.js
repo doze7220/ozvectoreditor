@@ -1,6 +1,6 @@
 /**
  * 責務：キーボードショートカットのキー→操作の対応表と、keydownの受理判定（IME変換中・テキスト入力中・修飾キー・
- * Spaceで操作する入力部品（typeがcheckbox・colorのinput。色の欄）の操作中・ドラッグ中（拡大縮小・回転・一覧の行のドラッグ中のcancelの例外を含む）・
+ * Spaceで操作する入力部品（typeがcheckbox・colorのinput。今当たるのは角のまとまりのチェックボックス）の操作中・ドラッグ中（拡大縮小・回転・一覧の行のドラッグ中のcancelの例外を含む）・
  * キーリピート・メニューを開いている間のキーの扱い（注入の照会）・preventDefaultの要否）のみを担う。操作の実体はmain.jsから注入されたコールバックへ委譲する。
  */
 
@@ -159,7 +159,7 @@ const NUDGE_DIRECTIONS = Object.freeze([
  *   KeyZのCtrl付きはShiftで取り消し・やり直しに分かれるが、Ctrlなしは単体（FORBIDDEN）のみでShift+Zは一致しない。
  *   KeyGはCtrl付きのみで、Shiftの有無でCtrl+G（FORBIDDEN。フォルダにまとめる）とCtrl+Shift+G（REQUIRED。フォルダの解除）に排他的に分かれる（G単体・Shift+Gは一致しない）。
  * ・Tab（左のツールバー・右のパネルの列・?devの確認用ウィンドウをまとめて隠す/出す）は、テキスト入力扱いの欄（太さの欄・テキスト欄＝受理判定の手順2）と
- *   色の欄（手順4）にフォーカスがある間は何もせず、ブラウザのフォーカスの移動になる。ボタン・フォーカスなしでは実行され、
+ *   Spaceで操作する入力部品（手順4）にフォーカスがある間は何もせず、ブラウザのフォーカスの移動になる。ボタン・フォーカスなしでは実行され、
  *   受理するためpreventDefault()されてフォーカスは移らない。Shift+Tabは一致せず（FORBIDDEN）ブラウザのフォーカスの移動、
  *   Ctrl+Tabはctrlが一致せず、Alt+Tabは#findBindingがnullを返す。
  * ・割り当てないキー：表示を画面全体に収めるキー・100%で表示する専用のキー（Ctrl+1）・選択中の図形だけを画面に収める操作は無い
@@ -336,11 +336,12 @@ export class KeyboardShortcuts {
      * 3. 一致エントリを求める。まず拡大縮小・回転・一覧の行のドラッグ中のcancelの例外（findCancelableDragBinding。Shift・Alt・Ctrl・Metaを問わず
      *    Escにcancelのエントリを返す）、当たらなければ対応表から探す（#findBinding）。一致なしなら何もしない。
      * 4. ctrl: falseのエントリで、Spaceで操作する入力部品（isSpaceOperatedInputElement(document.activeElement)。
-     *    typeがcheckbox・colorのinput。色の欄）にフォーカスがあるなら何もしない（Ctrl付きのエントリは対象外）。
+     *    typeがcheckbox・colorのinput。今当たるのは角のまとまりのチェックボックス）にフォーカスがあるなら何もしない（Ctrl付きのエントリは対象外）。
      *    ON/OFFのボタン（aria-pressedを持つbutton）はこの手順の対象外（Spaceの扱いはInputTrackerが決める）。
      * 5. ドラッグ中（isDragging()が真）なら実行しない。ただし手順3の例外が当たったとき（拡大縮小・回転・一覧の行のドラッグ中のEsc）は実行する
-     *    （手順4・6は例外のときもcancelのエントリの値のまま効く＝色の欄にフォーカスがある間・キーリピートは実行しない。
-     *    色の欄にフォーカスがある間は拡大縮小・回転のドラッグ中でもEscで中断しない。これはドラッグを始めた時点でフォーカスが色の欄に残っている場合に起こり得る）。
+     *    （手順4・6は例外のときもcancelのエントリの値のまま効く＝手順4の入力部品にフォーカスがある間・キーリピートは実行しない。
+     *    手順4の入力部品にフォーカスがある間は拡大縮小・回転のドラッグ中でもEscで中断しない。これはドラッグを始めた時点でフォーカスがその入力部品に残っている場合に起こり得る
+     *    （今当たる角のまとまりのチェックボックスは`change`の後にフォーカスを外すため、通常は起こりにくい）。
      * 6. キーリピート（event.repeat）かつrepeatable: falseのエントリなら実行しない。
      * 7. 注入コールバックactions[binding.action](binding.arg)を呼び、trueが返った場合のみpreventDefault()する。
      * preventDefault()の原則：受理した（コールバックがtrueを返した）キーのみpreventDefault()し、受理しなかったキーは
@@ -379,7 +380,7 @@ export class KeyboardShortcuts {
             return;
         }
 
-        // 手順4：Spaceで操作する入力部品（typeがcheckbox・colorのinput。色の欄）の操作中は、Ctrlなしのショートカットを働かせない
+        // 手順4：Spaceで操作する入力部品（typeがcheckbox・colorのinput。今当たるのは角のまとまりのチェックボックス）の操作中、Ctrlなしのショートカットを働かせない
         if (!binding.ctrl && isSpaceOperatedInputElement(document.activeElement)) {
             return;
         }

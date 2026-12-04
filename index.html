@@ -55,7 +55,7 @@
            ・色を変えるときは、ここの値だけを直す。色を足すときは、ここに役割の名前（--color-で始める）を足し、使う側でvar()で使う。
            ・定規の3色（--color-ruler-tick・--color-ruler-label・--color-ruler-cursor-mark）はjs/main.jsが起動時に1回読んでcore/RulerRendererへ渡す（名前を変えるときはmain.jsも直す。配色の切り替えは無いので読み直さない）。
            ・例外：データURIのSVGの中の色はカスタムプロパティを使えないため値を書き、すぐ上のコメントに「--color-…と同じ値」と書く（ここの値を変えたらそこも直す）。キャンバスの中の色（core/CanvasManager）とスプライトの絵（asset/sprite/）は対象外。JSが要素の style に入れる、利用者の色（図形の色）と、ColorRules が求めた色（カラーピッカーの色相の帯・色の四角の地・アルファの帯・色見本、オプションバーの色の欄の色見本）も対象外。
-           ・color-scheme: darkはブラウザ標準の部品（スクロールバー・チェックボックス・色の欄の外枠）を暗い配色で描かせるため、accent-colorはチェックボックスの印を強調の青にするため、ここに置く */
+           ・color-scheme: darkはブラウザ標準の部品（スクロールバー・チェックボックス）を暗い配色で描かせるため、accent-colorはチェックボックスの印を強調の青にするため、ここに置く */
         :root {
             color-scheme: dark;
             accent-color: var(--color-accent);
@@ -989,11 +989,25 @@
             display: inline-flex;
             flex: none;
         }
-        .option-color-frame input[type="color"] {
+        /* 色の欄（押すとカラーピッカーの小窓が開く<button>）。中の色見本は市松模様（.color-checker）の上にJSが色を入れて重なる */
+        .option-color-button {
             box-sizing: border-box;
             width: 32px;
             height: 24px;
-            padding: 0;
+            padding: 2px;
+            border: 1px solid var(--color-input-border);
+            background-color: var(--color-input-background);
+            cursor: pointer;
+        }
+        .option-color-button:disabled {
+            opacity: 0.4;
+            cursor: default;
+        }
+        .option-color-checker,
+        .option-color-swatch {
+            display: block;
+            width: 100%;
+            height: 100%;
         }
         /* 色の欄の「色を表示できない」表示（混在・表示できない色。2つは見た目を区別せずtitleで区別する）。
            グレーの地・赤の斜線の色と太さの唯一の定義箇所。欄の上に重ねるだけで幅を変えず（疑似要素は絶対配置）、マウスの操作は欄へ通す */
@@ -1010,7 +1024,7 @@
                 var(--color-color-note-background);
         }
         /* 入力欄・選ぶ欄（数値・文字・複数行・選択）の配色。枠の太さ・余白はブラウザの既定のまま変えない
-           （色を付けるとブラウザ固有の描き方が外れ、solidの枠になる）。色の欄（input[type="color"]）・チェックボックスには当てない（色の見本は変えない） */
+           （色を付けるとブラウザ固有の描き方が外れ、solidの枠になる）。チェックボックスには当てない */
         input[type="number"], input[type="text"], textarea, select {
             color: var(--color-text);
             background-color: var(--color-input-background);
@@ -1301,9 +1315,9 @@
                  押せない状態で始まるボタンの disabled -->
             <div id="option-style-group" class="toolbar-group">
                 <button type="button" id="option-stroke-toggle" class="tool-btn icon-btn" title="線のあり／なしを切り替え" aria-pressed="false">🖊</button>
-                <span id="option-stroke-color-frame" class="option-color-frame"><input type="color" id="option-stroke-color" title="線の色"></span>
+                <span id="option-stroke-color-frame" class="option-color-frame"><button type="button" id="option-stroke-color" class="option-color-button" title="線の色"><span class="option-color-checker color-checker"><span id="option-stroke-color-swatch" class="option-color-swatch"></span></span></button></span>
                 <button type="button" id="option-fill-toggle" class="tool-btn icon-btn" title="塗りのあり／なしを切り替え" aria-pressed="false">🪣</button>
-                <span id="option-fill-color-frame" class="option-color-frame"><input type="color" id="option-fill-color" title="塗りの色"></span>
+                <span id="option-fill-color-frame" class="option-color-frame"><button type="button" id="option-fill-color" class="option-color-button" title="塗りの色"><span class="option-color-checker color-checker"><span id="option-fill-color-swatch" class="option-color-swatch"></span></span></button></span>
                 <input type="number" id="option-stroke-width" min="1" max="100" step="1" title="線の太さ（1〜100の整数）">
                 <span class="option-unit">px</span>
             </div>
