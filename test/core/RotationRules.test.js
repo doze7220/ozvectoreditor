@@ -18,7 +18,23 @@ import { collectScaleFrame, computeFrameCenter } from '../../js/core/ScaleHandle
 import { applyAffineTransformToPoint } from '../../js/shapes/ShapeGeometry.js';
 import { OperationMode } from '../../js/core/InputModes.js';
 
+/**
+ * 矩形からスケール枠を作る（選択モード）。
+ * @param {number} minX 左端
+ * @param {number} minY 上端
+ * @param {number} maxX 右端
+ * @param {number} maxY 下端
+ * @param {number} scale 表示倍率（省略時は 1）
+ * @returns {object|null} collectScaleFrame の結果
+ */
 const frameOf = (minX, minY, maxX, maxY, scale = 1) => collectScaleFrame(OperationMode.SELECT, { minX, minY, maxX, maxY }, scale);
+/**
+ * 2つの数が許容誤差内で等しいことを表明する。
+ * @param {number} actual 実際の値
+ * @param {number} expected 期待値
+ * @param {number} eps 許容誤差（省略時は 1e-9）
+ * @returns {void} なし（外れると表明が失敗する）
+ */
 const close = (actual, expected, eps = 1e-9) => assert.ok(Math.abs(actual - expected) <= eps, `${actual} != ${expected}`);
 const DEG = Math.PI / 180;
 

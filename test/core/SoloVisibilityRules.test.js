@@ -6,7 +6,20 @@ import assert from 'node:assert/strict';
 import { resolveSoloToggle } from '../../js/core/SoloVisibilityRules.js';
 import { applyItemStates, collectItemStates, resolveVisibleToggle } from '../../js/core/ItemStateRules.js';
 
+/**
+ * 図形の項目を作る。
+ * @param {string} id 図形の id
+ * @param {object} extra 項目へ足す属性（省略時は空）
+ * @returns {object} kind が shape の項目
+ */
 const s = (id, extra = {}) => ({ kind: 'shape', shape: { id }, ...extra });
+/**
+ * フォルダ（グループ）の項目を作る。
+ * @param {string} id フォルダの id
+ * @param {Array<object>} children 中の項目（省略時は空）
+ * @param {object} extra 項目へ足す属性（省略時は空）
+ * @returns {object} kind が group の項目
+ */
 const g = (id, children = [], extra = {}) => ({ kind: 'group', id, children, ...extra });
 
 /** 各行の自分の表示を id → boolean で返す。 */
@@ -23,6 +36,11 @@ function eye(state, id) {
     return { ...state, items: applyItemStates(state.items, [resolveVisibleToggle(state.items, id)]) };
 }
 
+/**
+ * ソロ操作の開始状態を作る。
+ * @param {Array<object>} items 項目の配列
+ * @returns {{items: Array<object>, memory: null}} 記憶の無い開始状態
+ */
 const start = (items) => ({ items, memory: null });
 
 describe('resolveSoloToggle：その行だけにする', () => {

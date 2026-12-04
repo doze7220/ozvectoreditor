@@ -27,10 +27,37 @@ describe('resolveInsertMark', () => {
     });
 });
 
+/**
+ * 図形の項目を作る。
+ * @param {string} id 図形の id
+ * @returns {object} kind が shape の項目
+ */
 const shape = (id) => ({ kind: 'shape', shape: { id } });
+/**
+ * フォルダ（グループ）の項目を作る。
+ * @param {string} id フォルダの id
+ * @param {Array<object>} children 中の項目（省略時は空）
+ * @param {object} extra 項目へ足す属性（省略時は空）
+ * @returns {object} kind が group の項目
+ */
 const group = (id, children = [], extra = {}) => ({ kind: 'group', id, name: id, children, ...extra });
+/**
+ * 「この行の上」の挿入先を作る。
+ * @param {string} id 基準の行の id
+ * @returns {object} kind が above の挿入先
+ */
 const above = (id) => ({ kind: 'above', id });
+/**
+ * 「このフォルダの中」の挿入先を作る。
+ * @param {string} id フォルダの id
+ * @returns {object} kind が inside の挿入先
+ */
 const inside = (id) => ({ kind: 'inside', id });
+/**
+ * 「最下部」の挿入先を作る。
+ * @param {string} id 基準の id
+ * @returns {object} kind が bottom の挿入先
+ */
 const bottom = (id) => ({ kind: 'bottom', id });
 
 /**

@@ -6,8 +6,26 @@ import assert from 'node:assert/strict';
 import { resolveRemoval } from '../../js/core/RemovalRules.js';
 import { pickItems, removeItems } from '../../js/core/GroupTreeRules.js';
 
+/**
+ * 図形の項目を作る。
+ * @param {string} id 図形の id
+ * @param {object} extra 項目へ足す属性（省略時は空）
+ * @returns {object} kind が shape の項目
+ */
 const s = (id, extra = {}) => ({ kind: 'shape', shape: { id }, ...extra });
+/**
+ * フォルダ（グループ）の項目を作る。
+ * @param {string} id フォルダの id
+ * @param {Array<object>} children 中の項目（省略時は空）
+ * @param {object} extra 項目へ足す属性（省略時は空）
+ * @returns {object} kind が group の項目
+ */
 const g = (id, children = [], extra = {}) => ({ kind: 'group', id, children, ...extra });
+/**
+ * 入れ子の項目を、フォルダは [id, 中の outline]・図形は id の入れ子へ直す。
+ * @param {Array<object>} items 項目の配列
+ * @returns {Array} id の入れ子
+ */
 const outline = (items) => items.map((it) => (it.kind === 'group' ? [it.id, outline(it.children)] : it.shape.id));
 
 describe('resolveRemoval', () => {

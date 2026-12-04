@@ -11,11 +11,43 @@ import {
     moveItems
 } from '../../js/core/ItemPlaceRules.js';
 
+/**
+ * 図形の項目を作る。
+ * @param {string} id 図形の id
+ * @returns {object} kind が shape の項目
+ */
 const s = (id) => ({ kind: 'shape', shape: { id } });
+/**
+ * フォルダ（グループ）の項目を作る。
+ * @param {string} id フォルダの id
+ * @param {Array<object>} children 中の項目（省略時は空）
+ * @param {object} extra 項目へ足す属性（省略時は空）
+ * @returns {object} kind が group の項目
+ */
 const g = (id, children = [], extra = {}) => ({ kind: 'group', id, children, ...extra });
+/**
+ * 「この行の上」の移動先を作る。
+ * @param {string} id 基準の行の id
+ * @returns {object} kind が above の移動先
+ */
 const above = (id) => ({ kind: 'above', id });
+/**
+ * 「この行の下」の移動先を作る。
+ * @param {string} id 基準の行の id
+ * @returns {object} kind が below の移動先
+ */
 const below = (id) => ({ kind: 'below', id });
+/**
+ * 「このフォルダの中」の移動先を作る。
+ * @param {string} id フォルダの id
+ * @returns {object} kind が inside の移動先
+ */
 const inside = (id) => ({ kind: 'inside', id });
+/**
+ * 「最下部」の移動先を作る。
+ * @param {string} id 基準の id
+ * @returns {object} kind が bottom の移動先
+ */
 const bottom = (id) => ({ kind: 'bottom', id });
 
 /** 入れ子を id の入れ子（フォルダは { id: [...] }）へ直す。 */

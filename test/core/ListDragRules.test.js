@@ -93,7 +93,19 @@ describe('ListDragRules.resolveAutoScrollTop', () => {
 function row(id, kind = 'shape', extra = {}) {
     return { id, kind, depth: 0, ancestorIds: [], collapsed: false, isEmpty: false, ...extra };
 }
+/**
+ * 図形の項目を作る。
+ * @param {string} id 図形の id
+ * @returns {object} kind が shape の項目
+ */
 const sh = (id) => ({ kind: 'shape', shape: { id } });
+/**
+ * フォルダ（グループ）の項目を作る。
+ * @param {string} id フォルダの id
+ * @param {Array<object>} children 中の項目（省略時は空）
+ * @param {object} extra 項目へ足す属性（省略時は空）
+ * @returns {object} kind が group の項目
+ */
 const gr = (id, children = [], extra = {}) => ({ kind: 'group', id, children, ...extra });
 
 describe('ListDragRules.resolveDraggedUnitIds', () => {

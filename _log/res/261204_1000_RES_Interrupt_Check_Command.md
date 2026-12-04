@@ -236,7 +236,7 @@ tools/         -> node:
         *   スクリプトを直したときは、`node tools/check-rules.js` の件数がタスク4と同じ（または誤検知を除いた数）であること、`node --test` の全件合格、JSDoc の記載漏れが無いことを確かめる。
         *   本RESの詳細作業内容を記載する。
         *   開発資料（`PROJECT_ARCHITECTURE.md`）の記載に影響が出る場合は、資料本体は修正せず、その旨を「開発資料の更新予定」欄に追記する。
-*   [ ] タスク6: `test/core/` の補助関数に JSDoc を足す
+*   [x] タスク6: `test/core/` の補助関数に JSDoc を足す
     *   **監査** : なし（コメントの行だけの追加）
     *   **対象ファイル** :
         *   `./test/core/` のうち、`node tools/check-rules.js` の `jsdoc` の違反に出たファイル :更新（コメントの行だけ）。目安は REQ【前提】の `ItemPlaceRules`・`InsertTargetRules`・`SoloVisibilityRules`・`RemovalRules`・`ItemStateRules`・`RotationRules`・`ListDragRules`・`GroupTreeRules`・`GroupSelectionRules`・`GroupCollapseRules`・`ItemRowRules.compound` の各 `.test.js`
@@ -329,7 +329,11 @@ tools/         -> node:
 
 ### タスク6: `test/core/` の補助関数に JSDoc を足す
 *   **作業内容** :
-    *   (未実施)
+    *   `test/core/` の11ファイルの最上位の補助関数に JSDoc（責務・@param・@returns）を足した。GroupCollapseRules（`s`・`g`）・GroupSelectionRules（`s`・`g`）・GroupTreeRules（`s`・`g`）・InsertTargetRules（`shape`・`group`・`above`・`inside`・`bottom`）・ItemPlaceRules（`s`・`g`・`above`・`below`・`inside`・`bottom`）・ItemRowRules.compound（`noSel`）・ItemStateRules（`s`・`g`・`ids`）・ListDragRules（`sh`・`gr`）・RemovalRules（`s`・`g`・`outline`）・RotationRules（`frameOf`・`close`）・SoloVisibilityRules（`s`・`g`・`start`）。
+    *   差分の確認：`git diff -U0 -- test/` は `test/core/` の11ファイルの追加だけ（179行）で、削除の行は0、追加の行はすべて JSDoc のコメントの行（`/**`・`*`・`*/`）。コードの行は変えていない。
+    *   `node tools/check-rules.js`：終了コード1、違反 19 件。すべて `jsdoc` で、`test/shapes/` 18件・`test/io/` 1件（タスク7で扱う分）。`test/core/` は 0 件、`header`・`import` も 0 件。
+    *   `node --test`：4464件すべて合格。
+    *   監査の指摘による修正：`test/core/ItemPlaceRules.test.js` の `s` の JSDoc から、関数に無い引数 `extra` の @param を1行削除した。
 
 ### タスク7: `test/shapes/`・`test/io/` ほか残りの補助関数に JSDoc を足す
 *   **作業内容** :

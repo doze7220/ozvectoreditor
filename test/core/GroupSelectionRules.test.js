@@ -10,7 +10,18 @@ import {
     resolveRevealIds
 } from '../../js/core/GroupSelectionRules.js';
 
+/**
+ * 図形の項目を作る。
+ * @param {string} id 図形の id
+ * @returns {object} kind が shape の項目
+ */
 const s = (id) => ({ kind: 'shape', shape: { id } });
+/**
+ * フォルダ（グループ）の項目を作る。
+ * @param {string} id フォルダの id
+ * @param {Array<object>} children 中の項目（省略時は空）
+ * @returns {object} kind が group の項目
+ */
 const g = (id, children = []) => ({ kind: 'group', id, children });
 
 describe('resolveGroupCandidates', () => {

@@ -29,6 +29,10 @@ function g(id, children, attrs = {}) {
     return { kind: ITEM_KIND.GROUP, id, children, ...attrs };
 }
 
+/**
+ * どの項目も選択していない判定。
+ * @returns {boolean} 常に false
+ */
 const noSel = () => false;
 
 describe('行のcompound', () => {
