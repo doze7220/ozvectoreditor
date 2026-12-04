@@ -196,7 +196,7 @@ tools/         -> node:
         *   字句の読み取りが全 `.js` で終了コード2を出さずに通ることを確かめる（閉じない字句と判定されたら、字句の読み取りの誤りとして直す）。
         *   `node --test` で全件合格を確かめる。コード修正後、JSDoc の記載漏れが無いことを確かめる。
         *   本RESの詳細作業内容を記載する。資料に影響が出る場合は資料を直さず「開発資料の更新予定」に追記する。
-*   [ ] タスク3: 検査2 `jsdoc` を足す
+*   [x] タスク3: 検査2 `jsdoc` を足す
     *   **監査** : あり（新しい仕組み）
     *   **対象ファイル** :
         *   `./tools/check-rules.js` :更新
@@ -299,7 +299,11 @@ tools/         -> node:
 
 ### タスク3: 検査2 `jsdoc` を足す
 *   **作業内容** :
-    *   (未実施)
+    *   `tools/check-rules.js` に `findClosingBracket`・`initializerIsFunction`・`findJsdocTargets`（内部に `readDeclaration`・`readClassMembers`）・`checkJsdoc` を足し、`main` で `checkHeader` の後に呼ぶ。見る宣言・見ない宣言・フィールドの前提は `findJsdocTargets` の JSDoc に、判定は `checkJsdoc` の JSDoc に書いた。概要の検査の一覧に `jsdoc` を足した。
+    *   タスク2の監査メモにあった不可視文字（NBSP・BOM）のリテラルを、`' '`・`'﻿'`・`/^﻿/` のエスケープ表記に置き換えた（ふるまいは変えない）。
+    *   `node tools/check-rules.js`：終了コード1、`jsdoc` の違反 50 件（`header` は 0 件）。`js/`・`tools/` は 0 件、`test/` は 50 件（17ファイル）。`test/core/` 28件（GroupCollapseRules 2・GroupSelectionRules 2・GroupTreeRules 2・InsertTargetRules 5・ItemPlaceRules 6・ItemRowRules.compound 1・ItemStateRules 3・ListDragRules 2・RemovalRules 3・RotationRules 2・SoloVisibilityRules 3）、`test/shapes/` 19件（EndpointSnapRules.scan 1・PathSplitRules.segments 8・PathSplitRules.split 4・PathVertexRules.remove 2・PathVertexRules.select 3）、`test/io/` 1件（DrawElementReader）。実行時間は約0.4秒。
+    *   確認：出力の `GroupCollapseRules.test.js:14`（`const s = (id) => …`）・`DrawElementReader.test.js:14`（`const P = (x, y) => …`）を開き、最上位のアロー関数の定数で JSDoc が無いことを確かめた。内側の関数・コールバック・クラスのフィールドは出ていない（`tools/check-rules.js` 自身の内側の補助関数は JSDoc 付きで、違反に出ない）。
+    *   `node --test`：4464件すべて合格。
 
 ### タスク4: 検査3 `import` を足す（資料の表の読み取り・向き・列挙の古さ・循環）
 *   **作業内容** :
@@ -335,3 +339,4 @@ tools/         -> node:
 *   **`oz-auditor.md` の diff モードの観点**：資料1章に残す判断の要る向き（`core/` 内の向き・`edit/ → core/` が規則のファイルのみ など）は、diff モードの観点1〜6に明記された観点ではない（観点3の「責務定義を逸脱するロジック」に近い）。本REQは diff モードの検査コマンドの段落以外を変えないため、観点は足さない。
 *   **`jsdoc` の見落とし**：クラスのフィールドが `;` で終わらないと、その次のメンバーを見落とす（誤検知はしない）。今のコードのフィールドの書き方で見落としが出ていないかは、タスク3・5で確かめる。
 *   **タスク2**：`PROJECT_ARCHITECTURE.md` が無い／`import-rules` のブロックが0個・2個以上の終了コード2は、資料を読む検査3（タスク4）で足す（このタスクでは資料を読まない）。字句の読み取りは `=>` だけ2文字の記号字句にし、ほかの記号は1文字ずつ。正規表現の判定は、直前の字句が `}` のときは除算として読む（`}` の直後の正規表現リテラルは現コードに無い前提）。`checkHeader` の JSDoc 内は `*/` を書けないため「ブロックコメントの終端」と表現した。
+*   **タスク3**：クラスのフィールドが `;` で終わらない見落としが今のコードに出ているかは、`js/` が0件のため未確認（タスク5の検出の確かめで足せる）。ステートメントの始まりは直前の字句が `;`・`}`・無しのときだけ宣言として読むため、`;` を省いた直前の文の後ろの宣言は見落とす（誤検知はしない）。

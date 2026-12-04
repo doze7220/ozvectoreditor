@@ -18,6 +18,7 @@
  *
  * 検査の一覧（判定は各関数の JSDoc に書く）:
  *   header — ファイル先頭の責務定義。判定は `checkHeader`。
+ *   jsdoc — 関数・クラス・メソッドの JSDoc の有無。宣言を探すのは `findJsdocTargets`、判定は `checkJsdoc`。
  *
  * 例外のコメント: 違反の行の直前の行に `// check-rules-ignore <検査名>: <理由>` を書くと、
  *   その1行の、その検査名の違反を出さない。判定は `applyIgnoreComments`。
@@ -211,7 +212,7 @@ function tokenize(src, rel) {
     while (i < n) {
       const c = src[i];
       if (c === '\n') { line++; i++; continue; }
-      if (c === ' ' || c === '\t' || c === '\r' || c === '\f' || c === '\v' || c === ' ' || c === '﻿') { i++; continue; }
+      if (c === ' ' || c === '\t' || c === '\r' || c === '\f' || c === '\v' || c === '\u00a0' || c === '\ufeff') { i++; continue; }
       const next = src[i + 1];
       if (c === '/' && next === '/') {
         let end = src.indexOf('\n', i);
@@ -339,6 +340,215 @@ function checkHeader(file) {
 }
 
 /**
+ * 字句の並びで、開き括弧の位置から対応する閉じ括弧の位置を探す（`{}`・`()`・`[]` を区別せず深さで数える）。
+ * @param {Token[]} tokens 字句
+ * @param {number} openIndex 開き括弧の字句の位置
+ * @returns {number} 対応する閉じ括弧の位置。無ければ -1
+ */
+function findClosingBracket(tokens, openIndex) {
+  let depth = 0;
+  for (let k = openIndex; k < tokens.length; k++) {
+    const t = tokens[k];
+    if (t.type !== 'punct') continue;
+    if (t.value === '(' || t.value === '[' || t.value === '{') depth++;
+    else if (t.value === ')' || t.value === ']' || t.value === '}') {
+      depth--;
+      if (depth === 0) return k;
+    }
+  }
+  return -1;
+}
+
+/**
+ * `const`／`let`／`var` の最初の初期化子が関数式かアロー関数かを判定する。
+ * @param {Token[]} tokens 字句
+ * @param {number[]} sig コメントを除いた字句の、`tokens` の中での位置の並び
+ * @param {number} p `=` の次の字句の `sig` の中での位置
+ * @returns {boolean} 関数式（`function`・`async function`）かアロー関数なら true
+ */
+function initializerIsFunction(tokens, sig, p) {
+  /**
+   * `sig` の位置の字句を返す。
+   * @param {number} q `sig` の中での位置
+   * @returns {Token|undefined} 字句。範囲外なら undefined
+   */
+  const at = (q) => (q < sig.length ? tokens[sig[q]] : undefined);
+  let q = p;
+  const first = at(q);
+  if (!first) return false;
+  if (first.type === 'ident' && first.value === 'async') {
+    const after = at(q + 1);
+    if (after && !(after.type === 'punct' && after.value === '=>')) q++;
+  }
+  const head = at(q);
+  if (!head) return false;
+  if (head.type === 'ident' && head.value === 'function') return true;
+  if (head.type === 'punct' && head.value === '(') {
+    const close = findClosingBracket(tokens, sig[q]);
+    if (close < 0) return false;
+    const after = tokens[close + 1];
+    for (let r = close + 1; r < tokens.length; r++) {
+      if (tokens[r].type === 'lineComment' || tokens[r].type === 'blockComment') continue;
+      return tokens[r].type === 'punct' && tokens[r].value === '=>' && after !== undefined;
+    }
+    return false;
+  }
+  if (head.type === 'ident') {
+    const after = at(q + 1);
+    return after !== undefined && after.type === 'punct' && after.value === '=>';
+  }
+  return false;
+}
+
+/**
+ * 検査2 `jsdoc` が見る宣言を探す。
+ * 見る宣言: 括弧（`{}`・`()`・`[]`）の深さがすべて0の位置の、`function` 宣言・`class` 宣言・
+ * `const`／`let`／`var` で最初の初期化子が関数式（`function`・`async function`）かアロー関数
+ * （`(…) =>`・`名前 =>`・`async` 付き）の宣言（いずれも `export`・`export default`・`async` 付きを含む。
+ * 宣言の始まりは、これらの前置きの最初の字句）。最上位の `class` 宣言の本体の直下のメンバーのうち、
+ * `constructor`・メソッド・`get`／`set`・`static`・`async`・`*`・`#` の付くメソッド（名前の次が `(`）。
+ * 見ない宣言: 括弧の中の関数（内側の補助関数・コールバック・オブジェクトリテラルのメソッド）、
+ * クラスのフィールド（名前の次が `=`・`;`）、関数でない定数、`const X = class …` の形。
+ * メンバーの始まりは、クラス本体の `{` の直後・本体の深さでの `;` の直後・メソッド本体の `}` で
+ * 本体の深さに戻った直後とする。フィールドは `;` で終わる前提で、`;` の無いフィールドの次のメンバーは
+ * 見落とす（誤検知はしない）。
+ * @param {Token[]} tokens 字句（コメントを含む）
+ * @returns {{index: number, name: string}[]} 宣言の始まりの字句の位置（`tokens` の中）と、違反に書く名前
+ */
+function findJsdocTargets(tokens) {
+  /** @type {number[]} */
+  const sig = [];
+  tokens.forEach((t, k) => { if (t.type !== 'lineComment' && t.type !== 'blockComment') sig.push(k); });
+  /** @type {{index: number, name: string}[]} */
+  const targets = [];
+  const prefixWords = new Set(['export', 'default', 'async']);
+  const startWords = new Set(['export', 'async', 'function', 'class', 'const', 'let', 'var']);
+  /**
+   * `sig` の位置の字句を返す。
+   * @param {number} q `sig` の中での位置
+   * @returns {Token|undefined} 字句。範囲外なら undefined
+   */
+  const at = (q) => (q < sig.length ? tokens[sig[q]] : undefined);
+  /**
+   * 字句が指定の記号か。
+   * @param {Token|undefined} t 字句
+   * @param {string} v 記号
+   * @returns {boolean} 記号なら true
+   */
+  const isPunct = (t, v) => t !== undefined && t.type === 'punct' && t.value === v;
+  let depth = 0;
+  for (let p = 0; p < sig.length; p++) {
+    const t = tokens[sig[p]];
+    if (depth === 0 && t.type === 'ident' && startWords.has(t.value)) {
+      const prev = at(p - 1);
+      const atStatementStart = prev === undefined || isPunct(prev, ';') || isPunct(prev, '}');
+      if (atStatementStart) readDeclaration(p);
+    }
+    if (t.type === 'punct') {
+      if (t.value === '(' || t.value === '[' || t.value === '{') depth++;
+      else if (t.value === ')' || t.value === ']' || t.value === '}') depth--;
+    }
+  }
+  return targets;
+
+  /**
+   * 文の始まりの字句から宣言を読み、見る宣言なら `targets` に足す。
+   * @param {number} startP 文の始まりの字句の `sig` の中での位置
+   * @returns {void}
+   */
+  function readDeclaration(startP) {
+    let q = startP;
+    for (;;) {
+      const c = at(q);
+      if (c && c.type === 'ident' && prefixWords.has(c.value) && at(q + 1) !== undefined) q++;
+      else break;
+    }
+    const head = at(q);
+    if (!head || head.type !== 'ident') return;
+    if (head.value === 'function') {
+      let r = q + 1;
+      if (isPunct(at(r), '*')) r++;
+      const nameToken = at(r);
+      const name = nameToken && nameToken.type === 'ident' ? nameToken.value : '(無名)';
+      targets.push({ index: sig[startP], name });
+    } else if (head.value === 'class') {
+      const nameToken = at(q + 1);
+      const name = nameToken && nameToken.type === 'ident' && nameToken.value !== 'extends' ? nameToken.value : '(無名)';
+      targets.push({ index: sig[startP], name });
+      readClassMembers(q, name);
+    } else if (head.value === 'const' || head.value === 'let' || head.value === 'var') {
+      const nameToken = at(q + 1);
+      if (!nameToken || nameToken.type !== 'ident' || !isPunct(at(q + 2), '=')) return;
+      if (initializerIsFunction(tokens, sig, q + 3)) targets.push({ index: sig[startP], name: nameToken.value });
+    }
+  }
+
+  /**
+   * `class` 宣言の本体の直下のメンバーを読み、メソッドなら `targets` に足す。
+   * @param {number} classP `class` の字句の `sig` の中での位置
+   * @param {string} className クラス名
+   * @returns {void}
+   */
+  function readClassMembers(classP, className) {
+    let q = classP + 1;
+    while (q < sig.length && !isPunct(at(q), '{')) q++;
+    if (q >= sig.length) return;
+    const bodyEnd = findClosingBracket(tokens, sig[q]);
+    if (bodyEnd < 0) return;
+    let memberDepth = 0;
+    let atStart = true;
+    for (let r = q + 1; r < sig.length && sig[r] < bodyEnd; r++) {
+      const t = tokens[sig[r]];
+      if (atStart && memberDepth === 0) {
+        atStart = false;
+        let m = r;
+        for (;;) {
+          const c = at(m);
+          const after = at(m + 1);
+          const isModifier = c && c.type === 'ident' && ['static', 'async', 'get', 'set'].includes(c.value)
+            && after !== undefined && !isPunct(after, '(') && !isPunct(after, '=') && !isPunct(after, ';');
+          if (isModifier || isPunct(c, '*')) m++;
+          else break;
+        }
+        const nameToken = at(m);
+        if (nameToken && (nameToken.type === 'ident' || nameToken.type === 'string' || nameToken.type === 'number') && isPunct(at(m + 1), '(')) {
+          targets.push({ index: sig[r], name: `${className}.${nameToken.value}` });
+        }
+      }
+      if (t.type === 'punct') {
+        if (t.value === '(' || t.value === '[' || t.value === '{') memberDepth++;
+        else if (t.value === ')' || t.value === ']' || t.value === '}') {
+          memberDepth--;
+          if (memberDepth === 0 && t.value === '}') atStart = true;
+        } else if (t.value === ';' && memberDepth === 0) atStart = true;
+      }
+    }
+  }
+}
+
+/**
+ * 検査2 `jsdoc`: 宣言の JSDoc の有無を判定する。
+ * 対象は `js/`・`test/`・`tools/` の全 `.js`（`asset/` は対象外）。見る宣言は `findJsdocTargets` の JSDoc のとおり。
+ * 判定: 宣言の始まりの字句の直前の字句（空白・改行は字句に含めない）が、`/**` で始まるブロックコメントである。
+ * 中身（`@param`・`@returns`）は見ない。違反は宣言の始まりの行に出し、内容に宣言の名前を書く。
+ * @param {SourceFile} file 調べるファイル
+ * @returns {Violation[]} 違反
+ */
+function checkJsdoc(file) {
+  if (file.rel.startsWith('asset/')) return [];
+  /** @type {Violation[]} */
+  const violations = [];
+  for (const target of findJsdocTargets(file.tokens)) {
+    const before = target.index > 0 ? file.tokens[target.index - 1] : undefined;
+    const documented = before !== undefined && before.type === 'blockComment' && before.value.startsWith('/**');
+    if (!documented) {
+      violations.push({ file: file.rel, line: file.tokens[target.index].line, check: 'jsdoc', message: `JSDoc が無い: ${target.name}` });
+    }
+  }
+  return violations;
+}
+
+/**
  * 例外のコメントを適用する。違反の行の直前の行にある
  * `// check-rules-ignore <検査名>: <理由>`（行頭の空白は可。`//` で始まる行コメントだけ）は、
  * その1行の、その検査名の違反を取り除く。
@@ -401,12 +611,12 @@ function main(argv) {
     const root = resolveRoot(argv);
     /** @type {SourceFile[]} */
     const files = collectJsFiles(root).map((rel) => {
-      const src = fs.readFileSync(path.join(root, rel), 'utf8').replace(/^﻿/, '');
+      const src = fs.readFileSync(path.join(root, rel), 'utf8').replace(/^\ufeff/, '');
       return { rel, src, tokens: tokenize(src, rel) };
     });
     /** @type {Violation[]} */
     const violations = [];
-    for (const file of files) violations.push(...checkHeader(file));
+    for (const file of files) violations.push(...checkHeader(file), ...checkJsdoc(file));
     const result = applyIgnoreComments(files, violations);
     console.log(formatViolations(result));
     return result.length === 0 ? 0 : 1;
