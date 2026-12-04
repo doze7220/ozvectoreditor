@@ -173,7 +173,7 @@
         *   2章「要件4」の「値の記憶」のとおり `class PngSizeStorage`（`constructor({ getStorage } = {})`・`load()`・`save(size)`）を作る。import は `../core/PngExportRules.js` だけ（`isValidPngSize`・`resolveStoredPngSize`・`formatStoredPngSize`）。
         *   先頭の責務定義に「PNG出力の幅・高さ（エディタ全体で1組）のブラウザ内の保存先（localStorage）への読み書き。localStorage のAPIを呼ぶ唯一のモジュール。キャンバスの記録（IndexedDB・CanvasStorage）・作業データには入れない」旨を書く。クラス・メソッド・キーの定数に JSDoc（例外を投げないこと、使えないとき・壊れた値は初期値、取得を毎回 try の中で行う理由）。
         *   テスト（`getStorage` に偽物を返す関数を渡す。`globalThis` へ代入しない）：保存→読み直しで同じ値、何も無ければ512×512、壊れた値・範囲外は512×512、`getItem` が例外→512×512、`getStorage` 自体が例外→512×512（`load`）、`setItem` が例外でも例外を投げず `console.warn`（`t.mock.method` で抑止し呼ばれたことを確かめる）、範囲外の値の `save` は `setItem` を呼ばない、保存のキーが1つで値が `formatStoredPngSize` の形。
-*   [ ] タスク3: 見えている図形全部の線を含まない外枠の照会を足す
+*   [x] タスク3: 見えている図形全部の線を含まない外枠の照会を足す
     *   **監査** : あり（新しい照会のメソッドとテストを足すロジックの変更。PNGの範囲を決め、タスク6からファイルをまたいで使われる）
     *   **対象ファイル** :
         *   `./js/edit/ShapeExtentReader.js` :（更新）
@@ -276,7 +276,9 @@
 
 ### タスク3: 見えている図形全部の線を含まない外枠の照会を足す
 *   **作業内容** :
-    *   (未記入)
+    *   `js/edit/ShapeExtentReader.js` に `getAllGeometryBounds()` を `getAllBounds()` の後へ追加（`SpriteSerializer.computeShapesGeometryBounds(model.getVisibleShapes())`。JSDoc に `@returns`（0個は `null`）・`@throws`）。先頭の責務定義とクラスの JSDoc の列挙に「見えている図形全部の線を含まない外枠」を追記。
+    *   `test/edit/ShapeExtentReader.test.js` に `describe('ShapeExtentReader.getAllGeometryBounds')` を追加（0個で null／正本と同じ値・選択に依らない・線を含む外枠と異なる／隠した図形を除きロックした図形を含む（`setItemStates`）・全部隠すと null／線も塗りも無い図形を含む／モデル・選択を変えず onChange を呼ばない）。
+    *   `node --test`（4485件 fail 0）・`node tools/check-rules.js`（終了コード0）合格。
 
 ### タスク4: PNGのファイル名とダウンロードを `DocumentFileIO` に足す
 *   **作業内容** :

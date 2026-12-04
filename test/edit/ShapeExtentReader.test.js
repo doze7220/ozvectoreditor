@@ -73,6 +73,56 @@ describe('ShapeExtentReader.getAllBounds', () => {
     });
 });
 
+describe('ShapeExtentReader.getAllGeometryBounds', () => {
+    it('見えている図形0個でnull', () => {
+        const reader = new ShapeExtentReader({ model: new VectorModel() });
+        assert.equal(reader.getAllGeometryBounds(), null);
+    });
+
+    it('computeShapesGeometryBounds(model.getVisibleShapes())と同じ値で、選択に依らず線の太さを含まない', () => {
+        const { model, reader, ids } = setup();
+        const expected = SpriteSerializer.computeShapesGeometryBounds(model.getVisibleShapes());
+        assert.deepEqual(reader.getAllGeometryBounds(), expected);
+        assert.deepEqual(expected, { minX: -50, minY: -40, maxX: 120, maxY: 130 });
+        model.setSelection([ids[0]]);
+        assert.deepEqual(reader.getAllGeometryBounds(), expected);
+        assert.notDeepEqual(reader.getAllGeometryBounds(), reader.getAllBounds());
+    });
+
+    it('隠した図形は含まず、ロックした図形は含む', () => {
+        const { model, reader, ids } = setup();
+        model.setItemStates([{ id: ids[1], visible: false }]);
+        assert.deepEqual(reader.getAllGeometryBounds(), { minX: -50, minY: -40, maxX: 10, maxY: 10 });
+        model.setItemStates([{ id: ids[1], visible: true }, { id: ids[1], locked: true }]);
+        assert.deepEqual(reader.getAllGeometryBounds(), { minX: -50, minY: -40, maxX: 120, maxY: 130 });
+        model.setItemStates([{ id: ids[0], visible: false }, { id: ids[1], visible: false }, { id: ids[2], visible: false }]);
+        assert.equal(reader.getAllGeometryBounds(), null);
+    });
+
+    it('線も塗りも無い図形を含む', () => {
+        const model = new VectorModel();
+        model.addShapesWithNewIds([
+            new Rect(0, 0, 10, 10, '#000000', 2, null),
+            new Rect(50, 60, 70, 90, null, 2, null),
+        ]);
+        const reader = new ShapeExtentReader({ model });
+        assert.deepEqual(reader.getAllGeometryBounds(), { minX: 0, minY: 0, maxX: 70, maxY: 90 });
+    });
+
+    it('モデルを変えず、onChangeを呼ばない', () => {
+        const { model, reader, ids } = setup();
+        model.setSelection([ids[0]]);
+        const jsonBefore = model.getShapes().map((shape) => shape.toJSON());
+        const selectedBefore = model.getSelectedIds();
+        let changeCount = 0;
+        model.onChange(() => { changeCount += 1; });
+        reader.getAllGeometryBounds();
+        assert.deepEqual(model.getShapes().map((shape) => shape.toJSON()), jsonBefore);
+        assert.deepEqual(model.getSelectedIds(), selectedBefore);
+        assert.equal(changeCount, 0);
+    });
+});
+
 describe('ShapeExtentReader.getSelectedBoundsPerShape', () => {
     it('選択なしで空配列', () => {
         const { reader } = setup();

@@ -1,5 +1,5 @@
 /**
- * 責務：選択中で変えられる図形・見えている図形全部・選択中で変えられる図形1つずつ・渡された図形1つの外枠（書き出しの外枠`bounds`と同じ求め方）と、選択中で変えられる図形の線を含まない外枠の照会のみを担う。
+ * 責務：選択中で変えられる図形・見えている図形全部・選択中で変えられる図形1つずつ・渡された図形1つの外枠（書き出しの外枠`bounds`と同じ求め方）と、選択中で変えられる図形・見えている図形全部の線を含まない外枠の照会のみを担う。
  * DOMに触れず、図形・選択集合・履歴を変更しない。
  */
 
@@ -14,7 +14,7 @@ import { SpriteSerializer } from '../io/SpriteSerializer.js';
  */
 
 /**
- * 図形の外枠（選択中で変えられる図形・見えている図形全部・選択中で変えられる図形1つずつ・渡された図形1つ）の照会クラス。main.jsの`// 4.`とwiring/DisplayWiringの内部の2か所で生成する。
+ * 図形の外枠（選択中で変えられる図形・見えている図形全部・選択中で変えられる図形1つずつ・渡された図形1つ・見えている図形全部の線を含まない外枠）の照会クラス。main.jsの`// 4.`とwiring/DisplayWiringの内部の2か所で生成する。
  * 外枠の求め方は`SpriteSerializer.computeShapesBounds`（線を含む）・`computeShapesGeometryBounds`（線を含まない）に任せ、本クラスは対象の図形の絞り込みだけを持つ。
  *
  * 置き場所（`edit/`）の理由: `core/`は`io/`をimportできないため、`SpriteSerializer`の外枠の入口を使う本クラスは`edit/`に置く。
@@ -94,5 +94,15 @@ export class ShapeExtentReader {
      */
     getAllBounds() {
         return SpriteSerializer.computeShapesBounds(this.#model.getVisibleShapes());
+    }
+
+    /**
+     * 見えている図形全部の線を含まない外枠を求める（線も塗りも無い図形は含む。隠れている図形は含まず、ロックされている図形は含む。選択に依らない）。
+     * 出力（PNG）の範囲の元（呼び出し元は`CanvasFileOperations.exportPng`）。書き出しの`bounds`（線を含む）にはそろえない。
+     * @returns {{minX: number, minY: number, maxX: number, maxY: number}|null} 線を含まない外枠。見えている図形が0個ならnull
+     * @throws {Error} `SpriteSerializer.computeShapesGeometryBounds`と同じ（未知の`kind`・`toDrawElement`を持たない要素）
+     */
+    getAllGeometryBounds() {
+        return SpriteSerializer.computeShapesGeometryBounds(this.#model.getVisibleShapes());
     }
 }
