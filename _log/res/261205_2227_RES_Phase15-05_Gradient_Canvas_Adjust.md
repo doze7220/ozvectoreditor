@@ -211,7 +211,7 @@
         *   4章のとおり。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク5: グラデーションのツールの規則（当たり・引いている点・引き直しの線・描くか）と押下の判定表を足す（`GradientToolRules`・`PressActionRules`）
+*   [x] タスク5: グラデーションのツールの規則（当たり・引いている点・引き直しの線・描くか）と押下の判定表を足す（`GradientToolRules`・`PressActionRules`）
     *   **監査** : あり（新しい規則のファイル・修飾キーの限定とスナップの当て方）
     *   **対象ファイル** :
         *   `./js/core/GradientToolRules.js` :（新規）
@@ -397,7 +397,10 @@
         *   `resolveGradientHandleView`：`GRADIENT`で`readView`の結果、ほかの全モード（`OperationMode`の値すべて）で`null`かつ`readView`を呼ばない。
     *   `test/core/PressActionRules.test.js`（更新）：`resolveGradientPressAction`の`'start'`・`'end'`・`null`・`undefined`の結果と、毎回新しいオブジェクトを返すこと。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/core/GradientToolRules.js`を新規作成（`hitTestGradientHandle`・`resolveGradientHandleDragPoint`・`resolveGradientRedrawLine`・`resolveGradientHandleView`、typedef`GradientHandles`）。importは`InputModes`・`MoveDirectionRules`・`UnitSnapRules`のみ。置き場所の理由をコメントに記載。
+    *   `PressActionRules.js`に`resolveGradientPressAction`とtypedef`GradientPressAction`を追加し、先頭の責務定義・`resolvePressAction`のJSDocの変更先の一覧を直した。
+    *   `MoveDirectionRules.js`・`UnitSnapRules.js`はJSDocの使う側だけを追記（コード不変）。
+    *   `test/core/GradientToolRules.test.js`（新規）・`test/core/PressActionRules.test.js`（更新）を追加。`node --test`全件合格（5159）、`node tools/check-rules.js`合格。まだどこからも使わない。
 
 ### タスク6: グラデーションのモードのカーソルを足す（`CursorShapeRules`）
 *   **指示** :

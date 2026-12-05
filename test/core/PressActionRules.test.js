@@ -3,7 +3,7 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolvePressAction, resolveVertexPressAction } from '../../js/core/PressActionRules.js';
+import { resolvePressAction, resolveVertexPressAction, resolveGradientPressAction } from '../../js/core/PressActionRules.js';
 
 /**
  * 選択集合（Set）を引く照会関数と、呼び出しの記録を作る。
@@ -266,5 +266,23 @@ describe('resolvePressAction：回転の範囲（第4引数）', () => {
         const a = resolvePressAction(hit, isSelected, null, 'sw');
         assert.notEqual(a, resolvePressAction(hit, isSelected, null, 'sw'));
         assert.deepEqual(hit, { handle: null, bodyId: null });
+    });
+});
+
+describe('resolveGradientPressAction：グラデーションのモードの押下', () => {
+    it('始点・終点のハンドルならdragGradientHandle', () => {
+        assert.deepEqual(resolveGradientPressAction('start'), { type: 'dragGradientHandle', handle: 'start' });
+        assert.deepEqual(resolveGradientPressAction('end'), { type: 'dragGradientHandle', handle: 'end' });
+    });
+
+    it('ハンドルなし（null・undefined・ほかの値）ならredrawGradient', () => {
+        assert.deepEqual(resolveGradientPressAction(null), { type: 'redrawGradient' });
+        assert.deepEqual(resolveGradientPressAction(undefined), { type: 'redrawGradient' });
+        assert.deepEqual(resolveGradientPressAction('nw'), { type: 'redrawGradient' });
+    });
+
+    it('毎回新しいオブジェクトを返す', () => {
+        assert.notEqual(resolveGradientPressAction(null), resolveGradientPressAction(null));
+        assert.notEqual(resolveGradientPressAction('end'), resolveGradientPressAction('end'));
     });
 });

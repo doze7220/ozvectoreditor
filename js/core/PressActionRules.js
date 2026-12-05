@@ -1,5 +1,5 @@
 /**
- * 責務: 選択モードと頂点の選択のモードのそれぞれで、マウスを押したときの当たり分類の結果から「何の操作を始めるか」を決める判定表を、
+ * 責務: 選択モード・頂点の選択のモード・グラデーションのモードのそれぞれで、マウスを押したときの当たり分類の結果から「何の操作を始めるか」を決める判定表を、
  * 状態を持たない関数として提供する。
  * 外枠のハンドル（選択モードの拡大縮小）の押下は第3引数、回転の範囲（外枠の角の外側）の押下は第4引数で受け、判定表の先頭の行として扱う。引数を書き換えない。importなし・DOMなし。
  */
@@ -17,7 +17,7 @@
 /**
  * 押下点の当たり分類の結果から、始める操作を決める。以下の順に判定する。
  * 分岐の表を状態のない規則に置くのは、`node --test`で確かめるため（`InputTracker`は`DragTracker`・DOMに依存し、ソースを書き換えないテストでは非公開メソッドを確かめられない）。
- * 押下時の分岐の表を変えるときは、本ファイルの`resolvePressAction`・`resolveVertexPressAction`だけを変える。
+ * 押下時の分岐の表を変えるときは、本ファイルの`resolvePressAction`・`resolveVertexPressAction`・`resolveGradientPressAction`だけを変える。
  * ・外枠のハンドルあり（scaleHandleが空でない文字列） → scaleSelection（図形の本体より優先。hit・isSelectedは見ない）
  * ・回転の範囲あり（rotationCornerが空でない文字列） → rotateSelection（外枠のハンドルの次。図形の本体より優先。hit・isSelectedは見ない）
  * ・本体（bodyId）が選択集合内       → moveSelection（本体ドラッグ。単一選択でも有効）
@@ -88,4 +88,28 @@ export function resolveVertexPressAction(hit, isVertexSelected, additive) {
     }
 
     return { type: 'marquee' };
+}
+
+/**
+ * グラデーションのモードで押下したときに始める操作の指示。`InputTracker`が今の非公開メソッドへ振り分けるために使う。
+ * - `{ type: 'dragGradientHandle', handle }`：グラデーションのハンドルを引くドラッグを始める。`handle`は`'start'`・`'end'`。
+ * - `{ type: 'redrawGradient' }`：グラデーションの引き直しのドラッグを始める。
+ * @typedef {({type: 'dragGradientHandle', handle: 'start'|'end'} | {type: 'redrawGradient'})} GradientPressAction
+ */
+
+/**
+ * グラデーションのモードで、押下点のグラデーションのハンドルの当たりから、始める操作を決める（ハンドルの当たりだけを見る）。
+ * ・ハンドルあり（`'start'`・`'end'`） → dragGradientHandle
+ * ・ハンドルなし（図形の上・何も無い所。`null`など） → redrawGradient
+ * 図形の上と何も無い所を分けない理由：引き直しの反映先は押した図形ではなく今の選択で、閾値以内で離したときの選択は離した後のclick（`InputTracker.handleClick`）が受け持つため。
+ * 範囲選択・本体の移動は始めない。`Shift`・`Ctrl`・`Alt`は見ない（追従のたびのイベントで読む）。
+ * 選択・頂点の選択の表との違い：ハンドルを押して閾値以内で放しても選ぶ対象が無く何もしない。図形の上を引いても移動せず引き直す。範囲選択をしない。
+ * @param {'start'|'end'|null|undefined} gradientHandle 押下点のグラデーションのハンドル名（`GradientToolRules.hitTestGradientHandle`の結果）
+ * @returns {GradientPressAction} 始める操作（新しいオブジェクト。`null`は返さない）
+ */
+export function resolveGradientPressAction(gradientHandle) {
+    if (gradientHandle === 'start' || gradientHandle === 'end') {
+        return { type: 'dragGradientHandle', handle: gradientHandle };
+    }
+    return { type: 'redrawGradient' };
 }

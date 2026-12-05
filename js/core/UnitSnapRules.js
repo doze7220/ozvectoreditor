@@ -44,6 +44,7 @@ export function resolveUnitSnapStep(activeStep, suppressed) {
  * 刻みが正の有限の数値でないとき（`null`等）は丸めず、入力と同じ値（`-0`もそのまま）を新しいオブジェクトで返す。
  * 丸めた結果に`-0`は含めない。引数を書き換えない。
  * 丸めた位置を示す表示や、定規の印を丸めた位置へ動かすことはしない（この関数は値を返すだけ）。
+ * 使う側：点を打つ位置のほか、グラデーションのツールの引いている点・引き直しの線（`GradientToolRules`）。
  * @param {{x: number, y: number}} point 点（ワールド座標）
  * @param {number|null} step 刻み
  * @returns {{x: number, y: number}} 丸めた点（新しいオブジェクト）
@@ -132,6 +133,7 @@ export function roundPointFromOriginToUnit(origin, target, step) {
  * `delta`は`MoveDirectionRules.constrainMoveDirection`の結果を想定し、`roundConstrainedDeltaToUnit`で丸める（限定した向きが崩れない）。
  * 基準点が刻みの倍数なら結果も刻みの倍数になる。基準点が小数の座標でも小数の部分が保たれる。
  * 刻みが正の有限の数値でないとき（`null`＝スナップOFF・`Ctrl`の間を含む）は丸めず`origin + delta`を返す。
+ * 使う側：線を引く途中の`Shift`のほか、グラデーションのツールの引いている点・引き直しの線（`GradientToolRules`）。
  * 結果に`-0`は含めない。引数を書き換えない。`MoveDirectionRules`をimportしない。
  * @param {{x: number, y: number}} origin 基準点（最後に打った点）
  * @param {{dx: number, dy: number}} delta 方向を限定した移動量
