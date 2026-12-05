@@ -1,6 +1,6 @@
 /**
  * 責務：ユーザー入力（図形作成（直線・曲線のツールでは点を打って続けて引く）・選択・範囲選択・本体ドラッグ・ハンドルドラッグ・頂点の複数選択とまとめ移動・外枠のハンドルでの拡大縮小・外枠の角の外側での回転・パン・ズーム。キーはスペースパンのみ）の解釈と
- * Model・ビュー変換への反映（修飾キーの読み取りは、規則の関数へ渡すこと、Altで注入された複製を呼ぶかを決めること、Ctrlの間に吸い付き（結合する吸い付き・吸い付くだけ）の照会を省くこと、Shiftで線を引いている途中の向きを限定するかを決めること、拡大縮小のドラッグでShift・Alt・Ctrlを規則の関数へ渡すこと、回転のドラッグでShiftを規則の関数へ渡すことにだけ使う。待ち受け中のクリックは図形のidを外へ渡すだけ）、状態依存の操作（一括削除・取消・全選択・進行中操作の中断・線を引いている途中の最後の点の削除と終える）の公開、編集操作の開始・確定の通知（注入された記録先へ）、
+ * Model・ビュー変換への反映（修飾キーの読み取りは、規則の関数へ渡すこと、Altで注入された複製を呼ぶかを決めること、Ctrlの間に吸い付き（結合する吸い付き・吸い付くだけ）の照会を省くこと、Shiftで線を引いている途中の向きを限定するかを決めること、拡大縮小のドラッグでShift・Alt・Ctrlを規則の関数へ渡すこと、回転のドラッグでShiftを規則の関数へ渡すこと、グラデーションのドラッグでShift・Ctrlを規則の関数へ渡すことにだけ使う。待ち受け中のクリックは図形のidを外へ渡すだけ）、状態依存の操作（一括削除・取消・全選択・進行中操作の中断・線を引いている途中の最後の点の削除と終える）の公開、編集操作の開始・確定の通知（注入された記録先へ）、
  * および入力状態に応じたカーソル形状のキャンバスへの適用（形の判定は規則の関数へ渡すだけで本クラスは持たない）を担う。グラデーションのモードのホバー・クリックの選択・ハンドルの当たりは注入された位置を規則へ渡すだけ。
  */
 
@@ -10,9 +10,9 @@ import { isTextInputElement, isSpaceYieldedElement } from './FocusKeyYieldRules.
 import { SHAPE_TYPES } from './ShapeFactory.js';
 import { classifyPointHit } from './PointHitRules.js';
 import { collectVertexHandlesInRect } from './VertexHandleRules.js';
-import { resolvePressAction, resolveVertexPressAction } from './PressActionRules.js';
+import { resolvePressAction, resolveVertexPressAction, resolveGradientPressAction } from './PressActionRules.js';
 import { resolveCursorShape } from './CursorShapeRules.js';
-import { hitTestGradientHandle } from './GradientToolRules.js';
+import { hitTestGradientHandle, resolveGradientHandleDragPoint, resolveGradientRedrawLine } from './GradientToolRules.js';
 import { resolveUserClickSelection, resolveMarqueeSelection, resolveVertexMarqueeSelection, resolveVertexClickSelection } from './SelectionRules.js';
 import { DELETE_ROUTE, resolveDeleteRoute, resolveDoubleClickInsertTarget } from './VertexEditRules.js';
 import { constrainMoveDirection } from './MoveDirectionRules.js';
@@ -173,10 +173,18 @@ const NO_SNAP_ASSIST = Object.freeze({
  * @property {() => (import('./GradientToolRules.js').GradientHandles|null)} getGradientHandles グラデーションのハンドルの位置の照会。グラデーションのモードの
  *     当たり・押下・カーソル・クリックのたびに呼ぶ（コンストラクタからは呼ばない）。反映先のハンドルを出すときだけ値、出さないときは`null`。
  *     戻り値は検証せずGradientToolRulesの関数へ渡す。既定は常に`null`（ハンドルなし）
+ * @property {() => boolean} beginGradientDrag グラデーションのドラッグ（ハンドルを引く・引き直す）が閾値を超えた時点で、beginEditより前に1回呼ぶ。
+ *     反映先と元の値を控え、引けるときだけ真（偽なら本クラスは編集操作を開かず、以後の追従は何もしない）。既定は常に`false`
+ * @property {(handle: ('start'|'end'), point: {x: number, y: number}) => void} previewGradientHandle ハンドルを引いている追従のたびに、
+ *     引いているハンドル名と新しい位置（ワールド座標）を渡して映す。既定は何もしない
+ * @property {(start: {x: number, y: number}, end: {x: number, y: number}) => void} previewGradientRedraw 引き直している追従のたびに、
+ *     引き直しの両端（ワールド座標。スナップ・Shiftの後）を渡して映す。既定は何もしない
+ * @property {(restore: boolean) => void} endGradientDrag グラデーションのドラッグを放す（偽）・中断する（真。引き始めの値へ戻す）ときに1回呼ぶ
+ *     （beginGradientDragが真だったときだけ）。履歴の記録（beginEdit／commitEdit）は本クラスが挟み、実体は挟まない。既定は何もしない
  */
 
 /**
- * 第7引数の補助が注入されなかった場合の既定値（複製しない・待ち受けなし・図形を渡さない・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除しない・点を足さない・点を消さない・グラデーションのハンドルなし）。
+ * 第7引数の補助が注入されなかった場合の既定値（複製しない・待ち受けなし・図形を渡さない・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除しない・点を足さない・点を消さない・グラデーションのハンドルなし・グラデーションのドラッグを始めない）。
  * @type {InputAssist}
  */
 const NO_INPUT_ASSIST = Object.freeze({
@@ -207,6 +215,12 @@ const NO_INPUT_ASSIST = Object.freeze({
     getGradientHandles() {
         return null;
     },
+    beginGradientDrag() {
+        return false;
+    },
+    previewGradientHandle() {},
+    previewGradientRedraw() {},
+    endGradientDrag() {},
 });
 
 /**
@@ -254,7 +268,7 @@ export function hasCtrlModifier(event) {
  * beginEdit()／commitEdit()で挟んで開始・確定を伝える（履歴の保持・適用は行わない。記録先はコンストラクタ第4引数）。
  * 範囲選択・クリック選択・全選択・選択解除・ホバー・パン・ズーム・モード/図形種別の切り替えは編集操作として伝えない。
  * キャンバスのmouseleaveは購読しないため、カーソルがキャンバスの外へ出てもホバーの強調は解除しない（ホバーの強調がキャンバスの外で残る）。
- * Shiftが効くのは、本体ドラッグの移動方向の限定・拡大縮小の比率の保持・回転の15度刻み・直線・曲線のツールで線を引いている途中の付いてくる線の先だけで、
+ * Shiftが効くのは、本体ドラッグの移動方向の限定・拡大縮小の比率の保持・回転の15度刻み・直線・曲線のツールで線を引いている途中の付いてくる線の先・グラデーションのハンドルを引く向きと引き直す向きの限定だけで、
  * 頂点のハンドルのドラッグ・範囲選択・図形の作成（線を引いている途中の付いてくる線の先を除く）・パンには効かない。
  * Alt+ドラッグの複製は選択集合の中の図形の本体を押したときだけ始まる。選択集合の外の図形の本体の上の押下は（Altを押していても）何も始めない。
  * Ctrl+クリックは、一覧から選んだ変えられない図形の選択を保ったまま、当たった変えられる図形を足す・外す。
@@ -280,9 +294,16 @@ export function hasCtrlModifier(event) {
  * 頂点の選択のモード（OperationMode.VERTEX）では、頂点のハンドルのクリックでCtrlの有無により頂点の選択へ足す・外す・その頂点だけに選び直し、
  * 範囲選択（MARQUEE_SELECTING）で範囲に入る頂点をまとめて選び、選んだ頂点のハンドルのドラッグで選んだ頂点をまとめて動かす
  * （選択の次の状態の決定はSelectionRules、押下時の分岐はPressActionRulesへ渡す）。
- * 入力の解釈の外へ委ねる補助（InputAssist。コンストラクタ第7引数。項目はduplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・hasRemovableVertices・removeSelectedVertices・getGradientHandles）も注入される。
+ * 入力の解釈の外へ委ねる補助（InputAssist。コンストラクタ第7引数。項目はduplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・hasRemovableVertices・removeSelectedVertices・getGradientHandles・beginGradientDrag・previewGradientHandle・previewGradientRedraw・endGradientDrag）も注入される。
  * グラデーションのモード（OperationMode.GRADIENT）のホバー・クリックの選択は選択モードと同じ（resolveUserClickSelection）で、グラデーションのハンドルの上のクリックは選択を変えない。
  * ハンドルの当たりは、注入されたgetGradientHandles()の位置をGradientToolRulesのhitTestGradientHandleへ渡すだけ（グラデーションの値は知らない）。外枠・回転の範囲・頂点のハンドルは出さない。
+ * グラデーションのモードでは、グラデーションのハンドルを押して引く（DRAGGING_GRADIENT_HANDLE）か、ハンドル以外を押して引くと引き直す（REDRAWING_GRADIENT）。
+ * 押下で何を始めるかはPressActionRules.resolveGradientPressActionが決め、押下の時点のハンドルの位置・ハンドル名・押した位置を#gradientDragに控える。
+ * 閾値を超えた時点で注入されたbeginGradientDragが真を返したときだけ編集操作を開き（偽なら何も開かず以後の追従も何もしない）、追従のたびに
+ * GradientToolRulesの関数（resolveGradientHandleDragPoint・resolveGradientRedrawLine。Shift・Ctrlはそのmousemove・wheelのイベントで読んで渡す。位置の計算・丸めは規則）が返した位置を
+ * 注入されたpreviewGradientHandle・previewGradientRedrawへ渡すだけ（グラデーションの値の組み立ては知らない）。離すと注入されたendGradientDrag(false)で確定して取り消し1件、
+ * 中断（Escのcancel・blur・setMode・abortOngoingOperation）はendGradientDrag(true)で引き始めの値へ戻して記録しない。閾値以内で離したときは何も変えず記録もしない
+ * （離した後のclickで選ぶ。ハンドルの上のclickは選択を変えない）。引き直しで引いている途中の線はgetGradientDrawView()が控えから返す。
  * 頂点の選択のモードのダブルクリック（handleDoubleClick）は、当たり分類の結果をVertexEditRulesのresolveDoubleClickInsertTargetへ渡し、図形のidが返ったときだけ補助のinsertVertexAtを呼ぶ。
  * 削除の入口（deleteSelectionOrVertices・canDeleteSelectionOrVertices）の振り分けはVertexEditRulesのresolveDeleteRouteへ渡し、頂点の選択のモードでは補助のremoveSelectedVertices・hasRemovableVerticesを呼ぶだけ（点の削除の計算・記録は持たない）。
  * 選択モードで選んだ変えられる図形の外枠のハンドル（外枠の出し方・位置・当たり・倍率と動かない点の計算・スナップの当て方・変換の組み立てはScaleHandleRulesの関数。
@@ -357,7 +378,7 @@ export class InputTracker {
     #editRecorder;
 
     /**
-     * 左ドラッグ（MOVING_SELECTION・DRAGGING_HANDLE・SCALING_SELECTION）で、閾値超過時（#onLeftDragStart）に記録先のbeginEdit()を呼んだか。
+     * 左ドラッグ（MOVING_SELECTION・DRAGGING_HANDLE・SCALING_SELECTION・ROTATING_SELECTION・グラデーションの2つのドラッグ）で、閾値超過時（#onLeftDragStart）に記録先のbeginEdit()を呼んだか。
      * 立っていれば#finishLeftDrag()（終了・中断の共通の後始末）でcommitEdit()を呼んで下ろす。範囲選択では立てない。
      * @type {boolean}
      */
@@ -474,6 +495,18 @@ export class InputTracker {
     #rotateDrag = null;
 
     /**
+     * グラデーションのドラッグ（DRAGGING_GRADIENT_HANDLE・REDRAWING_GRADIENT）の控え。kind＝'handle'（ハンドルを引く）・'redraw'（引き直す）、
+     * handle＝引いているハンドル名（'redraw'ではnull）、handles＝押下時のハンドルの位置（getGradientHandlesの結果そのもの。'redraw'では使わない）、
+     * pressPoint＝押した位置（ワールド座標）、active＝閾値を超えて注入のbeginGradientDragが真を返したか（偽の間は追従・確定・中断で何もしない）、
+     * line＝引き直しで引いている途中の線の両端（スナップ・Shiftの後。getGradientDrawViewが返す。'handle'・追従前はnull）。
+     * #beginGradientDragで設定（それ以外の押下ではnull）し、#finishLeftDrag()で必ずnullに戻す（放す・中断では注入のendGradientDragより前にnullにする。
+     * 状態の所有者を分けるときも遷移のたびに消す対応を崩さない）。
+     * 引いた値・引いている途中の線はこの控えだけが持つ（保存しない・履歴に入れない・作業データに入れない・VectorModelに持たせない）。
+     * @type {{kind: ('handle'|'redraw'), handle: ('start'|'end'|null), handles: (import('./GradientToolRules.js').GradientHandles|null), pressPoint: {x: number, y: number}, active: boolean, line: ({start: {x: number, y: number}, end: {x: number, y: number}}|null)}|null}
+     */
+    #gradientDrag = null;
+
+    /**
      * @param {HTMLCanvasElement} canvas - イベントをリッスンするキャンバス
      * @param {Object} model - 図形データを管理するVectorModelインスタンス
      * @param {ViewTransform} viewTransform - スクリーン⇔ワールド変換とズーム・パンを担うビュー変換
@@ -485,8 +518,8 @@ export class InputTracker {
      *     当たり分類のたびに呼ぶ）。省略時は常に含める。関数でなければ`console.warn`して既定（常に含める）を使う。
      *     切り替えた直後のホバーの強調・カーソルの形は、次にマウスを動かすまで前のまま
      * @param {InputAssist} [inputAssist=NO_INPUT_ASSIST] - 入力の解釈の外へ委ねる補助（実体はmain.jsが注入する）。
-     *     項目（duplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・hasRemovableVertices・removeSelectedVertices・getGradientHandles）ごとに、関数でなければ既定へ置き換える（`console.warn`は出さない）。
-     *     省略時は次のとおり動作する（複製しない・図形を渡す待ち受けなし・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除の実体は何もしない・点を足さない・点を消さない・グラデーションのハンドルなし）
+     *     項目（duplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・hasRemovableVertices・removeSelectedVertices・getGradientHandles・beginGradientDrag・previewGradientHandle・previewGradientRedraw・endGradientDrag）ごとに、関数でなければ既定へ置き換える（`console.warn`は出さない）。
+     *     省略時は次のとおり動作する（複製しない・図形を渡す待ち受けなし・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除の実体は何もしない・点を足さない・点を消さない・グラデーションのハンドルなし・グラデーションのドラッグを始めない）
      */
     constructor(canvas, model, viewTransform, editRecorder = NO_EDIT_RECORDER, snapAssist = NO_SNAP_ASSIST, isFillHitExcluded = () => false, inputAssist = NO_INPUT_ASSIST) {
         this.canvas = canvas;
@@ -533,6 +566,18 @@ export class InputTracker {
             getGradientHandles: typeof inputAssist?.getGradientHandles === 'function'
                 ? () => inputAssist.getGradientHandles()
                 : NO_INPUT_ASSIST.getGradientHandles,
+            beginGradientDrag: typeof inputAssist?.beginGradientDrag === 'function'
+                ? () => inputAssist.beginGradientDrag()
+                : NO_INPUT_ASSIST.beginGradientDrag,
+            previewGradientHandle: typeof inputAssist?.previewGradientHandle === 'function'
+                ? (handle, point) => inputAssist.previewGradientHandle(handle, point)
+                : NO_INPUT_ASSIST.previewGradientHandle,
+            previewGradientRedraw: typeof inputAssist?.previewGradientRedraw === 'function'
+                ? (start, end) => inputAssist.previewGradientRedraw(start, end)
+                : NO_INPUT_ASSIST.previewGradientRedraw,
+            endGradientDrag: typeof inputAssist?.endGradientDrag === 'function'
+                ? (restore) => inputAssist.endGradientDrag(restore)
+                : NO_INPUT_ASSIST.endGradientDrag,
         };
 
         /**
@@ -618,12 +663,12 @@ export class InputTracker {
      * 有効な値の場合は常に（同じモードの再指定でも）、以下の順に処理する（モード切り替え時に前モードの状態が残留することを防ぐため）。
      * (1)進行中操作の中断（#abortOngoingOperation()。abortOngoingOperation()と同一の処理）：ドラッグセッション
      * （パン・左ドラッグ。閾値以前を含む）中であればDragTracker.cancel()で中断し（onCancel経由で、パンは#finishPan()、
-     * 左ドラッグは#onLeftDragCancel()によりIDLEへ戻る。拡大縮小・回転（SCALING_SELECTION・ROTATING_SELECTION）は控えの図形のインスタンスへ戻して記録しない。
+     * 左ドラッグは#onLeftDragCancel()によりIDLEへ戻る。拡大縮小・回転（SCALING_SELECTION・ROTATING_SELECTION）は控えの図形のインスタンスへ、グラデーションのドラッグ（DRAGGING_GRADIENT_HANDLE・REDRAWING_GRADIENT）は引き始めの値へ戻して記録しない。
      * ほかの左ドラッグの頂点・位置の変更は確定済みのまま残り、範囲選択は選択矩形を破棄して確定しない）、
      * なおIDLE以外の状態（作成途中）であればcancelDraft()で作成途中の図形を破棄してIDLE状態へ戻す。
-     * 中断した左ドラッグのうち拡大縮小・回転以外（本体ドラッグ・ハンドル変形）で頂点・位置の変化が残った場合は、#finishLeftDrag()で
+     * 中断した左ドラッグのうち拡大縮小・回転・グラデーションのドラッグ以外（本体ドラッグ・ハンドル変形）で頂点・位置の変化が残った場合は、#finishLeftDrag()で
      * 1件の編集操作として記録先へ確定する（選択集合のクリアより前のため、記録される選択集合は操作中のもの）。
-     * 作成途中の図形の破棄・範囲選択の中断・拡大縮小・回転の中断は編集操作として伝えない。
+     * 作成途中の図形の破棄・範囲選択の中断・拡大縮小・回転・グラデーションのドラッグの中断は編集操作として伝えない（編集操作は開いても前後が同じなので記録されない）。
      * (2)currentModeの更新、(3)選択集合・ホバー状態の無条件クリア、(4)カーソル形状の再評価。
      * 作成途中の図形の破棄（cancelDraftの変更通知）は選択集合・ホバーのクリアより前に行われる。
      * 図形種別（currentShapeType）は変更しない。
@@ -699,12 +744,12 @@ export class InputTracker {
     }
 
     /**
-     * 外枠のハンドルでの拡大縮小・外枠の角の外側での回転のドラッグ（SCALING_SELECTION・ROTATING_SELECTION。押下から離す・中断まで。閾値以前を含む。
-     * Escで中断して引き始めの形に戻すドラッグ）の最中かを返す。
+     * 外枠のハンドルでの拡大縮小・外枠の角の外側での回転・グラデーションのハンドルを引く・引き直すドラッグ（SCALING_SELECTION・ROTATING_SELECTION・DRAGGING_GRADIENT_HANDLE・REDRAWING_GRADIENT。押下から離す・中断まで。閾値以前を含む。
+     * Escで中断して引き始めの形・値に戻すドラッグ）の最中かを返す。
      * **キャンバスのドラッグについての「Escで中断できるドラッグか」の判定の唯一の箇所**（main.jsがKeyboardShortcutsのisCancelableDragへ、一覧の行のドラッグの照会と並べて注入し、
      * cancelDraftOrClearSelectionの(1)もこのメソッドを呼ぶ。ほかの箇所でstateをこの判定のために直接比べない）。
-     * 対象の入力状態の一覧はInputModesのCANCELABLE_DRAG_STATES（メソッド名は`isScalingSelection`だが、拡大縮小と回転の両方のドラッグを含む）。
-     * @returns {boolean} 拡大縮小・回転のドラッグ中ならtrue
+     * 対象の入力状態の一覧はInputModesのCANCELABLE_DRAG_STATES（メソッド名は`isScalingSelection`だが、拡大縮小・回転・グラデーションの2つのドラッグを含む）。
+     * @returns {boolean} 拡大縮小・回転・グラデーションのドラッグ中ならtrue
      */
     isScalingSelection() {
         return CANCELABLE_DRAG_STATES.includes(this.state);
@@ -723,6 +768,21 @@ export class InputTracker {
         }
         const drag = this.#rotateDrag;
         return { frame: drag.frame, center: { x: drag.center.x, y: drag.center.y }, angle: drag.angle };
+    }
+
+    /**
+     * グラデーションの引き直し（REDRAWING_GRADIENT）で閾値を超えて引いている間の、引いている途中の線の両端を返す（読み取り専用の照会。呼び出し元はmain.jsのrenderCurrentStateだけ）。
+     * 線の両端は追従のたびに#applyGradientUpdateが規則（GradientToolRulesのresolveGradientRedrawLine。スナップ・Shiftの後の位置）から求めて控えたもので、本メソッドは写しを渡すだけ。
+     * 引き直しでないとき・閾値以前・反映先が無く編集操作を開かなかったとき・まだ追従していないときはnull。
+     * 返す線は保存・履歴・VectorModelに持たせず、InputTrackerのドラッグ中（#gradientDrag）だけが持つ。
+     * @returns {{start: {x: number, y: number}, end: {x: number, y: number}}|null} 引いている途中の線の両端の写し。引いていなければnull
+     */
+    getGradientDrawView() {
+        if (this.state !== InputState.REDRAWING_GRADIENT || !this.#isEditOpen || this.#gradientDrag?.line == null) {
+            return null;
+        }
+        const { start, end } = this.#gradientDrag.line;
+        return { start: { x: start.x, y: start.y }, end: { x: end.x, y: end.y } };
     }
 
     /**
@@ -764,8 +824,8 @@ export class InputTracker {
 
     /**
      * 作成途中の図形の破棄、または選択解除を行う。Escショートカットの実体。以下の順に判定する。
-     * (1)ドラッグ中（パン・左ドラッグ。閾値以前を含む）の場合：拡大縮小・回転のドラッグ中（isScalingSelection()が真）なら、
-     * DragTracker.cancel({ suppressClick: true })で中断し（#onLeftDragCancelが控えの図形のインスタンスへ戻して記録しない。
+     * (1)ドラッグ中（パン・左ドラッグ。閾値以前を含む）の場合：拡大縮小・回転・グラデーションのドラッグ中（isScalingSelection()が真）なら、
+     * DragTracker.cancel({ suppressClick: true })で中断し（#onLeftDragCancelが控えの図形のインスタンス・グラデーションの引き始めの値へ戻して記録しない。
      * 中断の後に離したときのclickを1回抑止する）trueを返す。それ以外のドラッグ（パン・本体ドラッグ・ハンドル変形・範囲選択）は何もしない（false）。
      * (2)DRAWING状態なら、線を引いている途中（直線・曲線のツール）は注入された補助のfinishDrawnLine(#drawStartSnap)で開いたまま終えて残し
      * （打った点が始点だけなら何も残さない）、それ以外はcancelDraft()で作成途中の図形を破棄する。どちらもIDLE状態へ戻し、
@@ -774,7 +834,7 @@ export class InputTracker {
      * (4)選択モード・頂点の選択のモード・グラデーションのモード かつ IDLE状態 なら、setSelectionByUser([])で全解除する（描き込む先も無しになる。
      * 選択も描き込む先も無ければ何もせず偽が返る。変更通知1回）。
      * (5)それ以外は何もしない。
-     * @returns {boolean} (1)の拡大縮小・回転の中断・(2)(3)(4)を実行（(4)は選択か描き込む先が変わった）したらtrue。falseの場合、呼び出し側はpreventDefault()しない
+     * @returns {boolean} (1)の拡大縮小・回転・グラデーションのドラッグの中断・(2)(3)(4)を実行（(4)は選択か描き込む先が変わった）したらtrue。falseの場合、呼び出し側はpreventDefault()しない
      */
     cancelDraftOrClearSelection() {
         if (this.#drag.isActive()) {
@@ -831,13 +891,13 @@ export class InputTracker {
     /**
      * 進行中の入力操作を強制中断する。図形一式の入れ替え（VectorModel.replaceAllShapes）の前処理として、
      * 作業データの復元時、および取り消し・やり直し（履歴の適用）の前処理としてmain.jsから呼ばれる。
-     * 中断した左ドラッグのうち拡大縮小・回転以外（本体ドラッグ・ハンドル変形）で頂点・位置の変化が残った場合は、#finishLeftDrag()で
+     * 中断した左ドラッグのうち拡大縮小・回転・グラデーションのドラッグ以外（本体ドラッグ・ハンドル変形）で頂点・位置の変化が残った場合は、#finishLeftDrag()で
      * 1件の編集操作として記録先へ確定する（中断で残った変化も単独で取り消せるようにするため）。
-     * 作成途中の図形の破棄・範囲選択の中断・拡大縮小・回転の中断は編集操作として伝えない。
+     * 作成途中の図形の破棄・範囲選択の中断・拡大縮小・回転・グラデーションのドラッグの中断は編集操作として伝えない（編集操作は開いても前後が同じなので記録されない）。
      * 受理条件：常に受け付ける（どの操作モード・入力状態からでも呼べる。何も進行していなければ何もしない）。
      * 中断するもの（setModeの中断処理と同一。#abortOngoingOperation()）：
-     * ・パン・左ドラッグ（ハンドルドラッグ・本体ドラッグ・範囲選択・拡大縮小・回転。閾値以前を含む）のドラッグセッション。
-     *   範囲選択は選択矩形を破棄して確定しない。拡大縮小・回転は控えの図形のインスタンスへ戻す（記録しない）。
+     * ・パン・左ドラッグ（ハンドルドラッグ・本体ドラッグ・範囲選択・拡大縮小・回転・グラデーションのドラッグ。閾値以前を含む）のドラッグセッション。
+     *   範囲選択は選択矩形を破棄して確定しない。拡大縮小・回転は控えの図形のインスタンスへ、グラデーションのドラッグは引き始めの値へ戻す（記録しない）。
      *   それ以外は、ドラッグ中に反映済みの頂点・位置は取り消さず残る。
      * ・作成途中の図形（cancelDraft()で破棄してIDLE状態へ戻す）。
      * 変更しないもの：操作モード・図形種別・選択集合・ホバー状態（これらのクリアは呼び出し側・replaceAllShapesの責務）、
@@ -942,7 +1002,7 @@ export class InputTracker {
     /**
      * 進行中の入力操作の中断処理の本体（setMode・abortOngoingOperationが共用する）。以下の順に処理する。
      * (1)ドラッグセッション（パン・左ドラッグ。閾値以前を含む）中であればDragTracker.cancel()で中断する
-     * （onCancel経由で、パンは#finishPan()、左ドラッグは#onLeftDragCancel()によりIDLEへ戻る。拡大縮小・回転は控えの図形のインスタンスへ戻って記録されない。
+     * （onCancel経由で、パンは#finishPan()、左ドラッグは#onLeftDragCancel()によりIDLEへ戻る。拡大縮小・回転は控えの図形のインスタンスへ、グラデーションのドラッグは引き始めの値へ戻って記録されない。
      * ほかの左ドラッグは反映済みの変化が残る）。
      * (2)なおIDLE以外の状態（DRAWING。作成途中のままパンしていた場合を含む）であれば、cancelDraft()で作成途中の図形を
      * 破棄してIDLE状態へ戻す。
@@ -1130,7 +1190,11 @@ export class InputTracker {
      * dragSelectedVerticesなら#beginLeftDragでハンドルのドラッグ（選んでいる頂点すべて）を開始し、
      * selectVertexAndDragならsetSelectedVertices([そのハンドル])でその頂点だけを選び直してから同じドラッグを開始し、
      * marquee（本体の上・空白）なら#beginLeftDragで範囲選択（MARQUEE_SELECTING）を開始し、nullなら何もしない。isPickingShapeは見ない。
-     * (5b)頂点の選択のモード・選択モード以外（図形作成モード等）なら何もしない。
+     * (5a')IDLE状態かつグラデーションのモード中は、押下点のグラデーションのハンドル（#findGradientHandle。注入された位置を規則へ渡すだけ）の当たりだけから、
+     * 何を始めるかをPressActionRules.resolveGradientPressActionが決める（判定表はそのJSDocを参照。当たり分類・isPickingShapeは見ない）。
+     * dragGradientHandleならハンドルを引くドラッグ（DRAGGING_GRADIENT_HANDLE）、redrawGradient（ハンドル以外＝図形の上も何も無い所も）なら引き直しのドラッグ（REDRAWING_GRADIENT）を
+     * #beginGradientDragで開始する。閾値以内で離した場合は離した後のclickで判定する（ハンドルの上のclickは選択を変えない）。
+     * (5b)頂点の選択・グラデーションのモードと選択モード以外（図形作成モード等）なら何もしない。
      * (5c)IDLE状態かつ選択モード中で、注入された補助のisPickingShape()が真（クリックした図形を外へ渡す待ち受け中）なら、
      * 当たり分類の前に何もせず終了する（左ボタンの押下で何も始めない。(2)(4)のパンは先に判定済みのため働く）。
      * (6)IDLE状態かつ選択モード中のみ、押下点（ワールド座標）を#classifyPointで当たり分類し、何を始めるかの分岐はPressActionRules.resolvePressActionが決める。
@@ -1170,6 +1234,14 @@ export class InputTracker {
         }
 
         if (this.state !== InputState.IDLE) {
+            return;
+        }
+
+        if (this.currentMode === OperationMode.GRADIENT) {
+            const point = this.getWorldCoordinate(event);
+            const handles = this.#inputAssist.getGradientHandles();
+            const handle = hitTestGradientHandle(handles, point, this.#getWorldHitTolerance());
+            this.#beginGradientDrag(event, point, resolveGradientPressAction(handle), handles);
             return;
         }
 
@@ -1275,7 +1347,7 @@ export class InputTracker {
      * resolveUserClickSelectionへ渡して#applySelectionChangeで反映する（スポイトの待ち受け中かは見ない。待ち受けは選択モードへ切り替えてから始まる）。
      * 選択モード・頂点の選択のモード・グラデーションのモード・図形作成モード以外のモード（キャンバス移動モード等）では、IDLE状態のクリックを無視する。
      * 左ボタンのパン（スペース＋左ドラッグ・キャンバス移動モード）終了直後、閾値を超えて動かした左ドラッグの
-     * 終了直後、およびEscで中断した拡大縮小・回転のドラッグの後（閾値以内でも。cancelDraftOrClearSelectionの(1)）のclickは、
+     * 終了直後、およびEscで中断した拡大縮小・回転・グラデーションのドラッグの後（閾値以内でも。cancelDraftOrClearSelectionの(1)）のclickは、
      * DragTrackerのclick抑止フラグをconsumeSuppressedClick()で消費したうえで1回だけ無視する
      * （作成開始・確定・選択・選択解除を起こさない）。それ以外で左ドラッグを閾値以内で離した場合のclickは抑止せず、上記の通常処理を行う
      * （外枠のハンドル上で離した場合は選択集合を維持し、選択集合内の図形の本体上で離した場合はその図形のみの単一選択になる）。
@@ -1489,11 +1561,11 @@ export class InputTracker {
         this.#updateCursor();
     }
 
-    // ---- 左ドラッグ（ハンドルドラッグ・選択集合の平行移動・範囲選択・拡大縮小・回転） ----
+    // ---- 左ドラッグ（ハンドルドラッグ・選択集合の平行移動・範囲選択・拡大縮小・回転・グラデーションのドラッグ） ----
 
     /**
      * 現在のInputStateが左ドラッグ（DragTrackerのセッションで追従する選択モードのドラッグ）の状態かを返す。
-     * DRAGGING_HANDLE・MOVING_SELECTION・MARQUEE_SELECTING・SCALING_SELECTION・ROTATING_SELECTION。パン（InputStateと直交する）は含まない。
+     * DRAGGING_HANDLE・MOVING_SELECTION・MARQUEE_SELECTING・SCALING_SELECTION・ROTATING_SELECTION・DRAGGING_GRADIENT_HANDLE・REDRAWING_GRADIENT。パン（InputStateと直交する）は含まない。
      * @returns {boolean}
      */
     #isLeftDragState() {
@@ -1502,7 +1574,9 @@ export class InputTracker {
             this.state === InputState.MOVING_SELECTION ||
             this.state === InputState.MARQUEE_SELECTING ||
             this.state === InputState.SCALING_SELECTION ||
-            this.state === InputState.ROTATING_SELECTION
+            this.state === InputState.ROTATING_SELECTION ||
+            this.state === InputState.DRAGGING_GRADIENT_HANDLE ||
+            this.state === InputState.REDRAWING_GRADIENT
         );
     }
 
@@ -1551,7 +1625,7 @@ export class InputTracker {
     }
 
     /**
-     * 左ドラッグ（頂点ハンドルのドラッグ、選択集合の平行移動、範囲選択、外枠のハンドルでの拡大縮小、または外枠の角の外側での回転）を開始する。handleMouseDownから左ボタン押下時に呼ばれる。
+     * 左ドラッグ（頂点ハンドルのドラッグ、選択集合の平行移動、範囲選択、外枠のハンドルでの拡大縮小、外枠の角の外側での回転、またはグラデーションのハンドルを引く・引き直すドラッグ）を開始する。handleMouseDownから左ボタン押下時に呼ばれる。
      * DragTrackerのセッションを閾値DRAG_START_THRESHOLD（スクリーンpx）・click抑止'whenMoved'（閾値を超えて動かした場合のみ
      * 直後のclickを抑止）で開始し、成功した場合のみ次を記憶してnextStateへ遷移し、カーソル形状を更新する。
      * MARQUEE_SELECTINGなら押下点#marqueeAnchor、MOVING_SELECTIONなら押下点#moveOriginと反映済みの移動量#appliedMoveDelta（{ dx: 0, dy: 0 }）、
@@ -1562,14 +1636,14 @@ export class InputTracker {
      * DRAGGING_HANDLE以外の押下では空配列にする）。
      * 閾値以内では図形・選択矩形は変化しない。
      * 追従（onMove）は#applyLeftDragUpdate、開始（onStart）は#onLeftDragStart、
-     * 終了（onEnd：左ボタンの解放）は#onLeftDragEnd、中断（onCancel：blur・setMode・abortOngoingOperation・Esc（cancelDraftOrClearSelectionの(1)。拡大縮小・回転のドラッグ中のみ））は#onLeftDragCancelが担う。
+     * 終了（onEnd：左ボタンの解放）は#onLeftDragEnd、中断（onCancel：blur・setMode・abortOngoingOperation・Esc（cancelDraftOrClearSelectionの(1)。拡大縮小・回転・グラデーションのドラッグ中のみ））は#onLeftDragCancelが担う。
      * DRAGGING_HANDLEで開始できたときは、注入された補助のresolveDragEndpoint(図形id, ハンドル名)で端点のハンドルかを解決し、
      * 端点なら#dragEndpoint（{ shapeId, end }）に、そうでなければnullにする（頂点の番号の規約は補助側が持つ）。
      * この解決は#vertexDragOriginsが1つだけのときに限る（頂点を2つ以上動かすときは結合する吸い付きをせず、#dragEndpointはnullのまま。
      * 吸い付くだけは#dragEndpointによらず#applyLeftDragUpdateが押した頂点について照会する）。
      * @param {MouseEvent} event ドラッグを開始したmousedownイベント
-     * @param {'DRAGGING_HANDLE'|'MOVING_SELECTION'|'MARQUEE_SELECTING'|'SCALING_SELECTION'|'ROTATING_SELECTION'} nextState 遷移先の状態（InputStateの値。SCALING_SELECTION・ROTATING_SELECTIONでは#moveOrigin等は
-     *     nullのまま、#vertexDragOriginsは空のまま。#scaleDrag・#rotateDragは呼び出し側の#beginScaleSelection・#beginRotateSelectionが先に設定する）
+     * @param {'DRAGGING_HANDLE'|'MOVING_SELECTION'|'MARQUEE_SELECTING'|'SCALING_SELECTION'|'ROTATING_SELECTION'|'DRAGGING_GRADIENT_HANDLE'|'REDRAWING_GRADIENT'} nextState 遷移先の状態（InputStateの値。SCALING_SELECTION・ROTATING_SELECTION・グラデーションの2つでは#moveOrigin等は
+     *     nullのまま、#vertexDragOriginsは空のまま。#scaleDrag・#rotateDrag・#gradientDragは呼び出し側の#beginScaleSelection・#beginRotateSelection・#beginGradientDragが先に設定する）
      * @param {{x: number, y: number}} point 押下点（ワールド座標）
      * @param {{shapeId: string, handle: string} | null} [target=null] DRAGGING_HANDLEの操作対象（頂点ハンドルが属する図形のid（単一）と
      *     ハンドル名）。MOVING_SELECTION（選択集合のうち変えられる図形が対象）・MARQUEE_SELECTING・SCALING_SELECTION・ROTATING_SELECTIONでは不要
@@ -1698,11 +1772,39 @@ export class InputTracker {
     }
 
     /**
+     * グラデーションのドラッグ（ハンドルを引く・引き直す）を開始する。handleMouseDownのグラデーションのモードの枝から呼ばれる。
+     * #gradientDragに種類（dragGradientHandle→'handle'・redrawGradient→'redraw'）・引くハンドル名（引き直しではnull）・押下時のハンドルの位置・押した位置・active=false・線なしを控えてから
+     * #beginLeftDragを呼ぶ（#beginLeftDrag内の#updateCursorがカーソルを決めるため先に控える）。開始できなければ#gradientDragをnullへ戻す。
+     * Alt・Ctrl・Shiftは押下では見ない（Shift・Ctrlは追従のたびのイベントで読む）。
+     * @param {MouseEvent} event ドラッグを開始したmousedownイベント
+     * @param {{x: number, y: number}} point 押下点（ワールド座標）
+     * @param {import('./PressActionRules.js').GradientPressAction} action 始める操作（PressActionRulesのresolveGradientPressActionの結果）
+     * @param {import('./GradientToolRules.js').GradientHandles|null} handles 押下時のハンドルの位置（#inputAssist.getGradientHandles()の結果。引き直しでは使わない）
+     */
+    #beginGradientDrag(event, point, action, handles) {
+        const isHandle = action.type === 'dragGradientHandle';
+        this.#gradientDrag = {
+            kind: isHandle ? 'handle' : 'redraw',
+            handle: isHandle ? action.handle : null,
+            handles,
+            pressPoint: point,
+            active: false,
+            line: null,
+        };
+        const nextState = isHandle ? InputState.DRAGGING_GRADIENT_HANDLE : InputState.REDRAWING_GRADIENT;
+        if (!this.#beginLeftDrag(event, nextState, point)) {
+            this.#gradientDrag = null;
+        }
+    }
+
+    /**
      * 左ドラッグの移動量が閾値を超えた時点の処理（DragTrackerのonStart）。
      * 状態がMOVING_SELECTION（本体ドラッグ）・DRAGGING_HANDLE（ハンドル変形）・SCALING_SELECTION（拡大縮小）・ROTATING_SELECTION（回転）のときのみ、記録先の
      * beginEdit()を呼んで#isEditOpenを立てる（まだ図形は動いていない時点の状態が「前の状態」になる。確定は#finishLeftDrag()）。
      * その後、MOVING_SELECTIONかつ#duplicateOnMove（Alt+ドラッグ）なら注入された補助のduplicateSelection()を呼ぶ
      * （開いた編集操作の中で複製し、以後の追従は複製を動かす。閾値以内で離したときは本メソッドが呼ばれないため複製しない）。
+     * DRAGGING_GRADIENT_HANDLE・REDRAWING_GRADIENTでは、先に注入された補助のbeginGradientDrag()（反映先と元の値の控え）を呼び、真のときだけ
+     * #gradientDrag.activeを立ててbeginEdit()・#isEditOpenを立てる（偽なら編集操作を開かず、以後の追従・確定・中断は何もしない）。
      * MARQUEE_SELECTING（範囲選択）では呼ばない（編集操作ではないため）。閾値以内で離した場合は本メソッドが呼ばれないため記録しない。
      * 状態は押下時（#beginLeftDrag）に遷移済みである（DragTracker.begin()はonStartを同期的に呼ばず、閾値超過時のmousemoveで呼ぶ）。
      * あわせて、押下前のホバー表示が古いまま残らないようホバー状態をクリアし、カーソル形状を更新する。
@@ -1713,6 +1815,13 @@ export class InputTracker {
             this.#isEditOpen = true;
             if (this.state === InputState.MOVING_SELECTION && this.#duplicateOnMove) {
                 this.#inputAssist.duplicateSelection();
+            }
+        }
+        if (this.#gradientDrag !== null && (this.state === InputState.DRAGGING_GRADIENT_HANDLE || this.state === InputState.REDRAWING_GRADIENT)) {
+            this.#gradientDrag.active = this.#inputAssist.beginGradientDrag();
+            if (this.#gradientDrag.active) {
+                this.#editRecorder.beginEdit();
+                this.#isEditOpen = true;
             }
         }
         this.model.clearHovered();
@@ -1732,6 +1841,7 @@ export class InputTracker {
      * 選択矩形をModelへ設定する（正規化しない。選択集合は確定時まで変更しない）。
      * SCALING_SELECTIONなら#applyScaleUpdateへ振り分ける（Shift・Alt・Ctrlは追従のたびの本イベントで読む）。
      * ROTATING_SELECTIONなら#applyRotateUpdateへ振り分ける（Shiftは追従のたびの本イベントで読む。Alt・Ctrlは読まない）。
+     * DRAGGING_GRADIENT_HANDLE・REDRAWING_GRADIENTなら#applyGradientUpdateへ振り分ける（Shift・Ctrlは追従のたびの本イベントで読む。Altは読まない）。
      * DRAGGING_HANDLEなら、押下時に#vertexDragOriginsへ記憶した頂点インデックス・位置を使い（追従では解決し直さない）、
      * 動かす頂点すべてをmodel.updateVertices()へ1回で渡す（変更通知は1回。選択集合は変更しない）。
      * 対象図形が存在しない、またはアンカー（押した頂点）が#vertexDragOriginsに無い場合は何もしない。
@@ -1770,6 +1880,11 @@ export class InputTracker {
 
         if (this.state === InputState.ROTATING_SELECTION) {
             this.#applyRotateUpdate(event, { x, y });
+            return;
+        }
+
+        if (this.state === InputState.DRAGGING_GRADIENT_HANDLE || this.state === InputState.REDRAWING_GRADIENT) {
+            this.#applyGradientUpdate(event, { x, y });
             return;
         }
 
@@ -1892,6 +2007,39 @@ export class InputTracker {
     }
 
     /**
+     * グラデーションのドラッグの追従（#applyLeftDragUpdateから）。#gradientDragが無い・activeが偽（反映先が無く編集操作を開かなかった）なら何もしない。
+     * 引く点・引き直しの線の計算（つかんだずれ・Shiftの向きの限定・スナップの丸め）は規則の関数（GradientToolRulesのresolveGradientHandleDragPoint・resolveGradientRedrawLine）へ渡すだけ。
+     * 読むのは追従のイベントのShift（event.shiftKey）と刻み（resolveUnitSnapStep(getUnitSnapStep(), Ctrlの有無)）で、Altは読まない。
+     * ハンドルを引くときは求めた点を注入されたpreviewGradientHandleへ渡す。引き直しは、求めた線を先に#gradientDrag.lineへ控えてから（描画がgetGradientDrawViewで新しい線を読むため）
+     * 注入されたpreviewGradientRedrawへ両端を渡す。
+     * @param {MouseEvent} event カーソル位置とshiftKey・ctrlKey・metaKeyを持つイベント
+     * @param {{x: number, y: number}} pointer カーソル位置（ワールド座標）
+     */
+    #applyGradientUpdate(event, pointer) {
+        const drag = this.#gradientDrag;
+        if (drag === null || !drag.active) {
+            return;
+        }
+        const step = resolveUnitSnapStep(this.#inputAssist.getUnitSnapStep(), hasCtrlModifier(event));
+        const constrain = Boolean(event.shiftKey);
+        if (drag.kind === 'handle') {
+            const point = resolveGradientHandleDragPoint({
+                handles: drag.handles,
+                handle: drag.handle,
+                pressPoint: drag.pressPoint,
+                pointer,
+                constrain,
+                step,
+            });
+            this.#inputAssist.previewGradientHandle(drag.handle, point);
+            return;
+        }
+        const line = resolveGradientRedrawLine({ pressPoint: drag.pressPoint, pointer, constrain, step });
+        drag.line = line;
+        this.#inputAssist.previewGradientRedraw(line.start, line.end);
+    }
+
+    /**
      * 控えのインスタンスを同じidの位置へ戻す（拡大縮小・回転の中断で引き始めの形に戻す。変更通知1回）。
      * @param {Array<Object>} originals 押下時に選択中だった図形のインスタンス（描画順）
      */
@@ -1912,6 +2060,8 @@ export class InputTracker {
      * 今の図形（model.getShapes()のうち控えのoriginalsと同じidのインスタンスそのもの）を同じインスタンスのままreplaceShapesKeepingIdsへ渡して1回通知する
      * （図形は変わらない。回している間の外枠の表示を回した後の形を囲む縦横の外枠へ戻すための再描画で、今のmodel.onChangeの経路を使う。
      * commitEditは前後の作業データで比べるため記録は1件のまま）。
+     * DRAGGING_GRADIENT_HANDLE・REDRAWING_GRADIENTで#gradientDrag.activeが真（閾値を超えて反映先を控えた）ときは、#finishLeftDragの前に#gradientDragをnullにしてから
+     * 注入された補助のendGradientDrag(false)を呼ぶ（確定。引き直しの線を消すための再描画の通知を、線の控えを消した後に起こすため。commitEditは#finishLeftDragで1件）。
      * @param {MouseEvent} event 終了のきっかけとなったイベント（通常はmouseup。buttons検知時はmousemove）。範囲選択のCtrlはこのイベントから読む
      * @param {boolean} moved 閾値を超えて動かしたか
      */
@@ -1935,15 +2085,18 @@ export class InputTracker {
             }
             this.model.replaceShapesKeepingIds(entries);
         }
+        this.#endGradientDragIfActive(false);
         this.#finishLeftDrag();
     }
 
     /**
-     * 左ドラッグの中断処理（DragTrackerのonCancel：window blur・setMode・abortOngoingOperation・Esc（cancelDraftOrClearSelectionの(1)。拡大縮小・回転のドラッグ中のみ）による強制中断）。
+     * 左ドラッグの中断処理（DragTrackerのonCancel：window blur・setMode・abortOngoingOperation・Esc（cancelDraftOrClearSelectionの(1)。拡大縮小・回転・グラデーションのドラッグ中のみ）による強制中断）。
      * MARQUEE_SELECTINGなら選択矩形を破棄するのみで選択集合は変更しない（確定しない）。
      * SCALING_SELECTIONで閾値超過（beginEdit済み＝#isEditOpen）なら、#finishLeftDragの前に控えのインスタンス（#scaleDrag.originals）を
      * model.replaceShapesKeepingIdsで同じidの位置へ戻して引き始めの形にする（commitEditは前後が同じため記録されない。閾値以前は何も変えていないため戻さない）。
      * ROTATING_SELECTIONで閾値超過（#isEditOpen）なら、#rotateDragをnullにしてから控えのインスタンス（originals）を同じく戻す（回している間の外枠を残さないため控えを先に消す）。
+     * DRAGGING_GRADIENT_HANDLE・REDRAWING_GRADIENTで#gradientDrag.activeが真なら、#gradientDragをnullにしてから注入された補助のendGradientDrag(true)で引き始めの値へ戻す
+     * （commitEditは前後が同じため記録されない。反映先を控えなかったときは何もしない）。
      * それ以外（本体ドラッグ・ハンドル変形）は反映済みの変化を取り消さず、#finishLeftDragで1件として確定される。その後#finishLeftDragで後始末する。
      */
     #onLeftDragCancel() {
@@ -1958,7 +2111,22 @@ export class InputTracker {
             this.#rotateDrag = null;
             this.#restoreOriginals(originals);
         }
+        this.#endGradientDragIfActive(true);
         this.#finishLeftDrag();
+    }
+
+    /**
+     * グラデーションのドラッグが映していれば（#gradientDrag.activeが真）、#gradientDragを先にnullにしてから注入された補助のendGradientDrag(restore)を1回呼ぶ
+     * （#onLeftDragEnd・#onLeftDragCancelから、#finishLeftDragの前に呼ぶ。線の控えを消してから補助が起こす再描画の通知で、引き直しの線が消える）。
+     * グラデーションのドラッグでない・反映先を控えなかった（active偽）ときは何もしない。
+     * @param {boolean} restore 偽なら放して確定、真なら中断して引き始めの値へ戻す
+     */
+    #endGradientDragIfActive(restore) {
+        if (this.#gradientDrag === null || !this.#gradientDrag.active) {
+            return;
+        }
+        this.#gradientDrag = null;
+        this.#inputAssist.endGradientDrag(restore);
     }
 
     /**
@@ -2045,10 +2213,10 @@ export class InputTracker {
 
     /**
      * 左ドラッグの終了・中断時の後始末（#onLeftDragEnd・#onLeftDragCancelから呼ばれる）。
-     * IDLE状態へ戻し、作業用フィールド（activeHandle・activeShapeId・#moveOrigin・#appliedMoveDelta・#marqueeAnchor・#unitSnapHandleOrigin・#scaleDrag・#rotateDrag）をnullに、#vertexDragOriginsを空配列に、#duplicateOnMoveをfalseにして、
+     * IDLE状態へ戻し、作業用フィールド（activeHandle・activeShapeId・#moveOrigin・#appliedMoveDelta・#marqueeAnchor・#unitSnapHandleOrigin・#scaleDrag・#rotateDrag・#gradientDrag）をnullに、#vertexDragOriginsを空配列に、#duplicateOnMoveをfalseにして、
      * カーソル形状を再評価する。ドラッグ中に反映した変更（頂点・位置）はここでは取り消さない（拡大縮小・回転の中断だけは呼び出し前の#onLeftDragCancelで引き始めの形に戻してある。回転の離す・中断は呼び出し前に#rotateDragを消して図形の差し替えを通知済み）。
      * 範囲選択の確定・選択矩形の破棄は呼び出し前に済ませること。click抑止フラグの管理はDragTrackerが担う。
-     * 冒頭で、#isEditOpenが立っていれば（閾値超過時にbeginEdit()済みの移動・変形・拡大縮小・回転）記録先のcommitEdit()を呼んで下ろす
+     * 冒頭で、#isEditOpenが立っていれば（閾値超過時にbeginEdit()済みの移動・変形・拡大縮小・回転・グラデーションのドラッグ）記録先のcommitEdit()を呼んで下ろす
      * （編集操作の終了・中断の共通の確定箇所。拡大縮小・回転以外の中断で残った変化も1件として記録される。拡大縮小・回転の中断は呼び出し前に引き始めの形へ戻してあり、
      * 結果が開始前と同一なら記録先は記録しない）。
      * 確定の後、#resetSnapState()で吸い付きの作業用フィールド（#dragEndpoint・#dragSnapを含む）と表示を消す。
@@ -2070,6 +2238,7 @@ export class InputTracker {
         this.#marqueeAnchor = null;
         this.#scaleDrag = null;
         this.#rotateDrag = null;
+        this.#gradientDrag = null;
         this.#updateCursor();
     }
 

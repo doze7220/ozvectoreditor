@@ -261,7 +261,7 @@
         *   4章のとおり。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク10: グラデーションのハンドルを引く・引き直すドラッグ（`InputTracker`）
+*   [x] タスク10: グラデーションのハンドルを引く・引き直すドラッグ（`InputTracker`）
     *   **監査** : あり（入力の状態の遷移・編集操作の開閉・中断）
     *   **対象ファイル** :
         *   `./js/core/InputTracker.js` :（更新）
@@ -476,7 +476,14 @@
     *   公開`getGradientDrawView()` → `{start, end}|null`：`REDRAWING_GRADIENT`かつ`#isEditOpen`かつ`#gradientDrag?.line`があるときだけ線の両端の写し、ほかは`null`（読み取り専用の照会。呼び出し元は`main.js`の`renderCurrentState`だけ。`getRotationDragView`と同じ形）。
     *   `isScalingSelection`・`cancelDraftOrClearSelection`(1)・`setMode`・`abortOngoingOperation`・`#abortOngoingOperation`・`handleWheel`・`#beginLeftDrag`・クラスのJSDoc・先頭の責務定義（3行以内に収める。修飾キーの使い道に「グラデーションのドラッグでShift・Ctrlを規則の関数へ渡すこと」を足す）の記述に、グラデーションの2つのドラッグ（`Esc`で中断して引き始めの値へ戻す・中断は記録しない・離して1件・閾値以内では何も変えない・`Shift`が効く場面）を足す。`Shift`が効く場面の列挙にグラデーションのツールを足す。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   対象ファイル：`js/core/InputTracker.js`のみ。
+    *   import（`resolveGradientPressAction`・`resolveGradientHandleDragPoint`・`resolveGradientRedrawLine`）、`InputAssist`に`beginGradientDrag`・`previewGradientHandle`・`previewGradientRedraw`・`endGradientDrag`（既定は偽・何もしない。履歴は本クラスが挟むと明記）、`NO_INPUT_ASSIST`・コンストラクタの包み・`@param`の一覧を追加。作業用フィールド`#gradientDrag`（寿命・保存しないことをJSDocに記載）を追加。
+    *   `handleMouseDown`：IDLEの後・頂点の選択の枝の前にグラデーションのモードの枝（`getGradientHandles()`の結果`handles`と当たり→`resolveGradientPressAction`→`#beginGradientDrag`）。`#beginGradientDrag`を新設（開始できなければ`#gradientDrag = null`）。`#isLeftDragState`に2つの状態を追加。
+    *   `#onLeftDragStart`：グラデーションの2つの状態で`beginGradientDrag()`の結果を`active`に入れ、真のときだけ`beginEdit()`・`#isEditOpen`。`#applyLeftDragUpdate`→新設`#applyGradientUpdate`（Shift・Ctrlの刻みを読んで規則へ渡し、`previewGradientHandle`／線を先に控えて`previewGradientRedraw`）。
+    *   `#onLeftDragEnd`・`#onLeftDragCancel`：新設`#endGradientDragIfActive(restore)`（`#gradientDrag`を先にnullにしてから`endGradientDrag`。`active`が偽なら何もしない）を`#finishLeftDrag`の前に呼ぶ。`#finishLeftDrag`で`#gradientDrag = null`。
+    *   公開`getGradientDrawView()`を追加（`REDRAWING_GRADIENT`かつ`#isEditOpen`かつ線があるときだけ写しを返す）。
+    *   先頭の責務定義・クラスのJSDoc（Shiftが効く場面を含む）・`isScalingSelection`・`cancelDraftOrClearSelection`(1)・`abortOngoingOperation`・`handleMouseDown`の判定順・`#beginLeftDrag`・`#onLeftDragStart`・`#onLeftDragEnd`・`#onLeftDragCancel`・`#finishLeftDrag`等のJSDocを更新。
+    *   `node --test`全件合格（5167）、`node tools/check-rules.js`合格。まだ`main.js`から注入していないので画面では何も変わらない（タスク11）。開発資料への影響：なし。
 
 ### タスク11: `main.js`でグラデーションの操作を配線し、ハンドルと引き直しの線を描画へ渡す
 *   **指示** :
