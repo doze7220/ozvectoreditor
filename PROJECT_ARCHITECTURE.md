@@ -25,10 +25,10 @@ AIは新規にファイルを作成、あるいはログを記録する際、必
 ├── js/
 │   ├── main.js    # エディタ本体の入口スクリプト
 │   ├── core/      # 横断的な処理（入力→状態→描画の複数層にまたがるもの）・状態を持たない規則の関数・状態を持つ設定と表示専用の状態のクラス・状態を持たないレンダラー・DOMの購読を含む小さな部品
-│   ├── shapes/    # 図形種別ごとのデータ保持・描画・当たり判定・図形データとの相互変換。図形クラス（種別ごとに1ファイル）／図形クラスなどが使う共通の関数（ShapeGeometry・ShapeDataValidation・StrokePosition）／図形をまたぐ規則（shapes/ の外から使う）の3種類を置く。図形クラスが扱う座標はすべてワールド座標で、オフセットは渡されない。図形クラスに基底クラスは無く、共通部分は関数の切り出しで共有する
+│   ├── shapes/    # 図形種別ごとのデータ保持・描画・当たり判定・図形データとの相互変換。図形クラス（種別ごとに1ファイル）／図形クラスなどが使う共通の関数（ShapeGeometry・ShapeDataValidation・StrokePosition・StrokeCapJoin）／図形をまたぐ規則（shapes/ の外から使う）の3種類を置く。図形クラスが扱う座標はすべてワールド座標で、オフセットは渡されない。図形クラスに基底クラスは無く、共通部分は関数の切り出しで共有する
 │   ├── palette/   # 自己完結するUI部品（DOM操作専任）。VectorModel・図形データ・選択状態に関与せず、受け取るのは注入された値とコールバックのみ。オプションバーのまとまりごとに1ファイル。自己完結するUI部品はここに追加する
 │   ├── wiring/    # DOMの取得・購読の登録・同期の配線。判定・計算の規則は持たず、core/ の規則と部品・palette/ のUI部品・edit/ の照会・asset/sprite/ のスプライトの描画・注入された関数・core/ の状態を持つクラスのメソッドへ渡すだけ
-│   ├── edit/      # io/・core/ の機能を組み合わせて図形一式を扱う手順。DOM・図形種別の分岐・図形固有のプロパティ名（例外は StylePanelRules・ShapeStyleEditor。共通プロパティのスタイル4つ（線の色・太さ・線の位置・塗りの色）を読む）・図形のid形式・操作モードを知らず、InputTracker に依存しない。状態を持つ依存（VectorModel・HistoryManager・CanvasStorage など）と操作モードに依存する判定・処理は注入で受け取る（実体は main.js が与える）。core/ から使うのは規則のファイルだけ
+│   ├── edit/      # io/・core/ の機能を組み合わせて図形一式を扱う手順。DOM・図形種別の分岐・図形固有のプロパティ名（例外は StylePanelRules・ShapeStyleEditor。共通プロパティのスタイル6つ（線の色・太さ・線の位置・線の端・線の角・塗りの色）を読む）・図形のid形式・操作モードを知らず、InputTracker に依存しない。状態を持つ依存（VectorModel・HistoryManager・CanvasStorage など）と操作モードに依存する判定・処理は注入で受け取る（実体は main.js が与える）。core/ から使うのは規則のファイルだけ
 │   ├── io/        # 作業データ形式の変換・スプライト（書き出し形式）の組み立て・書き出したスプライトJSのPNG用の<canvas>への描き出し・開く／インポートで選ばれたファイルの中身の判別・保存先（IndexedDB・localStorage）とファイルの読み書き（読み取り・ダウンロード）のみ
 │   └── check/     # スプライト確認用ページの起動・ファイルの判定・描画
 ├── asset/
@@ -107,6 +107,8 @@ tools/         -> node:
 *   色の文字列の読み書きと受理（16進の形）・色相/彩度/明度との変換・アルファと不透明度の%の換算 → `js/edit/ColorRules.js` だけ（`StylePanelRules` の `toColorInputValue` はこれを呼ぶ入口）
 *   再描画・UI同期のきっかけ → `js/main.js` の `renderCurrentState` と各 `sync*` 関数・`applyMode`・`applyShapeType` だけ（例外：`js/wiring/` の配線のうち表示を同期するものは、担当の表示を同期する購読を持つ）
 *   線の位置を選べるか（閉じた図形か）を図形の線の位置の値（選べない形は `null`）に表すこと → `js/shapes/StrokePosition.js` の `resolveStrokePosition` だけ（`shapes/` の外は図形の `strokePosition` の値を読むだけ）
+*   線の端・角が効くか（開いた線か・角のある図形か）の判定 → `js/shapes/StrokeCapJoin.js` の `resolveStrokeCapJoinUse` だけ（`shapes/` の外は図形の共通メソッド `getStrokeCapJoinUse()` の結果を読むだけ）
+*   線を含む外枠の求め方 → `js/io/SpriteSerializer.js` の `#computeBounds` だけ（とがった角の先・四角の端の点を求める `js/io/StrokeTipGeometry.js` を使うのも `#computeBounds` だけ）
 *   オプションバーのまとまりの出す・隠す（今のツール → 出すまとまり） → `js/core/OptionBarGroupRules.js` の `resolveOptionBarGroupVisibility` だけ（`main.js`・`palette/`・`index.html` は照会の結果を当てるだけ）
 *   キャンバス要素の大きさ（`clientWidth`・`clientHeight`）を使う計算 → `js/main.js` の `resetViewToCenter`・`zoomAtCanvasCenter` と `js/wiring/DisplayWiring.js` の `#fitViewToShapes` だけ（例外：`js/core/CanvasManager.js` の `resize`、`js/core/RulerRenderer.js` の `resize`、`js/core/InputTracker.js` の `getScreenCoordinate`）
 
