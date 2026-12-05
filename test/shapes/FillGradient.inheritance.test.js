@@ -7,6 +7,7 @@ import { Path } from '../../js/shapes/Path.js';
 import { Line } from '../../js/shapes/Line.js';
 import { Curve } from '../../js/shapes/Curve.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
+import { Rect } from '../../js/shapes/Rect.js';
 import {
     buildClosedPath,
     buildJoinedPath,
@@ -18,6 +19,7 @@ import {
     removeLastDrawnPoint,
     buildFinishedDrawnLine
 } from '../../js/shapes/PathJoinRules.js';
+import { planVertexInsertion, planVertexRemoval, outlineSourceOf } from '../../js/shapes/PathVertexRules.js';
 
 /**
  * グラデーションの値を作る。
@@ -115,5 +117,49 @@ describe('PathJoinRules のグラデーションの受け継ぎ', () => {
         assert.deepEqual(addDrawnPoint(twoLine).fillGradient, g);
         assert.deepEqual(buildFinishedDrawnLine(three).fillGradient, g);
         assert.deepEqual(buildFinishedDrawnLine(makePath([[0, 0], [10, 0], [10, 10], [5, 5]], g), true).fillGradient, g);
+    });
+});
+
+describe('PathVertexRules のグラデーションの受け継ぎ', () => {
+    it('outlineSourceOf：直線・四角・今の曲線・パスの値を写す。値が無ければキーを持たない', () => {
+        const g = makeGradient();
+        const line = new Line(0, 0, 10, 0, '#000000', 2, '#ffffff', undefined, g);
+        const rect = new Rect(0, 0, 100, 50, '#000000', 2, '#ffffff', undefined, undefined, g);
+        const curve = new Curve(0, 0, 10, 0, '#000000', 2, '#ffffff', undefined, g);
+        for (const shape of [line, rect, curve, makePath([[0, 0], [10, 0], [20, 5]], g)]) {
+            assert.deepEqual(outlineSourceOf(shape.toJSON()).fillGradient, g);
+        }
+        assert.equal(Object.hasOwn(outlineSourceOf(new Line(0, 0, 10, 0).toJSON()), 'fillGradient'), false);
+    });
+
+    it('planVertexInsertion：四角（パスへの作り直し）・直線・今の曲線・開いたパス・閉じたパスへの追加で値を受け継ぐ', () => {
+        const g = makeGradient();
+        const closed = new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }], true, '#000000', 2, '#ffffff', undefined, undefined, undefined, undefined, g);
+        const cases = [
+            [new Rect(0, 0, 100, 50, '#000000', 2, '#ffffff', undefined, undefined, g), { x: 50, y: 0 }],
+            [new Line(0, 0, 100, 0, '#000000', 2, '#ffffff', undefined, g), { x: 50, y: 0 }],
+            [new Curve(0, 0, 100, 0, '#000000', 2, '#ffffff', undefined, g), { x: 50, y: 0 }],
+            [makePath([[0, 0], [100, 0], [100, 100]], g), { x: 50, y: 0 }],
+            [closed, { x: 50, y: 50 }],
+        ];
+        for (const [shape, point] of cases) {
+            const plan = planVertexInsertion(shape, point, 1);
+            assert.notEqual(plan, null, shape.type);
+            assert.deepEqual(plan.shape.fillGradient, g, shape.type);
+        }
+    });
+
+    it('planVertexRemoval：パスのまま・直線になる・今の曲線の点の削除で値を受け継ぐ', () => {
+        const g = makeGradient();
+        const path = makePath([[0, 0], [10, 0], [20, 5], [30, 5]], g);
+        assert.deepEqual(planVertexRemoval([{ shape: path, vertexIndex: 1 }])[0].shape.fillGradient, g);
+        const closed = new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }], true, '#000000', 2, '#ffffff', undefined, undefined, undefined, undefined, g);
+        assert.deepEqual(planVertexRemoval([{ shape: closed, vertexIndex: 0 }])[0].shape.fillGradient, g);
+        const rect = new Rect(0, 0, 100, 50, '#000000', 2, '#ffffff', undefined, undefined, g);
+        assert.deepEqual(planVertexRemoval([{ shape: rect, vertexIndex: 0 }])[0].shape.fillGradient, g);
+        const curve = new Curve(0, 0, 100, 0, '#000000', 2, '#ffffff', undefined, g);
+        const item = planVertexRemoval([{ shape: curve, vertexIndex: 1 }])[0];
+        assert.equal(item.shape.type, 'line');
+        assert.deepEqual(item.shape.fillGradient, g);
     });
 });

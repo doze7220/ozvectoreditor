@@ -332,7 +332,7 @@
         *   4章のとおり。各関数のJSDocに受け継ぎ方を1行書く。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク7: 頂点の追加と削除の規則（`PathVertexRules`）でグラデーションを受け継ぐ
+*   [x] タスク7: 頂点の追加と削除の規則（`PathVertexRules`）でグラデーションを受け継ぐ
     *   **監査** : あり（作り直しの規則の変更）
     *   **対象ファイル** :
         *   `./js/shapes/PathVertexRules.js` :（更新）
@@ -629,6 +629,10 @@
 *   **指示** :
     *   呼び出しの一覧のタスク7の行のとおり（`outlineSourceOf`の`'line'`・`'rect'`、`planVertexInsertion`、`buildRemovedPath`、`buildRemovedCurve`）。各関数のJSDocに1行。
     *   テスト（`PathVertexRules`の`describe`）：グラデーションを持つ四角（パスへの作り直し）・直線・今の曲線・開いたパス・閉じたパスへの頂点の追加、頂点の削除（パスのまま・直線になる・今の曲線の点の削除で直線になる）で、結果が元と同じ`fillGradient`を持つこと。
+
+*   **作業内容（実行時記入）** :
+    *   `js/shapes/PathVertexRules.js`：`fillGradientEntry`をimport。`outlineSourceOf`の`'line'`・`'rect'`に`...fillGradientEntry(data)`（`curve`は`chainSourceOf`、`path`は`...data`で写る）、`planVertexInsertion`・`buildRemovedPath`の`build`の`new Path`に第10引数`source.fillGradient`、`buildRemovedCurve`の`new Line`に第9引数`data.fillGradient`。typedef`OutlineSource`に`fillGradient`を足し、各関数のJSDocに受け継ぎの1行。
+    *   `test/shapes/FillGradient.inheritance.test.js`に`PathVertexRules`の`describe`（3件）を追加。`node --test`全件合格（4963件）・`node tools/check-rules.js`合格。
 
 ### タスク8: 分割・区間の削除の規則（`PathSplitRules`）でグラデーションを受け継ぐ
 *   **指示** :

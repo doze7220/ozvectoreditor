@@ -15,6 +15,7 @@ import {
 import { Line } from './Line.js';
 import { segmentSpecsOf, chainSourceOf } from './PathJoinRules.js';
 import { strokeCapJoinEntry } from './StrokeCapJoin.js';
+import { fillGradientEntry } from './FillGradient.js';
 import { cubicBezierPoint } from './ShapeGeometry.js';
 
 /**
@@ -37,6 +38,7 @@ const NEAREST_REFINE_ITERATIONS = 40;
  * @property {string} [strokePosition] 閉じた輪郭の線の位置（`'inside'`・`'outside'`。`toJSON()`が書いたときだけ。無ければ中央）
  * @property {string} [strokeCap] 線の端（`'round'`・`'square'`。初期値でないときだけ。無ければ切り落とし）
  * @property {string} [strokeJoin] 線の角（`'round'`・`'bevel'`。初期値でないときだけ。無ければとがった角）
+ * @property {Object} [fillGradient] 塗りのグラデーション（`FillGradient`。値があるときだけ。無ければ単色）
  */
 
 /**
@@ -87,6 +89,7 @@ function copySegmentValue(spec) {
  * 直線＝点2つ・開いた・直線の区間1つ（`segmentSpecsOf`の結果）、矩形＝点4つ・閉じた・直線の区間4つ（「矩形は閉じた4つの直線の区間」の唯一の定義箇所）、
  * 今の曲線＝`chainSourceOf`の結果（2次→3次の式はそこの1か所）、パス＝`toJSON()`の値の写し。円・弧など上記以外は`null`。
  * 線の端・角は元の図形の値を写す（`strokeCapJoinEntry`。曲線は`chainSourceOf`、パスは`...data`で写る）。
+ * グラデーションは元の値を写す（`fillGradientEntry`。曲線は`chainSourceOf`、パスは`...data`で写る。動かさない）。
  * 引数を書き換えず、結果は引数と配列・点を共有しない。
  * 点を足せる・消せる図形の種類を足すときは、本関数の`switch`と、`planVertexInsertion`・`planVertexRemoval`の`type`の判定を直す。
  * @param {Object} data - 図形の`toJSON()`の値
@@ -105,6 +108,7 @@ export function outlineSourceOf(data) {
                 strokeWidth: data.strokeWidth,
                 fillColor: data.fillColor,
                 ...strokeCapJoinEntry(data),
+                ...fillGradientEntry(data),
             };
         case 'rect':
             return {
@@ -117,6 +121,7 @@ export function outlineSourceOf(data) {
                 fillColor: data.fillColor,
                 ...(data.strokePosition !== undefined ? { strokePosition: data.strokePosition } : {}),
                 ...strokeCapJoinEntry(data),
+                ...fillGradientEntry(data),
             };
         case 'curve': {
             const source = chainSourceOf(data);
@@ -326,6 +331,7 @@ export function splitCubicBezier(p0, p1, p2, p3, t) {
  * 打った点の曲線の区間（`smooth`）は`smooth`×2（足した点は元の曲線の上に乗る。足した区間と隣の曲線の区間の曲がり方は少し変わる）。
  * 直線・矩形・今の曲線はパス（点が1つ増えた開いたパス・閉じたパス）になる。`shape`の`type`・`toJSON()`だけを読み、引数を書き換えない。
  * 線の端・角は元の図形の値を受け継ぐ（`strokeCapJoinEntry`）。
+ * グラデーションは元の値を受け継ぐ（絵の上の位置のまま動かさない）。
  * 線の位置は元の図形のものを受け継ぐ（矩形・閉じたパスは`source.strokePosition`を渡す。開いた線はコンストラクタが`null`にする）。
  * 点の追加は本関数が新しい`Path`を組み立てて行い（`Path`に追加・削除のメソッドは無い）、`points`・`segments`・`corners`を同じ並び・同じ要素数にそろえる（`planVertexRemoval`も同じ並びで組み立てる）。
  * @param {Object} shape - 図形（`type`・`toJSON()`を持つ。`type`が対象外なら`toJSON()`を呼ばない）
@@ -373,7 +379,7 @@ export function planVertexInsertion(shape, point, tolerance) {
     segments.splice(index, 1, ...replacement);
     const corners = readCornerFlags(source);
     corners.splice(insertedIndex, 0, false);
-    const built = new Path(points, source.closed, source.strokeColor, source.strokeWidth, source.fillColor, segments, corners, source.strokePosition, strokeCapJoinEntry(source));
+    const built = new Path(points, source.closed, source.strokeColor, source.strokeWidth, source.fillColor, segments, corners, source.strokePosition, strokeCapJoinEntry(source), source.fillGradient);
     return { shape: built, insertedIndex };
 }
 
@@ -421,6 +427,7 @@ function connectRun(run) {
  * 残りが2点なら開いた線（`a`→`b`が1区間ならそれ、折り返しが1区間なら`[b, a]`でそれ、どちらでもなければ`a`→`b`の`run`をつなぐ）。
  * 線の位置は`source.strokePosition`を渡す（閉じたまま残れば受け継ぎ、開いた線になればコンストラクタが`null`＝中央にする）。
  * 線の端・角は元の図形の値を受け継ぐ（`strokeCapJoinEntry`）。
+ * グラデーションは元の値を受け継ぐ（動かさない）。
  * 点が2つの開いた線は`line`にせず`path`のまま表す（残す区間が`bezier`・`smooth`でも形を保つため。閉じるには点が3つ以上要る）。
  * @param {OutlineSource} source - 輪郭の元
  * @param {Set<number>} removed - 消す点の番号の集合
@@ -455,6 +462,7 @@ function buildRemovedPath(source, removed) {
         indices.map((i) => flags[i]),
         source.strokePosition,
         strokeCapJoinEntry(source),
+        source.fillGradient,
     );
     if (!source.closed) {
         const segments = [];
@@ -480,6 +488,7 @@ function buildRemovedPath(source, removed) {
 /**
  * 今の曲線（始点・制御点・終点）から1点を消した結果を作る。残った2点を結ぶ直線（残った順）。残りが1点以下なら`null`。直線は線の位置を選べない（中央）ので渡さない。
  * 線の端・角は元の図形の値を受け継ぐ（`strokeCapJoinEntry`）。
+ * グラデーションは元の値を受け継ぐ（直線になっても値を保つ。動かさない）。
  * @param {Object} data - 曲線の`toJSON()`の値（`points`は3点）
  * @param {Set<number>} removed - 消す点の番号の集合
  * @returns {Line|null} 残った2点を結ぶ直線。図形ごと消えるときは`null`
@@ -489,7 +498,7 @@ function buildRemovedCurve(data, removed) {
     if (kept.length !== 2) {
         return null;
     }
-    return new Line(kept[0].x, kept[0].y, kept[1].x, kept[1].y, data.strokeColor, data.strokeWidth, data.fillColor, strokeCapJoinEntry(data));
+    return new Line(kept[0].x, kept[0].y, kept[1].x, kept[1].y, data.strokeColor, data.strokeWidth, data.fillColor, strokeCapJoinEntry(data), data.fillGradient);
 }
 
 /**
