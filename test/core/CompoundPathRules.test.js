@@ -95,8 +95,23 @@ describe('listCompoundPaths', () => {
         assert.equal(list.length, 1);
         assert.equal(list[0].groupId, 'g');
         assert.deepEqual(list[0].shapes, [a, b]);
-        assert.deepEqual(list[0].style, { strokeColor: '#000000', strokeWidth: 2, strokePosition: 'center', strokeCap: 'butt', strokeJoin: 'miter', fillColor: '#111111' });
+        assert.deepEqual(list[0].style, { strokeColor: '#000000', strokeWidth: 2, strokePosition: 'center', strokeCap: 'butt', strokeJoin: 'miter', fillColor: '#111111', fillGradient: null });
         assert.equal(list[0].baseEditable, true);
+    });
+
+    it('複合パス: styleのfillGradientは一番下の図形の値（同じオブジェクト。中の別の図形の値ではない）', () => {
+        const gradient = {
+            type: 'linear',
+            stops: [{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#0000ff' }],
+            origin: { x: 0, y: 0 }, unitX: { x: 10, y: 0 }, unitY: { x: 0, y: 10 }
+        };
+        const a = new Rect(0, 0, 10, 10, '#000000', 2, '#111111', 'center', undefined, gradient);
+        const b = rect(2, 8, '#222222');
+        const list = listCompoundPaths([g('g', [s(a), s(b)], { compound: true })]);
+        assert.equal(list[0].style.fillGradient, a.fillGradient);
+        assert.deepEqual(list[0].style.fillGradient, gradient);
+        const reversed = listCompoundPaths([g('g', [s(b), s(a)], { compound: true })]);
+        assert.equal(reversed[0].style.fillGradient, null);
     });
 
     it('複合パス: styleの線の位置は一番下の図形の値（内側はそのまま）', () => {

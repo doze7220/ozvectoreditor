@@ -369,7 +369,7 @@
         *   4章のとおり。`MIGRATIONS`・版の値は変えない。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク11: 複合パスのスタイルにグラデーションを足す（`CompoundPathRules`）
+*   [x] タスク11: 複合パスのスタイルにグラデーションを足す（`CompoundPathRules`）
     *   **監査** : あり（複合パスのスタイルの形の変更・ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/core/CompoundPathRules.js` :（更新）
@@ -666,6 +666,10 @@
 *   **指示** :
     *   typedef`CompoundStyle`に`fillGradient`（一番下の図形の値をそのまま。`fillColor`が文字列なら塗るときに使う）、`listCompoundPaths`の`style`に`fillGradient: base.fillGradient`を足す（`fillColor`の後）。先頭の責務定義の「共通プロパティのスタイル（…）」に塗りのグラデーションを加える。`isInsideCompoundFill`・`hitTestCompoundFill`は変えない（塗りの有無は`fillColor`）。
     *   テスト：`test/core/CompoundPathRules.test.js`の`style`の期待値（98行目）に`fillGradient: null`を足し、一番下の図形がグラデーションを持つ複合パスの`style.fillGradient`がその値（同じオブジェクト）になるケースを足す。
+
+*   **作業内容（実行時記入）** :
+    *   `js/core/CompoundPathRules.js`：typedef`CompoundStyle`に`fillGradient`、`listCompoundPaths`の`style`に`fillGradient: base.fillGradient`（`fillColor`の後）、先頭の責務定義にグラデーションを追加。`isInsideCompoundFill`・`hitTestCompoundFill`は変更なし。
+    *   `test/core/CompoundPathRules.test.js`：`style`の期待値に`fillGradient: null`、一番下の図形の値（同じオブジェクト）になるケースを追加。`node --test`全件合格（4984件）・`node tools/check-rules.js`合格。
 
 ### タスク12: 書き出しの描画要素のグラデーション（`SpriteSerializer`。版6のまま）
 *   **指示** :
