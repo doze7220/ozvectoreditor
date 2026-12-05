@@ -678,13 +678,16 @@
             z-index: 1000000;
         }
         /* 線の設定の小パネル（オプションバーのスタイルのまとまりの「線の設定」のボタンの下に開く。palette/StrokeSettingsPanelが開閉する。選択の欄の足し方はHTMLの小パネルの欄の直前のコメント）。
+           塗りの設定の小パネル（palette/FillSettingsPanelが開閉する）も同じ規則を使う（下の.fill-settings…のセレクタを並べてある。見出し・欄の並びは.stroke-settings-section・-heading・-buttonsを使い回す）。
            重なり：覆い（3）はメニューバー（2）より手前（開いている間にメニューの名前を押しても覆いで閉じるだけにする）、小パネル（4）は覆いより手前。
            上端の2行は.toolbar-rowのoverflow: hiddenで切れるので小パネルはfixed（leftは書かない＝ボタンの左端に静的に出る）。
            開いている間は.toolbar.is-stroke-settings-openで上端の2行の重なりを上げ、小パネル・覆いを定規・左のツールバー・右のパネルの列・ステータスバー（8）・?devの確認用ウィンドウ（10以上）より手前に出す（.is-menu-openと同じ理由） */
-        .stroke-settings {
+        .stroke-settings,
+        .fill-settings {
             flex: none;
         }
-        .stroke-settings-panel {
+        .stroke-settings-panel,
+        .fill-settings-panel {
             position: fixed;
             top: var(--toolbar-height);
             z-index: 4;
@@ -698,25 +701,30 @@
             box-shadow: 0 2px 8px var(--color-shadow);
             font-size: 12px;
         }
-        .stroke-settings-panel[hidden] {
+        .stroke-settings-panel[hidden],
+        .fill-settings-panel[hidden] {
             display: none;
         }
         .stroke-settings-buttons {
             display: flex;
             gap: 4px;
         }
-        .stroke-settings-backdrop {
+        .stroke-settings-backdrop,
+        .fill-settings-backdrop {
             position: fixed;
             inset: 0;
             z-index: 3;
         }
-        .stroke-settings-backdrop[hidden] {
+        .stroke-settings-backdrop[hidden],
+        .fill-settings-backdrop[hidden] {
             display: none;
         }
-        .toolbar.is-stroke-settings-open {
+        .toolbar.is-stroke-settings-open,
+        .toolbar.is-fill-settings-open {
             z-index: 1000000;
         }
-        #option-stroke-settings[aria-expanded="true"] {
+        #option-stroke-settings[aria-expanded="true"],
+        #option-fill-settings[aria-expanded="true"] {
             background-color: var(--color-hover-background);
         }
         /* ステータスバー（下端。高さは--statusbar-heightで固定）。左詰めで並べ、右側（.status-bar-right）だけmargin-left: autoで右端へ寄せる */
@@ -1347,6 +1355,7 @@
     <header id="toolbar" class="toolbar">
         <div id="menu-backdrop" class="menu-backdrop" hidden></div>
         <div id="stroke-settings-backdrop" class="stroke-settings-backdrop" hidden></div>
+        <div id="fill-settings-backdrop" class="fill-settings-backdrop" hidden></div>
         <div class="toolbar-row">
             <nav id="menu-bar" class="toolbar-group menu-bar"></nav>
         </div>
@@ -1355,12 +1364,37 @@
         <div class="toolbar-row">
             <!-- オプションバー（スタイルから分割までのまとまり）。value・checked などの初期値は書かない（起動時に main.js が1回描画する。既定値を二重に書かないため）。
                  例外は、ON/OFFのボタン・線の設定の小パネルの選択肢のボタンの aria-pressed="false"（FocusKeyYieldRules の isToggleButtonElement が属性の有無で判定するため、起動時から持たせる）と、
-                 押せない状態で始まるボタンの disabled と、閉じた状態で始まる「線の設定」のボタンの aria-expanded="false"・小パネルと覆いの hidden（開閉は palette/StrokeSettingsPanel が持つ） -->
+                 押せない状態で始まるボタンの disabled と、閉じた状態で始まる「線の設定」のボタンの aria-expanded="false"・小パネルと覆いの hidden（開閉は palette/StrokeSettingsPanel が持つ）。
+                 「塗りの設定」のボタンの aria-expanded="false"・小パネルと覆いの hidden・種類のボタンの aria-pressed="false" も同じ（開閉は palette/FillSettingsPanel が持つ） -->
             <div id="option-style-group" class="toolbar-group">
                 <button type="button" id="option-stroke-toggle" class="tool-btn icon-btn" title="線のあり／なしを切り替え" aria-pressed="false">🖊</button>
                 <span id="option-stroke-color-frame" class="option-color-frame"><button type="button" id="option-stroke-color" class="option-color-button" title="線の色"><span class="option-color-checker color-checker"><span id="option-stroke-color-swatch" class="option-color-swatch"></span></span></button></span>
                 <button type="button" id="option-fill-toggle" class="tool-btn icon-btn" title="塗りのあり／なしを切り替え" aria-pressed="false">🪣</button>
                 <span id="option-fill-color-frame" class="option-color-frame"><button type="button" id="option-fill-color" class="option-color-button" title="塗りの色"><span class="option-color-checker color-checker"><span id="option-fill-color-swatch" class="option-color-swatch"></span></span></button></span>
+                <span class="fill-settings">
+                    <button type="button" id="option-fill-settings" class="tool-btn icon-btn" title="塗りの設定" aria-expanded="false" aria-haspopup="true">▦</button>
+                    <div id="fill-settings-panel" class="fill-settings-panel" hidden>
+                        <!-- 塗りの設定の小パネル。開閉・種類のボタンの押し込み・色の欄の表示は palette/FillSettingsPanel（importなし）が持つ。
+                             構成：塗りの種類の3つのボタン（button[data-fill-type]。押下は main.js の onTypeSelect → shapeStyleEditor.setFillType）と、
+                             グラデーションの色の2つの欄（#fill-gradient-start／#fill-gradient-end。押下は main.js の onColorOpen → openStyleColorPicker('gradientStart'|'gradientEnd')）。
+                             色の欄の構造は、オプションバーの塗りの色の欄（option-color-frame）と同じ -->
+                        <div class="stroke-settings-section">
+                            <div class="stroke-settings-heading">塗りの種類</div>
+                            <div class="stroke-settings-buttons">
+                                <button type="button" class="tool-btn icon-btn" data-fill-type="solid" title="単色" aria-pressed="false">■</button>
+                                <button type="button" class="tool-btn icon-btn" data-fill-type="linear" title="線形のグラデーション" aria-pressed="false">線</button>
+                                <button type="button" class="tool-btn icon-btn" data-fill-type="radial" title="円形のグラデーション" aria-pressed="false">円</button>
+                            </div>
+                        </div>
+                        <div class="stroke-settings-section">
+                            <div class="stroke-settings-heading">グラデーションの色</div>
+                            <div class="stroke-settings-buttons">
+                                <span id="fill-gradient-start-frame" class="option-color-frame"><button type="button" id="fill-gradient-start" class="option-color-button" title="始まりの色"><span class="option-color-checker color-checker"><span id="fill-gradient-start-swatch" class="option-color-swatch"></span></span></button></span>
+                                <span id="fill-gradient-end-frame" class="option-color-frame"><button type="button" id="fill-gradient-end" class="option-color-button" title="終わりの色"><span class="option-color-checker color-checker"><span id="fill-gradient-end-swatch" class="option-color-swatch"></span></span></button></span>
+                            </div>
+                        </div>
+                    </div>
+                </span>
                 <input type="number" id="option-stroke-width" min="1" max="100" step="1" title="線の太さ（1〜100の整数）">
                 <span class="option-unit">px</span>
                 <span class="stroke-settings">

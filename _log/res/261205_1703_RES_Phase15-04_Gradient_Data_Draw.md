@@ -510,7 +510,7 @@
         *   4章のとおり。まだどこからも使わない（テストは置かない）。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク26: 画面に塗りの設定の小パネルを出し、塗りの色の欄の見本と押下をグラデーションに合わせる（`index.html`・`OptionBarStyleGroup`・`main.js`）
+*   [x] タスク26: 画面に塗りの設定の小パネルを出し、塗りの色の欄の見本と押下をグラデーションに合わせる（`index.html`・`OptionBarStyleGroup`・`main.js`）
     *   **監査** : あり（画面・配線・ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./index.html` :（更新）
@@ -863,6 +863,13 @@
         *   7.7.：`fillSettingsPanel = new FillSettingsPanel(document.getElementById('toolbar'), { onTypeSelect: (type) => shapeStyleEditor.setFillType(type), onColorOpen: (target, anchorElement) => openStyleColorPicker(target, anchorElement) })`。`OptionBarStyleGroup`のコールバックに`onFillSettingsOpen: () => { strokeSettingsPanel.close(); fillSettingsPanel.open(); }`（生成の順に合わせて関数の中で参照する）。`openStyleColorPicker`のJSDocの`target`に`'gradientStart'`・`'gradientEnd'`を加える。`syncOptionBarStyleGroup`に`fillSettingsPanel.render(view.fillSettings)`、`syncOptionBarGroupVisibility`に`fillSettingsPanel.setVisible(visibility.style)`を足し、それぞれのJSDoc・ブロックのコメントを直す。
     *   テストは置かない。`node --test`の全件合格と`node tools/check-rules.js`を確かめる。
 
+*   **実施結果（タスク26）** :
+    *   `index.html`：`#fill-settings-backdrop`、`#option-fill-color-frame`直後の`<span class="fill-settings">`（`#option-fill-settings`・`#fill-settings-panel`・種類の3ボタン・グラデーションの色の2欄）を追加。CSSは線の設定の小パネルの各規則のセレクタに`.fill-settings…`・`.toolbar.is-fill-settings-open`・`#option-fill-settings[aria-expanded="true"]`を並べ、CSSコメント・HTMLコメントに塗りの設定の小パネルも同じ規則であることを追記（色・寸法の値は足していない）。
+    *   `js/palette/OptionBarStyleGroup.js`：必須コールバックに`onFillSettingsOpen`、塗りの色の欄の`click`を`#lastView.fillSettings?.opensPanel === true`で振り分け、`render`で`swatchGradient`を見本へ（`#renderFillSwatchGradient`）。typedef・クラスのJSDocを更新。
+    *   `js/main.js`：import`FillSettingsPanel`、7.7.に生成（`onTypeSelect`→`setFillType`、`onColorOpen`→`openStyleColorPicker`）、`onFillSettingsOpen`（線の小パネルを閉じて開く）、`syncOptionBarStyleGroup`に`render`、`syncOptionBarGroupVisibility`に`setVisible`、`openStyleColorPicker`のJSDocの`target`を更新。
+    *   読み合わせ：`FillSettingsPanel`が探すid（`#option-fill-settings`・`#fill-settings-panel`・`#fill-settings-backdrop`・`#fill-gradient-start|end`・`-swatch`・`-frame`・`button[data-fill-type]`）はHTMLに実在。`node --test`全件合格（5095件）、`node tools/check-rules.js`合格。
+    *   補足：`fillSettings`が無い`view`でも例外にならないよう`?.`で読む。押下の振り分けは`target === 'fill'`のときだけ。
+
 ### タスク27: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
 *   **指示** :
     *   2章「開発資料の更新予定」の各項目（と各タスクで追記された項目）を、資料冒頭の記載基準に従って反映する。`import-rules`の表は変えない。
@@ -881,4 +888,5 @@
 *   **1280px幅**：オプションバーのスタイルのまとまりにボタンが1つ（32px）増える。1280px幅でオプションバーが1行に収まること、小パネルが画面の中に収まることは自動テストで確かめられず、テストプレイで見る（収まらないときは別のInterruptで寸法を相談する）。
 *   **描画の目視の確認**：線形・円形の見た目（左が始まりの色、円形は外枠の角で終わりの色）、アルファ付きの色で後ろが透けること、縦横の比を変えた拡大縮小・回転・反転の後に円形が傾いた楕円になり線形の色の等しい線が形と一緒に傾くこと、頂点を動かしてもグラデーションが動かないこと、サムネイル・書き出したJSの`draw`・PNG出力・保存して開き直し・書き出したJSを開き直したときに同じに見えること、線の見た目が変わらないこと、ハンドル・ホバーの強調・選択の枠の見た目が変わらないこと（グラデーションの塗りの後に変換・`fillStyle`が残らないこと）、仮のアイコン（`▦`・`■`・`線`・`円`）と押せない見た目は、テストプレイで見る。
 *   **計画時に【関係する範囲】の外で読んだもの**：`_log/res/261205_1338_RES_Phase15-03_Stroke_Cap_Join.md`の1〜3章と4章のタスク1・21と5章（REQの指示「線の端と角の表と比べる」ため・4章の書き方をそろえるため）、`js/palette/ColorPickerDialog.js`のクラスのJSDocの「キーの扱い」と`#handleKeyDown`（関係しないとされた部品だが、小パネルの`Esc`とカラーピッカーの`Esc`がぶつかるかの確認のため。変えない）、`js/edit/SnapshotAdapter.js`・`js/core/HistoryManager.js`の`serialize`・`JSON.stringify`の使い方（grep。取り消しのスナップショットにグラデーションが入るかの確認）、`js/core/VectorModel.js`の`moveShapes`・`moveShapesBy`と`js/edit/ShapeInserter.js`の`translate`（grep。平行移動の経路の確認）、`tools/check-rules.js`の先頭（新しいファイル・importが検査を通るかの確認）、`index.html`の`.icon-btn`・`.option-color-swatch`のCSS（ボタンの幅・見本の作りの確認）、`test/`の該当ファイルの期待値の書き方（grep。加えるキーで直す必要のある期待値の確認）。
+*   **（タスク26）画面の目視確認**：塗りの設定の小パネルの位置・重なり（線の設定の小パネルと同じ規則）、塗りの色の欄の見本（グラデーションの図形で2色の見本、混在で覆いと斜線）、グラデーションの図形を選んだときに塗りの色の欄を押すと線の設定の小パネルが閉じて塗りの設定の小パネルが開くこと、仮のアイコン`▦`・`■`・`線`・`円`を、テストプレイで見る。開発資料への追加の更新予定は無し（`index.html`・`main.js`の配線は2章の更新予定のとおり）。
 *   **`CompoundPathRenderer`は値を検証しない**：`style.fillGradient`（一番下の図形が受理した値）をそのまま描く。`style`を手で組み立てた場合に形の崩れた値があると例外になり得る（今の`strokeCap`の扱いと同じく、受理は図形のコンストラクタが受け持つ）。

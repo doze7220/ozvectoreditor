@@ -41,6 +41,7 @@ import { ShapeStyleEditor } from './edit/ShapeStyleEditor.js';
 import { StyleEyedropper } from './edit/StyleEyedropper.js';
 import { OptionBarStyleGroup } from './palette/OptionBarStyleGroup.js';
 import { StrokeSettingsPanel } from './palette/StrokeSettingsPanel.js';
+import { FillSettingsPanel } from './palette/FillSettingsPanel.js';
 import { ColorPickerWiring } from './wiring/ColorPickerWiring.js';
 import { ShapeOrderEditor } from './edit/ShapeOrderEditor.js';
 import { GroupEditor } from './edit/GroupEditor.js';
@@ -678,7 +679,7 @@ document.addEventListener('DOMContentLoaded', () => {
     /**
      * 線・塗りの色の欄が押されたとき、カラーピッカーの小窓を開く。開いた記録は`shapeStyleEditor`が持ち、
      * 小窓へは初めの色・押した欄の要素・反映／確定／取り消しの3つの知らせ先を渡すだけ。開けなかったとき（`false`）は開いた記録を閉じる。
-     * @param {'stroke'|'fill'} target 色の項目
+     * @param {'stroke'|'fill'|'gradientStart'|'gradientEnd'} target 色の項目（`'gradientStart'`・`'gradientEnd'`は塗りの設定の小パネルのグラデーションの色の欄）
      * @param {HTMLElement} anchorElement 押した色の欄（小窓を出す位置の手がかり）
      * @returns {void}
      */
@@ -699,7 +700,12 @@ document.addEventListener('DOMContentLoaded', () => {
         onStrokeToggle: () => shapeStyleEditor.toggleStrokeEnabled(),
         onFillToggle: () => shapeStyleEditor.toggleFillEnabled(),
         onStrokeWidthChange: (text) => shapeStyleEditor.setStrokeWidth(text),
-        onColorOpen: (target, anchorElement) => openStyleColorPicker(target, anchorElement)
+        onColorOpen: (target, anchorElement) => openStyleColorPicker(target, anchorElement),
+        // 塗りの色の欄が小パネルを開く場合（グラデーションの図形がある）。fillSettingsPanelは下で生成する（押されるのは生成後）。2つの小パネルは同時に開かないので線の設定の小パネルを先に閉じる
+        onFillSettingsOpen: () => {
+            strokeSettingsPanel.close();
+            fillSettingsPanel.open();
+        }
     });
 
     // 「線の設定」の小パネル（スタイルのまとまりの中。開閉・選択の欄の表示はStrokeSettingsPanel（palette/）が持つ）。
@@ -712,17 +718,26 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    // 「塗りの設定」の小パネル（スタイルのまとまりの中。開閉・種類のボタン・グラデーションの色の欄の表示はFillSettingsPanel（palette/）が持つ）。
+    // 種類のボタンはshapeStyleEditor.setFillTypeへ、グラデーションの色の欄はカラーピッカー（openStyleColorPicker）へつなぐだけ。
+    const fillSettingsPanel = new FillSettingsPanel(document.getElementById('toolbar'), {
+        onTypeSelect: (type) => shapeStyleEditor.setFillType(type),
+        onColorOpen: (target, anchorElement) => openStyleColorPicker(target, anchorElement)
+    });
+
     /**
      * オプションバーのスタイルのまとまりの表示を、`shapeStyleEditor.getPanelView()`（選択中の図形、
      * 選択がなければ直前に使った値）に同期する（`optionBarStyleGroup.render`）。
      * 線の設定の小パネルの選択の欄も同じ`view`の`strokeOptions`で描く（`strokeSettingsPanel.render`。`getPanelView()`は1回だけ呼ぶ）。
+     * 塗りの設定の小パネル・塗りの色の欄の見本と押下も同じ`view`の`fillSettings`で描く（`fillSettingsPanel.render`。塗りの色の欄の分は`optionBarStyleGroup.render`が`view.fillSettings`から読む）。
      * model.onChangeのコールバックとして登録し、起動時にも明示的に1回呼び出す。
-     * DOMの更新はOptionBarStyleGroup・StrokeSettingsPanelが担い、ここは橋渡しのみ。
+     * DOMの更新はOptionBarStyleGroup・StrokeSettingsPanel・FillSettingsPanelが担い、ここは橋渡しのみ。
      */
     function syncOptionBarStyleGroup() {
         const view = shapeStyleEditor.getPanelView();
         optionBarStyleGroup.render(view);
         strokeSettingsPanel.render(view.strokeOptions);
+        fillSettingsPanel.render(view.fillSettings);
     }
 
     model.onChange(syncOptionBarStyleGroup);
@@ -1039,7 +1054,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * オプションバーの各まとまりの出す・隠すを今のツールに同期する。判定はOptionBarGroupRulesの
      * resolveOptionBarGroupVisibilityだけが持ち、ここは照会の結果を各まとまりのsetVisibleへ渡すだけ。
      * 呼ぶのはsyncToolPaletteだけ（今のツールを求める所を1か所にするため）。まとまりを足すときはここへ1行足す。
-     * 線の設定の小パネル（strokeSettingsPanel）はまとまりではなく、スタイルのまとまりが隠れるときに閉じるだけ（setVisible）。
+     * 線の設定の小パネル（strokeSettingsPanel）・塗りの設定の小パネル（fillSettingsPanel）はまとまりではなく、スタイルのまとまりが隠れるときに閉じるだけ（setVisible）。
      * 起動の途中（7.17.1.より前）でsyncToolPalette（applyMode・applyShapeTypeを含む）を呼ばないこと
      * （上の7つのまとまりのconstが未生成のまま参照されてエラーになる）。
      * @param {string|null} activeTool - 今のツール（resolveActiveToolの戻り値）
@@ -1049,6 +1064,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const visibility = resolveOptionBarGroupVisibility(activeTool);
         optionBarStyleGroup.setVisible(visibility.style);
         strokeSettingsPanel.setVisible(visibility.style);
+        fillSettingsPanel.setVisible(visibility.style);
         optionBarPositionGroup.setVisible(visibility.position);
         optionBarSizeGroup.setVisible(visibility.size);
         optionBarTransformGroup.setVisible(visibility.transform);

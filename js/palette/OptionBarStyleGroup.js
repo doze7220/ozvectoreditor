@@ -24,17 +24,21 @@
  * @property {number|null} strokeWidth 線の太さ（`null`は混在）
  * @property {OptionBarColorView} fill 塗りの表示内容
  * @property {Object} strokeOptions 線の設定の小パネルの選択の欄ごとの表示（本部品は読まない。小パネルの部品`palette/StrokeSettingsPanel.js`が読む）
+ * @property {{swatchGradient: ({type: 'linear'|'radial', startColor: string, endColor: string}|null), opensPanel: boolean}} fillSettings
+ *   塗りの設定の表示（本部品が読むのは`swatchGradient`＝塗りの色の欄の見本のグラデーション（`null`は単色の見本）と、
+ *   `opensPanel`＝塗りの色の欄を押したとき塗りの設定の小パネルを開くか、だけ。残りは小パネルの部品`palette/FillSettingsPanel.js`が読む）
  */
 
 /**
- * 利用者の操作を受け取るコールバック群。4つとも関数であること。
+ * 利用者の操作を受け取るコールバック群。5つとも関数であること。
  * @typedef {Object} OptionBarStyleGroupActions
  * @property {() => void} onStrokeToggle 線のON/OFFのボタンの`click`で呼ばれる（「押された」ことだけを通知する。引数なし）
  * @property {() => void} onFillToggle 塗りのON/OFFのボタンの`click`で呼ばれる（「押された」ことだけを通知する。引数なし）
  * @property {(value: string) => boolean} onStrokeWidthChange 太さの欄の`change`（`Enter`・欄から出たとき・矢印の操作）で呼ばれる（引数：欄の文字列）。
  *   戻り値が`false`（受理されなかった）なら、最後に表示した内容で欄の値を書き戻す
  * @property {(target: 'stroke'|'fill', anchorElement: HTMLElement) => void} onColorOpen 色の欄（`<button>`）の`click`で呼ばれる
- *   （引数：色の項目、押した`<button>`。小窓を開く位置の手がかりになる）
+ *   （引数：色の項目、押した`<button>`。小窓を開く位置の手がかりになる）。塗りの色の欄は、`fillSettings.opensPanel`が真のときは呼ばれない（`onFillSettingsOpen`が呼ばれる）
+ * @property {() => void} onFillSettingsOpen 塗りの色の欄の`click`で、最後に表示した内容の`fillSettings.opensPanel`が`true`のときに呼ばれる（塗りの設定の小パネルを開くため。引数なし）
  */
 
 /** 色の欄の`title`の文言（`target`→`colorNote`→文字列。唯一の定義箇所）。 */
@@ -70,6 +74,9 @@ const STROKE_WIDTH_MIXED_PLACEHOLDER = '混在';
  *     状態の持ち方は`aria-pressed`だけで、`.active`は併用しない。
  *   - 色の欄は`<button>`で、中の色見本の`style.backgroundColor`へ`color`を入れる（市松模様の上に重なり、半透明の色は下の市松模様が透ける）。
  *     色の欄とそれを包む要素の`data-color-note`・`title`を`colorNote`から決める（覆いと斜線の見た目はCSSが`data-color-note`で決める）。
+ *   - 塗りの色の欄の見本：`fillSettings.swatchGradient`があれば`backgroundColor`を`transparent`・`backgroundImage`を線形は`linear-gradient(to right, 始まり, 終わり)`・
+ *     円形は`radial-gradient(circle, 始まり, 終わり)`にし、無ければ`backgroundImage`を空にして今のとおり`backgroundColor`だけを入れる。線の色の欄は変わらない。
+ *   - 塗りの色の欄の押下：最後に表示した内容の`fillSettings.opensPanel`が`true`なら`onFillSettingsOpen()`、それ以外は`onColorOpen('fill', 押した要素)`（規則の結果を当てるだけ）。
  *   - 色の欄のキーの扱い：色の欄は`aria-pressed`を持たない普通の`<button>`で、`core/FocusKeyYieldRules.js`の判定は変えていないので、
  *     オプションバーのほかの普通のボタン（反転・整列）と同じ扱いになる。`Enter`＝小窓を開く（ボタンの標準の押下）、
  *     `Space`＝Spaceのパン（`InputTracker`がSpaceの`keyup`を`preventDefault()`するのでボタンは押されない）、ショートカット＝働く。
@@ -120,7 +127,8 @@ export class OptionBarStyleGroup {
             'onStrokeToggle',
             'onFillToggle',
             'onStrokeWidthChange',
-            'onColorOpen'
+            'onColorOpen',
+            'onFillSettingsOpen'
         ];
         for (const name of names) {
             if (!actions || typeof actions[name] !== 'function') {
@@ -167,6 +175,7 @@ export class OptionBarStyleGroup {
         OptionBarStyleGroup.#renderToggle(this.#fillToggle, view.fill);
         OptionBarStyleGroup.#renderColor(this.#strokeColor, this.#strokeColorSwatch, this.#strokeColorFrame, 'stroke', view.stroke);
         OptionBarStyleGroup.#renderColor(this.#fillColor, this.#fillColorSwatch, this.#fillColorFrame, 'fill', view.fill);
+        OptionBarStyleGroup.#renderFillSwatchGradient(this.#fillColorSwatch, view.fillSettings?.swatchGradient ?? null);
 
         if (document.activeElement !== this.#strokeWidth) {
             this.#writeBackStrokeWidth();
@@ -216,7 +225,13 @@ export class OptionBarStyleGroup {
             { element: this.#fillColor, target: 'fill' }
         ];
         for (const { element, target } of colorButtons) {
-            element.addEventListener('click', () => actions.onColorOpen(target, element));
+            element.addEventListener('click', () => {
+                if (target === 'fill' && this.#lastView?.fillSettings?.opensPanel === true) {
+                    actions.onFillSettingsOpen();
+                    return;
+                }
+                actions.onColorOpen(target, element);
+            });
         }
     }
 
@@ -251,6 +266,22 @@ export class OptionBarStyleGroup {
         }
         button.setAttribute('aria-pressed', pressed);
         button.disabled = colorView.disabled;
+    }
+
+    /**
+     * 塗りの色の欄の見本へグラデーションを当てる（`#renderColor`の後に呼ぶ）。`null`なら`backgroundImage`を空にして単色の見本のまま（`backgroundColor`は`#renderColor`が入れた値）。
+     * @param {HTMLElement} swatchElement 塗りの色見本
+     * @param {{type: 'linear'|'radial', startColor: string, endColor: string}|null} gradient 見本のグラデーション（`null`は単色）
+     * @returns {void}
+     */
+    static #renderFillSwatchGradient(swatchElement, gradient) {
+        if (!gradient) {
+            swatchElement.style.backgroundImage = '';
+            return;
+        }
+        const shape = gradient.type === 'radial' ? 'radial-gradient(circle' : 'linear-gradient(to right';
+        swatchElement.style.backgroundColor = 'transparent';
+        swatchElement.style.backgroundImage = `${shape}, ${gradient.startColor}, ${gradient.endColor})`;
     }
 
     /**
