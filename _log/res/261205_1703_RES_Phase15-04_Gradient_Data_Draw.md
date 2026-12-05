@@ -405,7 +405,7 @@
         *   4章のとおり。描き方の決まり（グラデーションを作る位置・変換を当てる位置・`save`・`restore`との関係・潰れたとき・読めない色）は`fillCurrentPath`のJSDocを正本にする。まだどこからも使わない（タスク1と同じ形）。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク15: グラデーションで描く（図形の`draw`・複合パスの描画・書き出したJSの`draw`を同時にそろえる）
+*   [x] タスク15: グラデーションで描く（図形の`draw`・複合パスの描画・書き出したJSの`draw`を同時にそろえる）
     *   **監査** : あり（描き方の変更・3か所の一致）
     *   **対象ファイル** :
         *   `./js/shapes/Rect.js`・`./js/shapes/Ellipse.js`・`./js/shapes/Path.js`・`./js/shapes/Line.js`・`./js/shapes/Curve.js` :（更新：`draw`の塗りの1行の置き換え・importとJSDocの1行だけ）
@@ -712,6 +712,11 @@
         *   `test/io/CodeExporter.gradient.test.js`（新規）：`CodeExporter.test.js`と同じ方法（動的import・記録する偽のctx。偽のctxに`transform`・`createLinearGradient`・`createRadialGradient`を足し、グラデーションの記録は`deepStrictEqual`で比べられる値（例：`['set:fillStyle', 'gradient']`と、作成・`addColorStop`の記録）にする。補助関数はこのファイルの中に書く）で、エディタの`draw`と書き出したJSの`draw`の記録が一致すること：線形・円形の四角・円・閉じたパス・閉じた曲線のパス、アルファ付きの色、変形（縦横の比を変えた拡大縮小・回転・反転）した図形、線の位置（内側・中央・外側）との組み合わせ、複合パス（`drawCompoundPath`の記録と書き出したJSの記録）。
         *   同じファイルで、潰れたときの単色の分岐と読めない色を飛ばす分岐の一致：図形1つ（四角）と複合パスのそれぞれで、①潰れたグラデーション（2つの軸が平行・長さ0）、②偽のctxの`addColorStop`が特定の色で例外を投げる場合（始まりの色で投げる・終わりの色で投げるの2通り。偽のctxはエディタ側と書き出したJS側で同じ設定にする）について、エディタ側（図形の`draw`・`drawCompoundPath`）と書き出したJSの`draw`の記録が一致すること。
         *   手で組み立てた要素：受理しない`fillGradient`は`fillColor`の単色で描く、`fillColor`が`null`ならグラデーションがあっても塗らない。
+
+*   **実施結果** :
+    *   図形5クラスの`draw`の塗りを`fillCurrentPath(ctx, this.fillColor, this.fillGradient)`に置き換え（`Line`・`Curve`の分岐も同じ）、importとJSDoc1行を足した。`CompoundPathRenderer.js`に非公開の`fillCompoundPath`を足し`drawCompoundPath`から呼ぶ（並びは`fillCurrentPath`と同じで`fill('evenodd')`）。`DRAW_SOURCE`に`isFillGradient`・`fillOutline`を足し、`drawElement`・`drawCompoundPath`の塗りを`fillOutline`の呼び出しにした。JSDoc・`ShapeFactory.js`先頭の手順を更新。
+    *   `test/core/CompoundPathRenderer.test.js`に5件、`test/io/CodeExporter.gradient.test.js`（新規）に12件。`node --test`全件合格（5020件）・`node tools/check-rules.js`合格。
+    *   注意：`fillOutline`は`isFillGradient`が偽なら`fillColor`の単色。エディタ側の`drawCompoundPath`は値を検証しない（一番下の図形が受理済みの前提）。3か所の並びを変えるときは同時に直す。
 
 ### タスク16: 同じ色のアルファ0の色を作る関数を色の規則に足す（`ColorRules`）
 *   **指示** :

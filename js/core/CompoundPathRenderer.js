@@ -1,5 +1,5 @@
 /**
- * 責務：複合パス（中の図形の輪郭を1つのパスにまとめ、一番下の図形のスタイルで`evenodd`の塗りと線を描く）のCanvas描画のみ。
+ * 責務：複合パス（中の図形の輪郭を1つのパスにまとめ、一番下の図形のスタイルで`evenodd`の塗り（単色・グラデーション）と線を描く）のCanvas描画のみ。
  * 命令の順は書き出したJSの`compoundPath`の描き方と同じ。線の位置（内側・中央・外側）と線の端・角（`style.strokeCap`・`strokeJoin`の設定と中央の後の戻し）の描き分けを含む。状態を持たない。
  * `CanvasManager`から分けてあるのは、`ThumbnailRenderer`と同じく描き方を`node --test`で確かめられるようにするため（`CanvasManager`が呼ぶ向き）。
  */
@@ -13,6 +13,53 @@
 export const OUTSIDE_STROKE_CLIP_EXTENT = 1e6;
 
 /**
+ * 複合パスの今のパスを塗る（`drawCompoundPath`が`fillColor`が文字列のときだけ呼ぶ）。`shapes/FillGradient.js`の`fillCurrentPath`に合わせた並びで、`fill()`の代わりに`fill('evenodd')`。
+ * 並びを変えるときは`fillCurrentPath`・`io/CodeExporter.js`の`DRAW_SOURCE`の`fillOutline`と同時に直す（`core/`は`shapes/`をimportできないので命令を別に書く）。
+ * - `style.fillGradient`が`null`・`undefined`: `fillStyle`＝`style.fillColor` → `fill('evenodd')`。
+ * - 潰れた向き・範囲（`a = unitX.x−origin.x`・`b = unitX.y−origin.y`・`c = unitY.x−origin.x`・`d = unitY.y−origin.y`として`a·d−b·c`が0または有限でない）: `fillStyle`＝`stops[0].color` → `fill('evenodd')`。
+ * - グラデーション: `save` → `transform(a, b, c, d, origin.x, origin.y)` → 線形は`createLinearGradient(0, 0, 1, 0)`・円形は`createRadialGradient(0, 0, 0, 0, 0, 1)`
+ *   → `stops`の順に`addColorStop`（1つずつ`try`で囲み、読めない色で例外が出たらその色を飛ばす） → `fillStyle`＝作ったグラデーション → `fill('evenodd')` → `restore`。
+ * `style.fillGradient`の値は検証しない（一番下の図形が受理した値）。
+ * @param {CanvasRenderingContext2D} ctx - 描画先の2Dコンテキスト（今のパスは組み立て済み）
+ * @param {{fillColor: string, fillGradient: *}} style - 複合パスのスタイル
+ * @returns {void}
+ */
+function fillCompoundPath(ctx, style) {
+    const gradient = style.fillGradient;
+    if (gradient === null || gradient === undefined) {
+        ctx.fillStyle = style.fillColor;
+        ctx.fill('evenodd');
+        return;
+    }
+    const { origin, unitX, unitY, stops } = gradient;
+    const a = unitX.x - origin.x;
+    const b = unitX.y - origin.y;
+    const c = unitY.x - origin.x;
+    const d = unitY.y - origin.y;
+    const determinant = a * d - b * c;
+    if (!Number.isFinite(determinant) || determinant === 0) {
+        ctx.fillStyle = stops[0].color;
+        ctx.fill('evenodd');
+        return;
+    }
+    ctx.save();
+    ctx.transform(a, b, c, d, origin.x, origin.y);
+    const fillStyle = gradient.type === 'radial'
+        ? ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
+        : ctx.createLinearGradient(0, 0, 1, 0);
+    for (const stop of stops) {
+        try {
+            fillStyle.addColorStop(stop.offset, stop.color);
+        } catch (error) {
+            // 読めない色は飛ばす
+        }
+    }
+    ctx.fillStyle = fillStyle;
+    ctx.fill('evenodd');
+    ctx.restore();
+}
+
+/**
  * 複合パス1つを描く。`style`の塗りも線も無い（`fillColor`・`strokeColor`が文字列でない）、または`shapes`が空なら何も呼ばない。
  * そうでなければ`beginPath` → 中の図形ごとに`appendOutline` → 塗るなら`fillStyle`・`fill('evenodd')` → 線なら`lineCap`・`lineJoin`・`strokeStyle`・`lineWidth`・`stroke`の順に呼ぶ。
  * 線は`style.strokePosition`で描き分ける（`shapes/StrokePosition.js`の`strokeCurrentPath`・`io/CodeExporter.js`の`DRAW_SOURCE`の`drawCompoundPath`と並びをそろえる）：
@@ -22,6 +69,7 @@ export const OUTSIDE_STROKE_CLIP_EXTENT = 1e6;
  * - `'outside'`: `save` → `rect(-E, -E, E*2, E*2)`（`E`は`OUTSIDE_STROKE_CLIP_EXTENT`） → `clip('evenodd')` → `beginPath` →
  *   中の図形ごとに`appendOutline`をもう一度 → `strokeStyle` → `lineWidth`＝太さ×2 → `stroke` → `restore`。
  * - それ以外（`'center'`・`null`・未指定）: 今までどおり`strokeStyle`・`lineWidth`＝太さ・`stroke`。一番下の図形が開いた線の複合パスの`strokePosition`は`null`なので中央に描く。
+ * 塗りは`fillCompoundPath`で描く（`shapes/FillGradient.js`の`fillCurrentPath`に合わせた並びで、`fill()`が`fill('evenodd')`になる）。
  * 塗りは`isFillable()`を問わず、`fillColor`が文字列なら塗る。図形の`draw`は呼ばず、図形を書き換えない。
  * 図形種別の分岐・固有のプロパティ名を持たず、`compound`の`shapes`と`style`だけを読む。
  * 命令の順を書き出したJSと揃えるのは、エディタで見えるものと書き出したJSで描かれるものを一致させるため。
@@ -30,7 +78,7 @@ export const OUTSIDE_STROKE_CLIP_EXTENT = 1e6;
  * `evenodd`なので、自己交差する閉じたパス（五芒星など）は`nonzero`の見た目と違う（中心が抜ける。図形1つの複合パスでも同じ）。
  * `evenodd`の穴・アンチエイリアスの見た目は自動テストで確かめられず、テストプレイで確かめる。
  * @param {CanvasRenderingContext2D} ctx - 描画先の2Dコンテキスト
- * @param {{shapes: Object[], style: {strokeColor: *, strokeWidth: *, strokePosition: *, strokeCap: *, strokeJoin: *, fillColor: *}}} compound - 効いている複合パス（`CompoundPathRules`の`CompoundPath`・複合パスの描く単位）
+ * @param {{shapes: Object[], style: {strokeColor: *, strokeWidth: *, strokePosition: *, strokeCap: *, strokeJoin: *, fillColor: *, fillGradient: *}}} compound - 効いている複合パス（`CompoundPathRules`の`CompoundPath`・複合パスの描く単位）
  * @returns {void}
  */
 export function drawCompoundPath(ctx, compound) {
@@ -45,8 +93,7 @@ export function drawCompoundPath(ctx, compound) {
         shape.appendOutline(ctx);
     }
     if (hasFill) {
-        ctx.fillStyle = style.fillColor;
-        ctx.fill('evenodd');
+        fillCompoundPath(ctx, style);
     }
     if (hasStroke) {
         if (style.strokePosition === 'inside') {

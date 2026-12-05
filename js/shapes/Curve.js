@@ -7,7 +7,7 @@ import { applyAffineTransformToPoint, isPointInPolygonEvenOdd, quadraticBezierPo
 import { validateShapeData } from './ShapeDataValidation.js';
 import { resolveStrokePosition, STROKE_POSITION, strokeCurrentPath } from './StrokePosition.js';
 import { resolveStrokeCap, resolveStrokeJoin, strokeCapJoinEntry, resolveStrokeCapJoinUse } from './StrokeCapJoin.js';
-import { resolveFillGradient, fillGradientEntry, fillGradientElementEntry, transformFillGradient, translateFillGradient } from './FillGradient.js';
+import { resolveFillGradient, fillCurrentPath, fillGradientEntry, fillGradientElementEntry, transformFillGradient, translateFillGradient } from './FillGradient.js';
 
 /**
  * 範囲選択の交差判定（intersectsRect）で用いる輪郭サンプリングの分割数。
@@ -83,6 +83,7 @@ export class Curve {
      * 順序は`io/CodeExporter.js`の`DRAW_SOURCE`と同じ（パス → 塗り → 線）。
      * 線は`StrokePosition.strokeCurrentPath`（`strokePosition`は`null`なので中央）で描く。
      * 線の端・角は`strokeCurrentPath`で設定して描き、描いた後は`ctx`の`lineCap`・`lineJoin`を既定値（`'butt'`・`'miter'`）に戻して残さない。
+     * 塗りは`FillGradient.fillCurrentPath`で描き、グラデーションのときは描いた後に`ctx`の変換・`fillStyle`を残さない。
      * @param {CanvasRenderingContext2D} ctx - 描画対象の2Dコンテキスト
      * @param {number} [t=0] - 使わない引数（契約の形を揃えるために受け取る。呼び出し側は渡さない）
      */
@@ -98,8 +99,7 @@ export class Curve {
         ctx.quadraticCurveTo(this.points[1].x, this.points[1].y, this.points[2].x, this.points[2].y);
 
         if (shouldFill) {
-            ctx.fillStyle = this.fillColor;
-            ctx.fill();
+            fillCurrentPath(ctx, this.fillColor, this.fillGradient);
         }
         if (shouldStroke) {
             strokeCurrentPath(ctx, this.strokeColor, this.strokeWidth, this.strokePosition, this.strokeCap, this.strokeJoin, () => this.appendOutline(ctx));

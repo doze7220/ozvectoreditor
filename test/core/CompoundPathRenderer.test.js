@@ -231,3 +231,124 @@ describe('drawCompoundPath: 線の端・角', () => {
         assert.deepEqual(after[names.indexOf('lineJoin')], ['lineJoin', 'bevel']);
     });
 });
+
+/**
+ * 命令と代入を記録し、グラデーションの作成・`addColorStop`・`transform`も記録する偽のctxを作る。グラデーションの代入は'gradient'で表す。
+ * @param {string[]} [throwColors] - `addColorStop`が例外を投げる色
+ * @returns {{ctx: Object, calls: Array<Array<*>>}} ctxと記録
+ */
+function makeGradientCtx(throwColors = []) {
+    const calls = [];
+    const ctx = {};
+    for (const name of ['beginPath', 'moveTo', 'lineTo', 'quadraticCurveTo', 'bezierCurveTo', 'ellipse', 'closePath', 'fill', 'stroke', 'save', 'restore', 'clip', 'rect', 'transform']) {
+        ctx[name] = (...args) => { calls.push([name, ...args]); };
+    }
+    for (const prop of ['strokeStyle', 'lineWidth']) {
+        Object.defineProperty(ctx, prop, { set(v) { calls.push([prop, v]); }, get() { return undefined; } });
+    }
+    const makeGradient = (name) => (...args) => {
+        calls.push([name, ...args]);
+        return {
+            isGradient: true,
+            addColorStop(offset, color) {
+                calls.push(['addColorStop', offset, color]);
+                if (throwColors.includes(color)) {
+                    throw new Error('unreadable color');
+                }
+            }
+        };
+    };
+    ctx.createLinearGradient = makeGradient('createLinearGradient');
+    ctx.createRadialGradient = makeGradient('createRadialGradient');
+    Object.defineProperty(ctx, 'fillStyle', {
+        set(v) { calls.push(['fillStyle', v !== null && typeof v === 'object' && v.isGradient ? 'gradient' : v]); },
+        get() { return undefined; }
+    });
+    return { ctx, calls };
+}
+
+/**
+ * 複合パスのグラデーションの値を作る。
+ * @param {'linear'|'radial'} type - 種類
+ * @param {Object} [overrides] - 差し替える点
+ * @returns {Object} グラデーション
+ */
+function makeGradient(type, overrides = {}) {
+    return {
+        type,
+        stops: [{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#0000ff' }],
+        origin: { x: 10, y: 20 },
+        unitX: { x: 110, y: 20 },
+        unitY: { x: 10, y: 70 },
+        ...overrides
+    };
+}
+
+/**
+ * グラデーションを持つ複合パスを作る（線なし・図形1つ）。
+ * @param {Object} fillGradient - 塗りのグラデーション
+ * @returns {Object} 複合パス
+ */
+function makeGradientCompound(fillGradient) {
+    const shape = new Ellipse(0, 0, 100, 100, 'circle', null, 4, '#aabbcc');
+    return { groupId: 'g1', shapes: [shape], style: { strokeColor: null, strokeWidth: 4, fillColor: '#aabbcc', fillGradient }, baseEditable: true };
+}
+
+describe('drawCompoundPath: 塗りのグラデーション', () => {
+    it('線形: save→transform→createLinearGradient→addColorStop×2→fillStyle→fill(evenodd)→restore', () => {
+        const { ctx, calls } = makeGradientCtx();
+        drawCompoundPath(ctx, makeGradientCompound(makeGradient('linear')));
+        const i = calls.findIndex((c) => c[0] === 'save');
+        assert.deepEqual(calls.slice(i), [
+            ['save'],
+            ['transform', 100, 0, 0, 50, 10, 20],
+            ['createLinearGradient', 0, 0, 1, 0],
+            ['addColorStop', 0, '#ff0000'],
+            ['addColorStop', 1, '#0000ff'],
+            ['fillStyle', 'gradient'],
+            ['fill', 'evenodd'],
+            ['restore']
+        ]);
+    });
+
+    it('円形: createRadialGradient(0, 0, 0, 0, 0, 1)', () => {
+        const { ctx, calls } = makeGradientCtx();
+        drawCompoundPath(ctx, makeGradientCompound(makeGradient('radial')));
+        assert.deepEqual(calls.find((c) => c[0] === 'createRadialGradient'), ['createRadialGradient', 0, 0, 0, 0, 0, 1]);
+        assert.ok(!calls.some((c) => c[0] === 'createLinearGradient'));
+        const names = calls.map((c) => c[0]);
+        assert.deepEqual(names.slice(-3), ['fillStyle', 'fill', 'restore']);
+    });
+
+    it('fillGradient が null・undefined なら従来の fillStyle→fill(evenodd) だけ', () => {
+        for (const value of [null, undefined]) {
+            const { ctx, calls } = makeGradientCtx();
+            drawCompoundPath(ctx, makeGradientCompound(value));
+            const names = calls.map((c) => c[0]);
+            assert.deepEqual(names.slice(-2), ['fillStyle', 'fill']);
+            assert.ok(!names.includes('save') && !names.includes('transform'));
+            assert.deepEqual(calls.at(-2), ['fillStyle', '#aabbcc']);
+        }
+    });
+
+    it('潰れたグラデーションは save・transform なしで始まりの色→fill(evenodd)', () => {
+        const flats = [{ unitY: { x: 10, y: 20 } }, { unitX: { x: 10, y: 20 }, unitY: { x: 10, y: 20 } }, { unitX: { x: Infinity, y: 20 } }];
+        for (const overrides of flats) {
+            const { ctx, calls } = makeGradientCtx();
+            drawCompoundPath(ctx, makeGradientCompound(makeGradient('linear', overrides)));
+            assert.deepEqual(calls.slice(-2), [['fillStyle', '#ff0000'], ['fill', 'evenodd']]);
+            assert.ok(!calls.some((c) => ['save', 'transform', 'restore', 'createLinearGradient'].includes(c[0])));
+        }
+    });
+
+    it('addColorStop が例外を投げる色は飛ばして、残りの addColorStop→fillStyle→fill(evenodd)→restore まで続く', () => {
+        for (const [color, other] of [['#ff0000', ['addColorStop', 1, '#0000ff']], ['#0000ff', ['addColorStop', 0, '#ff0000']]]) {
+            const { ctx, calls } = makeGradientCtx([color]);
+            drawCompoundPath(ctx, makeGradientCompound(makeGradient('linear')));
+            const stops = calls.filter((c) => c[0] === 'addColorStop');
+            assert.equal(stops.length, 2);
+            assert.ok(stops.some((c) => c[0] === other[0] && c[1] === other[1] && c[2] === other[2]));
+            assert.deepEqual(calls.slice(-3), [['fillStyle', 'gradient'], ['fill', 'evenodd'], ['restore']]);
+        }
+    });
+});
