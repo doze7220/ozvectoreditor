@@ -234,7 +234,7 @@
 *   （各タスクの実行時に影響が判明した場合は、この欄へ追記する）
 
 ## 3. タスクリスト
-*   [ ] タスク1: 線の端・角の共通の関数`shapes/StrokeCapJoin.js`とそのテストを作る
+*   [x] タスク1: 線の端・角の共通の関数`shapes/StrokeCapJoin.js`とそのテストを作る
     *   **監査** : あり（新しい規則・値の正本・効く判定の唯一の箇所）
     *   **対象ファイル** :
         *   `./js/shapes/StrokeCapJoin.js` :（新規）
@@ -466,6 +466,8 @@
         *   `strokeCapJoinEntry`：初期値・不正な値・キーなしは`{}`、非初期値はキーあり、両方のときのキーの並びが`['strokeCap', 'strokeJoin']`、呼ぶたびに新しいオブジェクト。
         *   `resolveStrokeCapJoinUse`：四角`{cap: false, join: true}`、円`{false, false}`、弧`{true, false}`、直線`{true, false}`、今の曲線（`new Curve(…)`）`{true, false}`、頂点2つの開いたパス（直線の区間・曲線の区間の両方）`{true, false}`、頂点3つの開いたパス（直線の区間・曲線の区間の両方）`{true, true}`、頂点3つの閉じたパス`{false, true}`。
 *   **作業内容** :
+    *   `js/shapes/StrokeCapJoin.js`を新規作成（責務定義3行、先頭JSDocに値・持つ図形・効く図形・作り直し・データの持ち方・値の一覧の置き場を記載）。`STROKE_CAP`・`STROKE_JOIN`・非公開の値の一覧・`isStrokeCap`・`isStrokeJoin`・`resolveStrokeCap`・`resolveStrokeJoin`・`strokeCapJoinEntry`・`resolveStrokeCapJoinUse`・typedef 2つ。importなし、どこからも未使用。
+    *   `test/shapes/StrokeCapJoin.test.js`を新規作成（指示の項目すべて。7件合格）。`node tools/check-rules.js`の要求でテストにも先頭の責務定義コメントを付けた。
 
 ### タスク2: 検証と四角（`Rect`）に端・角を持たせる（値・図形データ・描画要素・変形・効く判定）と、図形種別の追加手順のコメント
 *   **指示** :
