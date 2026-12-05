@@ -4,6 +4,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { Rect } from '../../js/shapes/Rect.js';
+import { Ellipse } from '../../js/shapes/Ellipse.js';
 import { applyAffineTransformToPoint } from '../../js/shapes/ShapeGeometry.js';
 
 /**
@@ -140,3 +141,99 @@ describe('Rect のグラデーション', () => {
         assert.deepEqual(other.fillGradient, makeGradient());
     });
 });
+
+for (const shapeType of ['circle', 'arc']) {
+    describe(`Ellipse（${shapeType}）のグラデーション`, () => {
+        const isCircle = shapeType === 'circle';
+        const baseArgs = [50, 50, 80, 70, shapeType, '#000000', 2, '#ffffff', 'center', {}];
+
+        it('既定は null で、toJSON・toDrawElement にキーが無い', () => {
+            const ellipse = new Ellipse(50, 50, 80, 70, shapeType);
+            assert.equal(ellipse.fillGradient, null);
+            assert.equal('fillGradient' in ellipse.toJSON(), false);
+            assert.equal('fillGradient' in ellipse.toDrawElement(), false);
+        });
+
+        it('値を渡すと写しを持ち、受理しない値は null', () => {
+            const source = makeGradient();
+            const ellipse = new Ellipse(...baseArgs, source);
+            source.origin.x = 999;
+            source.stops[0].color = '#123456';
+            assert.deepEqual(ellipse.fillGradient, makeGradient());
+            assert.equal(new Ellipse(...baseArgs, { type: 'conic' }).fillGradient, null);
+        });
+
+        it('toJSON→fromJSON の往復で同じ値・キー順・塗りなしでも書く', () => {
+            const ellipse = new Ellipse(...baseArgs, makeGradient());
+            const json = ellipse.toJSON();
+            assert.deepEqual(Object.keys(json).slice(-2), ['fillColor', 'fillGradient']);
+            assert.deepEqual(Ellipse.fromJSON(json).fillGradient, makeGradient());
+
+            const noFill = new Ellipse(50, 50, 80, 70, shapeType, '#000000', 2, null, 'center', {}, makeGradient());
+            const noFillJson = noFill.toJSON();
+            assert.deepEqual(noFillJson.fillGradient, makeGradient());
+            assert.deepEqual(Ellipse.fromJSON(noFillJson).fillGradient, makeGradient());
+        });
+
+        it('toDrawElement は円だけ fillColor の直後に書き、弧・塗りなしでは書かない', () => {
+            const element = new Ellipse(...baseArgs, makeGradient()).toDrawElement();
+            if (isCircle) {
+                const keys = Object.keys(element);
+                assert.equal(keys[keys.indexOf('fillColor') + 1], 'fillGradient');
+                assert.deepEqual(element.fillGradient, makeGradient());
+            } else {
+                assert.equal('fillGradient' in element, false);
+            }
+            const noFill = new Ellipse(50, 50, 80, 70, shapeType, '#000000', 2, null, 'center', {}, makeGradient()).toDrawElement();
+            assert.equal('fillGradient' in noFill, false);
+        });
+
+        it('fromJSON は受理しない値をエラーにし、null は単色として読む', () => {
+            const json = new Ellipse(...baseArgs).toJSON();
+            assert.throws(() => Ellipse.fromJSON({ ...json, fillGradient: makeGradient({ type: 'conic' }) }), /^Error: Ellipse\.fromJSON: fillGradientが/);
+            const three = makeGradient();
+            three.stops.push({ offset: 1, color: '#00ff00' });
+            assert.throws(() => Ellipse.fromJSON({ ...json, fillGradient: three }), /^Error: Ellipse\.fromJSON: fillGradientが/);
+            assert.equal(Ellipse.fromJSON({ ...json, fillGradient: null }).fillGradient, null);
+        });
+
+        it('createTransformed は形と同じ変換を当て、元は変わらない', () => {
+            const transforms = {
+                移動: { a: 1, b: 0, c: 0, d: 1, e: 30, f: -10 },
+                拡大縮小: { a: 2, b: 0, c: 0, d: 0.5, e: 5, f: 7 },
+                回転: { a: Math.cos(0.7), b: Math.sin(0.7), c: -Math.sin(0.7), d: Math.cos(0.7), e: 3, f: 4 },
+                反転: { a: -1, b: 0, c: 0, d: 1, e: 100, f: 0 },
+            };
+            for (const [name, transform] of Object.entries(transforms)) {
+                const ellipse = new Ellipse(...baseArgs, makeGradient());
+                const before = JSON.stringify(ellipse.toJSON());
+                const moved = ellipse.createTransformed(transform);
+                const original = makeGradient();
+                assertPointsClose(moved.fillGradient, {
+                    origin: applyAffineTransformToPoint(transform, original.origin),
+                    unitX: applyAffineTransformToPoint(transform, original.unitX),
+                    unitY: applyAffineTransformToPoint(transform, original.unitY),
+                });
+                assert.equal(JSON.stringify(ellipse.toJSON()), before, name);
+                for (let i = 0; i < 3; i++) {
+                    const a = toGradientSpace(ellipse.fillGradient, ellipse.points[i]);
+                    const b = toGradientSpace(moved.fillGradient, moved.points[i]);
+                    assert.ok(Math.abs(a.u - b.u) < 1e-9 && Math.abs(a.v - b.v) < 1e-9, `${name} 点${i}`);
+                }
+            }
+        });
+
+        it('translate で3つの点が同じだけ動き、setVertex では変わらない', () => {
+            const ellipse = new Ellipse(...baseArgs, makeGradient());
+            ellipse.translate(5, -3);
+            const g = makeGradient();
+            assert.deepEqual(ellipse.fillGradient.origin, { x: g.origin.x + 5, y: g.origin.y - 3 });
+            assert.deepEqual(ellipse.fillGradient.unitX, { x: g.unitX.x + 5, y: g.unitX.y - 3 });
+            assert.deepEqual(ellipse.fillGradient.unitY, { x: g.unitY.x + 5, y: g.unitY.y - 3 });
+
+            const other = new Ellipse(...baseArgs, makeGradient());
+            other.setVertex(1, 300, 400);
+            assert.deepEqual(other.fillGradient, makeGradient());
+        });
+    });
+}

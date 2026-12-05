@@ -295,7 +295,7 @@
         *   4章のとおり。`Rect`のJSDoc（クラス・プロパティ・コンストラクタ・`translate`・`toJSON`・`fromJSON`・`toDrawElement`・`createTransformed`）を直す。`draw`はこのタスクでは変えない。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク3: 円・弧（`Ellipse`）にグラデーションを持たせる
+*   [x] タスク3: 円・弧（`Ellipse`）にグラデーションを持たせる
     *   **監査** : あり（図形データの形の変更）
     *   **対象ファイル** :
         *   `./js/shapes/Ellipse.js` :（更新）
@@ -593,6 +593,11 @@
 *   **指示** :
     *   タスク2の`Rect`と同じ変更（コンストラクタの第11引数・`translate`・`toJSON`・`toDrawElement`（円は塗るときだけ、弧は塗らないので書かない）・`fromJSON`・`createTransformed`・JSDoc）。`draw`は変えない。
     *   テスト（`test/shapes/FillGradient.shapes.test.js`に`Ellipse`の`describe`を足す）：円と弧のそれぞれで、タスク2と同じ項目（弧は`toDrawElement`に書かないが`toJSON`に書く）。回転・縦横の比を変えた拡大縮小の後の円で、中心と`points[1]`・`points[2]`のグラデーションの空間の座標が変換の前後で同じ。
+
+*   **作業内容（実行時記入）** :
+    *   `Ellipse`：第11引数`fillGradient`・プロパティ・`translate`・`toJSON`・`toDrawElement`（`fillColor`を変数化。円だけ書く・弧は`fillColor`が`null`なので書かない）・`fromJSON`・`createTransformed`・JSDocを更新。`draw`は変更なし、`setVertex`はJSDocに1行のみ。
+    *   `test/shapes/FillGradient.shapes.test.js`に`Ellipse`の`describe`を円・弧それぞれで追加（各7件）。`node --test`全件合格（4916件）・`node tools/check-rules.js`合格。
+    *   回転・縦横の比を変えた拡大縮小の後の「中心と`points[1]`・`points[2]`のグラデーションの空間の座標が変換前後で同じ」ことを、移動・拡大縮小・回転・反転の4変換で確かめた。
 
 ### タスク4: パス（`Path`）にグラデーションを持たせる
 *   **指示** :
