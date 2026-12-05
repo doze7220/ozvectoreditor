@@ -303,3 +303,30 @@ describe('線の位置（ShapeStyleEditor）: 変えられるものだけ', () =
         assert.equal(history.canUndo(), false);
     });
 });
+
+describe('線の端・角（ShapeStyleEditor）: 変えられるものだけ', () => {
+    it('角: ロック・非表示の図形は変わらず、変えられる図形だけに反映される', () => {
+        const { model, history, style } = setup(mixedItems(), ['a', 'b', 'c', 'd']);
+        assert.equal(style.setStrokeJoin('round'), true);
+        assert.deepEqual(model.getShapes().map((s) => s.strokeJoin), ['round', 'miter', 'miter', 'round']);
+        assert.equal(countUndo(history), 1);
+    });
+
+    it('端: ロック・非表示の線は変わらず、変えられる線だけに反映される', () => {
+        const items = [item(seg('a', 0, 10)), item(seg('b', 10, 20), true, true), item(seg('c', 20, 30), false, false), item(seg('d', 30, 40))];
+        const { model, history, style } = setup(items, ['a', 'b', 'c', 'd']);
+        assert.equal(style.setStrokeCap('square'), true);
+        assert.deepEqual(model.getShapes().map((s) => s.strokeCap), ['square', 'butt', 'butt', 'square']);
+        assert.equal(countUndo(history), 1);
+    });
+
+    it('変えられる図形が無ければ直前に使った値だけが変わり、履歴に記録しない', () => {
+        const { model, history, style } = setup(mixedItems(), ['b', 'c']);
+        assert.equal(style.setStrokeJoin('bevel'), true);
+        assert.equal(style.setStrokeCap('round'), true);
+        assert.deepEqual(model.getShapes().map((s) => [s.strokeCap, s.strokeJoin]), [['butt', 'miter'], ['butt', 'miter'], ['butt', 'miter'], ['butt', 'miter']]);
+        assert.equal(model.getNewShapeStyle().strokeJoin, 'bevel');
+        assert.equal(model.getNewShapeStyle().strokeCap, 'round');
+        assert.equal(history.canUndo(), false);
+    });
+});

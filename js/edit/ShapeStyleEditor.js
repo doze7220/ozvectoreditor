@@ -3,7 +3,7 @@
  * 直前に使った値へ反映する編集操作と、カラーピッカーの開いた記録（映す・確定・取り消し）、オプションバーが覚えている色の保持を担う。DOMに触れない。
  */
 import { resolveStyleTargets } from '../core/CompoundPathRules.js';
-import { buildStylePanelView, isStrokePosition, nextEnabledOnToggle, parseStrokeWidthInput, RESET_COLORS_STYLE, selectStrokePositionShapes, toColorInputValue } from './StylePanelRules.js';
+import { buildStylePanelView, isStrokeCap, isStrokeJoin, isStrokePosition, nextEnabledOnToggle, parseStrokeWidthInput, RESET_COLORS_STYLE, selectStrokeCapShapes, selectStrokeJoinShapes, selectStrokePositionShapes, toColorInputValue } from './StylePanelRules.js';
 
 /**
  * 色の項目（線・塗り）ごとの対応表。項目による分岐はこの表引きで行う。
@@ -42,8 +42,9 @@ const COLOR_ITEMS = Object.freeze({
  * 識別子の「Panel」の意味は`StylePanelRules`の先頭を見る。テスト名（`test/edit/ShapeStyleEditor.test.js`）の「パネル」「パネルが覚えている色」は、オプションバー・「オプションバーが覚えている色」（`#rememberedColors`）のこと。
  * 依存の制約：importは`../core/CompoundPathRules.js`の`resolveStyleTargets`（`edit/ → core/`の状態を持たない規則）と`./StylePanelRules.js`のみ。`model`（`getShapes`・`getEditableSelectedShapes`・`getCompoundPaths`・`getNewShapeStyle`・`updateNewShapeStyle`・`updateShapeStyles`だけを使う）と
  * `editRecorder`（`beginEdit()`・`commitEdit()`）は注入で受け取る。知らないこと：DOM・図形種別の分岐・操作モード・`InputTracker`。
- * 図形の共通プロパティのスタイル4つ（`strokeColor`・`strokeWidth`・`strokePosition`・`fillColor`）は読むが、書き換えは`model.updateShapeStyles`へ渡すだけ。
+ * 図形の共通プロパティのスタイル6つ（`strokeColor`・`strokeWidth`・`strokePosition`・`strokeCap`・`strokeJoin`・`fillColor`）は読むが、書き換えは`model.updateShapeStyles`へ渡すだけ。
  * 線の位置の反映先は、反映先の図形のうち線の位置を選べる図形（`selectStrokePositionShapes`。`strokePosition`が文字列の図形）だけ。
+ * 線の端・角の反映先は反映先すべて（効かない図形にも値を保つ）。`setStrokeCap`・`setStrokeJoin`は欄が押せるとき（効く図形が1つ以上）だけ、`applyStyle`は効く図形の有無によらず当てる。
  * 前提：ドラッグ中（`isDragging()`）を判定しない。判定すると太さの欄に打ち込んで`Enter`を押さずにキャンバスを押したときに入力が失われるため
  * （閾値以前・パン中は編集操作が開いていないので対は崩れない。編集操作が開いている閾値超過後の左ドラッグ中は、キャンバスの押下でオプションバーの部品がフォーカスを失うため通常は起こらない。`Tab`でフォーカスを移して操作した場合だけ対が崩れ得る。
  * そのとき`beginEdit()`がドラッグの前の状態を上書きし（`console.warn`）、その後のドラッグの`commitEdit()`は対を失って記録されず、ドラッグ前の位置へは取り消しで戻れなくなる。アプリは停止せず、対処していない）。
@@ -176,15 +177,38 @@ export class ShapeStyleEditor {
     }
 
     /**
-     * スタイル（線の色・塗りの色・線の太さ・線の位置）をまとめて当てる入口（`D`・スポイトが使う）。
+     * 線の端を変える。反映先（選択中で変えられる図形）があるときは、端が効く図形（`selectStrokeCapShapes`。開いた線）が1つでもあれば（欄が押せるとき）、
+     * 効かない図形（閉じた図形）を含む反映先すべてへ1件の編集操作で反映する（効かない図形にも値を保つ）。効く図形が1つも無ければ何もせず`false`。
+     * 続けて直前に使った値も同じ値にする（反映先が無ければ直前に使った値だけ。記録しない）。
+     * @param {string} cap - 線の端（`'butt'`・`'round'`・`'square'`）
+     * @returns {boolean} 受理したか（`isStrokeCap`が偽、または反映先があるのに端が効く図形が無ければ`false`）
+     */
+    setStrokeCap(cap) {
+        return this.#setCapOrJoin('strokeCap', cap, isStrokeCap, selectStrokeCapShapes);
+    }
+
+    /**
+     * 線の角を変える。反映先（選択中で変えられる図形）があるときは、角が効く図形（`selectStrokeJoinShapes`。四角・頂点3つ以上のパスなど）が1つでもあれば（欄が押せるとき）、
+     * 効かない図形を含む反映先すべてへ1件の編集操作で反映する（効かない図形にも値を保つ）。効く図形が1つも無ければ何もせず`false`。
+     * 続けて直前に使った値も同じ値にする（反映先が無ければ直前に使った値だけ。記録しない）。
+     * @param {string} join - 線の角（`'miter'`・`'round'`・`'bevel'`）
+     * @returns {boolean} 受理したか（`isStrokeJoin`が偽、または反映先があるのに角が効く図形が無ければ`false`）
+     */
+    setStrokeJoin(join) {
+        return this.#setCapOrJoin('strokeJoin', join, isStrokeJoin, selectStrokeJoinShapes);
+    }
+
+    /**
+     * スタイル（線の色・塗りの色・線の太さ・線の位置・線の端・線の角）をまとめて当てる入口（`D`・スポイトが使う）。
      * 冒頭でカラーピッカーの開いた記録を暗黙に確定する。`style`が自身のプロパティとして持つ項目だけを当て、値の検証・変換はしない
      * （スポイトの「そのまま写す」ため。オプションバー由来の値は既存のメソッドが検証済み）。
      * 選択中で変えられる図形があれば、当てる項目（線の色・太さは全図形、塗りの色は塗れる形だけ、線の位置は線の位置を選べる図形だけ）を1件の編集操作で反映する
      * （前後が同じなら`HistoryManager`が記録しない）。選択の有無によらず、直前に使った値へ`updateNewShapeStyle`の1回で写す
      * （色が`null`なら有無を`false`にして色は変えない、文字列なら有無を`true`にして色、太さはその値、線の位置は`isStrokePosition`が真のときだけその値。`null`・キーなしは当てない）。
+     * 線の端・角は`isStrokeCap`・`isStrokeJoin`が真のときだけ、効く・効かないによらず反映先すべてと直前に使った値へ当てる（全図形が値を持つ）。
      * 既存の変更メソッドを続けて呼ばない（図形への反映を1件の編集操作に、直前に使った値の更新を`updateNewShapeStyle`の1回にまとめるため）。
      * @param {import('./StylePanelRules.js').StyleApplication} style - 当てる項目（持たない項目は変えない）
-     * @returns {boolean} 受理したか（線の色・塗りの色・太さ・受理できる線の位置のどれも持たなければ`false`で何も変えない）
+     * @returns {boolean} 受理したか（線の色・塗りの色・太さ・受理できる線の位置・端・角のどれも持たなければ`false`で何も変えない）
      */
     applyStyle(style) {
         this.#finishColorEdit();
@@ -192,7 +216,9 @@ export class ShapeStyleEditor {
         const colorTargets = Object.values(COLOR_ITEMS).filter((item) => has(item.shapeKey));
         const hasWidth = has('strokeWidth');
         const hasPosition = isStrokePosition(style.strokePosition);
-        if (colorTargets.length === 0 && !hasWidth && !hasPosition) {
+        const hasCap = isStrokeCap(style.strokeCap);
+        const hasJoin = isStrokeJoin(style.strokeJoin);
+        if (colorTargets.length === 0 && !hasWidth && !hasPosition && !hasCap && !hasJoin) {
             return false;
         }
         const targets = this.#styleTargets();
@@ -215,6 +241,14 @@ export class ShapeStyleEditor {
                     styleById.set(shape.id, { ...styleById.get(shape.id), strokePosition: style.strokePosition });
                 }
             }
+            for (const shape of shapes) {
+                if (hasCap) {
+                    styleById.set(shape.id, { ...styleById.get(shape.id), strokeCap: style.strokeCap });
+                }
+                if (hasJoin) {
+                    styleById.set(shape.id, { ...styleById.get(shape.id), strokeJoin: style.strokeJoin });
+                }
+            }
             const changes = [...styleById].map(([id, partial]) => ({ id, style: partial }));
             if (changes.length > 0) {
                 this.#recordEdit(() => this.#model.updateShapeStyles(changes));
@@ -235,6 +269,12 @@ export class ShapeStyleEditor {
         }
         if (hasPosition) {
             newShapeStyle.strokePosition = style.strokePosition;
+        }
+        if (hasCap) {
+            newShapeStyle.strokeCap = style.strokeCap;
+        }
+        if (hasJoin) {
+            newShapeStyle.strokeJoin = style.strokeJoin;
         }
         this.#model.updateNewShapeStyle(newShapeStyle);
         return true;
@@ -407,6 +447,32 @@ export class ShapeStyleEditor {
         this.#recordEdit(() => {
             this.#model.updateShapeStyles(aligned.map((entry) => ({ id: entry.shape.id, style: { [item.shapeKey]: session.openedColor } })));
         });
+    }
+
+    /**
+     * 線の端・角を変える共通の処理（`setStrokeCap`・`setStrokeJoin`）。冒頭でカラーピッカーの開いた記録を暗黙に確定する。
+     * @param {string} key - 図形の共通プロパティ名・直前に使った値のキー（`'strokeCap'`・`'strokeJoin'`）
+     * @param {string} value - 変更後の値
+     * @param {function(*): boolean} accepts - 値の受理判定（`isStrokeCap`・`isStrokeJoin`）
+     * @param {function(object[]): object[]} selectEffective - 効く図形の選び出し（`selectStrokeCapShapes`・`selectStrokeJoinShapes`）
+     * @returns {boolean} 受理したか
+     */
+    #setCapOrJoin(key, value, accepts, selectEffective) {
+        this.#finishColorEdit();
+        if (!accepts(value)) {
+            return false;
+        }
+        const shapes = this.#styleTargets().shapes;
+        if (shapes.length > 0) {
+            if (selectEffective(shapes).length === 0) {
+                return false;
+            }
+            this.#recordEdit(() => {
+                this.#model.updateShapeStyles(shapes.map((shape) => ({ id: shape.id, style: { [key]: value } })));
+            });
+        }
+        this.#model.updateNewShapeStyle({ [key]: value });
+        return true;
     }
 
     /**

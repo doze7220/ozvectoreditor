@@ -401,7 +401,7 @@
         *   2章「要件1」「要件6」と4章のとおり。各関数・typedefのJSDocと先頭の責務定義を書く。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク18: オプションバーでの変更とスポイトの反映に端・角を足す（`ShapeStyleEditor`・`StyleEyedropper`）
+*   [x] タスク18: オプションバーでの変更とスポイトの反映に端・角を足す（`ShapeStyleEditor`・`StyleEyedropper`）
     *   **監査** : あり（編集操作の追加・直前に使った値の更新・履歴の積み方）
     *   **対象ファイル** :
         *   `./js/edit/ShapeStyleEditor.js` :（更新）
@@ -705,6 +705,10 @@
         *   `CompoundStyle.test.js`・`EditableTargets.style.test.js`：複合パスの中の図形を選んで`setStrokeCap`・`setStrokeJoin`すると一番下の図形へ入る（押せるかは一番下の図形で決まる）、ロック・非表示の図形は変わらない。
         *   このタスクの変更で落ちたテストの期待値は、`strokeCap`・`strokeJoin`を足す直しだけ（観点は変えない）。
 *   **作業内容** :
+    *   `js/edit/ShapeStyleEditor.js`：`isStrokeCap`・`isStrokeJoin`・`selectStrokeCapShapes`・`selectStrokeJoinShapes`をimport。`setStrokeCap`・`setStrokeJoin`を足し、非公開`#setCapOrJoin(key, value, accepts, selectEffective)`にまとめた（冒頭`#finishColorEdit`→受理しない値は`false`→反映先があれば効く図形が0なら`false`、あれば反映先すべてへ`#recordEdit`1件→`updateNewShapeStyle`）。`applyStyle`は`hasCap`・`hasJoin`（`isStrokeCap`・`isStrokeJoin`）を足し、反映先すべて（効く・効かないによらず）の`styleById`へ入れ、直前に使った値へも写す（どの項目も無ければ`false`）。クラスのJSDocを「共通プロパティのスタイル6つ」にし、端・角の反映先の決まりを書いた。先頭の責務定義は変えていない。`getPanelView`は変えていない。
+    *   `js/edit/StyleEyedropper.js`：JSDocだけ（取り込む項目に端・角と複合パスの`compound.style`の端・角を足した）。
+    *   `js/edit/StylePanelRules.js`（指示の注意2）：`sampleStyleFromShape`のJSDocの一時的な括弧書き「（`ShapeStyleEditor.applyStyle`はタスク18までこの2つのキーを読まず無視する）」を「（`ShapeStyleEditor.applyStyle`が反映先すべてと直前に使った値へ当てる）」に直した。ほかの箇所は変えていない。
+    *   テスト：`test/edit/ShapeStyleEditor.test.js`（`setStrokeCap`5件・`setStrokeJoin`4件・`applyStyle`の端・角2件・`resetColors`1件を追加）、`test/edit/StyleEyedropper.test.js`（四角の手本→直線・直前に使った値／直線の手本→四角の2件）、`test/edit/CompoundStyle.test.js`（複合パスの端・角3件）、`test/edit/EditableTargets.style.test.js`（ロック・非表示の図形は変わらない3件）。既存テストの期待値の直しは無かった。`node --test`は4876件全合格、`node tools/check-rules.js`は違反0件。
 
 ### タスク19: 受理する値の一覧の一致テストを置く（`StrokeCapJoin.agreement.test.js`）
 *   **指示** :
@@ -744,3 +748,4 @@
 *   **描画の目視の確認**：丸い端・丸い角・四角の端・面取りの見た目、内側では出っ張った角の違いが見えないこと・外側では見えること（要件2）、拡大してもなめらかなこと、端・角を変えた図形のサムネイル・書き出したJSの`draw`・PNG出力・開き直しの見た目、ハンドル・ホバーの強調・選択の枠の見た目が変わらないこと、小パネルの欄の仮のアイコン（`切`・`丸`・`四`・`尖`・`丸`・`面`）と押せない見た目・小パネルが画面に収まること（1280px幅）は、テストプレイで見る。
 *   **PNG出力の範囲**：線を含まない外枠のままなので、とがった先・四角の端が範囲の端で切れることがある（要件5の発注者の決定どおり）。
 *   **計画時に【関係する範囲】の外で読んだもの**：`_log/res/261204_2210_RES_Phase15-02_Stroke_Position.md`（REQの指示「線の位置（Phase 15-02）の同じ表と比べる」ため、道筋の表・設計・各タスクの記録を読んだ）、`tools/check-rules.js`の先頭（新しいファイル・importが検査を通るかの確認）、`js/wiring/DisplayWiring.js`の`computeShapesBounds`の使い道（grepのみ。外枠の変更の影響の確認）、`js/edit/CanvasLibrary.js`・`js/palette/CanvasPalette.js`・`js/palette/ColorPickerDialog.js`の`isOpen`（grepのみ。`StrokeSettingsPanel.isOpen()`の呼び出しが無いことの確認）、`js/`・`index.html`の`lineCap`・`lineJoin`・`miterLimit`の代入（grepのみ。戻す値を決めるため）、`test/`の該当ファイルの記録する偽のctxの書き方（grep。既存のテストが`lineCap`・`lineJoin`を記録するかの確認）。
+*   **タスク18で気づいたこと**：`applyStyle`は端・角を効く図形かの判定をせず反映先すべてへ当てる（`setStrokeCap`・`setStrokeJoin`は欄が押せるとき＝効く図形が1つ以上のときだけ）。スポイトで開いた線の手本の端を、閉じた図形だけの選択に当てても入る（値を保つ設計どおり）。

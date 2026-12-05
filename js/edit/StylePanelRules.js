@@ -222,7 +222,7 @@ export function selectStrokeJoinShapes(shapes) {
  * 手本の図形から取り込むスタイルの値を求める（スポイト用。検証・丸め・色の形式の変換はせず、図形を書き換えない）。
  * 線の色・太さは常に、塗りの色は`isFillable()`が真のときだけ取り込む（塗れない形は`fillColor`のキーを持たない）。
  * 線の位置は、手本の`strokePosition`が文字列（線の位置を選べる閉じた図形）のときだけ取り込む（開いた線は`strokePosition`のキーを持たない）。
- * 線の端・角は全図形が持つので、手本の種類によらず常に取り込む（`ShapeStyleEditor.applyStyle`はタスク18までこの2つのキーを読まず無視する）。
+ * 線の端・角は全図形が持つので、手本の種類によらず常に取り込む（`ShapeStyleEditor.applyStyle`が反映先すべてと直前に使った値へ当てる）。
  * 読むのは図形の共通プロパティ`strokeColor`・`strokeWidth`・`strokePosition`・`strokeCap`・`strokeJoin`・`fillColor`と`isFillable()`だけ。
  * @param {{strokeColor: (string|null), strokeWidth: number, strokePosition?: (string|null), strokeCap: string, strokeJoin: string, fillColor: (string|null), isFillable: function(): boolean}} shape - 手本の図形
  * @returns {StyleApplication} 取り込む値（呼ぶたびに新しいオブジェクト）

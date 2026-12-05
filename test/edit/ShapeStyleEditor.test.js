@@ -850,3 +850,148 @@ test('resetColors（D）: 線の位置は図形も直前に使った値も変わ
     assert.equal(model.getShapes()[0].strokePosition, 'outside');
     assert.equal(model.getNewShapeStyle().strokePosition, 'outside');
 });
+
+/**
+ * idと線の端・角を指定した矩形（角が効く・端は効かない）を作る。
+ * @param {string} id 代入するid
+ * @param {string} [cap='butt'] 線の端
+ * @param {string} [join='miter'] 線の角
+ * @returns {Rect} 矩形
+ */
+function makeCapJoinRect(id, cap = 'butt', join = 'miter') {
+    const rect = new Rect(0, 0, 10, 10, '#112233', 3, null, undefined, { strokeCap: cap, strokeJoin: join });
+    rect.id = id;
+    return rect;
+}
+
+/**
+ * idと線の端・角を指定した直線（端が効く・角は効かない）を作る。
+ * @param {string} id 代入するid
+ * @param {string} [cap='butt'] 線の端
+ * @param {string} [join='miter'] 線の角
+ * @returns {Line} 直線
+ */
+function makeCapJoinLine(id, cap = 'butt', join = 'miter') {
+    const line = new Line(0, 0, 10, 10, '#445566', 4, null, { strokeCap: cap, strokeJoin: join });
+    line.id = id;
+    return line;
+}
+
+test('setStrokeCap: 直線を選ぶと1件で変わり、直前に使った値も変わり、undoで戻る', () => {
+    const { model, history, editor } = setup([makeCapJoinLine('a')], ['a']);
+    assert.equal(editor.setStrokeCap('round'), true);
+    assert.equal(model.getShapes()[0].strokeCap, 'round');
+    assert.equal(model.getNewShapeStyle().strokeCap, 'round');
+    history.undo();
+    assert.equal(model.getShapes()[0].strokeCap, 'butt');
+    assert.equal(history.canUndo(), false);
+});
+
+test('setStrokeCap: 四角と直線の混在は両方に入る（四角も値を保つ）', () => {
+    const { model, history, editor } = setup([makeCapJoinRect('a'), makeCapJoinLine('b')], ['a', 'b']);
+    assert.equal(editor.setStrokeCap('square'), true);
+    assert.deepEqual(model.getShapes().map((s) => s.strokeCap), ['square', 'square']);
+    history.undo();
+    assert.deepEqual(model.getShapes().map((s) => s.strokeCap), ['butt', 'butt']);
+});
+
+test('setStrokeCap: 四角だけはfalseで図形・履歴・直前に使った値を変えない', () => {
+    const { model, history, editor } = setup([makeCapJoinRect('a')], ['a']);
+    assert.equal(editor.setStrokeCap('round'), false);
+    assert.equal(model.getShapes()[0].strokeCap, 'butt');
+    assert.equal(model.getNewShapeStyle().strokeCap, 'butt');
+    assert.equal(history.canUndo(), false);
+});
+
+test('setStrokeCap: 選んでいないと直前に使った値だけが変わり、履歴に記録しない', () => {
+    const { model, history, editor } = setup([makeCapJoinLine('a')], []);
+    assert.equal(editor.setStrokeCap('round'), true);
+    assert.equal(model.getNewShapeStyle().strokeCap, 'round');
+    assert.equal(model.getShapes()[0].strokeCap, 'butt');
+    assert.equal(history.canUndo(), false);
+});
+
+test('setStrokeCap: 不正な値はfalseで何も変えない', () => {
+    const { model, history, editor } = setup([makeCapJoinLine('a')], ['a']);
+    for (const value of [null, undefined, 'Round', '', 1, 'miter']) {
+        assert.equal(editor.setStrokeCap(value), false);
+    }
+    assert.equal(model.getShapes()[0].strokeCap, 'butt');
+    assert.equal(model.getNewShapeStyle().strokeCap, 'butt');
+    assert.equal(history.canUndo(), false);
+});
+
+test('setStrokeJoin: 四角を選ぶと1件で変わり、直前に使った値も変わり、undoで戻る', () => {
+    const { model, history, editor } = setup([makeCapJoinRect('a')], ['a']);
+    assert.equal(editor.setStrokeJoin('bevel'), true);
+    assert.equal(model.getShapes()[0].strokeJoin, 'bevel');
+    assert.equal(model.getNewShapeStyle().strokeJoin, 'bevel');
+    history.undo();
+    assert.equal(model.getShapes()[0].strokeJoin, 'miter');
+    assert.equal(history.canUndo(), false);
+});
+
+test('setStrokeJoin: 四角と直線の混在は両方に入る（直線も値を保つ）', () => {
+    const { model, history, editor } = setup([makeCapJoinRect('a'), makeCapJoinLine('b')], ['a', 'b']);
+    assert.equal(editor.setStrokeJoin('round'), true);
+    assert.deepEqual(model.getShapes().map((s) => s.strokeJoin), ['round', 'round']);
+    history.undo();
+    assert.deepEqual(model.getShapes().map((s) => s.strokeJoin), ['miter', 'miter']);
+});
+
+test('setStrokeJoin: 直線だけ・円だけはfalseで何も変えない', () => {
+    const lineSetup = setup([makeCapJoinLine('a')], ['a']);
+    assert.equal(lineSetup.editor.setStrokeJoin('round'), false);
+    assert.equal(lineSetup.model.getShapes()[0].strokeJoin, 'miter');
+    assert.equal(lineSetup.history.canUndo(), false);
+    const ellipseSetup = setup([makeEllipse('e')], ['e']);
+    assert.equal(ellipseSetup.editor.setStrokeJoin('round'), false);
+    assert.equal(ellipseSetup.model.getNewShapeStyle().strokeJoin, 'miter');
+    assert.equal(ellipseSetup.history.canUndo(), false);
+});
+
+test('setStrokeJoin: 選んでいないと直前に使った値だけが変わる。不正な値はfalse', () => {
+    const { model, history, editor } = setup([makeCapJoinRect('a')], []);
+    assert.equal(editor.setStrokeJoin('bevel'), true);
+    assert.equal(model.getNewShapeStyle().strokeJoin, 'bevel');
+    assert.equal(model.getShapes()[0].strokeJoin, 'miter');
+    assert.equal(history.canUndo(), false);
+    for (const value of [null, undefined, 'Bevel', '', 'butt']) {
+        assert.equal(editor.setStrokeJoin(value), false);
+    }
+    assert.equal(model.getNewShapeStyle().strokeJoin, 'bevel');
+});
+
+test('applyStyle: 線の端・角は閉じた図形にも開いた線にも直前に使った値にも当たる。キーなし・不正な値は変えない', () => {
+    const { model, history, editor } = setup([makeCapJoinRect('a'), makeCapJoinLine('b')], ['a', 'b']);
+    assert.equal(editor.applyStyle({ strokeCap: 'round', strokeJoin: 'bevel' }), true);
+    assert.deepEqual(model.getShapes().map((s) => [s.strokeCap, s.strokeJoin]), [['round', 'bevel'], ['round', 'bevel']]);
+    assert.equal(model.getNewShapeStyle().strokeCap, 'round');
+    assert.equal(model.getNewShapeStyle().strokeJoin, 'bevel');
+    assert.equal(editor.applyStyle({ strokeWidth: 5 }), true);
+    assert.deepEqual(model.getShapes().map((s) => [s.strokeCap, s.strokeJoin]), [['round', 'bevel'], ['round', 'bevel']]);
+    assert.equal(editor.applyStyle({ strokeCap: 'Square', strokeJoin: null }), false);
+    assert.equal(editor.applyStyle({ strokeCap: 'square' }), true);
+    assert.deepEqual(model.getShapes().map((s) => [s.strokeCap, s.strokeJoin]), [['square', 'bevel'], ['square', 'bevel']]);
+    history.undo();
+    history.undo();
+    assert.deepEqual(model.getShapes().map((s) => [s.strokeCap, s.strokeJoin]), [['round', 'bevel'], ['round', 'bevel']]);
+    history.undo();
+    assert.deepEqual(model.getShapes().map((s) => [s.strokeCap, s.strokeJoin]), [['butt', 'miter'], ['butt', 'miter']]);
+});
+
+test('applyStyle: 線の端・角と色・太さは1件で当たる', () => {
+    const { model, history, editor } = setup([makeCapJoinRect('a')], ['a']);
+    assert.equal(editor.applyStyle({ strokeColor: '#ff0000', strokeCap: 'round' }), true);
+    history.undo();
+    assert.deepEqual([model.getShapes()[0].strokeColor, model.getShapes()[0].strokeCap], ['#112233', 'butt']);
+    assert.equal(history.canUndo(), false);
+});
+
+test('resetColors（D）: 線の端・角は図形も直前に使った値も変わらない', () => {
+    const { model, editor } = setup([makeCapJoinRect('a')], ['a']);
+    editor.setStrokeJoin('bevel');
+    assert.equal(editor.resetColors(), true);
+    assert.deepEqual([model.getShapes()[0].strokeCap, model.getShapes()[0].strokeJoin], ['butt', 'bevel']);
+    assert.deepEqual([model.getNewShapeStyle().strokeCap, model.getNewShapeStyle().strokeJoin], ['butt', 'bevel']);
+});

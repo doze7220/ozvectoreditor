@@ -14,7 +14,8 @@ import { sampleStyleFromShape } from './StylePanelRules.js';
  *
  * 取り込む項目:
  *   - 線の色・太さ・塗りの色（塗れる形だけ）に加え、手本が閉じた図形なら線の位置も取り込む（開いた線は取り込まない。`sampleStyleFromShape`）。
- *   - 複合パスの中の図形は複合パスのスタイル（`compound.style`）を取り込み、`strokePosition`が`null`（一番下が開いた線）なら`applyStyle`が線の位置を当てない。
+ *   - 線の端・角は手本の種類（閉じた図形・開いた線）によらず常に取り込む（`sampleStyleFromShape`。`applyStyle`が反映先すべてへ当てる）。
+ *   - 複合パスの中の図形は複合パスのスタイル（`compound.style`。端・角も含む）を取り込み、`strokePosition`が`null`（一番下が開いた線）なら`applyStyle`が線の位置を当てない。
  *
  * 状態:
  *   - 「待ち受け中か」の真偽値だけを持つ。作業データ・履歴のスナップショット・VectorModel・ブラウザの保存先には入れない。

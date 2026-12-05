@@ -307,3 +307,44 @@ describe('複合パスの線の位置', () => {
         assert.equal(shapeOf(open.model, 'target').strokePosition, 'inside');
     });
 });
+
+describe('複合パスの線の端・角', () => {
+    /**
+     * 端・角を指定した矩形・直線を作る。
+     * @param {Function} Ctor `Rect`か`Line`
+     * @param {string} cap 線の端
+     * @param {string} join 線の角
+     * @returns {Object} 図形
+     */
+    function withCapJoin(Ctor, cap, join) {
+        const capJoin = { strokeCap: cap, strokeJoin: join };
+        return Ctor === Rect ? new Rect(0, 0, 10, 10, '#111111', 2, null, undefined, capJoin) : new Line(0, 0, 10, 10, '#111111', 4, null, capJoin);
+    }
+
+    it('中の図形を選んで角を変えると一番下の図形へ入る（上の図形は変わらない）', () => {
+        const items = [g('c', [s('base', withCapJoin(Rect, 'butt', 'miter')), s('top', withCapJoin(Rect, 'butt', 'miter'))], { compound: true })];
+        const { model, editor } = setup(items, ['top']);
+        assert.equal(editor.setStrokeJoin('round'), true);
+        assert.equal(shapeOf(model, 'base').strokeJoin, 'round');
+        assert.equal(shapeOf(model, 'top').strokeJoin, 'miter');
+    });
+
+    it('端は一番下の図形で押せるかが決まる（一番下が開いた線なら入り、閉じた図形ならfalse）', () => {
+        const openBase = setup([g('c', [s('base', withCapJoin(Line, 'butt', 'miter')), s('top', withCapJoin(Rect, 'butt', 'miter'))], { compound: true })], ['top']);
+        assert.equal(openBase.editor.setStrokeCap('round'), true);
+        assert.equal(shapeOf(openBase.model, 'base').strokeCap, 'round');
+        assert.equal(shapeOf(openBase.model, 'top').strokeCap, 'butt');
+        const closedBase = setup([g('c', [s('base', withCapJoin(Rect, 'butt', 'miter')), s('top', withCapJoin(Line, 'butt', 'miter'))], { compound: true })], ['top']);
+        assert.equal(closedBase.editor.setStrokeCap('round'), false);
+        assert.equal(shapeOf(closedBase.model, 'base').strokeCap, 'butt');
+        assert.equal(shapeOf(closedBase.model, 'top').strokeCap, 'butt');
+    });
+
+    it('スポイトで複合パスの中の図形から拾うと、一番下の図形の端・角が当たる', () => {
+        const items = [g('c', [s('base', withCapJoin(Rect, 'round', 'bevel')), s('top', withCapJoin(Rect, 'square', 'round'))], { compound: true }), s('target', withCapJoin(Line, 'butt', 'miter'))];
+        const { model, eyedropper } = setup(items, ['target']);
+        eyedropper.start();
+        eyedropper.pickFrom('top');
+        assert.deepEqual([shapeOf(model, 'target').strokeCap, shapeOf(model, 'target').strokeJoin], ['round', 'bevel']);
+    });
+});

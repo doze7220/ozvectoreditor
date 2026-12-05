@@ -265,3 +265,29 @@ test('実物: 開いた線の手本では線の位置が変わらない', () => 
     assert.equal(model.getShapes().find((s) => s.id === 'a').strokePosition, 'outside');
     assert.equal(model.getNewShapeStyle().strokePosition, 'inside');
 });
+
+test('実物: 四角の手本の端・角は、選んでいる直線と直前に使った値の両方へ当たる（効かない手本の値も取り込む）', () => {
+    const src = new Rect(0, 0, 10, 10, '#aa0000', 7, null, undefined, { strokeCap: 'round', strokeJoin: 'bevel' });
+    src.id = 'src';
+    const { model, history, eyedropper } = setupReal([makeLine('l', '#222222', 3, null), src], ['l']);
+    eyedropper.start();
+    assert.equal(eyedropper.pickFrom('src'), true);
+    const line = model.getShapes().find((s) => s.id === 'l');
+    assert.deepEqual([line.strokeCap, line.strokeJoin], ['round', 'bevel']);
+    assert.equal(model.getNewShapeStyle().strokeCap, 'round');
+    assert.equal(model.getNewShapeStyle().strokeJoin, 'bevel');
+    assert.equal(countUndo(history), 1);
+    const restored = model.getShapes().find((s) => s.id === 'l');
+    assert.deepEqual([restored.strokeCap, restored.strokeJoin], ['butt', 'miter']);
+});
+
+test('実物: 直線の手本の端・角は、選んでいる四角に当たる', () => {
+    const src = new Line(0, 0, 10, 10, '#00aa00', 9, null, { strokeCap: 'square', strokeJoin: 'round' });
+    src.id = 'src';
+    const { model, eyedropper } = setupReal([makeRect('a', '#111111', 2, null), src], ['a']);
+    eyedropper.start();
+    assert.equal(eyedropper.pickFrom('src'), true);
+    const rect = model.getShapes().find((s) => s.id === 'a');
+    assert.deepEqual([rect.strokeCap, rect.strokeJoin], ['square', 'round']);
+    assert.equal(model.getNewShapeStyle().strokeCap, 'square');
+});
