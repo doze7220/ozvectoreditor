@@ -427,7 +427,7 @@
         *   4章のとおり。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク17: グラデーションの規則`edit/FillGradientRules.js`（初めの向き・範囲・切り替え・色の差し替え・スポイトの置き直し）とそのテストを作る
+*   [x] タスク17: グラデーションの規則`edit/FillGradientRules.js`（初めの向き・範囲・切り替え・色の差し替え・スポイトの置き直し）とそのテストを作る
     *   **監査** : あり（新しい規則・初めの向き・範囲の正本）
     *   **対象ファイル** :
         *   `./js/edit/FillGradientRules.js` :（新規）
@@ -743,6 +743,9 @@
         *   `isFillType`：`'solid'`・`'linear'`・`'radial'`は真、`'conic'`・`'Linear'`・`''`・`null`・`undefined`は偽。
         *   `planFillTypeChange`：単色→線形（`#ff0000`→終わり`#ff000000`、`#ff000080`→`#ff000000`）、単色→円形、読めない今の色（`'red'`）と`null`は控えの色、線形→円形で2色を保ち向きを置き直す、グラデーション→単色で`{gradient: null, color: 始まりの色}`、同じ種類は`null`（塗りOFFでも）、塗りOFF（今の色が`null`）で種類を変えると`color`に始まりの色が入る、塗りONで単色→グラデーションの結果は`color`のキーを持たない、単色→グラデーション→単色で元の色に戻る。戻り値に`fillColor`・`fillGradient`のキーが無いこと。
         *   `replaceGradientStopColor`・`placeSampledFillGradient`・`readFillType`・色の読み出し：引数を書き換えない・新しいオブジェクト。
+*   **実施結果（タスク17）** :
+    *   `js/edit/FillGradientRules.js`を新規作成（指示どおりの公開6関数＋非公開`FILL_TYPES`・`createInitialFillGradient`。importは`./ColorRules.js`だけ）。`test/edit/FillGradientRules.test.js`を新規作成（13件）。`node --test`全件合格（5042件）、`node tools/check-rules.js`合格。
+    *   補足：`planFillTypeChange`は`nextType`が種類の一覧に無い場合も`null`を返す（指示に明記は無いが安全側）。グラデーション→グラデーションの始まり・終わりの色は`currentGradient`の`stops`から読み、単色→グラデーションの始まりの色だけ`normalizeHexColor`と控えの色で求める。
 
 ### タスク18: 渡された図形の線を含まない外枠の照会を足す（`ShapeExtentReader`）
 *   **指示** :
