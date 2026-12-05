@@ -378,7 +378,7 @@
         *   4章のとおり。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク12: 書き出しの描画要素のグラデーション（`SpriteSerializer`。版6のまま）
+*   [x] タスク12: 書き出しの描画要素のグラデーション（`SpriteSerializer`。版6のまま）
     *   **監査** : あり（書き出し形式の中身の追加・読み方の写し）
     *   **対象ファイル** :
         *   `./js/io/SpriteSerializer.js` :（更新）
@@ -677,6 +677,9 @@
     *   `buildCompoundPathElement`：輪郭から除くキーに`fillGradient`を足し、要素の最後に、`unit.style.fillColor`が文字列で`readElementFillGradient(unit.style.fillGradient)`が`null`でないときだけ`fillGradient`（写し）を足す。JSDocのキー順を直す。
     *   JSDoc：`SPRITE_FORMAT_VERSION`の版6の説明に「塗る要素（`fillColor`が文字列）は塗りのグラデーション`fillGradient`を持てる（版は上げない。古い読み手は未知のキーとして無視し`fillColor`の単色で描く）」、typedef`DrawElement`の共通のキー・キー列（`fillColor, (fillGradient)`。`fillGradient`が最後）・`fillGradient`の説明（2章「データでの持ち方」の描画要素の項）と`@property {Object} [fillGradient]`、`compoundPath`の説明。`#computeBounds`・`computeShapesBounds`・`computeShapesGeometryBounds`は変えない（グラデーションは外枠を変えないことを`#computeBounds`のJSDocに1行）。
     *   テスト`test/io/SpriteSerializer.fillGradient.test.js`：グラデーションを持つ四角・円・閉じたパスの`serialize`の要素に`fillGradient`があり（キー順が`fillColor`の後）、塗りなし・塗れない形（弧・開いたパス）の要素には無い。複合パス（一番下の図形がグラデーション）の`compoundPath`要素に`fillGradient`があり、`outlines`に無い。一番下の図形の塗りなしでは無い。グラデーションの有無で`bounds`が変わらない。`readElementFillGradient`：受理できる値は写し、受理できない値（タスク1の偽の表の代表）は`null`。
+*   **実施内容（完了）** :
+    *   `js/io/SpriteSerializer.js`：`readElementFillGradient`を新規export（`isFillGradient`と同じ判定・写しのキー順は`type, stops, origin, unitX, unitY`）。`buildCompoundPathElement`は輪郭から`fillGradient`を除き、`fillColor`が文字列で読めた値があるときだけ最後に`fillGradient`を足す。版6の説明・`DrawElement`（共通キー・キー列・`fillGradient`の説明・`@property`・`compoundPath`の説明）・`#computeBounds`（外枠を変えない1行）のJSDocを更新。`#computeBounds`等のコードは変えていない。
+    *   `test/io/SpriteSerializer.fillGradient.test.js`を新規作成（要素のキー順・塗りなし/弧/開いたパスに無い・複合パス・bounds不変・`readElementFillGradient`の受理と偽の表）。`node --test`全件合格・`check-rules`違反0。
 
 ### タスク13: 描画要素からの組み立てでグラデーションを読む（`DrawElementReader`）と書き出しの往復のテスト
 *   **指示** :

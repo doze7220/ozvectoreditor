@@ -20,6 +20,7 @@ const SPRITE_FORMAT = 'oz-vector-editor-sprite';
  * 版4以降は、描画要素`ellipse`に回転の角度`rotation`（ラジアン）を持つ（版3の読み手は未知のキーとして無視すると回した楕円を正しく描けないため、版を分けている）。
  * 版5以降は、複合パスの描画要素`compoundPath`を持つ（古い読み手は未知の`kind`として描かず正しく描けないため、版を分けている）。
  * 版6以降は、閉じた要素と`compoundPath`に線の位置`strokePosition`（`'inside'`・`'outside'`）を、全要素に線の端`strokeCap`（`'round'`・`'square'`）・線の角`strokeJoin`（`'round'`・`'bevel'`）を持つ（古い読み手は未知のキーとして無視すると線を中央・切り落とし・とがった角で描き、見た目と外枠が変わるため、版を分けている。`checkFormat`は版1〜6を受理する）。
+ * 版6は塗る要素（`fillColor`が文字列）が塗りのグラデーション`fillGradient`を持てる（版は上げない。古い読み手は未知のキーとして無視し`fillColor`の単色で描く）。
  * `source`（作業データ）と描画要素の`id`の有無では版を変えない（描く処理・`bounds`は`source`を読まず、`checkFormat`も`source`を見ない。描画要素は`id`を持たず、`DrawElementReader`は`id`を読まない。`source`のキーが無いスプライトデータは`FileContentReader`が`elements`から読む）。
  * 版を上げる基準: エンジンが読む部分（`format`・`formatVersion`・`bounds`・`elements`の形と意味、JSのexportの形）が変わったとき（項目の追加で、古い読み手が未知の項目として無視すると正しく描けなくなる場合を含む）。読む側が使っていない項目を外すだけなら上げない。
  * 作業データの版（`source.version`。`DocumentSerializer`）だけが上がる変更では本版を上げない（エンジンは`source`を読まないため、エンジンへの連絡票も要らない）。本版を上げるとき・JSのexportの形や`draw`の約束を変えるときは、エンジンへ連絡票を出す。
@@ -44,13 +45,14 @@ export const DEFAULT_STROKE_WIDTH = 2;
  */
 
 /**
- * 描画要素（図形1つ分。`compoundPath`は複合パス1つ分）。共通のキーは`kind`・`strokeColor`・`strokeWidth`・`strokePosition`（任意）・`strokeCap`（任意）・`strokeJoin`（任意）・`fillColor`（`fillColor`は各`kind`のキー列の最後）。
+ * 描画要素（図形1つ分。`compoundPath`は複合パス1つ分）。共通のキーは`kind`・`strokeColor`・`strokeWidth`・`strokePosition`（任意）・`strokeCap`（任意）・`strokeJoin`（任意）・`fillColor`・`fillGradient`（任意。`fillGradient`は各`kind`のキー列の最後）。
  * `kind`ごとの追加のキー: `polyline`＝`points`・`closed`／`bezierPath`＝`points`・`closed`・`segments`／`quadratic`＝`points`／`ellipse`＝`x`・`y`・`radiusX`・`radiusY`・`rotation`・`startAngle`・`endAngle`・`closed`（`rotation`は`ctx.ellipse`の回転の角度。有限の数値でなければ0として扱う）。
  * `bezierPath`の`segments[i]`は`points[i]`→`points[(i + 1) % points.length]`の区間で、直線は`{kind: 'line'}`、3次ベジェは`{kind: 'cubic', control1: {x, y}, control2: {x, y}}`。
- * キー列: `polyline`＝`kind, points, closed, strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor`／`bezierPath`＝`kind, points, closed, segments, strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor`／`quadratic`＝`kind, points, strokeColor, strokeWidth, (strokeCap), (strokeJoin), fillColor`（`fillColor`は常に`null`。線の位置を持たない）／`ellipse`＝`kind, x, y, radiusX, radiusY, rotation, startAngle, endAngle, closed, strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor`／`compoundPath`＝`kind, outlines, strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor`（括弧は任意のキー）。
+ * キー列: `polyline`＝`kind, points, closed, strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor, (fillGradient)`／`bezierPath`＝`kind, points, closed, segments, strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor, (fillGradient)`／`quadratic`＝`kind, points, strokeColor, strokeWidth, (strokeCap), (strokeJoin), fillColor`（`fillColor`は常に`null`。線の位置・`fillGradient`を持たない）／`ellipse`＝`kind, x, y, radiusX, radiusY, rotation, startAngle, endAngle, closed, strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor, (fillGradient)`／`compoundPath`＝`kind, outlines, strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor, (fillGradient)`（括弧は任意のキー）。
+ * `fillGradient`（版6）: 塗りのグラデーション。値は`{ type: 'linear'|'radial', stops: [{offset: 0, color}, {offset: 1, color}], origin: {x, y}, unitX: {x, y}, unitY: {x, y} }`（キー順もこの順。点`(u, v)`は`origin + u·(unitX − origin) + v·(unitY − origin)`へ写る。正本の形は`shapes/FillGradient.js`）。持つのは`fillColor`が文字列（塗る要素）で、図形の`fillGradient`が`null`でないときだけ（塗りなし・塗れない形の要素は持たない）。`compoundPath`は複合パスのスタイル（一番下の図形の値）で同じ規則（`fillColor`が文字列なら塗れない形でも書く。`outlines`には書かない）。読む側（書き出したJSの`draw`・`DrawElementReader`）は受理しない形・キーなしを`fillColor`の単色として扱う（`readElementFillGradient`）。グラデーションは外枠を変えない。
  * `strokePosition`（版6）: 線を輪郭の内側・外側のどこに引くか。値は`'inside'`・`'outside'`。持つのは閉じた要素（`closed`が`true`の`polyline`・`bezierPath`・`ellipse`）と`compoundPath`で、線の位置が中央でないものだけ（中央と開いた線ではキーを書かない）。読む側（外枠・書き出したJSの`draw`・`DrawElementReader`）は`'inside'`・`'outside'`以外を中央として扱い（`resolveElementStrokePosition`）、`kind`・`closed`は見ない。
  * `strokeCap`・`strokeJoin`（版6）: 線の端（`'round'`・`'square'`）・線の角（`'round'`・`'bevel'`）。全要素（`quadratic`・`compoundPath`を含む）が持ち、効かない形（閉じた図形の端・円・弧・直線・曲線の角）でも値を保つ。初期値（`'butt'`・`'miter'`）のときはキーを書かない。読む側（外枠・書き出したJSの`draw`・`DrawElementReader`）は受理しない値・キーなしを初期値として扱う（`resolveElementStrokeCap`・`resolveElementStrokeJoin`）。
- * `compoundPath`（版5）は複合パス（フォルダの属性`compound`）1つを輪郭を複数持つ要素1つにしたもの。`outlines`は中の図形（見えているもの。描画順）の`toDrawElement()`から`strokeColor`・`strokeWidth`・`strokePosition`・`strokeCap`・`strokeJoin`・`fillColor`を除いた輪郭（`kind`と形の項目だけ）の配列で、スタイルは複合パスのスタイル（一番下の図形の値。`fillColor`は塗れない形でも値のまま。線の位置は一番下の図形が内側・外側のときだけ`strokePosition`として持ち、端・角も一番下の図形が初期値でないときだけ`strokeCap`・`strokeJoin`として持つ）。
+ * `compoundPath`（版5）は複合パス（フォルダの属性`compound`）1つを輪郭を複数持つ要素1つにしたもの。`outlines`は中の図形（見えているもの。描画順）の`toDrawElement()`から`strokeColor`・`strokeWidth`・`strokePosition`・`strokeCap`・`strokeJoin`・`fillColor`・`fillGradient`を除いた輪郭（`kind`と形の項目だけ）の配列で、スタイルは複合パスのスタイル（一番下の図形の値。`fillColor`は塗れない形でも値のまま。線の位置は一番下の図形が内側・外側のときだけ`strokePosition`として持ち、端・角も一番下の図形が初期値でないときだけ`strokeCap`・`strokeJoin`として持つ）。
  * 描画要素に`id`・名前は無い。頂点は作業データの`points`の並び順のまま。`ellipse`の`x`・`y`・`radiusX`・`radiusY`・`rotation`・`startAngle`・`endAngle`は`Ellipse.draw`と同じ式の結果なので、読む側は`Ellipse`の`points`の約束を知らなくてよい。
  * 読む側の規則（書き出したJSの`draw`もこれに従う）: 項目を足しても既存の項目の意味を変えないため、未知のキー（最上位・描画要素とも）は無視し、未知の`kind`の要素は描かない。
  * @typedef {Object} DrawElement
@@ -61,6 +63,7 @@ export const DEFAULT_STROKE_WIDTH = 2;
  * @property {string} [strokeCap] 線の端（'round'|'square'。切り落とし（初期値）では持たない。読む側は'round'・'square'以外を切り落としとして扱う）
  * @property {string} [strokeJoin] 線の角（'round'|'bevel'。とがった角（初期値）では持たない。読む側は'round'・'bevel'以外をとがった角として扱う）
  * @property {string|null} fillColor 塗りの色（nullは塗りなし。塗れない形の図形からはnullが入り、塗れる形（`isFillable()`が真）の図形からは図形の`fillColor`が入る。`source`には元の値が残る）
+ * @property {Object} [fillGradient] 塗りのグラデーション（`fillColor`が文字列の要素が持ち、図形に値があるときだけ。`fillColor`の直後で最後のキー。読む側は受理しない形・キーなしを`fillColor`の単色として扱う）
  */
 
 /**
@@ -304,16 +307,17 @@ const SHAPE_RANGE_BY_KIND = Object.freeze({
 });
 
 /**
- * 複合パスの描く単位から描画要素`compoundPath`を組み立てる（キー順`kind, outlines, strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor`）。
- * 輪郭は中の図形の`toDrawElement()`からスタイルの6キー（線の位置・端・角を含む）を除いたもの、スタイルは複合パスのスタイル。`strokePosition`は複合パスのスタイル（一番下の図形の値）が内側・外側のときだけ`strokeWidth`の直後に書く（中央・開いた線（`null`）は書かない）。`strokeCap`・`strokeJoin`は複合パスのスタイルが初期値でないときだけ、`strokePosition`の後・`fillColor`の前に書く。
- * @param {{shapes: Array<Object>, style: {strokeColor: (string|null), strokeWidth: number, strokePosition: (string|null), strokeCap: string, strokeJoin: string, fillColor: (string|null)}}} unit - 複合パスの描く単位
+ * 複合パスの描く単位から描画要素`compoundPath`を組み立てる（キー順`kind, outlines, strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor, (fillGradient)`）。
+ * 輪郭は中の図形の`toDrawElement()`からスタイルの7キー（線の位置・端・角・`fillGradient`を含む）を除いたもの、スタイルは複合パスのスタイル。`fillGradient`は`unit.style.fillColor`が文字列で`readElementFillGradient(unit.style.fillGradient)`が`null`でないときだけ、最後に写しを書く。`strokePosition`は複合パスのスタイル（一番下の図形の値）が内側・外側のときだけ`strokeWidth`の直後に書く（中央・開いた線（`null`）は書かない）。`strokeCap`・`strokeJoin`は複合パスのスタイルが初期値でないときだけ、`strokePosition`の後・`fillColor`の前に書く。
+ * @param {{shapes: Array<Object>, style: {strokeColor: (string|null), strokeWidth: number, strokePosition: (string|null), strokeCap: string, strokeJoin: string, fillColor: (string|null), fillGradient: *}}} unit - 複合パスの描く単位
  * @returns {DrawElement} 描画要素`compoundPath`
  */
 function buildCompoundPathElement(unit) {
     const outlines = unit.shapes.map((shape) => {
-        const { strokeColor, strokeWidth, strokePosition, strokeCap, strokeJoin, fillColor, ...outline } = shape.toDrawElement();
+        const { strokeColor, strokeWidth, strokePosition, strokeCap, strokeJoin, fillColor, fillGradient, ...outline } = shape.toDrawElement();
         return outline;
     });
+    const fillGradient = typeof unit.style.fillColor === 'string' ? readElementFillGradient(unit.style.fillGradient) : null;
     return {
         kind: 'compoundPath',
         outlines,
@@ -325,6 +329,43 @@ function buildCompoundPathElement(unit) {
         ...(resolveElementStrokeCap(unit.style.strokeCap) !== 'butt' ? { strokeCap: unit.style.strokeCap } : {}),
         ...(resolveElementStrokeJoin(unit.style.strokeJoin) !== 'miter' ? { strokeJoin: unit.style.strokeJoin } : {}),
         fillColor: unit.style.fillColor,
+        ...(fillGradient !== null ? { fillGradient } : {}),
+    };
+}
+
+/**
+ * 描画要素の`fillGradient`を読む（描画要素の塗りのグラデーションの読み方の唯一の箇所）。
+ * 受理できる値は新しい写し（キー順`type, stops, origin, unitX, unitY`。余分なキーは写さない）、受理できない値・キーなしは`null`（`fillColor`の単色）。
+ * 受理の判定は`shapes/FillGradient.js`に合わせる（`io/`は`shapes/`をimportできない）。一致は`test/shapes/FillGradient.agreement.test.js`。
+ * 使う側は`buildCompoundPathElement`と`DrawElementReader`。
+ * @param {*} value - 描画要素の`fillGradient`
+ * @returns {{type: string, stops: Array<{offset: number, color: string}>, origin: {x: number, y: number}, unitX: {x: number, y: number}, unitY: {x: number, y: number}}|null} 写し。受理できなければ`null`
+ */
+export function readElementFillGradient(value) {
+    const isPlain = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
+    const isPoint = (p) => isPlain(p) && Number.isFinite(p.x) && Number.isFinite(p.y);
+    if (!isPlain(value) || (value.type !== 'linear' && value.type !== 'radial')) {
+        return null;
+    }
+    const stops = value.stops;
+    if (!Array.isArray(stops) || stops.length !== 2) {
+        return null;
+    }
+    if (!isPlain(stops[0]) || stops[0].offset !== 0 || typeof stops[0].color !== 'string') {
+        return null;
+    }
+    if (!isPlain(stops[1]) || stops[1].offset !== 1 || typeof stops[1].color !== 'string') {
+        return null;
+    }
+    if (!isPoint(value.origin) || !isPoint(value.unitX) || !isPoint(value.unitY)) {
+        return null;
+    }
+    return {
+        type: value.type,
+        stops: stops.map((stop) => ({ offset: stop.offset, color: stop.color })),
+        origin: { x: value.origin.x, y: value.origin.y },
+        unitX: { x: value.unitX.x, y: value.unitX.y },
+        unitY: { x: value.unitY.x, y: value.unitY.y },
     };
 }
 
@@ -478,6 +519,7 @@ export class SpriteSerializer {
      * 描画要素の配列から外枠を求める（各要素の形の範囲の和。`strokeColor`が文字列の要素は形の範囲を線の位置に応じた分（内側0・中央は太さの半分・外側は太さの全部。`strokeOutset`）だけ広げ、線を描かない要素は形の範囲のまま。線なしで塗れない要素も和に含める）。
      * `includeStroke`が偽なら線の分を広げない（線を含まない外枠。形の範囲の和そのもの）。
      * 線を描く要素で広がりが0より大きいとき（内側の線は足さない）、とがった角（`miter`）の先と四角の端（`square`）の点を正確に外枠へ入れる（点の計算は`StrokeTipGeometry`の`listStrokeTipPoints`。外側の線は太さの全部を半分の幅として求める）。丸い端・丸い角・面取り・切り落としは太さの半分の広げ方に収まる。
+     * 塗りのグラデーション（`fillGradient`）は外枠を変えない（形の範囲・線の広がりに影響しない）。
      * 残る近似: 長さ0の線・向きの決まらない所の四角の端は軸に沿った太さの半分の広げ方のまま。外側の線のへこんだ角のとがった先は`clip`で切れて見えなくても入る（保守的な値）。線の端・長さ0の線も中央では太さの半分を広げるため、実際より大きくなることがある。弧の両端は三角関数の誤差（1e-15程度）を含む。
      * @param {Array<DrawElement>} elements - 描画要素の配列
      * @param {boolean} [includeStroke=true] - 線の分を広げるか（省略時は広げる）
