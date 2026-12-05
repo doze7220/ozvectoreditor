@@ -21,6 +21,8 @@ import {
 } from '../../js/shapes/PathJoinRules.js';
 import { planVertexInsertion, planVertexRemoval, outlineSourceOf } from '../../js/shapes/PathVertexRules.js';
 import { planSplitAtVertices, planSegmentDeletion } from '../../js/shapes/PathSplitRules.js';
+import { planCornerToggle } from '../../js/shapes/PathCornerRules.js';
+import { planSegmentKindSwitch, SegmentKindSwitch } from '../../js/shapes/PathSegmentKindRules.js';
 
 /**
  * グラデーションの値を作る。
@@ -204,5 +206,41 @@ describe('PathSplitRules のグラデーションの受け継ぎ', () => {
         const closed = new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }], true);
         const plan = planSplitAtVertices([{ shape: closed, vertexIndex: 1 }]);
         assert.equal(plan[0].pieces[0].fillGradient, null);
+    });
+});
+
+describe('PathCornerRules・PathSegmentKindRules のグラデーションの受け継ぎ', () => {
+    const smoothClosed = (g) => new Path(
+        [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }],
+        true, '#000000', 2, '#ffffff', ['smooth', 'smooth', 'smooth', 'smooth'], undefined, undefined, undefined, g,
+    );
+
+    it('planCornerToggle：角の切り替えで値を受け継ぐ', () => {
+        const g = makeGradient();
+        const path = smoothClosed(g);
+        const plan = planCornerToggle([{ shape: path, vertexIndex: 1 }]);
+        assert.equal(plan.length, 1);
+        assert.deepEqual(plan[0].path.fillGradient, g);
+    });
+
+    it('planSegmentKindSwitch：区間を曲線に・直線に で値を受け継ぐ', () => {
+        const g = makeGradient();
+        const straight = makePath([[0, 0], [100, 0], [100, 100]], g);
+        const toCurve = planSegmentKindSwitch([0, 1].map((vertexIndex) => ({ shape: straight, vertexIndex })), SegmentKindSwitch.TO_CURVE);
+        assert.equal(toCurve.length, 1);
+        assert.deepEqual(toCurve[0].shape.fillGradient, g);
+        const curved = smoothClosed(g);
+        const toLine = planSegmentKindSwitch([0, 1].map((vertexIndex) => ({ shape: curved, vertexIndex })), SegmentKindSwitch.TO_LINE);
+        assert.equal(toLine.length, 1);
+        assert.deepEqual(toLine[0].shape.fillGradient, g);
+    });
+
+    it('planSegmentKindSwitch：今の曲線を直線にしても値を受け継ぐ', () => {
+        const g = makeGradient();
+        const curve = new Curve(0, 0, 100, 0, '#000000', 2, '#ffffff', undefined, g);
+        const plan = planSegmentKindSwitch([0, 2].map((vertexIndex) => ({ shape: curve, vertexIndex })), SegmentKindSwitch.TO_LINE);
+        assert.equal(plan.length, 1);
+        assert.equal(plan[0].shape.type, 'line');
+        assert.deepEqual(plan[0].shape.fillGradient, g);
     });
 });

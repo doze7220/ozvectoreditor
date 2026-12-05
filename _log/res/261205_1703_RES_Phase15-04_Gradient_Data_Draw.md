@@ -350,7 +350,7 @@
         *   4章のとおり。関数のJSDocに受け継ぎ方を1行書く。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク9: 角と区間の種類の切り替えの規則（`PathCornerRules`・`PathSegmentKindRules`）でグラデーションを受け継ぐ
+*   [x] タスク9: 角と区間の種類の切り替えの規則（`PathCornerRules`・`PathSegmentKindRules`）でグラデーションを受け継ぐ
     *   **監査** : あり（作り直しの規則の変更）
     *   **対象ファイル** :
         *   `./js/shapes/PathCornerRules.js` :（更新）
@@ -647,6 +647,11 @@
 *   **指示** :
     *   呼び出しの一覧のタスク9の行のとおり（`planCornerToggle`、`buildCurvedPath`の`make`・`buildStraightenedPath`・`buildLineFromCurve`）。各関数のJSDocに1行。
     *   テスト（`PathCornerRules`・`PathSegmentKindRules`の`describe`）：角の切り替え・区間を曲線に・直線に・今の曲線を直線にしたとき、結果が元と同じ`fillGradient`を持つこと。
+
+*   **作業内容（実行時記入）** :
+    *   `js/shapes/PathCornerRules.js`：`planCornerToggle`の`new Path`の第10引数に`data.fillGradient`、JSDocに受け継ぎの1行。
+    *   `js/shapes/PathSegmentKindRules.js`：`buildCurvedPath`の`make`・`buildStraightenedPath`の`new Path`に第10引数`data.fillGradient`、`buildLineFromCurve`の`new Line`に第9引数`data.fillGradient`。各JSDocに1行。
+    *   `test/shapes/FillGradient.inheritance.test.js`に`PathCornerRules・PathSegmentKindRules`の`describe`（3件）を追加。`node --test`全件合格（4969件）・`node tools/check-rules.js`合格。
 
 ### タスク10: 作業データ（版6のまま）のグラデーションの持ち方のJSDocと往復のテスト
 *   **指示** :

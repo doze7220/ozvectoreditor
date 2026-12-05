@@ -141,6 +141,7 @@ export function resolveCornerToggleView(targets) {
  * 結果は引数と配列・頂点を共有せず、引数を書き換えない。同じ点が2回あっても結果は変わらない。
  * 線の位置は元のまま受け継ぐ（角の切り替えは閉じているかを変えないので、`data.strokePosition`をそのまま渡す）。
  * 線の端・角は元の図形の値を受け継ぐ（`strokeCapJoinEntry`）。
+ * グラデーションは元の値を受け継ぐ（絵の上の位置のまま。`data.fillGradient`）。
  * @param {CornerTarget[]} targets - 選んだ点（0件可）
  * @returns {CornerTogglePlanItem[]} 角の状態が変わる図形ごとの計画（変わる図形が無ければ空配列）
  */
@@ -187,6 +188,7 @@ export function planCornerToggle(targets) {
             newCorners,
             data.strokePosition,
             strokeCapJoinEntry(data),
+            data.fillGradient,
         );
         plan.push({ targetId: shape.id, path });
     }

@@ -130,6 +130,7 @@ function midpoint(a, b) {
  * そうでなければ元の区間の指定のまま（曲がり方を持つ区間は引っ張る点ごと残る。区間の指定は`segmentSpecsOf`で読む）。
  * 線の位置は元のまま受け継ぐ（`data.strokePosition`を渡す。開いた線はコンストラクタが`null`にする）。
  * 線の端・角は元の図形の値を受け継ぐ（`strokeCapJoinEntry`）。
+ * グラデーションは元の値を受け継ぐ（絵の上の位置のまま。`data.fillGradient`）。
  * このため足した点は区間の始点の直後に入り、閉じたパスの終点→始点の区間に足した点は末尾に置かれる。
  * 変わる区間の両端の点は、いったん元の角の情報で作った仮のパスで`resolveCornerState`が`CORNER`か`SMOOTH`（切り替えの後に角を操作できる点）なら角の点にする
  * （隣の曲線の区間の形を変えないため）。それ以外（片側がまだ直線の区間の点・曲がり方を持つ区間に接する点・端の点）は元の値のまま。
@@ -170,7 +171,7 @@ function buildCurvedPath(data, changedIndexes) {
             }
         }
     }
-    const make = () => new Path(newPoints, closed, data.strokeColor, data.strokeWidth, data.fillColor, newKinds, newCorners, data.strokePosition, strokeCapJoinEntry(data));
+    const make = () => new Path(newPoints, closed, data.strokeColor, data.strokeWidth, data.fillColor, newKinds, newCorners, data.strokePosition, strokeCapJoinEntry(data), data.fillGradient);
     const provisional = make();
     for (const i of changedIndexes) {
         for (const newIndex of [vertexIndexMap[i], vertexIndexMap[(i + 1) % n]]) {
@@ -186,6 +187,7 @@ function buildCurvedPath(data, changedIndexes) {
  * 変わらない曲がり方を持つ区間は引っ張る点ごと残り、変わる曲がり方を持つ区間の引っ張る点は捨てる（区間の指定は`segmentSpecsOf`で読む）。
  * 線の位置も元のまま受け継ぐ（`data.strokePosition`を渡す）。
  * 線の端・角は元の図形の値を受け継ぐ（`strokeCapJoinEntry`）。
+ * グラデーションは元の値を受け継ぐ（絵の上の位置のまま。`data.fillGradient`）。
  * 頂点・閉じているか・スタイル・角の情報は元のまま（両端の点は片側が直線の区間になり角を操作できない点になるため、形に効かない）。
  * @param {Object} data - パスの`toJSON()`の値
  * @param {number[]} changedIndexes - 変わる区間の番号
@@ -194,19 +196,20 @@ function buildCurvedPath(data, changedIndexes) {
 function buildStraightenedPath(data, changedIndexes) {
     const kinds = segmentSpecsOf(data);
     for (const i of changedIndexes) kinds[i] = SEGMENT_KIND_LINE;
-    const shape = new Path(data.points, data.closed === true, data.strokeColor, data.strokeWidth, data.fillColor, kinds, readCornerFlags(data), data.strokePosition, strokeCapJoinEntry(data));
+    const shape = new Path(data.points, data.closed === true, data.strokeColor, data.strokeWidth, data.fillColor, kinds, readCornerFlags(data), data.strokePosition, strokeCapJoinEntry(data), data.fillGradient);
     return { shape, vertexIndexMap: data.points.map((_, i) => i) };
 }
 
 /**
  * 「直線に」（今の曲線）で、始点と終点を結ぶ直線を組み立てる。制御点は捨てる。直線は線の位置を選べない（中央）ので、線の位置は渡さない。
  * 線の端・角は元の図形の値を受け継ぐ（`strokeCapJoinEntry`。直線も端・角は持つ）。
+ * グラデーションは元の値を受け継ぐ（絵の上の位置のまま。`data.fillGradient`）。
  * @param {Object} data - 今の曲線の`toJSON()`の値（`points[0]`＝始点・`[1]`＝制御点・`[2]`＝終点）
  * @returns {{shape: Line, vertexIndexMap: Array<number|null>}} 新しい直線（idは`null`）と対応（`[0, null, 1]`）
  */
 function buildLineFromCurve(data) {
     const [start, , end] = data.points;
-    const shape = new Line(start.x, start.y, end.x, end.y, data.strokeColor, data.strokeWidth, data.fillColor, strokeCapJoinEntry(data));
+    const shape = new Line(start.x, start.y, end.x, end.y, data.strokeColor, data.strokeWidth, data.fillColor, strokeCapJoinEntry(data), data.fillGradient);
     return { shape, vertexIndexMap: [0, null, 1] };
 }
 
