@@ -414,3 +414,49 @@ describe('DrawElementReader.toShapeData: 線の位置', () => {
         assert.equal(build(arc).strokePosition, null);
     });
 });
+
+describe('DrawElementReader.toShapeData: 線の端・角', () => {
+    const polygon = { kind: 'polyline', points: [P(0, 0), P(4, 0), P(4, 4)], closed: true, strokeColor: '#000000', strokeWidth: 2, strokePosition: 'inside', fillColor: '#ff0000' };
+    const line = { kind: 'polyline', points: [P(0, 0), P(1, 1)], closed: false, strokeColor: '#000000', strokeWidth: 2 };
+    const open = { kind: 'polyline', points: [P(0, 0), P(1, 1), P(2, 0)], closed: false, strokeColor: '#000000', strokeWidth: 2 };
+    const bezier = { kind: 'bezierPath', points: [P(0, 0), P(4, 0)], closed: false, segments: [{ kind: 'cubic', control1: P(1, 1), control2: P(3, 1) }], strokeColor: '#000000', strokeWidth: 2 };
+    const quadratic = { kind: 'quadratic', points: [P(0, 0), P(1, 1), P(2, 0)], strokeColor: '#000000', strokeWidth: 2 };
+    const circle = { kind: 'ellipse', x: 1, y: 2, radiusX: 3, radiusY: 4, startAngle: 0, endAngle: 2 * Math.PI, closed: true, strokeColor: '#000000', strokeWidth: 2 };
+    const arc = { kind: 'ellipse', x: 0, y: 0, radiusX: 5, radiusY: 5, rotation: 0, startAngle: Math.PI, endAngle: 2 * Math.PI, closed: false, strokeColor: '#000000', strokeWidth: 2 };
+
+    it('初期値でない端・角が図形データのキーとして写り、並びは図形のtoJSONと同じ（5種類）', () => {
+        for (const element of [polygon, line, open, bezier, quadratic, circle, arc]) {
+            const source = { ...element, strokeCap: 'square', strokeJoin: 'round' };
+            const data = DrawElementReader.toShapeData(source);
+            assert.equal(data.strokeCap, 'square');
+            assert.equal(data.strokeJoin, 'round');
+            const keys = Object.keys(data);
+            assert.equal(keys.indexOf('strokeJoin'), keys.indexOf('strokeCap') + 1);
+            assert.ok(keys.indexOf('strokeCap') > keys.indexOf('strokeWidth'));
+            assert.ok(keys.indexOf('strokeJoin') < keys.indexOf('fillColor'));
+            const shape = build(source);
+            assert.equal(shape.strokeCap, 'square');
+            assert.equal(shape.strokeJoin, 'round');
+            assert.deepEqual(Object.keys(shape.toJSON()).filter((k) => keys.includes(k)), keys.filter((k) => k in shape.toJSON()));
+        }
+    });
+
+    it('strokePositionの後・fillColorの前に並ぶ', () => {
+        const keys = Object.keys(DrawElementReader.toShapeData({ ...polygon, strokeCap: 'round', strokeJoin: 'bevel' }));
+        assert.ok(keys.indexOf('strokePosition') < keys.indexOf('strokeCap'));
+        assert.ok(keys.indexOf('strokeJoin') < keys.indexOf('fillColor'));
+    });
+
+    it('初期値・未知の値・キーなしはキーなしで、図形は初期値', () => {
+        for (const element of [polygon, line, circle, arc]) {
+            for (const style of [{}, { strokeCap: 'butt', strokeJoin: 'miter' }, { strokeCap: 'Round', strokeJoin: 'Bevel' }, { strokeCap: 'bevel', strokeJoin: 'square' }, { strokeCap: null, strokeJoin: 5 }]) {
+                const data = DrawElementReader.toShapeData({ ...element, ...style });
+                assert.equal('strokeCap' in data, false);
+                assert.equal('strokeJoin' in data, false);
+                const shape = build({ ...element, ...style });
+                assert.equal(shape.strokeCap, 'butt');
+                assert.equal(shape.strokeJoin, 'miter');
+            }
+        }
+    });
+});

@@ -550,3 +550,42 @@ describe('スプライトの往復: 線の位置', () => {
         assert.equal(ShapeFactory.fromJSON(data).strokePosition, null);
     });
 });
+
+describe('スプライトの往復: 線の端・角', () => {
+    /**
+     * 図形の描画要素を図形データへ読み、図形へ組み立てる。
+     * @param {object} shape - 図形
+     * @returns {object} 組み立てた図形
+     */
+    function rebuild(shape) {
+        const [element] = SpriteSerializer.serialize([shape]).elements;
+        return ShapeFactory.fromJSON(DrawElementReader.toShapeData(element));
+    }
+
+    it('初期値でない端・角の5種類の図形（閉じた図形の端・開いた線の角を含む）が、要素→図形データ→図形で同じ値に戻る', () => {
+        const shapes = [
+            new Line(0, 0, 50, 50),
+            new Curve(0, 0, 100, 60),
+            new Rect(20, 30, 100, 80, '#0000ff', 4, '#ffcc00'),
+            new Ellipse(20, 30, 100, 80, 'circle', '#123456', 4, '#00ff00'),
+            new Ellipse(20, 30, 100, 80, 'arc', '#abcdef', 3),
+            new Path([{ x: 0, y: 0 }, { x: 50, y: 0 }, { x: 50, y: 50 }], false, '#000000', 2),
+            new Path([{ x: 0, y: 0 }, { x: 50, y: 0 }, { x: 50, y: 50 }], true, '#000000', 2, '#ff0000'),
+        ];
+        for (const [strokeCap, strokeJoin] of [['round', 'bevel'], ['square', 'round']]) {
+            for (const shape of shapes) {
+                shape.strokeCap = strokeCap;
+                shape.strokeJoin = strokeJoin;
+                const rebuilt = rebuild(shape);
+                assert.equal(rebuilt.strokeCap, strokeCap, `${shape.type}: 端`);
+                assert.equal(rebuilt.strokeJoin, strokeJoin, `${shape.type}: 角`);
+            }
+        }
+    });
+
+    it('初期値の図形は初期値に戻る', () => {
+        const rebuilt = rebuild(new Rect(20, 30, 100, 80, '#0000ff', 4, '#ffcc00'));
+        assert.equal(rebuilt.strokeCap, 'butt');
+        assert.equal(rebuilt.strokeJoin, 'miter');
+    });
+});

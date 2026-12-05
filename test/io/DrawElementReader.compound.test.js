@@ -303,3 +303,27 @@ describe('DrawElementReader.toCompoundPathShapeData: 線の位置', () => {
         }
     });
 });
+
+describe('DrawElementReader.toCompoundPathShapeData: 線の端・角', () => {
+    const outlines = () => [
+        squareOutline(0, 100),
+        { kind: 'ellipse', x: 50, y: 50, radiusX: 10, radiusY: 10, startAngle: 0, endAngle: Math.PI * 2, closed: true },
+    ];
+
+    it('要素の端・角が全輪郭の図形データへ写り、図形になって同じ値', () => {
+        const result = DrawElementReader.toCompoundPathShapeData(compoundElement(outlines(), { strokeCap: 'square', strokeJoin: 'bevel' }));
+        assert.deepEqual(result.map((data) => data.strokeCap), ['square', 'square']);
+        assert.deepEqual(result.map((data) => data.strokeJoin), ['bevel', 'bevel']);
+        assert.deepEqual(result.map((data) => ShapeFactory.fromJSON(data).strokeCap), ['square', 'square']);
+        assert.deepEqual(result.map((data) => ShapeFactory.fromJSON(data).strokeJoin), ['bevel', 'bevel']);
+    });
+
+    it('初期値・未知の値・キーなしは図形データにキーが無く、図形は初期値', () => {
+        const styles = [{ strokeCap: 'butt', strokeJoin: 'miter' }, { strokeCap: 'Round', strokeJoin: 'x' }, {}];
+        for (const style of styles) {
+            const result = DrawElementReader.toCompoundPathShapeData(compoundElement(outlines(), style));
+            assert.equal(result.every((data) => !('strokeCap' in data) && !('strokeJoin' in data)), true);
+            assert.equal(result.every((data) => ShapeFactory.fromJSON(data).strokeCap === 'butt' && ShapeFactory.fromJSON(data).strokeJoin === 'miter'), true);
+        }
+    });
+});

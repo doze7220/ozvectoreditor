@@ -347,7 +347,7 @@
         *   4章のとおり。`SPRITE_FORMAT_VERSION`・typedef`DrawElement`・`resolveElementStrokeCap`・`resolveElementStrokeJoin`・`buildCompoundPathElement`・クラスのJSDocに端・角の持ち方を書く。外枠の計算はこのタスクでは変えない。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク13: 描画要素からの組み立てで端・角を読む（`DrawElementReader`）と書き出しの往復のテスト
+*   [x] タスク13: 描画要素からの組み立てで端・角を読む（`DrawElementReader`）と書き出しの往復のテスト
     *   **監査** : あり（描画要素→図形データの規則の変更）
     *   **対象ファイル** :
         *   `./js/io/DrawElementReader.js` :（更新）
@@ -608,6 +608,8 @@
         *   `DrawElementReader.compound.test.js`：`compoundPath`の要素の端・角が各輪郭の図形データへ写る／初期値等はキーなし。
         *   `SpriteRoundTrip.test.js`：初期値でない端・角の5種類の図形（閉じた図形の端・開いた線の角を含む）が、要素→図形データ→図形（`ShapeFactory.fromJSON`）で同じ値に戻る。
 *   **作業内容** :
+    *   `js/io/DrawElementReader.js`：`resolveElementStrokeCap`・`resolveElementStrokeJoin`をimportし、`readStyle`が初期値でないときだけ`strokePosition`の後・`fillColor`の前に`strokeCap`・`strokeJoin`を足す（`fillable`に関わらず写す）。`toCompoundPathShapeData`は変換関数へ渡すオブジェクトに`strokeCap`・`strokeJoin`を足し全輪郭へ写す。`readStyle`・`toCompoundPathShapeData`のJSDocを直した。
+    *   テスト：`DrawElementReader.test.js`・`DrawElementReader.compound.test.js`・`SpriteRoundTrip.test.js`の末尾に端・角のテストを足した（5種類の写り・キーの並び・初期値等はキーなし・複合パス・往復で同じ値）。落ちた既存テストは無かった。`node --test`は4786件全合格、`node tools/check-rules.js`は違反0件。
 
 ### タスク14: 端・角で描く（図形の`draw`・複合パスの描画・書き出したJSの`draw`を同時にそろえる）
 *   **指示** :
