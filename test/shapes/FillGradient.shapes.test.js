@@ -5,6 +5,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
+import { Path } from '../../js/shapes/Path.js';
 import { applyAffineTransformToPoint } from '../../js/shapes/ShapeGeometry.js';
 
 /**
@@ -237,3 +238,153 @@ for (const shapeType of ['circle', 'arc']) {
         });
     });
 }
+
+/**
+ * Path のテスト用の条件（閉じた直線のパス・開いたパス・曲線の区間を持つ閉じたパス）。
+ * `make`は第1引数に塗りの色、第2引数にグラデーションを受けて Path を作る。
+ */
+const PATH_CASES = [
+    {
+        name: '閉じた直線のパス',
+        closed: true,
+        kind: 'polyline',
+        drawn: true,
+        segmentKind: 'line',
+    },
+    {
+        name: '開いたパス',
+        closed: false,
+        kind: 'polyline',
+        drawn: false,
+        segmentKind: 'line',
+    },
+    {
+        name: '曲線の区間を持つ閉じたパス',
+        closed: true,
+        kind: 'bezierPath',
+        drawn: true,
+        segmentKind: 'smooth',
+    },
+];
+
+for (const pathCase of PATH_CASES) {
+    describe(`Path（${pathCase.name}）のグラデーション`, () => {
+        const points = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 60 }, { x: 20, y: 80 }];
+
+        /**
+         * 条件に合う Path を作る。
+         * @param {string|null} fillColor - 塗りの色
+         * @param {Object|null} [gradient] - グラデーションの値
+         * @returns {Path} 作った Path
+         */
+        function make(fillColor, gradient = null) {
+            return new Path(points, pathCase.closed, '#000000', 2, fillColor, pathCase.segmentKind, [], 'center', {}, gradient);
+        }
+
+        it('既定は null で、toJSON・toDrawElement にキーが無い', () => {
+            const path = make('#ffffff');
+            assert.equal(path.fillGradient, null);
+            assert.equal('fillGradient' in path.toJSON(), false);
+            assert.equal('fillGradient' in path.toDrawElement(), false);
+            assert.equal(path.toDrawElement().kind, pathCase.kind);
+        });
+
+        it('値を渡すと写しを持ち、受理しない値は null', () => {
+            const source = makeGradient();
+            const path = make('#ffffff', source);
+            source.origin.x = 999;
+            source.stops[0].color = '#123456';
+            assert.deepEqual(path.fillGradient, makeGradient());
+            assert.equal(make('#ffffff', { type: 'conic' }).fillGradient, null);
+        });
+
+        it('toJSON→fromJSON の往復で同じ値・キー順・塗りなしでも書く', () => {
+            const json = make('#ffffff', makeGradient()).toJSON();
+            assert.deepEqual(Object.keys(json).slice(-2), ['fillColor', 'fillGradient']);
+            assert.deepEqual(Path.fromJSON(json).fillGradient, makeGradient());
+
+            const noFillJson = make(null, makeGradient()).toJSON();
+            assert.deepEqual(noFillJson.fillGradient, makeGradient());
+            assert.deepEqual(Path.fromJSON(noFillJson).fillGradient, makeGradient());
+        });
+
+        it('toDrawElement は閉じたパスだけ fillColor の直後に書き、開いたパス・塗りなしでは書かない', () => {
+            const element = make('#ffffff', makeGradient()).toDrawElement();
+            assert.equal(element.kind, pathCase.kind);
+            if (pathCase.drawn) {
+                const keys = Object.keys(element);
+                assert.equal(keys[keys.indexOf('fillColor') + 1], 'fillGradient');
+                assert.equal(keys[keys.length - 1], 'fillGradient');
+                assert.deepEqual(element.fillGradient, makeGradient());
+            } else {
+                assert.equal('fillGradient' in element, false);
+            }
+            assert.equal('fillGradient' in make(null, makeGradient()).toDrawElement(), false);
+        });
+
+        it('fromJSON は受理しない値をエラーにし、null は単色として読む', () => {
+            const json = make('#ffffff').toJSON();
+            assert.throws(() => Path.fromJSON({ ...json, fillGradient: makeGradient({ type: 'conic' }) }), /^Error: Path\.fromJSON: fillGradientが/);
+            const three = makeGradient();
+            three.stops.push({ offset: 1, color: '#00ff00' });
+            assert.throws(() => Path.fromJSON({ ...json, fillGradient: three }), /^Error: Path\.fromJSON: fillGradientが/);
+            assert.equal(Path.fromJSON({ ...json, fillGradient: null }).fillGradient, null);
+        });
+
+        it('createTransformed は形と同じ変換を当て、元は変わらない', () => {
+            const transforms = {
+                移動: { a: 1, b: 0, c: 0, d: 1, e: 30, f: -10 },
+                拡大縮小: { a: 2, b: 0, c: 0, d: 0.5, e: 5, f: 7 },
+                回転: { a: Math.cos(0.7), b: Math.sin(0.7), c: -Math.sin(0.7), d: Math.cos(0.7), e: 3, f: 4 },
+                反転: { a: -1, b: 0, c: 0, d: 1, e: 100, f: 0 },
+            };
+            for (const [name, transform] of Object.entries(transforms)) {
+                const path = make('#ffffff', makeGradient());
+                const before = JSON.stringify(path.toJSON());
+                const moved = path.createTransformed(transform);
+                const original = makeGradient();
+                assertPointsClose(moved.fillGradient, {
+                    origin: applyAffineTransformToPoint(transform, original.origin),
+                    unitX: applyAffineTransformToPoint(transform, original.unitX),
+                    unitY: applyAffineTransformToPoint(transform, original.unitY),
+                });
+                assert.equal(JSON.stringify(path.toJSON()), before, name);
+                for (let i = 0; i < points.length; i++) {
+                    const a = toGradientSpace(path.fillGradient, path.points[i]);
+                    const b = toGradientSpace(moved.fillGradient, moved.points[i]);
+                    assert.ok(Math.abs(a.u - b.u) < 1e-9 && Math.abs(a.v - b.v) < 1e-9, `${name} 頂点${i}`);
+                }
+            }
+        });
+
+        it('translate で3つの点が同じだけ動き、setVertex では変わらない', () => {
+            const path = make('#ffffff', makeGradient());
+            path.translate(5, -3);
+            const g = makeGradient();
+            assert.deepEqual(path.fillGradient.origin, { x: g.origin.x + 5, y: g.origin.y - 3 });
+            assert.deepEqual(path.fillGradient.unitX, { x: g.unitX.x + 5, y: g.unitX.y - 3 });
+            assert.deepEqual(path.fillGradient.unitY, { x: g.unitY.x + 5, y: g.unitY.y - 3 });
+
+            const other = make('#ffffff', makeGradient());
+            other.setVertex(2, 300, 400);
+            assert.deepEqual(other.fillGradient, makeGradient());
+        });
+    });
+}
+
+describe('Path（曲がり方を持つ区間を含む閉じたパス）のグラデーション', () => {
+    it('bezierPath の要素の末尾に fillGradient を書き、変形・往復で保たれる', () => {
+        const segments = [
+            { kind: 'bezier', control1: { x: 30, y: -20 }, control2: { x: 70, y: -20 } },
+            { kind: 'line' },
+            { kind: 'line' },
+        ];
+        const path = new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 50, y: 60 }], true, '#000000', 2, '#ffffff', segments, [], 'center', {}, makeGradient());
+        const element = path.toDrawElement();
+        assert.equal(element.kind, 'bezierPath');
+        assert.equal(Object.keys(element).at(-1), 'fillGradient');
+        assert.deepEqual(Path.fromJSON(path.toJSON()).fillGradient, makeGradient());
+        const transform = { a: 2, b: 0, c: 0, d: 0.5, e: 5, f: 7 };
+        assert.deepEqual(path.createTransformed(transform).fillGradient.unitX, applyAffineTransformToPoint(transform, makeGradient().unitX));
+    });
+});

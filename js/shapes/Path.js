@@ -15,6 +15,7 @@ import {
 import { validateShapeData, isPlainObject } from './ShapeDataValidation.js';
 import { STROKE_POSITION, resolveStrokePosition, strokePositionEntry, strokeCurrentPath } from './StrokePosition.js';
 import { resolveStrokeCap, resolveStrokeJoin, strokeCapJoinEntry, resolveStrokeCapJoinUse } from './StrokeCapJoin.js';
+import { resolveFillGradient, fillGradientEntry, fillGradientElementEntry, transformFillGradient, translateFillGradient } from './FillGradient.js';
 
 /**
  * 開いたパスの頂点数の下限。
@@ -164,7 +165,7 @@ export function resolveSegmentControls(data) {
  * 契約のメソッドの用途：`getStrokeCapJoinUse`は線の設定の小パネルの端・角の欄のため。
  * パスは`ShapeFactory.create`の曲線のツールの描き始めでも作られる（頂点2つ・区間1つの曲線）。
  * 直線・曲線のツールで続けて引く線（点が3つ以上）も`PathJoinRules`が作り、作成途中の図形にもなる。
- * スタイルは共通プロパティ`strokeColor`・`strokeWidth`・`strokePosition`・`strokeCap`・`strokeJoin`・`fillColor`として読まれる（`strokePosition`は閉じたパスだけ`'inside'`・`'center'`・`'outside'`、開いたパスは常に`null`＝中央。`strokeCap`・`strokeJoin`は閉じたパスの端・頂点2つのパスの角など効かない形でも値を保つ）。
+ * スタイルは共通プロパティ`strokeColor`・`strokeWidth`・`strokePosition`・`strokeCap`・`strokeJoin`・`fillColor`・`fillGradient`として読まれる（`strokePosition`は閉じたパスだけ`'inside'`・`'center'`・`'outside'`、開いたパスは常に`null`＝中央。`strokeCap`・`strokeJoin`は閉じたパスの端・頂点2つのパスの角など効かない形でも値を保つ）。
  */
 export class Path {
     /**
@@ -182,8 +183,9 @@ export class Path {
      * @param {boolean[]} [corners=[]] - 頂点ごとの「角の点か」。保持せず写す（`true`以外は`false`、要素数は常に`points`にそろえる。検証しない）
      * @param {string} [strokePosition='center'] - 線の位置（`'inside'`・`'center'`・`'outside'`。それ以外は`'center'`。開いたパスは線の位置を選べず常に`null`になる）
      * @param {{strokeCap?: *, strokeJoin?: *}} [strokeCapJoin={}] - 線の端・角。読むのはこの2つのキーだけで、オブジェクトは保持しない。受理しない値・未指定は初期値（`'butt'`・`'miter'`）
+     * @param {import('./FillGradient.js').FillGradient|null} [fillGradient=null] - 塗りのグラデーション。`null`・受理しない値は単色。受理できる値は写しを持つ（`FillGradient.resolveFillGradient`）
      */
-    constructor(points, closed = false, strokeColor = '#000000', strokeWidth = 2, fillColor = null, segmentKind = SEGMENT_KIND_LINE, corners = [], strokePosition = STROKE_POSITION.CENTER, strokeCapJoin = {}) {
+    constructor(points, closed = false, strokeColor = '#000000', strokeWidth = 2, fillColor = null, segmentKind = SEGMENT_KIND_LINE, corners = [], strokePosition = STROKE_POSITION.CENTER, strokeCapJoin = {}, fillGradient = null) {
         /** @type {string} 図形種別（`ShapeFactory`が受理する文字列と一致） */
         this.type = 'path';
         /** @type {*} 図形の一意なID。作成中は`null`。`VectorModel`の採番・正規化の後は文字列。`fromJSON`直後は`data.id`のまま（欠落なら`undefined`、任意の型を取り得る）。 */
@@ -218,6 +220,8 @@ export class Path {
         this.strokeCap = resolveStrokeCap(strokeCapJoin.strokeCap);
         /** @type {'miter'|'round'|'bevel'} 線の角。効かない形（頂点2つの開いたパス）でも値を保つ。決め方は`StrokeCapJoin.resolveStrokeJoin` */
         this.strokeJoin = resolveStrokeJoin(strokeCapJoin.strokeJoin);
+        /** @type {import('./FillGradient.js').FillGradient|null} 塗りのグラデーション。`null`は単色。塗れない形（開いたパス）・塗りなしでも保持する。値は書き換えず、変えるときは新しいオブジェクトに置き換える */
+        this.fillGradient = resolveFillGradient(fillGradient);
     }
 
     /**
@@ -525,6 +529,7 @@ export class Path {
      * 指定した頂点インデックスの座標を絶対座標で更新する。
      * 0以上`points.length`未満の整数以外（null・文字列・小数・負・範囲外・NaN）は何もしない。
      * 動かした差分だけ、その頂点につながる曲がり方を持つ区間の、その頂点の側の引っ張る点もついていく（`#shiftControlsAt`）。
+     * グラデーション（`fillGradient`）は動かさない（絵の上の位置に残る）。
      * @param {number} vertexIndex - 更新する頂点のインデックス
      * @param {number} x - 更新後のX座標（ワールド座標）
      * @param {number} y - 更新後のY座標（ワールド座標）
@@ -562,7 +567,7 @@ export class Path {
     }
 
     /**
-     * 自身の全頂点と、曲がり方を持つ区間の引っ張る点を相対差分(dx, dy)だけ平行移動する。
+     * 自身の全頂点と、曲がり方を持つ区間の引っ張る点を相対差分(dx, dy)だけ平行移動する。グラデーションも同じだけ動かす（新しいオブジェクトに置き換える。`FillGradient.translateFillGradient`）。
      * @param {number} dx - X方向の移動差分（ワールド座標）
      * @param {number} dy - Y方向の移動差分（ワールド座標）
      */
@@ -577,6 +582,7 @@ export class Path {
                 segment.control2 = { x: segment.control2.x + dx, y: segment.control2.y + dy };
             }
         });
+        this.fillGradient = translateFillGradient(this.fillGradient, dx, dy);
     }
 
     /**
@@ -592,8 +598,9 @@ export class Path {
     /**
      * 自身をスプライトの描画要素へ変換する（共通メソッド契約の第12メソッド。呼び出し元は`SpriteSerializer`のみ）。
      * 区間がすべて直線なら`polyline`、曲線の区間（曲がり方を持つ区間を含む）を1つ以上持つなら`bezierPath`（曲がり方を持つ区間の`cubic`の制御点は引っ張る点）。
-     * `polyline`の形（キー順もこの順）: `{ kind: 'polyline', points: 各頂点{x, y}, closed, strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor }`。
-     * `bezierPath`の形（キー順もこの順）: `{ kind: 'bezierPath', points: 各頂点{x, y}, closed, segments, strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor }`。
+     * `polyline`の形（キー順もこの順）: `{ kind: 'polyline', points: 各頂点{x, y}, closed, strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor, (fillGradient) }`。
+     * `bezierPath`の形（キー順もこの順）: `{ kind: 'bezierPath', points: 各頂点{x, y}, closed, segments, strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor, (fillGradient) }`。
+     * `fillGradient`は要素の`fillColor`が文字列（塗る要素。閉じたパス）で、グラデーションを持つときだけ`fillColor`の直後に書く（`FillGradient.fillGradientElementEntry`。開いたパスは書かない）。
      * `strokePosition`は`'inside'`・`'outside'`のときだけ`strokeWidth`の直後に書く（中央・開いたパスは書かない）。
      * `strokeCap`・`strokeJoin`は初期値（`'butt'`・`'miter'`）でないときだけ`strokePosition`の後・`fillColor`の前に書く（`StrokeCapJoin.strokeCapJoinEntry`。開いたパス・閉じたパスとも書く）。
      * `segments[i]`は`points[i]`→`points[(i+1) % n]`の区間で、直線は`{ kind: 'line' }`、曲線の区間は`{ kind: 'cubic', control1: {x, y}, control2: {x, y} }`
@@ -601,7 +608,7 @@ export class Path {
      * `cubic`の制御点は`#segmentControls`の結果をそのまま入れるため、角の点（`corners`）が反映される。
      * 閉じたパスでも頂点は`n`個で始点を重複させない。
      * `strokeColor`・`strokeWidth`は検証・補完せずそのまま入れる。`fillColor`は塗れる形（閉じたパス）なら図形の値、塗れない形（開いたパス）なら`null`。戻り値と自身は配列・頂点を共有しない。
-     * @returns {{kind: string, points: {x: number, y: number}[], closed: boolean, segments?: Object[], strokeColor: string|null, strokeWidth: number, strokePosition?: string, strokeCap?: string, strokeJoin?: string, fillColor: string|null}} 新しい描画要素
+     * @returns {{kind: string, points: {x: number, y: number}[], closed: boolean, segments?: Object[], strokeColor: string|null, strokeWidth: number, strokePosition?: string, strokeCap?: string, strokeJoin?: string, fillColor: string|null, fillGradient?: import('./FillGradient.js').FillGradient}} 新しい描画要素
      */
     toDrawElement() {
         const points = this.points.map((point) => ({ x: point.x, y: point.y }));
@@ -617,6 +624,7 @@ export class Path {
                 ...strokePositionEntry(this.strokePosition),
                 ...strokeCapJoinEntry(this),
                 fillColor,
+                ...fillGradientElementEntry(fillColor, this),
             };
         }
         return {
@@ -635,20 +643,22 @@ export class Path {
             ...strokePositionEntry(this.strokePosition),
             ...strokeCapJoinEntry(this),
             fillColor,
+            ...fillGradientElementEntry(fillColor, this),
         };
     }
 
     /**
      * 自身を図形データへ変換する（共通メソッド契約の第10メソッド）。
-     * 形（キー順もこの順）: `{ type: 'path', id, points: [{x, y}, ...], closed, segments: [{ kind }, ...], strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor }`。
+     * 形（キー順もこの順）: `{ type: 'path', id, points: [{x, y}, ...], closed, segments: [{ kind }, ...], strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor, (fillGradient) }`。
      * `strokePosition`は`'inside'`・`'outside'`のときだけ`strokeWidth`の直後に書く（中央・開いたパスは書かない）。
      * `strokeCap`・`strokeJoin`は初期値（`'butt'`・`'miter'`）でないときだけ`strokePosition`の後・`fillColor`の前に書く（`StrokeCapJoin.strokeCapJoinEntry`）。
+     * `fillGradient`は値が`null`でないときだけ`fillColor`の後に書く（開いたパス・塗りなしでも書く。`FillGradient.fillGradientEntry`）。
      * `segments`の要素は`'line'`・`'smooth'`なら`{ kind }`、`'bezier'`なら`{ kind, control1: {x, y}, control2: {x, y} }`（絶対座標の引っ張る点）。
      * `fillColor`は塗れない形でも保持している値をそのまま出力する。
      * 角の点が1つ以上あるときだけ、`segments`の直後・`strokeColor`の前に`corners`（頂点と同じ並びの真偽値の配列。新しい配列）を出す。角の点が1つもなければキーを出さない。
      * 戻り値と自身は配列・頂点・区間の要素を共有しない。`id`が`null`の場合もそのまま出力する。
      * `JSON.stringify(path)`でも本メソッドの戻り値が出力される。
-     * @returns {{type: string, id: *, points: {x: number, y: number}[], closed: boolean, segments: {kind: string, control1?: {x: number, y: number}, control2?: {x: number, y: number}}[], corners?: boolean[], strokeColor: string|null, strokeWidth: number, strokePosition?: string, strokeCap?: string, strokeJoin?: string, fillColor: string|null}} 新しい図形データ
+     * @returns {{type: string, id: *, points: {x: number, y: number}[], closed: boolean, segments: {kind: string, control1?: {x: number, y: number}, control2?: {x: number, y: number}}[], corners?: boolean[], strokeColor: string|null, strokeWidth: number, strokePosition?: string, strokeCap?: string, strokeJoin?: string, fillColor: string|null, fillGradient?: import('./FillGradient.js').FillGradient}} 新しい図形データ
      */
     toJSON() {
         return {
@@ -663,6 +673,7 @@ export class Path {
             ...strokePositionEntry(this.strokePosition),
             ...strokeCapJoinEntry(this),
             fillColor: this.fillColor,
+            ...fillGradientEntry(this),
         };
     }
 
@@ -677,13 +688,13 @@ export class Path {
      * @returns {Path} 復元したパス
      * @throws {Error} `data`がプレーンオブジェクトでない／`type`が`'path'`でない／`points`が2要素以上の配列でない／
      *     頂点がオブジェクトでないか`x`・`y`が有限の数値でない／`strokeColor`が文字列でもnullでもない／`strokeWidth`が`undefined`以外で有限の数値でないか0以下／
-     *     `fillColor`が`undefined`以外で文字列でもnullでもない／`strokePosition`が`undefined`以外で`'inside'`・`'center'`・`'outside'`以外（`null`を含む）／`strokeCap`が`undefined`以外で`'butt'`・`'round'`・`'square'`以外／`strokeJoin`が`undefined`以外で`'miter'`・`'round'`・`'bevel'`以外（どちらも`null`を含む）／`closed`が真偽値でない／閉じたパスで`points`が3要素未満／`segments`が配列でない／
+     *     `fillColor`が`undefined`以外で文字列でもnullでもない／`strokePosition`が`undefined`以外で`'inside'`・`'center'`・`'outside'`以外（`null`を含む）／`strokeCap`が`undefined`以外で`'butt'`・`'round'`・`'square'`以外／`strokeJoin`が`undefined`以外で`'miter'`・`'round'`・`'bevel'`以外（どちらも`null`を含む）／`fillGradient`が`undefined`・`null`以外でグラデーションの形でない／`closed`が真偽値でない／閉じたパスで`points`が3要素未満／`segments`が配列でない／
      *     `segments`の要素数が期待値（開いたパス`n - 1`、閉じたパス`n`）と違う／`segments[i]`がオブジェクトでない／
      *     `segments[i].kind`が受理する種類（`'line'`・`'smooth'`・`'bezier'`。エラー文は既存の文面を保つため`'line'・'smooth'`だけを並べる）でない／
      *     `kind`が`'bezier'`の`segments[i]`の`control1`・`control2`がx・yを有限の数値で持つオブジェクトでない／
      *     `corners`が`undefined`以外で配列でない（`null`を含む）／`corners`の要素数が`points`の要素数と違う／`corners[i]`が真偽値でない場合
      *     （`corners`の検査は`segments`の検査の後）。キーが無ければ角の点なし。すべて`false`の`corners`は受理し、`toJSON()`では出さない。
-     *     `strokePosition`のキーなしは`'center'`として読む（開いたパスは読んでも`strokePosition`が`null`になる）。`strokeCap`・`strokeJoin`のキーなしは`'butt'`・`'miter'`として読む
+     *     `strokePosition`のキーなしは`'center'`として読む（開いたパスは読んでも`strokePosition`が`null`になる）。`strokeCap`・`strokeJoin`のキーなしは`'butt'`・`'miter'`、`fillGradient`のキーなし・`null`は単色として読む
      */
     static fromJSON(data) {
         const style = validateShapeData(data, 'Path', ['path'], { min: OPEN_MIN_POINT_COUNT });
@@ -730,7 +741,7 @@ export class Path {
             });
         }
 
-        const path = new Path(data.points, data.closed, style.strokeColor, style.strokeWidth, style.fillColor, SEGMENT_KIND_LINE, readCornerFlags(data), style.strokePosition, strokeCapJoinEntry(style));
+        const path = new Path(data.points, data.closed, style.strokeColor, style.strokeWidth, style.fillColor, SEGMENT_KIND_LINE, readCornerFlags(data), style.strokePosition, strokeCapJoinEntry(style), style.fillGradient);
         path.segments = data.segments.map(copySegment);
         path.id = data.id;
         return path;
@@ -740,7 +751,7 @@ export class Path {
      * アフィン変換を当てた新しいPathを返す（共通メソッド契約の第18メソッド）。自身は変えない。
      * `points`をすべて写し、`'bezier'`の区間は引っ張る点`control1`・`control2`も写す（`'line'`・`'smooth'`は`{ kind }`のまま。
      * `'smooth'`の制御点は頂点の1次式のため、同じ変換に追従する）。`closed`・区間の種類・`corners`・`type`・`id`（そのまま）・
-     * `strokeColor`・`strokeWidth`・`strokePosition`・`strokeCap`・`strokeJoin`・`fillColor`は自身と同じ（線の太さは変えない）。
+     * `strokeColor`・`strokeWidth`・`strokePosition`・`strokeCap`・`strokeJoin`・`fillColor`は自身と同じ（線の太さは変えない）。`fillGradient`は形と同じ変換を当てる（`FillGradient.transformFillGradient`）。
      * 戻り値は自身と配列・頂点・区間・引っ張る点のオブジェクトを共有しない。`transform`の検証はしない（呼び出し側の責任）。
      * @param {import('./ShapeGeometry.js').AffineTransform} transform - 当てる変換（点`(x, y)`→`(a·x + c·y + e, b·x + d·y + f)`）
      * @returns {Path} 変換を当てた新しい図形
@@ -757,7 +768,7 @@ export class Path {
                 control2: applyAffineTransformToPoint(transform, segment.control2),
             };
         });
-        const transformed = new Path(points, this.closed, this.strokeColor, this.strokeWidth, this.fillColor, segments, this.corners, this.strokePosition, strokeCapJoinEntry(this));
+        const transformed = new Path(points, this.closed, this.strokeColor, this.strokeWidth, this.fillColor, segments, this.corners, this.strokePosition, strokeCapJoinEntry(this), transformFillGradient(this.fillGradient, transform));
         transformed.id = this.id;
         return transformed;
     }

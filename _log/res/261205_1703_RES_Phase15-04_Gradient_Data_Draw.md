@@ -304,7 +304,7 @@
         *   4章のとおり（タスク2の`Rect`と同じ変更を`Ellipse`へ）。`draw`は変えない。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク4: パス（`Path`）にグラデーションを持たせる
+*   [x] タスク4: パス（`Path`）にグラデーションを持たせる
     *   **監査** : あり（図形データの形の変更）
     *   **対象ファイル** :
         *   `./js/shapes/Path.js` :（更新）
@@ -603,6 +603,9 @@
 *   **指示** :
     *   タスク2の`Rect`と同じ変更（コンストラクタの第10引数・`translate`・`toJSON`・`toDrawElement`の`polyline`・`bezierPath`の両方（今の`const fillColor`の後に展開）・`fromJSON`・`createTransformed`・JSDoc）。`setVertex`（制御点も動かす今の処理を含む）は変えない。`draw`は変えない。
     *   テスト（`Path`の`describe`）：閉じたパス・開いたパス（`toDrawElement`に書かない・`toJSON`に書く）・曲線の区間を持つ閉じたパス（`bezierPath`にも書く）でタスク2と同じ項目。
+*   **作業内容（実行時記入）** :
+    *   `Path`：第10引数`fillGradient`・プロパティ・`translate`・`toJSON`・`toDrawElement`（`polyline`・`bezierPath`の両方で`fillColor`の後）・`fromJSON`・`createTransformed`・JSDocを更新。`draw`は変更なし、`setVertex`（制御点の処理）は変更なしでJSDocに1行のみ。
+    *   `test/shapes/FillGradient.shapes.test.js`に`Path`の`describe`を追加（閉じた直線のパス・開いたパス・曲線（smooth）の閉じたパスの各7件と、`bezier`区間を含む閉じたパスの1件）。`node --test`全件合格（4938件）・`node tools/check-rules.js`合格。
 
 ### タスク5: 直線・曲線（`Line`・`Curve`）にグラデーションを持たせる
 *   **指示** :
