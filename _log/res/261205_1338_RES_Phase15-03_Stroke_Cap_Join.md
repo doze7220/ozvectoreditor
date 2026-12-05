@@ -756,3 +756,5 @@
 *   **PNG出力の範囲**：線を含まない外枠のままなので、とがった先・四角の端が範囲の端で切れることがある（要件5の発注者の決定どおり）。
 *   **計画時に【関係する範囲】の外で読んだもの**：`_log/res/261204_2210_RES_Phase15-02_Stroke_Position.md`（REQの指示「線の位置（Phase 15-02）の同じ表と比べる」ため、道筋の表・設計・各タスクの記録を読んだ）、`tools/check-rules.js`の先頭（新しいファイル・importが検査を通るかの確認）、`js/wiring/DisplayWiring.js`の`computeShapesBounds`の使い道（grepのみ。外枠の変更の影響の確認）、`js/edit/CanvasLibrary.js`・`js/palette/CanvasPalette.js`・`js/palette/ColorPickerDialog.js`の`isOpen`（grepのみ。`StrokeSettingsPanel.isOpen()`の呼び出しが無いことの確認）、`js/`・`index.html`の`lineCap`・`lineJoin`・`miterLimit`の代入（grepのみ。戻す値を決めるため）、`test/`の該当ファイルの記録する偽のctxの書き方（grep。既存のテストが`lineCap`・`lineJoin`を記録するかの確認）。
 *   **タスク18で気づいたこと**：`applyStyle`は端・角を効く図形かの判定をせず反映先すべてへ当てる（`setStrokeCap`・`setStrokeJoin`は欄が押せるとき＝効く図形が1つ以上のときだけ）。スポイトで開いた線の手本の端を、閉じた図形だけの選択に当てても入る（値を保つ設計どおり）。
+
+*   **テストプレイ**：発注者が確認し OK（2026-12-05）。
