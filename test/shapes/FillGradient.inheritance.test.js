@@ -20,6 +20,7 @@ import {
     buildFinishedDrawnLine
 } from '../../js/shapes/PathJoinRules.js';
 import { planVertexInsertion, planVertexRemoval, outlineSourceOf } from '../../js/shapes/PathVertexRules.js';
+import { planSplitAtVertices, planSegmentDeletion } from '../../js/shapes/PathSplitRules.js';
 
 /**
  * グラデーションの値を作る。
@@ -161,5 +162,47 @@ describe('PathVertexRules のグラデーションの受け継ぎ', () => {
         const item = planVertexRemoval([{ shape: curve, vertexIndex: 1 }])[0];
         assert.equal(item.shape.type, 'line');
         assert.deepEqual(item.shape.fillGradient, g);
+    });
+});
+
+describe('PathSplitRules のグラデーションの受け継ぎ', () => {
+    it('planSplitAtVertices：閉じたパス・四角・開いたパスの分割で、できたすべての線が値を受け継ぐ', () => {
+        const g = makeGradient();
+        const closed = new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }], true, '#000000', 2, '#ffffff', undefined, undefined, undefined, undefined, g);
+        const rect = new Rect(0, 0, 100, 50, '#000000', 2, '#ffffff', undefined, undefined, g);
+        const open = makePath([[0, 0], [10, 0], [20, 5], [30, 5]], g);
+        const cases = [
+            [closed, [0, 2]],
+            [rect, [0, 1, 2, 3]],
+            [open, [1, 2]],
+        ];
+        for (const [shape, indexes] of cases) {
+            const plan = planSplitAtVertices(indexes.map((vertexIndex) => ({ shape, vertexIndex })));
+            assert.equal(plan.length, 1, shape.type);
+            assert.ok(plan[0].pieces.length >= 2, shape.type);
+            for (const piece of plan[0].pieces) {
+                assert.deepEqual(piece.fillGradient, g, shape.type);
+            }
+        }
+    });
+
+    it('planSegmentDeletion：閉じたパス・四角の区間の削除で、できた線が値を受け継ぐ', () => {
+        const g = makeGradient();
+        const closed = new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }], true, '#000000', 2, '#ffffff', undefined, undefined, undefined, undefined, g);
+        const rect = new Rect(0, 0, 100, 50, '#000000', 2, '#ffffff', undefined, undefined, g);
+        for (const shape of [closed, rect]) {
+            const plan = planSegmentDeletion([0, 1].map((vertexIndex) => ({ shape, vertexIndex })));
+            assert.equal(plan.length, 1, shape.type);
+            assert.ok(plan[0].pieces.length >= 1, shape.type);
+            for (const piece of plan[0].pieces) {
+                assert.deepEqual(piece.fillGradient, g, shape.type);
+            }
+        }
+    });
+
+    it('値が無い図形の分割では、できた線も単色（fillGradient が null）', () => {
+        const closed = new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }], true);
+        const plan = planSplitAtVertices([{ shape: closed, vertexIndex: 1 }]);
+        assert.equal(plan[0].pieces[0].fillGradient, null);
     });
 });

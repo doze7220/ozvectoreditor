@@ -341,7 +341,7 @@
         *   4章のとおり。各関数のJSDocに受け継ぎ方を1行書く。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク8: 分割・区間の削除の規則（`PathSplitRules`）でグラデーションを受け継ぐ
+*   [x] タスク8: 分割・区間の削除の規則（`PathSplitRules`）でグラデーションを受け継ぐ
     *   **監査** : あり（作り直しの規則の変更）
     *   **対象ファイル** :
         *   `./js/shapes/PathSplitRules.js` :（更新）
@@ -638,6 +638,10 @@
 *   **指示** :
     *   `pieceToPath`の`new Path`の最後に`source.fillGradient`。JSDocに1行。
     *   テスト（`PathSplitRules`の`describe`）：グラデーションを持つ閉じたパス・四角・今の曲線の分割と区間の削除で、できたすべての線が元と同じ`fillGradient`を持つこと。
+
+*   **作業内容（実行時記入）** :
+    *   `js/shapes/PathSplitRules.js`：`pieceToPath`の`new Path`の最後に`source.fillGradient`（第10引数）。JSDocに受け継ぎの1行。`outlineSourceOf`はタスク7で`fillGradient`を写すので追加のimport不要。
+    *   `test/shapes/FillGradient.inheritance.test.js`に`PathSplitRules`の`describe`（3件：分割（閉じたパス・四角・開いたパス）、区間の削除（閉じたパス・四角）、値なしは`null`）を追加。今の曲線は切れる点・消せる区間で結果が出ない（2点で分割対象外、両端選択は`pieces: []`）ため、できた線の検証対象から外した。`node --test`全件合格（4966件）・`node tools/check-rules.js`合格。
 
 ### タスク9: 角と区間の種類の切り替えの規則（`PathCornerRules`・`PathSegmentKindRules`）でグラデーションを受け継ぐ
 *   **指示** :
