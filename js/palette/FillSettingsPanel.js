@@ -24,7 +24,7 @@
  */
 
 /**
- * 塗りの設定の表示内容（`edit/StylePanelRules.js`の同名typedefと同じ内容の二重定義。形を変えるときは両方をそろえる）。
+ * 塗りの設定の表示内容（`edit/StylePanelRules.js`の同名typedefのうち本部品が読む3キーだけの部分型の二重定義。形を変えるときはそろえる）。
  * 本部品が読むのは`type`・`startColor`・`endColor`だけ（`swatchGradient`・`opensPanel`は`OptionBarStyleGroup`が読む）。
  * @typedef {Object} FillSettingsView
  * @property {FillTypeOptionView} type 塗りの種類の欄

@@ -18,7 +18,7 @@
  */
 
 /**
- * オプションバーのスタイルのまとまりに表示する内容。`edit/StylePanelRules.js`のtypedef`StylePanelView`と同じ内容（二重定義。形を変える場合は両方を揃える）。
+ * オプションバーのスタイルのまとまりに表示する内容。`edit/StylePanelRules.js`のtypedef`StylePanelView`のうち本部品が読むキーの部分型（二重定義。`fillSettings`は`swatchGradient`・`opensPanel`だけを持つ。形を変える場合は両方を揃える）。
  * @typedef {Object} StylePanelView
  * @property {OptionBarColorView} stroke 線の表示内容
  * @property {number|null} strokeWidth 線の太さ（`null`は混在）

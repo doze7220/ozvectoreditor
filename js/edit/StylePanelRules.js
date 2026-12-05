@@ -49,13 +49,13 @@ const STROKE_JOIN_VALUES = Object.freeze(['miter', 'round', 'bevel']);
  */
 
 /**
- * オプションバーのスタイルのまとまりに出す内容（`palette/OptionBarStyleGroup.js`の同名typedefと同じ内容の二重定義。形を変えるときは両方を揃える）。
+ * オプションバーのスタイルのまとまりに出す内容（`palette/OptionBarStyleGroup.js`の同名typedefは、本部品が読むキーだけの部分型の二重定義。形を変えるときは揃える）。
  * @typedef {Object} StylePanelView
  * @property {StylePanelColorView} stroke - 線の表示
  * @property {number|null} strokeWidth - 線の太さ（`null`＝混在）
  * @property {StylePanelColorView} fill - 塗りの表示
  * @property {StrokeOptionsView} strokeOptions - 線の設定の小パネルの選択の欄ごとの表示
- * @property {FillSettingsView} fillSettings - 塗りの設定の小パネル・塗りの色の欄の見本と押下に出す表示（`palette/OptionBarStyleGroup.js`・`palette/FillSettingsPanel.js`の同名typedefと同じ内容の二重定義。形を変えるときはそろえる）
+ * @property {FillSettingsView} fillSettings - 塗りの設定の小パネル・塗りの色の欄の見本と押下に出す表示（palette/の側はそれぞれ読むキーだけの部分型の二重定義。`palette/FillSettingsPanel.js`の`FillSettingsView`は`type`・`startColor`・`endColor`、`palette/OptionBarStyleGroup.js`は`StylePanelView`の中の`swatchGradient`・`opensPanel`。形を変えるときはそろえる）
  */
 
 /**
@@ -81,7 +81,7 @@ const STROKE_JOIN_VALUES = Object.freeze(['miter', 'round', 'bevel']);
  * @property {FillTypeOptionView} type - 塗りの種類の欄
  * @property {GradientColorView} startColor - 始まりの色の欄
  * @property {GradientColorView} endColor - 終わりの色の欄
- * @property {({type: string, startColor: string, endColor: string}|null)} swatchGradient - 塗りの色の欄の見本
+ * @property {({type: 'linear'|'radial', startColor: string, endColor: string}|null)} swatchGradient - 塗りの色の欄の見本
  * @property {boolean} opensPanel - 塗りの色の欄の押下で小パネルを開くか
  */
 
