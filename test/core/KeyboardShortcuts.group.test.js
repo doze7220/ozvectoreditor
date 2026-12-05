@@ -1,10 +1,11 @@
 /**
- * 責務：KeyboardShortcutsのkeydownハンドラ経由で、フォルダのキー（Ctrl+G・Ctrl+Shift+G）の一致・不一致・受理判定を検証する。
+ * 責務：KeyboardShortcutsのkeydownハンドラ経由で、Gのキー（G単体＝グラデーションのモード、Ctrl+G・Ctrl+Shift+G＝フォルダ）の一致・不一致・受理判定を検証する。
  * documentとDOMの型の仮の値をglobalThisへ置き、置いた値はafterで元に戻す。
  */
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { KeyboardShortcuts } from '../../js/core/KeyboardShortcuts.js';
+import { OperationMode } from '../../js/core/InputModes.js';
 
 /** 仮の値を置く前のglobalThisのプロパティの記述子（キー→記述子またはundefined）。 @type {Map<string, PropertyDescriptor|undefined>} */
 const savedDescriptors = new Map();
@@ -90,7 +91,35 @@ function press(actionsOptions, eventInit) {
     return { calls, prevented };
 }
 
-describe('KeyboardShortcuts keydown フォルダのキー（Ctrl+G・Ctrl+Shift+G）', () => {
+/**
+ * 呼んだ名前と引数を控える注入コールバック群を作る（isDragging・isCancelableDragはfalse、ほかは控えてtrueを返す）。
+ * @returns {{actions: Object, calls: Array<{name: string, args: Array}>}} コールバック群と呼び出しの記録
+ */
+function createArgRecordingActions() {
+    const calls = [];
+    return {
+        calls,
+        actions: new Proxy({}, {
+            /**
+             * プロパティ参照のトラップ。名前と引数を記録する関数を返す。
+             * @param {Object} target 対象（未使用）
+             * @param {string|symbol} name 参照されたプロパティ名
+             * @returns {Function} コールバック
+             */
+            get(target, name) {
+                return (...args) => {
+                    if (name === 'isDragging' || name === 'isCancelableDrag') {
+                        return false;
+                    }
+                    calls.push({ name, args });
+                    return true;
+                };
+            },
+        }),
+    };
+}
+
+describe('KeyboardShortcuts keydown Gのキー（G単体・Ctrl+G・Ctrl+Shift+G）', () => {
     before(() => {
         installGlobal('HTMLInputElement', FakeInput);
         installGlobal('HTMLTextAreaElement', class HTMLTextAreaElement {});
@@ -143,9 +172,28 @@ describe('KeyboardShortcuts keydown フォルダのキー（Ctrl+G・Ctrl+Shift+
         assert.equal(result.prevented, true);
     });
 
-    it('G 単体・Shift+G・Alt付きは一致せず、何も呼ばず preventDefault もしない', () => {
+    it('G 単体は setMode だけを引数 OperationMode.GRADIENT で呼び、preventDefault する', () => {
+        const { actions, calls } = createArgRecordingActions();
+        new KeyboardShortcuts(actions);
+        let prevented = false;
+        keydownHandler({
+            isComposing: false,
+            repeat: false,
+            altKey: false,
+            ctrlKey: false,
+            metaKey: false,
+            shiftKey: false,
+            code: 'KeyG',
+            preventDefault() {
+                prevented = true;
+            },
+        });
+        assert.deepEqual(calls, [{ name: 'setMode', args: [OperationMode.GRADIENT] }]);
+        assert.equal(prevented, true);
+    });
+
+    it('Shift+G・Alt付きは一致せず、何も呼ばず preventDefault もしない', () => {
         for (const init of [
-            { code: 'KeyG' },
             { code: 'KeyG', shiftKey: true },
             { code: 'KeyG', ctrlKey: true, altKey: true },
             { code: 'KeyG', ctrlKey: true, shiftKey: true, altKey: true },

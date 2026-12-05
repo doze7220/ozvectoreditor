@@ -1,6 +1,6 @@
 /**
  * 責務：キーボードショートカットのキー→操作の対応表と、keydownの受理判定（IME変換中・テキスト入力中・修飾キー・
- * Spaceで操作する入力部品（typeがcheckbox・colorのinput。今当たるのは角のまとまりのチェックボックス）の操作中・ドラッグ中（拡大縮小・回転・一覧の行のドラッグ中のcancelの例外を含む）・
+ * Spaceで操作する入力部品（typeがcheckbox・colorのinput。今当たるのは角のまとまりのチェックボックス）の操作中・ドラッグ中（拡大縮小・回転・グラデーションのハンドルを引く・引き直す・一覧の行のドラッグ中のcancelの例外を含む）・
  * キーリピート・メニューを開いている間のキーの扱い（注入の照会）・preventDefaultの要否）のみを担う。操作の実体はmain.jsから注入されたコールバックへ委譲する。
  */
 
@@ -41,7 +41,7 @@ const ShiftRule = Object.freeze({
  * 戻り値true＝受理（preventDefault()する）、false＝受理せず（preventDefault()しない）を表す。
  * @typedef {Object} ShortcutActions
  * @property {() => boolean} isDragging ドラッグ中（InputTrackerのDragTrackerセッション中、一覧の行のドラッグ中、または右のパネルの列の境目のドラッグ中。閾値以前を含む）か。受理判定専用
- * @property {() => boolean} isCancelableDrag Esc（cancel）で中断できるドラッグ＝拡大縮小・回転のドラッグ、または一覧の行のドラッグの最中か（閾値以前を含む）。受理判定専用。
+ * @property {() => boolean} isCancelableDrag Esc（cancel）で中断できるドラッグ＝拡大縮小・回転・グラデーションのハンドルを引く・引き直すドラッグ（InputModesのCANCELABLE_DRAG_STATES）、または一覧の行のドラッグの最中か（閾値以前を含む）。受理判定専用。
  *     真の間は、cancelだけがShift・Alt・Ctrl（Meta）の押下を問わずisDraggingによる不実行を受けず呼ばれる（findCancelableDragBinding）
  * @property {(mode: string) => boolean} setMode 操作モード（OperationModeの値）へ切り替える
  *     （直線・曲線のツールで線を引いている途中なら、描いた分を残して終えてから切り替える）
@@ -51,7 +51,7 @@ const ShiftRule = Object.freeze({
  * @property {() => boolean} resetView ビュー変換をリセットする
  * @property {() => boolean} cancel 作成途中の図形の破棄、または選択解除を行う
  *     （直線・曲線のツールで線を引いている途中は、描いた分を開いたまま残して終える）。
- *     拡大縮小・回転のドラッグ中（isCancelableDragが真）は、修飾キーを問わず呼ばれ、引き始めの形に戻して中断する。一覧の行のドラッグ中も同じく呼ばれ、並びを変えずに取りやめる
+ *     Escで中断できるドラッグ中（isCancelableDragが真）は、修飾キーを問わず呼ばれ、引き始めの形に戻して中断する。一覧の行のドラッグ中も同じく呼ばれ、並びを変えずに取りやめる
  * @property {() => boolean} selectAll 変えられる図形を全て選択する（選択モード以外では選択モードへ切り替えた後）
  * @property {() => boolean} deleteSelection 選択中の変えられる図形と選んでいるフォルダを削除する（頂点の選択では選んだ点を消す。振り分けは注入された実体の側）
  *     （直線・曲線のツールで線を引いている途中は、代わりに最後の点を消す。始点だけならやめる）
@@ -157,7 +157,7 @@ const NUDGE_DIRECTIONS = Object.freeze([
  *   KeyZ・KeyX・KeyCも同様にctrlの値で区別される（Z・X・C単体＝表示の切り替え：ctrl: false、Ctrl+Z（取り消し）・Ctrl+X（切り取り）・Ctrl+C（コピー）：ctrl: true）。
  *   KeyAはctrlの値でA単体（ctrl: false。頂点の選択モードへの切り替え）とCtrl+A（ctrl: true。全選択）に排他的に分かれる（いずれもFORBIDDEN）。
  *   KeyZのCtrl付きはShiftで取り消し・やり直しに分かれるが、Ctrlなしは単体（FORBIDDEN）のみでShift+Zは一致しない。
- *   KeyGはCtrl付きのみで、Shiftの有無でCtrl+G（FORBIDDEN。フォルダにまとめる）とCtrl+Shift+G（REQUIRED。フォルダの解除）に排他的に分かれる（G単体・Shift+Gは一致しない）。
+ *   KeyGはctrlの値でG単体（ctrl: false・FORBIDDEN。グラデーションのモードへの切り替え）とCtrl付きに分かれ、Ctrl付きはShiftの有無でCtrl+G（FORBIDDEN。フォルダにまとめる）とCtrl+Shift+G（REQUIRED。フォルダの解除）に排他的に分かれる（Shift+Gは一致しない）。
  * ・Tab（左のツールバー・右のパネルの列・?devの確認用ウィンドウをまとめて隠す/出す）は、テキスト入力扱いの欄（太さの欄・テキスト欄＝受理判定の手順2）と
  *   Spaceで操作する入力部品（手順4）にフォーカスがある間は何もせず、ブラウザのフォーカスの移動になる。ボタン・フォーカスなしでは実行され、
  *   受理するためpreventDefault()されてフォーカスは移らない。Shift+Tabは一致せず（FORBIDDEN）ブラウザのフォーカスの移動、
@@ -176,6 +176,7 @@ const SHORTCUT_BINDINGS = Object.freeze([
     { codes: ['KeyP'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'setMode', arg: OperationMode.CREATE },
     { codes: ['KeyH'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'setMode', arg: OperationMode.PAN },
     { codes: ['KeyA'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'setMode', arg: OperationMode.VERTEX },
+    { codes: ['KeyG'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'setMode', arg: OperationMode.GRADIENT },
     ...SHAPE_TYPES.map((type, i) => ({
         codes: [`Digit${i + 1}`, `Numpad${i + 1}`],
         ctrl: false,
@@ -244,16 +245,16 @@ const SHORTCUT_BINDINGS = Object.freeze([
 ].map((binding) => Object.freeze(binding)));
 
 /**
- * 対応表のcancel（Esc）のエントリ。拡大縮小・回転・一覧の行のドラッグ中の例外（findCancelableDragBinding）が返す唯一のエントリで、
+ * 対応表のcancel（Esc）のエントリ。Escで中断できるドラッグ・一覧の行のドラッグ中の例外（findCancelableDragBinding）が返す唯一のエントリで、
  * キーの識別はこのエントリのcodesから取る（'Escape'をほかの箇所に書き写さない）。exportしない。
  * @type {Readonly<ShortcutBinding>}
  */
 const CANCEL_BINDING = SHORTCUT_BINDINGS.find((binding) => binding.action === 'cancel');
 
 /**
- * 拡大縮小・回転・一覧の行のドラッグ中のcancel（Esc）の例外の判定（この判定はここ1箇所のみ）。#findBindingの照合より前に使われる。
+ * Escで中断できるドラッグ（拡大縮小・回転・グラデーションのドラッグ＝InputModesのCANCELABLE_DRAG_STATES）・一覧の行のドラッグ中のcancel（Esc）の例外の判定（この判定はここ1箇所のみ）。#findBindingの照合より前に使われる。
  * event.codeがcancelのエントリのcodesに含まれ、かつisCancelableDrag()が真のときだけcancelのエントリを返す。
- * Shift・Alt・Ctrl・Metaとevent.repeatは読まない（拡大縮小・回転のドラッグ中は修飾キーを押したままでも中断できるようにするため。
+ * Shift・Alt・Ctrl・Metaとevent.repeatは読まない（Escで中断できるドラッグ中は修飾キーを押したままでも中断できるようにするため。
  * 今の#findBindingはAlt押下で常に不一致、cancelはctrl: false・shift: FORBIDDENのため、その照合では拾えない）。
  * documentに触れず、eventを書き換えない。対応表の照合（#findBinding）の結果には影響しない。
  * node --testで確かめるためにexportする（呼び出し元は#handleKeyDownとテストだけ）。
@@ -275,7 +276,7 @@ export function findCancelableDragBinding(event, isCancelableDrag) {
  * VectorModel・ViewTransform・InputTrackerインスタンス・DOMのボタン要素は参照しない
  * （documentのkeydown購読とdocument.activeElementの読み取りのみ）。keyupは購読しない。
  * 図形種別・操作モードごとの分岐は持たず、action名によるコールバック呼び出しのみを行う。
- * ドラッグ中は原則として何も実行しないが、拡大縮小・回転・一覧の行のドラッグ中のcancel（Esc）だけは修飾キーを問わず通す
+ * ドラッグ中は原則として何も実行しないが、Escで中断できるドラッグ（拡大縮小・回転・グラデーションのドラッグ）・一覧の行のドラッグ中のcancel（Esc）だけは修飾キーを問わず通す
  * （問い合わせは注入されたisCancelableDragのみ。判定はfindCancelableDragBindingの1か所）。
  */
 export class KeyboardShortcuts {
@@ -327,20 +328,20 @@ export class KeyboardShortcuts {
      * keydownイベントのハンドラ。以下の順で判定する（順序は固定）。
      * 1. IME変換中（event.isComposing）なら何もしない。
      * 2. テキスト入力中（isTextInputElement(document.activeElement)）なら何もしない。
-     * 2b. メニューを開いている間（isMenuOpen()が真）は、対応表から一致エントリを探し（#findBinding。拡大縮小・回転のドラッグ中の例外は見ない）、
+     * 2b. メニューを開いている間（isMenuOpen()が真）は、対応表から一致エントリを探し（#findBinding。Escで中断できるドラッグ中の例外は見ない）、
      *    無ければ何もしない（preventDefault()もしない）。あればresolveMenuOpenKeyの結果がCLOSE（cancelのエントリ）ならcloseMenu()、BLOCKなら何も呼ばず、
      *    どちらもpreventDefault()して終わる（手順3以降へ進まない）。閉じている間は何もしない。
      *    Escでメニューを閉じるだけでcancelの操作（actions.cancel）は呼ばれないため、直線・曲線のツールで線を引いている途中にメニューを開いてEscで閉じても、線は消えない。
      *    ボタンを押してもフォーカスが移らないブラウザでは、テキスト入力の欄にフォーカスを残したままメニューを開けることがあり、
      *    そのとき手順2が先に効いてEscでメニューが閉じない（欄の外をクリックすれば閉じる）。
-     * 3. 一致エントリを求める。まず拡大縮小・回転・一覧の行のドラッグ中のcancelの例外（findCancelableDragBinding。Shift・Alt・Ctrl・Metaを問わず
+     * 3. 一致エントリを求める。まずEscで中断できるドラッグ（拡大縮小・回転・グラデーションのドラッグ）・一覧の行のドラッグ中のcancelの例外（findCancelableDragBinding。Shift・Alt・Ctrl・Metaを問わず
      *    Escにcancelのエントリを返す）、当たらなければ対応表から探す（#findBinding）。一致なしなら何もしない。
      * 4. ctrl: falseのエントリで、Spaceで操作する入力部品（isSpaceOperatedInputElement(document.activeElement)。
      *    typeがcheckbox・colorのinput。今当たるのは角のまとまりのチェックボックス）にフォーカスがあるなら何もしない（Ctrl付きのエントリは対象外）。
      *    ON/OFFのボタン（aria-pressedを持つbutton）はこの手順の対象外（Spaceの扱いはInputTrackerが決める）。
-     * 5. ドラッグ中（isDragging()が真）なら実行しない。ただし手順3の例外が当たったとき（拡大縮小・回転・一覧の行のドラッグ中のEsc）は実行する
+     * 5. ドラッグ中（isDragging()が真）なら実行しない。ただし手順3の例外が当たったとき（Escで中断できるドラッグ・一覧の行のドラッグ中のEsc）は実行する
      *    （手順4・6は例外のときもcancelのエントリの値のまま効く＝手順4の入力部品にフォーカスがある間・キーリピートは実行しない。
-     *    手順4の入力部品にフォーカスがある間は拡大縮小・回転のドラッグ中でもEscで中断しない。これはドラッグを始めた時点でフォーカスがその入力部品に残っている場合に起こり得る
+     *    手順4の入力部品にフォーカスがある間はEscで中断できるドラッグ中でもEscで中断しない。これはドラッグを始めた時点でフォーカスがその入力部品に残っている場合に起こり得る
      *    （今当たる角のまとまりのチェックボックスは`change`の後にフォーカスを外すため、通常は起こりにくい）。
      * 6. キーリピート（event.repeat）かつrepeatable: falseのエントリなら実行しない。
      * 7. 注入コールバックactions[binding.action](binding.arg)を呼び、trueが返った場合のみpreventDefault()する。
@@ -373,7 +374,7 @@ export class KeyboardShortcuts {
             return;
         }
 
-        // 手順3：拡大縮小・回転・一覧の行のドラッグ中のcancelの例外（修飾キーを問わない）を先に判定し、当たらなければ対応表の照合
+        // 手順3：Escで中断できるドラッグ・一覧の行のドラッグ中のcancelの例外（修飾キーを問わない）を先に判定し、当たらなければ対応表の照合
         const dragCancelBinding = findCancelableDragBinding(event, () => this.#actions.isCancelableDrag());
         const binding = dragCancelBinding ?? this.#findBinding(event);
         if (binding === null) {
@@ -401,7 +402,7 @@ export class KeyboardShortcuts {
 
     /**
      * 対応表を走査し、イベントに一致する最初のエントリを返す。キー識別・修飾キー判定はこのメソッドでのみ行う
-     * （ただし拡大縮小・回転・一覧の行のドラッグ中のcancel（Esc）の例外はfindCancelableDragBindingが先に判定し、修飾キーを問わない。
+     * （ただしEscで中断できるドラッグ・一覧の行のドラッグ中のcancel（Esc）の例外はfindCancelableDragBindingが先に判定し、修飾キーを問わない。
      * 例外が当たったときはこのメソッドは呼ばれない。例外が当たらなければ以下の規則のまま）。
      * ・キーはevent.code（物理キー位置）で識別する。event.keyは大文字小文字・Shift併用時の記号化（Shift+1→!）・
      *   キーボード配列・IMEの影響を受けるため用いない（例：JIS配列の;/+キーはkeyが揺れるがcodeはSemicolonで一定）。

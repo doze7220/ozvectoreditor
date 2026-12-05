@@ -202,7 +202,7 @@
         *   4章のとおり。このタスクの後、ボタンでグラデーションのツールに切り替わり、オプションバーにスタイルのまとまりが出る（キャンバスの上ではまだ何も起きない）。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク4: グラデーションのツールのキー`G`を足す（`KeyboardShortcuts`）
+*   [x] タスク4: グラデーションのツールのキー`G`を足す（`KeyboardShortcuts`）
     *   **監査** : なし（対応表に1行足すだけ）
     *   **対象ファイル** :
         *   `./js/core/KeyboardShortcuts.js` :（更新）
@@ -371,7 +371,9 @@
     *   `js/core/KeyboardShortcuts.js`の対応表のモード切り替えの行（`KeyA`の次）に`{ codes: ['KeyG'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'setMode', arg: OperationMode.GRADIENT }`を足す。表の直前のJSDocの`KeyG`の行を「KeyGはctrlの値でG単体（ctrl: false・FORBIDDEN。グラデーションのモードへの切り替え）とCtrl付きに分かれ、Ctrl付きはShiftの有無でCtrl+G（FORBIDDEN。フォルダにまとめる）とCtrl+Shift+G（REQUIRED。フォルダの解除）に排他的に分かれる（Shift+Gは一致しない）」に直す。`main.js`の`setMode`の注入は`selectModeTool`を呼ぶので変えない。
     *   `test/core/KeyboardShortcuts.group.test.js`：「G 単体・Shift+G・Alt付きは一致せず…」から`{ code: 'KeyG' }`を外し、`G`単体は`setMode`だけを呼び`preventDefault`するケースを足す（引数の`OperationMode.GRADIENT`も確かめる）。今の記録の補助`createRecordingActions`・`press`は名前だけを控え引数を控えないが、これらは変えない。引数は、新しいケースの中だけで引数を控える注入（`isDragging`・`isCancelableDrag`は`false`を返し、ほかは呼んだ名前と引数を控えて`true`を返す）を作って`new KeyboardShortcuts(…)`に渡し、登録された`keydownHandler`へ`{ code: 'KeyG' }`のイベントを送って確かめる（注入の関数にもJSDocを書く。`OperationMode`のimportを足す）。先頭の責務の1行も直す。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/core/KeyboardShortcuts.js`：対応表の`KeyA`の次に`G`単体（`ctrl: false`・`FORBIDDEN`・`setMode`・`OperationMode.GRADIENT`）を1行足し、表の直前のJSDocの`KeyG`の行を指示のとおり直した。追加仕様：`Esc`で中断できるドラッグの列挙（先頭の責務、`isCancelableDrag`のJSDoc、`cancel`のJSDoc、`findCancelableDragBinding`・クラスのJSDoc、`keydownHandler`の手順2b・3・5と手順3のコメント、`#findBinding`のJSDoc）を、グラデーションのハンドルを引く・引き直すドラッグを含む形（「Escで中断できるドラッグ（…＝`InputModes`の`CANCELABLE_DRAG_STATES`）・一覧の行のドラッグ」）に直した。コードの動きは変えていない。
+    *   `test/core/KeyboardShortcuts.group.test.js`：先頭の責務を直し、`OperationMode`のimportと引数を控える注入`createArgRecordingActions`（JSDoc付き）を足した。`G`単体は`setMode`だけを`OperationMode.GRADIENT`で呼び`preventDefault`するケースを足し、不一致のケースから`{ code: 'KeyG' }`を外した（Shift+G・Alt付きは不一致のまま）。
+    *   開発資料への影響：なし（キーの一覧は開発資料に無い。`index.html`のtitle・メニューのキー表示はタスク3以降の別作業）。
 
 ### タスク5: グラデーションのツールの規則（当たり・引いている点・引き直しの線・描くか）と押下の判定表を足す（`GradientToolRules`・`PressActionRules`）
 *   **指示** :
