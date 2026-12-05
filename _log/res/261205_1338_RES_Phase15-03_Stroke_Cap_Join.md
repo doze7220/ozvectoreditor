@@ -244,7 +244,7 @@
         *   テストを書く（4章）。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク2: 検証と四角（`Rect`）に端・角を持たせる（値・図形データ・描画要素・変形・効く判定）と、図形種別の追加手順のコメント
+*   [x] タスク2: 検証と四角（`Rect`）に端・角を持たせる（値・図形データ・描画要素・変形・効く判定）と、図形種別の追加手順のコメント
     *   **監査** : あり（図形データの形の変更・共通メソッドの追加・ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/shapes/ShapeDataValidation.js` :（更新）
@@ -483,6 +483,10 @@
     *   `Ellipse`・`Path`・`Line`・`Curve`はこのタスクでは変えない。
     *   テスト（`test/shapes/Rect.test.js`に足す）：既定は`'butt'`・`'miter'`でtoJSON・toDrawElementにキーが無い／`'round'`・`'bevel'`などでキーが`strokePosition`の後（内側の四角では`strokePosition`の直後）・`fillColor`の前に出る（`Object.keys`の並び）／往復（`fromJSON(toJSON())`）で保つ（端は効かない形でも保つ）／`createTransformed`で保つ／`fromJSON`で`'butt'`・`'miter'`を受ける・キーなしは初期値・`'Round'`・`null`・`1`はエラー文`Rect.fromJSON: strokeCapが'butt'・'round'・'square'のいずれでもありません`（角は`strokeJoinが'miter'・'round'・'bevel'のいずれでもありません`）／コンストラクタに不正な値を渡すと初期値／`getStrokeCapJoinUse()`が`{cap: false, join: true}`。
 *   **作業内容** :
+    *   `ShapeDataValidation.js`：`strokePosition`の検査の後に`strokeCap`・`strokeJoin`の検査（キーなしは`'butt'`・`'miter'`、受理しない値は指定のエラー文）を足し、戻り値`ShapeStyle`に両方を足した。typedef・検査順・`@throws`・先頭の責務定義を直した。
+    *   `Rect.js`：第9引数`strokeCapJoin = {}`、`strokeCap`・`strokeJoin`の代入、`toJSON`・`toDrawElement`の`...strokeCapJoinEntry(this)`、`fromJSON`・`createTransformed`の最後の引数、`getStrokeCapJoinUse()`（第21メソッド）を足し、クラス・コンストラクタ・各メソッドのJSDocを直した。`draw`は変えていない。
+    *   `ShapeFactory.js`：コメントだけ（追加手順を21メソッド・線の端・角の項目に、`fromJSON`の`@param data`にキーを追記）。
+    *   `test/shapes/Rect.test.js`：「Rect の線の端・角」のdescribeを足した（既定・不正値・キー順・往復・変形・受理とエラー文・`getStrokeCapJoinUse`）。`node --test`は4700件全合格、`node tools/check-rules.js`は違反0件。
 
 ### タスク3: 円・弧（`Ellipse`）に端・角を持たせる
 *   **指示** :

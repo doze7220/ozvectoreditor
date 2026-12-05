@@ -1,9 +1,10 @@
 /**
  * 責務: 図形クラスの`fromJSON`が共通に使う、図形データ（1図形のJSON表現）の共通項目の検証と、
- * キーが無い項目の既定値の解決（線の色・太さ・塗りの色・線の位置）を、状態を持たない関数として提供する。
+ * キーが無い項目の既定値の解決（線の色・太さ・塗りの色・線の位置・線の端・線の角）を、状態を持たない関数として提供する。
  */
 
 import { isStrokePosition, STROKE_POSITION } from './StrokePosition.js';
+import { isStrokeCap, isStrokeJoin, STROKE_CAP, STROKE_JOIN } from './StrokeCapJoin.js';
 
 /**
  * 図形データの描画の属性（既定値を解決した値）。
@@ -12,6 +13,8 @@ import { isStrokePosition, STROKE_POSITION } from './StrokePosition.js';
  * @property {number} strokeWidth - 線の太さ（キーなしなら`DEFAULT_STROKE_WIDTH`）
  * @property {string|null} fillColor - 塗りの色。`null`は塗りなし（キーなしも`null`）
  * @property {string} strokePosition - 線の位置（`'inside'`・`'center'`・`'outside'`。キーなしは`'center'`）。開いた線で`null`にするのは図形クラスのコンストラクタ
+ * @property {string} strokeCap - 線の端（`'butt'`・`'round'`・`'square'`。キーなしは`'butt'`）。全図形が値を保つ
+ * @property {string} strokeJoin - 線の角（`'miter'`・`'round'`・`'bevel'`。キーなしは`'miter'`）。全図形が値を保つ
  */
 
 /**
@@ -48,9 +51,11 @@ function describeAcceptedTypes(acceptedTypes) {
  * 図形データの共通項目を検証する。違反があれば最初の1件だけを
  * 「`<className>.fromJSON: <理由>`」形式のメッセージで`Error`をthrowする。
  * 頂点数は固定（数値）または下限のみ（`{ min }`）で指定できる。
- * 検査の順序：オブジェクトか → `type` → `points`の要素数 → 各頂点（番号の小さい順） → `strokeColor` → `strokeWidth` → `fillColor` → `strokePosition`。
+ * 検査の順序：オブジェクトか → `type` → `points`の要素数 → 各頂点（番号の小さい順） → `strokeColor` → `strokeWidth` → `fillColor` → `strokePosition` → `strokeCap` → `strokeJoin`。
  * `strokePosition`は`undefined`（キーなし）なら`'center'`として読み、3つの文字列以外（`null`を含む）は不正。
  * 開いた線で値が`null`になるのは図形クラスのコンストラクタ（`StrokePosition.resolveStrokePosition`）の働きで、本関数は決めない。
+ * `strokeCap`・`strokeJoin`は`undefined`（キーなし）ならそれぞれ`'butt'`・`'miter'`として読み、`StrokeCapJoin`が受理する値以外（`null`を含む）は不正。
+ * 端・角は全図形が値を保つので、図形の形によらず同じ検査をする。
  * `strokeColor`は文字列または`null`（線なし）を受理する。`strokeWidth`は`undefined`（キーなし）なら
  * `DEFAULT_STROKE_WIDTH`として読み、値があれば有限で正の数値でなければ不正。
  * `fillColor`は`undefined`（キーなし）なら`null`として読み、文字列・`null`以外は不正。
@@ -71,7 +76,8 @@ function describeAcceptedTypes(acceptedTypes) {
  *     `points`が`pointCount`要素の配列でない（`{ min }`のときは`min`要素未満）／頂点がオブジェクトでないか`x`・`y`が有限の数値でない／
  *     `strokeColor`が文字列でも`null`でもない／`strokeWidth`が`undefined`以外で有限の数値でないか0以下／
  *     `fillColor`が`undefined`・文字列・`null`のいずれでもない／`strokePosition`が`undefined`以外で
- *     `'inside'`・`'center'`・`'outside'`のいずれでもない（`null`を含む）場合
+ *     `'inside'`・`'center'`・`'outside'`のいずれでもない（`null`を含む）／`strokeCap`が`undefined`以外で`'butt'`・`'round'`・`'square'`のいずれでもない／
+ *     `strokeJoin`が`undefined`以外で`'miter'`・`'round'`・`'bevel'`のいずれでもない場合
  */
 export function validateShapeData(data, className, acceptedTypes, pointCount) {
     const fail = (reason) => {
@@ -109,5 +115,13 @@ export function validateShapeData(data, className, acceptedTypes, pointCount) {
     if (!isStrokePosition(strokePosition)) {
         fail("strokePositionが'inside'・'center'・'outside'のいずれでもありません");
     }
-    return { strokeColor: data.strokeColor, strokeWidth, fillColor, strokePosition };
+    const strokeCap = data.strokeCap === undefined ? STROKE_CAP.BUTT : data.strokeCap;
+    if (!isStrokeCap(strokeCap)) {
+        fail("strokeCapが'butt'・'round'・'square'のいずれでもありません");
+    }
+    const strokeJoin = data.strokeJoin === undefined ? STROKE_JOIN.MITER : data.strokeJoin;
+    if (!isStrokeJoin(strokeJoin)) {
+        fail("strokeJoinが'miter'・'round'・'bevel'のいずれでもありません");
+    }
+    return { strokeColor: data.strokeColor, strokeWidth, fillColor, strokePosition, strokeCap, strokeJoin };
 }

@@ -811,3 +811,82 @@ describe('Rect の線の位置（strokePosition）', () => {
         ]);
     });
 });
+
+describe('Rect の線の端・角（strokeCap・strokeJoin）', () => {
+    it('既定は\'butt\'・\'miter\'で、toJSON・toDrawElementにキーが無い', () => {
+        const rect = new Rect(1, 2, 3, 4);
+        assert.equal(rect.strokeCap, 'butt');
+        assert.equal(rect.strokeJoin, 'miter');
+        for (const out of [rect.toJSON(), rect.toDrawElement()]) {
+            assert.equal('strokeCap' in out, false);
+            assert.equal('strokeJoin' in out, false);
+        }
+    });
+
+    it('不正な値はコンストラクタで初期値になる', () => {
+        const rect = new Rect(1, 2, 3, 4, '#000000', 2, null, 'center', { strokeCap: 'Round', strokeJoin: null });
+        assert.equal(rect.strokeCap, 'butt');
+        assert.equal(rect.strokeJoin, 'miter');
+    });
+
+    it('キーは線の位置の後・fillColorの前に出る（内側では線の位置の直後）', () => {
+        const caps = { strokeCap: 'round', strokeJoin: 'bevel' };
+        const center = new Rect(1, 2, 3, 4, '#ff0000', 5, '#00ff00', 'center', caps);
+        assert.deepEqual(Object.keys(center.toJSON()), ['type', 'id', 'points', 'strokeColor', 'strokeWidth', 'strokeCap', 'strokeJoin', 'fillColor']);
+        assert.deepEqual(Object.keys(center.toDrawElement()), ['kind', 'points', 'closed', 'strokeColor', 'strokeWidth', 'strokeCap', 'strokeJoin', 'fillColor']);
+        const inside = new Rect(1, 2, 3, 4, '#ff0000', 5, '#00ff00', 'inside', caps);
+        assert.deepEqual(Object.keys(inside.toJSON()), ['type', 'id', 'points', 'strokeColor', 'strokeWidth', 'strokePosition', 'strokeCap', 'strokeJoin', 'fillColor']);
+        assert.deepEqual(Object.keys(inside.toDrawElement()), ['kind', 'points', 'closed', 'strokeColor', 'strokeWidth', 'strokePosition', 'strokeCap', 'strokeJoin', 'fillColor']);
+        assert.equal(inside.toJSON().strokeCap, 'round');
+        assert.equal(inside.toDrawElement().strokeJoin, 'bevel');
+    });
+
+    it('片方だけ初期値でないときはそのキーだけ出る', () => {
+        const rect = new Rect(1, 2, 3, 4, '#000000', 2, null, 'center', { strokeCap: 'square' });
+        assert.equal(rect.toJSON().strokeCap, 'square');
+        assert.equal('strokeJoin' in rect.toJSON(), false);
+    });
+
+    it('fromJSON(toJSON())の往復で保たれる（端は効かない形でも保つ）', () => {
+        const rect = new Rect(1, 2, 3, 4, '#ff0000', 5, null, 'center', { strokeCap: 'square', strokeJoin: 'round' });
+        const restored = Rect.fromJSON(rect.toJSON());
+        assert.equal(restored.strokeCap, 'square');
+        assert.equal(restored.strokeJoin, 'round');
+    });
+
+    it('createTransformedで保たれる', () => {
+        const rect = new Rect(1, 2, 3, 4, '#ff0000', 5, null, 'center', { strokeCap: 'round', strokeJoin: 'bevel' });
+        const transformed = rect.createTransformed({ a: 2, b: 0, c: 0, d: 2, e: 1, f: 1 });
+        assert.equal(transformed.strokeCap, 'round');
+        assert.equal(transformed.strokeJoin, 'bevel');
+    });
+
+    it('fromJSONは\'butt\'・\'miter\'を受け、キーなしは初期値', () => {
+        const data = makeValidData();
+        data.strokeCap = 'butt';
+        data.strokeJoin = 'miter';
+        const rect = Rect.fromJSON(data);
+        assert.equal(rect.strokeCap, 'butt');
+        assert.equal(rect.strokeJoin, 'miter');
+        const plain = Rect.fromJSON(makeValidData());
+        assert.equal(plain.strokeCap, 'butt');
+        assert.equal(plain.strokeJoin, 'miter');
+    });
+
+    it('fromJSONは不正な端・角をエラーにする', () => {
+        for (const bad of ['Round', null, 1, 'miter']) {
+            const data = makeValidData();
+            data.strokeCap = bad;
+            assertFromJSONError(data, "strokeCapが'butt'・'round'・'square'のいずれでもありません");
+        }
+        for (const bad of ['Round', null, 1, 'square']) {
+            const data = makeValidData();
+            data.strokeJoin = bad;
+            assertFromJSONError(data, "strokeJoinが'miter'・'round'・'bevel'のいずれでもありません");
+        }
+    });
+
+    it('getStrokeCapJoinUse()は{cap: false, join: true}', () => {
+        assert.deepEqual(new Rect(1, 2, 3, 4).getStrokeCapJoinUse(), { cap: false, join: true });
+    });
+});
