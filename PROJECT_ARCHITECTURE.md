@@ -111,7 +111,7 @@ tools/         -> node:
 *   線を含む外枠の求め方 → `js/io/SpriteSerializer.js` の `#computeBounds` だけ（とがった角の先・四角の端の点を求める `js/io/StrokeTipGeometry.js` を使うのも `#computeBounds` だけ）
 *   オプションバーのまとまりの出す・隠す（今のツール → 出すまとまり） → `js/core/OptionBarGroupRules.js` の `resolveOptionBarGroupVisibility` だけ（`main.js`・`palette/`・`index.html` は照会の結果を当てるだけ）
 *   グラデーションの値の決まり（種類・色の並び・座標の持ち方・受理）と変形に合わせて動かす計算 → `js/shapes/FillGradient.js` だけ
-*   グラデーションの初めの向き・範囲の求め方 → `js/edit/FillGradientRules.js` だけ
+*   グラデーションの初めの向き・範囲の求め方と、キャンバスの上でハンドルを引く・引き直すときの値の求め方（ハンドルの位置・形を保つ当て方・真円の作り方） → `js/edit/FillGradientRules.js` だけ
 *   キャンバス要素の大きさ（`clientWidth`・`clientHeight`）を使う計算 → `js/main.js` の `resetViewToCenter`・`zoomAtCanvasCenter` と `js/wiring/DisplayWiring.js` の `#fitViewToShapes` だけ（例外：`js/core/CanvasManager.js` の `resize`、`js/core/RulerRenderer.js` の `resize`、`js/core/InputTracker.js` の `getScreenCoordinate`）
 
 ---
@@ -141,7 +141,7 @@ tools/         -> node:
     *   `snap` を含む識別子は、上の `UnitSnap`・`unitSnap`・`UNIT_SNAP` を含むもの・`Snapshot`／`snapshot` を含むもの（状態の写し）と次を除き、すべて吸い付き（結合する吸い付き・吸い付くだけ）を指す。除くものは丸めを指す：`ROTATION_SNAP_STEP`・`snapToStep`（回転の15°刻み）、`snapAxisScale`・`snapped`・`dominantSnapped`（拡縮の丸め）。
 * **ソースの外の資料**：`_doc/` は人間・設計AI用の資料。指示（REQ・RES）でパス指定されない限り読まない。
 * **無い機能・やらないこと**：次は本アプリに無い。テストに関するやらないことは「自動テスト」の項の「やらないこと」にある。
-    *   グラデーションの向き・範囲をキャンバスの上で引いて変えること・数値で入れること（種類を選んだときの初めの向き・範囲に置かれ、形と一緒に動くだけ）、3色以上のグラデーション、線のグラデーション。
+    *   グラデーションの向き・範囲を数値で入れること、楕円の縦横の比・傾き・円形の焦点をハンドルで直接変えること、3色以上のグラデーション、線のグラデーション。
     *   レイヤー。
     *   開いた線の線の位置の選択（開いた線は輪郭の中央に引く）。
     *   性能の改善だけを目的とした変更。
