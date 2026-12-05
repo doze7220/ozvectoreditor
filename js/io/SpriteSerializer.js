@@ -6,6 +6,7 @@ import { DocumentSerializer } from './DocumentSerializer.js';
 import { toItems } from '../core/ItemTreeRules.js';
 import { listVisibleShapes } from '../core/ItemStateRules.js';
 import { buildDrawUnits, listCompoundPaths, DRAW_UNIT_KIND } from '../core/CompoundPathRules.js';
+import { listStrokeTipPoints } from './StrokeTipGeometry.js';
 
 /**
  * スプライトデータ形式の識別子。スプライトデータ最上位の`format`に格納する（作業データの識別子とは別の値）。
@@ -289,7 +290,7 @@ function compoundPathRange(element) {
 
 /**
  * `kind`→形の範囲を求める関数の対応表。`kind`を足すときはここへ追加する。
- * 描画要素の`kind`を足す手順（複数のファイルに書き足す）: ①図形の`toDrawElement()`（`shapes/`）②本表（`kind`ごとの形の範囲）③`CodeExporter`の描画処理 ④`test/io/SpriteSerializer.test.js`・`test/io/CodeExporter.test.js`のケース
+ * 描画要素の`kind`を足す手順（複数のファイルに書き足す）: ①図形の`toDrawElement()`（`shapes/`）②本表（`kind`ごとの形の範囲）②'`StrokeTipGeometry`の区間の読み方（とがった角の先・四角の端。`kind`の形からサブパスと区間を作る所）③`CodeExporter`の描画処理 ④`test/io/SpriteSerializer.test.js`・`test/io/CodeExporter.test.js`のケース
  * ⑤`source`の無いJSをエディタで開くときの変換（`DrawElementReader`の`CONVERTER_BY_KIND`と`test/io/DrawElementReader.test.js`・`test/io/SpriteRoundTrip.test.js`。足さなければ、`DrawElementReader.toShapeData`が未知の`kind`として例外を投げ、その要素は読み飛ばされる）⑥書き出し形式の版（`SPRITE_FORMAT_VERSION`）を上げるか判断する。
  * 既存の`kind`で表せる図形なら①のみで`io/`の変更は要らない（開くときは既存の`kind`の変換のとおりに戻る）。
  * @type {Readonly<Object<string, (element: DrawElement) => ShapeRange>>}
@@ -441,8 +442,8 @@ export class SpriteSerializer {
 
     /**
      * 図形の配列から外枠を求める（`serialize(shapes).bounds`と同じ値。`serialize`の外枠の計算をそのまま使う）。
-     * 線を含む外枠の求め方はここだけ（線の位置で広げ方が変わる。`#computeBounds`）で、書き出しの`bounds`と、整列・分布・ステータスバーの大きさ（`ShapeExtentReader`経由）が同じ値を使う。別の式で求めて2通りにしないこと。
-     * 図形ごとの描画要素から求めるため、複合パスの中に線の太さ・線の位置の違う図形があると（複合パスの中の図形は図形ごとの線の位置で求める一方、`serialize`は複合パスのスタイル＝一番下の図形の値で求めるため）、`serialize`が複合パスのスタイル（一番下の図形の値）で求める`bounds`とわずかに違い得る（外枠のハンドルの位置は線を含まない外枠（`computeShapesGeometryBounds`）のため影響しない）。
+     * 線を含む外枠の求め方はここだけ（線の位置で広げ方が変わり、とがった角の先・四角の端の点が入る。`#computeBounds`）で、書き出しの`bounds`と、整列・分布・ステータスバーの大きさ（`ShapeExtentReader`経由）が同じ値を使う。別の式で求めて2通りにしないこと。
+     * 図形ごとの描画要素から求めるため、複合パスの中に線の太さ・線の位置・線の端・線の角の違う図形があると（複合パスの中の図形は図形ごとの値で求める一方、`serialize`は複合パスのスタイル＝一番下の図形の値で求めるため）、`serialize`が複合パスのスタイル（一番下の図形の値）で求める`bounds`とわずかに違い得る（外枠のハンドルの位置は線を含まない外枠（`computeShapesGeometryBounds`）のため影響しない）。
      * @param {Array<Object>} shapes - 図形インスタンスの配列（描画順。引数は書き換えない）
      * @returns {SpriteBounds|null} 外枠（図形0個ならnull）
      * @throws {Error} `serialize`の外枠の計算と同じ（未知の`kind`の描画要素が得られた場合、または`toDrawElement`を持たない要素が混ざった場合）
@@ -476,7 +477,8 @@ export class SpriteSerializer {
     /**
      * 描画要素の配列から外枠を求める（各要素の形の範囲の和。`strokeColor`が文字列の要素は形の範囲を線の位置に応じた分（内側0・中央は太さの半分・外側は太さの全部。`strokeOutset`）だけ広げ、線を描かない要素は形の範囲のまま。線なしで塗れない要素も和に含める）。
      * `includeStroke`が偽なら線の分を広げない（線を含まない外枠。形の範囲の和そのもの）。
-     * 外枠は近似: 鋭い角の継ぎ目（`miter`）の尖りは考慮しない（はみ出すことがある。内側の線では`clip`で起きない）。線の端・長さ0の線も中央では太さの半分を広げるため、実際より大きくなることがある（保守的な値）。弧の両端は三角関数の誤差（1e-15程度）を含む。
+     * 線を描く要素で広がりが0より大きいとき（内側の線は足さない）、とがった角（`miter`）の先と四角の端（`square`）の点を正確に外枠へ入れる（点の計算は`StrokeTipGeometry`の`listStrokeTipPoints`。外側の線は太さの全部を半分の幅として求める）。丸い端・丸い角・面取り・切り落としは太さの半分の広げ方に収まる。
+     * 残る近似: 長さ0の線・向きの決まらない所の四角の端は軸に沿った太さの半分の広げ方のまま。外側の線のへこんだ角のとがった先は`clip`で切れて見えなくても入る（保守的な値）。線の端・長さ0の線も中央では太さの半分を広げるため、実際より大きくなることがある。弧の両端は三角関数の誤差（1e-15程度）を含む。
      * @param {Array<DrawElement>} elements - 描画要素の配列
      * @param {boolean} [includeStroke=true] - 線の分を広げるか（省略時は広げる）
      * @returns {SpriteBounds|null} 外枠（要素0個ならnull）
@@ -505,6 +507,20 @@ export class SpriteSerializer {
             minY = Math.min(minY, range.minY - outset);
             maxX = Math.max(maxX, range.maxX + outset);
             maxY = Math.max(maxY, range.maxY + outset);
+            if (outset > 0) {
+                const tips = listStrokeTipPoints(
+                    element,
+                    outset,
+                    resolveElementStrokeCap(element.strokeCap),
+                    resolveElementStrokeJoin(element.strokeJoin),
+                );
+                for (const tip of tips) {
+                    minX = Math.min(minX, tip.x);
+                    minY = Math.min(minY, tip.y);
+                    maxX = Math.max(maxX, tip.x);
+                    maxY = Math.max(maxY, tip.y);
+                }
+            }
         }
         return { minX, minY, maxX, maxY };
     }

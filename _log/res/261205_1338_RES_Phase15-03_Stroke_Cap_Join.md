@@ -370,7 +370,7 @@
         *   2章「描き方」と4章のとおり。描き方の決まりは`strokeCurrentPath`のJSDocを正本にし、`drawCompoundPath`・`DRAW_SOURCE`には並びとそろえることを書く。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク15: 線を含む外枠にとがった角の先と四角の端を入れる（`StrokeTipGeometry`・`SpriteSerializer.#computeBounds`）
+*   [x] タスク15: 線を含む外枠にとがった角の先と四角の端を入れる（`StrokeTipGeometry`・`SpriteSerializer.#computeBounds`）
     *   **監査** : あり（外枠の計算の変更・新しい計算のファイル）
     *   **対象ファイル** :
         *   `./js/io/StrokeTipGeometry.js` :（新規）
@@ -657,6 +657,10 @@
         *   効く判定と外枠の一致：四角（45°回したもの）・円・弧（回したもの）・直線・今の曲線・頂点2つの開いたパス・頂点3つの開いたパス（直角でない）・閉じたパスのそれぞれで、`getStrokeCapJoinUse().cap`が真のときだけ端を`square`にすると切り落としより外枠が広がり、`join`が真のときだけ角を`miter`にすると`bevel`より外枠が広がる（偽のときは同じ値）。
     *   このタスクの変更で落ちるテストの期待値（斜めのとがった角がある図形の線を含む外枠・整列・分布・ステータスバーの大きさなど）は、手で求めた新しい値に直し、直したファイルと理由を詳細作業内容に列挙する（観点は変えない）。
 *   **作業内容** :
+    *   `js/io/StrokeTipGeometry.js`（新規）：`listStrokeTipPoints(element, halfWidth, strokeCap, strokeJoin)`と非公開の関数（`unitOf`・`lineSegmentOf`・`cubicSegmentOf`・`quadraticSegmentOf`・`arcSegmentOf`・`hasTraceableShape`＝`canTrace`と同じ条件・`subpathOfElement`・`buildSubpaths`・`miterTipOf`・`squareCapCornersOf`）、非公開定数`MITER_LIMIT = 10`。2章のとおり、サブパス→区間（長さ0・向きが決まらない区間は除く）→とがった角の先（`sinHalf`・`miterLimit`超えは面取り・まっすぐ続くのは出さない）・四角の端の2点。形の項目が足りない要素・輪郭（`compoundPath`は1つでもあれば全体）・有限でない座標は点を出さず例外も投げない。先頭の責務定義とJSDocに、使うのは外枠の計算だけ・Canvasの規則・`resolveStrokeCapJoinUse`と同じ規則・長さ0と向きの扱い・外側のへこんだ角の先も入れることを書いた。
+    *   `js/io/SpriteSerializer.js`：`StrokeTipGeometry`をimportし、`#computeBounds`で`outset > 0`（内側は0なので足さない。`includeStroke`が偽・線なしも`outset`が0）のとき`listStrokeTipPoints(element, outset, resolveElementStrokeCap(..), resolveElementStrokeJoin(..))`の点で外枠を広げる。`#computeBounds`・`computeShapesBounds`のJSDoc（残る近似に直す・複合パスの違いの文に端・角を足す）、`SHAPE_RANGE_BY_KIND`の手順に②'を足した。
+    *   テスト：`test/io/SpriteSerializer.strokeTips.test.js`（新規。23件。とがった角の先・面取り／丸い角・`miterLimit`（12°入る・11°入らない）・閉じたパスの最後→最初のつなぎ目・内側は足さない・外側（倍の幅）と中央・縦横の四角は今と同じ・長さ0の区間・四角の端（直線・今の曲線・回した弧・同じ点の線）・複合パスは一番下の図形の値・線なし・線を含まない外枠・`computeShapesBounds`＝`serialize`の`bounds`・8種類の図形で`getStrokeCapJoinUse()`と外枠の一致）。
+    *   期待値を手で直した既存テスト（`test/io/SpriteSerializer.test.js`。観点は変えず新しい外枠の値に直した）：①「閉じたパスの「曲線に」…外枠が形を囲む」：閉じたパスは始点(0,0)の継ぎ目（内側45°）の先が左へ`2√2`、終点(120,120)の継ぎ目（内側45°）の先が下へ`2√2`出る（開いたパスは変わらない）。②「線を含む外枠は、回した楕円の形の範囲を線の太さの半分だけ広げる」：closed:trueの偽の弧（半楕円＋弦）の両端の継ぎ目（内側90°）の先`始点−(2√2,0)`・`終点+(0,2√2)`が左・下に出る。`node --test`は4839件全合格、`node tools/check-rules.js`は違反0件。
 
 ### タスク16: 直前に使った値に端・角（初期は切り落とし・とがった角）を足し、新しく描く図形へ当てる
 *   **指示** :
@@ -727,6 +731,7 @@
     *   複合パスの`ellipse`の輪郭の前の`moveTo`（始点と同じ点）は長さ0の区間として扱う。
     *   `computeShapesBounds`（ステータスバーの大きさ・整列と分布）は図形ごとの描画要素から求めるため、複合パスの中で端・角が一番下の図形と違う図形があると、書き出しの`bounds`とわずかに違い得る（線の太さ・線の位置の今の扱いと同じ）。
     *   `miterLimit`の境目（ちょうど10）は「超えたら面取り」として入れる。Canvasの実装の丸めで境目の近くの見え方が違い得る。
+*   **タスク15で気づいたこと**：①`Ellipse`の弧は`closed:false`（`toDrawElement`）で、弦を描かないため弧の角は無い（`resolveStrokeCapJoinUse`の角＝偽と一致）。偽の弧（`closed:true`）を使う既存テストでは弦との継ぎ目の先が外枠に入る。②`compoundPath`は要素の`strokeCap`・`strokeJoin`をすべての輪郭へ当てる（一番下の図形の値）。③`listStrokeTipPoints`の`halfWidth`は外側の線では太さの全部（`strokeOutset`の値そのまま）。
 *   **今までの絵の外枠が変わる**：斜めのとがった角がある図形は、線を含む外枠（書き出しの`bounds`・ステータスバーの大きさ・整列と分布・表示を図形に合わせる）が少し大きくなる（要件5の発注者の決定どおり）。`asset/sprite/`のアイコンのJSは書き出し直さない（`bounds`は書き出した時の値のまま）。
 *   **`MIGRATIONS`は変えない**：版5以前の作業データに手で`strokeCap`・`strokeJoin`のキーを書いた場合は、そのまま読む（受理しない値ならその図形は読み飛ばし）。エディタが版5以前にキーを書くことは無い。
 *   **受理する値の一覧の写し**：正本（`shapes/StrokeCapJoin.js`）のほかに、`io/SpriteSerializer.js`・`io/CodeExporter.js`の`DRAW_SOURCE`・`edit/StylePanelRules.js`の3か所に別の定義がある（importできないため）。`test/shapes/StrokeCapJoin.agreement.test.js`で一致を確かめる。

@@ -652,8 +652,13 @@ describe('SpriteSerializer: 区間の切り替えで作った図形（Phase 09-0
             }
             const range = sampleBezierPathRange(element);
             const half = 2;
+            // 閉じたパスは、始点(0,0)の継ぎ目（戻る向き(-1,-1)→(1,0)で内側の角度45°）のとがった角の先が左へ、
+            // 終点(120,120)の継ぎ目（向き(0,1)→(-1,-1)で内側の角度45°）の先が下へ出る
+            // （先は(-half / tan 22.5°, -half)＝(-2 - 2√2, -2)と(122, 120 + half / tan 22.5°)＝(122, 122 + 2√2)。Phase 15-03で外枠に入るようになった）
+            const tipLeft = closed ? 2 * Math.SQRT2 : 0;
+            const tipDown = closed ? 2 * Math.SQRT2 : 0;
             assertBoundsClose(data.bounds, {
-                minX: range.minX - half, minY: range.minY - half, maxX: range.maxX + half, maxY: range.maxY + half,
+                minX: range.minX - half - tipLeft, minY: range.minY - half, maxX: range.maxX + half, maxY: range.maxY + half + tipDown,
             }, 1e-3);
         });
     }
@@ -1085,8 +1090,15 @@ describe('SpriteSerializer: 回した楕円の外枠と版4（Phase 10-02）', (
         const fields = { rotation: Math.PI / 4, startAngle: Math.PI, endAngle: 2 * Math.PI };
         const geometry = SpriteSerializer.computeShapesGeometryBounds([ellipseWith(fields)]);
         const withStroke = SpriteSerializer.serialize([ellipseWith(fields)]).bounds;
+        // 閉じた弧（半楕円＋弦）の継ぎ目は弧の両端で内側の角度が90°。先は始点から(-2√2, 0)・終点から(0, +2√2)の点（Phase 15-03で外枠に入る）
+        const k = 30 * Math.SQRT1_2;
+        const tipStart = { x: 100 - k - 2 * Math.SQRT2, y: 50 - k };
+        const tipEnd = { x: 100 + k, y: 50 + k + 2 * Math.SQRT2 };
         assertBoundsClose(withStroke, {
-            minX: geometry.minX - 2, minY: geometry.minY - 2, maxX: geometry.maxX + 2, maxY: geometry.maxY + 2,
+            minX: Math.min(geometry.minX - 2, tipStart.x, tipEnd.x),
+            minY: Math.min(geometry.minY - 2, tipStart.y, tipEnd.y),
+            maxX: Math.max(geometry.maxX + 2, tipStart.x, tipEnd.x),
+            maxY: Math.max(geometry.maxY + 2, tipStart.y, tipEnd.y),
         });
     });
 
