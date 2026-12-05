@@ -255,7 +255,7 @@
         *   4章のとおり。`Rect`のJSDoc（クラス・プロパティ・コンストラクタ・`toJSON`・`fromJSON`・`toDrawElement`・`createTransformed`・`getStrokeCapJoinUse`）を直す。`draw`はこのタスクでは変えない。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク3: 円・弧（`Ellipse`）に端・角を持たせる
+*   [x] タスク3: 円・弧（`Ellipse`）に端・角を持たせる
     *   **監査** : あり（図形データの形の変更・共通メソッドの追加）
     *   **対象ファイル** :
         *   `./js/shapes/Ellipse.js` :（更新）
@@ -493,6 +493,8 @@
     *   `Ellipse`：第10引数`strokeCapJoin = {}`、`strokePosition`の代入の後にタスク2と同じ2つの代入。`toJSON`・`toDrawElement`・`fromJSON`（第10引数`strokeCapJoinEntry(style)`）・`createTransformed`（第10引数`strokeCapJoinEntry(this)`）・`getStrokeCapJoinUse()`はタスク2の`Rect`と同じ。クラスのJSDocもタスク2と同じ箇所を直す。`draw`は変えない。
     *   テスト（`test/shapes/Ellipse.test.js`に足す）：円と弧の両方で、タスク2の`Rect`のテストと同じ観点（エラー文は`Ellipse.fromJSON: …`）。`getStrokeCapJoinUse()`は円`{false, false}`・弧`{true, false}`。円が端の値を、弧が角の値を保つ（効かない形でも値を保つ）。
 *   **作業内容** :
+    *   `js/shapes/Ellipse.js`：第10引数`strokeCapJoin = {}`、`strokeCap`・`strokeJoin`の代入、`toJSON`・`toDrawElement`の`...strokeCapJoinEntry(this)`、`fromJSON`・`createTransformed`の第10引数、`getStrokeCapJoinUse()`（第21メソッド）を足し、クラス・コンストラクタ・各メソッドのJSDocを直した。`draw`は変えていない。
+    *   `test/shapes/Ellipse.test.js`：「Ellipse（円・弧）の線の端・角」のdescribeを足した（既定・不正値・キー順・往復・変形・受理とエラー文・`getStrokeCapJoinUse`）。`node --test`は4709件全合格、`node tools/check-rules.js`は違反0件。
 
 ### タスク4: パス（`Path`）に端・角を持たせる
 *   **指示** :

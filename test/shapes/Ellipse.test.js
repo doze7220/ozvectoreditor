@@ -1361,3 +1361,97 @@ describe('Ellipse（弧）の線の位置（常にnull）', () => {
         assert.deepEqual(log.map((entry) => entry[0]), ['beginPath', 'ellipse', 'set:strokeStyle', 'set:lineWidth', 'stroke']);
     });
 });
+
+describe('Ellipse（円・弧）の線の端・角（strokeCap・strokeJoin）', () => {
+    const caps = { strokeCap: 'round', strokeJoin: 'bevel' };
+
+    it('既定は\'butt\'・\'miter\'で、toJSON・toDrawElementにキーが無い', () => {
+        for (const type of ['circle', 'arc']) {
+            const shape = new Ellipse(0, 0, 50, 50, type);
+            assert.equal(shape.strokeCap, 'butt');
+            assert.equal(shape.strokeJoin, 'miter');
+            for (const out of [shape.toJSON(), shape.toDrawElement()]) {
+                assert.equal('strokeCap' in out, false);
+                assert.equal('strokeJoin' in out, false);
+            }
+        }
+    });
+
+    it('不正な値はコンストラクタで初期値になる', () => {
+        const shape = new Ellipse(0, 0, 50, 50, 'circle', '#000000', 2, null, 'center', { strokeCap: 'Round', strokeJoin: null });
+        assert.equal(shape.strokeCap, 'butt');
+        assert.equal(shape.strokeJoin, 'miter');
+    });
+
+    it('キーは線の位置の後・fillColorの前に出る（円の内側では線の位置の直後）', () => {
+        const center = new Ellipse(0, 0, 50, 50, 'circle', '#ff0000', 5, '#00ff00', 'center', caps);
+        assert.deepEqual(Object.keys(center.toJSON()), ['type', 'id', 'points', 'strokeColor', 'strokeWidth', 'strokeCap', 'strokeJoin', 'fillColor']);
+        assert.deepEqual(Object.keys(center.toDrawElement()).slice(-4), ['strokeWidth', 'strokeCap', 'strokeJoin', 'fillColor']);
+        const inside = new Ellipse(0, 0, 50, 50, 'circle', '#ff0000', 5, '#00ff00', 'inside', caps);
+        assert.deepEqual(Object.keys(inside.toJSON()), ['type', 'id', 'points', 'strokeColor', 'strokeWidth', 'strokePosition', 'strokeCap', 'strokeJoin', 'fillColor']);
+        assert.deepEqual(Object.keys(inside.toDrawElement()).slice(-5), ['strokeWidth', 'strokePosition', 'strokeCap', 'strokeJoin', 'fillColor']);
+        const arc = new Ellipse(0, 0, 50, 50, 'arc', '#ff0000', 5, null, 'center', caps);
+        assert.deepEqual(Object.keys(arc.toJSON()), ['type', 'id', 'points', 'strokeColor', 'strokeWidth', 'strokeCap', 'strokeJoin', 'fillColor']);
+        assert.equal(arc.toDrawElement().strokeCap, 'round');
+        assert.equal(arc.toDrawElement().strokeJoin, 'bevel');
+    });
+
+    it('片方だけ初期値でないときはそのキーだけ出る', () => {
+        const shape = new Ellipse(0, 0, 50, 50, 'arc', '#000000', 2, null, 'center', { strokeCap: 'square' });
+        assert.equal(shape.toJSON().strokeCap, 'square');
+        assert.equal('strokeJoin' in shape.toJSON(), false);
+    });
+
+    it('fromJSON(toJSON())の往復で保たれる（円の端・弧の角も効かない形で保つ）', () => {
+        const circle = new Ellipse(0, 0, 50, 50, 'circle', '#ff0000', 5, null, 'center', { strokeCap: 'square' });
+        assert.equal(Ellipse.fromJSON(circle.toJSON()).strokeCap, 'square');
+        const arc = new Ellipse(0, 0, 50, 50, 'arc', '#ff0000', 5, null, 'center', { strokeJoin: 'round' });
+        assert.equal(Ellipse.fromJSON(arc.toJSON()).strokeJoin, 'round');
+        const both = Ellipse.fromJSON(new Ellipse(0, 0, 50, 50, 'arc', '#ff0000', 5, null, 'center', caps).toJSON());
+        assert.equal(both.strokeCap, 'round');
+        assert.equal(both.strokeJoin, 'bevel');
+    });
+
+    it('createTransformedで保たれる', () => {
+        for (const type of ['circle', 'arc']) {
+            const shape = new Ellipse(0, 0, 50, 50, type, '#ff0000', 5, null, 'center', caps);
+            const transformed = shape.createTransformed({ a: 2, b: 0, c: 0, d: 2, e: 1, f: 1 });
+            assert.equal(transformed.strokeCap, 'round');
+            assert.equal(transformed.strokeJoin, 'bevel');
+        }
+    });
+
+    it('fromJSONは\'butt\'・\'miter\'を受け、キーなしは初期値', () => {
+        for (const type of ['circle', 'arc']) {
+            const data = makeValidData(type);
+            data.strokeCap = 'butt';
+            data.strokeJoin = 'miter';
+            const shape = Ellipse.fromJSON(data);
+            assert.equal(shape.strokeCap, 'butt');
+            assert.equal(shape.strokeJoin, 'miter');
+            const plain = Ellipse.fromJSON(makeValidData(type));
+            assert.equal(plain.strokeCap, 'butt');
+            assert.equal(plain.strokeJoin, 'miter');
+        }
+    });
+
+    it('fromJSONは不正な端・角をエラーにする', () => {
+        for (const type of ['circle', 'arc']) {
+            for (const bad of ['Round', null, 1, 'miter']) {
+                const data = makeValidData(type);
+                data.strokeCap = bad;
+                assertFromJSONError(data, "strokeCapが'butt'・'round'・'square'のいずれでもありません");
+            }
+            for (const bad of ['Round', null, 1, 'square']) {
+                const data = makeValidData(type);
+                data.strokeJoin = bad;
+                assertFromJSONError(data, "strokeJoinが'miter'・'round'・'bevel'のいずれでもありません");
+            }
+        }
+    });
+
+    it('getStrokeCapJoinUse()は円{false, false}・弧{true, false}', () => {
+        assert.deepEqual(new Ellipse(0, 0, 50, 50, 'circle').getStrokeCapJoinUse(), { cap: false, join: false });
+        assert.deepEqual(new Ellipse(0, 0, 50, 50, 'arc').getStrokeCapJoinUse(), { cap: true, join: false });
+    });
+});
