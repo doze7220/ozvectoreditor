@@ -267,3 +267,70 @@ describe('ShapeStyleEditor.resetColors・applyStyle のグラデーション', (
         assert.equal(model.getNewShapeStyle().fillColor, before.fillColor);
     });
 });
+
+describe('ShapeStyleEditor グラデーションの色の開いた記録', () => {
+    for (const [target, index, other, openedColor] of [['gradientStart', 0, 1, '#ff0000'], ['gradientEnd', 1, 0, '#0000ff']]) {
+        const next = '#00ff00';
+        const stopOf = (model, which) => shapeOf(model, 'a').fillGradient.stops[which].color;
+        describe(target, () => {
+            it('開くと色を返し、映すと対象の色だけが変わり、［OK］で1件・取り消しで戻り、直前に使った値は変わらない', () => {
+                const { model, history, editor } = setup([{ kind: 'shape', shape: makeGradientRect('a', 0, 100) }], ['a']);
+                const newStyleBefore = structuredClone(model.getNewShapeStyle());
+                const originalGradient = structuredClone(shapeOf(model, 'a').fillGradient);
+                assert.equal(editor.beginColorEdit(target), openedColor);
+                assert.equal(editor.previewColorEdit(next), true);
+                const gradient = shapeOf(model, 'a').fillGradient;
+                assert.equal(gradient.stops[index].color, next);
+                assert.equal(gradient.stops[other].color, originalGradient.stops[other].color);
+                assert.deepEqual(gradient.origin, originalGradient.origin);
+                assert.deepEqual(gradient.unitX, originalGradient.unitX);
+                assert.deepEqual(gradient.unitY, originalGradient.unitY);
+                assert.equal(editor.previewColorEdit('#112233'), true);
+                assert.equal(editor.commitColorEdit(next), true);
+                assert.equal(stopOf(model, index), next);
+                assert.equal(stopOf(model, other), originalGradient.stops[other].color);
+                assert.deepEqual(model.getNewShapeStyle(), newStyleBefore);
+                assert.equal(history.undo(), true);
+                assert.deepEqual(shapeOf(model, 'a').fillGradient, originalGradient);
+                assert.equal(history.undo(), false);
+            });
+
+            it('［キャンセル］で元に戻り記録しない', () => {
+                const { model, history, editor } = setup([{ kind: 'shape', shape: makeGradientRect('a', 0, 100) }], ['a']);
+                const originalGradient = structuredClone(shapeOf(model, 'a').fillGradient);
+                const newStyleBefore = structuredClone(model.getNewShapeStyle());
+                editor.beginColorEdit(target);
+                editor.previewColorEdit(next);
+                assert.equal(editor.cancelColorEdit(), true);
+                assert.deepEqual(shapeOf(model, 'a').fillGradient, originalGradient);
+                assert.deepEqual(model.getNewShapeStyle(), newStyleBefore);
+                assert.equal(history.undo(), false);
+            });
+
+            it('グラデーションの図形が無い・選んでいないときは null で開けない', () => {
+                const solid = setup([{ kind: 'shape', shape: makeRect('a') }], ['a']);
+                assert.equal(solid.editor.beginColorEdit(target), null);
+                const none = setup([{ kind: 'shape', shape: makeGradientRect('a', 0, 100) }], []);
+                assert.equal(none.editor.beginColorEdit(target), null);
+            });
+
+            it('色がそろわないときの［OK］（動かさない）で表示中の色にそろう', () => {
+                const { model, history, editor } = setup([
+                    { kind: 'shape', shape: makeGradientRect('a', 0, 100) },
+                    { kind: 'shape', shape: makeGradientRect('b', 200, 100) }
+                ], ['a', 'b']);
+                const second = shapeOf(model, 'b');
+                const changed = structuredClone(second.fillGradient);
+                changed.stops[index].color = '#123456';
+                model.updateShapeStyles([{ id: 'a', style: { fillGradient: shapeOf(model, 'a').fillGradient } }, { id: 'b', style: { fillGradient: changed } }]);
+                const opened = editor.beginColorEdit(target);
+                assert.equal(opened, '#123456');
+                assert.equal(editor.commitColorEdit(opened), true);
+                assert.equal(shapeOf(model, 'a').fillGradient.stops[index].color, '#123456');
+                assert.equal(shapeOf(model, 'b').fillGradient.stops[index].color, '#123456');
+                assert.equal(history.undo(), true);
+                assert.equal(shapeOf(model, 'a').fillGradient.stops[index].color, openedColor);
+            });
+        });
+    }
+});

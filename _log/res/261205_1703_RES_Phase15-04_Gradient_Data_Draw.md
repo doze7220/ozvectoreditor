@@ -484,7 +484,7 @@
         *   4章のとおり。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク23: グラデーションの色の開いた記録（`ShapeStyleEditor`の`COLOR_ITEMS`の作り替え）
+*   [x] タスク23: グラデーションの色の開いた記録（`ShapeStyleEditor`の`COLOR_ITEMS`の作り替え）
     *   **監査** : あり（開いた記録の形の変更）
     *   **対象ファイル** :
         *   `./js/edit/ShapeStyleEditor.js` :（更新：`COLOR_ITEMS`と開いた記録のメソッド・JSDoc）
@@ -815,6 +815,11 @@
     *   テスト`test/edit/ShapeStyleEditor.fillGradient.test.js`（更新：ケースを足す）：
         *   グラデーションの色：`beginColorEdit('gradientStart')`が始まりの色を返し、`previewColorEdit`で図形の始まりの色だけが変わり（終わりの色・向き・範囲はそのまま）、`commitColorEdit`で1件・取り消しで戻る、`cancelColorEdit`で元に戻り記録しない、直前に使った値は変わらない、グラデーションの図形が無い・選んでいないときは`null`で開けない、色がそろわないときの［OK］で揃う。`'gradientEnd'`も同じ。
         *   今の`test/edit/ShapeStyleEditor.test.js`が変えずに全件合格すること（線・塗りの開いた記録の振る舞いが変わらない）。
+
+*   **実施結果（タスク23）** :
+    *   `js/edit/ShapeStyleEditor.js`：`COLOR_ITEMS`を各項目が関数（`original`・`readColor`・`styleOf`・`restoreStyleOf`・`selectTargets`・`viewOf`）と値（`newShapeStyle`・`rememberKey`・`shapeKey`・`requiresTargets`）を持つ形に作り替え、`gradientStart`・`gradientEnd`を追加。`beginColorEdit`・`previewColorEdit`・`#restoreColorEdit`・`#finishColorEdit`を表の関数で書き直し、`applyStyle`・`#setEnabled`は`shapeKey`・`newShapeStyle.enabledKey`を読む形に直した。責務定義・typedef`ColorEditSession`・表・クラスのJSDocを更新、importに`selectFillGradientShapes`・`readGradientEndColor`・`replaceGradientStopColor`。
+    *   `test/edit/ShapeStyleEditor.fillGradient.test.js`：始まり／終わりの色それぞれで4件（開く→映す→［OK］1件・取り消し・直前に使った値不変、［キャンセル］、開けない場合、混在の［OK］で揃う）を追加。`node --test`全件合格（5090件、既存の線・塗りのテストは無変更）、`node tools/check-rules.js`合格。
+    *   補足：開けない条件は`requiresTargets`が真なら反映先0個、偽なら従来どおり（選んでいて反映先が0個）。混在の揃えは`readColor(original)`が文字列の図形だけに`styleOf`を当てる。
 
 ### タスク24: グラデーションの決まりの一致テストを置く（`FillGradient.agreement.test.js`）
 *   **指示** :
