@@ -14,7 +14,9 @@ import { OperationMode } from './InputModes.js';
 
 /**
  * 操作モードと選択から、微調整で動かす対象を決める。
- * `SELECT`では図形の選択だけを、`VERTEX`では頂点の選択だけを見る。並びは与えられた順のまま。
+ * `SELECT`・`GRADIENT`では図形の選択だけを、`VERTEX`では頂点の選択だけを見る。並びは与えられた順のまま。
+ * `GRADIENT`も`SELECT`と同じ扱いなのは、グラデーションのツールの間も選択集合に働く操作を働かせるため
+ * （反転・位置の入力・頂点の対象の規則も同じ関数を読む）。
  * 引数を書き換えず、毎回新しい配列・オブジェクトを返す。
  * @param {string} mode 操作モード（`OperationMode`の値）
  * @param {string[]} selectedIds 選択中の図形id
@@ -22,7 +24,7 @@ import { OperationMode } from './InputModes.js';
  * @returns {NudgeTarget|null} 動かす対象。対象がなければnull
  */
 export function resolveNudgeTarget(mode, selectedIds, selectedVertices) {
-    if (mode === OperationMode.SELECT && selectedIds.length > 0) {
+    if ((mode === OperationMode.SELECT || mode === OperationMode.GRADIENT) && selectedIds.length > 0) {
         return { type: 'shapes', shapeIds: [...selectedIds] };
     }
     if (mode === OperationMode.VERTEX && selectedVertices.length > 0) {

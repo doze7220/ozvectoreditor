@@ -18,18 +18,21 @@ export const FOLDER_BUTTON_ACTION = Object.freeze({
 });
 
 /**
- * まとめる・解除する操作を受け付ける操作モードかを返す（選択モードだけ）。
+ * まとめる・解除する操作を受け付ける操作モードかを返す（選択モードとグラデーションのモード）。
+ * グラデーションのモードも受け付けるのは、グラデーションのツールの間も選択集合に働く操作を働かせるため。
+ * キー・メニューの受理は`GroupEditor`がこの関数を読む。
  * @param {string} mode - 操作モード（OperationMode の値）
  * @returns {boolean} 受け付けるなら true
  */
 export function canEditGroups(mode) {
-    return mode === OperationMode.SELECT;
+    return mode === OperationMode.SELECT || mode === OperationMode.GRADIENT;
 }
 
 /**
  * フォルダを作るボタンを押したときの動作を決める。
- * ロック中・ドラッグ中・行のドラッグ中は none、選択モードでまとまりがあれば group、
+ * ロック中・ドラッグ中・行のドラッグ中は none、選択モード・グラデーションのモードでまとまりがあれば group、
  * 選択・頂点の選択モードなら addAndSelect、それ以外は add。
+ * group がグラデーションのモードにも及ぶのは、`Ctrl`+`G`と同じく、グラデーションのツールの間も選択集合に働く操作を働かせるため。
  * @param {Object} params - 引数
  * @param {string} params.mode - 操作モード（OperationMode の値）
  * @param {boolean} params.hasUnits - 選んでいるまとまりが1つ以上あるか
@@ -42,7 +45,7 @@ export function resolveFolderButtonAction({ mode, hasUnits, isDragging, isRowDra
     if (isLocked || isDragging || isRowDragging) {
         return FOLDER_BUTTON_ACTION.NONE;
     }
-    if (mode === OperationMode.SELECT && hasUnits) {
+    if ((mode === OperationMode.SELECT || mode === OperationMode.GRADIENT) && hasUnits) {
         return FOLDER_BUTTON_ACTION.GROUP;
     }
     if (mode === OperationMode.SELECT || mode === OperationMode.VERTEX) {
@@ -55,7 +58,9 @@ export function resolveFolderButtonAction({ mode, hasUnits, isDragging, isRowDra
  * フォルダのアイテムのボタン（複合パス）の状態を求める。
  * 選んでいるまとまり（unitIds）がちょうど1つで、それが選んでいるフォルダ（selectedGroupIds）に入っているとき
  * だけ groupId がそのid、ほかは null。pressed は groupId があり複合パスのとき、enabled は groupId があり変えられるとき。
- * 操作モードは見ない（フォルダを選べるのは選択・頂点の選択モードだけで、ほかのモードでは選択が空になり groupId が null になるため）。
+ * 操作モードは見ない。グラデーションのモードでもフォルダを選んだ状態になり得る
+ * （`Ctrl`+`G`・フォルダを作るボタンでまとめた直後、`Ctrl`+`Shift`+`G`で解除した直後の直下のフォルダ、取り消し・やり直しでのフォルダの選択の復元）ため、
+ * どのモードでも「選んでいるまとまりがちょうど1つで選んでいるフォルダに入っている」かだけで決める。
  * ドラッグ中・ロック中は見た目に含めない（同期の契機が model.onChange だけで、ドラッグの終わりに描き直されないため）。
  * 押された見た目は、複合パスなら押せないとき（ロック等）も出す。
  * @param {Object} params - 引数

@@ -234,7 +234,7 @@
         *   4章のとおり。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク7: グラデーションのモードでも矢印キーの微調整・反転と`Ctrl`+`G`・`Ctrl`+`Shift`+`G`・図形の一覧のフォルダを作るボタンが選んでいるものに働くようにする（`NudgeTargetRules`・`GroupCommandRules`）
+*   [x] タスク7: グラデーションのモードでも矢印キーの微調整・反転と`Ctrl`+`G`・`Ctrl`+`Shift`+`G`・図形の一覧のフォルダを作るボタンが選んでいるものに働くようにする（`NudgeTargetRules`・`GroupCommandRules`）
     *   **監査** : あり（操作モードの判定の変更が微調整・反転・位置の入力・フォルダにまとめる・解除・フォルダを作るボタンに効く）
     *   **対象ファイル** :
         *   `./js/core/NudgeTargetRules.js` :（更新）
@@ -420,7 +420,11 @@
     *   `js/core/GroupCommandRules.js`：複合パスのボタンの判定`resolveCompoundButtonState`のJSDocの前提の文「操作モードは見ない（フォルダを選べるのは選択・頂点の選択モードだけで、ほかのモードでは選択が空になり groupId が null になるため）」を、事実に合わせて直す：フォルダが選ばれ得るのは選択・頂点の選択モードと、グラデーションのモードで`Ctrl`+`G`（または上のフォルダを作るボタン）でまとめた直後（`js/edit/GroupEditor.js`の`groupSelection`が`selectsNewGroups: true`でできたフォルダを選ぶ）で、どのモードでも「選んでいるまとまりがちょうど1つで選んでいるフォルダに入っている」かだけで決めればよいので操作モードは見ない、の趣旨。判定（コード）は変えない。
     *   `test/core/GroupCommandRules.test.js`（更新）：`canEditGroups`の「選択モードだけ受け付ける」のケースを「選択モードとグラデーションのモードだけ受け付ける」にし、`canEditGroups(OperationMode.GRADIENT)`が`true`を足す（`VERTEX`・`CREATE`・`PAN`の`false`は変えない）。`resolveFolderButtonAction`に、グラデーションのモードでまとまりあり→`'group'`、まとまりなし→`'add'`のケースを足す（今のケースは変えない。「どのモードでも none」のループは`Object.values(OperationMode)`なのでそのまま通ること）。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   対象ファイル：`js/core/NudgeTargetRules.js`・`js/core/GroupCommandRules.js`・`test/core/NudgeTargetRules.test.js`・`test/core/GroupCommandRules.test.js`。
+    *   `resolveNudgeTarget`の最初の分岐に`GRADIENT`を加え、JSDocに理由を追記。`canEditGroups`・`resolveFolderButtonAction`の`group`の分岐に`GRADIENT`を加え、JSDocを直して理由を追記。
+    *   `resolveCompoundButtonState`のJSDocの前提を、REQの追加仕様に従い「グラデーションのモードでもフォルダを選んだ状態になり得る」として、`Ctrl`+`G`・フォルダを作るボタンでまとめた直後、`Ctrl`+`Shift`+`G`で解除した直後の直下のフォルダ、取り消し・やり直しでのフォルダの選択の復元を挙げる形に直した（判定のコードは変えていない）。
+    *   テストを追加・更新（`GRADIENT`の微調整の対象、`canEditGroups`、`resolveFolderButtonAction`）。対象の2テストファイルは全件合格、`node tools/check-rules.js`は違反0件。
+    *   開発資料への影響：なし。
 
 ### タスク8: グラデーションのハンドルと引き直しの線を描く（`CanvasManager`）
 *   **指示** :
