@@ -706,7 +706,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // 選択の欄の押下は欄の名前ごとにshapeStyleEditorの変更メソッドへつなぐ（欄を足すときはここへ1行足す。手順はindex.htmlの小パネルの欄の直前のコメント）。
     const strokeSettingsPanel = new StrokeSettingsPanel(document.getElementById('toolbar'), {
         onOptionSelect: {
-            position: (value) => shapeStyleEditor.setStrokePosition(value)
+            position: (value) => shapeStyleEditor.setStrokePosition(value),
+            cap: (value) => shapeStyleEditor.setStrokeCap(value),
+            join: (value) => shapeStyleEditor.setStrokeJoin(value)
         }
     });
 

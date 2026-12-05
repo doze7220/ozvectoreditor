@@ -421,7 +421,7 @@
         *   2章「受理する値の一覧の置き場」と4章のとおり。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク20: 線の設定の小パネルに「線の端」「線の角」の欄を足す（画面・配線）と`isOpen()`を消す
+*   [x] タスク20: 線の設定の小パネルに「線の端」「線の角」の欄を足す（画面・配線）と`isOpen()`を消す
     *   **監査** : あり（ファイルをまたぐUIの変更）
     *   **対象ファイル** :
         *   `./index.html` :（更新：小パネルの欄2つ）
@@ -726,6 +726,10 @@
     *   `palette/StrokeSettingsPanel.js`：`isOpen()`メソッドを消し、コンストラクタのJSDocの「`isOpen()`・`close()`は`false`」を「`close()`は`false`」に直す（ほかに`isOpen`の記述があれば同じく直す）。
     *   テストは置かない（DOMの部品・配線）。`node --test`・`node tools/check-rules.js`が通ること。
 *   **作業内容** :
+    *   `index.html`：小パネルの`position`の欄の後に`data-stroke-option="cap"`（線の端。`butt`・`round`・`square`、アイコン`切`・`丸`・`四`）と`join`（線の角。`miter`・`round`・`bevel`、アイコン`尖`・`丸`・`面`）の欄を、位置の欄と同じ形で足した（手順のコメント・CSSは変えていない）。
+    *   `js/main.js`：7.7.の`onOptionSelect`に`cap`・`join`の2行（`setStrokeCap`・`setStrokeJoin`）を足した。
+    *   `js/palette/StrokeSettingsPanel.js`：`isOpen()`を消し、コンストラクタのJSDocを「`close()`は`false`」に直した（ほかに`isOpen`の記述は無い）。
+    *   テストは置いていない。`node --test`・`node tools/check-rules.js`の結果は下記の実行のとおり。
 
 ### タスク21: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
 *   **指示** :

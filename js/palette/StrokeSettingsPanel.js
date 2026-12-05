@@ -68,7 +68,7 @@ export class StrokeSettingsPanel {
     #actions;
 
     /**
-     * 要素を解決してイベントを配線する。要素が欠ける・欄が0個・欄の名前の関数が無いときは`console.warn`して配線しない（公開メソッドは何もしない。`isOpen()`・`close()`は`false`）。
+     * 要素を解決してイベントを配線する。要素が欠ける・欄が0個・欄の名前の関数が無いときは`console.warn`して配線しない（公開メソッドは何もしない。`close()`は`false`）。
      * @param {HTMLElement} hostElement ツールバー（`header#toolbar`）
      * @param {StrokeSettingsPanelActions} actions 利用者の操作を受け取るコールバック群
      * @throws {Error} `actions.onOptionSelect`がオブジェクトでないとき
@@ -125,14 +125,6 @@ export class StrokeSettingsPanel {
                 button.disabled = disabled;
             }
         }
-    }
-
-    /**
-     * 小パネルを開いているか。
-     * @returns {boolean}
-     */
-    isOpen() {
-        return this.#wired && this.#open;
     }
 
     /**
