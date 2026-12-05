@@ -323,7 +323,7 @@
         *   4章のとおり（塗れない形でも値を保つ）。`draw`は変えない。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク6: 結合・閉じる・描き足し・作成途中の線の規則（`PathJoinRules`）でグラデーションを受け継ぐ
+*   [x] タスク6: 結合・閉じる・描き足し・作成途中の線の規則（`PathJoinRules`）でグラデーションを受け継ぐ
     *   **監査** : あり（作り直しの規則の変更）
     *   **対象ファイル** :
         *   `./js/shapes/PathJoinRules.js` :（更新）
@@ -620,6 +620,10 @@
 *   **指示** :
     *   2章「呼び出しの一覧」のタスク6の行のとおり：`chainSourceOf`（`'curve'`）・`arcChainSourceOf`に`...fillGradientEntry(data)`、`buildClosedPath`・`assembleOpenPath`・`buildLineOrPath`・`buildDrawnDraft`の`new`の最後に`fillGradient`。import`./FillGradient.js`の`fillGradientEntry`。各関数のJSDocに「グラデーションは元（基準の線A）の値を受け継ぐ（絵の上の位置のまま）」（作成途中の線の関数は「作成途中の線の値。置き換えで`VectorModel.replaceDraft`が`null`を当てる」）を1行。
     *   テスト`test/shapes/FillGradient.inheritance.test.js`（新規。規則ごとに`describe`。この分は`PathJoinRules`）：グラデーションを持つ開いたパス・今の曲線・弧・直線で、閉じる（`buildClosedPath`。開いたパス・弧）・2本の結合（基準の線Aの値を受け継ぎ、Bの値を使わない）・描き足し（`extendWithPoints`などタスクの実コードの入口）・`chainSourceOf`（曲線・弧）の結果が元と同じ`fillGradient`（`deepEqual`）を持つこと。作成途中の線の組み立て（`buildDrawnDraft`・`buildLineOrPath`）が渡した図形データの値を受け継ぐこと。入口の関数名・引数は実コードで確かめる。
+
+*   **作業内容（実行時記入）** :
+    *   `js/shapes/PathJoinRules.js`：`fillGradientEntry`をimport。`chainSourceOf`（`'curve'`）・`arcChainSourceOf`に`...fillGradientEntry(data)`、`buildClosedPath`・`assembleOpenPath`・`buildLineOrPath`（`Line`第9・`Path`第10引数）・`buildDrawnDraft`の`new`の最後に`fillGradient`。各関数・`chainSourceOf`・`arcChainSourceOf`のJSDocに受け継ぎの1行（作成途中の線の関数は「`VectorModel.replaceDraft`が`null`を当てる」）。
+    *   `test/shapes/FillGradient.inheritance.test.js`（新規）に`PathJoinRules`の`describe`（8件）。`node --test`全件合格（4960件）・`node tools/check-rules.js`合格。
 
 ### タスク7: 頂点の追加と削除の規則（`PathVertexRules`）でグラデーションを受け継ぐ
 *   **指示** :

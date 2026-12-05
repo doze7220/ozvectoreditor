@@ -6,6 +6,7 @@
 import { Path, SEGMENT_KIND_LINE, SEGMENT_KIND_BEZIER, readCornerFlags } from './Path.js';
 import { Line } from './Line.js';
 import { strokeCapJoinEntry } from './StrokeCapJoin.js';
+import { fillGradientEntry } from './FillGradient.js';
 
 /**
  * 端点が「重なっている」とみなす距離（画面上のpx）。唯一の定義箇所。
@@ -122,7 +123,7 @@ export function segmentSpecsOf(data) {
 /**
  * 今の曲線・弧を区間として読む（`PathVertexRules`からも使う。今の曲線・弧から区間への変換の唯一の箇所。2次から3次への変換の式はここ、楕円の4分の1の近似の式は`arcChainSourceOf`）。
  * 弧（`data.type`が`'arc'`）なら`arcChainSourceOf`の結果（頂点3つと曲がり方を持つ区間2つの開いたパス）を返す。
- * `data.type`が`'curve'`なら、頂点2つ（始点・終点）と曲がり方を持つ区間1つの開いたパスの図形データに読み替えて返す（スタイル3つと線の端・角は元の値。`corners`なし）。
+ * `data.type`が`'curve'`なら、頂点2つ（始点・終点）と曲がり方を持つ区間1つの開いたパスの図形データに読み替えて返す（スタイル3つと線の端・角・グラデーションは元の値。`corners`なし）。
  * 頂点の並びは今の曲線の約束（`points[0]`＝始点・`[1]`＝制御点・`[2]`＝終点）から読む。
  * 2次ベジェの次数を上げた3次ベジェ（`control1 = 始点 + (制御点 - 始点) * 2 / 3`、`control2 = 終点 + (制御点 - 終点) * 2 / 3`）はすべての`t`で同じ点を通る（誤差なく同じ形）。
  * 計算の順は「差に2を掛けてから3で割る」（差が3の倍数の座標で厳密な値になるため）。それ以外の図形の値はそのまま返す。引数を書き換えない。
@@ -145,7 +146,8 @@ export function chainSourceOf(data) {
         strokeColor: data.strokeColor,
         strokeWidth: data.strokeWidth,
         fillColor: data.fillColor,
-        ...strokeCapJoinEntry(data)
+        ...strokeCapJoinEntry(data),
+        ...fillGradientEntry(data)
     };
 }
 
@@ -159,7 +161,7 @@ export function chainSourceOf(data) {
  * 区間は頂上で2つに分けた楕円の4分の1ずつ（どちらも`'bezier'`）。両端と頂上の点は弧の上にちょうど乗り、接線の向きも弧と同じ。
  * ずれは半径の約0.03%以内（`QUARTER_ELLIPSE_BEZIER_K`。アフィン変換で保たれる）。
  * 左右に裏返した弧（`u`が左向き）は始点が右側になる（弧の描く向きの始点）。
- * 半径が0の弧（点・線分に縮んだ弧）も同じ式で、縮んだ形になる。スタイル3つと線の端・角は元の値（`corners`なし）。引数を書き換えない。
+ * 半径が0の弧（点・線分に縮んだ弧）も同じ式で、縮んだ形になる。スタイル3つと線の端・角・グラデーションは元の値（`corners`なし。グラデーションは絵の上の位置のまま）。引数を書き換えない。
  * @param {{points: Array<{x: number, y: number}>, strokeColor: *, strokeWidth: *, fillColor: *}} data 弧の`toJSON()`の値
  * @returns {Object} 開いたパスの図形データ（`type: 'path'`・頂点3つ・曲がり方を持つ区間2つ）
  */
@@ -197,7 +199,8 @@ function arcChainSourceOf(data) {
         strokeColor: data.strokeColor,
         strokeWidth: data.strokeWidth,
         fillColor: data.fillColor,
-        ...strokeCapJoinEntry(data)
+        ...strokeCapJoinEntry(data),
+        ...fillGradientEntry(data)
     };
 }
 
@@ -299,6 +302,7 @@ export function classifyJoin(shapes) {
  * 直線・今の曲線・頂点2つのパス（`chainOf`の頂点が2つ）・閉じたパス・矩形・円は`null`。
  * 線の位置は渡さない（元は開いた線で線の位置を持たず、結果は既定の中央。開いた線を閉じても見た目を変えない）。
  * 線の端・角は元の図形の値を受け継ぐ（`strokeCapJoinEntry`）。
+ * グラデーションは元（基準の線A）の値を受け継ぐ（絵の上の位置のまま）。
  * @param {Object} shape 図形
  * @param {number} tolerance ワールド座標の許容距離（長さ）
  * @param {string} [gapSegmentKind] 始点と終点が離れているときの閉じる区間の種類。省くと直線。重なっているときは使わない（閉じる区間は最後の区間の種類のまま。全区間が曲線なら1周なめらかな輪）
@@ -321,7 +325,7 @@ export function buildClosedPath(shape, tolerance, gapSegmentKind = JOIN_GAP_SEGM
         kinds.push(gapSegmentKind);
     }
     if (points.length < CLOSED_MIN_POINTS) return null;
-    return new Path(points, true, data.strokeColor, data.strokeWidth, data.fillColor, kinds, corners, undefined, strokeCapJoinEntry(data));
+    return new Path(points, true, data.strokeColor, data.strokeWidth, data.fillColor, kinds, corners, undefined, strokeCapJoinEntry(data), data.fillGradient);
 }
 
 /**
@@ -375,6 +379,7 @@ export function buildJoinedPath(a, b, tolerance) {
  * 離れているとき（`merge`が偽）はAの区間とBの区間の間に間を埋める区間`gapSegmentKind`を1つ入れる。
  * 線の位置は渡さない（結果は開いた線で、開いた線は線の位置を選べない）。
  * 線の端・角は基準の線Aの値を受け継ぐ（`strokeCapJoinEntry`。Bの値は使わない）。
+ * グラデーションは元（基準の線A）の値を受け継ぐ（絵の上の位置のまま。Bの値は使わない）。
  * @param {{points: Array<{x: number, y: number}>, strokeColor: *, strokeWidth: *, fillColor: *, type?: string, segments?: Array<{kind: string}>}} dataA 基準の線Aの`toJSON()`（頂点・区間・色・太さ・塗りの元）
  * @param {SegmentChain} bChain 向きを合わせ済みのBの頂点と区間の種類の並び
  * @param {boolean} aFirst trueならA＋bChain、falseならbChain＋A
@@ -399,7 +404,7 @@ function assembleOpenPath(dataA, bChain, aFirst, merge, gapSegmentKind) {
     const points = aFirst ? aChain.points.concat(bPoints) : bPoints.concat(aChain.points);
     const kinds = aFirst ? aChain.kinds.concat(joint, bChain.kinds) : bChain.kinds.concat(joint, aChain.kinds);
     const corners = aFirst ? aChain.corners.concat(bCorners) : bCorners.concat(aChain.corners);
-    return new Path(points, false, dataA.strokeColor, dataA.strokeWidth, dataA.fillColor, kinds, corners, undefined, strokeCapJoinEntry(dataA));
+    return new Path(points, false, dataA.strokeColor, dataA.strokeWidth, dataA.fillColor, kinds, corners, undefined, strokeCapJoinEntry(dataA), dataA.fillGradient);
 }
 
 /**
@@ -629,6 +634,7 @@ export function planDrawnLineJoin(shapes, drawn, startSnap, endSnap, tolerance, 
  * ここに置くと、閉じたパスの頂点数の下限・結合できる線の判定・描き足しの組み立てを同じファイルで共有でき、二重定義を避けられる。
  * 線の位置は渡さない（基準の線は開いた線で線の位置を持たず、結果は中央。既存の線を閉じた結果も中央）。
  * 線の端・角は作成途中の線の値（`data`の`strokeCapJoinEntry`）。置き換えで`VectorModel.replaceDraft`が直前に使った値を当て直す。
+ * グラデーションは作成途中の線の値（`data.fillGradient`）。置き換えで`VectorModel.replaceDraft`が`null`を当てる。
  * `closed`が偽で頂点が`LINE_POINT_COUNT`個なら`Line`（区間の種類によらない）、それ以外は全区間`segmentKind`の`Path`。頂点数の検証はしない（呼び出し側が下限を満たす値を渡す）。
  * @param {Array<{x: number, y: number}>} points 頂点の並び
  * @param {boolean} closed 閉じたパスか
@@ -639,9 +645,9 @@ export function planDrawnLineJoin(shapes, drawn, startSnap, endSnap, tolerance, 
 function buildLineOrPath(points, closed, data, segmentKind) {
     if (!closed && points.length === LINE_POINT_COUNT) {
         const [p0, p1] = points;
-        return new Line(p0.x, p0.y, p1.x, p1.y, data.strokeColor, data.strokeWidth, data.fillColor, strokeCapJoinEntry(data));
+        return new Line(p0.x, p0.y, p1.x, p1.y, data.strokeColor, data.strokeWidth, data.fillColor, strokeCapJoinEntry(data), data.fillGradient);
     }
-    return new Path(points, closed, data.strokeColor, data.strokeWidth, data.fillColor, segmentKind, undefined, undefined, strokeCapJoinEntry(data));
+    return new Path(points, closed, data.strokeColor, data.strokeWidth, data.fillColor, segmentKind, undefined, undefined, strokeCapJoinEntry(data), data.fillGradient);
 }
 
 /**
@@ -661,6 +667,7 @@ function drawnSegmentKind(data) {
  * それ以外は頂点の数によらず全区間`segmentKind`の開いた`Path`（点が1つに戻っても足す区間の種類を失わないため）。
  * 線の位置は渡さない（作成途中は開いた線で中央。始点に戻って閉じた線は`VectorModel.replaceDraft`が直前に使った値を当てる）。
  * 線の端・角は作成途中の線の値を受け継ぐ（`strokeCapJoinEntry`。置き換えで`VectorModel.replaceDraft`が直前に使った値を当て直す）。
+ * グラデーションは作成途中の線の値。置き換えで`VectorModel.replaceDraft`が`null`を当てる。
  * 直線とパスの作り分けの規則そのものは持たない。作成途中の線は角の点を持たない（`Path`へ`corners`を渡さない）。終えた線が既存の線とつながる・閉じるときの角の点は`chainOf`が決める（端の点はなめらかな点）。
  * @param {Array<{x: number, y: number}>} points 頂点の並び
  * @param {{strokeColor: *, strokeWidth: *, fillColor: *}} data 色・太さ・塗りの元
@@ -669,7 +676,7 @@ function drawnSegmentKind(data) {
  */
 function buildDrawnDraft(points, data, segmentKind) {
     if (segmentKind === SEGMENT_KIND_LINE) return buildLineOrPath(points, false, data, SEGMENT_KIND_LINE);
-    return new Path(points, false, data.strokeColor, data.strokeWidth, data.fillColor, segmentKind, undefined, undefined, strokeCapJoinEntry(data));
+    return new Path(points, false, data.strokeColor, data.strokeWidth, data.fillColor, segmentKind, undefined, undefined, strokeCapJoinEntry(data), data.fillGradient);
 }
 
 /**
