@@ -5,6 +5,7 @@
 import { applyAffineTransformToPoint, distanceToSegment, segmentIntersectsRect } from './ShapeGeometry.js';
 import { validateShapeData } from './ShapeDataValidation.js';
 import { resolveStrokePosition, STROKE_POSITION } from './StrokePosition.js';
+import { resolveStrokeCap, resolveStrokeJoin, strokeCapJoinEntry, resolveStrokeCapJoinUse } from './StrokeCapJoin.js';
 
 /**
  * 直線の図形データ（1図形のJSON表現・現行版）が持つ頂点数。
@@ -14,10 +15,11 @@ const LINE_POINT_COUNT = 2;
 
 /**
  * 直線の図形クラス（図形種別`'line'`）。頂点は`x1, y1`＝始点、`x2, y2`＝終点として保持する。
- * スタイルは共通プロパティ`strokeColor`・`strokeWidth`・`fillColor`・`strokePosition`として読まれる。直線は開いた線のため`strokePosition`は常に`null`
- * （線の位置を選べず、常に中央に描く。`draw`・`toJSON`・`toDrawElement`・`createTransformed`はキーを扱わない）。
- * 共通メソッド契約（20メソッド：draw・drawHover・hitTest・hitTestHandle・setVertex・translate・
- * updateDraftEnd・getVertexIndexForHandle・intersectsRect・toJSON・static fromJSON・toDrawElement・isFillable・hitTestFill・drawOutline・getHandlePosition・getVertexHandleNames・createTransformed・appendOutline・isInsideOutline）を自律実装する。座標はすべてワールド座標。
+ * スタイルは共通プロパティ`strokeColor`・`strokeWidth`・`fillColor`・`strokePosition`・`strokeCap`・`strokeJoin`として読まれる。直線は開いた線のため`strokePosition`は常に`null`
+ * （線の位置を選べず、常に中央に描く。`toJSON`・`toDrawElement`・`createTransformed`は`strokePosition`のキーを扱わない）。
+ * 線の端`strokeCap`・線の角`strokeJoin`は全図形が持ち、効かない形（直線・曲線の角）でも値を保つ（`toJSON`・`toDrawElement`は初期値のときキーを書かない。決め方は`StrokeCapJoin`）。
+ * 共通メソッド契約（21メソッド：draw・drawHover・hitTest・hitTestHandle・setVertex・translate・
+ * updateDraftEnd・getVertexIndexForHandle・intersectsRect・toJSON・static fromJSON・toDrawElement・isFillable・hitTestFill・drawOutline・getHandlePosition・getVertexHandleNames・createTransformed・appendOutline・isInsideOutline・getStrokeCapJoinUse。`getStrokeCapJoinUse`は線の設定の小パネルの端・角の欄のため）を自律実装する。座標はすべてワールド座標。
  */
 export class Line {
     /**
@@ -28,8 +30,9 @@ export class Line {
      * @param {string|null} [strokeColor='#000000'] - 線の色。`null`は線なし
      * @param {number} [strokeWidth=2] - 線の太さ
      * @param {string|null} [fillColor=null] - 塗りの色。`null`は塗りなし（直線は塗れない形のため描かれないが保持する）
+     * @param {{strokeCap?: *, strokeJoin?: *}} [strokeCapJoin={}] - 線の端・角（読むのはこの2つのキーだけで保持しない。受理しない値・未指定は初期値。決め方は`StrokeCapJoin`）
      */
-    constructor(x1, y1, x2, y2, strokeColor = '#000000', strokeWidth = 2, fillColor = null) {
+    constructor(x1, y1, x2, y2, strokeColor = '#000000', strokeWidth = 2, fillColor = null, strokeCapJoin = {}) {
         /** @type {string} 図形種別（`ShapeFactory`が受理する文字列と一致） */
         this.type = 'line';
         /** @type {*} 図形の一意なID。作成中は`null`。`VectorModel`の採番・正規化の後は文字列。`fromJSON`直後は`data.id`のまま（欠落なら`undefined`、任意の型を取り得る）。 */
@@ -45,6 +48,10 @@ export class Line {
         this.fillColor = fillColor;
         /** @type {null} 線の位置。開いた線は線の位置を選べず常に`null`（常に中央に描く）。決め方は`StrokePosition.resolveStrokePosition` */
         this.strokePosition = resolveStrokePosition(this.isFillable(), STROKE_POSITION.CENTER);
+        /** @type {'butt'|'round'|'square'} 線の端。効かない形でも値を保つ。決め方は`StrokeCapJoin.resolveStrokeCap` */
+        this.strokeCap = resolveStrokeCap(strokeCapJoin.strokeCap);
+        /** @type {'miter'|'round'|'bevel'} 線の角。効かない形（直線）でも値を保つ。決め方は`StrokeCapJoin.resolveStrokeJoin` */
+        this.strokeJoin = resolveStrokeJoin(strokeCapJoin.strokeJoin);
     }
 
     /**
@@ -279,11 +286,11 @@ export class Line {
 
     /**
      * 自身をスプライトの描画要素へ変換する（共通メソッド契約の第12メソッド。呼び出し元は`SpriteSerializer`のみ）。
-     * 形（キー順もこの順）: `{ kind: 'polyline', points: [始点{x, y}, 終点{x, y}], closed: false, strokeColor, strokeWidth, fillColor }`。
+     * 形（キー順もこの順）: `{ kind: 'polyline', points: [始点{x, y}, 終点{x, y}], closed: false, strokeColor, strokeWidth, (strokeCap), (strokeJoin), fillColor }`（`strokeCap`・`strokeJoin`は初期値でないときだけ）。
      * `draw`と同じ式（始点→終点の線分）で求め、`strokeColor`・`strokeWidth`は検証・補完せずそのまま入れる（`strokeColor`の`null`も）。
      * `fillColor`は塗れる形のときだけ図形の値、塗れない形（直線）は常に`null`。
      * `points`は新規に組み立てるため、戻り値と自身は配列・頂点を共有しない。
-     * @returns {{kind: string, points: {x: number, y: number}[], closed: boolean, strokeColor: string|null, strokeWidth: number, fillColor: string|null}} 新しい描画要素
+     * @returns {{kind: string, points: {x: number, y: number}[], closed: boolean, strokeColor: string|null, strokeWidth: number, strokeCap?: string, strokeJoin?: string, fillColor: string|null}} 新しい描画要素
      */
     toDrawElement() {
         return {
@@ -295,18 +302,19 @@ export class Line {
             closed: false,
             strokeColor: this.strokeColor,
             strokeWidth: this.strokeWidth,
+            ...strokeCapJoinEntry(this),
             fillColor: this.isFillable() ? this.fillColor : null,
         };
     }
 
     /**
      * 自身を図形データ（1図形のJSON表現・現行版）へ変換する（共通メソッド契約の第10メソッド）。
-     * 形（キー順もこの順）: `{ type: 'line', id, points: [始点{x, y}, 終点{x, y}], strokeColor, strokeWidth, fillColor }`。
+     * 形（キー順もこの順）: `{ type: 'line', id, points: [始点{x, y}, 終点{x, y}], strokeColor, strokeWidth, (strokeCap), (strokeJoin), fillColor }`（`strokeCap`・`strokeJoin`は初期値でないときだけ）。
      * `fillColor`は塗れない形でも保持している値をそのまま出力する。
      * 座標はワールド座標。`points`は内部表現（x1, y1, x2, y2）から新規に組み立てるため、戻り値と自身は状態を共有しない。
      * `id`が`null`（作成中の図形など）の場合もそのまま出力する。
      * `JSON.stringify(line)`でも本メソッドの戻り値が出力される。
-     * @returns {{type: string, id: *, points: {x: number, y: number}[], strokeColor: string|null, strokeWidth: number, fillColor: string|null}} 新しい図形データ
+     * @returns {{type: string, id: *, points: {x: number, y: number}[], strokeColor: string|null, strokeWidth: number, strokeCap?: string, strokeJoin?: string, fillColor: string|null}} 新しい図形データ
      */
     toJSON() {
         return {
@@ -318,6 +326,7 @@ export class Line {
             ],
             strokeColor: this.strokeColor,
             strokeWidth: this.strokeWidth,
+            ...strokeCapJoinEntry(this),
             fillColor: this.fillColor,
         };
     }
@@ -330,25 +339,27 @@ export class Line {
      * 図形一式を管理する`VectorModel`の責務であり、図形クラスはidの規則を知らないため。
      * `data`内の配列・頂点オブジェクトは流用せず、座標値をコピーした新しい状態を持つ。余分なプロパティは無視する。
      * 検証が受理した`strokePosition`（`'inside'`・`'center'`・`'outside'`）は読まずに捨てる（開いた線は常に`null`。3つ以外は共通の検証がエラーにする）。
+     * 検証が受理した`strokeCap`・`strokeJoin`（キーなしは初期値）はそのまま持つ（`'butt'`・`'miter'`も受ける）。
      * 例外の捕捉は行わない（呼び出し側の`DocumentSerializer`が図形単位で捕捉する）。
      * @param {Object} data - 図形データ（プレーンオブジェクト）
      * @returns {Line} 復元した直線
      * @throws {Error} `data`がプレーンオブジェクトでない／`type`が`'line'`でない／`points`が2要素の配列でない／
      *     頂点がオブジェクトでないか`x`・`y`が有限の数値でない／`strokeColor`が文字列でも`null`でもない／
-     *     `strokeWidth`が`undefined`以外で有限の数値でないか0以下／`fillColor`が`undefined`・文字列・`null`以外の場合
-     *     （`strokeWidth`のキーなしは2px、`fillColor`のキーなしは`null`として読む）
+     *     `strokeWidth`が`undefined`以外で有限の数値でないか0以下／`fillColor`が`undefined`・文字列・`null`以外／
+     *     `strokeCap`が`undefined`以外で`'butt'`・`'round'`・`'square'`でない／`strokeJoin`が`undefined`以外で`'miter'`・`'round'`・`'bevel'`でない場合
+     *     （`strokeWidth`のキーなしは2px、`fillColor`のキーなしは`null`、`strokeCap`・`strokeJoin`のキーなしは`'butt'`・`'miter'`として読む）
      */
     static fromJSON(data) {
         const style = validateShapeData(data, 'Line', ['line'], LINE_POINT_COUNT);
         const [start, end] = data.points;
-        const line = new Line(start.x, start.y, end.x, end.y, style.strokeColor, style.strokeWidth, style.fillColor);
+        const line = new Line(start.x, start.y, end.x, end.y, style.strokeColor, style.strokeWidth, style.fillColor, strokeCapJoinEntry(style));
         line.id = data.id;
         return line;
     }
 
     /**
      * アフィン変換を当てた新しいLineを返す（共通メソッド契約の第18メソッド）。自身は変えない。
-     * 戻り値は自身と配列・頂点のオブジェクトを共有しない。`type`・`id`（そのまま）・`strokeColor`・`strokeWidth`・`fillColor`は自身と同じ
+     * 戻り値は自身と配列・頂点のオブジェクトを共有しない。`type`・`id`（そのまま）・`strokeColor`・`strokeWidth`・`fillColor`・`strokeCap`・`strokeJoin`は自身と同じ
      * （線の太さは変えない）。`transform`の検証はしない（呼び出し側の責任）。
      * @param {import('./ShapeGeometry.js').AffineTransform} transform - 当てる変換（点`(x, y)`→`(a·x + c·y + e, b·x + d·y + f)`）
      * @returns {Line} 変換を当てた新しい図形
@@ -356,8 +367,17 @@ export class Line {
     createTransformed(transform) {
         const start = applyAffineTransformToPoint(transform, { x: this.x1, y: this.y1 });
         const end = applyAffineTransformToPoint(transform, { x: this.x2, y: this.y2 });
-        const line = new Line(start.x, start.y, end.x, end.y, this.strokeColor, this.strokeWidth, this.fillColor);
+        const line = new Line(start.x, start.y, end.x, end.y, this.strokeColor, this.strokeWidth, this.fillColor, strokeCapJoinEntry(this));
         line.id = this.id;
         return line;
+    }
+
+    /**
+     * 線の端・角が効くかを返す（共通メソッド契約の第21メソッド）。判定の唯一の箇所は`StrokeCapJoin.resolveStrokeCapJoinUse`。
+     * 呼ぶ側は`edit/StylePanelRules`（線の設定の小パネルの欄の押せる/押し込みと`ShapeStyleEditor`の反映の可否）。
+     * @returns {{cap: boolean, join: boolean}} 端が効くか・角が効くか
+     */
+    getStrokeCapJoinUse() {
+        return resolveStrokeCapJoinUse(this);
     }
 }

@@ -652,3 +652,81 @@ describe('Lineの線の位置（常にnull）', () => {
         }
     });
 });
+
+describe('Line（直線）の線の端・角', () => {
+    const make = (cj) => new Line(0, 0, 100, 50, '#000000', 2, null, cj);
+    const IDENTITY_MOVE = { a: 1, b: 0, c: 0, d: 1, e: 5, f: 6 };
+
+    it('既定は切り落とし・とがった角で、toJSON・toDrawElementにキーが無い', () => {
+        const shape = new Line(0, 0, 100, 50);
+        assert.equal(shape.strokeCap, 'butt');
+        assert.equal(shape.strokeJoin, 'miter');
+        for (const out of [shape.toJSON(), shape.toDrawElement()]) {
+            assert.equal('strokeCap' in out, false);
+            assert.equal('strokeJoin' in out, false);
+        }
+    });
+
+    it('コンストラクタに不正な値を渡すと初期値になる', () => {
+        const shape = make({ strokeCap: 'Round', strokeJoin: null });
+        assert.equal(shape.strokeCap, 'butt');
+        assert.equal(shape.strokeJoin, 'miter');
+    });
+
+    it('非初期値のキーはstrokeWidthの直後・fillColorの前に出る', () => {
+        const shape = make({ strokeCap: 'round', strokeJoin: 'bevel' });
+        for (const out of [shape.toJSON(), shape.toDrawElement()]) {
+            const keys = Object.keys(out);
+            assert.equal(keys.indexOf('strokeCap'), keys.indexOf('strokeWidth') + 1);
+            assert.equal(keys.indexOf('strokeJoin'), keys.indexOf('strokeCap') + 1);
+            assert.equal(keys.indexOf('fillColor'), keys.indexOf('strokeJoin') + 1);
+            assert.equal(out.strokeCap, 'round');
+            assert.equal(out.strokeJoin, 'bevel');
+        }
+    });
+
+    it('端だけ非初期値ならstrokeCapだけがキーに出る', () => {
+        const out = make({ strokeCap: 'square' }).toJSON();
+        assert.equal(out.strokeCap, 'square');
+        assert.equal('strokeJoin' in out, false);
+    });
+
+    it('往復（fromJSON(toJSON())）で端・角を保つ（効かない角も保つ）', () => {
+        const data = make({ strokeCap: 'square', strokeJoin: 'round' }).toJSON();
+        data.id = 'shape-1';
+        const restored = Line.fromJSON(data);
+        assert.equal(restored.strokeCap, 'square');
+        assert.equal(restored.strokeJoin, 'round');
+        assert.deepEqual(restored.toJSON(), data);
+    });
+
+    it('createTransformedで端・角を保つ', () => {
+        const transformed = make({ strokeCap: 'round', strokeJoin: 'bevel' }).createTransformed(IDENTITY_MOVE);
+        assert.equal(transformed.strokeCap, 'round');
+        assert.equal(transformed.strokeJoin, 'bevel');
+    });
+
+    it('fromJSONは初期値の明示を受け、キーなしは初期値になる', () => {
+        const data = make({}).toJSON();
+        data.id = 'shape-1';
+        const explicit = Line.fromJSON({ ...data, strokeCap: 'butt', strokeJoin: 'miter' });
+        assert.equal(explicit.strokeCap, 'butt');
+        assert.equal(explicit.strokeJoin, 'miter');
+        const absent = Line.fromJSON(data);
+        assert.equal(absent.strokeCap, 'butt');
+        assert.equal(absent.strokeJoin, 'miter');
+    });
+
+    it('受理しない値（Round・null・1）はエラー文つきで読み飛ばされる', () => {
+        for (const bad of ['Round', null, 1]) {
+            const capData = { ...make({}).toJSON(), id: 'shape-1', strokeCap: bad };
+            assert.throws(() => Line.fromJSON(capData), { name: 'Error', message: "Line.fromJSON: strokeCapが'butt'・'round'・'square'のいずれでもありません" });
+            const joinData = { ...make({}).toJSON(), id: 'shape-1', strokeJoin: bad };
+            assert.throws(() => Line.fromJSON(joinData), { name: 'Error', message: "Line.fromJSON: strokeJoinが'miter'・'round'・'bevel'のいずれでもありません" });
+        }
+    });
+
+    it('getStrokeCapJoinUse()は{cap: true, join: false}', () => {
+        assert.deepEqual(make({}).getStrokeCapJoinUse(), { cap: true, join: false });
+    });
+});

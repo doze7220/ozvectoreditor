@@ -273,7 +273,7 @@
         *   4章のとおり。JSDocはタスク2の`Rect`と同じ箇所を直す。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク5: 直線・曲線（`Line`・`Curve`）に端・角を持たせる
+*   [x] タスク5: 直線・曲線（`Line`・`Curve`）に端・角を持たせる
     *   **監査** : あり（図形データの形の変更・共通メソッドの追加）
     *   **対象ファイル** :
         *   `./js/shapes/Line.js`・`./js/shapes/Curve.js` :（更新）
@@ -509,6 +509,8 @@
     *   `Line`・`Curve`：第8引数`strokeCapJoin = {}`、`strokePosition`の代入の後に同じ2つの代入。`toJSON`・`toDrawElement`は`strokeWidth`の直後・`fillColor`の前に`...strokeCapJoinEntry(this)`。`fromJSON`は第8引数`strokeCapJoinEntry(style)`、`createTransformed`は第8引数`strokeCapJoinEntry(this)`。`getStrokeCapJoinUse()`はタスク2と同じ。クラスのJSDoc（契約・スタイルの共通プロパティ・「`draw`・`toJSON`・`toDrawElement`・`createTransformed`はキーを扱わない」の文は線の位置のことと分かるように直す）・各メソッドのJSDoc（キー順・戻り値の型・`@throws`）を直す。`draw`は変えない。
     *   テスト（`test/shapes/Line.test.js`・`Curve.test.js`に足す）：タスク2の観点（エラー文は`Line.fromJSON: …`・`Curve.fromJSON: …`。キーは`strokeWidth`の直後）。`getStrokeCapJoinUse()`は`{true, false}`。角の値を保つ（効かない形でも値を保つ）。
 *   **作業内容** :
+    *   `js/shapes/Line.js`・`js/shapes/Curve.js`：第8引数`strokeCapJoin = {}`、`strokeCap`・`strokeJoin`の代入、`toJSON`・`toDrawElement`の`strokeWidth`直後・`fillColor`前の`...strokeCapJoinEntry(this)`、`fromJSON`・`createTransformed`の第8引数、`getStrokeCapJoinUse()`（第21メソッド）を足し、クラス・コンストラクタ・各メソッドのJSDoc（契約21メソッド・スタイルの共通プロパティ・`strokePosition`のキーだけ扱わない旨・キー順・戻り値の型・`@throws`）を直した。`draw`は変えていない。
+    *   `test/shapes/Line.test.js`・`Curve.test.js`：「線の端・角」のdescribeを足した（既定・不正値・キー順・往復・変形・受理とエラー文・`getStrokeCapJoinUse`が`{cap: true, join: false}`）。`node --test`は4736件全合格、`node tools/check-rules.js`は違反0件。
 
 ### タスク6: 結合・閉じる・描き足し・作成途中の線の規則（`PathJoinRules`）で端・角を受け継ぐ
 *   **指示** :
