@@ -1,9 +1,10 @@
 /**
  * 責務: オプションバーでの変更とスタイルをまとめて当てる入口（`D`・スポイト）を、選択中で変えられる図形（塗りは塗れる形だけ。複合パスの中の図形は一番下の図形へ）と
- * 直前に使った値へ反映する編集操作（塗りの種類の切り替えを含む）と、カラーピッカーの開いた記録（線・塗り・グラデーションの始まり／終わりの色。映す・確定・取り消し）、オプションバーが覚えている色の保持を担う。DOMに触れない。
+ * 直前に使った値へ反映する編集操作（塗りの種類の切り替えを含む）と、カラーピッカーの開いた記録（線・塗り・グラデーションの始まり／終わりの色。映す・確定・取り消し）、オプションバーが覚えている色の保持、
+ * キャンバスの上でグラデーションの向き・範囲を引く間の記録（ハンドルの照会・映す・戻す）を担う。DOMに触れない。
  */
 import { mapCompoundsByShape, resolveStyleTargets } from '../core/CompoundPathRules.js';
-import { isFillType, placeSampledFillGradient, planFillTypeChange, readGradientEndColor, readGradientStartColor, replaceGradientStopColor } from './FillGradientRules.js';
+import { isFillType, placeSampledFillGradient, planFillGradientHandleMove, planFillGradientRedraw, planFillTypeChange, readFillGradientHandleView, readGradientEndColor, readGradientStartColor, replaceGradientStopColor } from './FillGradientRules.js';
 import { buildStylePanelView, isStrokeCap, isStrokeJoin, isStrokePosition, nextEnabledOnToggle, parseStrokeWidthInput, RESET_COLORS_STYLE, selectFillGradientShapes, selectStrokeCapShapes, selectStrokeJoinShapes, selectStrokePositionShapes, toColorInputValue } from './StylePanelRules.js';
 
 /**
@@ -97,11 +98,19 @@ const COLOR_ITEMS = Object.freeze({
  */
 
 /**
+ * キャンバスの上でグラデーションを引いている間の記録（編集操作は開かず、元の値から毎回求めて映す）。
+ * @typedef {Object} GradientDragSession
+ * @property {Array<{shape: object, color: (string|null), gradient: (object|null), bounds: ({minX: number, minY: number, maxX: number, maxY: number}|null)}>} entries - 開始時の塗りの反映先の図形のインスタンスと元の`fillColor`・`fillGradient`、単色の図形だけ`#fillExtentBounds`の外枠（ほかは`null`）
+ * @property {string} fallbackColor - 開始時の塗りの色の欄の色（`getPanelView().fill.color`。単色・塗りOFFの図形を線形にするときの色）
+ * @property {boolean} applied - 一度でも映したか
+ */
+
+/**
  * オプションバーでの変更と、スタイルをまとめて当てる入口（`applyStyle`・`resetColors`。`D`・スポイトが使う）を反映する編集操作のクラス。
  * 図形への反映の対象は「選択中で変えられる図形」（`model.getEditableSelectedShapes()`。隠れてもロックされてもいない図形）を`resolveStyleTargets`で読み替えたもの（複合パスの中の図形は、その複合パスの一番下の図形1つに読み替え、一番下の図形は塗りの対象にもなる。一番下がロックされた複合パスの分は外す）だけ。選択中の図形が変えられないものだけのときは、選択が無いときと同じ（直前に使った値だけが変わり、記録しない。オプションバーの表示も選択なしと同じ）。
  * 識別子の「Panel」の意味は`StylePanelRules`の先頭を見る。テスト名（`test/edit/ShapeStyleEditor.test.js`）の「パネル」「パネルが覚えている色」は、オプションバー・「オプションバーが覚えている色」（`#rememberedColors`）のこと。
  * 依存の制約：importは`../core/CompoundPathRules.js`の`mapCompoundsByShape`・`resolveStyleTargets`（`edit/ → core/`の状態を持たない規則）と`./FillGradientRules.js`・`./StylePanelRules.js`のみ。`model`（`getShapes`・`getEditableSelectedShapes`・`getCompoundPaths`・`getNewShapeStyle`・`updateNewShapeStyle`・`updateShapeStyles`だけを使う）と
- * `editRecorder`（`beginEdit()`・`commitEdit()`）、`measureGeometryBounds`（図形の線を含まない外枠。呼ぶのは塗りの種類を切り替えるとき（単色への切り替えや、種類が同じで変えない場合も含む）と、スポイトでグラデーションを置き直すときだけ。図形が1つも無いときだけ`null`を返すので、塗りの反映先の図形1つ（または複合パス全体）を渡す限り`null`にならない）は注入で受け取る。知らないこと：DOM・図形種別の分岐・操作モード・`InputTracker`。
+ * `editRecorder`（`beginEdit()`・`commitEdit()`）、`measureGeometryBounds`（図形の線を含まない外枠。呼ぶのは塗りの種類を切り替えるとき（単色への切り替えや、種類が同じで変えない場合も含む）と、スポイトでグラデーションを置き直すとき、グラデーションの引き直しを始めるとき（単色の塗りの反映先だけ）だけ。図形が1つも無いときだけ`null`を返すので、塗りの反映先の図形1つ（または複合パス全体）を渡す限り`null`にならない）は注入で受け取る。知らないこと：DOM・図形種別の分岐・操作モード・`InputTracker`。
  * 図形の共通プロパティのスタイル7つ（`strokeColor`・`strokeWidth`・`strokePosition`・`strokeCap`・`strokeJoin`・`fillColor`・`fillGradient`）は読むが、書き換えは`model.updateShapeStyles`へ渡すだけ。
  * グラデーションの始まり／終わりの色の欄（`beginColorEdit('gradientStart'|'gradientEnd')`）の反映先は、塗りの反映先のうちグラデーションの図形（`selectFillGradientShapes`）だけで、反映先が0個（選んでいないときを含む）なら開けない。直前に使った値は変えない（直前に使った値はグラデーションを持たない）。
  * 塗りの種類（`setFillType`）の反映先は塗りの反映先（`fillShapes`）。`FillGradientRules`は図形のキーを知らないので、結果の図形のキー（`fillGradient`・`fillColor`）への詰め替えは本クラスが行う。`setFillType`は直前に使った値を変えない。
@@ -116,6 +125,9 @@ const COLOR_ITEMS = Object.freeze({
  * （色を動かしていれば1件で記録、動かしていなければ開く前へ戻すだけ）。映した図形が入れ替わっていれば記録せず捨てる（入れ替わりは`getShapes()`全部で見る）。
  * `getPanelView()`はオプションバーが覚えている色を更新するため、表示の同期とこのクラスの内部からだけ呼ぶ。
  * 直前に使った値（`model.updateNewShapeStyle`）を更新するのは本クラスだけ（`js/`の中の呼び出し元は本クラスのみで、`VectorModel`の中にも別の更新経路は無い）。
+ * キャンバスの上でグラデーションを引く間の記録（`getGradientHandleView`・`beginGradientDrag`・`previewGradientHandle`・`previewGradientRedraw`・`endGradientDrag`）：反映先はハンドルの照会も引き直しも`#styleTargets()`（塗りの反映先）で、
+ * ハンドルを出すのは反映先`shapes`・`fillShapes`がちょうど1つで`fillGradient`が`null`でないときだけ。引く間は編集操作を開かずに`model.updateShapeStyles`で映し、編集操作の開閉は呼び出し側（`InputTracker`。閾値を超えた後に`beginEdit`、放す・中断の後に`commitEdit`）が持つ。
+ * `beginGradientDrag`は呼び出し側の`beginEdit`より前に呼ぶ（冒頭のカラーピッカーの暗黙の確定が記録を作り得るため）。直前に使った値は変えない。値の規則は`FillGradientRules`。
  * 持たないもの：直前に使った値の保存（作業データ・ブラウザの保存先に入れない）とキャンバスごとの既定の色、図形ごとの不透明度（色の文字列に含まれるアルファは色のまま通す）、カラーピッカーのDOM（`palette/ColorPickerDialog`が持つ）。
  */
 export class ShapeStyleEditor {
@@ -129,12 +141,14 @@ export class ShapeStyleEditor {
     #colorEdit = null;
     /** @type {function(object[]): ({minX: number, minY: number, maxX: number, maxY: number}|null)} 図形の線を含まない外枠を求める */
     #measureGeometryBounds;
+    /** @type {GradientDragSession|null} キャンバスの上でグラデーションを引いている間の記録 */
+    #gradientDrag = null;
 
     /**
      * @param {Object} deps - 依存
      * @param {object} deps.model - `getShapes`・`getEditableSelectedShapes`・`getCompoundPaths`・`getNewShapeStyle`・`updateNewShapeStyle`・`updateShapeStyles`を持つモデル（`VectorModel`）
      * @param {{beginEdit: function(): void, commitEdit: function(): boolean}} deps.editRecorder - 編集操作の記録先（`HistoryManager`）
-     * @param {function(object[]): ({minX: number, minY: number, maxX: number, maxY: number}|null)} deps.measureGeometryBounds - 図形の線を含まない外枠を求める関数。呼ぶのは塗りの種類を切り替えるとき（単色への切り替えや、種類が同じで変えない場合も含む）と、スポイトでグラデーションを置き直すときだけ。図形が1つも無いときだけ`null`を返すので、塗りの反映先の図形1つ（または複合パス全体）を渡す限り`null`にならない
+     * @param {function(object[]): ({minX: number, minY: number, maxX: number, maxY: number}|null)} deps.measureGeometryBounds - 図形の線を含まない外枠を求める関数。呼ぶのは塗りの種類を切り替えるとき（単色への切り替えや、種類が同じで変えない場合も含む）と、スポイトでグラデーションを置き直すとき、グラデーションの引き直しを始めるとき（単色の塗りの反映先だけ）だけ。図形が1つも無いときだけ`null`を返すので、塗りの反映先の図形1つ（または複合パス全体）を渡す限り`null`にならない
      */
     constructor({ model, editRecorder, measureGeometryBounds }) {
         this.#model = model;
@@ -502,6 +516,128 @@ export class ShapeStyleEditor {
     }
 
     /**
+     * キャンバスの上に出すグラデーションのハンドルの位置を求める。反映先`shapes`がちょうど1つ・塗りの反映先`fillShapes`がちょうど1つ・
+     * その図形の`fillGradient`が`null`でない（`selectFillGradientShapes`と同じ判定。塗りOFFでグラデーションを保つ図形も含む）ときだけ返し、それ以外は`null`。
+     * 図形・直前に使った値・覚えている色を変えない（`getPanelView`を呼ばない）。
+     * @returns {import('./FillGradientRules.js').FillGradientHandleView|null} ハンドルの位置（出さないときは`null`）
+     */
+    getGradientHandleView() {
+        const targets = this.#styleTargets();
+        if (targets.shapes.length !== 1 || targets.fillShapes.length !== 1 || selectFillGradientShapes(targets.fillShapes).length !== 1) {
+            return null;
+        }
+        return readFillGradientHandleView(targets.fillShapes[0].fillGradient);
+    }
+
+    /**
+     * グラデーションを引く間の記録を始める（`beginEdit`より前に呼ぶ。冒頭でカラーピッカーの開いた記録を暗黙に確定する）。
+     * 反映先は塗りの反映先（`fillShapes`）の全部。0個なら記録を持たず`false`（先に残っていた記録も捨てる）。
+     * 開始時の図形のインスタンスと元の`fillColor`・`fillGradient`を控え、単色の図形だけ`#fillExtentBounds`の外枠も控える。
+     * @returns {boolean} 記録を始めたか（塗りの反映先が無ければ`false`）
+     */
+    beginGradientDrag() {
+        this.#finishColorEdit();
+        const fillShapes = this.#styleTargets().fillShapes;
+        if (fillShapes.length === 0) {
+            this.#gradientDrag = null;
+            return false;
+        }
+        const fallbackColor = this.getPanelView().fill.color;
+        this.#gradientDrag = {
+            entries: fillShapes.map((shape) => ({
+                shape,
+                color: shape.fillColor,
+                gradient: shape.fillGradient,
+                bounds: shape.fillGradient === null ? this.#fillExtentBounds(shape) : null
+            })),
+            fallbackColor,
+            applied: false
+        };
+        return true;
+    }
+
+    /**
+     * ハンドルを引いている間の反映（履歴に記録しない）。記録の図形がちょうど1つでグラデーションを持つときだけ、
+     * 元の値から毎回`planFillGradientHandleMove`で求めて映す（求められなければ元の値を映す）。直前に使った値は変えない。
+     * 記録が無い、図形が1つでない、グラデーションが無ければ`false`。記録の図形が`getShapes()`に1つでも無ければ（入れ替わった）記録を捨てて`false`。
+     * @param {'start'|'end'} handle - 引いているハンドル名
+     * @param {{x: number, y: number}} point - 引いている点
+     * @returns {boolean} 映したか
+     */
+    previewGradientHandle(handle, point) {
+        const session = this.#gradientDrag;
+        if (session === null || session.entries.length !== 1 || session.entries[0].gradient === null) {
+            return false;
+        }
+        if (!this.#isSessionIntact(session)) {
+            this.#gradientDrag = null;
+            return false;
+        }
+        this.#applyGradientPlans(session, (entry) => planFillGradientHandleMove(entry.color, entry.gradient, handle, point));
+        return true;
+    }
+
+    /**
+     * グラデーションを引き直している間の反映（履歴に記録しない）。記録の全図形へ、元の値から毎回`planFillGradientRedraw`で求めた同じ位置の1本を映す
+     * （長さ0などで求められない図形は元の値を映す）。直前に使った値は変えない。
+     * 記録が無ければ`false`。記録の図形が`getShapes()`に1つでも無ければ（入れ替わった）記録を捨てて`false`。
+     * @param {{x: number, y: number}} start - 引き始めの点
+     * @param {{x: number, y: number}} end - 今の点
+     * @returns {boolean} 映したか
+     */
+    previewGradientRedraw(start, end) {
+        const session = this.#gradientDrag;
+        if (session === null) {
+            return false;
+        }
+        if (!this.#isSessionIntact(session)) {
+            this.#gradientDrag = null;
+            return false;
+        }
+        this.#applyGradientPlans(session, (entry) => planFillGradientRedraw(entry.color, entry.gradient, start, end, entry.bounds, session.fallbackColor));
+        return true;
+    }
+
+    /**
+     * グラデーションを引く間の記録を終える（記録を外す）。映していて図形が入れ替わっていなければ、`updateShapeStyles`を1回だけ呼ぶ
+     * （`restore`が真なら元の値、偽なら今の図形の値のまま＝確定）。確定でも通知を1回起こすのは、呼び出し側が引き直しの線の控えを消してから呼び、
+     * この通知の描き直しで線を消すため（値は変わらないので記録は増えない）。
+     * @param {boolean} restore - 元の値へ戻すか（中断は真、確定は偽）
+     * @returns {boolean} 記録があったか（無ければ`false`）
+     */
+    endGradientDrag(restore) {
+        const session = this.#gradientDrag;
+        if (session === null) {
+            return false;
+        }
+        this.#gradientDrag = null;
+        if (session.applied && this.#isSessionIntact(session)) {
+            this.#model.updateShapeStyles(session.entries.map((entry) => ({
+                id: entry.shape.id,
+                style: restore ? { fillGradient: entry.gradient, fillColor: entry.color } : { fillGradient: entry.shape.fillGradient, fillColor: entry.shape.fillColor }
+            })));
+        }
+        return true;
+    }
+
+    /**
+     * 記録の各図形へ、元の値から求めた値を`model.updateShapeStyles`の1回で映す（重ねて映しても崩れない）。
+     * `planOf`が`null`を返す図形は元の値へ戻す。`color`を持たない結果は元の`fillColor`のまま。
+     * @param {GradientDragSession} session - 記録
+     * @param {function(object): (import('./FillGradientRules.js').FillTypePlan|null)} planOf - 図形の記録から当てる値を求める関数
+     */
+    #applyGradientPlans(session, planOf) {
+        this.#model.updateShapeStyles(session.entries.map((entry) => {
+            const plan = planOf(entry);
+            const style = plan === null
+                ? { fillGradient: entry.gradient, fillColor: entry.color }
+                : { fillGradient: plan.gradient, fillColor: Object.hasOwn(plan, 'color') ? plan.color : entry.color };
+            return { id: entry.shape.id, style };
+        }));
+        session.applied = true;
+    }
+
+    /**
      * カラーピッカーの記録を開く前の状態へ戻す（何も映していなければ何もしない）。先に覚えている色を戻してから
      * （続く通知の`getPanelView()`が開く前の表示に戻るよう。覚えている色を持つ項目だけ）、図形が全部残っていれば元の値へ、直前に使った値を開く前の色と有無へ戻す（持つ項目だけ）。記録しない。
      * @param {ColorEditSession} session - 外した記録
@@ -525,7 +661,7 @@ export class ShapeStyleEditor {
     /**
      * 記録した図形がすべて現在の図形（`getShapes()`全部）に残っているか。
      * 全部で見る理由：映した後に隠れた・ロックされた図形も、変えられる間に付けた色を記録し終えるため（`getEditableShapes()`にすると、映した後にロックした図形の色が記録されないまま残り、取り消しで戻せなくなる）。
-     * @param {ColorEditSession} session - 記録
+     * @param {{entries: Array<{shape: object}>}} session - 記録（`ColorEditSession`・`GradientDragSession`）
      * @returns {boolean} 残っていればtrue
      */
     #isSessionIntact(session) {

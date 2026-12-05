@@ -177,7 +177,7 @@
         *   テストを書く（4章）。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク2: スタイルの編集操作に、ハンドルの照会とグラデーションを引く間の記録（映す・戻す）を足す（`ShapeStyleEditor`）
+*   [x] タスク2: スタイルの編集操作に、ハンドルの照会とグラデーションを引く間の記録（映す・戻す）を足す（`ShapeStyleEditor`）
     *   **監査** : あり（新しい仕組み・図形のスタイルの書き換え）
     *   **対象ファイル** :
         *   `./js/edit/ShapeStyleEditor.js` :（更新）
@@ -343,7 +343,9 @@
         *   直前に使った値（`model.getNewShapeStyle()`）が引き直しの前後で同じ。
         *   `endGradientDrag(false)`で`model.onChange`が1回呼ばれ値は変わらない。記録が無いときの`endGradientDrag`・`previewGradientHandle`は`false`。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/edit/ShapeStyleEditor.js`：先頭の責務定義（3行以内）・クラスのJSDoc・`measureGeometryBounds`のJSDoc（クラス・コンストラクタ）を直した。importに`readFillGradientHandleView`・`planFillGradientHandleMove`・`planFillGradientRedraw`を足した。typedef`GradientDragSession`・フィールド`#gradientDrag`、`getGradientHandleView`・`beginGradientDrag`・`previewGradientHandle`・`previewGradientRedraw`・`endGradientDrag`と非公開`#applyGradientPlans`を足した（`#isSessionIntact`の引数のJSDocだけ両方の記録を受けるよう直した）。`updateNewShapeStyle`・`#recordEdit`は呼ばない。まだどこからも使わない。
+    *   `test/edit/ShapeStyleEditor.gradientDrag.test.js`（新規・12件）。
+    *   `node --test`全件合格（5132件）、`node tools/check-rules.js`合格。
 
 ### タスク3: グラデーションの操作モード・入力の状態・ツールの識別子・ボタン・オプションバーのまとまりを足す
 *   **指示** :
