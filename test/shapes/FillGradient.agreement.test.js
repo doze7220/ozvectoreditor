@@ -1,17 +1,20 @@
 /**
  * 責務: グラデーションの決まりについて、正本（shapes/FillGradient.js）と別に持つ写し
- * （SpriteSerializerのreadElementFillGradient・書き出したJSのdraw・edit/FillGradientRules.jsの種類の一覧と値の組み立て）の一致を確かめる。
+ * （SpriteSerializerのreadElementFillGradient・書き出したJSのdraw・edit/FillGradientRules.jsの種類の一覧と値の組み立て・ハンドルの位置・ハンドルを引いたときの相似の当て方）の一致を確かめる。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { isFillGradient } from '../../js/shapes/FillGradient.js';
+import { isFillGradient, transformFillGradient } from '../../js/shapes/FillGradient.js';
 import { readElementFillGradient, SpriteSerializer } from '../../js/io/SpriteSerializer.js';
 import { CodeExporter } from '../../js/io/CodeExporter.js';
 import {
     isFillType,
     planFillTypeChange,
     replaceGradientStopColor,
-    placeSampledFillGradient
+    placeSampledFillGradient,
+    readFillGradientHandleView,
+    planFillGradientHandleMove,
+    planFillGradientRedraw
 } from '../../js/edit/FillGradientRules.js';
 import { Rect } from '../../js/shapes/Rect.js';
 
@@ -162,6 +165,70 @@ describe('edit/FillGradientRules.jsが作る値の受理', () => {
         for (const sample of [validLinear(), validRadial()]) {
             for (const b of [bounds, ...flatBounds]) {
                 assert.equal(isFillGradient(placeSampledFillGradient(sample, b)), true);
+            }
+        }
+    });
+
+    it('planFillGradientHandleMove・planFillGradientRedrawの結果のgradientを受理する', () => {
+        for (const sample of [validLinear(), validRadial()]) {
+            for (const handle of ['start', 'end']) {
+                const plan = planFillGradientHandleMove('#112233', sample, handle, { x: 33, y: -7 });
+                assert.equal(isFillGradient(plan.gradient), true);
+            }
+            assert.equal(isFillGradient(planFillGradientRedraw('#112233', sample, { x: 1, y: 2 }, { x: 9, y: 4 }, bounds, '#000000').gradient), true);
+        }
+        assert.equal(isFillGradient(planFillGradientRedraw(null, null, { x: 1, y: 2 }, { x: 9, y: 4 }, bounds, '#000000').gradient), true);
+    });
+});
+
+describe('ハンドルの位置と相似の当て方の一致', () => {
+    const tilted = () => transformFillGradient(validLinear(), { a: 1, b: 0.5, c: -0.3, d: 1.2, e: 7, f: -3 });
+
+    /**
+     * 正本の空間の点 (u, v) が絵の上で写る点を求める。
+     * @param {Object} g グラデーション
+     * @param {number} u 空間のX
+     * @param {number} v 空間のY
+     * @returns {{x: number, y: number}} 絵の上の点
+     */
+    function mapPoint(g, u, v) {
+        return {
+            x: g.origin.x + u * (g.unitX.x - g.origin.x) + v * (g.unitY.x - g.origin.x),
+            y: g.origin.y + u * (g.unitX.y - g.origin.y) + v * (g.unitY.y - g.origin.y)
+        };
+    }
+
+    it('ハンドルの始点・終点が空間の(0, 0)・(1, 0)の写る点と一致する', () => {
+        for (const type of ['linear', 'radial']) {
+            const g = { ...tilted(), type };
+            const view = readFillGradientHandleView(g);
+            const p0 = mapPoint(g, 0, 0);
+            const p1 = mapPoint(g, 1, 0);
+            assert.ok(Math.abs(view.start.x - p0.x) < 1e-9 && Math.abs(view.start.y - p0.y) < 1e-9);
+            assert.ok(Math.abs(view.end.x - p1.x) < 1e-9 && Math.abs(view.end.y - p1.y) < 1e-9);
+        }
+    });
+
+    it('終点を引いた結果が、同じ相似の行列をtransformFillGradientへ当てた結果と一致する', () => {
+        for (const type of ['linear', 'radial']) {
+            const g = { ...tilted(), type };
+            const point = { x: 41, y: -12 };
+            const plan = planFillGradientHandleMove('#112233', g, 'end', point);
+            const F = g.origin;
+            const P = g.unitX;
+            const d = { x: P.x - F.x, y: P.y - F.y };
+            const m = { x: point.x - F.x, y: point.y - F.y };
+            const den = d.x * d.x + d.y * d.y;
+            const kr = (m.x * d.x + m.y * d.y) / den;
+            const ki = (m.y * d.x - m.x * d.y) / den;
+            const expected = transformFillGradient(g, {
+                a: kr, b: ki, c: -ki, d: kr,
+                e: F.x - kr * F.x + ki * F.y,
+                f: F.y - ki * F.x - kr * F.y
+            });
+            for (const key of ['origin', 'unitX', 'unitY']) {
+                assert.ok(Math.abs(plan.gradient[key].x - expected[key].x) < 1e-9, key + '.x');
+                assert.ok(Math.abs(plan.gradient[key].y - expected[key].y) < 1e-9, key + '.y');
             }
         }
     });

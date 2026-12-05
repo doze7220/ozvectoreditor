@@ -165,7 +165,7 @@
 *   （各タスクの実行時に影響が判明した場合は、この欄へ追記する）
 
 ## 3. タスクリスト
-*   [ ] タスク1: グラデーションの規則に、ハンドルの位置・引いたときの値・引き直しの値を足す（`FillGradientRules`）
+*   [x] タスク1: グラデーションの規則に、ハンドルの位置・引いたときの値・引き直しの値を足す（`FillGradientRules`）
     *   **監査** : あり（新しい規則・形を保つ計算と真円の組み立ての正本）
     *   **対象ファイル** :
         *   `./js/edit/FillGradientRules.js` :（更新）
@@ -317,7 +317,10 @@
         *   `planFillTypeChange`（単色→線形・円形）・`placeSampledFillGradient`の結果が今と同じ値（`createInitialFillGradient`の組み立て直しで変わらないこと。既存のテストに同じ確かめがあれば重ねない）。端数のある外枠（例：`{minX: 0.1, minY: 0.3, maxX: 0.3, maxY: 0.7}`）で、線形の`unitY`が`{x: minX, y: cy + span}`、円形の`unitY`が`{x: cx, y: cy + r}`と`assert.deepStrictEqual`で正確に等しい（今の式の値。`span`・`r`・`cx`・`cy`はテストの中で今と同じ式で求める）。
     *   `test/shapes/FillGradient.agreement.test.js`（更新）：先頭の責務の写しの一覧に新しい関数を足し、「edit/FillGradientRules.jsが作る値の受理」に`planFillGradientHandleMove`・`planFillGradientRedraw`の結果の`gradient`を`isFillGradient`が受理するケースを足す。新しい`describe`で、(a)`readFillGradientHandleView`の`start`・`end`が、正本の空間の`(0, 0)`・`(1, 0)`が写る点（`origin + u·(unitX − origin) + v·(unitY − origin)`）と一致する（`transformFillGradient`で傾けた値で）、(b)`planFillGradientHandleMove`の終点の結果が、同じ相似の行列（`a = kr, b = ki, c = −ki, d = kr, e = F.x − kr·F.x + ki·F.y, f = F.y − ki·F.x − kr·F.y`）を`transformFillGradient`に当てた結果と一致する（誤差`1e-9`）ことを確かめる。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/edit/FillGradientRules.js`：先頭の責務定義（2行）と規則のコメントを直した。非公開`createRoundFillGradient(type, stops, origin, unitX, axis)`を作り、`createInitialFillGradient`をそれで組み立て直した（`axis`を直接渡すので端数のある外枠でも今と正確に同じ値・同じキー順）。typedef`FillGradientHandleView`と、`readFillGradientHandleView`・`planFillGradientHandleMove`・`planFillGradientRedraw`を足した（importは今のまま。まだどこからも使わない）。
+    *   `js/shapes/FillGradient.js`：先頭のコメントの「置き場」「写しの一覧」だけ直した（コードは変えない）。
+    *   `test/edit/FillGradientRules.handles.test.js`（新規・22件）と`test/shapes/FillGradient.agreement.test.js`（受理のケースと、ハンドルの位置・相似の当て方の一致の`describe`を足した）。
+    *   `node --test`全件合格（5120件）、`node tools/check-rules.js`合格。
 
 ### タスク2: スタイルの編集操作に、ハンドルの照会とグラデーションを引く間の記録（映す・戻す）を足す（`ShapeStyleEditor`）
 *   **指示** :

@@ -1,6 +1,6 @@
 /**
- * 責務: 塗りの種類（単色・線形・円形）の受理、グラデーションの値からの種類・色の読み出し、初めの向き・範囲の求め方、
- * 種類の切り替え・色の差し替え・スポイトの置き直しで当てる値の規則を担う。状態を持たずDOMに触れない。
+ * 責務: 塗りの種類の受理、値からの種類・色の読み出し、初めの向き・範囲、種類の切り替え・色の差し替え・スポイトの置き直し、
+ * キャンバスの上でハンドルを引く・引き直すときに当てる値（ハンドルの位置を含む）の規則を担う。状態を持たずDOMに触れない。
  */
 
 /**
@@ -11,6 +11,12 @@
  *   { type: 'linear'|'radial', stops: [{offset: 0, color}, {offset: 1, color}], origin: {x, y}, unitX: {x, y}, unitY: {x, y} }
  * - 初めの向き・範囲の正本は本ファイルの非公開の `createInitialFillGradient`（使うのは `planFillTypeChange`・
  *   `placeSampledFillGradient` だけ）。
+ * - 真円・傾きなしの値の組み立ての正本は非公開の `createRoundFillGradient`（使うのは `createInitialFillGradient`・
+ *   `planFillGradientRedraw`・`planFillGradientHandleMove` の潰れた値の置き直しだけ）。
+ * - ハンドルを引いたときの形を保つ当て方の正本は `planFillGradientHandleMove`。
+ * - 3つの点（`origin`・`unitX`・`unitY`）の意味は `shapes/FillGradient.js` の写しで、ハンドルの位置と相似の当て方の一致は
+ *   `test/shapes/FillGradient.agreement.test.js` が確かめる。
+ * - `core/` の `InputTracker` へは `ShapeStyleEditor` と `main.js` の注入を通して渡す（`core/` は `edit/` を import できない）。
  * - 作る値は毎回新しいオブジェクトで、引数を書き換えない。
  * - 図形のプロパティ名（`fillColor`・`fillGradient` など）を知らない。今の色・今のグラデーションは別々の引数で受け、
  *   規則の側の名前 `{gradient, color}` で返す。図形のキーへの詰め替えは `ShapeStyleEditor` が行う。
@@ -85,6 +91,40 @@ export function readGradientEndColor(gradient) {
 }
 
 /**
+ * キャンバスの上に出すグラデーションのハンドルの見え方（位置は絵の上の点）。
+ * @typedef {Object} FillGradientHandleView
+ * @property {{x: number, y: number}} start 線形の始点・円形の中心（`origin`）
+ * @property {{x: number, y: number}} end 線形の終点・円形の半径（`unitX`）
+ * @property {boolean} startMovesAll 円形なら真（始点を引くと全体が平行に動く）
+ * @property {boolean} line 線形なら真（始点と終点を結ぶ線を描く）
+ * @property {{center: {x: number, y: number}, axisU: {x: number, y: number}, axisV: {x: number, y: number}}|null} ellipse
+ *   円形のとき終わりの色の輪郭（点 `center + cosθ·axisU + sinθ·axisV`）。線形は null
+ */
+
+/**
+ * 真円・傾きなしのグラデーションを組み立てる（初めの向き・範囲と引き直しで同じ作り方にそろえる唯一の箇所）。
+ * `unitY` は `axis` を画面の座標（yが下向き）で+90°回した同じ長さの軸を `origin` に足した点。
+ * `axis`（`origin→unitX` の向きと長さ）は呼ぶ側が渡し、ここで `unitX − origin` を求め直さない
+ * （端数のある外枠で `(minX + span) − minX ≠ span` のような浮動小数の誤差を出さないため）。長さ0の判定はしない。
+ * 毎回新しいオブジェクトを返し、引数を書き換えない。
+ * @param {'linear'|'radial'} type 種類
+ * @param {{offset: number, color: string}[]} stops 色の並び（要素は写す）
+ * @param {{x: number, y: number}} origin 空間の (0, 0) が写る点（写す）
+ * @param {{x: number, y: number}} unitX (1, 0) が写る点（写す）
+ * @param {{x: number, y: number}} axis `origin→unitX` の向きと長さ
+ * @returns {FillGradientValue} 新しいグラデーション
+ */
+function createRoundFillGradient(type, stops, origin, unitX, axis) {
+    return {
+        type,
+        stops: stops.map((stop) => ({ offset: stop.offset, color: stop.color })),
+        origin: { x: origin.x, y: origin.y },
+        unitX: { x: unitX.x, y: unitX.y },
+        unitY: { x: origin.x - axis.y, y: origin.y + axis.x },
+    };
+}
+
+/**
  * 初めの向き・範囲のグラデーションを作る（初めの向き・範囲の正本）。毎回新しいオブジェクトを返す。
  * 外枠は w = maxX - minX、h = maxY - minY、cx・cy = 中心として：
  * - 線形：span = w > 0 ? w : 1。origin = (minX, cy)、unitX = (minX + span, cy)、unitY = (minX, cy + span)
@@ -107,23 +147,13 @@ function createInitialFillGradient(type, startColor, endColor, bounds) {
     const stops = [{ offset: 0, color: startColor }, { offset: 1, color: endColor }];
     if (type === 'linear') {
         const span = w > 0 ? w : 1;
-        return {
-            type,
-            stops,
-            origin: { x: bounds.minX, y: cy },
-            unitX: { x: bounds.minX + span, y: cy },
-            unitY: { x: bounds.minX, y: cy + span },
-        };
+        return createRoundFillGradient(
+            type, stops, { x: bounds.minX, y: cy }, { x: bounds.minX + span, y: cy }, { x: span, y: 0 }
+        );
     }
     const diagonalHalf = Math.sqrt(w * w + h * h) / 2;
     const r = diagonalHalf > 0 ? diagonalHalf : 1;
-    return {
-        type,
-        stops,
-        origin: { x: cx, y: cy },
-        unitX: { x: cx + r, y: cy },
-        unitY: { x: cx, y: cy + r },
-    };
+    return createRoundFillGradient(type, stops, { x: cx, y: cy }, { x: cx + r, y: cy }, { x: r, y: 0 });
 }
 
 /**
@@ -202,4 +232,134 @@ export function placeSampledFillGradient(sample, bounds) {
         readGradientEndColor(sample),
         bounds
     );
+}
+
+/**
+ * キャンバスの上に出すグラデーションのハンドルの見え方を読む。点はすべて写し（元の値と別のオブジェクト）。
+ * - 始点（線形の始点・円形の中心）＝ `origin`、終点（線形の終点・円形の半径）＝ `unitX`。
+ * - 線形は始点と終点を結ぶ線（`line: true`）、円形は終わりの色の輪郭（`ellipse`。傾いた楕円もそのまま）。
+ * - `startMovesAll` は円形なら真（始点を引くと全体が平行に動く。`Shift` の基準点の決め方に使う）。
+ * @param {FillGradientValue|null|undefined} gradient グラデーション
+ * @returns {FillGradientHandleView|null} ハンドルの見え方。null・undefined なら null
+ */
+export function readFillGradientHandleView(gradient) {
+    if (gradient === null || gradient === undefined) return null;
+    const { origin, unitX, unitY } = gradient;
+    const isRadial = gradient.type === 'radial';
+    return {
+        start: { x: origin.x, y: origin.y },
+        end: { x: unitX.x, y: unitX.y },
+        startMovesAll: isRadial,
+        line: !isRadial,
+        ellipse: isRadial
+            ? {
+                center: { x: origin.x, y: origin.y },
+                axisU: { x: unitX.x - origin.x, y: unitX.y - origin.y },
+                axisV: { x: unitY.x - origin.x, y: unitY.y - origin.y },
+            }
+            : null,
+    };
+}
+
+/**
+ * ハンドルを引いたときに当てる値を求める（ハンドルを引いたときの形を保つ当て方の正本）。
+ * - 円形の始点（中心）：3つの点すべてを `point − origin` だけ平行移動する。
+ * - それ以外は止める点 F・引く点 P を決める。終点（線形・円形とも）は F = origin・P = unitX、線形の始点は F = unitX・P = origin。
+ *   複素数として k = (point − F) / (P − F) を求め、各点 q を F + k·(q − F) へ写す（回転・拡大縮小）。
+ *   3つの点に同じ変換を当てるので、2つの軸の角度・長さの比（形）は変わらない。
+ *   引いた点（P の行き先）は誤差を避けて `point` の値そのもの、止める点はそのまま入れる。
+ * - `point` が止める点と同じ（相似が決まらない）ときは null（その追従では変えない）。
+ * - 元の値で P と F が同じ（潰れた値）ときは、真円・傾きなしの値で置き直す。
+ * - 塗りOFF（`currentColor === null`）なら `color` に始まりの色を足す（塗りをONにする。小パネルで種類を選んだときと同じく、
+ *   変えても見えないのを避ける）。2色・種類は変えない。
+ * 図形のキーへの詰め替えは呼び出し側が行う。引数は書き換えない。
+ * @param {string|null} currentColor 今の塗りの色（null は塗りなし）
+ * @param {FillGradientValue|null|undefined} currentGradient 今のグラデーション
+ * @param {'start'|'end'} handle 引くハンドル
+ * @param {{x: number, y: number}} point 引いている点
+ * @returns {FillTypePlan|null} 当てる値。変えないなら null
+ */
+export function planFillGradientHandleMove(currentColor, currentGradient, handle, point) {
+    if (currentGradient === null || currentGradient === undefined) return null;
+    if (handle !== 'start' && handle !== 'end') return null;
+    const { type, stops, origin, unitX, unitY } = currentGradient;
+    /** @type {FillGradientValue} */
+    let gradient;
+    if (type === 'radial' && handle === 'start') {
+        const dx = point.x - origin.x;
+        const dy = point.y - origin.y;
+        gradient = {
+            type,
+            stops: stops.map((stop) => ({ offset: stop.offset, color: stop.color })),
+            origin: { x: point.x, y: point.y },
+            unitX: { x: unitX.x + dx, y: unitX.y + dy },
+            unitY: { x: unitY.x + dx, y: unitY.y + dy },
+        };
+    } else {
+        const isEnd = handle === 'end';
+        const fixed = isEnd ? origin : unitX;
+        const pulled = isEnd ? unitX : origin;
+        if (point.x === fixed.x && point.y === fixed.y) return null;
+        const d = { x: pulled.x - fixed.x, y: pulled.y - fixed.y };
+        const den = d.x * d.x + d.y * d.y;
+        if (den === 0) {
+            gradient = isEnd
+                ? createRoundFillGradient(type, stops, origin, point, { x: point.x - origin.x, y: point.y - origin.y })
+                : createRoundFillGradient(type, stops, point, unitX, { x: unitX.x - point.x, y: unitX.y - point.y });
+        } else {
+            const m = { x: point.x - fixed.x, y: point.y - fixed.y };
+            const kr = (m.x * d.x + m.y * d.y) / den;
+            const ki = (m.y * d.x - m.x * d.y) / den;
+            const map = (q) => ({
+                x: fixed.x + (kr * (q.x - fixed.x) - ki * (q.y - fixed.y)),
+                y: fixed.y + (ki * (q.x - fixed.x) + kr * (q.y - fixed.y)),
+            });
+            const fixedCopy = { x: fixed.x, y: fixed.y };
+            const pointCopy = { x: point.x, y: point.y };
+            gradient = {
+                type,
+                stops: stops.map((stop) => ({ offset: stop.offset, color: stop.color })),
+                origin: isEnd ? fixedCopy : pointCopy,
+                unitX: isEnd ? pointCopy : fixedCopy,
+                unitY: map(unitY),
+            };
+        }
+    }
+    /** @type {FillTypePlan} */
+    const plan = { gradient };
+    if (currentColor === null) plan.color = readGradientStartColor(currentGradient);
+    return plan;
+}
+
+/**
+ * 引き直したときに当てる値を求める（真円・傾きなしの値。2つの軸は直交で同じ長さ）。
+ * - 線形は `start` が始点・`end` が終点、円形は `start` が中心・`end` までの距離が半径。
+ * - 種類と2色は図形ごとのまま。単色の図形（塗りOFFを含む）は線形になり、2色と塗りの色は
+ *   `planFillTypeChange(currentColor, null, 'linear', …)` の結果を使う（向き・範囲だけを置き換える）。
+ * - グラデーションの図形で塗りOFF（`currentColor === null`）なら `color` に始まりの色を足す（塗りをONにする）。
+ * - `start` と `end` が同じ点（長さ0）なら null（その追従では変えない）。
+ * - `bounds`・`fallbackColor` は単色の図形のときだけ使う。
+ * 引数は書き換えない。
+ * @param {string|null} currentColor 今の塗りの色（null は塗りなし）
+ * @param {FillGradientValue|null|undefined} currentGradient 今のグラデーション（null・undefined は単色）
+ * @param {{x: number, y: number}} start 引き始めの点
+ * @param {{x: number, y: number}} end 引いている点
+ * @param {FillBounds} bounds 線を含まない外枠（単色のときだけ使う）
+ * @param {string} fallbackColor 控えの色（単色のときだけ使う）
+ * @returns {FillTypePlan|null} 当てる値。変えないなら null
+ */
+export function planFillGradientRedraw(currentColor, currentGradient, start, end, bounds, fallbackColor) {
+    if (start.x === end.x && start.y === end.y) return null;
+    const axis = { x: end.x - start.x, y: end.y - start.y };
+    if (currentGradient === null || currentGradient === undefined) {
+        const base = planFillTypeChange(currentColor, null, 'linear', bounds, fallbackColor);
+        /** @type {FillTypePlan} */
+        const plan = { gradient: createRoundFillGradient('linear', base.gradient.stops, start, end, axis) };
+        if (Object.hasOwn(base, 'color')) plan.color = base.color;
+        return plan;
+    }
+    /** @type {FillTypePlan} */
+    const plan = { gradient: createRoundFillGradient(currentGradient.type, currentGradient.stops, start, end, axis) };
+    if (currentColor === null) plan.color = readGradientStartColor(currentGradient);
+    return plan;
 }
