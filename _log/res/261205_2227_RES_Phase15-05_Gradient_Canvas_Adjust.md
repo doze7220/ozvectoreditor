@@ -269,7 +269,7 @@
         *   4章のとおり。注入の既定は何もしないので、このタスクの後も`main.js`が配線するまで引いても何も変わらない。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク11: `main.js`でグラデーションの操作を配線し、ハンドルと引き直しの線を描画へ渡す
+*   [x] タスク11: `main.js`でグラデーションの操作を配線し、ハンドルと引き直しの線を描画へ渡す
     *   **監査** : あり（ファイルをまたぐ配線・取り消しの後の選択の復元）
     *   **対象ファイル** :
         *   `./js/main.js` :（更新）
@@ -498,7 +498,12 @@
         *   `shortcutActions`の`cancel`の直前のコメント（計画時1149行付近）の「拡大縮小・回転のドラッグ中ならその中断（引き始めの形へ戻す。cancelDraftOrClearSelectionの(1)）」を、グラデーションのハンドルを引く・引き直すドラッグ中の中断（引き始めの値へ戻す）も含む形に直す（タスク10で`cancelDraftOrClearSelection`の(1)にグラデーションの2つのドラッグが加わるため）。
     *   ほかは変えない（判定・計算を書かない）。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   対象ファイル：`js/main.js`のみ。
+    *   `resolveGradientHandleView`をimport。`InputTracker`の第7引数に`getGradientHandles`・`beginGradientDrag`・`previewGradientHandle`・`previewGradientRedraw`・`endGradientDrag`を追加（`shapeStyleEditor`の前方参照の注記と、直前のコメントへの追記つき）。
+    *   `renderCurrentState`の`canvasManager.render`に`gradientHandles`（`resolveGradientHandleView(inputTracker.getMode(), () => shapeStyleEditor.getGradientHandleView())`）・`gradientDrawLine`（`inputTracker.getGradientDrawView()`）を追加し、JSDocに理由を追記。
+    *   `SnapshotAdapter`の`shouldRestoreSelection`にグラデーションのモードを加え、コメントを直した。
+    *   コメント修正：`isCancelableDrag`・`setMode`・`cancel`の直前のコメントを直した。`applyMode`・`selectModeTool`・`selectModeTool`の呼び出しの列挙のJSDocは、すでにグラデーションのボタン・キー`G`が入っていたので変えていない。
+    *   `node --test`全件合格、`node tools/check-rules.js`合格。開発資料への影響：なし。
 
 ### タスク12: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
 *   **指示** :

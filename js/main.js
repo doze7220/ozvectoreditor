@@ -14,6 +14,7 @@ import { AltKeyGuard } from './core/AltKeyGuard.js';
 import { invertSelection } from './core/SelectionRules.js';
 import { collectVertexHandles } from './core/VertexHandleRules.js';
 import { collectScaleFrame } from './core/ScaleHandleRules.js';
+import { resolveGradientHandleView } from './core/GradientToolRules.js';
 import { resolveDisplayedScaleFrame } from './core/RotationRules.js';
 import { WindowManager } from './core/WindowManager.js';
 import { ViewTransform } from './core/ViewTransform.js';
@@ -123,13 +124,15 @@ document.addEventListener('DOMContentLoaded', () => {
     // ここではその生成とHistoryManagerへの注入に加えて、取り消し・やり直しの操作関数performUndo/performRedoを置く。
     // 取り消し・やり直しのメニューの項目とキーの配線は「// 8.」「// 8.1.」、?devの復元の履歴への記録はonImportで行う。
     // HistoryManagerはInputTrackerのコンストラクタへ注入するため、InputTrackerより先に生成する。
-    // shouldRestoreSelectionの実体：選択モードまたは頂点の選択モードのときのみ記録時点の選択集合を復元する（それ以外のモードでは選択集合は空のまま）。
+    // shouldRestoreSelectionの実体：選択モード・頂点の選択モード・グラデーションのモードのときのみ記録時点の選択集合を復元する（それ以外のモードでは選択集合は空のまま）。
+    // グラデーションのモードを含めるのは、引いたグラデーションを取り消してもハンドルが残る（選択が外れない）ようにするため。
     // 本体で後に`const`宣言される`inputTracker`を参照するが、この関数が呼ばれるのは起動完了後の
     // 取り消し・やり直しの実行時のみで、生成時には呼ばれないため問題ない。
     const snapshotAdapter = new SnapshotAdapter({
         model,
         shouldRestoreSelection: () => inputTracker.getMode() === OperationMode.SELECT
             || inputTracker.getMode() === OperationMode.VERTEX
+            || inputTracker.getMode() === OperationMode.GRADIENT
     });
 
     const historyManager = new HistoryManager({
@@ -215,7 +218,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // 第7引数は入力の補助：Alt+ドラッグで選択中の図形を複製する補助（実体はclipboardController.duplicateInPlaceWithinEdit()）と、
     // スポイトの待ち受けの照会・クリックした図形の受け渡し（実体はstyleEyedropper。InputTrackerはスポイト・スタイルを知らない）、
     // スナップの刻みの照会（実体はunitSnapSettings.getActiveStep()。ONなら刻み、OFFならnull＝丸めない。InputTrackerはスナップの設定を知らない）、
-    // 外枠のハンドルの照会（実体はshapeExtentReader.getSelectedGeometryBounds()。選択中の変えられる図形の線を含まない外枠か、変えられる選択なしでnull）
+    // 外枠のハンドルの照会（実体はshapeExtentReader.getSelectedGeometryBounds()。選択中の変えられる図形の線を含まない外枠か、変えられる選択なしでnull）、
+    // グラデーションの照会と引く間の記録（実体はshapeStyleEditor。InputTrackerはグラデーションの値を知らない）
     const inputTracker = new InputTracker(canvas, model, viewTransform, historyManager, endpointSnapper, () => displayState.isOutline(), {
         // clipboardControllerは後の「// 7.5.」でconst宣言されるが、呼ばれるのはAlt+ドラッグ中（起動完了後）だけで、
         // InputTrackerのコンストラクタはduplicateSelectionを呼ばない（既存のinputTrackerの前方参照と同じ扱い）
@@ -235,6 +239,13 @@ document.addEventListener('DOMContentLoaded', () => {
         insertVertexAt: (shapeId, point, tolerance) => pathVertexEditor.insertAt(shapeId, point, tolerance),
         hasRemovableVertices: () => pathVertexEditor.canRemoveSelectedVertices(),
         removeSelectedVertices: () => pathVertexEditor.removeSelectedVertices(),
+        // shapeStyleEditorは後の「// 7.7.」でconst宣言されるが、次の5つが呼ばれるのはグラデーションのモードの入力の操作中（起動完了後）だけで、
+        // InputTrackerのコンストラクタは呼ばない（既存のclipboardControllerの前方参照と同じ扱い）
+        getGradientHandles: () => shapeStyleEditor.getGradientHandleView(),
+        beginGradientDrag: () => shapeStyleEditor.beginGradientDrag(),
+        previewGradientHandle: (handle, point) => { shapeStyleEditor.previewGradientHandle(handle, point); },
+        previewGradientRedraw: (start, end) => { shapeStyleEditor.previewGradientRedraw(start, end); },
+        endGradientDrag: (restore) => { shapeStyleEditor.endGradientDrag(restore); },
     });
 
     /**
@@ -250,6 +261,9 @@ document.addEventListener('DOMContentLoaded', () => {
      * （回転のドラッグ中でなければ`collectScaleFrame`の結果がそのまま渡る。分岐は規則の関数の中）。頂点のハンドルは`collectVertexHandles`が現在の操作モード・
      * 変えられる図形（`model.getEditableShapes()`）のうち選択中の図形・選択中の頂点から求めた位置の一覧を`vertexHandles`として渡す（頂点の選択のモードのときだけ中身が入る）。
      * 複合パスは`model.getCompoundPaths()`を`compoundPaths`として渡す（描く単位ごとの呼び分けと描き方はCanvasManager・CompoundPathRendererが持つ。ここに判定・計算は書かない）。
+     * グラデーションのハンドルは`resolveGradientHandleView`に現在の操作モードと照会の関数（`shapeStyleEditor.getGradientHandleView()`の呼び出し）を渡して`gradientHandles`にする
+     * （グラデーションのモードのときだけ照会を呼び、ほかのモードは`null`。起動の途中の再描画では選択モードなので、後に宣言される`shapeStyleEditor`を参照しない）。
+     * 引き直しの線は`inputTracker.getGradientDrawView()`（`InputTracker`の控え）を`gradientDrawLine`として渡す。
      * 常時ループ（requestAnimationFrame）は持たない。再描画は上の4経路の変化の通知で、この関数を同期的に呼んで行う。機能専用の再描画・同期処理は足さない（再描画・UI同期のきっかけはこの関数に集める）。
      */
     function renderCurrentState() {
@@ -264,6 +278,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 collectScaleFrame(inputTracker.getMode(), shapeExtentReader.getSelectedGeometryBounds(), viewTransform.getScale()),
                 inputTracker.getRotationDragView(),
             ),
+            gradientHandles: resolveGradientHandleView(inputTracker.getMode(), () => shapeStyleEditor.getGradientHandleView()),
+            gradientDrawLine: inputTracker.getGradientDrawView(),
             hoveredId: model.getHoveredId(),
             draftShape: model.getDraftShape(),
             selectionRect: model.getSelectionRect(),
@@ -1122,9 +1138,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const shortcutActions = {
         // ドラッグ中（キャンバスのパン・左ドラッグ、一覧の行のドラッグ、右のパネルの列の境目のドラッグ。閾値以前を含む）か。受理判定専用
         isDragging: () => inputTracker.isDragging() || itemListWiring.isRowDragging() || sidePanelWiring.isDragging(),
-        // Escで中断できるドラッグ（拡大縮小・回転のドラッグ中、一覧の行のドラッグ中）か。受理判定専用（真の間はcancelだけがShift・Alt・Ctrlを問わず通る）
+        // Escで中断できるドラッグ（拡大縮小・回転・グラデーションのハンドルを引く・引き直すドラッグ中（InputModesのCANCELABLE_DRAG_STATES）、一覧の行のドラッグ中）か。受理判定専用（真の間はcancelだけがShift・Alt・Ctrlを問わず通る）
         isCancelableDrag: () => inputTracker.isScalingSelection() || itemListWiring.isRowDragging(),
-        // 操作モード切替（左のツールバーの選択・頂点の選択・キャンバス移動のボタンと同一経路のselectModeTool。
+        // 操作モード切替（左のツールバーの選択・頂点の選択・キャンバス移動・グラデーションのボタンと同一経路のselectModeTool。
         // 線を引いている途中なら描いた分を残して終えてから切り替える）
         setMode: (mode) => {
             selectModeTool(mode);
@@ -1147,7 +1163,8 @@ document.addEventListener('DOMContentLoaded', () => {
         },
         // 一覧の行のドラッグ中（押下中を含む）ならその取りやめ（並びは変えない。true）。そうでなければ
         // スポイトの待ち受け中は待ち受けだけをやめる（選択は残す。true）。待ち受けでなければ
-        // 拡大縮小・回転のドラッグ中ならその中断（引き始めの形へ戻す。cancelDraftOrClearSelectionの(1)）、そうでなければ
+        // 拡大縮小・回転のドラッグ中ならその中断（引き始めの形へ戻す）、グラデーションのハンドルを引く・引き直すドラッグ中ならその中断（引き始めの値へ戻す。
+        // どちらもcancelDraftOrClearSelectionの(1)）、そうでなければ
         // 作成途中の図形の破棄／選択解除（何もしなかった場合はfalse）。判定はstyleEyedropper.cancelPickingが持つ
         cancel: () => itemListWiring.cancelRowDrag() || styleEyedropper.cancelPicking(() => inputTracker.cancelDraftOrClearSelection()),
         // 全選択。選択モード以外では先に選択モードへ切り替える（ensureSelectMode。共通に使う操作は同関数のJSDoc参照）。
