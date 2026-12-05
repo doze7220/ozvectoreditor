@@ -25,10 +25,10 @@ AIは新規にファイルを作成、あるいはログを記録する際、必
 ├── js/
 │   ├── main.js    # エディタ本体の入口スクリプト
 │   ├── core/      # 横断的な処理（入力→状態→描画の複数層にまたがるもの）・状態を持たない規則の関数・状態を持つ設定と表示専用の状態のクラス・状態を持たないレンダラー・DOMの購読を含む小さな部品
-│   ├── shapes/    # 図形種別ごとのデータ保持・描画・当たり判定・図形データとの相互変換。図形クラス（種別ごとに1ファイル）／図形クラスなどが使う共通の関数（ShapeGeometry・ShapeDataValidation・StrokePosition・StrokeCapJoin）／図形をまたぐ規則（shapes/ の外から使う）の3種類を置く。図形クラスが扱う座標はすべてワールド座標で、オフセットは渡されない。図形クラスに基底クラスは無く、共通部分は関数の切り出しで共有する
+│   ├── shapes/    # 図形種別ごとのデータ保持・描画・当たり判定・図形データとの相互変換。図形クラス（種別ごとに1ファイル）／図形クラスなどが使う共通の関数（ShapeGeometry・ShapeDataValidation・StrokePosition・StrokeCapJoin・FillGradient）／図形をまたぐ規則（shapes/ の外から使う）の3種類を置く。図形クラスが扱う座標はすべてワールド座標で、オフセットは渡されない。図形クラスに基底クラスは無く、共通部分は関数の切り出しで共有する
 │   ├── palette/   # 自己完結するUI部品（DOM操作専任）。VectorModel・図形データ・選択状態に関与せず、受け取るのは注入された値とコールバックのみ。オプションバーのまとまりごとに1ファイル。自己完結するUI部品はここに追加する
 │   ├── wiring/    # DOMの取得・購読の登録・同期の配線。判定・計算の規則は持たず、core/ の規則と部品・palette/ のUI部品・edit/ の照会・asset/sprite/ のスプライトの描画・注入された関数・core/ の状態を持つクラスのメソッドへ渡すだけ
-│   ├── edit/      # io/・core/ の機能を組み合わせて図形一式を扱う手順。DOM・図形種別の分岐・図形固有のプロパティ名（例外は StylePanelRules・ShapeStyleEditor。共通プロパティのスタイル6つ（線の色・太さ・線の位置・線の端・線の角・塗りの色）を読む）・図形のid形式・操作モードを知らず、InputTracker に依存しない。状態を持つ依存（VectorModel・HistoryManager・CanvasStorage など）と操作モードに依存する判定・処理は注入で受け取る（実体は main.js が与える）。core/ から使うのは規則のファイルだけ
+│   ├── edit/      # io/・core/ の機能を組み合わせて図形一式を扱う手順。DOM・図形種別の分岐・図形固有のプロパティ名（例外は StylePanelRules・ShapeStyleEditor。共通プロパティのスタイル7つ（線の色・太さ・線の位置・線の端・線の角・塗りの色・塗りのグラデーション）を読む）・図形のid形式・操作モードを知らず、InputTracker に依存しない。状態を持つ依存（VectorModel・HistoryManager・CanvasStorage など）と操作モードに依存する判定・処理は注入で受け取る（実体は main.js が与える）。core/ から使うのは規則のファイルだけ
 │   ├── io/        # 作業データ形式の変換・スプライト（書き出し形式）の組み立て・書き出したスプライトJSのPNG用の<canvas>への描き出し・開く／インポートで選ばれたファイルの中身の判別・保存先（IndexedDB・localStorage）とファイルの読み書き（読み取り・ダウンロード）のみ
 │   └── check/     # スプライト確認用ページの起動・ファイルの判定・描画
 ├── asset/
@@ -85,7 +85,7 @@ tools/         -> node:
 
 *   表で照らせない、判断の要る向き（監査で見る）：
     *   `edit/ → core/` で import するのは `core/` の状態を持たない規則のファイルのみ（`VectorModel` と、履歴の `beginEdit`・`commitEdit` の口（`HistoryManager`）は注入で受け取る）。
-    *   `edit/` 内の import は、1件の編集操作の手順・UIの手順がその規則を import する形と、規則の `StylePanelRules` が色の規則 `ColorRules` を import する形だけ。
+    *   `edit/` 内の import は、1件の編集操作の手順・UIの手順がその規則を import する形と、規則の `StylePanelRules`・`FillGradientRules` が色の規則 `ColorRules` を、`StylePanelRules` がグラデーションの規則 `FillGradientRules` を import する形だけ。
     *   `shapes/` 内は、規則のファイルが図形クラス・ほかの規則のファイルを import する。
     *   `wiring/` が `core/` の状態を持つ部品を生成して持つのは、`ItemListRowDrag` の `DragTracker` と `SidePanelWiring` の `DragTracker` の2つだけ（ほかは注入された部品のメソッドを呼ぶだけ）。
     *   表の `js/core/ -> js/shapes/` の行の細部：`RotationRules` が `ShapeGeometry` から import するのは `applyAffineTransformToPoint` のみ。`(型参照)` の行の型参照が指すのは `ShapeGeometry` の `AffineTransform`。
@@ -110,6 +110,8 @@ tools/         -> node:
 *   線の端・角が効くか（開いた線か・角のある図形か）の判定 → `js/shapes/StrokeCapJoin.js` の `resolveStrokeCapJoinUse` だけ（`shapes/` の外は図形の共通メソッド `getStrokeCapJoinUse()` の結果を読むだけ）
 *   線を含む外枠の求め方 → `js/io/SpriteSerializer.js` の `#computeBounds` だけ（とがった角の先・四角の端の点を求める `js/io/StrokeTipGeometry.js` を使うのも `#computeBounds` だけ）
 *   オプションバーのまとまりの出す・隠す（今のツール → 出すまとまり） → `js/core/OptionBarGroupRules.js` の `resolveOptionBarGroupVisibility` だけ（`main.js`・`palette/`・`index.html` は照会の結果を当てるだけ）
+*   グラデーションの値の決まり（種類・色の並び・座標の持ち方・受理）と変形に合わせて動かす計算 → `js/shapes/FillGradient.js` だけ
+*   グラデーションの初めの向き・範囲の求め方 → `js/edit/FillGradientRules.js` だけ
 *   キャンバス要素の大きさ（`clientWidth`・`clientHeight`）を使う計算 → `js/main.js` の `resetViewToCenter`・`zoomAtCanvasCenter` と `js/wiring/DisplayWiring.js` の `#fitViewToShapes` だけ（例外：`js/core/CanvasManager.js` の `resize`、`js/core/RulerRenderer.js` の `resize`、`js/core/InputTracker.js` の `getScreenCoordinate`）
 
 ---
@@ -139,7 +141,7 @@ tools/         -> node:
     *   `snap` を含む識別子は、上の `UnitSnap`・`unitSnap`・`UNIT_SNAP` を含むもの・`Snapshot`／`snapshot` を含むもの（状態の写し）と次を除き、すべて吸い付き（結合する吸い付き・吸い付くだけ）を指す。除くものは丸めを指す：`ROTATION_SNAP_STEP`・`snapToStep`（回転の15°刻み）、`snapAxisScale`・`snapped`・`dominantSnapped`（拡縮の丸め）。
 * **ソースの外の資料**：`_doc/` は人間・設計AI用の資料。指示（REQ・RES）でパス指定されない限り読まない。
 * **無い機能・やらないこと**：次は本アプリに無い。テストに関するやらないことは「自動テスト」の項の「やらないこと」にある。
-    *   グラデーション。
+    *   グラデーションの向き・範囲をキャンバスの上で引いて変えること・数値で入れること（種類を選んだときの初めの向き・範囲に置かれ、形と一緒に動くだけ）、3色以上のグラデーション、線のグラデーション。
     *   レイヤー。
     *   開いた線の線の位置の選択（開いた線は輪郭の中央に引く）。
     *   性能の改善だけを目的とした変更。
