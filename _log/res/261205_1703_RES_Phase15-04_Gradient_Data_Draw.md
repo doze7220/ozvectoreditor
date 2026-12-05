@@ -360,7 +360,7 @@
         *   4章のとおり。各関数のJSDocに受け継ぎ方を1行書く。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク10: 作業データ（版6のまま）のグラデーションの持ち方のJSDocと往復のテスト
+*   [x] タスク10: 作業データ（版6のまま）のグラデーションの持ち方のJSDocと往復のテスト
     *   **監査** : あり（作業データ形式の中身の追加）
     *   **対象ファイル** :
         *   `./js/io/DocumentSerializer.js` :（更新：JSDocだけ）
@@ -657,6 +657,10 @@
 *   **指示** :
     *   `DocumentSerializer.js`：`CURRENT_DOCUMENT_VERSION`のJSDocに「版6の図形の要素は塗りのグラデーション`fillGradient`も持つ（版を上げずに版6の中身に含めた。キーが無い版6のデータは単色）」、typedef`DocumentData`のJSDocの図形の要素の形に`(fillGradient)`（`fillColor`の後）と、2章「データでの持ち方」の作業データの説明（値の形・`fillColor`との関係・塗りOFFでも書く・受理しない形は読み飛ばし・版は6のまま）を書く。正本の形は`shapes/FillGradient.js`と書く。コードは変えない。
     *   テスト`test/io/DocumentSerializer.fillGradient.test.js`：グラデーションを持つ四角・円・閉じたパス（線形・円形・塗りOFF）の`serialize`→`deserialize`の往復で同じ値、キー順`…, fillColor, fillGradient, name, visible, locked`。グラデーションのキーが無い版6の作業データ・版5の作業データ（手で組み立てた最小のもの）が単色（`fillGradient === null`）で開く。受理しない`fillGradient`の図形は`skipped`に入り、ほかの図形は読める。
+
+*   **作業内容（実行時記入）** :
+    *   `js/io/DocumentSerializer.js`：`CURRENT_DOCUMENT_VERSION`のJSDocに版6の`fillGradient`（版を上げない）、typedef`DocumentData`に`(fillGradient)`（`fillColor`の後）と値の形・`fillColor`との関係・塗りOFFでも書く・受理しない形は読み飛ばし・版6のままを記載。コードは変更なし。
+    *   `test/io/DocumentSerializer.fillGradient.test.js`（新規、14件）：四角・円・閉じたパス×（線形・円形・塗りOFF）の往復、キー順、単色でキーを書かない、版5・版6（キーなし・`null`）が単色、受理しない値が`skipped`で他は読める。`node --test`全件合格（4983件）・`node tools/check-rules.js`合格。
 
 ### タスク11: 複合パスのスタイルにグラデーションを足す（`CompoundPathRules`）
 *   **指示** :

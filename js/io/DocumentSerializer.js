@@ -17,6 +17,7 @@ const DOCUMENT_FORMAT = 'oz-vector-editor';
  * 作業データ形式の現行版番号（現行版の唯一の定義箇所）。
  * シリアライズは常にこの版で出力し、デシリアライズは1〜この版までを受理する（旧版はMIGRATIONSで現行版へ変換する）。
  * 版6の図形の要素は線の位置と線の端・角を持つ（端・角は版を上げずに版6の中身に含めた。キーが無い版6のデータは切り落とし・とがった角）。
+ * 版6の図形の要素は塗りのグラデーション`fillGradient`も持つ（版を上げずに版6の中身に含めた。キーが無い版6のデータは単色）。
  * @type {number}
  */
 const CURRENT_DOCUMENT_VERSION = 6;
@@ -240,8 +241,9 @@ const MIGRATIONS = Object.freeze({ 1: migrateVersion1To2, 2: migrateVersion2To3,
 /**
  * 作業データ形式（現行版6）の最上位の形。知らないキーは最上位・図形の要素・フォルダの要素とも読まない。
  * 要素に`kind`は出ない（図形は`type`で、フォルダは`type: 'group'`で表す）。
- * 図形の要素は`{ type, id, points, strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor, name, visible, locked }`（pathは`closed`・`segments`が加わり、角の点があるときだけ`corners`も加わる）。
+ * 図形の要素は`{ type, id, points, strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor, (fillGradient), name, visible, locked }`（pathは`closed`・`segments`が加わり、角の点があるときだけ`corners`も加わる）。
  * `strokeCap`（線の端）・`strokeJoin`（線の角）は全図形が持ち（効かない形でも値を保つ）、`strokeCap`が`'round'`・`'square'`、`strokeJoin`が`'round'`・`'bevel'`のときだけ書く（初期値の`'butt'`・`'miter'`はキーを書かず、キーが無ければ切り落とし・とがった角）。読むときは`'butt'`・`'miter'`も受理し、受理しない値（`null`を含む）はその図形をエラー（読み飛ばし）にする。版は6のまま上げない。
+ * `fillGradient`（塗りのグラデーション。正本の形は`shapes/FillGradient.js`）は値が`null`でないときだけ書く（塗りなし・塗れない形でも値があれば書く）。値は`{ type: 'linear'|'radial', stops: [{ offset: 0, color }, { offset: 1, color }], origin: {x, y}, unitX: {x, y}, unitY: {x, y} }`（キー順もこの順。`origin`・`unitX`・`unitY`はグラデーションの空間の原点と2つの軸の先の絵の上の位置）。塗りの有無は今までどおり`fillColor`だけで表し、`fillGradient`があって塗りありならグラデーションで塗る（`fillColor`の色は描かない）。グラデーションの間の`fillColor`の色はグラデーションの色と結び付けない。読むときはキーなし・`null`を単色とし、受理しない形はその図形をエラー（読み飛ばし）にする。版は6のまま上げない（`MIGRATIONS`は変えない）。
  * `strokePosition`（線の位置）は閉じた図形（四角・円・閉じたパス）で`'inside'`・`'outside'`のときだけ書き、キーが無ければ中央。読むときは`'center'`も受理し、3つ以外の値はその図形をエラー（読み飛ばし）にする。開いた線（直線・曲線・弧・開いたパス）は値を読んでも中央（図形の値は`null`）。
  * フォルダの要素は`{ type: 'group', id, name, visible, locked, (collapsed), (compound), children }`（`collapsed: true`は閉じているときだけ書く。無ければ開いている。`compound: true`は複合パスのときだけ書く。無ければ普通のフォルダ。`children`は図形・フォルダの要素の配列。空でもよい）。
  * strokeColorは色の文字列またはnull（線なし）、fillColorは色の文字列またはnull（塗りなし。キーが無ければnullとして読む）。
