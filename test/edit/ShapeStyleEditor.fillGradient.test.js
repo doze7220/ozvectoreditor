@@ -1,0 +1,194 @@
+/**
+ * 責務: ShapeStyleEditorの塗りの種類の切り替え（`setFillType`）と、塗りのON/OFFでグラデーションが保たれることを検証する。
+ * 実物のVectorModel・SnapshotAdapter・HistoryManagerと組み合わせ、外枠は`SpriteSerializer.computeShapesGeometryBounds`で求める。
+ */
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { ShapeStyleEditor } from '../../js/edit/ShapeStyleEditor.js';
+import { VectorModel } from '../../js/core/VectorModel.js';
+import { HistoryManager } from '../../js/core/HistoryManager.js';
+import { SnapshotAdapter } from '../../js/edit/SnapshotAdapter.js';
+import { SpriteSerializer } from '../../js/io/SpriteSerializer.js';
+import { Line } from '../../js/shapes/Line.js';
+import { Rect } from '../../js/shapes/Rect.js';
+
+/**
+ * idを直接代入した矩形（x, 0）から（x+100, 40）を作る。
+ * @param {string} id 代入するid
+ * @param {string|null} [fill='#ff0000'] 塗りの色
+ * @param {number} [x=0] 左上のx
+ * @returns {Rect} 矩形
+ */
+function makeRect(id, fill = '#ff0000', x = 0) {
+    const rect = new Rect(x, 0, x + 100, 40, '#112233', 3, fill);
+    rect.id = id;
+    return rect;
+}
+
+/**
+ * 実物のVectorModel・SnapshotAdapter・HistoryManager・ShapeStyleEditorを組み合わせる。
+ * @param {Array<Object>} items 入れるアイテム（描画順）
+ * @param {Array<string>} [selectedIds=[]] 選択するid
+ * @returns {{ model: VectorModel, history: HistoryManager, editor: ShapeStyleEditor }} 組み合わせた実物
+ */
+function setup(items, selectedIds = []) {
+    const model = new VectorModel();
+    model.replaceAllShapes(items);
+    const adapter = new SnapshotAdapter({ model, shouldRestoreSelection: () => true });
+    const history = new HistoryManager({
+        capture: () => adapter.capture(),
+        restore: (snapshot) => adapter.restore(snapshot)
+    });
+    const editor = new ShapeStyleEditor({
+        model,
+        editRecorder: history,
+        measureGeometryBounds: (shapes) => SpriteSerializer.computeShapesGeometryBounds(shapes)
+    });
+    model.onChange(() => editor.getPanelView());
+    model.setSelection(selectedIds);
+    return { model, history, editor };
+}
+
+/**
+ * idで図形を引く。
+ * @param {VectorModel} model モデル
+ * @param {string} id 図形のid
+ * @returns {Object} 図形
+ */
+function shapeOf(model, id) {
+    return model.getShapes().find((shape) => shape.id === id);
+}
+
+describe('ShapeStyleEditor.setFillType', () => {
+    it('単色の四角→線形：初めの向き・範囲・2色で置き、塗りの色は変えない', () => {
+        const { model, editor } = setup([{ kind: 'shape', shape: makeRect('a') }], ['a']);
+        assert.equal(editor.setFillType('linear'), true);
+        const rect = shapeOf(model, 'a');
+        assert.equal(rect.fillColor, '#ff0000');
+        assert.equal(rect.fillGradient.type, 'linear');
+        assert.deepEqual(rect.fillGradient.origin, { x: 0, y: 20 });
+        assert.deepEqual(rect.fillGradient.unitX, { x: 100, y: 20 });
+        assert.deepEqual(rect.fillGradient.unitY, { x: 0, y: 120 });
+        assert.deepEqual(rect.fillGradient.stops, [{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#ff000000' }]);
+    });
+
+    it('単色→円形：外枠の中心と対角線の半分で置く', () => {
+        const { model, editor } = setup([{ kind: 'shape', shape: makeRect('a') }], ['a']);
+        assert.equal(editor.setFillType('radial'), true);
+        const gradient = shapeOf(model, 'a').fillGradient;
+        assert.equal(gradient.type, 'radial');
+        assert.deepEqual(gradient.origin, { x: 50, y: 20 });
+        assert.equal(gradient.unitX.x - gradient.origin.x, Math.sqrt(100 * 100 + 40 * 40) / 2);
+    });
+
+    it('線形↔円形：2色を保って置き直す', () => {
+        const { model, editor } = setup([{ kind: 'shape', shape: makeRect('a') }], ['a']);
+        editor.setFillType('linear');
+        const stops = shapeOf(model, 'a').fillGradient.stops;
+        editor.setFillType('radial');
+        assert.equal(shapeOf(model, 'a').fillGradient.type, 'radial');
+        assert.deepEqual(shapeOf(model, 'a').fillGradient.stops, stops);
+        editor.setFillType('linear');
+        assert.equal(shapeOf(model, 'a').fillGradient.type, 'linear');
+        assert.deepEqual(shapeOf(model, 'a').fillGradient.stops, stops);
+        assert.deepEqual(shapeOf(model, 'a').fillGradient.origin, { x: 0, y: 20 });
+    });
+
+    it('グラデーション→単色：始まりの色の単色になる', () => {
+        const { model, editor } = setup([{ kind: 'shape', shape: makeRect('a') }], ['a']);
+        editor.setFillType('linear');
+        assert.equal(editor.setFillType('solid'), true);
+        assert.equal(shapeOf(model, 'a').fillGradient, null);
+        assert.equal(shapeOf(model, 'a').fillColor, '#ff0000');
+    });
+
+    it('同じ種類は変えず記録しない（`true`を返す）', () => {
+        const { history, editor } = setup([{ kind: 'shape', shape: makeRect('a') }], ['a']);
+        assert.equal(editor.setFillType('solid'), true);
+        assert.equal(history.canUndo(), false);
+    });
+
+    it('塗りOFFの図形で種類を変えると塗りがONになる', () => {
+        const { model, editor } = setup([{ kind: 'shape', shape: makeRect('a', null) }], ['a']);
+        assert.equal(editor.setFillType('linear'), true);
+        const rect = shapeOf(model, 'a');
+        assert.equal(typeof rect.fillColor, 'string');
+        assert.equal(rect.fillGradient.type, 'linear');
+        assert.equal(rect.fillGradient.stops[0].color, rect.fillColor);
+    });
+
+    it('ロック・非表示の図形は除く', () => {
+        const { model, editor } = setup([
+            { kind: 'shape', shape: makeRect('a') },
+            { kind: 'shape', shape: makeRect('b'), locked: true },
+            { kind: 'shape', shape: makeRect('c'), visible: false }
+        ], ['a', 'b', 'c']);
+        assert.equal(editor.setFillType('linear'), true);
+        assert.equal(shapeOf(model, 'a').fillGradient.type, 'linear');
+        assert.equal(shapeOf(model, 'b').fillGradient, null);
+        assert.equal(shapeOf(model, 'c').fillGradient, null);
+    });
+
+    it('開いた線だけを選んでいるときは`false`で何も変えない', () => {
+        const line = new Line(0, 0, 10, 10, '#445566', 4, '#abcdef');
+        line.id = 'l';
+        const { model, history, editor } = setup([{ kind: 'shape', shape: line }], ['l']);
+        assert.equal(editor.setFillType('linear'), false);
+        assert.equal(shapeOf(model, 'l').fillGradient, null);
+        assert.equal(history.canUndo(), false);
+    });
+
+    it('選んでいないときは`false`で直前に使った値も変わらない', () => {
+        const { model, history, editor } = setup([{ kind: 'shape', shape: makeRect('a') }], []);
+        const before = { ...model.getNewShapeStyle() };
+        assert.equal(editor.setFillType('linear'), false);
+        assert.deepEqual(model.getNewShapeStyle(), before);
+        assert.equal(history.canUndo(), false);
+    });
+
+    it('種類でない値は`false`', () => {
+        const { editor } = setup([{ kind: 'shape', shape: makeRect('a') }], ['a']);
+        assert.equal(editor.setFillType('conic'), false);
+    });
+
+    it('複合パスの中の図形を選ぶと、一番下の図形へ複合パス全体の外枠で置く', () => {
+        const { model, editor } = setup([
+            { kind: 'group', id: 'g1', compound: true, children: [
+                { kind: 'shape', shape: makeRect('a', '#ff0000', 0) },
+                { kind: 'shape', shape: makeRect('b', '#00ff00', 200) }
+            ] }
+        ], ['b']);
+        assert.equal(editor.setFillType('linear'), true);
+        const base = shapeOf(model, 'a');
+        assert.equal(base.fillGradient.type, 'linear');
+        assert.deepEqual(base.fillGradient.origin, { x: 0, y: 20 });
+        assert.deepEqual(base.fillGradient.unitX, { x: 300, y: 20 });
+        assert.equal(shapeOf(model, 'b').fillGradient, null);
+    });
+
+    it('1回の取り消しで戻る', () => {
+        const { model, history, editor } = setup([
+            { kind: 'shape', shape: makeRect('a') },
+            { kind: 'shape', shape: makeRect('b') }
+        ], ['a', 'b']);
+        const before = model.getShapes().map((s) => s.toJSON());
+        editor.setFillType('radial');
+        assert.equal(shapeOf(model, 'a').fillGradient.type, 'radial');
+        assert.equal(shapeOf(model, 'b').fillGradient.type, 'radial');
+        history.undo();
+        assert.deepEqual(model.getShapes().map((s) => s.toJSON()), before);
+    });
+});
+
+describe('ShapeStyleEditor 塗りのON/OFFとグラデーション', () => {
+    it('グラデーションの図形をOFF→ONしてもグラデーションのまま', () => {
+        const { model, editor } = setup([{ kind: 'shape', shape: makeRect('a') }], ['a']);
+        editor.setFillType('linear');
+        const gradient = structuredClone(shapeOf(model, 'a').fillGradient);
+        editor.setFillEnabled(false);
+        assert.equal(shapeOf(model, 'a').fillColor, null);
+        editor.setFillEnabled(true);
+        assert.equal(typeof shapeOf(model, 'a').fillColor, 'string');
+        assert.deepEqual(shapeOf(model, 'a').fillGradient, gradient);
+    });
+});

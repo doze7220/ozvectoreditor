@@ -463,7 +463,7 @@
         *   4章のとおり。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク21: 塗りの種類の切り替え（`ShapeStyleEditor.setFillType`）と外枠の依存の注入
+*   [x] タスク21: 塗りの種類の切り替え（`ShapeStyleEditor.setFillType`）と外枠の依存の注入
     *   **監査** : あり（編集操作の追加・新しい依存・ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/edit/ShapeStyleEditor.js` :（更新：`measureGeometryBounds`の依存・`#fillExtentBounds`・`setFillType`とそのJSDoc）
@@ -786,6 +786,11 @@
         *   `setFillType`：単色の四角→線形（初めの向き・範囲・2色）、→円形、線形↔円形（2色を保ち置き直す）、グラデーション→単色（始まりの色）、同じ種類は記録しない、塗りOFFの図形で種類を変えると塗りがONになる、ロック・非表示の図形を除く、開いた線だけは`false`、選んでいないときは`false`で直前に使った値が変わらない、複合パスの中の図形を選ぶと一番下の図形へ複合パス全体の外枠で置く、1回の取り消しで戻る。
         *   塗りのON/OFF：グラデーションの図形をOFF→ONでグラデーションのまま（`fillGradient`が同じ値）。
         *   今の`test/edit/ShapeStyleEditor.test.js`が変えずに全件合格すること。
+
+*   **実施結果（タスク21）** :
+    *   `js/edit/ShapeStyleEditor.js`：責務定義・クラスのJSDoc更新、import（`mapCompoundsByShape`・`isFillType`・`planFillTypeChange`）、`deps.measureGeometryBounds`、非公開`#fillExtentBounds`、`setFillType`を追加（`COLOR_ITEMS`・`applyStyle`は未変更）。`js/main.js`の`new ShapeStyleEditor`に`measureGeometryBounds`を注入。`test/edit/ShapeStyleEditor.fillGradient.test.js`を新規。`node --test`全件合格（5075件）、`node tools/check-rules.js`合格。
+    *   補足：選んでいない・塗りの反映先が0のときは`false`。同じ種類は記録せず`true`。テストの`Rect`は(x1,y1,x2,y2)の引数。
+    *   diff監査の修正：`ShapeStyleEditor.js`のJSDoc（クラス・`deps.measureGeometryBounds`）の「呼ぶのはグラデーションを置くときだけ」を実装どおり（種類の切り替え時は単色・同じ種類でも呼ぶ。スポイトの置き直しでも呼ぶ。`null`は図形0個のときだけ）に直した（コード不変）。
 
 ### タスク22: `D`・スポイトでグラデーションを当てる（`ShapeStyleEditor.applyStyle`）と`StyleEyedropper`のJSDoc
 *   **指示** :

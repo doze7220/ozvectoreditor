@@ -1,8 +1,9 @@
 /**
  * 責務: オプションバーでの変更とスタイルをまとめて当てる入口（`D`・スポイト）を、選択中で変えられる図形（塗りは塗れる形だけ。複合パスの中の図形は一番下の図形へ）と
- * 直前に使った値へ反映する編集操作と、カラーピッカーの開いた記録（映す・確定・取り消し）、オプションバーが覚えている色の保持を担う。DOMに触れない。
+ * 直前に使った値へ反映する編集操作（塗りの種類の切り替えを含む）と、カラーピッカーの開いた記録（映す・確定・取り消し）、オプションバーが覚えている色の保持を担う。DOMに触れない。
  */
-import { resolveStyleTargets } from '../core/CompoundPathRules.js';
+import { mapCompoundsByShape, resolveStyleTargets } from '../core/CompoundPathRules.js';
+import { isFillType, planFillTypeChange } from './FillGradientRules.js';
 import { buildStylePanelView, isStrokeCap, isStrokeJoin, isStrokePosition, nextEnabledOnToggle, parseStrokeWidthInput, RESET_COLORS_STYLE, selectStrokeCapShapes, selectStrokeJoinShapes, selectStrokePositionShapes, toColorInputValue } from './StylePanelRules.js';
 
 /**
@@ -40,9 +41,10 @@ const COLOR_ITEMS = Object.freeze({
  * オプションバーでの変更と、スタイルをまとめて当てる入口（`applyStyle`・`resetColors`。`D`・スポイトが使う）を反映する編集操作のクラス。
  * 図形への反映の対象は「選択中で変えられる図形」（`model.getEditableSelectedShapes()`。隠れてもロックされてもいない図形）を`resolveStyleTargets`で読み替えたもの（複合パスの中の図形は、その複合パスの一番下の図形1つに読み替え、一番下の図形は塗りの対象にもなる。一番下がロックされた複合パスの分は外す）だけ。選択中の図形が変えられないものだけのときは、選択が無いときと同じ（直前に使った値だけが変わり、記録しない。オプションバーの表示も選択なしと同じ）。
  * 識別子の「Panel」の意味は`StylePanelRules`の先頭を見る。テスト名（`test/edit/ShapeStyleEditor.test.js`）の「パネル」「パネルが覚えている色」は、オプションバー・「オプションバーが覚えている色」（`#rememberedColors`）のこと。
- * 依存の制約：importは`../core/CompoundPathRules.js`の`resolveStyleTargets`（`edit/ → core/`の状態を持たない規則）と`./StylePanelRules.js`のみ。`model`（`getShapes`・`getEditableSelectedShapes`・`getCompoundPaths`・`getNewShapeStyle`・`updateNewShapeStyle`・`updateShapeStyles`だけを使う）と
- * `editRecorder`（`beginEdit()`・`commitEdit()`）は注入で受け取る。知らないこと：DOM・図形種別の分岐・操作モード・`InputTracker`。
- * 図形の共通プロパティのスタイル6つ（`strokeColor`・`strokeWidth`・`strokePosition`・`strokeCap`・`strokeJoin`・`fillColor`）は読むが、書き換えは`model.updateShapeStyles`へ渡すだけ。
+ * 依存の制約：importは`../core/CompoundPathRules.js`の`mapCompoundsByShape`・`resolveStyleTargets`（`edit/ → core/`の状態を持たない規則）と`./FillGradientRules.js`・`./StylePanelRules.js`のみ。`model`（`getShapes`・`getEditableSelectedShapes`・`getCompoundPaths`・`getNewShapeStyle`・`updateNewShapeStyle`・`updateShapeStyles`だけを使う）と
+ * `editRecorder`（`beginEdit()`・`commitEdit()`）、`measureGeometryBounds`（図形の線を含まない外枠。呼ぶのは塗りの種類を切り替えるとき（単色への切り替えや、種類が同じで変えない場合も含む）と、スポイトでグラデーションを置き直すときだけ。図形が1つも無いときだけ`null`を返すので、塗りの反映先の図形1つ（または複合パス全体）を渡す限り`null`にならない）は注入で受け取る。知らないこと：DOM・図形種別の分岐・操作モード・`InputTracker`。
+ * 図形の共通プロパティのスタイル7つ（`strokeColor`・`strokeWidth`・`strokePosition`・`strokeCap`・`strokeJoin`・`fillColor`・`fillGradient`）は読むが、書き換えは`model.updateShapeStyles`へ渡すだけ。
+ * 塗りの種類（`setFillType`）の反映先は塗りの反映先（`fillShapes`）。`FillGradientRules`は図形のキーを知らないので、結果の図形のキー（`fillGradient`・`fillColor`）への詰め替えは本クラスが行う。`setFillType`は直前に使った値を変えない。
  * 線の位置の反映先は、反映先の図形のうち線の位置を選べる図形（`selectStrokePositionShapes`。`strokePosition`が文字列の図形）だけ。
  * 線の端・角の反映先は反映先すべて（効かない図形にも値を保つ）。`setStrokeCap`・`setStrokeJoin`は欄が押せるとき（効く図形が1つ以上）だけ、`applyStyle`は効く図形の有無によらず当てる。
  * 前提：ドラッグ中（`isDragging()`）を判定しない。判定すると太さの欄に打ち込んで`Enter`を押さずにキャンバスを押したときに入力が失われるため
@@ -65,15 +67,19 @@ export class ShapeStyleEditor {
     #rememberedColors;
     /** @type {ColorEditSession|null} カラーピッカーを開いている間の記録 */
     #colorEdit = null;
+    /** @type {function(object[]): ({minX: number, minY: number, maxX: number, maxY: number}|null)} 図形の線を含まない外枠を求める */
+    #measureGeometryBounds;
 
     /**
      * @param {Object} deps - 依存
      * @param {object} deps.model - `getShapes`・`getEditableSelectedShapes`・`getCompoundPaths`・`getNewShapeStyle`・`updateNewShapeStyle`・`updateShapeStyles`を持つモデル（`VectorModel`）
      * @param {{beginEdit: function(): void, commitEdit: function(): boolean}} deps.editRecorder - 編集操作の記録先（`HistoryManager`）
+     * @param {function(object[]): ({minX: number, minY: number, maxX: number, maxY: number}|null)} deps.measureGeometryBounds - 図形の線を含まない外枠を求める関数。呼ぶのは塗りの種類を切り替えるとき（単色への切り替えや、種類が同じで変えない場合も含む）と、スポイトでグラデーションを置き直すときだけ。図形が1つも無いときだけ`null`を返すので、塗りの反映先の図形1つ（または複合パス全体）を渡す限り`null`にならない
      */
-    constructor({ model, editRecorder }) {
+    constructor({ model, editRecorder, measureGeometryBounds }) {
         this.#model = model;
         this.#editRecorder = editRecorder;
+        this.#measureGeometryBounds = measureGeometryBounds;
         const style = model.getNewShapeStyle();
         this.#rememberedColors = { stroke: style.strokeColor, fill: style.fillColor };
     }
@@ -112,6 +118,42 @@ export class ShapeStyleEditor {
      */
     setFillEnabled(enabled) {
         return this.#setEnabled('fill', enabled);
+    }
+
+    /**
+     * 塗りの種類（単色・線形・円形）を変える。冒頭でカラーピッカーの開いた記録を暗黙に確定する。
+     * 選んでいない（反映先が0）・塗りの反映先が0（開いた線だけなど）なら何もせず`false`。直前に使った値は変えない（単色だけを持つため）。
+     * 図形ごとに`planFillTypeChange`で当てる値を求め（`null`の図形は変えない）、図形のキーへ詰め替えて（`gradient`→`fillGradient`、`color`を持つときだけ→`fillColor`）、
+     * 1件の編集操作で反映する（前後が同じなら`HistoryManager`が記録しない）。
+     * @param {string} type - 塗りの種類（`'solid'`・`'linear'`・`'radial'`）
+     * @returns {boolean} 受理したか（`isFillType`が偽、選んでいない、塗りの反映先が無ければ`false`）
+     */
+    setFillType(type) {
+        this.#finishColorEdit();
+        if (!isFillType(type)) {
+            return false;
+        }
+        const targets = this.#styleTargets();
+        if (targets.shapes.length === 0 || targets.fillShapes.length === 0) {
+            return false;
+        }
+        const fallbackColor = this.getPanelView().fill.color;
+        const changes = [];
+        for (const shape of targets.fillShapes) {
+            const plan = planFillTypeChange(shape.fillColor, shape.fillGradient, type, this.#fillExtentBounds(shape), fallbackColor);
+            if (plan === null) {
+                continue;
+            }
+            const style = { fillGradient: plan.gradient };
+            if (Object.hasOwn(plan, 'color')) {
+                style.fillColor = plan.color;
+            }
+            changes.push({ id: shape.id, style });
+        }
+        if (changes.length > 0) {
+            this.#recordEdit(() => this.#model.updateShapeStyles(changes));
+        }
+        return true;
     }
 
     /**
@@ -521,6 +563,17 @@ export class ShapeStyleEditor {
      */
     #styleTargets() {
         return resolveStyleTargets(this.#model.getEditableSelectedShapes(), this.#model.getCompoundPaths());
+    }
+
+    /**
+     * グラデーションを置く範囲の外枠（線を含まない）を求める。複合パスの一番下の図形なら複合パスの中の図形すべて、それ以外はその図形1つ。
+     * @param {object} shape - 塗りの反映先の図形
+     * @returns {{minX: number, minY: number, maxX: number, maxY: number}|null} 外枠
+     */
+    #fillExtentBounds(shape) {
+        const compound = mapCompoundsByShape(this.#model.getCompoundPaths()).get(shape);
+        const shapes = compound !== undefined && compound.shapes[0] === shape ? compound.shapes : [shape];
+        return this.#measureGeometryBounds(shapes);
     }
 
     /**

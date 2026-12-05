@@ -671,7 +671,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // まとまりを足すときは、まとまりごとにこのブロックと同じ形のブロックと、7.17.1.のsyncOptionBarGroupVisibilityへの1行を足す（既存のまとまりの配線は変えない）。
     // コールバックはshapeStyleEditorのメソッドを呼ぶだけで、判定を持たない。
     // inputTracker.isDragging()は見ない（ここでは判定しない）。見ると、太さの欄に打ち込んで`Enter`を押さずにキャンバスを押したときに入力が失われる（理由の詳細はShapeStyleEditorのクラスのJSDoc）。
-    const shapeStyleEditor = new ShapeStyleEditor({ model, editRecorder: historyManager });
+    const shapeStyleEditor = new ShapeStyleEditor({ model, editRecorder: historyManager, measureGeometryBounds: (shapes) => shapeExtentReader.getShapesGeometryBounds(shapes) });
     // 小窓の配線はColorPickerWiring（wiring/）が持ち、線・塗りを知らない。ここは生成とつなぎだけ。
     const colorPickerWiring = new ColorPickerWiring({ dialogElement: document.getElementById('color-picker-dialog') });
 
