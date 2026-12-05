@@ -812,7 +812,11 @@ test('setStrokePosition: 不正な値はfalseで何も変えない', () => {
 
 test('getPanelView: strokeOptions.positionが選択に追従する', () => {
     const { editor } = setup([makePositionedRect('a', 'outside'), makeLine('b')], ['a']);
-    assert.deepEqual(editor.getPanelView().strokeOptions, { position: { value: 'outside', disabled: false } });
+    assert.deepEqual(editor.getPanelView().strokeOptions, {
+        position: { value: 'outside', disabled: false },
+        cap: { value: null, disabled: true },
+        join: { value: 'miter', disabled: false },
+    });
 });
 
 test('applyStyle: 線の位置は選べる図形と直前に使った値へ当たる。nullとキーなしは当てない', () => {

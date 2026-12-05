@@ -391,7 +391,7 @@
         *   4章のとおり。`NewShapeStyle`・`DEFAULT_NEW_SHAPE_STYLE`・`ShapeStyleChange`・`startDraft`・`updateNewShapeStyle`・`updateShapeStyles`・`replaceDraft`・`#toShapeStyle`・`#assignShapeStyle`・クラスのJSDocを直す。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク17: オプションバーの表示内容・値の受理・スポイトの取り込みに端・角を足す（`StylePanelRules`）
+*   [x] タスク17: オプションバーの表示内容・値の受理・スポイトの取り込みに端・角を足す（`StylePanelRules`）
     *   **監査** : あり（表示内容の規則の追加・効く図形の読み方・値の一覧の別の定義）
     *   **対象ファイル** :
         *   `./js/edit/StylePanelRules.js` :（更新）
@@ -689,6 +689,8 @@
         *   ほかのテスト（例：`ShapeStyleEditor.test.js`の`getPanelView`の期待値、スポイトの取り込み値の期待値）で表示内容・取り込み値を丸ごと比べて落ちたものは、`cap`・`join`／`strokeCap`・`strokeJoin`を足す直しだけ（観点は変えない）。
         *   偽の図形を`buildStylePanelView`・`getPanelView`へ渡して落ちるテストがあれば、偽の図形に`getStrokeCapJoinUse`を足す直しだけをし、詳細作業内容に列挙する。
 *   **作業内容** :
+    *   `js/edit/StylePanelRules.js`：非公開`STROKE_CAP_VALUES`・`STROKE_JOIN_VALUES`（`shapes/StrokeCapJoin.js`に合わせる別の定義のJSDoc付き）、`isStrokeCap`・`isStrokeJoin`、`selectStrokeCapShapes`・`selectStrokeJoinShapes`（`getStrokeCapJoinUse().cap`／`.join`が真の図形）、非公開`buildEffectiveOptionView`・`buildStrokeOptionsView`を足し、`buildStylePanelView`の両分岐の`strokeOptions`に`cap`・`join`を足した（`position`は変えていない）。`sampleStyleFromShape`は`strokeCap`・`strokeJoin`を常に入れる。typedef（`StrokeOptionsView`・`PanelNewShapeStyle`・`StyleApplication`）・先頭の責務定義・関連JSDocを直した。`ShapeStyleEditor`・`StyleEyedropper`は変えていない。
+    *   テスト：`test/edit/StylePanelRules.test.js`に`isStrokeCap`・`isStrokeJoin`、`selectStrokeCapShapes`・`selectStrokeJoinShapes`（8種類の図形）、`strokeOptions.cap`・`join`の8観点、`sampleStyleFromShape`の端・角を足し、`NEW_STYLE`等の期待値を直した。期待値だけ直した既存テスト：`test/edit/ShapeStyleEditor.test.js`（`getPanelView`の`strokeOptions`に`cap`（四角のため`{null, true}`）・`join`を足した1か所）。偽の図形を使うテストは無かった。`node --test`は4856件全合格、`node tools/check-rules.js`は違反0件。
 
 ### タスク18: オプションバーでの変更とスポイトの反映に端・角を足す（`ShapeStyleEditor`・`StyleEyedropper`）
 *   **指示** :

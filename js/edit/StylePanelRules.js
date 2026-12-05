@@ -1,6 +1,6 @@
 /**
  * 責務: オプションバーのスタイルのまとまりに出す値の算出・色の表示用の変換・線の太さの入力の受理・ON/OFFの次の有無の規則と、
- * スタイルをまとめて当てるときの値（`D`の色・手本の図形から取り込む値）の規則と、線の位置（内側・中央・外側）の値の受理・線の設定の小パネルの選択の欄に出す値（`strokeOptions`）の算出を、手順を持つ`ShapeStyleEditor`と分けて担う（`PathJoinRules`と`PathJoiner`と同じ分け方）。
+ * スタイルをまとめて当てるときの値（`D`の色・手本の図形から取り込む値）の規則と、線の位置（内側・中央・外側）・線の端・線の角の値の受理と、線の設定の小パネルの選択の欄（位置・端・角）に出す値（`strokeOptions`）の算出を、手順を持つ`ShapeStyleEditor`と分けて担う（`PathJoinRules`と`PathJoiner`と同じ分け方）。
  * 状態を持たずDOMに触れない。importは`./ColorRules.js`の`normalizeHexColor`だけ（色の変換の規則はColorRulesが持つ）。識別子の「Panel」は表示の部品一般を指す（実体はオプションバー）。
  */
 import { normalizeHexColor } from './ColorRules.js';
@@ -16,6 +16,20 @@ export const STROKE_WIDTH_MAX = 100;
  * @type {ReadonlyArray<string>}
  */
 const STROKE_POSITION_VALUES = Object.freeze(['inside', 'center', 'outside']);
+
+/**
+ * 線の端の値（切り落とし・丸・四角）。`shapes/StrokeCapJoin.js`の`STROKE_CAP`の値に合わせる別の定義（`edit/`は`shapes/`をimportできない）。
+ * 一致は`test/shapes/StrokeCapJoin.agreement.test.js`で確かめる。
+ * @type {ReadonlyArray<string>}
+ */
+const STROKE_CAP_VALUES = Object.freeze(['butt', 'round', 'square']);
+
+/**
+ * 線の角の値（とがった角・丸い角・面取り）。`shapes/StrokeCapJoin.js`の`STROKE_JOIN`の値に合わせる別の定義（`edit/`は`shapes/`をimportできない）。
+ * 一致は`test/shapes/StrokeCapJoin.agreement.test.js`で確かめる。
+ * @type {ReadonlyArray<string>}
+ */
+const STROKE_JOIN_VALUES = Object.freeze(['miter', 'round', 'bevel']);
 
 /**
  * 色の欄の表示の補足。`''`＝なし、`'mixed'`＝混在、`'unsupported'`＝表示できない色。
@@ -53,6 +67,8 @@ const STROKE_POSITION_VALUES = Object.freeze(['inside', 'center', 'outside']);
  * 線の設定の小パネルの選択の欄ごとの表示（`palette/StrokeSettingsPanel.js`の`StrokeSettingsView`（欄の名前→表示内容の汎用の型`Object<string, StrokeSettingsOptionView>`）の各欄が持つ形は、ここの`StrokeOptionView`と同じ内容。欄の中身の形を変えるときは両方をそろえる）。
  * @typedef {Object} StrokeOptionsView
  * @property {StrokeOptionView} position - 線の位置の欄
+ * @property {StrokeOptionView} cap - 線の端の欄
+ * @property {StrokeOptionView} join - 線の角の欄
  */
 
 /**
@@ -71,6 +87,8 @@ const STROKE_POSITION_VALUES = Object.freeze(['inside', 'center', 'outside']);
  * @property {boolean} fillEnabled - 塗りありか
  * @property {string} fillColor - 塗りの色
  * @property {string} strokePosition - 線の位置（`'inside'`・`'center'`・`'outside'`）
+ * @property {string} strokeCap - 線の端（`'butt'`・`'round'`・`'square'`）
+ * @property {string} strokeJoin - 線の角（`'miter'`・`'round'`・`'bevel'`）
  */
 
 /**
@@ -81,6 +99,8 @@ const STROKE_POSITION_VALUES = Object.freeze(['inside', 'center', 'outside']);
  * @property {(string|null)} [fillColor] - 塗りの色（`null`＝塗りなし）
  * @property {number} [strokeWidth] - 線の太さ
  * @property {(string|null)} [strokePosition] - 線の位置（`isStrokePosition`が真のときだけ当てる。`null`＝手本が線の位置を選べない形）
+ * @property {string} [strokeCap] - 線の端（`isStrokeCap`が真のときだけ当てる。当てる処理は`ShapeStyleEditor.applyStyle`）
+ * @property {string} [strokeJoin] - 線の角（`isStrokeJoin`が真のときだけ当てる。当てる処理は`ShapeStyleEditor.applyStyle`）
  */
 
 /**
@@ -142,6 +162,24 @@ export function isStrokePosition(value) {
 }
 
 /**
+ * 線の端の値として受理できるか（`'butt'`・`'round'`・`'square'`のどれか）。
+ * @param {*} value - 値
+ * @returns {boolean} 3つのどれかなら`true`
+ */
+export function isStrokeCap(value) {
+    return STROKE_CAP_VALUES.includes(value);
+}
+
+/**
+ * 線の角の値として受理できるか（`'miter'`・`'round'`・`'bevel'`のどれか）。
+ * @param {*} value - 値
+ * @returns {boolean} 3つのどれかなら`true`
+ */
+export function isStrokeJoin(value) {
+    return STROKE_JOIN_VALUES.includes(value);
+}
+
+/**
  * 図形が線の位置を選べるか（図形の`strokePosition`が文字列か）。`edit/`で「線の位置を選べる図形」を読む唯一の述語（`selectStrokePositionShapes`と`sampleStyleFromShape`が使う）。
  * 選べるかは`shapes/StrokePosition.js`の`resolveStrokePosition`が図形の値に表した結果を読むだけで、`isFillable()`・種別から決め直さない。
  * @param {{strokePosition?: *}} shape - 図形
@@ -161,11 +199,32 @@ export function selectStrokePositionShapes(shapes) {
 }
 
 /**
+ * 図形の配列から、線の端が効く図形（開いた線）だけを取り出す（新しい配列。引数を書き換えない）。
+ * `edit/`で「端が効く図形」を読む唯一の箇所。判定は`shapes/StrokeCapJoin.js`の`resolveStrokeCapJoinUse`が図形の共通メソッド`getStrokeCapJoinUse()`で出す結果を読むだけで、種別・`isFillable()`から決め直さない。
+ * @param {Array<{getStrokeCapJoinUse: function(): {cap: boolean, join: boolean}}>} shapes - 図形
+ * @returns {object[]} `getStrokeCapJoinUse().cap`が真の図形（順序は元のまま）
+ */
+export function selectStrokeCapShapes(shapes) {
+    return shapes.filter((shape) => shape.getStrokeCapJoinUse().cap === true);
+}
+
+/**
+ * 図形の配列から、線の角が効く図形（四角・頂点3つ以上のパスなど）だけを取り出す（新しい配列。引数を書き換えない）。
+ * `edit/`で「角が効く図形」を読む唯一の箇所。判定の読み方は`selectStrokeCapShapes`と同じ。
+ * @param {Array<{getStrokeCapJoinUse: function(): {cap: boolean, join: boolean}}>} shapes - 図形
+ * @returns {object[]} `getStrokeCapJoinUse().join`が真の図形（順序は元のまま）
+ */
+export function selectStrokeJoinShapes(shapes) {
+    return shapes.filter((shape) => shape.getStrokeCapJoinUse().join === true);
+}
+
+/**
  * 手本の図形から取り込むスタイルの値を求める（スポイト用。検証・丸め・色の形式の変換はせず、図形を書き換えない）。
  * 線の色・太さは常に、塗りの色は`isFillable()`が真のときだけ取り込む（塗れない形は`fillColor`のキーを持たない）。
  * 線の位置は、手本の`strokePosition`が文字列（線の位置を選べる閉じた図形）のときだけ取り込む（開いた線は`strokePosition`のキーを持たない）。
- * 読むのは図形の共通プロパティ`strokeColor`・`strokeWidth`・`strokePosition`・`fillColor`と`isFillable()`だけ。
- * @param {{strokeColor: (string|null), strokeWidth: number, strokePosition?: (string|null), fillColor: (string|null), isFillable: function(): boolean}} shape - 手本の図形
+ * 線の端・角は全図形が持つので、手本の種類によらず常に取り込む（`ShapeStyleEditor.applyStyle`はタスク18までこの2つのキーを読まず無視する）。
+ * 読むのは図形の共通プロパティ`strokeColor`・`strokeWidth`・`strokePosition`・`strokeCap`・`strokeJoin`・`fillColor`と`isFillable()`だけ。
+ * @param {{strokeColor: (string|null), strokeWidth: number, strokePosition?: (string|null), strokeCap: string, strokeJoin: string, fillColor: (string|null), isFillable: function(): boolean}} shape - 手本の図形
  * @returns {StyleApplication} 取り込む値（呼ぶたびに新しいオブジェクト）
  */
 export function sampleStyleFromShape(shape) {
@@ -176,6 +235,8 @@ export function sampleStyleFromShape(shape) {
     if (canSelectStrokePosition(shape)) {
         style.strokePosition = shape.strokePosition;
     }
+    style.strokeCap = shape.strokeCap;
+    style.strokeJoin = shape.strokeJoin;
     return style;
 }
 
@@ -244,12 +305,51 @@ function buildPositionOptionView(targetShapes, newShapeStylePosition) {
 }
 
 /**
+ * 線の設定の小パネルの「線の端」「線の角」の欄の表示内容を求める。
+ * 選んでいない（`targetShapes`が空）なら`{value: 直前に使った値（`accepts`が偽なら null）, disabled: false}`。
+ * 反映先に効く図形（`effectiveShapes`）があれば、その`key`の値がそろっていればその値・そろっていなければ`null`で、`disabled: false`。
+ * 反映先があって効く図形が1つも無いなら`{value: null, disabled: true}`。
+ * @param {object[]} targetShapes - 反映先の図形（選んでいなければ空）
+ * @param {object[]} effectiveShapes - 反映先のうち、その欄が効く図形（`selectStrokeCapShapes`・`selectStrokeJoinShapes`の結果）
+ * @param {'strokeCap'|'strokeJoin'} key - 読む図形のプロパティ名
+ * @param {*} newShapeValue - 直前に使った値
+ * @param {function(*): boolean} accepts - 値の受理（`isStrokeCap`・`isStrokeJoin`）
+ * @returns {StrokeOptionView} 表示内容
+ */
+function buildEffectiveOptionView(targetShapes, effectiveShapes, key, newShapeValue, accepts) {
+    if (targetShapes.length === 0) {
+        return { value: accepts(newShapeValue) ? newShapeValue : null, disabled: false };
+    }
+    if (effectiveShapes.length === 0) {
+        return { value: null, disabled: true };
+    }
+    const first = effectiveShapes[0][key];
+    return { value: effectiveShapes.every((shape) => shape[key] === first) ? first : null, disabled: false };
+}
+
+/**
+ * 線の設定の小パネルの選択の欄ごとの表示内容（位置・端・角）を求める。
+ * @param {object[]} targetShapes - 反映先の図形（選んでいなければ空）
+ * @param {PanelNewShapeStyle} newShapeStyle - 直前に使った値
+ * @returns {StrokeOptionsView} 欄ごとの表示内容
+ */
+function buildStrokeOptionsView(targetShapes, newShapeStyle) {
+    return {
+        position: buildPositionOptionView(targetShapes, newShapeStyle.strokePosition),
+        cap: buildEffectiveOptionView(
+            targetShapes, selectStrokeCapShapes(targetShapes), 'strokeCap', newShapeStyle.strokeCap, isStrokeCap),
+        join: buildEffectiveOptionView(
+            targetShapes, selectStrokeJoinShapes(targetShapes), 'strokeJoin', newShapeStyle.strokeJoin, isStrokeJoin),
+    };
+}
+
+/**
  * オプションバーのスタイルのまとまりに出す内容を求める（DOMに触れない純粋な関数。引数を書き換えない）。
  * 図形を1個以上選んでいるときは選択中の図形から、選んでいないときは直前に使った値から決める。
  * 太さは線の有無にかかわらず全図形の`strokeWidth`が`===`でそろえばその値、違えば`null`。
  * 塗りは`fillableShapes`（省くと`selectedShapes`のうち`isFillable()`が真の図形）だけで決め、1つも無ければ無効（`disabled: true`・`enabled: false`・`color: rememberedColors.fill`）。
- * 線の設定の小パネルの選択の欄（`strokeOptions`）は`buildPositionOptionView`の判定で決める（線の位置は`selectedShapes`のうち線の位置を選べる図形で決める）。
- * 読むのは図形の共通プロパティ`strokeColor`・`strokeWidth`・`strokePosition`・`fillColor`と`isFillable()`だけ。
+ * 線の設定の小パネルの選択の欄（`strokeOptions`）は`buildPositionOptionView`・`buildEffectiveOptionView`の判定で決める（位置は線の位置を選べる図形、端は`selectStrokeCapShapes`・角は`selectStrokeJoinShapes`の図形で決める）。
+ * 読むのは図形の共通プロパティ`strokeColor`・`strokeWidth`・`strokePosition`・`strokeCap`・`strokeJoin`・`fillColor`と`isFillable()`・`getStrokeCapJoinUse()`だけ。
  * @param {Object} params - 引数
  * @param {object[]} params.selectedShapes - 選択中の図形（描画順＝重なり順で最も手前が最後）
  * @param {object[]} [params.fillableShapes] - 塗りの欄を決める図形（省くと`selectedShapes`のうち`isFillable()`が真のもの）
@@ -263,7 +363,7 @@ export function buildStylePanelView({ selectedShapes, fillableShapes, newShapeSt
             stroke: newShapeColorView(newShapeStyle.strokeEnabled, newShapeStyle.strokeColor, rememberedColors.stroke),
             strokeWidth: newShapeStyle.strokeWidth,
             fill: newShapeColorView(newShapeStyle.fillEnabled, newShapeStyle.fillColor, rememberedColors.fill),
-            strokeOptions: { position: buildPositionOptionView([], newShapeStyle.strokePosition) },
+            strokeOptions: buildStrokeOptionsView([], newShapeStyle),
         };
     }
     const firstWidth = selectedShapes[0].strokeWidth;
@@ -276,6 +376,6 @@ export function buildStylePanelView({ selectedShapes, fillableShapes, newShapeSt
         stroke: { ...resolveColorView(selectedShapes, 'strokeColor', rememberedColors.stroke), disabled: false },
         strokeWidth,
         fill,
-        strokeOptions: { position: buildPositionOptionView(selectedShapes, newShapeStyle.strokePosition) },
+        strokeOptions: buildStrokeOptionsView(selectedShapes, newShapeStyle),
     };
 }

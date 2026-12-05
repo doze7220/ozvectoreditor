@@ -1,5 +1,5 @@
 /**
- * 責務: StylePanelRulesの公開API（buildStylePanelView・toColorInputValue・parseStrokeWidthInput・RESET_COLORS_STYLE・sampleStyleFromShape）と、線の位置（isStrokePosition・selectStrokePositionShapes・表示内容のstrokeOptions・スポイトの取り込み）を、実物の図形クラスを使って検証する。
+ * 責務: StylePanelRulesの公開API（buildStylePanelView・toColorInputValue・parseStrokeWidthInput・RESET_COLORS_STYLE・sampleStyleFromShape）と、線の位置・線の端・線の角（isStrokePosition・isStrokeCap・isStrokeJoin・selectStrokePositionShapes・selectStrokeCapShapes・selectStrokeJoinShapes・表示内容のstrokeOptions・スポイトの取り込み）を、実物の図形クラスを使って検証する。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,6 +12,10 @@ import {
     sampleStyleFromShape,
     isStrokePosition,
     selectStrokePositionShapes,
+    isStrokeCap,
+    isStrokeJoin,
+    selectStrokeCapShapes,
+    selectStrokeJoinShapes,
 } from '../../js/edit/StylePanelRules.js';
 import { Line } from '../../js/shapes/Line.js';
 import { Curve } from '../../js/shapes/Curve.js';
@@ -21,7 +25,7 @@ import { Path } from '../../js/shapes/Path.js';
 
 /** 次に描く図形のスタイルの例（線あり・黒・太さ2・塗りなし）。 */
 const NEW_STYLE = Object.freeze({
-    strokeEnabled: true, strokeColor: '#000000', strokeWidth: 2, fillEnabled: false, fillColor: '#ffffff', strokePosition: 'inside',
+    strokeEnabled: true, strokeColor: '#000000', strokeWidth: 2, fillEnabled: false, fillColor: '#ffffff', strokePosition: 'inside', strokeCap: 'butt', strokeJoin: 'miter',
 });
 /** パネルが覚えている色の例（線・塗り）。 */
 const REMEMBERED = Object.freeze({ stroke: '#123456', fill: '#abcdef' });
@@ -109,14 +113,18 @@ describe('buildStylePanelView: 選択なし', () => {
     it('直前に使った値をそのまま出す', () => {
         const view = buildStylePanelView({
             selectedShapes: [],
-            newShapeStyle: { strokeEnabled: false, strokeColor: '#F00', strokeWidth: 5, fillEnabled: true, fillColor: 'red', strokePosition: 'outside' },
+            newShapeStyle: { strokeEnabled: false, strokeColor: '#F00', strokeWidth: 5, fillEnabled: true, fillColor: 'red', strokePosition: 'outside', strokeCap: 'round', strokeJoin: 'bevel' },
             rememberedColors: REMEMBERED,
         });
         assert.deepEqual(view, {
             stroke: { enabled: false, color: '#ff0000', colorNote: '', disabled: false },
             strokeWidth: 5,
             fill: { enabled: true, color: '#abcdef', colorNote: '', disabled: false },
-            strokeOptions: { position: { value: 'outside', disabled: false } },
+            strokeOptions: {
+                position: { value: 'outside', disabled: false },
+                cap: { value: 'round', disabled: false },
+                join: { value: 'bevel', disabled: false },
+            },
         });
     });
 });
@@ -128,7 +136,11 @@ describe('buildStylePanelView: 選択あり', () => {
             stroke: { enabled: true, color: '#ff0000', colorNote: '', disabled: false },
             strokeWidth: 3,
             fill: { enabled: true, color: '#00ff00', colorNote: '', disabled: false },
-            strokeOptions: { position: { value: 'center', disabled: false } },
+            strokeOptions: {
+                position: { value: 'center', disabled: false },
+                cap: { value: null, disabled: true },
+                join: { value: 'miter', disabled: false },
+            },
         });
     });
     it('値がそろっている複数選択', () => {
@@ -226,7 +238,7 @@ describe('RESET_COLORS_STYLE', () => {
 describe('sampleStyleFromShape', () => {
     it('塗れる形は線の色・太さ・塗りの色を取り込む', () => {
         assert.deepEqual(sampleStyleFromShape(rect('#ff0000', 3, '#00ff00')), {
-            strokeColor: '#ff0000', strokeWidth: 3, fillColor: '#00ff00', strokePosition: 'center',
+            strokeColor: '#ff0000', strokeWidth: 3, fillColor: '#00ff00', strokePosition: 'center', strokeCap: 'butt', strokeJoin: 'miter',
         });
         const pts = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }];
         assert.equal(Object.hasOwn(sampleStyleFromShape(new Ellipse(0, 0, 9, 9, 'circle', '#000000', 2, '#010101')), 'fillColor'), true);
@@ -235,12 +247,12 @@ describe('sampleStyleFromShape', () => {
     it('塗れない形（直線・開いたパス）はfillColorのキーを持たない', () => {
         const pts = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }];
         const lineStyle = sampleStyleFromShape(line('#112233', 4, '#ff0000'));
-        assert.deepEqual(lineStyle, { strokeColor: '#112233', strokeWidth: 4 });
+        assert.deepEqual(lineStyle, { strokeColor: '#112233', strokeWidth: 4, strokeCap: 'butt', strokeJoin: 'miter' });
         assert.equal(Object.hasOwn(lineStyle, 'fillColor'), false);
         assert.equal(Object.hasOwn(sampleStyleFromShape(new Path(pts, false, '#000000', 2, '#010101')), 'fillColor'), false);
     });
     it('線なし・塗りなしはnullのまま取り込む', () => {
-        assert.deepEqual(sampleStyleFromShape(rect(null, 2, null)), { strokeColor: null, strokeWidth: 2, fillColor: null, strokePosition: 'center' });
+        assert.deepEqual(sampleStyleFromShape(rect(null, 2, null)), { strokeColor: null, strokeWidth: 2, fillColor: null, strokePosition: 'center', strokeCap: 'butt', strokeJoin: 'miter' });
     });
     it('小数の太さ・色の文字列をそのまま取り込む', () => {
         assert.equal(sampleStyleFromShape(rect('#000000', 2.5)).strokeWidth, 2.5);
@@ -292,30 +304,30 @@ describe('selectStrokePositionShapes', () => {
 
 describe('buildStylePanelView: strokeOptions.position', () => {
     it('選んでいない: 直前に使った値で押せる', () => {
-        assert.deepEqual(build([]).strokeOptions, { position: { value: 'inside', disabled: false } });
+        assert.deepEqual(build([]).strokeOptions.position, { value: 'inside', disabled: false });
     });
     it('選んでいない: 直前に使った値が不正ならvalueはnull', () => {
         const view = buildStylePanelView({
             selectedShapes: [], newShapeStyle: { ...NEW_STYLE, strokePosition: 'x' }, rememberedColors: REMEMBERED,
         });
-        assert.deepEqual(view.strokeOptions, { position: { value: null, disabled: false } });
+        assert.deepEqual(view.strokeOptions.position, { value: null, disabled: false });
     });
     it('閉じた図形がそろっていればその値', () => {
         const a = new Rect(0, 0, 10, 10, '#000000', 2, null, 'outside');
         const b = new Ellipse(0, 0, 9, 9, 'circle', '#000000', 2, null, 'outside');
-        assert.deepEqual(build([a, b]).strokeOptions, { position: { value: 'outside', disabled: false } });
+        assert.deepEqual(build([a, b]).strokeOptions.position, { value: 'outside', disabled: false });
     });
     it('閉じた図形がそろっていなければvalueはnull（押せる）', () => {
         const a = new Rect(0, 0, 10, 10, '#000000', 2, null, 'outside');
         const b = new Rect(0, 0, 10, 10, '#000000', 2, null, 'inside');
-        assert.deepEqual(build([a, b]).strokeOptions, { position: { value: null, disabled: false } });
+        assert.deepEqual(build([a, b]).strokeOptions.position, { value: null, disabled: false });
     });
     it('開いた線だけなら{null, true}', () => {
-        assert.deepEqual(build([line('#000000')]).strokeOptions, { position: { value: null, disabled: true } });
+        assert.deepEqual(build([line('#000000')]).strokeOptions.position, { value: null, disabled: true });
     });
     it('開いた線と閉じた図形の混在は閉じた図形だけで決める', () => {
         const closed = new Rect(0, 0, 10, 10, '#000000', 2, null, 'inside');
-        assert.deepEqual(build([line('#000000'), closed]).strokeOptions, { position: { value: 'inside', disabled: false } });
+        assert.deepEqual(build([line('#000000'), closed]).strokeOptions.position, { value: 'inside', disabled: false });
     });
 });
 
@@ -326,5 +338,136 @@ describe('sampleStyleFromShape: strokePosition', () => {
     });
     it('開いた線はstrokePositionのキーを持たない', () => {
         assert.equal(Object.hasOwn(sampleStyleFromShape(line('#000000')), 'strokePosition'), false);
+    });
+});
+
+/**
+ * 端・角を指定した図形のコンストラクタの最後の引数を作る。
+ * @param {string} cap - 線の端
+ * @param {string} join - 線の角
+ * @returns {{strokeCap: string, strokeJoin: string}} 端・角
+ */
+function capJoin(cap, join) {
+    return { strokeCap: cap, strokeJoin: join };
+}
+
+describe('isStrokeCap・isStrokeJoin', () => {
+    it('端はbutt・round・squareだけ真', () => {
+        for (const value of ['butt', 'round', 'square']) {
+            assert.equal(isStrokeCap(value), true);
+        }
+        for (const value of [null, undefined, '', 'Round', 'miter', 'bevel', 0, {}]) {
+            assert.equal(isStrokeCap(value), false);
+        }
+    });
+    it('角はmiter・round・bevelだけ真', () => {
+        for (const value of ['miter', 'round', 'bevel']) {
+            assert.equal(isStrokeJoin(value), true);
+        }
+        for (const value of [null, undefined, '', 'Round', 'butt', 'square', 0, {}]) {
+            assert.equal(isStrokeJoin(value), false);
+        }
+    });
+});
+
+describe('selectStrokeCapShapes・selectStrokeJoinShapes', () => {
+    const open2 = line('#000000');
+    const curve = new Curve(0, 0, 5, 5, '#000000', 2);
+    const box = rect('#000000');
+    const circle = new Ellipse(0, 0, 9, 9, 'circle');
+    const arc = new Ellipse(0, 0, 9, 9, 'arc');
+    const pts2 = [{ x: 0, y: 0 }, { x: 10, y: 0 }];
+    const pts3 = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }];
+    const path2 = new Path(pts2, false, '#000000', 2, null);
+    const path3 = new Path(pts3, false, '#000000', 2, null);
+    const closed = new Path(pts3, true, '#000000', 2, null);
+    const all = [open2, curve, box, circle, arc, path2, path3, closed];
+
+    it('端は開いた線だけを順序のまま新しい配列で返す', () => {
+        const selected = selectStrokeCapShapes(all);
+        for (const shape of selected) {
+            assert.equal(shape.getStrokeCapJoinUse().cap, true);
+        }
+        assert.deepEqual(selected, all.filter((shape) => shape.getStrokeCapJoinUse().cap));
+        assert.equal(selected.includes(open2), true);
+        assert.equal(selected.includes(curve), true);
+        assert.equal(selected.includes(arc), true);
+        assert.equal(selected.includes(path2), true);
+        assert.equal(selected.includes(path3), true);
+        for (const shape of [box, circle, closed]) {
+            assert.equal(selected.includes(shape), false);
+        }
+        assert.notEqual(selected, all);
+        assert.equal(all.length, 8);
+    });
+    it('角は四角・頂点3つ以上の開いたパス・閉じたパスだけ', () => {
+        const selected = selectStrokeJoinShapes(all);
+        assert.deepEqual(selected, [box, path3, closed]);
+        assert.notEqual(selected, all);
+    });
+});
+
+describe('buildStylePanelView: strokeOptions.cap・join', () => {
+    it('選んでいない: 直前に使った値で押せる。受理できない値はnull', () => {
+        const view = build([]);
+        assert.deepEqual(view.strokeOptions.cap, { value: 'butt', disabled: false });
+        assert.deepEqual(view.strokeOptions.join, { value: 'miter', disabled: false });
+        const bad = buildStylePanelView({
+            selectedShapes: [], newShapeStyle: { ...NEW_STYLE, strokeCap: 'x', strokeJoin: undefined }, rememberedColors: REMEMBERED,
+        });
+        assert.deepEqual(bad.strokeOptions.cap, { value: null, disabled: false });
+        assert.deepEqual(bad.strokeOptions.join, { value: null, disabled: false });
+    });
+    it('四角だけ: 端は{null, true}・角は四角の値', () => {
+        const view = build([new Rect(0, 0, 10, 10, '#000000', 2, null, 'center', capJoin('round', 'bevel'))]);
+        assert.deepEqual(view.strokeOptions.cap, { value: null, disabled: true });
+        assert.deepEqual(view.strokeOptions.join, { value: 'bevel', disabled: false });
+    });
+    it('直線だけ: 端は直線の値・角は{null, true}', () => {
+        const view = build([new Line(0, 0, 10, 10, '#000000', 2, null, capJoin('square', 'round'))]);
+        assert.deepEqual(view.strokeOptions.cap, { value: 'square', disabled: false });
+        assert.deepEqual(view.strokeOptions.join, { value: null, disabled: true });
+    });
+    it('四角と直線の混在: 端は直線・角は四角の値で決める', () => {
+        const box = new Rect(0, 0, 10, 10, '#000000', 2, null, 'center', capJoin('round', 'bevel'));
+        const open = new Line(0, 0, 10, 10, '#000000', 2, null, capJoin('square', 'round'));
+        const view = build([box, open]);
+        assert.deepEqual(view.strokeOptions.cap, { value: 'square', disabled: false });
+        assert.deepEqual(view.strokeOptions.join, { value: 'bevel', disabled: false });
+    });
+    it('効く図形の値がそろわなければnull（押せる）', () => {
+        const a = new Line(0, 0, 10, 10, '#000000', 2, null, capJoin('square', 'miter'));
+        const b = new Line(0, 0, 10, 10, '#000000', 2, null, capJoin('round', 'miter'));
+        assert.deepEqual(build([a, b]).strokeOptions.cap, { value: null, disabled: false });
+        const c = new Rect(0, 0, 10, 10, '#000000', 2, null, 'center', capJoin('butt', 'round'));
+        const d = new Rect(0, 0, 10, 10, '#000000', 2, null, 'center', capJoin('butt', 'bevel'));
+        assert.deepEqual(build([c, d]).strokeOptions.join, { value: null, disabled: false });
+    });
+    it('円だけ: 両方{null, true}', () => {
+        const view = build([new Ellipse(0, 0, 9, 9, 'circle')]);
+        assert.deepEqual(view.strokeOptions.cap, { value: null, disabled: true });
+        assert.deepEqual(view.strokeOptions.join, { value: null, disabled: true });
+    });
+    it('弧だけ: 端だけ押せる', () => {
+        const view = build([new Ellipse(0, 0, 9, 9, 'arc', '#000000', 2, null, 'center', capJoin('round', 'miter'))]);
+        assert.deepEqual(view.strokeOptions.cap, { value: 'round', disabled: false });
+        assert.deepEqual(view.strokeOptions.join, { value: null, disabled: true });
+    });
+    it('頂点3つの開いたパス: 両方押せる', () => {
+        const pts3 = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }];
+        const view = build([new Path(pts3, false, '#000000', 2, null)]);
+        assert.deepEqual(view.strokeOptions.cap, { value: 'butt', disabled: false });
+        assert.deepEqual(view.strokeOptions.join, { value: 'miter', disabled: false });
+    });
+});
+
+describe('sampleStyleFromShape: strokeCap・strokeJoin', () => {
+    it('閉じた図形・開いた線とも端・角を取り込む', () => {
+        const box = new Rect(0, 0, 10, 10, '#000000', 2, null, 'center', capJoin('square', 'bevel'));
+        const open = new Line(0, 0, 10, 10, '#000000', 2, null, capJoin('round', 'round'));
+        assert.equal(sampleStyleFromShape(box).strokeCap, 'square');
+        assert.equal(sampleStyleFromShape(box).strokeJoin, 'bevel');
+        assert.equal(sampleStyleFromShape(open).strokeCap, 'round');
+        assert.equal(sampleStyleFromShape(open).strokeJoin, 'round');
     });
 });
