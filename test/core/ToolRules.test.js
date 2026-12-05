@@ -15,8 +15,12 @@ describe('TOOL_IDS', () => {
         assert.ok(Object.isFrozen(TOOL_IDS));
     });
 
-    test('並びが select, vertex, pan, eyedropper, ...SHAPE_TYPES である', () => {
-        assert.deepEqual([...TOOL_IDS], ['select', 'vertex', 'pan', 'eyedropper', ...SHAPE_TYPES]);
+    test('並びが select, vertex, pan, eyedropper, gradient, ...SHAPE_TYPES である', () => {
+        assert.deepEqual([...TOOL_IDS], ['select', 'vertex', 'pan', 'eyedropper', 'gradient', ...SHAPE_TYPES]);
+    });
+
+    test('OperationMode.GRADIENT が TOOL_IDS の5番目（スポイトの次）である', () => {
+        assert.equal(TOOL_IDS[4], OperationMode.GRADIENT);
     });
 
     test('EYEDROPPER_TOOL_ID が TOOL_IDS の4番目に含まれる', () => {
@@ -57,6 +61,13 @@ describe('resolveActiveTool', () => {
     test('キャンバス移動モードは図形種別によらず pan', () => {
         for (const type of SHAPE_TYPE_INPUTS) {
             assert.equal(resolveActiveTool(OperationMode.PAN, type), 'pan');
+        }
+    });
+
+    test('グラデーションのモードは図形種別によらず gradient（スポイトの待ち受けが優先）', () => {
+        for (const type of SHAPE_TYPE_INPUTS) {
+            assert.equal(resolveActiveTool(OperationMode.GRADIENT, type), 'gradient');
+            assert.equal(resolveActiveTool(OperationMode.GRADIENT, type, true), EYEDROPPER_TOOL_ID);
         }
     });
 

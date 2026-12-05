@@ -44,14 +44,15 @@ export const OPTION_BAR_GROUP_KEYS = Object.freeze(['style', 'position', 'size',
  * - ツールを足すとき: 図形のツールは`SHAPE_TYPES`から自動でスタイルだけを出す。図形以外のツールを`TOOL_IDS`へ足したら、
  *   `GROUPS_BY_TOOL`へ1エントリを足す（足さなければどのまとまりも出ない）。
  *
- * ツールの識別子（選択・頂点の選択・キャンバス移動・スポイト）→ 出すまとまりのキー（凍結）。
+ * ツールの識別子（選択・頂点の選択・キャンバス移動・スポイト・グラデーション）→ 出すまとまりのキー（凍結）。
  * @type {Readonly<Record<string, ReadonlyArray<string>>>}
  */
 const GROUPS_BY_TOOL = Object.freeze({
     [OperationMode.SELECT]: Object.freeze(['style', 'position', 'size', 'transform', 'align']),
     [OperationMode.VERTEX]: Object.freeze(['position', 'corner', 'split']),
     [OperationMode.PAN]: Object.freeze([]),
-    [EYEDROPPER_TOOL_ID]: Object.freeze(['style'])
+    [EYEDROPPER_TOOL_ID]: Object.freeze(['style']),
+    [OperationMode.GRADIENT]: Object.freeze(['style'])
 });
 
 /**

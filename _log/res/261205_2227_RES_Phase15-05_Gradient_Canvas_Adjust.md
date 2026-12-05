@@ -187,7 +187,7 @@
         *   テストを書く（4章）。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク3: グラデーションの操作モード・入力の状態・ツールの識別子・ボタン・オプションバーのまとまりを足す
+*   [x] タスク3: グラデーションの操作モード・入力の状態・ツールの識別子・ボタン・オプションバーのまとまりを足す
     *   **監査** : あり（ファイルをまたぐ変更・ツールの追加の手順）
     *   **対象ファイル** :
         *   `./js/core/InputModes.js` :（更新）
@@ -359,7 +359,12 @@
     *   `js/main.js`：`toolActions`に`[OperationMode.GRADIENT]: () => selectModeTool(OperationMode.GRADIENT)`を足す（スポイトの次の位置）。`toolActions`のJSDoc、`applyMode`・`selectModeTool`の`@param`の型（`'select'|'vertex'|'create'|'pan'|'gradient'`）、左のツールバーの配線のコメント（「選択・頂点の選択・キャンバス移動・スポイト・SHAPE_TYPES」）を直す。ほかは変えない。
     *   テスト：`test/core/InputModes.test.js`の`CANCELABLE_DRAG_STATES`の期待を4つにし、`OperationMode.GRADIENT`の値と2つの状態の値を確かめるケースを足す。`test/core/ToolRules.test.js`の`TOOL_IDS`の並び（`'gradient'`が5番目）・`TOOL_IDS[4] === OperationMode.GRADIENT`・`resolveActiveTool(OperationMode.GRADIENT, …)`が`'gradient'`のケースを足す（「全操作モード」のループは今のままで通ること）。`test/core/OptionBarGroupRules.test.js`の期待の表（ツールの識別子ごとと、全操作モードのループ）にグラデーション→`['style']`を足す。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/core/InputModes.js`：`OperationMode.GRADIENT`、`InputState.DRAGGING_GRADIENT_HANDLE`・`REDRAWING_GRADIENT`を足し、`CANCELABLE_DRAG_STATES`を4つにした。JSDoc（ツールパレットの対応・選択集合に働く操作・DRAGGING_HANDLEに載せない理由）を直した。
+    *   `js/core/ToolRules.js`：`TOOL_IDS`にスポイトの次で`OperationMode.GRADIENT`を足し、`resolveActiveTool`に`GRADIENT`→`'gradient'`を足した（スポイトの待ち受けが優先）。責務定義・JSDocを直した。
+    *   `js/core/OptionBarGroupRules.js`：`GROUPS_BY_TOOL`に`GRADIENT`→`['style']`を足した。
+    *   `index.html`：`#tool-gradient`（`◐`）をスポイトの次に足した。`js/main.js`：`toolActions`に1行と、関係するJSDoc・コメントの直し（コードはそれだけ）。
+    *   テスト：`InputModes.test.js`・`ToolRules.test.js`・`OptionBarGroupRules.test.js`を更新。
+    *   `node --test`全件合格（5136件）、`node tools/check-rules.js`合格。
 
 ### タスク4: グラデーションのツールのキー`G`を足す（`KeyboardShortcuts`）
 *   **指示** :

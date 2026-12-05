@@ -17,7 +17,10 @@
  * MARQUEE_SELECTING: 範囲選択を押下・ドラッグ中（閾値以前を含む）。
  * SCALING_SELECTION: 選択モードで外枠のハンドルを押下・ドラッグし、選んでいる図形をまとめて拡大縮小している状態（閾値以前を含む）。
  * ROTATING_SELECTION: 選択モードで外枠の角の外側の回転の範囲を押下・ドラッグし、選んでいる図形をまとめて回転している状態（閾値以前を含む）。
+ * DRAGGING_GRADIENT_HANDLE: グラデーションのモードでグラデーションのハンドルを押下・ドラッグ中（閾値以前を含む）。
+ * REDRAWING_GRADIENT: グラデーションのモードでハンドル以外を押下・ドラッグし、グラデーションを引き直している状態（閾値以前を含む）。
  * 拡大縮小・回転をDRAGGING_HANDLEに載せない理由：頂点のハンドルの扱い（端点への吸い付き・'move'のカーソル・頂点の押下時の位置の記憶）と混ざるため。
+ * グラデーションのハンドルをDRAGGING_HANDLEに載せない理由も同じ（端点への吸い付き・頂点の位置の控えと混ざるため）。
  * 回転をSCALING_SELECTIONの控えを広げずに別の状態にした理由：カーソルの判定（引いているハンドル名で向きの形を返す）・倍率の計算と混ざるため。
  * @readonly
  * @enum {string}
@@ -30,6 +33,8 @@ export const InputState = {
     MARQUEE_SELECTING: 'MARQUEE_SELECTING',
     SCALING_SELECTION: 'SCALING_SELECTION',
     ROTATING_SELECTION: 'ROTATING_SELECTION',
+    DRAGGING_GRADIENT_HANDLE: 'DRAGGING_GRADIENT_HANDLE',
+    REDRAWING_GRADIENT: 'REDRAWING_GRADIENT',
 };
 
 /**
@@ -38,15 +43,22 @@ export const InputState = {
  * 中断できるドラッグの状態を足すときは、ここへ1エントリを足す。
  * @type {ReadonlyArray<string>}
  */
-export const CANCELABLE_DRAG_STATES = Object.freeze([InputState.SCALING_SELECTION, InputState.ROTATING_SELECTION]);
+export const CANCELABLE_DRAG_STATES = Object.freeze([
+    InputState.SCALING_SELECTION,
+    InputState.ROTATING_SELECTION,
+    InputState.DRAGGING_GRADIENT_HANDLE,
+    InputState.REDRAWING_GRADIENT,
+]);
 
 /**
- * 操作モード。ツールパレットの「選択」「頂点の選択」「キャンバス移動」のボタンはSELECT・VERTEX・PANに、図形のボタンはCREATE（と図形種別）に対応する（対応の規則は`ToolRules.js`）。
+ * 操作モード。ツールパレットの「選択」「頂点の選択」「キャンバス移動」「グラデーション」のボタンはSELECT・VERTEX・PAN・GRADIENTに、図形のボタンはCREATE（と図形種別）に対応する（対応の規則は`ToolRules.js`）。
  * SELECT: 選択モード（ホバー判定・選択・範囲選択・本体ドラッグ・外枠のハンドルでの拡大縮小・外枠の角の外側での回転・一括削除）。
  * CREATE: 図形作成モード（currentShapeTypeの図形を新規作成）。
  * PAN: キャンバス移動モード（左ドラッグでパン）。
  * VERTEX: 頂点の選択モード（選択中の図形の頂点を選んで動かす）。
  * 頂点の選択モードでも、選択集合に対して働く操作（コピー・複製・結合・重なり順・スタイルの変更）は働く。
+ * GRADIENT: グラデーションのモード（反映先のグラデーションのハンドルを引く・ハンドル以外を引いて引き直す・クリックで選ぶ。外枠・回転の範囲・頂点のハンドルは出さない）。
+ * グラデーションのモードでも、選択集合に対して働く操作（コピー・複製・結合・重なり順・スタイルの変更・削除・矢印キーの微調整・フォルダにまとめる）は働く。
  * モードを追加する際は、ここへ1エントリを追加する（InputTracker.setMode()のバリデーションは本定義の値を正とする）。
  * @readonly
  * @enum {string}
@@ -56,4 +68,5 @@ export const OperationMode = Object.freeze({
     CREATE: 'create',
     PAN: 'pan',
     VERTEX: 'vertex',
+    GRADIENT: 'gradient',
 });

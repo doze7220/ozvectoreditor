@@ -19,6 +19,7 @@ function expectedVisibleKeys(toolId) {
     if (toolId === OperationMode.VERTEX) return ['position', 'corner', 'split'];
     if (toolId === OperationMode.PAN) return [];
     if (toolId === EYEDROPPER_TOOL_ID) return ['style'];
+    if (toolId === OperationMode.GRADIENT) return ['style'];
     if (SHAPE_TYPES.includes(toolId)) return ['style'];
     throw new Error(`期待の表に無いツール: ${toolId}`);
 }
@@ -76,6 +77,7 @@ test('全操作モード×図形種別×スポイトの待ち受けで、今の�
                 else if (mode === OperationMode.SELECT) expected = ['style', 'position', 'size', 'transform', 'align'];
                 else if (mode === OperationMode.VERTEX) expected = ['position', 'corner', 'split'];
                 else if (mode === OperationMode.PAN) expected = [];
+                else if (mode === OperationMode.GRADIENT) expected = ['style'];
                 else if (mode === OperationMode.CREATE) expected = ['style'];
                 else throw new Error(`未知の操作モード: ${mode}`);
                 assert.deepEqual(visibleKeysOf(visibility), expected, `${mode}/${shapeType}/${picking}`);

@@ -393,7 +393,7 @@ document.addEventListener('DOMContentLoaded', () => {
     displayState.onChange(resizeAndRenderViews);
 
     // 7. 左のツールバー（ツールのボタン）配線
-    // ツールの識別子一覧はToolRulesのTOOL_IDS（選択・頂点の選択・キャンバス移動・スポイト・SHAPE_TYPES）。ボタンはid`tool-${toolId}`で照合される
+    // ツールの識別子一覧はToolRulesのTOOL_IDS（選択・頂点の選択・キャンバス移動・スポイト・グラデーション・SHAPE_TYPES）。ボタンはid`tool-${toolId}`で照合される
     const toolPalette = new ToolPalette(document.getElementById('left-toolbar'), TOOL_IDS, (toolId) => selectTool(toolId));
     drawToolIcons();
 
@@ -414,9 +414,9 @@ document.addEventListener('DOMContentLoaded', () => {
     styleEyedropper.onChange(syncToolPalette);
 
     /**
-     * 操作モードの切り替えを一元的に行う共通関数。左のツールバーの選択・頂点の選択・キャンバス移動のボタン
+     * 操作モードの切り替えを一元的に行う共通関数。左のツールバーの選択・頂点の選択・キャンバス移動・グラデーションのボタン
      * （`selectTool`経由の`toolActions`から`selectModeTool`経由）、図形のツール・数字キー（`selectShapeTool`経由）、
-     * キー`V`・`A`・`P`・`H`（`KeyboardShortcuts`の`setMode`から`selectModeTool`経由）、貼り付け・同じ位置に貼り付け・全選択・選択の反転・スポイトの開始
+     * キー`V`・`A`・`P`・`H`・`G`（`KeyboardShortcuts`の`setMode`から`selectModeTool`経由）、貼り付け・同じ位置に貼り付け・全選択・選択の反転・スポイトの開始
      * （いずれも`ensureSelectMode`経由）、キャンバスの切り替え（`prepareSwitch`）・インポート（`prepareInsert`）、
      * 起動時の初期化から呼び出される。
      * InputTrackerへのモード切り替え要求の後、切替後に`inputTracker.getMode()`・`getShapeType()`で
@@ -424,7 +424,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * InputTracker側で無視された場合でも、UI表示と内部状態が乖離しないようにするため）。
      * applyModeを通ったらスポイトの待ち受けは必ずやめる（`styleEyedropper.stop()`）。待ち受け中だったときは
      * stopの通知によるsyncToolPaletteと末尾の呼び出しの2回呼ばれ得るが、同じ結果を設定するだけで害はない。
-     * @param {'select'|'vertex'|'create'|'pan'} mode - 切り替え先の操作モード（OperationModeの値）
+     * @param {'select'|'vertex'|'create'|'pan'|'gradient'} mode - 切り替え先の操作モード（OperationModeの値）
      */
     function applyMode(mode) {
         inputTracker.setMode(mode);
@@ -456,10 +456,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /**
-     * ツールの切り替えでモードを選ぶ（左のツールバーの選択・頂点の選択・キャンバス移動のボタンと、キー`V`・`A`・`P`・`H`の共通経路）。
+     * ツールの切り替えでモードを選ぶ（左のツールバーの選択・頂点の選択・キャンバス移動・グラデーションのボタンと、キー`V`・`A`・`P`・`H`・`G`の共通経路）。
      * 線を引いている途中なら描いた分を残して終えてから（`inputTracker.finishLineDrawing()`。判定は`InputTracker`が持つ）
      * `applyMode`で切り替える。貼り付け・全選択・キャンバスの切り替え等の`applyMode`の経路は通らない（作成途中の線は`applyMode`の切り替えで、`InputTracker.setMode`が進行中の操作を打ち切って捨てる）。
-     * @param {'select'|'vertex'|'create'|'pan'} mode - 切り替え先の操作モード（OperationModeの値）
+     * @param {'select'|'vertex'|'create'|'pan'|'gradient'} mode - 切り替え先の操作モード（OperationModeの値）
      */
     function selectModeTool(mode) {
         inputTracker.finishLineDrawing();
@@ -494,7 +494,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     /**
      * ツールの識別子から操作への対応表。識別子は`TOOL_IDS`と同じ（同じ並び）。
-     * 選択・頂点の選択・キャンバス移動は`selectModeTool`、スポイトは`startEyedropper`、図形は`selectShapeTool`の経路を通る。
+     * 選択・頂点の選択・キャンバス移動・グラデーションは`selectModeTool`、スポイトは`startEyedropper`、図形は`selectShapeTool`の経路を通る。
      * @type {Object<string, function(): void>}
      */
     const toolActions = {
@@ -502,6 +502,7 @@ document.addEventListener('DOMContentLoaded', () => {
         [OperationMode.VERTEX]: () => selectModeTool(OperationMode.VERTEX),
         [OperationMode.PAN]: () => selectModeTool(OperationMode.PAN),
         [EYEDROPPER_TOOL_ID]: () => startEyedropper(),
+        [OperationMode.GRADIENT]: () => selectModeTool(OperationMode.GRADIENT),
         ...Object.fromEntries(SHAPE_TYPES.map((type) => [type, () => selectShapeTool(type)])),
     };
 

@@ -3,17 +3,32 @@
  */
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { InputState, CANCELABLE_DRAG_STATES } from '../../js/core/InputModes.js';
+import { InputState, CANCELABLE_DRAG_STATES, OperationMode } from '../../js/core/InputModes.js';
+
+describe('OperationMode', () => {
+    test('GRADIENTの値は"gradient"', () => {
+        assert.equal(OperationMode.GRADIENT, 'gradient');
+    });
+});
 
 describe('InputState', () => {
+    test('グラデーションの2つの状態の値は同名の文字列', () => {
+        assert.equal(InputState.DRAGGING_GRADIENT_HANDLE, 'DRAGGING_GRADIENT_HANDLE');
+        assert.equal(InputState.REDRAWING_GRADIENT, 'REDRAWING_GRADIENT');
+    });
     test('ROTATING_SELECTIONの値は同名の文字列', () => {
         assert.equal(InputState.ROTATING_SELECTION, 'ROTATING_SELECTION');
     });
 });
 
 describe('CANCELABLE_DRAG_STATES', () => {
-    test('SCALING_SELECTIONとROTATING_SELECTIONの2つだけ', () => {
-        assert.deepEqual([...CANCELABLE_DRAG_STATES], [InputState.SCALING_SELECTION, InputState.ROTATING_SELECTION]);
+    test('SCALING_SELECTION・ROTATING_SELECTION・DRAGGING_GRADIENT_HANDLE・REDRAWING_GRADIENTの4つだけ', () => {
+        assert.deepEqual([...CANCELABLE_DRAG_STATES], [
+            InputState.SCALING_SELECTION,
+            InputState.ROTATING_SELECTION,
+            InputState.DRAGGING_GRADIENT_HANDLE,
+            InputState.REDRAWING_GRADIENT,
+        ]);
     });
     test('凍結されている', () => {
         assert.equal(Object.isFrozen(CANCELABLE_DRAG_STATES), true);
