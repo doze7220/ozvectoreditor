@@ -333,3 +333,20 @@ describe('planSegmentDeletion：線の位置', () => {
         }
     });
 });
+
+describe('planSegmentDeletion：線の端・角', () => {
+    const CJ = { strokeCap: 'round', strokeJoin: 'bevel' };
+    it('開いたパス・閉じたパス・矩形の区間の削除の結果は元の端・角を受け継ぐ', () => {
+        const open = withId(new Path(PTS, false, ...STYLE, SEGMENT_KIND_LINE, [], undefined, CJ), 'o');
+        const closed = withId(new Path(PTS, true, ...STYLE, SEGMENT_KIND_LINE, [], undefined, CJ), 'c');
+        const rect = withId(new Rect(0, 0, 40, 20, ...STYLE, undefined, CJ), 'r');
+        for (const shape of [open, closed, rect]) {
+            const plan = planSegmentDeletion([{ shape, vertexIndex: 1 }, { shape, vertexIndex: 2 }]);
+            assert.ok(plan[0].pieces.length > 0);
+            for (const piece of plan[0].pieces) {
+                assert.equal(piece.strokeCap, 'round');
+                assert.equal(piece.strokeJoin, 'bevel');
+            }
+        }
+    });
+});

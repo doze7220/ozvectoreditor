@@ -301,3 +301,28 @@ describe('planSplitAtVertices：線の位置', () => {
         }
     });
 });
+
+describe('planSplitAtVertices：線の端・角', () => {
+    const CJ = { strokeCap: 'square', strokeJoin: 'round' };
+    it('開いたパス・閉じたパス・矩形の分割の結果は元の端・角を受け継ぐ', () => {
+        const open = withId(new Path([P(0, 0), P(10, 0), P(20, 5), P(30, 0), P(40, 10)], false, ...STYLE, SEGMENT_KIND_LINE, [], undefined, CJ), 'o');
+        const closed = withId(new Path([P(0, 0), P(10, 0), P(20, 5), P(30, 0), P(40, 10)], true, ...STYLE, SEGMENT_KIND_LINE, [], undefined, CJ), 'c');
+        const rect = withId(new Rect(0, 0, 40, 20, ...STYLE, undefined, CJ), 'r');
+        for (const shape of [open, closed, rect]) {
+            const plan = planSplitAtVertices(targets(shape, 1, 2));
+            assert.ok(plan[0].pieces.length > 0);
+            for (const piece of plan[0].pieces) {
+                assert.equal(piece.strokeCap, 'square');
+                assert.equal(piece.strokeJoin, 'round');
+            }
+        }
+    });
+
+    it('初期値の元の結果は初期値のまま', () => {
+        const plan = planSplitAtVertices(targets(open5(), 1, 2));
+        for (const piece of plan[0].pieces) {
+            assert.equal(piece.strokeCap, 'butt');
+            assert.equal(piece.strokeJoin, 'miter');
+        }
+    });
+});

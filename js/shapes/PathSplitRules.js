@@ -5,6 +5,7 @@
 import { Path, readCornerFlags } from './Path.js';
 import { outlineSourceOf, outlineVertexIndexOf, selectedSegmentIndexesOf } from './PathVertexRules.js';
 import { endpointVertexIndexOf } from './PathJoinRules.js';
+import { strokeCapJoinEntry } from './StrokeCapJoin.js';
 
 /**
  * 切る点・消す区間の指定（選んだ点）。`PathVertexRules.VertexTarget`と同じ形。
@@ -205,6 +206,7 @@ function orderPieces(pieces) {
 /**
  * ピースから開いたパスを作る（非公開）。区間は元の区間の値をそのまま渡し、角は元の値を点と同じ並びで写す。点2つでも`path`のまま。`id`は`null`。
  * `fillColor`は開いたパスでも元の値を保つ（開いた線では塗りが描かれないが、結合で閉じ直すと塗りが戻る）。
+ * 線の端・角は元の図形の値を受け継ぐ（`strokeCapJoinEntry`）。
  * 線の位置は渡さない（開いた線は線の位置を選べず中央。閉じた図形を分割・区間の削除で開いた線にすると中央になる）。
  * 端の点では角の値は形に効かない。結合で閉じ直すときは`PathJoinRules`の`chainOf`が端の点の角を偽にするため、角だった切った点は閉じ直すとなめらかな点になる。
  * `smooth`の区間は端になった点の近くで曲がり方が少し変わる（点を通る曲線の式で、端になった点では折り返した仮の点を使うため。変わることは許す）。`line`・`bezier`は形が変わらない。
@@ -222,6 +224,8 @@ function pieceToPath(source, piece) {
         source.fillColor,
         piece.segmentIndices.map((i) => source.segments[i]),
         piece.indices.map((i) => flags[i]),
+        undefined,
+        strokeCapJoinEntry(source),
     );
 }
 

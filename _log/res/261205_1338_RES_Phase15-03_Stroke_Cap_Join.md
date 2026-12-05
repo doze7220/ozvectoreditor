@@ -300,7 +300,7 @@
         *   2章「コンストラクタの引数」の一覧のタスク7の行のとおり（4章）。各関数のJSDocに端・角の扱いを1行書く。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク8: 分割・区間の削除の規則（`PathSplitRules`）で端・角を受け継ぐ
+*   [x] タスク8: 分割・区間の削除の規則（`PathSplitRules`）で端・角を受け継ぐ
     *   **監査** : あり（作り直しの規則の変更・呼び出しの漏れが値を失う）
     *   **対象ファイル** :
         *   `./js/shapes/PathSplitRules.js` :（更新）
@@ -546,6 +546,8 @@
     *   ほかの規則のファイルはこのタスクでは変えない。
     *   テスト（`PathSplitRules.split.test.js`・`PathSplitRules.segments.test.js`の末尾に足す。端・角を初期値でない値にした元を使う）：分割・区間の削除で、パス・矩形・今の曲線の結果がすべて受け継ぐ。
 *   **作業内容** :
+    *   `js/shapes/PathSplitRules.js`：`strokeCapJoinEntry`をimportし、`pieceToPath`の`new Path`に第8引数`undefined`・第9引数`strokeCapJoinEntry(source)`を足し、JSDocに端・角の扱いを1行書いた。
+    *   `test/shapes/PathSplitRules.split.test.js`・`segments.test.js`の末尾に「線の端・角」のテストを足した（開いた/閉じたパス・矩形の結果が受け継ぐ、初期値は初期値のまま）。今の曲線は分割・区間の削除とも計画が空（図形ごと消える）で結果を作らないため、テスト対象外。`node --test`は4758件全合格、`node tools/check-rules.js`は違反0件。
 
 ### タスク9: 角と区間の種類の切り替えの規則（`PathCornerRules`・`PathSegmentKindRules`）で端・角を受け継ぐ
 *   **指示** :
