@@ -25,7 +25,7 @@
  * - 色相を保つ：四角・帯は割合からその軸だけを変える（RGBから求め直さない）ので、彩度・明度を0に
  *   しても色相は変わらない。16進の欄から入れたときだけRGBから求め直し、灰色（最大＝最小）では
  *   色相を、黒（最大＝0）では色相と彩度を今の状態のまま保つ。
- * - 公開する口は export の10個だけ（テストのためだけの export はしない。テストは公開する口を通す）。
+ * - 公開する口は export の11個だけ（テストのためだけの export はしない。テストは公開する口を通す）。
  */
 
 /**
@@ -122,6 +122,16 @@ function formatHexColor(rgba) {
 export function normalizeHexColor(color) {
     const rgba = parseHexColor(color);
     return rgba ? formatHexColor(rgba) : null;
+}
+
+/**
+ * 図形の色の文字列（読む形）を読み、同じRGBでアルファ0の `#rrggbb00`（小文字）にする。
+ * @param {*} color 色の文字列
+ * @returns {string|null} 読めなければ null
+ */
+export function toTransparentHexColor(color) {
+    const rgba = parseHexColor(color);
+    return rgba ? formatHexColor({ r: rgba.r, g: rgba.g, b: rgba.b, a: 0 }) : null;
 }
 
 /**

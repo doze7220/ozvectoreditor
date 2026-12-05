@@ -418,7 +418,7 @@
         *   4章のとおり。`drawCompoundPath`・`DRAW_SOURCE`のJSDocには「`fillCurrentPath`とそろえる」と並びを書く。潰れたときの単色の分岐と読めない色を飛ばす分岐も、図形1つと複合パスのそれぞれで一致テストに含める。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク16: 同じ色のアルファ0の色を作る関数を色の規則に足す（`ColorRules`）
+*   [x] タスク16: 同じ色のアルファ0の色を作る関数を色の規則に足す（`ColorRules`）
     *   **監査** : あり（色の文字列の規則の持ち主への追加）
     *   **対象ファイル** :
         *   `./js/edit/ColorRules.js` :（更新）
@@ -722,6 +722,10 @@
 *   **指示** :
     *   `export function toTransparentHexColor(color)`：図形の色の文字列（読む形）を読み、同じRGBでアルファ0の`#rrggbb00`（小文字）を返す。読めなければ`null`。例：`#ff0000`→`#ff000000`、`#FF000080`→`#ff000000`、`#f00`→`#ff000000`、`'red'`→`null`。先頭のJSDocの「公開する口は export の10個だけ」を11個に直す。
     *   テスト`test/edit/ColorRules.test.js`に上の例と、`normalizeHexColor`で読み直すと同じ値になることを足す。
+
+*   **実施結果** :
+    *   `js/edit/ColorRules.js`に`toTransparentHexColor(color)`を追加（`parseHexColor`で読み、`formatHexColor`でa=0にして書く。読めなければ`null`）。先頭JSDocの公開の口を11個に直した。
+    *   `test/edit/ColorRules.test.js`に3件（例の4通り、`normalizeHexColor`での読み直し、読めない値は`null`）。当該ファイル26件合格、`node tools/check-rules.js`合格（全件の`node --test`は未実行）。
 
 ### タスク17: グラデーションの規則`edit/FillGradientRules.js`（初めの向き・範囲・切り替え・色の差し替え・スポイトの置き直し）とそのテストを作る
 *   **指示** :

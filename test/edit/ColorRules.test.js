@@ -5,6 +5,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     normalizeHexColor,
+    toTransparentHexColor,
     pickerStateFromColor,
     colorFromPickerState,
     updateStateFromSquare,
@@ -38,6 +39,26 @@ describe('ColorRules 色の文字列の読みと書き', () => {
         for (const bad of ['ff00aa', ' #ff00aa', '#ff00aa ', '#12345', '#1234567', '#gggggg', 'red', 'rgb(1,2,3)', '', null, undefined, 123]) {
             assert.equal(normalizeHexColor(bad), null, String(bad));
             assert.equal(pickerStateFromColor(bad), null, String(bad));
+        }
+    });
+});
+
+describe('ColorRules toTransparentHexColor', () => {
+    it('同じRGBでアルファ0の小文字8桁にする', () => {
+        assert.equal(toTransparentHexColor('#ff0000'), '#ff000000');
+        assert.equal(toTransparentHexColor('#FF000080'), '#ff000000');
+        assert.equal(toTransparentHexColor('#f00'), '#ff000000');
+        assert.equal(toTransparentHexColor('#f008'), '#ff000000');
+    });
+    it('normalizeHexColorで読み直すと同じ値になる', () => {
+        for (const c of ['#ff0000', '#FF000080', '#f00', '#01020304']) {
+            const t = toTransparentHexColor(c);
+            assert.equal(normalizeHexColor(t), t);
+        }
+    });
+    it('読めなければ null', () => {
+        for (const bad of ['red', 'ff0000', ' #ff0000', '#12345', '', null, undefined, 123]) {
+            assert.equal(toTransparentHexColor(bad), null, String(bad));
         }
     });
 });
