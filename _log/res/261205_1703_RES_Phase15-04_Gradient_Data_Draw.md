@@ -454,7 +454,7 @@
         *   4章のとおり。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク20: オプションバーの表示内容・スポイトの取り込み・`D`の値にグラデーションを足す（`StylePanelRules`）
+*   [x] タスク20: オプションバーの表示内容・スポイトの取り込み・`D`の値にグラデーションを足す（`StylePanelRules`）
     *   **監査** : あり（表示の判定の規則の追加）
     *   **対象ファイル** :
         *   `./js/edit/StylePanelRules.js` :（更新）
@@ -771,6 +771,10 @@
     *   `sampleStyleFromShape`：塗れる形のとき`fillColor`の後に`fillGradient: shape.fillGradient ?? null`を入れる。typedef`StyleApplication`に`fillGradient`（`null`＝単色にする、オブジェクト＝種類と2色を当てる図形ごとの初めの向き・範囲で置く。当てる処理は`ShapeStyleEditor.applyStyle`）を足す。
     *   `RESET_COLORS_STYLE`を`Object.freeze({ strokeColor: '#000000', fillColor: '#ffffff', fillGradient: null })`にする（JSDocに「塗りを単色の白にする（グラデーションをやめる）」）。
     *   テスト`test/edit/StylePanelRules.test.js`：今の期待値（`view`全体・`sampleStyleFromShape`）に新しいキーを足す。足すケース：選んでいない（単色が押し込み・線形と円形と色の欄が押せない）、開いた線だけ（全部押せない）、単色だけ（`'solid'`・色の欄は押せない・`swatchGradient: null`・`opensPanel: false`）、線形だけ（`'linear'`・色・`opensPanel: true`）、線形と円形（`value: null`）、色がそろわない（`'mixed'`）、読めない色（`'unsupported'`）、単色とグラデーションが混ざる（`fill.colorNote: 'mixed'`・見本は一番手前のグラデーション）、複合パスの一番下の図形（`fillableShapes`を渡す）。`selectFillGradientShapes`。`sampleStyleFromShape`がグラデーションの手本で`fillGradient`を入れ、塗れない形では入れない。`RESET_COLORS_STYLE`の値。
+
+*   **実施結果（タスク20）** :
+    *   `js/edit/StylePanelRules.js`：`FillGradientRules`の`readFillType`・`readGradientStartColor`・`readGradientEndColor`をimport（責務定義更新）。`selectFillGradientShapes`（公開）、typedef`FillTypeOptionView`・`GradientColorView`・`FillSettingsView`と`StylePanelView.fillSettings`、非公開の`buildGradientColorView`・`buildFillSettingsView`・`resolveGradientFillNote`を追加し、`buildStylePanelView`が`fillSettings`を返し、グラデーションの図形があるときだけ`fill.colorNote`を混ざったときの規則で上書き。`sampleStyleFromShape`は塗れる形で`fillGradient`（`?? null`）を入れ、`StyleApplication`に`fillGradient`を追加。`RESET_COLORS_STYLE`に`fillGradient: null`。`test/edit/StylePanelRules.test.js`を更新（既存期待値にキー追加・新ケース追加）。`node --test`全件合格（5062件）、`node tools/check-rules.js`合格。
+    *   補足：選んでいないときの`fillSettings`の色の欄の控えの色は`fill.color`（直前に使った値の塗りの色の変換結果）。
 
 ### タスク21: 塗りの種類の切り替え（`ShapeStyleEditor.setFillType`）と外枠の依存の注入
 *   **指示** :

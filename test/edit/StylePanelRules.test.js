@@ -1,5 +1,5 @@
 /**
- * 責務: StylePanelRulesの公開API（buildStylePanelView・toColorInputValue・parseStrokeWidthInput・RESET_COLORS_STYLE・sampleStyleFromShape）と、線の位置・線の端・線の角（isStrokePosition・isStrokeCap・isStrokeJoin・selectStrokePositionShapes・selectStrokeCapShapes・selectStrokeJoinShapes・表示内容のstrokeOptions・スポイトの取り込み）を、実物の図形クラスを使って検証する。
+ * 責務: StylePanelRulesの公開API（buildStylePanelView・toColorInputValue・parseStrokeWidthInput・RESET_COLORS_STYLE・sampleStyleFromShape）と、塗りのグラデーション（selectFillGradientShapes・表示内容のfillSettings・スポイトの取り込み・Dの値）と、線の位置・線の端・線の角（isStrokePosition・isStrokeCap・isStrokeJoin・selectStrokePositionShapes・selectStrokeCapShapes・selectStrokeJoinShapes・表示内容のstrokeOptions・スポイトの取り込み）を、実物の図形クラスを使って検証する。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,6 +16,7 @@ import {
     isStrokeJoin,
     selectStrokeCapShapes,
     selectStrokeJoinShapes,
+    selectFillGradientShapes,
 } from '../../js/edit/StylePanelRules.js';
 import { Line } from '../../js/shapes/Line.js';
 import { Curve } from '../../js/shapes/Curve.js';
@@ -125,6 +126,13 @@ describe('buildStylePanelView: 選択なし', () => {
                 cap: { value: 'round', disabled: false },
                 join: { value: 'bevel', disabled: false },
             },
+            fillSettings: {
+                type: { value: 'solid', disabled: { solid: false, linear: true, radial: true } },
+                startColor: { color: '#abcdef', colorNote: '', disabled: true },
+                endColor: { color: '#abcdef', colorNote: '', disabled: true },
+                swatchGradient: null,
+                opensPanel: false,
+            },
         });
     });
 });
@@ -140,6 +148,13 @@ describe('buildStylePanelView: 選択あり', () => {
                 position: { value: 'center', disabled: false },
                 cap: { value: null, disabled: true },
                 join: { value: 'miter', disabled: false },
+            },
+            fillSettings: {
+                type: { value: 'solid', disabled: { solid: false, linear: false, radial: false } },
+                startColor: { color: '#00ff00', colorNote: '', disabled: true },
+                endColor: { color: '#00ff00', colorNote: '', disabled: true },
+                swatchGradient: null,
+                opensPanel: false,
             },
         });
     });
@@ -230,6 +245,8 @@ describe('RESET_COLORS_STYLE', () => {
     it('線は黒・塗りは白で、太さを持たず、凍結されている', () => {
         assert.equal(RESET_COLORS_STYLE.strokeColor, '#000000');
         assert.equal(RESET_COLORS_STYLE.fillColor, '#ffffff');
+        assert.equal(RESET_COLORS_STYLE.fillGradient, null);
+        assert.equal(Object.hasOwn(RESET_COLORS_STYLE, 'fillGradient'), true);
         assert.equal(Object.hasOwn(RESET_COLORS_STYLE, 'strokeWidth'), false);
         assert.equal(Object.isFrozen(RESET_COLORS_STYLE), true);
     });
@@ -238,11 +255,12 @@ describe('RESET_COLORS_STYLE', () => {
 describe('sampleStyleFromShape', () => {
     it('塗れる形は線の色・太さ・塗りの色を取り込む', () => {
         assert.deepEqual(sampleStyleFromShape(rect('#ff0000', 3, '#00ff00')), {
-            strokeColor: '#ff0000', strokeWidth: 3, fillColor: '#00ff00', strokePosition: 'center', strokeCap: 'butt', strokeJoin: 'miter',
+            strokeColor: '#ff0000', strokeWidth: 3, fillColor: '#00ff00', fillGradient: null, strokePosition: 'center', strokeCap: 'butt', strokeJoin: 'miter',
         });
         const pts = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }];
         assert.equal(Object.hasOwn(sampleStyleFromShape(new Ellipse(0, 0, 9, 9, 'circle', '#000000', 2, '#010101')), 'fillColor'), true);
         assert.equal(Object.hasOwn(sampleStyleFromShape(new Path(pts, true, '#000000', 2, '#010101')), 'fillColor'), true);
+        assert.equal(sampleStyleFromShape(rect('#ff0000', 3, '#00ff00')).fillGradient, null);
     });
     it('塗れない形（直線・開いたパス）はfillColorのキーを持たない', () => {
         const pts = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }];
@@ -252,7 +270,7 @@ describe('sampleStyleFromShape', () => {
         assert.equal(Object.hasOwn(sampleStyleFromShape(new Path(pts, false, '#000000', 2, '#010101')), 'fillColor'), false);
     });
     it('線なし・塗りなしはnullのまま取り込む', () => {
-        assert.deepEqual(sampleStyleFromShape(rect(null, 2, null)), { strokeColor: null, strokeWidth: 2, fillColor: null, strokePosition: 'center', strokeCap: 'butt', strokeJoin: 'miter' });
+        assert.deepEqual(sampleStyleFromShape(rect(null, 2, null)), { strokeColor: null, strokeWidth: 2, fillColor: null, fillGradient: null, strokePosition: 'center', strokeCap: 'butt', strokeJoin: 'miter' });
     });
     it('小数の太さ・色の文字列をそのまま取り込む', () => {
         assert.equal(sampleStyleFromShape(rect('#000000', 2.5)).strokeWidth, 2.5);
@@ -469,5 +487,116 @@ describe('sampleStyleFromShape: strokeCap・strokeJoin', () => {
         assert.equal(sampleStyleFromShape(box).strokeJoin, 'bevel');
         assert.equal(sampleStyleFromShape(open).strokeCap, 'round');
         assert.equal(sampleStyleFromShape(open).strokeJoin, 'round');
+    });
+});
+
+/**
+ * グラデーションの値を作る（受理される形）。
+ * @param {string} type - 'linear'または'radial'
+ * @param {string} start - 始まりの色
+ * @param {string} end - 終わりの色
+ * @returns {object} グラデーション
+ */
+function gradient(type, start, end) {
+    return {
+        type,
+        stops: [{ offset: 0, color: start }, { offset: 1, color: end }],
+        origin: { x: 0, y: 0 }, unitX: { x: 10, y: 0 }, unitY: { x: 0, y: 10 },
+    };
+}
+
+/**
+ * グラデーションで塗る矩形を作る。
+ * @param {object|null} fillGradient - グラデーション
+ * @returns {Rect} 矩形
+ */
+function gradientRect(fillGradient) {
+    return new Rect(0, 0, 10, 10, '#000000', 2, '#ffffff', undefined, undefined, fillGradient);
+}
+
+describe('selectFillGradientShapes', () => {
+    it('グラデーションの図形だけを新しい配列で返す', () => {
+        const a = gradientRect(gradient('linear', '#ff0000', '#0000ff'));
+        const b = rect('#000000', 2, '#ffffff');
+        const shapes = [b, a, { fillGradient: undefined }];
+        const selected = selectFillGradientShapes(shapes);
+        assert.deepEqual(selected, [a]);
+        assert.notEqual(selected, shapes);
+        assert.equal(shapes.length, 3);
+    });
+});
+
+describe('buildStylePanelView: fillSettings', () => {
+    const linear = gradient('linear', '#ff0000', '#0000ff');
+    it('選んでいない: 単色が押し込み・線形と円形と色の欄は押せない', () => {
+        const { fillSettings } = build([]);
+        assert.deepEqual(fillSettings.type, { value: 'solid', disabled: { solid: false, linear: true, radial: true } });
+        assert.equal(fillSettings.startColor.disabled, true);
+        assert.equal(fillSettings.endColor.disabled, true);
+        assert.equal(fillSettings.swatchGradient, null);
+        assert.equal(fillSettings.opensPanel, false);
+    });
+    it('開いた線だけ: 種類はどれも押せない', () => {
+        const { fillSettings } = build([line('#000000')]);
+        assert.deepEqual(fillSettings.type, { value: null, disabled: { solid: true, linear: true, radial: true } });
+        assert.equal(fillSettings.opensPanel, false);
+    });
+    it('単色だけ: solid・色の欄は押せない・見本なし', () => {
+        const { fillSettings } = build([rect('#000000', 2, '#ff0000')]);
+        assert.deepEqual(fillSettings.type, { value: 'solid', disabled: { solid: false, linear: false, radial: false } });
+        assert.equal(fillSettings.startColor.disabled, true);
+        assert.equal(fillSettings.swatchGradient, null);
+        assert.equal(fillSettings.opensPanel, false);
+    });
+    it('線形だけ: linear・2色・見本・小パネルを開く', () => {
+        const view = build([gradientRect(linear)]);
+        assert.equal(view.fillSettings.type.value, 'linear');
+        assert.deepEqual(view.fillSettings.startColor, { color: '#ff0000', colorNote: '', disabled: false });
+        assert.deepEqual(view.fillSettings.endColor, { color: '#0000ff', colorNote: '', disabled: false });
+        assert.deepEqual(view.fillSettings.swatchGradient, { type: 'linear', startColor: '#ff0000', endColor: '#0000ff' });
+        assert.equal(view.fillSettings.opensPanel, true);
+        assert.equal(view.fill.colorNote, '');
+    });
+    it('線形と円形: 種類はnull・見本は一番手前・塗りは混在', () => {
+        const view = build([gradientRect(linear), gradientRect(gradient('radial', '#ff0000', '#0000ff'))]);
+        assert.equal(view.fillSettings.type.value, null);
+        assert.equal(view.fillSettings.swatchGradient.type, 'radial');
+        assert.equal(view.fill.colorNote, 'mixed');
+    });
+    it('色がそろわない: 欄はmixed', () => {
+        const view = build([gradientRect(linear), gradientRect(gradient('linear', '#00ff00', '#0000ff'))]);
+        assert.equal(view.fillSettings.startColor.colorNote, 'mixed');
+        assert.equal(view.fillSettings.startColor.color, '#00ff00');
+        assert.equal(view.fillSettings.endColor.colorNote, '');
+        assert.equal(view.fill.colorNote, 'mixed');
+    });
+    it('読めない色: unsupported', () => {
+        const view = build([gradientRect(gradient('linear', 'red', '#0000ff'))]);
+        assert.equal(view.fillSettings.startColor.colorNote, 'unsupported');
+        assert.equal(view.fillSettings.startColor.color, view.fill.color);
+    });
+    it('単色とグラデーションが混ざる: fill.colorNoteはmixed・見本はグラデーションの図形', () => {
+        const view = build([gradientRect(linear), rect('#000000', 2, '#ffffff')]);
+        assert.equal(view.fill.colorNote, 'mixed');
+        assert.equal(view.fillSettings.type.value, null);
+        assert.equal(view.fillSettings.opensPanel, true);
+        assert.deepEqual(view.fillSettings.swatchGradient, { type: 'linear', startColor: '#ff0000', endColor: '#0000ff' });
+    });
+    it('fillableShapesを渡すと複合パスの一番下の図形で決める', () => {
+        const bottom = gradientRect(linear);
+        const upper = rect('#000000', 2, '#ffffff');
+        const view = buildStylePanelView({ selectedShapes: [bottom, upper], fillableShapes: [bottom], newShapeStyle: NEW_STYLE, rememberedColors: REMEMBERED });
+        assert.equal(view.fillSettings.type.value, 'linear');
+        assert.equal(view.fill.colorNote, '');
+    });
+});
+
+describe('sampleStyleFromShape: fillGradient', () => {
+    it('グラデーションの手本はfillGradientを入れる', () => {
+        const g = gradient('radial', '#ff0000', '#0000ff');
+        assert.equal(sampleStyleFromShape(gradientRect(g)).fillGradient.type, 'radial');
+    });
+    it('塗れない形はfillGradientのキーを持たない', () => {
+        assert.equal(Object.hasOwn(sampleStyleFromShape(line('#000000')), 'fillGradient'), false);
     });
 });
