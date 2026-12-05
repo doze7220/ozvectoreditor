@@ -365,6 +365,7 @@
     *   `index.html`：`#tool-gradient`（`◐`）をスポイトの次に足した。`js/main.js`：`toolActions`に1行と、関係するJSDoc・コメントの直し（コードはそれだけ）。
     *   テスト：`InputModes.test.js`・`ToolRules.test.js`・`OptionBarGroupRules.test.js`を更新。
     *   `node --test`全件合格（5136件）、`node tools/check-rules.js`合格。
+    *   通しの監査の指摘で`index.html`の上の2つのコメント（左のツールバーのまとまりの一覧、2行目の幅の見積もりのスタイルだけのツールの一覧）にグラデーションを足して直した（コードは変えていない）。
 
 ### タスク4: グラデーションのツールのキー`G`を足す（`KeyboardShortcuts`）
 *   **指示** :
