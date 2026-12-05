@@ -502,7 +502,7 @@
         *   4章のとおり。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク25: 塗りの設定の小パネルの部品`palette/FillSettingsPanel.js`を作る
+*   [x] タスク25: 塗りの設定の小パネルの部品`palette/FillSettingsPanel.js`を作る
     *   **監査** : あり（新しいUI部品・`Esc`の扱い）
     *   **対象ファイル** :
         *   `./js/palette/FillSettingsPanel.js` :（新規）
@@ -841,6 +841,11 @@
         *   `render(view)`（`FillSettingsView`。`palette/`の同名typedefを`edit/StylePanelRules.js`の二重定義として書く）：種類のボタンの`aria-pressed`（`view.type.value`と`data-fill-type`が同じなら`"true"`）と`disabled`（`view.type.disabled[種類] === true`）、色の欄は見本の`style.backgroundColor`・ボタンの`disabled`・包む要素の`data-color-note`・ボタンの`title`（「始まりの色」「終わりの色」に、混在は「（混在）」、表示できない色は「（表示できない色）」。文言の表はこのファイルの1か所）。配線されていなければ何もしない。
         *   コールバック`actions`：`onTypeSelect(type)`（種類のボタンの`click`で`data-fill-type`）・`onColorOpen(target, anchorElement)`（`target`は`'gradientStart'`・`'gradientEnd'`）。どちらかが関数でなければ`Error`。
     *   importを持たない。まだどこからも使わない（テストは置かない。開発資料の「自動テスト」の項）。
+
+*   **実施結果（タスク25）** :
+    *   `js/palette/FillSettingsPanel.js`（新規）：責務定義・typedef（`FillTypeOptionView`・`GradientColorView`・`FillSettingsView`・`FillSettingsPanelActions`）・クラスのJSDoc（構成・開閉・押下と覆い・`Esc`・キー・色の欄の表示）。`open()`・`close()`・`setVisible()`・`render(view)`。`Esc`は開いていない・`defaultPrevented`・`<dialog>`内・`isComposing`・`Escape`以外は何もしない。`title`の文言表は`COLOR_TITLE_TEXT`の1か所。importなし。
+    *   `node --test`全件合格、`node tools/check-rules.js`合格（下記の実行結果を参照）。
+    *   補足：`render`は`view.startColor`／`endColor`の`color`が文字列のときだけ見本の色を当てる。色の欄の`view`が無ければボタンは`disabled`。`FillSettingsColorNote`の型名は本ファイル内の補助（`OptionBarStyleGroup`の`OptionBarColorNote`と同じ内容）。
 
 ### タスク26: 画面に塗りの設定の小パネルを出し、塗りの色の欄の見本と押下をグラデーションに合わせる（`index.html`・`OptionBarStyleGroup`・`main.js`）
 *   **指示** :
