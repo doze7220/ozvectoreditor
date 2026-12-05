@@ -1,0 +1,142 @@
+/**
+ * 責務: 図形クラスが塗りのグラデーション（fillGradient）を持ち、データへ出し入れし、変形・平行移動で動かすことを検証する。
+ */
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { Rect } from '../../js/shapes/Rect.js';
+import { applyAffineTransformToPoint } from '../../js/shapes/ShapeGeometry.js';
+
+/**
+ * 正しいグラデーションの値を作る。
+ * @param {Object} [override] - 上書きするキー
+ * @returns {Object} 値
+ */
+function makeGradient(override = {}) {
+    return {
+        type: 'linear',
+        stops: [{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#0000ff' }],
+        origin: { x: 10, y: 20 },
+        unitX: { x: 110, y: 20 },
+        unitY: { x: 10, y: 120 },
+        ...override,
+    };
+}
+
+/**
+ * 絵の上の点を、グラデーションの空間の座標(u, v)へ直す（2×2の逆行列）。
+ * @param {Object} gradient - グラデーションの値
+ * @param {{x: number, y: number}} p - 絵の上の点
+ * @returns {{u: number, v: number}} グラデーションの空間の座標
+ */
+function toGradientSpace(gradient, p) {
+    const a = gradient.unitX.x - gradient.origin.x;
+    const b = gradient.unitX.y - gradient.origin.y;
+    const c = gradient.unitY.x - gradient.origin.x;
+    const d = gradient.unitY.y - gradient.origin.y;
+    const det = a * d - b * c;
+    const dx = p.x - gradient.origin.x;
+    const dy = p.y - gradient.origin.y;
+    return { u: (d * dx - c * dy) / det, v: (-b * dx + a * dy) / det };
+}
+
+/**
+ * 3つの点が期待の値とほぼ等しいことを確かめる。
+ * @param {Object} actual - 実際のグラデーション
+ * @param {Object} expected - 期待のグラデーション
+ */
+function assertPointsClose(actual, expected) {
+    for (const key of ['origin', 'unitX', 'unitY']) {
+        assert.ok(Math.abs(actual[key].x - expected[key].x) < 1e-9, key);
+        assert.ok(Math.abs(actual[key].y - expected[key].y) < 1e-9, key);
+    }
+}
+
+describe('Rect のグラデーション', () => {
+    const baseArgs = [0, 0, 100, 50, '#000000', 2, '#ffffff', 'center', {}];
+
+    it('既定は null で、toJSON・toDrawElement にキーが無い', () => {
+        const rect = new Rect(0, 0, 100, 50);
+        assert.equal(rect.fillGradient, null);
+        assert.equal('fillGradient' in rect.toJSON(), false);
+        assert.equal('fillGradient' in rect.toDrawElement(), false);
+    });
+
+    it('値を渡すと写しを持ち、受理しない値は null', () => {
+        const source = makeGradient();
+        const rect = new Rect(...baseArgs, source);
+        source.origin.x = 999;
+        source.stops[0].color = '#123456';
+        assert.deepEqual(rect.fillGradient, makeGradient());
+        assert.equal(new Rect(...baseArgs, { type: 'conic' }).fillGradient, null);
+    });
+
+    it('toJSON→fromJSON の往復で同じ値・キー順・塗りなしでも書く', () => {
+        const rect = new Rect(...baseArgs, makeGradient());
+        const json = rect.toJSON();
+        const keys = Object.keys(json);
+        assert.deepEqual(keys.slice(-2), ['fillColor', 'fillGradient']);
+        assert.deepEqual(Rect.fromJSON(json).fillGradient, makeGradient());
+
+        const noFill = new Rect(0, 0, 100, 50, '#000000', 2, null, 'center', {}, makeGradient());
+        const noFillJson = noFill.toJSON();
+        assert.deepEqual(noFillJson.fillGradient, makeGradient());
+        assert.deepEqual(Rect.fromJSON(noFillJson).fillGradient, makeGradient());
+    });
+
+    it('toDrawElement は塗りありで fillColor の直後に書き、塗りなしでは書かない', () => {
+        const filled = new Rect(...baseArgs, makeGradient()).toDrawElement();
+        const keys = Object.keys(filled);
+        assert.equal(keys[keys.indexOf('fillColor') + 1], 'fillGradient');
+        assert.deepEqual(filled.fillGradient, makeGradient());
+        const noFill = new Rect(0, 0, 100, 50, '#000000', 2, null, 'center', {}, makeGradient()).toDrawElement();
+        assert.equal('fillGradient' in noFill, false);
+    });
+
+    it('fromJSON は受理しない値をエラーにし、null は単色として読む', () => {
+        const json = new Rect(...baseArgs).toJSON();
+        assert.throws(() => Rect.fromJSON({ ...json, fillGradient: makeGradient({ type: 'conic' }) }), /^Error: Rect\.fromJSON: fillGradientが/);
+        const three = makeGradient();
+        three.stops.push({ offset: 1, color: '#00ff00' });
+        assert.throws(() => Rect.fromJSON({ ...json, fillGradient: three }), /^Error: Rect\.fromJSON: fillGradientが/);
+        assert.equal(Rect.fromJSON({ ...json, fillGradient: null }).fillGradient, null);
+    });
+
+    it('createTransformed は形と同じ変換を当て、元は変わらない', () => {
+        const transforms = {
+            移動: { a: 1, b: 0, c: 0, d: 1, e: 30, f: -10 },
+            拡大縮小: { a: 2, b: 0, c: 0, d: 0.5, e: 5, f: 7 },
+            回転: { a: Math.cos(0.7), b: Math.sin(0.7), c: -Math.sin(0.7), d: Math.cos(0.7), e: 3, f: 4 },
+            反転: { a: -1, b: 0, c: 0, d: 1, e: 100, f: 0 },
+        };
+        for (const [name, transform] of Object.entries(transforms)) {
+            const rect = new Rect(...baseArgs, makeGradient());
+            const before = JSON.stringify(rect.toJSON());
+            const moved = rect.createTransformed(transform);
+            const original = makeGradient();
+            assertPointsClose(moved.fillGradient, {
+                origin: applyAffineTransformToPoint(transform, original.origin),
+                unitX: applyAffineTransformToPoint(transform, original.unitX),
+                unitY: applyAffineTransformToPoint(transform, original.unitY),
+            });
+            assert.equal(JSON.stringify(rect.toJSON()), before, name);
+            for (let i = 0; i < 4; i++) {
+                const a = toGradientSpace(rect.fillGradient, rect.points[i]);
+                const b = toGradientSpace(moved.fillGradient, moved.points[i]);
+                assert.ok(Math.abs(a.u - b.u) < 1e-9 && Math.abs(a.v - b.v) < 1e-9, `${name} 頂点${i}`);
+            }
+        }
+    });
+
+    it('translate で3つの点が同じだけ動き、setVertex では変わらない', () => {
+        const rect = new Rect(...baseArgs, makeGradient());
+        rect.translate(5, -3);
+        const g = makeGradient();
+        assert.deepEqual(rect.fillGradient.origin, { x: g.origin.x + 5, y: g.origin.y - 3 });
+        assert.deepEqual(rect.fillGradient.unitX, { x: g.unitX.x + 5, y: g.unitX.y - 3 });
+        assert.deepEqual(rect.fillGradient.unitY, { x: g.unitY.x + 5, y: g.unitY.y - 3 });
+
+        const other = new Rect(...baseArgs, makeGradient());
+        other.setVertex(2, 300, 400);
+        assert.deepEqual(other.fillGradient, makeGradient());
+    });
+});

@@ -284,7 +284,7 @@
         *   テストを書く（4章）。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク2: 検証と四角（`Rect`）にグラデーションを持たせる（値・図形データ・描画要素・変形・平行移動）と、図形種別の追加手順のコメント
+*   [x] タスク2: 検証と四角（`Rect`）にグラデーションを持たせる（値・図形データ・描画要素・変形・平行移動）と、図形種別の追加手順のコメント
     *   **監査** : あり（図形データの形の変更・ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/shapes/ShapeDataValidation.js` :（更新）
@@ -582,6 +582,12 @@
         *   `fromJSON`：受理しない`fillGradient`（`type: 'conic'`・`stops`の長さ3など）はエラー文`Rect.fromJSON: fillGradientが…`。`null`は単色として読む。
         *   `createTransformed`：移動・縦横の比を変えた拡大縮小・回転・反転の各変換で、3つの点が`applyAffineTransformToPoint`の結果になり、元の図形の値は変わらない。形と同じ変換を受けたこと：図形の頂点`p`のグラデーションの空間の座標`(u, v)`（テストの補助関数で2×2の逆行列から求める）が、変換後の図形の対応する頂点でも同じになる。
         *   `translate`：3つの点が同じだけ動く。`setVertex`：グラデーションは変わらない。
+
+*   **作業内容（実行時記入）** :
+    *   `ShapeDataValidation.validateShapeData`に`fillGradient`の検査（`strokeJoin`の後）と戻り値・typedef・JSDocを追加（`isFillGradient`をimport）。
+    *   `Rect`：第10引数`fillGradient`・プロパティ・`translate`・`toJSON`・`toDrawElement`（`fillColor`を変数化）・`fromJSON`・`createTransformed`・JSDocを更新。`draw`・`setVertex`の処理は変更なし（`setVertex`のJSDocに1行）。
+    *   `ShapeFactory.js`の先頭の追加手順に「塗りのグラデーション」の項目を追加（`draw`の項目はタスク15）。
+    *   `test/shapes/FillGradient.shapes.test.js`を新規作成（`Rect`の`describe`、7件）。`node --test`全件合格（4902件）・`node tools/check-rules.js`合格。
 
 ### タスク3: 円・弧（`Ellipse`）にグラデーションを持たせる
 *   **指示** :
