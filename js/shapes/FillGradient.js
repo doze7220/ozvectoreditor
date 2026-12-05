@@ -31,6 +31,7 @@
  * ■ 写しの一覧（どれも本ファイルに合わせる側）
  *   io/SpriteSerializer.js の readElementFillGradient、io/CodeExporter.js の DRAW_SOURCE の isFillGradient・fillOutline、
  *   core/CompoundPathRenderer.js の塗りの命令、edit/FillGradientRules.js の種類の一覧と値の組み立て。
+ *   一致は test/shapes/FillGradient.agreement.test.js で確かめる。
  */
 import { applyAffineTransformToPoint } from './ShapeGeometry.js';
 

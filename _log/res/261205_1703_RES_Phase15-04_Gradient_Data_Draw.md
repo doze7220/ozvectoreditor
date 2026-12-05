@@ -493,7 +493,7 @@
         *   4章のとおり。線・塗りの開いた記録の振る舞いは変えない。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク24: グラデーションの決まりの一致テストを置く（`FillGradient.agreement.test.js`）
+*   [x] タスク24: グラデーションの決まりの一致テストを置く（`FillGradient.agreement.test.js`）
     *   **監査** : あり（写しの一致の確かめ方）
     *   **対象ファイル** :
         *   `./test/shapes/FillGradient.agreement.test.js` :（新規）
@@ -828,6 +828,9 @@
         *   ②種類の候補の表（`'solid'`・`'linear'`・`'radial'`・`'conic'`・`'Linear'`・`''`・`null`・`undefined`・`1`）を1か所に置き、`'solid'`以外の各候補`v`について、`isFillType(v)`と`isFillGradient(正しい線形の値の type を v に替えた値)`が同じであること、`isFillType('solid')`が真であること（`edit/FillGradientRules.js`の種類の一覧が`shapes/FillGradient.js`の種類の一覧に`'solid'`を加えたものであることを、公開の口で確かめる）。
         *   ③`edit/FillGradientRules.js`が作る値をすべて`isFillGradient`が受理すること：`planFillTypeChange`で単色→線形・単色→円形・線形→円形・円形→線形（幅・高さ0の外枠を含む）とした結果の`gradient`、`replaceGradientStopColor`（`'start'`・`'end'`）、`placeSampledFillGradient`（線形・円形の手本）の結果。
     *   `FillGradient.js`の先頭のJSDocの写しの一覧に一致テストの名前を書き足す（`StrokeCapJoin.js`と同じ形）。
+
+    *   実施内容（完了）：`test/shapes/FillGradient.agreement.test.js`（新規）に①受理表（`isFillGradient`・`readElementFillGradient`・書き出したJSの`draw`が`createLinearGradient`／`createRadialGradient`を呼ぶか）、②種類の候補表（`isFillType`と`isFillGradient`の種類の一致、`'solid'`）、③`planFillTypeChange`・`replaceGradientStopColor`・`placeSampledFillGradient`の結果を`isFillGradient`が受理することを置いた。`js/shapes/FillGradient.js`の先頭JSDocの写しの一覧に一致テストの名前を1行足した。`node --test`全件合格（5095件）、`node tools/check-rules.js`合格。
+    *   注意：「平行な軸」は`isFillGradient`・`readElementFillGradient`は受理するが、書き出したJSの`draw`は行列式0で始まりの色の単色に落とす（設計どおり）ので、描きの確認ではグラデーションを作らないことを期待値にしている。
 
 ### タスク25: 塗りの設定の小パネルの部品`palette/FillSettingsPanel.js`を作る
 *   **指示** :
