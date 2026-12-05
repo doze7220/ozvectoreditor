@@ -282,7 +282,7 @@
         *   4章のとおり。JSDocはタスク2の`Rect`と同じ箇所を直す。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク6: 結合・閉じる・描き足し・作成途中の線の規則（`PathJoinRules`）で端・角を受け継ぐ
+*   [x] タスク6: 結合・閉じる・描き足し・作成途中の線の規則（`PathJoinRules`）で端・角を受け継ぐ
     *   **監査** : あり（作り直しの規則の変更・呼び出しの漏れが値を失う・`chainSourceOf`はほかの規則が使う）
     *   **対象ファイル** :
         *   `./js/shapes/PathJoinRules.js` :（更新）
@@ -524,6 +524,8 @@
         *   作成途中の線の点を打つ・消す・終える（`addDrawnPoint`・`removeLastDrawnPoint`・`buildFinishedDrawnLine`）の結果が作成途中の線の値。
         *   `chainSourceOf`：今の曲線・弧の結果に端・角のキーが写る（初期値ならキーなし）。
 *   **作業内容** :
+    *   `js/shapes/PathJoinRules.js`：`strokeCapJoinEntry`をimportし、`chainSourceOf`（`'curve'`）・`arcChainSourceOf`の戻り値に`...strokeCapJoinEntry(data)`、`buildClosedPath`・`assembleOpenPath`・`buildLineOrPath`（`Line`は第8引数、`Path`は第7・8引数`undefined`・第9引数）・`buildDrawnDraft`の`new Path`／`new Line`の最後の引数に`strokeCapJoinEntry(…)`を渡した。関連関数のJSDocに端・角の扱いを1行ずつ書き、`chainSourceOf`・`arcChainSourceOf`の「スタイル3つ」を「スタイル3つと線の端・角」に直した。
+    *   `test/shapes/PathJoinRules.test.js`（結合・描き足し・作成途中の線・`chainSourceOf`）・`PathJoinRules.close.test.js`（開いたパス・弧を閉じる）に「線の端・角」のテストを足した。`node --test`は4744件全合格、`node tools/check-rules.js`は違反0件。
 
 ### タスク7: 頂点の追加と削除の規則（`PathVertexRules`）で端・角を受け継ぐ
 *   **指示** :

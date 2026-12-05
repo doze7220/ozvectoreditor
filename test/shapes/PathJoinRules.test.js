@@ -27,6 +27,7 @@ import {
     segmentSpecsOf,
     lineEndpointOf,
     endpointVertexIndexOf,
+    chainSourceOf,
 } from '../../js/shapes/PathJoinRules.js';
 import { Line } from '../../js/shapes/Line.js';
 import { Curve } from '../../js/shapes/Curve.js';
@@ -2775,5 +2776,82 @@ describe('PathJoinRules 弧の結合（Phase 09-03b）', () => {
             assert.equal(endpointVertexIndexOf(arc, 'start'), null);
             assert.equal(endpointVertexIndexOf(arc, 'end'), null);
         });
+    });
+});
+
+describe('PathJoinRules 線の端・角の受け継ぎ（Phase 15-03）', () => {
+    const CJ = { strokeCap: 'round', strokeJoin: 'bevel' };
+    const CJ_B = { strokeCap: 'square', strokeJoin: 'round' };
+
+    /**
+     * 端・角を持つ開いたパスを作る。
+     * @param {number[][]} coords [x, y] の並び
+     * @param {{strokeCap?: string, strokeJoin?: string}} cj 端・角
+     * @returns {Path} パス
+     */
+    function openPath(coords, cj) {
+        return new Path(coords.map(([x, y]) => ({ x, y })), false, '#112233', 3, null, 'line', [], undefined, cj);
+    }
+
+    /**
+     * 端・角が期待どおりか確かめる。
+     * @param {Object} shape - 図形（または図形データ）
+     * @param {{strokeCap?: string, strokeJoin?: string}} cj - 期待する端・角
+     */
+    function assertCj(shape, cj) {
+        const d = typeof shape.toJSON === 'function' ? shape.toJSON() : shape;
+        assert.equal(d.strokeCap, cj.strokeCap);
+        assert.equal(d.strokeJoin, cj.strokeJoin);
+    }
+
+    it('結合は基準の線A（奥）の値になり、Bの値にならない', () => {
+        const a = openPath([[0, 0], [10, 0]], CJ);
+        const b = openPath([[10, 0], [20, 0]], CJ_B);
+        assertCj(buildJoinedPath(a, b, 1), CJ);
+        assertCj(buildJoinedPath(b, a, 1), CJ_B);
+        assertCj(buildJoinedPathAt(a, 'end', b, 'start', 1), CJ);
+        assertCj(planJoin([a, b], 1).path, CJ);
+    });
+
+    it('描き足しは元の線の値を受け継ぐ', () => {
+        const a = openPath([[0, 0], [10, 0]], CJ);
+        assertCj(buildExtendedPath(a, 'end', { x: 30, y: 0 }, 1), CJ);
+        const drawn = new Line(50, 0, 60, 0, '#000000', 2, null, CJ_B);
+        a.id = 'a';
+        const plan = planDrawnLineJoin([a], drawn, { shapeId: 'a', end: 'end' }, null, 1);
+        assertCj(plan.path, CJ);
+    });
+
+    it('初期値の線ではキーが付かない', () => {
+        const a = openPath([[0, 0], [10, 0]], {});
+        const d = buildExtendedPath(a, 'end', { x: 30, y: 0 }, 1).toJSON();
+        assert.equal('strokeCap' in d, false);
+        assert.equal('strokeJoin' in d, false);
+    });
+
+    it('作成途中の線の点を打つ・消す・終えるは作成途中の線の値になる', () => {
+        const drawn = new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 20, y: 5 }, { x: 20, y: 5 }], false, '#000000', 2, null, 'line', [], undefined, CJ_B);
+        assertCj(addDrawnPoint(drawn), CJ_B);
+        assertCj(removeLastDrawnPoint(drawn), CJ_B);
+        assertCj(buildFinishedDrawnLine(drawn), CJ_B);
+        assertCj(buildFinishedDrawnLine(drawn, true), CJ_B);
+        const line = new Line(0, 0, 10, 0, '#000000', 2, null, CJ);
+        assertCj(addDrawnPoint(line), CJ);
+        assertCj(buildFinishedDrawnLine(addDrawnPoint(line)), CJ);
+        const curvePath = new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }], false, '#000000', 2, null, 'smooth', [], undefined, CJ);
+        assertCj(addDrawnPoint(curvePath), CJ);
+        assertCj(removeLastDrawnPoint(addDrawnPoint(curvePath)), CJ);
+    });
+
+    it('chainSourceOfは今の曲線・弧の端・角を写す（初期値ならキーなし）', () => {
+        const curve = new Curve(0, 0, 100, 0, '#112233', 3, null, CJ);
+        assertCj(chainSourceOf(curve.toJSON()), CJ);
+        const arc = new Ellipse(100, 200, 160, 230, 'arc', '#112233', 3, null, undefined, CJ_B);
+        assertCj(chainSourceOf(arc.toJSON()), CJ_B);
+        const plain = chainSourceOf(new Curve(0, 0, 100, 0).toJSON());
+        assert.equal('strokeCap' in plain, false);
+        assert.equal('strokeJoin' in plain, false);
+        const plainArc = chainSourceOf(new Ellipse(100, 200, 160, 230, 'arc').toJSON());
+        assert.equal('strokeJoin' in plainArc, false);
     });
 });

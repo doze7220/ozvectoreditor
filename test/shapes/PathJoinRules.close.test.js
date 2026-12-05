@@ -221,3 +221,26 @@ describe('線の位置：閉じる・結合', () => {
         assert.equal(joined.strokePosition, null);
     });
 });
+
+describe('閉じるで線の端・角を受け継ぐ（Phase 15-03）', () => {
+    it('開いたパス1本の端・角を閉じたパスが受け継ぐ', () => {
+        const open = new Path(pts([[0, 0], [100, 0], [100, 100]]), false, '#112233', 3, null, 'line', [], undefined, { strokeCap: 'round', strokeJoin: 'bevel' });
+        const d = buildClosedPath(open, 1).toJSON();
+        assert.equal(d.closed, true);
+        assert.equal(d.strokeCap, 'round');
+        assert.equal(d.strokeJoin, 'bevel');
+    });
+
+    it('弧1本の端・角を閉じたパスが受け継ぐ', () => {
+        const arc = new Ellipse(100, 200, 160, 230, 'arc', '#112233', 3, null, undefined, { strokeCap: 'square', strokeJoin: 'round' });
+        const d = buildClosedPath(arc, 1).toJSON();
+        assert.equal(d.strokeCap, 'square');
+        assert.equal(d.strokeJoin, 'round');
+    });
+
+    it('初期値の線を閉じてもキーが付かない', () => {
+        const d = buildClosedPath(makePath([[0, 0], [100, 0], [100, 100]]), 1).toJSON();
+        assert.equal('strokeCap' in d, false);
+        assert.equal('strokeJoin' in d, false);
+    });
+});
