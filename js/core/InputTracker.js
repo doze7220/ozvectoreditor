@@ -1,7 +1,7 @@
 /**
  * 責務：ユーザー入力（図形作成（直線・曲線のツールでは点を打って続けて引く）・選択・範囲選択・本体ドラッグ・ハンドルドラッグ・頂点の複数選択とまとめ移動・外枠のハンドルでの拡大縮小・外枠の角の外側での回転・パン・ズーム。キーはスペースパンのみ）の解釈と
  * Model・ビュー変換への反映（修飾キーの読み取りは、規則の関数へ渡すこと、Altで注入された複製を呼ぶかを決めること、Ctrlの間に吸い付き（結合する吸い付き・吸い付くだけ）の照会を省くこと、Shiftで線を引いている途中の向きを限定するかを決めること、拡大縮小のドラッグでShift・Alt・Ctrlを規則の関数へ渡すこと、回転のドラッグでShiftを規則の関数へ渡すことにだけ使う。待ち受け中のクリックは図形のidを外へ渡すだけ）、状態依存の操作（一括削除・取消・全選択・進行中操作の中断・線を引いている途中の最後の点の削除と終える）の公開、編集操作の開始・確定の通知（注入された記録先へ）、
- * および入力状態に応じたカーソル形状のキャンバスへの適用（形の判定は規則の関数へ渡すだけで本クラスは持たない）を担う。
+ * および入力状態に応じたカーソル形状のキャンバスへの適用（形の判定は規則の関数へ渡すだけで本クラスは持たない）を担う。グラデーションのモードのホバー・クリックの選択・ハンドルの当たりは注入された位置を規則へ渡すだけ。
  */
 
 import { DragTracker } from './DragTracker.js';
@@ -12,6 +12,7 @@ import { classifyPointHit } from './PointHitRules.js';
 import { collectVertexHandlesInRect } from './VertexHandleRules.js';
 import { resolvePressAction, resolveVertexPressAction } from './PressActionRules.js';
 import { resolveCursorShape } from './CursorShapeRules.js';
+import { hitTestGradientHandle } from './GradientToolRules.js';
 import { resolveUserClickSelection, resolveMarqueeSelection, resolveVertexMarqueeSelection, resolveVertexClickSelection } from './SelectionRules.js';
 import { DELETE_ROUTE, resolveDeleteRoute, resolveDoubleClickInsertTarget } from './VertexEditRules.js';
 import { constrainMoveDirection } from './MoveDirectionRules.js';
@@ -169,10 +170,13 @@ const NO_SNAP_ASSIST = Object.freeze({
  * @property {() => boolean} hasRemovableVertices 選んでいる頂点のうち消せるものがあるかの照会（頂点の選択のときのメニューの「削除」の押せる・押せないと、削除の受理に使う）。既定は常に偽
  * @property {() => boolean} removeSelectedVertices 選んでいる頂点を消す実体（deleteSelectionOrVerticesが受理した後に1回だけ呼ぶ）。
  *     履歴の記録は実体の側が挟み、本クラスは挟まない。消したらtrue。既定は常にfalse（消さない）
+ * @property {() => (import('./GradientToolRules.js').GradientHandles|null)} getGradientHandles グラデーションのハンドルの位置の照会。グラデーションのモードの
+ *     当たり・押下・カーソル・クリックのたびに呼ぶ（コンストラクタからは呼ばない）。反映先のハンドルを出すときだけ値、出さないときは`null`。
+ *     戻り値は検証せずGradientToolRulesの関数へ渡す。既定は常に`null`（ハンドルなし）
  */
 
 /**
- * 第7引数の補助が注入されなかった場合の既定値（複製しない・待ち受けなし・図形を渡さない・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除しない・点を足さない・点を消さない）。
+ * 第7引数の補助が注入されなかった場合の既定値（複製しない・待ち受けなし・図形を渡さない・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除しない・点を足さない・点を消さない・グラデーションのハンドルなし）。
  * @type {InputAssist}
  */
 const NO_INPUT_ASSIST = Object.freeze({
@@ -199,6 +203,9 @@ const NO_INPUT_ASSIST = Object.freeze({
     },
     removeSelectedVertices() {
         return false;
+    },
+    getGradientHandles() {
+        return null;
     },
 });
 
@@ -273,7 +280,9 @@ export function hasCtrlModifier(event) {
  * 頂点の選択のモード（OperationMode.VERTEX）では、頂点のハンドルのクリックでCtrlの有無により頂点の選択へ足す・外す・その頂点だけに選び直し、
  * 範囲選択（MARQUEE_SELECTING）で範囲に入る頂点をまとめて選び、選んだ頂点のハンドルのドラッグで選んだ頂点をまとめて動かす
  * （選択の次の状態の決定はSelectionRules、押下時の分岐はPressActionRulesへ渡す）。
- * 入力の解釈の外へ委ねる補助（InputAssist。コンストラクタ第7引数。項目はduplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・hasRemovableVertices・removeSelectedVertices）も注入される。
+ * 入力の解釈の外へ委ねる補助（InputAssist。コンストラクタ第7引数。項目はduplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・hasRemovableVertices・removeSelectedVertices・getGradientHandles）も注入される。
+ * グラデーションのモード（OperationMode.GRADIENT）のホバー・クリックの選択は選択モードと同じ（resolveUserClickSelection）で、グラデーションのハンドルの上のクリックは選択を変えない。
+ * ハンドルの当たりは、注入されたgetGradientHandles()の位置をGradientToolRulesのhitTestGradientHandleへ渡すだけ（グラデーションの値は知らない）。外枠・回転の範囲・頂点のハンドルは出さない。
  * 頂点の選択のモードのダブルクリック（handleDoubleClick）は、当たり分類の結果をVertexEditRulesのresolveDoubleClickInsertTargetへ渡し、図形のidが返ったときだけ補助のinsertVertexAtを呼ぶ。
  * 削除の入口（deleteSelectionOrVertices・canDeleteSelectionOrVertices）の振り分けはVertexEditRulesのresolveDeleteRouteへ渡し、頂点の選択のモードでは補助のremoveSelectedVertices・hasRemovableVerticesを呼ぶだけ（点の削除の計算・記録は持たない）。
  * 選択モードで選んだ変えられる図形の外枠のハンドル（外枠の出し方・位置・当たり・倍率と動かない点の計算・スナップの当て方・変換の組み立てはScaleHandleRulesの関数。
@@ -476,8 +485,8 @@ export class InputTracker {
      *     当たり分類のたびに呼ぶ）。省略時は常に含める。関数でなければ`console.warn`して既定（常に含める）を使う。
      *     切り替えた直後のホバーの強調・カーソルの形は、次にマウスを動かすまで前のまま
      * @param {InputAssist} [inputAssist=NO_INPUT_ASSIST] - 入力の解釈の外へ委ねる補助（実体はmain.jsが注入する）。
-     *     項目（duplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・hasRemovableVertices・removeSelectedVertices）ごとに、関数でなければ既定へ置き換える（`console.warn`は出さない）。
-     *     省略時は次のとおり動作する（複製しない・図形を渡す待ち受けなし・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除の実体は何もしない・点を足さない・点を消さない）
+     *     項目（duplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・hasRemovableVertices・removeSelectedVertices・getGradientHandles）ごとに、関数でなければ既定へ置き換える（`console.warn`は出さない）。
+     *     省略時は次のとおり動作する（複製しない・図形を渡す待ち受けなし・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除の実体は何もしない・点を足さない・点を消さない・グラデーションのハンドルなし）
      */
     constructor(canvas, model, viewTransform, editRecorder = NO_EDIT_RECORDER, snapAssist = NO_SNAP_ASSIST, isFillHitExcluded = () => false, inputAssist = NO_INPUT_ASSIST) {
         this.canvas = canvas;
@@ -521,6 +530,9 @@ export class InputTracker {
             removeSelectedVertices: typeof inputAssist?.removeSelectedVertices === 'function'
                 ? () => inputAssist.removeSelectedVertices()
                 : NO_INPUT_ASSIST.removeSelectedVertices,
+            getGradientHandles: typeof inputAssist?.getGradientHandles === 'function'
+                ? () => inputAssist.getGradientHandles()
+                : NO_INPUT_ASSIST.getGradientHandles,
         };
 
         /**
@@ -540,7 +552,7 @@ export class InputTracker {
          * 現在の操作モード（OperationModeの値）。モードに応じてhandleMouseMove/handleMouseDown/
          * handleClickの入力解釈、および状態依存の公開操作（deleteSelection/cancelDraftOrClearSelection/selectAll）の
          * 受理可否を切り替える。setMode()経由でのみ更新する。
-         * @type {'select'|'create'|'pan'}
+         * @type {'select'|'create'|'pan'|'vertex'|'gradient'}
          */
         this.currentMode = OperationMode.SELECT;
 
@@ -615,7 +627,7 @@ export class InputTracker {
      * (2)currentModeの更新、(3)選択集合・ホバー状態の無条件クリア、(4)カーソル形状の再評価。
      * 作成途中の図形の破棄（cancelDraftの変更通知）は選択集合・ホバーのクリアより前に行われる。
      * 図形種別（currentShapeType）は変更しない。
-     * @param {'select'|'create'|'pan'|'vertex'} mode 切り替え先の操作モード（OperationModeの値）
+     * @param {'select'|'create'|'pan'|'vertex'|'gradient'} mode 切り替え先の操作モード（OperationModeの値）
      */
     setMode(mode) {
         if (!Object.values(OperationMode).includes(mode)) {
@@ -661,7 +673,7 @@ export class InputTracker {
 
     /**
      * 現在の操作モードを返す。UI側がバリデーション後の実際の内部状態を読み返して表示を同期するために用いる。
-     * @returns {'select'|'create'|'pan'|'vertex'} 現在の操作モード（OperationModeの値）
+     * @returns {'select'|'create'|'pan'|'vertex'|'gradient'} 現在の操作モード（OperationModeの値）
      */
     getMode() {
         return this.currentMode;
@@ -715,12 +727,16 @@ export class InputTracker {
 
     /**
      * 図形・フォルダの削除（deleteSelection()）を今受理するかの照会。状態・選択・記録先を変えない。
-     * 受理条件「選択モード かつ IDLE状態 かつ ドラッグ中でない かつ 消えるものが1つ以上（model.hasRemovableSelection()。隠れた・ロックされたものだけの選択は受理しない）」はこのメソッドでのみ判定する。
+     * 受理条件「選択モードまたはグラデーションのモード かつ IDLE状態 かつ ドラッグ中でない かつ 消えるものが1つ以上（model.hasRemovableSelection()。隠れた・ロックされたものだけの選択は受理しない）」はこのメソッドでのみ判定する。
      * deleteSelection()は本メソッドの結果で受理を決める（キーの経路と同じ判定）。切り取りの押せる/押せない（ClipboardController.canCut()の依存canDeleteSelection）にも使う。
      * @returns {boolean} 今deleteSelection()が受理されるならtrue
      */
     canDeleteSelection() {
-        if (this.currentMode !== OperationMode.SELECT || this.state !== InputState.IDLE || this.#drag.isActive()) {
+        if (
+            (this.currentMode !== OperationMode.SELECT && this.currentMode !== OperationMode.GRADIENT) ||
+            this.state !== InputState.IDLE ||
+            this.#drag.isActive()
+        ) {
             return false;
         }
         return this.model.hasRemovableSelection();
@@ -728,7 +744,7 @@ export class InputTracker {
 
     /**
      * 選択集合のうち消えるもの（変えられる図形・フォルダ。変えられないものは残る）を一括削除する。
-     * 受理条件は`canDeleteSelection()`でのみ判定する（選択モード かつ IDLE状態 かつ ドラッグ中でない かつ 消えるものが1つ以上）。
+     * 受理条件は`canDeleteSelection()`でのみ判定する（選択モードまたはグラデーションのモード かつ IDLE状態 かつ ドラッグ中でない かつ 消えるものが1つ以上）。
      * 受理時は補助のdeleteSelectedItems()を呼ぶだけ（実体はmain.jsが注入するGroupEditor.removeSelection()）。非受理時は何もしない。
      * 履歴の記録（beginEdit／commitEdit）・削除の実行は補助の実体が行い、本メソッドは記録先を呼ばない・deleteShapesも呼ばない。
      * メニューの「削除」（main.js）・Delete/Backspaceショートカット（KeyboardShortcuts→main.jsの注入コールバック）・
@@ -755,7 +771,7 @@ export class InputTracker {
      * （打った点が始点だけなら何も残さない）、それ以外はcancelDraft()で作成途中の図形を破棄する。どちらもIDLE状態へ戻し、
      * #resetSnapState()で吸い付きの状態と表示を消す（変更通知は補助・cancelDraftに従う）。
      * (3)頂点の選択が1つ以上あれば、clearSelectedVertices()で頂点の選択だけを空にする（図形の選択・頂点の表示はそのまま）。
-     * (4)選択モードまたは頂点の選択のモード かつ IDLE状態 なら、setSelectionByUser([])で全解除する（描き込む先も無しになる。
+     * (4)選択モード・頂点の選択のモード・グラデーションのモード かつ IDLE状態 なら、setSelectionByUser([])で全解除する（描き込む先も無しになる。
      * 選択も描き込む先も無ければ何もせず偽が返る。変更通知1回）。
      * (5)それ以外は何もしない。
      * @returns {boolean} (1)の拡大縮小・回転の中断・(2)(3)(4)を実行（(4)は選択か描き込む先が変わった）したらtrue。falseの場合、呼び出し側はpreventDefault()しない
@@ -786,7 +802,7 @@ export class InputTracker {
         }
 
         if (
-            (this.currentMode === OperationMode.SELECT || this.currentMode === OperationMode.VERTEX) &&
+            (this.currentMode === OperationMode.SELECT || this.currentMode === OperationMode.VERTEX || this.currentMode === OperationMode.GRADIENT) &&
             this.state === InputState.IDLE
         ) {
             return this.model.setSelectionByUser([]);
@@ -885,7 +901,7 @@ export class InputTracker {
     /**
      * 削除の入口（メニューの「削除」・Delete/Backspace）の振り分け。操作モードがVertexEditRules.resolveDeleteRouteでDELETE_ROUTE.VERTICES（頂点の選択）なら、
      * IDLE状態かつドラッグ中でなく、補助のhasRemovableVertices()が真のときだけ補助のremoveSelectedVertices()を呼んでtrue（ほかはfalse）。
-     * DELETE_ROUTE.ITEMS（それ以外のモード）ならdeleteSelection()の結果をそのまま返す。履歴の記録・点の削除の計算は補助の実体が行い、本メソッドは持たない。
+     * DELETE_ROUTE.ITEMS（それ以外のモード）ならdeleteSelection()の結果をそのまま返す（受理するのは選択モードまたはグラデーションのモード）。履歴の記録・点の削除の計算は補助の実体が行い、本メソッドは持たない。
      * @returns {boolean} 受理したらtrue（呼び出し側はtrueのときのみpreventDefault()する）
      */
     deleteSelectionOrVertices() {
@@ -1021,9 +1037,10 @@ export class InputTracker {
 
     /**
      * mousemoveイベントのハンドラ。
-     * IDLE状態かつ選択モードまたは頂点の選択のモード中のみ、カーソル位置を#classifyPointで1回だけ当たり分類し、その結果を
+     * IDLE状態かつ選択モード・頂点の選択のモード・グラデーションのモード中のみ、カーソル位置を#classifyPointで1回だけ当たり分類し、その結果を
      * ホバー更新（bodyIdがあればModelへホバー登録、なければホバー解除）とカーソル形状の更新で共用する
-     * （カーソル形状へは外枠のハンドル（#findScaleHandle。頂点の選択のモードでは規則がnullを返す）の名前も渡す。ホバーは外枠のハンドルの下でも、
+     * （グラデーションのモードでは、外枠・回転の範囲は調べず、グラデーションのハンドル（#findGradientHandle）の名前だけをカーソル形状へ渡す。
+     * 選択モード・頂点の選択のモードでは、カーソル形状へは外枠のハンドル（#findScaleHandle。頂点の選択のモードでは規則がnullを返す）の名前も渡す。ホバーは外枠のハンドルの下でも、
      * 回転の範囲（外枠の角の外側）の上でも解除せず、図形の本体のホバーの強調を出す。クリックした図形を外へ渡す待ち受け中（isPickingShapeが真）も同じ。
      * このホバー・カーソルの形はCtrlで変えない）
      * （それ以外のモードのIDLE状態では何もしない）。
@@ -1074,7 +1091,10 @@ export class InputTracker {
             return;
         }
 
-        if (this.state !== InputState.IDLE || (this.currentMode !== OperationMode.SELECT && this.currentMode !== OperationMode.VERTEX)) {
+        if (
+            this.state !== InputState.IDLE ||
+            (this.currentMode !== OperationMode.SELECT && this.currentMode !== OperationMode.VERTEX && this.currentMode !== OperationMode.GRADIENT)
+        ) {
             return;
         }
 
@@ -1085,6 +1105,11 @@ export class InputTracker {
             this.model.setHovered(hit.bodyId);
         } else {
             this.model.clearHovered();
+        }
+
+        if (this.currentMode === OperationMode.GRADIENT) {
+            this.#updateCursor(hit, null, null, this.#findGradientHandle(point));
+            return;
         }
 
         const scaleHandle = this.#findScaleHandle(point)?.handle ?? null;
@@ -1245,7 +1270,10 @@ export class InputTracker {
      * （Ctrlの間は照会しない）、Modelへ新規図形作成の開始を指示してDRAWING状態へ遷移する（吸い付けばその座標、吸い付かなければスナップで丸めた位置から始める）。
      * 作成する図形のtypeには、現在記憶している図形種別（currentShapeType）をそのまま使用し、
      * 作成開始位置はクリック位置のワールド座標とする。
-     * 選択モード・頂点の選択のモード・図形作成モード以外のモード（キャンバス移動モード等）では、IDLE状態のクリックを無視する。
+     * IDLE状態かつグラデーションのモード中では、クリック位置を#classifyPointで当たり分類し、グラデーションのハンドル（#findGradientHandle）の上なら何もしない
+     * （押して閾値以内で離しただけ・Ctrl+クリックで選択を変えない）。それ以外は選択モードと同じく、選択集合・当たった本体のid・Ctrlの有無を
+     * resolveUserClickSelectionへ渡して#applySelectionChangeで反映する（スポイトの待ち受け中かは見ない。待ち受けは選択モードへ切り替えてから始まる）。
+     * 選択モード・頂点の選択のモード・グラデーションのモード・図形作成モード以外のモード（キャンバス移動モード等）では、IDLE状態のクリックを無視する。
      * 左ボタンのパン（スペース＋左ドラッグ・キャンバス移動モード）終了直後、閾値を超えて動かした左ドラッグの
      * 終了直後、およびEscで中断した拡大縮小・回転のドラッグの後（閾値以内でも。cancelDraftOrClearSelectionの(1)）のclickは、
      * DragTrackerのclick抑止フラグをconsumeSuppressedClick()で消費したうえで1回だけ無視する
@@ -1298,6 +1326,18 @@ export class InputTracker {
                 return;
             }
             if (this.#findScaleHandle({ x, y }) !== null) {
+                return;
+            }
+            this.#applySelectionChange(
+                resolveUserClickSelection(this.model.getSelectedIds(), hit.bodyId, hasCtrlModifier(event)),
+                hasCtrlModifier(event),
+            );
+            return;
+        }
+
+        if (this.currentMode === OperationMode.GRADIENT) {
+            const hit = this.#classifyPoint({ x, y });
+            if (this.#findGradientHandle({ x, y }) !== null) {
                 return;
             }
             this.#applySelectionChange(
@@ -1497,6 +1537,17 @@ export class InputTracker {
         const frame = this.#collectCurrentScaleFrame();
         const corner = hitTestRotationZone(frame, point, this.viewTransform.getScale());
         return corner === null ? null : { corner, frame };
+    }
+
+    /**
+     * 点の上にあるグラデーションのハンドル（始点・終点）を探す（受け渡しのみ。当たりはGradientToolRulesのhitTestGradientHandle）。
+     * 注入された補助のgetGradientHandles()（ハンドルの位置。出さないときはnull）と、画面上の許容幅のワールド換算（#getWorldHitTolerance）を規則の関数へ渡すだけ。
+     * グラデーションの値は知らない（位置は注入で受け取る）。
+     * @param {{x: number, y: number}} point 判定位置（ワールド座標）
+     * @returns {'start'|'end'|null} 当たったハンドル名（当たらなければnull）
+     */
+    #findGradientHandle(point) {
+        return hitTestGradientHandle(this.#inputAssist.getGradientHandles(), point, this.#getWorldHitTolerance());
     }
 
     /**
@@ -2172,11 +2223,14 @@ export class InputTracker {
      * （nullのままだとSCALING_SELECTIONで当たり分類の枝へ落ちるため）。それ以外は引数のscaleHandleを渡す。
      * 回転の範囲の角の名前（rotationCorner）は、回転のドラッグ中（#rotateDragあり）は押した角（#rotateDrag.corner。回している間は押した角の向きのまま）を必ず渡し、
      * それ以外は引数のrotationCornerを渡す。
+     * グラデーションのハンドル名（gradientHandle）は引数をそのまま規則へ渡す（グラデーションのモードのmousemoveだけが#findGradientHandleの結果を渡す。
+     * ドラッグ中のカーソルは入力状態（DRAGGING_GRADIENT_HANDLE・REDRAWING_GRADIENT）で規則が決める）。
      * @param {PointHit | null} [hit=null] カーソル位置の当たり分類（#classifyPointの結果）。座標が不明なときはnull
      * @param {string | null} [scaleHandle=null] カーソル位置にある外枠のハンドル名（#findScaleHandleの結果。なければnull）
      * @param {string | null} [rotationCorner=null] カーソル位置にある回転の範囲の角の名前（#findRotationZoneの結果のcorner。なければnull）
+     * @param {string | null} [gradientHandle=null] カーソル位置にあるグラデーションのハンドル名（#findGradientHandleの結果。なければnull）
      */
-    #updateCursor(hit = null, scaleHandle = null, rotationCorner = null) {
+    #updateCursor(hit = null, scaleHandle = null, rotationCorner = null, gradientHandle = null) {
         this.canvas.style.cursor = resolveCursorShape({
             isPanning: this.#isPanning,
             isSpacePressed: this.#isSpacePressed,
@@ -2187,7 +2241,8 @@ export class InputTracker {
             hit,
             isSelected: (id) => this.model.isSelected(id),
             scaleHandle: this.#scaleDrag !== null ? this.#scaleDrag.handle : scaleHandle,
-            rotationCorner: this.#rotateDrag !== null ? this.#rotateDrag.corner : rotationCorner
+            rotationCorner: this.#rotateDrag !== null ? this.#rotateDrag.corner : rotationCorner,
+            gradientHandle
         });
     }
 }

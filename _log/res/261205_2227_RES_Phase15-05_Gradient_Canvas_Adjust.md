@@ -253,7 +253,7 @@
         *   4章のとおり。`render`の引数を省いたときは今と同じ描画になる（このタスクの後も画面は変わらない）。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク9: グラデーションのモードのホバー・カーソル・クリックでの選択・削除・`Esc`の選択の解除（`InputTracker`。引く操作はタスク10）
+*   [x] タスク9: グラデーションのモードのホバー・カーソル・クリックでの選択・削除・`Esc`の選択の解除（`InputTracker`。引く操作はタスク10）
     *   **監査** : あり（入力の解釈の変更）
     *   **対象ファイル** :
         *   `./js/core/InputTracker.js` :（更新）
@@ -454,7 +454,12 @@
     *   `setMode`の`@param`・`currentMode`の`@type`・`getMode`の`@returns`の型に`'gradient'`を足す。先頭の責務定義（3行以内に収める）とクラスのJSDocに、グラデーションのモード（ホバー・クリックの選択は選択モードと同じ、ハンドルの上のクリックは選択を変えない、ハンドルの当たりは注入の位置を規則へ渡すだけ）を足す。
     *   押下（`handleMouseDown`）はこのタスクでは変えない（グラデーションのモードは今の「選択モード以外なら何もしない」に当たり、離した後のclickで選ぶ）。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   対象ファイル：`js/core/InputTracker.js`のみ。
+    *   `hitTestGradientHandle`をimport。`InputAssist`に`getGradientHandles`（既定は常に`null`）を足し、`NO_INPUT_ASSIST`・コンストラクタの包み・`@param`の項目の一覧を直した。非公開`#findGradientHandle(point)`（注入の位置と`#getWorldHitTolerance()`を規則へ渡すだけ）を追加。
+    *   `handleMouseMove`：IDLEのホバーの条件にグラデーションのモードを加え、当たり分類でホバー更新→`#updateCursor(hit, null, null, #findGradientHandle(point))`で終える。`#updateCursor`に第4引数`gradientHandle`を足して規則へ渡す。
+    *   `handleClick`：グラデーションの枝（ハンドルの上なら何もしない、それ以外は`resolveUserClickSelection`→`#applySelectionChange`）を選択モードの枝の次に追加。
+    *   `canDeleteSelection`の受理条件と`cancelDraftOrClearSelection`の(4)にグラデーションのモードを加えた。`setMode`・`currentMode`・`getMode`の型に`'gradient'`を足し、先頭の責務定義（3行以内）・クラスのJSDocを更新。
+    *   `handleMouseDown`は変えていない（グラデーションのモードは今の「選択モード以外は何もしない」に当たる）。`node --test`全件合格（5167）、`node tools/check-rules.js`合格。まだ`main.js`から`getGradientHandles`を渡していないので画面では動かない（タスク11）。開発資料への影響：なし。
 
 ### タスク10: グラデーションのハンドルを引く・引き直すドラッグ（`InputTracker`）
 *   **指示** :
