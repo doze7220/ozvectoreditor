@@ -27,14 +27,16 @@ import { setCollapsed, expandGroupsContaining } from './GroupCollapseRules.js';
  * @property {string} strokeJoin 線の角（'miter'|'round'|'bevel'。全図形に当たる）
  * @property {boolean} fillEnabled 塗りを付けるか
  * @property {string} fillColor 塗りの色（fillEnabledが偽でも保持する）
+ * （グラデーション`fillGradient`は持たない。新しく描く図形・作成途中の図形は常に単色で、`#toShapeStyle`が`fillGradient: null`を当てる）
  */
 
 /**
  * 図形のスタイルの書き換え1件。
  * @typedef {Object} ShapeStyleChange
  * @property {string} id 対象の図形のid
- * @property {{strokeColor?: (string|null), strokeWidth?: number, strokePosition?: string, strokeCap?: string, strokeJoin?: string, fillColor?: (string|null)}} style
- *   代入するスタイル（自身のプロパティとして持つキーだけを代入する。`strokePosition`は図形の今の値が文字列のときだけ。`strokeCap`・`strokeJoin`は全図形へ）
+ * @property {{strokeColor?: (string|null), strokeWidth?: number, strokePosition?: string, strokeCap?: string, strokeJoin?: string, fillColor?: (string|null), fillGradient?: (Object|null)}} style
+ *   代入するスタイル（自身のプロパティとして持つキーだけを代入する。`strokePosition`は図形の今の値が文字列のときだけ。`strokeCap`・`strokeJoin`・`fillGradient`は全図形へ。
+ *   `fillGradient`は塗りのグラデーションの値（`null`＝単色。値の写しは作らず、そのまま代入する）
  */
 
 /**
@@ -47,7 +49,7 @@ import { setCollapsed, expandGroupsContaining } from './GroupCollapseRules.js';
  * 4. `io/SpriteSerializer.js`の`DEFAULT_STROKE_WIDTH`：書き出し形式を読む側の既定値（3.と同じ値であるべき）。
  * `strokePosition`（線の位置）の初期は内側（保存しない。ページを開き直すと内側）。太さの定義ではない。
  * 線の端・角（`strokeCap`・`strokeJoin`）の初期は切り落とし・とがった角（今までの描き方と同じ。保存しない。ページを開き直すと初期値）。太さの定義ではない。
- * 既定のまま描いた図形のスタイルは、線あり`#000000`・2px・塗りなし（`fillColor: null`）。
+ * 既定のまま描いた図形のスタイルは、線あり`#000000`・2px・塗りなし（`fillColor: null`）・単色（`fillGradient: null`。本定数はグラデーションを持たない）。
  * `edit/StylePanelRules.js`の`RESET_COLORS_STYLE`（`D`キーの値。線あり黒・塗りあり白）とは色の値が重なるが別の定義
  * （塗りの有無が違い、`edit/`は本ファイルをimportしない）。片方を変えてももう片方は変わらない。
  * @type {Readonly<NewShapeStyle>}
@@ -70,10 +72,10 @@ const DEFAULT_NEW_SHAPE_STYLE = Object.freeze({
 const NEW_SHAPE_STYLE_KEYS = Object.freeze(['strokeEnabled', 'strokeColor', 'strokeWidth', 'strokePosition', 'strokeCap', 'strokeJoin', 'fillEnabled', 'fillColor']);
 
 /**
- * 図形の共通プロパティのスタイル6つ（線の色・太さ・線の位置・線の端・線の角・塗りの色。図形固有のプロパティではない）。
+ * 図形の共通プロパティのスタイル7つ（線の色・太さ・線の位置・線の端・線の角・塗りの色・塗りのグラデーション。図形固有のプロパティではない）。
  * @type {ReadonlyArray<string>}
  */
-const SHAPE_STYLE_KEYS = Object.freeze(['strokeColor', 'strokeWidth', 'strokePosition', 'strokeCap', 'strokeJoin', 'fillColor']);
+const SHAPE_STYLE_KEYS = Object.freeze(['strokeColor', 'strokeWidth', 'strokePosition', 'strokeCap', 'strokeJoin', 'fillColor', 'fillGradient']);
 
 /**
  * 図形idの接頭辞。VectorModelが採番するidは `shape-<連番>`（例：'shape-1'）の形式とする。
@@ -710,7 +712,7 @@ export class VectorModel {
     /**
      * 始点を確定し、始点・終点が同一座標の仮図形を作成中データとして生成する。
      * 生成した時点ではidを持たず、#shapesにも登録しない（コミットはcommitDraftで行う）。
-     * 生成直後に、直前に使った値（新しく描く図形のスタイル。線の色・太さ・線の位置・線の端・線の角・塗り）を作成中の図形へ当てる（線の位置は四角・円など線の位置を選べる図形だけ。直線・曲線・弧は`null`のまま）。当てる場所をこのクラスにしたのは、
+     * 生成直後に、直前に使った値（新しく描く図形のスタイル。線の色・太さ・線の位置・線の端・線の角・塗り。グラデーションは持たないので`fillGradient`は`null`の単色）を作成中の図形へ当てる（線の位置は四角・円など線の位置を選べる図形だけ。直線・曲線・弧は`null`のまま）。当てる場所をこのクラスにしたのは、
      * `InputTracker`・`ShapeFactory`・図形クラスを変えずに済むため。塗れない形も`fillColor`を持つ（描かれないが保持する）。
      * 作成中の図形を作る・置き換えるのは、このメソッドと`replaceDraft`だけである。
      * 直前に使った値を当てないもの：貼り付け・複製・インポート・開く（ファイル）・取り消し/やり直し・直線・曲線のツールで線を引いた結果の描き足し・つながり・既存の線を閉じること
@@ -764,8 +766,8 @@ export class VectorModel {
 
     /**
      * 指定した図形のスタイルを書き換える。各idの図形へ、`style`が自身のプロパティとして持つ
-     * `strokeColor`・`strokeWidth`・`strokePosition`・`strokeCap`・`strokeJoin`・`fillColor`だけを代入する（他のキーは無視。値の検証はしない）。
-     * `strokePosition`は図形の今の値が文字列（線の位置を選べる図形）のときだけ代入する。`strokeCap`・`strokeJoin`は全図形へ代入する。
+     * `strokeColor`・`strokeWidth`・`strokePosition`・`strokeCap`・`strokeJoin`・`fillColor`・`fillGradient`だけを代入する（他のキーは無視。値の検証はしない）。
+     * `strokePosition`は図形の今の値が文字列（線の位置を選べる図形）のときだけ代入する。`strokeCap`・`strokeJoin`・`fillGradient`は全図形へ代入する（`fillGradient`は`null`で単色に戻せる）。
      * 存在しないidは無視する。1件以上の図形が見つかった場合のみ変更を通知する（1回。線の位置を代入しなかった図形も数える）。
      * 選択集合・ホバー・作成中の図形・選択矩形・吸い付きの表示の点・直前に使った値には触れない。
      * @param {Array<ShapeStyleChange>} changes 書き換えの配列
@@ -843,7 +845,7 @@ export class VectorModel {
      * 終えた線の組み立て直しで、edit/EndpointSnapperが呼ぶ）。
      * (1)作成中の図形が無ければ、何もせず（通知もせず）falseを返す。
      * (2)`shape`のインスタンスが#shapesに含まれていれば、console.warnのうえ何もせずfalseを返す（`replaceShape`と同じ防御）。
-     * (3)`shape.id`をnull（作成中の図形はidを持たない）にし、直前に使った値（新しく描く図形のスタイル）を当てる
+     * (3)`shape.id`をnull（作成中の図形はidを持たない）にし、直前に使った値（新しく描く図形のスタイル。`fillGradient`は渡された図形が持っていても`null`の単色になる）を当てる
      *    （`startDraft`と同じ。線の位置は閉じたパスなど選べる図形だけに当たり、開いたパスは`null`のまま。線の端・角は元の値ではなく直前に使った値になる。
      *    始点に戻って閉じた線は、新しく描いた図形として直前に使った値の線の位置になる）。`shape`を作成中の図形として保持する。#shapesには入れない。
      * (4)変更を通知して（1回）trueを返す。
@@ -1527,8 +1529,9 @@ export class VectorModel {
     }
 
     /**
-     * 直前に使った値から、図形へ代入するスタイル（共通プロパティ6つ）を求める。
-     * @returns {{strokeColor: (string|null), strokeWidth: number, strokePosition: string, strokeCap: string, strokeJoin: string, fillColor: (string|null)}} 無効の項目はnull
+     * 直前に使った値から、図形へ代入するスタイル（共通プロパティ7つ）を求める。
+     * 直前に使った値はグラデーションを持たないので、`fillGradient`は常に`null`（新しく描く図形・作成途中の置き換え・作成途中の図形は単色）。
+     * @returns {{strokeColor: (string|null), strokeWidth: number, strokePosition: string, strokeCap: string, strokeJoin: string, fillColor: (string|null), fillGradient: null}} 無効の項目はnull
      * @private
      */
     #toShapeStyle() {
@@ -1540,6 +1543,7 @@ export class VectorModel {
             strokeCap: s.strokeCap,
             strokeJoin: s.strokeJoin,
             fillColor: s.fillEnabled ? s.fillColor : null,
+            fillGradient: null,
         };
     }
 
@@ -1548,7 +1552,8 @@ export class VectorModel {
      * `strokePosition`は、図形の今の`strokePosition`が文字列（線の位置を選べる図形。決めるのは`shapes/StrokePosition.js`の
      * `resolveStrokePosition`）のときだけ代入する。作成途中の直線・曲線・弧・開いたパスに直前に使った値の線の位置を入れないため。
      * 選べるかを`isFillable()`・種別から決め直さない。
-     * `strokeCap`・`strokeJoin`は条件なしで代入する（全図形が値を持つ。効かない図形にも保つ）。
+     * `strokeCap`・`strokeJoin`・`fillGradient`は条件なしで代入する（全図形が値を持つ。効かない図形にも保つ）。
+     * `fillGradient`の値の写しは作らない（図形は値を書き換えず、置き直すときは新しい値を代入するため）。
      * @param {Object} shape 代入先の図形
      * @param {Object} style 代入するスタイル
      * @private

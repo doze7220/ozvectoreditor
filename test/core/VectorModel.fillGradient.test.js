@@ -1,0 +1,86 @@
+/**
+ * 責務: VectorModel の図形スタイルのグラデーション（fillGradient）の代入・新しく描く図形と作成途中の図形が単色であることを検証する。
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { VectorModel } from '../../js/core/VectorModel.js';
+import { SHAPE_TYPES } from '../../js/core/ShapeFactory.js';
+import { Line } from '../../js/shapes/Line.js';
+
+/**
+ * テスト用の線形グラデーションの値を作る。
+ * @returns {Object} グラデーションの値
+ */
+function createGradient() {
+    return {
+        type: 'linear',
+        stops: [{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#0000ff' }],
+        origin: { x: 0, y: 0 },
+        unitX: { x: 10, y: 0 },
+        unitY: { x: 0, y: 10 },
+    };
+}
+
+/**
+ * 図形種別を指定して作成途中の図形を作り、確定する。
+ * @param {VectorModel} model 対象のモデル
+ * @param {string} type 図形種別
+ * @returns {Object} 確定した図形
+ */
+function drawAndCommit(model, type) {
+    model.startDraft(0, 0, type);
+    model.updateDraft(20, 20);
+    model.commitDraft();
+    const shapes = model.getShapes();
+    return shapes[shapes.length - 1];
+}
+
+test('updateShapeStylesでfillGradientを代入でき、nullで単色に戻せる', () => {
+    const model = new VectorModel();
+    const shape = drawAndCommit(model, SHAPE_TYPES[0]);
+    const gradient = createGradient();
+    assert.equal(model.updateShapeStyles([{ id: shape.id, style: { fillGradient: gradient } }]), 1);
+    assert.equal(model.getShapes()[0].fillGradient, gradient);
+    assert.equal(model.updateShapeStyles([{ id: shape.id, style: { fillGradient: null } }]), 1);
+    assert.equal(model.getShapes()[0].fillGradient, null);
+});
+
+test('updateShapeStylesでfillGradientのキーが無ければ今の値のまま', () => {
+    const model = new VectorModel();
+    const shape = drawAndCommit(model, SHAPE_TYPES[0]);
+    const gradient = createGradient();
+    model.updateShapeStyles([{ id: shape.id, style: { fillGradient: gradient } }]);
+    model.updateShapeStyles([{ id: shape.id, style: { strokeWidth: 5 } }]);
+    assert.equal(model.getShapes()[0].fillGradient, gradient);
+});
+
+test('startDraftの図形のfillGradientはnull', () => {
+    const model = new VectorModel();
+    model.startDraft(0, 0, SHAPE_TYPES[0]);
+    assert.equal(model.getDraftShape().fillGradient, null);
+});
+
+test('replaceDraftで置き換えた図形のfillGradientはnull（グラデーションを持つ図形を渡しても）', () => {
+    const model = new VectorModel();
+    model.startDraft(0, 0, SHAPE_TYPES[0]);
+    const line = new Line(0, 0, 10, 10, '#000000', 2);
+    line.fillGradient = createGradient();
+    assert.equal(model.replaceDraft(line), true);
+    assert.equal(model.getDraftShape().fillGradient, null);
+});
+
+test('updateNewShapeStyleで作成途中の図形のfillGradientはnullのまま', () => {
+    const model = new VectorModel();
+    model.startDraft(0, 0, SHAPE_TYPES[0]);
+    assert.equal(model.updateNewShapeStyle({ fillEnabled: true, fillColor: '#123456' }), true);
+    const draft = model.getDraftShape();
+    assert.equal(draft.fillColor, '#123456');
+    assert.equal(draft.fillGradient, null);
+});
+
+test('getNewShapeStyleにfillGradientのキーが無い', () => {
+    const model = new VectorModel();
+    assert.equal(Object.prototype.hasOwnProperty.call(model.getNewShapeStyle(), 'fillGradient'), false);
+    model.updateNewShapeStyle({ fillGradient: createGradient() });
+    assert.equal(Object.prototype.hasOwnProperty.call(model.getNewShapeStyle(), 'fillGradient'), false);
+});

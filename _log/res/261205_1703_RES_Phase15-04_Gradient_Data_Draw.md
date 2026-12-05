@@ -445,7 +445,7 @@
         *   4章のとおり。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク19: 図形のスタイルにグラデーションを足し、新しく描く図形は単色にする（`VectorModel`）
+*   [x] タスク19: 図形のスタイルにグラデーションを足し、新しく描く図形は単色にする（`VectorModel`）
     *   **監査** : あり（状態の持ち主の変更）
     *   **対象ファイル** :
         *   `./js/core/VectorModel.js` :（更新）
@@ -758,6 +758,9 @@
 *   **指示** :
     *   `SHAPE_STYLE_KEYS`に`'fillGradient'`を足し（「図形の共通プロパティのスタイル7つ」）、`#toShapeStyle()`の戻り値に`fillGradient: null`を足す（直前に使った値はグラデーションを持たないので、新しく描く図形・作成途中の置き換え・作成途中の図形は単色）。`#assignShapeStyle`は条件なしで代入する（値の写しは作らない。図形は値を書き換えないため）。typedef`ShapeStyleChange`・`updateShapeStyles`・`startDraft`・`replaceDraft`・`#toShapeStyle`・`#assignShapeStyle`・`DEFAULT_NEW_SHAPE_STYLE`のJSDocに書き足す。`NEW_SHAPE_STYLE_KEYS`・`NewShapeStyle`は変えない（「グラデーションは持たない」を1行）。
     *   テスト`test/core/VectorModel.fillGradient.test.js`：`updateShapeStyles`で`fillGradient`を代入・`null`に戻せる。`startDraft`の図形・`replaceDraft`で置き換えた図形（グラデーションを持つ図形を渡しても）の`fillGradient`が`null`。`updateNewShapeStyle`で作成途中の図形が`null`のまま。`getNewShapeStyle()`に`fillGradient`のキーが無い。
+
+*   **実施結果（タスク19）** :
+    *   `js/core/VectorModel.js`：`SHAPE_STYLE_KEYS`に`'fillGradient'`を足し（7つ）、`#toShapeStyle()`に`fillGradient: null`、`#assignShapeStyle`は条件なしで代入（写しは作らない）。typedef`ShapeStyleChange`・`NewShapeStyle`（グラデーションを持たない旨）・`DEFAULT_NEW_SHAPE_STYLE`・`updateShapeStyles`・`startDraft`・`replaceDraft`・`#toShapeStyle`・`#assignShapeStyle`のJSDocを更新。`NEW_SHAPE_STYLE_KEYS`は変更なし。`test/core/VectorModel.fillGradient.test.js`を新規作成（6件）。`node --test`全件合格（5050件）、`node tools/check-rules.js`合格。
 
 ### タスク20: オプションバーの表示内容・スポイトの取り込み・`D`の値にグラデーションを足す（`StylePanelRules`）
 *   **指示** :
