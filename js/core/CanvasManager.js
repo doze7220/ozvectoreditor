@@ -1,5 +1,5 @@
 /**
- * 責務：Canvas要素への純粋な描画処理（背景の塗り・グリッド・原点表示・アウトライン表示・選択矩形・吸い付きの表示・頂点のハンドル・選択全体の外枠とそのハンドル・複合パスの描画（描く単位ごとの呼び分け）を含む）のみを担う。
+ * 責務：Canvas要素への純粋な描画処理（背景の塗り・グリッド・原点表示・アウトライン表示・選択矩形・吸い付きの表示・頂点のハンドル・選択全体の外枠とそのハンドル・グラデーションのハンドルと引き直しの線・複合パスの描画（描く単位ごとの呼び分け）を含む）のみを担う。
  * 描画変換は引数で受け取った値から、配色は引数で選ばれた配色の組（モジュール定数）から毎フレーム設定し、状態は保持しない。
  */
 import { computeGridSpacing } from './GridSpacingRules.js';
@@ -19,7 +19,7 @@ const DEFAULT_VIEW = Object.freeze({ scale: 1, offsetX: 0, offsetY: 0 });
  * - `dark`：黒の背景用（白系は黒の上で薄く見えやすいため透明度を少し上げている）。
  * 軸線（`originAxis`）はグリッドの太線（`gridMajor`）より濃くして区別する。軸線はグリッド線と重なって描かれるため、色を変えるときは見分けやすさを確かめ直す。
  * 背景の色はこの組が唯一の定義箇所で、CSSには置かない（`index.html`の`#editor-canvas`に背景色を付けない）。
- * ホバーの強調・ハンドル・頂点のハンドル・外枠とそのハンドル・範囲選択の矩形・吸い付きの表示の色はこの組に含めず、白黒どちらの組でも同じ固定色で描く。
+ * ホバーの強調・ハンドル・頂点のハンドル・外枠とそのハンドル・グラデーションのハンドルと引き直しの線・範囲選択の矩形・吸い付きの表示の色はこの組に含めず、白黒どちらの組でも同じ固定色で描く。
  * 組は白と黒の2つだけで、それ以外の背景色やダークモードは持たない。
  * @type {Readonly<{light: Readonly<ColorScheme>, dark: Readonly<ColorScheme>}>}
  */
@@ -143,6 +143,54 @@ const SCALE_FRAME_LINE_WIDTH = 1;
 const SCALE_FRAME_STROKE_COLOR = '#4a90e2';
 
 /**
+ * グラデーションのハンドルの大きさ（画面上のpx。始点の丸の直径・終点の四角の一辺）。描画時に`÷ view.scale`して画面上一定にする。
+ * @type {number}
+ */
+const GRADIENT_HANDLE_SIZE = 9;
+
+/**
+ * グラデーションのハンドルの枠の線幅（画面上のpx）。
+ * @type {number}
+ */
+const GRADIENT_HANDLE_LINE_WIDTH = 1.5;
+
+/**
+ * グラデーションの線・輪郭の線幅（画面上のpx）。
+ * @type {number}
+ */
+const GRADIENT_GUIDE_LINE_WIDTH = 1;
+
+/**
+ * グラデーションの線・輪郭・引き直しの線の下地の線幅（画面上のpx。図形の色に埋もれないよう白で太く敷く）。
+ * @type {number}
+ */
+const GRADIENT_GUIDE_UNDERLAY_WIDTH = 3;
+
+/**
+ * グラデーションの線・輪郭・ハンドルの枠・始点の塗りの色（配色の組に含めず、白黒どちらの背景でも同じ）。
+ * @type {string}
+ */
+const GRADIENT_GUIDE_COLOR = '#4a90e2';
+
+/**
+ * グラデーションの線・輪郭・引き直しの線の下地の色、終点の四角の塗りの色。
+ * @type {string}
+ */
+const GRADIENT_GUIDE_UNDERLAY_COLOR = '#ffffff';
+
+/**
+ * 引き直しの線の破線パターン（画面上のpx）。描画時に各値を`÷ view.scale`して画面上一定にする。
+ * @type {ReadonlyArray<number>}
+ */
+const GRADIENT_DRAW_LINE_DASH = Object.freeze([4, 3]);
+
+/**
+ * グラデーションの輪郭（終わりの色の楕円）を折れ線で描くときの分割数。
+ * @type {number}
+ */
+const GRADIENT_ELLIPSE_SEGMENTS = 64;
+
+/**
  * Canvasへの描画を行うクラス。render()の引数（図形の配列・表示状態・ビュー変換値・アウトライン/背景/グリッドの表示指定）のみから毎回描画し、
  * 図形データ・選択状態などのアプリケーション状態は保持しない（保持するのはCanvas要素・2Dコンテキスト・dprのみ）。
  */
@@ -207,7 +255,10 @@ export class CanvasManager {
      *   outlineが真なら複合パスの単位も図形ごとの drawOutline。複合パスが無ければ図形ごとの描画だけが並ぶ）
      * → (2)頂点のハンドル（vertexHandles。全図形の描画後・作成中の図形の前）
      *   → (2-2)外枠とそのハンドル（scaleFrame。頂点のハンドルの後・作成中の図形の前。省略・nullなら描かない）
+     *   → (2-3)グラデーションのハンドル（gradientHandles。外枠の後。省略・nullなら描かない）
+     *   → (2-4)引き直しの線（gradientDrawLine。グラデーションのハンドルの後・作成中の図形の前。省略・nullなら描かない）
      * → (3)作成中の図形 → (3-2)吸い付きの表示 → (4)選択矩形。
+     * 状態・図形種別・グラデーションの値の決まりを判定せず、渡された位置を描くだけ。
      * 頂点のハンドルを全図形の描画後にまとめて描くのは、複数選択時に前面の図形が背面図形のハンドルを覆い隠さないためである。
      * @param {Array<Object>} shapes - draw(ctx) / drawOutline(ctx, viewScale, color) / drawHover(ctx, viewScale) メソッドを持つ図形オブジェクトの配列
      * @param {Object} [state] - 描画状態
@@ -219,6 +270,11 @@ export class CanvasManager {
      *     描く外枠（`corners`（nw・ne・se・swの4点）があればその傾いた四角形、無ければ`bounds`の矩形）とそのハンドル
      *     （ワールド座標の位置。`handles`の並びの順に描くため後ろほど前面。四角は傾けない）。
      *     頂点のハンドルの後・作成中の図形の前に描く。省略時・nullは描かない
+     * @param {{start: {x: number, y: number}, end: {x: number, y: number}, line?: boolean, ellipse?: {center: {x: number, y: number}, axisU: {x: number, y: number}, axisV: {x: number, y: number}}}|null} [state.gradientHandles] -
+     *     描くグラデーションのハンドル（ワールド座標。`startMovesAll`など描かない値は読まない）。始点＝青の丸、終点＝白の四角。
+     *     `line`が真なら始点→終点の線、`ellipse`があれば`center + cosθ·axisU + sinθ·axisV`の輪郭の閉じた線も描く。外枠の後・作成中の図形の前に描く。省略時・nullは描かない
+     * @param {{start: {x: number, y: number}, end: {x: number, y: number}}|null} [state.gradientDrawLine] -
+     *     引き直しの途中の線（ワールド座標。破線）。グラデーションのハンドルの後・作成中の図形の前に描く。省略時・nullは描かない
      * @param {Object|null} [state.draftShape] - 作成中の未確定図形。draw(ctx) メソッドを持つ場合、全図形・ハンドルの後に重ねて描画する
      * @param {{x1: number, y1: number, x2: number, y2: number}|null} [state.selectionRect] - 範囲選択中の選択矩形。
      *     ワールド座標の対角2点（正規化不要。幅・高さが負でもよい）。非nullの場合、最前面に描画する
@@ -232,7 +288,7 @@ export class CanvasManager {
      * @param {boolean} [state.darkBackground] - 真なら黒の背景用の配色の組、偽なら白の背景用の配色の組を使う。省略時は偽
      * @param {boolean} [state.showGrid] - 偽なら背景グリッド（細線・太線）のみ描かない（軸線・原点マークは常に描く）。省略時は真
      */
-    render(shapes, { hoveredId = null, draftShape = null, selectionRect = null, view = DEFAULT_VIEW, snapPoint = null, snapPointVertex = false, outline = false, darkBackground = false, showGrid = true, vertexHandles = [], scaleFrame = null, compoundPaths = [] } = {}) {
+    render(shapes, { hoveredId = null, draftShape = null, selectionRect = null, view = DEFAULT_VIEW, snapPoint = null, snapPointVertex = false, outline = false, darkBackground = false, showGrid = true, vertexHandles = [], scaleFrame = null, compoundPaths = [], gradientHandles = null, gradientDrawLine = null } = {}) {
         const dpr = this.#pixelRatio;
         const scheme = darkBackground ? COLOR_SCHEMES.dark : COLOR_SCHEMES.light;
 
@@ -285,6 +341,16 @@ export class CanvasManager {
         // 5-2. 外枠とそのハンドルを、頂点のハンドルの後・作成中の図形の前に描画する（渡されたときだけ）
         if (scaleFrame) {
             this.#drawScaleFrame(scaleFrame, view.scale);
+        }
+
+        // 5-3. グラデーションのハンドルを、外枠の後・作成中の図形の前に描画する（渡されたときだけ）
+        if (gradientHandles) {
+            this.#drawGradientHandles(gradientHandles, view.scale);
+        }
+
+        // 5-4. 引き直しの線を、グラデーションのハンドルの後・作成中の図形の前に描画する（渡されたときだけ）
+        if (gradientDrawLine) {
+            this.#drawGradientDrawLine(gradientDrawLine, view.scale);
         }
 
         // 6. 作成中のドラフト図形があれば、図形・ハンドルの上に重ねて描画する
@@ -384,6 +450,106 @@ export class CanvasManager {
             this.ctx.stroke();
         }
         this.ctx.restore();
+    }
+
+    /**
+     * グラデーションのハンドルを描画する。(1)線（`line`が真。始点→終点）・輪郭（`ellipse`。`center + cosθ·axisU + sinθ·axisV`の閉じた折れ線）を
+     * 白の下地→青の順に描く、(2)始点＝青で塗った丸（白の枠）、(3)終点＝白で塗った四角（青の枠。傾けない）。終点を後に描く（重なると終点が前面＝当たりの優先と同じ）。
+     * 呼び出し時点でワールド座標の描画変換が設定済みであることを前提とする。
+     * - 大きさ・線幅は`÷ scale`し、画面上で一定にする。倍率が正の有限値でなければ描かない。
+     * - スタイルは`save()`/`restore()`で後続の描画へ残さない。
+     * - 状態・図形種別・グラデーションの値の決まりは判定せず、渡された位置を描くだけ。
+     * @param {{start: {x: number, y: number}, end: {x: number, y: number}, line?: boolean, ellipse?: {center: {x: number, y: number}, axisU: {x: number, y: number}, axisV: {x: number, y: number}}}} view - 描く位置
+     * @param {number} scale - ビュー変換の倍率（ワールド長 → スクリーン長の係数）
+     */
+    #drawGradientHandles(view, scale) {
+        if (!(scale > 0) || !Number.isFinite(scale)) {
+            return;
+        }
+        const ctx = this.ctx;
+        ctx.save();
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+
+        // (1) 線・輪郭：下地（白）→青の順に2回描く
+        const tracePaths = () => {
+            ctx.beginPath();
+            if (view.line) {
+                ctx.moveTo(view.start.x, view.start.y);
+                ctx.lineTo(view.end.x, view.end.y);
+            }
+            if (view.ellipse) {
+                const { center, axisU, axisV } = view.ellipse;
+                for (let i = 0; i <= GRADIENT_ELLIPSE_SEGMENTS; i++) {
+                    const theta = (i / GRADIENT_ELLIPSE_SEGMENTS) * Math.PI * 2;
+                    const x = center.x + Math.cos(theta) * axisU.x + Math.sin(theta) * axisV.x;
+                    const y = center.y + Math.cos(theta) * axisU.y + Math.sin(theta) * axisV.y;
+                    if (i === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                }
+                ctx.closePath();
+            }
+        };
+        if (view.line || view.ellipse) {
+            ctx.strokeStyle = GRADIENT_GUIDE_UNDERLAY_COLOR;
+            ctx.lineWidth = GRADIENT_GUIDE_UNDERLAY_WIDTH / scale;
+            tracePaths();
+            ctx.stroke();
+            ctx.strokeStyle = GRADIENT_GUIDE_COLOR;
+            ctx.lineWidth = GRADIENT_GUIDE_LINE_WIDTH / scale;
+            tracePaths();
+            ctx.stroke();
+        }
+
+        // (2) 始点：青で塗った丸（白の枠）
+        const size = GRADIENT_HANDLE_SIZE / scale;
+        ctx.lineWidth = GRADIENT_HANDLE_LINE_WIDTH / scale;
+        ctx.fillStyle = GRADIENT_GUIDE_COLOR;
+        ctx.strokeStyle = GRADIENT_GUIDE_UNDERLAY_COLOR;
+        ctx.beginPath();
+        ctx.arc(view.start.x, view.start.y, size / 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // (3) 終点：白で塗った四角（青の枠。傾けない）
+        ctx.fillStyle = GRADIENT_GUIDE_UNDERLAY_COLOR;
+        ctx.strokeStyle = GRADIENT_GUIDE_COLOR;
+        ctx.beginPath();
+        ctx.rect(view.end.x - size / 2, view.end.y - size / 2, size, size);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    /**
+     * 引き直しの途中の線（始点→終点。白の下地の実線の上に青の破線）を描画する。
+     * 呼び出し時点でワールド座標の描画変換が設定済みであることを前提とする。
+     * - 線幅・破線パターンは`÷ scale`し、画面上で一定にする。倍率が正の有限値でなければ描かない。
+     * - スタイル（線幅・破線・色）は`save()`/`restore()`で後続の描画へ残さない。
+     * @param {{start: {x: number, y: number}, end: {x: number, y: number}}} line - 線の両端（ワールド座標）
+     * @param {number} scale - ビュー変換の倍率（ワールド長 → スクリーン長の係数）
+     */
+    #drawGradientDrawLine(line, scale) {
+        if (!(scale > 0) || !Number.isFinite(scale)) {
+            return;
+        }
+        const ctx = this.ctx;
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(line.start.x, line.start.y);
+        ctx.lineTo(line.end.x, line.end.y);
+        ctx.strokeStyle = GRADIENT_GUIDE_UNDERLAY_COLOR;
+        ctx.lineWidth = GRADIENT_GUIDE_UNDERLAY_WIDTH / scale;
+        ctx.stroke();
+        ctx.strokeStyle = GRADIENT_GUIDE_COLOR;
+        ctx.lineWidth = GRADIENT_GUIDE_LINE_WIDTH / scale;
+        ctx.setLineDash(GRADIENT_DRAW_LINE_DASH.map((value) => value / scale));
+        ctx.stroke();
+        ctx.restore();
     }
 
     /**
