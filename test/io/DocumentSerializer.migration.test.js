@@ -389,3 +389,13 @@ describe('DocumentSerializer: 版5→版6のマイグレーション（線の位
         assert.equal(DocumentSerializer.deserialize({ format: 'oz-vector-editor', version: 7, shapes: [] }).ok, false);
     });
 });
+
+describe('DocumentSerializer: 版5の作業データの線の端・角（移行は持たず初期値で読む）', () => {
+    it('版5の作業データ（端・角のキーなし）を読むと全図形が切り落とし・とがった角になる', (t) => {
+        silenceWarn(t);
+        const result = DocumentSerializer.deserialize(makeVersion5Doc(withItemAttributes(makeVersion5Elements(undefined))));
+        assert.equal(result.ok, true);
+        assert.deepStrictEqual(result.skipped, []);
+        assert.deepStrictEqual(result.shapes.map((s) => [s.strokeCap, s.strokeJoin]), [['butt', 'miter'], ['butt', 'miter'], ['butt', 'miter']]);
+    });
+});

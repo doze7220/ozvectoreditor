@@ -318,7 +318,7 @@
         *   2章「コンストラクタの引数」の一覧のタスク9の行のとおり（4章）。各関数のJSDocに端・角の扱いを1行書く。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク10: 作業データ（版6のまま）の端・角の持ち方のJSDocと往復のテスト
+*   [x] タスク10: 作業データ（版6のまま）の端・角の持ち方のJSDocと往復のテスト
     *   **監査** : あり（保存の形の説明・版を上げない判断の確認）
     *   **対象ファイル** :
         *   `./js/io/DocumentSerializer.js` :（更新：JSDocだけ）
@@ -571,6 +571,8 @@
         *   `DocumentSerializer.roundtrip.test.js`：初期値でない端・角の5種類の図形（閉じた図形の端・開いた線の角も）とフォルダの中の図形の往復（`serialize`の出力にキーがあり`deserialize`で保つ）／初期値の図形の要素にキーが無い／キーの並び（`strokePosition`の後・`fillColor`の前）／版6で端・角のキーを持たない作業データを読むと初期値／受理しない値（`'Round'`）の図形は読み飛ばしの記録に入る。
         *   `DocumentSerializer.migration.test.js`：版5の作業データ（端・角のキーなし）を読むと初期値。
 *   **作業内容** :
+    *   `js/io/DocumentSerializer.js`（JSDocだけ）：`CURRENT_DOCUMENT_VERSION`・`MIGRATIONS`・typedef`DocumentData`に端・角の持ち方を書いた（コードは変えない）。
+    *   `test/io/DocumentSerializer.roundtrip.test.js`の末尾に「線の端・角の往復」（5種類の往復・丸／フォルダの中・初期値はキーなし・キーの並び・キーなしの版6は初期値・`'Round'`と`null`は読み飛ばし）、`migration.test.js`の末尾に版5が初期値で読めるテストを足した。`node --test`は4772件全合格、`node tools/check-rules.js`は違反0件。
 
 ### タスク11: 複合パスのスタイルに端・角を足す（`CompoundPathRules`）
 *   **指示** :

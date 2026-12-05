@@ -1020,3 +1020,92 @@ describe('線の位置の往復（作業データの版6）', () => {
         assert.ok(keys.indexOf('strokePosition') < keys.indexOf('fillColor'));
     });
 });
+
+describe('線の端・角の往復（作業データの版6）', () => {
+    /**
+     * 端・角を指定した5種類の図形（閉じた図形の端・開いた線の角も含む）を作る。
+     * @param {{strokeCap: string, strokeJoin: string}} capJoin - 端・角
+     * @returns {object[]} 図形インスタンス5つ（line・curve・rect・circle・closed path）
+     */
+    function makeCapJoinShapes(capJoin) {
+        const triangle = [{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 20, y: 30 }];
+        return [
+            new Line(0, 0, 30, 20, '#112233', 4, null, capJoin),
+            new Curve(0, 0, 30, 20, '#112233', 4, null, capJoin),
+            new Rect(0, 0, 40, 30, '#112233', 4, '#ffffff', 'center', capJoin),
+            new Ellipse(0, 0, 40, 30, 'circle', '#112233', 4, null, 'center', capJoin),
+            new Path(triangle, true, '#112233', 4, null, undefined, [], 'center', capJoin),
+        ];
+    }
+
+    it('初期値でない端・角は出力にキーがあり、読み込みで保たれる（オブジェクト層・文字列層）', () => {
+        const shapes = makeCapJoinShapes({ strokeCap: 'square', strokeJoin: 'bevel' });
+        const doc = DocumentSerializer.serialize(shapes);
+        doc.shapes.forEach((element) => {
+            assert.equal(element.strokeCap, 'square');
+            assert.equal(element.strokeJoin, 'bevel');
+        });
+        const result = DocumentSerializer.deserialize(structuredClone(doc));
+        assert.equal(result.ok, true);
+        assert.deepStrictEqual(result.skipped, []);
+        result.shapes.forEach((s, i) => assert.deepStrictEqual(s.toJSON(), shapes[i].toJSON()));
+        const viaString = DocumentSerializer.deserializeFromString(DocumentSerializer.serializeToString(shapes));
+        assert.deepStrictEqual(viaString.shapes.map((s) => [s.strokeCap, s.strokeJoin]), shapes.map(() => ['square', 'bevel']));
+    });
+
+    it('丸い端・丸い角も保たれる', () => {
+        const shapes = makeCapJoinShapes({ strokeCap: 'round', strokeJoin: 'round' });
+        const result = DocumentSerializer.deserialize(structuredClone(DocumentSerializer.serialize(shapes)));
+        assert.deepStrictEqual(result.shapes.map((s) => [s.strokeCap, s.strokeJoin]), shapes.map(() => ['round', 'round']));
+    });
+
+    it('フォルダの中の図形の端・角も保たれる', () => {
+        const [shape] = makeCapJoinShapes({ strokeCap: 'round', strokeJoin: 'bevel' });
+        shape.id = 's1';
+        const item = { kind: 'shape', shape, name: 's1', visible: true, locked: false };
+        const group = { kind: 'group', id: 'g1', name: 'g1', visible: true, locked: false, children: [item] };
+        const result = DocumentSerializer.deserialize(structuredClone(DocumentSerializer.serialize([group])));
+        assert.equal(result.ok, true);
+        assert.deepStrictEqual(result.shapes.map((s) => [s.strokeCap, s.strokeJoin]), [['round', 'bevel']]);
+    });
+
+    it('初期値の図形の要素にstrokeCap・strokeJoinのキーが無く、読み込みで初期値に戻る', () => {
+        const shapes = makeCapJoinShapes({});
+        const doc = DocumentSerializer.serialize(shapes);
+        doc.shapes.forEach((element) => {
+            assert.equal(Object.hasOwn(element, 'strokeCap'), false);
+            assert.equal(Object.hasOwn(element, 'strokeJoin'), false);
+        });
+        const result = DocumentSerializer.deserialize(structuredClone(doc));
+        assert.deepStrictEqual(result.shapes.map((s) => [s.strokeCap, s.strokeJoin]), shapes.map(() => ['butt', 'miter']));
+    });
+
+    it('キーの並びはstrokePositionの後・fillColorの前', () => {
+        const triangle = [{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 20, y: 30 }];
+        const path = new Path(triangle, true, '#112233', 4, null, undefined, [], 'inside', { strokeCap: 'round', strokeJoin: 'round' });
+        const [element] = DocumentSerializer.serialize([path]).shapes;
+        const keys = Object.keys(element);
+        assert.equal(keys.indexOf('strokeCap'), keys.indexOf('strokePosition') + 1);
+        assert.equal(keys.indexOf('strokeJoin'), keys.indexOf('strokeCap') + 1);
+        assert.ok(keys.indexOf('strokeJoin') < keys.indexOf('fillColor'));
+    });
+
+    it('版6で端・角のキーを持たない作業データを読むと初期値になる', () => {
+        const doc = DocumentSerializer.serialize(makeCapJoinShapes({}));
+        assert.equal(doc.version, 6);
+        const result = DocumentSerializer.deserialize(structuredClone(doc));
+        assert.equal(result.ok, true);
+        assert.deepStrictEqual(result.shapes.map((s) => [s.strokeCap, s.strokeJoin]), doc.shapes.map(() => ['butt', 'miter']));
+    });
+
+    it('受理しない値（Round）の図形は読み飛ばしの記録に入り、ほかの図形は読める', (t) => {
+        silenceWarn(t);
+        const doc = DocumentSerializer.serialize(makeCapJoinShapes({ strokeCap: 'square', strokeJoin: 'bevel' }));
+        doc.shapes[0].strokeCap = 'Round';
+        doc.shapes[1].strokeJoin = null;
+        const result = DocumentSerializer.deserialize(structuredClone(doc));
+        assert.equal(result.ok, true);
+        assert.equal(result.skipped.length, 2);
+        assert.equal(result.shapes.length, 3);
+    });
+});
