@@ -274,7 +274,7 @@
 *   （各タスクの実行時に影響が判明した場合は、この欄へ追記する）
 
 ## 3. タスクリスト
-*   [ ] タスク1: グラデーションの共通の関数`shapes/FillGradient.js`とそのテストを作る
+*   [x] タスク1: グラデーションの共通の関数`shapes/FillGradient.js`とそのテストを作る
     *   **監査** : あり（新しい規則・値の正本・変形の計算の唯一の箇所）
     *   **対象ファイル** :
         *   `./js/shapes/FillGradient.js` :（新規）
@@ -556,6 +556,10 @@
         *   `fillGradientEntry`・`fillGradientElementEntry`：`null`・受理できない値は`{}`、値があれば`{fillGradient}`（写し）、`fillGradientElementEntry`は第1引数が`null`・文字列でなければ`{}`。
         *   `transformFillGradient`：拡大縮小（縦横別）・回転・反転・平行移動の各変換で、3つの点が`applyAffineTransformToPoint`の結果と一致し、`type`・`stops`が同じ。`null`は`null`。引数を書き換えない。
         *   `translateFillGradient`：3つの点が`(dx, dy)`だけ動く（整数で厳密に一致）。
+*   **作業内容（実行時記入）** :
+    *   `js/shapes/FillGradient.js`を新規作成（非公開`FILL_GRADIENT_TYPES`・typedef 2つ・`isFillGradient`・`resolveFillGradient`・`fillGradientEntry`・`fillGradientElementEntry`・`transformFillGradient`・`translateFillGradient`）。まだどこからも使わない。
+    *   `test/shapes/FillGradient.test.js`を新規作成（15件）。`node --test`全件合格・`node tools/check-rules.js`合格。
+    *   検査の[header]規則が「先頭のコメントは5行目までに閉じる」ため、先頭のJSDocは責務3行だけで閉じ、グラデーションの決まり（値の形・持つ図形・変形・作り直し・置き場・写しの一覧）は直後の2つ目のJSDocブロックに置いた。
 
 ### タスク2: 検証と四角（`Rect`）にグラデーションを持たせる（値・図形データ・描画要素・変形・平行移動）と、図形種別の追加手順のコメント
 *   **指示** :
