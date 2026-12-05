@@ -41,6 +41,7 @@ const HEADER_COMMENT = [
  * `shapes/`の各図形の`draw`（描画命令・引数・順序）に揃えること。図形の`toDrawElement`・`draw`・このテキストのどれかを変えたら、残りとテストを揃える。
  * 変更したら`test/io/CodeExporter.test.js`の見た目の一致のテストを確認する。
  * このテキストの中で`import`・テンプレート文字列・外部の名前（`window`等）を使わない。
+ * 要素ごとの端・角は`strokeOutline`が設定し、中央の線の後は`butt`・`miter`へ戻す（`strokeCurrentPath`・`drawCompoundPath`と命令をそろえる）。
  * `draw(ctx)`の最初に明示して設定するのは線の設定（`lineCap`・`lineJoin`・`miterLimit`・`setLineDash`）だけである。
  * エディタの図形の線が既定値で描かれているため、ゲーム側の`ctx`の値に左右されないよう明示する。
  * 塗りの分（`fillStyle`等）は明示設定に足さない（塗る要素は描くたびに`fillStyle`を設定するため、ゲーム側の`ctx`の値に左右されない）。
@@ -192,7 +193,12 @@ const DRAW_SOURCE = [
     ' * element.strokePosition が \'inside\' なら clip して太さの2倍の線（内側だけが残る）、\'outside\' なら大きな四角と輪郭の evenodd で clip して',
     ' * 太さの2倍の線（外側だけが残る）、それ以外（\'center\'・未知の値・キーなし）は輪郭の中央に太さの線を描く。',
     ' * 内側の clip は塗りと同じ規則（evenOdd が true なら \'evenodd\'、false なら引数なし）。外側は輪郭をもう一度組み立てる retrace を1回呼ぶ。',
-    ' * 太さは、正の有限の数値ならその値、そうでなければ DEFAULT_STROKE_WIDTH。線は stroke() 1回で、clip は save・restore で元に戻す。',
+    ' * 太さは、正の有限の数値ならその値、そうでなければ DEFAULT_STROKE_WIDTH。',
+    ' * 線の端・角は要素ごとに設定する（SpriteSerializer の resolveElementStrokeCap・resolveElementStrokeJoin と同じ読み方。',
+    ' * strokeCap が round・square 以外（未知の値・キーなし）は butt、strokeJoin が round・bevel 以外は miter。値は shapes/StrokeCapJoin.js に合わせる）。',
+    ' * 要素ごとに設定するので、ゲーム側の ctx の値に左右されない。lineCap・lineJoin は各並びの strokeStyle の前に設定し、',
+    ' * 中央の線の後は butt・miter へ戻す（内側・外側は restore で戻る。miterLimit は draw の先頭の10のまま）。並びは strokeCurrentPath・drawCompoundPath とそろえる。',
+    ' * 線は stroke() 1回で、clip は save・restore で元に戻す。',
     ' * @param {CanvasRenderingContext2D} ctx - 描画先の2Dコンテキスト',
     ' * @param {Object} element - 描画要素（strokeColor が文字列）',
     ' * @param {boolean} evenOdd - 内側の clip を evenodd にするか（compoundPath は true）',
@@ -202,6 +208,8 @@ const DRAW_SOURCE = [
     "    const width = typeof element.strokeWidth === 'number' && Number.isFinite(element.strokeWidth) && element.strokeWidth > 0",
     '        ? element.strokeWidth',
     '        : DEFAULT_STROKE_WIDTH;',
+    "    const cap = element.strokeCap === 'round' || element.strokeCap === 'square' ? element.strokeCap : 'butt';",
+    "    const join = element.strokeJoin === 'round' || element.strokeJoin === 'bevel' ? element.strokeJoin : 'miter';",
     "    if (element.strokePosition === 'inside') {",
     '        ctx.save();',
     "        if (evenOdd) {",
@@ -209,6 +217,8 @@ const DRAW_SOURCE = [
     '        } else {',
     '            ctx.clip();',
     '        }',
+    '        ctx.lineCap = cap;',
+    '        ctx.lineJoin = join;',
     '        ctx.strokeStyle = element.strokeColor;',
     '        ctx.lineWidth = width * 2;',
     '        ctx.stroke();',
@@ -219,14 +229,20 @@ const DRAW_SOURCE = [
     "        ctx.clip('evenodd');",
     '        ctx.beginPath();',
     '        retrace();',
+    '        ctx.lineCap = cap;',
+    '        ctx.lineJoin = join;',
     '        ctx.strokeStyle = element.strokeColor;',
     '        ctx.lineWidth = width * 2;',
     '        ctx.stroke();',
     '        ctx.restore();',
     '    } else {',
+    '        ctx.lineCap = cap;',
+    '        ctx.lineJoin = join;',
     '        ctx.strokeStyle = element.strokeColor;',
     '        ctx.lineWidth = width;',
     '        ctx.stroke();',
+    "        ctx.lineCap = 'butt';",
+    "        ctx.lineJoin = 'miter';",
     '    }',
     '}',
     '',

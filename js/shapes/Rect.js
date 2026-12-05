@@ -74,6 +74,7 @@ export class Rect {
      * どちらも偽なら何も呼ばない。順序は`io/CodeExporter.js`の`DRAW_SOURCE`と同じ（パス → 塗り → 線）。
      * 線は`StrokePosition.strokeCurrentPath`で`strokePosition`に従って描く（中央は`strokeStyle`・`lineWidth`・`stroke`、
      * 内側は`clip`して倍の太さ、外側は外側だけに`clip`して倍の太さ。外側の輪郭の組み立て直しは`appendOutline`）。
+     * 線の端・角は`strokeCurrentPath`で設定して描き、描いた後は`ctx`の`lineCap`・`lineJoin`を既定値（`'butt'`・`'miter'`）に戻して残さない。
      * @param {CanvasRenderingContext2D} ctx - 描画対象の2Dコンテキスト
      * @param {number} [t=0] - 使わない引数（契約の形を揃えるために受け取る。呼び出し側は渡さない）
      */
@@ -96,7 +97,7 @@ export class Rect {
             ctx.fill();
         }
         if (shouldStroke) {
-            strokeCurrentPath(ctx, this.strokeColor, this.strokeWidth, this.strokePosition, () => this.appendOutline(ctx));
+            strokeCurrentPath(ctx, this.strokeColor, this.strokeWidth, this.strokePosition, this.strokeCap, this.strokeJoin, () => this.appendOutline(ctx));
         }
     }
 

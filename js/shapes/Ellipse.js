@@ -122,6 +122,7 @@ export class Ellipse {
      * 線は`StrokePosition.strokeCurrentPath`で`strokePosition`に従って描く（中央は`strokeStyle`・`lineWidth`・`stroke`、
      * 内側は`clip`して倍の太さ、外側は外側だけに`clip`して倍の太さ。外側の輪郭の組み立て直しは最初のパスと同じ`ctx.ellipse`（円のみ`closePath`）。
      * `appendOutline`は先頭に`moveTo`があるため使わない）。
+     * 線の端・角は`strokeCurrentPath`で設定して描き、描いた後は`ctx`の`lineCap`・`lineJoin`を既定値（`'butt'`・`'miter'`）に戻して残さない。
      * @param {CanvasRenderingContext2D} ctx - 描画対象の2Dコンテキスト
      * @param {number} [t=0] - 使わない引数（契約の形を揃えるために受け取る。呼び出し側は渡さない）
      */
@@ -145,7 +146,7 @@ export class Ellipse {
             ctx.fill();
         }
         if (shouldStroke) {
-            strokeCurrentPath(ctx, this.strokeColor, this.strokeWidth, this.strokePosition, () => {
+            strokeCurrentPath(ctx, this.strokeColor, this.strokeWidth, this.strokePosition, this.strokeCap, this.strokeJoin, () => {
                 ctx.ellipse(g.x, g.y, g.radiusX, g.radiusY, g.rotation, g.startAngle, g.endAngle);
                 if (this.type === 'circle') {
                     ctx.closePath();

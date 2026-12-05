@@ -168,3 +168,66 @@ describe('drawCompoundPath: 線の位置', () => {
         assert.deepEqual(calls.map((c) => c[0]).slice(-6), ['save', 'clip', 'strokeStyle', 'lineWidth', 'stroke', 'restore']);
     });
 });
+
+/**
+ * 端・角の設定も記録する偽のctxを作る（`lineCap`・`lineJoin`を含む）。
+ * @returns {{ctx: Object, calls: Array<Array<*>>}} ctxと記録
+ */
+function makeCapCtx() {
+    const { ctx, calls } = makeCtx();
+    for (const prop of ['lineCap', 'lineJoin']) {
+        Object.defineProperty(ctx, prop, { set(v) { calls.push([prop, v]); }, get() { return undefined; } });
+    }
+    return { ctx, calls };
+}
+
+describe('drawCompoundPath: 線の端・角', () => {
+    const makeCapShapes = (position) => [
+        new Ellipse(0, 0, 100, 100, 'circle', '#112233', 4, '#aabbcc', position, { strokeCap: 'round', strokeJoin: 'bevel' }),
+        new Ellipse(25, 25, 75, 75, 'circle', '#ff0000', 9, '#00ff00', undefined, { strokeCap: 'square', strokeJoin: 'round' })
+    ];
+    const makeCapCompound = (position) => {
+        const shapes = makeCapShapes(position);
+        const compound = makeCompound(shapes);
+        compound.style.strokeCap = shapes[0].strokeCap;
+        compound.style.strokeJoin = shapes[0].strokeJoin;
+        return compound;
+    };
+    /** 塗りより後の、線に関わる命令だけを名前と値で返す。 */
+    const afterFill = (calls) => {
+        const index = calls.findIndex((c) => c[0] === 'fill');
+        return calls.slice(index + 1).filter((c) => ['save', 'restore', 'clip', 'lineCap', 'lineJoin', 'strokeStyle', 'lineWidth', 'stroke'].includes(c[0]));
+    };
+
+    it('中央: lineCap→lineJoin→strokeStyle→lineWidth→stroke→既定値へ戻す（一番下の図形の値）', () => {
+        const { ctx, calls } = makeCapCtx();
+        drawCompoundPath(ctx, makeCapCompound('center'));
+        assert.deepEqual(afterFill(calls), [
+            ['lineCap', 'round'], ['lineJoin', 'bevel'], ['strokeStyle', '#112233'], ['lineWidth', 4], ['stroke'],
+            ['lineCap', 'butt'], ['lineJoin', 'miter']
+        ]);
+    });
+
+    it('内側: save→clip→lineCap→lineJoin→strokeStyle→…→restore（戻しなし）', () => {
+        const { ctx, calls } = makeCapCtx();
+        drawCompoundPath(ctx, makeCapCompound('inside'));
+        assert.deepEqual(afterFill(calls), [
+            ['save'], ['clip', 'evenodd'], ['lineCap', 'round'], ['lineJoin', 'bevel'],
+            ['strokeStyle', '#112233'], ['lineWidth', 8], ['stroke'], ['restore']
+        ]);
+    });
+
+    it('外側: 輪郭をもう一度組み立てた後・strokeStyleの前に設定する', () => {
+        const { ctx, calls } = makeCapCtx();
+        drawCompoundPath(ctx, makeCapCompound('outside'));
+        const after = calls.slice(calls.findIndex((c) => c[0] === 'fill') + 1);
+        const names = after.map((c) => c[0]);
+        assert.deepEqual(names, [
+            'save', 'rect', 'clip', 'beginPath',
+            'moveTo', 'ellipse', 'closePath', 'moveTo', 'ellipse', 'closePath',
+            'lineCap', 'lineJoin', 'strokeStyle', 'lineWidth', 'stroke', 'restore'
+        ]);
+        assert.deepEqual(after[names.indexOf('lineCap')], ['lineCap', 'round']);
+        assert.deepEqual(after[names.indexOf('lineJoin')], ['lineJoin', 'bevel']);
+    });
+});

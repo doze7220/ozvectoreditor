@@ -356,7 +356,7 @@
         *   4章のとおり。タスク12の`resolveElementStrokeCap`・`resolveElementStrokeJoin`をimportして使う。`readStyle`・`toCompoundPathShapeData`のJSDocを直す。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク14: 端・角で描く（図形の`draw`・複合パスの描画・書き出したJSの`draw`を同時にそろえる）
+*   [x] タスク14: 端・角で描く（図形の`draw`・複合パスの描画・書き出したJSの`draw`を同時にそろえる）
     *   **監査** : あり（描き方を3か所でそろえる・ctxの状態を残さない）
     *   **対象ファイル** :
         *   `./js/shapes/StrokePosition.js` :（更新：`strokeCurrentPath`と先頭の責務定義・JSDoc）
@@ -632,6 +632,10 @@
         *   `CodeExporter.compound.test.js`：一番下の図形が初期値でない端・角（内側・外側・中央）の複合パスで、`drawCompoundPath`（エディタ）と書き出しの`draw`の命令が一致。輪郭の期待値を作る関数（`outlineOf`）は輪郭から`strokeCap`・`strokeJoin`も除く。
         *   描画の命令の並びを丸ごと比べて落ちた期待値（手で組み立てた要素の命令列など）に`lineCap`・`lineJoin`の設定を足す。
 *   **作業内容** :
+    *   `js/shapes/StrokePosition.js`：`StrokeCapJoin.js`から`STROKE_CAP`・`STROKE_JOIN`をimportし、`strokeCurrentPath(ctx, strokeColor, strokeWidth, strokePosition, strokeCap, strokeJoin, retrace)`にした。内側は`clip`の後、外側は`retrace()`の後、中央は先頭で`lineCap`・`lineJoin`を`strokeStyle`の前に設定し、中央だけ`stroke()`の後に`'butt'`・`'miter'`へ戻す。JSDoc（並び・戻しの理由・`miterLimit`を設定しないこと・3か所をそろえること・`@param`）と先頭の責務定義・決まりのJSDocを直した。
+    *   `Rect`・`Ellipse`・`Path`の`draw`は`strokeCurrentPath`へ`this.strokeCap`・`this.strokeJoin`を渡す。`Line`・`Curve`の`draw`は線の部分を`strokeCurrentPath(…, this.strokePosition, this.strokeCap, this.strokeJoin, () => this.appendOutline(ctx))`にし、`strokeCurrentPath`をimportに足した。5クラスの`draw`のJSDocに端・角を残さないことを書いた。
+    *   `js/core/CompoundPathRenderer.js`：中央・内側・外側とも`style.strokeCap`・`style.strokeJoin`を`strokeStyle`の前に設定し、中央の後に戻す。JSDocと型を直した。`js/io/CodeExporter.js`：`strokeOutline`に`cap`・`join`を求めて同じ位置で設定し、中央の後に戻す。`strokeOutline`のコメントと`DRAW_SOURCE`のJSDocを直した。`js/core/ShapeFactory.js`：端・角の項目に`draw`の記述を足した（コメントだけ）。
+    *   テスト：`StrokePosition.test.js`（新しい引数の並び・端・角の設定位置と戻し）、5つの図形のテスト（`lineCap`・`lineJoin`を記録する偽のctxをファイル内に書き、設定位置・戻し・初期値・線なし・内側）、`CompoundPathRenderer.test.js`（端・角を記録するctxで3つの位置）、`CodeExporter.test.js`（初期値でない端・角の見た目の一致・混在・手で組み立てた要素）、`CodeExporter.compound.test.js`（複合パスの端・角。`STYLE`に`strokeCap`・`strokeJoin`を足し、`outlineOf`が端・角も除くよう直した）を足した。手で組み立てた命令列の期待値（`CodeExporter.test.js`の線の順・中央・内側・外側、`compound`の楕円・内側・外側）に`lineCap`・`lineJoin`の設定を足した。`node --test`は4816件全合格、`node tools/check-rules.js`は違反0件。
 
 ### タスク15: 線を含む外枠にとがった角の先と四角の端を入れる（`StrokeTipGeometry`・`SpriteSerializer.#computeBounds`）
 *   **指示** :

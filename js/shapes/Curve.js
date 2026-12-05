@@ -5,7 +5,7 @@
 
 import { applyAffineTransformToPoint, isPointInPolygonEvenOdd, quadraticBezierPoint, segmentIntersectsRect } from './ShapeGeometry.js';
 import { validateShapeData } from './ShapeDataValidation.js';
-import { resolveStrokePosition, STROKE_POSITION } from './StrokePosition.js';
+import { resolveStrokePosition, STROKE_POSITION, strokeCurrentPath } from './StrokePosition.js';
 import { resolveStrokeCap, resolveStrokeJoin, strokeCapJoinEntry, resolveStrokeCapJoinUse } from './StrokeCapJoin.js';
 
 /**
@@ -77,6 +77,8 @@ export class Curve {
      * Canvasに2次ベジェ曲線を描画する。塗るのは`isFillable()`が真で`fillColor`が文字列のときだけ（曲線は塗らない）、
      * 線を描くのは`strokeColor`が文字列のときだけ。どちらも偽なら何も呼ばない。
      * 順序は`io/CodeExporter.js`の`DRAW_SOURCE`と同じ（パス → 塗り → 線）。
+     * 線は`StrokePosition.strokeCurrentPath`（`strokePosition`は`null`なので中央）で描く。
+     * 線の端・角は`strokeCurrentPath`で設定して描き、描いた後は`ctx`の`lineCap`・`lineJoin`を既定値（`'butt'`・`'miter'`）に戻して残さない。
      * @param {CanvasRenderingContext2D} ctx - 描画対象の2Dコンテキスト
      * @param {number} [t=0] - 使わない引数（契約の形を揃えるために受け取る。呼び出し側は渡さない）
      */
@@ -96,9 +98,7 @@ export class Curve {
             ctx.fill();
         }
         if (shouldStroke) {
-            ctx.strokeStyle = this.strokeColor;
-            ctx.lineWidth = this.strokeWidth;
-            ctx.stroke();
+            strokeCurrentPath(ctx, this.strokeColor, this.strokeWidth, this.strokePosition, this.strokeCap, this.strokeJoin, () => this.appendOutline(ctx));
         }
     }
 

@@ -398,7 +398,9 @@ describe('CodeExporter.toModuleText: 塗りの規則（手で組み立てた描�
         const log = await recordElements([{ ...polylineBase, closed: true, strokeColor: '#ff0000', fillColor: '#00ff00' }]);
         assert.deepStrictEqual(log.slice(5), [
             ['set:fillStyle', '#00ff00'], ['fill'],
+            ['set:lineCap', 'butt'], ['set:lineJoin', 'miter'],
             ['set:strokeStyle', '#ff0000'], ['set:lineWidth', 2], ['stroke'],
+            ['set:lineCap', 'butt'], ['set:lineJoin', 'miter'],
         ]);
     });
 
@@ -820,13 +822,17 @@ describe('CodeExporter.toModuleText: 線の位置の見た目の一致', () => {
             }
             assert.ok(!names(expected).includes('clip'));
             assert.ok(!names(expected).includes('rect'));
-            assert.deepStrictEqual(expected.slice(-4, -1), [['set:strokeStyle', '#112233'], ['set:lineWidth', 3], ['stroke']]);
+            assert.deepStrictEqual(expected.slice(-8, -1), [
+                ['set:lineCap', 'butt'], ['set:lineJoin', 'miter'],
+                ['set:strokeStyle', '#112233'], ['set:lineWidth', 3], ['stroke'],
+                ['set:lineCap', 'butt'], ['set:lineJoin', 'miter'],
+            ]);
         });
 
         it('\'inside\'はclip()（引数なし）で太さの2倍の線', async () => {
             const log = await draw({ strokePosition: 'inside' });
-            assert.deepStrictEqual(log.slice(-7, -1), [
-                ['save'], ['clip'], ['set:strokeStyle', '#112233'], ['set:lineWidth', 6], ['stroke'], ['restore'],
+            assert.deepStrictEqual(log.slice(-9, -1), [
+                ['save'], ['clip'], ['set:lineCap', 'butt'], ['set:lineJoin', 'miter'], ['set:strokeStyle', '#112233'], ['set:lineWidth', 6], ['stroke'], ['restore'],
             ]);
         });
 
@@ -840,9 +846,72 @@ describe('CodeExporter.toModuleText: 線の位置の見た目の一致', () => {
             assert.deepStrictEqual(log.slice(rectIndex + 3, rectIndex + 8), [
                 ['moveTo', 0, 0], ['lineTo', 40, 0], ['lineTo', 40, 30], ['lineTo', 0, 30], ['closePath'],
             ]);
-            assert.deepStrictEqual(log.slice(-5, -1), [
-                ['set:strokeStyle', '#112233'], ['set:lineWidth', 6], ['stroke'], ['restore'],
+            assert.deepStrictEqual(log.slice(-7, -1), [
+                ['set:lineCap', 'butt'], ['set:lineJoin', 'miter'], ['set:strokeStyle', '#112233'], ['set:lineWidth', 6], ['stroke'], ['restore'],
             ]);
+        });
+    });
+});
+
+describe('CodeExporter.toModuleText: 線の端・角の見た目の一致', () => {
+    const points = [{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 40, y: 30 }, { x: 0, y: 30 }];
+    const capJoin = { strokeCap: 'round', strokeJoin: 'bevel' };
+    const square = { strokeCap: 'square', strokeJoin: 'round' };
+
+    it('初期値でない端・角の5種類の図形（中央）がエディタと一致する', async () => {
+        await assertSameAsEditor([
+            new Rect(0, 0, 40, 30, '#112233', 3, '#abcdef', 'center', capJoin),
+            new Ellipse(5, 5, 45, 35, 'circle', '#112233', 3, null, 'center', square),
+            new Ellipse(5, 5, 45, 35, 'arc', '#112233', 3, null, 'center', capJoin),
+            new Path(points, false, '#112233', 3, null, undefined, [], 'center', capJoin),
+            new Path(points, true, '#112233', 3, '#abcdef', SEGMENT_KIND_SMOOTH, [], 'center', square),
+            new Line(0, 0, 50, 50, '#112233', 3, null, capJoin),
+            new Curve(0, 0, 100, 50, '#112233', 3, null, square),
+        ]);
+    });
+
+    for (const position of ['inside', 'outside']) {
+        it(`${position}の閉じた図形の端・角がエディタと一致する`, async () => {
+            await assertSameAsEditor([
+                new Rect(0, 0, 40, 30, '#112233', 3, '#abcdef', position, capJoin),
+                new Ellipse(5, 5, 45, 35, 'circle', '#112233', 3, null, position, square),
+                new Path(points, true, '#112233', 3, null, undefined, [], position, capJoin),
+            ]);
+        });
+    }
+
+    it('初期値の図形との混在でも、前の図形の端・角が後ろへ残らない', async () => {
+        await assertSameAsEditor([
+            new Line(0, 0, 50, 50, '#112233', 3, null, capJoin),
+            new Line(0, 0, 50, 50, '#112233', 3),
+            new Rect(0, 0, 40, 30, '#112233', 3, null, 'inside', square),
+            new Rect(0, 0, 40, 30, '#112233', 3),
+            new Ellipse(5, 5, 45, 35, 'circle', '#112233', 3, null, 'outside', capJoin),
+            new Curve(0, 0, 100, 50, '#112233', 3),
+        ]);
+    });
+
+    describe('手で組み立てた描画要素', () => {
+        const base = { kind: 'polyline', points, closed: false, strokeColor: '#112233', strokeWidth: 3 };
+        const caps = async (extra) => {
+            const log = recordExportedDraw(await importSprite(dataWithElements([{ ...base, ...extra }])));
+            return log.filter((e) => e[0] === 'set:lineCap' || e[0] === 'set:lineJoin').slice(2);
+        };
+
+        it('受理する値はそのまま設定し、中央の後に butt・miter へ戻す', async () => {
+            assert.deepStrictEqual(await caps({ strokeCap: 'square', strokeJoin: 'round' }), [
+                ['set:lineCap', 'square'], ['set:lineJoin', 'round'], ['set:lineCap', 'butt'], ['set:lineJoin', 'miter'],
+            ]);
+            assert.deepStrictEqual(await caps({ strokeCap: 'round', strokeJoin: 'bevel' }), [
+                ['set:lineCap', 'round'], ['set:lineJoin', 'bevel'], ['set:lineCap', 'butt'], ['set:lineJoin', 'miter'],
+            ]);
+        });
+
+        it('未知の値・キーなし・相手の値は butt・miter を設定する', async () => {
+            const initial = [['set:lineCap', 'butt'], ['set:lineJoin', 'miter'], ['set:lineCap', 'butt'], ['set:lineJoin', 'miter']];
+            for (const extra of [{}, { strokeCap: 'Round', strokeJoin: 'x' }, { strokeCap: null, strokeJoin: null }, { strokeCap: 'miter', strokeJoin: 'square' }]) {
+                assert.deepStrictEqual(await caps(extra), initial);
+            }
         });
     });
 });

@@ -2139,3 +2139,62 @@ describe('Path の線の端・角', () => {
         assert.deepEqual(makePath(true).getStrokeCapJoinUse(), { cap: false, join: true });
     });
 });
+
+/**
+ * 呼び出しとプロパティ代入を順に記録する偽のctxを作る（`lineCap`・`lineJoin`の設定を確かめる用。`save`などの命令も記録する）。
+ * @returns {{ctx: object, log: Array<Array<*>>}} 偽のctxと記録（要素は[名前, ...引数]または['set:名前', 値]）
+ */
+function makeCapJoinCtx() {
+    const log = [];
+    const ctx = new Proxy({}, {
+        get: (_target, name) => (...args) => { log.push([String(name), ...args]); },
+        set: (_target, name, value) => { log.push([`set:${String(name)}`, value]); return true; }
+    });
+    return { ctx, log };
+}
+
+/**
+ * 記録から線に関わる設定と命令だけを取り出す。
+ * @param {Array<Array<*>>} log - 記録
+ * @returns {Array<Array<*>>} `lineCap`・`lineJoin`・`strokeStyle`・`stroke`だけの記録
+ */
+function capJoinEntries(log) {
+    return log.filter((e) => ['set:lineCap', 'set:lineJoin', 'set:strokeStyle', 'stroke'].includes(e[0]));
+}
+
+describe('Path: 線の端・角で描く', () => {
+    it('端・角を strokeStyle の前に設定し、描いた後に既定値へ戻す', () => {
+        const { ctx, log } = makeCapJoinCtx();
+        new Path([{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 40, y: 30 }, { x: 0, y: 30 }], true, '#112233', 3, null, undefined, [], 'center', { strokeCap: 'round', strokeJoin: 'bevel' }).draw(ctx);
+        assert.deepEqual(capJoinEntries(log), [
+            ['set:lineCap', 'round'], ['set:lineJoin', 'bevel'], ['set:strokeStyle', '#112233'], ['stroke'],
+            ['set:lineCap', 'butt'], ['set:lineJoin', 'miter']
+        ]);
+    });
+
+    it('初期値の図形は切り落とし・とがった角を設定して描き、既定値のまま残す', () => {
+        const { ctx, log } = makeCapJoinCtx();
+        new Path([{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 40, y: 30 }, { x: 0, y: 30 }], true, '#112233', 3).draw(ctx);
+        const entries = capJoinEntries(log);
+        assert.deepEqual(entries[0], ['set:lineCap', 'butt']);
+        assert.deepEqual(entries[1], ['set:lineJoin', 'miter']);
+        assert.deepEqual(entries.slice(-2), [['set:lineCap', 'butt'], ['set:lineJoin', 'miter']]);
+    });
+
+    it('線なしの図形は端・角を設定しない', () => {
+        const { ctx, log } = makeCapJoinCtx();
+        new Path([{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 40, y: 30 }, { x: 0, y: 30 }], true, null, 3, '#abcdef', undefined, [], 'center', { strokeCap: 'round', strokeJoin: 'bevel' }).draw(ctx);
+        assert.deepEqual(capJoinEntries(log), []);
+    });
+
+    it('内側は端・角が clip の後・strokeStyle の前に入り、既定値へ戻す命令は出さない（restoreで戻る）', () => {
+        const { ctx, log } = makeCapJoinCtx();
+        new Path([{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 40, y: 30 }, { x: 0, y: 30 }], true, '#112233', 3, null, undefined, [], 'inside', { strokeCap: 'round', strokeJoin: 'bevel' }).draw(ctx);
+        const names = log.map((e) => e[0]);
+        const clipIndex = names.indexOf('clip');
+        assert.ok(clipIndex >= 0);
+        assert.deepEqual(log.slice(clipIndex + 1, clipIndex + 3), [['set:lineCap', 'round'], ['set:lineJoin', 'bevel']]);
+        assert.equal(names[clipIndex + 3], 'set:strokeStyle');
+        assert.equal(log.filter((e) => e[0] === 'set:lineCap').length, 1);
+    });
+});

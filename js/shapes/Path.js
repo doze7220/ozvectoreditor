@@ -341,6 +341,7 @@ export class Path {
      * 塗る（`isFillable()`かつ`fillColor`が文字列）・線を描く（`strokeColor`が文字列）のどちらも偽なら何も呼ばない。
      * 順序は パス → 塗り（`fillStyle`→`fill()`引数なし） → 線。
      * 線は`StrokePosition.strokeCurrentPath`で`strokePosition`に従って描く（描き方の詳細はそちらが正本。外側の輪郭の組み立て直しは`#traceSubpath`）。
+     * 線の端・角は`strokeCurrentPath`で設定して描き、描いた後は`ctx`の`lineCap`・`lineJoin`を既定値（`'butt'`・`'miter'`）に戻して残さない。
      * @param {CanvasRenderingContext2D} ctx - 描画対象の2Dコンテキスト
      * @param {number} [t=0] - 使わない引数（契約の形を揃えるために受け取る。呼び出し側は渡さない）
      */
@@ -358,7 +359,7 @@ export class Path {
             ctx.fill();
         }
         if (shouldStroke) {
-            strokeCurrentPath(ctx, this.strokeColor, this.strokeWidth, this.strokePosition, () => this.#traceSubpath(ctx));
+            strokeCurrentPath(ctx, this.strokeColor, this.strokeWidth, this.strokePosition, this.strokeCap, this.strokeJoin, () => this.#traceSubpath(ctx));
         }
     }
 

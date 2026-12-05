@@ -1,8 +1,10 @@
 /**
  * 責務: 線の位置（内側・中央・外側）の値と、図形が線の位置を選べるか（閉じた図形か）による値の決め方（選べない形は`null`）、
- * 図形データ・描画要素での持ち方（中央は書かない）、線の位置に従って今のパスに線を描く命令を、
+ * 図形データ・描画要素での持ち方（中央は書かない）、線の位置と線の端・角（値の決まりは`StrokeCapJoin.js`）に従って今のパスに線を描く命令を、
  * 図形クラスが共通に使う状態を持たない関数と定数として提供する。
  */
+
+import { STROKE_CAP, STROKE_JOIN } from './StrokeCapJoin.js';
 
 /**
  * 線の位置の決まり。
@@ -25,7 +27,8 @@
  * データの持ち方は`io/DocumentSerializer.js`・`io/SpriteSerializer.js`（キーは`strokePosition`、
  * `'inside'`・`'outside'`のときだけ書く）、線を含む外枠の広げ方は`SpriteSerializer`の外枠の計算、
  * 複合パスの描き方は`core/CompoundPathRenderer.js`、書き出したJSの描き方は`io/CodeExporter.js`の
- * `DRAW_SOURCE`（`strokeCurrentPath`と命令をそろえる）に書く。
+ * `DRAW_SOURCE`（`strokeCurrentPath`と命令をそろえる）に書く。線の端・角を設定する位置と戻しの決まりは
+ * `strokeCurrentPath`のJSDocが正本。
  */
 
 /**
@@ -99,16 +102,23 @@ export function strokePositionEntry(strokePosition) {
  *
  * 命令の並び（`core/CompoundPathRenderer.js`の`drawCompoundPath`・`io/CodeExporter.js`の`DRAW_SOURCE`と
  * そろえる。ずれると一致テストが落ちる）：
- * - 中央（`'center'`・`null`・それ以外）: `strokeStyle`＝色 → `lineWidth`＝太さ → `stroke()`。
- * - 内側: `save()` → `clip()`（引数なし＝nonzero。塗りと同じ規則） → `strokeStyle` → `lineWidth`＝太さ×2 → `stroke()` → `restore()`。
+ * - 中央（`'center'`・`null`・それ以外）: `lineCap`＝端 → `lineJoin`＝角 → `strokeStyle`＝色 → `lineWidth`＝太さ → `stroke()` →
+ *   `lineCap`＝`'butt'` → `lineJoin`＝`'miter'`（戻し）。
+ * - 内側: `save()` → `clip()`（引数なし＝nonzero。塗りと同じ規則） → `lineCap`＝端 → `lineJoin`＝角 → `strokeStyle` → `lineWidth`＝太さ×2 → `stroke()` → `restore()`。
  * - 外側: `save()` → `rect(-E, -E, E*2, E*2)`（今のパスに大きな四角を足す） → `clip('evenodd')`（四角の中で輪郭の外側。
  *   輪郭の外側を表す指定は`evenodd`でしか作れない） → `beginPath()` → `retrace()`（輪郭をもう一度組み立てる） →
- *   `strokeStyle` → `lineWidth`＝太さ×2 → `stroke()` → `restore()`。
+ *   `lineCap`＝端 → `lineJoin`＝角 → `strokeStyle` → `lineWidth`＝太さ×2 → `stroke()` → `restore()`。
  *
  * 外側の`evenodd`のため、自己交差する閉じた図形（五芒星の閉じたパスなど）では、塗り（nonzero）で内側になる所のうち
  * 巻き数が偶数（2・−2など。五芒星の中央の五角形）の所が「外側」とみなされ、そこを通る輪郭に沿って
  * 外側の線が塗りの上に見える。巻き数が奇数の所と、自己交差しない図形（四角・円・ふつうの閉じたパス）はずれない。
  * 内側は塗りと同じnonzeroなので塗りの外へははみ出さないが、塗りの内側を通る輪郭の部分は両側に太さずつの線になる。
+ *
+ * 中央の後に`'butt'`・`'miter'`へ戻すのは、エディタのほかの描画（ハンドル・ホバーの強調・選択の枠・アウトラインなど）が
+ * `lineCap`・`lineJoin`を設定せずCanvasの既定値を前提にしているため。内側・外側は`restore`で戻る。中央を`save`・`restore`で
+ * 囲まないのは、命令を増やさないため・`save`を持たない偽のctxの既存テストを壊さないため。`miterLimit`は設定しない
+ * （エディタのctxは既定の10のまま）。端・角の値は検証せずそのまま当てる（図形の値はコンストラクタが受理した値）。
+ * 命令の並びは`core/CompoundPathRenderer.js`の`drawCompoundPath`・`io/CodeExporter.js`の`DRAW_SOURCE`の`strokeOutline`とそろえる。
  *
  * 線は`stroke()`1回なので、半透明の線でも重なって濃くならない。`save`・`restore`は`clip`を残さないため
  * （`draw`の後のctxの`clip`は元に戻る）。
@@ -117,13 +127,17 @@ export function strokePositionEntry(strokePosition) {
  * @param {string} strokeColor - 線の色
  * @param {number} strokeWidth - 線の太さ（ワールド座標）
  * @param {string|null} strokePosition - 線の位置。`'inside'`・`'outside'`以外は中央に描く
+ * @param {string} strokeCap - 線の端（`'butt'`・`'round'`・`'square'`。`lineCap`へそのまま当てる）
+ * @param {string} strokeJoin - 線の角（`'miter'`・`'round'`・`'bevel'`。`lineJoin`へそのまま当てる）
  * @param {function(): void} retrace - 輪郭を`beginPath`なしで今のパスへ足し直す関数。外側のときだけ1回呼ぶ
  * @returns {void}
  */
-export function strokeCurrentPath(ctx, strokeColor, strokeWidth, strokePosition, retrace) {
+export function strokeCurrentPath(ctx, strokeColor, strokeWidth, strokePosition, strokeCap, strokeJoin, retrace) {
     if (strokePosition === STROKE_POSITION.INSIDE) {
         ctx.save();
         ctx.clip();
+        ctx.lineCap = strokeCap;
+        ctx.lineJoin = strokeJoin;
         ctx.strokeStyle = strokeColor;
         ctx.lineWidth = strokeWidth * 2;
         ctx.stroke();
@@ -137,13 +151,19 @@ export function strokeCurrentPath(ctx, strokeColor, strokeWidth, strokePosition,
         ctx.clip('evenodd');
         ctx.beginPath();
         retrace();
+        ctx.lineCap = strokeCap;
+        ctx.lineJoin = strokeJoin;
         ctx.strokeStyle = strokeColor;
         ctx.lineWidth = strokeWidth * 2;
         ctx.stroke();
         ctx.restore();
         return;
     }
+    ctx.lineCap = strokeCap;
+    ctx.lineJoin = strokeJoin;
     ctx.strokeStyle = strokeColor;
     ctx.lineWidth = strokeWidth;
     ctx.stroke();
+    ctx.lineCap = STROKE_CAP.BUTT;
+    ctx.lineJoin = STROKE_JOIN.MITER;
 }

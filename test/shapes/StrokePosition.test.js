@@ -26,6 +26,8 @@ function createRecordingCtx() {
         closePath: () => log.push(['closePath']),
         stroke: () => log.push(['stroke'])
     };
+    Object.defineProperty(ctx, 'lineCap', { set: (v) => log.push(['lineCap', v]) });
+    Object.defineProperty(ctx, 'lineJoin', { set: (v) => log.push(['lineJoin', v]) });
     Object.defineProperty(ctx, 'strokeStyle', { set: (v) => log.push(['strokeStyle', v]) });
     Object.defineProperty(ctx, 'lineWidth', { set: (v) => log.push(['lineWidth', v]) });
     return ctx;
@@ -67,17 +69,20 @@ test('strokePositionEntry: 内側・外側だけキーを持つ', () => {
 test('strokeCurrentPath: 中央の命令', () => {
     const ctx = createRecordingCtx();
     let called = 0;
-    strokeCurrentPath(ctx, '#f00', 4, STROKE_POSITION.CENTER, () => { called++; });
-    assert.deepEqual(ctx.log, [['strokeStyle', '#f00'], ['lineWidth', 4], ['stroke']]);
+    strokeCurrentPath(ctx, '#f00', 4, STROKE_POSITION.CENTER, 'butt', 'miter', () => { called++; });
+    assert.deepEqual(ctx.log, [
+        ['lineCap', 'butt'], ['lineJoin', 'miter'], ['strokeStyle', '#f00'], ['lineWidth', 4], ['stroke'],
+        ['lineCap', 'butt'], ['lineJoin', 'miter']
+    ]);
     assert.equal(called, 0);
 });
 
 test('strokeCurrentPath: 内側の命令', () => {
     const ctx = createRecordingCtx();
     let called = 0;
-    strokeCurrentPath(ctx, '#f00', 4, STROKE_POSITION.INSIDE, () => { called++; });
+    strokeCurrentPath(ctx, '#f00', 4, STROKE_POSITION.INSIDE, 'butt', 'miter', () => { called++; });
     assert.deepEqual(ctx.log, [
-        ['save'], ['clip'], ['strokeStyle', '#f00'], ['lineWidth', 8], ['stroke'], ['restore']
+        ['save'], ['clip'], ['lineCap', 'butt'], ['lineJoin', 'miter'], ['strokeStyle', '#f00'], ['lineWidth', 8], ['stroke'], ['restore']
     ]);
     assert.equal(called, 0);
 });
@@ -85,7 +90,7 @@ test('strokeCurrentPath: 内側の命令', () => {
 test('strokeCurrentPath: 外側の命令と retrace は1回だけ呼ばれる', () => {
     const ctx = createRecordingCtx();
     let called = 0;
-    strokeCurrentPath(ctx, '#f00', 4, STROKE_POSITION.OUTSIDE, () => {
+    strokeCurrentPath(ctx, '#f00', 4, STROKE_POSITION.OUTSIDE, 'butt', 'miter', () => {
         called++;
         ctx.moveTo(0, 0);
         ctx.lineTo(1, 1);
@@ -97,6 +102,8 @@ test('strokeCurrentPath: 外側の命令と retrace は1回だけ呼ばれる', 
         ['beginPath'],
         ['moveTo', 0, 0],
         ['lineTo', 1, 1],
+        ['lineCap', 'butt'],
+        ['lineJoin', 'miter'],
         ['strokeStyle', '#f00'],
         ['lineWidth', 8],
         ['stroke'],
@@ -108,7 +115,33 @@ test('strokeCurrentPath: 外側の命令と retrace は1回だけ呼ばれる', 
 test('strokeCurrentPath: null・不正な値は中央', () => {
     for (const v of [null, 'bad', undefined]) {
         const ctx = createRecordingCtx();
-        strokeCurrentPath(ctx, '#0f0', 2, v, () => { throw new Error('呼ばれない'); });
-        assert.deepEqual(ctx.log, [['strokeStyle', '#0f0'], ['lineWidth', 2], ['stroke']]);
+        strokeCurrentPath(ctx, '#0f0', 2, v, 'butt', 'miter', () => { throw new Error('呼ばれない'); });
+        assert.deepEqual(ctx.log, [
+            ['lineCap', 'butt'], ['lineJoin', 'miter'], ['strokeStyle', '#0f0'], ['lineWidth', 2], ['stroke'],
+            ['lineCap', 'butt'], ['lineJoin', 'miter']
+        ]);
     }
+});
+
+test('strokeCurrentPath: 端・角は strokeStyle の前に設定し、中央は stroke の後に既定値へ戻す', () => {
+    const center = createRecordingCtx();
+    strokeCurrentPath(center, '#f00', 4, STROKE_POSITION.CENTER, 'round', 'bevel', () => {});
+    assert.deepEqual(center.log, [
+        ['lineCap', 'round'], ['lineJoin', 'bevel'], ['strokeStyle', '#f00'], ['lineWidth', 4], ['stroke'],
+        ['lineCap', 'butt'], ['lineJoin', 'miter']
+    ]);
+
+    const inside = createRecordingCtx();
+    strokeCurrentPath(inside, '#f00', 4, STROKE_POSITION.INSIDE, 'square', 'round', () => {});
+    assert.deepEqual(inside.log, [
+        ['save'], ['clip'], ['lineCap', 'square'], ['lineJoin', 'round'],
+        ['strokeStyle', '#f00'], ['lineWidth', 8], ['stroke'], ['restore']
+    ]);
+
+    const outside = createRecordingCtx();
+    strokeCurrentPath(outside, '#f00', 4, STROKE_POSITION.OUTSIDE, 'round', 'bevel', () => { outside.moveTo(0, 0); });
+    assert.deepEqual(outside.log, [
+        ['save'], ['rect', -1e6, -1e6, 2e6, 2e6], ['clip', 'evenodd'], ['beginPath'], ['moveTo', 0, 0],
+        ['lineCap', 'round'], ['lineJoin', 'bevel'], ['strokeStyle', '#f00'], ['lineWidth', 8], ['stroke'], ['restore']
+    ]);
 });

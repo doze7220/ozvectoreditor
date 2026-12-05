@@ -86,7 +86,7 @@ async function recordExported(elements) {
  * @returns {object} 輪郭
  */
 function outlineOf(shape) {
-    const { strokeColor, strokeWidth, strokePosition, fillColor, ...outline } = shape.toDrawElement();
+    const { strokeColor, strokeWidth, strokePosition, strokeCap, strokeJoin, fillColor, ...outline } = shape.toDrawElement();
     return outline;
 }
 
@@ -105,7 +105,7 @@ async function assertSameAsRenderer(shapes, style) {
     return editor.log;
 }
 
-const STYLE = { strokeColor: '#112233', strokeWidth: 3, fillColor: '#abcdef' };
+const STYLE = { strokeColor: '#112233', strokeWidth: 3, strokeCap: 'butt', strokeJoin: 'miter', fillColor: '#abcdef' };
 const square = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }];
 
 describe('CodeExporter: compoundPathの命令の順（エディタのdrawCompoundPathと同じ）', () => {
@@ -116,7 +116,7 @@ describe('CodeExporter: compoundPathの命令の順（エディタのdrawCompoun
         ], STYLE);
         assert.deepStrictEqual(log.map((entry) => entry[0]), [
             'beginPath', 'moveTo', 'ellipse', 'closePath', 'moveTo', 'ellipse', 'closePath',
-            'set:fillStyle', 'fill', 'set:strokeStyle', 'set:lineWidth', 'stroke',
+            'set:fillStyle', 'fill', 'set:lineCap', 'set:lineJoin', 'set:strokeStyle', 'set:lineWidth', 'stroke', 'set:lineCap', 'set:lineJoin',
         ]);
         assert.deepStrictEqual(log[log.findIndex((entry) => entry[0] === 'fill')], ['fill', 'evenodd']);
     });
@@ -178,9 +178,13 @@ describe('CodeExporter: compoundPathの命令の順（エディタのdrawCompoun
             ['ellipse', 10, 20, 40, 20, rotation, 0.3, 5],
             ['set:fillStyle', '#ffffff'],
             ['fill', 'evenodd'],
+            ['set:lineCap', 'butt'],
+            ['set:lineJoin', 'miter'],
             ['set:strokeStyle', '#000000'],
             ['set:lineWidth', 2],
             ['stroke'],
+            ['set:lineCap', 'butt'],
+            ['set:lineJoin', 'miter'],
         ]));
     });
 
@@ -276,7 +280,7 @@ describe('CodeExporter: compoundPath以外は今までと同じ', () => {
         const compoundElement = { kind: 'compoundPath', outlines: [outlineOf(rect)], strokeColor: '#000000', strokeWidth: 1, fillColor: null };
         const log = await recordExported([line.toDrawElement(), compoundElement, rect.toDrawElement()]);
         const compoundLog = createRecordingCtx();
-        drawCompoundPath(compoundLog.ctx, { shapes: [rect], style: { strokeColor: '#000000', strokeWidth: 1, fillColor: null } });
+        drawCompoundPath(compoundLog.ctx, { shapes: [rect], style: { strokeColor: '#000000', strokeWidth: 1, strokeCap: 'butt', strokeJoin: 'miter', fillColor: null } });
         const lineLog = createRecordingCtx();
         line.draw(lineLog.ctx);
         const rectLog = createRecordingCtx();
@@ -313,8 +317,8 @@ describe('CodeExporter: compoundPathの線の位置（エディタのdrawCompoun
 
     it('一番下が内側の閉じた図形: clip(evenodd)で太さの2倍の線', async () => {
         const log = await assertSameAsRenderer(shapesOf(), { ...STYLE, strokePosition: 'inside' });
-        assert.deepStrictEqual(log.slice(-6), [
-            ['save'], ['clip', 'evenodd'], ['set:strokeStyle', '#112233'], ['set:lineWidth', 6], ['stroke'], ['restore'],
+        assert.deepStrictEqual(log.slice(-8), [
+            ['save'], ['clip', 'evenodd'], ['set:lineCap', 'butt'], ['set:lineJoin', 'miter'], ['set:strokeStyle', '#112233'], ['set:lineWidth', 6], ['stroke'], ['restore'],
         ]);
     });
 
@@ -323,7 +327,7 @@ describe('CodeExporter: compoundPathの線の位置（エディタのdrawCompoun
         assert.deepStrictEqual(entries(log, 'rect'), [['rect', -1e6, -1e6, 2e6, 2e6]]);
         assert.deepStrictEqual(entries(log, 'clip'), [['clip', 'evenodd']]);
         assert.equal(entries(log, 'beginPath').length, 2);
-        assert.deepStrictEqual(log.slice(-4), [['set:strokeStyle', '#112233'], ['set:lineWidth', 6], ['stroke'], ['restore']]);
+        assert.deepStrictEqual(log.slice(-6), [['set:lineCap', 'butt'], ['set:lineJoin', 'miter'], ['set:strokeStyle', '#112233'], ['set:lineWidth', 6], ['stroke'], ['restore']]);
     });
 
     it('輪郭が楕円でも外側の組み立て直しで始点へmoveToする（エディタと一致）', async () => {
@@ -340,5 +344,32 @@ describe('CodeExporter: compoundPathの線の位置（エディタのdrawCompoun
     it('塗りなしでも線の位置に従う', async () => {
         await assertSameAsRenderer(shapesOf(), { ...STYLE, fillColor: null, strokePosition: 'inside' });
         await assertSameAsRenderer(shapesOf(), { ...STYLE, fillColor: null, strokePosition: 'outside' });
+    });
+});
+
+describe('CodeExporter: compoundPathの線の端・角（エディタのdrawCompoundPathと同じ）', () => {
+    const shapesOf = () => [new Rect(0, 0, 100, 100), new Ellipse(50, 50, 80, 70, 'circle')];
+    const capStyle = { ...STYLE, strokeCap: 'round', strokeJoin: 'bevel' };
+
+    it('中央・内側・外側で、一番下の図形の端・角を設定し、中央の後は既定値へ戻す', async () => {
+        const center = await assertSameAsRenderer(shapesOf(), capStyle);
+        assert.deepStrictEqual(center.slice(-7), [
+            ['set:lineCap', 'round'], ['set:lineJoin', 'bevel'], ['set:strokeStyle', '#112233'], ['set:lineWidth', 3], ['stroke'],
+            ['set:lineCap', 'butt'], ['set:lineJoin', 'miter'],
+        ]);
+        const inside = await assertSameAsRenderer(shapesOf(), { ...capStyle, strokePosition: 'inside' });
+        assert.deepStrictEqual(inside.slice(-7, -4), [['clip', 'evenodd'], ['set:lineCap', 'round'], ['set:lineJoin', 'bevel']]);
+        const outside = await assertSameAsRenderer(shapesOf(), { ...capStyle, strokePosition: 'outside' });
+        assert.deepStrictEqual(outside.slice(-6, -3), [['set:lineCap', 'round'], ['set:lineJoin', 'bevel'], ['set:strokeStyle', '#112233']]);
+    });
+
+    it('未知の値・キーなしは切り落とし・とがった角で描く', async () => {
+        const outline = outlineOf(new Rect(0, 0, 10, 10));
+        for (const extra of [{ strokeCap: 'Round', strokeJoin: 'x' }, {}]) {
+            const log = await recordExported([{ kind: 'compoundPath', outlines: [outline], strokeColor: '#000000', strokeWidth: 2, fillColor: null, ...extra }]);
+            assert.deepStrictEqual(log.filter((e) => e[0] === 'set:lineCap' || e[0] === 'set:lineJoin').slice(2), [
+                ['set:lineCap', 'butt'], ['set:lineJoin', 'miter'], ['set:lineCap', 'butt'], ['set:lineJoin', 'miter'],
+            ]);
+        }
     });
 });
