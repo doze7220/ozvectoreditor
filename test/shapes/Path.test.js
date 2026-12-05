@@ -2036,3 +2036,106 @@ describe('Path（開いたパス）の線の位置（常にnull）', () => {
         assert.deepEqual(log.map((entry) => entry[0]), ['beginPath', 'moveTo', 'lineTo', 'lineTo', 'lineTo', 'set:strokeStyle', 'set:lineWidth', 'stroke']);
     });
 });
+
+describe('Path の線の端・角', () => {
+    const badCapMessage = "strokeCapが'butt'・'round'・'square'のいずれでもありません";
+    const badJoinMessage = "strokeJoinが'miter'・'round'・'bevel'のいずれでもありません";
+
+    it('既定は\'butt\'・\'miter\'で、toJSON・toDrawElementにキーが無い', () => {
+        for (const closed of [false, true]) {
+            const path = makePath(closed);
+            assert.equal(path.strokeCap, 'butt');
+            assert.equal(path.strokeJoin, 'miter');
+            assert.equal('strokeCap' in path.toJSON(), false);
+            assert.equal('strokeJoin' in path.toJSON(), false);
+            assert.equal('strokeCap' in path.toDrawElement(), false);
+            assert.equal('strokeJoin' in path.toDrawElement(), false);
+        }
+    });
+
+    it('不正な値・未指定はコンストラクタで初期値になる', () => {
+        const bad = new Path(makePoints(), false, '#000000', 2, null, SEGMENT_KIND_LINE, [], 'center', { strokeCap: 'Round', strokeJoin: null });
+        assert.equal(bad.strokeCap, 'butt');
+        assert.equal(bad.strokeJoin, 'miter');
+        const empty = new Path(makePoints(), false, '#000000', 2, null, SEGMENT_KIND_LINE, [], 'center', {});
+        assert.equal(empty.strokeCap, 'butt');
+        assert.equal(empty.strokeJoin, 'miter');
+    });
+
+    it('開いたパスのキーはstrokeWidthの後・fillColorの前に出る（toJSON・polyline・bezierPath）', () => {
+        const open = new Path(makePoints(), false, '#ff0000', 5, null, SEGMENT_KIND_LINE, [], 'center', { strokeCap: 'round', strokeJoin: 'bevel' });
+        assert.deepEqual(Object.keys(open.toJSON()), ['type', 'id', 'points', 'closed', 'segments', 'strokeColor', 'strokeWidth', 'strokeCap', 'strokeJoin', 'fillColor']);
+        assert.equal(open.toJSON().strokeCap, 'round');
+        assert.equal(open.toJSON().strokeJoin, 'bevel');
+        const polyline = open.toDrawElement();
+        assert.equal(polyline.kind, 'polyline');
+        assert.deepEqual(Object.keys(polyline), ['kind', 'points', 'closed', 'strokeColor', 'strokeWidth', 'strokeCap', 'strokeJoin', 'fillColor']);
+        const curved = new Path(makePoints(), false, '#ff0000', 5, null, SEGMENT_KIND_SMOOTH, [], 'center', { strokeCap: 'square' });
+        const bezier = curved.toDrawElement();
+        assert.equal(bezier.kind, 'bezierPath');
+        assert.deepEqual(Object.keys(bezier), ['kind', 'points', 'closed', 'segments', 'strokeColor', 'strokeWidth', 'strokeCap', 'fillColor']);
+        assert.equal(bezier.strokeCap, 'square');
+    });
+
+    it('閉じた内側のパスではstrokePositionの直後・fillColorの前に出る', () => {
+        const path = new Path(makePoints(), true, '#ff0000', 5, '#00ff00', SEGMENT_KIND_LINE, [], 'inside', { strokeCap: 'round', strokeJoin: 'round' });
+        assert.deepEqual(Object.keys(path.toJSON()), ['type', 'id', 'points', 'closed', 'segments', 'strokeColor', 'strokeWidth', 'strokePosition', 'strokeCap', 'strokeJoin', 'fillColor']);
+        assert.deepEqual(Object.keys(path.toDrawElement()), ['kind', 'points', 'closed', 'strokeColor', 'strokeWidth', 'strokePosition', 'strokeCap', 'strokeJoin', 'fillColor']);
+        const curved = new Path(makePoints(), true, '#ff0000', 5, '#00ff00', SEGMENT_KIND_SMOOTH, [], 'inside', { strokeJoin: 'bevel' });
+        assert.deepEqual(Object.keys(curved.toDrawElement()), ['kind', 'points', 'closed', 'segments', 'strokeColor', 'strokeWidth', 'strokePosition', 'strokeJoin', 'fillColor']);
+    });
+
+    it('fromJSON(toJSON())の往復で保たれる（効かない形でも保つ）', () => {
+        for (const closed of [false, true]) {
+            const path = new Path(makePoints(), closed, '#ff0000', 5, null, SEGMENT_KIND_LINE, [], 'center', { strokeCap: 'square', strokeJoin: 'round' });
+            const restored = Path.fromJSON(path.toJSON());
+            assert.equal(restored.strokeCap, 'square');
+            assert.equal(restored.strokeJoin, 'round');
+        }
+        const twoPoints = new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }], false, '#000000', 2, null, SEGMENT_KIND_LINE, [], 'center', { strokeJoin: 'bevel' });
+        assert.equal(Path.fromJSON(twoPoints.toJSON()).strokeJoin, 'bevel');
+    });
+
+    it('createTransformedで保たれる', () => {
+        const path = new Path(makePoints(), true, '#ff0000', 5, null, SEGMENT_KIND_LINE, [], 'center', { strokeCap: 'round', strokeJoin: 'bevel' });
+        const transformed = path.createTransformed({ a: 2, b: 0, c: 0, d: 2, e: 1, f: 1 });
+        assert.equal(transformed.strokeCap, 'round');
+        assert.equal(transformed.strokeJoin, 'bevel');
+    });
+
+    it('fromJSONは\'butt\'・\'miter\'を受け、キーなしは初期値', () => {
+        const data = makeValidData(false);
+        data.strokeCap = 'butt';
+        data.strokeJoin = 'miter';
+        const path = Path.fromJSON(data);
+        assert.equal(path.strokeCap, 'butt');
+        assert.equal(path.strokeJoin, 'miter');
+        const none = Path.fromJSON(makeValidData(true));
+        assert.equal(none.strokeCap, 'butt');
+        assert.equal(none.strokeJoin, 'miter');
+    });
+
+    it('fromJSONは受理しない値（\'Round\'・null・1）をエラーにする', () => {
+        for (const closed of [false, true]) {
+            for (const bad of ['Round', null, 1]) {
+                const capData = makeValidData(closed);
+                capData.strokeCap = bad;
+                assertFromJSONError(capData, badCapMessage);
+                const joinData = makeValidData(closed);
+                joinData.strokeJoin = bad;
+                assertFromJSONError(joinData, badJoinMessage);
+            }
+        }
+    });
+
+    it('getStrokeCapJoinUse: 頂点2つの開いたパス{true,false}・頂点3つの開いたパス{true,true}・閉じたパス{false,true}', () => {
+        const two = new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }], false);
+        assert.deepEqual(two.getStrokeCapJoinUse(), { cap: true, join: false });
+        const twoCurve = new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }], false, '#000000', 2, null, SEGMENT_KIND_SMOOTH);
+        assert.deepEqual(twoCurve.getStrokeCapJoinUse(), { cap: true, join: false });
+        assert.deepEqual(makePath(false).getStrokeCapJoinUse(), { cap: true, join: true });
+        const threeCurve = new Path(makePoints().slice(0, 3), false, '#000000', 2, null, SEGMENT_KIND_SMOOTH);
+        assert.deepEqual(threeCurve.getStrokeCapJoinUse(), { cap: true, join: true });
+        assert.deepEqual(makePath(true).getStrokeCapJoinUse(), { cap: false, join: true });
+    });
+});

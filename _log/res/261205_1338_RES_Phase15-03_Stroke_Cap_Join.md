@@ -264,7 +264,7 @@
         *   4章のとおり。JSDocはタスク2の`Rect`と同じ箇所を直す。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク4: パス（`Path`）に端・角を持たせる
+*   [x] タスク4: パス（`Path`）に端・角を持たせる
     *   **監査** : あり（図形データの形の変更・共通メソッドの追加）
     *   **対象ファイル** :
         *   `./js/shapes/Path.js` :（更新）
@@ -501,6 +501,8 @@
     *   `Path`：第9引数`strokeCapJoin = {}`（`strokePosition`の後）、`strokePosition`の代入の後に同じ2つの代入。`toJSON`は`strokePositionEntry`の直後（`corners`は今のまま`segments`の直後）、`toDrawElement`の`polyline`・`bezierPath`の両方に同じ。`fromJSON`は第9引数`strokeCapJoinEntry(style)`、`createTransformed`は第9引数`strokeCapJoinEntry(this)`。`getStrokeCapJoinUse()`はタスク2と同じ。クラスのJSDoc・コンストラクタのJSDocを直す。`draw`は変えない。
     *   テスト（`test/shapes/Path.test.js`に足す）：開いたパス・閉じたパスで、タスク2の観点（エラー文は`Path.fromJSON: …`。`toDrawElement`は`polyline`・`bezierPath`の両方。閉じた内側のパスでのキーの並び）。`getStrokeCapJoinUse()`は頂点2つの開いたパス`{true, false}`・頂点3つの開いたパス`{true, true}`・閉じたパス`{false, true}`。
 *   **作業内容** :
+    *   `js/shapes/Path.js`：第9引数`strokeCapJoin = {}`、`strokeCap`・`strokeJoin`の代入、`toJSON`・`toDrawElement`（`polyline`・`bezierPath`の両方）の`...strokeCapJoinEntry(this)`、`fromJSON`・`createTransformed`の第9引数、`getStrokeCapJoinUse()`（第21メソッド）を足し、クラス・コンストラクタ・各メソッドのJSDocを直した。`draw`は変えていない。
+    *   `test/shapes/Path.test.js`：「Path の線の端・角」のdescribeを足した（既定・不正値・開いた／閉じた内側のキー順・往復・変形・受理とエラー文・`getStrokeCapJoinUse`）。`node --test`は4718件全合格、`node tools/check-rules.js`は違反0件。
 
 ### タスク5: 直線・曲線（`Line`・`Curve`）に端・角を持たせる
 *   **指示** :
