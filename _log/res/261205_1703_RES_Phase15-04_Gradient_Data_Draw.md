@@ -387,7 +387,7 @@
         *   4章のとおり（`readElementFillGradient`・`buildCompoundPathElement`・`DrawElement`と版のJSDoc）。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク13: 描画要素からの組み立てでグラデーションを読む（`DrawElementReader`）と書き出しの往復のテスト
+*   [x] タスク13: 描画要素からの組み立てでグラデーションを読む（`DrawElementReader`）と書き出しの往復のテスト
     *   **監査** : あり（読み方の規則の変更）
     *   **対象ファイル** :
         *   `./js/io/DrawElementReader.js` :（更新）
@@ -686,6 +686,9 @@
     *   `readStyle(element, fillable)`：返す`fillColor`が文字列で、`readElementFillGradient(element.fillGradient)`が`null`でないとき、`fillColor`の後に`fillGradient`（写し）を足す。JSDocを直す。
     *   `toCompoundPathShapeData`：輪郭へ渡すスタイルに`fillGradient: element.fillGradient`を足し、戻り値の上書きを`{ ...data, fillColor, ...(fillColor が文字列で読めた fillGradient があれば { fillGradient }) }`にする（全輪郭へ写す。塗れない形でも保つ）。グラデーションが無い・読めないときは輪郭の`data`に`fillGradient`のキーを残さない。JSDocを直す。
     *   テスト`test/io/DrawElementReader.fillGradient.test.js`：`polyline`（閉じた）・`bezierPath`（閉じた）・`ellipse`（円）の要素の`fillGradient`が図形データへ写り、`ShapeFactory.fromJSON`で同じ値の図形になる。開いた要素・`fillColor`が`null`の要素・受理しない`fillGradient`の要素では写らない。`compoundPath`で全輪郭に写る。書き出し→`source`を除いた要素からの組み立て（`SpriteSerializer.serialize`の`elements`を`toShapeData`で読む）でグラデーションの値が元と同じ。
+*   **実施内容（完了）** :
+    *   `js/io/DrawElementReader.js`：`SpriteSerializer`から`readElementFillGradient`をimport。`readStyle`は返す`fillColor`が文字列で読めたときだけ`fillColor`の後に`fillGradient`（写し）を足す。`toCompoundPathShapeData`は輪郭へ渡す要素に`fillGradient`を足し、戻り値の上書きに、`fillColor`が文字列で読めた`fillGradient`があるときだけ`fillGradient`を足す（塗れない輪郭にも写す。無い・読めないときはキーを残さない）。JSDoc更新。
+    *   `test/io/DrawElementReader.fillGradient.test.js`を新規作成（6件：閉じたpolyline・bezierPath・円の写しと`ShapeFactory.fromJSON`、開いた・塗りnull・受理しない値・弧で写らない、複合パスの全輪郭、複合パスで残らない場合、`serialize`→`source`除去→`toShapeData`の往復）。`node --test`全件合格（4998件）・`node tools/check-rules.js`合格。
 
 ### タスク14: グラデーションで今のパスを塗る関数`fillCurrentPath`を共通の関数に足す（`shapes/FillGradient.js`）
 *   **指示** :

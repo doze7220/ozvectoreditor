@@ -2,7 +2,7 @@
  * 責務: スプライトデータの描画要素1つを、図形クラスの`toJSON()`の形（図形データ）へ変換する規則を持つ（描画要素→図形データの知識はここだけ。`compoundPath`は輪郭ごとの図形データの並びへ変換する）。
  * 状態・DOMを持たず、図形データの規則（点の数・座標の有限性等）の検証は`ShapeFactory.fromJSON`に任せる。
  */
-import { resolveStrokeWidth, resolveElementStrokePosition, resolveElementStrokeCap, resolveElementStrokeJoin } from './SpriteSerializer.js';
+import { resolveStrokeWidth, resolveElementStrokePosition, resolveElementStrokeCap, resolveElementStrokeJoin, readElementFillGradient } from './SpriteSerializer.js';
 
 /**
  * 角度の比較の許容差（ラジアン）。1周・半周・4分の1回転の整数倍の判定に使う。
@@ -87,21 +87,25 @@ function exactCosSin(angle) {
  * `fillable`に関わらず写し、開いた要素（直線・曲線・弧・開いたパス）は図形のコンストラクタが`null`（中央）にする。
  * 線の端・角は`resolveElementStrokeCap`・`resolveElementStrokeJoin`で読み、初期値（`'butt'`・`'miter'`）でないときだけ`strokePosition`の後に`strokeCap`・`strokeJoin`を足す
  * （受理しない値・キーなしは足さない）。全図形が値を持つので、`fillable`に関わらず写す（効かない形でも値を保つ）。
+ * 塗りのグラデーションは、返す`fillColor`が文字列で`readElementFillGradient(element.fillGradient)`が`null`でないときだけ`fillColor`の後に`fillGradient`（写し）を足す（受理しない形・塗らない要素は足さない＝単色）。
  * @param {Object} element - 描画要素
  * @param {boolean} fillable - 塗れる要素か（塗れなければ`fillColor`は`null`）
- * @returns {{strokeColor: (string|null), strokeWidth: number, strokePosition?: ('inside'|'outside'), strokeCap?: ('round'|'square'), strokeJoin?: ('round'|'bevel'), fillColor: (string|null)}} スタイル（`strokePosition`は内側・外側、`strokeCap`・`strokeJoin`は初期値でないときだけ）
+ * @returns {{strokeColor: (string|null), strokeWidth: number, strokePosition?: ('inside'|'outside'), strokeCap?: ('round'|'square'), strokeJoin?: ('round'|'bevel'), fillColor: (string|null), fillGradient?: Object}} スタイル（`strokePosition`は内側・外側、`strokeCap`・`strokeJoin`は初期値でないとき、`fillGradient`は読めたときだけ）
  */
 function readStyle(element, fillable) {
     const strokePosition = resolveElementStrokePosition(element.strokePosition);
     const strokeCap = resolveElementStrokeCap(element.strokeCap);
     const strokeJoin = resolveElementStrokeJoin(element.strokeJoin);
+    const fillColor = fillable && typeof element.fillColor === 'string' ? element.fillColor : null;
+    const fillGradient = fillColor !== null ? readElementFillGradient(element.fillGradient) : null;
     return {
         strokeColor: typeof element.strokeColor === 'string' ? element.strokeColor : null,
         strokeWidth: resolveStrokeWidth(element.strokeWidth),
         ...(strokePosition !== 'center' ? { strokePosition } : {}),
         ...(strokeCap !== 'butt' ? { strokeCap } : {}),
         ...(strokeJoin !== 'miter' ? { strokeJoin } : {}),
-        fillColor: fillable && typeof element.fillColor === 'string' ? element.fillColor : null,
+        fillColor,
+        ...(fillGradient !== null ? { fillGradient } : {}),
     };
 }
 
@@ -285,6 +289,7 @@ export class DrawElementReader {
      * 描画要素`compoundPath`を、輪郭ごとの図形データ（`ShapeFactory.fromJSON`が受ける形）の配列にして返す。
      * 輪郭に要素のスタイル（線の色・太さ・線の位置・線の端・線の角・塗りの色）を足したものを`toShapeData`と同じ変換関数で図形データにし、
      * 塗りの色だけを要素の値（文字列ならその値、でなければ`null`。塗れない形でも保つ）で上書きする。
+     * 塗りのグラデーションも、塗りの色が文字列で`readElementFillGradient`が読めたときだけ全輪郭へ写す（塗れない形でも保つ。無い・読めないときは図形データに`fillGradient`のキーを残さない）。
      * 線の位置は要素の値を全輪郭へ写す（効くのは閉じた輪郭だけ。開いた輪郭は図形のコンストラクタが`null`にする）。
      * 線の端・角も要素の値を全輪郭へ写す（初期値でないときだけ図形データのキーになる。全図形が値を持つ）。
      * 図形データの並びを返すだけで、それをどう組み立てて読むかは呼び出し側が決める（作業データの語彙はここでは扱わない）。
@@ -317,8 +322,10 @@ export class DrawElementReader {
                 strokeCap: element.strokeCap,
                 strokeJoin: element.strokeJoin,
                 fillColor: element.fillColor,
+                fillGradient: element.fillGradient,
             });
-            return { ...data, fillColor };
+            const fillGradient = fillColor !== null ? readElementFillGradient(element.fillGradient) : null;
+            return { ...data, fillColor, ...(fillGradient !== null ? { fillGradient } : {}) };
         });
     }
 }
