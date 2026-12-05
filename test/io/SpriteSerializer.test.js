@@ -4,7 +4,7 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { SpriteSerializer, DEFAULT_STROKE_WIDTH, resolveElementStrokePosition } from '../../js/io/SpriteSerializer.js';
+import { SpriteSerializer, DEFAULT_STROKE_WIDTH, resolveElementStrokePosition, resolveElementStrokeCap, resolveElementStrokeJoin } from '../../js/io/SpriteSerializer.js';
 import { DocumentSerializer } from '../../js/io/DocumentSerializer.js';
 import { Line } from '../../js/shapes/Line.js';
 import { Curve } from '../../js/shapes/Curve.js';
@@ -1171,6 +1171,60 @@ describe('SpriteSerializer: 線の位置（版6）', () => {
         assert.equal(resolveElementStrokePosition('outside'), 'outside');
         for (const value of ['center', 'other', undefined, null, 1]) {
             assert.equal(resolveElementStrokePosition(value), 'center');
+        }
+    });
+});
+
+describe('SpriteSerializer: 線の端・角（版6）', () => {
+    const capJoin = { strokeCap: 'square', strokeJoin: 'bevel' };
+
+    /**
+     * 初期値でない端・角を持つ5種類の図形を作る。
+     * @returns {Array<object>} 図形
+     */
+    function makeShapes() {
+        return [
+            new Rect(0, 0, 10, 10, '#000000', 3, '#ff0000', 'inside', capJoin),
+            new Ellipse(0, 0, 10, 10, 'circle', '#000000', 3, '#ff0000', 'inside', capJoin),
+            new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }], true, '#000000', 3, '#ff0000', undefined, [], 'inside', capJoin),
+            new Line(0, 0, 10, 10, '#000000', 3, null, capJoin),
+            new Curve(0, 0, 10, 10, '#000000', 3, null, capJoin),
+        ];
+    }
+
+    it('初期値でない端・角の5種類の要素にキーがあり、strokeWidth（閉じた内側は位置）の後・fillColorの前', () => {
+        for (const shape of makeShapes()) {
+            const [element] = SpriteSerializer.serialize([{ kind: 'shape', shape }]).elements;
+            const keys = Object.keys(element);
+            assert.equal(element.strokeCap, 'square');
+            assert.equal(element.strokeJoin, 'bevel');
+            assert.equal(keys.indexOf('strokeJoin'), keys.indexOf('strokeCap') + 1);
+            assert.equal(keys.at(-1), 'fillColor');
+            const before = keys[keys.indexOf('strokeCap') - 1];
+            assert.equal(before, 'strokePosition' in element ? 'strokePosition' : 'strokeWidth');
+        }
+    });
+
+    it('初期値の要素にキーが無い', () => {
+        const shape = new Rect(0, 0, 10, 10);
+        const [element] = SpriteSerializer.serialize([{ kind: 'shape', shape }]).elements;
+        assert.equal('strokeCap' in element, false);
+        assert.equal('strokeJoin' in element, false);
+    });
+
+    it('resolveElementStrokeCap: 受理する値はそのまま、初期値・未知の値・相手の値は切り落とし', () => {
+        assert.equal(resolveElementStrokeCap('round'), 'round');
+        assert.equal(resolveElementStrokeCap('square'), 'square');
+        for (const value of ['butt', 'other', 'bevel', 'miter', undefined, null, 1]) {
+            assert.equal(resolveElementStrokeCap(value), 'butt');
+        }
+    });
+
+    it('resolveElementStrokeJoin: 受理する値はそのまま、初期値・未知の値・相手の値はとがった角', () => {
+        assert.equal(resolveElementStrokeJoin('round'), 'round');
+        assert.equal(resolveElementStrokeJoin('bevel'), 'bevel');
+        for (const value of ['miter', 'other', 'square', 'butt', undefined, null, 1]) {
+            assert.equal(resolveElementStrokeJoin(value), 'miter');
         }
     });
 });

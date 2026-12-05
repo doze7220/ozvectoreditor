@@ -337,7 +337,7 @@
         *   4章のとおり。typedef`CompoundStyle`・先頭の責務定義を直す。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク12: 書き出しの描画要素の端・角（`SpriteSerializer`。版6のまま）
+*   [x] タスク12: 書き出しの描画要素の端・角（`SpriteSerializer`。版6のまま）
     *   **監査** : あり（書き出し形式の形の変更）
     *   **対象ファイル** :
         *   `./js/io/SpriteSerializer.js` :（更新）
@@ -597,6 +597,8 @@
         *   `SpriteSerializer.compound.test.js`：一番下の図形が初期値でない端・角の複合パスの要素にキーがあり、輪郭にキーが無い（中の別の図形が別の値でも）／一番下が初期値ならキーなし。
         *   ほかのテストで落ちた期待値は同じ直しだけ。
 *   **作業内容** :
+    *   `js/io/SpriteSerializer.js`：`SPRITE_FORMAT_VERSION`・typedef`DrawElement`（キー列・`strokeCap`・`strokeJoin`の段落・`@property`・`compoundPath`の説明）・クラスのJSDocを直した。`resolveElementStrokeCap`・`resolveElementStrokeJoin`を新規export。`buildCompoundPathElement`は輪郭から端・角も除き、複合パスのスタイルが初期値でないときだけ`strokePosition`の後・`fillColor`の前に書く。`#computeBounds`は変えていない。版は6のまま。
+    *   テスト：`test/io/SpriteSerializer.test.js`に「線の端・角（版6）」を足した（5種類のキー・並び、初期値はキーなし、2つのresolve関数）。`test/io/SpriteSerializer.compound.test.js`は`outlineOf`が端・角も除くよう直し、複合パスの端・角の2件を足した。ほかに落ちた期待値は無かった。`node --test`は4779件全合格、`node tools/check-rules.js`は違反0件。
 
 ### タスク13: 描画要素からの組み立てで端・角を読む（`DrawElementReader`）と書き出しの往復のテスト
 *   **指示** :

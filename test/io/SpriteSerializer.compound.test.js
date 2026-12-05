@@ -45,12 +45,12 @@ function rect(a, b, fill = '#ff0000', stroke = '#000000', width = 2) {
 }
 
 /**
- * 図形の描画要素からスタイル4キー（線の位置を含む）を除いたものを返す。
+ * 図形の描画要素からスタイル6キー（線の位置・端・角を含む）を除いたものを返す。
  * @param {object} shape - 図形
  * @returns {object} 輪郭
  */
 function outlineOf(shape) {
-    const { strokeColor, strokeWidth, strokePosition, fillColor, ...rest } = shape.toDrawElement();
+    const { strokeColor, strokeWidth, strokePosition, strokeCap, strokeJoin, fillColor, ...rest } = shape.toDrawElement();
     return rest;
 }
 
@@ -238,5 +238,42 @@ describe('SpriteSerializer 複合パス（compoundPath）の線の位置', () =>
         assert.deepEqual(boundsOf('inside'), { minX: 0, minY: 0, maxX: 100, maxY: 100 });
         assert.deepEqual(boundsOf('center'), { minX: -2, minY: -2, maxX: 102, maxY: 102 });
         assert.deepEqual(boundsOf('outside'), { minX: -4, minY: -4, maxX: 104, maxY: 104 });
+    });
+});
+
+describe('SpriteSerializer 複合パス（compoundPath）の線の端・角', () => {
+    /**
+     * 線の端・角を指定した塗りありの四角を作る。
+     * @param {number} a - 左上のx・y
+     * @param {number} b - 右下のx・y
+     * @param {{strokeCap?: string, strokeJoin?: string}} capJoin - 線の端・角
+     * @returns {Rect} 四角
+     */
+    function rectWith(a, b, capJoin) {
+        return new Rect(a, a, b, b, '#000000', 4, '#ff0000', 'center', capJoin);
+    }
+
+    it('一番下が初期値でない端・角なら要素にキーがstrokeWidthの直後にあり、輪郭には無い（中の別の図形が別の値でも）', () => {
+        const data = SpriteSerializer.serialize([g('c', [
+            s(rectWith(0, 100, { strokeCap: 'square', strokeJoin: 'bevel' })),
+            s(rectWith(20, 80, { strokeCap: 'round', strokeJoin: 'round' })),
+        ], { compound: true })]);
+        const element = data.elements[0];
+        assert.deepEqual(Object.keys(element), ['kind', 'outlines', 'strokeColor', 'strokeWidth', 'strokeCap', 'strokeJoin', 'fillColor']);
+        assert.equal(element.strokeCap, 'square');
+        assert.equal(element.strokeJoin, 'bevel');
+        for (const outline of element.outlines) {
+            assert.equal('strokeCap' in outline, false);
+            assert.equal('strokeJoin' in outline, false);
+        }
+    });
+
+    it('一番下が初期値ならキーなし（上の図形が初期値でなくても書かない）', () => {
+        const data = SpriteSerializer.serialize([g('c', [
+            s(rectWith(0, 100, {})),
+            s(rectWith(20, 80, { strokeCap: 'round', strokeJoin: 'round' })),
+        ], { compound: true })]);
+        assert.equal('strokeCap' in data.elements[0], false);
+        assert.equal('strokeJoin' in data.elements[0], false);
     });
 });
