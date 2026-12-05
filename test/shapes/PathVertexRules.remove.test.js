@@ -352,3 +352,64 @@ describe('planVertexRemoval: 線の位置', () => {
         assert.equal(plan[0].shape.strokePosition, null);
     });
 });
+
+describe('planVertexRemoval: 線の端・角', () => {
+    const CJ = { strokeCap: 'square', strokeJoin: 'round' };
+    const SQ = [P(0, 0), P(10, 0), P(10, 10), P(0, 10)];
+
+    /**
+     * 結果の端・角が元の値（square・round）であることを確かめる。
+     * @param {Object} item - 計画の1件
+     * @returns {void}
+     */
+    function assertCapJoin(item) {
+        assert.ok(item.shape !== null);
+        assert.equal(item.shape.strokeCap, 'square');
+        assert.equal(item.shape.strokeJoin, 'round');
+    }
+
+    it('閉じたままのパスから消した結果は元の端・角', () => {
+        const path = new Path(SQ, true, '#111111', 3, '#222222', SEGMENT_KIND_LINE, [], undefined, CJ);
+        path.id = 'c';
+        assertCapJoin(planVertexRemoval(pick(path, 1))[0]);
+        // 1点を消すと3点の閉じたまま
+        assert.equal(planVertexRemoval(pick(path, 1))[0].shape.closed, true);
+    });
+
+    it('閉じたパスが開いた線になっても元の端・角', () => {
+        const path = new Path(SQ, true, '#111111', 3, '#222222', SEGMENT_KIND_LINE, [], undefined, CJ);
+        path.id = 'c';
+        const item = planVertexRemoval(pick(path, 1, 2))[0];
+        assert.equal(item.shape.closed, false);
+        assertCapJoin(item);
+    });
+
+    it('開いたパスから消した結果は元の端・角', () => {
+        const path = new Path(SQ, false, '#111111', 3, '#222222', SEGMENT_KIND_LINE, [], undefined, CJ);
+        path.id = 'o';
+        assertCapJoin(planVertexRemoval(pick(path, 1))[0]);
+    });
+
+    it('矩形から消した結果（閉じた・開いた線）は元の端・角', () => {
+        const rect = new Rect(0, 0, 100, 50, '#010203', 4, '#0a0b0c', undefined, CJ);
+        rect.id = 'r';
+        assertCapJoin(planVertexRemoval(pick(rect, 0))[0]);
+        assertCapJoin(planVertexRemoval(pick(rect, 0, 1))[0]);
+    });
+
+    it('今の曲線から消した結果（直線）は元の端・角', () => {
+        const curve = new Curve(0, 0, 100, 0, '#aa0000', 6, '#00aa00', CJ);
+        curve.id = 'cv';
+        const r = planVertexRemoval(pick(curve, 1))[0];
+        assert.ok(r.shape instanceof Line);
+        assertCapJoin(r);
+    });
+
+    it('初期値の元から消した結果は初期値のまま', () => {
+        const path = new Path(SQ, false, '#111111', 3, '#222222', SEGMENT_KIND_LINE);
+        path.id = 'o';
+        const r = planVertexRemoval(pick(path, 1))[0];
+        assert.equal(r.shape.strokeCap, 'butt');
+        assert.equal(r.shape.strokeJoin, 'miter');
+    });
+});

@@ -291,7 +291,7 @@
         *   2章「コンストラクタの引数」の一覧のタスク6の行のとおり（4章）。各関数のJSDocに端・角の扱いを1行書く。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク7: 頂点の追加と削除の規則（`PathVertexRules`）で端・角を受け継ぐ
+*   [x] タスク7: 頂点の追加と削除の規則（`PathVertexRules`）で端・角を受け継ぐ
     *   **監査** : あり（作り直しの規則の変更・呼び出しの漏れが値を失う・`outlineSourceOf`はほかの規則が使う）
     *   **対象ファイル** :
         *   `./js/shapes/PathVertexRules.js` :（更新）
@@ -536,6 +536,8 @@
         *   頂点の追加：直線・矩形・今の曲線・パス（開いた・閉じた）。
         *   頂点の削除：閉じたまま／開いた線になる（閉じたパス・矩形）／今の曲線の点の削除（直線になる）。
 *   **作業内容** :
+    *   `js/shapes/PathVertexRules.js`：`strokeCapJoinEntry`をimportし、`planVertexInsertion`・`buildRemovedPath`（`build`）・`buildRemovedCurve`の`new Path`／`new Line`の最後の引数に`strokeCapJoinEntry(…)`を渡し、`outlineSourceOf`の`'line'`・`'rect'`の戻り値に`...strokeCapJoinEntry(data)`を足した。typedef`OutlineSource`に`strokeCap`・`strokeJoin`を足し、関連関数のJSDocに端・角の扱いを1行ずつ書いた。
+    *   `test/shapes/PathVertexRules.insert.test.js`・`remove.test.js`の末尾に「線の端・角」のテストを足した（追加：直線・矩形・今の曲線・開いた/閉じたパス・初期値／削除：閉じたまま・開いた線になる・開いたパス・矩形・今の曲線→直線）。`node --test`は4755件全合格、`node tools/check-rules.js`は違反0件。
 
 ### タスク8: 分割・区間の削除の規則（`PathSplitRules`）で端・角を受け継ぐ
 *   **指示** :

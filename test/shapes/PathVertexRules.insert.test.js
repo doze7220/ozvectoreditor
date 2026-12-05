@@ -351,3 +351,60 @@ describe('planVertexInsertion: 線の位置', () => {
         assert.equal(plan.shape.strokePosition, null);
     });
 });
+
+describe('planVertexInsertion: 線の端・角', () => {
+    const SQUARE = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }];
+    const CJ = { strokeCap: 'round', strokeJoin: 'bevel' };
+
+    /**
+     * 結果の端・角が元の値（round・bevel）であることを確かめる。
+     * @param {Object} plan - 点を足した計画
+     * @returns {void}
+     */
+    function assertCapJoin(plan) {
+        assert.ok(plan !== null);
+        assert.equal(plan.shape.strokeCap, 'round');
+        assert.equal(plan.shape.strokeJoin, 'bevel');
+    }
+
+    it('直線に足した結果は元の端・角', () => {
+        const line = new Line(0, 0, 100, 0, '#010203', 5, '#0a0b0c', CJ);
+        line.id = 'l';
+        assertCapJoin(planVertexInsertion(line, { x: 50, y: 1 }, TOL));
+    });
+
+    it('矩形に足した結果は元の端・角', () => {
+        const rect = new Rect(0, 0, 100, 100, '#112233', 3, '#445566', undefined, CJ);
+        rect.id = 'r';
+        assertCapJoin(planVertexInsertion(rect, { x: 50, y: 1 }, TOL));
+    });
+
+    it('今の曲線に足した結果は元の端・角', () => {
+        const base = new Curve(0, 0, 100, 0, '#000000', 2, '#00ff00', CJ);
+        const curve = Curve.fromJSON({
+            ...base.toJSON(),
+            points: [{ x: 0, y: 0 }, { x: 50, y: 100 }, { x: 100, y: 0 }],
+        });
+        assert.equal(curve.strokeCap, 'round');
+        const [s, c, e] = curve.toJSON().points;
+        const c1 = { x: s.x + (c.x - s.x) * 2 / 3, y: s.y + (c.y - s.y) * 2 / 3 };
+        const c2 = { x: e.x + (c.x - e.x) * 2 / 3, y: e.y + (c.y - e.y) * 2 / 3 };
+        assertCapJoin(planVertexInsertion(curve, cubicBezierPoint(s, c1, c2, e, 0.5), TOL));
+    });
+
+    it('開いたパス・閉じたパスに足した結果は元の端・角', () => {
+        for (const closed of [false, true]) {
+            const path = new Path(SQUARE, closed, '#112233', 3, '#445566', SEGMENT_KIND_LINE, [], undefined, CJ);
+            path.id = 'p';
+            assertCapJoin(planVertexInsertion(path, { x: 50, y: 1 }, TOL));
+        }
+    });
+
+    it('初期値の元に足した結果は初期値のまま', () => {
+        const path = new Path(SQUARE, true, '#112233', 3, '#445566', SEGMENT_KIND_LINE);
+        path.id = 'p';
+        const plan = planVertexInsertion(path, { x: 50, y: 1 }, TOL);
+        assert.equal(plan.shape.strokeCap, 'butt');
+        assert.equal(plan.shape.strokeJoin, 'miter');
+    });
+});
