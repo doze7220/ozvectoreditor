@@ -348,3 +348,37 @@ describe('resolveCursorShape：回転のカーソル(3c)', () => {
         assert.equal(resolveCursorShape(makeInput({ hit: { handle: null, bodyId: 's1' } })), 'pointer');
     });
 });
+
+describe('resolveCursorShape：グラデーションのモード(2b)', () => {
+    const gradient = (overrides = {}) => makeInput({ mode: OperationMode.GRADIENT, ...overrides });
+
+    it('IDLEで当たりなし・図形の上はcrosshair（選択中かは見ない）', () => {
+        assert.equal(resolveCursorShape(gradient()), 'crosshair');
+        assert.equal(resolveCursorShape(gradient({ hit: null })), 'crosshair');
+        assert.equal(resolveCursorShape(gradient({ hit: { handle: null, bodyId: 's1' }, isSelected: () => true })), 'crosshair');
+    });
+
+    it('ハンドルの上（gradientHandleが文字列）はmove', () => {
+        assert.equal(resolveCursorShape(gradient({ gradientHandle: 'start' })), 'move');
+        assert.equal(resolveCursorShape(gradient({ gradientHandle: 'end' })), 'move');
+        assert.equal(resolveCursorShape(gradient({ gradientHandle: null })), 'crosshair');
+    });
+
+    it('DRAGGING_GRADIENT_HANDLEはmove、REDRAWING_GRADIENTはcrosshair', () => {
+        assert.equal(resolveCursorShape(gradient({ state: InputState.DRAGGING_GRADIENT_HANDLE, isLeftDragState: true })), 'move');
+        assert.equal(resolveCursorShape(gradient({ state: InputState.REDRAWING_GRADIENT, isLeftDragState: true, gradientHandle: 'start' })), 'crosshair');
+    });
+
+    it('パン中はgrabbing、スペース押下はgrab（左ドラッグ中を除く）', () => {
+        assert.equal(resolveCursorShape(gradient({ isPanning: true })), 'grabbing');
+        assert.equal(resolveCursorShape(gradient({ isSpacePressed: true })), 'grab');
+        assert.equal(resolveCursorShape(gradient({ isSpacePressed: true, isLeftDragState: true, state: InputState.DRAGGING_GRADIENT_HANDLE })), 'move');
+        assert.equal(resolveCursorShape(gradient({ isSpacePressed: true, isLeftDragState: true, state: InputState.REDRAWING_GRADIENT })), 'crosshair');
+    });
+
+    it('待ち受け中でもcellにならない。選択モードではgradientHandleを渡しても結果は変わらない', () => {
+        assert.equal(resolveCursorShape(gradient({ isPickingShape: () => true })), 'crosshair');
+        assert.equal(resolveCursorShape(makeInput({ gradientHandle: 'start' })), 'default');
+        assert.equal(resolveCursorShape(makeInput({ gradientHandle: 'end', hit: { handle: null, bodyId: 's1' } })), 'pointer');
+    });
+});

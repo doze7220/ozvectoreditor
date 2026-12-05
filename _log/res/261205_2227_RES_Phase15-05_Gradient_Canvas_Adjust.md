@@ -225,7 +225,7 @@
         *   テストを書く（4章）。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク6: グラデーションのモードのカーソルを足す（`CursorShapeRules`）
+*   [x] タスク6: グラデーションのモードのカーソルを足す（`CursorShapeRules`）
     *   **監査** : あり（判定表の分岐の追加）
     *   **対象ファイル** :
         *   `./js/core/CursorShapeRules.js` :（更新）
@@ -408,7 +408,8 @@
     *   `resolveCursorShape`の`(2)キャンバス移動モード`の次に「(2b)グラデーションのモード → `DRAGGING_GRADIENT_HANDLE`なら`'move'`、`REDRAWING_GRADIENT`なら`'crosshair'`、`gradientHandle`が文字列なら`'move'`、それ以外は`'crosshair'`（`isPickingShape`・`isSelected`・`hit`は見ない）」を足し、判定順のJSDoc・戻り値の型・`(3)`の説明（ここへ来るのは上の分岐に無いモード）を直す。「ツールごとにカーソルの形を変えない」の記述を、グラデーションのモードの枝が例外であることが分かる形に直す。
     *   `test/core/CursorShapeRules.test.js`（更新）：グラデーションのモードのIDLEで当たりなし・図形の上→`crosshair`、`gradientHandle: 'start'`→`move`、`DRAGGING_GRADIENT_HANDLE`→`move`、`REDRAWING_GRADIENT`→`crosshair`、パン中→`grabbing`、スペース押下で左ドラッグでない→`grab`、スペース押下でも`isLeftDragState: true`なら`move`／`crosshair`のまま。選択モードで`gradientHandle`を渡しても今の結果のまま。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `CursorShapeRules.js`：`CursorShapeInput`に`gradientHandle`を足し、左ドラッグ状態の説明に2つの状態を足した。`resolveCursorShape`に、キャンバス移動の次（頂点の選択の前）へグラデーションのモードの枝(2b)（`DRAGGING_GRADIENT_HANDLE`→`move`、`REDRAWING_GRADIENT`→`crosshair`、`gradientHandle`が文字列→`move`、それ以外→`crosshair`）を足した。判定順・(3)の説明・「ツールごとに変えない」の例外をJSDocへ反映。
+    *   `CursorShapeRules.test.js`にグラデーションのモードのテストを追加。`node --test`（当該ファイル54件）合格、`node tools/check-rules.js`合格。
 
 ### タスク7: グラデーションのモードでも矢印キーの微調整・反転と`Ctrl`+`G`・`Ctrl`+`Shift`+`G`・図形の一覧のフォルダを作るボタンが選んでいるものに働くようにする（`NudgeTargetRules`・`GroupCommandRules`）
 *   **指示** :
