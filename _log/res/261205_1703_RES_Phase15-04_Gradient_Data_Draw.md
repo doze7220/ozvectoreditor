@@ -313,7 +313,7 @@
         *   4章のとおり（`toDrawElement`の2つの戻り値の両方）。`draw`は変えない。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク5: 直線・曲線（`Line`・`Curve`）にグラデーションを持たせる
+*   [x] タスク5: 直線・曲線（`Line`・`Curve`）にグラデーションを持たせる
     *   **監査** : あり（図形データの形の変更）
     *   **対象ファイル** :
         *   `./js/shapes/Line.js` :（更新）
@@ -611,6 +611,10 @@
 *   **指示** :
     *   `Line`・`Curve`のコンストラクタの第9引数・`translate`・`toJSON`・`toDrawElement`（塗れない形なので`fillColor`は`null`で、`fillGradientElementEntry`は何も足さない。形を5クラスでそろえるために展開は書く）・`fromJSON`・`createTransformed`・JSDoc。`draw`は変えない。
     *   テスト（`Line`・`Curve`の`describe`）：値を保つ（`toJSON`の往復・変形で動く・`translate`で動く・`setVertex`で動かない）、`toDrawElement`に書かない。
+
+*   **作業内容（実行時記入）** :
+    *   `Line`・`Curve`：第9引数`fillGradient`・プロパティ・`translate`・`toJSON`・`toDrawElement`（`fillColor`を変数化し`fillGradientElementEntry`を展開。塗れない形なので何も足さない）・`fromJSON`・`createTransformed`・JSDocを更新。`draw`は変更なし、`setVertex`はJSDocに1行のみ。
+    *   `test/shapes/FillGradient.shapes.test.js`に`Line`・`Curve`の`describe`を追加（各7件）。`node --test`全件合格（4952件）・`node tools/check-rules.js`合格。
 
 ### タスク6: 結合・閉じる・描き足し・作成途中の線の規則（`PathJoinRules`）でグラデーションを受け継ぐ
 *   **指示** :

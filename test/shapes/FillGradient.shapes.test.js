@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 import { Path } from '../../js/shapes/Path.js';
+import { Line } from '../../js/shapes/Line.js';
+import { Curve } from '../../js/shapes/Curve.js';
 import { applyAffineTransformToPoint } from '../../js/shapes/ShapeGeometry.js';
 
 /**
@@ -388,3 +390,69 @@ describe('Path（曲がり方を持つ区間を含む閉じたパス）のグラ
         assert.deepEqual(path.createTransformed(transform).fillGradient.unitX, applyAffineTransformToPoint(transform, makeGradient().unitX));
     });
 });
+
+const OPEN_LINE_CASES = [
+    { name: 'Line', ShapeClass: Line, make: (...rest) => new Line(0, 0, 100, 50, '#000000', 2, '#ffffff', ...rest) },
+    { name: 'Curve', ShapeClass: Curve, make: (...rest) => new Curve(0, 0, 100, 50, '#000000', 2, '#ffffff', ...rest) },
+];
+
+for (const { name, ShapeClass, make } of OPEN_LINE_CASES) {
+    describe(`${name}（塗れない形）のグラデーション`, () => {
+        it('既定は null で、toJSON にキーが無い', () => {
+            const shape = new ShapeClass(0, 0, 100, 50);
+            assert.equal(shape.fillGradient, null);
+            assert.equal('fillGradient' in shape.toJSON(), false);
+        });
+
+        it('値を渡すと写しを持ち、受理しない値は null', () => {
+            const source = makeGradient();
+            const shape = make({}, source);
+            source.origin.x = 999;
+            assert.deepEqual(shape.fillGradient, makeGradient());
+            assert.equal(make({}, { type: 'conic' }).fillGradient, null);
+        });
+
+        it('toJSON→fromJSON の往復で値を保ち、キー順は fillColor の後', () => {
+            const json = make({}, makeGradient()).toJSON();
+            assert.deepEqual(Object.keys(json).slice(-2), ['fillColor', 'fillGradient']);
+            assert.deepEqual(ShapeClass.fromJSON(json).fillGradient, makeGradient());
+        });
+
+        it('fromJSON は受理しない値をエラーにし、null は単色として読む', () => {
+            const json = make({}).toJSON();
+            assert.throws(() => ShapeClass.fromJSON({ ...json, fillGradient: makeGradient({ type: 'conic' }) }), new RegExp(`^Error: ${name}\.fromJSON: fillGradientが`));
+            assert.equal(ShapeClass.fromJSON({ ...json, fillGradient: null }).fillGradient, null);
+        });
+
+        it('toDrawElement には書かない', () => {
+            assert.equal('fillGradient' in make({}, makeGradient()).toDrawElement(), false);
+        });
+
+        it('createTransformed は形と同じ変換を当て、元は変わらない', () => {
+            const transform = { a: Math.cos(0.7) * 2, b: Math.sin(0.7) * 2, c: -Math.sin(0.7) * 0.5, d: Math.cos(0.7) * 0.5, e: 3, f: 4 };
+            const shape = make({}, makeGradient());
+            const before = JSON.stringify(shape.toJSON());
+            const moved = shape.createTransformed(transform);
+            const original = makeGradient();
+            assertPointsClose(moved.fillGradient, {
+                origin: applyAffineTransformToPoint(transform, original.origin),
+                unitX: applyAffineTransformToPoint(transform, original.unitX),
+                unitY: applyAffineTransformToPoint(transform, original.unitY),
+            });
+            assert.equal(JSON.stringify(shape.toJSON()), before);
+        });
+
+        it('translate で動き、setVertex では動かない', () => {
+            const shape = make({}, makeGradient());
+            shape.translate(30, -10);
+            assertPointsClose(shape.fillGradient, {
+                origin: { x: 40, y: 10 },
+                unitX: { x: 140, y: 10 },
+                unitY: { x: 40, y: 110 },
+            });
+            const kept = JSON.stringify(shape.fillGradient);
+            shape.setVertex(1, 500, 500);
+            assert.equal(JSON.stringify(shape.fillGradient), kept);
+        });
+    });
+}

@@ -6,6 +6,7 @@ import { applyAffineTransformToPoint, distanceToSegment, segmentIntersectsRect }
 import { validateShapeData } from './ShapeDataValidation.js';
 import { resolveStrokePosition, STROKE_POSITION, strokeCurrentPath } from './StrokePosition.js';
 import { resolveStrokeCap, resolveStrokeJoin, strokeCapJoinEntry, resolveStrokeCapJoinUse } from './StrokeCapJoin.js';
+import { resolveFillGradient, fillGradientEntry, fillGradientElementEntry, transformFillGradient, translateFillGradient } from './FillGradient.js';
 
 /**
  * 直線の図形データ（1図形のJSON表現・現行版）が持つ頂点数。
@@ -15,7 +16,7 @@ const LINE_POINT_COUNT = 2;
 
 /**
  * 直線の図形クラス（図形種別`'line'`）。頂点は`x1, y1`＝始点、`x2, y2`＝終点として保持する。
- * スタイルは共通プロパティ`strokeColor`・`strokeWidth`・`fillColor`・`strokePosition`・`strokeCap`・`strokeJoin`として読まれる。直線は開いた線のため`strokePosition`は常に`null`
+ * スタイルは共通プロパティ`strokeColor`・`strokeWidth`・`fillColor`・`strokePosition`・`strokeCap`・`strokeJoin`・`fillGradient`として読まれる。直線は開いた線のため`strokePosition`は常に`null`
  * （線の位置を選べず、常に中央に描く。`toJSON`・`toDrawElement`・`createTransformed`は`strokePosition`のキーを扱わない）。
  * 線の端`strokeCap`・線の角`strokeJoin`は全図形が持ち、効かない形（直線・曲線の角）でも値を保つ（`toJSON`・`toDrawElement`は初期値のときキーを書かない。決め方は`StrokeCapJoin`）。
  * 共通メソッド契約（21メソッド：draw・drawHover・hitTest・hitTestHandle・setVertex・translate・
@@ -31,8 +32,9 @@ export class Line {
      * @param {number} [strokeWidth=2] - 線の太さ
      * @param {string|null} [fillColor=null] - 塗りの色。`null`は塗りなし（直線は塗れない形のため描かれないが保持する）
      * @param {{strokeCap?: *, strokeJoin?: *}} [strokeCapJoin={}] - 線の端・角（読むのはこの2つのキーだけで保持しない。受理しない値・未指定は初期値。決め方は`StrokeCapJoin`）
+     * @param {import('./FillGradient.js').FillGradient|null} [fillGradient=null] - 塗りのグラデーション。`null`・受理しない値は単色。受理できる値は写しを持つ（`FillGradient.resolveFillGradient`）。塗れない形でも保持する
      */
-    constructor(x1, y1, x2, y2, strokeColor = '#000000', strokeWidth = 2, fillColor = null, strokeCapJoin = {}) {
+    constructor(x1, y1, x2, y2, strokeColor = '#000000', strokeWidth = 2, fillColor = null, strokeCapJoin = {}, fillGradient = null) {
         /** @type {string} 図形種別（`ShapeFactory`が受理する文字列と一致） */
         this.type = 'line';
         /** @type {*} 図形の一意なID。作成中は`null`。`VectorModel`の採番・正規化の後は文字列。`fromJSON`直後は`data.id`のまま（欠落なら`undefined`、任意の型を取り得る）。 */
@@ -46,6 +48,8 @@ export class Line {
         this.strokeWidth = strokeWidth;
         /** @type {string|null} 塗りの色。nullは塗りなし。塗れない形でも保持する（描かないだけ） */
         this.fillColor = fillColor;
+        /** @type {import('./FillGradient.js').FillGradient|null} 塗りのグラデーション。`null`は単色。塗れない形・塗りなしでも保持する（描かないだけ）。値は書き換えず、変えるときは新しいオブジェクトに置き換える */
+        this.fillGradient = resolveFillGradient(fillGradient);
         /** @type {null} 線の位置。開いた線は線の位置を選べず常に`null`（常に中央に描く）。決め方は`StrokePosition.resolveStrokePosition` */
         this.strokePosition = resolveStrokePosition(this.isFillable(), STROKE_POSITION.CENTER);
         /** @type {'butt'|'round'|'square'} 線の端。効かない形でも値を保つ。決め方は`StrokeCapJoin.resolveStrokeCap` */
@@ -173,7 +177,7 @@ export class Line {
     }
 
     /**
-     * 指定した頂点インデックスの座標を絶対座標で更新する。
+     * 指定した頂点インデックスの座標を絶対座標で更新する。グラデーション（`fillGradient`）は動かさない（絵の上の位置に残る）。
      * vertexIndexが0であれば始点(x1, y1)を、1であれば終点(x2, y2)を更新する。
      * それ以外の値が渡された場合は何もしない。
      * @param {number} vertexIndex - 更新する頂点のインデックス（0: 始点, 1: 終点）
@@ -209,7 +213,7 @@ export class Line {
     }
 
     /**
-     * 自身の全頂点(x1,y1,x2,y2)を相対差分(dx, dy)だけ平行移動する。
+     * 自身の全頂点(x1,y1,x2,y2)を相対差分(dx, dy)だけ平行移動する。グラデーションも同じだけ動かす（新しいオブジェクトに置き換える。`FillGradient.translateFillGradient`）。
      * @param {number} dx - X方向の移動差分（ワールド座標）
      * @param {number} dy - Y方向の移動差分（ワールド座標）
      */
@@ -218,6 +222,7 @@ export class Line {
         this.y1 += dy;
         this.x2 += dx;
         this.y2 += dy;
+        this.fillGradient = translateFillGradient(this.fillGradient, dx, dy);
     }
 
     /**
@@ -286,13 +291,14 @@ export class Line {
 
     /**
      * 自身をスプライトの描画要素へ変換する（共通メソッド契約の第12メソッド。呼び出し元は`SpriteSerializer`のみ）。
-     * 形（キー順もこの順）: `{ kind: 'polyline', points: [始点{x, y}, 終点{x, y}], closed: false, strokeColor, strokeWidth, (strokeCap), (strokeJoin), fillColor }`（`strokeCap`・`strokeJoin`は初期値でないときだけ）。
+     * 形（キー順もこの順）: `{ kind: 'polyline', points: [始点{x, y}, 終点{x, y}], closed: false, strokeColor, strokeWidth, (strokeCap), (strokeJoin), fillColor, (fillGradient) }`（`strokeCap`・`strokeJoin`は初期値でないときだけ）。
      * `draw`と同じ式（始点→終点の線分）で求め、`strokeColor`・`strokeWidth`は検証・補完せずそのまま入れる（`strokeColor`の`null`も）。
-     * `fillColor`は塗れる形のときだけ図形の値、塗れない形（直線）は常に`null`。
+     * `fillColor`は塗れる形のときだけ図形の値、塗れない形（直線）は常に`null`で、`fillGradient`は書かない（`FillGradient.fillGradientElementEntry`。要素の`fillColor`が文字列のときだけ書く）。
      * `points`は新規に組み立てるため、戻り値と自身は配列・頂点を共有しない。
-     * @returns {{kind: string, points: {x: number, y: number}[], closed: boolean, strokeColor: string|null, strokeWidth: number, strokeCap?: string, strokeJoin?: string, fillColor: string|null}} 新しい描画要素
+     * @returns {{kind: string, points: {x: number, y: number}[], closed: boolean, strokeColor: string|null, strokeWidth: number, strokeCap?: string, strokeJoin?: string, fillColor: string|null, fillGradient?: import('./FillGradient.js').FillGradient}} 新しい描画要素
      */
     toDrawElement() {
+        const fillColor = this.isFillable() ? this.fillColor : null;
         return {
             kind: 'polyline',
             points: [
@@ -303,18 +309,19 @@ export class Line {
             strokeColor: this.strokeColor,
             strokeWidth: this.strokeWidth,
             ...strokeCapJoinEntry(this),
-            fillColor: this.isFillable() ? this.fillColor : null,
+            fillColor,
+            ...fillGradientElementEntry(fillColor, this),
         };
     }
 
     /**
      * 自身を図形データ（1図形のJSON表現・現行版）へ変換する（共通メソッド契約の第10メソッド）。
-     * 形（キー順もこの順）: `{ type: 'line', id, points: [始点{x, y}, 終点{x, y}], strokeColor, strokeWidth, (strokeCap), (strokeJoin), fillColor }`（`strokeCap`・`strokeJoin`は初期値でないときだけ）。
-     * `fillColor`は塗れない形でも保持している値をそのまま出力する。
+     * 形（キー順もこの順）: `{ type: 'line', id, points: [始点{x, y}, 終点{x, y}], strokeColor, strokeWidth, (strokeCap), (strokeJoin), fillColor, (fillGradient) }`（`strokeCap`・`strokeJoin`は初期値でないときだけ）。
+     * `fillColor`・`fillGradient`（`null`でないときだけ書く。`FillGradient.fillGradientEntry`）は塗れない形でも保持している値をそのまま出力する。
      * 座標はワールド座標。`points`は内部表現（x1, y1, x2, y2）から新規に組み立てるため、戻り値と自身は状態を共有しない。
      * `id`が`null`（作成中の図形など）の場合もそのまま出力する。
      * `JSON.stringify(line)`でも本メソッドの戻り値が出力される。
-     * @returns {{type: string, id: *, points: {x: number, y: number}[], strokeColor: string|null, strokeWidth: number, strokeCap?: string, strokeJoin?: string, fillColor: string|null}} 新しい図形データ
+     * @returns {{type: string, id: *, points: {x: number, y: number}[], strokeColor: string|null, strokeWidth: number, strokeCap?: string, strokeJoin?: string, fillColor: string|null, fillGradient?: import('./FillGradient.js').FillGradient}} 新しい図形データ
      */
     toJSON() {
         return {
@@ -328,6 +335,7 @@ export class Line {
             strokeWidth: this.strokeWidth,
             ...strokeCapJoinEntry(this),
             fillColor: this.fillColor,
+            ...fillGradientEntry(this),
         };
     }
 
@@ -346,13 +354,13 @@ export class Line {
      * @throws {Error} `data`がプレーンオブジェクトでない／`type`が`'line'`でない／`points`が2要素の配列でない／
      *     頂点がオブジェクトでないか`x`・`y`が有限の数値でない／`strokeColor`が文字列でも`null`でもない／
      *     `strokeWidth`が`undefined`以外で有限の数値でないか0以下／`fillColor`が`undefined`・文字列・`null`以外／
-     *     `strokeCap`が`undefined`以外で`'butt'`・`'round'`・`'square'`でない／`strokeJoin`が`undefined`以外で`'miter'`・`'round'`・`'bevel'`でない場合
-     *     （`strokeWidth`のキーなしは2px、`fillColor`のキーなしは`null`、`strokeCap`・`strokeJoin`のキーなしは`'butt'`・`'miter'`として読む）
+     *     `strokeCap`が`undefined`以外で`'butt'`・`'round'`・`'square'`でない／`strokeJoin`が`undefined`以外で`'miter'`・`'round'`・`'bevel'`でない／`fillGradient`が`undefined`・`null`以外でグラデーションの形でない場合
+     *     （`fillGradient`のキーなし・`null`は単色、`strokeWidth`のキーなしは2px、`fillColor`のキーなしは`null`、`strokeCap`・`strokeJoin`のキーなしは`'butt'`・`'miter'`として読む）
      */
     static fromJSON(data) {
         const style = validateShapeData(data, 'Line', ['line'], LINE_POINT_COUNT);
         const [start, end] = data.points;
-        const line = new Line(start.x, start.y, end.x, end.y, style.strokeColor, style.strokeWidth, style.fillColor, strokeCapJoinEntry(style));
+        const line = new Line(start.x, start.y, end.x, end.y, style.strokeColor, style.strokeWidth, style.fillColor, strokeCapJoinEntry(style), style.fillGradient);
         line.id = data.id;
         return line;
     }
@@ -360,14 +368,14 @@ export class Line {
     /**
      * アフィン変換を当てた新しいLineを返す（共通メソッド契約の第18メソッド）。自身は変えない。
      * 戻り値は自身と配列・頂点のオブジェクトを共有しない。`type`・`id`（そのまま）・`strokeColor`・`strokeWidth`・`fillColor`・`strokeCap`・`strokeJoin`は自身と同じ
-     * （線の太さは変えない）。`transform`の検証はしない（呼び出し側の責任）。
+     * （線の太さは変えない）。`fillGradient`は形と同じ変換を当てる（`FillGradient.transformFillGradient`）。`transform`の検証はしない（呼び出し側の責任）。
      * @param {import('./ShapeGeometry.js').AffineTransform} transform - 当てる変換（点`(x, y)`→`(a·x + c·y + e, b·x + d·y + f)`）
      * @returns {Line} 変換を当てた新しい図形
      */
     createTransformed(transform) {
         const start = applyAffineTransformToPoint(transform, { x: this.x1, y: this.y1 });
         const end = applyAffineTransformToPoint(transform, { x: this.x2, y: this.y2 });
-        const line = new Line(start.x, start.y, end.x, end.y, this.strokeColor, this.strokeWidth, this.fillColor, strokeCapJoinEntry(this));
+        const line = new Line(start.x, start.y, end.x, end.y, this.strokeColor, this.strokeWidth, this.fillColor, strokeCapJoinEntry(this), transformFillGradient(this.fillGradient, transform));
         line.id = this.id;
         return line;
     }
