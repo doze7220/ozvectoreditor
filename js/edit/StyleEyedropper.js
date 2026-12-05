@@ -14,6 +14,7 @@ import { sampleStyleFromShape } from './StylePanelRules.js';
  *
  * 取り込む項目:
  *   - 線の色・太さ・塗りの色（塗れる形だけ）に加え、手本が閉じた図形なら線の位置も取り込む（開いた線は取り込まない。`sampleStyleFromShape`）。
+ *   - 塗れる手本のグラデーション（`fillGradient`）。手本の種類と2色を、当てる図形ごとの初めの向き・範囲で置く（位置は写さない。`applyStyle`）。複合パスは`compound.style`の`fillGradient`。
  *   - 線の端・角は手本の種類（閉じた図形・開いた線）によらず常に取り込む（`sampleStyleFromShape`。`applyStyle`が反映先すべてへ当てる）。
  *   - 複合パスの中の図形は複合パスのスタイル（`compound.style`。端・角も含む）を取り込み、`strokePosition`が`null`（一番下が開いた線）なら`applyStyle`が線の位置を当てない。
  *

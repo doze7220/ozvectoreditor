@@ -3,7 +3,7 @@
  * 直前に使った値へ反映する編集操作（塗りの種類の切り替えを含む）と、カラーピッカーの開いた記録（映す・確定・取り消し）、オプションバーが覚えている色の保持を担う。DOMに触れない。
  */
 import { mapCompoundsByShape, resolveStyleTargets } from '../core/CompoundPathRules.js';
-import { isFillType, planFillTypeChange } from './FillGradientRules.js';
+import { isFillType, placeSampledFillGradient, planFillTypeChange, readGradientStartColor } from './FillGradientRules.js';
 import { buildStylePanelView, isStrokeCap, isStrokeJoin, isStrokePosition, nextEnabledOnToggle, parseStrokeWidthInput, RESET_COLORS_STYLE, selectStrokeCapShapes, selectStrokeJoinShapes, selectStrokePositionShapes, toColorInputValue } from './StylePanelRules.js';
 
 /**
@@ -241,16 +241,19 @@ export class ShapeStyleEditor {
     }
 
     /**
-     * スタイル（線の色・塗りの色・線の太さ・線の位置・線の端・線の角）をまとめて当てる入口（`D`・スポイトが使う）。
+     * スタイル（線の色・塗りの色・塗りのグラデーション・線の太さ・線の位置・線の端・線の角）をまとめて当てる入口（`D`・スポイトが使う）。
      * 冒頭でカラーピッカーの開いた記録を暗黙に確定する。`style`が自身のプロパティとして持つ項目だけを当て、値の検証・変換はしない
      * （スポイトの「そのまま写す」ため。オプションバー由来の値は既存のメソッドが検証済み）。
      * 選択中で変えられる図形があれば、当てる項目（線の色・太さは全図形、塗りの色は塗れる形だけ、線の位置は線の位置を選べる図形だけ）を1件の編集操作で反映する
      * （前後が同じなら`HistoryManager`が記録しない）。選択の有無によらず、直前に使った値へ`updateNewShapeStyle`の1回で写す
      * （色が`null`なら有無を`false`にして色は変えない、文字列なら有無を`true`にして色、太さはその値、線の位置は`isStrokePosition`が真のときだけその値。`null`・キーなしは当てない）。
      * 線の端・角は`isStrokeCap`・`isStrokeJoin`が真のときだけ、効く・効かないによらず反映先すべてと直前に使った値へ当てる（全図形が値を持つ）。
+     * 塗りのグラデーション（`fillGradient`のキー）は塗りの反映先（`fillShapes`）へ当てる：`null`なら単色にし（`D`は`fillColor`の白と合わせて単色の白になる）、オブジェクト（スポイトの手本）なら
+     * 手本の種類と2色を図形ごとの初めの向き・範囲（`measureGeometryBounds`の外枠）で置き直す（手本の位置は写さない）。オブジェクトで`fillColor`が文字列なら、図形と直前に使った値の`fillColor`は手本の始まりの色にする
+     * （`fillColor`が`null`＝手本の塗りOFFなら今のとおり塗りなしで、グラデーションの値だけを置く）。直前に使った値はグラデーションを持たない。
      * 既存の変更メソッドを続けて呼ばない（図形への反映を1件の編集操作に、直前に使った値の更新を`updateNewShapeStyle`の1回にまとめるため）。
      * @param {import('./StylePanelRules.js').StyleApplication} style - 当てる項目（持たない項目は変えない）
-     * @returns {boolean} 受理したか（線の色・塗りの色・太さ・受理できる線の位置・端・角のどれも持たなければ`false`で何も変えない）
+     * @returns {boolean} 受理したか（線の色・塗りの色・塗りのグラデーション・太さ・受理できる線の位置・端・角のどれも持たなければ`false`で何も変えない）
      */
     applyStyle(style) {
         this.#finishColorEdit();
@@ -260,9 +263,12 @@ export class ShapeStyleEditor {
         const hasPosition = isStrokePosition(style.strokePosition);
         const hasCap = isStrokeCap(style.strokeCap);
         const hasJoin = isStrokeJoin(style.strokeJoin);
-        if (colorTargets.length === 0 && !hasWidth && !hasPosition && !hasCap && !hasJoin) {
+        const hasGradient = has('fillGradient');
+        if (colorTargets.length === 0 && !hasGradient && !hasWidth && !hasPosition && !hasCap && !hasJoin) {
             return false;
         }
+        const sampleGradient = hasGradient ? (style.fillGradient ?? null) : null;
+        const gradientStartColor = sampleGradient !== null && typeof style.fillColor === 'string' ? readGradientStartColor(sampleGradient) : null;
         const targets = this.#styleTargets();
         const shapes = targets.shapes;
         if (shapes.length > 0) {
@@ -271,6 +277,15 @@ export class ShapeStyleEditor {
             for (const item of colorTargets) {
                 for (const shape of item.selectTargets(targets)) {
                     styleById.set(shape.id, { ...styleById.get(shape.id), [item.shapeKey]: style[item.shapeKey] });
+                }
+            }
+            if (hasGradient) {
+                for (const shape of targets.fillShapes) {
+                    const partial = { fillGradient: sampleGradient === null ? null : placeSampledFillGradient(sampleGradient, this.#fillExtentBounds(shape)) };
+                    if (gradientStartColor !== null) {
+                        partial.fillColor = gradientStartColor;
+                    }
+                    styleById.set(shape.id, { ...styleById.get(shape.id), ...partial });
                 }
             }
             if (hasWidth) {
@@ -306,6 +321,9 @@ export class ShapeStyleEditor {
                 newShapeStyle[item.shapeKey] = color;
             }
         }
+        if (gradientStartColor !== null) {
+            newShapeStyle.fillColor = gradientStartColor;
+        }
         if (hasWidth) {
             newShapeStyle.strokeWidth = style.strokeWidth;
         }
@@ -323,7 +341,7 @@ export class ShapeStyleEditor {
     }
 
     /**
-     * 線を黒・塗りを白にする（`D`用の入口。`main.js`が値を知らずに済むよう`RESET_COLORS_STYLE`を`applyStyle`へ渡すだけ。太さは変えない）。
+     * 線を黒・塗りを単色の白にする（グラデーションもやめる。`D`用の入口。`main.js`が値を知らずに済むよう`RESET_COLORS_STYLE`を`applyStyle`へ渡すだけ。太さは変えない）。
      * @returns {boolean} 受理したか（常に`true`）
      */
     resetColors() {

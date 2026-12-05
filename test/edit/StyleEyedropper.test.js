@@ -10,6 +10,7 @@ import { sampleStyleFromShape } from '../../js/edit/StylePanelRules.js';
 import { VectorModel } from '../../js/core/VectorModel.js';
 import { HistoryManager } from '../../js/core/HistoryManager.js';
 import { SnapshotAdapter } from '../../js/edit/SnapshotAdapter.js';
+import { SpriteSerializer } from '../../js/io/SpriteSerializer.js';
 import { Line } from '../../js/shapes/Line.js';
 import { Rect } from '../../js/shapes/Rect.js';
 
@@ -71,8 +72,16 @@ function setupReal(shapes, selectedIds) {
         capture: () => adapter.capture(),
         restore: (snapshot) => adapter.restore(snapshot)
     });
-    const editor = new ShapeStyleEditor({ model, editRecorder: history });
-    const eyedropper = new StyleEyedropper({ model, applyStyle: (style) => editor.applyStyle(style) });
+    const editor = new ShapeStyleEditor({
+        model,
+        editRecorder: history,
+        measureGeometryBounds: (items) => SpriteSerializer.computeShapesGeometryBounds(items)
+    });
+    const eyedropper = new StyleEyedropper({
+        model,
+        applyStyle: (style) => editor.applyStyle(style),
+        getCompoundPaths: () => model.getCompoundPaths()
+    });
     model.setSelection(selectedIds);
     return { model, history, eyedropper };
 }
@@ -290,4 +299,71 @@ test('実物: 直線の手本の端・角は、選んでいる四角に当たる
     const rect = model.getShapes().find((s) => s.id === 'a');
     assert.deepEqual([rect.strokeCap, rect.strokeJoin], ['square', 'round']);
     assert.equal(model.getNewShapeStyle().strokeCap, 'square');
+});
+
+/**
+ * 線形グラデーションを持つ矩形（x, 0）から（x+w, 20）を作る（始まり`#ff0000`・終わり`#0000ff`）。
+ * @param {string} id 代入するid
+ * @param {number} x 左上のx
+ * @param {number} w 幅
+ * @returns {Rect} 矩形
+ */
+function makeGradientRect(id, x, w) {
+    const gradient = {
+        type: 'linear',
+        origin: { x, y: 10 },
+        unitX: { x: x + w, y: 10 },
+        unitY: { x, y: 110 },
+        stops: [{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#0000ff' }]
+    };
+    const rect = new Rect(x, 0, x + w, 20, '#112233', 2, '#ff0000', undefined, {}, gradient);
+    rect.id = id;
+    return rect;
+}
+
+test('実物: グラデーションの図形を手本にすると、選んでいる図形へ種類と2色が当たりそれぞれの外枠で置き直される', () => {
+    const { model, history, eyedropper } = setupReal([
+        makeGradientRect('src', 500, 50),
+        makeRect('a', '#111111', 2, '#222222')
+    ], ['a']);
+    eyedropper.start();
+    assert.equal(eyedropper.pickFrom('src'), true);
+    const rect = model.getShapes().find((s) => s.id === 'a');
+    assert.equal(rect.fillGradient.type, 'linear');
+    assert.deepEqual(rect.fillGradient.stops, [{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#0000ff' }]);
+    assert.deepEqual(rect.fillGradient.origin, { x: 0, y: 5 });
+    assert.deepEqual(rect.fillGradient.unitX, { x: 10, y: 5 });
+    assert.equal(rect.fillColor, '#ff0000');
+    assert.equal(model.getNewShapeStyle().fillColor, '#ff0000');
+    assert.equal(model.getNewShapeStyle().fillEnabled, true);
+    assert.equal(countUndo(history), 1);
+    assert.equal(model.getShapes().find((s) => s.id === 'a').fillGradient, null);
+});
+
+test('実物: 単色の手本を取り込むと、選んでいるグラデーションの図形が単色になる', () => {
+    const { model, eyedropper } = setupReal([
+        makeGradientRect('g', 0, 50),
+        makeRect('src', '#aa0000', 7, '#00bb00')
+    ], ['g']);
+    eyedropper.start();
+    assert.equal(eyedropper.pickFrom('src'), true);
+    const rect = model.getShapes().find((s) => s.id === 'g');
+    assert.equal(rect.fillGradient, null);
+    assert.equal(rect.fillColor, '#00bb00');
+});
+
+test('実物: グラデーションの一番下の図形を持つ複合パスの中の図形を手本にすると、グラデーションの種類と2色が当たる', () => {
+    const bottom = makeGradientRect('c1', 500, 50);
+    const top = makeRect('c2', '#112233', 2, '#ff0000');
+    const target = makeRect('a', '#111111', 2, '#222222');
+    const { model, eyedropper } = setupReal([
+        { kind: 'group', id: 'g1', compound: true, children: [{ kind: 'shape', shape: bottom }, { kind: 'shape', shape: top }] },
+        { kind: 'shape', shape: target }
+    ], ['a']);
+    eyedropper.start();
+    assert.equal(eyedropper.pickFrom('c2'), true);
+    const rect = model.getShapes().find((s) => s.id === 'a');
+    assert.equal(rect.fillGradient.type, 'linear');
+    assert.deepEqual(rect.fillGradient.stops, [{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#0000ff' }]);
+    assert.deepEqual(rect.fillGradient.origin, { x: 0, y: 5 });
 });

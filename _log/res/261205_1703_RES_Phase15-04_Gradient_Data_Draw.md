@@ -473,7 +473,7 @@
         *   4章のとおり。`COLOR_ITEMS`・`applyStyle`はこのタスクでは変えない。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク22: `D`・スポイトでグラデーションを当てる（`ShapeStyleEditor.applyStyle`）と`StyleEyedropper`のJSDoc
+*   [x] タスク22: `D`・スポイトでグラデーションを当てる（`ShapeStyleEditor.applyStyle`）と`StyleEyedropper`のJSDoc
     *   **監査** : あり（編集操作の変更）
     *   **対象ファイル** :
         *   `./js/edit/ShapeStyleEditor.js` :（更新：`applyStyle`の`fillGradient`とそのJSDoc）
@@ -801,6 +801,11 @@
         *   `applyStyle`：グラデーションの手本の値（`sampleStyleFromShape`の結果）を大きさの違う2つの図形へ当てると、種類と2色が同じでそれぞれの外枠の初めの向き・範囲になり、図形と直前に使った値の`fillColor`が始まりの色になる。単色の手本で単色になる。塗りOFFのグラデーションの手本では塗りOFF。
         *   今の`test/edit/ShapeStyleEditor.test.js`が変えずに全件合格すること。
     *   `test/edit/StyleEyedropper.test.js`：グラデーションの図形と、グラデーションの一番下の図形を持つ複合パスの中の図形を手本にしたスポイトのケース（実物の`ShapeStyleEditor`を使うケースでは`measureGeometryBounds`を渡す）。
+
+*   **実施結果（タスク22）** :
+    *   `js/edit/ShapeStyleEditor.js`：`applyStyle`が`fillGradient`のキーを受理（`null`＝塗りの反映先を単色に、オブジェクト＝図形ごとに`placeSampledFillGradient(手本, #fillExtentBounds(shape))`。`fillColor`が文字列なら図形と直前に使った値の`fillColor`を`readGradientStartColor`に）。受理の判定に加え、`applyStyle`・`resetColors`のJSDocを更新。importに`placeSampledFillGradient`・`readGradientStartColor`。`js/edit/StyleEyedropper.js`のクラスJSDocに1行追記（コード不変）。
+    *   `measureGeometryBounds`のJSDoc（クラス・`deps`）の「塗りの種類を切り替えるときと、スポイトでグラデーションを置き直すときだけ」は、実装（`applyStyle`はオブジェクトのときだけ呼ぶ。`null`の`D`は呼ばない）と合っているため変更なし。
+    *   テスト：`test/edit/ShapeStyleEditor.fillGradient.test.js`に4件、`test/edit/StyleEyedropper.test.js`に3件を追加（`setupReal`に`measureGeometryBounds`・`getCompoundPaths`を注入）。`node --test`全件合格（5082件）、`node tools/check-rules.js`合格。
 
 ### タスク23: グラデーションの色の開いた記録（`ShapeStyleEditor`の`COLOR_ITEMS`の作り替え）
 *   **指示** :

@@ -192,3 +192,78 @@ describe('ShapeStyleEditor 塗りのON/OFFとグラデーション', () => {
         assert.deepEqual(shapeOf(model, 'a').fillGradient, gradient);
     });
 });
+
+/**
+ * 線形グラデーションを持つ矩形（x, 0）から（x+w, 40）を作る。
+ * @param {string} id 代入するid
+ * @param {number} x 左上のx
+ * @param {number} w 幅
+ * @param {string|null} [fill='#ff0000'] 塗りの色
+ * @returns {Rect} 矩形
+ */
+function makeGradientRect(id, x, w, fill = '#ff0000') {
+    const gradient = {
+        type: 'linear',
+        origin: { x, y: 20 },
+        unitX: { x: x + w, y: 20 },
+        unitY: { x, y: 120 },
+        stops: [{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#0000ff' }]
+    };
+    const rect = new Rect(x, 0, x + w, 40, '#112233', 3, fill, undefined, {}, gradient);
+    rect.id = id;
+    return rect;
+}
+
+describe('ShapeStyleEditor.resetColors・applyStyle のグラデーション', () => {
+    it('resetColors：グラデーションの図形が単色の白になる', () => {
+        const { model, editor } = setup([{ kind: 'shape', shape: makeGradientRect('a', 0, 100) }], ['a']);
+        assert.equal(editor.resetColors(), true);
+        const rect = shapeOf(model, 'a');
+        assert.equal(rect.fillGradient, null);
+        assert.equal(rect.fillColor, '#ffffff');
+        assert.equal(model.getNewShapeStyle().fillColor, '#ffffff');
+    });
+
+    it('applyStyle：グラデーションの手本を大きさの違う2つの図形へ当てると、2色が同じでそれぞれの外枠で置かれる', () => {
+        const { model, history, editor } = setup([
+            { kind: 'shape', shape: makeRect('a', '#00ff00', 0) },
+            { kind: 'shape', shape: new Rect(0, 0, 40, 20, '#112233', 3, '#00ff00') }
+        ], []);
+        model.setSelection([model.getShapes()[0].id, model.getShapes()[1].id]);
+        const sample = { fillColor: '#ff0000', fillGradient: makeGradientRect('s', 500, 10).fillGradient };
+        assert.equal(editor.applyStyle(sample), true);
+        const [wide, narrow] = model.getShapes();
+        assert.equal(wide.fillGradient.type, 'linear');
+        assert.deepEqual(wide.fillGradient.stops, sample.fillGradient.stops);
+        assert.deepEqual(narrow.fillGradient.stops, sample.fillGradient.stops);
+        assert.deepEqual(wide.fillGradient.origin, { x: 0, y: 20 });
+        assert.deepEqual(wide.fillGradient.unitX, { x: 100, y: 20 });
+        assert.deepEqual(narrow.fillGradient.origin, { x: 0, y: 10 });
+        assert.deepEqual(narrow.fillGradient.unitX, { x: 40, y: 10 });
+        assert.equal(wide.fillColor, '#ff0000');
+        assert.equal(narrow.fillColor, '#ff0000');
+        assert.equal(model.getNewShapeStyle().fillColor, '#ff0000');
+        assert.equal(model.getNewShapeStyle().fillEnabled, true);
+        history.undo();
+        assert.equal(model.getShapes()[0].fillGradient, null);
+        assert.equal(model.getShapes()[1].fillGradient, null);
+    });
+
+    it('applyStyle：単色の手本（fillGradient が null）で単色になる', () => {
+        const { model, editor } = setup([{ kind: 'shape', shape: makeGradientRect('a', 0, 100) }], ['a']);
+        assert.equal(editor.applyStyle({ fillColor: '#00ff00', fillGradient: null }), true);
+        assert.equal(shapeOf(model, 'a').fillGradient, null);
+        assert.equal(shapeOf(model, 'a').fillColor, '#00ff00');
+    });
+
+    it('applyStyle：塗りOFFのグラデーションの手本では塗りOFF（グラデーションの値だけ置く）', () => {
+        const { model, editor } = setup([{ kind: 'shape', shape: makeRect('a') }], ['a']);
+        const before = model.getNewShapeStyle();
+        assert.equal(editor.applyStyle({ fillColor: null, fillGradient: makeGradientRect('s', 500, 10).fillGradient }), true);
+        const rect = shapeOf(model, 'a');
+        assert.equal(rect.fillColor, null);
+        assert.equal(rect.fillGradient.type, 'linear');
+        assert.equal(model.getNewShapeStyle().fillEnabled, false);
+        assert.equal(model.getNewShapeStyle().fillColor, before.fillColor);
+    });
+});
