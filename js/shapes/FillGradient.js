@@ -1,6 +1,6 @@
 /**
  * 責務: 図形の塗りのグラデーション（線形・円形の2色）の値の形・受理の判定・写し・変形の当て方を決める共通の関数群。
- * 描き方（fillCurrentPath）は別のタスクで本ファイルに足す。初めの向き・範囲と切り替えの規則は edit/FillGradientRules.js が持つ。
+ * 描き方（fillCurrentPath）も本ファイルが持つ。初めの向き・範囲と切り替えの規則は edit/FillGradientRules.js が持つ。
  */
 /**
  * グラデーションの決まり（先頭の責務の続き）。
@@ -25,7 +25,7 @@
  *   輪郭の元（図形データの形）へは fillGradientEntry で写す。新しく描く図形と作成途中の置き換えは VectorModel が null を当てる。
  *
  * ■ 置き場
- *   データの持ち方は io/DocumentSerializer.js・io/SpriteSerializer.js、描き方は本ファイルの fillCurrentPath・core/CompoundPathRenderer.js・
+ *   データの持ち方は io/DocumentSerializer.js・io/SpriteSerializer.js、描き方は本ファイルの fillCurrentPath（描き方の正本）・core/CompoundPathRenderer.js・
  *   io/CodeExporter.js の DRAW_SOURCE（命令をそろえる）、初めの向き・範囲は edit/FillGradientRules.js。
  *
  * ■ 写しの一覧（どれも本ファイルに合わせる側）
@@ -157,4 +157,63 @@ export function transformFillGradient(gradient, transform) {
  */
 export function translateFillGradient(gradient, dx, dy) {
     return transformFillGradient(gradient, { a: 1, b: 0, c: 0, d: 1, e: dx, f: dy });
+}
+
+/**
+ * 組み立て済みの今のパスを塗る（描き方の決まりの正本。図形の draw の塗りの分岐が呼ぶ）。
+ *
+ * 呼ぶ前提：パスの組み立て（beginPath〜closePath）が済み、fillColor が文字列であること。fillGradient は図形が受理した値（null＝単色）で、ここでは検証しない。
+ *
+ * 並び：
+ *  - 単色（fillGradient が null・undefined）：fillStyle = fillColor → fill()（従来と同じ命令）。
+ *  - 潰れた向き・範囲（a = unitX.x−origin.x, b = unitX.y−origin.y, c = unitY.x−origin.x, d = unitY.y−origin.y として a·d−b·c が 0 または有限でない）：
+ *    fillStyle = stops[0].color → fill()。Canvas は逆行列の無い変換では塗らないため、見えなくなるのを避けて始まりの色の単色にする。
+ *  - グラデーション：save() → transform(a, b, c, d, origin.x, origin.y) → 線形は createLinearGradient(0, 0, 1, 0)・円形は createRadialGradient(0, 0, 0, 0, 0, 1)
+ *    → stops の順に addColorStop(offset, color) → fillStyle = 作ったグラデーション → fill() → restore()。
+ *
+ * transform は setTransform ではなく今の変換（ビュー・サムネイルの setTransform・ゲーム側の配置）に掛けるので、絵の上の位置が正しく写る。
+ * パスは組み立てたときの変換で入っているので形は変わらない。restore() で変換・fillStyle が元に戻り、続く線の描画とほかの描画に残らない
+ * （単色・潰れたときは従来どおり fillStyle が色のまま残る）。
+ * addColorStop は1つずつ try で囲み、Canvas が読めない色で例外を投げたらその色を飛ばして続ける（fillStyle への読めない色の代入が無視されるのと同じ扱い）。
+ *
+ * core/CompoundPathRenderer.js の drawCompoundPath（fill('evenodd')）と io/CodeExporter.js の DRAW_SOURCE の fillOutline は、本関数と同じ並びに合わせる側。
+ * 並びを変えるときは3か所を同時に直す。
+ *
+ * @param {CanvasRenderingContext2D} ctx - 描画コンテキスト
+ * @param {string} fillColor - 単色の塗りの色
+ * @param {FillGradient|null|undefined} fillGradient - 塗りのグラデーション（null・undefined＝単色）
+ * @returns {void}
+ */
+export function fillCurrentPath(ctx, fillColor, fillGradient) {
+    if (fillGradient === null || fillGradient === undefined) {
+        ctx.fillStyle = fillColor;
+        ctx.fill();
+        return;
+    }
+    const { origin, unitX, unitY, stops } = fillGradient;
+    const a = unitX.x - origin.x;
+    const b = unitX.y - origin.y;
+    const c = unitY.x - origin.x;
+    const d = unitY.y - origin.y;
+    const determinant = a * d - b * c;
+    if (!Number.isFinite(determinant) || determinant === 0) {
+        ctx.fillStyle = stops[0].color;
+        ctx.fill();
+        return;
+    }
+    ctx.save();
+    ctx.transform(a, b, c, d, origin.x, origin.y);
+    const gradient = fillGradient.type === 'radial'
+        ? ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
+        : ctx.createLinearGradient(0, 0, 1, 0);
+    for (const stop of stops) {
+        try {
+            gradient.addColorStop(stop.offset, stop.color);
+        } catch (error) {
+            // 読めない色は飛ばす
+        }
+    }
+    ctx.fillStyle = gradient;
+    ctx.fill();
+    ctx.restore();
 }

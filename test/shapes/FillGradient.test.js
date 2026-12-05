@@ -1,9 +1,9 @@
 /**
- * 責務: shapes/FillGradient.js の公開関数（受理の判定・写し・変形・平行移動）を検証する。
+ * 責務: shapes/FillGradient.js の公開関数（受理の判定・写し・変形・平行移動・今のパスの塗り）を検証する。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { isFillGradient, resolveFillGradient, fillGradientEntry, fillGradientElementEntry, transformFillGradient, translateFillGradient } from '../../js/shapes/FillGradient.js';
+import { isFillGradient, resolveFillGradient, fillGradientEntry, fillGradientElementEntry, transformFillGradient, translateFillGradient, fillCurrentPath } from '../../js/shapes/FillGradient.js';
 import { applyAffineTransformToPoint } from '../../js/shapes/ShapeGeometry.js';
 
 /**
@@ -140,5 +140,118 @@ describe('translateFillGradient', () => {
         assert.deepEqual(result.unitX, { x: 115, y: 17 });
         assert.deepEqual(result.unitY, { x: 15, y: 117 });
         assert.equal(translateFillGradient(null, 1, 1), null);
+    });
+});
+
+/**
+ * 命令を記録する偽の ctx を作る。
+ * @param {string[]} [badColors] - addColorStop が例外を投げる色
+ * @returns {{ctx: Object, log: Array, gradients: Array}} ctx・記録・作ったグラデーション
+ */
+function makeRecorder(badColors = []) {
+    const log = [];
+    const gradients = [];
+    const ctx = {
+        save() { log.push(['save']); },
+        restore() { log.push(['restore']); },
+        transform(...args) { log.push(['transform', ...args]); },
+        fill(...args) { log.push(['fill', ...args]); },
+        createLinearGradient(...args) {
+            const g = makeGradient('linear', args);
+            gradients.push(g);
+            log.push(['createLinearGradient', ...args]);
+            return g;
+        },
+        createRadialGradient(...args) {
+            const g = makeGradient('radial', args);
+            gradients.push(g);
+            log.push(['createRadialGradient', ...args]);
+            return g;
+        },
+        set fillStyle(value) { log.push(['set:fillStyle', value]); },
+    };
+    /**
+     * 偽のグラデーションを作る。
+     * @param {string} kind - 種類
+     * @param {Array} args - 作成時の引数
+     * @returns {Object} 偽のグラデーション
+     */
+    function makeGradient(kind, args) {
+        return {
+            kind,
+            args,
+            addColorStop(offset, color) {
+                if (badColors.includes(color)) throw new Error('bad color');
+                log.push(['addColorStop', offset, color]);
+            },
+        };
+    }
+    return { ctx, log, gradients };
+}
+
+describe('fillCurrentPath', () => {
+    it('単色は fillStyle → fill だけ', () => {
+        for (const gradient of [null, undefined]) {
+            const { ctx, log } = makeRecorder();
+            fillCurrentPath(ctx, '#123456', gradient);
+            assert.deepEqual(log, [['set:fillStyle', '#123456'], ['fill']]);
+        }
+    });
+
+    it('線形は save → transform → createLinearGradient → addColorStop×2 → fillStyle → fill → restore', () => {
+        const { ctx, log, gradients } = makeRecorder();
+        fillCurrentPath(ctx, '#000000', make());
+        assert.deepEqual(log, [
+            ['save'],
+            ['transform', 100, 0, 0, 100, 10, 20],
+            ['createLinearGradient', 0, 0, 1, 0],
+            ['addColorStop', 0, '#ff0000'],
+            ['addColorStop', 1, '#ff000000'],
+            ['set:fillStyle', gradients[0]],
+            ['fill'],
+            ['restore'],
+        ]);
+    });
+
+    it('円形は createRadialGradient(0, 0, 0, 0, 0, 1)', () => {
+        const { ctx, log, gradients } = makeRecorder();
+        fillCurrentPath(ctx, '#000000', make({ type: 'radial' }));
+        assert.deepEqual(log, [
+            ['save'],
+            ['transform', 100, 0, 0, 100, 10, 20],
+            ['createRadialGradient', 0, 0, 0, 0, 0, 1],
+            ['addColorStop', 0, '#ff0000'],
+            ['addColorStop', 1, '#ff000000'],
+            ['set:fillStyle', gradients[0]],
+            ['fill'],
+            ['restore'],
+        ]);
+    });
+
+    it('潰れた値（軸が平行・長さ0）は始まりの色の単色', () => {
+        const flats = [
+            make({ unitX: { x: 110, y: 20 }, unitY: { x: 210, y: 20 } }),
+            make({ unitX: { x: 10, y: 20 }, unitY: { x: 10, y: 20 } }),
+            make({ unitX: { x: Infinity, y: 20 } }),
+        ];
+        for (const flat of flats) {
+            const { ctx, log } = makeRecorder();
+            fillCurrentPath(ctx, '#000000', flat);
+            assert.deepEqual(log, [['set:fillStyle', '#ff0000'], ['fill']]);
+        }
+    });
+
+    it('addColorStop が例外を投げる色は飛ばして続ける', () => {
+        const first = makeRecorder(['#ff0000']);
+        fillCurrentPath(first.ctx, '#000000', make());
+        assert.deepEqual(first.log.filter((entry) => entry[0] === 'addColorStop'), [['addColorStop', 1, '#ff000000']]);
+        assert.deepEqual(first.log.at(-2), ['fill']);
+        assert.deepEqual(first.log.at(-1), ['restore']);
+
+        const second = makeRecorder(['#ff000000']);
+        fillCurrentPath(second.ctx, '#000000', make());
+        assert.deepEqual(second.log.filter((entry) => entry[0] === 'addColorStop'), [['addColorStop', 0, '#ff0000']]);
+        assert.deepEqual(second.log.at(-2), ['fill']);
+        assert.deepEqual(second.log.at(-1), ['restore']);
     });
 });

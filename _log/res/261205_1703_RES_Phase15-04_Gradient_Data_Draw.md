@@ -396,7 +396,7 @@
         *   4章のとおり。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク14: グラデーションで今のパスを塗る関数`fillCurrentPath`を共通の関数に足す（`shapes/FillGradient.js`）
+*   [x] タスク14: グラデーションで今のパスを塗る関数`fillCurrentPath`を共通の関数に足す（`shapes/FillGradient.js`）
     *   **監査** : あり（描き方の決まりの正本）
     *   **対象ファイル** :
         *   `./js/shapes/FillGradient.js` :（更新：`fillCurrentPath`を足し、先頭のJSDocの描き方の置き場の文を直す）
@@ -695,6 +695,11 @@
     *   `FillGradient.js`に`export function fillCurrentPath(ctx, fillColor, fillGradient)`を足す。命令の並びは2章「描き方」の図形1つの3通り（単色・潰れた・グラデーション）。JSDocを描き方の決まりの正本にする（呼ぶ前提、並び、`transform`を今の変換に掛ける理由、`restore`で変換・`fillStyle`が戻ること、潰れたときの単色の理由、`addColorStop`を`try`で囲む理由、`core/CompoundPathRenderer.js`・`DRAW_SOURCE`の`fillOutline`とそろえること）。先頭のJSDocの描き方の置き場の文（「タスク14で足す」）を直す。
     *   まだどこからも使わない（図形の`draw`・`CompoundPathRenderer`・`DRAW_SOURCE`はタスク15で同時にそろえる）。
     *   テスト`test/shapes/FillGradient.test.js`（更新：`fillCurrentPath`のケース。記録する偽のctx。`createLinearGradient`・`createRadialGradient`は引数を記録して偽のグラデーションを返し、`addColorStop`を記録する）：単色は`set:fillStyle`→`fill`だけ。線形・円形は`save`→`transform(a, b, c, d, e, f)`→`createLinearGradient(0, 0, 1, 0)`／`createRadialGradient(0, 0, 0, 0, 0, 1)`→`addColorStop`×2→`set:fillStyle`（作ったグラデーション）→`fill()`→`restore`。潰れた値（2つの軸が平行・長さ0）は`set:fillStyle`＝始まりの色→`fill`。`addColorStop`が例外を投げる色は飛ばして続ける（始まりの色で投げる場合・終わりの色で投げる場合）。
+
+*   **実施結果** :
+    *   `js/shapes/FillGradient.js`に`fillCurrentPath(ctx, fillColor, fillGradient)`を追加（単色・潰れた・グラデーションの3通り。JSDocを描き方の決まりの正本にした）。先頭JSDocの責務定義と置き場の文を直した。まだどこからも使わない。`fillGradient`が`null`・`undefined`なら単色、それ以外は検証せず受理済みの値として扱う。
+    *   `test/shapes/FillGradient.test.js`に`fillCurrentPath`の5件を追加（単色、線形、円形、潰れた3種、`addColorStop`の例外を始まり・終わりの色それぞれで飛ばす）。当該ファイル20件合格、`node tools/check-rules.js`合格（全件の`node --test`は未実行）。
+    *   懸念・注意：潰れ判定は`a·d−b·c`が0または非有限。テストの偽ctxは`fillStyle`のsetterだけ記録する。
 
 ### タスク15: グラデーションで描く（図形の`draw`・複合パスの描画・書き出したJSの`draw`を同時にそろえる）
 *   **指示** :
