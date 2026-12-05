@@ -381,7 +381,7 @@
         *   2章「線を含む外枠」と4章のとおり。`StrokeTipGeometry.js`の先頭の責務定義・JSDocに、使うのは外枠の計算だけであること・Canvasの規則・長さ0の区間と向きの決まらない所の扱いを書く。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク16: 直前に使った値に端・角（初期は切り落とし・とがった角）を足し、新しく描く図形へ当てる
+*   [x] タスク16: 直前に使った値に端・角（初期は切り落とし・とがった角）を足し、新しく描く図形へ当てる
     *   **監査** : あり（モデルの状態とスタイルを当てる規則の変更）
     *   **対象ファイル** :
         *   `./js/core/VectorModel.js` :（更新）
@@ -670,6 +670,9 @@
     *   テスト（`VectorModel.style.test.js`・`VectorModel.replaceDraft.test.js`に足す）：既定の直前に使った値に`strokeCap: 'butt'`・`strokeJoin: 'miter'`／`updateNewShapeStyle({ strokeCap, strokeJoin })`で変わり、作成途中の直線・四角へも当たる／`startDraft`の5種類すべてに直前に使った値の端・角が当たる／`replaceDraft`に開いたパス・閉じたパスを渡すと直前に使った値になる（元の値ではない）／`updateShapeStyles`で四角・直線へ端・角が入る。
     *   直前に使った値の全体（`getNewShapeStyle()`の期待値の文字通りのオブジェクト）を丸ごと比べて落ちた期待値に`strokeCap`・`strokeJoin`を足す（観点は変えない）。
 *   **作業内容** :
+    *   `js/core/VectorModel.js`：`NewShapeStyle`に`strokeCap`・`strokeJoin`、`DEFAULT_NEW_SHAPE_STYLE`に`'butt'`・`'miter'`（JSDocに初期値・保存しないことを番号付き一覧の外に記載）、`NEW_SHAPE_STYLE_KEYS`（8つ）・`SHAPE_STYLE_KEYS`（6つ）に追加、`#toShapeStyle`の戻り値に追加、`#assignShapeStyle`は端・角を条件なしで代入（JSDoc記載）。`ShapeStyleChange`・`startDraft`・`replaceDraft`・`updateNewShapeStyle`・`updateShapeStyles`・`#toShapeStyle`・クラスのJSDocを直した。
+    *   テスト：`test/core/VectorModel.style.test.js`（既定値の期待値を直し、`updateNewShapeStyle`の端・角と作成途中の直線・四角、`startDraft`の5種類、`updateShapeStyles`の3件を追加）、`test/core/VectorModel.replaceDraft.test.js`（開いた・閉じたパスが直前に使った値になる1件を追加）。
+    *   期待値を直した既存テスト：`test/edit/ShapeStyleEditor.test.js`（`getNewShapeStyle()`の丸ごと比較13か所に`strokeCap: 'butt', strokeJoin: 'miter'`を足しただけ）。`node --test`は4843件全合格、`node tools/check-rules.js`は違反0件。
 
 ### タスク17: オプションバーの表示内容・値の受理・スポイトの取り込みに端・角を足す（`StylePanelRules`）
 *   **指示** :

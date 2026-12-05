@@ -173,3 +173,20 @@ test('replaceDraft: 閉じたパスには直前に使った値の線の位置（
     model.replaceDraft(closed2);
     assert.equal(closed2.strokePosition, 'outside');
 });
+
+test('replaceDraft: 開いたパス・閉じたパスの端・角は元の値ではなく直前に使った値になる', () => {
+    const { model } = setupWithDraft();
+    model.updateNewShapeStyle({ strokeCap: 'round', strokeJoin: 'bevel' });
+    const open = makePath();
+    open.strokeCap = 'square';
+    open.strokeJoin = 'round';
+    model.replaceDraft(open);
+    assert.equal(open.strokeCap, 'round');
+    assert.equal(open.strokeJoin, 'bevel');
+    const closed = new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }], true);
+    closed.strokeCap = 'square';
+    closed.strokeJoin = 'round';
+    model.replaceDraft(closed);
+    assert.equal(closed.strokeCap, 'round');
+    assert.equal(closed.strokeJoin, 'bevel');
+});

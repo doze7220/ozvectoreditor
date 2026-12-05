@@ -54,6 +54,8 @@ test('直前に使った値は既定値で始まり、コピーを返す', () =>
         strokeColor: '#000000',
         strokeWidth: 2,
         strokePosition: 'inside',
+        strokeCap: 'butt',
+        strokeJoin: 'miter',
         fillEnabled: false,
         fillColor: '#ffffff',
     });
@@ -243,4 +245,54 @@ test('updateShapeStyles: 線の位置は四角へ入り、直線は null のま�
     ]), 2);
     assert.equal(model.getShapes().find((s) => s.id === rect.id).strokePosition, 'outside');
     assert.equal(model.getShapes().find((s) => s.id === line.id).strokePosition, null);
+});
+
+test('updateNewShapeStyle: 線の端・角が変わり、作成途中の直線・四角へも当たる。変わらなければ通知しない', () => {
+    const { model, notifyCount } = createModel();
+    model.startDraft(0, 0, 'line');
+    const base = notifyCount();
+    assert.equal(model.updateNewShapeStyle({ strokeCap: 'round', strokeJoin: 'bevel' }), true);
+    assert.equal(notifyCount() - base, 1);
+    assert.equal(model.getNewShapeStyle().strokeCap, 'round');
+    assert.equal(model.getNewShapeStyle().strokeJoin, 'bevel');
+    assert.equal(model.getDraftShape().strokeCap, 'round');
+    assert.equal(model.getDraftShape().strokeJoin, 'bevel');
+    assert.equal(model.updateNewShapeStyle({ strokeCap: 'round', strokeJoin: 'bevel' }), false);
+    assert.equal(notifyCount() - base, 1);
+    model.cancelDraft();
+    model.startDraft(0, 0, 'rect');
+    assert.equal(model.getDraftShape().strokeCap, 'round');
+    assert.equal(model.getDraftShape().strokeJoin, 'bevel');
+});
+
+test('startDraft: 5種類すべての作成途中の図形に直前に使った値の端・角が当たる（初期は切り落とし・とがった角）', () => {
+    const { model } = createModel();
+    for (const type of SHAPE_TYPES) {
+        model.startDraft(0, 0, type);
+        assert.equal(model.getDraftShape().strokeCap, 'butt', type);
+        assert.equal(model.getDraftShape().strokeJoin, 'miter', type);
+        model.cancelDraft();
+    }
+    model.updateNewShapeStyle({ strokeCap: 'square', strokeJoin: 'round' });
+    for (const type of SHAPE_TYPES) {
+        model.startDraft(0, 0, type);
+        assert.equal(model.getDraftShape().strokeCap, 'square', type);
+        assert.equal(model.getDraftShape().strokeJoin, 'round', type);
+        model.cancelDraft();
+    }
+});
+
+test('updateShapeStyles: 端・角は四角にも直線にも入る', () => {
+    const { model } = createModel();
+    const rect = drawAndCommit(model, 'rect');
+    const line = drawAndCommit(model, 'line');
+    assert.equal(model.updateShapeStyles([
+        { id: rect.id, style: { strokeCap: 'round', strokeJoin: 'bevel' } },
+        { id: line.id, style: { strokeCap: 'square', strokeJoin: 'round' } },
+    ]), 2);
+    const shapes = model.getShapes();
+    assert.equal(shapes.find((s) => s.id === rect.id).strokeCap, 'round');
+    assert.equal(shapes.find((s) => s.id === rect.id).strokeJoin, 'bevel');
+    assert.equal(shapes.find((s) => s.id === line.id).strokeCap, 'square');
+    assert.equal(shapes.find((s) => s.id === line.id).strokeJoin, 'round');
 });
