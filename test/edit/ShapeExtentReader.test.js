@@ -123,6 +123,23 @@ describe('ShapeExtentReader.getAllGeometryBounds', () => {
     });
 });
 
+describe('ShapeExtentReader.getShapesGeometryBounds', () => {
+    it('渡した図形（回した四角を含む）の値がcomputeShapesGeometryBoundsと同じで、選択・表示に依らない', () => {
+        const { model, reader, ids } = setup();
+        const rotated = new Rect(0, 0, 10, 10, '#000000', 2, null).createTransformed({ a: 0, b: 1, c: -1, d: 0, e: 0, f: 0 });
+        const shapes = [...model.getShapes(), rotated];
+        assert.deepEqual(reader.getShapesGeometryBounds(shapes), SpriteSerializer.computeShapesGeometryBounds(shapes));
+        assert.deepEqual(reader.getShapesGeometryBounds([rotated]), { minX: -10, minY: 0, maxX: 0, maxY: 10 });
+        model.setItemStates([{ id: ids[1], visible: false }]);
+        assert.deepEqual(reader.getShapesGeometryBounds(shapes), SpriteSerializer.computeShapesGeometryBounds(shapes));
+    });
+
+    it('空の配列はnull', () => {
+        const { reader } = setup();
+        assert.equal(reader.getShapesGeometryBounds([]), null);
+    });
+});
+
 describe('ShapeExtentReader.getSelectedBoundsPerShape', () => {
     it('選択なしで空配列', () => {
         const { reader } = setup();

@@ -436,7 +436,7 @@
         *   4章のとおり。まだどこからも使わない。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク18: 渡された図形の線を含まない外枠の照会を足す（`ShapeExtentReader`）
+*   [x] タスク18: 渡された図形の線を含まない外枠の照会を足す（`ShapeExtentReader`）
     *   **監査** : あり（公開の照会の追加・ファイルをまたぐ変更の入口）
     *   **対象ファイル** :
         *   `./js/edit/ShapeExtentReader.js` :（更新）
@@ -751,6 +751,8 @@
 *   **指示** :
     *   `getShapesGeometryBounds(shapes)`：`SpriteSerializer.computeShapesGeometryBounds(shapes)`を返す（選択に依らない。グラデーションの初めの向き・範囲の元。呼び出し元は`main.js`が`ShapeStyleEditor`へ注入する関数）。先頭の責務定義とクラスのJSDocの照会の列挙に「渡された図形の線を含まない外枠」を足す。
     *   テスト`test/edit/ShapeExtentReader.test.js`：渡した図形（回した四角を含む）の値が`SpriteSerializer.computeShapesGeometryBounds`と同じ、空の配列は`null`。
+*   **実施結果（タスク18）** :
+    *   `js/edit/ShapeExtentReader.js`に`getShapesGeometryBounds(shapes)`を追加（`SpriteSerializer.computeShapesGeometryBounds`を返すだけ）。先頭の責務定義・クラスのJSDocの列挙に「渡された図形の線を含まない外枠」を追記。`test/edit/ShapeExtentReader.test.js`に2件追加（回した四角を含む一致・空配列は`null`）。`node --test`全件合格（5044件）、`node tools/check-rules.js`合格。
 
 ### タスク19: 図形のスタイルにグラデーションを足し、新しく描く図形は単色にする（`VectorModel`）
 *   **指示** :
