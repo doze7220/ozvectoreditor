@@ -552,3 +552,51 @@ describe('PathSegmentKindRules と線の位置', () => {
         assert.equal(plan[0].shape.strokePosition, null);
     });
 });
+
+describe('planSegmentKindSwitch：線の端・角', () => {
+    const CJ = { strokeCap: 'square', strokeJoin: 'round' };
+    /**
+     * 端・角を初期値でない値にしたパスを作る。
+     * @param {boolean} closed - 閉じているか
+     * @param {string[]} kinds - 区間の種類
+     * @returns {Path} パス
+     */
+    function capJoinPath(closed, kinds) {
+        const path = new Path(pts(STRAIGHT3), closed, '#112233', 3, null, kinds, [], undefined, CJ);
+        path.id = 'p1';
+        return path;
+    }
+
+    it('パスを曲線に・直線にした結果が元の端・角を受け継ぐ', () => {
+        const toCurve = planSegmentKindSwitch(pick(capJoinPath(false, ['line', 'line']), [0, 1]), SegmentKindSwitch.TO_CURVE);
+        assert.equal(toCurve[0].shape.strokeCap, 'square');
+        assert.equal(toCurve[0].shape.strokeJoin, 'round');
+        const toLine = planSegmentKindSwitch(pick(capJoinPath(true, ['smooth', 'smooth', 'smooth']), [0, 1]), SegmentKindSwitch.TO_LINE);
+        assert.equal(toLine[0].shape.strokeCap, 'square');
+        assert.equal(toLine[0].shape.strokeJoin, 'round');
+    });
+
+    it('単独の直線を曲線にした結果が元の端・角を受け継ぐ', () => {
+        const line = new Line(0, 0, 40, 0, '#000000', 2, null, CJ);
+        line.id = 'l';
+        const plan = planSegmentKindSwitch(pick(line, [0, 1]), SegmentKindSwitch.TO_CURVE);
+        assert.equal(plan[0].shape.strokeCap, 'square');
+        assert.equal(plan[0].shape.strokeJoin, 'round');
+    });
+
+    it('今の曲線を直線にした結果の直線も元の端・角を受け継ぐ', () => {
+        const curve = new Curve(0, 0, 40, 0, '#000000', 2, null, CJ);
+        curve.id = 'c';
+        curve.setVertex(1, 20, 15);
+        const plan = planSegmentKindSwitch(pick(curve, [0, 2]), SegmentKindSwitch.TO_LINE);
+        assert.equal(plan[0].shape.type, 'line');
+        assert.equal(plan[0].shape.strokeCap, 'square');
+        assert.equal(plan[0].shape.strokeJoin, 'round');
+    });
+
+    it('初期値の元は初期値のまま', () => {
+        const plan = planSegmentKindSwitch(pick(makePath(STRAIGHT3, false, ['line', 'line']), [0, 1]), SegmentKindSwitch.TO_CURVE);
+        assert.equal(plan[0].shape.strokeCap, 'butt');
+        assert.equal(plan[0].shape.strokeJoin, 'miter');
+    });
+});

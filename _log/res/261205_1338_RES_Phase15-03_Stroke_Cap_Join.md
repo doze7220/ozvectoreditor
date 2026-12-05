@@ -309,7 +309,7 @@
         *   2章「コンストラクタの引数」の一覧のタスク8の行のとおり（4章）。関数のJSDocに端・角の扱いを1行書く。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク9: 角と区間の種類の切り替えの規則（`PathCornerRules`・`PathSegmentKindRules`）で端・角を受け継ぐ
+*   [x] タスク9: 角と区間の種類の切り替えの規則（`PathCornerRules`・`PathSegmentKindRules`）で端・角を受け継ぐ
     *   **監査** : あり（作り直しの規則の変更・呼び出しの漏れが値を失う）
     *   **対象ファイル** :
         *   `./js/shapes/PathCornerRules.js`・`./js/shapes/PathSegmentKindRules.js` :（更新）
@@ -558,6 +558,8 @@
         *   角の切り替え（閉じたパス・開いたパス）。
         *   区間の種類の切り替え：パスを曲線に・直線に、単独の直線を曲線に、今の曲線を直線に（結果の直線も受け継ぐ）。
 *   **作業内容** :
+    *   `js/shapes/PathCornerRules.js`・`PathSegmentKindRules.js`：`strokeCapJoinEntry`をimportし、`planCornerToggle`の`new Path`・`buildCurvedPath`の`make`・`buildStraightenedPath`の`new Path`・`buildLineFromCurve`の`new Line`の最後の引数に`strokeCapJoinEntry(data)`を渡した。4関数のJSDocに端・角の扱いを1行ずつ書いた。
+    *   `test/shapes/PathCornerRules.test.js`・`PathSegmentKindRules.test.js`の末尾に「線の端・角」のテストを足した（角の切り替え：閉じた/開いたパス・初期値／区間の種類：パスを曲線に・直線に、単独の直線を曲線に、今の曲線を直線に、初期値）。`node --test`は4764件全合格、`node tools/check-rules.js`は違反0件。
 
 ### タスク10: 作業データ（版6のまま）の端・角の持ち方のJSDocと往復のテスト
 *   **指示** :

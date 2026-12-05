@@ -345,3 +345,25 @@ describe('PathCornerRules と線の位置', () => {
         assert.equal(plan[0].path.strokePosition, null);
     });
 });
+
+describe('PathCornerRules planCornerToggle：線の端・角', () => {
+    const CJ = { strokeCap: 'round', strokeJoin: 'bevel' };
+    it('閉じたパス・開いたパスの結果は元の端・角を受け継ぐ', () => {
+        const closed = new Path(makePoints(4), true, '#123456', 3, null, SEGMENT_KIND_SMOOTH, [], undefined, CJ);
+        closed.id = 'c';
+        const open = new Path(makePoints(5), false, '#123456', 3, null, SEGMENT_KIND_SMOOTH, [], undefined, CJ);
+        open.id = 'o';
+        for (const [shape, index] of [[closed, 1], [open, 2]]) {
+            const plan = planCornerToggle([{ shape, vertexIndex: index }]);
+            assert.equal(plan.length, 1);
+            assert.equal(plan[0].path.strokeCap, 'round');
+            assert.equal(plan[0].path.strokeJoin, 'bevel');
+        }
+    });
+
+    it('初期値の元は初期値のまま', () => {
+        const plan = planCornerToggle([{ shape: smoothOpen('s'), vertexIndex: 1 }]);
+        assert.equal(plan[0].path.strokeCap, 'butt');
+        assert.equal(plan[0].path.strokeJoin, 'miter');
+    });
+});
