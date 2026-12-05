@@ -95,7 +95,7 @@ describe('listCompoundPaths', () => {
         assert.equal(list.length, 1);
         assert.equal(list[0].groupId, 'g');
         assert.deepEqual(list[0].shapes, [a, b]);
-        assert.deepEqual(list[0].style, { strokeColor: '#000000', strokeWidth: 2, strokePosition: 'center', fillColor: '#111111' });
+        assert.deepEqual(list[0].style, { strokeColor: '#000000', strokeWidth: 2, strokePosition: 'center', strokeCap: 'butt', strokeJoin: 'miter', fillColor: '#111111' });
         assert.equal(list[0].baseEditable, true);
     });
 
@@ -111,6 +111,14 @@ describe('listCompoundPaths', () => {
         const b = new Rect(2, 2, 8, 8, '#000000', 2, '#222222', 'outside');
         const list = listCompoundPaths([g('g', [s(a), s(b)], { compound: true })]);
         assert.equal(list[0].style.strokePosition, null);
+    });
+
+    it('複合パス: styleの線の端・角は一番下の図形の値（中の別の図形の値ではない）', () => {
+        const a = new Rect(0, 0, 10, 10, '#000000', 2, '#111111', 'center', { strokeCap: 'round', strokeJoin: 'bevel' });
+        const b = new Rect(2, 2, 8, 8, '#000000', 2, '#222222', 'center', { strokeCap: 'square', strokeJoin: 'round' });
+        const list = listCompoundPaths([g('g', [s(a), s(b)], { compound: true })]);
+        assert.equal(list[0].style.strokeCap, 'round');
+        assert.equal(list[0].style.strokeJoin, 'bevel');
     });
 
     it('中のフォルダの図形も外側に入り、内側の複合パスは別に返さない', () => {

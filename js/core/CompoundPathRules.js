@@ -1,6 +1,6 @@
 /**
  * 責務：複合パスのフォルダの規則（属性の読み書き・効いている複合パスの中身と一番下の図形・描く単位・塗られた所の判定・スタイルの反映先への読み替え）。
- * 図形は`isInsideOutline`・`isFillable`と共通プロパティのスタイル（線の色・太さ・線の位置・塗りの色）だけを読み、種別の分岐を持たない。
+ * 図形は`isInsideOutline`・`isFillable`と共通プロパティのスタイル（線の色・太さ・線の位置・線の端・線の角・塗りの色）だけを読み、種別の分岐を持たない。
  * 状態を持たずDOMに触れない。importは ItemTreeRules・ItemStateRules のみ。
  */
 import { ITEM_KIND, listShapeItems } from './ItemTreeRules.js';
@@ -22,6 +22,8 @@ import { listItemStates } from './ItemStateRules.js';
  * @property {*} strokeColor - 線の色
  * @property {*} strokeWidth - 線の太さ
  * @property {*} strokePosition - 線の位置（一番下の図形の値をそのまま。開いた線なら`null`＝中央）
+ * @property {*} strokeCap - 線の端（一番下の図形の値をそのまま）
+ * @property {*} strokeJoin - 線の角（一番下の図形の値をそのまま）
  * @property {*} fillColor - 塗りの色（`isFillable()`を問わず、文字列なら塗る）
  */
 
@@ -169,7 +171,14 @@ export function listCompoundPaths(items) {
             result.push({
                 groupId: item.id,
                 shapes: inner.map((shapeItem) => shapeItem.shape),
-                style: { strokeColor: base.strokeColor, strokeWidth: base.strokeWidth, strokePosition: base.strokePosition, fillColor: base.fillColor },
+                style: {
+                    strokeColor: base.strokeColor,
+                    strokeWidth: base.strokeWidth,
+                    strokePosition: base.strokePosition,
+                    strokeCap: base.strokeCap,
+                    strokeJoin: base.strokeJoin,
+                    fillColor: base.fillColor
+                },
                 baseEditable: states.get(inner[0]).editable
             });
         }

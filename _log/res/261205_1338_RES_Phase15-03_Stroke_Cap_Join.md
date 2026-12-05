@@ -327,7 +327,7 @@
         *   4章のとおり。`CURRENT_DOCUMENT_VERSION`・`MIGRATIONS`・typedef`DocumentData`のJSDocに、端・角のデータでの持ち方を書く。コードは変えない。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク11: 複合パスのスタイルに端・角を足す（`CompoundPathRules`）
+*   [x] タスク11: 複合パスのスタイルに端・角を足す（`CompoundPathRules`）
     *   **監査** : あり（複合パスのスタイルの形の変更・ファイルをまたぐ期待値の直し）
     *   **対象ファイル** :
         *   `./js/core/CompoundPathRules.js` :（更新）
@@ -580,6 +580,8 @@
     *   ほかのファイルのコードは変えない（`SpriteSerializer.buildCompoundPathElement`・`CompoundPathRenderer`・`ShapeStyleEditor.applyStyle`は`style`の項目を名前で読む）。
     *   テスト：`CompoundPathRules.test.js`に、`style`に一番下の図形の端・角が入る（中の別の図形の値ではない）ケースを足し、`style`を丸ごと比べる期待値に`strokeCap: 'butt'`・`strokeJoin: 'miter'`を足す。ほかのテストで落ちたものも同じ直しだけ（観点は変えない）。
 *   **作業内容** :
+    *   `js/core/CompoundPathRules.js`：typedef`CompoundStyle`に`strokeCap`・`strokeJoin`、`listCompoundPaths`の`style`に`base.strokeCap`・`base.strokeJoin`（`strokePosition`の後・`fillColor`の前）、先頭の責務定義の共通プロパティのスタイルに線の端・角を足した。
+    *   `test/core/CompoundPathRules.test.js`：`style`の丸ごと比べの期待値に`strokeCap: 'butt'`・`strokeJoin: 'miter'`を足し、一番下の図形の端・角が入るテストを1件足した。ほかに落ちたテストは無かった。`node --test`は4773件全合格、`node tools/check-rules.js`は違反0件。
 
 ### タスク12: 書き出しの描画要素の端・角（`SpriteSerializer`。版6のまま）
 *   **指示** :
