@@ -412,7 +412,7 @@
         *   2章「要件1」「要件6」と4章のとおり。各メソッド・クラスのJSDocを書く。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク19: 受理する値の一覧の一致テストを置く（`StrokeCapJoin.agreement.test.js`）
+*   [x] タスク19: 受理する値の一覧の一致テストを置く（`StrokeCapJoin.agreement.test.js`）
     *   **監査** : あり（値の一覧の正本と3か所の別の定義の一致の確かめ方・書き出したJSを読み込むテスト）
     *   **対象ファイル** :
         *   `./test/shapes/StrokeCapJoin.agreement.test.js` :（新規）
@@ -716,6 +716,8 @@
     *   テスト`test/shapes/StrokeCapJoin.agreement.test.js`（新規）：`STROKE_CAP`・`STROKE_JOIN`の各値について、`StylePanelRules.isStrokeCap`・`isStrokeJoin`（タスク17）が真／`SpriteSerializer.resolveElementStrokeCap`・`resolveElementStrokeJoin`（タスク12）が同じ値／書き出したJSの`draw`（タスク14の`DRAW_SOURCE`の`strokeOutline`。`CodeExporter.toModuleText`の結果を`data:`のURLでimportし、記録する偽のctxで描く。補助関数はファイル内に書く）がその要素でその値を`lineCap`・`lineJoin`に設定する。受理しない値（`'Round'`・`null`・`undefined`・相手の値）は`resolveStrokeCap`・`resolveStrokeJoin`・`resolveElementStroke*`が初期値、`isStroke*`が偽、書き出したJSの`draw`が初期値を設定する。
     *   ソースのコードは変えない（テストのためにソースを変えない）。
 *   **作業内容** :
+    *   `js/shapes/StrokeCapJoin.js`：先頭のJSDocの「受理する値の一覧の正本」の段落の末尾に「一致は`test/shapes/StrokeCapJoin.agreement.test.js`で確かめる。」を足しただけ（コードは変えていない）。
+    *   `test/shapes/StrokeCapJoin.agreement.test.js`（新規）：端・角それぞれ、(1)正本の各値を`StylePanelRules.isStroke*`が真・`resolveElementStroke*`が同じ値・書き出したJSの`draw`が線を描く前に同じ値を`lineCap`／`lineJoin`へ設定、(2)受理しない値（`'Round'`・`''`・`null`・`undefined`・`0`・`true`・`{}`・相手の値）は正本の`resolveStroke*`・`resolveElementStroke*`・書き出したJSが初期値、`isStroke*`が偽。書き出したJSは`CodeExporter.toModuleText`の結果を`data:`のURLでimportし、記録する偽のctx（補助関数`exportedCapJoin`、ファイル内）で`Line`の描画要素1つを描いて確かめる。4件。`node --test`全合格、`node tools/check-rules.js`違反0件。
 
 ### タスク20: 線の設定の小パネルに「線の端」「線の角」の欄を足す（画面・配線）と`isOpen()`を消す
 *   **指示** :

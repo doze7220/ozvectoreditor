@@ -32,7 +32,7 @@
  * 受理する値の一覧の正本はこのファイル。`shapes/`をimportできないため別に持つのは
  * `io/SpriteSerializer.js`の`resolveElementStrokeCap`・`resolveElementStrokeJoin`、
  * `io/CodeExporter.js`の`DRAW_SOURCE`の`strokeOutline`、`edit/StylePanelRules.js`の値の一覧
- * （どれもこのファイルの値に合わせる側）。
+ * （どれもこのファイルの値に合わせる側）。一致は`test/shapes/StrokeCapJoin.agreement.test.js`で確かめる。
  */
 
 /**
