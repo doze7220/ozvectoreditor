@@ -272,7 +272,7 @@
         *   一致テストを書く（4章）。`node --test`全件合格・`node tools/check-rules.js`・画面が開けること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク8: 欄の判定の規則と編集の手順（`edit/OpacityFieldRules.js`・`edit/ShapeOpacityEditor.js`）
+*   [x] タスク8: 欄の判定の規則と編集の手順（`edit/OpacityFieldRules.js`・`edit/ShapeOpacityEditor.js`）
     *   **監査** : あり（新しい判定の規則・履歴の積み方）
     *   **対象ファイル** :
         *   `./js/edit/OpacityFieldRules.js` :（新規）
@@ -446,7 +446,9 @@
         *   `test/edit/OpacityFieldRules.test.js`：対象0→押せない、フォルダを選んでいる→押せない（対象があっても）、そろう→値、そろわない→混在・空・つまみ100、押せない→つまみ100、`parseOpacityInput`の各入力。
         *   `test/edit/ShapeOpacityEditor.test.js`（実物の`VectorModel`・`HistoryManager`を組み合わせる。既存の`ShapeStyleEditor.test.js`の組み立てに合わせる）：スライダーの途中の値を何度映しても履歴0件、確定で1件、取り消しで引く前の値に戻る、元と同じ値で確定すると0件、数字の欄の確定で1件、同じ値は0件、読めない入力は`false`で値が変わらない、複合パスの中の図形だけ選ぶと押せない、フォルダを選ぶと押せない、ロック・隠した図形は対象外、確定の前に図形が消えたら記録しない、値を変えると対象すべてがその値になる。
 *   **作業内容** :
-    *   (実行時に記入)
+    *   新規`js/edit/OpacityFieldRules.js`（importなし）：`OpacityFieldView`のtypedef・`buildOpacityFieldView`・`parseOpacityInput`。0・100は`core/ItemAttributeRules.js`に合わせて写す旨をコメントに書いた。
+    *   新規`js/edit/ShapeOpacityEditor.js`（`OpacityFieldRules`だけimport）：`getView`・`previewOpacity`・`commitPreview`・`setOpacity`。セッションは`{targets: [{shape, id, opacity}], value}`。壊れ（控えた図形が`model.getShapes()`に無い）のときは戻さず捨てる。履歴は`beginEdit`・`commitEdit`だけ。まだ配線しない。
+    *   新規テスト`test/edit/OpacityFieldRules.test.js`・`test/edit/ShapeOpacityEditor.test.js`（実物の`VectorModel`・`SnapshotAdapter`・`HistoryManager`）。`node --test`全5362件合格、`node tools/check-rules.js`合格。
 
 ### タスク9: 不透明度の欄の部品・HTML/CSS・配線（`palette/ShapeOpacityField.js`・`index.html`・`main.js`）
 *   **指示** :
@@ -505,6 +507,7 @@
 * **開発資料の判断の要る向き**：T6で`ThumbnailRenderer`がレンダラー`OpacityLayerRenderer`をimportする向きは、資料の今の記述（`core/`内の向きの列挙）に無いため、T10まで資料と食い違う。T6の監査ではこの計画書の更新予定を根拠として扱ってほしい。
 * **`globalThis`の例外の一覧**：T9で作る`test/core/KeyboardShortcuts.focus.test.js`は`globalThis`に仮の値を置くため、開発資料3章の例外の一覧（今は5ファイル）にT10で足すまで資料と食い違う。T9の監査ではこの計画書の更新予定を根拠として扱ってほしい。
 * **T2で気づいた点**：版6→7の変換は`opacity`を図形・フォルダの両方から除く（版6以前に意味が無いため）。版1〜3の入力にはフォルダが無く、版3→4で`type: 'group'`は`children: null`の読み飛ばしになる（既存の挙動）。`DocumentSerializer.js`の`DOCUMENT_FORMAT`周りの文言以外の挙動は変えていない。図形の行の`opacity`は`ShapeFactory.fromJSON`には渡らず（図形データに入らない）、行の属性として`#readElement`で別に写す。
+* **T8で気づいた点**：`previewOpacity`は欄が押せるかを`getView()`で毎回見る（途中の値を映した後も対象は同じ図形なので押せるまま）。確定の戻し（元の値へ戻す）は通知を1回出すため、`commitPreview`は戻し・値の反映で`model.onChange`が続けて通知する（履歴には影響しない）。開発資料への影響は新しく無し（`edit/`内の`ShapeOpacityEditor`→`OpacityFieldRules`は表に収まる）。
 * **T7で気づいた点**：`toModuleText`の出力に`const LAYER_MARGIN = 4;`の行が増え、書き出したJSのテキストが変わる（`spriteData`の形・`export default`は不変）。100%の要素の命令の並びは今までと同じ（既存の`CodeExporter.test.js`は無変更で合格）。目視確認：書き出したJSをゲーム側で読み込んで50%の図形が重なり無しで薄く出ること、PNG出力がエディタと同じ見た目であること。開発資料への影響は新しく無し（`io/ → core/`のimportは表に収まる）。
 * **T6で気づいた点**：計画の既定の引数の`100`は、`OPACITY_FULL`（`core/ItemAttributeRules.js`）を`ThumbnailRenderer`・`ThumbnailRules`からimportして使った（`core/`内の「レンダラー→規則」「規則→規則」の向きで表に収まり、`check-rules`も合格）。直書きは使っていない。`ThumbnailRules`が`ItemAttributeRules`（`ItemTreeRules`・`ShapeFactory`をimport）をimportするため、サムネイルの規則の依存が少し広がる（循環なし）。サムネイルの鍵に不透明度を入れたので、`toJSON`に入らない行の属性の変更でも描き直される。目視確認：50%の図形で、キャンバス・サムネイルの薄さが同じこと、不透明度の変更でサムネイルが更新されること（欄はT9）。
 * **T3で気づいた点**：結合で値が残るのは「土台（`planJoin`の`targetId`＝奥の図形）」の行（結合後の図形は新しいidだが、`replaceShape`が`targetId`の行を保つ）。テストは奥の図形の値で確かめている。分割の`#apply`は元の行に`opacity`キーがあるときだけ写す（100%＝キーなしは新しい行もキーなし）。`rearrangeItems`は並びが同じだと`false`を返す（テストの作り方の注意）。目視確認：分割・結合の後に一覧のサムネイル・キャンバスの薄さが保たれること（T6以降）。
