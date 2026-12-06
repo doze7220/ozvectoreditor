@@ -47,6 +47,14 @@ import { FOLDER_ROLE, readFolderRole } from './FolderRoleRules.js';
  */
 
 /**
+ * 効いている切り抜きのフォルダ1つ。描く単位を入れ子にする材料・当たり判定の材料。作るのは`ClipGroupRules.listClipLayers`。
+ * @typedef {Object} ClipLayer
+ * @property {string} groupId - 切り抜きのフォルダのid
+ * @property {Object[]} baseShapes - 形を貸す図形（一番下の図形1つ、または一番下の複合パスの中の見えている図形すべて）。空なら形が無い（`shapes`は描かず当たらない）
+ * @property {Object[]} shapes - 切り抜かれる見えている図形（描画順。1つ以上。入れ子のフォルダ・複合パスの中を含む。形があるときは、形の無い切り抜きで見えなくなった図形を除く）
+ */
+
+/**
  * 描く単位。図形1つ、複合パス1つ、または不透明度が100%未満のフォルダ1つ（`group`。中の描く単位の入れ子を`units`に持つ。`shapes`は中の葉の図形すべて）。
  * @typedef {{kind: 'shape', shapes: Object[]} | {kind: 'compound', groupId: string, shapes: Object[], style: CompoundStyle, baseEditable: boolean} | {kind: 'group', groupId: string, opacity: number, shapes: Object[], units: DrawUnit[]}} DrawUnit
  */

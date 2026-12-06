@@ -1,7 +1,7 @@
 /**
  * 責務：図形とフォルダのアイテムの入れ子の並び・選択集合・ホバー・作成中図形・選択矩形・吸い付きの表示の点（結合する吸い付きか吸い付くだけかの別を含む）・新しく描く図形のスタイル（直前に使った値）の
  * 状態管理（SSOT：Single Source of Truth）と更新通知を担う。頂点の選択（変えられる図形の組だけ。一時的な状態）と、描き込む先（保存しない）も保持する。
- * アイテムの名前・表示・ロック・不透明度の値の変更を受け付け、表示・ロックの照会（見えている図形・変えられる図形・選んでいる変えられる図形・消えるものがあるか）と不透明度の照会を規則へ渡して答える。フォルダの役割（複合パス・切り抜き）の値の変更と、効いている複合パスの照会も規則へ委ねる。
+ * アイテムの名前・表示・ロック・不透明度の値の変更を受け付け、表示・ロックの照会（見えている図形・変えられる図形・選んでいる変えられる図形・消えるものがあるか）と不透明度の照会を規則へ渡して答える。フォルダの役割（複合パス・切り抜き）の値の変更と、効いている複合パス・切り抜きの照会も規則へ委ねる。
  */
 import { ShapeFactory, SHAPE_TYPES } from './ShapeFactory.js';
 import { ITEM_KIND, toItems, listItems, listShapeItems, listShapes, placeShapeItems, filterShapes } from './ItemTreeRules.js';
@@ -14,6 +14,7 @@ import { listVisibleShapes, listEditableShapes, collectEditableIds, applyItemSta
 import { resolveRemoval } from './RemovalRules.js';
 import { listCompoundPaths } from './CompoundPathRules.js';
 import { setFolderRole } from './FolderRoleRules.js';
+import { listClipLayers } from './ClipGroupRules.js';
 import { collectShapeOpacities, listGroupOpacityLayers, selectOpacityTargets, applyItemOpacities } from './ShapeOpacityRules.js';
 import { setCollapsed, expandGroupsContaining } from './GroupCollapseRules.js';
 
@@ -418,6 +419,14 @@ export class VectorModel {
      */
     getCompoundPaths() {
         return listCompoundPaths(this.#items);
+    }
+
+    /**
+     * 効いている切り抜きの材料（外の切り抜きが先）を返す照会。描く単位・当たり判定の材料。毎回`#items`から求める（`getCompoundPaths`と同じ形。規則は`ClipGroupRules.listClipLayers`）。
+     * @returns {Array<{groupId: string, baseShapes: Object[], shapes: Object[]}>} 効いている切り抜き（`CompoundPathRules`の`ClipLayer`）
+     */
+    getClipLayers() {
+        return listClipLayers(this.#items);
     }
 
     /**

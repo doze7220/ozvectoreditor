@@ -43,7 +43,8 @@
     *   一番下の形は毎回の描画・当たりで今の図形から求める（図形を動かす・変形する・頂点を編集すると上の図形の出る範囲も変わる）。
 *   **形が無いとき（隠れたとき）**：一番下が隠れている（`ItemStateRules`の`hidden`）、または一番下の複合パスの中の見えている図形が無い（空・すべて隠れた）ときは、`baseShapes`が空＝形が無い。上のアイテムの図形は描かず、当たらず、書き出さない（Photoshopと同じく見えない）。
 *   **材料`listClipLayers(items)` → `ClipLayer[]`**（前順。外の切り抜きが先）：効いている切り抜きのフォルダごとに`{ groupId, baseShapes, shapes }`。`shapes`は一番下より上のアイテムの中の見えている葉の図形（描画順。入れ子のフォルダ・複合パスの中を含む）。
-    *   形があるもの：`shapes`から、内側の形の無い切り抜きの`shapes`（見えなくなる図形）を除き、1つ以上残るときだけ入れる。
+    *   形があるもの：`shapes`から、形の無い層の`shapes`に入る図形すべて（見えなくなる図形。入れ子の内外を問わない）を除き、1つ以上残るときだけ入れる。
+    *   後続タスク（描く単位）の前提：形のある層の`shapes`は、形の無い層の`shapes`と重ならない。
     *   形が無いもの：`baseShapes: []`で、`shapes`が1つ以上のときだけ入れる（描く単位・当たりが「この`shapes`は見えない」と知るため）。
     *   上のアイテムがすべて隠れている・切り抜きのフォルダ自身が隠れているときは入らない（描くものが無い）。
     *   typedef `ClipLayer`は描く単位の材料なので`CompoundPathRules`に置く（今の`GroupLayer`を`CompoundPathRules`に置き、`ShapeOpacityRules`が作る前例と同じ。`ClipGroupRules`は`CompoundPathRules`を import するので、逆向きの参照を作らないため）。
@@ -266,7 +267,7 @@
         *   テストを書く（4章）。`node --test`全件合格・`node tools/check-rules.js`・画面が開けること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク3: 効いている切り抜きの判定（`ClipGroupRules`新規・`VectorModel.getClipLayers`）
+*   [x] タスク3: 効いている切り抜きの判定（`ClipGroupRules`新規・`VectorModel.getClipLayers`）
     *   **監査** : あり（新しい規則の持ち主。描画・当たり・一覧・書き出しが共有する判定）
     *   **対象ファイル** :
         *   `./js/core/ClipGroupRules.js` :（新規）
@@ -445,14 +446,14 @@
 
 ### タスク3: 効いている切り抜きの判定（`ClipGroupRules`新規・`VectorModel.getClipLayers`）
 *   **指示** :
-    *   `core/CompoundPathRules.js`（typedefだけ足す。importは増やさない）：typedef `ClipLayer`：`{ groupId: string, baseShapes: Object[], shapes: Object[] }`（2章「最初に決めること2」の説明：形を貸す図形・空なら形が無い（`shapes`は描かず当たらない）・切り抜かれる見えている図形（1つ以上。形があるときは内側の形の無い切り抜きで見えなくなった図形を除く））。説明に「描く単位を入れ子にする材料・当たり判定の材料。作るのは`ClipGroupRules.listClipLayers`」。
+    *   `core/CompoundPathRules.js`（typedefだけ足す。importは増やさない）：typedef `ClipLayer`：`{ groupId: string, baseShapes: Object[], shapes: Object[] }`（2章「最初に決めること2」の説明：形を貸す図形・空なら形が無い（`shapes`は描かず当たらない）・切り抜かれる見えている図形（1つ以上。形があるときは形の無い層の`shapes`に入る図形すべてを除く。形のある層の`shapes`は形の無い層の`shapes`と重ならない））。説明に「描く単位を入れ子にする材料・当たり判定の材料。作るのは`ClipGroupRules.listClipLayers`」。
     *   新規`core/ClipGroupRules.js`（import：`ItemTreeRules`の`ITEM_KIND`・`listShapeItems`、`ItemStateRules`の`collectItemStates`、`GroupTreeRules`の`itemIdOf`、`FolderRoleRules`の`FOLDER_ROLE`・`readFolderRole`、`CompoundPathRules`の`isCompoundGroup`・`listCompoundPaths`）。先頭の責務定義は2章の予定のとおり（3行以内）。
         *   先頭の決まりのコメントに、切り抜きの決まりを書く：一番下の決め方（`children[0]`）、効いている条件（役割・外の複合パス・2つ以上・形を貸せる種類＝`isFillable()`が真の図形か複合パスのフォルダ。「塗りの範囲を持たない図形」は`isFillable()`が偽のもの）、形を貸す範囲（輪郭の内側を`evenodd`。線の太さは含まない。複合パスは中の見えている図形すべて・塗りの有無を問わない。自己交差した閉じたパスの注意）、形が無いとき（隠れた・複合パスの中が空/すべて隠れた→上は描かない・当たらない・書き出さない。形を貸せないので一番下の行に下線も引かない）、効かないとき（ふつうのフォルダと同じ）、入れ子（不透明度・切り抜きの中の切り抜き。描く単位の作り方は`CompoundPathRules.buildDrawUnits`）、当たり判定（`isShownThroughClips`。範囲選択・外枠・`bounds`は今のまま）、データの持ち方（キーは`FolderRoleRules`・`DocumentSerializer`、描画要素`clip`は`SpriteSerializer`）、描き方（`DrawUnitRenderer`）。決まりの正本はここで、ほかでは数え直さないこと。
         *   非公開`findEffectiveClips(items)` → `Array<{ group, base, uppers }>`（前順。2章の条件。上のフォルダが複合パスかはたどりながら持つ）。一番下が形を貸せる種類かの判定は、ここ（または非公開の`lendsShape(baseItem)`）だけに書く。
         *   非公開の、一番下の形を貸す図形を求める関数（例：`resolveBaseShapes(base, states, compoundPathsByGroupId)`）：一番下が隠れていれば空、図形ならその図形1つ、複合パスのフォルダならその複合パスの中の見えている図形すべて（無ければ空）。`listClipLayers`の`baseShapes`と`collectClipBaseIds`の判定の両方がこれを使う（形を貸せるかを2か所で数え直さない）。
         *   `export function isClipGroup(item)`：`readFolderRole(item) === FOLDER_ROLE.CLIP`。
         *   `export function collectClipGroupIds(items)` → `Set<string>`：切り抜きのフォルダのid（入れ子の中・隠れたもの・効かないものも。`collectCompoundGroupIds`と同じ形）。
-        *   `export function listClipLayers(items)` → `ClipLayer[]`：2章「材料」のとおり（状態は`collectItemStates(items)`を1回求めて`itemIdOf`で引く。複合パスの一番下の図形は`listCompoundPaths(items)`の`groupId`で引く。形の無い層の`shapes`を集めて、形のある層の`shapes`から除く。入る条件）。引数は書き換えない。
+        *   `export function listClipLayers(items)` → `ClipLayer[]`：2章「材料」のとおり（状態は`collectItemStates(items)`を1回求めて`itemIdOf`で引く。複合パスの一番下の図形は`listCompoundPaths(items)`の`groupId`で引く。形の無い層の`shapes`に入る図形すべてを集めて、形のある層の`shapes`から除く（入れ子の内外を問わない）。入る条件）。引数は書き換えない。
         *   `export function collectClipBaseIds(items)` → `Set<string>`：効いている切り抜きのうち、一番下が形を貸せるもの（上の非公開の関数で求めた形を貸す図形が1つ以上あるもの）の一番下の行のid。一番下が隠れているとき・一番下の複合パスの中の見えている図形が無いとき・切り抜きのフォルダ自身が隠れているときは入れない（状態は`collectItemStates(items)`を1回求めて`itemIdOf`で引く）。上のアイテムの見え方には依らない。JSDocに、一覧の下線の判定の正本であることと、下線は形を貸せるときだけ引く（隠した一番下は形が無いものとして下線を引かない）ことを書く。
         *   `export function mapClipLayersByShape(clipLayers)` → `Map<Object, ClipLayer[]>`：`shapes`の図形→それを切り抜く層の並び（`clipLayers`の順＝外→内）。
         *   `export function isInsideClipShape(layer, x, y)`：`baseShapes`が空なら`false`、そうでなければ`isInsideOutline`が真の数が奇数なら`true`（境界の上は`isInsideOutline`のとおり偽）。
@@ -462,13 +463,15 @@
         *   新規`test/core/ClipGroupRules.test.js`（先頭行に単一責務のJSDoc。図形は`js/shapes/`の実物（`Rect`・`Ellipse`・`Line`・`Path`）を使い、`id`は公開プロパティへ直接代入）：
             *   効く：一番下が四角（`baseShapes`がその四角1つ・`shapes`が上の見えている図形を描画順）、塗りOFFの四角、閉じたパス、複合パスのフォルダ（`baseShapes`が中の見えている図形すべて）、上にふつうのフォルダ・不透明度のフォルダ・切り抜きのフォルダがあるとき（`shapes`に中の葉の図形が入る）、ロックした一番下。
             *   効かない（`listClipLayers`に入らず`collectClipBaseIds`にも入らない）：一番下が直線・曲線・弧・開いたパス・ふつうのフォルダ・切り抜きのフォルダ、中が1つだけ・空、外の複合パスの中の切り抜きのフォルダ、役割がふつう・複合パス。切り抜きのフォルダが一番下のとき、内側の切り抜きは効く。
-            *   形が無い：一番下を隠した（`baseShapes`が空・`shapes`は上の見えている図形）、一番下の複合パスの中がすべて隠れた・空。どれも`collectClipBaseIds`には入らない（一番下を表示に戻すと入る）。形が無い内側の切り抜きの`shapes`が外の形のある層の`shapes`から除かれ、残りが0なら外の層は入らない。
+            *   形が無い：一番下を隠した（`baseShapes`が空・`shapes`は上の見えている図形）、一番下の複合パスの中がすべて隠れた・空。どれも`collectClipBaseIds`には入らない（一番下を表示に戻すと入る）。形が無い内側の切り抜きの`shapes`が外の形のある層の`shapes`から除かれ、残りが0なら外の層は入らない。一番下を隠した外の中の形のある内側の切り抜きは、内側の層が入らず外の層だけが入る（`baseShapes: []`・`shapes`に内側の一番下と上のアイテムを含む）。
             *   上のアイテムがすべて隠れているときは`listClipLayers`に入らないが、`collectClipBaseIds`には一番下のidが入る。切り抜きのフォルダが隠れているときは`listClipLayers`にも`collectClipBaseIds`にも入らない。一番下が複合パスのフォルダならそのフォルダのidが入る。
             *   前順（外の切り抜きが先）・入れ子の切り抜き。`isClipGroup`・`collectClipGroupIds`（効かないもの・隠れたものも入る）。
             *   `mapClipLayersByShape`の並び（外→内）。`isInsideClipShape`：四角の内側・外側・境界、複合パスの穴の中は偽、`baseShapes`が空なら偽。`isShownThroughClips`：入れ子で外の形の外は偽、切り抜かれていない図形は真。
         *   新規`test/core/VectorModel.clip.test.js`：`getClipLayers`が`listClipLayers(getItems())`と同じ中身を返し、役割を変えると変わる。
 *   **作業内容** :
-    *   （実行時に記入）
+    *   `CompoundPathRules`にtypedef `ClipLayer`だけ足した（importは増やさず）。新規`js/core/ClipGroupRules.js`：非公開`lendsShape`・`findEffectiveClips`・`resolveBaseShapes`と、`isClipGroup`・`collectClipGroupIds`・`listClipLayers`・`collectClipBaseIds`・`mapClipLayersByShape`・`isInsideClipShape`・`isShownThroughClips`。先頭に切り抜きの決まりのコメントを書いた。`VectorModel`に`getClipLayers`と責務定義の追記。
+    *   diff監査の修正：形の無い層の`shapes`に入る図形すべてを形のある層の`shapes`から除く処理のテスト（一番下を隠した外の中の形のある内側）を`ClipGroupRules.test.js`に足し、RESの2章・指示本文を実装の挙動に合わせた。
+    *   テスト：新規`test/core/ClipGroupRules.test.js`・`test/core/VectorModel.clip.test.js`。`node --test`全件合格（5548件）、`check-rules`合格。
 
 ### タスク4: 描く単位の`clip`と単位1つの外枠（`CompoundPathRules.buildDrawUnits`の第4引数・`SpriteSerializer`の葉の集め方）
 *   **指示** :
@@ -612,3 +615,7 @@
 ### タスク1実行時の追記
 *   `ItemAttributeRules`が`FolderRoleRules`を import することを確かめた（開発資料「1章 表で照らせない向き」の直しの前提が成立）。『開発資料の更新予定』の記載のとおりで追加の影響なし。
 *   `CompoundPathEditor`の実物の履歴（undo/redo）での切り抜きの確認は、作業データに`clip`が入る（タスク2）後でないと履歴の比較で変化を拾えないため、このタスクでは偽の依存の呼び出し順のテストだけにした。タスク2以降で通しのテストを足すこと。
+
+### タスク3実行時の追記
+*   `listClipLayers`の「形の無い切り抜きで見えなくなる図形」の除き方：指示の「内側の形の無い切り抜き」を、入れ子の内外を問わず「形の無い層の`shapes`に入る図形すべて」に広げた（形の無い外の切り抜きの中にある形のある内側の層も、見えない図形を持たないので入らない）。T4の`buildDrawUnits`は、形のある層の`shapes`が形の無い層の`shapes`と重ならない前提でよい。形の無い層（`baseShapes: []`）は`shapes`をそのまま持つ。
+*   開発資料への新しい影響なし（『開発資料の更新予定』のとおり。`ClipGroupRules`のimportは`core/`内で収まる）。
