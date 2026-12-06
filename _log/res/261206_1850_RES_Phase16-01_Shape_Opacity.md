@@ -237,7 +237,7 @@
         *   テストを書き、版の数字を書いている既存のテストを直す（4章）。`node --test`全件合格・`node tools/check-rules.js`・画面が開けること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク5: まとめて薄くする描き方の正本（`core/OpacityLayerRenderer.js`）を作る
+*   [x] タスク5: まとめて薄くする描き方の正本（`core/OpacityLayerRenderer.js`）を作る
     *   **監査** : あり（新しい仕組み。描き方の決まりの唯一の箇所）
     *   **対象ファイル** :
         *   `./js/core/OpacityLayerRenderer.js` :（新規）
@@ -398,7 +398,8 @@
         *   描き先と重なる範囲：外枠が描き先より大きいとき大きさが描き先に収まる、描き先の外なら何も描かない。
         *   落とし方：`getTransform`が無い／`ctx.canvas`が無く`OffscreenCanvas`も無い（Node）／`createElement`が投げる／`getContext`が`null`／外枠が`null`・有限でない、のどれも`save → globalAlpha=0.5 → drawContent(ctx) → restore`で例外を出さない。
 *   **作業内容** :
-    *   (実行時に記入)
+    *   新規`js/core/OpacityLayerRenderer.js`：`OPACITY_LAYER_MARGIN_PX = 4`・`drawWithOpacity`（手順1〜9）。先頭のJSDocに決まりの全部・写しの置き場・使う所・使い回さないこと・描き先と重なる範囲にする理由を書いた。非公開の補助は`drawWithAlphaOnly`・`readBaseAlpha`・`readBounds`・`computeLayerRange`・`clipToTarget`・`createLayerCanvas`・`getLayerContext`。importなし・どこからも未使用。
+    *   新規`test/core/OpacityLayerRenderer.test.js`（16件。`globalThis`に代入しない）：100等・0・50恒等・`globalAlpha`0.8・倍率2・縦横違い・回転30度・描き先に収まる・描き先の外・幅0・落とし方（getTransformなし／canvasなし／createElementが投げる／getContextがnull／外枠不正／変換が有限でない）。`node --test`全件合格、`node tools/check-rules.js`合格（先頭に「責務:」の語が要る）。
 
 ### タスク6: エディタのキャンバスとサムネイルを不透明度で描く（`CanvasManager`・`ThumbnailRenderer`・`ThumbnailRules`・`ItemListWiring`・`main.js`）
 *   **指示** :
@@ -497,3 +498,4 @@
 * **T2で気づいた点**：版6→7の変換は`opacity`を図形・フォルダの両方から除く（版6以前に意味が無いため）。版1〜3の入力にはフォルダが無く、版3→4で`type: 'group'`は`children: null`の読み飛ばしになる（既存の挙動）。`DocumentSerializer.js`の`DOCUMENT_FORMAT`周りの文言以外の挙動は変えていない。図形の行の`opacity`は`ShapeFactory.fromJSON`には渡らず（図形データに入らない）、行の属性として`#readElement`で別に写す。
 * **T3で気づいた点**：結合で値が残るのは「土台（`planJoin`の`targetId`＝奥の図形）」の行（結合後の図形は新しいidだが、`replaceShape`が`targetId`の行を保つ）。テストは奥の図形の値で確かめている。分割の`#apply`は元の行に`opacity`キーがあるときだけ写す（100%＝キーなしは新しい行もキーなし）。`rearrangeItems`は並びが同じだと`false`を返す（テストの作り方の注意）。目視確認：分割・結合の後に一覧のサムネイル・キャンバスの薄さが保たれること（T6以降）。
 * **T4で気づいた点**：`SpriteSerializer.js`は`core/ShapeOpacityRules.js`をimportした（`io/ → core/`の表に収まる）。`resolveElementOpacity`の受理範囲は`ItemAttributeRules.isItemOpacity`と同じ0〜100の整数だが、`io/`内の読み取りの集約のため`core/`のものは使わず写している。`layerBounds`は`serialize`のたびに図形ごとに求める（1〜99%の図形だけ）。書き出したJS（`DRAW_SOURCE`）はまだ`opacity`を使わない（T7）ため、この時点では50%の図形も濃く描かれる。
+* **T5で気づいた点**：描き先の幅・高さが有限の数なら切る（0以下は何も描かない）。数でないときは切らず、切った後に面積が無ければ何も描かない（`clipToTarget`）。`drawContent`の中の例外は捕まえない（画面外のキャンバスの作成・`getContext`の例外だけを落とし方へ回す）。T7の`DRAW_SOURCE`の写しはこの手順・命令の並び（`layer.setTransform`→`drawContent`→`save`→`setTransform`→`globalAlpha`→`drawImage`→`restore`）に合わせること。
