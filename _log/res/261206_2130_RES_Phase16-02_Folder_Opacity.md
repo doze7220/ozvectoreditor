@@ -161,7 +161,7 @@
 *   （各タスクの実行時に影響が判明した場合は、この欄へ追記する）
 
 ## 3. タスクリスト
-*   [ ] タスク1: フォルダの行の不透明度の値の規則と、作業データの読み書き（`ItemAttributeRules`・`ItemTreeRules`・`DocumentSerializer`）
+*   [x] タスク1: フォルダの行の不透明度の値の規則と、作業データの読み書き（`ItemAttributeRules`・`ItemTreeRules`・`DocumentSerializer`）
     *   **監査** : あり（アイテムの値の規則の変更・作業データの形の変更）
     *   **対象ファイル** :
         *   `./js/core/ItemAttributeRules.js` :（更新）
@@ -303,7 +303,11 @@
         *   `test/core/ItemAttributeRules.opacity.test.js`：「フォルダの行の opacity は入れ子の中も消える」を、フォルダの行も図形と同じ補い（0・99は残る、100・-1・101・50.5・`'50'`・`null`は消える、キーなしはキーなしのまま、入れ子の中のフォルダ・複合パスのフォルダも同じ）に直す。名前・表示・ロック・`collapsed`・`compound`の補いが今までどおりであることも確かめる。
         *   `test/io/DocumentSerializer.opacity.test.js`：「フォルダの行の opacity は書かない・読んでも無視する」を次に直す：50のフォルダは`locked`の直後に`opacity: 50`を書く（キー順を`Object.keys`で確かめる。`collapsed`・`compound`があるときもその前）、100・キーなしは書かない、読むと行に戻る（往復。入れ子の中のフォルダも）、受理しない値（`101`・`'50'`・`50.5`）はキーなし（100%）でフォルダを読み飛ばさない（`skipped`が空）。版6以前の図形・フォルダの`opacity`を無視するテストは今のまま通ることを確かめる。
 *   **作業内容** :
-    *   (実行時に記入)
+    *   `ItemAttributeRules.js`：`resolveItems`の不透明度の補いを図形・フォルダの行とも同じ規則（0〜99の整数だけ残し、100・受理しない値はキーを消す）にし、先頭の決まりのコメント・`OPACITY_FULL`・`resolveItems`のJSDocを直した。
+    *   `ItemTreeRules.js`：`GroupItem`に`opacity`を足し、`ITEM_KIND`のJSDocから「フォルダの不透明度」を除いた（コードは変更なし）。
+    *   `DocumentSerializer.js`：`#itemToElement`のフォルダが`locked`の直後（`collapsed`・`compound`の前）に`opacity`（0〜99のときだけ）を書き、`#readElement`のフォルダが`opacity`を行へ写す。`CURRENT_DOCUMENT_VERSION`・`DocumentData`・`#itemToElement`の`@returns`・先頭の責務定義のJSDocを直した。`MIGRATIONS[6]`・版（7）は変更なし。
+    *   テスト：`ItemAttributeRules.opacity.test.js`（フォルダの補い・補いの対象外の値・名前/表示/ロック/collapsed/compoundの補い）、`DocumentSerializer.opacity.test.js`（キー順・100/キーなしは書かない・入れ子の往復・受理しない値は読み飛ばさず100%）。
+    *   `node --test`は5388件全件合格、`node tools/check-rules.js`は違反0件。画面の起動は未操作（ブラウザでの確認なし）。
 
 ### タスク2: 欄の対象と値の反映をフォルダへ広げ、欄の判定・編集を直す（`ShapeOpacityRules`・`VectorModel`・`OpacityFieldRules`・`ShapeOpacityEditor`）
 *   **指示** :

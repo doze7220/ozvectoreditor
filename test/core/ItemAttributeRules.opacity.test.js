@@ -52,15 +52,46 @@ describe('resolveItems の不透明度の補い', () => {
         assert.equal('opacity' in item, false);
     });
 
-    it('フォルダの行の opacity は入れ子の中も消える', () => {
+    it('フォルダの行も図形と同じ補い（0・99は残る。入れ子・複合パスのフォルダの中も）', () => {
         const items = resolveItems([
             { kind: 'group', id: 'g1', opacity: 50, children: [
-                { kind: 'group', id: 'g2', opacity: 30, children: [shapeItem('a', { opacity: 40 })] },
+                { kind: 'group', id: 'g2', opacity: 30, compound: true, children: [shapeItem('a', { opacity: 40 })] },
             ] },
+            { kind: 'group', id: 'g3', opacity: 0, children: [] },
+            { kind: 'group', id: 'g4', opacity: 99, children: [] },
         ]);
-        assert.equal('opacity' in items[0], false);
-        assert.equal('opacity' in items[0].children[0], false);
+        assert.equal(items[0].opacity, 50);
+        assert.equal(items[0].children[0].opacity, 30);
+        assert.equal(items[0].children[0].compound, true);
         assert.equal(items[0].children[0].children[0].opacity, 40);
+        assert.equal(items[1].opacity, 0);
+        assert.equal(items[2].opacity, 99);
+    });
+
+    it('フォルダの行の100・受理しない値はキーが消え、キーなしはキーなしのまま', () => {
+        for (const v of [100, -1, 101, 50.5, '50', null]) {
+            const [group] = resolveItems([{ kind: 'group', id: 'g', opacity: v, children: [] }]);
+            assert.equal('opacity' in group, false, String(v));
+        }
+        const [plain] = resolveItems([{ kind: 'group', id: 'g', children: [] }]);
+        assert.equal('opacity' in plain, false);
+    });
+
+    it('フォルダの名前・表示・ロック・collapsed・compound の補いは今までどおり', () => {
+        const [open, closed] = resolveItems([
+            { kind: 'group', id: 'g1', opacity: 20, collapsed: false, compound: false, children: [] },
+            { kind: 'group', id: 'g2', opacity: 20, collapsed: true, compound: true, name: ' X ', visible: false, locked: true, children: [] },
+        ]);
+        assert.equal(open.name, 'フォルダ 1');
+        assert.equal(open.visible, true);
+        assert.equal(open.locked, false);
+        assert.equal('collapsed' in open, false);
+        assert.equal('compound' in open, false);
+        assert.equal(closed.name, 'X');
+        assert.equal(closed.visible, false);
+        assert.equal(closed.locked, true);
+        assert.equal(closed.collapsed, true);
+        assert.equal(closed.compound, true);
     });
 
     it('名前・表示・ロックの補いは今までどおり', () => {

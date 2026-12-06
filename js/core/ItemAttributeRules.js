@@ -8,14 +8,16 @@ import { ShapeFactory } from './ShapeFactory.js';
 
 /*
  * 不透明度の値の決まり。
- * ・値は0〜100の整数（%）で、アイテムの属性`opacity`として図形の行だけが持つ（図形クラスは知らない。フォルダの行は今回持たず、`resolveItems`が消す）。
- * ・100（`OPACITY_FULL`）はキーを持たない。受理しない値（範囲外・整数でない・数でない）は100%に補う（キーを消す）。
- * ・効く値（複合パスのフォルダの中は効かない）と欄の対象は`ShapeOpacityRules`が決める。
+ * ・値は0〜100の整数（%）で、アイテムの属性`opacity`として図形の行とフォルダの行が同じキー・同じ値の範囲で持つ（図形クラスは知らない）。
+ * ・100（`OPACITY_FULL`）はキーを持たない。受理しない値（範囲外・整数でない・数でない）は100%に補う（キーを消す。図形・フォルダとも）。
+ * ・効く値（図形の効く値・フォルダの効く値の並び。複合パスのフォルダの中は効かない）と欄の対象は`ShapeOpacityRules`が決める。
+ * ・フォルダの値は中身をまとめて薄く描く（入れ子では掛け合わせる。描く単位の入れ子は`CompoundPathRules.buildDrawUnits`）。
+ * ・新しいフォルダ（まとめる・空のフォルダ）は属性なし＝100%。解除したフォルダの値は捨てる（中身へ写さない）。
  * ・データの持ち方は`DocumentSerializer`（作業データ）・`SpriteSerializer`（書き出し形式）、描き方は`OpacityLayerRenderer`が決める。
  */
 
 /**
- * 不透明度の最大で既定の値（%）。この値の図形の行は`opacity`のキーを持たない。
+ * 不透明度の最大で既定の値（%）。この値の行は`opacity`のキーを持たない。
  * @type {number}
  */
 export const OPACITY_FULL = 100;
@@ -95,7 +97,7 @@ function labelOf(item) {
 /**
  * アイテムの並び（アイテムまたは素の図形インスタンス）から、名前・表示・ロックが決まった新しい入れ子を作る。
  * フォルダの collapsed・compound は true のときだけ残し、true 以外ならキーを消す（図形のアイテムには付けない）。
- * 図形の行の opacity は0〜99の整数のときだけ残し、100・受理しない値はキーを消す（100%に補う）。フォルダの行の opacity は常に消す。
+ * 図形の行・フォルダの行とも opacity は0〜99の整数のときだけ残し、100・受理しない値はキーを消す（100%に補う）。
  * 手順：(1) 全アイテムの名前を整える (2) 整えた名前と existingItems の名前から呼び名ごとの最大番号を数える
  * (3) visible が真偽値でなければ true、locked が真偽値でなければ false (4) 名前なしに描画順で「呼び名 最大番号+1」を付ける。
  * (1) を (2) より先に行うのは、整えて初めて自動の名前の形になる名前も数えるため。
@@ -133,8 +135,8 @@ export function resolveItems(values, existingItems = []) {
         if (item.kind === ITEM_KIND.GROUP && item.compound !== true) {
             delete item.compound;
         }
-        // 不透明度は図形の行だけが持つ。フォルダは今回持たない（後で持たせるときはこの行を変える）。
-        if (item.kind === ITEM_KIND.GROUP || !isItemOpacity(item.opacity) || item.opacity === OPACITY_FULL) {
+        // 不透明度は図形の行・フォルダの行とも同じ規則で補う。
+        if (!isItemOpacity(item.opacity) || item.opacity === OPACITY_FULL) {
             delete item.opacity;
         }
     }

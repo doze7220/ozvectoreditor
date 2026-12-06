@@ -68,15 +68,45 @@ describe('DocumentSerializer: 不透明度の往復（版7）', () => {
         assert.deepEqual(result.items.map((i) => i.opacity), [0, 50, 99, undefined, undefined]);
     });
 
-    it('フォルダの行の opacity は書かない・読んでも無視する', (t) => {
+    it('フォルダの opacity は locked の直後（collapsed・compound の前）に書き、100・キーなしは書かない', (t) => {
         silenceWarn(t);
-        const group = { kind: 'group', id: 'g', name: 'G', visible: true, locked: false, opacity: 40, children: [lineItem('a', 30)] };
-        const data = DocumentSerializer.serialize([group]);
-        assert.equal(Object.hasOwn(data.shapes[0], 'opacity'), false);
-        assert.equal(data.shapes[0].children[0].opacity, 30);
-        const read = DocumentSerializer.deserialize(doc(7, [{ type: 'group', id: 'g', name: 'G', visible: true, locked: false, opacity: 40, children: [lineElement('a')] }]));
+        const group = (id, extra) => ({ kind: 'group', id, name: id, visible: true, locked: false, children: [lineItem(`${id}-a`)], ...extra });
+        const data = DocumentSerializer.serialize([
+            group('g50', { opacity: 50 }),
+            group('gfull', { opacity: 100 }),
+            group('gnone', {}),
+            group('gall', { opacity: 0, collapsed: true, compound: true }),
+        ]);
+        assert.deepEqual(Object.keys(data.shapes[0]), ['type', 'id', 'name', 'visible', 'locked', 'opacity', 'children']);
+        assert.equal(Object.hasOwn(data.shapes[1], 'opacity'), false);
+        assert.equal(Object.hasOwn(data.shapes[2], 'opacity'), false);
+        assert.deepEqual(Object.keys(data.shapes[3]), ['type', 'id', 'name', 'visible', 'locked', 'opacity', 'collapsed', 'compound', 'children']);
+        assert.equal(data.shapes[3].opacity, 0);
+    });
+
+    it('フォルダの opacity は往復で戻る（入れ子の中も）', (t) => {
+        silenceWarn(t);
+        const inner = { kind: 'group', id: 'in', name: 'in', visible: true, locked: false, opacity: 25, children: [lineItem('a', 30)] };
+        const outer = { kind: 'group', id: 'out', name: 'out', visible: true, locked: false, opacity: 40, children: [inner] };
+        const data = JSON.parse(JSON.stringify(DocumentSerializer.serialize([outer])));
+        const read = DocumentSerializer.deserialize(data);
         assert.equal(read.ok, true);
-        assert.equal(Object.hasOwn(read.items[0], 'opacity'), false);
+        assert.equal(read.skipped.length, 0);
+        assert.equal(read.items[0].opacity, 40);
+        assert.equal(read.items[0].children[0].opacity, 25);
+        assert.equal(read.items[0].children[0].children[0].opacity, 30);
+    });
+
+    it('フォルダの受理しない opacity は読み飛ばさず100%に補う', (t) => {
+        silenceWarn(t);
+        for (const bad of [101, '50', 50.5, -1, null, 100]) {
+            const read = DocumentSerializer.deserialize(doc(7, [{ type: 'group', id: 'g', name: 'G', visible: true, locked: false, opacity: bad, children: [lineElement('a')] }]));
+            assert.equal(read.ok, true);
+            assert.deepEqual(read.skipped, []);
+            assert.equal(read.items.length, 1);
+            assert.equal(Object.hasOwn(read.items[0], 'opacity'), false, String(bad));
+            assert.equal(read.items[0].children.length, 1);
+        }
     });
 
     it('版7の受理しない値は読み飛ばさず100%に補う', (t) => {

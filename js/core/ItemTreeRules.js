@@ -23,6 +23,7 @@
  * @property {string} [name] - 名前（未定なら無い）
  * @property {boolean} [visible] - 表示（未定なら無い）
  * @property {boolean} [locked] - ロック（未定なら無い）
+ * @property {number} [opacity] - 不透明度。0〜99の整数のときだけ持つ（100%はキー自体が無い）。値の規則は ItemAttributeRules
  * @property {true} [collapsed] - 閉じているときだけ true（開いているときはキー自体が無い）
  * @property {true} [compound] - 複合パスのときだけ true（普通のフォルダはキー自体が無い）
  * @property {Item[]} children - 中身（入れ子）
@@ -36,7 +37,7 @@
 
 /**
  * アイテムの種類の値。
- * フォルダは入れ物としての役割だけを持ち、切り抜き・縁取り・フォルダの不透明度・フォルダのサムネイル・点の共有は持たない（入れ子の深さの制限は Item に書く）。
+ * フォルダは入れ物としての役割だけを持ち、切り抜き・縁取り・フォルダのサムネイル・点の共有は持たない（入れ子の深さの制限は Item に書く）。
  * @type {Readonly<{SHAPE: 'shape', GROUP: 'group'}>}
  */
 export const ITEM_KIND = Object.freeze({ SHAPE: 'shape', GROUP: 'group' });
