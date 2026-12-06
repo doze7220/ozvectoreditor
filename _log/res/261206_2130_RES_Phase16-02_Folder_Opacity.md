@@ -263,7 +263,7 @@
         *   テストを書く（4章）。`node --test`全件合格・`node tools/check-rules.js`・画面が開けること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク9: 描画要素から組み立てるときフォルダの不透明度を戻す（`DrawElementReader.toGroupLayer`・`DocumentSerializer.deserializeShapeElements`・`FileContentReader`）
+*   [x] タスク9: 描画要素から組み立てるときフォルダの不透明度を戻す（`DrawElementReader.toGroupLayer`・`DocumentSerializer.deserializeShapeElements`・`FileContentReader`）
     *   **監査** : あり（読み取りの形の変更・ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/io/DrawElementReader.js` :（更新）
@@ -470,7 +470,11 @@
         *   新規`test/io/DocumentSerializer.shapeElements.group.test.js`：`group`要素がフォルダ（`opacity`）になり中の図形が入る、入れ子の`group`、`group`の中の`compoundPath`が中の複合パスのフォルダになる、中の読めない要素の`path`が`[index, j]`、`elements`が配列でない`group`は1件の読み飛ばし、第5引数を省くと今の読み方（`group`は`toShapeData`で読めず読み飛ばし）。
         *   新規`test/io/SpriteRoundTrip.folderOpacity.test.js`：50%のフォルダ・入れ子・50%の図形を入れた50%のフォルダ・複合パスのフォルダ（50%）・0%のフォルダの絵を書き出し、`source`を除いたJSを`FileContentReader.deserializeFromText`で開き直してもう一度書き出した`elements`が元の`elements`と同じ。`source`入りのJSを開き直したときもフォルダの値が戻る。
 *   **作業内容** :
-    *   (実行時に記入)
+    *   `DrawElementReader.js`：`toGroupLayer(element)`を足した（`group`でなければ`null`、`elements`が配列でなければ例外、そうでなければ`{ opacity: resolveElementOpacity(...), elements }`。`CONVERTER_BY_KIND`には足さない）。先頭の責務定義を直した。
+    *   `DocumentSerializer.js`：`deserializeShapeElements`に第5引数`toGroupLayer`を足し、読み取りを非公開の再帰`#readShapeElements(elements, parentPath, converters, skipped)`にした（試す順はフォルダ→複合パス→図形。フォルダは`{ kind: GROUP, opacity, children }`で、id・名前・表示・ロックは`resolveItems`が補う。`path`は`[index, j, …]`。`toGroupLayer`が投げた・不正な値を返したら1件の読み飛ばし）。JSDoc・クラスのJSDoc・先頭の責務定義を直した。
+    *   `FileContentReader.js`：第5引数`(element) => DrawElementReader.toGroupLayer(element)`を渡し、JSDoc（規則・`deserializeFromText`）を直した。
+    *   新規テスト3本（`DrawElementReader.group.test.js`・`DocumentSerializer.shapeElements.group.test.js`・`SpriteRoundTrip.folderOpacity.test.js`）：指示のとおり。往復は50%・入れ子・50%の図形入り・複合パス50%・0%（`source`なしで開き直して書き出し直した`elements`が元と同じ）と、`source`入りの値の復元。
+    *   `node --test`は5501件全件合格、`node tools/check-rules.js`は違反0件。開発資料への影響は無し。
 
 ### タスク10: 開発資料（`PROJECT_ARCHITECTURE.md`）へ『開発資料の更新予定』を反映する（固定タスク）
 *   **指示** :
@@ -496,3 +500,4 @@
 * **タスク7の実行メモ**：`elements`が配列でない50%の`group`は、中身を描かないが画面外のキャンバスは作って空のまま`drawImage`する（`drawWithOpacity`が内容を見ずに作るため。見た目は変わらない）。テストの`layerBounds`は`computeDrawUnitBounds`の値を使った。開発資料への影響は無し。
 * **タスク8の実行メモ**：`SpriteSerializer.serialize`が`group`を書くようになったので、この時点から`DrawElementReader`・`FileContentReader`は`group`を未知の`kind`として読み飛ばす（`source`があれば作業データから読むので影響なし。`source`を除いたJSの開き直しはT9で対応）。開発資料への影響は無し。
 * **タスク4の実行メモ**：`buildDrawUnits`は、`groupLayers`の各`shapes`が`shapes`の中で連続し、複合パスの中の図形は1つの`GroupLayer`にすべて入るか入らない前提で動く（`listGroupOpacityLayers`の結果なら満たす。手で組む材料では守ること）。複合パスのフォルダ自身が100%未満のときは、`group`の単位の中に複合パスの単位が1つ入る（`groupId`は同じ）。開発資料への影響は今のところ無し（既存の更新予定のとおり）。
+* **タスク9の実行メモ**：`group`要素から戻したフォルダは名前を持たず自動の名前になる。往復テストは、複合パスのフォルダ50%が「フォルダ＞複合パスのフォルダ」として戻り、書き出し直すと同じ`group`＞`compoundPath`になることを確かめている。目視推奨：`source`を除いたJSを開き直して、フォルダの不透明度が戻ること。

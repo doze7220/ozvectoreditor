@@ -1,7 +1,7 @@
 /**
  * 責務: 作業データ形式（キャンバス全体の版番号付きJSON表現。図形の名前・表示・ロックとフォルダの入れ子・折りたたみ・複合パスの値を含む）の
  * シリアライズ・デシリアライズと旧版からのマイグレーション、および変換関数つきの図形の並びの読み込み（複合パスの図形データの並びは複合パスのフォルダとして）を担う。
- * 図形単位の変換はShapeFactory・図形クラスへ委譲する。図形・フォルダの行の不透明度（版7）の読み書きもここで担う。
+ * 図形単位の変換はShapeFactory・図形クラスへ委譲する。図形・フォルダの行の不透明度（版7）の読み書きと、描画要素`group`からのフォルダの組み立てもここで担う。
  */
 import { ShapeFactory } from '../core/ShapeFactory.js';
 import { ITEM_KIND, listShapes } from '../core/ItemTreeRules.js';
@@ -318,7 +318,8 @@ const MIGRATIONS = Object.freeze({ 1: migrateVersion1To2, 2: migrateVersion2To3,
  * デシリアライズ系のメソッドは例外をthrowせず、すべての失敗をDeserializeResultで返す。
  * `deserializeShapeElements`は、作業データではなく「図形データへ変換できる要素の並び」と変換関数を受け取って同じ結果を返す
  * （変換元の形式は知らない。名前・表示・ロックは持たない図形が読み込みの規則で自動の名前・既定の表示・ロックなしになる。
- * 第3引数が図形データの配列を返した要素は複合パスのフォルダとして読む）。
+ * 第3引数が図形データの配列を返した要素は複合パスのフォルダとして、第5引数がオブジェクトを返した要素は不透明度を持つフォルダとして読む。
+ * フォルダの語彙を知るのは`DocumentSerializer`だけ）。
  */
 export class DocumentSerializer {
     /**
@@ -423,51 +424,91 @@ export class DocumentSerializer {
      * `toShapeData`が投げたError・`ShapeFactory.fromJSON`が投げたErrorは図形単位で捕捉し、その要素だけをスキップとして記録して続行する
      * （`index`は`elements`内の位置、`path`は`[index]`。RangeErrorは全体失敗）。スキップ1件ごと・全体失敗時にconsole.warnを出す。
      * `toCompoundShapeData`がErrorを投げた・配列でも`null`でもない値を返したときも、元の要素の`[index]`の1件の読み飛ばし。
+     * 第5引数`toGroupLayer`が`{ opacity, elements }`を返した要素は、不透明度を持つフォルダ（`kind: 'group'`・`opacity`・id・名前・表示・ロックなし。ここで組み立てる）として読み、
+     * 中の`elements`を同じ変換関数で再帰に読む（入れ子の`group`・中の`compoundPath`は中のフォルダとして戻る）。中の要素が全部読み飛ばされても空のフォルダとして残す。
+     * `toGroupLayer`がErrorを投げた・オブジェクトでも`null`でもない値（`elements`が配列でない値を含む）を返したときは、その要素の1件の読み飛ばし。
+     * 読み飛ばしの`path`は入れ子の位置の並び（`[index, j, …]`。`index`は最上位の位置）。
      * `elements`が配列でない等、図形単位の捕捉の外で例外が出た場合は全体の読み込み失敗（ok=false）にする。
      * @param {*} elements - 図形データへ変換できる要素の並び（配列でなければ全体失敗）
      * @param {function(*): Object} toShapeData - 要素1つを図形データ（`ShapeFactory.fromJSON`が受ける形）へ変換する関数。変換できなければErrorを投げる
      * @param {?function(*): ?Array<Object>} [toCompoundShapeData=null] - 要素1つを、複合パスのフォルダにまとめる図形データの配列へ変換する関数。対象外なら`null`を返し、変換できなければErrorを投げる。省くと使わない
      * @param {?function(*): number} [toOpacity=null] - 図形1つの要素から作るアイテムの不透明度（0〜100の整数）を返す関数。省くと100%（キーなし）。複合パスのフォルダにまとめた要素には使わない。投げたErrorは`toShapeData`と同じ図形単位の読み飛ばし。受理しない値は`resolveItems`が100%に補う
+     * @param {?function(*): ?{opacity: number, elements: Array}} [toGroupLayer=null] - 要素1つを、不透明度を持つフォルダ（不透明度と中の要素の並び）へ変換する関数。対象外なら`null`を返し、変換できなければErrorを投げる。省くと使わない
      * @returns {DeserializeResult} 結果オブジェクト
      */
-    static deserializeShapeElements(elements, toShapeData, toCompoundShapeData = null, toOpacity = null) {
-        return DocumentSerializer.#buildResult((skipped) => {
-            const items = [];
-            elements.forEach((element, position) => {
-                let compoundData = null;
-                if (typeof toCompoundShapeData === 'function') {
-                    try {
-                        compoundData = toCompoundShapeData(element);
-                        if (compoundData !== null && !Array.isArray(compoundData)) {
-                            throw new Error('複合パスの図形データが配列ではありません');
-                        }
-                    } catch (error) {
-                        if (error instanceof RangeError) throw error;
-                        DocumentSerializer.#recordSkip(skipped, [position], element, DocumentSerializer.#messageOf(error));
-                        return;
-                    }
-                }
-                if (compoundData !== null) {
-                    const folder = { type: GROUP_TYPE, compound: true, children: compoundData };
-                    const item = DocumentSerializer.#readElement(folder, [position], skipped);
-                    if (item !== null) {
-                        items.push(item);
-                    }
-                    return;
-                }
+    static deserializeShapeElements(elements, toShapeData, toCompoundShapeData = null, toOpacity = null, toGroupLayer = null) {
+        const converters = { toShapeData, toCompoundShapeData, toOpacity, toGroupLayer };
+        return DocumentSerializer.#buildResult((skipped) => DocumentSerializer.#readShapeElements(elements, [], converters, skipped));
+    }
+
+    /**
+     * `deserializeShapeElements`の要素の並びの読み取り（フォルダの中身は再帰）。要素ごとに、フォルダ（第5引数）・複合パスのフォルダ（第3引数）・図形（第2・4引数）の順に試す。
+     * 読めない要素は`parentPath`に位置を足した`path`で読み飛ばして記録する（RangeErrorは再送出）。
+     * @param {Array<*>} elements - 要素の並び
+     * @param {Array<number>} parentPath - この並びの最上位からの位置の並び（最上位なら空）
+     * @param {{toShapeData: function(*): Object, toCompoundShapeData: ?function(*): ?Array<Object>, toOpacity: ?function(*): number, toGroupLayer: ?function(*): ?{opacity: number, elements: Array}}} converters - `deserializeShapeElements`の変換関数
+     * @param {Array<SkippedShape>} skipped - 読み飛ばしの記録の追加先
+     * @returns {Array<Object>} 読めたアイテムの並び
+     */
+    static #readShapeElements(elements, parentPath, converters, skipped) {
+        const { toShapeData, toCompoundShapeData, toOpacity, toGroupLayer } = converters;
+        const items = [];
+        elements.forEach((element, index) => {
+            const path = [...parentPath, index];
+            let groupLayer = null;
+            if (typeof toGroupLayer === 'function') {
                 try {
-                    const item = { kind: ITEM_KIND.SHAPE, shape: ShapeFactory.fromJSON(toShapeData(element)) };
-                    if (typeof toOpacity === 'function') {
-                        item.opacity = toOpacity(element);
+                    groupLayer = toGroupLayer(element);
+                    if (groupLayer !== null && (!DocumentSerializer.#isPlainObject(groupLayer) || !Array.isArray(groupLayer.elements))) {
+                        throw new Error('フォルダの読み取りの結果が不正です');
                     }
-                    items.push(item);
                 } catch (error) {
                     if (error instanceof RangeError) throw error;
-                    DocumentSerializer.#recordSkip(skipped, [position], element, DocumentSerializer.#messageOf(error));
+                    DocumentSerializer.#recordSkip(skipped, path, element, DocumentSerializer.#messageOf(error));
+                    return;
                 }
-            });
-            return items;
+            }
+            if (groupLayer !== null) {
+                items.push({
+                    kind: ITEM_KIND.GROUP,
+                    opacity: groupLayer.opacity,
+                    children: DocumentSerializer.#readShapeElements(groupLayer.elements, path, converters, skipped),
+                });
+                return;
+            }
+            let compoundData = null;
+            if (typeof toCompoundShapeData === 'function') {
+                try {
+                    compoundData = toCompoundShapeData(element);
+                    if (compoundData !== null && !Array.isArray(compoundData)) {
+                        throw new Error('複合パスの図形データが配列ではありません');
+                    }
+                } catch (error) {
+                    if (error instanceof RangeError) throw error;
+                    DocumentSerializer.#recordSkip(skipped, path, element, DocumentSerializer.#messageOf(error));
+                    return;
+                }
+            }
+            if (compoundData !== null) {
+                const folder = { type: GROUP_TYPE, compound: true, children: compoundData };
+                const item = DocumentSerializer.#readElement(folder, path, skipped);
+                if (item !== null) {
+                    items.push(item);
+                }
+                return;
+            }
+            try {
+                const item = { kind: ITEM_KIND.SHAPE, shape: ShapeFactory.fromJSON(toShapeData(element)) };
+                if (typeof toOpacity === 'function') {
+                    item.opacity = toOpacity(element);
+                }
+                items.push(item);
+            } catch (error) {
+                if (error instanceof RangeError) throw error;
+                DocumentSerializer.#recordSkip(skipped, path, element, DocumentSerializer.#messageOf(error));
+            }
         });
+        return items;
     }
 
     /**

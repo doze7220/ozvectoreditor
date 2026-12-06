@@ -29,7 +29,7 @@ import { DrawElementReader } from './DrawElementReader.js';
  * ■ 規則
  *   - `source`のキーがあれば`source`だけを使い、`elements`・`bounds`は読まない（`null`・不正な値も読み込み不可。`elements`から組み立てない）。
  *   - `source`のキーが無ければ、`elements`が配列でない場合は読み込み不可、配列なら
- *     `DocumentSerializer.deserializeShapeElements(elements, DrawElementReader.toShapeData, DrawElementReader.toCompoundPathShapeData, DrawElementReader.toOpacity)`で図形を組み立てる（図形1つの要素の不透明度は`toOpacity`で読み、行の属性にする）
+ *     `DocumentSerializer.deserializeShapeElements(elements, DrawElementReader.toShapeData, DrawElementReader.toCompoundPathShapeData, DrawElementReader.toOpacity, DrawElementReader.toGroupLayer)`で図形を組み立てる（図形1つの要素の不透明度は`toOpacity`で読み、行の属性にする。`group`の要素は`toGroupLayer`で読み、不透明度を持つフォルダにする）
  *     （`bounds`は読まない。読めない要素は読み飛ばして`skipped`に記録。名前は自動、表示・ロックは既定）。
  *     `compoundPath`の要素は、輪郭ごとの図形データの並び（`DrawElementReader`）を`DocumentSerializer`が複合パスのフォルダに組み立てて読む。
  *   - 全体失敗の警告（`console.warn`）はどの経路でも1回（本クラス自身が判定した読み込み不可は本クラスが、
@@ -45,6 +45,7 @@ export class FileContentReader {
      * ファイルのテキストを中身で判別し、アイテムの入れ子（`items`）と図形（`shapes`）を復元する。例外を投げない。
      * 本アプリが書き出した形から外れたJS（手で整形し直したJS等）は読み込まない（スプライトデータのJSONを取り出せず読み込み不可）。
      * `compoundPath`は複合パスのフォルダ（自動の名前「フォルダ n」・表示・ロックなし）の中に、輪郭ごとの図形（自動の名前。線・塗り・太さはすべて要素の値）として戻る。
+     * `group`の要素は不透明度を持つフォルダ（自動の名前・表示・ロックなし）として戻り、中の要素を中身に読む（中の`compoundPath`はその中の複合パスのフォルダとして戻る。見た目は同じ）。
      * 内側のフォルダは書き出しに無いため戻らず、平らに外側の複合パスのフォルダ1つの中に並ぶ。隠れていた図形は戻らない。
      * 輪郭を変換できない要素は要素ごと1件の読み飛ばし、図形データとして不正な輪郭はその図形だけ読み飛ばす（フォルダと残りは入る）。
      * エディタが書き出すJSには、変換できない輪郭も不正な輪郭も現れない。
@@ -95,7 +96,8 @@ export class FileContentReader {
             data.elements,
             (element) => DrawElementReader.toShapeData(element),
             (element) => DrawElementReader.toCompoundPathShapeData(element),
-            (element) => DrawElementReader.toOpacity(element)
+            (element) => DrawElementReader.toOpacity(element),
+            (element) => DrawElementReader.toGroupLayer(element)
         );
     }
 
