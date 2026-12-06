@@ -237,7 +237,7 @@
 *   （各タスクの実行時に影響が判明した場合は、この欄へ追記する）
 
 ## 3. タスクリスト
-*   [ ] タスク1: フォルダの役割の持ち主と切り替えの経路（`FolderRoleRules`新規・`CompoundPathRules`・`ItemTreeRules`・`ItemAttributeRules`・`VectorModel.setGroupRole`・`CompoundPathEditor`）
+*   [x] タスク1: フォルダの役割の持ち主と切り替えの経路（`FolderRoleRules`新規・`CompoundPathRules`・`ItemTreeRules`・`ItemAttributeRules`・`VectorModel.setGroupRole`・`CompoundPathEditor`）
     *   **監査** : あり（新しい規則の持ち主・既存の関数の置き換え・ファイルをまたぐ変更・履歴の経路）
     *   **対象ファイル** :
         *   `./js/core/FolderRoleRules.js` :（新規）
@@ -425,7 +425,10 @@
         *   `test/edit/CompoundPathEditor.test.js`：偽の`model`を`getItems`・`setGroupRole`にし、`toggleClip`（ふつう→切り抜き・切り抜き→ふつう・複合パス→切り抜き・無いidは`beginEdit`なしで`false`・1件の記録）と、切り抜きのフォルダで`toggle`→複合パスを足す。
     *   確認：`setCompound`・`resolveCompoundToggle`・`setGroupCompound`を呼ぶ所が`js/`・`test/`に残っていないこと（`grep`）。画面が開けること（`main.js`の`new CompoundPathEditor({ model, editRecorder })`は変わらない）。
 *   **作業内容** :
-    *   （実行時に記入）
+    *   新規`js/core/FolderRoleRules.js`（`FOLDER_ROLE`・`readFolderRole`・`normalizeFolderRoleKeys`・`setFolderRole`・`resolveFolderRoleToggle`。importは`ItemTreeRules`のみ）。
+    *   `CompoundPathRules`：`isCompoundGroup`を`readFolderRole`へ委譲、`setCompound`・`resolveCompoundToggle`を削除、責務定義・importを更新。
+    *   `ItemTreeRules`（typedef・コメントのみ）・`ItemAttributeRules`（`resolveItems`が`normalizeFolderRoleKeys`を呼ぶ）・`VectorModel`（`setGroupCompound`→`setGroupRole`）・`CompoundPathEditor`（`#toggleRole`・`toggle`・`toggleClip`）を更新。
+    *   テスト：新規`FolderRoleRules.test.js`・`ItemAttributeRules.clip.test.js`、`CompoundPathRules.test.js`・`VectorModel.compound.test.js`・`CompoundPathEditor.test.js`を更新。`node --test`全件合格、`check-rules`合格、旧関数名の残りなし。
 
 ### タスク2: 作業データの切り抜きの値の読み書き（`DocumentSerializer`）
 *   **指示** :
@@ -604,3 +607,7 @@
 *   **描画要素から開き直したときのフォルダの形**：不透明度のある切り抜きのフォルダは、描画要素から組み立て直すと「不透明度のフォルダの中に切り抜きのフォルダ」の2段で戻る（見た目・書き出し直した要素は同じ。複合パスのフォルダの不透明度の今の前例と同じ）。一番下の不透明度のある複合パスのフォルダだけは、形を貸せなくなるのを避けるため1つのフォルダに戻す特例を`DocumentSerializer`に置く。
 *   **目視で確かめてほしい所**：切り抜きの縁のアンチエイリアス（一番下の塗りの縁と切り抜きの縁が重なる所で、上の図形の色がごく薄くにじんで見えることがある）、拡大・回転・`devicePixelRatio`2での縁のずれ、不透明度のある切り抜きのフォルダ（全体がまとめて薄くなるか）、ホバーの強調・選択の外枠・ハンドルが切り抜かれないこと、書き出したJS・PNGとエディタの見た目の一致。描画の見た目は`node --test`で確かめられない（命令の並びの一致だけを確かめる）。
 *   **当たり判定の計算量**：切り抜かれる図形の当たりのたびに、切り抜く図形すべての`isInsideOutline`（曲線は100分割の多角形）を調べる。今の複合パスの塗りの当たりと同じ程度で、性能の改善は今回やらない。
+
+### タスク1実行時の追記
+*   `ItemAttributeRules`が`FolderRoleRules`を import することを確かめた（開発資料「1章 表で照らせない向き」の直しの前提が成立）。『開発資料の更新予定』の記載のとおりで追加の影響なし。
+*   `CompoundPathEditor`の実物の履歴（undo/redo）での切り抜きの確認は、作業データに`clip`が入る（タスク2）後でないと履歴の比較で変化を拾えないため、このタスクでは偽の依存の呼び出し順のテストだけにした。タスク2以降で通しのテストを足すこと。

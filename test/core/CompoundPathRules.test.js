@@ -4,7 +4,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    isCompoundGroup, setCompound, resolveCompoundToggle, collectCompoundGroupIds,
+    isCompoundGroup, collectCompoundGroupIds,
     listCompoundPaths, mapCompoundsByShape, buildDrawUnits, findCompoundOf,
     isInsideCompoundFill, hitTestCompoundFill, resolveStyleTargets, DRAW_UNIT_KIND
 } from '../../js/core/CompoundPathRules.js';
@@ -56,29 +56,13 @@ describe('属性の読み書き', () => {
         assert.equal(isCompoundGroup(s(rect(0, 1))), false);
     });
 
-    it('setCompound: 付ける・消す・同じ値と無いidと図形は同じ参照・引数を書き換えない', () => {
-        const items = [g('a', [g('b', [s(rect(0, 1))])]), s(rect(0, 2))];
-        const on = setCompound(items, 'b', true);
-        assert.equal(on[0].children[0].compound, true);
-        assert.equal(items[0].children[0].compound, undefined);
-        assert.equal(on[0].children[0].children[0], items[0].children[0].children[0]);
-        assert.equal(on[1], items[1]);
-        const off = setCompound(on, 'b', false);
-        assert.equal('compound' in off[0].children[0], false);
-        assert.equal(setCompound(on, 'b', true), on);
-        assert.equal(setCompound(items, 'b', false), items);
-        assert.equal(setCompound(items, 'zz', true), items);
-        const shape = rect(0, 1);
-        shape.id = 'sid';
-        const withShape = [s(shape)];
-        assert.equal(setCompound(withShape, 'sid', true), withShape);
+    it('isCompoundGroup: 切り抜きのフォルダ・両方trueは偽', () => {
+        assert.equal(isCompoundGroup(g('a', [], { clip: true })), false);
+        assert.equal(isCompoundGroup(g('a', [], { compound: true, clip: true })), false);
     });
 
-    it('resolveCompoundToggle・collectCompoundGroupIds', () => {
+    it('collectCompoundGroupIds', () => {
         const items = [g('a', [g('b', [], { compound: true })], { visible: false }), g('c', [], { compound: true }), s(rect(0, 1))];
-        assert.deepEqual(resolveCompoundToggle(items, 'b'), { id: 'b', compound: false });
-        assert.deepEqual(resolveCompoundToggle(items, 'a'), { id: 'a', compound: true });
-        assert.equal(resolveCompoundToggle(items, 'zz'), null);
         assert.deepEqual([...collectCompoundGroupIds(items)].sort(), ['b', 'c']);
     });
 });

@@ -1,7 +1,7 @@
 /**
  * 責務：図形とフォルダのアイテムの入れ子の並び・選択集合・ホバー・作成中図形・選択矩形・吸い付きの表示の点（結合する吸い付きか吸い付くだけかの別を含む）・新しく描く図形のスタイル（直前に使った値）の
  * 状態管理（SSOT：Single Source of Truth）と更新通知を担う。頂点の選択（変えられる図形の組だけ。一時的な状態）と、描き込む先（保存しない）も保持する。
- * アイテムの名前・表示・ロック・不透明度の値の変更を受け付け、表示・ロックの照会（見えている図形・変えられる図形・選んでいる変えられる図形・消えるものがあるか）と不透明度の照会を規則へ渡して答える。フォルダの複合パスの値の変更と、効いている複合パスの照会も規則へ委ねる。
+ * アイテムの名前・表示・ロック・不透明度の値の変更を受け付け、表示・ロックの照会（見えている図形・変えられる図形・選んでいる変えられる図形・消えるものがあるか）と不透明度の照会を規則へ渡して答える。フォルダの役割（複合パス・切り抜き）の値の変更と、効いている複合パスの照会も規則へ委ねる。
  */
 import { ShapeFactory, SHAPE_TYPES } from './ShapeFactory.js';
 import { ITEM_KIND, toItems, listItems, listShapeItems, listShapes, placeShapeItems, filterShapes } from './ItemTreeRules.js';
@@ -12,7 +12,8 @@ import { itemIdOf, isSameTree } from './GroupTreeRules.js';
 import { resolveGroupCandidates, resolveSelectedGroupIds, resolveRevealIds, resolveSelectedUnitIds } from './GroupSelectionRules.js';
 import { listVisibleShapes, listEditableShapes, collectEditableIds, applyItemStates } from './ItemStateRules.js';
 import { resolveRemoval } from './RemovalRules.js';
-import { setCompound, listCompoundPaths } from './CompoundPathRules.js';
+import { listCompoundPaths } from './CompoundPathRules.js';
+import { setFolderRole } from './FolderRoleRules.js';
 import { collectShapeOpacities, listGroupOpacityLayers, selectOpacityTargets, applyItemOpacities } from './ShapeOpacityRules.js';
 import { setCollapsed, expandGroupsContaining } from './GroupCollapseRules.js';
 
@@ -420,17 +421,17 @@ export class VectorModel {
     }
 
     /**
-     * フォルダの複合パスの値を変える唯一の公開操作。変わらない（同じ値・無いid・図形のid）なら何もせず（通知もせず）falseを返す。
+     * フォルダの役割（ふつう・複合パス・切り抜き）を変える唯一の公開操作。変わらない（同じ役割・無いid・図形のid）なら何もせず（通知もせず）falseを返す。
      * 変われば入れ子を差し替え、変更を通知して（1回）trueを返す。
      * 選択・選んでいるフォルダ・描き込む先・頂点の選択・ホバー・作成途中の図形・折りたたみ（`onCollapsedChange`）には触れない。
      * 履歴の記録はしない（記録は`CompoundPathEditor`が`beginEdit`・`commitEdit`で挟む。折りたたみの`setGroupCollapsed`と違い、切り替えは取り消しの対象）。
-     * 複合パスの切り替えに`rearrangeItems`は使えない（構造が同じなら`false`を返し、`isSameTree`は名前などの属性を見ない）。
+     * 役割の切り替えに`rearrangeItems`は使えない（構造が同じなら`false`を返し、`isSameTree`は名前などの属性を見ない）。
      * @param {string} id フォルダのid
-     * @param {boolean} compound 複合パスにするならtrue、普通のフォルダへ戻すならfalse
+     * @param {'normal'|'compound'|'clip'} role 新しい役割（`FolderRoleRules`の`FOLDER_ROLE`の値）
      * @returns {boolean} 値が変わったか
      */
-    setGroupCompound(id, compound) {
-        const nextItems = setCompound(this.#items, id, compound);
+    setGroupRole(id, role) {
+        const nextItems = setFolderRole(this.#items, id, role);
         if (nextItems === this.#items) {
             return false;
         }

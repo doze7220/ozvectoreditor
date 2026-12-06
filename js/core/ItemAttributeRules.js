@@ -1,9 +1,10 @@
 /**
- * 責務：アイテムの名前・表示・ロック・不透明度・フォルダの折りたたみ・複合パスの値の規則（名前の整え方・自動の名前の番号・不備の補い・名前の変更）。
+ * 責務：アイテムの名前・表示・ロック・不透明度・フォルダの折りたたみ・役割（複合パス・切り抜き）の値の規則（名前の整え方・自動の名前の番号・不備の補い・名前の変更）。
  * 状態を持たず、DOMにも触れない。VectorModel・作業データ形式・図形固有のプロパティ名を知らない。
  * 表示・ロックの値は、不備の補いと DocumentSerializer（書く・読む）のほかは ItemStateRules だけが読み、ここは値の意味・効かせ方を持たない。
  */
 import { ITEM_KIND, toItems, listItems } from './ItemTreeRules.js';
+import { normalizeFolderRoleKeys } from './FolderRoleRules.js';
 import { ShapeFactory } from './ShapeFactory.js';
 
 /*
@@ -96,7 +97,7 @@ function labelOf(item) {
 
 /**
  * アイテムの並び（アイテムまたは素の図形インスタンス）から、名前・表示・ロックが決まった新しい入れ子を作る。
- * フォルダの collapsed・compound は true のときだけ残し、true 以外ならキーを消す（図形のアイテムには付けない）。
+ * フォルダの collapsed は true のときだけ残し、役割のキー（compound・clip）は`normalizeFolderRoleKeys`で補う（true でない値・両方 true はふつう。図形のアイテムには付けない）。
  * 図形の行・フォルダの行とも opacity は0〜99の整数のときだけ残し、100・受理しない値はキーを消す（100%に補う）。
  * 手順：(1) 全アイテムの名前を整える (2) 整えた名前と existingItems の名前から呼び名ごとの最大番号を数える
  * (3) visible が真偽値でなければ true、locked が真偽値でなければ false (4) 名前なしに描画順で「呼び名 最大番号+1」を付ける。
@@ -132,8 +133,8 @@ export function resolveItems(values, existingItems = []) {
         if (item.kind === ITEM_KIND.GROUP && item.collapsed !== true) {
             delete item.collapsed;
         }
-        if (item.kind === ITEM_KIND.GROUP && item.compound !== true) {
-            delete item.compound;
+        if (item.kind === ITEM_KIND.GROUP) {
+            normalizeFolderRoleKeys(item);
         }
         // 不透明度は図形の行・フォルダの行とも同じ規則で補う。
         if (!isItemOpacity(item.opacity) || item.opacity === OPACITY_FULL) {

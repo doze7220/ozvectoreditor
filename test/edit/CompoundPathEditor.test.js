@@ -1,5 +1,5 @@
 /**
- * 責務: CompoundPathEditor（複合パスの切り替え）の呼び出し順を偽の依存で、結果・履歴・取り消し/やり直しを実物（VectorModel・SnapshotAdapter・HistoryManager）で検証する。
+ * 責務: CompoundPathEditor（複合パス・切り抜きの切り替え）の呼び出し順を偽の依存で、結果・履歴・取り消し/やり直しを実物（VectorModel・SnapshotAdapter・HistoryManager）で検証する。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -95,24 +95,63 @@ function findGroup(model, id) {
 }
 
 describe('CompoundPathEditor: 偽の依存での呼び出し順', () => {
-    it('toggle：beginEdit → setGroupCompound → commitEdit が1回ずつ', () => {
+    it('toggle：beginEdit → setGroupRole → commitEdit が1回ずつ', () => {
         const calls = [];
         const model = {
             getItems: () => [g('g1', [s('a')])],
-            setGroupCompound: (id, compound) => {
-                calls.push(['setGroupCompound', id, compound]);
+            setGroupRole: (id, role) => {
+                calls.push(['setGroupRole', id, role]);
                 return true;
             }
         };
         const editRecorder = { beginEdit: () => calls.push(['beginEdit']), commitEdit: () => calls.push(['commitEdit']) };
         const editor = new CompoundPathEditor({ model, editRecorder });
         assert.equal(editor.toggle('g1'), true);
-        assert.deepEqual(calls, [['beginEdit'], ['setGroupCompound', 'g1', true], ['commitEdit']]);
+        assert.deepEqual(calls, [['beginEdit'], ['setGroupRole', 'g1', 'compound'], ['commitEdit']]);
+    });
+
+    it('toggleClip：beginEdit → setGroupRole(clip) → commitEdit が1回ずつ。切り抜きでもう一度でふつう', () => {
+        const calls = [];
+        let items = [g('g1', [s('a')])];
+        const model = {
+            getItems: () => items,
+            setGroupRole: (id, role) => {
+                calls.push(['setGroupRole', id, role]);
+                items = [g('g1', [s('a')], role === 'clip' ? { clip: true } : role === 'compound' ? { compound: true } : {})];
+                return true;
+            }
+        };
+        const editRecorder = { beginEdit: () => calls.push(['beginEdit']), commitEdit: () => calls.push(['commitEdit']) };
+        const editor = new CompoundPathEditor({ model, editRecorder });
+        assert.equal(editor.toggleClip('g1'), true);
+        assert.deepEqual(calls, [['beginEdit'], ['setGroupRole', 'g1', 'clip'], ['commitEdit']]);
+        calls.length = 0;
+        assert.equal(editor.toggleClip('g1'), true);
+        assert.deepEqual(calls, [['beginEdit'], ['setGroupRole', 'g1', 'normal'], ['commitEdit']]);
+        calls.length = 0;
+        assert.equal(editor.toggle('g1'), true);
+        assert.deepEqual(calls, [['beginEdit'], ['setGroupRole', 'g1', 'compound'], ['commitEdit']]);
+        calls.length = 0;
+        assert.equal(editor.toggleClip('g1'), true);
+        assert.deepEqual(calls, [['beginEdit'], ['setGroupRole', 'g1', 'clip'], ['commitEdit']]);
+        calls.length = 0;
+        assert.equal(editor.toggle('g1'), true);
+        assert.deepEqual(calls, [['beginEdit'], ['setGroupRole', 'g1', 'compound'], ['commitEdit']]);
+    });
+
+    it('toggleClip: 無いid・図形のidは beginEdit を呼ばず false', () => {
+        const calls = [];
+        const model = { getItems: () => [g('g1', [s('a')])], setGroupRole: () => calls.push('set') };
+        const editRecorder = { beginEdit: () => calls.push('begin'), commitEdit: () => calls.push('commit') };
+        const editor = new CompoundPathEditor({ model, editRecorder });
+        assert.equal(editor.toggleClip('nothing'), false);
+        assert.equal(editor.toggleClip('a'), false);
+        assert.deepEqual(calls, []);
     });
 
     it('無いid・図形のidは beginEdit を呼ばず false', () => {
         const calls = [];
-        const model = { getItems: () => [g('g1', [s('a')])], setGroupCompound: () => calls.push('set') };
+        const model = { getItems: () => [g('g1', [s('a')])], setGroupRole: () => calls.push('set') };
         const editRecorder = { beginEdit: () => calls.push('begin'), commitEdit: () => calls.push('commit') };
         const editor = new CompoundPathEditor({ model, editRecorder });
         assert.equal(editor.toggle('nothing'), false);

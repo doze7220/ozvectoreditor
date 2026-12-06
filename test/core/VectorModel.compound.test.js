@@ -1,5 +1,5 @@
 /**
- * 責務: VectorModelの複合パスの照会`getCompoundPaths`と、値を変える唯一の公開操作`setGroupCompound`を公開APIで検証する。
+ * 責務: VectorModelの複合パスの照会`getCompoundPaths`と、値を変える唯一の公開操作`setGroupRole`を公開APIで検証する。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -59,33 +59,48 @@ function groupOf(model, id) {
     return model.getItems().find((item) => item.kind === 'group' && item.id === id);
 }
 
-describe('VectorModel setGroupCompound', () => {
+describe('VectorModel setGroupRole', () => {
     it('複合パスにすると compound: true が付き、戻すとキーが無くなる', () => {
         const { model } = setup([g('g1', [s('a'), s('b')])]);
-        assert.equal(model.setGroupCompound('g1', true), true);
+        assert.equal(model.setGroupRole('g1', 'compound'), true);
         assert.equal(groupOf(model, 'g1').compound, true);
-        assert.equal(model.setGroupCompound('g1', false), true);
+        assert.equal(model.setGroupRole('g1', 'normal'), true);
         assert.equal('compound' in groupOf(model, 'g1'), false);
+    });
+
+    it('切り抜きにする・ふつうへ戻す・複合パスとの入れ替え', () => {
+        const { model, log } = setup([g('g1', [s('a'), s('b')])]);
+        assert.equal(model.setGroupRole('g1', 'clip'), true);
+        assert.equal(groupOf(model, 'g1').clip, true);
+        assert.equal('compound' in groupOf(model, 'g1'), false);
+        assert.equal(model.setGroupRole('g1', 'compound'), true);
+        assert.equal(groupOf(model, 'g1').compound, true);
+        assert.equal('clip' in groupOf(model, 'g1'), false);
+        assert.equal(model.setGroupRole('g1', 'clip'), true);
+        assert.equal('compound' in groupOf(model, 'g1'), false);
+        assert.equal(model.setGroupRole('g1', 'normal'), true);
+        assert.equal('clip' in groupOf(model, 'g1'), false);
+        assert.deepEqual(log, ['change', 'change', 'change', 'change']);
     });
 
     it('変わると通知は1回で、onCollapsedChange は呼ばない', () => {
         const { model, log } = setup([g('g1', [s('a')])]);
-        model.setGroupCompound('g1', true);
+        model.setGroupRole('g1', 'compound');
         assert.deepEqual(log, ['change']);
     });
 
     it('同じ値・無いid・図形のid は false で通知しない', () => {
         const { model, log } = setup([g('g1', [s('a')], { compound: true }), g('g2', [s('b')])]);
-        assert.equal(model.setGroupCompound('g1', true), false);
-        assert.equal(model.setGroupCompound('g2', false), false);
-        assert.equal(model.setGroupCompound('none', true), false);
-        assert.equal(model.setGroupCompound('a', true), false);
+        assert.equal(model.setGroupRole('g1', 'compound'), false);
+        assert.equal(model.setGroupRole('g2', 'normal'), false);
+        assert.equal(model.setGroupRole('none', 'compound'), false);
+        assert.equal(model.setGroupRole('a', 'compound'), false);
         assert.deepEqual(log, []);
     });
 
     it('入れ子の中のフォルダも切り替えられる', () => {
         const { model } = setup([g('outer', [g('inner', [s('a')])])]);
-        assert.equal(model.setGroupCompound('inner', true), true);
+        assert.equal(model.setGroupRole('inner', 'compound'), true);
         assert.equal(groupOf(model, 'outer').children[0].compound, true);
     });
 
@@ -105,7 +120,7 @@ describe('VectorModel setGroupCompound', () => {
         });
         const before = snapshot();
         log.length = 0;
-        assert.equal(model.setGroupCompound('g1', true), true);
+        assert.equal(model.setGroupRole('g1', 'compound'), true);
         assert.deepEqual(snapshot(), before);
         assert.equal(model.getDraftShape(), draft);
         assert.equal(groupOf(model, 'g1').collapsed, true);
@@ -115,7 +130,7 @@ describe('VectorModel setGroupCompound', () => {
     it('選んでいるフォルダを切り替えても選択は残る', () => {
         const { model } = setup([g('g1', [s('a')])]);
         model.setSelection(['a'], { groupIds: ['g1'] });
-        model.setGroupCompound('g1', true);
+        model.setGroupRole('g1', 'compound');
         assert.deepEqual(model.getSelectedGroupIds(), ['g1']);
         assert.deepEqual(model.getSelectedIds(), ['a']);
     });
@@ -124,9 +139,9 @@ describe('VectorModel setGroupCompound', () => {
         const { model } = setup([g('g1', [s('a'), s('b')])]);
         const styles = () => model.getShapes().map((x) => [x.strokeColor, x.strokeWidth, x.fillColor]);
         const before = styles();
-        model.setGroupCompound('g1', true);
+        model.setGroupRole('g1', 'compound');
         assert.deepEqual(styles(), before);
-        model.setGroupCompound('g1', false);
+        model.setGroupRole('g1', 'normal');
         assert.deepEqual(styles(), before);
     });
 });
@@ -148,11 +163,11 @@ describe('VectorModel getCompoundPaths', () => {
         assert.deepEqual(model.getCompoundPaths(), []);
     });
 
-    it('setGroupCompound の結果が照会に出る', () => {
+    it('setGroupRole の結果が照会に出る', () => {
         const { model } = setup([g('g1', [s('a')])]);
-        model.setGroupCompound('g1', true);
+        model.setGroupRole('g1', 'compound');
         assert.equal(model.getCompoundPaths().length, 1);
-        model.setGroupCompound('g1', false);
+        model.setGroupRole('g1', 'normal');
         assert.equal(model.getCompoundPaths().length, 0);
     });
 

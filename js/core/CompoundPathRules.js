@@ -1,10 +1,11 @@
 /**
- * 責務：複合パスのフォルダの規則（属性の読み書き・効いている複合パスの中身と一番下の図形・描く単位（フォルダの不透明度の入れ子を含む）・塗られた所の判定・スタイルの反映先への読み替え）。
+ * 責務：複合パスのフォルダの規則（複合パスかの判定（役割の読み書きは`FolderRoleRules`）・効いている複合パスの中身と一番下の図形・描く単位（フォルダの不透明度の入れ子を含む）・塗られた所の判定・スタイルの反映先への読み替え）。
  * 図形は`isInsideOutline`・`isFillable`と共通プロパティのスタイル（線の色・太さ・線の位置・線の端・線の角・塗りの色・塗りのグラデーション）だけを読み、種別の分岐を持たない。
- * 状態を持たずDOMに触れない。importは ItemTreeRules・ItemStateRules のみ。
+ * 状態を持たずDOMに触れない。importは ItemTreeRules・ItemStateRules・FolderRoleRules のみ。
  */
 import { ITEM_KIND, listShapeItems } from './ItemTreeRules.js';
 import { listItemStates } from './ItemStateRules.js';
+import { FOLDER_ROLE, readFolderRole } from './FolderRoleRules.js';
 
 /*
  * 読まないもの・知らないもの・置き場所の理由。
@@ -57,72 +58,13 @@ import { listItemStates } from './ItemStateRules.js';
 export const DRAW_UNIT_KIND = Object.freeze({ SHAPE: 'shape', COMPOUND: 'compound', GROUP: 'group' });
 
 /**
- * アイテムが複合パスのフォルダか（フォルダで`compound === true`）を判定する。
- * `compound`の値を意味として読むのはここだけ（作業データの読み書きをする`DocumentSerializer`と、
- * 不備の補いをする`ItemAttributeRules`を除く）。
+ * アイテムが複合パスのフォルダか（役割が複合パスか）を判定する。
+ * 役割の読み取りは`FolderRoleRules.readFolderRole`に委ねる。`compound`を直接読まない。
  * @param {Item} item - アイテム
  * @returns {boolean} 複合パスのフォルダなら true
  */
 export function isCompoundGroup(item) {
-    return item.kind === ITEM_KIND.GROUP && item.compound === true;
-}
-
-/**
- * idのフォルダの`compound`を変えた新しい入れ子を返す（真なら`compound: true`、偽ならキーを消す）。
- * 変わらない（無いid・フォルダでない・同じ値）なら引数と同じ参照を返す。
- * 通り道と変わるフォルダだけ新しいオブジェクトにし、図形インスタンスは共有する。引数は書き換えない。
- * `compound`のキーを書くのはここだけ（作業データの読み書きをする`DocumentSerializer`を除く）。
- * @param {Item[]} items - アイテムの入れ子
- * @param {string} id - 変えるフォルダのid
- * @param {boolean} compound - 新しい値
- * @returns {Item[]} 新しい入れ子。変わらないときは`items`そのもの
- */
-export function setCompound(items, id, compound) {
-    const next = items.map((item) => {
-        if (item.kind !== ITEM_KIND.GROUP) {
-            return item;
-        }
-        if (item.id === id) {
-            if (isCompoundGroup(item) === compound) {
-                return item;
-            }
-            const changed = { ...item };
-            if (compound) {
-                changed.compound = true;
-            } else {
-                delete changed.compound;
-            }
-            return changed;
-        }
-        const children = setCompound(item.children, id, compound);
-        return children === item.children ? item : { ...item, children };
-    });
-    return next.every((item, index) => item === items[index]) ? items : next;
-}
-
-/**
- * 複合パスの切り替え（今の値の反対）を求める。
- * @param {Item[]} items - アイテムの入れ子
- * @param {string} id - フォルダのid
- * @returns {{id: string, compound: boolean}|null} 変更。無い・フォルダでないなら null
- */
-export function resolveCompoundToggle(items, id) {
-    const walk = (list) => {
-        for (const item of list) {
-            if (item.kind !== ITEM_KIND.GROUP) {
-                continue;
-            }
-            if (item.id === id) {
-                return { id, compound: !isCompoundGroup(item) };
-            }
-            const found = walk(item.children);
-            if (found !== null) {
-                return found;
-            }
-        }
-        return null;
-    };
-    return walk(items);
+    return readFolderRole(item) === FOLDER_ROLE.COMPOUND;
 }
 
 /**
