@@ -29,6 +29,10 @@ import { resolveSplitAvailability, planSplitAtVertices, planSegmentDeletion } fr
  *   4. `true`。
  *   操作の後は、元の選択（消えた図形を除く）に新しくできた線を足したものが選ばれ、頂点の選択は空になる。
  *
+ * 名前・不透明度の引き継ぎ:
+ *   新しくできた線（`pieces[1..]`）は元の行の名前と、元の行が持つ`opacity`（アイテムの属性。値の規則は`core/ItemAttributeRules`）を受け継ぐ。
+ *   `pieces[0]`は元の行のまま（`replaceShape`がアイテムを保つ）なので、分割した線はすべて同じ不透明度になる。
+ *
  * 表示・ロックの引き継ぎ:
  *   新しいアイテムには`visible`・`locked`を渡さない（`VectorModel`が`true`・`false`を補う）。対象の図形は頂点の選択に入っている＝変えられる図形
  *   （自分も上のフォルダも隠れておらずロックされていない）で、同じフォルダの中に入るため、元の行の値も上のフォルダから受け継ぐ値も同じになる。
@@ -131,7 +135,8 @@ export class PathSplitEditor {
             this.#model.replaceShape(targetId, pieces[0], { keepId: true, select: false });
             if (pieces.length > 1) {
                 const original = shapeItems.find((item) => item.shape.id === targetId);
-                const values = pieces.slice(1).map((shape) => ({ kind: ITEM_KIND.SHAPE, shape, name: original ? original.name : '' }));
+                const inheritedOpacity = original && 'opacity' in original ? { opacity: original.opacity } : {};
+                const values = pieces.slice(1).map((shape) => ({ kind: ITEM_KIND.SHAPE, shape, name: original ? original.name : '', ...inheritedOpacity }));
                 addedIds.push(...this.#model.addShapesWithNewIds(values, { place: { kind: PLACE_KIND.ABOVE, id: targetId } }));
             }
         }
