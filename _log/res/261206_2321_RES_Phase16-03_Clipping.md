@@ -362,7 +362,7 @@
         *   `node --test`全件合格・`node tools/check-rules.js`・画面が開けること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク11: 一覧の規則（`GroupCommandRules`の切り抜きのボタンの状態・`ItemRowRules`のフォルダの絵と下線）
+*   [x] タスク11: 一覧の規則（`GroupCommandRules`の切り抜きのボタンの状態・`ItemRowRules`のフォルダの絵と下線）
     *   **監査** : あり（ボタンの状態・行の見た目の判定の規則）
     *   **対象ファイル** :
         *   `./js/core/GroupCommandRules.js` :（更新）
@@ -578,7 +578,9 @@
         *   新規`test/core/GroupCommandRules.clip.test.js`：`resolveClipButtonState`（フォルダ1つ選択で押せる・切り抜きなら押された見た目・複合パスのフォルダでは押されていない・変えられないフォルダは押せないが押された見た目は出る・図形やフォルダ2つ・何も選んでいないと押せない）、`canToggleClip`（押せるときだけ・ロック中・ドラッグ中・行のドラッグ中は偽）。既存の`GroupCommandRules.compound.test.js`がそのまま通ること。
         *   新規`test/core/ItemRowRules.clip.test.js`：切り抜きのフォルダの行の`clip`が真（複合パスの中・空・閉じたものも）、ふつう・複合パスの行は偽、効いている切り抜きの一番下の行（図形・複合パスのフォルダ）の`clipBase`が真で、ほかの行は偽、一番下を隠すと偽（表示に戻すと真）、一番下の複合パスの中をすべて隠すと偽、切り抜きのフォルダを隠すと偽、上のアイテムをすべて隠しても真、効かない（一番下が直線・中が1つ・外の複合パスの中）なら偽、並べ替えで一番下が変わると移る、`resolveRowViews`が`clip`・`clipBase`を渡す。
 *   **作業内容** :
-    *   （実行時に記入）
+    *   `GroupCommandRules`：非公開の`resolveRoleButtonState`・`canToggleRole`に複合パスの中身を移し、`resolveCompoundButtonState`・`canToggleCompound`はそれを呼ぶ形にした（挙動は同じ）。`resolveClipButtonState`・`canToggleClip`を足し、先頭の責務定義・JSDocを更新。
+    *   `ItemRowRules`：`ClipGroupRules`の`isClipGroup`・`collectClipBaseIds`をimport。`ItemRow`・`RowView`に`clip`・`clipBase`を足し、`buildItemRows`が`collectClipBaseIds(items)`を1回求めて`visitList`へ渡す。`resolveRowViews`は値をそのまま渡す。責務定義・JSDocを更新。
+    *   テスト：新規`test/core/GroupCommandRules.clip.test.js`・`test/core/ItemRowRules.clip.test.js`。`node --test`全件（5680）合格・`node tools/check-rules.js`合格。
 
 ### タスク12: 一覧の切り抜きのボタン・フォルダの絵・下線（`ItemListPanel`・`ItemListWiring`・`index.html`）
 *   **指示** :

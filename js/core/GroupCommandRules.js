@@ -1,5 +1,5 @@
 /**
- * 責務：フォルダを作る・解除する操作を受け付ける操作モードと、フォルダを作るボタン・複合パスのボタンの動作と状態を判定する。
+ * 責務：フォルダを作る・解除する操作を受け付ける操作モードと、フォルダを作るボタン・複合パスのボタン・切り抜きのボタンの動作と状態を判定する。
  * 状態を持たず、DOMにも触れない。importするのは InputModes のみ。
  */
 import { OperationMode } from './InputModes.js';
@@ -71,11 +71,68 @@ export function resolveFolderButtonAction({ mode, hasUnits, isDragging, isRowDra
  * @returns {{groupId: string|null, enabled: boolean, pressed: boolean}} ボタンの状態
  */
 export function resolveCompoundButtonState({ unitIds, selectedGroupIds, isEditable, isCompound }) {
+    return resolveRoleButtonState({ unitIds, selectedGroupIds, isEditable }, isCompound);
+}
+
+/**
+ * フォルダの役割のボタン（複合パス・切り抜き）の状態を求める共通の規則。
+ * 選んでいるまとまりがちょうど1つで選んでいるフォルダに入っているときだけ groupId がそのid、ほかは null。
+ * pressed は groupId があり hasRole が真のとき、enabled は groupId があり変えられるとき。
+ * 押された見た目は、役割があれば押せないとき（ロック等）も出す。ドラッグ中・ロック中は見た目に含めない理由は`resolveCompoundButtonState`と同じ。
+ * @param {Object} params - 引数
+ * @param {Array<string>} params.unitIds - 選んでいるまとまりのid
+ * @param {Array<string>} params.selectedGroupIds - 選んでいるフォルダのid
+ * @param {function(string): boolean} params.isEditable - フォルダが変えられる（隠れていない・ロックされていない）か
+ * @param {function(string): boolean} hasRole - フォルダがそのボタンの役割か
+ * @returns {{groupId: string|null, enabled: boolean, pressed: boolean}} ボタンの状態
+ */
+function resolveRoleButtonState({ unitIds, selectedGroupIds, isEditable }, hasRole) {
     const groupId = unitIds.length === 1 && selectedGroupIds.includes(unitIds[0]) ? unitIds[0] : null;
     if (groupId === null) {
         return { groupId: null, enabled: false, pressed: false };
     }
-    return { groupId, enabled: isEditable(groupId), pressed: isCompound(groupId) };
+    return { groupId, enabled: isEditable(groupId), pressed: hasRole(groupId) };
+}
+
+/**
+ * フォルダの役割のボタンを押したときに切り替えを行うかを返す共通の規則。
+ * ボタンが押せて、ロック中・ドラッグ中・行のドラッグ中でないときだけ真。
+ * @param {Object} params - 引数
+ * @param {{enabled: boolean}} params.state - ボタンの状態
+ * @param {boolean} params.isDragging - キャンバスのドラッグ中か
+ * @param {boolean} params.isRowDragging - 一覧の行のドラッグ中か
+ * @param {boolean} params.isLocked - 操作がロックされているか
+ * @returns {boolean} 切り替えるなら true
+ */
+function canToggleRole({ state, isDragging, isRowDragging, isLocked }) {
+    return state.enabled && !isLocked && !isDragging && !isRowDragging;
+}
+
+/**
+ * 切り抜きのボタンの状態を求める。条件は複合パスのボタン（`resolveCompoundButtonState`）と同じ。
+ * 押された見た目は切り抜きのフォルダのとき（押せないときも出す）。押せる条件・ドラッグ中・ロック中を見た目に含めない理由も同じ。
+ * @param {Object} params - 引数
+ * @param {Array<string>} params.unitIds - 選んでいるまとまりのid
+ * @param {Array<string>} params.selectedGroupIds - 選んでいるフォルダのid
+ * @param {function(string): boolean} params.isEditable - フォルダが変えられる（隠れていない・ロックされていない）か
+ * @param {function(string): boolean} params.isClip - フォルダが切り抜きか
+ * @returns {{groupId: string|null, enabled: boolean, pressed: boolean}} ボタンの状態
+ */
+export function resolveClipButtonState({ unitIds, selectedGroupIds, isEditable, isClip }) {
+    return resolveRoleButtonState({ unitIds, selectedGroupIds, isEditable }, isClip);
+}
+
+/**
+ * 切り抜きのボタンを押したときに切り替えを行うかを返す。条件は`canToggleCompound`と同じ。
+ * @param {Object} params - 引数
+ * @param {{enabled: boolean}} params.state - resolveClipButtonState の結果
+ * @param {boolean} params.isDragging - キャンバスのドラッグ中か
+ * @param {boolean} params.isRowDragging - 一覧の行のドラッグ中か
+ * @param {boolean} params.isLocked - 操作がロックされているか
+ * @returns {boolean} 切り替えるなら true
+ */
+export function canToggleClip({ state, isDragging, isRowDragging, isLocked }) {
+    return canToggleRole({ state, isDragging, isRowDragging, isLocked });
 }
 
 /**
@@ -89,5 +146,5 @@ export function resolveCompoundButtonState({ unitIds, selectedGroupIds, isEditab
  * @returns {boolean} 切り替えるなら true
  */
 export function canToggleCompound({ state, isDragging, isRowDragging, isLocked }) {
-    return state.enabled && !isLocked && !isDragging && !isRowDragging;
+    return canToggleRole({ state, isDragging, isRowDragging, isLocked });
 }

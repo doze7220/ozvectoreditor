@@ -1,6 +1,6 @@
 /**
  * 責務：図形の一覧の行の並び（フォルダの入れ子・折りたたみ）と、字下げ・行の見た目・スクロールの対象を決める規則。
- * 状態を持たず、DOMにも`VectorModel`にも触れない。importは`ItemTreeRules`・`GroupTreeRules`（`itemIdOf`）・`ItemPlaceRules`（`PLACE_KIND`）・`ItemStateRules`（`collectItemStates`）・`CompoundPathRules`（`isCompoundGroup`）だけ。
+ * 状態を持たず、DOMにも`VectorModel`にも触れない。importは`ItemTreeRules`・`GroupTreeRules`（`itemIdOf`）・`ItemPlaceRules`（`PLACE_KIND`）・`ItemStateRules`（`collectItemStates`）・`CompoundPathRules`（`isCompoundGroup`）・`ClipGroupRules`（`isClipGroup`・`collectClipBaseIds`）だけ。
  * `core/`に置くのは、行の並び・見た目の判定を`wiring/`（判定を持たない）にも`palette/`（何もimportしない）にも置けず、`node --test`で確かめるため。
  */
 import { ITEM_KIND } from './ItemTreeRules.js';
@@ -8,6 +8,7 @@ import { itemIdOf } from './GroupTreeRules.js';
 import { PLACE_KIND } from './ItemPlaceRules.js';
 import { collectItemStates } from './ItemStateRules.js';
 import { isCompoundGroup } from './CompoundPathRules.js';
+import { isClipGroup, collectClipBaseIds } from './ClipGroupRules.js';
 
 /**
  * 一覧の1行。
@@ -23,6 +24,8 @@ import { isCompoundGroup } from './CompoundPathRules.js';
  * @property {boolean} collapsed - 折りたたまれているフォルダか（図形は false）
  * @property {boolean} isEmpty - 中身（children）が空のフォルダか（図形は false）
  * @property {boolean} compound - 複合パスのフォルダか（`isCompoundGroup(item)`。図形は false）。内側の複合パス（外側の複合パスの中のフォルダ）・閉じた／空のフォルダも、値を持てば true（効くかは絵では示さない）
+ * @property {boolean} clip - 切り抜きのフォルダか（`isClipGroup(item)`。図形は false）。効かない所（複合パスの中・中が1つ・空・一番下が形を貸せない）にあっても、役割を持てば true
+ * @property {boolean} clipBase - 形を貸している一番下の行か（`collectClipBaseIds(items)`に入るか。図形・フォルダとも）。一番下・切り抜きのフォルダが隠れているとき、一番下の複合パスの中の見えている図形が無いときは false
  * @property {boolean} visible - 自分の表示が入か（`visible !== false`。値が無ければ true）
  * @property {boolean} locked - 自分のロックが入か（`locked === true`。値が無ければ false）
  * @property {boolean} hiddenByAncestor - 上のフォルダのどれかの表示が切か
@@ -50,6 +53,8 @@ import { isCompoundGroup } from './CompoundPathRules.js';
  * @property {boolean} lockedByAncestor - 上のフォルダのどれかのロックが入か（鍵の受け継ぎの見た目）
  * @property {boolean} hidden - 隠れているか（行の名前・サムネイルをうすくする）
  * @property {boolean} compound - 複合パスのフォルダか（フォルダの絵を複合パスの絵にする。図形は false）
+ * @property {boolean} clip - 切り抜きのフォルダか（フォルダの絵を切り抜きの絵にする。図形は false）
+ * @property {boolean} clipBase - 形を貸している一番下の行か（名前に下線を引く）
  */
 
 /** 字下げの1段の幅（px）。 */
@@ -61,7 +66,8 @@ const INDENT_MAX_DEPTH = 6;
  * アイテムの入れ子から、一覧の見えている行を作る。先頭が前面（並びの後ろの要素から順。フォルダは行の次に中身の行）。
  * 折りたたんだフォルダの中身は行にしない。隠れている・ロックの図形も含める。引数は書き換えない。
  * 表示・ロックの項目は`collectItemStates`を1回求めてidで引く（受け継ぐ計算はここに書かない）。
- * 読むのは渡された入れ子の`kind`・`name`・`children`・`collapsed`、図形のアイテムの`item.shape`と`itemIdOf`の結果だけ（`visible`・`locked`の値は読まず、`ItemStateRules`が決めた状態を受け取る。複合パスかは`isCompoundGroup`が決める）。
+ * 下線の行（`clipBase`）も`collectClipBaseIds(items)`を1回求めてidで引く（効いている切り抜きの判定はここで数え直さない）。
+ * 読むのは渡された入れ子の`kind`・`name`・`children`・`collapsed`、図形のアイテムの`item.shape`と`itemIdOf`の結果だけ（`visible`・`locked`の値は読まず、`ItemStateRules`が決めた状態を受け取る。複合パスかは`isCompoundGroup`、切り抜きかは`isClipGroup`が決める）。
  * `ItemListPanel`・図形のプロパティ・図形種別・操作モードを知らない。
  * 計算量は図形の数×深さ（図形・フォルダごとに、上のフォルダすべての行へidを足すため）。
  * @param {Array<Object>} items - アイテムの入れ子
@@ -69,7 +75,7 @@ const INDENT_MAX_DEPTH = 6;
  */
 export function buildItemRows(items) {
     const rows = [];
-    visitList(items, [], true, rows, collectItemStates(items));
+    visitList(items, [], true, rows, collectItemStates(items), collectClipBaseIds(items));
     return rows;
 }
 
@@ -80,9 +86,10 @@ export function buildItemRows(items) {
  * @param {boolean} visible - この並びの行を結果に入れるか
  * @param {ItemRow[]} rows - 結果の行の配列（追記される）
  * @param {Map<string, import('./ItemStateRules.js').ItemState>} states - アイテムのid→表示・ロックの状態
+ * @param {Set<string>} clipBaseIds - 形を貸している一番下の行のid（`collectClipBaseIds`の結果）
  * @returns {void}
  */
-function visitList(list, ancestorRows, visible, rows, states) {
+function visitList(list, ancestorRows, visible, rows, states, clipBaseIds) {
     const depth = ancestorRows.length;
     for (let index = list.length - 1; index >= 0; index--) {
         const item = list[index];
@@ -101,6 +108,8 @@ function visitList(list, ancestorRows, visible, rows, states) {
             collapsed: isGroup && item.collapsed === true,
             isEmpty: isGroup && item.children.length === 0,
             compound: isGroup && isCompoundGroup(item),
+            clip: isGroup && isClipGroup(item),
+            clipBase: clipBaseIds.has(id),
             visible: state.visible,
             locked: state.locked,
             hiddenByAncestor: state.hiddenByAncestor,
@@ -118,7 +127,7 @@ function visitList(list, ancestorRows, visible, rows, states) {
             rows.push(row);
         }
         if (isGroup) {
-            visitList(item.children, [...ancestorRows, row], visible && !row.collapsed, rows, states);
+            visitList(item.children, [...ancestorRows, row], visible && !row.collapsed, rows, states, clipBaseIds);
         }
     }
 }
@@ -206,7 +215,7 @@ function resolveInsertMarkEffects(rows, insertMark) {
  *   または中のフォルダに選んでいるフォルダがある（自分が選ばれていても出す）。
  *   描き込む先が見えない行（閉じたフォルダの中）・閉じたフォルダの一番下のときも出す。
  * - `insertTarget`・`insertLine`：描き込む先の印（`insertMark`）の割り当て。
- * - `visible`・`locked`・`hiddenByAncestor`・`lockedByAncestor`・`hidden`・`compound`：行の値をそのまま渡す（目・鍵・行の見た目の材料）。
+ * - `visible`・`locked`・`hiddenByAncestor`・`lockedByAncestor`・`hidden`・`compound`・`clip`・`clipBase`：行の値をそのまま渡す（目・鍵・行の見た目の材料）。
  * @param {Object} params
  * @param {ItemRow[]} params.rows - `buildItemRows`の結果（書き換えない）
  * @param {function(string): boolean} params.isSelected - 図形のidが選ばれているか
@@ -243,7 +252,9 @@ export function resolveRowViews({ rows, isSelected, selectedGroupIds, insertMark
             hiddenByAncestor: row.hiddenByAncestor,
             lockedByAncestor: row.lockedByAncestor,
             hidden: row.hidden,
-            compound: row.compound
+            compound: row.compound,
+            clip: row.clip,
+            clipBase: row.clipBase
         };
     });
 }
