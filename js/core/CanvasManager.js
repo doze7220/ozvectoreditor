@@ -1,11 +1,10 @@
 /**
- * 責務：Canvas要素への純粋な描画処理（背景の塗り・グリッド・原点表示・アウトライン表示・選択矩形・吸い付きの表示・頂点のハンドル・選択全体の外枠とそのハンドル・グラデーションのハンドルと引き直しの線・複合パスの描画（描く単位ごとの呼び分け）を含む）のみを担う。
+ * 責務：Canvas要素への純粋な描画処理（背景の塗り・グリッド・原点表示・アウトライン表示・選択矩形・吸い付きの表示・頂点のハンドル・選択全体の外枠とそのハンドル・グラデーションのハンドルと引き直しの線・複合パス・フォルダの不透明度の描画（描く単位ごとの呼び分け。描く単位1つの描き方は`DrawUnitRenderer`）を含む）のみを担う。
  * 描画変換は引数で受け取った値から、配色は引数で選ばれた配色の組（モジュール定数）から毎フレーム設定し、状態は保持しない。
  */
 import { computeGridSpacing } from './GridSpacingRules.js';
-import { buildDrawUnits, DRAW_UNIT_KIND } from './CompoundPathRules.js';
-import { drawCompoundPath } from './CompoundPathRenderer.js';
-import { drawWithOpacity } from './OpacityLayerRenderer.js';
+import { buildDrawUnits } from './CompoundPathRules.js';
+import { drawUnit } from './DrawUnitRenderer.js';
 
 /**
  * `render()`の`view`省略時に用いるビュー変換値（倍率1.0・オフセット(0,0)）。
@@ -251,9 +250,11 @@ export class CanvasManager {
      * 描画の既知の制約：線なしの塗りどうしが辺を共有すると、座標をぴったり合わせてもアンチエイリアスで境目にごく薄い線が見える
      * （ズームしても幅は画面上1px程度。座標がずれていた場合のすき間はズームするほど広がる）。
      * 描画順：背景の塗り → 背景グリッド（showGridが偽なら省略） → 軸線・原点マーク
-     * → (1)描く単位ごとの描画（`buildDrawUnits(shapes, compoundPaths)`。図形1つの単位は draw（outlineが真なら drawOutline。＋ホバー中図形の drawHover）、
-     *   複合パスの単位は、outlineが偽なら`drawCompoundPath`で1つのパスとして描き、図形ごとの draw は呼ばない（ホバー中図形の drawHover は呼ぶ）。
-     *   outlineが真なら複合パスの単位も図形ごとの drawOutline。複合パスが無ければ図形ごとの描画だけが並ぶ）
+     * → (1)描く単位ごとの描画（`buildDrawUnits(shapes, compoundPaths, groupLayers)`のいちばん外の単位ごと）。
+     *   outlineが偽なら`drawUnit`で単位1つを描き（図形1つ・複合パス1つ・不透明度が100%未満のフォルダの入れ子。描き方は`DrawUnitRenderer`）、
+     *   その後に`unit.shapes`のうちホバー中の図形の drawHover を呼ぶ（`group`の単位では中の図形のホバーの強調をまとめて重ねた後に描くので、薄くならない）。
+     *   outlineが真なら不透明度をかけず、`unit.shapes`の図形ごとに drawOutline（＋ホバー中図形の drawHover）。
+     *   複合パス・フォルダが無ければ図形ごとの描画だけが並ぶ）
      * → (2)頂点のハンドル（vertexHandles。全図形の描画後・作成中の図形の前）
      *   → (2-2)外枠とそのハンドル（scaleFrame。頂点のハンドルの後・作成中の図形の前。省略・nullなら描かない）
      *   → (2-3)グラデーションのハンドル（gradientHandles。外枠の後。省略・nullなら描かない）
@@ -276,8 +277,11 @@ export class CanvasManager {
      *     `line`が真なら始点→終点の線、`ellipse`があれば`center + cosθ·axisU + sinθ·axisV`の輪郭の閉じた線も描く。外枠の後・作成中の図形の前に描く。省略時・nullは描かない
      * @param {{start: {x: number, y: number}, end: {x: number, y: number}}|null} [state.gradientDrawLine] -
      *     引き直しの途中の線（ワールド座標。破線）。グラデーションのハンドルの後・作成中の図形の前に描く。省略時・nullは描かない
+     * @param {Array<Object>} [state.groupLayers] - 不透明度が100%未満で効いているフォルダ（`CompoundPathRules`の`GroupLayer`の配列。`buildDrawUnits`の第3引数）。省略時は空（`group`の単位は作らない）
+     * @param {function(Object): ({minX:number, minY:number, maxX:number, maxY:number}|null)} [state.measureGroupBounds] -
+     *     `group`の描く単位 → 線を含む外枠（ワールド座標。まとめて薄く描く画面外のキャンバスの範囲に使う）。省略時は常に`null`（落とし方で描く）
      * @param {Map<Object, number>} [state.shapeOpacities] - 図形 → 効く不透明度（0〜99の整数。100%の図形は入らない）。省略時は空（すべて100%）。
-     *     図形1つの描く単位（アウトライン表示でないとき）だけに`drawWithOpacity`でかける。複合パス・ホバーの強調・ハンドル・外枠・作成中の図形はかけない。値は引数で受け取り、モデルを持たない
+     *     図形1つの描く単位（`group`の中の図形を含む。アウトライン表示でないとき）だけに`drawWithOpacity`でかける。複合パス・ホバーの強調・ハンドル・外枠・作成中の図形・アウトライン表示はかけない。値は引数で受け取り、モデルを持たない
      * @param {function(Object): ({minX:number, minY:number, maxX:number, maxY:number}|null)} [state.measureShapeBounds] -
      *     図形 → 線を含む外枠（ワールド座標。まとめて薄く描く画面外のキャンバスの範囲に使う）。省略時は常に`null`（落とし方で描く）
      * @param {Object|null} [state.draftShape] - 作成中の未確定図形。draw(ctx) メソッドを持つ場合、全図形・ハンドルの後に重ねて描画する
@@ -293,7 +297,7 @@ export class CanvasManager {
      * @param {boolean} [state.darkBackground] - 真なら黒の背景用の配色の組、偽なら白の背景用の配色の組を使う。省略時は偽
      * @param {boolean} [state.showGrid] - 偽なら背景グリッド（細線・太線）のみ描かない（軸線・原点マークは常に描く）。省略時は真
      */
-    render(shapes, { hoveredId = null, draftShape = null, selectionRect = null, view = DEFAULT_VIEW, snapPoint = null, snapPointVertex = false, outline = false, darkBackground = false, showGrid = true, vertexHandles = [], scaleFrame = null, compoundPaths = [], gradientHandles = null, gradientDrawLine = null, shapeOpacities = new Map(), measureShapeBounds = () => null } = {}) {
+    render(shapes, { hoveredId = null, draftShape = null, selectionRect = null, view = DEFAULT_VIEW, snapPoint = null, snapPointVertex = false, outline = false, darkBackground = false, showGrid = true, vertexHandles = [], scaleFrame = null, compoundPaths = [], gradientHandles = null, gradientDrawLine = null, shapeOpacities = new Map(), measureShapeBounds = () => null, groupLayers = [], measureGroupBounds = () => null } = {}) {
         const dpr = this.#pixelRatio;
         const scheme = darkBackground ? COLOR_SCHEMES.dark : COLOR_SCHEMES.light;
 
@@ -321,21 +325,20 @@ export class CanvasManager {
 
         // 4. 描く単位ごとに描画する（図形1つ＝各Shapeの通常描画（アウトライン表示ならアウトライン描画）、複合パス＝1つのパス）。
         //    ホバー中の強調描画をポリモーフィックに呼び出す
-        for (const unit of buildDrawUnits(shapes, compoundPaths)) {
-            const asCompound = unit.kind === DRAW_UNIT_KIND.COMPOUND && !outline;
-            if (asCompound) {
-                drawCompoundPath(this.ctx, unit);
-            }
-            for (const shape of unit.shapes) {
-                if (!asCompound) {
-                    if (outline) {
-                        shape.drawOutline(this.ctx, view.scale, scheme.outline);
-                    } else {
-                        drawWithOpacity(this.ctx, shapeOpacities.get(shape), () => measureShapeBounds(shape), (target) => shape.draw(target));
+        for (const unit of buildDrawUnits(shapes, compoundPaths, groupLayers)) {
+            if (outline) {
+                for (const shape of unit.shapes) {
+                    shape.drawOutline(this.ctx, view.scale, scheme.outline);
+                    if (shape.id === hoveredId) {
+                        shape.drawHover(this.ctx, view.scale);
                     }
                 }
-                if (shape.id === hoveredId) {
-                    shape.drawHover(this.ctx, view.scale);
+            } else {
+                drawUnit(this.ctx, unit, { shapeOpacities, measureShapeBounds, measureGroupBounds });
+                for (const shape of unit.shapes) {
+                    if (shape.id === hoveredId) {
+                        shape.drawHover(this.ctx, view.scale);
+                    }
                 }
             }
         }

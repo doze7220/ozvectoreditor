@@ -158,6 +158,7 @@
 *   **2章 責務の持ち主**の不透明度の行を今の形に直す（案）：「図形・フォルダの不透明度の効く値（複合パスのフォルダの中は効かない）と欄の対象 → `js/core/ShapeOpacityRules.js` の `collectShapeOpacities`・`listGroupOpacityLayers`・`selectOpacityTargets` だけ」。`OpacityLayerRenderer`の行は「入れ子は`drawWithOpacity`を入れ子で呼ぶ」ことを足すかを記載基準で判断する（足さなくても誤りでなければ変えない）。
 *   **2章**に「描く単位（図形1つ・複合パス1つ・不透明度が100%未満のフォルダの入れ子）の作り方 → `js/core/CompoundPathRules.js` の `buildDrawUnits` だけ（エディタの描画と書き出しが同じ単位を使う）」を足すかを記載基準で判断する（どのレンダラーにも書けてしまい、2か所に書くとエディタと書き出しの見た目がずれるため、足す方向で判断する）。
 *   `import-rules`の表は変えない。
+*   T6の実装で`CanvasManager`が`CompoundPathRenderer`・`OpacityLayerRenderer`をimportしなくなり、`DrawUnitRenderer`が両方をimportすることを確かめた（上の1章の項の直し方のとおりでよい）。
 *   （各タスクの実行時に影響が判明した場合は、この欄へ追記する）
 
 ## 3. タスクリスト
@@ -227,7 +228,7 @@
         *   テストを書く（4章）。`node --test`全件合格・`node tools/check-rules.js`・画面が開けること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク6: エディタのキャンバスでフォルダをまとめて薄く描く（`DrawUnitRenderer`・`CanvasManager`・`main.js`）
+*   [x] タスク6: エディタのキャンバスでフォルダをまとめて薄く描く（`DrawUnitRenderer`・`CanvasManager`・`main.js`）
     *   **監査** : あり（新しいレンダラー・描画の変更・ファイルをまたぐ変更・ctxの状態の扱い）
     *   **対象ファイル** :
         *   `./js/core/DrawUnitRenderer.js` :（新規）
@@ -413,7 +414,12 @@
         *   新規`test/core/DrawUnitRenderer.test.js`（偽の`ctx`の作り方は`test/io/CodeExporter.opacity.test.js`・`test/core/OpacityLayerRenderer.test.js`にならう。画面外のキャンバスは`ctx.canvas.ownerDocument.createElement`の偽物で記録する。`globalThis`には代入しない。**注意**：`drawWithOpacity`は画面外のキャンバスを描き先の`ctx.canvas.ownerDocument.createElement('canvas')`で作る（`js/core/OpacityLayerRenderer.js`の`createLayerCanvas`、206〜208行）。入れ子の`group`では、内側の`drawWithOpacity`の描き先が外の画面外のキャンバスの`ctx`になるので、偽の`createElement`が返す偽のキャンバス要素にも`ownerDocument`（同じ偽の`createElement`を持つもの）を持たせ、その`getContext('2d')`が返す偽の`ctx`の`canvas`がその要素を指すようにすること。持たせないと内側は`OffscreenCanvas`へ落ちるか作れず、入れ子の記録を確かめられない）：図形1つの単位の記録が`drawWithOpacity`＋`shape.draw`を直接呼んだ記録と同じ（100%・50%）、複合パスの単位が`drawCompoundPath`の記録と同じ、50%の`group`の単位が画面外のキャンバスに中を描いて`globalAlpha`0.5で`drawImage`する（`measureGroupBounds`に単位が渡る）、入れ子の`group`（内側も画面外のキャンバスの中で同じ描き方）、50%の図形を入れた50%の`group`、0%の`group`は何も描かない、描いた後に描き先の変換・`globalAlpha`が残らない（`save`と`restore`の数がそろう）。
     *   確認：`ThumbnailRenderer`・`ThumbnailRules`・`ItemListWiring`は変えない（図形の行のサムネイルは図形自身の値だけで描かれ、外のフォルダの値を掛けない）。
 *   **作業内容** :
-    *   (実行時に記入)
+    *   `DrawUnitRenderer.js`（新規）：`drawUnit(ctx, unit, { shapeOpacities, measureShapeBounds, measureGroupBounds })`。図形1つ→`drawWithOpacity`＋`shape.draw`、複合パス→`drawCompoundPath`、`group`→`drawWithOpacity`の中で`unit.units`を再帰。知らない`kind`は何もしない。JSDocに入れ子・一致テストの場所・ホバー等は描かないことを書いた。
+    *   `CanvasManager.js`：importを`buildDrawUnits`・`drawUnit`に替え（`DRAW_UNIT_KIND`・`drawCompoundPath`・`drawWithOpacity`は外した）、`render`に`groupLayers`・`measureGroupBounds`を足した。描く単位ごとの流れは、アウトライン表示なら`unit.shapes`の図形ごとに`drawOutline`＋ホバー、そうでなければ`drawUnit`の後に`unit.shapes`のホバー中の図形の`drawHover`。JSDoc・先頭の責務定義を直した。
+    *   `CompoundPathRenderer.js`・`OpacityLayerRenderer.js`：コメントだけ直した（呼び出し元は`DrawUnitRenderer`）。
+    *   `main.js`：`renderCurrentState`が`groupLayers: model.getGroupOpacityLayers()`・`measureGroupBounds: (unit) => shapeExtentReader.getDrawUnitBounds(unit)`を渡す。JSDocを書き足した。
+    *   テスト：新規`test/core/DrawUnitRenderer.test.js`（8件。図形1つ・複合パス・50%のgroup・入れ子・50%の図形を入れた50%のgroup・0%・知らないkind・save/restoreの数）。偽のキャンバス要素にも`ownerDocument`を持たせ、入れ子の記録を確かめた。
+    *   `node --test`は5443件全件合格、`node tools/check-rules.js`は違反0件。画面の起動は未操作（`CanvasManager`・`main.js`にテストは置かない）。`ThumbnailRenderer`・`ThumbnailRules`・`ItemListWiring`は変えていない。
 
 ### タスク7: 書き出したJSの`draw`（`DRAW_SOURCE`）に`group`要素の描き方を足す
 *   **指示** :
@@ -475,6 +481,7 @@
 * **「書き出したJSのテキストは今と同じ」の読み方（実装統括の判断で確定）**：要件5の「不透明度100%のフォルダしか無い絵の描画要素・書き出したJSのテキストは今と同じにする」は、REQの括弧書き「（フォルダの要素・キーを足さない）」のとおり、埋め込むデータ（`elements`・`bounds`）と`draw`が呼ぶ命令の並びが今と同じであればよい。共通の描画処理`DRAW_SOURCE`のテキストに`group`の描き方が増えること（どの絵の書き出しでもテキストが変わること。16-01で不透明度の写しを足したときと同じ）は許す。T7・T8はこの読み方で進める。
 * **ホバーの強調の重なり順**：不透明度が100%未満のフォルダの中の図形のホバーの強調は、フォルダをまとめて重ねた後に描く（その単位の上）。今は図形を描いた直後に描くため、フォルダの中で後ろの図形が前の図形のホバーの強調を覆うことがあったが、100%未満のフォルダの中ではホバーの強調が覆われなくなる。100%のフォルダ・フォルダの外は今のまま。テストプレイで確かめてほしい。
 * **描画要素から開き直したときの形**：`group`の中の`compoundPath`は、不透明度を持つフォルダの中の複合パスのフォルダとして戻る（元が「不透明度を持つ複合パスのフォルダ」1つでも、開き直すとフォルダが1段増える）。見た目と、もう一度書き出した要素は同じ。描画要素からの組み立ては今も名前・100%のフォルダ・隠した図形を戻さないので、その範囲の違いとした。
+* **T6のテスト**：`DrawUnitRenderer.test.js`の偽の`ctx`は`getTransform`が恒等を返すだけで、画面外のキャンバスの大きさは外枠（`BOUNDS`）から決まる。実画面の見た目（入れ子の重なり・拡大・回転・dpr2でのくっきり）はテストプレイで確かめてほしい。
 * **確認用ページ**：`js/check/SpriteCheckInspector.js`は最上位の`elements`の数を出しているので、100%未満のフォルダがある絵では数がフォルダの中身を数えない値になる（確認用ページは変えない範囲のため、そのままにする）。
 * **アイコンの絵（`asset/sprite/`）**：古い`DRAW_SOURCE`のまま埋め込まれているが、`group`を含まないので描き直さなくてよい（変えない）。
 * **性能**：100%未満のフォルダは描くたびに画面外のキャンバスを入れ子の数だけ作る（使い回す仕組みは今回やらない）。大きく入れ子にした絵での描画の重さはテストプレイで見てほしい。

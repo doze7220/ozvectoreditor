@@ -1,7 +1,7 @@
 /**
  * 責務：複合パス（中の図形の輪郭を1つのパスにまとめ、一番下の図形のスタイルで`evenodd`の塗り（単色・グラデーション）と線を描く）のCanvas描画のみ。
  * 命令の順は書き出したJSの`compoundPath`の描き方と同じ。線の位置（内側・中央・外側）と線の端・角（`style.strokeCap`・`strokeJoin`の設定と中央の後の戻し）の描き分けを含む。状態を持たない。
- * `CanvasManager`から分けてあるのは、`ThumbnailRenderer`と同じく描き方を`node --test`で確かめられるようにするため（`CanvasManager`が呼ぶ向き）。
+ * `CanvasManager`・`DrawUnitRenderer`から分けてあるのは、`ThumbnailRenderer`と同じく描き方を`node --test`で確かめられるようにするため（`DrawUnitRenderer`が呼ぶ向き）。
  */
 
 /**

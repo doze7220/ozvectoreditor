@@ -21,7 +21,7 @@ const OPACITY_FULL = 100;
  * 描く物を、不透明度（%）をかけてまとめて薄く描く。線と塗りの重なりを含めて1枚の絵として薄くする。
  *
  * 決まり（これが正本。io/CodeExporter.js の DRAW_SOURCE の drawWithOpacity はこれに合わせた写しで、一致テストで確かめる。
- * 使う所は core/CanvasManager.js・core/ThumbnailRenderer.js）：
+ * 使う所は core/DrawUnitRenderer.js（入れ子で呼ぶ）・core/ThumbnailRenderer.js）：
  * 1. opacity が数で opacity < 100 でなければ（100・undefined・受理しない値）drawContent(ctx) だけ呼ぶ
  *    （今と同じ命令の並び。save・globalAlpha を足さない）。
  * 2. opacity <= 0 なら何も描かない（命令なし）。

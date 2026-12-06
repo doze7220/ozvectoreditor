@@ -267,7 +267,9 @@ document.addEventListener('DOMContentLoaded', () => {
      * （グラデーションのモードのときだけ照会を呼び、ほかのモードは`null`。起動の途中の再描画では選択モードなので、後に宣言される`shapeStyleEditor`を参照しない）。
      * 引き直しの線は`inputTracker.getGradientDrawView()`（`InputTracker`の控え）を`gradientDrawLine`として渡す。
      * 図形の不透明度は`model.getShapeOpacities()`を`shapeOpacities`として、線を含む外枠の照会（`shapeExtentReader.getShapeBounds`）を`measureShapeBounds`として渡す
-     * （まとめて薄く描く規則はCanvasManager・OpacityLayerRendererが持つ。ここに判定・計算は書かない）。
+     * （まとめて薄く描く規則はCanvasManager・DrawUnitRenderer・OpacityLayerRendererが持つ。ここに判定・計算は書かない）。
+     * フォルダの不透明度は`model.getGroupOpacityLayers()`を`groupLayers`として、描く単位1つの外枠の照会（`shapeExtentReader.getDrawUnitBounds`）を`measureGroupBounds`として渡す
+     * （描く単位の入れ子の作り方は`CompoundPathRules.buildDrawUnits`、描き方は`DrawUnitRenderer`が持つ。ここに判定・計算は書かない）。
      * 常時ループ（requestAnimationFrame）は持たない。再描画は上の4経路の変化の通知で、この関数を同期的に呼んで行う。機能専用の再描画・同期処理は足さない（再描画・UI同期のきっかけはこの関数に集める）。
      */
     function renderCurrentState() {
@@ -292,7 +294,9 @@ document.addEventListener('DOMContentLoaded', () => {
             view: viewTransform.getState(),
             compoundPaths: model.getCompoundPaths(),
             shapeOpacities: model.getShapeOpacities(),
-            measureShapeBounds: (shape) => shapeExtentReader.getShapeBounds(shape)
+            measureShapeBounds: (shape) => shapeExtentReader.getShapeBounds(shape),
+            groupLayers: model.getGroupOpacityLayers(),
+            measureGroupBounds: (unit) => shapeExtentReader.getDrawUnitBounds(unit)
         });
     }
 
