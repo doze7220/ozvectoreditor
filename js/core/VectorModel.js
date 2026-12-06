@@ -13,7 +13,7 @@ import { resolveGroupCandidates, resolveSelectedGroupIds, resolveRevealIds, reso
 import { listVisibleShapes, listEditableShapes, collectEditableIds, applyItemStates } from './ItemStateRules.js';
 import { resolveRemoval } from './RemovalRules.js';
 import { setCompound, listCompoundPaths } from './CompoundPathRules.js';
-import { collectShapeOpacities, selectOpacityTargets, applyItemOpacities } from './ShapeOpacityRules.js';
+import { collectShapeOpacities, listGroupOpacityLayers, selectOpacityTargets, applyItemOpacities } from './ShapeOpacityRules.js';
 import { setCollapsed, expandGroupsContaining } from './GroupCollapseRules.js';
 
 /**
@@ -370,6 +370,15 @@ export class VectorModel {
      */
     getShapeOpacities() {
         return collectShapeOpacities(this.#items);
+    }
+
+    /**
+     * 不透明度が100%未満で効いているフォルダの並び（前順）を返す照会。描く単位を入れ子にする材料で、`CompoundPathRules.buildDrawUnits`の第3引数になる。
+     * 毎回`#items`から求める（`getCompoundPaths`と同じ形。規則は`ShapeOpacityRules.listGroupOpacityLayers`）。
+     * @returns {Array<{groupId: string, opacity: number, shapes: Object[]}>} 効いているフォルダ（opacityは0〜99）
+     */
+    getGroupOpacityLayers() {
+        return listGroupOpacityLayers(this.#items);
     }
 
     /**

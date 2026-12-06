@@ -4,6 +4,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { VectorModel } from '../../js/core/VectorModel.js';
+import { listGroupOpacityLayers } from '../../js/core/ShapeOpacityRules.js';
 import { Line } from '../../js/shapes/Line.js';
 
 /**
@@ -125,5 +126,21 @@ describe('VectorModel の不透明度', () => {
         model.commitDraft();
         assert.equal(model.getShapes().length, 1);
         assert.equal(model.getShapeOpacities().size, 0);
+    });
+
+    it('getGroupOpacityLayers は listGroupOpacityLayers(getItems()) と同じ中身を返す', () => {
+        const { model } = setup([s('a'), g('g1', [s('b'), g('g2', [s('c')], { opacity: 20 })], { opacity: 50 }), g('g3', [s('d')])]);
+        const layers = model.getGroupOpacityLayers();
+        const expected = listGroupOpacityLayers(model.getItems());
+        assert.equal(layers.length, 2);
+        assert.deepEqual(layers, expected);
+        assert.deepEqual(layers.map((l) => [l.groupId, l.opacity, l.shapes.length]), [['g1', 50, 2], ['g2', 20, 1]]);
+    });
+
+    it('getGroupOpacityLayers は setItemOpacities の後の値を毎回求める', () => {
+        const { model } = setup([g('g1', [s('b')])]);
+        assert.deepEqual(model.getGroupOpacityLayers(), []);
+        model.setItemOpacities([{ id: 'g1', opacity: 30 }]);
+        assert.equal(model.getGroupOpacityLayers()[0].opacity, 30);
     });
 });

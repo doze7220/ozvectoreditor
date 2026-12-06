@@ -1,5 +1,5 @@
 /**
- * 責務：複合パスのフォルダの規則（属性の読み書き・効いている複合パスの中身と一番下の図形・描く単位・塗られた所の判定・スタイルの反映先への読み替え）。
+ * 責務：複合パスのフォルダの規則（属性の読み書き・効いている複合パスの中身と一番下の図形・描く単位（フォルダの不透明度の入れ子を含む）・塗られた所の判定・スタイルの反映先への読み替え）。
  * 図形は`isInsideOutline`・`isFillable`と共通プロパティのスタイル（線の色・太さ・線の位置・線の端・線の角・塗りの色・塗りのグラデーション）だけを読み、種別の分岐を持たない。
  * 状態を持たずDOMに触れない。importは ItemTreeRules・ItemStateRules のみ。
  */
@@ -38,15 +38,23 @@ import { listItemStates } from './ItemStateRules.js';
  */
 
 /**
- * 描く単位。図形1つ、または複合パス1つ。
- * @typedef {{kind: 'shape', shapes: Object[]} | {kind: 'compound', groupId: string, shapes: Object[], style: CompoundStyle, baseEditable: boolean}} DrawUnit
+ * 不透明度が100%未満で効いているフォルダ1つ。描く単位を入れ子にする材料。作るのは`ShapeOpacityRules.listGroupOpacityLayers`。
+ * @typedef {Object} GroupLayer
+ * @property {string} groupId - フォルダのid
+ * @property {number} opacity - フォルダの不透明度（0〜99）
+ * @property {Object[]} shapes - 中の見えている図形（描画順。1つ以上。内側のフォルダ・複合パスの中を含む）
+ */
+
+/**
+ * 描く単位。図形1つ、複合パス1つ、または不透明度が100%未満のフォルダ1つ（`group`。中の描く単位の入れ子を`units`に持つ。`shapes`は中の葉の図形すべて）。
+ * @typedef {{kind: 'shape', shapes: Object[]} | {kind: 'compound', groupId: string, shapes: Object[], style: CompoundStyle, baseEditable: boolean} | {kind: 'group', groupId: string, opacity: number, shapes: Object[], units: DrawUnit[]}} DrawUnit
  */
 
 /**
  * 描く単位の種類の値。
- * @type {Readonly<{SHAPE: 'shape', COMPOUND: 'compound'}>}
+ * @type {Readonly<{SHAPE: 'shape', COMPOUND: 'compound', GROUP: 'group'}>}
  */
-export const DRAW_UNIT_KIND = Object.freeze({ SHAPE: 'shape', COMPOUND: 'compound' });
+export const DRAW_UNIT_KIND = Object.freeze({ SHAPE: 'shape', COMPOUND: 'compound', GROUP: 'group' });
 
 /**
  * アイテムが複合パスのフォルダか（フォルダで`compound === true`）を判定する。
@@ -209,26 +217,71 @@ export function mapCompoundsByShape(compoundPaths) {
  * 見えている図形の並び（描画順）から描く単位の並びを作る。
  * 複合パスに入っていない図形は1つずつの単位、複合パスは最初に出会った位置に1つの単位、2回目以降の中の図形は飛ばす。
  * 描く単位を作るだけで、図形どうしの合体・型抜きなどの形の計算は無い。
+ *
+ * 第3引数`groupLayers`（不透明度が100%未満で効いているフォルダの並び）があれば、描く単位を入れ子にする。
+ * フォルダ1つは`group`の単位1つになり、中の描く単位（図形1つ・複合パス1つ・内側の`group`）を`units`に描画順で持つ。
+ * `group`の単位の`shapes`はそのフォルダの`GroupLayer`の`shapes`（中の葉の図形すべて）で、`units`の葉の図形と同じ集まり。
+ * 不透明度100%のフォルダ・空のフォルダ・中がすべて隠れたフォルダ・隠れたフォルダは材料（`groupLayers`）に入らないので`group`の単位にならない。
+ * `groupLayers`が空（省略）なら、今と同じ平らな単位（同じ形・同じ順）を返す。
+ * エディタの描画（`DrawUnitRenderer`）と書き出し（`SpriteSerializer`）は、同じ3つの値でこの関数を呼び、同じ単位の木を使う。
+ *
+ * `groupLayers`の前提（呼び出し側が守る。`ShapeOpacityRules.listGroupOpacityLayers`の結果をそのまま渡せば満たされる）：
+ * 前順（外のフォルダが先）。1つの`GroupLayer`の`shapes`は`shapes`の並びの中で連続する。
+ * 内側の`GroupLayer`の`shapes`は外側のものに含まれる。複合パスの中の図形は1つの`GroupLayer`にすべて入るか、1つも入らない。
  * @param {Object[]} shapes - 見えている図形（描画順）
  * @param {CompoundPath[]} compoundPaths - `listCompoundPaths`の結果
- * @returns {DrawUnit[]} 描く単位（描画順）
+ * @param {GroupLayer[]} [groupLayers] - `ShapeOpacityRules.listGroupOpacityLayers`の結果。省略・空なら平らな単位
+ * @returns {DrawUnit[]} 描く単位（描画順。`group`の単位は中の単位を`units`に持つ）
  */
-export function buildDrawUnits(shapes, compoundPaths) {
+export function buildDrawUnits(shapes, compoundPaths, groupLayers = []) {
     const byShape = mapCompoundsByShape(compoundPaths);
+    // 図形 → その図形を含む GroupLayer の並び（外→内。groupLayers の順に足せば外→内になる）
+    const layersByShape = new Map();
+    for (const layer of groupLayers) {
+        for (const shape of layer.shapes) {
+            const chain = layersByShape.get(shape);
+            if (chain === undefined) {
+                layersByShape.set(shape, [layer]);
+            } else {
+                chain.push(layer);
+            }
+        }
+    }
     const emitted = new Set();
     /** @type {DrawUnit[]} */
-    const units = [];
+    const roots = [];
+    /** 開いている group の積み（外→内）。layer は開いた GroupLayer、unit はその group の単位。 */
+    const stack = [];
     for (const shape of shapes) {
         const compound = byShape.get(shape);
-        if (compound === undefined) {
-            units.push({ kind: DRAW_UNIT_KIND.SHAPE, shapes: [shape] });
+        if (compound !== undefined && emitted.has(compound)) {
             continue;
         }
-        if (emitted.has(compound)) {
+        const chain = layersByShape.get(shape) ?? [];
+        let common = 0;
+        while (common < stack.length && common < chain.length && stack[common].layer === chain[common]) {
+            common += 1;
+        }
+        stack.length = common;
+        for (let i = common; i < chain.length; i += 1) {
+            const layer = chain[i];
+            const unit = {
+                kind: DRAW_UNIT_KIND.GROUP,
+                groupId: layer.groupId,
+                opacity: layer.opacity,
+                shapes: layer.shapes,
+                units: []
+            };
+            (stack.length === 0 ? roots : stack[stack.length - 1].unit.units).push(unit);
+            stack.push({ layer, unit });
+        }
+        const target = stack.length === 0 ? roots : stack[stack.length - 1].unit.units;
+        if (compound === undefined) {
+            target.push({ kind: DRAW_UNIT_KIND.SHAPE, shapes: [shape] });
             continue;
         }
         emitted.add(compound);
-        units.push({
+        target.push({
             kind: DRAW_UNIT_KIND.COMPOUND,
             groupId: compound.groupId,
             shapes: compound.shapes,
@@ -236,7 +289,7 @@ export function buildDrawUnits(shapes, compoundPaths) {
             baseEditable: compound.baseEditable
         });
     }
-    return units;
+    return roots;
 }
 
 /**

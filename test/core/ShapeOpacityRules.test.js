@@ -1,10 +1,10 @@
 /**
- * 責務: ShapeOpacityRulesの効く値・欄の対象（図形・フォルダ）・値の反映の4関数を検証する。
+ * 責務: ShapeOpacityRulesの効く値・欄の対象（図形・フォルダ）・値の反映の5関数を検証する。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    readItemOpacity, collectShapeOpacities, selectOpacityTargets, applyItemOpacities
+    readItemOpacity, collectShapeOpacities, listGroupOpacityLayers, selectOpacityTargets, applyItemOpacities
 } from '../../js/core/ShapeOpacityRules.js';
 import { Line } from '../../js/shapes/Line.js';
 
@@ -63,6 +63,60 @@ describe('collectShapeOpacities', () => {
         assert.equal(map.get(inNormal.shape), 30);
         assert.equal(map.has(inCompound.shape), false);
         assert.equal(map.has(deep.shape), false);
+    });
+});
+
+describe('listGroupOpacityLayers', () => {
+    it('100%のフォルダ・キーなしは入らず、50・0は入る', () => {
+        const layers = listGroupOpacityLayers([
+            g('g100', [s('a')]),
+            g('g50', [s('b')], { opacity: 50 }),
+            g('g0', [s('c')], { opacity: 0 })
+        ]);
+        assert.deepEqual(layers.map((l) => [l.groupId, l.opacity]), [['g50', 50], ['g0', 0]]);
+    });
+
+    it('空のフォルダ・中がすべて隠れたフォルダ・隠れたフォルダ（外が隠れているものも）は入らない', () => {
+        const layers = listGroupOpacityLayers([
+            g('empty', [], { opacity: 50 }),
+            g('allHidden', [s('a', { visible: false })], { opacity: 50 }),
+            g('hidden', [s('b')], { opacity: 50, visible: false }),
+            g('outerHidden', [g('inner', [s('c')], { opacity: 50 })], { visible: false })
+        ]);
+        assert.deepEqual(layers, []);
+    });
+
+    it('ロックしたフォルダは入る', () => {
+        const layers = listGroupOpacityLayers([g('g1', [s('a')], { opacity: 50, locked: true })]);
+        assert.deepEqual(layers.map((l) => l.groupId), ['g1']);
+    });
+
+    it('前順（外→内）で、shapes は見えている図形だけを描画順に持ち内側のフォルダの中も含む', () => {
+        const a = s('a');
+        const hid = s('hid', { visible: false });
+        const b = s('b');
+        const c = s('c');
+        const layers = listGroupOpacityLayers([
+            g('outer', [a, hid, g('inner', [b], { opacity: 20 }), c], { opacity: 50 })
+        ]);
+        assert.deepEqual(layers.map((l) => l.groupId), ['outer', 'inner']);
+        assert.deepEqual(layers[0].shapes, [a.shape, b.shape, c.shape]);
+        assert.deepEqual(layers[1].shapes, [b.shape]);
+    });
+
+    it('複合パスのフォルダ自身は入り、その中のフォルダは入らない', () => {
+        const layers = listGroupOpacityLayers([
+            g('cp', [s('a'), g('inCp', [s('b')], { opacity: 10 })], { compound: true, opacity: 40 })
+        ]);
+        assert.deepEqual(layers.map((l) => [l.groupId, l.opacity]), [['cp', 40]]);
+        assert.equal(layers[0].shapes.length, 2);
+    });
+
+    it('複合パスのフォルダが100%ならその中のフォルダも入らず、引数は書き換えない', () => {
+        const items = [g('cp', [g('inCp', [s('b')], { opacity: 10 })], { compound: true })];
+        const snapshot = JSON.stringify(items);
+        assert.deepEqual(listGroupOpacityLayers(items), []);
+        assert.equal(JSON.stringify(items), snapshot);
     });
 });
 

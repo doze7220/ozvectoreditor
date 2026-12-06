@@ -201,7 +201,7 @@
         *   `node --test`全件合格・`node tools/check-rules.js`・画面が開けること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク4: 入れ子の描く単位（`ShapeOpacityRules.listGroupOpacityLayers`・`CompoundPathRules.buildDrawUnits`の第3引数・`VectorModel.getGroupOpacityLayers`）
+*   [x] タスク4: 入れ子の描く単位（`ShapeOpacityRules.listGroupOpacityLayers`・`CompoundPathRules.buildDrawUnits`の第3引数・`VectorModel.getGroupOpacityLayers`）
     *   **監査** : あり（描く単位の新しい仕組み。エディタと書き出しが共有する規則）
     *   **対象ファイル** :
         *   `./js/core/ShapeOpacityRules.js` :（更新）
@@ -376,7 +376,11 @@
         *   新規`test/core/CompoundPathRules.groupLayers.test.js`（先頭行に単一責務のJSDoc）：第3引数なし・空は今と同じ結果（`deepEqual`）、50%のフォルダが`group`の単位1つに中の図形の単位を持ち前後の図形は外に並ぶ、入れ子のフォルダ（`group`の中に`group`）、`group`の中の複合パス、複合パスのフォルダ自身が`group`のとき（`group`の中に複合パスの単位1つ）、兄弟の2つのフォルダ、フォルダの最後の図形の後で`group`が閉じる、`group`の単位の`shapes`が中の葉の図形すべて。材料は`listGroupOpacityLayers`・`listCompoundPaths`・`listVisibleShapes`で実物から作ってよい。
         *   `test/core/VectorModel.opacity.test.js`に`getGroupOpacityLayers`が`listGroupOpacityLayers(getItems())`と同じ中身を返すこと。
 *   **作業内容** :
-    *   (実行時に記入)
+    *   `CompoundPathRules.js`：typedef `GroupLayer`、`DrawUnit`に`group`、`DRAW_UNIT_KIND.GROUP`を足し、`buildDrawUnits(shapes, compoundPaths, groupLayers = [])`を入れ子に対応させた（図形→外から内の`GroupLayer`の並びを引き、開いている`group`の積みとの共通の先頭まで戻して足りない分を開く。`groupLayers`が空なら今と同じ平らな単位）。JSDoc（前提・`group`の`shapes`/`units`・単位にならないもの）と先頭の責務定義の「描く単位」を直した。importは増やしていない。
+    *   `ShapeOpacityRules.js`：`listGroupOpacityLayers(items)`を足し（`listShapeItems`をimport。隠れたフォルダは下ごと飛ばす・複合パスのフォルダ自身は入れてその中へ進まない・ロックに依らない）、先頭の決まりのコメントに足した。
+    *   `VectorModel.js`：`getGroupOpacityLayers()`（毎回求める照会）とimportを足した。
+    *   テスト：`ShapeOpacityRules.test.js`に`listGroupOpacityLayers`（6件）、新規`CompoundPathRules.groupLayers.test.js`（12件）、`VectorModel.opacity.test.js`に2件。
+    *   `node --test`は5430件全件合格、`node tools/check-rules.js`は違反0件。画面の起動は未操作（第3引数を渡す所がまだ無く、描画・書き出しは今のまま）。
 
 ### タスク5: 描く単位1つの外枠の照会（`SpriteSerializer.computeDrawUnitBounds`・`ShapeExtentReader.getDrawUnitBounds`）
 *   **指示** :
@@ -474,3 +478,4 @@
 * **目視で確かめてほしい所**：重なった図形を入れたフォルダを50%にして重なりが濃くならないこと、50%の図形を入れた50%のフォルダが25%に見えること、複合パスのフォルダ50%、拡大・回転・`devicePixelRatio`2でぼけずずれないこと、ホバーの強調・選択の外枠・ハンドル・アウトライン表示が薄くならないこと、書き出したJS・PNG・開き直しで同じに見えること。
 * **タスク2の実行メモ**：欄の見出し・`palette/ShapeOpacityField.js`・`main.js`・`ItemListWiring`は変えていない（`getOpacityTargets`・`buildOpacityFieldView`の呼び出しは`ShapeOpacityEditor`だけ）。このタスクの終わりで欄はフォルダの値を変えられ保存されるが、まだ描かない（T6以降）。目視推奨：「図形」パネルでフォルダの行を選び、欄を操作して値が変わり、中の図形の値が変わらないこと。
 * **タスク3の実行メモ**：テストでフォルダを入れ子にするには、`setSelection(ids, { groupIds: [内側のフォルダ] })`のように内側のフォルダも選ぶ必要がある（図形のidだけ選んで`groupSelection`すると、内側のフォルダから図形が出て新しいフォルダへ移り、内側のフォルダは空で残る）。一覧でフォルダの行を選んだ状態は、中の図形もすべて選んだうえで`groupIds`を渡す（テスト内の`selectGroup`）。
+* **タスク4の実行メモ**：`buildDrawUnits`は、`groupLayers`の各`shapes`が`shapes`の中で連続し、複合パスの中の図形は1つの`GroupLayer`にすべて入るか入らない前提で動く（`listGroupOpacityLayers`の結果なら満たす。手で組む材料では守ること）。複合パスのフォルダ自身が100%未満のときは、`group`の単位の中に複合パスの単位が1つ入る（`groupId`は同じ）。開発資料への影響は今のところ無し（既存の更新予定のとおり）。

@@ -2,7 +2,7 @@
  * 責務：図形・フォルダの不透明度の効く値（複合パスのフォルダの中は効かない）・欄の対象の選び方・値をアイテムへ当てる計算の規則。
  * 状態を持たずDOMに触れない。図形クラス・VectorModel・描き方・作業データ形式を知らない。名前の「Shape」は図形の一覧（「図形」パネル）の行の意味で、フォルダの行を含む。
  */
-import { ITEM_KIND } from './ItemTreeRules.js';
+import { ITEM_KIND, listShapeItems } from './ItemTreeRules.js';
 import { isCompoundGroup } from './CompoundPathRules.js';
 import { collectItemStates } from './ItemStateRules.js';
 import { itemIdOf } from './GroupTreeRules.js';
@@ -15,6 +15,8 @@ import { OPACITY_FULL, isItemOpacity } from './ItemAttributeRules.js';
  *   複合パスのフォルダの中のフォルダ・図形の値は効かない（保つ）。複合パスのフォルダ自身は対象になる。
  * ・効く所は図形1つの描く単位（エディタのキャンバス・サムネイル・書き出し）。複合パスのフォルダの中の図形は効かない（値は行に保つ。出すとまた効く）。
  *   効く値の正本は`collectShapeOpacities`、欄の対象の正本は`selectOpacityTargets`で、描画・書き出し・欄はこれらだけを使う。
+ * ・フォルダの効く値の正本は`listGroupOpacityLayers`（100%未満のフォルダの並び。前順。複合パスのフォルダ自身は入り、その中は入らない）。
+ *   描く単位の入れ子は`CompoundPathRules.buildDrawUnits`がこれを受けて作る。
  * ・作り直し・変形は`VectorModel.replaceShape`などが行を保つので受け継ぐ。新しい行を作る分割だけは`PathSplitEditor`が写す。
  * ・新しく描く図形・スポイト・`D`は不透明度に触れない（新しい行は属性なし＝100%）。
  * ・データの持ち方は`DocumentSerializer`・`SpriteSerializer`、描き方は`OpacityLayerRenderer`が決める。
@@ -58,6 +60,42 @@ export function collectShapeOpacities(items) {
                 if (opacity < OPACITY_FULL) {
                     result.set(item.shape, opacity);
                 }
+            }
+        }
+    };
+    visit(items);
+    return result;
+}
+
+/**
+ * 不透明度が100%未満で効いているフォルダの並び（描く単位を入れ子にする材料）を前順（外のフォルダが先）で返す。
+ * フォルダの効く値の正本はここで、描画（`CanvasManager`）・書き出し（`SpriteSerializer`）は`CompoundPathRules.buildDrawUnits`の第3引数にこれだけを渡す。
+ * 入れ子を前順にたどり、隠れているフォルダ（`ItemStateRules`の`hidden`）はその下ごと飛ばす。
+ * フォルダの`readItemOpacity`が100未満で、中の見えている図形が1つ以上なら1つ入れる（空のフォルダ・中がすべて隠れたフォルダは入らない）。
+ * 複合パスのフォルダも同じ条件で自分を入れ、その中へは進まない（複合パス全体がまとめて薄くなる。中のフォルダ・図形の値は効かない。値は保つ）。
+ * 表示のほかロックには依らない。引数は書き換えない。
+ * @param {Item[]} items - アイテムの入れ子
+ * @returns {import('./CompoundPathRules.js').GroupLayer[]} 効いているフォルダ（前順）
+ */
+export function listGroupOpacityLayers(items) {
+    const states = collectItemStates(items);
+    const result = [];
+    const visit = (list) => {
+        for (const item of list) {
+            if (item.kind !== ITEM_KIND.GROUP || states.get(itemIdOf(item)).hidden) {
+                continue;
+            }
+            const opacity = readItemOpacity(item);
+            if (opacity < OPACITY_FULL) {
+                const shapes = listShapeItems(item.children)
+                    .filter((shapeItem) => !states.get(itemIdOf(shapeItem)).hidden)
+                    .map((shapeItem) => shapeItem.shape);
+                if (shapes.length > 0) {
+                    result.push({ groupId: item.id, opacity, shapes });
+                }
+            }
+            if (!isCompoundGroup(item)) {
+                visit(item.children);
             }
         }
     };
