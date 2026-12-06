@@ -97,7 +97,7 @@ export class ShapeInserter {
      * 他の呼び出しで追加した図形と状態を共有しない。同じdocumentDataから何回追加しても毎回別のid（VectorModelが採番）になる。
      * documentDataは書き換えない。
      *
-     * 複合パス: フォルダのcompoundの値も保って追加する（コピー・貼り付け・複製・インポートとも）。
+     * 複合パス: フォルダのcompound・clipの値も保って追加する（コピー・貼り付け・複製・インポートとも）。
      *
      * スキップの扱い: 一部の図形が読み込めずスキップされた場合も、復元できた図形だけを追加する
      * （スキップはDocumentSerializerがconsole.warn済み。戻り値のskippedで呼び出し側へ伝える）。

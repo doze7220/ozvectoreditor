@@ -350,7 +350,7 @@
         *   テストを書く（4章）。`node --test`全件合格・`node tools/check-rules.js`・画面が開けること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク10: フォルダの操作での受け継ぎ・ふつうにする・捨てるを通しで確かめる（`GroupEditor`・`ClipboardController`・`ShapeInserter`のJSDocと通しのテスト）
+*   [x] タスク10: フォルダの操作での受け継ぎ・ふつうにする・捨てるを通しで確かめる（`GroupEditor`・`ClipboardController`・`ShapeInserter`のJSDocと通しのテスト）
     *   **監査** : あり（道筋の表どおりかの確認。要件5）
     *   **対象ファイル** :
         *   `./js/edit/GroupEditor.js` :（更新。JSDocだけ）
@@ -563,7 +563,8 @@
     *   `edit/ClipboardController.js`のクラスのJSDocの「複合パス:」の項に、切り抜きのフォルダごと写すと`clip: true`を保って新しいidで入ることを足す。`edit/ShapeInserter.js`の「複合パス: フォルダのcompoundの値も保って追加する」に`clip`を足す。
     *   テスト：新規`test/edit/Clipping.items.flow.test.js`（先頭行に単一責務のJSDoc。実物の`VectorModel`・`HistoryManager`・`SnapshotAdapter`・`GroupEditor`・`ClipboardController`・`ShapeInserter`・`ShapeOrderEditor`・`CompoundPathEditor`を組む。組み方は`test/edit/FolderOpacity.items.flow.test.js`・`test/edit/CompoundPath.flow.test.js`にならう）：切り抜きの切り替え・入れ替えが1件で取り消し・やり直しで戻る、解除すると役割が消え`getClipLayers()`が空になる、まとめる・空のフォルダを足すとふつう、複製・コピーと貼り付けで`clip: true`が受け継がれ新しいフォルダも効く、並べ替えで一番下が入れ替わると新しい一番下が形を貸す（`collectClipBaseIds`・`getClipLayers()`が変わる。直線が一番下になると効かなくなる）、フォルダへ入れる・出すで役割を保つ、フォルダを削除して取り消すと戻る。
 *   **作業内容** :
-    *   （実行時に記入）
+    *   `GroupEditor`のJSDoc：`groupSelection`・`addEmptyGroup`に「新しいフォルダは役割を持たない・中に入るフォルダは役割を保つ」、`ungroupSelection`に「解除したフォルダの役割は捨て、中身は切り抜かれずに描かれる」、`removeSelection`に「消えたフォルダの役割は消え、残るフォルダは受け継ぐ」を足した。`ClipboardController`のクラスのJSDocの「複合パス:」の項に切り抜きのフォルダの写しを、`ShapeInserter`の「複合パス」の行に`clip`を足した。コードは変えていない。
+    *   新規`test/edit/Clipping.items.flow.test.js`（13件）：切り替え・入れ替え（1件・取り消し/やり直し）、まとめる・空のフォルダ（ふつう）、解除（役割が消え`getClipLayers()`が空）、削除と取り消し、変えられない中身が残るときの受け継ぎ、コピー・貼り付け・複製（`clip: true`・新しいid・新しいフォルダも効く）、並べ替えで一番下が入れ替わる（下線・形が移る）・直線が一番下で効かなくなる、フォルダへの出し入れ、一番下を隠す。`node --test`全件（5661）合格・`node tools/check-rules.js`合格。道筋の表と食い違う箇所は無かった。
 
 ### タスク11: 一覧の規則（`GroupCommandRules`の切り抜きのボタンの状態・`ItemRowRules`のフォルダの絵と下線）
 *   **指示** :
@@ -653,3 +654,6 @@
 ### タスク8実行時の追記
 *   開発資料への新しい影響なし（『開発資料の更新予定』のとおり。`SpriteSerializer`→`ClipGroupRules`は`io/ → core/`で表に収まる）。
 *   上のアイテムをすべて隠した切り抜きのフォルダは、`listClipLayers`が入れず`clip`の単位にならないため、一番下の要素だけが平らに出る（テストで確認）。
+
+### タスク10実行時の追記
+*   開発資料への新しい影響なし（JSDocとテストのみ）。
