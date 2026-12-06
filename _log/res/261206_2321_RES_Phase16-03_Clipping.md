@@ -374,7 +374,7 @@
         *   テストを書く（4章）。`node --test`全件合格・`node tools/check-rules.js`・画面が開けること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク12: 一覧の切り抜きのボタン・フォルダの絵・下線（`ItemListPanel`・`ItemListWiring`・`index.html`）
+*   [x] タスク12: 一覧の切り抜きのボタン・フォルダの絵・下線（`ItemListPanel`・`ItemListWiring`・`index.html`）
     *   **監査** : あり（UI部品・配線・画面の変更。ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/palette/ItemListPanel.js` :（更新）
@@ -600,7 +600,10 @@
     *   `main.js`は変えない（`ItemListWiring`の生成の引数は今のまま。一覧の同期は`model.onChange`→`sync`の今の経路）。
     *   テストは置かない。`node --test`全件合格・`node tools/check-rules.js`が通り、画面が開けること（`onClipToggle`を渡し忘れると起動時に例外になるので、同じタスクで配線する）。
 *   **作業内容** :
-    *   （実行時に記入）
+    *   `index.html`：配色に`--color-clip-folder-icon`（#5aa469）・`--color-clip-folder-mark`（白を指す。白の説明を「下の6つ」に直した）を足した。フッターに`#item-list-clip`ボタン（絵だけ・`aria-label`・`aria-pressed`・`disabled`）を足し、複合パスのボタンは文字を外して`aria-label="複合パス"`にした。CSSは`.item-list-clip`を`.item-list-compound`と共通のセレクタに足し（ふつう・ホバー・押された・押されたホバー・押せない）、帯のコメントを3つのボタンに直し幅の見積もり（約138px）を書いた。`.item-row-folder-icon.is-clip`（地・タブ・白の鉤の`::after`）と`.item-row-name.is-clip-base`（下線）を足した。
+    *   `ItemListPanel`：`options.onClipToggle`（関数でなければ例外）・`#clipButton`・`renderClipButton`、`RowView`・控えに`clip`・`clipBase`を足し、差分で`is-clip`（フォルダの絵）・`is-clip-base`（名前。全行）を付け外しする。責務定義・JSDocを更新。importは無いまま。
+    *   `ItemListWiring`：`collectClipGroupIds`・`resolveClipButtonState`・`canToggleClip`をimport。`#resolveClipButtonState`・`#canToggleClipNow`・`#toggleClip`を足し、パネルへ`onClipToggle`を渡し、`sync()`で`renderClipButton`を呼ぶ。責務定義・JSDocを更新。`main.js`は変えていない。
+    *   `node --test`全件（5680）合格・`node tools/check-rules.js`合格。画面の実機確認は行っていない（ボタンの配置・フォルダの絵・下線はテストプレイで確認してほしい）。
 
 ### タスク13: 開発資料（`PROJECT_ARCHITECTURE.md`）へ『開発資料の更新予定』を反映する（固定タスク）
 *   **指示** :
@@ -659,3 +662,7 @@
 
 ### タスク10実行時の追記
 *   開発資料への新しい影響なし（JSDocとテストのみ）。
+
+### タスク12実行時の追記
+*   開発資料への新しい影響なし（『開発資料の更新予定』のとおり）。
+*   目視推奨：下端の3つのボタン（＋フォルダ・複合パス・切り抜き）が240pxの列に収まること、切り抜きのフォルダの絵（緑地・白の鉤）が複合パス（青）・ふつう（黄）と見分けられること、形を貸している一番下の行の名前の下線、切り抜きボタンの押された見た目・押せない見た目。鉤の大きさ（5px角・1px線）と緑の色（#5aa469）は見積もりで、実機で調整の余地がある。

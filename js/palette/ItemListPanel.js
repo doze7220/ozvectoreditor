@@ -1,5 +1,5 @@
 /**
- * 責務：右端の図形の一覧のパネル（`#item-list-panel`内の`#item-list`）の行の表示（差分の反映。目と鍵のアイコン・複合パスのフォルダの絵を含む）・複合パスのボタンの表示・スクロール・サムネイル用`<canvas>`の提供を担う。
+ * 責務：右端の図形の一覧のパネル（`#item-list-panel`内の`#item-list`）の行の表示（差分の反映。目と鍵のアイコン・複合パス／切り抜きのフォルダの絵・切り抜きの下線を含む）・複合パス／切り抜きのボタンの表示・スクロール・サムネイル用`<canvas>`の提供を担う。
  * 図形・VectorModel・状態の持ち主には関与しない。DOM操作と通知だけ（表示・ロックの規則は持たない）。
  * 一覧の幅の変更・検索・絞り込み・行を右クリックしたメニュー・すべて折りたたむ／開くボタンは持たない（右クリックの`contextmenu`は購読しない）。
  */
@@ -24,6 +24,8 @@
  * @property {boolean} [lockedByAncestor] 上のフォルダのロックが入のためロックされているか（省けば偽。真なら鍵に`is-inherited`）
  * @property {boolean} [hidden] 隠れているか（省けば偽。真なら行に`item-hidden`）
  * @property {boolean} [compound] 複合パスのフォルダか（省けば偽。真ならフォルダの絵に`is-compound`。フォルダの行だけ使う）
+ * @property {boolean} [clip] 切り抜きのフォルダか（省けば偽。真ならフォルダの絵に`is-clip`。フォルダの行だけ使う）
+ * @property {boolean} [clipBase] 切り抜きで形を貸している一番下の行か（省けば偽。真なら名前に`is-clip-base`。全行で使う）
  */
 
 /**
@@ -61,6 +63,8 @@
  * @property {boolean|null} canToggle 表示中の三角の有無（フォルダの行。`null`は未描画で、最初の`render`で必ず書く）
  * @property {HTMLSpanElement|null} iconElement フォルダの絵の`<span class="item-row-folder-icon">`（図形の行は`null`）
  * @property {boolean|null} compound 表示中の`is-compound`（フォルダの行。`null`は未描画で、最初の`render`で必ず書く）
+ * @property {boolean|null} clip 表示中の`is-clip`（フォルダの行。`null`は未描画で、最初の`render`で必ず書く）
+ * @property {boolean} clipBase 表示中の名前の`is-clip-base`
  */
 
 /**
@@ -97,6 +101,7 @@
  * @property {(id: string) => void} onGroupToggle フォルダの行の三角（`.item-row-toggle`）がクリックされたときにフォルダのidで呼ばれる（このとき`onRowClick`は呼ばれない）
  * @property {() => void} onAddGroup フォルダを作るボタン（`#item-list-add-group`）がクリックされたときに（ボタンを`blur()`してから）呼ばれる
  * @property {() => void} onCompoundToggle 複合パスのボタン（`#item-list-compound`）がクリックされたときに（ボタンを`blur()`してから）呼ばれる
+ * @property {() => void} onClipToggle 切り抜きのボタン（`#item-list-clip`）がクリックされたときに（ボタンを`blur()`してから）呼ばれる
  */
 
 /**
@@ -109,9 +114,9 @@
  *   - 控えに残ったidの行が`render`で除かれていても失敗しない（行が無ければ飛ばす）。
  *
  * ■ 構成
- *   - ルート要素（`#item-list-panel`）の中の`#item-list`に、行（`<div class="item-row" data-item-id>`）を並べる。パネルの下端の`.item-list-footer`にフォルダを作るボタン`#item-list-add-group`と複合パスのボタン`#item-list-compound`がある（`.item-list`の外）。複合パスのボタンの`disabled`・`aria-pressed`は`renderCompoundButton`だけが書く。
+ *   - ルート要素（`#item-list-panel`）の中の`#item-list`に、行（`<div class="item-row" data-item-id>`）を並べる。パネルの下端の`.item-list-footer`にフォルダを作るボタン`#item-list-add-group`・複合パスのボタン`#item-list-compound`・切り抜きのボタン`#item-list-clip`がある（`.item-list`の外）。複合パス・切り抜きのボタンの`disabled`・`aria-pressed`は`renderCompoundButton`・`renderClipButton`だけが書く。
  *   - 図形の行は`<canvas class="item-row-thumbnail">`と`<span class="item-row-name">`。名前は`textContent`・`title`だけで書く。
- *   - フォルダの行は`<span class="item-row-toggle">`（`▸`／`▾`。押せないときは`visibility: hidden`）・`<span class="item-row-folder-icon">`（CSSで描く絵。複合パスのフォルダには`is-compound`を付ける）・`<span class="item-row-name">`（サムネイルは無い）。
+ *   - フォルダの行は`<span class="item-row-toggle">`（`▸`／`▾`。押せないときは`visibility: hidden`）・`<span class="item-row-folder-icon">`（CSSで描く絵。複合パスのフォルダには`is-compound`、切り抜きのフォルダには`is-clip`を付ける）・`<span class="item-row-name">`（サムネイルは無い）。形を貸している一番下の行（図形・フォルダとも）は名前の要素に`is-clip-base`を付ける（下線はCSS）。
  *   - すべての行の末尾に`<span class="item-row-states">`があり、目（`data-state-icon="visible"`）と鍵（`data-state-icon="lock"`）の`<span class="item-row-state">`が入る。隠れている行は`item-hidden`、目は`is-off`・`is-inherited`、鍵は`is-on`・`is-inherited`のクラスで書く（クラスの書き換えと押した通知だけで、表示・ロックの規則は持たない）。
  *   - アイコンの上の押下は`onRowPress`の第4引数で知らせ、クリックは行のクリックにせず`onStateIconClick`だけで知らせる。
  *   - 字下げはカスタムプロパティ`--row-indent`で行の左の余白に足す。弱い選択は`selected-in-group`、見えない行の印は`has-hidden-mark`のクラスで書く。
@@ -151,6 +156,10 @@ export class ItemListPanel {
     #onCompoundToggle;
     /** @type {HTMLButtonElement|null} 複合パスのボタン（無ければ`null`） */
     #compoundButton = null;
+    /** @type {() => void} */
+    #onClipToggle;
+    /** @type {HTMLButtonElement|null} 切り抜きのボタン（無ければ`null`） */
+    #clipButton = null;
     /** @type {Map<string, ItemListRowEntry>} id→行の控え */
     #rows = new Map();
     /** @type {ItemListNameEdit|null} 編集中の名前の欄の控え（編集中でなければ`null`） */
@@ -168,7 +177,7 @@ export class ItemListPanel {
      * 要素を解決してイベントを配線する。要素が欠ければ`console.warn`して配線しない（以後の公開メソッドは何もしない）。
      * @param {HTMLElement} rootElement パネルのルート要素（`#item-list-panel`）
      * @param {ItemListPanelOptions} options 設定
-     * @throws {Error} `onScroll`・`onRowPress`・`onStateIconClick`・`onRowClick`・`onRowHover`・`onNameEditRequest`・`onNameCommit`・`resolveNameEditKey`・`onGroupToggle`・`onAddGroup`・`onCompoundToggle`のいずれかが関数でないとき
+     * @throws {Error} `onScroll`・`onRowPress`・`onStateIconClick`・`onRowClick`・`onRowHover`・`onNameEditRequest`・`onNameCommit`・`resolveNameEditKey`・`onGroupToggle`・`onAddGroup`・`onCompoundToggle`・`onClipToggle`のいずれかが関数でないとき
      */
     constructor(rootElement, options) {
         if (!options || typeof options.onScroll !== 'function') {
@@ -204,6 +213,9 @@ export class ItemListPanel {
         if (typeof options.onCompoundToggle !== 'function') {
             throw new Error('ItemListPanel: options.onCompoundToggleは関数である必要があります。');
         }
+        if (typeof options.onClipToggle !== 'function') {
+            throw new Error('ItemListPanel: options.onClipToggleは関数である必要があります。');
+        }
         this.#onScroll = options.onScroll;
         this.#onRowPress = options.onRowPress;
         this.#onStateIconClick = options.onStateIconClick;
@@ -215,6 +227,7 @@ export class ItemListPanel {
         this.#onGroupToggle = options.onGroupToggle;
         this.#onAddGroup = options.onAddGroup;
         this.#onCompoundToggle = options.onCompoundToggle;
+        this.#onClipToggle = options.onClipToggle;
         this.#thumbnailSize = options.thumbnailSize;
 
         const list = rootElement ? rootElement.querySelector('#item-list') : null;
@@ -284,7 +297,27 @@ export class ItemListPanel {
                 this.#onCompoundToggle();
             });
         }
+        // 切り抜きのボタン（.item-listの外）。複合パスのボタンと同じ扱い
+        const clipButton = rootElement.querySelector('#item-list-clip');
+        if (clipButton) {
+            this.#clipButton = clipButton;
+            clipButton.addEventListener('click', () => {
+                clipButton.blur();
+                this.#onClipToggle();
+            });
+        }
         this.#wired = true;
+    }
+
+    /**
+     * 切り抜きのボタンの見た目を書く（`disabled`と`aria-pressed`だけ。ボタンが無い・配線されていなければ何もしない）。
+     * @param {{enabled: boolean, pressed: boolean}} state 押せるか・押された見た目か
+     * @returns {void}
+     */
+    renderClipButton({ enabled, pressed }) {
+        if (!this.#wired || !this.#clipButton) return;
+        this.#clipButton.disabled = !enabled;
+        this.#clipButton.setAttribute('aria-pressed', pressed ? 'true' : 'false');
     }
 
     /**
@@ -399,6 +432,11 @@ export class ItemListPanel {
                 entry.element.style.setProperty('--row-indent', `${indent}px`);
                 entry.indent = indent;
             }
+            const clipBase = row.clipBase === true;
+            if (entry.clipBase !== clipBase) {
+                entry.nameElement.classList.toggle('is-clip-base', clipBase);
+                entry.clipBase = clipBase;
+            }
             if (kind === 'group') {
                 const collapsed = row.collapsed === true;
                 if (entry.collapsed !== collapsed) {
@@ -414,6 +452,11 @@ export class ItemListPanel {
                 if (entry.compound !== compound) {
                     entry.iconElement.classList.toggle('is-compound', compound);
                     entry.compound = compound;
+                }
+                const clip = row.clip === true;
+                if (entry.clip !== clip) {
+                    entry.iconElement.classList.toggle('is-clip', clip);
+                    entry.clip = clip;
                 }
             }
         }
@@ -742,7 +785,9 @@ export class ItemListPanel {
             collapsed: null,
             canToggle: null,
             iconElement,
-            compound: null
+            compound: null,
+            clip: null,
+            clipBase: false
         };
     }
 }

@@ -1,5 +1,5 @@
 /**
- * 責務：右端の図形の一覧の配線（購読・生成・注入と、規則の結果を`model`・パネル・`itemStateEditor`・`compoundPathEditor`へ渡す橋渡し。複合パスのボタンの見た目と切り替えを含む）を担う。
+ * 責務：右端の図形の一覧の配線（購読・生成・注入と、規則の結果を`model`・パネル・`itemStateEditor`・`compoundPathEditor`へ渡す橋渡し。複合パス・切り抜きのボタンの見た目と切り替えを含む）を担う。
  * 判定・計算の規則は持たず、各規則のモジュールへ渡すだけ。保存しない一時的な値だけを持つ。
  * 置き場所：購読の登録・DOMの取得・規則の結果の受け渡しを持つため、`core/`・`palette/`・`edit/`のどれにも置けず、配線だけを持つ`wiring/`に置く（`core/`は状態もDOMも持たず、`palette/`はimportを持たず、`edit/`はDOMを知らず、`main.js`は判定を持たないため。`SidePanelWiring`と同じ）。
  */
@@ -25,7 +25,8 @@ import { resolveSelectedUnitIds } from '../core/GroupSelectionRules.js';
 import { canMoveItems } from '../core/ItemPlaceRules.js';
 import { collectEditableIds } from '../core/ItemStateRules.js';
 import { collectCompoundGroupIds } from '../core/CompoundPathRules.js';
-import { FOLDER_BUTTON_ACTION, canToggleCompound, resolveCompoundButtonState, resolveFolderButtonAction } from '../core/GroupCommandRules.js';
+import { collectClipGroupIds } from '../core/ClipGroupRules.js';
+import { FOLDER_BUTTON_ACTION, canToggleClip, canToggleCompound, resolveClipButtonState, resolveCompoundButtonState, resolveFolderButtonAction } from '../core/GroupCommandRules.js';
 import { resolveRowClickSelection } from '../core/ListSelectionRules.js';
 import { hasHighlightChanged, resolveSelectionScrollTop, resolveVisibleRowRange } from '../core/ListScrollRules.js';
 import { THUMBNAIL_SIZE_PX, buildThumbnailKey, needsThumbnailRedraw } from '../core/ThumbnailRules.js';
@@ -73,7 +74,7 @@ export class ItemListWiring {
     #groupEditor;
     /** @type {import('../edit/ItemStateEditor.js').ItemStateEditor} 表示・ロックを切り替える編集操作 */
     #itemStateEditor;
-    /** @type {import('../edit/CompoundPathEditor.js').CompoundPathEditor} 複合パスを切り替える編集操作 */
+    /** @type {import('../edit/CompoundPathEditor.js').CompoundPathEditor} フォルダの役割（複合パス・切り抜き）を切り替える編集操作 */
     #compoundPathEditor;
     /** @type {ItemListRowDrag} 行のドラッグ（並べ替え）の進行 */
     #rowDrag;
@@ -103,7 +104,7 @@ export class ItemListWiring {
      * @param {(ids: Array<string>, place: import('../core/ItemPlaceRules.js').ItemPlace) => boolean} deps.applyRowDrop - 行のドラッグで決まった場所へ動かす（動かすもののidと場所を渡す。記録つきの編集操作）
      * @param {import('../edit/GroupEditor.js').GroupEditor} deps.groupEditor - フォルダをまとめる・空のフォルダを足す編集操作（作るボタンが使う）
      * @param {import('../edit/ItemStateEditor.js').ItemStateEditor} deps.itemStateEditor - 目・鍵・その行だけの表示の編集操作（アイコンが使う。キャンバスを切り替えたときに記憶を忘れさせる）
-     * @param {import('../edit/CompoundPathEditor.js').CompoundPathEditor} deps.compoundPathEditor - 選んだフォルダを複合パス⇔普通のフォルダに切り替える編集操作（複合パスのボタンが使う）
+     * @param {import('../edit/CompoundPathEditor.js').CompoundPathEditor} deps.compoundPathEditor - 選んだフォルダの役割を切り替える編集操作（複合パス・切り抜きのボタンが使う）
      */
     constructor({ model, shapeExtentReader, displayState, canvasLibrary, getMode, isDragging, isPicking, selectSelectTool, readCtrlModifier, itemRenameEditor, applyRowDrop, groupEditor, itemStateEditor, compoundPathEditor }) {
         this.#model = model;
@@ -136,7 +137,8 @@ export class ItemListWiring {
             resolveNameEditKey,
             onGroupToggle: (id) => this.#handleGroupToggle(id),
             onAddGroup: () => this.#handleAddGroup(),
-            onCompoundToggle: () => this.toggleCompound()
+            onCompoundToggle: () => this.toggleCompound(),
+            onClipToggle: () => this.#toggleClip()
         });
         this.#rowDrag = new ItemListRowDrag({
             panel: this.#panel,
@@ -222,6 +224,7 @@ export class ItemListWiring {
         });
         this.#panel.render(views);
         this.#panel.renderCompoundButton(this.#resolveCompoundButtonState());
+        this.#panel.renderClipButton(this.#resolveClipButtonState());
         const { selectedIds, markId, indexes } = resolveRowHighlight(views);
 
         if (allowScroll && hasHighlightChanged({ previousSelectedIds: previousIds, selectedIds, previousMarkId, markId })) {
@@ -463,6 +466,47 @@ export class ItemListWiring {
     toggleCompound() {
         const state = this.#resolveCompoundButtonState();
         if (this.#canToggleCompoundNow(state)) this.#compoundPathEditor.toggle(state.groupId);
+        this.sync({ allowScroll: false });
+    }
+
+    /**
+     * 切り抜きのボタンの状態を、規則に任せて求める（複合パスのボタンと同じく、見た目なのでドラッグ中・ロック中は含めない）。
+     * @returns {{groupId: string|null, enabled: boolean, pressed: boolean}} ボタンの状態
+     */
+    #resolveClipButtonState() {
+        const model = this.#model;
+        const items = model.getItems();
+        const editableIds = collectEditableIds(items);
+        const clipIds = collectClipGroupIds(items);
+        return resolveClipButtonState({
+            unitIds: this.#resolveUnitIds(),
+            selectedGroupIds: model.getSelectedGroupIds(),
+            isEditable: (id) => editableIds.has(id),
+            isClip: (id) => clipIds.has(id)
+        });
+    }
+
+    /**
+     * 切り抜きの切り替えを今受理するか（ボタンのクリックの受理）を、規則`canToggleClip`に任せて求める。受理の式の1か所。
+     * @param {{groupId: string|null, enabled: boolean, pressed: boolean}} state - 切り抜きのボタンの状態
+     * @returns {boolean} 切り替えてよいならtrue
+     */
+    #canToggleClipNow(state) {
+        return canToggleClip({
+            state,
+            isDragging: this.#isDragging(),
+            isRowDragging: this.#rowDrag.isActive(),
+            isLocked: isListLocked(this.#canvasLibrary.getState())
+        });
+    }
+
+    /**
+     * 切り抜きのボタンのクリックの処理。切り抜きの切り替えを受理するなら`compoundPathEditor`を呼び、表示を今の`model`にそろえるだけ。
+     * @returns {void}
+     */
+    #toggleClip() {
+        const state = this.#resolveClipButtonState();
+        if (this.#canToggleClipNow(state)) this.#compoundPathEditor.toggleClip(state.groupId);
         this.sync({ allowScroll: false });
     }
 

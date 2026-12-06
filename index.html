@@ -87,9 +87,11 @@
             --color-thumbnail-background: #b0b0b0;   /* 図形の一覧のサムネイルの地 */
             --color-folder-icon: #e8b94a;            /* フォルダの絵 */
             --color-compound-folder-icon: #5b9bd5;   /* 複合パスのフォルダの絵 */
+            --color-clip-folder-icon: #5aa469;       /* 切り抜きのフォルダの絵の地 */
             --color-checker-dark: #cccccc;           /* 市松模様の暗いマス（半透明の色の下に見せる。.color-checker） */
-            --color-white: #ffffff;                  /* 下の5つの名前が指す白 */
+            --color-white: #ffffff;                  /* 下の6つの名前が指す白 */
             --color-folder-hole: var(--color-white); /* 複合パスのフォルダの絵の穴 */
+            --color-clip-folder-mark: var(--color-white); /* 切り抜きのフォルダの絵の鉤 */
             --color-menu-background: var(--color-white); /* メニューのプルダウンの地 */
             --color-checker-light: var(--color-white); /* 市松模様の明るいマス */
             --color-picker-square-white: var(--color-white); /* カラーピッカーの色の四角の左端（彩度0）へ重ねる白。純白でないと色の四角の見た目が求めた色とずれる */
@@ -263,8 +265,10 @@
             font-size: 14px;
             line-height: 1;
         }
-        /* 複合パスのボタン（選んだフォルダを複合パス⇔普通のフォルダに切り替える。フォルダを作るボタンと同じ並べ方） */
-        .item-list-compound {
+        /* 複合パス・切り抜きのボタン（選んだフォルダの役割を切り替える。フォルダを作るボタンと同じ並べ方）。
+           役割の2つのボタンは文字を持たず、フォルダの絵だけ（名前は title・aria-label）。幅の見積もり：帯の中は約223px、
+           「＋」とフォルダの絵のボタン約54px＋絵だけのボタン約36px×2＋間6px×2＝約138pxで収まる（実測はテストプレイ） */
+        .item-list-compound, .item-list-clip {
             display: flex;
             align-items: center;
             gap: 4px;
@@ -273,25 +277,25 @@
             font-size: 13px;
             cursor: pointer;
         }
-        /* 下端の2つのボタン（ブラウザ標準のボタン）。ふつうは地・枠とも透明（太さ・余白はブラウザの既定のまま） */
-        .item-list-add-group, .item-list-compound {
+        /* 下端の3つのボタン（ブラウザ標準のボタン）。ふつうは地・枠とも透明（太さ・余白はブラウザの既定のまま） */
+        .item-list-add-group, .item-list-compound, .item-list-clip {
             color: var(--color-text);
             background-color: transparent;
             border-color: transparent;
             border-style: solid;
         }
-        .item-list-add-group:hover:not(:disabled), .item-list-compound:hover:not(:disabled) {
+        .item-list-add-group:hover:not(:disabled), .item-list-compound:hover:not(:disabled), .item-list-clip:hover:not(:disabled) {
             background-color: var(--color-hover-background);
         }
-        .item-list-compound[aria-pressed="true"] {
+        .item-list-compound[aria-pressed="true"], .item-list-clip[aria-pressed="true"] {
             background-color: var(--color-hover-background);
             border-color: var(--color-accent);
         }
-        /* 複合パスのボタンの押し込みにカーソルを当てたとき（青の枠は残る） */
-        .item-list-compound[aria-pressed="true"]:hover:not(:disabled) {
+        /* 複合パス・切り抜きのボタンの押し込みにカーソルを当てたとき（青の枠は残る） */
+        .item-list-compound[aria-pressed="true"]:hover:not(:disabled), .item-list-clip[aria-pressed="true"]:hover:not(:disabled) {
             background-color: var(--color-pressed-hover-background);
         }
-        .item-list-compound:disabled {
+        .item-list-compound:disabled, .item-list-clip:disabled {
             opacity: 0.4;
             cursor: default;
         }
@@ -369,6 +373,25 @@
             border-radius: 50%;
             background-color: var(--color-folder-hole);
         }
+        /* 切り抜きのフォルダの絵（地の色を変え、真ん中に白の鉤＝左と下の辺だけの小さな四角を描く） */
+        .item-row-folder-icon.is-clip {
+            background-color: var(--color-clip-folder-icon);
+        }
+        .item-row-folder-icon.is-clip::before {
+            background-color: var(--color-clip-folder-icon);
+        }
+        .item-row-folder-icon.is-clip::after {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 5px;
+            height: 5px;
+            margin: -2.5px 0 0 -2.5px;
+            box-sizing: border-box;
+            border-left: 1px solid var(--color-clip-folder-mark);
+            border-bottom: 1px solid var(--color-clip-folder-mark);
+        }
         .item-row.insert-target {
             background-color: var(--color-row-weak-highlight-background);
             box-shadow: inset 3px 0 0 var(--color-accent);
@@ -430,6 +453,10 @@
         }
         .item-row-name[hidden] {
             display: none;
+        }
+        /* 切り抜きで形を貸している一番下の行の名前の下線 */
+        .item-row-name.is-clip-base {
+            text-decoration: underline;
         }
         /* 隠れている行（自分の表示が切、または上のフォルダの表示が切）の中身をうすくする。アイコンはうすくしない */
         .item-row.item-hidden .item-row-name,
@@ -1553,7 +1580,7 @@
         <div class="side-panel-splitter"></div>
         <section id="item-list-panel" class="side-panel">
             <div class="side-panel-header"><span class="side-panel-title">図形</span></div>
-            <div class="side-panel-body"><div id="shape-opacity-field" class="shape-opacity-field"><span class="shape-opacity-label">不透明度</span><input type="range" id="shape-opacity-slider" class="shape-opacity-slider" min="0" max="100" step="1" value="100" disabled><input type="number" id="shape-opacity-number" class="shape-opacity-number" min="0" max="100" step="1" disabled><span class="shape-opacity-unit">%</span></div><div id="item-list" class="item-list side-panel-scroll"></div><div class="item-list-footer"><button type="button" id="item-list-add-group" class="item-list-add-group" title="フォルダを作る (Ctrl+G)"><span class="item-list-add-group-plus">＋</span><span class="item-row-folder-icon"></span></button><button type="button" id="item-list-compound" class="item-list-compound" title="複合パス（選んだフォルダを複合パス⇔普通のフォルダに切り替える）" aria-pressed="false" disabled><span class="item-row-folder-icon is-compound"></span><span>複合パス</span></button></div></div>
+            <div class="side-panel-body"><div id="shape-opacity-field" class="shape-opacity-field"><span class="shape-opacity-label">不透明度</span><input type="range" id="shape-opacity-slider" class="shape-opacity-slider" min="0" max="100" step="1" value="100" disabled><input type="number" id="shape-opacity-number" class="shape-opacity-number" min="0" max="100" step="1" disabled><span class="shape-opacity-unit">%</span></div><div id="item-list" class="item-list side-panel-scroll"></div><div class="item-list-footer"><button type="button" id="item-list-add-group" class="item-list-add-group" title="フォルダを作る (Ctrl+G)"><span class="item-list-add-group-plus">＋</span><span class="item-row-folder-icon"></span></button><button type="button" id="item-list-compound" class="item-list-compound" title="複合パス（選んだフォルダを複合パス⇔普通のフォルダに切り替える）" aria-label="複合パス" aria-pressed="false" disabled><span class="item-row-folder-icon is-compound"></span></button><button type="button" id="item-list-clip" class="item-list-clip" title="切り抜き（選んだフォルダを切り抜き⇔普通のフォルダに切り替える。一番下の形の中だけに上を出す）" aria-label="切り抜き" aria-pressed="false" disabled><span class="item-row-folder-icon is-clip"></span></button></div></div>
         </section>
     </aside>
     <footer id="status-bar" class="status-bar">
