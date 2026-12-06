@@ -1,10 +1,10 @@
 /**
- * 責務: スプライトデータ形式（書き出し形式）の定義と判別（識別子・版）、および図形一式からのスプライトデータ（描画要素・外枠・作業データ`source`。複合パスは描く単位ごとに描画要素`compoundPath`1つ）の組み立て・JSON文字列化、外枠（線を含む・線を含まない）の照会を担う。
+ * 責務: スプライトデータ形式（書き出し形式）の定義と判別（識別子・版）、および図形一式からのスプライトデータ（描画要素・外枠・作業データ`source`。複合パスは描く単位ごとに描画要素`compoundPath`1つ、不透明度が100%未満のフォルダは`group`）の組み立て・JSON文字列化、外枠（線を含む・線を含まない）の照会を担う。
  * DOMに依存しない。
  */
 import { DocumentSerializer } from './DocumentSerializer.js';
 import { toItems } from '../core/ItemTreeRules.js';
-import { collectShapeOpacities } from '../core/ShapeOpacityRules.js';
+import { collectShapeOpacities, listGroupOpacityLayers } from '../core/ShapeOpacityRules.js';
 import { listVisibleShapes } from '../core/ItemStateRules.js';
 import { buildDrawUnits, listCompoundPaths, DRAW_UNIT_KIND } from '../core/CompoundPathRules.js';
 import { listStrokeTipPoints } from './StrokeTipGeometry.js';
@@ -23,6 +23,7 @@ const SPRITE_FORMAT = 'oz-vector-editor-sprite';
  * 版6以降は、閉じた要素と`compoundPath`に線の位置`strokePosition`（`'inside'`・`'outside'`）を、全要素に線の端`strokeCap`（`'round'`・`'square'`）・線の角`strokeJoin`（`'round'`・`'bevel'`）を持つ（古い読み手は未知のキーとして無視すると線を中央・切り落とし・とがった角で描き、見た目と外枠が変わるため、版を分けている）。
  * 版6は塗る要素（`fillColor`が文字列）が塗りのグラデーション`fillGradient`を持てる（版は上げない。古い読み手は未知のキーとして無視し`fillColor`の単色で描く）。
  * 版7以降は、図形1つの描画要素（`compoundPath`以外）が、効く不透明度が100未満のときだけ`opacity`（0〜99の整数）と`layerBounds`（その要素の線を含む外枠）を持つ（古い読み手は未知のキーとして無視すると濃く描き、見た目が変わるため、版を分けている。`checkFormat`は版1〜7を受理する）。
+ * 版7は、不透明度が100%未満のフォルダを描画要素`group`（中の要素を`elements`に入れ子で持つ）で表す。版7をエンジンへ渡す前に足したため版は分けない（古い読み手は未知の`kind`として`group`を描かない）。
  * `source`（作業データ）と描画要素の`id`の有無では版を変えない（描く処理・`bounds`は`source`を読まず、`checkFormat`も`source`を見ない。描画要素は`id`を持たず、`DrawElementReader`は`id`を読まない。`source`のキーが無いスプライトデータは`FileContentReader`が`elements`から読む）。
  * 版を上げる基準: エンジンが読む部分（`format`・`formatVersion`・`bounds`・`elements`の形と意味、JSのexportの形）が変わったとき（項目の追加で、古い読み手が未知の項目として無視すると正しく描けなくなる場合を含む）。読む側が使っていない項目を外すだけなら上げない。
  * 作業データの版（`source.version`。`DocumentSerializer`）だけが上がる変更では本版を上げない（エンジンは`source`を読まないため、エンジンへの連絡票も要らない）。本版を上げるとき・JSのexportの形や`draw`の約束を変えるときは、エンジンへ連絡票を出す。
@@ -56,10 +57,12 @@ export const DEFAULT_STROKE_WIDTH = 2;
  * `strokeCap`・`strokeJoin`（版6）: 線の端（`'round'`・`'square'`）・線の角（`'round'`・`'bevel'`）。全要素（`quadratic`・`compoundPath`を含む）が持ち、効かない形（閉じた図形の端・円・弧・直線・曲線の角）でも値を保つ。初期値（`'butt'`・`'miter'`）のときはキーを書かない。読む側（外枠・書き出したJSの`draw`・`DrawElementReader`）は受理しない値・キーなしを初期値として扱う（`resolveElementStrokeCap`・`resolveElementStrokeJoin`）。
  * `compoundPath`（版5）は複合パス（フォルダの属性`compound`）1つを輪郭を複数持つ要素1つにしたもの。`outlines`は中の図形（見えているもの。描画順）の`toDrawElement()`から`strokeColor`・`strokeWidth`・`strokePosition`・`strokeCap`・`strokeJoin`・`fillColor`・`fillGradient`を除いた輪郭（`kind`と形の項目だけ）の配列で、スタイルは複合パスのスタイル（一番下の図形の値。`fillColor`は塗れない形でも値のまま。線の位置は一番下の図形が内側・外側のときだけ`strokePosition`として持ち、端・角も一番下の図形が初期値でないときだけ`strokeCap`・`strokeJoin`として持つ）。
  * `opacity`・`layerBounds`（版7）: 不透明度（%。0〜99の整数）と、まとめて薄く描くときの画面外のキャンバスの範囲に使う、その要素の線を含む外枠`{minX, minY, maxX, maxY}`（`#computeBounds([要素])`の値。`opacity`を足す前の要素で求める）。この順で各`kind`のキー列の最後（`fillColor`・`fillGradient`の後）に置く。持つのは図形1つの要素（`compoundPath`以外）で、図形の効く不透明度（`ShapeOpacityRules.collectShapeOpacities`。複合パスのフォルダの中の図形は効かない）が100未満のときだけ（100%ではキーを書かない）。`compoundPath`は持たない。最上位の`bounds`は`opacity`・`layerBounds`を読まず変わらない。読む側（書き出したJSの`draw`・`DrawElementReader`）は0〜100の整数でない`opacity`を100%として扱い（`resolveElementOpacity`）、`compoundPath`の`opacity`は無視する。`layerBounds`が読めない（四つの有限の数でない・min>max）ときは`globalAlpha`だけの落とし方で描く。
+ * `group`（版7）: 不透明度が100%未満で効いているフォルダ1つ。キー列は`kind, elements, opacity, layerBounds`。`elements`は中の描画要素（図形1つの要素・`compoundPath`・内側の`group`。描画順。1つ以上）、`opacity`はフォルダの不透明度（0〜99の整数。常に書く。0%も書く）、`layerBounds`は中の葉の描画要素（入れ子の中・`compoundPath`を含む。図形1つの要素は`opacity`・`layerBounds`を足す前のもの）の線を含む外枠（`computeDrawUnitBounds`と同じ値）。書かないとき：フォルダの効く値が100（キーなし）・空のフォルダ・中がすべて隠れたフォルダ・隠れたフォルダ・複合パスのフォルダの中のフォルダ（効かない）。複合パスのフォルダに不透明度があるときは、中に`compoundPath`1つを持つ`group`で表し、`compoundPath`は`opacity`・`layerBounds`を持たない。読む側（書き出したJSの`draw`・`DrawElementReader.toGroupLayer`）は、0〜100の整数でない`opacity`を100%（中を直接描く）、`elements`が配列でなければ何も描かない、`layerBounds`が読めなければ`globalAlpha`だけの落とし方とする。
  * 描画要素に`id`・名前は無い。頂点は作業データの`points`の並び順のまま。`ellipse`の`x`・`y`・`radiusX`・`radiusY`・`rotation`・`startAngle`・`endAngle`は`Ellipse.draw`と同じ式の結果なので、読む側は`Ellipse`の`points`の約束を知らなくてよい。
  * 読む側の規則（書き出したJSの`draw`もこれに従う）: 項目を足しても既存の項目の意味を変えないため、未知のキー（最上位・描画要素とも）は無視し、未知の`kind`の要素は描かない。
  * @typedef {Object} DrawElement
- * @property {string} kind 描き方の種類（'polyline'|'bezierPath'|'quadratic'|'ellipse'|'compoundPath'）
+ * @property {string} kind 描き方の種類（'polyline'|'bezierPath'|'quadratic'|'ellipse'|'compoundPath'|'group'）
+ * @property {Array<DrawElement>} [elements] 中の描画要素（`group`だけ。描画順。1つ以上）
  * @property {string|null} strokeColor 線の色（nullは線なし）
  * @property {number} strokeWidth 線の太さ
  * @property {string} [strokePosition] 線の位置（'inside'|'outside'。中央・開いた線では持たない。読む側は'inside'・'outside'以外を中央として扱う）
@@ -300,6 +303,7 @@ function compoundPathRange(element) {
  * `kind`→形の範囲を求める関数の対応表。`kind`を足すときはここへ追加する。
  * 描画要素の`kind`を足す手順（複数のファイルに書き足す）: ①図形の`toDrawElement()`（`shapes/`）②本表（`kind`ごとの形の範囲）②'`StrokeTipGeometry`の区間の読み方（とがった角の先・四角の端。`kind`の形からサブパスと区間を作る所）③`CodeExporter`の描画処理 ④`test/io/SpriteSerializer.test.js`・`test/io/CodeExporter.test.js`のケース
  * ⑤`source`の無いJSをエディタで開くときの変換（`DrawElementReader`の`CONVERTER_BY_KIND`と`test/io/DrawElementReader.test.js`・`test/io/SpriteRoundTrip.test.js`。足さなければ、`DrawElementReader.toShapeData`が未知の`kind`として例外を投げ、その要素は読み飛ばされる）⑥書き出し形式の版（`SPRITE_FORMAT_VERSION`）を上げるか判断する。
+ * `group`（フォルダの不透明度。入れ物で形を持たない）は本表に入れず、`#computeBounds`には葉の要素だけを渡す。`group`の読み取りは`DrawElementReader.toGroupLayer`（⑤の`CONVERTER_BY_KIND`には足さない）。
  * 既存の`kind`で表せる図形なら①のみで`io/`の変更は要らない（開くときは既存の`kind`の変換のとおりに戻る）。
  * @type {Readonly<Object<string, (element: DrawElement) => ShapeRange>>}
  */
@@ -476,6 +480,7 @@ export class SpriteSerializer {
     /**
      * アイテムまたは素の図形インスタンスの配列をスプライトデータ（現行版）へ変換する。入力を検証しない（`toDrawElement`を持たない図形が混ざると例外）。
      * `elements`・`bounds`は入れ子を描画順（深さ優先・前順）に平らにした図形のうち、見えている図形（自分の表示が切でなく、上のフォルダのどれも表示が切でないもの。ロックは効かない）だけから求める（名前・ロックは効かない）。
+     * 描く単位は入れ子で、不透明度が100%未満で効いているフォルダは描画要素`group`1つ（中の単位の要素を`elements`に入れ子で持つ）にする。`bounds`は入れ子を平らにした葉の要素（図形1つの要素・`compoundPath`）だけから求めるので、フォルダの不透明度では変わらない。100%のフォルダしか無い絵の`elements`・`bounds`はフォルダが無いときと同じ。
      * 描く単位ごとに要素を作る。効いている複合パスの中の図形は複合パス1つの要素`compoundPath`（最初の中の図形の位置に置く）、そのほかの図形は図形ごとの`toDrawElement()`。中が空・すべて隠れた複合パスは要素を作らない。すべて隠れていれば`elements`は空・`bounds`は`null`。戻り値は`format`・`formatVersion`・`bounds`・`elements`・`source`（この順）。`source`は`DocumentSerializer.serialize(values)`の戻り値そのもので、隠した図形も含む全部（名前・表示・ロック・フォルダの入れ子・折りたたみ・複合パス）を持つ（`elements`・`bounds`には名前・フォルダ・ロック・隠した図形の情報は残らない）。
      * 名前・表示・ロック・フォルダを保つには`model.getItems()`または`DocumentSerializer.deserialize`の`items`を渡す（素の図形を渡すと名前が振り直され、フォルダは無い）。素の図形はすべて表示として扱う（隠した図形を除くには`items`を渡す）。
      * 座標は丸めない（位置の欄の値の保存も書き出しの座標も、エディタのワールド座標のまま）。
@@ -486,25 +491,42 @@ export class SpriteSerializer {
     static serialize(values) {
         const items = toItems(values);
         const opacities = collectShapeOpacities(items);
-        const elements = buildDrawUnits(listVisibleShapes(items), listCompoundPaths(items)).map((unit) => {
-            if (unit.kind === DRAW_UNIT_KIND.COMPOUND) {
-                return buildCompoundPathElement(unit);
-            }
-            const shape = unit.shapes[0];
-            const element = shape.toDrawElement();
-            const opacity = opacities.get(shape);
-            if (opacity === undefined || opacity >= 100) {
-                return element;
-            }
-            return { ...element, opacity, layerBounds: SpriteSerializer.#computeBounds([element]) };
-        });
+        const units = buildDrawUnits(listVisibleShapes(items), listCompoundPaths(items), listGroupOpacityLayers(items));
+        const elements = units.map((unit) => SpriteSerializer.#buildElement(unit, opacities));
         return {
             format: SPRITE_FORMAT,
             formatVersion: SPRITE_FORMAT_VERSION,
-            bounds: SpriteSerializer.#computeBounds(elements),
+            bounds: SpriteSerializer.#computeBounds(SpriteSerializer.#collectLeafElements(units)),
             elements,
             source: DocumentSerializer.serialize(values),
         };
+    }
+
+    /**
+     * 描く単位1つを描画要素1つにする（`group`の単位は中の単位を再帰で要素にして`elements`に入れ子で持つ）。
+     * @param {{kind: string, shapes: Array<Object>, units?: Array<Object>, opacity?: number}} unit - 描く単位
+     * @param {Map<Object, number>} opacities - 図形→効く不透明度（`collectShapeOpacities`の結果）
+     * @returns {DrawElement} 描画要素（`group`はキー順`kind, elements, opacity, layerBounds`）
+     */
+    static #buildElement(unit, opacities) {
+        if (unit.kind === DRAW_UNIT_KIND.GROUP) {
+            return {
+                kind: 'group',
+                elements: unit.units.map((child) => SpriteSerializer.#buildElement(child, opacities)),
+                opacity: unit.opacity,
+                layerBounds: SpriteSerializer.computeDrawUnitBounds(unit),
+            };
+        }
+        if (unit.kind === DRAW_UNIT_KIND.COMPOUND) {
+            return buildCompoundPathElement(unit);
+        }
+        const shape = unit.shapes[0];
+        const element = shape.toDrawElement();
+        const opacity = opacities.get(shape);
+        if (opacity === undefined || opacity >= 100) {
+            return element;
+        }
+        return { ...element, opacity, layerBounds: SpriteSerializer.#computeBounds([element]) };
     }
 
     /**

@@ -277,6 +277,64 @@ describe('書き出したJSのdraw: groupの描き方がエディタのdrawUnit�
     });
 });
 
+/**
+ * アイテムの入れ子を`SpriteSerializer.serialize`で書き出し、書き出したJSの`draw`の記録を求める（エディタの記録と比べる用）。
+ * @param {Array<object>} items - アイテムの入れ子
+ * @param {object} options - 描き先のオプション
+ * @returns {Promise<{editor: Array<Array<*>>, exported: Array<Array<*>>}>} 2つの記録
+ */
+async function recordSerialized(items, options = {}) {
+    const sprite = await importSprite(SpriteSerializer.serialize(items));
+    const { ctx, log } = createRecordingTarget(options);
+    sprite.draw(ctx);
+    const start = log.findIndex((entry) => entry[0] === 'setLineDash') + 1;
+    const exported = log.slice(start, log.length - 1);
+    const editor = recordEditor(buildUnits(items), collectShapeOpacities(items), options);
+    return { editor, exported };
+}
+
+describe('serializeの結果を書き出したJSのdrawで描いた記録がエディタのdrawUnitと一致する', () => {
+    for (const { name, transform } of TRANSFORMS) {
+        it(`50%のフォルダ・${name}`, async () => {
+            const { editor, exported } = await recordSerialized(simpleFolderItems(), { transform });
+            assert.deepStrictEqual(exported, editor);
+            assert.ok(exported.some((entry) => entry[0] === 'drawImage'));
+        });
+
+        it(`入れ子のフォルダ・${name}`, async () => {
+            const items = [groupItem('o', [shapeItem('a', 0), groupItem('i', [shapeItem('b', 20), shapeItem('c', 40)], { opacity: 20 })], { opacity: 50 })];
+            const { editor, exported } = await recordSerialized(items, { transform });
+            assert.deepStrictEqual(exported, editor);
+            assert.ok(exported.some((entry) => entry[0] === 'layer1:drawImage'));
+        });
+
+        it(`50%の図形を入れた50%のフォルダ・${name}`, async () => {
+            const items = [groupItem('g', [shapeItem('a', 0, { opacity: 50 }), shapeItem('b', 30)], { opacity: 50 })];
+            const { editor, exported } = await recordSerialized(items, { transform });
+            assert.deepStrictEqual(exported, editor);
+            assert.ok(exported.some((entry) => entry[0] === 'layer1:drawImage'));
+        });
+
+        it(`複合パスのフォルダ（50%）・${name}`, async () => {
+            const items = [groupItem('cp', [shapeItem('a', 0), shapeItem('b', 20)], { compound: true, opacity: 50 })];
+            const { editor, exported } = await recordSerialized(items, { transform });
+            assert.deepStrictEqual(exported, editor);
+            assert.ok(exported.some((entry) => entry[0] === 'drawImage'));
+        });
+    }
+
+    it('空のフォルダ・中がすべて隠れたフォルダは描かず、画面外のキャンバスも作らない', async () => {
+        const items = [
+            shapeItem('a', 0),
+            groupItem('e', [], { opacity: 50 }),
+            groupItem('h', [shapeItem('b', 30, { visible: false })], { opacity: 50 }),
+        ];
+        const { editor, exported } = await recordSerialized(items);
+        assert.deepStrictEqual(exported, editor);
+        assert.equal(exported.some((entry) => entry[0] === 'createElement' || entry[0] === 'drawImage'), false);
+    });
+});
+
 describe('書き出したJSのdraw: groupの読み方', () => {
     const inner = () => [
         { ...shapeItem('a', 0).shape.toDrawElement() },

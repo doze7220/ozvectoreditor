@@ -252,7 +252,7 @@
         *   テストを書く（4章）。`node --test`全件合格・`node tools/check-rules.js`・画面が開けること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク8: 書き出しの描画要素に不透明度が100%未満のフォルダを`group`で書き、エディタの描き方との一致を確かめる（`SpriteSerializer.serialize`）
+*   [x] タスク8: 書き出しの描画要素に不透明度が100%未満のフォルダを`group`で書き、エディタの描き方との一致を確かめる（`SpriteSerializer.serialize`）
     *   **監査** : あり（書き出し形式の形の変更・エディタとの一致）
     *   **対象ファイル** :
         *   `./js/io/SpriteSerializer.js` :（更新）
@@ -453,7 +453,10 @@
         *   最上位の`bounds`が、フォルダの`opacity`を除いた同じ絵の`bounds`と同じ。
     *   `test/io/CodeExporter.folderOpacity.test.js`に一致テストを足す：アイテムの入れ子から`SpriteSerializer.serialize`→`CodeExporter.toModuleText`→動的importした`draw`の記録（`draw`の先頭・最後の分を除く）と、同じアイテムから`buildDrawUnits(listVisibleShapes, listCompoundPaths, listGroupOpacityLayers)`の単位を`drawUnit`（`shapeOpacities: collectShapeOpacities(items)`、`measureShapeBounds: (s) => SpriteSerializer.computeShapesBounds([s])`、`measureGroupBounds: (u) => SpriteSerializer.computeDrawUnitBounds(u)`）で描いた記録が同じ。ケース：50%のフォルダ・入れ子のフォルダ・50%の図形を入れた50%のフォルダ・複合パスのフォルダ（50%）・空のフォルダ・中がすべて隠れたフォルダ（後の2つは画面外のキャンバスを作らない＝`createElement`が呼ばれないことも確かめる）。変換は恒等のほか拡大・回転も1つずつ。
 *   **作業内容** :
-    *   (実行時に記入)
+    *   `SpriteSerializer.js`：`listGroupOpacityLayers`をimportし、`serialize`が3引数の`buildDrawUnits`の単位を非公開の`#buildElement(unit, opacities)`で要素にする（`group`→`{kind, elements, opacity, layerBounds}`、`layerBounds`は`computeDrawUnitBounds(unit)`）。`bounds`はT5の`#collectLeafElements(units)`の葉から求める（値は今と同じ）。`SPRITE_FORMAT_VERSION`・`DrawElement`（`group`のキー列・書かないとき・読む側の決まり・`elements`）・`serialize`・`SHAPE_RANGE_BY_KIND`のJSDoc・先頭の責務定義を書き足した。値の上限100の写しは増やしていない。
+    *   新規`test/io/SpriteSerializer.folderOpacity.test.js`（9件）：100%フォルダだけの絵は平らな絵と同じ、50%のフォルダのキー順・elements・layerBounds・前後、入れ子、50%の図形入りの50%フォルダ、複合パスのフォルダ50%（group＞compoundPath）、複合パスの中のフォルダはgroupにならない、0%は書く、空・全部隠れ・隠れたフォルダは要素なし、boundsが不透明度を除いた絵と同じ。
+    *   `test/io/CodeExporter.folderOpacity.test.js`に一致テスト（`serialize`→`toModuleText`→動的importの`draw`の記録とエディタの`drawUnit`の記録が同じ。50%・入れ子・50%の図形入り・複合パス50%を恒等・倍率2・回転で、空・全部隠れは画面外のキャンバスを作らない）を足した。
+    *   `node --test`は5482件全件合格、`node tools/check-rules.js`は違反0件。
 
 ### タスク9: 描画要素から組み立てるときフォルダの不透明度を戻す（`DrawElementReader.toGroupLayer`・`DocumentSerializer.deserializeShapeElements`・`FileContentReader`）
 *   **指示** :
@@ -491,4 +494,5 @@
 * **タスク2の実行メモ**：欄の見出し・`palette/ShapeOpacityField.js`・`main.js`・`ItemListWiring`は変えていない（`getOpacityTargets`・`buildOpacityFieldView`の呼び出しは`ShapeOpacityEditor`だけ）。このタスクの終わりで欄はフォルダの値を変えられ保存されるが、まだ描かない（T6以降）。目視推奨：「図形」パネルでフォルダの行を選び、欄を操作して値が変わり、中の図形の値が変わらないこと。
 * **タスク3の実行メモ**：テストでフォルダを入れ子にするには、`setSelection(ids, { groupIds: [内側のフォルダ] })`のように内側のフォルダも選ぶ必要がある（図形のidだけ選んで`groupSelection`すると、内側のフォルダから図形が出て新しいフォルダへ移り、内側のフォルダは空で残る）。一覧でフォルダの行を選んだ状態は、中の図形もすべて選んだうえで`groupIds`を渡す（テスト内の`selectGroup`）。
 * **タスク7の実行メモ**：`elements`が配列でない50%の`group`は、中身を描かないが画面外のキャンバスは作って空のまま`drawImage`する（`drawWithOpacity`が内容を見ずに作るため。見た目は変わらない）。テストの`layerBounds`は`computeDrawUnitBounds`の値を使った。開発資料への影響は無し。
+* **タスク8の実行メモ**：`SpriteSerializer.serialize`が`group`を書くようになったので、この時点から`DrawElementReader`・`FileContentReader`は`group`を未知の`kind`として読み飛ばす（`source`があれば作業データから読むので影響なし。`source`を除いたJSの開き直しはT9で対応）。開発資料への影響は無し。
 * **タスク4の実行メモ**：`buildDrawUnits`は、`groupLayers`の各`shapes`が`shapes`の中で連続し、複合パスの中の図形は1つの`GroupLayer`にすべて入るか入らない前提で動く（`listGroupOpacityLayers`の結果なら満たす。手で組む材料では守ること）。複合パスのフォルダ自身が100%未満のときは、`group`の単位の中に複合パスの単位が1つ入る（`groupId`は同じ）。開発資料への影響は今のところ無し（既存の更新予定のとおり）。
