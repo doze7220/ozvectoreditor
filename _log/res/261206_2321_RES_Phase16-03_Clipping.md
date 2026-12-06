@@ -315,7 +315,7 @@
         *   テストを書く（4章）。`node --test`全件合格・`node tools/check-rules.js`・画面が開けること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク7: 書き出したJSの`draw`（`DRAW_SOURCE`）に`clip`要素の描き方を足す
+*   [x] タスク7: 書き出したJSの`draw`（`DRAW_SOURCE`）に`clip`要素の描き方を足す
     *   **監査** : あり（書き出したJSの命令の変更・エディタの描き方との一致）
     *   **対象ファイル** :
         *   `./js/io/CodeExporter.js` :（更新）
@@ -521,7 +521,8 @@
     *   まだ`clip`は書き出さない（`SpriteSerializer`は変えない）。切り抜きを使わない絵の`draw`の命令の並びは今と同じ（既存のテストで確かめる）。
     *   テスト：新規`test/io/CodeExporter.clip.test.js`（先頭行に単一責務のJSDoc。偽の`ctx`と書き出したJSのdata URLの動的importは`test/io/CodeExporter.folderOpacity.test.js`にならう。`globalThis`には代入しない）：手で組んだ`clip`要素（`base`＝四角の`toDrawElement()`、`outlines`＝四角の輪郭、`elements`＝円の要素）を`draw`で描いた記録が、同じ図形で組んだ`clip`の描く単位を`drawUnit`で描いた記録と一致する（`clip('evenodd')`と`save`/`restore`の並びを含む）、一番下が複合パス・50%の図形・`group`（中に`compoundPath`）、`elements`に`group`・内側の`clip`、`outlines`が配列でない・空・読めない輪郭を含むときは`base`だけ描く、`elements`が配列でないときは`save`〜`restore`だけで例外を出さない、`clip`の`opacity`は無視される、`save`と`restore`の数がそろう。
 *   **作業内容** :
-    *   （実行時に記入）
+    *   `io/CodeExporter.js`の`DRAW_SOURCE`：`drawClip(ctx, element)`を足した（`base`がオブジェクトなら`drawElements(ctx, [element.base])`→`outlines`が空でない配列で全輪郭がオブジェクトかつ`canTrace`真のときだけ`save`→`beginPath`→`traceOutlines`→`clip('evenodd')`→`drawElements(ctx, element.elements)`→`restore`。読めなければ`base`だけ）。`drawElement`の先頭で`kind === 'clip'`なら`drawClip`、`resolveOpacity`は`clip`も100。`drawElement`・`resolveOpacity`・`DRAW_SOURCE`のJSDocに`clip`の描き方と一致テストを書き足した。`SpriteSerializer`は変えず、まだ`clip`は書き出さない。
+    *   新規`test/io/CodeExporter.clip.test.js`（25件）：手で組んだ`clip`要素の記録がエディタの`drawUnit`と一致（3つの変換×一番下が四角／50%の図形／複合パス／50%の複合パス／`elements`に`group`・内側の`clip`／不透明度のある切り抜き）、`clip`の後の図形が切り抜かれない、`outlines`が読めない時は`base`だけ、`elements`が配列でない時は`save`〜`restore`だけ、`opacity`無視、`save`/`restore`の数。`node --test`全件（5606）合格・`node tools/check-rules.js`合格。
 
 ### タスク8: 書き出しの描画要素に切り抜きのフォルダを`clip`で書き、エディタの描き方との一致を確かめる（`SpriteSerializer.serialize`）
 *   **指示** :
