@@ -277,7 +277,7 @@
         *   テストを書く（4章）。`node --test`全件合格・`node tools/check-rules.js`・画面が開けること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク10: 開発資料（`PROJECT_ARCHITECTURE.md`）へ『開発資料の更新予定』を反映する（固定タスク）
+*   [x] タスク10: 開発資料（`PROJECT_ARCHITECTURE.md`）へ『開発資料の更新予定』を反映する（固定タスク）
     *   **監査** : なし（資料の反映）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（更新）
@@ -483,7 +483,9 @@
     *   2章の不透明度の2行（`OpacityLayerRenderer`・`ShapeOpacityRules`）を今の形に合わせる。描く単位の作り方の持ち主の1行を足すかを判断し、結果と理由を下に書く。
     *   `node tools/check-rules.js`が通ること。
 *   **作業内容** :
-    *   (実行時に記入)
+    *   `PROJECT_ARCHITECTURE.md`を3か所直した。(1) 1章 `core/`内のimportの向きの項を「`CanvasManager`→`DrawUnitRenderer`／`DrawUnitRenderer`→`CompoundPathRenderer`・`OpacityLayerRenderer`／`ThumbnailRenderer`→`OpacityLayerRenderer`」に変更（実際のimport行をgrepで確認済み）。(2) 2章の不透明度の行を「図形・フォルダの不透明度の効く値…`collectShapeOpacities`・`listGroupOpacityLayers`・`selectOpacityTargets`だけ」に変更。(3) 2章に描く単位の作り方の持ち主の1行（`CompoundPathRules.buildDrawUnits`だけ）を追加。
+    *   判断：描く単位の1行は、どのレンダラーにも書けてしまい2か所に書くとエディタと書き出しの見た目がずれるため「足す」。`OpacityLayerRenderer`の行は、入れ子が`drawWithOpacity`の呼び出しだけで誤りではないため変えない。1章の規則どうしのimportの項は、`ShapeOpacityRules`が`ItemTreeRules`・`CompoundPathRules`・`ItemStateRules`・`GroupTreeRules`・`ItemAttributeRules`をimportし、それらが`ShapeOpacityRules`をimportしない（importするのは`VectorModel`・`SpriteSerializer`のみ）ため、「規則の関数が別の規則の関数をimportする向き・一方向」と食い違わず変更なし。`import-rules`の表は変えていない。
+    *   `node tools/check-rules.js`は違反0件。
 
 ## 5. 懸念事項・要確認ポイント
 * **【関係する範囲】の外で読んだファイルと理由**：`js/edit/ShapeExtentReader.js`（エディタの`group`の単位の外枠を、書き出しの`layerBounds`と同じ`SpriteSerializer`の求め方でエディタへ渡す道筋が、今のサムネイル・図形1つの外枠と同じくこのクラスを通るため。`getDrawUnitBounds`を足す対象にした）、`js/core/RemovalRules.js`（フォルダの削除で値が捨てられるか・残るかの確認。先頭と`resolveRemoval`の冒頭だけ）、`js/edit/SnapshotAdapter.js`（取り消しで値が受け継がれるかの確認。`capture`の周りだけ）、`js/check/`（書き出しの要素の`kind`を読んでいないかの確認。grepだけ）、`tools/check-rules.js`（先頭の概要だけ）、`test/`の既存のテストの一部（直す対象の確認）。
