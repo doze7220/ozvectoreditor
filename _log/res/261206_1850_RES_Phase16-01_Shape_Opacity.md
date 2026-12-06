@@ -185,7 +185,7 @@
 *   （各タスクの実行時に影響が判明した場合は、この欄へ追記する）
 
 ## 3. タスクリスト
-*   [ ] タスク1: 不透明度の値の規則・効く値と欄の対象の規則・モデルの照会と変更（`core/`）
+*   [x] タスク1: 不透明度の値の規則・効く値と欄の対象の規則・モデルの照会と変更（`core/`）
     *   **監査** : あり（アイテムの値の新しい規則・モデルの新しい変更口・ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/core/ItemAttributeRules.js` :（更新）
@@ -334,7 +334,11 @@
         *   `test/core/ShapeOpacityRules.test.js`：`readItemOpacity`（キーなし→100、50→50、受理しない値→100）。`collectShapeOpacities`（100の図形は入らない、0・50は入る、隠した・ロックした図形も入る、普通のフォルダの中は入る、複合パスのフォルダの中（入れ子の奥も）は入らない）。`selectOpacityTargets`（並びの順、複合パスの中を除く、`items`に無い図形を除く）。`applyShapeOpacities`（値を当てる・100で消える・変わらなければ同じ参照・無いidを無視・元の入れ子を書き換えない・フォルダの中の行にも当たる）。
         *   `test/core/VectorModel.opacity.test.js`：`setShapeOpacities`で`getShapeOpacities`が変わり1回通知、同じ値なら`false`で通知なし、選択は保つ、`getOpacityTargets`が選択中で変えられる図形（隠した・ロックした図形を除く）から複合パスの中を除く、`replaceShape`・`replaceShapesKeepingIds`の後も値が残る、`commitDraft`の新しい図形は100（`getShapeOpacities`に入らない）。
 *   **作業内容** :
-    *   (実行時に記入)
+    *   `ItemAttributeRules`：`OPACITY_FULL`・`isItemOpacity`を追加。`resolveItems`でフォルダの行の`opacity`・図形の行の100と受理しない値のキーを消す。責務定義（3行）・値の決まりのコメント・`resolveItems`のJSDocを更新。
+    *   `ItemTreeRules`：`ShapeItem`のtypedefに`opacity`、先頭の記述に`opacity`を追加（コードは変更なし）。
+    *   `ShapeOpacityRules`（新規）：`readItemOpacity`・`collectShapeOpacities`・`selectOpacityTargets`・`applyShapeOpacities`。
+    *   `VectorModel`：`getShapeOpacities`・`getOpacityTargets`・`setShapeOpacities`と、責務定義（3行を保つ）・クラスJSDocの追記。
+    *   テスト3ファイルを新規作成。`node --test` 5188件全件合格、`node tools/check-rules.js` 合格。まだどこからも呼んでいない。
 
 ### タスク2: 作業データを版7にし、図形の要素に不透明度を読み書きする（`DocumentSerializer`）
 *   **指示** :

@@ -1,10 +1,33 @@
 /**
- * 責務：アイテムの名前・表示・ロック・フォルダの折りたたみ・複合パスの値の規則（名前の整え方・自動の名前の番号・不備の補い・名前の変更）。
+ * 責務：アイテムの名前・表示・ロック・不透明度・フォルダの折りたたみ・複合パスの値の規則（名前の整え方・自動の名前の番号・不備の補い・名前の変更）。
  * 状態を持たず、DOMにも触れない。VectorModel・作業データ形式・図形固有のプロパティ名を知らない。
  * 表示・ロックの値は、不備の補いと DocumentSerializer（書く・読む）のほかは ItemStateRules だけが読み、ここは値の意味・効かせ方を持たない。
  */
 import { ITEM_KIND, toItems, listItems } from './ItemTreeRules.js';
 import { ShapeFactory } from './ShapeFactory.js';
+
+/*
+ * 不透明度の値の決まり。
+ * ・値は0〜100の整数（%）で、アイテムの属性`opacity`として図形の行だけが持つ（図形クラスは知らない。フォルダの行は今回持たず、`resolveItems`が消す）。
+ * ・100（`OPACITY_FULL`）はキーを持たない。受理しない値（範囲外・整数でない・数でない）は100%に補う（キーを消す）。
+ * ・効く値（複合パスのフォルダの中は効かない）と欄の対象は`ShapeOpacityRules`が決める。
+ * ・データの持ち方は`DocumentSerializer`（作業データ）・`SpriteSerializer`（書き出し形式）、描き方は`OpacityLayerRenderer`が決める。
+ */
+
+/**
+ * 不透明度の最大で既定の値（%）。この値の図形の行は`opacity`のキーを持たない。
+ * @type {number}
+ */
+export const OPACITY_FULL = 100;
+
+/**
+ * 値が不透明度として受理できるか（0〜100の整数か）を判定する。
+ * @param {*} value - 判定する値
+ * @returns {boolean} 0〜100の整数なら true
+ */
+export function isItemOpacity(value) {
+    return Number.isInteger(value) && value >= 0 && value <= OPACITY_FULL;
+}
 
 /**
  * 名前の長さの上限（文字数。サロゲートペアは1文字と数える）。
@@ -72,6 +95,7 @@ function labelOf(item) {
 /**
  * アイテムの並び（アイテムまたは素の図形インスタンス）から、名前・表示・ロックが決まった新しい入れ子を作る。
  * フォルダの collapsed・compound は true のときだけ残し、true 以外ならキーを消す（図形のアイテムには付けない）。
+ * 図形の行の opacity は0〜99の整数のときだけ残し、100・受理しない値はキーを消す（100%に補う）。フォルダの行の opacity は常に消す。
  * 手順：(1) 全アイテムの名前を整える (2) 整えた名前と existingItems の名前から呼び名ごとの最大番号を数える
  * (3) visible が真偽値でなければ true、locked が真偽値でなければ false (4) 名前なしに描画順で「呼び名 最大番号+1」を付ける。
  * (1) を (2) より先に行うのは、整えて初めて自動の名前の形になる名前も数えるため。
@@ -108,6 +132,10 @@ export function resolveItems(values, existingItems = []) {
         }
         if (item.kind === ITEM_KIND.GROUP && item.compound !== true) {
             delete item.compound;
+        }
+        // 不透明度は図形の行だけが持つ。フォルダは今回持たない（後で持たせるときはこの行を変える）。
+        if (item.kind === ITEM_KIND.GROUP || !isItemOpacity(item.opacity) || item.opacity === OPACITY_FULL) {
+            delete item.opacity;
         }
     }
     for (const item of flat) {
