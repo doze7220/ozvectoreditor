@@ -20,7 +20,7 @@ const SPRITE_FORMAT = 'oz-vector-editor-sprite';
  * 版3以降は、曲線のパスの描画要素`bezierPath`を持つ（古い読み手は未知の`kind`として描かず正しく描けないため、版を分けている）。
  * 版4以降は、描画要素`ellipse`に回転の角度`rotation`（ラジアン）を持つ（版3の読み手は未知のキーとして無視すると回した楕円を正しく描けないため、版を分けている）。
  * 版5以降は、複合パスの描画要素`compoundPath`を持つ（古い読み手は未知の`kind`として描かず正しく描けないため、版を分けている）。
- * 版6以降は、閉じた要素と`compoundPath`に線の位置`strokePosition`（`'inside'`・`'outside'`）を、全要素に線の端`strokeCap`（`'round'`・`'square'`）・線の角`strokeJoin`（`'round'`・`'bevel'`）を持つ（古い読み手は未知のキーとして無視すると線を中央・切り落とし・とがった角で描き、見た目と外枠が変わるため、版を分けている。`checkFormat`は版1〜6を受理する）。
+ * 版6以降は、閉じた要素と`compoundPath`に線の位置`strokePosition`（`'inside'`・`'outside'`）を、全要素に線の端`strokeCap`（`'round'`・`'square'`）・線の角`strokeJoin`（`'round'`・`'bevel'`）を持つ（古い読み手は未知のキーとして無視すると線を中央・切り落とし・とがった角で描き、見た目と外枠が変わるため、版を分けている）。
  * 版6は塗る要素（`fillColor`が文字列）が塗りのグラデーション`fillGradient`を持てる（版は上げない。古い読み手は未知のキーとして無視し`fillColor`の単色で描く）。
  * 版7以降は、図形1つの描画要素（`compoundPath`以外）が、効く不透明度が100未満のときだけ`opacity`（0〜99の整数）と`layerBounds`（その要素の線を含む外枠）を持つ（古い読み手は未知のキーとして無視すると濃く描き、見た目が変わるため、版を分けている。`checkFormat`は版1〜7を受理する）。
  * `source`（作業データ）と描画要素の`id`の有無では版を変えない（描く処理・`bounds`は`source`を読まず、`checkFormat`も`source`を見ない。描画要素は`id`を持たず、`DrawElementReader`は`id`を読まない。`source`のキーが無いスプライトデータは`FileContentReader`が`elements`から読む）。

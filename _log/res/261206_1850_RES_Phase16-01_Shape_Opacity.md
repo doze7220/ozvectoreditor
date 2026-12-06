@@ -488,6 +488,9 @@
 *   **作業内容** :
     *   `PROJECT_ARCHITECTURE.md`を更新：①1章`core/`内のimportの向きに「`CanvasManager`・`ThumbnailRenderer`が`OpacityLayerRenderer`をimportする向き」を足した。②2章「責務の持ち主」に2行足した（まとめて薄くする描き方→`OpacityLayerRenderer.js`の`drawWithOpacity`だけ／図形の不透明度の効く値と欄の対象→`ShapeOpacityRules.js`の`collectShapeOpacities`・`selectOpacityTargets`だけ）。判断と理由：前者はどのレンダラーにも書けてしまい、キャンバス・サムネイルと書き出したJSで2か所に書くと見た目がずれる。後者はキャンバス・サムネイル・書き出し・欄の4か所が使い、1か所に置かないと効く値がずれる。どちらも記載基準に合うので足した。③3章の`globalThis`・`window`の例外の一覧に`test/core/KeyboardShortcuts.focus.test.js`を足し、5ファイルを6ファイルに直した。④規則どうしのimportの項は、`ShapeOpacityRules`がフォルダ・一覧の規則以外の規則として「ほかの規則のファイルだけ」をimportする形に収まり、食い違わないので変えなかった。`import-rules`の表は変えていない。`node tools/check-rules.js`の実行結果はオーケストレータに委ねる（実行していない）。
 
+### 通しの監査の指摘によるコメントの修正
+*   `js/io/SpriteSerializer.js`23行（版6の段落）の「`checkFormat`は版1〜6を受理する」を消した（版7の段落の記述と矛盾していたため。ほかの版の段落も受理する版には触れていない）。コメントのみの変更。`node --test`全5384件合格、`node tools/check-rules.js`合格（違反0件）。
+
 ## 5. 懸念事項・要確認ポイント
 * **画面外のキャンバスの大きさ（大きく拡大したとき）**：描き先のキャンバスと重なる範囲だけにする（2章の手順5）。画面外のキャンバスは描き先より大きくならず、描き先の外にある図形は何も描かない。書き出したJSの`draw`も同じ（ゲーム側の描き先の`ctx.canvas`の大きさで切る。`ctx.canvas`の大きさが読めないときは切らない）。ゲーム側が`clip`で狭めていても、その範囲より広めに作るだけで見た目は同じ。
 * **性能**：1〜99%の図形は再描画のたびに図形ごとに画面外のキャンバスを作り、線を含む外枠（`computeShapesBounds([図形])`）を求める。半透明の図形が多い・大きく写るときに重くなりうる（使い回し・性能の改善は今回やらない）。テストプレイで確かめてほしい。
