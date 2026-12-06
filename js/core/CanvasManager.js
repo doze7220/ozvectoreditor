@@ -1,5 +1,5 @@
 /**
- * 責務：Canvas要素への純粋な描画処理（背景の塗り・グリッド・原点表示・アウトライン表示・選択矩形・吸い付きの表示・頂点のハンドル・選択全体の外枠とそのハンドル・グラデーションのハンドルと引き直しの線・複合パス・フォルダの不透明度の描画（描く単位ごとの呼び分け。描く単位1つの描き方は`DrawUnitRenderer`）を含む）のみを担う。
+ * 責務：Canvas要素への純粋な描画処理（背景の塗り・グリッド・原点表示・アウトライン表示・選択矩形・吸い付きの表示・頂点のハンドル・選択全体の外枠とそのハンドル・グラデーションのハンドルと引き直しの線・複合パス・フォルダの不透明度・切り抜きの描画（描く単位ごとの呼び分け。描く単位1つの描き方は`DrawUnitRenderer`）を含む）のみを担う。
  * 描画変換は引数で受け取った値から、配色は引数で選ばれた配色の組（モジュール定数）から毎フレーム設定し、状態は保持しない。
  */
 import { computeGridSpacing } from './GridSpacingRules.js';
@@ -250,9 +250,12 @@ export class CanvasManager {
      * 描画の既知の制約：線なしの塗りどうしが辺を共有すると、座標をぴったり合わせてもアンチエイリアスで境目にごく薄い線が見える
      * （ズームしても幅は画面上1px程度。座標がずれていた場合のすき間はズームするほど広がる）。
      * 描画順：背景の塗り → 背景グリッド（showGridが偽なら省略） → 軸線・原点マーク
-     * → (1)描く単位ごとの描画（`buildDrawUnits(shapes, compoundPaths, groupLayers)`のいちばん外の単位ごと）。
-     *   outlineが偽なら`drawUnit`で単位1つを描き（図形1つ・複合パス1つ・不透明度が100%未満のフォルダの入れ子。描き方は`DrawUnitRenderer`）、
-     *   その後に`unit.shapes`のうちホバー中の図形の drawHover を呼ぶ（`group`の単位では中の図形のホバーの強調をまとめて重ねた後に描くので、薄くならない）。
+     * → (1)描く単位ごとの描画（`buildDrawUnits(shapes, compoundPaths, groupLayers, clipLayers)`のいちばん外の単位ごと）。
+     *   outlineが偽なら`drawUnit`で単位1つを描き（図形1つ・複合パス1つ・不透明度が100%未満のフォルダの入れ子・切り抜きのフォルダの`clip`の単位。描き方は`DrawUnitRenderer`）、
+     *   その後に`unit.shapes`のうちホバー中の図形の drawHover を呼ぶ（`group`の単位では中の図形のホバーの強調をまとめて重ねた後に描くので、薄くならない。
+     *   `clip`の単位でも`drawUnit`の`restore`の後に描くので、ホバーの強調は切り抜かれない）。
+     *   一番下が形を持たない（隠した）切り抜きの上の図形は描く単位から外れる（どの単位の`shapes`にも入らない）ので、アウトライン表示・一覧の行からのホバーの強調にも出ない
+     *   （隠した図形と同じく出さない。`unit.shapes`をなぞって`drawOutline`・`drawHover`を呼ぶ今の流れのままでそうなるので、外れた図形を別に描き足さない）。
      *   outlineが真なら不透明度をかけず、`unit.shapes`の図形ごとに drawOutline（＋ホバー中図形の drawHover）。
      *   複合パス・フォルダが無ければ図形ごとの描画だけが並ぶ）
      * → (2)頂点のハンドル（vertexHandles。全図形の描画後・作成中の図形の前）
@@ -280,6 +283,8 @@ export class CanvasManager {
      * @param {Array<Object>} [state.groupLayers] - 不透明度が100%未満で効いているフォルダ（`CompoundPathRules`の`GroupLayer`の配列。`buildDrawUnits`の第3引数）。省略時は空（`group`の単位は作らない）
      * @param {function(Object): ({minX:number, minY:number, maxX:number, maxY:number}|null)} [state.measureGroupBounds] -
      *     `group`の描く単位 → 線を含む外枠（ワールド座標。まとめて薄く描く画面外のキャンバスの範囲に使う）。省略時は常に`null`（落とし方で描く）
+     * @param {Array<Object>} [state.clipLayers] - 効いている切り抜き（`CompoundPathRules`の`ClipLayer`の配列。`buildDrawUnits`の第4引数）。省略時は空（`clip`の単位は作らない）。
+     *     値は引数で受け取り、モデルを持たない。ホバーの強調・アウトライン表示・ハンドル・外枠・作成中の図形は切り抜かない
      * @param {Map<Object, number>} [state.shapeOpacities] - 図形 → 効く不透明度（0〜99の整数。100%の図形は入らない）。省略時は空（すべて100%）。
      *     図形1つの描く単位（`group`の中の図形を含む。アウトライン表示でないとき）だけに`drawWithOpacity`でかける。複合パス・ホバーの強調・ハンドル・外枠・作成中の図形・アウトライン表示はかけない。値は引数で受け取り、モデルを持たない
      * @param {function(Object): ({minX:number, minY:number, maxX:number, maxY:number}|null)} [state.measureShapeBounds] -
@@ -297,7 +302,7 @@ export class CanvasManager {
      * @param {boolean} [state.darkBackground] - 真なら黒の背景用の配色の組、偽なら白の背景用の配色の組を使う。省略時は偽
      * @param {boolean} [state.showGrid] - 偽なら背景グリッド（細線・太線）のみ描かない（軸線・原点マークは常に描く）。省略時は真
      */
-    render(shapes, { hoveredId = null, draftShape = null, selectionRect = null, view = DEFAULT_VIEW, snapPoint = null, snapPointVertex = false, outline = false, darkBackground = false, showGrid = true, vertexHandles = [], scaleFrame = null, compoundPaths = [], gradientHandles = null, gradientDrawLine = null, shapeOpacities = new Map(), measureShapeBounds = () => null, groupLayers = [], measureGroupBounds = () => null } = {}) {
+    render(shapes, { hoveredId = null, draftShape = null, selectionRect = null, view = DEFAULT_VIEW, snapPoint = null, snapPointVertex = false, outline = false, darkBackground = false, showGrid = true, vertexHandles = [], scaleFrame = null, compoundPaths = [], gradientHandles = null, gradientDrawLine = null, shapeOpacities = new Map(), measureShapeBounds = () => null, groupLayers = [], measureGroupBounds = () => null, clipLayers = [] } = {}) {
         const dpr = this.#pixelRatio;
         const scheme = darkBackground ? COLOR_SCHEMES.dark : COLOR_SCHEMES.light;
 
@@ -325,7 +330,7 @@ export class CanvasManager {
 
         // 4. 描く単位ごとに描画する（図形1つ＝各Shapeの通常描画（アウトライン表示ならアウトライン描画）、複合パス＝1つのパス、不透明度が100%未満のフォルダの入れ子＝`group`の単位）。
         //    ホバー中の強調描画をポリモーフィックに呼び出す
-        for (const unit of buildDrawUnits(shapes, compoundPaths, groupLayers)) {
+        for (const unit of buildDrawUnits(shapes, compoundPaths, groupLayers, clipLayers)) {
             if (outline) {
                 for (const shape of unit.shapes) {
                     shape.drawOutline(this.ctx, view.scale, scheme.outline);

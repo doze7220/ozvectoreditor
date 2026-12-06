@@ -292,7 +292,7 @@
         *   テストを書く（4章）。`node --test`全件合格・`node tools/check-rules.js`・画面が開けること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク5: エディタのキャンバスで切り抜いて描く（`DrawUnitRenderer`・`CanvasManager`・`main.js`）
+*   [x] タスク5: エディタのキャンバスで切り抜いて描く（`DrawUnitRenderer`・`CanvasManager`・`main.js`）
     *   **監査** : あり（描画の変更・ctxの状態の扱い・ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/core/DrawUnitRenderer.js` :（更新）
@@ -496,7 +496,9 @@
     *   テスト：新規`test/core/DrawUnitRenderer.clip.test.js`（偽の`ctx`の作り方は`test/core/DrawUnitRenderer.test.js`にならう。`clip`・`save`・`restore`・`beginPath`を記録する。画面外のキャンバスの偽物は既存のテストと同じく`ownerDocument`を持たせる。`globalThis`には代入しない）：`clip`の単位の記録が「一番下の`drawUnit`の記録 → `save` → `beginPath` → `clipShapes`の`appendOutline`の命令 → `clip('evenodd')` → 子の記録 → `restore`」になる、一番下が複合パス（`drawCompoundPath`の記録の後に、中の図形すべての輪郭で`clip`）、一番下が50%の図形（一番下だけ画面外のキャンバス）、`clip`の中の`group`（`clip`の後・`restore`の前に`drawImage`）、`group`の中の`clip`（画面外のキャンバスの`ctx`の上で`save`〜`restore`）、切り抜きの中の切り抜き、`save`と`restore`の数がそろう（描いた後に`clip`が残らない）。
     *   確認：`ThumbnailRenderer`は変えない（サムネイルは切り抜かない）。
 *   **作業内容** :
-    *   （実行時に記入）
+    *   `DrawUnitRenderer.drawUnit`に`clip`の単位を足した（base → save → beginPath → clipShapesのappendOutline → clip('evenodd') → units → restore）。JSDoc・先頭の責務定義を更新。
+    *   `CanvasManager.render`に`clipLayers = []`を足し`buildDrawUnits`の第4引数へ渡した。JSDoc・責務定義を更新。`main.js`の`renderCurrentState`が`clipLayers: model.getClipLayers()`を渡す。
+    *   テスト：新規`test/core/DrawUnitRenderer.clip.test.js`（9件）。`node --test`全件合格（5571件）、`check-rules`合格。
 
 ### タスク6: 当たり判定を見えている所に限る（`PointHitRules`・`InputTracker`）
 *   **指示** :
@@ -625,3 +627,7 @@
 ### タスク4実行時の追記
 *   開発資料への新しい影響なし（『開発資料の更新予定』のとおり。描く単位の行の直しはT13）。
 *   `buildDrawUnits`の入れ物の並べ替えは`groupLayers`だけのときも数の多い順に並べ直すが、図形ごとの入れ物の並びは外→内のまま変わらず、返す単位は今と同じ（既存テストで確認）。
+
+### タスク5実行時の追記
+*   開発資料への新しい影響なし（『開発資料の更新予定』のとおり。「切り抜いて描く描き方 → `DrawUnitRenderer`の`drawUnit`だけ」の行の判断はT13）。
+*   目視推奨：実際のCanvasでの切り抜きの縁・拡大・`devicePixelRatio`2・ホバー/外枠が切り抜かれないこと（偽ctxでは命令の並びだけを確認）。

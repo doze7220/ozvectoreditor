@@ -270,6 +270,8 @@ document.addEventListener('DOMContentLoaded', () => {
      * （まとめて薄く描く規則はCanvasManager・DrawUnitRenderer・OpacityLayerRendererが持つ。ここに判定・計算は書かない）。
      * フォルダの不透明度は`model.getGroupOpacityLayers()`を`groupLayers`として、描く単位1つの外枠の照会（`shapeExtentReader.getDrawUnitBounds`）を`measureGroupBounds`として渡す
      * （描く単位の入れ子の作り方は`CompoundPathRules.buildDrawUnits`、描き方は`DrawUnitRenderer`が持つ。ここに判定・計算は書かない）。
+     * 切り抜きは`model.getClipLayers()`を`clipLayers`として渡す（効いている切り抜きの判定は`ClipGroupRules`、描く単位の作り方は`CompoundPathRules.buildDrawUnits`、
+     * 描き方は`DrawUnitRenderer`が持つ。ここに判定・計算は書かない）。
      * 常時ループ（requestAnimationFrame）は持たない。再描画は上の4経路の変化の通知で、この関数を同期的に呼んで行う。機能専用の再描画・同期処理は足さない（再描画・UI同期のきっかけはこの関数に集める）。
      */
     function renderCurrentState() {
@@ -296,7 +298,8 @@ document.addEventListener('DOMContentLoaded', () => {
             shapeOpacities: model.getShapeOpacities(),
             measureShapeBounds: (shape) => shapeExtentReader.getShapeBounds(shape),
             groupLayers: model.getGroupOpacityLayers(),
-            measureGroupBounds: (unit) => shapeExtentReader.getDrawUnitBounds(unit)
+            measureGroupBounds: (unit) => shapeExtentReader.getDrawUnitBounds(unit),
+            clipLayers: model.getClipLayers()
         });
     }
 
