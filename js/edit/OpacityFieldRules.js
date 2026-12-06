@@ -13,7 +13,7 @@ const OPACITY_MAX = 100;
 /**
  * 不透明度の欄の表示。
  * @typedef {Object} OpacityFieldView
- * @property {boolean} enabled - 欄を押せるか（対象があり、フォルダを選んでいない）
+ * @property {boolean} enabled - 欄を押せるか（対象がある）
  * @property {number|null} value - 数字の欄に出す値（0〜100）。押せない・混在のときはnull
  * @property {boolean} mixed - 対象の値がそろっていないか（押せるときだけtrue）
  * @property {number} sliderValue - スライダーのつまみの値。そろうときはその値、混在・押せないときは100（右端）
@@ -21,14 +21,13 @@ const OPACITY_MAX = 100;
 
 /**
  * 不透明度の欄の表示を判定する。
- * 対象が0個、またはフォルダを選んでいるときは押せない。対象の値がそろえばその値、そろわなければ混在（つまみは右端）。
+ * 対象が0個のときは押せない。対象の値がそろえばその値、そろわなければ混在（つまみは右端）。
  * @param {Object} params - 引数
- * @param {number[]} params.targetOpacities - 対象の図形の今の不透明度（0〜100）
- * @param {boolean} params.hasSelectedGroup - フォルダを選んでいるか
+ * @param {number[]} params.targetOpacities - 対象（図形・フォルダ）の今の不透明度（0〜100）
  * @returns {OpacityFieldView} 欄の表示
  */
-export function buildOpacityFieldView({ targetOpacities, hasSelectedGroup }) {
-    if (hasSelectedGroup || targetOpacities.length === 0) {
+export function buildOpacityFieldView({ targetOpacities }) {
+    if (targetOpacities.length === 0) {
         return { enabled: false, value: null, mixed: false, sliderValue: OPACITY_MAX };
     }
     const first = targetOpacities[0];

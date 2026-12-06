@@ -1,5 +1,5 @@
 /**
- * 責務: VectorModelの不透明度の照会`getShapeOpacities`・`getOpacityTargets`と変更`setShapeOpacities`を公開APIで検証する。
+ * 責務: VectorModelの不透明度の照会`getShapeOpacities`・`getOpacityTargets`と変更`setItemOpacities`（図形・フォルダの行）を公開APIで検証する。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -41,10 +41,10 @@ function setup(items) {
 }
 
 describe('VectorModel の不透明度', () => {
-    it('setShapeOpacities で getShapeOpacities が変わり1回通知する', () => {
+    it('setItemOpacities で getShapeOpacities が変わり1回通知する', () => {
         const { model, count } = setup([s('a'), s('b')]);
         assert.equal(model.getShapeOpacities().size, 0);
-        assert.equal(model.setShapeOpacities([{ id: 'a', opacity: 30 }, { id: 'b', opacity: 0 }]), true);
+        assert.equal(model.setItemOpacities([{ id: 'a', opacity: 30 }, { id: 'b', opacity: 0 }]), true);
         assert.equal(count(), 1);
         const [a, b] = model.getShapes();
         assert.equal(model.getShapeOpacities().get(a), 30);
@@ -53,15 +53,15 @@ describe('VectorModel の不透明度', () => {
 
     it('同じ値なら false で通知しない', () => {
         const { model, count } = setup([s('a', { opacity: 30 })]);
-        assert.equal(model.setShapeOpacities([{ id: 'a', opacity: 30 }]), false);
-        assert.equal(model.setShapeOpacities([{ id: 'zzz', opacity: 10 }]), false);
+        assert.equal(model.setItemOpacities([{ id: 'a', opacity: 30 }]), false);
+        assert.equal(model.setItemOpacities([{ id: 'zzz', opacity: 10 }]), false);
         assert.equal(count(), 0);
     });
 
     it('選択は保つ', () => {
         const { model } = setup([s('a'), s('b')]);
         model.setSelection(['a']);
-        model.setShapeOpacities([{ id: 'a', opacity: 10 }]);
+        model.setItemOpacities([{ id: 'a', opacity: 10 }]);
         assert.deepEqual([...model.getSelectedIds()], ['a']);
     });
 
@@ -75,7 +75,36 @@ describe('VectorModel の不透明度', () => {
         ]);
         model.setSelection(['a', 'hidden', 'locked', 'inC', 'inN']);
         const targets = model.getOpacityTargets();
-        assert.deepEqual(targets.map((t) => [t.shape.id, t.opacity]), [['a', 20], ['inN', 70]]);
+        assert.deepEqual(targets.map((t) => [t.id, t.opacity, t.shape.id]), [['a', 20, 'a'], ['inN', 70, 'inN']]);
+    });
+
+    it('setItemOpacities はフォルダのidで値を変え1回通知する', () => {
+        const { model, count } = setup([g('f', [s('in')])]);
+        assert.equal(model.setItemOpacities([{ id: 'f', opacity: 40 }]), true);
+        assert.equal(count(), 1);
+        assert.equal(model.getItems()[0].opacity, 40);
+        assert.equal('opacity' in model.getItems()[0].children[0], false);
+    });
+
+    it('getOpacityTargets は一覧でフォルダの行を選ぶとフォルダだけが対象（中の図形は対象でない）', () => {
+        const { model } = setup([g('f', [s('in')], { opacity: 30 }), s('out', { opacity: 80 })]);
+        model.setSelection(['in'], { groupIds: ['f'] });
+        assert.deepEqual(model.getOpacityTargets().map((t) => [t.id, t.opacity, t.shape]), [['f', 30, null]]);
+    });
+
+    it('getOpacityTargets はフォルダと外の図形の両方、ロックしたフォルダは対象0、複合パスのフォルダは対象', () => {
+        const { model } = setup([
+            g('f', [s('in')], { opacity: 30 }),
+            s('out', { opacity: 80 }),
+            g('lk', [s('l')], { locked: true }),
+            g('c', [s('inC')], { compound: true, opacity: 10 })
+        ]);
+        model.setSelection(['in', 'out'], { groupIds: ['f'] });
+        assert.deepEqual(model.getOpacityTargets().map((t) => t.id), ['f', 'out']);
+        model.setSelection(['l'], { groupIds: ['lk'] });
+        assert.deepEqual(model.getOpacityTargets(), []);
+        model.setSelection(['inC'], { groupIds: ['c'] });
+        assert.deepEqual(model.getOpacityTargets().map((t) => [t.id, t.opacity]), [['c', 10]]);
     });
 
     it('replaceShape・replaceShapesKeepingIds の後も値が残る', () => {

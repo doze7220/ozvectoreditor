@@ -1,14 +1,18 @@
 /**
- * 責務：図形の不透明度の効く値（複合パスのフォルダの中は効かない）・欄の対象の選び方・値をアイテムへ当てる計算の規則。
- * 状態を持たずDOMに触れない。図形クラス・VectorModel・描き方・作業データ形式を知らない。
+ * 責務：図形・フォルダの不透明度の効く値（複合パスのフォルダの中は効かない）・欄の対象の選び方・値をアイテムへ当てる計算の規則。
+ * 状態を持たずDOMに触れない。図形クラス・VectorModel・描き方・作業データ形式を知らない。名前の「Shape」は図形の一覧（「図形」パネル）の行の意味で、フォルダの行を含む。
  */
 import { ITEM_KIND } from './ItemTreeRules.js';
 import { isCompoundGroup } from './CompoundPathRules.js';
+import { collectItemStates } from './ItemStateRules.js';
+import { itemIdOf } from './GroupTreeRules.js';
 import { OPACITY_FULL, isItemOpacity } from './ItemAttributeRules.js';
 
 /*
  * 不透明度の決まり（値の規則は`ItemAttributeRules`）。
- * ・不透明度はアイテムの属性（`ShapeItem.opacity`）で、図形クラスは知らない。名前・表示・ロックと同じく行に付く。
+ * ・不透明度はアイテムの属性（図形の行・フォルダの行とも同じキー`opacity`）で、図形クラスは知らない。名前・表示・ロックと同じく行に付く。
+ * ・欄の対象は選んでいるまとまりごと（選んでいるフォルダはフォルダの値、フォルダの中に無い選ばれている図形は図形の値）。中の図形の値は変えない。
+ *   複合パスのフォルダの中のフォルダ・図形の値は効かない（保つ）。複合パスのフォルダ自身は対象になる。
  * ・効く所は図形1つの描く単位（エディタのキャンバス・サムネイル・書き出し）。複合パスのフォルダの中の図形は効かない（値は行に保つ。出すとまた効く）。
  *   効く値の正本は`collectShapeOpacities`、欄の対象の正本は`selectOpacityTargets`で、描画・書き出し・欄はこれらだけを使う。
  * ・作り直し・変形は`VectorModel.replaceShape`などが行を保つので受け継ぐ。新しい行を作る分割だけは`PathSplitEditor`が写す。
@@ -19,8 +23,16 @@ import { OPACITY_FULL, isItemOpacity } from './ItemAttributeRules.js';
 /** @typedef {import('./ItemTreeRules.js').Item} Item */
 
 /**
- * 図形の行の不透明度を読む。
- * @param {Object} item - アイテム（図形の行）
+ * 欄の対象1件。
+ * @typedef {Object} OpacityTarget
+ * @property {string} id - アイテムのid（図形の行は図形のid、フォルダの行はフォルダのid）
+ * @property {number} opacity - 今の不透明度（0〜100）
+ * @property {Object|null} shape - 図形の行ならその図形、フォルダの行ならnull
+ */
+
+/**
+ * アイテムの行の不透明度を読む。
+ * @param {Object} item - アイテム（図形・フォルダの行）
  * @returns {number} `opacity`が受理できる値ならその値、それ以外は100
  */
 export function readItemOpacity(item) {
@@ -54,44 +66,48 @@ export function collectShapeOpacities(items) {
 }
 
 /**
- * 不透明度の欄の対象を選ぶ。`shapes`の並びの順に、複合パスのフォルダの中でない図形だけを返す。`items`に無い図形は除く。
+ * 不透明度の欄の対象を選ぶ。`unitIds`の順に、入れ子にあり、変えられ（`ItemStateRules`の`editable`。自分か外のフォルダの表示が切・ロックが入のものは除く）、
+ * 祖先に複合パスのフォルダを持たないアイテム（図形・フォルダ）だけを返す。複合パスのフォルダ自身は対象になる。
+ * 選んでいるまとまりはここで数え直さず引数で受ける（求めるのは`GroupSelectionRules.resolveSelectedUnitIds`）。
+ * 選んでいるフォルダの中の図形はまとまりに入らないので対象にならない（中の値は変えない）。
  * @param {Item[]} items - アイテムの入れ子
- * @param {Object[]} shapes - 選択中で変えられる図形
- * @returns {Array<{shape: Object, opacity: number}>} 対象の図形と今の不透明度（0〜100）
+ * @param {string[]} unitIds - 選んでいるまとまりのid（前順）
+ * @returns {OpacityTarget[]} 対象（`unitIds`の順）
  */
-export function selectOpacityTargets(items, shapes) {
+export function selectOpacityTargets(items, unitIds) {
     const rows = new Map();
-    const visit = (list) => {
+    const visit = (list, insideCompound) => {
         for (const item of list) {
+            rows.set(itemIdOf(item), { item, insideCompound });
             if (item.kind === ITEM_KIND.GROUP) {
-                if (!isCompoundGroup(item)) {
-                    visit(item.children);
-                }
-            } else {
-                rows.set(item.shape, item);
+                visit(item.children, insideCompound || isCompoundGroup(item));
             }
         }
     };
-    visit(items);
+    visit(items, false);
+    const states = collectItemStates(items);
     const result = [];
-    for (const shape of shapes) {
-        const row = rows.get(shape);
-        if (row !== undefined) {
-            result.push({ shape, opacity: readItemOpacity(row) });
+    for (const id of unitIds) {
+        const row = rows.get(id);
+        if (row === undefined || row.insideCompound || !states.get(id).editable) {
+            continue;
         }
+        const isGroup = row.item.kind === ITEM_KIND.GROUP;
+        result.push({ id, opacity: readItemOpacity(row.item), shape: isGroup ? null : row.item.shape });
     }
     return result;
 }
 
 /**
- * 不透明度を図形のidの行へ当てた新しい入れ子を返す。
- * 当てる行は写しにし、100ならキーを消し、0〜99なら置く。変わる行が1つも無ければ`items`と同じ参照を返す。
+ * 不透明度を図形・フォルダのidの行へ当てた新しい入れ子を返す。`changes`の`id`は図形の行なら図形のid、フォルダの行ならフォルダのid。
+ * 当てる行は写しにし、100ならキーを消し、0〜99なら置く。中の行も再帰で当て、中が変わったら`children`も新しい配列にする
+ * （フォルダ自身と中の両方が変わるときも1つの写しにまとめる）。変わる行が1つも無ければ`items`と同じ参照を返す。
  * 受理しない値・無いidは無視する。複合パスのフォルダの中の行にも当たる。引数は書き換えない。
  * @param {Item[]} items - アイテムの入れ子
- * @param {Array<{id: string, opacity: number}>} changes - 図形のidと新しい不透明度（0〜100の整数）
+ * @param {Array<{id: string, opacity: number}>} changes - アイテムのidと新しい不透明度（0〜100の整数）
  * @returns {Item[]} 新しい入れ子。変わらないときは`items`そのもの
  */
-export function applyShapeOpacities(items, changes) {
+export function applyItemOpacities(items, changes) {
     const wanted = new Map();
     for (const change of changes) {
         if (isItemOpacity(change.opacity)) {
@@ -101,32 +117,33 @@ export function applyShapeOpacities(items, changes) {
     if (wanted.size === 0) {
         return items;
     }
+    const withOpacity = (item, opacity) => {
+        const copied = { ...item };
+        if (opacity === OPACITY_FULL) {
+            delete copied.opacity;
+        } else {
+            copied.opacity = opacity;
+        }
+        return copied;
+    };
     const apply = (list) => {
         let changed = false;
         const next = list.map((item) => {
+            let current = item;
             if (item.kind === ITEM_KIND.GROUP) {
                 const children = apply(item.children);
-                if (children === item.children) {
-                    return item;
+                if (children !== item.children) {
+                    current = { ...item, children };
                 }
+            }
+            const id = itemIdOf(item);
+            if (wanted.has(id) && readItemOpacity(item) !== wanted.get(id)) {
+                current = { ...withOpacity(current, wanted.get(id)) };
+            }
+            if (current !== item) {
                 changed = true;
-                return { ...item, children };
             }
-            if (!wanted.has(item.shape.id)) {
-                return item;
-            }
-            const opacity = wanted.get(item.shape.id);
-            if (readItemOpacity(item) === opacity) {
-                return item;
-            }
-            changed = true;
-            const copied = { ...item };
-            if (opacity === OPACITY_FULL) {
-                delete copied.opacity;
-            } else {
-                copied.opacity = opacity;
-            }
-            return copied;
+            return current;
         });
         return changed ? next : list;
     };

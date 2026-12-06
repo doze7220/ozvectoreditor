@@ -8,32 +8,25 @@ import { buildOpacityFieldView, parseOpacityInput } from '../../js/edit/OpacityF
 describe('buildOpacityFieldView', () => {
     it('対象0個は押せない', () => {
         assert.deepEqual(
-            buildOpacityFieldView({ targetOpacities: [], hasSelectedGroup: false }),
-            { enabled: false, value: null, mixed: false, sliderValue: 100 }
-        );
-    });
-
-    it('フォルダを選んでいると対象があっても押せない', () => {
-        assert.deepEqual(
-            buildOpacityFieldView({ targetOpacities: [30, 30], hasSelectedGroup: true }),
+            buildOpacityFieldView({ targetOpacities: [] }),
             { enabled: false, value: null, mixed: false, sliderValue: 100 }
         );
     });
 
     it('値がそろえばその値（1個でも複数でも）', () => {
         assert.deepEqual(
-            buildOpacityFieldView({ targetOpacities: [40], hasSelectedGroup: false }),
+            buildOpacityFieldView({ targetOpacities: [40] }),
             { enabled: true, value: 40, mixed: false, sliderValue: 40 }
         );
         assert.deepEqual(
-            buildOpacityFieldView({ targetOpacities: [0, 0, 0], hasSelectedGroup: false }),
+            buildOpacityFieldView({ targetOpacities: [0, 0, 0] }),
             { enabled: true, value: 0, mixed: false, sliderValue: 0 }
         );
     });
 
     it('値がそろわなければ混在で空、つまみは右端', () => {
         assert.deepEqual(
-            buildOpacityFieldView({ targetOpacities: [10, 100], hasSelectedGroup: false }),
+            buildOpacityFieldView({ targetOpacities: [10, 100] }),
             { enabled: true, value: null, mixed: true, sliderValue: 100 }
         );
     });

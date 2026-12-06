@@ -13,7 +13,7 @@ import { resolveGroupCandidates, resolveSelectedGroupIds, resolveRevealIds, reso
 import { listVisibleShapes, listEditableShapes, collectEditableIds, applyItemStates } from './ItemStateRules.js';
 import { resolveRemoval } from './RemovalRules.js';
 import { setCompound, listCompoundPaths } from './CompoundPathRules.js';
-import { collectShapeOpacities, selectOpacityTargets, applyShapeOpacities } from './ShapeOpacityRules.js';
+import { collectShapeOpacities, selectOpacityTargets, applyItemOpacities } from './ShapeOpacityRules.js';
 import { setCollapsed, expandGroupsContaining } from './GroupCollapseRules.js';
 
 /**
@@ -106,7 +106,7 @@ const ID_PATTERN = new RegExp(`^(?:${ID_PREFIX}|${GROUP_ID_PREFIX})(\\d+)$`);
  * 名前・表示・ロックの規則（名前の変更`renameItem`を含む）は`ItemAttributeRules`、入れ子の計算は`ItemTreeRules`へ委譲する。
  * 図形の生成はShapeFactoryへ委譲する（復元は`DocumentSerializer`→`ShapeFactory.fromJSON`が行い、本クラスは復元済みの図形一式を受け取るのみ）。図形固有の頂点構造には依存しない（ポリモーフィック呼び出しのみ）。
  * フォルダの複合パスの値の変更（`setGroupCollapsed`と違い履歴の対象。記録は`CompoundPathEditor`が挟む）と、効いている複合パスの照会（`CompoundPathRules`へ委譲）も行う。
- * 不透明度はアイテムの属性として持つ（図形クラスは知らない）。照会`getShapeOpacities`・`getOpacityTargets`と変更`setShapeOpacities`だけを持ち、値の規則は`ItemAttributeRules`・`ShapeOpacityRules`へ委譲する。
+ * 不透明度はアイテムの属性として持つ（図形クラスは知らない）。照会`getShapeOpacities`・`getOpacityTargets`と変更`setItemOpacities`（図形・フォルダの行）だけを持ち、値の規則は`ItemAttributeRules`・`ShapeOpacityRules`へ委譲する。
  * 新しく描く図形のスタイル（直前に使った値）も保持する（作業データ・履歴のスナップショットには含まれない）。
  * 選んでいるフォルダ（`#selectedGroupIds`。明示して選んだフォルダのidだけ。保存・履歴の比較・書き出しに入らず、不変条件は`GroupSelectionRules`）と、
  * フォルダの折りたたみ（フォルダのアイテムの`collapsed`。`setGroupCollapsed`・選択が変わったときの自動で開く。`onCollapsedChange`で通知）も扱う。
@@ -373,21 +373,27 @@ export class VectorModel {
     }
 
     /**
-     * 不透明度の欄の対象（選択中で変えられる図形のうち複合パスのフォルダの中でないもの）と今の値を返す照会。
-     * @returns {Array<{shape: Object, opacity: number}>} 対象（描画順。opacityは0〜100）
+     * 不透明度の欄の対象と今の値を返す照会。選んでいるまとまりごと（選んでいるフォルダはフォルダの値、外の図形は図形の値）で、
+     * 変えられないもの・複合パスのフォルダの中のものは除く（規則は`ShapeOpacityRules.selectOpacityTargets`）。毎回`#items`から求める。
+     * @returns {Array<{id: string, opacity: number, shape: (Object|null)}>} 対象（描画順。opacityは0〜100。shapeはフォルダならnull）
      */
     getOpacityTargets() {
-        return selectOpacityTargets(this.#items, this.getEditableSelectedShapes());
+        const unitIds = resolveSelectedUnitIds({
+            items: this.#items,
+            isSelected: (id) => this.#selectedIds.has(id),
+            selectedGroupIds: this.#selectedGroupIds
+        });
+        return selectOpacityTargets(this.#items, unitIds);
     }
 
     /**
-     * 図形の不透明度を変える唯一の公開操作。変わらなければ何もせず（通知もせず）falseを返す。
+     * 図形・フォルダの不透明度を変える唯一の公開操作。変わらなければ何もせず（通知もせず）falseを返す。
      * 変われば入れ子を差し替え（選択は保つ）、変更を1回通知してtrueを返す。履歴の記録はしない（記録は呼び出し側が行う）。
-     * @param {Array<{id: string, opacity: number}>} changes - 図形のidと新しい不透明度（0〜100の整数。受理しない値・無いidは無視）
+     * @param {Array<{id: string, opacity: number}>} changes - 図形・フォルダのidと新しい不透明度（0〜100の整数。受理しない値・無いidは無視）
      * @returns {boolean} 値が変わったか
      */
-    setShapeOpacities(changes) {
-        const nextItems = applyShapeOpacities(this.#items, changes);
+    setItemOpacities(changes) {
+        const nextItems = applyItemOpacities(this.#items, changes);
         if (nextItems === this.#items) {
             return false;
         }

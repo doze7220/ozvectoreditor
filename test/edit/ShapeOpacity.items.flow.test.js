@@ -36,7 +36,7 @@ function setup() {
     const first = new Ellipse(100, 100, 200, 200, 'circle', '#112233', 2, '#ff0000');
     const second = new Ellipse(100, 100, 130, 130, 'circle', '#445566', 4, '#00ff00');
     const [firstId, secondId] = model.addShapesWithNewIds([first, second]);
-    assert.equal(model.setShapeOpacities([{ id: firstId, opacity: OPACITY }]), true);
+    assert.equal(model.setItemOpacities([{ id: firstId, opacity: OPACITY }]), true);
     return { model, history, groupEditor, compoundEditor, styleEditor, eyedropper, clipboard, firstId, secondId };
 }
 
@@ -83,7 +83,7 @@ test('コピーと貼り付け・複製: 新しい図形が元の値を持ち、
 test('取り消しとやり直し: beginEdit・commitEdit で挟んだ値の変更が戻る', () => {
     const { model, history, firstId, secondId } = setup();
     history.beginEdit();
-    assert.equal(model.setShapeOpacities([{ id: secondId, opacity: 10 }, { id: firstId, opacity: 100 }]), true);
+    assert.equal(model.setItemOpacities([{ id: secondId, opacity: 10 }, { id: firstId, opacity: 100 }]), true);
     history.commitEdit();
     assert.deepEqual(opacities(model), [100, 10]);
     assert.equal(history.undo(), true);

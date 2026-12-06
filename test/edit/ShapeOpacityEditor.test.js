@@ -62,6 +62,26 @@ function values(model, ids) {
 }
 
 /**
+ * フォルダの行の不透明度（100はキーなしなので100）を返す。
+ * @param {VectorModel} model モデル
+ * @param {string} id フォルダのid
+ * @returns {number} 不透明度
+ */
+function folderOpacity(model, id) {
+    const find = (list) => {
+        for (const item of list) {
+            if (item.kind === 'group') {
+                if (item.id === id) return item;
+                const hit = find(item.children);
+                if (hit) return hit;
+            }
+        }
+        return null;
+    };
+    return find(model.getItems())?.opacity ?? 100;
+}
+
+/**
  * 取り消せる回数を数える（取り消しを繰り返し、戻した回数を返す）。
  * @param {HistoryManager} history 履歴
  * @returns {number} 取り消せた回数
@@ -165,12 +185,55 @@ describe('ShapeOpacityEditor', () => {
         assert.equal(history.canUndo(), false);
     });
 
-    it('フォルダを選ぶと押せない', () => {
-        const { model, editor } = setup([g('n', [s('x')])], []);
+    it('フォルダを選ぶとフォルダの値を変え、中の図形の値は変えない（1件。取り消しで戻る）', () => {
+        const { model, history, editor } = setup([g('n', [s('x', { opacity: 60 })], { opacity: 90 })], []);
+        model.setSelection(['x'], { groupIds: ['n'] });
+        assert.equal(editor.getView().enabled, true);
+        assert.equal(editor.setOpacity('10'), true);
+        assert.equal(folderOpacity(model, 'n'), 10);
+        assert.deepEqual(values(model, ['x']), [60]);
+        assert.equal(countUndo(history), 1);
+        assert.equal(folderOpacity(model, 'n'), 90);
+    });
+
+    it('フォルダと外の図形を一緒に選んで確定すると両方がその値になり1件、取り消しで両方戻る', () => {
+        const { model, history, editor } = setup([g('n', [s('x')], { opacity: 90 }), s('a', { opacity: 20 })], ['a']);
+        model.setSelection(['x', 'a'], { groupIds: ['n'] });
+        assert.deepEqual(editor.getView(), { enabled: true, value: null, mixed: true, sliderValue: 100 });
+        editor.setOpacity('55');
+        assert.equal(folderOpacity(model, 'n'), 55);
+        assert.deepEqual(values(model, ['a']), [55]);
+        assert.equal(countUndo(history), 1);
+        assert.equal(folderOpacity(model, 'n'), 90);
+        assert.deepEqual(values(model, ['a']), [20]);
+    });
+
+    it('スライダーの途中の値はフォルダにも映り、離すと1件', () => {
+        const { model, history, editor } = setup([g('n', [s('x')], { opacity: 80 })], []);
+        model.setSelection(['x'], { groupIds: ['n'] });
+        editor.previewOpacity('50');
+        editor.previewOpacity('30');
+        assert.equal(folderOpacity(model, 'n'), 30);
+        assert.equal(history.canUndo(), false);
+        assert.equal(editor.commitPreview(), true);
+        assert.equal(countUndo(history), 1);
+        assert.equal(folderOpacity(model, 'n'), 80);
+    });
+
+    it('ロックしたフォルダだけを選ぶと押せない', () => {
+        const { model, editor } = setup([g('n', [s('x')], { locked: true })], []);
         model.setSelection(['x'], { groupIds: ['n'] });
         assert.equal(editor.getView().enabled, false);
         assert.equal(editor.setOpacity('10'), false);
-        assert.deepEqual(values(model, ['x']), [100]);
+        assert.equal(folderOpacity(model, 'n'), 100);
+    });
+
+    it('途中で選択が変わったら確定しても記録しない', () => {
+        const { model, history, editor } = setup([g('n', [s('x')]), s('a')], ['a']);
+        editor.previewOpacity('20');
+        model.setSelection(['x'], { groupIds: ['n'] });
+        assert.equal(editor.commitPreview(), false);
+        assert.equal(history.canUndo(), false);
     });
 
     it('ロック・隠した図形は対象外', () => {

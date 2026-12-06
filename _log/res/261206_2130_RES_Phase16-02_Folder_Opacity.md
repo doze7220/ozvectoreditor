@@ -174,7 +174,7 @@
         *   テストを直す・足す（4章）。`node --test`全件合格・`node tools/check-rules.js`が通ること、画面が開けること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク2: 欄の対象と値の反映をフォルダへ広げ、欄の判定・編集を直す（`ShapeOpacityRules`・`VectorModel`・`OpacityFieldRules`・`ShapeOpacityEditor`）
+*   [x] タスク2: 欄の対象と値の反映をフォルダへ広げ、欄の判定・編集を直す（`ShapeOpacityRules`・`VectorModel`・`OpacityFieldRules`・`ShapeOpacityEditor`）
     *   **監査** : あり（欄の対象の規則の変更・モデルの口の名前の変更・ファイルをまたぐ変更・履歴の積み方）
     *   **対象ファイル** :
         *   `./js/core/ShapeOpacityRules.js` :（更新）
@@ -337,7 +337,12 @@
         *   `test/edit/ShapeOpacityEditor.test.js`：「フォルダを選ぶと押せない」を「フォルダを選ぶとフォルダの値を変え、中の図形の値は変えない（1件。取り消しで戻る）」に直す。足す：フォルダと外の図形を一緒に選んで数字の欄で確定すると両方がその値になり1件・取り消しで両方戻る、スライダーの途中の値はフォルダにも映り離すと1件、フォルダの値と図形の値がそろわないと混在、ロックしたフォルダだけを選ぶと押せない、途中で選択が変わったら確定しても記録しない。今の「確定の前に図形が消えたら記録しない」は今のまま通ること。
         *   `test/edit/ShapeOpacity.items.flow.test.js`：`setShapeOpacities`の呼び出しの名前だけ直す。
 *   **作業内容** :
-    *   (実行時に記入)
+    *   `ShapeOpacityRules.js`：責務定義・先頭の決まり・`OpacityTarget`のtypedefを直し、`selectOpacityTargets(items, unitIds)`（`collectItemStates`の`editable`・祖先の複合パスで除く、`itemIdOf`でid）と`applyItemOpacities`（フォルダのidにも当てる。フォルダ自身と中の両方が変わるときは1つの写し）にした。`readItemOpacity`はコード不変でJSDocだけ直した。
+    *   `VectorModel.js`：`getOpacityTargets`が`resolveSelectedUnitIds`の結果を規則へ渡す形にし、`setShapeOpacities`を`setItemOpacities`に改名。クラスのJSDocを直した。
+    *   `OpacityFieldRules.js`：`hasSelectedGroup`を除いた。
+    *   `ShapeOpacityEditor.js`：モデルの口を`getOpacityTargets`・`setItemOpacities`だけにし、対象は`{id, shape, opacity}`。壊れた判定は「数・各位置のid・図形のインスタンス」の一致で行う。
+    *   テスト：`ShapeOpacityRules`・`VectorModel.opacity`・`OpacityFieldRules`・`ShapeOpacityEditor`を直し足した。`ShapeOpacity.items.flow`は改名だけ。
+    *   `node --test`は5399件全件合格、`node tools/check-rules.js`は違反0件。画面の起動は未操作（ブラウザでの確認なし）。`js/`内に`getOpacityTargets`・`buildOpacityFieldView`の別の呼び出し元は無かった。
 
 ### タスク3: フォルダの操作での受け継ぎ・100%・捨てるを通しで確かめる（`GroupEditor`のJSDocと通しのテスト）
 *   **指示** :
@@ -465,3 +470,4 @@
 * **アイコンの絵（`asset/sprite/`）**：古い`DRAW_SOURCE`のまま埋め込まれているが、`group`を含まないので描き直さなくてよい（変えない）。
 * **性能**：100%未満のフォルダは描くたびに画面外のキャンバスを入れ子の数だけ作る（使い回す仕組みは今回やらない）。大きく入れ子にした絵での描画の重さはテストプレイで見てほしい。
 * **目視で確かめてほしい所**：重なった図形を入れたフォルダを50%にして重なりが濃くならないこと、50%の図形を入れた50%のフォルダが25%に見えること、複合パスのフォルダ50%、拡大・回転・`devicePixelRatio`2でぼけずずれないこと、ホバーの強調・選択の外枠・ハンドル・アウトライン表示が薄くならないこと、書き出したJS・PNG・開き直しで同じに見えること。
+* **タスク2の実行メモ**：欄の見出し・`palette/ShapeOpacityField.js`・`main.js`・`ItemListWiring`は変えていない（`getOpacityTargets`・`buildOpacityFieldView`の呼び出しは`ShapeOpacityEditor`だけ）。このタスクの終わりで欄はフォルダの値を変えられ保存されるが、まだ描かない（T6以降）。目視推奨：「図形」パネルでフォルダの行を選び、欄を操作して値が変わり、中の図形の値が変わらないこと。
