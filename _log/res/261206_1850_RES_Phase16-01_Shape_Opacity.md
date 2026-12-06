@@ -284,7 +284,7 @@
         *   テストを書く（4章）。`node --test`全件合格・`node tools/check-rules.js`・画面が開けること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク9: 不透明度の欄の部品・HTML/CSS・配線と、スライダーにフォーカスがある間のキーの扱い（`palette/ShapeOpacityField.js`・`index.html`・`main.js`・`core/FocusKeyYieldRules.js`）
+*   [x] タスク9: 不透明度の欄の部品・HTML/CSS・配線と、スライダーにフォーカスがある間のキーの扱い（`palette/ShapeOpacityField.js`・`index.html`・`main.js`・`core/FocusKeyYieldRules.js`）
     *   **監査** : あり（新しいUI部品と配線・キーの扱いの規則の変更・ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/palette/ShapeOpacityField.js` :（新規）
@@ -475,7 +475,11 @@
         *   フォーカスなし（`null`）のとき：`Delete`が`deleteSelection`を、`ArrowLeft`が`nudgeSelection`を呼ぶ（対照）。
     *   DOM部品・配線にはテストを置かない。`node --test`・`node tools/check-rules.js`が通り、画面が起動時にエラーにならないこと。
 *   **作業内容** :
-    *   (実行時に記入)
+    *   新規`js/palette/ShapeOpacityField.js`（importなし）：`input`→`onPreview`、`pointerdown`で印、`pointerup`・`pointercancel`→`onPreviewEnd`・印を下ろす・`blur()`、`change`→`onPreviewEnd`・印があれば下ろして`blur()`。数字の欄は`change`→`onCommit`→書き戻し、`blur`→書き戻し。`render(view)`は`disabled`・つまみ・数字の値（フォーカス中は書かない）・`placeholder`（混在）を当てるだけ。キーの扱いをクラスのJSDocに書いた。
+    *   `index.html`：`#item-list-panel`の`.side-panel-body`の先頭に`div#shape-opacity-field`（見出し・スライダー・数字の欄・%）を足し、`.shape-opacity-*`のCSS（1行flex・`flex: 0 0 auto`・スライダーは`flex: 1 1 auto; min-width: 0`・数字の欄は幅48px・押せない見た目は既存のボタンと同じ`opacity: 0.4`）を足した。新しい色・寸法のカスタムプロパティは足していない。右のパネルの列のコメントに「高さの変わらない行を置いてよい」を加えた。
+    *   `main.js`：`historyManager`の後（角のまとまりの配線の直後）に`ShapeOpacityEditor`・`ShapeOpacityField`を生成し、`syncShapeOpacityField`を`model.onChange`で購読、起動時に1回呼ぶ。
+    *   `core/FocusKeyYieldRules.js`：`TEXT_INPUT_TYPES`に`'range'`を足し、`TEXT_INPUT_TYPES`と`isTextInputElement`のJSDocを直した（先頭の責務定義・ほかの関数は変えていない）。
+    *   新規テスト`test/core/KeyboardShortcuts.focus.test.js`：`range`・`number`にフォーカスがあるとき9種のキーが何も呼ばず`preventDefault`もしない、`checkbox`で`Backspace`・`Delete`は呼ばず`Ctrl+Z`は`undo`、フォーカスなしで`Delete`→`deleteSelection`・`ArrowLeft`→`nudgeSelection`。`node --test`全5384件合格、`node tools/check-rules.js`合格（違反0件）。画面の起動は未確認（ブラウザ操作はしていない）。
 
 ### タスク10: 開発資料（`PROJECT_ARCHITECTURE.md`）へ『開発資料の更新予定』を反映する（固定タスク）
 *   **指示** :
@@ -512,4 +516,6 @@
 * **T6で気づいた点**：計画の既定の引数の`100`は、`OPACITY_FULL`（`core/ItemAttributeRules.js`）を`ThumbnailRenderer`・`ThumbnailRules`からimportして使った（`core/`内の「レンダラー→規則」「規則→規則」の向きで表に収まり、`check-rules`も合格）。直書きは使っていない。`ThumbnailRules`が`ItemAttributeRules`（`ItemTreeRules`・`ShapeFactory`をimport）をimportするため、サムネイルの規則の依存が少し広がる（循環なし）。サムネイルの鍵に不透明度を入れたので、`toJSON`に入らない行の属性の変更でも描き直される。目視確認：50%の図形で、キャンバス・サムネイルの薄さが同じこと、不透明度の変更でサムネイルが更新されること（欄はT9）。
 * **T3で気づいた点**：結合で値が残るのは「土台（`planJoin`の`targetId`＝奥の図形）」の行（結合後の図形は新しいidだが、`replaceShape`が`targetId`の行を保つ）。テストは奥の図形の値で確かめている。分割の`#apply`は元の行に`opacity`キーがあるときだけ写す（100%＝キーなしは新しい行もキーなし）。`rearrangeItems`は並びが同じだと`false`を返す（テストの作り方の注意）。目視確認：分割・結合の後に一覧のサムネイル・キャンバスの薄さが保たれること（T6以降）。
 * **T4で気づいた点**：`SpriteSerializer.js`は`core/ShapeOpacityRules.js`をimportした（`io/ → core/`の表に収まる）。`resolveElementOpacity`の受理範囲は`ItemAttributeRules.isItemOpacity`と同じ0〜100の整数だが、`io/`内の読み取りの集約のため`core/`のものは使わず写している。`layerBounds`は`serialize`のたびに図形ごとに求める（1〜99%の図形だけ）。書き出したJS（`DRAW_SOURCE`）はまだ`opacity`を使わない（T7）ため、この時点では50%の図形も濃く描かれる。
+* **T9で気づいた点（T8の監査の指摘「引く途中に選択が変わると、`previewOpacity`は最初に控えた対象に映し続ける」への確認）**：スライダーを引いている間に選択が変わりうる道筋を調べた。①キー：スライダーにフォーカスがある間のキーは`FocusKeyYieldRules`で欄に譲られ、削除・ツール切り替え・矢印の微調整・`Ctrl+Z`などは働かない（テストで確認）。②マウス：ボタンを押している間は、キャンバスのクリック・一覧の行・メニューの操作は起きない。③`input`ごとの`setShapeOpacities`が出す`model.onChange`は`syncShapeOpacityField`を呼ぶが、対象は同じ図形で値もそろっているので欄の表示は引いている値のままで、引く操作を邪魔しない。④残る道筋は、タッチなど複数のポインタで別の指がキャンバス・一覧を触るとき、または他の配線が`model.onChange`で選択を変えるときだが、今のコードに該当する物は見つけていない。変えずに残した：この場合`commitPreview`は最初に控えた対象へ映して確定し、選択が変わった後の図形は変えない（控えた図形が消えたときは記録せず捨てる）。目視確認：引いている途中に別の指で図形を選んだときの挙動。
+* **T9：スライダーの`blur()`と`ShapeOpacityField`**：`pointerup`・`pointercancel`は`onPreviewEnd`の後に必ず`blur()`する（`change`が来ないクリックでもフォーカスを外す）。数字の欄の`render`はフォーカス中は値を書かず、`change`・`blur`の書き戻しだけがフォーカス中でも書く。目視確認：スライダーを引いて離した後に`Delete`が図形の削除として働くこと、数字の欄が240pxに収まること、押せないときの見た目。開発資料への影響は新しく無し（更新予定の`globalThis`の例外の一覧の1ファイルは今回のテストで該当）。
 * **T5で気づいた点**：描き先の幅・高さが有限の数なら切る（0以下は何も描かない）。数でないときは切らず、切った後に面積が無ければ何も描かない（`clipToTarget`）。`drawContent`の中の例外は捕まえない（画面外のキャンバスの作成・`getContext`の例外だけを落とし方へ回す）。T7の`DRAW_SOURCE`の写しはこの手順・命令の並び（`layer.setTransform`→`drawContent`→`save`→`setTransform`→`globalAlpha`→`drawImage`→`restore`）に合わせること。

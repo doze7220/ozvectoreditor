@@ -217,6 +217,33 @@
             overflow-x: hidden;
             overflow-y: auto;
         }
+        /* 図形のパネルの一番上の不透明度の欄（一覧の外の高さの変わらない1行。240pxに収める） */
+        .shape-opacity-field {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 8px;
+            border-bottom: 1px solid var(--color-separator);
+            font-size: 13px;
+            color: var(--color-text);
+        }
+        .shape-opacity-label, .shape-opacity-unit {
+            flex: 0 0 auto;
+        }
+        .shape-opacity-slider {
+            flex: 1 1 auto;
+            min-width: 0;
+            margin: 0;
+        }
+        .shape-opacity-number {
+            flex: 0 0 auto;
+            width: 48px;
+            box-sizing: border-box;
+        }
+        .shape-opacity-slider:disabled, .shape-opacity-number:disabled {
+            opacity: 0.4;
+        }
         /* パネルの下端（一覧の外）のフォルダを作るボタンの帯 */
         .item-list-footer {
             flex: none;
@@ -1508,6 +1535,7 @@
     </nav>
     <!-- 右のパネルの列へパネルを足す手順：この列へ、境目 div.side-panel-splitter とパネル section.side-panel を「パネル・境目・パネル…」の交互（先頭と末尾はパネル）になるよう足し、
          中身のUI部品（palette/）を作って配線するだけ。パネルは見出し div.side-panel-header と中身 div.side-panel-body を持ち、中身の中に縦にスクロールする部分 .side-panel-scroll をちょうど1つ置く。
+         中身にはスクロールする部分の外に、高さの変わらない行（欄・ボタンの行）を置いてよい。
          そのスクロールする部分の min-height が最小の高さ（1行の高さ）、CSS の height が初期の高さになる。
          palette/SidePanelColumn が列の子の並びから読み、wiring/SidePanelWiring・core/SidePanelLayoutRules はその実測から高さを決めるので、3つは変えない -->
     <aside id="side-panel-column" class="side-panel-column">
@@ -1525,7 +1553,7 @@
         <div class="side-panel-splitter"></div>
         <section id="item-list-panel" class="side-panel">
             <div class="side-panel-header"><span class="side-panel-title">図形</span></div>
-            <div class="side-panel-body"><div id="item-list" class="item-list side-panel-scroll"></div><div class="item-list-footer"><button type="button" id="item-list-add-group" class="item-list-add-group" title="フォルダを作る (Ctrl+G)"><span class="item-list-add-group-plus">＋</span><span class="item-row-folder-icon"></span></button><button type="button" id="item-list-compound" class="item-list-compound" title="複合パス（選んだフォルダを複合パス⇔普通のフォルダに切り替える）" aria-pressed="false" disabled><span class="item-row-folder-icon is-compound"></span><span>複合パス</span></button></div></div>
+            <div class="side-panel-body"><div id="shape-opacity-field" class="shape-opacity-field"><span class="shape-opacity-label">不透明度</span><input type="range" id="shape-opacity-slider" class="shape-opacity-slider" min="0" max="100" step="1" value="100" disabled><input type="number" id="shape-opacity-number" class="shape-opacity-number" min="0" max="100" step="1" disabled><span class="shape-opacity-unit">%</span></div><div id="item-list" class="item-list side-panel-scroll"></div><div class="item-list-footer"><button type="button" id="item-list-add-group" class="item-list-add-group" title="フォルダを作る (Ctrl+G)"><span class="item-list-add-group-plus">＋</span><span class="item-row-folder-icon"></span></button><button type="button" id="item-list-compound" class="item-list-compound" title="複合パス（選んだフォルダを複合パス⇔普通のフォルダに切り替える）" aria-pressed="false" disabled><span class="item-row-folder-icon is-compound"></span><span>複合パス</span></button></div></div>
         </section>
     </aside>
     <footer id="status-bar" class="status-bar">

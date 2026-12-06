@@ -59,6 +59,8 @@ import { OptionBarAlignGroup } from './palette/OptionBarAlignGroup.js';
 import { PathCornerEditor } from './edit/PathCornerEditor.js';
 import { PathVertexEditor } from './edit/PathVertexEditor.js';
 import { OptionBarCornerGroup } from './palette/OptionBarCornerGroup.js';
+import { ShapeOpacityEditor } from './edit/ShapeOpacityEditor.js';
+import { ShapeOpacityField } from './palette/ShapeOpacityField.js';
 import { PathSplitEditor } from './edit/PathSplitEditor.js';
 import { OptionBarSplitGroup } from './palette/OptionBarSplitGroup.js';
 import { DisplayState } from './core/DisplayState.js';
@@ -923,6 +925,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
     model.onChange(syncOptionBarCornerGroup);
 
+    // 図形のパネルの不透明度の欄の配線
+    // 表示（スライダー・数字の欄）はShapeOpacityField（palette/）が、欄の判定・入力の受理はOpacityFieldRules（edit/）が、
+    // 手順（スライダーの途中の見た目・確定を1件の編集操作として記録）はShapeOpacityEditor（edit/）が持つ。ここは生成・注入・同期のみを行う（判定・計算を書かない）。
+    const shapeOpacityEditor = new ShapeOpacityEditor({ model, editRecorder: historyManager });
+    const shapeOpacityField = new ShapeOpacityField({
+        rootElement: document.getElementById('shape-opacity-field'),
+        onPreview: (text) => shapeOpacityEditor.previewOpacity(text),
+        onPreviewEnd: () => shapeOpacityEditor.commitPreview(),
+        onCommit: (text) => shapeOpacityEditor.setOpacity(text)
+    });
+
+    /**
+     * 不透明度の欄の表示を、現在の選択・図形の値に同期する（shapeOpacityField.render（shapeOpacityEditor.getView()））。
+     * model.onChangeのコールバックとして登録し、起動時にも明示的に1回呼び出す。DOMの更新はShapeOpacityFieldが担い、ここは橋渡しのみ。
+     */
+    function syncShapeOpacityField() {
+        shapeOpacityField.render(shapeOpacityEditor.getView());
+    }
+
+    model.onChange(syncShapeOpacityField);
+
     // 7.13. オプションバー（大きさのまとまり）配線
     // 表示（幅・高さの欄・比率の鍵）はOptionBarSizeGroup（palette/）が、欄の内容・変換・押せる条件の規則はTransformInputRules（edit/）が、
     // 手順（1件の編集操作と表示内容の照会）はTransformInputEditor（edit/）が持つ。基準点・鍵の状態は3.4.のtransformInputSettingsが持つ。
@@ -1377,6 +1400,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // オプションバーの角のまとまりのチェックボックス（押せる/押せない・チェック・「−」）も同様に、index.htmlの初期disabled属性や
     // onChange通知に依存させず、選択集合・頂点の選択・図形の実値で明示的に1回同期する
     syncOptionBarCornerGroup();
+
+    // 図形のパネルの不透明度の欄も同様に、index.htmlの初期disabled属性やonChange通知に依存させず、選択集合・図形の実値で明示的に1回同期する
+    syncShapeOpacityField();
 
     // オプションバーの分割のまとまり（「分割」「区間を消す」）の押せる/押せないも同様に、index.htmlの初期disabled属性や
     // onChange通知に依存させず、選択集合・頂点の選択・図形の実値で明示的に1回同期する

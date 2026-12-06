@@ -7,19 +7,22 @@
 /**
  * テキスト入力扱いとするinput要素のtype一覧（isTextInputElementの判定に用いる）。
  * 日付・時刻系（date/datetime-local/month/time/week）は数字キー・Backspaceによる直接入力を受け付けるため含める。
- * 含めないtypeの例：checkbox / radio / range / color / button / submit / reset / file / image / hidden。
+ * range（スライダー）は文字の欄ではないが、矢印キー・Home・Endで値を動かし、フォーカス中にBackspace・Delete・文字キー・矢印キーが
+ * キャンバスのショートカット（削除・ツールの切り替え・微調整）に取られないよう、数字の欄と同じく含める（今当たるのは図形のパネルの不透明度のスライダー）。
+ * 含めないtypeの例：checkbox / radio / color / button / submit / reset / file / image / hidden。
  * （checkbox・colorはisSpaceOperatedInputElementで別に扱う。）
  * HTMLInputElement.typeプロパティは小文字に正規化され、type属性なし・未知の値の場合は'text'を返すため、
  * それらもテキスト入力扱いになる。
  * @type {ReadonlyArray<string>}
  */
 const TEXT_INPUT_TYPES = Object.freeze([
-    'text', 'search', 'email', 'url', 'tel', 'password', 'number',
+    'text', 'search', 'email', 'url', 'tel', 'password', 'number', 'range',
     'date', 'datetime-local', 'month', 'time', 'week',
 ]);
 
 /**
- * 要素がテキスト入力中とみなすべき要素かを判定する。
+ * 要素がテキスト入力中とみなすべき要素（キーをすべて部品自身の入力・操作に譲る欄。文字の欄とrange）かを判定する。
+ * rangeを含める理由はTEXT_INPUT_TYPESのJSDocのとおり。
  * スペースパンとショートカット（KeyboardShortcuts）の誤爆防止に用いる。
  * input要素はtype別に判定し、TEXT_INPUT_TYPESに含まれる場合のみテキスト入力扱いとする。
  * textarea・contenteditableはテキスト入力扱い、select要素を含むそれ以外は対象外。
