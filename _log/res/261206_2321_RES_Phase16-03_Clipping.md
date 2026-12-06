@@ -256,7 +256,7 @@
         *   テストを書く・直す（4章）。`node --test`全件合格・`node tools/check-rules.js`が通ること、画面が開けること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク2: 作業データの切り抜きの値の読み書き（`DocumentSerializer`）
+*   [x] タスク2: 作業データの切り抜きの値の読み書き（`DocumentSerializer`）
     *   **監査** : あり（作業データの形の変更・版6以前の変換）
     *   **対象ファイル** :
         *   `./js/io/DocumentSerializer.js` :（更新）
@@ -440,7 +440,8 @@
         *   役割の意味（効き方）は`FolderRoleRules`・`ClipGroupRules`にあることを1文で書く（ここに決まりを書き写さない）。
     *   テスト：新規`test/io/DocumentSerializer.clip.test.js`（先頭行に単一責務のJSDoc）：切り抜きのフォルダの往復（`clip: true`が書かれ、読むと戻る。入れ子の中も）、キーの位置（`collapsed`の後・`children`の前）、ふつうのフォルダ・複合パスのフォルダは`clip`を書かない、版7で`clip`が`true`でない値・`compound`と両方`true`はふつうに読まれる（読み飛ばさない）、版6の作業データの`clip: true`は除かれる（ふつうで開く。入力を書き換えない）、版4以前からの変換を通っても`clip`が残らない。
 *   **作業内容** :
-    *   （実行時に記入）
+    *   `DocumentSerializer`：`#itemToElement`が`clip === true`のとき`compound`の後・`children`の前に`clip: true`を書く。`#readElement`がフォルダの要素の`clip`を写す（補いは`resolveItems`）。`migrateVersion6To7`がフォルダの要素から`clip`も除く（`children`が配列でない場合も除く）。先頭の責務定義・`CURRENT_DOCUMENT_VERSION`・`MIGRATIONS`・`DocumentData`・`migrateVersion6To7`・`#itemToElement`・`#readElements`のJSDocに切り抜きを書き足した（役割の意味は`FolderRoleRules`・`ClipGroupRules`にあると1文で記載）。
+    *   新規`test/io/DocumentSerializer.clip.test.js`：書き出し（キー順・ふつう／複合パスは書かない）、入れ子の往復、`true`でない値・両方`true`はふつうに補う、版6の`clip`除去（入力不変・`children`不正でも例外なし）、版4からの変換でも残らない。`node --test`全件合格（5524件）、`check-rules`合格。
 
 ### タスク3: 効いている切り抜きの判定（`ClipGroupRules`新規・`VectorModel.getClipLayers`）
 *   **指示** :

@@ -1,5 +1,5 @@
 /**
- * 責務: 作業データ形式（キャンバス全体の版番号付きJSON表現。図形の名前・表示・ロックとフォルダの入れ子・折りたたみ・複合パスの値を含む）の
+ * 責務: 作業データ形式（キャンバス全体の版番号付きJSON表現。図形の名前・表示・ロックとフォルダの入れ子・折りたたみ・複合パス・切り抜きの値を含む）の
  * シリアライズ・デシリアライズと旧版からのマイグレーション、および変換関数つきの図形の並びの読み込み（複合パスの図形データの並びは複合パスのフォルダとして）を担う。
  * 図形単位の変換はShapeFactory・図形クラスへ委譲する。図形・フォルダの行の不透明度（版7）の読み書きと、描画要素`group`からのフォルダの組み立てもここで担う。
  */
@@ -20,6 +20,9 @@ const DOCUMENT_FORMAT = 'oz-vector-editor';
  * 版6の図形の要素は塗りのグラデーション`fillGradient`も持つ（版を上げずに版6の中身に含めた。キーが無い版6のデータは単色）。
  * 版7の図形の要素・フォルダの要素は不透明度`opacity`（0〜99の整数。100はキーを書かない。`locked`の直後）を持つ（同じ形・範囲・補い）。
  * 受理しない値は100%に補う（図形・フォルダを読み飛ばさない）。古い版の中の`opacity`は版6→7の変換で除く（古い版に意味は無い）。
+ * 版7のフォルダの要素は切り抜き`clip`（`true`のときだけ書く。`compound`と同時には書かない）も持つ（版を上げずに足した）。
+ * 受理しない値・`compound`との両方`true`はふつうのフォルダに補う（読み飛ばさない）。古い版の中の`clip`は版6→7の変換で除く。
+ * 役割の意味（効き方）は`core/FolderRoleRules.js`・`core/ClipGroupRules.js`にある。
  * @type {number}
  */
 const CURRENT_DOCUMENT_VERSION = 7;
@@ -213,9 +216,9 @@ function migrateVersion5To6(doc) {
 }
 
 /**
- * 版6の作業データを版7へ変換する（図形・フォルダの要素から不透明度`opacity`のキーを除く）。
- * 版6以前に不透明度の意味は無く、キーが無い図形は100%（今までの見た目）として読まれる。`shapes`の要素を再帰でたどり、
- * `type: 'group'`のプレーンオブジェクトは`opacity`を除いたうえで`children`が配列ならその中を同じく写し（配列でなければそのまま＝後段の読み飛ばしに任せる）、
+ * 版6の作業データを版7へ変換する（図形・フォルダの要素から不透明度`opacity`のキーを除き、フォルダの要素から切り抜き`clip`のキーも除く）。
+ * 版6以前に不透明度・切り抜きの意味は無く、キーが無い図形は100%（今までの見た目）、キーが無いフォルダは切り抜きなしとして読まれる。`shapes`の要素を再帰でたどり、
+ * `type: 'group'`のプレーンオブジェクトは`opacity`・`clip`を除いたうえで`children`が配列ならその中を同じく写し（配列でなければそのまま＝後段の読み飛ばしに任せる）、
  * ほかのプレーンオブジェクト（図形の要素）は`opacity`のキーを除いた新しいオブジェクトにする（キーが無ければそのまま返す。値は足さない）。
  * プレーンオブジェクトでない要素・配列でない`shapes`はそのまま残す。引数を書き換えない。
  * 極端に深い・循環する入れ子は再帰の限界の例外をthrowし、呼び出し側で全体の読み込み失敗になる。
@@ -228,15 +231,17 @@ function migrateVersion6To7(doc) {
     /**
      * 要素1つから、`opacity`を再帰で除く。
      * @param {*} item - `shapes`・`children`の要素
-     * @returns {*} フォルダなら`opacity`を除き`children`の中を写した新しいオブジェクト、図形の要素なら`opacity`を除いたもの、ほかはそのまま
+     * @returns {*} フォルダなら`opacity`・`clip`を除き`children`の中を写した新しいオブジェクト、図形の要素なら`opacity`を除いたもの、ほかはそのまま
      */
     const strip = (item) => {
         if (typeof item !== 'object' || item === null || Array.isArray(item)) return item;
         const hasOpacity = Object.prototype.hasOwnProperty.call(item, 'opacity');
         const { opacity, ...rest } = item;
         if (item.type === GROUP_TYPE) {
-            if (Array.isArray(rest.children)) return { ...rest, children: rest.children.map(strip) };
-            return hasOpacity ? rest : item;
+            const hasClip = Object.prototype.hasOwnProperty.call(rest, 'clip');
+            const { clip, ...groupRest } = rest;
+            if (Array.isArray(groupRest.children)) return { ...groupRest, children: groupRest.children.map(strip) };
+            return hasOpacity || hasClip ? groupRest : item;
         }
         return hasOpacity ? rest : item;
     };
@@ -267,7 +272,7 @@ function migrateVersion6To7(doc) {
  * 版3→版4（migrateVersion3To4。図形に名前なし・表示・ロックなしを補う）、
  * 版4→版5（migrateVersion4To5。フォルダの`compound`のキーを除く。版4以前に複合パスの意味は無い）、
  * 版5→版6（migrateVersion5To6。図形の要素から`strokePosition`のキーを除く＝中央。版5以前に線の位置の意味は無い）。
- * 版6→版7（migrateVersion6To7。図形・フォルダの要素から`opacity`のキーを除く＝100%。版6以前に不透明度の意味は無い）。
+ * 版6→版7（migrateVersion6To7。図形・フォルダの要素から`opacity`のキーを除く＝100%、フォルダの要素から`clip`のキーも除く＝切り抜きなし。版6以前に不透明度・切り抜きの意味は無い）。
  * 線の端・角は移行を持たない（版5以前の作業データにはキーが無く、読むと初期値になる）。
  * @type {Readonly<Object<number, (doc: Object) => Object>>}
  */
@@ -281,7 +286,7 @@ const MIGRATIONS = Object.freeze({ 1: migrateVersion1To2, 2: migrateVersion2To3,
  * `fillGradient`（塗りのグラデーション。正本の形は`shapes/FillGradient.js`）は値が`null`でないときだけ書く（塗りなし・塗れない形でも値があれば書く）。値は`{ type: 'linear'|'radial', stops: [{ offset: 0, color }, { offset: 1, color }], origin: {x, y}, unitX: {x, y}, unitY: {x, y} }`（キー順もこの順。`origin`・`unitX`・`unitY`はグラデーションの空間の原点と2つの軸の先の絵の上の位置）。塗りの有無は今までどおり`fillColor`だけで表し、`fillGradient`があって塗りありならグラデーションで塗る（`fillColor`の色は描かない）。グラデーションの間の`fillColor`の色はグラデーションの色と結び付けない。読むときはキーなし・`null`を単色とし、受理しない形はその図形をエラー（読み飛ばし）にする。版は6のまま上げない（`MIGRATIONS`は変えない）。
  * `opacity`（不透明度）は図形の要素・フォルダの要素が持ち、`locked`の直後（フォルダでは`collapsed`・`compound`の前）に0〜99の整数のときだけ書く（100はキーを書かず、キーが無ければ100%）。値は行の属性で、図形データ（`toJSON`）には入らない。読むときは要素の値をそのまま行へ写し、`resolveItems`が受理しない値（範囲外・整数でない・数でない）を100%に補う（その図形・フォルダを読み飛ばさない）。古い版の中の`opacity`は版6→7の変換で除く。効く値・欄の対象の規則は`core/ShapeOpacityRules.js`、描き方は`core/OpacityLayerRenderer.js`。
  * `strokePosition`（線の位置）は閉じた図形（四角・円・閉じたパス）で`'inside'`・`'outside'`のときだけ書き、キーが無ければ中央。読むときは`'center'`も受理し、3つ以外の値はその図形をエラー（読み飛ばし）にする。開いた線（直線・曲線・弧・開いたパス）は値を読んでも中央（図形の値は`null`）。
- * フォルダの要素は`{ type: 'group', id, name, visible, locked, (opacity), (collapsed), (compound), children }`（`collapsed: true`は閉じているときだけ書く。無ければ開いている。`compound: true`は複合パスのときだけ書く。無ければ普通のフォルダ。`children`は図形・フォルダの要素の配列。空でもよい）。
+ * フォルダの要素は`{ type: 'group', id, name, visible, locked, (opacity), (collapsed), (compound), (clip), children }`（`collapsed: true`は閉じているときだけ書く。無ければ開いている。`compound: true`は複合パスのときだけ、`clip: true`は切り抜きのときだけ書く（同時には書かない）。どちらも無ければ普通のフォルダ。役割の意味は`core/FolderRoleRules.js`・`core/ClipGroupRules.js`。`children`は図形・フォルダの要素の配列。空でもよい）。
  * strokeColorは色の文字列またはnull（線なし）、fillColorは色の文字列またはnull（塗りなし。キーが無ければnullとして読む）。
  * @typedef {Object} DocumentData
  * @property {string} format 作業データ形式の識別子（'oz-vector-editor'）
@@ -565,7 +570,7 @@ export class DocumentSerializer {
      * 図形クラスは`name`・`visible`・`locked`・フォルダを知らないので、要素の組み立て（と`#readElement`での読み取り）はここで行う。
      * `collapsed`は閉じているときだけ書き、開いているときはキー自体を書かない（`collapsed`を持たない作業データ・テストの形を変えないため）。
      * @param {Object} item - resolveItemsを通したアイテム
-     * @returns {Object} 図形の要素（図形データ＋name・visible・locked。行の不透明度が0〜99のときだけ`locked`の直後にopacity）またはフォルダの要素（行の不透明度が0〜99のときだけ`locked`の直後にopacity、閉じているときだけcollapsed、複合パスのときだけcompoundを持つ）
+     * @returns {Object} 図形の要素（図形データ＋name・visible・locked。行の不透明度が0〜99のときだけ`locked`の直後にopacity）またはフォルダの要素（行の不透明度が0〜99のときだけ`locked`の直後にopacity、閉じているときだけcollapsed、複合パスのときだけcompound、切り抜きのときだけclipを持つ。`clip`は`compound`の後・`children`の前）
      */
     static #itemToElement(item) {
         if (item.kind === ITEM_KIND.GROUP) {
@@ -585,6 +590,9 @@ export class DocumentSerializer {
             if (item.compound === true) {
                 element.compound = true;
             }
+            if (item.clip === true) {
+                element.clip = true;
+            }
             element.children = item.children.map((child) => DocumentSerializer.#itemToElement(child));
             return element;
         }
@@ -596,7 +604,7 @@ export class DocumentSerializer {
     }
 
     /**
-     * 作業データの要素の配列を再帰で読み、アイテムの配列（名前・表示・ロック・フォルダのcollapsed・compoundは要素の値のまま。補い・整えは呼び出し側）を返す。
+     * 作業データの要素の配列を再帰で読み、アイテムの配列（名前・表示・ロック・フォルダのcollapsed・compound・clipは要素の値のまま。補い・整えは呼び出し側＝`resolveItems`）を返す。
      * 読めない要素は読み飛ばして`skipped`へ記録する。図形単位ではRangeErrorを再送出し、呼び出し側（deserialize）が全体の失敗にする。
      * @param {Array<*>} elements - 要素の配列
      * @param {Array<number>} parentPath - この配列の最上位からの位置の並び（最上位なら空）
@@ -636,6 +644,7 @@ export class DocumentSerializer {
                 opacity: element.opacity,
                 collapsed: element.collapsed,
                 compound: element.compound,
+                clip: element.clip,
                 children: DocumentSerializer.#readElements(element.children, path, skipped),
             };
         }
