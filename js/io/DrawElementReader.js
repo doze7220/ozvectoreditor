@@ -1,8 +1,8 @@
 /**
- * 責務: スプライトデータの描画要素1つを、図形クラスの`toJSON()`の形（図形データ）へ変換する規則を持つ（描画要素→図形データの知識はここだけ。`compoundPath`は輪郭ごとの図形データの並びへ変換する）。
+ * 責務: スプライトデータの描画要素1つを、図形クラスの`toJSON()`の形（図形データ）へ変換する規則を持つ（描画要素→図形データの知識はここだけ。`compoundPath`は輪郭ごとの図形データの並びへ変換する）と、描画要素の不透明度の読み取り。
  * 状態・DOMを持たず、図形データの規則（点の数・座標の有限性等）の検証は`ShapeFactory.fromJSON`に任せる。
  */
-import { resolveStrokeWidth, resolveElementStrokePosition, resolveElementStrokeCap, resolveElementStrokeJoin, readElementFillGradient } from './SpriteSerializer.js';
+import { resolveStrokeWidth, resolveElementStrokePosition, resolveElementStrokeCap, resolveElementStrokeJoin, readElementFillGradient, resolveElementOpacity } from './SpriteSerializer.js';
 
 /**
  * 角度の比較の許容差（ラジアン）。1周・半周・4分の1回転の整数倍の判定に使う。
@@ -283,6 +283,19 @@ export class DrawElementReader {
             throw new Error(`DrawElementReader: 描画要素のkindが未知です（${String(kind)}）`);
         }
         return CONVERTER_BY_KIND[kind](element);
+    }
+
+    /**
+     * 描画要素1つの不透明度（%。0〜100の整数）を読む。キーなし・0〜100の整数でない値・`compoundPath`・オブジェクトでない要素は100。
+     * `compoundPath`は不透明度を持たない（書かない）ため、`opacity`があっても無視する。例外を投げず、引数を書き換えない。
+     * @param {*} element - 描画要素
+     * @returns {number} 不透明度（0〜100の整数）
+     */
+    static toOpacity(element) {
+        if (!isPlainObject(element) || element.kind === 'compoundPath') {
+            return 100;
+        }
+        return resolveElementOpacity(element.opacity);
     }
 
     /**

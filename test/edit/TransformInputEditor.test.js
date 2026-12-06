@@ -376,7 +376,7 @@ test('保存・書き出し：変形した図形が作業データで往復し�
 
     const sprite = SpriteSerializer.serialize(shapes);
     assert.deepEqual(Object.keys(sprite).sort(), ['bounds', 'elements', 'format', 'formatVersion', 'source']);
-    assert.equal(sprite.formatVersion, 6);
+    assert.equal(sprite.formatVersion, 7);
     const work = DocumentSerializer.serialize(shapes);
     assert.deepEqual(sprite.source, work);
     assert.equal(work.version, 7);

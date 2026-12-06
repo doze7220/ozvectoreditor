@@ -293,7 +293,7 @@ describe('複合パスの通し：書き出し・開き直し・前の版', () =
         compoundEditor.toggle(groupId);
 
         const spriteData = SpriteSerializer.serialize(model.getItems());
-        assert.equal(spriteData.formatVersion, 6);
+        assert.equal(spriteData.formatVersion, 7);
         assert.equal(spriteData.elements.length, 1);
         assert.equal(spriteData.elements[0].kind, 'compoundPath');
         assert.equal(spriteData.elements[0].outlines.length, 2);

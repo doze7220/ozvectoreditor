@@ -136,10 +136,10 @@ describe('SpriteSerializer.serialize: アイテムの入れ子', () => {
         assert.deepEqual(Object.keys(data), ['format', 'formatVersion', 'bounds', 'elements', 'source']);
     });
 
-    it('formatVersionが6で、sourceがDocumentSerializer.serialize(items)と同じ（版6で全部の図形を持つ）', () => {
+    it('formatVersionが7で、sourceがDocumentSerializer.serialize(items)と同じ（版7で全部の図形を持つ）', () => {
         const items = makeItems(makeShapes());
         const data = SpriteSerializer.serialize(items);
-        assert.equal(data.formatVersion, 6);
+        assert.equal(data.formatVersion, 7);
         assert.deepEqual(data.source, DocumentSerializer.serialize(items));
         assert.equal(data.source.version, 7);
         assert.equal(DocumentSerializer.deserialize(data.source).shapes.length, 6);

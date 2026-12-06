@@ -222,7 +222,7 @@
         *   受け継ぎの通しのテストを書く（4章）。`node --test`全件合格・`node tools/check-rules.js`・画面が開けること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク4: 書き出し形式を版7にし、描画要素の不透明度を書き・読む（`SpriteSerializer`・`DrawElementReader`・`FileContentReader`）
+*   [x] タスク4: 書き出し形式を版7にし、描画要素の不透明度を書き・読む（`SpriteSerializer`・`DrawElementReader`・`FileContentReader`）
     *   **監査** : あり（書き出し形式の形と版の変更・ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/io/SpriteSerializer.js` :（更新）
@@ -381,7 +381,8 @@
         *   `test/io/DrawElementReader.opacity.test.js`：`toOpacity`（キーなし→100、50→50、受理しない値→100、`compoundPath`→100、オブジェクトでない→100）。
         *   `test/io/SpriteRoundTrip.opacity.test.js`：書き出し→`source`から読む・`source`の無いデータの`elements`から読む（`FileContentReader`経由）の両方で値が戻る、版6のスプライトデータ（`opacity`なし）は100%。
 *   **作業内容** :
-    *   (実行時に記入)
+    *   `SpriteSerializer`：`SPRITE_FORMAT_VERSION = 7`、`resolveElementOpacity`（0〜100の整数以外は100）を追加、`serialize`で`collectShapeOpacities(items)`を使い図形1つの要素だけ、100未満のとき`opacity`・`layerBounds`（`opacity`を足す前の要素から`#computeBounds([要素])`）を最後に足す（`compoundPath`には足さない・最上位`bounds`は不変）。typedef・キー列・版の説明のJSDocを版7に更新。`DrawElementReader.toOpacity`を追加し責務定義に「不透明度の読み取り」を加えた。`FileContentReader`は第4引数`toOpacity`を渡し、JSDocを更新。
+    *   既存テストの書き出し形式の版を6→7・「版7は受理しない」→「版8」に更新（CompoundPath.flow・TransformInputEditor・FileContentReader・SpriteSerializer.compound/items/visibility/本体）。新規テスト3ファイル（`SpriteSerializer.opacity`・`DrawElementReader.opacity`・`SpriteRoundTrip.opacity`）。`node --test` 5230件全件合格、`node tools/check-rules.js` 合格。描き方（`DRAW_SOURCE`）は未変更。
 
 ### タスク5: まとめて薄くする描き方の正本（`core/OpacityLayerRenderer.js`）を作る
 *   **指示** :
@@ -495,3 +496,4 @@
 * **`globalThis`の例外の一覧**：T9で作る`test/core/KeyboardShortcuts.focus.test.js`は`globalThis`に仮の値を置くため、開発資料3章の例外の一覧（今は5ファイル）にT10で足すまで資料と食い違う。T9の監査ではこの計画書の更新予定を根拠として扱ってほしい。
 * **T2で気づいた点**：版6→7の変換は`opacity`を図形・フォルダの両方から除く（版6以前に意味が無いため）。版1〜3の入力にはフォルダが無く、版3→4で`type: 'group'`は`children: null`の読み飛ばしになる（既存の挙動）。`DocumentSerializer.js`の`DOCUMENT_FORMAT`周りの文言以外の挙動は変えていない。図形の行の`opacity`は`ShapeFactory.fromJSON`には渡らず（図形データに入らない）、行の属性として`#readElement`で別に写す。
 * **T3で気づいた点**：結合で値が残るのは「土台（`planJoin`の`targetId`＝奥の図形）」の行（結合後の図形は新しいidだが、`replaceShape`が`targetId`の行を保つ）。テストは奥の図形の値で確かめている。分割の`#apply`は元の行に`opacity`キーがあるときだけ写す（100%＝キーなしは新しい行もキーなし）。`rearrangeItems`は並びが同じだと`false`を返す（テストの作り方の注意）。目視確認：分割・結合の後に一覧のサムネイル・キャンバスの薄さが保たれること（T6以降）。
+* **T4で気づいた点**：`SpriteSerializer.js`は`core/ShapeOpacityRules.js`をimportした（`io/ → core/`の表に収まる）。`resolveElementOpacity`の受理範囲は`ItemAttributeRules.isItemOpacity`と同じ0〜100の整数だが、`io/`内の読み取りの集約のため`core/`のものは使わず写している。`layerBounds`は`serialize`のたびに図形ごとに求める（1〜99%の図形だけ）。書き出したJS（`DRAW_SOURCE`）はまだ`opacity`を使わない（T7）ため、この時点では50%の図形も濃く描かれる。
