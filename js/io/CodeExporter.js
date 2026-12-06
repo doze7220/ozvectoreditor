@@ -45,13 +45,14 @@ const HEADER_COMMENT = [
  * 例外は`OffscreenCanvas`だけで、`typeof OffscreenCanvas === 'function'`で有無を確かめてから使う（不透明度の画面外のキャンバスを、描き先のキャンバスから文書をたどれない環境（Worker・`OffscreenCanvas`の描き先など）でも作るため。無い環境で参照しても`ReferenceError`にならず落とし方へ進むよう`typeof`で確かめる）。
  * 画面外のキャンバスは引数の`ctx`からたどる`ctx.canvas.ownerDocument.createElement`で作り、グローバルの`document`は使わない。ECMAScriptの組み込み（`Math`・`Number`・`Array`・`Object`）は外部の名前に当たらない。
  * 不透明度の描き方（`resolveOpacity`・`readLayerBounds`・`createLayerCanvas`・`drawWithOpacity`）は`core/OpacityLayerRenderer.js`の`drawWithOpacity`に合わせた写し（正本はエディタ側）。余白`LAYER_MARGIN`はこのテキストの前に別途埋め込まれる（`OPACITY_LAYER_MARGIN_PX`の値）。変えるときは`test/io/CodeExporter.opacity.test.js`の一致テストを確認する。
+ * `group`要素（不透明度が100%未満のフォルダ。中の要素を`elements`に入れ子で持つ）は`drawElements`・`drawElement`が`drawWithOpacity`の写しの入れ子で描く。エディタ側は`core/DrawUnitRenderer.js`の`drawUnit`と命令の並びをそろえる。変えるときは`test/io/CodeExporter.folderOpacity.test.js`の一致テストを確認する。
  * 要素ごとの端・角は`strokeOutline`が設定し、中央の線の後は`butt`・`miter`へ戻す（`strokeCurrentPath`・`drawCompoundPath`と命令をそろえる）。
  * `draw(ctx)`の最初に明示して設定するのは線の設定（`lineCap`・`lineJoin`・`miterLimit`・`setLineDash`）だけである。
  * エディタの図形の線が既定値で描かれているため、ゲーム側の`ctx`の値に左右されないよう明示する。
  * 塗りの分（`fillStyle`等）は明示設定に足さない（塗る要素は描くたびに`fillStyle`を設定するため、ゲーム側の`ctx`の値に左右されない）。
  * 塗りは`fillOutline`が描く（`shapes/FillGradient.js`の`fillCurrentPath`・`core/CompoundPathRenderer.js`の`drawCompoundPath`と命令の並びをそろえる。
  * 並び：単色は`fillStyle`→`fill`、潰れたグラデーションは始まりの色の単色、グラデーションは`save`→`transform`→グラデーション作成→`addColorStop`（1つずつ`try`）→`fillStyle`→`fill`→`restore`）。
- * `globalCompositeOperation`・影・`filter`・変換は明示しない。`globalAlpha`も、不透明度を持つ要素（`opacity`が0〜99）以外では明示しない
+ * `globalCompositeOperation`・影・`filter`・変換は明示しない。`globalAlpha`も、不透明度を持つ要素（`opacity`が0〜99。`group`要素を含む）以外では明示しない
  * （ゲーム側が意図して使う合成・効果と配置であり、`ctx`の現在の変換の上に描く要件のため。配置は`ctx`の変換で行う。
  * 変換はグラデーションの塗りの間だけ`save`→`transform`→`restore`で掛け、描いた後に残さない。
  * 不透明度を持つ要素だけ、呼ばれた時点の`globalAlpha`に掛け合わせて描き、`restore`で戻す。
@@ -70,11 +71,24 @@ const DRAW_SOURCE = [
     "        ctx.lineJoin = 'miter';",
     '        ctx.miterLimit = 10;',
     '        ctx.setLineDash([]);',
-    '        for (const element of spriteData.elements) {',
-    '            drawWithOpacity(ctx, resolveOpacity(element), () => readLayerBounds(element.layerBounds), (target) => drawElement(target, element));',
-    '        }',
+    '        drawElements(ctx, spriteData.elements);',
     '    } finally {',
     '        ctx.restore();',
+    '    }',
+    '}',
+    '',
+    '/**',
+    ' * 描画要素の並びを順に描く。要素ごとに不透明度（resolveOpacity）をかけて drawElement で描く。',
+    ' * group 要素の中の elements も同じ関数で描く（入れ子）。elements が配列でなければ何もしない。',
+    ' * @param {CanvasRenderingContext2D} ctx - 描画先の2Dコンテキスト',
+    ' * @param {Array<Object>} elements - 描画要素の並び',
+    ' */',
+    'function drawElements(ctx, elements) {',
+    '    if (!Array.isArray(elements)) {',
+    '        return;',
+    '    }',
+    '    for (const element of elements) {',
+    '        drawWithOpacity(ctx, resolveOpacity(element), () => readLayerBounds(element.layerBounds), (target) => drawElement(target, element));',
     '    }',
     '}',
     '',
@@ -376,6 +390,7 @@ const DRAW_SOURCE = [
     '',
     '/**',
     ' * 描画要素1つの塗りと線を描く（パス → 塗り → 線の順）。',
+    ' * kind が group の要素は中の elements を drawElements で描く（elements が配列でなければ何も描かない。不透明度は呼び出し側の drawWithOpacity がかける）。',
     ' * kind が compoundPath の要素は drawCompoundPath で描く（塗りの規則はそちらに書く）。',
     ' * ほかの要素で塗るのは、fillColor が文字列で、かつ kind が polyline・ellipse・bezierPath のいずれかで closed が true の要素だけ（fillOutline の evenOdd は false。fill() は引数なし）。',
     ' * 線を描くのは strokeColor が文字列の要素だけ。どちらも描かない要素はパスも組み立てない。',
@@ -385,6 +400,10 @@ const DRAW_SOURCE = [
     ' * @param {Object} element - 描画要素',
     ' */',
     'function drawElement(ctx, element) {',
+    "    if (element.kind === 'group') {",
+    '        drawElements(ctx, element.elements);',
+    '        return;',
+    '    }',
     "    if (element.kind === 'compoundPath') {",
     '        drawCompoundPath(ctx, element);',
     '        return;',
@@ -411,6 +430,7 @@ const DRAW_SOURCE = [
     '/**',
     ' * 描画要素1つの不透明度（%）を返す（SpriteSerializer の resolveElementOpacity と同じ受理）。',
     ' * kind が compoundPath の要素は持たないので100。0〜100の整数以外（キーなし・受理しない値）も100。',
+    ' * group 要素も図形の要素と同じ読み方（compoundPath だけが100）。',
     ' * @param {Object} element - 描画要素',
     ' * @returns {number} 不透明度（0〜100の整数）',
     ' */',

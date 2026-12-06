@@ -242,7 +242,7 @@
         *   テストを書く（4章。`CanvasManager`・`main.js`にはテストを置かない）。`node --test`全件合格・`node tools/check-rules.js`・画面が開けること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する（1章のimportの向き）。
-*   [ ] タスク7: 書き出したJSの`draw`（`DRAW_SOURCE`）に`group`要素の描き方を足す
+*   [x] タスク7: 書き出したJSの`draw`（`DRAW_SOURCE`）に`group`要素の描き方を足す
     *   **監査** : あり（書き出したJSの命令の変更・エディタの描き方との一致）
     *   **対象ファイル** :
         *   `./js/io/CodeExporter.js` :（更新）
@@ -436,7 +436,9 @@
         *   0%の`group`は何も描かない、`opacity`が受理しない値の`group`は中を直接描く（100%と同じ記録）、`elements`が配列でない`group`は何も描かない、`layerBounds`が読めない`group`は落とし方（`globalAlpha`だけ）。
         *   `group`の無いデータの記録は今と同じ（今の`test/io/CodeExporter.opacity.test.js`ほかが通ることで確かめる）。
 *   **作業内容** :
-    *   (実行時に記入)
+    *   `CodeExporter.js`の`DRAW_SOURCE`：`drawElements(ctx, elements)`を足し（配列でなければ何もしない。要素ごとに今と同じ`drawWithOpacity(ctx, resolveOpacity(element), …)`）、`draw`のループを`drawElements(ctx, spriteData.elements)`にした。`drawElement`の先頭に`group`なら`drawElements(ctx, element.elements)`を足した。`drawElement`・`resolveOpacity`・`DRAW_SOURCE`定数のJSDoc（`group`の描き方・エディタの`drawUnit`との対応・一致テストの場所・`globalAlpha`の記述）を直した。`resolveOpacity`のコードは変えていない。足したコードは配列とループだけ。
+    *   新規`test/io/CodeExporter.folderOpacity.test.js`（17件）：偽のctx（入れ子の画面外のキャンバスにも`ownerDocument`を持たせ深さごとに記録）で、手で組んだ描画要素の書き出したJSの`draw`と、同じアイテムの描く単位を`drawUnit`で描いた記録が、50%のgroup・入れ子・50%の図形を入れた50%のgroup（恒等・倍率2・回転）、複合パスのフォルダ50%で一致すること。`group`の無い絵は直接描くこと、0%は描かない、受理しない`opacity`は100%と同じ、`elements`が配列でなければ中身を描かない、`layerBounds`が読めなければ`globalAlpha`だけ、を確かめた。
+    *   `node --test`は5460件全件合格、`node tools/check-rules.js`は違反0件。
 
 ### タスク8: 書き出しの描画要素に不透明度が100%未満のフォルダを`group`で書き、エディタの描き方との一致を確かめる（`SpriteSerializer.serialize`）
 *   **指示** :
@@ -488,4 +490,5 @@
 * **目視で確かめてほしい所**：重なった図形を入れたフォルダを50%にして重なりが濃くならないこと、50%の図形を入れた50%のフォルダが25%に見えること、複合パスのフォルダ50%、拡大・回転・`devicePixelRatio`2でぼけずずれないこと、ホバーの強調・選択の外枠・ハンドル・アウトライン表示が薄くならないこと、書き出したJS・PNG・開き直しで同じに見えること。
 * **タスク2の実行メモ**：欄の見出し・`palette/ShapeOpacityField.js`・`main.js`・`ItemListWiring`は変えていない（`getOpacityTargets`・`buildOpacityFieldView`の呼び出しは`ShapeOpacityEditor`だけ）。このタスクの終わりで欄はフォルダの値を変えられ保存されるが、まだ描かない（T6以降）。目視推奨：「図形」パネルでフォルダの行を選び、欄を操作して値が変わり、中の図形の値が変わらないこと。
 * **タスク3の実行メモ**：テストでフォルダを入れ子にするには、`setSelection(ids, { groupIds: [内側のフォルダ] })`のように内側のフォルダも選ぶ必要がある（図形のidだけ選んで`groupSelection`すると、内側のフォルダから図形が出て新しいフォルダへ移り、内側のフォルダは空で残る）。一覧でフォルダの行を選んだ状態は、中の図形もすべて選んだうえで`groupIds`を渡す（テスト内の`selectGroup`）。
+* **タスク7の実行メモ**：`elements`が配列でない50%の`group`は、中身を描かないが画面外のキャンバスは作って空のまま`drawImage`する（`drawWithOpacity`が内容を見ずに作るため。見た目は変わらない）。テストの`layerBounds`は`computeDrawUnitBounds`の値を使った。開発資料への影響は無し。
 * **タスク4の実行メモ**：`buildDrawUnits`は、`groupLayers`の各`shapes`が`shapes`の中で連続し、複合パスの中の図形は1つの`GroupLayer`にすべて入るか入らない前提で動く（`listGroupOpacityLayers`の結果なら満たす。手で組む材料では守ること）。複合パスのフォルダ自身が100%未満のときは、`group`の単位の中に複合パスの単位が1つ入る（`groupId`は同じ）。開発資料への影響は今のところ無し（既存の更新予定のとおり）。
