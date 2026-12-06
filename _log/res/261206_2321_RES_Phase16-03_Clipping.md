@@ -385,7 +385,7 @@
         *   テストは置かない（DOMの部品・配線・画面）。`node --test`全件合格・`node tools/check-rules.js`・画面が開けること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク13: 開発資料（`PROJECT_ARCHITECTURE.md`）へ『開発資料の更新予定』を反映する（固定タスク）
+*   [x] タスク13: 開発資料（`PROJECT_ARCHITECTURE.md`）へ『開発資料の更新予定』を反映する（固定タスク）
     *   **監査** : なし（資料の反映）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（更新）
@@ -612,7 +612,9 @@
     *   1章の`ItemAttributeRules`のimportの記述を今の形に直す。`import-rules`の表は変えない。
     *   `node tools/check-rules.js`が通ること。
 *   **作業内容** :
-    *   （実行時に記入）
+    *   1章の規則どうしのimportの項：`ItemAttributeRules` は `ItemTreeRules`・`FolderRoleRules` も import する、に直した（`ItemAttributeRules.js`の import で確認）。`import-rules`の表は変えていない。
+    *   2章「責務の持ち主」：判断の結果、4行を足す／直す。(1)`FolderRoleRules`（役割のキーの読み書き）・(2)`ClipGroupRules`（効いている切り抜きの判定）を1行ずつ足した。どのファイルにも書けてしまい、2つの役割が同時に立たない決まりや判定が散らばると描画・当たり・一覧・書き出しがずれて壊れるため。(3)`DrawUnitRenderer`の`drawUnit`（切り抜いて描く描き方）の行を足した。`OpacityLayerRenderer`の行と同じ形で、エディタと書き出しの2か所に描き方があり、1か所に置かないと見た目がずれるため。(4)描く単位の行（`buildDrawUnits`）に「切り抜きのフォルダの入れ子」を足して今の形にした（`buildDrawUnits`は`CompoundPathRules`にある）。
+    *   経緯・Phaseの番号・決まりの中身は書いていない。`node tools/check-rules.js`の結果は下の報告のとおり。
 
 ## 5. 懸念事項・要確認ポイント
 *   **関係する範囲の外で読んだもの**（REQの作業手順1）：

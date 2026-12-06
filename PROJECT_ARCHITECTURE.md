@@ -90,7 +90,7 @@ tools/         -> node:
     *   `wiring/` が `core/` の状態を持つ部品を生成して持つのは、`ItemListRowDrag` の `DragTracker` と `SidePanelWiring` の `DragTracker` の2つだけ（ほかは注入された部品のメソッドを呼ぶだけ）。
     *   表の `js/core/ -> js/shapes/` の行の細部：`RotationRules` が `ShapeGeometry` から import するのは `applyAffineTransformToPoint` のみ。`(型参照)` の行の型参照が指すのは `ShapeGeometry` の `AffineTransform`。
     *   `core/` 内の import の向きは次だけ。処理・レンダラー・小さな部品・状態を持つクラスが状態を持たない規則の関数を import する向き／`ShapeFactory` を import する向き／`InputTracker` が生成して持つ `DragTracker` を import する向き／規則の関数が別の規則の関数を import する向き／`CanvasManager` が `DrawUnitRenderer` を import する向き／`DrawUnitRenderer` が `CompoundPathRenderer`・`OpacityLayerRenderer` を import する向き／`ThumbnailRenderer` が `OpacityLayerRenderer` を import する向き／`InputModes` を import する向き（規則からの向きは次の項）。逆向き（規則が状態を持つクラスを import する）は無い。
-    *   規則どうしの import は、使われる側が使う側を import しない一方向に限る。フォルダ・一覧の規則は段に分かれ、自分より前の段だけを import する（最前段は何も import しない `ItemTreeRules`）。フォルダ・一覧の規則以外の規則が import するのは、`InputModes` の値・`ShapeFactory` か、ほかの規則のファイルだけ。`ShapeFactory` を import する規則は `ToolRules`（`SHAPE_TYPES`）・`OptionBarGroupRules`（`SHAPE_TYPES`。`ToolRules` も import する）・`ItemAttributeRules` で、`ItemAttributeRules` は `ItemTreeRules` も import する。
+    *   規則どうしの import は、使われる側が使う側を import しない一方向に限る。フォルダ・一覧の規則は段に分かれ、自分より前の段だけを import する（最前段は何も import しない `ItemTreeRules`）。フォルダ・一覧の規則以外の規則が import するのは、`InputModes` の値・`ShapeFactory` か、ほかの規則のファイルだけ。`ShapeFactory` を import する規則は `ToolRules`（`SHAPE_TYPES`）・`OptionBarGroupRules`（`SHAPE_TYPES`。`ToolRules` も import する）・`ItemAttributeRules` で、`ItemAttributeRules` は `ItemTreeRules`・`FolderRoleRules` も import する。
 *   `check/` は確認用ページ専用で、エディタ本体の依存の列とは独立。`index.html` は `check/` を読み込まない。利用者が選んだ JS を実行時に動的 import する（表の外）。
 
 ---
@@ -111,7 +111,10 @@ tools/         -> node:
 *   線を含む外枠の求め方 → `js/io/SpriteSerializer.js` の `#computeBounds` だけ（とがった角の先・四角の端の点を求める `js/io/StrokeTipGeometry.js` を使うのも `#computeBounds` だけ）
 *   まとめて薄くする描き方（画面外のキャンバスの大きさ・位置の求め方・`globalAlpha` の掛け方・落とし方） → `js/core/OpacityLayerRenderer.js` の `drawWithOpacity` だけ（書き出したJSの `draw` は `js/io/CodeExporter.js` の `DRAW_SOURCE` に写し、一致テストで確かめる）
 *   図形・フォルダの不透明度の効く値（複合パスのフォルダの中は効かない）と欄の対象 → `js/core/ShapeOpacityRules.js` の `collectShapeOpacities`・`listGroupOpacityLayers`・`selectOpacityTargets` だけ
-*   描く単位（図形1つ・複合パス1つ・不透明度が100%未満のフォルダの入れ子）の作り方 → `js/core/CompoundPathRules.js` の `buildDrawUnits` だけ（エディタの描画と書き出しが同じ単位を使う）
+*   フォルダの役割（ふつう・複合パス・切り抜きのどれか1つ）のキーの読み書き → `js/core/FolderRoleRules.js` だけ（作業データの読み書きの `DocumentSerializer` を除く）
+*   効いている切り抜き（一番下が形を貸せるか・形を貸す範囲・隠れたとき）と形の内側の判定 → `js/core/ClipGroupRules.js` だけ（描画・当たり判定・一覧・書き出しはその答えを使う）
+*   描く単位（図形1つ・複合パス1つ・不透明度が100%未満のフォルダの入れ子・切り抜きのフォルダの入れ子）の作り方 → `js/core/CompoundPathRules.js` の `buildDrawUnits` だけ（エディタの描画と書き出しが同じ単位を使う）
+*   切り抜いて描く描き方（`clip` の範囲の作り方・`save`/`restore` の並び） → `js/core/DrawUnitRenderer.js` の `drawUnit` だけ（書き出したJSの `draw` は `js/io/CodeExporter.js` の `DRAW_SOURCE` に写し、一致テストで確かめる）
 *   オプションバーのまとまりの出す・隠す（今のツール → 出すまとまり） → `js/core/OptionBarGroupRules.js` の `resolveOptionBarGroupVisibility` だけ（`main.js`・`palette/`・`index.html` は照会の結果を当てるだけ）
 *   グラデーションの値の決まり（種類・色の並び・座標の持ち方・受理）と変形に合わせて動かす計算 → `js/shapes/FillGradient.js` だけ
 *   グラデーションの初めの向き・範囲の求め方と、キャンバスの上でハンドルを引く・引き直すときの値の求め方（ハンドルの位置・形を保つ当て方・真円の作り方） → `js/edit/FillGradientRules.js` だけ
