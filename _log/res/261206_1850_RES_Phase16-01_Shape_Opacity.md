@@ -262,7 +262,7 @@
         *   テストを書く（4章）。`node --test`全件合格・`node tools/check-rules.js`・画面が開けること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク7: 書き出したJSの`draw`（`DRAW_SOURCE`）に同じ決まりの写しを入れ、エディタの描き方との一致を確かめる
+*   [x] タスク7: 書き出したJSの`draw`（`DRAW_SOURCE`）に同じ決まりの写しを入れ、エディタの描き方との一致を確かめる
     *   **監査** : あり（書き出したJSの命令の変更・正本との一致）
     *   **対象ファイル** :
         *   `./js/io/CodeExporter.js` :（更新）
@@ -425,7 +425,11 @@
     *   `DRAW_SOURCE`のJSDocの「このテキストの中で`import`・テンプレート文字列・外部の名前（`window`等）を使わない。」（`js/io/CodeExporter.js`の43行）を、例外の形に直す：「このテキストの中で`import`・テンプレート文字列・実行環境の外部の名前（`window`・`document`等）を使わない。例外は`OffscreenCanvas`だけで、`typeof OffscreenCanvas === 'function'`で有無を確かめてから使う（不透明度の画面外のキャンバスを、描き先のキャンバスから文書をたどれない環境（Worker・`OffscreenCanvas`の描き先など）でも作るため。無い環境で参照しても`ReferenceError`にならず落とし方へ進むよう`typeof`で確かめる）。画面外のキャンバスは引数の`ctx`からたどる`ctx.canvas.ownerDocument.createElement`で作り、グローバルの`document`は使わない。ECMAScriptの組み込み（`Math`・`Number`・`Array`・`Object`）は外部の名前に当たらない。」。写しが参照する実行環境の外部の名前は`OffscreenCanvas`の1つだけにすること（`createLayerCanvas`の中の`typeof`の確認と`new OffscreenCanvas(w, h)`の2か所。ほかに外部の名前を足したら、この例外に挙げてから使う）。`createLayerCanvas`の写しのコメントにも、`OffscreenCanvas`を`typeof`で確かめる理由を1行書く。
     *   テスト`test/io/CodeExporter.opacity.test.js`（既存の`test/io/CodeExporter.test.js`の、書き出したJSをdata URLで動的importして記録する偽の`ctx`で比べる形に合わせ、補助関数はこのファイルの中に書く。`globalThis`に代入しない）：エディタ側`drawWithOpacity(ctx, 不透明度, () => SpriteSerializer.computeShapesBounds([図形]), (t) => 図形.draw(t))`と、書き出したJSの`draw(ctx)`（外側の`save`・線の設定・`restore`を除いた部分）の記録（元の`ctx`と画面外の`ctx`の両方）が一致すること。組み合わせ：不透明度100・50・0／線と塗り・線だけ・塗りだけ・グラデーションの塗り・内側と外側の線の図形／恒等・倍率2・回転・縦横の倍率が違う変換／落とし方（`getTransform`なし・`ctx.canvas`なし・`getContext`が`null`）／描き先の外。100%の書き出しの命令が今までと同じこと（既存の一致テストが通ること）も確かめる。書き出したJSのテキストが`OffscreenCanvas`を`typeof OffscreenCanvas === 'function'`の確認の後でだけ参照することも確かめる（Nodeには`OffscreenCanvas`が無いので、`ctx.canvas`の無い偽の`ctx`で50%の要素を描いて例外が出ず落とし方の命令になること）。
 *   **作業内容** :
-    *   (実行時に記入)
+    *   `js/io/CodeExporter.js`：`OPACITY_LAYER_MARGIN_PX`を`core/OpacityLayerRenderer.js`からimportし、`toModuleText`で`const LAYER_MARGIN = 4;`を`STROKE_CLIP_EXTENT`の次の行に埋め込む。`DRAW_SOURCE`に`resolveOpacity`・`readLayerBounds`・`createLayerCanvas`・`drawWithOpacity`の写し（コメントに「正本はエディタ側」と決まりの要約）を足し、`draw`の要素のループを`drawWithOpacity(ctx, resolveOpacity(element), () => readLayerBounds(element.layerBounds), (target) => drawElement(target, element))`にした。落とし方の`save`・`globalAlpha`・`restore`は正本の`drawWithAlphaOnly`と同じ命令の並び（写しでは`fallback`の1つの関数にまとめた）。`DRAW_SOURCE`のJSDocの`globalAlpha`・変換の扱いと、外部の名前の決まり（`OffscreenCanvas`だけ`typeof`で確かめてから使う例外）を指示どおり直し、`toModuleText`前の説明に`LAYER_MARGIN`を足した。写しが参照する外部の名前は`OffscreenCanvas`（`createLayerCanvas`の`typeof`と`new`の2か所）だけ。
+    *   写しと正本の違い（命令の並びは同じ）：正本は`readBounds`で外枠を検証するが、写しは呼び出し側の`readLayerBounds`が検証し、`drawWithOpacity`の中では`null`だけを見る。`globalAlpha`の読み取りは、正本が描いた後、写しが先頭（`drawContent(layer)`は`ctx`の`globalAlpha`を変えないので結果は同じ）。
+    *   `OpacityLayerRenderer.js`のJSDoc「`CodeExporter.toModuleText`が余白を埋め込む」は実装と一致した（変更なし）。
+    *   テスト`test/io/CodeExporter.opacity.test.js`（新規、60件）：不透明度50・0×6種の図形（線と塗り・線だけ・塗りだけ・グラデーションの塗り・内側・外側）×4種の変換（恒等・倍率2・回転・縦横の倍率が違う）で、エディタ側`drawWithOpacity`と書き出したJSの`draw`の記録（元の`ctx`と画面外の`ctx`）が`deepStrictEqual`で一致／呼ばれた時点の`globalAlpha`への掛け合わせ／描き先の外／落とし方3種（`getTransform`なし・`ctx.canvas`なし・`getContext`が`null`）／`layerBounds`が読めない要素は落とし方／100%（キーなし・100・受理しない値・`compoundPath`）は直接描く／`OffscreenCanvas`を`typeof`の後でだけ参照／余白の埋め込み。`globalThis`への代入なし。`node --test`全5310件合格・`node tools/check-rules.js`合格。
+    *   diff監査の修正（テストだけ、ソースは不変）：(1) 偽の`getTransform`も記録に残すようにし、100%の要素の記録に`save`・`restore`・`set:globalAlpha`・`drawImage`・`createElement`・`getTransform`・`setTransform`・画面外の命令が無いことと、100%の図形の記録が不透明度の処理を通らない`shape.draw(ctx)`の記録と一致する（`getTransform`の有無どちらでも）ことを足した。(2) 図形×変換の総当たりに不透明度100を加え、正本`recordEditor`と突き合わせた。(3) 落とし方3種に不透明度0・100でも正本と一致するテストを足した。描き先の外のテストの期待は`getTransform`の記録1件になった。`node --test`・`node tools/check-rules.js`合格。
 
 ### タスク8: 欄の判定の規則と編集の手順（`edit/OpacityFieldRules.js`・`edit/ShapeOpacityEditor.js`）
 *   **指示** :
@@ -501,6 +505,7 @@
 * **開発資料の判断の要る向き**：T6で`ThumbnailRenderer`がレンダラー`OpacityLayerRenderer`をimportする向きは、資料の今の記述（`core/`内の向きの列挙）に無いため、T10まで資料と食い違う。T6の監査ではこの計画書の更新予定を根拠として扱ってほしい。
 * **`globalThis`の例外の一覧**：T9で作る`test/core/KeyboardShortcuts.focus.test.js`は`globalThis`に仮の値を置くため、開発資料3章の例外の一覧（今は5ファイル）にT10で足すまで資料と食い違う。T9の監査ではこの計画書の更新予定を根拠として扱ってほしい。
 * **T2で気づいた点**：版6→7の変換は`opacity`を図形・フォルダの両方から除く（版6以前に意味が無いため）。版1〜3の入力にはフォルダが無く、版3→4で`type: 'group'`は`children: null`の読み飛ばしになる（既存の挙動）。`DocumentSerializer.js`の`DOCUMENT_FORMAT`周りの文言以外の挙動は変えていない。図形の行の`opacity`は`ShapeFactory.fromJSON`には渡らず（図形データに入らない）、行の属性として`#readElement`で別に写す。
+* **T7で気づいた点**：`toModuleText`の出力に`const LAYER_MARGIN = 4;`の行が増え、書き出したJSのテキストが変わる（`spriteData`の形・`export default`は不変）。100%の要素の命令の並びは今までと同じ（既存の`CodeExporter.test.js`は無変更で合格）。目視確認：書き出したJSをゲーム側で読み込んで50%の図形が重なり無しで薄く出ること、PNG出力がエディタと同じ見た目であること。開発資料への影響は新しく無し（`io/ → core/`のimportは表に収まる）。
 * **T6で気づいた点**：計画の既定の引数の`100`は、`OPACITY_FULL`（`core/ItemAttributeRules.js`）を`ThumbnailRenderer`・`ThumbnailRules`からimportして使った（`core/`内の「レンダラー→規則」「規則→規則」の向きで表に収まり、`check-rules`も合格）。直書きは使っていない。`ThumbnailRules`が`ItemAttributeRules`（`ItemTreeRules`・`ShapeFactory`をimport）をimportするため、サムネイルの規則の依存が少し広がる（循環なし）。サムネイルの鍵に不透明度を入れたので、`toJSON`に入らない行の属性の変更でも描き直される。目視確認：50%の図形で、キャンバス・サムネイルの薄さが同じこと、不透明度の変更でサムネイルが更新されること（欄はT9）。
 * **T3で気づいた点**：結合で値が残るのは「土台（`planJoin`の`targetId`＝奥の図形）」の行（結合後の図形は新しいidだが、`replaceShape`が`targetId`の行を保つ）。テストは奥の図形の値で確かめている。分割の`#apply`は元の行に`opacity`キーがあるときだけ写す（100%＝キーなしは新しい行もキーなし）。`rearrangeItems`は並びが同じだと`false`を返す（テストの作り方の注意）。目視確認：分割・結合の後に一覧のサムネイル・キャンバスの薄さが保たれること（T6以降）。
 * **T4で気づいた点**：`SpriteSerializer.js`は`core/ShapeOpacityRules.js`をimportした（`io/ → core/`の表に収まる）。`resolveElementOpacity`の受理範囲は`ItemAttributeRules.isItemOpacity`と同じ0〜100の整数だが、`io/`内の読み取りの集約のため`core/`のものは使わず写している。`layerBounds`は`serialize`のたびに図形ごとに求める（1〜99%の図形だけ）。書き出したJS（`DRAW_SOURCE`）はまだ`opacity`を使わない（T7）ため、この時点では50%の図形も濃く描かれる。

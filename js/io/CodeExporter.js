@@ -5,6 +5,7 @@
  */
 import { SpriteSerializer, DEFAULT_STROKE_WIDTH } from './SpriteSerializer.js';
 import { OUTSIDE_STROKE_CLIP_EXTENT } from '../core/CompoundPathRenderer.js';
+import { OPACITY_LAYER_MARGIN_PX } from '../core/OpacityLayerRenderer.js';
 
 /**
  * スプライトデータの宣言の開始（行頭から、JSONのテキストの直前まで）。
@@ -35,21 +36,26 @@ const HEADER_COMMENT = [
 
 /**
  * 書き出すJSへそのまま埋め込む共通の描画処理（`draw`・`drawElement`・`export default`の行）のテキスト。
- * スプライトデータ（`spriteData`）と`DEFAULT_STROKE_WIDTH`・`STROKE_CLIP_EXTENT`（外側の線の`clip`に足す四角の半分の幅。`core/CompoundPathRenderer.js`の`OUTSIDE_STROKE_CLIP_EXTENT`の値）は、このテキストの前に別途埋め込まれる。
+ * スプライトデータ（`spriteData`）と`DEFAULT_STROKE_WIDTH`・`STROKE_CLIP_EXTENT`（外側の線の`clip`に足す四角の半分の幅。`core/CompoundPathRenderer.js`の`OUTSIDE_STROKE_CLIP_EXTENT`の値）・`LAYER_MARGIN`（不透明度の画面外のキャンバスの余白。`core/OpacityLayerRenderer.js`の`OPACITY_LAYER_MARGIN_PX`の値）は、このテキストの前に別途埋め込まれる。
  * 線の位置（`element.strokePosition`が`'inside'`・`'outside'`以外は中央）の描き分けは`strokeOutline`にあり、`shapes/StrokePosition.js`の`strokeCurrentPath`・`core/CompoundPathRenderer.js`の`drawCompoundPath`と命令をそろえる。
  * 保守上の注意: 内容は、描画要素の表（`SpriteSerializer.js`の`DrawElement`）の`kind`ごとの形・描き方（塗りの規則を含む）と、
  * `shapes/`の各図形の`draw`（描画命令・引数・順序）に揃えること。図形の`toDrawElement`・`draw`・このテキストのどれかを変えたら、残りとテストを揃える。
  * 変更したら`test/io/CodeExporter.test.js`の見た目の一致のテストを確認する。
- * このテキストの中で`import`・テンプレート文字列・外部の名前（`window`等）を使わない。
+ * このテキストの中で`import`・テンプレート文字列・実行環境の外部の名前（`window`・`document`等）を使わない。
+ * 例外は`OffscreenCanvas`だけで、`typeof OffscreenCanvas === 'function'`で有無を確かめてから使う（不透明度の画面外のキャンバスを、描き先のキャンバスから文書をたどれない環境（Worker・`OffscreenCanvas`の描き先など）でも作るため。無い環境で参照しても`ReferenceError`にならず落とし方へ進むよう`typeof`で確かめる）。
+ * 画面外のキャンバスは引数の`ctx`からたどる`ctx.canvas.ownerDocument.createElement`で作り、グローバルの`document`は使わない。ECMAScriptの組み込み（`Math`・`Number`・`Array`・`Object`）は外部の名前に当たらない。
+ * 不透明度の描き方（`resolveOpacity`・`readLayerBounds`・`createLayerCanvas`・`drawWithOpacity`）は`core/OpacityLayerRenderer.js`の`drawWithOpacity`に合わせた写し（正本はエディタ側）。余白`LAYER_MARGIN`はこのテキストの前に別途埋め込まれる（`OPACITY_LAYER_MARGIN_PX`の値）。変えるときは`test/io/CodeExporter.opacity.test.js`の一致テストを確認する。
  * 要素ごとの端・角は`strokeOutline`が設定し、中央の線の後は`butt`・`miter`へ戻す（`strokeCurrentPath`・`drawCompoundPath`と命令をそろえる）。
  * `draw(ctx)`の最初に明示して設定するのは線の設定（`lineCap`・`lineJoin`・`miterLimit`・`setLineDash`）だけである。
  * エディタの図形の線が既定値で描かれているため、ゲーム側の`ctx`の値に左右されないよう明示する。
  * 塗りの分（`fillStyle`等）は明示設定に足さない（塗る要素は描くたびに`fillStyle`を設定するため、ゲーム側の`ctx`の値に左右されない）。
  * 塗りは`fillOutline`が描く（`shapes/FillGradient.js`の`fillCurrentPath`・`core/CompoundPathRenderer.js`の`drawCompoundPath`と命令の並びをそろえる。
  * 並び：単色は`fillStyle`→`fill`、潰れたグラデーションは始まりの色の単色、グラデーションは`save`→`transform`→グラデーション作成→`addColorStop`（1つずつ`try`）→`fillStyle`→`fill`→`restore`）。
- * `globalAlpha`・`globalCompositeOperation`・影・`filter`・変換は明示しない
+ * `globalCompositeOperation`・影・`filter`・変換は明示しない。`globalAlpha`も、不透明度を持つ要素（`opacity`が0〜99）以外では明示しない
  * （ゲーム側が意図して使う合成・効果と配置であり、`ctx`の現在の変換の上に描く要件のため。配置は`ctx`の変換で行う。
- * 変換はグラデーションの塗りの間だけ`save`→`transform`→`restore`で掛け、描いた後に残さない）。
+ * 変換はグラデーションの塗りの間だけ`save`→`transform`→`restore`で掛け、描いた後に残さない。
+ * 不透明度を持つ要素だけ、呼ばれた時点の`globalAlpha`に掛け合わせて描き、`restore`で戻す。
+ * その要素の`drawImage`の間だけ`save`→`setTransform`→`restore`で画面の画素に合わせる（描いた後に残さない））。
  * @type {string}
  */
 const DRAW_SOURCE = [
@@ -65,7 +71,7 @@ const DRAW_SOURCE = [
     '        ctx.miterLimit = 10;',
     '        ctx.setLineDash([]);',
     '        for (const element of spriteData.elements) {',
-    '            drawElement(ctx, element);',
+    '            drawWithOpacity(ctx, resolveOpacity(element), () => readLayerBounds(element.layerBounds), (target) => drawElement(target, element));',
     '        }',
     '    } finally {',
     '        ctx.restore();',
@@ -402,6 +408,159 @@ const DRAW_SOURCE = [
     '    }',
     '}',
     '',
+    '/**',
+    ' * 描画要素1つの不透明度（%）を返す（SpriteSerializer の resolveElementOpacity と同じ受理）。',
+    ' * kind が compoundPath の要素は持たないので100。0〜100の整数以外（キーなし・受理しない値）も100。',
+    ' * @param {Object} element - 描画要素',
+    ' * @returns {number} 不透明度（0〜100の整数）',
+    ' */',
+    'function resolveOpacity(element) {',
+    "    if (element.kind === 'compoundPath') {",
+    '        return 100;',
+    '    }',
+    '    const value = element.opacity;',
+    '    return Number.isInteger(value) && value >= 0 && value <= 100 ? value : 100;',
+    '}',
+    '',
+    '/**',
+    ' * 描画要素の layerBounds（その要素の線を含む外枠）が読めるときだけそのまま返す。',
+    ' * 四つの有限の数（minX・minY・maxX・maxY）で min <= max でなければ null（落とし方で描く）。',
+    ' * @param {*} value - 描画要素の layerBounds',
+    ' * @returns {{minX: number, minY: number, maxX: number, maxY: number}|null} 読めた外枠。読めなければ null',
+    ' */',
+    'function readLayerBounds(value) {',
+    "    if (value === null || typeof value !== 'object') {",
+    '        return null;',
+    '    }',
+    '    const { minX, minY, maxX, maxY } = value;',
+    '    if (!Number.isFinite(minX) || !Number.isFinite(minY) || !Number.isFinite(maxX) || !Number.isFinite(maxY)) {',
+    '        return null;',
+    '    }',
+    '    if (minX > maxX || minY > maxY) {',
+    '        return null;',
+    '    }',
+    '    return { minX, minY, maxX, maxY };',
+    '}',
+    '',
+    '/**',
+    ' * 画面外のキャンバスを新しく作る。作れなければ null。',
+    ' * ctx.canvas.ownerDocument.createElement(\'canvas\') があればそれ、無ければ OffscreenCanvas。',
+    ' * OffscreenCanvas は実行環境に無いことがあるので、typeof で有無を確かめてから参照する（無い環境で参照しても ReferenceError にならないようにするため）。',
+    ' * グローバルの document は使わない。',
+    ' * @param {CanvasRenderingContext2D} ctx - 描き先の2Dコンテキスト',
+    ' * @param {number} width - 幅（画素）',
+    ' * @param {number} height - 高さ（画素）',
+    ' * @returns {*} 作ったキャンバス。作れなければ null',
+    ' */',
+    'function createLayerCanvas(ctx, width, height) {',
+    '    try {',
+    '        const doc = ctx.canvas && ctx.canvas.ownerDocument;',
+    "        if (doc && typeof doc.createElement === 'function') {",
+    "            const element = doc.createElement('canvas');",
+    '            element.width = width;',
+    '            element.height = height;',
+    '            return element;',
+    '        }',
+    "        if (typeof OffscreenCanvas === 'function') {",
+    '            return new OffscreenCanvas(width, height);',
+    '        }',
+    '    } catch (error) {',
+    '        return null;',
+    '    }',
+    '    return null;',
+    '}',
+    '',
+    '/**',
+    ' * 描く物を、不透明度（%）をかけてまとめて薄く描く。線と塗りの重なりを含めて1枚の絵として薄くする。',
+    ' * js/core/OpacityLayerRenderer.js の drawWithOpacity に合わせる写し（正本はエディタ側。一致テストで確かめる）。',
+    ' * 決まりの要約:',
+    ' * 1. opacity が数で opacity < 100 でなければ drawContent(ctx) だけ呼ぶ（save・globalAlpha を足さない）。',
+    ' * 2. opacity <= 0 なら何も描かない。',
+    ' * 3. ctx.getTransform が関数でない、または getBounds() が null なら落とし方（globalAlpha だけで薄く描く。重なりは濃くなる）。',
+    ' * 4. 外枠の4隅を ctx.getTransform() で写し、floor・ceil と LAYER_MARGIN の余白で画素の範囲を求める（有限でなければ落とし方）。',
+    ' * 5. 範囲を ctx.canvas の width・height（正の有限の数のとき）と重なる部分だけにする。重ならなければ何も描かない。',
+    ' * 6. 画面外のキャンバスを毎回新しく作り（createLayerCanvas）、作れない・getContext(\'2d\') が null なら落とし方。',
+    ' * 7. layer.setTransform(a, b, c, d, e - x0, f - y0) → drawContent(layer)。',
+    ' * 8. save → setTransform(1, 0, 0, 1, 0, 0) → globalAlpha = 呼ばれた時点の globalAlpha × opacity / 100 → drawImage(layer, x0, y0) → restore。',
+    ' * @param {CanvasRenderingContext2D} ctx - 描き先の2Dコンテキスト。呼ぶ前後で変換・globalAlpha は変わらない',
+    ' * @param {number} opacity - 不透明度（%）',
+    ' * @param {function(): ({minX: number, minY: number, maxX: number, maxY: number}|null)} getBounds - 描く物の線を含む外枠を返す関数',
+    ' * @param {function(CanvasRenderingContext2D): void} drawContent - 渡された2Dコンテキストへ100%で描く関数',
+    ' */',
+    'function drawWithOpacity(ctx, opacity, getBounds, drawContent) {',
+    "    if (typeof opacity !== 'number' || !(opacity < 100)) {",
+    '        drawContent(ctx);',
+    '        return;',
+    '    }',
+    '    if (opacity <= 0) {',
+    '        return;',
+    '    }',
+    '    const base = typeof ctx.globalAlpha === \'number\' ? ctx.globalAlpha : 1;',
+    '    const fallback = () => {',
+    '        ctx.save();',
+    '        ctx.globalAlpha = base * opacity / 100;',
+    '        drawContent(ctx);',
+    '        ctx.restore();',
+    '    };',
+    "    if (typeof ctx.getTransform !== 'function') {",
+    '        fallback();',
+    '        return;',
+    '    }',
+    '    const bounds = getBounds();',
+    '    if (bounds === null) {',
+    '        fallback();',
+    '        return;',
+    '    }',
+    '    const m = ctx.getTransform();',
+    '    const xs = [];',
+    '    const ys = [];',
+    '    for (const [x, y] of [[bounds.minX, bounds.minY], [bounds.maxX, bounds.minY], [bounds.minX, bounds.maxY], [bounds.maxX, bounds.maxY]]) {',
+    '        xs.push(m.a * x + m.c * y + m.e);',
+    '        ys.push(m.b * x + m.d * y + m.f);',
+    '    }',
+    '    let x0 = Math.floor(Math.min(...xs)) - LAYER_MARGIN;',
+    '    let y0 = Math.floor(Math.min(...ys)) - LAYER_MARGIN;',
+    '    let x1 = Math.ceil(Math.max(...xs)) + LAYER_MARGIN;',
+    '    let y1 = Math.ceil(Math.max(...ys)) + LAYER_MARGIN;',
+    '    if (!Number.isFinite(x0) || !Number.isFinite(y0) || !Number.isFinite(x1) || !Number.isFinite(y1)) {',
+    '        fallback();',
+    '        return;',
+    '    }',
+    '    const canvas = ctx.canvas;',
+    '    if (canvas && Number.isFinite(canvas.width) && Number.isFinite(canvas.height)) {',
+    '        if (canvas.width <= 0 || canvas.height <= 0) {',
+    '            return;',
+    '        }',
+    '        x0 = Math.max(x0, 0);',
+    '        y0 = Math.max(y0, 0);',
+    '        x1 = Math.min(x1, canvas.width);',
+    '        y1 = Math.min(y1, canvas.height);',
+    '    }',
+    '    if (x1 <= x0 || y1 <= y0) {',
+    '        return;',
+    '    }',
+    '    const layerCanvas = createLayerCanvas(ctx, x1 - x0, y1 - y0);',
+    '    let layer = null;',
+    '    if (layerCanvas !== null) {',
+    '        try {',
+    "            layer = layerCanvas.getContext('2d') || null;",
+    '        } catch (error) {',
+    '            layer = null;',
+    '        }',
+    '    }',
+    '    if (layer === null) {',
+    '        fallback();',
+    '        return;',
+    '    }',
+    '    layer.setTransform(m.a, m.b, m.c, m.d, m.e - x0, m.f - y0);',
+    '    drawContent(layer);',
+    '    ctx.save();',
+    '    ctx.setTransform(1, 0, 0, 1, 0, 0);',
+    '    ctx.globalAlpha = base * opacity / 100;',
+    '    ctx.drawImage(layerCanvas, x0, y0);',
+    '    ctx.restore();',
+    '}',
+    '',
     'export default { ...spriteData, draw };',
 ].join('\n');
 
@@ -448,6 +607,7 @@ export class CodeExporter {
             '',
             `const DEFAULT_STROKE_WIDTH = ${JSON.stringify(DEFAULT_STROKE_WIDTH)};`,
             `const STROKE_CLIP_EXTENT = ${JSON.stringify(OUTSIDE_STROKE_CLIP_EXTENT)};`,
+            `const LAYER_MARGIN = ${JSON.stringify(OPACITY_LAYER_MARGIN_PX)};`,
             '',
             DRAW_SOURCE,
             '',
