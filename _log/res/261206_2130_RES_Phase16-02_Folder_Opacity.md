@@ -215,7 +215,7 @@
         *   テストを書く（4章）。`node --test`全件合格・`node tools/check-rules.js`・画面が開けること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク5: 描く単位1つの外枠の照会（`SpriteSerializer.computeDrawUnitBounds`・`ShapeExtentReader.getDrawUnitBounds`）
+*   [x] タスク5: 描く単位1つの外枠の照会（`SpriteSerializer.computeDrawUnitBounds`・`ShapeExtentReader.getDrawUnitBounds`）
     *   **監査** : あり（線を含む外枠の求め方の持ち主に口を足す・ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/io/SpriteSerializer.js` :（更新。`computeDrawUnitBounds`と葉を集める非公開の関数の追加だけ）
@@ -392,7 +392,10 @@
         *   新規`test/io/SpriteSerializer.drawUnitBounds.test.js`（先頭行に単一責務のJSDoc）：図形1つの単位＝`computeShapesBounds([shape])`、複合パスの単位＝複合パスだけの絵の`serialize(items).bounds`、`group`の単位＝中の葉（入れ子の`group`・複合パスを含む）の外枠の和（`serialize`の`bounds`と比べてよい）。単位は`buildDrawUnits`・`listGroupOpacityLayers`（T4）で実物から作る。
         *   `test/edit/ShapeExtentReader.test.js`に`getDrawUnitBounds`が`SpriteSerializer.computeDrawUnitBounds`と同じ値を返すケースを足す。
 *   **作業内容** :
-    *   (実行時に記入)
+    *   `SpriteSerializer.js`：`static computeDrawUnitBounds(unit)`と葉を集める`static #collectLeafElements(units)`（`group`は`units`を再帰・複合パスは`buildCompoundPathElement`・図形1つは`toDrawElement()`）を足した。`serialize`は変更なし。JSDocに範囲の共有・複合パスのスタイルの線・`@throws`を書いた。
+    *   `ShapeExtentReader.js`：`getDrawUnitBounds(unit)`と先頭の責務定義の追記（3行以内）。型はJSDocの`import()`を使わず`Object`。
+    *   テスト：新規`test/io/SpriteSerializer.drawUnitBounds.test.js`（4件）、`ShapeExtentReader.test.js`に1件。
+    *   `node --test`は5435件全件合格、`node tools/check-rules.js`は違反0件。画面の起動は未操作（呼び出し元なし）。
 
 ### タスク6: エディタのキャンバスでフォルダをまとめて薄く描く（`DrawUnitRenderer`・`CanvasManager`・`main.js`）
 *   **指示** :

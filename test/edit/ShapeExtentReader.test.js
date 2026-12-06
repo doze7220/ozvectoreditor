@@ -306,3 +306,16 @@ describe('ShapeExtentReader.getShapeBounds', () => {
         assert.deepEqual(reader.getShapeBounds(noStroke), { minX: 0, minY: 0, maxX: 10, maxY: 10 });
     });
 });
+
+describe('ShapeExtentReader.getDrawUnitBounds', () => {
+    it('SpriteSerializer.computeDrawUnitBounds と同じ値を返す（図形1つ・group の単位）', () => {
+        const { model, reader } = setup();
+        const shapes = model.getShapes();
+        const shapeUnit = { kind: 'shape', shapes: [shapes[1]] };
+        assert.deepEqual(reader.getDrawUnitBounds(shapeUnit), SpriteSerializer.computeDrawUnitBounds(shapeUnit));
+        assert.deepEqual(reader.getDrawUnitBounds(shapeUnit), SpriteSerializer.computeShapesBounds([shapes[1]]));
+        const groupUnit = { kind: 'group', groupId: 'g', opacity: 50, shapes, units: shapes.map((shape) => ({ kind: 'shape', shapes: [shape] })) };
+        assert.deepEqual(reader.getDrawUnitBounds(groupUnit), SpriteSerializer.computeDrawUnitBounds(groupUnit));
+        assert.deepEqual(reader.getDrawUnitBounds(groupUnit), SpriteSerializer.computeShapesBounds(shapes));
+    });
+});

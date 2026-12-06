@@ -1,5 +1,5 @@
 /**
- * 責務：選択中で変えられる図形・見えている図形全部・選択中で変えられる図形1つずつ・渡された図形1つの外枠（書き出しの外枠`bounds`と同じ求め方）と、選択中で変えられる図形・見えている図形全部・渡された図形の線を含まない外枠の照会のみを担う。
+ * 責務：選択中で変えられる図形・見えている図形全部・選択中で変えられる図形1つずつ・渡された図形1つ・渡された描く単位1つ（フォルダの入れ子を含む）の外枠（書き出しの外枠`bounds`と同じ求め方）と、選択中で変えられる図形・見えている図形全部・渡された図形の線を含まない外枠の照会のみを担う。
  * DOMに触れず、図形・選択集合・履歴を変更しない。
  */
 
@@ -85,6 +85,18 @@ export class ShapeExtentReader {
      */
     getShapeBounds(shape) {
         return SpriteSerializer.computeShapesBounds([shape]);
+    }
+
+    /**
+     * 渡された描く単位1つ（フォルダの入れ子を含む）の外枠を求める（線の太さの半分を含む。選択に依らない）。
+     * 呼び出し元は`main.js`の`renderCurrentState`の`measureGroupBounds`（`CanvasManager`が`group`の単位をまとめて薄く描く画面外のキャンバスの範囲）。
+     * `core/`は`io/`をimportできないため、ここで求めて渡す。書き出しの`group`要素の`layerBounds`と同じ値。
+     * @param {Object} unit 描く単位（`CompoundPathRules`の`DrawUnit`。図形1つ・複合パス1つ・`group`のどれか）
+     * @returns {{minX: number, minY: number, maxX: number, maxY: number}|null} 外枠
+     * @throws {Error} `SpriteSerializer.computeDrawUnitBounds`と同じ
+     */
+    getDrawUnitBounds(unit) {
+        return SpriteSerializer.computeDrawUnitBounds(unit);
     }
 
     /**
