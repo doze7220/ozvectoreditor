@@ -298,7 +298,7 @@
         *   `node --test`全件合格・`node tools/check-rules.js`・画面が開けること（起動時にエラーが出ないこと）。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク10: 開発資料（`PROJECT_ARCHITECTURE.md`）へ『開発資料の更新予定』を反映する（固定タスク）
+*   [x] タスク10: 開発資料（`PROJECT_ARCHITECTURE.md`）へ『開発資料の更新予定』を反映する（固定タスク）
     *   **監査** : なし（資料の反映）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（更新）
@@ -486,7 +486,7 @@
     *   2章『開発資料の更新予定』の各項（各タスクで追記されたものを含む）を、資料冒頭の記載基準に従って反映する。`core/`内のimportの向きの項に`CanvasManager`・`ThumbnailRenderer`→`OpacityLayerRenderer`を足す。2章「責務の持ち主」の2行（まとめて薄くする描き方、効く値と欄の対象）は記載基準（どのファイルにも書けてしまい、1か所に置かないと壊れる概念か）に照らして足すかを判断し、判断と理由をこの欄に書く。Phaseの番号・経緯・ファイルの責務の説明は書かない。3章「自動テスト」の`globalThis`・`window`の例外の一覧に`test/core/KeyboardShortcuts.focus.test.js`を足す（ファイルの数の記述も直す）。`import-rules`の表は変えない。
     *   `node tools/check-rules.js`が通ること。
 *   **作業内容** :
-    *   (実行時に記入)
+    *   `PROJECT_ARCHITECTURE.md`を更新：①1章`core/`内のimportの向きに「`CanvasManager`・`ThumbnailRenderer`が`OpacityLayerRenderer`をimportする向き」を足した。②2章「責務の持ち主」に2行足した（まとめて薄くする描き方→`OpacityLayerRenderer.js`の`drawWithOpacity`だけ／図形の不透明度の効く値と欄の対象→`ShapeOpacityRules.js`の`collectShapeOpacities`・`selectOpacityTargets`だけ）。判断と理由：前者はどのレンダラーにも書けてしまい、キャンバス・サムネイルと書き出したJSで2か所に書くと見た目がずれる。後者はキャンバス・サムネイル・書き出し・欄の4か所が使い、1か所に置かないと効く値がずれる。どちらも記載基準に合うので足した。③3章の`globalThis`・`window`の例外の一覧に`test/core/KeyboardShortcuts.focus.test.js`を足し、5ファイルを6ファイルに直した。④規則どうしのimportの項は、`ShapeOpacityRules`がフォルダ・一覧の規則以外の規則として「ほかの規則のファイルだけ」をimportする形に収まり、食い違わないので変えなかった。`import-rules`の表は変えていない。`node tools/check-rules.js`の実行結果はオーケストレータに委ねる（実行していない）。
 
 ## 5. 懸念事項・要確認ポイント
 * **画面外のキャンバスの大きさ（大きく拡大したとき）**：描き先のキャンバスと重なる範囲だけにする（2章の手順5）。画面外のキャンバスは描き先より大きくならず、描き先の外にある図形は何も描かない。書き出したJSの`draw`も同じ（ゲーム側の描き先の`ctx.canvas`の大きさで切る。`ctx.canvas`の大きさが読めないときは切らない）。ゲーム側が`clip`で狭めていても、その範囲より広めに作るだけで見た目は同じ。

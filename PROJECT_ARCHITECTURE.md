@@ -89,7 +89,7 @@ tools/         -> node:
     *   `shapes/` 内は、規則のファイルが図形クラス・ほかの規則のファイルを import する。
     *   `wiring/` が `core/` の状態を持つ部品を生成して持つのは、`ItemListRowDrag` の `DragTracker` と `SidePanelWiring` の `DragTracker` の2つだけ（ほかは注入された部品のメソッドを呼ぶだけ）。
     *   表の `js/core/ -> js/shapes/` の行の細部：`RotationRules` が `ShapeGeometry` から import するのは `applyAffineTransformToPoint` のみ。`(型参照)` の行の型参照が指すのは `ShapeGeometry` の `AffineTransform`。
-    *   `core/` 内の import の向きは次だけ。処理・レンダラー・小さな部品・状態を持つクラスが状態を持たない規則の関数を import する向き／`ShapeFactory` を import する向き／`InputTracker` が生成して持つ `DragTracker` を import する向き／規則の関数が別の規則の関数を import する向き／`CanvasManager` が `CompoundPathRenderer` を import する向き／`InputModes` を import する向き（規則からの向きは次の項）。逆向き（規則が状態を持つクラスを import する）は無い。
+    *   `core/` 内の import の向きは次だけ。処理・レンダラー・小さな部品・状態を持つクラスが状態を持たない規則の関数を import する向き／`ShapeFactory` を import する向き／`InputTracker` が生成して持つ `DragTracker` を import する向き／規則の関数が別の規則の関数を import する向き／`CanvasManager` が `CompoundPathRenderer` を import する向き／`CanvasManager`・`ThumbnailRenderer` が `OpacityLayerRenderer` を import する向き／`InputModes` を import する向き（規則からの向きは次の項）。逆向き（規則が状態を持つクラスを import する）は無い。
     *   規則どうしの import は、使われる側が使う側を import しない一方向に限る。フォルダ・一覧の規則は段に分かれ、自分より前の段だけを import する（最前段は何も import しない `ItemTreeRules`）。フォルダ・一覧の規則以外の規則が import するのは、`InputModes` の値・`ShapeFactory` か、ほかの規則のファイルだけ。`ShapeFactory` を import する規則は `ToolRules`（`SHAPE_TYPES`）・`OptionBarGroupRules`（`SHAPE_TYPES`。`ToolRules` も import する）・`ItemAttributeRules` で、`ItemAttributeRules` は `ItemTreeRules` も import する。
 *   `check/` は確認用ページ専用で、エディタ本体の依存の列とは独立。`index.html` は `check/` を読み込まない。利用者が選んだ JS を実行時に動的 import する（表の外）。
 
@@ -109,6 +109,8 @@ tools/         -> node:
 *   線の位置を選べるか（閉じた図形か）を図形の線の位置の値（選べない形は `null`）に表すこと → `js/shapes/StrokePosition.js` の `resolveStrokePosition` だけ（`shapes/` の外は図形の `strokePosition` の値を読むだけ）
 *   線の端・角が効くか（開いた線か・角のある図形か）の判定 → `js/shapes/StrokeCapJoin.js` の `resolveStrokeCapJoinUse` だけ（`shapes/` の外は図形の共通メソッド `getStrokeCapJoinUse()` の結果を読むだけ）
 *   線を含む外枠の求め方 → `js/io/SpriteSerializer.js` の `#computeBounds` だけ（とがった角の先・四角の端の点を求める `js/io/StrokeTipGeometry.js` を使うのも `#computeBounds` だけ）
+*   まとめて薄くする描き方（画面外のキャンバスの大きさ・位置の求め方・`globalAlpha` の掛け方・落とし方） → `js/core/OpacityLayerRenderer.js` の `drawWithOpacity` だけ（書き出したJSの `draw` は `js/io/CodeExporter.js` の `DRAW_SOURCE` に写し、一致テストで確かめる）
+*   図形の不透明度の効く値（複合パスのフォルダの中は効かない）と欄の対象 → `js/core/ShapeOpacityRules.js` の `collectShapeOpacities`・`selectOpacityTargets` だけ
 *   オプションバーのまとまりの出す・隠す（今のツール → 出すまとまり） → `js/core/OptionBarGroupRules.js` の `resolveOptionBarGroupVisibility` だけ（`main.js`・`palette/`・`index.html` は照会の結果を当てるだけ）
 *   グラデーションの値の決まり（種類・色の並び・座標の持ち方・受理）と変形に合わせて動かす計算 → `js/shapes/FillGradient.js` だけ
 *   グラデーションの初めの向き・範囲の求め方と、キャンバスの上でハンドルを引く・引き直すときの値の求め方（ハンドルの位置・形を保つ当て方・真円の作り方） → `js/edit/FillGradientRules.js` だけ
@@ -124,7 +126,7 @@ tools/         -> node:
     *   **実行**：リポジトリのルートで `node --test`（引数なし）。結果は出力の `tests`・`pass`・`fail` の件数で見て、`fail 0` を確かめる。Node.js はテストと検査のスクリプト（`tools/check-rules.js`）の実行にだけ使い、エディタのビルド・配信には使わない。`package.json` は作らない（無くても `import`・`export` を含む `.js` は ES モジュールとして読み込まれる。古い Node.js で動かないときは、`package.json` を足さず Node.js の版を上げる）。`node --test` はファイルごとに別のプロセスで動くため、`globalThis` への仮の値は他のテストに影響しない。
     *   **命名**：`<対象モジュール名または機能の名前>[.<観点>].test.js`（置くフォルダは1章の構成図）。`test/` 以下の `.js` はすべて実行されるので、共有の補助モジュール・テスト以外の `.js` を置かず、補助関数は各テストファイルの中に書く。`test.js`・`test-*.js`・`*_test.js`・`*-test.js` の名前のファイルも作らない（同じく実行される）。
     *   **書き方**：先頭行に単一責務の JSDoc（3行以内）を書き、補助関数にも JSDoc（`@param`・`@returns`）を書く。`node:test`・`node:assert/strict` だけを使い、外部ライブラリ・DOM の模擬ライブラリを使わない（例外：`test/io/CodeExporter.assembly.test.js` は `node:fs`・`node:os`・`node:path`・`node:url` も使う）。対象は相対パスで `import` し、公開 API だけを通す。
-    *   **`globalThis`・`window`**：代入しない。例外は `test/core/KeyboardShortcuts.keydown.test.js`・`test/core/KeyboardShortcuts.group.test.js`・`test/core/KeyboardShortcuts.menu.test.js`・`test/core/MenuItemRules.test.js`・`test/palette/CanvasPalette.test.js` の5ファイル。
+    *   **`globalThis`・`window`**：代入しない。例外は `test/core/KeyboardShortcuts.keydown.test.js`・`test/core/KeyboardShortcuts.focus.test.js`・`test/core/KeyboardShortcuts.group.test.js`・`test/core/KeyboardShortcuts.menu.test.js`・`test/core/MenuItemRules.test.js`・`test/palette/CanvasPalette.test.js` の6ファイル。
     *   **偽物の依存**：注入される依存は、テストファイル内の素のオブジェクトの偽物で置き換える。実物の `VectorModel` などを組み合わせるテスト（`test/edit/` の多く、`test/core/` の `EditableHit.test.js`・`PointHitRules.compound.test.js`・`SelectionRules.test.js` など）は例外。図形の `id` は、`VectorModel` を使わず、公開プロパティ `id` へ文字列を直接代入して設定する。`console.warn` の抑止は `t.mock.method(console, 'warn', () => {})` を使う（テストの終了時に自動で元に戻る。例外：`console.warn` へ直接代入して `finally` で戻す `test/core/VectorModel.addPlace.test.js`・`test/core/TransformInputSettings.test.js`・`test/core/VectorModel.replaceShapesKeepingIds.test.js`）。
     *   **テストのためにソースを変えない**：`export` の追加・private の公開・処理の切り出し・DOM からの切り離しをしない。判定・通知・手順・契約・規則を変えたら、テストも直す。
     *   **テストを置かないもの・確かめられない範囲**：描画・配線のうち、DOM・Canvas・`indexedDB` に依存する `js/main.js`・`js/wiring/`・`js/core/InputTracker.js`・`js/core/CanvasManager.js`・`js/io/SpriteRasterizer.js` にはテストを置かない（偽の `ctx`・偽の要素で確かめられる範囲のテストは置く）。その見た目・操作・配線は `node --test` で確かめられず、発注者のテストプレイで確かめる。
