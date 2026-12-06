@@ -397,3 +397,64 @@ describe('書き出したJSのdraw: clipの読み方', () => {
         assert.equal(count(log, 'save'), count(log, 'restore'));
     });
 });
+
+/**
+ * アイテムの入れ子を`serialize`した要素を書き出したJSの`draw`で描いた記録と、同じアイテムから作った単位を`drawUnit`で描いた記録を返す。
+ * @param {Array<object>} items - アイテムの入れ子
+ * @param {object} [options] - 描き先のオプション
+ * @returns {Promise<{editor: Array<Array<*>>, exported: Array<Array<*>>}>} 2つの記録
+ */
+async function recordSerialized(items, options = {}) {
+    const elements = SpriteSerializer.serialize(items).elements;
+    const exported = await recordElements(elements, options);
+    const editor = recordEditor(buildUnits(items), collectShapeOpacities(items), options);
+    return { editor, exported };
+}
+
+describe('書き出したJSのdraw: serializeした実物のclip要素がエディタのdrawUnitと一致する', () => {
+    for (const { name, transform } of TRANSFORMS) {
+        it(`切り抜き・${name}`, async () => {
+            const items = [groupItem('c', [rectItem('b', 0), circleItem('t', 20)], { clip: true }), rectItem('after', 80)];
+            const { editor, exported } = await recordSerialized(items, { transform });
+            assert.deepStrictEqual(exported, editor);
+            assert.equal(count(exported, 'clip'), 1);
+        });
+
+        it(`切り抜きの入れ子（内側の切り抜き・不透明度のフォルダ）・${name}`, async () => {
+            const items = [groupItem('c', [
+                rectItem('b', 0),
+                groupItem('g', [circleItem('t1', 10), circleItem('t2', 25)], { opacity: 50 }),
+                groupItem('i', [rectItem('ib', 5), circleItem('it', 15)], { clip: true }),
+            ], { clip: true })];
+            const { editor, exported } = await recordSerialized(items, { transform });
+            assert.deepStrictEqual(exported, editor);
+            assert.equal(count(exported, 'clip'), 2);
+            assert.equal(count(exported, 'save'), count(exported, 'restore'));
+        });
+
+        it(`不透明度のある切り抜き・一番下が50%の図形・一番下が複合パス・${name}`, async () => {
+            const items = [
+                groupItem('c1', [rectItem('b', 0), circleItem('t', 20)], { clip: true, opacity: 50 }),
+                groupItem('c2', [rectItem('b2', 100, { opacity: 50 }), circleItem('t2', 120)], { clip: true }),
+                groupItem('c3', [
+                    groupItem('cp', [rectItem('a', 200), circleItem('h', 210)], { compound: true, opacity: 50 }),
+                    circleItem('t3', 220),
+                ], { clip: true }),
+                groupItem('c4', [
+                    groupItem('cp4', [rectItem('a4', 300), circleItem('h4', 310)], { compound: true }),
+                    circleItem('t4', 320),
+                ], { clip: true }),
+            ];
+            const { editor, exported } = await recordSerialized(items, { transform });
+            assert.deepStrictEqual(exported, editor);
+            assert.equal(exported.filter((entry) => entry[0].endsWith('clip')).length, 4);
+        });
+    }
+
+    it('一番下を隠した切り抜きは何も描かず、エディタと一致する', async () => {
+        const items = [groupItem('c', [rectItem('b', 0, { visible: false }), circleItem('t', 20)], { clip: true }), rectItem('o', 80)];
+        const { editor, exported } = await recordSerialized(items);
+        assert.deepStrictEqual(exported, editor);
+        assert.equal(count(exported, 'clip'), 0);
+    });
+});

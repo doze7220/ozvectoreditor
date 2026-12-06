@@ -325,7 +325,7 @@
         *   テストを書く（4章）。`node --test`全件合格・`node tools/check-rules.js`・画面が開けること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク8: 書き出しの描画要素に切り抜きのフォルダを`clip`で書き、エディタの描き方との一致を確かめる（`SpriteSerializer.serialize`）
+*   [x] タスク8: 書き出しの描画要素に切り抜きのフォルダを`clip`で書き、エディタの描き方との一致を確かめる（`SpriteSerializer.serialize`）
     *   **監査** : あり（書き出し形式の形の変更・エディタとの一致）
     *   **対象ファイル** :
         *   `./js/io/SpriteSerializer.js` :（更新）
@@ -535,7 +535,9 @@
         *   `test/io/CodeExporter.clip.test.js`に：実物の図形の入れ子を`serialize`→`toModuleText`→`draw`で描いた記録が、同じ`items`から`buildDrawUnits`（4つの値）で作った単位を`drawUnit`で描いた記録と一致する（切り抜き・入れ子・不透明度との組み合わせ）。
     *   確認：`SpriteRasterizer`は変えない（PNG出力は書き出したJSの`draw`で描く）。
 *   **作業内容** :
-    *   （実行時に記入）
+    *   `io/SpriteSerializer.js`：importに`listClipLayers`を足し、`serialize`で`buildDrawUnits`の第4引数に`listClipLayers(items)`を渡した。`#buildElement`に`clip`の単位の分岐（キー順`kind, base, outlines, elements`）を足し、輪郭（`toDrawElement()`からスタイルの7キーを除いたもの）を非公開の`toOutline(shape)`にして`buildCompoundPathElement`と共有した。`bounds`は今どおり`#collectLeafElements`から。JSDoc（先頭の責務定義・`SPRITE_FORMAT_VERSION`・`DrawElement`の`clip`の項と`@property`・`serialize`・`#buildElement`・`SHAPE_RANGE_BY_KIND`）に`clip`を書き足した。
+    *   新規`test/io/SpriteSerializer.clip.test.js`（12件）：`clip`要素の形・キー順、切り抜きを使わない絵・効かない切り抜き（直線・中が1つ・空・外の複合パスの中）が役割をふつうにした絵と同じ、`bounds`が同じ、不透明度のある切り抜き＝`group`の中に`clip`、入れ子、一番下が不透明度のある複合パス・複合パス・50%の図形、一番下・切り抜きのフォルダを隠したとき、上のアイテムをすべて隠したとき。
+    *   `test/io/CodeExporter.clip.test.js`に`serialize`した実物の`clip`要素を`draw`で描いた記録とエディタの`drawUnit`の記録の一致（3つの変換×切り抜き・入れ子・不透明度/複合パスとの組み合わせ、一番下を隠したとき）を足した。`node --test`全件（5628）合格・`node tools/check-rules.js`合格。
 
 ### タスク9: 描画要素から組み立てるとき切り抜きを戻す（`DrawElementReader.toClipGroup`・`DocumentSerializer.deserializeShapeElements`・`FileContentReader`）
 *   **指示** :
@@ -639,3 +641,7 @@
 *   開発資料への新しい影響なし（`PointHitRules`→`ClipGroupRules`は`core/`内で表に収まる）。
 *   選択中の図形の輪郭の段でも`isShownThroughClips`を先に判定する（見えていない所の輪郭は選択中でも当たらない）。ハンドルの当たりは切り抜かれない（指示どおり）。
 *   目視推奨：実画面で、切り抜きの外をクリックしたとき奥の図形が選ばれること、ホバーのカーソル・強調が見えている所だけで反応すること。
+
+### タスク8実行時の追記
+*   開発資料への新しい影響なし（『開発資料の更新予定』のとおり。`SpriteSerializer`→`ClipGroupRules`は`io/ → core/`で表に収まる）。
+*   上のアイテムをすべて隠した切り抜きのフォルダは、`listClipLayers`が入れず`clip`の単位にならないため、一番下の要素だけが平らに出る（テストで確認）。
