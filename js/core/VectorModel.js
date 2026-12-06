@@ -106,7 +106,7 @@ const ID_PATTERN = new RegExp(`^(?:${ID_PREFIX}|${GROUP_ID_PREFIX})(\\d+)$`);
  * 名前・表示・ロックの規則（名前の変更`renameItem`を含む）は`ItemAttributeRules`、入れ子の計算は`ItemTreeRules`へ委譲する。
  * 図形の生成はShapeFactoryへ委譲する（復元は`DocumentSerializer`→`ShapeFactory.fromJSON`が行い、本クラスは復元済みの図形一式を受け取るのみ）。図形固有の頂点構造には依存しない（ポリモーフィック呼び出しのみ）。
  * フォルダの複合パスの値の変更（`setGroupCollapsed`と違い履歴の対象。記録は`CompoundPathEditor`が挟む）と、効いている複合パスの照会（`CompoundPathRules`へ委譲）も行う。
- * 不透明度はアイテムの属性として持つ（図形クラスは知らない）。照会`getShapeOpacities`・`getOpacityTargets`と変更`setItemOpacities`（図形・フォルダの行）だけを持ち、値の規則は`ItemAttributeRules`・`ShapeOpacityRules`へ委譲する。
+ * 不透明度はアイテムの属性として持つ（図形クラスは知らない）。照会`getShapeOpacities`・`getGroupOpacityLayers`・`getOpacityTargets`と変更`setItemOpacities`（図形・フォルダの行）だけを持ち、値の規則は`ItemAttributeRules`・`ShapeOpacityRules`へ委譲する。
  * 新しく描く図形のスタイル（直前に使った値）も保持する（作業データ・履歴のスナップショットには含まれない）。
  * 選んでいるフォルダ（`#selectedGroupIds`。明示して選んだフォルダのidだけ。保存・履歴の比較・書き出しに入らず、不変条件は`GroupSelectionRules`）と、
  * フォルダの折りたたみ（フォルダのアイテムの`collapsed`。`setGroupCollapsed`・選択が変わったときの自動で開く。`onCollapsedChange`で通知）も扱う。

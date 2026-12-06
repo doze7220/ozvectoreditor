@@ -323,7 +323,7 @@ export class CanvasManager {
         // 3-2. 軸線・原点マーク（グリッドの前面・図形の背面。グリッドを隠していても描く）
         this.#drawOrigin(view, scheme);
 
-        // 4. 描く単位ごとに描画する（図形1つ＝各Shapeの通常描画（アウトライン表示ならアウトライン描画）、複合パス＝1つのパス）。
+        // 4. 描く単位ごとに描画する（図形1つ＝各Shapeの通常描画（アウトライン表示ならアウトライン描画）、複合パス＝1つのパス、不透明度が100%未満のフォルダの入れ子＝`group`の単位）。
         //    ホバー中の強調描画をポリモーフィックに呼び出す
         for (const unit of buildDrawUnits(shapes, compoundPaths, groupLayers)) {
             if (outline) {

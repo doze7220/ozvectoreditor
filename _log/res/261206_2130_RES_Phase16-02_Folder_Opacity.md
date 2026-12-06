@@ -503,3 +503,4 @@
 * **タスク8の実行メモ**：`SpriteSerializer.serialize`が`group`を書くようになったので、この時点から`DrawElementReader`・`FileContentReader`は`group`を未知の`kind`として読み飛ばす（`source`があれば作業データから読むので影響なし。`source`を除いたJSの開き直しはT9で対応）。開発資料への影響は無し。
 * **タスク4の実行メモ**：`buildDrawUnits`は、`groupLayers`の各`shapes`が`shapes`の中で連続し、複合パスの中の図形は1つの`GroupLayer`にすべて入るか入らない前提で動く（`listGroupOpacityLayers`の結果なら満たす。手で組む材料では守ること）。複合パスのフォルダ自身が100%未満のときは、`group`の単位の中に複合パスの単位が1つ入る（`groupId`は同じ）。開発資料への影響は今のところ無し（既存の更新予定のとおり）。
 * **タスク9の実行メモ**：`group`要素から戻したフォルダは名前を持たず自動の名前になる。往復テストは、複合パスのフォルダ50%が「フォルダ＞複合パスのフォルダ」として戻り、書き出し直すと同じ`group`＞`compoundPath`になることを確かめている。目視推奨：`source`を除いたJSを開き直して、フォルダの不透明度が戻ること。
+* **通しの監査の指摘による修正**：(1) `js/core/VectorModel.js`のクラスのJSDocの不透明度の照会の列に`getGroupOpacityLayers`を足した。(2) `js/core/CanvasManager.js`の描画処理中のコメント「4. 描く単位ごとに描画する」に、不透明度が100%未満のフォルダの入れ子（`group`の単位）を書き足した。どちらもコメントのみで動きは変えていない。
