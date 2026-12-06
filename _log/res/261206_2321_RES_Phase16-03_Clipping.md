@@ -304,7 +304,7 @@
         *   テストを書く（4章。`CanvasManager`・`main.js`にはテストを置かない）。`node --test`全件合格・`node tools/check-rules.js`・画面が開けること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク6: 当たり判定を見えている所に限る（`PointHitRules`・`InputTracker`）
+*   [x] タスク6: 当たり判定を見えている所に限る（`PointHitRules`・`InputTracker`）
     *   **監査** : あり（当たり判定の規則の変更・ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/core/PointHitRules.js` :（更新）
@@ -508,7 +508,9 @@
     *   `core/InputTracker.js`：`#classifyPoint`の`classifyPointHit`の呼び出しに第9引数`this.model.getClipLayers()`を足し、JSDocの規則の要約に「切り抜かれる図形は見えている所だけで当たる（第9引数）」を足す。ほかは変えない。
     *   テスト：新規`test/core/PointHitRules.clip.test.js`（先頭行に単一責務のJSDoc。実物の`VectorModel`か素の図形と`listClipLayers`で材料を作る。`test/core/PointHitRules.compound.test.js`の作りにならう）：上の図形の一番下の形の外の部分をクリック→上の図形は選ばれず、その点で見えている一番下・奥の図形が選ばれる／何も無ければ空白、内側→上の図形が選ばれる、選択中の上の図形の輪郭でも形の外なら当たらない、一番下を隠すと上の図形は当たらない、入れ子の切り抜き（外の形の外は当たらない）、一番下が複合パスで穴の中は上の図形が当たらない、効かない切り抜き（一番下が直線）は今と同じ当たり、第9引数なしは今と同じ結果。
 *   **作業内容** :
-    *   （実行時に記入）
+    *   `PointHitRules`：`classifyPointHit`に第9引数`clipLayers = []`を足し、`mapClipLayersByShape`の結果を`findBodyHit`へ渡した。2つの段（選択集合の輪郭・手前からの輪郭または塗り）とも`isShownThroughClips`が偽の図形は飛ばす。`findHandleHit`は変えず。先頭の責務定義（3行）・import・`findBodyHit`/`classifyPointHit`のJSDoc（規則・`@param`・使う図形のメンバーに`isInsideOutline`・範囲選択は変えないこと・循環しないこと）を直した。
+    *   `InputTracker.#classifyPoint`：第9引数`this.model.getClipLayers()`を渡し、JSDocの規則の要約に1行足した。
+    *   新規`test/core/PointHitRules.clip.test.js`（11件）：内側→上、外→奥・空白、一番下の内側、選択中の輪郭でも外は当たらない、一番下を隠す、入れ子、一番下が複合パスの穴、効かない切り抜き（直線）、第9引数なし、`includeFill`偽。`node --test`全件合格・`node tools/check-rules.js`合格。
 
 ### タスク7: 書き出したJSの`draw`（`DRAW_SOURCE`）に`clip`要素の描き方を足す
 *   **指示** :
@@ -631,3 +633,8 @@
 ### タスク5実行時の追記
 *   開発資料への新しい影響なし（『開発資料の更新予定』のとおり。「切り抜いて描く描き方 → `DrawUnitRenderer`の`drawUnit`だけ」の行の判断はT13）。
 *   目視推奨：実際のCanvasでの切り抜きの縁・拡大・`devicePixelRatio`2・ホバー/外枠が切り抜かれないこと（偽ctxでは命令の並びだけを確認）。
+
+### タスク6実行時の追記
+*   開発資料への新しい影響なし（`PointHitRules`→`ClipGroupRules`は`core/`内で表に収まる）。
+*   選択中の図形の輪郭の段でも`isShownThroughClips`を先に判定する（見えていない所の輪郭は選択中でも当たらない）。ハンドルの当たりは切り抜かれない（指示どおり）。
+*   目視推奨：実画面で、切り抜きの外をクリックしたとき奥の図形が選ばれること、ホバーのカーソル・強調が見えている所だけで反応すること。

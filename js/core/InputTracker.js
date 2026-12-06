@@ -2323,6 +2323,7 @@ export class InputTracker {
      *   塗った内側を当たりに含めるかは、注入された照会（#isFillHitExcluded）の否定をそのまま渡して決める（含めないときは輪郭だけ）。
      * ・ハンドルを当たりに含めるのは頂点の選択のモードだけ（includeHandles。選択モードでは含めず、handleは常にnull）。
      * ・複合パスの中の図形の塗った内側は、第8引数にmodel.getCompoundPaths()を渡して規則（PointHitRules・CompoundPathRules）に判定させる（穴は素通り）。
+     * ・切り抜かれる図形は見えている所だけで当たる（第9引数にmodel.getClipLayers()を渡す。見えていない所は素通り）。
      * 許容誤差は#getWorldHitTolerance()（画面上hitTolerance pxのワールド換算値）。
      * @param {{x: number, y: number}} point 判定位置（ワールド座標）
      * @returns {PointHit} 当たり分類の結果（handle・bodyIdともnullなら空白）
@@ -2336,7 +2337,8 @@ export class InputTracker {
             this.#getWorldHitTolerance(),
             !this.#isFillHitExcluded(),
             this.currentMode === OperationMode.VERTEX,
-            this.model.getCompoundPaths()
+            this.model.getCompoundPaths(),
+            this.model.getClipLayers()
         );
     }
 

@@ -1,10 +1,11 @@
 /**
  * 責務: 選択モード・頂点の選択のモードの当たり分類の規則（ある点が選択集合の図形の頂点のハンドル・図形の本体・空白のどれに当たるか）を、
  * 図形の公開メソッドと選択中かの照会だけで判定する、状態を持たない関数として提供する。頂点でないハンドルは当たりにせず、奥の頂点を隠さない。
- * 塗った内側・ハンドルを当たりに含めるかは引数で受け取る。複合パスの中の図形の塗った内側は、複合パスの規則（CompoundPathRules）に委ねる。
+ * 塗った内側・ハンドルを当たりに含めるかは引数で受け取る。複合パス内の塗った内側は複合パスの規則（CompoundPathRules）、切り抜かれる図形の見えている所の判定は切り抜きの規則（ClipGroupRules）に委ねる。
  */
 import { isVertexHandle } from './VertexHandleRules.js';
 import { mapCompoundsByShape, hitTestCompoundFill } from './CompoundPathRules.js';
+import { mapClipLayersByShape, isShownThroughClips } from './ClipGroupRules.js';
 
 /**
  * 当たり分類の結果。ホバー・押下・クリック・カーソル形状の判定で共通に用いる（正本。`InputTracker`はこれを参照する）。
@@ -54,6 +55,8 @@ function findHandleHit(shapes, isSelected, x, y, tolerance) {
  *    選択集合の図形の内側もこの順番の中で扱い、選択集合だからといって内側を優先しない。
  *    `includeFill`が偽のとき、塗った内側は空白として扱い、手前の塗った図形に隠れていた奥の図形の輪郭が選ばれる。
  *    複合パスの中の図形の塗った内側は、`hitTestFill`ではなく`hitTestCompoundFill(複合パス, 図形, x, y)`で判定する（穴は当たらない）。
+ * 切り抜かれる図形は、その点が見えている（切り抜く形の内側）ときだけ、上の2つの段のどちらでも当たる。見えていない所は素通りして奥・一番下の図形へ進む。
+ * 形が無い切り抜き（一番下を隠した）の上の図形は当たらない。判定は`ClipGroupRules`の`isShownThroughClips`に委ねる。
  * 図形種別の分岐・`isFillable()`・`fillColor`の読み取りは持たず、`hitTest`・`hitTestFill`のポリモーフィック呼び出しと複合パスの規則の呼び出しのみで判定する。
  * 塗られていない図形は`hitTestFill`が当たらないので、輪郭の当たりだけで選ばれる。
  * `shapes`は読むだけで書き換えず、`isSelected`は呼ぶだけ。
@@ -64,17 +67,21 @@ function findHandleHit(shapes, isSelected, x, y, tolerance) {
  * @param {number} tolerance - 輪郭の当たりの許容誤差（ワールドの長さ）
  * @param {boolean} includeFill - 塗った内側を当たりに含めるか
  * @param {Map<Object, import('./CompoundPathRules.js').CompoundPath>} compoundByShape - 図形（インスタンス）→入っている複合パスの`Map`（空なら複合パスなし）
+ * @param {Map<Object, Array<import('./CompoundPathRules.js').ClipLayer>>} clipsByShape - 図形（インスタンス）→それを切り抜く層の並びの`Map`（`mapClipLayersByShape`の結果。空なら切り抜きなし）
  * @returns {string | null} 本体の図形のid。どれにも当たらなければnull
  */
-function findBodyHit(shapes, isSelected, x, y, tolerance, includeFill, compoundByShape) {
+function findBodyHit(shapes, isSelected, x, y, tolerance, includeFill, compoundByShape, clipsByShape) {
     for (let i = shapes.length - 1; i >= 0; i--) {
         const shape = shapes[i];
-        if (isSelected(shape.id) && shape.hitTest(x, y, tolerance)) {
+        if (isSelected(shape.id) && isShownThroughClips(clipsByShape, shape, x, y) && shape.hitTest(x, y, tolerance)) {
             return shape.id;
         }
     }
     for (let i = shapes.length - 1; i >= 0; i--) {
         const shape = shapes[i];
+        if (!isShownThroughClips(clipsByShape, shape, x, y)) {
+            continue;
+        }
         if (shape.hitTest(x, y, tolerance)) {
             return shape.id;
         }
@@ -97,12 +104,14 @@ function findBodyHit(shapes, isSelected, x, y, tolerance, includeFill, compoundB
  * 複合パスの塗られた所は複合パスの中の図形（ロックされた図形も含む）で決まるので、点を囲む図形がロックされていても塗られた所は変わらない。
  * その場合は、その奥で点を囲む変えられる中の図形へ進み、無ければ複合パスの後ろの図形へ進む。
  * `includeHandles`が偽のときは`findHandleHit`を呼ばず`handle`を常にnullにする（`bodyId`・`includeFill`の意味は変わらない）。
- * 渡された図形だけを見る（変えられる図形かどうかの判定は持たない）。使う図形のメンバーは`id`・`hitTestHandle`・`getVertexHandleNames`・`hitTest`・`hitTestFill`のみ。
+ * 切り抜かれる図形（`clipLayers`。省略時は切り抜きなし）は、その点が見えている（切り抜く形の内側）ときだけ輪郭・塗りに当たる。見えていない所は素通りして奥・一番下の図形へ進む。
+ * 形が無い切り抜きの上の図形は当たらない。頂点のハンドルの当たりは切り抜かれない。範囲選択（`InputTracker`の矩形選択）はこの規則を通らないので変わらない。
+ * 渡された図形だけを見る（変えられる図形かどうかの判定は持たない）。使う図形のメンバーは`id`・`hitTestHandle`・`getVertexHandleNames`・`hitTest`・`hitTestFill`と、切り抜く図形の`isInsideOutline`（`ClipGroupRules`が呼ぶ）のみ。
  * `shapes`は読むだけで書き換えず、`isSelected`は呼ぶだけ。例外を投げない（図形が契約を満たす前提）。
  * 規則を置く場所：入力状態・カーソル・ホバーは`InputTracker`が持ち、この規則はここに置く。`InputTracker.js`は`DragTracker`・DOMに依存し、
  * ソースを書き換えないテストでは非公開メソッドを確かめられないので、規則を`node --test`で直接確かめるために置く。
- * importは`VertexHandleRules`の`isVertexHandle`と、`CompoundPathRules`の`mapCompoundsByShape`・`hitTestCompoundFill`のみ。
- * `VertexHandleRules`・`CompoundPathRules`はこのファイルをimportしないので循環しない。
+ * importは`VertexHandleRules`の`isVertexHandle`と、`CompoundPathRules`の`mapCompoundsByShape`・`hitTestCompoundFill`と、`ClipGroupRules`の`mapClipLayersByShape`・`isShownThroughClips`のみ。
+ * `VertexHandleRules`・`CompoundPathRules`・`ClipGroupRules`はこのファイルをimportしないので循環しない。
  * 守る決まり：
  * ・ハンドルの優先順位（図形配列の後ろ＝前面優先）は`CanvasManager`のハンドル描画順と一致させる。
  * ・当たり分類の規則を変えるときはこのファイルだけを変え、`InputTracker`の押下・クリックの分岐の表（`bodyId`が選択集合の内か外かで押下の振る舞いが決まる）と食い違わせない。
@@ -115,12 +124,14 @@ function findBodyHit(shapes, isSelected, x, y, tolerance, includeFill, compoundB
  * @param {boolean} [includeFill=true] - 塗った内側を当たりに含めるか。省略時は含める
  * @param {boolean} [includeHandles=true] - ハンドルを当たりに含めるか。省略時は含める（偽ならhandleは常にnull）
  * @param {Array<import('./CompoundPathRules.js').CompoundPath>} [compoundPaths=[]] - 効いている複合パス（`model.getCompoundPaths()`の戻り値）。省略時は複合パスなし
+ * @param {Array<import('./CompoundPathRules.js').ClipLayer>} [clipLayers=[]] - 効いている切り抜きの層（`model.getClipLayers()`の戻り値）。省略時は切り抜きなし
  * @returns {PointHit} 当たり分類の結果（handle・bodyIdともnullなら空白）
  */
-export function classifyPointHit(shapes, isSelected, x, y, tolerance, includeFill = true, includeHandles = true, compoundPaths = []) {
+export function classifyPointHit(shapes, isSelected, x, y, tolerance, includeFill = true, includeHandles = true, compoundPaths = [], clipLayers = []) {
     const compoundByShape = mapCompoundsByShape(compoundPaths);
+    const clipsByShape = mapClipLayersByShape(clipLayers);
     return {
         handle: includeHandles ? findHandleHit(shapes, isSelected, x, y, tolerance) : null,
-        bodyId: findBodyHit(shapes, isSelected, x, y, tolerance, includeFill, compoundByShape),
+        bodyId: findBodyHit(shapes, isSelected, x, y, tolerance, includeFill, compoundByShape, clipsByShape),
     };
 }
