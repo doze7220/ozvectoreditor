@@ -3,6 +3,7 @@
  */
 
 import { computeSpriteFitTransform } from './SpriteFitRules.js';
+import { OPACITY_FULL } from './ItemAttributeRules.js';
 
 /** サムネイルの枠の1辺（CSSピクセル）。枠の大きさの唯一の定義。 */
 export const THUMBNAIL_SIZE_PX = 28;
@@ -41,13 +42,15 @@ export function resolveThumbnailStrokeWidth(strokeWidth, scale) {
 
 /**
  * サムネイルを描き直すかの判定に使う鍵（文字列）を作る。図形の今の内容と画面の倍率で決まる。
- * 図形はドラッグ等でその場で書き換わるため、インスタンスの一致では描き直しを判定できず、図形の今の内容（`toJSON()`）と`devicePixelRatio`から作る。
+ * 図形はドラッグ等でその場で書き換わるため、インスタンスの一致では描き直しを判定できず、図形の今の内容（`toJSON()`）と`devicePixelRatio`・不透明度から作る
+ * （不透明度は図形の行の属性で`toJSON()`に入らないため、別に鍵へ含め、不透明度だけが変わっても描き直す）。
  * @param {Object} shapeData 図形の`toJSON()`の結果
  * @param {number} pixelRatio `devicePixelRatio`
+ * @param {number} [opacity] サムネイルへ渡す不透明度（0〜100の整数。省略時は100%）
  * @returns {string} 鍵
  */
-export function buildThumbnailKey(shapeData, pixelRatio) {
-    return `${pixelRatio}|${JSON.stringify(shapeData)}`;
+export function buildThumbnailKey(shapeData, pixelRatio, opacity = OPACITY_FULL) {
+    return `${pixelRatio}|${opacity}|${JSON.stringify(shapeData)}`;
 }
 
 /**

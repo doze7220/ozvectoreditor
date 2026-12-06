@@ -4,6 +4,8 @@
  */
 
 import { THUMBNAIL_SIZE_PX, computeThumbnailFit, resolveThumbnailStrokeWidth } from './ThumbnailRules.js';
+import { OPACITY_FULL } from './ItemAttributeRules.js';
+import { drawWithOpacity } from './OpacityLayerRenderer.js';
 
 /** 恒等変換（写しを作るためだけに使う。凍結した定数）。 */
 const IDENTITY_TRANSFORM = Object.freeze({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 });
@@ -19,9 +21,10 @@ const IDENTITY_TRANSFORM = Object.freeze({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 })
  * @param {{ strokeWidth: number, createTransformed: function(Object): Object }} shape 図形（共通メソッド`createTransformed`・`draw`を持つ）
  * @param {{minX:number, minY:number, maxX:number, maxY:number}|null} bounds 図形の外枠（線の太さを含む）
  * @param {number} pixelRatio `devicePixelRatio`
+ * @param {number} [opacity] 不透明度（0〜100の整数。`drawWithOpacity`でまとめて薄く描く。省略時は100%＝今までと同じ命令）。0%は空に見える。複合パスの中の図形は呼び出し側が100を渡す
  * @returns {void}
  */
-export function drawThumbnail(canvas, shape, bounds, pixelRatio) {
+export function drawThumbnail(canvas, shape, bounds, pixelRatio, opacity = OPACITY_FULL) {
     const size = Math.max(1, Math.round(THUMBNAIL_SIZE_PX * pixelRatio));
     canvas.width = size;
     canvas.height = size;
@@ -33,5 +36,5 @@ export function drawThumbnail(canvas, shape, bounds, pixelRatio) {
     copy.strokeWidth = resolveThumbnailStrokeWidth(shape.strokeWidth, fit.scale);
     const r = canvas.width / THUMBNAIL_SIZE_PX;
     ctx.setTransform(r * fit.scale, 0, 0, r * fit.scale, r * fit.offsetX, r * fit.offsetY);
-    copy.draw(ctx);
+    drawWithOpacity(ctx, opacity, () => bounds, (target) => copy.draw(target));
 }

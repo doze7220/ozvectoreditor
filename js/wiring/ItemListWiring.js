@@ -552,14 +552,17 @@ export class ItemListWiring {
             overscan: THUMBNAIL_OVERSCAN_ROWS
         });
         const pixelRatio = window.devicePixelRatio || 1;
+        const opacities = this.#model.getShapeOpacities();
         for (let index = start; index < end; index++) {
             const row = rows[index];
             if (!row.shape) continue;
             const canvas = this.#panel.getThumbnailCanvas(row.id);
             if (!canvas) continue;
-            const key = buildThumbnailKey(row.shape.toJSON(), pixelRatio);
+            // Mapに入らない図形（100%・複合パスの中）はundefined。buildThumbnailKey・drawThumbnailの既定の引数で100%になる
+            const opacity = opacities.get(row.shape);
+            const key = buildThumbnailKey(row.shape.toJSON(), pixelRatio, opacity);
             if (!needsThumbnailRedraw(this.#drawnKeys.get(canvas), key)) continue;
-            drawThumbnail(canvas, row.shape, this.#shapeExtentReader.getShapeBounds(row.shape), pixelRatio);
+            drawThumbnail(canvas, row.shape, this.#shapeExtentReader.getShapeBounds(row.shape), pixelRatio, opacity);
             this.#drawnKeys.set(canvas, key);
         }
     }

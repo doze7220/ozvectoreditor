@@ -114,6 +114,75 @@ function createRecordingCanvas(calls) {
     return { width: 0, height: 0, getContext: () => ctx };
 }
 
+/**
+ * 不透明度の確認用の偽のcanvasを作る（描き先と画面外のキャンバスの呼び出しを`log`へ記録する）。
+ * @param {Array<Array>} log 記録先
+ * @returns {Object} 偽のcanvas（`ctx`・`layerCtx`・`layers`を持つ）
+ */
+function createOpacityCanvas(log) {
+    const layers = [];
+    const layerCtx = {
+        setTransform: (...args) => log.push(['layer.setTransform', ...args]),
+    };
+    const ctx = {
+        globalAlpha: 1,
+        setTransform: (...args) => log.push(['setTransform', ...args]),
+        getTransform: () => ({ a: 2, b: 0, c: 0, d: 2, e: 3, f: 4 }),
+        save: () => log.push(['save']),
+        restore: () => log.push(['restore']),
+        drawImage: (...args) => log.push(['drawImage', ctx.globalAlpha, ...args]),
+    };
+    ctx.canvas = {
+        width: 56,
+        height: 56,
+        ownerDocument: {
+            createElement: () => {
+                const layer = { width: 0, height: 0, getContext: () => layerCtx };
+                layers.push(layer);
+                return layer;
+            },
+        },
+    };
+    return { width: 0, height: 0, getContext: () => ctx, ctx, layerCtx, layers };
+}
+
+describe('drawThumbnail: 不透明度', () => {
+    const bounds = { minX: 0, minY: 0, maxX: 12, maxY: 12 };
+
+    it('不透明度を省いたときと100のときは、今までと同じ命令（save・globalAlphaを足さず直接描く）', () => {
+        const logOmitted = [];
+        drawThumbnail(createFakeCanvas(logOmitted), createFakeShape(logOmitted, 4), bounds, 2);
+        const logFull = [];
+        drawThumbnail(createFakeCanvas(logFull), createFakeShape(logFull, 4), bounds, 2, 100);
+        assert.deepEqual(logOmitted.map((entry) => entry[0]), ['getContext', 'setTransform', 'draw']);
+        assert.deepEqual(logFull.map((entry) => entry[0]), ['getContext', 'setTransform', 'draw']);
+    });
+
+    it('50のときは画面外のキャンバスへ100%で描き、globalAlpha0.5でdrawImageする', () => {
+        const log = [];
+        const canvas = createOpacityCanvas(log);
+        const shape = createFakeShape(log, 4);
+        drawThumbnail(canvas, shape, bounds, 2, 50);
+        const draw = log.find((entry) => entry[0] === 'draw');
+        assert.equal(draw[2], canvas.layerCtx);
+        assert.equal(canvas.layers.length, 1);
+        const image = log.find((entry) => entry[0] === 'drawImage');
+        assert.equal(image[1], 0.5);
+        assert.equal(image[2], canvas.layers[0]);
+        const names = log.map((entry) => entry[0]);
+        assert.ok(names.indexOf('save') < names.indexOf('drawImage') && names.indexOf('drawImage') < names.indexOf('restore'));
+    });
+
+    it('0のときは何も描かない', () => {
+        const log = [];
+        const canvas = createOpacityCanvas(log);
+        drawThumbnail(canvas, createFakeShape(log, 4), bounds, 2, 0);
+        assert.equal(log.some((entry) => entry[0] === 'draw'), false);
+        assert.equal(log.some((entry) => entry[0] === 'drawImage'), false);
+        assert.equal(canvas.layers.length, 0);
+    });
+});
+
 describe('drawThumbnail: 実際の図形', () => {
     const shapes = {
         rect: () => new Rect(0, 0, 40, 30, '#000000', 2, '#ff0000'),

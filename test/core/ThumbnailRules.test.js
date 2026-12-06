@@ -71,6 +71,15 @@ describe('buildThumbnailKey / needsThumbnailRedraw', () => {
         assert.equal(typeof buildThumbnailKey(data, 1), 'string');
     });
 
+    it('不透明度が違えば別の鍵、同じなら同じ鍵（省略は100と同じ）', () => {
+        const data = { type: 'rect', x1: 0 };
+        assert.notEqual(buildThumbnailKey(data, 1, 50), buildThumbnailKey(data, 1, 60));
+        assert.notEqual(buildThumbnailKey(data, 1, 50), buildThumbnailKey(data, 1));
+        assert.equal(buildThumbnailKey(data, 1, 50), buildThumbnailKey({ type: 'rect', x1: 0 }, 1, 50));
+        assert.equal(buildThumbnailKey(data, 1), buildThumbnailKey(data, 1, 100));
+        assert.equal(buildThumbnailKey(data, 1), buildThumbnailKey(data, 1, undefined));
+    });
+
     it('描いた鍵が無い・違うときだけ真', () => {
         assert.equal(needsThumbnailRedraw(undefined, 'a'), true);
         assert.equal(needsThumbnailRedraw('b', 'a'), true);

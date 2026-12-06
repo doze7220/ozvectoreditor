@@ -5,6 +5,7 @@
 import { computeGridSpacing } from './GridSpacingRules.js';
 import { buildDrawUnits, DRAW_UNIT_KIND } from './CompoundPathRules.js';
 import { drawCompoundPath } from './CompoundPathRenderer.js';
+import { drawWithOpacity } from './OpacityLayerRenderer.js';
 
 /**
  * `render()`の`view`省略時に用いるビュー変換値（倍率1.0・オフセット(0,0)）。
@@ -275,6 +276,10 @@ export class CanvasManager {
      *     `line`が真なら始点→終点の線、`ellipse`があれば`center + cosθ·axisU + sinθ·axisV`の輪郭の閉じた線も描く。外枠の後・作成中の図形の前に描く。省略時・nullは描かない
      * @param {{start: {x: number, y: number}, end: {x: number, y: number}}|null} [state.gradientDrawLine] -
      *     引き直しの途中の線（ワールド座標。破線）。グラデーションのハンドルの後・作成中の図形の前に描く。省略時・nullは描かない
+     * @param {Map<Object, number>} [state.shapeOpacities] - 図形 → 効く不透明度（0〜99の整数。100%の図形は入らない）。省略時は空（すべて100%）。
+     *     図形1つの描く単位（アウトライン表示でないとき）だけに`drawWithOpacity`でかける。複合パス・ホバーの強調・ハンドル・外枠・作成中の図形はかけない。値は引数で受け取り、モデルを持たない
+     * @param {function(Object): ({minX:number, minY:number, maxX:number, maxY:number}|null)} [state.measureShapeBounds] -
+     *     図形 → 線を含む外枠（ワールド座標。まとめて薄く描く画面外のキャンバスの範囲に使う）。省略時は常に`null`（落とし方で描く）
      * @param {Object|null} [state.draftShape] - 作成中の未確定図形。draw(ctx) メソッドを持つ場合、全図形・ハンドルの後に重ねて描画する
      * @param {{x1: number, y1: number, x2: number, y2: number}|null} [state.selectionRect] - 範囲選択中の選択矩形。
      *     ワールド座標の対角2点（正規化不要。幅・高さが負でもよい）。非nullの場合、最前面に描画する
@@ -288,7 +293,7 @@ export class CanvasManager {
      * @param {boolean} [state.darkBackground] - 真なら黒の背景用の配色の組、偽なら白の背景用の配色の組を使う。省略時は偽
      * @param {boolean} [state.showGrid] - 偽なら背景グリッド（細線・太線）のみ描かない（軸線・原点マークは常に描く）。省略時は真
      */
-    render(shapes, { hoveredId = null, draftShape = null, selectionRect = null, view = DEFAULT_VIEW, snapPoint = null, snapPointVertex = false, outline = false, darkBackground = false, showGrid = true, vertexHandles = [], scaleFrame = null, compoundPaths = [], gradientHandles = null, gradientDrawLine = null } = {}) {
+    render(shapes, { hoveredId = null, draftShape = null, selectionRect = null, view = DEFAULT_VIEW, snapPoint = null, snapPointVertex = false, outline = false, darkBackground = false, showGrid = true, vertexHandles = [], scaleFrame = null, compoundPaths = [], gradientHandles = null, gradientDrawLine = null, shapeOpacities = new Map(), measureShapeBounds = () => null } = {}) {
         const dpr = this.#pixelRatio;
         const scheme = darkBackground ? COLOR_SCHEMES.dark : COLOR_SCHEMES.light;
 
@@ -326,7 +331,7 @@ export class CanvasManager {
                     if (outline) {
                         shape.drawOutline(this.ctx, view.scale, scheme.outline);
                     } else {
-                        shape.draw(this.ctx);
+                        drawWithOpacity(this.ctx, shapeOpacities.get(shape), () => measureShapeBounds(shape), (target) => shape.draw(target));
                     }
                 }
                 if (shape.id === hoveredId) {

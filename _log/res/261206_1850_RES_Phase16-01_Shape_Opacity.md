@@ -247,7 +247,7 @@
         *   テストを書く（4章）。`node --test`全件合格・`node tools/check-rules.js`・画面が開けること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク6: エディタのキャンバスとサムネイルを不透明度で描く（`CanvasManager`・`ThumbnailRenderer`・`ThumbnailRules`・`ItemListWiring`・`main.js`）
+*   [x] タスク6: エディタのキャンバスとサムネイルを不透明度で描く（`CanvasManager`・`ThumbnailRenderer`・`ThumbnailRules`・`ItemListWiring`・`main.js`）
     *   **監査** : あり（描画の変更・ファイルをまたぐ変更・ctxの状態の扱い）
     *   **対象ファイル** :
         *   `./js/core/CanvasManager.js` :（更新）
@@ -410,7 +410,12 @@
     *   `main.js`の`renderCurrentState`：`canvasManager.render`の`state`に`shapeOpacities: model.getShapeOpacities()`と`measureShapeBounds: (shape) => shapeExtentReader.getShapeBounds(shape)`を足す（`shapeExtentReader`は同じ関数より前で生成済み）。関数のJSDocを直す。新しい同期経路は足さない。
     *   テスト：`test/core/ThumbnailRenderer.test.js`に、`opacity`を省いた・100のとき今までと同じ命令、50のとき偽の`ctx.canvas.ownerDocument`で画面外のキャンバスに描いて`drawImage`する、0のとき何も描かない、を足す。`test/core/ThumbnailRules.test.js`に、不透明度が違えばキーが違う・同じなら同じ、を足す。`CanvasManager`・`ItemListWiring`・`main.js`にはテストを置かない（`CanvasManager`の図形の描画の一致は`OpacityLayerRenderer`のテストとT7の一致テストで確かめる）。
 *   **作業内容** :
-    *   (実行時に記入)
+    *   `CanvasManager.render`：`state`に`shapeOpacities = new Map()`・`measureShapeBounds = () => null`を足し、アウトライン表示でない図形1つの描画を`drawWithOpacity(this.ctx, shapeOpacities.get(shape), () => measureShapeBounds(shape), (target) => shape.draw(target))`に替えた（`OpacityLayerRenderer`をimport）。複合パス・アウトライン・ホバー・ハンドル・外枠・作成途中は変更なし。`render`のJSDocに2つの`state`を追記。
+    *   `ThumbnailRenderer.drawThumbnail(..., opacity = OPACITY_FULL)`：最後の描画を`drawWithOpacity(ctx, opacity, () => bounds, (target) => copy.draw(target))`に替えた。JSDocに`opacity`を追記。
+    *   `ThumbnailRules.buildThumbnailKey(shapeData, pixelRatio, opacity = OPACITY_FULL)`：鍵を`${pixelRatio}|${opacity}|${JSON}`にした。JSDoc更新。
+    *   `ItemListWiring.#drawVisibleThumbnails`：`model.getShapeOpacities()`から行ごとの`opacity`を鍵・描画へ渡す（`100`の直書きなし）。
+    *   `main.js`の`renderCurrentState`：`shapeOpacities`・`measureShapeBounds`を足し、JSDocを直した。
+    *   テスト：`ThumbnailRenderer.test.js`に不透明度の3件（省略・100は直接描く／50は画面外のキャンバスへ描き`globalAlpha`0.5で`drawImage`／0は何も描かない）、`ThumbnailRules.test.js`に鍵の1件を追加。`node --test`全5250件合格・`node tools/check-rules.js`合格。
 
 ### タスク7: 書き出したJSの`draw`（`DRAW_SOURCE`）に同じ決まりの写しを入れ、エディタの描き方との一致を確かめる
 *   **指示** :
@@ -496,6 +501,7 @@
 * **開発資料の判断の要る向き**：T6で`ThumbnailRenderer`がレンダラー`OpacityLayerRenderer`をimportする向きは、資料の今の記述（`core/`内の向きの列挙）に無いため、T10まで資料と食い違う。T6の監査ではこの計画書の更新予定を根拠として扱ってほしい。
 * **`globalThis`の例外の一覧**：T9で作る`test/core/KeyboardShortcuts.focus.test.js`は`globalThis`に仮の値を置くため、開発資料3章の例外の一覧（今は5ファイル）にT10で足すまで資料と食い違う。T9の監査ではこの計画書の更新予定を根拠として扱ってほしい。
 * **T2で気づいた点**：版6→7の変換は`opacity`を図形・フォルダの両方から除く（版6以前に意味が無いため）。版1〜3の入力にはフォルダが無く、版3→4で`type: 'group'`は`children: null`の読み飛ばしになる（既存の挙動）。`DocumentSerializer.js`の`DOCUMENT_FORMAT`周りの文言以外の挙動は変えていない。図形の行の`opacity`は`ShapeFactory.fromJSON`には渡らず（図形データに入らない）、行の属性として`#readElement`で別に写す。
+* **T6で気づいた点**：計画の既定の引数の`100`は、`OPACITY_FULL`（`core/ItemAttributeRules.js`）を`ThumbnailRenderer`・`ThumbnailRules`からimportして使った（`core/`内の「レンダラー→規則」「規則→規則」の向きで表に収まり、`check-rules`も合格）。直書きは使っていない。`ThumbnailRules`が`ItemAttributeRules`（`ItemTreeRules`・`ShapeFactory`をimport）をimportするため、サムネイルの規則の依存が少し広がる（循環なし）。サムネイルの鍵に不透明度を入れたので、`toJSON`に入らない行の属性の変更でも描き直される。目視確認：50%の図形で、キャンバス・サムネイルの薄さが同じこと、不透明度の変更でサムネイルが更新されること（欄はT9）。
 * **T3で気づいた点**：結合で値が残るのは「土台（`planJoin`の`targetId`＝奥の図形）」の行（結合後の図形は新しいidだが、`replaceShape`が`targetId`の行を保つ）。テストは奥の図形の値で確かめている。分割の`#apply`は元の行に`opacity`キーがあるときだけ写す（100%＝キーなしは新しい行もキーなし）。`rearrangeItems`は並びが同じだと`false`を返す（テストの作り方の注意）。目視確認：分割・結合の後に一覧のサムネイル・キャンバスの薄さが保たれること（T6以降）。
 * **T4で気づいた点**：`SpriteSerializer.js`は`core/ShapeOpacityRules.js`をimportした（`io/ → core/`の表に収まる）。`resolveElementOpacity`の受理範囲は`ItemAttributeRules.isItemOpacity`と同じ0〜100の整数だが、`io/`内の読み取りの集約のため`core/`のものは使わず写している。`layerBounds`は`serialize`のたびに図形ごとに求める（1〜99%の図形だけ）。書き出したJS（`DRAW_SOURCE`）はまだ`opacity`を使わない（T7）ため、この時点では50%の図形も濃く描かれる。
 * **T5で気づいた点**：描き先の幅・高さが有限の数なら切る（0以下は何も描かない）。数でないときは切らず、切った後に面積が無ければ何も描かない（`clipToTarget`）。`drawContent`の中の例外は捕まえない（画面外のキャンバスの作成・`getContext`の例外だけを落とし方へ回す）。T7の`DRAW_SOURCE`の写しはこの手順・命令の並び（`layer.setTransform`→`drawContent`→`save`→`setTransform`→`globalAlpha`→`drawImage`→`restore`）に合わせること。

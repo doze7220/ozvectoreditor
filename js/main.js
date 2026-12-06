@@ -264,6 +264,8 @@ document.addEventListener('DOMContentLoaded', () => {
      * グラデーションのハンドルは`resolveGradientHandleView`に現在の操作モードと照会の関数（`shapeStyleEditor.getGradientHandleView()`の呼び出し）を渡して`gradientHandles`にする
      * （グラデーションのモードのときだけ照会を呼び、ほかのモードは`null`。起動の途中の再描画では選択モードなので、後に宣言される`shapeStyleEditor`を参照しない）。
      * 引き直しの線は`inputTracker.getGradientDrawView()`（`InputTracker`の控え）を`gradientDrawLine`として渡す。
+     * 図形の不透明度は`model.getShapeOpacities()`を`shapeOpacities`として、線を含む外枠の照会（`shapeExtentReader.getShapeBounds`）を`measureShapeBounds`として渡す
+     * （まとめて薄く描く規則はCanvasManager・OpacityLayerRendererが持つ。ここに判定・計算は書かない）。
      * 常時ループ（requestAnimationFrame）は持たない。再描画は上の4経路の変化の通知で、この関数を同期的に呼んで行う。機能専用の再描画・同期処理は足さない（再描画・UI同期のきっかけはこの関数に集める）。
      */
     function renderCurrentState() {
@@ -286,7 +288,9 @@ document.addEventListener('DOMContentLoaded', () => {
             snapPoint: model.getSnapPoint(),
             snapPointVertex: model.isSnapPointVertex(),
             view: viewTransform.getState(),
-            compoundPaths: model.getCompoundPaths()
+            compoundPaths: model.getCompoundPaths(),
+            shapeOpacities: model.getShapeOpacities(),
+            measureShapeBounds: (shape) => shapeExtentReader.getShapeBounds(shape)
         });
     }
 
