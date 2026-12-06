@@ -38,7 +38,7 @@
 
 /**
  * アイテムの種類の値。
- * フォルダは入れ物としての役割だけを持ち、縁取り・フォルダのサムネイル・点の共有は持たない（役割＝複合パス・切り抜きは FolderRoleRules にある）（入れ子の深さの制限は Item に書く）。
+ * フォルダは図形を入れる入れ物で、縁取り・フォルダのサムネイル・点の共有は持たない。フォルダの役割（複合パス・切り抜き）の値と規則は FolderRoleRules にある（入れ子の深さの制限は Item に書く）。
  * @type {Readonly<{SHAPE: 'shape', GROUP: 'group'}>}
  */
 export const ITEM_KIND = Object.freeze({ SHAPE: 'shape', GROUP: 'group' });
