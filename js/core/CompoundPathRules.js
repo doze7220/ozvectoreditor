@@ -1,5 +1,5 @@
 /**
- * 責務：複合パスのフォルダの規則（複合パスかの判定（役割の読み書きは`FolderRoleRules`）・効いている複合パスの中身と一番下の図形・描く単位（フォルダの不透明度の入れ子を含む）・塗られた所の判定・スタイルの反映先への読み替え）。
+ * 責務：複合パスのフォルダの規則（複合パスかの判定（役割の読み書きは`FolderRoleRules`）・効いている複合パスの中身と一番下の図形・描く単位（フォルダの不透明度・切り抜きの入れ子を含む）・塗られた所の判定・スタイルの反映先への読み替え）。
  * 図形は`isInsideOutline`・`isFillable`と共通プロパティのスタイル（線の色・太さ・線の位置・線の端・線の角・塗りの色・塗りのグラデーション）だけを読み、種別の分岐を持たない。
  * 状態を持たずDOMに触れない。importは ItemTreeRules・ItemStateRules・FolderRoleRules のみ。
  */
@@ -55,15 +55,19 @@ import { FOLDER_ROLE, readFolderRole } from './FolderRoleRules.js';
  */
 
 /**
- * 描く単位。図形1つ、複合パス1つ、または不透明度が100%未満のフォルダ1つ（`group`。中の描く単位の入れ子を`units`に持つ。`shapes`は中の葉の図形すべて）。
- * @typedef {{kind: 'shape', shapes: Object[]} | {kind: 'compound', groupId: string, shapes: Object[], style: CompoundStyle, baseEditable: boolean} | {kind: 'group', groupId: string, opacity: number, shapes: Object[], units: DrawUnit[]}} DrawUnit
+ * 描く単位。図形1つ、複合パス1つ、不透明度が100%未満のフォルダ1つ（`group`。中の描く単位の入れ子を`units`に持つ。`shapes`は中の葉の図形すべて）、
+ * または効いている切り抜きのフォルダ1つ（`clip`）。
+ * `clip`のキー：`groupId`（切り抜きのフォルダのid）、`shapes`（`[...baseShapes, ...ClipLayer.shapes]`＝中の葉の図形すべて。ホバーの強調・アウトライン表示が使う）、
+ * `base`（一番下の描く単位1つ。図形1つ／複合パス1つ／不透明度が100%未満の複合パスのフォルダなら`group`の中に複合パス1つ。切り抜かずにそのまま描く）、
+ * `clipShapes`（形を貸す図形＝`ClipLayer.baseShapes`。空にはならない）、`units`（切り抜かれる描く単位。描画順。1つ以上）。
+ * @typedef {{kind: 'shape', shapes: Object[]} | {kind: 'compound', groupId: string, shapes: Object[], style: CompoundStyle, baseEditable: boolean} | {kind: 'group', groupId: string, opacity: number, shapes: Object[], units: DrawUnit[]} | {kind: 'clip', groupId: string, shapes: Object[], base: DrawUnit, clipShapes: Object[], units: DrawUnit[]}} DrawUnit
  */
 
 /**
  * 描く単位の種類の値。
- * @type {Readonly<{SHAPE: 'shape', COMPOUND: 'compound', GROUP: 'group'}>}
+ * @type {Readonly<{SHAPE: 'shape', COMPOUND: 'compound', GROUP: 'group', CLIP: 'clip'}>}
  */
-export const DRAW_UNIT_KIND = Object.freeze({ SHAPE: 'shape', COMPOUND: 'compound', GROUP: 'group' });
+export const DRAW_UNIT_KIND = Object.freeze({ SHAPE: 'shape', COMPOUND: 'compound', GROUP: 'group', CLIP: 'clip' });
 
 /**
  * アイテムが複合パスのフォルダか（役割が複合パスか）を判定する。
@@ -169,75 +173,138 @@ export function mapCompoundsByShape(compoundPaths) {
  * 描く単位を作るだけで、図形どうしの合体・型抜きなどの形の計算は無い。
  *
  * 第3引数`groupLayers`（不透明度が100%未満で効いているフォルダの並び）があれば、描く単位を入れ子にする。
- * フォルダ1つは`group`の単位1つになり、中の描く単位（図形1つ・複合パス1つ・内側の`group`）を`units`に描画順で持つ。
- * `group`の単位の`shapes`はそのフォルダの`GroupLayer`の`shapes`（中の葉の図形すべて）で、`units`の葉の図形と同じ集まり。
+ * フォルダ1つは`group`の単位1つになり、中の描く単位（図形1つ・複合パス1つ・内側の`group`・`clip`）を`units`に描画順で持つ。
+ * `group`の単位の`shapes`はそのフォルダの`GroupLayer`の`shapes`（中の葉の図形すべて）で、`units`の葉の図形と同じ集まり
+ * （形の無い切り抜きで飛ばした図形があるときは、それを除いた新しい配列）。
  * 不透明度100%のフォルダ・空のフォルダ・中がすべて隠れたフォルダ・隠れたフォルダは材料（`groupLayers`）に入らないので`group`の単位にならない。
- * `groupLayers`が空（省略）なら、今と同じ平らな単位（同じ形・同じ順）を返す。
- * エディタの描画（`DrawUnitRenderer`）と書き出し（`SpriteSerializer`）は、同じ3つの値でこの関数を呼び、同じ単位の木を使う。
+ *
+ * 第4引数`clipLayers`（効いている切り抜きのフォルダの並び）があれば、形のある層1つが`clip`の単位1つになる（形は`clipShapes`、一番下は`base`、切り抜かれる単位は`units`）。
+ * 形が無い層（`baseShapes`が空）の`shapes`は単位にせず飛ばし（描かない）、`group`の単位の`shapes`からも除く。図形が1つも残らない`group`は作らない。
+ * 入れ物（`group`と形のある`clip`）の並べ方：集まりの図形の数の多い順に安定に並べる（同じ数なら`groupLayers`が先）。
+ * フォルダの入れ子は互いに含むか交わらないかのどちらかなので、図形ごとにその図形を含む入れ物をこの順に並べると外→内になる。
+ * 同じ数になるのは「同じフォルダの不透明度と切り抜き」「中が切り抜きのフォルダ1つだけの不透明度のフォルダ」だけで、どちらも`group`が外でよい。
+ * 入れ子の順：不透明度のある切り抜きのフォルダは`group`の中に`clip`1つ（フォルダ全体がまとめて薄くなる）。切り抜きの中の切り抜きは外の`clip`の`units`に内側の`clip`。
+ * 切り抜きの中の不透明度のフォルダは`clip`の`units`に`group`。一番下が不透明度のある複合パスのフォルダなら`clip`の`base`が`group`（中に複合パス1つ）。
+ * 不透明度のフォルダの中の切り抜きは`group`の`units`に`clip`。入れ物の単位・図形の単位を置く先は積みの一番上の入れ物で、
+ * `group`なら`units`、`clip`ならその図形（入れ物を開くときは開いた図形）が`clipShapes`に入っていれば`base`、そうでなければ`units`。
+ * `groupLayers`・`clipLayers`が空（省略）なら、今と同じ平らな単位（同じ形・同じ順）を返す。
+ * エディタの描画（`DrawUnitRenderer`）と書き出し（`SpriteSerializer`）は、同じ4つの値でこの関数を呼び、同じ単位の木を使う。
  *
  * `groupLayers`の前提（呼び出し側が守る。`ShapeOpacityRules.listGroupOpacityLayers`の結果をそのまま渡せば満たされる）：
  * 前順（外のフォルダが先）。1つの`GroupLayer`の`shapes`は`shapes`の並びの中で連続する。
  * 内側の`GroupLayer`の`shapes`は外側のものに含まれる。複合パスの中の図形は1つの`GroupLayer`にすべて入るか、1つも入らない。
+ * `clipLayers`の前提（`ClipGroupRules.listClipLayers`の結果をそのまま渡せば満たされる）：
+ * 形のある層の`baseShapes`＋`shapes`は見えている図形の並びの中で連続し、外の入れ物に含まれる。形のある層の`shapes`は形の無い層の`shapes`と重ならない。
+ * 複合パスの中の図形は1つの層の`baseShapes`か`shapes`にすべて入るか、1つも入らない。
  * @param {Object[]} shapes - 見えている図形（描画順）
  * @param {CompoundPath[]} compoundPaths - `listCompoundPaths`の結果
- * @param {GroupLayer[]} [groupLayers] - `ShapeOpacityRules.listGroupOpacityLayers`の結果。省略・空なら平らな単位
- * @returns {DrawUnit[]} 描く単位（描画順。`group`の単位は中の単位を`units`に持つ）
+ * @param {GroupLayer[]} [groupLayers] - `ShapeOpacityRules.listGroupOpacityLayers`の結果。省略・空なら不透明度の入れ子なし
+ * @param {ClipLayer[]} [clipLayers] - `ClipGroupRules.listClipLayers`の結果。省略・空なら切り抜きなし
+ * @returns {DrawUnit[]} 描く単位（描画順。`group`・`clip`の単位は中の単位を`units`（`clip`は`base`も）に持つ）
  */
-export function buildDrawUnits(shapes, compoundPaths, groupLayers = []) {
+export function buildDrawUnits(shapes, compoundPaths, groupLayers = [], clipLayers = []) {
     const byShape = mapCompoundsByShape(compoundPaths);
-    // 図形 → その図形を含む GroupLayer の並び（外→内。groupLayers の順に足せば外→内になる）
-    const layersByShape = new Map();
+    // 形が無い切り抜きの上の図形は描かない
+    const skipped = new Set();
+    for (const layer of clipLayers) {
+        if (layer.baseShapes.length === 0) {
+            for (const shape of layer.shapes) {
+                skipped.add(shape);
+            }
+        }
+    }
+    // 入れ物（group と 形のある clip）。同じ数なら groupLayers が先（安定な並べ替え）
+    const containers = [];
     for (const layer of groupLayers) {
-        for (const shape of layer.shapes) {
-            const chain = layersByShape.get(shape);
+        const kept = skipped.size === 0 ? layer.shapes : layer.shapes.filter((shape) => !skipped.has(shape));
+        if (kept.length > 0) {
+            containers.push({ layer, isClip: false, shapes: kept });
+        }
+    }
+    for (const layer of clipLayers) {
+        if (layer.baseShapes.length > 0) {
+            containers.push({ layer, isClip: true, shapes: [...layer.baseShapes, ...layer.shapes] });
+        }
+    }
+    containers.sort((a, b) => b.shapes.length - a.shapes.length);
+    // 図形 → その図形を含む入れ物の並び（外→内）
+    const chainByShape = new Map();
+    for (const container of containers) {
+        for (const shape of container.shapes) {
+            const chain = chainByShape.get(shape);
             if (chain === undefined) {
-                layersByShape.set(shape, [layer]);
+                chainByShape.set(shape, [container]);
             } else {
-                chain.push(layer);
+                chain.push(container);
             }
         }
     }
     const emitted = new Set();
     /** @type {DrawUnit[]} */
     const roots = [];
-    /** 開いている group の積み（外→内）。layer は開いた GroupLayer、unit はその group の単位。 */
+    /** 開いている入れ物の積み（外→内）。container は開いた入れ物、unit はその単位、clipShapes は clip のときの形を貸す図形の集合。 */
     const stack = [];
+    /** 積みの一番上の入れ物へ、図形 shape を起点とする単位を置く。 */
+    const place = (unit, shape) => {
+        if (stack.length === 0) {
+            roots.push(unit);
+            return;
+        }
+        const top = stack[stack.length - 1];
+        if (top.clipShapes !== null && top.clipShapes.has(shape)) {
+            top.unit.base = unit;
+        } else {
+            top.unit.units.push(unit);
+        }
+    };
     for (const shape of shapes) {
+        if (skipped.has(shape)) {
+            continue;
+        }
         const compound = byShape.get(shape);
         if (compound !== undefined && emitted.has(compound)) {
             continue;
         }
-        const chain = layersByShape.get(shape) ?? [];
+        const chain = chainByShape.get(shape) ?? [];
         let common = 0;
-        while (common < stack.length && common < chain.length && stack[common].layer === chain[common]) {
+        while (common < stack.length && common < chain.length && stack[common].container === chain[common]) {
             common += 1;
         }
         stack.length = common;
         for (let i = common; i < chain.length; i += 1) {
-            const layer = chain[i];
-            const unit = {
-                kind: DRAW_UNIT_KIND.GROUP,
-                groupId: layer.groupId,
-                opacity: layer.opacity,
-                shapes: layer.shapes,
-                units: []
-            };
-            (stack.length === 0 ? roots : stack[stack.length - 1].unit.units).push(unit);
-            stack.push({ layer, unit });
+            const container = chain[i];
+            const layer = container.layer;
+            const unit = container.isClip
+                ? {
+                    kind: DRAW_UNIT_KIND.CLIP,
+                    groupId: layer.groupId,
+                    shapes: container.shapes,
+                    base: null,
+                    clipShapes: layer.baseShapes,
+                    units: []
+                }
+                : {
+                    kind: DRAW_UNIT_KIND.GROUP,
+                    groupId: layer.groupId,
+                    opacity: layer.opacity,
+                    shapes: container.shapes,
+                    units: []
+                };
+            place(unit, shape);
+            stack.push({ container, unit, clipShapes: container.isClip ? new Set(layer.baseShapes) : null });
         }
-        const target = stack.length === 0 ? roots : stack[stack.length - 1].unit.units;
         if (compound === undefined) {
-            target.push({ kind: DRAW_UNIT_KIND.SHAPE, shapes: [shape] });
+            place({ kind: DRAW_UNIT_KIND.SHAPE, shapes: [shape] }, shape);
             continue;
         }
         emitted.add(compound);
-        target.push({
+        place({
             kind: DRAW_UNIT_KIND.COMPOUND,
             groupId: compound.groupId,
             shapes: compound.shapes,
             style: compound.style,
             baseEditable: compound.baseEditable
-        });
+        }, shape);
     }
     return roots;
 }

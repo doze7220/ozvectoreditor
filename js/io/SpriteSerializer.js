@@ -543,7 +543,8 @@ export class SpriteSerializer {
 
     /**
      * 描く単位1つの外枠を求める（線を含む。単位の葉の描画要素の外枠の和）。
-     * 葉は、図形1つの単位なら`toDrawElement()`、複合パスの単位なら`buildCompoundPathElement`（複合パスのスタイルの線で囲む）、`group`の単位なら`units`を再帰でたどったもの。
+     * 葉は、図形1つの単位なら`toDrawElement()`、複合パスの単位なら`buildCompoundPathElement`（複合パスのスタイルの線で囲む）、`group`の単位なら`units`を再帰でたどったもの、`clip`の単位なら`base`の葉と`units`の葉（描画順。`clipShapes`は`base`の図形なので重ねて数えない）。
+     * `clip`の単位の外枠は、切り抜かれて見えない部分も含めた図形全部の範囲になる。
      * エディタの`group`の単位の画面外のキャンバスの範囲（`ShapeExtentReader.getDrawUnitBounds`経由）と、書き出しの`group`要素の`layerBounds`が同じ値を使う（線を含む外枠の求め方は`#computeBounds`の1か所のまま）。
      * @param {{kind: string, shapes: Array<Object>, units?: Array<Object>}} unit - 描く単位（`CompoundPathRules.buildDrawUnits`の要素）
      * @returns {SpriteBounds|null} 外枠（葉が0個ならnull）
@@ -554,15 +555,18 @@ export class SpriteSerializer {
     }
 
     /**
-     * 描く単位の並びから葉の描画要素（図形1つの要素・`compoundPath`）を、`group`の中を再帰でたどって描画順に集める。
-     * @param {Array<{kind: string, shapes: Array<Object>, units?: Array<Object>}>} units - 描く単位の並び
-     * @returns {Array<DrawElement>} 葉の描画要素（`group`の要素は含まない）
+     * 描く単位の並びから葉の描画要素（図形1つの要素・`compoundPath`）を、`group`・`clip`の中を再帰でたどって描画順に集める。
+     * `clip`の単位は`base`の葉と`units`の葉を集める（`clipShapes`は数えない。切り抜かれて見えない部分も含む）。
+     * @param {Array<{kind: string, shapes: Array<Object>, units?: Array<Object>, base?: Object}>} units - 描く単位の並び
+     * @returns {Array<DrawElement>} 葉の描画要素（`group`・`clip`の要素は含まない）
      */
     static #collectLeafElements(units) {
         const leaves = [];
         for (const unit of units) {
             if (unit.kind === DRAW_UNIT_KIND.GROUP) {
                 leaves.push(...SpriteSerializer.#collectLeafElements(unit.units));
+            } else if (unit.kind === DRAW_UNIT_KIND.CLIP) {
+                leaves.push(...SpriteSerializer.#collectLeafElements([unit.base, ...unit.units]));
             } else if (unit.kind === DRAW_UNIT_KIND.COMPOUND) {
                 leaves.push(buildCompoundPathElement(unit));
             } else {

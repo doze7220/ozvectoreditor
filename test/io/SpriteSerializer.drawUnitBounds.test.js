@@ -1,11 +1,12 @@
 /**
- * 責務: SpriteSerializer.computeDrawUnitBounds（描く単位1つの外枠）が、図形1つ・複合パス・フォルダの入れ子の単位で書き出しの外枠と同じ値を返すことを検証する。
+ * 責務: SpriteSerializer.computeDrawUnitBounds（描く単位1つの外枠）が、図形1つ・複合パス・フォルダ・切り抜きの入れ子の単位で書き出しの外枠と同じ値を返すことを検証する。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { SpriteSerializer } from '../../js/io/SpriteSerializer.js';
 import { buildDrawUnits, listCompoundPaths, DRAW_UNIT_KIND } from '../../js/core/CompoundPathRules.js';
 import { listGroupOpacityLayers } from '../../js/core/ShapeOpacityRules.js';
+import { listClipLayers } from '../../js/core/ClipGroupRules.js';
 import { listVisibleShapes } from '../../js/core/ItemStateRules.js';
 import { Line } from '../../js/shapes/Line.js';
 import { Rect } from '../../js/shapes/Rect.js';
@@ -77,5 +78,33 @@ describe('SpriteSerializer.computeDrawUnitBounds', () => {
 
     it('葉が無い単位はnull（group の units が空）', () => {
         assert.equal(SpriteSerializer.computeDrawUnitBounds({ kind: DRAW_UNIT_KIND.GROUP, shapes: [], units: [] }), null);
+    });
+});
+
+describe('SpriteSerializer.computeDrawUnitBounds（clip の単位）', () => {
+    /**
+     * 切り抜きの材料も渡して描く単位を作る。
+     * @param {Object[]} items アイテムの入れ子
+     * @returns {Object[]} 描く単位
+     */
+    const buildClip = (items) => buildDrawUnits(listVisibleShapes(items), listCompoundPaths(items), listGroupOpacityLayers(items), listClipLayers(items));
+
+    it('clip の単位の外枠は一番下と切り抜かれる図形の葉の外枠の和（切り抜かれて見えない部分を含む）', () => {
+        const base = new Rect(0, 0, 10, 10, '#000000', 2, '#ff0000');
+        const top = new Rect(5, 5, 50, 60, '#000000', 2, '#ff0000');
+        const items = [g('c', [s('a', base), s('b', top)], { clip: true })];
+        const units = buildClip(items);
+        assert.equal(units[0].kind, DRAW_UNIT_KIND.CLIP);
+        assert.deepEqual(SpriteSerializer.computeDrawUnitBounds(units[0]), SpriteSerializer.computeShapesBounds([base, top]));
+    });
+
+    it('clip を含む group の単位の外枠は clip の葉を含む', () => {
+        const base = new Rect(0, 0, 10, 10, '#000000', 2, '#ff0000');
+        const top = new Rect(5, 5, 50, 60, '#000000', 2, '#ff0000');
+        const out = new Rect(-30, -20, -10, -10, '#000000', 2, '#ff0000');
+        const items = [g('f', [s('o', out), g('c', [s('a', base), s('b', top)], { clip: true })], { opacity: 50 })];
+        const units = buildClip(items);
+        assert.equal(units[0].kind, DRAW_UNIT_KIND.GROUP);
+        assert.deepEqual(SpriteSerializer.computeDrawUnitBounds(units[0]), SpriteSerializer.computeShapesBounds([out, base, top]));
     });
 });

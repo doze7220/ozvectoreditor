@@ -280,7 +280,7 @@
         *   テストを書く（4章）。`node --test`全件合格・`node tools/check-rules.js`・画面が開けること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク4: 描く単位の`clip`と単位1つの外枠（`CompoundPathRules.buildDrawUnits`の第4引数・`SpriteSerializer`の葉の集め方）
+*   [x] タスク4: 描く単位の`clip`と単位1つの外枠（`CompoundPathRules.buildDrawUnits`の第4引数・`SpriteSerializer`の葉の集め方）
     *   **監査** : あり（描く単位の新しい仕組み。エディタと書き出しが共有する規則）
     *   **対象ファイル** :
         *   `./js/core/CompoundPathRules.js` :（更新）
@@ -484,7 +484,9 @@
         *   新規`test/core/CompoundPathRules.clipLayers.test.js`（先頭行に単一責務のJSDoc。材料は`listVisibleShapes`・`listCompoundPaths`・`listGroupOpacityLayers`・`listClipLayers`で実物から作ってよい）：第4引数なし・空は今と同じ（`deepEqual`）、切り抜きのフォルダ1つが`clip`の単位1つ（`base`・`clipShapes`・`units`・`shapes`）で前後の図形は外に並ぶ、効かない切り抜きはふつうと同じ平らな単位、不透明度のある切り抜きのフォルダ（`group`の中に`clip`）、切り抜きの中の切り抜き、切り抜きの中の不透明度のフォルダ（`clip`の`units`に`group`）、一番下が複合パス（`base`が複合パスの単位）、一番下が不透明度のある複合パス（`base`が`group`の中に複合パス）、不透明度のフォルダの中の切り抜き、中が切り抜きのフォルダ1つだけの不透明度のフォルダ（`group`が外）、形が無い切り抜きの上の図形が単位にならず`group`の`shapes`からも除かれる・図形が残らない`group`は作られない。
         *   `test/io/SpriteSerializer.drawUnitBounds.test.js`に：`clip`の単位の外枠が一番下と切り抜かれる図形の葉の外枠の和（切り抜かれて見えない部分を含む）、`clip`を含む`group`の単位の外枠。
 *   **作業内容** :
-    *   （実行時に記入）
+    *   `CompoundPathRules`：`DRAW_UNIT_KIND.CLIP`・`DrawUnit`の`clip`の型と各キーの説明・`buildDrawUnits`の第4引数を実装。形の無い層の`shapes`は`skipped`の集合にして図形ごと飛ばし、`group`の`shapes`から除く（除くものが無ければ`GroupLayer.shapes`の参照のまま。図形が残らない`group`は作らない）。入れ物（`group`・形のある`clip`）を集まりの数の多い順に安定に並べ（同数は`groupLayers`が先）、図形ごとの入れ物の並び（外→内）を作り、積みの一番上へ置く（`clip`は`clipShapes`に入る図形なら`base`、ほかは`units`）。JSDoc（前提・並べ方・入れ子の順・形の無い層）・先頭の責務定義を直した。importは増やしていない。
+    *   `SpriteSerializer`：`#collectLeafElements`が`clip`の単位の葉（`base`の葉＋`units`の葉）を集める。`serialize`は変えていない。JSDoc（`computeDrawUnitBounds`・`#collectLeafElements`）に追記。
+    *   テスト：新規`test/core/CompoundPathRules.clipLayers.test.js`、`test/io/SpriteSerializer.drawUnitBounds.test.js`に`clip`の外枠2件を追加。`node --test`全件合格（5562件）、`check-rules`合格。
 
 ### タスク5: エディタのキャンバスで切り抜いて描く（`DrawUnitRenderer`・`CanvasManager`・`main.js`）
 *   **指示** :
@@ -619,3 +621,7 @@
 ### タスク3実行時の追記
 *   `listClipLayers`の「形の無い切り抜きで見えなくなる図形」の除き方：指示の「内側の形の無い切り抜き」を、入れ子の内外を問わず「形の無い層の`shapes`に入る図形すべて」に広げた（形の無い外の切り抜きの中にある形のある内側の層も、見えない図形を持たないので入らない）。T4の`buildDrawUnits`は、形のある層の`shapes`が形の無い層の`shapes`と重ならない前提でよい。形の無い層（`baseShapes: []`）は`shapes`をそのまま持つ。
 *   開発資料への新しい影響なし（『開発資料の更新予定』のとおり。`ClipGroupRules`のimportは`core/`内で収まる）。
+
+### タスク4実行時の追記
+*   開発資料への新しい影響なし（『開発資料の更新予定』のとおり。描く単位の行の直しはT13）。
+*   `buildDrawUnits`の入れ物の並べ替えは`groupLayers`だけのときも数の多い順に並べ直すが、図形ごとの入れ物の並びは外→内のまま変わらず、返す単位は今と同じ（既存テストで確認）。
