@@ -200,7 +200,7 @@
         *   テストを書く（4章）。`node --test`全件合格・`node tools/check-rules.js`が通ること、画面が開けること（まだどこからも呼ばない）。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク2: 作業データを版7にし、図形の要素に不透明度を読み書きする（`DocumentSerializer`）
+*   [x] タスク2: 作業データを版7にし、図形の要素に不透明度を読み書きする（`DocumentSerializer`）
     *   **監査** : あり（作業データの形と版の変更・マイグレーション）
     *   **対象ファイル** :
         *   `./js/io/DocumentSerializer.js` :（更新）
@@ -350,7 +350,8 @@
     *   既存のテストの版の数字を7に直す（作業データの版。意味は変えない）：`test/check/SpriteCheckInspector.test.js`（122行付近の`sourceVersion`）、`test/edit/ItemStateEditor.test.js`（231行付近）、`test/edit/PathSplitEditor.items.test.js`（214行付近）、`test/edit/PathVertexEditor.items.test.js`（226行付近）、`test/edit/TransformInputEditor.test.js`（382行付近）、`test/io/DocumentSerializer.collapsed.test.js`（81・156行付近）、`test/io/DocumentSerializer.compound.test.js`（63行付近）、`test/io/DocumentSerializer.items.test.js`（99行付近）、`test/io/DocumentSerializer.migration.test.js`（386〜389行付近：「版6は受理・版7は受理しない」を「版7は受理・版8は受理しない」に）、`test/io/DocumentSerializer.roundtrip.test.js`（544・545・651・721・722・790・907・974・1095行付近）、`test/io/SpriteSerializer.items.test.js`（144・147行付近）、`test/io/SpriteSerializer.source.test.js`（99・134行付近）、`test/io/SpriteSerializer.test.js`（63・139・140・1009行付近）、`test/io/SpriteSerializer.visibility.test.js`（119・120行付近）。`version: 6`を入力に使うテスト（例：`DocumentSerializer.fillGradient.test.js`）は版6の読み込みとして有効なので変えない。実行して落ちたものだけを、版の数字の更新として直す（一覧は`grep`で確かめる）。
     *   テスト`test/io/DocumentSerializer.opacity.test.js`：往復（0・50・99の図形で`opacity`が戻る、100の図形はキーを書かない＝要素の`Object.keys`に`opacity`が無い、キーの位置が`locked`の直後）、フォルダの行の`opacity`は書かない、版6以前（版1・版5・版6）の入力の`opacity`キーは取り除かれて100%になる、版7の受理しない値（101・-1・50.5・`'50'`・`null`）は100%に補う（読み飛ばしにしない）、版7のフォルダの要素の`opacity`は無視、`deserializeShapeElements`の第4引数で行に値が入る・省けば100%・複合パスにまとめた要素には使わない。
 *   **作業内容** :
-    *   (実行時に記入)
+    *   `DocumentSerializer`：`CURRENT_DOCUMENT_VERSION = 7`、`migrateVersion6To7`（図形・フォルダの要素の`opacity`を入れ子までたどって除く。値は足さない）を`MIGRATIONS[6]`に登録。`#itemToElement`で図形の行の`opacity`が0〜99のときだけ`locked`の直後に書く。`#readElement`で図形の要素の`opacity`をそのまま行へ写す（補いは`resolveItems`。フォルダは読まない）。`deserializeShapeElements`に第4引数`toOpacity`を追加（図形1つの要素だけ。複合パスにまとめた要素には使わず、例外は図形単位の読み飛ばし）。先頭の責務定義・版の説明・typedef・MIGRATIONSのJSDocに版7を記述。
+    *   既存テストの版の数字を7に更新（作業データの版のみ。スプライトの`formatVersion`は6のまま）。版8以上を拒否するテストは版8へ。新規`test/io/DocumentSerializer.opacity.test.js`を作成。`node --test` 5196件全件合格、`node tools/check-rules.js` 合格。
 
 ### タスク3: 分割で新しい行へ不透明度を写し、作り直し・複製・貼り付け・取り消し・複合パス・フォルダでの受け継ぎを通しで確かめる
 *   **指示** :
@@ -489,3 +490,4 @@
     *   `js/core/KeyboardShortcuts.js`の受理判定（`#handleKeyDown`の手順2・4と対応表）・`js/core/InputTracker.js`の`Space`の扱い（`handleKeyUp`・`#handleSpaceKeyDown`）・`js/core/AltKeyGuard.js`（`FocusKeyYieldRules`の判定がどこで使われ、`range`を足すと何が変わるかの確認。`InputTracker`は【関係しない】に挙がるが、変えずに読むだけ）、`test/core/KeyboardShortcuts.keydown.test.js`（`globalThis`に仮の値を置くテストの形の確認）、`js/palette/OptionBarCornerGroup.js`の`blur()`の前例。
 * **開発資料の判断の要る向き**：T6で`ThumbnailRenderer`がレンダラー`OpacityLayerRenderer`をimportする向きは、資料の今の記述（`core/`内の向きの列挙）に無いため、T10まで資料と食い違う。T6の監査ではこの計画書の更新予定を根拠として扱ってほしい。
 * **`globalThis`の例外の一覧**：T9で作る`test/core/KeyboardShortcuts.focus.test.js`は`globalThis`に仮の値を置くため、開発資料3章の例外の一覧（今は5ファイル）にT10で足すまで資料と食い違う。T9の監査ではこの計画書の更新予定を根拠として扱ってほしい。
+* **T2で気づいた点**：版6→7の変換は`opacity`を図形・フォルダの両方から除く（版6以前に意味が無いため）。版1〜3の入力にはフォルダが無く、版3→4で`type: 'group'`は`children: null`の読み飛ばしになる（既存の挙動）。`DocumentSerializer.js`の`DOCUMENT_FORMAT`周りの文言以外の挙動は変えていない。図形の行の`opacity`は`ShapeFactory.fromJSON`には渡らず（図形データに入らない）、行の属性として`#readElement`で別に写す。

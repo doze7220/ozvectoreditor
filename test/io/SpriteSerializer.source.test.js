@@ -96,7 +96,7 @@ describe('SpriteSerializer.serialize の source', () => {
         const data = SpriteSerializer.serialize(items);
         assert.deepStrictEqual(data.source, DocumentSerializer.serialize(items));
         assert.equal(data.source.format, 'oz-vector-editor');
-        assert.equal(data.source.version, 6);
+        assert.equal(data.source.version, 7);
         const text = JSON.stringify(data.source);
         assert.equal(text.includes('"visible":false'), true);
         for (const word of ['線A', '矩形B', '中のフォルダ', 'かくれ', 'かくれフォルダ', '複合パス', '丸', '弧', '三角', '折れ線']) {
@@ -131,7 +131,7 @@ describe('SpriteSerializer.serialize の source', () => {
 
     it('図形0個の source は shapes が空の作業データ', () => {
         const data = SpriteSerializer.serialize([]);
-        assert.deepStrictEqual(data.source, { format: 'oz-vector-editor', version: 6, shapes: [] });
+        assert.deepStrictEqual(data.source, { format: 'oz-vector-editor', version: 7, shapes: [] });
     });
 
     it('素の図形の配列では source が DocumentSerializer.serialize(shapes) と等しい（自動の名前）', () => {

@@ -383,10 +383,10 @@ describe('DocumentSerializer: 版5→版6のマイグレーション（線の位
         assert.equal(result.skipped.length, 1);
     });
 
-    it('版6の上限：版6は読め、版7は全体失敗', (t) => {
+    it('版7の上限：版7は読め、版8は全体失敗', (t) => {
         silenceWarn(t);
-        assert.equal(DocumentSerializer.deserialize({ format: 'oz-vector-editor', version: 6, shapes: [] }).ok, true);
-        assert.equal(DocumentSerializer.deserialize({ format: 'oz-vector-editor', version: 7, shapes: [] }).ok, false);
+        assert.equal(DocumentSerializer.deserialize({ format: 'oz-vector-editor', version: 7, shapes: [] }).ok, true);
+        assert.equal(DocumentSerializer.deserialize({ format: 'oz-vector-editor', version: 8, shapes: [] }).ok, false);
     });
 });
 

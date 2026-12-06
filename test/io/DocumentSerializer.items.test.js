@@ -96,7 +96,7 @@ describe('DocumentSerializer 版5: 書き出し', () => {
             groupItem('group-1', [shapeItem(line('shape-1'), { name: 'あ', visible: false, locked: true })], { name: 'F', visible: true, locked: false }),
         ];
         const data = DocumentSerializer.serialize(items);
-        assert.equal(data.version, 6);
+        assert.equal(data.version, 7);
         assert.deepStrictEqual(Object.keys(data), ['format', 'version', 'shapes']);
         assert.deepStrictEqual(Object.keys(data.shapes[0]), ['type', 'id', 'name', 'visible', 'locked', 'children']);
         assert.deepStrictEqual(data.shapes[0], {
@@ -343,9 +343,9 @@ describe('DocumentSerializer 版5: 旧版からの移行', () => {
         assert.deepStrictEqual(r2.items.map((i) => i.name), ['直線 1', '円 1']);
     });
 
-    it('版7以上は全体失敗', (t) => {
+    it('版8以上は全体失敗', (t) => {
         silenceWarn(t);
-        const result = DocumentSerializer.deserialize(doc(7, []));
+        const result = DocumentSerializer.deserialize(doc(8, []));
         assert.equal(result.ok, false);
         assert.deepStrictEqual(result.items, []);
     });

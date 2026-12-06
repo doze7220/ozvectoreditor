@@ -1,11 +1,11 @@
 /**
  * 責務: 作業データ形式（キャンバス全体の版番号付きJSON表現。図形の名前・表示・ロックとフォルダの入れ子・折りたたみ・複合パスの値を含む）の
  * シリアライズ・デシリアライズと旧版からのマイグレーション、および変換関数つきの図形の並びの読み込み（複合パスの図形データの並びは複合パスのフォルダとして）を担う。
- * 図形単位の変換はShapeFactory・図形クラスへ委譲する。
+ * 図形単位の変換はShapeFactory・図形クラスへ委譲する。図形の行の不透明度（版7）の読み書きもここで担う。
  */
 import { ShapeFactory } from '../core/ShapeFactory.js';
 import { ITEM_KIND, listShapes } from '../core/ItemTreeRules.js';
-import { resolveItems } from '../core/ItemAttributeRules.js';
+import { resolveItems, OPACITY_FULL, isItemOpacity } from '../core/ItemAttributeRules.js';
 
 /**
  * 作業データ形式の識別子。作業データ最上位の`format`に格納し、読み込み時に一致を検証する。
@@ -18,9 +18,11 @@ const DOCUMENT_FORMAT = 'oz-vector-editor';
  * シリアライズは常にこの版で出力し、デシリアライズは1〜この版までを受理する（旧版はMIGRATIONSで現行版へ変換する）。
  * 版6の図形の要素は線の位置と線の端・角を持つ（端・角は版を上げずに版6の中身に含めた。キーが無い版6のデータは切り落とし・とがった角）。
  * 版6の図形の要素は塗りのグラデーション`fillGradient`も持つ（版を上げずに版6の中身に含めた。キーが無い版6のデータは単色）。
+ * 版7の図形の要素は不透明度`opacity`（0〜99の整数。100はキーを書かない。`locked`の直後）を持つ。フォルダの要素は持たない。
+ * 受理しない値は100%に補う（図形の読み飛ばしにしない）。古い版の中の`opacity`は版6→7の変換で除く（古い版に意味は無い）。
  * @type {number}
  */
-const CURRENT_DOCUMENT_VERSION = 6;
+const CURRENT_DOCUMENT_VERSION = 7;
 
 /**
  * 作業データのフォルダの要素の`type`の値（作業データ上の識別子。エディタの中のアイテムの`kind`とは別）。
@@ -211,6 +213,38 @@ function migrateVersion5To6(doc) {
 }
 
 /**
+ * 版6の作業データを版7へ変換する（図形・フォルダの要素から不透明度`opacity`のキーを除く）。
+ * 版6以前に不透明度の意味は無く、キーが無い図形は100%（今までの見た目）として読まれる。`shapes`の要素を再帰でたどり、
+ * `type: 'group'`のプレーンオブジェクトは`opacity`を除いたうえで`children`が配列ならその中を同じく写し（配列でなければそのまま＝後段の読み飛ばしに任せる）、
+ * ほかのプレーンオブジェクト（図形の要素）は`opacity`のキーを除いた新しいオブジェクトにする（キーが無ければそのまま返す。値は足さない）。
+ * プレーンオブジェクトでない要素・配列でない`shapes`はそのまま残す。引数を書き換えない。
+ * 極端に深い・循環する入れ子は再帰の限界の例外をthrowし、呼び出し側で全体の読み込み失敗になる。
+ * 版を上げた理由：古いエディタ（版6まで）が不透明度を未知のキーとして黙って捨てると、濃く描いて見た目が変わるため
+ * （版を上げれば全体が断られる。版7の作業データを古いエディタで開くと全体が断られる）。
+ * @param {Object} doc - 版6の作業データ（プレーンオブジェクト）
+ * @returns {Object} 版7の作業データ（新しいオブジェクト）
+ */
+function migrateVersion6To7(doc) {
+    /**
+     * 要素1つから、`opacity`を再帰で除く。
+     * @param {*} item - `shapes`・`children`の要素
+     * @returns {*} フォルダなら`opacity`を除き`children`の中を写した新しいオブジェクト、図形の要素なら`opacity`を除いたもの、ほかはそのまま
+     */
+    const strip = (item) => {
+        if (typeof item !== 'object' || item === null || Array.isArray(item)) return item;
+        const hasOpacity = Object.prototype.hasOwnProperty.call(item, 'opacity');
+        const { opacity, ...rest } = item;
+        if (item.type === GROUP_TYPE) {
+            if (Array.isArray(rest.children)) return { ...rest, children: rest.children.map(strip) };
+            return hasOpacity ? rest : item;
+        }
+        return hasOpacity ? rest : item;
+    };
+    const shapes = Array.isArray(doc.shapes) ? doc.shapes.map(strip) : doc.shapes;
+    return { ...doc, version: 7, shapes };
+}
+
+/**
  * 作業データ形式のマイグレーション表。
  * キー＝変換元の版n、値＝「版nの作業データ（プレーンオブジェクト）を受け取り、版n+1の作業データを新しいオブジェクトとして返す関数」。
  * 関数は引数を書き換えてはならない（旧版の入力は、`deserialize`の呼び出し元の作業データそのものが渡るため）。
@@ -233,23 +267,25 @@ function migrateVersion5To6(doc) {
  * 版3→版4（migrateVersion3To4。図形に名前なし・表示・ロックなしを補う）、
  * 版4→版5（migrateVersion4To5。フォルダの`compound`のキーを除く。版4以前に複合パスの意味は無い）、
  * 版5→版6（migrateVersion5To6。図形の要素から`strokePosition`のキーを除く＝中央。版5以前に線の位置の意味は無い）。
+ * 版6→版7（migrateVersion6To7。図形・フォルダの要素から`opacity`のキーを除く＝100%。版6以前に不透明度の意味は無い）。
  * 線の端・角は移行を持たない（版5以前の作業データにはキーが無く、読むと初期値になる）。
  * @type {Readonly<Object<number, (doc: Object) => Object>>}
  */
-const MIGRATIONS = Object.freeze({ 1: migrateVersion1To2, 2: migrateVersion2To3, 3: migrateVersion3To4, 4: migrateVersion4To5, 5: migrateVersion5To6 });
+const MIGRATIONS = Object.freeze({ 1: migrateVersion1To2, 2: migrateVersion2To3, 3: migrateVersion3To4, 4: migrateVersion4To5, 5: migrateVersion5To6, 6: migrateVersion6To7 });
 
 /**
- * 作業データ形式（現行版6）の最上位の形。知らないキーは最上位・図形の要素・フォルダの要素とも読まない。
+ * 作業データ形式（現行版7）の最上位の形。知らないキーは最上位・図形の要素・フォルダの要素とも読まない。
  * 要素に`kind`は出ない（図形は`type`で、フォルダは`type: 'group'`で表す）。
- * 図形の要素は`{ type, id, points, strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor, (fillGradient), name, visible, locked }`（pathは`closed`・`segments`が加わり、角の点があるときだけ`corners`も加わる）。
+ * 図形の要素は`{ type, id, points, strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor, (fillGradient), name, visible, locked, (opacity) }`（pathは`closed`・`segments`が加わり、角の点があるときだけ`corners`も加わる）。
  * `strokeCap`（線の端）・`strokeJoin`（線の角）は全図形が持ち（効かない形でも値を保つ）、`strokeCap`が`'round'`・`'square'`、`strokeJoin`が`'round'`・`'bevel'`のときだけ書く（初期値の`'butt'`・`'miter'`はキーを書かず、キーが無ければ切り落とし・とがった角）。読むときは`'butt'`・`'miter'`も受理し、受理しない値（`null`を含む）はその図形をエラー（読み飛ばし）にする。版は6のまま上げない。
  * `fillGradient`（塗りのグラデーション。正本の形は`shapes/FillGradient.js`）は値が`null`でないときだけ書く（塗りなし・塗れない形でも値があれば書く）。値は`{ type: 'linear'|'radial', stops: [{ offset: 0, color }, { offset: 1, color }], origin: {x, y}, unitX: {x, y}, unitY: {x, y} }`（キー順もこの順。`origin`・`unitX`・`unitY`はグラデーションの空間の原点と2つの軸の先の絵の上の位置）。塗りの有無は今までどおり`fillColor`だけで表し、`fillGradient`があって塗りありならグラデーションで塗る（`fillColor`の色は描かない）。グラデーションの間の`fillColor`の色はグラデーションの色と結び付けない。読むときはキーなし・`null`を単色とし、受理しない形はその図形をエラー（読み飛ばし）にする。版は6のまま上げない（`MIGRATIONS`は変えない）。
+ * `opacity`（不透明度）は図形の要素だけが持ち、`locked`の直後に0〜99の整数のときだけ書く（100はキーを書かず、キーが無ければ100%）。値は行の属性で、図形データ（`toJSON`）には入らない。読むときは要素の値をそのまま行へ写し、`resolveItems`が受理しない値（範囲外・整数でない・数でない）を100%に補う（その図形を読み飛ばさない）。フォルダの要素は書かず、読んでも無視する（`resolveItems`が消す）。古い版の中の`opacity`は版6→7の変換で除く。効く値・欄の対象の規則は`core/ShapeOpacityRules.js`、描き方は`core/OpacityLayerRenderer.js`。
  * `strokePosition`（線の位置）は閉じた図形（四角・円・閉じたパス）で`'inside'`・`'outside'`のときだけ書き、キーが無ければ中央。読むときは`'center'`も受理し、3つ以外の値はその図形をエラー（読み飛ばし）にする。開いた線（直線・曲線・弧・開いたパス）は値を読んでも中央（図形の値は`null`）。
  * フォルダの要素は`{ type: 'group', id, name, visible, locked, (collapsed), (compound), children }`（`collapsed: true`は閉じているときだけ書く。無ければ開いている。`compound: true`は複合パスのときだけ書く。無ければ普通のフォルダ。`children`は図形・フォルダの要素の配列。空でもよい）。
  * strokeColorは色の文字列またはnull（線なし）、fillColorは色の文字列またはnull（塗りなし。キーが無ければnullとして読む）。
  * @typedef {Object} DocumentData
  * @property {string} format 作業データ形式の識別子（'oz-vector-editor'）
- * @property {number} version 作業データ形式の版番号（1以上の整数。シリアライズは常に現行版の6）
+ * @property {number} version 作業データ形式の版番号（1以上の整数。シリアライズは常に現行版の7）
  * @property {Array<Object>} shapes 図形の要素・フォルダの要素の配列（描画順。フォルダは自身の次にその中身が並ぶ順で重なる）
  */
 
@@ -391,9 +427,10 @@ export class DocumentSerializer {
      * @param {*} elements - 図形データへ変換できる要素の並び（配列でなければ全体失敗）
      * @param {function(*): Object} toShapeData - 要素1つを図形データ（`ShapeFactory.fromJSON`が受ける形）へ変換する関数。変換できなければErrorを投げる
      * @param {?function(*): ?Array<Object>} [toCompoundShapeData=null] - 要素1つを、複合パスのフォルダにまとめる図形データの配列へ変換する関数。対象外なら`null`を返し、変換できなければErrorを投げる。省くと使わない
+     * @param {?function(*): number} [toOpacity=null] - 図形1つの要素から作るアイテムの不透明度（0〜100の整数）を返す関数。省くと100%（キーなし）。複合パスのフォルダにまとめた要素には使わない。投げたErrorは`toShapeData`と同じ図形単位の読み飛ばし。受理しない値は`resolveItems`が100%に補う
      * @returns {DeserializeResult} 結果オブジェクト
      */
-    static deserializeShapeElements(elements, toShapeData, toCompoundShapeData = null) {
+    static deserializeShapeElements(elements, toShapeData, toCompoundShapeData = null, toOpacity = null) {
         return DocumentSerializer.#buildResult((skipped) => {
             const items = [];
             elements.forEach((element, position) => {
@@ -419,7 +456,11 @@ export class DocumentSerializer {
                     return;
                 }
                 try {
-                    items.push({ kind: ITEM_KIND.SHAPE, shape: ShapeFactory.fromJSON(toShapeData(element)) });
+                    const item = { kind: ITEM_KIND.SHAPE, shape: ShapeFactory.fromJSON(toShapeData(element)) };
+                    if (typeof toOpacity === 'function') {
+                        item.opacity = toOpacity(element);
+                    }
+                    items.push(item);
                 } catch (error) {
                     if (error instanceof RangeError) throw error;
                     DocumentSerializer.#recordSkip(skipped, [position], element, DocumentSerializer.#messageOf(error));
@@ -483,7 +524,7 @@ export class DocumentSerializer {
      * 図形クラスは`name`・`visible`・`locked`・フォルダを知らないので、要素の組み立て（と`#readElement`での読み取り）はここで行う。
      * `collapsed`は閉じているときだけ書き、開いているときはキー自体を書かない（`collapsed`を持たない作業データ・テストの形を変えないため）。
      * @param {Object} item - resolveItemsを通したアイテム
-     * @returns {Object} 図形の要素（図形データ＋name・visible・locked）またはフォルダの要素（閉じているときだけcollapsed、複合パスのときだけcompoundを持つ）
+     * @returns {Object} 図形の要素（図形データ＋name・visible・locked。行の不透明度が0〜99のときだけ`locked`の直後にopacity）またはフォルダの要素（閉じているときだけcollapsed、複合パスのときだけcompoundを持つ）
      */
     static #itemToElement(item) {
         if (item.kind === ITEM_KIND.GROUP) {
@@ -503,7 +544,11 @@ export class DocumentSerializer {
             element.children = item.children.map((child) => DocumentSerializer.#itemToElement(child));
             return element;
         }
-        return { ...item.shape.toJSON(), name: item.name, visible: item.visible, locked: item.locked };
+        const element = { ...item.shape.toJSON(), name: item.name, visible: item.visible, locked: item.locked };
+        if (isItemOpacity(item.opacity) && item.opacity < OPACITY_FULL) {
+            element.opacity = item.opacity;
+        }
+        return element;
     }
 
     /**
@@ -557,6 +602,7 @@ export class DocumentSerializer {
                 name: plain ? element.name : undefined,
                 visible: plain ? element.visible : undefined,
                 locked: plain ? element.locked : undefined,
+                opacity: plain ? element.opacity : undefined,
             };
         } catch (error) {
             if (error instanceof RangeError) throw error;
