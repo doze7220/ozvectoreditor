@@ -29,7 +29,7 @@ import { DrawElementReader } from './DrawElementReader.js';
  * ■ 規則
  *   - `source`のキーがあれば`source`だけを使い、`elements`・`bounds`は読まない（`null`・不正な値も読み込み不可。`elements`から組み立てない）。
  *   - `source`のキーが無ければ、`elements`が配列でない場合は読み込み不可、配列なら
- *     `DocumentSerializer.deserializeShapeElements(elements, DrawElementReader.toShapeData, DrawElementReader.toCompoundPathShapeData, DrawElementReader.toOpacity, DrawElementReader.toGroupLayer)`で図形を組み立てる（図形1つの要素の不透明度は`toOpacity`で読み、行の属性にする。`group`の要素は`toGroupLayer`で読み、不透明度を持つフォルダにする）
+ *     `DocumentSerializer.deserializeShapeElements(elements, DrawElementReader.toShapeData, DrawElementReader.toCompoundPathShapeData, DrawElementReader.toOpacity, DrawElementReader.toGroupLayer, DrawElementReader.toClipGroup)`で図形を組み立てる（図形1つの要素の不透明度は`toOpacity`で読み、行の属性にする。`group`の要素は`toGroupLayer`で読み、不透明度を持つフォルダにする。`clip`の要素は`toClipGroup`で読み、切り抜きのフォルダにする）
  *     （`bounds`は読まない。読めない要素は読み飛ばして`skipped`に記録。名前は自動、表示・ロックは既定）。
  *     `compoundPath`の要素は、輪郭ごとの図形データの並び（`DrawElementReader`）を`DocumentSerializer`が複合パスのフォルダに組み立てて読む。
  *   - 全体失敗の警告（`console.warn`）はどの経路でも1回（本クラス自身が判定した読み込み不可は本クラスが、
@@ -97,7 +97,8 @@ export class FileContentReader {
             (element) => DrawElementReader.toShapeData(element),
             (element) => DrawElementReader.toCompoundPathShapeData(element),
             (element) => DrawElementReader.toOpacity(element),
-            (element) => DrawElementReader.toGroupLayer(element)
+            (element) => DrawElementReader.toGroupLayer(element),
+            (element) => DrawElementReader.toClipGroup(element)
         );
     }
 

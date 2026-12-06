@@ -336,7 +336,7 @@
         *   テストを書く（4章）。`node --test`全件合格・`node tools/check-rules.js`・画面が開けること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク9: 描画要素から組み立てるとき切り抜きを戻す（`DrawElementReader.toClipGroup`・`DocumentSerializer.deserializeShapeElements`・`FileContentReader`）
+*   [x] タスク9: 描画要素から組み立てるとき切り抜きを戻す（`DrawElementReader.toClipGroup`・`DocumentSerializer.deserializeShapeElements`・`FileContentReader`）
     *   **監査** : あり（読み取りの形の変更・ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/io/DrawElementReader.js` :（更新）
@@ -552,7 +552,10 @@
         *   新規`test/io/DocumentSerializer.shapeElements.clip.test.js`：第6引数で切り抜きのフォルダが組み立てられる（中身の順・`clip: true`）、一番下が`compoundPath`→複合パスのフォルダ、一番下が`group`の中に`compoundPath`1つ→不透明度のある複合パスのフォルダ1つ、一番下が読み飛ばされるとふつうのフォルダ、`toClipGroup`の例外・不正な戻り値はその要素の1件の読み飛ばし、読み飛ばしの`path`、`elements`の中の入れ子の`group`・`clip`、第6引数を省くと今と同じ。
         *   新規`test/io/SpriteRoundTrip.clip.test.js`：切り抜きを使った絵を`serialize`→`source`を外した要素だけを`FileContentReader`（または`deserializeShapeElements`に`DrawElementReader`の変換を渡したもの）で読む→もう一度`serialize`した`elements`・`bounds`が元と同じ（一番下が図形・複合パス・不透明度のある複合パス、入れ子）。不透明度のある切り抜きのフォルダは不透明度のフォルダの中に切り抜きのフォルダが入った2段で戻り、書き出し直した要素は元と同じ。`source`のあるJSは作業データから役割が戻る。
 *   **作業内容** :
-    *   （実行時に記入）
+    *   `DrawElementReader.toClipGroup`を足した（指示どおり。先頭の責務定義・JSDocも更新）。
+    *   `DocumentSerializer`：`deserializeShapeElements`に第6引数`toClipGroup`を足し、`#readShapeElements`の1要素ぶんを新しい非公開の`#readShapeElement`に切り出した（フォルダ→切り抜き→複合パス→図形の順）。一番下の特例は非公開の`#readClipBase`（`group`の中に`compoundPath`1つ→不透明度のある複合パスのフォルダ。当てはまらない・投げたときはふつうの読み方に戻す）。一番下が読み飛ばされたときは`clip`を付けない。読み飛ばしの`path`は`base`が`[…, 0]`、`elements[j]`が`[…, j + 1]`。責務定義・クラス・メソッドのJSDocを更新。
+    *   `FileContentReader`：第6引数を渡し、先頭のコメントに`clip`を足した。
+    *   テスト：新規`test/io/DrawElementReader.clip.test.js`（4件）・`test/io/DocumentSerializer.shapeElements.clip.test.js`（9件）・`test/io/SpriteRoundTrip.clip.test.js`（7件）。`node --test`全件（5648）合格・`node tools/check-rules.js`合格。
 
 ### タスク10: フォルダの操作での受け継ぎ・ふつうにする・捨てるを通しで確かめる（`GroupEditor`・`ClipboardController`・`ShapeInserter`のJSDocと通しのテスト）
 *   **指示** :
@@ -641,6 +644,11 @@
 *   開発資料への新しい影響なし（`PointHitRules`→`ClipGroupRules`は`core/`内で表に収まる）。
 *   選択中の図形の輪郭の段でも`isShownThroughClips`を先に判定する（見えていない所の輪郭は選択中でも当たらない）。ハンドルの当たりは切り抜かれない（指示どおり）。
 *   目視推奨：実画面で、切り抜きの外をクリックしたとき奥の図形が選ばれること、ホバーのカーソル・強調が見えている所だけで反応すること。
+
+### タスク9実行時の追記
+*   開発資料への新しい影響なし（『開発資料の更新予定』のとおり。`io/`内の変更のみでimportも増えていない）。
+*   `#readShapeElements`の本体を`#readShapeElement`（1要素）に分けたが、挙動（読み飛ばしの`path`・順序）は変えていない（既存テスト全件合格）。
+*   一番下の特例で`toGroupLayer`・`toCompoundShapeData`が投げたときは、記録せずふつうの読み方に戻す（ふつうの読み方の側で同じ失敗が読み飛ばしとして1回記録される）。
 
 ### タスク8実行時の追記
 *   開発資料への新しい影響なし（『開発資料の更新予定』のとおり。`SpriteSerializer`→`ClipGroupRules`は`io/ → core/`で表に収まる）。

@@ -1,5 +1,5 @@
 /**
- * 責務: スプライトデータの描画要素1つを、図形クラスの`toJSON()`の形（図形データ）へ変換する規則を持つ（描画要素→図形データの知識はここだけ。`compoundPath`は輪郭ごとの図形データの並びへ変換する）と、描画要素の不透明度の読み取り・`group`要素（フォルダの不透明度）の読み取り。
+ * 責務: スプライトデータの描画要素1つを、図形クラスの`toJSON()`の形（図形データ）へ変換する規則を持つ（描画要素→図形データの知識はここだけ。`compoundPath`は輪郭ごとの図形データの並びへ変換する）と、描画要素の不透明度の読み取り・`group`要素（フォルダの不透明度）・`clip`要素（切り抜きのフォルダ）の読み取り。
  * 状態・DOMを持たず、図形データの規則（点の数・座標の有限性等）の検証は`ShapeFactory.fromJSON`に任せる。
  */
 import { resolveStrokeWidth, resolveElementStrokePosition, resolveElementStrokeCap, resolveElementStrokeJoin, readElementFillGradient, resolveElementOpacity } from './SpriteSerializer.js';
@@ -314,6 +314,27 @@ export class DrawElementReader {
             throw new Error('DrawElementReader: groupのelementsが配列ではありません');
         }
         return { opacity: resolveElementOpacity(element.opacity), elements: element.elements };
+    }
+
+    /**
+     * 描画要素`clip`（切り抜きのフォルダ）を、一番下の描画要素と切り抜かれる描画要素の並びに読む。
+     * `outlines`は読まない（形を貸す図形は一番下から戻る）。中の描画要素の変換は呼び出し側が決める（フォルダの語彙はここでは扱わない）。
+     * 引数を書き換えず、警告を出さない。`base`・`elements`は写さずそのまま返す（書き換えない）。
+     * @param {*} element - 描画要素
+     * @returns {{base: Object, elements: Array}|null} 一番下の描画要素と切り抜かれる描画要素の並び。`clip`でない要素（オブジェクトでない・`kind`が`clip`でない）は`null`（対象外）
+     * @throws {Error} `base`がプレーンなオブジェクトでない・`elements`が配列でないとき
+     */
+    static toClipGroup(element) {
+        if (!isPlainObject(element) || element.kind !== 'clip') {
+            return null;
+        }
+        if (!isPlainObject(element.base)) {
+            throw new Error('DrawElementReader: clipのbaseがオブジェクトではありません');
+        }
+        if (!Array.isArray(element.elements)) {
+            throw new Error('DrawElementReader: clipのelementsが配列ではありません');
+        }
+        return { base: element.base, elements: element.elements };
     }
 
     /**

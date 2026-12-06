@@ -1,7 +1,7 @@
 /**
  * 責務: 作業データ形式（キャンバス全体の版番号付きJSON表現。図形の名前・表示・ロックとフォルダの入れ子・折りたたみ・複合パス・切り抜きの値を含む）の
  * シリアライズ・デシリアライズと旧版からのマイグレーション、および変換関数つきの図形の並びの読み込み（複合パスの図形データの並びは複合パスのフォルダとして）を担う。
- * 図形単位の変換はShapeFactory・図形クラスへ委譲する。図形・フォルダの行の不透明度（版7）の読み書きと、描画要素`group`からのフォルダの組み立てもここで担う。
+ * 図形単位の変換はShapeFactory・図形クラスへ委譲する。図形・フォルダの行の不透明度（版7）の読み書きと、描画要素`group`・`clip`からのフォルダの組み立てもここで担う。
  */
 import { ShapeFactory } from '../core/ShapeFactory.js';
 import { ITEM_KIND, listShapes } from '../core/ItemTreeRules.js';
@@ -323,7 +323,7 @@ const MIGRATIONS = Object.freeze({ 1: migrateVersion1To2, 2: migrateVersion2To3,
  * デシリアライズ系のメソッドは例外をthrowせず、すべての失敗をDeserializeResultで返す。
  * `deserializeShapeElements`は、作業データではなく「図形データへ変換できる要素の並び」と変換関数を受け取って同じ結果を返す
  * （変換元の形式は知らない。名前・表示・ロックは持たない図形が読み込みの規則で自動の名前・既定の表示・ロックなしになる。
- * 第3引数が図形データの配列を返した要素は複合パスのフォルダとして、第5引数がオブジェクトを返した要素は不透明度を持つフォルダとして読む。
+ * 第3引数が図形データの配列を返した要素は複合パスのフォルダとして、第5引数がオブジェクトを返した要素は不透明度を持つフォルダとして、第6引数がオブジェクトを返した要素は切り抜きのフォルダとして読む。
  * フォルダの語彙を知るのは`DocumentSerializer`だけ）。
  */
 export class DocumentSerializer {
@@ -432,88 +432,166 @@ export class DocumentSerializer {
      * 第5引数`toGroupLayer`が`{ opacity, elements }`を返した要素は、不透明度を持つフォルダ（`kind: 'group'`・`opacity`・id・名前・表示・ロックなし。ここで組み立てる）として読み、
      * 中の`elements`を同じ変換関数で再帰に読む（入れ子の`group`・中の`compoundPath`は中のフォルダとして戻る）。中の要素が全部読み飛ばされても空のフォルダとして残す。
      * `toGroupLayer`がErrorを投げた・オブジェクトでも`null`でもない値（`elements`が配列でない値を含む）を返したときは、その要素の1件の読み飛ばし。
-     * 読み飛ばしの`path`は入れ子の位置の並び（`[index, j, …]`。`index`は最上位の位置）。
+     * 第6引数`toClipGroup`が`{ base, elements }`を返した要素は、`[base, ...elements]`を中身とする切り抜きのフォルダ（`kind: 'group'`・`clip: true`・id・名前・表示・ロックなし。ここで組み立てる）として、同じ変換関数で再帰に読む。
+     * 一番下（`base`）が中に`compoundPath`1つだけを持つ`group`なら、不透明度のある複合パスのフォルダ1つとして読む（2段のフォルダにすると一番下がふつうのフォルダになり形を貸せなくなるため）。
+     * 一番下が読み飛ばされたときは`clip`を付けず、ふつうのフォルダとして`elements`を読む（上のアイテムが一番下に繰り上がって形を貸すのを避けるため）。
+     * 外の`group`（不透明度のある切り抜きのフォルダ）は、不透明度のフォルダの中に切り抜きのフォルダが入った2段で戻る（見た目は同じ）。
+     * `toClipGroup`がErrorを投げた・オブジェクトでも`null`でもない値（`elements`が配列でない値を含む）を返したときは、その要素の1件の読み飛ばし。
+     * 読み飛ばしの`path`は入れ子の位置の並び（`[index, j, …]`。`index`は最上位の位置。切り抜きのフォルダの中は`[base, ...elements]`を1つの並びとみなした位置＝`base`が`[…, 0]`、`elements[j]`が`[…, j + 1]`）。
      * `elements`が配列でない等、図形単位の捕捉の外で例外が出た場合は全体の読み込み失敗（ok=false）にする。
      * @param {*} elements - 図形データへ変換できる要素の並び（配列でなければ全体失敗）
      * @param {function(*): Object} toShapeData - 要素1つを図形データ（`ShapeFactory.fromJSON`が受ける形）へ変換する関数。変換できなければErrorを投げる
      * @param {?function(*): ?Array<Object>} [toCompoundShapeData=null] - 要素1つを、複合パスのフォルダにまとめる図形データの配列へ変換する関数。対象外なら`null`を返し、変換できなければErrorを投げる。省くと使わない
      * @param {?function(*): number} [toOpacity=null] - 図形1つの要素から作るアイテムの不透明度（0〜100の整数）を返す関数。省くと100%（キーなし）。複合パスのフォルダにまとめた要素には使わない。投げたErrorは`toShapeData`と同じ図形単位の読み飛ばし。受理しない値は`resolveItems`が100%に補う
      * @param {?function(*): ?{opacity: number, elements: Array}} [toGroupLayer=null] - 要素1つを、不透明度を持つフォルダ（不透明度と中の要素の並び）へ変換する関数。対象外なら`null`を返し、変換できなければErrorを投げる。省くと使わない
+     * @param {?function(*): ?{base: Object, elements: Array}} [toClipGroup=null] - 要素1つを、切り抜きのフォルダ（一番下の要素と、切り抜かれる要素の並び）へ変換する関数。対象外なら`null`を返し、変換できなければErrorを投げる。省くと使わない
      * @returns {DeserializeResult} 結果オブジェクト
      */
-    static deserializeShapeElements(elements, toShapeData, toCompoundShapeData = null, toOpacity = null, toGroupLayer = null) {
-        const converters = { toShapeData, toCompoundShapeData, toOpacity, toGroupLayer };
+    static deserializeShapeElements(elements, toShapeData, toCompoundShapeData = null, toOpacity = null, toGroupLayer = null, toClipGroup = null) {
+        const converters = { toShapeData, toCompoundShapeData, toOpacity, toGroupLayer, toClipGroup };
         return DocumentSerializer.#buildResult((skipped) => DocumentSerializer.#readShapeElements(elements, [], converters, skipped));
     }
 
     /**
-     * `deserializeShapeElements`の要素の並びの読み取り（フォルダの中身は再帰）。要素ごとに、フォルダ（第5引数）・複合パスのフォルダ（第3引数）・図形（第2・4引数）の順に試す。
+     * `deserializeShapeElements`の要素の並びの読み取り（フォルダの中身は再帰）。要素ごとに`#readShapeElement`で、フォルダ（第5引数）・切り抜きのフォルダ（第6引数）・複合パスのフォルダ（第3引数）・図形（第2・4引数）の順に試す。
      * 読めない要素は`parentPath`に位置を足した`path`で読み飛ばして記録する（RangeErrorは再送出）。
      * @param {Array<*>} elements - 要素の並び
      * @param {Array<number>} parentPath - この並びの最上位からの位置の並び（最上位なら空）
-     * @param {{toShapeData: function(*): Object, toCompoundShapeData: ?function(*): ?Array<Object>, toOpacity: ?function(*): number, toGroupLayer: ?function(*): ?{opacity: number, elements: Array}}} converters - `deserializeShapeElements`の変換関数
+     * @param {{toShapeData: function(*): Object, toCompoundShapeData: ?function(*): ?Array<Object>, toOpacity: ?function(*): number, toGroupLayer: ?function(*): ?{opacity: number, elements: Array}, toClipGroup: ?function(*): ?{base: Object, elements: Array}}} converters - `deserializeShapeElements`の変換関数
      * @param {Array<SkippedShape>} skipped - 読み飛ばしの記録の追加先
      * @returns {Array<Object>} 読めたアイテムの並び
      */
     static #readShapeElements(elements, parentPath, converters, skipped) {
-        const { toShapeData, toCompoundShapeData, toOpacity, toGroupLayer } = converters;
         const items = [];
         elements.forEach((element, index) => {
-            const path = [...parentPath, index];
-            let groupLayer = null;
-            if (typeof toGroupLayer === 'function') {
-                try {
-                    groupLayer = toGroupLayer(element);
-                    if (groupLayer !== null && (!DocumentSerializer.#isPlainObject(groupLayer) || !Array.isArray(groupLayer.elements))) {
-                        throw new Error('フォルダの読み取りの結果が不正です');
-                    }
-                } catch (error) {
-                    if (error instanceof RangeError) throw error;
-                    DocumentSerializer.#recordSkip(skipped, path, element, DocumentSerializer.#messageOf(error));
-                    return;
-                }
-            }
-            if (groupLayer !== null) {
-                items.push({
-                    kind: ITEM_KIND.GROUP,
-                    opacity: groupLayer.opacity,
-                    children: DocumentSerializer.#readShapeElements(groupLayer.elements, path, converters, skipped),
-                });
-                return;
-            }
-            let compoundData = null;
-            if (typeof toCompoundShapeData === 'function') {
-                try {
-                    compoundData = toCompoundShapeData(element);
-                    if (compoundData !== null && !Array.isArray(compoundData)) {
-                        throw new Error('複合パスの図形データが配列ではありません');
-                    }
-                } catch (error) {
-                    if (error instanceof RangeError) throw error;
-                    DocumentSerializer.#recordSkip(skipped, path, element, DocumentSerializer.#messageOf(error));
-                    return;
-                }
-            }
-            if (compoundData !== null) {
-                const folder = { type: GROUP_TYPE, compound: true, children: compoundData };
-                const item = DocumentSerializer.#readElement(folder, path, skipped);
-                if (item !== null) {
-                    items.push(item);
-                }
-                return;
-            }
-            try {
-                const item = { kind: ITEM_KIND.SHAPE, shape: ShapeFactory.fromJSON(toShapeData(element)) };
-                if (typeof toOpacity === 'function') {
-                    item.opacity = toOpacity(element);
-                }
+            const item = DocumentSerializer.#readShapeElement(element, [...parentPath, index], converters, skipped);
+            if (item !== null) {
                 items.push(item);
-            } catch (error) {
-                if (error instanceof RangeError) throw error;
-                DocumentSerializer.#recordSkip(skipped, path, element, DocumentSerializer.#messageOf(error));
             }
         });
         return items;
+    }
+
+    /**
+     * `deserializeShapeElements`の要素1つの読み取り。フォルダ（第5引数）・切り抜きのフォルダ（第6引数）・複合パスのフォルダ（第3引数）・図形（第2・4引数）の順に試す。
+     * 切り抜きのフォルダは`[base, ...elements]`を中身とするフォルダ（`clip: true`）に組み立てる（読み飛ばしの`path`は`[base, ...elements]`を1つの並びとみなした位置）。
+     * 一番下（`base`）は、中に`compoundPath`1つだけを持つ`group`なら、不透明度のある複合パスのフォルダ1つ（`compound: true`・`opacity`）として読む
+     * （2段のフォルダにすると一番下がふつうのフォルダになり、形を貸せなくなるため。書き出しでこの形の`base`になるのは不透明度のある複合パスのフォルダだけ）。
+     * 一番下が読み飛ばされたとき（アイテムにならなかったとき）は`clip`を付けない（上のアイテムが一番下に繰り上がって形を貸すのを避け、ふつうのフォルダとして読む）。
+     * 外の`group`（不透明度のある切り抜きのフォルダ）は、今の`group`の読み方どおり不透明度のフォルダの中に切り抜きのフォルダが入った2段で戻る（見た目は同じ）。
+     * @param {*} element - 要素
+     * @param {Array<number>} path - この要素の最上位からの位置の並び
+     * @param {{toShapeData: function(*): Object, toCompoundShapeData: ?function(*): ?Array<Object>, toOpacity: ?function(*): number, toGroupLayer: ?function(*): ?{opacity: number, elements: Array}, toClipGroup: ?function(*): ?{base: Object, elements: Array}}} converters - `deserializeShapeElements`の変換関数
+     * @param {Array<SkippedShape>} skipped - 読み飛ばしの記録の追加先
+     * @returns {Object|null} 読めたアイテム、読み飛ばしたなら`null`
+     */
+    static #readShapeElement(element, path, converters, skipped) {
+        const { toShapeData, toCompoundShapeData, toOpacity, toGroupLayer, toClipGroup } = converters;
+        let groupLayer = null;
+        if (typeof toGroupLayer === 'function') {
+            try {
+                groupLayer = toGroupLayer(element);
+                if (groupLayer !== null && (!DocumentSerializer.#isPlainObject(groupLayer) || !Array.isArray(groupLayer.elements))) {
+                    throw new Error('フォルダの読み取りの結果が不正です');
+                }
+            } catch (error) {
+                if (error instanceof RangeError) throw error;
+                DocumentSerializer.#recordSkip(skipped, path, element, DocumentSerializer.#messageOf(error));
+                return null;
+            }
+        }
+        if (groupLayer !== null) {
+            return {
+                kind: ITEM_KIND.GROUP,
+                opacity: groupLayer.opacity,
+                children: DocumentSerializer.#readShapeElements(groupLayer.elements, path, converters, skipped),
+            };
+        }
+        let clipGroup = null;
+        if (typeof toClipGroup === 'function') {
+            try {
+                clipGroup = toClipGroup(element);
+                if (clipGroup !== null && (!DocumentSerializer.#isPlainObject(clipGroup) || !Array.isArray(clipGroup.elements))) {
+                    throw new Error('切り抜きのフォルダの読み取りの結果が不正です');
+                }
+            } catch (error) {
+                if (error instanceof RangeError) throw error;
+                DocumentSerializer.#recordSkip(skipped, path, element, DocumentSerializer.#messageOf(error));
+                return null;
+            }
+        }
+        if (clipGroup !== null) {
+            const baseItem = DocumentSerializer.#readClipBase(clipGroup.base, [...path, 0], converters, skipped);
+            const children = baseItem === null ? [] : [baseItem];
+            clipGroup.elements.forEach((upper, j) => {
+                const item = DocumentSerializer.#readShapeElement(upper, [...path, j + 1], converters, skipped);
+                if (item !== null) {
+                    children.push(item);
+                }
+            });
+            return {
+                kind: ITEM_KIND.GROUP,
+                ...(baseItem !== null ? { clip: true } : {}),
+                children,
+            };
+        }
+        let compoundData = null;
+        if (typeof toCompoundShapeData === 'function') {
+            try {
+                compoundData = toCompoundShapeData(element);
+                if (compoundData !== null && !Array.isArray(compoundData)) {
+                    throw new Error('複合パスの図形データが配列ではありません');
+                }
+            } catch (error) {
+                if (error instanceof RangeError) throw error;
+                DocumentSerializer.#recordSkip(skipped, path, element, DocumentSerializer.#messageOf(error));
+                return null;
+            }
+        }
+        if (compoundData !== null) {
+            const folder = { type: GROUP_TYPE, compound: true, children: compoundData };
+            return DocumentSerializer.#readElement(folder, path, skipped);
+        }
+        try {
+            const item = { kind: ITEM_KIND.SHAPE, shape: ShapeFactory.fromJSON(toShapeData(element)) };
+            if (typeof toOpacity === 'function') {
+                item.opacity = toOpacity(element);
+            }
+            return item;
+        } catch (error) {
+            if (error instanceof RangeError) throw error;
+            DocumentSerializer.#recordSkip(skipped, path, element, DocumentSerializer.#messageOf(error));
+            return null;
+        }
+    }
+
+    /**
+     * 切り抜きのフォルダの一番下（`base`）の描画要素を読み、アイテムを返す（`#readShapeElement`の特例。理由は`#readShapeElement`のJSDoc）。
+     * `toGroupLayer(base)`が中に要素1つだけを持ち、その要素の`toCompoundShapeData`が配列を返すときは、不透明度のある複合パスのフォルダ1つとして読む。
+     * そうでなければ（変換関数が無い・投げた・当てはまらない）ふつうの要素と同じ読み方（読み飛ばしの記録もそちら）。
+     * @param {*} base - 一番下の描画要素
+     * @param {Array<number>} path - 一番下の最上位からの位置の並び
+     * @param {{toShapeData: function(*): Object, toCompoundShapeData: ?function(*): ?Array<Object>, toOpacity: ?function(*): number, toGroupLayer: ?function(*): ?{opacity: number, elements: Array}, toClipGroup: ?function(*): ?{base: Object, elements: Array}}} converters - `deserializeShapeElements`の変換関数
+     * @param {Array<SkippedShape>} skipped - 読み飛ばしの記録の追加先
+     * @returns {Object|null} 読めたアイテム、読み飛ばしたなら`null`
+     */
+    static #readClipBase(base, path, converters, skipped) {
+        const { toCompoundShapeData, toGroupLayer } = converters;
+        if (typeof toGroupLayer === 'function' && typeof toCompoundShapeData === 'function') {
+            try {
+                const groupLayer = toGroupLayer(base);
+                if (DocumentSerializer.#isPlainObject(groupLayer) && Array.isArray(groupLayer.elements) && groupLayer.elements.length === 1) {
+                    const compoundData = toCompoundShapeData(groupLayer.elements[0]);
+                    if (Array.isArray(compoundData)) {
+                        const folder = { type: GROUP_TYPE, compound: true, opacity: groupLayer.opacity, children: compoundData };
+                        return DocumentSerializer.#readElement(folder, path, skipped);
+                    }
+                }
+            } catch (error) {
+                if (error instanceof RangeError) throw error;
+            }
+        }
+        return DocumentSerializer.#readShapeElement(base, path, converters, skipped);
     }
 
     /**
