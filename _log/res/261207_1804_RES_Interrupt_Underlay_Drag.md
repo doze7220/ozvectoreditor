@@ -128,7 +128,7 @@
         *   `node --test`全件合格・`node tools/check-rules.js`が通ること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク2: 引いたときの位置・倍率の規則（`UnderlayRules.resolveUnderlayDragPlacement`）
+*   [x] タスク2: 引いたときの位置・倍率の規則（`UnderlayRules.resolveUnderlayDragPlacement`）
     *   **監査** : あり（新しい計算・範囲に収める式の共有）
     *   **対象ファイル** :
         *   `./js/edit/UnderlayRules.js` :（更新）
@@ -269,7 +269,9 @@
         *   引数を書き換えない（`Object.freeze`した引数で呼べる、または呼んだ後に同じ値）。
         *   `resolveScaleInput`の既存のテストが通ること（共有後もふるまいが同じ）。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/edit/UnderlayRules.js`：先頭の責務定義に「キャンバスの上で引いたときの位置・倍率」を追記（3行以内）。非公開`clampScale`を足し`resolveScaleInput`をその呼び出しに置換（ふるまい不変）。公開`resolveUnderlayDragPlacement(start, change)`を追加（`UnderlayDragChange`はJSDocの型参照のみ、実行時importなし）。
+    *   `test/edit/UnderlayRules.test.js`：移動・拡大縮小（左上/右下固定）・上限・下限（0・負・極小）・null条件・引数不変のテスト6件を追加。
+    *   `node --test`全件合格（5772件）・`node tools/check-rules.js`合格。
 
 ### タスク3: 下絵の状態の持ち主のドラッグの口（`UnderlayController`）
 *   **指示** :

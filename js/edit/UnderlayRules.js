@@ -1,5 +1,5 @@
 /**
- * 責務: 下絵の位置・倍率・不透明度の値の決まり（初めの値・範囲・欄の受け付けと表示・画面の中心に置く位置・保存した記録の受理・描く大きさ）を、状態を持たない関数として提供する。
+ * 責務: 下絵の位置・倍率・不透明度の値の決まり（初めの値・範囲・欄の受け付けと表示・画面の中心に置く位置・キャンバスの上で引いたときの位置・倍率・保存した記録の受理・描く大きさ）を、状態を持たない関数として提供する。
  * DOM・操作モード・保存先を知らない（落とした・貼り付けたデータからの画像のファイルの選び方はDOMの決まりなので`core/UnderlayTransferRules`が持つ）。
  */
 /*
@@ -70,6 +70,15 @@ export const UNDERLAY_SCALE_RANGE = Object.freeze({ min: 1, max: 10000 });
  */
 function isFiniteNumber(value) {
     return typeof value === 'number' && Number.isFinite(value);
+}
+
+/**
+ * 倍率を`UNDERLAY_SCALE_RANGE`へ収める唯一の式（丸めない）。
+ * @param {number} value - 収める前の倍率（%。有限の数）
+ * @returns {number} 範囲内に収めた倍率
+ */
+function clampScale(value) {
+    return Math.min(UNDERLAY_SCALE_RANGE.max, Math.max(UNDERLAY_SCALE_RANGE.min, value));
 }
 
 /**
@@ -145,11 +154,48 @@ export function resolveScaleInput(text, placement) {
     if (!Number.isFinite(value)) {
         return null;
     }
-    const scale = Math.min(UNDERLAY_SCALE_RANGE.max, Math.max(UNDERLAY_SCALE_RANGE.min, value));
+    const scale = clampScale(value);
     if (scale === placement.scale) {
         return null;
     }
     return { x: placement.x, y: placement.y, scale };
+}
+
+/**
+ * キャンバスの上で引いたときの変化から、新しい位置と倍率を求める。
+ * 移動は移動量を足すだけ（スナップなし）。拡大縮小は「引き始めの倍率×`factor`」を`UNDERLAY_SCALE_RANGE`へ収め、
+ * 収めた倍率の比で動かない点から左上を伸ばす（範囲の端に達したらそれ以上大きく・小さくならず、動かない点は動かない。
+ * `factor`が0以下なら下限で止まり、反転しない）。
+ * 移動量・`factor`・動かない点の求め方は`core/UnderlayDragRules`の`resolveUnderlayDragChange`が持ち、
+ * 本関数は範囲に収めて位置・倍率に直すだけ（範囲の持ち主が本ファイルのため）。
+ * 引き始めから毎回求める（誤差がたまらない）。引数は書き換えず、新しいオブジェクトを返す。
+ * @param {UnderlayPlacement} start - 引き始めの位置と倍率
+ * @param {import('../core/UnderlayDragRules.js').UnderlayDragChange} change - 引いたときの変化
+ * @returns {UnderlayPlacement|null} 新しい位置と倍率。`start`が無効・`change`が無効（形・有限でない値・未知の`kind`）のときは`null`
+ */
+export function resolveUnderlayDragPlacement(start, change) {
+    if (!isValidPlacement(start) || typeof change !== 'object' || change === null) {
+        return null;
+    }
+    if (change.kind === 'move') {
+        if (!isFiniteNumber(change.dx) || !isFiniteNumber(change.dy)) {
+            return null;
+        }
+        return { x: start.x + change.dx, y: start.y + change.dy, scale: start.scale };
+    }
+    if (change.kind === 'scale') {
+        if (!isFiniteNumber(change.factor) || !isFiniteNumber(change.originX) || !isFiniteNumber(change.originY)) {
+            return null;
+        }
+        const scale = clampScale(start.scale * change.factor);
+        const ratio = scale / start.scale;
+        return {
+            x: change.originX + (start.x - change.originX) * ratio,
+            y: change.originY + (start.y - change.originY) * ratio,
+            scale,
+        };
+    }
+    return null;
 }
 
 /**

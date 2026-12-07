@@ -12,6 +12,7 @@ import {
     isValidOpacity,
     resolvePositionInput,
     resolveScaleInput,
+    resolveUnderlayDragPlacement,
     parseOpacityText,
     readUnderlayRecord,
     toUnderlayRecord,
@@ -174,4 +175,61 @@ test('buildUnderlayDrawSourceは画像の大きさに倍率を掛けた大きさ
     const underlay = makeUnderlay({ imageWidth: 200, imageHeight: 80, scale: 50, x: 5, y: 6, opacity: 40 });
     assert.deepEqual(buildUnderlayDrawSource(underlay),
         { image: underlay.image, x: 5, y: 6, width: 100, height: 40, opacity: 40 });
+});
+
+test('resolveUnderlayDragPlacementは移動量を足す', () => {
+    assert.deepEqual(
+        resolveUnderlayDragPlacement({ x: 10, y: 20, scale: 100 }, { kind: 'move', dx: 5, dy: -3 }),
+        { x: 15, y: 17, scale: 100 });
+});
+
+test('resolveUnderlayDragPlacementは動かない点から拡大縮小する', () => {
+    assert.deepEqual(
+        resolveUnderlayDragPlacement({ x: 0, y: 0, scale: 100 }, { kind: 'scale', factor: 2, originX: 0, originY: 0 }),
+        { x: 0, y: 0, scale: 200 });
+    assert.deepEqual(
+        resolveUnderlayDragPlacement({ x: 10, y: 20, scale: 100 }, { kind: 'scale', factor: 0.5, originX: 110, originY: 70 }),
+        { x: 60, y: 45, scale: 50 });
+});
+
+test('resolveUnderlayDragPlacementは上限で止まり動かない点は動かない', () => {
+    const result = resolveUnderlayDragPlacement(
+        { x: 10, y: 20, scale: 100 }, { kind: 'scale', factor: 1000, originX: 110, originY: 70 });
+    assert.equal(result.scale, 10000);
+    assert.equal(result.x, 110 + (10 - 110) * 100);
+    assert.equal(result.y, 70 + (20 - 70) * 100);
+});
+
+test('resolveUnderlayDragPlacementは下限で止まり反転しない', () => {
+    for (const factor of [0, -3, 0.0001]) {
+        const result = resolveUnderlayDragPlacement(
+            { x: 10, y: 20, scale: 100 }, { kind: 'scale', factor, originX: 110, originY: 70 });
+        assert.equal(result.scale, 1);
+        assert.equal(result.x, 110 + (10 - 110) * 0.01);
+        assert.equal(result.y, 70 + (20 - 70) * 0.01);
+    }
+});
+
+test('resolveUnderlayDragPlacementは受け付けない入力でnull', () => {
+    const move = { kind: 'move', dx: 1, dy: 1 };
+    assert.equal(resolveUnderlayDragPlacement({ x: 0, y: 0, scale: 0.5 }, move), null);
+    assert.equal(resolveUnderlayDragPlacement({ x: 0, y: 0, scale: 20000 }, move), null);
+    assert.equal(resolveUnderlayDragPlacement(null, move), null);
+    const start = { x: 0, y: 0, scale: 100 };
+    assert.equal(resolveUnderlayDragPlacement(start, null), null);
+    assert.equal(resolveUnderlayDragPlacement(start, { kind: 'rotate' }), null);
+    assert.equal(resolveUnderlayDragPlacement(start, { kind: 'move', dx: NaN, dy: 0 }), null);
+    assert.equal(resolveUnderlayDragPlacement(start, { kind: 'move', dx: 0, dy: Infinity }), null);
+    assert.equal(resolveUnderlayDragPlacement(start, { kind: 'scale', factor: NaN, originX: 0, originY: 0 }), null);
+    assert.equal(resolveUnderlayDragPlacement(start, { kind: 'scale', factor: 1, originX: Infinity, originY: 0 }), null);
+    assert.equal(resolveUnderlayDragPlacement(start, { kind: 'scale', factor: 1, originX: 0, originY: undefined }), null);
+});
+
+test('resolveUnderlayDragPlacementは引数を書き換えず新しいオブジェクトを返す', () => {
+    const start = Object.freeze({ x: 10, y: 20, scale: 100 });
+    const change = Object.freeze({ kind: 'scale', factor: 2, originX: 0, originY: 0 });
+    const result = resolveUnderlayDragPlacement(start, change);
+    assert.notEqual(result, start);
+    assert.deepEqual(start, { x: 10, y: 20, scale: 100 });
+    assert.deepEqual(change, { kind: 'scale', factor: 2, originX: 0, originY: 0 });
 });
