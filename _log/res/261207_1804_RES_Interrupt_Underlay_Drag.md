@@ -181,7 +181,7 @@
         *   `node --test`全件合格・`node tools/check-rules.js`が通ること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク7: 「下絵」ツール中のカーソル（`InputTracker`の`mousemove`）
+*   [x] タスク7: 「下絵」ツール中のカーソル（`InputTracker`の`mousemove`）
     *   **監査** : あり（入力のハンドラの枝の追加）
     *   **対象ファイル** :
         *   `./js/core/InputTracker.js` :（更新）
@@ -372,7 +372,8 @@
         *   新しい`#findUnderlayTarget(point)`：`hitTestUnderlay(this.#inputAssist.getUnderlayView(), point, this.viewTransform.getScale())`を返すだけ（受け渡しのみ）。JSDocを書く（`#findGradientHandle`と同じ形）。
         *   `handleMouseMove`：`if (this.state === InputState.IDLE && this.currentMode === OperationMode.CREATE) {…}`の後、IDLE・選択・頂点の選択・グラデーション以外で返す判定の前に、`if (this.state === InputState.IDLE && this.currentMode === OperationMode.UNDERLAY) { this.#updateCursor(null, null, null, null, this.#findUnderlayTarget(this.getWorldCoordinate(event))); return; }`を足す（ホバーには触れない）。JSDocに「IDLE状態かつ下絵のモード中は、カーソル位置の下絵の当たり（#findUnderlayTarget）だけをカーソル形状へ渡す（図形の当たり分類・ホバーは行わない）」を足す。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/core/InputTracker.js`：`#findUnderlayTarget(point)`を`#findGradientHandle`の直後に新設（JSDoc付き。`hitTestUnderlay`へ受け渡すだけ）。`handleMouseMove`のCREATE枝の後に下絵のモードの枝（`#updateCursor(null, null, null, null, 下絵の当たり)`して`return`。ホバーには触れない）を追加し、JSDocに説明を追記。
+    *   `node --test`全件合格・`node tools/check-rules.js`合格（実行結果は下記の最終確認のとおり）。
 
 ### タスク8: つなぐ所（`main.js`の注入と描画の引数）
 *   **指示** :

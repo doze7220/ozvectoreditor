@@ -1147,6 +1147,7 @@ export class InputTracker {
      * 選択モード・頂点の選択のモードでは、カーソル形状へは外枠のハンドル（#findScaleHandle。頂点の選択のモードでは規則がnullを返す）の名前も渡す。ホバーは外枠のハンドルの下でも、
      * 回転の範囲（外枠の角の外側）の上でも解除せず、図形の本体のホバーの強調を出す。クリックした図形を外へ渡す待ち受け中（isPickingShapeが真）も同じ。
      * このホバー・カーソルの形はCtrlで変えない）
+     * IDLE状態かつ下絵のモード中は、カーソル位置の下絵の当たり（#findUnderlayTarget）だけをカーソル形状へ渡す（図形の当たり分類・ホバーは行わない）。
      * （それ以外のモードのIDLE状態では何もしない）。
      * DRAWING状態では、丸めていないカーソル位置で吸い付きを照会して（弧・矩形・円は補助のfindDrawEndSnap。吸い付くだけは矩形だけ）
      * #drawEndSnapに保持・表示し、作成中の図形の終点を
@@ -1192,6 +1193,11 @@ export class InputTracker {
 
         if (this.state === InputState.IDLE && this.currentMode === OperationMode.CREATE) {
             this.#showSnap(hasCtrlModifier(event) ? null : this.#snapAssist.findDrawStartSnap(this.currentShapeType, this.getWorldCoordinate(event)));
+            return;
+        }
+
+        if (this.state === InputState.IDLE && this.currentMode === OperationMode.UNDERLAY) {
+            this.#updateCursor(null, null, null, null, this.#findUnderlayTarget(this.getWorldCoordinate(event)));
             return;
         }
 
@@ -1681,6 +1687,17 @@ export class InputTracker {
      */
     #findGradientHandle(point) {
         return hitTestGradientHandle(this.#inputAssist.getGradientHandles(), point, this.#getWorldHitTolerance());
+    }
+
+    /**
+     * 点の上にある下絵の当たり（角のハンドル・本体）を探す（受け渡しのみ。当たりはUnderlayDragRulesのhitTestUnderlay）。
+     * 注入された補助のgetUnderlayView()（下絵の描く内容。無ければnull）と、表示倍率を規則の関数へ渡すだけ。
+     * 下絵の位置・倍率は知らない（注入で受け取る）。
+     * @param {{x: number, y: number}} point 判定位置（ワールド座標）
+     * @returns {ReturnType<typeof hitTestUnderlay>} 当たり（角か本体。外・下絵なしはnull）
+     */
+    #findUnderlayTarget(point) {
+        return hitTestUnderlay(this.#inputAssist.getUnderlayView(), point, this.viewTransform.getScale());
     }
 
     /**
