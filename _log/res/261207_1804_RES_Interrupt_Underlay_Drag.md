@@ -138,7 +138,7 @@
         *   `node --test`全件合格・`node tools/check-rules.js`が通ること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク3: 下絵の状態の持ち主のドラッグの口（`UnderlayController`）
+*   [x] タスク3: 下絵の状態の持ち主のドラッグの口（`UnderlayController`）
     *   **監査** : あり（保存の手順の変更・新しい口・控えの消し方）
     *   **対象ファイル** :
         *   `./js/edit/UnderlayController.js` :（更新）
@@ -295,7 +295,9 @@
         *   `begin`せずに`preview`・`end`は`false`で何も変えない。
         *   `begin`の後に`remove()`・別の画像の`loadImage`（成功）・キャンバスの切り替え（`handleCanvasLibraryChange`で`openCanvasId`を替える）をすると、その後の`preview`・`end(false)`・`end(true)`は`false`で、位置・倍率を変えず`putRecord`も呼ばない。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/edit/UnderlayController.js`：`resolveUnderlayDragPlacement`をimport。private`#placementDrag`を追加。`setPlacement(placement, { persist = true } = {})`にし、`persist`が偽なら通知のみで保存しない。`beginPlacementDrag`・`previewPlacementDrag`・`endPlacementDrag(restore)`を追加。`#underlay`を代入し直す4か所（`loadImage`・`remove`・`#switchTo`・`#loadStored`）で`#placementDrag = null`。クラスのJSDocと各メソッドのJSDocを更新。
+    *   `test/edit/UnderlayController.test.js`：persist・begin（下絵なし）・移動→離して1回保存・拡大縮小・動かさず離す・取りやめ・beginなしのpreview/end・無効な変化・外す/置き換え/キャンバス切り替え後の無動作のテスト9件を追加。
+    *   `node --test`全件合格（5781件）・`node tools/check-rules.js`合格。
 
 ### タスク4: 角のハンドルの位置と描画（`UnderlayToolRules`・`CanvasManager`）
 *   **指示** :

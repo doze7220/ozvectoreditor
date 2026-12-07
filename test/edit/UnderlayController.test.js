@@ -362,3 +362,123 @@ test('保存の失敗: putRecordまたはopenのrejectで保存失敗を通知�
     await flush();
     assert.deepEqual(openFail.notices, ['underlaySaveFailed']);
 });
+
+/**
+ * 下絵を読み込んだ状態のコントローラーを作る（保存の記録は空にする）。
+ * @returns {Promise<ReturnType<typeof setup>>} 作ったもの
+ */
+async function setupLoaded() {
+    const ctx = await setupOpened();
+    await ctx.controller.loadImage({ type: 'image/png' });
+    await flush();
+    ctx.storage.calls.length = 0;
+    return ctx;
+}
+
+test('setPlacement: persistがfalseなら通知するが保存しない。省略時は保存する', async () => {
+    const { controller, storage, changes } = await setupLoaded();
+    const before = changes.count;
+    assert.equal(controller.setPlacement({ x: 5, y: 6, scale: 100 }, { persist: false }), true);
+    await flush();
+    assert.equal(changes.count, before + 1);
+    assert.deepEqual(storage.calls, []);
+    assert.equal(controller.setPlacement({ x: 7, y: 6, scale: 100 }), true);
+    await flush();
+    assert.equal(storage.calls.length, 1);
+    assert.equal(storage.calls[0][0], 'put');
+});
+
+test('beginPlacementDrag: 下絵が無ければfalse', async () => {
+    const { controller } = await setupOpened();
+    assert.equal(controller.beginPlacementDrag(), false);
+});
+
+test('下絵のドラッグ: 移動は表示だけ追従し、離したとき1回だけ覚える', async () => {
+    const { controller, storage } = await setupLoaded();
+    assert.equal(controller.beginPlacementDrag(), true);
+    assert.equal(controller.previewPlacementDrag({ kind: 'move', dx: 10, dy: 20 }), true);
+    assert.equal(controller.previewPlacementDrag({ kind: 'move', dx: 30, dy: 40 }), true);
+    await flush();
+    assert.deepEqual(controller.getFieldView(), { x: '30.0', y: '40.0', scale: '100', opacity: '50', disabled: false });
+    assert.equal(controller.getDrawSource().x, 30);
+    assert.deepEqual(storage.calls, []);
+    assert.equal(controller.endPlacementDrag(false), true);
+    await flush();
+    assert.equal(storage.calls.length, 1);
+    assert.equal(storage.calls[0][1].x, 30);
+    assert.equal(storage.calls[0][1].y, 40);
+    assert.equal(storage.calls[0][1].scale, 100);
+});
+
+test('下絵のドラッグ: 拡大縮小は引き始めから動かない点を保って求める', async () => {
+    const { controller } = await setupLoaded();
+    controller.beginPlacementDrag();
+    assert.equal(controller.previewPlacementDrag({ kind: 'scale', factor: 2, originX: 200, originY: 100 }), true);
+    const source = controller.getDrawSource();
+    assert.equal(source.x, -200);
+    assert.equal(source.y, -100);
+    assert.deepEqual(controller.getFieldView(), { x: '-200.0', y: '-100.0', scale: '200', opacity: '50', disabled: false });
+    assert.equal(controller.previewPlacementDrag({ kind: 'scale', factor: 0.5, originX: 0, originY: 0 }), true);
+    assert.equal(controller.getFieldView().scale, '50');
+});
+
+test('下絵のドラッグ: 動かさずに離すと保存しない', async () => {
+    const { controller, storage } = await setupLoaded();
+    controller.beginPlacementDrag();
+    assert.equal(controller.endPlacementDrag(false), true);
+    await flush();
+    assert.deepEqual(storage.calls, []);
+});
+
+test('下絵のドラッグ: 取りやめは引き始めに戻して保存しない', async () => {
+    const { controller, storage } = await setupLoaded();
+    controller.beginPlacementDrag();
+    controller.previewPlacementDrag({ kind: 'move', dx: 10, dy: 20 });
+    assert.equal(controller.endPlacementDrag(true), true);
+    await flush();
+    assert.deepEqual(controller.getFieldView(), { x: '0.0', y: '0.0', scale: '100', opacity: '50', disabled: false });
+    assert.deepEqual(storage.calls, []);
+});
+
+test('下絵のドラッグ: beginせずのpreview・endはfalseで何も変えない', async () => {
+    const { controller, storage, changes } = await setupLoaded();
+    const before = changes.count;
+    assert.equal(controller.previewPlacementDrag({ kind: 'move', dx: 10, dy: 20 }), false);
+    assert.equal(controller.endPlacementDrag(false), false);
+    assert.equal(controller.endPlacementDrag(true), false);
+    await flush();
+    assert.equal(changes.count, before);
+    assert.equal(controller.getDrawSource().x, 0);
+    assert.deepEqual(storage.calls, []);
+});
+
+test('下絵のドラッグ: 無効な変化はfalseで何も変えない', async () => {
+    const { controller } = await setupLoaded();
+    controller.beginPlacementDrag();
+    assert.equal(controller.previewPlacementDrag(null), false);
+    assert.equal(controller.previewPlacementDrag({ kind: 'move', dx: NaN, dy: 0 }), false);
+    assert.equal(controller.getDrawSource().x, 0);
+});
+
+test('下絵のドラッグ: 外す・置き換え・キャンバスの切り替えで控えが消え、その後は何もしない', async () => {
+    const cases = [
+        ['remove', (c) => { c.remove(); }],
+        ['loadImage', async (c) => { await c.loadImage({ type: 'image/jpeg' }); }],
+        ['switch', (c) => { c.handleCanvasLibraryChange(libraryState(['a', 'b'], 'b')); }],
+    ];
+    for (const [name, disturb] of cases) {
+        const { controller, storage } = await setupLoaded();
+        controller.beginPlacementDrag();
+        controller.previewPlacementDrag({ kind: 'move', dx: 10, dy: 20 });
+        await disturb(controller);
+        await flush();
+        storage.calls.length = 0;
+        const x = controller.getDrawSource()?.x ?? null;
+        assert.equal(controller.previewPlacementDrag({ kind: 'move', dx: 50, dy: 50 }), false, name);
+        assert.equal(controller.endPlacementDrag(false), false, name);
+        assert.equal(controller.endPlacementDrag(true), false, name);
+        await flush();
+        assert.equal(controller.getDrawSource()?.x ?? null, x, name);
+        assert.deepEqual(storage.calls.filter((call) => call[0] === 'put'), [], name);
+    }
+});

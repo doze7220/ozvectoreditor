@@ -8,6 +8,7 @@ import {
     isValidPlacement,
     resolvePositionInput,
     resolveScaleInput,
+    resolveUnderlayDragPlacement,
     parseOpacityText,
     readUnderlayRecord,
     toUnderlayRecord,
@@ -20,9 +21,14 @@ import {
  *
  * 持ち主: 下絵の状態は本クラスだけが持つ。描画・オプションバー・メニューは照会
  * （`getDrawSource`・`getFieldView`・`hasUnderlay`）だけを使い、変更は公開メソッド
- * （`loadImage`・`setPlacement`・`setPosition`・`setScale`・`setOpacity`・`remove`・`handleCanvasLibraryChange`）だけを通す。
+ * （`loadImage`・`setPlacement`・`setPosition`・`setScale`・`setOpacity`・`remove`・`handleCanvasLibraryChange`と、
+ * キャンバスの上で引く口`beginPlacementDrag`・`previewPlacementDrag`・`endPlacementDrag`）だけを通す。
  *
- * 位置・倍率を変える口は`setPlacement`の1つ。欄の`setPosition`・`setScale`も、キャンバスの上のドラッグも、これを通す。
+ * 位置・倍率を変える口は`setPlacement`の1つ。欄の`setPosition`・`setScale`も、キャンバスの上のドラッグ（`previewPlacementDrag`・`endPlacementDrag`）も、これを通す。
+ *
+ * 引いている間の保存: 引いている途中は`persist: false`で表示だけ変え、離したとき（`endPlacementDrag(false)`）に変わっていれば1回だけ覚える。
+ * 取りやめ（`endPlacementDrag(true)`）は引き始めに戻して覚えない。下絵を置き換える・外す・キャンバスを切り替える・保存されていた下絵を当てると
+ * 控え（`#placementDrag`）を消し、その回の追従・離す・取りやめは何もしない（消えた下絵・別のキャンバスの下絵へ書き込まないため）。
  *
  * 非同期の取り違えを防ぐ印（本クラスの中だけ）:
  * - `#canvasToken`: 開いているキャンバスが替わるたびに変わる。どの非同期の結果も、開始時と同じでなければ捨てる。
@@ -49,6 +55,8 @@ export class UnderlayController {
     #canvasId = null;
     /** @type {import('./UnderlayRules.js').Underlay|null} 下絵の状態 */
     #underlay = null;
+    /** @type {import('./UnderlayRules.js').UnderlayPlacement|null} キャンバスの上で引いている間の引き始めの位置・倍率の控え。引いていなければ`null` */
+    #placementDrag = null;
     /** @type {Set<string>|null} 直前に知った一覧の識別子（起動時の掃除の前は`null`） */
     #knownCanvasIds = null;
     /** @type {number} キャンバスの切り替えのたびに増える印 */
@@ -152,6 +160,7 @@ export class UnderlayController {
             this.reportNotice('underlayReadFailed');
             return false;
         }
+        this.#placementDrag = null;
         this.#underlay = {
             blob,
             image: decoded.image,
@@ -172,10 +181,13 @@ export class UnderlayController {
     /**
      * 位置と倍率を変える唯一の口。欄の`setPosition`・`setScale`も、キャンバスの上のドラッグもここを通す。
      * 取り消し/やり直しには入れない。
+     * `persist`が偽なら表示（と欄）だけ変え、保存先へ書かない（キャンバスの上で引いている途中）。欄の`setPosition`・`setScale`は省略（覚える）で呼ぶ。
      * @param {import('./UnderlayRules.js').UnderlayPlacement} placement - 新しい位置と倍率
+     * @param {Object} [options] - 付帯の指定
+     * @param {boolean} [options.persist=true] - 変えたらブラウザ内に覚えるか
      * @returns {boolean} 変えたらtrue。下絵が無い・値が受理できない・今と同じならfalse
      */
-    setPlacement(placement) {
+    setPlacement(placement, { persist = true } = {}) {
         if (this.#underlay === null || !isValidPlacement(placement)) {
             return false;
         }
@@ -187,7 +199,66 @@ export class UnderlayController {
         underlay.y = placement.y;
         underlay.scale = placement.scale;
         this.#notifyChange();
-        this.#persist();
+        if (persist) {
+            this.#persist();
+        }
+        return true;
+    }
+
+    /**
+     * キャンバスの上で下絵を引き始める。今の位置・倍率を引き始めとして控える。
+     * 呼び出し元は`main.js`から`InputTracker`へ注入する`beginUnderlayDrag`。取り消し/やり直しには入れない（`beginEdit`・`commitEdit`は呼ばない）。
+     * @returns {boolean} 控えたらtrue。下絵が無ければfalse
+     */
+    beginPlacementDrag() {
+        if (this.#underlay === null) {
+            return false;
+        }
+        const { x, y, scale } = this.#underlay;
+        this.#placementDrag = { x, y, scale };
+        return true;
+    }
+
+    /**
+     * 引いている途中の変化を、控えた引き始めから求めて映す（`setPlacement`を`persist: false`で通す。保存先へは書かない）。
+     * 呼び出し元は注入の`previewUnderlayDrag`。取り消し/やり直しには入れない。
+     * @param {import('../core/UnderlayDragRules.js').UnderlayDragChange} change - 引いたときの変化
+     * @returns {boolean} 変えたらtrue。控えが無い・変化が無効・今と同じならfalse
+     */
+    previewPlacementDrag(change) {
+        if (this.#placementDrag === null || this.#underlay === null) {
+            return false;
+        }
+        const placement = resolveUnderlayDragPlacement(this.#placementDrag, change);
+        if (placement === null) {
+            return false;
+        }
+        return this.setPlacement(placement, { persist: false });
+    }
+
+    /**
+     * キャンバスの上で下絵を引き終える。控えは必ず消す。
+     * 呼び出し元は注入の`endUnderlayDrag`。取り消し/やり直しには入れない。
+     * @param {boolean} restore - 真なら引き始めに戻して覚えない（取りやめ）。偽なら変わっていれば1回だけ覚える（離した）
+     * @returns {boolean} 控えがあり下絵も残っていたらtrue。控えが無い・下絵が無ければfalse
+     */
+    endPlacementDrag(restore) {
+        const start = this.#placementDrag;
+        if (start === null) {
+            return false;
+        }
+        this.#placementDrag = null;
+        const underlay = this.#underlay;
+        if (underlay === null) {
+            return false;
+        }
+        if (restore) {
+            this.setPlacement(start, { persist: false });
+            return true;
+        }
+        if (underlay.x !== start.x || underlay.y !== start.y || underlay.scale !== start.scale) {
+            this.#persist();
+        }
         return true;
     }
 
@@ -246,6 +317,7 @@ export class UnderlayController {
             return false;
         }
         const id = this.#canvasId;
+        this.#placementDrag = null;
         this.#underlay = null;
         this.#stateVersion++;
         this.#notifyChange();
@@ -296,6 +368,7 @@ export class UnderlayController {
     #switchTo(canvasId) {
         this.#canvasId = canvasId;
         this.#canvasToken++;
+        this.#placementDrag = null;
         this.#underlay = null;
         this.#notifyChange();
         if (canvasId !== null) {
@@ -339,6 +412,7 @@ export class UnderlayController {
         if (isStale()) {
             return;
         }
+        this.#placementDrag = null;
         this.#underlay = {
             blob: stored.blob,
             image: decoded.image,
