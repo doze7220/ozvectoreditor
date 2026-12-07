@@ -242,7 +242,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // スポイトの待ち受けの照会・クリックした図形の受け渡し（実体はstyleEyedropper。InputTrackerはスポイト・スタイルを知らない）、
     // スナップの刻みの照会（実体はunitSnapSettings.getActiveStep()。ONなら刻み、OFFならnull＝丸めない。InputTrackerはスナップの設定を知らない）、
     // 外枠のハンドルの照会（実体はshapeExtentReader.getSelectedGeometryBounds()。選択中の変えられる図形の線を含まない外枠か、変えられる選択なしでnull）、
-    // グラデーションの照会と引く間の記録（実体はshapeStyleEditor。InputTrackerはグラデーションの値を知らない）
+    // グラデーションの照会と引く間の記録（実体はshapeStyleEditor。InputTrackerはグラデーションの値を知らない）、
+    // 下絵の描く内容の照会と引く間の口（実体はunderlayController。InputTrackerは下絵の位置・倍率・範囲を知らない。保存は離したときに1回・取り消し/やり直しに入れない）
     const inputTracker = new InputTracker(canvas, model, viewTransform, historyManager, endpointSnapper, () => displayState.isOutline(), {
         // clipboardControllerは後の「// 7.5.」でconst宣言されるが、呼ばれるのはAlt+ドラッグ中（起動完了後）だけで、
         // InputTrackerのコンストラクタはduplicateSelectionを呼ばない（既存のinputTrackerの前方参照と同じ扱い）
@@ -269,7 +270,22 @@ document.addEventListener('DOMContentLoaded', () => {
         previewGradientHandle: (handle, point) => { shapeStyleEditor.previewGradientHandle(handle, point); },
         previewGradientRedraw: (start, end) => { shapeStyleEditor.previewGradientRedraw(start, end); },
         endGradientDrag: (restore) => { shapeStyleEditor.endGradientDrag(restore); },
+        // underlayControllerはinputTrackerより前に生成済み。getUnderlayViewが参照するresolveCurrentUnderlayViewは入力の操作中（起動完了後）にだけ呼ばれる
+        getUnderlayView: () => resolveCurrentUnderlayView(),
+        beginUnderlayDrag: () => underlayController.beginPlacementDrag(),
+        previewUnderlayDrag: (change) => { underlayController.previewPlacementDrag(change); },
+        endUnderlayDrag: (restore) => { underlayController.endPlacementDrag(restore); },
     });
+
+    /**
+     * 今の下絵の描く内容（非表示なら`null`、「下絵」ツール中だけ枠と角のハンドル）を返す照会。
+     * 描画（`renderCurrentState`）と入力（`InputTracker`の注入`getUnderlayView`）が同じ1か所から得るためのもので、判定・計算は`resolveUnderlayDrawView`が持つ。
+     * `inputTracker`を参照するが、呼ばれるのは起動完了後・`renderCurrentState`の中と入力の操作中だけ（既存の前方参照と同じ扱い）。
+     * @returns {import('./core/UnderlayToolRules.js').UnderlayDrawView|null} 下絵の描く内容
+     */
+    function resolveCurrentUnderlayView() {
+        return resolveUnderlayDrawView(underlayController.getDrawSource(), displayState.getState().underlayVisible, inputTracker.getMode());
+    }
 
     /**
      * Modelの現在の状態（shapes/hoveredId/draftShape/selectionRect/snapPoint/snapPointVertex（吸い付きの表示が吸い付くだけか））とビュー変換の現在の状態
@@ -293,8 +309,8 @@ document.addEventListener('DOMContentLoaded', () => {
      * （描く単位の入れ子の作り方は`CompoundPathRules.buildDrawUnits`、描き方は`DrawUnitRenderer`が持つ。ここに判定・計算は書かない）。
      * 切り抜きは`model.getClipLayers()`を`clipLayers`として渡す（効いている切り抜きの判定は`ClipGroupRules`、描く単位の作り方は`CompoundPathRules.buildDrawUnits`、
      * 描き方は`DrawUnitRenderer`が持つ。ここに判定・計算は書かない）。
-     * 下絵（`underlay`）は`underlayController.getDrawSource()`（描く位置・大きさは`UnderlayRules`が求める）を、表示の状態・今の操作モードと一緒に
-     * `resolveUnderlayDrawView`へ渡したもの（非表示なら`null`、「下絵」ツール中だけ枠）。枠の色（`underlayFrameColor`）は配色の定義から起動時に読んだ定数を渡す。ここに判定・計算は書かない。
+     * 下絵（`underlay`）は`resolveCurrentUnderlayView()`（`underlayController.getDrawSource()`と表示の状態・今の操作モードを`resolveUnderlayDrawView`へ渡したもの。
+     * 入力の注入`getUnderlayView`と同じ1か所）の結果（非表示なら`null`、「下絵」ツール中だけ枠と角のハンドル）。枠の色（`underlayFrameColor`）は配色の定義から起動時に読んだ定数を渡す。ここに判定・計算は書かない。
      * 常時ループ（requestAnimationFrame）は持たない。再描画は上の5経路の変化の通知で、この関数を同期的に呼んで行う。機能専用の再描画・同期処理は足さない（再描画・UI同期のきっかけはこの関数に集める）。
      */
     function renderCurrentState() {
@@ -323,7 +339,7 @@ document.addEventListener('DOMContentLoaded', () => {
             groupLayers: model.getGroupOpacityLayers(),
             measureGroupBounds: (unit) => shapeExtentReader.getDrawUnitBounds(unit),
             clipLayers: model.getClipLayers(),
-            underlay: resolveUnderlayDrawView(underlayController.getDrawSource(), display.underlayVisible, inputTracker.getMode()),
+            underlay: resolveCurrentUnderlayView(),
             underlayFrameColor
         });
     }
@@ -1250,7 +1266,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const shortcutActions = {
         // ドラッグ中（キャンバスのパン・左ドラッグ、一覧の行のドラッグ、右のパネルの列の境目のドラッグ。閾値以前を含む）か。受理判定専用
         isDragging: () => inputTracker.isDragging() || itemListWiring.isRowDragging() || sidePanelWiring.isDragging(),
-        // Escで中断できるドラッグ（拡大縮小・回転・グラデーションのハンドルを引く・引き直すドラッグ中（InputModesのCANCELABLE_DRAG_STATES）、一覧の行のドラッグ中）か。受理判定専用（真の間はcancelだけがShift・Alt・Ctrlを問わず通る）
+        // Escで中断できるドラッグ（拡大縮小・回転・グラデーションのハンドルを引く・引き直すドラッグ・下絵の本体・角を引くドラッグ中（InputModesのCANCELABLE_DRAG_STATES）、一覧の行のドラッグ中）か。受理判定専用（真の間はcancelだけがShift・Alt・Ctrlを問わず通る）
         isCancelableDrag: () => inputTracker.isScalingSelection() || itemListWiring.isRowDragging(),
         // 操作モード切替（左のツールバーの選択・頂点の選択・キャンバス移動・グラデーションのボタンと同一経路のselectModeTool。
         // 線を引いている途中なら描いた分を残して終えてから切り替える）

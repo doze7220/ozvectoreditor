@@ -190,7 +190,7 @@
         *   `node --test`全件合格・`node tools/check-rules.js`が通ること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク8: つなぐ所（`main.js`の注入と描画の引数）
+*   [x] タスク8: つなぐ所（`main.js`の注入と描画の引数）
     *   **監査** : あり（ファイルをまたぐ配線）
     *   **対象ファイル** :
         *   `./js/main.js` :（更新）
@@ -384,7 +384,8 @@
         *   `shortcutActions`の`isCancelableDrag`の直前のコメントの`Esc`で中断できるドラッグの列挙に下絵のドラッグを足す（コードは変えない）。
         *   再描画・欄の同期は今の`underlayController.onChange(renderCurrentState)`・`underlayController.onChange(syncOptionBarUnderlayGroup)`のまま（足さない）。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/main.js`：`resolveCurrentUnderlayView()`を`InputTracker`生成の直後（`renderCurrentState`の前）に関数宣言で新設（JSDoc付き。`resolveUnderlayDrawView`へ渡すだけ）。`renderCurrentState`の`underlay:`をこれに置き換え、JSDocの下絵の段も直した。`new InputTracker`の第7引数に`getUnderlayView`・`beginUnderlayDrag`・`previewUnderlayDrag`・`endUnderlayDrag`を追加し、直前のコメントの列挙に下絵の項目を足した。`underlayController`は`inputTracker`より前（137行付近）で生成済みであることを確認。`shortcutActions.isCancelableDrag`直前のコメントに下絵のドラッグを足した（コードは変えない）。
+    *   `node --test`全件合格（5790件）・`node tools/check-rules.js`合格。
 
 ### タスク9: 開発資料（`PROJECT_ARCHITECTURE.md`）へ『開発資料の更新予定』を反映する（固定タスク）
 *   **指示** :
