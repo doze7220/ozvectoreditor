@@ -8,7 +8,7 @@
 // 本ファイルの typedef `UnderlayHitView`の形で受けて読むだけ（`UnderlayToolRules`は本ファイルを使う側なので、import も JSDoc の型参照もしない）。
 // 対角・中心を固定する計算と比を保つ倍率の決め方は`ScaleHandleRules.computeBoundsScale`、向きの限定は`MoveDirectionRules.constrainMoveDirection`、
 // 角の位置は`ScaleHandleRules.collectFrameCorners`、角の当たりは`ScaleHandleRules.hitTestScaleHandle`を使い、同じ式を写さない。
-// 使い手は`InputTracker`・`UnderlayToolRules`・`CursorShapeRules`（型参照だけ）・`edit/UnderlayRules`（型参照だけ）。
+// 使い手は`InputTracker`・`UnderlayToolRules`・`CursorShapeRules`（型参照だけ）・`edit/UnderlayRules`（型参照だけ）・`edit/UnderlayController`（型参照だけ）。
 
 import { collectFrameCorners, hitTestScaleHandle, computeBoundsScale } from './ScaleHandleRules.js';
 import { constrainMoveDirection } from './MoveDirectionRules.js';

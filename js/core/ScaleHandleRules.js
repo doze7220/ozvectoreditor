@@ -167,8 +167,8 @@ export function collectScaleFrame(mode, bounds, viewScale) {
 }
 
 /**
- * 「下絵」ツールの角のハンドル（`UnderlayDragRules`）も使う。
  * カーソル位置の下にあるハンドルを返す。`handles`を末尾から見て、中心から縦横とも`SCALE_HANDLE_HIT_SCREEN_PX / viewScale`以内（境界を含む）の最初のもの（角が辺より優先）。
+ * 「下絵」ツールの角のハンドル（`UnderlayDragRules`）も使う。
  * @param {ScaleFrame|null} frame `collectScaleFrame`の結果
  * @param {{x: number, y: number}} point カーソル位置（ワールド）
  * @param {number} viewScale 表示倍率

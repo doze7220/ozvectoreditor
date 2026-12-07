@@ -16,7 +16,7 @@
     *   `hitTestUnderlay(view, point, viewScale)`：押下・カーソルの当たり。角のハンドル（当たりは`ScaleHandleRules.hitTestScaleHandle`をそのまま使う＝外枠のハンドルと同じ画面上6pxの正方形）→ 本体（四角の内側。境界を含む）→ 外（`null`）の順。`view.frame`が真（「下絵」ツール中で、下絵があって表示されている）のときだけ当たる。
     *   `resolveUnderlayDragChange(params)`：引いたときの変化。本体なら移動量（押した所からカーソルまで。`constrain`（`Shift`）なら`MoveDirectionRules.constrainMoveDirection`で限定）。角なら`ScaleHandleRules.computeBoundsScale`（`keepAspect: true`・`step: null`（スナップなし）・`fromCenter`＝`Alt`・`previous: {scaleX: 0, scaleY: 0}`）の結果から「引き始めの倍率に掛ける率（`factor`）」と動かない点（`originX`・`originY`）を返す。`scaleX`・`scaleY`のどちらかが0以下（図形なら裏返る位置・動かない点にちょうど重なる位置）なら`factor`は0（＝この後の範囲の収め方で下限1%になり、反転しない）。対角を固定する計算・中心を固定する計算・比を保つ倍率の決め方（`|raw−1|`の大きい向き）は`computeBoundsScale`の1か所のまま使い、同じ式を別に書かない。
 *   **倍率を範囲に収めて位置・倍率に直すのは`edit/UnderlayRules.js`の新しい関数`resolveUnderlayDragPlacement(start, change)`**。範囲`UNDERLAY_SCALE_RANGE`の持ち主が`UnderlayRules`（`edit/`）で、`core/`からは読めないため。移動は`start`に移動量を足すだけ。拡大縮小は`新しい倍率 = 範囲に収める(start.scale × factor)`、`r = 新しい倍率 ÷ start.scale`、`x = originX + (start.x − originX) × r`（`y`も同じ）。範囲の端に達したらそれ以上大きく（小さく）ならず、動かない点は動かない。範囲に収める式は`resolveScaleInput`と共有する（ファイル内の非公開の関数に出して2か所から呼ぶ）。
-*   **変化の形（`UnderlayDragChange`）の定義は`core/UnderlayDragRules`のtypedefが正本**。`edit/UnderlayRules`はJSDocの`import('../core/UnderlayDragRules.js').UnderlayDragChange`の型参照で受ける（型参照は`(型参照)`の行の無いフォルダの組ではフォルダの向き（`js/edit/ -> js/core/`は表にある）だけで照らされ、`出元だけ:`は当たらない。実行時のimportは増えない）。
+*   **変化の形（`UnderlayDragChange`）の定義は`core/UnderlayDragRules`のtypedefが正本**。`edit/UnderlayRules`・`edit/UnderlayController`はJSDocの`import('../core/UnderlayDragRules.js').UnderlayDragChange`の型参照で受ける（型参照は`(型参照)`の行の無いフォルダの組ではフォルダの向き（`js/edit/ -> js/core/`は表にある）だけで照らされ、`出元だけ:`は当たらない。実行時のimportは増えない）。
 *   **角のハンドルの位置は描画と当たりで同じものを使う**：`core/UnderlayToolRules.resolveUnderlayDrawView`の戻り値（`UnderlayDrawView`）に`handles`（枠を描くときは`collectUnderlayCorners(source)`の4つ、描かないときは空配列）を足す。`CanvasManager`はそれを描くだけ、`hitTestUnderlay`はそれを当たりに使うだけ（外枠のハンドルの`collectScaleFrame`→描画・当たりと同じ形）。`UnderlayToolRules`は`UnderlayDragRules`をimportする（規則→規則の一方向。`UnderlayDragRules`は`UnderlayToolRules`をimportせず、JSDocの型参照もしない。`hitTestUnderlay`の`view`は`UnderlayDragRules`内の typedef `UnderlayHitView`で受ける。4章タスク1）。
 *   `import-rules`の表は変えない（新しいimportは`core/`内の規則→規則（`UnderlayDragRules`→`ScaleHandleRules`・`MoveDirectionRules`、`UnderlayToolRules`→`UnderlayDragRules`）と、処理（`InputTracker`）→規則（`UnderlayDragRules`）だけ。どれも資料1章の「`core/`内の import の向き」に収まる）。
 
@@ -393,6 +393,12 @@
     *   `node tools/check-rules.js`が通ること。
 *   **作業内容** :
     *   2章『開発資料の更新予定』は「特になし」のまま（タスク1〜8で追記なし）。`PROJECT_ARCHITECTURE.md`は変更していない。`import-rules`の表も変えていない。
+
+### 通しの監査の指摘修正
+*   コメント（JSDoc）だけの修正。コードの動きは変えていない。
+    *   `js/core/UnderlayDragRules.js`の置き場所の理由のコメントの使い手に`edit/UnderlayController`（型参照だけ）を足した。2章の「`edit/UnderlayRules`は型参照で受ける」も、`edit/UnderlayController`も型参照で受ける旨に直した。
+    *   `js/core/InputTracker.js`の`#updateCursor`のJSDocで、下絵の当たり（underlayTarget）の地の文を、`@param rotationCorner`と`@param gradientHandle`の間から、最初の`@param`より前（グラデーションのハンドル名の段落の後）へ移した。
+    *   `js/core/ScaleHandleRules.js`の`hitTestScaleHandle`のJSDocで、要約の行を先頭に戻し、「「下絵」ツールの角のハンドル（`UnderlayDragRules`）も使う。」を2行目へ移した。
 
 ## 5. 懸念事項・要確認ポイント
 *   **【関係する範囲】の外で読んだもの**：`js/core/DisplayState.js`（下絵の表示の照会の口の名前を確かめるため。`getState().underlayVisible`だけで、`isUnderlayVisible`は無い）・`js/core/UnitSnapRules.js`の`roundPointToUnit`（`step: null`で丸めないことの確認）・`js/core/DragTracker.js`と`js/core/PressActionRules.js`の先頭（責務の確認）・`main.js`の`prepareSwitch`（キャンバスの切り替えで`applyMode(SELECT)`→`setMode`が先にドラッグを中断することの確認）・`test/core/InputModes.test.js`・`test/core/CursorShapeRules.test.js`・`test/core/UnderlayToolRules.test.js`・`test/edit/UnderlayController.test.js`の一部（直すテストの形の確認）・前回のRES（`_log/res/261207_1438_RES_Interrupt_Underlay_Load.md`。書式の確認）。

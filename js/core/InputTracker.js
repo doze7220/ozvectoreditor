@@ -2546,10 +2546,10 @@ export class InputTracker {
      * それ以外は引数のrotationCornerを渡す。
      * グラデーションのハンドル名（gradientHandle）は引数をそのまま規則へ渡す（グラデーションのモードのmousemoveだけが#findGradientHandleの結果を渡す。
      * ドラッグ中のカーソルは入力状態（DRAGGING_GRADIENT_HANDLE・REDRAWING_GRADIENT）で規則が決める）。
+     * 下絵の当たり（underlayTarget）は、下絵のドラッグ中（#underlayDragあり）は押した所の当たりを必ず渡し、それ以外は引数を渡す（下絵のモードのmousemoveだけが渡す）。
      * @param {PointHit | null} [hit=null] カーソル位置の当たり分類（#classifyPointの結果）。座標が不明なときはnull
      * @param {string | null} [scaleHandle=null] カーソル位置にある外枠のハンドル名（#findScaleHandleの結果。なければnull）
      * @param {string | null} [rotationCorner=null] カーソル位置にある回転の範囲の角の名前（#findRotationZoneの結果のcorner。なければnull）
-     * 下絵の当たり（underlayTarget）は、下絵のドラッグ中（#underlayDragあり）は押した所の当たりを必ず渡し、それ以外は引数を渡す（下絵のモードのmousemoveだけが渡す）。
      * @param {string | null} [gradientHandle=null] カーソル位置にあるグラデーションのハンドル名（#findGradientHandleの結果。なければnull）
      * @param {import('./UnderlayDragRules.js').UnderlayDragTarget | null} [underlayTarget=null] カーソル位置にある下絵の当たり（なければnull）
      */
