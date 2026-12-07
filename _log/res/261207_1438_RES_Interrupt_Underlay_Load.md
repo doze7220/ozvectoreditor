@@ -154,7 +154,7 @@
 *   （各タスクの実行時に影響が判明した場合は、この欄へ追記する）
 
 ## 3. タスクリスト
-*   [ ] タスク1: 下絵の保存先（`UnderlayStorage`新規・`CanvasStorage`の先頭の1文）
+*   [x] タスク1: 下絵の保存先（`UnderlayStorage`新規・`CanvasStorage`の先頭の1文）
     *   **監査** : あり（新しい保存の形・新しいデータベース）
     *   **対象ファイル** :
         *   `./js/io/UnderlayStorage.js` :（新規）
@@ -360,7 +360,9 @@
     *   `js/io/CanvasStorage.js`：先頭の責務定義の2行目「IndexedDBのAPIを呼ぶ唯一のモジュール。作業データの中身は解釈しない。」を「IndexedDBのAPIを呼ぶのは本モジュールと、下絵の記録（別のデータベース）の`UnderlayStorage`だけ。作業データの中身は解釈しない。」に直す。ほかは一切変えない（`STORAGE_CONFIG`・版・記録の形・メソッド）。
     *   テスト：置かない（`indexedDB`に依存。開発資料の更新予定に記載済み）。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/io/UnderlayStorage.js`を新規作成（importなし）。設定（`oz-vector-editor-underlay`・版1・`underlays`）、typedef `UnderlayRecord`、`open`（成功時に`onversionchange`で接続を閉じ`#db`・`#openPromise`を`null`へ）・`getRecord`・`putRecord`・`deleteRecord`・`deleteRecordsExcept`（1つのreadwriteトランザクションで`getAllKeys`→`onsuccess`で対象外のキーを`delete`、削除数を返す）・`#handleUpgrade`・`#runTransaction`を`CanvasStorage`にならって実装。別データベースにした理由・版を上げる手順・書き込み順序の保証・依存の制約をJSDocに記載。
+    *   `js/io/CanvasStorage.js`は先頭の責務定義の1文だけを指示どおり直した（ほかは無変更）。
+    *   `node --test`は5680件全件合格、`node tools/check-rules.js`は違反0件。テストは置いていない（`indexedDB`依存）。
 
 ### タスク2: 画像の読み取り（`DocumentFileIO.readImage`）
 *   **指示** :
