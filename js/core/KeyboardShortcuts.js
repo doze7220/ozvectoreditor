@@ -1,6 +1,6 @@
 /**
  * 責務：キーボードショートカットのキー→操作の対応表と、keydownの受理判定（IME変換中・テキスト入力中・修飾キー・
- * Spaceで操作する入力部品（typeがcheckbox・colorのinput。今当たるのは角のまとまりのチェックボックス）の操作中・ドラッグ中（拡大縮小・回転・グラデーションのハンドルを引く・引き直す・一覧の行のドラッグ中のcancelの例外を含む）・
+ * Spaceで操作する入力部品（typeがcheckbox・colorのinput。今当たるのは角のまとまりのチェックボックス）の操作中・ドラッグ中（拡大縮小・回転・グラデーションのハンドルを引く・引き直す・下絵を引く・一覧の行のドラッグ中のcancelの例外を含む）・
  * キーリピート・メニューを開いている間のキーの扱い（注入の照会）・preventDefaultの要否）のみを担う。操作の実体はmain.jsから注入されたコールバックへ委譲する。
  */
 
@@ -41,7 +41,7 @@ const ShiftRule = Object.freeze({
  * 戻り値true＝受理（preventDefault()する）、false＝受理せず（preventDefault()しない）を表す。
  * @typedef {Object} ShortcutActions
  * @property {() => boolean} isDragging ドラッグ中（InputTrackerのDragTrackerセッション中、一覧の行のドラッグ中、または右のパネルの列の境目のドラッグ中。閾値以前を含む）か。受理判定専用
- * @property {() => boolean} isCancelableDrag Esc（cancel）で中断できるドラッグ＝拡大縮小・回転・グラデーションのハンドルを引く・引き直すドラッグ（InputModesのCANCELABLE_DRAG_STATES）、または一覧の行のドラッグの最中か（閾値以前を含む）。受理判定専用。
+ * @property {() => boolean} isCancelableDrag Esc（cancel）で中断できるドラッグ＝拡大縮小・回転・グラデーションのハンドルを引く・引き直す・下絵を引くドラッグ（InputModesのCANCELABLE_DRAG_STATES）、または一覧の行のドラッグの最中か（閾値以前を含む）。受理判定専用。
  *     真の間は、cancelだけがShift・Alt・Ctrl（Meta）の押下を問わずisDraggingによる不実行を受けず呼ばれる（findCancelableDragBinding）
  * @property {(mode: string) => boolean} setMode 操作モード（OperationModeの値）へ切り替える
  *     （直線・曲線のツールで線を引いている途中なら、描いた分を残して終えてから切り替える）
@@ -261,7 +261,7 @@ const SHORTCUT_BINDINGS = Object.freeze([
 const CANCEL_BINDING = SHORTCUT_BINDINGS.find((binding) => binding.action === 'cancel');
 
 /**
- * Escで中断できるドラッグ（拡大縮小・回転・グラデーションのドラッグ＝InputModesのCANCELABLE_DRAG_STATES）・一覧の行のドラッグ中のcancel（Esc）の例外の判定（この判定はここ1箇所のみ）。#findBindingの照合より前に使われる。
+ * Escで中断できるドラッグ（拡大縮小・回転・グラデーション・下絵のドラッグ＝InputModesのCANCELABLE_DRAG_STATES）・一覧の行のドラッグ中のcancel（Esc）の例外の判定（この判定はここ1箇所のみ）。#findBindingの照合より前に使われる。
  * event.codeがcancelのエントリのcodesに含まれ、かつisCancelableDrag()が真のときだけcancelのエントリを返す。
  * Shift・Alt・Ctrl・Metaとevent.repeatは読まない（Escで中断できるドラッグ中は修飾キーを押したままでも中断できるようにするため。
  * 今の#findBindingはAlt押下で常に不一致、cancelはctrl: false・shift: FORBIDDENのため、その照合では拾えない）。
@@ -285,7 +285,7 @@ export function findCancelableDragBinding(event, isCancelableDrag) {
  * VectorModel・ViewTransform・InputTrackerインスタンス・DOMのボタン要素は参照しない
  * （documentのkeydown購読とdocument.activeElementの読み取りのみ）。keyupは購読しない。
  * 図形種別・操作モードごとの分岐は持たず、action名によるコールバック呼び出しのみを行う。
- * ドラッグ中は原則として何も実行しないが、Escで中断できるドラッグ（拡大縮小・回転・グラデーションのドラッグ）・一覧の行のドラッグ中のcancel（Esc）だけは修飾キーを問わず通す
+ * ドラッグ中は原則として何も実行しないが、Escで中断できるドラッグ（拡大縮小・回転・グラデーション・下絵のドラッグ）・一覧の行のドラッグ中のcancel（Esc）だけは修飾キーを問わず通す
  * （問い合わせは注入されたisCancelableDragのみ。判定はfindCancelableDragBindingの1か所）。
  */
 export class KeyboardShortcuts {
@@ -343,7 +343,7 @@ export class KeyboardShortcuts {
      *    Escでメニューを閉じるだけでcancelの操作（actions.cancel）は呼ばれないため、直線・曲線のツールで線を引いている途中にメニューを開いてEscで閉じても、線は消えない。
      *    ボタンを押してもフォーカスが移らないブラウザでは、テキスト入力の欄にフォーカスを残したままメニューを開けることがあり、
      *    そのとき手順2が先に効いてEscでメニューが閉じない（欄の外をクリックすれば閉じる）。
-     * 3. 一致エントリを求める。まずEscで中断できるドラッグ（拡大縮小・回転・グラデーションのドラッグ）・一覧の行のドラッグ中のcancelの例外（findCancelableDragBinding。Shift・Alt・Ctrl・Metaを問わず
+     * 3. 一致エントリを求める。まずEscで中断できるドラッグ（拡大縮小・回転・グラデーション・下絵のドラッグ）・一覧の行のドラッグ中のcancelの例外（findCancelableDragBinding。Shift・Alt・Ctrl・Metaを問わず
      *    Escにcancelのエントリを返す）、当たらなければ対応表から探す（#findBinding）。一致なしなら何もしない。
      * 4. ctrl: falseのエントリで、Spaceで操作する入力部品（isSpaceOperatedInputElement(document.activeElement)。
      *    typeがcheckbox・colorのinput。今当たるのは角のまとまりのチェックボックス）にフォーカスがあるなら何もしない（Ctrl付きのエントリは対象外）。

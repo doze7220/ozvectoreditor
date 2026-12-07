@@ -22,15 +22,19 @@ describe('InputState', () => {
     test('ROTATING_SELECTIONの値は同名の文字列', () => {
         assert.equal(InputState.ROTATING_SELECTION, 'ROTATING_SELECTION');
     });
+    test('DRAGGING_UNDERLAYの値は同名の文字列', () => {
+        assert.equal(InputState.DRAGGING_UNDERLAY, 'DRAGGING_UNDERLAY');
+    });
 });
 
 describe('CANCELABLE_DRAG_STATES', () => {
-    test('SCALING_SELECTION・ROTATING_SELECTION・DRAGGING_GRADIENT_HANDLE・REDRAWING_GRADIENTの4つだけ', () => {
+    test('SCALING_SELECTION・ROTATING_SELECTION・DRAGGING_GRADIENT_HANDLE・REDRAWING_GRADIENT・DRAGGING_UNDERLAYの5つだけ', () => {
         assert.deepEqual([...CANCELABLE_DRAG_STATES], [
             InputState.SCALING_SELECTION,
             InputState.ROTATING_SELECTION,
             InputState.DRAGGING_GRADIENT_HANDLE,
             InputState.REDRAWING_GRADIENT,
+            InputState.DRAGGING_UNDERLAY,
         ]);
     });
     test('凍結されている', () => {

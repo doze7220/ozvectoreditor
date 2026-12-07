@@ -159,7 +159,7 @@
         *   `node --test`全件合格・`node tools/check-rules.js`が通ること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク5: 下絵のドラッグの入力状態とカーソルの規則（`InputModes`・`CursorShapeRules`・`KeyboardShortcuts`のJSDoc）
+*   [x] タスク5: 下絵のドラッグの入力状態とカーソルの規則（`InputModes`・`CursorShapeRules`・`KeyboardShortcuts`のJSDoc）
     *   **監査** : あり（ファイルをまたぐ値の追加・判定表の変更）
     *   **対象ファイル** :
         *   `./js/core/InputModes.js` :（更新）
@@ -330,7 +330,12 @@
     *   `test/core/CursorShapeRules.test.js`に`describe('resolveCursorShape：下絵のモード(2c)')`を足す：IDLE・当たりなし→`'default'`／角`nw`・`se`→`'nwse-resize'`、`ne`・`sw`→`'nesw-resize'`／本体→`'move'`／`DRAGGING_UNDERLAY`で角→向きの形・本体→`'move'`／ほかの状態（例：`MARQUEE_SELECTING`）→`'default'`／パン中→`'grabbing'`・`Space`押下中（左ドラッグ状態でない）→`'grab'`・`Space`押下中でも`DRAGGING_UNDERLAY`（`isLeftDragState`真）なら向きの形／`isPickingShape`・`isSelected`を呼ばない。
     *   `js/core/KeyboardShortcuts.js`（JSDoc・コメントだけ。コードは変えない）：`Esc`で中断できるドラッグの列挙（先頭の責務定義・typedef `ShortcutActions`の`isCancelableDrag`と`cancel`・`findCancelableDragBinding`・クラスのJSDoc・`#handleKeyDown`の手順3）に「下絵のドラッグ（移動・拡大縮小）」を足す（例：「拡大縮小・回転・グラデーションのハンドルを引く・引き直す・下絵を引くドラッグ」）。先頭の責務定義は3行以内のまま。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/core/InputModes.js`：`InputState.DRAGGING_UNDERLAY`を末尾に追加（JSDocに状態の説明と拡大縮小・グラデーションに載せない理由）。`CANCELABLE_DRAG_STATES`の末尾に追加。`OperationMode`のJSDocの`UNDERLAY`を移動・拡大縮小の説明に直した。
+    *   `test/core/InputModes.test.js`：`DRAGGING_UNDERLAY`の値のテストを追加、`CANCELABLE_DRAG_STATES`のテストを5つに直した。
+    *   `js/core/CursorShapeRules.js`：`CursorShapeInput`に`underlayTarget`（型は`import()`の型参照のみ）。`resolveCursorShape`に(2c)を(2b)の後・(2a)の前へ追加（IDLE・`DRAGGING_UNDERLAY`以外は`default`、角は`resolveScaleHandleCursor`、本体は`move`）。JSDocの判定順・左ドラッグ状態の列挙・(3)・例外の文を更新。importは不変。
+    *   `test/core/CursorShapeRules.test.js`：`describe('resolveCursorShape：下絵のモード(2c)')`を追加（8件）。
+    *   `js/core/KeyboardShortcuts.js`：JSDoc・コメント5か所（先頭・`isCancelableDrag`・`findCancelableDragBinding`・クラスのJSDoc・`#handleKeyDown`手順3）に下絵のドラッグを追記。コード不変。
+    *   `node --test`全件合格（5790件）・`node tools/check-rules.js`合格。
 
 ### タスク6: 入力の下絵のドラッグ（`InputTracker`の注入・押下・追従・離す・中断）
 *   **指示** :

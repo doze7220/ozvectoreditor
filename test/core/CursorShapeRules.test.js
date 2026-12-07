@@ -382,3 +382,62 @@ describe('resolveCursorShape：グラデーションのモード(2b)', () => {
         assert.equal(resolveCursorShape(makeInput({ gradientHandle: 'end', hit: { handle: null, bodyId: 's1' } })), 'pointer');
     });
 });
+
+describe('resolveCursorShape：下絵のモード(2c)', () => {
+    const underlay = (overrides = {}) => makeInput({ mode: OperationMode.UNDERLAY, ...overrides });
+    const corner = (handle) => ({ kind: 'corner', handle });
+    const body = { kind: 'body', handle: null };
+
+    it('IDLEで当たりなし（省略・null）はdefault', () => {
+        assert.equal(resolveCursorShape(underlay()), 'default');
+        assert.equal(resolveCursorShape(underlay({ underlayTarget: null })), 'default');
+    });
+
+    it('角は外枠のハンドルと同じ向き（nw・seはnwse-resize、ne・swはnesw-resize）', () => {
+        assert.equal(resolveCursorShape(underlay({ underlayTarget: corner('nw') })), 'nwse-resize');
+        assert.equal(resolveCursorShape(underlay({ underlayTarget: corner('se') })), 'nwse-resize');
+        assert.equal(resolveCursorShape(underlay({ underlayTarget: corner('ne') })), 'nesw-resize');
+        assert.equal(resolveCursorShape(underlay({ underlayTarget: corner('sw') })), 'nesw-resize');
+    });
+
+    it('本体はmove', () => {
+        assert.equal(resolveCursorShape(underlay({ underlayTarget: body })), 'move');
+    });
+
+    it('DRAGGING_UNDERLAYでも角は向きの形・本体はmove', () => {
+        const drag = { state: InputState.DRAGGING_UNDERLAY, isLeftDragState: true };
+        assert.equal(resolveCursorShape(underlay({ ...drag, underlayTarget: corner('nw') })), 'nwse-resize');
+        assert.equal(resolveCursorShape(underlay({ ...drag, underlayTarget: corner('ne') })), 'nesw-resize');
+        assert.equal(resolveCursorShape(underlay({ ...drag, underlayTarget: body })), 'move');
+    });
+
+    it('ほかの状態ではdefault', () => {
+        assert.equal(resolveCursorShape(underlay({ state: InputState.MARQUEE_SELECTING, underlayTarget: body })), 'default');
+    });
+
+    it('パン中はgrabbing、スペース押下はgrab（左ドラッグ状態を除く）', () => {
+        assert.equal(resolveCursorShape(underlay({ isPanning: true, underlayTarget: body })), 'grabbing');
+        assert.equal(resolveCursorShape(underlay({ isSpacePressed: true, underlayTarget: body })), 'grab');
+        assert.equal(resolveCursorShape(underlay({
+            isSpacePressed: true,
+            isLeftDragState: true,
+            state: InputState.DRAGGING_UNDERLAY,
+            underlayTarget: corner('se'),
+        })), 'nwse-resize');
+    });
+
+    it('isPickingShape・isSelectedを呼ばず、待ち受け中でもcellにならない', () => {
+        const called = [];
+        const input = underlay({
+            underlayTarget: body,
+            isPickingShape: () => { called.push('pick'); return true; },
+            isSelected: () => { called.push('sel'); return true; },
+        });
+        assert.equal(resolveCursorShape(input), 'move');
+        assert.deepEqual(called, []);
+    });
+
+    it('選択モードではunderlayTargetを渡しても結果は変わらない', () => {
+        assert.equal(resolveCursorShape(makeInput({ underlayTarget: body })), 'default');
+    });
+});
