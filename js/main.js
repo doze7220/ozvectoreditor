@@ -667,6 +667,7 @@ document.addEventListener('DOMContentLoaded', () => {
         onDelete: (id) => canvasLibrary.deleteCanvas(id),
         onOpenFile: (file) => canvasFileOperations.openFile(file),
         onImportFile: (file) => canvasFileOperations.importFile(file),
+        onUnderlayFile: (file) => underlayController.loadImage(file),
         isManageLocked: isCanvasManageLocked
     });
 
@@ -1351,6 +1352,7 @@ document.addEventListener('DOMContentLoaded', () => {
         canvasFileOperations,
         isDragging: () => shortcutActions.isDragging(),
         canToggleCompound: () => itemListWiring.isCompoundToggleAvailable(),
+        hasUnderlay: () => underlayController.hasUnderlay(),
         runShortcutAction: (action, arg) => shortcutActions[action](arg),
         commands: {
             createCanvas: () => canvasLibrary.createCanvas(),
@@ -1358,6 +1360,8 @@ document.addEventListener('DOMContentLoaded', () => {
             importFile: () => canvasPalette.openImportPicker(),
             exportSprite: () => canvasFileOperations.exportSprite(),
             exportPng: () => pngExportWiring.open(),
+            loadUnderlay: () => canvasPalette.openUnderlayPicker(),
+            removeUnderlay: () => underlayController.remove(),
             deleteSelectionOrVertices: () => inputTracker.deleteSelectionOrVertices(),
             splitAtVertices: () => performPathSplit(() => pathSplitEditor.splitAtSelectedVertices()),
             deleteSegments: () => performPathSplit(() => pathSplitEditor.deleteSelectedSegments()),

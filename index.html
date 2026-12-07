@@ -1572,9 +1572,10 @@
         <section id="canvas-list-panel" class="side-panel">
             <div class="side-panel-header"><span class="side-panel-title">キャンバス</span></div>
             <div class="side-panel-body canvas-panel-body">
-                <!-- 2つの accept は拡張子の末尾で照合するため、.ozve.json も選べ、スプライトのJSも選べる。.json は作業データファイルのため accept から外さない -->
+                <!-- 2つの accept は拡張子の末尾で照合するため、.ozve.json も選べ、スプライトのJSも選べる。.json は作業データファイルのため accept から外さない。下絵の入力欄は画像だけを選ぶ -->
                 <input type="file" id="canvas-open-file-input" accept=".json,.js,application/json,text/javascript" hidden>
                 <input type="file" id="canvas-import-file-input" accept=".json,.js,application/json,text/javascript" hidden>
+                <input type="file" id="canvas-underlay-file-input" accept="image/*" hidden>
                 <div id="canvas-list" class="canvas-list side-panel-scroll"></div>
                 <p id="canvas-notice" class="canvas-notice" hidden></p>
                 <p id="canvas-file-notice" class="canvas-notice" hidden></p>

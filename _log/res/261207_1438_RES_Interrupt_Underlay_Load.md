@@ -280,7 +280,7 @@
         *   `node --test`全件合格・`node tools/check-rules.js`が通ること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク12: つなぐ所その2（「ファイル」メニューの2項目・ファイル選択の小窓）
+*   [x] タスク12: つなぐ所その2（「ファイル」メニューの2項目・ファイル選択の小窓）
     *   **監査** : あり（ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/core/MenuItemRules.js` :（更新）
@@ -567,7 +567,11 @@
     *   `js/main.js`：`canvasPalette`の生成に`onUnderlayFile: (file) => underlayController.loadImage(file)`、`menuBarWiring`の生成に`hasUnderlay: () => underlayController.hasUnderlay()`、`commands`に`loadUnderlay: () => canvasPalette.openUnderlayPicker()`・`removeUnderlay: () => underlayController.remove()`。
     *   テスト：`MenuItemRules.test.js`（`EXPECTED_LAYOUT`の`file`に区切りと2項目、項目数36→38、`command`の列挙に`loadUnderlay`・`removeUnderlay`、`title`を持つ項目の列挙に2つ、`loadUnderlay`は`loading`・`busy`の8通りで`isListLocked`が偽のときだけ押せる（`canManage`によらない）、`removeUnderlay`は`hasUnderlay`のときだけ）。`CanvasPalette.test.js`（偽のルートに`#canvas-underlay-file-input`を足す、`onUnderlayFile`が欠けると`Error`、要素が欠けると配線しない、`openUnderlayPicker`で`click`、`change`で`onUnderlayFile`が呼ばれ`value`が空になる）。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   指示どおり実施。`MenuItemRules`（「ファイル」に区切り・「下絵を読み込む」「下絵を外す」・`hasUnderlay`・JSDoc）、`MenuBarWiring`（`hasUnderlay`の注入・検査・`#collectFacts`）、`CanvasPalette`（`#canvas-underlay-file-input`・`onUnderlayFile`・`openUnderlayPicker()`・責務定義とJSDoc）、`index.html`（非表示の入力欄とコメント）、`main.js`（`onUnderlayFile`・`hasUnderlay`・`commands`の2つ）。
+    *   追記の依頼：`CanvasPalette.js`のtypedef`FileNotice`の`fileName`の説明を`CanvasFileOperations`側に合わせて「出力の失敗・下絵の通知は`null`」に直した。
+    *   テスト：`MenuItemRules.test.js`（配置・38項目・command12個・title6個・`loadUnderlay`の8通り・`removeUnderlay`）、`CanvasPalette.test.js`（要素・`onUnderlayFile`欠け・要素欠けで配線しない・`openUnderlayPicker`・`change`）。
+    *   `node --test`全件合格（5743）・`node tools/check-rules.js`合格・`node --check js/main.js`通過。
+    *   手で確かめる所：「ファイル」メニューの「下絵を読み込む」で画像の選択小窓が開き、選ぶと下絵になる（キャンセルでは何も起きない）、下絵が無いときは「下絵を外す」が押せず、あれば押して消える、読み込み中・処理中は「下絵を読み込む」が押せない。
 
 ### タスク13: オプションバーの下絵のまとまりの部品（`OptionBarUnderlayGroup`新規）
 *   **指示** :

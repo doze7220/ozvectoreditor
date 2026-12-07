@@ -53,6 +53,7 @@ import { isListLocked } from './ItemListRules.js';
  * @property {boolean} canUngroup フォルダを解除できるか
  * @property {boolean} canToggleCompound 複合パスを切り替えられるか
  * @property {{bringToFront: boolean, bringForward: boolean, sendBackward: boolean, sendToBack: boolean}} canReorder 重なり順の4操作が働くか
+ * @property {boolean} hasUnderlay 開いているキャンバスに下絵があるか
  * @property {{outline: boolean, darkBackground: boolean, gridVisible: boolean, underlayVisible: boolean, floatWindowsVisible: boolean}} display `displayState.getState()`の5つ
  */
 
@@ -96,7 +97,7 @@ function menu(id, label, entries) {
 
 /**
  * メニューの定義（ファイル・編集・パス・表示の順）。項目・区切りの並びはこの1か所。
- * 取り消し・やり直し・削除・結合と、新規・出力（JS）・出力（PNG）・開く・インポートは、ボタンを持たずメニューの項目だけで行う（`index.html`にこれらのボタンは無く、`CanvasPalette`のパネルにもボタンの段は無い）。
+ * 取り消し・やり直し・削除・結合と、新規・出力（JS）・出力（PNG）・開く・インポート・下絵を読み込む・下絵を外すは、ボタンを持たずメニューの項目だけで行う（`index.html`にこれらのボタンは無く、`CanvasPalette`のパネルにもボタンの段は無い）。
  * ステータスバー・オプションバー・左のツールバーのボタンの移動と、この定義にない項目の追加（キーの割り当ての追加・変更を含む）は無い。
  * @type {ReadonlyArray<Readonly<MenuDefinition>>}
  */
@@ -119,6 +120,15 @@ export const MENU_DEFINITIONS = Object.freeze([
         item('exportPng', '出力（PNG）', null, null, undefined, {
             command: 'exportPng',
             title: '絵全体（隠した図形を除く）を、指定の幅・高さのPNG（.png）の画像としてダウンロードします',
+        }),
+        SEPARATOR,
+        item('loadUnderlay', '下絵を読み込む', null, null, undefined, {
+            command: 'loadUnderlay',
+            title: '画像（PNG・JPEGなど）を下絵として、図形の後ろに表示します',
+        }),
+        item('removeUnderlay', '下絵を外す', null, null, undefined, {
+            command: 'removeUnderlay',
+            title: '開いているキャンバスの下絵を消します（取り消せません）',
         }),
     ]),
     menu('edit', '編集', [
@@ -184,6 +194,7 @@ export function isCanvasManageLocked(fileState) {
  * すべて選択・選択の反転・アウトライン・背景（黒）・グリッド・下絵・拡大・縮小・表示のリセット・パネルを隠すは常に押せる
  * （キーが常に受理するため。押しても何も変わらないことがある。拡大・縮小は倍率の上限・下限でも押せる）。
  * 出力（PNG）は出力（JS）が押せる条件に加え、見えている図形が1つ以上のとき押せる。
+ * 下絵を読み込むはインポートと同じ（読み込み中・処理中でない。`canManage`は見ない）、下絵を外すは開いているキャンバスに下絵があるとき（`hasUnderlay`）押せる。
  * @param {MenuItemFacts} facts 照会の値の組
  * @returns {Object<string, MenuItemState>} 全項目のidをキーにした新しいオブジェクト
  */
@@ -203,6 +214,8 @@ export function resolveMenuItemStates(facts) {
         importFile: listEnabled,
         exportSprite: listEnabled,
         exportPng: listEnabled && typeof facts.visibleShapeCount === 'number' && facts.visibleShapeCount > 0,
+        loadUnderlay: listEnabled,
+        removeUnderlay: facts.hasUnderlay === true,
         undo: facts.canUndo === true || facts.hasDraftShape === true,
         redo: facts.canRedo === true,
         cut: facts.canCut === true,

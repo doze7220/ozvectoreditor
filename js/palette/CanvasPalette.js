@@ -1,7 +1,7 @@
 /**
  * 責務：キャンバスパレット（キャンバス一覧・名前の変更・削除・ファイルを選ぶ小窓の入口・保存状態とファイル操作の通知の表示）の
  * DOM操作を担う自己完結UI部品。操作の実行・行のロックの判定は注入されたコールバック・規則の関数へ委譲する。
- * 新規作成・出力（JS）・出力（PNG）・開く・インポートのボタンは持たず（パネルにボタンの段は無い）、メニューの「ファイル」の項目から呼ばれる。
+ * 新規作成・出力（JS）・出力（PNG）・開く・インポート・下絵を読み込むのボタンは持たず（パネルにボタンの段は無い）、メニューの「ファイル」の項目から呼ばれる。
  */
 
 /**
@@ -54,7 +54,7 @@ const LOADING_TEXT = '読み込み中…';
  * ファイル操作の通知。`js/edit/CanvasFileOperations.js`のtypedef`FileNotice`と同じ内容であり、形を変える場合は両方を揃えること。
  * @typedef {Object} FileNotice
  * @property {'readFailed'|'partialRead'|'noShapes'|'spriteExportFailed'|'pngExportFailed'|'underlayReadFailed'|'underlaySaveFailed'} kind 通知の種類
- * @property {string|null} fileName 対象のファイル名（出力の失敗は`null`）
+ * @property {string|null} fileName 対象のファイル名（出力の失敗・下絵の通知は`null`）
  * @property {number} skippedCount 読めなかった図形の数（`partialRead`以外は0）
  */
 
@@ -72,6 +72,7 @@ const LOADING_TEXT = '読み込み中…';
  * @property {(id: string) => *} onDelete 削除の確認の小窓で「OK」が押されたとき、そのキャンバスを削除する
  * @property {(file: File) => *} onOpenFile 「開く」（メニューの項目）でファイルが選ばれたとき、新しいキャンバスとして開く（`file`は不透明に渡す）
  * @property {(file: File) => *} onImportFile 「インポート」（メニューの項目）でファイルが選ばれたとき、開いているキャンバスへ追加する（`file`は不透明に渡す）
+ * @property {(file: File) => *} onUnderlayFile 「下絵を読み込む」（メニューの項目）で画像が選ばれたとき、開いているキャンバスの下絵にする（`file`は不透明に渡す）
  * @property {(state: CanvasPaletteState) => boolean} isManageLocked 一覧の行のボタン（開く・✎・🗑）を押せない状態にするかを決める規則
  *     （`main.js`が`core/MenuItemRules.isCanvasManageLocked`を渡す。メニューの新規・開くと同じ関数）
  */
@@ -89,11 +90,11 @@ const LOADING_TEXT = '読み込み中…';
  *   - 新しいキャンバスの記録を書けないとき（公開メソッド`confirmOpenUnsaved()`）：`window.confirm('新しいキャンバスを保存できませんでした。保存しないまま開きますか？')`を表示し、結果を返す
  *     （`CanvasLibrary`の注入関数から呼ばれる。配線の有無によらず動く）。
  *   - 押されたボタンにフォーカスが残ると`Enter`で再度押されるため、操作の処理前に押されたボタンの`blur()`を呼ぶ。
- *   - ファイルを選ぶ`input`を「開く」用と「インポート」用の2つに分けるのは、どちらの項目から開いた小窓かを覚える状態を持たずに済むため。
- *   - 非表示の`input type="file"`（`#canvas-open-file-input`・`#canvas-import-file-input`）の`change`で選ばれたファイルを取り出し、
+ *   - ファイルを選ぶ`input`を「開く」用・「インポート」用・「下絵を読み込む」用（画像だけ）の3つに分けるのは、どちらの項目から開いた小窓かを覚える状態を持たずに済むため。
+ *   - 非表示の`input type="file"`（`#canvas-open-file-input`・`#canvas-import-file-input`・`#canvas-underlay-file-input`）の`change`で選ばれたファイルを取り出し、
  *     `input.value`を空にして（同じファイルを続けて選んでも毎回`change`が起きるように）`input`を`blur()`したのち、
- *     ファイルがあれば`onOpenFile(file)`／`onImportFile(file)`を呼ぶ。小窓のキャンセルでは`change`が起きず、何も呼ばない。`file`の中身・名前は読まない。
- *   - 公開メソッド`openFilePicker()`・`openImportPicker()`は、`input`の`click()`を同期的に呼んで小窓を開く（メニューの項目から呼ばれる。配線していなければ何もしない）。選ばれたファイルの扱いは上と同じ。
+ *     ファイルがあれば`onOpenFile(file)`／`onImportFile(file)`／`onUnderlayFile(file)`を呼ぶ。小窓のキャンセルでは`change`が起きず、何も呼ばない。`file`の中身・名前は読まない。
+ *   - 公開メソッド`openFilePicker()`・`openImportPicker()`・`openUnderlayPicker()`は、`input`の`click()`を同期的に呼んで小窓を開く（メニューの項目から呼ばれる。配線していなければ何もしない）。選ばれたファイルの扱いは上と同じ。
  *
  * ■ 持たないもの
  *   - 読み込みの判定（ファイルの形式・版の判定）は`CanvasFileOperations`が持ち、本クラスは持たない（空の名前などの受理判定は`CanvasPaletteActions`の`onRename`のとおり`CanvasLibrary`側）。
@@ -137,6 +138,12 @@ export class CanvasPalette {
     #importFileInput = null;
 
     /**
+     * @type {HTMLInputElement|null} 下絵を読み込むの非表示の`input type="file"`（`#canvas-underlay-file-input`）。見つからなければnull。
+     * @private
+     */
+    #underlayFileInput = null;
+
+    /**
      * @type {HTMLElement|null} ファイル操作の通知の表示先（`#canvas-file-notice`）。見つからなければnull。
      * @private
      */
@@ -161,41 +168,45 @@ export class CanvasPalette {
     #namesById = new Map();
 
     /**
-     * ルート要素内の`#canvas-list`・`#canvas-notice`・`#canvas-open-file-input`・`#canvas-import-file-input`・`#canvas-file-notice`を解決し、
+     * ルート要素内の`#canvas-list`・`#canvas-notice`・`#canvas-open-file-input`・`#canvas-import-file-input`・`#canvas-underlay-file-input`・`#canvas-file-notice`を解決し、
      * 隠したファイルの入力欄の`change`と一覧のクリックを配線する。
      * コールバックが関数でなければ`Error`を投げる。要素が1つでも欠ける場合は`console.warn`で報告し、配線しない。
      * @param {HTMLElement|null} rootElement キャンバスパレットのルート要素（`#canvas-list-panel`。右のパネルの列のキャンバスの一覧のパネル）
      * @param {CanvasPaletteActions} actions 操作コールバック群
-     * @throws {Error} `onOpen`・`onRename`・`onDelete`・`onOpenFile`・`onImportFile`・`isManageLocked`のいずれかが関数でない場合
+     * @throws {Error} `onOpen`・`onRename`・`onDelete`・`onOpenFile`・`onImportFile`・`onUnderlayFile`・`isManageLocked`のいずれかが関数でない場合
      */
     constructor(rootElement, actions) {
-        const { onOpen, onRename, onDelete, onOpenFile, onImportFile, isManageLocked } = actions || {};
+        const { onOpen, onRename, onDelete, onOpenFile, onImportFile, onUnderlayFile, isManageLocked } = actions || {};
         if (typeof onOpen !== 'function' || typeof onRename !== 'function' || typeof onDelete !== 'function'
             || typeof onOpenFile !== 'function' || typeof onImportFile !== 'function'
-            || typeof isManageLocked !== 'function') {
-            throw new Error('CanvasPalette: onOpen / onRename / onDelete / onOpenFile / onImportFile / isManageLocked には関数を指定してください。');
+            || typeof onUnderlayFile !== 'function' || typeof isManageLocked !== 'function') {
+            throw new Error('CanvasPalette: onOpen / onRename / onDelete / onOpenFile / onImportFile / onUnderlayFile / isManageLocked には関数を指定してください。');
         }
-        this.#actions = { onOpen, onRename, onDelete, onOpenFile, onImportFile, isManageLocked };
+        this.#actions = { onOpen, onRename, onDelete, onOpenFile, onImportFile, onUnderlayFile, isManageLocked };
 
         let openFileInput = null;
         let importFileInput = null;
+        let underlayFileInput = null;
         if (rootElement) {
             this.#listElement = rootElement.querySelector('#canvas-list');
             this.#noticeElement = rootElement.querySelector('#canvas-notice');
             openFileInput = rootElement.querySelector('#canvas-open-file-input');
             importFileInput = rootElement.querySelector('#canvas-import-file-input');
+            underlayFileInput = rootElement.querySelector('#canvas-underlay-file-input');
             this.#fileNoticeElement = rootElement.querySelector('#canvas-file-notice');
         }
         if (!this.#listElement || !this.#noticeElement
-            || !openFileInput || !importFileInput || !this.#fileNoticeElement) {
-            console.warn('CanvasPalette: キャンバスパレットの要素（#canvas-list / #canvas-notice / #canvas-open-file-input / #canvas-import-file-input / #canvas-file-notice）が見つかりません。配線しません。');
+            || !openFileInput || !importFileInput || !underlayFileInput || !this.#fileNoticeElement) {
+            console.warn('CanvasPalette: キャンバスパレットの要素（#canvas-list / #canvas-notice / #canvas-open-file-input / #canvas-import-file-input / #canvas-underlay-file-input / #canvas-file-notice）が見つかりません。配線しません。');
             return;
         }
 
         this.#openFileInput = openFileInput;
         this.#importFileInput = importFileInput;
+        this.#underlayFileInput = underlayFileInput;
         this.#bindFileInput(openFileInput, (file) => this.#actions.onOpenFile(file));
         this.#bindFileInput(importFileInput, (file) => this.#actions.onImportFile(file));
+        this.#bindFileInput(underlayFileInput, (file) => this.#actions.onUnderlayFile(file));
         this.#listElement.addEventListener('click', (event) => this.#handleListClick(event));
         this.#isWired = true;
     }
@@ -223,6 +234,18 @@ export class CanvasPalette {
             return;
         }
         this.#importFileInput.click();
+    }
+
+    /**
+     * 「下絵を読み込む」のファイル選択の小窓を開く（非表示の`#canvas-underlay-file-input`の`click()`を同期的に呼ぶだけ）。
+     * 呼び方・配線していないときの扱い・選ばれたファイルの扱いは`openFilePicker()`と同じ（`onUnderlayFile`へ渡す）。
+     * @returns {void}
+     */
+    openUnderlayPicker() {
+        if (!this.#isWired) {
+            return;
+        }
+        this.#underlayFileInput.click();
     }
 
     /**

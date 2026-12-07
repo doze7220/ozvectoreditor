@@ -30,6 +30,7 @@ import { ShapeOrderOperation } from '../edit/ShapeOrderRules.js';
  * @property {import('../edit/CanvasFileOperations.js').CanvasFileOperations} canvasFileOperations `getState()`の照会と`onChange`の購読
  * @property {() => boolean} isDragging ドラッグ中か（真の間はメニューを開かない）
  * @property {() => boolean} canToggleCompound 複合パスの切り替えを受理するかの照会
+ * @property {() => boolean} hasUnderlay 開いているキャンバスに下絵があるかの照会（「下絵を外す」の押せる/押せない）
  * @property {(action: string, arg?: *) => *} runShortcutAction キーと同じ注入の関数（`KeyboardShortcuts`へ渡すものと同じ）を名前で呼ぶ関数
  * @property {Object<string, () => *>} commands `command`を持つ項目の処理（`MENU_DEFINITIONS`の`command`の名前の関数）
  */
@@ -69,15 +70,16 @@ export class MenuBarWiring {
 
     /**
      * @param {MenuBarWiringOptions} options 注入する照会・関数
-     * @throws {Error} `isDragging`・`canToggleCompound`・`runShortcutAction`が関数でないとき、
+     * @throws {Error} `isDragging`・`canToggleCompound`・`hasUnderlay`・`runShortcutAction`が関数でないとき、
      *   または項目の`command`の名前に当たる関数が`commands`に無いとき
      */
     constructor(options) {
-        const { isDragging, canToggleCompound, runShortcutAction, commands } = options ?? {};
+        const { isDragging, canToggleCompound, hasUnderlay, runShortcutAction, commands } = options ?? {};
         if (typeof isDragging !== 'function'
             || typeof canToggleCompound !== 'function'
+            || typeof hasUnderlay !== 'function'
             || typeof runShortcutAction !== 'function') {
-            throw new Error('MenuBarWiring: isDragging / canToggleCompound / runShortcutAction は関数である必要があります');
+            throw new Error('MenuBarWiring: isDragging / canToggleCompound / hasUnderlay / runShortcutAction は関数である必要があります');
         }
         for (const menu of MENU_DEFINITIONS) {
             for (const entry of menu.entries) {
@@ -224,7 +226,7 @@ export class MenuBarWiring {
     #collectFacts() {
         const {
             model, historyManager, inputTracker, clipboardController, pathJoiner, pathSplitEditor,
-            groupEditor, shapeOrderEditor, transformInputEditor, displayState, canvasFileOperations, canToggleCompound
+            groupEditor, shapeOrderEditor, transformInputEditor, displayState, canvasFileOperations, canToggleCompound, hasUnderlay
         } = this.#options;
         const fileState = canvasFileOperations.getState();
         const splitAvailability = pathSplitEditor.getAvailability();
@@ -251,6 +253,7 @@ export class MenuBarWiring {
                 sendBackward: shapeOrderEditor.canApply(ShapeOrderOperation.SEND_BACKWARD),
                 sendToBack: shapeOrderEditor.canApply(ShapeOrderOperation.SEND_TO_BACK)
             },
+            hasUnderlay: hasUnderlay(),
             display: displayState.getState()
         };
     }

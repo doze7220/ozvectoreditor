@@ -49,7 +49,7 @@ function createFakeElement() {
 
 /** 偽のルート要素が解決できるセレクタ。 @type {string[]} */
 const SELECTORS = [
-    '#canvas-list', '#canvas-notice', '#canvas-open-file-input', '#canvas-import-file-input', '#canvas-file-notice'
+    '#canvas-list', '#canvas-notice', '#canvas-open-file-input', '#canvas-import-file-input', '#canvas-underlay-file-input', '#canvas-file-notice'
 ];
 
 /**
@@ -87,6 +87,7 @@ function createActions() {
             onDelete: noop,
             onOpenFile: noop,
             onImportFile: noop,
+            onUnderlayFile: noop,
             isManageLocked: () => false
         }
     };
@@ -146,6 +147,25 @@ describe('CanvasPalette 通知・状態表示の文言と配線', () => {
         assert.equal(warn.mock.callCount(), 0);
         assert.equal(typeof root.elements['#canvas-open-file-input'].listeners.change, 'function');
         assert.equal(typeof root.elements['#canvas-import-file-input'].listeners.change, 'function');
+        assert.equal(typeof root.elements['#canvas-underlay-file-input'].listeners.change, 'function');
+    });
+
+    it('下絵の入力欄が欠けると、console.warnして配線しない', (t) => {
+        const warn = t.mock.method(console, 'warn', () => {});
+        const root = createFakeRoot();
+        delete root.elements['#canvas-underlay-file-input'];
+        const palette = new CanvasPalette(root, createActions().actions);
+        assert.equal(warn.mock.callCount(), 1);
+        assert.equal(warn.mock.calls[0].arguments[0].includes('#canvas-underlay-file-input'), true);
+        assert.doesNotThrow(() => palette.openUnderlayPicker());
+        assert.equal(root.elements['#canvas-open-file-input'].listeners.change, undefined);
+    });
+
+    it('必須のコールバック（onUnderlayFile）が欠けるとErrorを投げる', (t) => {
+        t.mock.method(console, 'warn', () => {});
+        const { actions } = createActions();
+        delete actions.onUnderlayFile;
+        assert.throws(() => new CanvasPalette(createFakeRoot(), actions), /onUnderlayFile/);
     });
 
     it('消した4つのボタンのidを照会しない', (t) => {
@@ -320,6 +340,34 @@ describe('CanvasPalette ファイルの小窓を開く公開メソッド（メ�
         assert.equal(root.elements['#canvas-open-file-input'].clickCount, 0);
     });
 
+    it('openUnderlayPicker()は下絵の隠したinputのclick()を1回だけ呼び、ほかの2つのinputは呼ばない', (t) => {
+        const { palette, root } = createWired(t);
+        palette.openUnderlayPicker();
+        assert.equal(root.elements['#canvas-underlay-file-input'].clickCount, 1);
+        assert.equal(root.elements['#canvas-open-file-input'].clickCount, 0);
+        assert.equal(root.elements['#canvas-import-file-input'].clickCount, 0);
+    });
+
+    it('下絵のinputのchangeでonUnderlayFileへファイルを渡し、valueを空にしてblurする。ファイルが無ければ呼ばない', (t) => {
+        t.mock.method(console, 'warn', () => {});
+        const root = createFakeRoot();
+        const received = [];
+        const { actions } = createActions();
+        actions.onUnderlayFile = (file) => { received.push(file); };
+        new CanvasPalette(root, actions);
+        const input = root.elements['#canvas-underlay-file-input'];
+        const file = { name: 'c.png' };
+        input.files = [file];
+        input.value = 'c.png';
+        input.listeners.change();
+        assert.deepEqual(received, [file]);
+        assert.equal(input.value, '');
+        assert.equal(input.blurCount, 1);
+        input.files = [];
+        input.listeners.change();
+        assert.deepEqual(received, [file]);
+    });
+
     it('2つのメソッドはinputのフォーカスを外さない（blurはchangeのときだけ）', (t) => {
         const { palette, root } = createWired(t);
         palette.openFilePicker();
@@ -372,5 +420,6 @@ describe('CanvasPalette ファイルの小窓を開く公開メソッド（メ�
         const palette = new CanvasPalette(null, actions);
         assert.doesNotThrow(() => palette.openFilePicker());
         assert.doesNotThrow(() => palette.openImportPicker());
+        assert.doesNotThrow(() => palette.openUnderlayPicker());
     });
 });
