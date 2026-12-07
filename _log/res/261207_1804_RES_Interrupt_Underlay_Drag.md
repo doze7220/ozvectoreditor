@@ -172,7 +172,7 @@
         *   `node --test`全件合格・`node tools/check-rules.js`が通ること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク6: 入力の下絵のドラッグ（`InputTracker`の注入・押下・追従・離す・中断）
+*   [x] タスク6: 入力の下絵のドラッグ（`InputTracker`の注入・押下・追従・離す・中断）
     *   **監査** : あり（入力の流れの追加・注入の口の追加）
     *   **対象ファイル** :
         *   `./js/core/InputTracker.js` :（更新）
@@ -363,7 +363,8 @@
         *   先頭の責務定義：入力の列挙に「「下絵」ツールでの下絵の移動・拡大縮小（位置・倍率は注入の口へ渡すだけ）」、修飾キーの読み取りの列挙に「下絵のドラッグでShift・Altを規則の関数へ渡すこと」を足す（3行以内のまま）。クラスのJSDocの状態の列挙・Shiftが効く所（下絵の本体の移動の向きの限定）・「Escで中断できるドラッグ」の段に下絵のドラッグを足し、下絵のモードの段落（「下絵のモードでは、押下の当たり（`UnderlayDragRules.hitTestUnderlay`）が角・本体のときだけ下絵のドラッグを始め、追従のたびに`resolveUnderlayDragChange`の変化を注入の`previewUnderlayDrag`へ渡すだけ。下絵の位置・倍率・範囲は知らず、編集操作として伝えない。図形の当たり分類・選択・ホバーには触れない」）を足す。`this.state`のJSDocの状態の列挙にも足す。
     *   テストは置かない（`InputTracker`はテストを置かないファイル）。`node --test`の全件合格と`node tools/check-rules.js`だけを確かめる。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/core/InputTracker.js`：`hitTestUnderlay`・`resolveUnderlayDragChange`をimport。`InputAssist`に`getUnderlayView`・`beginUnderlayDrag`・`previewUnderlayDrag`・`endUnderlayDrag`を追加（`NO_INPUT_ASSIST`の既定・コンストラクタの正規化・各JSDocを更新）。private`#underlayDrag`を追加。`handleMouseDown`に下絵の枝（当たれば`#beginUnderlayDrag`、外れは何もしない。グラデーションの枝の前）。`#beginUnderlayDrag`・`#applyUnderlayUpdate`・`#endUnderlayDragIfActive`を新設。`#isLeftDragState`・`#onLeftDragStart`（`beginEdit`は呼ばない）・`#applyLeftDragUpdate`・`#onLeftDragEnd`・`#onLeftDragCancel`・`#finishLeftDrag`に下絵の分を追加。`#updateCursor`に第5引数`underlayTarget`（ドラッグ中は控えの`target`）。先頭の責務定義・クラスのJSDoc・`isScalingSelection`・`cancelDraftOrClearSelection`・`setMode`・`abortOngoingOperation`・`handleWheel`・`this.state`などのJSDocを更新。`performUndo`はドラッグ中`isDragging()`で先に返るため判定は変えず、コードも変えていない。
+    *   `node --test`全件合格（5790件）・`node tools/check-rules.js`合格。
 
 ### タスク7: 「下絵」ツール中のカーソル（`InputTracker`の`mousemove`）
 *   **指示** :
