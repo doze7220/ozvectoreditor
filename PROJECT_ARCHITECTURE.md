@@ -29,7 +29,7 @@ AIは新規にファイルを作成、あるいはログを記録する際、必
 │   ├── palette/   # 自己完結するUI部品（DOM操作専任）。VectorModel・図形データ・選択状態に関与せず、受け取るのは注入された値とコールバックのみ。オプションバーのまとまりごとに1ファイル。自己完結するUI部品はここに追加する
 │   ├── wiring/    # DOMの取得・購読の登録・同期の配線。判定・計算の規則は持たず、core/ の規則と部品・palette/ のUI部品・edit/ の照会・asset/sprite/ のスプライトの描画・注入された関数・core/ の状態を持つクラスのメソッドへ渡すだけ
 │   ├── edit/      # io/・core/ の機能を組み合わせて図形一式を扱う手順。DOM・図形種別の分岐・図形固有のプロパティ名（例外は StylePanelRules・ShapeStyleEditor。共通プロパティのスタイル7つ（線の色・太さ・線の位置・線の端・線の角・塗りの色・塗りのグラデーション）を読む）・図形のid形式・操作モードを知らず、InputTracker に依存しない。状態を持つ依存（VectorModel・HistoryManager・CanvasStorage など）と操作モードに依存する判定・処理は注入で受け取る（実体は main.js が与える）。core/ から使うのは規則のファイルだけ
-│   ├── io/        # 作業データ形式の変換・スプライト（書き出し形式）の組み立て・書き出したスプライトJSのPNG用の<canvas>への描き出し・開く／インポートで選ばれたファイルの中身の判別・保存先（IndexedDB・localStorage）とファイルの読み書き（読み取り・ダウンロード）のみ
+│   ├── io/        # 作業データ形式の変換・スプライト（書き出し形式）の組み立て・書き出したスプライトJSのPNG用の<canvas>への描き出し・開く／インポートで選ばれたファイルの中身の判別・保存先（IndexedDB のキャンバスの記録と下絵の記録・localStorage）とファイルの読み書き（読み取り（画像のデコードを含む）・ダウンロード）のみ
 │   └── check/     # スプライト確認用ページの起動・ファイルの判定・描画
 ├── asset/
 │   ├── icon/      # WEBアイコン（ブラウザのタブなどに出る4つのPNG）。HTMLの<link>だけが使う。JSからはimportしない
@@ -85,7 +85,7 @@ tools/         -> node:
 
 *   表で照らせない、判断の要る向き（監査で見る）：
     *   `edit/ → core/` で import するのは `core/` の状態を持たない規則のファイルのみ（`VectorModel` と、履歴の `beginEdit`・`commitEdit` の口（`HistoryManager`）は注入で受け取る）。
-    *   `edit/` 内の import は、1件の編集操作の手順・UIの手順がその規則を import する形と、規則の `StylePanelRules`・`FillGradientRules` が色の規則 `ColorRules` を、`StylePanelRules` がグラデーションの規則 `FillGradientRules` を import する形だけ。
+    *   `edit/` 内の import は、1件の編集操作の手順・UIの手順がその規則を import する形と、規則の `StylePanelRules`・`FillGradientRules` が色の規則 `ColorRules` を、`StylePanelRules` がグラデーションの規則 `FillGradientRules` を import する形と、下絵の規則 `UnderlayRules` が位置の欄・不透明度の欄の規則 `PositionInputRules`・`OpacityFieldRules` を import する形だけ。
     *   `shapes/` 内は、規則のファイルが図形クラス・ほかの規則のファイルを import する。
     *   `wiring/` が `core/` の状態を持つ部品を生成して持つのは、`ItemListRowDrag` の `DragTracker` と `SidePanelWiring` の `DragTracker` の2つだけ（ほかは注入された部品のメソッドを呼ぶだけ）。
     *   表の `js/core/ -> js/shapes/` の行の細部：`RotationRules` が `ShapeGeometry` から import するのは `applyAffineTransformToPoint` のみ。`(型参照)` の行の型参照が指すのは `ShapeGeometry` の `AffineTransform`。
@@ -118,7 +118,8 @@ tools/         -> node:
 *   オプションバーのまとまりの出す・隠す（今のツール → 出すまとまり） → `js/core/OptionBarGroupRules.js` の `resolveOptionBarGroupVisibility` だけ（`main.js`・`palette/`・`index.html` は照会の結果を当てるだけ）
 *   グラデーションの値の決まり（種類・色の並び・座標の持ち方・受理）と変形に合わせて動かす計算 → `js/shapes/FillGradient.js` だけ
 *   グラデーションの初めの向き・範囲の求め方と、キャンバスの上でハンドルを引く・引き直すときの値の求め方（ハンドルの位置・形を保つ当て方・真円の作り方） → `js/edit/FillGradientRules.js` だけ
-*   キャンバス要素の大きさ（`clientWidth`・`clientHeight`）を使う計算 → `js/main.js` の `resetViewToCenter`・`zoomAtCanvasCenter` と `js/wiring/DisplayWiring.js` の `#fitViewToShapes` だけ（例外：`js/core/CanvasManager.js` の `resize`、`js/core/RulerRenderer.js` の `resize`、`js/core/InputTracker.js` の `getScreenCoordinate`）
+*   下絵の状態（どのキャンバスのものか・画像・位置・倍率・不透明度）とその保存先への読み書きの手順 → `js/edit/UnderlayController.js` だけ（描画・オプションバー・メニューは照会の結果を使い、位置・倍率の変更は `setPlacement` を通す）
+*   キャンバス要素の大きさ（`clientWidth`・`clientHeight`）を使う計算 → `js/main.js` の `resetViewToCenter`・`zoomAtCanvasCenter`・`getCanvasCenterWorld` と `js/wiring/DisplayWiring.js` の `#fitViewToShapes` だけ（例外：`js/core/CanvasManager.js` の `resize`、`js/core/RulerRenderer.js` の `resize`、`js/core/InputTracker.js` の `getScreenCoordinate`）
 
 ---
 
@@ -133,7 +134,7 @@ tools/         -> node:
     *   **`globalThis`・`window`**：代入しない。例外は `test/core/KeyboardShortcuts.keydown.test.js`・`test/core/KeyboardShortcuts.focus.test.js`・`test/core/KeyboardShortcuts.group.test.js`・`test/core/KeyboardShortcuts.menu.test.js`・`test/core/MenuItemRules.test.js`・`test/palette/CanvasPalette.test.js` の6ファイル。
     *   **偽物の依存**：注入される依存は、テストファイル内の素のオブジェクトの偽物で置き換える。実物の `VectorModel` などを組み合わせるテスト（`test/edit/` の多く、`test/core/` の `EditableHit.test.js`・`PointHitRules.compound.test.js`・`SelectionRules.test.js` など）は例外。図形の `id` は、`VectorModel` を使わず、公開プロパティ `id` へ文字列を直接代入して設定する。`console.warn` の抑止は `t.mock.method(console, 'warn', () => {})` を使う（テストの終了時に自動で元に戻る。例外：`console.warn` へ直接代入して `finally` で戻す `test/core/VectorModel.addPlace.test.js`・`test/core/TransformInputSettings.test.js`・`test/core/VectorModel.replaceShapesKeepingIds.test.js`）。
     *   **テストのためにソースを変えない**：`export` の追加・private の公開・処理の切り出し・DOM からの切り離しをしない。判定・通知・手順・契約・規則を変えたら、テストも直す。
-    *   **テストを置かないもの・確かめられない範囲**：描画・配線のうち、DOM・Canvas・`indexedDB` に依存する `js/main.js`・`js/wiring/`・`js/core/InputTracker.js`・`js/core/CanvasManager.js`・`js/io/SpriteRasterizer.js` にはテストを置かない（偽の `ctx`・偽の要素で確かめられる範囲のテストは置く）。その見た目・操作・配線は `node --test` で確かめられず、発注者のテストプレイで確かめる。
+    *   **テストを置かないもの・確かめられない範囲**：描画・配線のうち、DOM・Canvas・`indexedDB` に依存する `js/main.js`・`js/wiring/`・`js/core/InputTracker.js`・`js/core/CanvasManager.js`・`js/io/SpriteRasterizer.js`・`js/io/UnderlayStorage.js` にはテストを置かない（偽の `ctx`・偽の要素で確かめられる範囲のテストは置く）。その見た目・操作・配線は `node --test` で確かめられず、発注者のテストプレイで確かめる。
     *   **やらないこと**：`package.json`・npm パッケージ・`node_modules`・ビルドツールの導入、テストの自動実行（保存時・コミット時のフック・CI）、画面の操作・描画のテスト、ブラウザの自動操作。
 * **検査コマンド**：リポジトリのルートで `node tools/check-rules.js`。検査の対象・判定・例外の書き方は `tools/check-rules.js` の先頭にある。
 * **アイコンの絵**（`asset/sprite/`）：`select-arrow.js`（黒の塗り・線なしの矢印。選択のアイコン）と `vertex-arrow.js`（白の塗り・黒の線の矢印。頂点の選択のアイコン。Photoshop と同じ色の約束）の2本で、`bezierPath` を含まない。生成スクリプト・ビルド手順は無い。差し替えるときは、本アプリで描いて書き出した JS で置き換える。先頭のコメントは `CodeExporter` の固定のヘッダコメントで「責務:」の語を含まないため、責務の記載漏れとして扱わない。エンジンへは渡さない（本アプリ自身の UI 用）ので、連絡票の対象にならない。

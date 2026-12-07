@@ -329,7 +329,7 @@
         *   `node --test`全件合格・`node tools/check-rules.js`が通ること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク16: 開発資料（`PROJECT_ARCHITECTURE.md`）へ『開発資料の更新予定』を反映する（固定タスク）
+*   [x] タスク16: 開発資料（`PROJECT_ARCHITECTURE.md`）へ『開発資料の更新予定』を反映する（固定タスク）
     *   **監査** : なし（資料の反映）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（更新）
@@ -632,7 +632,9 @@
     *   2章「開発資料の更新予定」の各項と、各タスクで追記された項目を、資料冒頭の記載基準に従って反映する：1章の`io/`の文言、1章「表で照らせない向き」の`edit/`内の import の項（`UnderlayRules`→`PositionInputRules`・`OpacityFieldRules`）、2章「責務の持ち主」の下絵の状態の持ち主の行（足すかを記載基準で判断し、足すならこの1行）、2章の「キャンバス要素の大きさを使う計算」の行に`getCanvasCenterWorld`、3章「テストを置かないもの」に`js/io/UnderlayStorage.js`。Phaseの番号・経緯は書かない。`import-rules`の表は変えない。
     *   `node tools/check-rules.js`が通ることを確かめる。判断の結果を作業内容に書く。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `PROJECT_ARCHITECTURE.md`に反映：1章`io/`の文言（キャンバスの記録と下絵の記録・画像のデコードを含む読み取り）、1章「表で照らせない向き」の`edit/`内の import の項（`UnderlayRules`→`PositionInputRules`・`OpacityFieldRules`）、2章「責務の持ち主」に下絵の状態の持ち主の1行（`setPlacement`を通すこと。位置・倍率の変更が散らばると壊れるため足す判断）、2章「キャンバス要素の大きさを使う計算」に`getCanvasCenterWorld`、3章「テストを置かないもの」に`js/io/UnderlayStorage.js`。Phase・経緯は書いていない。`import-rules`の表は変えていない。
+    *   `node tools/check-rules.js`合格（違反0件）。
+    *   `CanvasManager`の枠の色の配色の定義の件は資料に影響しない（コメントはソース側）ため反映していない。
 
 ## 5. 懸念事項・要確認ポイント
 *   **関係する範囲の外で読んだもの**（REQの作業手順1）：
