@@ -80,7 +80,7 @@ import { drawToolIcons } from './wiring/ToolIconWiring.js';
 import { UnderlayStorage } from './io/UnderlayStorage.js';
 import { UnderlayController } from './edit/UnderlayController.js';
 import { UnderlayWiring } from './wiring/UnderlayWiring.js';
-import { resolveUnderlayDrawView } from './core/UnderlayToolRules.js';
+import { acceptsShapePaste, resolveUnderlayDrawView } from './core/UnderlayToolRules.js';
 
 // DOMが読み込まれた後に初期化を行う。
 // 判定ロジック・作業データの中身の解釈は持たず、生成と注入・購読の登録・既存の関数を呼ぶ順の連携だけを書く。持たないものの例：
@@ -1310,11 +1310,14 @@ document.addEventListener('DOMContentLoaded', () => {
         cut: () => clipboardController.cut(),
         // 貼り付け。クリップボードが空なら何もしない（モードも切り替えない）。選択モード以外では先に選択モードへ
         // 切り替えてから貼り付ける（作成途中の図形はapplyModeの経路で破棄される）。前処理はperformPaste
-        // （同じ位置に貼り付けと共通）。ブラウザ標準の貼り付けを起こさないよう常にtrueを返す
-        paste: () => performPaste(() => clipboardController.paste()),
+        // （同じ位置に貼り付けと共通）。ブラウザ標準の貼り付けを起こさないよう常にtrueを返す。
+        // 「下絵」ツール中は図形を貼らない。Ctrl+Vはfalse（preventDefaultしない）でブラウザのpasteイベントを届かせ、
+        // 画像があればUnderlayWiringが下絵にする。判定はUnderlayToolRules
+        paste: () => (acceptsShapePaste(inputTracker.getMode()) ? performPaste(() => clipboardController.paste()) : false),
         // 同じ位置に貼り付け（Ctrl+Shift+V）。前処理・戻り値はpasteと同じ（performPaste）。
-        // 貼り付けの中身（段数を読まず変えない）はclipboardController.pasteInPlaceが持つ
-        pasteInPlace: () => performPaste(() => clipboardController.pasteInPlace()),
+        // 貼り付けの中身（段数を読まず変えない）はclipboardController.pasteInPlaceが持つ。
+        // 「下絵」ツール中は何もせずtrue（書式なし貼り付けのpasteイベントも起こさない）
+        pasteInPlace: () => (acceptsShapePaste(inputTracker.getMode()) ? performPaste(() => clipboardController.pasteInPlace()) : true),
         // 複製（選択集合が空でもブラウザ標準のブックマーク追加を起こさないよう常にtrueを返す）
         duplicate: () => {
             clipboardController.duplicate();

@@ -409,6 +409,18 @@ describe('resolveMenuItemStates', () => {
         assert.equal(filled.pasteInPlace.enabled, true);
     });
 
+    it('「下絵」ツール中はクリップボードが空でなくても貼り付け・同じ位置に貼り付けが押せない', () => {
+        const underlay = resolveMenuItemStates(createFacts({ isClipboardEmpty: false, mode: 'underlay' }));
+        const select = resolveMenuItemStates(createFacts({ isClipboardEmpty: false, mode: 'select' }));
+        const noMode = resolveMenuItemStates(createFacts({ isClipboardEmpty: false }));
+        assert.equal(underlay.paste.enabled, false);
+        assert.equal(underlay.pasteInPlace.enabled, false);
+        assert.equal(select.paste.enabled, true);
+        assert.equal(select.pasteInPlace.enabled, true);
+        assert.equal(noMode.paste.enabled, true);
+        assert.equal(noMode.pasteInPlace.enabled, true);
+    });
+
     it('重なり順の4項目はcanReorderの対応する値のとおり', () => {
         const states = resolveMenuItemStates(createFacts({
             canReorder: { bringToFront: true, bringForward: false, sendBackward: true, sendToBack: false },

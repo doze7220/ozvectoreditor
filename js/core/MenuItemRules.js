@@ -1,9 +1,10 @@
 /**
  * 責務：メニューの項目の定義と、項目ごとの押せる/押せない・✓の規則、キャンバスの管理のロック（メニューの新規・開くと、キャンバスの一覧の行のボタンが共有する）。
- * 状態を持たず、DOMにも触れない。importは`ItemListRules`の`isListLocked`だけ。`wiring/MenuBarWiring`・`main.js`（`isCanvasManageLocked`のみ）から使う。`palette/MenuBar`は型の形を揃えるだけでimportしない。
+ * 状態を持たず、DOMにも触れない。importは`ItemListRules`の`isListLocked`と`UnderlayToolRules`の`acceptsShapePaste`だけ。`wiring/MenuBarWiring`・`main.js`（`isCanvasManageLocked`のみ）から使う。`palette/MenuBar`は型の形を揃えるだけでimportしない。
  * `core/`に置く理由は`SidePanelLayoutRules`の先頭と同じ。`KeyboardShortcuts`の対応表はimportしない（対応表と項目のキーの表記・呼ぶ注入の関数名は`MenuItemRules.test.js`が突き合わせる）。
  */
 import { isListLocked } from './ItemListRules.js';
+import { acceptsShapePaste } from './UnderlayToolRules.js';
 
 /**
  * メニューの項目の定義。
@@ -44,6 +45,7 @@ import { isListLocked } from './ItemListRules.js';
  * @property {boolean} canCut 切り取れるか
  * @property {boolean} canCopy コピー・複製できるか
  * @property {boolean} isClipboardEmpty クリップボードが空か
+ * @property {string} mode 今の操作モード（`inputTracker.getMode()`。貼り付けが「下絵」ツール中は押せないことの判定に使う）
  * @property {boolean} canDelete 削除できるか
  * @property {boolean} canTransform 反転できるか
  * @property {boolean} canJoin 結合できるか
@@ -194,6 +196,7 @@ export function isCanvasManageLocked(fileState) {
  * すべて選択・選択の反転・アウトライン・背景（黒）・グリッド・下絵・拡大・縮小・表示のリセット・パネルを隠すは常に押せる
  * （キーが常に受理するため。押しても何も変わらないことがある。拡大・縮小は倍率の上限・下限でも押せる）。
  * 出力（PNG）は出力（JS）が押せる条件に加え、見えている図形が1つ以上のとき押せる。
+ * 貼り付け・同じ位置に貼り付けはクリップボードが空でなく、かつ「下絵」ツール中でないとき押せる。
  * 下絵を読み込むはインポートと同じ（読み込み中・処理中でない。`canManage`は見ない）、下絵を外すは開いているキャンバスに下絵があるとき（`hasUnderlay`）押せる。
  * @param {MenuItemFacts} facts 照会の値の組
  * @returns {Object<string, MenuItemState>} 全項目のidをキーにした新しいオブジェクト
@@ -204,7 +207,7 @@ export function resolveMenuItemStates(facts) {
     const display = facts.display ?? {};
     const manageEnabled = !isCanvasManageLocked(fileState);
     const listEnabled = !isListLocked(fileState);
-    const pasteEnabled = facts.isClipboardEmpty === false;
+    const pasteEnabled = facts.isClipboardEmpty === false && acceptsShapePaste(facts.mode);
     const canTransform = facts.canTransform === true;
 
     /** 項目idごとの押せるかの値。 @type {Object<string, boolean>} */

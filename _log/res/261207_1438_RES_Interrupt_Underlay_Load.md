@@ -316,7 +316,7 @@
         *   `node --test`全件合格・`node tools/check-rules.js`が通ること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク15: 「下絵」ツール中の貼り付けの振り分け（`main.js`・`MenuItemRules`・`MenuBarWiring`・`KeyboardShortcuts`のJSDoc）
+*   [x] タスク15: 「下絵」ツール中の貼り付けの振り分け（`main.js`・`MenuItemRules`・`MenuBarWiring`・`KeyboardShortcuts`のJSDoc）
     *   **監査** : あり（キーの受理とブラウザの既定の動作の振り分け）
     *   **対象ファイル** :
         *   `./js/main.js` :（更新）
@@ -622,7 +622,10 @@
     *   テスト：`MenuItemRules.test.js`（`mode: 'underlay'`ではクリップボードが空でなくても`paste`・`pasteInPlace`が押せない、ほかのモード・`mode`なしは今どおり）。
     *   手で確かめる所を作業内容に書く：ブラウザで画像をコピーし「下絵」ツール中に`Ctrl`+`V`で下絵になる、文字だけのクリップボードでは何も起きない、`Ctrl`+`Shift`+`V`では下絵にならない、選択ツールの`Ctrl`+`V`は今どおり（図形のクリップボードが空なら何も起きない）、「下絵」ツール中は「編集」メニューの「貼り付け」「同じ位置に貼り付け」が押せない、入力欄にフォーカスがあるときの`Ctrl`+`V`は欄への文字の貼り付けになる。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   指示どおり実施。`main.js`：import に`acceptsShapePaste`（既存の`UnderlayToolRules`の import の行へ）、`shortcutActions.paste`は「下絵」ツール中`false`、`pasteInPlace`は`true`（コメント付き）。`KeyboardShortcuts`の`ShortcutActions`の`paste`・`pasteInPlace`のJSDocに戻り値と理由を追記（対応表・`#handleKeyDown`は不変）。`MenuItemRules`：`acceptsShapePaste`の import・`MenuItemFacts.mode`・`pasteEnabled`・先頭の責務定義（3行以内）・`resolveMenuItemStates`のJSDoc。`MenuBarWiring`：`#collectFacts`に`mode: inputTracker.getMode()`・`inputTracker`の説明。`MenuItemRules.test.js`に`mode: 'underlay'`で2項目が押せない／`select`・`mode`なしは押せるテストを追加。
+    *   `node --test`全件合格（5744）・`node tools/check-rules.js`合格・`node --check`通過。
+    *   手で確かめる所：ブラウザで画像をコピーし「下絵」ツール中に`Ctrl`+`V`で下絵になる／文字だけのクリップボードでは何も起きない／`Ctrl`+`Shift`+`V`では下絵にならない／選択ツールの`Ctrl`+`V`は今どおり（図形のクリップボードが空なら何も起きない）／「下絵」ツール中は「編集」メニューの「貼り付け」「同じ位置に貼り付け」が押せない／入力欄にフォーカスがあるときの`Ctrl`+`V`は欄への文字の貼り付けになる。
+    *   `performPaste`は変えていない。`MenuItemRules`は`mode`が無い（`undefined`）ときも`acceptsShapePaste`が真になるため、従来のテストの`facts`はそのまま通る。
 
 ### タスク16: 開発資料（`PROJECT_ARCHITECTURE.md`）へ『開発資料の更新予定』を反映する（固定タスク）
 *   **指示** :

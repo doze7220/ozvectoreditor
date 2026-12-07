@@ -19,7 +19,7 @@ import { ShapeOrderOperation } from '../edit/ShapeOrderRules.js';
  * @property {HTMLElement} hostElement `header#toolbar`（中の`#menu-bar`・`#menu-backdrop`を`MenuBar`が解決する）
  * @property {import('../core/VectorModel.js').VectorModel} model 作成途中の図形・見えている図形の照会（`getDraftShape()`・`getVisibleShapes()`）
  * @property {import('../core/HistoryManager.js').HistoryManager} historyManager 取り消し・やり直しの照会（`canUndo()`・`canRedo()`）
- * @property {import('../core/InputTracker.js').InputTracker} inputTracker 削除の照会（`canDeleteSelectionOrVertices()`）
+ * @property {import('../core/InputTracker.js').InputTracker} inputTracker 削除の照会（`canDeleteSelectionOrVertices()`）・今の操作モードの照会（`getMode()`）
  * @property {import('../edit/ClipboardController.js').ClipboardController} clipboardController `canCut()`・`canCopy()`・`isEmpty()`の照会
  * @property {import('../edit/PathJoiner.js').PathJoiner} pathJoiner `canJoin()`の照会
  * @property {import('../edit/PathSplitEditor.js').PathSplitEditor} pathSplitEditor `getAvailability()`の照会
@@ -239,6 +239,7 @@ export class MenuBarWiring {
             canCut: clipboardController.canCut(),
             canCopy: clipboardController.canCopy(),
             isClipboardEmpty: clipboardController.isEmpty(),
+            mode: inputTracker.getMode(),
             canDelete: inputTracker.canDeleteSelectionOrVertices(),
             canTransform: !transformInputEditor.getTransformView().disabled,
             canJoin: pathJoiner.canJoin(),
