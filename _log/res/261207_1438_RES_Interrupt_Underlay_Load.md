@@ -268,7 +268,7 @@
         *   `node --test`全件合格・`node tools/check-rules.js`が通ること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク11: つなぐ所その1（`main.js`の保存先・状態の持ち主・描画・枠の色・キャンバスの切り替え、`UnderlayWiring`新規）
+*   [x] タスク11: つなぐ所その1（`main.js`の保存先・状態の持ち主・描画・枠の色・キャンバスの切り替え、`UnderlayWiring`新規）
     *   **監査** : あり（新しい配線・生成順の制約・キャンバス要素の大きさを使う新しい計算・配色の定義の追加）
     *   **対象ファイル** :
         *   `./js/wiring/UnderlayWiring.js` :（新規）
@@ -550,7 +550,9 @@
         *   ほかは変えない（メニュー・ツール・オプションバーはタスク12〜15）。
     *   テスト：置かない（`main.js`・`wiring/`。`FocusKeyYieldRules`・`index.html`はコメント・配色の1行だけ）。手で確かめる所を作業内容に書く：画像をキャンバスに落とすと中心に等倍・半透明で出る、テキストのファイルでは何も起きず画面も切り替わらない、ページの再読み込みで戻る、キャンバスを切り替えると替わる、`B`・▣で表示/非表示。（枠は「下絵」ツールがつながるタスク14の後に確かめる）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   指示どおり実施。`js/wiring/UnderlayWiring.js`新規（ドロップ・`paste`の購読）、`js/main.js`（import・枠の色の定数・「// 3.4.1.」で`UnderlayController`生成・`getCanvasCenterWorld`・`renderCurrentState`に`underlay`/`underlayFrameColor`・`underlayController.onChange`登録・`canvasLibrary.onChange`から`handleCanvasLibraryChange`・「// 7.6.1.」で`UnderlayWiring`生成）、`index.html`（`--color-underlay-frame`と配色の定義のコメント3か所）、`FocusKeyYieldRules`の先頭の使い手に`UnderlayWiring`。
+    *   `node --test`全件合格・`node tools/check-rules.js`合格・`node --check js/main.js`通過。
+    *   手で確かめる所：画像をキャンバスに落とすと中心に等倍・半透明で出る／テキストのファイルでは何も起きず画面も切り替わらない／ページの再読み込みで戻る／キャンバスを切り替えると替わる／`B`・▣で表示/非表示。枠はタスク14の後に確かめる。
 
 ### タスク12: つなぐ所その2（「ファイル」メニューの2項目・ファイル選択の小窓）
 *   **指示** :

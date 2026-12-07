@@ -76,6 +76,10 @@ import { SidePanelWiring } from './wiring/SidePanelWiring.js';
 import { MenuBarWiring } from './wiring/MenuBarWiring.js';
 import { isCanvasManageLocked } from './core/MenuItemRules.js';
 import { drawToolIcons } from './wiring/ToolIconWiring.js';
+import { UnderlayStorage } from './io/UnderlayStorage.js';
+import { UnderlayController } from './edit/UnderlayController.js';
+import { UnderlayWiring } from './wiring/UnderlayWiring.js';
+import { resolveUnderlayDrawView } from './core/UnderlayToolRules.js';
 
 // DOMが読み込まれた後に初期化を行う。
 // 判定ロジック・作業データの中身の解釈は持たず、生成と注入・購読の登録・既存の関数を呼ぶ順の連携だけを書く。持たないものの例：
@@ -104,6 +108,9 @@ document.addEventListener('DOMContentLoaded', () => {
         label: rootStyle.getPropertyValue('--color-ruler-label').trim(),
         cursorMark: rootStyle.getPropertyValue('--color-ruler-cursor-mark').trim()
     });
+    // 下絵の枠の色。定規の色と同じく、index.htmlの配色の定義（:rootの--color-underlay-frame）から起動時に1回だけ読み、
+    // renderCurrentStateがcanvasManager.renderへ渡す（CanvasManagerは色を持たない）
+    const underlayFrameColor = rootStyle.getPropertyValue('--color-underlay-frame').trim();
 
     // 3. ViewTransform (ビュー変換：表示倍率・オフセットの保持とスクリーン⇔ワールド座標変換)
     const viewTransform = new ViewTransform();
@@ -120,6 +127,19 @@ document.addEventListener('DOMContentLoaded', () => {
     // ページを開いたときは基準点＝中心・鍵＝外れている。キャンバスの切り替え・取り消し/やり直しでは触れない。
     // inputTrackerの第7引数が照会で参照するため、inputTrackerより前に生成する
     const transformInputSettings = new TransformInputSettings();
+
+    // 3.4.1. 下絵（下絵の状態の持ち主。画像・位置・倍率・不透明度を持ち、保存先は作業データとは別のIndexedDB。履歴・自動保存の対象外）
+    // renderCurrentStateが照会するため、model.onChangeの登録より前に生成する。
+    // canvasFileOperationsは後でconst宣言されるが、reportNoticeが呼ばれるのは利用者の操作の後だけ（起動時には呼ばれない）。
+    // getCanvasCenterWorldは関数宣言（巻き上げ）なので、ここから参照してよい。
+    const underlayImageReader = new DocumentFileIO();
+    const underlayController = new UnderlayController({
+        storage: new UnderlayStorage(),
+        decodeImage: (blob) => underlayImageReader.readImage(blob),
+        getViewCenter: () => getCanvasCenterWorld(),
+        showUnderlay: () => displayState.setUnderlayVisible(true),
+        reportNotice: (kind) => canvasFileOperations.reportUnderlayNotice(kind)
+    });
 
     // 3.5. 履歴（取り消し・やり直し）配線
     // スナップショットの取得・適用の実体はSnapshotAdapter（edit/。core/からio/をimportしないため、DocumentSerializerを使う処理はedit/に置く）が持ち、
@@ -254,8 +274,8 @@ document.addEventListener('DOMContentLoaded', () => {
      * Modelの現在の状態（shapes/hoveredId/draftShape/selectionRect/snapPoint/snapPointVertex（吸い付きの表示が吸い付くだけか））とビュー変換の現在の状態
      * （`viewTransform.getState()`による倍率・オフセットのスナップショット）をCanvasManagerへ渡し、
      * 再描画を要求するローカル関数。表示の状態（`displayState.getState()`のアウトライン表示・背景の白/黒・グリッドの表示）も
-     * あわせて渡す。model.onChange・viewTransform.onChange・displayState.onChangeのコールバックと
-     * resizeAndRenderViews（windowのresizeと、左のツールバーと右のパネルの列の出し入れでのdisplayState.onChange）を含む4経路から同一の引数構成で呼び出すことで、再描画トリガーの重複定義を避ける。
+     * あわせて渡す。model.onChange・viewTransform.onChange・displayState.onChange・underlayController.onChangeのコールバックと
+     * resizeAndRenderViews（windowのresizeと、左のツールバーと右のパネルの列の出し入れでのdisplayState.onChange）を含む5経路から同一の引数構成で呼び出すことで、再描画トリガーの重複定義を避ける。
      * 描く図形は見えている図形（`model.getVisibleShapes()`。隠れた図形は描かない）。図形ごとのハンドルは描かない。選択中の変えられる図形の外枠とそのハンドルは、
      * `collectScaleFrame`が現在の操作モード・線を含まない外枠（`shapeExtentReader.getSelectedGeometryBounds()`）・表示倍率から
      * 求めた位置を`scaleFrame`として渡す（選択モードで選択があるときだけ値が入る。描くのはCanvasManager）。
@@ -272,7 +292,9 @@ document.addEventListener('DOMContentLoaded', () => {
      * （描く単位の入れ子の作り方は`CompoundPathRules.buildDrawUnits`、描き方は`DrawUnitRenderer`が持つ。ここに判定・計算は書かない）。
      * 切り抜きは`model.getClipLayers()`を`clipLayers`として渡す（効いている切り抜きの判定は`ClipGroupRules`、描く単位の作り方は`CompoundPathRules.buildDrawUnits`、
      * 描き方は`DrawUnitRenderer`が持つ。ここに判定・計算は書かない）。
-     * 常時ループ（requestAnimationFrame）は持たない。再描画は上の4経路の変化の通知で、この関数を同期的に呼んで行う。機能専用の再描画・同期処理は足さない（再描画・UI同期のきっかけはこの関数に集める）。
+     * 下絵（`underlay`）は`underlayController.getDrawSource()`（描く位置・大きさは`UnderlayRules`が求める）を、表示の状態・今の操作モードと一緒に
+     * `resolveUnderlayDrawView`へ渡したもの（非表示なら`null`、「下絵」ツール中だけ枠）。枠の色（`underlayFrameColor`）は配色の定義から起動時に読んだ定数を渡す。ここに判定・計算は書かない。
+     * 常時ループ（requestAnimationFrame）は持たない。再描画は上の5経路の変化の通知で、この関数を同期的に呼んで行う。機能専用の再描画・同期処理は足さない（再描画・UI同期のきっかけはこの関数に集める）。
      */
     function renderCurrentState() {
         const display = displayState.getState();
@@ -299,7 +321,9 @@ document.addEventListener('DOMContentLoaded', () => {
             measureShapeBounds: (shape) => shapeExtentReader.getShapeBounds(shape),
             groupLayers: model.getGroupOpacityLayers(),
             measureGroupBounds: (unit) => shapeExtentReader.getDrawUnitBounds(unit),
-            clipLayers: model.getClipLayers()
+            clipLayers: model.getClipLayers(),
+            underlay: resolveUnderlayDrawView(underlayController.getDrawSource(), display.underlayVisible, inputTracker.getMode()),
+            underlayFrameColor
         });
     }
 
@@ -310,6 +334,8 @@ document.addEventListener('DOMContentLoaded', () => {
     viewTransform.onChange(renderCurrentState);
     // 表示の状態（アウトライン・背景・グリッド）が変化したら、同一経路で再描画する
     displayState.onChange(renderCurrentState);
+    // 下絵の読み込み・合わせる・外す・キャンバスの切り替えで同じ経路で再描画する
+    underlayController.onChange(renderCurrentState);
 
     // カーソル位置の追跡（キャンバス上の最後のカーソル位置と、その mousemove で Ctrl が押されていたか。
     // スクリーン座標の求め方・ワールド座標への変換・Ctrl（⌘を含む）の読み取りは既存のものを注入する。座標の表示の丸めの一時無効に使う）
@@ -379,13 +405,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
     /**
      * ビュー変換を初期表示（倍率1.0・ワールド原点がキャンバスの領域（キャンバス要素。上端の2行・定規・ステータスバーと、左のツールバー・右のパネルの列（出ているとき）を除いた領域）の中心）へ戻す。
-     * キャンバス要素の大きさ（CSSピクセル）を使う計算はこの関数（とzoomAtCanvasCenter）に集める。
+     * キャンバス要素の大きさ（CSSピクセル）を使う計算はこの関数・zoomAtCanvasCenter・getCanvasCenterWorldに集める。
      * ?devの確認用ウィンドウに隠れる部分は考慮しない。ウィンドウの大きさ変更には追従しない（呼ばれた時点の大きさのみ使う）。
      * リセットボタン・リセットのショートカット・CanvasLibraryへ注入するresetViewの共通経路。
      * 再描画・倍率表示の更新はviewTransform.onChange経由で行われる。
      */
     function resetViewToCenter() {
         viewTransform.reset(canvas.clientWidth / 2, canvas.clientHeight / 2);
+    }
+
+    /**
+     * 今見ている画面（キャンバスの領域）の中心のワールド座標を返す。
+     * キャンバス要素の大きさを使う計算はresetViewToCenter・zoomAtCanvasCenterと同じくここに集める。
+     * 使い手は下絵の置く位置（underlayControllerへの注入）だけ。
+     * @returns {{x: number, y: number}} 画面の中心のワールド座標
+     */
+    function getCanvasCenterWorld() {
+        return viewTransform.screenToWorld(canvas.clientWidth / 2, canvas.clientHeight / 2);
     }
 
     // リセットボタン：ビュー変換を初期表示（倍率1.0・原点がキャンバス中央）へ戻すのみ。
@@ -600,6 +636,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // 折りたたみの変化（履歴に入らない）の自動保存の予約。保存の可否・保留はCanvasLibraryが判断する
     model.onCollapsedChange(() => canvasLibrary.requestSave());
 
+    // 開いているキャンバスの切り替えで下絵を読み直し、削除・起動時に一覧に無いキャンバスの下絵を消す（判定はUnderlayController）
+    canvasLibrary.onChange(() => underlayController.handleCanvasLibraryChange(canvasLibrary.getState()));
+
     // ファイル操作（出力（JS）・出力（PNG）・開く（ファイル）・インポート）の組み立てはCanvasFileOperationsが持つ。
     // ファイルの読み書きはDocumentFileIOを注入し、インポートの前提（選択モード）はprepareInsertで満たす
     const canvasFileOperations = new CanvasFileOperations({
@@ -694,6 +733,9 @@ document.addEventListener('DOMContentLoaded', () => {
             event.returnValue = true;
         }
     });
+
+    // 7.6.1. 下絵の読み込み（ドラッグ＆ドロップ・貼り付け）配線。公開メソッドは無いのでインスタンスは保持しない（AltKeyGuardと同じ）
+    new UnderlayWiring({ canvas, getMode: () => inputTracker.getMode(), loadImage: (blob) => underlayController.loadImage(blob) });
 
     // 7.7. オプションバー（スタイルのまとまり）配線
     // 表示（描き分け・入力値の受け取り）はOptionBarStyleGroup（palette/）が、変更の手順（選択中の図形または
