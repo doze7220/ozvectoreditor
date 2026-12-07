@@ -193,7 +193,7 @@
         *   `node --test`全件合格・`node tools/check-rules.js`が通ること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク5: 下絵の通知の2種類（`CanvasFileOperations.reportUnderlayNotice`・`CanvasPalette`の文言）
+*   [x] タスク5: 下絵の通知の2種類（`CanvasFileOperations.reportUnderlayNotice`・`CanvasPalette`の文言）
     *   **監査** : あり（ファイルをまたぐ通知の種類の追加と新しい口）
     *   **対象ファイル** :
         *   `./js/edit/CanvasFileOperations.js` :（更新）
@@ -441,7 +441,10 @@
     *   `js/palette/CanvasPalette.js`：`FILE_NOTICE_MESSAGES`に`underlayReadFailed: () => '画像を読み込めませんでした。'`・`underlaySaveFailed: () => '下絵をブラウザに保存できませんでした。'`を足す。typedef`FileNotice`の`kind`を`CanvasFileOperations`とそろえる。ほかは変えない（入力欄はタスク12）。
     *   テスト：`test/edit/CanvasFileOperations.test.js`に`reportUnderlayNotice`（2種類で`getState().fileNotice`が入り通知1回、`null`で消える・もともと`null`なら通知しない、未知の値で何もしない、キャンバスの切り替えで消える）。`test/palette/CanvasPalette.test.js`に2種類の文言の表示を足す（既存の文言のテストの形にならう）。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `CanvasFileOperations`：typedef`FileNotice`の`kind`に2種類を足し、`reportUnderlayNotice(kind)`を追加（2種類は`#notice`に入れて変更通知、`null`は通知があるときだけ消して変更通知、ほかは何もしない。`busy`に触れない）。クラスのJSDocの「■ 通知の持ち方と解除条件」に1行足した。
+    *   `CanvasPalette`：`FILE_NOTICE_MESSAGES`に2つの文言を足し、typedef`FileNotice`の`kind`をそろえた。
+    *   テスト：`CanvasFileOperations.test.js`に`reportUnderlayNotice`の4件（偽のキャンバス一覧を切り替えられる専用の小さな準備関数を同ファイル末尾に追加）、`CanvasPalette.test.js`に文言の1件。
+    *   `node --test`は5720件全件合格、`node tools/check-rules.js`は違反0件。
 
 ### タスク6: 「下絵」の操作モード・ツール・オプションバーのまとまりの値
 *   **指示** :

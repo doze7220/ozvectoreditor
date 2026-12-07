@@ -12,8 +12,8 @@ import { FileContentReader } from '../io/FileContentReader.js';
  * ファイル操作の通知（`issue`とは別の状態）。キャンバスパレット内の文言の元になる。
  * `CanvasPalette.js`にも同じ形の定義がある（二重定義のため揃えること）。
  * @typedef {Object} FileNotice
- * @property {'readFailed'|'partialRead'|'noShapes'|'spriteExportFailed'|'pngExportFailed'} kind 通知の種類
- * @property {string|null} fileName 対象のファイル名（出力の失敗はnull）
+ * @property {'readFailed'|'partialRead'|'noShapes'|'spriteExportFailed'|'pngExportFailed'|'underlayReadFailed'|'underlaySaveFailed'} kind 通知の種類
+ * @property {string|null} fileName 対象のファイル名（出力の失敗・下絵の通知はnull）
  * @property {number} skippedCount 読めなかった図形の数（partialRead以外は0）
  */
 
@@ -105,6 +105,7 @@ import { FileContentReader } from '../io/FileContentReader.js';
  *   - 解除：(1)次のファイル操作の開始時（出力（JS）・出力（PNG）は受理時、開く・インポートはファイルが選ばれ受理された時点。小窓のキャンセルでは消えない）。
  *     (2)キャンバスの切り替えの成功時（`canvasLibrary.onChange`の中で`openCanvasId`の変化を検知して消す）。
  *   - 成功時（問題なく完了）には通知を出さない。
+ *   - 下絵の通知（`underlayReadFailed`・`underlaySaveFailed`。`reportUnderlayNotice`）も同じ`#notice`の欄に出て、解除条件も同じ。
  *
  * ■ 読み取り・出力（PNG）中の扱い
  *   - 読み取りの開始から完了まで、および出力（PNG）の開始から完了まで`#isProcessing`を真にし、`getState().busy`を真にする（パレットの全操作が押せなくなり、
@@ -241,6 +242,25 @@ export class CanvasFileOperations {
             this.#notice = { kind: 'spriteExportFailed', fileName: null, skippedCount: 0 };
             this.#notifyChange();
             return false;
+        }
+    }
+
+    /**
+     * 下絵の通知を出す・消す（同期。例外は投げない。ただしリスナー（表示同期）の例外を除く）。
+     * 呼ぶのは下絵の状態の持ち主（`main.js`が注入）。下絵の読み込みの受け付けで`null`を渡して消す（「次のファイル操作の開始時に消す」に合わせる）。
+     * 解除条件はほかの通知と同じ（次のファイル操作の開始時・キャンバスの切り替えの成功時）。`busy`には触れない。
+     * @param {'underlayReadFailed'|'underlaySaveFailed'|null} kind 通知の種類。`null`は消す（通知が無ければ何もしない）。それ以外の値は何もしない
+     * @returns {void}
+     */
+    reportUnderlayNotice(kind) {
+        if (kind === 'underlayReadFailed' || kind === 'underlaySaveFailed') {
+            this.#notice = { kind, fileName: null, skippedCount: 0 };
+            this.#notifyChange();
+            return;
+        }
+        if (kind === null && this.#notice !== null) {
+            this.#notice = null;
+            this.#notifyChange();
         }
     }
 

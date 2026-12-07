@@ -463,3 +463,96 @@ describe('CanvasFileOperations: インポート（スプライトのJS）', () =
         });
     }
 });
+
+/**
+ * 開いているキャンバスの識別子を差し替えられる偽の`canvasLibrary`で`CanvasFileOperations`を作る（下絵の通知のテスト用）。
+ * @returns {{ops: CanvasFileOperations, switchCanvas: function(string): void, changeCount: function(): number}} 操作・キャンバスの切り替え・変更通知の回数
+ */
+function createUnderlayNoticeHarness() {
+    let openCanvasId = 'canvas-a';
+    const libraryListeners = [];
+    const canvasLibrary = {
+        /**
+         * @returns {object} 新しい状態オブジェクト
+         */
+        getState: () => ({
+            loading: false,
+            busy: false,
+            canManage: true,
+            openCanvasId,
+            openCanvasName: 'A',
+            canvases: [],
+            issue: null,
+            hasSaveProblem: false,
+        }),
+        /**
+         * @param {Function} listener - 変更通知のリスナー
+         * @returns {void}
+         */
+        onChange: (listener) => {
+            libraryListeners.push(listener);
+        },
+    };
+    const ops = new CanvasFileOperations({
+        fileIO: {},
+        canvasLibrary,
+        inserter: {},
+        model: { getItems: () => [] },
+        prepareInsert: () => {},
+    });
+    let count = 0;
+    ops.onChange(() => {
+        count += 1;
+    });
+    return {
+        ops,
+        /**
+         * @param {string} id - 切り替え後のキャンバスの識別子
+         * @returns {void}
+         */
+        switchCanvas: (id) => {
+            openCanvasId = id;
+            libraryListeners.forEach((listener) => listener());
+        },
+        changeCount: () => count,
+    };
+}
+
+describe('CanvasFileOperations: 下絵の通知（reportUnderlayNotice）', () => {
+    it('2種類の通知がfileNoticeに入り、変更通知が1回ずつ出る', () => {
+        for (const kind of ['underlayReadFailed', 'underlaySaveFailed']) {
+            const h = createUnderlayNoticeHarness();
+            h.ops.reportUnderlayNotice(kind);
+            assert.deepEqual(h.ops.getState().fileNotice, notice(kind, null, 0));
+            assert.equal(h.changeCount(), 1);
+            assert.equal(h.ops.getState().busy, false);
+        }
+    });
+
+    it('nullで通知が消え、もともとnullなら変更通知を出さない', () => {
+        const h = createUnderlayNoticeHarness();
+        h.ops.reportUnderlayNotice(null);
+        assert.equal(h.changeCount(), 0);
+        h.ops.reportUnderlayNotice('underlaySaveFailed');
+        h.ops.reportUnderlayNotice(null);
+        assert.equal(h.ops.getState().fileNotice, null);
+        assert.equal(h.changeCount(), 2);
+    });
+
+    it('未知の値・undefinedは何もしない', () => {
+        const h = createUnderlayNoticeHarness();
+        h.ops.reportUnderlayNotice('underlayReadFailed');
+        for (const value of ['unknown', undefined, 0, '']) {
+            h.ops.reportUnderlayNotice(value);
+        }
+        assert.deepEqual(h.ops.getState().fileNotice, notice('underlayReadFailed', null, 0));
+        assert.equal(h.changeCount(), 1);
+    });
+
+    it('キャンバスの切り替えで通知が消える', () => {
+        const h = createUnderlayNoticeHarness();
+        h.ops.reportUnderlayNotice('underlaySaveFailed');
+        h.switchCanvas('canvas-b');
+        assert.equal(h.ops.getState().fileNotice, null);
+    });
+});

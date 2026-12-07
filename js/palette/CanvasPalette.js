@@ -26,7 +26,9 @@ const FILE_NOTICE_MESSAGES = Object.freeze({
     partialRead: (notice) => `${notice.fileName ?? ''} の一部の図形（${notice.skippedCount}個）を読み込めませんでした。`,
     noShapes: (notice) => `${notice.fileName ?? ''} に追加できる図形がありませんでした。`,
     spriteExportFailed: () => 'JS（.js）の出力に失敗しました。',
-    pngExportFailed: () => 'PNG（.png）の出力に失敗しました。'
+    pngExportFailed: () => 'PNG（.png）の出力に失敗しました。',
+    underlayReadFailed: () => '画像を読み込めませんでした。',
+    underlaySaveFailed: () => '下絵をブラウザに保存できませんでした。'
 });
 
 /** 読み込み中に一覧の代わりに表示する文言。 */
@@ -51,7 +53,7 @@ const LOADING_TEXT = '読み込み中…';
 /**
  * ファイル操作の通知。`js/edit/CanvasFileOperations.js`のtypedef`FileNotice`と同じ内容であり、形を変える場合は両方を揃えること。
  * @typedef {Object} FileNotice
- * @property {'readFailed'|'partialRead'|'noShapes'|'spriteExportFailed'|'pngExportFailed'} kind 通知の種類
+ * @property {'readFailed'|'partialRead'|'noShapes'|'spriteExportFailed'|'pngExportFailed'|'underlayReadFailed'|'underlaySaveFailed'} kind 通知の種類
  * @property {string|null} fileName 対象のファイル名（出力の失敗は`null`）
  * @property {number} skippedCount 読めなかった図形の数（`partialRead`以外は0）
  */
