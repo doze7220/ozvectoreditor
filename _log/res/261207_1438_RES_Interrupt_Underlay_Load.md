@@ -233,7 +233,7 @@
         *   `node --test`全件合格・`node tools/check-rules.js`が通ること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク8: 下絵と枠の描画（`CanvasManager`。枠の色は引数）
+*   [x] タスク8: 下絵と枠の描画（`CanvasManager`。枠の色は引数）
     *   **監査** : あり（描画の段の追加）
     *   **対象ファイル** :
         *   `./js/core/CanvasManager.js` :（更新）
@@ -494,7 +494,9 @@
         *   `render`のJSDoc：描画順に「背景の塗り → 下絵（`underlay`があれば。不透明度を掛けて画像を描く。アウトライン表示・背景の黒でもそのまま描く）→ 背景グリッド …」と「(1)描く単位の後 → 下絵の枠（`underlay.frame`が真で`underlayFrameColor`が空でないとき）→ (2)頂点のハンドル」を足し、`@param {{image: CanvasImageSource, x: number, y: number, width: number, height: number, opacity: number, frame: boolean}|null} [state.underlay]`（ワールド座標の左上・描く幅と高さ・不透明度の%（0〜100）・枠を描くか。値は引数で受け取り、下絵の状態を持たない。省略時・`null`は描かない）と`@param {string} [state.underlayFrameColor]`（下絵の枠の線の色。CSSの色の文字列。呼び出し側が配色の定義から読んで渡す。省略時・空文字は枠を描かない）を足す。先頭の責務定義（3行以内）の描画の列挙に「下絵の画像と枠」を足し、3行目の「配色は引数で選ばれた配色の組（モジュール定数）から」に「（下絵の枠の色は引数の色の値）」を添える（3行以内のまま）。
     *   テスト：置かない（`CanvasManager`は資料3章のとおりテストを置かない）。`main.js`はまだ`underlay`・`underlayFrameColor`を渡さないので見た目は変わらない。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/core/CanvasManager.js`：定数`UNDERLAY_FRAME_LINE_WIDTH = 1`を足した（枠の色の定数は無し）。`render`の引数に`underlay = null`・`underlayFrameColor = ''`を足し、「2-2. 下絵」（背景の塗り・描画変換の後、グリッドの前）と「4-2. 下絵の枠」（描く単位の後、頂点のハンドルの前。`frame`が真で色が空でない文字列のときだけ）を足した。非公開メソッド`#drawUnderlayImage`・`#drawUnderlayFrame`（倍率が正の有限値でなければ描かない）を足した。
+    *   JSDoc：`render`の描画順・`@param`2つ、`COLOR_SCHEMES`のJSDocに枠の色は引数で受け取る旨の1文、先頭の責務定義（3行以内のまま）を直した。
+    *   `node --test`は5733件全件合格、`node tools/check-rules.js`は違反0件。`main.js`はまだ`underlay`を渡さないので見た目は変わらない。
 
 ### タスク9: 表示の状態に下絵の表示を足す（`DisplayState`）
 *   **指示** :
