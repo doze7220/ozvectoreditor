@@ -274,7 +274,7 @@ document.addEventListener('DOMContentLoaded', () => {
     /**
      * Modelの現在の状態（shapes/hoveredId/draftShape/selectionRect/snapPoint/snapPointVertex（吸い付きの表示が吸い付くだけか））とビュー変換の現在の状態
      * （`viewTransform.getState()`による倍率・オフセットのスナップショット）をCanvasManagerへ渡し、
-     * 再描画を要求するローカル関数。表示の状態（`displayState.getState()`のアウトライン表示・背景の白/黒・グリッドの表示）も
+     * 再描画を要求するローカル関数。表示の状態（`displayState.getState()`のアウトライン表示・背景の白/黒・グリッドの表示・下絵の表示）も
      * あわせて渡す。model.onChange・viewTransform.onChange・displayState.onChange・underlayController.onChangeのコールバックと
      * resizeAndRenderViews（windowのresizeと、左のツールバーと右のパネルの列の出し入れでのdisplayState.onChange）を含む5経路から同一の引数構成で呼び出すことで、再描画トリガーの重複定義を避ける。
      * 描く図形は見えている図形（`model.getVisibleShapes()`。隠れた図形は描かない）。図形ごとのハンドルは描かない。選択中の変えられる図形の外枠とそのハンドルは、
@@ -333,7 +333,7 @@ document.addEventListener('DOMContentLoaded', () => {
     model.onChange(renderCurrentState);
     // ビュー変換（パン・ズーム・リセット）が変化したら、同一経路で再描画する
     viewTransform.onChange(renderCurrentState);
-    // 表示の状態（アウトライン・背景・グリッド）が変化したら、同一経路で再描画する
+    // 表示の状態（アウトライン・背景・グリッド・下絵の表示）が変化したら、同一経路で再描画する
     displayState.onChange(renderCurrentState);
     // 下絵の読み込み・合わせる・外す・キャンバスの切り替えで同じ経路で再描画する
     underlayController.onChange(renderCurrentState);
@@ -372,7 +372,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * ビュー変換の値には触れないため、絵の位置と倍率は動かない（絵はキャンバスの左上からの位置を保つ）。
      * キャンバスの左上は、右のパネルの列の出し入れでは変わらない。左のツールバーの出し入れでは`index.html`の`--left-toolbar-width`の分だけ動くので、
      * 絵は画面の上で左のツールバーの幅だけ左右へ動いて見える。
-     * `Z`・`X`・`C`・`B`（アウトライン・背景・グリッドの切り替え）でも`displayState.onChange`から呼ばれるため、キー1回につき描き直しが1回増える
+     * `Z`・`X`・`C`・`B`（アウトライン・背景・グリッド・下絵の表示の切り替え）でも`displayState.onChange`から呼ばれるため、キー1回につき描き直しが1回増える
      * （切り替え前の値を覚える状態を持たないため、`Tab`の出し入れだけに絞ることはしない）。
      */
     function resizeAndRenderViews() {

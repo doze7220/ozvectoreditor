@@ -20,7 +20,7 @@ import { isTextInputElement } from '../core/FocusKeyYieldRules.js';
 export class UnderlayWiring {
     /**
      * @param {Object} deps - 注入する依存
-     * @param {HTMLCanvasElement} deps.canvas - ドロップを受けるキャンバス（無ければ`console.warn`して購読しない）
+     * @param {HTMLCanvasElement} deps.canvas - ドロップを受けるキャンバス（無ければ`console.warn`して、ドロップも`paste`も購読しない）
      * @param {() => string} deps.getMode - 今の操作モードの照会
      * @param {(file: File) => *} deps.loadImage - 画像のファイルを下絵として読み込む（`UnderlayController.loadImage`）
      * @throws {Error} `getMode`・`loadImage`が関数でないとき
