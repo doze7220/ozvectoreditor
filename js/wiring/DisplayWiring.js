@@ -36,7 +36,7 @@ export class DisplayWiring {
     #selectionSizeReadoutEl;
     /** @type {HTMLElement} グリッド1マスの大きさの表示要素 */
     #gridSizeReadoutEl;
-    /** @type {ViewToggleGroup} 表示の切り替えのまとまり（▢◐▦） */
+    /** @type {ViewToggleGroup} 表示の切り替えのまとまり（▢◐▦▣） */
     #viewToggleGroup;
     /** @type {UnitSnapGroup} スナップのまとまり（🧲・単位） */
     #unitSnapGroup;
@@ -71,12 +71,13 @@ export class DisplayWiring {
         this.#model.onChange(() => this.#syncSelectionSizeReadout());
         this.#viewTransform.onChange(() => this.#syncGridSizeReadout());
 
-        // 表示の切り替えのまとまり（▢◐▦）。表示（押し込みの付け外しと押下の通知）はViewToggleGroup（palette/）が持ち、
-        // ここは生成・注入・同期のみを行う。コールバックはキー（Z・X・C）と同じdisplayStateの操作を呼ぶだけで、判定を持たない
+        // 表示の切り替えのまとまり（▢◐▦▣）。表示（押し込みの付け外しと押下の通知）はViewToggleGroup（palette/）が持ち、
+        // ここは生成・注入・同期のみを行う。コールバックはキー（Z・X・C・B）と同じdisplayStateの操作を呼ぶだけで、判定を持たない
         this.#viewToggleGroup = new ViewToggleGroup(document.getElementById('view-toggle-group'), {
             onToggleOutline: () => this.#displayState.toggleOutline(),
             onToggleBackground: () => this.#displayState.toggleBackground(),
-            onToggleGrid: () => this.#displayState.toggleGrid()
+            onToggleGrid: () => this.#displayState.toggleGrid(),
+            onToggleUnderlay: () => this.#displayState.toggleUnderlay()
         });
         this.#displayState.onChange(() => this.#syncViewToggleGroup());
 
@@ -154,10 +155,10 @@ export class DisplayWiring {
     }
 
     /**
-     * ステータスバーの表示の切り替えのまとまり（▢◐▦）の押し込みを、表示の状態（`displayState.getState()`）に同期する
+     * ステータスバーの表示の切り替えのまとまり（▢◐▦▣）の押し込みを、表示の状態（`displayState.getState()`）に同期する
      * （`viewToggleGroup.render`）。displayState.onChangeに登録し、起動時にも`syncAll()`で1回呼び出す
      * （キーで切り替えてもボタンの表示が追従する）。DOMの更新はViewToggleGroupが担い、ここは橋渡しのみ。
-     * 3つのボタンの押し込みの初期状態は`index.html`に書かず、この同期が付ける（既定値を二重に書かないため）。
+     * 4つのボタンの押し込みの初期状態は`index.html`に書かず、この同期が付ける（既定値を二重に書かないため）。
      * @returns {void}
      */
     #syncViewToggleGroup() {

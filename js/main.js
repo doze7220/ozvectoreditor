@@ -345,7 +345,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * ビュー変換の値には触れないため、絵の位置と倍率は動かない（絵はキャンバスの左上からの位置を保つ）。
      * キャンバスの左上は、右のパネルの列の出し入れでは変わらない。左のツールバーの出し入れでは`index.html`の`--left-toolbar-width`の分だけ動くので、
      * 絵は画面の上で左のツールバーの幅だけ左右へ動いて見える。
-     * `Z`・`X`・`C`（アウトライン・背景・グリッドの切り替え）でも`displayState.onChange`から呼ばれるため、キー1回につき描き直しが1回増える
+     * `Z`・`X`・`C`・`B`（アウトライン・背景・グリッドの切り替え）でも`displayState.onChange`から呼ばれるため、キー1回につき描き直しが1回増える
      * （切り替え前の値を覚える状態を持たないため、`Tab`の出し入れだけに絞ることはしない）。
      */
     function resizeAndRenderViews() {
@@ -1260,6 +1260,10 @@ document.addEventListener('DOMContentLoaded', () => {
         },
         toggleGrid: () => {
             displayState.toggleGrid();
+            return true;
+        },
+        toggleUnderlay: () => {
+            displayState.toggleUnderlay();
             return true;
         },
         // 左のツールバー・右のパネルの列・?devの確認用ウィンドウをまとめて隠す/出す（名前はfloatWindowsだが、指すのは左のツールバー・右のパネルの列・?devの確認用ウィンドウ。常にtrue。

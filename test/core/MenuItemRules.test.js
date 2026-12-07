@@ -25,7 +25,7 @@ const EXPECTED_LAYOUT = {
         ['bringToFront', '最前面へ'], ['bringForward', '前へ'], ['sendBackward', '後ろへ'], ['sendToBack', '最背面へ'],
     ],
     view: [
-        ['outline', 'アウトライン'], ['background', '背景（黒）'], ['grid', 'グリッド'], '-',
+        ['outline', 'アウトライン'], ['background', '背景（黒）'], ['grid', 'グリッド'], ['underlay', '下絵'], '-',
         ['zoomIn', '拡大'], ['zoomOut', '縮小'], ['resetView', '表示のリセット'], ['fitView', '全体を画面に収める'], '-',
         ['hidePanels', 'パネルを隠す'],
     ],
@@ -58,7 +58,7 @@ function createFacts(overrides = {}) {
         canUngroup: false,
         canToggleCompound: false,
         canReorder: { bringToFront: false, bringForward: false, sendBackward: false, sendToBack: false },
-        display: { outline: false, darkBackground: false, gridVisible: false, floatWindowsVisible: true },
+        display: { outline: false, darkBackground: false, gridVisible: false, underlayVisible: false, floatWindowsVisible: true },
         ...overrides,
     };
 }
@@ -94,15 +94,15 @@ describe('MENU_DEFINITIONS 項目の定義', () => {
         }
     });
 
-    it('全35項目で、idの重複が無い', () => {
-        assert.equal(ALL_ITEMS.length, 35);
-        assert.equal(new Set(ALL_ITEMS.map((entry) => entry.id)).size, 35);
+    it('全36項目で、idの重複が無い', () => {
+        assert.equal(ALL_ITEMS.length, 36);
+        assert.equal(new Set(ALL_ITEMS.map((entry) => entry.id)).size, 36);
     });
 
-    it('checkableは4項目だけ', () => {
+    it('checkableは5項目だけ', () => {
         assert.deepEqual(
             ALL_ITEMS.filter((entry) => entry.checkable).map((entry) => entry.id),
-            ['outline', 'background', 'grid', 'hidePanels'],
+            ['outline', 'background', 'grid', 'underlay', 'hidePanels'],
         );
     });
 
@@ -277,7 +277,7 @@ describe('MENU_DEFINITIONS 表示するキーと対応表の突き合わせ', ()
             assert.equal(prevented, true, entry.id);
             checked += 1;
         }
-        assert.equal(checked, 26);
+        assert.equal(checked, 27);
     });
 });
 
@@ -409,23 +409,23 @@ describe('resolveMenuItemStates', () => {
         }
     });
 
-    it('✓は表示の4項目だけで、floatWindowsVisibleは反転して✓になる', () => {
+    it('✓は表示の5項目だけで、floatWindowsVisibleは反転して✓になる', () => {
         const off = resolveMenuItemStates(createFacts());
         for (const id of Object.keys(off)) {
             assert.equal(off[id].checked, false, `既定 ${id}`);
         }
         const on = resolveMenuItemStates(createFacts({
-            display: { outline: true, darkBackground: true, gridVisible: true, floatWindowsVisible: false },
+            display: { outline: true, darkBackground: true, gridVisible: true, underlayVisible: true, floatWindowsVisible: false },
         }));
         for (const id of Object.keys(on)) {
-            assert.equal(on[id].checked, ['outline', 'background', 'grid', 'hidePanels'].includes(id), `全部ON ${id}`);
+            assert.equal(on[id].checked, ['outline', 'background', 'grid', 'underlay', 'hidePanels'].includes(id), `全部ON ${id}`);
         }
         const one = resolveMenuItemStates(createFacts({
-            display: { outline: false, darkBackground: true, gridVisible: false, floatWindowsVisible: true },
+            display: { outline: false, darkBackground: true, gridVisible: false, underlayVisible: true, floatWindowsVisible: true },
         }));
         assert.deepEqual(
-            ['outline', 'background', 'grid', 'hidePanels'].map((id) => one[id].checked),
-            [false, true, false, false],
+            ['outline', 'background', 'grid', 'underlay', 'hidePanels'].map((id) => one[id].checked),
+            [false, true, false, true, false],
         );
     });
 
@@ -433,7 +433,7 @@ describe('resolveMenuItemStates', () => {
         const states = resolveMenuItemStates(createFacts({
             canUndo: 1, canRedo: 'true', canCut: {}, canCopy: undefined, canDelete: null, canJoin: 'yes',
             canReorder: { bringToFront: 1 },
-            display: { outline: 1, darkBackground: 'true', gridVisible: undefined, floatWindowsVisible: true },
+            display: { outline: 1, darkBackground: 'true', gridVisible: undefined, underlayVisible: 'yes', floatWindowsVisible: true },
         }));
         for (const id of ['undo', 'redo', 'cut', 'copy', 'delete', 'join', 'bringToFront']) {
             assert.equal(states[id].enabled, false, id);
@@ -441,6 +441,7 @@ describe('resolveMenuItemStates', () => {
         assert.equal(states.outline.checked, false);
         assert.equal(states.background.checked, false);
         assert.equal(states.grid.checked, false);
+        assert.equal(states.underlay.checked, false);
     });
 
     it('引数を書き換えず、呼ぶたびに新しいオブジェクトを返す', () => {

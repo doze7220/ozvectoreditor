@@ -93,6 +93,7 @@ const ShiftRule = Object.freeze({
  * @property {() => boolean} toggleOutline アウトライン表示を切り替える。表示の状態を切り替えるだけで常にtrue
  * @property {() => boolean} toggleBackground 背景の白/黒を切り替える。表示の状態を切り替えるだけで常にtrue
  * @property {() => boolean} toggleGrid グリッドの表示を切り替える。表示の状態を切り替えるだけで常にtrue
+ * @property {() => boolean} toggleUnderlay 下絵の表示を切り替える（B）。表示の状態を切り替えるだけで常にtrue
  * @property {() => boolean} toggleFloatWindows 左のツールバー・右のパネルの列・?devの確認用ウィンドウをまとめて隠す/出す。表示の状態を切り替えるだけで常にtrue
  * @property {() => boolean} startEyedropper スポイトの待ち受けを始める（I。左のツールバーのスポイトのボタンと同一経路）。
  *     選択モード以外では選択モードへ切り替えた後に始める。すでに待ち受け中でも何も変わらず、常にtrue
@@ -155,6 +156,7 @@ const NUDGE_DIRECTIONS = Object.freeze([
  *   KeyIはctrlの値でI単体（ctrl: false。スポイトの待ち受けを始める）とCtrl+I（ctrl: true。選択の反転）に排他的に分かれる（いずれもFORBIDDEN）。
  *   KeyDはctrlの値でD単体（ctrl: false。線を黒・塗りを白にする）とCtrl+D（ctrl: true。複製）に排他的に分かれる（いずれもFORBIDDEN）。
  *   KeyZ・KeyX・KeyCも同様にctrlの値で区別される（Z・X・C単体＝表示の切り替え：ctrl: false、Ctrl+Z（取り消し）・Ctrl+X（切り取り）・Ctrl+C（コピー）：ctrl: true）。
+ *   KeyBはB単体のみ（ctrl: false。下絵の表示の切り替え）。Ctrl+Bは一致しない。
  *   KeyAはctrlの値でA単体（ctrl: false。頂点の選択モードへの切り替え）とCtrl+A（ctrl: true。全選択）に排他的に分かれる（いずれもFORBIDDEN）。
  *   KeyZのCtrl付きはShiftで取り消し・やり直しに分かれるが、Ctrlなしは単体（FORBIDDEN）のみでShift+Zは一致しない。
  *   KeyGはctrlの値でG単体（ctrl: false・FORBIDDEN。グラデーションのモードへの切り替え）とCtrl付きに分かれ、Ctrl付きはShiftの有無でCtrl+G（FORBIDDEN。フォルダにまとめる）とCtrl+Shift+G（REQUIRED。フォルダの解除）に排他的に分かれる（Shift+Gは一致しない）。
@@ -214,10 +216,11 @@ const SHORTCUT_BINDINGS = Object.freeze([
     // フォルダにまとめる（Ctrl+G）・フォルダの解除（Ctrl+Shift+G。Shift規則で排他的）。キーリピートでは実行しない
     { codes: ['KeyG'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'group' },
     { codes: ['KeyG'], ctrl: true, shift: ShiftRule.REQUIRED, repeatable: false, action: 'ungroup' },
-    // 表示の切り替え（アウトライン・背景の白/黒・グリッド。キーリピートでは実行しない）
+    // 表示の切り替え（アウトライン・背景の白/黒・グリッド・下絵。キーリピートでは実行しない）
     { codes: ['KeyZ'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'toggleOutline' },
     { codes: ['KeyX'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'toggleBackground' },
     { codes: ['KeyC'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'toggleGrid' },
+    { codes: ['KeyB'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'toggleUnderlay' },
     // 左のツールバー・右のパネルの列・?devの確認用ウィンドウをまとめて隠す/出す（キーリピートでは実行しない）
     { codes: ['Tab'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'toggleFloatWindows' },
     // 線を黒・塗りを白にする（D。Ctrl+D（複製）とctrlの値で排他的）。キーリピートでは実行しない

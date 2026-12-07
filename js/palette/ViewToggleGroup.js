@@ -1,23 +1,25 @@
 /**
- * 責務：ステータスバーの「表示の切り替え」のまとまり（`#view-toggle-group`）の3つのボタンの押し込み（`.active`）の表示と、押下のコールバックへの通知を担う。
+ * 責務：ステータスバーの「表示の切り替え」のまとまり（`#view-toggle-group`）の4つのボタンの押し込み（`.active`）の表示と、押下のコールバックへの通知を担う。
  * 表示の状態の持ち主・描画の規則には関与しない。DOM操作専任。
  */
 
 /**
- * ステータスバーに表示する内容（3つの切り替えがそれぞれONか）。
+ * ステータスバーに表示する内容（4つの切り替えがそれぞれONか）。
  * `core/DisplayState.js`のtypedef`DisplayStateSnapshot`の一部の写し（二重定義。キー名を変える場合は両方を揃える）。
  * @typedef {Object} ViewToggleView
  * @property {boolean} outline アウトライン表示がONか
  * @property {boolean} darkBackground 背景が黒か
  * @property {boolean} gridVisible グリッドを表示しているか
+ * @property {boolean} underlayVisible 下絵を表示しているか
  */
 
 /**
- * 利用者の操作を受け取るコールバック群。3つとも関数であること。
+ * 利用者の操作を受け取るコールバック群。4つとも関数であること。
  * @typedef {Object} ViewToggleGroupActions
  * @property {() => void} onToggleOutline 「アウトライン表示」ボタンの`click`で呼ばれる
  * @property {() => void} onToggleBackground 「背景の白／黒」ボタンの`click`で呼ばれる
  * @property {() => void} onToggleGrid 「グリッドの表示」ボタンの`click`で呼ばれる
+ * @property {() => void} onToggleUnderlay 「下絵の表示」ボタンの`click`で呼ばれる
  */
 
 /**
@@ -27,7 +29,8 @@
 const TOGGLE_BUTTONS = Object.freeze([
     Object.freeze({ key: 'outline', id: '#view-outline-toggle', action: 'onToggleOutline' }),
     Object.freeze({ key: 'darkBackground', id: '#view-background-toggle', action: 'onToggleBackground' }),
-    Object.freeze({ key: 'gridVisible', id: '#view-grid-toggle', action: 'onToggleGrid' })
+    Object.freeze({ key: 'gridVisible', id: '#view-grid-toggle', action: 'onToggleGrid' }),
+    Object.freeze({ key: 'underlayVisible', id: '#view-underlay-toggle', action: 'onToggleUnderlay' })
 ]);
 
 /**
@@ -78,7 +81,7 @@ export class ViewToggleGroup {
     }
 
     /**
-     * 3つのボタンの押し込み（`.active`）を表示する。配線されていなければ何もしない。
+     * 4つのボタンの押し込み（`.active`）を表示する。配線されていなければ何もしない。
      * @param {ViewToggleView} view 切り替えごとのON/OFF（`true`のときだけ押し込み）
      * @returns {void}
      */

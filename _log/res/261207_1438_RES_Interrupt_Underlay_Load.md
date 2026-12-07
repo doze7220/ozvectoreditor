@@ -252,7 +252,7 @@
         *   `node --test`全件合格・`node tools/check-rules.js`が通ること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク10: 下絵の表示の切り替えの配線（`ViewToggleGroup`・`DisplayWiring`・`KeyboardShortcuts`の`B`・`MenuItemRules`の「表示」の項目・`main.js`・`index.html`）
+*   [x] タスク10: 下絵の表示の切り替えの配線（`ViewToggleGroup`・`DisplayWiring`・`KeyboardShortcuts`の`B`・`MenuItemRules`の「表示」の項目・`main.js`・`index.html`）
     *   **監査** : あり（ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/palette/ViewToggleGroup.js` :（更新）
@@ -519,7 +519,10 @@
     *   `index.html`：ステータスバーの`#view-grid-toggle`の次に`<button type="button" id="view-underlay-toggle" class="tool-btn icon-btn" title="下絵の表示 (B)">▣</button>`（押し込みの初期状態は書かない。`DisplayWiring.syncAll`が付ける）。
     *   テスト：`MenuItemRules.test.js`（`EXPECTED_LAYOUT`の`view`に`['underlay', '下絵']`、項目数35→36、checkableの列挙に`underlay`、`createFacts`の`display`に`underlayVisible`、✓の値のテスト）。キーの突き合わせのテストは`B`で`toggleUnderlay`が呼ばれることを今の仕組みで確かめる。`KeyboardShortcuts`の既存テストが落ちたら直す（必須のアクション名の列挙など）。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `ViewToggleGroup`：`TOGGLE_BUTTONS`に`underlayVisible`・`#view-underlay-toggle`・`onToggleUnderlay`、typedef・責務定義・JSDocの「3つ」を「4つ」に。`DisplayWiring`：`onToggleUnderlay`を注入、コメント・JSDocを▢◐▦▣・Z・X・C・B・4つに直した。
+    *   `KeyboardShortcuts`：`KeyB`→`toggleUnderlay`（ctrl偽・Shift禁止・リピートなし）、`ShortcutActions`・表のJSDoc・コメントを更新。`MenuItemRules`：「表示」に`underlay`「下絵」（B・✓。常に押せる）、`display`のtypedefを5つに、JSDoc更新。`main.js`：`shortcutActions.toggleUnderlay`、`resizeAndRenderViews`のJSDocに`B`。`index.html`：`#view-underlay-toggle`（▣）。
+    *   テスト：`MenuItemRules.test.js`（レイアウト・項目数36・checkable5・✓・`createFacts`の`underlayVisible`・keyLabelの突き合わせ件数26→27）。`KeyboardShortcuts`の既存テストは変更不要。
+    *   `node --test`は5737件全件合格、`node tools/check-rules.js`は違反0件。
 
 ### タスク11: つなぐ所その1（`main.js`・`UnderlayWiring`新規・枠の色の配色の定義）
 *   **指示** :
