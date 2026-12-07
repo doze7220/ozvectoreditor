@@ -199,7 +199,7 @@
         *   `node --test`全件合格・`node tools/check-rules.js`が通ること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク9: 開発資料（`PROJECT_ARCHITECTURE.md`）へ『開発資料の更新予定』を反映する（固定タスク）
+*   [x] タスク9: 開発資料（`PROJECT_ARCHITECTURE.md`）へ『開発資料の更新予定』を反映する（固定タスク）
     *   **監査** : なし（資料の反映）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（更新。更新予定が「特になし」のままなら変えない）
@@ -392,7 +392,7 @@
     *   2章の『開発資料の更新予定』を読む。「特になし」のままなら資料を変えず、その旨を作業内容に書いて終える。追記があれば、資料冒頭の記載基準に従い、層の地図・責務の持ち主・ソースの引き方が変わる所だけを今の形で書く。
     *   `node tools/check-rules.js`が通ること。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   2章『開発資料の更新予定』は「特になし」のまま（タスク1〜8で追記なし）。`PROJECT_ARCHITECTURE.md`は変更していない。`import-rules`の表も変えていない。
 
 ## 5. 懸念事項・要確認ポイント
 *   **【関係する範囲】の外で読んだもの**：`js/core/DisplayState.js`（下絵の表示の照会の口の名前を確かめるため。`getState().underlayVisible`だけで、`isUnderlayVisible`は無い）・`js/core/UnitSnapRules.js`の`roundPointToUnit`（`step: null`で丸めないことの確認）・`js/core/DragTracker.js`と`js/core/PressActionRules.js`の先頭（責務の確認）・`main.js`の`prepareSwitch`（キャンバスの切り替えで`applyMode(SELECT)`→`setMode`が先にドラッグを中断することの確認）・`test/core/InputModes.test.js`・`test/core/CursorShapeRules.test.js`・`test/core/UnderlayToolRules.test.js`・`test/edit/UnderlayController.test.js`の一部（直すテストの形の確認）・前回のRES（`_log/res/261207_1438_RES_Interrupt_Underlay_Load.md`。書式の確認）。
