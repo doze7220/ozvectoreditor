@@ -221,7 +221,7 @@
         *   `node --test`全件合格・`node tools/check-rules.js`が通ること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク7: `core/`の下絵の規則（`UnderlayToolRules`新規・`UnderlayTransferRules`新規）
+*   [x] タスク7: `core/`の下絵の規則（`UnderlayToolRules`新規・`UnderlayTransferRules`新規）
     *   **監査** : あり（新しい規則・DOMの決まりを`instanceof`なしで解釈する形）
     *   **対象ファイル** :
         *   `./js/core/UnderlayToolRules.js` :（新規）
@@ -478,7 +478,11 @@
     *   新規`test/core/UnderlayToolRules.test.js`：`acceptsShapePaste`（全`OperationMode`で`UNDERLAY`だけ偽）、`acceptsUnderlayPaste`（下絵のモードで`false`なら真・`true`なら偽・`undefined`・`null`・`0`・`'false'`なら偽、ほかのモードは`false`でも偽）、`resolveUnderlayDrawView`（`null`・非表示で`null`、表示で下絵のモードなら`frame: true`・ほかのモードは`false`、元の`source`を書き換えない）。DOMの要素・`globalThis`は使わない。
     *   新規`test/core/UnderlayTransferRules.test.js`（偽物はすべてプレーンなオブジェクト。DOMの型・`instanceof`・`globalThis`への代入を使わない）：`hasDraggedFiles`（`{ types: ['Files'] }`で真、`{ types: ['text/plain'] }`・`{}`・`null`・`undefined`で偽、配列風の`{ types: { 0: 'Files', length: 1 } }`で真）、`collectTransferFiles`（`files`に2つあればその2つ（新しい配列で元を書き換えない）、`files`が空で`items`に`{ kind: 'file', getAsFile: () => ({ type: 'image/png' }) }`と`{ kind: 'string', getAsFile: … }`があればファイルの1つだけ、`getAsFile()`が`null`のものは除く、`files`・`items`がどちらも無い・`null`で`[]`）、`pickFirstImageFile`（先頭が`{ type: 'text/plain' }`で2番目が`{ type: 'image/png' }`なら2番目、画像なしで`null`、`type`が空・文字列でない要素は飛ばす、配列でないと`null`）。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/core/UnderlayToolRules.js`（新規）：`acceptsShapePaste`・`acceptsUnderlayPaste`・`resolveUnderlayDrawView`と typedef`UnderlayDrawView`。import は`InputModes`だけ。
+    *   `js/core/UnderlayTransferRules.js`（新規・importなし）：`hasDraggedFiles`・`collectTransferFiles`・`pickFirstImageFile`（`instanceof`を使わず、プロパティだけを見る）。
+    *   テスト：`test/core/UnderlayToolRules.test.js`・`test/core/UnderlayTransferRules.test.js`（プレーンなオブジェクトの偽物のみ）。
+    *   4ファイルとも先頭のコメントに「責務:」を入れた（`check-rules`の header 検査のため）。
+    *   `node --test`は5733件全件合格、`node tools/check-rules.js`は違反0件。
 
 ### タスク8: 下絵と枠の描画（`CanvasManager`。枠の色は引数）
 *   **指示** :
