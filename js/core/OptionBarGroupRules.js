@@ -22,7 +22,7 @@ import { SHAPE_TYPES } from './ShapeFactory.js';
  * 本ファイルはDOMを知らない。
  * @type {ReadonlyArray<string>}
  */
-export const OPTION_BAR_GROUP_KEYS = Object.freeze(['style', 'position', 'size', 'transform', 'align', 'corner', 'split']);
+export const OPTION_BAR_GROUP_KEYS = Object.freeze(['style', 'position', 'size', 'transform', 'align', 'corner', 'split', 'underlay']);
 
 /**
  * まとまりごとの出す・隠すの結果。各値が`true`ならそのまとまりを出す。
@@ -34,6 +34,7 @@ export const OPTION_BAR_GROUP_KEYS = Object.freeze(['style', 'position', 'size',
  * @property {boolean} align - 整列と分布
  * @property {boolean} corner - 角
  * @property {boolean} split - 分割
+ * @property {boolean} underlay - 下絵
  */
 
 /**
@@ -44,7 +45,7 @@ export const OPTION_BAR_GROUP_KEYS = Object.freeze(['style', 'position', 'size',
  * - ツールを足すとき: 図形のツールは`SHAPE_TYPES`から自動でスタイルだけを出す。図形以外のツールを`TOOL_IDS`へ足したら、
  *   `GROUPS_BY_TOOL`へ1エントリを足す（足さなければどのまとまりも出ない）。
  *
- * ツールの識別子（選択・頂点の選択・キャンバス移動・スポイト・グラデーション）→ 出すまとまりのキー（凍結）。
+ * ツールの識別子（選択・頂点の選択・キャンバス移動・スポイト・グラデーション・下絵）→ 出すまとまりのキー（凍結）。
  * @type {Readonly<Record<string, ReadonlyArray<string>>>}
  */
 const GROUPS_BY_TOOL = Object.freeze({
@@ -52,7 +53,8 @@ const GROUPS_BY_TOOL = Object.freeze({
     [OperationMode.VERTEX]: Object.freeze(['position', 'corner', 'split']),
     [OperationMode.PAN]: Object.freeze([]),
     [EYEDROPPER_TOOL_ID]: Object.freeze(['style']),
-    [OperationMode.GRADIENT]: Object.freeze(['style'])
+    [OperationMode.GRADIENT]: Object.freeze(['style']),
+    [OperationMode.UNDERLAY]: Object.freeze(['underlay'])
 });
 
 /**

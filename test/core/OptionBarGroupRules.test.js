@@ -20,6 +20,7 @@ function expectedVisibleKeys(toolId) {
     if (toolId === OperationMode.PAN) return [];
     if (toolId === EYEDROPPER_TOOL_ID) return ['style'];
     if (toolId === OperationMode.GRADIENT) return ['style'];
+    if (toolId === OperationMode.UNDERLAY) return ['underlay'];
     if (SHAPE_TYPES.includes(toolId)) return ['style'];
     throw new Error(`期待の表に無いツール: ${toolId}`);
 }
@@ -35,7 +36,7 @@ function visibleKeysOf(visibility) {
 
 test('OPTION_BAR_GROUP_KEYSは凍結され、左からの並びである', () => {
     assert.ok(Object.isFrozen(OPTION_BAR_GROUP_KEYS));
-    assert.deepEqual([...OPTION_BAR_GROUP_KEYS], ['style', 'position', 'size', 'transform', 'align', 'corner', 'split']);
+    assert.deepEqual([...OPTION_BAR_GROUP_KEYS], ['style', 'position', 'size', 'transform', 'align', 'corner', 'split', 'underlay']);
 });
 
 test('TOOL_IDSの全要素で、出すまとまりが期待の表と一致する', () => {
@@ -78,6 +79,7 @@ test('全操作モード×図形種別×スポイトの待ち受けで、今の�
                 else if (mode === OperationMode.VERTEX) expected = ['position', 'corner', 'split'];
                 else if (mode === OperationMode.PAN) expected = [];
                 else if (mode === OperationMode.GRADIENT) expected = ['style'];
+                else if (mode === OperationMode.UNDERLAY) expected = ['underlay'];
                 else if (mode === OperationMode.CREATE) expected = ['style'];
                 else throw new Error(`未知の操作モード: ${mode}`);
                 assert.deepEqual(visibleKeysOf(visibility), expected, `${mode}/${shapeType}/${picking}`);

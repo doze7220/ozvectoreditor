@@ -205,7 +205,7 @@
         *   `node --test`全件合格・`node tools/check-rules.js`が通ること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク6: 「下絵」の操作モード・ツール・オプションバーのまとまりの値（`InputModes`・`ToolRules`・`OptionBarGroupRules`・`InputTracker`のJSDoc・`index.html`のツールのボタン）
+*   [x] タスク6: 「下絵」の操作モード・ツール・オプションバーのまとまりの値（`InputModes`・`ToolRules`・`OptionBarGroupRules`・`InputTracker`のJSDoc・`index.html`のツールのボタン）
     *   **監査** : あり（ファイルをまたぐ値の追加。新しいモードで入力が図形に効かないことの確認）
     *   **対象ファイル** :
         *   `./js/core/InputModes.js` :（更新）
@@ -455,7 +455,13 @@
     *   `index.html`：左のツールバーの1つ目の`.tool-palette-group`の`#tool-gradient`の次に`<button type="button" id="tool-underlay" class="tool-btn icon-btn" title="下絵 (U)">🖼</button>`。（押しても`toolActions`に無いので何もしない。タスク14でつなぐ）
     *   テスト：`ToolRules.test.js`（並びの期待に`'underlay'`、`OperationMode.UNDERLAY`が6番目、下絵のモードは図形種別によらず`'underlay'`、全モード×全種別の網羅は今のテストのまま通ること）、`OptionBarGroupRules.test.js`（キーの並び・期待の表に`underlay`のツールは`['underlay']`、ほかのツールで`underlay`は出ない）、`InputModes.test.js`（`UNDERLAY`の値が`'underlay'`）。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   （実施内容）
+    *   `InputModes`：`OperationMode.UNDERLAY: 'underlay'`を末尾に足し、JSDocに説明を足した。
+    *   `ToolRules`：`TOOL_IDS`をグラデーションの次・`SHAPE_TYPES`の前に`OperationMode.UNDERLAY`を入れた並びにし、`resolveActiveTool`にUNDERLAYの分岐を足した。先頭の責務定義・JSDocを直した。
+    *   `OptionBarGroupRules`：キーの末尾に`'underlay'`、typedef・`GROUPS_BY_TOOL`・JSDocを直した。
+    *   `InputTracker`：JSDocのみ（操作モードの型の列挙3か所・(5b)）。コードは変えていない。
+    *   `index.html`：`#tool-gradient`の次に`#tool-underlay`のボタン（押しても`toolActions`に無いので何も起きない）。
+    *   テスト：`ToolRules`・`OptionBarGroupRules`・`InputModes`を更新。`node --test`は5723件全件合格、`node tools/check-rules.js`は違反0件。
 
 ### タスク7: `core/`の下絵の規則（`UnderlayToolRules`新規・`UnderlayTransferRules`新規）
 *   **指示** :

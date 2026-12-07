@@ -15,8 +15,12 @@ describe('TOOL_IDS', () => {
         assert.ok(Object.isFrozen(TOOL_IDS));
     });
 
-    test('並びが select, vertex, pan, eyedropper, gradient, ...SHAPE_TYPES である', () => {
-        assert.deepEqual([...TOOL_IDS], ['select', 'vertex', 'pan', 'eyedropper', 'gradient', ...SHAPE_TYPES]);
+    test('並びが select, vertex, pan, eyedropper, gradient, underlay, ...SHAPE_TYPES である', () => {
+        assert.deepEqual([...TOOL_IDS], ['select', 'vertex', 'pan', 'eyedropper', 'gradient', 'underlay', ...SHAPE_TYPES]);
+    });
+
+    test('OperationMode.UNDERLAY が TOOL_IDS の6番目（グラデーションの次）である', () => {
+        assert.equal(TOOL_IDS[5], OperationMode.UNDERLAY);
     });
 
     test('OperationMode.GRADIENT が TOOL_IDS の5番目（スポイトの次）である', () => {
@@ -68,6 +72,13 @@ describe('resolveActiveTool', () => {
         for (const type of SHAPE_TYPE_INPUTS) {
             assert.equal(resolveActiveTool(OperationMode.GRADIENT, type), 'gradient');
             assert.equal(resolveActiveTool(OperationMode.GRADIENT, type, true), EYEDROPPER_TOOL_ID);
+        }
+    });
+
+    test('下絵のモードは図形種別によらず underlay（スポイトの待ち受けが優先）', () => {
+        for (const type of SHAPE_TYPE_INPUTS) {
+            assert.equal(resolveActiveTool(OperationMode.UNDERLAY, type), 'underlay');
+            assert.equal(resolveActiveTool(OperationMode.UNDERLAY, type, true), EYEDROPPER_TOOL_ID);
         }
     });
 

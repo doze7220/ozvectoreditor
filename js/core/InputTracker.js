@@ -597,7 +597,7 @@ export class InputTracker {
          * 現在の操作モード（OperationModeの値）。モードに応じてhandleMouseMove/handleMouseDown/
          * handleClickの入力解釈、および状態依存の公開操作（deleteSelection/cancelDraftOrClearSelection/selectAll）の
          * 受理可否を切り替える。setMode()経由でのみ更新する。
-         * @type {'select'|'create'|'pan'|'vertex'|'gradient'}
+         * @type {'select'|'create'|'pan'|'vertex'|'gradient'|'underlay'}
          */
         this.currentMode = OperationMode.SELECT;
 
@@ -672,7 +672,7 @@ export class InputTracker {
      * (2)currentModeの更新、(3)選択集合・ホバー状態の無条件クリア、(4)カーソル形状の再評価。
      * 作成途中の図形の破棄（cancelDraftの変更通知）は選択集合・ホバーのクリアより前に行われる。
      * 図形種別（currentShapeType）は変更しない。
-     * @param {'select'|'create'|'pan'|'vertex'|'gradient'} mode 切り替え先の操作モード（OperationModeの値）
+     * @param {'select'|'create'|'pan'|'vertex'|'gradient'|'underlay'} mode 切り替え先の操作モード（OperationModeの値）
      */
     setMode(mode) {
         if (!Object.values(OperationMode).includes(mode)) {
@@ -718,7 +718,7 @@ export class InputTracker {
 
     /**
      * 現在の操作モードを返す。UI側がバリデーション後の実際の内部状態を読み返して表示を同期するために用いる。
-     * @returns {'select'|'create'|'pan'|'vertex'|'gradient'} 現在の操作モード（OperationModeの値）
+     * @returns {'select'|'create'|'pan'|'vertex'|'gradient'|'underlay'} 現在の操作モード（OperationModeの値）
      */
     getMode() {
         return this.currentMode;
@@ -1194,7 +1194,7 @@ export class InputTracker {
      * 何を始めるかをPressActionRules.resolveGradientPressActionが決める（判定表はそのJSDocを参照。当たり分類・isPickingShapeは見ない）。
      * dragGradientHandleならハンドルを引くドラッグ（DRAGGING_GRADIENT_HANDLE）、redrawGradient（ハンドル以外＝図形の上も何も無い所も）なら引き直しのドラッグ（REDRAWING_GRADIENT）を
      * #beginGradientDragで開始する。閾値以内で離した場合は離した後のclickで判定する（ハンドルの上のclickは選択を変えない）。
-     * (5b)頂点の選択・グラデーションのモードと選択モード以外（図形作成モード等）なら何もしない。
+     * (5b)頂点の選択・グラデーションのモードと選択モード以外（図形作成モード・下絵のモード等）なら何もしない。
      * (5c)IDLE状態かつ選択モード中で、注入された補助のisPickingShape()が真（クリックした図形を外へ渡す待ち受け中）なら、
      * 当たり分類の前に何もせず終了する（左ボタンの押下で何も始めない。(2)(4)のパンは先に判定済みのため働く）。
      * (6)IDLE状態かつ選択モード中のみ、押下点（ワールド座標）を#classifyPointで当たり分類し、何を始めるかの分岐はPressActionRules.resolvePressActionが決める。
