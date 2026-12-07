@@ -146,7 +146,7 @@
 
 ### 開発資料（`PROJECT_ARCHITECTURE.md`）の更新予定
 *   **1章 層の地図の`io/`**：「保存先（IndexedDB・localStorage）とファイルの読み書き（読み取り・ダウンロード）のみ」を「保存先（IndexedDB のキャンバスの記録と下絵の記録・localStorage）とファイルの読み書き（読み取り（画像のデコードを含む）・ダウンロード）のみ」に直す（案）。
-*   **1章 表で照らせない向き**の`edit/`内の import の項：「`UnderlayRules`が`PositionInputRules`・`OpacityFieldRules`を import する形」を足す（T3で確かめてから）。
+*   **1章 表で照らせない向き**の`edit/`内の import の項：「`UnderlayRules`が`PositionInputRules`・`OpacityFieldRules`を import する形」を足す（T3で確かめてから）。→T3で`node tools/check-rules.js`が通ることを確認済み。反映してよい。
 *   **2章 責務の持ち主**に足す（案）：「下絵の状態（どのキャンバスのものか・画像・位置・倍率・不透明度）とその保存先への読み書きの手順 → `js/edit/UnderlayController.js` だけ（描画・オプションバー・メニューは照会の結果を使い、位置・倍率の変更は `setPlacement` を通す）」。
 *   **2章**の「キャンバス要素の大きさを使う計算」の行に`main.js`の`getCanvasCenterWorld`を足す。
 *   **3章「テストを置かないもの」**に`js/io/UnderlayStorage.js`（`indexedDB`に依存）を足す。
@@ -173,7 +173,7 @@
         *   `node --test`全件合格・`node tools/check-rules.js`が通ること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク3: 下絵の値と欄の規則（`UnderlayRules`新規）
+*   [x] タスク3: 下絵の値と欄の規則（`UnderlayRules`新規）
     *   **監査** : あり（新しい規則・`edit/`内の規則→規則の import）
     *   **対象ファイル** :
         *   `./js/edit/UnderlayRules.js` :（新規）
@@ -371,7 +371,7 @@
     *   テスト：足さない（`createImageBitmap`はNodeに無く、`globalThis`へ代入できないため）。既存の`test/io/DocumentFileIO.test.js`は変えない。
 *   **作業内容** :
     *   `js/io/DocumentFileIO.js`に`async readImage(blob)`を足した（`createImageBitmap`でデコードし、幅・高さが0なら`close()`のうえreject、`{ image, width, height }`を返す。例外は捕捉しない）。JSDocに`createImageBitmap`を使う理由・SVGなどデコードできない形式はrejectになることを記載。先頭の責務定義とクラスのJSDocに画像（下絵）の読み取りを足した（責務定義は3行以内）。テストは足していない。
-    *   `node --test`全件合格・`node tools/check-rules.js`が通ることを確認する（下記の確認結果）。
+    *   `node --test`全件合格・`node tools/check-rules.js`が通ることを確認する。
 
 ### タスク3: 下絵の値と欄の規則（`UnderlayRules`新規）
 *   **指示** :
@@ -392,7 +392,9 @@
         *   （`hasDraggedFiles`・`collectTransferFiles`・`pickFirstImageFile`はここに置かない。タスク7の`core/UnderlayTransferRules`）
     *   新規`test/edit/UnderlayRules.test.js`：上の各関数（中心に置く位置の丸め・不正な引数で`null`、範囲の境目（倍率1・10000・0.5→1・20000→10000）、同じ値で`null`、X・Yの受け付け（空・`'abc'`・`'Infinity'`で`null`、同じ値で`null`、`'12.5'`で`x`だけ変わる）、不透明度（`'50.4'`→50・`'-3'`→0・`'101'`→100・空で`null`）、記録の受理（識別子の不一致・`blob`が無い・範囲外・正しい記録）、欄の表示（`null`・`x: 10.04`→`'10.0'`・倍率`37.5`→`'37.5'`・`100`→`'100'`・`33.333`→`'33.33'`）、描く大きさ（幅200・倍率50→100）、`toUnderlayRecord`の形）。偽の`Blob`は`{ type: 'image/png' }`の素のオブジェクトでよい。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/edit/UnderlayRules.js`を新規作成。import は`PositionInputRules`（`buildPositionInputView`・`resolvePositionDelta`）と`OpacityFieldRules`（`parseOpacityInput`）だけ（`POSITION_AXIS`は規則の中で使わないためimportしていない）。定数`UNDERLAY_DEFAULTS`・`UNDERLAY_SCALE_RANGE`、typedef 4つ、指示の関数11個を実装。記録の型は`import('../io/UnderlayStorage.js').UnderlayRecord`の型参照。
+    *   `test/edit/UnderlayRules.test.js`を新規作成（指示の観点を網羅）。
+    *   `node --test`は5697件全件合格、`node tools/check-rules.js`は違反0件（`edit/`内の規則→規則のimportと`edit/`→`io/`の型参照が通ることを確認）。
 
 ### タスク4: 下絵の状態の持ち主（`UnderlayController`新規）
 *   **指示** :
