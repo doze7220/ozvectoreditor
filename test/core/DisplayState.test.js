@@ -6,13 +6,14 @@ import assert from 'node:assert/strict';
 import { DisplayState } from '../../js/core/DisplayState.js';
 
 /**
- * 4つの状態ごとの set・toggle のメソッド名、状態のキー、初期値の組。
+ * 5つの状態ごとの set・toggle のメソッド名、状態のキー、初期値の組。
  * @type {Array<{setter: string, toggle: string, key: string, initial: boolean}>}
  */
 const SETTERS = [
     { setter: 'setOutline', toggle: 'toggleOutline', key: 'outline', initial: false },
     { setter: 'setDarkBackground', toggle: 'toggleBackground', key: 'darkBackground', initial: false },
     { setter: 'setGridVisible', toggle: 'toggleGrid', key: 'gridVisible', initial: true },
+    { setter: 'setUnderlayVisible', toggle: 'toggleUnderlay', key: 'underlayVisible', initial: true },
     { setter: 'setFloatWindowsVisible', toggle: 'toggleFloatWindows', key: 'floatWindowsVisible', initial: true },
 ];
 
@@ -23,6 +24,7 @@ describe('DisplayState 初期値', () => {
             outline: false,
             darkBackground: false,
             gridVisible: true,
+            underlayVisible: true,
             floatWindowsVisible: true,
         });
         assert.equal(state.isOutline(), false);

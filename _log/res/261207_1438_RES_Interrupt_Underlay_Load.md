@@ -242,7 +242,7 @@
         *   `node --test`全件合格・`node tools/check-rules.js`が通ること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク9: 表示の状態に下絵の表示を足す（`DisplayState`）
+*   [x] タスク9: 表示の状態に下絵の表示を足す（`DisplayState`）
     *   **監査** : あり（状態を持つクラスへの状態と口の追加）
     *   **対象ファイル** :
         *   `./js/core/DisplayState.js` :（更新）
@@ -504,7 +504,9 @@
     *   テスト：`test/core/DisplayState.test.js`（初期値の`deepEqual`に`underlayVisible: true`、`SETTERS`に`{ setter: 'setUnderlayVisible', toggle: 'toggleUnderlay', key: 'underlayVisible', initial: true }`）。
     *   ほかのファイルは変えない（使い手はタスク10・11・14）。スナップショットに`underlayVisible`が増えることで既存のテスト（スナップショットを`deepEqual`で比べるものなど）が落ちる場合は、`DisplayState.test.js`以外は直さずに作業を止めて報告する（このタスクの対象ファイルは2つだけ）。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/core/DisplayState.js`：`#underlayVisible = true`、スナップショット・typedefに`underlayVisible`、`setUnderlayVisible`（真偽値以外は警告して無視・同値は通知しない）、`toggleUnderlay`を足した。先頭の責務定義（3行以内のまま）・クラスのJSDocに下絵の表示と`setUnderlayVisible(true)`で表示にされる旨を足した。
+    *   `test/core/DisplayState.test.js`：初期値の`deepEqual`に`underlayVisible: true`、`SETTERS`に下絵の1行（コメントの「4つ」を「5つ」に）。
+    *   `node --test`は5737件全件合格、`node tools/check-rules.js`は違反0件。ほかのテストは落ちなかった。
 
 ### タスク10: 下絵の表示の切り替えの配線
 *   **指示** :

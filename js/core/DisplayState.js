@@ -1,5 +1,5 @@
 /**
- * 責務：表示の状態（アウトライン表示・背景の白/黒・グリッドの表示・左右のパネル（左のツールバー・右のパネルの列）と?devの確認用ウィンドウの表示。この表示の名前は`floatWindows…`）の保持・切り替え・変更通知のみを担う。
+ * 責務：表示の状態（アウトライン表示・背景の白/黒・グリッドの表示・下絵の表示・左右のパネル（左のツールバー・右のパネルの列）と?devの確認用ウィンドウの表示。この表示の名前は`floatWindows…`）の保持・切り替え・変更通知のみを担う。
  * DOM・VectorModel・CanvasManager・図形に依存しない（表示専用の状態。ViewTransformと同じ位置づけ）。
  */
 
@@ -9,6 +9,7 @@
  * @property {boolean} outline - アウトライン表示がONか
  * @property {boolean} darkBackground - 背景が黒か
  * @property {boolean} gridVisible - グリッドを表示しているか
+ * @property {boolean} underlayVisible - 下絵を表示しているか
  * @property {boolean} floatWindowsVisible - 左右のパネル（左のツールバー・右のパネルの列）と?devの確認用ウィンドウを表示しているか
  */
 
@@ -16,6 +17,7 @@
  * 表示の状態を保持するクラス。作業データ・履歴・保存先には含まれない（ページを開き直すと初期値に戻る）。
  * `main.js` だけが1つ生成して持ち、キャンバスの切り替え（開く・新規作成・開く（ファイル）・削除後・取り消し/やり直し・?dev の復元）では触れないため、表示の状態は切り替えの前後で保たれる。
  * `VectorModel`・`InputTracker`・`CanvasManager`・`CanvasLibrary`・`SnapshotAdapter`・`HistoryManager`・`DocumentSerializer` は表示の状態を知らない。
+ * 下絵の表示は、新しく下絵を読み込んだとき・「下絵」ツールを選んだときに`setUnderlayVisible(true)`で表示にされる（呼ぶのは`main.js`と下絵の状態の持ち主への注入）。
  * 白・黒以外の背景・図形の色を背景に合わせて変えること・ダークモード（定規・バー・ウィンドウの配色の切り替え）は持たない。
  * 隠す対象は左右のパネルと?devの確認用ウィンドウで、`floatWindowsVisible`・`isFloatWindowsVisible`・`setFloatWindowsVisible`・`toggleFloatWindows` の名前は
  * `KeyboardShortcuts` のアクション名・`DisplayWiring` の `#syncFloatWindowVisibility`・CSS のクラス `float-windows-hidden` と対になっている。
@@ -41,6 +43,12 @@ export class DisplayState {
     #gridVisible = true;
 
     /**
+     * @type {boolean} 下絵を表示しているか
+     * @private
+     */
+    #underlayVisible = true;
+
+    /**
      * @type {boolean} 左右のパネル（左のツールバー・右のパネルの列）と?devの確認用ウィンドウを表示しているか
      * @private
      */
@@ -61,6 +69,7 @@ export class DisplayState {
             outline: this.#outline,
             darkBackground: this.#darkBackground,
             gridVisible: this.#gridVisible,
+            underlayVisible: this.#underlayVisible,
             floatWindowsVisible: this.#floatWindowsVisible,
         };
     }
@@ -129,6 +138,21 @@ export class DisplayState {
     }
 
     /**
+     * 下絵の表示を設定する。真偽値でなければ警告して何もしない。値が変わらなければ通知しない。
+     * @param {boolean} value - 表示ならtrue
+     * @returns {void}
+     */
+    setUnderlayVisible(value) {
+        if (typeof value !== 'boolean') {
+            console.warn(`DisplayState.setUnderlayVisible: 真偽値ではない値が指定されました: ${value}`);
+            return;
+        }
+        if (value === this.#underlayVisible) return;
+        this.#underlayVisible = value;
+        this.#notifyChange();
+    }
+
+    /**
      * 左右のパネル（左のツールバー・右のパネルの列）と?devの確認用ウィンドウの表示を設定する。真偽値でなければ警告して何もしない。値が変わらなければ通知しない。
      * 製品コードの呼び出し元は無い（キー（`Tab`）とメニューの「パネルを隠す」は `toggleFloatWindows` を呼ぶ）。`set…`/`toggle…` の対の形とテストのために持つ。
      * @param {boolean} value - 表示ならtrue
@@ -166,6 +190,14 @@ export class DisplayState {
      */
     toggleGrid() {
         this.setGridVisible(!this.#gridVisible);
+    }
+
+    /**
+     * 下絵の表示を反転する（通知1回）。
+     * @returns {void}
+     */
+    toggleUnderlay() {
+        this.setUnderlayVisible(!this.#underlayVisible);
     }
 
     /**
