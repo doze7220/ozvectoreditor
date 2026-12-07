@@ -39,11 +39,23 @@ test('resolveUnderlayDrawView: 無い・非表示なら null', () => {
 test('resolveUnderlayDrawView: 下絵のモードだけ frame が真で、元を書き換えない', () => {
     const source = { image: {}, x: 1, y: 2, width: 3, height: 4, opacity: 50 };
     const inUnderlay = resolveUnderlayDrawView(source, true, OperationMode.UNDERLAY);
-    assert.deepEqual(inUnderlay, { ...source, frame: true });
+    assert.deepEqual(inUnderlay, {
+        ...source,
+        frame: true,
+        handles: [
+            { name: 'nw', x: 1, y: 2 },
+            { name: 'ne', x: 4, y: 2 },
+            { name: 'se', x: 4, y: 6 },
+            { name: 'sw', x: 1, y: 6 }
+        ]
+    });
     assert.notEqual(inUnderlay, source);
     for (const mode of Object.values(OperationMode)) {
         if (mode === OperationMode.UNDERLAY) continue;
-        assert.equal(resolveUnderlayDrawView(source, true, mode).frame, false);
+        const view = resolveUnderlayDrawView(source, true, mode);
+        assert.equal(view.frame, false);
+        assert.deepEqual(view.handles, []);
     }
     assert.equal('frame' in source, false);
+    assert.equal('handles' in source, false);
 });

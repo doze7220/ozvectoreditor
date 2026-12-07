@@ -1,5 +1,5 @@
 /**
- * 責務：Canvas要素への純粋な描画処理（背景の塗り・下絵の画像と枠・グリッド・原点表示・アウトライン表示・選択矩形・吸い付きの表示・頂点のハンドル・選択全体の外枠とそのハンドル・グラデーションのハンドルと引き直しの線・複合パス・フォルダの不透明度・切り抜きの描画（描く単位ごとの呼び分け。描く単位1つの描き方は`DrawUnitRenderer`）を含む）のみを担う。
+ * 責務：Canvas要素への純粋な描画処理（背景の塗り・下絵の画像と枠・角のハンドル・グリッド・原点表示・アウトライン表示・選択矩形・吸い付きの表示・頂点のハンドル・選択全体の外枠とそのハンドル・グラデーションのハンドルと引き直しの線・複合パス・フォルダの不透明度・切り抜きの描画（描く単位ごとの呼び分け。描く単位1つの描き方は`DrawUnitRenderer`）を含む）のみを担う。
  * 描画変換は引数で受け取った値から、配色は引数で選ばれた配色の組（モジュール定数。下絵の枠の色は引数の色の値）から毎フレーム設定し、状態は保持しない。
  */
 import { computeGridSpacing } from './GridSpacingRules.js';
@@ -265,7 +265,7 @@ export class CanvasManager {
      *   （隠した図形と同じく出さない。`unit.shapes`をなぞって`drawOutline`・`drawHover`を呼ぶ今の流れのままでそうなるので、外れた図形を別に描き足さない）。
      *   outlineが真なら不透明度をかけず、`unit.shapes`の図形ごとに drawOutline（＋ホバー中図形の drawHover）。
      *   複合パス・フォルダが無ければ図形ごとの描画だけが並ぶ）
-     * → 下絵の枠（`underlay.frame`が真で`underlayFrameColor`が空でないとき。描く単位の後・頂点のハンドルの前）
+     * → 下絵の枠と角のハンドル（`underlay.frame`が真で`underlayFrameColor`が空でないとき。描く単位の後・頂点のハンドルの前）
      * → (2)頂点のハンドル（vertexHandles。全図形の描画後・作成中の図形の前）
      *   → (2-2)外枠とそのハンドル（scaleFrame。頂点のハンドルの後・作成中の図形の前。省略・nullなら描かない）
      *   → (2-3)グラデーションのハンドル（gradientHandles。外枠の後。省略・nullなら描かない）
@@ -309,8 +309,8 @@ export class CanvasManager {
      * @param {boolean} [state.outline] - 真ならアウトライン表示（図形・作成中の図形を drawOutline で描く）。省略時は偽（通常描画）
      * @param {boolean} [state.darkBackground] - 真なら黒の背景用の配色の組、偽なら白の背景用の配色の組を使う。省略時は偽
      * @param {boolean} [state.showGrid] - 偽なら背景グリッド（細線・太線）のみ描かない（軸線・原点マークは常に描く）。省略時は真
-     * @param {{image: CanvasImageSource, x: number, y: number, width: number, height: number, opacity: number, frame: boolean}|null} [state.underlay] -
-     *     描く下絵（ワールド座標の左上・描く幅と高さ・不透明度の%（0〜100）・枠を描くか）。値は引数で受け取り、下絵の状態を持たない。省略時・nullは描かない
+     * @param {{image: CanvasImageSource, x: number, y: number, width: number, height: number, opacity: number, frame: boolean, handles?: Array<{name: string, x: number, y: number}>}|null} [state.underlay] -
+     *     描く下絵（ワールド座標の左上・描く幅と高さ・不透明度の%（0〜100）・枠を描くか・角のハンドルの位置）。値は引数で受け取り、下絵の状態を持たない。省略時・nullは描かない
      * @param {string} [state.underlayFrameColor] - 下絵の枠の線の色（CSSの色の文字列）。呼び出し側が配色の定義から読んで渡す。省略時・空文字は枠を描かない
      */
     render(shapes, { hoveredId = null, draftShape = null, selectionRect = null, view = DEFAULT_VIEW, snapPoint = null, snapPointVertex = false, outline = false, darkBackground = false, showGrid = true, vertexHandles = [], scaleFrame = null, compoundPaths = [], gradientHandles = null, gradientDrawLine = null, shapeOpacities = new Map(), measureShapeBounds = () => null, groupLayers = [], measureGroupBounds = () => null, clipLayers = [], underlay = null, underlayFrameColor = '' } = {}) {
@@ -423,12 +423,12 @@ export class CanvasManager {
     }
 
     /**
-     * 下絵の外周の枠（画面上1pxの実線）を描画する。
+     * 下絵の外周の枠（画面上1pxの実線）と、角のハンドル（見た目は選択全体の外枠のハンドルと同じ。位置は渡された`handles`をそのまま使い、判定しない）を描画する。
      * 呼び出し時点でワールド座標の描画変換が設定済みであることを前提とする。
      * - 線幅は`÷ viewScale`し、画面上で一定にする。倍率が正の有限値でなければ描かない。
      * - 色は呼び出し側から渡された値を使い、このクラスは色を持たない。
      * - スタイルは`save()`/`restore()`で後続の描画へ残さない。
-     * @param {{x: number, y: number, width: number, height: number}} underlay - 描く下絵（ワールド座標の左上・幅・高さ）
+     * @param {{x: number, y: number, width: number, height: number, handles?: Array<{name: string, x: number, y: number}>}} underlay - 描く下絵（ワールド座標の左上・幅・高さ・角のハンドルの位置）
      * @param {number} viewScale - ビュー変換の倍率（ワールド長 → スクリーン長の係数）
      * @param {string} strokeColor - 枠の線の色（CSSの色の文字列）
      */
@@ -441,6 +441,18 @@ export class CanvasManager {
         this.ctx.lineWidth = UNDERLAY_FRAME_LINE_WIDTH / viewScale;
         this.ctx.setLineDash([]);
         this.ctx.strokeRect(underlay.x, underlay.y, underlay.width, underlay.height);
+        if (Array.isArray(underlay.handles)) {
+            const size = VERTEX_HANDLE_SIZE / viewScale;
+            this.ctx.lineWidth = VERTEX_HANDLE_LINE_WIDTH / viewScale;
+            this.ctx.strokeStyle = VERTEX_HANDLE_STROKE_COLOR;
+            this.ctx.fillStyle = VERTEX_HANDLE_FILL_COLOR;
+            for (const handle of underlay.handles) {
+                this.ctx.beginPath();
+                this.ctx.rect(handle.x - size / 2, handle.y - size / 2, size, size);
+                this.ctx.fill();
+                this.ctx.stroke();
+            }
+        }
         this.ctx.restore();
     }
 

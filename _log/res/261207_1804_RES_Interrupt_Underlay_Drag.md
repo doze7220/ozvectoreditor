@@ -148,7 +148,7 @@
         *   `node --test`全件合格・`node tools/check-rules.js`が通ること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク4: 角のハンドルの位置と描画（`UnderlayToolRules`・`CanvasManager`）
+*   [x] タスク4: 角のハンドルの位置と描画（`UnderlayToolRules`・`CanvasManager`）
     *   **監査** : あり（ファイルをまたぐ描く内容の形の変更・描画の段の追加）
     *   **対象ファイル** :
         *   `./js/core/UnderlayToolRules.js` :（更新）
@@ -311,7 +311,10 @@
         *   `#drawUnderlayFrame(underlay, viewScale, strokeColor)`：今の枠を描いた後（同じ`save`/`restore`の中）に、`Array.isArray(underlay.handles)`のときだけ各点へ外枠のハンドルと同じ見た目の四角を描く（`size = VERTEX_HANDLE_SIZE / viewScale`、`lineWidth = VERTEX_HANDLE_LINE_WIDTH / viewScale`、`strokeStyle = VERTEX_HANDLE_STROKE_COLOR`、`fillStyle = VERTEX_HANDLE_FILL_COLOR`、`rect(x − size/2, y − size/2, size, size)`→`fill`→`stroke`。`#drawScaleFrame`のハンドルの描き方と同じ）。新しい定数・色は足さない。
         *   JSDoc：`#drawUnderlayFrame`に角のハンドル（見た目は外枠のハンドルと同じ・位置は渡された`handles`をそのまま使い、判定しない）を足し、`@param`の型に`handles`を足す。`render`の`state.underlay`の型に`handles`を足し、描画順の「下絵の枠」を「下絵の枠と角のハンドル」に直す。先頭の責務定義の「下絵の画像と枠」を「下絵の画像と枠・角のハンドル」に直す（3行以内のまま）。クラスの`COLOR_SCHEMES`のJSDocの「ハンドル…の色はこの組に含めず」に下絵の角のハンドルも当たることは今の文で足りるので変えない。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/core/UnderlayToolRules.js`：`collectUnderlayCorners`をimport。`resolveUnderlayDrawView`が`frame`と`handles`（`frame`が真なら4角、偽なら空配列）を返すようにし、先頭の責務定義・置き場所のコメント（importと使い手に`InputTracker`）・typedef `UnderlayDrawView`（`handles`と`getUnderlayView`の形）・関数のJSDocを更新。
+    *   `test/core/UnderlayToolRules.test.js`：期待を`handles`付きに直し、ほかのモードで空配列・元の`source`に`handles`が足されないことを確認。
+    *   `js/core/CanvasManager.js`：`#drawUnderlayFrame`が枠の後に`underlay.handles`の各点へ外枠のハンドルと同じ見た目（既存の定数）の四角を描く。先頭の責務定義・`render`のJSDoc（描画順・`state.underlay`の型）・`#drawUnderlayFrame`のJSDocを更新。新しい定数・色は無し。
+    *   `node --test`全件合格（5781件）・`node tools/check-rules.js`合格。
 
 ### タスク5: 下絵のドラッグの入力状態とカーソルの規則（`InputModes`・`CursorShapeRules`・`KeyboardShortcuts`のJSDoc）
 *   **指示** :
