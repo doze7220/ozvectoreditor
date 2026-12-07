@@ -98,6 +98,7 @@ const ShiftRule = Object.freeze({
  * @property {() => boolean} startEyedropper スポイトの待ち受けを始める（I。左のツールバーのスポイトのボタンと同一経路）。
  *     選択モード以外では選択モードへ切り替えた後に始める。すでに待ち受け中でも何も変わらず、常にtrue
  *     （ドラッグ中・キーリピートは受理判定により呼ばれない）
+ * @property {() => boolean} startUnderlayTool 「下絵」ツールを選び、下絵を表示にする（U。左のツールバーの「下絵」のボタンと同一経路）。常にtrue
  * @property {(delta: {dx: number, dy: number}) => boolean} nudgeSelection 選んでいる図形または頂点を、受け取った移動量（ワールド座標のpx）だけ動かす。
  *     動かした場合のみtrue（動かす対象がないときはfalse＝ブラウザ側の既定の動きを妨げない）
  * @property {() => boolean} flipHorizontal 選んでいる図形を、基準点を通る縦の線を軸に左右に反転する（Shift+H。オプションバーの横の反転のボタンと同一経路）。
@@ -156,6 +157,7 @@ const NUDGE_DIRECTIONS = Object.freeze([
  *   KeyIはctrlの値でI単体（ctrl: false。スポイトの待ち受けを始める）とCtrl+I（ctrl: true。選択の反転）に排他的に分かれる（いずれもFORBIDDEN）。
  *   KeyDはctrlの値でD単体（ctrl: false。線を黒・塗りを白にする）とCtrl+D（ctrl: true。複製）に排他的に分かれる（いずれもFORBIDDEN）。
  *   KeyZ・KeyX・KeyCも同様にctrlの値で区別される（Z・X・C単体＝表示の切り替え：ctrl: false、Ctrl+Z（取り消し）・Ctrl+X（切り取り）・Ctrl+C（コピー）：ctrl: true）。
+ *   KeyUはU単体のみ（ctrl: false。「下絵」ツールを選ぶ）。Ctrl+Uは一致しない。
  *   KeyBはB単体のみ（ctrl: false。下絵の表示の切り替え）。Ctrl+Bは一致しない。
  *   KeyAはctrlの値でA単体（ctrl: false。頂点の選択モードへの切り替え）とCtrl+A（ctrl: true。全選択）に排他的に分かれる（いずれもFORBIDDEN）。
  *   KeyZのCtrl付きはShiftで取り消し・やり直しに分かれるが、Ctrlなしは単体（FORBIDDEN）のみでShift+Zは一致しない。
@@ -227,6 +229,8 @@ const SHORTCUT_BINDINGS = Object.freeze([
     { codes: ['KeyD'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'resetColors' },
     // スポイトの待ち受けを始める（I。Ctrl+I（選択の反転）とctrlの値で排他的）。キーリピートでは実行しない
     { codes: ['KeyI'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'startEyedropper' },
+    // 「下絵」ツールを選ぶ（U。Ctrl+Uは一致しない）。キーリピートでは実行しない
+    { codes: ['KeyU'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'startUnderlayTool' },
     // 矢印キーによる微調整（選んでいる図形・頂点を動かす）。Shiftなしが1px、Shift併用が10px（NUDGE_STEPS）。
     // 左・右が横方向のマイナス・プラス、上・下が縦方向のマイナス・プラス（NUDGE_DIRECTIONS）。押しっぱなしで連続して動くようrepeatable: true。
     // コールバックは方向によらずnudgeSelection1つで、移動量をargで渡す。Ctrl（⌘）付きのエントリは作らず（ブラウザ・OSの操作を通す）、Alt付きは#findBindingが常に不一致

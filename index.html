@@ -1142,13 +1142,17 @@
             border-color: var(--color-accent);
             outline: none;
         }
-        /* 線の太さの欄・位置の欄・幅と高さの欄・角度の欄（.toolbarのuser-select: noneは変えず、これらの欄に限り文字の選択を許可する） */
+        /* 線の太さの欄・位置の欄・幅と高さの欄・角度の欄・下絵の欄（.toolbarのuser-select: noneは変えず、これらの欄に限り文字の選択を許可する） */
         #option-stroke-width,
         #option-position-x,
         #option-position-y,
         #option-size-width,
         #option-size-height,
-        #option-angle {
+        #option-angle,
+        #option-underlay-x,
+        #option-underlay-y,
+        #option-underlay-scale,
+        #option-underlay-opacity {
             box-sizing: border-box;
             width: 56px;
             height: 24px;
@@ -1210,6 +1214,7 @@
              選択（いちばん多い）＝16＋スタイル約254（約218＋「線の設定」のボタン32px＋gap4px）＋17＋位置約154（X:約15px＋欄56px＋Y:約15px＋欄56px＋gap4px×3）＋17＋大きさ約210（W:約15px＋欄56px＋鍵32px＋H:約15px＋欄56px＋px約16px＋gap4px×5）＋17＋変形約188（∠約10px＋欄56px＋°約6px＋基準点の3×3の32px＋反転32px×2＋gap4px×5）＋17＋整列・分布284（ボタン32×8＋間隔4×7）＝約1174px。
              頂点の選択＝16＋位置約154＋17＋角約106（ボタン32×2＋間隔4×2＋チェックの欄約13px＋既定の余白約7px＋間隔2px＋文字「角」約12px）＋17＋分割約68（ボタン32×2＋間隔4）＝約378px。
              図形を描くツール・スポイト・グラデーション＝16＋スタイル約254＝約270px。キャンバス移動＝16px（まとまりなし）。
+             下絵＝16＋下絵約454（X:約15px＋欄56px＋Y:約15px＋欄56px＋倍率:約36px＋欄56px＋%約12px＋不透明度:約60px＋欄56px＋%約12px＋［外す］約40px＋gap4px×10）＝約470px。
            どのツールでも1280pxに収まる。幅が足りないときは行ごとに右のまとまりから切れる（.toolbar-rowのoverflow: hidden） */
         /* 開発者向け確認用ウィンドウ（?dev時のみ表示）。
            キャンバスの領域の左上から余白を空ける。1280×800ではx 72〜434、y 108〜。左のツールバー・右のパネルの列に重ならない */
@@ -1415,10 +1420,10 @@
         <div class="toolbar-row">
             <nav id="menu-bar" class="toolbar-group menu-bar"></nav>
         </div>
-        <!-- オプションバーのまとまり（スタイルから分割まで。2行目だけに置く）は、今のツール（左のツールバーの押し込み）で出す・隠すが決まる（hidden属性。判定は core/OptionBarGroupRules.js、切り替えは各UI部品の setVisible、呼ぶのは main.js の syncOptionBarGroupVisibility）。
+        <!-- オプションバーのまとまり（スタイルから下絵まで。2行目だけに置く）は、今のツール（左のツールバーの押し込み）で出す・隠すが決まる（hidden属性。判定は core/OptionBarGroupRules.js、切り替えは各UI部品の setVisible、呼ぶのは main.js の syncOptionBarGroupVisibility）。
              ここに hidden を書かない（起動時の同期で決まる）。選んでいるもので出し分けたり、折りたたんだりはしない。まとまりの開閉のボタンは無い -->
         <div class="toolbar-row">
-            <!-- オプションバー（スタイルから分割までのまとまり）。value・checked などの初期値は書かない（起動時に main.js が1回描画する。既定値を二重に書かないため）。
+            <!-- オプションバー（スタイルから下絵までのまとまり）。value・checked などの初期値は書かない（起動時に main.js が1回描画する。既定値を二重に書かないため）。
                  例外は、ON/OFFのボタン・線の設定の小パネルの選択肢のボタンの aria-pressed="false"（FocusKeyYieldRules の isToggleButtonElement が属性の有無で判定するため、起動時から持たせる）と、
                  押せない状態で始まるボタンの disabled と、閉じた状態で始まる「線の設定」のボタンの aria-expanded="false"・小パネルと覆いの hidden（開閉は palette/StrokeSettingsPanel が持つ）。
                  「塗りの設定」のボタンの aria-expanded="false"・小パネルと覆いの hidden・種類のボタンの aria-pressed="false" も同じ（開閉は palette/FillSettingsPanel が持つ） -->
@@ -1542,6 +1547,13 @@
             <div id="option-split-group" class="toolbar-group">
                 <button type="button" id="option-split-at-vertices" class="tool-btn icon-btn" title="分割（頂点の選択で選んだ点で線を切り分ける）" disabled>✂</button>
                 <button type="button" id="option-delete-segments" class="tool-btn icon-btn" title="区間を消す（頂点の選択で両端の点を選んだ区間を消す）" disabled>✕</button>
+            </div>
+            <div id="option-underlay-group" class="toolbar-group">
+                <span class="option-unit">X:</span><input type="number" id="option-underlay-x" step="any" title="下絵の左上のX座標">
+                <span class="option-unit">Y:</span><input type="number" id="option-underlay-y" step="any" title="下絵の左上のY座標">
+                <span class="option-unit">倍率:</span><input type="number" id="option-underlay-scale" min="1" max="10000" step="any" title="下絵の倍率（1〜10000%。左上を動かさずに大きさを変える）"><span class="option-unit">%</span>
+                <span class="option-unit">不透明度:</span><input type="number" id="option-underlay-opacity" min="0" max="100" step="1" title="下絵の不透明度（0〜100%）"><span class="option-unit">%</span>
+                <button type="button" id="option-underlay-remove" class="tool-btn" title="下絵を外す（確かめずに消します。取り消せません）" disabled>外す</button>
             </div>
         </div>
     </header>

@@ -63,6 +63,7 @@ import { ShapeOpacityEditor } from './edit/ShapeOpacityEditor.js';
 import { ShapeOpacityField } from './palette/ShapeOpacityField.js';
 import { PathSplitEditor } from './edit/PathSplitEditor.js';
 import { OptionBarSplitGroup } from './palette/OptionBarSplitGroup.js';
+import { OptionBarUnderlayGroup } from './palette/OptionBarUnderlayGroup.js';
 import { DisplayState } from './core/DisplayState.js';
 import { UnitSnapSettings } from './core/UnitSnapSettings.js';
 import { TransformInputSettings } from './core/TransformInputSettings.js';
@@ -481,7 +482,7 @@ document.addEventListener('DOMContentLoaded', () => {
     /**
      * 操作モードの切り替えを一元的に行う共通関数。左のツールバーの選択・頂点の選択・キャンバス移動・グラデーションのボタン
      * （`selectTool`経由の`toolActions`から`selectModeTool`経由）、図形のツール・数字キー（`selectShapeTool`経由）、
-     * キー`V`・`A`・`P`・`H`・`G`（`KeyboardShortcuts`の`setMode`から`selectModeTool`経由）、貼り付け・同じ位置に貼り付け・全選択・選択の反転・スポイトの開始
+     * キー`V`・`A`・`P`・`H`・`G`（`KeyboardShortcuts`の`setMode`から`selectModeTool`経由）、「下絵」のボタンとキー`U`（`startUnderlayTool`から`selectModeTool`経由）、貼り付け・同じ位置に貼り付け・全選択・選択の反転・スポイトの開始
      * （いずれも`ensureSelectMode`経由）、キャンバスの切り替え（`prepareSwitch`）・インポート（`prepareInsert`）、
      * 起動時の初期化から呼び出される。
      * InputTrackerへのモード切り替え要求の後、切替後に`inputTracker.getMode()`・`getShapeType()`で
@@ -489,7 +490,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * InputTracker側で無視された場合でも、UI表示と内部状態が乖離しないようにするため）。
      * applyModeを通ったらスポイトの待ち受けは必ずやめる（`styleEyedropper.stop()`）。待ち受け中だったときは
      * stopの通知によるsyncToolPaletteと末尾の呼び出しの2回呼ばれ得るが、同じ結果を設定するだけで害はない。
-     * @param {'select'|'vertex'|'create'|'pan'|'gradient'} mode - 切り替え先の操作モード（OperationModeの値）
+     * @param {'select'|'vertex'|'create'|'pan'|'gradient'|'underlay'} mode - 切り替え先の操作モード（OperationModeの値）
      */
     function applyMode(mode) {
         inputTracker.setMode(mode);
@@ -524,7 +525,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * ツールの切り替えでモードを選ぶ（左のツールバーの選択・頂点の選択・キャンバス移動・グラデーションのボタンと、キー`V`・`A`・`P`・`H`・`G`の共通経路）。
      * 線を引いている途中なら描いた分を残して終えてから（`inputTracker.finishLineDrawing()`。判定は`InputTracker`が持つ）
      * `applyMode`で切り替える。貼り付け・全選択・キャンバスの切り替え等の`applyMode`の経路は通らない（作成途中の線は`applyMode`の切り替えで、`InputTracker.setMode`が進行中の操作を打ち切って捨てる）。
-     * @param {'select'|'vertex'|'create'|'pan'|'gradient'} mode - 切り替え先の操作モード（OperationModeの値）
+     * @param {'select'|'vertex'|'create'|'pan'|'gradient'|'underlay'} mode - 切り替え先の操作モード（OperationModeの値）
      */
     function selectModeTool(mode) {
         inputTracker.finishLineDrawing();
@@ -558,8 +559,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /**
+     * 「下絵」ツールを選ぶ（左のツールバーの「下絵」のボタンとキー`U`の同一経路。どちらもこの関数を呼ぶ）。
+     * `selectModeTool`で「下絵」ツールへ切り替えた後、下絵を表示にする（ツールを選んだら表示にする決まりはここ1か所）。判定は持たない。
+     */
+    function startUnderlayTool() {
+        selectModeTool(OperationMode.UNDERLAY);
+        displayState.setUnderlayVisible(true);
+    }
+
+    /**
      * ツールの識別子から操作への対応表。識別子は`TOOL_IDS`と同じ（同じ並び）。
-     * 選択・頂点の選択・キャンバス移動・グラデーションは`selectModeTool`、スポイトは`startEyedropper`、図形は`selectShapeTool`の経路を通る。
+     * 選択・頂点の選択・キャンバス移動・グラデーションは`selectModeTool`、スポイトは`startEyedropper`、「下絵」は`startUnderlayTool`、図形は`selectShapeTool`の経路を通る。
      * @type {Object<string, function(): void>}
      */
     const toolActions = {
@@ -568,6 +578,7 @@ document.addEventListener('DOMContentLoaded', () => {
         [OperationMode.PAN]: () => selectModeTool(OperationMode.PAN),
         [EYEDROPPER_TOOL_ID]: () => startEyedropper(),
         [OperationMode.GRADIENT]: () => selectModeTool(OperationMode.GRADIENT),
+        [OperationMode.UNDERLAY]: () => startUnderlayTool(),
         ...Object.fromEntries(SHAPE_TYPES.map((type) => [type, () => selectShapeTool(type)])),
     };
 
@@ -1142,6 +1153,29 @@ document.addEventListener('DOMContentLoaded', () => {
 
     model.onChange(syncOptionBarSplitGroup);
 
+    // 7.17.0. オプションバー（下絵のまとまり）配線
+    // 表示（X・Y・倍率・不透明度の欄と［外す］）はOptionBarUnderlayGroup（palette/）が、状態と手順はunderlayController（edit/）が、
+    // 欄の受け付けの判定はUnderlayRules（edit/）が持つ。ここは生成・注入・同期のみを行う（判定・計算を書かない）。
+    const optionBarUnderlayGroup = new OptionBarUnderlayGroup(document.getElementById('option-underlay-group'), {
+        onPositionChange: (axis, text) => underlayController.setPosition(axis, text),
+        onScaleChange: (text) => underlayController.setScale(text),
+        onOpacityChange: (text) => underlayController.setOpacity(text),
+        onRemove: () => {
+            underlayController.remove();
+        }
+    });
+
+    /**
+     * オプションバーの下絵のまとまりの欄・［外す］を、下絵の実値に同期する
+     * （optionBarUnderlayGroup.render（underlayController.getFieldView()））。
+     * underlayController.onChangeのコールバックとして登録し、起動時にも明示的に1回呼び出す。DOMの更新はOptionBarUnderlayGroupが担い、ここは橋渡しのみ。
+     */
+    function syncOptionBarUnderlayGroup() {
+        optionBarUnderlayGroup.render(underlayController.getFieldView());
+    }
+
+    underlayController.onChange(syncOptionBarUnderlayGroup);
+
     // 7.17.1. オプションバーの各まとまりの出す・隠す
     // 判定（今のツール → 出すまとまり）はOptionBarGroupRules（core/）だけが持ち、ここは照会の結果を各まとまりのsetVisibleへ渡すだけ（判定を書かない）。
     /**
@@ -1150,7 +1184,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * 呼ぶのはsyncToolPaletteだけ（今のツールを求める所を1か所にするため）。まとまりを足すときはここへ1行足す。
      * 線の設定の小パネル（strokeSettingsPanel）・塗りの設定の小パネル（fillSettingsPanel）はまとまりではなく、スタイルのまとまりが隠れるときに閉じるだけ（setVisible）。
      * 起動の途中（7.17.1.より前）でsyncToolPalette（applyMode・applyShapeTypeを含む）を呼ばないこと
-     * （上の7つのまとまりのconstが未生成のまま参照されてエラーになる）。
+     * （上の8つのまとまりのconstが未生成のまま参照されてエラーになる）。
      * @param {string|null} activeTool - 今のツール（resolveActiveToolの戻り値）
      * @returns {void}
      */
@@ -1165,6 +1199,7 @@ document.addEventListener('DOMContentLoaded', () => {
         optionBarAlignGroup.setVisible(visibility.align);
         optionBarCornerGroup.setVisible(visibility.corner);
         optionBarSplitGroup.setVisible(visibility.split);
+        optionBarUnderlayGroup.setVisible(visibility.underlay);
     }
 
     // 7.18. 右のパネルの列配線
@@ -1321,6 +1356,11 @@ document.addEventListener('DOMContentLoaded', () => {
             startEyedropper();
             return true;
         },
+        // 「下絵」ツールを選ぶ（U。左のツールバーの「下絵」のボタンと同一経路のstartUnderlayTool。下絵を表示にする。常にtrue）
+        startUnderlayTool: () => {
+            startUnderlayTool();
+            return true;
+        },
         // 矢印キーによる微調整（選んでいる図形・頂点をワールド座標のpxで動かす。動かした場合のみtrue。
         // 動かす対象がないときはfalseを返し、ブラウザ側の既定の動きを妨げない）
         nudgeSelection: (delta) => nudgeEditor.nudge(delta.dx, delta.dy),
@@ -1469,6 +1509,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // onChange通知に依存させず、選択・操作モード・図形の実値と設定の実値で明示的に1回同期する
     syncOptionBarSizeGroup();
     syncOptionBarTransformGroup();
+    // 下絵のまとまりも同様に、下絵の実値で明示的に1回同期する
+    syncOptionBarUnderlayGroup();
 
     // 図形の一覧（行・選択の見た目・サムネイル）も同様に、onChange通知に依存させず、図形一式と選択の実値で明示的に1回同期する
     itemListWiring.sync();

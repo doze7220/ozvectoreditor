@@ -304,7 +304,7 @@
         *   `node --test`全件合格・`node tools/check-rules.js`が通ること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク14: 「下絵」ツールをつなぐ（`main.js`・`KeyboardShortcuts`の`U`・`index.html`のまとまりとCSS）
+*   [x] タスク14: 「下絵」ツールをつなぐ（`main.js`・`KeyboardShortcuts`の`U`・`index.html`のまとまりとCSS）
     *   **監査** : あり（ファイルをまたぐ配線）
     *   **対象ファイル** :
         *   `./js/main.js` :（更新）
@@ -609,7 +609,9 @@
         *   「ツールバーの各行の幅の見積もり」のコメントに「下絵＝16＋下絵約454（X:約15px＋欄56px＋Y:約15px＋欄56px＋倍率:約36px＋欄56px＋%約12px＋不透明度:約60px＋欄56px＋%約12px＋［外す］約40px＋gap4px×10）＝約470px」を足す（見積もりは正本でない旨は今のまま）。
     *   テスト：`KeyboardShortcuts`の既存テストが落ちたら直す。新しいテストは不要（`main.js`・`index.html`）。手で確かめる所を作業内容に書く：ボタン・`U`で「下絵」ツールになり押し込みが付き、オプションバーに下絵のまとまりだけが出る、下絵の外周に枠、欄で動く・大きくなる・薄くなる、下絵なしで欄・［外す］が押せない、キャンバスをクリック・ドラッグしても図形が選ばれない・動かない・描かれない、`Space`＋ドラッグでパン、ほかのツールに替えると枠とまとまりが消える。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   指示どおり実施。`KeyboardShortcuts`に`KeyU`→`startUnderlayTool`（対応表・`ShortcutActions`・JSDoc）。`main.js`に`startUnderlayTool()`・`toolActions`の下絵・`shortcutActions.startUnderlayTool`・「7.17.0.」の`OptionBarUnderlayGroup`の生成と`syncOptionBarUnderlayGroup`（`underlayController.onChange`に登録・起動時に1回）・`syncOptionBarGroupVisibility`の`visibility.underlay`・JSDoc（モードの型・`applyMode`の呼び出し元・「8つ」）。`index.html`に`#option-underlay-group`・コメント2か所・欄の幅のセレクタ・幅の見積もり。
+    *   `node --test`全件合格（5743）・`node tools/check-rules.js`合格・`node --check`通過。既存テストの修正は不要。
+    *   手で確かめる所：ボタン・`U`で「下絵」ツールになり押し込みが付き、オプションバーに下絵のまとまりだけが出る／下絵の外周に枠／欄で動く・大きくなる・薄くなる／下絵なしで欄・［外す］が押せない／キャンバスをクリック・ドラッグしても図形が選ばれない・動かない・描かれない／`Space`＋ドラッグでパン／ほかのツールに替えると枠とまとまりが消える。
 
 ### タスク15: 「下絵」ツール中の貼り付けの振り分け
 *   **指示** :
