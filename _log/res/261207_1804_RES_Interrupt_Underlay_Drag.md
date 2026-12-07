@@ -116,7 +116,7 @@
 *   （各タスクの実行時に影響が判明した場合は、この欄へ追記する）
 
 ## 3. タスクリスト
-*   [ ] タスク1: 下絵を引く規則（`core/UnderlayDragRules`新規）
+*   [x] タスク1: 下絵を引く規則（`core/UnderlayDragRules`新規）
     *   **監査** : あり（新しい規則・既存の規則の使い回し方）
     *   **対象ファイル** :
         *   `./js/core/UnderlayDragRules.js` :（新規）
@@ -242,7 +242,10 @@
         *   `hitTestUnderlay`：`view`が`null`・`frame`が偽・幅0・`viewScale`が0や`NaN` → `null`。角の上（中心ちょうど・`6 / viewScale`以内で四角の外側も）→ `corner`と名前。角が本体より優先（角の内側の点）。内側・境界の上 → `body`。外 → `null`。`viewScale: 2`で許容が`3`になること。`handles`が無い`view`は角に当たらず本体だけ当たる。`view`の`handles`は`collectUnderlayCorners`で作る。
         *   `resolveUnderlayDragChange`：本体（`constrain`偽でそのままの移動量／真で`dx: 10, dy: 2`→`dy: 0`、`dx: 2, dy: 10`→`dx: 0`）。角`se`を外へ引く（`rect {0,0,100,50}`・`pointer (200, 100)`→`factor 2`・`origin (0, 0)`）。角`nw`（動かない点が`se`の`(100, 50)`）。`fromCenter`真で動かない点が中心`(50, 25)`。比の決め方（横に大きく・縦に少しの`pointer`で、横の比が`factor`になる）。動かない点を越えた（`se`で`pointer (-10, -10)`）・動かない点ちょうど（`pointer (0, 0)`）・片方の軸だけ越えた（`se`で`pointer (300, -10)`）→ `factor 0`。引数を書き換えない。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   新規`js/core/UnderlayDragRules.js`：typedef 4つ（`UnderlayRect`・`UnderlayHitView`（全項目を`@property`で並べる形。`UnderlayToolRules`の型参照なし）・`UnderlayDragTarget`・`UnderlayDragChange`）、非公開`toBounds`・`isFiniteNumber`、公開`collectUnderlayCorners`・`hitTestUnderlay`・`resolveUnderlayDragChange`。置き場所の理由のコメントの使い手に`InputTracker`・`UnderlayToolRules`・`CursorShapeRules`（型参照のみ）・`edit/UnderlayRules`（型参照のみ）を記載。importは`ScaleHandleRules`・`MoveDirectionRules`のみ。
+    *   新規`test/core/UnderlayDragRules.test.js`：指示のケース（角の位置・当たらない条件・角優先・許容・境界・`handles`なし・各変化・factor 0 の3種・引数不変）を記述。
+    *   `ScaleHandleRules.js`（`collectFrameCorners`・`hitTestScaleHandle`・`computeBoundsScale`のJSDoc）と`MoveDirectionRules.js`（`constrainMoveDirection`のJSDoc）へ使い手を追記。コードは未変更。
+    *   `node --test`全件合格（5766件）・`node tools/check-rules.js`合格。
 
 ### タスク2: 引いたときの位置・倍率の規則（`UnderlayRules.resolveUnderlayDragPlacement`）
 *   **指示** :

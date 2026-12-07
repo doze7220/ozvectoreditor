@@ -90,7 +90,7 @@ function isFiniteBounds(bounds) {
 }
 
 /**
- * 外枠の4つの角の位置の唯一の求め方（使う側は`collectScaleFrame`と`RotationRules`の関数で、角の式を写さずこの関数を呼ぶ）。並びは`nw (minX, minY)`・`ne (maxX, minY)`・`se (maxX, maxY)`・`sw (minX, maxY)`。
+ * 外枠の4つの角の位置の唯一の求め方（使う側は`collectScaleFrame`と`RotationRules`の関数と`UnderlayDragRules`の`collectUnderlayCorners`で、角の式を写さずこの関数を呼ぶ）。並びは`nw (minX, minY)`・`ne (maxX, minY)`・`se (maxX, maxY)`・`sw (minX, maxY)`。
  * 幅・高さが0でも4つ返す。検証はしない。引数を書き換えず、毎回新しいオブジェクトを返す。
  * @param {{minX: number, minY: number, maxX: number, maxY: number}} bounds 外枠
  * @returns {ScaleHandle[]} 角のハンドル4つ（`nw`・`ne`・`se`・`sw`の順）
@@ -167,6 +167,7 @@ export function collectScaleFrame(mode, bounds, viewScale) {
 }
 
 /**
+ * 「下絵」ツールの角のハンドル（`UnderlayDragRules`）も使う。
  * カーソル位置の下にあるハンドルを返す。`handles`を末尾から見て、中心から縦横とも`SCALE_HANDLE_HIT_SCREEN_PX / viewScale`以内（境界を含む）の最初のもの（角が辺より優先）。
  * @param {ScaleFrame|null} frame `collectScaleFrame`の結果
  * @param {{x: number, y: number}} point カーソル位置（ワールド）
@@ -255,6 +256,7 @@ function snapAxisScale(axis, snapped, previousScale) {
 
 /**
  * 倍率と動かない点を求める（倍率と動かない点の計算とスナップの当て方の唯一の箇所）。引数を書き換えない。
+ * 「下絵」ツールの角のハンドル（`UnderlayDragRules`）も使う（`keepAspect`真・`step`が`null`で）。
  * 手順（`x`で書く。`y`も同じ。引く＝そのハンドルが動かす軸、角＝名前が2文字）：
  * 1. 軸の役割：`'w'`を含めば横の動く辺は`minX`、`'e'`なら`maxX`、どちらも含まなければ横は引かない。縦は`'n'`→`minY`、`'s'`→`maxY`。長さが0の軸は引かない軸と同じ（倍率1）。
  * 2. 動かない点：引く軸は`fromCenter`なら外枠の中心、そうでなければ反対側の辺。引かない軸は中心。
