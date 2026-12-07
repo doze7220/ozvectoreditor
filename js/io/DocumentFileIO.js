@@ -1,6 +1,7 @@
 /**
- * 責務：作業データファイル・スプライトのJSのブラウザ内での読み取り（Fileの読み取り）と、スプライトのJS・PNGのダウンロード（Blob）、
- * ファイル名（拡張子・MIMEタイプを含む）とキャンバス名の変換を担う。中身は解釈しない（文字列・canvasとして受け渡す）。
+ * 責務：作業データファイル・スプライトのJSのブラウザ内での読み取り（Fileの読み取り）・画像（下絵）の読み取り（デコード）と、
+ * スプライトのJS・PNGのダウンロード（Blob）、ファイル名（拡張子・MIMEタイプを含む）とキャンバス名の変換を担う。
+ * 中身は解釈しない（文字列・canvas・画像として受け渡す）。
  */
 
 /**
@@ -67,7 +68,7 @@ const LEADING_UNDERSCORES_AND_SPACES = /^[_\s]+/u;
 const FILE_EXTENSION_PATTERN = /(?:\.ozve)?\.json$|\.js$/i;
 
 /**
- * 作業データファイルとスプライトのファイルの読み書きを担うクラス。
+ * 作業データファイルとスプライトのファイルの読み書き、および画像（下絵）の読み取り（デコード）を担うクラス。
  *
  * 作業データファイルは、開く・インポートで読み取るだけで、本アプリは書き出さない（既定の拡張子`.ozve.json`。拡張子`.json`の作業データファイルも読む）。
  * スプライトのファイルとは、スプライトのJS（`<名前>.js`）である。
@@ -121,6 +122,27 @@ export class DocumentFileIO {
      */
     readText(file) {
         return file.text();
+    }
+
+    /**
+     * 画像（ファイル・貼り付けた画像）をデコードして返す。中身は解釈しない。
+     *
+     * `<img>`ではなく`createImageBitmap`を使う（DOMの要素を作らずにデコードの成否が分かるため）。
+     * 読めない・壊れた画像や、ブラウザがデコードできない形式（SVGなど）は`createImageBitmap`がrejectする。
+     * 幅・高さが0の画像はrejectする。例外・rejectは捕捉しない（呼び出し側で捕捉すること）。
+     *
+     * @param {Blob} blob 読み取る画像（ファイル・貼り付けた画像）
+     * @returns {Promise<{image: ImageBitmap, width: number, height: number}>} デコードした画像とその幅・高さ（画素）
+     */
+    async readImage(blob) {
+        const image = await createImageBitmap(blob);
+        if (!(image.width > 0 && image.height > 0)) {
+            if (typeof image.close === 'function') {
+                image.close();
+            }
+            throw new Error('DocumentFileIO: 画像の大きさが0です');
+        }
+        return { image, width: image.width, height: image.height };
     }
 
     /**

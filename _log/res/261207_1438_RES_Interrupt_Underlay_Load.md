@@ -164,7 +164,7 @@
         *   `node --test`全件合格・`node tools/check-rules.js`が通ること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク2: 画像の読み取り（`DocumentFileIO.readImage`）
+*   [x] タスク2: 画像の読み取り（`DocumentFileIO.readImage`）
     *   **監査** : あり（新しい読み取りの口）
     *   **対象ファイル** :
         *   `./js/io/DocumentFileIO.js` :（更新）
@@ -370,7 +370,8 @@
     *   先頭の責務定義（3行以内に収める）に「画像（下絵）の読み取り（デコード）」を足す。クラスのJSDocの「作業データファイルとスプライトのファイルの読み書きを担うクラス」に画像の読み取りを足す（状態を持たない・例外を捕捉しない点はそのまま）。
     *   テスト：足さない（`createImageBitmap`はNodeに無く、`globalThis`へ代入できないため）。既存の`test/io/DocumentFileIO.test.js`は変えない。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/io/DocumentFileIO.js`に`async readImage(blob)`を足した（`createImageBitmap`でデコードし、幅・高さが0なら`close()`のうえreject、`{ image, width, height }`を返す。例外は捕捉しない）。JSDocに`createImageBitmap`を使う理由・SVGなどデコードできない形式はrejectになることを記載。先頭の責務定義とクラスのJSDocに画像（下絵）の読み取りを足した（責務定義は3行以内）。テストは足していない。
+    *   `node --test`全件合格・`node tools/check-rules.js`が通ることを確認する（下記の確認結果）。
 
 ### タスク3: 下絵の値と欄の規則（`UnderlayRules`新規）
 *   **指示** :
