@@ -295,7 +295,7 @@
         *   `node --test`全件合格・`node tools/check-rules.js`が通ること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク13: オプションバーの下絵のまとまりの部品（`OptionBarUnderlayGroup`新規）
+*   [x] タスク13: オプションバーの下絵のまとまりの部品（`OptionBarUnderlayGroup`新規）
     *   **監査** : あり（新しいUI部品）
     *   **対象ファイル** :
         *   `./js/palette/OptionBarUnderlayGroup.js` :（新規）
@@ -582,7 +582,9 @@
     *   クラスのJSDocに：表示の規則・操作の通知（`change`のみで確定。取り消しの記録は増えない＝下絵は履歴に入らない）・キーとの関係（数値の欄は`isTextInputElement`が真で、ショートカットに取られない）・保存しない・出す・隠す。
     *   テスト：置かない（既存のオプションバーの部品と同じく、DOMの部品はテストを置かない）。まだどこからも生成しない。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   指示どおり実施。`js/palette/OptionBarUnderlayGroup.js`新規（importなし。責務定義・typedef`UnderlayFieldView`・`OptionBarUnderlayGroupActions`・軸の二重定義・要素5つの解決（欠ければ`console.warn`して配線しない）・4つの欄の`change`/`blur`・［外す］の`click`（`blur()`してから`onRemove()`）・`render`・`setVisible`・クラスのJSDoc）。まだどこからも生成しない。テストは置かない。
+    *   `node --test`全件合格（5743）・`node tools/check-rules.js`合格・`node --check`通過。
+    *   実装上の判断：4つの欄の`change`/`blur`は1つのループにまとめ、書き戻しは`view[key]`で行う（`OptionBarPositionGroup`の軸ごとの分岐の代わり）。
 
 ### タスク14: 「下絵」ツールをつなぐ
 *   **指示** :
