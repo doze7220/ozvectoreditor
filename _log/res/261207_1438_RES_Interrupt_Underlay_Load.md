@@ -183,7 +183,7 @@
         *   `node --test`全件合格・`node tools/check-rules.js`が通ること。
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   作業レポート（本RES）の詳細作業内容を記載する。開発資料に影響が出る場合は、資料本体は修正せず『開発資料の更新予定』欄に追記する。
-*   [ ] タスク4: 下絵の状態の持ち主（`UnderlayController`新規）
+*   [x] タスク4: 下絵の状態の持ち主（`UnderlayController`新規）
     *   **監査** : あり（新しい状態の持ち主・非同期の順序・保存の手順）
     *   **対象ファイル** :
         *   `./js/edit/UnderlayController.js` :（新規）
@@ -392,7 +392,7 @@
         *   （`hasDraggedFiles`・`collectTransferFiles`・`pickFirstImageFile`はここに置かない。タスク7の`core/UnderlayTransferRules`）
     *   新規`test/edit/UnderlayRules.test.js`：上の各関数（中心に置く位置の丸め・不正な引数で`null`、範囲の境目（倍率1・10000・0.5→1・20000→10000）、同じ値で`null`、X・Yの受け付け（空・`'abc'`・`'Infinity'`で`null`、同じ値で`null`、`'12.5'`で`x`だけ変わる）、不透明度（`'50.4'`→50・`'-3'`→0・`'101'`→100・空で`null`）、記録の受理（識別子の不一致・`blob`が無い・範囲外・正しい記録）、欄の表示（`null`・`x: 10.04`→`'10.0'`・倍率`37.5`→`'37.5'`・`100`→`'100'`・`33.333`→`'33.33'`）、描く大きさ（幅200・倍率50→100）、`toUnderlayRecord`の形）。偽の`Blob`は`{ type: 'image/png' }`の素のオブジェクトでよい。
 *   **作業内容** :
-    *   `js/edit/UnderlayRules.js`を新規作成。import は`PositionInputRules`（`buildPositionInputView`・`resolvePositionDelta`）と`OpacityFieldRules`（`parseOpacityInput`）だけ（`POSITION_AXIS`は規則の中で使わないためimportしていない）。定数`UNDERLAY_DEFAULTS`・`UNDERLAY_SCALE_RANGE`、typedef 4つ、指示の関数11個を実装。記録の型は`import('../io/UnderlayStorage.js').UnderlayRecord`の型参照。
+    *   `js/edit/UnderlayRules.js`を新規作成。import は`PositionInputRules`（`buildPositionInputView`・`resolvePositionDelta`）と`OpacityFieldRules`（`parseOpacityInput`）だけ（`POSITION_AXIS`は規則の中で使わないためimportしていない）。定数`UNDERLAY_DEFAULTS`・`UNDERLAY_SCALE_RANGE`、typedef 4つ、指示の関数10個を実装。記録の型は`import('../io/UnderlayStorage.js').UnderlayRecord`の型参照。
     *   `test/edit/UnderlayRules.test.js`を新規作成（指示の観点を網羅）。
     *   `node --test`は5697件全件合格、`node tools/check-rules.js`は違反0件（`edit/`内の規則→規則のimportと`edit/`→`io/`の型参照が通ることを確認）。
 
@@ -427,7 +427,10 @@
         *   保存の失敗（`putRecord`・`open`がreject）で`reportNotice('underlaySaveFailed')`。
         *   取り消し/やり直しの口を持たない（コンストラクタに履歴を渡さない形で動く）こと自体はテストしなくてよい。
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/edit/UnderlayController.js`を新規作成（importは`UnderlayRules`だけ）。指示どおりのコンストラクタ・公開メソッド（`handleCanvasLibraryChange`・`loadImage`・`setPlacement`・`setPosition`・`setScale`・`setOpacity`・`remove`・`hasUnderlay`・`getFieldView`・`getDrawSource`・`onChange`）・非公開メソッド（`#switchTo`・`#loadStored`・`#persist`・`#write`・`#runInBackground`・`#notifyChange`）を実装。持ち主・1か所の口・取り違えの印・保存の順序・消し方・失敗の扱い・依存の制約はクラスのJSDocに記載。
+    *   `test/edit/UnderlayController.test.js`を新規作成（偽の保存先・偽のデコード。指示の観点を網羅）。
+    *   `node --test`は5715件全件合格、`node tools/check-rules.js`は違反0件。
+    *   前タスクの監査の指摘に従い、タスク3の作業内容の「関数11個」を「10個」に直した。
 
 ### タスク5: 下絵の通知の2種類（`CanvasFileOperations.reportUnderlayNotice`・`CanvasPalette`の文言）
 *   **指示** :
@@ -623,3 +626,4 @@
 *   **枠の色**：REQ要件2「枠の色は配色の定義から」に合わせ、定規の色の前例どおり`index.html`の配色の定義に`--color-underlay-frame`を置き、`main.js`が起動時に1回読んで`CanvasManager.render`の引数で渡す（`CanvasManager`は色を定数にも状態にも持たない）。値は強調の青（`var(--color-accent)`）を指す。配色の定義のコメントの「キャンバスの中の色（core/CanvasManager）は対象外」には、下絵の枠の色だけを除く旨を足す。
 *   **DOMの決まりの置き場**：`DataTransfer`・`File`の形を解釈する`hasDraggedFiles`・`collectTransferFiles`・`pickFirstImageFile`は、DOMを知らない`edit/`でなく`core/UnderlayTransferRules`に置く（`instanceof`を使わずプロパティだけを見るので、Nodeのテストはプレーンなオブジェクトで書ける）。フォーカスの要素の判定（`isTextInputElement`。`instanceof`を使う）は`wiring/UnderlayWiring`で呼び、規則`acceptsUnderlayPaste`には真偽値だけを渡す。
 *   **目視で確かめてほしい所**：下絵が背景の塗りの上・グリッドの下に見えること、背景の黒・アウトライン表示でも描かれること、拡大・縮小での補間の見え方、枠の色（強調の青）が白黒どちらの背景でも見えること、オプションバーの1行に収まること（幅は見積もりで、実測ではない）。
+*   **（T4）`UnderlayController`の実装上の判断**：`handleCanvasLibraryChange`は`state.canvases`が配列でないときも何もしない（指示の「stateが無い、またはloading」に加えた防御）。`openCanvasId`が文字列でなければ`null`として扱う。`loadImage`でデコードできても`computeCenteredPlacement`が`null`のとき（幅高さが不正）は読み込み失敗と同じ通知にした。依存の`storage`などは公開フィールド（`this.storage`など）として持つ（`CanvasFileOperations`と同じ作り）。欄のX・Yは位置の欄と同じ形（小数第1位まで。例`'30.0'`）で出る。`setPlacement`は`#stateVersion`を増やさない（置き換え・外すだけが印を増やす）ため、読み直しの途中で位置だけ合わせても、古い記録が当たる前に`#underlay`が無ければ何も合わせられないので問題ない。
