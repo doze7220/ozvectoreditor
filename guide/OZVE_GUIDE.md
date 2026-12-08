@@ -934,7 +934,7 @@ node D:\ozlab\ozvectoreditor\tools\check-ozve.js 絵.ozve.json
 図形が0個のファイルは、エディタでは空のキャンバスとして開くが、書いたファイルとしては誤りとみなして不合格にする。
 読み込みの途中で、同じ内容の警告が標準エラーにも出ることがある。
 
-位置は `shapes[1]`（最上位の1つ目の次の要素）、`shapes[1].children[2]`（フォルダの中の要素）の形で出る。種類が分からない要素は `種類不明` と出る。
+位置は `shapes[1]`（`shapes` の、0 から数えた1番の要素。つまり2つ目）、`shapes[1].children[2]`（フォルダの中の要素）の形で出る。種類が分からない要素は `種類不明` と出る。
 書き出した JS を検査するときは、位置は `source`（作業データ）の中の位置になる。
 
 合格の例：
@@ -1011,7 +1011,7 @@ node D:\ozlab\ozvectoreditor\tools\check-ozve.js 絵.ozve.json
     *   `rotate(θ)`：x′ = x·cos θ − y·sin θ、y′ = x·sin θ + y·cos θ
     *   重ねて呼んだときは、後に書いた変換を先に点へ当てる。`translate(100, 50)` の後に `rotate(θ)` なら、点を回してから (100, 50) を足す。
 *   `rect`・`circle`・`arc` は、4点・5点にそのまま変換を当てればよい（回転・縦横別の拡大でも形が保たれる）。`bezier` の引っ張る点と、グラデーションの3点も同じ。
-*   線の太さは、変換で向きが変わらない。拡大があるときは倍率を掛けて `strokeWidth` に書く（`scale(2, 2)` で `lineWidth = 3` なら 6）。縦横で倍率が違うときは近い値にし、代用として報告する。
+*   線の太さは、回転では変わらない。拡大があるときは倍率を掛けて `strokeWidth` に書く（`scale(2, 2)` で `lineWidth = 3` なら 6）。縦横で倍率が違うときは近い値にし、代用として報告する。
 *   `setTransform`・`resetTransform` で局所の座標の外へ出る描き方は写せない。代用または省略として報告する（9.5）。
 
 ### 9.4 命令ごとの対応
@@ -1022,7 +1022,7 @@ node D:\ozlab\ozvectoreditor\tools\check-ozve.js 絵.ozve.json
 | `moveTo(x, y)`・`lineTo(x, y)` | `path` の点を足す。点と点の間は `{ "kind": "line" }` の区間。途中の `moveTo` は新しいサブパスの始まりで、サブパスごとに別の図形にする |
 | `bezierCurveTo(c1, c2, p)` | `path` に点 p を足し、そこへの区間を `{ "kind": "bezier", "control1": c1, "control2": c2 }` にする（絶対座標） |
 | `quadraticCurveTo(q, p)` | 直前の点を p0 として、3次ベジェに直す（下の式）。形は同じになる |
-| `closePath` | `closed: true`。最後の点が最初の点と同じ座標なら、最後の点を除いて区間の数を合わせる |
+| `closePath` | `closed: true`。最後の点が最初の点と同じ座標なら、最後の点を除いて区間の数を合わせる。除く点に入っていた区間（直線かベジェか）は捨てず、残った最後の点から最初の点へ戻る閉じる区間として残す |
 | `arc(x, y, r, a0, a1, ccw)` | 全周なら `circle`、ちょうど半周の弧を線だけで描くなら `arc`、それ以外は `path` の `bezier` の区間で近似する（下の式） |
 | `ellipse(x, y, rx, ry, rot, a0, a1)` | 全周なら `circle`、それ以外は `path` の `bezier` で近似する（下の式） |
 | `arcTo` | 直線と円弧に分けて、同じく `path` の `line` と `bezier` にする |
@@ -1043,6 +1043,7 @@ node D:\ozlab\ozvectoreditor\tools\check-ozve.js 絵.ozve.json
     *   `control2` = p + 2/3·(q − p)
     *   例：p0 = (0, 0)・q = (30, −30)・p = (60, 0) なら、`control1` = (20, −20)、`control2` = (40, −20)。
 *   円弧を3次ベジェで近似する：円の中心 c・半径 r の弧を、1つが90°以下になるように等分に分ける。分けた弧1つ（開始角 a、角の幅 θ。ラジアン。角は y 下向きで時計回りが正。反時計回りの弧は θ を負にする）について：
+    *   `arc(x, y, r, a0, a1, ccw)` の場合、開始角 a は a0、全体の角の幅 Θ は Canvas の決まりで決める：時計回り（`ccw` が false）なら Θ ＝ (a1 − a0) を [0, 2π) に折り返したもの、反時計回り（`ccw` が true）なら Θ ＝ −((a0 − a1) を [0, 2π) に折り返したもの)。時計回りで a1 − a0 が 2π 以上、反時計回りで a0 − a1 が 2π 以上なら全周。Θ を等分した1つが θ。
     *   始点 P0 = c + r·(cos a, sin a)、終点 P3 = c + r·(cos(a + θ), sin(a + θ))
     *   k = 4/3·tan(θ/4)（90° のとき約 0.5523）
     *   `control1` = P0 + k·r·(−sin a, cos a)
@@ -1053,7 +1054,7 @@ node D:\ozlab\ozvectoreditor\tools\check-ozve.js 絵.ozve.json
 *   全周の `arc` を `circle` にする：`points[0]` ＝ (x, y)、`points[1]` ＝ (x + r, y)、`points[2]` ＝ (x, y − r)、`points[3]`・`points[4]` ＝ `points[1]` と同じ点。
 *   全周の `ellipse` を `circle` にする：`points[0]` ＝ 中心、`points[1]` ＝ 中心 + (rx·cos rot, rx·sin rot)、`points[2]` ＝ 中心 + (ry·sin rot, −ry·cos rot)、`points[3]`・`points[4]` ＝ `points[1]` と同じ点。
 *   ちょうど半周の円弧を `arc` にする：`points[0]` ＝ 中心 c、`points[1]` ＝ 弧の終点（`points[0] + u`）、`points[2]` ＝ 弧の真ん中の点（`points[0] + w`）、`points[3]` ＝ 弧の始点（`points[0] − u`）、`points[4]` ＝ `points[1]` と同じ点。始点と終点が中心をはさんで反対側にあり、真ん中の点が弧の上にあることが条件。
-*   `roundRect(x, y, w, h, r)`：8点・8区間の閉じた `path`。点は (x + r, y)・(x + w − r, y)・(x + w, y + r)・(x + w, y + h − r)・(x + w − r, y + h)・(x + r, y + h)・(x, y + h − r)・(x, y + r) の順。1つ目・3つ目・5つ目・7つ目の点から出る区間は直線、2つ目・4つ目・6つ目・8つ目の点から出る区間は角の曲線にする。角の曲線の引っ張る点は、丸みの端の点から角の頂点へ向けて 0.5523·r だけ進んだ所（例：右上の角は `control1` ＝ (x + w − 0.4477·r, y)、`control2` ＝ (x + w, y + 0.4477·r)）。
+*   `roundRect(x, y, w, h, r)`（`r` が min(w, h)/2 以下の1つの半径のときの式。`r` が大きいときは Canvas が min(w, h)/2 に縮めるので、その値を `r` として使う。角ごとに半径が違う配列のときは、式の `r` を角ごとの半径に替える）：8点・8区間の閉じた `path`。点は (x + r, y)・(x + w − r, y)・(x + w, y + r)・(x + w, y + h − r)・(x + w − r, y + h)・(x + r, y + h)・(x, y + h − r)・(x, y + r) の順。1つ目・3つ目・5つ目・7つ目の点から出る区間は直線、2つ目・4つ目・6つ目・8つ目の点から出る区間は角の曲線にする。角の曲線の引っ張る点は、丸みの端の点から角の頂点へ向けて 0.5523·r だけ進んだ所（例：右上の角は `control1` ＝ (x + w − 0.4477·r, y)、`control2` ＝ (x + w, y + 0.4477·r)）。
 
 #### 9.4.2 色・線・グラデーション・透明度
 
@@ -1074,7 +1075,7 @@ node D:\ozlab\ozvectoreditor\tools\check-ozve.js 絵.ozve.json
 
 #### 9.4.4 クリップ
 
-`clip()` は切り抜きのフォルダ（`clip: true`）にする。一番下にクリップの形（閉じた図形。形だけを貸すなら `fillColor`・`strokeColor` を両方 `null`）、その上に `restore` までに描いたものを並べる。サブパスが複数ある、または `clip('evenodd')` のときは、一番下を複合パスのフォルダにする。クリップの中でさらにクリップするときは、切り抜きのフォルダの中に切り抜きのフォルダを入れる。
+`clip()` は切り抜きのフォルダ（`clip: true`）にする。`clip()` は開いたサブパスを暗黙に閉じて切り抜くので、クリップの形は閉じた `path`（`closed: true`）にする。全周の `arc` の前に現在の点があると、Canvas は前の点から弧の始点への直線もパスに入れるので、`circle` にしたときはその直線が無くなる（クリップの形は円だけになる）。一番下にクリップの形（閉じた図形。形だけを貸すなら `fillColor`・`strokeColor` を両方 `null`）、その上に `restore` までに描いたものを並べる。サブパスが複数ある、または `clip('evenodd')` のときは、一番下を複合パスのフォルダにする。クリップの中でさらにクリップするときは、切り抜きのフォルダの中に切り抜きのフォルダを入れる。
 
 ### 9.5 写せない表現の代用と省略
 
