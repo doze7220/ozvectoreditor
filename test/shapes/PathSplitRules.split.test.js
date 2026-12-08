@@ -4,7 +4,9 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { planSplitAtVertices } from '../../js/shapes/PathSplitRules.js';
-import { Path, SEGMENT_KIND_LINE, SEGMENT_KIND_SMOOTH, SEGMENT_KIND_BEZIER, resolveSegmentControls } from '../../js/shapes/Path.js';
+import { Path, SEGMENT_KIND_LINE, SEGMENT_KIND_BEZIER, resolveSegmentControls } from '../../js/shapes/Path.js';
+import { isSmoothAnchor } from '../../js/shapes/BezierHandle.js';
+import { buildJoinedPath, buildJoinedPathAt, buildClosedPath } from '../../js/shapes/PathJoinRules.js';
 import { Line } from '../../js/shapes/Line.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
@@ -19,12 +21,12 @@ const P = (x, y) => ({ x, y });
 const STYLE = ['#112233', 5, '#445566'];
 
 /** 点5つの開いたパス（点0〜4）。 */
-function open5(kinds = SEGMENT_KIND_LINE, corners = []) {
-    return withId(new Path([P(0, 0), P(10, 0), P(20, 5), P(30, 0), P(40, 10)], false, ...STYLE, kinds, corners), 'o');
+function open5(kinds = SEGMENT_KIND_LINE) {
+    return withId(new Path([P(0, 0), P(10, 0), P(20, 5), P(30, 0), P(40, 10)], false, ...STYLE, kinds), 'o');
 }
 /** 点5つの閉じたパス（点0〜4）。 */
-function closed5(kinds = SEGMENT_KIND_LINE, corners = []) {
-    return withId(new Path([P(0, 0), P(10, 0), P(20, 5), P(30, 0), P(40, 10)], true, ...STYLE, kinds, corners), 'c');
+function closed5(kinds = SEGMENT_KIND_LINE) {
+    return withId(new Path([P(0, 0), P(10, 0), P(20, 5), P(30, 0), P(40, 10)], true, ...STYLE, kinds), 'c');
 }
 /** 図形にidを付けて返す。
  * @param {object} shape - 対象の図形
@@ -46,6 +48,16 @@ const targets = (shape, ...indexes) => indexes.map((vertexIndex) => ({ shape, ve
  * @returns {number[][]} [x, y] の並び
  */
 const pointsOf = (path) => path.points.map((p) => [p.x, p.y]);
+/**
+ * 点5つの開いたパス（`open5`と同じ点）用の区間4つ。点1・点3はヒゲが一直線（なめらか）、点2はヒゲが一直線でない（角）。
+ * @type {Array<{kind: string, control1: {x: number, y: number}, control2: {x: number, y: number}}>}
+ */
+const HANDLE_SEGMENTS = [
+    { kind: SEGMENT_KIND_BEZIER, control1: P(4, 0), control2: P(6, 0) },
+    { kind: SEGMENT_KIND_BEZIER, control1: P(14, 0), control2: P(14, 6) },
+    { kind: SEGMENT_KIND_BEZIER, control1: P(23, 9), control2: P(26, 0) },
+    { kind: SEGMENT_KIND_BEZIER, control1: P(34, 0), control2: P(36, 8) },
+];
 
 describe('planSplitAtVertices：切れない図形', () => {
     it('直線・円・点2つのパスは計画が空', () => {
@@ -109,17 +121,34 @@ describe('planSplitAtVertices：開いたパス', () => {
         assert.equal(pieces[1].type, 'path');
     });
 
-    it('角（端になった点を含む元の値のまま）・区間の種類・bezier の引っ張る点を写す', () => {
+    it('区間の種類・bezier の引っ張る点（ヒゲ）を元の値のまま写す（Phase12-02 (d)）', () => {
         const bez = { kind: SEGMENT_KIND_BEZIER, control1: P(12, 3), control2: P(18, 3) };
-        const segments = [{ kind: SEGMENT_KIND_LINE }, bez, { kind: SEGMENT_KIND_SMOOTH }, { kind: SEGMENT_KIND_SMOOTH }];
-        const path = open5(segments, [false, false, true, false, false]);
+        const bez2 = { kind: SEGMENT_KIND_BEZIER, control1: P(22, 9), control2: P(28, 9) };
+        const bez3 = { kind: SEGMENT_KIND_BEZIER, control1: P(32, -3), control2: P(38, 6) };
+        const segments = [{ kind: SEGMENT_KIND_LINE }, bez, bez2, bez3];
+        const path = open5(segments);
         const [keeper, added] = planSplitAtVertices(targets(path, 2))[0].pieces;
         assert.deepEqual(keeper.segments, [{ kind: SEGMENT_KIND_LINE }, bez]);
-        assert.deepEqual(keeper.corners, [false, false, true]);
-        assert.deepEqual(added.segments, [{ kind: SEGMENT_KIND_SMOOTH }, { kind: SEGMENT_KIND_SMOOTH }]);
-        assert.deepEqual(added.corners, [true, false, false]);
+        assert.deepEqual(added.segments, [bez2, bez3]);
+        assert.deepEqual(keeper.toJSON().segments, path.toJSON().segments.slice(0, 2));
+        assert.deepEqual(added.toJSON().segments, path.toJSON().segments.slice(2));
+        assert.equal(keeper.toJSON().corners, undefined);
+        assert.equal(added.toJSON().corners, undefined);
         assert.notEqual(keeper.segments[1], bez);
         assert.notEqual(keeper.segments[1].control1, bez.control1);
+    });
+
+    it('切った点は端になり、残る点の種類（ヒゲの向きで決まる）は変わらない', () => {
+        const path = open5(HANDLE_SEGMENTS);
+        const original = path.toJSON();
+        assert.equal(isSmoothAnchor(original, 1), true);
+        assert.equal(isSmoothAnchor(original, 3), true);
+        assert.equal(isSmoothAnchor(original, 2), false);
+        const [keeper, added] = planSplitAtVertices(targets(path, 2))[0].pieces;
+        assert.equal(isSmoothAnchor(keeper.toJSON(), 1), true);
+        assert.equal(isSmoothAnchor(added.toJSON(), 1), true);
+        assert.equal(isSmoothAnchor(keeper.toJSON(), 2), false, '切った点（前の線の終点）は端');
+        assert.equal(isSmoothAnchor(added.toJSON(), 0), false, '切った点（後の線の始点）は端');
     });
 
     it('bezier・line のピースの形が元の区間と同じ（多数の t で一致）', () => {
@@ -148,12 +177,35 @@ describe('planSplitAtVertices：開いたパス', () => {
         check(added, 2);
     });
 
-    it('smooth のピースは点・区間の種類が元のまま', () => {
-        const path = open5(SEGMENT_KIND_SMOOTH);
+    it('角の点で切って2本を結合（閉じ直し）すると、その点のヒゲが元の値で角のまま（Phase12-02 (b)）', () => {
+        const path = open5(HANDLE_SEGMENTS);
+        const original = path.toJSON();
         const [keeper, added] = planSplitAtVertices(targets(path, 2))[0].pieces;
-        assert.deepEqual(keeper.segments.map((s) => s.kind), [SEGMENT_KIND_SMOOTH, SEGMENT_KIND_SMOOTH]);
-        assert.deepEqual(added.segments.map((s) => s.kind), [SEGMENT_KIND_SMOOTH, SEGMENT_KIND_SMOOTH]);
-        assert.deepEqual(pointsOf(keeper), [[0, 0], [10, 0], [20, 5]]);
+        const rejoined = [
+            buildJoinedPath(keeper, added, 0.001),
+            buildJoinedPath(added, keeper, 0.001),
+            buildJoinedPathAt(keeper, 'end', added, 'start', 0.001),
+            buildJoinedPathAt(added, 'start', keeper, 'end', 0.001),
+        ];
+        for (const joined of rejoined) {
+            const data = joined.toJSON();
+            assert.deepEqual(data.points, original.points);
+            assert.deepEqual(data.segments, original.segments);
+            assert.equal(isSmoothAnchor(data, 2), false);
+            assert.equal(isSmoothAnchor(data, 1), true);
+            assert.equal(isSmoothAnchor(data, 3), true);
+        }
+    });
+
+    it('なめらかな点で切って2本を結合すると、その点はなめらかなまま', () => {
+        const path = open5(HANDLE_SEGMENTS);
+        const original = path.toJSON();
+        const [keeper, added] = planSplitAtVertices(targets(path, 3))[0].pieces;
+        for (const joined of [buildJoinedPath(keeper, added, 0.001), buildJoinedPath(added, keeper, 0.001)]) {
+            const data = joined.toJSON();
+            assert.deepEqual(data.segments, original.segments);
+            assert.equal(isSmoothAnchor(data, 3), true);
+        }
     });
 });
 
@@ -202,10 +254,19 @@ describe('planSplitAtVertices：閉じたパス', () => {
         assert.ok(pieces.every((p) => p.type === 'path' && p.closed === false));
     });
 
-    it('角の値は元のまま写す（端になった点の角も）', () => {
-        const path = closed5(SEGMENT_KIND_SMOOTH, [true, false, true, false, false]);
-        const [keeper] = planSplitAtVertices(targets(path, 2))[0].pieces;
-        assert.deepEqual(keeper.corners, [true, false, false, true, false, true]);
+    it('区間の値（ヒゲ）を回して写し、1点で切って閉じ直すと切った点が元の種類に戻る（Phase12-02 (b)）', () => {
+        const segments = [...HANDLE_SEGMENTS, { kind: SEGMENT_KIND_BEZIER, control1: P(30, 20), control2: P(4, 10) }];
+        const path = closed5(segments);
+        const original = path.toJSON();
+        const [piece] = planSplitAtVertices(targets(path, 2))[0].pieces;
+        assert.deepEqual(piece.toJSON().segments, [2, 3, 4, 0, 1].map((i) => original.segments[i]));
+        assert.equal(piece.toJSON().corners, undefined);
+        const closed = buildClosedPath(piece, 0.001).toJSON();
+        assert.deepEqual(closed.points, [2, 3, 4, 0, 1].map((i) => original.points[i]));
+        assert.deepEqual(closed.segments, piece.toJSON().segments);
+        for (let i = 0; i < 5; i++) {
+            assert.equal(isSmoothAnchor(closed, (i - 2 + 5) % 5), isSmoothAnchor(original, i), `点${i}`);
+        }
     });
 });
 
@@ -267,7 +328,7 @@ describe('planSplitAtVertices：複数の図形・引数', () => {
     });
 
     it('引数を書き換えず、結果は元の配列・点を共有しない・fromJSON で読める', () => {
-        const path = open5(SEGMENT_KIND_SMOOTH, [false, true, false, false, false]);
+        const path = open5(HANDLE_SEGMENTS);
         const before = JSON.stringify(path.toJSON());
         const list = targets(path, 2);
         const listBefore = JSON.stringify(list.map((t) => t.vertexIndex));

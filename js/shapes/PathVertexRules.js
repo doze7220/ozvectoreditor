@@ -28,7 +28,6 @@ const NEAREST_REFINE_ITERATIONS = 40;
  * @property {Array<{x: number, y: number}>} points 頂点の並び
  * @property {boolean} closed 閉じているか
  * @property {Array<{kind: string, control1?: {x: number, y: number}, control2?: {x: number, y: number}}>} segments 区間の並び（開いた`n - 1`・閉じた`n`）
- * @property {boolean[]} [corners] 頂点ごとの角の点か（パスで角が1つ以上あるときだけ）
  * @property {string|null} strokeColor 線の色
  * @property {number} strokeWidth 線の太さ
  * @property {string|null} fillColor 塗りの色
@@ -125,7 +124,6 @@ export function outlineSourceOf(data) {
                 ...data,
                 points: copyPoints(data.points),
                 segments: data.segments.map(copySegmentValue),
-                ...(Array.isArray(data.corners) ? { corners: data.corners.slice() } : {}),
             };
         default:
             return null;

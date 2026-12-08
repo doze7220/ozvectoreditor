@@ -109,22 +109,21 @@ describe('PathVertexRules.outlineSourceOf', () => {
         assert.equal(source.segments.length, 4);
     });
 
-    it('パスはtoJSON()の値と同じ内容（角あり・fillColorの値を含む）', () => {
+    it('パスはtoJSON()の値と同じ内容（ヒゲ・fillColorの値を含む）で、corners を持たない', () => {
         const path = new Path(
             [{ x: 0, y: 0 }, { x: 10, y: 10 }, { x: 20, y: 0 }],
             false,
             '#000',
             2,
             '#123456',
-            [SEGMENT_KIND_SMOOTH, { kind: SEGMENT_KIND_BEZIER, control1: { x: 12, y: 12 }, control2: { x: 18, y: 4 } }],
-            [false, true, false],
+            [{ kind: SEGMENT_KIND_BEZIER, control1: { x: 2, y: 2 }, control2: { x: 8, y: 10 } }, { kind: SEGMENT_KIND_BEZIER, control1: { x: 12, y: 12 }, control2: { x: 18, y: 4 } }],
         );
         const data = path.toJSON();
         const source = outlineSourceOf(data);
         assert.deepEqual(source, data);
         assert.notEqual(source.points, data.points);
         assert.notEqual(source.segments[1].control1, data.segments[1].control1);
-        assert.notEqual(source.corners, data.corners);
+        assert.equal('corners' in source, false);
     });
 
     it('円と弧・読めない種類（版7以前の曲線の図形curveを含む）・未知の種類はnull', () => {

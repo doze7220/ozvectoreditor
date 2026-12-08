@@ -137,7 +137,7 @@ REQの要件を3本の計画書に分けた2本目（分け方の表は`./_log/r
         *   本RESの「4. 詳細作業内容」のタスク3を記入する。
         *   開発資料に影響があれば『開発資料の更新予定』へ追記する（予定なし）。
 
-*   [ ] タスク4: 分割の規則（`PathSplitRules`）と輪郭の元から角の印を除き、分割・閉じ直しでヒゲと点の種類を保つ（要件2・4・8・9）
+*   [x] タスク4: 分割の規則（`PathSplitRules`）と輪郭の元から角の印を除き、分割・閉じ直しでヒゲと点の種類を保つ（要件2・4・8・9）
     *   **監査** : あり（規則のロジックの変更・持ち越し事項の確認）
     *   **対象ファイル** :
         *   `./js/shapes/PathSplitRules.js` :（更新）
@@ -237,7 +237,12 @@ REQの要件を3本の計画書に分けた2本目（分け方の表は`./_log/r
 
 ### タスク4: 分割の規則（`PathSplitRules`）と輪郭の元から角の印を除き、分割・閉じ直しでヒゲと点の種類を保つ
 *   **作業内容** :
-    *   (未記入)
+    *   `js/shapes/PathSplitRules.js`：`readCornerFlags`のimportと`pieceToPath`の角の印を除いた。`Path`のコンストラクタは第7引数（角の印）と第8引数（線の位置）がどちらも`undefined`なので`undefined`を2つ渡す（b-6で第7引数の分を詰める。1つだけ除くと線の端・角の引数が1つずれるため注意）。JSDoc（`pieceToPath`・`planSplitAtVertices`・`planSegmentDeletion`）を「区間の値（ヒゲ）を写すので形は変わらず、点の種類はヒゲの向きで決まり、切った点は端になり、閉じ直すと元のヒゲで元の種類に戻る」に直した。
+    *   `js/shapes/PathVertexRules.js`：`outlineSourceOf`の`path`の`corners`の写しと`OutlineSource.corners`を除いた。`grep`で`js/`の使い手は`pieceToPath`（除いた）だけで、`readCornerFlags`の使い手は`PathSplitRules`の1か所だけだったことを確かめた（`Path.js`の定義はb-5で消す）。なお`outlineSourceOf`の`path`は`...data`で写すので、`toJSON()`に`corners`が出る間（b-5まで）は`data.corners`がそのまま入る（b-5で`toJSON`から出なくなる）。
+    *   テスト：`PathSplitRules.split.test.js`・`.segments.test.js`の`open5`・`closed5`から角の引数を除き、`'smooth'`・`corners`のケースを`'bezier'`のケース（区間の値が元と同じ・分かれた線に`corners`が出ない）に替えた。足したもの（点の種類は`isSmoothAnchor`）：切った点が端になり残る点の種類が変わらない（分割・区間の削除）、角の点で分割して`buildJoinedPath`（A・Bを入れ替えた2通り）・`buildJoinedPathAt`（2通り）で結合するとヒゲが元の値で角のまま・なめらかな点で切るとなめらかのまま（【Phase12-02】(b)。`PathJoinRules`をimport）、閉じたパスを1点で切って`buildClosedPath`で閉じ直すと全点の種類が元のまま。`PathVertexRules.locate.test.js`の`corners`の写しのケースは、角の引数を除いた`'bezier'`のパスで`corners`のキーが`source`に無いことの確かめに替えた。補助定数`HANDLE_SEGMENTS`にJSDocを書いた。落ちた他のテストは無し。
+    *   `node --test`：5610件すべて合格。`node tools/check-rules.js`：違反0件。
+    *   JSDocの確認：足した定数にJSDocを書いた。足した関数は無い。
+    *   開発資料の更新予定：なし。
 
 ### タスク5: `Path`・`ShapeGeometry`から点を通る曲線の区間と角の印を消し、資料を版8の書き方にする
 *   **作業内容** :
@@ -257,9 +262,9 @@ REQの要件を3本の計画書に分けた2本目（分け方の表は`./_log/r
 *   **b-3からb-5の間の手で書いた版8の`'smooth'`**：b-3の後、b-5の前は、`Path`が`'smooth'`を読めるのに点の追加・削除の規則は`'smooth'`を特別に扱わない（点の追加は引っ張る点で分けて`'bezier'`にする、点の削除は`'bezier'`でつなぐ）。保存されたデータに`'smooth'`が出るのは手で書いた版8のデータだけで、b-5で読めなくなる。各タスクの終わりの`node --test`・画面の起動には影響しない。
 *   **点の削除で形が変わる**：前後のヒゲを残してつなぐため、消した点の両側が曲線だった所は、元の2つの区間とは違う形の1つの曲線になる（REQの「形を変えない」の例外＝点の削除）。直線の側は長さ0のヒゲになるので、その側の端は直線に近い向きで出る。
 *   **持ち越し事項の結果**（タスク4の完了時に記入）：
-    *   【Phase09-03a】（記入）
-    *   【Phase12-02】(b)（記入）
-    *   【Phase12-02】(d)（記入）
+    *   【Phase09-03a】結合した曲線の端の点を動かすと、その点の側の曲がりが一緒に動く：要件4の「ヒゲは点と一緒に動く」として正とした。`setVertex`のふるまいは変えていない（タスク4で確かめたのは結合までで、`setVertex`のテストは今のまま通る）。
+    *   【Phase12-02】(b)：角の点（ヒゲが一直線でない点）で分割し、`PathJoinRules`の結合（4通りの並べ方）で閉じ直すと、その点の区間の値が元のままで`isSmoothAnchor`が偽（角）のまま、なめらかな点で切ればなめらかのままであることを`PathSplitRules.split.test.js`でテストした（閉じたパスの1点分割→`buildClosedPath`の閉じ直しも）。
+    *   【Phase12-02】(d)：分割・区間の削除の結果の区間の値（種類・引っ張る点）が元の区間の値と同じことを`PathSplitRules.split.test.js`・`.segments.test.js`でテストした（形が変わらない。`smooth`の区間が端の近くで曲がり方を変える挙動は`'smooth'`ごと無くなった）。
 *   **目視で確かめてほしい所**：点の削除で前後がつながった形が、前後のヒゲのとおりになっているか。分割・閉じ直し・結合で形が変わらないか。
 *   『参照する責務』の記述と実コードの相違：特になし（本書の作成時点）。
 *   **タスク3で気づいたこと**：点の削除は、`run`に手で書いた版8の`'smooth'`が混ざっても`bezier`の区間以外は`start`・`end`を使う（`'smooth'`の区間のヒゲは見ない）。b-5で`'smooth'`が読めなくなるので影響しない。目視：点の削除で直線に挟まれた曲線の端が、直線の側で長さ0のヒゲになる形。
