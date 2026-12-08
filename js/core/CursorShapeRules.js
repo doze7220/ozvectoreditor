@@ -20,7 +20,7 @@ import { resolveRotationCursor } from './RotationRules.js';
  * @typedef {Object} CursorShapeInput
  * @property {boolean} isPanning パンのドラッグ中か
  * @property {boolean} isSpacePressed スペース押下中か
- * @property {boolean} isLeftDragState 左ドラッグ状態（DRAGGING_HANDLE/MOVING_SELECTION/MARQUEE_SELECTING/SCALING_SELECTION/ROTATING_SELECTION/DRAGGING_GRADIENT_HANDLE/REDRAWING_GRADIENT/DRAGGING_UNDERLAY）か
+ * @property {boolean} isLeftDragState 左ドラッグ状態（DRAGGING_HANDLE/MOVING_SELECTION/MARQUEE_SELECTING/SCALING_SELECTION/ROTATING_SELECTION/DRAGGING_GRADIENT_HANDLE/REDRAWING_GRADIENT/DRAGGING_UNDERLAY/DRAGGING_BEZIER_HANDLE）か
  * @property {string} mode 現在の操作モード（OperationMode）
  * @property {string} state 現在の入力状態（InputState）
  * @property {() => boolean} isPickingShape クリックした図形を外へ渡す待ち受け中かを返す関数
@@ -30,13 +30,14 @@ import { resolveRotationCursor } from './RotationRules.js';
  * @property {string|null} [gradientHandle] カーソル位置のグラデーションのハンドル名（'start'・'end'）。省略・undefined・nullはハンドルなし。グラデーションのモードの(2b)だけが読む
  * @property {string|null} [rotationCorner] カーソル位置（回転のドラッグ中は押した角）の回転の範囲の角の名前。省略・undefined・nullは回転の範囲なし（(3c)の分岐に入らない）
  * @property {import('./UnderlayDragRules.js').UnderlayDragTarget|null} [underlayTarget] カーソル位置（下絵のドラッグ中は押した所）の下絵の当たり。省略・undefined・nullは当たりなし。下絵のモードの(2c)だけが読む
+ * @property {boolean} [bezierHandle] カーソルの下にヒゲの先があるか。省略・falseはなし。頂点の選択モードの(2a)だけが読む
  */
 
 /**
  * 現在の操作モード・入力状態・カーソル位置の当たり分類から、キャンバスに適用すべきCSS cursor値を判定する。
  * DOMには触れない純粋な判定関数。判定表を`node --test`で確かめるため、`InputTracker`だけが使う状態のない規則として`core/`に置く（`PointHitRules`と同じ形）。判定順序：
  * (0a)パンのドラッグ中 → 'grabbing'、
- * (0b)スペース押下中かつ左ドラッグ状態（DRAGGING_HANDLE/MOVING_SELECTION/MARQUEE_SELECTING/SCALING_SELECTION/ROTATING_SELECTION/DRAGGING_GRADIENT_HANDLE/REDRAWING_GRADIENT/DRAGGING_UNDERLAY）でない → 'grab'
+ * (0b)スペース押下中かつ左ドラッグ状態（DRAGGING_HANDLE/MOVING_SELECTION/MARQUEE_SELECTING/SCALING_SELECTION/ROTATING_SELECTION/DRAGGING_GRADIENT_HANDLE/REDRAWING_GRADIENT/DRAGGING_UNDERLAY/DRAGGING_BEZIER_HANDLE）でない → 'grab'
  * （左ドラッグ中はパンを開始しないため除外し、ドラッグ中のカーソルを維持）、
  * (1)図形作成モード → 'crosshair'（作成途中を含む）、
  * (2)キャンバス移動モード → 'grab'、
@@ -45,7 +46,7 @@ import { resolveRotationCursor } from './RotationRules.js';
  * (2c)下絵のモード → stateがIDLEかDRAGGING_UNDERLAYでなければ'default'。underlayTarget（カーソル位置、下絵のドラッグ中は押した所の下絵の当たり）が
  * 角（kind === 'corner'）ならresolveScaleHandleCursor(handle)（外枠のハンドルと同じ向きの表。nullなら'default'）、本体（kind === 'body'）なら'move'、それ以外は'default'
  * （isPickingShape・isSelected・hitは見ない）、
- * (2a)頂点の選択モード → DRAGGING_HANDLE状態なら'move'、hit === nullなら'default'、hit.handle（頂点のハンドル上）なら'move'、
+ * (2a)頂点の選択モード → DRAGGING_HANDLE・DRAGGING_BEZIER_HANDLE状態なら'move'、bezierHandle（カーソルの下のヒゲの先）が真なら'move'（hitより先）、hit === nullなら'default'、hit.handle（頂点のハンドル上）なら'move'、
  * hit.bodyId（図形の本体上。選択中かは見ない）なら'pointer'、それ以外は'default'（isPickingShape・isSelectedは呼ばない）、
  * (3)選択モード・頂点の選択モード・グラデーションのモード以外のモード → 'default'（図形作成・キャンバス移動・グラデーション・下絵のモードは(1)(2)(2b)(2c)で返り、ここへ来るのは上の分岐に無いモードの値）、
  * (3a)クリックした図形を外へ渡す待ち受け中（isPickingShape()が真） → 'cell'（パン中・スペース押下中の
@@ -66,7 +67,7 @@ import { resolveRotationCursor } from './RotationRules.js';
  * @returns {'grabbing'|'grab'|'crosshair'|'cell'|'move'|'pointer'|'default'|'nwse-resize'|'nesw-resize'|'ew-resize'|'ns-resize'|string} 適用すべきCSS cursor値（回転のカーソルは`url(…)`の文字列）
  */
 export function resolveCursorShape(input) {
-    const { isPanning, isSpacePressed, isLeftDragState, mode, state, isPickingShape, hit, isSelected, scaleHandle, rotationCorner, gradientHandle, underlayTarget } = input;
+    const { isPanning, isSpacePressed, isLeftDragState, mode, state, isPickingShape, hit, isSelected, scaleHandle, rotationCorner, gradientHandle, underlayTarget, bezierHandle } = input;
 
     if (isPanning) {
         return 'grabbing';
@@ -116,7 +117,11 @@ export function resolveCursorShape(input) {
     }
 
     if (mode === OperationMode.VERTEX) {
-        if (state === InputState.DRAGGING_HANDLE) {
+        if (state === InputState.DRAGGING_HANDLE || state === InputState.DRAGGING_BEZIER_HANDLE) {
+            return 'move';
+        }
+
+        if (bezierHandle === true) {
             return 'move';
         }
 

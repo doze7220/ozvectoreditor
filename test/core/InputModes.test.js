@@ -25,6 +25,9 @@ describe('InputState', () => {
     test('DRAGGING_UNDERLAYの値は同名の文字列', () => {
         assert.equal(InputState.DRAGGING_UNDERLAY, 'DRAGGING_UNDERLAY');
     });
+    test('DRAGGING_BEZIER_HANDLEの値は同名の文字列', () => {
+        assert.equal(InputState.DRAGGING_BEZIER_HANDLE, 'DRAGGING_BEZIER_HANDLE');
+    });
 });
 
 describe('CANCELABLE_DRAG_STATES', () => {
@@ -44,5 +47,6 @@ describe('CANCELABLE_DRAG_STATES', () => {
         assert.equal(CANCELABLE_DRAG_STATES.includes(InputState.ROTATING_SELECTION), true);
         assert.equal(CANCELABLE_DRAG_STATES.includes(InputState.MOVING_SELECTION), false);
         assert.equal(CANCELABLE_DRAG_STATES.includes(InputState.IDLE), false);
+        assert.equal(CANCELABLE_DRAG_STATES.includes(InputState.DRAGGING_BEZIER_HANDLE), false);
     });
 });

@@ -124,7 +124,7 @@ REQの要件を3本の計画書に分けた3本目（分け方の表は`./_log/r
         *   本RESの「4. 詳細作業内容」のタスク1を記入し、5章の【Phase11-06a】の結果を書く。
         *   開発資料に影響があれば『開発資料の更新予定』へ追記する（予定なし）。
 
-*   [ ] タスク2: ヒゲの一覧・当たり・引いた点の規則と、入力の状態・押下の表・カーソルの規則（要件3・9）
+*   [x] タスク2: ヒゲの一覧・当たり・引いた点の規則と、入力の状態・押下の表・カーソルの規則（要件3・9）
     *   **監査** : あり（新しい規則と押下の表の優先順位の変更）
     *   **対象ファイル** :
         *   `./js/core/BezierHandleRules.js` :（新規）
@@ -196,7 +196,12 @@ REQの要件を3本の計画書に分けた3本目（分け方の表は`./_log/r
 
 ### タスク2: ヒゲの一覧・当たり・引いた点の規則と、入力の状態・押下の表・カーソルの規則
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/BezierHandleRules.js`を新規作成（`collectBezierHandles`・`hitTestBezierHandle`・`resolveBezierHandleDragPoint`。importは`InputModes`・`MoveDirectionRules`・`UnitSnapRules`のみ。ヒゲの先と点の当たりの優先は押下の表で決めること・範囲選択はヒゲを選ばないことをファイル内のコメントに記載）。`hitTestBezierHandle`は当たったヒゲのオブジェクトそのものを返す。
+    *   `InputModes`に`InputState.DRAGGING_BEZIER_HANDLE`を足し、`CANCELABLE_DRAG_STATES`に入れない理由をJSDocに記載。
+    *   `PressActionRules.resolveVertexPressAction`に第4引数`bezierHandle = null`と先頭の行（`dragBezierHandle`）を足し、型・表・先頭の責務のJSDocを直した。
+    *   `CursorShapeRules`：`DRAGGING_BEZIER_HANDLE`状態と入力`bezierHandle`が真のとき`'move'`（(2a)。ヒゲの先は`hit`より先）。`CursorShapeInput`・(0b)・`isLeftDragState`の列挙のJSDocを直した。
+    *   テスト：`test/core/BezierHandleRules.test.js`（新規）、`PressActionRules.test.js`・`CursorShapeRules.test.js`・`InputModes.test.js`に追記。`node --test`（5631件）・`node tools/check-rules.js`とも合格。
+    *   開発資料への影響なし。
 
 ### タスク3: ヒゲを描く
 *   **作業内容** :

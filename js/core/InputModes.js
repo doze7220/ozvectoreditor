@@ -20,6 +20,7 @@
  * DRAGGING_GRADIENT_HANDLE: グラデーションのモードでグラデーションのハンドルを押下・ドラッグ中（閾値以前を含む）。
  * REDRAWING_GRADIENT: グラデーションのモードでハンドル以外を押下・ドラッグし、グラデーションを引き直している状態（閾値以前を含む）。
  * DRAGGING_UNDERLAY: 下絵のモードで下絵の本体・角のハンドルを押下・ドラッグ中（閾値以前を含む。移動か拡大縮小かは押下の当たりで決まり、状態は分けない）。
+ * DRAGGING_BEZIER_HANDLE: 頂点の選択のモードで曲線のヒゲの先を押下・ドラッグ中（閾値以前を含む）。頂点の選択は変えず、`Esc`・中断で戻さない（`CANCELABLE_DRAG_STATES`に入れない。頂点のドラッグのDRAGGING_HANDLEと同じく、変化が残れば記録する）。
  * 下絵のドラッグを拡大縮小・グラデーションの状態に載せない理由：図形の変形・編集操作の記録・端点への吸い付きと混ざるため。
  * 拡大縮小・回転をDRAGGING_HANDLEに載せない理由：頂点のハンドルの扱い（端点への吸い付き・'move'のカーソル・頂点の押下時の位置の記憶）と混ざるため。
  * グラデーションのハンドルをDRAGGING_HANDLEに載せない理由も同じ（端点への吸い付き・頂点の位置の控えと混ざるため）。
@@ -38,6 +39,7 @@ export const InputState = {
     DRAGGING_GRADIENT_HANDLE: 'DRAGGING_GRADIENT_HANDLE',
     REDRAWING_GRADIENT: 'REDRAWING_GRADIENT',
     DRAGGING_UNDERLAY: 'DRAGGING_UNDERLAY',
+    DRAGGING_BEZIER_HANDLE: 'DRAGGING_BEZIER_HANDLE',
 };
 
 /**

@@ -441,3 +441,31 @@ describe('resolveCursorShape：下絵のモード(2c)', () => {
         assert.equal(resolveCursorShape(makeInput({ underlayTarget: body })), 'default');
     });
 });
+
+describe('resolveCursorShape：頂点の選択モードのヒゲの先', () => {
+    const vertex = (overrides = {}) => makeInput({ mode: OperationMode.VERTEX, ...overrides });
+
+    it('DRAGGING_BEZIER_HANDLE状態はmove（ヒゲの先・当たりによらない）', () => {
+        assert.equal(resolveCursorShape(vertex({ state: InputState.DRAGGING_BEZIER_HANDLE, isLeftDragState: true, hit: null })), 'move');
+        assert.equal(resolveCursorShape(vertex({ state: InputState.DRAGGING_BEZIER_HANDLE, isLeftDragState: true })), 'move');
+    });
+
+    it('スペース押下中でもヒゲのドラッグ中はmove', () => {
+        assert.equal(resolveCursorShape(vertex({ isSpacePressed: true, isLeftDragState: true, state: InputState.DRAGGING_BEZIER_HANDLE })), 'move');
+    });
+
+    it('ヒゲの先の上はmove（本体上・空白・当たりなしより先）', () => {
+        assert.equal(resolveCursorShape(vertex({ bezierHandle: true, hit: { handle: null, bodyId: null } })), 'move');
+        assert.equal(resolveCursorShape(vertex({ bezierHandle: true, hit: { handle: null, bodyId: 's1' } })), 'move');
+        assert.equal(resolveCursorShape(vertex({ bezierHandle: true, hit: null })), 'move');
+    });
+
+    it('ヒゲの先が無ければ今のとおり', () => {
+        assert.equal(resolveCursorShape(vertex({ bezierHandle: false, hit: { handle: null, bodyId: 's1' } })), 'pointer');
+        assert.equal(resolveCursorShape(vertex({ hit: { handle: null, bodyId: null } })), 'default');
+    });
+
+    it('頂点の選択モード以外ではヒゲの先を見ない', () => {
+        assert.equal(resolveCursorShape(makeInput({ mode: OperationMode.SELECT, bezierHandle: true })), 'default');
+    });
+});

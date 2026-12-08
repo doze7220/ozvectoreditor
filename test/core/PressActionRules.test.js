@@ -286,3 +286,34 @@ describe('resolveGradientPressAction：グラデーションのモードの押�
         assert.notEqual(resolveGradientPressAction('end'), resolveGradientPressAction('end'));
     });
 });
+
+describe('resolveVertexPressAction：ヒゲの先（第4引数）', () => {
+    const tipHit = { shapeId: 's1', name: 'bezier-out-0', anchor: { x: 0, y: 0 }, tip: { x: 5, y: 5 } };
+
+    it('ヒゲの先があれば、頂点の当たり・選択・Ctrlによらず dragBezierHandle（targetはそのもの）', () => {
+        const hits = [
+            { handle: { shapeId: 's1', handle: 'vertex-0' }, bodyId: 's1' },
+            { handle: null, bodyId: 's1' },
+            { handle: null, bodyId: null },
+        ];
+        for (const hit of hits) {
+            for (const additive of [false, true]) {
+                for (const selected of [false, true]) {
+                    const { isVertexSelected, calls } = makeIsVertexSelected(selected ? [['s1', 'vertex-0']] : []);
+                    const action = resolveVertexPressAction(hit, isVertexSelected, additive, tipHit);
+                    assert.deepEqual(action, { type: 'dragBezierHandle', target: tipHit });
+                    assert.equal(action.target, tipHit);
+                    assert.deepEqual(calls, []);
+                }
+            }
+        }
+    });
+
+    it('ヒゲの先が無い（省略・null）なら今の表のまま', () => {
+        const hit = { handle: { shapeId: 's1', handle: 'vertex-0' }, bodyId: 's1' };
+        const { isVertexSelected } = makeIsVertexSelected([]);
+        assert.equal(resolveVertexPressAction(hit, isVertexSelected, false, null).type, 'selectVertexAndDrag');
+        assert.equal(resolveVertexPressAction(hit, isVertexSelected, true), null);
+        assert.deepEqual(resolveVertexPressAction({ handle: null, bodyId: null }, isVertexSelected, false, null), { type: 'marquee' });
+    });
+});

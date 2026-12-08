@@ -1,7 +1,7 @@
 /**
  * 責務: 選択モード・頂点の選択のモード・グラデーションのモードのそれぞれで、マウスを押したときの当たり分類の結果から「何の操作を始めるか」を決める判定表を、
  * 状態を持たない関数として提供する。
- * 外枠のハンドル（選択モードの拡大縮小）の押下は第3引数、回転の範囲（外枠の角の外側）の押下は第4引数で受け、判定表の先頭の行として扱う。引数を書き換えない。importなし・DOMなし。
+ * 外枠のハンドル（選択モードの拡大縮小）の押下は第3引数、回転の範囲（外枠の角の外側）の押下は第4引数、頂点の選択モードの曲線のヒゲの先の押下は第4引数で受け、判定表の先頭の行として扱う。引数を書き換えない。importなし・DOMなし。
  */
 
 /**
@@ -58,25 +58,32 @@ export function resolvePressAction(hit, isSelected, scaleHandle = null, rotation
  * 頂点の選択モードで押下したときに始める操作の指示。`InputTracker`が今の非公開メソッドへ振り分けるために使う。
  * - `{ type: 'dragSelectedVertices', target }`：選んでいる頂点すべてのドラッグを始める。`target`は`hit.handle`そのもの。
  * - `{ type: 'selectVertexAndDrag', target }`：その頂点だけを選び直してドラッグを始める。`target`は`hit.handle`そのもの。
+ * - `{ type: 'dragBezierHandle', target }`：曲線のヒゲの先を引くドラッグを始める。`target`は`bezierHandle`そのもの（`BezierHandleRules.hitTestBezierHandle`の結果）。頂点の選択は変えない。
  * - `{ type: 'marquee' }`：範囲選択を始める。
  * - `null`：何もしない（離した後のclickで選択へ追加・解除する）。
- * @typedef {({type: 'dragSelectedVertices', target: {shapeId: string, handle: string}} | {type: 'selectVertexAndDrag', target: {shapeId: string, handle: string}} | {type: 'marquee'} | null)} VertexPressAction
+ * @typedef {({type: 'dragSelectedVertices', target: {shapeId: string, handle: string}} | {type: 'selectVertexAndDrag', target: {shapeId: string, handle: string}} | {type: 'dragBezierHandle', target: Object} | {type: 'marquee'} | null)} VertexPressAction
  */
 
 /**
  * 頂点の選択モードで、押下点の当たり分類の結果から、始める操作を決める。以下の順に判定する。
+ * ・ヒゲの先あり（bezierHandleがnullでない）            → dragBezierHandle（ヒゲの先は点より優先。hit・isVertexSelected・additiveは見ない）
  * ・ハンドルあり・その頂点が選ばれている                 → dragSelectedVertices（選んでいる頂点すべてのドラッグ）
  * ・ハンドルあり・選ばれていない・additiveが偽            → selectVertexAndDrag（その頂点だけを選び直してドラッグ）
  * ・ハンドルあり・選ばれていない・additiveが真            → null（何も始めない。離した後のclickで追加・解除する）
  * ・ハンドルなし（本体の上・空白のどちらでも）            → marquee（範囲選択）
- * isVertexSelectedを呼ぶのはhit.handleがあるときだけで1回（引数はhit.handle.shapeId・hit.handle.handle）。
- * 頂点のハンドルだけに絞り込むのはPointHitRules（hit.handleは頂点のハンドルだけ）。
+ * isVertexSelectedを呼ぶのはhit.handleがあり、ヒゲの先が無いときだけで1回（引数はhit.handle.shapeId・hit.handle.handle）。
+ * 頂点のハンドルだけに絞り込むのはPointHitRules（hit.handleは頂点のハンドルだけ。ヒゲの先は当たり分類に入れず、第4引数で別に受ける）。
  * @param {import('./PointHitRules.js').PointHit} hit 押下点の当たり分類の結果（書き換えない）
  * @param {(shapeId: string, handle: string) => boolean} isVertexSelected その頂点が選ばれているかの照会
  * @param {boolean} additive Ctrl（⌘）が押されているか（真偽値として読むだけ）
- * @returns {VertexPressAction} 始める操作（新しいオブジェクト。targetだけはhit.handleそのもの）
+ * @param {Object|null} [bezierHandle] 押下点のヒゲの先の当たり（`BezierHandleRules.hitTestBezierHandle`の結果）。省略・nullはヒゲの先なし
+ * @returns {VertexPressAction} 始める操作（新しいオブジェクト。targetだけはhit.handleまたはbezierHandleそのもの）
  */
-export function resolveVertexPressAction(hit, isVertexSelected, additive) {
+export function resolveVertexPressAction(hit, isVertexSelected, additive, bezierHandle = null) {
+    if (bezierHandle) {
+        return { type: 'dragBezierHandle', target: bezierHandle };
+    }
+
     if (hit.handle) {
         if (isVertexSelected(hit.handle.shapeId, hit.handle.handle)) {
             return { type: 'dragSelectedVertices', target: hit.handle };
