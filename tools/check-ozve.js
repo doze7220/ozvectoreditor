@@ -31,7 +31,6 @@
  */
 
 import * as fs from 'node:fs';
-// check-rules-ignore import: 向きの表に tools/ -> js/io/ の行が入るまでの例外（表に行を足すときにこの行を消す）
 import { FileContentReader } from '../js/io/FileContentReader.js';
 
 /**

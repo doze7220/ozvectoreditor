@@ -35,7 +35,8 @@ AIは新規にファイルを作成、あるいはログを記録する際、必
 │   ├── icon/      # WEBアイコン（ブラウザのタブなどに出る4つのPNG）。HTMLの<link>だけが使う。JSからはimportしない
 │   └── sprite/    # ツールのアイコンのスプライトJSの置き場。本アプリの書き出しが作った生成物で、手で書き換えない。何もimportしない
 ├── test/          # 自動テスト（node --test でのみ実行。js/ を import し、index.html・js/からは参照しない）。中はjs/の構成に合わせる
-├── tools/         # 開発用の検査のスクリプト（node で実行し、node: だけを import する。index.html・js/・test/ からは参照しない）
+├── tools/         # 開発用の検査のスクリプト（node で実行し、node: と js/io/ を import する（細部は下の表）。index.html・js/・test/ からは参照しない）
+├── guide/         # 外のAI（このリポジトリを読めない）が作業データを書くための資料（Markdown 1本）。index.html・js/ からは参照しない。例は test/ のテストが読み込んで確かめる
 │
 ├── PROJECT_CONSTITUTION.md
 ├── PROJECT_ARCHITECTURE.md
@@ -81,6 +82,7 @@ js/check/      -> js/io/      先だけ: SpriteSerializer
 asset/sprite/  -> なし
 test/          -> js/ node:
 tools/         -> node:
+tools/         -> js/io/      出元だけ: check-ozve  先だけ: FileContentReader
 ```
 
 *   表で照らせない、判断の要る向き（監査で見る）：
@@ -126,17 +128,17 @@ tools/         -> node:
 ### 3. ソースの引き方
 * **ファイルの一覧と責務**：全 `.js`（`js/`・`test/`・`asset/`・`tools/`）の先頭3行を並べて読む。リポジトリのルートで `git ls-files "*.js" | while read f; do echo "== $f"; head -3 "$f"; done`
 * **細則の置き場**：判定の表・判定順・手順・契約の正本は、その関数・クラス・typedef の JSDoc。仕様を変えるときは、クラスとメソッドの JSDoc を併せて直す。行き先の例：キー入力の判定順と `preventDefault` の規則・キー識別と修飾キー → `js/core/KeyboardShortcuts.js` の `#handleKeyDown`・`#findBinding`、そのコールバックの契約 → 同ファイルの typedef `ShortcutActions`／マウス押下の判定順 → `js/core/InputTracker.js` の `handleMouseDown` ほか各ハンドラ／頂点の選択モードの押下の判定の表 → `js/core/PressActionRules.js` の `resolveVertexPressAction`／頂点として扱うハンドル名 → 各図形クラスの `getVertexHandleNames`。
-* **複数のファイルに書き足す手順**：その種類の一覧・表を持つファイルの、先頭のコメントか一覧・表の直前のコメント（JSDoc・HTML・CSS のコメント）にある。図形種別の追加 → `js/core/ShapeFactory.js` の先頭、作業データの版の追加 → `js/io/DocumentSerializer.js` の `MIGRATIONS` の JSDoc、書き出しの描画要素の `kind` の追加 → `js/io/SpriteSerializer.js` の `SHAPE_RANGE_BY_KIND` の JSDoc、オプションバーのまとまりの追加 → `index.html` の `.toolbar-group` の直前の CSS のコメント、右のパネルの列のパネルの追加 → `index.html` の `<aside id="side-panel-column">` の直前の HTML のコメント、画面の色の追加・変更 → `index.html` の配色の定義の `:root` の直前の CSS のコメント、線の設定の小パネルへの選択の欄の追加 → `index.html` の小パネル（`#stroke-settings-panel`）の欄の直前の HTML のコメント。
+* **複数のファイルに書き足す手順**：その種類の一覧・表を持つファイルの、先頭のコメントか一覧・表の直前のコメント（JSDoc・HTML・CSS のコメント）にある。図形種別の追加 → `js/core/ShapeFactory.js` の先頭、作業データの版の追加 → `js/io/DocumentSerializer.js` の `MIGRATIONS` の JSDoc、書き出しの描画要素の `kind` の追加 → `js/io/SpriteSerializer.js` の `SHAPE_RANGE_BY_KIND` の JSDoc、版を上げない作業データの要素のキー・値の追加・変更 → `js/io/DocumentSerializer.js` の `CURRENT_DOCUMENT_VERSION` の JSDoc、書き出したJSの `draw` の約束の変更 → `js/io/CodeExporter.js` の `toModuleText` の JSDoc（この2つは資料 `guide/OZVE_GUIDE.md` を直す手順）、オプションバーのまとまりの追加 → `index.html` の `.toolbar-group` の直前の CSS のコメント、右のパネルの列のパネルの追加 → `index.html` の `<aside id="side-panel-column">` の直前の HTML のコメント、画面の色の追加・変更 → `index.html` の配色の定義の `:root` の直前の CSS のコメント、線の設定の小パネルへの選択の欄の追加 → `index.html` の小パネル（`#stroke-settings-panel`）の欄の直前の HTML のコメント。
 * **自動テスト**（`test/`）：
     *   **実行**：リポジトリのルートで `node --test`（引数なし）。結果は出力の `tests`・`pass`・`fail` の件数で見て、`fail 0` を確かめる。Node.js はテストと検査のスクリプト（`tools/check-rules.js`）の実行にだけ使い、エディタのビルド・配信には使わない。`package.json` は作らない（無くても `import`・`export` を含む `.js` は ES モジュールとして読み込まれる。古い Node.js で動かないときは、`package.json` を足さず Node.js の版を上げる）。`node --test` はファイルごとに別のプロセスで動くため、`globalThis` への仮の値は他のテストに影響しない。
     *   **命名**：`<対象モジュール名または機能の名前>[.<観点>].test.js`（置くフォルダは1章の構成図）。`test/` 以下の `.js` はすべて実行されるので、共有の補助モジュール・テスト以外の `.js` を置かず、補助関数は各テストファイルの中に書く。`test.js`・`test-*.js`・`*_test.js`・`*-test.js` の名前のファイルも作らない（同じく実行される）。
-    *   **書き方**：先頭行に単一責務の JSDoc（3行以内）を書き、補助関数にも JSDoc（`@param`・`@returns`）を書く。`node:test`・`node:assert/strict` だけを使い、外部ライブラリ・DOM の模擬ライブラリを使わない（例外：`test/io/CodeExporter.assembly.test.js` は `node:fs`・`node:os`・`node:path`・`node:url` も使う）。対象は相対パスで `import` し、公開 API だけを通す。
+    *   **書き方**：先頭行に単一責務の JSDoc（3行以内）を書き、補助関数にも JSDoc（`@param`・`@returns`）を書く。`node:test`・`node:assert/strict` だけを使い、外部ライブラリ・DOM の模擬ライブラリを使わない（例外：`test/io/CodeExporter.assembly.test.js` は `node:fs`・`node:os`・`node:path`・`node:url` も使う。`test/io/FileContentReader.guide.test.js` は `node:fs` も使う）。対象は相対パスで `import` し、公開 API だけを通す。
     *   **`globalThis`・`window`**：代入しない。例外は `test/core/KeyboardShortcuts.keydown.test.js`・`test/core/KeyboardShortcuts.focus.test.js`・`test/core/KeyboardShortcuts.group.test.js`・`test/core/KeyboardShortcuts.menu.test.js`・`test/core/MenuItemRules.test.js`・`test/palette/CanvasPalette.test.js` の6ファイル。
     *   **偽物の依存**：注入される依存は、テストファイル内の素のオブジェクトの偽物で置き換える。実物の `VectorModel` などを組み合わせるテスト（`test/edit/` の多く、`test/core/` の `EditableHit.test.js`・`PointHitRules.compound.test.js`・`SelectionRules.test.js` など）は例外。図形の `id` は、`VectorModel` を使わず、公開プロパティ `id` へ文字列を直接代入して設定する。`console.warn` の抑止は `t.mock.method(console, 'warn', () => {})` を使う（テストの終了時に自動で元に戻る。例外：`console.warn` へ直接代入して `finally` で戻す `test/core/VectorModel.addPlace.test.js`・`test/core/TransformInputSettings.test.js`・`test/core/VectorModel.replaceShapesKeepingIds.test.js`）。
     *   **テストのためにソースを変えない**：`export` の追加・private の公開・処理の切り出し・DOM からの切り離しをしない。判定・通知・手順・契約・規則を変えたら、テストも直す。
     *   **テストを置かないもの・確かめられない範囲**：描画・配線のうち、DOM・Canvas・`indexedDB` に依存する `js/main.js`・`js/wiring/`・`js/core/InputTracker.js`・`js/core/CanvasManager.js`・`js/io/SpriteRasterizer.js`・`js/io/UnderlayStorage.js` にはテストを置かない（偽の `ctx`・偽の要素で確かめられる範囲のテストは置く）。その見た目・操作・配線は `node --test` で確かめられず、発注者のテストプレイで確かめる。
     *   **やらないこと**：`package.json`・npm パッケージ・`node_modules`・ビルドツールの導入、テストの自動実行（保存時・コミット時のフック・CI）、画面の操作・描画のテスト、ブラウザの自動操作。
-* **検査コマンド**：リポジトリのルートで `node tools/check-rules.js`。検査の対象・判定・例外の書き方は `tools/check-rules.js` の先頭にある。
+* **検査コマンド**：リポジトリのルートで `node tools/check-rules.js`。検査の対象・判定・例外の書き方は `tools/check-rules.js` の先頭にある。作業データ・書き出したJSのファイルの検査は `node tools/check-ozve.js <ファイル>`（出力・終了コードはそのファイルの先頭）。
 * **アイコンの絵**（`asset/sprite/`）：`select-arrow.js`（黒の塗り・線なしの矢印。選択のアイコン）と `vertex-arrow.js`（白の塗り・黒の線の矢印。頂点の選択のアイコン。Photoshop と同じ色の約束）の2本で、`bezierPath` を含まない。生成スクリプト・ビルド手順は無い。差し替えるときは、本アプリで描いて書き出した JS で置き換える。先頭のコメントは `CodeExporter` の固定のヘッダコメントで「責務:」の語を含まないため、責務の記載漏れとして扱わない。エンジンへは渡さない（本アプリ自身の UI 用）ので、連絡票の対象にならない。
 * **エンジン（OZ Engine）との約束**：エンジンのリポジトリは `D:\ozlab\ozengine-web`。エンジン側の約束は本資料で確かめず、約束として書く。
     *   **書き出し形式の定義**：定義は `js/io/SpriteSerializer.js`・`js/io/CodeExporter.js` が正。エンジンの `oz/ENGINE_API.md` 23章「スプライトJS」は、形式を書き写さず、これを参照する。
@@ -146,7 +148,7 @@ tools/         -> node:
     *   **結合する吸い付き**：端点への吸い付き。
     *   **吸い付くだけ**：ほかの図形の頂点への吸い付き（結合しない）。識別子は `Vertex`・`vertex` を含み（`VertexSnap`・`VertexSnapRules`・`findVertexSnapTarget`・`isVertexSnap`・`findVertexDragSnap`）、`UnitSnap` 系とは名前で区別する。
     *   `snap` を含む識別子は、上の `UnitSnap`・`unitSnap`・`UNIT_SNAP` を含むもの・`Snapshot`／`snapshot` を含むもの（状態の写し）と次を除き、すべて吸い付き（結合する吸い付き・吸い付くだけ）を指す。除くものは丸めを指す：`ROTATION_SNAP_STEP`・`snapToStep`（回転の15°刻み）、`snapAxisScale`・`snapped`・`dominantSnapped`（拡縮の丸め）。
-* **ソースの外の資料**：`_doc/` は人間・設計AI用の資料。指示（REQ・RES）でパス指定されない限り読まない。
+* **ソースの外の資料**：`_doc/` は人間・設計AI用の資料。指示（REQ・RES）でパス指定されない限り読まない。`guide/OZVE_GUIDE.md`（位置づけは1章の層の地図）は、作業データの形・書き出したJSの `draw` の約束を変えたら直す（直す手順は「複数のファイルに書き足す手順」の項を参照）。
 * **無い機能・やらないこと**：次は本アプリに無い。テストに関するやらないことは「自動テスト」の項の「やらないこと」にある。
     *   グラデーションの向き・範囲を数値で入れること、楕円の縦横の比・傾き・円形の焦点をハンドルで直接変えること、3色以上のグラデーション、線のグラデーション。
     *   レイヤー。
