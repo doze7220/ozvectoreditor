@@ -141,7 +141,7 @@ describe('1本の結合（閉じる）の結果と押せる見た目', () => {
             assertNear(data.segments[i].control1, chain.segments[i].control1);
             assertNear(data.segments[i].control2, chain.segments[i].control2);
         }
-        assert.ok(data.corners === undefined || data.corners.every((c) => c === false));
+        assert.equal('corners' in data, false);
         assert.equal(data.strokeColor, '#112233');
         assert.equal(data.strokeWidth, 3);
         assert.equal(data.fillColor, '#ff0000');

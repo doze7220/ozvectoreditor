@@ -1,9 +1,9 @@
 /**
- * 責務: 線の結合の規則（結合できる線＝直線・開いたパス（区間の種類によらない）・弧。結果は元の区間の種類と途中の角の点を保つ。閉じる（開いたパス・弧1本）／2本の結合／描き足し／吸い付いた端点での計画）と、
+ * 責務: 線の結合の規則（結合できる線＝直線・開いたパス（区間の種類によらない）・弧。結果は元の区間の値（ヒゲ）をそのまま保つ。閉じる（開いたパス・弧1本）／2本の結合／描き足し／吸い付いた端点での計画）と、
  * 直線・曲線のツールで続けて引く作成途中の線の点の並びの規則（足す区間は作成途中の線の区間＝直線のツールなら直線、曲線のツールなら描いた点だけから求めた`'bezier'`。点2つの開いた線は直線）を、
  * 状態を持たない関数と定数として提供する。表示倍率・`ViewTransform`・モデル・履歴・DOM・操作モードを知らず、ワールド座標の許容距離を引数で受け取る。
  */
-import { Path, SEGMENT_KIND_LINE, SEGMENT_KIND_BEZIER, readCornerFlags } from './Path.js';
+import { Path, SEGMENT_KIND_LINE, SEGMENT_KIND_BEZIER } from './Path.js';
 import { Line } from './Line.js';
 import { strokeCapJoinEntry } from './StrokeCapJoin.js';
 import { fillGradientEntry } from './FillGradient.js';
@@ -86,11 +86,10 @@ export function isJoinableLine(shape) {
 }
 
 /**
- * 開いた線の頂点と区間の種類と角の点の並び。`kinds.length === points.length - 1`、`corners.length === points.length`。
+ * 開いた線の頂点と区間の指定の並び。`kinds.length === points.length - 1`。
  * @typedef {Object} SegmentChain
  * @property {Array<{x: number, y: number}>} points 頂点の並び
  * @property {Array<string|{kind: string, control1?: {x: number, y: number}, control2?: {x: number, y: number}}>} kinds 区間の並び（区間の指定`SegmentSpec`。種類の文字列か、曲がり方を持つ区間は引っ張る点を持つ区間の値）
- * @property {boolean[]} corners 頂点ごとの角の点か（先頭・末尾の端の点は常に偽）
  */
 
 /**
@@ -141,7 +140,7 @@ export function chainSourceOf(data) {
  * 区間は頂上で2つに分けた楕円の4分の1ずつ（どちらも`'bezier'`）。両端と頂上の点は弧の上にちょうど乗り、接線の向きも弧と同じ。
  * ずれは半径の約0.03%以内（`QUARTER_ELLIPSE_BEZIER_K`。アフィン変換で保たれる）。
  * 左右に裏返した弧（`u`が左向き）は始点が右側になる（弧の描く向きの始点）。
- * 半径が0の弧（点・線分に縮んだ弧）も同じ式で、縮んだ形になる。スタイル3つと線の端・角・グラデーションは元の値（`corners`なし。グラデーションは絵の上の位置のまま）。引数を書き換えない。
+ * 半径が0の弧（点・線分に縮んだ弧）も同じ式で、縮んだ形になる。スタイル3つと線の端・角・グラデーションは元の値（グラデーションは絵の上の位置のまま）。引数を書き換えない。
  * @param {{points: Array<{x: number, y: number}>, strokeColor: *, strokeWidth: *, fillColor: *}} data 弧の`toJSON()`の値
  * @returns {Object} 開いたパスの図形データ（`type: 'path'`・頂点3つ・曲がり方を持つ区間2つ）
  */
@@ -215,19 +214,15 @@ export function endpointVertexIndexOf(data, end) {
 }
 
 /**
- * `toJSON()`の値から頂点と区間の種類と角の点の並びを作る（非公開）。頂点の配列は共有する（呼び出し側は書き換えない）。
- * 角の点は`readCornerFlags`の値の新しい配列で、**開いた線の端の点（先頭・末尾）は常に偽にする**
- * （「つながってできた点はなめらかな点」の唯一の箇所。端の点は、つなぐ・閉じることで途中の点になるか、結果でも端の点のまま角の考えがない点になるかのどちらか）。
+ * `toJSON()`の値から頂点と区間の指定の並びを作る（非公開）。頂点の配列は共有する（呼び出し側は書き換えない）。
+ * 点の種類は持たない。つないだ点がなめらかかどうかは、つないだ両側の区間のヒゲ（区間の値）で決まる。
  * 弧は`chainSourceOf`で曲がり方を持つ区間の開いたパスとして読む（弧を区間として読むのはここを通る）。区間は`segmentSpecsOf`で読む。
  * @param {{points: Array<{x: number, y: number}>, type?: string, segments?: Array<Object>}} data 開いた線・弧の`toJSON()`の値
  * @returns {SegmentChain}
  */
 function chainOf(data) {
     const source = chainSourceOf(data);
-    const corners = readCornerFlags(source);
-    corners[0] = false;
-    corners[corners.length - 1] = false;
-    return { points: source.points, kinds: segmentSpecsOf(source), corners };
+    return { points: source.points, kinds: segmentSpecsOf(source) };
 }
 
 /**
@@ -264,13 +259,13 @@ function toPathDirection(spec, end) {
 }
 
 /**
- * 頂点と区間の種類と角の点の並びを逆順にした新しい並びを返す（非公開。Bを逆順にして並べるときの唯一の箇所）。
- * 区間・角の点の並びも逆順にする（曲がり方を持つ区間は`reverseSegmentSpec`で2つの引っ張る点を入れ替える）。形の決め方の式は向きを逆にしても同じ形になるため、逆順にしても形は変わらない。引数を書き換えない。
+ * 頂点と区間の指定の並びを逆順にした新しい並びを返す（非公開。Bを逆順にして並べるときの唯一の箇所）。
+ * 区間の並びも逆順にする（曲がり方を持つ区間は`reverseSegmentSpec`で2つの引っ張る点を入れ替える）。形の決め方の式は向きを逆にしても同じ形になるため、逆順にしても形は変わらない。引数を書き換えない。
  * @param {SegmentChain} chain 頂点と区間の種類の並び
  * @returns {SegmentChain}
  */
 function reverseChain(chain) {
-    return { points: chain.points.slice().reverse(), kinds: chain.kinds.slice().reverse().map(reverseSegmentSpec), corners: chain.corners.slice().reverse() };
+    return { points: chain.points.slice().reverse(), kinds: chain.kinds.slice().reverse().map(reverseSegmentSpec) };
 }
 
 /**
@@ -295,7 +290,7 @@ export function classifyJoin(shapes) {
 /**
  * 頂点3つ以上の開いたパス1本・弧1本を、閉じたパスにする。
  * 始点と終点の距離が`tolerance`以下なら最後の頂点を除く。残りが3つ未満ならnull。頂点の並び・向きは変えない。色・太さ・塗りは元のパスのもの（開いたパスの塗りが閉じることで現れる）。
- * 区間の種類・途中の角の点は元のまま保つ（始点・終点は`chainOf`で端の点としてなめらかな点になる）。始点と終点が離れているときは閉じる区間（終点→始点）を`gapSegmentKind`で足し、
+ * 区間の値（ヒゲ）は元のまま保つ（閉じた点の種類は、閉じる区間と最初の区間のヒゲで決まる）。始点と終点が離れているときは閉じる区間（終点→始点）を`gapSegmentKind`で足し、
  * 重なっているときは除いた頂点につながっていた区間（最後の区間）が閉じる区間として種類を保つ。
  * 弧1本は`chainOf`（→`chainSourceOf`）の頂点3つ（始点・頂上・終点）・曲がり方を持つ区間2つに閉じる区間（終点→始点）を足した半月形の閉じたパスになる（見た目の弧は変わらない）。
  * 半月形は、弧1本と直線1本を結合（頂点4つで始点と終点が重なる開いたパス）した後にもう一度閉じても得られる（始点と終点が重なるため最後の頂点を除いた頂点3つの閉じたパス。塗れる）。
@@ -315,17 +310,15 @@ export function buildClosedPath(shape, tolerance, gapSegmentKind = JOIN_GAP_SEGM
     if (chain.points.length < CLOSED_MIN_POINTS) return null;
     const points = chain.points.slice();
     const kinds = chain.kinds.slice();
-    const corners = chain.corners.slice();
     const first = points[0];
     const last = points[points.length - 1];
     if (Math.hypot(last.x - first.x, last.y - first.y) <= tolerance) {
         points.pop();
-        corners.pop();
     } else {
         kinds.push(gapSegmentKind);
     }
     if (points.length < CLOSED_MIN_POINTS) return null;
-    return new Path(points, true, data.strokeColor, data.strokeWidth, data.fillColor, kinds, corners, undefined, strokeCapJoinEntry(data), data.fillGradient);
+    return new Path(points, true, data.strokeColor, data.strokeWidth, data.fillColor, kinds, undefined, undefined, strokeCapJoinEntry(data), data.fillGradient);
 }
 
 /**
@@ -334,7 +327,7 @@ export function buildClosedPath(shape, tolerance, gapSegmentKind = JOIN_GAP_SEGM
  * (1) Aの終点とBの始点（A＋Bそのまま）、(2) Aの終点とBの終点（A＋Bを逆順）、
  * (3) Aの始点とBの終点（Bそのまま＋A）、(4) Aの始点とBの始点（Bを逆順＋A）。
  * 選んだ組の距離が`tolerance`以下なら、Bの側のつなぐ端点を除く（Aの端点の座標を残す）。
- * 結果は開いたパスで、色・太さ・塗りはAのもの。区間の種類・途中の角の点は元のまま保ち（Bを逆順にするときは区間の種類・角の点も逆順）、つないだ点・間を埋める区間の両端はなめらかな点（`corners`が偽）で、間を埋める区間は直線（発注者の決定）。
+ * 結果は開いたパスで、色・太さ・塗りはAのもの。区間の値（ヒゲ）は元のまま保ち（Bを逆順にするときは区間も逆順）、つないだ点の種類はつないだ両側のヒゲで決まる（間を埋める区間は直線で、その側のヒゲは長さ0。発注者の決定）。
  * 端点は`lineEndpointOf`（Bは`chainOf`の並び）で読む（弧は左端・右端）。
  * まとめるのは選んだ組1つだけ。両端の端点の組がどちらも重なる（曲線1本と直線1本の半月形・曲線2本のレンズ形の）2本は、頂点3つで始点と終点が重なる開いたパスになる（もう一方の組はまとめない）。
  * まとめた端点の側の引っ張る点の扱いは`assembleOpenPath`に書く。
@@ -371,7 +364,7 @@ export function buildJoinedPath(a, b, tolerance) {
 
 /**
  * Aの頂点・区間とBの頂点・区間をつないで開いたパスを作る（非公開。`buildJoinedPath`・`buildJoinedPathAt`・`buildExtendedPath`が共有する）。
- * 頂点・区間の種類・角の点の並べ方の規則はここだけに置く。入力の配列は書き換えない。結果の`Path`は頂点・区間を写して持つため、元の図形と配列・頂点を共有しない（`buildClosedPath`の閉じたパスも`Path`のコンストラクタが写すため同じ）。結果は元の区間の種類と途中の角の点を保つ（`chainOf`が端の点を偽にしているため、つないだ点はなめらかな点）。
+ * 頂点・区間の並べ方の規則はここだけに置く。入力の配列は書き換えない。結果の`Path`は頂点・区間を写して持つため、元の図形と配列・頂点を共有しない（`buildClosedPath`の閉じたパスも`Path`のコンストラクタが写すため同じ）。結果は元の区間の値（ヒゲ）をそのまま保ち、点の種類を決め直さない（つないだ点の種類はつないだ両側のヒゲで決まる）。
  * `merge`のとき除くのはBの端点だけで、その端点につながっていた区間（`bChain.kinds`の先頭／末尾）は残ったAの端点につながる区間として種類を保つ。
  * 除いたBの端点の側の引っ張る点は動かさない（Bの区間が曲がり方を持つ区間で2つの端点が`tolerance`以内で離れていた場合だけ、その差の分Bの区間の端が動いて端の近くの形が変わる。完全に重なっていれば元のまま）。
  * 結合後に頂点を動かしたときの引っ張る点のふるまいは、`Path`クラスのJSDocにある（`setVertex`・`translate`）。
@@ -390,21 +383,17 @@ export function buildJoinedPath(a, b, tolerance) {
 function assembleOpenPath(dataA, bChain, aFirst, merge, gapSegmentKind) {
     const aChain = chainOf(dataA);
     const bPoints = bChain.points.slice();
-    const bCorners = bChain.corners.slice();
     if (merge) {
         if (aFirst) {
             bPoints.shift();
-            bCorners.shift();
         } else {
             bPoints.pop();
-            bCorners.pop();
         }
     }
     const joint = merge ? [] : [gapSegmentKind];
     const points = aFirst ? aChain.points.concat(bPoints) : bPoints.concat(aChain.points);
     const kinds = aFirst ? aChain.kinds.concat(joint, bChain.kinds) : bChain.kinds.concat(joint, aChain.kinds);
-    const corners = aFirst ? aChain.corners.concat(bCorners) : bCorners.concat(aChain.corners);
-    return new Path(points, false, dataA.strokeColor, dataA.strokeWidth, dataA.fillColor, kinds, corners, undefined, strokeCapJoinEntry(dataA), dataA.fillGradient);
+    return new Path(points, false, dataA.strokeColor, dataA.strokeWidth, dataA.fillColor, kinds, undefined, undefined, strokeCapJoinEntry(dataA), dataA.fillGradient);
 }
 
 /**
@@ -412,7 +401,7 @@ function assembleOpenPath(dataA, bChain, aFirst, merge, gapSegmentKind) {
  * 並べ方は`buildJoinedPath`と同じ：`aEnd`が'end'ならA＋Bの側の並び、'start'ならBの側の並び＋A。
  * Bは`aEnd`と`bEnd`が同じとき逆順になる。2つの端点の距離が`tolerance`以下ならBの側の端点を除く（Aの端点の座標を残す）。
  * 線の端・角は基準の線Aの値を受け継ぐ（`assembleOpenPath`）。
- * 結果は常に開いたパス（両端が重なっても閉じない）で、色・太さ・塗りはAのもの。区間の種類・途中の角の点は元のまま保つ（Bを逆順にするときは区間の種類・角の点も逆順）。つないだ点はなめらかな点。
+ * 結果は常に開いたパス（両端が重なっても閉じない）で、色・太さ・塗りはAのもの。区間の値（ヒゲ）は元のまま保つ（Bを逆順にするときは区間も逆順）。つないだ点の種類はつないだ両側のヒゲで決まる。
  * @param {Object} a 基準の線A（向き・色・太さ・塗りの元。重なり順で奥）
  * @param {'start'|'end'} aEnd Aのつなぐ端点（'start'＝始点／'end'＝終点）
  * @param {Object} b もう一方の線B
@@ -436,7 +425,7 @@ export function buildJoinedPathAt(a, aEnd, b, bEnd, tolerance, gapSegmentKind = 
  * 結合できる線の指定した端点に、頂点を1つ描き足した開いたパスを作る（元の線の向きを保つ）。
  * `end`が'end'なら末尾、'start'なら先頭に`point`を加える。色・太さ・塗りは元の線のもの。
  * 線の端・角は元の線の値を受け継ぐ（`assembleOpenPath`）。
- * `point`と指定した端点の距離が`tolerance`以下（重なる）なら何も起きない（null）。元の線の区間の種類・途中の角の点は保つ（足した点・元の端の点はなめらかな点）。
+ * `point`と指定した端点の距離が`tolerance`以下（重なる）なら何も起きない（null）。元の線の区間の値（ヒゲ）は保つ（足した点・元の端の点の種類は両側のヒゲで決まる）。
  * @param {Object} shape 元の線
  * @param {'start'|'end'} end 描き足す端点
  * @param {{x: number, y: number}} point 足す頂点（ワールド座標）
@@ -449,7 +438,7 @@ export function buildExtendedPath(shape, end, point, tolerance, segmentKind = JO
     const dataA = shape.toJSON();
     const p = lineEndpointOf(dataA, end);
     if (Math.hypot(point.x - p.x, point.y - p.y) <= tolerance) return null;
-    return assembleOpenPath(dataA, { points: [{ x: point.x, y: point.y }], kinds: [], corners: [false] }, end === 'end', false, segmentKind);
+    return assembleOpenPath(dataA, { points: [{ x: point.x, y: point.y }], kinds: [] }, end === 'end', false, segmentKind);
 }
 
 /**
@@ -745,7 +734,7 @@ export function createDrawnCurve(x1, y1, x2, y2) {
  * 線の位置は渡さない（作成途中は開いた線で中央。始点に戻って閉じた線は`VectorModel.replaceDraft`が直前に使った値を当てる）。
  * 線の端・角は作成途中の線の値を受け継ぐ（`strokeCapJoinEntry`。置き換えで`VectorModel.replaceDraft`が直前に使った値を当て直す）。
  * グラデーションは作成途中の線の値。置き換えで`VectorModel.replaceDraft`が`null`を当てる。
- * 直線とパスの作り分けの規則そのものは持たない。作成途中の線は角の点を持たない（`Path`へ`corners`を渡さない）。
+ * 直線とパスの作り分けの規則そのものは持たない。作成途中の線の区間は描いた区間の値だけ（点の種類は持たない）。
  * @param {Array<{x: number, y: number}>} points 頂点の並び
  * @param {{strokeColor: *, strokeWidth: *, fillColor: *}} data 色・太さ・塗りの元
  * @param {string} segmentKind 作成途中の線の区間の種類（`drawnSegmentKind`の値）

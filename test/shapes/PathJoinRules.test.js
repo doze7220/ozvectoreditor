@@ -2021,139 +2021,140 @@ describe('planDrawnLineJoin 曲線のツール：描いた区間の値・向き�
 });
 
 /**
- * 区間の種類と角の点を指定したパスを作る。
+ * 全区間が`'bezier'`のパスを作る。区間`i`の引っ張る点は、始点側が`始点 + (3, 0)`（`cornerIdx`に`i`を含むときは`(3, 3)`＝点`i`の出る側のヒゲを曲げる）、
+ * 終点側が`終点 - (3, 0)`。曲げない点は入る側・出る側のヒゲが反対向きの一直線＝なめらかな点、曲げた点は角の点になる（`BezierHandle.isSmoothAnchor`の判定）。
  * @param {number[][]} coords - [x, y] の並び
- * @param {string[]} kinds - 区間ごとの種類
- * @param {number[]} cornerIdx - 角の点にする頂点の番号
+ * @param {number[]} cornerIdx - 出る側のヒゲを曲げる（角にする）点の番号
  * @param {boolean} [closed=false] - 閉じたパスか
  * @returns {Path} パス
  */
-function makeCornerPath(coords, kinds, cornerIdx, closed = false) {
-    const corners = coords.map((_, i) => cornerIdx.includes(i));
-    return new Path(pts(coords), closed, '#112233', 5, '#445566', kinds, corners);
+function makeHandlePath(coords, cornerIdx, closed = false) {
+    const count = closed ? coords.length : coords.length - 1;
+    const segments = [];
+    for (let i = 0; i < count; i++) {
+        const a = coords[i];
+        const b = coords[(i + 1) % coords.length];
+        segments.push(bezierSeg(a[0] + 3, a[1] + (cornerIdx.includes(i) ? 3 : 0), b[0] - 3, b[1]));
+    }
+    return new Path(pts(coords), closed, '#112233', 5, '#445566', segments);
 }
 
 /**
- * パスの頂点ごとの角の点かの並びを返す（`corners`のキーが無ければすべて偽）。
+ * パスの頂点ごとのなめらかな点かの並びを返す（`BezierHandle.isSmoothAnchor`で判定する）。
  * @param {Path} path - パス
- * @returns {boolean[]} 角の点かの並び
+ * @returns {boolean[]} なめらかな点かの並び
  */
-function cornersOf(path) {
+function smoothOf(path) {
     const data = path.toJSON();
-    return data.points.map((_, i) => Array.isArray(data.corners) && data.corners[i] === true);
+    return data.points.map((_, i) => isSmoothAnchor(data, i));
 }
 
-describe('角の点を保つ（Phase 09-02a）', () => {
+describe('結合・閉じる・描き足しでヒゲが保たれ、つないだ点の種類がつないだ両側のヒゲで決まる（Phase 17-01b）', () => {
     const T = true;
     const F = false;
     const TOL = 0.1;
-    const S4 = ['smooth', 'smooth', 'smooth', 'smooth'];
-    const S3 = ['smooth', 'smooth', 'smooth'];
     const A_COORDS = [[0, 0], [10, 0], [20, 0], [30, 0], [40, 0]];
+    const B_FAR = [[60, 0], [70, 0], [80, 0], [90, 0]];
+    const B_NEAR = [[40, 0], [50, 0], [60, 0], [70, 0]];
 
-    it('buildJoinedPath：Aの途中の角の点・Bの途中の角の点が結果でも角（離れている）', () => {
-        const a = makeCornerPath(A_COORDS, S4, [2]);
-        const b = makeCornerPath([[60, 0], [70, 0], [80, 0], [90, 0]], S3, [1]);
+    it('buildJoinedPath：途中の点の区間の値が元のまま、種類は元のヒゲのとおり（離れている。間を埋める直線の両側は角）', () => {
+        const a = makeHandlePath(A_COORDS, [2]);
+        const b = makeHandlePath(B_FAR, [1]);
         const path = buildJoinedPath(a, b, TOL);
-        assert.deepEqual(cornersOf(path), [F, F, T, F, F, F, T, F, F]);
-        assert.equal(path.points.length, path.corners.length);
+        assert.deepEqual(smoothOf(path), [F, T, F, T, F, F, F, T, F]);
+        const segs = path.toJSON().segments;
+        assert.deepEqual(segs.slice(0, 4), a.toJSON().segments);
+        assert.deepEqual(segs[4], { kind: 'line' });
+        assert.deepEqual(segs.slice(5), b.toJSON().segments);
+        assert.equal('corners' in path.toJSON(), false);
     });
 
-    it('buildJoinedPath：Bを逆順にする組では角の番号が逆順の位置へ移る', () => {
-        const a = makeCornerPath(A_COORDS, S4, [2]);
-        const b = makeCornerPath([[90, 0], [80, 0], [70, 0], [60, 0]], S3, [2]);
+    it('buildJoinedPath：Bを逆順にする組でも同じ点の種類になり、区間の値は引っ張る点を入れ替えて並ぶ', () => {
+        const a = makeHandlePath(A_COORDS, [2]);
+        const b = makeHandlePath([[90, 0], [80, 0], [70, 0], [60, 0]], [2]);
         const path = buildJoinedPath(a, b, TOL);
-        assert.deepEqual(cornersOf(path), [F, F, T, F, F, F, T, F, F]);
+        assert.deepEqual(smoothOf(path), [F, T, F, T, F, F, F, T, F]);
+        assert.deepEqual(path.toJSON().segments.slice(5), b.toJSON().segments.slice().reverse().map(reverseSeg));
     });
 
-    it('buildJoinedPath：端点をまとめた点はなめらか、Bの端の点の角の情報は結果に残らない（重なる）', () => {
-        const a = makeCornerPath(A_COORDS, S4, [2, 4]);
-        const b = makeCornerPath([[40, 0], [50, 0], [60, 0], [70, 0]], S3, [0, 1]);
-        const path = buildJoinedPath(a, b, TOL);
-        assert.deepEqual(cornersOf(path), [F, F, T, F, F, T, F, F]);
+    it('buildJoinedPath：まとめた点の種類は、つないだ両側のヒゲのとおり（一直線ならなめらか・曲がっていれば角）', () => {
+        const a = makeHandlePath(A_COORDS, [2]);
+        const straight = buildJoinedPath(a, makeHandlePath(B_NEAR, [1]), TOL);
+        assert.deepEqual(smoothOf(straight), [F, T, F, T, T, F, T, F]);
+        const bent = buildJoinedPath(a, makeHandlePath(B_NEAR, [0]), TOL);
+        assert.deepEqual(smoothOf(bent), [F, T, F, T, F, T, T, F]);
+        assert.deepEqual(bent.toJSON().segments.slice(4), makeHandlePath(B_NEAR, [0]).toJSON().segments);
     });
 
-    it('buildJoinedPath：間を埋める区間の両端はなめらか（元の端の点に角の情報があっても）', () => {
-        const a = makeCornerPath(A_COORDS, S4, [0, 4]);
-        const b = makeCornerPath([[60, 0], [70, 0], [80, 0], [90, 0]], S3, [0, 3]);
+    it('buildJoinedPath：Bの始点側へつなぐ組（B＋A）でも点の種類が保たれる', () => {
+        const a = makeHandlePath(B_FAR, [2]);
+        const b = makeHandlePath(A_COORDS, [1]);
         const path = buildJoinedPath(a, b, TOL);
-        assert.deepEqual(cornersOf(path), [F, F, F, F, F, F, F, F, F]);
+        assert.deepEqual(smoothOf(path), [F, F, T, T, F, F, T, F, F]);
     });
 
-    it('buildJoinedPath：Bの始点側へつなぐ組（B＋A）でも角の点が保たれる', () => {
-        const a = makeCornerPath([[60, 0], [70, 0], [80, 0], [90, 0]], S3, [2]);
-        const b = makeCornerPath(A_COORDS, S4, [1]);
-        const path = buildJoinedPath(a, b, TOL);
-        assert.deepEqual(cornersOf(path), [F, T, F, F, F, F, F, T, F]);
-    });
-
-    it('buildJoinedPathAt：端点を指定した結合でも角の点が保たれ、同じ端点どうしはBが逆順になる', () => {
-        const a = makeCornerPath(A_COORDS, S4, [2]);
-        const b = makeCornerPath([[60, 0], [70, 0], [80, 0], [90, 0]], S3, [1]);
+    it('buildJoinedPathAt：端点を指定した結合でも点の種類が保たれ、同じ端点どうしはBが逆順になる', () => {
+        const a = makeHandlePath(A_COORDS, [2]);
+        const b = makeHandlePath(B_FAR, [1]);
         const path = buildJoinedPathAt(a, 'end', b, 'end', TOL);
-        assert.deepEqual(cornersOf(path), [F, F, T, F, F, F, F, T, F]);
-        const merged = buildJoinedPathAt(a, 'end', makeCornerPath([[40, 0], [50, 0], [60, 0], [70, 0]], S3, [1]), 'start', TOL);
-        assert.deepEqual(cornersOf(merged), [F, F, T, F, F, T, F, F]);
+        assert.deepEqual(smoothOf(path), [F, T, F, T, F, F, T, F, F]);
+        assert.deepEqual(path.toJSON().segments.slice(5), b.toJSON().segments.slice().reverse().map(reverseSeg));
+        const merged = buildJoinedPathAt(a, 'end', makeHandlePath(B_NEAR, [1]), 'start', TOL);
+        assert.deepEqual(smoothOf(merged), [F, T, F, T, T, F, T, F]);
     });
 
-    it('buildClosedPath：重なるとき途中の角の点が残り、閉じたときの始点はなめらか', () => {
-        const shape = makeCornerPath([[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]], S4, [0, 2]);
-        const path = buildClosedPath(shape, TOL);
+    it('buildClosedPath：重なるとき途中の点の種類が残り、閉じた点はつないだ両側のヒゲで決まる', () => {
+        const square = [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]];
+        const smooth = buildClosedPath(makeHandlePath(square, [2]), TOL);
+        assert.equal(smooth.closed, true);
+        assert.deepEqual(smoothOf(smooth), [T, T, F, T]);
+        assert.deepEqual(smooth.toJSON().segments, makeHandlePath(square, [2]).toJSON().segments);
+        const bent = buildClosedPath(makeHandlePath(square, [0]), TOL);
+        assert.deepEqual(smoothOf(bent), [F, T, T, T]);
+    });
+
+    it('buildClosedPath：離れるとき、間を埋める直線の両端は角で、途中の点の種類は残る', () => {
+        const path = buildClosedPath(makeHandlePath([[0, 0], [10, 0], [10, 10], [0, 10]], [1]), TOL);
         assert.equal(path.closed, true);
-        assert.deepEqual(cornersOf(path), [F, F, T, F]);
+        assert.deepEqual(smoothOf(path), [F, F, T, F]);
+        assert.deepEqual(path.toJSON().segments[3], { kind: 'line' });
     });
 
-    it('buildClosedPath：離れるとき途中の角の点が残り、間を埋める区間の両端はなめらか', () => {
-        const shape = makeCornerPath([[0, 0], [10, 0], [10, 10], [0, 10]], ['smooth', 'smooth', 'smooth'], [0, 1, 3]);
-        const path = buildClosedPath(shape, TOL);
-        assert.deepEqual(cornersOf(path), [F, T, F, F]);
-        assert.equal(path.points.length, path.corners.length);
+    it('buildExtendedPath：途中の点の種類が残り、足した点の側の元の端の点は直線の側が長さ0のヒゲで角', () => {
+        const a = makeHandlePath(A_COORDS, [2]);
+        assert.deepEqual(smoothOf(buildExtendedPath(a, 'end', { x: 60, y: 0 }, TOL)), [F, T, F, T, F, F]);
+        assert.deepEqual(smoothOf(buildExtendedPath(a, 'start', { x: -20, y: 0 }, TOL)), [F, F, T, F, T, F]);
     });
 
-    it('buildExtendedPath：角の点が残り、足した点・元の端の点はなめらか', () => {
-        const a = makeCornerPath(A_COORDS, S4, [2, 4]);
-        assert.deepEqual(cornersOf(buildExtendedPath(a, 'end', { x: 60, y: 0 }, TOL)), [F, F, T, F, F, F]);
-        assert.deepEqual(cornersOf(buildExtendedPath(a, 'start', { x: -20, y: 0 }, TOL)), [F, F, F, T, F, F]);
-    });
-
-    it('planDrawnLineJoin：描き足し・閉じる・つながるでも角の点が残る', () => {
-        const t = withId(makeCornerPath(A_COORDS, S4, [2]), 'T');
+    it('planDrawnLineJoin：描き足し・閉じる・つながるでも点の種類が残る', () => {
+        const t = withId(makeHandlePath(A_COORDS, [2]), 'T');
         const extend = planDrawnLineJoin([t], new Line(40, 0, 60, 0, '#000000', 2, null), ref('T', 'end'), null, TOL);
-        assert.deepEqual(cornersOf(extend.path), [F, F, T, F, F, F]);
+        assert.deepEqual(smoothOf(extend.path), [F, T, F, T, F, F]);
 
         const close = planDrawnLineJoin([t], new Line(40, 0, 0, 0, '#000000', 2, null), ref('T', 'end'), ref('T', 'start'), TOL);
         assert.equal(close.path.closed, true);
-        assert.deepEqual(cornersOf(close.path), [F, F, T, F, F]);
+        assert.deepEqual(smoothOf(close.path), [F, T, F, T, F]);
 
-        const u = withId(makeCornerPath([[60, 0], [70, 0], [80, 0], [90, 0]], S3, [1]), 'U');
+        const u = withId(makeHandlePath(B_FAR, [1]), 'U');
         const join = planDrawnLineJoin([t, u], new Line(40, 0, 60, 0, '#000000', 2, null), ref('T', 'end'), ref('U', 'start'), TOL);
-        assert.deepEqual(cornersOf(join.path), [F, F, T, F, F, F, T, F, F]);
+        assert.deepEqual(smoothOf(join.path), [F, T, F, T, F, F, F, T, F]);
     });
 
-    it('planEndpointDragJoin：閉じる・結合でも角の点が残る', () => {
-        const t = withId(makeCornerPath([[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]], S4, [2]), 'T');
+    it('planEndpointDragJoin：閉じる・結合でも点の種類が残る', () => {
+        const t = withId(makeHandlePath([[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]], [2]), 'T');
         const close = planEndpointDragJoin([t], ref('T', 'end'), ref('T', 'start'), TOL);
-        assert.deepEqual(cornersOf(close.path), [F, F, T, F]);
+        assert.deepEqual(smoothOf(close.path), [T, T, F, T]);
 
-        const a = withId(makeCornerPath(A_COORDS, S4, [2]), 'A');
-        const b = withId(makeCornerPath([[40, 0], [50, 0], [60, 0], [70, 0]], S3, [1]), 'B');
+        const a = withId(makeHandlePath(A_COORDS, [2]), 'A');
+        const b = withId(makeHandlePath(B_NEAR, [1]), 'B');
         const join = planEndpointDragJoin([a, b], ref('B', 'start'), ref('A', 'end'), TOL);
-        assert.deepEqual(cornersOf(join.path), [F, F, T, F, F, T, F, F]);
-    });
-
-    it('角の点が無い入力の結果の toJSON() に corners が無い（今と同じ）', () => {
-        const a = makeKindsPath(A_COORDS, ['line', 'smooth', 'smooth', 'line']);
-        const b = makeKindsPath([[40, 0], [50, 0], [60, 0]], ['smooth', 'smooth']);
-        assert.equal('corners' in buildJoinedPath(a, b, TOL).toJSON(), false);
-        assert.equal('corners' in buildClosedPath(a, TOL).toJSON(), false);
-        assert.equal('corners' in buildExtendedPath(a, 'end', { x: 60, y: 0 }, TOL).toJSON(), false);
-        assert.equal('corners' in buildJoinedPath(makeLine(0, 0, 10, 0), makeLine(10, 0, 20, 0), TOL).toJSON(), false);
+        assert.deepEqual(smoothOf(join.path), [F, T, F, T, T, F, T, F]);
     });
 
     it('入力の図形を書き換えない', () => {
-        const a = makeCornerPath(A_COORDS, S4, [2]);
+        const a = makeHandlePath(A_COORDS, [2]);
         const before = JSON.stringify(a.toJSON());
-        buildJoinedPath(a, makeCornerPath([[40, 0], [50, 0], [60, 0], [70, 0]], S3, [1]), TOL);
+        buildJoinedPath(a, makeHandlePath(B_NEAR, [1]), TOL);
         buildClosedPath(a, TOL);
         buildExtendedPath(a, 'start', { x: -20, y: 0 }, TOL);
         assert.equal(JSON.stringify(a.toJSON()), before);

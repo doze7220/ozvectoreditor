@@ -101,7 +101,7 @@ REQの要件を3本の計画書に分けた2本目（分け方の表は`./_log/r
         *   本RESの「4. 詳細作業内容」のタスク1を記入する。
         *   開発資料に影響があれば『開発資料の更新予定』へ追記する（予定なし）。
 
-*   [ ] タスク2: 結合の規則（`PathJoinRules`）から角の印を除き、つないだ点の種類をヒゲのとおりにする（要件2・4・9）
+*   [x] タスク2: 結合の規則（`PathJoinRules`）から角の印を除き、つないだ点の種類をヒゲのとおりにする（要件2・4・9）
     *   **監査** : あり（規則のロジックの変更）
     *   **対象ファイル** :
         *   `./js/shapes/PathJoinRules.js` :（更新）
@@ -220,7 +220,12 @@ REQの要件を3本の計画書に分けた2本目（分け方の表は`./_log/r
 
 ### タスク2: 結合の規則（`PathJoinRules`）から角の印を除き、つないだ点の種類をヒゲのとおりにする
 *   **作業内容** :
-    *   (未記入)
+    *   `js/shapes/PathJoinRules.js`：`readCornerFlags`のimport、`SegmentChain.corners`、`chainOf`の端の点を偽にする処理、`reverseChain`・`buildClosedPath`・`assembleOpenPath`・`buildExtendedPath`の角の印の受け渡しを除いた。`Path`のコンストラクタの第7引数には`undefined`を渡した（b-6で詰める）。先頭の責務と各JSDocの「角の点を保つ」「つないだ点はなめらかな点」を、「区間の値（ヒゲ）を保ち、つないだ点の種類はつないだ両側のヒゲで決まる」に直した。
+    *   テスト：`test/shapes/PathJoinRules.test.js`の「角の点を保つ（Phase 09-02a）」の群を、全区間`'bezier'`の入力（補助関数`makeHandlePath`・`smoothOf`をJSDoc付きで追加。`makeCornerPath`・`cornersOf`は削除）で`BezierHandle.isSmoothAnchor`を使って確かめる群に置き換えた。確かめること：結合（離れている・重なる・Bが逆順・B＋A・端点指定）・閉じる（重なる・離れる）・描き足し・`planDrawnLineJoin`・`planEndpointDragJoin`で、途中の区間の値が元のまま（逆順は引っ張る点の入れ替え）、つないだ点の種類が両側のヒゲのとおり（一直線ならなめらか・曲がっていれば角・間を埋める直線の側は角）、`toJSON()`に`corners`が出ない。`PathJoinRules.close.test.js`は`corners`が出ないことの確認に替えた。
+    *   ほかのテスト（`PathJoiner*`・`EndpointSnapper*`・`FillGradient.inheritance`ほか）は落ちなかったため変更していない。
+    *   `node --test`：5605件すべて合格。`node tools/check-rules.js`：違反0件。
+    *   JSDocの確認：足した補助関数に`@param`・`@returns`を書いた。
+    *   開発資料の更新予定：なし。
 
 ### タスク3: 点の追加と削除の規則（`PathVertexRules`）から`'smooth'`と角の印を除き、ヒゲと点の種類を保つ
 *   **作業内容** :
