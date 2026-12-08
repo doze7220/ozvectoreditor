@@ -143,7 +143,7 @@ REQの要件を3本の計画書に分けた3本目（分け方の表は`./_log/r
         *   本RESの「4. 詳細作業内容」のタスク2を記入する。
         *   開発資料に影響があれば『開発資料の更新予定』へ追記する（予定なし）。
 
-*   [ ] タスク3: ヒゲを描く（要件3）
+*   [x] タスク3: ヒゲを描く（要件3）
     *   **監査** : あり（配色の定義・描画・配線の3つのファイルにまたがる）
     *   **対象ファイル** :
         *   `./index.html` :（更新。配色の定義だけ）
@@ -205,7 +205,11 @@ REQの要件を3本の計画書に分けた3本目（分け方の表は`./_log/r
 
 ### タスク3: ヒゲを描く
 *   **作業内容** :
-    *   (未記入)
+    *   `index.html`の配色の定義に`--color-bezier-handle: var(--color-accent);`（役割のコメント付き）を足し、先頭のコメントの`main.js`が読む色の項にも足した。
+    *   `main.js`：`collectBezierHandles`をimportし、起動時に`--color-bezier-handle`を1回読んで（下絵の枠の色の隣）、`renderCurrentState`で`bezierHandles`・`bezierHandleColor`を`render`へ渡す。`renderCurrentState`のJSDocに追記。
+    *   `CanvasManager`：定数`BEZIER_HANDLE_LINE_WIDTH = 1`・`BEZIER_HANDLE_TIP_SIZE = 7`、`render`の引数`bezierHandles`・`bezierHandleColor`、非公開の`#drawBezierHandleLines`（頂点のハンドルの前）・`#drawBezierHandleTips`（後。塗りつぶしの円）を足した。色が空なら描かない。先頭の責務・描画順のJSDocに「ヒゲ」を追記。
+    *   `node --test`（5631件）・`node tools/check-rules.js`とも合格。テストは置いていない（DOM・Canvas）。
+    *   開発資料への影響なし。
 
 ### タスク4: ヒゲの先を押して引く
 *   **作業内容** :

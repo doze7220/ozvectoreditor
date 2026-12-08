@@ -13,6 +13,7 @@ import { KeyboardShortcuts } from './core/KeyboardShortcuts.js';
 import { AltKeyGuard } from './core/AltKeyGuard.js';
 import { invertSelection } from './core/SelectionRules.js';
 import { collectVertexHandles } from './core/VertexHandleRules.js';
+import { collectBezierHandles } from './core/BezierHandleRules.js';
 import { collectScaleFrame } from './core/ScaleHandleRules.js';
 import { resolveGradientHandleView } from './core/GradientToolRules.js';
 import { resolveDisplayedScaleFrame } from './core/RotationRules.js';
@@ -110,6 +111,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // 下絵の枠の色。定規の色と同じく、index.htmlの配色の定義（:rootの--color-underlay-frame）から起動時に1回だけ読み、
     // renderCurrentStateがcanvasManager.renderへ渡す（CanvasManagerは色を持たない）
     const underlayFrameColor = rootStyle.getPropertyValue('--color-underlay-frame').trim();
+    // ヒゲの線と先の印の色。下絵の枠の色と同じく、配色の定義（:rootの--color-bezier-handle）から起動時に1回だけ読み、
+    // renderCurrentStateがcanvasManager.renderへ渡す（CanvasManagerは色を持たない）
+    const bezierHandleColor = rootStyle.getPropertyValue('--color-bezier-handle').trim();
 
     // 3. ViewTransform (ビュー変換：表示倍率・オフセットの保持とスクリーン⇔ワールド座標変換)
     const viewTransform = new ViewTransform();
@@ -297,6 +301,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * 回転のドラッグ中は`inputTracker.getRotationDragView()`の控えを`resolveDisplayedScaleFrame`に渡し、傾いた外枠（`corners`付き）を`scaleFrame`にする
      * （回転のドラッグ中でなければ`collectScaleFrame`の結果がそのまま渡る。分岐は規則の関数の中）。頂点のハンドルは`collectVertexHandles`が現在の操作モード・
      * 変えられる図形（`model.getEditableShapes()`）のうち選択中の図形・選択中の頂点から求めた位置の一覧を`vertexHandles`として渡す（頂点の選択のモードのときだけ中身が入る）。
+     * 曲線のヒゲは`collectBezierHandles`が`collectVertexHandles`と同じ引数から求めた一覧を`bezierHandles`として、起動時に配色の定義から読んだ色を`bezierHandleColor`として渡す（描くのはCanvasManager）。
      * 複合パスは`model.getCompoundPaths()`を`compoundPaths`として渡す（描く単位ごとの呼び分けと描き方はCanvasManager・CompoundPathRendererが持つ。ここに判定・計算は書かない）。
      * グラデーションのハンドルは`resolveGradientHandleView`に現在の操作モードと照会の関数（`shapeStyleEditor.getGradientHandleView()`の呼び出し）を渡して`gradientHandles`にする
      * （グラデーションのモードのときだけ照会を呼び、ほかのモードは`null`。起動の途中の再描画では選択モードなので、後に宣言される`shapeStyleEditor`を参照しない）。
@@ -319,6 +324,8 @@ document.addEventListener('DOMContentLoaded', () => {
             darkBackground: display.darkBackground,
             showGrid: display.gridVisible,
             vertexHandles: collectVertexHandles(inputTracker.getMode(), model.getEditableShapes(), model.getSelectedIds(), model.getSelectedVertices()),
+            bezierHandles: collectBezierHandles(inputTracker.getMode(), model.getEditableShapes(), model.getSelectedIds(), model.getSelectedVertices()),
+            bezierHandleColor,
             scaleFrame: resolveDisplayedScaleFrame(
                 collectScaleFrame(inputTracker.getMode(), shapeExtentReader.getSelectedGeometryBounds(), viewTransform.getScale()),
                 inputTracker.getRotationDragView(),

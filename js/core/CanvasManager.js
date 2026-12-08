@@ -1,5 +1,5 @@
 /**
- * 責務：Canvas要素への純粋な描画処理（背景の塗り・下絵の画像と枠・角のハンドル・グリッド・原点表示・アウトライン表示・選択矩形・吸い付きの表示・頂点のハンドル・選択全体の外枠とそのハンドル・グラデーションのハンドルと引き直しの線・複合パス・フォルダの不透明度・切り抜きの描画（描く単位ごとの呼び分け。描く単位1つの描き方は`DrawUnitRenderer`）を含む）のみを担う。
+ * 責務：Canvas要素への純粋な描画処理（背景の塗り・下絵の画像と枠・角のハンドル・グリッド・原点表示・アウトライン表示・選択矩形・吸い付きの表示・頂点のハンドル・曲線のヒゲ・選択全体の外枠とそのハンドル・グラデーションのハンドルと引き直しの線・複合パス・フォルダの不透明度・切り抜きの描画（描く単位ごとの呼び分け。描く単位1つの描き方は`DrawUnitRenderer`）を含む）のみを担う。
  * 描画変換は引数で受け取った値から、配色は引数で選ばれた配色の組（モジュール定数。下絵の枠の色は引数の色の値）から毎フレーム設定し、状態は保持しない。
  */
 import { computeGridSpacing } from './GridSpacingRules.js';
@@ -21,6 +21,7 @@ const DEFAULT_VIEW = Object.freeze({ scale: 1, offsetX: 0, offsetY: 0 });
  * 背景の色はこの組が唯一の定義箇所で、CSSには置かない（`index.html`の`#editor-canvas`に背景色を付けない）。
  * ホバーの強調・ハンドル・頂点のハンドル・外枠とそのハンドル・グラデーションのハンドルと引き直しの線・範囲選択の矩形・吸い付きの表示の色はこの組に含めず、白黒どちらの組でも同じ固定色で描く。
  * 下絵の枠の色はこの組にも固定色にも含めず、`render`の引数`underlayFrameColor`で受け取る（正本は`index.html`の配色の定義の`--color-underlay-frame`。`main.js`が読んで渡す）。
+ * ヒゲの線と先の印の色も同じく、`render`の引数`bezierHandleColor`で受け取る（正本は`--color-bezier-handle`）。
  * 組は白と黒の2つだけで、それ以外の背景色やダークモードは持たない。
  * @type {Readonly<{light: Readonly<ColorScheme>, dark: Readonly<ColorScheme>}>}
  */
@@ -136,6 +137,12 @@ const VERTEX_HANDLE_SELECTED_FILL_COLOR = '#4a90e2';
 
 /** 頂点のハンドルの枠の色。 */
 const VERTEX_HANDLE_STROKE_COLOR = '#4a90e2';
+
+/** ヒゲの線（点→先）の太さ（画面上のpx）。描画時に`÷ view.scale`して画面上一定にする。色は`render`の引数`bezierHandleColor`。 */
+const BEZIER_HANDLE_LINE_WIDTH = 1;
+
+/** ヒゲの先の印（塗りつぶしの円）の直径（画面上のpx）。頂点のハンドル（8pxの四角）より小さくし、形で点と区別する。 */
+const BEZIER_HANDLE_TIP_SIZE = 7;
 
 /** 外枠（選択全体の外枠）の線幅（画面上のpx）。 */
 const SCALE_FRAME_LINE_WIDTH = 1;
@@ -266,7 +273,9 @@ export class CanvasManager {
      *   outlineが真なら不透明度をかけず、`unit.shapes`の図形ごとに drawOutline（＋ホバー中図形の drawHover）。
      *   複合パス・フォルダが無ければ図形ごとの描画だけが並ぶ）
      * → 下絵の枠と角のハンドル（`underlay.frame`が真で`underlayFrameColor`が空でないとき。描く単位の後・頂点のハンドルの前）
+     * → (1-3)ヒゲの線（bezierHandles。点→先。頂点のハンドルの前。`bezierHandleColor`が空なら描かない）
      * → (2)頂点のハンドル（vertexHandles。全図形の描画後・作成中の図形の前）
+     *   → (2-1)ヒゲの先の印（bezierHandles。頂点のハンドルの後。先が点に重なっても見えるように後に描く。`bezierHandleColor`が空なら描かない）
      *   → (2-2)外枠とそのハンドル（scaleFrame。頂点のハンドルの後・作成中の図形の前。省略・nullなら描かない）
      *   → (2-3)グラデーションのハンドル（gradientHandles。外枠の後。省略・nullなら描かない）
      *   → (2-4)引き直しの線（gradientDrawLine。グラデーションのハンドルの後・作成中の図形の前。省略・nullなら描かない）
@@ -279,6 +288,9 @@ export class CanvasManager {
      * @param {string|null} [state.hoveredId] - ホバー中の図形id（単一）。一致する図形の drawHover(ctx, viewScale) を追加で呼び出す
      * @param {Array<{shapeId: string, handles: Array<{x: number, y: number, selected: boolean}>}>} [state.vertexHandles] -
      *     描く頂点のハンドル（ワールド座標の位置と、選ばれているか）。全図形の描画後・作成中の図形の前に描く。省略時は空配列
+     * @param {Array<{shapeId: string, name: string, anchor: {x: number, y: number}, tip: {x: number, y: number}}>} [state.bezierHandles] -
+     *     描くヒゲ（ワールド座標。`collectBezierHandles`の結果）。線は頂点のハンドルの前、先の印は後に描く。省略時は空配列
+     * @param {string} [state.bezierHandleColor] - ヒゲの線と先の印の色（CSSの色の文字列）。呼び出し側が配色の定義から読んで渡す。省略時・空文字はヒゲを描かない
      * @param {{bounds: {minX: number, minY: number, maxX: number, maxY: number}, handles: Array<{name: string, x: number, y: number}>, corners?: Array<{x: number, y: number}>}|null} [state.scaleFrame] -
      *     描く外枠（`corners`（nw・ne・se・swの4点）があればその傾いた四角形、無ければ`bounds`の矩形）とそのハンドル
      *     （ワールド座標の位置。`handles`の並びの順に描くため後ろほど前面。四角は傾けない）。
@@ -313,7 +325,7 @@ export class CanvasManager {
      *     描く下絵（ワールド座標の左上・描く幅と高さ・不透明度の%（0〜100）・枠を描くか・角のハンドルの位置）。値は引数で受け取り、下絵の状態を持たない。省略時・nullは描かない
      * @param {string} [state.underlayFrameColor] - 下絵の枠の線の色（CSSの色の文字列）。呼び出し側が配色の定義から読んで渡す。省略時・空文字は枠を描かない
      */
-    render(shapes, { hoveredId = null, draftShape = null, selectionRect = null, view = DEFAULT_VIEW, snapPoint = null, snapPointVertex = false, outline = false, darkBackground = false, showGrid = true, vertexHandles = [], scaleFrame = null, compoundPaths = [], gradientHandles = null, gradientDrawLine = null, shapeOpacities = new Map(), measureShapeBounds = () => null, groupLayers = [], measureGroupBounds = () => null, clipLayers = [], underlay = null, underlayFrameColor = '' } = {}) {
+    render(shapes, { hoveredId = null, draftShape = null, selectionRect = null, view = DEFAULT_VIEW, snapPoint = null, snapPointVertex = false, outline = false, darkBackground = false, showGrid = true, vertexHandles = [], scaleFrame = null, compoundPaths = [], gradientHandles = null, gradientDrawLine = null, shapeOpacities = new Map(), measureShapeBounds = () => null, groupLayers = [], measureGroupBounds = () => null, clipLayers = [], underlay = null, underlayFrameColor = '', bezierHandles = [], bezierHandleColor = '' } = {}) {
         const dpr = this.#pixelRatio;
         const scheme = darkBackground ? COLOR_SCHEMES.dark : COLOR_SCHEMES.light;
 
@@ -369,8 +381,14 @@ export class CanvasManager {
             this.#drawUnderlayFrame(underlay, view.scale, underlayFrameColor);
         }
 
+        // 4-3. ヒゲの線（頂点のハンドルの前。色が空なら描かない）
+        this.#drawBezierHandleLines(bezierHandles, view.scale, bezierHandleColor);
+
         // 5. 頂点のハンドルを、全図形の描画後・作成中の図形の前に描画する
         this.#drawVertexHandles(vertexHandles, view.scale);
+
+        // 5-1. ヒゲの先の印（頂点のハンドルの後。先が点に重なっても見える。色が空なら描かない）
+        this.#drawBezierHandleTips(bezierHandles, view.scale, bezierHandleColor);
 
         // 5-2. 外枠とそのハンドルを、頂点のハンドルの後・作成中の図形の前に描画する（渡されたときだけ）
         if (scaleFrame) {
@@ -452,6 +470,51 @@ export class CanvasManager {
                 this.ctx.fill();
                 this.ctx.stroke();
             }
+        }
+        this.ctx.restore();
+    }
+
+    /**
+     * ヒゲの線（点→先）を描画する。呼び出し時点でワールド座標の描画変換が設定済みであることを前提とする。
+     * 線の太さは`÷ scale`して画面上で一定にする。倍率が正の有限値でない・色が空文字（文字列でない）・ヒゲが無いときは描かない。スタイルは`save()`/`restore()`で残さない。
+     * @param {Array<{anchor: {x: number, y: number}, tip: {x: number, y: number}}>} bezierHandles - 描くヒゲ
+     * @param {number} scale - ビュー変換の倍率
+     * @param {string} color - 線の色（CSSの色の文字列）
+     */
+    #drawBezierHandleLines(bezierHandles, scale, color) {
+        if (!(scale > 0) || !Number.isFinite(scale) || typeof color !== 'string' || color === '' || bezierHandles.length === 0) {
+            return;
+        }
+        this.ctx.save();
+        this.ctx.lineWidth = BEZIER_HANDLE_LINE_WIDTH / scale;
+        this.ctx.strokeStyle = color;
+        for (const handle of bezierHandles) {
+            this.ctx.beginPath();
+            this.ctx.moveTo(handle.anchor.x, handle.anchor.y);
+            this.ctx.lineTo(handle.tip.x, handle.tip.y);
+            this.ctx.stroke();
+        }
+        this.ctx.restore();
+    }
+
+    /**
+     * ヒゲの先の印（画面上一定の直径の塗りつぶしの円）を描画する。呼び出し時点でワールド座標の描画変換が設定済みであることを前提とする。
+     * 直径は`÷ scale`して画面上で一定にする。倍率が正の有限値でない・色が空文字（文字列でない）・ヒゲが無いときは描かない。スタイルは`save()`/`restore()`で残さない。
+     * @param {Array<{anchor: {x: number, y: number}, tip: {x: number, y: number}}>} bezierHandles - 描くヒゲ
+     * @param {number} scale - ビュー変換の倍率
+     * @param {string} color - 塗りの色（CSSの色の文字列）
+     */
+    #drawBezierHandleTips(bezierHandles, scale, color) {
+        if (!(scale > 0) || !Number.isFinite(scale) || typeof color !== 'string' || color === '' || bezierHandles.length === 0) {
+            return;
+        }
+        const radius = BEZIER_HANDLE_TIP_SIZE / scale / 2;
+        this.ctx.save();
+        this.ctx.fillStyle = color;
+        for (const handle of bezierHandles) {
+            this.ctx.beginPath();
+            this.ctx.arc(handle.tip.x, handle.tip.y, radius, 0, Math.PI * 2);
+            this.ctx.fill();
         }
         this.ctx.restore();
     }
