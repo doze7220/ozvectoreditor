@@ -1165,7 +1165,7 @@ export class InputTracker {
      * IDLE状態かつ選択モード・頂点の選択のモード・グラデーションのモード中のみ、カーソル位置を#classifyPointで1回だけ当たり分類し、その結果を
      * ホバー更新（bodyIdがあればModelへホバー登録、なければホバー解除）とカーソル形状の更新で共用する
      * （グラデーションのモードでは、外枠・回転の範囲は調べず、グラデーションのハンドル（#findGradientHandle）の名前だけをカーソル形状へ渡す。
-     * 選択モード・頂点の選択のモードでは、カーソル形状へは外枠のハンドル（#findScaleHandle。頂点の選択のモードでは規則がnullを返す）の名前も渡す。ホバーは外枠のハンドルの下でも、
+     * 選択モードでは外枠のハンドル（#findScaleHandle）・回転の範囲を、頂点の選択のモードではカーソルの下のヒゲの先（#findBezierHandle）を、カーソル形状へ渡す。ホバーは外枠のハンドルの下でも、
      * 回転の範囲（外枠の角の外側）の上でも解除せず、図形の本体のホバーの強調を出す。クリックした図形を外へ渡す待ち受け中（isPickingShapeが真）も同じ。
      * このホバー・カーソルの形はCtrlで変えない）
      * IDLE状態かつ下絵のモード中は、カーソル位置の下絵の当たり（#findUnderlayTarget）だけをカーソル形状へ渡す（図形の当たり分類・ホバーは行わない）。
@@ -1733,7 +1733,7 @@ export class InputTracker {
     }
 
     /**
-     * 左ドラッグ（頂点ハンドルのドラッグ、選択集合の平行移動、範囲選択、外枠のハンドルでの拡大縮小、外枠の角の外側での回転、またはグラデーションのハンドルを引く・引き直すドラッグ）を開始する。handleMouseDownから左ボタン押下時に呼ばれる。
+     * 左ドラッグ（頂点ハンドルのドラッグ、選択集合の平行移動、範囲選択、外枠のハンドルでの拡大縮小、外枠の角の外側での回転、グラデーションのハンドルを引く・引き直すドラッグ、頂点の選択でヒゲを引くドラッグ、または下絵を引くドラッグ）を開始する。handleMouseDownから左ボタン押下時に呼ばれる。
      * DragTrackerのセッションを閾値DRAG_START_THRESHOLD（スクリーンpx）・click抑止'whenMoved'（閾値を超えて動かした場合のみ
      * 直後のclickを抑止）で開始し、成功した場合のみ次を記憶してnextStateへ遷移し、カーソル形状を更新する。
      * MARQUEE_SELECTINGなら押下点#marqueeAnchor、MOVING_SELECTIONなら押下点#moveOriginと反映済みの移動量#appliedMoveDelta（{ dx: 0, dy: 0 }）、
@@ -2477,7 +2477,7 @@ export class InputTracker {
      * IDLE状態へ戻し、作業用フィールド（activeHandle・activeShapeId・#moveOrigin・#appliedMoveDelta・#marqueeAnchor・#unitSnapHandleOrigin・#scaleDrag・#rotateDrag・#gradientDrag・#underlayDrag・#bezierHandleDrag）をnullに、#vertexDragOriginsを空配列に、#duplicateOnMoveをfalseにして、
      * カーソル形状を再評価する。ドラッグ中に反映した変更（頂点・位置）はここでは取り消さない（拡大縮小・回転の中断だけは呼び出し前の#onLeftDragCancelで引き始めの形に戻してある。回転の離す・中断は呼び出し前に#rotateDragを消して図形の差し替えを通知済み）。
      * 範囲選択の確定・選択矩形の破棄は呼び出し前に済ませること。click抑止フラグの管理はDragTrackerが担う。
-     * 冒頭で、#isEditOpenが立っていれば（閾値超過時にbeginEdit()済みの移動・変形・拡大縮小・回転・グラデーションのドラッグ）記録先のcommitEdit()を呼んで下ろす
+     * 冒頭で、#isEditOpenが立っていれば（閾値超過時にbeginEdit()済みの移動・変形・拡大縮小・回転・ヒゲを引く・グラデーションのドラッグ。下絵のドラッグは編集操作として伝えないため含まない）記録先のcommitEdit()を呼んで下ろす
      * （編集操作の終了・中断の共通の確定箇所。拡大縮小・回転以外の中断で残った変化も1件として記録される。拡大縮小・回転の中断は呼び出し前に引き始めの形へ戻してあり、
      * 結果が開始前と同一なら記録先は記録しない）。
      * 確定の後、#resetSnapState()で吸い付きの作業用フィールド（#dragEndpoint・#dragSnapを含む）と表示を消す。

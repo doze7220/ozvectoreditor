@@ -244,3 +244,9 @@ REQの要件を3本の計画書に分けた3本目（分け方の表は`./_log/r
 *   【Phase11-06a】の結果：JSから組み立てた曲線（`cubic`→`'bezier'`、点の折れ角あり）と同じ形のデータでも、ヒゲの一覧・引いた結果が働く（`BezierHandle.test.js`で確認）。頂点を動かしても前後をなめらかにつなぎ直さない決まりのままで、ヒゲは別に引ける。
 *   判断：ヒゲの並びは「点の番号の小さい順→前の区間→後の区間→区間内は`control1`→`control2`」とし、`vertexIndexes`の渡された順は使わない（重複・範囲外は無視）。長さ0の判定は付け根の点からの距離（`ZERO_HANDLE_LENGTH`以下は出さない）。
 *   注意：`moveBezierHandle`のなめらか判定は、引く前の図形（引数`data`）で毎回行う。呼び出し側（c-4）は押した時点の図形を渡すこと。
+
+### 通しの監査の修正
+*   コメントの文言のみ修正（コード・CSSの値・ふるまいは不変）。`MoveDirectionRules.js`の`constrainMoveDirection`のJSDocの呼び元の列挙に`BezierHandleRules`（ヒゲを引くときの向き）を追加。
+*   `InputTracker.js`：`handleMouseMove`のJSDocを実際の分岐（選択モード＝外枠のハンドル・回転の範囲、頂点の選択のモード＝ヒゲの先）に合わせた。`#beginLeftDrag`・`#finishLeftDrag`のJSDocの列挙にヒゲを引くドラッグを追加（`#beginLeftDrag`には下絵を引くドラッグも追加。`#finishLeftDrag`には下絵は編集操作として伝えない旨を明記）。
+*   `CanvasManager.js`先頭の責務定義と`index.html`の配色の定義のコメント2か所を「下絵の枠の色・ヒゲの色」にした。
+*   `node --test`全件合格（5631件）、`node tools/check-rules.js`合格。
