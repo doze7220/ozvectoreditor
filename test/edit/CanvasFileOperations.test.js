@@ -7,10 +7,30 @@ import assert from 'node:assert/strict';
 import { CanvasFileOperations } from '../../js/edit/CanvasFileOperations.js';
 import { DocumentSerializer } from '../../js/io/DocumentSerializer.js';
 import { ShapeFactory } from '../../js/core/ShapeFactory.js';
-import { Curve } from '../../js/shapes/Curve.js';
+import { Path } from '../../js/shapes/Path.js';
 import { SpriteSerializer } from '../../js/io/SpriteSerializer.js';
 import { CodeExporter } from '../../js/io/CodeExporter.js';
 import { listShapes } from '../../js/core/ItemTreeRules.js';
+
+/**
+ * 2点を結ぶ開いたパス（頂点2つ・`'bezier'`の区間1つ）を作る。引っ張る点は始点→終点を3等分する点（曲線の図形の例だった形と同じ）。
+ * @param {number} x1 - 始点X
+ * @param {number} y1 - 始点Y
+ * @param {number} x2 - 終点X
+ * @param {number} y2 - 終点Y
+ * @param {string|null} [strokeColor='#000000'] - 線の色
+ * @param {number} [strokeWidth=2] - 線の太さ
+ * @param {string|null} [fillColor=null] - 塗りの色
+ * @returns {Path} 開いたパス
+ */
+function makeBezierLine(x1, y1, x2, y2, strokeColor = '#000000', strokeWidth = 2, fillColor = null) {
+    const segment = {
+        kind: 'bezier',
+        control1: { x: x1 + (x2 - x1) / 3, y: y1 + (y2 - y1) / 3 },
+        control2: { x: x1 + (x2 - x1) * 2 / 3, y: y1 + (y2 - y1) * 2 / 3 },
+    };
+    return new Path([{ x: x1, y: y1 }, { x: x2, y: y2 }], false, strokeColor, strokeWidth, fillColor, [segment]);
+}
 
 /**
  * console.warn を、そのテストの終了時に自動で元へ戻るモックへ置き換えて抑止する。
@@ -131,12 +151,12 @@ function makeUnreadableFile(name) {
 
 /**
  * id付きの5種の図形インスタンスを新しく作る。
- * @returns {object[]} line・curve・rect・arc・circle の順の図形
+ * @returns {object[]} line・曲線のパス・rect・arc・circle の順の図形
  */
 function makeShapes() {
     const shapes = [
         ShapeFactory.create('line', 10, 20, 110, 70),
-        new Curve(0, 0, 100, 40),
+        makeBezierLine(0, 0, 100, 40),
         ShapeFactory.create('rect', 10, 10, 90, 60),
         ShapeFactory.create('arc', 50, 50, 80, 20),
         ShapeFactory.create('circle', 50, 50, 80, 20),
@@ -268,7 +288,7 @@ describe('CanvasFileOperations: インポート', () => {
         silenceWarn(t);
         const h = createHarness();
         const good = makeShapes().slice(0, 2).map((shape) => shape.toJSON());
-        const goodNames = ['直線 1', '曲線 1'];
+        const goodNames = ['直線 1', 'パス 1'];
         const text = makeTextWithShapesData([good[0], makeBadShapeData(), good[1]]);
         const result = await h.ops.importFile(makeFile('part.json', text));
         assert.equal(result, true);
@@ -295,7 +315,7 @@ describe('CanvasFileOperations: インポート', () => {
             h.insertCalls[0].documentData.shapes,
             shapes.map((shape, i) => ({
                 ...shape.toJSON(),
-                name: ['直線 1', '曲線 1', '矩形 1', '弧 1', '円 1'][i],
+                name: ['直線 1', 'パス 1', '矩形 1', '弧 1', '円 1'][i],
                 visible: true,
                 locked: false,
             }))

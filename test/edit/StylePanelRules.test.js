@@ -19,10 +19,29 @@ import {
     selectFillGradientShapes,
 } from '../../js/edit/StylePanelRules.js';
 import { Line } from '../../js/shapes/Line.js';
-import { Curve } from '../../js/shapes/Curve.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 import { Path } from '../../js/shapes/Path.js';
+
+/**
+ * 2点を結ぶ開いたパス（頂点2つ・`'bezier'`の区間1つ）を作る。引っ張る点は始点→終点を3等分する点（曲線の図形の例だった形と同じ）。
+ * @param {number} x1 - 始点X
+ * @param {number} y1 - 始点Y
+ * @param {number} x2 - 終点X
+ * @param {number} y2 - 終点Y
+ * @param {string|null} [strokeColor='#000000'] - 線の色
+ * @param {number} [strokeWidth=2] - 線の太さ
+ * @param {string|null} [fillColor=null] - 塗りの色
+ * @returns {Path} 開いたパス
+ */
+function makeBezierLine(x1, y1, x2, y2, strokeColor = '#000000', strokeWidth = 2, fillColor = null) {
+    const segment = {
+        kind: 'bezier',
+        control1: { x: x1 + (x2 - x1) / 3, y: y1 + (y2 - y1) / 3 },
+        control2: { x: x1 + (x2 - x1) * 2 / 3, y: y1 + (y2 - y1) * 2 / 3 },
+    };
+    return new Path([{ x: x1, y: y1 }, { x: x2, y: y2 }], false, strokeColor, strokeWidth, fillColor, [segment]);
+}
 
 /** 次に描く図形のスタイルの例（線あり・黒・太さ2・塗りなし）。 */
 const NEW_STYLE = Object.freeze({
@@ -188,7 +207,7 @@ describe('buildStylePanelView: 選択あり', () => {
         assert.equal(view.strokeWidth, 6);
     });
     it('塗れない形だけなら塗りの欄は無効', () => {
-        const view = build([line('#000000', 2, '#ff0000'), new Curve(0, 0, 5, 5, '#000000', 2, '#00ff00')]);
+        const view = build([line('#000000', 2, '#ff0000'), makeBezierLine(0, 0, 5, 5, '#000000', 2, '#00ff00')]);
         assert.deepEqual(view.fill, { enabled: false, color: '#abcdef', colorNote: '', disabled: true });
     });
     it('塗りの値は塗れる形だけで決める（塗れない形のfillColorは無関係）', () => {
@@ -316,7 +335,7 @@ describe('selectStrokePositionShapes', () => {
         assert.equal(shapes.length, 3);
     });
     it('開いた線だけなら空', () => {
-        assert.deepEqual(selectStrokePositionShapes([line('#000000'), new Curve(0, 0, 5, 5, '#000000', 2)]), []);
+        assert.deepEqual(selectStrokePositionShapes([line('#000000'), makeBezierLine(0, 0, 5, 5, '#000000', 2)]), []);
     });
 });
 
@@ -390,7 +409,7 @@ describe('isStrokeCap・isStrokeJoin', () => {
 
 describe('selectStrokeCapShapes・selectStrokeJoinShapes', () => {
     const open2 = line('#000000');
-    const curve = new Curve(0, 0, 5, 5, '#000000', 2);
+    const curve = makeBezierLine(0, 0, 5, 5, '#000000', 2);
     const box = rect('#000000');
     const circle = new Ellipse(0, 0, 9, 9, 'circle');
     const arc = new Ellipse(0, 0, 9, 9, 'arc');

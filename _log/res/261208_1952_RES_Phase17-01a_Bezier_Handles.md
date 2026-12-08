@@ -333,7 +333,7 @@
         *   本RESの「4. 詳細作業内容」のタスク3を記入する。
         *   開発資料に影響があれば『開発資料の更新予定』へ追記する（予定なし。`core/ShapeFactory → shapes/PathJoinRules`は今の表の行に入る）。
 
-*   [ ] タスク4: テストの「種類の違う図形の例」の曲線の図形をパスに置き換える（`test/core/`・`test/edit/`）（要件9の準備）
+*   [x] タスク4: テストの「種類の違う図形の例」の曲線の図形をパスに置き換える（`test/core/`・`test/edit/`）（要件9の準備）
     *   **監査** : あり（期待値の置き換えで、形・確かめていることを変えないかの判断が要る）
     *   **対象ファイル** :
         *   2章の一覧の「`Curve`を『種類の違う図形の例』として使うテスト」の`test/core/`と`test/edit/`の行のファイル（`./test/core/{CompoundPathRules,ThumbnailRenderer,VertexHandleRules,VertexTargetRules}.test.js`、`./test/edit/{CanvasFileOperations,EndpointSnapper,PathJoiner,PathJoiner.close,PathVertexEditor,PathVertexEditor.items,StylePanelRules}.test.js`）:（更新）
@@ -467,7 +467,13 @@
 
 ### タスク4: テストの「種類の違う図形の例」の曲線の図形をパスに置き換える（`test/core/`・`test/edit/`）
 *   **作業内容** :
-    *   (未記入)
+    *   ソースは変えていない。各テストファイルに補助関数`makeBezierLine(x1, y1, x2, y2, strokeColor, strokeWidth, fillColor)`（頂点2つ・`'bezier'`の区間1つの開いたパス。引っ張る点は始点→終点を3等分する点＝`Curve`の2/3の式と同じ値。JSDoc付き）を足し、`new Curve(…)`を置き換えた。
+    *   置き換えたファイル：`test/core/{CompoundPathRules,ThumbnailRenderer,VertexHandleRules,VertexTargetRules}.test.js`、`test/edit/{CanvasFileOperations,EndpointSnapper,PathJoiner,PathJoiner.close,StylePanelRules}.test.js`。`Curve`のimportは外し（`Path`のimportが無いファイルは足し）た。
+    *   期待値の直し：`VertexTargetRules`は頂点の選択のハンドル名`'control'`を`'vertex-1'`に（番号1は同じ）。`CanvasFileOperations`は図形の名前`'曲線 1'`を`'パス 1'`に。`PathJoiner`は取り消し後の図形の種別`'curve'`・3点を`'path'`・2点に。`EndpointSnapper`の`resolveDragEndpoint`は`'start'`・`'end'`を`'vertex-0'`・`'vertex-1'`に、`setVertex(2, …)`を`setVertex(1, …)`に。
+    *   判断：`EndpointSnapper.test.js`の`isDrawingLine`・`moveDrawnLineTip`の「続けて引く線の形でない図形」の例（3か所）は、パスにすると開いたパスで真になり確かめていること（形でない図形は偽・何もしない）が変わるため、同じ形でない図形の例として既にある`makeArc`（弧）に置き換えた（テスト名の「曲線」を「弧」に直した）。
+    *   **このタスクで置き換えず`Curve`のまま残した**（今の曲線の点の削除＝`PathVertexRules`の`'curve'`の分岐そのものを確かめる。パスにすると結果が`Line`でなく2点のパスになり、確かめていることが変わるため。タスク7の対象）：`./test/edit/PathVertexEditor.test.js`（「今の曲線の点を1つ消すと直線になる」）・`./test/edit/PathVertexEditor.items.test.js`（「作業データの往復…」の`curve`の点を消して`line`になる所）。
+    *   置き換えの後も`Curve`をimportしている`test/core/`・`test/edit/`のテストファイル（タスク7の対象）：`./test/core/ShapeFactory.test.js`・`./test/edit/PathVertexEditor.test.js`・`./test/edit/PathVertexEditor.items.test.js`・`./test/edit/PathCornerEditor.segmentSwitch.test.js`（タスク8で消す）。
+    *   `node --test`は全件合格（5842件）、`node tools/check-rules.js`は合格（違反0件）。新しい補助関数のJSDocの記載漏れは無い。
 
 ### タスク5: テストの「種類の違う図形の例」の曲線の図形をパスに置き換える（`test/io/`）
 *   **作業内容** :

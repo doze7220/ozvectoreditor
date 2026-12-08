@@ -7,10 +7,29 @@ import assert from 'node:assert/strict';
 import { collectVertexHandles, collectVertexHandlesInRect, computeVertexHandlesBounds, isVertexHandle } from '../../js/core/VertexHandleRules.js';
 import { OperationMode } from '../../js/core/InputModes.js';
 import { Line } from '../../js/shapes/Line.js';
-import { Curve } from '../../js/shapes/Curve.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 import { Path } from '../../js/shapes/Path.js';
+
+/**
+ * 2点を結ぶ開いたパス（頂点2つ・`'bezier'`の区間1つ）を作る。引っ張る点は始点→終点を3等分する点（曲線の図形の例だった形と同じ）。
+ * @param {number} x1 - 始点X
+ * @param {number} y1 - 始点Y
+ * @param {number} x2 - 終点X
+ * @param {number} y2 - 終点Y
+ * @param {string|null} [strokeColor='#000000'] - 線の色
+ * @param {number} [strokeWidth=2] - 線の太さ
+ * @param {string|null} [fillColor=null] - 塗りの色
+ * @returns {Path} 開いたパス
+ */
+function makeBezierLine(x1, y1, x2, y2, strokeColor = '#000000', strokeWidth = 2, fillColor = null) {
+    const segment = {
+        kind: 'bezier',
+        control1: { x: x1 + (x2 - x1) / 3, y: y1 + (y2 - y1) / 3 },
+        control2: { x: x1 + (x2 - x1) * 2 / 3, y: y1 + (y2 - y1) * 2 / 3 },
+    };
+    return new Path([{ x: x1, y: y1 }, { x: x2, y: y2 }], false, strokeColor, strokeWidth, fillColor, [segment]);
+}
 
 /**
  * idを付けた図形を返す。
@@ -25,7 +44,7 @@ function withId(shape, id) {
 
 describe('collectVertexHandles', () => {
     const line = withId(new Line(0, 0, 10, 20), 'l');
-    const curve = withId(new Curve(0, 0, 10, 20), 'c');
+    const curve = withId(makeBezierLine(0, 0, 10, 20), 'c');
     const rect = withId(new Rect(0, 0, 10, 20), 'r');
     const circle = withId(new Ellipse(0, 0, 10, 20), 'e');
     const path = withId(new Path([{ x: 0, y: 0 }, { x: 5, y: 5 }, { x: 9, y: 1 }]), 'p');
@@ -93,7 +112,7 @@ describe('isVertexHandle', () => {
 
 describe('collectVertexHandlesInRect', () => {
     const line = withId(new Line(0, 0, 10, 20), 'l');
-    const curve = withId(new Curve(100, 100, 110, 120), 'c');
+    const curve = withId(makeBezierLine(100, 100, 110, 120), 'c');
     const rect = withId(new Rect(0, 0, 10, 20), 'r');
     const circle = withId(new Ellipse(0, 0, 10, 20), 'e');
     const path = withId(new Path([{ x: 0, y: 0 }, { x: 5, y: 5 }, { x: 9, y: 1 }]), 'p');

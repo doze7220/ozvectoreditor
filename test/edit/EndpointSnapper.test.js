@@ -10,10 +10,29 @@ import { HistoryManager } from '../../js/core/HistoryManager.js';
 import { SnapshotAdapter } from '../../js/edit/SnapshotAdapter.js';
 import { Line } from '../../js/shapes/Line.js';
 import { Path, SEGMENT_KIND_SMOOTH } from '../../js/shapes/Path.js';
-import { Curve } from '../../js/shapes/Curve.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 import { createDrawnCurve, addDrawnPoint, moveDrawnTip } from '../../js/shapes/PathJoinRules.js';
 import { isSmoothAnchor } from '../../js/shapes/BezierHandle.js';
+
+/**
+ * 2点を結ぶ開いたパス（頂点2つ・`'bezier'`の区間1つ）を作る。引っ張る点は始点→終点を3等分する点（曲線の図形の例だった形と同じ）。
+ * @param {number} x1 - 始点X
+ * @param {number} y1 - 始点Y
+ * @param {number} x2 - 終点X
+ * @param {number} y2 - 終点Y
+ * @param {string|null} [strokeColor='#000000'] - 線の色
+ * @param {number} [strokeWidth=2] - 線の太さ
+ * @param {string|null} [fillColor=null] - 塗りの色
+ * @returns {Path} 開いたパス
+ */
+function makeBezierLine(x1, y1, x2, y2, strokeColor = '#000000', strokeWidth = 2, fillColor = null) {
+    const segment = {
+        kind: 'bezier',
+        control1: { x: x1 + (x2 - x1) / 3, y: y1 + (y2 - y1) / 3 },
+        control2: { x: x1 + (x2 - x1) * 2 / 3, y: y1 + (y2 - y1) * 2 / 3 },
+    };
+    return new Path([{ x: x1, y: y1 }, { x: x2, y: y2 }], false, strokeColor, strokeWidth, fillColor, [segment]);
+}
 
 /**
  * idを直接代入した直線を作る。
@@ -44,12 +63,12 @@ function makePath(id, points, closed = false) {
 }
 
 /**
- * idを直接代入した曲線を作る。
+ * idを直接代入した曲線（頂点2つ・`'bezier'`の区間1つの開いたパス）を作る。
  * @param {string} id 代入するid
- * @returns {Curve} 曲線
+ * @returns {Path} 曲線のパス
  */
 function makeCurve(id) {
-    const curve = new Curve(0, 0, 10, 10, '#000000', 1);
+    const curve = makeBezierLine(0, 0, 10, 10, '#000000', 1);
     curve.id = id;
     return curve;
 }
@@ -164,8 +183,8 @@ test('resolveDragEndpoint: 端点のハンドルは start/end、途中の頂点�
     assert.equal(snapper.resolveDragEndpoint('p', 'vertex-0'), 'start');
     assert.equal(snapper.resolveDragEndpoint('p', 'vertex-1'), null);
     assert.equal(snapper.resolveDragEndpoint('p', 'vertex-2'), 'end');
-    assert.equal(snapper.resolveDragEndpoint('k', 'start'), 'start');
-    assert.equal(snapper.resolveDragEndpoint('k', 'end'), 'end');
+    assert.equal(snapper.resolveDragEndpoint('k', 'vertex-0'), 'start');
+    assert.equal(snapper.resolveDragEndpoint('k', 'vertex-1'), 'end');
     assert.equal(snapper.resolveDragEndpoint('k', 'control'), null);
     assert.equal(snapper.resolveDragEndpoint('none', 'start'), null);
     assert.deepEqual(calls, []);
@@ -456,11 +475,11 @@ function names(calls) {
     return calls.map((c) => c[0]);
 }
 
-test('isDrawingLine: 作成途中が無い・曲線・閉じたパスではfalse、直線・開いたパスではtrue（記録先に触れない）', () => {
+test('isDrawingLine: 作成途中が無い・弧・閉じたパスではfalse、直線・開いたパスではtrue（記録先に触れない）', () => {
     const none = setupFakeDrawing([], null);
     assert.equal(none.snapper.isDrawingLine(), false);
     assert.equal(setupFakeDrawing([], undefined).snapper.isDrawingLine(), false);
-    assert.equal(setupFakeDrawing([], makeCurve(null)).snapper.isDrawingLine(), false);
+    assert.equal(setupFakeDrawing([], makeArc(null)).snapper.isDrawingLine(), false);
     assert.equal(setupFakeDrawing([], makeLine(null, 0, 0, 10, 0)).snapper.isDrawingLine(), true);
     const open = setupFakeDrawing([], makePath(null, [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }]));
     assert.equal(open.snapper.isDrawingLine(), true);
@@ -857,7 +876,7 @@ test('moveDrawnLineTip: 作成途中が無い・続けて引く線の形でな�
     const none = setupFakeDrawing([], null);
     none.snapper.moveDrawnLineTip({ x: 5, y: 5 });
     assert.deepEqual(none.calls, []);
-    const rect = setupFakeDrawing([], makeCurve(null));
+    const rect = setupFakeDrawing([], makeArc(null));
     rect.snapper.moveDrawnLineTip({ x: 5, y: 5 });
     assert.deepEqual(rect.calls, []);
     const { snapper, calls, lengths } = setupFakeDrawing([], makeCurveDraft([{ x: 0, y: 0 }, { x: 60, y: 0 }]));
@@ -891,12 +910,12 @@ test('実物の組み合わせ（曲線のツール）: 先を動かすと最後
     assert.deepEqual(dump(model), []);
 });
 
-test('isDrawingLine（曲線のツール）: 曲線の区間の開いたパスでtrue、今の曲線（Curve）・閉じた曲線のパスでfalse。記録先に触れない', () => {
+test('isDrawingLine（曲線のツール）: 曲線の区間の開いたパスでtrue、弧・閉じた曲線のパスでfalse。記録先に触れない', () => {
     const open = setupFakeDrawing([], makeCurveDraft([{ x: 0, y: 0 }, { x: 10, y: 0 }]));
     assert.equal(open.snapper.isDrawingLine(), true);
     assert.deepEqual(open.calls, []);
     assert.deepEqual(open.lengths, []);
-    assert.equal(setupFakeDrawing([], makeCurve(null)).snapper.isDrawingLine(), false);
+    assert.equal(setupFakeDrawing([], makeArc(null)).snapper.isDrawingLine(), false);
     const closed = new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }], true, undefined, undefined, undefined, SEGMENT_KIND_SMOOTH);
     assert.equal(setupFakeDrawing([], closed).snapper.isDrawingLine(), false);
 });
@@ -1153,9 +1172,9 @@ test('実物の組み合わせ（曲線のパスの端点のドラッグ）: 頂
 test('joinDraggedEndpoint（今の曲線の端点のドラッグ。Phase 09-03a）: 曲がり方を持つ区間を含むパスでreplaceShape（select:true）を呼ぶ', () => {
     const k = makeCurve('k');
     const b = makeLine('b', 20, 0, 30, 0);
-    k.setVertex(2, 20, 0);
+    k.setVertex(1, 20, 0);
     const { snapper, calls } = setupFake([k, b], null, 5);
-    assert.equal(snapper.resolveDragEndpoint('k', 'end'), 'end');
+    assert.equal(snapper.resolveDragEndpoint('k', 'vertex-1'), 'end');
     assert.equal(
         snapper.joinDraggedEndpoint({ shapeId: 'k', end: 'end' }, { shapeId: 'b', end: 'start', x: 20, y: 0 }),
         true

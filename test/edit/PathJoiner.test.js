@@ -10,8 +10,27 @@ import { HistoryManager } from '../../js/core/HistoryManager.js';
 import { SnapshotAdapter } from '../../js/edit/SnapshotAdapter.js';
 import { Line } from '../../js/shapes/Line.js';
 import { Path, SEGMENT_KIND_SMOOTH } from '../../js/shapes/Path.js';
-import { Curve } from '../../js/shapes/Curve.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
+
+/**
+ * 2点を結ぶ開いたパス（頂点2つ・`'bezier'`の区間1つ）を作る。引っ張る点は始点→終点を3等分する点（曲線の図形の例だった形と同じ）。
+ * @param {number} x1 - 始点X
+ * @param {number} y1 - 始点Y
+ * @param {number} x2 - 終点X
+ * @param {number} y2 - 終点Y
+ * @param {string|null} [strokeColor='#000000'] - 線の色
+ * @param {number} [strokeWidth=2] - 線の太さ
+ * @param {string|null} [fillColor=null] - 塗りの色
+ * @returns {Path} 開いたパス
+ */
+function makeBezierLine(x1, y1, x2, y2, strokeColor = '#000000', strokeWidth = 2, fillColor = null) {
+    const segment = {
+        kind: 'bezier',
+        control1: { x: x1 + (x2 - x1) / 3, y: y1 + (y2 - y1) / 3 },
+        control2: { x: x1 + (x2 - x1) * 2 / 3, y: y1 + (y2 - y1) * 2 / 3 },
+    };
+    return new Path([{ x: x1, y: y1 }, { x: x2, y: y2 }], false, strokeColor, strokeWidth, fillColor, [segment]);
+}
 
 /**
  * idを直接代入した直線を作る。
@@ -42,12 +61,12 @@ function makePath(id, points, closed = false) {
 }
 
 /**
- * idを直接代入した曲線を作る。
+ * idを直接代入した曲線（頂点2つ・`'bezier'`の区間1つの開いたパス）を作る。
  * @param {string} id 代入するid
- * @returns {Curve} 曲線
+ * @returns {Path} 曲線のパス
  */
 function makeCurve(id) {
-    const curve = new Curve(0, 0, 10, 10, '#000000', 1);
+    const curve = makeBezierLine(0, 0, 10, 10, '#000000', 1);
     curve.id = id;
     return curve;
 }
@@ -416,8 +435,8 @@ test('join（今の曲線を含む選択。Phase 09-03a）: 実物の組み合�
     assert.equal(history.undo(), true);
     const restored = dump(model);
     assert.deepEqual(restored, original);
-    assert.equal(restored[0].type, 'curve');
-    assert.deepEqual(restored[0].points, [{ x: 0, y: 0 }, { x: 5, y: 5 }, { x: 10, y: 10 }]);
+    assert.equal(restored[0].type, 'path');
+    assert.deepEqual(restored[0].points, [{ x: 0, y: 0 }, { x: 10, y: 10 }]);
     assert.equal(history.canUndo(), false);
     assert.equal(history.redo(), true);
     assert.deepEqual(dump(model), joined);
