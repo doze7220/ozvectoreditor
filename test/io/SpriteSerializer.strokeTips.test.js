@@ -28,7 +28,7 @@ function makeBezierLine(x1, y1, x2, y2, strokeColor = '#000000', strokeWidth = 2
         control1: { x: x1 + (x2 - x1) / 3, y: y1 + (y2 - y1) / 3 },
         control2: { x: x1 + (x2 - x1) * 2 / 3, y: y1 + (y2 - y1) * 2 / 3 },
     };
-    return new Path([{ x: x1, y: y1 }, { x: x2, y: y2 }], false, strokeColor, strokeWidth, fillColor, [segment], [], undefined, strokeCapJoin);
+    return new Path([{ x: x1, y: y1 }, { x: x2, y: y2 }], false, strokeColor, strokeWidth, fillColor, [segment], undefined, strokeCapJoin);
 }
 
 const TOLERANCE = 1e-9;
@@ -74,7 +74,7 @@ function boundsOf(shape) {
  * @returns {Path} パス
  */
 function pathOf(points, closed, capJoin = {}, width = 2, position = 'center') {
-    return new Path(points, closed, '#000000', width, null, SEGMENT_KIND_LINE, [], position, capJoin);
+    return new Path(points, closed, '#000000', width, null, SEGMENT_KIND_LINE, position, capJoin);
 }
 
 const TRIANGLE = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 0, y: 10 }];
@@ -198,7 +198,7 @@ describe('SpriteSerializer 外枠: 複合パス・線なし・線を含まない
     });
 
     it('線なしの要素は変わらない', () => {
-        const shape = new Path(TRIANGLE, true, null, 2, '#ff0000', SEGMENT_KIND_LINE, [], 'center', { strokeJoin: 'miter' });
+        const shape = new Path(TRIANGLE, true, null, 2, '#ff0000', SEGMENT_KIND_LINE, 'center', { strokeJoin: 'miter' });
         assertBounds(boundsOf(shape), { minX: 0, minY: 0, maxX: 10, maxY: 10 });
     });
 

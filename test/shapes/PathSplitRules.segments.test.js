@@ -334,7 +334,7 @@ describe('resolveSplitAvailability', () => {
 
 describe('planSegmentDeletion：線の位置', () => {
     it('閉じたパス・矩形（内側）の区間の削除の結果はすべて null', () => {
-        const closed = withId(new Path(PTS, true, ...STYLE, SEGMENT_KIND_LINE, [], 'inside'), 'c');
+        const closed = withId(new Path(PTS, true, ...STYLE, SEGMENT_KIND_LINE, 'inside'), 'c');
         const rect = withId(new Rect(0, 0, 40, 20, ...STYLE, 'inside'), 'r');
         for (const shape of [closed, rect]) {
             const plan = planSegmentDeletion([{ shape, vertexIndex: 0 }, { shape, vertexIndex: 1 }]);
@@ -349,8 +349,8 @@ describe('planSegmentDeletion：線の位置', () => {
 describe('planSegmentDeletion：線の端・角', () => {
     const CJ = { strokeCap: 'round', strokeJoin: 'bevel' };
     it('開いたパス・閉じたパス・矩形の区間の削除の結果は元の端・角を受け継ぐ', () => {
-        const open = withId(new Path(PTS, false, ...STYLE, SEGMENT_KIND_LINE, [], undefined, CJ), 'o');
-        const closed = withId(new Path(PTS, true, ...STYLE, SEGMENT_KIND_LINE, [], undefined, CJ), 'c');
+        const open = withId(new Path(PTS, false, ...STYLE, SEGMENT_KIND_LINE, undefined, CJ), 'o');
+        const closed = withId(new Path(PTS, true, ...STYLE, SEGMENT_KIND_LINE, undefined, CJ), 'c');
         const rect = withId(new Rect(0, 0, 40, 20, ...STYLE, undefined, CJ), 'r');
         for (const shape of [open, closed, rect]) {
             const plan = planSegmentDeletion([{ shape, vertexIndex: 1 }, { shape, vertexIndex: 2 }]);

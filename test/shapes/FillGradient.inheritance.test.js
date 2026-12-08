@@ -43,7 +43,7 @@ function makeGradient(color = '#ff0000') {
  * @returns {Path} パス
  */
 function makePath(pts, gradient) {
-    return new Path(pts.map(([x, y]) => ({ x, y })), false, '#000000', 2, '#ffffff', undefined, undefined, undefined, undefined, gradient);
+    return new Path(pts.map(([x, y]) => ({ x, y })), false, '#000000', 2, '#ffffff', undefined, undefined, undefined, gradient);
 }
 
 describe('PathJoinRules のグラデーションの受け継ぎ', () => {
@@ -122,7 +122,7 @@ describe('PathVertexRules のグラデーションの受け継ぎ', () => {
 
     it('planVertexInsertion：四角（パスへの作り直し）・直線・開いたパス・閉じたパスへの追加で値を受け継ぐ', () => {
         const g = makeGradient();
-        const closed = new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }], true, '#000000', 2, '#ffffff', undefined, undefined, undefined, undefined, g);
+        const closed = new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }], true, '#000000', 2, '#ffffff', undefined, undefined, undefined, g);
         const cases = [
             [new Rect(0, 0, 100, 50, '#000000', 2, '#ffffff', undefined, undefined, g), { x: 50, y: 0 }],
             [new Line(0, 0, 100, 0, '#000000', 2, '#ffffff', undefined, g), { x: 50, y: 0 }],
@@ -140,7 +140,7 @@ describe('PathVertexRules のグラデーションの受け継ぎ', () => {
         const g = makeGradient();
         const path = makePath([[0, 0], [10, 0], [20, 5], [30, 5]], g);
         assert.deepEqual(planVertexRemoval([{ shape: path, vertexIndex: 1 }])[0].shape.fillGradient, g);
-        const closed = new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }], true, '#000000', 2, '#ffffff', undefined, undefined, undefined, undefined, g);
+        const closed = new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }], true, '#000000', 2, '#ffffff', undefined, undefined, undefined, g);
         assert.deepEqual(planVertexRemoval([{ shape: closed, vertexIndex: 0 }])[0].shape.fillGradient, g);
         const rect = new Rect(0, 0, 100, 50, '#000000', 2, '#ffffff', undefined, undefined, g);
         assert.deepEqual(planVertexRemoval([{ shape: rect, vertexIndex: 0 }])[0].shape.fillGradient, g);
@@ -150,7 +150,7 @@ describe('PathVertexRules のグラデーションの受け継ぎ', () => {
 describe('PathSplitRules のグラデーションの受け継ぎ', () => {
     it('planSplitAtVertices：閉じたパス・四角・開いたパスの分割で、できたすべての線が値を受け継ぐ', () => {
         const g = makeGradient();
-        const closed = new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }], true, '#000000', 2, '#ffffff', undefined, undefined, undefined, undefined, g);
+        const closed = new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }], true, '#000000', 2, '#ffffff', undefined, undefined, undefined, g);
         const rect = new Rect(0, 0, 100, 50, '#000000', 2, '#ffffff', undefined, undefined, g);
         const open = makePath([[0, 0], [10, 0], [20, 5], [30, 5]], g);
         const cases = [
@@ -170,7 +170,7 @@ describe('PathSplitRules のグラデーションの受け継ぎ', () => {
 
     it('planSegmentDeletion：閉じたパス・四角の区間の削除で、できた線が値を受け継ぐ', () => {
         const g = makeGradient();
-        const closed = new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }], true, '#000000', 2, '#ffffff', undefined, undefined, undefined, undefined, g);
+        const closed = new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }], true, '#000000', 2, '#ffffff', undefined, undefined, undefined, g);
         const rect = new Rect(0, 0, 100, 50, '#000000', 2, '#ffffff', undefined, undefined, g);
         for (const shape of [closed, rect]) {
             const plan = planSegmentDeletion([0, 1].map((vertexIndex) => ({ shape, vertexIndex })));

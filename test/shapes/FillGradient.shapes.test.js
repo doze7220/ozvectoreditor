@@ -309,7 +309,7 @@ for (const pathCase of PATH_CASES) {
          * @returns {Path} 作った Path
          */
         function make(fillColor, gradient = null) {
-            return new Path(points, pathCase.closed, '#000000', 2, fillColor, pathCase.segmentKind === 'bezier' ? curveSegments(points, pathCase.closed) : pathCase.segmentKind, [], 'center', {}, gradient);
+            return new Path(points, pathCase.closed, '#000000', 2, fillColor, pathCase.segmentKind === 'bezier' ? curveSegments(points, pathCase.closed) : pathCase.segmentKind, 'center', {}, gradient);
         }
 
         it('既定は null で、toJSON・toDrawElement にキーが無い', () => {
@@ -410,7 +410,7 @@ describe('Path（曲がり方を持つ区間を含む閉じたパス）のグラ
             { kind: 'line' },
             { kind: 'line' },
         ];
-        const path = new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 50, y: 60 }], true, '#000000', 2, '#ffffff', segments, [], 'center', {}, makeGradient());
+        const path = new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 50, y: 60 }], true, '#000000', 2, '#ffffff', segments, 'center', {}, makeGradient());
         const element = path.toDrawElement();
         assert.equal(element.kind, 'bezierPath');
         assert.equal(Object.keys(element).at(-1), 'fillGradient');

@@ -335,7 +335,7 @@ describe('planVertexRemoval: 線の位置', () => {
      */
     function closedOutside(count) {
         const points = Array.from({ length: count }, (_, i) => P(i * 10, (i % 2) * 20));
-        const path = new Path(points, true, '#111111', 3, '#222222', SEGMENT_KIND_LINE, [], 'outside');
+        const path = new Path(points, true, '#111111', 3, '#222222', SEGMENT_KIND_LINE, 'outside');
         path.id = 'c';
         return path;
     }
@@ -375,7 +375,7 @@ describe('planVertexRemoval: 線の端・角', () => {
     }
 
     it('閉じたままのパスから消した結果は元の端・角', () => {
-        const path = new Path(SQ, true, '#111111', 3, '#222222', SEGMENT_KIND_LINE, [], undefined, CJ);
+        const path = new Path(SQ, true, '#111111', 3, '#222222', SEGMENT_KIND_LINE, undefined, CJ);
         path.id = 'c';
         assertCapJoin(planVertexRemoval(pick(path, 1))[0]);
         // 1点を消すと3点の閉じたまま
@@ -383,7 +383,7 @@ describe('planVertexRemoval: 線の端・角', () => {
     });
 
     it('閉じたパスが開いた線になっても元の端・角', () => {
-        const path = new Path(SQ, true, '#111111', 3, '#222222', SEGMENT_KIND_LINE, [], undefined, CJ);
+        const path = new Path(SQ, true, '#111111', 3, '#222222', SEGMENT_KIND_LINE, undefined, CJ);
         path.id = 'c';
         const item = planVertexRemoval(pick(path, 1, 2))[0];
         assert.equal(item.shape.closed, false);
@@ -391,7 +391,7 @@ describe('planVertexRemoval: 線の端・角', () => {
     });
 
     it('開いたパスから消した結果は元の端・角', () => {
-        const path = new Path(SQ, false, '#111111', 3, '#222222', SEGMENT_KIND_LINE, [], undefined, CJ);
+        const path = new Path(SQ, false, '#111111', 3, '#222222', SEGMENT_KIND_LINE, undefined, CJ);
         path.id = 'o';
         assertCapJoin(planVertexRemoval(pick(path, 1))[0]);
     });

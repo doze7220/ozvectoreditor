@@ -31,7 +31,7 @@ function makeBezierLine(x1, y1, x2, y2, strokeColor = '#000000', strokeWidth = 2
         control1: { x: x1 + (x2 - x1) / 3, y: y1 + (y2 - y1) / 3 },
         control2: { x: x1 + (x2 - x1) * 2 / 3, y: y1 + (y2 - y1) * 2 / 3 },
     };
-    return new Path([{ x: x1, y: y1 }, { x: x2, y: y2 }], false, strokeColor, strokeWidth, fillColor, [segment], [], undefined, strokeCapJoin);
+    return new Path([{ x: x1, y: y1 }, { x: x2, y: y2 }], false, strokeColor, strokeWidth, fillColor, [segment], undefined, strokeCapJoin);
 }
 
 /**
@@ -826,7 +826,7 @@ describe('CodeExporter.toModuleText: ellipseのrotation（Phase 10-02）', () =>
 describe('CodeExporter.toModuleText: 線の位置の見た目の一致', () => {
     const points = [{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 40, y: 30 }, { x: 0, y: 30 }];
     const pathWith = (position, fillColor, curved = false) => new Path(points, true, '#112233', 3, fillColor,
-        curved ? curveSegments(points, true) : undefined, [], position);
+        curved ? curveSegments(points, true) : undefined, position);
     for (const position of ['inside', 'outside']) {
         it(`${position}の四角・円・閉じたパス・閉じた曲線のパス（塗りあり・なし）がエディタと一致する`, async () => {
             await assertSameAsEditor([
@@ -913,8 +913,8 @@ describe('CodeExporter.toModuleText: 線の端・角の見た目の一致', () =
             new Rect(0, 0, 40, 30, '#112233', 3, '#abcdef', 'center', capJoin),
             new Ellipse(5, 5, 45, 35, 'circle', '#112233', 3, null, 'center', square),
             new Ellipse(5, 5, 45, 35, 'arc', '#112233', 3, null, 'center', capJoin),
-            new Path(points, false, '#112233', 3, null, undefined, [], 'center', capJoin),
-            new Path(points, true, '#112233', 3, '#abcdef', curveSegments(points, true), [], 'center', square),
+            new Path(points, false, '#112233', 3, null, undefined, 'center', capJoin),
+            new Path(points, true, '#112233', 3, '#abcdef', curveSegments(points, true), 'center', square),
             new Line(0, 0, 50, 50, '#112233', 3, null, capJoin),
             makeBezierLine(0, 0, 100, 50, '#112233', 3, null, square),
         ]);
@@ -925,7 +925,7 @@ describe('CodeExporter.toModuleText: 線の端・角の見た目の一致', () =
             await assertSameAsEditor([
                 new Rect(0, 0, 40, 30, '#112233', 3, '#abcdef', position, capJoin),
                 new Ellipse(5, 5, 45, 35, 'circle', '#112233', 3, null, position, square),
-                new Path(points, true, '#112233', 3, null, undefined, [], position, capJoin),
+                new Path(points, true, '#112233', 3, null, undefined, position, capJoin),
             ]);
         });
     }

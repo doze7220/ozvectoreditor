@@ -30,7 +30,7 @@ function makeBezierLine(x1, y1, x2, y2, strokeColor = '#000000', strokeWidth = 2
         control1: { x: x1 + (x2 - x1) / 3, y: y1 + (y2 - y1) / 3 },
         control2: { x: x1 + (x2 - x1) * 2 / 3, y: y1 + (y2 - y1) * 2 / 3 },
     };
-    return new Path([{ x: x1, y: y1 }, { x: x2, y: y2 }], false, strokeColor, strokeWidth, fillColor, [segment], [], undefined, strokeCapJoin);
+    return new Path([{ x: x1, y: y1 }, { x: x2, y: y2 }], false, strokeColor, strokeWidth, fillColor, [segment], undefined, strokeCapJoin);
 }
 
 /** 種別ごとの頂点数（`toJSON().points`の長さ。arc・circleは5つ）。 */
@@ -1026,7 +1026,7 @@ describe('線の位置の往復（作業データの版6）', () => {
         return [
             new Rect(0, 0, 40, 30, '#112233', 4, '#ffffff', position),
             new Ellipse(0, 0, 40, 30, 'circle', '#112233', 4, null, position),
-            new Path(triangle, true, '#112233', 4, null, undefined, [], position),
+            new Path(triangle, true, '#112233', 4, null, undefined, position),
         ];
     }
 
@@ -1072,7 +1072,7 @@ describe('線の端・角の往復（作業データの版6）', () => {
             makeBezierLine(0, 0, 30, 20, '#112233', 4, null, capJoin),
             new Rect(0, 0, 40, 30, '#112233', 4, '#ffffff', 'center', capJoin),
             new Ellipse(0, 0, 40, 30, 'circle', '#112233', 4, null, 'center', capJoin),
-            new Path(triangle, true, '#112233', 4, null, undefined, [], 'center', capJoin),
+            new Path(triangle, true, '#112233', 4, null, undefined, 'center', capJoin),
         ];
     }
 
@@ -1120,7 +1120,7 @@ describe('線の端・角の往復（作業データの版6）', () => {
 
     it('キーの並びはstrokePositionの後・fillColorの前', () => {
         const triangle = [{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 20, y: 30 }];
-        const path = new Path(triangle, true, '#112233', 4, null, undefined, [], 'inside', { strokeCap: 'round', strokeJoin: 'round' });
+        const path = new Path(triangle, true, '#112233', 4, null, undefined, 'inside', { strokeCap: 'round', strokeJoin: 'round' });
         const [element] = DocumentSerializer.serialize([path]).shapes;
         const keys = Object.keys(element);
         assert.equal(keys.indexOf('strokeCap'), keys.indexOf('strokePosition') + 1);

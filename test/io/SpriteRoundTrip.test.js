@@ -34,7 +34,7 @@ function makeBezierLine(x1, y1, x2, y2, strokeColor = '#000000', strokeWidth = 2
         control1: { x: x1 + (x2 - x1) / 3, y: y1 + (y2 - y1) / 3 },
         control2: { x: x1 + (x2 - x1) * 2 / 3, y: y1 + (y2 - y1) * 2 / 3 },
     };
-    return new Path([{ x: x1, y: y1 }, { x: x2, y: y2 }], false, strokeColor, strokeWidth, fillColor, [segment], [], undefined, strokeCapJoin);
+    return new Path([{ x: x1, y: y1 }, { x: x2, y: y2 }], false, strokeColor, strokeWidth, fillColor, [segment], undefined, strokeCapJoin);
 }
 
 /** 比較の許容差（図形の大きさに対する比）。 */
@@ -590,7 +590,7 @@ describe('スプライトの往復: 線の位置', () => {
             const shapes = [
                 new Rect(20, 30, 100, 80, '#0000ff', 4, '#ffcc00', position),
                 new Ellipse(20, 30, 100, 80, 'circle', '#123456', 4, '#00ff00', position),
-                new Path([{ x: 0, y: 0 }, { x: 50, y: 0 }, { x: 50, y: 50 }], true, '#000000', 2, '#ff0000', undefined, undefined, position),
+                new Path([{ x: 0, y: 0 }, { x: 50, y: 0 }, { x: 50, y: 50 }], true, '#000000', 2, '#ff0000', undefined, position),
             ];
             for (const shape of shapes) {
                 assert.equal(shape.strokePosition, position);

@@ -3046,7 +3046,7 @@ describe('PathJoinRules 線の端・角の受け継ぎ（Phase 15-03）', () => 
      * @returns {Path} パス
      */
     function openPath(coords, cj) {
-        return new Path(coords.map(([x, y]) => ({ x, y })), false, '#112233', 3, null, 'line', [], undefined, cj);
+        return new Path(coords.map(([x, y]) => ({ x, y })), false, '#112233', 3, null, 'line', undefined, cj);
     }
 
     /**
@@ -3086,7 +3086,7 @@ describe('PathJoinRules 線の端・角の受け継ぎ（Phase 15-03）', () => 
     });
 
     it('作成途中の線の点を打つ・消す・終えるは作成途中の線の値になる', () => {
-        const drawn = new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 20, y: 5 }, { x: 20, y: 5 }], false, '#000000', 2, null, 'line', [], undefined, CJ_B);
+        const drawn = new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 20, y: 5 }, { x: 20, y: 5 }], false, '#000000', 2, null, 'line', undefined, CJ_B);
         assertCj(addDrawnPoint(drawn), CJ_B);
         assertCj(removeLastDrawnPoint(drawn), CJ_B);
         assertCj(buildFinishedDrawnLine(drawn), CJ_B);
@@ -3094,7 +3094,7 @@ describe('PathJoinRules 線の端・角の受け継ぎ（Phase 15-03）', () => 
         const line = new Line(0, 0, 10, 0, '#000000', 2, null, CJ);
         assertCj(addDrawnPoint(line), CJ);
         assertCj(buildFinishedDrawnLine(addDrawnPoint(line)), CJ);
-        const curvePath = new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }], false, '#000000', 2, null, curveSegments([{ x: 0, y: 0 }, { x: 10, y: 0 }], false), [], undefined, CJ);
+        const curvePath = new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }], false, '#000000', 2, null, curveSegments([{ x: 0, y: 0 }, { x: 10, y: 0 }], false), undefined, CJ);
         assertCj(addDrawnPoint(curvePath), CJ);
         assertCj(removeLastDrawnPoint(addDrawnPoint(curvePath)), CJ);
     });

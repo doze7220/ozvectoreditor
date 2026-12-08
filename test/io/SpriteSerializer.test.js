@@ -31,7 +31,7 @@ function makeBezierLine(x1, y1, x2, y2, strokeColor = '#000000', strokeWidth = 2
         control1: { x: x1 + (x2 - x1) / 3, y: y1 + (y2 - y1) / 3 },
         control2: { x: x1 + (x2 - x1) * 2 / 3, y: y1 + (y2 - y1) * 2 / 3 },
     };
-    return new Path([{ x: x1, y: y1 }, { x: x2, y: y2 }], false, strokeColor, strokeWidth, fillColor, [segment], [], undefined, strokeCapJoin);
+    return new Path([{ x: x1, y: y1 }, { x: x2, y: y2 }], false, strokeColor, strokeWidth, fillColor, [segment], undefined, strokeCapJoin);
 }
 
 /**
@@ -1173,7 +1173,7 @@ describe('SpriteSerializer: 線の位置（版6）', () => {
         return [
             new Rect(0, 0, 100, 100, '#000000', 4, null, position),
             new Ellipse(0, 0, 100, 100, 'circle', '#000000', 4, null, position),
-            new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }], true, '#000000', 4, null, undefined, undefined, position),
+            new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }], true, '#000000', 4, null, undefined, position),
         ];
     }
 
@@ -1241,7 +1241,7 @@ describe('SpriteSerializer: 線の端・角（版6）', () => {
         return [
             new Rect(0, 0, 10, 10, '#000000', 3, '#ff0000', 'inside', capJoin),
             new Ellipse(0, 0, 10, 10, 'circle', '#000000', 3, '#ff0000', 'inside', capJoin),
-            new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }], true, '#000000', 3, '#ff0000', undefined, [], 'inside', capJoin),
+            new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }], true, '#000000', 3, '#ff0000', undefined, 'inside', capJoin),
             new Line(0, 0, 10, 10, '#000000', 3, null, capJoin),
             makeBezierLine(0, 0, 10, 10, '#000000', 3, null, capJoin),
         ];

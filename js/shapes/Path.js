@@ -148,12 +148,11 @@ export class Path {
      * @param {string|null} [fillColor=null] - 塗りの色。nullは塗りなし
      * @param {string|SegmentSpec[]} [segmentKind='line'] - 文字列なら全区間の種類（`'line'`。引っ張る点が無いため`'bezier'`は渡さない）。省くと全区間が直線。
      *   配列なら区間ごとの区間の指定（`SegmentSpec`）の並び（要素数は開いたパス`points.length - 1`・閉じたパス`points.length`であること。呼び出し側の責任で、検証しない）
-     * @param {boolean[]} [corners=[]] - 使わない（角の印は無くなった。タスクb-6でこの引数を除いて呼び出しを詰める）
      * @param {string} [strokePosition='center'] - 線の位置（`'inside'`・`'center'`・`'outside'`。それ以外は`'center'`。開いたパスは線の位置を選べず常に`null`になる）
      * @param {{strokeCap?: *, strokeJoin?: *}} [strokeCapJoin={}] - 線の端・角。読むのはこの2つのキーだけで、オブジェクトは保持しない。受理しない値・未指定は初期値（`'butt'`・`'miter'`）
      * @param {import('./FillGradient.js').FillGradient|null} [fillGradient=null] - 塗りのグラデーション。`null`・受理しない値は単色。受理できる値は写しを持つ（`FillGradient.resolveFillGradient`）
      */
-    constructor(points, closed = false, strokeColor = '#000000', strokeWidth = 2, fillColor = null, segmentKind = SEGMENT_KIND_LINE, corners = [], strokePosition = STROKE_POSITION.CENTER, strokeCapJoin = {}, fillGradient = null) {
+    constructor(points, closed = false, strokeColor = '#000000', strokeWidth = 2, fillColor = null, segmentKind = SEGMENT_KIND_LINE, strokePosition = STROKE_POSITION.CENTER, strokeCapJoin = {}, fillGradient = null) {
         /** @type {string} 図形種別（`ShapeFactory`が受理する文字列と一致） */
         this.type = 'path';
         /** @type {*} 図形の一意なID。作成中は`null`。`VectorModel`の採番・正規化の後は文字列。`fromJSON`直後は`data.id`のまま（欠落なら`undefined`、任意の型を取り得る）。 */
@@ -688,7 +687,7 @@ export class Path {
             }
         });
 
-        const path = new Path(data.points, data.closed, style.strokeColor, style.strokeWidth, style.fillColor, SEGMENT_KIND_LINE, undefined, style.strokePosition, strokeCapJoinEntry(style), style.fillGradient);
+        const path = new Path(data.points, data.closed, style.strokeColor, style.strokeWidth, style.fillColor, SEGMENT_KIND_LINE, style.strokePosition, strokeCapJoinEntry(style), style.fillGradient);
         path.segments = data.segments.map(copySegment);
         path.id = data.id;
         return path;
@@ -714,7 +713,7 @@ export class Path {
                 control2: applyAffineTransformToPoint(transform, segment.control2),
             };
         });
-        const transformed = new Path(points, this.closed, this.strokeColor, this.strokeWidth, this.fillColor, segments, undefined, this.strokePosition, strokeCapJoinEntry(this), transformFillGradient(this.fillGradient, transform));
+        const transformed = new Path(points, this.closed, this.strokeColor, this.strokeWidth, this.fillColor, segments, this.strokePosition, strokeCapJoinEntry(this), transformFillGradient(this.fillGradient, transform));
         transformed.id = this.id;
         return transformed;
     }

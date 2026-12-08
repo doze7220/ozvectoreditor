@@ -348,7 +348,7 @@ describe('planSplitAtVertices：複数の図形・引数', () => {
 
 describe('planSplitAtVertices：線の位置', () => {
     it('閉じたパス・矩形（内側）の分割の結果はすべて null', () => {
-        const closed = withId(new Path([P(0, 0), P(10, 0), P(20, 5), P(30, 0), P(40, 10)], true, ...STYLE, SEGMENT_KIND_LINE, [], 'inside'), 'c');
+        const closed = withId(new Path([P(0, 0), P(10, 0), P(20, 5), P(30, 0), P(40, 10)], true, ...STYLE, SEGMENT_KIND_LINE, 'inside'), 'c');
         const rect = withId(new Rect(0, 0, 40, 20, ...STYLE, 'inside'), 'r');
         for (const shape of [closed, rect]) {
             const plan = planSplitAtVertices(targets(shape, 1, 2));
@@ -363,8 +363,8 @@ describe('planSplitAtVertices：線の位置', () => {
 describe('planSplitAtVertices：線の端・角', () => {
     const CJ = { strokeCap: 'square', strokeJoin: 'round' };
     it('開いたパス・閉じたパス・矩形の分割の結果は元の端・角を受け継ぐ', () => {
-        const open = withId(new Path([P(0, 0), P(10, 0), P(20, 5), P(30, 0), P(40, 10)], false, ...STYLE, SEGMENT_KIND_LINE, [], undefined, CJ), 'o');
-        const closed = withId(new Path([P(0, 0), P(10, 0), P(20, 5), P(30, 0), P(40, 10)], true, ...STYLE, SEGMENT_KIND_LINE, [], undefined, CJ), 'c');
+        const open = withId(new Path([P(0, 0), P(10, 0), P(20, 5), P(30, 0), P(40, 10)], false, ...STYLE, SEGMENT_KIND_LINE, undefined, CJ), 'o');
+        const closed = withId(new Path([P(0, 0), P(10, 0), P(20, 5), P(30, 0), P(40, 10)], true, ...STYLE, SEGMENT_KIND_LINE, undefined, CJ), 'c');
         const rect = withId(new Rect(0, 0, 40, 20, ...STYLE, undefined, CJ), 'r');
         for (const shape of [open, closed, rect]) {
             const plan = planSplitAtVertices(targets(shape, 1, 2));

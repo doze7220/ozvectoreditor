@@ -316,7 +316,7 @@ export function splitCubicBezier(p0, p1, p2, p3, t) {
  * 線の端・角は元の図形の値を受け継ぐ（`strokeCapJoinEntry`）。
  * グラデーションは元の値を受け継ぐ（絵の上の位置のまま動かさない）。
  * 線の位置は元の図形のものを受け継ぐ（矩形・閉じたパスは`source.strokePosition`を渡す。開いた線はコンストラクタが`null`にする）。
- * 点の追加は本関数が新しい`Path`を組み立てて行い（`Path`に追加・削除のメソッドは無い）、`points`・`segments`を同じ並びにそろえる（`planVertexRemoval`も同じ並びで組み立てる）。`Path`のコンストラクタの角の印の引数には`undefined`を渡す（b-6で詰める）。
+ * 点の追加は本関数が新しい`Path`を組み立てて行い（`Path`に追加・削除のメソッドは無い）、`points`・`segments`を同じ並びにそろえる（`planVertexRemoval`も同じ並びで組み立てる）。
  * @param {Object} shape - 図形（`type`・`toJSON()`を持つ。`type`が対象外なら`toJSON()`を呼ばない）
  * @param {{x: number, y: number}} point - ダブルクリックしたワールド座標
  * @param {number} tolerance - 許容幅（ワールド座標の長さ）
@@ -358,7 +358,7 @@ export function planVertexInsertion(shape, point, tolerance) {
     points.splice(insertedIndex, 0, newPoint);
     const segments = source.segments.slice();
     segments.splice(index, 1, ...replacement);
-    const built = new Path(points, source.closed, source.strokeColor, source.strokeWidth, source.fillColor, segments, undefined, source.strokePosition, strokeCapJoinEntry(source), source.fillGradient);
+    const built = new Path(points, source.closed, source.strokeColor, source.strokeWidth, source.fillColor, segments, source.strokePosition, strokeCapJoinEntry(source), source.fillGradient);
     return { shape: built, insertedIndex };
 }
 
@@ -442,7 +442,6 @@ function buildRemovedPath(source, removed) {
         source.strokeWidth,
         source.fillColor,
         segments,
-        undefined,
         source.strokePosition,
         strokeCapJoinEntry(source),
         source.fillGradient,

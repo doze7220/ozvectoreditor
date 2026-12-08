@@ -196,8 +196,8 @@ describe('書き出したJSの draw とエディタの draw: グラデーショ�
             const log = await assertShapesSame([
                 new Rect(0, 0, 100, 60, '#000000', 2, '#abcdef', 'center', {}, g),
                 new Ellipse(0, 0, 80, 50, 'circle', '#000000', 2, '#abcdef', 'center', {}, g),
-                new Path(square, true, '#000000', 2, '#abcdef', undefined, undefined, 'center', {}, g),
-                new Path(square, true, '#000000', 2, '#abcdef', curveSegments(square, true), undefined, 'center', {}, g),
+                new Path(square, true, '#000000', 2, '#abcdef', undefined, 'center', {}, g),
+                new Path(square, true, '#000000', 2, '#abcdef', curveSegments(square, true), 'center', {}, g),
             ]);
             const createName = type === 'linear' ? 'createLinearGradient' : 'createRadialGradient';
             assert.equal(log.filter((c) => c[0] === createName).length, 4);

@@ -34,7 +34,7 @@ function makeShapes(type, fillColor) {
     return [
         new Rect(0, 0, 10, 10, '#000000', 2, fillColor, undefined, {}, makeGradient(type)),
         new Ellipse(0, 0, 10, 10, 'circle', '#000000', 2, fillColor, undefined, {}, makeGradient(type)),
-        new Path(square, true, '#000000', 2, fillColor, undefined, [], undefined, {}, makeGradient(type)),
+        new Path(square, true, '#000000', 2, fillColor, undefined, undefined, {}, makeGradient(type)),
     ];
 }
 

@@ -223,7 +223,6 @@ function pieceToPath(source, piece) {
         source.fillColor,
         piece.segmentIndices.map((i) => source.segments[i]),
         undefined,
-        undefined,
         strokeCapJoinEntry(source),
         source.fillGradient,
     );

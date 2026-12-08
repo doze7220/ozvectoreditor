@@ -46,7 +46,7 @@ describe('SpriteSerializer 描画要素のfillGradient', () => {
     it('四角・円・閉じたパスの要素はfillColorの直後にfillGradientを持つ', () => {
         const rect = new Rect(0, 0, 100, 100, '#000000', 2, '#ff0000', undefined, {}, makeGradient());
         const circle = new Ellipse(0, 0, 100, 100, 'circle', '#000000', 2, '#ff0000', undefined, {}, makeGradient({ type: 'radial' }));
-        const path = new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 50, y: 80 }], true, '#000000', 2, '#ff0000', undefined, undefined, undefined, {}, makeGradient());
+        const path = new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 50, y: 80 }], true, '#000000', 2, '#ff0000', undefined, undefined, {}, makeGradient());
         const { elements } = SpriteSerializer.serialize([rect, circle, path]);
         for (const element of elements) {
             const keys = Object.keys(element);
@@ -60,7 +60,7 @@ describe('SpriteSerializer 描画要素のfillGradient', () => {
     it('塗りなし・塗れない形（弧・開いたパス）の要素には無い', () => {
         const noFill = new Rect(0, 0, 100, 100, '#000000', 2, null, undefined, {}, makeGradient());
         const arc = new Ellipse(0, 0, 100, 100, 'arc', '#000000', 2, '#ff0000', undefined, {}, makeGradient());
-        const open = new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 50, y: 80 }], false, '#000000', 2, '#ff0000', undefined, undefined, undefined, {}, makeGradient());
+        const open = new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 50, y: 80 }], false, '#000000', 2, '#ff0000', undefined, undefined, {}, makeGradient());
         const { elements } = SpriteSerializer.serialize([noFill, arc, open]);
         for (const element of elements) {
             assert.equal('fillGradient' in element, false);

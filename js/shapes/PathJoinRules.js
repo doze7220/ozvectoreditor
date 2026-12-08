@@ -318,7 +318,7 @@ export function buildClosedPath(shape, tolerance, gapSegmentKind = JOIN_GAP_SEGM
         kinds.push(gapSegmentKind);
     }
     if (points.length < CLOSED_MIN_POINTS) return null;
-    return new Path(points, true, data.strokeColor, data.strokeWidth, data.fillColor, kinds, undefined, undefined, strokeCapJoinEntry(data), data.fillGradient);
+    return new Path(points, true, data.strokeColor, data.strokeWidth, data.fillColor, kinds, undefined, strokeCapJoinEntry(data), data.fillGradient);
 }
 
 /**
@@ -393,7 +393,7 @@ function assembleOpenPath(dataA, bChain, aFirst, merge, gapSegmentKind) {
     const joint = merge ? [] : [gapSegmentKind];
     const points = aFirst ? aChain.points.concat(bPoints) : bPoints.concat(aChain.points);
     const kinds = aFirst ? aChain.kinds.concat(joint, bChain.kinds) : bChain.kinds.concat(joint, aChain.kinds);
-    return new Path(points, false, dataA.strokeColor, dataA.strokeWidth, dataA.fillColor, kinds, undefined, undefined, strokeCapJoinEntry(dataA), dataA.fillGradient);
+    return new Path(points, false, dataA.strokeColor, dataA.strokeWidth, dataA.fillColor, kinds, undefined, strokeCapJoinEntry(dataA), dataA.fillGradient);
 }
 
 /**
@@ -648,7 +648,7 @@ function buildLineOrPath(points, closed, data, segments) {
         const [p0, p1] = points;
         return new Line(p0.x, p0.y, p1.x, p1.y, data.strokeColor, data.strokeWidth, data.fillColor, strokeCapJoinEntry(data), data.fillGradient);
     }
-    return new Path(points, closed, data.strokeColor, data.strokeWidth, data.fillColor, segments, undefined, undefined, strokeCapJoinEntry(data), data.fillGradient);
+    return new Path(points, closed, data.strokeColor, data.strokeWidth, data.fillColor, segments, undefined, strokeCapJoinEntry(data), data.fillGradient);
 }
 
 /**
@@ -743,7 +743,7 @@ export function createDrawnCurve(x1, y1, x2, y2) {
 function buildDrawnDraft(points, data, segmentKind) {
     const segments = drawnSegmentSpecs(points, false, segmentKind);
     if (segmentKind === SEGMENT_KIND_LINE) return buildLineOrPath(points, false, data, segments);
-    return new Path(points, false, data.strokeColor, data.strokeWidth, data.fillColor, segments, undefined, undefined, strokeCapJoinEntry(data), data.fillGradient);
+    return new Path(points, false, data.strokeColor, data.strokeWidth, data.fillColor, segments, undefined, strokeCapJoinEntry(data), data.fillGradient);
 }
 
 /**

@@ -178,7 +178,7 @@ REQの要件を3本の計画書に分けた2本目（分け方の表は`./_log/r
         *   本RESの「4. 詳細作業内容」のタスク5を記入する。
         *   開発資料に影響があれば『開発資料の更新予定』へ追記する（予定なし）。
 
-*   [ ] タスク6: `Path`のコンストラクタから角の印の引数を除き、呼び出しを詰める（要件1）
+*   [x] タスク6: `Path`のコンストラクタから角の印の引数を除き、呼び出しを詰める（要件1）
     *   **監査** : あり（約120か所の引数の位置が動き、ずれると線の位置・線の端・角・グラデーションが黙って変わる）
     *   **対象ファイル** :
         *   `./js/shapes/Path.js` :（更新）
@@ -258,7 +258,14 @@ REQの要件を3本の計画書に分けた2本目（分け方の表は`./_log/r
 
 ### タスク6: `Path`のコンストラクタから角の印の引数を除き、呼び出しを詰める
 *   **作業内容** :
-    *   (未記入)
+    *   `js/shapes/Path.js`：コンストラクタを`(points, closed, strokeColor, strokeWidth, fillColor, segmentKind, strokePosition, strokeCapJoin, fillGradient)`にし、`@param`の`corners`を消した。`fromJSON`・`createTransformed`の呼び出しを詰めた。
+    *   呼び出しの詰め直し：使い捨てのスクリプト（括弧と区切りを数える。リポジトリには置かない）で`js/`・`test/`・`tools/`の`new Path(`を引数の数ごとに数え、7つ以上の呼び出しの第7引数を除いた。変えたファイルは`js/shapes/{Path,PathJoinRules,PathVertexRules,PathSplitRules}.js`と`test/`の22ファイル（`io/`・`shapes/`）。`PathSplitRules.pieceToPath`は第7・第8引数の`undefined`2つのうち1つだけを除き、残りの`undefined`が`strokePosition`の位置に来る形にした（`PathVertexRules.buildRemovedPath`も同様に1つ除いた）。
+    *   件数（引数の数：件数）。作業前：1:13、2:26、3:4、4:45、5:64、6:165、7:4、8:10、9:37、10:22。作業後：1:13、2:26、3:4、4:45、5:64、6:169、7:10、8:37、9:22。7つ以上だった呼び出しが1つずつ減った形（7→6の4件が6に加わり、8→7の10件・9→8の37件・10→9の22件がそれぞれ移った）で、前後の合計も同じ。
+    *   `...STYLE`（3つの値を広げる）を渡す呼び出しは、スクリプトの数えでは1つになるため、数えどおりでは直らなかった。`PathSplitRules.segments`・`PathSplitRules.split`のテストの4か所（`[], undefined, CJ`）と2か所（`[], 'inside'`）を手で直した（`[]`を除いた）。上の作業後の件数は、この手直しの前の数えを元にしている（手で直した2か所＝広げて実質8のものが、数えでは6のままで、6の件数は変わらない）。
+    *   JSDocの`b-6`の記述：`Path.js`のコンストラクタの`@param`と`PathVertexRules.planVertexInsertion`のJSDocから消した。`grep -rn "b-6" js test tools`は0件。
+    *   `node --test`：5585件すべて合格。`node tools/check-rules.js`：違反0件。
+    *   JSDocの確認：足した関数・クラスは無い。
+    *   開発資料の更新予定：なし。
 
 ### タスク7: 開発資料への反映（固定タスク）
 *   **作業内容** :

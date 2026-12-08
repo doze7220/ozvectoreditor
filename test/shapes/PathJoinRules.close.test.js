@@ -244,7 +244,7 @@ describe('線の位置：閉じる・結合', () => {
 
 describe('閉じるで線の端・角を受け継ぐ（Phase 15-03）', () => {
     it('開いたパス1本の端・角を閉じたパスが受け継ぐ', () => {
-        const open = new Path(pts([[0, 0], [100, 0], [100, 100]]), false, '#112233', 3, null, 'line', [], undefined, { strokeCap: 'round', strokeJoin: 'bevel' });
+        const open = new Path(pts([[0, 0], [100, 0], [100, 100]]), false, '#112233', 3, null, 'line', undefined, { strokeCap: 'round', strokeJoin: 'bevel' });
         const d = buildClosedPath(open, 1).toJSON();
         assert.equal(d.closed, true);
         assert.equal(d.strokeCap, 'round');

@@ -282,7 +282,7 @@ describe('planVertexInsertion: 線の位置', () => {
     });
 
     it('閉じたパス（外側）に点を足した結果は外側', () => {
-        const path = new Path(SQUARE, true, '#112233', 3, '#445566', SEGMENT_KIND_LINE, [], 'outside');
+        const path = new Path(SQUARE, true, '#112233', 3, '#445566', SEGMENT_KIND_LINE, 'outside');
         path.id = 'p';
         const plan = planVertexInsertion(path, { x: 50, y: 1 }, TOL);
         assert.equal(plan.shape.strokePosition, 'outside');
@@ -325,7 +325,7 @@ describe('planVertexInsertion: 線の端・角', () => {
 
     it('開いたパス・閉じたパスに足した結果は元の端・角', () => {
         for (const closed of [false, true]) {
-            const path = new Path(SQUARE, closed, '#112233', 3, '#445566', SEGMENT_KIND_LINE, [], undefined, CJ);
+            const path = new Path(SQUARE, closed, '#112233', 3, '#445566', SEGMENT_KIND_LINE, undefined, CJ);
             path.id = 'p';
             assertCapJoin(planVertexInsertion(path, { x: 50, y: 1 }, TOL));
         }

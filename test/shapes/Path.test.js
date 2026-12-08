@@ -1808,7 +1808,7 @@ function makeStrokePositionCtx() {
  * @returns {Path} 閉じたパス
  */
 function makeClosedWithPosition(position, fillColor = null) {
-    return new Path(makePoints(), true, '#ff0000', 5, fillColor, SEGMENT_KIND_LINE, [], position);
+    return new Path(makePoints(), true, '#ff0000', 5, fillColor, SEGMENT_KIND_LINE, position);
 }
 
 describe('Path（閉じたパス）の線の位置（strokePosition）', () => {
@@ -1835,7 +1835,7 @@ describe('Path（閉じたパス）の線の位置（strokePosition）', () => {
             assert.deepEqual(Object.keys(polyline), ['kind', 'points', 'closed', 'strokeColor', 'strokeWidth', 'strokePosition', 'fillColor']);
             assert.equal(polyline.strokePosition, position);
 
-            const curved = new Path(makePoints(), true, '#ff0000', 5, '#00ff00', curveSegments(makePoints(), true), [], position);
+            const curved = new Path(makePoints(), true, '#ff0000', 5, '#00ff00', curveSegments(makePoints(), true), position);
             const bezier = curved.toDrawElement();
             assert.equal(bezier.kind, 'bezierPath');
             assert.deepEqual(Object.keys(bezier), ['kind', 'points', 'closed', 'segments', 'strokeColor', 'strokeWidth', 'strokePosition', 'fillColor']);
@@ -1898,7 +1898,7 @@ describe('Path（閉じたパス）の線の位置（strokePosition）', () => {
 
 describe('Path（開いたパス）の線の位置（常にnull）', () => {
     it('コンストラクタに\'inside\'を渡してもnullで、toJSONにキーが無い', () => {
-        const path = new Path(makePoints(), false, '#000000', 2, null, SEGMENT_KIND_LINE, [], 'inside');
+        const path = new Path(makePoints(), false, '#000000', 2, null, SEGMENT_KIND_LINE, 'inside');
         assert.equal(path.strokePosition, null);
         assert.equal('strokePosition' in path.toJSON(), false);
         assert.equal('strokePosition' in path.toDrawElement(), false);
@@ -1923,7 +1923,7 @@ describe('Path（開いたパス）の線の位置（常にnull）', () => {
 
     it('draw: 中央の命令で描く', () => {
         const { ctx, log } = makeStrokePositionCtx();
-        new Path(makePoints(), false, '#ff0000', 5, null, SEGMENT_KIND_LINE, [], 'inside').draw(ctx);
+        new Path(makePoints(), false, '#ff0000', 5, null, SEGMENT_KIND_LINE, 'inside').draw(ctx);
         assert.deepEqual(log.map((entry) => entry[0]), ['beginPath', 'moveTo', 'lineTo', 'lineTo', 'lineTo', 'set:strokeStyle', 'set:lineWidth', 'stroke']);
     });
 });
@@ -1945,23 +1945,23 @@ describe('Path の線の端・角', () => {
     });
 
     it('不正な値・未指定はコンストラクタで初期値になる', () => {
-        const bad = new Path(makePoints(), false, '#000000', 2, null, SEGMENT_KIND_LINE, [], 'center', { strokeCap: 'Round', strokeJoin: null });
+        const bad = new Path(makePoints(), false, '#000000', 2, null, SEGMENT_KIND_LINE, 'center', { strokeCap: 'Round', strokeJoin: null });
         assert.equal(bad.strokeCap, 'butt');
         assert.equal(bad.strokeJoin, 'miter');
-        const empty = new Path(makePoints(), false, '#000000', 2, null, SEGMENT_KIND_LINE, [], 'center', {});
+        const empty = new Path(makePoints(), false, '#000000', 2, null, SEGMENT_KIND_LINE, 'center', {});
         assert.equal(empty.strokeCap, 'butt');
         assert.equal(empty.strokeJoin, 'miter');
     });
 
     it('開いたパスのキーはstrokeWidthの後・fillColorの前に出る（toJSON・polyline・bezierPath）', () => {
-        const open = new Path(makePoints(), false, '#ff0000', 5, null, SEGMENT_KIND_LINE, [], 'center', { strokeCap: 'round', strokeJoin: 'bevel' });
+        const open = new Path(makePoints(), false, '#ff0000', 5, null, SEGMENT_KIND_LINE, 'center', { strokeCap: 'round', strokeJoin: 'bevel' });
         assert.deepEqual(Object.keys(open.toJSON()), ['type', 'id', 'points', 'closed', 'segments', 'strokeColor', 'strokeWidth', 'strokeCap', 'strokeJoin', 'fillColor']);
         assert.equal(open.toJSON().strokeCap, 'round');
         assert.equal(open.toJSON().strokeJoin, 'bevel');
         const polyline = open.toDrawElement();
         assert.equal(polyline.kind, 'polyline');
         assert.deepEqual(Object.keys(polyline), ['kind', 'points', 'closed', 'strokeColor', 'strokeWidth', 'strokeCap', 'strokeJoin', 'fillColor']);
-        const curved = new Path(makePoints(), false, '#ff0000', 5, null, curveSegments(makePoints(), false), [], 'center', { strokeCap: 'square' });
+        const curved = new Path(makePoints(), false, '#ff0000', 5, null, curveSegments(makePoints(), false), 'center', { strokeCap: 'square' });
         const bezier = curved.toDrawElement();
         assert.equal(bezier.kind, 'bezierPath');
         assert.deepEqual(Object.keys(bezier), ['kind', 'points', 'closed', 'segments', 'strokeColor', 'strokeWidth', 'strokeCap', 'fillColor']);
@@ -1969,26 +1969,26 @@ describe('Path の線の端・角', () => {
     });
 
     it('閉じた内側のパスではstrokePositionの直後・fillColorの前に出る', () => {
-        const path = new Path(makePoints(), true, '#ff0000', 5, '#00ff00', SEGMENT_KIND_LINE, [], 'inside', { strokeCap: 'round', strokeJoin: 'round' });
+        const path = new Path(makePoints(), true, '#ff0000', 5, '#00ff00', SEGMENT_KIND_LINE, 'inside', { strokeCap: 'round', strokeJoin: 'round' });
         assert.deepEqual(Object.keys(path.toJSON()), ['type', 'id', 'points', 'closed', 'segments', 'strokeColor', 'strokeWidth', 'strokePosition', 'strokeCap', 'strokeJoin', 'fillColor']);
         assert.deepEqual(Object.keys(path.toDrawElement()), ['kind', 'points', 'closed', 'strokeColor', 'strokeWidth', 'strokePosition', 'strokeCap', 'strokeJoin', 'fillColor']);
-        const curved = new Path(makePoints(), true, '#ff0000', 5, '#00ff00', curveSegments(makePoints(), true), [], 'inside', { strokeJoin: 'bevel' });
+        const curved = new Path(makePoints(), true, '#ff0000', 5, '#00ff00', curveSegments(makePoints(), true), 'inside', { strokeJoin: 'bevel' });
         assert.deepEqual(Object.keys(curved.toDrawElement()), ['kind', 'points', 'closed', 'segments', 'strokeColor', 'strokeWidth', 'strokePosition', 'strokeJoin', 'fillColor']);
     });
 
     it('fromJSON(toJSON())の往復で保たれる（効かない形でも保つ）', () => {
         for (const closed of [false, true]) {
-            const path = new Path(makePoints(), closed, '#ff0000', 5, null, SEGMENT_KIND_LINE, [], 'center', { strokeCap: 'square', strokeJoin: 'round' });
+            const path = new Path(makePoints(), closed, '#ff0000', 5, null, SEGMENT_KIND_LINE, 'center', { strokeCap: 'square', strokeJoin: 'round' });
             const restored = Path.fromJSON(path.toJSON());
             assert.equal(restored.strokeCap, 'square');
             assert.equal(restored.strokeJoin, 'round');
         }
-        const twoPoints = new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }], false, '#000000', 2, null, SEGMENT_KIND_LINE, [], 'center', { strokeJoin: 'bevel' });
+        const twoPoints = new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }], false, '#000000', 2, null, SEGMENT_KIND_LINE, 'center', { strokeJoin: 'bevel' });
         assert.equal(Path.fromJSON(twoPoints.toJSON()).strokeJoin, 'bevel');
     });
 
     it('createTransformedで保たれる', () => {
-        const path = new Path(makePoints(), true, '#ff0000', 5, null, SEGMENT_KIND_LINE, [], 'center', { strokeCap: 'round', strokeJoin: 'bevel' });
+        const path = new Path(makePoints(), true, '#ff0000', 5, null, SEGMENT_KIND_LINE, 'center', { strokeCap: 'round', strokeJoin: 'bevel' });
         const transformed = path.createTransformed({ a: 2, b: 0, c: 0, d: 2, e: 1, f: 1 });
         assert.equal(transformed.strokeCap, 'round');
         assert.equal(transformed.strokeJoin, 'bevel');
@@ -2056,7 +2056,7 @@ function capJoinEntries(log) {
 describe('Path: 線の端・角で描く', () => {
     it('端・角を strokeStyle の前に設定し、描いた後に既定値へ戻す', () => {
         const { ctx, log } = makeCapJoinCtx();
-        new Path([{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 40, y: 30 }, { x: 0, y: 30 }], true, '#112233', 3, null, undefined, [], 'center', { strokeCap: 'round', strokeJoin: 'bevel' }).draw(ctx);
+        new Path([{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 40, y: 30 }, { x: 0, y: 30 }], true, '#112233', 3, null, undefined, 'center', { strokeCap: 'round', strokeJoin: 'bevel' }).draw(ctx);
         assert.deepEqual(capJoinEntries(log), [
             ['set:lineCap', 'round'], ['set:lineJoin', 'bevel'], ['set:strokeStyle', '#112233'], ['stroke'],
             ['set:lineCap', 'butt'], ['set:lineJoin', 'miter']
@@ -2074,13 +2074,13 @@ describe('Path: 線の端・角で描く', () => {
 
     it('線なしの図形は端・角を設定しない', () => {
         const { ctx, log } = makeCapJoinCtx();
-        new Path([{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 40, y: 30 }, { x: 0, y: 30 }], true, null, 3, '#abcdef', undefined, [], 'center', { strokeCap: 'round', strokeJoin: 'bevel' }).draw(ctx);
+        new Path([{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 40, y: 30 }, { x: 0, y: 30 }], true, null, 3, '#abcdef', undefined, 'center', { strokeCap: 'round', strokeJoin: 'bevel' }).draw(ctx);
         assert.deepEqual(capJoinEntries(log), []);
     });
 
     it('内側は端・角が clip の後・strokeStyle の前に入り、既定値へ戻す命令は出さない（restoreで戻る）', () => {
         const { ctx, log } = makeCapJoinCtx();
-        new Path([{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 40, y: 30 }, { x: 0, y: 30 }], true, '#112233', 3, null, undefined, [], 'inside', { strokeCap: 'round', strokeJoin: 'bevel' }).draw(ctx);
+        new Path([{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 40, y: 30 }, { x: 0, y: 30 }], true, '#112233', 3, null, undefined, 'inside', { strokeCap: 'round', strokeJoin: 'bevel' }).draw(ctx);
         const names = log.map((e) => e[0]);
         const clipIndex = names.indexOf('clip');
         assert.ok(clipIndex >= 0);
