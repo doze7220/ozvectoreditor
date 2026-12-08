@@ -158,7 +158,7 @@ REQの要件を3本の計画書に分けた3本目（分け方の表は`./_log/r
         *   本RESの「4. 詳細作業内容」のタスク3を記入する。
         *   開発資料に影響があれば『開発資料の更新予定』へ追記する（予定なし）。
 
-*   [ ] タスク4: ヒゲの先を押して引く（要件3）
+*   [x] タスク4: ヒゲの先を押して引く（要件3）
     *   **監査** : あり（入力の状態・履歴の積み方に関わる）
     *   **対象ファイル** :
         *   `./js/core/InputTracker.js` :（更新）
@@ -213,7 +213,11 @@ REQの要件を3本の計画書に分けた3本目（分け方の表は`./_log/r
 
 ### タスク4: ヒゲの先を押して引く
 *   **作業内容** :
-    *   (未記入)
+    *   `InputTracker.js`のみ変更。`BezierHandleRules`をimportし、非公開の`#findBezierHandle(point)`（`collectBezierHandles`＋`hitTestBezierHandle`を呼ぶだけ）・`#beginBezierHandleDrag`（押した時点の図形のインスタンス・ヒゲの名前・付け根と先の位置・押した位置を`#bezierHandleDrag`に控えて`#beginLeftDrag`）・`#applyBezierHandleUpdate`（`resolveBezierHandleDragPoint`で先を求め、控えの図形の`createWithBezierHandle(name, x, y, event.altKey)`を`replaceShapesKeepingIds`で差し替え。吸い付きは照会しない）を足した。
+    *   `handleMouseDown`の頂点の選択の枝で`resolveVertexPressAction`の第4引数に`#findBezierHandle(point)`を渡し、`dragBezierHandle`なら`#beginBezierHandleDrag`（頂点の選択は変えない）。`#onLeftDragStart`の`beginEdit`の条件・`#applyLeftDragUpdate`の振り分け・`#isLeftDragState`に`DRAGGING_BEZIER_HANDLE`を足した。離す・中断は既存の`#finishLeftDrag`の`commitEdit`のまま（`Esc`で戻さない）、`#finishLeftDrag`で`#bezierHandleDrag`をnullに戻す。
+    *   ホバー：頂点の選択のモードのmousemoveで`#findBezierHandle`の結果を`#updateCursor`の第6引数へ渡し、規則の入力`bezierHandle`（真偽）にした。
+    *   JSDoc：先頭の責務（ヒゲを引く操作・修飾キーの読み取りの並び）、クラスJSDoc、各メソッドのJSDocを直した。`node --test`（5631件）・`node tools/check-rules.js`とも合格。テストは置いていない。
+    *   開発資料への影響なし。
 
 ### タスク5: 開発資料への反映（固定タスク）
 *   **作業内容** :
@@ -229,6 +233,11 @@ REQの要件を3本の計画書に分けた3本目（分け方の表は`./_log/r
     *   【Phase11-06a】JSから組み立てた曲線と同じ形のデータでも、ヒゲの一覧・引いた結果が働く（`BezierHandle.test.js`で確認）。頂点を動かしても前後をなめらかにつなぎ直さない決まりのまま。詳細は「タスク1の記録」。
 *   **目視で確かめてほしい所**：ヒゲの線と先の印の色・大きさ（`--color-bezier-handle`・直径7px）、選んだ点とその隣のこちら側のヒゲだけが出るか、ヒゲを引いている間の見た目（その場で曲がる・なめらかな点の反対側が付いてくる・`Alt`で引いた側だけ・`Shift`で45°）、取り消し・やり直しで1回の引きが1件か、カーソルの形。
 *   『参照する責務』の記述と実コードの相違：特になし（本書の作成時点）。
+
+### タスク4の記録（実装AI）
+*   判断：頂点の選択のモードのmousemoveは、これまで外枠のハンドル・回転の範囲を調べて`#updateCursor`へ渡していたが、頂点の選択のモードでは外枠を出さないため、専用の分岐（`hit`とヒゲの先だけ渡す）にした。カーソルは頂点の選択のモードでは今まで同じ結果になるはず（目視で確認してほしい）。
+*   注意：ヒゲの当たりは押下・ホバーのたびに`collectBezierHandles`で一覧を作り直す（キャッシュしない）。ホイールでズームした直後の追従のし直しでも`#applyBezierHandleUpdate`が走る。
+*   注意：`#bezierHandleDrag.original`は`getEditableShapes()`から取った押下時のインスタンス。ドラッグ中に`replaceShapesKeepingIds`で図形は差し替わるが、控えは更新しない（毎回押した時点の図形から作り直す）。
 
 ### タスク1の記録（実装AI）
 *   【Phase11-06a】の結果：JSから組み立てた曲線（`cubic`→`'bezier'`、点の折れ角あり）と同じ形のデータでも、ヒゲの一覧・引いた結果が働く（`BezierHandle.test.js`で確認）。頂点を動かしても前後をなめらかにつなぎ直さない決まりのままで、ヒゲは別に引ける。
