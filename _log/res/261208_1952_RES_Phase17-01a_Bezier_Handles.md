@@ -264,7 +264,7 @@
 ## 3. タスクリスト
 各タスクの作業内容の最後の3項目（JSDocの確認・詳細作業内容の記入・開発資料の更新予定の追記）は、REQの「タスクごとの作業」で、どのタスクでも行う。
 
-*   [ ] タスク1: 点の種類の判定の置き場（`BezierHandle.js`）を作る（要件2）
+*   [x] タスク1: 点の種類の判定の置き場（`BezierHandle.js`）を作る（要件2）
     *   **監査** : あり（新しい判定の持ち主と許容の値）
     *   **対象ファイル** :
         *   `./js/shapes/BezierHandle.js` :（新規）
@@ -439,7 +439,11 @@
 
 ### タスク1: 点の種類の判定の置き場（`BezierHandle.js`）を作る
 *   **作業内容** :
-    *   (未記入)
+    *   `js/shapes/BezierHandle.js`を新規作成。先頭に責務（3行）とヒゲの持ち方のJSDocを書き、importは持たない（`Path.js`をimportしない理由も記載）。
+    *   非公開の定数`SMOOTH_ANGLE_TOLERANCE_DEGREES = 0.5`・`ZERO_HANDLE_LENGTH = 1e-9`を値と理由つきで置いた。
+    *   非公開の`hasHandles`・`readHandleTips(data, index)`（入る側・出る側のヒゲの先を読む。閉じたパスは折り返し、開いた線の端は`null`。17-01cで同じファイルの関数が使う）と、公開の`isSmoothAnchor(data, index)`を作成。なす角は`atan2(外積, 内積)`で求め、180°との差が許容以下なら真。`segments`が無い・番号が範囲外・引数が不正なら偽。引数は書き換えない。
+    *   `test/shapes/BezierHandle.test.js`を新規作成（8ケース：一直線・許容の内外0.4°/0.6°（両回り）・同じ向き・片側直線・長さ0・開いた線の端・閉じたパスの折り返し・`segments`無し/範囲外/引数不変）。`node --test`の当ファイルは8件合格、`node tools/check-rules.js`は合格。
+    *   JSDoc（責務・関数・定数・引数・戻り値）の記載漏れ無しを確認。
 
 ### タスク2: 作業データの版8と版7→8の移行・`quadratic`の読み替え
 *   **作業内容** :
