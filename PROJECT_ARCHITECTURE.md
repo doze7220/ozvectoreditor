@@ -25,7 +25,7 @@ AIは新規にファイルを作成、あるいはログを記録する際、必
 ├── js/
 │   ├── main.js    # エディタ本体の入口スクリプト
 │   ├── core/      # 横断的な処理（入力→状態→描画の複数層にまたがるもの）・状態を持たない規則の関数・状態を持つ設定と表示専用の状態のクラス・状態を持たないレンダラー・DOMの購読を含む小さな部品
-│   ├── shapes/    # 図形種別ごとのデータ保持・描画・当たり判定・図形データとの相互変換。図形クラス（種別ごとに1ファイル）／図形クラスなどが使う共通の関数（ShapeGeometry・ShapeDataValidation・StrokePosition・StrokeCapJoin・FillGradient）／図形をまたぐ規則（shapes/ の外から使う）の3種類を置く。図形クラスが扱う座標はすべてワールド座標で、オフセットは渡されない。図形クラスに基底クラスは無く、共通部分は関数の切り出しで共有する
+│   ├── shapes/    # 図形種別ごとのデータ保持・描画・当たり判定・図形データとの相互変換。図形クラス（種別ごとに1ファイル）／図形クラスなどが使う共通の関数（ShapeGeometry・ShapeDataValidation・StrokePosition・StrokeCapJoin・FillGradient・BezierHandle）／図形をまたぐ規則（shapes/ の外から使う）の3種類を置く。図形クラスが扱う座標はすべてワールド座標で、オフセットは渡されない。図形クラスに基底クラスは無く、共通部分は関数の切り出しで共有する
 │   ├── palette/   # 自己完結するUI部品（DOM操作専任）。VectorModel・図形データ・選択状態に関与せず、受け取るのは注入された値とコールバックのみ。オプションバーのまとまりごとに1ファイル。自己完結するUI部品はここに追加する
 │   ├── wiring/    # DOMの取得・購読の登録・同期の配線。判定・計算の規則は持たず、core/ の規則と部品・palette/ のUI部品・edit/ の照会・asset/sprite/ のスプライトの描画・注入された関数・core/ の状態を持つクラスのメソッドへ渡すだけ
 │   ├── edit/      # io/・core/ の機能を組み合わせて図形一式を扱う手順。DOM・図形種別の分岐・図形固有のプロパティ名（例外は StylePanelRules・ShapeStyleEditor。共通プロパティのスタイル7つ（線の色・太さ・線の位置・線の端・線の角・塗りの色・塗りのグラデーション）を読む）・図形のid形式・操作モードを知らず、InputTracker に依存しない。状態を持つ依存（VectorModel・HistoryManager・CanvasStorage など）と操作モードに依存する判定・処理は注入で受け取る（実体は main.js が与える）。core/ から使うのは規則のファイルだけ
@@ -65,8 +65,8 @@ import・呼び出ししてよい向き：
 js/main.js     -> js/edit/ js/io/ js/core/ js/palette/ js/wiring/
 js/edit/       -> js/edit/
 js/edit/       -> js/io/      出元だけ: CanvasFileOperations ShapeExtentReader CanvasLibrary ClipboardController ShapeInserter SnapshotAdapter
-js/edit/       -> js/core/    出元だけ: ClipboardController CompoundPathEditor GroupEditor ItemRenameEditor ItemStateEditor NudgeEditor PathCornerEditor PathSplitEditor PathVertexEditor PositionInputEditor PositionInputRules ShapeOrderEditor ShapeStyleEditor SnapshotAdapter StyleEyedropper TransformInputEditor TransformInputRules
-js/edit/       -> js/shapes/  出元だけ: PathJoiner EndpointSnapper PathCornerEditor PathVertexEditor PathSplitEditor
+js/edit/       -> js/core/    出元だけ: ClipboardController CompoundPathEditor GroupEditor ItemRenameEditor ItemStateEditor NudgeEditor PathSplitEditor PathVertexEditor PositionInputEditor PositionInputRules ShapeOrderEditor ShapeStyleEditor SnapshotAdapter StyleEyedropper TransformInputEditor TransformInputRules
+js/edit/       -> js/shapes/  出元だけ: PathJoiner EndpointSnapper PathVertexEditor PathSplitEditor
 js/io/         -> js/io/ js/core/
 js/core/       -> js/core/
 js/core/       -> js/shapes/  出元だけ: ShapeFactory
@@ -118,6 +118,7 @@ tools/         -> js/io/      出元だけ: check-ozve  先だけ: FileContentRe
 *   描く単位（図形1つ・複合パス1つ・不透明度が100%未満のフォルダの入れ子・切り抜きのフォルダの入れ子）の作り方 → `js/core/CompoundPathRules.js` の `buildDrawUnits` だけ（エディタの描画と書き出しが同じ単位を使う）
 *   切り抜いて描く描き方（`clip` の範囲の作り方・`save`/`restore` の並び） → `js/core/DrawUnitRenderer.js` の `drawUnit` だけ（書き出したJSの `draw` は `js/io/CodeExporter.js` の `DRAW_SOURCE` に写し、一致テストで確かめる）
 *   オプションバーのまとまりの出す・隠す（今のツール → 出すまとまり） → `js/core/OptionBarGroupRules.js` の `resolveOptionBarGroupVisibility` だけ（`main.js`・`palette/`・`index.html` は照会の結果を当てるだけ）
+*   パスの頂点が「なめらか」か「角」かの判定（ヒゲの向きで決まる） → `js/shapes/BezierHandle.js` の `isSmoothAnchor` だけ
 *   グラデーションの値の決まり（種類・色の並び・座標の持ち方・受理）と変形に合わせて動かす計算 → `js/shapes/FillGradient.js` だけ
 *   グラデーションの初めの向き・範囲の求め方と、キャンバスの上でハンドルを引く・引き直すときの値の求め方（ハンドルの位置・形を保つ当て方・真円の作り方） → `js/edit/FillGradientRules.js` だけ
 *   下絵の状態（どのキャンバスのものか・画像・位置・倍率・不透明度）とその保存先への読み書きの手順 → `js/edit/UnderlayController.js` だけ

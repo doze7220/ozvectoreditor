@@ -424,7 +424,7 @@
         *   本RESの「4. 詳細作業内容」のタスク8を記入する。
         *   開発資料に影響があれば『開発資料の更新予定』へ追記する（予定：importの表の`PathCornerEditor`を除く）。
 
-*   [ ] タスク9: 開発資料への反映（固定タスク）
+*   [x] タスク9: 開発資料への反映（固定タスク）
     *   **監査** : あり（開発資料の反映。タスク8で落ちた検査をここで終了コード0に戻す）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（更新）
@@ -535,7 +535,8 @@
 
 ### タスク9: 開発資料への反映（固定タスク）
 *   **作業内容** :
-    *   (未記入)
+    *   `PROJECT_ARCHITECTURE.md`：①1章 層の地図の`shapes/`の共通の関数の列挙に`BezierHandle`を足した。②importの表の`js/edit/ -> js/core/`・`js/edit/ -> js/shapes/`の`出元だけ:`から`PathCornerEditor`を除いた。③2章 責務の持ち主に「パスの頂点がなめらか/角かの判定 → `BezierHandle.js`の`isSmoothAnchor`だけ」の1行を足した（17-01b・cが別々に判定を書きうる概念のため足した）。`OptionBarCornerGroup`・`PathCornerRules`・`PathSegmentKindRules`の列挙は資料に無かった。
+    *   `node tools/check-rules.js`は終了コード0（違反0件）、`node --test`は5611件全件合格。
 
 ## 5. 懸念事項・要確認ポイント
 *   **関係する範囲の外で読んだもの（REQ 作業手順1）**：
