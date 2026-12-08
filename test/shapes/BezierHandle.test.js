@@ -1,9 +1,9 @@
 /**
- * 責務: BezierHandle の点の種類の判定（isSmoothAnchor）を、公開APIのみを通して検証する。
+ * 責務: BezierHandle の点の種類の判定（isSmoothAnchor）・出すヒゲの一覧（listBezierHandles）・引いた結果（moveBezierHandle）を、公開APIのみを通して検証する。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { isSmoothAnchor } from '../../js/shapes/BezierHandle.js';
+import { isSmoothAnchor, listBezierHandles, moveBezierHandle } from '../../js/shapes/BezierHandle.js';
 
 /** 座標の点を作る。
  * @param {number} x - X座標
@@ -94,5 +94,97 @@ describe('isSmoothAnchor', () => {
         assert.equal(isSmoothAnchor(data, 3), false);
         assert.equal(isSmoothAnchor(data, 1), true);
         assert.equal(JSON.stringify(data), before);
+    });
+});
+
+describe('listBezierHandles', () => {
+    it('選んだ点の両側と、隣の点のこちら側が並ぶ（点の番号・区間の順）', () => {
+        const data = openData(P(7, 0), P(13, 0));
+        const list = listBezierHandles(data, [1]);
+        assert.deepEqual(list.map((h) => h.name), ['bezier-out-0', 'bezier-in-1', 'bezier-out-1', 'bezier-in-2']);
+        assert.deepEqual(list[1], { name: 'bezier-in-1', anchor: P(10, 0), tip: P(7, 0) });
+        assert.deepEqual(list[0], { name: 'bezier-out-0', anchor: P(0, 0), tip: P(3, 0) });
+    });
+    it('同じ区間を2回挙げない（隣り合う2点を選ぶ）', () => {
+        const data = openData(P(7, 0), P(13, 0));
+        const names = listBezierHandles(data, [0, 1]).map((h) => h.name);
+        assert.deepEqual(names, ['bezier-out-0', 'bezier-in-1', 'bezier-out-1', 'bezier-in-2']);
+        assert.equal(new Set(names).size, names.length);
+    });
+    it('長さ0のヒゲ・直線の区間の側は出さない', () => {
+        const data = { points: [P(0, 0), P(10, 0), P(20, 0)], closed: false, segments: [B(P(0, 0), P(7, 0)), LINE] };
+        assert.deepEqual(listBezierHandles(data, [1]).map((h) => h.name), ['bezier-in-1']);
+    });
+    it('閉じたパスは折り返す', () => {
+        const data = {
+            points: [P(0, 0), P(10, 0), P(10, 10)], closed: true,
+            segments: [B(P(3, 0), P(7, 0)), B(P(10, 3), P(10, 7)), B(P(6, 6), P(2, 2))]
+        };
+        assert.deepEqual(listBezierHandles(data, [0]).map((h) => h.name), ['bezier-out-2', 'bezier-in-0', 'bezier-out-0', 'bezier-in-1']);
+    });
+    it('範囲外・重複の番号は無視し、引数を変えず、結果は共有しない', () => {
+        const data = openData(P(7, 0), P(13, 0));
+        const before = JSON.stringify(data);
+        const list = listBezierHandles(data, [1, 1, -1, 9]);
+        assert.equal(list.length, 4);
+        list[0].tip.x = 99;
+        assert.equal(JSON.stringify(data), before);
+    });
+});
+
+describe('moveBezierHandle', () => {
+    it('なめらかな点: 反対側が一直線に回り、長さは保たれる', () => {
+        const data = openData(P(7, 0), P(13, 0));
+        const segments = moveBezierHandle(data, 'bezier-in-1', P(10, -4), false);
+        assert.deepEqual(segments[0].control2, P(10, -4));
+        assert.ok(Math.abs(segments[1].control1.x - 10) < 1e-9);
+        assert.ok(Math.abs(segments[1].control1.y - 3) < 1e-9);
+    });
+    it('角の点: 引いた側だけ動く', () => {
+        const data = openData(P(7, 0), P(10, 3));
+        const segments = moveBezierHandle(data, 'bezier-out-1', P(14, 4), false);
+        assert.deepEqual(segments[1].control1, P(14, 4));
+        assert.deepEqual(segments[0].control2, P(7, 0));
+    });
+    it('breakSmooth: なめらかな点でも引いた側だけ動き、結果は角', () => {
+        const data = openData(P(7, 0), P(13, 0));
+        const segments = moveBezierHandle(data, 'bezier-in-1', P(10, -4), true);
+        assert.deepEqual(segments[1].control1, P(13, 0));
+        const after = { ...data, segments };
+        assert.equal(isSmoothAnchor(after, 1), false);
+    });
+    it('引いた側の長さが0になると反対側は動かさない', () => {
+        const data = openData(P(7, 0), P(13, 0));
+        const segments = moveBezierHandle(data, 'bezier-in-1', P(10, 0), false);
+        assert.deepEqual(segments[0].control2, P(10, 0));
+        assert.deepEqual(segments[1].control1, P(13, 0));
+    });
+    it('閉じたパス: 点0の bezier-in-0 は最後の区間の control2、なめらかなら先頭の区間の control1 が一直線で動く', () => {
+        const data = {
+            points: [P(0, 0), P(10, 0), P(5, 10)],
+            closed: true,
+            segments: [B(P(3, 0), P(7, 0)), B(P(9, 3), P(7, 7)), B(P(4, 7), P(-4, 0))]
+        };
+        assert.equal(isSmoothAnchor(data, 0), true);
+        const segments = moveBezierHandle(data, 'bezier-in-0', P(0, -4), false);
+        assert.deepEqual(segments[2].control2, P(0, -4));
+        assert.ok(Math.abs(segments[0].control1.x) < 1e-9);
+        assert.ok(Math.abs(segments[0].control1.y - 3) < 1e-9);
+        assert.deepEqual(segments[1], data.segments[1]);
+    });
+    it('不正な名前・ヒゲの無い側・直線の区間は null、引数は変えない', () => {
+        const data = { points: [P(0, 0), P(10, 0), P(20, 0)], closed: false, segments: [B(P(3, 0), P(7, 0)), LINE] };
+        const before = JSON.stringify(data);
+        for (const name of ['vertex-1', 'bezier-in-01', 'bezier-in-9', 'bezier-in-0', 'bezier-out-2', 'bezier-out-1', null]) {
+            assert.equal(moveBezierHandle(data, name, P(1, 1), false), null, String(name));
+        }
+        assert.notEqual(moveBezierHandle(data, 'bezier-in-1', P(1, 1), false), null);
+        assert.equal(JSON.stringify(data), before);
+    });
+    it('【Phase11-06a】JSから組み立てた曲線と同じ形のデータ（折れ角の点）でも一覧・引いた結果が働く', () => {
+        const data = { points: [P(0, 0), P(100, 0)], closed: false, segments: [B(P(30, 40), P(70, 40))] };
+        assert.deepEqual(listBezierHandles(data, [0, 1]).map((h) => h.name), ['bezier-out-0', 'bezier-in-1']);
+        const segments = moveBezierHandle(data, 'bezier-out-0', P(30, 80), false);
+        assert.deepEqual(segments[0], { kind: 'bezier', control1: P(30, 80), control2: P(70, 40) });
     });
 });

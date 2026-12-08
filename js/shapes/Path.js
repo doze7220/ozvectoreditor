@@ -1,6 +1,6 @@
 /**
  * 責務: パス（頂点の並びと閉じているか・区間の並びを持つ、直線の区間・
- * 曲がり方を持つ曲線の区間（引っ張る点を区間に持つ3次ベジェ）の2種類の区間からなる線）のデータ保持・Canvasへの描画処理・当たり判定、および図形データとの相互変換・描画要素（スプライトの書き出し用）への変換・変形を当てた新しい図形の生成を担う。
+ * 曲がり方を持つ曲線の区間（引っ張る点を区間に持つ3次ベジェ）の2種類の区間からなる線）のデータ保持・Canvasへの描画処理・当たり判定、および図形データとの相互変換・描画要素（スプライトの書き出し用）への変換・変形を当てた新しい図形の生成、ベジェのヒゲの一覧の取得・ヒゲを引いた新しい図形の生成（中身は`BezierHandle`）を担う。
  */
 
 import {
@@ -11,6 +11,7 @@ import {
     isPointInPolygonNonzero,
     segmentIntersectsRect,
 } from './ShapeGeometry.js';
+import { listBezierHandles, moveBezierHandle } from './BezierHandle.js';
 import { validateShapeData, isPlainObject } from './ShapeDataValidation.js';
 import { STROKE_POSITION, resolveStrokePosition, strokePositionEntry, strokeCurrentPath } from './StrokePosition.js';
 import { resolveStrokeCap, resolveStrokeJoin, strokeCapJoinEntry, resolveStrokeCapJoinUse } from './StrokeCapJoin.js';
@@ -128,8 +129,8 @@ export function resolveSegmentControls(data) {
  * 点の種類（なめらか・角）は図形に持たず、点の両側のヒゲの向きで決まる（判定は`BezierHandle.isSmoothAnchor`）。
  * 頂点を動かす（`setVertex`）と、その頂点につながる曲がり方を持つ区間の、その頂点の側の引っ張る点が同じだけついていく（反対側は動かない）。`translate`は引っ張る点もすべて動かす。
  * 区間ごとに種類を指定して作るのは、コンストラクタへ区間の指定の配列を渡す場合（`PathJoinRules`の結合・描き足し・閉じる。結果は元の区間を保つ）と`fromJSON`（`segments`を作り直す）。
- * 共通メソッド契約（21メソッド：draw・drawHover・hitTest・hitTestHandle・setVertex・translate・
- * updateDraftEnd・getVertexIndexForHandle・intersectsRect・toJSON・static fromJSON・toDrawElement・isFillable・hitTestFill・drawOutline・getHandlePosition・getVertexHandleNames・createTransformed・appendOutline・isInsideOutline・getStrokeCapJoinUse）を自律実装する。座標はすべてワールド座標。
+ * 共通メソッド契約（23メソッド：draw・drawHover・hitTest・hitTestHandle・setVertex・translate・
+ * updateDraftEnd・getVertexIndexForHandle・intersectsRect・toJSON・static fromJSON・toDrawElement・isFillable・hitTestFill・drawOutline・getHandlePosition・getVertexHandleNames・createTransformed・appendOutline・isInsideOutline・getStrokeCapJoinUse・getBezierHandles・createWithBezierHandle）を自律実装する。座標はすべてワールド座標。
  * 契約のメソッドの用途：`getStrokeCapJoinUse`は線の設定の小パネルの端・角の欄のため。
  * パスは`ShapeFactory.create`の曲線のツールの描き始めでも作られる（頂点2つ・区間1つの曲線）。
  * 直線・曲線のツールで続けて引く線（点が3つ以上）も`PathJoinRules`が作り、作成途中の図形にもなる。
@@ -726,5 +727,33 @@ export class Path {
      */
     getStrokeCapJoinUse() {
         return resolveStrokeCapJoinUse(this);
+    }
+
+    /**
+     * 出すヒゲの一覧を返す（共通メソッド契約の第22メソッド）。中身は`BezierHandle.listBezierHandles`（自身の`toJSON()`を渡すだけ）。
+     * @param {number[]} vertexIndexes - 選んだ点の番号
+     * @returns {Array<{name: string, anchor: {x: number, y: number}, tip: {x: number, y: number}}>} ヒゲの一覧（新しい配列・新しい点）
+     */
+    getBezierHandles(vertexIndexes) {
+        return listBezierHandles(this.toJSON(), vertexIndexes);
+    }
+
+    /**
+     * ヒゲ`name`の先を`(x, y)`にした新しい図形を返す（共通メソッド契約の第23メソッド）。区間の並びは`BezierHandle.moveBezierHandle`が求める。
+     * `id`・スタイル・点・閉じているかは同じで、自身は変えない。名前が不正・ヒゲが無いときは`null`。
+     * @param {string} name - ヒゲの名前
+     * @param {number} x - ヒゲの先の新しいX
+     * @param {number} y - ヒゲの先の新しいY
+     * @param {boolean} breakSmooth - 真なら引いた側だけを動かす（なめらかな点でも反対側を付いてこさせない）
+     * @returns {Path|null} 新しい図形か`null`
+     */
+    createWithBezierHandle(name, x, y, breakSmooth) {
+        const segments = moveBezierHandle(this.toJSON(), name, { x, y }, breakSmooth);
+        if (segments === null) {
+            return null;
+        }
+        const moved = new Path(this.points, this.closed, this.strokeColor, this.strokeWidth, this.fillColor, segments, this.strokePosition, strokeCapJoinEntry(this), this.fillGradient);
+        moved.id = this.id;
+        return moved;
     }
 }

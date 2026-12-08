@@ -2089,3 +2089,43 @@ describe('Path: 線の端・角で描く', () => {
         assert.equal(log.filter((e) => e[0] === 'set:lineCap').length, 1);
     });
 });
+
+describe('getBezierHandles・createWithBezierHandle', () => {
+    /** ヒゲつきのパスを作る。
+     * @returns {Path} 点(0,0)(10,0)(20,0)・なめらかな点1の開いたパス
+     */
+    function makeBezierPath() {
+        const path = new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 20, y: 0 }], false, '#112233', 3, null, [
+            { kind: 'bezier', control1: { x: 3, y: 0 }, control2: { x: 7, y: 0 } },
+            { kind: 'bezier', control1: { x: 13, y: 0 }, control2: { x: 17, y: 0 } },
+        ]);
+        path.id = 'p1';
+        return path;
+    }
+    it('getBezierHandlesは選んだ点の両側・隣のこちら側を返す', () => {
+        assert.deepEqual(makeBezierPath().getBezierHandles([1]).map((h) => h.name), ['bezier-out-0', 'bezier-in-1', 'bezier-out-1', 'bezier-in-2']);
+    });
+    it('createWithBezierHandleは新しい図形を返し、id・スタイルは同じで元は変わらない', () => {
+        const path = makeBezierPath();
+        const before = JSON.stringify(path.toJSON());
+        const moved = path.createWithBezierHandle('bezier-in-1', 10, -4, false);
+        assert.notEqual(moved, path);
+        assert.equal(moved.id, 'p1');
+        assert.equal(moved.strokeColor, '#112233');
+        assert.equal(moved.strokeWidth, 3);
+        assert.deepEqual(moved.segments[0].control2, { x: 10, y: -4 });
+        assert.ok(Math.abs(moved.segments[1].control1.y - 3) < 1e-9);
+        assert.equal(JSON.stringify(path.toJSON()), before);
+    });
+    it('Alt相当（breakSmooth）は引いた側だけ動く・不正な名前はnull', () => {
+        const path = makeBezierPath();
+        const moved = path.createWithBezierHandle('bezier-in-1', 10, -4, true);
+        assert.deepEqual(moved.segments[1].control1, { x: 13, y: 0 });
+        assert.equal(path.createWithBezierHandle('vertex-1', 0, 0, false), null);
+    });
+    it('直線のパスはヒゲが無く、一覧は空・引いた結果はnull', () => {
+        const line = new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }]);
+        assert.deepEqual(line.getBezierHandles([0, 1]), []);
+        assert.equal(line.createWithBezierHandle('bezier-out-0', 1, 1, false), null);
+    });
+});

@@ -17,8 +17,8 @@ const RECT_POINT_COUNT = 4;
 
 /**
  * 矩形の図形クラス（図形種別`'rect'`）。頂点は`points[0]`＝topLeft、`[1]`＝topRight、`[2]`＝bottomRight、`[3]`＝bottomLeft（4頂点独立）。
- * 共通メソッド契約（21メソッド：draw・drawHover・hitTest・hitTestHandle・setVertex・translate・
- * updateDraftEnd・getVertexIndexForHandle・intersectsRect・toJSON・static fromJSON・toDrawElement・isFillable・hitTestFill・drawOutline・getHandlePosition・getVertexHandleNames・createTransformed・appendOutline・isInsideOutline・getStrokeCapJoinUse）を自律実装する。座標はすべてワールド座標。
+ * 共通メソッド契約（23メソッド：draw・drawHover・hitTest・hitTestHandle・setVertex・translate・
+ * updateDraftEnd・getVertexIndexForHandle・intersectsRect・toJSON・static fromJSON・toDrawElement・isFillable・hitTestFill・drawOutline・getHandlePosition・getVertexHandleNames・createTransformed・appendOutline・isInsideOutline・getStrokeCapJoinUse・getBezierHandles・createWithBezierHandle）を自律実装する。座標はすべてワールド座標。
  * `topLeft`等は論理名で、見た目の位置を保証しない（右下から左上へ作図すると`points[0]`は見た目の右下になる）。
  * スタイルの読み書きのための図形クラスのメソッドは契約に無い（スタイルは共通プロパティ`strokeColor`・`strokeWidth`・`strokePosition`・`strokeCap`・`strokeJoin`・`fillColor`・`fillGradient`として読まれ、書き換えは`VectorModel.updateShapeStyles`が行う）。
  * 契約のメソッドの用途（呼ぶ側の用途）：`getHandlePosition`はスナップが頂点のハンドルの移動量を丸めるため、`getVertexHandleNames`は頂点の選択の表示と当たりの絞り込みのため、
@@ -433,5 +433,26 @@ export class Rect {
      */
     getStrokeCapJoinUse() {
         return resolveStrokeCapJoinUse(this);
+    }
+
+    /**
+     * 出すヒゲの一覧を返す（共通メソッド契約の第22メソッド）。四角にはヒゲが無いので常に空配列。
+     * @param {number[]} vertexIndexes - 選んだ点の番号
+     * @returns {Array<{name: string, anchor: {x: number, y: number}, tip: {x: number, y: number}}>} 空配列
+     */
+    getBezierHandles(vertexIndexes) {
+        return [];
+    }
+
+    /**
+     * ヒゲの先を動かした新しい図形を返す（共通メソッド契約の第23メソッド）。四角にはヒゲが無いので常に`null`。
+     * @param {string} name - ヒゲの名前
+     * @param {number} x - ヒゲの先の新しいX
+     * @param {number} y - ヒゲの先の新しいY
+     * @param {boolean} breakSmooth - 真なら引いた側だけを動かす
+     * @returns {null} 常に`null`
+     */
+    createWithBezierHandle(name, x, y, breakSmooth) {
+        return null;
     }
 }

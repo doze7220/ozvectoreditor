@@ -1,5 +1,5 @@
 /**
- * 責務: 図形クラス5つの共通メソッド appendOutline（輪郭を共有のパスへ足す）・isInsideOutline（自分の輪郭のevenodd内側）を、公開APIのみを通して検証する。
+ * 責務: 図形クラス5つの共通メソッド appendOutline（輪郭を共有のパスへ足す）・isInsideOutline（自分の輪郭のevenodd内側）と、ヒゲが無い図形の getBezierHandles・createWithBezierHandle（空配列・null）を、公開APIのみを通して検証する。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -141,4 +141,19 @@ describe('isInsideOutline', () => {
         assert.equal(arc.isInsideOutline(0, 50), false);
         assert.equal(arc.isInsideOutline(0, -200), false);
     });
+});
+
+describe('getBezierHandles・createWithBezierHandle（ヒゲが無い図形）', () => {
+    const shapes = {
+        Line: new Line(0, 0, 10, 10),
+        Rect: new Rect(0, 0, 10, 10),
+        Circle: new Ellipse(0, 0, 10, 10, 'circle'),
+        Arc: new Ellipse(0, 0, 10, 10, 'arc'),
+    };
+    for (const [label, shape] of Object.entries(shapes)) {
+        it(`${label}: 一覧は常に空配列・引いた結果は常にnull`, () => {
+            assert.deepEqual(shape.getBezierHandles([0, 1, 2]), []);
+            assert.equal(shape.createWithBezierHandle('bezier-out-0', 1, 2, false), null);
+        });
+    }
 });

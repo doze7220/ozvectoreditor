@@ -51,8 +51,8 @@ const ELLIPSE_TYPES = Object.freeze(['circle', 'arc']);
  * 傾いた楕円・楕円の弧・上下に裏返った弧を表せる（今の約束の位置では`u`が横向き・`w`が上向きで、縦横に沿った楕円）。
  * 頂点のハンドル（`hitTestHandle`・`getVertexHandleNames`）も半径のハンドルも持たないため、弧自身の端のハンドルをドラッグして吸い付ける・結合する操作は無い。
  * スタイルは共通プロパティ`strokeColor`・`strokeWidth`・`strokePosition`・`strokeCap`・`strokeJoin`・`fillColor`・`fillGradient`として読まれる（`strokePosition`は円だけ`'inside'`・`'center'`・`'outside'`、弧は常に`null`＝中央。`strokeCap`・`strokeJoin`は円・弧とも効かない形でも値を保つ）。
- * 共通メソッド契約（21メソッド：draw・drawHover・hitTest・hitTestHandle・setVertex・translate・
- * updateDraftEnd・getVertexIndexForHandle・intersectsRect・toJSON・static fromJSON・toDrawElement・isFillable・hitTestFill・drawOutline・getHandlePosition・getVertexHandleNames・createTransformed・appendOutline・isInsideOutline・getStrokeCapJoinUse）を自律実装する。座標はすべてワールド座標。
+ * 共通メソッド契約（23メソッド：draw・drawHover・hitTest・hitTestHandle・setVertex・translate・
+ * updateDraftEnd・getVertexIndexForHandle・intersectsRect・toJSON・static fromJSON・toDrawElement・isFillable・hitTestFill・drawOutline・getHandlePosition・getVertexHandleNames・createTransformed・appendOutline・isInsideOutline・getStrokeCapJoinUse・getBezierHandles・createWithBezierHandle）を自律実装する。座標はすべてワールド座標。
  * 契約のメソッドの用途：`getStrokeCapJoinUse`は線の設定の小パネルの端・角の欄のため。
  */
 export class Ellipse {
@@ -810,5 +810,26 @@ export class Ellipse {
      */
     getStrokeCapJoinUse() {
         return resolveStrokeCapJoinUse(this);
+    }
+
+    /**
+     * 出すヒゲの一覧を返す（共通メソッド契約の第22メソッド）。円・弧にはヒゲが無いので常に空配列。
+     * @param {number[]} vertexIndexes - 選んだ点の番号
+     * @returns {Array<{name: string, anchor: {x: number, y: number}, tip: {x: number, y: number}}>} 空配列
+     */
+    getBezierHandles(vertexIndexes) {
+        return [];
+    }
+
+    /**
+     * ヒゲの先を動かした新しい図形を返す（共通メソッド契約の第23メソッド）。円・弧にはヒゲが無いので常に`null`。
+     * @param {string} name - ヒゲの名前
+     * @param {number} x - ヒゲの先の新しいX
+     * @param {number} y - ヒゲの先の新しいY
+     * @param {boolean} breakSmooth - 真なら引いた側だけを動かす
+     * @returns {null} 常に`null`
+     */
+    createWithBezierHandle(name, x, y, breakSmooth) {
+        return null;
     }
 }
