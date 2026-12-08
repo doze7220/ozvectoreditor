@@ -6,7 +6,6 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { DocumentSerializer } from '../../js/io/DocumentSerializer.js';
 import { ShapeFactory } from '../../js/core/ShapeFactory.js';
-import { Curve } from '../../js/shapes/Curve.js';
 import { Path, SEGMENT_KIND_SMOOTH } from '../../js/shapes/Path.js';
 
 /**
@@ -28,12 +27,12 @@ function currentVersion() {
 
 /**
  * id付きの5種の図形インスタンスを毎回新しく作る。
- * @returns {object[]} line・curve・rect・arc・circle の順の図形インスタンス
+ * @returns {object[]} line・曲線のパス（頂点2つ・bezier1つ）・rect・arc・circle の順の図形インスタンス
  */
 function makeValidShapes() {
     const shapes = [
         ShapeFactory.create('line', 10, 20, 110, 70),
-        new Curve(0, 0, 100, 40),
+        new Path([{ x: 0, y: 0 }, { x: 100, y: 40 }], false, undefined, undefined, undefined, [{ kind: 'bezier', control1: { x: 30, y: 0 }, control2: { x: 70, y: 40 } }]),
         ShapeFactory.create('rect', 10, 10, 90, 60),
         ShapeFactory.create('arc', 50, 50, 80, 20),
         ShapeFactory.create('circle', 50, 50, 80, 20),
@@ -110,7 +109,8 @@ function skipCases() {
             type: 'triangle',
         },
         { name: '頂点の不足', item: broken('line', (d) => { d.points = d.points.slice(0, 1); }), type: 'line' },
-        { name: '頂点の過多', item: broken('curve', (d) => { d.points.push({ x: 1, y: 1 }); }), type: 'curve' },
+        { name: '頂点の過多', item: broken('path', (d) => { d.points.push({ x: 1, y: 1 }); }), type: 'path' },
+        { name: '作業データでは読めない種別（版7以前の曲線の図形curve）', item: { type: 'curve', id: 'x', points: [{ x: 0, y: 0 }, { x: 5, y: 8 }, { x: 10, y: 0 }], strokeColor: '#000000', strokeWidth: 2, fillColor: null }, type: 'curve' },
         { name: '座標が数値でない', item: broken('rect', (d) => { d.points[2].x = '10'; }), type: 'rect' },
         { name: 'pointsが配列でない', item: broken('arc', (d) => { d.points = {}; }), type: 'arc' },
         { name: '線の太さが不正', item: broken('circle', (d) => { d.strokeWidth = 0; }), type: 'circle' },
@@ -252,6 +252,17 @@ describe('DocumentSerializer.deserialize: 図形単位のスキップ', () => {
             assertSkipped(t, (doc) => DocumentSerializer.deserializeFromString(JSON.stringify(doc)), testCase);
         });
     }
+
+    it('版8の曲線の図形curveはその図形だけ読み飛ばされ、理由で読めない種別と分かる', (t) => {
+        silenceWarn(t);
+        const [good1, good2] = makeValidData();
+        const curve = { type: 'curve', id: 'x', points: [{ x: 0, y: 0 }, { x: 5, y: 8 }, { x: 10, y: 0 }], strokeColor: '#000000', strokeWidth: 2, fillColor: null };
+        const result = DocumentSerializer.deserialize(makeDocument([good1, curve, good2]));
+        assert.equal(result.ok, true);
+        assert.equal(result.shapes.length, 2);
+        assert.equal(result.skipped.length, 1);
+        assert.match(result.skipped[0].reason, /作業データでは読めない図形種別です: curve/);
+    });
 
     it('不正な要素が複数あっても、それぞれが位置と種別つきで記録され、正しい要素は元の順で復元される', (t) => {
         const warn = silenceWarn(t);

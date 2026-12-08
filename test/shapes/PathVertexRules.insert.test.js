@@ -15,7 +15,6 @@ import {
 } from '../../js/shapes/Path.js';
 import { Line } from '../../js/shapes/Line.js';
 import { Rect } from '../../js/shapes/Rect.js';
-import { Curve } from '../../js/shapes/Curve.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 
 const TOL = 3;
@@ -168,7 +167,7 @@ describe('planVertexInsertion: smoothの区間', () => {
     });
 });
 
-describe('planVertexInsertion: 直線・矩形・今の曲線', () => {
+describe('planVertexInsertion: 直線・矩形', () => {
     it('直線は点3つの開いたパス（line×2）になる', () => {
         const line = new Line(0, 0, 100, 0, '#010203', 5, '#0a0b0c');
         const plan = planVertexInsertion(line, { x: 40, y: 2 }, TOL);
@@ -215,30 +214,6 @@ describe('planVertexInsertion: 直線・矩形・今の曲線', () => {
         assert.ok(dist(plan.shape.points[1], { x: 75, y: 25 }) < 1e-9);
     });
 
-    it('今の曲線は点3つの開いたパス（bezier×2）で形が変わらない', () => {
-        const base = new Curve(0, 0, 100, 0, '#000000', 2, '#00ff00');
-        const curve = Curve.fromJSON({
-            ...base.toJSON(),
-            points: [{ x: 0, y: 0 }, { x: 50, y: 100 }, { x: 100, y: 0 }],
-        });
-        const [s, c, e] = curve.toJSON().points;
-        const c1 = { x: s.x + (c.x - s.x) * 2 / 3, y: s.y + (c.y - s.y) * 2 / 3 };
-        const c2 = { x: e.x + (c.x - e.x) * 2 / 3, y: e.y + (c.y - e.y) * 2 / 3 };
-        const mid = cubicBezierPoint(s, c1, c2, e, 0.5);
-        const plan = planVertexInsertion(curve, mid, TOL);
-        assert.equal(plan.insertedIndex, 1);
-        const result = plan.shape;
-        assert.equal(result.points.length, 3);
-        assert.equal(result.closed, false);
-        assert.deepEqual(kindsOf(result), ['bezier', 'bezier']);
-        assert.equal(result.fillColor, '#00ff00');
-        for (let k = 0; k <= 10; k++) {
-            const u = k / 10;
-            const first = result.segments[0];
-            assert.ok(dist(cubicBezierPoint(s, c1, c2, e, u / 2),
-                cubicBezierPoint(result.points[0], first.control1, first.control2, result.points[1], u)) < 1e-6);
-        }
-    });
 });
 
 describe('planVertexInsertion: 足さない場合・引数を書き換えない', () => {
@@ -377,19 +352,6 @@ describe('planVertexInsertion: 線の端・角', () => {
         const rect = new Rect(0, 0, 100, 100, '#112233', 3, '#445566', undefined, CJ);
         rect.id = 'r';
         assertCapJoin(planVertexInsertion(rect, { x: 50, y: 1 }, TOL));
-    });
-
-    it('今の曲線に足した結果は元の端・角', () => {
-        const base = new Curve(0, 0, 100, 0, '#000000', 2, '#00ff00', CJ);
-        const curve = Curve.fromJSON({
-            ...base.toJSON(),
-            points: [{ x: 0, y: 0 }, { x: 50, y: 100 }, { x: 100, y: 0 }],
-        });
-        assert.equal(curve.strokeCap, 'round');
-        const [s, c, e] = curve.toJSON().points;
-        const c1 = { x: s.x + (c.x - s.x) * 2 / 3, y: s.y + (c.y - s.y) * 2 / 3 };
-        const c2 = { x: e.x + (c.x - e.x) * 2 / 3, y: e.y + (c.y - e.y) * 2 / 3 };
-        assertCapJoin(planVertexInsertion(curve, cubicBezierPoint(s, c1, c2, e, 0.5), TOL));
     });
 
     it('開いたパス・閉じたパスに足した結果は元の端・角', () => {

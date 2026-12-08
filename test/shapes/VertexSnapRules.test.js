@@ -16,7 +16,6 @@ import {
 import { isDrawnStartSnap } from '../../js/shapes/EndpointSnapRules.js';
 import { lineEndpointOf } from '../../js/shapes/PathJoinRules.js';
 import { Line } from '../../js/shapes/Line.js';
-import { Curve } from '../../js/shapes/Curve.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 import { Path, SEGMENT_KIND_BEZIER } from '../../js/shapes/Path.js';
@@ -71,13 +70,6 @@ describe('VertexSnapRules snapVerticesOf', () => {
     });
     it('直線は両端を返す', () => {
         assert.deepEqual(snapVerticesOf(new Line(1, 2, 30, 40)), [{ x: 1, y: 2 }, { x: 30, y: 40 }]);
-    });
-    it('今の曲線は始点・終点だけで制御点が入らない', () => {
-        const curve = new Curve(0, 0, 100, 0);
-        const data = curve.toJSON();
-        const vertices = snapVerticesOf(curve);
-        assert.deepEqual(vertices, [lineEndpointOf(data, 'start'), lineEndpointOf(data, 'end')]);
-        assert.deepEqual(vertices, [{ x: 0, y: 0 }, { x: 100, y: 0 }]);
     });
     it('弧は両端と中心の3点で、頂上・points[1]〜[4]が入らない', () => {
         const arc = new Ellipse(0, 0, 100, 60, 'arc');
@@ -134,17 +126,6 @@ describe('VertexSnapRules findVertexSnapTarget', () => {
         const shapes = [withId(new Line(0, 0, 100, 0), 'L')];
         assert.deepEqual(findVertexSnapTarget(shapes, { x: 99, y: 1 }, 5), { kind: 'vertex', x: 100, y: 0 });
         assert.deepEqual(findVertexSnapTarget(shapes, { x: 1, y: 1 }, 5), { kind: 'vertex', x: 0, y: 0 });
-    });
-    it('今の曲線の始点・終点に吸い付き、制御点には吸い付かない', () => {
-        const curve = withId(new Curve(0, 0, 100, 0), 'C');
-        const data = curve.toJSON();
-        const end = lineEndpointOf(data, 'end');
-        assert.deepEqual(findVertexSnapTarget([curve], { x: end.x - 1, y: end.y }, 5), { kind: 'vertex', x: end.x, y: end.y });
-        const start = lineEndpointOf(data, 'start');
-        assert.deepEqual(findVertexSnapTarget([curve], { x: start.x + 1, y: start.y }, 5), { kind: 'vertex', x: start.x, y: start.y });
-        const control = data.points[1];
-        assert.deepEqual(control, { x: 50, y: 0 });
-        assert.equal(findVertexSnapTarget([curve], { x: control.x, y: control.y }, 0.5), null);
     });
     it('引っ張る点（曲がり方を持つ区間の制御点）には吸い付かない', () => {
         const path = withId(

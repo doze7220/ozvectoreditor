@@ -6,7 +6,6 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { ShapeFactory, SHAPE_TYPES } from '../../js/core/ShapeFactory.js';
 import { Path } from '../../js/shapes/Path.js';
-import { Curve } from '../../js/shapes/Curve.js';
 
 /**
  * 正常なパスの図形データを新しく作る。
@@ -60,12 +59,12 @@ describe('ShapeFactory.create', () => {
 });
 
 describe('ShapeFactory.fromJSON', () => {
-    it('curveの図形データからCurveを復元する', () => {
-        const data = new Curve(0, 0, 100, 40).toJSON();
-        const shape = ShapeFactory.fromJSON(data);
-        assert.ok(shape instanceof Curve);
-        assert.equal(shape.type, 'curve');
-        assert.deepEqual(shape.toJSON(), data);
+    it("curveの図形データは作業データでは読めない種別としてErrorになる（未知の種別とは文が違う）", () => {
+        const data = { type: 'curve', points: [{ x: 0, y: 0 }, { x: 50, y: 40 }, { x: 100, y: 40 }], strokeColor: '#000000', strokeWidth: 1, fillColor: null };
+        assert.throws(
+            () => ShapeFactory.fromJSON(data),
+            { name: 'Error', message: 'ShapeFactory.fromJSON: 作業データでは読めない図形種別です: curve' }
+        );
     });
 
     it('開いたパスの図形データからPathを復元する', () => {

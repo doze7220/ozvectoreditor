@@ -12,8 +12,7 @@ import {
     readCornerFlags,
     resolveSegmentControls,
 } from './Path.js';
-import { Line } from './Line.js';
-import { segmentSpecsOf, chainSourceOf } from './PathJoinRules.js';
+import { segmentSpecsOf } from './PathJoinRules.js';
 import { strokeCapJoinEntry } from './StrokeCapJoin.js';
 import { fillGradientEntry } from './FillGradient.js';
 import { cubicBezierPoint } from './ShapeGeometry.js';
@@ -25,7 +24,7 @@ import { cubicBezierPoint } from './ShapeGeometry.js';
 const NEAREST_REFINE_ITERATIONS = 40;
 
 /**
- * 輪郭の元（点を足す・消す計算のために、直線・矩形・今の曲線・パスの`toJSON()`の値を「パスの図形データの形」に読み替えたもの）。
+ * 輪郭の元（点を足す・消す計算のために、直線・矩形・パスの`toJSON()`の値を「パスの図形データの形」に読み替えたもの）。
  * @typedef {Object} OutlineSource
  * @property {string} type 常に`'path'`
  * @property {Array<{x: number, y: number}>} points 頂点の並び
@@ -85,11 +84,11 @@ function copySegmentValue(spec) {
 }
 
 /**
- * 直線・矩形・今の曲線・パスの`toJSON()`の値を、点を足す・消す計算のための「輪郭の元」（パスの図形データの形）に読み替える。
+ * 直線・矩形・パスの`toJSON()`の値を、点を足す・消す計算のための「輪郭の元」（パスの図形データの形）に読み替える。
  * 直線＝点2つ・開いた・直線の区間1つ（`segmentSpecsOf`の結果）、矩形＝点4つ・閉じた・直線の区間4つ（「矩形は閉じた4つの直線の区間」の唯一の定義箇所）、
- * 今の曲線＝`chainSourceOf`の結果（2次→3次の式はそこの1か所）、パス＝`toJSON()`の値の写し。円・弧など上記以外は`null`。
- * 線の端・角は元の図形の値を写す（`strokeCapJoinEntry`。曲線は`chainSourceOf`、パスは`...data`で写る）。
- * グラデーションは元の値を写す（`fillGradientEntry`。曲線は`chainSourceOf`、パスは`...data`で写る。動かさない）。
+ * パス＝`toJSON()`の値の写し。円・弧など上記以外は`null`。
+ * 線の端・角は元の図形の値を写す（`strokeCapJoinEntry`。パスは`...data`で写る）。
+ * グラデーションは元の値を写す（`fillGradientEntry`。パスは`...data`で写る。動かさない）。
  * 引数を書き換えず、結果は引数と配列・点を共有しない。
  * 点を足せる・消せる図形の種類を足すときは、本関数の`switch`と、`planVertexInsertion`・`planVertexRemoval`の`type`の判定を直す。
  * @param {Object} data - 図形の`toJSON()`の値
@@ -123,14 +122,6 @@ export function outlineSourceOf(data) {
                 ...strokeCapJoinEntry(data),
                 ...fillGradientEntry(data),
             };
-        case 'curve': {
-            const source = chainSourceOf(data);
-            return {
-                ...source,
-                points: copyPoints(source.points),
-                segments: source.segments.map(copySegmentValue),
-            };
-        }
         case 'path':
             return {
                 ...data,
@@ -146,7 +137,7 @@ export function outlineSourceOf(data) {
 /**
  * 選んだ点の番号（図形の`getVertexIndexForHandle`の番号＝`toJSON()`の`points`の番号）を、輪郭の元（`outlineSourceOf`）の点の番号へ読み替える。「輪郭の番号」への読み替えの唯一の箇所
  * （使う側＝`selectedSegmentIndexesOf`・`PathSplitRules`）。直線・矩形・パスは0以上・`points.length`未満の整数ならそのまま、
- * 今の曲線は始点0→0・終点2→1（制御点1は線の上に無いので`null`）、円・弧ほか・範囲外・整数でない値は`null`。
+ * 円・弧ほか・範囲外・整数でない値は`null`。
  * @param {Object} data - 図形の`toJSON()`の値
  * @param {number} vertexIndex - 選んだ点の番号
  * @returns {number|null} 輪郭の元の点の番号。無いときは`null`
@@ -160,10 +151,6 @@ export function outlineVertexIndexOf(data, vertexIndex) {
         case 'rect':
         case 'path':
             return vertexIndex >= 0 && vertexIndex < data.points.length ? vertexIndex : null;
-        case 'curve':
-            if (vertexIndex === 0) return 0;
-            if (vertexIndex === 2) return 1;
-            return null;
         default:
             return null;
     }
@@ -267,9 +254,8 @@ function projectOntoCurve(a, control1, control2, b, point) {
  * `Path.hitTest`と同じ折れ線の近似で最も近い小区間を求め、その近くで真の曲線の上の位置を探す（`point`は曲線の上にちょうど乗る）。
  * 区間の間では`distance`が最も小さいもの（同じなら番号の小さい区間）。最小の`distance`が`tolerance`より大きければ`null`（ちょうどは当たり）。
  * 点が1つ以下・区間が無ければ`null`。引数を書き換えない。
- * 区間の制御点は`Path.resolveSegmentControls`に任せ、ここでは求め直さない（2次→3次の式は`chainSourceOf`、「直線は直線の区間1つ」の定義は`segmentSpecsOf`が持つ）。
- * 許容幅の判定は折れ線の近似（区間ごとに`SMOOTH_SEGMENT_SAMPLE_COUNT`＝100の小区間）の距離で、今の曲線（`Curve.hitTest`は101個の点までの距離）では
- * 許容幅ちょうどの境目で「クリックでは当たるのに足さない（またはその逆）」がごくわずかに起き得る（許容）。
+ * 区間の制御点は`Path.resolveSegmentControls`に任せ、ここでは求め直さない（「直線は直線の区間1つ」の定義は`segmentSpecsOf`が持つ）。
+ * 許容幅の判定は`Path.hitTest`と同じ折れ線の近似（区間ごとに`SMOOTH_SEGMENT_SAMPLE_COUNT`＝100の小区間）の距離で行う。
  * @param {OutlineSource} source - 輪郭の元（`outlineSourceOf`の結果。パスの`toJSON()`の値でもよい）
  * @param {{x: number, y: number}} point - 検索する点（ワールド座標）
  * @param {number} tolerance - 許容幅（ワールド座標の長さ）
@@ -329,7 +315,7 @@ export function splitCubicBezier(p0, p1, p2, p3, t) {
  * 足す位置は`point`に最も近い区間の上の位置。`t`が0か1（頂点と同じ位置）・許容幅の外・円・弧などの対象外の図形は`null`。
  * 足した点の角は`false`、ほかの点の角・ほかの区間・スタイル3つは元のまま。直線の区間は`line`×2、曲がり方を持つ区間（`bezier`）はde Casteljauで分けた`bezier`×2（形は同じ）、
  * 打った点の曲線の区間（`smooth`）は`smooth`×2（足した点は元の曲線の上に乗る。足した区間と隣の曲線の区間の曲がり方は少し変わる）。
- * 直線・矩形・今の曲線はパス（点が1つ増えた開いたパス・閉じたパス）になる。`shape`の`type`・`toJSON()`だけを読み、引数を書き換えない。
+ * 直線・矩形はパス（点が1つ増えた開いたパス・閉じたパス）になる。`shape`の`type`・`toJSON()`だけを読み、引数を書き換えない。
  * 線の端・角は元の図形の値を受け継ぐ（`strokeCapJoinEntry`）。
  * グラデーションは元の値を受け継ぐ（絵の上の位置のまま動かさない）。
  * 線の位置は元の図形のものを受け継ぐ（矩形・閉じたパスは`source.strokePosition`を渡す。開いた線はコンストラクタが`null`にする）。
@@ -340,7 +326,7 @@ export function splitCubicBezier(p0, p1, p2, p3, t) {
  * @returns {VertexInsertionPlan|null} 点を足した新しいパスと足した点の番号。足さないときは`null`
  */
 export function planVertexInsertion(shape, point, tolerance) {
-    if (shape.type !== 'line' && shape.type !== 'rect' && shape.type !== 'curve' && shape.type !== 'path') {
+    if (shape.type !== 'line' && shape.type !== 'rect' && shape.type !== 'path') {
         return null;
     }
     const source = outlineSourceOf(shape.toJSON());
@@ -486,25 +472,9 @@ function buildRemovedPath(source, removed) {
 }
 
 /**
- * 今の曲線（始点・制御点・終点）から1点を消した結果を作る。残った2点を結ぶ直線（残った順）。残りが1点以下なら`null`。直線は線の位置を選べない（中央）ので渡さない。
- * 線の端・角は元の図形の値を受け継ぐ（`strokeCapJoinEntry`）。
- * グラデーションは元の値を受け継ぐ（直線になっても値を保つ。動かさない）。
- * @param {Object} data - 曲線の`toJSON()`の値（`points`は3点）
- * @param {Set<number>} removed - 消す点の番号の集合
- * @returns {Line|null} 残った2点を結ぶ直線。図形ごと消えるときは`null`
- */
-function buildRemovedCurve(data, removed) {
-    const kept = data.points.filter((_, i) => !removed.has(i));
-    if (kept.length !== 2) {
-        return null;
-    }
-    return new Line(kept[0].x, kept[0].y, kept[1].x, kept[1].y, data.strokeColor, data.strokeWidth, data.fillColor, strokeCapJoinEntry(data), data.fillGradient);
-}
-
-/**
  * 選んだ点を消した新しい図形の組み立てを、図形ごとに計画する。
  * 図形は`targets`に最初に現れた順。消す点は0以上・頂点の数未満の整数だけ（重複は1つ）。消す点が1つ以上ある図形だけを結果に入れる。
- * `type`が`curve`なら残った2点を結ぶ直線（2点以上消すと図形ごと消える）、`line`・`rect`・`path`は輪郭の元に「消したらどうなるか」の規則を当てる
+ * `line`・`rect`・`path`は輪郭の元に「消したらどうなるか」の規則を当てる
  * （つなぐ区間の種類・閉じたパスが2点になったときの扱い・残りが1点以下で図形ごと消える）。それ以外の図形は飛ばす。
  * `line`は1点でも消せば`null`。`rect`は1点で三角形（閉じたパス。塗りは描かれる）・隣り合う2点で残る2点の間の辺を残した開いた線（点2つ）・
  * 向かい合う2点で開いた線（直線の区間2つをつないだ1つ）・3点以上で`null`。
@@ -525,7 +495,7 @@ export function planVertexRemoval(targets) {
     const plan = [];
     for (const [shape, indices] of groups) {
         const type = shape.type;
-        if (type !== 'line' && type !== 'rect' && type !== 'curve' && type !== 'path') {
+        if (type !== 'line' && type !== 'rect' && type !== 'path') {
             continue;
         }
         const data = shape.toJSON();
@@ -534,13 +504,8 @@ export function planVertexRemoval(targets) {
         if (removed.size === 0) {
             continue;
         }
-        let built;
-        if (type === 'curve') {
-            built = buildRemovedCurve(data, removed);
-        } else {
-            const source = outlineSourceOf(data);
-            built = source === null ? null : buildRemovedPath(source, removed);
-        }
+        const source = outlineSourceOf(data);
+        const built = source === null ? null : buildRemovedPath(source, removed);
         plan.push({ targetId: shape.id, shape: built });
     }
     return plan;

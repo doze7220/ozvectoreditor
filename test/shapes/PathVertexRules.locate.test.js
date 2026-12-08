@@ -8,7 +8,6 @@ import {
     findNearestSegmentLocation,
     splitCubicBezier,
 } from '../../js/shapes/PathVertexRules.js';
-import { chainSourceOf } from '../../js/shapes/PathJoinRules.js';
 import { cubicBezierPoint } from '../../js/shapes/ShapeGeometry.js';
 import {
     Path,
@@ -20,7 +19,6 @@ import {
 } from '../../js/shapes/Path.js';
 import { Line } from '../../js/shapes/Line.js';
 import { Rect } from '../../js/shapes/Rect.js';
-import { Curve } from '../../js/shapes/Curve.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 
 /**
@@ -111,16 +109,6 @@ describe('PathVertexRules.outlineSourceOf', () => {
         assert.equal(source.segments.length, 4);
     });
 
-    it('今の曲線はchainSourceOfと同じ値', () => {
-        const curve = new Curve(0, 0, 30, 60, 60, 0, '#000000', 2, '#00ff00');
-        const data = curve.toJSON();
-        const source = outlineSourceOf(data);
-        assert.deepEqual(source, chainSourceOf(data));
-        assert.equal(source.segments[0].kind, SEGMENT_KIND_BEZIER);
-        assert.equal(source.points.length, 2);
-        assert.equal(source.closed, false);
-    });
-
     it('パスはtoJSON()の値と同じ内容（角あり・fillColorの値を含む）', () => {
         const path = new Path(
             [{ x: 0, y: 0 }, { x: 10, y: 10 }, { x: 20, y: 0 }],
@@ -139,7 +127,8 @@ describe('PathVertexRules.outlineSourceOf', () => {
         assert.notEqual(source.corners, data.corners);
     });
 
-    it('円と弧・未知の種類はnull', () => {
+    it('円と弧・読めない種類（版7以前の曲線の図形curveを含む）・未知の種類はnull', () => {
+        assert.equal(outlineSourceOf({ type: 'curve', points: [] }), null);
         assert.equal(outlineSourceOf(new Ellipse(0, 0, 10, 10).toJSON()), null);
         assert.equal(outlineSourceOf({ type: 'arc', points: [] }), null);
         assert.equal(outlineSourceOf({ type: 'unknown' }), null);
@@ -150,10 +139,10 @@ describe('PathVertexRules.outlineSourceOf', () => {
         const before = JSON.stringify(data);
         outlineSourceOf(data);
         assert.equal(JSON.stringify(data), before);
-        const curveData = new Curve(0, 0, 30, 60, 60, 0).toJSON();
-        const beforeCurve = JSON.stringify(curveData);
-        outlineSourceOf(curveData);
-        assert.equal(JSON.stringify(curveData), beforeCurve);
+        const pathData = new Path([{ x: 0, y: 0 }, { x: 10, y: 10 }], false, '#000000', 2, null, [{ kind: SEGMENT_KIND_BEZIER, control1: { x: 3, y: 3 }, control2: { x: 6, y: 6 } }]).toJSON();
+        const beforePath = JSON.stringify(pathData);
+        outlineSourceOf(pathData);
+        assert.equal(JSON.stringify(pathData), beforePath);
     });
 });
 

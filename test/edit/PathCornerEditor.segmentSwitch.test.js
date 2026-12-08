@@ -11,7 +11,6 @@ import { SnapshotAdapter } from '../../js/edit/SnapshotAdapter.js';
 import { OperationMode } from '../../js/core/InputModes.js';
 import { Path, SEGMENT_KIND_LINE, SEGMENT_KIND_SMOOTH } from '../../js/shapes/Path.js';
 import { Line } from '../../js/shapes/Line.js';
-import { Curve } from '../../js/shapes/Curve.js';
 import { Rect } from '../../js/shapes/Rect.js';
 
 /**
@@ -48,18 +47,6 @@ function makeLine(id) {
     const line = new Line(0, 0, 60, 30, '#111111', 4, null);
     line.id = id;
     return line;
-}
-
-/**
- * 今の曲線を作る（制御点は公開のsetVertexで置く）。
- * @param {string} id - 図形のid
- * @returns {Curve} 曲線
- */
-function makeCurve(id) {
-    const curve = new Curve(0, 0, 60, 0, '#222222', 5, null);
-    curve.setVertex(1, 30, 20);
-    curve.id = id;
-    return curve;
 }
 
 /**
@@ -252,16 +239,6 @@ describe('PathCornerEditor.switchSegmentsToLine', () => {
         const json = model.getShapes()[0].toJSON();
         assert.deepEqual(json.segments.map((s) => s.kind), [SEGMENT_KIND_SMOOTH, SEGMENT_KIND_LINE, SEGMENT_KIND_SMOOTH]);
         assert.deepEqual(model.getSelectedVertices(), vs('a', ['vertex-1', 'vertex-2']));
-    });
-
-    it('今の曲線は直線になり、制御点の選択は外れる', () => {
-        const model = setupModel([makeCurve('c')], vs('c', ['start', 'control', 'end']));
-        const { editor } = setupFake(model, { mode: OperationMode.VERTEX });
-        assert.equal(editor.switchSegmentsToLine(), true);
-        const shape = model.getShapes()[0];
-        assert.equal(shape.type, 'line');
-        assert.equal(shape.id, 'c');
-        assert.deepEqual(model.getSelectedVertices(), vs('c', ['start', 'end']));
     });
 
     it('既に直線の区間だけなら false で何も触れない', () => {

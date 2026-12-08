@@ -4,7 +4,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { Line } from '../../js/shapes/Line.js';
-import { Curve } from '../../js/shapes/Curve.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 import { Path } from '../../js/shapes/Path.js';
@@ -29,12 +28,6 @@ describe('appendOutline', () => {
     it('Line: moveTo→lineTo だけ（beginPath・塗り・線を呼ばない）', () => {
         const line = new Line(1, 2, 3, 4, '#000000', 2, '#ff0000');
         assert.deepEqual(record(line, 'appendOutline'), [['moveTo', 1, 2], ['lineTo', 3, 4]]);
-    });
-
-    it('Curve: moveTo→quadraticCurveTo', () => {
-        const curve = new Curve(0, 0, 10, 0);
-        curve.points[1] = { x: 5, y: 8 };
-        assert.deepEqual(record(curve, 'appendOutline'), [['moveTo', 0, 0], ['quadraticCurveTo', 5, 8, 10, 0]]);
     });
 
     it('Rect: moveTo→lineTo×3→closePath。drawのbeginPath後〜塗り前と同じ並び', () => {
@@ -85,15 +78,6 @@ describe('isInsideOutline', () => {
         const line = new Line(0, 0, 10, 10, '#000000', 2, '#ff0000');
         assert.equal(line.isInsideOutline(5, 5), false);
         assert.equal(line.isInsideOutline(100, 0), false);
-    });
-
-    it('Curve: 曲線と弦で囲まれた部分は真・外側は偽。スタイルを読まない', () => {
-        const curve = new Curve(0, 0, 100, 0, null, 2, null);
-        curve.points[1] = { x: 50, y: 100 };
-        assert.equal(curve.isInsideOutline(50, 20), true);
-        assert.equal(curve.isInsideOutline(50, 80), false);
-        assert.equal(curve.isInsideOutline(50, -5), false);
-        assert.equal(curve.isInsideOutline(50, 0), false);
     });
 
     it('Rect: fillColorがnullでも内側は真、境界は偽', () => {

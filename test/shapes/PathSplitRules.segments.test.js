@@ -7,7 +7,6 @@ import { planSplitAtVertices, planSegmentDeletion, resolveSplitAvailability } fr
 import { Path, SEGMENT_KIND_LINE, SEGMENT_KIND_SMOOTH, SEGMENT_KIND_BEZIER } from '../../js/shapes/Path.js';
 import { Line } from '../../js/shapes/Line.js';
 import { Rect } from '../../js/shapes/Rect.js';
-import { Curve } from '../../js/shapes/Curve.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 
 /** 座標の点を作る。
@@ -65,21 +64,17 @@ const pointsOf = (path) => path.points.map((p) => [p.x, p.y]);
  */
 const xy = (...ids) => ids.map((i) => [PTS[i].x, PTS[i].y]);
 
-describe('planSegmentDeletion：直線・曲線・点2つのパス・円', () => {
-    it('直線・今の曲線・点2つのパスの区間は pieces が空（図形ごと消える）', () => {
+describe('planSegmentDeletion：直線・点2つのパス・円', () => {
+    it('直線・点2つのパスの区間は pieces が空（図形ごと消える）', () => {
         const line = withId(new Line(0, 0, 10, 0), 'l');
         assert.deepEqual(planSegmentDeletion(targets(line, 0, 1)), [{ targetId: 'l', pieces: [] }]);
-        const curve = withId(new Curve(0, 0, 100, 0), 'k');
-        assert.deepEqual(planSegmentDeletion(targets(curve, 0, 2)), [{ targetId: 'k', pieces: [] }]);
         const two = withId(new Path([P(0, 0), P(10, 0)], false), 't');
         assert.deepEqual(planSegmentDeletion(targets(two, 0, 1)), [{ targetId: 't', pieces: [] }]);
     });
 
-    it('片方の点だけ・曲線の制御点・円は計画が空', () => {
+    it('片方の点だけ・円は計画が空', () => {
         const line = withId(new Line(0, 0, 10, 0), 'l');
         assert.deepEqual(planSegmentDeletion(targets(line, 0)), []);
-        const curve = withId(new Curve(0, 0, 100, 0), 'k');
-        assert.deepEqual(planSegmentDeletion(targets(curve, 0, 1)), []);
         const ellipse = withId(new Ellipse(0, 0, 10, 10), 'e');
         assert.deepEqual(planSegmentDeletion(targets(ellipse, 0, 1)), []);
         assert.deepEqual(planSegmentDeletion([]), []);
@@ -269,9 +264,6 @@ describe('resolveSplitAvailability', () => {
     it('表A・表Bの各行の押せる・押せない', () => {
         const line = withId(new Line(0, 0, 10, 0), 'l');
         assert.deepEqual(resolveSplitAvailability(targets(line, 0, 1)), { split: false, deleteSegments: true });
-        const curve = withId(new Curve(0, 0, 100, 0), 'k');
-        assert.deepEqual(resolveSplitAvailability(targets(curve, 0, 1, 2)), { split: false, deleteSegments: true });
-        assert.deepEqual(resolveSplitAvailability(targets(curve, 1)), { split: false, deleteSegments: false });
         assert.deepEqual(resolveSplitAvailability(targets(open5(), 2)), { split: true, deleteSegments: false });
         assert.deepEqual(resolveSplitAvailability(targets(open5(), 2, 3)), { split: true, deleteSegments: true });
         assert.deepEqual(resolveSplitAvailability(targets(closed5(), 0)), { split: true, deleteSegments: false });
@@ -295,7 +287,6 @@ describe('resolveSplitAvailability', () => {
             () => closed5(),
             () => rect(),
             () => withId(new Line(0, 0, 10, 0), 'l'),
-            () => withId(new Curve(0, 0, 100, 0), 'k'),
             () => withId(new Ellipse(0, 0, 10, 10), 'e'),
             () => withId(new Path([P(0, 0), P(10, 0)], false), 't'),
             () => withId(new Path([P(0, 0), P(10, 0), P(5, 8)], true), 'tri'),

@@ -10,7 +10,6 @@ import {
 } from '../../js/shapes/PathSegmentKindRules.js';
 import { Path } from '../../js/shapes/Path.js';
 import { Line } from '../../js/shapes/Line.js';
-import { Curve } from '../../js/shapes/Curve.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 import { planJoin } from '../../js/shapes/PathJoinRules.js';
@@ -39,21 +38,6 @@ function makePath(coords, closed, kinds, corners = [], fill = null) {
     const path = new Path(pts(coords), closed, '#112233', 3, fill, kinds, corners);
     path.id = 'p1';
     return path;
-}
-
-/**
- * 今の曲線を作る（制御点を指定する）。
- * @param {number[]} start - 始点 [x, y]
- * @param {number[]} control - 制御点 [x, y]
- * @param {number[]} end - 終点 [x, y]
- * @param {string} [color] - 線の色
- * @param {number} [width] - 線の太さ
- * @returns {Curve} 今の曲線
- */
-function makeCurve(start, control, end, color = '#000000', width = 2) {
-    const curve = new Curve(start[0], start[1], end[0], end[1], color, width);
-    curve.setVertex(1, control[0], control[1]);
-    return curve;
 }
 
 /**
@@ -158,14 +142,6 @@ describe('resolveSegmentSwitchAvailability', () => {
         const line = new Line(0, 0, 30, 0);
         assert.deepEqual(resolveSegmentSwitchAvailability(pick(line, [0, 1])), { toLine: false, toCurve: true });
         assert.deepEqual(resolveSegmentSwitchAvailability(pick(line, [0])), { toLine: false, toCurve: false });
-    });
-
-    it('今の曲線は始点と終点で toLine だけ（制御点の有無は問わない）、始点と制御点だけは両方 false', () => {
-        const curve = makeCurve([0, 0], [30, 30], [60, 0]);
-        const only = resolveSegmentSwitchAvailability(pick(curve, [0, 2]));
-        assert.deepEqual(only, { toLine: true, toCurve: false });
-        assert.deepEqual(resolveSegmentSwitchAvailability(pick(curve, [0, 1, 2])), only);
-        assert.deepEqual(resolveSegmentSwitchAvailability(pick(curve, [0, 1])), { toLine: false, toCurve: false });
     });
 
     it('矩形・円は両方 false', () => {
@@ -342,9 +318,7 @@ describe('planSegmentKindSwitch TO_CURVE', () => {
         assertThirds(el.segments[1], { x: 30, y: 15 }, { x: 60, y: 30 });
     });
 
-    it('今の曲線の「曲線に」・単独の直線の「直線に」は空配列', () => {
-        const curve = makeCurve([0, 0], [30, 30], [60, 0]);
-        assert.deepEqual(planSegmentKindSwitch(pick(curve, [0, 2]), SegmentKindSwitch.TO_CURVE), []);
+    it('単独の直線の「直線に」は空配列', () => {
         const line = new Line(0, 0, 60, 30);
         assert.deepEqual(planSegmentKindSwitch(pick(line, [0, 1]), SegmentKindSwitch.TO_LINE), []);
     });
@@ -379,19 +353,6 @@ describe('planSegmentKindSwitch TO_LINE', () => {
         assert.deepEqual(data.segments.map((s) => s.kind), ['smooth', 'smooth', 'line']);
     });
 
-    it('今の曲線は line になり [始点, 終点]・スタイルが元のまま', () => {
-        const curve = makeCurve([0, 0], [30, 30], [60, 0], '#aa0000', 4);
-        curve.id = 'c1';
-        const plan = planSegmentKindSwitch(pick(curve, [0, 1, 2]), SegmentKindSwitch.TO_LINE);
-        const data = plan[0].shape.toJSON();
-        assert.equal(data.type, 'line');
-        assert.deepEqual(data.points, [{ x: 0, y: 0 }, { x: 60, y: 0 }]);
-        assert.equal(data.strokeColor, '#aa0000');
-        assert.equal(data.strokeWidth, 4);
-        assert.equal(plan[0].shape.id, null);
-        assert.equal(plan[0].targetId, 'c1');
-        assert.deepEqual(plan[0].vertexIndexMap, [0, null, 1]);
-    });
 });
 
 describe('planSegmentKindSwitch 共通', () => {
@@ -580,16 +541,6 @@ describe('planSegmentKindSwitch：線の端・角', () => {
         const line = new Line(0, 0, 40, 0, '#000000', 2, null, CJ);
         line.id = 'l';
         const plan = planSegmentKindSwitch(pick(line, [0, 1]), SegmentKindSwitch.TO_CURVE);
-        assert.equal(plan[0].shape.strokeCap, 'square');
-        assert.equal(plan[0].shape.strokeJoin, 'round');
-    });
-
-    it('今の曲線を直線にした結果の直線も元の端・角を受け継ぐ', () => {
-        const curve = new Curve(0, 0, 40, 0, '#000000', 2, null, CJ);
-        curve.id = 'c';
-        curve.setVertex(1, 20, 15);
-        const plan = planSegmentKindSwitch(pick(curve, [0, 2]), SegmentKindSwitch.TO_LINE);
-        assert.equal(plan[0].shape.type, 'line');
         assert.equal(plan[0].shape.strokeCap, 'square');
         assert.equal(plan[0].shape.strokeJoin, 'round');
     });

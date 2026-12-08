@@ -51,7 +51,6 @@ export const SEGMENT_KIND_BEZIER = 'bezier';
 /**
  * 曲線の区間（打った点の曲線の区間・曲がり方を持つ区間）1つを折れ線で近似するときの分割数。当たり判定・範囲選択・塗りの内側が共有する唯一の定義。
  * 使う側は`Path`自身と`PathVertexRules`（区間の上の最も近い位置の距離を`hitTest`と同じ測り方にするため）。
- * `Curve`の分割数（`CURVE_INTERSECT_SEGMENTS`・`hitTest`の100分割）とは別の定義で、同じ値（100）でも`Curve`側と揃える関係にはない。
  * @type {number}
  */
 export const SMOOTH_SEGMENT_SAMPLE_COUNT = 100;

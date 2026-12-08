@@ -373,7 +373,7 @@
         *   本RESの「4. 詳細作業内容」のタスク6を記入する。
         *   開発資料に影響があれば『開発資料の更新予定』へ追記する（予定なし）。
 
-*   [ ] タスク7: 曲線の図形（`Curve`）を消す（要件1）
+*   [x] タスク7: 曲線の図形（`Curve`）を消す（要件1）
     *   **監査** : あり（図形種別の削除・ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/shapes/Curve.js` :（削除）
@@ -502,7 +502,17 @@
 
 ### タスク7: 曲線の図形（`Curve`）を消す
 *   **作業内容** :
-    *   (未記入)
+    *   作業の初めに`grep -rl "Curve.js" test js`で数え直した（`js/core/ShapeFactory.js`と`test/`の23ファイル、うち`Curve.test.js`を除く22ファイルが残る）。タスク4・5・6に書いた一覧と食い違いは無く、一覧に無いが落ちたテストは`test/io/DocumentSerializer.shapeElements.test.js`（`curve`の図形データを使う。`Curve.js`はimportしない）の1本だけだった。`PathCornerEditor.items.test.js`は`Curve`をimportしないので変えていない（`grep`で確かめ直した）。
+    *   ソース：`js/shapes/Curve.js`・`test/shapes/Curve.test.js`を消した。`ShapeFactory`（`Curve`のimportを外し、`'curve'`の項の`fromJSON`を`null`に。`ShapeRegistryEntry.fromJSON`の型を`((data) => Object) | null`にして`null`の意味を書いた。`ShapeFactory.fromJSON`は`fromJSON`が`null`の種別を`作業データでは読めない図形種別です: curve`のErrorにする。`@returns`・手順の「5つの図形クラス」→4つ・「2次ベジェの点」を直した）。`ShapeGeometry`（`quadraticBezierPoint`と責務の文言を消した。`js/`の使い手は`Curve`だけで、`test/shapes/PathJoinRules.test.js`の使い方はテスト側で外した）。`PathJoinRules`（`isJoinableLine`・`chainSourceOf`の`'curve'`の分岐を消し、`chainSourceOf`は弧だけを読み替える。責務・JSDoc・コメントの今の曲線の文を直した。`strokeCapJoinEntry`・`fillGradientEntry`・`SEGMENT_KIND_BEZIER`のimportは弧が使うので残る）。`PathVertexRules`（`outlineSourceOf`・`outlineVertexIndexOf`・`planVertexInsertion`・`planVertexRemoval`の`'curve'`、`buildRemovedCurve`、未使用になった`Line`・`chainSourceOf`のimport、JSDoc・コメントを直した）。`PathSplitRules`（`'curve'`の分岐と文言）。コメントだけ：`EndpointSnapRules`・`VertexSnapRules`・`Rect.js`・`Path.js`・`UnitSnapRules.js`。ツールの種別`'curve'`の判定（`isSnapDrawShapeType`・`isVertexSnapDrawStartShapeType`）は残した。`guide/OZVE_GUIDE.md`の3.8の`curve`の文を、指示の形（版7以前のファイルの`curve`は開くと同じ形のパスになる。版8では読めない…）に直した。
+    *   テスト（ファイルごとに`node --test <ファイル>`で確かめながら進めた）：
+        *   `ShapeFactory.test.js`：`curve`の図形データの復元のケースを、`fromJSON`が`作業データでは読めない図形種別です: curve`のErrorを投げるケースに替えた（`create('curve', …)`が曲線のパスを作る既存のケースはそのまま）。
+        *   `DocumentSerializer.errors.test.js`：図形の例の`Curve`を曲線のパス（頂点2つ・`bezier`1つ）に、「頂点の過多」の例を`path`に替え、版8の`curve`の図形が読み飛ばしになるケース（`skipCases`）と、理由が`作業データでは読めない図形種別です: curve`であることを確かめるケースを足した。`DocumentSerializer.shapeElements.test.js`：`curveData()`を曲線のパスの図形データにし、自動の名前を`パス`にした。
+        *   `FileContentReader.elements.test.js`：図形の例を曲線のパスに替え、前の版のJSの`quadratic`（`DrawElementReader`の読み替え）の確認は、その要素だけ文字どおりに書いて残した（期待値は変えていない）。
+        *   `DocumentSerializer.roundtrip.test.js`：種別ごとの往復の`curve`（`Curve`直接）を外し（曲線のツールはパスを作り、パスの往復は別の所で確かめている）、「今の曲線から変わった直線」と「今の曲線と直線の結合」を曲線のパス（`makeBezierLine`）の同じ操作に替えた。
+        *   `SpriteSerializer.test.js`：`quadratic`の外枠の確認は、`toDrawElement`だけを持つ図形の代わり（`makeQuadraticShape`。`computeShapesBounds`・`computeShapesGeometryBounds`に渡す）で残した。`serialize`が`curve`を`quadratic`で書き出すケースと、今の曲線を直線にするケースは消した。`bezierPath`の外枠と`quadratic`の外枠の一致、曲線と直線の結合の外枠は、曲線のパスで残した。
+        *   規則の今の曲線の分岐のテスト：`PathJoinRules.test.js`は`makeCurve`を同じ形（2/3の式）の曲線のパスに替えて残し、`'curve'`の種別・変換の確認（`quadraticBezierPoint`を使うもの）・`Curve`のnullのケースを消した。`EndpointSnapRules.test.js`は曲線のパス（`vertex-0`・`vertex-1`）の吸い付きに替えた。`PathVertexRules.{insert,locate,remove,select}.test.js`・`PathSplitRules.{segments,split}.test.js`・`VertexSnapRules.test.js`・`OutlineMethods.test.js`・`FillGradient.{inheritance,shapes}.test.js`・`PathVertexEditor.test.js`・`PathVertexEditor.items.test.js`の`Curve`のケースは、同じ確認が曲線のパス・`Path`のケースで既にあるものを消し、`outlineSourceOf`・`outlineVertexIndexOf`が`type: 'curve'`の図形データをnullで返すことだけ足した（`PathVertexEditor.items.test.js`の往復は頂点3つの開いたパスに替え、結果の種別の並びを`['path', 'path']`に）。
+        *   タスク8で消す3本（`PathSegmentKindRules.test.js`・`PathCornerRules.test.js`・`PathCornerEditor.segmentSwitch.test.js`）は、`Curve`を使うケースと`Curve`のimport・`makeCurve`だけを消した（ほかのケースは直していない）。
+    *   `grep`で`js/`・`test/`に`Curve.js`のimportと`Curve`クラスの使い方が残っていないことを確かめた（残るのはメソッド名・関数名・変数名の`...Curve...`と`'curve'`の種別文字列だけ）。`node --test`は全件合格（5725件。曲線の図形に固有の確認を消したため、タスク6の5842件から減った）、`node tools/check-rules.js`は合格（違反0件）。JSDocの新しい関数（`makeCurve`の差し替え・`makeQuadraticShape`）の記載漏れは無い。
 
 ### タスク8: オプションバーの「角」のまとまりと、それだけが使う部品・規則・配線・テストを消す
 *   **作業内容** :
@@ -542,3 +552,6 @@
 *   **（タスク3）`moveDrawnLineTip`は毎回`replaceDraft`で図形を作り直す**：今までの`updateDraft`（インスタンスの座標を書き換える）と違い、マウスを動かすたびに新しい図形を作り、`VectorModel.replaceDraft`が直前に使った値（スタイル）を毎回当て直す。そのため、線を引いている途中にスタイルパネルを変えると、点を打つ前でも次のマウス移動で作成途中の線に反映される（今までの`updateDraft`では次に点を打つまで反映されなかった）。取り消しの記録には出ない（`replaceDraft`は履歴に触れない）。通知の回数は1回のまま。目視で、線を引いている途中にスタイルパネルを変えたとき、次のマウス移動で作成途中の線に反映されることを確認してほしい。
 *   **（タスク3）補助なしの経路**（2章 要件5）：`InputTracker`を補助なしで作る所は本番に無いため、そのための処理は足していない（`NO_SNAP_ASSIST`のJSDocに書いた）。
 *   『参照する責務』の記述と実コードの相違：`js/shapes/PathJoinRules.js`の先頭の責務の「足す区間の種類は作成途中の線のもの」は、a-3の後は「作成途中の線の区間（曲線のツールなら引っ張る点を毎回求め直す`'bezier'`）」の意味になる（a-3で直す）。
+*   **（タスク7）対象ファイルに無いが今の曲線の文言が残るソース**：`js/edit/PathJoiner.js`の先頭（責務の「今の曲線」）・`js/main.js` 970行のコメント（「単独の直線・今の曲線を含む」）は、本タスクの対象ファイルに明示されていないため変えていない（動作には関係しないコメント）。`js/shapes/PathSegmentKindRules.js`の`'curve'`の分岐・`buildLineFromCurve`は、タスク8でファイルごと消すため触れていない（タスク7の後〜タスク8の前も、`type`が`'curve'`の図形は作られないので到達しない）。
+*   **（タスク7）テストの置き換えの判断（目視・見直しの推奨）**：①`SpriteSerializer.test.js`の`quadratic`の外枠の確認は、図形クラスが無くなったので`toDrawElement`だけを持つ図形の代わり（`makeQuadraticShape`）を`computeShapesBounds`・`computeShapesGeometryBounds`に渡す形にした（`serialize`には渡せない。`serialize`が`quadratic`を書き出すケースは消えた）。前の版のJSの`quadratic`を読む側（`DrawElementReader`）の確認は`FileContentReader.elements.test.js`が文字どおりの要素で残している。②`DocumentSerializer.roundtrip.test.js`は`SHAPE_TYPES`のうち`curve`の往復を外した（曲線のツールが作るのはパスで、パスの往復は`makeBezierLine`を使う別のケースが確かめているため）。③`PathJoinRules.test.js`の「曲線のパスの結合」のdescribeは`makeCurve`（2/3の式のパス）のまま同じ期待値で残したため、期待値は`Curve`の時と同じ。2次→3次の式そのものを確かめるケース（`quadraticBezierPoint`と比べるもの）は、変換の関数が移行の中にだけあるので消した（式の確認は`DocumentSerializer.migration.test.js`が持つ）。
+*   **（タスク7）タスク8で消すテストのうち`PathVertexEditor`・`PathCornerEditor.segmentSwitch.test.js`**：タスク8で`PathCornerEditor`を消すとき、`PathCornerEditor.segmentSwitch.test.js`は丸ごと消える。本タスクでは`Curve`のケース（今の曲線を直線にする）と`makeCurve`・`Curve`のimportだけを消した。

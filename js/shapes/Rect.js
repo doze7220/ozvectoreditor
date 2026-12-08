@@ -130,7 +130,7 @@ export class Rect {
      * `points[0]`→`[1]`→`[2]`→`[3]`（閉じる辺`[3]`→`[0]`を含む）の4頂点の多角形としてnonzeroで判定し、
      * `setVertex`で頂点を動かせるため軸に平行・凸・自己交差なしを前提にしない。
      * `hitTest`と分けてあるのは、`core/PointHitRules`が選択集合の図形の輪郭（`hitTest`）を先に判定し、塗った内側は手前から順の判定の中で別に扱う（`includeFill`で当たりから外せる）ため。
-     * 同じ契約の`hitTestFill`は`Line`・`Curve`が常に偽、`Ellipse`・`Path`は各クラスの式で、この理由は共通。
+     * 同じ契約の`hitTestFill`は`Line`が常に偽、`Ellipse`・`Path`は各クラスの式で、この理由は共通。
      * @param {number} x - 判定対象点のX座標（ワールド座標）
      * @param {number} y - 判定対象点のY座標（ワールド座標）
      * @returns {boolean} 塗られた矩形の内側（境界を除く）であれば`true`
@@ -290,7 +290,7 @@ export class Rect {
 
     /**
      * ホバー時の強調表示を描画する。
-     * draw()と同じ4頂点パス（closePath含む）に対し、Line/Curveと同一仕様
+     * draw()と同じ4頂点パス（closePath含む）に対し、Lineと同一仕様
      * （半透明の太線）を重ねて強調する。
      * @param {CanvasRenderingContext2D} ctx - 描画対象の2Dコンテキスト
      * @param {number} [viewScale=1] - 現在の表示倍率。強調の上乗せ幅を画面上で一定に保つために用いる（図形本体の`strokeWidth`部分は倍率に比例して表示される）。省略時は倍率1.0として現行と同じ見た目になる

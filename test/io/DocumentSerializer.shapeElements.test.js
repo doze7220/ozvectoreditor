@@ -41,13 +41,15 @@ function lineData(x) {
 }
 
 /**
- * 3点の二次曲線の図形データを作る。
- * @returns {Object} 曲線の図形データ
+ * 頂点2つ・曲がり方を持つ区間1つの開いたパスの図形データを作る。
+ * @returns {Object} 曲線のパスの図形データ
  */
 function curveData() {
     return {
-        type: 'curve',
-        points: [{ x: 0, y: 0 }, { x: 5, y: 8 }, { x: 10, y: 0 }],
+        type: 'path',
+        points: [{ x: 0, y: 0 }, { x: 10, y: 0 }],
+        closed: false,
+        segments: [{ kind: 'bezier', control1: { x: 3, y: 5 }, control2: { x: 7, y: 5 } }],
         strokeColor: '#445566',
         strokeWidth: 3,
         fillColor: null,
@@ -67,7 +69,7 @@ describe('DocumentSerializer.deserializeShapeElements', () => {
         assert.equal(result.shapes.length, 3);
         assert.equal(result.items.length, 3);
         const lineLabel = ShapeFactory.getTypeLabel('line');
-        const curveLabel = ShapeFactory.getTypeLabel('curve');
+        const curveLabel = ShapeFactory.getTypeLabel('path');
         assert.deepEqual(result.items.map((item) => item.name), [`${lineLabel} 1`, `${curveLabel} 1`, `${lineLabel} 2`]);
         assert.ok(result.items.every((item) => item.visible === true && item.locked === false));
         assert.ok(result.items.every((item, i) => item.shape === result.shapes[i]));

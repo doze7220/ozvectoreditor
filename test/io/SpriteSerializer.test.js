@@ -7,7 +7,6 @@ import assert from 'node:assert/strict';
 import { SpriteSerializer, DEFAULT_STROKE_WIDTH, resolveElementStrokePosition, resolveElementStrokeCap, resolveElementStrokeJoin } from '../../js/io/SpriteSerializer.js';
 import { DocumentSerializer } from '../../js/io/DocumentSerializer.js';
 import { Line } from '../../js/shapes/Line.js';
-import { Curve } from '../../js/shapes/Curve.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 import { Path, SEGMENT_KIND_SMOOTH } from '../../js/shapes/Path.js';
@@ -62,14 +61,22 @@ function assertBoundsClose(actual, expected, tolerance = 1e-9) {
 }
 
 /**
- * 始点・制御点・終点を指定した曲線を作る。
- * @param {Array<{x: number, y: number}>} points - 3点
- * @returns {Curve} 曲線
+ * 前の版のJSにある2次ベジェの描画要素（`kind: 'quadratic'`）だけを返す、外枠の計算用の図形の代わりを作る。
+ * 今のエディタに2次ベジェの図形は無い（書き出さない）が、外枠の計算は前の版のJSの`quadratic`も扱うため、描画要素を直接渡して確かめる。
+ * `toDrawElement`だけを持つので、`computeShapesBounds`・`computeShapesGeometryBounds`に渡せる（`serialize`には渡せない）。
+ * @param {Array<{x: number, y: number}>} points - 始点・制御点・終点の3点
+ * @returns {{toDrawElement: () => object}} 描画要素を返すだけの図形の代わり
  */
-function makeCurve(points) {
-    const curve = new Curve(0, 0, 1, 1);
-    curve.points = points.map((p) => ({ ...p }));
-    return curve;
+function makeQuadraticShape(points) {
+    return {
+        toDrawElement: () => ({
+            kind: 'quadratic',
+            points: points.map((p) => ({ ...p })),
+            strokeColor: '#000000',
+            strokeWidth: 2,
+            fillColor: null,
+        }),
+    };
 }
 
 describe('SpriteSerializer.serialize: 描画要素', () => {
@@ -104,14 +111,6 @@ describe('SpriteSerializer.serialize: 描画要素', () => {
         assert.equal(el.points.length, 4);
         assert.equal(el.strokeColor, '#00ff00');
         assert.equal(el.strokeWidth, 3);
-    });
-
-    it('curveはquadratic（3点）', () => {
-        const curve = withId(makeCurve([{ x: 0, y: 0 }, { x: 50, y: 100 }, { x: 100, y: 0 }]), 'C1');
-        const [el] = SpriteSerializer.serialize([curve]).elements;
-        assert.deepEqual(Object.keys(el), ['kind', 'points', 'strokeColor', 'strokeWidth', 'fillColor']);
-        assert.equal(el.kind, 'quadratic');
-        assert.deepEqual(el.points, [{ x: 0, y: 0 }, { x: 50, y: 100 }, { x: 100, y: 0 }]);
     });
 
     it('circleはellipse（0〜2π・closed: true）', () => {
@@ -166,10 +165,9 @@ describe('SpriteSerializer.serialize: 外枠', () => {
         assertBoundsClose(data.bounds, { minX: 8, minY: 3, maxX: 32, maxY: 22 });
     });
 
-    it('曲線は制御点ではなく極値を使う', () => {
-        const curve = makeCurve([{ x: 0, y: 0 }, { x: 50, y: 100 }, { x: 100, y: 0 }]);
-        const data = SpriteSerializer.serialize([curve]);
-        assertBoundsClose(data.bounds, { minX: -1, minY: -1, maxX: 101, maxY: 51 });
+    it('前の版のJSの2次ベジェ（quadratic）は制御点ではなく極値を使う', () => {
+        const curve = makeQuadraticShape([{ x: 0, y: 0 }, { x: 50, y: 100 }, { x: 100, y: 0 }]);
+        assertBoundsClose(SpriteSerializer.computeShapesBounds([curve]), { minX: -1, minY: -1, maxX: 101, maxY: 51 });
     });
 
     it('円は全周', () => {
@@ -451,7 +449,7 @@ describe('SpriteSerializer.computeShapesBounds', () => {
             [withId(new Line(10, 20, 30, 5, null, 8), 'b')],
             [withId(new Ellipse(0, 0, 20, 10, 'arc', '#000000', 4), 'c')],
             [withId(new Ellipse(0, 0, 20, 10, 'circle', null, 4, '#ff0000'), 'd')],
-            [makeCurve([{ x: 0, y: 0 }, { x: 50, y: 100 }, { x: 100, y: 0 }])],
+            [withId(makeBezierLine(0, 0, 100, 40), 'g')],
             [makeSquarePath(true, 'e'), makeSquarePath(false, 'f', null)],
             makeFilledShapes(),
         ];
@@ -696,14 +694,6 @@ describe('SpriteSerializer: 区間の切り替えで作った図形（Phase 09-0
         }
     });
 
-    it('今の曲線を「直線に」した結果は polyline', () => {
-        const curve = makeCurve([{ x: 0, y: 0 }, { x: 30, y: 60 }, { x: 90, y: 30 }]);
-        const line = switched(curve, [0, 2], SegmentKindSwitch.TO_LINE);
-        const element = SpriteSerializer.serialize([line]).elements[0];
-        assert.equal(element.kind, 'polyline');
-        assert.deepEqual(element.points, [{ x: 0, y: 0 }, { x: 90, y: 30 }]);
-    });
-
     it('書き出し形式の版は6のまま', () => {
         const path = switched(new Path(points, false), [0, 1], SegmentKindSwitch.TO_CURVE);
         assert.equal(SpriteSerializer.serialize([path]).formatVersion, 7);
@@ -729,10 +719,8 @@ describe('SpriteSerializer: 曲がり方を持つ区間を含むパス（Phase 0
         assert.deepEqual(element.segments, path.toDrawElement().segments);
     });
 
-    it('曲がり方を持つ区間1つの開いたパスの外枠は、同じ形の今の曲線（quadratic）の外枠と一致する', () => {
-        const curve = withId(makeCurve([{ x: 0, y: 0 }, { x: 30, y: 60 }, { x: 60, y: 0 }]), 'cv');
-        const quadratic = SpriteSerializer.serialize([curve]);
-        assert.equal(quadratic.elements[0].kind, 'quadratic');
+    it('曲がり方を持つ区間1つの開いたパスの外枠は、同じ形の前の版のJSの2次ベジェ（quadratic）の外枠と一致する', () => {
+        const quadratic = { bounds: SpriteSerializer.computeShapesBounds([makeQuadraticShape([{ x: 0, y: 0 }, { x: 30, y: 60 }, { x: 60, y: 0 }])]) };
         // 2次→3次: control1 = s + (c - s) * 2 / 3、control2 = e + (c - e) * 2 / 3
         const path = withId(new Path(
             [{ x: 0, y: 0 }, { x: 60, y: 0 }], false, '#000000', 2, null,
@@ -743,8 +731,11 @@ describe('SpriteSerializer: 曲がり方を持つ区間を含むパス（Phase 0
         assertBoundsClose(data.bounds, quadratic.bounds, 1e-6);
     });
 
-    it('今の曲線と直線を結合した結果の外枠は形を囲む', () => {
-        const curve = withId(makeCurve([{ x: 0, y: 0 }, { x: 30, y: 60 }, { x: 60, y: 0 }]), 'cv');
+    it('曲線のパスと直線を結合した結果の外枠は形を囲む', () => {
+        const curve = withId(new Path(
+            [{ x: 0, y: 0 }, { x: 60, y: 0 }], false, '#000000', 2, null,
+            [{ kind: 'bezier', control1: { x: 20, y: 40 }, control2: { x: 40, y: 40 } }],
+        ), 'cv');
         const line = withId(new Line(60, 0, 100, -20, '#000000', 2), 'ln');
         const plan = planJoin([curve, line], 0);
         assert.notEqual(plan, null);
@@ -831,8 +822,8 @@ describe('SpriteSerializer.computeShapesGeometryBounds', () => {
         assertBoundsClose(SpriteSerializer.computeShapesBounds([rect]), { minX: 6, minY: 16, maxX: 34, maxY: 54 });
     });
 
-    it('曲線は制御点ではなく極値を使う（線の太さを含まない）', () => {
-        const curve = makeCurve([{ x: 0, y: 0 }, { x: 50, y: 100 }, { x: 100, y: 0 }]);
+    it('前の版のJSの2次ベジェ（quadratic）は制御点ではなく極値を使う（線の太さを含まない）', () => {
+        const curve = makeQuadraticShape([{ x: 0, y: 0 }, { x: 50, y: 100 }, { x: 100, y: 0 }]);
         // y(t) = 2(1-t)t*100 → t=0.5 で 50
         assertBoundsClose(SpriteSerializer.computeShapesGeometryBounds([curve]), { minX: 0, minY: 0, maxX: 100, maxY: 50 });
     });
@@ -1174,7 +1165,7 @@ describe('SpriteSerializer: 線の位置（版6）', () => {
         for (const shape of closedShapes('center')) {
             assert.equal('strokePosition' in SpriteSerializer.serialize([shape]).elements[0], false);
         }
-        const open = [new Line(0, 0, 10, 10), makeCurve([{ x: 0, y: 0 }, { x: 5, y: 9 }, { x: 10, y: 0 }]), new Ellipse(0, 0, 10, 10, 'arc')];
+        const open = [new Line(0, 0, 10, 10), makeBezierLine(0, 0, 10, 0), new Ellipse(0, 0, 10, 10, 'arc')];
         for (const shape of open) {
             assert.equal('strokePosition' in SpriteSerializer.serialize([shape]).elements[0], false);
         }

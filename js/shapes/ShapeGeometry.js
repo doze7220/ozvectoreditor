@@ -1,5 +1,5 @@
 /**
- * 責務: 図形クラスが当たり判定・範囲選択で共通に使う幾何の計算（点と線分の距離・線分と軸平行矩形の交差・2次ベジェ曲線の点・
+ * 責務: 図形クラスが当たり判定・範囲選択で共通に使う幾何の計算（点と線分の距離・線分と軸平行矩形の交差・
  * 3次ベジェ曲線の点・多角形の内側の判定（nonzero・evenodd））・点へのアフィン変換（変形の式の唯一の箇所）と、パスの曲線の区間（点を通るなめらかな曲線）の形の決め方（制御点）を、状態を持たない関数として提供する。
  * 式を変えると複数の図形クラスの当たり判定・範囲選択・描画が同時に変わるため、変えるときは`test/shapes/`の全テストを確かめる。
  */
@@ -75,23 +75,6 @@ export function distanceToSegment(px, py, ax, ay, bx, by) {
     const distY = py - closestY;
 
     return Math.sqrt(distX * distX + distY * distY);
-}
-
-/**
- * 2次ベジェ曲線 B(t) = (1−t)^2 P0 + 2(1−t)t P1 + t^2 P2 上の点を求める。
- * tは0〜1を想定するが、範囲外も式どおりに計算し検査しない。例外は投げない。
- * @param {{x: number, y: number}} p0 - 始点
- * @param {{x: number, y: number}} p1 - 制御点
- * @param {{x: number, y: number}} p2 - 終点
- * @param {number} t - 曲線上の位置（0〜1を想定）
- * @returns {{x: number, y: number}} 曲線上の点（呼び出しごとに新しいオブジェクト）
- */
-export function quadraticBezierPoint(p0, p1, p2, t) {
-    const oneMinusT = 1 - t;
-    return {
-        x: oneMinusT * oneMinusT * p0.x + 2 * oneMinusT * t * p1.x + t * t * p2.x,
-        y: oneMinusT * oneMinusT * p0.y + 2 * oneMinusT * t * p1.y + t * t * p2.y,
-    };
 }
 
 /**

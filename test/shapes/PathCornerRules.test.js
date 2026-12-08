@@ -13,7 +13,6 @@ import { planJoin } from '../../js/shapes/PathJoinRules.js';
 import { Path, SEGMENT_KIND_LINE, SEGMENT_KIND_SMOOTH } from '../../js/shapes/Path.js';
 import { Line } from '../../js/shapes/Line.js';
 import { Rect } from '../../js/shapes/Rect.js';
-import { Curve } from '../../js/shapes/Curve.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 
 /**
@@ -95,7 +94,6 @@ describe('PathCornerRules resolveCornerState', () => {
         for (const shape of [
             new Line(0, 0, 10, 10),
             new Rect(0, 0, 10, 10),
-            new Curve(0, 0, 10, 10),
             new Ellipse(0, 0, 10, 10),
         ]) {
             for (let i = 0; i < 5; i++) {

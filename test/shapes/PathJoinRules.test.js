@@ -32,12 +32,11 @@ import {
     chainSourceOf,
 } from '../../js/shapes/PathJoinRules.js';
 import { Line } from '../../js/shapes/Line.js';
-import { Curve } from '../../js/shapes/Curve.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 import { Path } from '../../js/shapes/Path.js';
 import { isSmoothAnchor } from '../../js/shapes/BezierHandle.js';
-import { cubicBezierPoint, quadraticBezierPoint } from '../../js/shapes/ShapeGeometry.js';
+import { cubicBezierPoint } from '../../js/shapes/ShapeGeometry.js';
 
 /**
  * 頂点の並びを座標の配列 [[x, y], ...] から作る。
@@ -85,13 +84,12 @@ function makeLine(x1, y1, x2, y2, color = '#000000', width = 2, fill = null) {
 }
 
 /**
- * 続けて引く線の形でない種類の図形を種類名から作る（今の曲線・弧も結合できる線）。
- * @param {'curve'|'rect'|'circle'|'arc'|'closedPath'} kind - 図形の種類
+ * 続けて引く線の形でない種類の図形を種類名から作る（弧も結合できる線）。
+ * @param {'rect'|'circle'|'arc'|'closedPath'} kind - 図形の種類
  * @returns {Object} 図形
  */
 function makeUnjoinable(kind) {
     switch (kind) {
-        case 'curve': return new Curve(0, 0, 100, 100);
         case 'rect': return new Rect(0, 0, 100, 100);
         case 'circle': return new Ellipse(0, 0, 100, 100, 'circle');
         case 'arc': return new Ellipse(0, 0, 100, 100, 'arc');
@@ -100,16 +98,16 @@ function makeUnjoinable(kind) {
 }
 
 /**
- * 続けて引く線の形でない図形の種類名の並び（今の曲線・弧も結合できる線）。
+ * 続けて引く線の形でない図形の種類名の並び（弧も結合できる線）。
  * @type {string[]}
  */
-const UNJOINABLE_KINDS = ['curve', 'rect', 'circle', 'arc', 'closedPath'];
+const UNJOINABLE_KINDS = ['rect', 'circle', 'arc', 'closedPath'];
 
 /**
- * 結合できない図形の種類名の並び（`UNJOINABLE_KINDS`から今の曲線・弧を除いたもの）。
+ * 結合できない図形の種類名の並び（`UNJOINABLE_KINDS`から弧を除いたもの）。
  * @type {string[]}
  */
-const JOIN_REJECTED_KINDS = UNJOINABLE_KINDS.filter((kind) => kind !== 'curve' && kind !== 'arc');
+const JOIN_REJECTED_KINDS = UNJOINABLE_KINDS.filter((kind) => kind !== 'arc');
 
 /**
  * 区間がすべて直線で、要素数が期待どおりか確かめる。
@@ -173,8 +171,8 @@ describe('classifyJoin', () => {
         }
     });
 
-    it('曲線・矩形・円の1つはnull、弧の1つはclose（頂点3つの線として読める）', () => {
-        for (const kind of ['curve', 'rect', 'circle']) {
+    it('矩形・円の1つはnull、弧の1つはclose（頂点3つの線として読める）', () => {
+        for (const kind of ['rect', 'circle']) {
             assert.equal(classifyJoin([makeUnjoinable(kind)]), null, kind);
         }
         assert.equal(classifyJoin([makeUnjoinable('arc')]), 'close');
@@ -629,12 +627,11 @@ describe('PathJoinRules 端点を指定した結合・描き足し・吸い付�
             assert.equal(canCloseByMergingEnds(makePath([[0, 0], [1, 0], [1, 1], [0, 1], [5, 5]])), true);
         });
 
-        it('頂点3つ・2つのパス・直線・閉じたパス・曲線で偽', () => {
+        it('頂点3つ・2つのパス・直線・閉じたパスで偽', () => {
             assert.equal(canCloseByMergingEnds(makePath([[0, 0], [1, 0], [1, 1]])), false);
             assert.equal(canCloseByMergingEnds(makePath([[0, 0], [1, 0]])), false);
             assert.equal(canCloseByMergingEnds(makeLine(0, 0, 1, 1)), false);
             assert.equal(canCloseByMergingEnds(makePath([[0, 0], [1, 0], [1, 1], [0, 1]], true)), false);
-            assert.equal(canCloseByMergingEnds(makeUnjoinable('curve')), false);
         });
     });
 
@@ -952,10 +949,9 @@ describe('作成途中の線の点の並びの規則', () => {
             assert.deepEqual(coordsOf(r.toJSON().points), [[0, 0], [10, 0], [10, 5], [10, 5]]);
             assertStyle(r);
         });
-        it('閉じたパス・曲線・矩形ではnull', () => {
+        it('閉じたパス・矩形ではnull', () => {
             assert.equal(addDrawnPoint(makePath([[0, 0], [10, 0], [10, 10]], true)), null);
             assert.equal(addDrawnPoint(new Rect(0, 0, 5, 5)), null);
-            assert.equal(addDrawnPoint(new Curve(0, 0, 5, 5)), null);
         });
     });
 
@@ -1339,13 +1335,13 @@ describe('PathJoinRules 曲線のパスと続けて引く線の形（Phase 09-01
             assert.equal(isDrawnLineShape(makeKindPath(FOUR, 'smooth')), true);
             assert.equal(isDrawnLineShape(makeMixedPath(FOUR, ['line', 'smooth', 'line'])), true);
         });
-        it('閉じたパス・今の曲線・矩形・円・弧は偽', () => {
+        it('閉じたパス・矩形・円・弧は偽', () => {
             assert.equal(isDrawnLineShape(makeKindPath(FOUR, 'smooth', true)), false);
             for (const kind of UNJOINABLE_KINDS) {
                 assert.equal(isDrawnLineShape(makeUnjoinable(kind)), false, kind);
             }
         });
-        it('今の曲線・弧のほかはisJoinableLineとisDrawnLineShapeが同じ結果。今の曲線・弧は結合できるが続けて引く線の形ではない', () => {
+        it('弧のほかはisJoinableLineとisDrawnLineShapeが同じ結果。弧は結合できるが続けて引く線の形ではない', () => {
             const shapes = [
                 makeLine(0, 0, 10, 0), makeKindPath(FOUR, 'line'), makeKindPath(FOUR, 'smooth'),
                 makeMixedPath(FOUR, ['line', 'smooth', 'line']), makeKindPath(FOUR, 'line', true),
@@ -1354,8 +1350,6 @@ describe('PathJoinRules 曲線のパスと続けて引く線の形（Phase 09-01
             for (const shape of shapes) {
                 assert.equal(isJoinableLine(shape), isDrawnLineShape(shape));
             }
-            assert.equal(isJoinableLine(makeUnjoinable('curve')), true);
-            assert.equal(isDrawnLineShape(makeUnjoinable('curve')), false);
             assert.equal(isJoinableLine(makeUnjoinable('arc')), true);
             assert.equal(isDrawnLineShape(makeUnjoinable('arc')), false);
         });
@@ -2190,19 +2184,23 @@ describe('segmentKindsOf（Phase 09-02b で公開）', () => {
 });
 
 /**
- * 今の曲線を作る（始点・制御点・終点）。
+ * 曲線のパス（頂点2つ・曲がり方を持つ区間1つの開いたパス）を作る。2次ベジェの始点・制御点・終点と同じ形になる引っ張る点
+ * （`start + (control - start) * 2 / 3`・`end + (control - end) * 2 / 3`。計算の順は「差に2を掛けてから3で割る」）で作る。
  * @param {number[]} start - 始点 [x, y]
- * @param {number[]} control - 制御点 [x, y]
+ * @param {number[]} control - 2次ベジェの制御点 [x, y]
  * @param {number[]} end - 終点 [x, y]
  * @param {string} [color='#000000'] - 線の色
  * @param {number} [width=2] - 線の太さ
  * @param {string|null} [fill=null] - 塗りの色
- * @returns {Curve} 今の曲線
+ * @returns {Path} 曲線のパス
  */
 function makeCurve(start, control, end, color = '#000000', width = 2, fill = null) {
-    const curve = new Curve(start[0], start[1], end[0], end[1], color, width, fill);
-    curve.points[1] = { x: control[0], y: control[1] };
-    return curve;
+    const segment = {
+        kind: 'bezier',
+        control1: { x: start[0] + (control[0] - start[0]) * 2 / 3, y: start[1] + (control[1] - start[1]) * 2 / 3 },
+        control2: { x: end[0] + (control[0] - end[0]) * 2 / 3, y: end[1] + (control[1] - end[1]) * 2 / 3 },
+    };
+    return new Path([{ x: start[0], y: start[1] }, { x: end[0], y: end[1] }], false, color, width, fill, [segment]);
 }
 
 /**
@@ -2226,19 +2224,19 @@ function makeSpecPath(coords, specs) {
     return new Path(pts(coords), false, '#000000', 2, null, specs);
 }
 
-describe('PathJoinRules 今の曲線の結合（Phase 09-03a）', () => {
+describe('PathJoinRules 曲線のパス（頂点2つ・曲がり方を持つ区間1つ）の結合', () => {
     // 始点(0,0)・制御点(30,60)・終点(60,0)の2次は、control1 (20,40)・control2 (40,40)の3次に等しい
     const CURVE = () => makeCurve([0, 0], [30, 60], [60, 0]);
     const BEZ = { kind: 'bezier', control1: { x: 20, y: 40 }, control2: { x: 40, y: 40 } };
     const BEZ_REV = { kind: 'bezier', control1: { x: 40, y: 40 }, control2: { x: 20, y: 40 } };
 
     describe('結合できる線の判定', () => {
-        it('isJoinableLineは今の曲線で真、isDrawnLineShapeは偽', () => {
+        it('isJoinableLineは曲線のパスで真、isDrawnLineShapeも真（開いたパス）', () => {
             assert.equal(isJoinableLine(CURVE()), true);
-            assert.equal(isDrawnLineShape(CURVE()), false);
+            assert.equal(isDrawnLineShape(CURVE()), true);
         });
 
-        it('classifyJoin：今の曲線と直線・開いたパス・今の曲線は join（順も問わない）', () => {
+        it('classifyJoin：曲線のパスと直線・開いたパス・曲線のパスは join（順も問わない）', () => {
             const line = makeLine(60, 0, 100, 0);
             const straightPath = makePath([[60, 0], [70, 0], [80, 0]]);
             const smoothPath = makeKindPath([[60, 0], [70, 10], [80, 0], [90, 10]], 'smooth');
@@ -2248,30 +2246,15 @@ describe('PathJoinRules 今の曲線の結合（Phase 09-03a）', () => {
             }
         });
 
-        it('classifyJoin：今の曲線と矩形・閉じたパスは null、今の曲線1本は null', () => {
+        it('classifyJoin：曲線のパスと矩形・閉じたパスは null、曲線のパス1本は null', () => {
             assert.equal(classifyJoin([CURVE(), makeUnjoinable('rect')]), null);
             assert.equal(classifyJoin([CURVE(), makeUnjoinable('closedPath')]), null);
             assert.equal(classifyJoin([CURVE()]), null);
         });
     });
 
-    describe('今の曲線の変換（形が誤差なく同じ）', () => {
-        it('結合した結果の区間0は3次の引っ張る点で、すべてのtで元の2次と同じ点を通る', () => {
-            const curve = CURVE();
-            const result = buildJoinedPath(curve, makeLine(60, 0, 100, 0), 0);
-            const seg = result.toJSON().segments[0];
-            assert.deepEqual(seg, BEZ);
-            const [p0, p1, p2] = curve.toJSON().points;
-            for (const t of [0, 0.25, 0.5, 0.75, 1]) {
-                const q = quadraticBezierPoint(p0, p1, p2, t);
-                const c = cubicBezierPoint(p0, seg.control1, seg.control2, p2, t);
-                assert.ok(Math.abs(q.x - c.x) < 1e-9 && Math.abs(q.y - c.y) < 1e-9, `t=${t}`);
-            }
-        });
-    });
-
     describe('planJoin／buildJoinedPath', () => {
-        it('今の曲線＋直線（端点が重なる）：頂点3つ・区間 bezier, line', () => {
+        it('曲線のパス＋直線（端点が重なる）：頂点3つ・区間 bezier, line', () => {
             const a = idOf(CURVE(), 'A');
             const b = idOf(makeLine(60, 0, 100, 0), 'B');
             const plan = planJoin([a, b], 0);
@@ -2284,28 +2267,29 @@ describe('PathJoinRules 今の曲線の結合（Phase 09-03a）', () => {
             assert.equal('corners' in data, false);
         });
 
-        it('今の曲線＋直線（離れている）：間に直線の区間', () => {
+        it('曲線のパス＋直線（離れている）：間に直線の区間', () => {
             const result = buildJoinedPath(CURVE(), makeLine(70, 0, 100, 0), 0);
             const data = result.toJSON();
             assert.deepEqual(coordsOf(data.points), [[0, 0], [60, 0], [70, 0], [100, 0]]);
             assert.deepEqual(data.segments, [BEZ, { kind: 'line' }, { kind: 'line' }]);
         });
 
-        it('直線＋今の曲線：Bの今の曲線を逆順にして引っ張る点を入れ替える（形は逆向きにたどって同じ）', () => {
+        it('直線＋曲線のパス：Bの曲線のパスを逆順にして引っ張る点を入れ替える（形は逆向きにたどって同じ）', () => {
             const result = buildJoinedPath(makeLine(100, 0, 60, 0), CURVE(), 0);
             const data = result.toJSON();
             assert.deepEqual(coordsOf(data.points), [[100, 0], [60, 0], [0, 0]]);
             assert.deepEqual(data.segments, [{ kind: 'line' }, BEZ_REV]);
-            const [p0, p1, p2] = CURVE().toJSON().points;
+            const [p0, p2] = CURVE().toJSON().points;
+            const original = CURVE().toJSON().segments[0];
             const seg = data.segments[1];
             for (const t of [0, 0.25, 0.5, 0.75, 1]) {
-                const q = quadraticBezierPoint(p0, p1, p2, 1 - t);
+                const q = cubicBezierPoint(p0, original.control1, original.control2, p2, 1 - t);
                 const c = cubicBezierPoint({ x: 60, y: 0 }, seg.control1, seg.control2, { x: 0, y: 0 }, t);
                 assert.ok(Math.abs(q.x - c.x) < 1e-9 && Math.abs(q.y - c.y) < 1e-9, `t=${t}`);
             }
         });
 
-        it('今の曲線＋開いたパス：打った点の曲線の区間が残り、今の曲線の区間は引っ張る点を保つ', () => {
+        it('曲線のパス＋開いたパス：打った点の曲線の区間が残り、曲線のパスの区間は引っ張る点を保つ', () => {
             const smooth = makeKindPath([[60, 0], [80, 20], [100, 0], [120, 20]], 'smooth');
             const result = buildJoinedPath(CURVE(), smooth, 0);
             const data = result.toJSON();
@@ -2321,7 +2305,7 @@ describe('PathJoinRules 今の曲線の結合（Phase 09-03a）', () => {
             }
         });
 
-        it('今の曲線＋開いた直線のパス：区間 bezier, line, line', () => {
+        it('曲線のパス＋開いた直線のパス：区間 bezier, line, line', () => {
             const straight = makePath([[60, 0], [80, 20], [100, 0]]);
             const result = buildJoinedPath(CURVE(), straight, 0);
             const data = result.toJSON();
@@ -2332,7 +2316,7 @@ describe('PathJoinRules 今の曲線の結合（Phase 09-03a）', () => {
             assert.deepEqual(plan.removeIds, ['B']);
         });
 
-        it('今の曲線＋今の曲線：区間は bezier を2つ', () => {
+        it('曲線のパス＋曲線のパス：区間は bezier を2つ', () => {
             const b = makeCurve([60, 0], [90, -60], [120, 0]);
             const result = buildJoinedPath(CURVE(), b, 0);
             const data = result.toJSON();
@@ -2340,7 +2324,7 @@ describe('PathJoinRules 今の曲線の結合（Phase 09-03a）', () => {
             assert.deepEqual(data.segments.map((s) => s.kind), ['bezier', 'bezier']);
         });
 
-        it('スタイルは基準の線Aのもの（今の曲線がAなら今の曲線のもの）', () => {
+        it('スタイルは基準の線Aのもの（曲線のパスがAなら曲線のパスのもの）', () => {
             const a = makeCurve([0, 0], [30, 60], [60, 0], '#aa0000', 7, '#a1a1a1');
             const b = makeLine(60, 0, 100, 0, '#00bb00', 3, '#b2b2b2');
             const d1 = buildJoinedPath(a, b, 0).toJSON();
@@ -2391,7 +2375,7 @@ describe('PathJoinRules 今の曲線の結合（Phase 09-03a）', () => {
     });
 
     describe('buildJoinedPathAt・buildExtendedPath', () => {
-        it('buildJoinedPathAt：今の曲線の終点側・始点側（向きを保つ）', () => {
+        it('buildJoinedPathAt：曲線のパスの終点側・始点側（向きを保つ）', () => {
             const end = buildJoinedPathAt(CURVE(), 'end', makeLine(60, 0, 100, 0), 'start', 0).toJSON();
             assert.deepEqual(end.segments, [BEZ, { kind: 'line' }]);
             const start = buildJoinedPathAt(CURVE(), 'start', makeLine(-40, 0, 0, 0), 'end', 0).toJSON();
@@ -2399,7 +2383,7 @@ describe('PathJoinRules 今の曲線の結合（Phase 09-03a）', () => {
             assert.deepEqual(start.segments, [{ kind: 'line' }, BEZ]);
         });
 
-        it('buildExtendedPath：今の曲線の終点側・始点側に描き足す。端点と重なれば null', () => {
+        it('buildExtendedPath：曲線のパスの終点側・始点側に描き足す。端点と重なれば null', () => {
             const e = buildExtendedPath(CURVE(), 'end', { x: 60, y: 40 }, 1).toJSON();
             assert.deepEqual(coordsOf(e.points), [[0, 0], [60, 0], [60, 40]]);
             assert.deepEqual(e.segments, [BEZ, { kind: 'line' }]);
@@ -2411,7 +2395,7 @@ describe('PathJoinRules 今の曲線の結合（Phase 09-03a）', () => {
 
     describe('planDrawnLineJoin', () => {
         const TOL = 1;
-        it('描き始めだけ今の曲線の端点：今の曲線のidを保ち、足した区間は描いた区間の種類', () => {
+        it('描き始めだけ曲線のパスの端点：曲線のパスのidを保ち、足した区間は描いた区間の種類', () => {
             const curve = idOf(CURVE(), 'C');
             const drawnLine = makeLine(60, 0, 60, 40);
             const plan = planDrawnLineJoin([curve], drawnLine, ref('C', 'end'), null, TOL);
@@ -2423,7 +2407,7 @@ describe('PathJoinRules 今の曲線の結合（Phase 09-03a）', () => {
             assert.deepEqual(plan2.path.toJSON().segments, [BEZ, { kind: 'bezier', control1: { x: 60, y: 40 }, control2: { x: 60, y: 80 } }]);
         });
 
-        it('描き終えだけ今の曲線の端点', () => {
+        it('描き終えだけ曲線のパスの端点', () => {
             const curve = idOf(CURVE(), 'C');
             const drawnLine = makeLine(0, 40, 0, 0);
             const plan = planDrawnLineJoin([curve], drawnLine, null, ref('C', 'start'), TOL);
@@ -2431,7 +2415,7 @@ describe('PathJoinRules 今の曲線の結合（Phase 09-03a）', () => {
             assert.deepEqual(plan.path.toJSON().segments, [{ kind: 'line' }, BEZ]);
         });
 
-        it('今の曲線の始点から引き始め途中の点を打って終点で終える：閉じたパス', () => {
+        it('曲線のパスの始点から引き始め途中の点を打って終点で終える：閉じたパス', () => {
             const curve = idOf(CURVE(), 'C');
             const drawn = makeKindPath([[0, 0], [30, -40], [60, 0]], 'line');
             const plan = planDrawnLineJoin([curve], drawn, ref('C', 'start'), ref('C', 'end'), TOL);
@@ -2443,13 +2427,13 @@ describe('PathJoinRules 今の曲線の結合（Phase 09-03a）', () => {
             assert.equal(plan.path.isFillable(), true);
         });
 
-        it('途中の点なしで同じ今の曲線の両端は null', () => {
+        it('途中の点なしで同じ曲線のパスの両端は null', () => {
             const curve = idOf(CURVE(), 'C');
             const drawn = makeLine(0, 0, 60, 0);
             assert.equal(planDrawnLineJoin([curve], drawn, ref('C', 'start'), ref('C', 'end'), TOL), null);
         });
 
-        it('今の曲線と直線の端点の間は結合', () => {
+        it('曲線のパスと直線の端点の間は結合', () => {
             const curve = idOf(CURVE(), 'C');
             const line = idOf(makeLine(100, 0, 140, 0), 'L');
             const drawn = makeLine(60, 0, 100, 0);
@@ -2460,21 +2444,21 @@ describe('PathJoinRules 今の曲線の結合（Phase 09-03a）', () => {
     });
 
     describe('planEndpointDragJoin', () => {
-        it('今の曲線の終点を直線の始点へ（同じ座標）：結合（形は元のまま）', () => {
+        it('曲線のパスの終点を直線の始点へ（同じ座標）：結合（形は元のまま）', () => {
             const curve = idOf(CURVE(), 'C');
             const line = idOf(makeLine(60, 0, 100, 0), 'L');
             const plan = planEndpointDragJoin([curve, line], ref('C', 'end'), ref('L', 'start'), 1);
             assert.deepEqual(plan.path.toJSON().segments, [BEZ, { kind: 'line' }]);
         });
 
-        it('直線の終点を今の曲線の始点へ：結合', () => {
+        it('直線の終点を曲線のパスの始点へ：結合', () => {
             const line = idOf(makeLine(-40, 0, 0, 0), 'L');
             const curve = idOf(CURVE(), 'C');
             const plan = planEndpointDragJoin([line, curve], ref('L', 'end'), ref('C', 'start'), 1);
             assert.deepEqual(plan.path.toJSON().segments, [{ kind: 'line' }, BEZ]);
         });
 
-        it('今の曲線の自分のもう一方の端点は null', () => {
+        it('曲線のパスの自分のもう一方の端点は null', () => {
             const curve = idOf(CURVE(), 'C');
             assert.equal(planEndpointDragJoin([curve], ref('C', 'start'), ref('C', 'end'), 1), null);
         });
@@ -2595,7 +2579,7 @@ describe('PathJoinRules 弧の結合（Phase 09-03b）', () => {
             assert.equal(isJoinableLine(makeUnjoinable('circle')), false);
         });
 
-        it('classifyJoin：弧と直線・開いたパス・今の曲線・別の弧は join（順も問わない）', () => {
+        it('classifyJoin：弧と直線・開いたパス・曲線のパス・別の弧は join（順も問わない）', () => {
             const others = [
                 makeLine(160, 200, 200, 200),
                 makePath([[160, 200], [180, 220], [200, 200]]),
@@ -2710,7 +2694,7 @@ describe('PathJoinRules 弧の結合（Phase 09-03b）', () => {
             assert.equal(data.points.length, 6);
         });
 
-        it('弧＋今の曲線：区間 bezier が3つ', () => {
+        it('弧＋曲線のパス：区間 bezier が3つ', () => {
             const data = buildJoinedPath(makeArc(), makeCurve([160, 200], [190, 160], [220, 200]), 0).toJSON();
             assert.deepEqual(coordsOf(data.points), [L, T, R, [220, 200]]);
             assert.deepEqual(data.segments.map((s) => s.kind), ['bezier', 'bezier', 'bezier']);
@@ -2930,7 +2914,7 @@ describe('PathJoinRules 弧の結合（Phase 09-03b）', () => {
     });
 
     describe('端点の読み方', () => {
-        it('lineEndpointOf：直線・開いたパス・今の曲線・弧の端点を新しいオブジェクトで返し、引数を書き換えない', () => {
+        it('lineEndpointOf：直線・開いたパス・曲線のパス・弧の端点を新しいオブジェクトで返し、引数を書き換えない', () => {
             const cases = [
                 [makeLine(0, 0, 10, 5), { x: 0, y: 0 }, { x: 10, y: 5 }],
                 [makePath([[0, 0], [5, 5], [8, 1], [10, 9]]), { x: 0, y: 0 }, { x: 10, y: 9 }],
@@ -2996,7 +2980,7 @@ describe('PathJoinRules 弧の結合（Phase 09-03b）', () => {
             assertNearPoint(path.segments[1].control2, { x: 160, y: 200 + 30 * k });
         });
 
-        it('endpointVertexIndexOf：直線0／1、頂点4つのパス0／3、今の曲線0／2、弧は null／null', () => {
+        it('endpointVertexIndexOf：直線0／1、頂点4つのパス0／3、頂点2つの曲線のパス0／1、弧は null／null', () => {
             const line = makeLine(0, 0, 10, 0).toJSON();
             assert.equal(endpointVertexIndexOf(line, 'start'), 0);
             assert.equal(endpointVertexIndexOf(line, 'end'), 1);
@@ -3005,7 +2989,7 @@ describe('PathJoinRules 弧の結合（Phase 09-03b）', () => {
             assert.equal(endpointVertexIndexOf(path, 'end'), 3);
             const curve = makeCurve([0, 0], [30, 60], [60, 0]).toJSON();
             assert.equal(endpointVertexIndexOf(curve, 'start'), 0);
-            assert.equal(endpointVertexIndexOf(curve, 'end'), 2);
+            assert.equal(endpointVertexIndexOf(curve, 'end'), 1);
             const arc = makeArc().toJSON();
             assert.equal(endpointVertexIndexOf(arc, 'start'), null);
             assert.equal(endpointVertexIndexOf(arc, 'end'), null);
@@ -3077,14 +3061,9 @@ describe('PathJoinRules 線の端・角の受け継ぎ（Phase 15-03）', () => 
         assertCj(removeLastDrawnPoint(addDrawnPoint(curvePath)), CJ);
     });
 
-    it('chainSourceOfは今の曲線・弧の端・角を写す（初期値ならキーなし）', () => {
-        const curve = new Curve(0, 0, 100, 0, '#112233', 3, null, CJ);
-        assertCj(chainSourceOf(curve.toJSON()), CJ);
+    it('chainSourceOfは弧の端・角を写す（初期値ならキーなし）', () => {
         const arc = new Ellipse(100, 200, 160, 230, 'arc', '#112233', 3, null, undefined, CJ_B);
         assertCj(chainSourceOf(arc.toJSON()), CJ_B);
-        const plain = chainSourceOf(new Curve(0, 0, 100, 0).toJSON());
-        assert.equal('strokeCap' in plain, false);
-        assert.equal('strokeJoin' in plain, false);
         const plainArc = chainSourceOf(new Ellipse(100, 200, 160, 230, 'arc').toJSON());
         assert.equal('strokeJoin' in plainArc, false);
     });

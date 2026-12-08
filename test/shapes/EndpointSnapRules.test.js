@@ -15,7 +15,6 @@ import {
 } from '../../js/shapes/EndpointSnapRules.js';
 import { JOIN_TOLERANCE_SCREEN_PX } from '../../js/shapes/PathJoinRules.js';
 import { Line } from '../../js/shapes/Line.js';
-import { Curve } from '../../js/shapes/Curve.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 import { Path, SEGMENT_KIND_SMOOTH } from '../../js/shapes/Path.js';
@@ -498,40 +497,39 @@ describe('EndpointSnapRules 曲線のパスの吸い付き（Phase 09-01b）', (
     });
 });
 
-describe('EndpointSnapRules 今の曲線の吸い付き（Phase 09-03a）', () => {
+describe('EndpointSnapRules 曲線のパス（頂点2つ・曲がり方を持つ区間1つ）の吸い付き', () => {
     /**
-     * 始点(0, 0)・制御点(50, 100)・終点(100, 0)の今の曲線を作る。
+     * 始点(0, 0)・終点(100, 0)・引っ張る点(30, 100)・(70, 100)の曲線のパスを作る。
      * @param {string} id - 付けるid
-     * @returns {Curve} 今の曲線
+     * @returns {Path} 曲線のパス
      */
     function makeCurve(id) {
-        const curve = new Curve(0, 0, 100, 0);
-        curve.points[1] = { x: 50, y: 100 };
-        return withId(curve, id);
+        const segment = { kind: 'bezier', control1: { x: 30, y: 100 }, control2: { x: 70, y: 100 } };
+        return withId(new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }], false, undefined, undefined, undefined, [segment]), id);
     }
 
-    it('resolveEndpointHandle は今の曲線の start が start・end が end・control が null', () => {
+    it('resolveEndpointHandle は曲線のパスの vertex-0 が start・vertex-1 が end・頂点に無いハンドル名が null', () => {
         const curve = makeCurve('C');
-        assert.equal(resolveEndpointHandle(curve, 'start'), 'start');
-        assert.equal(resolveEndpointHandle(curve, 'end'), 'end');
-        assert.equal(resolveEndpointHandle(curve, 'control'), null);
+        assert.equal(resolveEndpointHandle(curve, 'vertex-0'), 'start');
+        assert.equal(resolveEndpointHandle(curve, 'vertex-1'), 'end');
+        assert.equal(resolveEndpointHandle(curve, 'vertex-2'), null);
     });
 
-    it('findSnapTarget は今の曲線の始点・終点に吸い付き、制御点の位置には吸い付かない', () => {
+    it('findSnapTarget は曲線のパスの始点・終点に吸い付き、引っ張る点の位置には吸い付かない', () => {
         const curve = makeCurve('C');
         assert.deepEqual(findSnapTarget([curve], { x: 2, y: 1 }, 8), { shapeId: 'C', end: 'start', x: 0, y: 0 });
         assert.deepEqual(findSnapTarget([curve], { x: 99, y: 2 }, 8), { shapeId: 'C', end: 'end', x: 100, y: 0 });
-        assert.equal(findSnapTarget([curve], { x: 50, y: 100 }, 8), null);
+        assert.equal(findSnapTarget([curve], { x: 30, y: 100 }, 8), null);
     });
 
-    it('findSnapTarget: ドラッグ中の今の曲線の端点は自分のもう一方の端点に吸い付かない', () => {
+    it('findSnapTarget: ドラッグ中の曲線のパスの端点は自分のもう一方の端点に吸い付かない', () => {
         const curve = makeCurve('C');
         const dragged = { shapeId: 'C', end: 'start' };
         assert.equal(findSnapTarget([curve], { x: 100, y: 0 }, 8, dragged), null);
         assert.equal(findSnapTarget([curve], { x: 0, y: 0 }, 8, dragged), null);
     });
 
-    it('findDrawnLineSnapTarget は今の曲線の端点を候補にする', () => {
+    it('findDrawnLineSnapTarget は曲線のパスの端点を候補にする', () => {
         const curve = makeCurve('C');
         const drawn = new Line(300, 0, 400, 0);
         assert.deepEqual(

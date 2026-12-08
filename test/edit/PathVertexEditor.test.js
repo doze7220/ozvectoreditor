@@ -8,7 +8,6 @@ import { PathVertexEditor } from '../../js/edit/PathVertexEditor.js';
 import { VectorModel } from '../../js/core/VectorModel.js';
 import { OperationMode } from '../../js/core/InputModes.js';
 import { Path } from '../../js/shapes/Path.js';
-import { Curve } from '../../js/shapes/Curve.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 
@@ -193,18 +192,6 @@ describe('PathVertexEditor 削除', () => {
         assert.equal(dump(model)[0].points.length, 3);
         assert.deepEqual(model.getSelectedIds(), ['a']);
         assert.deepEqual(model.getSelectedVertices(), []);
-    });
-
-    it('今の曲線の点を1つ消すと直線になる', () => {
-        const curve = new Curve(0, 0, 20, 10, '#000000', 2, null);
-        curve.id = 'a';
-        const model = setupModel([shapeItem(curve)], ['a'], []);
-        model.setSelectedVertices([{ shapeId: 'a', handle: curve.getVertexHandleNames()[0] }]);
-        const { editor, calls } = setupFake(model, { mode: OperationMode.VERTEX });
-        assert.equal(editor.removeSelectedVertices(), true);
-        assert.deepEqual(calls, ['beginEdit', 'commitEdit']);
-        assert.equal(model.getShapes()[0].id, 'a');
-        assert.equal(model.getShapes()[0].toJSON().type, 'line');
     });
 
     it('消す点が無いとき・選択ツール（V）のときは false で記録先・モデルに触れない', () => {

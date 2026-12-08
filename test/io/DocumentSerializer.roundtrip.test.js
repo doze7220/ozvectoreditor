@@ -7,7 +7,6 @@ import assert from 'node:assert/strict';
 import { DocumentSerializer } from '../../js/io/DocumentSerializer.js';
 import { ShapeFactory, SHAPE_TYPES } from '../../js/core/ShapeFactory.js';
 import { Line } from '../../js/shapes/Line.js';
-import { Curve } from '../../js/shapes/Curve.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 import { Path, SEGMENT_KIND_SMOOTH } from '../../js/shapes/Path.js';
@@ -36,7 +35,7 @@ function makeBezierLine(x1, y1, x2, y2, strokeColor = '#000000', strokeWidth = 2
 }
 
 /** 種別ごとの頂点数（`toJSON().points`の長さ。arc・circleは5つ）。 */
-const POINT_COUNTS = { line: 2, curve: 3, rect: 4, arc: 5, circle: 5 };
+const POINT_COUNTS = { line: 2, rect: 4, arc: 5, circle: 5 };
 
 /**
  * console.warn を、そのテストの終了時に自動で元へ戻るモックへ置き換えて抑止する。
@@ -110,11 +109,11 @@ const ROUTES = [
  */
 function statesFor(type) {
     /**
-     * 対象の種別の図形を作る（curve は今の曲線 Curve を直接、ほかは ShapeFactory で作る）。
+     * 対象の種別の図形を ShapeFactory で作る。
      * @param {...number} args - 図形の生成へ渡す座標引数
      * @returns {object} 図形インスタンス
      */
-    const mk = (...args) => (type === 'curve' ? new Curve(...args) : ShapeFactory.create(type, ...args));
+    const mk = (...args) => ShapeFactory.create(type, ...args);
     /**
      * 生成後に図形を動かす状態（build）と、動かす前の図形を作る関数（baseline）を持つ定義を作る。
      * @param {number[]} args - 図形の生成引数
@@ -141,13 +140,6 @@ function statesFor(type) {
                 { name: '平行移動した', ...moved([10, 20, 110, 70], (s) => s.translate(12.5, -7)) },
                 { name: '線の色・太さを変えた', build: () => new Line(0, 0, 50, 50, '#ff0000', 5.5), baseline: null, styled: true },
             ];
-        case 'curve':
-            return [
-                { name: '生成直後', ...plain([0, 0, 100, 40]) },
-                { name: '頂点を動かした', ...moved([0, 0, 100, 40], (s) => { s.setVertex(1, 30, -80); s.setVertex(2, 150.75, 10); }) },
-                { name: '平行移動した', ...moved([0, 0, 100, 40], (s) => s.translate(-3, 4.5)) },
-                { name: '線の色・太さを変えた', build: () => new Curve(0, 0, 100, 40, '#00ff00', 1), baseline: null, styled: true },
-            ];
         case 'rect':
             return [
                 { name: '生成直後', ...plain([10, 10, 90, 60]) },
@@ -167,7 +159,8 @@ function statesFor(type) {
     }
 }
 
-for (const type of SHAPE_TYPES) {
+// 曲線のツール（curve）は作業データでは読めない種別で、作るのは開いたパス。パスの往復は下の「パス」の往復で確かめる。
+for (const type of SHAPE_TYPES.filter((t) => t !== 'curve')) {
     describe(`${type} の往復`, () => {
         for (const state of statesFor(type)) {
             for (const route of ROUTES) {
@@ -640,12 +633,8 @@ describe('区間の切り替えで作った図形の往復（Phase 09-02b）', (
             expectCorners: false,
         },
         {
-            name: '今の曲線から変わった直線',
-            build: () => {
-                const curve = new Curve(0, 0, 90, 30, '#102030', 3);
-                curve.setVertex(1, 30, 60);
-                return switched(curve, [0, 2], SegmentKindSwitch.TO_LINE);
-            },
+            name: '曲線のパスから変わった直線の区間',
+            build: () => switched(makeBezierLine(0, 0, 90, 30, '#102030', 3), [0, 1], SegmentKindSwitch.TO_LINE),
             expectCorners: false,
         },
     ];
@@ -722,10 +711,9 @@ describe('曲がり方を持つ区間を含むパスの往復（Phase 09-03a）'
         }
     }
 
-    it('今の曲線と直線を結合した結果が往復で保たれ、作業データの版は5のまま', (t) => {
+    it('曲線のパスと直線を結合した結果が往復で保たれ、作業データの版は8のまま', (t) => {
         const warn = silenceWarn(t);
-        const curve = new Curve(0, 0, 60, 0);
-        curve.setVertex(1, 30, 60);
+        const curve = makeBezierLine(0, 0, 60, 0);
         curve.id = 'c-1';
         const line = new Line(60, 0, 100, 20);
         line.id = 'l-1';
@@ -1049,7 +1037,7 @@ describe('線の端・角の往復（作業データの版6）', () => {
     /**
      * 端・角を指定した5種類の図形（閉じた図形の端・開いた線の角も含む）を作る。
      * @param {{strokeCap: string, strokeJoin: string}} capJoin - 端・角
-     * @returns {object[]} 図形インスタンス5つ（line・curve・rect・circle・closed path）
+     * @returns {object[]} 図形インスタンス5つ（line・曲線のパス・rect・circle・closed path）
      */
     function makeCapJoinShapes(capJoin) {
         const triangle = [{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 20, y: 30 }];

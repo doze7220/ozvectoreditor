@@ -1,5 +1,5 @@
 /**
- * 責務: 線の結合の規則（結合できる線＝直線・開いたパス（区間の種類によらない）・今の曲線・弧。結果は元の区間の種類と途中の角の点を保つ。閉じる（開いたパス・弧1本）／2本の結合／描き足し／吸い付いた端点での計画）と、
+ * 責務: 線の結合の規則（結合できる線＝直線・開いたパス（区間の種類によらない）・弧。結果は元の区間の種類と途中の角の点を保つ。閉じる（開いたパス・弧1本）／2本の結合／描き足し／吸い付いた端点での計画）と、
  * 直線・曲線のツールで続けて引く作成途中の線の点の並びの規則（足す区間は作成途中の線の区間＝直線のツールなら直線、曲線のツールなら描いた点だけから求めた`'bezier'`。点2つの開いた線は直線）を、
  * 状態を持たない関数と定数として提供する。表示倍率・`ViewTransform`・モデル・履歴・DOM・操作モードを知らず、ワールド座標の許容距離を引数で受け取る。
  */
@@ -47,7 +47,7 @@ const QUARTER_ELLIPSE_BEZIER_K = 4 * (Math.SQRT2 - 1) / 3;
  * 結合できる線の端点の指定。`EndpointSnapRules`のtypedef`SnapTarget`もこの形を満たす。
  * @typedef {Object} EndpointRef
  * @property {*} shapeId 図形のid（不透明な値として扱う）
- * @property {'start'|'end'} end 'start'＝始点／'end'＝終点（結合できる線として読んだ頂点の並び＝`chainSourceOf`の結果の先頭／末尾。直線・パスは`points`の先頭／末尾、今の曲線は始点／終点、弧は始点`P(π)`／終点`P(2π)`＝今の約束の位置では左端／右端）
+ * @property {'start'|'end'} end 'start'＝始点／'end'＝終点（結合できる線として読んだ頂点の並び＝`chainSourceOf`の結果の先頭／末尾。直線・パスは`points`の先頭／末尾、弧は始点`P(π)`／終点`P(2π)`＝今の約束の位置では左端／右端）
  */
 
 /**
@@ -62,7 +62,7 @@ const QUARTER_ELLIPSE_BEZIER_K = 4 * (Math.SQRT2 - 1) / 3;
 /**
  * 続けて引く線の形か（`type`が`'line'`、または`type`が`'path'`で`closed`が真でない。区間の種類によらない）。
  * 「線を引いている途中か」（`EndpointSnapper.isDrawingLine`）と、作成途中の線の規則の関数の受け付け条件の唯一の箇所。
- * 結合できる線（`isJoinableLine`）はこの形に今の曲線・弧を足した条件（今の曲線・弧はこの関数では偽のまま）。図形を書き換えない。
+ * 結合できる線（`isJoinableLine`）はこの形に弧を足した条件（弧はこの関数では偽のまま）。図形を書き換えない。
  * @param {Object} shape 図形（`type`と`toJSON()`を持つ）
  * @returns {boolean}
  */
@@ -73,8 +73,8 @@ export function isDrawnLineShape(shape) {
 }
 
 /**
- * 結合できる線か。直線、区間の種類によらず開いたパス（曲線のパスを含む）、今の曲線、または弧（円は含めない）。
- * 続けて引く線の形の条件は`isDrawnLineShape`に任せ、ここでは今の曲線（`type`が`'curve'`）・弧（`'arc'`）だけを足す。2つの関数を分けて残すのは意味が違うため
+ * 結合できる線か。直線、区間の種類によらず開いたパス（曲線のパスを含む）、または弧（円は含めない）。
+ * 続けて引く線の形の条件は`isDrawnLineShape`に任せ、ここでは弧（`'arc'`）だけを足す。2つの関数を分けて残すのは意味が違うため
  * （結合・吸い付きの対象／続けて引く線の形）で、結合できる線を広げるときはこの関数だけを変える。
  * 結合・吸い付きの対象の判定はすべてこの関数に従い、端点への吸い付きの対象の判定（`EndpointSnapRules`）もこの関数を使う。図形を書き換えない。
  * 弧でも`toJSON()`を呼ばずに真を返す。
@@ -82,7 +82,7 @@ export function isDrawnLineShape(shape) {
  * @returns {boolean}
  */
 export function isJoinableLine(shape) {
-    return isDrawnLineShape(shape) || shape.type === 'curve' || shape.type === 'arc';
+    return isDrawnLineShape(shape) || shape.type === 'arc';
 }
 
 /**
@@ -111,7 +111,7 @@ export function segmentKindsOf(data) {
  * `type`が`'line'`なら`segmentKindsOf(data)`（直線は直線の区間1つ。規則は`segmentKindsOf`に任せて写さない）、
  * それ以外は`data.segments.slice()`（要素は`toJSON()`が作った区間の値のまま。曲がり方を持つ区間は引っ張る点を含む。
  * `Path`のコンストラクタが写すため結果は共有しない）。使う側は`PathJoinRules`の中（`chainOf`）と`PathSegmentKindRules`。引数を書き換えない。
- * 今の曲線・弧は`chainSourceOf`を通してから渡す。
+ * 弧は`chainSourceOf`を通してから渡す。
  * @param {{type?: string, segments?: Array<Object>}} data 直線かパス（開いた線・閉じたパス）の`toJSON()`の値
  * @returns {Array<string|Object>} 区間の指定の並び（新しい配列）
  */
@@ -121,34 +121,14 @@ export function segmentSpecsOf(data) {
 }
 
 /**
- * 今の曲線・弧を区間として読む（`PathVertexRules`からも使う。今の曲線・弧から区間への変換の唯一の箇所。2次から3次への変換の式はここ、楕円の4分の1の近似の式は`arcChainSourceOf`）。
- * 弧（`data.type`が`'arc'`）なら`arcChainSourceOf`の結果（頂点3つと曲がり方を持つ区間2つの開いたパス）を返す。
- * `data.type`が`'curve'`なら、頂点2つ（始点・終点）と曲がり方を持つ区間1つの開いたパスの図形データに読み替えて返す（スタイル3つと線の端・角・グラデーションは元の値。`corners`なし）。
- * 頂点の並びは今の曲線の約束（`points[0]`＝始点・`[1]`＝制御点・`[2]`＝終点）から読む。
- * 2次ベジェの次数を上げた3次ベジェ（`control1 = 始点 + (制御点 - 始点) * 2 / 3`、`control2 = 終点 + (制御点 - 終点) * 2 / 3`）はすべての`t`で同じ点を通る（誤差なく同じ形）。
- * 計算の順は「差に2を掛けてから3で割る」（差が3の倍数の座標で厳密な値になるため）。それ以外の図形の値はそのまま返す。引数を書き換えない。
+ * 弧を区間として読む（`PathVertexRules`からも使う。弧から区間への変換の唯一の箇所。楕円の4分の1の近似の式は`arcChainSourceOf`）。
+ * 弧（`data.type`が`'arc'`）なら`arcChainSourceOf`の結果（頂点3つと曲がり方を持つ区間2つの開いたパス）を返す。それ以外の図形の値はそのまま返す。引数を書き換えない。
  * @param {Object} data 結合できる線の`toJSON()`の値
- * @returns {Object} 今の曲線・弧なら開いたパスの図形データ、それ以外は`data`そのもの
+ * @returns {Object} 弧なら開いたパスの図形データ、それ以外は`data`そのもの
  */
 export function chainSourceOf(data) {
     if (data.type === 'arc') return arcChainSourceOf(data);
-    if (data.type !== 'curve') return data;
-    const [s, c, e] = data.points;
-    return {
-        type: 'path',
-        points: [{ x: s.x, y: s.y }, { x: e.x, y: e.y }],
-        closed: false,
-        segments: [{
-            kind: SEGMENT_KIND_BEZIER,
-            control1: { x: s.x + (c.x - s.x) * 2 / 3, y: s.y + (c.y - s.y) * 2 / 3 },
-            control2: { x: e.x + (c.x - e.x) * 2 / 3, y: e.y + (c.y - e.y) * 2 / 3 }
-        }],
-        strokeColor: data.strokeColor,
-        strokeWidth: data.strokeWidth,
-        fillColor: data.fillColor,
-        ...strokeCapJoinEntry(data),
-        ...fillGradientEntry(data)
-    };
+    return data;
 }
 
 /**
@@ -206,7 +186,7 @@ function arcChainSourceOf(data) {
 
 /**
  * 結合できる線の端点の座標を返す（端点の読み方の唯一の箇所。外から読む入口）。
- * `chainSourceOf`で読み替えた頂点の並びの先頭（`'start'`）・末尾（`'end'`）。直線・パスは`points`の先頭・末尾、今の曲線は始点・終点、
+ * `chainSourceOf`で読み替えた頂点の並びの先頭（`'start'`）・末尾（`'end'`）。直線・パスは`points`の先頭・末尾、
  * 弧は始点`P(π)`・終点`P(2π)`（今の約束の位置では左端・右端。弧の`points`の先頭の中心・末尾の終了角の制御点ではない）。結合できる線の`toJSON()`の値を渡す。
  * 使う側は`PathJoinRules`の中（`buildJoinedPath`・`buildJoinedPathAt`・`buildExtendedPath`）と`EndpointSnapRules`（`findNearestEndpoint`）・`VertexSnapRules`（`snapVerticesOf`。弧の両端）。引数を書き換えない。
  * @param {Object} data 結合できる線の`toJSON()`の値
@@ -222,7 +202,7 @@ export function lineEndpointOf(data, end) {
 /**
  * 結合できる線の端点が図形データの何番目の頂点か（`getVertexIndexForHandle`が返す番号＝`points[i]`の`i`）を返す。
  * 端点のハンドルの判定（`EndpointSnapRules.resolveEndpointHandle`）の頂点の番号の読み方の唯一の箇所。
- * 直線・パスは0／`points.length - 1`、今の曲線は0／2（制御点の番号1は端点でない）。
+ * 直線・パスは0／`points.length - 1`。
  * 弧は`null`（弧の端は`chainSourceOf`が中心と半径から求めた点で、弧は頂点のハンドルを持たないためハンドル名から番号は得られない）。
  * 結合できる線の`toJSON()`の値を渡す。引数を書き換えない。
  * @param {{type?: string, points: Array<{x: number, y: number}>}} data 結合できる線の`toJSON()`の値
@@ -238,8 +218,8 @@ export function endpointVertexIndexOf(data, end) {
  * `toJSON()`の値から頂点と区間の種類と角の点の並びを作る（非公開）。頂点の配列は共有する（呼び出し側は書き換えない）。
  * 角の点は`readCornerFlags`の値の新しい配列で、**開いた線の端の点（先頭・末尾）は常に偽にする**
  * （「つながってできた点はなめらかな点」の唯一の箇所。端の点は、つなぐ・閉じることで途中の点になるか、結果でも端の点のまま角の考えがない点になるかのどちらか）。
- * 今の曲線・弧は`chainSourceOf`で曲がり方を持つ区間の開いたパスとして読む（今の曲線・弧を区間として読むのはここを通る）。区間は`segmentSpecsOf`で読む。
- * @param {{points: Array<{x: number, y: number}>, type?: string, segments?: Array<Object>}} data 開いた線・今の曲線・弧の`toJSON()`の値
+ * 弧は`chainSourceOf`で曲がり方を持つ区間の開いたパスとして読む（弧を区間として読むのはここを通る）。区間は`segmentSpecsOf`で読む。
+ * @param {{points: Array<{x: number, y: number}>, type?: string, segments?: Array<Object>}} data 開いた線・弧の`toJSON()`の値
  * @returns {SegmentChain}
  */
 function chainOf(data) {
@@ -297,7 +277,7 @@ function reverseChain(chain) {
  * 選択中の図形から結合の種類を判定する分類（表示倍率は見ない）。ボタンの押せる/押せないは、この分類ではなく`planJoin`の結果（許容距離を見る）で決まる（`PathJoiner.canJoin`）。
  * 負荷回避のため、図形の数 → `isJoinableLine`（`type`を先に見て、パスのときだけ`toJSON()`を呼ぶ）の順に判定し、`toJSON()`を呼ぶ回数を抑える。
  * @param {Array<Object>} shapes 選択中で変えられる図形を重なり順（`model.getEditableSelectedShapes()`の並び。奥が先）で並べた配列
- * @returns {'close'|'join'|null} 'close'＝結合できる線1本のうち、線として読んだ頂点（`chainSourceOf`）が3つ以上のもの（頂点3つ以上の開いたパスと弧。区間の種類によらない。直線・今の曲線・頂点2つのパスは頂点が2つでnull）を閉じる／'join'＝結合できる線2本（今の曲線・弧を含む）／それ以外はnull
+ * @returns {'close'|'join'|null} 'close'＝結合できる線1本のうち、線として読んだ頂点（`chainSourceOf`）が3つ以上のもの（頂点3つ以上の開いたパスと弧。区間の種類によらない。直線・頂点2つのパスは頂点が2つでnull）を閉じる／'join'＝結合できる線2本（弧を含む）／それ以外はnull
  */
 export function classifyJoin(shapes) {
     if (shapes.length === 1) {
@@ -319,7 +299,7 @@ export function classifyJoin(shapes) {
  * 重なっているときは除いた頂点につながっていた区間（最後の区間）が閉じる区間として種類を保つ。
  * 弧1本は`chainOf`（→`chainSourceOf`）の頂点3つ（始点・頂上・終点）・曲がり方を持つ区間2つに閉じる区間（終点→始点）を足した半月形の閉じたパスになる（見た目の弧は変わらない）。
  * 半月形は、弧1本と直線1本を結合（頂点4つで始点と終点が重なる開いたパス）した後にもう一度閉じても得られる（始点と終点が重なるため最後の頂点を除いた頂点3つの閉じたパス。塗れる）。
- * 直線・今の曲線・頂点2つのパス（`chainOf`の頂点が2つ）・閉じたパス・矩形・円は`null`。
+ * 直線・頂点2つのパス（`chainOf`の頂点が2つ）・閉じたパス・矩形・円は`null`。
  * 線の位置は渡さない（元は開いた線で線の位置を持たず、結果は既定の中央。開いた線を閉じても見た目を変えない）。
  * 線の端・角は元の図形の値を受け継ぐ（`strokeCapJoinEntry`）。
  * グラデーションは元（基準の線A）の値を受け継ぐ（絵の上の位置のまま）。
@@ -393,7 +373,7 @@ export function buildJoinedPath(a, b, tolerance) {
  * Aの頂点・区間とBの頂点・区間をつないで開いたパスを作る（非公開。`buildJoinedPath`・`buildJoinedPathAt`・`buildExtendedPath`が共有する）。
  * 頂点・区間の種類・角の点の並べ方の規則はここだけに置く。入力の配列は書き換えない。結果の`Path`は頂点・区間を写して持つため、元の図形と配列・頂点を共有しない（`buildClosedPath`の閉じたパスも`Path`のコンストラクタが写すため同じ）。結果は元の区間の種類と途中の角の点を保つ（`chainOf`が端の点を偽にしているため、つないだ点はなめらかな点）。
  * `merge`のとき除くのはBの端点だけで、その端点につながっていた区間（`bChain.kinds`の先頭／末尾）は残ったAの端点につながる区間として種類を保つ。
- * 除いたBの端点の側の引っ張る点は動かさない（Bの区間が曲がり方を持つ区間（今の曲線も同じ）で2つの端点が`tolerance`以内で離れていた場合だけ、その差の分Bの区間の端が動いて端の近くの形が変わる。完全に重なっていれば元のまま）。
+ * 除いたBの端点の側の引っ張る点は動かさない（Bの区間が曲がり方を持つ区間で2つの端点が`tolerance`以内で離れていた場合だけ、その差の分Bの区間の端が動いて端の近くの形が変わる。完全に重なっていれば元のまま）。
  * 結合後に頂点を動かしたときの引っ張る点のふるまいは、`Path`クラスのJSDocにある（`setVertex`・`translate`）。
  * 頂点の並べ方・まとめ方はここだけに置くため、規則を変えると`buildJoinedPath`・`buildJoinedPathAt`・`buildExtendedPath`が同時に変わる。変えるときは`test/shapes/PathJoinRules.test.js`の全ケースで確かめる。
  * 離れているとき（`merge`が偽）はAの区間とBの区間の間に間を埋める区間`gapSegmentKind`を1つ入れる。

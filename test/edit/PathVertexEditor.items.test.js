@@ -12,7 +12,6 @@ import { OperationMode } from '../../js/core/InputModes.js';
 import { DocumentSerializer } from '../../js/io/DocumentSerializer.js';
 import { Path } from '../../js/shapes/Path.js';
 import { Rect } from '../../js/shapes/Rect.js';
-import { Curve } from '../../js/shapes/Curve.js';
 
 /**
  * idを直接代入した頂点4つの開いたパスを作る。
@@ -209,8 +208,8 @@ test('何も変わらないときは履歴に入らない', () => {
     assert.equal(model.getShapes().length, 2);
 });
 
-test('作業データの往復で結果のパス・直線が保たれ、版は5のまま', () => {
-    const curve = new Curve(0, 0, 40, 20, '#000000', 2, null);
+test('作業データの往復で結果のパスが保たれ、版は8のまま', () => {
+    const curve = new Path([{ x: 0, y: 0 }, { x: 20, y: 30 }, { x: 40, y: 20 }], false, '#000000', 2, null, 'line');
     curve.id = 'shape-2';
     const { model, editor } = setupReal(
         [shapeItem(makePath('shape-1'), 'P', true, false), shapeItem(curve, 'C', true, false)],
@@ -228,5 +227,5 @@ test('作業データの往復で結果のパス・直線が保たれ、版は5�
     const restored = DocumentSerializer.deserialize(JSON.parse(text));
     assert.equal(JSON.stringify(DocumentSerializer.serialize(restored.items)), text);
     const types = model.getShapes().map((s) => s.toJSON().type);
-    assert.deepEqual(types, ['path', 'line']);
+    assert.deepEqual(types, ['path', 'path']);
 });

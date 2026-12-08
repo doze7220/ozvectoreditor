@@ -5,7 +5,6 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { Path } from '../../js/shapes/Path.js';
 import { Line } from '../../js/shapes/Line.js';
-import { Curve } from '../../js/shapes/Curve.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import {
@@ -98,17 +97,6 @@ describe('PathJoinRules のグラデーションの受け継ぎ', () => {
         assert.deepEqual(result.fillGradient, g);
     });
 
-    it('chainSourceOf：今の曲線の値を写す。値が無ければキーを持たない', () => {
-        const g = makeGradient();
-        const curve = new Curve(0, 0, 10, 0, '#000000', 2, '#ffffff', undefined, g);
-        const data = curve.toJSON();
-        const src = chainSourceOf(data);
-        assert.deepEqual(src.fillGradient, g);
-        assert.notEqual(src.fillGradient, undefined);
-        const none = chainSourceOf(new Curve(0, 0, 10, 0).toJSON());
-        assert.equal(Object.hasOwn(none, 'fillGradient'), false);
-    });
-
     it('作成途中の線：点を足す・消す・終える結果が、作成途中の線の値を受け継ぐ', () => {
         const g = makeGradient();
         const drawn = makePath([[0, 0], [10, 0]], g);
@@ -124,24 +112,22 @@ describe('PathJoinRules のグラデーションの受け継ぎ', () => {
 });
 
 describe('PathVertexRules のグラデーションの受け継ぎ', () => {
-    it('outlineSourceOf：直線・四角・今の曲線・パスの値を写す。値が無ければキーを持たない', () => {
+    it('outlineSourceOf：直線・四角・パスの値を写す。値が無ければキーを持たない', () => {
         const g = makeGradient();
         const line = new Line(0, 0, 10, 0, '#000000', 2, '#ffffff', undefined, g);
         const rect = new Rect(0, 0, 100, 50, '#000000', 2, '#ffffff', undefined, undefined, g);
-        const curve = new Curve(0, 0, 10, 0, '#000000', 2, '#ffffff', undefined, g);
-        for (const shape of [line, rect, curve, makePath([[0, 0], [10, 0], [20, 5]], g)]) {
+        for (const shape of [line, rect, makePath([[0, 0], [10, 0], [20, 5]], g)]) {
             assert.deepEqual(outlineSourceOf(shape.toJSON()).fillGradient, g);
         }
         assert.equal(Object.hasOwn(outlineSourceOf(new Line(0, 0, 10, 0).toJSON()), 'fillGradient'), false);
     });
 
-    it('planVertexInsertion：四角（パスへの作り直し）・直線・今の曲線・開いたパス・閉じたパスへの追加で値を受け継ぐ', () => {
+    it('planVertexInsertion：四角（パスへの作り直し）・直線・開いたパス・閉じたパスへの追加で値を受け継ぐ', () => {
         const g = makeGradient();
         const closed = new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }], true, '#000000', 2, '#ffffff', undefined, undefined, undefined, undefined, g);
         const cases = [
             [new Rect(0, 0, 100, 50, '#000000', 2, '#ffffff', undefined, undefined, g), { x: 50, y: 0 }],
             [new Line(0, 0, 100, 0, '#000000', 2, '#ffffff', undefined, g), { x: 50, y: 0 }],
-            [new Curve(0, 0, 100, 0, '#000000', 2, '#ffffff', undefined, g), { x: 50, y: 0 }],
             [makePath([[0, 0], [100, 0], [100, 100]], g), { x: 50, y: 0 }],
             [closed, { x: 50, y: 50 }],
         ];
@@ -152,7 +138,7 @@ describe('PathVertexRules のグラデーションの受け継ぎ', () => {
         }
     });
 
-    it('planVertexRemoval：パスのまま・直線になる・今の曲線の点の削除で値を受け継ぐ', () => {
+    it('planVertexRemoval：パスのまま・四角から作り直した点の削除で値を受け継ぐ', () => {
         const g = makeGradient();
         const path = makePath([[0, 0], [10, 0], [20, 5], [30, 5]], g);
         assert.deepEqual(planVertexRemoval([{ shape: path, vertexIndex: 1 }])[0].shape.fillGradient, g);
@@ -160,10 +146,6 @@ describe('PathVertexRules のグラデーションの受け継ぎ', () => {
         assert.deepEqual(planVertexRemoval([{ shape: closed, vertexIndex: 0 }])[0].shape.fillGradient, g);
         const rect = new Rect(0, 0, 100, 50, '#000000', 2, '#ffffff', undefined, undefined, g);
         assert.deepEqual(planVertexRemoval([{ shape: rect, vertexIndex: 0 }])[0].shape.fillGradient, g);
-        const curve = new Curve(0, 0, 100, 0, '#000000', 2, '#ffffff', undefined, g);
-        const item = planVertexRemoval([{ shape: curve, vertexIndex: 1 }])[0];
-        assert.equal(item.shape.type, 'line');
-        assert.deepEqual(item.shape.fillGradient, g);
     });
 });
 
@@ -235,12 +217,4 @@ describe('PathCornerRules・PathSegmentKindRules のグラデーションの受�
         assert.deepEqual(toLine[0].shape.fillGradient, g);
     });
 
-    it('planSegmentKindSwitch：今の曲線を直線にしても値を受け継ぐ', () => {
-        const g = makeGradient();
-        const curve = new Curve(0, 0, 100, 0, '#000000', 2, '#ffffff', undefined, g);
-        const plan = planSegmentKindSwitch([0, 2].map((vertexIndex) => ({ shape: curve, vertexIndex })), SegmentKindSwitch.TO_LINE);
-        assert.equal(plan.length, 1);
-        assert.equal(plan[0].shape.type, 'line');
-        assert.deepEqual(plan[0].shape.fillGradient, g);
-    });
 });

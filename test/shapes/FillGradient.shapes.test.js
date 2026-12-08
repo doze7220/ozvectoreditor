@@ -7,7 +7,6 @@ import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 import { Path } from '../../js/shapes/Path.js';
 import { Line } from '../../js/shapes/Line.js';
-import { Curve } from '../../js/shapes/Curve.js';
 import { applyAffineTransformToPoint } from '../../js/shapes/ShapeGeometry.js';
 
 /**
@@ -393,7 +392,6 @@ describe('Path（曲がり方を持つ区間を含む閉じたパス）のグラ
 
 const OPEN_LINE_CASES = [
     { name: 'Line', ShapeClass: Line, make: (...rest) => new Line(0, 0, 100, 50, '#000000', 2, '#ffffff', ...rest) },
-    { name: 'Curve', ShapeClass: Curve, make: (...rest) => new Curve(0, 0, 100, 50, '#000000', 2, '#ffffff', ...rest) },
 ];
 
 for (const { name, ShapeClass, make } of OPEN_LINE_CASES) {

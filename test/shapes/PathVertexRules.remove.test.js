@@ -7,7 +7,6 @@ import { planVertexRemoval } from '../../js/shapes/PathVertexRules.js';
 import { Path, SEGMENT_KIND_LINE, SEGMENT_KIND_SMOOTH, SEGMENT_KIND_BEZIER } from '../../js/shapes/Path.js';
 import { Line } from '../../js/shapes/Line.js';
 import { Rect } from '../../js/shapes/Rect.js';
-import { Curve } from '../../js/shapes/Curve.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 
 /** 座標の点を作る。
@@ -208,7 +207,7 @@ describe('planVertexRemoval: 閉じたパス', () => {
     });
 });
 
-describe('planVertexRemoval: 直線・矩形・今の曲線', () => {
+describe('planVertexRemoval: 直線・矩形', () => {
     it('直線はどちらか1点でも両方でも図形ごと消える', () => {
         const line = new Line(0, 0, 10, 0);
         line.id = 'l';
@@ -266,22 +265,6 @@ describe('planVertexRemoval: 直線・矩形・今の曲線', () => {
         assert.equal(planVertexRemoval(pick(rect, 0, 1, 2, 3))[0].shape, null);
     });
 
-    it('今の曲線の1点は残った順の直線、2点以上は図形ごと消える', () => {
-        const curve = new Curve(0, 0, 100, 0, '#aa0000', 6, '#00aa00');
-        curve.id = 'cv';
-        const pts = curve.toJSON().points;
-        for (const [index, keep] of [[0, [1, 2]], [1, [0, 2]], [2, [0, 1]]]) {
-            const r = planVertexRemoval(pick(curve, index))[0].shape;
-            assert.ok(r instanceof Line);
-            assert.deepEqual(r.toJSON().points, [pts[keep[0]], pts[keep[1]]]);
-            assert.equal(r.id, null);
-            assert.equal(r.strokeColor, '#aa0000');
-            assert.equal(r.strokeWidth, 6);
-            assert.equal(r.fillColor, '#00aa00');
-        }
-        assert.equal(planVertexRemoval(pick(curve, 0, 1))[0].shape, null);
-        assert.equal(planVertexRemoval(pick(curve, 0, 1, 2))[0].shape, null);
-    });
 });
 
 describe('planVertexRemoval: 対象外・入力の扱い', () => {
@@ -395,14 +378,6 @@ describe('planVertexRemoval: 線の端・角', () => {
         rect.id = 'r';
         assertCapJoin(planVertexRemoval(pick(rect, 0))[0]);
         assertCapJoin(planVertexRemoval(pick(rect, 0, 1))[0]);
-    });
-
-    it('今の曲線から消した結果（直線）は元の端・角', () => {
-        const curve = new Curve(0, 0, 100, 0, '#aa0000', 6, '#00aa00', CJ);
-        curve.id = 'cv';
-        const r = planVertexRemoval(pick(curve, 1))[0];
-        assert.ok(r.shape instanceof Line);
-        assertCapJoin(r);
     });
 
     it('初期値の元から消した結果は初期値のまま', () => {

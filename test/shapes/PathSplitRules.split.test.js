@@ -7,7 +7,6 @@ import { planSplitAtVertices } from '../../js/shapes/PathSplitRules.js';
 import { Path, SEGMENT_KIND_LINE, SEGMENT_KIND_SMOOTH, SEGMENT_KIND_BEZIER, resolveSegmentControls } from '../../js/shapes/Path.js';
 import { Line } from '../../js/shapes/Line.js';
 import { Rect } from '../../js/shapes/Rect.js';
-import { Curve } from '../../js/shapes/Curve.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 import { cubicBezierPoint } from '../../js/shapes/ShapeGeometry.js';
 
@@ -49,11 +48,9 @@ const targets = (shape, ...indexes) => indexes.map((vertexIndex) => ({ shape, ve
 const pointsOf = (path) => path.points.map((p) => [p.x, p.y]);
 
 describe('planSplitAtVertices：切れない図形', () => {
-    it('直線・今の曲線（どの点を選んでも）・円・点2つのパスは計画が空', () => {
+    it('直線・円・点2つのパスは計画が空', () => {
         const line = withId(new Line(0, 0, 10, 0), 'l');
         assert.deepEqual(planSplitAtVertices(targets(line, 0, 1)), []);
-        const curve = withId(new Curve(0, 0, 100, 0), 'k');
-        assert.deepEqual(planSplitAtVertices(targets(curve, 0, 1, 2)), []);
         const ellipse = withId(new Ellipse(0, 0, 10, 10), 'e');
         assert.deepEqual(planSplitAtVertices(targets(ellipse, 0, 1)), []);
         const two = withId(new Path([P(0, 0), P(10, 0)], false), 't');

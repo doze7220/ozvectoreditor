@@ -9,7 +9,6 @@ import { DocumentSerializer } from '../../js/io/DocumentSerializer.js';
 import { SpriteSerializer } from '../../js/io/SpriteSerializer.js';
 import { CodeExporter } from '../../js/io/CodeExporter.js';
 import { Line } from '../../js/shapes/Line.js';
-import { Curve } from '../../js/shapes/Curve.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 import { Path } from '../../js/shapes/Path.js';
@@ -90,14 +89,14 @@ function jsonWithoutId(shape) {
 }
 
 /**
- * 5種の図形（line・curve・rect・circle・arc）と開いた／閉じたパスを含む図形一式を作る。
+ * 5種の図形（line・曲線のパス・rect・circle・arc）と開いた／閉じたパスを含む図形一式を作る（1つ目のパスは頂点2つ・`bezier`1つ）。
  * @returns {Array<object>} 図形
  */
 function sampleShapes() {
     const square = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }];
     const shapes = [
         new Line(1, 2, 30, 40, '#ff0000', 5),
-        new Curve(0, 0, 100, 50, '#00ff00', 3),
+        new Path([{ x: 0, y: 0 }, { x: 100, y: 50 }], false, '#00ff00', 3, null, [{ kind: 'bezier', control1: { x: 100 / 3, y: 50 / 3 }, control2: { x: 200 / 3, y: 100 / 3 } }]),
         new Rect(10, 20, 50, 80, '#0000ff', 4, '#ffcc00'),
         new Ellipse(10, 20, 40, 60, 'circle', '#123456', 4, '#00ff00'),
         new Ellipse(10, 20, 40, 60, 'arc', '#abcdef', 1),
@@ -131,6 +130,8 @@ describe('FileContentReader: sourceの無いJS（新しいJS）の組み立て',
         silenceWarn(t);
         const shapes = sampleShapes();
         const data = withoutElementIds(spriteWithoutSource(shapes));
+        // 前の版のJSの`quadratic`（始点(0,0)・制御点(50,25)・終点(100,50)）。今のエディタは書き出さないので文字どおりに置く
+        data.elements[1] = { kind: 'quadratic', points: [{ x: 0, y: 0 }, { x: 50, y: 25 }, { x: 100, y: 50 }], strokeColor: '#00ff00', strokeWidth: 3, fillColor: null };
         const result = FileContentReader.deserializeFromText(asModule(data));
         assert.equal(result.ok, true);
         assert.equal(result.error, null);
@@ -139,7 +140,7 @@ describe('FileContentReader: sourceの無いJS（新しいJS）の組み立て',
         for (const index of [0, 5, 6]) {
             assert.deepStrictEqual(jsonWithoutId(result.shapes[index]), jsonWithoutId(shapes[index]));
         }
-        // 曲線の図形（Curve (0,0)→(100,50)、制御点は中点(50,25)）の`quadratic`は、同じ形のパス（頂点2つ・`bezier`1つ。引っ張る点は2/3の式の値）になる
+        // `quadratic`（(0,0)→(100,50)、制御点は中点(50,25)）は、同じ形のパス（頂点2つ・`bezier`1つ。引っ張る点は2/3の式の値）になる
         const controls = { control1: { x: (50 * 2) / 3, y: (25 * 2) / 3 }, control2: { x: 100 + (-50 * 2) / 3, y: 50 + (-25 * 2) / 3 } };
         assert.deepStrictEqual(jsonWithoutId(result.shapes[1]), {
             type: 'path', points: [{ x: 0, y: 0 }, { x: 100, y: 50 }], closed: false,
