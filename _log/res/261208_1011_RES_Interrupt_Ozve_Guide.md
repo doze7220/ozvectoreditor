@@ -205,7 +205,7 @@
         *   `node tools/check-rules.js` が終了コード0になることを確かめる。
         *   リポジトリの外の一時フォルダ（OS の一時フォルダ）に次のファイルを作って手で動かし、出力と終了コードを詳細作業内容に記録して、ファイルを消す：資料2章の例の写し（合格・0）、本アプリの形のスプライトのJS（`node -e` などで `SpriteSerializer.serialize` と `CodeExporter.toModuleText` から作る。合格・0）、図形の点を1つ消した・`strokeColor` を数にした・`children` を配列でなくした作業データ（不合格・位置と理由・1）、JSON の文法の誤り（不合格・全体を読めない・1）、`format` 違い（1）、図形0個（1）、引数なし（2）、無いファイル（2）。
 
-*   [ ] タスク6: 資料の7章（エディタとの関係）と8章（検査コマンド）
+*   [x] タスク6: 資料の7章（エディタとの関係）と8章（検査コマンド）
     *   **監査** : あり（資料の本文。`CanvasFileOperations`・`FileContentReader`・`SpriteSerializer`・`CodeExporter`・`tools/check-ozve.js` との照合が要る）
     *   **対象ファイル** :
         *   `./guide/OZVE_GUIDE.md` :（更新。末尾に7章・8章を足す）
@@ -297,7 +297,9 @@
 
 ### タスク6: 資料の7章（エディタとの関係）と8章（検査コマンド）
 *   **作業内容** :
-    *   （未記入）
+    *   `guide/OZVE_GUIDE.md` の末尾に `## 7. エディタで開く・書き出したJSとの関係`（7.1 開き方、7.2 読めないときの表、7.3 書き出したJSとの関係・`draw(ctx)` の使い方の `js` の例）と `## 8. 検査コマンド`（8.1 使い方、8.2 出力と終了コード・タスク5で記録した実際の出力の例（`text`）、8.3 検査で見つからないもの）を追加。出典は `CanvasFileOperations` の JSDoc（開く・インポート・判定の表）、`MenuItemRules` の `title`、`CodeExporter.toModuleText` の JSDoc と `DRAW_SOURCE`、`SpriteSerializer.serialize` の JSDoc、`tools/check-ozve.js`。
+    *   4.1・5.8（および2.6・6章）の検査コマンド（8章）への参照を `tools/check-ozve.js` の実際の検査内容と照合した：色の文字列の中身・既定へ補われる値は検査で見つからない旨、読み飛ばしの理由を検査で確かめられる旨は実際の動き（`deserializeFromText` の結果だけで判定）と合っており、食い違いなし（修正なし）。
+    *   確認：`node --test` 全件合格（5804件、fail 0。7・8章に例のフェンスは `js`・`text` だけで増減なし）、`node tools/check-rules.js` は違反0件。
 
 ### タスク7: 資料の9章（描画の命令文からの書き直し）
 *   **作業内容** :
