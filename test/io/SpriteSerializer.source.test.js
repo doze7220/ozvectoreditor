@@ -71,7 +71,11 @@ function makeItems() {
             new Path([{ x: 300, y: 0 }, { x: 340, y: 0 }, { x: 320, y: 30 }], true, '#123456', 2, '#abcdef'), 'p1'
         ), { name: '三角', visible: true, locked: false }),
         s(withId(
-            new Path([{ x: 400, y: 0 }, { x: 430, y: 20 }, { x: 460, y: 0 }, { x: 490, y: 20 }], false, '#654321', 2, null, 'smooth', [false, true, false, false]), 'p2'
+            new Path([{ x: 400, y: 0 }, { x: 430, y: 20 }, { x: 460, y: 0 }, { x: 490, y: 20 }], false, '#654321', 2, null, [
+                { kind: 'bezier', control1: { x: 410, y: 6.666666666666667 }, control2: { x: 420, y: 13.333333333333332 } },
+                { kind: 'bezier', control1: { x: 440, y: 13.333333333333332 }, control2: { x: 450, y: 0 } },
+                { kind: 'bezier', control1: { x: 470, y: 0 }, control2: { x: 480, y: 13.333333333333332 } }
+            ]), 'p2'
         ), { name: '折れ線', visible: true, locked: false })
     ];
 }
@@ -91,7 +95,7 @@ describe('SpriteSerializer.serialize の source', () => {
         assert.deepStrictEqual(Object.keys(data), ['format', 'formatVersion', 'bounds', 'elements', 'source']);
     });
 
-    it('source は DocumentSerializer.serialize(items) と等しく、隠した図形・名前・ロック・入れ子・閉じたフォルダ・複合パス・矩形・角を持つ', () => {
+    it('source は DocumentSerializer.serialize(items) と等しく、隠した図形・名前・ロック・入れ子・閉じたフォルダ・複合パス・矩形・曲がり方を持つ区間を持つ', () => {
         const items = makeItems();
         const data = SpriteSerializer.serialize(items);
         assert.deepStrictEqual(data.source, DocumentSerializer.serialize(items));
@@ -106,7 +110,8 @@ describe('SpriteSerializer.serialize の source', () => {
         assert.equal(text.includes('"collapsed":true'), true);
         assert.equal(text.includes('"compound":true'), true);
         assert.equal(text.includes('"type":"rect"'), true);
-        assert.equal(text.includes('"corners"'), true);
+        assert.equal(text.includes('"bezier"'), true);
+        assert.equal(text.includes('"corners"'), false);
         const [outer, comp, hidden, hiddenGroup] = data.source.shapes;
         assert.equal(outer.children.length, 2);
         assert.equal(outer.children[1].collapsed, true);

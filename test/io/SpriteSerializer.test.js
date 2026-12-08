@@ -9,7 +9,7 @@ import { DocumentSerializer } from '../../js/io/DocumentSerializer.js';
 import { Line } from '../../js/shapes/Line.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
-import { Path, SEGMENT_KIND_SMOOTH } from '../../js/shapes/Path.js';
+import { Path } from '../../js/shapes/Path.js';
 import { cubicBezierPoint } from '../../js/shapes/ShapeGeometry.js';
 import { planJoin } from '../../js/shapes/PathJoinRules.js';
 
@@ -473,6 +473,36 @@ describe('SpriteSerializer.computeShapesBounds', () => {
 });
 
 /**
+ * 頂点を通る曲線（一様なCatmull-Romを3次ベジェに直した形）になる、`'bezier'`と`'line'`の区間の並びを作る。
+ * 曲がる区間の前後の区間が曲がる区間なら、その頂点を前後の点として使い、そうでなければ折り返した仮の点を使う。
+ * 角の点（`corners[k] === true`の頂点k）では、両側の連なりを切る（その側は折り返した仮の点）。
+ * @param {Array<{x: number, y: number}>} points - 頂点
+ * @param {boolean} closed - 閉じたパスか
+ * @param {Array<string>|boolean} [kinds] - 区間ごとの種類（`'bezier'`なら曲がる区間、それ以外は`'line'`）。省く・`true`なら全区間が`'bezier'`
+ * @param {boolean[]} [corners] - 頂点ごとの角の点の印（省くと角なし）
+ * @returns {Array<{kind: string, control1?: {x: number, y: number}, control2?: {x: number, y: number}}>} 区間の並び（開いたパスn−1・閉じたパスn個）
+ */
+function curveSegments(points, closed, kinds = true, corners = []) {
+    const n = points.length;
+    const m = closed ? n : n - 1;
+    const curve = Array.from({ length: m }, (_, i) => kinds === true || kinds[i] === 'bezier');
+    return curve.map((isCurve, i) => {
+        if (!isCurve) return { kind: 'line' };
+        const a = points[i];
+        const b = points[(i + 1) % n];
+        const prev = closed ? (i - 1 + m) % m : i - 1;
+        const next = closed ? (i + 1) % m : i + 1;
+        const q0 = prev >= 0 && prev !== i && curve[prev] && corners[i] !== true ? points[prev] : { x: 2 * a.x - b.x, y: 2 * a.y - b.y };
+        const q3 = next < m && next !== i && curve[next] && corners[(i + 1) % n] !== true ? points[(next + 1) % n] : { x: 2 * b.x - a.x, y: 2 * b.y - a.y };
+        return {
+            kind: 'bezier',
+            control1: { x: a.x + (b.x - q0.x) / 6, y: a.y + (b.y - q0.y) / 6 },
+            control2: { x: b.x - (q3.x - a.x) / 6, y: b.y - (q3.y - a.y) / 6 },
+        };
+    });
+}
+
+/**
  * 曲線の区間だけのパスを作る（idつき）。
  * @param {Array<{x: number, y: number}>} points - 頂点
  * @param {boolean} closed - 閉じるか
@@ -482,7 +512,7 @@ describe('SpriteSerializer.computeShapesBounds', () => {
  * @returns {Path} 曲線のパス
  */
 function makeSmoothPathShape(points, closed, strokeColor = '#000000', strokeWidth = 2, fillColor = null) {
-    return withId(new Path(points, closed, strokeColor, strokeWidth, fillColor, SEGMENT_KIND_SMOOTH), 'sp');
+    return withId(new Path(points, closed, strokeColor, strokeWidth, fillColor, curveSegments(points, closed)), 'sp');
 }
 
 /**
@@ -540,7 +570,7 @@ describe('SpriteSerializer: 版3・bezierPath', () => {
 
     it('区間の種類の配列で作った直線と曲線が混ざる開いたパス: 区間・制御点・外枠（Phase 09-01b）', () => {
         const points = [{ x: 0, y: 0 }, { x: 40, y: 60 }, { x: 80, y: 0 }, { x: 120, y: 70 }, { x: 160, y: 10 }];
-        const path = withId(new Path(points, false, null, 2, null, ['line', 'smooth', 'smooth', 'line']), 'mx');
+        const path = withId(new Path(points, false, null, 2, null, curveSegments(points, false, ['line', 'bezier', 'bezier', 'line'])), 'mx');
         const data = SpriteSerializer.serialize([path]);
         const element = data.elements[0];
         assert.equal(element.kind, 'bezierPath');
@@ -608,13 +638,13 @@ describe('SpriteSerializer: 版3・bezierPath', () => {
     });
 });
 
-describe('SpriteSerializer: 角の点を含むパスの bezierPath（Phase 09-02a）', () => {
+describe('SpriteSerializer: ヒゲが一直線でない点を含むパスの bezierPath（Phase 09-02a）', () => {
     const points = [{ x: 0, y: 0 }, { x: 50, y: 80 }, { x: 100, y: 0 }, { x: 150, y: 60 }];
 
     for (const closed of [false, true]) {
-        it(`${closed ? '閉じた' : '開いた'}パス: 制御点は角なしと違い toDrawElement と一致し、外枠が形を囲む`, () => {
-            const plain = withId(new Path(points, closed, null, 2, null, SEGMENT_KIND_SMOOTH), 'pl');
-            const cornered = withId(new Path(points, closed, null, 2, null, SEGMENT_KIND_SMOOTH, [false, true, true, false]), 'co');
+        it(`${closed ? '閉じた' : '開いた'}パス: 制御点は一直線の場合と違い toDrawElement と一致し、外枠が形を囲む`, () => {
+            const plain = withId(new Path(points, closed, null, 2, null, curveSegments(points, closed)), 'pl');
+            const cornered = withId(new Path(points, closed, null, 2, null, curveSegments(points, closed, true, [false, true, true, false])), 'co');
             const data = SpriteSerializer.serialize([cornered]);
             const element = data.elements[0];
             assert.equal(element.kind, 'bezierPath');

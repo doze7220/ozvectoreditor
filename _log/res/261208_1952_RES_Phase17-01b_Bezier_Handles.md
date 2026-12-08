@@ -90,7 +90,7 @@ REQの要件を3本の計画書に分けた2本目（分け方の表は`./_log/r
 ## 3. タスクリスト
 各タスクの作業内容の最後の3項目（JSDocの確認・詳細作業内容の記入・開発資料の更新予定の追記）は、REQの「タスクごとの作業」で、どのタスクでも行う。
 
-*   [ ] タスク1: `'smooth'`・`corners`を形の入力に使うだけのテストを、同じ形の`'bezier'`の入力に置き換える（要件9の準備）
+*   [x] タスク1: `'smooth'`・`corners`を形の入力に使うだけのテストを、同じ形の`'bezier'`の入力に置き換える（要件9の準備）
     *   **監査** : あり（期待値の置き換えで、形・確かめていることを変えないかの判断が要る）
     *   **対象ファイル** :
         *   `test/`のうち、`SEGMENT_KIND_SMOOTH`・`'smooth'`・`corners`を使い、`test/shapes/{Path,ShapeGeometry,PathJoinRules,PathJoinRules.close,PathVertexRules.*,PathSplitRules.*}.test.js`以外のファイル（作業の初めに`grep`で一覧を作り、詳細作業内容に書く。17-01aの時点の当たり：`test/io/{CodeExporter,CodeExporter.gradient,DocumentSerializer.roundtrip,SpriteSerializer,SpriteSerializer.source,SpriteRoundTrip}`、`test/edit/CanvasFileOperations.source`、`test/shapes/{FillGradient.inheritance,StrokeCapJoin,OutlineMethods}`ほか）:（更新）
@@ -206,7 +206,17 @@ REQの要件を3本の計画書に分けた2本目（分け方の表は`./_log/r
 
 ### タスク1: `'smooth'`・`corners`を形の入力に使うだけのテストを、同じ形の`'bezier'`の入力に置き換える
 *   **作業内容** :
-    *   (未記入)
+    *   ソース（`js/`）は変えていない。作業の初めに`grep`で`SEGMENT_KIND_SMOOTH`・`'smooth'`・`corners`を使うテストを探し、対象外（`shapes/`の`Path`・`ShapeGeometry`・`PathJoinRules*`・`PathVertexRules.*`・`PathSplitRules.*`のテスト）と、版7→8の移行の入力として`'smooth'`・`corners`を使う`io/DocumentSerializer.migration.test.js`・読み取り側が`'smooth'`を断ることを確かめる`io/DrawElementReader.test.js`・無関係な`core/`（四隅の意味の`corners`）を除いた次の17ファイルを置き換えた。
+        *   `test/edit/`：`CanvasFileOperations.source`・`EndpointSnapper`・`InsertTarget.flow`・`PathJoiner`
+        *   `test/io/`：`CodeExporter`・`CodeExporter.compound`・`CodeExporter.gradient`・`DocumentSerializer.errors`・`DocumentSerializer.roundtrip`・`FileContentReader`・`SpriteRoundTrip`・`SpriteSerializer`・`SpriteSerializer.source`
+        *   `test/shapes/`：`EndpointSnapRules`・`FillGradient.shapes`・`OutlineMethods`・`StrokeCapJoin`
+    *   置き換えの形：`'smooth'`の区間の入力は、同じ形になる`'bezier'`の区間（式は版7の`'smooth'`の式＝一様なCatmull-Romの3次ベジェ、`corners`は両側の連なりを切る）に直した。入力が1〜2か所のファイル（`CanvasFileOperations.source`・`SpriteSerializer.source`・`OutlineMethods`・`StrokeCapJoin`）は、作業中に`Path`の値で求めたリテラルを書いた。入力が多いファイルは、テストのファイル内に補助関数`curveSegments(points, closed, kinds, corners)`（`EndpointSnapper`・`InsertTarget.flow`・`PathJoiner`は同じ式で`'bezier'`だけの`curveSegmentsThrough(points, closed)`）を置き、JSDocを書いた。テストのファイルはほかのテストのファイルをimportしない決まり（資料のimportの表に`test/ -> test/`が無い）ので、補助関数は共有せず各ファイルに置いた。
+    *   期待値：`'smooth'`の区間の期待値は`'bezier'`にした（点の種類・区間の数・形は同じ）。結合・閉じるの結果（`EndpointSnapper`・`PathJoiner`）の区間の種類は、今の規則の出力（曲線の区間をつなぐと`'bezier'`、間を埋める区間と直線の区間は`'line'`）に合わせ、元の区間は`toJSON().segments`と比べる形にした。
+    *   往復・書き出しを確かめるケース：`corners`の往復（`DocumentSerializer.roundtrip`の「角の点を含むパスの往復」・`SpriteRoundTrip`の角の点のケース・`SpriteSerializer`の角の点のパス・`CodeExporter`の角の点のパス）は、ヒゲが一直線でない点を含む`'bezier'`の区間の往復・書き出しの一致に替え、「`corners`のキーが出ない」ことを確かめる形にした。`SpriteSerializer.source`の`"corners"`が出ることの確認は、`"bezier"`が出て`"corners"`が出ないことの確認にした。`DocumentSerializer.roundtrip`の`curvedPath`（09-02b）は`corners`の引数・`expectCorners`・キー順の`corners`を除いた。
+    *   消したテスト：`io/DocumentSerializer.errors.test.js`の「不正な corners のスキップ（Phase 09-02a）」の群（4ケース）は、`corners`の検証そのものを確かめるもので、`'bezier'`の入力に置き換えると確かめる対象が無くなる（b-5で`corners`は知らないキーとして読まない）ため消した。`corners`を読まないことのテストはb-5で足す。
+    *   `node --test`：5607件すべて合格。`node tools/check-rules.js`：違反0件。
+    *   JSDocの確認：足した補助関数にはすべて`@param`・`@returns`を書いた。
+    *   開発資料の更新予定：なし。
 
 ### タスク2: 結合の規則（`PathJoinRules`）から角の印を除き、つないだ点の種類をヒゲのとおりにする
 *   **作業内容** :
@@ -243,3 +253,4 @@ REQの要件を3本の計画書に分けた2本目（分け方の表は`./_log/r
     *   【Phase12-02】(d)（記入）
 *   **目視で確かめてほしい所**：点の削除で前後がつながった形が、前後のヒゲのとおりになっているか。分割・閉じ直し・結合で形が変わらないか。
 *   『参照する責務』の記述と実コードの相違：特になし（本書の作成時点）。
+*   **タスク1（テストの置き換え）で気づいたこと**：テストの補助関数`curveSegments`は版7の`'smooth'`の式の写しで、式は`js/`ではなくテストのファイルに置いてある（ソースの式は17-01aで移行・作成途中に写し済みで、b-5で`ShapeGeometry.computeSmoothSegmentControls`を消す）。b-5以降、これらの補助関数の式を直す必要は無い（入力の値を作るだけ）。`DocumentSerializer.errors`の不正`corners`のスキップ群は消した（上記）。

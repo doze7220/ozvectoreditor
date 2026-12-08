@@ -9,7 +9,7 @@ import { VectorModel } from '../../js/core/VectorModel.js';
 import { HistoryManager } from '../../js/core/HistoryManager.js';
 import { SnapshotAdapter } from '../../js/edit/SnapshotAdapter.js';
 import { Line } from '../../js/shapes/Line.js';
-import { Path, SEGMENT_KIND_SMOOTH } from '../../js/shapes/Path.js';
+import { Path } from '../../js/shapes/Path.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 import { createDrawnCurve, addDrawnPoint, moveDrawnTip } from '../../js/shapes/PathJoinRules.js';
 import { isSmoothAnchor } from '../../js/shapes/BezierHandle.js';
@@ -829,12 +829,35 @@ test('実物の組み合わせ: 新しく引いた線のスタイルは直前に
 });
 
 /**
- * 区間がすべて曲線のパス（曲線のツールの作成途中の線の形）を作る。idは代入しない。
- * @param {Array<{x:number,y:number}>} points 頂点（付いてくる線の先を含む）
+ * 頂点を通る曲線（一様なCatmull-Romを3次ベジェに直した形）になる、全区間`'bezier'`の区間の並びを作る。
+ * @param {Array<{x:number,y:number}>} points 頂点
+ * @param {boolean} closed 閉じたパスか
+ * @returns {Array<{kind: string, control1: {x: number, y: number}, control2: {x: number, y: number}}>} 区間の並び（開いたパスn−1・閉じたパスn個）
+ */
+function curveSegmentsThrough(points, closed) {
+    const n = points.length;
+    const m = closed ? n : n - 1;
+    return Array.from({ length: m }, (_, i) => {
+        const a = points[i];
+        const b = points[(i + 1) % n];
+        const prev = closed ? (i - 1 + m) % m : i - 1;
+        const next = closed ? (i + 1) % m : i + 1;
+        const q0 = prev >= 0 && prev !== i ? points[prev] : { x: 2 * a.x - b.x, y: 2 * a.y - b.y };
+        const q3 = next < m && next !== i ? points[(next + 1) % n] : { x: 2 * b.x - a.x, y: 2 * b.y - a.y };
+        return bez(
+            a.x + (b.x - q0.x) / 6, a.y + (b.y - q0.y) / 6,
+            b.x - (q3.x - a.x) / 6, b.y - (q3.y - a.y) / 6,
+        );
+    });
+}
+
+/**
+ * 区間がすべて曲線（`'bezier'`）のパスを作る。idは代入しない。
+ * @param {Array<{x:number,y:number}>} points 頂点
  * @returns {Path} 曲線の区間の開いたパス
  */
 function makeSmoothDraft(points) {
-    return new Path(points, false, undefined, undefined, undefined, SEGMENT_KIND_SMOOTH);
+    return new Path(points, false, undefined, undefined, undefined, curveSegmentsThrough(points, false));
 }
 
 /**
@@ -916,7 +939,8 @@ test('isDrawingLine（曲線のツール）: 曲線の区間の開いたパス�
     assert.deepEqual(open.calls, []);
     assert.deepEqual(open.lengths, []);
     assert.equal(setupFakeDrawing([], makeArc(null)).snapper.isDrawingLine(), false);
-    const closed = new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }], true, undefined, undefined, undefined, SEGMENT_KIND_SMOOTH);
+    const closedPoints = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }];
+    const closed = new Path(closedPoints, true, undefined, undefined, undefined, curveSegmentsThrough(closedPoints, true));
     assert.equal(setupFakeDrawing([], closed).snapper.isDrawingLine(), false);
 });
 
@@ -1073,7 +1097,7 @@ test("実物の組み合わせ（曲線のツール）: 曲線のパスの終点
     assert.equal(shapes.length, 1);
     assert.equal(shapes[0].id, 'p');
     assert.deepEqual(shapes[0].points, [{ x: 0, y: 0 }, { x: 120, y: 0 }, { x: 120, y: 60 }, { x: 180, y: 120 }]);
-    assert.deepEqual(shapes[0].segments, [{ kind: 'smooth' }, bez(120, 20, 110, 40), bez(130, 80, 160, 100)]);
+    assert.deepEqual(shapes[0].segments, [bez(40, 0, 80, 0), bez(120, 20, 110, 40), bez(130, 80, 160, 100)]);
 });
 
 test("実物の組み合わせ（曲線のツール）: 引いている途中に別の線の端点へ吸い付いてクリック → 1本の開いたパス・基準の線の位置・もう一方を除く・描いた区間は'bezier'", () => {
@@ -1121,7 +1145,7 @@ test("実物の組み合わせ（曲線のツール）: 同じ線の両端の間
     assert.deepEqual(shapes[0].segments, [{ kind: 'line' }, bez(100, 40, 80, 120), bez(40, 120, 20, 40)]);
 });
 
-test('実物の組み合わせ（直線のツール）: 曲線のパスの終点から描き足す → 区間[...元のsmooth, line]', () => {
+test("実物の組み合わせ（直線のツール）: 曲線のパスの終点から描き足す → 区間[...元の'bezier', line]", () => {
     const p = makeSmoothPath('p', [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }]);
     const { model, snapper } = setupReal([p]);
     drawLine(model, 100, 100, 200, 100);
@@ -1130,10 +1154,10 @@ test('実物の組み合わせ（直線のツール）: 曲線のパスの終点
     assert.equal(shapes.length, 1);
     assert.equal(shapes[0].id, 'p');
     assert.deepEqual(shapes[0].points, [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 200, y: 100 }]);
-    assert.deepEqual(shapes[0].segments, [{ kind: 'smooth' }, { kind: 'smooth' }, { kind: 'line' }]);
+    assert.deepEqual(shapes[0].segments, [...p.toJSON().segments, { kind: 'line' }]);
 });
 
-test('実物の組み合わせ（曲線のパスの端点のドラッグ）: 曲線のパスどうしの結合 → 結果だけが選択・全区間smooth', () => {
+test("実物の組み合わせ（曲線のパスの端点のドラッグ）: 曲線のパスどうしの結合 → 結果だけが選択・全区間'bezier'", () => {
     const s1 = makeSmoothPath('s1', [{ x: 0, y: 0 }, { x: 50, y: 0 }, { x: 100, y: 0 }]);
     const s2 = makeSmoothPath('s2', [{ x: 200, y: 0 }, { x: 250, y: 0 }, { x: 300, y: 0 }]);
     const { model, history, snapper } = setupReal([s1, s2]);
@@ -1147,11 +1171,11 @@ test('実物の組み合わせ（曲線のパスの端点のドラッグ）: 曲
     const joined = dump(model);
     assert.equal(joined.length, 1);
     assert.equal(joined[0].points.length, 5);
-    assert.deepEqual(joined[0].segments, [{ kind: 'smooth' }, { kind: 'smooth' }, { kind: 'smooth' }, { kind: 'smooth' }]);
+    assert.deepEqual(joined[0].segments.map((segment) => segment.kind), ['bezier', 'bezier', 'bezier', 'bezier']);
     assert.deepEqual(model.getSelectedIds(), [joined[0].id]);
 });
 
-test('実物の組み合わせ（曲線のパスの端点のドラッグ）: 頂点4つの曲線のパスを閉じる → 閉じたパス・全区間smooth', () => {
+test("実物の組み合わせ（曲線のパスの端点のドラッグ）: 頂点4つの曲線のパスを閉じる → 閉じたパス・全区間'bezier'", () => {
     const p = makeSmoothPath('p', [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }]);
     const { model, history, snapper } = setupReal([p]);
     const dragged = { shapeId: 'p', end: 'end' };
@@ -1166,7 +1190,7 @@ test('実物の組み合わせ（曲線のパスの端点のドラッグ）: 頂
     assert.equal(shapes[0].id, 'p');
     assert.equal(shapes[0].closed, true);
     assert.equal(shapes[0].points.length, 3);
-    assert.deepEqual(shapes[0].segments, shapes[0].points.map(() => ({ kind: 'smooth' })));
+    assert.deepEqual(shapes[0].segments.map((segment) => segment.kind), shapes[0].points.map(() => 'bezier'));
 });
 
 test('joinDraggedEndpoint（2点の曲線のパスの端点のドラッグ。Phase 09-03a）: 曲がり方を持つ区間を含むパスでreplaceShape（select:true）を呼ぶ', () => {

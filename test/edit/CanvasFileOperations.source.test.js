@@ -52,7 +52,11 @@ function sourceItems() {
         { kind: 'shape', shape: new Ellipse(100, 200, 160, 240, 'arc', '#0000dd', 2, null), name: '弧', visible: true, locked: false },
         {
             kind: 'shape',
-            shape: new Path([{ x: 400, y: 0 }, { x: 430, y: 20 }, { x: 460, y: 0 }, { x: 490, y: 20 }], false, '#654321', 2, null, 'smooth', [false, true, false, false]),
+            shape: new Path([{ x: 400, y: 0 }, { x: 430, y: 20 }, { x: 460, y: 0 }, { x: 490, y: 20 }], false, '#654321', 2, null, [
+                { kind: 'bezier', control1: { x: 410, y: 6.666666666666667 }, control2: { x: 420, y: 13.333333333333332 } },
+                { kind: 'bezier', control1: { x: 440, y: 13.333333333333332 }, control2: { x: 450, y: 0 } },
+                { kind: 'bezier', control1: { x: 470, y: 0 }, control2: { x: 480, y: 13.333333333333332 } }
+            ]),
             name: '曲線', visible: true, locked: false
         }
     ];
@@ -192,8 +196,9 @@ describe('CanvasFileOperations: 書き出したJS（source入り）を開く', (
         assert.equal(opened.find((i) => i.name === '閉じた中').collapsed, true);
         assert.equal(opened.find((i) => i.name === '複合').compound, true);
         const curve = opened.find((i) => i.name === '曲線').shape.toJSON();
-        assert.equal(curve.corners[1], true);
-        assert.equal(curve.segments[0].kind, 'smooth');
+        assert.equal('corners' in curve, false);
+        assert.deepEqual(curve.segments.map((segment) => segment.kind), ['bezier', 'bezier', 'bezier']);
+        assert.deepEqual(curve.segments[1].control2, { x: 450, y: 0 });
     });
 });
 

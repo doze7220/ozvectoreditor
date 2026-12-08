@@ -9,7 +9,7 @@ import { SpriteSerializer } from '../../js/io/SpriteSerializer.js';
 import { drawCompoundPath } from '../../js/core/CompoundPathRenderer.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
-import { Path, SEGMENT_KIND_SMOOTH } from '../../js/shapes/Path.js';
+import { Path } from '../../js/shapes/Path.js';
 
 /**
  * スプライトデータからJSのテキストを組み立て、動的importして既定のexportを返す。
@@ -156,6 +156,36 @@ function gradientOf(type, overrides = {}) {
     };
 }
 
+/**
+ * 頂点を通る曲線（一様なCatmull-Romを3次ベジェに直した形）になる、`'bezier'`と`'line'`の区間の並びを作る。
+ * 曲がる区間の前後の区間が曲がる区間なら、その頂点を前後の点として使い、そうでなければ折り返した仮の点を使う。
+ * 角の点（`corners[k] === true`の頂点k）では、両側の連なりを切る（その側は折り返した仮の点）。
+ * @param {Array<{x: number, y: number}>} points - 頂点
+ * @param {boolean} closed - 閉じたパスか
+ * @param {Array<string>|boolean} [kinds] - 区間ごとの種類（`'bezier'`なら曲がる区間、それ以外は`'line'`）。省く・`true`なら全区間が`'bezier'`
+ * @param {boolean[]} [corners] - 頂点ごとの角の点の印（省くと角なし）
+ * @returns {Array<{kind: string, control1?: {x: number, y: number}, control2?: {x: number, y: number}}>} 区間の並び（開いたパスn−1・閉じたパスn個）
+ */
+function curveSegments(points, closed, kinds = true, corners = []) {
+    const n = points.length;
+    const m = closed ? n : n - 1;
+    const curve = Array.from({ length: m }, (_, i) => kinds === true || kinds[i] === 'bezier');
+    return curve.map((isCurve, i) => {
+        if (!isCurve) return { kind: 'line' };
+        const a = points[i];
+        const b = points[(i + 1) % n];
+        const prev = closed ? (i - 1 + m) % m : i - 1;
+        const next = closed ? (i + 1) % m : i + 1;
+        const q0 = prev >= 0 && prev !== i && curve[prev] && corners[i] !== true ? points[prev] : { x: 2 * a.x - b.x, y: 2 * a.y - b.y };
+        const q3 = next < m && next !== i && curve[next] && corners[(i + 1) % n] !== true ? points[(next + 1) % n] : { x: 2 * b.x - a.x, y: 2 * b.y - a.y };
+        return {
+            kind: 'bezier',
+            control1: { x: a.x + (b.x - q0.x) / 6, y: a.y + (b.y - q0.y) / 6 },
+            control2: { x: b.x - (q3.x - a.x) / 6, y: b.y - (q3.y - a.y) / 6 },
+        };
+    });
+}
+
 const square = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }];
 const STYLE = { strokeColor: '#112233', strokeWidth: 3, strokePosition: 'center', strokeCap: 'butt', strokeJoin: 'miter', fillColor: '#abcdef' };
 
@@ -167,7 +197,7 @@ describe('書き出したJSの draw とエディタの draw: グラデーショ�
                 new Rect(0, 0, 100, 60, '#000000', 2, '#abcdef', 'center', {}, g),
                 new Ellipse(0, 0, 80, 50, 'circle', '#000000', 2, '#abcdef', 'center', {}, g),
                 new Path(square, true, '#000000', 2, '#abcdef', undefined, undefined, 'center', {}, g),
-                new Path(square, true, '#000000', 2, '#abcdef', SEGMENT_KIND_SMOOTH, undefined, 'center', {}, g),
+                new Path(square, true, '#000000', 2, '#abcdef', curveSegments(square, true), undefined, 'center', {}, g),
             ]);
             const createName = type === 'linear' ? 'createLinearGradient' : 'createRadialGradient';
             assert.equal(log.filter((c) => c[0] === createName).length, 4);

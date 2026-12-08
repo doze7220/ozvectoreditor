@@ -9,7 +9,7 @@ import { ShapeFactory, SHAPE_TYPES } from '../../js/core/ShapeFactory.js';
 import { Line } from '../../js/shapes/Line.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
-import { Path, SEGMENT_KIND_SMOOTH } from '../../js/shapes/Path.js';
+import { Path } from '../../js/shapes/Path.js';
 import { planJoin } from '../../js/shapes/PathJoinRules.js';
 
 /**
@@ -362,29 +362,57 @@ describe('path の往復', () => {
 });
 
 /**
+ * 頂点を通る曲線（一様なCatmull-Romを3次ベジェに直した形）になる、`'bezier'`と`'line'`の区間の並びを作る。
+ * 曲がる区間の前後の区間が曲がる区間なら、その頂点を前後の点として使い、そうでなければ折り返した仮の点を使う。
+ * 角の点（`corners[k] === true`の頂点k）では、両側の連なりを切る（その側は折り返した仮の点）。
+ * @param {Array<{x: number, y: number}>} points - 頂点
+ * @param {boolean} closed - 閉じたパスか
+ * @param {Array<string>|boolean} [kinds] - 区間ごとの種類（`'bezier'`なら曲がる区間、それ以外は`'line'`）。省く・`true`なら全区間が`'bezier'`
+ * @param {boolean[]} [corners] - 頂点ごとの角の点の印（省くと角なし）
+ * @returns {Array<{kind: string, control1?: {x: number, y: number}, control2?: {x: number, y: number}}>} 区間の並び（開いたパスn−1・閉じたパスn個）
+ */
+function curveSegments(points, closed, kinds = true, corners = []) {
+    const n = points.length;
+    const m = closed ? n : n - 1;
+    const curve = Array.from({ length: m }, (_, i) => kinds === true || kinds[i] === 'bezier');
+    return curve.map((isCurve, i) => {
+        if (!isCurve) return { kind: 'line' };
+        const a = points[i];
+        const b = points[(i + 1) % n];
+        const prev = closed ? (i - 1 + m) % m : i - 1;
+        const next = closed ? (i + 1) % m : i + 1;
+        const q0 = prev >= 0 && prev !== i && curve[prev] && corners[i] !== true ? points[prev] : { x: 2 * a.x - b.x, y: 2 * a.y - b.y };
+        const q3 = next < m && next !== i && curve[next] && corners[(i + 1) % n] !== true ? points[(next + 1) % n] : { x: 2 * b.x - a.x, y: 2 * b.y - a.y };
+        return {
+            kind: 'bezier',
+            control1: { x: a.x + (b.x - q0.x) / 6, y: a.y + (b.y - q0.y) / 6 },
+            control2: { x: b.x - (q3.x - a.x) / 6, y: b.y - (q3.y - a.y) / 6 },
+        };
+    });
+}
+
+/**
  * 区間の種類を指定して曲線のパスを作る（kinds の長さは頂点数-1。closed なら頂点数）。
  * @param {{x: number, y: number}[]} points - 頂点の並び
  * @param {boolean} closed - 閉じているか
- * @param {string[]} kinds - 区間ごとの種類（'line' または 'smooth'）
+ * @param {string[]} kinds - 区間ごとの種類（'line' または 'bezier'）
  * @param {(string|null)} [fillColor=null] - 塗りの色
  * @returns {Path} 区間の種類を設定したパス
  */
 function makeSmoothPath(points, closed, kinds, fillColor = null) {
-    const data = new Path(points, closed, '#102030', 3, fillColor, SEGMENT_KIND_SMOOTH).toJSON();
-    data.segments = kinds.map((kind) => ({ kind }));
-    return Path.fromJSON(data);
+    return new Path(points, closed, '#102030', 3, fillColor, curveSegments(points, closed, kinds));
 }
 
 describe('曲線のパスの往復', () => {
     const states = [
-        { name: '開いた曲線のパス', build: () => makeSmoothPath(PATH_POINTS, false, ['smooth', 'smooth', 'smooth']) },
-        { name: '閉じた曲線のパス', build: () => makeSmoothPath(PATH_POINTS, true, ['smooth', 'smooth', 'smooth', 'smooth']) },
-        { name: '直線と曲線の混在', build: () => makeSmoothPath(PATH_POINTS, false, ['line', 'smooth', 'line']) },
+        { name: '開いた曲線のパス', build: () => makeSmoothPath(PATH_POINTS, false, ['bezier', 'bezier', 'bezier']) },
+        { name: '閉じた曲線のパス', build: () => makeSmoothPath(PATH_POINTS, true, ['bezier', 'bezier', 'bezier', 'bezier']) },
+        { name: '直線と曲線の混在', build: () => makeSmoothPath(PATH_POINTS, false, ['line', 'bezier', 'line']) },
         {
             name: '頂点を動かした',
-            build: () => { const p = makeSmoothPath(PATH_POINTS, true, ['smooth', 'line', 'smooth', 'smooth']); p.setVertex(1, 130.25, -15.5); return p; },
+            build: () => { const p = makeSmoothPath(PATH_POINTS, true, ['bezier', 'line', 'bezier', 'bezier']); p.setVertex(1, 130.25, -15.5); return p; },
         },
-        { name: '塗りを付けた', build: () => makeSmoothPath(PATH_POINTS, true, ['smooth', 'smooth', 'smooth', 'smooth'], '#ffcc00') },
+        { name: '塗りを付けた', build: () => makeSmoothPath(PATH_POINTS, true, ['bezier', 'bezier', 'bezier', 'bezier'], '#ffcc00') },
     ];
     for (const state of states) {
         for (const route of ROUTES) {
@@ -392,7 +420,7 @@ describe('曲線のパスの往復', () => {
                 const warn = silenceWarn(t);
                 const path = state.build();
                 path.id = 'path-1';
-                assert.ok(path.segments.some((segment) => segment.kind === 'smooth'));
+                assert.ok(path.segments.some((segment) => segment.kind === 'bezier'));
                 assertRestoredWithPaths(route.run([path]), [path]);
                 const restored = route.run([path]).shapes[0];
                 assert.deepStrictEqual(restored.segments, path.segments);
@@ -559,30 +587,30 @@ describe('塗り・線なしの往復（作業データの版5）', () => {
     });
 });
 
-describe('角の点を含むパスの往復（Phase 09-02a）', () => {
+describe('ヒゲが一直線でない点を含むパスの往復（Phase 09-02a）', () => {
     const points = [{ x: 0, y: 0 }, { x: 100, y: 20 }, { x: 150, y: 100 }, { x: 40, y: 120 }];
     const states = [
-        { name: '開いたパス', build: () => new Path(points, false, '#102030', 3, null, SEGMENT_KIND_SMOOTH, [false, true, true, false]) },
-        { name: '閉じたパス', build: () => new Path(points, true, '#102030', 3, '#ffcc00', SEGMENT_KIND_SMOOTH, [true, false, true, false]) },
+        { name: '開いたパス', build: () => new Path(points, false, '#102030', 3, null, curveSegments(points, false, true, [false, true, true, false])) },
+        { name: '閉じたパス', build: () => new Path(points, true, '#102030', 3, '#ffcc00', curveSegments(points, true, true, [true, false, true, false])) },
     ];
     for (const state of states) {
         for (const route of ROUTES) {
-            it(`${state.name}の角の点が保たれる（${route.name}）`, (t) => {
+            it(`${state.name}のヒゲ（区間の値）が保たれる（${route.name}）`, (t) => {
                 const warn = silenceWarn(t);
                 const path = state.build();
                 path.id = 'path-1';
-                assert.ok(path.corners.includes(true));
+                assert.ok(path.segments.every((segment) => segment.kind === 'bezier'));
                 const result = route.run([path]);
                 assertRestoredWithPaths(result, [path]);
-                assert.deepStrictEqual(result.shapes[0].corners, path.corners);
-                assert.deepStrictEqual(result.shapes[0].toJSON().corners, path.corners);
+                assert.deepStrictEqual(result.shapes[0].segments, path.segments);
+                assert.equal('corners' in result.shapes[0].toJSON(), false);
                 assert.equal(warn.mock.callCount(), 0);
             });
         }
     }
 
-    it('角の点がないパスの作業データには corners が出ない', () => {
-        const path = new Path(points, false, '#102030', 3, null, SEGMENT_KIND_SMOOTH);
+    it('パスの作業データには corners が出ない', () => {
+        const path = new Path(points, false, '#102030', 3, null, curveSegments(points, false));
         path.id = 'path-1';
         const doc = DocumentSerializer.serialize([path]);
         assert.equal('corners' in doc.shapes[0], false);
@@ -595,11 +623,10 @@ describe('曲線の区間を持つパスの往復（Phase 09-02b）', () => {
      * @param {Array<{x: number, y: number}>} points - 頂点
      * @param {boolean} closed - 閉じるか
      * @param {string[]} kinds - 区間ごとの種類（`'bezier'`か`'line'`）
-     * @param {boolean[]} corners - 頂点ごとの角の点か
      * @param {string|null} fillColor - 塗りの色
      * @returns {Path} idを付けたパス
      */
-    const curvedPath = (points, closed, kinds, corners, fillColor = null) => {
+    const curvedPath = (points, closed, kinds, fillColor = null) => {
         const segments = kinds.map((kind, index) => {
             if (kind === 'line') return 'line';
             const a = points[index];
@@ -610,7 +637,7 @@ describe('曲線の区間を持つパスの往復（Phase 09-02b）', () => {
                 control2: { x: a.x + (b.x - a.x) * 2 / 3, y: a.y + (b.y - a.y) * 2 / 3 - 10 },
             };
         });
-        const path = new Path(points, closed, '#102030', 3, fillColor, segments, corners);
+        const path = new Path(points, closed, '#102030', 3, fillColor, segments);
         path.id = 'switched-1';
         return path;
     };
@@ -618,24 +645,20 @@ describe('曲線の区間を持つパスの往復（Phase 09-02b）', () => {
     const openPoints = [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 120, y: 60 }, { x: 120, y: 120 }];
     const states = [
         {
-            name: '曲線と直線の区間を持つ開いたパス（角の点あり）',
-            build: () => curvedPath(openPoints, false, ['bezier', 'bezier', 'line'], [false, true, false, false]),
-            expectCorners: true,
+            name: '曲線と直線の区間を持つ開いたパス',
+            build: () => curvedPath(openPoints, false, ['bezier', 'bezier', 'line']),
         },
         {
             name: '閉じた塗りありの曲線のパス（終点→始点の区間を含む）',
-            build: () => curvedPath(openPoints, true, ['bezier', 'bezier', 'bezier', 'bezier'], [true, false, false, false], '#ffcc00'),
-            expectCorners: true,
+            build: () => curvedPath(openPoints, true, ['bezier', 'bezier', 'bezier', 'bezier'], '#ffcc00'),
         },
         {
             name: '曲線の区間1つだけのパス',
-            build: () => curvedPath([{ x: 0, y: 0 }, { x: 30, y: 60 }], false, ['bezier'], [false, false]),
-            expectCorners: false,
+            build: () => curvedPath([{ x: 0, y: 0 }, { x: 30, y: 60 }], false, ['bezier']),
         },
         {
             name: '直線の区間1つだけのパス',
-            build: () => curvedPath([{ x: 0, y: 0 }, { x: 90, y: 30 }], false, ['line'], [false, false]),
-            expectCorners: false,
+            build: () => curvedPath([{ x: 0, y: 0 }, { x: 90, y: 30 }], false, ['line']),
         },
     ];
 
@@ -645,7 +668,7 @@ describe('曲線の区間を持つパスの往復（Phase 09-02b）', () => {
                 const warn = silenceWarn(t);
                 const shape = state.build();
                 if (shape.type === 'path') {
-                    assert.equal('corners' in shape.toJSON(), state.expectCorners);
+                    assert.equal('corners' in shape.toJSON(), false);
                 }
                 const result = route.run([shape]);
                 assertRestoredWithPaths(result, [shape]);
@@ -656,11 +679,11 @@ describe('曲線の区間を持つパスの往復（Phase 09-02b）', () => {
     }
 
     it('作業データの版は5のまま・図形データのキーは名前・表示・ロックのほかに増えない', () => {
-        const path = curvedPath(openPoints, false, ['bezier', 'bezier', 'line'], [false, true, false, false]);
+        const path = curvedPath(openPoints, false, ['bezier', 'bezier', 'line']);
         const doc = DocumentSerializer.serialize([path]);
         assert.equal(doc.version, 8);
         assert.deepStrictEqual(Object.keys(doc.shapes[0]), [
-            'type', 'id', 'points', 'closed', 'segments', 'corners', 'strokeColor', 'strokeWidth', 'fillColor',
+            'type', 'id', 'points', 'closed', 'segments', 'strokeColor', 'strokeWidth', 'fillColor',
             'name', 'visible', 'locked',
         ]);
     });
@@ -688,11 +711,14 @@ describe('曲がり方を持つ区間を含むパスの往復（Phase 09-03a）'
         },
         {
             name: '直線・曲線・曲がり方を持つ区間が混ざったパス',
-            build: () => new Path(points, false, '#102030', 3, null, ['line', 'smooth', bez(130, 20, 150, 60)]),
+            build: () => new Path(points, false, '#102030', 3, null, ['line', curveSegments(points, false, ['line', 'bezier', 'line'])[1], bez(130, 20, 150, 60)]),
         },
         {
-            name: '角の点を持つパス',
-            build: () => new Path(points, false, '#102030', 3, null, [bez(10, 30, 40, 50), 'smooth', 'smooth'], [false, true, false, false]),
+            name: '曲線の区間が続くパス（ヒゲが一直線でない点を含む）',
+            build: () => {
+                const through = curveSegments(points, false, ['line', 'bezier', 'bezier'], [false, true, false, false]);
+                return new Path(points, false, '#102030', 3, null, [bez(10, 30, 40, 50), through[1], through[2]]);
+            },
         },
     ];
     for (const state of states) {

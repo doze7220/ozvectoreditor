@@ -170,6 +170,36 @@ function buildTransforms() {
 }
 
 /**
+ * 頂点を通る曲線（一様なCatmull-Romを3次ベジェに直した形）になる、`'bezier'`と`'line'`の区間の並びを作る。
+ * 曲がる区間の前後の区間が曲がる区間なら、その頂点を前後の点として使い、そうでなければ折り返した仮の点を使う。
+ * 角の点（`corners[k] === true`の頂点k）では、両側の連なりを切る（その側は折り返した仮の点）。
+ * @param {Array<{x: number, y: number}>} points - 頂点
+ * @param {boolean} closed - 閉じたパスか
+ * @param {Array<string>|boolean} [kinds] - 区間ごとの種類（`'bezier'`なら曲がる区間、それ以外は`'line'`）。省く・`true`なら全区間が`'bezier'`
+ * @param {boolean[]} [corners] - 頂点ごとの角の点の印（省くと角なし）
+ * @returns {Array<{kind: string, control1?: {x: number, y: number}, control2?: {x: number, y: number}}>} 区間の並び（開いたパスn−1・閉じたパスn個）
+ */
+function curveSegments(points, closed, kinds = true, corners = []) {
+    const n = points.length;
+    const m = closed ? n : n - 1;
+    const curve = Array.from({ length: m }, (_, i) => kinds === true || kinds[i] === 'bezier');
+    return curve.map((isCurve, i) => {
+        if (!isCurve) return { kind: 'line' };
+        const a = points[i];
+        const b = points[(i + 1) % n];
+        const prev = closed ? (i - 1 + m) % m : i - 1;
+        const next = closed ? (i + 1) % m : i + 1;
+        const q0 = prev >= 0 && prev !== i && curve[prev] && corners[i] !== true ? points[prev] : { x: 2 * a.x - b.x, y: 2 * a.y - b.y };
+        const q3 = next < m && next !== i && curve[next] && corners[(i + 1) % n] !== true ? points[(next + 1) % n] : { x: 2 * b.x - a.x, y: 2 * b.y - a.y };
+        return {
+            kind: 'bezier',
+            control1: { x: a.x + (b.x - q0.x) / 6, y: a.y + (b.y - q0.y) / 6 },
+            control2: { x: b.x - (q3.x - a.x) / 6, y: b.y - (q3.y - a.y) / 6 },
+        };
+    });
+}
+
+/**
  * 検証する図形の一覧（名前つき）を作る。
  * @returns {Array<{name: string, create: function(): object}>} 図形を新しく作る関数の一覧
  */
@@ -177,6 +207,7 @@ function buildShapeCases() {
     const open = [{ x: 10, y: 20 }, { x: 50, y: 10 }, { x: 90, y: 60 }, { x: 40, y: 95 }];
     const five = [{ x: 10, y: 20 }, { x: 40, y: 5 }, { x: 80, y: 30 }, { x: 95, y: 70 }, { x: 30, y: 90 }];
     const bezier = (c1x, c1y, c2x, c2y) => ({ kind: 'bezier', control1: { x: c1x, y: c1y }, control2: { x: c2x, y: c2y } });
+    const mixedClosed = curveSegments(five, true, ['bezier', 'line', 'line', 'bezier', 'bezier']);
     return [
         { name: '直線', create: () => new Line(10, 20, 110, 90, '#ff0000', 3) },
         {
@@ -188,8 +219,8 @@ function buildShapeCases() {
         { name: '弧', create: () => new Ellipse(20, 30, 100, 80, 'arc', '#abcdef', 3) },
         { name: '開いたパス（直線だけ）', create: () => new Path(open, false, '#111111', 3) },
         { name: '閉じたパス（直線だけ・塗りあり）', create: () => new Path(open, true, '#222222', 2, '#ff00ff') },
-        { name: '開いたパス（曲線）', create: () => new Path(five, false, '#333333', 2, null, 'smooth') },
-        { name: '閉じたパス（曲線・塗りあり）', create: () => new Path(five, true, '#444444', 2, '#00ffff', 'smooth') },
+        { name: '開いたパス（曲線）', create: () => new Path(five, false, '#333333', 2, null, curveSegments(five, false)) },
+        { name: '閉じたパス（曲線・塗りあり）', create: () => new Path(five, true, '#444444', 2, '#00ffff', curveSegments(five, true)) },
         {
             name: '開いたパス（曲がり方を持つ区間）',
             create: () => new Path(open, false, '#555555', 2, null, [bezier(20, 0, 40, 30), bezier(70, 20, 80, 40), bezier(80, 90, 60, 100)]),
@@ -200,19 +231,19 @@ function buildShapeCases() {
         },
         {
             name: '開いたパス（直線・曲線・曲がり方を持つ区間の混ざり）',
-            create: () => new Path(five, false, '#777777', 2, null, [{ kind: 'line' }, { kind: 'smooth' }, bezier(90, 40, 100, 60), { kind: 'line' }]),
+            create: () => new Path(five, false, '#777777', 2, null, [{ kind: 'line' }, curveSegments(five, false, ['line', 'bezier', 'line', 'line'])[1], bezier(90, 40, 100, 60), { kind: 'line' }]),
         },
         {
             name: '閉じたパス（混ざり・塗りあり）',
-            create: () => new Path(five, true, '#888888', 2, '#aabbcc', [{ kind: 'smooth' }, { kind: 'line' }, bezier(90, 40, 100, 60), { kind: 'smooth' }, { kind: 'smooth' }]),
+            create: () => new Path(five, true, '#888888', 2, '#aabbcc', [mixedClosed[0], { kind: 'line' }, bezier(90, 40, 100, 60), mixedClosed[3], mixedClosed[4]]),
         },
         {
-            name: '開いたパス（角の点）',
-            create: () => new Path(five, false, '#999999', 2, null, 'smooth', [false, false, true, false, false]),
+            name: '開いたパス（ヒゲが一直線でない点）',
+            create: () => new Path(five, false, '#999999', 2, null, curveSegments(five, false, true, [false, false, true, false, false])),
         },
         {
-            name: '閉じたパス（角の点・塗りあり）',
-            create: () => new Path(five, true, '#aaaaaa', 2, '#bbbbbb', 'smooth', [true, false, true, false, false]),
+            name: '閉じたパス（ヒゲが一直線でない点・塗りあり）',
+            create: () => new Path(five, true, '#aaaaaa', 2, '#bbbbbb', curveSegments(five, true, true, [true, false, true, false, false])),
         },
     ];
 }
@@ -451,12 +482,13 @@ describe('スプライトの往復: 組み立てた図形の種類と値', () =>
         }
     });
 
-    it('曲線の区間は曲がり方を持つ区間になり、角の点は付かない', async () => {
-        const path = new Path([{ x: 10, y: 20 }, { x: 50, y: 10 }, { x: 90, y: 60 }], false, '#333333', 2, null, 'smooth');
+    it('曲線の区間は曲がり方を持つ区間のまま読み戻り、角の印は付かない', async () => {
+        const pathPoints = [{ x: 10, y: 20 }, { x: 50, y: 10 }, { x: 90, y: 60 }];
+        const path = new Path(pathPoints, false, '#333333', 2, null, curveSegments(pathPoints, false));
         const { result } = await exportAndRead([path]);
         const [shape] = result.shapes;
         assert.deepStrictEqual(shape.segments.map((s) => s.kind), ['bezier', 'bezier']);
-        assert.deepStrictEqual(shape.corners, [false, false, false]);
+        assert.equal('corners' in shape.toJSON(), false);
     });
 });
 

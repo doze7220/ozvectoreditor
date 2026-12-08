@@ -11,7 +11,7 @@ import { DocumentSerializer } from '../../js/io/DocumentSerializer.js';
 import { Line } from '../../js/shapes/Line.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
-import { Path, SEGMENT_KIND_SMOOTH } from '../../js/shapes/Path.js';
+import { Path } from '../../js/shapes/Path.js';
 
 /**
  * 2点を結ぶ開いたパス（頂点2つ・`'bezier'`の区間1つ）を作る。引っ張る点は始点→終点を3等分する点（曲線の図形の例だった形と同じ）。
@@ -604,6 +604,36 @@ describe('CodeExporter.extractSpriteDataText', () => {
     });
 });
 
+/**
+ * 頂点を通る曲線（一様なCatmull-Romを3次ベジェに直した形）になる、`'bezier'`と`'line'`の区間の並びを作る。
+ * 曲がる区間の前後の区間が曲がる区間なら、その頂点を前後の点として使い、そうでなければ折り返した仮の点を使う。
+ * 角の点（`corners[k] === true`の頂点k）では、両側の連なりを切る（その側は折り返した仮の点）。
+ * @param {Array<{x: number, y: number}>} points - 頂点
+ * @param {boolean} closed - 閉じたパスか
+ * @param {Array<string>|boolean} [kinds] - 区間ごとの種類（`'bezier'`なら曲がる区間、それ以外は`'line'`）。省く・`true`なら全区間が`'bezier'`
+ * @param {boolean[]} [corners] - 頂点ごとの角の点の印（省くと角なし）
+ * @returns {Array<{kind: string, control1?: {x: number, y: number}, control2?: {x: number, y: number}}>} 区間の並び（開いたパスn−1・閉じたパスn個）
+ */
+function curveSegments(points, closed, kinds = true, corners = []) {
+    const n = points.length;
+    const m = closed ? n : n - 1;
+    const curve = Array.from({ length: m }, (_, i) => kinds === true || kinds[i] === 'bezier');
+    return curve.map((isCurve, i) => {
+        if (!isCurve) return { kind: 'line' };
+        const a = points[i];
+        const b = points[(i + 1) % n];
+        const prev = closed ? (i - 1 + m) % m : i - 1;
+        const next = closed ? (i + 1) % m : i + 1;
+        const q0 = prev >= 0 && prev !== i && curve[prev] && corners[i] !== true ? points[prev] : { x: 2 * a.x - b.x, y: 2 * a.y - b.y };
+        const q3 = next < m && next !== i && curve[next] && corners[(i + 1) % n] !== true ? points[(next + 1) % n] : { x: 2 * b.x - a.x, y: 2 * b.y - a.y };
+        return {
+            kind: 'bezier',
+            control1: { x: a.x + (b.x - q0.x) / 6, y: a.y + (b.y - q0.y) / 6 },
+            control2: { x: b.x - (q3.x - a.x) / 6, y: b.y - (q3.y - a.y) / 6 },
+        };
+    });
+}
+
 describe('CodeExporter.toModuleText: 見た目の一致（曲線のパス）', () => {
     const pts = [{ x: 0, y: 0 }, { x: 100, y: 20 }, { x: 150, y: 100 }, { x: 40, y: 120 }];
 
@@ -617,45 +647,45 @@ describe('CodeExporter.toModuleText: 見た目の一致（曲線のパス）', (
      */
     function makeMixed(points, closed, kinds, fillColor) {
         return Path.fromJSON({
-            type: 'path', id: 'm', points, closed, segments: kinds.map((kind) => ({ kind })),
+            type: 'path', id: 'm', points, closed, segments: curveSegments(points, closed, kinds),
             strokeColor: '#112233', strokeWidth: 3, fillColor,
         });
     }
 
     it('開いた曲線のパス', async () => {
-        const path = new Path(pts, false, '#ff0000', 4, null, SEGMENT_KIND_SMOOTH);
+        const path = new Path(pts, false, '#ff0000', 4, null, curveSegments(pts, false));
         await assertSameAsEditor([path]);
         assert.ok(recordEditorDraw([path]).some((entry) => entry[0] === 'bezierCurveTo'));
     });
 
     it('閉じた全区間曲線のパス', async () => {
-        await assertSameAsEditor([new Path(pts, true, '#00ff00', 2, null, SEGMENT_KIND_SMOOTH)]);
+        await assertSameAsEditor([new Path(pts, true, '#00ff00', 2, null, curveSegments(pts, true))]);
     });
 
     it('塗った閉じた曲線のパス', async () => {
-        const path = new Path(pts, true, '#00ff00', 2, '#abcdef', SEGMENT_KIND_SMOOTH);
+        const path = new Path(pts, true, '#00ff00', 2, '#abcdef', curveSegments(pts, true));
         await assertSameAsEditor([path]);
         assert.ok(recordEditorDraw([path]).some((entry) => entry[0] === 'fill'));
     });
 
     it('線なしで塗りだけの曲線のパス', async () => {
-        await assertSameAsEditor([new Path(pts, true, null, 2, '#abcdef', SEGMENT_KIND_SMOOTH)]);
+        await assertSameAsEditor([new Path(pts, true, null, 2, '#abcdef', curveSegments(pts, true))]);
     });
 
     it('直線と曲線の混在（閉じる区間が直線）', async () => {
-        const path = makeMixed(pts, true, ['smooth', 'line', 'smooth', 'line'], '#fedcba');
+        const path = makeMixed(pts, true, ['bezier', 'line', 'bezier', 'line'], '#fedcba');
         await assertSameAsEditor([path]);
         const names = recordEditorDraw([path]).map((entry) => entry[0]);
         assert.equal(names.filter((name) => name === 'lineTo').length, 1);
     });
 
     it('直線と曲線の混在（閉じる区間が曲線）', async () => {
-        await assertSameAsEditor([makeMixed(pts, true, ['line', 'smooth', 'line', 'smooth'], null)]);
+        await assertSameAsEditor([makeMixed(pts, true, ['line', 'bezier', 'line', 'bezier'], null)]);
     });
 
     it('区間の種類の配列で作った直線と曲線が混ざる開いたパス（つなぎ目が角・なめらか）（Phase 09-01b）', async () => {
         const points = [{ x: 0, y: 0 }, { x: 40, y: 60 }, { x: 80, y: 0 }, { x: 120, y: 70 }, { x: 160, y: 10 }];
-        const path = new Path(points, false, '#112233', 3, null, ['line', 'smooth', 'smooth', 'line']);
+        const path = new Path(points, false, '#112233', 3, null, curveSegments(points, false, ['line', 'bezier', 'bezier', 'line']));
         await assertSameAsEditor([path]);
         const names = recordEditorDraw([path]).map((entry) => entry[0]);
         assert.equal(names.filter((name) => name === 'lineTo').length, 2);
@@ -663,7 +693,7 @@ describe('CodeExporter.toModuleText: 見た目の一致（曲線のパス）', (
     });
 
     it('頂点を動かした曲線のパス', async () => {
-        const path = new Path(pts, false, '#123456', 2, null, SEGMENT_KIND_SMOOTH);
+        const path = new Path(pts, false, '#123456', 2, null, curveSegments(pts, false));
         path.setVertex(1, 90, 60);
         await assertSameAsEditor([path]);
     });
@@ -671,7 +701,7 @@ describe('CodeExporter.toModuleText: 見た目の一致（曲線のパス）', (
     it('既存の図形との混在（描画順を保つ）', async () => {
         await assertSameAsEditor([
             new Rect(0, 0, 5, 5, '#111111', 1),
-            new Path(pts, true, '#222222', 6, '#999999', SEGMENT_KIND_SMOOTH),
+            new Path(pts, true, '#222222', 6, '#999999', curveSegments(pts, true)),
             new Line(0, 0, 10, 10, '#333333', 7),
             new Path(pts, true, '#444444', 3),
             makeBezierLine(0, 0, 30, 30),
@@ -727,26 +757,26 @@ describe('CodeExporter.toModuleText: bezierPathの規則（手で組み立てた
     });
 });
 
-describe('CodeExporter.toModuleText: 見た目の一致（角の点を含むパス。Phase 09-02a）', () => {
+describe('CodeExporter.toModuleText: 見た目の一致（ヒゲが一直線でない点を含むパス。Phase 09-02a）', () => {
     const pts = [{ x: 0, y: 0 }, { x: 100, y: 20 }, { x: 150, y: 100 }, { x: 40, y: 120 }];
 
     it('開いたパス', async () => {
-        const path = new Path(pts, false, '#ff0000', 4, null, SEGMENT_KIND_SMOOTH, [false, true, true, false]);
+        const path = new Path(pts, false, '#ff0000', 4, null, curveSegments(pts, false, true, [false, true, true, false]));
         await assertSameAsEditor([path]);
         assert.ok(recordEditorDraw([path]).some((entry) => entry[0] === 'bezierCurveTo'));
     });
 
     it('閉じたパス', async () => {
-        await assertSameAsEditor([new Path(pts, true, '#00ff00', 2, null, SEGMENT_KIND_SMOOTH, [true, false, false, true])]);
+        await assertSameAsEditor([new Path(pts, true, '#00ff00', 2, null, curveSegments(pts, true, true, [true, false, false, true]))]);
     });
 
     it('塗りありの閉じたパス', async () => {
-        await assertSameAsEditor([new Path(pts, true, '#112233', 2, '#abcdef', SEGMENT_KIND_SMOOTH, [false, true, false, false])]);
+        await assertSameAsEditor([new Path(pts, true, '#112233', 2, '#abcdef', curveSegments(pts, true, true, [false, true, false, false]))]);
     });
 
-    it('角の点で描画命令が角なしと変わる', () => {
-        const plain = new Path(pts, false, '#ff0000', 4, null, SEGMENT_KIND_SMOOTH);
-        const cornered = new Path(pts, false, '#ff0000', 4, null, SEGMENT_KIND_SMOOTH, [false, true, false, false]);
+    it('ヒゲが一直線でない点で描画命令が一直線の場合と変わる', () => {
+        const plain = new Path(pts, false, '#ff0000', 4, null, curveSegments(pts, false));
+        const cornered = new Path(pts, false, '#ff0000', 4, null, curveSegments(pts, false, true, [false, true, false, false]));
         assert.notDeepStrictEqual(recordEditorDraw([cornered]), recordEditorDraw([plain]));
     });
 });
@@ -795,8 +825,8 @@ describe('CodeExporter.toModuleText: ellipseのrotation（Phase 10-02）', () =>
 
 describe('CodeExporter.toModuleText: 線の位置の見た目の一致', () => {
     const points = [{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 40, y: 30 }, { x: 0, y: 30 }];
-    const pathWith = (position, fillColor, kind = undefined) => new Path(points, true, '#112233', 3, fillColor,
-        kind, [], position);
+    const pathWith = (position, fillColor, curved = false) => new Path(points, true, '#112233', 3, fillColor,
+        curved ? curveSegments(points, true) : undefined, [], position);
     for (const position of ['inside', 'outside']) {
         it(`${position}の四角・円・閉じたパス・閉じた曲線のパス（塗りあり・なし）がエディタと一致する`, async () => {
             await assertSameAsEditor([
@@ -806,8 +836,8 @@ describe('CodeExporter.toModuleText: 線の位置の見た目の一致', () => {
                 new Ellipse(5, 5, 45, 35, 'circle', '#112233', 3, null, position),
                 pathWith(position, '#abcdef'),
                 pathWith(position, null),
-                pathWith(position, '#abcdef', SEGMENT_KIND_SMOOTH),
-                pathWith(position, null, SEGMENT_KIND_SMOOTH),
+                pathWith(position, '#abcdef', true),
+                pathWith(position, null, true),
             ]);
         });
 
@@ -884,7 +914,7 @@ describe('CodeExporter.toModuleText: 線の端・角の見た目の一致', () =
             new Ellipse(5, 5, 45, 35, 'circle', '#112233', 3, null, 'center', square),
             new Ellipse(5, 5, 45, 35, 'arc', '#112233', 3, null, 'center', capJoin),
             new Path(points, false, '#112233', 3, null, undefined, [], 'center', capJoin),
-            new Path(points, true, '#112233', 3, '#abcdef', SEGMENT_KIND_SMOOTH, [], 'center', square),
+            new Path(points, true, '#112233', 3, '#abcdef', curveSegments(points, true), [], 'center', square),
             new Line(0, 0, 50, 50, '#112233', 3, null, capJoin),
             makeBezierLine(0, 0, 100, 50, '#112233', 3, null, square),
         ]);

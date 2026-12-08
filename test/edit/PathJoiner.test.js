@@ -9,7 +9,7 @@ import { VectorModel } from '../../js/core/VectorModel.js';
 import { HistoryManager } from '../../js/core/HistoryManager.js';
 import { SnapshotAdapter } from '../../js/edit/SnapshotAdapter.js';
 import { Line } from '../../js/shapes/Line.js';
-import { Path, SEGMENT_KIND_SMOOTH } from '../../js/shapes/Path.js';
+import { Path } from '../../js/shapes/Path.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 
 /**
@@ -323,8 +323,33 @@ test('実物の組み合わせ: 結合できない選択でjoinしても履歴�
     assert.deepEqual(dump(model), original);
 });
 
+/**
+ * 頂点を通る曲線（一様なCatmull-Romを3次ベジェに直した形）になる、全区間`'bezier'`の区間の並びを作る。
+ * @param {Array<{x: number, y: number}>} points - 頂点
+ * @param {boolean} closed - 閉じたパスか
+ * @returns {Array<{kind: string, control1: {x: number, y: number}, control2: {x: number, y: number}}>} 区間の並び（開いたパスn−1・閉じたパスn個）
+ */
+function curveSegmentsThrough(points, closed) {
+    const n = points.length;
+    const m = closed ? n : n - 1;
+    return Array.from({ length: m }, (_, i) => {
+        const a = points[i];
+        const b = points[(i + 1) % n];
+        const prev = closed ? (i - 1 + m) % m : i - 1;
+        const next = closed ? (i + 1) % m : i + 1;
+        const q0 = prev >= 0 && prev !== i ? points[prev] : { x: 2 * a.x - b.x, y: 2 * a.y - b.y };
+        const q3 = next < m && next !== i ? points[(next + 1) % n] : { x: 2 * b.x - a.x, y: 2 * b.y - a.y };
+        return {
+            kind: 'bezier',
+            control1: { x: a.x + (b.x - q0.x) / 6, y: a.y + (b.y - q0.y) / 6 },
+            control2: { x: b.x - (q3.x - a.x) / 6, y: b.y - (q3.y - a.y) / 6 },
+        };
+    });
+}
+
 test('canJoin・join（曲線のパスを含む選択）: 曲線のパス1本は閉じ・曲線のパスと直線は結合でき、区間の種類を保つ。取り消し・やり直しも1回', () => {
-    const smooth = new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }], false, '#445566', 3, null, SEGMENT_KIND_SMOOTH);
+    const smoothPoints = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }];
+    const smooth = new Path(smoothPoints, false, '#445566', 3, null, curveSegmentsThrough(smoothPoints, false));
     smooth.id = 's';
     const line = makeLine('a', 10, 10, 30, 10);
 
@@ -336,7 +361,7 @@ test('canJoin・join（曲線のパスを含む選択）: 曲線のパス1本は
     assert.equal(targetId, 's');
     assert.equal(options.keepId, true);
     assert.equal(closedPath.toJSON().closed, true);
-    assert.deepEqual(kindsOf(closedPath), ['smooth', 'smooth', 'line']);
+    assert.deepEqual(kindsOf(closedPath), ['bezier', 'bezier', 'line']);
 
     const two = setupFake([smooth, line], ['s', 'a'], { tolerance: 5 });
     assert.equal(two.joiner.canJoin(), true);
@@ -350,7 +375,7 @@ test('canJoin・join（曲線のパスを含む選択）: 曲線のパス1本は
     assert.equal(joiner.join(), true);
     const joined = dump(model);
     assert.equal(joined.length, 1);
-    assert.deepEqual(joined[0].segments.map((s) => s.kind), ['smooth', 'smooth', 'line']);
+    assert.deepEqual(joined[0].segments.map((s) => s.kind), ['bezier', 'bezier', 'line']);
     assert.equal(history.undo(), true);
     assert.deepEqual(dump(model), original);
     assert.equal(history.canUndo(), false);
@@ -360,18 +385,19 @@ test('canJoin・join（曲線のパスを含む選択）: 曲線のパス1本は
 });
 
 /**
- * 全区間が'smooth'の開いたパス（常に開く）を、idを代入して作る。
+ * 全区間が'bezier'（頂点を通る曲線の形）の開いたパス（常に開く）を、idを代入して作る。
  * @param {string} id 代入するid
  * @param {Array<[number, number]>} coords 頂点の座標（[x, y]の並び）
- * @returns {Path} 全区間が'smooth'のパス
+ * @returns {Path} 全区間が'bezier'のパス
  */
 function makeSmoothPathOf(id, coords) {
-    const path = new Path(coords.map(([x, y]) => ({ x, y })), false, '#445566', 3, null, SEGMENT_KIND_SMOOTH);
+    const points = coords.map(([x, y]) => ({ x, y }));
+    const path = new Path(points, false, '#445566', 3, null, curveSegmentsThrough(points, false));
     path.id = id;
     return path;
 }
 
-test('join（区間の種類を保つ。Phase 09-01b）: 端点が重なる曲線のパス2本は全区間smoothの1本になる', () => {
+test('join（区間の種類を保つ。Phase 09-01b）: 端点が重なる曲線のパス2本は全区間bezierの1本になる', () => {
     const a = makeSmoothPathOf('a', [[0, 0], [10, 0], [20, 10]]);
     const b = makeSmoothPathOf('b', [[20, 10], [30, 20], [40, 20]]);
     const { joiner, calls } = setupFake([a, b], ['a', 'b'], { tolerance: 5 });
@@ -381,7 +407,7 @@ test('join（区間の種類を保つ。Phase 09-01b）: 端点が重なる曲�
     const json = joined.toJSON();
     assert.equal(json.closed, false);
     assert.equal(json.points.length, 5);
-    assert.deepEqual(json.segments.map((s) => s.kind), ['smooth', 'smooth', 'smooth', 'smooth']);
+    assert.deepEqual(json.segments.map((s) => s.kind), ['bezier', 'bezier', 'bezier', 'bezier']);
 });
 
 test('join（区間の種類を保つ。Phase 09-01b）: 端点が離れた曲線のパス2本は間を埋める区間だけがlineになる', () => {
@@ -391,10 +417,10 @@ test('join（区間の種類を保つ。Phase 09-01b）: 端点が離れた曲�
     assert.equal(joiner.join(), true);
     const joined = calls[1][2];
     assert.equal(joined.toJSON().points.length, 6);
-    assert.deepEqual(kindsOf(joined), ['smooth', 'smooth', 'line', 'smooth', 'smooth']);
+    assert.deepEqual(kindsOf(joined), ['bezier', 'bezier', 'line', 'bezier', 'bezier']);
 });
 
-test('join（区間の種類を保つ。Phase 09-01b）: 両端が重なる曲線のパス1本は元のidの閉じたパスで全区間smoothになる', () => {
+test('join（区間の種類を保つ。Phase 09-01b）: 両端が重なる曲線のパス1本は元のidの閉じたパスで全区間bezierになる', () => {
     const p = makeSmoothPathOf('p', [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]]);
     const { joiner, calls } = setupFake([p], ['p'], { tolerance: 5 });
     assert.equal(joiner.join(), true);
@@ -404,7 +430,7 @@ test('join（区間の種類を保つ。Phase 09-01b）: 両端が重なる曲�
     const json = closedPath.toJSON();
     assert.equal(json.closed, true);
     assert.equal(json.points.length, 4);
-    assert.deepEqual(json.segments.map((s) => s.kind), ['smooth', 'smooth', 'smooth', 'smooth']);
+    assert.deepEqual(json.segments.map((s) => s.kind), ['bezier', 'bezier', 'bezier', 'bezier']);
 });
 
 test('canJoin・join（2点の曲線のパスを含む選択。Phase 09-03a）: 偽物の依存で2点の曲線のパスと直線の結合ができ、置き換える図形に曲がり方を持つ区間がある', () => {

@@ -15,7 +15,7 @@ import {
 } from '../../js/shapes/StrokeCapJoin.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
-import { Path, SEGMENT_KIND_LINE, SEGMENT_KIND_SMOOTH } from '../../js/shapes/Path.js';
+import { Path, SEGMENT_KIND_LINE } from '../../js/shapes/Path.js';
 import { Line } from '../../js/shapes/Line.js';
 
 const BAD_VALUES = ['Round', '', null, undefined, 1, 0, {}, []];
@@ -86,8 +86,10 @@ test('resolveStrokeCapJoinUse: 図形ごとの判定', () => {
     assert.deepEqual(use(new Line(0, 0, 10, 10)), { cap: true, join: false });
     assert.deepEqual(use(new Path(pts2, false, '#000000', 2, null, [{ kind: 'bezier', control1: { x: 10 / 3, y: 0 }, control2: { x: 20 / 3, y: 0 } }])), { cap: true, join: false });
     assert.deepEqual(use(new Path(pts2, false, '#000000', 2, null, SEGMENT_KIND_LINE)), { cap: true, join: false });
-    assert.deepEqual(use(new Path(pts2, false, '#000000', 2, null, SEGMENT_KIND_SMOOTH)), { cap: true, join: false });
     assert.deepEqual(use(new Path(pts3, false, '#000000', 2, null, SEGMENT_KIND_LINE)), { cap: true, join: true });
-    assert.deepEqual(use(new Path(pts3, false, '#000000', 2, null, SEGMENT_KIND_SMOOTH)), { cap: true, join: true });
+    assert.deepEqual(use(new Path(pts3, false, '#000000', 2, null, [
+        { kind: 'bezier', control1: { x: 10 / 3, y: 0 }, control2: { x: 25 / 3, y: -5 / 3 } },
+        { kind: 'bezier', control1: { x: 35 / 3, y: 5 / 3 }, control2: { x: 10, y: 20 / 3 } },
+    ])), { cap: true, join: true });
     assert.deepEqual(use(new Path(pts3, true, '#000000', 2, null, SEGMENT_KIND_LINE)), { cap: false, join: true });
 });

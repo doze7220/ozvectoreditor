@@ -17,7 +17,7 @@ import { DocumentSerializer } from '../../js/io/DocumentSerializer.js';
 import { SpriteSerializer } from '../../js/io/SpriteSerializer.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Line } from '../../js/shapes/Line.js';
-import { Path, SEGMENT_KIND_SMOOTH } from '../../js/shapes/Path.js';
+import { Path } from '../../js/shapes/Path.js';
 
 /**
  * idを直接代入した矩形を作る。
@@ -44,12 +44,37 @@ function makeLine(id, x1, x2) {
 }
 
 /**
+ * 頂点を通る曲線（一様なCatmull-Romを3次ベジェに直した形）になる、全区間`'bezier'`の区間の並びを作る。
+ * @param {Array<{x: number, y: number}>} points - 頂点
+ * @param {boolean} closed - 閉じたパスか
+ * @returns {Array<{kind: string, control1: {x: number, y: number}, control2: {x: number, y: number}}>} 区間の並び（開いたパスn−1・閉じたパスn個）
+ */
+function curveSegmentsThrough(points, closed) {
+    const n = points.length;
+    const m = closed ? n : n - 1;
+    return Array.from({ length: m }, (_, i) => {
+        const a = points[i];
+        const b = points[(i + 1) % n];
+        const prev = closed ? (i - 1 + m) % m : i - 1;
+        const next = closed ? (i + 1) % m : i + 1;
+        const q0 = prev >= 0 && prev !== i ? points[prev] : { x: 2 * a.x - b.x, y: 2 * a.y - b.y };
+        const q3 = next < m && next !== i ? points[(next + 1) % n] : { x: 2 * b.x - a.x, y: 2 * b.y - a.y };
+        return {
+            kind: 'bezier',
+            control1: { x: a.x + (b.x - q0.x) / 6, y: a.y + (b.y - q0.y) / 6 },
+            control2: { x: b.x - (q3.x - a.x) / 6, y: b.y - (q3.y - a.y) / 6 },
+        };
+    });
+}
+
+/**
  * idを直接代入した開いたパス（頂点3つ）を作る。
  * @param {string} id 代入するid
  * @returns {Path} パス
  */
 function makePath(id) {
-    const path = new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }], false, '#445566', 3, null, SEGMENT_KIND_SMOOTH);
+    const points = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }];
+    const path = new Path(points, false, '#445566', 3, null, curveSegmentsThrough(points, false));
     path.id = id;
     return path;
 }

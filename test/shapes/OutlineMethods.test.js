@@ -39,7 +39,12 @@ describe('appendOutline', () => {
     });
 
     it('Path（閉じた・曲線の区間つき）: drawのパスの命令と同じ並びでbeginPathなし', () => {
-        const path = new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }], true, '#000000', 2, '#ff0000', 'smooth');
+        const path = new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }], true, '#000000', 2, '#ff0000', [
+            { kind: 'bezier', control1: { x: 1.6666666666666667, y: -1.6666666666666667 }, control2: { x: 8.333333333333334, y: -1.6666666666666667 } },
+            { kind: 'bezier', control1: { x: 11.666666666666666, y: 1.6666666666666667 }, control2: { x: 11.666666666666666, y: 8.333333333333334 } },
+            { kind: 'bezier', control1: { x: 8.333333333333334, y: 11.666666666666666 }, control2: { x: 1.6666666666666667, y: 11.666666666666666 } },
+            { kind: 'bezier', control1: { x: -1.6666666666666667, y: 8.333333333333334 }, control2: { x: -1.6666666666666667, y: 1.6666666666666667 } },
+        ]);
         const outline = record(path, 'appendOutline');
         assert.equal(outline.some(([name]) => name === 'beginPath'), false);
         assert.equal(outline[0][0], 'moveTo');
@@ -103,7 +108,11 @@ describe('isInsideOutline', () => {
     });
 
     it('Path（開いた・曲線の区間）: 末尾の頂点を足した多角形で判定する', () => {
-        const path = new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }], false, '#000000', 2, null, 'smooth');
+        const path = new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }], false, '#000000', 2, null, [
+            { kind: 'bezier', control1: { x: 33.333333333333336, y: 0 }, control2: { x: 83.33333333333333, y: -16.666666666666668 } },
+            { kind: 'bezier', control1: { x: 116.66666666666667, y: 16.666666666666668 }, control2: { x: 116.66666666666667, y: 83.33333333333333 } },
+            { kind: 'bezier', control1: { x: 83.33333333333333, y: 116.66666666666667 }, control2: { x: 33.333333333333336, y: 100 } },
+        ]);
         assert.equal(path.isInsideOutline(50, 50), true);
         assert.equal(path.isInsideOutline(200, 50), false);
     });
