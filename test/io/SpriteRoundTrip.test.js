@@ -12,10 +12,30 @@ import { DrawElementReader } from '../../js/io/DrawElementReader.js';
 import { ShapeFactory } from '../../js/core/ShapeFactory.js';
 import { ITEM_KIND } from '../../js/core/ItemTreeRules.js';
 import { Line } from '../../js/shapes/Line.js';
-import { Curve } from '../../js/shapes/Curve.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 import { Path } from '../../js/shapes/Path.js';
+
+/**
+ * 2点を結ぶ開いたパス（頂点2つ・`'bezier'`の区間1つ）を作る。引っ張る点は始点→終点を3等分する点（曲線の図形の例だった形と同じ）。
+ * @param {number} x1 - 始点X
+ * @param {number} y1 - 始点Y
+ * @param {number} x2 - 終点X
+ * @param {number} y2 - 終点Y
+ * @param {string|null} [strokeColor='#000000'] - 線の色
+ * @param {number} [strokeWidth=2] - 線の太さ
+ * @param {string|null} [fillColor=null] - 塗りの色
+ * @param {{strokeCap?: *, strokeJoin?: *}} [strokeCapJoin={}] - 線の端・角
+ * @returns {Path} 開いたパス
+ */
+function makeBezierLine(x1, y1, x2, y2, strokeColor = '#000000', strokeWidth = 2, fillColor = null, strokeCapJoin = {}) {
+    const segment = {
+        kind: 'bezier',
+        control1: { x: x1 + (x2 - x1) / 3, y: y1 + (y2 - y1) / 3 },
+        control2: { x: x1 + (x2 - x1) * 2 / 3, y: y1 + (y2 - y1) * 2 / 3 },
+    };
+    return new Path([{ x: x1, y: y1 }, { x: x2, y: y2 }], false, strokeColor, strokeWidth, fillColor, [segment], [], undefined, strokeCapJoin);
+}
 
 /** 比較の許容差（図形の大きさに対する比）。 */
 const RELATIVE_TOLERANCE = 1e-9;
@@ -568,7 +588,7 @@ describe('スプライトの往復: 線の端・角', () => {
     it('初期値でない端・角の5種類の図形（閉じた図形の端・開いた線の角を含む）が、要素→図形データ→図形で同じ値に戻る', () => {
         const shapes = [
             new Line(0, 0, 50, 50),
-            new Curve(0, 0, 100, 60),
+            makeBezierLine(0, 0, 100, 60),
             new Rect(20, 30, 100, 80, '#0000ff', 4, '#ffcc00'),
             new Ellipse(20, 30, 100, 80, 'circle', '#123456', 4, '#00ff00'),
             new Ellipse(20, 30, 100, 80, 'arc', '#abcdef', 3),

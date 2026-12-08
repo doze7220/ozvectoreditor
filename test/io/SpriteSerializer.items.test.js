@@ -8,10 +8,30 @@ import { SpriteSerializer } from '../../js/io/SpriteSerializer.js';
 import { DocumentSerializer } from '../../js/io/DocumentSerializer.js';
 import { CodeExporter } from '../../js/io/CodeExporter.js';
 import { Line } from '../../js/shapes/Line.js';
-import { Curve } from '../../js/shapes/Curve.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 import { Path } from '../../js/shapes/Path.js';
+
+/**
+ * 2点を結ぶ開いたパス（頂点2つ・`'bezier'`の区間1つ）を作る。引っ張る点は始点→終点を3等分する点（曲線の図形の例だった形と同じ）。
+ * @param {number} x1 - 始点X
+ * @param {number} y1 - 始点Y
+ * @param {number} x2 - 終点X
+ * @param {number} y2 - 終点Y
+ * @param {string|null} [strokeColor='#000000'] - 線の色
+ * @param {number} [strokeWidth=2] - 線の太さ
+ * @param {string|null} [fillColor=null] - 塗りの色
+ * @param {{strokeCap?: *, strokeJoin?: *}} [strokeCapJoin={}] - 線の端・角
+ * @returns {Path} 開いたパス
+ */
+function makeBezierLine(x1, y1, x2, y2, strokeColor = '#000000', strokeWidth = 2, fillColor = null, strokeCapJoin = {}) {
+    const segment = {
+        kind: 'bezier',
+        control1: { x: x1 + (x2 - x1) / 3, y: y1 + (y2 - y1) / 3 },
+        control2: { x: x1 + (x2 - x1) * 2 / 3, y: y1 + (y2 - y1) * 2 / 3 },
+    };
+    return new Path([{ x: x1, y: y1 }, { x: x2, y: y2 }], false, strokeColor, strokeWidth, fillColor, [segment], [], undefined, strokeCapJoin);
+}
 
 /**
  * 図形へidを代入して返す。
@@ -40,7 +60,7 @@ function withSource(values) {
 function makeShapes() {
     return [
         withId(new Line(0, 0, 10, 10, '#111111', 2), 's1'),
-        withId(new Curve(0, 0, 20, 20), 's2'),
+        withId(makeBezierLine(0, 0, 20, 20), 's2'),
         withId(new Rect(5, 5, 25, 15, '#222222', 4), 's3'),
         withId(new Ellipse(10, 20, 40, 60, 'circle'), 's4'),
         withId(new Ellipse(10, 20, 40, 60, 'arc'), 's5'),
@@ -93,7 +113,7 @@ function makeItems(shapes, withHidden = true) {
 /** `makeShapes`の`elements`を文字どおり固定した期待値。 */
 const EXPECTED_ELEMENTS = [
     { kind: 'polyline', points: [{ x: 0, y: 0 }, { x: 10, y: 10 }], closed: false, strokeColor: '#111111', strokeWidth: 2, fillColor: null },
-    { kind: 'quadratic', points: [{ x: 0, y: 0 }, { x: 10, y: 10 }, { x: 20, y: 20 }], strokeColor: '#000000', strokeWidth: 2, fillColor: null },
+    { kind: 'bezierPath', points: [{ x: 0, y: 0 }, { x: 20, y: 20 }], closed: false, segments: [{ kind: 'cubic', control1: { x: 6.666666666666667, y: 6.666666666666667 }, control2: { x: 13.333333333333334, y: 13.333333333333334 } }], strokeColor: '#000000', strokeWidth: 2, fillColor: null },
     { kind: 'polyline', points: [{ x: 5, y: 5 }, { x: 25, y: 5 }, { x: 25, y: 15 }, { x: 5, y: 15 }], closed: true, strokeColor: '#222222', strokeWidth: 4, fillColor: null },
     { kind: 'ellipse', x: 10, y: 20, radiusX: 30, radiusY: 40, rotation: 0, startAngle: 0, endAngle: 6.283185307179586, closed: true, strokeColor: '#000000', strokeWidth: 2, fillColor: null },
     { kind: 'ellipse', x: 10, y: 20, radiusX: 30, radiusY: 40, rotation: 0, startAngle: 3.141592653589793, endAngle: 6.283185307179586, closed: false, strokeColor: '#000000', strokeWidth: 2, fillColor: null },
@@ -113,7 +133,7 @@ describe('SpriteSerializer.serialize: アイテムの入れ子', () => {
         const shapes = makeShapes();
         const data = SpriteSerializer.serialize(makeItems(shapes, false));
         assert.deepEqual(data.elements, shapes.map((shape) => shape.toDrawElement()));
-        assert.deepEqual(data.elements.map((e) => e.kind), ['polyline', 'quadratic', 'polyline', 'ellipse', 'ellipse', 'polyline']);
+        assert.deepEqual(data.elements.map((e) => e.kind), ['polyline', 'bezierPath', 'polyline', 'ellipse', 'ellipse', 'polyline']);
         assert.deepEqual(
             data.elements.map((e) => e.strokeColor),
             ['#111111', '#000000', '#222222', '#000000', '#000000', '#333333'],
@@ -166,7 +186,7 @@ describe('SpriteSerializer.serialize: アイテムの入れ子', () => {
     it('素の配列を渡した場合も従来どおり書き出せ、名前が自動で付く', () => {
         const data = SpriteSerializer.serialize(makeShapes());
         assert.deepEqual(data.elements, EXPECTED_ELEMENTS);
-        assert.deepEqual(DocumentSerializer.serialize(makeShapes()).shapes.map((e) => e.name), ['直線 1', '曲線 1', '矩形 1', '円 1', '弧 1', 'パス 1']);
+        assert.deepEqual(DocumentSerializer.serialize(makeShapes()).shapes.map((e) => e.name), ['直線 1', 'パス 1', '矩形 1', '円 1', '弧 1', 'パス 2']);
     });
 
     it('引数のアイテムを書き換えない', () => {

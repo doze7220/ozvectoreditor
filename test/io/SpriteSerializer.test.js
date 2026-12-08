@@ -16,6 +16,27 @@ import { SegmentKindSwitch, planSegmentKindSwitch } from '../../js/shapes/PathSe
 import { planJoin } from '../../js/shapes/PathJoinRules.js';
 
 /**
+ * 2点を結ぶ開いたパス（頂点2つ・`'bezier'`の区間1つ）を作る。引っ張る点は始点→終点を3等分する点（曲線の図形の例だった形と同じ）。
+ * @param {number} x1 - 始点X
+ * @param {number} y1 - 始点Y
+ * @param {number} x2 - 終点X
+ * @param {number} y2 - 終点Y
+ * @param {string|null} [strokeColor='#000000'] - 線の色
+ * @param {number} [strokeWidth=2] - 線の太さ
+ * @param {string|null} [fillColor=null] - 塗りの色
+ * @param {{strokeCap?: *, strokeJoin?: *}} [strokeCapJoin={}] - 線の端・角
+ * @returns {Path} 開いたパス
+ */
+function makeBezierLine(x1, y1, x2, y2, strokeColor = '#000000', strokeWidth = 2, fillColor = null, strokeCapJoin = {}) {
+    const segment = {
+        kind: 'bezier',
+        control1: { x: x1 + (x2 - x1) / 3, y: y1 + (y2 - y1) / 3 },
+        control2: { x: x1 + (x2 - x1) * 2 / 3, y: y1 + (y2 - y1) * 2 / 3 },
+    };
+    return new Path([{ x: x1, y: y1 }, { x: x2, y: y2 }], false, strokeColor, strokeWidth, fillColor, [segment], [], undefined, strokeCapJoin);
+}
+
+/**
  * 図形へ文字列のidを代入して返す。
  * @param {object} shape - 図形
  * @param {string} id - 代入するid
@@ -207,7 +228,7 @@ describe('SpriteSerializer: 作業データ・JSON・独立性', () => {
     it('戻り値を書き換えても図形は変わらず、引数も書き換えない', () => {
         const rect = withId(new Rect(0, 0, 10, 10), 'r');
         const line = withId(new Line(0, 0, 10, 10), 'l');
-        const curve = withId(makeCurve([{ x: 0, y: 0 }, { x: 5, y: 9 }, { x: 10, y: 0 }]), 'c');
+        const curve = withId(makeBezierLine(0, 0, 10, 0), 'c');
         const shapes = [rect, line, curve];
         const before = shapes.map((s) => JSON.stringify(s.toJSON()));
         const data = SpriteSerializer.serialize(shapes);
@@ -345,7 +366,7 @@ function makeFilledShapes() {
         withId(new Ellipse(0, 0, 10, 10, 'circle', '#000000', 2, '#00ff00'), 'circle'),
         withId(new Path(points, true, '#000000', 2, '#0000ff'), 'closedPath'),
         withId(new Line(0, 0, 10, 10, '#000000', 2, '#111111'), 'line'),
-        withId(new Curve(0, 0, 10, 10, '#000000', 2, '#222222'), 'curve'),
+        withId(makeBezierLine(0, 0, 10, 10, '#000000', 2, '#222222'), 'curve'),
         withId(new Ellipse(0, 0, 10, 10, 'arc', '#000000', 2, '#333333'), 'arc'),
         withId(new Path(points, false, '#000000', 2, '#444444'), 'openPath'),
     ];
@@ -396,9 +417,9 @@ describe('SpriteSerializer.serialize: 線なしの外枠', () => {
         assertBoundsClose(circleBounds, {
             minX: circleStroke.minX + 4, minY: circleStroke.minY + 4, maxX: circleStroke.maxX - 4, maxY: circleStroke.maxY - 4,
         });
-        const curve = new Curve(0, 0, 100, 0, null, 8);
+        const curve = makeBezierLine(0, 0, 100, 0, null, 8);
         const curveBounds = SpriteSerializer.serialize([curve]).bounds;
-        const withStroke = SpriteSerializer.serialize([new Curve(0, 0, 100, 0, '#000000', 8)]).bounds;
+        const withStroke = SpriteSerializer.serialize([makeBezierLine(0, 0, 100, 0, '#000000', 8)]).bounds;
         assertBoundsClose(curveBounds, {
             minX: withStroke.minX + 4, minY: withStroke.minY + 4, maxX: withStroke.maxX - 4, maxY: withStroke.maxY - 4,
         });
@@ -888,14 +909,16 @@ describe('SpriteSerializer.computeShapesGeometryBounds', () => {
 const SCALE_TRANSFORM = { a: -2, b: 0, c: 0, d: -0.5, e: 100, f: 50 };
 
 /**
- * 6種の図形（直線・今の曲線・矩形・円・弧・パス）を作って`SCALE_TRANSFORM`を当てた新しい図形を、この順で返す。
+ * 6種の図形（直線・曲がり方を持つ区間1つの開いたパス・矩形・円・弧・パス）を作って`SCALE_TRANSFORM`を当てた新しい図形を、この順で返す。
  * 元の座標・変換後の座標は手計算の固定値（呼び出し側のテストの題・期待値に書く）。
  * @returns {object[]} 変換後の図形（id は L1・C1・R1・E1・E2・P1）
  */
 function makeScaledShapes() {
     const line = withId(new Line(10, 20, 30, 40, '#ff0000', 4), 'L1');
-    const curve = withId(new Curve(0, 0, 100, 40, '#00ff00', 2), 'C1');
-    curve.setVertex(1, 30, -80);
+    const curve = withId(new Path(
+        [{ x: 0, y: 0 }, { x: 100, y: 40 }], false, '#00ff00', 2, null,
+        [{ kind: 'bezier', control1: { x: 30, y: 10 }, control2: { x: 70, y: 30 } }],
+    ), 'C1');
     const rect = withId(new Rect(10, 10, 90, 60, '#112233', 6, '#ff0000'), 'R1');
     const circle = withId(new Ellipse(50, 50, 80, 20, 'circle', '#0000ff', 2, '#00ff00'), 'E1');
     const arc = withId(new Ellipse(50, 50, 80, 20, 'arc', '#778899', 2), 'E2');
@@ -916,10 +939,11 @@ describe('SpriteSerializer: createTransformed した図形の書き出し', () =
         });
     });
 
-    it('今の曲線の描画要素（(0,0)→(100,50)・(30,-80)→(40,90)・(100,40)→(-100,30)）', () => {
+    it('曲がり方を持つ区間1つの開いたパスの描画要素（(0,0)→(100,50)・(100,40)→(-100,30)・引っ張る点(30,10)→(40,45)・(70,30)→(-40,35)）', () => {
         const [el] = SpriteSerializer.serialize([makeScaledShapes()[1]]).elements;
         assert.deepEqual(el, {
-            kind: 'quadratic', points: [{ x: 100, y: 50 }, { x: 40, y: 90 }, { x: -100, y: 30 }],
+            kind: 'bezierPath', points: [{ x: 100, y: 50 }, { x: -100, y: 30 }], closed: false,
+            segments: [{ kind: 'cubic', control1: { x: 40, y: 45 }, control2: { x: -40, y: 35 } }],
             strokeColor: '#00ff00', strokeWidth: 2, fillColor: null,
         });
     });
@@ -968,11 +992,11 @@ describe('SpriteSerializer: createTransformed した図形の書き出し', () =
     });
 
     it('図形ごとの外枠（線の太さを含む／含まない）が固定の値になる', () => {
-        // 線の太さの半分: 直線2・曲線1・矩形3・円1・弧1・パス2
+        // 線の太さの半分: 直線2・開いたパス1・矩形3・円1・弧1・パス2
         const expected = [
             { geometry: { minX: 40, minY: 30, maxX: 80, maxY: 40 }, stroke: { minX: 38, minY: 28, maxX: 82, maxY: 42 } },
-            // 曲線: xは単調で[-100,100]。yは y'(t)=0 → t=0.4 で 0.36*50+0.48*90+0.16*30=66
-            { geometry: { minX: -100, minY: 30, maxX: 100, maxY: 66 }, stroke: { minX: -101, minY: 29, maxX: 101, maxY: 67 } },
+            // 開いたパス: 4つの点のxは100・40・-40・-100、yは50・45・35・30で、どちらも単調なので範囲は両端の点
+            { geometry: { minX: -100, minY: 30, maxX: 100, maxY: 50 }, stroke: { minX: -101, minY: 29, maxX: 101, maxY: 51 } },
             { geometry: { minX: -80, minY: 20, maxX: 80, maxY: 45 }, stroke: { minX: -83, minY: 17, maxX: 83, maxY: 48 } },
             { geometry: { minX: -60, minY: 10, maxX: 60, maxY: 40 }, stroke: { minX: -61, minY: 9, maxX: 61, maxY: 41 } },
             { geometry: { minX: -60, minY: 25, maxX: 60, maxY: 40 }, stroke: { minX: -61, minY: 24, maxX: 61, maxY: 41 } },
@@ -995,19 +1019,19 @@ describe('SpriteSerializer: createTransformed した図形の書き出し', () =
         );
         assert.deepEqual(
             data.elements.map((e) => e.kind),
-            ['polyline', 'quadratic', 'polyline', 'ellipse', 'ellipse', 'bezierPath'],
+            ['polyline', 'bezierPath', 'polyline', 'ellipse', 'ellipse', 'bezierPath'],
         );
-        assertBoundsClose(data.bounds, { minX: -132, minY: -2, maxX: 102, maxY: 67 });
+        assertBoundsClose(data.bounds, { minX: -132, minY: -2, maxX: 102, maxY: 52 });
         assertBoundsClose(
             SpriteSerializer.computeShapesGeometryBounds(makeScaledShapes()),
-            { minX: -130, minY: 0, maxX: 100, maxY: 66 },
+            { minX: -130, minY: 0, maxX: 100, maxY: 50 },
         );
     });
 
     it('作業データにも変換後の図形が入り、版は変わらない', () => {
         const source = DocumentSerializer.serialize(makeScaledShapes());
         assert.equal(source.version, 8);
-        assert.deepEqual(source.shapes.map((s) => s.type), ['line', 'curve', 'rect', 'circle', 'arc', 'path']);
+        assert.deepEqual(source.shapes.map((s) => s.type), ['line', 'path', 'rect', 'circle', 'arc', 'path']);
         assert.deepEqual(source.shapes[0].points, [{ x: 80, y: 40 }, { x: 40, y: 30 }]);
         assert.deepEqual(source.shapes[4].points[0], { x: 0, y: 25 });
     });
@@ -1200,7 +1224,7 @@ describe('SpriteSerializer: 線の端・角（版6）', () => {
             new Ellipse(0, 0, 10, 10, 'circle', '#000000', 3, '#ff0000', 'inside', capJoin),
             new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }], true, '#000000', 3, '#ff0000', undefined, [], 'inside', capJoin),
             new Line(0, 0, 10, 10, '#000000', 3, null, capJoin),
-            new Curve(0, 0, 10, 10, '#000000', 3, null, capJoin),
+            makeBezierLine(0, 0, 10, 10, '#000000', 3, null, capJoin),
         ];
     }
 

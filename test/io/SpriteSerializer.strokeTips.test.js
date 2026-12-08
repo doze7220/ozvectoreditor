@@ -6,10 +6,30 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { SpriteSerializer } from '../../js/io/SpriteSerializer.js';
 import { Line } from '../../js/shapes/Line.js';
-import { Curve } from '../../js/shapes/Curve.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 import { Path, SEGMENT_KIND_LINE } from '../../js/shapes/Path.js';
+
+/**
+ * 2点を結ぶ開いたパス（頂点2つ・`'bezier'`の区間1つ）を作る。引っ張る点は始点→終点を3等分する点（曲線の図形の例だった形と同じ）。
+ * @param {number} x1 - 始点X
+ * @param {number} y1 - 始点Y
+ * @param {number} x2 - 終点X
+ * @param {number} y2 - 終点Y
+ * @param {string|null} [strokeColor='#000000'] - 線の色
+ * @param {number} [strokeWidth=2] - 線の太さ
+ * @param {string|null} [fillColor=null] - 塗りの色
+ * @param {{strokeCap?: *, strokeJoin?: *}} [strokeCapJoin={}] - 線の端・角
+ * @returns {Path} 開いたパス
+ */
+function makeBezierLine(x1, y1, x2, y2, strokeColor = '#000000', strokeWidth = 2, fillColor = null, strokeCapJoin = {}) {
+    const segment = {
+        kind: 'bezier',
+        control1: { x: x1 + (x2 - x1) / 3, y: y1 + (y2 - y1) / 3 },
+        control2: { x: x1 + (x2 - x1) * 2 / 3, y: y1 + (y2 - y1) * 2 / 3 },
+    };
+    return new Path([{ x: x1, y: y1 }, { x: x2, y: y2 }], false, strokeColor, strokeWidth, fillColor, [segment], [], undefined, strokeCapJoin);
+}
 
 const TOLERANCE = 1e-9;
 
@@ -130,8 +150,8 @@ describe('SpriteSerializer 外枠: 四角の端', () => {
         }
     });
 
-    it('今の曲線・回した弧の四角の端も入る', () => {
-        const curve = (strokeCap) => new Curve(0, 0, 40, 40, '#000000', 2, null, { strokeCap });
+    it('ヒゲの曲線のパス・回した弧の四角の端も入る', () => {
+        const curve = (strokeCap) => makeBezierLine(0, 0, 40, 40, '#000000', 2, null, { strokeCap });
         const wider = boundsOf(curve('square'));
         const base = boundsOf(curve('butt'));
         assert.ok(wider.minX < base.minX - 1e-9 || wider.minY < base.minY - 1e-9 || wider.maxX > base.maxX + 1e-9 || wider.maxY > base.maxY + 1e-9);
@@ -200,7 +220,7 @@ describe('SpriteSerializer 外枠: 効く判定と外枠の一致', () => {
         { name: '円', make: (capJoin) => new Ellipse(0, 0, 40, 30, 'circle', '#000000', 4, null, 'center', capJoin) },
         { name: '回した弧', make: (capJoin) => new Ellipse(0, 0, 60, 20, 'arc', '#000000', 4, null, 'center', capJoin).createTransformed(rotation(Math.PI / 5)) },
         { name: '直線', make: (capJoin) => new Line(0, 0, 30, 20, '#000000', 4, null, capJoin) },
-        { name: '今の曲線', make: (capJoin) => new Curve(0, 0, 30, 20, '#000000', 4, null, capJoin) },
+        { name: 'ヒゲの曲線のパス（2点）', make: (capJoin) => makeBezierLine(0, 0, 30, 20, '#000000', 4, null, capJoin) },
         { name: '頂点2つの開いたパス', make: (capJoin) => pathOf([{ x: 0, y: 0 }, { x: 30, y: 20 }], false, capJoin, 4) },
         { name: '頂点3つの開いたパス（直角でない）', make: (capJoin) => pathOf([{ x: 0, y: 0 }, { x: 30, y: 10 }, { x: 10, y: 40 }], false, capJoin, 4) },
         { name: '閉じたパス', make: (capJoin) => pathOf([{ x: 0, y: 0 }, { x: 30, y: 10 }, { x: 10, y: 40 }], true, capJoin, 4) },

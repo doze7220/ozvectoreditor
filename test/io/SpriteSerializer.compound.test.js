@@ -7,8 +7,29 @@ import { SpriteSerializer } from '../../js/io/SpriteSerializer.js';
 import { DocumentSerializer } from '../../js/io/DocumentSerializer.js';
 import { Line } from '../../js/shapes/Line.js';
 import { Rect } from '../../js/shapes/Rect.js';
+import { Path } from '../../js/shapes/Path.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
-import { Curve } from '../../js/shapes/Curve.js';
+
+/**
+ * 2点を結ぶ開いたパス（頂点2つ・`'bezier'`の区間1つ）を作る。引っ張る点は始点→終点を3等分する点（曲線の図形の例だった形と同じ）。
+ * @param {number} x1 - 始点X
+ * @param {number} y1 - 始点Y
+ * @param {number} x2 - 終点X
+ * @param {number} y2 - 終点Y
+ * @param {string|null} [strokeColor='#000000'] - 線の色
+ * @param {number} [strokeWidth=2] - 線の太さ
+ * @param {string|null} [fillColor=null] - 塗りの色
+ * @param {{strokeCap?: *, strokeJoin?: *}} [strokeCapJoin={}] - 線の端・角
+ * @returns {Path} 開いたパス
+ */
+function makeBezierLine(x1, y1, x2, y2, strokeColor = '#000000', strokeWidth = 2, fillColor = null, strokeCapJoin = {}) {
+    const segment = {
+        kind: 'bezier',
+        control1: { x: x1 + (x2 - x1) / 3, y: y1 + (y2 - y1) / 3 },
+        control2: { x: x1 + (x2 - x1) * 2 / 3, y: y1 + (y2 - y1) * 2 / 3 },
+    };
+    return new Path([{ x: x1, y: y1 }, { x: x2, y: y2 }], false, strokeColor, strokeWidth, fillColor, [segment], [], undefined, strokeCapJoin);
+}
 
 /**
  * 図形のアイテムを作る。
@@ -71,7 +92,7 @@ describe('SpriteSerializer 複合パス（compoundPath）', () => {
 
     it('位置は前後の図形の要素の間で、スタイルは一番下の図形（塗れない形のfillColorもそのまま）', () => {
         const before = new Line(0, 0, 5, 5, '#010101', 2);
-        const base = new Curve(0, 0, 50, 50, '#aa0000', 6, '#bbbbbb');
+        const base = makeBezierLine(0, 0, 50, 50, '#aa0000', 6, '#bbbbbb');
         const top = rect(10, 20, '#123456', '#654321', 3);
         const after = new Line(300, 0, 310, 10, '#020202', 2);
         const data = SpriteSerializer.serialize([
@@ -85,7 +106,7 @@ describe('SpriteSerializer 複合パス（compoundPath）', () => {
         assert.equal(el.strokeColor, '#aa0000');
         assert.equal(el.strokeWidth, 6);
         assert.equal(el.fillColor, '#bbbbbb');
-        assert.equal(el.outlines[0].kind, 'quadratic');
+        assert.equal(el.outlines[0].kind, 'bezierPath');
     });
 
     it('中のフォルダ・内側の複合パスは外側の1要素に入る', () => {
@@ -163,7 +184,7 @@ describe('SpriteSerializer 複合パス（compoundPath）', () => {
     });
 
     it('boundsは回した楕円・曲線の輪郭の極値を含む（各図形単独の外枠の和と同じ）', () => {
-        const curve = new Curve(0, 0, 100, 0, '#000000', 2, null);
+        const curve = makeBezierLine(0, 0, 100, 0, '#000000', 2, null);
         const ellipse = new Ellipse(300, 300, 340, 320, 'circle', '#000000', 2, null);
         const data = SpriteSerializer.serialize([g('c', [s(curve), s(ellipse)], { compound: true })]);
         const cb = SpriteSerializer.computeShapesGeometryBounds([curve]);

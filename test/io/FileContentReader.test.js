@@ -8,10 +8,30 @@ import { DocumentSerializer } from '../../js/io/DocumentSerializer.js';
 import { SpriteSerializer } from '../../js/io/SpriteSerializer.js';
 import { CodeExporter } from '../../js/io/CodeExporter.js';
 import { Line } from '../../js/shapes/Line.js';
-import { Curve } from '../../js/shapes/Curve.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 import { Path } from '../../js/shapes/Path.js';
+
+/**
+ * 2点を結ぶ開いたパス（頂点2つ・`'bezier'`の区間1つ）を作る。引っ張る点は始点→終点を3等分する点（曲線の図形の例だった形と同じ）。
+ * @param {number} x1 - 始点X
+ * @param {number} y1 - 始点Y
+ * @param {number} x2 - 終点X
+ * @param {number} y2 - 終点Y
+ * @param {string|null} [strokeColor='#000000'] - 線の色
+ * @param {number} [strokeWidth=2] - 線の太さ
+ * @param {string|null} [fillColor=null] - 塗りの色
+ * @param {{strokeCap?: *, strokeJoin?: *}} [strokeCapJoin={}] - 線の端・角
+ * @returns {Path} 開いたパス
+ */
+function makeBezierLine(x1, y1, x2, y2, strokeColor = '#000000', strokeWidth = 2, fillColor = null, strokeCapJoin = {}) {
+    const segment = {
+        kind: 'bezier',
+        control1: { x: x1 + (x2 - x1) / 3, y: y1 + (y2 - y1) / 3 },
+        control2: { x: x1 + (x2 - x1) * 2 / 3, y: y1 + (y2 - y1) * 2 / 3 },
+    };
+    return new Path([{ x: x1, y: y1 }, { x: x2, y: y2 }], false, strokeColor, strokeWidth, fillColor, [segment], [], undefined, strokeCapJoin);
+}
 
 /**
  * 5種の図形（line・curve・rect・circle・arc）を含む図形一式を作る（idは文字列を直接代入する）。
@@ -20,7 +40,7 @@ import { Path } from '../../js/shapes/Path.js';
 function sampleShapesOfAllKinds() {
     const shapes = [
         new Line(1, 2, 30, 40, '#ff0000', 5),
-        new Curve(0, 0, 100, 50, '#00ff00', 3),
+        makeBezierLine(0, 0, 100, 50, '#00ff00', 3),
         new Rect(10, 20, 50, 80, '#0000ff', 4),
         new Ellipse(10, 20, 40, 60, 'circle', '#123456', 4),
         new Ellipse(10, 20, 40, 60, 'arc', '#abcdef', 1),
@@ -137,7 +157,7 @@ function sampleShapesWithPaths() {
         new Line(1, 2, 30, 40, '#ff0000', 5),
         new Path(square, true, '#00aa00', 6),
         new Ellipse(10, 20, 40, 60, 'circle', '#123456', 4),
-        new Curve(0, 0, 100, 50, '#00ff00', 3),
+        makeBezierLine(0, 0, 100, 50, '#00ff00', 3),
         new Ellipse(10, 20, 40, 60, 'arc', '#abcdef', 1),
     ];
     shapes.forEach((shape, index) => {
@@ -181,7 +201,7 @@ describe('FileContentReader.deserializeFromText: パスを含むスプライト'
     it('今までのJS（source入り）の、パスだけのスプライトのJSからも戻り、閉じたパスは閉じたまま・開いたパスは開いたまま', (t) => {
         t.mock.method(console, 'warn', () => {});
         const shapes = sampleShapesWithPaths().filter((shape) => shape.type === 'path');
-        assert.deepStrictEqual(shapes.map((shape) => shape.closed), [false, true]);
+        assert.deepStrictEqual(shapes.map((shape) => shape.closed), [false, true, false]);
         const result = FileContentReader.deserializeFromText(CodeExporter.toModuleText(withSource(shapes)));
         assertRestored(result, shapes);
         assertPathsRestored(result.shapes, shapes);
@@ -311,7 +331,7 @@ describe('FileContentReader.deserializeFromText: 塗り・線なしを含むス�
             new Path(square, true, null, 3, '#ff00ff'),
             new Path(star, true, '#111111', 2, '#22aa22'),
             new Line(1, 2, 30, 40, '#ff0000', 5, '#abcdef'),
-            new Curve(0, 0, 100, 50, '#00ff00', 3, '#fedcba'),
+            makeBezierLine(0, 0, 100, 50, '#00ff00', 3, '#fedcba'),
             new Ellipse(10, 20, 40, 60, 'arc', '#abcdef', 1, '#123456'),
             new Path(square, false, '#00aa00', 6, '#654321'),
             new Line(5, 6, 70, 80, null, 2, null),

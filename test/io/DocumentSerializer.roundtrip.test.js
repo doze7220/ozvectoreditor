@@ -14,6 +14,27 @@ import { Path, SEGMENT_KIND_SMOOTH } from '../../js/shapes/Path.js';
 import { SegmentKindSwitch, planSegmentKindSwitch } from '../../js/shapes/PathSegmentKindRules.js';
 import { planJoin } from '../../js/shapes/PathJoinRules.js';
 
+/**
+ * 2点を結ぶ開いたパス（頂点2つ・`'bezier'`の区間1つ）を作る。引っ張る点は始点→終点を3等分する点（曲線の図形の例だった形と同じ）。
+ * @param {number} x1 - 始点X
+ * @param {number} y1 - 始点Y
+ * @param {number} x2 - 終点X
+ * @param {number} y2 - 終点Y
+ * @param {string|null} [strokeColor='#000000'] - 線の色
+ * @param {number} [strokeWidth=2] - 線の太さ
+ * @param {string|null} [fillColor=null] - 塗りの色
+ * @param {{strokeCap?: *, strokeJoin?: *}} [strokeCapJoin={}] - 線の端・角
+ * @returns {Path} 開いたパス
+ */
+function makeBezierLine(x1, y1, x2, y2, strokeColor = '#000000', strokeWidth = 2, fillColor = null, strokeCapJoin = {}) {
+    const segment = {
+        kind: 'bezier',
+        control1: { x: x1 + (x2 - x1) / 3, y: y1 + (y2 - y1) / 3 },
+        control2: { x: x1 + (x2 - x1) * 2 / 3, y: y1 + (y2 - y1) * 2 / 3 },
+    };
+    return new Path([{ x: x1, y: y1 }, { x: x2, y: y2 }], false, strokeColor, strokeWidth, fillColor, [segment], [], undefined, strokeCapJoin);
+}
+
 /** 種別ごとの頂点数（`toJSON().points`の長さ。arc・circleは5つ）。 */
 const POINT_COUNTS = { line: 2, curve: 3, rect: 4, arc: 5, circle: 5 };
 
@@ -182,7 +203,7 @@ describe('混在・図形0個・補足の検証', () => {
         const line = ShapeFactory.create('line', 10, 20, 110, 70);
         const circle = ShapeFactory.create('circle', 50, 50, 80, 20);
         circle.translate(7, -9);
-        const curve = new Curve(0, 0, 100, 40);
+        const curve = makeBezierLine(0, 0, 100, 40);
         curve.setVertex(1, 30, -80);
         const shapes = [rect, arc, line, circle, curve];
         shapes.forEach((s, i) => { s.id = `shape-${i + 1}`; });
@@ -194,8 +215,8 @@ describe('混在・図形0個・補足の検証', () => {
             const warn = silenceWarn(t);
             const shapes = makeMixed();
             const result = route.run(shapes);
-            assertRestored(result, shapes);
-            assert.deepStrictEqual(result.shapes.map((s) => s.type), ['rect', 'arc', 'line', 'circle', 'curve']);
+            assertRestoredWithPaths(result, shapes);
+            assert.deepStrictEqual(result.shapes.map((s) => s.type), ['rect', 'arc', 'line', 'circle', 'path']);
             assert.deepStrictEqual(result.shapes.map((s) => s.id), ['shape-1', 'shape-2', 'shape-3', 'shape-4', 'shape-5']);
             assert.equal(warn.mock.callCount(), 0);
         });
@@ -226,7 +247,7 @@ describe('混在・図形0個・補足の検証', () => {
         const doc = DocumentSerializer.serialize(shapes);
         assert.equal(doc.format, 'oz-vector-editor');
         assert.ok(Number.isInteger(doc.version) && doc.version >= 1);
-        assert.deepStrictEqual(doc.shapes, shapes.map((s, i) => ({ ...s.toJSON(), name: ['矩形 1', '弧 1', '直線 1', '円 1', '曲線 1'][i], visible: true, locked: false })));
+        assert.deepStrictEqual(doc.shapes, shapes.map((s, i) => ({ ...s.toJSON(), name: ['矩形 1', '弧 1', '直線 1', '円 1', 'パス 1'][i], visible: true, locked: false })));
     });
 
     it('復元した図形を動かしても元の図形が変わらない', (t) => {
@@ -402,7 +423,7 @@ describe('パスと既存の5種の混在の往復', () => {
         const closedPath = makePath(PATH_POINTS, true);
         closedPath.translate(30, -10);
         const circle = ShapeFactory.create('circle', 50, 50, 80, 20);
-        const curve = new Curve(0, 0, 100, 40);
+        const curve = makeBezierLine(0, 0, 100, 40);
         const arc = ShapeFactory.create('arc', 50, 50, 80, 20);
         const shapes = [rect, openPath, line, closedPath, circle, curve, arc];
         shapes.forEach((s, i) => { s.id = `shape-${i + 1}`; });
@@ -417,13 +438,13 @@ describe('パスと既存の5種の混在の往復', () => {
             assertRestoredWithPaths(result, shapes);
             assert.deepStrictEqual(
                 result.shapes.map((s) => s.type),
-                ['rect', 'path', 'line', 'path', 'circle', 'curve', 'arc'],
+                ['rect', 'path', 'line', 'path', 'circle', 'path', 'arc'],
             );
             assert.deepStrictEqual(
                 result.shapes.map((s) => s.id),
                 ['shape-1', 'shape-2', 'shape-3', 'shape-4', 'shape-5', 'shape-6', 'shape-7'],
             );
-            assert.deepStrictEqual(result.shapes.map((s) => s.closed), [undefined, false, undefined, true, undefined, undefined, undefined]);
+            assert.deepStrictEqual(result.shapes.map((s) => s.closed), [undefined, false, undefined, true, undefined, false, undefined]);
             assert.equal(warn.mock.callCount(), 0);
         });
     }
@@ -446,7 +467,7 @@ describe('塗り・線なしの往復（作業データの版5）', () => {
             makeFilledPath(PATH_POINTS, true, null, 2, '#0000ff'),
             makeFilledPath(STAR_POINTS, true, '#000000', 2, '#ffff00'),
             new Line(0, 0, 50, 50, '#123456', 2, '#abcdef'),
-            new Curve(0, 0, 100, 40, '#654321', 4, '#fedcba'),
+            makeBezierLine(0, 0, 100, 40, '#654321', 4, '#fedcba'),
             new Ellipse(50, 50, 80, 20, 'arc', '#778899', 2, '#112233'),
             makeFilledPath(PATH_POINTS, false, '#445566', 2, '#778899'),
             new Line(5, 5, 60, 80, null, 2, null),
@@ -508,7 +529,7 @@ describe('塗り・線なしの往復（作業データの版5）', () => {
             const shapes = makeFillStrokeShapes();
             const result = route.run(shapes);
             const unfillable = result.shapes.filter((s) => !s.isFillable());
-            assert.deepStrictEqual(unfillable.map((s) => s.type), ['line', 'curve', 'arc', 'path', 'line']);
+            assert.deepStrictEqual(unfillable.map((s) => s.type), ['line', 'path', 'arc', 'path', 'line']);
             assert.deepStrictEqual(
                 unfillable.map((s) => s.fillColor),
                 ['#abcdef', '#fedcba', '#112233', '#778899', null],
@@ -804,8 +825,10 @@ describe('拡大縮小（createTransformed）した図形の往復（Phase 10-01
      */
     function makeTransformedShapes() {
         const line = new Line(10, 20, 30, 40, '#ff0000', 4);
-        const curve = new Curve(0, 0, 100, 40, '#00ff00', 2);
-        curve.setVertex(1, 30, -80);
+        const bentLine = new Path(
+            [{ x: 0, y: 0 }, { x: 100, y: 40 }], false, '#00ff00', 2, null,
+            [{ kind: 'bezier', control1: { x: 30, y: -80 }, control2: { x: 70, y: 120 } }],
+        );
         const rect = new Rect(10, 10, 90, 60, '#112233', 6, '#ff0000');
         const circle = new Ellipse(50, 50, 80, 20, 'circle', '#0000ff', 2, '#00ff00');
         const arc = new Ellipse(50, 50, 80, 20, 'arc', '#778899', 2);
@@ -814,7 +837,7 @@ describe('拡大縮小（createTransformed）した図形の往復（Phase 10-01
             [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }],
             true, '#102030', 4, '#ffcc00', ['line', bezier, 'line', 'line'],
         );
-        const sources = [line, curve, rect, circle, arc, path];
+        const sources = [line, bentLine, rect, circle, arc, path];
         sources.forEach((s, i) => { s.id = ['L1', 'C1', 'R1', 'E1', 'E2', 'P1'][i]; });
         return sources.map((s) => s.createTransformed(TRANSFORM));
     }
@@ -826,7 +849,8 @@ describe('拡大縮小（createTransformed）した図形の往復（Phase 10-01
             strokeColor: '#ff0000', strokeWidth: 4, fillColor: null,
         },
         {
-            type: 'curve', id: 'C1', points: [{ x: 100, y: 50 }, { x: 40, y: 90 }, { x: -100, y: 30 }],
+            type: 'path', id: 'C1', points: [{ x: 100, y: 50 }, { x: -100, y: 30 }], closed: false,
+            segments: [{ kind: 'bezier', control1: { x: 40, y: 90 }, control2: { x: -40, y: -10 } }],
             strokeColor: '#00ff00', strokeWidth: 2, fillColor: null,
         },
         {
@@ -872,7 +896,7 @@ describe('拡大縮小（createTransformed）した図形の往復（Phase 10-01
             const result = route.run(shapes);
             assertRestoredWithPaths(result, shapes);
             assert.deepStrictEqual(result.shapes.map((s) => s.toJSON()), EXPECTED_JSON);
-            assert.deepStrictEqual(result.shapes.map((s) => s.type), ['line', 'curve', 'rect', 'circle', 'arc', 'path']);
+            assert.deepStrictEqual(result.shapes.map((s) => s.type), ['line', 'path', 'rect', 'circle', 'arc', 'path']);
             assert.deepStrictEqual(result.shapes.map((s) => s.id), ['L1', 'C1', 'R1', 'E1', 'E2', 'P1']);
             assert.equal(warn.mock.callCount(), 0);
         });
@@ -907,7 +931,7 @@ describe('拡大縮小（createTransformed）した図形の往復（Phase 10-01
         assert.equal(doc.version, 8);
         assert.deepStrictEqual(doc.shapes.map((s) => Object.keys(s)), [
             ['type', 'id', 'points', 'strokeColor', 'strokeWidth', 'fillColor', 'name', 'visible', 'locked'],
-            ['type', 'id', 'points', 'strokeColor', 'strokeWidth', 'fillColor', 'name', 'visible', 'locked'],
+            ['type', 'id', 'points', 'closed', 'segments', 'strokeColor', 'strokeWidth', 'fillColor', 'name', 'visible', 'locked'],
             ['type', 'id', 'points', 'strokeColor', 'strokeWidth', 'fillColor', 'name', 'visible', 'locked'],
             ['type', 'id', 'points', 'strokeColor', 'strokeWidth', 'fillColor', 'name', 'visible', 'locked'],
             ['type', 'id', 'points', 'strokeColor', 'strokeWidth', 'fillColor', 'name', 'visible', 'locked'],
@@ -1031,7 +1055,7 @@ describe('線の端・角の往復（作業データの版6）', () => {
         const triangle = [{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 20, y: 30 }];
         return [
             new Line(0, 0, 30, 20, '#112233', 4, null, capJoin),
-            new Curve(0, 0, 30, 20, '#112233', 4, null, capJoin),
+            makeBezierLine(0, 0, 30, 20, '#112233', 4, null, capJoin),
             new Rect(0, 0, 40, 30, '#112233', 4, '#ffffff', 'center', capJoin),
             new Ellipse(0, 0, 40, 30, 'circle', '#112233', 4, null, 'center', capJoin),
             new Path(triangle, true, '#112233', 4, null, undefined, [], 'center', capJoin),

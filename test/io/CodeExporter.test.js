@@ -9,10 +9,30 @@ import { CodeExporter } from '../../js/io/CodeExporter.js';
 import { SpriteSerializer } from '../../js/io/SpriteSerializer.js';
 import { DocumentSerializer } from '../../js/io/DocumentSerializer.js';
 import { Line } from '../../js/shapes/Line.js';
-import { Curve } from '../../js/shapes/Curve.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 import { Path, SEGMENT_KIND_SMOOTH } from '../../js/shapes/Path.js';
+
+/**
+ * 2点を結ぶ開いたパス（頂点2つ・`'bezier'`の区間1つ）を作る。引っ張る点は始点→終点を3等分する点（曲線の図形の例だった形と同じ）。
+ * @param {number} x1 - 始点X
+ * @param {number} y1 - 始点Y
+ * @param {number} x2 - 終点X
+ * @param {number} y2 - 終点Y
+ * @param {string|null} [strokeColor='#000000'] - 線の色
+ * @param {number} [strokeWidth=2] - 線の太さ
+ * @param {string|null} [fillColor=null] - 塗りの色
+ * @param {{strokeCap?: *, strokeJoin?: *}} [strokeCapJoin={}] - 線の端・角
+ * @returns {Path} 開いたパス
+ */
+function makeBezierLine(x1, y1, x2, y2, strokeColor = '#000000', strokeWidth = 2, fillColor = null, strokeCapJoin = {}) {
+    const segment = {
+        kind: 'bezier',
+        control1: { x: x1 + (x2 - x1) / 3, y: y1 + (y2 - y1) / 3 },
+        control2: { x: x1 + (x2 - x1) * 2 / 3, y: y1 + (y2 - y1) * 2 / 3 },
+    };
+    return new Path([{ x: x1, y: y1 }, { x: x2, y: y2 }], false, strokeColor, strokeWidth, fillColor, [segment], [], undefined, strokeCapJoin);
+}
 
 /**
  * スプライトデータからJSのテキストを組み立て、動的importして既定のexportを返す。
@@ -154,7 +174,7 @@ describe('CodeExporter.toModuleText: 見た目の一致（描画命令の記録�
     });
 
     it('curve', async () => {
-        await assertSameAsEditor([new Curve(0, 0, 100, 50, '#00ff00', 3)]);
+        await assertSameAsEditor([makeBezierLine(0, 0, 100, 50, '#00ff00', 3)]);
     });
 
     it('rect', async () => {
@@ -174,13 +194,13 @@ describe('CodeExporter.toModuleText: 見た目の一致（描画命令の記録�
             new Rect(0, 0, 5, 5, '#111111', 1),
             new Ellipse(10, 20, 40, 60, 'circle'),
             new Line(0, 0, 10, 10, '#222222', 7),
-            new Curve(0, 0, 30, 30),
+            makeBezierLine(0, 0, 30, 30),
             new Ellipse(5, 5, 25, 15, 'arc', '#333333', 3),
         ]);
     });
 
     it('頂点を動かした図形', async () => {
-        const curve = new Curve(0, 0, 100, 50);
+        const curve = makeBezierLine(0, 0, 100, 50);
         curve.setVertex(1, 70, -30);
         const rect = new Rect(0, 0, 40, 40);
         rect.setVertex(2, 90, 70);
@@ -237,7 +257,7 @@ describe('CodeExporter.toModuleText: 見た目の一致（パス）', () => {
             new Line(0, 0, 10, 10, '#333333', 7),
             new Path(square, true, '#444444', 3),
             new Ellipse(10, 20, 40, 60, 'circle'),
-            new Curve(0, 0, 30, 30),
+            makeBezierLine(0, 0, 30, 30),
             new Ellipse(5, 5, 25, 15, 'arc', '#555555', 3),
         ]);
     });
@@ -285,7 +305,7 @@ describe('CodeExporter.toModuleText: 見た目の一致（塗り・線なし）'
     it('塗りも線もなし（全6種。記録は前置きとrestoreのみ）', async () => {
         const shapes = [
             new Line(0, 0, 10, 10, null),
-            new Curve(0, 0, 100, 50, null),
+            makeBezierLine(0, 0, 100, 50, null),
             new Rect(0, 0, 10, 10, null, 2, null),
             new Ellipse(10, 20, 40, 60, 'circle', null, 2, null),
             new Ellipse(10, 20, 40, 60, 'arc', null, 2, null),
@@ -301,7 +321,7 @@ describe('CodeExporter.toModuleText: 見た目の一致（塗り・線なし）'
         for (const strokeColor of ['#ff0000', null]) {
             const shapes = [
                 new Line(0, 0, 10, 10, strokeColor, 2, '#00ff00'),
-                new Curve(0, 0, 100, 50, strokeColor, 2, '#00ff00'),
+                makeBezierLine(0, 0, 100, 50, strokeColor, 2, '#00ff00'),
                 new Ellipse(10, 20, 40, 60, 'arc', strokeColor, 2, '#00ff00'),
                 new Path(square, false, strokeColor, 2, '#00ff00'),
             ];
@@ -321,7 +341,7 @@ describe('CodeExporter.toModuleText: 見た目の一致（塗り・線なし）'
             new Rect(0, 0, 5, 5, '#111111', 1, '#aaaaaa'),
             new Line(0, 0, 10, 10, null),
             new Ellipse(10, 20, 40, 60, 'circle', null, 2, '#bbbbbb'),
-            new Curve(0, 0, 30, 30),
+            makeBezierLine(0, 0, 30, 30),
             new Path(square, true, '#444444', 3, '#cccccc'),
             new Ellipse(5, 5, 25, 15, 'arc', '#555555', 3, '#dddddd'),
             new Path(square, false, '#222222', 6),
@@ -526,7 +546,7 @@ describe('CodeExporter.toModuleText: 利用者の入力の埋め込み', () => {
 function sampleShapesOfAllKinds() {
     return [
         new Line(1, 2, 30, 40, '#ff0000', 5),
-        new Curve(0, 0, 100, 50, '#00ff00', 3),
+        makeBezierLine(0, 0, 100, 50, '#00ff00', 3),
         new Rect(10, 20, 50, 80, '#0000ff', 4),
         new Ellipse(10, 20, 40, 60, 'circle', '#123456', 4),
         new Ellipse(10, 20, 40, 60, 'arc', '#abcdef', 1),
@@ -654,7 +674,7 @@ describe('CodeExporter.toModuleText: 見た目の一致（曲線のパス）', (
             new Path(pts, true, '#222222', 6, '#999999', SEGMENT_KIND_SMOOTH),
             new Line(0, 0, 10, 10, '#333333', 7),
             new Path(pts, true, '#444444', 3),
-            new Curve(0, 0, 30, 30),
+            makeBezierLine(0, 0, 30, 30),
         ]);
     });
 });
@@ -805,7 +825,7 @@ describe('CodeExporter.toModuleText: 線の位置の見た目の一致', () => {
             new Rect(0, 0, 40, 30, '#112233', 3, '#abcdef', 'center'),
             new Line(0, 0, 50, 50, '#112233', 3),
             new Ellipse(5, 5, 45, 35, 'circle', '#112233', 3, null, 'outside'),
-            new Curve(0, 0, 100, 50, '#112233', 3),
+            makeBezierLine(0, 0, 100, 50, '#112233', 3),
             new Path(points, false, '#112233', 3),
         ]);
     });
@@ -866,7 +886,7 @@ describe('CodeExporter.toModuleText: 線の端・角の見た目の一致', () =
             new Path(points, false, '#112233', 3, null, undefined, [], 'center', capJoin),
             new Path(points, true, '#112233', 3, '#abcdef', SEGMENT_KIND_SMOOTH, [], 'center', square),
             new Line(0, 0, 50, 50, '#112233', 3, null, capJoin),
-            new Curve(0, 0, 100, 50, '#112233', 3, null, square),
+            makeBezierLine(0, 0, 100, 50, '#112233', 3, null, square),
         ]);
     });
 
@@ -887,7 +907,7 @@ describe('CodeExporter.toModuleText: 線の端・角の見た目の一致', () =
             new Rect(0, 0, 40, 30, '#112233', 3, null, 'inside', square),
             new Rect(0, 0, 40, 30, '#112233', 3),
             new Ellipse(5, 5, 45, 35, 'circle', '#112233', 3, null, 'outside', capJoin),
-            new Curve(0, 0, 100, 50, '#112233', 3),
+            makeBezierLine(0, 0, 100, 50, '#112233', 3),
         ]);
     });
 

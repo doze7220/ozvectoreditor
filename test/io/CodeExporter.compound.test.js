@@ -8,10 +8,30 @@ import { CodeExporter } from '../../js/io/CodeExporter.js';
 import { SpriteSerializer } from '../../js/io/SpriteSerializer.js';
 import { drawCompoundPath } from '../../js/core/CompoundPathRenderer.js';
 import { Line } from '../../js/shapes/Line.js';
-import { Curve } from '../../js/shapes/Curve.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 import { Path, SEGMENT_KIND_SMOOTH } from '../../js/shapes/Path.js';
+
+/**
+ * 2点を結ぶ開いたパス（頂点2つ・`'bezier'`の区間1つ）を作る。引っ張る点は始点→終点を3等分する点（曲線の図形の例だった形と同じ）。
+ * @param {number} x1 - 始点X
+ * @param {number} y1 - 始点Y
+ * @param {number} x2 - 終点X
+ * @param {number} y2 - 終点Y
+ * @param {string|null} [strokeColor='#000000'] - 線の色
+ * @param {number} [strokeWidth=2] - 線の太さ
+ * @param {string|null} [fillColor=null] - 塗りの色
+ * @param {{strokeCap?: *, strokeJoin?: *}} [strokeCapJoin={}] - 線の端・角
+ * @returns {Path} 開いたパス
+ */
+function makeBezierLine(x1, y1, x2, y2, strokeColor = '#000000', strokeWidth = 2, fillColor = null, strokeCapJoin = {}) {
+    const segment = {
+        kind: 'bezier',
+        control1: { x: x1 + (x2 - x1) / 3, y: y1 + (y2 - y1) / 3 },
+        control2: { x: x1 + (x2 - x1) * 2 / 3, y: y1 + (y2 - y1) * 2 / 3 },
+    };
+    return new Path([{ x: x1, y: y1 }, { x: x2, y: y2 }], false, strokeColor, strokeWidth, fillColor, [segment], [], undefined, strokeCapJoin);
+}
 
 /**
  * スプライトデータからJSのテキストを組み立て、動的importして既定のexportを返す。
@@ -130,7 +150,7 @@ describe('CodeExporter: compoundPathの命令の順（エディタのdrawCompoun
     });
 
     it('曲線（今の曲線）と直線の組み合わせ', async () => {
-        await assertSameAsRenderer([new Curve(0, 0, 100, 50), new Line(0, 0, 50, 50), new Rect(5, 5, 30, 30)], STYLE);
+        await assertSameAsRenderer([makeBezierLine(0, 0, 100, 50), new Line(0, 0, 50, 50), new Rect(5, 5, 30, 30)], STYLE);
     });
 
     it('パス（開いた・閉じた・曲線）', async () => {

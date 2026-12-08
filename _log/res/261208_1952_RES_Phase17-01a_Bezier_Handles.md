@@ -346,7 +346,7 @@
         *   本RESの「4. 詳細作業内容」のタスク4を記入する。
         *   開発資料に影響があれば『開発資料の更新予定』へ追記する（予定なし）。
 
-*   [ ] タスク5: テストの「種類の違う図形の例」の曲線の図形をパスに置き換える（`test/io/`）（要件9の準備）
+*   [x] タスク5: テストの「種類の違う図形の例」の曲線の図形をパスに置き換える（`test/io/`）（要件9の準備）
     *   **監査** : あり（期待値の置き換えで、形・確かめていることを変えないかの判断が要る）
     *   **対象ファイル** :
         *   2章の一覧の「`Curve`を『種類の違う図形の例』として使うテスト」の`test/io/`の行のファイル（`./test/io/{CodeExporter,CodeExporter.compound,DocumentSerializer.roundtrip,FileContentReader,SpriteRoundTrip,SpriteSerializer,SpriteSerializer.compound,SpriteSerializer.items,SpriteSerializer.strokeTips}.test.js`）:（更新）
@@ -477,7 +477,12 @@
 
 ### タスク5: テストの「種類の違う図形の例」の曲線の図形をパスに置き換える（`test/io/`）
 *   **作業内容** :
-    *   (未記入)
+    *   ソースは変えていない。対象9ファイルのうち`new Curve(…)`を使っていたもの（`CodeExporter`・`CodeExporter.compound`・`FileContentReader`・`SpriteRoundTrip`・`SpriteSerializer.{compound,items,strokeTips}`・`SpriteSerializer`・`DocumentSerializer.roundtrip`）に、タスク4と同じ補助関数`makeBezierLine`（JSDoc付き。引数は`Curve`と同じ並びで、8つ目に線の端・角を受ける）を足して置き換えた。`Curve`のimportは外した（`Path`のimportが無かった`SpriteSerializer.compound`には足した）。
+    *   期待値の直し：`SpriteSerializer.items`は`EXPECTED_ELEMENTS`の曲線の要素を`bezierPath`（引っ張る点は`6.666666666666667`・`13.333333333333334`）に、種別の`'quadratic'`を`'bezierPath'`に、自動の名前の`'曲線 1'`を`'パス 2'`に（同じ並びのパスが2つあるため）。`SpriteSerializer.compound`は外側の要素の種別`'quadratic'`を`'bezierPath'`に。`FileContentReader`は`sampleShapesWithPaths`でパスだけを取り出す所の`closed`の並びを`[false, true, false]`に（置き換えたパスが入るため）。`DocumentSerializer.roundtrip`は種別の並びの`'curve'`を`'path'`に、`closed`の並び・名前（`'パス 1'`）・塗れない形の種別の並びを直した。
+    *   曲がり方を持つ区間1つの開いたパスで置き換えた変換後の図形の例（`DocumentSerializer.roundtrip`の`makeTransformedShapes`・`SpriteSerializer`の`makeScaledShapes`）は、期待値を手計算で組み直した：`roundtrip`は元の引っ張る点(30,-80)・(70,120)→(40,90)・(-40,-10)の作業データ（`closed: false`・`segments`つき・キーの並びもパスの並びに）。`SpriteSerializer`は、外枠の極値が無理数にならないよう単調な引っ張る点(30,10)・(70,30)→(40,45)・(-40,35)にし、図形ごとの外枠は両端の点（geometry `{-100,30,100,50}`、線の太さ込み`{-101,29,101,51}`）、6種の和は`maxY` 66→50（線込み67→52）に直した。
+    *   判断：`SpriteSerializer.test.js`の`makeCurve`（3点の`Curve`）を使うケース（`quadratic`の書き出し・極値で外枠を求める・`planJoin`・`SegmentKindSwitch`）と、`DocumentSerializer.roundtrip.test.js`の`curve`の往復（`statesFor('curve')`・今の曲線から変わった直線・今の曲線と直線の結合）は、今の曲線の形そのものを確かめる（置き換えると確かめていることが変わる）ので`Curve`のまま残した（タスク7の対象）。
+    *   置き換えの後も`Curve`をimportしている`test/io/`のテストファイル（タスク7の対象）：`./test/io/DocumentSerializer.roundtrip.test.js`（`curve`の往復・今の曲線から変わった直線・今の曲線と直線の結合）・`./test/io/SpriteSerializer.test.js`（`makeCurve`のケース）・`./test/io/DocumentSerializer.errors.test.js`・`./test/io/FileContentReader.elements.test.js`（本タスクの対象外）。
+    *   `node --test`は全件合格（5842件）、`node tools/check-rules.js`は合格（違反0件）。新しい補助関数のJSDocの記載漏れは無い。
 
 ### タスク6: テストの「種類の違う図形の例」の曲線の図形をパスに置き換える（`test/shapes/`）
 *   **作業内容** :
