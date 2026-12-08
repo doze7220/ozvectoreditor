@@ -118,7 +118,7 @@ OZ Vector Editor は、ゲーム用のベクターグラフィックを作り、
 | `strokeColor` | 必須 | なし（キーを省くとその要素は読み飛ばされる） | 色の文字列、または `null`（線なし）。色の書き方は4章 |
 | `strokeWidth` | 任意 | `2` | 正の有限の数（0以下は不可） |
 | `fillColor` | 任意 | `null`（塗りなし） | 色の文字列、または `null`。塗れる形だけ塗られる（下の各節） |
-| `strokePosition` | 任意 | 線の中央 | `"inside"`・`"outside"`（閉じた図形だけ。4章） |
+| `strokePosition` | 任意 | 線の中央 | `"inside"`・`"center"`・`"outside"`（`"center"` は省いたときと同じなので書かない。選べるのは閉じた図形だけ。4章） |
 | `strokeCap` | 任意 | `"butt"` | `"round"`・`"square"`（4章） |
 | `strokeJoin` | 任意 | `"miter"` | `"round"`・`"bevel"`（4章） |
 | `fillGradient` | 任意 | `null`（単色） | グラデーションの値（4章） |
@@ -285,3 +285,156 @@ OZ Vector Editor は、ゲーム用のベクターグラフィックを作り、
 *   それ以外の多角形・曲線・弧の一部は、すべて `path` で書く。曲線は形を正確に決められる `bezier` を推す。`smooth` は、頂点を打つだけでなめらかにしたいときに使える。
 *   塗れない形（`arc`・`line`・開いたパス）の `fillColor` は `null` にしておく。
 *   `curve` という種類も読めるが、古いデータのためのもの。新しく書かない（2次ベジェはパスの `bezier` に直す。9章の式）。
+
+## 4. 色・線・塗り
+
+### 4.1 色の書き方
+
+*   色は `#rrggbb`（不透明）か `#rrggbbaa`（半透明。`aa` はアルファで `00`〜`ff`）の小文字で書く。例：`#ff8800`、半透明の黒 `#00000080`。
+*   エディタは `#` に続く16進の3・4・6・8桁の文字列を色として読む。ただし、エディタが書く形は上の2つだけなので、必ずこの形で書く。
+*   色名（`red`）・`rgb(...)` などは、表示できない色として扱われる。
+*   読み込みでは色の文字列の中身を検査しない（文字列かどうかだけを見る）。書き誤りは読み飛ばしにならず、検査コマンド（8章）でも見つからない。
+
+### 4.2 線
+
+| キー | 値 | 省いたとき |
+| --- | --- | --- |
+| `strokeColor` | 色の文字列、または `null`（線なし）。**必須** | キーを省くとその要素は読み飛ばされる |
+| `strokeWidth` | 正の有限の数。線の太さ | `2` |
+| `strokePosition` | `"inside"`（内側）・`"outside"`（外側） | 線の中央 |
+| `strokeCap` | `"round"`（丸）・`"square"`（四角。端から太さの半分だけ伸びる） | `"butt"`（端で切り落とす） |
+| `strokeJoin` | `"round"`（丸い角）・`"bevel"`（面取り） | `"miter"`（とがった角。とがりの限界は10で固定） |
+
+*   `strokePosition`：輪郭に対して線を内側だけ・外側だけに太さの分描く。選べるのは閉じた図形（`rect`・`circle`・閉じた `path`）だけ。開いた線（`line`・`arc`・開いた `path`）では書かない（書いても中央に描かれる）。`"center"` も書けるが省いたときと同じなので書かない。
+*   `strokeCap`：効くのは開いた線（`line`・`arc`・開いた `path`）。閉じた図形では効かない。
+*   `strokeJoin`：効くのは、区間のつなぎ目がある図形（`rect`・3点以上の `path`）。`line`・`circle`・`arc` では効かない。
+*   `strokeCap`・`strokeJoin`・`strokePosition` に上の値以外（`null` を含む）を書くと、その要素は読み飛ばされる。
+*   効かない図形に書いても読み飛ばしにはならない。
+
+線の例（四角は内側に太さ6の丸い角の線、開いたパスは丸い端の線）。
+
+```ozve-shape
+[
+  {
+    "type": "rect",
+    "points": [
+      { "x": 10, "y": 10 },
+      { "x": 90, "y": 10 },
+      { "x": 90, "y": 50 },
+      { "x": 10, "y": 50 }
+    ],
+    "strokeColor": "#334455",
+    "strokeWidth": 6,
+    "strokePosition": "inside",
+    "strokeJoin": "round",
+    "fillColor": "#ddeeff"
+  },
+  {
+    "type": "path",
+    "points": [
+      { "x": 10, "y": 90 },
+      { "x": 50, "y": 70 },
+      { "x": 90, "y": 90 }
+    ],
+    "closed": false,
+    "segments": [
+      { "kind": "line" },
+      { "kind": "line" }
+    ],
+    "strokeColor": "#cc3300",
+    "strokeWidth": 8,
+    "strokeCap": "round",
+    "strokeJoin": "bevel"
+  }
+]
+```
+
+### 4.3 塗り
+
+*   `fillColor` は色の文字列、または `null`（塗りなし）。省くと `null`。
+*   塗られるのは、塗れる形（`rect`・`circle`・閉じた `path`）で `fillColor` が文字列のとき。`arc`・`line`・開いた `path` に書いても描かれない（`null` にしておく）。
+*   パスが自分と交差していても、囲まれた中はすべて塗る（nonzero）。穴をあけたいときは複合パス（5章）を使う。
+*   描く順は、塗り、その上に線。
+*   半透明にしたいときは、色のアルファ（`#rrggbbaa`）か、図形の `opacity`（5章）を使う。`opacity` は線と塗りの重なりを含めて1枚の絵として薄くする。色のアルファは線・塗りがそれぞれ薄くなり、重なる所は濃く見える。
+
+### 4.4 グラデーション
+
+塗りをグラデーションにするには、`fillGradient` を書く。線のグラデーションは無い。
+
+```text
+"fillGradient": {
+  "type": "linear" か "radial",
+  "stops": [ { "offset": 0, "color": 始まりの色 }, { "offset": 1, "color": 終わりの色 } ],
+  "origin": { "x": 数, "y": 数 },
+  "unitX": { "x": 数, "y": 数 },
+  "unitY": { "x": 数, "y": 数 }
+}
+```
+
+*   `stops` は色が2つだけ。1つ目の `offset` は `0`、2つ目は `1`（ほかの値・3色以上は読み飛ばし）。色は色の文字列（4.1の形）。
+*   `origin`・`unitX`・`unitY` は、絵の上の3つの点（絶対座標）。グラデーション自身の座標 (u, v) は、絵の上の `origin + u·(unitX − origin) + v·(unitY − origin)` へ写る。
+*   `"linear"`（線形）：u で色が決まる。`origin` が色0（`offset` 0）の位置、`unitX` が色1の位置。この2点を結ぶ向きに色が変わり、それに直交する向きには同じ色が並ぶ。
+*   `"radial"`（円形）：`origin` が中心（色0）で、`unitX`・`unitY` が半径の端（色1）。`unitX − origin` と `unitY − origin` が直交して同じ長さなら円、長さが違えば楕円の広がりになる。
+*   `unitY` は、`origin` から `unitX − origin` を90°回した向きの点にしておく（`origin`・`unitX`・`unitY` が一直線に並ばなければよい）。線形は `unitY` を色の決定に使わないが、省略はできない。
+*   3つの点が一直線に並ぶ（潰れた）と、色0の単色で塗られる。
+*   グラデーションの範囲の外は、端の色が続く。
+*   塗りの有無は `fillColor` だけで決まる。グラデーションで塗るには `fillColor` を文字列にする（その色は描かれないので、色0と同じ色にしておく）。`fillColor` が `null` だと塗られない。
+*   グラデーションの形が誤っている（`stops` が2つでない、点が数でない、など）と、その要素は読み飛ばされる。
+*   塗れない形（`arc`・`line`・開いた `path`）には書いても描かれない。
+
+左から右へ色が変わる線形（四角の左端 (10, 30) が色0、右端 (90, 30) が色1。`unitY` は (10, 110)）と、中心から外へ広がる円形（中心 (50, 50)、半径 20）。
+
+```ozve-shape
+[
+  {
+    "type": "rect",
+    "points": [
+      { "x": 10, "y": 10 },
+      { "x": 90, "y": 10 },
+      { "x": 90, "y": 50 },
+      { "x": 10, "y": 50 }
+    ],
+    "strokeColor": null,
+    "fillColor": "#ffdd00",
+    "fillGradient": {
+      "type": "linear",
+      "stops": [
+        { "offset": 0, "color": "#ffdd00" },
+        { "offset": 1, "color": "#ff3300" }
+      ],
+      "origin": { "x": 10, "y": 30 },
+      "unitX": { "x": 90, "y": 30 },
+      "unitY": { "x": 10, "y": 110 }
+    }
+  },
+  {
+    "type": "circle",
+    "points": [
+      { "x": 50, "y": 50 },
+      { "x": 70, "y": 50 },
+      { "x": 50, "y": 30 },
+      { "x": 70, "y": 50 },
+      { "x": 70, "y": 50 }
+    ],
+    "strokeColor": "#003366",
+    "fillColor": "#ffffff",
+    "fillGradient": {
+      "type": "radial",
+      "stops": [
+        { "offset": 0, "color": "#ffffff" },
+        { "offset": 1, "color": "#3366cc" }
+      ],
+      "origin": { "x": 50, "y": 50 },
+      "unitX": { "x": 70, "y": 50 },
+      "unitY": { "x": 50, "y": 70 }
+    }
+  }
+]
+```
+
+### 4.5 書き方のこつ
+
+*   色は小文字の `#rrggbb`・`#rrggbbaa` で書く。色名・`rgb(...)` は使わない。
+*   既定値と同じ値のキー（`strokeWidth: 2`・`strokeCap: "butt"`・`strokeJoin: "miter"`・`strokePosition: "center"`・`fillColor: null`・`fillGradient: null`）は書かない。
+*   塗れない形（`arc`・`line`・開いた `path`）は `fillColor` を省く（`null`）。線を使わない図形は `strokeColor: null` と書く（キーを省くと読み飛ばされる）。
+*   グラデーションで塗る図形は、`fillColor` に色0と同じ色を書く。
