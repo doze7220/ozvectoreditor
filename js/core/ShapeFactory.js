@@ -35,7 +35,8 @@ import { Line } from '../shapes/Line.js';
 import { Curve } from '../shapes/Curve.js';
 import { Rect } from '../shapes/Rect.js';
 import { Ellipse } from '../shapes/Ellipse.js';
-import { Path, SEGMENT_KIND_SMOOTH } from '../shapes/Path.js';
+import { Path } from '../shapes/Path.js';
+import { createDrawnCurve } from '../shapes/PathJoinRules.js';
 
 /**
  * 図形種別の対応表の1エントリ。
@@ -44,7 +45,7 @@ import { Path, SEGMENT_KIND_SMOOTH } from '../shapes/Path.js';
  * @property {string} label 種類の呼び名（自動の名前に使う。例: 直線）
  * @property {((x1: number, y1: number, x2: number, y2: number) => Object) | null} create
  *     ツールで描き始めたときの作成途中の図形を、始点・終点（ワールド座標）から新規生成する。
- *     curveのツールは頂点2つ・区間1つの曲線のパス（typeは'path'）を作り、今の曲線（Curve）はfromJSONでのみ作られる。
+ *     curveのツールは頂点2つ・`'bezier'`の区間1つの開いたパス（typeは'path'。`PathJoinRules.createDrawnCurve`が作る）を作り、今の曲線（Curve）はfromJSONでのみ作られる。
  *     nullは「作れない種別」（読み込み専用。ツールパレット・数字キーに出さず、createもできない。fromJSONでのみ復元される）
  * @property {(data: Object) => Object} fromJSON
  *     図形データから図形インスタンスを復元する（各図形クラスのstatic fromJSONへ委譲。不正なデータではErrorをthrowする）
@@ -55,7 +56,7 @@ import { Path, SEGMENT_KIND_SMOOTH } from '../shapes/Path.js';
  * 並び順＝ツールパレットの図形のボタン順＝数字キー（1〜）の割り当て順（KeyboardShortcutsがこの並びを前提とする）。
  * curveのcreateは曲線のパス（Path）を作るため、createの戻り値のtypeはcurveでは種別と一致しない。
  * curveのcreateをPathにした置き場所の理由：`ShapeFactory.create`の`js/`内の呼び出し元は`VectorModel.startDraft`だけで、ツールと作成途中の図形の対応づけをこの対応表（`core/`で唯一許された対応づけ）に閉じれば、`VectorModel`・`InputTracker`に図形種別の比較や配線を足さずに済む。
- * 足す区間の種類は作成途中のパスの区間が持つ。
+ * 直線・曲線のツールのどちらかは作成途中のパスの区間（直線の区間か`'bezier'`の区間）が持つ。引っ張る点は`PathJoinRules`が点の並びから求め直す。
  * この並びの意味はcreateがnullでないエントリについてのもの。createがnullの読み込み専用のエントリ（path）は末尾に置き、ツールパレットのボタンは不要。
  * 並びを変えるときは、`index.html`の左のツールバーのボタン順と各ボタンの`title`（ショートカット併記）も手動で揃える。
  * 図形種別を追加する手順は、ファイル先頭の「図形種別の追加手順」を参照。
@@ -63,7 +64,7 @@ import { Path, SEGMENT_KIND_SMOOTH } from '../shapes/Path.js';
  */
 const SHAPE_REGISTRY = Object.freeze([
     Object.freeze({ type: 'line', label: '直線',   create: (x1, y1, x2, y2) => new Line(x1, y1, x2, y2),              fromJSON: (data) => Line.fromJSON(data) }),
-    Object.freeze({ type: 'curve', label: '曲線',  create: (x1, y1, x2, y2) => new Path([{ x: x1, y: y1 }, { x: x2, y: y2 }], false, undefined, undefined, undefined, SEGMENT_KIND_SMOOTH), fromJSON: (data) => Curve.fromJSON(data) }),
+    Object.freeze({ type: 'curve', label: '曲線',  create: (x1, y1, x2, y2) => createDrawnCurve(x1, y1, x2, y2), fromJSON: (data) => Curve.fromJSON(data) }),
     Object.freeze({ type: 'arc', label: '弧',    create: (x1, y1, x2, y2) => new Ellipse(x1, y1, x2, y2, 'arc'),    fromJSON: (data) => Ellipse.fromJSON(data) }),
     Object.freeze({ type: 'rect', label: '矩形',   create: (x1, y1, x2, y2) => new Rect(x1, y1, x2, y2),              fromJSON: (data) => Rect.fromJSON(data) }),
     Object.freeze({ type: 'circle', label: '円', create: (x1, y1, x2, y2) => new Ellipse(x1, y1, x2, y2, 'circle'), fromJSON: (data) => Ellipse.fromJSON(data) }),
@@ -99,7 +100,7 @@ export class ShapeFactory {
      * @param {number} y1 - 始点のY座標
      * @param {number} x2 - 終点のX座標
      * @param {number} y2 - 終点のY座標
-     * @returns {Line|Path|Rect|Ellipse} 生成された図形インスタンス（curveは頂点2つ・区間1つの開いた曲線のパス）
+     * @returns {Line|Path|Rect|Ellipse} 生成された図形インスタンス（curveは頂点2つ・`'bezier'`の区間1つの開いたパス）
      * @throws {Error} SHAPE_TYPESに含まれない未知のtype、またはcreateがnullの種別（'path'）が渡された場合
      */
     static create(type, x1, y1, x2, y2) {

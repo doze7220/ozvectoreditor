@@ -1,6 +1,6 @@
 /**
  * 責務: 線の結合の規則（結合できる線＝直線・開いたパス（区間の種類によらない）・今の曲線・弧。結果は元の区間の種類と途中の角の点を保つ。閉じる（開いたパス・弧1本）／2本の結合／描き足し／吸い付いた端点での計画）と、
- * 直線・曲線のツールで続けて引く作成途中の線の点の並びの規則（足す区間の種類は作成途中の線のもの。点2つの開いた線は直線）を、
+ * 直線・曲線のツールで続けて引く作成途中の線の点の並びの規則（足す区間は作成途中の線の区間＝直線のツールなら直線、曲線のツールなら描いた点だけから求めた`'bezier'`。点2つの開いた線は直線）を、
  * 状態を持たない関数と定数として提供する。表示倍率・`ViewTransform`・モデル・履歴・DOM・操作モードを知らず、ワールド座標の許容距離を引数で受け取る。
  */
 import { Path, SEGMENT_KIND_LINE, SEGMENT_KIND_BEZIER, readCornerFlags } from './Path.js';
@@ -264,6 +264,26 @@ function reverseSegmentSpec(spec) {
 }
 
 /**
+ * 区間の指定の並びを逆向きにたどる並びにする（非公開）。並びを逆にし、各区間を`reverseSegmentSpec`で逆向きにする。引数を書き換えない。
+ * @param {Array<string|Object>} specs 区間の指定の並び
+ * @returns {Array<string|Object>} 新しい並び
+ */
+function reverseSpecs(specs) {
+    return specs.slice().reverse().map(reverseSegmentSpec);
+}
+
+/**
+ * 「端点から外へたどる向き」の区間の指定を、結果のパスの並びの向きにする（非公開）。端点が'end'（結果のパスの末尾の側）ならそのまま、
+ * 'start'（先頭の側。外へたどる向きと並びの向きが逆）なら`reverseSegmentSpec`で逆向きにする。閉じる区間・間を埋める区間の向きの決まりの唯一の箇所（足す区間は`extendWithPoints`が同じ決まりで扱う）。引数を書き換えない。
+ * @param {string|Object} spec 区間の指定（端点から外へたどる向き）
+ * @param {'start'|'end'} end つなぐ端点
+ * @returns {string|Object} 結果のパスの並びの向きの区間の指定
+ */
+function toPathDirection(spec, end) {
+    return end === 'end' ? spec : reverseSegmentSpec(spec);
+}
+
+/**
  * 頂点と区間の種類と角の点の並びを逆順にした新しい並びを返す（非公開。Bを逆順にして並べるときの唯一の箇所）。
  * 区間・角の点の並びも逆順にする（曲がり方を持つ区間は`reverseSegmentSpec`で2つの引っ張る点を入れ替える）。形の決め方の式は向きを逆にしても同じ形になるため、逆順にしても形は変わらない。引数を書き換えない。
  * @param {SegmentChain} chain 頂点と区間の種類の並び
@@ -305,7 +325,7 @@ export function classifyJoin(shapes) {
  * グラデーションは元（基準の線A）の値を受け継ぐ（絵の上の位置のまま）。
  * @param {Object} shape 図形
  * @param {number} tolerance ワールド座標の許容距離（長さ）
- * @param {string} [gapSegmentKind] 始点と終点が離れているときの閉じる区間の種類。省くと直線。重なっているときは使わない（閉じる区間は最後の区間の種類のまま。全区間が曲線なら1周なめらかな輪）
+ * @param {string|Object} [gapSegmentKind] 始点と終点が離れているときの閉じる区間の指定（種類の文字列か区間の値＝`Path`のコンストラクタの`SegmentSpec`。向きは終点→始点）。省くと直線。重なっているときは使わない（閉じる区間は最後の区間のまま）
  * @returns {Path|null} 閉じたパス（idはnull）。結合できる線として読んだ頂点が3つ以上でない場合、またはまとめると3つ未満になる場合はnull
  */
 export function buildClosedPath(shape, tolerance, gapSegmentKind = JOIN_GAP_SEGMENT_KIND) {
@@ -384,7 +404,7 @@ export function buildJoinedPath(a, b, tolerance) {
  * @param {SegmentChain} bChain 向きを合わせ済みのBの頂点と区間の種類の並び
  * @param {boolean} aFirst trueならA＋bChain、falseならbChain＋A
  * @param {boolean} merge trueならBのつなぐ端点（Aが先なら`bChain.points`の先頭、後なら末尾）を除く（Aの端点の座標を残す）
- * @param {string} gapSegmentKind `merge`が偽のときの間を埋める区間の種類
+ * @param {string|Object} gapSegmentKind `merge`が偽のときの間を埋める区間の指定（種類の文字列か区間の値。向きは結果のパスの並びの向き）
  * @returns {Path} 開いたパス（idはnull。色・太さ・塗りはAのもの）
  */
 function assembleOpenPath(dataA, bChain, aFirst, merge, gapSegmentKind) {
@@ -418,7 +438,7 @@ function assembleOpenPath(dataA, bChain, aFirst, merge, gapSegmentKind) {
  * @param {Object} b もう一方の線B
  * @param {'start'|'end'} bEnd Bのつなぐ端点
  * @param {number} tolerance ワールド座標の許容距離（長さ）
- * @param {string} [gapSegmentKind] 端点が離れているときに間を埋める区間の種類。省くと直線。端点が重なってまとめるときは使わない
+ * @param {string|Object} [gapSegmentKind] 端点が離れているときに間を埋める区間の指定（種類の文字列か区間の値。向きは結果のパスの並びの向き）。省くと直線。端点が重なってまとめるときは使わない
  * @returns {Path|null} 開いたパス（idはnull）。a・bのどちらかが結合できる線でなければnull
  */
 export function buildJoinedPathAt(a, aEnd, b, bEnd, tolerance, gapSegmentKind = JOIN_GAP_SEGMENT_KIND) {
@@ -441,7 +461,7 @@ export function buildJoinedPathAt(a, aEnd, b, bEnd, tolerance, gapSegmentKind = 
  * @param {'start'|'end'} end 描き足す端点
  * @param {{x: number, y: number}} point 足す頂点（ワールド座標）
  * @param {number} tolerance ワールド座標の許容距離（長さ）
- * @param {string} [segmentKind] 描き足す区間（足す頂点と端点の間の区間）の種類。省くと直線（直線のツールでの描き足しは今どおり直線）
+ * @param {string|Object} [segmentKind] 描き足す区間（足す頂点と端点の間の区間）の指定（種類の文字列か区間の値。向きは結果のパスの並びの向き＝`end`が'start'なら足す頂点→先頭の向き）。省くと直線
  * @returns {Path|null} 開いたパス（idはnull）。結合できる線でない場合、または`point`が端点と重なる場合はnull
  */
 export function buildExtendedPath(shape, end, point, tolerance, segmentKind = JOIN_GAP_SEGMENT_KIND) {
@@ -482,7 +502,7 @@ function indexOfShape(shapes, id) {
  * @param {EndpointRef} first 一方の端点
  * @param {EndpointRef} second もう一方の端点（`shapeId`は`first`と異なる）
  * @param {number} tolerance ワールド座標の許容距離（長さ）
- * @param {string} gapSegmentKind 端点が離れているときに間を埋める区間の種類（必須。重なってまとめるときは使われない）
+ * @param {string|Object} gapSegmentKind 端点が離れているときに間を埋める区間の指定（必須。種類の文字列か区間の値。向きは結果のパスの並びの向き。重なってまとめるときは使われない）
  * @returns {JoinPlan|null} 図形が無い・結合できる線でない・結果が作れない場合はnull
  */
 function planJoinAt(shapes, first, second, tolerance, gapSegmentKind) {
@@ -502,7 +522,7 @@ function planJoinAt(shapes, first, second, tolerance, gapSegmentKind) {
  * @param {Array<Object>} shapes 重なり順の図形の配列
  * @param {*} shapeId 閉じる線のid
  * @param {number} tolerance ワールド座標の許容距離（長さ）
- * @param {string} gapSegmentKind 始点と終点が離れているときの閉じる区間の種類（必須。重なっているときは使われない）
+ * @param {string|Object} gapSegmentKind 始点と終点が離れているときの閉じる区間の指定（必須。種類の文字列か区間の値。向きは終点→始点。重なっているときは使われない）
  * @returns {JoinPlan|null} 図形が無い・閉じられない場合はnull
  */
 function planCloseOf(shapes, shapeId, tolerance, gapSegmentKind) {
@@ -517,19 +537,22 @@ function planCloseOf(shapes, shapeId, tolerance, gapSegmentKind) {
  * 結合できる線の指定した端点の側へ、`points`を並びの順に1つずつ描き足した開いたパスを作る（非公開）。
  * `points[0]`が端点のすぐ隣になる。1つずつ`buildExtendedPath`で足すため、`end`が'start'のときも元の線の向きが保たれる。
  * `buildExtendedPath`がnullを返した点（直前の端点と重なる点）は足さずに次の点へ進む（重なりの規則は`buildExtendedPath`の1か所のまま）。
- * 点が1つのときの結果は`buildExtendedPath(shape, end, points[0], tolerance, segmentKind)`と同じ。引数を書き換えず、結果は引数と頂点を共有しない。
+ * そのとき足さない点の区間の指定`specs[k]`は捨て、次の点は`specs[k + 1]`をそのまま使う（点と区間の指定は添字でそろえる）。
+ * 区間の指定は「端点から外へたどる向き」で受け、`end`が'start'のときは結果のパスの並びの向き（足す頂点→先頭）に合わせて`reverseSegmentSpec`で逆にしてから`buildExtendedPath`へ渡す（向きの決まりはこの関数の1か所）。
+ * 点が1つのときの結果は、`end`が'end'なら`buildExtendedPath(shape, end, points[0], tolerance, specs[0])`と同じ。引数を書き換えず、結果は引数と頂点を共有しない。
  * @param {Object} shape 元の線
  * @param {'start'|'end'} end 描き足す端点
  * @param {Array<{x: number, y: number}>} points 足す頂点（ワールド座標）。端点のすぐ隣から並べる
+ * @param {Array<string|Object>} specs 足す区間（足す頂点と直前の頂点の間の区間）の指定（`points`と同じ並び。端点から外へたどる向き。必須。元の線の区間は保つ。`points`より多くてもよい）
  * @param {number} tolerance ワールド座標の許容距離（長さ）
- * @param {string} segmentKind 足す区間（足す頂点と直前の頂点の間の区間）の種類（必須。元の線の区間の種類は保つ）
  * @returns {Path|null} 開いたパス（idはnull。色・太さ・塗りは元の線のもの）。1つも足せない場合・結合できる線でない場合はnull
  */
-function extendWithPoints(shape, end, points, tolerance, segmentKind) {
+function extendWithPoints(shape, end, points, specs, tolerance) {
     let current = shape;
     let extended = null;
-    for (const point of points) {
-        const next = buildExtendedPath(current, end, point, tolerance, segmentKind);
+    for (let k = 0; k < points.length; k++) {
+        const spec = toPathDirection(specs[k], end);
+        const next = buildExtendedPath(current, end, points[k], tolerance, spec);
         if (next === null) continue;
         extended = next;
         current = next;
@@ -544,14 +567,14 @@ function extendWithPoints(shape, end, points, tolerance, segmentKind) {
  * @param {EndpointRef} ref 描き始めが吸い付いた端点
  * @param {Array<{x: number, y: number}>} interior 打った途中の点（描き始めの次から描き終えの手前まで）
  * @param {number} tolerance ワールド座標の許容距離（長さ）
- * @param {string} segmentKind 足す区間と閉じる区間の種類（必須。打った途中の点の区間も、最後の点から元の線のもう一方の端点までの閉じる区間も描いた区間）
+ * @param {Array<string|Object>} specs 描いた区間の指定（`ref`の端点から外へたどる向きで、`interior.length + 1`個。必須。先頭から`interior`の点の区間、最後が最後の点から元の線のもう一方の端点までの閉じる区間）
  * @returns {JoinPlan|null} 図形が無い・結合できる線でない・閉じられない場合はnull
  */
-function planCloseWithPoints(shapes, ref, interior, tolerance, segmentKind) {
+function planCloseWithPoints(shapes, ref, interior, tolerance, specs) {
     const i = indexOfShape(shapes, ref.shapeId);
     if (i < 0 || !isJoinableLine(shapes[i])) return null;
-    const extended = extendWithPoints(shapes[i], ref.end, interior, tolerance, segmentKind) ?? shapes[i];
-    const path = buildClosedPath(extended, tolerance, segmentKind);
+    const extended = extendWithPoints(shapes[i], ref.end, interior, specs, tolerance) ?? shapes[i];
+    const path = buildClosedPath(extended, tolerance, toPathDirection(specs[interior.length], ref.end));
     if (path === null) return null;
     return { path, targetId: shapes[i].id, keepId: true, removeIds: [] };
 }
@@ -566,10 +589,10 @@ function planCloseWithPoints(shapes, ref, interior, tolerance, segmentKind) {
  * @param {EndpointRef} endRef 描き終えが吸い付いた端点（`shapeId`は`startRef`と異なる）
  * @param {Array<{x: number, y: number}>} interior 打った途中の点（描き始めの次から描き終えの手前まで）
  * @param {number} tolerance ワールド座標の許容距離（長さ）
- * @param {string} segmentKind 足す区間と間を埋める区間の種類（必須。打った途中の点の区間も、最後の間を埋める区間も描いた区間）
+ * @param {Array<string|Object>} specs 描いた区間の指定（描き始めから描き終えへたどる向きで、`interior.length + 1`個。必須。基準が描き終えの側なら内部で逆向きに並べ替える）
  * @returns {JoinPlan|null} 図形が無い・結合できる線でない・結果が作れない場合はnull
  */
-function planJoinWithPoints(shapes, startRef, endRef, interior, tolerance, segmentKind) {
+function planJoinWithPoints(shapes, startRef, endRef, interior, tolerance, specs) {
     const i = indexOfShape(shapes, startRef.shapeId);
     const j = indexOfShape(shapes, endRef.shapeId);
     if (i < 0 || j < 0 || i === j) return null;
@@ -578,8 +601,9 @@ function planJoinWithPoints(shapes, startRef, endRef, interior, tolerance, segme
     const baseShape = shapes[Math.min(i, j)];
     const otherShape = shapes[Math.max(i, j)];
     const seq = baseIsStart ? interior : interior.slice().reverse();
-    const extended = extendWithPoints(baseShape, base.end, seq, tolerance, segmentKind) ?? baseShape;
-    const path = buildJoinedPathAt(extended, base.end, otherShape, other.end, tolerance, segmentKind);
+    const outward = baseIsStart ? specs : reverseSpecs(specs);
+    const extended = extendWithPoints(baseShape, base.end, seq, outward, tolerance) ?? baseShape;
+    const path = buildJoinedPathAt(extended, base.end, otherShape, other.end, tolerance, toPathDirection(outward[interior.length], base.end));
     if (path === null) return null;
     return { path, targetId: baseShape.id, keepId: false, removeIds: [otherShape.id] };
 }
@@ -595,35 +619,43 @@ function planJoinWithPoints(shapes, startRef, endRef, interior, tolerance, segme
  * 同じ線の別の端点→打った途中の点を加えて閉じる／同じ端点→何も起きない（null）／別の線の端点→途中の点を間に入れて結合（基準＝`shapes`で奥の方）。
  * 足す頂点が端点と重なる場合は足さない（足せる点が無ければ何も起きない）。引数を書き換えない。
  * 線の端・角は基準の線の値を受け継ぐ（描き足し・結合は`assembleOpenPath`、閉じるは`buildClosedPath`。作成途中の線の値は使わない）。
- * 描き足す区間・間を埋める区間・閉じる区間は描いた区間の種類（作成途中の線の足す区間の種類＝直線のツールなら直線、曲線のツールなら曲線）。元の線の区間の種類は保つ。
- * 開いたまま終えたときは`drawn`に終えた線（点2つなら区間の種類を持たない`Line`）を渡すため、呼び出し側が作成途中の線を`drawnKindSource`に渡す。
+ * 描き足す区間・間を埋める区間・閉じる区間は描いた区間（描いた線の点`D0..Dn`だけから求めた区間の指定`s1..sn`。`sk`は`Dk-1`→`Dk`。直線のツールなら`'line'`、曲線のツールなら`drawnCurveSegments`の`'bezier'`の値）。相手の線の区間は変えない。
+ * 区間の指定の向きの決まり（ここに集める）：つなぐ端点から描いた線を外へたどる向きに並べ（描き終えの側から足すときは並びを逆にして各区間を`reverseSegmentSpec`で逆向きにする）、
+ * 結果のパスの並びの向きに合わせる（結果のパスの先頭の側へ足す・閉じる区間・間を埋める区間は`reverseSegmentSpec`で逆にする。`extendWithPoints`・`toPathDirection`）。
+ * 開いたまま終えたときは`drawn`に終えた線（点2つなら区間の種類を持たない`Line`）を渡すため、呼び出し側が作成途中の線を`drawnKindSource`に渡す（曲線のツールかどうかをそこから読む）。
  * @param {Array<Object>} shapes 重なり順（奥が先）の図形の配列
  * @param {Object} drawn 作成途中の線（頂点2つ以上の直線か開いたパス。`toJSON().points`の先頭＝描き始めの点、末尾＝描き終えの点、間＝打った途中の点）
  * @param {EndpointRef|null} startSnap 描き始めの点が吸い付いた端点。吸い付いていなければnull（`undefined`は渡さない前提で、未対応）
  * @param {EndpointRef|null} endSnap 描き終えの点が吸い付いた端点。吸い付いていなければnull（`undefined`は渡さない前提で、未対応）
  * @param {number} tolerance ワールド座標の許容距離（長さ）
- * @param {Object} [drawnKindSource] 描いた区間の種類を読む作成途中の線（`toJSON()`を持つ直線か開いたパス）。省くと`drawn`
+ * @param {Object} [drawnKindSource] 直線のツールか曲線のツールかを読む作成途中の線（`toJSON()`を持つ直線か開いたパス）。省くと`drawn`
  * @returns {JoinPlan|null} 両方nullの場合、図形が無い・結合できる線でない場合、何も起きない場合はnull
  */
 export function planDrawnLineJoin(shapes, drawn, startSnap, endSnap, tolerance, drawnKindSource = drawn) {
     if (startSnap === null && endSnap === null) return null;
-    const segmentKind = drawnSegmentKind(drawnKindSource.toJSON());
+    const kind = drawnSegmentKind(drawnKindSource.toJSON());
     const drawnPoints = drawn.toJSON().points;
+    const specs = drawnSegmentSpecs(drawnPoints, false, kind);
     const interior = drawnPoints.slice(1, -1);
     if (startSnap !== null && endSnap !== null) {
         if (startSnap.shapeId === endSnap.shapeId) {
             if (startSnap.end === endSnap.end) return null;
-            if (interior.length === 0) return planCloseOf(shapes, startSnap.shapeId, tolerance, segmentKind);
-            return planCloseWithPoints(shapes, startSnap, interior, tolerance, segmentKind);
+            if (interior.length === 0) return planCloseOf(shapes, startSnap.shapeId, tolerance, toPathDirection(specs[0], startSnap.end));
+            return planCloseWithPoints(shapes, startSnap, interior, tolerance, specs);
         }
-        if (interior.length === 0) return planJoinAt(shapes, startSnap, endSnap, tolerance, segmentKind);
-        return planJoinWithPoints(shapes, startSnap, endSnap, interior, tolerance, segmentKind);
+        if (interior.length === 0) {
+            const baseIsStart = indexOfShape(shapes, startSnap.shapeId) < indexOfShape(shapes, endSnap.shapeId);
+            const [base, outward] = baseIsStart ? [startSnap, specs[0]] : [endSnap, reverseSegmentSpec(specs[0])];
+            return planJoinAt(shapes, startSnap, endSnap, tolerance, toPathDirection(outward, base.end));
+        }
+        return planJoinWithPoints(shapes, startSnap, endSnap, interior, tolerance, specs);
     }
     const snap = startSnap !== null ? startSnap : endSnap;
     const i = indexOfShape(shapes, snap.shapeId);
     if (i < 0) return null;
     const points = startSnap !== null ? drawnPoints.slice(1) : drawnPoints.slice(0, -1).reverse();
-    const path = extendWithPoints(shapes[i], snap.end, points, tolerance, segmentKind);
+    const outwardSpecs = startSnap !== null ? specs : reverseSpecs(specs);
+    const path = extendWithPoints(shapes[i], snap.end, points, outwardSpecs, tolerance);
     if (path === null) return null;
     return { path, targetId: shapes[i].id, keepId: true, removeIds: [] };
 }
@@ -635,25 +667,75 @@ export function planDrawnLineJoin(shapes, drawn, startSnap, endSnap, tolerance, 
  * 線の位置は渡さない（基準の線は開いた線で線の位置を持たず、結果は中央。既存の線を閉じた結果も中央）。
  * 線の端・角は作成途中の線の値（`data`の`strokeCapJoinEntry`）。置き換えで`VectorModel.replaceDraft`が直前に使った値を当て直す。
  * グラデーションは作成途中の線の値（`data.fillGradient`）。置き換えで`VectorModel.replaceDraft`が`null`を当てる。
- * `closed`が偽で頂点が`LINE_POINT_COUNT`個なら`Line`（区間の種類によらない）、それ以外は全区間`segmentKind`の`Path`。頂点数の検証はしない（呼び出し側が下限を満たす値を渡す）。
+ * `closed`が偽で頂点が`LINE_POINT_COUNT`個なら`Line`（区間の指定によらない）、それ以外は区間が`segments`の`Path`。頂点数の検証はしない（呼び出し側が下限を満たす値を渡す）。
  * @param {Array<{x: number, y: number}>} points 頂点の並び
  * @param {boolean} closed 閉じたパスか
  * @param {{strokeColor: *, strokeWidth: *, fillColor: *}} data 色・太さ・塗りの元（`toJSON()`の値）
- * @param {string} segmentKind `Path`にするときの全区間の種類
+ * @param {Array<string|Object>} segments `Path`にするときの区間の指定の並び（`drawnSegmentSpecs`の結果。`Line`になるときは使わない）
  * @returns {Line|Path} 新しいインスタンス（idはnull）
  */
-function buildLineOrPath(points, closed, data, segmentKind) {
+function buildLineOrPath(points, closed, data, segments) {
     if (!closed && points.length === LINE_POINT_COUNT) {
         const [p0, p1] = points;
         return new Line(p0.x, p0.y, p1.x, p1.y, data.strokeColor, data.strokeWidth, data.fillColor, strokeCapJoinEntry(data), data.fillGradient);
     }
-    return new Path(points, closed, data.strokeColor, data.strokeWidth, data.fillColor, segmentKind, undefined, undefined, strokeCapJoinEntry(data), data.fillGradient);
+    return new Path(points, closed, data.strokeColor, data.strokeWidth, data.fillColor, segments, undefined, undefined, strokeCapJoinEntry(data), data.fillGradient);
 }
 
 /**
- * 作成途中の線の図形データから、足す区間の種類を読む（非公開）。
+ * 点を通る曲線の区間の引っ張る点を、頂点の並びから求める（非公開）。
+ * 作成途中の見た目と引き終えた形を作るためだけに使う式で、ほかでは使わない（`ShapeGeometry`の式は呼ばない。旧版の知識を図形クラス・規則に残さない）。
+ * 角の印は持たない。一様なCatmull-Romを3次ベジェに直した式：区間`Pk→Pk+1`（`a`→`b`）で`control1 = a + (b - 前) / 6`・`control2 = b - (次 - a) / 6`。
+ * `前`は前の区間の始点の頂点、`次`は次の区間の終点の頂点。前・次が無い端は折り返した仮の点（`前 = 2a - b`・`次 = 2b - a`）。
+ * 閉じたときは1周を折り返して求める（始点・終点の両側にも隣の頂点がある）。区間が1つだけなら両側が仮の点で、引っ張る点は区間を3等分する点（直線と同じ形）。
+ * 打った点の間隔が大きく違うと膨らむ・小さな輪ができることがあるのは式の性質（許容）。引数を書き換えず、結果は呼び出しごとに新しいオブジェクト。
+ * @param {Array<{x: number, y: number}>} points 頂点の並び（開いた線は2つ以上、閉じたときは3つ以上を想定。検証しない）
+ * @param {boolean} closed 閉じたパスか
+ * @returns {Array<{kind: string, control1: {x: number, y: number}, control2: {x: number, y: number}}>} 区間ごとの区間の値（要素数は開いた線`points.length - 1`・閉じたパス`points.length`）
+ */
+function drawnCurveSegments(points, closed) {
+    const n = points.length;
+    const m = closed ? n : n - 1;
+    return Array.from({ length: m }, (_, i) => {
+        const a = points[i];
+        const b = points[(i + 1) % n];
+        const prevIndex = closed ? (i - 1 + m) % m : i - 1;
+        const q0 = prevIndex >= 0 && prevIndex !== i
+            ? points[prevIndex]
+            : { x: 2 * a.x - b.x, y: 2 * a.y - b.y };
+        const nextIndex = closed ? (i + 1) % m : i + 1;
+        const q3 = nextIndex < m && nextIndex !== i
+            ? points[(nextIndex + 1) % n]
+            : { x: 2 * b.x - a.x, y: 2 * b.y - a.y };
+        return {
+            kind: SEGMENT_KIND_BEZIER,
+            control1: { x: a.x + (b.x - q0.x) / 6, y: a.y + (b.y - q0.y) / 6 },
+            control2: { x: b.x - (q3.x - a.x) / 6, y: b.y - (q3.y - a.y) / 6 }
+        };
+    });
+}
+
+/**
+ * 作成途中の線・描いた線の頂点の並びから、区間の指定の並びを作る（非公開）。
+ * `kind`が`SEGMENT_KIND_LINE`なら直線の区間だけ、それ以外（`SEGMENT_KIND_BEZIER`＝曲線のツール）なら`drawnCurveSegments`の値。
+ * 作成途中の線・描いた線の区間の求め方の唯一の箇所（`buildDrawnDraft`・`buildFinishedDrawnLine`・`moveDrawnTip`・`planDrawnLineJoin`が使う）。
+ * @param {Array<{x: number, y: number}>} points 頂点の並び
+ * @param {boolean} closed 閉じたパスか
+ * @param {string} kind 作成途中の線の区間の種類（`drawnSegmentKind`の値）
+ * @returns {Array<string|Object>} 区間の指定の並び（新しい配列。要素数は開いた線`points.length - 1`・閉じたパス`points.length`）
+ */
+function drawnSegmentSpecs(points, closed, kind) {
+    if (kind === SEGMENT_KIND_LINE) {
+        return Array.from({ length: Math.max(closed ? points.length : points.length - 1, 0) }, () => SEGMENT_KIND_LINE);
+    }
+    return drawnCurveSegments(points, closed);
+}
+
+/**
+ * 作成途中の線の図形データから、直線のツールか曲線のツールかを区間の種類として読む（非公開）。
  * `segmentKindsOf`の最後の要素（直線は直線の区間1つとして扱う規則は`segmentKindsOf`に任せる）。作成途中の線の区間はすべて同じ種類。
- * 足す区間の種類は作成途中の線が持つ（直線のツールなら直線、曲線のツールなら曲線の区間）。そのため`InputTracker`・`EndpointSnapper`へツールの種別を渡さない。
+ * `'line'`＝直線のツール、`'bezier'`＝曲線のツール。曲線のツールの作成途中の線は`'bezier'`の区間だけを持つ（引っ張る点は`createDrawnCurve`・`buildDrawnDraft`・`moveDrawnTip`が`drawnCurveSegments`で求める）という約束で、
+ * 値そのもの（引っ張る点）は読まない。ツールの種類は作成途中の線が持つため、`InputTracker`・`EndpointSnapper`へツールの種別を渡さない。
  * @param {{type?: string, segments?: Array<{kind: string}>}} data 作成途中の線の`toJSON()`の値
  * @returns {string} 区間の種類
  */
@@ -663,28 +745,60 @@ function drawnSegmentKind(data) {
 }
 
 /**
+ * 曲線のツールで描き始めた作成途中の線を作る（頂点2つ・`'bezier'`の区間1つの開いたパス）。引っ張る点は`drawnCurveSegments`で求める。
+ * 使う側は`ShapeFactory`の`'curve'`の`create`だけ。`buildLineOrPath`のJSDocの「作り分けは`ShapeFactory`の入口にしない」は直線とパスの作り分けの話で、
+ * 描き始めの曲線の作成途中はこの口で作る（種別の対応づけは`ShapeFactory`の対応表に閉じる）。色・太さ・塗りは`Path`の既定（`VectorModel.startDraft`が直前に使った値を当てる）。
+ * @param {number} x1 始点のX座標（ワールド座標）
+ * @param {number} y1 始点のY座標
+ * @param {number} x2 終点のX座標
+ * @param {number} y2 終点のY座標
+ * @returns {Path} 新しい開いたパス（idはnull）
+ */
+export function createDrawnCurve(x1, y1, x2, y2) {
+    const points = [{ x: x1, y: y1 }, { x: x2, y: y2 }];
+    return new Path(points, false, undefined, undefined, undefined, drawnCurveSegments(points, false));
+}
+
+/**
  * 作成途中の線を組み立てる（非公開）。区間の種類が`SEGMENT_KIND_LINE`なら`buildLineOrPath`へ任せる（頂点2つなら`Line`）。
- * それ以外は頂点の数によらず全区間`segmentKind`の開いた`Path`（点が1つに戻っても足す区間の種類を失わないため）。
+ * それ以外（曲線のツール）は頂点の数によらず区間が`drawnCurveSegments`の開いた`Path`（点が1つに戻っても曲線のツールの線であることを失わないため。引っ張る点は頂点の並びから毎回求め直す）。
  * 線の位置は渡さない（作成途中は開いた線で中央。始点に戻って閉じた線は`VectorModel.replaceDraft`が直前に使った値を当てる）。
  * 線の端・角は作成途中の線の値を受け継ぐ（`strokeCapJoinEntry`。置き換えで`VectorModel.replaceDraft`が直前に使った値を当て直す）。
  * グラデーションは作成途中の線の値。置き換えで`VectorModel.replaceDraft`が`null`を当てる。
- * 直線とパスの作り分けの規則そのものは持たない。作成途中の線は角の点を持たない（`Path`へ`corners`を渡さない）。終えた線が既存の線とつながる・閉じるときの角の点は`chainOf`が決める（端の点はなめらかな点）。
+ * 直線とパスの作り分けの規則そのものは持たない。作成途中の線は角の点を持たない（`Path`へ`corners`を渡さない）。
  * @param {Array<{x: number, y: number}>} points 頂点の並び
  * @param {{strokeColor: *, strokeWidth: *, fillColor: *}} data 色・太さ・塗りの元
- * @param {string} segmentKind 足す区間の種類
+ * @param {string} segmentKind 作成途中の線の区間の種類（`drawnSegmentKind`の値）
  * @returns {Line|Path} 新しいインスタンス（idはnull）
  */
 function buildDrawnDraft(points, data, segmentKind) {
-    if (segmentKind === SEGMENT_KIND_LINE) return buildLineOrPath(points, false, data, SEGMENT_KIND_LINE);
-    return new Path(points, false, data.strokeColor, data.strokeWidth, data.fillColor, segmentKind, undefined, undefined, strokeCapJoinEntry(data), data.fillGradient);
+    const segments = drawnSegmentSpecs(points, false, segmentKind);
+    if (segmentKind === SEGMENT_KIND_LINE) return buildLineOrPath(points, false, data, segments);
+    return new Path(points, false, data.strokeColor, data.strokeWidth, data.fillColor, segments, undefined, undefined, strokeCapJoinEntry(data), data.fillGradient);
+}
+
+/**
+ * 付いてくる線の先（末尾の頂点）を`point`へ動かした作成途中の線を作る。曲線のツールなら引っ張る点を毎回求め直す（最後の2区間の曲がりが変わる）。
+ * 直線のツールなら末尾の頂点を動かすだけ（`Line`・直線の区間のパスの`updateDraftEnd`と同じ結果）。
+ * 作成途中の線の約束・引数を書き換えないこと・共有しないことは`addDrawnPoint`と同じ。スタイルと区間の種類は`drawn`のもの。
+ * @param {Object} drawn 作成途中の線
+ * @param {{x: number, y: number}} point 付いてくる線の先の新しい座標（ワールド座標）
+ * @returns {Line|Path|null} 組み立て直した作成途中の線（idはnull。直線のツールで頂点2つなら`Line`、曲線のツールなら開いた`Path`）。続けて引く線の形でなければnull
+ */
+export function moveDrawnTip(drawn, point) {
+    if (!isDrawnLineShape(drawn)) return null;
+    const data = drawn.toJSON();
+    const points = data.points.map((p) => ({ x: p.x, y: p.y }));
+    points[points.length - 1] = { x: point.x, y: point.y };
+    return buildDrawnDraft(points, data, drawnSegmentKind(data));
 }
 
 /**
  * 点を打った作成途中の線を作る。頂点は`drawn`の頂点＋末尾の頂点（付いてくる線の先）の写し。
  * 作成途中の線の約束：`drawn`は続けて引く線の形（`isDrawnLineShape`）で、`toJSON().points`は打った点（先頭＝始点）＋付いてくる線の先（末尾）。
- * `drawn`を書き換えず、結果は`drawn`と配列・頂点を共有しない。スタイルと足す区間の種類は`drawn`のもの。
+ * `drawn`を書き換えず、結果は`drawn`と配列・頂点を共有しない。スタイルと区間の種類（直線のツールか曲線のツールか）は`drawn`のもの。曲線のツールなら引っ張る点は点を打つたびに前の区間も含めて求め直す。
  * @param {Object} drawn 作成途中の線
- * @returns {Path|null} 常に開いたパス（頂点3つ以上。全区間が`drawn`の足す区間の種類。idはnull）。続けて引く線の形でなければnull
+ * @returns {Path|null} 常に開いたパス（頂点3つ以上。直線のツールは直線の区間、曲線のツールは`'bezier'`の区間。idはnull）。続けて引く線の形でなければnull
  */
 export function addDrawnPoint(drawn) {
     if (!isDrawnLineShape(drawn)) return null;
@@ -699,7 +813,7 @@ export function addDrawnPoint(drawn) {
  * 最後の点を消した作成途中の線を作る。頂点のうち最後の点（末尾から2番目）を除き、付いてくる線の先は残す。
  * 作成途中の線の約束・引数を書き換えないこと・共有しないことは`addDrawnPoint`と同じ。スタイルは`drawn`のもの。
  * @param {Object} drawn 作成途中の線
- * @returns {Line|Path|null} 直線の区間なら残りが2つで`Line`、3つ以上で開いた`Path`。曲線の区間なら常に開いた`Path`（頂点2つの曲線のパスを含む）（idはnull）。続けて引く線の形でない・頂点が2つ以下（打った点が始点だけ）ならnull
+ * @returns {Line|Path|null} 直線のツールなら残りが2つで`Line`、3つ以上で開いた`Path`。曲線のツールなら常に開いた`Path`（頂点2つの曲線のパスを含む。引っ張る点は求め直す）（idはnull）。続けて引く線の形でない・頂点が2つ以下（打った点が始点だけ）ならnull
  */
 export function removeLastDrawnPoint(drawn) {
     if (!isDrawnLineShape(drawn)) return null;
@@ -713,11 +827,12 @@ export function removeLastDrawnPoint(drawn) {
 /**
  * 終えた線を作る。打った点（頂点の末尾＝付いてくる線の先を除いた並び）から組み立てる。
  * 作成途中の線の約束・引数を書き換えないこと・共有しないことは`addDrawnPoint`と同じ。スタイルは`drawn`のもの。
- * 点2つで開いたまま終えた線は足す区間の種類によらず`Line`になる（曲線のツールで点を2つだけ打って終えた線もデータ上は直線）。点を3つ以上打つと`Path`になる（直線のツールの線も`Path`）。このため自動の名前（図形のデータ上の種類で決まる）は、前者が「直線 n」、後者（直線のツールで3点以上）が「パス n」になる。
- * 閉じて終えるとき、足す区間の種類が曲線の区間（`'smooth'`）なら閉じたパスは1周がひとつの連なりで始点のところもなめらかになる。このため、始点へ吸い付いている間の形と閉じた後の形は始点付近で少し変わる。
+ * 区間は打った点だけから求め直す（曲線のツールなら`drawnCurveSegments`。付いてくる線の先は含めない。直線のツールなら直線）。
+ * 点2つで開いたまま終えた線は区間の種類によらず`Line`になる（曲線のツールで点を2つだけ打って終えた線もデータ上は直線。曲線のツールかどうかは作成途中の線を`planDrawnLineJoin`の`drawnKindSource`に渡して読む）。点を3つ以上打つと`Path`になる（直線のツールの線も`Path`）。このため自動の名前（図形のデータ上の種類で決まる）は、前者が「直線 n」、後者（直線のツールで3点以上）が「パス n」になる。
+ * 閉じて終えるとき、曲線のツールなら閉じたパスは1周を折り返して求める（始点のところもなめらかになる）。このため、始点へ吸い付いている間の形と閉じた後の形は始点付近で少し変わる。
  * @param {Object} drawn 作成途中の線
  * @param {boolean} [closed=false] 閉じて終えるか
- * @returns {Line|Path|null} 開いたまま：打った点が2つ未満でnull・2つで`Line`・3つ以上で全区間が足す区間の種類の開いた`Path`。閉じて：打った点が`CLOSED_MIN_POINTS`未満でnull、それ以外は全区間が足す区間の種類の閉じた`Path`（始点を重ねて足さない）。続けて引く線の形でなければnull（idはnull）
+ * @returns {Line|Path|null} 開いたまま：打った点が2つ未満でnull・2つで`Line`・3つ以上で開いた`Path`（直線のツールは直線の区間、曲線のツールは`'bezier'`の区間）。閉じて：打った点が`CLOSED_MIN_POINTS`未満でnull、それ以外は閉じた`Path`（始点を重ねて足さない）。続けて引く線の形でなければnull（idはnull）
  */
 export function buildFinishedDrawnLine(drawn, closed = false) {
     if (!isDrawnLineShape(drawn)) return null;
@@ -726,10 +841,10 @@ export function buildFinishedDrawnLine(drawn, closed = false) {
     const segmentKind = drawnSegmentKind(data);
     if (closed) {
         if (points.length < CLOSED_MIN_POINTS) return null;
-        return buildLineOrPath(points, true, data, segmentKind);
+        return buildLineOrPath(points, true, data, drawnSegmentSpecs(points, true, segmentKind));
     }
     if (points.length < LINE_POINT_COUNT) return null;
-    return buildLineOrPath(points, false, data, segmentKind);
+    return buildLineOrPath(points, false, data, drawnSegmentSpecs(points, false, segmentKind));
 }
 
 /**

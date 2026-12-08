@@ -4,7 +4,7 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyJoin, buildClosedPath, buildJoinedPath, planJoin, planDrawnLineJoin, chainSourceOf } from '../../js/shapes/PathJoinRules.js';
+import { classifyJoin, buildClosedPath, buildJoinedPath, planJoin, planDrawnLineJoin, chainSourceOf, createDrawnCurve } from '../../js/shapes/PathJoinRules.js';
 import { Line } from '../../js/shapes/Line.js';
 import { Curve } from '../../js/shapes/Curve.js';
 import { Rect } from '../../js/shapes/Rect.js';
@@ -194,11 +194,15 @@ describe('planDrawnLineJoin：同じ弧の両端の間を途中の点なしで�
         assert.equal(plan.path.toJSON().closed, true);
     });
 
-    it('曲線のツール（smooth のパス）＝閉じる区間 smooth', () => {
+    it("曲線のツール（作成途中の線＝'bezier'のパス）＝閉じる区間は描いた2点を3等分する点を引っ張る点にした 'bezier'", () => {
         const arc = withId(makeArc(), 'A');
-        const drawn = new Path(pts([[40, 200], [160, 200]]), false, '#000000', 2, null, 'smooth');
+        const drawn = createDrawnCurve(40, 200, 160, 200);
         const plan = planDrawnLineJoin([arc], drawn, ref('A', 'end'), ref('A', 'start'), 1, drawn);
-        assert.deepEqual(plan.path.toJSON().segments.map((s) => s.kind), ['bezier', 'bezier', 'smooth']);
+        const segments = plan.path.toJSON().segments;
+        assert.deepEqual(segments.map((s) => s.kind), ['bezier', 'bezier', 'bezier']);
+        assert.deepEqual(segments[2], { kind: 'bezier', control1: { x: 80, y: 200 }, control2: { x: 120, y: 200 } });
+        const reversed = planDrawnLineJoin([arc], drawn, ref('A', 'start'), ref('A', 'end'), 1, drawn);
+        assert.deepEqual(reversed.path.toJSON().segments[2], { kind: 'bezier', control1: { x: 120, y: 200 }, control2: { x: 80, y: 200 } });
     });
 
     it('途中の点ありは今のまま（閉じたパス）、同じ端点は null のまま', () => {

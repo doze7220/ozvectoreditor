@@ -38,13 +38,13 @@ describe('ShapeFactory.create', () => {
         }
     });
 
-    it('curveは頂点2つ・区間1つの開いたPath（区間はsmooth）を返す', () => {
-        const shape = ShapeFactory.create('curve', 1, 2, 30, 40);
+    it("curveは頂点2つ・'bezier'の区間1つの開いたPath（引っ張る点は2点を結ぶ線分を3等分する点）を返す", () => {
+        const shape = ShapeFactory.create('curve', 0, 0, 30, 60);
         assert.ok(shape instanceof Path);
         assert.equal(shape.type, 'path');
         assert.equal(shape.closed, false);
-        assert.deepEqual(shape.toJSON().points, [{ x: 1, y: 2 }, { x: 30, y: 40 }]);
-        assert.deepEqual(shape.segments, [{ kind: 'smooth' }]);
+        assert.deepEqual(shape.toJSON().points, [{ x: 0, y: 0 }, { x: 30, y: 60 }]);
+        assert.deepEqual(shape.segments, [{ kind: 'bezier', control1: { x: 10, y: 20 }, control2: { x: 20, y: 40 } }]);
     });
 
     it('pathは作れず、未知の種別と同じ形のErrorをthrowする', () => {

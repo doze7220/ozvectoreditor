@@ -198,7 +198,7 @@
 *   直線のツールは今のまま（`moveDrawnTip`は`Line`・直線の区間のパスの末尾の頂点を動かすだけ。今の`updateDraftEnd`と同じ結果）。
 *   **吸い付きの補助を注入しないとき（`NO_SNAP_ASSIST`）の経路**（対処しない。理由をa-3で`NO_SNAP_ASSIST`のJSDocに書く）：
     *   経路：`NO_SNAP_ASSIST.isDrawingLine()`は常に偽なので、曲線のツールでも`InputTracker.handleMouseMove`は線を引いている途中の分岐に入らず、下の分岐の`this.model.updateDraft(end.x, end.y)`（今の1190行）→`VectorModel.updateDraft`→`Path.updateDraftEnd`→`setVertex(最後の点)`を通る。クリックは`commitDrawnLine`が偽を返すので、作成途中の図形をそのまま`commitDraft`する（今の2クリックの直線と同じ手順。`buildFinishedDrawnLine`を通らない）。a-3の後はこの作成途中の線が`'bezier'`なので、引っ張る点を求め直さない。
-    *   結果：`VectorModel.startDraft`は`ShapeFactory.create(type, x, y, x, y)`（始点に重なった2点）で作るので、`createDrawnCurve`の引っ張る点は2つとも始点になり、`setVertex`は終点の側の`control2`だけを同じだけ動かす。確定する図形は`control1`＝始点・`control2`＝終点の`'bezier'`の区間1つのパスで、形は始点と終点を結ぶ直線（今の`'smooth'`の点2つのパスの見た目と同じ）。版8の正しいデータで、`'smooth'`は出ない。
+    *   結果：`VectorModel.startDraft`は`ShapeFactory.create(type, x, y, x, y)`（始点に重なった2点）で作るので、`createDrawnCurve`の引っ張る点は2つとも始点になり、`setVertex`は終点の側の`control2`だけを同じだけ動かす。確定する図形は（`setVertex`が終点の側の`control2`を差分だけ一緒に動かすので）`control1`＝始点・`control2`＝終点の`'bezier'`の区間1つのパスで、形は始点と終点を結ぶ直線（今の`'smooth'`の点2つのパスの見た目と同じ）。版8の正しいデータで、`'smooth'`は出ない。
     *   対処しない理由：本番では`main.js`が`EndpointSnapper`を補助として注入するので、テストの外では通らない。`InputTracker`を補助なしで作る所も無い（`new InputTracker`は`js/main.js`の1か所だけで、`EndpointSnapper`を渡す。`test/`には無い。`InputTracker`にはテストを置かない）。`Path.updateDraftEnd`に作成途中の線の引っ張る点を求め直す処理を足すと、点を通る曲線の式が`PathJoinRules`の外（図形クラス）へ出る（旧版の知識を図形クラスに残さない決まりに反する）。結果のデータは版8として正しく、形も直線で崩れない。
 
 ### 要件6: オプションバーの「角」のまとまりを消す（a-8）
@@ -308,7 +308,7 @@
         *   本RESの「4. 詳細作業内容」のタスク2を記入する。
         *   開発資料に影響があれば『開発資料の更新予定』へ追記する（予定なし）。
 
-*   [ ] タスク3: 曲線のツールの作成途中と引き終えをヒゲの曲線にする（要件5）
+*   [x] タスク3: 曲線のツールの作成途中と引き終えをヒゲの曲線にする（要件5）
     *   **監査** : あり（新しい作成途中の持ち方・ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/shapes/PathJoinRules.js` :（更新）
@@ -456,7 +456,14 @@
 
 ### タスク3: 曲線のツールの作成途中と引き終えをヒゲの曲線にする
 *   **作業内容** :
-    *   (未記入)
+    *   `js/shapes/PathJoinRules.js`：非公開の`drawnCurveSegments(points, closed)`（角の印なしの一様なCatmull-Romの式。前・次が無い端は折り返し、閉じたときは1周）・`drawnSegmentSpecs(points, closed, kind)`（直線のツールなら`'line'`の並び、それ以外は`drawnCurveSegments`）を足し、公開の`createDrawnCurve(x1, y1, x2, y2)`・`moveDrawnTip(drawn, point)`を足した。`buildDrawnDraft`・`addDrawnPoint`（点を打つたびに全区間を求め直す）・`removeLastDrawnPoint`・`buildFinishedDrawnLine`（打った点だけから求め直す。閉じたときは1周。点2つの開いた線は`Line`のまま）を`'bezier'`の区間にした。`buildLineOrPath`の第4引数は区間の指定の並びにした。`drawnSegmentKind`は約束（曲線のツールの作成途中の線は`'bezier'`の区間だけ）をJSDocに書き、値は読まない。
+    *   `planDrawnLineJoin`：描いた点`D0..Dn`から区間の指定`s1..sn`を作り、向きの決まりを`reverseSpecs`・`toPathDirection`（非公開）と`extendWithPoints`の中に集めた。`extendWithPoints`の引数は`(shape, end, points, specs, tolerance)`（`specs`は端点から外へたどる向き。`'start'`へ足すときは内部で`reverseSegmentSpec`。足さない点の区間の指定は捨てて次を使う）、`planCloseWithPoints`・`planJoinWithPoints`は`specs`（描き始め→描き終え）を受け、閉じる区間・間を埋める区間は`toPathDirection(最後の区間の指定, 基準の端)`で渡す。`planCloseOf`・`planJoinAt`・`buildClosedPath`・`buildJoinedPathAt`・`buildExtendedPath`のJSDocは区間の指定（文字列か区間の値）を受けると直した。直線のツールの結果は変わらない。ファイル先頭の責務の「足す区間の種類は作成途中の線のもの」を直した。
+    *   `js/core/ShapeFactory.js`：`'curve'`の`create`を`createDrawnCurve`にし、`SEGMENT_KIND_SMOOTH`のimportを外して`createDrawnCurve`をimportした。`ShapeRegistryEntry`の注記・対応表の注記・`create`の戻り値の型を直した。
+    *   `js/edit/EndpointSnapper.js`：`moveDrawnLineTip(point)`（`moveDrawnTip`の結果を`model.replaceDraft`で置き換える1回。作成途中が無い・続けて引く線の形でなければ何もしない）を足し、`model`の使うメソッドの列挙・通知の回数・前提・先頭の責務の文に足した。
+    *   `js/core/InputTracker.js`：`handleMouseMove`の線を引いている途中の分岐の`this.model.updateDraft(...)`を`this.#snapAssist.moveDrawnLineTip(lineEnd)`に替え、`EndpointSnapAssist`に`moveDrawnLineTip`の項、`NO_SNAP_ASSIST`に何もしない項を足し、`NO_SNAP_ASSIST`のJSDocに補助なしのときの経路（`model.updateDraft`→`updateDraftEnd`・引っ張る点を求め直さない・本番では通らない）を書いた。
+    *   diff監査の指摘で修正：`NO_SNAP_ASSIST`のJSDocに「始点に重なった2点から作るので引っ張る点は最初2つとも始点、`setVertex`が`control2`を終点の差分だけ動かすので確定時は`control2`＝終点」と明記（記述は元から正しく、`Path.setVertex`の`#shiftControlsAt`で確認済み）。5章の`replaceDraft`の項を「スタイルパネルの変更が次のマウス移動で反映される差」の目視確認の書き方に直した。
+    *   テスト：`test/shapes/PathJoinRules.test.js`（`createDrawnCurve`・`moveDrawnTip`・`addDrawnPoint`・`removeLastDrawnPoint`・`buildFinishedDrawnLine`の値と、`planDrawnLineJoin`の描き始め／描き終えのどちらが吸い付いたか・相手の端点の`'start'`／`'end'`の組み合わせ・足さない点の区間の値を捨てること・相手の線の区間が変わらないこと・直線のツールの結果が変わらないことの新しい`describe`。向きの期待値はテストの側に式を別に写した`curveSegmentsOf`と`reverseSeg`で作る）、`test/shapes/PathJoinRules.close.test.js`（弧の両端の閉じる区間を`'bezier'`・描いた2点を3等分する点に）、`test/edit/EndpointSnapper.test.js`（曲線のツールの作成途中を`makeCurveDraft`で作り、期待値を`'bezier'`の値に。`moveDrawnLineTip`のケース3つ、閉じた線の全部の点が`isSmoothAnchor`で真）、`test/core/ShapeFactory.test.js`（`create('curve')`が`'bezier'`の区間1つ）を直した。`VectorModel.replaceDraft`・`VectorModel.items`・`CanvasFileOperations.export`のテストは落ちなかったので変えていない。
+    *   `node --test`は全件合格（5842件）、`node tools/check-rules.js`は合格（違反0件）。JSDoc（新しい関数・直した関数）の記載漏れは無い。
 
 ### タスク4: テストの「種類の違う図形の例」の曲線の図形をパスに置き換える（`test/core/`・`test/edit/`）
 *   **作業内容** :
@@ -507,4 +514,8 @@
 *   **（タスク2）`DocumentSerializer.js`の先頭の責務の文は変えていない**（旧版からのマイグレーションを担うため範囲内）。`migrateVersion7To8`は`type: 'path'`・`'curve'`・`'smooth'`の文字列リテラルで要素を読む（`shapes/`をimportしない決まりのため）。`SpriteSerializer`の書き出し形式の版（7）は変えていない。
 *   **（タスク2）版7のブラウザ内の記録・手で書いた版7のデータは、読み込みで版8のパスになる**。`corners`だけが不正（点と数が違うなど）で`'smooth'`を持つパスは、移行がそのまま残して`fromJSON`が断る（今までと同じ読み飛ばし）。`corners`だけ不正で`'smooth'`を持たないパスは、移行がそのまま残し、版8の`fromJSON`が`corners`を今は検査するので断る（17-01bのb-5で`corners`の検査を消すまで）。
 *   **（タスク2）`SpriteRoundTrip.test.js`・`DrawElementReader.compound.test.js`のCRLF**：作業コピーが混在した改行になっていたため、`DrawElementReader.compound.test.js`は元の混在のまま編集した（`git diff`は問題ない）。
+*   **（タスク3）点を通る曲線の式の写しは今、`ShapeGeometry.computeSmoothSegmentControls`・`Path`の`'smooth'`の分岐・`DocumentSerializer.computeLegacySmoothControls`・`PathJoinRules.drawnCurveSegments`の4か所にある**（b-5で前2者を消すまで。`drawnCurveSegments`は角の印なしの形）。
+*   **（タスク3）`drawnSegmentKind`が最後の区間の種類だけを読む**：曲線のツールの作成途中の線は`'bezier'`だけを持つ約束に頼る。直線のツール以外（`'line'`でない）はすべて曲線のツールとみなすため、手で作った`'smooth'`だけのパスを作成途中の線として渡しても`'bezier'`の線として扱われる（本番では作られない）。
+*   **（タスク3）`moveDrawnLineTip`は毎回`replaceDraft`で図形を作り直す**：今までの`updateDraft`（インスタンスの座標を書き換える）と違い、マウスを動かすたびに新しい図形を作り、`VectorModel.replaceDraft`が直前に使った値（スタイル）を毎回当て直す。そのため、線を引いている途中にスタイルパネルを変えると、点を打つ前でも次のマウス移動で作成途中の線に反映される（今までの`updateDraft`では次に点を打つまで反映されなかった）。取り消しの記録には出ない（`replaceDraft`は履歴に触れない）。通知の回数は1回のまま。目視で、線を引いている途中にスタイルパネルを変えたとき、次のマウス移動で作成途中の線に反映されることを確認してほしい。
+*   **（タスク3）補助なしの経路**（2章 要件5）：`InputTracker`を補助なしで作る所は本番に無いため、そのための処理は足していない（`NO_SNAP_ASSIST`のJSDocに書いた）。
 *   『参照する責務』の記述と実コードの相違：`js/shapes/PathJoinRules.js`の先頭の責務の「足す区間の種類は作成途中の線のもの」は、a-3の後は「作成途中の線の区間（曲線のツールなら引っ張る点を毎回求め直す`'bezier'`）」の意味になる（a-3で直す）。

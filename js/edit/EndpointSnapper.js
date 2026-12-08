@@ -1,6 +1,6 @@
 /**
  * 責務: 吸い付きの照会（結合する吸い付き＝端点・線を引いている途中の始点と、吸い付くだけ＝ほかの図形の頂点）と、吸い付いた端点での描き足し・結合・閉じる操作、
- * 直線・曲線のツールで続けて引く線の点を打つ・最後の点を消す・終える操作のモデルへの反映を、規則（`shapes/EndpointSnapRules`・`shapes/PathJoinRules`・`shapes/VertexSnapRules`）に従って行う手順を担う。
+ * 直線・曲線のツールで続けて引く線の付いてくる先を動かす・点を打つ・最後の点を消す・終える操作のモデルへの反映を、規則（`shapes/EndpointSnapRules`・`shapes/PathJoinRules`・`shapes/VertexSnapRules`）に従って行う手順を担う。
  * 吸い付くだけの結果は結合として扱わない関門`#toUsableSnap`を持つ。DOMに触れない。
  */
 import {
@@ -18,6 +18,7 @@ import {
     isDrawnLineShape,
     addDrawnPoint,
     removeLastDrawnPoint,
+    moveDrawnTip,
     buildFinishedDrawnLine,
     getLastDrawnPoint,
     isOnLastDrawnPoint,
@@ -37,7 +38,7 @@ import {
  *
  * 依存の制約:
  *   - importは`../shapes/EndpointSnapRules.js`・`../shapes/PathJoinRules.js`・`../shapes/VertexSnapRules.js`のみ（`edit/`の例外）。
- *     VectorModel・HistoryManagerはimportせず、インスタンスを注入で受け取る。`model`は`getShapes`（変えられなくなった図形の判定だけ）・`getEditableShapes`・`getDraftShape`・`cancelDraft`・`replaceShape`・`replaceDraft`・`commitDraft`のみ使う。
+ *     VectorModel・HistoryManagerはimportせず、インスタンスを注入で受け取る。`model`は`getShapes`（変えられなくなった図形の判定だけ）・`getEditableShapes`・`getDraftShape`・`cancelDraft`・`replaceShape`・`replaceDraft`・`commitDraft`のみ使う（`updateDraft`は使わない）。
  *   - InputTrackerには依存しない。DOMに触れない。
  *   - 吸い付く先・結合の対象は変えられる図形（`model.getEditableShapes()`）だけ。隠れている・ロックされている図形の端点・頂点には吸い付かず、結合・描き足しもしない。
  *   - 吸い付くだけ（`VertexSnap`）は結合に使わない。`#toUsableSnap`が`null`と同じに扱うため、`commitDrawnLine`・`clickDrawnLine`・`finishDrawnLine`・`joinDraggedEndpoint`では結合・描き足し・閉じるにならない。
@@ -60,7 +61,7 @@ import {
  *
  * 前提（呼び出し側の責務）:
  *   - `commitDrawnLine`は作成途中の線があるときに呼ぶ。
- *   - 線を引く手順のメソッド（`findDrawnLineSnap`・`getDrawnLineLastPoint`・`clickDrawnLine`・`finishDrawnLine`・`removeDrawnLinePoint`）は、
+ *   - 線を引く手順のメソッド（`findDrawnLineSnap`・`getDrawnLineLastPoint`・`moveDrawnLineTip`・`clickDrawnLine`・`finishDrawnLine`・`removeDrawnLinePoint`）は、
  *     作成途中の線があるとき（`isDrawingLine()`が真のとき）に呼ぶ。
  *   - `joinDraggedEndpoint`は呼び出し側が開いた編集操作の中で、選択モードのときに呼ぶ（記録の確定も呼び出し側）。
  *   - 新しい照会（`findDrawStartSnap`・`findDrawEndSnap`・`findDrawnLinePointSnap`・`findVertexDragSnap`・`isVertexSnap`）は`InputTracker`が呼ぶ。
@@ -73,6 +74,7 @@ import {
  *   開いたまま終えるときは`finishDrawnLine(startSnap)`に任せるため、下の`finishDrawnLine`の行と同じ（吸い付きなしなら`replaceDraft`と`commitDraft`、描き始めが端点なら`cancelDraft`と`replaceShape`、打った点が始点だけなら`cancelDraft`のみ）。
  *   `finishDrawnLine`は点が始点だけのとき`cancelDraft`（1回）、吸い付きなしで終えるとき`replaceDraft`と`commitDraft`（各1回）、描き始めが端点のとき`cancelDraft`と`replaceShape`（各1回）。
  *   `removeDrawnLinePoint`は`replaceDraft`（1回）または`cancelDraft`（1回）。
+ *   `moveDrawnLineTip`は`replaceDraft`（1回。作成途中の線が続けて引く線の形でなければ何も呼ばない）。
  */
 export class EndpointSnapper {
     /**
@@ -350,7 +352,7 @@ export class EndpointSnapper {
 
     /**
      * 線を引いている途中か（作成途中の図形が続けて引く線の形＝直線、または区間の種類によらず開いたパスか）を返す。
-     * 直線のツールの作成途中の線は直線か直線の区間だけの開いたパス、曲線のツールの作成途中の線は曲線の区間の開いたパス
+     * 直線のツールの作成途中の線は直線か直線の区間だけの開いたパス、曲線のツールの作成途中の線は`'bezier'`の区間の開いたパス
      * （打った点が1つの間も頂点2つの曲線のパス）。弧・矩形・円の作成途中の図形は当たらない。
      * モデル・記録先を変えない。
      * @returns {boolean} 線を引いている途中ならtrue
@@ -398,6 +400,24 @@ export class EndpointSnapper {
             return null;
         }
         return getLastDrawnPoint(drawn);
+    }
+
+    /**
+     * 線を引いている途中の、付いてくる線の先（作成途中の線の末尾の頂点）を`point`へ動かす。戻り値なし。
+     * `moveDrawnTip(作成途中の図形, point)`で組み立て直した線を`model.replaceDraft`で置き換える（1回。記録先に触れない）。
+     * 曲線のツールなら引っ張る点も求め直される。作成途中の図形が無い・続けて引く線の形でなければ何もしない。
+     * @param {{x: number, y: number}} point 付いてくる線の先の新しい座標（ワールド座標）
+     */
+    moveDrawnLineTip(point) {
+        const drawn = this.#model.getDraftShape();
+        if (drawn === null || drawn === undefined) {
+            return;
+        }
+        const next = moveDrawnTip(drawn, point);
+        if (next === null) {
+            return;
+        }
+        this.#model.replaceDraft(next);
     }
 
     /**

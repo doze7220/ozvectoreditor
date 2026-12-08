@@ -92,6 +92,9 @@ const NO_EDIT_RECORDER = Object.freeze({
  *     線を引いている途中の吸い付きを照会する（結合する吸い付き＝描き始めの端点を除き、条件を満たせば作成途中の線の始点も対象、
  *     および吸い付くだけ）。既定はnull。結果の種類の項目（kind）は解釈せず、そのまま補助へ返す
  * @property {() => ({x: number, y: number}|null)} getDrawnLineLastPoint 最後に打った点（Shiftで向きを限定する基準点）。なければnull。既定はnull
+ * @property {(point: {x: number, y: number}) => void} moveDrawnLineTip
+ *     線を引いている途中の、付いてくる線の先（作成途中の線の末尾の頂点）を動かす（曲線のツールは引っ張る点も求め直す）。既定は何もしない
+ *     （補助が無いときは`isDrawingLine`が偽で、この項目は呼ばれない）
  * @property {(startSnap: Object|null, endSnap: Object|null) => boolean} clickDrawnLine
  *     線を引いている途中のクリックを反映する。点を打って引き続けるならtrue、終えた（閉じる・開いたまま・つながる）ならfalse。既定はfalse
  * @property {(startSnap: Object|null) => void} finishDrawnLine 線を開いたまま終える（Esc・ツールの切り替え）。既定は何もしない
@@ -101,6 +104,10 @@ const NO_EDIT_RECORDER = Object.freeze({
 /**
  * 吸い付きの補助が注入されなかった場合の既定値（吸い付かない）。InputTrackerのコンストラクタ第5引数の省略時に用いる。
  * 照会は常にnull、isVertexSnap・commitDrawnLine・joinDraggedEndpointは常にfalse、線を引いている途中かは常にfalse（今の2クリックの直線のまま）。
+ * 補助が無いときは曲線のツールの作成途中の線も`model.updateDraft`（`Path.updateDraftEnd`＝`setVertex`の追従）で動き、引っ張る点を求め直さない
+ * （`startDraft`の始点に重なった2点から作るため、引っ張る点は最初2つとも始点と同じ座標。`setVertex`が終点の側の`control2`を終点の動いた差分だけ一緒に動かすので、
+ * `control1`＝始点・`control2`＝終点の直線の形の`'bezier'`の区間1つのパスで確定する。版8の正しいデータ）。
+ * 求め直す処理を足さないのは、点を通る曲線の式を`PathJoinRules`の外（図形クラス）へ出さないため。本番では`main.js`が`EndpointSnapper`を補助として注入するので、この経路は通らない。
  * @type {EndpointSnapAssist}
  */
 const NO_SNAP_ASSIST = Object.freeze({
@@ -134,6 +141,7 @@ const NO_SNAP_ASSIST = Object.freeze({
     getDrawnLineLastPoint() {
         return null;
     },
+    moveDrawnLineTip() {},
     clickDrawnLine() {
         return false;
     },
@@ -1157,7 +1165,7 @@ export class InputTracker {
      * 保持をnull・表示を消す）、スナップでも丸めない。
      * 線を引いている途中（直線・曲線のツール。補助のisDrawingLine()が真）は、先頭の枝で補助のfindDrawnLinePointSnap(#drawStartSnap, 丸めていないカーソル位置)を照会して
      * #drawEndSnapに保持・表示し、付いてくる線の先を、吸い付けばその座標、吸い付かなければ#resolveDrawnLineEnd（Shiftなら最後の点を基準に
-     * 向きを限定して丸める。それ以外は今のroundPointToUnit）に追従させる。吸い付いたときは限定もスナップもしない。Shiftを見るのはこのmousemoveイベント。
+     * 向きを限定して丸める。それ以外は今のroundPointToUnit）に、補助のmoveDrawnLineTipで追従させる（曲線のツールは引っ張る点も補助が求め直す）。吸い付いたときは限定もスナップもしない。Shiftを見るのはこのmousemoveイベント。
      * IDLE状態かつ図形作成モード中は、描く図形種別で補助のfindDrawStartSnapにより吸い付きを照会して表示だけを更新する
      * （直線・曲線・矩形・円・弧のツールで働く。Ctrlの間は照会せず表示を消す）。
      * Modelへ渡す座標・当たり判定に用いる座標はすべてワールド座標（getWorldCoordinate由来）。
@@ -1180,7 +1188,7 @@ export class InputTracker {
                 this.#drawEndSnap = lineSnap;
                 this.#showSnap(lineSnap);
                 const lineEnd = lineSnap ? lineSnap : this.#resolveDrawnLineEnd(point, event, suppressed);
-                this.model.updateDraft(lineEnd.x, lineEnd.y);
+                this.#snapAssist.moveDrawnLineTip(lineEnd);
                 return;
             }
             const snap = suppressed ? null : this.#snapAssist.findDrawEndSnap(this.currentShapeType, point);
