@@ -360,7 +360,7 @@
         *   本RESの「4. 詳細作業内容」のタスク5を記入する。
         *   開発資料に影響があれば『開発資料の更新予定』へ追記する（予定なし）。
 
-*   [ ] タスク6: テストの「種類の違う図形の例」の曲線の図形をパスに置き換える（`test/shapes/`）（要件9の準備）
+*   [x] タスク6: テストの「種類の違う図形の例」の曲線の図形をパスに置き換える（`test/shapes/`）（要件9の準備）
     *   **監査** : あり（期待値の置き換えで、形・確かめていることを変えないかの判断が要る）
     *   **対象ファイル** :
         *   2章の一覧の「`Curve`を『種類の違う図形の例』として使うテスト」の`test/shapes/`の行のファイル（`./test/shapes/{EndpointSnapRules,FillGradient.inheritance,FillGradient.shapes,OutlineMethods,PathJoinRules,PathJoinRules.close,PathSplitRules.segments,PathSplitRules.split,PathVertexRules.insert,PathVertexRules.locate,PathVertexRules.remove,PathVertexRules.select,StrokeCapJoin,VertexSnapRules}.test.js`）:（更新）
@@ -486,7 +486,19 @@
 
 ### タスク6: テストの「種類の違う図形の例」の曲線の図形をパスに置き換える（`test/shapes/`）
 *   **作業内容** :
-    *   (未記入)
+    *   ソースは変えていない。14ファイルの`Curve`の使い方を1つずつ読み、「種類の違う図形の例」として使うだけの所だけを置き換えた。
+    *   置き換えたもの：`test/shapes/StrokeCapJoin.test.js`（`resolveStrokeCapJoinUse`の図形ごとの判定の`new Curve(0, 0, 10, 10)`を、同じ判定結果になる頂点2つ・`'bezier'`の区間1つの開いたパス（引っ張る点は3等分）にし、`Curve`のimportを外した）。`test/shapes/PathJoinRules.close.test.js`（`classifyJoin`・`planJoin`・`buildClosedPath`の「1本では閉じない・押せる見た目と計画が一致する」の例の`new Curve(0, 0, 100, 100)`2か所を、補助関数`makeBezierLine(x1, y1, x2, y2)`〔JSDoc付き。タスク4・5と同じ形〕の同じ点のパスにし、テスト名の「今の曲線」を直し、`Curve`のimportを外した）。
+    *   **置き換えず`Curve`のまま残した**（各規則の今の曲線の分岐・`Curve`クラスそのものを確かめ、パスにすると経路・確かめていることが変わるため。タスク7の対象）：
+        *   `EndpointSnapRules.test.js`（今の曲線の吸い付きの`describe`全体。`isJoinableLine`の`'curve'`の分岐・制御点が`'control'`でnullになること）
+        *   `FillGradient.inheritance.test.js`（`chainSourceOf`・`outlineSourceOf`・`planVertexInsertion`・`planVertexRemoval`〔直線になる〕・`planSegmentKindSwitch`の今の曲線の分岐）
+        *   `FillGradient.shapes.test.js`（`OPEN_LINE_CASES`の`Curve`クラスのグラデーションの項。`Curve`クラスそのもの）
+        *   `OutlineMethods.test.js`（`Curve`クラスの`appendOutline`・`isInsideOutline`）
+        *   `PathJoinRules.test.js`（`makeUnjoinable('curve')`・`addDrawnPoint(new Curve(…))`がnull・`chainSourceOf`と「今の曲線の結合（Phase 09-03a）」の`makeCurve`）
+        *   `PathSplitRules.segments.test.js`・`PathSplitRules.split.test.js`（`Curve`の3頂点＝制御点も頂点番号になる扱い）
+        *   `PathVertexRules.insert.test.js`・`.locate.test.js`・`.remove.test.js`・`.select.test.js`（`planVertexInsertion`・`outlineSourceOf`・`planVertexRemoval`・`outlineVertexIndexOf`の`'curve'`の分岐）
+        *   `VertexSnapRules.test.js`（今の曲線は始点・終点だけで制御点`points[1]`が入らない・吸い付かない）
+    *   置き換えの後も`Curve`をimportしている`test/shapes/`のテストファイル（タスク7の対象。うち`PathCornerRules.test.js`・`PathSegmentKindRules.test.js`はタスク8で消すためタスク7では`Curve`のケースを消すだけ、`Curve.test.js`はタスク7で消す）：`./test/shapes/{Curve,EndpointSnapRules,FillGradient.inheritance,FillGradient.shapes,OutlineMethods,PathCornerRules,PathJoinRules,PathSegmentKindRules,PathSplitRules.segments,PathSplitRules.split,PathVertexRules.insert,PathVertexRules.locate,PathVertexRules.remove,PathVertexRules.select,VertexSnapRules}.test.js`。
+    *   `node --test`は全件合格（5842件）、`node tools/check-rules.js`は合格（違反0件）。新しい補助関数のJSDocの記載漏れは無い。
 
 ### タスク7: 曲線の図形（`Curve`）を消す
 *   **作業内容** :

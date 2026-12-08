@@ -6,7 +6,6 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { classifyJoin, buildClosedPath, buildJoinedPath, planJoin, planDrawnLineJoin, chainSourceOf, createDrawnCurve } from '../../js/shapes/PathJoinRules.js';
 import { Line } from '../../js/shapes/Line.js';
-import { Curve } from '../../js/shapes/Curve.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 import { Path } from '../../js/shapes/Path.js';
@@ -18,6 +17,23 @@ import { Path } from '../../js/shapes/Path.js';
  */
 function pts(coords) {
     return coords.map(([x, y]) => ({ x, y }));
+}
+
+/**
+ * 2点を結ぶ開いたパス（頂点2つ・`'bezier'`の区間1つ）を作る。引っ張る点は始点→終点を3等分する点（曲線の図形の例だった形と同じ）。
+ * @param {number} x1 始点X
+ * @param {number} y1 始点Y
+ * @param {number} x2 終点X
+ * @param {number} y2 終点Y
+ * @returns {Path} 開いたパス
+ */
+function makeBezierLine(x1, y1, x2, y2) {
+    const segment = {
+        kind: 'bezier',
+        control1: { x: x1 + (x2 - x1) / 3, y: y1 + (y2 - y1) / 3 },
+        control2: { x: x1 + (x2 - x1) * 2 / 3, y: y1 + (y2 - y1) * 2 / 3 },
+    };
+    return new Path([{ x: x1, y: y1 }, { x: x2, y: y2 }], false, '#112233', 3, null, [segment]);
 }
 
 /**
@@ -80,8 +96,8 @@ function ref(shapeId, end) {
 }
 
 describe('1本の結合（閉じる）の結果と押せる見た目', () => {
-    it('直線・今の曲線・点2つのパスは classifyJoin・planJoin・buildClosedPath とも null', () => {
-        for (const shape of [new Line(0, 0, 10, 0), new Curve(0, 0, 100, 100), makePath([[0, 0], [10, 0]])]) {
+    it('直線・曲線の区間の点2つのパス・点2つのパスは classifyJoin・planJoin・buildClosedPath とも null', () => {
+        for (const shape of [new Line(0, 0, 10, 0), makeBezierLine(0, 0, 100, 100), makePath([[0, 0], [10, 0]])]) {
             assert.equal(classifyJoin([shape]), null);
             assert.equal(planJoin([shape], 5), null);
             assert.equal(buildClosedPath(shape, 5), null);
@@ -159,7 +175,7 @@ describe('1本の結合（閉じる）の結果と押せる見た目', () => {
 
     it('planJoin が null でないとき classifyJoin も null でない（多数の図形・許容距離）', () => {
         const shapes = [
-            new Line(0, 0, 10, 0), new Curve(0, 0, 100, 100), makeArc(), new Ellipse(100, 200, 102, 201, 'arc'),
+            new Line(0, 0, 10, 0), makeBezierLine(0, 0, 100, 100), makeArc(), new Ellipse(100, 200, 102, 201, 'arc'),
             new Rect(0, 0, 10, 10), new Ellipse(0, 0, 10, 10, 'circle'),
             makePath([[0, 0], [10, 0]]), makePath([[0, 0], [50, 50], [2, 1]]), makePath([[0, 0], [50, 50], [100, 0]]),
             makePath([[0, 0], [50, 50], [100, 0], [1, 1]]), makePath([[0, 0], [50, 0], [50, 50]], true)
