@@ -413,7 +413,7 @@ const MIGRATIONS = Object.freeze({ 1: migrateVersion1To2, 2: migrateVersion2To3,
 /**
  * 作業データ形式（現行版8）の最上位の形。知らないキーは最上位・図形の要素・フォルダの要素とも読まない。
  * 要素に`kind`は出ない（図形は`type`で、フォルダは`type: 'group'`で表す）。
- * 図形の要素は`{ type, id, points, strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor, (fillGradient), name, visible, locked, (opacity) }`（pathは`closed`・`segments`が加わり、角の点があるときだけ`corners`も加わる）。
+ * 図形の要素は`{ type, id, points, strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor, (fillGradient), name, visible, locked, (opacity) }`（pathは`closed`・`segments`が加わる）。
  * `strokeCap`（線の端）・`strokeJoin`（線の角）は全図形が持ち（効かない形でも値を保つ）、`strokeCap`が`'round'`・`'square'`、`strokeJoin`が`'round'`・`'bevel'`のときだけ書く（初期値の`'butt'`・`'miter'`はキーを書かず、キーが無ければ切り落とし・とがった角）。読むときは`'butt'`・`'miter'`も受理し、受理しない値（`null`を含む）はその図形をエラー（読み飛ばし）にする。版は6のまま上げない。
  * `fillGradient`（塗りのグラデーション。正本の形は`shapes/FillGradient.js`）は値が`null`でないときだけ書く（塗りなし・塗れない形でも値があれば書く）。値は`{ type: 'linear'|'radial', stops: [{ offset: 0, color }, { offset: 1, color }], origin: {x, y}, unitX: {x, y}, unitY: {x, y} }`（キー順もこの順。`origin`・`unitX`・`unitY`はグラデーションの空間の原点と2つの軸の先の絵の上の位置）。塗りの有無は今までどおり`fillColor`だけで表し、`fillGradient`があって塗りありならグラデーションで塗る（`fillColor`の色は描かない）。グラデーションの間の`fillColor`の色はグラデーションの色と結び付けない。読むときはキーなし・`null`を単色とし、受理しない形はその図形をエラー（読み飛ばし）にする。版は6のまま上げない（`MIGRATIONS`は変えない）。
  * `opacity`（不透明度）は図形の要素・フォルダの要素が持ち、`locked`の直後（フォルダでは`collapsed`・`compound`の前）に0〜99の整数のときだけ書く（100はキーを書かず、キーが無ければ100%）。値は行の属性で、図形データ（`toJSON`）には入らない。読むときは要素の値をそのまま行へ写し、`resolveItems`が受理しない値（範囲外・整数でない・数でない）を100%に補う（その図形・フォルダを読み飛ばさない）。古い版の中の`opacity`は版6→7の変換で除く。効く値・欄の対象の規則は`core/ShapeOpacityRules.js`、描き方は`core/OpacityLayerRenderer.js`。

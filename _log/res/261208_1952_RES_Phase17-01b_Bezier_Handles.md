@@ -157,7 +157,7 @@ REQの要件を3本の計画書に分けた2本目（分け方の表は`./_log/r
         *   本RESの「4. 詳細作業内容」のタスク4を記入し、5章に持ち越し事項（【Phase09-03a】【Phase12-02】(b)(d)）の結果を書く。
         *   開発資料に影響があれば『開発資料の更新予定』へ追記する（予定なし）。
 
-*   [ ] タスク5: `Path`・`ShapeGeometry`から点を通る曲線の区間と角の印を消し、資料を版8の書き方にする（要件1・9）
+*   [x] タスク5: `Path`・`ShapeGeometry`から点を通る曲線の区間と角の印を消し、資料を版8の書き方にする（要件1・9）
     *   **監査** : あり（図形クラスの作業データの受理の変更）
     *   **対象ファイル** :
         *   `./js/shapes/Path.js` :（更新）
@@ -246,7 +246,15 @@ REQの要件を3本の計画書に分けた2本目（分け方の表は`./_log/r
 
 ### タスク5: `Path`・`ShapeGeometry`から点を通る曲線の区間と角の印を消し、資料を版8の書き方にする
 *   **作業内容** :
-    *   (未記入)
+    *   `js/shapes/Path.js`：`SEGMENT_KIND_SMOOTH`・`readCornerFlags`・`this.corners`（とその説明のJSDoc）・`toJSON`の`corners`・`fromJSON`の`'smooth'`の受理と`corners`の検証・`createTransformed`の`corners`の写しを消した。`ACCEPTED_SEGMENT_KINDS`は`['line', 'bezier']`で、`fromJSON`のエラー文は並び全体から作る（`segments[i]のkindが'line'・'bezier'ではありません（…）`）。`resolveSegmentControls`は`'bezier'`なら引っ張る点の新しい写し、それ以外は`null`を返すだけ（`computeSmoothSegmentControls`のimportを外した。引数の型から`points`・`closed`・`corners`も除いた）。先頭の責務・クラスのJSDoc・区間の指定の型・`toDrawElement`・`toJSON`・`fromJSON`・`createTransformed`・`SMOOTH_SEGMENT_SAMPLE_COUNT`・`ACCEPTED_SEGMENT_KINDS`のJSDocを直した（クラスのJSDocに「点の種類は図形に持たず、ヒゲの向きで決まる（判定は`BezierHandle.isSmoothAnchor`）」を足した）。コンストラクタの第7引数`corners`は受け取って使わず、JSDocに「使わない。b-6で除く」と書いた。`fromJSON`・`createTransformed`は`new Path`の第7引数に`undefined`を渡す（b-6で詰める）。
+    *   `js/shapes/ShapeGeometry.js`：`computeSmoothSegmentControls`と先頭の責務の該当の文を消した。`grep`で`js/`・`test/`に使い手が無いことを確かめた（`DocumentSerializer`は自前の`computeLegacySmoothControls`を持つ）。
+    *   `js/io/DocumentSerializer.js`：`DocumentData`の型のコメントの「角の点があるときだけ`corners`も加わる」を除いた。
+    *   `guide/OZVE_GUIDE.md`：3.6の`corners`のキーと`smooth`の区間を消し、区間は2種類にした（`smooth`の区間と`corners`は版8では書かず、`smooth`を書くとそのパスは読み飛ばしになることを3.6に書いた）。3.7を「ヒゲと点の種類」の節に替え（点のヒゲ・なめらかな点の判定（0.5°以内）・一直線に書く説明・なめらかな点を含む`bezier`の例1つ（`ozve-shape`））、3.8の`smooth`の文を消し、7.1に版7以前の`smooth`・`corners`・`curve`が開くと`bezier`になることを足した。`test/io/FileContentReader.guide.test.js`が通る（新しい例が読める）ことを確かめた。
+    *   テスト：`Path.test.js`は`SEGMENT_KIND_SMOOTH`・`readCornerFlags`・`computeSmoothSegmentControls`のimportを外し、`'smooth'`の入力をテストの補助関数`curveSegments`（`'bezier'`の区間の値を作る。式は版7の式の写し）の値に替えた。「角の点（Phase 09-02a）」の群は「角の印を持たない（Phase 17-01b）」の群に置き換え、`corners`のキーを（不正な値でも）読まず`toJSON`に出ないこと・`'smooth'`の区間を新しいエラー文で断ること・`cubic`の制御点と`bezierCurveTo`が区間の値そのものであること・`setVertex`・`translate`の後も`corners`が出ないことを確かめる。`'smooth'`の区間を前提にした2つのテスト（隣の打った点の曲線との一致・`setVertex`・`translate`が今までと同じ）は消した。`ShapeGeometry.test.js`は`computeSmoothSegmentControls`の3つの群を消した。`DocumentSerializer.errors.test.js`に、版8の`'smooth'`のパスがその図形だけ読み飛ばしになること・`corners`のキーが読み飛ばしにならず`toJSON`に出ないことを足した（版7の`'smooth'`・`corners`の移行は17-01aのテストがそのまま通る）。落ちた他のテストは、`PathJoinRules.test.js`（`makeKindPath`・`makeKindsPath`・`makeMixedPath`が`'smooth'`の代わりに`curveSegments`の`'bezier'`の区間を作り、間を埋める・描き足す区間の指定は`GAP_BEZIER`（区間の値）に替え、「曲線の区間どうしがつながるとなめらか」は「区間の値が保たれる」に替えた）・`PathVertexRules.locate`（`bezierSegment`の値）・`PathVertexRules.select`（使っていないimportを除いた）・`PathVertexRules.remove`（消える区間の`'smooth'`を`'line'`に）を直した。
+    *   `grep`の確認：`js/`・`test/`・`guide/`に`SEGMENT_KIND_SMOOTH`・`readCornerFlags`・`computeSmoothSegmentControls`は残っていない。`'smooth'`・`corners`が残るのは、`DocumentSerializer`の移行・移行のテスト・`PathJoinRules`の作成途中の説明・資料の版7以前の説明・`DrawElementReader.test.js`のほか、「無いこと・読まないこと」を確かめるテストと、テストの補助関数`curveSegments`の引数名`corners`・外枠の4つの角（`core/`）・`PathSplitRules`のテストの四角の頂点を入れる変数`corners`（指示どおり変えない）・`Path`のコンストラクタの`corners`の引数（b-6で除く）・`Path.js`のJSDocの「`'smooth'`は受理しない」の説明。
+    *   `node --test`：5585件すべて合格。`node tools/check-rules.js`：違反0件。
+    *   JSDocの確認：足した補助関数（`curveSegments`・`bezierSegment`・`transformedSegments`・`makeCurved`・`makeCurvedData`）と定数`GAP_BEZIER`にJSDocを書いた。
+    *   開発資料の更新予定：なし。
 
 ### タスク6: `Path`のコンストラクタから角の印の引数を除き、呼び出しを詰める
 *   **作業内容** :
@@ -269,3 +277,4 @@ REQの要件を3本の計画書に分けた2本目（分け方の表は`./_log/r
 *   『参照する責務』の記述と実コードの相違：特になし（本書の作成時点）。
 *   **タスク3で気づいたこと**：点の削除は、`run`に手で書いた版8の`'smooth'`が混ざっても`bezier`の区間以外は`start`・`end`を使う（`'smooth'`の区間のヒゲは見ない）。b-5で`'smooth'`が読めなくなるので影響しない。目視：点の削除で直線に挟まれた曲線の端が、直線の側で長さ0のヒゲになる形。
 *   **タスク1（テストの置き換え）で気づいたこと**：テストの補助関数`curveSegments`は版7の`'smooth'`の式の写しで、式は`js/`ではなくテストのファイルに置いてある（ソースの式は17-01aで移行・作成途中に写し済みで、b-5で`ShapeGeometry.computeSmoothSegmentControls`を消す）。b-5以降、これらの補助関数の式を直す必要は無い（入力の値を作るだけ）。`DocumentSerializer.errors`の不正`corners`のスキップ群は消した（上記）。
+*   **タスク5で気づいたこと**：版8で手書きの`'smooth'`の区間を含むパスは、`Path.fromJSON`が断り`DocumentSerializer`がその図形だけ読み飛ばす。`Path`のコンストラクタは区間の種類を検証しないので、コードから`'smooth'`を渡すと`resolveSegmentControls`が`null`（直線の形）にする（b-6以降も呼び出し側の責任）。`Path.test.js`・`PathJoinRules.test.js`の補助関数`curveSegments`の式は入力の値を作るだけで、`js/`の式ではない。目視：なめらかな点を含む`bezier`の例（`guide`の3.7）がエディタで開いて、真ん中の点が角にならず滑らかな曲線になること。

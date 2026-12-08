@@ -201,7 +201,7 @@ describe('planVertexRemoval: 閉じたパス', () => {
     });
 
     it('残りが2点：a→bが1区間ならそれを残す', () => {
-        const segments = [bez(P(1, 1), P(2, 2)), { kind: 'line' }, { kind: 'line' }, { kind: 'line' }, { kind: 'smooth' }];
+        const segments = [bez(P(1, 1), P(2, 2)), { kind: 'line' }, { kind: 'line' }, { kind: 'line' }, { kind: 'line' }];
         const r = planVertexRemoval(pick(closed5(segments), 2, 3, 4))[0].shape;
         assert.deepEqual(r.points, [P(0, 0), P(10, 0)]);
         assert.deepEqual(r.segments, [bez(P(1, 1), P(2, 2))]);

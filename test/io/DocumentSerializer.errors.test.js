@@ -8,6 +8,43 @@ import { DocumentSerializer } from '../../js/io/DocumentSerializer.js';
 import { ShapeFactory } from '../../js/core/ShapeFactory.js';
 import { Path } from '../../js/shapes/Path.js';
 
+describe('DocumentSerializer.deserialize: 版8の smooth の区間・corners のキー（Phase 17-01b）', () => {
+    /**
+     * 曲がり方を持つ区間を含む正しいパスの図形データを作る。
+     * @returns {object} パスの図形データ
+     */
+    function makeCurvedData() {
+        const path = new Path(
+            [{ x: 0, y: 0 }, { x: 50, y: 30 }, { x: 100, y: 0 }], false, '#000000', 2, null,
+            [{ kind: 'bezier', control1: { x: 10, y: 20 }, control2: { x: 40, y: 40 } }, 'line'],
+        );
+        path.id = 'p';
+        return path.toJSON();
+    }
+
+    it('版8で smooth の区間を書いたパスはその図形だけ読み飛ばしになり、残りが復元される', (t) => {
+        const warn = silenceWarn(t);
+        const [good1, good2] = makeValidData();
+        const bad = makeCurvedData();
+        bad.segments[1] = { kind: 'smooth' };
+        const result = DocumentSerializer.deserialize(makeDocument([good1, bad, good2]));
+        assert.equal(result.ok, true);
+        assert.deepStrictEqual(result.shapes.map((s) => s.toJSON()), [good1, good2]);
+        assert.deepStrictEqual(result.skipped.map(({ index, type }) => ({ index, type })), [{ index: 1, type: 'path' }]);
+        assert.equal(warn.mock.callCount(), 1);
+    });
+
+    it('版8で corners のキーがあっても知らないキーとして読まれ、読み飛ばしにならず toJSON に出ない', () => {
+        const data = makeCurvedData();
+        data.corners = [false, true, false];
+        const result = DocumentSerializer.deserialize(makeDocument([data]));
+        assert.equal(result.ok, true);
+        assert.equal(result.skipped.length, 0);
+        assert.equal(result.shapes.length, 1);
+        assert.equal('corners' in result.shapes[0].toJSON(), false);
+    });
+});
+
 /**
  * console.warn を、そのテストの終了時に自動で元へ戻るモックへ置き換えて抑止する。
  * @param {import('node:test').TestContext} t - テストコンテキスト

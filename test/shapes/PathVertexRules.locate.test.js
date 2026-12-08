@@ -12,7 +12,6 @@ import { cubicBezierPoint } from '../../js/shapes/ShapeGeometry.js';
 import {
     Path,
     SEGMENT_KIND_LINE,
-    SEGMENT_KIND_SMOOTH,
     SEGMENT_KIND_BEZIER,
     SMOOTH_SEGMENT_SAMPLE_COUNT,
     resolveSegmentControls,
@@ -37,20 +36,36 @@ describe('PathVertexRules: SMOOTH_SEGMENT_SAMPLE_COUNT', () => {
     });
 });
 
+/**
+ * 曲がり方を持つ区間の値を作る（引っ張る点は新しいオブジェクト）。
+ * @param {number} x1 - control1のX
+ * @param {number} y1 - control1のY
+ * @param {number} x2 - control2のX
+ * @param {number} y2 - control2のY
+ * @returns {{kind: string, control1: {x: number, y: number}, control2: {x: number, y: number}}} 区間の値
+ */
+function bezierSegment(x1, y1, x2, y2) {
+    return { kind: SEGMENT_KIND_BEZIER, control1: { x: x1, y: y1 }, control2: { x: x2, y: y2 } };
+}
+
 describe('Path.resolveSegmentControls', () => {
-    it('toDrawElementのcubicの制御点と同じ値（smooth・bezier・角あり・閉じたパス）', () => {
+    it('toDrawElementのcubicの制御点と同じ値（bezier・直線の混在・閉じたパス）', () => {
         const points = [{ x: 0, y: 0 }, { x: 40, y: 30 }, { x: 80, y: 0 }, { x: 60, y: -40 }];
         const segments = [
-            SEGMENT_KIND_SMOOTH,
+            bezierSegment(10, 20, 30, 40),
             { kind: SEGMENT_KIND_BEZIER, control1: { x: 50, y: 40 }, control2: { x: 70, y: 20 } },
-            SEGMENT_KIND_SMOOTH,
-            SEGMENT_KIND_SMOOTH,
+            SEGMENT_KIND_LINE,
+            bezierSegment(80, -20, 20, -30),
         ];
-        const path = new Path(points, true, '#000000', 2, '#ff0000', segments, [false, false, true, false]);
+        const path = new Path(points, true, '#000000', 2, '#ff0000', segments);
         const controls = resolveSegmentControls(path);
         const drawn = path.toDrawElement().segments;
         assert.equal(controls.length, drawn.length);
         controls.forEach((control, i) => {
+            if (control === null) {
+                assert.equal(drawn[i].kind, 'line');
+                return;
+            }
             assert.deepEqual({ control1: drawn[i].control1, control2: drawn[i].control2 }, control);
         });
         // toJSON()の値でも同じ
@@ -58,7 +73,7 @@ describe('Path.resolveSegmentControls', () => {
     });
 
     it('直線の区間はnull・開いたパスも扱える', () => {
-        const path = new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 20, y: 5 }], false, '#000', 1, null, [SEGMENT_KIND_LINE, SEGMENT_KIND_SMOOTH]);
+        const path = new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 20, y: 5 }], false, '#000', 1, null, [SEGMENT_KIND_LINE, bezierSegment(12, 3, 16, 5)]);
         const controls = resolveSegmentControls(path);
         assert.equal(controls.length, 2);
         assert.equal(controls[0], null);
@@ -220,14 +235,14 @@ describe('PathVertexRules.findNearestSegmentLocation: 曲線の区間', () => {
         return min;
     }
 
-    it('smoothの区間：点が曲線の上に乗り、距離は折れ線の近似の距離', () => {
+    it('曲がり方を持つ区間：点が曲線の上に乗り、距離は折れ線の近似の距離', () => {
         const path = new Path(
             [{ x: 0, y: 0 }, { x: 50, y: 40 }, { x: 100, y: 0 }],
             false,
             '#000',
             2,
             null,
-            [SEGMENT_KIND_SMOOTH, SEGMENT_KIND_SMOOTH],
+            [bezierSegment(10, 30, 30, 40), bezierSegment(70, 40, 90, 30)],
         );
         const source = path.toJSON();
         const controls = resolveSegmentControls(source);
