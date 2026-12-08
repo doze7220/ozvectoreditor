@@ -162,7 +162,7 @@
 ## 3. タスクリスト
 各タスクの終わりで、リポジトリのルートで `node --test` が全件合格（`fail 0`）し、`node tools/check-rules.js` が終了コード0になること。既存のテストは直さない。資料の本文は、出典のソースを読んで確かめた事実だけを書く（「資料に書く事実と出典」）。各タスクの完了時に、そのタスクの詳細作業内容（4章）を記入し、該当タスクを `[x]` にする。開発資料（`PROJECT_ARCHITECTURE.md`）の記載に影響が出ると分かったときは、資料本体は直さず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク1: 資料の骨組み（目次・1章・2章）と資料の例のテスト
+*   [x] タスク1: 資料の骨組み（目次・1章・2章）と資料の例のテスト
     *   **監査** : あり（新しいテストの仕組み・資料の本文＝ソースの事実との照合が要る）
     *   **対象ファイル** :
         *   `./guide/OZVE_GUIDE.md` :（新規）
@@ -254,7 +254,10 @@
 
 ### タスク1: 資料の骨組み（目次・1章・2章）と資料の例のテスト
 *   **作業内容** :
-    *   （未記入）
+    *   `guide/OZVE_GUIDE.md` を新規作成：表題・前書き・目次（9章分）・1章（読み手・例の印の4つの表・テストで確かめてある旨）・2章（最上位のキー・描画の順・座標・`id`・ファイルの決まり・読めないとき・最小の `ozve-document` の例＝四角1つ、既定値のキーなし）。3章以降は後続タスクが末尾へ足す。出典は `DocumentSerializer` の typedef・`deserialize` の JSDoc、`FileContentReader`、`ShapeDataValidation`。
+    *   `test/io/FileContentReader.guide.test.js` を新規作成（`node:test`・`node:assert/strict`・`node:fs` のみ。補助関数 `extractFences`・`wrapFragment`・`collectDiffs`・`assertReadable` に JSDoc）。フェンスの情報文字列の検査（4つ以外は行番号つきで落とす・`ozve-document` が1つ以上）、`ozve-document` は format・version が現行と同じ＋読める・読み飛ばし0・図形1個以上・書いた値が残る、`ozve-shape` は包んで同じ検査。
+    *   確認：`node --test` 全件合格（5792件、fail 0）、`node tools/check-rules.js` は違反0件。手で壊して落ちることを確認して元に戻した：`strokeColor` を消す（読み飛ばし・理由つきで落ちる）、`opacity: 100` を足す（「書いた値が残りません」で落ちる）、`json` のフェンスを足す（「107行目」で落ちる）。
+    *   `ozve-shape` の分岐は、この時点で資料に例が無いためテストの個別の実行は未確認（タスク2以降の例で確かめられる）。
 
 ### タスク2: 資料の3章（図形の種類）
 *   **作業内容** :
