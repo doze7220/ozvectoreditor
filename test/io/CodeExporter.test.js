@@ -173,7 +173,7 @@ describe('CodeExporter.toModuleText: 見た目の一致（描画命令の記録�
         await assertSameAsEditor([new Line(1, 2, 30, 40, '#ff0000', 5)]);
     });
 
-    it('curve', async () => {
+    it('2点の曲線のパス', async () => {
         await assertSameAsEditor([makeBezierLine(0, 0, 100, 50, '#00ff00', 3)]);
     });
 
@@ -317,7 +317,7 @@ describe('CodeExporter.toModuleText: 見た目の一致（塗り・線なし）'
         assert.deepStrictEqual(recordExportedDraw(sprite), expectedExportLog([]));
     });
 
-    it('塗れない形にfillColorがある（line・curve・arc・開いたパス。線ありと線なし）', async () => {
+    it('塗れない形にfillColorがある（line・2点の曲線のパス・arc・開いたパス。線ありと線なし）', async () => {
         for (const strokeColor of ['#ff0000', null]) {
             const shapes = [
                 new Line(0, 0, 10, 10, strokeColor, 2, '#00ff00'),
@@ -540,7 +540,7 @@ describe('CodeExporter.toModuleText: 利用者の入力の埋め込み', () => {
 });
 
 /**
- * 5種の図形（line・curve・rect・circle・arc）を含む図形一式を作る。
+ * 5種の図形（line・2点の曲線のパス・rect・circle・arc）を含む図形一式を作る。
  * @returns {Array<object>} 図形
  */
 function sampleShapesOfAllKinds() {

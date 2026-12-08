@@ -121,7 +121,7 @@ export function segmentSpecsOf(data) {
 }
 
 /**
- * 弧を区間として読む（`PathVertexRules`からも使う。弧から区間への変換の唯一の箇所。楕円の4分の1の近似の式は`arcChainSourceOf`）。
+ * 弧を区間として読む（弧から区間への変換の唯一の箇所。楕円の4分の1の近似の式は`arcChainSourceOf`）。
  * 弧（`data.type`が`'arc'`）なら`arcChainSourceOf`の結果（頂点3つと曲がり方を持つ区間2つの開いたパス）を返す。それ以外の図形の値はそのまま返す。引数を書き換えない。
  * @param {Object} data 結合できる線の`toJSON()`の値
  * @returns {Object} 弧なら開いたパスの図形データ、それ以外は`data`そのもの

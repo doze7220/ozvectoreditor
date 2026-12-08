@@ -149,7 +149,7 @@ describe('CodeExporter: compoundPathの命令の順（エディタのdrawCompoun
         await assertSameAsRenderer([new Rect(0, 0, 100, 100), new Rect(20, 20, 60, 60)], STYLE);
     });
 
-    it('曲線（今の曲線）と直線の組み合わせ', async () => {
+    it('2点の曲線のパスと直線の組み合わせ', async () => {
         await assertSameAsRenderer([makeBezierLine(0, 0, 100, 50), new Line(0, 0, 50, 50), new Rect(5, 5, 30, 30)], STYLE);
     });
 

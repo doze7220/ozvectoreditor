@@ -96,7 +96,7 @@ describe('DrawElementReader.toCompoundPathShapeData', () => {
         }
     });
 
-    it('塗れない形（直線・弧・今の曲線）も fillColor が要素の値', () => {
+    it('塗れない形（直線・弧・quadraticの曲線）も fillColor が要素の値', () => {
         const element = compoundElement([
             { kind: 'polyline', closed: false, points: [{ x: 0, y: 0 }, { x: 10, y: 10 }] },
             { kind: 'quadratic', points: [{ x: 0, y: 0 }, { x: 5, y: 9 }, { x: 10, y: 0 }] },

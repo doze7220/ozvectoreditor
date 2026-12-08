@@ -152,7 +152,7 @@ test('canJoin: 受理する選択（開いたパス1本・直線2本）でtrue',
     assert.deepEqual(two.calls, []);
 });
 
-test('canJoin: 受理しない選択（0個・直線1本・3本・今の曲線1本）でfalse。記録先・replaceShapeを呼ばない', () => {
+test('canJoin: 受理しない選択（0個・直線1本・3本・2点の曲線のパス1本）でfalse。記録先・replaceShapeを呼ばない', () => {
     const a = makeLine('a', 0, 0, 10, 0);
     const b = makeLine('b', 20, 0, 30, 0);
     const c = makeLine('c', 40, 0, 50, 0);
@@ -407,7 +407,7 @@ test('join（区間の種類を保つ。Phase 09-01b）: 両端が重なる曲�
     assert.deepEqual(json.segments.map((s) => s.kind), ['smooth', 'smooth', 'smooth', 'smooth']);
 });
 
-test('canJoin・join（今の曲線を含む選択。Phase 09-03a）: 偽物の依存で今の曲線と直線の結合ができ、置き換える図形に曲がり方を持つ区間がある', () => {
+test('canJoin・join（2点の曲線のパスを含む選択。Phase 09-03a）: 偽物の依存で2点の曲線のパスと直線の結合ができ、置き換える図形に曲がり方を持つ区間がある', () => {
     const k = makeCurve('k');
     const a = makeLine('a', 10, 10, 30, 10);
     const { joiner, calls } = setupFake([k, a], ['k', 'a'], { tolerance: 5 });
@@ -421,7 +421,7 @@ test('canJoin・join（今の曲線を含む選択。Phase 09-03a）: 偽物の�
     assert.deepEqual(kindsOf(joined), ['bezier', 'line']);
 });
 
-test('join（今の曲線を含む選択。Phase 09-03a）: 実物の組み合わせで今の曲線と直線を結合 → 取り消し1回で元の今の曲線と直線 → やり直しで結合後', () => {
+test('join（2点の曲線のパスを含む選択。Phase 09-03a）: 実物の組み合わせで2点の曲線のパスと直線を結合 → 取り消し1回で元の2点の曲線のパスと直線 → やり直しで結合後', () => {
     const k = makeCurve('k');
     const a = makeLine('a', 10, 10, 30, 10);
     const { model, history, joiner } = setupReal([k, a]);

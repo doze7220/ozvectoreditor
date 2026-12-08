@@ -34,7 +34,7 @@ function makeBezierLine(x1, y1, x2, y2, strokeColor = '#000000', strokeWidth = 2
 }
 
 /**
- * 5種の図形（line・curve・rect・circle・arc）を含む図形一式を作る（idは文字列を直接代入する）。
+ * 5種の図形（line・2点の曲線のパス・rect・circle・arc）を含む図形一式を作る（idは文字列を直接代入する）。
  * @returns {Array<object>} 図形
  */
 function sampleShapesOfAllKinds() {
@@ -375,26 +375,12 @@ describe('FileContentReader.deserializeFromText: 塗り・線なしを含むス�
     }
 
     /**
-     * 版1のJSを読んだ後の図形データの期待値を作る（`fillColor`はnull）。曲線の図形（`curve`）は版7→8の移行で、同じ形の頂点2つ・`'bezier'`1つのパスになる
-     * （2次→3次の式：引っ張る点は始点・終点から制御点への差の2/3）。ほかの図形は`toJSON()`のまま。
+     * 版1のJSを読んだ後の図形データの期待値を作る（`fillColor`はnull）。図形は`toJSON()`のまま。
      * @param {object} shape - 元の図形
      * @returns {object} 期待する図形データ
      */
     function expectedAfterVersion1(shape) {
-        const json = { ...shape.toJSON(), fillColor: null };
-        if (json.type !== 'curve') return json;
-        const [start, control, end] = json.points;
-        return {
-            ...json,
-            type: 'path',
-            points: [start, end],
-            closed: false,
-            segments: [{
-                kind: 'bezier',
-                control1: { x: start.x + ((control.x - start.x) * 2) / 3, y: start.y + ((control.y - start.y) * 2) / 3 },
-                control2: { x: end.x + ((control.x - end.x) * 2) / 3, y: end.y + ((control.y - end.y) * 2) / 3 },
-            }],
-        };
+        return { ...shape.toJSON(), fillColor: null };
     }
 
     it('今までのJS（source入り）の版2のJS・CRLFのJSから、fillColor・strokeColorを含め元の図形が戻る', (t) => {

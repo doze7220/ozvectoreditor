@@ -172,7 +172,7 @@ test('findDrawSnap: 呼び出しのたびに換算する', () => {
     assert.deepEqual(lengths, [8, 8]);
 });
 
-test('resolveDragEndpoint: 端点のハンドルは start/end、途中の頂点・moveは null、無いid・今の曲線の制御点は null（始点・終点は端点）', () => {
+test('resolveDragEndpoint: 端点のハンドルは start/end、途中の頂点・moveは null、無いid・2点の曲線のパスの制御点は null（始点・終点は端点）', () => {
     const line = makeLine('l', 0, 0, 10, 0);
     const path = makePath('p', [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }]);
     const curve = makeCurve('k');
@@ -1169,7 +1169,7 @@ test('実物の組み合わせ（曲線のパスの端点のドラッグ）: 頂
     assert.deepEqual(shapes[0].segments, shapes[0].points.map(() => ({ kind: 'smooth' })));
 });
 
-test('joinDraggedEndpoint（今の曲線の端点のドラッグ。Phase 09-03a）: 曲がり方を持つ区間を含むパスでreplaceShape（select:true）を呼ぶ', () => {
+test('joinDraggedEndpoint（2点の曲線のパスの端点のドラッグ。Phase 09-03a）: 曲がり方を持つ区間を含むパスでreplaceShape（select:true）を呼ぶ', () => {
     const k = makeCurve('k');
     const b = makeLine('b', 20, 0, 30, 0);
     k.setVertex(1, 20, 0);
@@ -1186,7 +1186,7 @@ test('joinDraggedEndpoint（今の曲線の端点のドラッグ。Phase 09-03a�
     assert.equal(path.toJSON().segments.some((s) => s.kind === 'bezier'), true);
 });
 
-test('commitDrawnLine（描き始めが今の曲線の端点。Phase 09-03a）: 今の曲線のidを保つ（keepId:true）', () => {
+test('commitDrawnLine（描き始めが2点の曲線のパスの端点。Phase 09-03a）: そのパスのidを保つ（keepId:true）', () => {
     const k = makeCurve('k');
     const draft = makeLine(null, 10, 10, 50, 10);
     const { snapper, calls } = setupFake([k], draft, 5);
