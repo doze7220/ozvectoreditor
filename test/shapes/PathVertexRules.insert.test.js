@@ -5,10 +5,10 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { planVertexInsertion } from '../../js/shapes/PathVertexRules.js';
 import { cubicBezierPoint } from '../../js/shapes/ShapeGeometry.js';
+import { isSmoothAnchor } from '../../js/shapes/BezierHandle.js';
 import {
     Path,
     SEGMENT_KIND_LINE,
-    SEGMENT_KIND_SMOOTH,
     SEGMENT_KIND_BEZIER,
     resolveSegmentControls,
 } from '../../js/shapes/Path.js';
@@ -38,12 +38,11 @@ function kindsOf(path) {
 }
 
 describe('planVertexInsertion: パスの直線の区間', () => {
-    it('開いたパスの区間1に足す（点・区間・角・スタイル・id・insertedIndex）', () => {
+    it('開いたパスの区間1に足す（点・区間・スタイル・id・insertedIndex・足した点は角）', () => {
         const path = new Path(
             [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }],
             false, '#112233', 4, '#445566',
             [SEGMENT_KIND_LINE, SEGMENT_KIND_LINE],
-            [false, true, false],
         );
         path.id = 'p1';
         const plan = planVertexInsertion(path, { x: 101, y: 40 }, TOL);
@@ -52,7 +51,7 @@ describe('planVertexInsertion: パスの直線の区間', () => {
         assert.equal(result.id, null);
         assert.deepEqual(result.points, [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 40 }, { x: 100, y: 100 }]);
         assert.deepEqual(kindsOf(result), ['line', 'line', 'line']);
-        assert.deepEqual(result.corners, [false, true, false, false]);
+        assert.equal(isSmoothAnchor(result.toJSON(), 2), false);
         assert.equal(result.closed, false);
         assert.equal(result.strokeColor, '#112233');
         assert.equal(result.strokeWidth, 4);
@@ -70,7 +69,6 @@ describe('planVertexInsertion: パスの直線の区間', () => {
         assert.equal(plan.shape.points.length, 4);
         assert.equal(plan.shape.closed, true);
         assert.deepEqual(kindsOf(plan.shape), ['line', 'line', 'line', 'line']);
-        assert.deepEqual(plan.shape.corners, [false, false, false, false]);
         assert.equal(plan.shape.fillColor, '#ff0000');
     });
 
@@ -113,7 +111,7 @@ describe('planVertexInsertion: bezierの区間', () => {
             const original2 = cubicBezierPoint(a, control1, control2, b, 0.5 + u / 2);
             assert.ok(dist(original2, cubicBezierPoint(p[1], c2.control1, c2.control2, p[2], u)) < 1e-6);
         }
-        assert.deepEqual(result.corners, [false, false, false, false]);
+        assert.equal(isSmoothAnchor(result.toJSON(), 1), true);
     });
 
     it('閉じたパスの最後の区間（足した点は末尾）', () => {
@@ -134,35 +132,53 @@ describe('planVertexInsertion: bezierの区間', () => {
     });
 });
 
-describe('planVertexInsertion: smoothの区間', () => {
-    it('足した点が元の曲線の上に乗り、離れた区間の制御点は元と同じ', () => {
-        const points = [{ x: 0, y: 0 }, { x: 100, y: 60 }, { x: 200, y: 0 }, { x: 300, y: 60 }, { x: 400, y: 0 }, { x: 500, y: 60 }, { x: 600, y: 0 }];
-        const segs = Array.from({ length: 6 }, () => SEGMENT_KIND_SMOOTH);
-        const path = new Path(points, false, '#000000', 2, null, segs, [false, false, false, false, false, false, false]);
-        const before = resolveSegmentControls(path);
-        const target = cubicBezierPoint(points[0], before[0].control1, before[0].control2, points[1], 0.5);
+describe('planVertexInsertion: ヒゲと点の種類', () => {
+    // 点1（100, 0）は区間0の入る側のヒゲ（-20, -40）と区間1の出る側のヒゲ（20, 40）が反対向きの一直線＝なめらか
+    const points = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 200, y: 0 }];
+    const segments = [
+        { kind: SEGMENT_KIND_BEZIER, control1: { x: 20, y: -40 }, control2: { x: 80, y: -40 } },
+        { kind: SEGMENT_KIND_BEZIER, control1: { x: 120, y: 40 }, control2: { x: 180, y: 40 } },
+    ];
+
+    it('曲線の区間に足した点はなめらかで、前後の点の種類と反対側のヒゲは変わらない', () => {
+        const path = new Path(points, false, '#000000', 2, null, segments);
+        assert.equal(isSmoothAnchor(path.toJSON(), 1), true);
+        const target = cubicBezierPoint(points[1], segments[1].control1, segments[1].control2, points[2], 0.5);
         const plan = planVertexInsertion(path, target, TOL);
-        assert.equal(plan.insertedIndex, 1);
-        const result = plan.shape;
-        assert.ok(dist(result.points[1], target) < 0.05);
-        assert.deepEqual(kindsOf(result), Array(7).fill('smooth'));
-        assert.equal(result.corners[1], false);
-        const after = resolveSegmentControls(result);
-        // 元の区間3〜5（新しい4〜6）は足した区間から離れているので変わらない
-        for (let i = 3; i < 6; i++) {
-            assert.deepEqual(after[i + 1], before[i]);
-        }
+        assert.equal(plan.insertedIndex, 2);
+        const data = plan.shape.toJSON();
+        assert.equal(isSmoothAnchor(data, 2), true);
+        assert.equal(isSmoothAnchor(data, 1), true);
+        assert.deepEqual(data.segments[0], segments[0]);
+        assert.deepEqual(data.segments[1].control1.x, 100 + (segments[1].control1.x - 100) * 0.5);
+        assert.ok(dist(data.points[2], target) < 1e-6);
     });
 
-    it('閉じたパスの角はそのまま、足した点は角でない', () => {
-        const points = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }];
-        const path = new Path(points, true, '#000000', 2, null, SEGMENT_KIND_SMOOTH, [true, false, false, true]);
-        const controls = resolveSegmentControls(path);
-        const target = cubicBezierPoint(points[3], controls[3].control1, controls[3].control2, points[0], 0.5);
+    it('角の点をはさむ曲線の区間に足しても角の点は角のまま', () => {
+        const cornerSegments = [segments[0], { kind: SEGMENT_KIND_BEZIER, control1: { x: 120, y: -40 }, control2: { x: 180, y: 40 } }];
+        const path = new Path(points, false, '#000000', 2, null, cornerSegments);
+        assert.equal(isSmoothAnchor(path.toJSON(), 1), false);
+        const target = cubicBezierPoint(points[1], cornerSegments[1].control1, cornerSegments[1].control2, points[2], 0.5);
+        const data = planVertexInsertion(path, target, TOL).shape.toJSON();
+        assert.equal(isSmoothAnchor(data, 1), false);
+        assert.equal(isSmoothAnchor(data, 2), true);
+    });
+
+    it('閉じたパスの曲線の区間に足した点はなめらか・足した点の区間は曲線2つで`corners`を出さない', () => {
+        const square = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }];
+        const path = new Path(square, true, '#000000', 2, null, [
+            SEGMENT_KIND_LINE,
+            SEGMENT_KIND_LINE,
+            SEGMENT_KIND_LINE,
+            { kind: SEGMENT_KIND_BEZIER, control1: { x: -30, y: 70 }, control2: { x: -30, y: 30 } },
+        ]);
+        const target = cubicBezierPoint(square[3], { x: -30, y: 70 }, { x: -30, y: 30 }, square[0], 0.5);
         const plan = planVertexInsertion(path, target, TOL);
         assert.equal(plan.insertedIndex, 4);
-        assert.deepEqual(plan.shape.corners, [true, false, false, true, false]);
-        assert.deepEqual(kindsOf(plan.shape), Array(5).fill('smooth'));
+        const data = plan.shape.toJSON();
+        assert.deepEqual(kindsOf(plan.shape), ['line', 'line', 'line', 'bezier', 'bezier']);
+        assert.equal(isSmoothAnchor(data, 4), true);
+        assert.equal('corners' in data, false);
     });
 });
 
@@ -189,7 +205,6 @@ describe('planVertexInsertion: 直線・矩形', () => {
         assert.deepEqual(plan.shape.points[1], { x: 30, y: 0 });
         assert.equal(plan.shape.closed, true);
         assert.deepEqual(kindsOf(plan.shape), Array(5).fill('line'));
-        assert.deepEqual(plan.shape.corners, Array(5).fill(false));
         assert.equal(plan.shape.fillColor, '#abcdef');
     });
 
@@ -245,8 +260,7 @@ describe('planVertexInsertion: 足さない場合・引数を書き換えない'
         const path = new Path(
             [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }],
             false, '#000000', 2, null,
-            [{ kind: SEGMENT_KIND_BEZIER, control1: { x: 20, y: 30 }, control2: { x: 80, y: 30 } }, SEGMENT_KIND_SMOOTH],
-            [false, true, false],
+            [{ kind: SEGMENT_KIND_BEZIER, control1: { x: 20, y: 30 }, control2: { x: 80, y: 30 } }, SEGMENT_KIND_LINE],
         );
         const snapshot = JSON.stringify(path.toJSON());
         const plan = planVertexInsertion(path, { x: 50, y: 22 }, 30);

@@ -4,7 +4,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { planVertexRemoval } from '../../js/shapes/PathVertexRules.js';
-import { Path, SEGMENT_KIND_LINE, SEGMENT_KIND_SMOOTH, SEGMENT_KIND_BEZIER } from '../../js/shapes/Path.js';
+import { isSmoothAnchor } from '../../js/shapes/BezierHandle.js';
+import { Path, SEGMENT_KIND_LINE, SEGMENT_KIND_BEZIER } from '../../js/shapes/Path.js';
 import { Line } from '../../js/shapes/Line.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
@@ -37,22 +38,22 @@ function pick(shape, ...indices) {
  * @returns {Path} パス
  */
 function openLine5() {
-    const path = new Path([P(0, 0), P(10, 0), P(20, 0), P(30, 0), P(40, 0)], false, '#111111', 3, '#222222', SEGMENT_KIND_LINE, [false, true, false, true, false]);
+    const path = new Path([P(0, 0), P(10, 0), P(20, 0), P(30, 0), P(40, 0)], false, '#111111', 3, '#222222', SEGMENT_KIND_LINE);
     path.id = 'a';
     return path;
 }
 
 /**
- * 点と区間の種類と角を取り出す。
+ * 点と区間の種類を取り出す。
  * @param {Path} path - パス
  * @returns {Object} 要約
  */
 function summary(path) {
-    return { points: path.points, kinds: path.segments.map((s) => s.kind), corners: path.corners, closed: path.closed };
+    return { points: path.points, kinds: path.segments.map((s) => s.kind), closed: path.closed };
 }
 
 describe('planVertexRemoval: 開いたパス', () => {
-    it('途中の点1つを消す（区間・角・スタイル・id）', () => {
+    it('途中の点1つを消す（区間・スタイル・id）', () => {
         const path = openLine5();
         const plan = planVertexRemoval(pick(path, 2));
         assert.equal(plan.length, 1);
@@ -62,7 +63,6 @@ describe('planVertexRemoval: 開いたパス', () => {
         assert.deepEqual(summary(result), {
             points: [P(0, 0), P(10, 0), P(30, 0), P(40, 0)],
             kinds: ['line', 'line', 'line'],
-            corners: [false, true, true, false],
             closed: false,
         });
         assert.equal(result.strokeColor, '#111111');
@@ -124,22 +124,49 @@ describe('planVertexRemoval: つなぐ区間の種類', () => {
         assert.notEqual(r.segments[0].control1, path.segments[0].control1);
     });
 
-    it('3つ続いたbezier→最初のcontrol1と最後のcontrol2（lineが混ざればsmooth）', () => {
+    it('3つ続いたbezier→最初のcontrol1と最後のcontrol2（末尾がlineなら終点の座標）', () => {
         const path = new Path([P(0, 0), P(10, 0), P(20, 0), P(30, 0), P(40, 0)], false, '#000000', 2, null,
             [bez(P(1, 1), P(2, 2)), bez(P(3, 3), P(4, 4)), bez(P(5, 5), P(6, 6)), { kind: 'line' }]);
         const r = planVertexRemoval(pick(path, 1, 2, 3))[0].shape;
         assert.deepEqual(r.points, [P(0, 0), P(40, 0)]);
-        assert.deepEqual(r.segments, [{ kind: SEGMENT_KIND_SMOOTH }]);
+        assert.deepEqual(r.segments, [bez(P(1, 1), P(40, 0))]);
         const allBezier = planVertexRemoval(pick(path, 1, 2))[0].shape;
         assert.deepEqual(allBezier.points, [P(0, 0), P(30, 0), P(40, 0)]);
         assert.deepEqual(allBezier.segments, [bez(P(1, 1), P(6, 6)), { kind: 'line' }]);
     });
 
-    it('smoothを含む→smooth、line+bezier→smooth', () => {
-        const withSmooth = open4([{ kind: 'smooth' }, { kind: 'line' }, { kind: 'line' }]);
-        assert.deepEqual(planVertexRemoval(pick(withSmooth, 1))[0].shape.segments[0], { kind: SEGMENT_KIND_SMOOTH });
+    it('line+bezier→前の点の座標と後のcontrol2のbezier、bezier+line→前のcontrol1と後の点の座標のbezier', () => {
         const mixed = open4([{ kind: 'line' }, bez(P(3, 3), P(4, 4)), { kind: 'line' }]);
-        assert.deepEqual(planVertexRemoval(pick(mixed, 1))[0].shape.segments[0], { kind: SEGMENT_KIND_SMOOTH });
+        assert.deepEqual(planVertexRemoval(pick(mixed, 1))[0].shape.segments[0], bez(P(0, 0), P(4, 4)));
+        const reverse = open4([bez(P(3, 3), P(4, 4)), { kind: 'line' }, { kind: 'line' }]);
+        assert.deepEqual(planVertexRemoval(pick(reverse, 1))[0].shape.segments[0], bez(P(3, 3), P(20, 0)));
+    });
+
+    it('前後の点の反対側のヒゲは変わらず、点の種類が保たれる（直線の側は長さ0のヒゲ）', () => {
+        // 点1（10, 0）・点3（30, 0）はなめらか
+        const path = new Path([P(0, 0), P(10, 0), P(20, 0), P(30, 0), P(40, 0)], false, '#000000', 2, null, [
+            bez(P(1, 0), P(5, 5)),
+            bez(P(15, -5), P(18, 3)),
+            bez(P(22, 3), P(25, 5)),
+            bez(P(35, -5), P(39, 0)),
+        ]);
+        const before = path.toJSON();
+        assert.equal(isSmoothAnchor(before, 1), true);
+        assert.equal(isSmoothAnchor(before, 3), true);
+        const r = planVertexRemoval(pick(path, 2))[0].shape;
+        const data = r.toJSON();
+        assert.deepEqual(data.segments[0], before.segments[0]);
+        assert.deepEqual(data.segments[1], bez(P(15, -5), P(25, 5)));
+        assert.deepEqual(data.segments[2], before.segments[3]);
+        assert.equal(isSmoothAnchor(data, 1), true);
+        assert.equal(isSmoothAnchor(data, 2), true);
+        // 片側が直線の点：残る点の直線の側は長さ0のヒゲで、点の種類は角
+        const lineSide = new Path([P(0, 0), P(10, 0), P(20, 0), P(30, 0)], false, '#000000', 2, null,
+            [{ kind: 'line' }, bez(P(15, 5), P(25, 5)), { kind: 'line' }]);
+        const lineData = planVertexRemoval(pick(lineSide, 2))[0].shape.toJSON();
+        assert.deepEqual(lineData.segments[1], bez(P(15, 5), P(30, 0)));
+        assert.equal(isSmoothAnchor(lineData, 1), false);
+        assert.equal('corners' in lineData, false);
     });
 });
 
@@ -150,7 +177,7 @@ describe('planVertexRemoval: 閉じたパス', () => {
      * @returns {Path} パス
      */
     function closed5(segments = 'line') {
-        const path = new Path([P(0, 0), P(10, 0), P(20, 0), P(20, 10), P(0, 10)], true, '#123456', 5, '#abcdef', segments, [true, false, false, false, true]);
+        const path = new Path([P(0, 0), P(10, 0), P(20, 0), P(20, 10), P(0, 10)], true, '#123456', 5, '#abcdef', segments);
         path.id = 'c';
         return path;
     }
@@ -160,7 +187,6 @@ describe('planVertexRemoval: 閉じたパス', () => {
         assert.deepEqual(summary(r), {
             points: [P(10, 0), P(20, 0), P(20, 10)],
             kinds: ['line', 'line', 'line'],
-            corners: [false, false, false],
             closed: true,
         });
         assert.equal(r.fillColor, '#abcdef');
@@ -181,7 +207,6 @@ describe('planVertexRemoval: 閉じたパス', () => {
         assert.deepEqual(r.segments, [bez(P(1, 1), P(2, 2))]);
         assert.equal(r.closed, false);
         assert.equal(r.fillColor, '#abcdef');
-        assert.deepEqual(r.corners, [true, false]);
     });
 
     it('残りが2点：折り返しの区間が1つなら[b, a]の向きで残す', () => {
@@ -189,7 +214,6 @@ describe('planVertexRemoval: 閉じたパス', () => {
         const r = planVertexRemoval(pick(closed5(segments), 1, 2, 3))[0].shape;
         assert.deepEqual(r.points, [P(0, 10), P(0, 0)]);
         assert.deepEqual(r.segments, [bez(P(1, 1), P(2, 2))]);
-        assert.deepEqual(r.corners, [true, true]);
         assert.equal(r.closed, false);
     });
 
@@ -290,7 +314,7 @@ describe('planVertexRemoval: 対象外・入力の扱い', () => {
     });
 
     it('引数を書き換えず、結果は引数と配列・点を共有しない', () => {
-        const path = new Path([P(0, 0), P(10, 0), P(20, 0)], false, '#000000', 2, null, [bez(P(1, 1), P(2, 2)), { kind: 'line' }], [false, false, false]);
+        const path = new Path([P(0, 0), P(10, 0), P(20, 0)], false, '#000000', 2, null, [bez(P(1, 1), P(2, 2)), { kind: 'line' }]);
         path.id = 'p';
         const before = JSON.stringify(path.toJSON());
         const targets = pick(path, 2);
@@ -300,7 +324,6 @@ describe('planVertexRemoval: 対象外・入力の扱い', () => {
         assert.notEqual(r.points, path.points);
         assert.notEqual(r.points[0], path.points[0]);
         assert.notEqual(r.segments[0].control1, path.segments[0].control1);
-        assert.notEqual(r.corners, path.corners);
     });
 });
 

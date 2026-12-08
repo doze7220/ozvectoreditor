@@ -6,10 +6,8 @@
 import {
     Path,
     SEGMENT_KIND_LINE,
-    SEGMENT_KIND_SMOOTH,
     SEGMENT_KIND_BEZIER,
     SMOOTH_SEGMENT_SAMPLE_COUNT,
-    readCornerFlags,
     resolveSegmentControls,
 } from './Path.js';
 import { segmentSpecsOf } from './PathJoinRules.js';
@@ -250,7 +248,7 @@ function projectOntoCurve(a, control1, control2, b, point) {
 
 /**
  * 輪郭の元の区間の上で、`point`に最も近い位置を求める。
- * 区間`i`（`points[i]`→`points[(i+1) % n]`。閉じたパスの最後の区間を含む）ごとに、直線の区間は線分への射影、曲線の区間（打った点の曲線・曲がり方を持つ区間）は
+ * 区間`i`（`points[i]`→`points[(i+1) % n]`。閉じたパスの最後の区間を含む）ごとに、直線の区間は線分への射影、曲線の区間（曲がり方を持つ区間）は
  * `Path.hitTest`と同じ折れ線の近似で最も近い小区間を求め、その近くで真の曲線の上の位置を探す（`point`は曲線の上にちょうど乗る）。
  * 区間の間では`distance`が最も小さいもの（同じなら番号の小さい区間）。最小の`distance`が`tolerance`より大きければ`null`（ちょうどは当たり）。
  * 点が1つ以下・区間が無ければ`null`。引数を書き換えない。
@@ -313,13 +311,14 @@ export function splitCubicBezier(p0, p1, p2, p3, t) {
 /**
  * 線・パスの区間の上に点を足した新しいパスを組み立てる。
  * 足す位置は`point`に最も近い区間の上の位置。`t`が0か1（頂点と同じ位置）・許容幅の外・円・弧などの対象外の図形は`null`。
- * 足した点の角は`false`、ほかの点の角・ほかの区間・スタイル3つは元のまま。直線の区間は`line`×2、曲がり方を持つ区間（`bezier`）はde Casteljauで分けた`bezier`×2（形は同じ）、
- * 打った点の曲線の区間（`smooth`）は`smooth`×2（足した点は元の曲線の上に乗る。足した区間と隣の曲線の区間の曲がり方は少し変わる）。
+ * ほかの区間・スタイル3つは元のまま。直線の区間は`line`×2（足した点は直線に挟まれた角の点）、それ以外の区間は引っ張る点（`resolveSegmentControls`の値）をde Casteljauで分けた`bezier`×2
+ * （形は同じ。足した点の2本のヒゲは一直線＝なめらかな点。前後の点のこちら側のヒゲは同じ向きで短くなるだけなので、前後の点の種類は保たれる）。
+ * 点の種類は規則で決め直さず、区間の値（ヒゲ）の結果として決まる（判定は`BezierHandle.isSmoothAnchor`だけ）。
  * 直線・矩形はパス（点が1つ増えた開いたパス・閉じたパス）になる。`shape`の`type`・`toJSON()`だけを読み、引数を書き換えない。
  * 線の端・角は元の図形の値を受け継ぐ（`strokeCapJoinEntry`）。
  * グラデーションは元の値を受け継ぐ（絵の上の位置のまま動かさない）。
  * 線の位置は元の図形のものを受け継ぐ（矩形・閉じたパスは`source.strokePosition`を渡す。開いた線はコンストラクタが`null`にする）。
- * 点の追加は本関数が新しい`Path`を組み立てて行い（`Path`に追加・削除のメソッドは無い）、`points`・`segments`・`corners`を同じ並び・同じ要素数にそろえる（`planVertexRemoval`も同じ並びで組み立てる）。
+ * 点の追加は本関数が新しい`Path`を組み立てて行い（`Path`に追加・削除のメソッドは無い）、`points`・`segments`を同じ並びにそろえる（`planVertexRemoval`も同じ並びで組み立てる）。`Path`のコンストラクタの角の印の引数には`undefined`を渡す（b-6で詰める）。
  * @param {Object} shape - 図形（`type`・`toJSON()`を持つ。`type`が対象外なら`toJSON()`を呼ばない）
  * @param {{x: number, y: number}} point - ダブルクリックしたワールド座標
  * @param {number} tolerance - 許容幅（ワールド座標の長さ）
@@ -345,27 +344,23 @@ export function planVertexInsertion(shape, point, tolerance) {
     if (segment.kind === SEGMENT_KIND_LINE) {
         newPoint = { x: location.point.x, y: location.point.y };
         replacement = [{ kind: SEGMENT_KIND_LINE }, { kind: SEGMENT_KIND_LINE }];
-    } else if (segment.kind === SEGMENT_KIND_BEZIER) {
+    } else {
         const a = source.points[index];
         const b = source.points[(index + 1) % n];
-        const split = splitCubicBezier(a, segment.control1, segment.control2, b, location.t);
+        const control = resolveSegmentControls(source)[index];
+        const split = splitCubicBezier(a, control.control1, control.control2, b, location.t);
         newPoint = split.point;
         replacement = [
             { kind: SEGMENT_KIND_BEZIER, control1: split.first.control1, control2: split.first.control2 },
             { kind: SEGMENT_KIND_BEZIER, control1: split.second.control1, control2: split.second.control2 },
         ];
-    } else {
-        newPoint = { x: location.point.x, y: location.point.y };
-        replacement = [{ kind: segment.kind }, { kind: segment.kind }];
     }
     const insertedIndex = index + 1;
     const points = source.points.slice();
     points.splice(insertedIndex, 0, newPoint);
     const segments = source.segments.slice();
     segments.splice(index, 1, ...replacement);
-    const corners = readCornerFlags(source);
-    corners.splice(insertedIndex, 0, false);
-    const built = new Path(points, source.closed, source.strokeColor, source.strokeWidth, source.fillColor, segments, corners, source.strokePosition, strokeCapJoinEntry(source), source.fillGradient);
+    const built = new Path(points, source.closed, source.strokeColor, source.strokeWidth, source.fillColor, segments, undefined, source.strokePosition, strokeCapJoinEntry(source), source.fillGradient);
     return { shape: built, insertedIndex };
 }
 
@@ -385,26 +380,29 @@ export function planVertexInsertion(shape, point, tolerance) {
 
 /**
  * 消した点にかかる区間の並び`run`を、残る前後の点をつなぐ1つの区間にする。
- * 「つなぐ区間の種類」の規則の唯一の箇所：すべて`line`なら`line`、すべて`bezier`なら最初の`control1`と最後の`control2`の`bezier`、それ以外は`smooth`。
- * 区間が1つなら（消した点にかからない区間）その区間の写し。引数を書き換えず、結果は新しい値。
+ * 「つなぐ区間の種類」の規則の唯一の箇所：`run`が1つならその写し、すべて`line`なら`line`、
+ * それ以外は`bezier`1つで、`control1`は先頭の区間が`bezier`ならその`control1`・でなければ`start`の写し、`control2`は末尾の区間が`bezier`ならその`control2`・でなければ`end`の写し。
+ * 前後の点のヒゲを残してつなぐので、前後の点の反対側のヒゲは変わらない（点の種類は保たれる）。直線の側は長さ0のヒゲ（点の座標）になる。
+ * 消した点の両側が曲線だった所は元の2つの区間とは違う形になり得る（点の削除は形を保つ操作ではない）。引数を書き換えず、結果は新しい値。
  * @param {Array<{kind: string, control1?: {x: number, y: number}, control2?: {x: number, y: number}}>} run - 区間の並び（1つ以上）
+ * @param {{x: number, y: number}} start - 残る前の点の座標
+ * @param {{x: number, y: number}} end - 残る後の点の座標
  * @returns {{kind: string, control1?: {x: number, y: number}, control2?: {x: number, y: number}}} つないだ区間
  */
-function connectRun(run) {
+function connectRun(run, start, end) {
     if (run.length === 1) {
         return copySegmentValue(run[0]);
     }
     if (run.every((segment) => segment.kind === SEGMENT_KIND_LINE)) {
         return { kind: SEGMENT_KIND_LINE };
     }
-    if (run.every((segment) => segment.kind === SEGMENT_KIND_BEZIER)) {
-        return copySegmentValue({
-            kind: SEGMENT_KIND_BEZIER,
-            control1: run[0].control1,
-            control2: run[run.length - 1].control2,
-        });
-    }
-    return { kind: SEGMENT_KIND_SMOOTH };
+    const first = run[0];
+    const last = run[run.length - 1];
+    return copySegmentValue({
+        kind: SEGMENT_KIND_BEZIER,
+        control1: first.kind === SEGMENT_KIND_BEZIER ? first.control1 : start,
+        control2: last.kind === SEGMENT_KIND_BEZIER ? last.control2 : end,
+    });
 }
 
 /**
@@ -414,7 +412,8 @@ function connectRun(run) {
  * 線の位置は`source.strokePosition`を渡す（閉じたまま残れば受け継ぎ、開いた線になればコンストラクタが`null`＝中央にする）。
  * 線の端・角は元の図形の値を受け継ぐ（`strokeCapJoinEntry`）。
  * グラデーションは元の値を受け継ぐ（動かさない）。
- * 点が2つの開いた線は`line`にせず`path`のまま表す（残す区間が`bezier`・`smooth`でも形を保つため。閉じるには点が3つ以上要る）。
+ * 点が2つの開いた線は`line`にせず`path`のまま表す（残す区間が`bezier`でも形を保つため。閉じるには点が3つ以上要る）。
+ * 角の印は持たず、前後の点のヒゲは区間の値としてそのまま残る（つなぎ方は`connectRun`）。
  * @param {OutlineSource} source - 輪郭の元
  * @param {Set<number>} removed - 消す点の番号の集合
  * @returns {Path|null} 新しいパス。図形ごと消えるときは`null`
@@ -430,7 +429,6 @@ function buildRemovedPath(source, removed) {
     if (kept.length <= 1) {
         return null;
     }
-    const flags = readCornerFlags(source);
     const runBetween = (from, to) => {
         const run = [];
         for (let i = from; i !== to; i = (i + 1) % n) {
@@ -438,6 +436,7 @@ function buildRemovedPath(source, removed) {
         }
         return run;
     };
+    const connectBetween = (run, from, to) => connectRun(run, source.points[from], source.points[to]);
     const build = (indices, closed, segments) => new Path(
         indices.map((i) => source.points[i]),
         closed,
@@ -445,7 +444,7 @@ function buildRemovedPath(source, removed) {
         source.strokeWidth,
         source.fillColor,
         segments,
-        indices.map((i) => flags[i]),
+        undefined,
         source.strokePosition,
         strokeCapJoinEntry(source),
         source.fillGradient,
@@ -453,22 +452,25 @@ function buildRemovedPath(source, removed) {
     if (!source.closed) {
         const segments = [];
         for (let j = 0; j + 1 < kept.length; j++) {
-            segments.push(connectRun(source.segments.slice(kept[j], kept[j + 1])));
+            segments.push(connectBetween(source.segments.slice(kept[j], kept[j + 1]), kept[j], kept[j + 1]));
         }
         return build(kept, false, segments);
     }
     if (kept.length >= 3) {
-        const segments = kept.map((from, j) => connectRun(runBetween(from, kept[(j + 1) % kept.length])));
+        const segments = kept.map((from, j) => {
+            const to = kept[(j + 1) % kept.length];
+            return connectBetween(runBetween(from, to), from, to);
+        });
         return build(kept, true, segments);
     }
     const [a, b] = kept;
     if (b === a + 1) {
-        return build([a, b], false, [connectRun([source.segments[a]])]);
+        return build([a, b], false, [connectBetween([source.segments[a]], a, b)]);
     }
     if (a === 0 && b === n - 1) {
-        return build([b, a], false, [connectRun([source.segments[n - 1]])]);
+        return build([b, a], false, [connectBetween([source.segments[n - 1]], b, a)]);
     }
-    return build([a, b], false, [connectRun(runBetween(a, b))]);
+    return build([a, b], false, [connectBetween(runBetween(a, b), a, b)]);
 }
 
 /**
@@ -478,8 +480,8 @@ function buildRemovedPath(source, removed) {
  * （つなぐ区間の種類・閉じたパスが2点になったときの扱い・残りが1点以下で図形ごと消える）。それ以外の図形は飛ばす。
  * `line`は1点でも消せば`null`。`rect`は1点で三角形（閉じたパス。塗りは描かれる）・隣り合う2点で残る2点の間の辺を残した開いた線（点2つ）・
  * 向かい合う2点で開いた線（直線の区間2つをつないだ1つ）・3点以上で`null`。
- * 残った点の角・ほかの区間の種類・線の色・太さ・塗りは元のまま（`id`は`null`）。
- * `Path`の結果は`Path.fromJSON`の受理範囲に入る（開いた線は点2つ以上・閉じた形は点3つ以上、区間は開いた`n - 1`・閉じた`n`、`corners`は`points`と同じ要素数）。
+ * ほかの区間の種類・線の色・太さ・塗りは元のまま（`id`は`null`）。
+ * `Path`の結果は`Path.fromJSON`の受理範囲に入る（開いた線は点2つ以上・閉じた形は点3つ以上、区間は開いた`n - 1`・閉じた`n`）。
  * 引数を書き換えず、結果は引数と配列・点を共有しない。新しい図形の`id`は`null`。
  * @param {VertexTarget[]} targets - 選んだ点
  * @returns {VertexRemovalPlanItem[]} 図形ごとの結果（`shape`が`null`のものは図形ごと消える）

@@ -119,7 +119,7 @@ REQの要件を3本の計画書に分けた2本目（分け方の表は`./_log/r
         *   本RESの「4. 詳細作業内容」のタスク2を記入する。
         *   開発資料に影響があれば『開発資料の更新予定』へ追記する（予定なし）。
 
-*   [ ] タスク3: 点の追加と削除の規則（`PathVertexRules`）から`'smooth'`と角の印を除き、ヒゲと点の種類を保つ（要件2・4・9）
+*   [x] タスク3: 点の追加と削除の規則（`PathVertexRules`）から`'smooth'`と角の印を除き、ヒゲと点の種類を保つ（要件2・4・9）
     *   **監査** : あり（規則のロジックの変更・点の削除のつなぎ方の新しい決まり）
     *   **対象ファイル** :
         *   `./js/shapes/PathVertexRules.js` :（更新）
@@ -229,7 +229,11 @@ REQの要件を3本の計画書に分けた2本目（分け方の表は`./_log/r
 
 ### タスク3: 点の追加と削除の規則（`PathVertexRules`）から`'smooth'`と角の印を除き、ヒゲと点の種類を保つ
 *   **作業内容** :
-    *   (未記入)
+    *   `js/shapes/PathVertexRules.js`：`SEGMENT_KIND_SMOOTH`・`readCornerFlags`のimportを除いた（ほかに使い手は無い）。`planVertexInsertion`は、直線の区間は`line`×2、それ以外は`resolveSegmentControls`の引っ張る点を`splitCubicBezier`で分けた`bezier`×2にし、`'smooth'`の分岐・角の印の挿入を除いた（`Path`の第7引数は`undefined`。b-6で詰める）。`connectRun(run, start, end)`を要件4の決まり（1つ＝写し、すべて直線＝直線、それ以外＝先頭が`bezier`ならその`control1`でなければ`start`、末尾が`bezier`ならその`control2`でなければ`end`の`bezier`）にし、`buildRemovedPath`は角の印を作らず`start`・`end`（残る前後の点の座標）を渡す。JSDoc（`planVertexInsertion`・`connectRun`・`buildRemovedPath`・`planVertexRemoval`・`findNearestSegmentLocation`の`smooth`・角の語）を直した。`outlineSourceOf`の`corners`の写しと`OutlineSource.corners`は指示どおり残した（b-4）。
+    *   テスト：`PathVertexRules.insert.test.js`の`smooth`の群を「ヒゲと点の種類」の群（曲線の区間に足した点がなめらか・前後の点の種類と反対側のヒゲが変わらない・角の点は角のまま・閉じたパスの最後の区間・直線に足した点は角・形が同じ）に置き換え、`corners`の期待値を除いた。`PathVertexRules.remove.test.js`の`smooth`を期待するケースを新しいつなぎ方（前後の点の座標が直線側のヒゲ）に直し、前後の点の種類が保たれるケース・直線側が長さ0のヒゲで角になるケースを足し、`corners`の期待値を除いた。`locate`・`select`・`PathVertexEditor*`・`FillGradient.inheritance`ほかは落ちなかったため変更していない（`locate`の`corners`の写しのケースはb-4まで残す）。
+    *   `node --test`：5607件すべて合格。`node tools/check-rules.js`：違反0件。
+    *   JSDocの確認：`connectRun`に`start`・`end`の`@param`を足した。テストに補助関数は足していない。
+    *   開発資料の更新予定：なし。
 
 ### タスク4: 分割の規則（`PathSplitRules`）と輪郭の元から角の印を除き、分割・閉じ直しでヒゲと点の種類を保つ
 *   **作業内容** :
@@ -258,4 +262,5 @@ REQの要件を3本の計画書に分けた2本目（分け方の表は`./_log/r
     *   【Phase12-02】(d)（記入）
 *   **目視で確かめてほしい所**：点の削除で前後がつながった形が、前後のヒゲのとおりになっているか。分割・閉じ直し・結合で形が変わらないか。
 *   『参照する責務』の記述と実コードの相違：特になし（本書の作成時点）。
+*   **タスク3で気づいたこと**：点の削除は、`run`に手で書いた版8の`'smooth'`が混ざっても`bezier`の区間以外は`start`・`end`を使う（`'smooth'`の区間のヒゲは見ない）。b-5で`'smooth'`が読めなくなるので影響しない。目視：点の削除で直線に挟まれた曲線の端が、直線の側で長さ0のヒゲになる形。
 *   **タスク1（テストの置き換え）で気づいたこと**：テストの補助関数`curveSegments`は版7の`'smooth'`の式の写しで、式は`js/`ではなくテストのファイルに置いてある（ソースの式は17-01aで移行・作成途中に写し済みで、b-5で`ShapeGeometry.computeSmoothSegmentControls`を消す）。b-5以降、これらの補助関数の式を直す必要は無い（入力の値を作るだけ）。`DocumentSerializer.errors`の不正`corners`のスキップ群は消した（上記）。
