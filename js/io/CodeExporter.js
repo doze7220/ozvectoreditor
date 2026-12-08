@@ -652,6 +652,7 @@ export class CodeExporter {
      *     }
      * };
      * ```
+     * `draw`の約束（原点(0, 0)を基準に描くこと・使い方）を変えるときは、`guide/OZVE_GUIDE.md`の「エディタで開く・書き出したJSとの関係」の章も直す。
      * 呼び出し元: `CanvasFileOperations`のみ。
      * @param {import('./SpriteSerializer.js').SpriteData} spriteData - `SpriteSerializer.serialize`の戻り値
      * @returns {string} JSのテキスト（末尾は改行）

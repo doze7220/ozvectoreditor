@@ -23,6 +23,7 @@ const DOCUMENT_FORMAT = 'oz-vector-editor';
  * 版7のフォルダの要素は切り抜き`clip`（`true`のときだけ書く。`compound`と同時には書かない）も持つ（版を上げずに足した）。
  * 受理しない値・`compound`との両方`true`はふつうのフォルダに補う（読み飛ばさない）。古い版の中の`clip`は版6→7の変換で除く。
  * 役割の意味（効き方）は`core/FolderRoleRules.js`・`core/ClipGroupRules.js`にある。
+ * 版を上げずに図形・フォルダの要素のキー・値を足す・変えるときも、`guide/OZVE_GUIDE.md`の説明と例を直す（例の`version`だけでなく、本文に直書きした版の数も直す。テストが見るのは例の`version`だけ）。
  * @type {number}
  */
 const CURRENT_DOCUMENT_VERSION = 7;
@@ -263,6 +264,9 @@ function migrateVersion6To7(doc) {
  *      （図形クラスは常に現行版のみを扱い、旧版の知識はこのMIGRATIONSに閉じる）
  *   4. test/io/へマイグレーションのテストを追加する（旧版の作業データが現行版として読めること、
  *      マイグレーションが引数を書き換えないこと等）
+ *   5. 外のAIに渡す書き方の資料 `guide/OZVE_GUIDE.md` の版の値・変わったキーの説明と例を直す
+ *      （例の`version`だけでなく、資料の本文に直書きした版の数も直す。例の`version`が現行版と違うと
+ *      `test/io/FileContentReader.guide.test.js`が落ちるが、本文の版の数はテストで見つからない）
  *
  * 旧版の作業データは、読み込むときに戻り値の上で現行版へ移行するだけで、入力のデータ・ブラウザ内の記録は書き換えない
  * （記録が現行版になるのは次に保存されたとき。保存は常に現行版で書く）。

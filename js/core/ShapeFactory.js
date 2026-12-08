@@ -29,6 +29,7 @@
  *      `ToolRules`の`TOOL_IDS`は`SHAPE_TYPES`から導出されるため、`ToolRules`は変えない。
  *   4. テストを足す: `test/shapes/<クラス名>.test.js`へ当たり判定（`hitTestFill`を含む）と`fromJSON`のエラー文、`test/io/DocumentSerializer.roundtrip.test.js`へ往復のケース、
  *      `test/io/SpriteSerializer.test.js`・`test/io/CodeExporter.test.js`へスプライトのケース。
+ *   5. `guide/OZVE_GUIDE.md`の3章へ種類の節（キー・点の約束・例）を足す。
  */
 import { Line } from '../shapes/Line.js';
 import { Curve } from '../shapes/Curve.js';
