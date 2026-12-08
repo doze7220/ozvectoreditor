@@ -9,7 +9,7 @@
  * 使い方: `node tools/check-ozve.js <ファイル>`
  *   ファイルのパスは今のフォルダから読む（リポジトリの外のフォルダからも `node <このファイルのパス> 絵.ozve.json` で動く）。
  *
- * 読み方: `fs.readFileSync(ファイル, 'utf8')` で読み、先頭の BOM（`﻿`）を1つ除く
+ * 読み方: `fs.readFileSync(ファイル, 'utf8')` で読み、先頭の BOM（`\uFEFF`）を1つ除く
  *   （エディタの読み取りは `Blob.text()` で BOM を除くため、同じ文字列にする）。
  *   判定は `FileContentReader.deserializeFromText` に任せる（JSON か JS かの判別・形式・版・図形の検証の規則はここで複製しない）。
  *
