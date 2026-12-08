@@ -1,10 +1,9 @@
 /**
- * 責務: PathVertexRules のうち、選んだ点の番号の読み替え（outlineVertexIndexOf）と選んでいる区間の判定（selectedSegmentIndexesOf）、およびそれを使う「曲線に」「直線に」が変わらないことを、公開APIのみを通して検証する。
+ * 責務: PathVertexRules のうち、選んだ点の番号の読み替え（outlineVertexIndexOf）と選んでいる区間の判定（selectedSegmentIndexesOf）を、公開APIのみを通して検証する。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { outlineVertexIndexOf, selectedSegmentIndexesOf } from '../../js/shapes/PathVertexRules.js';
-import { resolveSegmentSwitchAvailability, planSegmentKindSwitch, SegmentKindSwitch } from '../../js/shapes/PathSegmentKindRules.js';
 import { Path, SEGMENT_KIND_LINE, SEGMENT_KIND_SMOOTH } from '../../js/shapes/Path.js';
 import { Line } from '../../js/shapes/Line.js';
 import { Rect } from '../../js/shapes/Rect.js';
@@ -92,36 +91,5 @@ describe('selectedSegmentIndexesOf', () => {
         assert.deepEqual(indexes, [1, 2, 2, 1]);
         assert.deepEqual(selectedSegmentIndexesOf(data, new Set([2, 3])), [2]);
         assert.equal(JSON.stringify(data), before);
-    });
-});
-
-describe('「曲線に」「直線に」が変わらない', () => {
-    const targetsOf = (shape, indexes) => indexes.map((vertexIndex) => ({ shape, vertexIndex }));
-
-    it('閉じたパスの終点と始点：最後の区間が切り替わる', () => {
-        const path = new Path([P(0, 0), P(10, 0), P(10, 10)], true, '#000000', 2, null, [SEGMENT_KIND_LINE, SEGMENT_KIND_LINE, SEGMENT_KIND_SMOOTH]);
-        path.id = 'p1';
-        const targets = targetsOf(path, [2, 0]);
-        assert.deepEqual(resolveSegmentSwitchAvailability(targets), { toLine: true, toCurve: false });
-        const plan = planSegmentKindSwitch(targets, SegmentKindSwitch.TO_LINE);
-        assert.equal(plan.length, 1);
-        assert.deepEqual(plan[0].shape.toJSON().segments, [{ kind: 'line' }, { kind: 'line' }, { kind: 'line' }]);
-        assert.deepEqual(plan[0].vertexIndexMap, [0, 1, 2]);
-    });
-
-    it('開いたパスの始点と終点だけ：押せない・空', () => {
-        const path = openPath();
-        const targets = targetsOf(path, [0, 3]);
-        assert.deepEqual(resolveSegmentSwitchAvailability(targets), { toLine: false, toCurve: false });
-        assert.deepEqual(planSegmentKindSwitch(targets, SegmentKindSwitch.TO_CURVE), []);
-        assert.deepEqual(planSegmentKindSwitch(targets, SegmentKindSwitch.TO_LINE), []);
-    });
-
-    it('矩形の隣り合う角：押せない・空のまま', () => {
-        const rect = new Rect(0, 0, 10, 10);
-        const targets = targetsOf(rect, [0, 1]);
-        assert.deepEqual(resolveSegmentSwitchAvailability(targets), { toLine: false, toCurve: false });
-        assert.deepEqual(planSegmentKindSwitch(targets, SegmentKindSwitch.TO_CURVE), []);
-        assert.deepEqual(planSegmentKindSwitch(targets, SegmentKindSwitch.TO_LINE), []);
     });
 });

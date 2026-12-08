@@ -56,9 +56,7 @@ import { ShapeOrderOperation } from './edit/ShapeOrderRules.js';
 import { OptionBarPositionGroup } from './palette/OptionBarPositionGroup.js';
 import { ShapeAlignEditor } from './edit/ShapeAlignEditor.js';
 import { OptionBarAlignGroup } from './palette/OptionBarAlignGroup.js';
-import { PathCornerEditor } from './edit/PathCornerEditor.js';
 import { PathVertexEditor } from './edit/PathVertexEditor.js';
-import { OptionBarCornerGroup } from './palette/OptionBarCornerGroup.js';
 import { ShapeOpacityEditor } from './edit/ShapeOpacityEditor.js';
 import { ShapeOpacityField } from './palette/ShapeOpacityField.js';
 import { PathSplitEditor } from './edit/PathSplitEditor.js';
@@ -943,65 +941,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     model.onChange(syncOptionBarAlignGroup);
 
-    // 7.12. オプションバー（角のまとまり）配線
-    // 表示（チェックボックスのチェックあり・なし・「−」・押せない）はOptionBarCornerGroup（palette/）が、変更の手順（1件の編集操作と
-    // 表示内容の照会）はPathCornerEditor（edit/）が、点の角の判定と切り替えの組み立てはPathCornerRules（shapes/）が持つ。
-    // ここは生成・注入・同期とドラッグ中の受理判定のみを行う（判定・計算を書かない）。表示の同期はmodel.onChangeのみで行う
-    // （機能専用の同期経路は足さない）。キーボードショートカットは割り当てない（チェックボックスとボタンのみ）。
-    // 区間の直線⇔曲線の切り替えも同じまとまりに載せる（判定・組み立てはPathSegmentKindRules（shapes/）、手順はPathCornerEditor、
-    // 表示はOptionBarCornerGroupが持つ）。
-    const pathCornerEditor = new PathCornerEditor({ model, editRecorder: historyManager, getMode: () => inputTracker.getMode() });
-
-    /**
-     * 頂点の選択で選んでいる点の角・なめらかを切り替える。オプションバーの角のチェックボックスの経路（キーは割り当てない）。
-     * (1) ドラッグ中（InputTracker.isDragging()が真）なら何もせずfalse（不受理）。ドラッグが開いている編集操作と
-     *     beginEdit／commitEditの対を崩さないため。
-     * (2) それ以外はpathCornerEditor.toggle()の結果を返す。
-     * @returns {boolean} 角の状態を変えた場合のみtrue（不受理・変わらない操作ではfalse）
-     */
-    function performCornerToggle() {
-        if (inputTracker.isDragging()) {
-            return false;
-        }
-        return pathCornerEditor.toggle();
-    }
-
-    /**
-     * 頂点の選択で両端の点を選んだ区間（単独の直線・今の曲線を含む）を直線／曲線に切り替える。オプションバーの「直線に」「曲線に」ボタンの経路（キーは割り当てない）。
-     * (1) ドラッグ中（InputTracker.isDragging()が真）なら何もせずfalse（不受理）。ドラッグが開いている編集操作と
-     *     beginEdit／commitEditの対を崩さないため。
-     * (2) それ以外はapplySwitch()の結果を返す。
-     * @param {() => boolean} applySwitch pathCornerEditorの切り替えのメソッド（switchSegmentsToLine／switchSegmentsToCurve）を呼ぶ関数
-     * @returns {boolean} 図形を変えた場合のみtrue（不受理・変わらない操作ではfalse）
-     */
-    function performSegmentKindSwitch(applySwitch) {
-        if (inputTracker.isDragging()) {
-            return false;
-        }
-        return applySwitch();
-    }
-
-    // 戻り値をそのまま返すだけ
-    const optionBarCornerGroup = new OptionBarCornerGroup(document.getElementById('option-corner-group'), {
-        onCornerToggle: () => performCornerToggle(),
-        onSegmentToLine: () => performSegmentKindSwitch(() => pathCornerEditor.switchSegmentsToLine()),
-        onSegmentToCurve: () => performSegmentKindSwitch(() => pathCornerEditor.switchSegmentsToCurve())
-    });
-
-    /**
-     * オプションバーの角のまとまりのチェックボックスとボタンの表示を、現在の選択・頂点の選択・図形の状態に同期する
-     * （optionBarCornerGroup.render（pathCornerEditor.getView()）と
-     * optionBarCornerGroup.renderSegmentSwitch（pathCornerEditor.getSegmentSwitchAvailability()））。
-     * model.onChangeのコールバックとして登録し、起動時にも明示的に1回呼び出す。DOMの更新はOptionBarCornerGroupが担い、ここは橋渡しのみ。
-     * 選択・頂点の選択・頂点の移動・取り消し/やり直し・キャンバスの切り替え・操作モードの切り替えへの追従は、既存のmodel.onChangeだけで行い、専用の再描画の経路は無い。
-     */
-    function syncOptionBarCornerGroup() {
-        optionBarCornerGroup.render(pathCornerEditor.getView());
-        optionBarCornerGroup.renderSegmentSwitch(pathCornerEditor.getSegmentSwitchAvailability());
-    }
-
-    model.onChange(syncOptionBarCornerGroup);
-
     // 図形のパネルの不透明度の欄の配線
     // 表示（スライダー・数字の欄）はShapeOpacityField（palette/）が、欄の判定・入力の受理はOpacityFieldRules（edit/）が、
     // 手順（スライダーの途中の見た目・確定を1件の編集操作として記録）はShapeOpacityEditor（edit/）が持つ。ここは生成・注入・同期のみを行う（判定・計算を書かない）。
@@ -1213,7 +1152,6 @@ document.addEventListener('DOMContentLoaded', () => {
         optionBarSizeGroup.setVisible(visibility.size);
         optionBarTransformGroup.setVisible(visibility.transform);
         optionBarAlignGroup.setVisible(visibility.align);
-        optionBarCornerGroup.setVisible(visibility.corner);
         optionBarSplitGroup.setVisible(visibility.split);
         optionBarUnderlayGroup.setVisible(visibility.underlay);
     }
@@ -1512,10 +1450,6 @@ document.addEventListener('DOMContentLoaded', () => {
     // オプションバーの整列・分布のまとまりの8ボタンの押せる/押せない状態も同様に、index.htmlの初期disabled属性や
     // onChange通知に依存させず、選択集合と図形の外枠の実値で明示的に1回同期する
     syncOptionBarAlignGroup();
-
-    // オプションバーの角のまとまりのチェックボックス（押せる/押せない・チェック・「−」）も同様に、index.htmlの初期disabled属性や
-    // onChange通知に依存させず、選択集合・頂点の選択・図形の実値で明示的に1回同期する
-    syncOptionBarCornerGroup();
 
     // 図形のパネルの不透明度の欄も同様に、index.htmlの初期disabled属性やonChange通知に依存させず、選択集合・図形の実値で明示的に1回同期する
     syncShapeOpacityField();

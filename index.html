@@ -1199,20 +1199,11 @@
             font-size: 12px;
             color: var(--color-text-muted);
         }
-        /* 「角」のチェックボックスと文字（文字のクリックでも切り替わる。押せないときは文字も.tool-btn:disabledと同じ薄さ） */
-        .option-corner-label {
-            display: flex;
-            align-items: center;
-            gap: 2px;
-        }
-        #option-corner-toggle:disabled + .option-corner-text {
-            opacity: 0.4;
-        }
         /* ツールバーの各行の幅の見積もり（1280px幅）：
            1行目：左右の余白16px＋メニューバー約230px（名前4つ約218px＝左右の余白10px×2＋枠1px×2＋13pxの文字で「ファイル」約52px・「編集」「パス」「表示」各約26px、名前の間のgap4px×3）＝約246px。
            2行目（出すまとまりだけを左から詰める。区切り17px（罫線1px＋余白8px×2）は出ているまとまりの間だけ）：
              選択（いちばん多い）＝16＋スタイル約254（約218＋「線の設定」のボタン32px＋gap4px）＋17＋位置約154（X:約15px＋欄56px＋Y:約15px＋欄56px＋gap4px×3）＋17＋大きさ約210（W:約15px＋欄56px＋鍵32px＋H:約15px＋欄56px＋px約16px＋gap4px×5）＋17＋変形約188（∠約10px＋欄56px＋°約6px＋基準点の3×3の32px＋反転32px×2＋gap4px×5）＋17＋整列・分布284（ボタン32×8＋間隔4×7）＝約1174px。
-             頂点の選択＝16＋位置約154＋17＋角約106（ボタン32×2＋間隔4×2＋チェックの欄約13px＋既定の余白約7px＋間隔2px＋文字「角」約12px）＋17＋分割約68（ボタン32×2＋間隔4）＝約378px。
+             頂点の選択＝16＋位置約154＋17＋分割約68（ボタン32×2＋間隔4）＝約255px。
              図形を描くツール・スポイト・グラデーション＝16＋スタイル約254＝約270px。キャンバス移動＝16px（まとまりなし）。
              下絵＝16＋下絵約454（X:約15px＋欄56px＋Y:約15px＋欄56px＋倍率:約36px＋欄56px＋%約12px＋不透明度:約60px＋欄56px＋%約12px＋［外す］約40px＋gap4px×10）＝約470px。
            どのツールでも1280pxに収まる。幅が足りないときは行ごとに右のまとまりから切れる（.toolbar-rowのoverflow: hidden） */
@@ -1538,11 +1529,6 @@
                 <button type="button" id="option-align-bottom" class="tool-btn icon-btn" title="下へそろえる" disabled>⬇</button>
                 <button type="button" id="option-distribute-horizontal" class="tool-btn icon-btn" title="横方向に均等に並べる" disabled>⋯</button>
                 <button type="button" id="option-distribute-vertical" class="tool-btn icon-btn" title="縦方向に均等に並べる" disabled>⋮</button>
-            </div>
-            <div id="option-corner-group" class="toolbar-group">
-                <button type="button" id="option-segment-to-line" class="tool-btn icon-btn" title="直線に（頂点の選択で両端の点を選んだ区間を直線にする）" disabled>╱</button>
-                <button type="button" id="option-segment-to-curve" class="tool-btn icon-btn" title="曲線に（頂点の選択で両端の点を選んだ直線の区間の中点に点を足し、曲線にする）" disabled>∿</button>
-                <label class="option-corner-label" title="角（頂点の選択で選んだ、両側とも曲線の区間の点を角にする／なめらかに戻す）"><input type="checkbox" id="option-corner-toggle" disabled><span class="option-unit option-corner-text">角</span></label>
             </div>
             <div id="option-split-group" class="toolbar-group">
                 <button type="button" id="option-split-at-vertices" class="tool-btn icon-btn" title="分割（頂点の選択で選んだ点で線を切り分ける）" disabled>✂</button>

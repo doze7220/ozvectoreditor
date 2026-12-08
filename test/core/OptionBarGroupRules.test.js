@@ -16,7 +16,7 @@ import { SHAPE_TYPES } from '../../js/core/ShapeFactory.js';
  */
 function expectedVisibleKeys(toolId) {
     if (toolId === OperationMode.SELECT) return ['style', 'position', 'size', 'transform', 'align'];
-    if (toolId === OperationMode.VERTEX) return ['position', 'corner', 'split'];
+    if (toolId === OperationMode.VERTEX) return ['position', 'split'];
     if (toolId === OperationMode.PAN) return [];
     if (toolId === EYEDROPPER_TOOL_ID) return ['style'];
     if (toolId === OperationMode.GRADIENT) return ['style'];
@@ -36,7 +36,7 @@ function visibleKeysOf(visibility) {
 
 test('OPTION_BAR_GROUP_KEYSは凍結され、左からの並びである', () => {
     assert.ok(Object.isFrozen(OPTION_BAR_GROUP_KEYS));
-    assert.deepEqual([...OPTION_BAR_GROUP_KEYS], ['style', 'position', 'size', 'transform', 'align', 'corner', 'split', 'underlay']);
+    assert.deepEqual([...OPTION_BAR_GROUP_KEYS], ['style', 'position', 'size', 'transform', 'align', 'split', 'underlay']);
 });
 
 test('TOOL_IDSの全要素で、出すまとまりが期待の表と一致する', () => {
@@ -76,7 +76,7 @@ test('全操作モード×図形種別×スポイトの待ち受けで、今の�
                 let expected;
                 if (picking) expected = ['style'];
                 else if (mode === OperationMode.SELECT) expected = ['style', 'position', 'size', 'transform', 'align'];
-                else if (mode === OperationMode.VERTEX) expected = ['position', 'corner', 'split'];
+                else if (mode === OperationMode.VERTEX) expected = ['position', 'split'];
                 else if (mode === OperationMode.PAN) expected = [];
                 else if (mode === OperationMode.GRADIENT) expected = ['style'];
                 else if (mode === OperationMode.UNDERLAY) expected = ['underlay'];

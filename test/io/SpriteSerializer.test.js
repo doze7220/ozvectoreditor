@@ -11,7 +11,6 @@ import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 import { Path, SEGMENT_KIND_SMOOTH } from '../../js/shapes/Path.js';
 import { cubicBezierPoint } from '../../js/shapes/ShapeGeometry.js';
-import { SegmentKindSwitch, planSegmentKindSwitch } from '../../js/shapes/PathSegmentKindRules.js';
 import { planJoin } from '../../js/shapes/PathJoinRules.js';
 
 /**
@@ -628,39 +627,39 @@ describe('SpriteSerializer: 角の点を含むパスの bezierPath（Phase 09-02
     }
 });
 
-describe('SpriteSerializer: 区間の切り替えで作った図形（Phase 09-02b）', () => {
+describe('SpriteSerializer: 曲線の区間だけのパス（Phase 09-02b）', () => {
     /**
-     * 頂点番号の一覧の点を選んだ対象の並びにする。
-     * @param {object} shape - 図形
-     * @param {number[]} indexes - 頂点の番号
-     * @returns {{shape: object, vertexIndex: number}[]} 切り替えの対象
+     * すべての区間が曲線（`'bezier'`）のパスを直接作る（引っ張る点は区間の1/3・2/3の位置から少しずらす）。
+     * @param {Array<{x: number, y: number}>} pts - 頂点
+     * @param {boolean} closed - 閉じるか
+     * @param {string|null} [fillColor] - 塗りの色
+     * @param {number} [width] - 線の太さ
+     * @returns {Path} idを付けたパス
      */
-    const targetsOf = (shape, indexes) => indexes.map((vertexIndex) => ({ shape, vertexIndex }));
-
-    /**
-     * 切り替えた新しい図形（1つ）へidを付けて返す。
-     * @param {object} source - 元の図形
-     * @param {number[]} indexes - 選ぶ頂点の番号
-     * @param {string} operation - 切り替えの操作
-     * @returns {object} 切り替えた新しい図形
-     */
-    const switched = (source, indexes, operation) => {
-        withId(source, 'src');
-        const plan = planSegmentKindSwitch(targetsOf(source, indexes), operation);
-        assert.equal(plan.length, 1);
-        return withId(plan[0].shape, 'sw');
+    const curvedPath = (pts, closed, fillColor = null, width = 4) => {
+        const count = closed ? pts.length : pts.length - 1;
+        const segments = [];
+        for (let i = 0; i < count; i++) {
+            const a = pts[i];
+            const b = pts[(i + 1) % pts.length];
+            segments.push({
+                kind: 'bezier',
+                control1: { x: a.x + (b.x - a.x) / 3, y: a.y + (b.y - a.y) / 3 - 10 },
+                control2: { x: a.x + (b.x - a.x) * 2 / 3, y: a.y + (b.y - a.y) * 2 / 3 - 10 },
+            });
+        }
+        return withId(new Path(pts, closed, '#102030', width, fillColor, segments), 'sw');
     };
 
     const points = [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 120, y: 60 }, { x: 120, y: 120 }];
 
     for (const closed of [false, true]) {
-        it(`${closed ? '閉じた' : '開いた'}パスの「曲線に」: bezierPath の要素が toDrawElement と一致し、外枠が形を囲む`, () => {
-            const source = new Path(points, closed, '#102030', 4, closed ? '#ffcc00' : null);
-            const path = switched(source, closed ? [3, 0, 1] : [0, 1, 2], SegmentKindSwitch.TO_CURVE);
+        it(`${closed ? '閉じた' : '開いた'}曲線のパス: bezierPath の要素が toDrawElement と一致し、外枠が形を囲む`, () => {
+            const path = curvedPath(points, closed, closed ? '#ffcc00' : null);
             const data = SpriteSerializer.serialize([path]);
             const element = data.elements[0];
             assert.equal(element.kind, 'bezierPath');
-            assert.equal(element.points.length, points.length + 2);
+            assert.equal(element.points.length, points.length);
             assert.equal(element.segments.length, closed ? element.points.length : element.points.length - 1);
             const expected = path.toDrawElement();
             assert.deepEqual(element.segments, expected.segments);
@@ -671,21 +670,20 @@ describe('SpriteSerializer: 区間の切り替えで作った図形（Phase 09-0
             }
             const range = sampleBezierPathRange(element);
             const half = 2;
-            // 閉じたパスは、始点(0,0)の継ぎ目（戻る向き(-1,-1)→(1,0)で内側の角度45°）のとがった角の先が左へ、
-            // 終点(120,120)の継ぎ目（向き(0,1)→(-1,-1)で内側の角度45°）の先が下へ出る
-            // （先は(-half / tan 22.5°, -half)＝(-2 - 2√2, -2)と(122, 120 + half / tan 22.5°)＝(122, 122 + 2√2)。Phase 15-03で外枠に入るようになった）
-            const tipLeft = closed ? 2 * Math.SQRT2 : 0;
-            const tipDown = closed ? 2 * Math.SQRT2 : 0;
+            // 開いたパスの外枠は形を囲む範囲に線幅の半分を足した値。閉じたパスは継ぎ目のとがった角の先が、左と下の2辺だけ外枠を広げる
+            // （この形・引っ張る点では、先の量は左が4/√5≒1.78885、下が≒3.70156。他の辺は出ない。測った値で固定する）
+            const tipLeft = closed ? 4 / Math.sqrt(5) : 0;
+            const tipDown = closed ? 3.70156 : 0;
             assertBoundsClose(data.bounds, {
                 minX: range.minX - half - tipLeft, minY: range.minY - half, maxX: range.maxX + half, maxY: range.maxY + half + tipDown,
             }, 1e-3);
         });
     }
 
-    it('単独の直線を「曲線に」した直後の外枠は、元の直線の外枠と同じ', () => {
+    it('直線に沿った引っ張る点の曲線1区間の外枠は、同じ両端の直線の外枠と同じ', () => {
         const line = withId(new Line(0, 0, 30, 60, '#102030', 4), 'ln');
         const before = SpriteSerializer.serialize([line]).bounds;
-        const path = switched(line, [0, 1], SegmentKindSwitch.TO_CURVE);
+        const path = withId(new Path([{ x: 0, y: 0 }, { x: 30, y: 60 }], false, '#102030', 4, null, [{ kind: 'bezier', control1: { x: 10, y: 20 }, control2: { x: 20, y: 40 } }]), 'sw');
         const data = SpriteSerializer.serialize([path]);
         assert.equal(data.elements[0].kind, 'bezierPath');
         assertBoundsClose(data.bounds, before, 1e-9);
@@ -695,7 +693,7 @@ describe('SpriteSerializer: 区間の切り替えで作った図形（Phase 09-0
     });
 
     it('書き出し形式の版は6のまま', () => {
-        const path = switched(new Path(points, false), [0, 1], SegmentKindSwitch.TO_CURVE);
+        const path = curvedPath(points, false);
         assert.equal(SpriteSerializer.serialize([path]).formatVersion, 7);
     });
 });

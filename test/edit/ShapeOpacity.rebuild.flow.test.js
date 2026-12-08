@@ -1,6 +1,6 @@
 /**
  * 責務: 不透明度（アイテムの属性）が、図形の作り直し・変形・頂点の編集の各操作の後も行に残ること、新しく描く図形は100%であることを、実物の編集操作を通して検証する。
- * 実物はVectorModel・SnapshotAdapter・HistoryManager・PathJoiner・PathSplitEditor・PathVertexEditor・PathCornerEditor・NudgeEditor・ShapeOpacityRules。
+ * 実物はVectorModel・SnapshotAdapter・HistoryManager・PathJoiner・PathSplitEditor・PathVertexEditor・NudgeEditor・ShapeOpacityRules。
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,9 +11,8 @@ import { SnapshotAdapter } from '../../js/edit/SnapshotAdapter.js';
 import { PathJoiner } from '../../js/edit/PathJoiner.js';
 import { PathSplitEditor } from '../../js/edit/PathSplitEditor.js';
 import { PathVertexEditor } from '../../js/edit/PathVertexEditor.js';
-import { PathCornerEditor } from '../../js/edit/PathCornerEditor.js';
 import { NudgeEditor } from '../../js/edit/NudgeEditor.js';
-import { Path, SEGMENT_KIND_SMOOTH } from '../../js/shapes/Path.js';
+import { Path } from '../../js/shapes/Path.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Line } from '../../js/shapes/Line.js';
 
@@ -62,7 +61,6 @@ function setup(items, selectedIds) {
         joiner: new PathJoiner({ model, editRecorder: history, screenLengthToWorld: (length) => length }),
         splitter: new PathSplitEditor({ model, editRecorder: history, getMode }),
         vertexEditor: new PathVertexEditor({ model, editRecorder: history, getMode }),
-        cornerEditor: new PathCornerEditor({ model, editRecorder: history, getMode }),
         nudger: new NudgeEditor({ model, editRecorder: history, getMode: () => OperationMode.SELECT })
     };
 }
@@ -148,21 +146,6 @@ test('頂点の追加と削除: 値が残る', () => {
     selectVertices(model, 'p', [0]);
     assert.equal(vertexEditor.removeSelectedVertices(), true);
     assert.equal(model.getShapes()[0].getVertexHandleNames().length, 5);
-    assert.deepEqual(opacities(model), [OPACITY]);
-});
-
-test('角の切り替え・区間の種類の切り替え: 値が残る', () => {
-    const smooth = new Path([{ x: 0, y: 0 }, { x: 30, y: 0 }, { x: 60, y: 30 }, { x: 90, y: 30 }], false, '#123456', 3, '#abcdef', SEGMENT_KIND_SMOOTH);
-    smooth.id = 'p';
-    const { model, cornerEditor } = setup([shapeItem(smooth, OPACITY)], ['p']);
-    selectVertices(model, 'p', [2]);
-    assert.equal(cornerEditor.toggle(), true);
-    assert.deepEqual(opacities(model), [OPACITY]);
-    selectVertices(model, 'p', [1, 2]);
-    assert.equal(cornerEditor.switchSegmentsToLine(), true);
-    assert.deepEqual(opacities(model), [OPACITY]);
-    selectVertices(model, 'p', [1, 2]);
-    assert.equal(cornerEditor.switchSegmentsToCurve(), true);
     assert.deepEqual(opacities(model), [OPACITY]);
 });
 

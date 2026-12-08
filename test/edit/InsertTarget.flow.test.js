@@ -1,6 +1,6 @@
 /**
  * 責務: 描き込む先（VectorModelのinsertTargetId）の通しの流れを、実物のVectorModel・SnapshotAdapter・HistoryManager・ShapeInserter・ClipboardController・
- * PathJoiner・PathCornerEditor・ShapeOrderEditor・CanvasLibraryを組み合わせ、公開APIだけを通して検証する（描く・取り消し・貼り付け・結合・並べ替え・キャンバスの切り替え・保存しないこと）。
+ * PathJoiner・ShapeOrderEditor・CanvasLibraryを組み合わせ、公開APIだけを通して検証する（描く・取り消し・貼り付け・結合・並べ替え・キャンバスの切り替え・保存しないこと）。
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,7 +11,6 @@ import { SnapshotAdapter } from '../../js/edit/SnapshotAdapter.js';
 import { ShapeInserter } from '../../js/edit/ShapeInserter.js';
 import { ClipboardController } from '../../js/edit/ClipboardController.js';
 import { PathJoiner } from '../../js/edit/PathJoiner.js';
-import { PathCornerEditor } from '../../js/edit/PathCornerEditor.js';
 import { ShapeOrderEditor } from '../../js/edit/ShapeOrderEditor.js';
 import { CanvasLibrary } from '../../js/edit/CanvasLibrary.js';
 import { DocumentSerializer } from '../../js/io/DocumentSerializer.js';
@@ -105,9 +104,8 @@ function setup(items = rectItems(), { restore = { value: true }, modeState = { m
     };
     const clipboard = new ClipboardController({ model, inserter, deleteSelection });
     const joiner = new PathJoiner({ model, editRecorder: history, screenLengthToWorld: (length) => length });
-    const corner = new PathCornerEditor({ model, editRecorder: history, getMode: () => modeState.mode });
     const orderEditor = new ShapeOrderEditor({ model, editRecorder: history });
-    return { model, history, clipboard, joiner, corner, orderEditor, deleteSelection, restore, modeState };
+    return { model, history, clipboard, joiner, orderEditor, deleteSelection, restore, modeState };
 }
 
 /**
@@ -207,17 +205,6 @@ test('結合で除かれたとき: 描き込む先は結合の結果の図形に
     assert.equal(history.undo(), true);
     assert.deepEqual(ids(model), ['l1', 'l2', 'z']);
     assert.equal(model.getInsertTargetId(), 'l2');
-});
-
-test('角の切り替えでは描き込む先が変わらない', () => {
-    const modeState = { mode: OperationMode.VERTEX };
-    const { model, corner } = setup([shapeItem(makeRect('r')), shapeItem(makePath('p'))], { modeState });
-    model.setSelection(['p']);
-    model.setSelectedVertices([{ shapeId: 'p', handle: 'vertex-1' }]);
-    assert.equal(model.getInsertTargetId(), 'p');
-    assert.equal(corner.toggle(), true);
-    assert.equal(model.getInsertTargetId(), 'p');
-    assert.deepEqual(ids(model), ['r', 'p']);
 });
 
 test('並べ替え: 記録は1件・取り消し1回で戻り、描き込む先は行と一緒に動く', () => {

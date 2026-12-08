@@ -6,7 +6,7 @@
 import { resolveNudgeTarget } from './NudgeTargetRules.js';
 
 /**
- * 編集操作へ渡す対象（図形と頂点の番号の組）。`shapes/PathVertexRules.VertexTarget`・`shapes/PathCornerRules.CornerTarget`・`shapes/PathSegmentKindRules.SegmentSwitchTarget`と同じ形。
+ * 編集操作へ渡す対象（図形と頂点の番号の組）。`shapes/PathVertexRules.VertexTarget`と同じ形。
  * `vertexIndex`は図形の`getVertexIndexForHandle`が返す番号（図形データの`points`の番号）。
  * @typedef {Object} VertexTargetPair
  * @property {Object} shape 図形
@@ -19,7 +19,7 @@ import { resolveNudgeTarget } from './NudgeTargetRules.js';
  * 頂点の選択の順に、`shapes`から`id`で図形を探して`getVertexIndexForHandle(handle)`で番号を得る。
  * 図形が無い組・番号が`null`の組は飛ばす。同じ組が重複していれば重複したまま並べる。それ以外は空配列。
  * 図形は共通プロパティ`id`と共通メソッド`getVertexIndexForHandle`だけを使う。引数を書き換えない。
- * `edit/`の`PathCornerEditor`・`PathVertexEditor`・`PathSplitEditor`の3つが対象を集めるときに共有する唯一の箇所で、3つ目の写しを作らない（各自で同じ手順を書かずここを呼ぶ）。
+ * `edit/`の`PathVertexEditor`・`PathSplitEditor`の2つが対象を集めるときに共有する唯一の箇所で、3つ目の写しを作らない（各自で同じ手順を書かずここを呼ぶ）。
  * @param {string} mode 操作モード（`OperationMode`の値。解釈は`resolveNudgeTarget`に任せる）
  * @param {string[]} selectedIds 選択中の図形id
  * @param {Array<{shapeId: string, handle: string}>} selectedVertices 選択中の頂点

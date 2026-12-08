@@ -1,6 +1,6 @@
 /**
  * 責務: `source`の無いJS（`source`を持たない書き出しのJS・ほかが作ったJS）の開く・インポートと、組み立てた図形の出力（JS）・編集が、CanvasFileOperationsの手順として成り立つことを検証する。
- * 実物のVectorModel・ShapeInserter・HistoryManager・SnapshotAdapter・PathJoiner・ShapeStyleEditor・PathCornerEditorを組み合わせ、ダウンロード・キャンバス管理だけ偽物にする。公開APIだけを通す。
+ * 実物のVectorModel・ShapeInserter・HistoryManager・SnapshotAdapter・PathJoiner・ShapeStyleEditorを組み合わせ、ダウンロード・キャンバス管理だけ偽物にする。公開APIだけを通す。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,7 +9,6 @@ import { ShapeInserter } from '../../js/edit/ShapeInserter.js';
 import { SnapshotAdapter } from '../../js/edit/SnapshotAdapter.js';
 import { PathJoiner } from '../../js/edit/PathJoiner.js';
 import { ShapeStyleEditor } from '../../js/edit/ShapeStyleEditor.js';
-import { PathCornerEditor } from '../../js/edit/PathCornerEditor.js';
 import { VectorModel } from '../../js/core/VectorModel.js';
 import { HistoryManager } from '../../js/core/HistoryManager.js';
 import { OperationMode } from '../../js/core/InputModes.js';
@@ -154,8 +153,7 @@ function setup(items = [{ kind: 'shape', shape: new Rect(0, 0, 10, 10, '#112233'
     const ops = new CanvasFileOperations({ fileIO, canvasLibrary, inserter, model, prepareInsert: () => {} });
     const joiner = new PathJoiner({ model, editRecorder: history, screenLengthToWorld: (length) => length });
     const styleEditor = new ShapeStyleEditor({ model, editRecorder: history });
-    const corner = new PathCornerEditor({ model, editRecorder: history, getMode: () => modeState.mode });
-    return { ops, model, history, downloads, opened, joiner, styleEditor, corner, modeState };
+    return { ops, model, history, downloads, opened, joiner, styleEditor, modeState };
 }
 
 /**
@@ -413,35 +411,5 @@ describe('CanvasFileOperations: 組み立てた図形の編集', () => {
         assert.equal(json.fillColor, '#00ff00');
         assert.equal(h.history.undo(), true);
         assert.equal(h.model.getShapes()[1].toJSON().strokeColor, '#00aa02');
-    });
-
-    it('直線／曲線の切り替え: 曲線のパスは直線に、直線のパスは曲線にできる', async (t) => {
-        silenceWarn(t);
-        const curved = {
-            kind: 'bezierPath', points: [{ x: 0, y: 0 }, { x: 50, y: 0 }, { x: 100, y: 0 }], closed: false,
-            segments: [
-                { kind: 'cubic', control1: { x: 10, y: -20 }, control2: { x: 40, y: -20 } },
-                { kind: 'cubic', control1: { x: 60, y: 20 }, control2: { x: 90, y: 20 } }
-            ],
-            strokeColor: '#000000', strokeWidth: 2, fillColor: null
-        };
-        const h = await openedSetup(jsOf(spriteOf([curved])));
-        const id = h.model.getShapes()[0].id;
-        assert.deepStrictEqual(h.model.getShapes()[0].toJSON().segments.map((s) => s.kind), ['bezier', 'bezier']);
-        h.modeState.mode = OperationMode.VERTEX;
-        h.model.setSelection([id]);
-        h.model.setSelectedVertices(['vertex-0', 'vertex-1', 'vertex-2'].map((handle) => ({ shapeId: id, handle })));
-        assert.equal(h.corner.getSegmentSwitchAvailability().toLine, true);
-        assert.equal(h.corner.switchSegmentsToLine(), true);
-        const lined = h.model.getShapes()[0].toJSON();
-        assert.equal(lined.type, 'path');
-        assert.deepStrictEqual(lined.segments.map((s) => s.kind), ['line', 'line']);
-
-        h.model.setSelectedVertices(['vertex-0', 'vertex-1', 'vertex-2'].map((handle) => ({ shapeId: id, handle })));
-        assert.equal(h.corner.getSegmentSwitchAvailability().toCurve, true);
-        assert.equal(h.corner.switchSegmentsToCurve(), true);
-        const back = h.model.getShapes()[0].toJSON();
-        assert.equal(back.type, 'path');
-        assert.equal(back.segments.some((s) => s.kind !== 'line'), true);
     });
 });

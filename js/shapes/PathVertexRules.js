@@ -1,5 +1,5 @@
 /**
- * 責務: 線・パスの輪郭の元への読み替え（選んだ点の番号と、両端の点が選ばれている区間の読み方を含む。`PathSegmentKindRules`・`PathSplitRules`・`VertexSnapRules`へ渡す共有の箇所）と、頂点の追加・削除の規則
+ * 責務: 線・パスの輪郭の元への読み替え（選んだ点の番号と、両端の点が選ばれている区間の読み方を含む。`PathSplitRules`・`VertexSnapRules`へ渡す共有の箇所）と、頂点の追加・削除の規則
  * （区間の上の最も近い位置・曲がり方を持つ区間の分割・点を足した／消した新しい図形の組み立て）を、状態を持たない関数として提供する。モデル・履歴・選択・操作モード・表示倍率を知らず、ワールド座標の許容幅を引数で受け取る。
  * DOM・idの形式・ハンドル名の形式も知らず、`try/catch`を持たない。
  */
@@ -157,7 +157,7 @@ export function outlineVertexIndexOf(data, vertexIndex) {
 }
 
 /**
- * 選んだ点のうち両端の点がどちらも選ばれている区間の番号を求める。「選んでいる区間」の判定の唯一の箇所（使う側＝`PathSegmentKindRules`・`PathSplitRules`）。
+ * 選んだ点のうち両端の点がどちらも選ばれている区間の番号を求める。「選んでいる区間」の判定の唯一の箇所（使う側＝`PathSplitRules`）。
  * 輪郭の元（`outlineSourceOf`）の区間`i`（`points[i]`→`points[(i + 1) % n]`。閉じた形の最後の区間を含み、開いた線は折り返さない）のうち、
  * `i`と`(i + 1) % n`がどちらも（`outlineVertexIndexOf`で読み替えた番号として）選ばれているもの。輪郭の元が無い図形（円・弧ほか）は空。同じ点の重複は1つ。引数を書き換えない。
  * @param {Object} data - 図形の`toJSON()`の値
@@ -370,7 +370,7 @@ export function planVertexInsertion(shape, point, tolerance) {
 }
 
 /**
- * 消す点の指定（選んだ点）。`PathCornerRules.CornerTarget`と同じ形。
+ * 消す点の指定（選んだ点）。`VertexTarget`と同じ形。
  * @typedef {Object} VertexTarget
  * @property {Object} shape - 図形（`type`・`id`・`toJSON()`を持つ）
  * @property {number} vertexIndex - 頂点の番号（0以上・頂点の数未満の整数）

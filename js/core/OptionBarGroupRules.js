@@ -22,7 +22,7 @@ import { SHAPE_TYPES } from './ShapeFactory.js';
  * 本ファイルはDOMを知らない。
  * @type {ReadonlyArray<string>}
  */
-export const OPTION_BAR_GROUP_KEYS = Object.freeze(['style', 'position', 'size', 'transform', 'align', 'corner', 'split', 'underlay']);
+export const OPTION_BAR_GROUP_KEYS = Object.freeze(['style', 'position', 'size', 'transform', 'align', 'split', 'underlay']);
 
 /**
  * まとまりごとの出す・隠すの結果。各値が`true`ならそのまとまりを出す。
@@ -32,7 +32,6 @@ export const OPTION_BAR_GROUP_KEYS = Object.freeze(['style', 'position', 'size',
  * @property {boolean} size - 大きさ
  * @property {boolean} transform - 変形
  * @property {boolean} align - 整列と分布
- * @property {boolean} corner - 角
  * @property {boolean} split - 分割
  * @property {boolean} underlay - 下絵
  */
@@ -50,7 +49,7 @@ export const OPTION_BAR_GROUP_KEYS = Object.freeze(['style', 'position', 'size',
  */
 const GROUPS_BY_TOOL = Object.freeze({
     [OperationMode.SELECT]: Object.freeze(['style', 'position', 'size', 'transform', 'align']),
-    [OperationMode.VERTEX]: Object.freeze(['position', 'corner', 'split']),
+    [OperationMode.VERTEX]: Object.freeze(['position', 'split']),
     [OperationMode.PAN]: Object.freeze([]),
     [EYEDROPPER_TOOL_ID]: Object.freeze(['style']),
     [OperationMode.GRADIENT]: Object.freeze(['style']),

@@ -44,7 +44,7 @@ export function isTextInputElement(element) {
  * checkbox（Spaceで切り替え）とcolor（Spaceでピッカーを開く）は、スペースパン・ショートカットと
  * Spaceの奪い合いになるため含める。
  * 含めないtypeの例：radio / range / button / submit / reset / file / image / hidden。
- * 現在、これらのtypeのinput要素は、角のまとまりのチェックボックス（checkbox。`change`の後にフォーカスを外す）だけ（colorのinput要素は無い）。
+ * 現在、これらのtypeのinput要素は無い（checkboxもcolorも無い。判定は残す）。
  * @type {ReadonlyArray<string>}
  */
 const SPACE_OPERATED_INPUT_TYPES = Object.freeze(['checkbox', 'color']);

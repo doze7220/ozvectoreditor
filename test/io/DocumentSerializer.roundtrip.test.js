@@ -10,7 +10,6 @@ import { Line } from '../../js/shapes/Line.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 import { Path, SEGMENT_KIND_SMOOTH } from '../../js/shapes/Path.js';
-import { SegmentKindSwitch, planSegmentKindSwitch } from '../../js/shapes/PathSegmentKindRules.js';
 import { planJoin } from '../../js/shapes/PathJoinRules.js';
 
 /**
@@ -590,51 +589,52 @@ describe('角の点を含むパスの往復（Phase 09-02a）', () => {
     });
 });
 
-describe('区間の切り替えで作った図形の往復（Phase 09-02b）', () => {
+describe('曲線の区間を持つパスの往復（Phase 09-02b）', () => {
     /**
-     * 頂点番号の一覧の点を選んだ対象の並びにする。
-     * @param {object} shape - 図形
-     * @param {number[]} indexes - 頂点の番号
-     * @returns {{shape: object, vertexIndex: number}[]} 切り替えの対象
+     * 引っ張る点をつけた曲線の区間（`'bezier'`）と直線の区間を並べたパスを直接作る。
+     * @param {Array<{x: number, y: number}>} points - 頂点
+     * @param {boolean} closed - 閉じるか
+     * @param {string[]} kinds - 区間ごとの種類（`'bezier'`か`'line'`）
+     * @param {boolean[]} corners - 頂点ごとの角の点か
+     * @param {string|null} fillColor - 塗りの色
+     * @returns {Path} idを付けたパス
      */
-    const targetsOf = (shape, indexes) => indexes.map((vertexIndex) => ({ shape, vertexIndex }));
-
-    /**
-     * 切り替えの計画の最初の図形へidを付けて返す。
-     * @param {object} source - 元の図形
-     * @param {number[]} indexes - 選ぶ頂点の番号
-     * @param {string} operation - 切り替えの操作
-     * @returns {object} 切り替えた新しい図形
-     */
-    const switched = (source, indexes, operation) => {
-        source.id = 'src-1';
-        const plan = planSegmentKindSwitch(targetsOf(source, indexes), operation);
-        assert.equal(plan.length, 1);
-        const shape = plan[0].shape;
-        shape.id = 'switched-1';
-        return shape;
+    const curvedPath = (points, closed, kinds, corners, fillColor = null) => {
+        const segments = kinds.map((kind, index) => {
+            if (kind === 'line') return 'line';
+            const a = points[index];
+            const b = points[(index + 1) % points.length];
+            return {
+                kind: 'bezier',
+                control1: { x: a.x + (b.x - a.x) / 3, y: a.y + (b.y - a.y) / 3 - 10 },
+                control2: { x: a.x + (b.x - a.x) * 2 / 3, y: a.y + (b.y - a.y) * 2 / 3 - 10 },
+            };
+        });
+        const path = new Path(points, closed, '#102030', 3, fillColor, segments, corners);
+        path.id = 'switched-1';
+        return path;
     };
 
     const openPoints = [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 120, y: 60 }, { x: 120, y: 120 }];
     const states = [
         {
-            name: '開いたパスの「曲線に」（角の点ができる）',
-            build: () => switched(new Path(openPoints, false, '#102030', 3), [0, 1, 2], SegmentKindSwitch.TO_CURVE),
+            name: '曲線と直線の区間を持つ開いたパス（角の点あり）',
+            build: () => curvedPath(openPoints, false, ['bezier', 'bezier', 'line'], [false, true, false, false]),
             expectCorners: true,
         },
         {
-            name: '閉じた塗りありのパスの「曲線に」（終点→始点の区間を含む）',
-            build: () => switched(new Path(openPoints, true, '#102030', 3, '#ffcc00'), [3, 0, 1], SegmentKindSwitch.TO_CURVE),
+            name: '閉じた塗りありの曲線のパス（終点→始点の区間を含む）',
+            build: () => curvedPath(openPoints, true, ['bezier', 'bezier', 'bezier', 'bezier'], [true, false, false, false], '#ffcc00'),
             expectCorners: true,
         },
         {
-            name: '単独の直線から変わったパス',
-            build: () => switched(new Line(0, 0, 30, 60, '#102030', 3), [0, 1], SegmentKindSwitch.TO_CURVE),
+            name: '曲線の区間1つだけのパス',
+            build: () => curvedPath([{ x: 0, y: 0 }, { x: 30, y: 60 }], false, ['bezier'], [false, false]),
             expectCorners: false,
         },
         {
-            name: '曲線のパスから変わった直線の区間',
-            build: () => switched(makeBezierLine(0, 0, 90, 30, '#102030', 3), [0, 1], SegmentKindSwitch.TO_LINE),
+            name: '直線の区間1つだけのパス',
+            build: () => curvedPath([{ x: 0, y: 0 }, { x: 90, y: 30 }], false, ['line'], [false, false]),
             expectCorners: false,
         },
     ];
@@ -656,7 +656,7 @@ describe('区間の切り替えで作った図形の往復（Phase 09-02b）', (
     }
 
     it('作業データの版は5のまま・図形データのキーは名前・表示・ロックのほかに増えない', () => {
-        const path = switched(new Path(openPoints, false, '#102030', 3), [0, 1, 2], SegmentKindSwitch.TO_CURVE);
+        const path = curvedPath(openPoints, false, ['bezier', 'bezier', 'line'], [false, true, false, false]);
         const doc = DocumentSerializer.serialize([path]);
         assert.equal(doc.version, 8);
         assert.deepStrictEqual(Object.keys(doc.shapes[0]), [

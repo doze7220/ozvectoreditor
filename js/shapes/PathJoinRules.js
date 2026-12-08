@@ -97,7 +97,7 @@ export function isJoinableLine(shape) {
  * `toJSON()`の値から区間の種類の並びを新しい配列で返す。
  * `type`が`'line'`なら`[SEGMENT_KIND_LINE]`（直線は直線の区間1つとして扱う）、それ以外は`segments`の各`kind`。
  * 「`type`が`'line'`の図形は直線の区間1つ」という規則の唯一の定義箇所。直線とパス（開いた線・閉じたパス）の`toJSON()`の値を渡す。
- * 使う側は`PathJoinRules`の中（`segmentSpecsOf`・`drawnSegmentKind`）と`PathSegmentKindRules`（区間の切り替え）。引数を書き換えない。
+ * 使う側は`PathJoinRules`の中（`segmentSpecsOf`・`drawnSegmentKind`）だけ。引数を書き換えない。
  * @param {{type?: string, segments?: Array<{kind: string}>}} data 直線かパス（開いた線・閉じたパス）の`toJSON()`の値
  * @returns {string[]} 区間の種類の並び（新しい配列）
  */
@@ -110,7 +110,7 @@ export function segmentKindsOf(data) {
  * `toJSON()`の値から区間の指定（`Path`のコンストラクタの第6引数の要素＝`SegmentSpec`）の新しい配列を返す。
  * `type`が`'line'`なら`segmentKindsOf(data)`（直線は直線の区間1つ。規則は`segmentKindsOf`に任せて写さない）、
  * それ以外は`data.segments.slice()`（要素は`toJSON()`が作った区間の値のまま。曲がり方を持つ区間は引っ張る点を含む。
- * `Path`のコンストラクタが写すため結果は共有しない）。使う側は`PathJoinRules`の中（`chainOf`）と`PathSegmentKindRules`。引数を書き換えない。
+ * `Path`のコンストラクタが写すため結果は共有しない）。使う側は`PathJoinRules`の中（`chainOf`）だけ。引数を書き換えない。
  * 弧は`chainSourceOf`を通してから渡す。
  * @param {{type?: string, segments?: Array<Object>}} data 直線かパス（開いた線・閉じたパス）の`toJSON()`の値
  * @returns {Array<string|Object>} 区間の指定の並び（新しい配列）

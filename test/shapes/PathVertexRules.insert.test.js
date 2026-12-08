@@ -1,11 +1,10 @@
 /**
- * 責務: パスの頂点の追加・削除の規則（PathVertexRules）のうち、点を足した図形の組み立て（planVertexInsertion）と「曲線に」の結果が変わらないことを、公開APIのみを通して検証する。
+ * 責務: パスの頂点の追加・削除の規則（PathVertexRules）のうち、点を足した図形の組み立て（planVertexInsertion）を、公開APIのみを通して検証する。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { planVertexInsertion } from '../../js/shapes/PathVertexRules.js';
 import { cubicBezierPoint } from '../../js/shapes/ShapeGeometry.js';
-import { planSegmentKindSwitch, SegmentKindSwitch } from '../../js/shapes/PathSegmentKindRules.js';
 import {
     Path,
     SEGMENT_KIND_LINE,
@@ -255,50 +254,6 @@ describe('planVertexInsertion: 足さない場合・引数を書き換えない'
         assert.equal(JSON.stringify(path.toJSON()), snapshot);
         assert.notEqual(plan.shape, path);
         assert.notEqual(plan.shape.points[0], path.points[0]);
-    });
-});
-
-describe('「曲線に」の結果が今の値のまま', () => {
-    /**
-     * 選んだ点の組を作る。
-     * @param {Object} shape - 図形
-     * @param {number[]} indexes - 点の番号
-     * @returns {Array<{shape: Object, vertexIndex: number}>} 選んだ点
-     */
-    function pick(shape, indexes) {
-        return indexes.map((vertexIndex) => ({ shape, vertexIndex }));
-    }
-
-    it('直線', () => {
-        const line = new Line(0, 0, 100, 0);
-        line.id = 'l1';
-        const plan = planSegmentKindSwitch(pick(line, [0, 1]), SegmentKindSwitch.TO_CURVE);
-        assert.equal(plan.length, 1);
-        const data = plan[0].shape.toJSON();
-        assert.deepEqual(data.points, [{ x: 0, y: 0 }, { x: 50, y: 0 }, { x: 100, y: 0 }]);
-        assert.deepEqual(data.segments.map((s) => s.kind), ['smooth', 'smooth']);
-        assert.equal('corners' in data, false);
-        assert.deepEqual(plan[0].vertexIndexMap, [0, 2]);
-    });
-
-    it('開いたパス', () => {
-        const path = new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 20 }], false, '#000000', 2, null, [SEGMENT_KIND_LINE, SEGMENT_KIND_LINE]);
-        path.id = 'p1';
-        const plan = planSegmentKindSwitch(pick(path, [1, 2]), SegmentKindSwitch.TO_CURVE);
-        const data = plan[0].shape.toJSON();
-        assert.deepEqual(data.points, [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 10, y: 20 }]);
-        assert.deepEqual(data.segments.map((s) => s.kind), ['line', 'smooth', 'smooth']);
-        assert.deepEqual(plan[0].vertexIndexMap, [0, 1, 3]);
-    });
-
-    it('閉じたパスの終点→始点の区間', () => {
-        const path = new Path([{ x: 0, y: 0 }, { x: 20, y: 0 }, { x: 20, y: 20 }], true, '#000000', 2, null, SEGMENT_KIND_LINE);
-        path.id = 'p2';
-        const plan = planSegmentKindSwitch(pick(path, [2, 0]), SegmentKindSwitch.TO_CURVE);
-        const data = plan[0].shape.toJSON();
-        assert.deepEqual(data.points, [{ x: 0, y: 0 }, { x: 20, y: 0 }, { x: 20, y: 20 }, { x: 10, y: 10 }]);
-        assert.deepEqual(data.segments.map((s) => s.kind), ['line', 'line', 'smooth', 'smooth']);
-        assert.deepEqual(plan[0].vertexIndexMap, [0, 1, 2]);
     });
 });
 

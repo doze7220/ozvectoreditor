@@ -1,6 +1,6 @@
 /**
  * 責務：キーボードショートカットのキー→操作の対応表と、keydownの受理判定（IME変換中・テキスト入力中・修飾キー・
- * Spaceで操作する入力部品（typeがcheckbox・colorのinput。今当たるのは角のまとまりのチェックボックス）の操作中・ドラッグ中（拡大縮小・回転・グラデーションのハンドルを引く・引き直す・下絵を引く・一覧の行のドラッグ中のcancelの例外を含む）・
+ * Spaceで操作する入力部品（typeがcheckbox・colorのinput。今当たる入力部品は無い）の操作中・ドラッグ中（拡大縮小・回転・グラデーションのハンドルを引く・引き直す・下絵を引く・一覧の行のドラッグ中のcancelの例外を含む）・
  * キーリピート・メニューを開いている間のキーの扱い（注入の照会）・preventDefaultの要否）のみを担う。操作の実体はmain.jsから注入されたコールバックへ委譲する。
  */
 
@@ -346,12 +346,12 @@ export class KeyboardShortcuts {
      * 3. 一致エントリを求める。まずEscで中断できるドラッグ（拡大縮小・回転・グラデーション・下絵のドラッグ）・一覧の行のドラッグ中のcancelの例外（findCancelableDragBinding。Shift・Alt・Ctrl・Metaを問わず
      *    Escにcancelのエントリを返す）、当たらなければ対応表から探す（#findBinding）。一致なしなら何もしない。
      * 4. ctrl: falseのエントリで、Spaceで操作する入力部品（isSpaceOperatedInputElement(document.activeElement)。
-     *    typeがcheckbox・colorのinput。今当たるのは角のまとまりのチェックボックス）にフォーカスがあるなら何もしない（Ctrl付きのエントリは対象外）。
+     *    typeがcheckbox・colorのinput。今当たる入力部品は無い）にフォーカスがあるなら何もしない（Ctrl付きのエントリは対象外）。
      *    ON/OFFのボタン（aria-pressedを持つbutton）はこの手順の対象外（Spaceの扱いはInputTrackerが決める）。
      * 5. ドラッグ中（isDragging()が真）なら実行しない。ただし手順3の例外が当たったとき（Escで中断できるドラッグ・一覧の行のドラッグ中のEsc）は実行する
      *    （手順4・6は例外のときもcancelのエントリの値のまま効く＝手順4の入力部品にフォーカスがある間・キーリピートは実行しない。
      *    手順4の入力部品にフォーカスがある間はEscで中断できるドラッグ中でもEscで中断しない。これはドラッグを始めた時点でフォーカスがその入力部品に残っている場合に起こり得る
-     *    （今当たる角のまとまりのチェックボックスは`change`の後にフォーカスを外すため、通常は起こりにくい）。
+     *    （今当たる入力部品は無いため、実際には起こらない）。
      * 6. キーリピート（event.repeat）かつrepeatable: falseのエントリなら実行しない。
      * 7. 注入コールバックactions[binding.action](binding.arg)を呼び、trueが返った場合のみpreventDefault()する。
      * preventDefault()の原則：受理した（コールバックがtrueを返した）キーのみpreventDefault()し、受理しなかったキーは
@@ -390,7 +390,7 @@ export class KeyboardShortcuts {
             return;
         }
 
-        // 手順4：Spaceで操作する入力部品（typeがcheckbox・colorのinput。今当たるのは角のまとまりのチェックボックス）の操作中、Ctrlなしのショートカットを働かせない
+        // 手順4：Spaceで操作する入力部品（typeがcheckbox・colorのinput。今当たる入力部品は無い）の操作中、Ctrlなしのショートカットを働かせない
         if (!binding.ctrl && isSpaceOperatedInputElement(document.activeElement)) {
             return;
         }

@@ -402,7 +402,7 @@
         *   本RESの「4. 詳細作業内容」のタスク7を記入する。
         *   開発資料に影響があれば『開発資料の更新予定』へ追記する（予定なし。資料に`Curve`の記載は無い）。
 
-*   [ ] タスク8: オプションバーの「角」のまとまりと、それだけが使う部品・規則・配線・テストを消す（要件6）
+*   [x] タスク8: オプションバーの「角」のまとまりと、それだけが使う部品・規則・配線・テストを消す（要件6）
     *   **監査** : あり（ファイルの削除と画面の配線の変更がまたがる）
     *   **対象ファイル** :
         *   `./js/palette/OptionBarCornerGroup.js`・`./js/edit/PathCornerEditor.js`・`./js/shapes/PathCornerRules.js`・`./js/shapes/PathSegmentKindRules.js` :（削除）
@@ -516,7 +516,22 @@
 
 ### タスク8: オプションバーの「角」のまとまりと、それだけが使う部品・規則・配線・テストを消す
 *   **作業内容** :
-    *   (未記入)
+    *   消したファイル：`js/palette/OptionBarCornerGroup.js`・`js/edit/PathCornerEditor.js`・`js/shapes/PathCornerRules.js`・`js/shapes/PathSegmentKindRules.js`、テスト5本（`test/shapes/PathCornerRules.test.js`・`PathSegmentKindRules.test.js`、`test/edit/PathCornerEditor.test.js`・`.items.test.js`・`.segmentSwitch.test.js`）。
+    *   `index.html`：`#option-corner-group`（「直線に」「曲線に」「角」）のHTMLと`.option-corner-label`・`#option-corner-toggle`のCSSを消し、幅の見積もりの頂点の選択を「16＋位置約154＋17＋分割約68＝約255px」に直した。
+    *   `js/main.js`：import 2つ・「7.12.」の配線のブロック（`pathCornerEditor`・`performCornerToggle`・`performSegmentKindSwitch`・`optionBarCornerGroup`・`syncOptionBarCornerGroup`と`model.onChange`の登録）・`setVisible(visibility.corner)`・起動時の`syncOptionBarCornerGroup()`を消した。970行付近の「今の曲線」のコメントは、そのブロックごと無くなった（注意事項の対応）。
+    *   `js/core/OptionBarGroupRules.js`：`OPTION_BAR_GROUP_KEYS`・typedef・`GROUPS_BY_TOOL`の頂点の選択から`'corner'`を消した。`test/core/OptionBarGroupRules.test.js`も同じに合わせた。
+    *   コメントだけ直した：`KeyboardShortcuts`・`FocusKeyYieldRules`（今当たる入力部品は無いと書いた。判定は変えない）・`VectorModel`・`VertexTargetRules`（共有するのは`PathVertexEditor`・`PathSplitEditor`の2つ）・`OptionBarSplitGroup`・`PathVertexRules`・`PathSplitRules`（写しは2つ目・2か所）・`PathJoinRules`。
+    *   テストの直し：消す操作そのものを確かめるだけのケースは消した（`CanvasFileOperations.elements`の直線／曲線の切り替え、`InsertTarget.flow`の角の切り替え、`ShapeOpacity.rebuild.flow`の角・区間の切り替え、`FillGradient.inheritance`のdescribe、`PathVertexRules.insert`の「曲線に」のdescribe、`PathVertexRules.select`の「曲線に」「直線に」のdescribe）。往復・書き出しを確かめる`DocumentSerializer.roundtrip.test.js`・`SpriteSerializer.test.js`は、切り替えの規則を通さず、`'bezier'`の区間のパスを直接作る形に直した（点の数が切り替えの中点の分だけ減る。`SpriteSerializer`の閉じたパスの外枠は、とがった角の先が入る範囲に収まることを確かめる形にした）。
+    *   `grep`：`js/`・`test/`・`index.html`に`OptionBarCornerGroup`・`PathCornerEditor`・`PathCornerRules`・`PathSegmentKindRules`・`option-corner`・`option-segment-to`・`'corner'`（下絵の角のハンドル`UnderlayDragRules`・`CursorShapeRules`のみ）は残っていない。
+    *   `node --test`：全件合格（5611件、失敗0）。
+    *   `node tools/check-rules.js`の出力（終了コード1。条件の2件だけ）：
+        ```
+        PROJECT_ARCHITECTURE.md:68 [import] 列挙が古い: 出元だけ: のファイル js/edit/PathCornerEditor.js が無い
+        PROJECT_ARCHITECTURE.md:69 [import] 列挙が古い: 出元だけ: のファイル js/edit/PathCornerEditor.js が無い
+        違反 2 件
+        ```
+    *   画面の起動：`main.js`の`OptionBarCornerGroup`・`PathCornerEditor`関連の参照を`grep`で消し残しなしと確かめた（実機の目視はしていない）。
+    *   監査の指摘による修正：`SpriteSerializer.test.js`の「閉じた/開いた曲線のパス」の外枠の確認を、4辺すべてに4pxの余裕を許す形から、元のテストと同じ辺ごとの正確な値（1e-3）に戻した。閉じたパスは左（4/√5≒1.78885）と下（≒3.70156）だけ外枠が広がり、ほかの辺は出ない（この形・引っ張る点を実測した値）。開いたパスは広がり0。ソースは変えていない。
 
 ### タスク9: 開発資料への反映（固定タスク）
 *   **作業内容** :
@@ -555,3 +570,6 @@
 *   **（タスク7）対象ファイルに無いが今の曲線の文言が残るソース**：`js/edit/PathJoiner.js`の先頭（責務の「今の曲線」）・`js/main.js` 970行のコメント（「単独の直線・今の曲線を含む」）は、本タスクの対象ファイルに明示されていないため変えていない（動作には関係しないコメント）。`js/shapes/PathSegmentKindRules.js`の`'curve'`の分岐・`buildLineFromCurve`は、タスク8でファイルごと消すため触れていない（タスク7の後〜タスク8の前も、`type`が`'curve'`の図形は作られないので到達しない）。
 *   **（タスク7）テストの置き換えの判断（目視・見直しの推奨）**：①`SpriteSerializer.test.js`の`quadratic`の外枠の確認は、図形クラスが無くなったので`toDrawElement`だけを持つ図形の代わり（`makeQuadraticShape`）を`computeShapesBounds`・`computeShapesGeometryBounds`に渡す形にした（`serialize`には渡せない。`serialize`が`quadratic`を書き出すケースは消えた）。前の版のJSの`quadratic`を読む側（`DrawElementReader`）の確認は`FileContentReader.elements.test.js`が文字どおりの要素で残している。②`DocumentSerializer.roundtrip.test.js`は`SHAPE_TYPES`のうち`curve`の往復を外した（曲線のツールが作るのはパスで、パスの往復は`makeBezierLine`を使う別のケースが確かめているため）。③`PathJoinRules.test.js`の「曲線のパスの結合」のdescribeは`makeCurve`（2/3の式のパス）のまま同じ期待値で残したため、期待値は`Curve`の時と同じ。2次→3次の式そのものを確かめるケース（`quadraticBezierPoint`と比べるもの）は、変換の関数が移行の中にだけあるので消した（式の確認は`DocumentSerializer.migration.test.js`が持つ）。
 *   **（タスク7）タスク8で消すテストのうち`PathVertexEditor`・`PathCornerEditor.segmentSwitch.test.js`**：タスク8で`PathCornerEditor`を消すとき、`PathCornerEditor.segmentSwitch.test.js`は丸ごと消える。本タスクでは`Curve`のケース（今の曲線を直線にする）と`makeCurve`・`Curve`のimportだけを消した。
+*   **（タスク8）開発資料の更新予定**：`PROJECT_ARCHITECTURE.md`のimportの表（68・69行目）の`js/edit/ -> js/core/`・`js/edit/ -> js/shapes/`の`出元だけ:`から`PathCornerEditor`を除く（タスク9）。層の地図などに`OptionBarCornerGroup`・`PathCornerRules`・`PathSegmentKindRules`の列挙があれば併せて除く（タスク9で確かめる）。
+*   **（タスク8）テストの置き換えの判断（見直しの推奨）**：`SpriteSerializer.test.js`の閉じたパスの外枠は、切り替えの規則で作ったパスの比較から、形を囲む範囲に線幅の半分とがった角の先の量（左≒1.78885・下≒3.70156、測った値）を足した値との比較（1e-3）に直した。元のテストの2√2ではなく、引っ張る点が決め打ちの曲線のパスの実測値に変わっている。`DocumentSerializer.roundtrip.test.js`のdescribe名は「曲線の区間を持つパスの往復」に直した。ほかのファイルのテスト名・ケース名は変えていない。
+*   **（タスク8）目視で確かめてほしい所**：頂点の選択でオプションバーが「位置」「分割」だけになり、隙間・崩れが無いこと。画面が起動時のエラー無く開くこと。

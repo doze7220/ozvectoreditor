@@ -48,8 +48,8 @@ import { strokeCapJoinEntry } from './StrokeCapJoin.js';
 /**
  * 選んだ点を図形ごとに束ねて、計算の入力を作る（非公開）。図形は`targets`に最初に現れた順（図形のオブジェクトで束ねる）。
  * `type`が`line`・`rect`・`path`以外は`toJSON()`を呼ばず飛ばす。点の番号は0以上・点の数未満の整数だけ。
- * 「選んだ点を図形のオブジェクトで束ね、番号を範囲の中に絞る」この手順は`PathVertexRules.planVertexRemoval`・`PathSegmentKindRules.collectSwitchEntries`に続く3つ目の写しで、承知のうえで残している。
- * 対象にする図形の種類・データの読み方・束ねた後の使い方が3か所で違うため括らない。番号を輪郭の番号・選んでいる区間へ読み替える判定は`outlineVertexIndexOf`・`selectedSegmentIndexesOf`の1か所なので、写しが判定の食い違いを生まない。
+ * 「選んだ点を図形のオブジェクトで束ね、番号を範囲の中に絞る」この手順は`PathVertexRules.planVertexRemoval`に続く2つ目の写しで、承知のうえで残している。
+ * 対象にする図形の種類・データの読み方・束ねた後の使い方が2か所で違うため括らない。番号を輪郭の番号・選んでいる区間へ読み替える判定は`outlineVertexIndexOf`・`selectedSegmentIndexesOf`の1か所なので、写しが判定の食い違いを生まない。
  * @param {SplitTarget[]} targets - 選んだ点
  * @returns {SplitEntry[]} 図形ごとの入力
  */
