@@ -379,7 +379,7 @@ test('保存・書き出し：変形した図形が作業データで往復し�
     assert.equal(sprite.formatVersion, 7);
     const work = DocumentSerializer.serialize(shapes);
     assert.deepEqual(sprite.source, work);
-    assert.equal(work.version, 7);
+    assert.equal(work.version, 8);
     assert.deepEqual(Object.keys(work).sort(), ['format', 'shapes', 'version']);
     const text = JSON.stringify(sprite);
     assert.equal(/referencePoint|aspectLock/i.test(text), false);

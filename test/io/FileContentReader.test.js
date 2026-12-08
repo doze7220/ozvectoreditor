@@ -354,6 +354,29 @@ describe('FileContentReader.deserializeFromText: 塗り・線なしを含むス�
         });
     }
 
+    /**
+     * 版1のJSを読んだ後の図形データの期待値を作る（`fillColor`はnull）。曲線の図形（`curve`）は版7→8の移行で、同じ形の頂点2つ・`'bezier'`1つのパスになる
+     * （2次→3次の式：引っ張る点は始点・終点から制御点への差の2/3）。ほかの図形は`toJSON()`のまま。
+     * @param {object} shape - 元の図形
+     * @returns {object} 期待する図形データ
+     */
+    function expectedAfterVersion1(shape) {
+        const json = { ...shape.toJSON(), fillColor: null };
+        if (json.type !== 'curve') return json;
+        const [start, control, end] = json.points;
+        return {
+            ...json,
+            type: 'path',
+            points: [start, end],
+            closed: false,
+            segments: [{
+                kind: 'bezier',
+                control1: { x: start.x + ((control.x - start.x) * 2) / 3, y: start.y + ((control.y - start.y) * 2) / 3 },
+                control2: { x: end.x + ((control.x - end.x) * 2) / 3, y: end.y + ((control.y - end.y) * 2) / 3 },
+            }],
+        };
+    }
+
     it('今までのJS（source入り）の版2のJS・CRLFのJSから、fillColor・strokeColorを含め元の図形が戻る', (t) => {
         t.mock.method(console, 'warn', () => {});
         const shapes = sampleFilledShapes();
@@ -381,7 +404,7 @@ describe('FileContentReader.deserializeFromText: 塗り・線なしを含むス�
     it('版1のJS（fillColorを除いたsource）が読め、全図形がfillColor: nullになる', (t) => {
         t.mock.method(console, 'warn', () => {});
         const shapes = sampleFilledShapes();
-        const expected = shapes.map((shape) => ({ ...shape.toJSON(), fillColor: null }));
+        const expected = shapes.map(expectedAfterVersion1);
         const text = asModule(makeVersion1Sprite(shapes, false));
         for (const source of [text, text.replace(/\n/g, '\r\n')]) {
             const result = FileContentReader.deserializeFromText(source);
@@ -396,7 +419,7 @@ describe('FileContentReader.deserializeFromText: 塗り・線なしを含むス�
     it('版1のJS（fillColorを残したsource）も、全図形がfillColor: nullになる', (t) => {
         t.mock.method(console, 'warn', () => {});
         const shapes = sampleFilledShapes();
-        const expected = shapes.map((shape) => ({ ...shape.toJSON(), fillColor: null }));
+        const expected = shapes.map(expectedAfterVersion1);
         const result = FileContentReader.deserializeFromText(asModule(makeVersion1Sprite(shapes, true)));
         assert.equal(result.ok, true);
         assert.deepStrictEqual(result.skipped, []);

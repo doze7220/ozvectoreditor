@@ -48,7 +48,7 @@ OZ Vector Editor は、ゲーム用のベクターグラフィックを作り、
 | キー | 値 |
 | --- | --- |
 | `format` | 文字列 `"oz-vector-editor"`（固定） |
-| `version` | 整数 `7`（この資料が説明する版。これより大きい値、1未満の値、整数でない値は全体を読めない） |
+| `version` | 整数 `8`（この資料が説明する版。これより大きい値、1未満の値、整数でない値は全体を読めない） |
 | `shapes` | 図形の要素とフォルダの要素の配列 |
 
 知らないキーは、最上位・図形の要素・フォルダの要素のどこでも読まれない（書いても捨てられる）。
@@ -74,7 +74,7 @@ OZ Vector Editor は、ゲーム用のベクターグラフィックを作り、
 
 ### 2.6 読めないとき
 
-*   次の場合は全体を読めず、エディタはファイルを開かない：JSON として解析できない、最上位がオブジェクトでない、`format` が違う、`version` が整数でない・1未満・現行版（7）より大きい、`shapes` が配列でない。
+*   次の場合は全体を読めず、エディタはファイルを開かない：JSON として解析できない、最上位がオブジェクトでない、`format` が違う、`version` が整数でない・1未満・現行版（8）より大きい、`shapes` が配列でない。
 *   要素の書き方が誤っているときは、その要素だけを読み飛ばし、残りは開く。読み飛ばしになる例：図形の点の数が違う、`strokeColor` を書いていない、フォルダの `children` が配列でない。
 *   読み飛ばしの理由は、検査コマンド（8章）で確かめられる。
 
@@ -85,7 +85,7 @@ OZ Vector Editor は、ゲーム用のベクターグラフィックを作り、
 ```ozve-document
 {
   "format": "oz-vector-editor",
-  "version": 7,
+  "version": 8,
   "shapes": [
     {
       "type": "rect",
@@ -665,7 +665,7 @@ OZ Vector Editor は、ゲーム用のベクターグラフィックを作り、
 ```ozve-document
 {
   "format": "oz-vector-editor",
-  "version": 7,
+  "version": 8,
   "shapes": [
     {
       "type": "rect",
@@ -1172,7 +1172,7 @@ function drawSample(ctx) {
 ```ozve-document
 {
   "format": "oz-vector-editor",
-  "version": 7,
+  "version": 8,
   "shapes": [
     {
       "type": "group",

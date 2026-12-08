@@ -11,7 +11,7 @@ import { SpriteSerializer } from '../../js/io/SpriteSerializer.js';
 import { CodeExporter } from '../../js/io/CodeExporter.js';
 import { ShapeFactory } from '../../js/core/ShapeFactory.js';
 import { Line } from '../../js/shapes/Line.js';
-import { Curve } from '../../js/shapes/Curve.js';
+import { Path } from '../../js/shapes/Path.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 
@@ -235,7 +235,7 @@ describe('FileContentReader.deserializeFromText の複合パスの往復', () =>
         silenceWarn(t);
         const a = new Rect(0, 0, 100, 100, '#111111', 3, '#ff0000');
         const b = new Ellipse(50, 50, 70, 50, 'circle', '#222222', 1, '#00ff00');
-        const c = new Curve(10, 10, 60, 60, '#333333', 1, null);
+        const c = new Path([{ x: 10, y: 10 }, { x: 60, y: 60 }], false, '#333333', 1, null, [{ kind: 'bezier', control1: { x: 10 + (25 * 2) / 3, y: 10 + (25 * 2) / 3 }, control2: { x: 60 + (-25 * 2) / 3, y: 60 + (-25 * 2) / 3 } }]);
         const before = new Line(200, 0, 210, 10, '#444444', 2);
         const { data, text } = exportModule([s(before), g('f', [s(a), s(b), s(c)], { compound: true })]);
         const result = FileContentReader.deserializeFromText(text);

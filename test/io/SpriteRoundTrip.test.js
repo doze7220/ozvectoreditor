@@ -159,7 +159,10 @@ function buildShapeCases() {
     const bezier = (c1x, c1y, c2x, c2y) => ({ kind: 'bezier', control1: { x: c1x, y: c1y }, control2: { x: c2x, y: c2y } });
     return [
         { name: '直線', create: () => new Line(10, 20, 110, 90, '#ff0000', 3) },
-        { name: '今の曲線', create: () => new Curve(0, 0, 100, 60, '#00aa00', 2) },
+        {
+            name: '2次ベジェと同じ形のパス（頂点2つ・曲がり方を持つ区間1つ）',
+            create: () => new Path([{ x: 0, y: 0 }, { x: 100, y: 60 }], false, '#00aa00', 2, null, [bezier(33.333333333333336, 20, 66.66666666666667, 40)]),
+        },
         { name: '矩形（塗りあり）', create: () => new Rect(20, 30, 100, 80, '#0000ff', 4, '#ffcc00') },
         { name: '円（塗りあり）', create: () => new Ellipse(20, 30, 100, 80, 'circle', '#123456', 4, '#00ff00') },
         { name: '弧', create: () => new Ellipse(20, 30, 100, 80, 'arc', '#abcdef', 3) },
@@ -377,7 +380,7 @@ describe('スプライトの往復: 図形の種類 × 変換', () => {
         await assertFullRoundTrip(shapes, '全種類');
         const { result } = await exportAndRead(shapes);
         assert.deepStrictEqual(result.shapes.map((s) => s.type), [
-            'line', 'curve', 'path', 'circle', 'arc', 'path', 'path', 'path', 'path', 'path', 'path', 'path', 'path', 'path', 'path',
+            'line', 'path', 'path', 'circle', 'arc', 'path', 'path', 'path', 'path', 'path', 'path', 'path', 'path', 'path', 'path',
         ]);
         result.shapes.forEach((shape, index) => {
             assert.equal(shape.strokeColor, shapes[index].strokeColor, `${cases[index].name}: 線の色`);

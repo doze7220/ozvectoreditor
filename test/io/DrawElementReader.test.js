@@ -176,16 +176,31 @@ describe('DrawElementReader.toShapeData: bezierPath', () => {
 });
 
 describe('DrawElementReader.toShapeData: quadratic', () => {
-    it('曲線（塗りなし）へ変換する', () => {
-        const data = DrawElementReader.toShapeData({ kind: 'quadratic', points: [P(0, 0), P(5, 10), P(10, 0)], strokeColor: '#333333', strokeWidth: 2, fillColor: '#ff0000' });
-        assert.deepEqual(data, { type: 'curve', points: [P(0, 0), P(5, 10), P(10, 0)], strokeColor: '#333333', strokeWidth: 2, fillColor: null });
-        assert.equal(ShapeFactory.fromJSON(data).type, 'curve');
+    it('開いたパス（頂点2つ・`bezier`1つ・塗りなし）へ変換し、引っ張る点は2/3の式の値になる', () => {
+        const data = DrawElementReader.toShapeData({ kind: 'quadratic', points: [P(0, 0), P(6, 12), P(12, 0)], strokeColor: '#333333', strokeWidth: 2, fillColor: '#ff0000' });
+        assert.deepEqual(data, {
+            type: 'path', points: [P(0, 0), P(12, 0)], closed: false,
+            segments: [{ kind: 'bezier', control1: P(4, 8), control2: P(8, 8) }],
+            strokeColor: '#333333', strokeWidth: 2, fillColor: null,
+        });
+        assert.equal(ShapeFactory.fromJSON(data).type, 'path');
     });
 
-    it('3点でなければShapeFactoryが断る・pointsが配列でなければError', () => {
-        assert.throws(() => build({ kind: 'quadratic', points: [P(0, 0), P(1, 1)] }), Error);
-        assert.throws(() => build({ kind: 'quadratic', points: [P(0, 0), P(1, 1), P(2, 2), P(3, 3)] }), Error);
+    it('2次→3次の式は差に2を掛けてから3で割る（割り切れない値も同じ順で求める）', () => {
+        const data = DrawElementReader.toShapeData({ kind: 'quadratic', points: [P(0, 0), P(5, 9), P(10, 0)] });
+        assert.deepEqual(data.segments, [{ kind: 'bezier', control1: P(3.3333333333333335, 6), control2: P(6.666666666666666, 6) }]);
+    });
+
+    it('3点でなければErrorで断る（読み飛ばし）・pointsが配列でない・点がオブジェクトでなくてもError', () => {
+        assert.throws(() => DrawElementReader.toShapeData({ kind: 'quadratic', points: [P(0, 0), P(1, 1)] }), /DrawElementReader: /);
+        assert.throws(() => DrawElementReader.toShapeData({ kind: 'quadratic', points: [P(0, 0), P(1, 1), P(2, 2), P(3, 3)] }), /DrawElementReader: /);
         assert.throws(() => DrawElementReader.toShapeData({ kind: 'quadratic', points: 'x' }), /DrawElementReader: /);
+        assert.throws(() => DrawElementReader.toShapeData({ kind: 'quadratic', points: [P(0, 0), null, P(2, 2)] }), /DrawElementReader: /);
+    });
+
+    it('点の値が有限でなければShapeFactoryが断る', () => {
+        assert.throws(() => build({ kind: 'quadratic', points: [P(0, 0), P(Number.NaN, 1), P(2, 2)] }), Error);
+        assert.throws(() => build({ kind: 'quadratic', points: [P(0, 0), P('a', 1), P(2, 2)] }), Error);
     });
 });
 

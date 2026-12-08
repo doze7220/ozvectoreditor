@@ -23,10 +23,11 @@ const DOCUMENT_FORMAT = 'oz-vector-editor';
  * 版7のフォルダの要素は切り抜き`clip`（`true`のときだけ書く。`compound`と同時には書かない）も持つ（版を上げずに足した）。
  * 受理しない値・`compound`との両方`true`はふつうのフォルダに補う（読み飛ばさない）。古い版の中の`clip`は版6→7の変換で除く。
  * 役割の意味（効き方）は`core/FolderRoleRules.js`・`core/ClipGroupRules.js`にある。
+ * 版8は曲線をすべて、点から出るヒゲ（引っ張る点）で曲がり方を決める`'bezier'`の区間にそろえる（版7以前の`'smooth'`の区間・`corners`・`curve`は版7→8の変換で移す）。
  * 版を上げずに図形・フォルダの要素のキー・値を足す・変えるときも、`guide/OZVE_GUIDE.md`の説明と例を直す（例の`version`だけでなく、本文に直書きした版の数も直す。テストが見るのは例の`version`だけ）。
  * @type {number}
  */
-const CURRENT_DOCUMENT_VERSION = 7;
+const CURRENT_DOCUMENT_VERSION = 8;
 
 /**
  * 作業データのフォルダの要素の`type`の値（作業データ上の識別子。エディタの中のアイテムの`kind`とは別）。
@@ -251,6 +252,132 @@ function migrateVersion6To7(doc) {
 }
 
 /**
+ * 版7以前の「打った点の曲線の区間（`'smooth'`）」の引っ張る点を求める（旧版の知識。式は版7までの`Path`の式のまま変えない）。
+ * 区間iは points[i] → points[(i+1) % n]。曲線の区間iの a = P[i]、b = P[(i+1) % n] について、
+ * 前の区間（閉じたパスは (i−1+m) % m、開いたパスは i−1。無い・iと同じ区間・曲線の区間でない・点iが角の点ならなし）が曲線の区間なら Q0 = その区間の始点の頂点、
+ * そうでなければ Q0 = 2a − b。次の区間（閉じたパスは (i+1) % m、開いたパスは i+1。点i+1が角の点ならなし）が曲線の区間なら Q3 = その区間の終点の頂点、
+ * そうでなければ Q3 = 2b − a。control1 = a + (b − Q0) / 6、control2 = b − (Q3 − a) / 6。
+ * 引数を書き換えず、戻り値は新しいオブジェクト。
+ * @param {Array<{x: number, y: number}>} points - 頂点の並び（n個）
+ * @param {boolean[]} smoothFlags - 区間ごとの「`'smooth'`の区間か」（開いたパスn−1・閉じたパスn個）
+ * @param {boolean} closed - 閉じたパスか
+ * @param {boolean[]} cornerFlags - 頂点ごとの「角の点か」（要素数n）
+ * @returns {Array<{control1: {x: number, y: number}, control2: {x: number, y: number}}|null>} 区間ごとの引っ張る点（`'smooth'`でない区間は`null`）
+ */
+function computeLegacySmoothControls(points, smoothFlags, closed, cornerFlags) {
+    const n = points.length;
+    const m = smoothFlags.length;
+    return smoothFlags.map((isSmooth, i) => {
+        if (!isSmooth) return null;
+        const a = points[i];
+        const b = points[(i + 1) % n];
+
+        const prevIndex = closed ? (i - 1 + m) % m : i - 1;
+        const hasPrev = prevIndex >= 0 && prevIndex !== i && smoothFlags[prevIndex] && cornerFlags[i] !== true;
+        const q0 = hasPrev ? points[prevIndex] : { x: 2 * a.x - b.x, y: 2 * a.y - b.y };
+
+        const nextIndex = closed ? (i + 1) % m : i + 1;
+        const hasNext = nextIndex < m && nextIndex !== i && smoothFlags[nextIndex] && cornerFlags[(i + 1) % n] !== true;
+        const q3 = hasNext ? points[(nextIndex + 1) % n] : { x: 2 * b.x - a.x, y: 2 * b.y - a.y };
+
+        return {
+            control1: { x: a.x + (b.x - q0.x) / 6, y: a.y + (b.y - q0.y) / 6 },
+            control2: { x: b.x - (q3.x - a.x) / 6, y: b.y - (q3.y - a.y) / 6 },
+        };
+    });
+}
+
+/**
+ * 版7以前の2次ベジェ（曲線の図形`curve`）の始点・制御点・終点から、同じ形の3次ベジェの引っ張る点を求める（旧版の知識）。
+ * `control1 = 始点 + (制御点 − 始点)·2/3`・`control2 = 終点 + (制御点 − 終点)·2/3`（差に2を掛けてから3で割る）。
+ * @param {{x: number, y: number}} start - 始点
+ * @param {{x: number, y: number}} control - 2次ベジェの制御点
+ * @param {{x: number, y: number}} end - 終点
+ * @returns {{control1: {x: number, y: number}, control2: {x: number, y: number}}} 3次ベジェの引っ張る点（新しいオブジェクト）
+ */
+function quadraticToCubicControls(start, control, end) {
+    return {
+        control1: { x: start.x + ((control.x - start.x) * 2) / 3, y: start.y + ((control.y - start.y) * 2) / 3 },
+        control2: { x: end.x + ((control.x - end.x) * 2) / 3, y: end.y + ((control.y - end.y) * 2) / 3 },
+    };
+}
+
+/**
+ * 版7の`type: 'path'`の要素1つを版8へ移す。`'smooth'`の区間を、版7までの式（角の印`corners`・隣の区間の種類・閉じたパスの折り返しを含む）で求めた
+ * 引っ張る点を持つ`{ kind: 'bezier', control1, control2 }`にし、`corners`のキーを除く。`'line'`・`'bezier'`の区間は値を写す。
+ * `points`が有限の座標の配列でない・`segments`が配列でないか数が合わない・区間がオブジェクトでない・`corners`が点と同じ数の真偽値の配列でない
+ * （キーが無いのは可）要素は、そのまま返す（読めないデータは今までどおり`fromJSON`が断る）。引数を書き換えない。
+ * @param {Object} item - `type: 'path'`のプレーンオブジェクト
+ * @returns {Object} 移した新しいオブジェクト、またはそのままの`item`
+ */
+function migratePathElementTo8(item) {
+    const { points, segments } = item;
+    const hasCorners = Object.prototype.hasOwnProperty.call(item, 'corners');
+    if (!Array.isArray(points) || !points.every(isFinitePoint) || !Array.isArray(segments)) return item;
+    const closed = item.closed === true;
+    if (segments.length !== (closed ? points.length : points.length - 1)) return item;
+    if (!segments.every((segment) => typeof segment === 'object' && segment !== null && !Array.isArray(segment))) return item;
+    if (hasCorners && !(Array.isArray(item.corners) && item.corners.length === points.length && item.corners.every((flag) => typeof flag === 'boolean'))) return item;
+    if (!hasCorners && !segments.some((segment) => segment.kind === 'smooth')) return item;
+    const cornerFlags = hasCorners ? item.corners : [];
+    const controls = computeLegacySmoothControls(points, segments.map((segment) => segment.kind === 'smooth'), closed, cornerFlags);
+    const { corners, ...rest } = item;
+    return {
+        ...rest,
+        segments: segments.map((segment, i) => (controls[i] === null ? segment : { kind: 'bezier', control1: controls[i].control1, control2: controls[i].control2 })),
+    };
+}
+
+/**
+ * 版7の`type: 'curve'`（曲線の図形。始点・制御点・終点の2次ベジェ）の要素を、頂点2つ・`'bezier'`の区間1つの開いたパスの要素へ移す。
+ * `type`・`points`以外のキーはそのまま引き継ぐ。`points`が有限の座標3つでない要素はそのまま返す。引数を書き換えない。
+ * @param {Object} item - `type: 'curve'`のプレーンオブジェクト
+ * @returns {Object} パスの要素（新しいオブジェクト）、またはそのままの`item`
+ */
+function migrateCurveElementTo8(item) {
+    const { type, points, ...rest } = item;
+    if (!Array.isArray(points) || points.length !== 3 || !points.every(isFinitePoint)) return item;
+    const [start, control, end] = points;
+    const { control1, control2 } = quadraticToCubicControls(start, control, end);
+    return {
+        ...rest,
+        type: 'path',
+        points: [{ x: start.x, y: start.y }, { x: end.x, y: end.y }],
+        closed: false,
+        segments: [{ kind: 'bezier', control1, control2 }],
+    };
+}
+
+/**
+ * 版7の作業データを版8へ変換する（曲線をすべて、点から出るヒゲ＝引っ張る点で曲がり方を決める`'bezier'`の区間にそろえる）。
+ * `shapes`の要素を再帰でたどり、`type: 'group'`で`children`が配列なら中も同じく写す（配列でなければそのまま＝後段の読み飛ばしに任せる）。
+ * `type: 'path'`は`'smooth'`の区間を引っ張る点を持つ`'bezier'`にして`corners`のキーを除き、`type: 'curve'`は頂点2つ・`'bezier'`1つのパスにする
+ * （詳細は`migratePathElementTo8`・`migrateCurveElementTo8`）。ほかの要素・オブジェクトでない要素・配列でない`shapes`はそのまま残す。引数を書き換えない。
+ * 旧版の知識（点を通る曲線の式・2次→3次の式）はこのファイルの中だけに置く（図形クラス・規則には置かない）。
+ * 版を上げた理由：点の種類（なめらか・角）の意味が、角の印`corners`からヒゲの向きへ変わるため（版を上げれば、版8の作業データを古いエディタで開くと全体が断られる）。
+ * @param {Object} doc - 版7の作業データ（プレーンオブジェクト）
+ * @returns {Object} 版8の作業データ（新しいオブジェクト）
+ */
+function migrateVersion7To8(doc) {
+    /**
+     * 要素1つを版8へ再帰で移す。
+     * @param {*} item - `shapes`・`children`の要素
+     * @returns {*} 移した要素（変わらないものは元の値）
+     */
+    const convert = (item) => {
+        if (typeof item !== 'object' || item === null || Array.isArray(item)) return item;
+        if (item.type === GROUP_TYPE) {
+            return Array.isArray(item.children) ? { ...item, children: item.children.map(convert) } : item;
+        }
+        if (item.type === 'path') return migratePathElementTo8(item);
+        if (item.type === 'curve') return migrateCurveElementTo8(item);
+        return item;
+    };
+    const shapes = Array.isArray(doc.shapes) ? doc.shapes.map(convert) : doc.shapes;
+    return { ...doc, version: 8, shapes };
+}
+
+/**
  * 作業データ形式のマイグレーション表。
  * キー＝変換元の版n、値＝「版nの作業データ（プレーンオブジェクト）を受け取り、版n+1の作業データを新しいオブジェクトとして返す関数」。
  * 関数は引数を書き換えてはならない（旧版の入力は、`deserialize`の呼び出し元の作業データそのものが渡るため）。
@@ -276,14 +403,15 @@ function migrateVersion6To7(doc) {
  * 版3→版4（migrateVersion3To4。図形に名前なし・表示・ロックなしを補う）、
  * 版4→版5（migrateVersion4To5。フォルダの`compound`のキーを除く。版4以前に複合パスの意味は無い）、
  * 版5→版6（migrateVersion5To6。図形の要素から`strokePosition`のキーを除く＝中央。版5以前に線の位置の意味は無い）。
- * 版6→版7（migrateVersion6To7。図形・フォルダの要素から`opacity`のキーを除く＝100%、フォルダの要素から`clip`のキーも除く＝切り抜きなし。版6以前に不透明度・切り抜きの意味は無い）。
+ * 版6→版7（migrateVersion6To7。図形・フォルダの要素から`opacity`のキーを除く＝100%、フォルダの要素から`clip`のキーも除く＝切り抜きなし。版6以前に不透明度・切り抜きの意味は無い）、
+ * 版7→版8（migrateVersion7To8。パスの`'smooth'`の区間を引っ張る点を持つ`'bezier'`にし`corners`を除く・曲線の図形`curve`を頂点2つの`'bezier'`1つのパスにする。フォルダの中も）。
  * 線の端・角は移行を持たない（版5以前の作業データにはキーが無く、読むと初期値になる）。
  * @type {Readonly<Object<number, (doc: Object) => Object>>}
  */
-const MIGRATIONS = Object.freeze({ 1: migrateVersion1To2, 2: migrateVersion2To3, 3: migrateVersion3To4, 4: migrateVersion4To5, 5: migrateVersion5To6, 6: migrateVersion6To7 });
+const MIGRATIONS = Object.freeze({ 1: migrateVersion1To2, 2: migrateVersion2To3, 3: migrateVersion3To4, 4: migrateVersion4To5, 5: migrateVersion5To6, 6: migrateVersion6To7, 7: migrateVersion7To8 });
 
 /**
- * 作業データ形式（現行版7）の最上位の形。知らないキーは最上位・図形の要素・フォルダの要素とも読まない。
+ * 作業データ形式（現行版8）の最上位の形。知らないキーは最上位・図形の要素・フォルダの要素とも読まない。
  * 要素に`kind`は出ない（図形は`type`で、フォルダは`type: 'group'`で表す）。
  * 図形の要素は`{ type, id, points, strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor, (fillGradient), name, visible, locked, (opacity) }`（pathは`closed`・`segments`が加わり、角の点があるときだけ`corners`も加わる）。
  * `strokeCap`（線の端）・`strokeJoin`（線の角）は全図形が持ち（効かない形でも値を保つ）、`strokeCap`が`'round'`・`'square'`、`strokeJoin`が`'round'`・`'bevel'`のときだけ書く（初期値の`'butt'`・`'miter'`はキーを書かず、キーが無ければ切り落とし・とがった角）。読むときは`'butt'`・`'miter'`も受理し、受理しない値（`null`を含む）はその図形をエラー（読み飛ばし）にする。版は6のまま上げない。
@@ -294,7 +422,7 @@ const MIGRATIONS = Object.freeze({ 1: migrateVersion1To2, 2: migrateVersion2To3,
  * strokeColorは色の文字列またはnull（線なし）、fillColorは色の文字列またはnull（塗りなし。キーが無ければnullとして読む）。
  * @typedef {Object} DocumentData
  * @property {string} format 作業データ形式の識別子（'oz-vector-editor'）
- * @property {number} version 作業データ形式の版番号（1以上の整数。シリアライズは常に現行版の7）
+ * @property {number} version 作業データ形式の版番号（1以上の整数。シリアライズは常に現行版の8）
  * @property {Array<Object>} shapes 図形の要素・フォルダの要素の配列（描画順。フォルダは自身の次にその中身が並ぶ順で重なる）
  */
 

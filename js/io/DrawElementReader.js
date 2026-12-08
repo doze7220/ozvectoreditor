@@ -167,8 +167,8 @@ function convertSegment(segment, index) {
 
 /**
  * `bezierPath`を図形データ（パス）へ変換する。
- * 曲線の通る点・角（`corners`）は推し量らず付けない。組み立てた曲線のパスの区間はすべて曲がり方を持つ区間（`bezier`）になるため、
- * 頂点を動かしてもなめらかにつなぎ直さない。
+ * 組み立てた曲線のパスの区間はすべて曲がり方を持つ区間（`bezier`）になり、引っ張る点（ヒゲ）の値をそのまま写す。
+ * 点の種類（なめらか・角）は保存せず、ヒゲの向きから決まる（`shapes/BezierHandle.js`）。頂点を動かしてもなめらかにつなぎ直さない。
  * @param {Object} element - 描画要素
  * @returns {Object} 図形データ
  * @throws {Error} `points`・`segments`が配列でない・区間が不正なとき
@@ -189,13 +189,34 @@ function convertBezierPath(element) {
 }
 
 /**
- * `quadratic`を図形データ（曲線）へ変換する。点が3点でなければ`Curve.fromJSON`が断り、その要素は読み飛ばされる（ここでは点の数を見ない）。
+ * `quadratic`（始点・制御点・終点の2次ベジェ）を図形データ（頂点2つ・曲がり方を持つ区間1つの開いたパス）へ変換する。
+ * 2次→3次の式：`control1 = 始点 + (制御点 − 始点)·2/3`・`control2 = 終点 + (制御点 − 終点)·2/3`（差に2を掛けてから3で割る）。同じ曲線の形になる。
+ * 点が3点でなければErrorを投げ、その要素は読み飛ばされる。点の値（有限の座標か）の検証は`ShapeFactory.fromJSON`に任せる
+ * （有限でない値から求めた引っ張る点も有限でなく、そこで断られる）。
  * @param {Object} element - 描画要素
- * @returns {Object} 図形データ
- * @throws {Error} `points`が配列でないとき
+ * @returns {Object} 図形データ（パス）
+ * @throws {Error} `points`が配列でない・3点でない・点がオブジェクトでないとき
  */
 function convertQuadratic(element) {
-    return { type: 'curve', points: copyPoints(requirePoints(element)), ...readStyle(element, false) };
+    const points = requirePoints(element);
+    if (points.length !== 3) {
+        throw new Error(`DrawElementReader: quadraticのpointsが3点ではありません（${points.length}点）`);
+    }
+    if (!points.every(isPlainObject)) {
+        throw new Error('DrawElementReader: quadraticのpointsの要素がオブジェクトではありません');
+    }
+    const [start, control, end] = copyPoints(points);
+    return {
+        type: 'path',
+        points: [start, end],
+        closed: false,
+        segments: [{
+            kind: 'bezier',
+            control1: { x: start.x + ((control.x - start.x) * 2) / 3, y: start.y + ((control.y - start.y) * 2) / 3 },
+            control2: { x: end.x + ((control.x - end.x) * 2) / 3, y: end.y + ((control.y - end.y) * 2) / 3 },
+        }],
+        ...readStyle(element, false),
+    };
 }
 
 /**

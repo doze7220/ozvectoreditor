@@ -1,6 +1,6 @@
 /**
  * 責務: DocumentSerializerの版1→版2（全図形をfillColor: nullにする）・版2→版3（円・弧の5つの点を今の約束の位置へそろえる）・
- * 版5→版6（図形の要素から`strokePosition`を除く）のマイグレーションの契約を、公開APIのみを通して検証する。
+ * 版5→版6（図形の要素から`strokePosition`を除く）・版7→版8（`'smooth'`の区間と曲線の図形を、ヒゲの曲線`'bezier'`にする）のマイグレーションの契約を、公開APIのみを通して検証する。
  * 版3→版4はDocumentSerializer.items.test.js、版4→版5はDocumentSerializer.compound.test.jsで確かめている。
  */
 import { describe, it } from 'node:test';
@@ -51,11 +51,23 @@ function makeVersion1Doc(shapes) {
 }
 
 /**
- * 版1の図形データの版2→3の変換後の期待値（弧の`points[3]`だけが約束の位置の左端(−10, 0)になり、ほかは入力と同じ）を作る。
+ * 版1の図形データの版2→3・版7→8の変換後の期待値を作る。弧の`points[3]`だけが約束の位置の左端(−10, 0)になる（版2→3）。
+ * `makeVersion1Shapes`の曲線の図形（(0,0)・(5,9)・(10,0)）は、頂点2つ・`'bezier'`1つの開いたパスになる（版7→8。引っ張る点は2/3の式の値を数で書く）。
+ * ほかは入力と同じ。
  * @param {object} item - 版1の図形データ
  * @returns {object} 期待する図形データ（新しいオブジェクト）
  */
 function expectedAfterVersion3(item) {
+    if (item.type === 'curve') {
+        const { points, ...rest } = item;
+        return {
+            ...rest,
+            type: 'path',
+            points: [{ x: 0, y: 0 }, { x: 10, y: 0 }],
+            closed: false,
+            segments: [{ kind: 'bezier', control1: { x: 3.3333333333333335, y: 6 }, control2: { x: 6.666666666666666, y: 6 } }],
+        };
+    }
     if (item.type !== 'arc') return item;
     const points = item.points.map((p) => ({ ...p }));
     points[3] = { x: -10, y: 0 };
@@ -124,7 +136,7 @@ describe('DocumentSerializer: 版1→版2のマイグレーション', () => {
         const result = DocumentSerializer.deserialize(makeVersion1Doc(shapes));
         assert.equal(result.ok, true);
         assert.equal(result.shapes.length, 3);
-        assert.deepEqual(result.shapes.map((s) => s.type), ['line', 'curve', 'rect']);
+        assert.deepEqual(result.shapes.map((s) => s.type), ['line', 'path', 'rect']);
         assert.deepEqual(result.skipped.map((s) => ({ index: s.index, type: s.type })), [
             { index: 0, type: null },
             { index: 2, type: null },
@@ -255,7 +267,7 @@ describe('DocumentSerializer: 版2→版3のマイグレーション（円・弧
         const data = makeVersion1Shapes().filter((s) => s.type !== 'circle' && s.type !== 'arc')
             .map((s) => ({ ...s, fillColor: null }));
         const result = DocumentSerializer.deserialize(makeVersion2Doc(structuredClone(data)));
-        assert.deepEqual(result.shapes.map((s) => s.toJSON()), data);
+        assert.deepEqual(result.shapes.map((s) => s.toJSON()), data.map((s) => ({ ...expectedAfterVersion3(s), fillColor: null })));
     });
 
     it('shapesが配列でなければ全体失敗、版は現行版へ上がる', (t) => {
@@ -383,10 +395,173 @@ describe('DocumentSerializer: 版5→版6のマイグレーション（線の位
         assert.equal(result.skipped.length, 1);
     });
 
-    it('版7の上限：版7は読め、版8は全体失敗', (t) => {
+    it('版8の上限：版8は読め、版9は全体失敗', (t) => {
         silenceWarn(t);
-        assert.equal(DocumentSerializer.deserialize({ format: 'oz-vector-editor', version: 7, shapes: [] }).ok, true);
-        assert.equal(DocumentSerializer.deserialize({ format: 'oz-vector-editor', version: 8, shapes: [] }).ok, false);
+        assert.equal(DocumentSerializer.deserialize({ format: 'oz-vector-editor', version: 8, shapes: [] }).ok, true);
+        assert.equal(DocumentSerializer.deserialize({ format: 'oz-vector-editor', version: 9, shapes: [] }).ok, false);
+    });
+});
+
+/**
+ * 版7の作業データを作る。
+ * @param {*} shapes - shapesに入れる値
+ * @returns {object} 版7の作業データ
+ */
+function makeVersion7Doc(shapes) {
+    return { format: 'oz-vector-editor', version: 7, shapes };
+}
+
+/**
+ * 版7のパスの要素を作る（名前・表示・ロック付き）。
+ * @param {string} id - 図形のid
+ * @param {number[][]} points - 頂点（[x, y]の並び）
+ * @param {boolean} closed - 閉じたパスか
+ * @param {object[]} segments - 区間の並び
+ * @param {boolean[]} [corners] - 角の印（省くとキーを持たない）
+ * @returns {object} パスの要素
+ */
+function makeVersion7Path(id, points, closed, segments, corners) {
+    return {
+        type: 'path', id, points: points.map(([x, y]) => ({ x, y })), closed, segments,
+        strokeColor: '#112233', strokeWidth: 2, fillColor: null, name: '', visible: true, locked: false,
+        ...(corners === undefined ? {} : { corners }),
+    };
+}
+
+/** 版7の曲線の区間（`'smooth'`）。 */
+const SMOOTH = Object.freeze({ kind: 'smooth' });
+
+/**
+ * 引っ張る点の組を作る。
+ * @param {number} x1 - control1のx
+ * @param {number} y1 - control1のy
+ * @param {number} x2 - control2のx
+ * @param {number} y2 - control2のy
+ * @returns {object} `{ kind: 'bezier', control1, control2 }`
+ */
+function bezierOf(x1, y1, x2, y2) {
+    return { kind: 'bezier', control1: { x: x1, y: y1 }, control2: { x: x2, y: y2 } };
+}
+
+/**
+ * 移行した図形の`segments`を取り出す（移した図形が`ShapeFactory.fromJSON`で読めている前提）。
+ * @param {object} result - `deserialize`の結果
+ * @param {number} index - 図形の位置
+ * @returns {object[]} `toJSON().segments`
+ */
+function migratedSegments(result, index) {
+    assert.equal(result.ok, true);
+    assert.deepStrictEqual(result.skipped, []);
+    return result.shapes[index].toJSON().segments;
+}
+
+describe('DocumentSerializer: 版7→版8のマイグレーション（曲線をヒゲの曲線`bezier`にそろえる）', () => {
+    it('開いたパスの`smooth`の連なり（角の印1つを含む）は、今の式で求めた引っ張る点の`bezier`になり、`corners`は残らない', (t) => {
+        silenceWarn(t);
+        const path = makeVersion7Path('a', [[0, 0], [12, 6], [24, 0], [36, 12]], false, [SMOOTH, SMOOTH, SMOOTH], [false, true, false, false]);
+        const result = DocumentSerializer.deserialize(makeVersion7Doc([path]));
+        assert.deepStrictEqual(migratedSegments(result, 0), [bezierOf(4, 2, 8, 4), bezierOf(16, 4, 20, -1), bezierOf(28, 1, 32, 8)]);
+        assert.equal('corners' in result.shapes[0].toJSON(), false);
+        assert.equal(result.shapes[0].toJSON().closed, false);
+    });
+
+    it('閉じたパスの全区間`smooth`は、折り返して1周をひとつの連なりとして求める', (t) => {
+        silenceWarn(t);
+        const path = makeVersion7Path('b', [[0, 0], [12, 0], [0, 12]], true, [SMOOTH, SMOOTH, SMOOTH]);
+        const result = DocumentSerializer.deserialize(makeVersion7Doc([path]));
+        assert.deepStrictEqual(migratedSegments(result, 0), [bezierOf(2, -2, 12, -2), bezierOf(12, 2, 2, 12), bezierOf(-2, 12, -2, 2)]);
+    });
+
+    it('`line`・`smooth`・`bezier`が混ざったパスは、`line`・`bezier`をそのまま写し、`smooth`は隣が`smooth`でないので折り返しで求める', (t) => {
+        silenceWarn(t);
+        const given = bezierOf(25, 13, 35, 14);
+        const path = makeVersion7Path('c', [[0, 0], [12, 0], [24, 12], [36, 12], [48, 0]], false, [{ kind: 'line' }, SMOOTH, given, SMOOTH]);
+        const result = DocumentSerializer.deserialize(makeVersion7Doc([path]));
+        assert.deepStrictEqual(migratedSegments(result, 0), [{ kind: 'line' }, bezierOf(16, 4, 20, 8), bezierOf(25, 13, 35, 14), bezierOf(40, 8, 44, 4)]);
+    });
+
+    it('曲線の図形（`curve`）は頂点2つ・`bezier`1つのパスになり、元のキーを引き継ぐ（引っ張る点は2/3の式の値）', (t) => {
+        silenceWarn(t);
+        const curve = {
+            type: 'curve', id: 'k', points: [{ x: 0, y: 0 }, { x: 6, y: 12 }, { x: 12, y: 0 }],
+            strokeColor: '#445566', strokeWidth: 3, fillColor: null, name: 'K', visible: false, locked: true,
+        };
+        const result = DocumentSerializer.deserialize(makeVersion7Doc([curve]));
+        assert.equal(result.ok, true);
+        assert.deepStrictEqual(result.skipped, []);
+        assert.deepStrictEqual(result.shapes[0].toJSON(), {
+            type: 'path', id: 'k', points: [{ x: 0, y: 0 }, { x: 12, y: 0 }], closed: false,
+            segments: [bezierOf(4, 8, 8, 8)], strokeColor: '#445566', strokeWidth: 3, fillColor: null,
+        });
+        assert.equal(result.items[0].name, 'K');
+        assert.equal(result.items[0].visible, false);
+        assert.equal(result.items[0].locked, true);
+    });
+
+    it('フォルダの中（入れ子）のパス・曲線の図形も移す', (t) => {
+        silenceWarn(t);
+        const inner = makeVersion7Path('i', [[0, 0], [12, 0], [0, 12]], true, [SMOOTH, SMOOTH, SMOOTH]);
+        const curve = { type: 'curve', id: 'k', points: [{ x: 0, y: 0 }, { x: 6, y: 12 }, { x: 12, y: 0 }], strokeColor: '#000000', strokeWidth: 1, fillColor: null, name: '', visible: true, locked: false };
+        const nested = { type: 'group', id: 'g2', name: 'G2', visible: true, locked: false, children: [curve] };
+        const group = { type: 'group', id: 'g1', name: 'G1', visible: true, locked: false, children: [inner, nested] };
+        const result = DocumentSerializer.deserialize(makeVersion7Doc([group]));
+        assert.equal(result.ok, true);
+        assert.deepStrictEqual(result.skipped, []);
+        assert.deepStrictEqual(result.shapes.map((s) => s.type), ['path', 'path']);
+        assert.deepStrictEqual(result.shapes[0].toJSON().segments, [bezierOf(2, -2, 12, -2), bezierOf(12, 2, 2, 12), bezierOf(-2, 12, -2, 2)]);
+        assert.deepStrictEqual(result.shapes[1].toJSON().segments, [bezierOf(4, 8, 8, 8)]);
+    });
+
+    it('`smooth`を持たない版7のパス（`line`・`bezier`だけ）は値が変わらない', (t) => {
+        silenceWarn(t);
+        const path = makeVersion7Path('d', [[0, 0], [12, 0], [24, 12]], false, [{ kind: 'line' }, bezierOf(13, 1, 14, 2)]);
+        const result = DocumentSerializer.deserialize(makeVersion7Doc([path]));
+        assert.deepStrictEqual(migratedSegments(result, 0), [{ kind: 'line' }, bezierOf(13, 1, 14, 2)]);
+    });
+
+    it('引数の作業データを書き換えない（移す前の写しと深く比べる）', (t) => {
+        silenceWarn(t);
+        const doc = makeVersion7Doc([
+            makeVersion7Path('a', [[0, 0], [12, 6], [24, 0], [36, 12]], false, [SMOOTH, SMOOTH, SMOOTH], [false, true, false, false]),
+            { type: 'curve', id: 'k', points: [{ x: 0, y: 0 }, { x: 6, y: 12 }, { x: 12, y: 0 }], strokeColor: '#000000', strokeWidth: 1 },
+            { type: 'group', id: 'g', name: 'G', visible: true, locked: false, children: [makeVersion7Path('i', [[0, 0], [12, 0], [0, 12]], true, [SMOOTH, SMOOTH, SMOOTH])] },
+            null,
+        ]);
+        const snapshot = structuredClone(doc);
+        DocumentSerializer.deserialize(doc);
+        assert.deepStrictEqual(doc, snapshot);
+    });
+
+    it('そろわない要素（区間の数が合わない・`corners`が点と数が違う・曲線の図形の点が3つでない）はそのまま残り、図形単位で読み飛ばされる', (t) => {
+        const warn = silenceWarn(t);
+        const wrongSegments = makeVersion7Path('w1', [[0, 0], [12, 0], [24, 0]], false, [SMOOTH]);
+        const wrongCorners = makeVersion7Path('w2', [[0, 0], [12, 0], [24, 0]], false, [SMOOTH, SMOOTH], [true]);
+        const twoPointCurve = { type: 'curve', id: 'w3', points: [{ x: 0, y: 0 }, { x: 1, y: 1 }], strokeColor: '#000000', strokeWidth: 1 };
+        const good = makeVersion7Path('ok', [[0, 0], [12, 0], [24, 0]], false, [{ kind: 'line' }, { kind: 'line' }]);
+        const result = DocumentSerializer.deserialize(makeVersion7Doc([wrongSegments, wrongCorners, twoPointCurve, good]));
+        assert.equal(result.ok, true);
+        assert.equal(result.shapes.length, 1);
+        assert.deepStrictEqual(result.skipped.map((s) => s.index), [0, 1, 2]);
+        assert.equal(warn.mock.calls.length, 3);
+    });
+
+    it('オブジェクトでない要素・`children`が配列でないフォルダは今までどおり読み飛ばされ、`shapes`が配列でなければ全体失敗', (t) => {
+        silenceWarn(t);
+        const bad = DocumentSerializer.deserialize(makeVersion7Doc([null, { type: 'group', id: 'g', name: 'G', visible: true, locked: false, children: null }]));
+        assert.equal(bad.ok, true);
+        assert.equal(bad.shapes.length, 0);
+        assert.equal(bad.skipped.length, 2);
+        assert.equal(DocumentSerializer.deserialize(makeVersion7Doc('x')).ok, false);
+    });
+
+    it('移した作業データは現行版（版8）で書き出して読み直しても同じ', (t) => {
+        silenceWarn(t);
+        const path = makeVersion7Path('a', [[0, 0], [12, 6], [24, 0], [36, 12]], false, [SMOOTH, SMOOTH, SMOOTH], [false, true, false, false]);
+        const result = DocumentSerializer.deserialize(makeVersion7Doc([path]));
+        const written = DocumentSerializer.serialize(result.items);
+        assert.equal(written.version, 8);
+        const again = DocumentSerializer.deserialize(written);
+        assert.deepStrictEqual(again.shapes.map((s) => s.toJSON()), result.shapes.map((s) => s.toJSON()));
     });
 });
 

@@ -135,16 +135,25 @@ describe('FileContentReader: sourceの無いJS（新しいJS）の組み立て',
         assert.equal(result.ok, true);
         assert.equal(result.error, null);
         assert.deepStrictEqual(result.skipped, []);
-        assert.deepStrictEqual(result.shapes.map((s) => s.type), ['line', 'curve', 'path', 'circle', 'arc', 'path', 'path']);
-        for (const index of [0, 1, 5, 6]) {
+        assert.deepStrictEqual(result.shapes.map((s) => s.type), ['line', 'path', 'path', 'circle', 'arc', 'path', 'path']);
+        for (const index of [0, 5, 6]) {
             assert.deepStrictEqual(jsonWithoutId(result.shapes[index]), jsonWithoutId(shapes[index]));
         }
+        // 曲線の図形（Curve (0,0)→(100,50)、制御点は中点(50,25)）の`quadratic`は、同じ形のパス（頂点2つ・`bezier`1つ。引っ張る点は2/3の式の値）になる
+        const controls = { control1: { x: (50 * 2) / 3, y: (25 * 2) / 3 }, control2: { x: 100 + (-50 * 2) / 3, y: 50 + (-25 * 2) / 3 } };
+        assert.deepStrictEqual(jsonWithoutId(result.shapes[1]), {
+            type: 'path', points: [{ x: 0, y: 0 }, { x: 100, y: 50 }], closed: false,
+            segments: [{ kind: 'bezier', ...controls }], strokeColor: '#00ff00', strokeWidth: 3, fillColor: null,
+        });
         const again = withoutElementIds(SpriteSerializer.serialize(result.shapes));
         assert.deepStrictEqual(again.bounds, data.bounds);
         assert.equal(again.elements.length, data.elements.length);
-        for (const index of [0, 1, 2, 5, 6]) {
+        for (const index of [0, 2, 5, 6]) {
             assert.deepStrictEqual(again.elements[index], data.elements[index]);
         }
+        assert.equal(data.elements[1].kind, 'quadratic');
+        assert.equal(again.elements[1].kind, 'bezierPath');
+        assert.deepStrictEqual(again.elements[1].segments, [{ kind: 'cubic', ...controls }]);
     });
 
     it('描画要素にidを足しても同じ図形になり、足したidは図形へ移らない', (t) => {

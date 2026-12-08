@@ -279,7 +279,7 @@
         *   本RESの「4. 詳細作業内容」のタスク1を記入する。
         *   開発資料に影響があれば『開発資料の更新予定』へ追記する（予定：共通の関数の列挙・責務の持ち主の1行）。
 
-*   [ ] タスク2: 作業データの版8と版7→8の移行・`quadratic`の読み替え（要件1・7・9）
+*   [x] タスク2: 作業データの版8と版7→8の移行・`quadratic`の読み替え（要件1・7・9）
     *   **監査** : あり（作業データの形と版の変更・移行）
     *   **対象ファイル** :
         *   `./js/io/DocumentSerializer.js` :（更新）
@@ -447,7 +447,12 @@
 
 ### タスク2: 作業データの版8と版7→8の移行・`quadratic`の読み替え
 *   **作業内容** :
-    *   (未記入)
+    *   `js/io/DocumentSerializer.js`：`CURRENT_DOCUMENT_VERSION`を8に、JSDocの「現行版7」「常に現行版の7」を8に直し、版8の説明1行を足した。非公開関数`computeLegacySmoothControls`（`ShapeGeometry.computeSmoothSegmentControls`の式の写し。角の印・隣の区間・閉じたパスの折り返しを含み式は変えない）・`quadraticToCubicControls`（2次→3次。差に2を掛けてから3で割る）・`migratePathElementTo8`・`migrateCurveElementTo8`・`migrateVersion7To8`を足し、`MIGRATIONS`に`7: migrateVersion7To8`を足してJSDocの「現時点の登録」に版7→8を書いた。`migrateVersion7To8`は要素を再帰でたどり（フォルダの中も）、そろわない要素・オブジェクトでない要素・`children`が配列でないフォルダ・配列でない`shapes`はそのまま残し、引数を書き換えない。`'smooth'`も`corners`も持たないパス（`line`・`bezier`だけ）は元のオブジェクトをそのまま返す。
+    *   `js/io/DrawElementReader.js`：`convertQuadratic`を、3点でない・点がオブジェクトでないときErrorを投げ、同じ形の開いたパス（頂点2つ・`'bezier'`1つ・引っ張る点は2/3の式の値）の図形データを返すように変えた。`convertBezierPath`のJSDoc（角は推し量らない）を、ヒゲの値をそのまま写し点の種類はヒゲの向きで決まる、という文に直した。点の値の検証は`ShapeFactory.fromJSON`に任せたまま（有限でない値は引っ張る点も有限でなくなり、そこで断られる）。
+    *   `guide/OZVE_GUIDE.md`：2.1の`version`の値・2.6の「現行版（8）」・例の`"version": 8`（3か所）だけを直した。
+    *   テスト：`DocumentSerializer.migration.test.js`に版7→8の10ケース（開いたパスの`smooth`の連なり＋角の印1つ・閉じたパスの全区間`smooth`・`line`/`smooth`/`bezier`の混在・`curve`・フォルダの入れ子・`smooth`を持たないパス・引数の不変・そろわない要素・不正な要素・書き出し直し）を足した。期待値は手計算（座標を6の倍数）の数のリテラルで、作業中に今の`Path`（`'smooth'`）の`resolveSegmentControls`の値と一致することを確かめてから決めた（確かめはテストに残していない）。`expectedAfterVersion3`に版1の`curve`→パスの期待値（`(3.3333333333333335, 6)`・`(6.666666666666666, 6)`）を足し、`'line','curve','rect'`の期待値を`'path'`にし、「版7の上限」のケースを「版8は読め、版9は全体失敗」にした。`DrawElementReader.test.js`の`quadratic`のケースをパス・2/3の式の丸め・3点でない・点がオブジェクトでない・点が有限でない、に置き換えた。`FileContentReader.elements.test.js`は種別の期待値（番号1は`'path'`）・`toJSON()`の比べ（番号1はパスの値）・書き出し直した`elements`（番号1は`bezierPath`で`cubic`の値を確かめる）を直した。`SpriteRoundTrip.test.js`は`buildShapeCases`の「今の曲線」を同じ点の同じ形のパス（名前も直した）に替え、全種類の種別の期待値の`'curve'`を`'path'`にした（568行付近の`Curve`は変えていない）。`DrawElementReader.compound.test.js`は`c`を同じ形のパスに替えて`Curve`のimportを`Path`に替えた。`FileContentReader.test.js`は版1の`source`で読む2つのケースの期待値を、`curve`の位置だけパスにする`expectedAfterVersion1`にした。
+    *   版の値`7`の期待値（現行版として書き出した値）を8に直した：`test/check/SpriteCheckInspector.test.js`・`test/edit/{ItemStateEditor,PathSplitEditor.items,PathVertexEditor.items,TransformInputEditor}.test.js`・`test/io/DocumentSerializer.{collapsed,compound,items,opacity,roundtrip}.test.js`・`test/io/SpriteSerializer{,.items,.source,.visibility}.test.js`の`version`の値（`SpriteSerializer`の書き出し形式の`formatVersion`＝7は変えていない）。版8を全体失敗にしていた`DocumentSerializer.compound.test.js`・`.items.test.js`は版9を全体失敗にする形（テスト名も版9以上）にした。版7の入力として読ませる所は7のまま。
+    *   `node --test`は全件合格（5825件）、`node tools/check-rules.js`は合格（違反0件）。JSDoc（新しい関数すべて）の記載漏れは無い。
 
 ### タスク3: 曲線のツールの作成途中と引き終えをヒゲの曲線にする
 *   **作業内容** :
@@ -498,4 +503,8 @@
 *   **移行でそろわない要素をそのまま残すこと**：`corners`だけが不正（`'smooth'`の区間を持たない）なパスは、今は`fromJSON`が断るが、版8では`corners`が知らないキーとして読まれないため開けるようになる。読み飛ばしが減る向きの違いで、形は変わらない。
 *   **変形での点の種類**：アフィン変換は一直線と反対向きを保つが、縦横で違う倍率・せん断では、許容（0.5°）の内で一直線から少しずれていたヒゲの角度の差が広がり、0.5°を超えると角と判定され得る（形は変わらない）。
 *   **目視で確かめてほしい所**：曲線のツールで線を引いている途中の見た目が今と同じか（点を打つたびに前の区間の曲がりも変わる・付いてくる線の先を動かすと最後の2区間が変わる）、引き終えた形が引いている途中に見えていた形と同じか（閉じたときは始点付近が少し変わる）、版7以前のファイル・ブラウザ内の記録・前の版のJS（`source`入り・無し）が同じ見た目で開くか、オプションバーの頂点の選択の並びに隙間・崩れが無いか。
+*   **（タスク2）移行の式の写しは今、`ShapeGeometry.computeSmoothSegmentControls`・`Path`の`'smooth'`の分岐・`DocumentSerializer.computeLegacySmoothControls`の3か所にある**（b-5で前2者を消すまで）。式を変えるとき（変えない決まり）は3か所をそろえること。
+*   **（タスク2）`DocumentSerializer.js`の先頭の責務の文は変えていない**（旧版からのマイグレーションを担うため範囲内）。`migrateVersion7To8`は`type: 'path'`・`'curve'`・`'smooth'`の文字列リテラルで要素を読む（`shapes/`をimportしない決まりのため）。`SpriteSerializer`の書き出し形式の版（7）は変えていない。
+*   **（タスク2）版7のブラウザ内の記録・手で書いた版7のデータは、読み込みで版8のパスになる**。`corners`だけが不正（点と数が違うなど）で`'smooth'`を持つパスは、移行がそのまま残して`fromJSON`が断る（今までと同じ読み飛ばし）。`corners`だけ不正で`'smooth'`を持たないパスは、移行がそのまま残し、版8の`fromJSON`が`corners`を今は検査するので断る（17-01bのb-5で`corners`の検査を消すまで）。
+*   **（タスク2）`SpriteRoundTrip.test.js`・`DrawElementReader.compound.test.js`のCRLF**：作業コピーが混在した改行になっていたため、`DrawElementReader.compound.test.js`は元の混在のまま編集した（`git diff`は問題ない）。
 *   『参照する責務』の記述と実コードの相違：`js/shapes/PathJoinRules.js`の先頭の責務の「足す区間の種類は作成途中の線のもの」は、a-3の後は「作成途中の線の区間（曲線のツールなら引っ張る点を毎回求め直す`'bezier'`）」の意味になる（a-3で直す）。

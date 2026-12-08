@@ -56,7 +56,7 @@ describe('DocumentSerializer: 不透明度の往復（版7）', () => {
     it('0・50・99が戻り、100はキーを書かない（locked の直後に書く）', (t) => {
         silenceWarn(t);
         const data = DocumentSerializer.serialize([lineItem('a', 0), lineItem('b', 50), lineItem('c', 99), lineItem('d', 100), lineItem('e')]);
-        assert.equal(data.version, 7);
+        assert.equal(data.version, 8);
         assert.deepEqual(data.shapes.map((s) => s.opacity), [0, 50, 99, undefined, undefined]);
         assert.equal(Object.keys(data.shapes[1]).at(-1), 'opacity');
         const keys = Object.keys(data.shapes[1]);

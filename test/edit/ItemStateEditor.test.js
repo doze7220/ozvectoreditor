@@ -228,7 +228,7 @@ describe('ItemStateEditor: 実物での切り替え', () => {
         editor.toggleVisible('a');
         editor.toggleLocked('f');
         const values = DocumentSerializer.serialize(model.getItems());
-        assert.equal(values.version, 7);
+        assert.equal(values.version, 8);
         const restored = DocumentSerializer.deserialize(JSON.parse(JSON.stringify(values)));
         const items = restored.items ?? restored;
         assert.equal(items[0].visible, false);
