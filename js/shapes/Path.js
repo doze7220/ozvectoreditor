@@ -214,7 +214,7 @@ export class Path {
     /**
      * パスの輪郭を、`beginPath`を呼ばずに今のパスへ新しいサブパスとして足す（`#tracePath`・`appendOutline`が共有）。
      * `moveTo(points[0])` → 区間`i`ごとに終点`points[(i+1) % n]`へ、
-     * 曲線の区間（打った点の曲線の区間・曲がり方を持つ区間）なら`bezierCurveTo`、直線の区間なら`lineTo` → `closed`なら`closePath`。
+     * 曲線の区間（曲がり方を持つ区間）なら`bezierCurveTo`、直線の区間なら`lineTo` → `closed`なら`closePath`。
      * ただし閉じたパスの閉じる区間（最後の区間）が直線なら`lineTo`を呼ばず`closePath`で結ぶ。閉じる区間が曲線ならその曲線を描いてから`closePath`。
      * 区間がすべて直線のパスの命令は`lineTo`（i=1…n-1）→`closePath`になる。
      * @param {CanvasRenderingContext2D} ctx - 輪郭を足す先の2Dコンテキスト
@@ -240,7 +240,7 @@ export class Path {
     /**
      * いずれかの区間で述語が真になるかを返す（`hitTest`・`intersectsRect`が共有）。
      * 区間`i`（`0 ≤ i < 区間の数`。区間の数は閉じたパス`n`、開いたパス`n - 1`）の両端は`points[i]`と`points[(i + 1) % n]`。`draw`と同じ区間を対象にする。
-     * 直線の区間は両端で述語を1回呼ぶ。曲線の区間（曲がり方を持つ区間を含む）は`SMOOTH_SEGMENT_SAMPLE_COUNT`個の小区間（折れ線の近似。最後の点は終点そのもの）について順に述語を呼ぶ。
+     * 直線の区間は両端で述語を1回呼ぶ。曲線の区間（曲がり方を持つ区間）は`SMOOTH_SEGMENT_SAMPLE_COUNT`個の小区間（折れ線の近似。最後の点は終点そのもの）について順に述語を呼ぶ。
      * @param {(ax: number, ay: number, bx: number, by: number) => boolean} predicate - 区間（または曲線の小区間）の両端の座標を受け取る述語
      * @returns {boolean} いずれかの区間で述語が真なら`true`
      */
@@ -272,7 +272,7 @@ export class Path {
     }
 
     /**
-     * 塗りの内側の判定に使う頂点の並びを作る。区間ごとに始点の頂点を並べ、曲線の区間（曲がり方を持つ区間を含む）ならその後に近似点（`k = 1…N-1`）を足す
+     * 塗りの内側の判定に使う頂点の並びを作る。区間ごとに始点の頂点を並べ、曲線の区間（曲がり方を持つ区間）ならその後に近似点（`k = 1…N-1`）を足す
      * （閉じる区間の近似点は末尾）。区間がすべて直線なら`points`と同じ並び。
      * 開いたパスだけは、区間の始点の頂点が最後の頂点を含まないため、末尾に最後の頂点`points[n-1]`を足す
      * （`isInsideOutline`が始点と終点を結んだ形を判定するため。閉じたパスの並びは変わらない。
@@ -557,7 +557,7 @@ export class Path {
 
     /**
      * 自身をスプライトの描画要素へ変換する（共通メソッド契約の第12メソッド。呼び出し元は`SpriteSerializer`のみ）。
-     * 区間がすべて直線なら`polyline`、曲線の区間（曲がり方を持つ区間を含む）を1つ以上持つなら`bezierPath`（曲がり方を持つ区間の`cubic`の制御点は引っ張る点）。
+     * 区間がすべて直線なら`polyline`、曲線の区間（曲がり方を持つ区間）を1つ以上持つなら`bezierPath`（曲がり方を持つ区間の`cubic`の制御点は引っ張る点）。
      * `polyline`の形（キー順もこの順）: `{ kind: 'polyline', points: 各頂点{x, y}, closed, strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor, (fillGradient) }`。
      * `bezierPath`の形（キー順もこの順）: `{ kind: 'bezierPath', points: 各頂点{x, y}, closed, segments, strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor, (fillGradient) }`。
      * `fillGradient`は要素の`fillColor`が文字列（塗る要素。閉じたパス）で、グラデーションを持つときだけ`fillColor`の直後に書く（`FillGradient.fillGradientElementEntry`。開いたパスは書かない）。
