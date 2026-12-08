@@ -172,7 +172,7 @@
         *   `test/io/FileContentReader.guide.test.js` を作る（最初に決めること2・3のとおり。先頭に単一責務の JSDoc、補助関数に JSDoc）。
         *   `node --test` で新しいテストが資料の例を確かめて合格すること、わざと例を壊すと（例：`strokeColor` を消す・`opacity: 100` を書く・`json` のフェンスを足す）落ちることを手元で確かめてから元に戻し、詳細作業内容に記録する。
 
-*   [ ] タスク2: 資料の3章（図形の種類）
+*   [x] タスク2: 資料の3章（図形の種類）
     *   **監査** : あり（資料の本文。`fromJSON`・JSDoc との照合が要る）
     *   **対象ファイル** :
         *   `./guide/OZVE_GUIDE.md` :（更新。末尾に3章を足す）
@@ -261,7 +261,9 @@
 
 ### タスク2: 資料の3章（図形の種類）
 *   **作業内容** :
-    *   （未記入）
+    *   `guide/OZVE_GUIDE.md` の末尾に `## 3. 図形の種類` を追加（3.1 共通のキーの表、3.2 rect、3.3 circle、3.4 arc、3.5 line、3.6 path（line＋bezier の閉じたパスの例）、3.7 smooth＋corners の例、3.8 書き方のこつ・`curve` の1文）。出典は `ShapeDataValidation.validateShapeData`、`Ellipse`・`Path` のクラス JSDoc と `fromJSON`、`computeSmoothSegmentControls` の JSDoc。例の `ozve-shape` は6つ（rect・circle・arc・line・path 2つ）。既定値のキーは書かず、`strokeCap: "round"` は arc の例だけ（既定でない値）。
+    *   確認：`node --test` 全件合格（5798件、fail 0。`ozve-shape` の6例が加わり、`ozve-shape` の分岐の実行も確認できた）、`node tools/check-rules.js` は違反0件。
+    *   共通キーの表の `id`・`name` などは「2章・5章」と参照するだけにした。`strokePosition`・`strokeCap`・`strokeJoin`・`fillGradient` の詳細は4章へ回した。
 
 ### タスク3: 資料の4章（色・線・塗り・グラデーション）
 *   **作業内容** :
