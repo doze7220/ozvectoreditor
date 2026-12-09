@@ -253,7 +253,7 @@
             *   引き出す：出る側のヒゲの先が`point`そのもの（向きは点から`point`へ）・直線の区間の両側・曲線の区間・同じ長さで反対向き・開いたパスの始点（出る側だけ）と終点（入る側だけ・引いた向きの反対）・長さ0の扱い。
             *   共通：不正な番号は`null`、引数を書き換えない。
             *   引き出した点は`isSmoothAnchor`が真、しまった点は偽になることも確かめる。
-*   [ ] タスク2: 切り替えた図形の組み立てと、点のツールが効く図形の規則を足す（要件3〜5・8）
+*   [x] タスク2: 切り替えた図形の組み立てと、点のツールが効く図形の規則を足す（要件3〜5・8）
     *   **監査** : あり（新しい規則のファイル）
     *   **対象ファイル** :
         *   `./js/shapes/AnchorConvertRules.js` : 新規
@@ -385,7 +385,10 @@
 
 ### タスク2: 切り替えた図形の組み立てと、点のツールが効く図形の規則を足す
 *   **作業内容** :
-    *   (未記入)
+    *   新規`js/shapes/AnchorConvertRules.js`に`canConvertAnchor`・`planAnchorRetraction`・`planAnchorPull`を作った。先頭に責務定義（3行）と置き場所の理由を書いた。
+    *   `null`の書き分け（JSDocに明記）：`planAnchorPull`が`null`を返すのは、パスでない・番号が不正のときだけ。引いた長さが短くしまうものも無いときは、`pullAnchorHandles`の「元の写し」で作った元と同じ中身の新しい`Path`を返す。`planAnchorRetraction`は、パスでない・番号が不正・しまうヒゲが無いときに`null`。
+    *   `js/shapes/PathVertexRules.js`に`isAnchorToolShape`（`'line'`・`'path'`が真）を足し、`outlineSourceOf`の手順のコメントにも足した。
+    *   テスト`test/shapes/AnchorConvertRules.test.js`・`PathVertexRules.anchorTool.test.js`を新規作成。`node --test`全件合格、`node tools/check-rules.js`合格。
 
 ### タスク3: `PathVertexEditor`に点のツールの編集操作を足す
 *   **作業内容** :

@@ -87,7 +87,7 @@ function copySegmentValue(spec) {
  * 線の端・角は元の図形の値を写す（`strokeCapJoinEntry`。パスは`...data`で写る）。
  * グラデーションは元の値を写す（`fillGradientEntry`。パスは`...data`で写る。動かさない）。
  * 引数を書き換えず、結果は引数と配列・点を共有しない。
- * 点を足せる・消せる図形の種類を足すときは、本関数の`switch`と、`planVertexInsertion`・`planVertexRemoval`の`type`の判定を直す。
+ * 点を足せる・消せる図形の種類を足すときは、本関数の`switch`と、`planVertexInsertion`・`planVertexRemoval`の`type`の判定、点のツールが効く図形（`isAnchorToolShape`）を直す。
  * @param {Object} data - 図形の`toJSON()`の値
  * @returns {OutlineSource|null} 輪郭の元。対象外は`null`
  */
@@ -128,6 +128,16 @@ export function outlineSourceOf(data) {
         default:
             return null;
     }
+}
+
+/**
+ * 点のツール（点の追加・点の削除）で点を足す・消す図形か。直線の図形（`'line'`）・パス（`'path'`）だけ真。
+ * 四角・円・弧は偽（四角への点の追加・削除は、頂点の選択のダブルクリック・`Delete`だけで効き、点のツールでは効かない）。`type`だけを読む。
+ * @param {{type: string}} shape - 図形
+ * @returns {boolean} 点のツールが効く図形なら真
+ */
+export function isAnchorToolShape(shape) {
+    return shape.type === 'line' || shape.type === 'path';
 }
 
 /**
