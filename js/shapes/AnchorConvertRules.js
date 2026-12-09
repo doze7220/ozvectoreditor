@@ -66,12 +66,12 @@ export function planAnchorRetraction(shape, vertexIndex) {
 /**
  * 点`vertexIndex`から一直線のヒゲを引き出した新しいパスを組み立てる（区間の計算は`BezierHandle.pullAnchorHandles`。出る側の先が`point`、入る側は反対向きで同じ長さ）。
  * 点・閉じているか・スタイルは同じで、`id`は`null`。引数を書き換えず、結果は引数と何も共有しない。
- * `null`を返すのは、パスでない・番号が不正のときだけ。引いた長さが極端に短く、しまうものも無いときは`null`でなく、元と同じ中身の新しいパスを返す
+ * `null`を返すのは、パスでない・番号が不正・`point`が無い（必須）ときだけ。引いた長さが極端に短く、しまうものも無いときは`null`でなく、元と同じ中身の新しいパスを返す
  * （`pullAnchorHandles`の「しまうものが無ければ元の写し」。`null`と書き分ける）。
  * @param {Object} shape - 図形（`type`・`toJSON()`を持つ）
  * @param {number} vertexIndex - 点の番号
- * @param {{x: number, y: number}} point - 出る側のヒゲの先の位置（ワールド座標）
- * @returns {Path|null} 新しいパス。パスでない・番号が不正なら`null`
+ * @param {{x: number, y: number}} point - 出る側のヒゲの先の位置（ワールド座標。必須）
+ * @returns {Path|null} 新しいパス。パスでない・番号が不正・`point`が無いなら`null`
  */
 export function planAnchorPull(shape, vertexIndex, point) {
     if (!canConvertAnchor(shape, vertexIndex)) {

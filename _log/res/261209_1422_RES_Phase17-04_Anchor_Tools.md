@@ -359,7 +359,7 @@
             *   `resolveActiveTool`：`VERTEX`＋3つの値でその値、`VERTEX`＋`null`・未知の値で`'vertex'`、ほかのモードでは第4引数を見ない、`picking`が優先。
             *   `resolvePenFamilyTool`：ペン → 曲線ツール → 点の追加 → 点の削除 → 点の切り替え → ペン、表の外はペン。
             *   `resolveOptionBarGroupVisibility`：3つのツールで位置・分割が出る。
-*   [ ] タスク7: JSDocの記載漏れの確認と、作業レポートの完成
+*   [x] タスク7: JSDocの記載漏れの確認と、作業レポートの完成
     *   **監査** : なし（確認とレポートの記入）
     *   **対象ファイル** :
         *   本RES : 更新
@@ -431,7 +431,9 @@
 
 ### タスク7: JSDocの記載漏れの確認と、作業レポートの完成
 *   **作業内容** :
-    *   (未記入)
+    *   `node tools/check-rules.js`（`jsdoc`・`header`を含む）が違反0件で合格することを確かめた。`node --test`も全件合格（5821件）。
+    *   タスク2の監査の軽微な指摘を直した：`js/shapes/AnchorConvertRules.js`の`planAnchorPull`のJSDocに「`point`が無いときも`null`（`point`は必須）」を足し、`@param`に「必須」、`@returns`に「`point`が無い」を足した。コードのふるまいは変えていない。
+    *   「開発資料の更新予定」欄（2章）が記載済みであることを確かめた。今回、新たな追記は不要。
 
 ### タスク8: 開発資料への反映（固定タスク）
 *   **作業内容** :
