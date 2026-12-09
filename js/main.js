@@ -507,7 +507,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /**
-     * 左のツールバーの押し込みと、オプションバーの出すまとまりを、InputTrackerの現在の操作モード・図形種別・スポイトの待ち受けから求めた今のツールに同期する。
+     * 左のツールバーの押し込みと、オプションバーの出すまとまりを、InputTrackerの現在の操作モード・図形種別・スポイトの待ち受け・点のツールから求めた今のツールに同期する。
      * 今のツールはここで1回だけ求め（ToolRulesのresolveActiveTool）、押し込み（toolPalette.setActiveTool）と
      * 出すまとまり（syncOptionBarGroupVisibility）の両方へ同じ値を渡す（食い違わないようにするため）。呼ばれる経路は、applyMode・applyShapeType・applyAnchorToolの中と、
      * styleEyedropper.onChange（待ち受けの開始・終了（?devの復元でやめる場合を含む）・取り込み。applyMode・applyShapeTypeを通らないため）の2系統だけ。

@@ -438,6 +438,9 @@
 ### タスク8: 開発資料への反映（固定タスク）
 *   **作業内容** :
     *   `PROJECT_ARCHITECTURE.md`の2章「責務の持ち主」の「再描画・UI同期のきっかけ」の行に`applyAnchorTool`を足した。3章「細則の置き場」の行き先の例に、点のツール・ペンの`Alt`の入口の押下の判定の表（`resolveAnchorToolPressAction`・`resolvePenPressAction`、頂点の選択の`Alt`は`resolveVertexPressAction`）を足した。importの表は変えていない。
+### 通しの監査の修正
+*   `PROJECT_ARCHITECTURE.md`3章「細則の置き場」の行から重複する括弧書き（頂点の選択の`Alt`）を消した。`js/main.js`の`syncToolPalette`のJSDocに点のツールを加えた。`js/core/ToolRules.js`の「`P`で切り替えるツールの仲間」の注釈を今の表に合わせた。`js/core/InputModes.js`の置き場所の理由の一覧の`ToolRules`の重複を1つにまとめた。コードのふるまいは変えていない。
+
 
 ## 5. 懸念事項・要確認ポイント
 *   **ペンの`Alt`の入口（発注者の回答 (a)）**：作成モードでは選択集合がいつも空という決まりがある。そのため、ペン＋`Alt`で点を切り替えても、その図形は選ばれず、点とヒゲも画面に出ない（引いている間も、曲線の形の変化だけが見える）。差し替えは`replaceShapesKeepingIds`で行い、選択・描き込む先は変えない。ペン＋`Alt`の入口に入るのは、変えられるパスの点に当たったときだけ（`resolvePenPressAction`の照会`canConvert`。実体は`PathVertexEditor.canConvertAnchorAt`）。四角・円・弧・直線の図形の点や、パスの点に当たらない所を`Alt`を押しながら押したときは、入口に入れず今のペンの押下（描き始め）になる。パスの点の手前にパスでない図形の点が重なっているときは、手前の点が当たりになるので描き始める。

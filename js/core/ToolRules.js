@@ -10,7 +10,7 @@
  * 新しいツールの足し方: ツールの識別子を`TOOL_IDS`へ足し、`index.html`へ`#tool-<識別子>`のボタンを足し、`main.js`の`toolActions`へその操作を足す。
  * 図形以外のツールは`core/OptionBarGroupRules.js`の`GROUPS_BY_TOOL`へ出すまとまりを足す（図形のツールは`SHAPE_TYPES`から自動でスタイルだけ）。
  * 図形のツールは`SHAPE_TYPES`から自動で`TOOL_IDS`に入り、スポイトの識別子は`EYEDROPPER_TOOL_ID`。
- * `P`で切り替えるツールの仲間（点の追加・点の削除・点の切り替えなど）を足すときは、`TOOL_IDS`に識別子があることを確かめて`PEN_FAMILY_TOOL_IDS`へ足すだけ。
+ * `P`で切り替えるツールの仲間を足すときは、`TOOL_IDS`に識別子があることを確かめて`PEN_FAMILY_TOOL_IDS`へ足すだけ（点の追加・点の削除・点の切り替えは入っている）。
  */
 import { OperationMode, AnchorTool } from './InputModes.js';
 import { SHAPE_TYPES, PEN_SHAPE_TYPE, CURVE_SHAPE_TYPE } from './ShapeFactory.js';
