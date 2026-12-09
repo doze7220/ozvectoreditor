@@ -265,6 +265,15 @@ document.addEventListener('DOMContentLoaded', () => {
         insertVertexAt: (shapeId, point, tolerance) => pathVertexEditor.insertAt(shapeId, point, tolerance),
         hasRemovableVertices: () => pathVertexEditor.canRemoveSelectedVertices(),
         removeSelectedVertices: () => pathVertexEditor.removeSelectedVertices(),
+        // 点の追加・削除・切り替えのツールとAltの入口（頂点の選択・ペン）の実体。pathVertexEditorの前方参照は上と同じ扱い（呼ばれるのは入力の操作中だけ）。
+        // 切り替えの引く間の控え（begin/preview/end）と記録の手順はPathVertexEditor・InputTrackerが持ち、ここは受け渡しだけ
+        insertAnchorAt: (shapeId, point, tolerance) => pathVertexEditor.insertAnchorAt(shapeId, point, tolerance),
+        removeAnchorAt: (shapeId, handle) => pathVertexEditor.removeAnchorAt(shapeId, handle),
+        retractAnchorAt: (shapeId, handle, selects) => pathVertexEditor.retractAnchorAt(shapeId, handle, selects),
+        beginAnchorPull: (shapeId, handle, selects) => pathVertexEditor.beginAnchorPull(shapeId, handle, selects),
+        previewAnchorPull: (point) => { pathVertexEditor.previewAnchorPull(point); },
+        endAnchorPull: () => { pathVertexEditor.endAnchorPull(); },
+        canConvertAnchorAt: (shapeId, handle) => pathVertexEditor.canConvertAnchorAt(shapeId, handle),
         // shapeStyleEditorは後の「// 7.7.」でconst宣言されるが、次の5つが呼ばれるのはグラデーションのモードの入力の操作中（起動完了後）だけで、
         // InputTrackerのコンストラクタは呼ばない（既存のclipboardControllerの前方参照と同じ扱い）
         getGradientHandles: () => shapeStyleEditor.getGradientHandleView(),
@@ -1086,7 +1095,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 7.16. 頂点の追加・削除配線
     // 規則はshapes/PathVertexRulesとcore/VertexEditRules、手順（記録つきの1件）はedit/PathVertexEditorが担い、ここは生成のみを行う（判定・計算を書かない）。
-    // InputTrackerへの受け渡しは「// 4.」の第7引数（insertVertexAt・hasRemovableVertices・removeSelectedVertices）。操作モードの照会はinputTracker.getMode()を渡すだけで、ここでは解釈しない。
+    // InputTrackerへの受け渡しは「// 4.」の第7引数（insertVertexAt・hasRemovableVertices・removeSelectedVertices・insertAnchorAt・removeAnchorAt・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt）。操作モードの照会はinputTracker.getMode()を渡すだけで、ここでは解釈しない。
     const pathVertexEditor = new PathVertexEditor({ model, editRecorder: historyManager, getMode: () => inputTracker.getMode() });
 
     // 7.17. オプションバー（分割のまとまり）配線

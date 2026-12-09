@@ -168,3 +168,28 @@ describe('resolveBezierHandleDragPoint', () => {
         assert.notEqual(p, input.tip);
     });
 });
+
+describe('resolveBezierHandleDragPoint（点の切り替えの引き出し：tip・pressPointとも点の座標）', () => {
+    const anchor = { x: 3, y: 3 };
+    const base = { anchor, tip: anchor, pressPoint: anchor };
+
+    it('stepがnullなら結果はカーソルそのもの', () => {
+        const p = resolveBezierHandleDragPoint({ ...base, pointer: { x: 14.4, y: 6.7 }, constrain: false, step: null });
+        assert.ok(Math.abs(p.x - 14.4) < 1e-9 && Math.abs(p.y - 6.7) < 1e-9);
+    });
+
+    it('刻みがあればカーソルを丸めた値', () => {
+        const p = resolveBezierHandleDragPoint({ ...base, pointer: { x: 14.4, y: 6.7 }, constrain: false, step: 5 });
+        assert.deepEqual(p, { x: 15, y: 5 });
+    });
+
+    it('Shift：点からカーソルへの向きを45°刻みにした向き（横）', () => {
+        const p = resolveBezierHandleDragPoint({ ...base, pointer: { x: 14, y: 4 }, constrain: true, step: null });
+        assert.deepEqual(p, { x: 14, y: 3 });
+    });
+
+    it('Shift：点からカーソルへの向きが斜めなら|dx|=|dy|', () => {
+        const p = resolveBezierHandleDragPoint({ ...base, pointer: { x: 13, y: 13 }, constrain: true, step: null });
+        assert.deepEqual(p, { x: 13, y: 13 });
+    });
+});

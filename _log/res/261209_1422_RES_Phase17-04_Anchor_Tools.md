@@ -324,7 +324,7 @@
         *   `VertexEditRules.resolveDoubleClickInsertTarget`の引数に`anchorTool`（省略時`null`）を足し、`null`でなければ`null`を返す。`AnchorTool`はimportしない（`null`かどうかだけを見る）。JSDocを直す。
         *   省略時は今のふるまいなので、`InputTracker`は変えずに起動できる。
         *   テスト：点のツール（`anchorTool`が`null`でない）で`null`、省略・`null`では今のまま。
-*   [ ] タスク5: `InputTracker`に点のツールの状態・押下の振り分け・切り替えのドラッグ・`Alt`の入口を足し、`main.js`で補助を渡す（要件2〜6）
+*   [x] タスク5: `InputTracker`に点のツールの状態・押下の振り分け・切り替えのドラッグ・`Alt`の入口を足し、`main.js`で補助を渡す（要件2〜6）
     *   **監査** : あり（入力の新しい仕組み・ファイルをまたぐ）
     *   **対象ファイル** :
         *   `./js/core/InputTracker.js` : 更新
@@ -415,7 +415,11 @@
 
 ### タスク5: `InputTracker`に点のツールの状態・押下の振り分け・切り替えのドラッグ・`Alt`の入口を足し、`main.js`で補助を渡す
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/InputTracker.js`：`#anchorTool`・`getAnchorTool`・`setAnchorTool`（`null`か`AnchorTool`の値だけ・`VERTEX`以外は`console.warn`して無視・`#abortOngoingOperation`後に反映）・`setMode`での`null`への戻しを足した。補助の7項目（typedef・`NO_INPUT_ASSIST`・コンストラクタの包み・JSDoc）、`#classifyAnchorToolPoint`、`#beginAnchorConvert`・`#anchorPull`、`#applyAnchorPullUpdate`・`#endAnchorPullIfPulling`、`#onLeftDragStart`・`#onLeftDragCancel`・`#finishLeftDrag`の追従、`#isLeftDragState`、`#beginLeftDrag`の`suppressClick`（`PULLING_ANCHOR_HANDLES`のときだけ`'always'`）、`#bezierHandleDrag.breakSmooth`（追従で`drag.breakSmooth || altKey`）、`handleMouseDown`（頂点の選択の枝・(5-1)）・`handleClick`（点のツールでは何もしない）・`handleDoubleClick`（`anchorTool`を渡す）を2章のとおり作った。判定・計算は書かず規則の結果を振り分けるだけ。ファイル先頭・クラス・各メソッドのJSDocを直した。
+    *   引き出すドラッグの引いた先は`resolveBezierHandleDragPoint`に`tip`・`pressPoint`とも`#anchorPull.anchor`を渡して求める（押した所は控えない）。
+    *   ペンの(5-1)は`resolvePenPressAction(event.altKey, state===IDLE, #classifyAnchorToolPoint(point), 補助のcanConvertAnchorAt)`を呼び、`convertAnchor`なら`#beginAnchorConvert`（`selects`は規則が返す偽）、`penPress`なら今の`#beginPenPress`。
+    *   `js/main.js`：`InputTracker`の第7引数に補助の7項目を足し（`pathVertexEditor`の同じ名前のメソッドへ渡すだけ）、コメントを直した。
+    *   `test/core/BezierHandleRules.test.js`に、`tip`・`pressPoint`とも点の座標のときの結果（`step`が`null`でカーソルそのもの・刻みで丸め・`Shift`で45°刻み横・斜め）の4件を足した。`node --test`全件合格（5815件）、`node tools/check-rules.js`合格、`node --check`で`main.js`・`InputTracker.js`の構文確認済み。
 
 ### タスク6: 3つのツールを左のツールバー・`P`の順・押し込み・オプションバーに出す
 *   **作業内容** :
@@ -438,6 +442,7 @@
 *   点のツールから`A`・`V`などへ切り替えると、今の`setMode`の決まりで選択が外れる。点のツールどうしの持ち替えと、`A`から点のツールへの持ち替えでは外れない。
 *   点の追加・削除は、押した時点で行い、押したまま引いても形は変えない（REQ「今回やらないこと」）。
 *   **タスク3の注意**：`previewAnchorPull`は差し替えのたびに`beginAnchorPull`で控えた元の図形から計算するので、`InputTracker`は途中で図形を別の手順で変えないこと。`selects`が真の差し替えは毎回`replaceShape`＋`setSelectedVertices`で通知が増える（記録は呼び出し側の`beginEdit`で1件）。`retractAnchorAt`は、両側ともヒゲの無い点・長さ0だけの点は`false`（記録しない）。
+*   **タスク5の注意**：点の切り替えの押下は、閾値以内で離すと`retractAnchorAt`が自分で`beginEdit`・`commitEdit`を挟む（`InputTracker`は挟まない）。閾値を超えて引くときは、`beginAnchorPull`が真のときだけ`InputTracker`が`beginEdit`し、離す・中断の`#finishLeftDrag`で`commitEdit`する。閾値を超えたが`beginAnchorPull`が偽（パスでない点）のときは何もしない。ペンの(5-1)は`Alt`なしでも毎回`#classifyAnchorToolPoint`で当たりを取る（`resolvePenPressAction`の引数が当たりを必要とするため。`canConvertAnchorAt`は`Alt`・待機・点ありのときだけ呼ばれる）。点のツールの`insertAnchorAt`・`removeAnchorAt`の後はカーソルを再評価しない（次のマウスの動きで更新）。
 *   画面の見た目・操作（3つのボタンの並びとアイコン、押した時点の反応、引き出すヒゲの見え方、`Alt`の入口、`P`の順）は`node --test`で確かめられないので、発注者のテストプレイで確かめてほしい。
 *   **【関係する範囲】の外で読んだソースと理由**：
     *   `js/core/ShapeFactory.js`の先頭、`js/shapes/Line.js`・`Rect.js`・`Ellipse.js`の契約の記述（検索で一部だけ）：共通メソッドの契約にメソッドを足す案と比べるため。採用しなかった。

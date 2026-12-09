@@ -1,16 +1,16 @@
 /**
- * 責務：ユーザー入力（図形作成（ペンでは点を打って続けて引く・押したまま引いてヒゲを出す）・選択・範囲選択・本体ドラッグ・ハンドルドラッグ・頂点の複数選択とまとめ移動・外枠のハンドルでの拡大縮小・外枠の角の外側での回転・「下絵」ツールでの下絵の移動・拡大縮小（位置・倍率は注入の口へ渡すだけ）・頂点の選択でのヒゲを引く操作・パン・ズーム。キーはスペースパンのみ）の解釈と
+ * 責務：ユーザー入力（図形作成（ペンでは点を打って続けて引く・押したまま引いてヒゲを出す）・選択・範囲選択・本体ドラッグ・ハンドルドラッグ・頂点の複数選択とまとめ移動・外枠のハンドルでの拡大縮小・外枠の角の外側での回転・「下絵」ツールでの下絵の移動・拡大縮小（位置・倍率は注入の口へ渡すだけ）・頂点の選択でのヒゲを引く操作・頂点の選択のモードの点のツールとAltの入口（頂点の選択・ペン）の押下の振り分けと点の切り替えのドラッグ・パン・ズーム。キーはスペースパンのみ）の解釈と
  * Model・ビュー変換への反映（修飾キーの読み取りは、規則の関数へ渡すこと、Altで注入された複製を呼ぶかを決めること、Ctrlの間に吸い付き（結合する吸い付き・吸い付くだけ）の照会を省くこと、Shiftで線を引いている途中の向きを限定するかを決めること、ペンのヒゲのドラッグでShift・Alt・Ctrlを規則の関数（resolvePenHandles・resolveUnitSnapStep）へ渡すこと、拡大縮小のドラッグでShift・Alt・Ctrlを規則の関数へ渡すこと、回転のドラッグでShiftを規則の関数へ渡すこと、グラデーションのドラッグでShift・Ctrlを規則の関数へ渡すこと、下絵のドラッグでShift・Altを規則の関数へ渡すこと、ヒゲのドラッグでShift・Ctrlを規則の関数（resolveBezierHandleDragPoint・resolveUnitSnapStep）へ、Altを図形のcreateWithBezierHandleへ渡すことにだけ使う。待ち受け中のクリックは図形のidを外へ渡すだけ）、状態依存の操作（一括削除・取消・全選択・進行中操作の中断・線を引いている途中の最後の点の削除と終える）の公開、編集操作の開始・確定の通知（注入された記録先へ）、
  * および入力状態に応じたカーソル形状のキャンバスへの適用（形の判定は規則の関数へ渡すだけで本クラスは持たない）を担う。グラデーションのモードのホバー・クリックの選択・ハンドルの当たりは注入された位置を規則へ渡すだけ。
  */
 
 import { DragTracker } from './DragTracker.js';
-import { InputState, OperationMode, CANCELABLE_DRAG_STATES } from './InputModes.js';
+import { InputState, OperationMode, AnchorTool, CANCELABLE_DRAG_STATES } from './InputModes.js';
 import { isTextInputElement, isSpaceYieldedElement } from './FocusKeyYieldRules.js';
 import { SHAPE_TYPES } from './ShapeFactory.js';
-import { classifyPointHit } from './PointHitRules.js';
+import { classifyPointHit, classifyAnchorToolPointHit } from './PointHitRules.js';
 import { collectVertexHandlesInRect } from './VertexHandleRules.js';
-import { resolvePressAction, resolveVertexPressAction, resolveGradientPressAction } from './PressActionRules.js';
+import { resolvePressAction, resolveVertexPressAction, resolveGradientPressAction, resolveAnchorToolPressAction, resolvePenPressAction } from './PressActionRules.js';
 import { resolveCursorShape } from './CursorShapeRules.js';
 import { hitTestUnderlay, resolveUnderlayDragChange } from './UnderlayDragRules.js';
 import { hitTestGradientHandle, resolveGradientHandleDragPoint, resolveGradientRedrawLine } from './GradientToolRules.js';
@@ -219,10 +219,20 @@ const NO_SNAP_ASSIST = Object.freeze({
  *     （位置・倍率に直して範囲に収めるのは実体の側）。既定は何もしない
  * @property {(restore: boolean) => void} endUnderlayDrag 下絵のドラッグを放す（偽。覚える）・中断する（真。引き始めへ戻す）ときに1回呼ぶ
  *     （beginUnderlayDragが真だったときだけ）。履歴の記録はしない。既定は何もしない
+ * @property {(shapeId: string, point: {x: number, y: number}, tolerance: number) => boolean} insertAnchorAt 点の追加のツールで、区間（輪郭）を押した時点に1回呼ぶ。
+ *     図形（shapeId）の区間の上のpoint（ワールド座標）に点を足す実体（toleranceはワールド換算の許容幅）。履歴の記録は実体の側が挟む。足したらtrue。既定は常にfalse
+ * @property {(shapeId: string, handle: string) => boolean} removeAnchorAt 点の削除のツールで、点を押した時点に1回呼ぶ。その点を消す実体（履歴の記録は実体の側が挟む）。消したらtrue。既定は常にfalse
+ * @property {(shapeId: string, handle: string, selects: boolean) => boolean} retractAnchorAt 点の切り替え（Altの入口を含む）で、点を押して動かさずに離したときに1回呼ぶ。
+ *     点のヒゲをしまう実体（履歴の記録は実体の側が挟む。`selects`が真なら操作した図形・点を選ぶ）。変えたらtrue。既定は常にfalse
+ * @property {(shapeId: string, handle: string, selects: boolean) => boolean} beginAnchorPull 点の切り替えのドラッグが閾値を超えた時点で、beginEditより前に1回呼ぶ。
+ *     元の図形・点を控え、引けるときだけ真（偽なら本クラスは編集操作を開かず、以後の追従は何もしない）。既定は常に`false`
+ * @property {(point: {x: number, y: number}) => void} previewAnchorPull 点の切り替えのドラッグの追従のたびに、引いた先（ワールド座標）を渡して映す（記録しない）。既定は何もしない
+ * @property {() => void} endAnchorPull 点の切り替えのドラッグを放す・中断するときに1回呼ぶ（beginAnchorPullが真だったときだけ。控えを消す）。既定は何もしない
+ * @property {(shapeId: string, handle: string) => boolean} canConvertAnchorAt その点が点の切り替えの効く点（変えられるパスの点）かの照会（純粋な照会）。ペンのAltの入口の判定に使う。既定は常にfalse
  */
 
 /**
- * 第7引数の補助が注入されなかった場合の既定値（複製しない・待ち受けなし・図形を渡さない・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除しない・点を足さない・点を消さない・グラデーションのハンドルなし・グラデーションのドラッグを始めない・下絵なし・下絵のドラッグを始めない）。
+ * 第7引数の補助が注入されなかった場合の既定値（複製しない・待ち受けなし・図形を渡さない・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除しない・点を足さない・点を消さない・グラデーションのハンドルなし・グラデーションのドラッグを始めない・下絵なし・下絵のドラッグを始めない・点のツールの操作をしない・点の切り替えのドラッグを始めない・点の切り替えの効く点なし）。
  * @type {InputAssist}
  */
 const NO_INPUT_ASSIST = Object.freeze({
@@ -267,6 +277,23 @@ const NO_INPUT_ASSIST = Object.freeze({
     },
     previewUnderlayDrag() {},
     endUnderlayDrag() {},
+    insertAnchorAt() {
+        return false;
+    },
+    removeAnchorAt() {
+        return false;
+    },
+    retractAnchorAt() {
+        return false;
+    },
+    beginAnchorPull() {
+        return false;
+    },
+    previewAnchorPull() {},
+    endAnchorPull() {},
+    canConvertAnchorAt() {
+        return false;
+    },
 });
 
 /**
@@ -346,7 +373,10 @@ export function hasCtrlModifier(event) {
  * 頂点の選択のモードでは、選んだ点のヒゲ（曲線の曲がり方の引っ張る点）の先も押して引ける（DRAGGING_BEZIER_HANDLE）。出すヒゲ・当たり・引いた先はBezierHandleRulesの関数、引いた結果の図形は図形のcreateWithBezierHandleが作り、
  * 本クラスは押した時点の図形を#bezierHandleDragに控え、追従のたびのイベントのShift・Ctrl・Altを渡して、控えの図形から作った新しい図形をreplaceShapesKeepingIdsで差し替えるだけ（吸い付きは照会しない。閾値超過でbeginEdit・離すとcommitEditの1件。Escでは戻さない）。
  * ヒゲの先の押下は点（ほかの図形の点を含む）より優先し、範囲選択はヒゲを選ばない。
- * 入力の解釈の外へ委ねる補助（InputAssist。コンストラクタ第7引数。項目はduplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・hasRemovableVertices・removeSelectedVertices・getGradientHandles・beginGradientDrag・previewGradientHandle・previewGradientRedraw・endGradientDrag・getUnderlayView・beginUnderlayDrag・previewUnderlayDrag・endUnderlayDrag。省略時は下絵なし・下絵のドラッグを始めない）も注入される。
+ * 点のツール（頂点の選択のモードの中の#anchorTool。点の追加・削除・切り替え）とAlt＋クリックの入口（頂点の選択・ペン）の押下の判定表はPressActionRulesのresolveAnchorToolPressAction・resolveVertexPressAction・resolvePenPressActionが持ち、
+ * 本クラスは当たり（#classifyAnchorToolPoint・#findBezierHandle）を渡して結果を補助（insertAnchorAt・removeAnchorAt・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt）や
+ * 点の切り替えのドラッグ（PULLING_ANCHOR_HANDLES。控えは#anchorPull）へ振り分けるだけで、判定・ヒゲの計算は持たない。点のツールでは離した後のclickとダブルクリックは何もしない。
+ * 入力の解釈の外へ委ねる補助（InputAssist。コンストラクタ第7引数。項目はduplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・hasRemovableVertices・removeSelectedVertices・getGradientHandles・beginGradientDrag・previewGradientHandle・previewGradientRedraw・endGradientDrag・getUnderlayView・beginUnderlayDrag・previewUnderlayDrag・endUnderlayDrag・insertAnchorAt・removeAnchorAt・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt。省略時は下絵なし・下絵のドラッグを始めない・点のツールの操作をしない）も注入される。
  * グラデーションのモード（OperationMode.GRADIENT）のホバー・クリックの選択は選択モードと同じ（resolveUserClickSelection）で、グラデーションのハンドルの上のクリックは選択を変えない。
  * ハンドルの当たりは、注入されたgetGradientHandles()の位置をGradientToolRulesのhitTestGradientHandleへ渡すだけ（グラデーションの値は知らない）。外枠・回転の範囲・頂点のハンドルは出さない。
  * グラデーションのモードでは、グラデーションのハンドルを押して引く（DRAGGING_GRADIENT_HANDLE）か、ハンドル以外を押して引くと引き直す（REDRAWING_GRADIENT）。
@@ -590,12 +620,27 @@ export class InputTracker {
 
     /**
      * ヒゲを引くドラッグ（DRAGGING_BEZIER_HANDLE）の控え。original＝押した時点のヒゲの図形のインスタンス（追従のたびにここから新しい図形を作る＝引いた側の判定も押した時点の図形で行う）、
-     * name＝引いているヒゲの名前（解釈せず図形へそのまま返す）、anchor・tip＝押した時点のヒゲの付け根の点と先の位置、pressPoint＝押した位置（ワールド座標）。
+     * name＝引いているヒゲの名前（解釈せず図形へそのまま返す）、anchor・tip＝押した時点のヒゲの付け根の点と先の位置、pressPoint＝押した位置（ワールド座標）、breakSmooth＝押した時点で角にして引く指示（点の切り替えのツールの押下では真。追従ではAltと合わせて図形へ渡す）。
      * #beginBezierHandleDragで設定（それ以外の押下ではnull）し、#finishLeftDrag()で必ずnullに戻す（状態の所有者を分けるときも遷移のたびに消す対応を崩さない）。
      * 引いた結果は図形（VectorModel）が持ち、この控えは保存しない・履歴に入れない・作業データに入れない。
-     * @type {{original: Object, name: string, anchor: {x: number, y: number}, tip: {x: number, y: number}, pressPoint: {x: number, y: number}}|null}
+     * @type {{original: Object, name: string, anchor: {x: number, y: number}, tip: {x: number, y: number}, pressPoint: {x: number, y: number}, breakSmooth: boolean}|null}
      */
     #bezierHandleDrag = null;
+
+    /**
+     * 点のツール（頂点の選択のモードの中の持ち分け。null＝ふつうの頂点の選択、AnchorToolの値＝点の追加・削除・切り替え）。
+     * setAnchorToolだけが更新し、setModeの切り替えのたびにnullへ戻す。作業データ・履歴・ブラウザの保存先に入れない。
+     * @type {string|null}
+     */
+    #anchorTool = null;
+
+    /**
+     * 点の切り替えのドラッグ（PULLING_ANCHOR_HANDLES）の控え。shapeId・handle＝押した点、selects＝操作した図形・点を選ぶか（ペンのAltの入口は偽）、
+     * anchor＝押した時点の点の位置（ワールド座標。引いた先の計算の基準。押した所は控えない）、active＝閾値を超えて補助のbeginAnchorPullが真を返したか（偽の間は追従・確定・中断で何もしない）。
+     * #beginAnchorConvertで設定（それ以外の押下ではnull）し、#finishLeftDrag()で必ずnullに戻す。引いた結果は図形（VectorModel）が持ち、この控えは保存しない・履歴に入れない・作業データに入れない。
+     * @type {{shapeId: string, handle: string, selects: boolean, anchor: {x: number, y: number}, active: boolean}|null}
+     */
+    #anchorPull = null;
 
     /**
      * @param {HTMLCanvasElement} canvas - イベントをリッスンするキャンバス
@@ -609,8 +654,8 @@ export class InputTracker {
      *     当たり分類のたびに呼ぶ）。省略時は常に含める。関数でなければ`console.warn`して既定（常に含める）を使う。
      *     切り替えた直後のホバーの強調・カーソルの形は、次にマウスを動かすまで前のまま
      * @param {InputAssist} [inputAssist=NO_INPUT_ASSIST] - 入力の解釈の外へ委ねる補助（実体はmain.jsが注入する）。
-     *     項目（duplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・hasRemovableVertices・removeSelectedVertices・getGradientHandles・beginGradientDrag・previewGradientHandle・previewGradientRedraw・endGradientDrag・getUnderlayView・beginUnderlayDrag・previewUnderlayDrag・endUnderlayDrag）ごとに、関数でなければ既定へ置き換える（`console.warn`は出さない）。
-     *     省略時は次のとおり動作する（複製しない・図形を渡す待ち受けなし・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除の実体は何もしない・点を足さない・点を消さない・グラデーションのハンドルなし・グラデーションのドラッグを始めない・下絵なし・下絵のドラッグを始めない）
+     *     項目（duplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・hasRemovableVertices・removeSelectedVertices・getGradientHandles・beginGradientDrag・previewGradientHandle・previewGradientRedraw・endGradientDrag・getUnderlayView・beginUnderlayDrag・previewUnderlayDrag・endUnderlayDrag・insertAnchorAt・removeAnchorAt・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt）ごとに、関数でなければ既定へ置き換える（`console.warn`は出さない）。
+     *     省略時は次のとおり動作する（複製しない・図形を渡す待ち受けなし・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除の実体は何もしない・点を足さない・点を消さない・グラデーションのハンドルなし・グラデーションのドラッグを始めない・下絵なし・下絵のドラッグを始めない・点のツールの操作をしない・点の切り替えのドラッグを始めない・点の切り替えの効く点なし）
      */
     constructor(canvas, model, viewTransform, editRecorder = NO_EDIT_RECORDER, snapAssist = NO_SNAP_ASSIST, isFillHitExcluded = () => false, inputAssist = NO_INPUT_ASSIST) {
         this.canvas = canvas;
@@ -681,6 +726,27 @@ export class InputTracker {
             endUnderlayDrag: typeof inputAssist?.endUnderlayDrag === 'function'
                 ? (restore) => inputAssist.endUnderlayDrag(restore)
                 : NO_INPUT_ASSIST.endUnderlayDrag,
+            insertAnchorAt: typeof inputAssist?.insertAnchorAt === 'function'
+                ? (shapeId, point, tolerance) => inputAssist.insertAnchorAt(shapeId, point, tolerance)
+                : NO_INPUT_ASSIST.insertAnchorAt,
+            removeAnchorAt: typeof inputAssist?.removeAnchorAt === 'function'
+                ? (shapeId, handle) => inputAssist.removeAnchorAt(shapeId, handle)
+                : NO_INPUT_ASSIST.removeAnchorAt,
+            retractAnchorAt: typeof inputAssist?.retractAnchorAt === 'function'
+                ? (shapeId, handle, selects) => inputAssist.retractAnchorAt(shapeId, handle, selects)
+                : NO_INPUT_ASSIST.retractAnchorAt,
+            beginAnchorPull: typeof inputAssist?.beginAnchorPull === 'function'
+                ? (shapeId, handle, selects) => inputAssist.beginAnchorPull(shapeId, handle, selects)
+                : NO_INPUT_ASSIST.beginAnchorPull,
+            previewAnchorPull: typeof inputAssist?.previewAnchorPull === 'function'
+                ? (point) => inputAssist.previewAnchorPull(point)
+                : NO_INPUT_ASSIST.previewAnchorPull,
+            endAnchorPull: typeof inputAssist?.endAnchorPull === 'function'
+                ? () => inputAssist.endAnchorPull()
+                : NO_INPUT_ASSIST.endAnchorPull,
+            canConvertAnchorAt: typeof inputAssist?.canConvertAnchorAt === 'function'
+                ? (shapeId, handle) => inputAssist.canConvertAnchorAt(shapeId, handle)
+                : NO_INPUT_ASSIST.canConvertAnchorAt,
         };
 
         /**
@@ -691,7 +757,7 @@ export class InputTracker {
         this.viewTransform = viewTransform;
 
         /**
-         * 現在の内部状態（InputStateの値：IDLE / DRAWING / DRAGGING_HANDLE / MOVING_SELECTION / MARQUEE_SELECTING / SCALING_SELECTION / ROTATING_SELECTION / DRAGGING_GRADIENT_HANDLE / REDRAWING_GRADIENT / DRAGGING_UNDERLAY / DRAGGING_BEZIER_HANDLE）。状態遷移マシンの起点。
+         * 現在の内部状態（InputStateの値：IDLE / DRAWING / DRAGGING_HANDLE / MOVING_SELECTION / MARQUEE_SELECTING / SCALING_SELECTION / ROTATING_SELECTION / DRAGGING_GRADIENT_HANDLE / REDRAWING_GRADIENT / DRAGGING_UNDERLAY / DRAGGING_BEZIER_HANDLE / PULLING_ANCHOR_HANDLES）。状態遷移マシンの起点。
          * @type {string}
          */
         this.state = InputState.IDLE;
@@ -788,9 +854,33 @@ export class InputTracker {
         this.#abortOngoingOperation();
 
         this.currentMode = mode;
+        this.#anchorTool = null;
 
         this.model.clearSelection();
         this.model.clearHovered();
+
+        this.#updateCursor();
+    }
+
+    /**
+     * 頂点の選択のモードの中の点のツールを切り替える。受理するのはnull（ふつうの頂点の選択）かAnchorToolの値だけ（ほかはconsole.warnを出して何もしない）。
+     * 操作モードがVERTEXでないときもconsole.warnを出して何もしない（点のツールは頂点の選択のモードの中だけにある）。
+     * 受理したら進行中操作を中断（#abortOngoingOperation）し、値を入れてカーソルを再評価する。選択集合・頂点の選択には触れない。
+     * @param {string|null} tool 切り替え先の点のツール（AnchorToolの値、またはnull）
+     */
+    setAnchorTool(tool) {
+        if (tool !== null && !Object.values(AnchorTool).includes(tool)) {
+            console.warn(`InputTracker.setAnchorTool: 未知の点のツールのため無視します: ${tool}`);
+            return;
+        }
+        if (this.currentMode !== OperationMode.VERTEX) {
+            console.warn('InputTracker.setAnchorTool: 頂点の選択のモードではないため無視します');
+            return;
+        }
+
+        this.#abortOngoingOperation();
+
+        this.#anchorTool = tool;
 
         this.#updateCursor();
     }
@@ -827,6 +917,14 @@ export class InputTracker {
      */
     getMode() {
         return this.currentMode;
+    }
+
+    /**
+     * 今の点のツールを返す。UI側がバリデーション後の実際の内部状態を読み返して表示を同期するために用いる。
+     * @returns {string|null} 点のツール（AnchorToolの値）。ふつうの頂点の選択（や頂点の選択以外のモード）ならnull
+     */
+    getAnchorTool() {
+        return this.#anchorTool;
     }
 
     /**
@@ -1305,11 +1403,16 @@ export class InputTracker {
      * (3)ドラッグセッション中（パン・左ドラッグ。閾値以前を含む）なら何もしない（セッションは同時に1つのみ）。
      * (4)左ボタンでスペース押下中またはキャンバス移動モードならパンを開始する。パンはDRAWING状態・作成途中図形を保持したまま行う。
      * (5)左ボタン以外（右ボタン等）なら何もしない（右ボタンで左ドラッグを開始しない）。
-     * (5-1)図形作成モードで、注入された補助のacceptsDrawnLinePress(図形種別)が真（ペン）かつ、待機（IDLE）か線を引いている途中なら、押したまま引く操作の押下（#beginPenPress）を始めて終了する
+     * (5-1)図形作成モードで、注入された補助のacceptsDrawnLinePress(図形種別)が真（ペン）かつ、待機（IDLE）か線を引いている途中なら、押下点の当たり（#classifyAnchorToolPoint）をPressActionRules.resolvePenPressAction
+     * （Alt・待機か・当たり・補助のcanConvertAnchorAtを渡す。表はそのJSDoc）へ渡し、convertAnchor（線を引いていない間のAltで変えられるパスの点を押した）なら#beginAnchorConvert（選ばない）へ、
+     * penPress（上記以外のすべて。線を引いている途中を含む）なら押したまま引く操作の押下（#beginPenPress）を始めて終了する
      * （(5a)のIDLEでなければ何もしない判定より前。DRAWINGの押下も受けるため）。DragTrackerのセッション（閾値DRAG_START_THRESHOLD・click抑止'whenMoved'）だけを始め、状態は変えない。
      * 動かさずに離せば何もせず、続くclickで今のhandleClickの道筋（角の点を打つ・閉じる・終える・つながる）になる。引いている間はキーを受けない（KeyboardShortcutsのisDragging）。
      * (5a)IDLEでなければ何もしない。IDLE状態かつ頂点の選択のモード中は、押下点を#classifyPointで当たり分類し（頂点のハンドルだけに絞り込み済み）、
      * 押下点のヒゲの先（#findBezierHandle）とともに、何を始めるかはPressActionRules.resolveVertexPressAction（判定表はそのJSDocを参照。Ctrlは頂点が選ばれていないときに何も始めないかの判定にだけ使う）が決め、
+     * 点のツール（#anchorToolがnullでない）のときは、先に#classifyAnchorToolPointと#findBezierHandleの結果をPressActionRules.resolveAnchorToolPressAction（表はそのJSDoc）へ渡し、
+     * insertAnchor・removeAnchorなら補助のinsertAnchorAt・removeAnchorAtを押した時点に1回呼び（引いても何もしない）、convertAnchorなら#beginAnchorConvert、
+     * dragBezierHandleなら#beginBezierHandleDrag（breakSmoothを渡す）、nullなら何もしない（範囲選択も始めない）で終える。#anchorToolがnullなら、次の今の判定にAltを第5引数として渡し、convertAnchor（Altで押した点）は#beginAnchorConvert（選ぶ）へ振り分ける。
      * dragBezierHandle（ヒゲの先は点・ほかの図形の点より優先。頂点の選択は変えない）なら#beginBezierHandleDragでヒゲを引くドラッグ（DRAGGING_BEZIER_HANDLE。Alt・Shiftは追従のたびのイベントで読み、Escで戻さない）を開始し、
      * dragSelectedVerticesなら#beginLeftDragでハンドルのドラッグ（選んでいる頂点すべて）を開始し、
      * selectVertexAndDragならsetSelectedVertices([そのハンドル])でその頂点だけを選び直してから同じドラッグを開始し、
@@ -1360,7 +1463,18 @@ export class InputTracker {
         }
 
         if (this.currentMode === OperationMode.CREATE && this.#snapAssist.acceptsDrawnLinePress(this.currentShapeType) && (this.state === InputState.IDLE || this.#isDrawingLine())) {
-            this.#beginPenPress(event);
+            const penPoint = this.getWorldCoordinate(event);
+            const penAction = resolvePenPressAction(
+                event.altKey,
+                this.state === InputState.IDLE,
+                this.#classifyAnchorToolPoint(penPoint),
+                (shapeId, handle) => this.#inputAssist.canConvertAnchorAt(shapeId, handle),
+            );
+            if (penAction.type === 'convertAnchor') {
+                this.#beginAnchorConvert(event, penPoint, penAction.target, penAction.selects);
+            } else {
+                this.#beginPenPress(event);
+            }
             return;
         }
 
@@ -1389,18 +1503,37 @@ export class InputTracker {
 
         if (this.currentMode === OperationMode.VERTEX) {
             const point = this.getWorldCoordinate(event);
+            if (this.#anchorTool !== null) {
+                const anchorAction = resolveAnchorToolPressAction(this.#anchorTool, this.#classifyAnchorToolPoint(point), this.#findBezierHandle(point));
+                if (anchorAction === null) {
+                    return;
+                }
+                if (anchorAction.type === 'insertAnchor') {
+                    this.#inputAssist.insertAnchorAt(anchorAction.shapeId, point, this.#getWorldHitTolerance());
+                } else if (anchorAction.type === 'removeAnchor') {
+                    this.#inputAssist.removeAnchorAt(anchorAction.target.shapeId, anchorAction.target.handle);
+                } else if (anchorAction.type === 'convertAnchor') {
+                    this.#beginAnchorConvert(event, point, anchorAction.target, anchorAction.selects);
+                } else if (anchorAction.type === 'dragBezierHandle') {
+                    this.#beginBezierHandleDrag(event, point, anchorAction.target, anchorAction.breakSmooth === true);
+                }
+                return;
+            }
             const hit = this.#classifyPoint(point);
             const vertexAction = resolveVertexPressAction(
                 hit,
                 (shapeId, handle) => this.model.isVertexSelected(shapeId, handle),
                 hasCtrlModifier(event),
                 this.#findBezierHandle(point),
+                Boolean(event.altKey),
             );
             if (vertexAction === null) {
                 return;
             }
             if (vertexAction.type === 'dragBezierHandle') {
                 this.#beginBezierHandleDrag(event, point, vertexAction.target);
+            } else if (vertexAction.type === 'convertAnchor') {
+                this.#beginAnchorConvert(event, point, vertexAction.target, vertexAction.selects);
             } else if (vertexAction.type === 'dragSelectedVertices') {
                 this.#beginLeftDrag(event, InputState.DRAGGING_HANDLE, point, vertexAction.target);
             } else if (vertexAction.type === 'selectVertexAndDrag') {
@@ -1471,7 +1604,8 @@ export class InputTracker {
      * Ctrlあり：本体上なら選択集合へ1つ追加、選択中の図形なら外す（ほかの選択は残る）。空白では何もしない（解除しない）。
      * 押下時の分岐（handleMouseDown）はCtrlで変えないため、選択中の図形をCtrlで押して閾値以内で離すと、このclickで「選択中なら外す」になる
      * （閾値を超えて動かした場合は移動し、直後のclickは抑止される）。
-     * IDLE状態かつ頂点の選択のモード中では、クリック位置を#classifyPointで当たり分類し（ホバー状態は参照しない）、
+     * IDLE状態かつ頂点の選択のモード中で、点のツール（#anchorToolがnullでない）のときは何もしない（点のツールでは離した後のクリックで選択を変えない。表はPressActionRules.resolveAnchorToolPressActionのJSDoc）。
+     * 点のツールでないIDLE状態の頂点の選択のモード中では、クリック位置を#classifyPointで当たり分類し（ホバー状態は参照しない）、
      * Ctrlの有無（hasCtrlModifier。見るのはこのclickイベント＝確定の時点）を読む。判定の順は次のとおり。
      * 頂点のハンドル上なら、現在の頂点の選択・当たった頂点・CtrlをSelectionRulesのresolveVertexClickSelectionへ渡し、結果を#applyVertexSelectionChangeで反映する
      * （図形の選択は変えない。Ctrlなし：その頂点のみの単一選択。Ctrlあり：未選択なら頂点の選択へ追加、選択中なら外す）。
@@ -1566,6 +1700,9 @@ export class InputTracker {
         }
 
         if (this.currentMode === OperationMode.VERTEX) {
+            if (this.#anchorTool !== null) {
+                return;
+            }
             const hit = this.#classifyPoint({ x, y });
             const additive = hasCtrlModifier(event);
             if (hit.handle) {
@@ -1753,6 +1890,7 @@ export class InputTracker {
      * キャンバスのdblclickイベントのハンドラ。頂点の選択のモードで線・パスの区間の上をダブルクリックしたとき、その位置に点を足す入口。
      * クリックと同じ当たり分類（#classifyPoint・同じ許容幅）の結果を、操作モード・入力状態・ドラッグ中か・直前のclickが抑止されたか（#lastClickSuppressed）と共に
      * VertexEditRules.resolveDoubleClickInsertTargetへ渡し、図形のidが返ったときだけ補助のinsertVertexAt(idのワールド座標・許容幅)を呼ぶ。
+     * 点のツール（#anchorTool）も渡し、nullでなければ規則がnullを返して何もしない。
      * 計算・判定は持たない（足せるか・足す形・履歴の記録は補助の実体の側）。修飾キーは見ない。
      * 点を足した後に#updateCursorを呼ばないため、カーソルの形は次にマウスを動かすまで前のままになる。
      * Ctrlのダブルクリックでは1回目・2回目のクリックで図形の選択の追加・解除が起きるが、補助が点を足すときにその図形だけを選ぶため、最後は足した図形だけが選ばれる。
@@ -1769,6 +1907,7 @@ export class InputTracker {
             isDragging: this.#drag.isActive(),
             clickSuppressed: this.#lastClickSuppressed,
             hit: this.#classifyPoint(point),
+            anchorTool: this.#anchorTool,
         });
         if (shapeId === null) {
             return;
@@ -1863,7 +2002,7 @@ export class InputTracker {
 
     /**
      * 現在のInputStateが左ドラッグ（DragTrackerのセッションで追従する選択モードのドラッグ）の状態かを返す。
-     * DRAGGING_HANDLE・MOVING_SELECTION・MARQUEE_SELECTING・SCALING_SELECTION・ROTATING_SELECTION・DRAGGING_GRADIENT_HANDLE・REDRAWING_GRADIENT・DRAGGING_UNDERLAY・DRAGGING_BEZIER_HANDLE。パン（InputStateと直交する）は含まない。
+     * DRAGGING_HANDLE・MOVING_SELECTION・MARQUEE_SELECTING・SCALING_SELECTION・ROTATING_SELECTION・DRAGGING_GRADIENT_HANDLE・REDRAWING_GRADIENT・DRAGGING_UNDERLAY・DRAGGING_BEZIER_HANDLE・PULLING_ANCHOR_HANDLES。パン（InputStateと直交する）は含まない。
      * 足さないと#applyLeftDragUpdateが先頭で返り、ヒゲの追従が動かない（ズーム直後の追従のし直しと、カーソルの規則へ渡すisLeftDragStateでも使われる）。
      * @returns {boolean}
      */
@@ -1877,7 +2016,8 @@ export class InputTracker {
             this.state === InputState.ROTATING_SELECTION ||
             this.state === InputState.DRAGGING_GRADIENT_HANDLE ||
             this.state === InputState.REDRAWING_GRADIENT ||
-            this.state === InputState.DRAGGING_UNDERLAY
+            this.state === InputState.DRAGGING_UNDERLAY ||
+            this.state === InputState.PULLING_ANCHOR_HANDLES
         );
     }
 
@@ -1947,6 +2087,7 @@ export class InputTracker {
      * 含まれていなければtarget1つだけ。図形が無い組・位置が得られない組は飛ばす。ただしアンカーは位置が得られなくても残す。
      * DRAGGING_HANDLE以外の押下では空配列にする）。
      * 閾値以内では図形・選択矩形は変化しない。
+     * 点の切り替えのドラッグ（PULLING_ANCHOR_HANDLES）だけは、離した後のclickを動かしたかによらず抑止する（suppressClick: 'always'。押した時点で点を操作しており、続くclickで点を打たせない）。
      * 追従（onMove）は#applyLeftDragUpdate、開始（onStart）は#onLeftDragStart、
      * 終了（onEnd：左ボタンの解放）は#onLeftDragEnd、中断（onCancel：blur・setMode・abortOngoingOperation・Esc（cancelDraftOrClearSelectionの(1)。拡大縮小・回転・グラデーション・下絵のドラッグ中のみ））は#onLeftDragCancelが担う。
      * DRAGGING_HANDLEで開始できたときは、注入された補助のresolveDragEndpoint(図形id, ハンドル名)で端点のハンドルかを解決し、
@@ -1954,7 +2095,7 @@ export class InputTracker {
      * この解決は#vertexDragOriginsが1つだけのときに限る（頂点を2つ以上動かすときは結合する吸い付きをせず、#dragEndpointはnullのまま。
      * 吸い付くだけは#dragEndpointによらず#applyLeftDragUpdateが押した頂点について照会する）。
      * @param {MouseEvent} event ドラッグを開始したmousedownイベント
-     * @param {'DRAGGING_HANDLE'|'MOVING_SELECTION'|'MARQUEE_SELECTING'|'SCALING_SELECTION'|'ROTATING_SELECTION'|'DRAGGING_GRADIENT_HANDLE'|'REDRAWING_GRADIENT'|'DRAGGING_UNDERLAY'|'DRAGGING_BEZIER_HANDLE'} nextState 遷移先の状態（InputStateの値。SCALING_SELECTION・ROTATING_SELECTION・グラデーションの2つ・DRAGGING_UNDERLAY・DRAGGING_BEZIER_HANDLEでは#moveOrigin等は
+     * @param {'DRAGGING_HANDLE'|'MOVING_SELECTION'|'MARQUEE_SELECTING'|'SCALING_SELECTION'|'ROTATING_SELECTION'|'DRAGGING_GRADIENT_HANDLE'|'REDRAWING_GRADIENT'|'DRAGGING_UNDERLAY'|'DRAGGING_BEZIER_HANDLE'|'PULLING_ANCHOR_HANDLES'} nextState 遷移先の状態（InputStateの値。SCALING_SELECTION・ROTATING_SELECTION・グラデーションの2つ・DRAGGING_UNDERLAY・DRAGGING_BEZIER_HANDLEでは#moveOrigin等は
      *     nullのまま、#vertexDragOriginsは空のまま。#scaleDrag・#rotateDrag・#gradientDrag・#underlayDrag・#bezierHandleDragは呼び出し側の#beginScaleSelection・#beginRotateSelection・#beginGradientDrag・#beginUnderlayDrag・#beginBezierHandleDragが先に設定する）
      * @param {{x: number, y: number}} point 押下点（ワールド座標）
      * @param {{shapeId: string, handle: string} | null} [target=null] DRAGGING_HANDLEの操作対象（頂点ハンドルが属する図形のid（単一）と
@@ -1970,7 +2111,7 @@ export class InputTracker {
                 onEnd: (e, moved) => this.#onLeftDragEnd(e, moved),
                 onCancel: () => this.#onLeftDragCancel(),
             },
-            { threshold: DRAG_START_THRESHOLD, suppressClick: 'whenMoved' },
+            { threshold: DRAG_START_THRESHOLD, suppressClick: nextState === InputState.PULLING_ANCHOR_HANDLES ? 'always' : 'whenMoved' },
         );
         if (!started) {
             return false;
@@ -2140,8 +2281,9 @@ export class InputTracker {
      * @param {MouseEvent} event ドラッグを開始したmousedownイベント
      * @param {{x: number, y: number}} point 押下点（ワールド座標）
      * @param {import('./BezierHandleRules.js').BezierHandleView} handle 押したヒゲ（#findBezierHandleの結果）
+     * @param {boolean} [breakSmooth=false] 押した時点で角にして引く指示（点の切り替えのツールの押下では真。追従のAltと合わせて図形のcreateWithBezierHandleの第4引数へ渡す）
      */
-    #beginBezierHandleDrag(event, point, handle) {
+    #beginBezierHandleDrag(event, point, handle, breakSmooth = false) {
         const original = this.model.getEditableShapes().find((shape) => shape.id === handle.shapeId);
         if (!original) {
             return;
@@ -2152,6 +2294,7 @@ export class InputTracker {
             anchor: { x: handle.anchor.x, y: handle.anchor.y },
             tip: { x: handle.tip.x, y: handle.tip.y },
             pressPoint: point,
+            breakSmooth,
         };
         if (!this.#beginLeftDrag(event, InputState.DRAGGING_BEZIER_HANDLE, point)) {
             this.#bezierHandleDrag = null;
@@ -2176,6 +2319,33 @@ export class InputTracker {
     }
 
     /**
+     * 点の切り替えの押下（点のツールの切り替え・頂点の選択のAlt・ペンのAltの入口が共有）。押した点の図形（model.getEditableShapes()のうちtargetのid）の
+     * getHandlePositionを点の位置として#anchorPullへ控え（位置が無ければ何もしない）、#beginLeftDragでPULLING_ANCHOR_HANDLESのドラッグを始める
+     * （開始できなければ#anchorPullをnullへ戻す。閾値以前を含み、離した後のclickは抑止される）。押した所は控えない。判定・計算は持たない。
+     * @param {MouseEvent} event ドラッグを開始したmousedownイベント
+     * @param {{x: number, y: number}} point 押下点（ワールド座標）
+     * @param {{shapeId: string, handle: string}} target 押した点（当たり分類のhandle）
+     * @param {boolean} selects 操作した図形・点を選ぶか（ペンのAltの入口は偽）
+     */
+    #beginAnchorConvert(event, point, target, selects) {
+        const shape = this.model.getEditableShapes().find((s) => s.id === target.shapeId);
+        const position = shape ? shape.getHandlePosition(target.handle) : null;
+        if (!position) {
+            return;
+        }
+        this.#anchorPull = {
+            shapeId: target.shapeId,
+            handle: target.handle,
+            selects,
+            anchor: { x: position.x, y: position.y },
+            active: false,
+        };
+        if (!this.#beginLeftDrag(event, InputState.PULLING_ANCHOR_HANDLES, point)) {
+            this.#anchorPull = null;
+        }
+    }
+
+    /**
      * 左ドラッグの移動量が閾値を超えた時点の処理（DragTrackerのonStart）。
      * 状態がMOVING_SELECTION（本体ドラッグ）・DRAGGING_HANDLE（ハンドル変形）・SCALING_SELECTION（拡大縮小）・ROTATING_SELECTION（回転）・DRAGGING_BEZIER_HANDLE（ヒゲを引く）のときのみ、記録先の
      * beginEdit()を呼んで#isEditOpenを立てる（まだ図形は動いていない時点の状態が「前の状態」になる。確定は#finishLeftDrag()）。
@@ -2185,6 +2355,8 @@ export class InputTracker {
      * #gradientDrag.activeを立ててbeginEdit()・#isEditOpenを立てる（偽なら編集操作を開かず、以後の追従・確定・中断は何もしない）。
      * DRAGGING_UNDERLAYでは、注入された補助のbeginUnderlayDrag()（引き始めの控え）を呼び、結果を#underlayDrag.activeへ入れる
      * （編集操作として伝えない＝beginEditは呼ばず#isEditOpenも立てない。偽なら以後の追従・確定・中断は何もしない）。
+     * PULLING_ANCHOR_HANDLESでは、先に注入された補助のbeginAnchorPull(図形id, ハンドル名, selects)を呼び、真のときだけ#anchorPull.activeを立ててbeginEdit()・#isEditOpenを立てる
+     * （偽なら編集操作を開かず、以後の追従・確定・中断は何もしない）。
      * MARQUEE_SELECTING（範囲選択）では呼ばない（編集操作ではないため）。閾値以内で離した場合は本メソッドが呼ばれないため記録しない。
      * 状態は押下時（#beginLeftDrag）に遷移済みである（DragTracker.begin()はonStartを同期的に呼ばず、閾値超過時のmousemoveで呼ぶ）。
      * あわせて、押下前のホバー表示が古いまま残らないようホバー状態をクリアし、カーソル形状を更新する。
@@ -2207,6 +2379,14 @@ export class InputTracker {
         if (this.#underlayDrag !== null && this.state === InputState.DRAGGING_UNDERLAY) {
             this.#underlayDrag.active = this.#inputAssist.beginUnderlayDrag();
         }
+        if (this.#anchorPull !== null && this.state === InputState.PULLING_ANCHOR_HANDLES) {
+            const pull = this.#anchorPull;
+            pull.active = this.#inputAssist.beginAnchorPull(pull.shapeId, pull.handle, pull.selects);
+            if (pull.active) {
+                this.#editRecorder.beginEdit();
+                this.#isEditOpen = true;
+            }
+        }
         this.model.clearHovered();
         this.#updateCursor();
     }
@@ -2227,6 +2407,7 @@ export class InputTracker {
      * DRAGGING_GRADIENT_HANDLE・REDRAWING_GRADIENTなら#applyGradientUpdateへ振り分ける（Shift・Ctrlは追従のたびの本イベントで読む。Altは読まない）。
      * DRAGGING_UNDERLAYなら#applyUnderlayUpdateへ振り分ける（Shift・Altは追従のたびの本イベントで読む。Ctrlは読まない）。
      * DRAGGING_BEZIER_HANDLEなら#applyBezierHandleUpdateへ振り分ける（Shift・Ctrl・Altは追従のたびの本イベントで読む。吸い付きは照会しない）。
+     * PULLING_ANCHOR_HANDLESなら#applyAnchorPullUpdateへ振り分ける（Shift・Ctrlは追従のたびの本イベントで読む。Altは読まない）。
      * DRAGGING_HANDLEなら、押下時に#vertexDragOriginsへ記憶した頂点インデックス・位置を使い（追従では解決し直さない）、
      * 動かす頂点すべてをmodel.updateVertices()へ1回で渡す（変更通知は1回。選択集合は変更しない）。
      * 対象図形が存在しない、またはアンカー（押した頂点）が#vertexDragOriginsに無い場合は何もしない。
@@ -2280,6 +2461,11 @@ export class InputTracker {
 
         if (this.state === InputState.DRAGGING_BEZIER_HANDLE) {
             this.#applyBezierHandleUpdate(event, { x, y });
+            return;
+        }
+
+        if (this.state === InputState.PULLING_ANCHOR_HANDLES) {
+            this.#applyAnchorPullUpdate(event, { x, y });
             return;
         }
 
@@ -2412,11 +2598,35 @@ export class InputTracker {
             constrain: Boolean(event.shiftKey),
             step: resolveUnitSnapStep(this.#inputAssist.getUnitSnapStep(), hasCtrlModifier(event)),
         });
-        const next = drag.original.createWithBezierHandle(drag.name, point.x, point.y, Boolean(event.altKey));
+        const next = drag.original.createWithBezierHandle(drag.name, point.x, point.y, drag.breakSmooth || Boolean(event.altKey));
         if (next === null) {
             return;
         }
         this.model.replaceShapesKeepingIds([{ id: drag.original.id, shape: next }]);
+    }
+
+    /**
+     * 点の切り替えのドラッグの追従（#applyLeftDragUpdateから）。#anchorPullが無い・activeが偽なら何もしない。
+     * 引いた先はBezierHandleRulesのresolveBezierHandleDragPointに、tip・pressPointとも点の位置（#anchorPull.anchor）を渡して求める
+     * （目標が「点＋（カーソル−点）」＝カーソルそのものになり、出る側のヒゲの向きが点から今のカーソルへ向く。押した所を渡すと押した位置のずれだけ向きがずれる）。
+     * Shift（constrain）・刻み（resolveUnitSnapStep(getUnitSnapStep(), Ctrlの有無)）は追従のたびのイベントから読み、規則へ渡すだけ。ヒゲを引く計算は持たず、結果を補助のpreviewAnchorPullへ渡す。
+     * @param {MouseEvent} event カーソル位置とshiftKey・ctrlKey・metaKeyを持つイベント（mousemoveまたはwheel）
+     * @param {{x: number, y: number}} pointer カーソル位置（ワールド座標）
+     */
+    #applyAnchorPullUpdate(event, pointer) {
+        const pull = this.#anchorPull;
+        if (pull === null || !pull.active) {
+            return;
+        }
+        const point = resolveBezierHandleDragPoint({
+            anchor: pull.anchor,
+            tip: pull.anchor,
+            pressPoint: pull.anchor,
+            pointer,
+            constrain: Boolean(event.shiftKey),
+            step: resolveUnitSnapStep(this.#inputAssist.getUnitSnapStep(), hasCtrlModifier(event)),
+        });
+        this.#inputAssist.previewAnchorPull(point);
     }
 
     /**
@@ -2511,6 +2721,7 @@ export class InputTracker {
      * DRAGGING_GRADIENT_HANDLE・REDRAWING_GRADIENTで#gradientDrag.activeが真（閾値を超えて反映先を控えた）ときは、#finishLeftDragの前に#gradientDragをnullにしてから
      * 注入された補助のendGradientDrag(false)を呼ぶ（確定。引き直しの線を消すための再描画の通知を、線の控えを消した後に起こすため。commitEditは#finishLeftDragで1件）。
      * DRAGGING_UNDERLAYで#underlayDrag.activeが真のときは、#finishLeftDragの前に#underlayDragをnullにしてから注入された補助のendUnderlayDrag(false)を呼ぶ（離して覚える。記録しない）。
+     * PULLING_ANCHOR_HANDLES（点の切り替え）は#endAnchorPullIfPullingが、動かさずに離したら補助のretractAnchorAt、動かして引いていたら補助のendAnchorPullを呼ぶ。
      * @param {MouseEvent} event 終了のきっかけとなったイベント（通常はmouseup。buttons検知時はmousemove）。範囲選択のCtrlはこのイベントから読む
      * @param {boolean} moved 閾値を超えて動かしたか
      */
@@ -2536,6 +2747,7 @@ export class InputTracker {
         }
         this.#endGradientDragIfActive(false);
         this.#endUnderlayDragIfActive(false);
+        this.#endAnchorPullIfPulling(moved);
         this.#finishLeftDrag();
     }
 
@@ -2548,6 +2760,7 @@ export class InputTracker {
      * DRAGGING_GRADIENT_HANDLE・REDRAWING_GRADIENTで#gradientDrag.activeが真なら、#gradientDragをnullにしてから注入された補助のendGradientDrag(true)で引き始めの値へ戻す
      * （commitEditは前後が同じため記録されない。反映先を控えなかったときは何もしない）。
      * DRAGGING_UNDERLAYで#underlayDrag.activeが真なら、#underlayDragをnullにしてから注入された補助のendUnderlayDrag(true)で引き始めへ戻す（記録しない）。
+     * PULLING_ANCHOR_HANDLES（点の切り替え）で#anchorPull.activeが真なら、補助のendAnchorPull()で控えを消す（変化は戻さず、#finishLeftDragで1件として確定される。ヒゲを引くドラッグと同じ）。
      * それ以外（本体ドラッグ・ハンドル変形・ヒゲを引くDRAGGING_BEZIER_HANDLE）は反映済みの変化を取り消さず、#finishLeftDragで1件として確定される（Escは中断に入れず、ヒゲの引きを戻さない）。その後#finishLeftDragで後始末する。
      */
     #onLeftDragCancel() {
@@ -2564,7 +2777,28 @@ export class InputTracker {
         }
         this.#endGradientDragIfActive(true);
         this.#endUnderlayDragIfActive(true);
+        if (this.#anchorPull !== null && this.#anchorPull.active) {
+            this.#inputAssist.endAnchorPull();
+        }
         this.#finishLeftDrag();
+    }
+
+    /**
+     * 点の切り替えのドラッグの離したときの処理（#onLeftDragEndから、#finishLeftDragの前に呼ぶ）。点の切り替えのドラッグ（#anchorPullがあり状態がPULLING_ANCHOR_HANDLES）でなければ何もしない。
+     * 動かさずに離した（movedが偽）なら、補助のretractAnchorAt(図形id, ハンドル名, selects)を呼ぶ（記録は実体の側）。
+     * 動かして離した（movedが真）なら、引いていた（activeが真）ときだけ補助のendAnchorPull()を呼ぶ（記録は#finishLeftDragのcommitEdit）。
+     * @param {boolean} moved 閾値を超えて動かしたか
+     */
+    #endAnchorPullIfPulling(moved) {
+        const pull = this.#anchorPull;
+        if (pull === null || this.state !== InputState.PULLING_ANCHOR_HANDLES) {
+            return;
+        }
+        if (!moved) {
+            this.#inputAssist.retractAnchorAt(pull.shapeId, pull.handle, pull.selects);
+        } else if (pull.active) {
+            this.#inputAssist.endAnchorPull();
+        }
     }
 
     /**
@@ -2678,7 +2912,7 @@ export class InputTracker {
 
     /**
      * 左ドラッグの終了・中断時の後始末（#onLeftDragEnd・#onLeftDragCancelから呼ばれる）。
-     * IDLE状態へ戻し、作業用フィールド（activeHandle・activeShapeId・#moveOrigin・#appliedMoveDelta・#marqueeAnchor・#unitSnapHandleOrigin・#scaleDrag・#rotateDrag・#gradientDrag・#underlayDrag・#bezierHandleDrag）をnullに、#vertexDragOriginsを空配列に、#duplicateOnMoveをfalseにして、
+     * IDLE状態へ戻し、作業用フィールド（activeHandle・activeShapeId・#moveOrigin・#appliedMoveDelta・#marqueeAnchor・#unitSnapHandleOrigin・#scaleDrag・#rotateDrag・#gradientDrag・#underlayDrag・#bezierHandleDrag・#anchorPull）をnullに、#vertexDragOriginsを空配列に、#duplicateOnMoveをfalseにして、
      * カーソル形状を再評価する。ドラッグ中に反映した変更（頂点・位置）はここでは取り消さない（拡大縮小・回転の中断だけは呼び出し前の#onLeftDragCancelで引き始めの形に戻してある。回転の離す・中断は呼び出し前に#rotateDragを消して図形の差し替えを通知済み）。
      * 範囲選択の確定・選択矩形の破棄は呼び出し前に済ませること。click抑止フラグの管理はDragTrackerが担う。
      * 冒頭で、#isEditOpenが立っていれば（閾値超過時にbeginEdit()済みの移動・変形・拡大縮小・回転・ヒゲを引く・グラデーションのドラッグ。下絵のドラッグは編集操作として伝えないため含まない）記録先のcommitEdit()を呼んで下ろす
@@ -2706,6 +2940,7 @@ export class InputTracker {
         this.#gradientDrag = null;
         this.#underlayDrag = null;
         this.#bezierHandleDrag = null;
+        this.#anchorPull = null;
         this.#updateCursor();
     }
 
@@ -2806,6 +3041,24 @@ export class InputTracker {
             this.currentMode === OperationMode.VERTEX,
             this.model.getCompoundPaths(),
             this.model.getClipLayers()
+        );
+    }
+
+    /**
+     * 指定位置の点のツール・ペンのAltの入口用の当たり分類を行う（受け渡しのみ。規則の正本はPointHitRules.classifyAnchorToolPointHit）。
+     * モデルの変えられる図形の配列（getEditableShapes）・選択中かの照会・座標・許容誤差（#getWorldHitTolerance）・切り抜きの層（model.getClipLayers()）を渡して結果を返すだけ。
+     * 点は選んでいない図形のものも対象（選んでいる図形が先）、区間は輪郭だけ。#classifyPointと違い操作モードは見ない。
+     * @param {{x: number, y: number}} point 判定位置（ワールド座標）
+     * @returns {PointHit} 当たり分類の結果（handleが点、bodyIdが区間。ともにnullなら空白）
+     */
+    #classifyAnchorToolPoint(point) {
+        return classifyAnchorToolPointHit(
+            this.model.getEditableShapes(),
+            (id) => this.model.isSelected(id),
+            point.x,
+            point.y,
+            this.#getWorldHitTolerance(),
+            this.model.getClipLayers(),
         );
     }
 
