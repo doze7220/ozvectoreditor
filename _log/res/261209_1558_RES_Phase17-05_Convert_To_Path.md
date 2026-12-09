@@ -215,7 +215,7 @@
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する（`main.js → edit/`・`wiring/ → edit/`は今の表にあり、増えない）。
 
-*   [ ] タスク5: 開発資料（`PROJECT_ARCHITECTURE.md`）へ更新予定を反映する
+*   [x] タスク5: 開発資料（`PROJECT_ARCHITECTURE.md`）へ更新予定を反映する
     *   **監査** : あり（資料の反映に加え、ソース`js/edit/PathConvertEditor.js`の例外のコメントを消す）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（更新）
@@ -261,7 +261,9 @@
 
 ### タスク5: 開発資料（`PROJECT_ARCHITECTURE.md`）へ更新予定を反映する
 *   **作業内容** :
-    *   (未記入)
+    *   `PROJECT_ARCHITECTURE.md`へ3点を反映：1章 層の地図の`shapes/`の共通の関数の列挙へ`EllipseBezier`、1章 importの表`js/edit/ -> js/shapes/`の「出元だけ」へ`PathConvertEditor`、2章 責務の持ち主へ「四角・円・弧・直線をパスの形に読み替える式」の1行（`PathJoinRules.js`の`segmentKindsOf`の前の行ではなく`BezierHandle`の行と`PathJoinRules`のツールの種類の行の間）。
+    *   `js/edit/PathConvertEditor.js`の`// check-rules-ignore import:`の例外のコメントの1行を消した（ほかは未変更）。
+    *   `node tools/check-rules.js`は違反0件（`[ignore]`の違反なし）、`node --test`は5885件全合格。
 
 ## 5. 懸念事項・要確認ポイント
 *   **【関係する範囲】の外で読んだもの（REQ 作業手順1）**：

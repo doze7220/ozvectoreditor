@@ -3,7 +3,6 @@
  * DOM・操作モード・図形種別の判定（変えられる図形かの判定は規則に任せる）・ハンドル名の形式を持たない。
  */
 // 依存の向き: `edit/`から`shapes/`（図形をまたぐ規則の関数）への下向きの依存のみ（`main.js → edit → io → core → shapes`の一方向に沿い、`shapes/`は`edit/`を読まないため循環しない）。
-// check-rules-ignore import: edit/ → shapes/ の「出元だけ」への PathConvertEditor の追加は開発資料の反映（タスク5）で行う
 import { isPathConvertibleShape, planPathConversion } from '../shapes/PathConvertRules.js';
 
 /**
