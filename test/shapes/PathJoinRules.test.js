@@ -1470,10 +1470,12 @@ describe('PathJoinRules 曲線のパスと続けて引く線の形（Phase 09-01
             assert.deepEqual(r.toJSON().segments, [bezierSeg(10, 2, 20, 4)]);
             assert.equal(removeLastDrawnPoint(makeCurveDrawn([[0, 0], [10, 0]]), 'curve'), null);
         });
-        it("buildFinishedDrawnLineは打った点2つでLine・3つで打った点だけから求めた'bezier'の開いたパス", () => {
-            const two = buildFinishedDrawnLine(makeCurveDrawn([[0, 0], [10, 0], [10, 0]]), false, 'curve');
-            assert.equal(two.type, 'line');
-            assert.deepEqual(coordsOf(two.toJSON().points), [[0, 0], [10, 0]]);
+        it("buildFinishedDrawnLineは打った点2つでも'bezier'の区間1つの開いたパス（Lineでない）・3つで打った点だけから求めた'bezier'の開いたパス", () => {
+            const two = buildFinishedDrawnLine(makeCurveDrawn([[0, 0], [30, 0], [30, 0]]), false, 'curve');
+            assert.equal(two.type, 'path');
+            assert.equal(two.toJSON().closed, false);
+            assert.deepEqual(coordsOf(two.toJSON().points), [[0, 0], [30, 0]]);
+            assert.deepEqual(two.toJSON().segments, [bezierSeg(10, 0, 20, 0)]);
             const three = buildFinishedDrawnLine(makeCurveDrawn([[0, 0], [120, 0], [120, 120], [200, 200]]), false, 'curve');
             assert.equal(three.type, 'path');
             assert.equal(three.toJSON().closed, false);

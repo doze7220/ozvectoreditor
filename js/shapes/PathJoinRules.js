@@ -770,7 +770,7 @@ function drawnCurveSegments(points, closed) {
  * ツールの種類の表の1行（非公開）。`resolveDrawnToolMode`の結果。
  * @typedef {Object} DrawnToolMode
  * @property {boolean} keepSpecs 真なら作成途中の線の区間の値をそのまま使う（求め直さない。ペン）。偽なら打った点から`drawnCurveSegments`で求め直す（曲線のツール）
- * @property {boolean} line 頂点2つの開いた線を`Line`にしてよいか
+ * @property {boolean} line 頂点2つの開いた線を`Line`にしてよいか（今はどの行も偽。表の選べる値として列を残す）
  * @property {boolean} handleDrag 押したまま引いてヒゲを出せるか（`acceptsDrawnHandleDrag`）
  */
 
@@ -780,8 +780,11 @@ function drawnCurveSegments(points, closed) {
  *   - `'pen'`：作成途中の線の区間の値をそのまま使う（求め直さない）。開いたまま点2つでもパス。
  *     作成途中の線の形は、点`[P0..Pn, T]`（`P0..Pn`＝打った点、`T`＝付いてくる線の先）・区間`[s1..sn, t]`（`t`＝`Pn→T`の付いてくる線の区間）。
  *     `Pn`の出る側のヒゲは`t`の`control1`（`t`が`'bezier'`のとき）、入る側は`sn`の`control2`。
- *   - `'curve'`：区間の引っ張る点を打った点の並びから`drawnCurveSegments`で毎回求め直す。開いたまま点2つなら`Line`。
- *     求め直しは表の結果が曲線のツールのときだけ当てる。
+ *   - `'curve'`：区間の引っ張る点を打った点の並びから`drawnCurveSegments`で毎回求め直す。開いたまま点2つでもパス
+ *     （区間は`drawnCurveSegments`の1区間で、直線と同じ形）。求め直しは表の結果が曲線のツールのときだけ当てる。
+ *     点を打つだけで点を通る曲線になり、押して引いてもヒゲを出さない（`handleDrag`が偽）。作成途中の線の引っ張る点だけを求め直し、
+ *     引き終えた線はふつうの`'bezier'`の区間のパスで、その後に点を動かしても求め直さない。点を角にする操作は無い。
+ *   - ペンとの違いはこの表の行の値（`keepSpecs`・`handleDrag`）だけ。終え方・閉じる・描き足し・つながる・最後の点の取り消し・吸い付きは同じ関数を通る。
  *   - 押したまま引いてヒゲを出せるか（`handleDrag`）：ペンだけ真（`acceptsDrawnHandleDrag`）。
  *   - それ以外の値（省いた`undefined`を含む）：`null`（続けて引く線の操作は計画なし）。
  * @param {string} tool ツールの種類（`DRAWN_LINE_TOOL`の値）
@@ -789,7 +792,7 @@ function drawnCurveSegments(points, closed) {
  */
 function resolveDrawnToolMode(tool) {
     if (tool === DRAWN_LINE_TOOL.PEN) return { keepSpecs: true, line: false, handleDrag: true };
-    if (tool === DRAWN_LINE_TOOL.CURVE) return { keepSpecs: false, line: true, handleDrag: false };
+    if (tool === DRAWN_LINE_TOOL.CURVE) return { keepSpecs: false, line: false, handleDrag: false };
     return null;
 }
 
@@ -946,7 +949,8 @@ export function removeLastDrawnPoint(drawn, tool) {
  * 作成途中の線の約束・引数を書き換えないこと・共有しないことは`addDrawnPoint`と同じ。スタイルは`drawn`のもの。
  * ペンは区間の値をそのまま使い（付いてくる線の区間`t`を除く）、開いたまま点2つでもパス。閉じるときの閉じる区間（`Pn→P0`）は`t`が`'bezier'`なら
  * `{ bezier, control1: t.control1, control2: P0 }`、そうでなければ`'line'`。
- * 曲線のツールは区間を打った点だけから求め直す（`drawnCurveSegments`。付いてくる線の先は含めない）。点2つで開いたまま終えた線は`Line`になる（データ上は直線）。
+ * 曲線のツールは区間を打った点だけから求め直す（`drawnCurveSegments`。付いてくる線の先は含めない）。点2つで開いたまま終えてもパスになる。
+ * 開いたまま終えた線の区間は、最後の点を打つ直前（付いてくる線の先が最後の点の位置にあったとき）の作成途中の線の区間と同じ値になる（同じ点の並びを同じ式で求めるため）。
  * 閉じて終えるとき、曲線のツールなら閉じたパスは1周を折り返して求める（始点のところもなめらかになる）。このため、始点へ吸い付いている間の形と閉じた後の形は始点付近で少し変わる。
  * ペンで閉じるとき`startHandle`（始点の外側のヒゲ＝閉じる区間の始点の側の引っ張る点）があれば、閉じる区間は`t`が`'line'`でも
  * `{ bezier, control1: t.control1 ?? Pn, control2: startHandle }`の曲線になる（`startHandle`が無ければ上のとおり）。開いたまま終えるときと曲線のツールでは使わない。
@@ -954,7 +958,7 @@ export function removeLastDrawnPoint(drawn, tool) {
  * @param {boolean} [closed=false] 閉じて終えるか
  * @param {string} tool ツールの種類（`DRAWN_LINE_TOOL`の値）。値でなければ`null`
  * @param {{x: number, y: number}|null} [startHandle] 閉じる区間の`control2`にする始点の外側のヒゲ（絶対座標）。省くと`null`
- * @returns {Line|Path|null} 開いたまま：打った点が2つ未満でnull・2つで`Line`（ペンは`Path`）・3つ以上で開いた`Path`。閉じて：打った点が`CLOSED_MIN_POINTS`未満でnull、それ以外は閉じた`Path`（始点を重ねて足さない）。続けて引く線の形でない・ツールの種類が不明ならnull（idはnull）
+ * @returns {Line|Path|null} 開いたまま：打った点が2つ未満でnull・2つ以上で開いた`Path`。閉じて：打った点が`CLOSED_MIN_POINTS`未満でnull、それ以外は閉じた`Path`（始点を重ねて足さない）。続けて引く線の形でない・ツールの種類が不明ならnull（idはnull）
  */
 export function buildFinishedDrawnLine(drawn, closed = false, tool, startHandle = null) {
     if (!isDrawnLineShape(drawn)) return null;

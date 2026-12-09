@@ -955,7 +955,7 @@ test("clickDrawnLine（曲線のツール・点を打つ）: 全区間'bezier'�
     assert.deepEqual(data.segments, [bez(40, 0, 100, 0), bez(140, 0, 120, 0)]);
 });
 
-test('実物の組み合わせ（曲線のツール）: 点2つで終える → line1件・履歴1件', () => {
+test("実物の組み合わせ（曲線のツール）: 点2つで終える → 'bezier'の区間1つのパス1件（Lineでない）・履歴1件", () => {
     const { model, history, snapper } = setupReal([]);
     startSmoothDraft(model, [{ x: 0, y: 0 }, { x: 100, y: 0 }]);
     assert.equal(snapper.clickDrawnLine(null, null, 'curve'), true);
@@ -963,7 +963,9 @@ test('実物の組み合わせ（曲線のツール）: 点2つで終える → 
     snapper.finishDrawnLine(null, 'curve');
     const shapes = dump(model);
     assert.equal(shapes.length, 1);
-    assert.equal(shapes[0].type, 'line');
+    assert.equal(shapes[0].type, 'path');
+    assert.equal(shapes[0].segments.length, 1);
+    assert.equal(shapes[0].segments[0].kind, 'bezier');
     assert.equal(history.canUndo(), true);
     assert.equal(history.undo(), true);
     assert.deepEqual(dump(model), []);

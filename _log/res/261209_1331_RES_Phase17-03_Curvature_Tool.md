@@ -82,7 +82,7 @@
 ## 3. タスクリスト
 各タスクの作業内容の最後の3項目（JSDocの確認・詳細作業内容の記入・開発資料の更新予定の追記）は、REQの「計画書に必ず含めるべきタスクごとの作業」で、どのタスクでも行う。どのタスクも終わりで`node --test`が全件合格し、`node tools/check-rules.js`が終了コード0で、画面が開ける（起動時にエラーにならない）こと。
 
-*   [ ] タスク1: 曲線ツールの線を点2つでもパスにし、描き方をテストで固める（要件2〜4）
+*   [x] タスク1: 曲線ツールの線を点2つでもパスにし、描き方をテストで固める（要件2〜4）
     *   **監査** : あり（続けて引く線の規則の変更・新しいテスト）
     *   **対象ファイル** :
         *   `./js/shapes/PathJoinRules.js` :（更新。ツールの種類の表の`'curve'`の行とJSDocだけ）
@@ -171,7 +171,11 @@
 
 ### タスク1: 曲線ツールの線を点2つでもパスにし、描き方をテストで固める
 *   **作業内容** :
-    *   (未記入)
+    *   `PathJoinRules.js`：`resolveDrawnToolMode`の`'curve'`の行を`line: false`にした。JSDoc（表の`'curve'`の行・ペンとの違い、`DrawnToolMode.line`、`buildFinishedDrawnLine`の説明と`@returns`）を直した。`buildLineOrPath`のJSDocは表の値と食い違わないので変更なし。曲線ツールが`Line`を返す旨の記述はほかに残っていない（grep確認）。
+    *   `PathJoinRules.test.js`：「buildFinishedDrawnLineは打った点2つでも'bezier'の区間1つの開いたパス…」に直し、入力`[[0,0],[30,0],[30,0]]`で`path`・開いた線・`bezierSeg(10,0,20,0)`を確かめる形にした。
+    *   `EndpointSnapper.test.js`：点2つで終えるテストを`'path'`・区間1つ`'bezier'`・履歴1件・undoで消えるに直し、テスト名も直した。
+    *   新規：`test/shapes/PathJoinRules.curve.test.js`（開いたまま終えた形＝直前の作成途中の線と同じ・全区間bezier・中ほどの点がなめらか／閉じて終えた形の始点まわり以外の区間が同じ／頂点4つ以上の最後の点の取り消し）、`test/edit/EndpointSnapper.curve.test.js`（実物の組み合わせでの最後の点の取り消し）。
+    *   `node --test`全件合格（5739件）、`node tools/check-rules.js`終了コード0。ほかに落ちたテストは無かった。
 
 ### タスク2: 曲線ツールをツールの対応表で出し、左のツールバーと`2`で選べるようにする
 *   **作業内容** :
