@@ -532,7 +532,7 @@ test('clickDrawnLine（閉じる）: 始点への吸い付き＋打った点3つ
     const closed = calls[0][1].toJSON();
     assert.equal(closed.closed, true);
     assert.deepEqual(closed.points, [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }]);
-    assert.deepEqual(lengths, []);
+    assert.deepEqual(lengths, [5]);
 });
 
 test('clickDrawnLine（始点への吸い付きでも閉じられない）: 点を打つ', () => {
