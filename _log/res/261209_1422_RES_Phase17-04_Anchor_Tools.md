@@ -340,7 +340,7 @@
         *   テスト（`BezierHandleRules.test.js`。引き出すドラッグで使う呼び方の約束を確かめる。ソースは変えない）：`tip`・`pressPoint`がどちらも`anchor`のとき、結果は`pointer`（`step`が`null`ならそのまま、刻みがあれば丸めた値）。`constrain`が真なら、点から`pointer`への向きを45°刻みにした向きになる。
         *   この時点で`A`＋`Alt`・ペン＋`Alt`の入口が働く（点のツールのボタンは次のタスク）。
         *   `node --test`の全件合格と、起動できること（`main.js`の構文）を確かめる。
-*   [ ] タスク6: 3つのツールを左のツールバー・`P`の順・押し込み・オプションバーに出す（要件1・8）
+*   [x] タスク6: 3つのツールを左のツールバー・`P`の順・押し込み・オプションバーに出す（要件1・8）
     *   **監査** : あり（ファイルをまたぐ配線）
     *   **対象ファイル** :
         *   `./js/core/ToolRules.js` : 更新
@@ -423,7 +423,11 @@
 
 ### タスク6: 3つのツールを左のツールバー・`P`の順・押し込み・オプションバーに出す
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/ToolRules.js`：`TOOL_IDS`の末尾に`AnchorTool`の3値を足し、`resolveActiveTool`の第4引数`anchorTool`（`VERTEX`のときだけ見る）、`PEN_FAMILY_TOOL_IDS`（ペン → 曲線 → 点の追加 → 点の削除 → 点の切り替え）を直した。JSDoc・先頭の責務定義も直した。
+    *   `js/core/OptionBarGroupRules.js`：`GROUPS_BY_TOOL`に3行（位置・分割）を足した。
+    *   `index.html`：`#tool-curve`の次に`#tool-add-anchor`（＋）・`#tool-delete-anchor`（－）・`#tool-convert-anchor`（∧）を足した。
+    *   `js/main.js`：`AnchorTool`のimport、`resolveCurrentTool`の第4引数、`applyAnchorTool`・`selectAnchorTool`、`toolActions`の3項を足し、JSDocを直した。
+    *   テスト：`ToolRules.test.js`（並び・重複なし・第4引数・`P`の順）、`OptionBarGroupRules.test.js`（3つのツール）。既存の「並び」「曲線ツールからはペンを返す」「`TOOL_IDS.slice(6)`」のテストは新しい並びに合わせて直した。`node --test`全件合格（5821件）、`node tools/check-rules.js`合格、`node --check js/main.js`確認済み。
 
 ### タスク7: JSDocの記載漏れの確認と、作業レポートの完成
 *   **作業内容** :

@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { OPTION_BAR_GROUP_KEYS, resolveOptionBarGroupVisibility } from '../../js/core/OptionBarGroupRules.js';
 import { TOOL_IDS, EYEDROPPER_TOOL_ID, resolveActiveTool } from '../../js/core/ToolRules.js';
-import { OperationMode } from '../../js/core/InputModes.js';
+import { OperationMode, AnchorTool } from '../../js/core/InputModes.js';
 import { SHAPE_TYPES } from '../../js/core/ShapeFactory.js';
 
 /**
@@ -17,6 +17,7 @@ import { SHAPE_TYPES } from '../../js/core/ShapeFactory.js';
 function expectedVisibleKeys(toolId) {
     if (toolId === OperationMode.SELECT) return ['style', 'position', 'size', 'transform', 'align'];
     if (toolId === OperationMode.VERTEX) return ['position', 'split'];
+    if (Object.values(AnchorTool).includes(toolId)) return ['position', 'split'];
     if (toolId === OperationMode.PAN) return [];
     if (toolId === EYEDROPPER_TOOL_ID) return ['style'];
     if (toolId === OperationMode.GRADIENT) return ['style'];
@@ -42,6 +43,12 @@ test('OPTION_BAR_GROUP_KEYSは凍結され、左からの並びである', () =>
 test('TOOL_IDSの全要素で、出すまとまりが期待の表と一致する', () => {
     for (const toolId of TOOL_IDS) {
         assert.deepEqual(visibleKeysOf(resolveOptionBarGroupVisibility(toolId)), expectedVisibleKeys(toolId), toolId);
+    }
+});
+
+test('点の3つのツールで、位置・分割が出る', () => {
+    for (const tool of Object.values(AnchorTool)) {
+        assert.deepEqual(visibleKeysOf(resolveOptionBarGroupVisibility(tool)), ['position', 'split'], tool);
     }
 });
 
