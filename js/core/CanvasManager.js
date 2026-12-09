@@ -288,8 +288,8 @@ export class CanvasManager {
      * @param {string|null} [state.hoveredId] - ホバー中の図形id（単一）。一致する図形の drawHover(ctx, viewScale) を追加で呼び出す
      * @param {Array<{shapeId: string, handles: Array<{x: number, y: number, selected: boolean}>}>} [state.vertexHandles] -
      *     描く頂点のハンドル（ワールド座標の位置と、選ばれているか）。全図形の描画後・作成中の図形の前に描く。省略時は空配列
-     * @param {Array<{shapeId: string, name: string, anchor: {x: number, y: number}, tip: {x: number, y: number}}>} [state.bezierHandles] -
-     *     描くヒゲ（ワールド座標。`collectBezierHandles`の結果）。線は頂点のハンドルの前、先の印は後に描く。省略時は空配列
+     * @param {Array<{shapeId?: string, name?: string, anchor: {x: number, y: number}, tip: {x: number, y: number}}>} [state.bezierHandles] -
+     *     描くヒゲ（ワールド座標。`collectBezierHandles`の結果と、ペンで押したまま引いている間のヒゲ（`shapeId`・`name`なし）を続けたもの。`anchor`・`tip`だけを読み、同じ色・描き方で描く）。線は頂点のハンドルの前、先の印は後に描く。省略時は空配列
      * @param {string} [state.bezierHandleColor] - ヒゲの線と先の印の色（CSSの色の文字列）。呼び出し側が配色の定義から読んで渡す。省略時・空文字はヒゲを描かない
      * @param {{bounds: {minX: number, minY: number, maxX: number, maxY: number}, handles: Array<{name: string, x: number, y: number}>, corners?: Array<{x: number, y: number}>}|null} [state.scaleFrame] -
      *     描く外枠（`corners`（nw・ne・se・swの4点）があればその傾いた四角形、無ければ`bounds`の矩形）とそのハンドル

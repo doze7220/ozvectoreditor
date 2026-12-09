@@ -1,6 +1,6 @@
 /**
- * 責務：ユーザー入力（図形作成（直線・曲線のツールでは点を打って続けて引く）・選択・範囲選択・本体ドラッグ・ハンドルドラッグ・頂点の複数選択とまとめ移動・外枠のハンドルでの拡大縮小・外枠の角の外側での回転・「下絵」ツールでの下絵の移動・拡大縮小（位置・倍率は注入の口へ渡すだけ）・頂点の選択でのヒゲを引く操作・パン・ズーム。キーはスペースパンのみ）の解釈と
- * Model・ビュー変換への反映（修飾キーの読み取りは、規則の関数へ渡すこと、Altで注入された複製を呼ぶかを決めること、Ctrlの間に吸い付き（結合する吸い付き・吸い付くだけ）の照会を省くこと、Shiftで線を引いている途中の向きを限定するかを決めること、拡大縮小のドラッグでShift・Alt・Ctrlを規則の関数へ渡すこと、回転のドラッグでShiftを規則の関数へ渡すこと、グラデーションのドラッグでShift・Ctrlを規則の関数へ渡すこと、下絵のドラッグでShift・Altを規則の関数へ渡すこと、ヒゲのドラッグでShift・Ctrlを規則の関数（resolveBezierHandleDragPoint・resolveUnitSnapStep）へ、Altを図形のcreateWithBezierHandleへ渡すことにだけ使う。待ち受け中のクリックは図形のidを外へ渡すだけ）、状態依存の操作（一括削除・取消・全選択・進行中操作の中断・線を引いている途中の最後の点の削除と終える）の公開、編集操作の開始・確定の通知（注入された記録先へ）、
+ * 責務：ユーザー入力（図形作成（ペンでは点を打って続けて引く・押したまま引いてヒゲを出す）・選択・範囲選択・本体ドラッグ・ハンドルドラッグ・頂点の複数選択とまとめ移動・外枠のハンドルでの拡大縮小・外枠の角の外側での回転・「下絵」ツールでの下絵の移動・拡大縮小（位置・倍率は注入の口へ渡すだけ）・頂点の選択でのヒゲを引く操作・パン・ズーム。キーはスペースパンのみ）の解釈と
+ * Model・ビュー変換への反映（修飾キーの読み取りは、規則の関数へ渡すこと、Altで注入された複製を呼ぶかを決めること、Ctrlの間に吸い付き（結合する吸い付き・吸い付くだけ）の照会を省くこと、Shiftで線を引いている途中の向きを限定するかを決めること、ペンのヒゲのドラッグでShift・Alt・Ctrlを規則の関数（resolvePenHandles・resolveUnitSnapStep）へ渡すこと、拡大縮小のドラッグでShift・Alt・Ctrlを規則の関数へ渡すこと、回転のドラッグでShiftを規則の関数へ渡すこと、グラデーションのドラッグでShift・Ctrlを規則の関数へ渡すこと、下絵のドラッグでShift・Altを規則の関数へ渡すこと、ヒゲのドラッグでShift・Ctrlを規則の関数（resolveBezierHandleDragPoint・resolveUnitSnapStep）へ、Altを図形のcreateWithBezierHandleへ渡すことにだけ使う。待ち受け中のクリックは図形のidを外へ渡すだけ）、状態依存の操作（一括削除・取消・全選択・進行中操作の中断・線を引いている途中の最後の点の削除と終える）の公開、編集操作の開始・確定の通知（注入された記録先へ）、
  * および入力状態に応じたカーソル形状のキャンバスへの適用（形の判定は規則の関数へ渡すだけで本クラスは持たない）を担う。グラデーションのモードのホバー・クリックの選択・ハンドルの当たりは注入された位置を規則へ渡すだけ。
  */
 
@@ -17,6 +17,7 @@ import { hitTestGradientHandle, resolveGradientHandleDragPoint, resolveGradientR
 import { resolveUserClickSelection, resolveMarqueeSelection, resolveVertexMarqueeSelection, resolveVertexClickSelection } from './SelectionRules.js';
 import { DELETE_ROUTE, resolveDeleteRoute, resolveDoubleClickInsertTarget } from './VertexEditRules.js';
 import { collectBezierHandles, hitTestBezierHandle, resolveBezierHandleDragPoint } from './BezierHandleRules.js';
+import { resolvePenHandles, penHandleViewOf } from './PenHandleRules.js';
 import { constrainMoveDirection } from './MoveDirectionRules.js';
 import { buildVertexDragUpdates } from './VertexDragRules.js';
 import { resolveUnitSnapStep, roundPointToUnit, roundDeltaToUnit, roundConstrainedDeltaToUnit, roundPointFromOriginToUnit, roundConstrainedPointFromOriginToUnit } from './UnitSnapRules.js';
@@ -96,10 +97,18 @@ const NO_EDIT_RECORDER = Object.freeze({
  * @property {(point: {x: number, y: number}, tool: string) => void} moveDrawnLineTip
  *     線を引いている途中の、付いてくる線の先（作成途中の線の末尾の頂点）を動かす（曲線のツールは引っ張る点も求め直す）。`tool`は今の図形種別（解釈せず補助へ渡す）。既定は何もしない
  *     （補助が無いときは`isDrawingLine`が偽で、この項目は呼ばれない）
- * @property {(startSnap: Object|null, endSnap: Object|null, tool: string) => boolean} clickDrawnLine
- *     線を引いている途中のクリックを反映する（`tool`は今の図形種別。解釈せず補助へ渡す）。点を打って引き続けるならtrue、終えた（閉じる・開いたまま・つながる）ならfalse。既定はfalse
- * @property {(startSnap: Object|null, tool: string) => void} finishDrawnLine 線を開いたまま終える（Esc・ツールの切り替え。`tool`は今の図形種別）。既定は何もしない
+ * @property {(startSnap: Object|null, endSnap: Object|null, tool: string, startHandle?: ({x: number, y: number}|null)) => boolean} clickDrawnLine
+ *     線を引いている途中のクリックを反映する（`tool`は今の図形種別。解釈せず補助へ渡す。`startHandle`は控えてある始点の外側のヒゲ）。点を打って引き続けるならtrue、終えた（閉じる・開いたまま・つながる）ならfalse。既定はfalse
+ * @property {(startSnap: Object|null, tool: string, startHandle?: ({x: number, y: number}|null)) => void} finishDrawnLine 線を開いたまま終える（Esc・ツールの切り替え。`tool`は今の図形種別。`startHandle`は控えてある始点の外側のヒゲ）。既定は何もしない
  * @property {(tool: string) => boolean} removeDrawnLinePoint 最後の点を消す（`tool`は今の図形種別）。引き続けるならtrue、始点だけだったのでやめたならfalse。既定はfalse
+ * @property {(tool: string) => boolean} acceptsDrawnLinePress 押したまま引く操作を受けるツールか（ペンだけ真）。既定は偽（押したまま引く操作を始めない）
+ * @property {(tool: string, startSnap: Object|null, endSnap: Object|null, starting: boolean) => ({anchor: ({x: number, y: number}|null), withHandles: boolean}|null)} beginDrawnLinePress
+ *     押下の種類を求める（`starting`＝待機からの押下。作成途中の線を作った後に呼ぶ）。`InputTracker`は`anchor`・`withHandles`だけを読み、ほかは不透明に補助へ渡し返す。受けないツール・作成途中の線が無いときはnull。既定はnull
+ * @property {(press: Object, handles: Object|null) => void} previewDrawnLinePress
+ *     押したまま引いている間の見た目を作成途中の線へ反映する（記録しない。`handles`は`resolvePenHandles`の結果）。既定は何もしない
+ * @property {(press: Object, handles: Object|null, startSnap: Object|null, startHandle: ({x: number, y: number}|null)) => {drawing: boolean, startHandle: ({x: number, y: number}|null)}} finishDrawnLinePress
+ *     離したときの確定（記録は補助側）。`drawing`が真なら線を引き続け、`startHandle`を新しい始点の外側のヒゲの控えにする。既定は`{ drawing: false, startHandle: null }`
+ * @property {(press: Object) => void} cancelDrawnLinePress 押したまま引く操作の中断で、押した時点の作成途中の線へ戻す（記録しない）。既定は何もしない
  */
 
 /**
@@ -150,6 +159,17 @@ const NO_SNAP_ASSIST = Object.freeze({
     removeDrawnLinePoint() {
         return false;
     },
+    acceptsDrawnLinePress() {
+        return false;
+    },
+    beginDrawnLinePress() {
+        return null;
+    },
+    previewDrawnLinePress() {},
+    finishDrawnLinePress() {
+        return { drawing: false, startHandle: null };
+    },
+    cancelDrawnLinePress() {},
 });
 
 /**
@@ -282,6 +302,9 @@ export function hasCtrlModifier(event) {
  * 本体ドラッグ（MOVING_SELECTION）では、追従のたびのイベントのshiftKeyとCtrl（hasCtrlModifier）も読み取るが、
  * 移動方向の限定はMoveDirectionRules、移動量の丸め（スナップ。Ctrlの間は丸めない）はUnitSnapRulesの関数へ渡すだけで本クラスは持たない。
  * 移動量は、押した位置からの移動量（限定・丸めの適用後）と反映済みの移動量の差分で求める。
+ * ペンの押したまま引く操作は、handleMouseDownの(5-1)でDragTrackerのセッション（閾値・click抑止'whenMoved'）を始め、待機でも線を引いている途中でも受ける
+ * （動かさなければクリックと同じ道筋。引いている間はキーを受けない）。押した所・ヒゲの控え（#penPress・#drawStartHandle）は作業用フィールドで、
+ * ヒゲの向き・長さ（resolvePenHandles）・押下の判定と反映（補助のbeginDrawnLinePress・previewDrawnLinePress・finishDrawnLinePress・cancelDrawnLinePress）は規則と補助へ渡すだけで、本クラスは持たない。
  * 直線・曲線のツールで線を引いている途中（DRAWINGで、注入された補助のisDrawingLine()が真）は、mousemove・click・Escの枝で補助の線を引く手順
  * （findDrawnLinePointSnap・getDrawnLineLastPoint・clickDrawnLine・finishDrawnLine・removeDrawnLinePoint）を呼ぶだけで、打った点の並び・終える／閉じる／最後の点かの判定は
  * 持たない（点の並びはVectorModelの作成途中の図形だけが持ち、作業用フィールドも足さない）。付いてくる線の先は、吸い付けば端点の座標、吸い付かずShiftなら
@@ -467,6 +490,23 @@ export class InputTracker {
      * @type {Object|null}
      */
     #drawEndSnap = null;
+
+    /**
+     * 待機から押したまま引いて描き始めたときの、始点の外側のヒゲ（入る側の先。`finishDrawnLinePress`の`start`が返した控え。なければnull）。
+     * 値は解釈せず、`clickDrawnLine`・`finishDrawnLine`・`finishDrawnLinePress`へ渡し返すだけ（閉じる区間・描き足しの相手の区間へ当てるのは補助）。
+     * 描き始め（クリック・押下の`onStart`）と#resetSnapState()でnullに戻す。作業データ・履歴・ブラウザの保存先に入れない。
+     * @type {{x: number, y: number}|null}
+     */
+    #drawStartHandle = null;
+
+    /**
+     * 押したまま引く操作（ペン。DragTrackerのセッション）の控え。押下（#beginPenPress）から終了・中断までの間だけ値を持ち、それ以外はnull。
+     * `starting`＝待機からの押下か／`pressPoint`・`ctrl`＝押した所のワールド座標と押した時点のCtrl（`onStart`の描き始めの吸い付き・丸めに使う）／
+     * `started`＝閾値を超えて`onStart`が走ったか／`press`＝補助の`beginDrawnLinePress`の結果（`anchor`・`withHandles`だけを読み、ほかは不透明に補助へ渡し返す）／
+     * `handles`＝直前の`resolvePenHandles`の結果（なければnull）。作業データ・履歴・ブラウザの保存先に入れない。
+     * @type {{starting: boolean, pressPoint: {x: number, y: number}, ctrl: boolean, started: boolean, press: (Object|null), handles: (Object|null)}|null}
+     */
+    #penPress = null;
 
     /**
      * 端点のハンドルのドラッグ中の、ドラッグしている端点（{ shapeId, end }。#beginLeftDragのDRAGGING_HANDLE開始時に
@@ -725,11 +765,12 @@ export class InputTracker {
      * （内部状態・選択集合・カーソルは一切変更しない）。
      * 有効な値の場合は常に（同じモードの再指定でも）、以下の順に処理する（モード切り替え時に前モードの状態が残留することを防ぐため）。
      * (1)進行中操作の中断（#abortOngoingOperation()。abortOngoingOperation()と同一の処理）：ドラッグセッション
-     * （パン・左ドラッグ。閾値以前を含む）中であればDragTracker.cancel()で中断し（onCancel経由で、パンは#finishPan()、
+     * （パン・左ドラッグ・ペンの押したまま引く操作。閾値以前を含む）中であればDragTracker.cancel()で中断し（onCancel経由で、パンは#finishPan()、
      * 左ドラッグは#onLeftDragCancel()によりIDLEへ戻る。拡大縮小・回転（SCALING_SELECTION・ROTATING_SELECTION）は控えの図形のインスタンスへ、グラデーションのドラッグ（DRAGGING_GRADIENT_HANDLE・REDRAWING_GRADIENT）は引き始めの値へ戻して記録しない。
      * 下絵のドラッグ（DRAGGING_UNDERLAY）は注入のendUnderlayDrag(true)で引き始めに戻す（記録しない）。
-     * ほかの左ドラッグの頂点・位置の変更は確定済みのまま残り、範囲選択は選択矩形を破棄して確定しない）、
-     * なおIDLE以外の状態（作成途中）であればcancelDraft()で作成途中の図形を破棄してIDLE状態へ戻す。
+     * ほかの左ドラッグの頂点・位置の変更は確定済みのまま残り、範囲選択は選択矩形を破棄して確定しない。
+     * ペンの押したまま引く操作は#onPenPressCancelが、待機から引き始めていれば作成途中を捨てて待機へ、線を引いている途中から引き始めていれば押した時点の線へ戻す。記録しない）、
+     * なおIDLE以外の状態（作成途中）であればcancelDraft()で作成途中の図形を破棄してIDLE状態へ戻す（ペンの押したまま引く操作で押した時点の線へ戻した場合も、続けてここで捨てる）。
      * 中断した左ドラッグのうち拡大縮小・回転・グラデーションのドラッグ以外（本体ドラッグ・ハンドル変形）で頂点・位置の変化が残った場合は、#finishLeftDrag()で
      * 1件の編集操作として記録先へ確定する（選択集合のクリアより前のため、記録される選択集合は操作中のもの）。
      * 作成途中の図形の破棄・範囲選択の中断・拡大縮小・回転・グラデーションのドラッグの中断は編集操作として伝えない（編集操作は開いても前後が同じなので記録されない）。
@@ -964,6 +1005,7 @@ export class InputTracker {
      *   範囲選択は選択矩形を破棄して確定しない。拡大縮小・回転は控えの図形のインスタンスへ、グラデーションのドラッグは引き始めの値へ戻す（記録しない）。
      *   下絵のドラッグは注入のendUnderlayDrag(true)で引き始めに戻す（記録しない）。
      *   それ以外は、ドラッグ中に反映済みの頂点・位置は取り消さず残る。
+     *   ペンの押したまま引く操作（閾値以前を含む）も中断する（#onPenPressCancel。待機から引き始めていれば作成途中を捨てて待機へ、線を引いている途中から引き始めていれば押した時点の線へ戻す。記録しない。続く#abortOngoingOperationの(2)が作成途中を捨てる）。
      * ・作成途中の図形（cancelDraft()で破棄してIDLE状態へ戻す）。
      * 変更しないもの：操作モード・図形種別・選択集合・ホバー状態（これらのクリアは呼び出し側・replaceAllShapesの責務）、
      * スペース押下状態（キーの物理状態であり進行中操作ではないため）。
@@ -1066,10 +1108,10 @@ export class InputTracker {
 
     /**
      * 進行中の入力操作の中断処理の本体（setMode・abortOngoingOperationが共用する）。以下の順に処理する。
-     * (1)ドラッグセッション（パン・左ドラッグ。閾値以前を含む）中であればDragTracker.cancel()で中断する
+     * (1)ドラッグセッション（パン・左ドラッグ・ペンの押したまま引く操作。閾値以前を含む）中であればDragTracker.cancel()で中断する
      * （onCancel経由で、パンは#finishPan()、左ドラッグは#onLeftDragCancel()によりIDLEへ戻る。拡大縮小・回転は控えの図形のインスタンスへ、グラデーションのドラッグは引き始めの値へ、下絵のドラッグは注入のendUnderlayDrag(true)で引き始めへ戻って記録されない。
-     * ほかの左ドラッグは反映済みの変化が残る）。
-     * (2)なおIDLE以外の状態（DRAWING。作成途中のままパンしていた場合を含む）であれば、cancelDraft()で作成途中の図形を
+     * ほかの左ドラッグは反映済みの変化が残る。ペンの押したまま引く操作は#onPenPressCancelが戻す：待機から引き始めていれば作成途中を捨てて待機へ、線を引いている途中から引き始めていれば押した時点の線へ。記録しない）。
+     * (2)なおIDLE以外の状態（DRAWING。作成途中のままパンしていた場合・ペンで線を引いている途中から引き始めて押した時点の線へ戻した場合を含む）であれば、cancelDraft()で作成途中の図形を
      * 破棄してIDLE状態へ戻す。
      * (3)最後に、何も進行していなくても常に#resetSnapState()で吸い付きの状態と表示を消す（戻り値には影響させない）。
      * カーソル形状の再評価は呼び出し側で行う（setModeはモード更新後に1回だけ評価するため）。
@@ -1116,11 +1158,11 @@ export class InputTracker {
     }
 
     /**
-     * 線を開いたまま終える（EscとfinishLineDrawingが共有）。補助のfinishDrawnLine(#drawStartSnap)を呼び、IDLE状態へ戻して
+     * 線を開いたまま終える（EscとfinishLineDrawingが共有）。補助のfinishDrawnLine(#drawStartSnap, ツールの種類, #drawStartHandle)を呼び、IDLE状態へ戻して
      * #resetSnapState()で吸い付きの状態と表示を消す。
      */
     #finishDrawnLine() {
-        this.#snapAssist.finishDrawnLine(this.#drawStartSnap, this.currentShapeType);
+        this.#snapAssist.finishDrawnLine(this.#drawStartSnap, this.currentShapeType, this.#drawStartHandle);
         this.state = InputState.IDLE;
         this.#resetSnapState();
     }
@@ -1146,13 +1188,15 @@ export class InputTracker {
     }
 
     /**
-     * 吸い付きの作業用フィールド（#drawStartSnap・#drawEndSnap・#dragEndpoint・#dragSnap）をnullに戻し、
+     * 吸い付きの作業用フィールド（#drawStartSnap・#drawEndSnap・#drawStartHandle・#dragEndpoint・#dragSnap）をnullに戻し、
      * 表示もmodel.clearSnapPoint()で消す（表示を消す責任は本クラスにある）。
      * 作業用フィールドの寿命は入力状態（DRAWING・DRAGGING_HANDLE）と同じで、状態の所有者を分けるときも遷移のたびに消す対応を崩さない。
+     * 押したまま引く操作の控え（#penPress）は消さない（寿命は押下から終了・中断までで、#onPenPressEnd・#onPenPressCancelが消す）。
      */
     #resetSnapState() {
         this.#drawStartSnap = null;
         this.#drawEndSnap = null;
+        this.#drawStartHandle = null;
         this.#dragEndpoint = null;
         this.#dragSnap = null;
         this.model.clearSnapPoint();
@@ -1261,6 +1305,9 @@ export class InputTracker {
      * (3)ドラッグセッション中（パン・左ドラッグ。閾値以前を含む）なら何もしない（セッションは同時に1つのみ）。
      * (4)左ボタンでスペース押下中またはキャンバス移動モードならパンを開始する。パンはDRAWING状態・作成途中図形を保持したまま行う。
      * (5)左ボタン以外（右ボタン等）なら何もしない（右ボタンで左ドラッグを開始しない）。
+     * (5-1)図形作成モードで、注入された補助のacceptsDrawnLinePress(図形種別)が真（ペン）かつ、待機（IDLE）か線を引いている途中なら、押したまま引く操作の押下（#beginPenPress）を始めて終了する
+     * （(5a)のIDLEでなければ何もしない判定より前。DRAWINGの押下も受けるため）。DragTrackerのセッション（閾値DRAG_START_THRESHOLD・click抑止'whenMoved'）だけを始め、状態は変えない。
+     * 動かさずに離せば何もせず、続くclickで今のhandleClickの道筋（角の点を打つ・閉じる・終える・つながる）になる。引いている間はキーを受けない（KeyboardShortcutsのisDragging）。
      * (5a)IDLEでなければ何もしない。IDLE状態かつ頂点の選択のモード中は、押下点を#classifyPointで当たり分類し（頂点のハンドルだけに絞り込み済み）、
      * 押下点のヒゲの先（#findBezierHandle）とともに、何を始めるかはPressActionRules.resolveVertexPressAction（判定表はそのJSDocを参照。Ctrlは頂点が選ばれていないときに何も始めないかの判定にだけ使う）が決め、
      * dragBezierHandle（ヒゲの先は点・ほかの図形の点より優先。頂点の選択は変えない）なら#beginBezierHandleDragでヒゲを引くドラッグ（DRAGGING_BEZIER_HANDLE。Alt・Shiftは追従のたびのイベントで読み、Escで戻さない）を開始し、
@@ -1309,6 +1356,11 @@ export class InputTracker {
         }
 
         if (event.button !== 0) {
+            return;
+        }
+
+        if (this.currentMode === OperationMode.CREATE && this.#snapAssist.acceptsDrawnLinePress(this.currentShapeType) && (this.state === InputState.IDLE || this.#isDrawingLine())) {
+            this.#beginPenPress(event);
             return;
         }
 
@@ -1391,7 +1443,8 @@ export class InputTracker {
 
     /**
      * clickイベントのハンドラ。
-     * DRAWING状態で線を引いている途中（直線・曲線のツール。補助のisDrawingLine()が真）は、補助のclickDrawnLine(#drawStartSnap, #drawEndSnap)へ委ねる
+     * ペンの押したまま引く操作（handleMouseDownの(5-1)）で閾値を超えて動かして離した後のclickは、DragTrackerのclick抑止（'whenMoved'）で1回だけ無視する（上の冒頭）。動かさずに離した（閾値以内）ときは抑止せず、次の道筋になる（クリック＝角の点）。
+     * DRAWING状態で線を引いている途中（ペン・曲線のツール。補助のisDrawingLine()が真）は、補助のclickDrawnLine(#drawStartSnap, #drawEndSnap, 図形種別, #drawStartHandle)へ委ねる
      * （閉じる・開いたまま終える・つながる・点を打つの判定と反映・記録は補助側）。戻り値が偽（終えた）ならIDLE状態へ戻して#resetSnapState()、
      * 真（点を打って引き続ける）なら#drawEndSnapをnull・表示を消す（次のmousemoveで照会し直す）。
      * 打つ点の位置はクリック位置で取り直さず、直前のmousemoveで決めた付いてくる線の先（吸い付けばその座標、吸い付かなければ#resolveDrawnLineEndの位置）。次の段落以降は直線・曲線のツール以外のDRAWING状態の説明。
@@ -1457,7 +1510,7 @@ export class InputTracker {
 
         if (this.state === InputState.DRAWING) {
             if (this.#snapAssist.isDrawingLine()) {
-                if (this.#snapAssist.clickDrawnLine(this.#drawStartSnap, this.#drawEndSnap, this.currentShapeType)) {
+                if (this.#snapAssist.clickDrawnLine(this.#drawStartSnap, this.#drawEndSnap, this.currentShapeType, this.#drawStartHandle)) {
                     this.#drawEndSnap = null;
                     this.#showSnap(null);
                 } else {
@@ -1535,14 +1588,165 @@ export class InputTracker {
         }
 
         if (this.currentMode === OperationMode.CREATE) {
-            const suppressed = hasCtrlModifier(event);
-            const snap = suppressed ? null : this.#snapAssist.findDrawStartSnap(this.currentShapeType, { x, y });
-            this.#drawStartSnap = snap;
-            this.#showSnap(snap);
-            const start = snap ? snap : roundPointToUnit({ x, y }, resolveUnitSnapStep(this.#inputAssist.getUnitSnapStep(), suppressed));
-            this.model.startDraft(start.x, start.y, this.currentShapeType);
-            this.state = InputState.DRAWING;
+            this.#beginDrawing({ x, y }, hasCtrlModifier(event));
         }
+    }
+
+    /**
+     * 図形作成の描き始め（handleClickのIDLE・図形作成モードの描き始めと、ペンの押したまま引く操作の#onPenPressStartが共有する）。
+     * 丸めていない位置で補助のfindDrawStartSnapにより吸い付きを照会して#drawStartSnapに保持・表示し（`suppressed`＝Ctrlの間は照会しない）、
+     * 吸い付けばその座標、吸い付かなければroundPointToUnitで丸めた位置（Ctrlの間・スナップOFFでは丸めない）からmodel.startDraftし、DRAWING状態へ遷移する。
+     * #drawStartHandle（始点の外側のヒゲの控え）はnullに戻す。
+     * @param {{x: number, y: number}} point 押した位置（ワールド座標。丸めていない）
+     * @param {boolean} suppressed 押した時点のCtrlの有無（真なら吸い付きの照会・丸めを省く）
+     */
+    #beginDrawing(point, suppressed) {
+        const snap = suppressed ? null : this.#snapAssist.findDrawStartSnap(this.currentShapeType, point);
+        this.#drawStartSnap = snap;
+        this.#drawStartHandle = null;
+        this.#showSnap(snap);
+        const start = snap ? snap : roundPointToUnit(point, resolveUnitSnapStep(this.#inputAssist.getUnitSnapStep(), suppressed));
+        this.model.startDraft(start.x, start.y, this.currentShapeType);
+        this.state = InputState.DRAWING;
+    }
+
+    /**
+     * ペンの押したまま引く操作の押下。DragTrackerのセッション（threshold: DRAG_START_THRESHOLD・suppressClick: 'whenMoved'）を始め、
+     * 押した所のワールド座標・Ctrl・待機からの押下か（starting）を#penPressへ控える。状態は変えない（新しい入力の状態は足さない。作成途中の線は閾値を超えた#onPenPressStartで作る）。
+     * 動かさずに離せば#onPenPressEndは何もせず、続くclickで今のhandleClickの道筋になる。判定・ヒゲの計算は持たない（規則と補助を呼ぶだけ）。
+     * @param {MouseEvent} event ドラッグを開始したmousedownイベント
+     */
+    #beginPenPress(event) {
+        const started = this.#drag.begin(
+            event,
+            {
+                onStart: () => this.#onPenPressStart(),
+                onMove: (e) => this.#onPenPressMove(e),
+                onEnd: (e, moved) => this.#onPenPressEnd(moved),
+                onCancel: () => this.#onPenPressCancel(),
+            },
+            { threshold: DRAG_START_THRESHOLD, suppressClick: 'whenMoved' },
+        );
+        if (!started) {
+            return;
+        }
+        this.#penPress = {
+            starting: this.state === InputState.IDLE,
+            pressPoint: this.getWorldCoordinate(event),
+            ctrl: hasCtrlModifier(event),
+            started: false,
+            press: null,
+            handles: null,
+        };
+    }
+
+    /**
+     * ペンの押したまま引く操作が閾値を超えた時点（DragTrackerのonStart）。待機からの押下なら#beginDrawingで描き始める（押した所・押した時点のCtrlで）。
+     * 続けて、補助のbeginDrawnLinePress(図形種別, #drawStartSnap, 待機からならnull・そうでなければ#drawEndSnap, 待機からか)の結果を#penPressへ控える。
+     */
+    #onPenPressStart() {
+        const penPress = this.#penPress;
+        if (penPress === null) {
+            return;
+        }
+        penPress.started = true;
+        if (penPress.starting) {
+            this.#beginDrawing(penPress.pressPoint, penPress.ctrl);
+        }
+        penPress.press = this.#snapAssist.beginDrawnLinePress(
+            this.currentShapeType,
+            this.#drawStartSnap,
+            penPress.starting ? null : this.#drawEndSnap,
+            penPress.starting,
+        );
+    }
+
+    /**
+     * ペンの押したまま引く操作の追従（DragTrackerのonMove）。ヒゲの向き・長さはPenHandleRulesのresolvePenHandlesが求める
+     * （constrain＝Shift・breakSmooth＝Alt・step＝resolveUnitSnapStep(刻み, Ctrl)を渡すだけ。Shift・Alt・Ctrlを読むのは追従のたびの本イベント）。
+     * 結果を控え、補助のpreviewDrawnLinePress(press, handles)で作成途中の線へ反映する（記録しない）。
+     * @param {MouseEvent} event 追従のmousemoveイベント
+     */
+    #onPenPressMove(event) {
+        const penPress = this.#penPress;
+        if (penPress === null || penPress.press === null || penPress.press.anchor === null) {
+            return;
+        }
+        const handles = resolvePenHandles({
+            anchor: penPress.press.anchor,
+            pressPoint: penPress.pressPoint,
+            pointer: this.getWorldCoordinate(event),
+            constrain: event.shiftKey,
+            step: resolveUnitSnapStep(this.#inputAssist.getUnitSnapStep(), hasCtrlModifier(event)),
+            breakSmooth: event.altKey,
+            previous: penPress.handles,
+        });
+        penPress.handles = handles;
+        this.#snapAssist.previewDrawnLinePress(penPress.press, handles);
+    }
+
+    /**
+     * ペンの押したまま引く操作の終了（DragTrackerのonEnd）。控え（#penPress）を先に消す（ヒゲの表示を止める）。
+     * 動かさずに離した（moved偽）・押下の種類が無い場合は何もしない（続くclickで今のhandleClickの道筋）。
+     * 動かして離したときは、補助のfinishDrawnLinePress(press, handles, #drawStartSnap, #drawStartHandle)の結果の
+     * startHandleを#drawStartHandleへ入れ、drawingが偽（終えた）ならIDLE状態へ戻して#resetSnapState()、
+     * 真（線を引き続ける）なら#drawEndSnapをnull・表示を消す（次のmousemoveで照会し直す）。
+     * @param {boolean} moved 閾値を超えて動かしたか
+     */
+    #onPenPressEnd(moved) {
+        const penPress = this.#penPress;
+        this.#penPress = null;
+        if (penPress === null || !moved || penPress.press === null) {
+            return;
+        }
+        const result = this.#snapAssist.finishDrawnLinePress(penPress.press, penPress.handles, this.#drawStartSnap, this.#drawStartHandle);
+        if (result.drawing) {
+            this.#drawStartHandle = result.startHandle;
+            this.#drawEndSnap = null;
+            this.#showSnap(null);
+        } else {
+            this.state = InputState.IDLE;
+            this.#resetSnapState();
+        }
+    }
+
+    /**
+     * ペンの押したまま引く操作の中断（DragTrackerのonCancel。window の blur・setMode・abortOngoingOperationの#abortOngoingOperation）。
+     * 戻し先（どれも記録しない）：閾値以内（#onPenPressStartの前）は何もしない／待機から引き始めた後は作成途中を捨てて（model.cancelDraft()）IDLE・#resetSnapState()（描き始めの点も残さない）／
+     * 線を引いている途中から引き始めた後は、補助のcancelDrawnLinePress(press)で押した時点の線へ戻してDRAWINGのまま、#drawEndSnapをnull・表示を消す（#drawStartHandleは押す前の値のまま）。
+     * どの場合も控え（#penPress）を消す。setMode・abortOngoingOperationの経路では、続く#abortOngoingOperationの(2)が作成途中を捨てて待機へ戻す。
+     */
+    #onPenPressCancel() {
+        const penPress = this.#penPress;
+        this.#penPress = null;
+        if (penPress === null || !penPress.started) {
+            return;
+        }
+        if (penPress.starting) {
+            this.model.cancelDraft();
+            this.state = InputState.IDLE;
+            this.#resetSnapState();
+            return;
+        }
+        if (penPress.press !== null) {
+            this.#snapAssist.cancelDrawnLinePress(penPress.press);
+        }
+        this.#drawEndSnap = null;
+        this.#showSnap(null);
+    }
+
+    /**
+     * 押したまま引いている間に出すヒゲの一覧（main.jsのrenderCurrentStateがbezierHandlesへ続けて渡す）。
+     * ペンの押したまま引く操作の間で、押下の種類のwithHandlesが真（最後の点の上で押して引く＝終える操作では偽。当たらないヒゲを見せない）のときだけ、
+     * PenHandleRulesのpenHandleViewOf(anchor, 直前のヒゲ)の結果を返す。それ以外は空配列（判定はせず、補助の結果のwithHandlesを読むだけ）。
+     * @returns {Array<{anchor: {x: number, y: number}, tip: {x: number, y: number}}>} 描くヒゲ（出る側・入る側の順。先が点と同じ座標のものは出さない）
+     */
+    getDrawnLineHandleView() {
+        const penPress = this.#penPress;
+        if (penPress === null || penPress.press === null || !penPress.press.withHandles || penPress.press.anchor === null || penPress.handles === null) {
+            return [];
+        }
+        return penHandleViewOf(penPress.press.anchor, penPress.handles);
     }
 
     /**

@@ -302,6 +302,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * （回転のドラッグ中でなければ`collectScaleFrame`の結果がそのまま渡る。分岐は規則の関数の中）。頂点のハンドルは`collectVertexHandles`が現在の操作モード・
      * 変えられる図形（`model.getEditableShapes()`）のうち選択中の図形・選択中の頂点から求めた位置の一覧を`vertexHandles`として渡す（頂点の選択のモードのときだけ中身が入る）。
      * 曲線のヒゲは`collectBezierHandles`が`collectVertexHandles`と同じ引数から求めた一覧を`bezierHandles`として、起動時に配色の定義から読んだ色を`bezierHandleColor`として渡す（描くのはCanvasManager）。
+     * ペンで押したまま引いている間のヒゲ（`inputTracker.getDrawnLineHandleView()`の一覧。引いていないときは空）は、その`bezierHandles`の後ろへ続けて渡す（同じ色・描き方。ここに判定・計算は書かない）。
      * 複合パスは`model.getCompoundPaths()`を`compoundPaths`として渡す（描く単位ごとの呼び分けと描き方はCanvasManager・CompoundPathRendererが持つ。ここに判定・計算は書かない）。
      * グラデーションのハンドルは`resolveGradientHandleView`に現在の操作モードと照会の関数（`shapeStyleEditor.getGradientHandleView()`の呼び出し）を渡して`gradientHandles`にする
      * （グラデーションのモードのときだけ照会を呼び、ほかのモードは`null`。起動の途中の再描画では選択モードなので、後に宣言される`shapeStyleEditor`を参照しない）。
@@ -324,7 +325,10 @@ document.addEventListener('DOMContentLoaded', () => {
             darkBackground: display.darkBackground,
             showGrid: display.gridVisible,
             vertexHandles: collectVertexHandles(inputTracker.getMode(), model.getEditableShapes(), model.getSelectedIds(), model.getSelectedVertices()),
-            bezierHandles: collectBezierHandles(inputTracker.getMode(), model.getEditableShapes(), model.getSelectedIds(), model.getSelectedVertices()),
+            bezierHandles: [
+                ...collectBezierHandles(inputTracker.getMode(), model.getEditableShapes(), model.getSelectedIds(), model.getSelectedVertices()),
+                ...inputTracker.getDrawnLineHandleView(),
+            ],
             bezierHandleColor,
             scaleFrame: resolveDisplayedScaleFrame(
                 collectScaleFrame(inputTracker.getMode(), shapeExtentReader.getSelectedGeometryBounds(), viewTransform.getScale()),

@@ -356,7 +356,7 @@
         *   本RESの「4. 詳細作業内容」のタスク8を記入する。
         *   開発資料に影響があれば『開発資料の更新予定』へ追記する。
 
-*   [ ] タスク9: 押したまま引く操作とヒゲの表示をつなぐ（要件2〜4）
+*   [x] タスク9: 押したまま引く操作とヒゲの表示をつなぐ（要件2〜4）
     *   **監査** : あり（入力の手順・状態の作業用フィールド・ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/core/InputTracker.js` :（更新）
@@ -472,6 +472,15 @@
 
 ### タスク9: 押したまま引く操作とヒゲの表示をつなぐ
 *   **作業内容** :
+    *   `js/core/InputTracker.js`（更新）：
+        *   `handleMouseDown`：`event.button !== 0`の`return`の後・`state !== IDLE`の`return`の前に、図形作成のモードで`snapAssist.acceptsDrawnLinePress(currentShapeType)`が真かつ待機か`#isDrawingLine()`なら`#beginPenPress(event)`の枝を置いた（パンの開始・`#drag.isActive()`の`return`は今の順のまま先）。
+        *   非公開メソッドを足した：`#beginDrawing(point, suppressed)`（`handleClick`の描き始めを切り出し。`#drawStartHandle`を`null`にする。`handleClick`も呼ぶ）、`#beginPenPress`（`DragTracker`のセッション。閾値`DRAG_START_THRESHOLD`・`'whenMoved'`。押した所・Ctrl・待機からかを`#penPress`へ控える。状態は変えない）、`#onPenPressStart`（待機からなら`#beginDrawing`、続けて`beginDrawnLinePress`）、`#onPenPressMove`（`resolvePenHandles`→`previewDrawnLinePress`）、`#onPenPressEnd`（動かさなければ何もしない。動かせば`finishDrawnLinePress(press, handles, #drawStartSnap, #drawStartHandle)`の`startHandle`を`#drawStartHandle`へ入れ、`drawing`が偽なら待機・`#resetSnapState()`、真なら`#drawEndSnap`と表示を消す）、`#onPenPressCancel`（閾値以前は何もしない／待機から引き始めた後は`cancelDraft`・待機・`#resetSnapState()`／線を引いている途中から引き始めた後は`cancelDrawnLinePress`・`DRAWING`のまま`#drawEndSnap`と表示を消す）。公開メソッド`getDrawnLineHandleView()`（`press.withHandles`が偽・押下なしは空配列、そうでなければ`penHandleViewOf`）。
+        *   作業用フィールド`#drawStartHandle`・`#penPress`を足した（`#drawStartHandle`は描き始め・`#resetSnapState()`で`null`）。`handleClick`の`clickDrawnLine`・`#finishDrawnLine`の`finishDrawnLine`へ`#drawStartHandle`を渡した（タスク8の実施メモの`startSnap`は`#drawStartSnap`を`finishDrawnLinePress`へ渡し直した）。
+        *   `EndpointSnapAssist`の型と`NO_SNAP_ASSIST`に`acceptsDrawnLinePress`（偽）・`beginDrawnLinePress`（`null`）・`previewDrawnLinePress`・`finishDrawnLinePress`（`{ drawing: false, startHandle: null }`）・`cancelDrawnLinePress`を足し、`clickDrawnLine`・`finishDrawnLine`の型に`startHandle`を足した。
+        *   先頭の責務定義（3行）・クラスのJSDoc・`handleMouseDown`の(5-1)・`handleClick`・`setMode`・`#abortOngoingOperation`・`abortOngoingOperation`・`#resetSnapState`・`#finishDrawnLine`のJSDocを直した。
+    *   `js/main.js`（更新）：`renderCurrentState`の`bezierHandles`を`collectBezierHandles(…)`の後ろに`inputTracker.getDrawnLineHandleView()`を続けた配列にし、JSDocに書いた。
+    *   `js/core/CanvasManager.js`（更新。JSDocだけ）：`render`の`bezierHandles`の`shapeId`・`name`を省略可にし、ペンのヒゲも同じ色・描き方で描くことを書いた。
+    *   `InputTracker`・`main.js`・`CanvasManager`の描画にはテストを置いていない。`node --test`全件合格（5733件）、`node tools/check-rules.js`違反0件。
 
 ### タスク10: 直線・曲線のツールの古い記述を直す
 *   **作業内容** :
@@ -500,4 +509,5 @@
 *   **タスク4の実施メモ**：画面のペンは作成途中が`Line`（タスク5まで）だが、`tool`が`'pen'`なので最初の`mousemove`（`moveDrawnTip`）から`Path`（`'line'`の区間1つ）になる。終えた線はいつもパスで、自動の名前は「パス n」になる。`startHandle`・`handles`は引数に足していない（タスク7・8）。ペンの閉じる区間の`control2`は`startHandle`が無いので`P0`にしている（`t`が`'line'`なら直線）。
 *   **タスク7の実施メモ**：`applyDrawnLinePress`の`handles`は`{ out, in }`の2つだけを読む（`PenHandleRules`の`broken`は読まない）。`planDrawnLineJoin`は`drawn`の頂点のうち描き始め以外をすべて足す（付いてくる線の先`T`を含む。終えた線を渡す前提）。`CLOSE`の`s1`が`'line'`のときの`control2`は`P1`（点が3つ未満でこの行に当たるときは`s1`を変えない）。`planDrawnLineJoin`は引数`shapes`を直接書き換えず、当てた写しで置き換えた新しい配列を使う。目視で確かめたいのは、描き足し・つながる確定の瞬間に相手の線の端点の近くの形が変わること。
 *   **タスク8の実施メモ**：`finishDrawnLinePress`の`close`は、当てた線（`t`の`control2`＝`handles.in`）から`buildFinishedDrawnLine(当てた線, true, tool, handles.in)`で閉じる区間を作る（7の行で始点の外側のヒゲの控えを入る側で置き換える）。`finishDrawnLinePress`の`join`は`startSnap`・`press.joinTarget`を`#toUsableSnap`に通してから使う（押している間にロックされた図形への結合を避ける）。`DrawnLinePress.draft`は押した時点の作成途中の線の参照をそのまま持つ（`replaceDraft`が元の線を書き換えない前提）。`beginDrawnLinePress`は待機からの押下（`starting`）でも`isOnLastDrawnPoint`の換算が1回走る。`InputTracker`（タスク9）は`startSnap`を`finishDrawnLinePress`へ渡し直す必要がある。
+*   **タスク9の実施メモ**：画面の操作は目視確認が必要（`InputTracker`にテストを置かないため）。確かめたい点：待機・線を引いている途中のどちらからも押したまま引いてヒゲが出る・離すと点が打たれる、`Alt`・`Shift`・`Ctrl`の効き、動かさずに離すとクリックの道筋、blur・ツールの切り替えでの中断、最後の点の上で押して引いても（8の行）ヒゲが出ず終わる。`beginDrawnLinePress`は`onStart`で呼ぶため、待機からの押下は閾値を超えるまで作成途中の線を作らない（押した所・押した時点のCtrlで描き始める）。`#penPress`は`#resetSnapState()`で消さない（寿命は押下から終了・中断まで）。`ShortcutActions`・`KeyboardShortcuts`は変えていない。`InputTracker`の`snapAssist`に部分的な補助を渡すと`acceptsDrawnLinePress`が無く`handleMouseDown`の図形作成モードで落ちるが、本番は`EndpointSnapper`・既定は`NO_SNAP_ASSIST`で、`InputTracker`のテストは無い。`#isLeftDragState`には足していない（ペンの押下は`state`を変えず、ズーム直後の追従のし直しは行わない）。
 *   **タスク5の実施メモ**：この時点で画面のペンは作成途中も終えた線もパス（自動の名前は「パス n」、点2つでもパス）。曲線のツールは画面から選べないため、`'curve'`の挙動はテストだけで保つ。`resolveDrawnToolMode`の曲線のツールの行は`kind`が`SEGMENT_KIND_BEZIER`だけになり、`buildDrawnDraft`・`drawnSegmentSpecs`の`SEGMENT_KIND_LINE`分岐は今は使われない（タスク5では整理していない）。
