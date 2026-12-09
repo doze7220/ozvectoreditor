@@ -94,9 +94,9 @@ function ids(model) {
 function drawLine(model, snapper, x, y) {
     model.startDraft(x, y, 'pen');
     model.updateDraft(x + 50, y);
-    assert.equal(snapper.clickDrawnLine(null, null), true);
+    assert.equal(snapper.clickDrawnLine(null, null, 'pen'), true);
     model.updateDraft(x + 100, y);
-    snapper.finishDrawnLine(null);
+    snapper.finishDrawnLine(null, 'pen');
 }
 
 test('線を引いて終える: 描き込む先のすぐ上へ入り、その線が描き込む先になる（記録1件）', () => {
@@ -135,11 +135,11 @@ test('閉じて終える: 描き込む先のすぐ上へ入る', () => {
     model.setInsertTarget('a');
     model.startDraft(100, 100, 'pen');
     model.updateDraft(200, 100);
-    assert.equal(snapper.clickDrawnLine(null, null), true);
+    assert.equal(snapper.clickDrawnLine(null, null, 'pen'), true);
     model.updateDraft(200, 200);
-    assert.equal(snapper.clickDrawnLine(null, null), true);
+    assert.equal(snapper.clickDrawnLine(null, null, 'pen'), true);
     model.updateDraft(100, 100);
-    assert.equal(snapper.clickDrawnLine(null, { kind: 'drawnStart' }), false);
+    assert.equal(snapper.clickDrawnLine(null, { kind: 'drawnStart' }, 'pen'), false);
     const list = ids(model);
     assert.equal(list.length, 4);
     assert.deepEqual([list[0], list[2], list[3]], ['a', 'b', 'c']);
@@ -151,7 +151,7 @@ test('描き足し（keepId: 真）: 位置は元のままで、結果の図形�
     model.setInsertTarget('c');
     model.startDraft(10, 500, 'pen');
     model.updateDraft(100, 500);
-    assert.equal(snapper.commitDrawnLine({ shapeId: 'b', end: 'end' }, null), true);
+    assert.equal(snapper.commitDrawnLine({ shapeId: 'b', end: 'end' }, null, 'pen'), true);
     assert.deepEqual(ids(model), ['a', 'b', 'c']);
     assert.equal(model.getShapes()[1].type, 'path');
     assert.equal(model.getInsertTargetId(), 'b');
@@ -166,7 +166,7 @@ test('つなげる（keepId: 偽）: 2本が1本になり、結果の図形が�
     model.setInsertTarget('c');
     model.startDraft(100, 0, 'pen');
     model.updateDraft(300, 0);
-    assert.equal(snapper.commitDrawnLine({ shapeId: 'a', end: 'end' }, { shapeId: 'b', end: 'start' }), true);
+    assert.equal(snapper.commitDrawnLine({ shapeId: 'a', end: 'end' }, { shapeId: 'b', end: 'start' }, 'pen'), true);
     const list = ids(model);
     assert.equal(list.length, 2);
     assert.equal(list[1], 'c');
@@ -181,7 +181,7 @@ test('閉じる（開いたパスの両端）: 位置は元のままで、結果
     model.setInsertTarget('c');
     model.startDraft(0, 100, 'pen');
     model.updateDraft(0, 0);
-    assert.equal(snapper.commitDrawnLine({ shapeId: 'p', end: 'end' }, { shapeId: 'p', end: 'start' }), true);
+    assert.equal(snapper.commitDrawnLine({ shapeId: 'p', end: 'end' }, { shapeId: 'p', end: 'start' }, 'pen'), true);
     assert.deepEqual(ids(model), ['p', 'c']);
     assert.equal(model.getInsertTargetId(), 'p');
 });
@@ -190,7 +190,7 @@ test('何も残らない終わり方（打った点が始点だけ）では、�
     const { model, snapper } = setupThree();
     model.setInsertTarget('b');
     model.startDraft(100, 100, 'pen');
-    snapper.finishDrawnLine(null);
+    snapper.finishDrawnLine(null, 'pen');
     assert.deepEqual(ids(model), ['a', 'b', 'c']);
     assert.equal(model.getInsertTargetId(), 'b');
 });

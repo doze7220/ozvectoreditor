@@ -98,14 +98,14 @@ describe('PathJoinRules のグラデーションの受け継ぎ', () => {
     it('作成途中の線：点を足す・消す・終える結果が、作成途中の線の値を受け継ぐ', () => {
         const g = makeGradient();
         const drawn = makePath([[0, 0], [10, 0]], g);
-        assert.deepEqual(addDrawnPoint(drawn).fillGradient, g);
+        assert.deepEqual(addDrawnPoint(drawn, 'pen').fillGradient, g);
         const three = makePath([[0, 0], [10, 0], [20, 5]], g);
-        assert.deepEqual(removeLastDrawnPoint(three).fillGradient, g);
+        assert.deepEqual(removeLastDrawnPoint(three, 'pen').fillGradient, g);
         const twoLine = new Line(0, 0, 10, 0, '#000000', 2, '#ffffff', undefined, g);
-        assert.deepEqual(removeLastDrawnPoint(twoLine), null);
-        assert.deepEqual(addDrawnPoint(twoLine).fillGradient, g);
-        assert.deepEqual(buildFinishedDrawnLine(three).fillGradient, g);
-        assert.deepEqual(buildFinishedDrawnLine(makePath([[0, 0], [10, 0], [10, 10], [5, 5]], g), true).fillGradient, g);
+        assert.deepEqual(removeLastDrawnPoint(twoLine, 'pen'), null);
+        assert.deepEqual(addDrawnPoint(twoLine, 'pen').fillGradient, g);
+        assert.deepEqual(buildFinishedDrawnLine(three, false, 'pen').fillGradient, g);
+        assert.deepEqual(buildFinishedDrawnLine(makePath([[0, 0], [10, 0], [10, 10], [5, 5]], g), true, 'pen').fillGradient, g);
     });
 });
 

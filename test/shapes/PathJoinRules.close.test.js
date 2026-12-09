@@ -201,9 +201,9 @@ describe('1本の結合（閉じる）の結果と押せる見た目', () => {
 });
 
 describe('planDrawnLineJoin：同じ弧の両端の間を途中の点なしで引く', () => {
-    it('直線のツール＝閉じる区間 line', () => {
+    it('ペン＝閉じる区間 line', () => {
         const arc = withId(makeArc(), 'A');
-        const plan = planDrawnLineJoin([arc], new Line(40, 200, 160, 200), ref('A', 'start'), ref('A', 'end'), 1);
+        const plan = planDrawnLineJoin([arc], new Line(40, 200, 160, 200), ref('A', 'start'), ref('A', 'end'), 1, 'pen');
         assert.equal(plan.keepId, true);
         assert.equal(plan.targetId, 'A');
         assert.deepEqual(plan.path.toJSON().segments.map((s) => s.kind), ['bezier', 'bezier', 'line']);
@@ -213,19 +213,19 @@ describe('planDrawnLineJoin：同じ弧の両端の間を途中の点なしで�
     it("曲線のツール（作成途中の線＝'bezier'のパス）＝閉じる区間は描いた2点を3等分する点を引っ張る点にした 'bezier'", () => {
         const arc = withId(makeArc(), 'A');
         const drawn = createDrawnCurve(40, 200, 160, 200);
-        const plan = planDrawnLineJoin([arc], drawn, ref('A', 'end'), ref('A', 'start'), 1, drawn, 'curve');
+        const plan = planDrawnLineJoin([arc], drawn, ref('A', 'end'), ref('A', 'start'), 1, 'curve');
         const segments = plan.path.toJSON().segments;
         assert.deepEqual(segments.map((s) => s.kind), ['bezier', 'bezier', 'bezier']);
         assert.deepEqual(segments[2], { kind: 'bezier', control1: { x: 80, y: 200 }, control2: { x: 120, y: 200 } });
-        const reversed = planDrawnLineJoin([arc], drawn, ref('A', 'start'), ref('A', 'end'), 1, drawn, 'curve');
+        const reversed = planDrawnLineJoin([arc], drawn, ref('A', 'start'), ref('A', 'end'), 1, 'curve');
         assert.deepEqual(reversed.path.toJSON().segments[2], { kind: 'bezier', control1: { x: 120, y: 200 }, control2: { x: 80, y: 200 } });
     });
 
     it('途中の点ありは今のまま（閉じたパス）、同じ端点は null のまま', () => {
         const arc = withId(makeArc(), 'A');
         const drawn = new Path(pts([[40, 200], [100, 260], [160, 200]]), false, '#000000', 2, null, 'line');
-        assert.equal(planDrawnLineJoin([arc], drawn, ref('A', 'start'), ref('A', 'end'), 1).path.toJSON().closed, true);
-        assert.equal(planDrawnLineJoin([arc], new Line(40, 200, 40, 200), ref('A', 'start'), ref('A', 'start'), 1), null);
+        assert.equal(planDrawnLineJoin([arc], drawn, ref('A', 'start'), ref('A', 'end'), 1, 'pen').path.toJSON().closed, true);
+        assert.equal(planDrawnLineJoin([arc], new Line(40, 200, 40, 200), ref('A', 'start'), ref('A', 'start'), 1, 'pen'), null);
     });
 });
 

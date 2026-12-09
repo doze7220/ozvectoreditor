@@ -181,7 +181,7 @@ test('実物の EndpointSnapper：弧の始点から終点へ描いた直線の 
     const snapper = new EndpointSnapper({ model, editRecorder: history, screenLengthToWorld: (length) => length });
     model.startDraft(40, 200, 'pen');
     model.updateDraft(160, 200);
-    assert.equal(snapper.commitDrawnLine({ shapeId: 'r', end: 'start' }, { shapeId: 'r', end: 'end' }), true);
+    assert.equal(snapper.commitDrawnLine({ shapeId: 'r', end: 'start' }, { shapeId: 'r', end: 'end' }, 'pen'), true);
     const shapes = dump(model);
     assert.equal(shapes.length, 1);
     assert.equal(shapes[0].id, 'r');

@@ -639,12 +639,12 @@ describe('PathJoinRules 端点を指定した結合・描き足し・吸い付�
     describe('planDrawnLineJoin', () => {
         it('なし-なし で null', () => {
             const shapes = [withId(makeLine(0, 0, 10, 0), 'L')];
-            assert.equal(planDrawnLineJoin(shapes, makeLine(0, 0, 50, 50), null, null, 1), null);
+            assert.equal(planDrawnLineJoin(shapes, makeLine(0, 0, 50, 50), null, null, 1, 'pen'), null);
         });
 
         it('描き足し：始点側のみ（直線から・終点側）', () => {
             const L = withId(makeLine(0, 0, 10, 0), 'L');
-            const plan = planDrawnLineJoin([L], makeLine(10, 0, 10, 30), ref('L', 'end'), null, 1);
+            const plan = planDrawnLineJoin([L], makeLine(10, 0, 10, 30), ref('L', 'end'), null, 1, 'pen');
             assert.deepEqual(coordsOf(plan.path.toJSON().points), [[0, 0], [10, 0], [10, 30]]);
             assert.equal(plan.targetId, 'L');
             assert.equal(plan.keepId, true);
@@ -653,7 +653,7 @@ describe('PathJoinRules 端点を指定した結合・描き足し・吸い付�
 
         it('描き足し：始点側のみ（パスから・始点側）', () => {
             const P = withId(makePath([[0, 0], [10, 0], [10, 10]]), 'P');
-            const plan = planDrawnLineJoin([P], makeLine(0, 0, -20, 0), ref('P', 'start'), null, 1);
+            const plan = planDrawnLineJoin([P], makeLine(0, 0, -20, 0), ref('P', 'start'), null, 1, 'pen');
             assert.deepEqual(coordsOf(plan.path.toJSON().points), [[-20, 0], [0, 0], [10, 0], [10, 10]]);
             assert.equal(plan.keepId, true);
             assert.equal(plan.targetId, 'P');
@@ -661,49 +661,49 @@ describe('PathJoinRules 端点を指定した結合・描き足し・吸い付�
 
         it('描き足し：終点側のみ（描き始めの点を足す）', () => {
             const P = withId(makePath([[0, 0], [10, 0], [10, 10]]), 'P');
-            const plan = planDrawnLineJoin([P], makeLine(40, 40, 10, 10), null, ref('P', 'end'), 1);
+            const plan = planDrawnLineJoin([P], makeLine(40, 40, 10, 10), null, ref('P', 'end'), 1, 'pen');
             assert.deepEqual(coordsOf(plan.path.toJSON().points), [[0, 0], [10, 0], [10, 10], [40, 40]]);
             assert.equal(plan.keepId, true);
             assert.deepEqual(plan.removeIds, []);
-            const plan2 = planDrawnLineJoin([P], makeLine(40, 40, 0, 0), null, ref('P', 'start'), 1);
+            const plan2 = planDrawnLineJoin([P], makeLine(40, 40, 0, 0), null, ref('P', 'start'), 1, 'pen');
             assert.deepEqual(coordsOf(plan2.path.toJSON().points), [[40, 40], [0, 0], [10, 0], [10, 10]]);
         });
 
         it('描き足しの足す頂点が端点と重なれば null', () => {
             const L = withId(makeLine(0, 0, 10, 0), 'L');
-            assert.equal(planDrawnLineJoin([L], makeLine(10, 0, 13, 4), ref('L', 'end'), null, 5), null);
+            assert.equal(planDrawnLineJoin([L], makeLine(10, 0, 13, 4), ref('L', 'end'), null, 5, 'pen'), null);
         });
 
         it('閉じる：頂点3つ以上のパスで閉じたパス、直線・頂点2つのパスで null', () => {
             const P = withId(makePath([[0, 0], [10, 0], [10, 10], [0, 10]]), 'P');
-            const plan = planDrawnLineJoin([P], makeLine(0, 10, 0, 0), ref('P', 'end'), ref('P', 'start'), 1);
+            const plan = planDrawnLineJoin([P], makeLine(0, 10, 0, 0), ref('P', 'end'), ref('P', 'start'), 1, 'pen');
             assert.equal(plan.path.toJSON().closed, true);
             assert.deepEqual(coordsOf(plan.path.toJSON().points), [[0, 0], [10, 0], [10, 10], [0, 10]]);
             assert.equal(plan.keepId, true);
             assert.equal(plan.targetId, 'P');
             assert.deepEqual(plan.removeIds, []);
             const L = withId(makeLine(0, 0, 10, 0), 'L');
-            assert.equal(planDrawnLineJoin([L], makeLine(0, 0, 10, 0), ref('L', 'start'), ref('L', 'end'), 1), null);
+            assert.equal(planDrawnLineJoin([L], makeLine(0, 0, 10, 0), ref('L', 'start'), ref('L', 'end'), 1, 'pen'), null);
             const P2 = withId(makePath([[0, 0], [10, 0]]), 'P2');
-            assert.equal(planDrawnLineJoin([P2], makeLine(0, 0, 10, 0), ref('P2', 'start'), ref('P2', 'end'), 1), null);
+            assert.equal(planDrawnLineJoin([P2], makeLine(0, 0, 10, 0), ref('P2', 'start'), ref('P2', 'end'), 1, 'pen'), null);
         });
 
         it('同じ端点で null', () => {
             const L = withId(makeLine(0, 0, 10, 0), 'L');
-            assert.equal(planDrawnLineJoin([L], makeLine(10, 0, 10, 0), ref('L', 'end'), ref('L', 'end'), 1), null);
+            assert.equal(planDrawnLineJoin([L], makeLine(10, 0, 10, 0), ref('L', 'end'), ref('L', 'end'), 1, 'pen'), null);
         });
 
         it('結合：基準は shapes で奥、並びを入れ替えると基準も入れ替わる', () => {
             const L = withId(makePath([[0, 0], [10, 0]], false, '#ff0000', 4), 'L');
             const M = withId(makePath([[100, 0], [110, 0]], false, '#00ff00', 6), 'M');
             const drawn = makeLine(10, 0, 100, 0);
-            const p1 = planDrawnLineJoin([L, M], drawn, ref('L', 'end'), ref('M', 'start'), 1);
+            const p1 = planDrawnLineJoin([L, M], drawn, ref('L', 'end'), ref('M', 'start'), 1, 'pen');
             assert.deepEqual(coordsOf(p1.path.toJSON().points), [[0, 0], [10, 0], [100, 0], [110, 0]]);
             assert.equal(p1.targetId, 'L');
             assert.equal(p1.keepId, false);
             assert.deepEqual(p1.removeIds, ['M']);
             assert.equal(p1.path.toJSON().strokeColor, '#ff0000');
-            const p2 = planDrawnLineJoin([M, L], drawn, ref('L', 'end'), ref('M', 'start'), 1);
+            const p2 = planDrawnLineJoin([M, L], drawn, ref('L', 'end'), ref('M', 'start'), 1, 'pen');
             assert.equal(p2.targetId, 'M');
             assert.deepEqual(p2.removeIds, ['L']);
             assert.equal(p2.path.toJSON().strokeColor, '#00ff00');
@@ -713,23 +713,23 @@ describe('PathJoinRules 端点を指定した結合・描き足し・吸い付�
         it('結合：吸い付いた端点でつながる（いちばん近い組でなくても）／重なっていれば1つにまとまる', () => {
             const L = withId(makePath([[0, 0], [10, 0]]), 'L');
             const M = withId(makePath([[11, 0], [200, 0]]), 'M');
-            const far = planDrawnLineJoin([L, M], makeLine(0, 0, 200, 0), ref('L', 'start'), ref('M', 'end'), 1);
+            const far = planDrawnLineJoin([L, M], makeLine(0, 0, 200, 0), ref('L', 'start'), ref('M', 'end'), 1, 'pen');
             assert.deepEqual(coordsOf(far.path.toJSON().points), [[11, 0], [200, 0], [0, 0], [10, 0]]);
             const M2 = withId(makePath([[10, 0], [200, 0]]), 'M2');
-            const merged = planDrawnLineJoin([L, M2], makeLine(10, 0, 10, 0), ref('L', 'end'), ref('M2', 'start'), 1);
+            const merged = planDrawnLineJoin([L, M2], makeLine(10, 0, 10, 0), ref('L', 'end'), ref('M2', 'start'), 1, 'pen');
             assert.deepEqual(coordsOf(merged.path.toJSON().points), [[0, 0], [10, 0], [200, 0]]);
         });
 
         it('図形が無い id・結合できない線で null', () => {
             const L = withId(makeLine(0, 0, 10, 0), 'L');
             const drawn = makeLine(0, 0, 5, 5);
-            assert.equal(planDrawnLineJoin([L], drawn, ref('X', 'end'), null, 1), null);
-            assert.equal(planDrawnLineJoin([L], drawn, null, ref('X', 'end'), 1), null);
-            assert.equal(planDrawnLineJoin([L], drawn, ref('L', 'end'), ref('X', 'start'), 1), null);
-            assert.equal(planDrawnLineJoin([L], drawn, ref('X', 'end'), ref('X', 'start'), 1), null);
+            assert.equal(planDrawnLineJoin([L], drawn, ref('X', 'end'), null, 1, 'pen'), null);
+            assert.equal(planDrawnLineJoin([L], drawn, null, ref('X', 'end'), 1, 'pen'), null);
+            assert.equal(planDrawnLineJoin([L], drawn, ref('L', 'end'), ref('X', 'start'), 1, 'pen'), null);
+            assert.equal(planDrawnLineJoin([L], drawn, ref('X', 'end'), ref('X', 'start'), 1, 'pen'), null);
             const C = withId(makeUnjoinable('closedPath'), 'C');
-            assert.equal(planDrawnLineJoin([C], drawn, ref('C', 'end'), null, 1), null);
-            assert.equal(planDrawnLineJoin([L, C], drawn, ref('L', 'end'), ref('C', 'start'), 1), null);
+            assert.equal(planDrawnLineJoin([C], drawn, ref('C', 'end'), null, 1, 'pen'), null);
+            assert.equal(planDrawnLineJoin([L, C], drawn, ref('L', 'end'), ref('C', 'start'), 1, 'pen'), null);
         });
     });
 
@@ -800,8 +800,8 @@ describe('PathJoinRules 端点を指定した結合・描き足し・吸い付�
             buildJoinedPathAt(L, 'end', M, 'start', 1);
             buildExtendedPath(L, 'end', { x: 5, y: 5 }, 1);
             canCloseByMergingEnds(L);
-            planDrawnLineJoin([L, M], drawn, ref('L', 'end'), ref('M', 'start'), 1);
-            planDrawnLineJoin([L, M], drawn, ref('L', 'end'), null, 1);
+            planDrawnLineJoin([L, M], drawn, ref('L', 'end'), ref('M', 'start'), 1, 'pen');
+            planDrawnLineJoin([L, M], drawn, ref('L', 'end'), null, 1, 'pen');
             planEndpointDragJoin([L, M], ref('L', 'end'), ref('M', 'start'), 1);
             assert.deepEqual(shapes.map((s) => JSON.stringify(s.toJSON())), snapshots);
         });
@@ -890,13 +890,13 @@ describe('PathJoinRules 塗り（fillColor）の引き継ぎ（Phase 06-01）', 
         const L = withId(makeFilledPath([[0, 0], [10, 0], [10, 10], [0, 10]], false, '#ff0000'), 'L');
         const M = withId(makeFilledLine(0, 20, 10, 20, '#00ff00'), 'M');
         const drawn = makeLine(0, 10, 0, 0);
-        const extended = planDrawnLineJoin([L, M], drawn, ref('L', 'end'), null, 1);
+        const extended = planDrawnLineJoin([L, M], drawn, ref('L', 'end'), null, 1, 'pen');
         assert.equal(extended.path.toJSON().fillColor, '#ff0000');
-        const closed = planDrawnLineJoin([L, M], drawn, ref('L', 'end'), ref('L', 'start'), 1);
+        const closed = planDrawnLineJoin([L, M], drawn, ref('L', 'end'), ref('L', 'start'), 1, 'pen');
         assert.equal(closed.path.toJSON().fillColor, '#ff0000');
-        const joined = planDrawnLineJoin([L, M], drawn, ref('L', 'end'), ref('M', 'start'), 1);
+        const joined = planDrawnLineJoin([L, M], drawn, ref('L', 'end'), ref('M', 'start'), 1, 'pen');
         assert.equal(joined.path.toJSON().fillColor, '#ff0000');
-        const joinedReversed = planDrawnLineJoin([L, M], drawn, ref('M', 'start'), ref('L', 'end'), 1);
+        const joinedReversed = planDrawnLineJoin([L, M], drawn, ref('M', 'start'), ref('L', 'end'), 1, 'pen');
         assert.equal(joinedReversed.path.toJSON().fillColor, '#ff0000');
     });
 
@@ -939,58 +939,59 @@ describe('作成途中の線の点の並びの規則', () => {
 
     describe('addDrawnPoint', () => {
         it('Lineから頂点3つの開いたPathを作り、末尾2つが同じ座標になる', () => {
-            const r = addDrawnPoint(makeDrawn([[0, 0], [10, 0]]));
+            const r = addDrawnPoint(makeDrawn([[0, 0], [10, 0]]), 'pen');
             assert.equal(r.type, 'path');
             assert.equal(r.toJSON().closed, false);
             assert.deepEqual(coordsOf(r.toJSON().points), [[0, 0], [10, 0], [10, 0]]);
             assertStyle(r);
         });
         it('Pathは頂点が1つ増える', () => {
-            const r = addDrawnPoint(makeDrawn([[0, 0], [10, 0], [10, 5]]));
+            const r = addDrawnPoint(makeDrawn([[0, 0], [10, 0], [10, 5]]), 'pen');
             assert.deepEqual(coordsOf(r.toJSON().points), [[0, 0], [10, 0], [10, 5], [10, 5]]);
             assertStyle(r);
         });
         it('閉じたパス・矩形ではnull', () => {
-            assert.equal(addDrawnPoint(makePath([[0, 0], [10, 0], [10, 10]], true)), null);
-            assert.equal(addDrawnPoint(new Rect(0, 0, 5, 5)), null);
+            assert.equal(addDrawnPoint(makePath([[0, 0], [10, 0], [10, 10]], true), 'pen'), null);
+            assert.equal(addDrawnPoint(new Rect(0, 0, 5, 5), 'pen'), null);
         });
     });
 
     describe('removeLastDrawnPoint', () => {
         it('頂点4つのPathは最後の点だけが消え、付いてくる線の先は残る', () => {
-            const r = removeLastDrawnPoint(makeDrawn([[0, 0], [10, 0], [10, 5], [20, 5]]));
+            const r = removeLastDrawnPoint(makeDrawn([[0, 0], [10, 0], [10, 5], [20, 5]]), 'pen');
             assert.equal(r.type, 'path');
             assert.deepEqual(coordsOf(r.toJSON().points), [[0, 0], [10, 0], [20, 5]]);
             assertStyle(r);
         });
-        it('頂点3つのPathはLine（始点と付いてくる線の先）になる', () => {
-            const r = removeLastDrawnPoint(makeDrawn([[0, 0], [10, 0], [20, 5]]));
-            assert.equal(r.type, 'line');
+        it('頂点3つのPathは頂点2つの開いたPath（始点と付いてくる線の先。ペンはLineにならない）になる', () => {
+            const r = removeLastDrawnPoint(makeDrawn([[0, 0], [10, 0], [20, 5]]), 'pen');
+            assert.equal(r.type, 'path');
             assert.deepEqual(coordsOf(r.toJSON().points), [[0, 0], [20, 5]]);
             assertStyle(r);
         });
         it('Line（頂点2つ）・結合できない図形はnull', () => {
-            assert.equal(removeLastDrawnPoint(makeDrawn([[0, 0], [10, 0]])), null);
-            assert.equal(removeLastDrawnPoint(new Rect(0, 0, 5, 5)), null);
+            assert.equal(removeLastDrawnPoint(makeDrawn([[0, 0], [10, 0]]), 'pen'), null);
+            assert.equal(removeLastDrawnPoint(new Rect(0, 0, 5, 5), 'pen'), null);
         });
     });
 
     describe('buildFinishedDrawnLine', () => {
-        it('開いたまま：Lineはnull、頂点3つはLine（打った点2つ）、4つ以上は開いたPath', () => {
-            assert.equal(buildFinishedDrawnLine(makeDrawn([[0, 0], [10, 0]])), null);
-            const a = buildFinishedDrawnLine(makeDrawn([[0, 0], [10, 0], [20, 5]]));
-            assert.equal(a.type, 'line');
+        it('開いたまま：Lineはnull、頂点3つは開いたPath（打った点2つでもパス）、4つ以上は開いたPath', () => {
+            assert.equal(buildFinishedDrawnLine(makeDrawn([[0, 0], [10, 0]]), false, 'pen'), null);
+            const a = buildFinishedDrawnLine(makeDrawn([[0, 0], [10, 0], [20, 5]]), false, 'pen');
+            assert.equal(a.type, 'path');
+            assert.equal(a.toJSON().closed, false);
             assert.deepEqual(coordsOf(a.toJSON().points), [[0, 0], [10, 0]]);
             assertStyle(a);
-            const b = buildFinishedDrawnLine(makeDrawn([[0, 0], [10, 0], [10, 5], [20, 5]]), false);
+            const b = buildFinishedDrawnLine(makeDrawn([[0, 0], [10, 0], [10, 5], [20, 5]]), false, 'pen');
             assert.equal(b.type, 'path');
             assert.equal(b.toJSON().closed, false);
             assert.deepEqual(coordsOf(b.toJSON().points), [[0, 0], [10, 0], [10, 5]]);
             assertStyle(b);
         });
         it('閉じて：打った点2つはnull、3つ以上は閉じたPath', () => {
-            assert.equal(buildFinishedDrawnLine(makeDrawn([[0, 0], [10, 0], [20, 5]]), true), null);
-            const r = buildFinishedDrawnLine(makeDrawn([[0, 0], [10, 0], [10, 5], [20, 5]]), true);
+            assert.equal(buildFinishedDrawnLine(makeDrawn([[0, 0], [10, 0], [20, 5]]), true, 'pen'), null);
+            const r = buildFinishedDrawnLine(makeDrawn([[0, 0], [10, 0], [10, 5], [20, 5]]), true, 'pen');
             assert.equal(r.type, 'path');
             assert.equal(r.toJSON().closed, true);
             assert.deepEqual(coordsOf(r.toJSON().points), [[0, 0], [10, 0], [10, 5]]);
@@ -999,7 +1000,7 @@ describe('作成途中の線の点の並びの規則', () => {
             assertStyle(r);
         });
         it('結合できない図形はnull', () => {
-            assert.equal(buildFinishedDrawnLine(new Rect(0, 0, 5, 5)), null);
+            assert.equal(buildFinishedDrawnLine(new Rect(0, 0, 5, 5), false, 'pen'), null);
         });
     });
 
@@ -1045,10 +1046,10 @@ describe('作成途中の線の点の並びの規則', () => {
             const coords = [[0, 0], [10, 0], [10, 5], [20, 5]];
             const drawn = makeDrawn(coords);
             const results = [
-                addDrawnPoint(drawn),
-                removeLastDrawnPoint(drawn),
-                buildFinishedDrawnLine(drawn, false),
-                buildFinishedDrawnLine(drawn, true),
+                addDrawnPoint(drawn, 'pen'),
+                removeLastDrawnPoint(drawn, 'pen'),
+                buildFinishedDrawnLine(drawn, false, 'pen'),
+                buildFinishedDrawnLine(drawn, true, 'pen'),
             ];
             getLastDrawnPoint(drawn);
             isOnLastDrawnPoint(drawn, 1);
@@ -1058,7 +1059,7 @@ describe('作成途中の線の点の並びの規則', () => {
             }
             assert.deepEqual(coordsOf(drawn.toJSON().points), coords);
             const line = makeDrawn([[0, 0], [10, 0]]);
-            const extended = addDrawnPoint(line);
+            const extended = addDrawnPoint(line, 'pen');
             extended.translate(7, 7);
             assert.deepEqual(coordsOf(line.toJSON().points), [[0, 0], [10, 0]]);
         });
@@ -1083,7 +1084,7 @@ describe('planDrawnLineJoin 続けて引いた線（点が複数）への拡張'
         it('end側：打った点がすべて元の向きを保って足され、元のidとスタイルを保つ', () => {
             const a = A();
             const drawn = makeDrawn([[20, 0], [30, 10], [40, 10], [50, 10]]);
-            const plan = planDrawnLineJoin([a], drawn, ref('A', 'end'), null, TOL);
+            const plan = planDrawnLineJoin([a], drawn, ref('A', 'end'), null, TOL, 'pen');
             assert.deepEqual(coordsOf(plan.path.toJSON().points), [[0, 0], [10, 0], [20, 0], [30, 10], [40, 10], [50, 10]]);
             assert.equal(plan.targetId, 'A');
             assert.equal(plan.keepId, true);
@@ -1095,7 +1096,7 @@ describe('planDrawnLineJoin 続けて引いた線（点が複数）への拡張'
         it('start側：打った点が先頭へ順に足され、元の向きが保たれる', () => {
             const a = A();
             const drawn = makeDrawn([[0, 0], [-10, 5], [-20, 5], [-30, 5]]);
-            const plan = planDrawnLineJoin([a], drawn, ref('A', 'start'), null, TOL);
+            const plan = planDrawnLineJoin([a], drawn, ref('A', 'start'), null, TOL, 'pen');
             assert.deepEqual(coordsOf(plan.path.toJSON().points), [[-30, 5], [-20, 5], [-10, 5], [0, 0], [10, 0], [20, 0]]);
             assert.equal(plan.keepId, true);
             assertPathInvariant(plan.path);
@@ -1103,13 +1104,13 @@ describe('planDrawnLineJoin 続けて引いた線（点が複数）への拡張'
         it('端点と重なる点は足さない', () => {
             const a = A();
             const drawn = makeDrawn([[20, 0], [20, 0.5], [30, 10], [40, 10]]);
-            const plan = planDrawnLineJoin([a], drawn, ref('A', 'end'), null, TOL);
+            const plan = planDrawnLineJoin([a], drawn, ref('A', 'end'), null, TOL, 'pen');
             assert.deepEqual(coordsOf(plan.path.toJSON().points), [[0, 0], [10, 0], [20, 0], [30, 10], [40, 10]]);
         });
         it('足せる点が1つも無ければnull', () => {
             const a = A();
             const drawn = makeDrawn([[20, 0], [20, 0.5], [20.5, 0]]);
-            assert.equal(planDrawnLineJoin([a], drawn, ref('A', 'end'), null, TOL), null);
+            assert.equal(planDrawnLineJoin([a], drawn, ref('A', 'end'), null, TOL, 'pen'), null);
         });
     });
 
@@ -1117,7 +1118,7 @@ describe('planDrawnLineJoin 続けて引いた線（点が複数）への拡張'
         it('描き終えの手前から描き始めまでが逆順で足される', () => {
             const a = A();
             const drawn = makeDrawn([[100, 100], [60, 60], [20, 0]]);
-            const plan = planDrawnLineJoin([a], drawn, null, ref('A', 'end'), TOL);
+            const plan = planDrawnLineJoin([a], drawn, null, ref('A', 'end'), TOL, 'pen');
             assert.deepEqual(coordsOf(plan.path.toJSON().points), [[0, 0], [10, 0], [20, 0], [60, 60], [100, 100]]);
             assert.equal(plan.targetId, 'A');
             assert.equal(plan.keepId, true);
@@ -1129,7 +1130,7 @@ describe('planDrawnLineJoin 続けて引いた線（点が複数）への拡張'
         it('打った点が加わって閉じ、元のidを保つ', () => {
             const a = withId(makePath([[0, 0], [10, 0], [10, 10]], false, '#ff0000', 4), 'A');
             const drawn = makeDrawn([[10, 10], [20, 20], [0, 0]]);
-            const plan = planDrawnLineJoin([a], drawn, ref('A', 'end'), ref('A', 'start'), TOL);
+            const plan = planDrawnLineJoin([a], drawn, ref('A', 'end'), ref('A', 'start'), TOL, 'pen');
             const d = plan.path.toJSON();
             assert.equal(d.closed, true);
             assert.deepEqual(coordsOf(d.points), [[0, 0], [10, 0], [10, 10], [20, 20]]);
@@ -1142,7 +1143,7 @@ describe('planDrawnLineJoin 続けて引いた線（点が複数）への拡張'
         it('同じ端点ならnull', () => {
             const a = A();
             const drawn = makeDrawn([[20, 0], [30, 10], [20, 0]]);
-            assert.equal(planDrawnLineJoin([a], drawn, ref('A', 'end'), ref('A', 'end'), TOL), null);
+            assert.equal(planDrawnLineJoin([a], drawn, ref('A', 'end'), ref('A', 'end'), TOL, 'pen'), null);
         });
     });
 
@@ -1154,7 +1155,7 @@ describe('planDrawnLineJoin 続けて引いた線（点が複数）への拡張'
         it('基準が描き始めの線（奥）：途中の点が間に入り、基準の線のスタイル・新しいid扱い', () => {
             const [a, b] = mk();
             const drawn = makeDrawn([[10, 0], [40, 5], [70, 5], [100, 0]]);
-            const plan = planDrawnLineJoin([a, b], drawn, ref('A', 'end'), ref('B', 'start'), TOL);
+            const plan = planDrawnLineJoin([a, b], drawn, ref('A', 'end'), ref('B', 'start'), TOL, 'pen');
             assert.deepEqual(coordsOf(plan.path.toJSON().points), [[0, 0], [10, 0], [40, 5], [70, 5], [100, 0], [110, 0]]);
             assert.equal(plan.targetId, 'A');
             assert.equal(plan.keepId, false);
@@ -1166,7 +1167,7 @@ describe('planDrawnLineJoin 続けて引いた線（点が複数）への拡張'
         it('基準が描き終えの線（奥）：逆順に足され、基準の線の向き・スタイル', () => {
             const [a, b] = mk();
             const drawn = makeDrawn([[10, 0], [40, 5], [70, 5], [100, 0]]);
-            const plan = planDrawnLineJoin([b, a], drawn, ref('A', 'end'), ref('B', 'start'), TOL);
+            const plan = planDrawnLineJoin([b, a], drawn, ref('A', 'end'), ref('B', 'start'), TOL, 'pen');
             assert.deepEqual(coordsOf(plan.path.toJSON().points), [[0, 0], [10, 0], [40, 5], [70, 5], [100, 0], [110, 0]]);
             assert.equal(plan.targetId, 'B');
             assert.equal(plan.keepId, false);
@@ -1178,7 +1179,7 @@ describe('planDrawnLineJoin 続けて引いた線（点が複数）への拡張'
         it('途中の点が基準の端点と重なるときは足さない', () => {
             const [a, b] = mk();
             const drawn = makeDrawn([[10, 0], [10, 0.5], [70, 5], [100, 0]]);
-            const plan = planDrawnLineJoin([a, b], drawn, ref('A', 'end'), ref('B', 'start'), TOL);
+            const plan = planDrawnLineJoin([a, b], drawn, ref('A', 'end'), ref('B', 'start'), TOL, 'pen');
             assert.deepEqual(coordsOf(plan.path.toJSON().points), [[0, 0], [10, 0], [70, 5], [100, 0], [110, 0]]);
         });
     });
@@ -1191,25 +1192,25 @@ describe('planDrawnLineJoin 続けて引いた線（点が複数）への拡張'
         ];
         it('描き始めだけ・描き終えだけ：buildExtendedPathと同じ', () => {
             const [a] = mk();
-            const startOnly = planDrawnLineJoin([a], makeDrawn([[10, 0], [50, 50]]), ref('A', 'end'), null, TOL);
+            const startOnly = planDrawnLineJoin([a], makeDrawn([[10, 0], [50, 50]]), ref('A', 'end'), null, TOL, 'pen');
             assert.deepEqual(startOnly.path.toJSON(), buildExtendedPath(a, 'end', { x: 50, y: 50 }, TOL).toJSON());
-            const endOnly = planDrawnLineJoin([a], makeDrawn([[50, 50], [0, 0]]), null, ref('A', 'start'), TOL);
+            const endOnly = planDrawnLineJoin([a], makeDrawn([[50, 50], [0, 0]]), null, ref('A', 'start'), TOL, 'pen');
             assert.deepEqual(endOnly.path.toJSON(), buildExtendedPath(a, 'start', { x: 50, y: 50 }, TOL).toJSON());
         });
         it('別の線の両端：planEndpointDragJoin（planJoinAt）と同じ', () => {
             const [a, b] = mk();
-            const plan = planDrawnLineJoin([a, b], makeDrawn([[10, 0], [100, 0]]), ref('A', 'end'), ref('B', 'start'), TOL);
+            const plan = planDrawnLineJoin([a, b], makeDrawn([[10, 0], [100, 0]]), ref('A', 'end'), ref('B', 'start'), TOL, 'pen');
             assert.deepEqual(planToPlain(plan), planToPlain(planEndpointDragJoin([a, b], ref('A', 'end'), ref('B', 'start'), TOL)));
         });
         it('同じ線の両端：planEndpointDragJoin（planCloseOf）と同じ', () => {
             const [, , c] = mk();
-            const plan = planDrawnLineJoin([c], makeDrawn([[210, 10], [200, 0]]), ref('C', 'end'), ref('C', 'start'), TOL);
+            const plan = planDrawnLineJoin([c], makeDrawn([[210, 10], [200, 0]]), ref('C', 'end'), ref('C', 'start'), TOL, 'pen');
             assert.deepEqual(planToPlain(plan), planToPlain(planEndpointDragJoin([c], ref('C', 'end'), ref('C', 'start'), TOL)));
         });
         it('両方null・図形が無い場合はnull', () => {
             const [a] = mk();
-            assert.equal(planDrawnLineJoin([a], makeDrawn([[0, 0], [5, 5]]), null, null, TOL), null);
-            assert.equal(planDrawnLineJoin([a], makeDrawn([[0, 0], [5, 5]]), ref('X', 'end'), null, TOL), null);
+            assert.equal(planDrawnLineJoin([a], makeDrawn([[0, 0], [5, 5]]), null, null, TOL, 'pen'), null);
+            assert.equal(planDrawnLineJoin([a], makeDrawn([[0, 0], [5, 5]]), ref('X', 'end'), null, TOL, 'pen'), null);
         });
     });
 
@@ -1222,10 +1223,10 @@ describe('planDrawnLineJoin 続けて引いた線（点が複数）への拡張'
             const endSnap = ref('B', 'start');
             const before = JSON.stringify([a.toJSON(), b.toJSON(), drawn.toJSON(), startSnap, endSnap]);
             const plans = [
-                planDrawnLineJoin([a, b], drawn, startSnap, endSnap, TOL),
-                planDrawnLineJoin([a, b], drawn, startSnap, null, TOL),
-                planDrawnLineJoin([a, b], drawn, null, endSnap, TOL),
-                planDrawnLineJoin([a], drawn, startSnap, ref('A', 'start'), TOL),
+                planDrawnLineJoin([a, b], drawn, startSnap, endSnap, TOL, 'pen'),
+                planDrawnLineJoin([a, b], drawn, startSnap, null, TOL, 'pen'),
+                planDrawnLineJoin([a, b], drawn, null, endSnap, TOL, 'pen'),
+                planDrawnLineJoin([a], drawn, startSnap, ref('A', 'start'), TOL, 'pen'),
             ];
             for (const plan of plans) plan.path.translate(1000, 1000);
             assert.equal(JSON.stringify([a.toJSON(), b.toJSON(), drawn.toJSON(), startSnap, endSnap]), before);
@@ -1445,7 +1446,7 @@ describe('PathJoinRules 曲線のパスと続けて引く線の形（Phase 09-01
             assert.equal(r.toJSON().strokeColor, STYLE.strokeColor);
             assert.equal(r.toJSON().fillColor, STYLE.fillColor);
         });
-        it('moveDrawnTipは末尾の頂点だけを動かし、曲線のツールなら最後の2区間の引っ張る点を求め直す（直線のツールは直線のまま）', () => {
+        it('moveDrawnTipは末尾の頂点だけを動かし、曲線のツールなら最後の2区間の引っ張る点を求め直す（ペンは区間の値を保つ）', () => {
             const before = makeCurveDrawn([[0, 0], [120, 0], [120, 0]]);
             const moved = moveDrawnTip(before, { x: 120, y: 120 }, 'curve');
             assert.deepEqual(coordsOf(moved.toJSON().points), [[0, 0], [120, 0], [120, 120]]);
@@ -1453,13 +1454,13 @@ describe('PathJoinRules 曲線のパスと続けて引く線の形（Phase 09-01
             assert.equal(moved.toJSON().strokeColor, STYLE.strokeColor);
             assert.deepEqual(before.toJSON().segments, [bezierSeg(40, 0, 100, 0), bezierSeg(140, 0, 120, 0)]);
 
-            const line = moveDrawnTip(makeLine(0, 0, 10, 0), { x: 30, y: 40 });
-            assert.equal(line.type, 'line');
+            const line = moveDrawnTip(makeLine(0, 0, 10, 0), { x: 30, y: 40 }, 'pen');
+            assert.equal(line.type, 'path');
             assert.deepEqual(coordsOf(line.toJSON().points), [[0, 0], [30, 40]]);
-            const straight = moveDrawnTip(makeKindPath([[0, 0], [10, 0], [10, 0]], 'line'), { x: 10, y: 10 });
+            const straight = moveDrawnTip(makeKindPath([[0, 0], [10, 0], [10, 0]], 'line'), { x: 10, y: 10 }, 'pen');
             assert.equal(straight.type, 'path');
             assert.deepEqual(kindsOf(straight), ['line', 'line']);
-            assert.equal(moveDrawnTip(new Rect(0, 0, 5, 5), { x: 1, y: 1 }), null);
+            assert.equal(moveDrawnTip(new Rect(0, 0, 5, 5), { x: 1, y: 1 }, 'pen'), null);
         });
         it("removeLastDrawnPointは頂点3つ→頂点2つの曲線のパス（Lineにならない。引っ張る点を求め直す）・頂点2つ→null", () => {
             const r = removeLastDrawnPoint(makeCurveDrawn([[0, 0], [12, 0], [30, 6]]), 'curve');
@@ -1516,7 +1517,7 @@ describe('PathJoinRules 曲線のパスと続けて引く線の形（Phase 09-01
         });
         it('続けて引く線の形でない図形は受け付けない（addDrawnPointがnull）', () => {
             assert.equal(addDrawnPoint(makeKindPath(FOUR, 'bezier', true), 'curve'), null);
-            assert.equal(addDrawnPoint(new Rect(0, 0, 5, 5)), null);
+            assert.equal(addDrawnPoint(new Rect(0, 0, 5, 5), 'pen'), null);
         });
     });
 });
@@ -1821,7 +1822,7 @@ describe('planDrawnLineJoin・planEndpointDragJoin の区間の種類（Phase 09
     it("曲線のツール：描き始めだけ吸い付くと、足した区間がすべて 'bezier' で元の区間はそのまま・keepId", () => {
         const target = makeTarget('T', [[0, 0], [10, 0], [20, 0]], 'line');
         const drawn = makeSmoothDrawn([[20, 0], [30, 10], [40, 0], [50, 10]]);
-        const plan = planDrawnLineJoin([target], drawn, ref('T', 'end'), null, TOLERANCE);
+        const plan = planDrawnLineJoin([target], drawn, ref('T', 'end'), null, TOLERANCE, 'pen');
         assert.equal(plan.keepId, true);
         assert.equal(plan.targetId, 'T');
         assert.deepEqual(kindsOf(plan.path), ['line', 'line', 'bezier', 'bezier', 'bezier']);
@@ -1830,7 +1831,7 @@ describe('planDrawnLineJoin・planEndpointDragJoin の区間の種類（Phase 09
     it("曲線のツール：描き終えだけ吸い付くと、逆順に足した区間がすべて 'bezier'", () => {
         const target = makeTarget('T', [[0, 0], [10, 0], [20, 0]], 'line');
         const drawn = makeSmoothDrawn([[50, 10], [40, 0], [30, 10], [20, 0]]);
-        const plan = planDrawnLineJoin([target], drawn, null, ref('T', 'end'), TOLERANCE);
+        const plan = planDrawnLineJoin([target], drawn, null, ref('T', 'end'), TOLERANCE, 'pen');
         assert.equal(plan.keepId, true);
         assert.deepEqual(kindsOf(plan.path), ['line', 'line', 'bezier', 'bezier', 'bezier']);
     });
@@ -1838,7 +1839,7 @@ describe('planDrawnLineJoin・planEndpointDragJoin の区間の種類（Phase 09
     it("曲線のツール：同じ線の両端（途中の点なし）は閉じる区間が 'bezier'", () => {
         const target = makeTarget('T', [[0, 0], [20, 0], [20, 20]], 'line');
         const drawn = makeSmoothDrawn([[0, 0], [20, 20]]);
-        const plan = planDrawnLineJoin([target], drawn, ref('T', 'start'), ref('T', 'end'), TOLERANCE);
+        const plan = planDrawnLineJoin([target], drawn, ref('T', 'start'), ref('T', 'end'), TOLERANCE, 'pen');
         assert.equal(plan.path.toJSON().closed, true);
         assert.equal(plan.keepId, true);
         assert.deepEqual(kindsOf(plan.path), ['line', 'line', 'bezier']);
@@ -1847,7 +1848,7 @@ describe('planDrawnLineJoin・planEndpointDragJoin の区間の種類（Phase 09
     it("曲線のツール：同じ線の両端（途中の点あり）は足した区間と閉じる区間が 'bezier'", () => {
         const target = makeTarget('T', [[0, 0], [20, 0], [20, 20]], 'line');
         const drawn = makeSmoothDrawn([[0, 0], [-10, 10], [20, 20]]);
-        const plan = planDrawnLineJoin([target], drawn, ref('T', 'start'), ref('T', 'end'), TOLERANCE);
+        const plan = planDrawnLineJoin([target], drawn, ref('T', 'start'), ref('T', 'end'), TOLERANCE, 'pen');
         assert.equal(plan.path.toJSON().closed, true);
         assert.equal(plan.keepId, true);
         // 始点側へ足すため、足した区間が先頭、元の2区間、最後が閉じる区間
@@ -1858,7 +1859,7 @@ describe('planDrawnLineJoin・planEndpointDragJoin の区間の種類（Phase 09
         const a = makeTarget('A', [[0, 0], [10, 0], [20, 0]], 'line');
         const b = makeTarget('B', [[100, 0], [110, 0], [120, 0]], 'line');
         const drawn = makeSmoothDrawn([[20, 0], [100, 0]]);
-        const plan = planDrawnLineJoin([a, b], drawn, ref('A', 'end'), ref('B', 'start'), TOLERANCE);
+        const plan = planDrawnLineJoin([a, b], drawn, ref('A', 'end'), ref('B', 'start'), TOLERANCE, 'pen');
         assert.equal(plan.keepId, false);
         assert.deepEqual(plan.removeIds, ['B']);
         assert.deepEqual(kindsOf(plan.path), ['line', 'line', 'bezier', 'line', 'line']);
@@ -1868,38 +1869,30 @@ describe('planDrawnLineJoin・planEndpointDragJoin の区間の種類（Phase 09
         const a = makeTarget('A', [[0, 0], [10, 0], [20, 0]], 'line');
         const b = makeTarget('B', [[100, 0], [110, 0], [120, 0]], 'line');
         const drawn = makeSmoothDrawn([[20, 0], [50, 30], [100, 0]]);
-        const plan = planDrawnLineJoin([a, b], drawn, ref('A', 'end'), ref('B', 'start'), TOLERANCE);
+        const plan = planDrawnLineJoin([a, b], drawn, ref('A', 'end'), ref('B', 'start'), TOLERANCE, 'pen');
         assert.deepEqual(kindsOf(plan.path), ['line', 'line', 'bezier', 'bezier', 'line', 'line']);
     });
 
-    it('直線のツール（Line）：相手が曲線のパスでも足す区間は line で、曲線のパスの区間はそのまま', () => {
+    it('ペン（Line）：相手が曲線のパスでも足す区間は line で、曲線のパスの区間はそのまま', () => {
         const target = makeTarget('T', [[0, 0], [10, 0], [20, 0]], 'bezier');
         const drawn = new Line(20, 0, 40, 0, '#112233', 5, '#445566');
-        const plan = planDrawnLineJoin([target], drawn, ref('T', 'end'), null, TOLERANCE);
+        const plan = planDrawnLineJoin([target], drawn, ref('T', 'end'), null, TOLERANCE, 'pen');
         assert.deepEqual(kindsOf(plan.path), ['bezier', 'bezier', 'line']);
     });
 
-    it('直線のツール（直線の区間だけのパス）：曲線のパスどうしの結合で間を埋める区間は line', () => {
+    it('ペン（直線の区間だけのパス）：曲線のパスどうしの結合で間を埋める区間は line', () => {
         const a = makeTarget('A', [[0, 0], [10, 0], [20, 0]], 'bezier');
         const b = makeTarget('B', [[100, 0], [110, 0], [120, 0]], 'bezier');
         const drawn = makeKindPath([[20, 0], [50, 30], [100, 0]], 'line');
-        const plan = planDrawnLineJoin([a, b], drawn, ref('A', 'end'), ref('B', 'start'), TOLERANCE);
+        const plan = planDrawnLineJoin([a, b], drawn, ref('A', 'end'), ref('B', 'start'), TOLERANCE, 'pen');
         assert.deepEqual(kindsOf(plan.path), ['bezier', 'bezier', 'line', 'line', 'bezier', 'bezier']);
     });
 
-    it("第6引数 drawnKindSource：drawn が点2つの Line でも、作成途中の線の区間の種類（曲線のツール）で描き足す（'bezier'）", () => {
-        const target = makeTarget('T', [[0, 0], [10, 0], [20, 0]], 'line');
-        const drawn = new Line(20, 0, 40, 0, '#112233', 5, '#445566');
-        const source = makeSmoothDrawn([[20, 0], [30, 10], [40, 0]]);
-        const plan = planDrawnLineJoin([target], drawn, ref('T', 'end'), null, TOLERANCE, source);
-        assert.deepEqual(kindsOf(plan.path), ['line', 'line', 'bezier']);
-        assert.deepEqual(plan.path.toJSON().segments[2], curveSegmentsOf([[20, 0], [40, 0]])[0]);
-    });
 
-    it('第6引数を省くと drawn（Line）から読み line', () => {
+    it('ペン：drawn（Line）の直線の区間で描き足すと足す区間は line', () => {
         const target = makeTarget('T', [[0, 0], [10, 0], [20, 0]], 'bezier');
         const drawn = new Line(20, 0, 40, 0, '#112233', 5, '#445566');
-        const plan = planDrawnLineJoin([target], drawn, ref('T', 'end'), null, TOLERANCE);
+        const plan = planDrawnLineJoin([target], drawn, ref('T', 'end'), null, TOLERANCE, 'pen');
         assert.deepEqual(kindsOf(plan.path), ['bezier', 'bezier', 'line']);
     });
 
@@ -1946,7 +1939,7 @@ describe('planDrawnLineJoin 曲線のツール：描いた区間の値・向き�
     it('描き始めだけ吸い付く（終点側）：描いた点だけから求めた値をそのままの向きで足し、元の区間は変わらない', () => {
         const target = lineTarget('T', [[0, 0], [10, 0], [20, 0]]);
         const D = [[20, 0], [30, 10], [40, 0], [50, 10]];
-        const plan = planDrawnLineJoin([target], makeCurveDrawn(D), ref('T', 'end'), null, TOLERANCE, undefined, 'curve');
+        const plan = planDrawnLineJoin([target], makeCurveDrawn(D), ref('T', 'end'), null, TOLERANCE, 'curve');
         const [s1, s2, s3] = curveSegmentsOf(D);
         assert.deepEqual(resultOf(plan), { points: [[0, 0], [10, 0], [20, 0], [30, 10], [40, 0], [50, 10]], segments: [LINE, LINE, s1, s2, s3] });
     });
@@ -1954,7 +1947,7 @@ describe('planDrawnLineJoin 曲線のツール：描いた区間の値・向き�
     it('描き始めだけ吸い付く（始点側）：先頭へ足すので向きを逆にして並べる', () => {
         const target = lineTarget('T', [[0, 0], [10, 0], [20, 0]]);
         const D = [[0, 0], [-10, 10], [-20, 0]];
-        const plan = planDrawnLineJoin([target], makeCurveDrawn(D), ref('T', 'start'), null, TOLERANCE, undefined, 'curve');
+        const plan = planDrawnLineJoin([target], makeCurveDrawn(D), ref('T', 'start'), null, TOLERANCE, 'curve');
         const [s1, s2] = curveSegmentsOf(D);
         assert.deepEqual(resultOf(plan), { points: [[-20, 0], [-10, 10], [0, 0], [10, 0], [20, 0]], segments: [reverseSeg(s2), reverseSeg(s1), LINE, LINE] });
     });
@@ -1962,7 +1955,7 @@ describe('planDrawnLineJoin 曲線のツール：描いた区間の値・向き�
     it('描き終えだけ吸い付く（終点側）：描き終えの側から外へたどる向きに並べる', () => {
         const target = lineTarget('T', [[0, 0], [10, 0], [20, 0]]);
         const D = [[50, 10], [40, 0], [30, 10], [20, 0]];
-        const plan = planDrawnLineJoin([target], makeCurveDrawn(D), null, ref('T', 'end'), TOLERANCE, undefined, 'curve');
+        const plan = planDrawnLineJoin([target], makeCurveDrawn(D), null, ref('T', 'end'), TOLERANCE, 'curve');
         const [s1, s2, s3] = curveSegmentsOf(D);
         assert.deepEqual(resultOf(plan), { points: [[0, 0], [10, 0], [20, 0], [30, 10], [40, 0], [50, 10]], segments: [LINE, LINE, reverseSeg(s3), reverseSeg(s2), reverseSeg(s1)] });
     });
@@ -1970,26 +1963,19 @@ describe('planDrawnLineJoin 曲線のツール：描いた区間の値・向き�
     it('描き終えだけ吸い付く（始点側）：先頭へ足すので描いた向きのまま並ぶ', () => {
         const target = lineTarget('T', [[0, 0], [10, 0], [20, 0]]);
         const D = [[-20, 0], [-10, 10], [0, 0]];
-        const plan = planDrawnLineJoin([target], makeCurveDrawn(D), null, ref('T', 'start'), TOLERANCE, undefined, 'curve');
+        const plan = planDrawnLineJoin([target], makeCurveDrawn(D), null, ref('T', 'start'), TOLERANCE, 'curve');
         const [s1, s2] = curveSegmentsOf(D);
         assert.deepEqual(resultOf(plan), { points: [[-20, 0], [-10, 10], [0, 0], [10, 0], [20, 0]], segments: [s1, s2, LINE, LINE] });
     });
 
-    it('点2つで終えた線（drawnがLine）でも、drawnKindSourceが曲線のツールなら描いた2点から求めた値で足す', () => {
-        const target = lineTarget('T', [[0, 0], [10, 0], [20, 0]]);
-        const D = [[20, 0], [40, 30]];
-        const drawn = new Line(20, 0, 40, 30, '#112233', 5, '#445566');
-        const plan = planDrawnLineJoin([target], drawn, ref('T', 'end'), null, TOLERANCE, makeCurveDrawn([[20, 0], [30, 10], [40, 30]]), 'curve');
-        assert.deepEqual(resultOf(plan).segments, [LINE, LINE, ...curveSegmentsOf(D)]);
-    });
 
     it('同じ線の両端（途中の点なし）：閉じる区間は終点から始点への向き', () => {
         const target = lineTarget('T', [[0, 0], [20, 0], [20, 20]]);
         const forward = [[20, 20], [0, 0]];
-        const plan1 = planDrawnLineJoin([target], makeCurveDrawn(forward), ref('T', 'end'), ref('T', 'start'), TOLERANCE, undefined, 'curve');
+        const plan1 = planDrawnLineJoin([target], makeCurveDrawn(forward), ref('T', 'end'), ref('T', 'start'), TOLERANCE, 'curve');
         assert.deepEqual(resultOf(plan1).segments, [LINE, LINE, curveSegmentsOf(forward)[0]]);
         const backward = [[0, 0], [20, 20]];
-        const plan2 = planDrawnLineJoin([target], makeCurveDrawn(backward), ref('T', 'start'), ref('T', 'end'), TOLERANCE, undefined, 'curve');
+        const plan2 = planDrawnLineJoin([target], makeCurveDrawn(backward), ref('T', 'start'), ref('T', 'end'), TOLERANCE, 'curve');
         assert.deepEqual(resultOf(plan2).segments, [LINE, LINE, reverseSeg(curveSegmentsOf(backward)[0])]);
     });
 
@@ -1997,11 +1983,11 @@ describe('planDrawnLineJoin 曲線のツール：描いた区間の値・向き�
         const target = lineTarget('T', [[0, 0], [20, 0], [20, 20]]);
         const atStart = [[0, 0], [-10, 10], [20, 20]];
         const [a1, a2] = curveSegmentsOf(atStart);
-        const plan1 = planDrawnLineJoin([target], makeCurveDrawn(atStart), ref('T', 'start'), ref('T', 'end'), TOLERANCE, undefined, 'curve');
+        const plan1 = planDrawnLineJoin([target], makeCurveDrawn(atStart), ref('T', 'start'), ref('T', 'end'), TOLERANCE, 'curve');
         assert.deepEqual(resultOf(plan1), { points: [[-10, 10], [0, 0], [20, 0], [20, 20]], segments: [reverseSeg(a1), LINE, LINE, reverseSeg(a2)] });
         const atEnd = [[20, 20], [30, 10], [0, 0]];
         const [b1, b2] = curveSegmentsOf(atEnd);
-        const plan2 = planDrawnLineJoin([target], makeCurveDrawn(atEnd), ref('T', 'end'), ref('T', 'start'), TOLERANCE, undefined, 'curve');
+        const plan2 = planDrawnLineJoin([target], makeCurveDrawn(atEnd), ref('T', 'end'), ref('T', 'start'), TOLERANCE, 'curve');
         assert.deepEqual(resultOf(plan2), { points: [[0, 0], [20, 0], [20, 20], [30, 10]], segments: [LINE, LINE, b1, b2] });
     });
 
@@ -2009,10 +1995,10 @@ describe('planDrawnLineJoin 曲線のツール：描いた区間の値・向き�
         const a = lineTarget('A', [[0, 0], [10, 0], [20, 0]]);
         const b = lineTarget('B', [[100, 0], [110, 0], [120, 0]]);
         const forward = [[20, 0], [100, 0]];
-        const plan1 = planDrawnLineJoin([a, b], makeCurveDrawn(forward), ref('A', 'end'), ref('B', 'start'), TOLERANCE, undefined, 'curve');
+        const plan1 = planDrawnLineJoin([a, b], makeCurveDrawn(forward), ref('A', 'end'), ref('B', 'start'), TOLERANCE, 'curve');
         assert.deepEqual(resultOf(plan1).segments, [LINE, LINE, curveSegmentsOf(forward)[0], LINE, LINE]);
         const backward = [[100, 0], [20, 0]];
-        const plan2 = planDrawnLineJoin([a, b], makeCurveDrawn(backward), ref('B', 'start'), ref('A', 'end'), TOLERANCE, undefined, 'curve');
+        const plan2 = planDrawnLineJoin([a, b], makeCurveDrawn(backward), ref('B', 'start'), ref('A', 'end'), TOLERANCE, 'curve');
         assert.deepEqual(resultOf(plan2).segments, [LINE, LINE, reverseSeg(curveSegmentsOf(backward)[0]), LINE, LINE]);
     });
 
@@ -2021,11 +2007,11 @@ describe('planDrawnLineJoin 曲線のツール：描いた区間の値・向き�
         const b = lineTarget('B', [[100, 0], [110, 0], [120, 0]]);
         const forward = [[20, 0], [50, 30], [100, 0]];
         const [f1, f2] = curveSegmentsOf(forward);
-        const plan1 = planDrawnLineJoin([a, b], makeCurveDrawn(forward), ref('A', 'end'), ref('B', 'start'), TOLERANCE, undefined, 'curve');
+        const plan1 = planDrawnLineJoin([a, b], makeCurveDrawn(forward), ref('A', 'end'), ref('B', 'start'), TOLERANCE, 'curve');
         assert.deepEqual(resultOf(plan1).segments, [LINE, LINE, f1, f2, LINE, LINE]);
         const backward = [[100, 0], [50, 30], [20, 0]];
         const [g1, g2] = curveSegmentsOf(backward);
-        const plan2 = planDrawnLineJoin([a, b], makeCurveDrawn(backward), ref('B', 'start'), ref('A', 'end'), TOLERANCE, undefined, 'curve');
+        const plan2 = planDrawnLineJoin([a, b], makeCurveDrawn(backward), ref('B', 'start'), ref('A', 'end'), TOLERANCE, 'curve');
         assert.deepEqual(resultOf(plan2).segments, [LINE, LINE, reverseSeg(g2), reverseSeg(g1), LINE, LINE]);
     });
 
@@ -2034,7 +2020,7 @@ describe('planDrawnLineJoin 曲線のツール：描いた区間の値・向き�
         const b = lineTarget('B', [[-120, 0], [-110, 0], [-100, 0]]);
         const D = [[0, 0], [-50, 30], [-100, 0]];
         const [s1, s2] = curveSegmentsOf(D);
-        const plan = planDrawnLineJoin([a, b], makeCurveDrawn(D), ref('A', 'start'), ref('B', 'end'), TOLERANCE, undefined, 'curve');
+        const plan = planDrawnLineJoin([a, b], makeCurveDrawn(D), ref('A', 'start'), ref('B', 'end'), TOLERANCE, 'curve');
         assert.deepEqual(resultOf(plan), {
             points: [[-120, 0], [-110, 0], [-100, 0], [-50, 30], [0, 0], [10, 0], [20, 0]],
             segments: [LINE, LINE, reverseSeg(s2), reverseSeg(s1), LINE, LINE],
@@ -2045,15 +2031,15 @@ describe('planDrawnLineJoin 曲線のツール：描いた区間の値・向き�
         const target = lineTarget('T', [[0, 0], [10, 0], [20, 0]]);
         const D = [[20, 0], [20, 0.5], [40, 10]];
         const [, s2] = curveSegmentsOf(D);
-        const plan = planDrawnLineJoin([target], makeCurveDrawn(D), ref('T', 'end'), null, TOLERANCE, undefined, 'curve');
+        const plan = planDrawnLineJoin([target], makeCurveDrawn(D), ref('T', 'end'), null, TOLERANCE, 'curve');
         assert.deepEqual(resultOf(plan), { points: [[0, 0], [10, 0], [20, 0], [40, 10]], segments: [LINE, LINE, s2] });
     });
 
-    it('相手の線の曲線の区間（引っ張る点）は変わらず、直線のツールの結果も変わらない', () => {
+    it('相手の線の曲線の区間（引っ張る点）は変わらず、ペンの結果も変わらない', () => {
         const curved = withId(new Path(pts([[0, 0], [60, 0]]), false, '#112233', 5, null, [bezierSeg(10, 10, 50, 10)]), 'C');
-        const plan = planDrawnLineJoin([curved], makeCurveDrawn([[60, 0], [90, 30]]), ref('C', 'end'), null, TOLERANCE, undefined, 'curve');
+        const plan = planDrawnLineJoin([curved], makeCurveDrawn([[60, 0], [90, 30]]), ref('C', 'end'), null, TOLERANCE, 'curve');
         assert.deepEqual(resultOf(plan).segments[0], bezierSeg(10, 10, 50, 10));
-        const straight = planDrawnLineJoin([curved], makeKindPath([[60, 0], [90, 30], [120, 0]], 'line'), ref('C', 'end'), null, TOLERANCE);
+        const straight = planDrawnLineJoin([curved], makeKindPath([[60, 0], [90, 30], [120, 0]], 'line'), ref('C', 'end'), null, TOLERANCE, 'pen');
         assert.deepEqual(resultOf(straight).segments, [bezierSeg(10, 10, 50, 10), LINE, LINE]);
     });
 });
@@ -2166,15 +2152,15 @@ describe('結合・閉じる・描き足しでヒゲが保たれ、つないだ�
 
     it('planDrawnLineJoin：描き足し・閉じる・つながるでも点の種類が残る', () => {
         const t = withId(makeHandlePath(A_COORDS, [2]), 'T');
-        const extend = planDrawnLineJoin([t], new Line(40, 0, 60, 0, '#000000', 2, null), ref('T', 'end'), null, TOL);
+        const extend = planDrawnLineJoin([t], new Line(40, 0, 60, 0, '#000000', 2, null), ref('T', 'end'), null, TOL, 'pen');
         assert.deepEqual(smoothOf(extend.path), [F, T, F, T, F, F]);
 
-        const close = planDrawnLineJoin([t], new Line(40, 0, 0, 0, '#000000', 2, null), ref('T', 'end'), ref('T', 'start'), TOL);
+        const close = planDrawnLineJoin([t], new Line(40, 0, 0, 0, '#000000', 2, null), ref('T', 'end'), ref('T', 'start'), TOL, 'pen');
         assert.equal(close.path.closed, true);
         assert.deepEqual(smoothOf(close.path), [F, T, F, T, F]);
 
         const u = withId(makeHandlePath(B_FAR, [1]), 'U');
-        const join = planDrawnLineJoin([t, u], new Line(40, 0, 60, 0, '#000000', 2, null), ref('T', 'end'), ref('U', 'start'), TOL);
+        const join = planDrawnLineJoin([t, u], new Line(40, 0, 60, 0, '#000000', 2, null), ref('T', 'end'), ref('U', 'start'), TOL, 'pen');
         assert.deepEqual(smoothOf(join.path), [F, T, F, T, F, F, F, T, F]);
     });
 
@@ -2437,19 +2423,19 @@ describe('PathJoinRules 曲線のパス（頂点2つ・曲がり方を持つ区�
         it('描き始めだけ曲線のパスの端点：曲線のパスのidを保ち、足した区間は描いた区間の種類', () => {
             const curve = idOf(CURVE(), 'C');
             const drawnLine = makeLine(60, 0, 60, 40);
-            const plan = planDrawnLineJoin([curve], drawnLine, ref('C', 'end'), null, TOL);
+            const plan = planDrawnLineJoin([curve], drawnLine, ref('C', 'end'), null, TOL, 'pen');
             assert.equal(plan.keepId, true);
             assert.equal(plan.targetId, 'C');
             assert.deepEqual(plan.path.toJSON().segments, [BEZ, { kind: 'line' }]);
             const drawnCurve = createDrawnCurve(60, 0, 60, 120);
-            const plan2 = planDrawnLineJoin([curve], makeLine(60, 0, 60, 120), ref('C', 'end'), null, TOL, drawnCurve, 'curve');
+            const plan2 = planDrawnLineJoin([curve], drawnCurve, ref('C', 'end'), null, TOL, 'curve');
             assert.deepEqual(plan2.path.toJSON().segments, [BEZ, { kind: 'bezier', control1: { x: 60, y: 40 }, control2: { x: 60, y: 80 } }]);
         });
 
         it('描き終えだけ曲線のパスの端点', () => {
             const curve = idOf(CURVE(), 'C');
             const drawnLine = makeLine(0, 40, 0, 0);
-            const plan = planDrawnLineJoin([curve], drawnLine, null, ref('C', 'start'), TOL);
+            const plan = planDrawnLineJoin([curve], drawnLine, null, ref('C', 'start'), TOL, 'pen');
             assert.equal(plan.keepId, true);
             assert.deepEqual(plan.path.toJSON().segments, [{ kind: 'line' }, BEZ]);
         });
@@ -2457,7 +2443,7 @@ describe('PathJoinRules 曲線のパス（頂点2つ・曲がり方を持つ区�
         it('曲線のパスの始点から引き始め途中の点を打って終点で終える：閉じたパス', () => {
             const curve = idOf(CURVE(), 'C');
             const drawn = makeKindPath([[0, 0], [30, -40], [60, 0]], 'line');
-            const plan = planDrawnLineJoin([curve], drawn, ref('C', 'start'), ref('C', 'end'), TOL);
+            const plan = planDrawnLineJoin([curve], drawn, ref('C', 'start'), ref('C', 'end'), TOL, 'pen');
             const data = plan.path.toJSON();
             assert.equal(data.closed, true);
             assert.ok(data.points.length >= 3);
@@ -2469,14 +2455,14 @@ describe('PathJoinRules 曲線のパス（頂点2つ・曲がり方を持つ区�
         it('途中の点なしで同じ曲線のパスの両端は null', () => {
             const curve = idOf(CURVE(), 'C');
             const drawn = makeLine(0, 0, 60, 0);
-            assert.equal(planDrawnLineJoin([curve], drawn, ref('C', 'start'), ref('C', 'end'), TOL), null);
+            assert.equal(planDrawnLineJoin([curve], drawn, ref('C', 'start'), ref('C', 'end'), TOL, 'pen'), null);
         });
 
         it('曲線のパスと直線の端点の間は結合', () => {
             const curve = idOf(CURVE(), 'C');
             const line = idOf(makeLine(100, 0, 140, 0), 'L');
             const drawn = makeLine(60, 0, 100, 0);
-            const plan = planDrawnLineJoin([curve, line], drawn, ref('C', 'end'), ref('L', 'start'), TOL);
+            const plan = planDrawnLineJoin([curve, line], drawn, ref('C', 'end'), ref('L', 'start'), TOL, 'pen');
             assert.equal(plan.keepId, false);
             assert.deepEqual(plan.path.toJSON().segments.map((s) => s.kind), ['bezier', 'line', 'line']);
         });
@@ -2641,8 +2627,8 @@ describe('PathJoinRules 弧の結合（Phase 09-03b）', () => {
         });
 
         it('作成途中の線の関数は弧を受け付けない', () => {
-            assert.equal(addDrawnPoint(makeArc()), null);
-            assert.equal(buildFinishedDrawnLine(makeArc()), null);
+            assert.equal(addDrawnPoint(makeArc(), 'pen'), null);
+            assert.equal(buildFinishedDrawnLine(makeArc(), false, 'pen'), null);
             assert.equal(canCloseDrawnLine(makeArc()), false);
         });
     });
@@ -2837,19 +2823,19 @@ describe('PathJoinRules 弧の結合（Phase 09-03b）', () => {
         it('描き始めだけ弧の端点：弧のidを保ち、足した区間は描いた区間の種類', () => {
             const arc = withId(makeArc(), 'A');
             const drawn = makeLine(160, 200, 160, 240);
-            const plan = planDrawnLineJoin([arc], drawn, ref('A', 'end'), null, TOL);
+            const plan = planDrawnLineJoin([arc], drawn, ref('A', 'end'), null, TOL, 'pen');
             assert.equal(plan.keepId, true);
             assert.equal(plan.targetId, 'A');
             assertSegmentsNear(plan.path.toJSON().segments, [...arcBeziers(), { kind: 'line' }]);
             const drawnCurve = createDrawnCurve(160, 200, 160, 240);
-            const plan2 = planDrawnLineJoin([arc], drawn, ref('A', 'end'), null, TOL, drawnCurve, 'curve');
+            const plan2 = planDrawnLineJoin([arc], drawnCurve, ref('A', 'end'), null, TOL, 'curve');
             assert.deepEqual(plan2.path.toJSON().segments.map((s) => s.kind), ['bezier', 'bezier', 'bezier']);
         });
 
         it('描き終えだけ弧の端点', () => {
             const arc = withId(makeArc(), 'A');
             const drawn = makeLine(40, 240, 40, 200);
-            const plan = planDrawnLineJoin([arc], drawn, null, ref('A', 'start'), TOL);
+            const plan = planDrawnLineJoin([arc], drawn, null, ref('A', 'start'), TOL, 'pen');
             assert.equal(plan.keepId, true);
             assert.equal(plan.targetId, 'A');
             assert.deepEqual(coordsOf(plan.path.toJSON().points), [[40, 240], L, T, R]);
@@ -2859,7 +2845,7 @@ describe('PathJoinRules 弧の結合（Phase 09-03b）', () => {
         it('同じ弧の両端で途中の点なしは弧を閉じる（弧のid・閉じた半月形）', () => {
             const arc = withId(makeArc(), 'A');
             const drawn = makeLine(40, 200, 160, 200);
-            const plan = planDrawnLineJoin([arc], drawn, ref('A', 'start'), ref('A', 'end'), TOL);
+            const plan = planDrawnLineJoin([arc], drawn, ref('A', 'start'), ref('A', 'end'), TOL, 'pen');
             assert.equal(plan.keepId, true);
             assert.equal(plan.targetId, 'A');
             const data = plan.path.toJSON();
@@ -2871,7 +2857,7 @@ describe('PathJoinRules 弧の結合（Phase 09-03b）', () => {
         it('途中の点ありで同じ弧の両端：閉じたパス（弧のid）', () => {
             const arc = withId(makeArc(), 'A');
             const drawn = makeKindPath([[40, 200], [100, 260], [160, 200]], 'line');
-            const plan = planDrawnLineJoin([arc], drawn, ref('A', 'start'), ref('A', 'end'), TOL);
+            const plan = planDrawnLineJoin([arc], drawn, ref('A', 'start'), ref('A', 'end'), TOL, 'pen');
             const data = plan.path.toJSON();
             assert.equal(data.closed, true);
             assert.equal(plan.keepId, true);
@@ -2883,7 +2869,7 @@ describe('PathJoinRules 弧の結合（Phase 09-03b）', () => {
             const arc = withId(makeArc(), 'A');
             const line = withId(makeLine(200, 200, 240, 200), 'B');
             const drawn = makeLine(160, 200, 200, 200);
-            const plan = planDrawnLineJoin([arc, line], drawn, ref('A', 'end'), ref('B', 'start'), TOL);
+            const plan = planDrawnLineJoin([arc, line], drawn, ref('A', 'end'), ref('B', 'start'), TOL, 'pen');
             assert.equal(plan.keepId, false);
             assert.deepEqual(plan.path.toJSON().segments.map((s) => s.kind), ['bezier', 'bezier', 'line', 'line']);
         });
@@ -3075,7 +3061,7 @@ describe('PathJoinRules 線の端・角の受け継ぎ（Phase 15-03）', () => 
         assertCj(buildExtendedPath(a, 'end', { x: 30, y: 0 }, 1), CJ);
         const drawn = new Line(50, 0, 60, 0, '#000000', 2, null, CJ_B);
         a.id = 'a';
-        const plan = planDrawnLineJoin([a], drawn, { shapeId: 'a', end: 'end' }, null, 1);
+        const plan = planDrawnLineJoin([a], drawn, { shapeId: 'a', end: 'end' }, null, 1, 'pen');
         assertCj(plan.path, CJ);
     });
 
@@ -3088,16 +3074,16 @@ describe('PathJoinRules 線の端・角の受け継ぎ（Phase 15-03）', () => 
 
     it('作成途中の線の点を打つ・消す・終えるは作成途中の線の値になる', () => {
         const drawn = new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 20, y: 5 }, { x: 20, y: 5 }], false, '#000000', 2, null, 'line', undefined, CJ_B);
-        assertCj(addDrawnPoint(drawn), CJ_B);
-        assertCj(removeLastDrawnPoint(drawn), CJ_B);
-        assertCj(buildFinishedDrawnLine(drawn), CJ_B);
-        assertCj(buildFinishedDrawnLine(drawn, true), CJ_B);
+        assertCj(addDrawnPoint(drawn, 'pen'), CJ_B);
+        assertCj(removeLastDrawnPoint(drawn, 'pen'), CJ_B);
+        assertCj(buildFinishedDrawnLine(drawn, false, 'pen'), CJ_B);
+        assertCj(buildFinishedDrawnLine(drawn, true, 'pen'), CJ_B);
         const line = new Line(0, 0, 10, 0, '#000000', 2, null, CJ);
-        assertCj(addDrawnPoint(line), CJ);
-        assertCj(buildFinishedDrawnLine(addDrawnPoint(line)), CJ);
+        assertCj(addDrawnPoint(line, 'pen'), CJ);
+        assertCj(buildFinishedDrawnLine(addDrawnPoint(line, 'pen'), false, 'pen'), CJ);
         const curvePath = new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }], false, '#000000', 2, null, curveSegments([{ x: 0, y: 0 }, { x: 10, y: 0 }], false), undefined, CJ);
-        assertCj(addDrawnPoint(curvePath), CJ);
-        assertCj(removeLastDrawnPoint(addDrawnPoint(curvePath)), CJ);
+        assertCj(addDrawnPoint(curvePath, 'pen'), CJ);
+        assertCj(removeLastDrawnPoint(addDrawnPoint(curvePath, 'pen'), 'pen'), CJ);
     });
 
     it('chainSourceOfは弧の端・角を写す（初期値ならキーなし）', () => {
@@ -3138,7 +3124,7 @@ describe('PathJoinRules ペンの区間を保つ組み立て・ツールの種�
         assert.deepEqual(coordsOf(r.toJSON().points), [[0, 0], [30, 60]]);
         assert.deepEqual(r.toJSON().segments, [{ kind: 'line' }]);
     });
-    it("addDrawnPoint(pen)は区間の値を保ち、新しい付いてくる線の区間は'line'（クリックだけなら'line'の区間だけ）", () => {
+    it("addDrawnPoint(pen, 'pen')は区間の値を保ち、新しい付いてくる線の区間は'line'（クリックだけなら'line'の区間だけ）", () => {
         const click = addDrawnPoint(makePenDraft([[0, 0], [10, 0]], ['line']), 'pen');
         assert.deepEqual(click.toJSON().segments.map((s) => s.kind), ['line', 'line']);
         assert.deepEqual(coordsOf(click.toJSON().points), [[0, 0], [10, 0], [10, 0]]);
@@ -3158,7 +3144,7 @@ describe('PathJoinRules ペンの区間を保つ組み立て・ツールの種�
         const fromLine = moveDrawnTip(makeLine(0, 0, 10, 0), { x: 5, y: 5 }, 'pen');
         assert.equal(fromLine.type, 'path');
     });
-    it("removeLastDrawnPoint(pen)は最後の点を除き、前の点の出る側のヒゲをtへ戻す", () => {
+    it("removeLastDrawnPoint(pen, 'pen')は最後の点を除き、前の点の出る側のヒゲをtへ戻す", () => {
         const drawn = makePenDraft([[0, 0], [10, 0], [20, 5], [20, 5]], [penBez(1, 2, 3, 4), penBez(5, 6, 7, 8), penBez(20, 5, 20, 5)]);
         const r = removeLastDrawnPoint(drawn, 'pen');
         assert.deepEqual(coordsOf(r.toJSON().points), [[0, 0], [10, 0], [20, 5]]);
@@ -3167,14 +3153,14 @@ describe('PathJoinRules ペンの区間を保つ組み立て・ツールの種�
         assert.deepEqual(lined.toJSON().segments, [{ kind: 'line' }]);
         assert.equal(removeLastDrawnPoint(makePenDraft([[0, 0], [10, 0]], ['line']), 'pen'), null);
     });
-    it("buildFinishedDrawnLine(pen)は点2つでもパス。区間の値を保ち、tを除く。2点未満はnull", () => {
+    it("buildFinishedDrawnLine(pen, false, 'pen')は点2つでもパス。区間の値を保ち、tを除く。2点未満はnull", () => {
         const two = buildFinishedDrawnLine(makePenDraft([[0, 0], [10, 0], [10, 0]], [penBez(1, 2, 3, 4), 'line']), false, 'pen');
         assert.equal(two.type, 'path');
         assert.deepEqual(coordsOf(two.toJSON().points), [[0, 0], [10, 0]]);
         assert.deepEqual(two.toJSON().segments, [penBez(1, 2, 3, 4)]);
         assert.equal(buildFinishedDrawnLine(makePenDraft([[0, 0], [0, 0]], ['line']), false, 'pen'), null);
     });
-    it("buildFinishedDrawnLine(pen, 閉じる)は閉じる区間をtから作る（tが'bezier'なら曲線・'line'なら直線）。3点未満はnull", () => {
+    it("buildFinishedDrawnLine(pen, 閉じる, 'pen')は閉じる区間をtから作る（tが'bezier'なら曲線・'line'なら直線）。3点未満はnull", () => {
         const pts4 = [[0, 0], [10, 0], [10, 10], [10, 10]];
         const curved = buildFinishedDrawnLine(makePenDraft(pts4, ['line', penBez(1, 1, 2, 2), penBez(9, 9, 10, 10)]), true, 'pen');
         assert.equal(curved.toJSON().closed, true);
@@ -3200,27 +3186,32 @@ describe('PathJoinRules ペンの区間を保つ組み立て・ツールの種�
         for (const r of results) r.translate(1000, 1000);
         assert.equal(JSON.stringify(drawn.toJSON()), before);
     });
-    it('ツールの種類が不明な値ならnull（省いたときは区間の種類から読む）', () => {
+    it('ツールの種類が不明な値・省いた（undefined）ならnull', () => {
         const drawn = makePenDraft([[0, 0], [10, 0]], ['line']);
+        assert.equal(addDrawnPoint(drawn), null);
+        assert.equal(moveDrawnTip(drawn, { x: 1, y: 1 }), null);
+        assert.equal(removeLastDrawnPoint(makePenDraft([[0, 0], [10, 0], [20, 0]], ['line', 'line'])), null);
+        assert.equal(buildFinishedDrawnLine(makePenDraft([[0, 0], [10, 0], [20, 0]], ['line', 'line'])), null);
+        assert.equal(planDrawnLineJoin([withId(makePath([[0, 0], [50, 0]]), 'T')], drawn, ref('T', 'end'), null, 1), null);
         assert.equal(addDrawnPoint(drawn, 'rect'), null);
         assert.equal(moveDrawnTip(drawn, { x: 1, y: 1 }, 'rect'), null);
         assert.equal(removeLastDrawnPoint(drawn, 'rect'), null);
         assert.equal(buildFinishedDrawnLine(drawn, false, 'rect'), null);
-        assert.equal(planDrawnLineJoin([], drawn, ref('A', 'end'), null, 1, drawn, 'rect'), null);
-        assert.equal(addDrawnPoint(drawn).type, 'path');
+        assert.equal(planDrawnLineJoin([], drawn, ref('A', 'end'), null, 1, 'rect'), null);
+        assert.equal(addDrawnPoint(drawn, 'pen').type, 'path');
     });
     it("planDrawnLineJoin(pen)は描いた区間の値をそのまま使う（描き足し・つながる・閉じる）。弧の端点でも同じ", () => {
         const target = withId(makePath([[0, 0], [50, 0]]), 'T');
         const drawn = makePenDraft([[50, 0], [80, 0], [80, 30]], [penBez(60, 5, 70, 5), penBez(80, 10, 80, 20)]);
-        const plan = planDrawnLineJoin([target], drawn, ref('T', 'end'), null, 1, drawn, 'pen');
+        const plan = planDrawnLineJoin([target], drawn, ref('T', 'end'), null, 1, 'pen');
         assert.equal(plan.keepId, true);
         assert.deepEqual(plan.path.toJSON().segments.slice(1), [penBez(60, 5, 70, 5), penBez(80, 10, 80, 20)]);
         const arc = withId(new Ellipse(100, 200, 160, 230, 'arc'), 'A');
-        const arcPlan = planDrawnLineJoin([arc], drawn, ref('A', 'end'), null, 1, drawn, 'pen');
+        const arcPlan = planDrawnLineJoin([arc], drawn, ref('A', 'end'), null, 1, 'pen');
         assert.deepEqual(arcPlan.path.toJSON().segments.slice(2), [penBez(60, 5, 70, 5), penBez(80, 10, 80, 20)]);
         const loop = withId(makePath([[0, 0], [50, 0], [50, 50]]), 'L');
         const closing = makePenDraft([[0, 0], [0, 0]], [penBez(1, 1, 2, 2)]);
-        const closed = planDrawnLineJoin([loop], closing, ref('L', 'start'), ref('L', 'end'), 1, closing, 'pen');
+        const closed = planDrawnLineJoin([loop], closing, ref('L', 'start'), ref('L', 'end'), 1, 'pen');
         assert.equal(closed.path.toJSON().closed, true);
     });
 });

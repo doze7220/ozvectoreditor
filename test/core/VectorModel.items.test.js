@@ -72,7 +72,7 @@ describe('VectorModel 入れ子の並び', () => {
         assert.notEqual(model.getItems(), model.getItems());
     });
 
-    it('commitDraft：種別ごとの名前が付き（曲線のツールはパス）、表示あり・ロックなしで末尾に入る', () => {
+    it('commitDraft：種別ごとの名前が付き（ペン・曲線のツールはパス）、表示あり・ロックなしで末尾に入る', () => {
         const model = new VectorModel();
         for (const type of ['pen', 'curve', 'arc', 'rect', 'circle']) {
             draw(model, type);
@@ -82,7 +82,7 @@ describe('VectorModel 入れ子の並び', () => {
         const items = model.getItems();
         assert.deepEqual(
             items.map((i) => i.name),
-            ['直線 1', 'パス 1', '弧 1', '矩形 1', '円 1', '矩形 2', '直線 2']
+            ['パス 1', 'パス 2', '弧 1', '矩形 1', '円 1', '矩形 2', 'パス 3']
         );
         assert.ok(items.every((i) => i.kind === 'shape' && i.visible === true && i.locked === false));
         assert.deepEqual(model.getShapes().map((s) => s.id), items.map((i) => i.shape.id));

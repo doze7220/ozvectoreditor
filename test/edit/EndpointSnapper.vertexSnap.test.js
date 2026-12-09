@@ -213,7 +213,7 @@ test('findDrawnLinePointSnap: 端点＝SnapTarget', () => {
 });
 
 test('findDrawnLinePointSnap: 自分の始点（打った点3つ以上・描き始めの吸い付きなし）＝DrawnStartSnap', () => {
-    const draft = addDrawnPoint(addDrawnPoint(makeLine(null, 300, 300, 400, 300)));
+    const draft = addDrawnPoint(addDrawnPoint(makeLine(null, 300, 300, 400, 300), 'pen'), 'pen');
     const { snapper } = setupFake([], draft);
     assert.deepEqual(snapper.findDrawnLinePointSnap(null, { x: 303, y: 300 }), { kind: 'drawnStart', x: 300, y: 300 });
 });
@@ -233,7 +233,7 @@ test('findDrawnLinePointSnap: 端点と頂点が同じ距離なら端点（SnapT
     assert.deepEqual(near.snapper.findDrawnLinePointSnap(null, { x: 107, y: 0 }), vertex(110, 0));
 
     const cp3 = makePath('cp3', [{ x: 310, y: 300 }, { x: 310, y: 400 }, { x: 360, y: 400 }], true);
-    const draft = addDrawnPoint(addDrawnPoint(makeLine(null, 300, 300, 400, 300)));
+    const draft = addDrawnPoint(addDrawnPoint(makeLine(null, 300, 300, 400, 300), 'pen'), 'pen');
     const start = setupFake([cp3], draft);
     assert.deepEqual(start.snapper.findDrawnLinePointSnap(null, { x: 305, y: 300 }), { kind: 'drawnStart', x: 300, y: 300 });
 });
@@ -260,7 +260,7 @@ test('findDrawnLinePointSnap: 描き始めがVertexSnapなら描き始めの吸�
     const first = setupFake([cp], makeLine(null, 500, 0, 700, 0));
     assert.deepEqual(first.snapper.findDrawnLinePointSnap(startSnap, { x: 503, y: 2 }), vertex(500, 0));
 
-    const draft = addDrawnPoint(addDrawnPoint(makeLine(null, 300, 300, 400, 300)));
+    const draft = addDrawnPoint(addDrawnPoint(makeLine(null, 300, 300, 400, 300), 'pen'), 'pen');
     const second = setupFake([], draft);
     assert.deepEqual(second.snapper.findDrawnLinePointSnap(startSnap, { x: 303, y: 300 }), { kind: 'drawnStart', x: 300, y: 300 });
 });
@@ -339,7 +339,7 @@ test('関門 commitDrawnLine: VertexSnapだけならfalseでモデル・記録�
     const draft = makeLine(null, 200, 0, 300, 0);
     for (const [start, end] of [[vertex(1, 1), vertex(2, 2)], [null, vertex(2, 2)], [vertex(1, 1), null]]) {
         const { snapper, calls, lengths } = setupFake([a], draft, 5);
-        assert.equal(snapper.commitDrawnLine(start, end), false);
+        assert.equal(snapper.commitDrawnLine(start, end, 'pen'), false);
         assert.deepEqual(calls, []);
         assert.deepEqual(lengths, []);
     }
@@ -351,8 +351,8 @@ test('関門 commitDrawnLine: (VertexSnap, SnapTarget)は(null, SnapTarget)と�
     const endSnap = { shapeId: 'a', end: 'end', x: 100, y: 0 };
     const withVertex = setupFake([a], draft, 5);
     const withNull = setupFake([a], draft, 5);
-    assert.equal(withVertex.snapper.commitDrawnLine(vertex(200, 0), endSnap), true);
-    assert.equal(withNull.snapper.commitDrawnLine(null, endSnap), true);
+    assert.equal(withVertex.snapper.commitDrawnLine(vertex(200, 0), endSnap, 'pen'), true);
+    assert.equal(withNull.snapper.commitDrawnLine(null, endSnap, 'pen'), true);
     assert.deepEqual(names(withVertex.calls), ['cancelDraft', 'beginEdit', 'replaceShape', 'commitEdit']);
     assert.deepEqual(names(withVertex.calls), names(withNull.calls));
     assert.equal(withVertex.calls[2][1], withNull.calls[2][1]);
@@ -364,7 +364,7 @@ test('関門 clickDrawnLine: (null, VertexSnap)・(VertexSnap, VertexSnap)は点
     const draft = makeLine(null, 0, 0, 100, 0);
     for (const [start, end] of [[null, vertex(100, 0)], [vertex(0, 0), vertex(100, 0)]]) {
         const { snapper, calls } = setupFake([], draft, 5);
-        assert.equal(snapper.clickDrawnLine(start, end), true);
+        assert.equal(snapper.clickDrawnLine(start, end, 'pen'), true);
         assert.deepEqual(names(calls), ['replaceDraft']);
         assert.deepEqual(calls[0][1].toJSON().points, [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 0 }]);
     }
@@ -376,8 +376,8 @@ test('関門 clickDrawnLine: (VertexSnap, SnapTarget)は(null, SnapTarget)と同
     const endSnap = { shapeId: 'a', end: 'end', x: 100, y: 0 };
     const withVertex = setupFake([a], draft, 5);
     const withNull = setupFake([a], draft, 5);
-    assert.equal(withVertex.snapper.clickDrawnLine(vertex(200, 0), endSnap), false);
-    assert.equal(withNull.snapper.clickDrawnLine(null, endSnap), false);
+    assert.equal(withVertex.snapper.clickDrawnLine(vertex(200, 0), endSnap, 'pen'), false);
+    assert.equal(withNull.snapper.clickDrawnLine(null, endSnap, 'pen'), false);
     assert.deepEqual(names(withVertex.calls), ['cancelDraft', 'beginEdit', 'replaceShape', 'commitEdit']);
     assert.deepEqual(names(withVertex.calls), names(withNull.calls));
     assert.deepEqual(withVertex.calls[2][2].toJSON(), withNull.calls[2][2].toJSON());
@@ -388,8 +388,8 @@ test('関門 finishDrawnLine: VertexSnapは新しい線として確定する（n
     const draft = makePath(null, [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }]);
     const withVertex = setupFake([], draft, 5);
     const withNull = setupFake([], draft, 5);
-    withVertex.snapper.finishDrawnLine(vertex(0, 0));
-    withNull.snapper.finishDrawnLine(null);
+    withVertex.snapper.finishDrawnLine(vertex(0, 0), 'pen');
+    withNull.snapper.finishDrawnLine(null, 'pen');
     assert.deepEqual(names(withVertex.calls), ['replaceDraft', 'beginEdit', 'commitDraft', 'commitEdit']);
     assert.deepEqual(names(withVertex.calls), names(withNull.calls));
     assert.deepEqual(withVertex.calls[0][1].toJSON(), withNull.calls[0][1].toJSON());
@@ -403,11 +403,11 @@ test('関門 joinDraggedEndpoint: VertexSnapはfalseでreplaceShapeを呼ばな�
     assert.deepEqual(calls, []);
 });
 
-test('関門 Ctrlの列: nullを渡したときの結果が今のまま（commitDrawnLine(null, null)=false・何も呼ばない・joinDraggedEndpointはfalse）', () => {
+test('関門 Ctrlの列: nullを渡したときの結果が今のまま（commitDrawnLine(null, null, tool)=false・何も呼ばない・joinDraggedEndpointはfalse）', () => {
     const a = makeLine('a', 0, 0, 100, 0);
     const draft = makeLine(null, 200, 0, 300, 0);
     const { snapper, calls } = setupFake([a], draft, 5);
-    assert.equal(snapper.commitDrawnLine(null, null), false);
+    assert.equal(snapper.commitDrawnLine(null, null, 'pen'), false);
     assert.equal(snapper.joinDraggedEndpoint({ shapeId: 'a', end: 'end' }, null), false);
     assert.deepEqual(calls, []);
 });

@@ -106,15 +106,15 @@ test('引き始めた後で描き始めの線がロックされた: 吸い付き
     model.updateDraft(200, 0);
     assert.equal(model.setItemStates([{ id: 'shape-1', locked: true }]), true);
 
-    assert.equal(snapper.clickDrawnLine(startSnap, null), true);
+    assert.equal(snapper.clickDrawnLine(startSnap, null, 'pen'), true);
     model.updateDraft(300, 0);
-    snapper.finishDrawnLine(startSnap);
+    snapper.finishDrawnLine(startSnap, 'pen');
     assert.equal(model.getDraftShape(), null);
     const shapes = model.getShapes();
     assert.equal(shapes.length, 2);
     assert.equal(shapes[0].id, 'shape-1');
     assert.equal(shapes[0].type, 'line');
-    assert.equal(shapes[1].type, 'line');
+    assert.equal(shapes[1].type, 'path');
     assert.equal(edits.begin, 1);
     assert.equal(edits.commit, 1);
 });
@@ -124,7 +124,7 @@ test('引き始めた後で描き始めの線がロックされた: commitDrawnL
     model.startDraft(100, 0, 'pen');
     model.updateDraft(200, 0);
     model.setItemStates([{ id: 'shape-1', visible: false }]);
-    assert.equal(snapper.commitDrawnLine({ shapeId: 'shape-1', end: 'end' }, null), false);
+    assert.equal(snapper.commitDrawnLine({ shapeId: 'shape-1', end: 'end' }, null, 'pen'), false);
     assert.notEqual(model.getDraftShape(), null);
     assert.equal(edits.begin, 0);
 });
@@ -134,7 +134,7 @@ test('clickDrawnLine: 終点の吸い付き先が変えられなくなってい�
     model.startDraft(0, 0, 'pen');
     model.updateDraft(200, 0);
     model.setItemStates([{ id: 'shape-2', locked: true }]);
-    assert.equal(snapper.clickDrawnLine(null, { shapeId: 'shape-2', end: 'start', x: 200, y: 0 }), true);
+    assert.equal(snapper.clickDrawnLine(null, { shapeId: 'shape-2', end: 'start', x: 200, y: 0 }, 'pen'), true);
     assert.equal(model.getShapes().length, 1);
     assert.notEqual(model.getDraftShape(), null);
 });
@@ -143,5 +143,5 @@ test('もう無い図形の吸い付きはそのまま渡る（変えられな�
     const { model, snapper } = setup([shapeItem(makeLine('shape-1', 0, 0, 100, 0))]);
     model.startDraft(100, 0, 'pen');
     model.updateDraft(200, 0);
-    assert.equal(snapper.commitDrawnLine({ shapeId: 'gone', end: 'end' }, null), true);
+    assert.equal(snapper.commitDrawnLine({ shapeId: 'gone', end: 'end' }, null, 'pen'), true);
 });

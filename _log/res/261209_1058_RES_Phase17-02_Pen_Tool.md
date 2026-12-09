@@ -284,7 +284,7 @@
         *   本RESの「4. 詳細作業内容」のタスク4を記入する。
         *   開発資料に影響があれば『開発資料の更新予定』へ追記する。
 
-*   [ ] タスク5: 今の読み方を消し、ペンの作成途中をパスにする（要件1〜3・6）
+*   [x] タスク5: 今の読み方を消し、ペンの作成途中をパスにする（要件1〜3・6）
     *   **監査** : あり（引数の約束の変更・テストの期待値の変更が多い）
     *   **対象ファイル** :
         *   `./js/shapes/PathJoinRules.js` :（更新）
@@ -433,6 +433,12 @@
 
 ### タスク5: 今の読み方を消し、ペンの作成途中をパスにする
 *   **作業内容** :
+    *   `PathJoinRules`：非公開の`drawnSegmentKind`と、`resolveDrawnToolMode`の`undefined`の行を消し、`resolveDrawnToolMode(tool)`（引数から`data`を除いた）にした。`tool`を省いた・不明な値は`null`。`planDrawnLineJoin`は`(shapes, drawn, startSnap, endSnap, tolerance, tool)`（`drawnKindSource`を消した）。`moveDrawnTip`・`addDrawnPoint`・`removeLastDrawnPoint`・`buildFinishedDrawnLine`の`tool`の既定値（`undefined`）を外し必須にした。関係するJSDoc（「省くと区間の種類から読む」など）を直した。`createPenDraft`のJSDocの「まだつながない」を直した。
+    *   `ShapeFactory`：ペンの`create`を`createPenDraft`にし、仮のコメントを消した（`Line`のimportは`'line'`の項が使うので残る）。
+    *   `EndpointSnapper`：`#reflectDrawnJoin(drawn, startSnap, endSnap, tool)`（`drawnKindSource`を消した）。`commitDrawnLine`・`finishDrawnLine`の呼び出しとJSDoc（`tool`を必須に、処理順の説明）を直した。
+    *   テストの書き換え：`tool`が無い呼び出しに`'pen'`を足す機械的な書き換え（`PathJoinRules.test.js`・`PathJoinRules.close.test.js`・`FillGradient.inheritance.test.js`・`EndpointSnapper*.test.js`・`PathJoiner.close.test.js`）、`planDrawnLineJoin`の`undefined, 'curve'`の引数を削除。期待値の変更：ペンで点2つで終える・最後の点を消して頂点2つ・先を動かす・`Line`から始める作成途中は`Line`でなく`'path'`、自動の名前は「パス n」（`VectorModel.items.test.js`・`EndpointSnapper.items.test.js`）、`ShapeFactory.create('pen')`は`Path`（`ShapeFactory.test.js`）。作成途中の線から区間の種類を読む前提だった曲線のツールの`EndpointSnapper`の実物の組み合わせテスト3件は`'curve'`を渡す形に直した（値は変えない）。`drawnKindSource`の働きだけを確かめていた`PathJoinRules.test.js`の2件は削除した。`tool`を省く・不明な値で`null`になるテストを足した。ペンで点2つで終える→パス・履歴1件の確認は`EndpointSnapper.test.js`の実物の組み合わせで行う（`'line'`を期待していた所を`'path'`へ）。
+    *   「確かめる」対象のうち`VectorModel.*`の他のテスト・`VisibilityAndLock.flow.test.js`・`GroupEditor.test.js`は変更不要（合格のまま）。
+    *   `node --test`全件合格（5664件）、`node tools/check-rules.js`違反0件。
 
 ### タスク6: 押してから離すまでの判定の表
 *   **作業内容** :
@@ -471,3 +477,4 @@
 *   **画面の見た目**：ペンのボタンのアイコン（✒）、ヒゲと前の区間の追従、付いてくる線の曲がり、閉じる・描き足し・つながるでの形は、テストを置かない範囲なのでテストプレイで確かめてほしい。
 *   **タスク2の実施メモ**：`ToolIconWiring`は変えていない。ペンの自動の名前の呼び名は`'ペン'`だが、タスク2の時点ではペンが`Line`を作るため、確定した図形の名前は`Line`の種類の呼び名（直線）のまま（タスク5で変わる）。`index.html`のボタン（`#tool-pen`・✒）の見た目と、`1`・`3`〜`5`のキー、`P`（今は図形作成のモードへ戻る＝ペン）は目視で確認したい。`makeShape`の補助関数（`VectorModel.items`・`CanvasFileOperations.export/png`）と`roundtrip`の`mk`には`'line'`のとき`new Line`を作る分岐を足した（タスク5以降も直線の図形を作るのに使える）。
 *   **タスク4の実施メモ**：画面のペンは作成途中が`Line`（タスク5まで）だが、`tool`が`'pen'`なので最初の`mousemove`（`moveDrawnTip`）から`Path`（`'line'`の区間1つ）になる。終えた線はいつもパスで、自動の名前は「パス n」になる。`startHandle`・`handles`は引数に足していない（タスク7・8）。ペンの閉じる区間の`control2`は`startHandle`が無いので`P0`にしている（`t`が`'line'`なら直線）。
+*   **タスク5の実施メモ**：この時点で画面のペンは作成途中も終えた線もパス（自動の名前は「パス n」、点2つでもパス）。曲線のツールは画面から選べないため、`'curve'`の挙動はテストだけで保つ。`resolveDrawnToolMode`の曲線のツールの行は`kind`が`SEGMENT_KIND_BEZIER`だけになり、`buildDrawnDraft`・`drawnSegmentSpecs`の`SEGMENT_KIND_LINE`分岐は今は使われない（タスク5では整理していない）。

@@ -35,7 +35,7 @@ import { Line } from '../shapes/Line.js';
 import { Rect } from '../shapes/Rect.js';
 import { Ellipse } from '../shapes/Ellipse.js';
 import { Path } from '../shapes/Path.js';
-import { createDrawnCurve, DRAWN_LINE_TOOL } from '../shapes/PathJoinRules.js';
+import { createDrawnCurve, createPenDraft, DRAWN_LINE_TOOL } from '../shapes/PathJoinRules.js';
 
 /**
  * 図形種別の対応表の1エントリ。
@@ -46,7 +46,7 @@ import { createDrawnCurve, DRAWN_LINE_TOOL } from '../shapes/PathJoinRules.js';
  * @property {number|null} digit 数字キー（`Digit<n>`・`Numpad<n>`の`n`）。`toolbar`が偽なら`null`
  * @property {((x1: number, y1: number, x2: number, y2: number) => Object) | null} create
  *     ツールで描き始めたときの作成途中の図形を、始点・終点（ワールド座標）から新規生成する。
- *     penの`create`は今は直線（`Line`）を作る仮の形で、ペンの作成途中をパスにする組み立て（`PathJoinRules.createPenDraft`）へ替える予定。
+ *     penは頂点2つ・`'line'`の区間1つの開いたパス（typeは'path'。`PathJoinRules.createPenDraft`が作る）を作る。
  *     curveのツールは頂点2つ・`'bezier'`の区間1つの開いたパス（typeは'path'。`PathJoinRules.createDrawnCurve`が作る）を作り、曲線の図形クラスは無い（版7以前の`'curve'`は`DocumentSerializer`の移行がパスにする）。
  *     nullは「作れない種別」（読み込み専用。ツールパレット・数字キーに出さず、createもできない。fromJSONでのみ復元される）
  * @property {((data: Object) => Object) | null} fromJSON
@@ -67,7 +67,7 @@ import { createDrawnCurve, DRAWN_LINE_TOOL } from '../shapes/PathJoinRules.js';
  * @type {ReadonlyArray<Readonly<ShapeRegistryEntry>>}
  */
 const SHAPE_REGISTRY = Object.freeze([
-    Object.freeze({ type: DRAWN_LINE_TOOL.PEN, label: 'ペン', toolbar: true, digit: 1, create: (x1, y1, x2, y2) => new Line(x1, y1, x2, y2), fromJSON: null }),
+    Object.freeze({ type: DRAWN_LINE_TOOL.PEN, label: 'ペン', toolbar: true, digit: 1, create: (x1, y1, x2, y2) => createPenDraft(x1, y1, x2, y2), fromJSON: null }),
     Object.freeze({ type: DRAWN_LINE_TOOL.CURVE, label: '曲線', toolbar: false, digit: null, create: (x1, y1, x2, y2) => createDrawnCurve(x1, y1, x2, y2), fromJSON: null }),
     Object.freeze({ type: 'arc', label: '弧', toolbar: true, digit: 3, create: (x1, y1, x2, y2) => new Ellipse(x1, y1, x2, y2, 'arc'), fromJSON: (data) => Ellipse.fromJSON(data) }),
     Object.freeze({ type: 'rect', label: '矩形', toolbar: true, digit: 4, create: (x1, y1, x2, y2) => new Rect(x1, y1, x2, y2), fromJSON: (data) => Rect.fromJSON(data) }),

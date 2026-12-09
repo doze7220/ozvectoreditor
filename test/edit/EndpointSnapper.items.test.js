@@ -145,7 +145,7 @@ function drawPoints(model, snapper, points) {
     for (let i = 1; i < points.length; i += 1) {
         model.updateDraft(points[i].x, points[i].y);
         if (i < points.length - 1) {
-            assert.equal(snapper.clickDrawnLine(null, null), true);
+            assert.equal(snapper.clickDrawnLine(null, null, 'pen'), true);
         }
     }
 }
@@ -162,7 +162,7 @@ test('描き足し: 線の端点から描き足すと、元のidのまま名前�
 
     model.startDraft(100, 0, 'pen');
     model.updateDraft(200, 0);
-    assert.equal(snapper.commitDrawnLine({ shapeId: 'shape-1', end: 'end' }, null), true);
+    assert.equal(snapper.commitDrawnLine({ shapeId: 'shape-1', end: 'end' }, null, 'pen'), true);
     assert.deepEqual(outline(model.getItems()), outlineBefore);
     assert.equal(findShapeItem(model.getItems(), 'shape-1').shape.type, 'path');
     assertUndoRedo(model, history, before, json(model));
@@ -180,9 +180,9 @@ test('描き足し（線を続けて引いて終える）: 描き始めが端点
 
     model.startDraft(100, 0, 'pen');
     model.updateDraft(150, 50);
-    assert.equal(snapper.clickDrawnLine(startSnap, null), true);
+    assert.equal(snapper.clickDrawnLine(startSnap, null, 'pen'), true);
     model.updateDraft(200, 50);
-    snapper.finishDrawnLine(startSnap);
+    snapper.finishDrawnLine(startSnap, 'pen');
     assert.deepEqual(outline(model.getItems()), outlineBefore);
     assert.equal(findShapeItem(model.getItems(), 'shape-1').shape.type, 'path');
     assertUndoRedo(model, history, before, json(model));
@@ -200,7 +200,7 @@ test('閉じる: 開いたパスの両端で描いて閉じると、元のidの�
     model.startDraft(0, 100, 'pen');
     model.updateDraft(0, 0);
     assert.equal(
-        snapper.commitDrawnLine({ shapeId: 'shape-1', end: 'end' }, { shapeId: 'shape-1', end: 'start' }),
+        snapper.commitDrawnLine({ shapeId: 'shape-1', end: 'end' }, { shapeId: 'shape-1', end: 'start' }, 'pen'),
         true
     );
     assert.deepEqual(outline(model.getItems()), outlineBefore);
@@ -222,7 +222,7 @@ test('描いた線での2本の結合: 奥の線の名前等を引き継ぎ新�
     model.startDraft(100, 0, 'pen');
     model.updateDraft(200, 0);
     assert.equal(
-        snapper.commitDrawnLine({ shapeId: 'shape-1', end: 'end' }, { shapeId: 'shape-2', end: 'start' }),
+        snapper.commitDrawnLine({ shapeId: 'shape-1', end: 'end' }, { shapeId: 'shape-2', end: 'start' }, 'pen'),
         true
     );
     const result = outline(model.getItems());
@@ -292,7 +292,7 @@ test('端点のドラッグでの閉じる: 自身のもう一方の端点に重
     assertUndoRedo(model, history, before, json(model));
 });
 
-test('線を続けて引いて終える（点2つ）: 新しい直線は「直線 <最大番号+1>」・表示・ロックなしで最外の末尾に入る', () => {
+test('線を続けて引いて終える（点2つ）: 新しいパス（ペン）は「パス <最大番号+1>」・表示・ロックなしで最外の末尾に入る', () => {
     const { model, history, snapper } = setupReal([
         groupItem('group-1', '甲組', true, false, [
             shapeItem(makeLine('shape-1', 0, 500, 10, 500), '直線 3', false, true)
@@ -301,16 +301,16 @@ test('線を続けて引いて終える（点2つ）: 新しい直線は「直�
     const before = json(model);
 
     drawPoints(model, snapper, [{ x: 0, y: 0 }, { x: 100, y: 0 }]);
-    assert.equal(snapper.clickDrawnLine(null, null), true);
-    snapper.finishDrawnLine(null);
+    assert.equal(snapper.clickDrawnLine(null, null, 'pen'), true);
+    snapper.finishDrawnLine(null, 'pen');
 
     const result = outline(model.getItems());
     assert.equal(result.length, 2);
     assert.equal(result[0].children.length, 1);
-    assert.equal(result[1].name, '直線 4');
+    assert.equal(result[1].name, 'パス 1');
     assert.equal(result[1].visible, true);
     assert.equal(result[1].locked, false);
-    assert.equal(findShapeItem(model.getItems(), result[1].id).shape.type, 'line');
+    assert.equal(findShapeItem(model.getItems(), result[1].id).shape.type, 'path');
     assertUndoRedo(model, history, before, json(model));
 });
 
@@ -323,8 +323,8 @@ test('線を続けて引いて終える（点4つ）: 新しいパスは「パ�
     const before = json(model);
 
     drawPoints(model, snapper, [{ x: 300, y: 300 }, { x: 400, y: 300 }, { x: 400, y: 400 }, { x: 300, y: 400 }]);
-    assert.equal(snapper.clickDrawnLine(null, null), true);
-    assert.equal(snapper.clickDrawnLine(null, null), false);
+    assert.equal(snapper.clickDrawnLine(null, null, 'pen'), true);
+    assert.equal(snapper.clickDrawnLine(null, null, 'pen'), false);
 
     const result = outline(model.getItems());
     assert.equal(result.length, 2);
@@ -342,12 +342,12 @@ test('始点に吸い付いて閉じる: 新しい閉じたパスは「パス <�
     model.startDraft(300, 300, 'pen');
     for (const p of [{ x: 400, y: 300 }, { x: 400, y: 400 }]) {
         model.updateDraft(p.x, p.y);
-        snapper.clickDrawnLine(null, null);
+        snapper.clickDrawnLine(null, null, 'pen');
     }
     model.updateDraft(300, 302);
     const snap = snapper.findDrawnLineSnap(null, { x: 300, y: 302 });
     assert.deepEqual(snap, { kind: 'drawnStart', x: 300, y: 300 });
-    assert.equal(snapper.clickDrawnLine(null, snap), false);
+    assert.equal(snapper.clickDrawnLine(null, snap, 'pen'), false);
 
     const result = outline(model.getItems());
     assert.equal(result.length, 2);

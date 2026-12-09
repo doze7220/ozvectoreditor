@@ -1,6 +1,6 @@
 /**
  * 責務: EndpointSnapperの吸い付くだけ（ほかの図形の頂点への吸い付き）の流れを、実物のVectorModel・SnapshotAdapter・HistoryManagerと組み合わせて検証する。
- * 隠した・ロックした図形に吸い付かないこと、直線・矩形のツールで頂点の座標にちょうど点が打たれること、結合しないこと、取り消し1回で戻ることを確かめる。
+ * 隠した・ロックした図形に吸い付かないこと、ペン・矩形のツールで頂点の座標にちょうど点が打たれること、結合しないこと、取り消し1回で戻ることを確かめる。
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -133,7 +133,7 @@ test('隠した図形・ロックした図形（フォルダから受け継い�
     });
 });
 
-test('直線のツールの流れ（点2つ）: 矩形の角から描き始め、円の中心に点を打ち、同じ位置でもう一度クリックして終えると直線が1本増える。矩形・円は変わらない。undo1回で消えredoで戻る', () => {
+test('ペンの流れ（点2つ）: 矩形の角から描き始め、円の中心に点を打ち、同じ位置でもう一度クリックして終えるとパスが1本増える。矩形・円は変わらない。undo1回で消えredoで戻る', () => {
     const rect = withId(new Rect(100, 100, 200, 200), 'r');
     const circle = withId(new Ellipse(400, 400, 500, 500, 'circle'), 'c');
     const { model, history, snapper } = setupReal([rect, circle]);
@@ -148,7 +148,7 @@ test('直線のツールの流れ（点2つ）: 矩形の角から描き始め�
     const mid = snapper.findDrawnLinePointSnap(startSnap, { x: cc.x + 2, y: cc.y - 1 });
     assert.deepEqual(mid, { kind: 'vertex', x: cc.x, y: cc.y });
     model.updateDraft(mid.x, mid.y);
-    assert.equal(snapper.clickDrawnLine(startSnap, mid), true);
+    assert.equal(snapper.clickDrawnLine(startSnap, mid, 'pen'), true);
     assert.equal(model.getShapes().length, 2);
     assert.deepEqual(model.getDraftShape().toJSON().points, [
         { x: 100, y: 100 }, { x: cc.x, y: cc.y }, { x: cc.x, y: cc.y }
@@ -157,11 +157,11 @@ test('直線のツールの流れ（点2つ）: 矩形の角から描き始め�
     const again = snapper.findDrawnLinePointSnap(startSnap, { x: cc.x + 1, y: cc.y + 1 });
     assert.deepEqual(again, { kind: 'vertex', x: cc.x, y: cc.y });
     model.updateDraft(again.x, again.y);
-    assert.equal(snapper.clickDrawnLine(startSnap, again), false);
+    assert.equal(snapper.clickDrawnLine(startSnap, again, 'pen'), false);
 
     const after = dump(model);
     assert.equal(after.length, 3);
-    assert.equal(after[2].type, 'line');
+    assert.equal(after[2].type, 'path');
     assert.deepEqual(after[2].points, [{ x: 100, y: 100 }, { x: cc.x, y: cc.y }]);
     assert.deepEqual(after.slice(0, 2), before);
 
@@ -172,7 +172,7 @@ test('直線のツールの流れ（点2つ）: 矩形の角から描き始め�
     assert.deepEqual(dump(model), after);
 });
 
-test('直線のツールの流れ（点3つ以上）: もう1点打つとパスになり、角・円の中心の座標とちょうど同じ。undo1回で消える', () => {
+test('ペンの流れ（点3つ以上）: もう1点打つとパスになり、角・円の中心の座標とちょうど同じ。undo1回で消える', () => {
     const rect = withId(new Rect(100, 100, 200, 200), 'r');
     const circle = withId(new Ellipse(400, 400, 500, 500, 'circle'), 'c');
     const { model, history, snapper } = setupReal([rect, circle]);
@@ -185,13 +185,13 @@ test('直線のツールの流れ（点3つ以上）: もう1点打つとパス�
     model.updateDraft(300, 300);
     const mid = snapper.findDrawnLinePointSnap(startSnap, { x: cc.x - 2, y: cc.y + 2 });
     model.updateDraft(mid.x, mid.y);
-    assert.equal(snapper.clickDrawnLine(startSnap, mid), true);
+    assert.equal(snapper.clickDrawnLine(startSnap, mid, 'pen'), true);
 
     model.updateDraft(700, 200);
     const free = snapper.findDrawnLinePointSnap(startSnap, { x: 700, y: 200 });
     assert.equal(free, null);
-    assert.equal(snapper.clickDrawnLine(startSnap, free), true);
-    assert.equal(snapper.clickDrawnLine(startSnap, snapper.findDrawnLinePointSnap(startSnap, { x: 700, y: 200 })), false);
+    assert.equal(snapper.clickDrawnLine(startSnap, free, 'pen'), true);
+    assert.equal(snapper.clickDrawnLine(startSnap, snapper.findDrawnLinePointSnap(startSnap, { x: 700, y: 200 }), 'pen'), false);
 
     const after = dump(model);
     assert.equal(after.length, 3);
@@ -203,7 +203,7 @@ test('直線のツールの流れ（点3つ以上）: もう1点打つとパス�
     assert.equal(history.canUndo(), false);
 });
 
-test('直線のツールでほかの線の途中の点でクリックしても、描き足し・結合にならない（その線のidと点が変わらない）', () => {
+test('ペンでほかの線の途中の点でクリックしても、描き足し・結合にならない（その線のidと点が変わらない）', () => {
     const p = withId(new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }], false, '#445566', 3), 'p');
     const { model, snapper } = setupReal([p]);
     const pBefore = dataOf(model, 'p');
@@ -213,8 +213,8 @@ test('直線のツールでほかの線の途中の点でクリックしても�
     const snap = snapper.findDrawnLinePointSnap(null, { x: 102, y: 1 });
     assert.deepEqual(snap, { kind: 'vertex', x: 100, y: 0 });
     model.updateDraft(snap.x, snap.y);
-    assert.equal(snapper.clickDrawnLine(null, snap), true);
-    assert.equal(snapper.clickDrawnLine(null, snapper.findDrawnLinePointSnap(null, { x: 100, y: 0 })), false);
+    assert.equal(snapper.clickDrawnLine(null, snap, 'pen'), true);
+    assert.equal(snapper.clickDrawnLine(null, snapper.findDrawnLinePointSnap(null, { x: 100, y: 0 }), 'pen'), false);
 
     const after = dump(model);
     assert.equal(after.length, 2);
@@ -237,7 +237,7 @@ test('矩形のツールの流れ: 1つ目・2つ目の角を頂点に合わせ�
     assert.deepEqual(endSnap, { kind: 'vertex', x: cc.x, y: cc.y });
     model.updateDraft(endSnap.x, endSnap.y);
 
-    assert.equal(snapper.commitDrawnLine(startSnap, endSnap), false);
+    assert.equal(snapper.commitDrawnLine(startSnap, endSnap, 'pen'), false);
     history.beginEdit();
     model.commitDraft({ atInsertTarget: true });
     history.commitEdit();

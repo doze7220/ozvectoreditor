@@ -47,9 +47,13 @@ describe('ShapeFactory.create', () => {
         assert.deepEqual(shape.segments, [{ kind: 'bezier', control1: { x: 10, y: 20 }, control2: { x: 20, y: 40 } }]);
     });
 
-    it('penは今は直線（Line）を返す（仮。ペンの作成途中をパスにする組み立てへ替える予定）', () => {
+    it("penは頂点2つ・'line'の区間1つの開いたPathを返す", () => {
         const shape = ShapeFactory.create('pen', 0, 0, 10, 10);
-        assert.ok(shape instanceof Line);
+        assert.ok(shape instanceof Path);
+        assert.equal(shape.type, 'path');
+        assert.equal(shape.closed, false);
+        assert.deepEqual(shape.toJSON().points, [{ x: 0, y: 0 }, { x: 10, y: 10 }]);
+        assert.deepEqual(shape.toJSON().segments, [{ kind: 'line' }]);
     });
 
     it('lineとpathは作れず、未知の種別と同じ形のErrorをthrowする', () => {
