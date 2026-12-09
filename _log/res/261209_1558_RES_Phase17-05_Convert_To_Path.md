@@ -265,6 +265,11 @@
     *   `js/edit/PathConvertEditor.js`の`// check-rules-ignore import:`の例外のコメントの1行を消した（ほかは未変更）。
     *   `node tools/check-rules.js`は違反0件（`[ignore]`の違反なし）、`node --test`は5885件全合格。
 
+### 追加修正（通しの監査の観点外メモ）
+*   コメントだけを直した（実行される部分は未変更）。
+    *   `js/main.js`：タスク4で足した見出し「7.17.1.」（メニュー「パス」の「パスに変換」配線）が元からある「7.17.1.」と重なり「7.17.0.」より前でもあったため、「7.17.0.0.」に直した（位置は動かさず、元からある見出しの番号も変えず）。
+    *   `js/shapes/PathJoinRules.js`：`arcChainSourceOf`のJSDocの「点を先に求めてから`k`倍のずれを足す計算の順」を、計算は`EllipseBezier`の`quarterControls`にある旨の書き方に直した。
+
 ## 5. 懸念事項・要確認ポイント
 *   **【関係する範囲】の外で読んだもの（REQ 作業手順1）**：
     *   `js/shapes/BezierHandle.js`の`isSmoothAnchor`（着手の時点の前提の確かめと、テストで点の種類を見る入口の確認）。

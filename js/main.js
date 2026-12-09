@@ -1166,7 +1166,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     model.onChange(syncOptionBarSplitGroup);
 
-    // 7.17.1. メニュー「パス」の「パスに変換」配線
+    // 7.17.0.0. メニュー「パス」の「パスに変換」配線
     // 変える図形の判定・パスの組み立ては shapes/PathConvertRules が、1件の編集の手順と押せるかの照会は edit/PathConvertEditor が持つ。
     // ここは生成とドラッグ中の受理だけを行う（判定・計算を書かない）。キー・オプションバーのボタンは無く、メニューの項目（MENU_DEFINITIONSのconvertToPath）だけ。
     const pathConvertEditor = new PathConvertEditor({ model, editRecorder: historyManager });
