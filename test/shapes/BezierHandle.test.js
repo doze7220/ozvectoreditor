@@ -1,9 +1,9 @@
 /**
- * 責務: BezierHandle の点の種類の判定（isSmoothAnchor）・出すヒゲの一覧（listBezierHandles）・引いた結果（moveBezierHandle）を、公開APIのみを通して検証する。
+ * 責務: BezierHandle の点の種類の判定（isSmoothAnchor）・出すヒゲの一覧（listBezierHandles）・引いた結果（moveBezierHandle）・点の切り替え（retractAnchorHandles・pullAnchorHandles）を、公開APIのみを通して検証する。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { isSmoothAnchor, listBezierHandles, moveBezierHandle } from '../../js/shapes/BezierHandle.js';
+import { isSmoothAnchor, listBezierHandles, moveBezierHandle, retractAnchorHandles, pullAnchorHandles } from '../../js/shapes/BezierHandle.js';
 
 /** 座標の点を作る。
  * @param {number} x - X座標
@@ -186,5 +186,124 @@ describe('moveBezierHandle', () => {
         assert.deepEqual(listBezierHandles(data, [0, 1]).map((h) => h.name), ['bezier-out-0', 'bezier-in-1']);
         const segments = moveBezierHandle(data, 'bezier-out-0', P(30, 80), false);
         assert.deepEqual(segments[0], { kind: 'bezier', control1: P(30, 80), control2: P(70, 40) });
+    });
+});
+
+const KINDS = { line: 'line', bezier: 'bezier' };
+/** 値の深い写しを作る。
+ * @param {*} value - 写す値
+ * @returns {*} 写し
+ */
+const clone = (value) => JSON.parse(JSON.stringify(value));
+
+describe('retractAnchorHandles', () => {
+    it('なめらかな点は両側のヒゲが点の座標になり、反対の端にヒゲのある区間は曲線のまま', () => {
+        const data = openData(P(7, 0), P(15, 0));
+        const before = clone(data);
+        const segments = retractAnchorHandles(data, 1, KINDS);
+        assert.deepEqual(segments[0], { kind: 'bezier', control1: P(3, 0), control2: P(10, 0) });
+        assert.deepEqual(segments[1], { kind: 'bezier', control1: P(10, 0), control2: P(17, 0) });
+        assert.deepEqual(data, before);
+        assert.equal(isSmoothAnchor({ ...data, segments }, 1), false);
+    });
+
+    it('両端が長さ0になった区間は直線の区間になる', () => {
+        const data = { points: [P(0, 0), P(10, 0), P(20, 0)], closed: false, segments: [B(P(0, 0), P(7, 0)), B(P(15, 0), P(20, 0))] };
+        const segments = retractAnchorHandles(data, 1, KINDS);
+        assert.deepEqual(segments, [{ kind: 'line' }, { kind: 'line' }]);
+    });
+
+    it('片側だけヒゲのある角の点はその側だけしまう', () => {
+        const data = { points: [P(0, 0), P(10, 0), P(20, 0)], closed: false, segments: [LINE, B(P(15, 5), P(17, 0))] };
+        const segments = retractAnchorHandles(data, 1, KINDS);
+        assert.deepEqual(segments[0], { kind: 'line' });
+        assert.deepEqual(segments[1], { kind: 'bezier', control1: P(10, 0), control2: P(17, 0) });
+    });
+
+    it('ヒゲの無い点・長さ0だけの点は null', () => {
+        const lines = { points: [P(0, 0), P(10, 0)], closed: false, segments: [LINE] };
+        assert.equal(retractAnchorHandles(lines, 0, KINDS), null);
+        assert.equal(retractAnchorHandles(lines, 1, KINDS), null);
+        const zero = { points: [P(0, 0), P(10, 0)], closed: false, segments: [B(P(0, 0), P(4, 0))] };
+        assert.equal(retractAnchorHandles(zero, 0, KINDS), null);
+    });
+
+    it('閉じたパスの点0は最後の区間（入る側）と最初の区間（出る側）を扱う', () => {
+        const data = {
+            points: [P(0, 0), P(10, 0), P(10, 10)],
+            closed: true,
+            segments: [B(P(3, 0), P(10, 0)), LINE, B(P(10, 10), P(-3, 0))]
+        };
+        const segments = retractAnchorHandles(data, 0, KINDS);
+        assert.deepEqual(segments[0], { kind: 'line' });
+        assert.deepEqual(segments[2], { kind: 'line' });
+        assert.deepEqual(segments[1], { kind: 'line' });
+        const last = retractAnchorHandles({ ...data, segments: [B(P(3, 0), P(8, 0)), LINE, B(P(10, 8), P(-3, 0))] }, 2, KINDS);
+        assert.deepEqual(last[2], { kind: 'bezier', control1: P(10, 10), control2: P(-3, 0) });
+    });
+
+    it('不正な番号・入力は null', () => {
+        const data = openData(P(7, 0), P(15, 0));
+        for (const bad of [-1, 3, 1.5, NaN, '1']) {
+            assert.equal(retractAnchorHandles(data, bad, KINDS), null);
+        }
+        assert.equal(retractAnchorHandles(null, 0, KINDS), null);
+        assert.equal(retractAnchorHandles(data, 1, null), null);
+    });
+});
+
+describe('pullAnchorHandles', () => {
+    it('直線の区間の両側に、出る側が point・入る側が反対向きで同じ長さのヒゲができる', () => {
+        const data = { points: [P(0, 0), P(10, 0), P(20, 0)], closed: false, segments: [LINE, LINE] };
+        const before = clone(data);
+        const segments = pullAnchorHandles(data, 1, P(15, 5), KINDS);
+        assert.deepEqual(segments[1], { kind: 'bezier', control1: P(15, 5), control2: P(20, 0) });
+        assert.deepEqual(segments[0], { kind: 'bezier', control1: P(0, 0), control2: P(5, -5) });
+        assert.deepEqual(data, before);
+        assert.equal(isSmoothAnchor({ ...data, segments }, 1), true);
+    });
+
+    it('曲線の区間は、この点の側のヒゲだけを置き換える', () => {
+        const data = openData(P(7, 0), P(15, 0));
+        const segments = pullAnchorHandles(data, 1, P(10, 6), KINDS);
+        assert.deepEqual(segments[0], { kind: 'bezier', control1: P(3, 0), control2: P(10, -6) });
+        assert.deepEqual(segments[1], { kind: 'bezier', control1: P(10, 6), control2: P(17, 0) });
+    });
+
+    it('開いたパスの始点は出る側だけ、終点は入る側だけ（引いた向きの反対）', () => {
+        const data = { points: [P(0, 0), P(10, 0)], closed: false, segments: [LINE] };
+        const start = pullAnchorHandles(data, 0, P(4, 3), KINDS);
+        assert.deepEqual(start, [{ kind: 'bezier', control1: P(4, 3), control2: P(10, 0) }]);
+        const end = pullAnchorHandles(data, 1, P(14, 3), KINDS);
+        assert.deepEqual(end, [{ kind: 'bezier', control1: P(0, 0), control2: P(6, -3) }]);
+    });
+
+    it('閉じたパスの点0は最後の区間の入る側も変える', () => {
+        const data = { points: [P(0, 0), P(10, 0), P(10, 10)], closed: true, segments: [LINE, LINE, LINE] };
+        const segments = pullAnchorHandles(data, 0, P(2, 2), KINDS);
+        assert.deepEqual(segments[0], { kind: 'bezier', control1: P(2, 2), control2: P(10, 0) });
+        assert.deepEqual(segments[2], { kind: 'bezier', control1: P(10, 10), control2: P(-2, -2) });
+        assert.deepEqual(segments[1], { kind: 'line' });
+    });
+
+    it('引いた長さが0なら retract と同じ結果、しまうものが無ければ元の写し', () => {
+        const data = openData(P(7, 0), P(15, 0));
+        assert.deepEqual(pullAnchorHandles(data, 1, P(10, 0), KINDS), retractAnchorHandles(data, 1, KINDS));
+        const lines = { points: [P(0, 0), P(10, 0)], closed: false, segments: [LINE] };
+        const copy = pullAnchorHandles(lines, 0, P(0, 0), KINDS);
+        assert.deepEqual(copy, lines.segments);
+        assert.notEqual(copy, lines.segments);
+        assert.notEqual(copy[0], lines.segments[0]);
+    });
+
+    it('不正な番号は null、結果は引数と何も共有しない', () => {
+        const data = openData(P(7, 0), P(15, 0));
+        for (const bad of [-1, 3, 0.5]) {
+            assert.equal(pullAnchorHandles(data, bad, P(1, 1), KINDS), null);
+        }
+        const point = P(10, 6);
+        const segments = pullAnchorHandles(data, 1, point, KINDS);
+        assert.notEqual(segments[1].control1, point);
+        assert.notEqual(segments[0].control1, data.segments[0].control1);
     });
 });

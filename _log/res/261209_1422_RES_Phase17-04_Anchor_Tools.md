@@ -240,7 +240,7 @@
 *   importの表は変えない（`edit/ → shapes/`は既存の出元`PathVertexEditor`から、`core/`内は規則からの向きだけ）。
 
 ## 3. タスクリスト
-*   [ ] タスク1: ヒゲをしまう・引き出す区間の計算を`BezierHandle`に足す（要件5・8）
+*   [x] タスク1: ヒゲをしまう・引き出す区間の計算を`BezierHandle`に足す（要件5・8）
     *   **監査** : あり（ヒゲの新しい計算）
     *   **対象ファイル** :
         *   `./js/shapes/BezierHandle.js` : 更新
@@ -379,7 +379,9 @@
 
 ### タスク1: ヒゲをしまう・引き出す区間の計算を`BezierHandle`に足す
 *   **作業内容** :
-    *   (未記入)
+    *   `js/shapes/BezierHandle.js`に`retractAnchorHandles(data, index, segmentKinds)`・`pullAnchorHandles(data, index, point, segmentKinds)`を足した（決まりは各JSDocに記載）。非公開の補助`cloneSegments`・`isValidAnchorConvertInput`・`collapseZeroLengthSegment`も足した。先頭の責務定義に点の切り替えを追記した。
+    *   引いた長さが`ZERO_HANDLE_LENGTH`以下の`pullAnchorHandles`は`retractAnchorHandles`の結果、`null`なら元の写し。
+    *   `test/shapes/BezierHandle.test.js`にしまう6件・引き出す6件のテストを足した。`node --test`全件合格、`node tools/check-rules.js`合格。
 
 ### タスク2: 切り替えた図形の組み立てと、点のツールが効く図形の規則を足す
 *   **作業内容** :
