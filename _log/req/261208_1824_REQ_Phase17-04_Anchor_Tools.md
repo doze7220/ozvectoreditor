@@ -12,6 +12,7 @@
    * 押した所の判定・ヒゲの計算・点を足す／消す／切り替えた図形の組み立てを`InputTracker`・`main.js`に書くこと（判定・計算は規則の関数に置く）。
    * 点を足す・消す決まりを、今の頂点の選択のダブルクリック・`Delete`の手順と2か所に書くこと（同じ規則・同じ編集の手順を使う）。
    * 点の種類（なめらか・角）の判定・ヒゲを引いた結果の計算を、着手の時点であるものと2か所に書くこと。
+   * 3つのツールを`ShapeFactory`の対応表・`SHAPE_TYPES`に入れること（図形種別ではない）。
    * 作業データの形式と版を変えること。履歴の積み方を`HistoryManager`の`beginEdit`・`commitEdit`の外で作ること。
    * 各タスクの終わりで`node --test`が全件合格しない分け方。各タスクの終わりで画面が開けない（起動時にエラーになる）分け方。
 4. 監査を通過した計画を、作業計画書テンプレート（`./_log/TEMPLATE_RES_ImpretonPlan.md`）に完全に準拠したフォーマットで、作業計画書（`./_log/res/YYMMDD_HHMM_RES_Phase17-04_Anchor_Tools.md`）として新規作成し出力すること。RES冒頭に、参照元REQのファイル名（`261208_1824_REQ_Phase17-04_Anchor_Tools.md`）を必ず記載すること。
@@ -19,7 +20,7 @@
 
 ## 【関係する範囲】
 * 関係する:
-  * `js/core/`：`InputTracker.js`（頂点の選択のモード・図形作成のモードの押下・ドラッグ・離す、`Alt`の読み取り）、`InputModes.js`、`ToolRules.js`、`KeyboardShortcuts.js`（ペンの仲間の順の表）、`OptionBarGroupRules.js`、`PressActionRules.js`（`resolveVertexPressAction`）、`PointHitRules.js`、`VertexHandleRules.js`、`BezierHandleRules.js`（出すヒゲの集め方`collectBezierHandles`・当たり`hitTestBezierHandle`・引いた先の求め方`resolveBezierHandleDragPoint`）、`VertexEditRules.js`（点を足す相手の決め方）、`CursorShapeRules.js`、`CanvasManager.js`（点・ヒゲの描画の確認）、`VectorModel.js`（頂点の選択・`replaceShape`）、`HistoryManager.js`（使い方の確認）。
+  * `js/core/`：`InputTracker.js`（頂点の選択のモード・図形作成のモードの押下・ドラッグ・離す、`Alt`の読み取り）、`InputModes.js`、`ToolRules.js`（`TOOL_IDS`・`resolveActiveTool`・ペンの仲間の順の表`PEN_FAMILY_TOOL_IDS`・`resolvePenFamilyTool`）、`KeyboardShortcuts.js`（`P`のキーの項。変えない見込みの確認）、`OptionBarGroupRules.js`（`GROUPS_BY_TOOL`）、`PressActionRules.js`（`resolveVertexPressAction`）、`PointHitRules.js`、`VertexHandleRules.js`、`BezierHandleRules.js`（出すヒゲの集め方`collectBezierHandles`・当たり`hitTestBezierHandle`・引いた先の求め方`resolveBezierHandleDragPoint`）、`VertexEditRules.js`（点を足す相手の決め方）、`CursorShapeRules.js`、`CanvasManager.js`（点・ヒゲの描画の確認）、`VectorModel.js`（頂点の選択・`replaceShape`）、`HistoryManager.js`（使い方の確認）。
   * `js/shapes/`：`PathVertexRules.js`（点の追加・削除・区間の上の最も近い位置）、`Path.js`（`getBezierHandles`・`createWithBezierHandle`）、`BezierHandle.js`（点の種類の判定`isSmoothAnchor`・ヒゲの名前・ヒゲの一覧`listBezierHandles`・引いた結果`moveBezierHandle`）。
   * `js/edit/PathVertexEditor.js`（点の追加・削除の1件の編集操作）。
   * `js/main.js`（ツールの操作・同期）、`index.html`（左のツールバーのボタン・`title`）。
@@ -41,6 +42,12 @@
 * ヒゲを引くドラッグ（`InputModes`の`DRAGGING_BEZIER_HANDLE`）は、`InputTracker`が押した時点の図形を控え、追従のたびのイベントの`Shift`・`Ctrl`を`resolveBezierHandleDragPoint`・丸めへ、`Alt`を図形の`createWithBezierHandle`の第4引数（反対側を付いてこさせない）へ渡し、`replaceShapesKeepingIds`で差し替える。閾値を超えたら`beginEdit`、離すと`commitEdit`の1件。`Esc`では戻さない。吸い付きは照会しない。
 * 点の追加は`edit/PathVertexEditor`が規則`shapes/PathVertexRules`の`planVertexInsertion`で行い、点を足す相手の決め方は`core/VertexEditRules`。直線の図形に点を足すとパスになる。点の削除は`planVertexRemoval`で、残りが1点以下なら図形ごと消える。
 * 取り消し・やり直しをすると、図形の選択は戻るが頂点の選択は外れる（今からあるふるまい）。
+* **ツールの識別子**（`js/core/ToolRules.js`）：`TOOL_IDS`は、図形でないツール（選択・頂点の選択・キャンバス移動・スポイト・グラデーション・下絵）の後に`ShapeFactory`の`SHAPE_TYPES`（図形のツール）を並べた一覧。図形でないツールの識別子は操作モードの値（`OperationMode`）か、スポイトのような独自の識別子（`EYEDROPPER_TOOL_ID`）。押し込みの表示は`resolveActiveTool(mode, shapeType, picking)`が今の操作モード・図形種別から求める。ボタンは`main.js`が`tool-${識別子}`の`id`で照合する。
+  * 図形でないツールを`TOOL_IDS`へ足したら、`OptionBarGroupRules`の`GROUPS_BY_TOOL`へ1行足す（足さなければオプションバーにどのまとまりも出ない）。
+  * 左のツールバーのボタンの並びは`index.html`に手で書いた順で決まる（図形のまとまり`#tool-pen`…の`div.tool-palette-group`は、図形でないツールのまとまりと別）。`TOOL_IDS`のJSDocは「並びはツールパレットのボタンの並び」と書いているので、3つのボタンを図形のまとまりの曲線ツールの次に置くときの`TOOL_IDS`の並び・JSDocの扱いは計画で決める。
+* **ペンの仲間の順の表**：`ToolRules`の非公開の`PEN_FAMILY_TOOL_IDS`と`resolvePenFamilyTool(今のツール)`（今のツールが表にあれば次、末尾なら先頭、表に無ければ先頭）。仲間を足すときは、`TOOL_IDS`に識別子があることを確かめて表へ足すだけ。`P`は`KeyboardShortcuts`の`selectPenFamilyTool`から`main.js`が`resolvePenFamilyTool(resolveActiveTool(…)の結果)`を選ぶので、3つのツールが`resolveActiveTool`で自分の識別子として求まらないと、そのツールから`P`を押しても次の仲間へ進まず、ペンに戻る。
+* **図形種別ではない**：3つのツールは図形を作らないので、`ShapeFactory`の対応表・`SHAPE_TYPES`・`InputTracker.setShapeType`の受理には入れない（それらは図形作成のモードで描く図形種別のためのもの）。
+* **ペンの押下**：`InputTracker.handleMouseDown`の(5-1)は、図形作成のモードで補助の`acceptsDrawnLinePress(図形種別)`がペンで真のとき、待機でも線を引いている途中でも押したまま引く操作（ヒゲを引き出す）を始めて終わる。要件6のペンの`Alt`＋クリックの入口は、この振り分けより前に判定する必要がある。
 
 ## 【実装要件】
 点の追加・点の削除・点の切り替えを、Photoshopと同じツールで行えるようにする。

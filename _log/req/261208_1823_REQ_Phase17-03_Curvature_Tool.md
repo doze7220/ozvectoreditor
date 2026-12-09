@@ -13,26 +13,37 @@
    * 作業データの区間の種類に点を通る曲線（`'smooth'`など）を戻すこと（点を通る曲線は、作成途中の線の引っ張る点の求め方としてだけ使う）。点を通る曲線の式を、着手の時点の1か所の外にもう1つ書くこと。
    * 曲線ツールの引っ張る点の求め直しが、ペンの作成途中の線に当たること（ペンで引き出したヒゲが変わる）。
    * 作業データの形式と版を変えること。
+   * `core/`の`ShapeFactory`の外に`'curve'`の文字列を書くこと。
    * 各タスクの終わりで`node --test`が全件合格しない分け方。各タスクの終わりで画面が開けない（起動時にエラーになる）分け方。
 4. 監査を通過した計画を、作業計画書テンプレート（`./_log/TEMPLATE_RES_ImpretonPlan.md`）に完全に準拠したフォーマットで、作業計画書（`./_log/res/YYMMDD_HHMM_RES_Phase17-03_Curvature_Tool.md`）として新規作成し出力すること。RES冒頭に、参照元REQのファイル名（`261208_1823_REQ_Phase17-03_Curvature_Tool.md`）を必ず記載すること。
 5. チャットにて「計画書の作成が完了しました。タスクを実行するための新しいチャットへ移行してください」と報告すること。
 
 ## 【関係する範囲】
 * 関係する:
-  * `js/core/`：`InputTracker.js`（図形作成のモードの押下・離す・線を引いている途中の手順）、`ToolRules.js`、`ShapeFactory.js`、`KeyboardShortcuts.js`（`P`・数字キーの項と、ペンの仲間の順の表）、`OptionBarGroupRules.js`、`MenuItemRules.js`（キーの表示との突き合わせの確認）、`VectorModel.js`（`startDraft`・`replaceDraft`）、`CanvasManager.js`（作成途中の図形の描画の確認）、`CursorShapeRules.js`。
-  * `js/shapes/`：`PathJoinRules.js`（続けて引く線の点の並び・引き終えたときにヒゲの曲線にする手順・描き足し・つながる・閉じる）、`Path.js`、着手の時点であるペンの規則（【着手の時点の前提】）。点を通る曲線の式は`PathJoinRules.js`の非公開の`drawnCurveSegments`（`ShapeGeometry.js`には無い）。
+  * `js/core/`：`InputTracker.js`（図形作成のモードの押下・離す・線を引いている途中の手順）、`ToolRules.js`（ペンの仲間の順の表`PEN_FAMILY_TOOL_IDS`・`resolvePenFamilyTool`・`TOOL_IDS`・`resolveActiveTool`）、`ShapeFactory.js`（対応表の`'curve'`の項・`toolbar`・`digit`・`getToolDigit`・`PEN_SHAPE_TYPE`と、対応表・先頭の追加手順のコメント）、`KeyboardShortcuts.js`（`P`・数字キーの項。数字キーは`getToolDigit`から導出されるので、変えない見込みの確認）、`OptionBarGroupRules.js`、`MenuItemRules.js`（キーの表示との突き合わせの確認）、`VectorModel.js`（`startDraft`・`replaceDraft`）、`CanvasManager.js`（作成途中の図形の描画の確認）、`CursorShapeRules.js`。
+  * `js/shapes/`：`PathJoinRules.js`（ツールの種類の表`resolveDrawnToolMode`・`DRAWN_LINE_TOOL`・`acceptsDrawnHandleDrag`、続けて引く線の点の並び・引き終えたときにヒゲの曲線にする手順・描き足し・つながる・閉じる）、`Path.js`、`EndpointSnapRules.js`・`VertexSnapRules.js`（吸い付きの種別の確認）。点を通る曲線の式は`PathJoinRules.js`の非公開の`drawnCurveSegments`（`ShapeGeometry.js`には無い）。
   * `js/edit/EndpointSnapper.js`（線を引いている途中の吸い付き・つなぐ手順）。
   * `js/main.js`（ツールの操作・同期）、`index.html`（左のツールバーのボタン・`title`）。
   * 上の各ファイルのテストと、新しく作るファイルのテスト。
 * 関係しない: 作業データ・書き出しの形式と版、頂点の選択（`A`）のヒゲの操作、ペンのヒゲを引き出す操作（着手の時点のまま）、図形のパネル・不透明度・フォルダ、グラデーションのツール、下絵、カラーピッカーの小窓、メニューバーの項目、キャンバスの一覧のパネル、定規、ステータスバー、`?dev`の確認用ウィンドウ、確認用ページ、`guide/OZVE_GUIDE.md`。
 
 ## 【着手の時点の前提】
-次は、この作業の前の作業（REQ `./_log/req/261208_1821_REQ_Phase17-01_Bezier_Handles.md`・`./_log/req/261208_1822_REQ_Phase17-02_Pen_Tool.md`）によって、この REQ の着手の時点である前提のもの。予定の形を書く。着手の時点で違っていれば、作業手順2のとおり報告して止まる。
+次は、この作業の前の作業（REQ `./_log/req/261208_1821_REQ_Phase17-01_Bezier_Handles.md`・`./_log/req/261208_1822_REQ_Phase17-02_Pen_Tool.md`）でできた今の形（現場設計で実コードを確かめた事実）。着手の時点で違っていれば、作業手順2のとおり報告して止まる。触る箇所は計画の前に自分でも確かめること。
 * パスの区間は直線`'line'`と、引っ張る点（ヒゲ）を持つ曲線`'bezier'`だけ（作業データの版8）。点を通る曲線の区間`'smooth'`は無い（作成途中の図形にも出ない）。点の種類（なめらか・角）はデータに持たず、両側のヒゲが反対向きの一直線ならなめらか（判定は`js/shapes/BezierHandle.js`の`isSmoothAnchor`だけ）。
-* 点を通る曲線を引く仕組みはコードに残っているが、左のツールバーのボタンとキーは無い。仕組みの形：曲線のツールの作成途中の線は`'bezier'`の区間だけを持ち、点を打つ・付いてくる線の先を動かす・最後の点を消す・終える・閉じる・描き足し・つながるたびに、全部の区間の引っ張る点を打った点の並びから一様なCatmull-Romの式（`PathJoinRules`の非公開の`drawnCurveSegments`）で求め直す（点を打つたびに前の区間の曲がりも変わって見える）。閉じたときは1周をひとつの連なりとして求め、始点もなめらか。描き始めの作成途中の線は`ShapeFactory`の`'curve'`の項の`create`（`PathJoinRules.createDrawnCurve`）が作る。
-* ペンの作成途中の線と曲線のツールの作成途中の線は、Phase 17-02 で決めた1か所の見分け方で区別され、引っ張る点の求め直しは曲線のツールの線にだけ当たる。
-* 左のツールバーの図形を描くツールは、ペン・弧・矩形・円。数字キーは`1`＝ペン・`3`＝弧・`4`＝矩形・`5`＝円で、`2`は何もしない。`P`はペンを選び、ペンの仲間を選んでいる間は仲間を順に切り替える（仲間の順は1か所の表にあり、今はペンだけ）。
-* ペンは、今の続けて引く線の仕組み（終え方・閉じる・描き足し・つながる・最後の点の取り消し・`Shift`の45°・スナップ・吸い付き）の上で、押して引くとヒゲを引き出す。終えた線は点が2つでもいつもパス。
+* **ツールの対応表**（`js/core/ShapeFactory.js`の`SHAPE_REGISTRY`）：各項に`toolbar`（ツールの識別子・左のツールバーのボタン・数字キーに出すか）と`digit`（数字キー）がある。並びは`pen`（`toolbar: true`・`digit: 1`）・`curve`（`toolbar: false`・`digit: null`・`create`は`PathJoinRules.createDrawnCurve`・`fromJSON: null`）・`arc`（3）・`rect`（4）・`circle`（5）・`line`（読み込み専用）・`path`（読み込み専用）。
+  * `SHAPE_TYPES`は`create !== null && toolbar`の項から導出され（今は`pen`・`arc`・`rect`・`circle`）、次のものはどれも`SHAPE_TYPES`から決まる：`ToolRules`の`TOOL_IDS`と`resolveActiveTool`（押し込みの表示）、`KeyboardShortcuts`の数字キー（`ShapeFactory.getToolDigit`）、`InputTracker.setShapeType`の受理（`SHAPE_TYPES`以外は`console.warn`で何もしない）、`OptionBarGroupRules`（図形のツールはスタイルのまとまり）。したがって`curve`の項を`toolbar: true`・`digit: 2`にすれば、これらは曲線ツールにも働く。左のツールバーのボタンは`index.html`に手で足す（`ShapeFactory.js`先頭の「図形種別の追加手順」の3）。
+  * 対応表・`SHAPE_TYPES`・`create`のJSDocには「`'curve'`は仕組みだけを残してツールに出さない項」と書いてある（項を変えるときに直す）。
+  * `core/`で図形種別の文字列を書いてよいのは`ShapeFactory`だけ。`'pen'`の値は`ShapeFactory`の`PEN_SHAPE_TYPE`（＝`PathJoinRules`の`DRAWN_LINE_TOOL.PEN`）として`ToolRules`へ出している。
+* **ペンの仲間の順の表**：`js/core/ToolRules.js`の非公開の`PEN_FAMILY_TOOL_IDS`（今は`[PEN_SHAPE_TYPE]`だけ）と`resolvePenFamilyTool`（今のツールが表にあれば次、無ければ先頭）。仲間を足すときは、`TOOL_IDS`に識別子があることを確かめて表へ足すだけ（`resolvePenFamilyTool`は変えない）。`P`のキーの項は`KeyboardShortcuts`の`selectPenFamilyTool`（`main.js`が`resolvePenFamilyTool(今のツール)`を選ぶ）。
+* **ペンと曲線ツールの見分け方**：`js/shapes/PathJoinRules.js`の非公開の`resolveDrawnToolMode(tool)`（ツールの種類の表。見分ける唯一の箇所）。`InputTracker`は`currentShapeType`をツールの種類として`EndpointSnapper`経由で`PathJoinRules`へ渡すだけで解釈しない。表の行：
+  * `'pen'`：`keepSpecs: true`（作成途中の線の区間の値をそのまま使う）・`line: false`（点2つでもパス）・`handleDrag: true`（押したまま引いてヒゲを出す）。
+  * `'curve'`：`keepSpecs: false`（区間の引っ張る点を、打った点の並びから一様なCatmull-Romの式`drawnCurveSegments`で毎回求め直す。点を打つ・付いてくる線の先を動かす・最後の点を消す・終える・閉じる・描き足し・つながるたび）・`line: true`（**開いたまま点2つで終えると直線の図形`Line`になる**）・`handleDrag: false`。
+  * 閉じたときは1周をひとつの連なりとして求め、始点もなめらか。描き始めの作成途中の線は`ShapeFactory`の`'curve'`の項の`create`（`PathJoinRules.createDrawnCurve`）が作る。
+  * 曲線ツールの挙動は今、画面からは選べず、`'curve'`を渡した`PathJoinRules`・`EndpointSnapper`のテストと`ShapeFactory.create('curve')`のテストだけで保たれている（点2つで終えると`Line`になることを前提にしたテストもある）。
+* **押したまま引く操作**：`InputTracker.handleMouseDown`の(5-1)は、補助の`acceptsDrawnLinePress(図形種別)`（`PathJoinRules.acceptsDrawnHandleDrag`。ペンだけ真）が真のときだけ押したまま引く操作を始める。曲線ツールは偽なので、今のクリックの道筋（点を打つ・閉じる・終える・つながる）になる。
+* **吸い付き**：`EndpointSnapRules.isSnapDrawShapeType`・`VertexSnapRules.isVertexSnapDrawStartShapeType`は`PathJoinRules.isDrawnLineTool`を使い、`'curve'`でもすでに真。
+* 左のツールバーの図形を描くツールは、ペン（`#tool-pen`、`title`「ペン (P / 1)」）・弧・矩形・円。数字キーは`1`＝ペン・`3`＝弧・`4`＝矩形・`5`＝円で、`2`は何もしない。
+* ペンは、続けて引く線の仕組み（終え方・閉じる・描き足し・つながる・最後の点の取り消し・`Shift`の45°・スナップ・吸い付き）の上で、押して引くとヒゲを引き出す。終えた線は点が2つでもいつもパス（自動の名前は「パス n」）。
 
 ## 【実装要件】
 点を打つだけで、その点を通るなめらかな曲線を描ける曲線ツールを、ペンの仲間として入れる（今の曲線のツールの描き方を引き継ぐ）。
@@ -40,6 +51,7 @@
 *   **要件1: ツールバー・キー**（発注者の決定、2026-12-08）
     *  左のツールバーのペンの次に、曲線ツールのボタンが入る（ボタンは1段に並べる）。アイコンは文字か絵文字で置く（計画で決める）。`title`は「曲線ツール (P / 2)」。
     *  数字キー`2`で曲線ツールを選ぶ。ペンの仲間の順の表に曲線ツールを足す（順：ペン → 曲線ツール → ペン …）。ペンの仲間を選んでいる間に`P`を押すと、この順に切り替わる。
+    *  曲線ツールは、ツールの対応表でツールに出す項にする（ボタンに出し、`2`で選べ、図形作成のモードで選べる種別になる）。仲間をボタンに出さず`P`だけで選ぶ形にはしない（左のツールバーに階層を作らない。ボタンは1段）。
 *   **要件2: 描き方**
     *  クリックで点を打つと、打った点を通るなめらかな曲線になる。引いている途中は、点を打つたびに前の区間の曲がりも描き直す（今の曲線のツールと同じ見た目）。最後の点からカーソルまでの次の区間も、同じ式の形で見える。
     *  押して引いてもヒゲは引き出さない（押して引いたときに点を打つ位置の扱いは、今の続けて引く線と同じにする）。
@@ -47,7 +59,7 @@
     *  引いている途中に点を角にする操作は入れない（発注者の決定、2026-12-08）。角にしたい点は、引き終えてから直す。
 *   **要件3: 終え方・つなぎ方・取り消し・修飾キー**（ペンと同じ）
     *  最後の点の再クリック（ダブルクリック）・`Esc`・ツールの切り替えで終える。始点を押すと閉じる（1周をひとつの連なりとして始点もなめらかにつながる）。今ある開いた線の端点から描き始めると描き足し、ほかの線の端点で終えるとつながる。描き足し・つながる相手の線の形は変えない。
-    *  終えた線は、点が2つでもいつもパスになる（ペンと同じ。点2つなら直線の区間と同じ形のパス）。
+    *  終えた線は、点が2つでもいつもパスになる（ペンと同じ。点2つなら直線の区間と同じ形のパス）。着手の時点では、ツールの種類の表の曲線ツールの行が点2つの開いた線を直線の図形`Line`にするので、ここを変える（それを前提にした今のテストの期待値も直す）。
     *  `Backspace`/`Delete`・`Ctrl`+`Z`で最後の点を消す（前の区間の曲がりも描き直す）。`Shift`で点を打つ位置を前の点から45°刻みにする。スナップ・頂点への吸い付き・結合する吸い付きはペンと同じに働く。
     *  線を引き終えるまでが取り消し／やり直しの1件。色・スタイルは直前に使った値（ペンと同じ）。
 *   **要件4: 自動テスト**
@@ -75,6 +87,7 @@ AIが作成する計画書（RES）のタスクリストには、全実装タス
 *   **タスクごとの監査のあり／なし** : 各タスクに「監査: あり／なし」を付ける（RES テンプレートのタスクの欄）。あり：ロジックの変更・データや保存の形の変更・新しい仕組み・ファイルをまたぐ変更・迷うもの。なし：設定の値・表への行の追加・文言・コメント・資料の反映など、判断の要らない変更。「なし」のタスクも、全タスクの後の通しの監査で見られる。
 *   **アーキテクチャの維持** : CanvasManager（描画層）にVectorModel（データ・状態）を直接持たせるなどの責務違反を起こす設計をしてはならない。また、外部フレームワークを導入しない Vanilla JS の原則を維持すること。
 *   **ペンと仕組みを共有する** : 終え方・閉じる・描き足し・つながる・最後の点の取り消し・吸い付きの決まりは、ペンと同じ続けて引く線の仕組みを使い、2か所に書かない。ペンとの違い（ヒゲを引き出さない・点を通る曲線の式で描く）だけを分ける。
-*   **点を通る曲線は作成途中の求め方だけ** : 点を通る曲線の式は作成途中の線の引っ張る点を求めるのにだけ使い、作業データの区間の種類は`'line'`・`'bezier'`のままにする。式・求め直しの手順・ペンとの見分け方は着手の時点のもの（`PathJoinRules`）を使う（同じ手順を2か所に書かない）。
+*   **点を通る曲線は作成途中の求め方だけ** : 点を通る曲線の式は作成途中の線の引っ張る点を求めるのにだけ使い、作業データの区間の種類は`'line'`・`'bezier'`のままにする。式・求め直しの手順・ペンとの見分け方は着手の時点のもの（`PathJoinRules`の`drawnCurveSegments`・ツールの種類の表`resolveDrawnToolMode`）を使う（同じ手順を2か所に書かない）。
+*   **種別の文字列の置き場** : `core/`で`'curve'`の文字列を書いてよいのは`ShapeFactory`だけ。`ToolRules`の仲間の順の表には、`PEN_SHAPE_TYPE`と同じく`ShapeFactory`から出した値を使う（出し方は計画で決める）。
 *   **テストのためにソースを変えない** : `export`の追加・private の公開・処理の切り出しを、テストのためだけに行わない。
 *   **ソースのコメント** : 曲線ツールの描き方とペンとの違い、仲間の順の表は、ソースのコメントに書く。開発資料には書かない（開発資料の記載基準）。
