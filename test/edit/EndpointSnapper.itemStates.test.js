@@ -71,11 +71,11 @@ test('findDrawSnap: 隠れている図形・ロックされている図形・隠
         groupItem('g-locked', true, true, [shapeItem(makeLine('in-locked', 0, 150, 100, 150))]),
         shapeItem(makeLine('ok', 0, 200, 100, 200))
     ]);
-    assert.equal(snapper.findDrawSnap('line', { x: 0, y: 0 }), null);
-    assert.equal(snapper.findDrawSnap('line', { x: 0, y: 50 }), null);
-    assert.equal(snapper.findDrawSnap('line', { x: 0, y: 100 }), null);
-    assert.equal(snapper.findDrawSnap('line', { x: 0, y: 150 }), null);
-    assert.deepEqual(snapper.findDrawSnap('line', { x: 2, y: 200 }), { shapeId: 'ok', end: 'start', x: 0, y: 200 });
+    assert.equal(snapper.findDrawSnap('pen', { x: 0, y: 0 }), null);
+    assert.equal(snapper.findDrawSnap('pen', { x: 0, y: 50 }), null);
+    assert.equal(snapper.findDrawSnap('pen', { x: 0, y: 100 }), null);
+    assert.equal(snapper.findDrawSnap('pen', { x: 0, y: 150 }), null);
+    assert.deepEqual(snapper.findDrawSnap('pen', { x: 2, y: 200 }), { shapeId: 'ok', end: 'start', x: 0, y: 200 });
 });
 
 test('resolveDragEndpoint・findDragSnap: ロックされた図形は端点として解決されず、吸い付く先にもならない', () => {
@@ -102,7 +102,7 @@ test('joinDraggedEndpoint: ドラッグしている線が変えられなけれ�
 test('引き始めた後で描き始めの線がロックされた: 吸い付きを外し、引いた線は新しい線として残り、ロックした線は変わらない', () => {
     const { model, snapper, edits } = setup([shapeItem(makeLine('shape-1', 0, 0, 100, 0))]);
     const startSnap = { shapeId: 'shape-1', end: 'end' };
-    model.startDraft(100, 0, 'line');
+    model.startDraft(100, 0, 'pen');
     model.updateDraft(200, 0);
     assert.equal(model.setItemStates([{ id: 'shape-1', locked: true }]), true);
 
@@ -121,7 +121,7 @@ test('引き始めた後で描き始めの線がロックされた: 吸い付き
 
 test('引き始めた後で描き始めの線がロックされた: commitDrawnLineは両方nullと同じ扱いでfalseを返し、作成途中の線を残す', () => {
     const { model, snapper, edits } = setup([shapeItem(makeLine('shape-1', 0, 0, 100, 0))]);
-    model.startDraft(100, 0, 'line');
+    model.startDraft(100, 0, 'pen');
     model.updateDraft(200, 0);
     model.setItemStates([{ id: 'shape-1', visible: false }]);
     assert.equal(snapper.commitDrawnLine({ shapeId: 'shape-1', end: 'end' }, null), false);
@@ -131,7 +131,7 @@ test('引き始めた後で描き始めの線がロックされた: commitDrawnL
 
 test('clickDrawnLine: 終点の吸い付き先が変えられなくなっていれば、結合せず点を打って引き続ける。始点への吸い付きとはそのまま扱う', () => {
     const { model, snapper } = setup([shapeItem(makeLine('shape-2', 200, 0, 300, 0))]);
-    model.startDraft(0, 0, 'line');
+    model.startDraft(0, 0, 'pen');
     model.updateDraft(200, 0);
     model.setItemStates([{ id: 'shape-2', locked: true }]);
     assert.equal(snapper.clickDrawnLine(null, { shapeId: 'shape-2', end: 'start', x: 200, y: 0 }), true);
@@ -141,7 +141,7 @@ test('clickDrawnLine: 終点の吸い付き先が変えられなくなってい�
 
 test('もう無い図形の吸い付きはそのまま渡る（変えられなくなった図形だけを外す）', () => {
     const { model, snapper } = setup([shapeItem(makeLine('shape-1', 0, 0, 100, 0))]);
-    model.startDraft(100, 0, 'line');
+    model.startDraft(100, 0, 'pen');
     model.updateDraft(200, 0);
     assert.equal(snapper.commitDrawnLine({ shapeId: 'gone', end: 'end' }, null), true);
 });

@@ -220,7 +220,7 @@ test('startDraft: 四角・円の作成途中の図形は直前に使った値�
         assert.equal(model.getDraftShape().strokePosition, 'inside', type);
         model.cancelDraft();
     }
-    for (const type of ['line', 'arc', 'curve']) {
+    for (const type of ['pen', 'arc', 'curve']) {
         model.startDraft(0, 0, type);
         assert.equal(model.getDraftShape().strokePosition, null, type);
         model.cancelDraft();
@@ -238,7 +238,7 @@ test('startDraft: 四角・円の作成途中の図形は直前に使った値�
 test('updateShapeStyles: 線の位置は四角へ入り、直線は null のまま（どちらも数える）', () => {
     const { model } = createModel();
     const rect = drawAndCommit(model, 'rect');
-    const line = drawAndCommit(model, 'line');
+    const line = drawAndCommit(model, 'pen');
     assert.equal(model.updateShapeStyles([
         { id: rect.id, style: { strokePosition: 'outside' } },
         { id: line.id, style: { strokePosition: 'outside' } },
@@ -249,7 +249,7 @@ test('updateShapeStyles: 線の位置は四角へ入り、直線は null のま�
 
 test('updateNewShapeStyle: 線の端・角が変わり、作成途中の直線・四角へも当たる。変わらなければ通知しない', () => {
     const { model, notifyCount } = createModel();
-    model.startDraft(0, 0, 'line');
+    model.startDraft(0, 0, 'pen');
     const base = notifyCount();
     assert.equal(model.updateNewShapeStyle({ strokeCap: 'round', strokeJoin: 'bevel' }), true);
     assert.equal(notifyCount() - base, 1);
@@ -285,7 +285,7 @@ test('startDraft: 5種類すべての作成途中の図形に直前に使った�
 test('updateShapeStyles: 端・角は四角にも直線にも入る', () => {
     const { model } = createModel();
     const rect = drawAndCommit(model, 'rect');
-    const line = drawAndCommit(model, 'line');
+    const line = drawAndCommit(model, 'pen');
     assert.equal(model.updateShapeStyles([
         { id: rect.id, style: { strokeCap: 'round', strokeJoin: 'bevel' } },
         { id: line.id, style: { strokeCap: 'square', strokeJoin: 'round' } },

@@ -104,12 +104,12 @@ test('隠した図形・ロックした図形（フォルダから受け継い�
         shapeItem(lockedCircle, 'locked', true, true),
         groupItem('g', 'g', true, true, [shapeItem(inheritedRect, 'inherited', true, false)])
     ]);
-    model.startDraft(900, 900, 'line');
+    model.startDraft(900, 900, 'pen');
     model.updateDraft(950, 900);
     const cc = centerOf(lockedCircle);
     const spots = [{ x: 101, y: 101 }, { x: cc.x + 1, y: cc.y + 1 }, { x: 701, y: 701 }];
     for (const p of spots) {
-        assert.equal(snapper.findDrawStartSnap('line', p), null);
+        assert.equal(snapper.findDrawStartSnap('pen', p), null);
         assert.equal(snapper.findDrawStartSnap('rect', p), null);
         assert.equal(snapper.findDrawEndSnap('rect', p), null);
         assert.equal(snapper.findDrawnLinePointSnap(null, p), null);
@@ -122,7 +122,7 @@ test('隠した図形・ロックした図形（フォルダから受け継い�
         shapeItem(lockedCircle, 'locked', true, false),
         groupItem('g', 'g', true, false, [shapeItem(inheritedRect, 'inherited', true, false)])
     ]);
-    open.model.startDraft(900, 900, 'line');
+    open.model.startDraft(900, 900, 'pen');
     open.model.updateDraft(950, 900);
     const expected = [{ x: 100, y: 100 }, cc, { x: 700, y: 700 }];
     spots.forEach((p, i) => {
@@ -140,9 +140,9 @@ test('直線のツールの流れ（点2つ）: 矩形の角から描き始め�
     const cc = centerOf(circle);
     const before = dump(model);
 
-    const startSnap = snapper.findDrawStartSnap('line', { x: 103, y: 101 });
+    const startSnap = snapper.findDrawStartSnap('pen', { x: 103, y: 101 });
     assert.deepEqual(startSnap, { kind: 'vertex', x: 100, y: 100 });
-    model.startDraft(startSnap.x, startSnap.y, 'line');
+    model.startDraft(startSnap.x, startSnap.y, 'pen');
     model.updateDraft(300, 300);
 
     const mid = snapper.findDrawnLinePointSnap(startSnap, { x: cc.x + 2, y: cc.y - 1 });
@@ -179,9 +179,9 @@ test('直線のツールの流れ（点3つ以上）: もう1点打つとパス�
     const cc = centerOf(circle);
     const before = dump(model);
 
-    const startSnap = snapper.findDrawStartSnap('line', { x: 98, y: 102 });
+    const startSnap = snapper.findDrawStartSnap('pen', { x: 98, y: 102 });
     assert.deepEqual(startSnap, { kind: 'vertex', x: 100, y: 100 });
-    model.startDraft(startSnap.x, startSnap.y, 'line');
+    model.startDraft(startSnap.x, startSnap.y, 'pen');
     model.updateDraft(300, 300);
     const mid = snapper.findDrawnLinePointSnap(startSnap, { x: cc.x - 2, y: cc.y + 2 });
     model.updateDraft(mid.x, mid.y);
@@ -208,7 +208,7 @@ test('直線のツールでほかの線の途中の点でクリックしても�
     const { model, snapper } = setupReal([p]);
     const pBefore = dataOf(model, 'p');
 
-    model.startDraft(300, 300, 'line');
+    model.startDraft(300, 300, 'pen');
     model.updateDraft(150, 150);
     const snap = snapper.findDrawnLinePointSnap(null, { x: 102, y: 1 });
     assert.deepEqual(snap, { kind: 'vertex', x: 100, y: 0 });

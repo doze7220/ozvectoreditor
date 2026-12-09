@@ -5,6 +5,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { VectorModel } from '../../js/core/VectorModel.js';
 import { ShapeFactory } from '../../js/core/ShapeFactory.js';
+import { Line } from '../../js/shapes/Line.js';
 
 /**
  * 図形を作る（idは未設定）。
@@ -12,6 +13,7 @@ import { ShapeFactory } from '../../js/core/ShapeFactory.js';
  * @returns {Object} 図形インスタンス
  */
 function makeShape(type = 'rect') {
+    if (type === 'line') return new Line(0, 0, 10, 10);
     return ShapeFactory.create(type, 0, 0, 10, 10);
 }
 
@@ -72,11 +74,11 @@ describe('VectorModel 入れ子の並び', () => {
 
     it('commitDraft：種別ごとの名前が付き（曲線のツールはパス）、表示あり・ロックなしで末尾に入る', () => {
         const model = new VectorModel();
-        for (const type of ['line', 'curve', 'arc', 'rect', 'circle']) {
+        for (const type of ['pen', 'curve', 'arc', 'rect', 'circle']) {
             draw(model, type);
         }
         draw(model, 'rect');
-        draw(model, 'line');
+        draw(model, 'pen');
         const items = model.getItems();
         assert.deepEqual(
             items.map((i) => i.name),
@@ -88,7 +90,7 @@ describe('VectorModel 入れ子の並び', () => {
 
     it('続けて引く線：replaceDraft → commitDraft でも確定した図形の種別で名前が付く', () => {
         const model = new VectorModel();
-        model.startDraft(0, 0, 'line');
+        model.startDraft(0, 0, 'pen');
         const replacement = ShapeFactory.create('curve', 0, 0, 5, 5);
         assert.equal(model.replaceDraft(replacement), true);
         model.commitDraft();

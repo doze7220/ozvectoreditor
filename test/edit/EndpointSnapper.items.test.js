@@ -141,7 +141,7 @@ function assertUndoRedo(model, history, before, after) {
  * @param {Array<{x: number, y: number}>} points 始点と、続けて打つ点（最後の1つは置くだけ）
  */
 function drawPoints(model, snapper, points) {
-    model.startDraft(points[0].x, points[0].y, 'line');
+    model.startDraft(points[0].x, points[0].y, 'pen');
     for (let i = 1; i < points.length; i += 1) {
         model.updateDraft(points[i].x, points[i].y);
         if (i < points.length - 1) {
@@ -160,7 +160,7 @@ test('描き足し: 線の端点から描き足すと、元のidのまま名前�
     const before = json(model);
     const outlineBefore = outline(model.getItems());
 
-    model.startDraft(100, 0, 'line');
+    model.startDraft(100, 0, 'pen');
     model.updateDraft(200, 0);
     assert.equal(snapper.commitDrawnLine({ shapeId: 'shape-1', end: 'end' }, null), true);
     assert.deepEqual(outline(model.getItems()), outlineBefore);
@@ -178,7 +178,7 @@ test('描き足し（線を続けて引いて終える）: 描き始めが端点
     const outlineBefore = outline(model.getItems());
     const startSnap = { shapeId: 'shape-1', end: 'end' };
 
-    model.startDraft(100, 0, 'line');
+    model.startDraft(100, 0, 'pen');
     model.updateDraft(150, 50);
     assert.equal(snapper.clickDrawnLine(startSnap, null), true);
     model.updateDraft(200, 50);
@@ -197,7 +197,7 @@ test('閉じる: 開いたパスの両端で描いて閉じると、元のidの�
     const before = json(model);
     const outlineBefore = outline(model.getItems());
 
-    model.startDraft(0, 100, 'line');
+    model.startDraft(0, 100, 'pen');
     model.updateDraft(0, 0);
     assert.equal(
         snapper.commitDrawnLine({ shapeId: 'shape-1', end: 'end' }, { shapeId: 'shape-1', end: 'start' }),
@@ -219,7 +219,7 @@ test('描いた線での2本の結合: 奥の線の名前等を引き継ぎ新�
     ]);
     const before = json(model);
 
-    model.startDraft(100, 0, 'line');
+    model.startDraft(100, 0, 'pen');
     model.updateDraft(200, 0);
     assert.equal(
         snapper.commitDrawnLine({ shapeId: 'shape-1', end: 'end' }, { shapeId: 'shape-2', end: 'start' }),
@@ -339,7 +339,7 @@ test('始点に吸い付いて閉じる: 新しい閉じたパスは「パス <�
     ]);
     const before = json(model);
 
-    model.startDraft(300, 300, 'line');
+    model.startDraft(300, 300, 'pen');
     for (const p of [{ x: 400, y: 300 }, { x: 400, y: 400 }]) {
         model.updateDraft(p.x, p.y);
         snapper.clickDrawnLine(null, null);

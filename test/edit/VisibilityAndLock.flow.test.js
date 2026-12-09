@@ -494,9 +494,9 @@ describe('端点の吸い付き', () => {
         const { snapper, states } = setup([line('P', 0), line('Q', 50), line('R', 100)]);
         states.toggleLocked('P');
         states.toggleVisible('Q');
-        assert.equal(snapper.findDrawSnap('line', { x: 0, y: 0 }), null);
-        assert.equal(snapper.findDrawSnap('line', { x: 0, y: 50 }), null);
-        assert.equal(snapper.findDrawSnap('line', { x: 0, y: 100 }).shapeId, 'R');
+        assert.equal(snapper.findDrawSnap('pen', { x: 0, y: 0 }), null);
+        assert.equal(snapper.findDrawSnap('pen', { x: 0, y: 50 }), null);
+        assert.equal(snapper.findDrawSnap('pen', { x: 0, y: 100 }).shapeId, 'R');
     });
 });
 

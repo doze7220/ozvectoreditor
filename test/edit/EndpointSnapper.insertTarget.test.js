@@ -92,7 +92,7 @@ function ids(model) {
  * @param {number} y 始点y
  */
 function drawLine(model, snapper, x, y) {
-    model.startDraft(x, y, 'line');
+    model.startDraft(x, y, 'pen');
     model.updateDraft(x + 50, y);
     assert.equal(snapper.clickDrawnLine(null, null), true);
     model.updateDraft(x + 100, y);
@@ -133,7 +133,7 @@ test('続けて描く: 1本目のすぐ上へ2本目が入る（描き込む先�
 test('閉じて終える: 描き込む先のすぐ上へ入る', () => {
     const { model, snapper } = setupThree();
     model.setInsertTarget('a');
-    model.startDraft(100, 100, 'line');
+    model.startDraft(100, 100, 'pen');
     model.updateDraft(200, 100);
     assert.equal(snapper.clickDrawnLine(null, null), true);
     model.updateDraft(200, 200);
@@ -149,7 +149,7 @@ test('閉じて終える: 描き込む先のすぐ上へ入る', () => {
 test('描き足し（keepId: 真）: 位置は元のままで、結果の図形が描き込む先になる', () => {
     const { model, snapper } = setupThree();
     model.setInsertTarget('c');
-    model.startDraft(10, 500, 'line');
+    model.startDraft(10, 500, 'pen');
     model.updateDraft(100, 500);
     assert.equal(snapper.commitDrawnLine({ shapeId: 'b', end: 'end' }, null), true);
     assert.deepEqual(ids(model), ['a', 'b', 'c']);
@@ -164,7 +164,7 @@ test('つなげる（keepId: 偽）: 2本が1本になり、結果の図形が�
         shapeItem(makeLine('c', 0, 900, 10, 900))
     ]);
     model.setInsertTarget('c');
-    model.startDraft(100, 0, 'line');
+    model.startDraft(100, 0, 'pen');
     model.updateDraft(300, 0);
     assert.equal(snapper.commitDrawnLine({ shapeId: 'a', end: 'end' }, { shapeId: 'b', end: 'start' }), true);
     const list = ids(model);
@@ -179,7 +179,7 @@ test('閉じる（開いたパスの両端）: 位置は元のままで、結果
         shapeItem(makeLine('c', 0, 900, 10, 900))
     ]);
     model.setInsertTarget('c');
-    model.startDraft(0, 100, 'line');
+    model.startDraft(0, 100, 'pen');
     model.updateDraft(0, 0);
     assert.equal(snapper.commitDrawnLine({ shapeId: 'p', end: 'end' }, { shapeId: 'p', end: 'start' }), true);
     assert.deepEqual(ids(model), ['p', 'c']);
@@ -189,7 +189,7 @@ test('閉じる（開いたパスの両端）: 位置は元のままで、結果
 test('何も残らない終わり方（打った点が始点だけ）では、図形も描き込む先も変わらない', () => {
     const { model, snapper } = setupThree();
     model.setInsertTarget('b');
-    model.startDraft(100, 100, 'line');
+    model.startDraft(100, 100, 'pen');
     snapper.finishDrawnLine(null);
     assert.deepEqual(ids(model), ['a', 'b', 'c']);
     assert.equal(model.getInsertTargetId(), 'b');

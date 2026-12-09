@@ -4,7 +4,7 @@
  * 表示倍率（`ViewTransform`）・モデル・履歴・DOM・操作モード・除く図形の決め方（`excludedShapeIds`は引数で受け取るだけ）・図形idの形式を知らない（許容距離はワールドの長さで引数に受け取る）。
  */
 import { findNearestSnapPoint, snapDistance } from './EndpointSnapRules.js';
-import { lineEndpointOf } from './PathJoinRules.js';
+import { lineEndpointOf, isDrawnLineTool } from './PathJoinRules.js';
 import { outlineSourceOf } from './PathVertexRules.js';
 
 /**
@@ -91,10 +91,10 @@ export function chooseSnapTarget(point, joinSnap, vertexSnap) {
 /**
  * 描き始め（1点目）で吸い付くだけが働く描く図形種別か。
  * @param {*} shapeType 描く図形種別
- * @returns {boolean} `'line'`・`'curve'`・`'rect'`・`'arc'`・`'circle'`で真、それ以外（`'path'`・未知の値）は偽
+ * @returns {boolean} `'pen'`・`'curve'`（`PathJoinRules.isDrawnLineTool`）・`'rect'`・`'arc'`・`'circle'`で真、それ以外（`'line'`・`'path'`・未知の値）は偽
  */
 export function isVertexSnapDrawStartShapeType(shapeType) {
-    return shapeType === 'line' || shapeType === 'curve' || shapeType === 'rect' || shapeType === 'arc' || shapeType === 'circle';
+    return isDrawnLineTool(shapeType) || shapeType === 'rect' || shapeType === 'arc' || shapeType === 'circle';
 }
 
 /**

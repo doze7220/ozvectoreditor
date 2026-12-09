@@ -65,7 +65,7 @@ function ids(model) {
  * @returns {string} 確定した図形のid
  */
 function draw(model, options) {
-    model.startDraft(0, 0, 'line');
+    model.startDraft(0, 0, 'pen');
     const draft = model.getDraftShape();
     model.commitDraft(options);
     return draft.id;

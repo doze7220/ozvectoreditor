@@ -250,15 +250,15 @@ describe('VertexSnapRules isVertexSnap', () => {
 });
 
 describe('VertexSnapRules ツールごとに働く点', () => {
-    it('描き始めは line・curve・rect・arc・circle で真', () => {
-        for (const t of ['line', 'curve', 'rect', 'arc', 'circle']) assert.equal(isVertexSnapDrawStartShapeType(t), true, t);
+    it('描き始めは pen・curve・rect・arc・circle で真', () => {
+        for (const t of ['pen', 'curve', 'rect', 'arc', 'circle']) assert.equal(isVertexSnapDrawStartShapeType(t), true, t);
     });
     it('描き始めは path・未知・null で偽', () => {
-        for (const t of ['path', 'unknown', null, undefined]) assert.equal(isVertexSnapDrawStartShapeType(t), false, String(t));
+        for (const t of ['line', 'path', 'unknown', null, undefined]) assert.equal(isVertexSnapDrawStartShapeType(t), false, String(t));
     });
     it('2つ目の点は rect だけ真', () => {
         assert.equal(isVertexSnapDrawEndShapeType('rect'), true);
-        for (const t of ['line', 'curve', 'arc', 'circle', 'path', 'unknown', null]) {
+        for (const t of ['pen', 'line', 'curve', 'arc', 'circle', 'path', 'unknown', null]) {
             assert.equal(isVertexSnapDrawEndShapeType(t), false, String(t));
         }
     });

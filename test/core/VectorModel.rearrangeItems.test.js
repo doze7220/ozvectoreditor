@@ -223,7 +223,7 @@ describe('VectorModel.rearrangeItems', () => {
 
     it('作成途中の図形・選択矩形・吸い付きの表示の点に触れない', () => {
         const { model } = setup([s('a'), s('b')]);
-        model.startDraft(1, 2, 'line');
+        model.startDraft(1, 2, 'pen');
         model.updateDraft(5, 6);
         model.setSelectionRect(0, 0, 3, 3);
         model.setSnapPoint(7, 8);

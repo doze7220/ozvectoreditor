@@ -6,6 +6,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { ShapeFactory, SHAPE_TYPES } from '../../js/core/ShapeFactory.js';
 import { Path } from '../../js/shapes/Path.js';
+import { Line } from '../../js/shapes/Line.js';
 
 /**
  * 正常なパスの図形データを新しく作る。
@@ -19,9 +20,9 @@ function makePathData(closed) {
 }
 
 describe('SHAPE_TYPES', () => {
-    it('5種・従来の並びで、pathを含まない', () => {
-        assert.deepEqual([...SHAPE_TYPES], ['line', 'curve', 'arc', 'rect', 'circle']);
-        assert.equal(SHAPE_TYPES.includes('path'), false);
+    it('ペン・弧・矩形・円の並びで、curve・line・pathを含まない', () => {
+        assert.deepEqual([...SHAPE_TYPES], ['pen', 'arc', 'rect', 'circle']);
+        for (const type of ['curve', 'line', 'path']) assert.equal(SHAPE_TYPES.includes(type), false, type);
     });
 
     it('凍結されている', () => {
@@ -30,8 +31,8 @@ describe('SHAPE_TYPES', () => {
 });
 
 describe('ShapeFactory.create', () => {
-    it('curve以外のSHAPE_TYPESの各種別でtypeが一致する図形を返す', () => {
-        for (const type of SHAPE_TYPES.filter((t) => t !== 'curve')) {
+    it('pen以外のSHAPE_TYPESの各種別でtypeが一致する図形を返す', () => {
+        for (const type of SHAPE_TYPES.filter((t) => t !== 'pen')) {
             const shape = ShapeFactory.create(type, 0, 0, 10, 10);
             assert.equal(shape.type, type);
         }
@@ -46,7 +47,16 @@ describe('ShapeFactory.create', () => {
         assert.deepEqual(shape.segments, [{ kind: 'bezier', control1: { x: 10, y: 20 }, control2: { x: 20, y: 40 } }]);
     });
 
-    it('pathは作れず、未知の種別と同じ形のErrorをthrowする', () => {
+    it('penは今は直線（Line）を返す（仮。ペンの作成途中をパスにする組み立てへ替える予定）', () => {
+        const shape = ShapeFactory.create('pen', 0, 0, 10, 10);
+        assert.ok(shape instanceof Line);
+    });
+
+    it('lineとpathは作れず、未知の種別と同じ形のErrorをthrowする', () => {
+        assert.throws(
+            () => ShapeFactory.create('line', 0, 0, 10, 10),
+            { name: 'Error', message: 'ShapeFactory: unknown shape type "line"' }
+        );
         assert.throws(
             () => ShapeFactory.create('path', 0, 0, 10, 10),
             { name: 'Error', message: 'ShapeFactory: unknown shape type "path"' }
@@ -58,7 +68,33 @@ describe('ShapeFactory.create', () => {
     });
 });
 
+describe('ShapeFactory.getToolDigit', () => {
+    it('ペン1・弧3・矩形4・円5で、ほかは null', () => {
+        assert.equal(ShapeFactory.getToolDigit('pen'), 1);
+        assert.equal(ShapeFactory.getToolDigit('arc'), 3);
+        assert.equal(ShapeFactory.getToolDigit('rect'), 4);
+        assert.equal(ShapeFactory.getToolDigit('circle'), 5);
+        for (const type of ['curve', 'line', 'path', 'unknown']) assert.equal(ShapeFactory.getToolDigit(type), null, type);
+    });
+
+    it('SHAPE_TYPES の各種別に数字が1つずつあり、重ならない', () => {
+        const digits = SHAPE_TYPES.map((type) => ShapeFactory.getToolDigit(type));
+        for (const d of digits) assert.equal(Number.isInteger(d), true);
+        assert.equal(new Set(digits).size, digits.length);
+    });
+});
+
 describe('ShapeFactory.fromJSON', () => {
+    it("lineの図形データは今のまま Line を復元し、penは作業データでは読めない種別としてErrorになる", () => {
+        const line = new Line(1, 2, 30, 40);
+        line.id = 'l1';
+        assert.ok(ShapeFactory.fromJSON(line.toJSON()) instanceof Line);
+        assert.throws(
+            () => ShapeFactory.fromJSON({ type: 'pen' }),
+            { name: 'Error', message: 'ShapeFactory.fromJSON: 作業データでは読めない図形種別です: pen' }
+        );
+    });
+
     it("curveの図形データは作業データでは読めない種別としてErrorになる（未知の種別とは文が違う）", () => {
         const data = { type: 'curve', points: [{ x: 0, y: 0 }, { x: 50, y: 40 }, { x: 100, y: 40 }], strokeColor: '#000000', strokeWidth: 1, fillColor: null };
         assert.throws(

@@ -5,7 +5,7 @@
  */
 
 import { OperationMode } from './InputModes.js';
-import { SHAPE_TYPES } from './ShapeFactory.js';
+import { SHAPE_TYPES, ShapeFactory } from './ShapeFactory.js';
 import { isTextInputElement, isSpaceOperatedInputElement } from './FocusKeyYieldRules.js';
 import { MENU_KEY_ACTION, resolveMenuOpenKey } from './MenuBarRules.js';
 
@@ -144,8 +144,8 @@ const NUDGE_DIRECTIONS = Object.freeze([
 
 /**
  * ショートカットの対応表（キー→操作の対応はここ1箇所のみで定義する）。
- * ・図形種別のエントリはSHAPE_TYPESの並びから生成する（Digit{n}/Numpad{n} → SHAPE_TYPES[n-1]）。
- *   SHAPE_TYPESの並び＝左のツールバーの図形のボタンの並び順であることを前提とする。
+ * ・図形種別のエントリはSHAPE_TYPESの各種別から生成する（Digit{n}/Numpad{n} → n = ShapeFactory.getToolDigit(type)。1＝ペン・3＝弧・4＝矩形・5＝円。2はどの項にも当たらない）。
+ *   数字は`ShapeFactory`の対応表の`digit`が決め、`index.html`のボタンのtitleと手動で揃える。
  * ・Spaceは含めない（スペースパンはInputTrackerの担当であり、同一キーを二重に解釈しないため）。
  * ・同一のcode・修飾キーの組み合わせに一致するエントリが2件以上存在しないこと（#findBindingは最初の一致を返す）。
  * ・新しいショートカットはエントリの追加（＋必要なら注入コールバックの追加）で対応する。
@@ -183,8 +183,8 @@ const SHORTCUT_BINDINGS = Object.freeze([
     { codes: ['KeyH'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'setMode', arg: OperationMode.PAN },
     { codes: ['KeyA'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'setMode', arg: OperationMode.VERTEX },
     { codes: ['KeyG'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'setMode', arg: OperationMode.GRADIENT },
-    ...SHAPE_TYPES.map((type, i) => ({
-        codes: [`Digit${i + 1}`, `Numpad${i + 1}`],
+    ...SHAPE_TYPES.map((type) => ({
+        codes: [`Digit${ShapeFactory.getToolDigit(type)}`, `Numpad${ShapeFactory.getToolDigit(type)}`],
         ctrl: false,
         shift: ShiftRule.FORBIDDEN,
         repeatable: false,

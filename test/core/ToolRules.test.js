@@ -82,6 +82,11 @@ describe('resolveActiveTool', () => {
         }
     });
 
+    test('図形作成モードでペンを選ぶとペンが押し込みになる（TOOL_IDS はペン・弧・矩形・円）', () => {
+        assert.equal(resolveActiveTool(OperationMode.CREATE, 'pen'), 'pen');
+        assert.deepEqual(TOOL_IDS.slice(6), ['pen', 'arc', 'rect', 'circle']);
+    });
+
     test('図形作成モードは各図形種別でその種別', () => {
         for (const type of SHAPE_TYPES) {
             assert.equal(resolveActiveTool(OperationMode.CREATE, type), type);

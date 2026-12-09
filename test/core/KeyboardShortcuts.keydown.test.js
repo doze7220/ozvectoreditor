@@ -1,11 +1,12 @@
 /**
- * 責務：KeyboardShortcutsのkeydownハンドラ経由で、反転のキー（Shift+H・Shift+V）の一致・不一致・受理判定を検証する。
+ * 責務：KeyboardShortcutsのkeydownハンドラ経由で、反転のキー（Shift+H・Shift+V）の一致・不一致・受理判定と、図形のツールの数字キーの割り当てを検証する。
  * 行のドラッグ中（isDraggingとisCancelableDragがともに真）のキーの受理判定も確かめる。
  * documentとDOMの型の仮の値をglobalThisへ置き、置いた値はafterで元に戻す。
  */
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { KeyboardShortcuts } from '../../js/core/KeyboardShortcuts.js';
+import { SHAPE_TYPES, ShapeFactory } from '../../js/core/ShapeFactory.js';
 
 /** 仮の値を置く前のglobalThisのプロパティの記述子（キー→記述子またはundefined）。 @type {Map<string, PropertyDescriptor|undefined>} */
 const savedDescriptors = new Map();
@@ -26,13 +27,15 @@ function installGlobal(name, value) {
 /**
  * 呼び出しを記録する注入コールバック群を作る。反転の2つは戻り値を指定できる。
  * @param {{flip?: boolean, dragging?: boolean, cancelable?: boolean}} [options] flip：反転のコールバックの戻り値、dragging：isDraggingの戻り値、cancelable：isCancelableDragの戻り値
- * @returns {{actions: Object, calls: string[]}} コールバック群と呼び出した名前の記録
+ * @returns {{actions: Object, calls: string[], args: Array<Array<*>>}} コールバック群・呼び出した名前の記録・その引数の記録
  */
 function createRecordingActions(options = {}) {
     const calls = [];
+    const args = [];
     const flipResult = options.flip ?? true;
     return {
         calls,
+        args,
         actions: new Proxy({}, {
             /**
              * プロパティ参照のトラップ。名前を記録する関数を返す。
@@ -41,7 +44,7 @@ function createRecordingActions(options = {}) {
              * @returns {Function} コールバック
              */
             get(target, name) {
-                return () => {
+                return (...callArgs) => {
                     if (name === 'isDragging') {
                         return options.dragging ?? false;
                     }
@@ -49,6 +52,7 @@ function createRecordingActions(options = {}) {
                         return options.cancelable ?? false;
                     }
                     calls.push(name);
+                    args.push(callArgs);
                     return name === 'flipHorizontal' || name === 'flipVertical' ? flipResult : true;
                 };
             },
@@ -60,10 +64,10 @@ function createRecordingActions(options = {}) {
  * keydownを送り、ハンドラが呼んだcallsとpreventDefaultの有無を返す。
  * @param {Object} actionsOptions createRecordingActionsのoptions
  * @param {Object} eventInit イベントの値（code・shiftKey等）
- * @returns {{calls: string[], prevented: boolean}} 結果
+ * @returns {{calls: string[], args: Array<Array<*>>, prevented: boolean}} 結果
  */
 function press(actionsOptions, eventInit) {
-    const { actions, calls } = createRecordingActions(actionsOptions);
+    const { actions, calls, args } = createRecordingActions(actionsOptions);
     new KeyboardShortcuts(actions);
     let prevented = false;
     keydownHandler({
@@ -78,7 +82,7 @@ function press(actionsOptions, eventInit) {
             prevented = true;
         },
     });
-    return { calls, prevented };
+    return { calls, args, prevented };
 }
 
 describe('KeyboardShortcuts keydown 反転のキー（Shift+H・Shift+V）', () => {
@@ -118,6 +122,33 @@ describe('KeyboardShortcuts keydown 反転のキー（Shift+H・Shift+V）', () 
         const result = press({}, { code: 'KeyV', shiftKey: true });
         assert.deepEqual(result.calls, ['flipVertical']);
         assert.equal(result.prevented, true);
+    });
+
+    it('数字キー：Digit1・Numpad1 でペン、Digit3〜5・Numpad3〜5 で弧・矩形・円の setShapeType を呼ぶ', () => {
+        const expected = { 1: 'pen', 3: 'arc', 4: 'rect', 5: 'circle' };
+        for (const [digit, type] of Object.entries(expected)) {
+            for (const code of [`Digit${digit}`, `Numpad${digit}`]) {
+                const result = press({}, { code });
+                assert.deepEqual(result.calls, ['setShapeType'], code);
+                assert.deepEqual(result.args, [[type]], code);
+                assert.equal(result.prevented, true, code);
+            }
+        }
+    });
+
+    it('数字キー：Digit2・Numpad2 は何も呼ばない', () => {
+        for (const code of ['Digit2', 'Numpad2']) {
+            assert.deepEqual(press({}, { code }).calls, [], code);
+        }
+    });
+
+    it('数字キー：SHAPE_TYPES の各種別に数字が1つずつあり、その数字のキーで setShapeType がその種別で呼ばれる', () => {
+        const digits = SHAPE_TYPES.map((type) => ShapeFactory.getToolDigit(type));
+        assert.equal(new Set(digits).size, SHAPE_TYPES.length);
+        SHAPE_TYPES.forEach((type, i) => {
+            const result = press({}, { code: `Digit${digits[i]}` });
+            assert.deepEqual(result.args, [[type]], type);
+        });
     });
 
     it('反転が false（図形を選んでいない等）なら呼ぶが preventDefault しない', () => {

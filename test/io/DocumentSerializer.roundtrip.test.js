@@ -5,7 +5,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { DocumentSerializer } from '../../js/io/DocumentSerializer.js';
-import { ShapeFactory, SHAPE_TYPES } from '../../js/core/ShapeFactory.js';
+import { ShapeFactory } from '../../js/core/ShapeFactory.js';
 import { Line } from '../../js/shapes/Line.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
@@ -108,11 +108,11 @@ const ROUTES = [
  */
 function statesFor(type) {
     /**
-     * 対象の種別の図形を ShapeFactory で作る。
+     * 対象の種別の図形を作る（直線は読み込み専用で ShapeFactory では作れないため Line を直接作る）。
      * @param {...number} args - 図形の生成へ渡す座標引数
      * @returns {object} 図形インスタンス
      */
-    const mk = (...args) => ShapeFactory.create(type, ...args);
+    const mk = (...args) => (type === 'line' ? new Line(...args) : ShapeFactory.create(type, ...args));
     /**
      * 生成後に図形を動かす状態（build）と、動かす前の図形を作る関数（baseline）を持つ定義を作る。
      * @param {number[]} args - 図形の生成引数
@@ -159,7 +159,7 @@ function statesFor(type) {
 }
 
 // 曲線のツール（curve）は作業データでは読めない種別で、作るのは開いたパス。パスの往復は下の「パス」の往復で確かめる。
-for (const type of SHAPE_TYPES.filter((t) => t !== 'curve')) {
+for (const type of ['line', 'arc', 'rect', 'circle']) {
     describe(`${type} の往復`, () => {
         for (const state of statesFor(type)) {
             for (const route of ROUTES) {
@@ -192,7 +192,7 @@ describe('混在・図形0個・補足の検証', () => {
         rect.setVertex(2, 120, 95);
         const arc = ShapeFactory.create('arc', 50, 50, 80, 20);
         arc.setVertex(1, 120, 0);
-        const line = ShapeFactory.create('line', 10, 20, 110, 70);
+        const line = new Line(10, 20, 110, 70);
         const circle = ShapeFactory.create('circle', 50, 50, 80, 20);
         circle.translate(7, -9);
         const curve = makeBezierLine(0, 0, 100, 40);
@@ -439,7 +439,7 @@ describe('パスと既存の5種の混在の往復', () => {
         const rect = ShapeFactory.create('rect', 10, 10, 90, 60);
         const openPath = makePath(PATH_POINTS, false, '#112233', 4);
         openPath.setVertex(2, 150, 120);
-        const line = ShapeFactory.create('line', 10, 20, 110, 70);
+        const line = new Line(10, 20, 110, 70);
         const closedPath = makePath(PATH_POINTS, true);
         closedPath.translate(30, -10);
         const circle = ShapeFactory.create('circle', 50, 50, 80, 20);
@@ -973,7 +973,7 @@ describe('回した図形の往復（Phase 10-02）', () => {
             new Ellipse(100, 100, 130, 140, 'circle', '#102030', 3, '#aabbcc'),
             new Ellipse(100, 100, 130, 140, 'arc', '#102030', 3),
             ShapeFactory.create('rect', 10, 20, 70, 50),
-            ShapeFactory.create('line', 0, 0, 40, 30),
+            new Line(0, 0, 40, 30),
             new Path([{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 40, y: 30 }], false, '#102030', 3),
         ];
         sources.forEach((s, i) => { s.id = `r-${i}`; });

@@ -1,12 +1,28 @@
 /**
  * 責務: 線の結合の規則（結合できる線＝直線・開いたパス（区間の種類によらない）・弧。結果は元の区間の値（ヒゲ）をそのまま保つ。閉じる（開いたパス・弧1本）／2本の結合／描き足し／吸い付いた端点での計画）と、
- * 直線・曲線のツールで続けて引く作成途中の線の点の並びの規則（足す区間は作成途中の線の区間＝直線のツールなら直線、曲線のツールなら描いた点だけから求めた`'bezier'`。点2つの開いた線は直線）を、
- * 状態を持たない関数と定数として提供する。表示倍率・`ViewTransform`・モデル・履歴・DOM・操作モードを知らず、ワールド座標の許容距離を引数で受け取る。
+ * 直線・曲線のツールで続けて引く作成途中の線の点の並びの規則（足す区間は作成途中の線の区間＝直線のツールなら直線、曲線のツールなら描いた点だけから求めた`'bezier'`。点2つの開いた線は直線）と、
+ * 続けて引く線のツールの種類の値（ペン・曲線のツール）の定義を、状態を持たない関数と定数として提供する。表示倍率・`ViewTransform`・モデル・履歴・DOM・操作モードを知らず、ワールド座標の許容距離を引数で受け取る。
  */
 import { Path, SEGMENT_KIND_LINE, SEGMENT_KIND_BEZIER } from './Path.js';
 import { Line } from './Line.js';
 import { strokeCapJoinEntry } from './StrokeCapJoin.js';
 import { fillGradientEntry } from './FillGradient.js';
+
+/**
+ * 続けて引く線のツールの種類の値（ペン・曲線のツール）。唯一の定義箇所。
+ * `core/ShapeFactory`の対応表の種別（`'pen'`・`'curve'`）と同じ値（`shapes/`は`core/`をimportできないため、こちらを正本とし`ShapeFactory`がこの値を使う）。
+ * @type {Readonly<{PEN: string, CURVE: string}>}
+ */
+export const DRAWN_LINE_TOOL = Object.freeze({ PEN: 'pen', CURVE: 'curve' });
+
+/**
+ * 続けて引く線のツールの種類の値か（`DRAWN_LINE_TOOL`のどちらかの値なら真）。図形種別は不透明な値として受ける。
+ * @param {*} tool 描く図形種別（ツールの種類）
+ * @returns {boolean} `'pen'`・`'curve'`のときだけ真
+ */
+export function isDrawnLineTool(tool) {
+    return tool === DRAWN_LINE_TOOL.PEN || tool === DRAWN_LINE_TOOL.CURVE;
+}
 
 /**
  * 端点が「重なっている」とみなす距離（画面上のpx）。唯一の定義箇所。

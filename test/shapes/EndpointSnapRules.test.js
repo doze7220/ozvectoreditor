@@ -46,10 +46,10 @@ describe('EndpointSnapRules 定数と図形種別', () => {
         assert.notEqual(SNAP_TOLERANCE_SCREEN_PX, JOIN_TOLERANCE_SCREEN_PX);
     });
 
-    it('isSnapDrawShapeType は line と curve が真', () => {
-        assert.equal(isSnapDrawShapeType('line'), true);
+    it('isSnapDrawShapeType は pen と curve が真', () => {
+        assert.equal(isSnapDrawShapeType('pen'), true);
         assert.equal(isSnapDrawShapeType('curve'), true);
-        for (const t of ['rect', 'circle', 'arc', 'path', 'unknown', '', null, undefined]) {
+        for (const t of ['line', 'rect', 'circle', 'arc', 'path', 'unknown', '', null, undefined]) {
             assert.equal(isSnapDrawShapeType(t), false, String(t));
         }
     });

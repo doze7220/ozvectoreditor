@@ -6,6 +6,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { DocumentSerializer } from '../../js/io/DocumentSerializer.js';
 import { ShapeFactory } from '../../js/core/ShapeFactory.js';
+import { Line } from '../../js/shapes/Line.js';
 import { Path } from '../../js/shapes/Path.js';
 
 describe('DocumentSerializer.deserialize: 版8の smooth の区間・corners のキー（Phase 17-01b）', () => {
@@ -68,7 +69,7 @@ function currentVersion() {
  */
 function makeValidShapes() {
     const shapes = [
-        ShapeFactory.create('line', 10, 20, 110, 70),
+        new Line(10, 20, 110, 70),
         new Path([{ x: 0, y: 0 }, { x: 100, y: 40 }], false, undefined, undefined, undefined, [{ kind: 'bezier', control1: { x: 30, y: 0 }, control2: { x: 70, y: 40 } }]),
         ShapeFactory.create('rect', 10, 10, 90, 60),
         ShapeFactory.create('arc', 50, 50, 80, 20),

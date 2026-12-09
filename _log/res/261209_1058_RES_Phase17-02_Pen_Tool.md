@@ -216,7 +216,7 @@
         *   本RESの「4. 詳細作業内容」のタスク1を記入する。
         *   開発資料に影響があれば『開発資料の更新予定』へ追記する。
 
-*   [ ] タスク2: 図形種別の対応表をペンに切り替える（ツールバー・数字キー・吸い付きの種別）（要件1・6）
+*   [x] タスク2: 図形種別の対応表をペンに切り替える（ツールバー・数字キー・吸い付きの種別）（要件1・6）
     *   **監査** : あり（図形種別の一覧の形の変更・ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/shapes/PathJoinRules.js` :（更新。`DRAWN_LINE_TOOL`・`isDrawnLineTool`と先頭の責務定義だけ）
@@ -406,6 +406,12 @@
 
 ### タスク2: 図形種別の対応表をペンに切り替える（ツールバー・数字キー・吸い付きの種別）
 *   **作業内容** :
+    *   `PathJoinRules`：`DRAWN_LINE_TOOL`・`isDrawnLineTool`を足し、先頭の責務定義に値の定義を足した。
+    *   `ShapeFactory`：`ShapeRegistryEntry`に`toolbar`・`digit`を足し、並びを`pen`・`curve`・`arc`・`rect`・`circle`・`line`・`path`に。ペンの`create`は`new Line(…)`（仮。コメントに替える予定を記載）・`fromJSON: null`。`curve`は`toolbar: false`。`line`は`create: null`（読み込み専用）。`SHAPE_TYPES`は`create !== null && toolbar`から導出（`['pen','arc','rect','circle']`）。`getToolDigit`を追加。先頭の追加手順2・3と各JSDocを直した。
+    *   `KeyboardShortcuts`：数字キーの項を`getToolDigit`の値で作る形にし、JSDocを直した（`KeyP`は今のまま）。
+    *   `EndpointSnapRules.isSnapDrawShapeType`・`VertexSnapRules.isVertexSnapDrawStartShapeType`を`isDrawnLineTool`を使う形に（`'line'`は偽）。`index.html`：`#tool-line`・`#tool-curve`を消し`#tool-pen`（`title`「ペン (P / 1)」）を先頭に置いた。
+    *   テスト：`startDraft`・`findDrawSnap`・`findDrawStartSnap`・`draw`・`drawAndCommit`・種別の並びの`'line'`を`'pen'`へ。直線の図形を作る所は`new Line(…)`へ（`makeShape('line')`の補助関数は`'line'`のとき`new Line`を作る形にして呼び出し側を保った。`DocumentSerializer.roundtrip`の`mk`も同様）。往復のテストの種別は`['line','arc','rect','circle']`の決め打ち。`ShapeFactory`・`ToolRules`・`KeyboardShortcuts.keydown`（数字キー。呼び出しの引数の記録を足した）・`EndpointSnapRules`・`VertexSnapRules`のテストを追加・更新した。
+    *   `node --test`全件合格（5650件）、`node tools/check-rules.js`違反0件。
 
 ### タスク3: `P`でペンの仲間を選ぶ
 *   **作業内容** :
@@ -451,3 +457,5 @@
 *   **押したまま引く操作の中断**：2章の`onCancel`のとおり、待機から引き始めた後の中断は描き始めの点も残さず待機へ戻し、線を引いている途中から引き始めた後の中断は押した時点の線へ戻す。`setMode`・`abortOngoingOperation`の経路では続けて作成途中の線が捨てられる（今の、線を引いている途中の`setMode`と同じ）。blur の後に線を引き続けられる形でよいかは、テストプレイで確かめてほしい。
 *   **`guide/OZVE_GUIDE.md`**：REQで関係しない範囲のため直さない。直線・曲線のツール・`P`の記述が残るので、別の作業で直す必要がある。
 *   **画面の見た目**：ペンのボタンのアイコン（✒）、ヒゲと前の区間の追従、付いてくる線の曲がり、閉じる・描き足し・つながるでの形は、テストを置かない範囲なのでテストプレイで確かめてほしい。
+*   **タスク2の実施メモ**：`ToolIconWiring`は変えていない。ペンの自動の名前の呼び名は`'ペン'`だが、タスク2の時点ではペンが`Line`を作るため、確定した図形の名前は`Line`の種類の呼び名（直線）のまま（タスク5で変わる）。`index.html`のボタン（`#tool-pen`・✒）の見た目と、`1`・`3`〜`5`のキー、`P`（今は図形作成のモードへ戻る＝ペン）は目視で確認したい。`makeShape`の補助関数（`VectorModel.items`・`CanvasFileOperations.export/png`）と`roundtrip`の`mk`には`'line'`のとき`new Line`を作る分岐を足した（タスク5以降も直線の図形を作るのに使える）。
+

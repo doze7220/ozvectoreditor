@@ -140,7 +140,7 @@ function dump(model) {
  * @param {number} y2 描き終えy
  */
 function drawLine(model, x1, y1, x2, y2) {
-    model.startDraft(x1, y1, 'line');
+    model.startDraft(x1, y1, 'pen');
     model.updateDraft(x2, y2);
 }
 
@@ -157,18 +157,18 @@ test('findDrawSnap: 直線・曲線以外の種別ではnull。screenLengthToWor
 test('findDrawSnap: 直線では許容距離がscreenLengthToWorld(8)の戻り値になり、SnapTargetを返す', () => {
     const a = makeLine('a', 0, 0, 100, 0);
     const near = setupFake([a], null, 20);
-    assert.deepEqual(near.snapper.findDrawSnap('line', { x: 115, y: 0 }), { shapeId: 'a', end: 'end', x: 100, y: 0 });
+    assert.deepEqual(near.snapper.findDrawSnap('pen', { x: 115, y: 0 }), { shapeId: 'a', end: 'end', x: 100, y: 0 });
     assert.deepEqual(near.lengths, [8]);
     const far = setupFake([a], null, 10);
-    assert.equal(far.snapper.findDrawSnap('line', { x: 115, y: 0 }), null);
+    assert.equal(far.snapper.findDrawSnap('pen', { x: 115, y: 0 }), null);
     assert.deepEqual(far.lengths, [8]);
 });
 
 test('findDrawSnap: 呼び出しのたびに換算する', () => {
     const a = makeLine('a', 0, 0, 100, 0);
     const { snapper, lengths } = setupFake([a], null, 8);
-    snapper.findDrawSnap('line', { x: 0, y: 0 });
-    snapper.findDrawSnap('line', { x: 0, y: 0 });
+    snapper.findDrawSnap('pen', { x: 0, y: 0 });
+    snapper.findDrawSnap('pen', { x: 0, y: 0 });
     assert.deepEqual(lengths, [8, 8]);
 });
 
@@ -616,7 +616,7 @@ test('removeDrawnLinePoint: 作成途中が無ければfalse。点が複数な�
 
 test('実物の組み合わせ: 点を5つ打って開いたまま終える → 開いたパス1つ・選択は空・履歴1件・undo/redo', () => {
     const { model, history, snapper } = setupReal([]);
-    model.startDraft(0, 0, 'line');
+    model.startDraft(0, 0, 'pen');
     const pts = [{ x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }, { x: 0, y: 200 }];
     for (const p of pts) {
         model.updateDraft(p.x, p.y);
@@ -642,7 +642,7 @@ test('実物の組み合わせ: 点を5つ打って開いたまま終える → 
 
 test('実物の組み合わせ: 点2つで終えるとline', () => {
     const { model, history, snapper } = setupReal([]);
-    model.startDraft(0, 0, 'line');
+    model.startDraft(0, 0, 'pen');
     model.updateDraft(100, 0);
     assert.equal(snapper.clickDrawnLine(null, null), true);
     snapper.finishDrawnLine(null);
@@ -654,7 +654,7 @@ test('実物の組み合わせ: 点2つで終えるとline', () => {
 
 test('実物の組み合わせ: 始点に吸い付いて閉じる → 閉じたパス・履歴1件', () => {
     const { model, history, snapper } = setupReal([]);
-    model.startDraft(0, 0, 'line');
+    model.startDraft(0, 0, 'pen');
     for (const p of [{ x: 100, y: 0 }, { x: 100, y: 100 }]) {
         model.updateDraft(p.x, p.y);
         snapper.clickDrawnLine(null, null);
@@ -678,7 +678,7 @@ test('実物の組み合わせ: 既存の線の端点から引き始めて終え
     const { model, history, snapper } = setupReal([a]);
     const original = dump(model);
     const startSnap = { shapeId: 'a', end: 'end' };
-    model.startDraft(100, 0, 'line');
+    model.startDraft(100, 0, 'pen');
     model.updateDraft(150, 50);
     assert.equal(snapper.clickDrawnLine(startSnap, null), true);
     model.updateDraft(200, 50);
@@ -699,7 +699,7 @@ test('実物の組み合わせ: 別の線の端点に吸い付いて終える �
     const b = makeLine('b', 300, 0, 400, 0);
     const { model, history, snapper } = setupReal([a, b]);
     const startSnap = { shapeId: 'a', end: 'end' };
-    model.startDraft(100, 0, 'line');
+    model.startDraft(100, 0, 'pen');
     model.updateDraft(200, 50);
     snapper.clickDrawnLine(startSnap, null);
     model.updateDraft(300, 0);
@@ -718,7 +718,7 @@ test('実物の組み合わせ: 両端とも別の線 → 3本が1本・もう�
     const b = makeLine('b', 300, 0, 400, 0);
     const { model, snapper } = setupReal([a, b]);
     const startSnap = { shapeId: 'a', end: 'end' };
-    model.startDraft(100, 0, 'line');
+    model.startDraft(100, 0, 'pen');
     model.updateDraft(200, 50);
     snapper.clickDrawnLine(startSnap, null);
     model.updateDraft(300, 0);
@@ -740,7 +740,7 @@ test('実物の組み合わせ: 両端とも別の線（前後に別の図形が
     const front = makeLine('front', 0, 400, 50, 400);
     const { model, snapper } = setupReal([back, a, mid, b, front]);
     const startSnap = { shapeId: 'a', end: 'end' };
-    model.startDraft(100, 0, 'line');
+    model.startDraft(100, 0, 'pen');
     model.updateDraft(200, 50);
     snapper.clickDrawnLine(startSnap, null);
     model.updateDraft(300, 0);
@@ -759,7 +759,7 @@ test('実物の組み合わせ: 描き始めが端点でなく、描き終えだ
     const b = makeLine('b', 300, 0, 400, 0);
     const { model, history, snapper } = setupReal([a, b]);
     const original = dump(model);
-    model.startDraft(200, 50, 'line');
+    model.startDraft(200, 50, 'pen');
     model.updateDraft(250, 80);
     assert.equal(snapper.clickDrawnLine(null, null), true);
     model.updateDraft(300, 0);
@@ -784,7 +784,7 @@ test('実物の組み合わせ: 既存の線の端点から引き始め、その
     const a = makeLine('a', 0, 0, 100, 0);
     const { model, history, snapper } = setupReal([a]);
     const startSnap = { shapeId: 'a', end: 'end' };
-    model.startDraft(100, 0, 'line');
+    model.startDraft(100, 0, 'pen');
     model.updateDraft(50, 100);
     snapper.clickDrawnLine(startSnap, null);
     model.updateDraft(0, 0);
@@ -798,7 +798,7 @@ test('実物の組み合わせ: 既存の線の端点から引き始め、その
 
 test('実物の組み合わせ: 点を打つ・最後の点を消すの間は履歴・図形一式が変わらない', () => {
     const { model, history, snapper } = setupReal([]);
-    model.startDraft(0, 0, 'line');
+    model.startDraft(0, 0, 'pen');
     model.updateDraft(100, 0);
     snapper.clickDrawnLine(null, null);
     model.updateDraft(100, 100);
@@ -816,7 +816,7 @@ test('実物の組み合わせ: 点を打つ・最後の点を消すの間は履
 
 test('実物の組み合わせ: 新しく引いた線のスタイルは直前に使った値（updateNewShapeStyleで変えた値）', () => {
     const { model, snapper } = setupReal([]);
-    model.startDraft(0, 0, 'line');
+    model.startDraft(0, 0, 'pen');
     model.updateDraft(100, 0);
     snapper.clickDrawnLine(null, null);
     model.updateDraft(100, 100);
@@ -891,7 +891,7 @@ function bez(x1, y1, x2, y2) {
  * @param {Array<{x:number,y:number}>} points 作成途中の線の頂点
  */
 function startSmoothDraft(model, points) {
-    model.startDraft(points[0].x, points[0].y, 'line');
+    model.startDraft(points[0].x, points[0].y, 'pen');
     model.replaceDraft(makeCurveDraft(points));
 }
 
@@ -1245,7 +1245,7 @@ test('resolveDragEndpoint（弧のハンドル。Phase 09-03b）: left・right�
 test('findDrawSnap（弧の端点。Phase 09-03b）: 直線・曲線のツールで弧の左端の近くは弧の始点のSnapTarget', () => {
     const { snapper, lengths } = setupFake([makeArc('r')], null, 10);
     const expected = { shapeId: 'r', end: 'start', x: 40, y: 200 };
-    assert.deepEqual(snapper.findDrawSnap('line', { x: 44, y: 203 }), expected);
+    assert.deepEqual(snapper.findDrawSnap('pen', { x: 44, y: 203 }), expected);
     assert.deepEqual(snapper.findDrawSnap('curve', { x: 44, y: 203 }), expected);
     assert.deepEqual(lengths, [8, 8]);
 });
@@ -1292,9 +1292,9 @@ test('実物の組み合わせ（弧の端点から描き足す。Phase 09-03b�
     const arc = makeArc('r');
     const { model, history, snapper } = setupReal([arc]);
     const original = dump(model);
-    const startSnap = snapper.findDrawSnap('line', { x: 162, y: 201 });
+    const startSnap = snapper.findDrawSnap('pen', { x: 162, y: 201 });
     assert.deepEqual(startSnap, { shapeId: 'r', end: 'end', x: 160, y: 200 });
-    model.startDraft(160, 200, 'line');
+    model.startDraft(160, 200, 'pen');
     model.updateDraft(220, 240);
     assert.equal(snapper.clickDrawnLine(startSnap, null), true);
     model.updateDraft(260, 240);

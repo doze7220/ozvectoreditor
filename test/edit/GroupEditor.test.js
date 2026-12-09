@@ -319,7 +319,7 @@ describe('GroupEditor: 実物での結果', () => {
         const newId = items[0].children[1].id;
         assert.deepEqual(tree(items), [['g1', ['a', [newId, []]]], 'b']);
         assert.deepEqual(model.getInsertTarget(), { kind: 'inside', id: newId });
-        model.startDraft(0, 0, 'line');
+        model.startDraft(0, 0, 'pen');
         model.commitDraft({ atInsertTarget: true });
         const draftId = model.getInsertTargetId();
         assert.deepEqual(tree(model.getItems()), [['g1', ['a', [newId, [draftId]]]], 'b']);

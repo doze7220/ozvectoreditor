@@ -29,7 +29,7 @@ function makePath() {
  */
 function setupWithDraft() {
     const model = new VectorModel();
-    model.startDraft(0, 0, 'line');
+    model.startDraft(0, 0, 'pen');
     let count = 0;
     model.onChange(() => { count++; });
     return { model, notifyCount: () => count };
@@ -95,7 +95,7 @@ test('#shapesに含まれる図形を渡すとconsole.warnしてfalse・通知0�
     const model = new VectorModel();
     const committed = makeLine();
     model.replaceAllShapes([committed]);
-    model.startDraft(0, 0, 'line');
+    model.startDraft(0, 0, 'pen');
     const draft = model.getDraftShape();
     model.setSelection([committed.id]);
     model.setHovered(committed.id);
@@ -118,7 +118,7 @@ test('選択集合・ホバー・吸い付きの表示の点・直前に使っ�
     const model = new VectorModel();
     const other = makeLine();
     model.replaceAllShapes([other]);
-    model.startDraft(0, 0, 'line');
+    model.startDraft(0, 0, 'pen');
     model.setSelection([other.id]);
     model.setHovered(other.id);
     model.setSnapPoint(3, 4);

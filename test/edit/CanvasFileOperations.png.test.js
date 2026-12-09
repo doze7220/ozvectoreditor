@@ -8,6 +8,7 @@ import { CanvasFileOperations } from '../../js/edit/CanvasFileOperations.js';
 import { SpriteSerializer } from '../../js/io/SpriteSerializer.js';
 import { CodeExporter } from '../../js/io/CodeExporter.js';
 import { ShapeFactory } from '../../js/core/ShapeFactory.js';
+import { Line } from '../../js/shapes/Line.js';
 import { toItems } from '../../js/core/ItemTreeRules.js';
 
 /**
@@ -26,7 +27,7 @@ function silenceWarn(t) {
  * @returns {object} 図形インスタンス
  */
 function makeShape(type, id) {
-    const shape = ShapeFactory.create(type, 10, 20, 60, 80);
+    const shape = type === 'line' ? new Line(10, 20, 60, 80) : ShapeFactory.create(type, 10, 20, 60, 80);
     shape.updateDraftEnd(60, 80);
     shape.id = id;
     return shape;

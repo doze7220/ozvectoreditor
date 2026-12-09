@@ -119,7 +119,7 @@ function makeClosedAt500(id) {
 
 test('findDrawStartSnap: 直線・曲線のツールで端点だけ近ければSnapTarget', () => {
     const a = makeLine('a', 0, 0, 100, 0);
-    for (const type of ['line', 'curve']) {
+    for (const type of ['pen', 'curve']) {
         const { snapper } = setupFake([a], null);
         assert.deepEqual(snapper.findDrawStartSnap(type, { x: 103, y: 0 }), { shapeId: 'a', end: 'end', x: 100, y: 0 });
     }
@@ -129,7 +129,7 @@ test('findDrawStartSnap: ほかの頂点（閉じたパスの点・矩形の角�
     const cp = makeClosedAt500('cp');
     const r = makeRect('r', 200, 200, 300, 300);
     const { snapper } = setupFake([cp, r], null);
-    assert.deepEqual(snapper.findDrawStartSnap('line', { x: 503, y: 2 }), vertex(500, 0));
+    assert.deepEqual(snapper.findDrawStartSnap('pen', { x: 503, y: 2 }), vertex(500, 0));
     assert.deepEqual(snapper.findDrawStartSnap('curve', { x: 203, y: 201 }), vertex(200, 200));
 });
 
@@ -137,9 +137,9 @@ test('findDrawStartSnap: 端点と頂点の両方が近いとき、近い方。�
     const a = makeLine('a', 0, 0, 100, 0);
     const cp = makePath('cp', [{ x: 110, y: 0 }, { x: 110, y: 50 }, { x: 160, y: 50 }], true);
     const { snapper } = setupFake([a, cp], null);
-    assert.deepEqual(snapper.findDrawStartSnap('line', { x: 103, y: 0 }), { shapeId: 'a', end: 'end', x: 100, y: 0 });
-    assert.deepEqual(snapper.findDrawStartSnap('line', { x: 107, y: 0 }), vertex(110, 0));
-    assert.deepEqual(snapper.findDrawStartSnap('line', { x: 105, y: 0 }), { shapeId: 'a', end: 'end', x: 100, y: 0 });
+    assert.deepEqual(snapper.findDrawStartSnap('pen', { x: 103, y: 0 }), { shapeId: 'a', end: 'end', x: 100, y: 0 });
+    assert.deepEqual(snapper.findDrawStartSnap('pen', { x: 107, y: 0 }), vertex(110, 0));
+    assert.deepEqual(snapper.findDrawStartSnap('pen', { x: 105, y: 0 }), { shapeId: 'a', end: 'end', x: 100, y: 0 });
 });
 
 test('findDrawStartSnap: 矩形・円・弧のツールは端点の近くでもVertexSnap（結合する吸い付きを返さない）', () => {
@@ -174,7 +174,7 @@ test('findDrawStartSnap: 許容距離はscreenLengthToWorld(8)の戻り値', () 
 test('findDrawStartSnap: 何も近くになければnull', () => {
     const a = makeLine('a', 0, 0, 100, 0);
     const { snapper } = setupFake([a], null);
-    assert.equal(snapper.findDrawStartSnap('line', { x: 300, y: 300 }), null);
+    assert.equal(snapper.findDrawStartSnap('pen', { x: 300, y: 300 }), null);
     assert.equal(snapper.findDrawStartSnap('rect', { x: 300, y: 300 }), null);
 });
 
@@ -188,7 +188,7 @@ test('findDrawEndSnap: 矩形は端点の近くでもVertexSnap', () => {
 
 test('findDrawEndSnap: 円・弧・直線・曲線・未知はnullで、screenLengthToWorldを呼ばない', () => {
     const a = makeLine('a', 0, 0, 100, 0);
-    for (const type of ['circle', 'arc', 'line', 'curve', 'path', 'unknown']) {
+    for (const type of ['circle', 'arc', 'pen', 'line', 'curve', 'path', 'unknown']) {
         const { snapper, lengths, calls } = setupFake([a], null);
         assert.equal(snapper.findDrawEndSnap(type, { x: 101, y: 0 }), null);
         assert.deepEqual(lengths, []);
@@ -417,7 +417,7 @@ test('今の照会（findDrawSnap・findDragSnap・findDrawnLineSnap）は頂点
     const r = makeRect('r', 200, 200, 300, 300);
     const draft = makeLine(null, 900, 900, 910, 900);
     const { snapper } = setupFake([cp, r], draft);
-    assert.equal(snapper.findDrawSnap('line', { x: 503, y: 2 }), null);
+    assert.equal(snapper.findDrawSnap('pen', { x: 503, y: 2 }), null);
     assert.equal(snapper.findDrawSnap('rect', { x: 203, y: 201 }), null);
     assert.equal(snapper.findDragSnap({ shapeId: 'zzz', end: 'start' }, { x: 503, y: 2 }), null);
     assert.equal(snapper.findDrawnLineSnap(null, { x: 503, y: 2 }), null);

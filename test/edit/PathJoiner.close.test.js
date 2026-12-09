@@ -179,7 +179,7 @@ test('実物：弧1本の join が id・名前・位置を保った閉じたパ�
 test('実物の EndpointSnapper：弧の始点から終点へ描いた直線の commitDrawnLine が弧の id の閉じたパスにし、取り消し1回で弧に戻る', () => {
     const { model, history } = setupReal([makeArc('r')]);
     const snapper = new EndpointSnapper({ model, editRecorder: history, screenLengthToWorld: (length) => length });
-    model.startDraft(40, 200, 'line');
+    model.startDraft(40, 200, 'pen');
     model.updateDraft(160, 200);
     assert.equal(snapper.commitDrawnLine({ shapeId: 'r', end: 'start' }, { shapeId: 'r', end: 'end' }), true);
     const shapes = dump(model);

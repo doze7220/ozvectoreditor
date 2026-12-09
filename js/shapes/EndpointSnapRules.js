@@ -3,7 +3,7 @@
  * 線を引いている途中の吸い付き＝描き始めの端点を除く端点と作成途中の線の始点、吸い付く先の点の走査と距離の測り方＝吸い付くだけの規則`VertexSnapRules`と共有）を、状態を持たない関数と定数として提供する。
  * 表示倍率（`ViewTransform`）・モデル・履歴・DOM・操作モード・図形idの形式を知らない（許容距離はワールドの長さで引数に受け取り、図形idは不透明な値として写す）。
  */
-import { isJoinableLine, canCloseByMergingEnds, canCloseDrawnLine, lineEndpointOf, endpointVertexIndexOf } from './PathJoinRules.js';
+import { isDrawnLineTool, isJoinableLine,canCloseByMergingEnds, canCloseDrawnLine, lineEndpointOf, endpointVertexIndexOf } from './PathJoinRules.js';
 
 /**
  * 端点へ吸い付く距離（画面上のpx）。唯一の定義箇所。
@@ -40,13 +40,13 @@ export const DRAWN_START_SNAP_KIND = 'drawnStart';
  */
 
 /**
- * 描く図形種別が吸い付く種別か。「直線・曲線のツールで描くときだけ吸い付く」の規則の唯一の定義箇所。
- * `'curve'`は曲線のツールの図形種別（`ShapeFactory`の`curve`。作成途中の図形は曲線のパス）。弧・矩形・円は偽。
+ * 描く図形種別が吸い付く種別か。「ペン・曲線のツールで描くときだけ吸い付く」の規則の唯一の定義箇所。
+ * `'pen'`・`'curve'`は続けて引く線のツールの種類（`PathJoinRules.isDrawnLineTool`が判定する）。弧・矩形・円・読み込み専用の`'line'`は偽。
  * @param {*} shapeType 描く図形種別
- * @returns {boolean} `'line'`・`'curve'`のときだけ真
+ * @returns {boolean} `'pen'`・`'curve'`のときだけ真
  */
 export function isSnapDrawShapeType(shapeType) {
-    return shapeType === 'line' || shapeType === 'curve';
+    return isDrawnLineTool(shapeType);
 }
 
 /**
