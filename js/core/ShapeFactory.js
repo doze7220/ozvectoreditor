@@ -77,6 +77,13 @@ const SHAPE_REGISTRY = Object.freeze([
 ]);
 
 /**
+ * ペンのツールの図形種別（`DRAWN_LINE_TOOL.PEN`と同じ値）。`ToolRules`の`P`で切り替えるツールの仲間の順の表のために出す。
+ * 対応表の`pen`の項の`type`と同じ値であり、ほかの場所に`'pen'`の文字列を書かず、この値を使う。
+ * @type {string}
+ */
+export const PEN_SHAPE_TYPE = DRAWN_LINE_TOOL.PEN;
+
+/**
  * 図形種別 → 対応表エントリの検索用Map（非公開。SHAPE_REGISTRYから導出する）。
  * @type {Map<string, Readonly<ShapeRegistryEntry>>}
  */

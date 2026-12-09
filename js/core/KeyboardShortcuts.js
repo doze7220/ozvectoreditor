@@ -45,6 +45,8 @@ const ShiftRule = Object.freeze({
  *     真の間は、cancelだけがShift・Alt・Ctrl（Meta）の押下を問わずisDraggingによる不実行を受けず呼ばれる（findCancelableDragBinding）
  * @property {(mode: string) => boolean} setMode 操作モード（OperationModeの値）へ切り替える
  *     （直線・曲線のツールで線を引いている途中なら、描いた分を残して終えてから切り替える）
+ * @property {() => boolean} selectPenFamilyTool `P`でペンの仲間のツールを選ぶ（今のツールの次の仲間。判定は`ToolRules`の`resolvePenFamilyTool`。
+ *     線を引いている途中なら、描いた分を残して終えてから切り替える）。常にtrue
  * @property {(type: string) => boolean} setShapeType 図形種別（SHAPE_TYPESの値）へ切り替える（図形作成モード以外では図形作成モードへも切り替える。
  *     直線・曲線のツールで線を引いている途中なら、描いた分を残して終えてから切り替える）
  * @property {(direction: 1|-1) => boolean} zoomStep 表示中キャンバスの中心基準で1刻み拡大（1）・縮小（-1）する
@@ -155,6 +157,7 @@ const NUDGE_DIRECTIONS = Object.freeze([
  *   （ctrl: falseのみ。Ctrl付き・Alt付きの矢印キーは一致せず、ブラウザ・OSの操作のまま）。KeyZはShiftの有無で取り消し（FORBIDDEN）とやり直し（REQUIRED）に排他的に分かれる。
  *   KeyVはctrlの値とShift規則でV単体（ctrl: false・FORBIDDEN。選択モードへの切り替え）・Ctrl+V（ctrl: true・FORBIDDEN。貼り付け）・
  *   Ctrl+Shift+V（ctrl: true・REQUIRED。同じ位置に貼り付け）・Shift+V（ctrl: false・REQUIRED。縦に反転）の4通りに排他的に区別される。
+ *   KeyPはP単体のみ（ctrl: false・FORBIDDEN。引数なしのselectPenFamilyToolを呼び、ペンの仲間のツールを選ぶ。「直前の図形のツールへ戻る」は無い）。
  *   KeyHはShiftの有無でH単体（FORBIDDEN。キャンバス移動への切り替え）とShift+H（REQUIRED。横に反転）の2通りに排他的に分かれる（ctrl: falseのみ。Ctrl+Hは一致しない）。
  *   KeyIはctrlの値でI単体（ctrl: false。スポイトの待ち受けを始める）とCtrl+I（ctrl: true。選択の反転）に排他的に分かれる（いずれもFORBIDDEN）。
  *   KeyDはctrlの値でD単体（ctrl: false。線を黒・塗りを白にする）とCtrl+D（ctrl: true。複製）に排他的に分かれる（いずれもFORBIDDEN）。
@@ -179,7 +182,7 @@ const NUDGE_DIRECTIONS = Object.freeze([
  */
 const SHORTCUT_BINDINGS = Object.freeze([
     { codes: ['KeyV'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'setMode', arg: OperationMode.SELECT },
-    { codes: ['KeyP'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'setMode', arg: OperationMode.CREATE },
+    { codes: ['KeyP'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'selectPenFamilyTool' },
     { codes: ['KeyH'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'setMode', arg: OperationMode.PAN },
     { codes: ['KeyA'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'setMode', arg: OperationMode.VERTEX },
     { codes: ['KeyG'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'setMode', arg: OperationMode.GRADIENT },

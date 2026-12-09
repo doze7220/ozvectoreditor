@@ -1,6 +1,6 @@
 /**
  * 責務: ツール（選択・頂点の選択・キャンバス移動・スポイト・グラデーション・下絵・図形の種別）の識別子と、操作モード・図形種別・スポイトの待ち受けから
- * 押し込みの表示にするツールを求める規則を、状態を持たない関数として提供する。DOMに触れない。
+ * 押し込みの表示にするツールと、`P`で切り替えるツールの仲間の順を求める規則を、状態を持たない関数として提供する。DOMに触れない。
  */
 /*
  * 置き場所の理由: 規則は操作モード（`InputModes`の`OperationMode`）と図形種別（`ShapeFactory`の`SHAPE_TYPES`）の知識を要する。
@@ -10,9 +10,10 @@
  * 新しいツールの足し方: ツールの識別子を`TOOL_IDS`へ足し、`index.html`へ`#tool-<識別子>`のボタンを足し、`main.js`の`toolActions`へその操作を足す。
  * 図形以外のツールは`core/OptionBarGroupRules.js`の`GROUPS_BY_TOOL`へ出すまとまりを足す（図形のツールは`SHAPE_TYPES`から自動でスタイルだけ）。
  * 図形のツールは`SHAPE_TYPES`から自動で`TOOL_IDS`に入り、スポイトの識別子は`EYEDROPPER_TOOL_ID`。
+ * `P`で切り替えるツールの仲間（曲線ツール・点の追加・点の削除・点の切り替えなど）を足すときは、`TOOL_IDS`に識別子があることを確かめて`PEN_FAMILY_TOOL_IDS`へ足すだけ。
  */
 import { OperationMode } from './InputModes.js';
-import { SHAPE_TYPES } from './ShapeFactory.js';
+import { SHAPE_TYPES, PEN_SHAPE_TYPE } from './ShapeFactory.js';
 
 /**
  * スポイトのツールの識別子。操作モードの値でも図形種別の値でもない独自の識別子（識別子の約束）。
@@ -69,4 +70,26 @@ export function resolveActiveTool(mode, shapeType, picking = false) {
         return SHAPE_TYPES.includes(shapeType) ? shapeType : null;
     }
     return null;
+}
+
+/**
+ * `P`で切り替えるツールの仲間の順の表（唯一の置き場。凍結した配列。非公開）。今はペンだけ。
+ * 仲間（曲線ツール・点の追加・点の削除・点の切り替え）を足すときは、`TOOL_IDS`に識別子があることを確かめてここへ足すだけ（`resolvePenFamilyTool`は変えない）。
+ * 表の外のツールは`resolvePenFamilyTool`を変えない。
+ * @type {ReadonlyArray<string>}
+ */
+const PEN_FAMILY_TOOL_IDS = Object.freeze([PEN_SHAPE_TYPE]);
+
+/**
+ * `P`を押したときに選ぶツールを求める。今のツールが仲間の順の表にあれば表の次（末尾なら先頭）、無ければ表の先頭を返す。
+ * 今は表がペンだけなので、いつもペンの識別子を返す。引数を書き換えない。
+ * @param {string|null} activeTool - 今のツールの識別子（`resolveActiveTool`の戻り値。`null`・表の外の値でもよい）
+ * @returns {string} 次に選ぶツールの識別子（`PEN_FAMILY_TOOL_IDS`の要素）
+ */
+export function resolvePenFamilyTool(activeTool) {
+    const index = PEN_FAMILY_TOOL_IDS.indexOf(activeTool);
+    if (index < 0) {
+        return PEN_FAMILY_TOOL_IDS[0];
+    }
+    return PEN_FAMILY_TOOL_IDS[(index + 1) % PEN_FAMILY_TOOL_IDS.length];
 }

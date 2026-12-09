@@ -1,5 +1,5 @@
 /**
- * 責務：KeyboardShortcutsのkeydownハンドラ経由で、反転のキー（Shift+H・Shift+V）の一致・不一致・受理判定と、図形のツールの数字キーの割り当てを検証する。
+ * 責務：KeyboardShortcutsのkeydownハンドラ経由で、反転のキー（Shift+H・Shift+V）の一致・不一致・受理判定と、図形のツールの数字キー・`P`の割り当てを検証する。
  * 行のドラッグ中（isDraggingとisCancelableDragがともに真）のキーの受理判定も確かめる。
  * documentとDOMの型の仮の値をglobalThisへ置き、置いた値はafterで元に戻す。
  */
@@ -134,6 +134,15 @@ describe('KeyboardShortcuts keydown 反転のキー（Shift+H・Shift+V）', () 
                 assert.equal(result.prevented, true, code);
             }
         }
+    });
+
+    it('P は selectPenFamilyTool だけを引数なしで呼び、preventDefault する（Shift+P・Ctrl+P は呼ばない）', () => {
+        const result = press({}, { code: 'KeyP' });
+        assert.deepEqual(result.calls, ['selectPenFamilyTool']);
+        assert.deepEqual(result.args, [[undefined]]);
+        assert.equal(result.prevented, true);
+        assert.deepEqual(press({}, { code: 'KeyP', shiftKey: true }).calls, []);
+        assert.deepEqual(press({}, { code: 'KeyP', ctrlKey: true }).calls, []);
     });
 
     it('数字キー：Digit2・Numpad2 は何も呼ばない', () => {

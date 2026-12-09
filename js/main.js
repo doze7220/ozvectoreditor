@@ -21,7 +21,7 @@ import { WindowManager } from './core/WindowManager.js';
 import { ViewTransform } from './core/ViewTransform.js';
 import { HistoryManager } from './core/HistoryManager.js';
 import { ToolPalette } from './palette/ToolPalette.js';
-import { TOOL_IDS, EYEDROPPER_TOOL_ID, resolveActiveTool } from './core/ToolRules.js';
+import { TOOL_IDS, EYEDROPPER_TOOL_ID, resolveActiveTool, resolvePenFamilyTool } from './core/ToolRules.js';
 import { resolveOptionBarGroupVisibility } from './core/OptionBarGroupRules.js';
 import { SHAPE_TYPES } from './core/ShapeFactory.js';
 import { DocumentSerializer } from './io/DocumentSerializer.js';
@@ -485,13 +485,22 @@ document.addEventListener('DOMContentLoaded', () => {
     drawToolIcons();
 
     /**
+     * 今のツールを、InputTrackerの現在の操作モード・図形種別・スポイトの待ち受けから求める（判定はToolRulesのresolveActiveTool）。
+     * syncToolPaletteと、キー`P`のselectPenFamilyToolが共用する（今のツールを求める所を1か所にするため）。
+     * @returns {string|null} 今のツールの識別子（resolveActiveToolの戻り値）
+     */
+    function resolveCurrentTool() {
+        return resolveActiveTool(inputTracker.getMode(), inputTracker.getShapeType(), styleEyedropper.isPicking());
+    }
+
+    /**
      * 左のツールバーの押し込みと、オプションバーの出すまとまりを、InputTrackerの現在の操作モード・図形種別・スポイトの待ち受けから求めた今のツールに同期する。
      * 今のツールはここで1回だけ求め（ToolRulesのresolveActiveTool）、押し込み（toolPalette.setActiveTool）と
      * 出すまとまり（syncOptionBarGroupVisibility）の両方へ同じ値を渡す（食い違わないようにするため）。呼ばれる経路は、applyMode・applyShapeTypeの中と、
      * styleEyedropper.onChange（待ち受けの開始・終了（?devの復元でやめる場合を含む）・取り込み。applyMode・applyShapeTypeを通らないため）の2系統だけ。
      */
     function syncToolPalette() {
-        const activeTool = resolveActiveTool(inputTracker.getMode(), inputTracker.getShapeType(), styleEyedropper.isPicking());
+        const activeTool = resolveCurrentTool();
         toolPalette.setActiveTool(activeTool);
         syncOptionBarGroupVisibility(activeTool);
     }
@@ -503,7 +512,7 @@ document.addEventListener('DOMContentLoaded', () => {
     /**
      * 操作モードの切り替えを一元的に行う共通関数。左のツールバーの選択・頂点の選択・キャンバス移動・グラデーションのボタン
      * （`selectTool`経由の`toolActions`から`selectModeTool`経由）、図形のツール・数字キー（`selectShapeTool`経由）、
-     * キー`V`・`A`・`P`・`H`・`G`（`KeyboardShortcuts`の`setMode`から`selectModeTool`経由）、「下絵」のボタンとキー`U`（`startUnderlayTool`から`selectModeTool`経由）、貼り付け・同じ位置に貼り付け・全選択・選択の反転・スポイトの開始
+     * キー`V`・`A`・`H`・`G`（`KeyboardShortcuts`の`setMode`から`selectModeTool`経由）、「下絵」のボタンとキー`U`（`startUnderlayTool`から`selectModeTool`経由）、貼り付け・同じ位置に貼り付け・全選択・選択の反転・スポイトの開始
      * （いずれも`ensureSelectMode`経由）、キャンバスの切り替え（`prepareSwitch`）・インポート（`prepareInsert`）、
      * 起動時の初期化から呼び出される。
      * InputTrackerへのモード切り替え要求の後、切替後に`inputTracker.getMode()`・`getShapeType()`で
@@ -1217,6 +1226,11 @@ document.addEventListener('DOMContentLoaded', () => {
         // 線を引いている途中なら描いた分を残して終えてから切り替える）
         setMode: (mode) => {
             selectModeTool(mode);
+            return true;
+        },
+        // キー`P`：ペンの仲間のツールを選ぶ（左のツールバーのボタンと同一経路のselectTool。次に選ぶツールの判定はToolRulesのresolvePenFamilyTool）
+        selectPenFamilyTool: () => {
+            selectTool(resolvePenFamilyTool(resolveCurrentTool()));
             return true;
         },
         // 図形種別切替。図形作成モード以外では先に図形作成モードへ切り替える（左のツールバーの図形のボタンと同一経路）

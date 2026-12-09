@@ -199,6 +199,7 @@
     *   「`P`で切り替えるツールの仲間の順 → `js/core/ToolRules.js`の仲間の順の表だけ」
 *   importの表（`tools/check-rules.js`が読む表）の行は変わらない（`PenHandleRules`は`core/`内、`DrawnLinePressRules`は`shapes/`内、`EndpointSnapper`→`shapes/`は今の表にある）。
 *   1章の「表で照らせない、判断の要る向き」の`ShapeFactory`を import する規則の項（`PROJECT_ARCHITECTURE.md` 95行）の`ToolRules`の括弧書きを直す案（タスク3で`ToolRules`が`ShapeFactory`から`PEN_SHAPE_TYPE`もimportするため）：「`ShapeFactory` を import する規則は `ToolRules`（`SHAPE_TYPES`・`PEN_SHAPE_TYPE`）・`OptionBarGroupRules`（`SHAPE_TYPES`。`ToolRules` も import する）・`ItemAttributeRules` で、…」（ほかの部分は今のまま）。
+    *   （タスク3で確認済み）上の案のとおり、`ToolRules`は`ShapeFactory`から`SHAPE_TYPES`・`PEN_SHAPE_TYPE`をimportした。
 
 ## 3. タスクリスト
 各タスクの作業内容の最後の3項目（JSDocの確認・詳細作業内容の記入・開発資料の更新予定の追記）は、REQの「計画書に必ず含めるべきタスクごとの作業」で、どのタスクでも行う。どのタスクも終わりで`node --test`が全件合格し、`node tools/check-rules.js`が終了コード0で、画面が開ける（起動時にエラーにならない）こと。
@@ -245,7 +246,7 @@
         *   本RESの「4. 詳細作業内容」のタスク2を記入する。
         *   開発資料に影響があれば『開発資料の更新予定』へ追記する。
 
-*   [ ] タスク3: `P`でペンの仲間を選ぶ（要件1・6）
+*   [x] タスク3: `P`でペンの仲間を選ぶ（要件1・6）
     *   **監査** : あり（ファイルをまたぐ変更・キーの意味の変更）
     *   **対象ファイル** :
         *   `./js/core/ShapeFactory.js` :（更新。`PEN_SHAPE_TYPE`だけ）
@@ -415,6 +416,13 @@
 
 ### タスク3: `P`でペンの仲間を選ぶ
 *   **作業内容** :
+    *   `ShapeFactory`：`export const PEN_SHAPE_TYPE = DRAWN_LINE_TOOL.PEN`を足した（JSDoc付き）。
+    *   `ToolRules`：非公開の`PEN_FAMILY_TOOL_IDS`（凍結配列）と`resolvePenFamilyTool(activeTool)`を足した。先頭の責務定義と「新しいツールの足し方」に仲間の表を足し、表のJSDocに足し方を書いた。
+    *   `KeyboardShortcuts`：`KeyP`の項を`action: 'selectPenFamilyTool'`（引数なし）にし、`ShortcutActions`の型と`SHORTCUT_BINDINGS`のJSDoc（`P`の意味）を足した。
+    *   `main.js`：局所関数`resolveCurrentTool`を足して`syncToolPalette`と共用にし、`shortcutActions.selectPenFamilyTool`（`selectTool(resolvePenFamilyTool(resolveCurrentTool()))`）を足した。`applyMode`のJSDocから`P`を除いた。
+    *   テスト：`ToolRules.test.js`に`resolvePenFamilyTool`、`KeyboardShortcuts.keydown.test.js`に`P`（Shift・Ctrlで呼ばれない確認を含む）を追加し、後者の先頭の責務定義に`P`を足した。
+    *   `node --test`全件合格（5654件）、`node tools/check-rules.js`違反0件。
+    *   監査の指摘で、`ToolRules.test.js`の先頭の責務定義に`resolvePenFamilyTool`の検証を足した（3行以内を保った）。
 
 ### タスク4: 続けて引く線の規則にツールの種類の表を足し、ペンの区間を保つ
 *   **作業内容** :

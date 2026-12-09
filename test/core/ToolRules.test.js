@@ -1,11 +1,11 @@
 /**
- * 責務: ToolRules（ツールの一覧TOOL_IDS・スポイトの識別子EYEDROPPER_TOOL_ID・押し込みにするツールを求めるresolveActiveTool）の振る舞いを検証する。
+ * 責務: ToolRules（ツールの一覧TOOL_IDS・スポイトの識別子EYEDROPPER_TOOL_ID・押し込みにするツールを求めるresolveActiveTool・`P`で選ぶツールを求めるresolvePenFamilyTool）の振る舞いを検証する。
  */
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { TOOL_IDS, EYEDROPPER_TOOL_ID, resolveActiveTool } from '../../js/core/ToolRules.js';
+import { TOOL_IDS, EYEDROPPER_TOOL_ID, resolveActiveTool, resolvePenFamilyTool } from '../../js/core/ToolRules.js';
 import { OperationMode } from '../../js/core/InputModes.js';
-import { SHAPE_TYPES } from '../../js/core/ShapeFactory.js';
+import { SHAPE_TYPES, PEN_SHAPE_TYPE } from '../../js/core/ShapeFactory.js';
 
 /** 図形種別の入力として試す値（全種別・図形ではない値・未知の値・未定義）。 */
 const SHAPE_TYPE_INPUTS = [...SHAPE_TYPES, 'path', 'unknown', undefined];
@@ -138,6 +138,23 @@ describe('resolveActiveTool', () => {
                 assert.equal(resolveActiveTool(mode, type, false), expected, `${mode}/${type}`);
             }
         }
+    });
+});
+
+describe('resolvePenFamilyTool', () => {
+    test('どのツールからでもペンを返す', () => {
+        for (const tool of TOOL_IDS) {
+            assert.equal(resolvePenFamilyTool(tool), PEN_SHAPE_TYPE, tool);
+        }
+    });
+
+    test('null・表の外の値でもペンを返す', () => {
+        assert.equal(resolvePenFamilyTool(null), PEN_SHAPE_TYPE);
+        assert.equal(resolvePenFamilyTool('unknown'), PEN_SHAPE_TYPE);
+    });
+
+    test('ペンの識別子は TOOL_IDS にある', () => {
+        assert.ok(TOOL_IDS.includes(resolvePenFamilyTool(OperationMode.SELECT)));
     });
 });
 
