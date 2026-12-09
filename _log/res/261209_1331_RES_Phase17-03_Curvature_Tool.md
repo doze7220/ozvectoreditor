@@ -144,7 +144,7 @@
         *   本RESの「4. 詳細作業内容」のタスク2を記入する。
         *   開発資料に影響があれば『開発資料の更新予定』へ追記する。
 
-*   [ ] タスク3: `P`の仲間の順の表に曲線ツールを足す（要件1・4）
+*   [x] タスク3: `P`の仲間の順の表に曲線ツールを足す（要件1・4）
     *   **監査** : あり（`ToolRules`が`ShapeFactory`から新しい名前`CURVE_SHAPE_TYPE`をimportする＝開発資料の「表で照らせない、判断の要る向き」に当たる変更。責務の持ち主の表（`P`の仲間の順）の中身と`P`キーの動きも変わる）
     *   **対象ファイル** :
         *   `./js/core/ToolRules.js` :（更新）
@@ -188,7 +188,10 @@
 
 ### タスク3: `P`の仲間の順の表に曲線ツールを足す
 *   **作業内容** :
-    *   (未記入)
+    *   `ToolRules.js`：`CURVE_SHAPE_TYPE`をimportし、`PEN_FAMILY_TOOL_IDS = [PEN_SHAPE_TYPE, CURVE_SHAPE_TYPE]`にした。JSDoc（先頭の仲間の例、`PEN_FAMILY_TOOL_IDS`、`resolvePenFamilyTool`）を直した。
+    *   `ToolRules.test.js`：`resolvePenFamilyTool`のテストを、ペン→曲線、曲線→ペン、仲間でないツール→ペン、`null`・表の外→ペン、結果が常に`TOOL_IDS`にある、に直した（値は`PEN_SHAPE_TYPE`・`CURVE_SHAPE_TYPE`）。
+    *   `node --test`全件合格（5744件）、`node tools/check-rules.js`終了コード0。
+    *   開発資料：2章の更新予定（`ToolRules`の括弧書きに`CURVE_SHAPE_TYPE`を足す）のとおりで追記なし。
 
 ### タスク4: 開発資料への反映（固定タスク）
 *   **作業内容** :

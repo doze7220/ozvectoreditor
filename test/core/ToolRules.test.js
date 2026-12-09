@@ -5,7 +5,7 @@ import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { TOOL_IDS, EYEDROPPER_TOOL_ID, resolveActiveTool, resolvePenFamilyTool } from '../../js/core/ToolRules.js';
 import { OperationMode } from '../../js/core/InputModes.js';
-import { SHAPE_TYPES, PEN_SHAPE_TYPE } from '../../js/core/ShapeFactory.js';
+import { SHAPE_TYPES, PEN_SHAPE_TYPE, CURVE_SHAPE_TYPE } from '../../js/core/ShapeFactory.js';
 
 /** 図形種別の入力として試す値（全種別・図形ではない値・未知の値・未定義）。 */
 const SHAPE_TYPE_INPUTS = [...SHAPE_TYPES, 'path', 'unknown', undefined];
@@ -143,8 +143,19 @@ describe('resolveActiveTool', () => {
 });
 
 describe('resolvePenFamilyTool', () => {
-    test('どのツールからでもペンを返す', () => {
+    test('ペンからは曲線ツールを返す', () => {
+        assert.equal(resolvePenFamilyTool(PEN_SHAPE_TYPE), CURVE_SHAPE_TYPE);
+    });
+
+    test('曲線ツールからはペンを返す', () => {
+        assert.equal(resolvePenFamilyTool(CURVE_SHAPE_TYPE), PEN_SHAPE_TYPE);
+    });
+
+    test('ペンの仲間でないどのツールからでもペンを返す', () => {
         for (const tool of TOOL_IDS) {
+            if (tool === PEN_SHAPE_TYPE || tool === CURVE_SHAPE_TYPE) {
+                continue;
+            }
             assert.equal(resolvePenFamilyTool(tool), PEN_SHAPE_TYPE, tool);
         }
     });
@@ -154,8 +165,10 @@ describe('resolvePenFamilyTool', () => {
         assert.equal(resolvePenFamilyTool('unknown'), PEN_SHAPE_TYPE);
     });
 
-    test('ペンの識別子は TOOL_IDS にある', () => {
-        assert.ok(TOOL_IDS.includes(resolvePenFamilyTool(OperationMode.SELECT)));
+    test('結果はいつも TOOL_IDS にある', () => {
+        for (const tool of [...TOOL_IDS, null, 'unknown']) {
+            assert.ok(TOOL_IDS.includes(resolvePenFamilyTool(tool)), String(tool));
+        }
     });
 });
 
