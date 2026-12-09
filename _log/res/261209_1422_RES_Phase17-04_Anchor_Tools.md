@@ -267,7 +267,7 @@
             *   パスは新しい`Path`で、点・閉じているか・スタイル・線の位置・端と角・グラデーションが同じで、区間は`BezierHandle`の結果と同じ。元の図形は変わらない。
             *   直線の図形・四角・円・弧・不正な番号・しまうもの無しは`null`。
             *   `isAnchorToolShape`の真偽（直線・パスは真、四角・円・弧は偽）。
-*   [ ] タスク3: `PathVertexEditor`に点のツールの編集操作を足す（要件2〜5・8）
+*   [x] タスク3: `PathVertexEditor`に点のツールの編集操作を足す（要件2〜5・8）
     *   **監査** : あり（編集の手順・履歴）
     *   **対象ファイル** :
         *   `./js/edit/PathVertexEditor.js` : 更新
@@ -392,7 +392,9 @@
 
 ### タスク3: `PathVertexEditor`に点のツールの編集操作を足す
 *   **作業内容** :
-    *   (未記入)
+    *   `js/edit/PathVertexEditor.js`に`insertAnchorAt`・`removeAnchorAt`・`canConvertAnchorAt`・`retractAnchorAt`・`beginAnchorPull`・`previewAnchorPull`・`endAnchorPull`を足した。非公開の共通手順`#insertInto`（`insertAt`と共有）・`#applyRemovalPlan(plan, select)`（`removeSelectedVertices`は`false`、`removeAnchorAt`は`true`）・`#findEditable`・`#replaceForConvert`（しまう・引き出しの差し替え）を持つ。ファイル先頭の責務・クラスのJSDocも直した。
+    *   `beginAnchorPull`は元の図形・番号・ハンドル名・`selects`を`#anchorPull`に控え、`previewAnchorPull`は控えの元の図形から毎回`planAnchorPull`で求める（記録先に触れない）。
+    *   テスト`test/edit/PathVertexEditor.anchorTools.test.js`を新規作成。`node --test`全件合格（5782件）、`node tools/check-rules.js`合格。既存の`PathVertexEditor.test.js`は変更なしで合格。
 
 ### タスク4a: 点のツールの値・押下の判定の表・カーソルの規則を足す
 *   **作業内容** :
@@ -430,6 +432,7 @@
 *   点のツールの間も、モードは頂点の選択なので、次は頂点の選択と同じに働く：矢印キーの微調整（選んでいる点を動かす）、`Delete`の点の削除、オプションバーの位置・分割。
 *   点のツールから`A`・`V`などへ切り替えると、今の`setMode`の決まりで選択が外れる。点のツールどうしの持ち替えと、`A`から点のツールへの持ち替えでは外れない。
 *   点の追加・削除は、押した時点で行い、押したまま引いても形は変えない（REQ「今回やらないこと」）。
+*   **タスク3の注意**：`previewAnchorPull`は差し替えのたびに`beginAnchorPull`で控えた元の図形から計算するので、`InputTracker`は途中で図形を別の手順で変えないこと。`selects`が真の差し替えは毎回`replaceShape`＋`setSelectedVertices`で通知が増える（記録は呼び出し側の`beginEdit`で1件）。`retractAnchorAt`は、両側ともヒゲの無い点・長さ0だけの点は`false`（記録しない）。
 *   画面の見た目・操作（3つのボタンの並びとアイコン、押した時点の反応、引き出すヒゲの見え方、`Alt`の入口、`P`の順）は`node --test`で確かめられないので、発注者のテストプレイで確かめてほしい。
 *   **【関係する範囲】の外で読んだソースと理由**：
     *   `js/core/ShapeFactory.js`の先頭、`js/shapes/Line.js`・`Rect.js`・`Ellipse.js`の契約の記述（検索で一部だけ）：共通メソッドの契約にメソッドを足す案と比べるため。採用しなかった。
