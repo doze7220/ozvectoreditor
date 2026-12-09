@@ -148,7 +148,7 @@
 ## 3. タスクリスト
 **各タスクの共通の約束**：各タスクの作業内容の最後の3項目（JSDocの確認・詳細作業内容の記入・開発資料の更新予定の追記）は、REQの「計画書に必ず含めるべきタスクごとの作業」で、どのタスクでも行う。どのタスクも終わりで`node --test`が全件合格し、画面が開ける（起動時にエラーにならない）こと。`node tools/check-rules.js`は**どのタスクの後も終了コード0（違反0件）**（発注者の決定、2026-12-09）。importの表に無い`edit/PathConvertEditor → shapes/PathConvertRules`の向きは、タスク3でそのimport行の直前に`// check-rules-ignore import: <理由>`を書いて打ち消し、最終タスク5で表の「出元だけ」に`PathConvertEditor`を足すのと同時にそのコメントを消す（2章「参照する責務」のimportの表の項）。検査で違反が出たら、そのタスクの誤りとして直す。
 
-*   [ ] タスク1: 楕円の4分の1の式を`EllipseBezier`へ移し、円の式を足す
+*   [x] タスク1: 楕円の4分の1の式を`EllipseBezier`へ移し、円の式を足す
     *   **監査** : あり（式の置き場の移動と新しい計算。弧の結果を1ビットも変えないことの確認が要る）
     *   **対象ファイル** :
         *   `./js/shapes/EllipseBezier.js` :（新規）
@@ -232,7 +232,11 @@
 
 ### タスク1: 楕円の4分の1の式を`EllipseBezier`へ移し、円の式を足す
 *   **作業内容** :
-    *   (未記入)
+    *   `js/shapes/EllipseBezier.js`を新規作成（何もimportしない）。非公開の`QUARTER_ELLIPSE_BEZIER_K`・`readOffsets`・`quarterPoint`・`quarterControls`と、公開の`arcBezierChain(points)`・`circleBezierChain(points)`。全てにJSDoc。
+    *   `PathJoinRules.js`：`QUARTER_ELLIPSE_BEZIER_K`を削除、`arcBezierChain`をimport。`arcChainSourceOf`は結果を同じキーの順の図形データへ組み立てるだけに変更。JSDocの式の置き場の記述を`EllipseBezier`へ修正。ほかは未変更。
+    *   弧の結果は旧式と同じ計算の順（`Qi`を先に求め`k*dj`を足す。符号反転は正確なので`a - b`と`a + (-b)`は同値）。既存の`PathJoinRules*.test.js`・`FillGradient.inheritance.test.js`は変更なしで通過。
+    *   `test/shapes/EllipseBezier.test.js`を新規作成（頂点・区間の曲線上の点・接線の向き・ずれ`3e-4`以下を、そのまま・回転・左右反転・縦横別拡大・回転+せん断の円・弧で検証。`points[3]`・`[4]`を読まないこと、引数を書き換えないこと）。
+    *   `node --test`は5855件全合格、`node tools/check-rules.js`は違反0件。
 
 ### タスク2: 変換の規則`PathConvertRules`
 *   **作業内容** :
@@ -264,3 +268,4 @@
 *   **円・弧の`points[3]`・`[4]`**：形に効かない点なので変換で捨てる（取り消しで元に戻る）。
 *   **頂点の選択の中でメニューから変えたとき**：四角・直線の選んでいた点は、同じ番号のパスの点の選択に読み替える。円・弧は頂点の選択を持たないので、変えた後は点を選び直してヒゲを引く。目視で確かめてほしい。
 *   **画面での確かめ（`node --test`で確かめられない範囲）**：メニューの「パスに変換」の押せる／押せない見た目、変換の前後で画面・書き出したJS・PNGの見た目が変わらないこと、変換した円の点からヒゲを引いて形をゆがめられること、四角の角から点の切り替えでヒゲを引き出せること、取り消し1回で四角・円・弧・直線に戻ること。
+*   **タスク1の記録**：開発資料の更新予定は「1章 層の地図の共通の関数の列挙へ`EllipseBezier`を足す」（既に記載済みの更新予定のとおり。資料本体は未変更）。`EllipseBezier`のテストで円・弧の見本を作るとき、`new Ellipse(x, y, x2, y)`のように中心と同じ高さへ指す引数は縦半径0の退化した楕円になるため、縦横が違う引数を使うこと。

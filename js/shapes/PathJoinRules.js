@@ -8,6 +8,7 @@ import { DRAWN_LINE_PRESS_ACTION } from './DrawnLinePressRules.js';
 import { Line } from './Line.js';
 import { strokeCapJoinEntry } from './StrokeCapJoin.js';
 import { fillGradientEntry } from './FillGradient.js';
+import { arcBezierChain } from './EllipseBezier.js';
 
 /**
  * 続けて引く線のツールの種類の値（ペン・曲線のツール）。唯一の定義箇所。
@@ -51,14 +52,6 @@ const LINE_POINT_COUNT = 2;
  * @type {string}
  */
 const JOIN_GAP_SEGMENT_KIND = SEGMENT_KIND_LINE;
-
-/**
- * 楕円の4分の1を3次ベジェ1つで表す標準の係数（唯一の定義箇所。`arcChainSourceOf`が使う）。
- * 両端の点と中点（`t = 0.5`）が楕円の上にちょうど乗り、両端の接線の向きが楕円と同じ。
- * 円に対するずれは外側へ最大で半径の約0.027%（楕円は円を軸ごとに伸ばした形のため、横・縦の半径で割った比で同じ割合）。
- * @type {number}
- */
-const QUARTER_ELLIPSE_BEZIER_K = 4 * (Math.SQRT2 - 1) / 3;
 
 /**
  * 結合できる線の端点の指定。`EndpointSnapRules`のtypedef`SnapTarget`もこの形を満たす。
@@ -137,7 +130,7 @@ export function segmentSpecsOf(data) {
 }
 
 /**
- * 弧を区間として読む（弧から区間への変換の唯一の箇所。楕円の4分の1の近似の式は`arcChainSourceOf`）。
+ * 弧を区間として読む（弧から区間への変換の唯一の箇所。楕円の4分の1の近似の式は`EllipseBezier`）。
  * 弧（`data.type`が`'arc'`）なら`arcChainSourceOf`の結果（頂点3つと曲がり方を持つ区間2つの開いたパス）を返す。それ以外の図形の値はそのまま返す。引数を書き換えない。
  * @param {Object} data 結合できる線の`toJSON()`の値
  * @returns {Object} 弧なら開いたパスの図形データ、それ以外は`data`そのもの
@@ -148,50 +141,26 @@ export function chainSourceOf(data) {
 }
 
 /**
- * 弧の`toJSON()`の値を開いたパスの図形データに読み替える（非公開。楕円の4分の1の近似の式の唯一の箇所）。
+ * 弧の`toJSON()`の値を開いたパスの図形データに読み替える（非公開。式は`EllipseBezier.arcBezierChain`が持ち、ここは図形データへの組み立てだけ）。
  * 弧の`points`の約束だけから読む（`[0]`中心・`[1]`右端の制御点・`[2]`上端の制御点）。`u = right - 中心`・`w = top - 中心`として、
  * 輪郭`P(t) = 中心 + u cos t - w sin t`（`Ellipse`の読み方と同じ）の頂点を、始点`P(π) = 中心 - u`・頂上`P(3π/2) = 中心 + w`・終点`P(2π) = 中心 + u`とする。
  * `points[3]`・`[4]`（開始角・終了角の制御点）は読まない。回した・裏返した・縦横別に伸ばした弧でも点のとおりに読む。
  * 今の約束の位置（`u = (rx, 0)`・`w = (0, -ry)`）では始点が左端・頂上が上端・終点が右端になる（点を先に求めてから`k`倍のずれを足す計算の順）。
  * ここで求める始点・頂上・終点は結合の計算の中だけの値で、弧の頂点の選択（弧は頂点のハンドルを持たない）にも弧の角度の変更にも使わない。
  * 区間は頂上で2つに分けた楕円の4分の1ずつ（どちらも`'bezier'`）。両端と頂上の点は弧の上にちょうど乗り、接線の向きも弧と同じ。
- * ずれは半径の約0.03%以内（`QUARTER_ELLIPSE_BEZIER_K`。アフィン変換で保たれる）。
+ * ずれは半径の約0.03%以内（`EllipseBezier`の係数。アフィン変換で保たれる）。
  * 左右に裏返した弧（`u`が左向き）は始点が右側になる（弧の描く向きの始点）。
  * 半径が0の弧（点・線分に縮んだ弧）も同じ式で、縮んだ形になる。スタイル3つと線の端・角・グラデーションは元の値（グラデーションは絵の上の位置のまま）。引数を書き換えない。
  * @param {{points: Array<{x: number, y: number}>, strokeColor: *, strokeWidth: *, fillColor: *}} data 弧の`toJSON()`の値
  * @returns {Object} 開いたパスの図形データ（`type: 'path'`・頂点3つ・曲がり方を持つ区間2つ）
  */
 function arcChainSourceOf(data) {
-    const [center, right, top] = data.points;
-    const xc = center.x;
-    const yc = center.y;
-    const ux = right.x - xc;
-    const uy = right.y - yc;
-    const wx = top.x - xc;
-    const wy = top.y - yc;
-    const k = QUARTER_ELLIPSE_BEZIER_K;
-    const startX = xc - ux;
-    const startY = yc - uy;
-    const apexX = xc + wx;
-    const apexY = yc + wy;
-    const endX = xc + ux;
-    const endY = yc + uy;
+    const chain = arcBezierChain(data.points);
     return {
         type: 'path',
-        points: [{ x: startX, y: startY }, { x: apexX, y: apexY }, { x: endX, y: endY }],
+        points: chain.points,
         closed: false,
-        segments: [
-            {
-                kind: SEGMENT_KIND_BEZIER,
-                control1: { x: startX + k * wx, y: startY + k * wy },
-                control2: { x: apexX - k * ux, y: apexY - k * uy }
-            },
-            {
-                kind: SEGMENT_KIND_BEZIER,
-                control1: { x: apexX + k * ux, y: apexY + k * uy },
-                control2: { x: endX + k * wx, y: endY + k * wy }
-            }
-        ],
+        segments: chain.controls.map(({ control1, control2 }) => ({ kind: SEGMENT_KIND_BEZIER, control1, control2 })),
         strokeColor: data.strokeColor,
         strokeWidth: data.strokeWidth,
         fillColor: data.fillColor,
