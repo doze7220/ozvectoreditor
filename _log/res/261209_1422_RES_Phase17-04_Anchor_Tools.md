@@ -315,7 +315,7 @@
         *   先頭の責務定義（3行以内）を、2章のとおり、点のツール・ペンの`Alt`の入口の当たりと、選んでいない図形の頂点を含む形に直す。
         *   `InputTracker`はまだ呼ばないので、起動に影響しない。
         *   テスト：選んでいない図形の点にも当たる、選んでいる図形の点が先、輪郭だけで塗りは当たらない、切り抜きで見えない所は素通り。
-*   [ ] タスク4c: 点のツールの間のダブルクリックの規則を足す（要件3・8）
+*   [x] タスク4c: 点のツールの間のダブルクリックの規則を足す（要件3・8）
     *   **監査** : あり（判定の変更）
     *   **対象ファイル** :
         *   `./js/core/VertexEditRules.js` : 更新
@@ -410,7 +410,8 @@
 
 ### タスク4c: 点のツールの間のダブルクリックの規則を足す
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/VertexEditRules.js`の`resolveDoubleClickInsertTarget`の引数に`anchorTool`（省略時`null`）を足し、`null`でなければ`null`を返す（`AnchorTool`はimportしない）。JSDocを直した。
+    *   `test/core/VertexEditRules.test.js`に、3つの値で`null`・省略／`null`では今のまま、の2件を足した。`node --test`・`node tools/check-rules.js`で確認する。
 
 ### タスク5: `InputTracker`に点のツールの状態・押下の振り分け・切り替えのドラッグ・`Alt`の入口を足し、`main.js`で補助を渡す
 *   **作業内容** :

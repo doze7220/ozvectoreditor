@@ -74,6 +74,15 @@ describe('VertexEditRules.resolveDoubleClickInsertTarget', () => {
         assert.equal(resolveDoubleClickInsertTarget(params({ hit: { handle: null, bodyId: null } })), null);
         assert.equal(resolveDoubleClickInsertTarget(params({ hit: null })), null);
     });
+    it('点のツール（anchorToolがnullでない）ではnull', () => {
+        for (const anchorTool of ['add-anchor', 'delete-anchor', 'convert-anchor']) {
+            assert.equal(resolveDoubleClickInsertTarget(params({ anchorTool })), null);
+        }
+    });
+    it('anchorToolが省略・nullなら今のまま本体のidを返す', () => {
+        assert.equal(resolveDoubleClickInsertTarget(params({ anchorTool: null })), 'shape-1');
+        assert.equal(resolveDoubleClickInsertTarget(params()), 'shape-1');
+    });
     it('引数を書き換えない', () => {
         const p = params();
         const copy = JSON.parse(JSON.stringify(p));
