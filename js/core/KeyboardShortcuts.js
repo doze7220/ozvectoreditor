@@ -146,7 +146,7 @@ const NUDGE_DIRECTIONS = Object.freeze([
 
 /**
  * ショートカットの対応表（キー→操作の対応はここ1箇所のみで定義する）。
- * ・図形種別のエントリはSHAPE_TYPESの各種別から生成する（Digit{n}/Numpad{n} → n = ShapeFactory.getToolDigit(type)。1＝ペン・3＝弧・4＝矩形・5＝円。2はどの項にも当たらない）。
+ * ・図形種別のエントリはSHAPE_TYPESの各種別から生成する（Digit{n}/Numpad{n} → n = ShapeFactory.getToolDigit(type)。1＝ペン・2＝曲線ツール・3＝弧・4＝矩形・5＝円）。
  *   数字は`ShapeFactory`の対応表の`digit`が決め、`index.html`のボタンのtitleと手動で揃える。
  * ・Spaceは含めない（スペースパンはInputTrackerの担当であり、同一キーを二重に解釈しないため）。
  * ・同一のcode・修飾キーの組み合わせに一致するエントリが2件以上存在しないこと（#findBindingは最初の一致を返す）。

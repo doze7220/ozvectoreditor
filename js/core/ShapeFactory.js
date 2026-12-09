@@ -24,7 +24,7 @@
  *        スプライトの出力は、`toDrawElement`の戻り値を既存の`kind`で表せない場合に限り、`io/`の`SpriteSerializer`・`CodeExporter`も変える。
  *        あわせて、`source`の無いJSをエディタで開くための`io/DrawElementReader`の変換も要る。
  *   2. `SHAPE_REGISTRY`へ1エントリを追加する（`label`＝種類の呼び名、`toolbar`＝ツールに出すか、`digit`＝数字キー（出さないなら`null`。ほかの項と重ねない）も決める）。
- *   3. `toolbar`が真なら`index.html`の左のツールバーに`id="tool-<type>"`のボタンを手で追加し、`title`に数字キーを書く（読み込み専用の種別＝`create: null`や、ツールに出さない種別＝`toolbar: false`は不要）。
+ *   3. `toolbar`が真なら`index.html`の左のツールバーに`id="tool-<type>"`のボタンを手で追加し、`title`に数字キーを書く（読み込み専用の種別＝`create: null`・`toolbar: false`は不要）。
  *      忘れると、起動時に`ToolPalette`の警告が出て、その種別は左のツールバーから選べない（数字キーでは選べる）。
  *      `ToolRules`の`TOOL_IDS`・`KeyboardShortcuts`の数字キーは`SHAPE_TYPES`・`getToolDigit`から導出されるため、変えない。
  *   4. テストを足す: `test/shapes/<クラス名>.test.js`へ当たり判定（`hitTestFill`を含む）と`fromJSON`のエラー文、`test/io/DocumentSerializer.roundtrip.test.js`へ往復のケース、
@@ -42,7 +42,7 @@ import { createDrawnCurve, createPenDraft, DRAWN_LINE_TOOL } from '../shapes/Pat
  * @typedef {Object} ShapeRegistryEntry
  * @property {string} type 図形種別（各図形クラスのtypeプロパティ・図形データのtypeと一致）
  * @property {string} label 種類の呼び名（自動の名前に使う。例: 直線）
- * @property {boolean} toolbar ツールの識別子・左のツールバーのボタン・数字キーに出すか（偽は、読み込み専用の種別・仕組みだけを残してツールに出さない種別）
+ * @property {boolean} toolbar ツールの識別子・左のツールバーのボタン・数字キーに出すか（偽は読み込み専用の種別）
  * @property {number|null} digit 数字キー（`Digit<n>`・`Numpad<n>`の`n`）。`toolbar`が偽なら`null`
  * @property {((x1: number, y1: number, x2: number, y2: number) => Object) | null} create
  *     ツールで描き始めたときの作成途中の図形を、始点・終点（ワールド座標）から新規生成する。
@@ -57,7 +57,7 @@ import { createDrawnCurve, createPenDraft, DRAWN_LINE_TOOL } from '../shapes/Pat
 /**
  * 図形種別の対応表（図形種別一覧の正本）。
  * 並び順＝ツールパレットの図形のボタン順（`toolbar`が真で`create`がnullでない項）。数字キーは各項の`digit`が決める（`getToolDigit`）。
- * 'line'は読み込み専用（`create: null`）。'curve'は仕組み（`createDrawnCurve`・`'bezier'`の区間）だけを残してツールに出さない項（`toolbar: false`。作業データのエラー文を保つため項も残す）。
+ * 'line'は読み込み専用（`create: null`）。'curve'は曲線ツールの項（ペンの仲間。`create`は曲線のパス＝`createDrawnCurve`を作る。作業データでは読めないので`fromJSON: null`）。
  * curveのcreateは曲線のパス（Path）を作るため、createの戻り値のtypeはcurveでは種別と一致しない。
  * curveのcreateをPathにした置き場所の理由：`ShapeFactory.create`の`js/`内の呼び出し元は`VectorModel.startDraft`だけで、ツールと作成途中の図形の対応づけをこの対応表（`core/`で唯一許された対応づけ）に閉じれば、`VectorModel`・`InputTracker`に図形種別の比較や配線を足さずに済む。
  * ツールの種類は呼び出し側から渡し、見分けと曲線のツールの引っ張る点の求め直しは`PathJoinRules`のツールの種類の表が持つ（ペンは区間の値を求め直さない）。
@@ -68,7 +68,7 @@ import { createDrawnCurve, createPenDraft, DRAWN_LINE_TOOL } from '../shapes/Pat
  */
 const SHAPE_REGISTRY = Object.freeze([
     Object.freeze({ type: DRAWN_LINE_TOOL.PEN, label: 'ペン', toolbar: true, digit: 1, create: (x1, y1, x2, y2) => createPenDraft(x1, y1, x2, y2), fromJSON: null }),
-    Object.freeze({ type: DRAWN_LINE_TOOL.CURVE, label: '曲線', toolbar: false, digit: null, create: (x1, y1, x2, y2) => createDrawnCurve(x1, y1, x2, y2), fromJSON: null }),
+    Object.freeze({ type: DRAWN_LINE_TOOL.CURVE, label: '曲線', toolbar: true, digit: 2, create: (x1, y1, x2, y2) => createDrawnCurve(x1, y1, x2, y2), fromJSON: null }),
     Object.freeze({ type: 'arc', label: '弧', toolbar: true, digit: 3, create: (x1, y1, x2, y2) => new Ellipse(x1, y1, x2, y2, 'arc'), fromJSON: (data) => Ellipse.fromJSON(data) }),
     Object.freeze({ type: 'rect', label: '矩形', toolbar: true, digit: 4, create: (x1, y1, x2, y2) => new Rect(x1, y1, x2, y2), fromJSON: (data) => Rect.fromJSON(data) }),
     Object.freeze({ type: 'circle', label: '円', toolbar: true, digit: 5, create: (x1, y1, x2, y2) => new Ellipse(x1, y1, x2, y2, 'circle'), fromJSON: (data) => Ellipse.fromJSON(data) }),
@@ -84,6 +84,13 @@ const SHAPE_REGISTRY = Object.freeze([
 export const PEN_SHAPE_TYPE = DRAWN_LINE_TOOL.PEN;
 
 /**
+ * 曲線ツールの図形種別（`DRAWN_LINE_TOOL.CURVE`と同じ値）。`ToolRules`の`P`で切り替えるツールの仲間の順の表のために出す。
+ * ほかの場所に`'curve'`の文字列を書かず、この値を使う。
+ * @type {string}
+ */
+export const CURVE_SHAPE_TYPE = DRAWN_LINE_TOOL.CURVE;
+
+/**
  * 図形種別 → 対応表エントリの検索用Map（非公開。SHAPE_REGISTRYから導出する）。
  * @type {Map<string, Readonly<ShapeRegistryEntry>>}
  */
@@ -91,7 +98,7 @@ const REGISTRY_BY_TYPE = new Map(SHAPE_REGISTRY.map((entry) => [entry.type, entr
 
 /**
  * ツールに出す図形種別一覧（SHAPE_REGISTRYのうち`create`がnullでなく`toolbar`が真のエントリから導出。並び順も対応表と同一）。
- * createがnullの読み込み専用の種別（line・path）と、ツールに出さない種別（curve）は含まない。
+ * createがnullの読み込み専用の種別（line・path）は含まない（curveは含む）。
  * ほかのモジュールは作成できる図形種別の一覧を自前で列挙せず、この値を使う。
  * 図形種別の受理判定・ツールパレットの配線（`ToolRules`の`TOOL_IDS`経由）・数字キーの割り当てはすべてこの値を用いる。
  * @type {ReadonlyArray<string>}
@@ -107,7 +114,7 @@ export const SHAPE_TYPES = Object.freeze(
 export class ShapeFactory {
     /**
      * typeに応じた図形インスタンスを生成する。
-     * @param {string} type - 生成する図形の種別（SHAPE_TYPESのいずれか、またはツールに出さない'curve'。読み込み専用の'line'・'path'は作れない）
+     * @param {string} type - 生成する図形の種別（SHAPE_TYPESのいずれか。読み込み専用の'line'・'path'は作れない）
      * @param {number} x1 - 始点のX座標
      * @param {number} y1 - 始点のY座標
      * @param {number} x2 - 終点のX座標

@@ -6,7 +6,7 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { KeyboardShortcuts } from '../../js/core/KeyboardShortcuts.js';
-import { SHAPE_TYPES, ShapeFactory } from '../../js/core/ShapeFactory.js';
+import { SHAPE_TYPES, ShapeFactory, CURVE_SHAPE_TYPE } from '../../js/core/ShapeFactory.js';
 
 /** 仮の値を置く前のglobalThisのプロパティの記述子（キー→記述子またはundefined）。 @type {Map<string, PropertyDescriptor|undefined>} */
 const savedDescriptors = new Map();
@@ -145,9 +145,9 @@ describe('KeyboardShortcuts keydown 反転のキー（Shift+H・Shift+V）', () 
         assert.deepEqual(press({}, { code: 'KeyP', ctrlKey: true }).calls, []);
     });
 
-    it('数字キー：Digit2・Numpad2 は何も呼ばない', () => {
+    it('数字キー：Digit2・Numpad2 で setShapeType が曲線ツールの種別で呼ばれる', () => {
         for (const code of ['Digit2', 'Numpad2']) {
-            assert.deepEqual(press({}, { code }).calls, [], code);
+            assert.deepEqual(press({}, { code }).args, [[CURVE_SHAPE_TYPE]], code);
         }
     });
 

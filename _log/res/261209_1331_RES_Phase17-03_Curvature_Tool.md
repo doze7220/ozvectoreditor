@@ -120,7 +120,7 @@
         *   本RESの「4. 詳細作業内容」のタスク1を記入する。
         *   開発資料に影響があれば『開発資料の更新予定』へ追記する。
 
-*   [ ] タスク2: 曲線ツールをツールの対応表で出し、左のツールバーと`2`で選べるようにする（要件1・4）
+*   [x] タスク2: 曲線ツールをツールの対応表で出し、左のツールバーと`2`で選べるようにする（要件1・4）
     *   **監査** : あり（図形種別の一覧の形の変更・ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/core/ShapeFactory.js` :（更新）
@@ -179,7 +179,12 @@
 
 ### タスク2: 曲線ツールをツールの対応表で出し、左のツールバーと`2`で選べるようにする
 *   **作業内容** :
-    *   (未記入)
+    *   `ShapeFactory.js`：`curve`の項を`toolbar: true`・`digit: 2`にし、`CURVE_SHAPE_TYPE`を`PEN_SHAPE_TYPE`の後に足した。JSDoc（`toolbar`、`SHAPE_REGISTRY`の`'curve'`の説明、`SHAPE_TYPES`、`create`の`@param type`、先頭の追加手順の括弧書き）を直した。`PEN_SHAPE_TYPE`のJSDocは変えていない。
+    *   `KeyboardShortcuts.js`：`SHORTCUT_BINDINGS`のJSDocの数字キーの記述だけ直した（コード変更なし）。
+    *   `index.html`：`#tool-pen`の直後に`#tool-curve`（`title`「曲線ツール (P / 2)」・`∿`）を足した。`ToolPalette`は`tool-`のidと`TOOL_IDS`を照合するので、`'curve'`と`#tool-curve`がそろい警告は出ない（ソースの突き合わせ）。
+    *   テスト：`ShapeFactory.test.js`（`SHAPE_TYPES`の並び・`create`の一致対象からcurveも除く・`getToolDigit`・`CURVE_SHAPE_TYPE`のテスト追加）、`ToolRules.test.js`（`TOOL_IDS.slice(6)`・curveの押し込み）、`KeyboardShortcuts.keydown.test.js`（`Digit2`・`Numpad2`で曲線ツールの種別）。
+    *   `node --test`全件合格（5742件）、`node tools/check-rules.js`終了コード0。上の以外に落ちたテストは無かった。
+    *   diff監査の指摘で、`ShapeFactory.test.js`の`getToolDigit`のテスト名を「ペン1・曲線2・弧3・矩形4・円5で、ほかは null」に直した（名前のみ、中身は不変）。
 
 ### タスク3: `P`の仲間の順の表に曲線ツールを足す
 *   **作業内容** :

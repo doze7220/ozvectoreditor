@@ -82,9 +82,10 @@ describe('resolveActiveTool', () => {
         }
     });
 
-    test('図形作成モードでペンを選ぶとペンが押し込みになる（TOOL_IDS はペン・弧・矩形・円）', () => {
+    test('図形作成モードでペン・曲線ツールを選ぶとそれが押し込みになる（TOOL_IDS はペン・曲線・弧・矩形・円）', () => {
         assert.equal(resolveActiveTool(OperationMode.CREATE, 'pen'), 'pen');
-        assert.deepEqual(TOOL_IDS.slice(6), ['pen', 'arc', 'rect', 'circle']);
+        assert.equal(resolveActiveTool(OperationMode.CREATE, 'curve'), 'curve');
+        assert.deepEqual(TOOL_IDS.slice(6), ['pen', 'curve', 'arc', 'rect', 'circle']);
     });
 
     test('図形作成モードは各図形種別でその種別', () => {

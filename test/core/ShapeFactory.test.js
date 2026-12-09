@@ -4,7 +4,7 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { ShapeFactory, SHAPE_TYPES } from '../../js/core/ShapeFactory.js';
+import { ShapeFactory, SHAPE_TYPES, PEN_SHAPE_TYPE, CURVE_SHAPE_TYPE } from '../../js/core/ShapeFactory.js';
 import { Path } from '../../js/shapes/Path.js';
 import { Line } from '../../js/shapes/Line.js';
 
@@ -20,9 +20,9 @@ function makePathData(closed) {
 }
 
 describe('SHAPE_TYPES', () => {
-    it('ペン・弧・矩形・円の並びで、curve・line・pathを含まない', () => {
-        assert.deepEqual([...SHAPE_TYPES], ['pen', 'arc', 'rect', 'circle']);
-        for (const type of ['curve', 'line', 'path']) assert.equal(SHAPE_TYPES.includes(type), false, type);
+    it('ペン・曲線ツール・弧・矩形・円の並びで、line・pathを含まない', () => {
+        assert.deepEqual([...SHAPE_TYPES], ['pen', 'curve', 'arc', 'rect', 'circle']);
+        for (const type of ['line', 'path']) assert.equal(SHAPE_TYPES.includes(type), false, type);
     });
 
     it('凍結されている', () => {
@@ -30,9 +30,17 @@ describe('SHAPE_TYPES', () => {
     });
 });
 
+describe('CURVE_SHAPE_TYPE', () => {
+    it("'curve'で、ペンの値と違い、SHAPE_TYPESにある", () => {
+        assert.equal(CURVE_SHAPE_TYPE, 'curve');
+        assert.notEqual(CURVE_SHAPE_TYPE, PEN_SHAPE_TYPE);
+        assert.ok(SHAPE_TYPES.includes(CURVE_SHAPE_TYPE));
+    });
+});
+
 describe('ShapeFactory.create', () => {
-    it('pen以外のSHAPE_TYPESの各種別でtypeが一致する図形を返す', () => {
-        for (const type of SHAPE_TYPES.filter((t) => t !== 'pen')) {
+    it('pen・curve以外のSHAPE_TYPESの各種別でtypeが一致する図形を返す', () => {
+        for (const type of SHAPE_TYPES.filter((t) => t !== 'pen' && t !== 'curve')) {
             const shape = ShapeFactory.create(type, 0, 0, 10, 10);
             assert.equal(shape.type, type);
         }
@@ -73,12 +81,13 @@ describe('ShapeFactory.create', () => {
 });
 
 describe('ShapeFactory.getToolDigit', () => {
-    it('ペン1・弧3・矩形4・円5で、ほかは null', () => {
+    it('ペン1・曲線2・弧3・矩形4・円5で、ほかは null', () => {
         assert.equal(ShapeFactory.getToolDigit('pen'), 1);
+        assert.equal(ShapeFactory.getToolDigit('curve'), 2);
         assert.equal(ShapeFactory.getToolDigit('arc'), 3);
         assert.equal(ShapeFactory.getToolDigit('rect'), 4);
         assert.equal(ShapeFactory.getToolDigit('circle'), 5);
-        for (const type of ['curve', 'line', 'path', 'unknown']) assert.equal(ShapeFactory.getToolDigit(type), null, type);
+        for (const type of ['line', 'path', 'unknown']) assert.equal(ShapeFactory.getToolDigit(type), null, type);
     });
 
     it('SHAPE_TYPES の各種別に数字が1つずつあり、重ならない', () => {
