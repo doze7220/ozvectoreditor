@@ -203,7 +203,7 @@
 ## 3. タスクリスト
 各タスクの作業内容の最後の3項目（JSDocの確認・詳細作業内容の記入・開発資料の更新予定の追記）は、REQの「計画書に必ず含めるべきタスクごとの作業」で、どのタスクでも行う。どのタスクも終わりで`node --test`が全件合格し、`node tools/check-rules.js`が終了コード0で、画面が開ける（起動時にエラーにならない）こと。
 
-*   [ ] タスク1: ペンのヒゲの向き・長さの規則（要件2・4・6）
+*   [x] タスク1: ペンのヒゲの向き・長さの規則（要件2・4・6）
     *   **監査** : あり（新しい規則の計算）
     *   **対象ファイル** :
         *   `./js/core/PenHandleRules.js` :（新規）
@@ -400,6 +400,9 @@
 
 ### タスク1: ペンのヒゲの向き・長さの規則
 *   **作業内容** :
+    *   `js/core/PenHandleRules.js`（新規）：`resolvePenHandles`・`penHandleViewOf`・型`PenHandles`。importは`BezierHandleRules`の`resolveBezierHandleDragPoint`だけ。出る側はその関数（`tip: anchor`）、入る側は点対称、`broken`は`breakSmooth || previous.broken`で、`broken`のとき入る側は`previous.in`（無ければ`anchor`）。`penHandleViewOf`は先が点と同じ座標のものを除き、`handles`が`null`なら空配列。返す点はすべて新しいオブジェクト。
+    *   `test/core/PenHandleRules.test.js`（新規）：なめらか・`isSmoothAnchor`での確認（なめらか／`Alt`後は角）・`Alt`で角（離しても戻らない・最初から`Alt`は長さ0）・`Shift`の45°・丸め（`step`あり・`null`）・`Shift`と丸め・引数を書き換えない・`penHandleViewOf`。
+    *   `node --test`全件合格（5644件）、`node tools/check-rules.js`違反0件。
 
 ### タスク2: 図形種別の対応表をペンに切り替える（ツールバー・数字キー・吸い付きの種別）
 *   **作業内容** :
