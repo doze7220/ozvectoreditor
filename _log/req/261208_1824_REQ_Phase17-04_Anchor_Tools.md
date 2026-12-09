@@ -19,8 +19,8 @@
 
 ## 【関係する範囲】
 * 関係する:
-  * `js/core/`：`InputTracker.js`（頂点の選択のモード・図形作成のモードの押下・ドラッグ・離す、`Alt`の読み取り）、`InputModes.js`、`ToolRules.js`、`KeyboardShortcuts.js`（ペンの仲間の順の表）、`OptionBarGroupRules.js`、`PressActionRules.js`（`resolveVertexPressAction`）、`PointHitRules.js`、`VertexHandleRules.js`、`VertexEditRules.js`（点を足す相手の決め方）、`CursorShapeRules.js`、`CanvasManager.js`（点・ヒゲの描画の確認）、`VectorModel.js`（頂点の選択・`replaceShape`）、`HistoryManager.js`（使い方の確認）。
-  * `js/shapes/`：`PathVertexRules.js`（点の追加・削除・区間の上の最も近い位置）、`Path.js`、着手の時点である点の種類の判定とヒゲの規則（【着手の時点の前提】）。
+  * `js/core/`：`InputTracker.js`（頂点の選択のモード・図形作成のモードの押下・ドラッグ・離す、`Alt`の読み取り）、`InputModes.js`、`ToolRules.js`、`KeyboardShortcuts.js`（ペンの仲間の順の表）、`OptionBarGroupRules.js`、`PressActionRules.js`（`resolveVertexPressAction`）、`PointHitRules.js`、`VertexHandleRules.js`、`BezierHandleRules.js`（出すヒゲの集め方`collectBezierHandles`・当たり`hitTestBezierHandle`・引いた先の求め方`resolveBezierHandleDragPoint`）、`VertexEditRules.js`（点を足す相手の決め方）、`CursorShapeRules.js`、`CanvasManager.js`（点・ヒゲの描画の確認）、`VectorModel.js`（頂点の選択・`replaceShape`）、`HistoryManager.js`（使い方の確認）。
+  * `js/shapes/`：`PathVertexRules.js`（点の追加・削除・区間の上の最も近い位置）、`Path.js`（`getBezierHandles`・`createWithBezierHandle`）、`BezierHandle.js`（点の種類の判定`isSmoothAnchor`・ヒゲの名前・ヒゲの一覧`listBezierHandles`・引いた結果`moveBezierHandle`）。
   * `js/edit/PathVertexEditor.js`（点の追加・削除の1件の編集操作）。
   * `js/main.js`（ツールの操作・同期）、`index.html`（左のツールバーのボタン・`title`）。
   * 上の各ファイルのテストと、新しく作るファイルのテスト。importの向きが増えるなら`tools/check-rules.js`が読む開発資料のimportの表。
@@ -28,8 +28,8 @@
 
 ## 【着手の時点の前提】
 次は、この作業の前の作業（REQ `./_log/req/261208_1821_REQ_Phase17-01_Bezier_Handles.md`・`./_log/req/261208_1822_REQ_Phase17-02_Pen_Tool.md`・`./_log/req/261208_1823_REQ_Phase17-03_Curvature_Tool.md`）によって、この REQ の着手の時点である前提のもの。予定の形を書く。着手の時点で違っていれば、作業手順2のとおり報告して止まる。
-* パスの区間は直線`'line'`と、引っ張る点（ヒゲ）を持つ曲線`'bezier'`だけ（作業データの版8）。点`i`のヒゲは、点`i`の前の区間の`control2`（入る側）と後の区間の`control1`（出る側）。長さ0のヒゲ（引っ張る点が点と同じ位置）は出さない。
-* 点の種類（なめらか・角）はデータに持たず、両側のヒゲが反対向きの一直線ならなめらか、それ以外は角。判定は`js/shapes/`の1か所にある。
+* パスの区間は直線`'line'`と、引っ張る点（ヒゲ）を持つ曲線`'bezier'`だけ（作業データの版8）。点`i`のヒゲは、点`i`の前の区間の`control2`（入る側）と後の区間の`control1`（出る側）。ヒゲの名前は`'bezier-in-<i>'`（入る側）・`'bezier-out-<i>'`（出る側）で、作り方・読み方は`js/shapes/BezierHandle.js`だけが持つ。長さ0のヒゲ（引っ張る点が点と同じ位置）は出さず、つかめない（点の切り替えのツールで引き出す）。`Path`のコンストラクタの引数は9個（点・閉じているか・線の色・太さ・塗り・区間の並び・線の位置・線の端と角・グラデーション）。
+* 点の種類（なめらか・角）はデータに持たず、両側のヒゲが反対向きの一直線ならなめらか、それ以外は角。判定は`js/shapes/BezierHandle.js`の`isSmoothAnchor`だけ。
 * 頂点の選択（`A`）で、選んだ点の両側のヒゲと隣の点のこちら側のヒゲが出て、ヒゲの先を引ける（なめらかな点は反対側も一直線を保って動く。`Alt`を押しながら引くと引いた側だけ動いて角になる。`Shift`で45°刻み。ヒゲの先と点が重なる所ではヒゲの先をつかむ）。ヒゲの一覧・当たり・引いた結果の計算は規則の関数にある。
 * 点の削除（`Delete`・`Backspace`・メニューの「削除」）は前後のヒゲを残してつなぐ（消した点にかかる区間がすべて直線なら直線、それ以外は残る前の点の出る側と後の点の入る側のヒゲを使う1つの曲線）。区間のダブルクリックの点の追加は形を変えない（曲線の区間はその位置で2つに分け、足した点はなめらか。直線の区間なら角）。
 * オプションバーの「角」のまとまりは無い。
@@ -37,7 +37,8 @@
 
 ## 【前提（今の実装）】
 現場設計で実コードを確かめた事実。計画の前に、触る箇所は自分でも確かめること。
-* 頂点の選択の押下の判定の表は`PressActionRules.resolveVertexPressAction`（点のハンドルあり → 選び直し・まとめて動かす、なし → 範囲選択）。追加の選択は`Ctrl`。
+* 頂点の選択の押下の判定の表は`PressActionRules.resolveVertexPressAction`（ヒゲの先あり → ヒゲを引くドラッグ`dragBezierHandle`（点より優先・頂点の選択は変えない）、点のハンドルあり → 選び直し・まとめて動かす、なし → 範囲選択）。追加の選択は`Ctrl`。今は頂点の選択で点を押したときに`Alt`を読まない。
+* ヒゲを引くドラッグ（`InputModes`の`DRAGGING_BEZIER_HANDLE`）は、`InputTracker`が押した時点の図形を控え、追従のたびのイベントの`Shift`・`Ctrl`を`resolveBezierHandleDragPoint`・丸めへ、`Alt`を図形の`createWithBezierHandle`の第4引数（反対側を付いてこさせない）へ渡し、`replaceShapesKeepingIds`で差し替える。閾値を超えたら`beginEdit`、離すと`commitEdit`の1件。`Esc`では戻さない。吸い付きは照会しない。
 * 点の追加は`edit/PathVertexEditor`が規則`shapes/PathVertexRules`の`planVertexInsertion`で行い、点を足す相手の決め方は`core/VertexEditRules`。直線の図形に点を足すとパスになる。点の削除は`planVertexRemoval`で、残りが1点以下なら図形ごと消える。
 * 取り消し・やり直しをすると、図形の選択は戻るが頂点の選択は外れる（今からあるふるまい）。
 
