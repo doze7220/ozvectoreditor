@@ -163,7 +163,7 @@
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する（1章の共通の関数の列挙に`EllipseBezier`。記載済み）。
 
-*   [ ] タスク2: 変換の規則`PathConvertRules`
+*   [x] タスク2: 変換の規則`PathConvertRules`
     *   **監査** : あり（新しい規則と、今の読み替えの入口の共有）
     *   **対象ファイル** :
         *   `./js/shapes/PathConvertRules.js` :（新規）
@@ -240,7 +240,10 @@
 
 ### タスク2: 変換の規則`PathConvertRules`
 *   **作業内容** :
-    *   (未記入)
+    *   `js/shapes/PathConvertRules.js`を新規作成。公開：`isPathConvertibleShape`（`type`だけ読む）・`buildConvertedPath`・`planPathConversion`。非公開：`convertedSourceOf`（四角・直線＝`outlineSourceOf`、弧＝`chainSourceOf`、円＝`circleSourceOf`へ振り分け）・`circleSourceOf`（`circleBezierChain`の結果を閉じたパスの図形データへ組み立てるだけ）・`CONVERTIBLE_TYPES`。先頭の責務定義・点の並び・引き継ぐ値をJSDocに記載。
+    *   `PathVertexRules.outlineSourceOf`・`PathJoinRules.chainSourceOf`のJSDocに、使う側として`PathConvertRules`を1行ずつ追記（コードは未変更）。
+    *   テスト`test/shapes/PathConvertRules.test.js`（18件のうち13件。判定・4種類の結果・回転／反転／縦横別の伸ばし・輪郭とのずれ・描画要素・計画・引数不変）、`PathConvertRules.styles.test.js`（5件。色・太さ・線の位置・端・角・塗り・グラデーション線形／円形）を新規作成。
+    *   `node --test`は5873件全合格、`node tools/check-rules.js`は違反0件。
 
 ### タスク3: 1件の編集の手順`PathConvertEditor`
 *   **作業内容** :
@@ -269,3 +272,4 @@
 *   **頂点の選択の中でメニューから変えたとき**：四角・直線の選んでいた点は、同じ番号のパスの点の選択に読み替える。円・弧は頂点の選択を持たないので、変えた後は点を選び直してヒゲを引く。目視で確かめてほしい。
 *   **画面での確かめ（`node --test`で確かめられない範囲）**：メニューの「パスに変換」の押せる／押せない見た目、変換の前後で画面・書き出したJS・PNGの見た目が変わらないこと、変換した円の点からヒゲを引いて形をゆがめられること、四角の角から点の切り替えでヒゲを引き出せること、取り消し1回で四角・円・弧・直線に戻ること。
 *   **タスク1の記録**：開発資料の更新予定は「1章 層の地図の共通の関数の列挙へ`EllipseBezier`を足す」（既に記載済みの更新予定のとおり。資料本体は未変更）。`EllipseBezier`のテストで円・弧の見本を作るとき、`new Ellipse(x, y, x2, y)`のように中心と同じ高さへ指す引数は縦半径0の退化した楕円になるため、縦横が違う引数を使うこと。
+*   **タスク2の記録**：開発資料の更新予定は「2章 責務の持ち主へ、パスの形への読み替えの式の1行を足す」（既に記載済みの更新予定のとおり。資料本体は未変更）。`PathConvertRules`の線の位置のテストは、四角の`'center'`・開いたパス（弧・直線）の`null`と、閉じた四角・円の`'inside'`・`'outside'`を見ている。`PathConvertRules.js`は`PathVertexRules`・`PathJoinRules`・`EllipseBezier`・`Path`をimportし、`shapes/ → shapes/`の向きだけなので検査の例外は不要。

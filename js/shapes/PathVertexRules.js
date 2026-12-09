@@ -87,6 +87,7 @@ function copySegmentValue(spec) {
  * 線の端・角は元の図形の値を写す（`strokeCapJoinEntry`。パスは`...data`で写る）。
  * グラデーションは元の値を写す（`fillGradientEntry`。パスは`...data`で写る。動かさない）。
  * 引数を書き換えず、結果は引数と配列・点を共有しない。
+ * 使う側：点の追加・削除・分割の規則（本ファイル・`PathSplitRules`）のほか、`PathConvertRules`が四角・直線のパスへの変換にそのまま使う（四角・直線の読み替えの式を写さない）。
  * 点を足せる・消せる図形の種類を足すときは、本関数の`switch`と、`planVertexInsertion`・`planVertexRemoval`の`type`の判定、点のツールが効く図形（`isAnchorToolShape`）を直す。
  * @param {Object} data - 図形の`toJSON()`の値
  * @returns {OutlineSource|null} 輪郭の元。対象外は`null`
