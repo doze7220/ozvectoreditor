@@ -1,9 +1,10 @@
 /**
- * 責務: 線の結合の規則（結合できる線＝直線・開いたパス（区間の種類によらない）・弧。結果は元の区間の値（ヒゲ）をそのまま保つ。閉じる（開いたパス・弧1本）／2本の結合／描き足し／吸い付いた端点での計画）と、
- * ペン・曲線のツールで続けて引く作成途中の線の点の並びの規則（ツールの種類の表で見分ける。ペンは区間の値を保ち点2つでもパス、曲線のツールは打った点から求め直し点2つなら直線）と、
- * 続けて引く線のツールの種類の値（ペン・曲線のツール）の定義を、状態を持たない関数と定数として提供する。表示倍率・`ViewTransform`・モデル・履歴・DOM・操作モードを知らず、ワールド座標の許容距離を引数で受け取る。
+ * 責務: 線の結合の規則（結合できる線＝直線・開いたパス・弧。区間の値（ヒゲ）を保つ閉じる／結合／描き足し／吸い付いた端点での計画）と、ペン・曲線のツールで続けて引く作成途中の線の点の並びの規則（ツールの種類の表で見分ける）と、
+ * 押したまま引いたヒゲを作成途中の線・閉じる区間・描き足し／つながる相手の線の端点の区間へ当てる組み立てと、続けて引く線のツールの種類の値（ペン・曲線のツール）の定義を、状態を持たない関数と定数として提供する。
+ * 表示倍率・`ViewTransform`・モデル・履歴・DOM・操作モードを知らず、ワールド座標の許容距離を引数で受け取る。
  */
 import { Path, SEGMENT_KIND_LINE, SEGMENT_KIND_BEZIER } from './Path.js';
+import { DRAWN_LINE_PRESS_ACTION } from './DrawnLinePressRules.js';
 import { Line } from './Line.js';
 import { strokeCapJoinEntry } from './StrokeCapJoin.js';
 import { fillGradientEntry } from './FillGradient.js';
@@ -594,6 +595,60 @@ function planJoinWithPoints(shapes, startRef, endRef, interior, tolerance, specs
 }
 
 /**
+ * 結合できる線（直線・開いたパス）の端点の区間の、端点の側の引っ張る点にヒゲを当てた写しを作る（非公開）。
+ * 対応：`end`が'start'なら最初の区間の`control1`、'end'なら最後の区間の`control2`（絶対座標）。`'line'`の区間は`'bezier'`になり、
+ * もう一方の引っ張る点はその区間のもう一方の端点（長さ0のヒゲ）。ほかの区間・頂点・スタイルは元の値のまま。結果は元の図形と同じid・同じ位置を持つ開いたパスで、`Line`もパスの写しにする。
+ * 弧・結合できない図形・`handle`が`null`・端点と同じ座標のときは当てず、元の図形をそのまま返す。引数を書き換えず、結果は引数と配列・頂点を共有しない。
+ * @param {Object} shape 吸い付いた相手の線
+ * @param {'start'|'end'} end 吸い付いた端点
+ * @param {{x: number, y: number}|null} handle 当てるヒゲの先（絶対座標）
+ * @returns {Object} 当てた写し（当てないときは`shape`そのもの）
+ */
+function applyEndpointHandle(shape, end, handle) {
+    if (handle === null || !isDrawnLineShape(shape)) return shape;
+    const data = shape.toJSON();
+    const points = data.points;
+    const endpoint = end === 'end' ? points[points.length - 1] : points[0];
+    if (handle.x === endpoint.x && handle.y === endpoint.y) return shape;
+    const specs = segmentSpecsOf(data).map(copySegmentSpec);
+    const index = end === 'end' ? specs.length - 1 : 0;
+    const spec = specs[index];
+    const isBezier = typeof spec !== 'string' && spec.kind === SEGMENT_KIND_BEZIER;
+    const tip = { x: handle.x, y: handle.y };
+    if (end === 'end') {
+        const near = points[points.length - 2];
+        specs[index] = { kind: SEGMENT_KIND_BEZIER, control1: isBezier ? spec.control1 : { x: near.x, y: near.y }, control2: tip };
+    } else {
+        const near = points[1];
+        specs[index] = { kind: SEGMENT_KIND_BEZIER, control1: tip, control2: isBezier ? spec.control2 : { x: near.x, y: near.y } };
+    }
+    const copy = new Path(points, false, data.strokeColor, data.strokeWidth, data.fillColor, specs, undefined, strokeCapJoinEntry(data), data.fillGradient);
+    copy.id = shape.id;
+    return copy;
+}
+
+/**
+ * 吸い付いた相手の線へヒゲを当てた図形の配列を作る（非公開。`planDrawnLineJoin`が計画の前に使う）。
+ * `startSnap`の相手へ`startHandle`、`endSnap`の相手へ`endHandle`を`applyEndpointHandle`で当てる。同じ図形に両方当てるときは、先に当てた結果（配列の中の写し）に続けて当てる。
+ * 元の配列・図形を書き換えない（当てる相手だけを写しに置き換えた新しい配列。当てないときも新しい配列）。
+ * @param {Array<Object>} shapes 重なり順の図形の配列
+ * @param {EndpointRef|null} startSnap 描き始めが吸い付いた端点
+ * @param {{x: number, y: number}|null} startHandle 描き始めの相手へ当てるヒゲ
+ * @param {EndpointRef|null} endSnap 描き終えが吸い付いた端点
+ * @param {{x: number, y: number}|null} endHandle 描き終えの相手へ当てるヒゲ
+ * @returns {Array<Object>} 図形の配列（新しい配列）
+ */
+function withSnapHandles(shapes, startSnap, startHandle, endSnap, endHandle) {
+    const result = shapes.slice();
+    for (const [snap, handle] of [[startSnap, startHandle], [endSnap, endHandle]]) {
+        if (snap === null) continue;
+        const i = indexOfShape(result, snap.shapeId);
+        if (i >= 0) result[i] = applyEndpointHandle(result[i], snap.end, handle);
+    }
+    return result;
+}
+
+/**
  * 直線または続けて引いた線を描いた結果の計画を作る（吸い付いた端点での描き足し・閉じる・結合）。
  * 描き足しは元のid・重なり順の位置を保つ計画になる（`keepId: true`）。両方nullなら計画はnullで、呼び出し側が吸い付きなしの確定を行う。
  * 図形から読むのは`type`・公開プロパティ`id`・`toJSON()`の図形データだけで、図形クラスの内部プロパティを読まない（idは不透明な値として読み写すだけ）。
@@ -609,19 +664,25 @@ function planJoinWithPoints(shapes, startRef, endRef, interior, tolerance, specs
  * 区間の指定の向きの決まり（ここに集める）：つなぐ端点から描いた線を外へたどる向きに並べ（描き終えの側から足すときは並びを逆にして各区間を`reverseSegmentSpec`で逆向きにする）、
  * 結果のパスの並びの向きに合わせる（結果のパスの先頭の側へ足す・閉じる区間・間を埋める区間は`reverseSegmentSpec`で逆にする。`extendWithPoints`・`toPathDirection`）。
  * `tool`がツールの種類の値でない（省いた・不明な値）ときは`null`。
+ * `handles`（押したまま引いたヒゲ）は、計画の前に、吸い付いた相手の線の写し（同じid・同じ位置）のその端点の区間の、端点の側の引っ張る点に当てる
+ * （`applyEndpointHandle`。`handles.start`は`startSnap`の相手、`handles.end`は`endSnap`の相手。相手が弧・値が`null`・端点と同じ座標なら当てない）。
+ * `startSnap`と`endSnap`が同じ`shapeId`（描き始めの線のもう一方の端点で閉じる）のときは、先に当てた写しに続けて当てる（1つの写しに両方残る）。
+ * 当てた後の向きの反転・つなぎ方はこの関数の手順に任せる。引いている間は相手の線を変えず、確定の瞬間にだけ相手の線の形が変わる。
  * @param {Array<Object>} shapes 重なり順（奥が先）の図形の配列
  * @param {Object} drawn 作成途中の線（頂点2つ以上の直線か開いたパス。`toJSON().points`の先頭＝描き始めの点、末尾＝描き終えの点、間＝打った途中の点）
  * @param {EndpointRef|null} startSnap 描き始めの点が吸い付いた端点。吸い付いていなければnull（`undefined`は渡さない前提で、未対応）
  * @param {EndpointRef|null} endSnap 描き終えの点が吸い付いた端点。吸い付いていなければnull（`undefined`は渡さない前提で、未対応）
  * @param {number} tolerance ワールド座標の許容距離（長さ）
  * @param {string} tool ツールの種類（`DRAWN_LINE_TOOL`の値）。値でなければ`null`
+ * @param {{start: ({x: number, y: number}|null), end: ({x: number, y: number}|null)}} [handles] 相手の線の端点の区間へ当てるヒゲ（絶対座標）。省くと当てない
  * @returns {JoinPlan|null} 両方nullの場合、図形が無い・結合できる線でない場合、何も起きない場合、ツールの種類が不明な場合はnull
  */
-export function planDrawnLineJoin(shapes, drawn, startSnap, endSnap, tolerance, tool) {
+export function planDrawnLineJoin(shapes, drawn, startSnap, endSnap, tolerance, tool, handles = { start: null, end: null }) {
     if (startSnap === null && endSnap === null) return null;
     const drawnData = drawn.toJSON();
     const mode = resolveDrawnToolMode(tool);
     if (mode === null) return null;
+    shapes = withSnapHandles(shapes, startSnap, handles.start ?? null, endSnap, handles.end ?? null);
     const drawnPoints = drawnData.points;
     const specs = mode.keepSpecs ? segmentSpecsOf(drawnData) : drawnSegmentSpecs(drawnPoints, false, mode.kind);
     const interior = drawnPoints.slice(1, -1);
@@ -726,6 +787,7 @@ function drawnSegmentSpecs(points, closed, kind) {
  * @property {boolean} keepSpecs 真なら作成途中の線の区間の値をそのまま使う（求め直さない。ペン）。偽なら`kind`と打った点から求める
  * @property {string} kind `keepSpecs`が偽のときの区間の種類（`SEGMENT_KIND_LINE`＝直線の区間だけ、`SEGMENT_KIND_BEZIER`＝`drawnCurveSegments`で求め直す）。`keepSpecs`が真のときは使わない
  * @property {boolean} line 頂点2つの開いた線を`Line`にしてよいか
+ * @property {boolean} handleDrag 押したまま引いてヒゲを出せるか（`acceptsDrawnHandleDrag`）
  */
 
 /**
@@ -736,14 +798,25 @@ function drawnSegmentSpecs(points, closed, kind) {
  *     `Pn`の出る側のヒゲは`t`の`control1`（`t`が`'bezier'`のとき）、入る側は`sn`の`control2`。
  *   - `'curve'`：区間の引っ張る点を打った点の並びから`drawnCurveSegments`で毎回求め直す。開いたまま点2つなら`Line`。
  *     求め直しは表の結果が曲線のツールのときだけ当てる。
+ *   - 押したまま引いてヒゲを出せるか（`handleDrag`）：ペンだけ真（`acceptsDrawnHandleDrag`）。
  *   - それ以外の値（省いた`undefined`を含む）：`null`（続けて引く線の操作は計画なし）。
  * @param {string} tool ツールの種類（`DRAWN_LINE_TOOL`の値）
  * @returns {DrawnToolMode|null} 表の行。ツールの種類でない値なら`null`
  */
 function resolveDrawnToolMode(tool) {
-    if (tool === DRAWN_LINE_TOOL.PEN) return { keepSpecs: true, kind: SEGMENT_KIND_LINE, line: false };
-    if (tool === DRAWN_LINE_TOOL.CURVE) return { keepSpecs: false, kind: SEGMENT_KIND_BEZIER, line: true };
+    if (tool === DRAWN_LINE_TOOL.PEN) return { keepSpecs: true, kind: SEGMENT_KIND_LINE, line: false, handleDrag: true };
+    if (tool === DRAWN_LINE_TOOL.CURVE) return { keepSpecs: false, kind: SEGMENT_KIND_BEZIER, line: true, handleDrag: false };
     return null;
+}
+
+/**
+ * 押したまま引いてヒゲを出せるツールか（ツールの種類の表の`handleDrag`。ペンだけ真）。`EndpointSnapper.acceptsDrawnLinePress`が呼ぶ。
+ * @param {*} tool ツールの種類（不透明な値）
+ * @returns {boolean} 表にあり押したまま引けるツールなら真。曲線のツール・不明な値は偽
+ */
+export function acceptsDrawnHandleDrag(tool) {
+    const mode = resolveDrawnToolMode(tool);
+    return mode !== null && mode.handleDrag;
 }
 
 /**
@@ -895,10 +968,13 @@ export function removeLastDrawnPoint(drawn, tool) {
  * 閉じて終えるとき、曲線のツールなら閉じたパスは1周を折り返して求める（始点のところもなめらかになる）。このため、始点へ吸い付いている間の形と閉じた後の形は始点付近で少し変わる。
  * @param {Object} drawn 作成途中の線
  * @param {boolean} [closed=false] 閉じて終えるか
+ * ペンで閉じるとき`startHandle`（始点の外側のヒゲ＝閉じる区間の始点の側の引っ張る点）があれば、閉じる区間は`t`が`'line'`でも
+ * `{ bezier, control1: t.control1 ?? Pn, control2: startHandle }`の曲線になる（`startHandle`が無ければ上のとおり）。開いたまま終えるときと曲線のツールでは使わない。
  * @param {string} tool ツールの種類（`DRAWN_LINE_TOOL`の値）。値でなければ`null`
+ * @param {{x: number, y: number}|null} [startHandle] 閉じる区間の`control2`にする始点の外側のヒゲ（絶対座標）。省くと`null`
  * @returns {Line|Path|null} 開いたまま：打った点が2つ未満でnull・2つで`Line`（ペンは`Path`）・3つ以上で開いた`Path`。閉じて：打った点が`CLOSED_MIN_POINTS`未満でnull、それ以外は閉じた`Path`（始点を重ねて足さない）。続けて引く線の形でない・ツールの種類が不明ならnull（idはnull）
  */
-export function buildFinishedDrawnLine(drawn, closed = false, tool) {
+export function buildFinishedDrawnLine(drawn, closed = false, tool, startHandle = null) {
     if (!isDrawnLineShape(drawn)) return null;
     const data = drawn.toJSON();
     const mode = resolveDrawnToolMode(tool);
@@ -906,7 +982,7 @@ export function buildFinishedDrawnLine(drawn, closed = false, tool) {
     const points = data.points.slice(0, -1).map((p) => ({ x: p.x, y: p.y }));
     if (closed) {
         if (points.length < CLOSED_MIN_POINTS) return null;
-        return buildLineOrPath(points, true, data, closedSegmentSpecs(data, points, mode), mode.line);
+        return buildLineOrPath(points, true, data, closedSegmentSpecs(data, points, mode, startHandle), mode.line);
     }
     if (points.length < LINE_POINT_COUNT) return null;
     const segments = mode.keepSpecs ? segmentSpecsOf(data).slice(0, -1).map(copySegmentSpec) : drawnSegmentSpecs(points, false, mode.kind);
@@ -916,22 +992,139 @@ export function buildFinishedDrawnLine(drawn, closed = false, tool) {
 /**
  * 閉じて終える線の区間の指定の並びを作る（非公開。`buildFinishedDrawnLine`が使う）。
  * ペンは打った点の区間の値をそのまま使い、閉じる区間は付いてくる線の区間`t`が`'bezier'`なら`{ bezier, control1: t.control1, control2: P0 }`、そうでなければ`'line'`。
- * それ以外は打った点から求める（`drawnSegmentSpecs`）。
+ * `startHandle`があれば閉じる区間の`control2`はそれ（`t`が`'line'`なら`control1`は`Pn`）。それ以外は打った点から求める（`drawnSegmentSpecs`）。
  * @param {{segments?: Array<Object>, type?: string}} data 作成途中の線の`toJSON()`の値
  * @param {Array<{x: number, y: number}>} points 打った点の並び（付いてくる線の先を除く）
  * @param {DrawnToolMode} mode ツールの種類の表の行
+ * @param {{x: number, y: number}|null} startHandle 始点の外側のヒゲ。ペンのときだけ使う
  * @returns {Array<string|Object>} 区間の指定の並び（`points.length`個）
  */
-function closedSegmentSpecs(data, points, mode) {
+function closedSegmentSpecs(data, points, mode, startHandle) {
     if (!mode.keepSpecs) return drawnSegmentSpecs(points, true, mode.kind);
     const specs = segmentSpecsOf(data).map(copySegmentSpec);
     const t = specs.pop();
     const first = points[0];
-    const closing = typeof t !== 'string' && t.kind === SEGMENT_KIND_BEZIER
-        ? { kind: SEGMENT_KIND_BEZIER, control1: t.control1, control2: { x: first.x, y: first.y } }
+    const last = points[points.length - 1];
+    const isBezier = typeof t !== 'string' && t.kind === SEGMENT_KIND_BEZIER;
+    const hasHandle = startHandle !== null && startHandle !== undefined;
+    const closing = isBezier || hasHandle
+        ? {
+            kind: SEGMENT_KIND_BEZIER,
+            control1: isBezier ? t.control1 : { x: last.x, y: last.y },
+            control2: hasHandle ? { x: startHandle.x, y: startHandle.y } : { x: first.x, y: first.y }
+        }
         : SEGMENT_KIND_LINE;
     return specs.concat([closing]);
 }
+
+/**
+ * 押したまま引いたヒゲの組。`PenHandleRules.resolvePenHandles`の結果のうち、ここが読む2つだけ。
+ * @typedef {Object} PressHandles
+ * @property {{x: number, y: number}} out 出る側のヒゲの先（引いた向き。絶対座標）
+ * @property {{x: number, y: number}} in 入る側のヒゲの先（出る側の反対、または`Alt`で固定した値。絶対座標）
+ */
+
+/**
+ * ペンの区間の値（曲がり方を持つ区間）を作る（非公開）。引っ張る点は写して持つ。
+ * @param {{x: number, y: number}} control1 始点側の引っ張る点
+ * @param {{x: number, y: number}} control2 終点側の引っ張る点
+ * @returns {{kind: string, control1: {x: number, y: number}, control2: {x: number, y: number}}}
+ */
+function bezierSpec(control1, control2) {
+    return { kind: SEGMENT_KIND_BEZIER, control1: { x: control1.x, y: control1.y }, control2: { x: control2.x, y: control2.y } };
+}
+
+/**
+ * ペンの作成途中の線の付いてくる線の区間`t`から、最後の点`Pn`の出る側のヒゲを読む（非公開）。`t`が`'bezier'`なら`control1`、そうでなければ`Pn`（ヒゲ無し）。
+ * @param {string|Object} t 付いてくる線の区間
+ * @param {{x: number, y: number}} pn 最後に打った点
+ * @returns {{x: number, y: number}} 出る側のヒゲの先（共有する値。呼び出し側は写して使う）
+ */
+function outHandleOf(t, pn) {
+    return typeof t !== 'string' && t.kind === SEGMENT_KIND_BEZIER ? t.control1 : pn;
+}
+
+/**
+ * ペンの作成途中の線に、押したまま引いたヒゲを当てた線を作る（引いている間の見た目も離したときの確定も、この関数の結果を使う）。
+ * 作成途中の線の点は`[P0..Pn, T]`・区間は`[s1..sn, t]`（`t`＝`Pn→T`）。`handles`が`null`なら`action`によらずクリックと同じ形
+ * （`ADD_POINT`は`addDrawnPoint`、ほかは変えない）。ヒゲの向き・長さは`PenHandleRules`が決め、ここは当てる区間と引っ張る点だけを決める（判定の表の6〜13の行）：
+ *   - `START`（2・4の行）：`t`を`{ bezier, control1: out, control2: out }`、`T`を`out`へ（出る側→最初の区間の`control1`。入る側は始点の外側のヒゲとして呼び出し側が控え、ここでは当てない）。
+ *   - `ADD_POINT`（13の行）：`T`の位置`A`を打った点にし、`A`への区間を`{ bezier, control1: Pnの出る側 ?? Pn, control2: in }`（前の区間の`control2`＝入る側）、
+ *     新しい`t`を`{ bezier, control1: out, control2: out }`、新しい`T`を`out`へ。
+ *   - `CLOSE`（7の行）：`s1`の`control1`を`out`（`s1`が`'line'`なら`control2`は`P1`）、`t`を`{ bezier, control1: Pnの出る側 ?? Pn, control2: in }`（`T`は`P0`のまま。閉じる区間の`control2`＝入る側）。
+ *   - `JOIN`（10の行）：`t`の`control2`を`in`（`t`が`'line'`なら`control1`は`Pn`。入る側→今引いてきた区間の`control2`）。相手の線の端点の区間は`planDrawnLineJoin`の`handles`で当てる。
+ *   - `FINISH`（8の行）：変えない。
+ * 始点の外側のヒゲ（閉じる区間の始点の側）は`buildFinishedDrawnLine`の`startHandle`、描き始めの相手の線の端点の区間は`planDrawnLineJoin`の`handles.start`で当てる。
+ * ペンのときだけ働く（曲線のツール・不明な値は`null`）。`drawn`・`handles`を書き換えず、結果は`drawn`と配列・頂点を共有しない。スタイルは`drawn`のもの。
+ * @param {Object} drawn 作成途中の線
+ * @param {string} action `DRAWN_LINE_PRESS_ACTION`の値
+ * @param {PressHandles|null} handles 押したまま引いたヒゲ。`null`（クリック）ならヒゲを当てない
+ * @param {string} tool ツールの種類（`DRAWN_LINE_TOOL`の値）。ペンのときだけ働く
+ * @returns {Path|null} ヒゲを当てた作成途中の線（常に開いた`Path`。idはnull）。続けて引く線の形でない・ペンでない・不明な値ならnull
+ */
+export function applyDrawnLinePress(drawn, action, handles, tool) {
+    if (!isDrawnLineShape(drawn)) return null;
+    const mode = resolveDrawnToolMode(tool);
+    if (mode === null || !mode.keepSpecs) return null;
+    const data = drawn.toJSON();
+    const points = data.points.map((p) => ({ x: p.x, y: p.y }));
+    const specs = segmentSpecsOf(data).map(copySegmentSpec);
+    if (handles === null || handles === undefined) {
+        if (action === DRAWN_LINE_PRESS_ACTION.ADD_POINT) {
+            const tip = points[points.length - 1];
+            points.push({ x: tip.x, y: tip.y });
+            specs.push(SEGMENT_KIND_LINE);
+        }
+        return buildDrawnDraft(points, data, mode, specs);
+    }
+    const last = specs.length - 1;
+    const t = specs[last];
+    const pn = points[points.length - 2];
+    const { out } = handles;
+    if (action === DRAWN_LINE_PRESS_ACTION.START) {
+        specs[last] = bezierSpec(out, out);
+        points[points.length - 1] = { x: out.x, y: out.y };
+    } else if (action === DRAWN_LINE_PRESS_ACTION.ADD_POINT) {
+        specs[last] = bezierSpec(outHandleOf(t, pn), handles.in);
+        specs.push(bezierSpec(out, out));
+        points.push({ x: out.x, y: out.y });
+    } else if (action === DRAWN_LINE_PRESS_ACTION.CLOSE) {
+        if (last >= 1) {
+            const s1 = specs[0];
+            const s1Bezier = typeof s1 !== 'string' && s1.kind === SEGMENT_KIND_BEZIER;
+            specs[0] = bezierSpec(out, s1Bezier ? s1.control2 : points[1]);
+        }
+        specs[last] = bezierSpec(outHandleOf(t, pn), handles.in);
+    } else if (action === DRAWN_LINE_PRESS_ACTION.JOIN) {
+        specs[last] = bezierSpec(outHandleOf(t, pn), handles.in);
+    }
+    return buildDrawnDraft(points, data, mode, specs);
+}
+
+/**
+ * 作成途中の線の付いてくる線の先`T`（末尾の頂点）の座標を返す。`drawn`を書き換えない。
+ * 打った最後の点`Pn`（末尾から2番目）を返す`getLastDrawnPoint`とは別の口。`EndpointSnapper.beginDrawnLinePress`の`anchor`
+ * （押した所＝吸い付き・丸め済みの`T`。ヒゲの根元）を、図形固有のプロパティ名を読まずに求めるための口。
+ * @param {Object} drawn 作成途中の線
+ * @returns {{x: number, y: number}|null} `T`の新しい座標。続けて引く線の形でない・頂点が2つ未満ならnull
+ */
+export function getDrawnTip(drawn) {
+    if (!isDrawnLineShape(drawn)) return null;
+    const points = drawn.toJSON().points;
+    if (points.length < LINE_POINT_COUNT) return null;
+    const tip = points[points.length - 1];
+    return { x: tip.x, y: tip.y };
+}
+
+/*
+ * ペンのヒゲ（押したまま引いた値）の組み立ての対応の早見（ソースの約束。ここに集める）。
+ * どのヒゲがどの区間のどの引っ張る点になるか：
+ *   出る側（`out`）→ 打った点の次の区間（付いてくる線の区間`t`）の`control1`（`START`・`ADD_POINT`）／閉じるときは最初の区間`s1`の`control1`（`CLOSE`）／
+ *   つながるときは相手の線のその端点の区間の、端点の側の引っ張る点（`planDrawnLineJoin`の`handles.end`）。
+ *   入る側（`in`）→ 打った点へ入る区間の`control2`（`ADD_POINT`）／閉じる区間の`control2`（`CLOSE`）／今引いてきた区間`t`の`control2`（`JOIN`）。
+ *   始点の外側のヒゲ（待機から押したまま引いたときの入る側）→ 閉じる区間の`control2`（`buildFinishedDrawnLine`の`startHandle`）／
+ *   描き始めの相手の線の端点の区間の、端点の側の引っ張る点（`planDrawnLineJoin`の`handles.start`。弧には当てない）。
+ */
 
 /**
  * 作成途中の線の最後の点（頂点の末尾から2番目）を返す。`drawn`を書き換えない。

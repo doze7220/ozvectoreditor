@@ -318,7 +318,7 @@
         *   本RESの「4. 詳細作業内容」のタスク6を記入する。
         *   開発資料に影響があれば『開発資料の更新予定』へ追記する。
 
-*   [ ] タスク7: 押したまま引いたヒゲを線に当てる組み立て（要件2〜4・6）
+*   [x] タスク7: 押したまま引いたヒゲを線に当てる組み立て（要件2〜4・6）
     *   **監査** : あり（新しい組み立て・相手の線の区間を変える）
     *   **対象ファイル** :
         *   `./js/shapes/PathJoinRules.js` :（更新）
@@ -448,6 +448,15 @@
 
 ### タスク7: 押したまま引いたヒゲを線に当てる組み立て
 *   **作業内容** :
+    *   `js/shapes/PathJoinRules.js`（更新）：先頭の責務定義（3行）を、押したまま引いたヒゲを当てる組み立てを含む形に直した。`DrawnLinePressRules.js`から`DRAWN_LINE_PRESS_ACTION`をimport（`shapes/`内）。
+        *   ツールの種類の表（`resolveDrawnToolMode`）に`handleDrag`（ペンだけ真）を足し、`acceptsDrawnHandleDrag(tool)`で外へ出した。
+        *   `applyDrawnLinePress(drawn, action, handles, tool)`：`handles = { out, in }`（`PenHandleRules`の結果をそのまま受ける形。`PressHandles`のtypedef）。`START`・`ADD_POINT`・`CLOSE`・`JOIN`・`FINISH`を2章のとおり。`handles`が`null`のときは`ADD_POINT`が`addDrawnPoint`と同じ形、ほかは変えない。ペン以外・続けて引く線の形でないときは`null`。
+        *   `getDrawnTip(drawn)`：末尾の頂点`T`の新しい座標（`getLastDrawnPoint`は`Pn`）。
+        *   `buildFinishedDrawnLine(drawn, closed, tool, startHandle = null)`：ペンで閉じるとき、`startHandle`があれば閉じる区間を`{ bezier, control1: t.control1 ?? Pn, control2: startHandle }`にする（非公開の`closedSegmentSpecs`に引数を足した）。
+        *   `planDrawnLineJoin(…, tool, handles = { start: null, end: null })`：非公開の`withSnapHandles`・`applyEndpointHandle`で、計画の前に相手の線の写し（同じid）の端点の区間へ当てる。弧・`null`・端点と同じ座標は当てない。同じ`shapeId`の両端は先に当てた写しに続けて当てる。
+        *   非公開の`bezierSpec`・`outHandleOf`を足した。どのヒゲがどの区間のどの引っ張る点になるかの対応は、`applyDrawnLinePress`のJSDocと、その後ろの早見のコメントに書いた。
+    *   `test/shapes/PathJoinRules.pen.test.js`（新規）：2章の各行（`START`・`ADD_POINT`・`CLOSE`・`JOIN`・`FINISH`、`handles`が`null`、`Alt`で角・なめらか、`'curve'`で`null`・`acceptsDrawnHandleDrag`が偽、`getDrawnTip`）、閉じる区間の`startHandle`、描き足し（相手の始点・終点・曲線の区間・`Line`）、つながる（`start`・`end`）、同じ線の両端で閉じる（`Line`・開いたパス）、弧の端点（形が変わらない）、後続操作（先を動かす・最後の点を消す・終える）でヒゲが残ること、引数を書き換えないこと。
+    *   `node --test`全件合格（5716件）、`node tools/check-rules.js`違反0件。
 
 ### タスク8: 押下の手順を`EndpointSnapper`に足し、クリックの道筋を判定の表で分ける
 *   **作業内容** :
@@ -480,4 +489,5 @@
 *   **画面の見た目**：ペンのボタンのアイコン（✒）、ヒゲと前の区間の追従、付いてくる線の曲がり、閉じる・描き足し・つながるでの形は、テストを置かない範囲なのでテストプレイで確かめてほしい。
 *   **タスク2の実施メモ**：`ToolIconWiring`は変えていない。ペンの自動の名前の呼び名は`'ペン'`だが、タスク2の時点ではペンが`Line`を作るため、確定した図形の名前は`Line`の種類の呼び名（直線）のまま（タスク5で変わる）。`index.html`のボタン（`#tool-pen`・✒）の見た目と、`1`・`3`〜`5`のキー、`P`（今は図形作成のモードへ戻る＝ペン）は目視で確認したい。`makeShape`の補助関数（`VectorModel.items`・`CanvasFileOperations.export/png`）と`roundtrip`の`mk`には`'line'`のとき`new Line`を作る分岐を足した（タスク5以降も直線の図形を作るのに使える）。
 *   **タスク4の実施メモ**：画面のペンは作成途中が`Line`（タスク5まで）だが、`tool`が`'pen'`なので最初の`mousemove`（`moveDrawnTip`）から`Path`（`'line'`の区間1つ）になる。終えた線はいつもパスで、自動の名前は「パス n」になる。`startHandle`・`handles`は引数に足していない（タスク7・8）。ペンの閉じる区間の`control2`は`startHandle`が無いので`P0`にしている（`t`が`'line'`なら直線）。
+*   **タスク7の実施メモ**：`applyDrawnLinePress`の`handles`は`{ out, in }`の2つだけを読む（`PenHandleRules`の`broken`は読まない）。`planDrawnLineJoin`は`drawn`の頂点のうち描き始め以外をすべて足す（付いてくる線の先`T`を含む。終えた線を渡す前提）。`CLOSE`の`s1`が`'line'`のときの`control2`は`P1`（点が3つ未満でこの行に当たるときは`s1`を変えない）。`planDrawnLineJoin`は引数`shapes`を直接書き換えず、当てた写しで置き換えた新しい配列を使う。目視で確かめたいのは、描き足し・つながる確定の瞬間に相手の線の端点の近くの形が変わること。
 *   **タスク5の実施メモ**：この時点で画面のペンは作成途中も終えた線もパス（自動の名前は「パス n」、点2つでもパス）。曲線のツールは画面から選べないため、`'curve'`の挙動はテストだけで保つ。`resolveDrawnToolMode`の曲線のツールの行は`kind`が`SEGMENT_KIND_BEZIER`だけになり、`buildDrawnDraft`・`drawnSegmentSpecs`の`SEGMENT_KIND_LINE`分岐は今は使われない（タスク5では整理していない）。
