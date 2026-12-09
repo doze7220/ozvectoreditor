@@ -60,7 +60,7 @@ export function roundPointToUnit(point, step) {
  * (b) 移動量を軸ごとに独立に刻みの倍数へ丸める。
  * 刻みが正の有限の数値でないときは丸めず、入力と同じ値を新しいオブジェクトで返す。
  * 丸めた結果に`-0`は含めない。引数を書き換えない。
- * 既存の図形・読み込み・出力・貼り付けのずらし量は丸めない。曲線の作成時の制御点も丸めない（曲線のツールは `Path` を作り、制御点を持つ図形を作らないので該当する操作が無い）。
+ * 既存の図形・読み込み・出力・貼り付けのずらし量は丸めない。ペンのヒゲの先は丸める（`BezierHandleRules`経由で`roundPointToUnit`などを呼ぶ）。曲線のツールの制御点は打った点から求め直す値なので丸めない。
  * @param {{dx: number, dy: number}} delta 移動量
  * @param {number|null} step 刻み
  * @returns {{dx: number, dy: number}} 丸めた移動量（新しいオブジェクト）

@@ -3,7 +3,7 @@
  * 線を引いている途中の吸い付き＝描き始めの端点を除く端点と作成途中の線の始点、吸い付く先の点の走査と距離の測り方＝吸い付くだけの規則`VertexSnapRules`と共有）を、状態を持たない関数と定数として提供する。
  * 表示倍率（`ViewTransform`）・モデル・履歴・DOM・操作モード・図形idの形式を知らない（許容距離はワールドの長さで引数に受け取り、図形idは不透明な値として写す）。
  */
-import { isDrawnLineTool, isJoinableLine,canCloseByMergingEnds, canCloseDrawnLine, lineEndpointOf, endpointVertexIndexOf } from './PathJoinRules.js';
+import { isDrawnLineTool, isJoinableLine, canCloseByMergingEnds, canCloseDrawnLine, lineEndpointOf, endpointVertexIndexOf } from './PathJoinRules.js';
 
 /**
  * 端点へ吸い付く距離（画面上のpx）。唯一の定義箇所。
@@ -169,7 +169,7 @@ export function isDrawnStartSnap(snap) {
 
 /**
  * 線を引いている途中の吸い付く先を1つ選ぶ。
- * 1. 端点：作成途中の線は続けて引く線の形で常に結合できる線（`isJoinableLine(drawn)`が真）のため、直線・曲線のツールのどちらでも既存の端点を候補にする
+ * 1. 端点：作成途中の線は続けて引く線の形で常に結合できる線（`isJoinableLine(drawn)`が真）のため、ペン・曲線のツールのどちらでも既存の端点を候補にする
  *    （偽なら端点を走査せず結果なし・距離`Infinity`とする分岐はコードに残る）。
  *    `findSnapTarget`と同じ対象・走査順・選び方。ただし`startSnap`が`null`でなければ、その図形のその端点だけを対象にしない
  *    （同じ図形のもう一方の端点は頂点の数によらず対象。`canCloseByMergingEnds`は使わない）。

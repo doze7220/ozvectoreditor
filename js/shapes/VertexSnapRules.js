@@ -100,7 +100,7 @@ export function isVertexSnapDrawStartShapeType(shapeType) {
 /**
  * 弧・矩形・円のツールの2つ目の点（`DRAWING`の`mousemove`）で吸い付くだけが働く図形種別か。
  * `'rect'`だけ真。円・弧の2つ目の点は外接する四角の角に当たり、頂点に合わせても円がその頂点を通らないため吸い付かせない。
- * 直線・曲線のツールの2点目以降は作成途中の線の照会で扱うためここでは偽。
+ * ペン・曲線のツールの2点目以降は作成途中の線の照会で扱うためここでは偽。
  * @param {*} shapeType 描く図形種別
  * @returns {boolean} `'rect'`のときだけ真
  */

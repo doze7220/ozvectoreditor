@@ -88,7 +88,7 @@ const NO_EDIT_RECORDER = Object.freeze({
  *     描き終えを反映する（両方nullなら何もせずfalse。それ以外は作成途中の図形を破棄して反映しtrue）。`tool`は今の図形種別（解釈せず補助へ渡す）
  * @property {(dragged: {shapeId: string, end: string}, snap: Object) => boolean} joinDraggedEndpoint
  *     ドラッグした端点の結合・閉じるを反映する（開いている編集操作の中で行い、記録は呼び出し側）
- * @property {() => boolean} isDrawingLine 線を引いている途中か（作成途中の図形が直線・曲線のツールの線か）。既定は常にfalse
+ * @property {() => boolean} isDrawingLine 線を引いている途中か（作成途中の図形がペン・曲線のツールの線か）。既定は常にfalse
  *     （補助が注入されないときは今の2クリックの直線のまま動き、以下の項目は呼ばれない）
  * @property {(startSnap: Object|null, point: {x: number, y: number}) => ({x: number, y: number}|null)} findDrawnLinePointSnap
  *     線を引いている途中の吸い付きを照会する（結合する吸い付き＝描き始めの端点を除き、条件を満たせば作成途中の線の始点も対象、
@@ -305,7 +305,7 @@ export function hasCtrlModifier(event) {
  * ペンの押したまま引く操作は、handleMouseDownの(5-1)でDragTrackerのセッション（閾値・click抑止'whenMoved'）を始め、待機でも線を引いている途中でも受ける
  * （動かさなければクリックと同じ道筋。引いている間はキーを受けない）。押した所・ヒゲの控え（#penPress・#drawStartHandle）は作業用フィールドで、
  * ヒゲの向き・長さ（resolvePenHandles）・押下の判定と反映（補助のbeginDrawnLinePress・previewDrawnLinePress・finishDrawnLinePress・cancelDrawnLinePress）は規則と補助へ渡すだけで、本クラスは持たない。
- * 直線・曲線のツールで線を引いている途中（DRAWINGで、注入された補助のisDrawingLine()が真）は、mousemove・click・Escの枝で補助の線を引く手順
+ * ペン・曲線のツールで線を引いている途中（DRAWINGで、注入された補助のisDrawingLine()が真）は、mousemove・click・Escの枝で補助の線を引く手順
  * （findDrawnLinePointSnap・getDrawnLineLastPoint・clickDrawnLine・finishDrawnLine・removeDrawnLinePoint）を呼ぶだけで、打った点の並び・終える／閉じる／最後の点かの判定は
  * 持たない（点の並びはVectorModelの作成途中の図形だけが持ち、作業用フィールドも足さない）。付いてくる線の先は、吸い付けば端点の座標、吸い付かずShiftなら
  * 最後の点を基準にMoveDirectionRulesで限定した移動量をUnitSnapRulesのroundConstrainedPointFromOriginToUnitで丸めた位置、それ以外は今のroundPointToUnit。
@@ -317,13 +317,13 @@ export function hasCtrlModifier(event) {
  * beginEdit()／commitEdit()で挟んで開始・確定を伝える（履歴の保持・適用は行わない。記録先はコンストラクタ第4引数）。
  * 範囲選択・クリック選択・全選択・選択解除・ホバー・パン・ズーム・モード/図形種別の切り替えは編集操作として伝えない。
  * キャンバスのmouseleaveは購読しないため、カーソルがキャンバスの外へ出てもホバーの強調は解除しない（ホバーの強調がキャンバスの外で残る）。
- * Shiftが効くのは、本体ドラッグの移動方向の限定・拡大縮小の比率の保持・回転の15度刻み・直線・曲線のツールで線を引いている途中の付いてくる線の先・グラデーションのハンドルを引く向きと引き直す向きの限定だけで、
+ * Shiftが効くのは、本体ドラッグの移動方向の限定・拡大縮小の比率の保持・回転の15度刻み・ペン・曲線のツールで線を引いている途中の付いてくる線の先・グラデーションのハンドルを引く向きと引き直す向きの限定だけで、
  * 頂点のハンドルのドラッグ・範囲選択・図形の作成（線を引いている途中の付いてくる線の先を除く）・パンには効かない。
  * Alt+ドラッグの複製は選択集合の中の図形の本体を押したときだけ始まる。選択集合の外の図形の本体の上の押下は（Altを押していても）何も始めない。
  * Ctrl+クリックは、一覧から選んだ変えられない図形の選択を保ったまま、当たった変えられる図形を足す・外す。
  * スナップの丸めを当てるのは入力の入口（図形の作成で打つ点・本体の移動・頂点のドラッグ・拡大縮小）だけで、既存の図形の座標
  * （開いただけ・スナップを切り替えただけでは変わらない）・読み込み・出力・貼り付け・複製のずらし量には当てない。
- * 吸い付きの照会と反映（結合する吸い付き＝直線・曲線のツールで描くときの描き足し・結合・閉じる、吸い付くだけ＝ほかの図形の頂点に合わせるだけで結合しない）は、
+ * 吸い付きの照会と反映（結合する吸い付き＝ペン・曲線のツールで描くときの描き足し・結合・閉じる、吸い付くだけ＝ほかの図形の頂点に合わせるだけで結合しない）は、
  * 注入された補助（EndpointSnapAssist。コンストラクタ第5引数）へ委ね、本クラスは呼ぶ場面の配線と吸い付きの表示（model.setSnapPoint/clearSnapPoint。
  * 結合する吸い付きか吸い付くだけかの別は補助のisVertexSnapへ問い合わせて渡す）の設定・消去のみを行う。
  * Ctrl（hasCtrlModifier）を押している間は、この吸い付きを照会せず表示も消す（図形作成の描き始めのclick・描いている途中と図形作成モードのIDLEのmousemove、
@@ -932,7 +932,7 @@ export class InputTracker {
      * (1)ドラッグ中（パン・左ドラッグ。閾値以前を含む）の場合：拡大縮小・回転・グラデーション・下絵のドラッグ中（isScalingSelection()が真。下絵のドラッグは注入のendUnderlayDrag(true)で引き始めに戻す。記録しない）なら、
      * DragTracker.cancel({ suppressClick: true })で中断し（#onLeftDragCancelが控えの図形のインスタンス・グラデーションの引き始めの値へ戻して記録しない。
      * 中断の後に離したときのclickを1回抑止する）trueを返す。それ以外のドラッグ（パン・本体ドラッグ・ハンドル変形・範囲選択）は何もしない（false）。
-     * (2)DRAWING状態なら、線を引いている途中（直線・曲線のツール）は注入された補助のfinishDrawnLine(#drawStartSnap)で開いたまま終えて残し
+     * (2)DRAWING状態なら、線を引いている途中（ペン・曲線のツール）は注入された補助のfinishDrawnLine(#drawStartSnap)で開いたまま終えて残し
      * （打った点が始点だけなら何も残さない）、それ以外はcancelDraft()で作成途中の図形を破棄する。どちらもIDLE状態へ戻し、
      * #resetSnapState()で吸い付きの状態と表示を消す（変更通知は補助・cancelDraftに従う）。
      * (3)頂点の選択が1つ以上あれば、clearSelectedVertices()で頂点の選択だけを空にする（図形の選択・頂点の表示はそのまま）。
@@ -1010,7 +1010,7 @@ export class InputTracker {
      * 変更しないもの：操作モード・図形種別・選択集合・ホバー状態（これらのクリアは呼び出し側・replaceAllShapesの責務）、
      * スペース押下状態（キーの物理状態であり進行中操作ではないため）。
      * 最後にカーソル形状を再評価する。
-     * `performUndo`は先に`removeLastLinePoint()`を呼ぶため、線を引いている途中にここへは来ない。ここで捨てた作成途中の図形（直線・曲線のツール以外）の有無を
+     * `performUndo`は先に`removeLastLinePoint()`を呼ぶため、線を引いている途中にここへは来ない。ここで捨てた作成途中の図形（ペン・曲線のツール以外）の有無を
      * `performUndo`（`main.js`）がこの戻り値で判定している。中断する対象を増やす場合は`performUndo`の判定を見直す。
      * @returns {boolean} 何かを中断したらtrue（何も進行していなければfalse）
      */
@@ -1150,7 +1150,7 @@ export class InputTracker {
     }
 
     /**
-     * 線を引いている途中か。DRAWING状態で、かつ注入された補助のisDrawingLine()が真（作成途中の図形が直線・曲線のツールの線）。
+     * 線を引いている途中か。DRAWING状態で、かつ注入された補助のisDrawingLine()が真（作成途中の図形がペン・曲線のツールの線）。
      * @returns {boolean} 線を引いている途中ならtrue
      */
     #isDrawingLine() {
@@ -1220,11 +1220,11 @@ export class InputTracker {
      * （roundPointToUnit。スナップOFFでは丸めずカーソル位置）に追従させる。
      * Ctrl（hasCtrlModifier）を見るのはこのmousemoveイベント。Ctrlの間は吸い付きを照会せず（照会結果がnullのときと同じ経路で
      * 保持をnull・表示を消す）、スナップでも丸めない。
-     * 線を引いている途中（直線・曲線のツール。補助のisDrawingLine()が真）は、先頭の枝で補助のfindDrawnLinePointSnap(#drawStartSnap, 丸めていないカーソル位置)を照会して
+     * 線を引いている途中（ペン・曲線のツール。補助のisDrawingLine()が真）は、先頭の枝で補助のfindDrawnLinePointSnap(#drawStartSnap, 丸めていないカーソル位置)を照会して
      * #drawEndSnapに保持・表示し、付いてくる線の先を、吸い付けばその座標、吸い付かなければ#resolveDrawnLineEnd（Shiftなら最後の点を基準に
      * 向きを限定して丸める。それ以外は今のroundPointToUnit）に、補助のmoveDrawnLineTipで追従させる（曲線のツールは引っ張る点も補助が求め直す）。吸い付いたときは限定もスナップもしない。Shiftを見るのはこのmousemoveイベント。
      * IDLE状態かつ図形作成モード中は、描く図形種別で補助のfindDrawStartSnapにより吸い付きを照会して表示だけを更新する
-     * （直線・曲線・矩形・円・弧のツールで働く。Ctrlの間は照会せず表示を消す）。
+     * （ペン・曲線・矩形・円・弧のツールで働く。Ctrlの間は照会せず表示を消す）。
      * Modelへ渡す座標・当たり判定に用いる座標はすべてワールド座標（getWorldCoordinate由来）。
      * ドラッグセッション中（パン・左ドラッグ。閾値以前を含む）は何もしない。追従はDragTrackerのonMoveが担い
      * （パンは#beginPan、左ドラッグは#applyLeftDragUpdate）、ホバー判定・作成途中図形の更新は走らせない。
@@ -1447,8 +1447,8 @@ export class InputTracker {
      * DRAWING状態で線を引いている途中（ペン・曲線のツール。補助のisDrawingLine()が真）は、補助のclickDrawnLine(#drawStartSnap, #drawEndSnap, 図形種別, #drawStartHandle)へ委ねる
      * （閉じる・開いたまま終える・つながる・点を打つの判定と反映・記録は補助側）。戻り値が偽（終えた）ならIDLE状態へ戻して#resetSnapState()、
      * 真（点を打って引き続ける）なら#drawEndSnapをnull・表示を消す（次のmousemoveで照会し直す）。
-     * 打つ点の位置はクリック位置で取り直さず、直前のmousemoveで決めた付いてくる線の先（吸い付けばその座標、吸い付かなければ#resolveDrawnLineEndの位置）。次の段落以降は直線・曲線のツール以外のDRAWING状態の説明。
-     * DRAWING状態（直線・曲線のツール以外）では、まず注入された吸い付きの補助のcommitDrawnLine(#drawStartSnap, #drawEndSnap)を呼ぶ
+     * 打つ点の位置はクリック位置で取り直さず、直前のmousemoveで決めた付いてくる線の先（吸い付けばその座標、吸い付かなければ#resolveDrawnLineEndの位置）。次の段落以降はペン・曲線のツール以外のDRAWING状態の説明。
+     * DRAWING状態（ペン・曲線のツール以外）では、まず注入された吸い付きの補助のcommitDrawnLine(#drawStartSnap, #drawEndSnap)を呼ぶ
      * （描き終えの端点は、クリック位置で取り直さず直前のmousemoveで照会した#drawEndSnapを使う。吸い付いた状態で止めてからCtrlを押してクリックしても、
      * Ctrlを見るのはmousemoveなので保持した結果で結合になる）。
      * trueなら補助が反映済み（記録も補助側）。falseのときだけ、作成中の図形を確定登録する。

@@ -186,7 +186,7 @@ test('findDrawEndSnap: 矩形は端点の近くでもVertexSnap', () => {
     assert.deepEqual(snapper.findDrawEndSnap('rect', { x: 101, y: 0 }), vertex(100, 0));
 });
 
-test('findDrawEndSnap: 円・弧・直線・曲線・未知はnullで、screenLengthToWorldを呼ばない', () => {
+test('findDrawEndSnap: 円・弧・ペン・直線・曲線・未知はnullで、screenLengthToWorldを呼ばない', () => {
     const a = makeLine('a', 0, 0, 100, 0);
     for (const type of ['circle', 'arc', 'pen', 'line', 'curve', 'path', 'unknown']) {
         const { snapper, lengths, calls } = setupFake([a], null);

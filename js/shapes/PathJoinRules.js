@@ -966,10 +966,10 @@ export function removeLastDrawnPoint(drawn, tool) {
  * `{ bezier, control1: t.control1, control2: P0 }`、そうでなければ`'line'`。
  * 曲線のツールは区間を打った点だけから求め直す（`drawnCurveSegments`。付いてくる線の先は含めない）。点2つで開いたまま終えた線は`Line`になる（データ上は直線）。
  * 閉じて終えるとき、曲線のツールなら閉じたパスは1周を折り返して求める（始点のところもなめらかになる）。このため、始点へ吸い付いている間の形と閉じた後の形は始点付近で少し変わる。
- * @param {Object} drawn 作成途中の線
- * @param {boolean} [closed=false] 閉じて終えるか
  * ペンで閉じるとき`startHandle`（始点の外側のヒゲ＝閉じる区間の始点の側の引っ張る点）があれば、閉じる区間は`t`が`'line'`でも
  * `{ bezier, control1: t.control1 ?? Pn, control2: startHandle }`の曲線になる（`startHandle`が無ければ上のとおり）。開いたまま終えるときと曲線のツールでは使わない。
+ * @param {Object} drawn 作成途中の線
+ * @param {boolean} [closed=false] 閉じて終えるか
  * @param {string} tool ツールの種類（`DRAWN_LINE_TOOL`の値）。値でなければ`null`
  * @param {{x: number, y: number}|null} [startHandle] 閉じる区間の`control2`にする始点の外側のヒゲ（絶対座標）。省くと`null`
  * @returns {Line|Path|null} 開いたまま：打った点が2つ未満でnull・2つで`Line`（ペンは`Path`）・3つ以上で開いた`Path`。閉じて：打った点が`CLOSED_MIN_POINTS`未満でnull、それ以外は閉じた`Path`（始点を重ねて足さない）。続けて引く線の形でない・ツールの種類が不明ならnull（idはnull）

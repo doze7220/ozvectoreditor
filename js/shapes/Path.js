@@ -133,7 +133,7 @@ export function resolveSegmentControls(data) {
  * updateDraftEnd・getVertexIndexForHandle・intersectsRect・toJSON・static fromJSON・toDrawElement・isFillable・hitTestFill・drawOutline・getHandlePosition・getVertexHandleNames・createTransformed・appendOutline・isInsideOutline・getStrokeCapJoinUse・getBezierHandles・createWithBezierHandle）を自律実装する。座標はすべてワールド座標。
  * 契約のメソッドの用途：`getStrokeCapJoinUse`は線の設定の小パネルの端・角の欄のため。
  * パスは`ShapeFactory.create`の曲線のツールの描き始めでも作られる（頂点2つ・区間1つの曲線）。
- * 直線・曲線のツールで続けて引く線（点が3つ以上）も`PathJoinRules`が作り、作成途中の図形にもなる。
+ * ペン・曲線のツールで続けて引く線（点が3つ以上）も`PathJoinRules`が作り、作成途中の図形にもなる。
  * スタイルは共通プロパティ`strokeColor`・`strokeWidth`・`strokePosition`・`strokeCap`・`strokeJoin`・`fillColor`・`fillGradient`として読まれる（`strokePosition`は閉じたパスだけ`'inside'`・`'center'`・`'outside'`、開いたパスは常に`null`＝中央。`strokeCap`・`strokeJoin`は閉じたパスの端・頂点2つのパスの角など効かない形でも値を保つ）。
  */
 export class Path {
@@ -547,7 +547,7 @@ export class Path {
     }
 
     /**
-     * 作図中にカーソル位置へ追従させる。直線・曲線のツールで続けて引く作成途中の線（開いたパス）の
+     * 作図中にカーソル位置へ追従させる。ペン・曲線のツールで続けて引く作成途中の線（開いたパス）の
      * 付いてくる線の先（最後の頂点）を動かす。呼ぶのは`VectorModel.updateDraft`。
      * @param {number} x - 追従先のX座標（ワールド座標）
      * @param {number} y - 追従先のY座標（ワールド座標）

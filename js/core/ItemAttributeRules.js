@@ -87,7 +87,7 @@ function countName(maxByLabel, name) {
 
 /**
  * アイテムの自動の名前の呼び名を返す。
- * 図形の呼び名は、図形データの `type` で決まる。曲線のツールで点を2つだけ打って終えた線は `type` が line なので「直線 n」になる。
+ * 図形の呼び名は、図形データの `type` で決まる。ペンで点を2つだけ打って終えた線は `type` が path なので「パス n」になる（`type` が line の図形は読み込み専用）。
  * @param {Object} item - アイテム
  * @returns {string} 呼び名（フォルダは「フォルダ」、図形は種別の呼び名）
  */

@@ -375,7 +375,7 @@
         *   本RESの「4. 詳細作業内容」のタスク9を記入する。
         *   開発資料に影響があれば『開発資料の更新予定』へ追記する。
 
-*   [ ] タスク10: 直線・曲線のツールの古い記述を直す（要件1）
+*   [x] タスク10: 直線・曲線のツールの古い記述を直す（要件1）
     *   **監査** : あり（コメントの文言だけだが、決まりの記述を今の形に合わせる判断を含む。例：`UnitSnapRules.js` 63行の「曲線の作成時の制御点も丸めない」を、ペンのヒゲの先は丸める形へ直す）
     *   **対象ファイル** :
         *   `./js/core/InputTracker.js`・`./js/shapes/PathJoinRules.js`・`./js/edit/EndpointSnapper.js`・`./js/core/KeyboardShortcuts.js`・`./js/core/VectorModel.js`・`./js/shapes/Path.js`・`./js/main.js`・`./js/shapes/EndpointSnapRules.js`・`./js/shapes/VertexSnapRules.js`・`./js/core/ShapeFactory.js`・`./js/core/UnitSnapRules.js`・`./js/core/MoveDirectionRules.js`・`./js/core/ItemAttributeRules.js` :（更新。コメントだけ）
@@ -484,6 +484,13 @@
 
 ### タスク10: 直線・曲線のツールの古い記述を直す
 *   **作業内容** :
+    *   対象13ファイル（`InputTracker`・`PathJoinRules`・`EndpointSnapper`・`KeyboardShortcuts`・`VectorModel`・`Path`・`main.js`・`EndpointSnapRules`・`VertexSnapRules`・`ShapeFactory`・`UnitSnapRules`・`MoveDirectionRules`・`ItemAttributeRules`）のコメントだけ直した。処理・先頭の責務定義は変えていない。
+    *   「直線・曲線のツール」を「ペン・曲線のツール」へ置き換えた（先頭の責務定義の外のコメント）。`InputTracker`の「直線・曲線・矩形・円・弧のツール」は「ペン・曲線・…」へ、`EndpointSnapper`の「直線のツールの作成途中の線」はペンの説明へ直した。
+    *   `UnitSnapRules`：ペンのヒゲの先は丸める（`BezierHandleRules`経由）、曲線のツールの制御点は求め直す値なので丸めない、へ直した。`MoveDirectionRules`：呼ぶ所の列挙に「ペン」のヒゲ（`BezierHandleRules`経由）を足した。`ItemAttributeRules`：自動の名前の例を「ペンで点を2つ打った線は`path`で『パス n』」へ直した。
+    *   追加仕様：(1)`EndpointSnapRules`のimport行のカンマの後の空白、(2)`EndpointSnapper.vertexSnap.test.js`のテスト名に「ペン」、(4)`PathJoinRules`の`buildFinishedDrawnLine`のJSDocで`startHandle`の説明段落を`@param`より前へ移した。(3)`DrawnLinePressRules`の判定の表は、行9・10の`handles`・行12・13の補足がすでにRES2章の表と一致していたため変更なし。
+    *   `node --test`全件合格（5733件）、`node tools/check-rules.js`違反0件。
+    *   修正：`DrawnLinePressRules.js`先頭コメントの判定の表の9・10・12・13の行が実際にはRES2章の表より短かったため、RESの表の字句（`handles = {…}`・直線／長さ0で曲線の補足）を足して一致させた（コメントのみ）。
+    *   開発資料への影響：なし。
 
 ### タスク11: 開発資料への反映（固定タスク）
 *   **作業内容** :

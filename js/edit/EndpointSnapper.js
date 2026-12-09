@@ -129,8 +129,8 @@ export class EndpointSnapper {
     }
 
     /**
-     * 直線・曲線のツールで描き始めるときの吸い付く端点を照会する。
-     * `isSnapDrawShapeType(shapeType)`が偽（直線・曲線のツール以外）なら`screenLengthToWorld`も呼ばず`null`。
+     * ペン・曲線のツールで描き始めるときの吸い付く端点を照会する。
+     * `isSnapDrawShapeType(shapeType)`が偽（ペン・曲線のツール以外）なら`screenLengthToWorld`も呼ばず`null`。
      * 真なら`findSnapTarget(model.getEditableShapes(), point, screenLengthToWorld(SNAP_TOLERANCE_SCREEN_PX))`。
      * 結合する吸い付きだけの照会。`InputTracker`は`findDrawStartSnap`を呼び、その中で使われる。
      * @param {*} shapeType 描く図形種別（不透明な値として規則へ渡す）
@@ -152,7 +152,7 @@ export class EndpointSnapper {
      * 描き始め（図形作成モードのIDLEの`mousemove`の表示と1点目のクリック）の吸い付き先を照会する。
      *
      * 処理順:
-     *   1. `joinSnap = findDrawSnap(shapeType, point)`（直線・曲線のツールだけ結果が出る）。
+     *   1. `joinSnap = findDrawSnap(shapeType, point)`（ペン・曲線のツールだけ結果が出る）。
      *   2. `isVertexSnapDrawStartShapeType(shapeType)`が偽なら`joinSnap`を返す。
      *   3. 真なら`chooseSnapTarget(point, joinSnap, findVertexSnapTarget(model.getEditableShapes(), point, screenLengthToWorld(SNAP_TOLERANCE_SCREEN_PX), []))`。
      *
@@ -376,7 +376,7 @@ export class EndpointSnapper {
 
     /**
      * 線を引いている途中か（作成途中の図形が続けて引く線の形＝直線、または区間の種類によらず開いたパスか）を返す。
-     * 直線のツールの作成途中の線は直線か直線の区間だけの開いたパス、曲線のツールの作成途中の線は`'bezier'`の区間の開いたパス
+     * ペンの作成途中の線は直線の区間だけの開いたパス（ヒゲがあれば`'bezier'`の区間を含む）、曲線のツールの作成途中の線は`'bezier'`の区間の開いたパス
      * （打った点が1つの間も頂点2つの曲線のパス）。弧・矩形・円の作成途中の図形は当たらない。
      * モデル・記録先を変えない。
      * @returns {boolean} 線を引いている途中ならtrue

@@ -60,7 +60,7 @@ import { createDrawnCurve, createPenDraft, DRAWN_LINE_TOOL } from '../shapes/Pat
  * 'line'は読み込み専用（`create: null`）。'curve'は仕組み（`createDrawnCurve`・`'bezier'`の区間）だけを残してツールに出さない項（`toolbar: false`。作業データのエラー文を保つため項も残す）。
  * curveのcreateは曲線のパス（Path）を作るため、createの戻り値のtypeはcurveでは種別と一致しない。
  * curveのcreateをPathにした置き場所の理由：`ShapeFactory.create`の`js/`内の呼び出し元は`VectorModel.startDraft`だけで、ツールと作成途中の図形の対応づけをこの対応表（`core/`で唯一許された対応づけ）に閉じれば、`VectorModel`・`InputTracker`に図形種別の比較や配線を足さずに済む。
- * 直線・曲線のツールのどちらかは作成途中のパスの区間（直線の区間か`'bezier'`の区間）が持つ。引っ張る点は`PathJoinRules`が点の並びから求め直す。
+ * ペン・曲線のツールのどちらかは作成途中のパスの区間（直線の区間か`'bezier'`の区間）が持つ。引っ張る点は`PathJoinRules`が点の並びから求め直す。
  * createがnullの読み込み専用のエントリ（line・path）は`SHAPE_TYPES`に入らず、ツールパレットのボタンは不要。
  * 並びを変えるときは、`index.html`の左のツールバーのボタン順と各ボタンの`title`（ショートカット併記）も手動で揃える。
  * 図形種別を追加する手順は、ファイル先頭の「図形種別の追加手順」を参照。
