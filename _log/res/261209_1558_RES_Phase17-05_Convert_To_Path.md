@@ -181,7 +181,7 @@
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する（2章 責務の持ち主の1行。記載済み）。
 
-*   [ ] タスク3: 1件の編集の手順`PathConvertEditor`
+*   [x] タスク3: 1件の編集の手順`PathConvertEditor`
     *   **監査** : あり（新しい編集操作・履歴の1件・行の値と選択の保ち方）
     *   **対象ファイル** :
         *   `./js/edit/PathConvertEditor.js` :（新規）
@@ -247,7 +247,9 @@
 
 ### タスク3: 1件の編集の手順`PathConvertEditor`
 *   **作業内容** :
-    *   (未記入)
+    *   `js/edit/PathConvertEditor.js`を新規作成。先頭の責務定義・「依存の向き」の1行コメント・`../shapes/PathConvertRules.js`のimport行の直前の例外のコメント`// check-rules-ignore import: …`（理由入り）。公開：`canConvert()`（`getEditableSelectedShapes().some(isPathConvertibleShape)`）・`convertSelected()`（計画が空なら記録先・モデルに触れず`false`。それ以外は頂点の選択の読み替えを先に求め、`beginEdit` → 読み替えが要るときだけ`clearSelectedVertices` → `replaceShapesKeepingIds` → 読み替えが要るときだけ`setSelectedVertices` → `commitEdit`）。非公開：`#remapSelectedVertices`（番号で読み替え。ハンドル名の形式は解釈しない）。クラスのJSDocに手順・行の値の保ち方・依存の制約・前提を記載。
+    *   テスト`test/edit/PathConvertEditor.test.js`（8件：照会・変換・変えられないとき・選択外／隠れた／ロックの除外・頂点の選択の読み替えと並び・置き換えの通知の時点で古いハンドル名が残らないこと・頂点を選んでいないとき触れないこと）、`PathConvertEditor.items.test.js`（4件：行の値・複合パス・切り抜き・塗れるかの保持）を新規作成。
+    *   `node --test`は5885件全合格、`node tools/check-rules.js`は違反0件（例外のコメントの1行のみ。`[ignore]`の違反なし）。
 
 ### タスク4: メニュー「パス」の「パスに変換」の項目と配線
 *   **作業内容** :
@@ -273,3 +275,4 @@
 *   **画面での確かめ（`node --test`で確かめられない範囲）**：メニューの「パスに変換」の押せる／押せない見た目、変換の前後で画面・書き出したJS・PNGの見た目が変わらないこと、変換した円の点からヒゲを引いて形をゆがめられること、四角の角から点の切り替えでヒゲを引き出せること、取り消し1回で四角・円・弧・直線に戻ること。
 *   **タスク1の記録**：開発資料の更新予定は「1章 層の地図の共通の関数の列挙へ`EllipseBezier`を足す」（既に記載済みの更新予定のとおり。資料本体は未変更）。`EllipseBezier`のテストで円・弧の見本を作るとき、`new Ellipse(x, y, x2, y)`のように中心と同じ高さへ指す引数は縦半径0の退化した楕円になるため、縦横が違う引数を使うこと。
 *   **タスク2の記録**：開発資料の更新予定は「2章 責務の持ち主へ、パスの形への読み替えの式の1行を足す」（既に記載済みの更新予定のとおり。資料本体は未変更）。`PathConvertRules`の線の位置のテストは、四角の`'center'`・開いたパス（弧・直線）の`null`と、閉じた四角・円の`'inside'`・`'outside'`を見ている。`PathConvertRules.js`は`PathVertexRules`・`PathJoinRules`・`EllipseBezier`・`Path`をimportし、`shapes/ → shapes/`の向きだけなので検査の例外は不要。
+*   **タスク3の記録**：開発資料の更新予定は「1章 importの表の`js/edit/ -> js/shapes/`の「出元だけ」へ`PathConvertEditor`を足す」（既に記載済み。資料本体は未変更）。タスク5で表を直すのと同時に`PathConvertEditor.js`の`// check-rules-ignore import:`の行を消すこと。円・弧は頂点の選択を持たないので、頂点の選択の読み替えのテストは四角・直線・パスで行った（円・弧の`getVertexIndexForHandle`の返す番号がnull・番号に対応する名前が無い場合は組を落とす）。モデルの変更通知の購読は`VectorModel.onChange`。
