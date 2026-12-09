@@ -213,11 +213,11 @@ describe('planDrawnLineJoin：同じ弧の両端の間を途中の点なしで�
     it("曲線のツール（作成途中の線＝'bezier'のパス）＝閉じる区間は描いた2点を3等分する点を引っ張る点にした 'bezier'", () => {
         const arc = withId(makeArc(), 'A');
         const drawn = createDrawnCurve(40, 200, 160, 200);
-        const plan = planDrawnLineJoin([arc], drawn, ref('A', 'end'), ref('A', 'start'), 1, drawn);
+        const plan = planDrawnLineJoin([arc], drawn, ref('A', 'end'), ref('A', 'start'), 1, drawn, 'curve');
         const segments = plan.path.toJSON().segments;
         assert.deepEqual(segments.map((s) => s.kind), ['bezier', 'bezier', 'bezier']);
         assert.deepEqual(segments[2], { kind: 'bezier', control1: { x: 80, y: 200 }, control2: { x: 120, y: 200 } });
-        const reversed = planDrawnLineJoin([arc], drawn, ref('A', 'start'), ref('A', 'end'), 1, drawn);
+        const reversed = planDrawnLineJoin([arc], drawn, ref('A', 'start'), ref('A', 'end'), 1, drawn, 'curve');
         assert.deepEqual(reversed.path.toJSON().segments[2], { kind: 'bezier', control1: { x: 120, y: 200 }, control2: { x: 80, y: 200 } });
     });
 

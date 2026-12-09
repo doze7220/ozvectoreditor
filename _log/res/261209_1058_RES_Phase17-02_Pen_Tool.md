@@ -265,7 +265,7 @@
         *   本RESの「4. 詳細作業内容」のタスク3を記入する。
         *   開発資料に影響があれば『開発資料の更新予定』へ追記する（2章の95行の案を確かめる）。
 
-*   [ ] タスク4: 続けて引く線の規則にツールの種類の表を足し、ペンの区間を保つ（要件2〜4・6）
+*   [x] タスク4: 続けて引く線の規則にツールの種類の表を足し、ペンの区間を保つ（要件2〜4・6）
     *   **監査** : あり（続けて引く線の組み立ての変更・ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/shapes/PathJoinRules.js` :（更新）
@@ -426,6 +426,10 @@
 
 ### タスク4: 続けて引く線の規則にツールの種類の表を足し、ペンの区間を保つ
 *   **作業内容** :
+    *   `PathJoinRules`：非公開の`resolveDrawnToolMode(data, tool)`（ツールの種類の表。`pen`＝区間の値を保つ・点2つでもパス、`curve`＝打った点から求め直し・点2つなら`Line`、`undefined`＝今の読み方（区間の種類）、それ以外＝`null`）を足し、`moveDrawnTip`・`addDrawnPoint`・`removeLastDrawnPoint`・`buildFinishedDrawnLine`・`planDrawnLineJoin`がこの表で分岐する形にした（末尾の引数`tool`。`planDrawnLineJoin`は`(…, tolerance, drawnKindSource = drawn, tool)`）。`buildLineOrPath`は`allowLine`を表から受ける。`createPenDraft`を足した（対応表にはまだつながない）。非公開の`closedSegmentSpecs`・`copySegmentSpec`を足した。先頭の責務定義と各JSDocを直した。ペンの作成途中の線の形・曲線のツールの求め直しは表のJSDocに書いた。
+    *   `EndpointSnapper`：`moveDrawnLineTip(point, tool)`・`clickDrawnLine(start, end, tool)`・`finishDrawnLine(start, tool)`・`removeDrawnLinePoint(tool)`・`commitDrawnLine(start, end, tool)`・`#reflectDrawnJoin(…, drawnKindSource, tool)`に`tool`を足し、解釈せず渡すだけにした。`InputTracker`は`this.currentShapeType`を渡し、`EndpointSnapAssist`の型を直した。
+    *   テスト：`PathJoinRules.test.js`・`PathJoinRules.close.test.js`・`EndpointSnapper.test.js`の曲線のツールのテストに`'curve'`を渡した（値は変えず合格）。ペンのテスト（区間の値・ヒゲ・`isSmoothAnchor`・点2つでもパス・最後の点を消すと前の点のヒゲが戻る・閉じる区間・不明な値で`null`・描き足し・弧・`createPenDraft`・`EndpointSnapper`の実物の組み合わせ）を追加した。
+    *   `node --test`全件合格（5666件）、`node tools/check-rules.js`違反0件。
 
 ### タスク5: 今の読み方を消し、ペンの作成途中をパスにする
 *   **作業内容** :
@@ -466,4 +470,4 @@
 *   **`guide/OZVE_GUIDE.md`**：REQで関係しない範囲のため直さない。直線・曲線のツール・`P`の記述が残るので、別の作業で直す必要がある。
 *   **画面の見た目**：ペンのボタンのアイコン（✒）、ヒゲと前の区間の追従、付いてくる線の曲がり、閉じる・描き足し・つながるでの形は、テストを置かない範囲なのでテストプレイで確かめてほしい。
 *   **タスク2の実施メモ**：`ToolIconWiring`は変えていない。ペンの自動の名前の呼び名は`'ペン'`だが、タスク2の時点ではペンが`Line`を作るため、確定した図形の名前は`Line`の種類の呼び名（直線）のまま（タスク5で変わる）。`index.html`のボタン（`#tool-pen`・✒）の見た目と、`1`・`3`〜`5`のキー、`P`（今は図形作成のモードへ戻る＝ペン）は目視で確認したい。`makeShape`の補助関数（`VectorModel.items`・`CanvasFileOperations.export/png`）と`roundtrip`の`mk`には`'line'`のとき`new Line`を作る分岐を足した（タスク5以降も直線の図形を作るのに使える）。
-
+*   **タスク4の実施メモ**：画面のペンは作成途中が`Line`（タスク5まで）だが、`tool`が`'pen'`なので最初の`mousemove`（`moveDrawnTip`）から`Path`（`'line'`の区間1つ）になる。終えた線はいつもパスで、自動の名前は「パス n」になる。`startHandle`・`handles`は引数に足していない（タスク7・8）。ペンの閉じる区間の`control2`は`startHandle`が無いので`P0`にしている（`t`が`'line'`なら直線）。

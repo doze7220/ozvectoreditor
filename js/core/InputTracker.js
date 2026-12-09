@@ -83,8 +83,8 @@ const NO_EDIT_RECORDER = Object.freeze({
  * @property {(dragged: ({shapeId: string, end: string}|null), movingShapeIds: string[], point: {x: number, y: number}) => ({x: number, y: number}|null)} findVertexDragSnap
  *     頂点のハンドルのドラッグ中に吸い付く点を照会する。draggedは動かす点が1つで端点のハンドルのときだけ（結合する吸い付きも照会する）、
  *     それ以外はnull（吸い付くだけだけ）。movingShapeIdsは動かしている点を持つ図形のid（その図形の頂点は吸い付くだけの候補にしない）
- * @property {(startSnap: Object|null, endSnap: Object|null) => boolean} commitDrawnLine
- *     描き終えを反映する（両方nullなら何もせずfalse。それ以外は作成途中の図形を破棄して反映しtrue）
+ * @property {(startSnap: Object|null, endSnap: Object|null, tool: string) => boolean} commitDrawnLine
+ *     描き終えを反映する（両方nullなら何もせずfalse。それ以外は作成途中の図形を破棄して反映しtrue）。`tool`は今の図形種別（解釈せず補助へ渡す）
  * @property {(dragged: {shapeId: string, end: string}, snap: Object) => boolean} joinDraggedEndpoint
  *     ドラッグした端点の結合・閉じるを反映する（開いている編集操作の中で行い、記録は呼び出し側）
  * @property {() => boolean} isDrawingLine 線を引いている途中か（作成途中の図形が直線・曲線のツールの線か）。既定は常にfalse
@@ -93,13 +93,13 @@ const NO_EDIT_RECORDER = Object.freeze({
  *     線を引いている途中の吸い付きを照会する（結合する吸い付き＝描き始めの端点を除き、条件を満たせば作成途中の線の始点も対象、
  *     および吸い付くだけ）。既定はnull。結果の種類の項目（kind）は解釈せず、そのまま補助へ返す
  * @property {() => ({x: number, y: number}|null)} getDrawnLineLastPoint 最後に打った点（Shiftで向きを限定する基準点）。なければnull。既定はnull
- * @property {(point: {x: number, y: number}) => void} moveDrawnLineTip
- *     線を引いている途中の、付いてくる線の先（作成途中の線の末尾の頂点）を動かす（曲線のツールは引っ張る点も求め直す）。既定は何もしない
+ * @property {(point: {x: number, y: number}, tool: string) => void} moveDrawnLineTip
+ *     線を引いている途中の、付いてくる線の先（作成途中の線の末尾の頂点）を動かす（曲線のツールは引っ張る点も求め直す）。`tool`は今の図形種別（解釈せず補助へ渡す）。既定は何もしない
  *     （補助が無いときは`isDrawingLine`が偽で、この項目は呼ばれない）
- * @property {(startSnap: Object|null, endSnap: Object|null) => boolean} clickDrawnLine
- *     線を引いている途中のクリックを反映する。点を打って引き続けるならtrue、終えた（閉じる・開いたまま・つながる）ならfalse。既定はfalse
- * @property {(startSnap: Object|null) => void} finishDrawnLine 線を開いたまま終える（Esc・ツールの切り替え）。既定は何もしない
- * @property {() => boolean} removeDrawnLinePoint 最後の点を消す。引き続けるならtrue、始点だけだったのでやめたならfalse。既定はfalse
+ * @property {(startSnap: Object|null, endSnap: Object|null, tool: string) => boolean} clickDrawnLine
+ *     線を引いている途中のクリックを反映する（`tool`は今の図形種別。解釈せず補助へ渡す）。点を打って引き続けるならtrue、終えた（閉じる・開いたまま・つながる）ならfalse。既定はfalse
+ * @property {(startSnap: Object|null, tool: string) => void} finishDrawnLine 線を開いたまま終える（Esc・ツールの切り替え。`tool`は今の図形種別）。既定は何もしない
+ * @property {(tool: string) => boolean} removeDrawnLinePoint 最後の点を消す（`tool`は今の図形種別）。引き続けるならtrue、始点だけだったのでやめたならfalse。既定はfalse
  */
 
 /**
@@ -1013,7 +1013,7 @@ export class InputTracker {
         if (this.#drag.isActive() || !this.#isDrawingLine()) {
             return false;
         }
-        if (this.#snapAssist.removeDrawnLinePoint()) {
+        if (this.#snapAssist.removeDrawnLinePoint(this.currentShapeType)) {
             this.#drawEndSnap = null;
             this.#showSnap(null);
         } else {
@@ -1120,7 +1120,7 @@ export class InputTracker {
      * #resetSnapState()で吸い付きの状態と表示を消す。
      */
     #finishDrawnLine() {
-        this.#snapAssist.finishDrawnLine(this.#drawStartSnap);
+        this.#snapAssist.finishDrawnLine(this.#drawStartSnap, this.currentShapeType);
         this.state = InputState.IDLE;
         this.#resetSnapState();
     }
@@ -1201,7 +1201,7 @@ export class InputTracker {
                 this.#drawEndSnap = lineSnap;
                 this.#showSnap(lineSnap);
                 const lineEnd = lineSnap ? lineSnap : this.#resolveDrawnLineEnd(point, event, suppressed);
-                this.#snapAssist.moveDrawnLineTip(lineEnd);
+                this.#snapAssist.moveDrawnLineTip(lineEnd, this.currentShapeType);
                 return;
             }
             const snap = suppressed ? null : this.#snapAssist.findDrawEndSnap(this.currentShapeType, point);
@@ -1457,7 +1457,7 @@ export class InputTracker {
 
         if (this.state === InputState.DRAWING) {
             if (this.#snapAssist.isDrawingLine()) {
-                if (this.#snapAssist.clickDrawnLine(this.#drawStartSnap, this.#drawEndSnap)) {
+                if (this.#snapAssist.clickDrawnLine(this.#drawStartSnap, this.#drawEndSnap, this.currentShapeType)) {
                     this.#drawEndSnap = null;
                     this.#showSnap(null);
                 } else {
@@ -1466,7 +1466,7 @@ export class InputTracker {
                 }
                 return;
             }
-            if (!this.#snapAssist.commitDrawnLine(this.#drawStartSnap, this.#drawEndSnap)) {
+            if (!this.#snapAssist.commitDrawnLine(this.#drawStartSnap, this.#drawEndSnap, this.currentShapeType)) {
                 this.#editRecorder.beginEdit();
                 this.model.commitDraft({ atInsertTarget: true });
                 this.#editRecorder.commitEdit();

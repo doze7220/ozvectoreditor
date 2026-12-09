@@ -1,6 +1,6 @@
 /**
  * 責務: 線の結合の規則（結合できる線＝直線・開いたパス（区間の種類によらない）・弧。結果は元の区間の値（ヒゲ）をそのまま保つ。閉じる（開いたパス・弧1本）／2本の結合／描き足し／吸い付いた端点での計画）と、
- * 直線・曲線のツールで続けて引く作成途中の線の点の並びの規則（足す区間は作成途中の線の区間＝直線のツールなら直線、曲線のツールなら描いた点だけから求めた`'bezier'`。点2つの開いた線は直線）と、
+ * ペン・曲線のツールで続けて引く作成途中の線の点の並びの規則（ツールの種類の表で見分ける。ペンは区間の値を保ち点2つでもパス、曲線のツールは打った点から求め直し点2つなら直線）と、
  * 続けて引く線のツールの種類の値（ペン・曲線のツール）の定義を、状態を持たない関数と定数として提供する。表示倍率・`ViewTransform`・モデル・履歴・DOM・操作モードを知らず、ワールド座標の許容距離を引数で受け取る。
  */
 import { Path, SEGMENT_KIND_LINE, SEGMENT_KIND_BEZIER } from './Path.js';
@@ -604,23 +604,28 @@ function planJoinWithPoints(shapes, startRef, endRef, interior, tolerance, specs
  * 同じ線の別の端点→打った途中の点を加えて閉じる／同じ端点→何も起きない（null）／別の線の端点→途中の点を間に入れて結合（基準＝`shapes`で奥の方）。
  * 足す頂点が端点と重なる場合は足さない（足せる点が無ければ何も起きない）。引数を書き換えない。
  * 線の端・角は基準の線の値を受け継ぐ（描き足し・結合は`assembleOpenPath`、閉じるは`buildClosedPath`。作成途中の線の値は使わない）。
- * 描き足す区間・間を埋める区間・閉じる区間は描いた区間（描いた線の点`D0..Dn`だけから求めた区間の指定`s1..sn`。`sk`は`Dk-1`→`Dk`。直線のツールなら`'line'`、曲線のツールなら`drawnCurveSegments`の`'bezier'`の値）。相手の線の区間は変えない。
+ * 描き足す区間・間を埋める区間・閉じる区間は描いた区間（`sk`は`Dk-1`→`Dk`）。ツールの種類（`tool`）がペンなら`drawn`の区間の値そのまま（`segmentSpecsOf`。求め直さない）、
+ * 曲線のツールなら描いた線の点`D0..Dn`だけから`drawnCurveSegments`で求めた`'bezier'`の値。相手の線の区間は変えない。
  * 区間の指定の向きの決まり（ここに集める）：つなぐ端点から描いた線を外へたどる向きに並べ（描き終えの側から足すときは並びを逆にして各区間を`reverseSegmentSpec`で逆向きにする）、
  * 結果のパスの並びの向きに合わせる（結果のパスの先頭の側へ足す・閉じる区間・間を埋める区間は`reverseSegmentSpec`で逆にする。`extendWithPoints`・`toPathDirection`）。
- * 開いたまま終えたときは`drawn`に終えた線（点2つなら区間の種類を持たない`Line`）を渡すため、呼び出し側が作成途中の線を`drawnKindSource`に渡す（曲線のツールかどうかをそこから読む）。
+ * `tool`を省いた（`undefined`）ときは、区間の種類を作成途中の線から読む（開いたまま終えたときは`drawn`に終えた線＝点2つなら区間の種類を持たない`Line`を渡すため、呼び出し側が作成途中の線を`drawnKindSource`に渡す。
+ * `'line'`なら直線の区間、それ以外なら曲線のツールとして求め直す）。`tool`がツールの種類の値でない（`undefined`以外）ときは`null`。
  * @param {Array<Object>} shapes 重なり順（奥が先）の図形の配列
  * @param {Object} drawn 作成途中の線（頂点2つ以上の直線か開いたパス。`toJSON().points`の先頭＝描き始めの点、末尾＝描き終えの点、間＝打った途中の点）
  * @param {EndpointRef|null} startSnap 描き始めの点が吸い付いた端点。吸い付いていなければnull（`undefined`は渡さない前提で、未対応）
  * @param {EndpointRef|null} endSnap 描き終えの点が吸い付いた端点。吸い付いていなければnull（`undefined`は渡さない前提で、未対応）
  * @param {number} tolerance ワールド座標の許容距離（長さ）
- * @param {Object} [drawnKindSource] 直線のツールか曲線のツールかを読む作成途中の線（`toJSON()`を持つ直線か開いたパス）。省くと`drawn`
- * @returns {JoinPlan|null} 両方nullの場合、図形が無い・結合できる線でない場合、何も起きない場合はnull
+ * @param {Object} [drawnKindSource] `tool`を省いたときだけ、直線の区間か曲線のツールかを読む作成途中の線（`toJSON()`を持つ直線か開いたパス）。省くと`drawn`
+ * @param {string} [tool] ツールの種類（`DRAWN_LINE_TOOL`の値）。省くと上のとおり区間の種類から読む
+ * @returns {JoinPlan|null} 両方nullの場合、図形が無い・結合できる線でない場合、何も起きない場合、ツールの種類が不明な場合はnull
  */
-export function planDrawnLineJoin(shapes, drawn, startSnap, endSnap, tolerance, drawnKindSource = drawn) {
+export function planDrawnLineJoin(shapes, drawn, startSnap, endSnap, tolerance, drawnKindSource = drawn, tool = undefined) {
     if (startSnap === null && endSnap === null) return null;
-    const kind = drawnSegmentKind(drawnKindSource.toJSON());
-    const drawnPoints = drawn.toJSON().points;
-    const specs = drawnSegmentSpecs(drawnPoints, false, kind);
+    const drawnData = drawn.toJSON();
+    const mode = resolveDrawnToolMode(drawnKindSource.toJSON(), tool);
+    if (mode === null) return null;
+    const drawnPoints = drawnData.points;
+    const specs = mode.keepSpecs ? segmentSpecsOf(drawnData) : drawnSegmentSpecs(drawnPoints, false, mode.kind);
     const interior = drawnPoints.slice(1, -1);
     if (startSnap !== null && endSnap !== null) {
         if (startSnap.shapeId === endSnap.shapeId) {
@@ -652,15 +657,16 @@ export function planDrawnLineJoin(shapes, drawn, startSnap, endSnap, tolerance, 
  * 線の位置は渡さない（基準の線は開いた線で線の位置を持たず、結果は中央。既存の線を閉じた結果も中央）。
  * 線の端・角は作成途中の線の値（`data`の`strokeCapJoinEntry`）。置き換えで`VectorModel.replaceDraft`が直前に使った値を当て直す。
  * グラデーションは作成途中の線の値（`data.fillGradient`）。置き換えで`VectorModel.replaceDraft`が`null`を当てる。
- * `closed`が偽で頂点が`LINE_POINT_COUNT`個なら`Line`（区間の指定によらない）、それ以外は区間が`segments`の`Path`。頂点数の検証はしない（呼び出し側が下限を満たす値を渡す）。
+ * `closed`が偽で頂点が`LINE_POINT_COUNT`個で`allowLine`が真なら`Line`（区間の指定によらない）、それ以外は区間が`segments`の`Path`。`allowLine`はツールの種類の表（`resolveDrawnToolMode`の`line`）から受ける。頂点数の検証はしない（呼び出し側が下限を満たす値を渡す）。
  * @param {Array<{x: number, y: number}>} points 頂点の並び
  * @param {boolean} closed 閉じたパスか
  * @param {{strokeColor: *, strokeWidth: *, fillColor: *}} data 色・太さ・塗りの元（`toJSON()`の値）
- * @param {Array<string|Object>} segments `Path`にするときの区間の指定の並び（`drawnSegmentSpecs`の結果。`Line`になるときは使わない）
+ * @param {Array<string|Object>} segments `Path`にするときの区間の指定の並び（`Line`になるときは使わない）
+ * @param {boolean} allowLine 頂点2つの開いた線を`Line`にしてよいか（ツールの種類の表の`line`）
  * @returns {Line|Path} 新しいインスタンス（idはnull）
  */
-function buildLineOrPath(points, closed, data, segments) {
-    if (!closed && points.length === LINE_POINT_COUNT) {
+function buildLineOrPath(points, closed, data, segments, allowLine) {
+    if (allowLine && !closed && points.length === LINE_POINT_COUNT) {
         const [p0, p1] = points;
         return new Line(p0.x, p0.y, p1.x, p1.y, data.strokeColor, data.strokeWidth, data.fillColor, strokeCapJoinEntry(data), data.fillGradient);
     }
@@ -717,16 +723,57 @@ function drawnSegmentSpecs(points, closed, kind) {
 }
 
 /**
- * 作成途中の線の図形データから、直線のツールか曲線のツールかを区間の種類として読む（非公開）。
- * `segmentKindsOf`の最後の要素（直線は直線の区間1つとして扱う規則は`segmentKindsOf`に任せる）。作成途中の線の区間はすべて同じ種類。
- * `'line'`＝直線のツール、`'bezier'`＝曲線のツール。曲線のツールの作成途中の線は`'bezier'`の区間だけを持つ（引っ張る点は`createDrawnCurve`・`buildDrawnDraft`・`moveDrawnTip`が`drawnCurveSegments`で求める）という約束で、
- * 値そのもの（引っ張る点）は読まない。ツールの種類は作成途中の線が持つため、`InputTracker`・`EndpointSnapper`へツールの種別を渡さない。
+ * 作成途中の線の図形データから、`tool`を省いたときの区間の種類を読む（非公開。`resolveDrawnToolMode`だけが呼ぶ）。
+ * `segmentKindsOf`の最後の要素（直線は直線の区間1つとして扱う規則は`segmentKindsOf`に任せる）。`'line'`＝直線の区間、それ以外（`'bezier'`）＝曲線のツールとして求め直す。
+ * 値そのもの（引っ張る点）は読まない。
  * @param {{type?: string, segments?: Array<{kind: string}>}} data 作成途中の線の`toJSON()`の値
  * @returns {string} 区間の種類
  */
 function drawnSegmentKind(data) {
     const kinds = segmentKindsOf(data);
     return kinds[kinds.length - 1];
+}
+
+/**
+ * ツールの種類の表の1行（非公開）。`resolveDrawnToolMode`の結果。
+ * @typedef {Object} DrawnToolMode
+ * @property {boolean} keepSpecs 真なら作成途中の線の区間の値をそのまま使う（求め直さない。ペン）。偽なら`kind`と打った点から求める
+ * @property {string} kind `keepSpecs`が偽のときの区間の種類（`SEGMENT_KIND_LINE`＝直線の区間だけ、`SEGMENT_KIND_BEZIER`＝`drawnCurveSegments`で求め直す）。`keepSpecs`が真のときは使わない
+ * @property {boolean} line 頂点2つの開いた線を`Line`にしてよいか
+ */
+
+/**
+ * ツールの種類の表（非公開。ペンと曲線のツールを見分ける唯一の箇所。`InputTracker`・`EndpointSnapper`はツールの種類を不透明な値として渡すだけで解釈しない）。
+ * 続けて引く線のツールの種類を足すときは、`DRAWN_LINE_TOOL`・`isDrawnLineTool`とこの表の行を足す。
+ *   - `'pen'`：作成途中の線の区間の値をそのまま使う（求め直さない）。開いたまま点2つでもパス。
+ *     作成途中の線の形は、点`[P0..Pn, T]`（`P0..Pn`＝打った点、`T`＝付いてくる線の先）・区間`[s1..sn, t]`（`t`＝`Pn→T`の付いてくる線の区間）。
+ *     `Pn`の出る側のヒゲは`t`の`control1`（`t`が`'bezier'`のとき）、入る側は`sn`の`control2`。
+ *   - `'curve'`：区間の引っ張る点を打った点の並びから`drawnCurveSegments`で毎回求め直す。開いたまま点2つなら`Line`。
+ *     求め直しは表の結果が曲線のツールのときだけ当てる。
+ *   - `undefined`（ツールの種類を省いた）：作成途中の線の最後の区間の種類から読む（`'line'`なら直線の区間、それ以外は曲線のツール。点2つなら`Line`）。
+ *   - それ以外の値：`null`（続けて引く線の操作は計画なし）。
+ * @param {{type?: string, segments?: Array<{kind: string}>}} data 作成途中の線の`toJSON()`の値（`tool`を省いたときだけ読む）
+ * @param {string|undefined} tool ツールの種類（`DRAWN_LINE_TOOL`の値、または`undefined`）
+ * @returns {DrawnToolMode|null} 表の行。ツールの種類でない値なら`null`
+ */
+function resolveDrawnToolMode(data, tool) {
+    if (tool === DRAWN_LINE_TOOL.PEN) return { keepSpecs: true, kind: SEGMENT_KIND_LINE, line: false };
+    if (tool === DRAWN_LINE_TOOL.CURVE) return { keepSpecs: false, kind: SEGMENT_KIND_BEZIER, line: true };
+    if (tool === undefined) return { keepSpecs: false, kind: drawnSegmentKind(data), line: true };
+    return null;
+}
+
+/**
+ * ペンで描き始めた作成途中の線を作る（頂点2つ・`'line'`の区間1つの開いた`Path`）。
+ * 色・太さ・塗りは`Path`の既定（`VectorModel.startDraft`が直前に使った値を当てる）。対応表へはまだつながない。
+ * @param {number} x1 始点のX座標（ワールド座標）
+ * @param {number} y1 始点のY座標
+ * @param {number} x2 終点のX座標
+ * @param {number} y2 終点のY座標
+ * @returns {Path} 新しい開いたパス（idはnull）
+ */
+export function createPenDraft(x1, y1, x2, y2) {
+    return new Path([{ x: x1, y: y1 }, { x: x2, y: y2 }], false, undefined, undefined, undefined, [SEGMENT_KIND_LINE]);
 }
 
 /**
@@ -745,91 +792,163 @@ export function createDrawnCurve(x1, y1, x2, y2) {
 }
 
 /**
- * 作成途中の線を組み立てる（非公開）。区間の種類が`SEGMENT_KIND_LINE`なら`buildLineOrPath`へ任せる（頂点2つなら`Line`）。
- * それ以外（曲線のツール）は頂点の数によらず区間が`drawnCurveSegments`の開いた`Path`（点が1つに戻っても曲線のツールの線であることを失わないため。引っ張る点は頂点の並びから毎回求め直す）。
+ * 区間の指定の値を写す（非公開）。区間の値（`kind`と引っ張る点を持つオブジェクト）は引っ張る点も写し、種類の文字列はそのまま返す。ペンの作成途中の線が元の線と値を共有しないために使う。
+ * @param {string|Object} spec 区間の指定
+ * @returns {string|Object} 写した区間の指定
+ */
+function copySegmentSpec(spec) {
+    if (typeof spec === 'string') return spec;
+    const copy = { kind: spec.kind };
+    if (spec.control1 !== undefined) copy.control1 = { x: spec.control1.x, y: spec.control1.y };
+    if (spec.control2 !== undefined) copy.control2 = { x: spec.control2.x, y: spec.control2.y };
+    return copy;
+}
+
+/**
+ * 作成途中の線を組み立てる（非公開）。ペン（`mode.keepSpecs`）は渡された区間の指定をそのまま使い、常に開いた`Path`（点2つでも`Line`にしない）。
+ * それ以外は、区間の種類が`SEGMENT_KIND_LINE`なら`buildLineOrPath`へ任せる（頂点2つなら`Line`）。
+ * `'bezier'`（曲線のツール）は頂点の数によらず区間が`drawnCurveSegments`の開いた`Path`（点が1つに戻っても曲線のツールの線であることを失わないため。引っ張る点は頂点の並びから毎回求め直す）。
  * 線の位置は渡さない（作成途中は開いた線で中央。始点に戻って閉じた線は`VectorModel.replaceDraft`が直前に使った値を当てる）。
  * 線の端・角は作成途中の線の値を受け継ぐ（`strokeCapJoinEntry`。置き換えで`VectorModel.replaceDraft`が直前に使った値を当て直す）。
  * グラデーションは作成途中の線の値。置き換えで`VectorModel.replaceDraft`が`null`を当てる。
  * 直線とパスの作り分けの規則そのものは持たない。作成途中の線の区間は描いた区間の値だけ（点の種類は持たない）。
  * @param {Array<{x: number, y: number}>} points 頂点の並び
  * @param {{strokeColor: *, strokeWidth: *, fillColor: *}} data 色・太さ・塗りの元
- * @param {string} segmentKind 作成途中の線の区間の種類（`drawnSegmentKind`の値）
+ * @param {DrawnToolMode} mode ツールの種類の表の行
+ * @param {Array<string|Object>} penSpecs `mode.keepSpecs`が真のときの区間の指定の並び（`points.length - 1`個）。偽のときは使わない
  * @returns {Line|Path} 新しいインスタンス（idはnull）
  */
-function buildDrawnDraft(points, data, segmentKind) {
-    const segments = drawnSegmentSpecs(points, false, segmentKind);
-    if (segmentKind === SEGMENT_KIND_LINE) return buildLineOrPath(points, false, data, segments);
+function buildDrawnDraft(points, data, mode, penSpecs) {
+    const segments = mode.keepSpecs ? penSpecs : drawnSegmentSpecs(points, false, mode.kind);
+    if (!mode.keepSpecs && mode.kind === SEGMENT_KIND_LINE) return buildLineOrPath(points, false, data, segments, mode.line);
     return new Path(points, false, data.strokeColor, data.strokeWidth, data.fillColor, segments, undefined, strokeCapJoinEntry(data), data.fillGradient);
 }
 
 /**
- * 付いてくる線の先（末尾の頂点）を`point`へ動かした作成途中の線を作る。曲線のツールなら引っ張る点を毎回求め直す（最後の2区間の曲がりが変わる）。
- * 直線のツールなら末尾の頂点を動かすだけ（`Line`・直線の区間のパスの`updateDraftEnd`と同じ結果）。
- * 作成途中の線の約束・引数を書き換えないこと・共有しないことは`addDrawnPoint`と同じ。スタイルと区間の種類は`drawn`のもの。
+ * 付いてくる線の先（末尾の頂点）を`point`へ動かした作成途中の線を作る。
+ * ペンは`T`を動かし、付いてくる線の区間`t`が`'bezier'`ならその`control2`を`T`にする（`control1`は保つ）。ほかの区間は変えない。
+ * 曲線のツールなら引っ張る点を毎回求め直す（最後の2区間の曲がりが変わる）。ツールの種類を省いたときは区間の種類から読む（直線の区間なら末尾の頂点を動かすだけ）。
+ * 作成途中の線の約束・引数を書き換えないこと・共有しないことは`addDrawnPoint`と同じ。スタイルは`drawn`のもの。
  * @param {Object} drawn 作成途中の線
  * @param {{x: number, y: number}} point 付いてくる線の先の新しい座標（ワールド座標）
- * @returns {Line|Path|null} 組み立て直した作成途中の線（idはnull。直線のツールで頂点2つなら`Line`、曲線のツールなら開いた`Path`）。続けて引く線の形でなければnull
+ * @param {string} [tool] ツールの種類（`DRAWN_LINE_TOOL`の値）。省くと作成途中の線の区間の種類から読む
+ * @returns {Line|Path|null} 組み立て直した作成途中の線（idはnull。ペンは常に`Path`、曲線のツールは頂点2つで`Path`）。続けて引く線の形でない・ツールの種類が不明ならnull
  */
-export function moveDrawnTip(drawn, point) {
+export function moveDrawnTip(drawn, point, tool = undefined) {
     if (!isDrawnLineShape(drawn)) return null;
     const data = drawn.toJSON();
+    const mode = resolveDrawnToolMode(data, tool);
+    if (mode === null) return null;
     const points = data.points.map((p) => ({ x: p.x, y: p.y }));
     points[points.length - 1] = { x: point.x, y: point.y };
-    return buildDrawnDraft(points, data, drawnSegmentKind(data));
+    let specs = null;
+    if (mode.keepSpecs) {
+        specs = segmentSpecsOf(data).map(copySegmentSpec);
+        const last = specs[specs.length - 1];
+        if (typeof last !== 'string' && last.kind === SEGMENT_KIND_BEZIER) {
+            specs[specs.length - 1] = { kind: last.kind, control1: last.control1, control2: { x: point.x, y: point.y } };
+        }
+    }
+    return buildDrawnDraft(points, data, mode, specs);
 }
 
 /**
  * 点を打った作成途中の線を作る。頂点は`drawn`の頂点＋末尾の頂点（付いてくる線の先）の写し。
  * 作成途中の線の約束：`drawn`は続けて引く線の形（`isDrawnLineShape`）で、`toJSON().points`は打った点（先頭＝始点）＋付いてくる線の先（末尾）。
- * `drawn`を書き換えず、結果は`drawn`と配列・頂点を共有しない。スタイルと区間の種類（直線のツールか曲線のツールか）は`drawn`のもの。曲線のツールなら引っ張る点は点を打つたびに前の区間も含めて求め直す。
+ * `drawn`を書き換えず、結果は`drawn`と配列・頂点を共有しない。スタイルは`drawn`のもの。
+ * ペンは今の付いてくる線の区間`t`がそのまま新しい打った点の区間になり、新しい`t`は`'line'`。曲線のツールなら引っ張る点は点を打つたびに前の区間も含めて求め直す。
  * @param {Object} drawn 作成途中の線
- * @returns {Path|null} 常に開いたパス（頂点3つ以上。直線のツールは直線の区間、曲線のツールは`'bezier'`の区間。idはnull）。続けて引く線の形でなければnull
+ * @param {string} [tool] ツールの種類（`DRAWN_LINE_TOOL`の値）。省くと作成途中の線の区間の種類から読む
+ * @returns {Path|null} 常に開いたパス（頂点3つ以上。idはnull）。続けて引く線の形でない・ツールの種類が不明ならnull
  */
-export function addDrawnPoint(drawn) {
+export function addDrawnPoint(drawn, tool = undefined) {
     if (!isDrawnLineShape(drawn)) return null;
     const data = drawn.toJSON();
+    const mode = resolveDrawnToolMode(data, tool);
+    if (mode === null) return null;
     const points = data.points.map((p) => ({ x: p.x, y: p.y }));
     const tip = points[points.length - 1];
     points.push({ x: tip.x, y: tip.y });
-    return buildDrawnDraft(points, data, drawnSegmentKind(data));
+    const specs = mode.keepSpecs ? segmentSpecsOf(data).map(copySegmentSpec).concat([SEGMENT_KIND_LINE]) : null;
+    return buildDrawnDraft(points, data, mode, specs);
 }
 
 /**
  * 最後の点を消した作成途中の線を作る。頂点のうち最後の点（末尾から2番目）を除き、付いてくる線の先は残す。
  * 作成途中の線の約束・引数を書き換えないこと・共有しないことは`addDrawnPoint`と同じ。スタイルは`drawn`のもの。
+ * ペンは最後の点`Pn`・その手前の区間`sn`・付いてくる線の区間`t`を除き、新しい`t`は`sn`が`'bezier'`なら`{ bezier, control1: sn.control1, control2: T }`
+ * （前の点の出る側のヒゲを戻す）、そうでなければ`'line'`。
  * @param {Object} drawn 作成途中の線
- * @returns {Line|Path|null} 直線のツールなら残りが2つで`Line`、3つ以上で開いた`Path`。曲線のツールなら常に開いた`Path`（頂点2つの曲線のパスを含む。引っ張る点は求め直す）（idはnull）。続けて引く線の形でない・頂点が2つ以下（打った点が始点だけ）ならnull
+ * @param {string} [tool] ツールの種類（`DRAWN_LINE_TOOL`の値）。省くと作成途中の線の区間の種類から読む
+ * @returns {Line|Path|null} 直線の区間なら残りが2つで`Line`、3つ以上で開いた`Path`。ペン・曲線のツールなら常に開いた`Path`（idはnull）。続けて引く線の形でない・頂点が2つ以下（打った点が始点だけ）・ツールの種類が不明ならnull
  */
-export function removeLastDrawnPoint(drawn) {
+export function removeLastDrawnPoint(drawn, tool = undefined) {
     if (!isDrawnLineShape(drawn)) return null;
     const data = drawn.toJSON();
+    const mode = resolveDrawnToolMode(data, tool);
+    if (mode === null) return null;
     if (data.points.length <= LINE_POINT_COUNT) return null;
     const points = data.points.map((p) => ({ x: p.x, y: p.y }));
     points.splice(points.length - 2, 1);
-    return buildDrawnDraft(points, data, drawnSegmentKind(data));
+    let specs = null;
+    if (mode.keepSpecs) {
+        const old = segmentSpecsOf(data).map(copySegmentSpec);
+        const sn = old[old.length - 2];
+        const tip = points[points.length - 1];
+        const t = typeof sn !== 'string' && sn.kind === SEGMENT_KIND_BEZIER
+            ? { kind: SEGMENT_KIND_BEZIER, control1: sn.control1, control2: { x: tip.x, y: tip.y } }
+            : SEGMENT_KIND_LINE;
+        specs = old.slice(0, -2).concat([t]);
+    }
+    return buildDrawnDraft(points, data, mode, specs);
 }
 
 /**
  * 終えた線を作る。打った点（頂点の末尾＝付いてくる線の先を除いた並び）から組み立てる。
  * 作成途中の線の約束・引数を書き換えないこと・共有しないことは`addDrawnPoint`と同じ。スタイルは`drawn`のもの。
- * 区間は打った点だけから求め直す（曲線のツールなら`drawnCurveSegments`。付いてくる線の先は含めない。直線のツールなら直線）。
- * 点2つで開いたまま終えた線は区間の種類によらず`Line`になる（曲線のツールで点を2つだけ打って終えた線もデータ上は直線。曲線のツールかどうかは作成途中の線を`planDrawnLineJoin`の`drawnKindSource`に渡して読む）。点を3つ以上打つと`Path`になる（直線のツールの線も`Path`）。このため自動の名前（図形のデータ上の種類で決まる）は、前者が「直線 n」、後者（直線のツールで3点以上）が「パス n」になる。
+ * ペンは区間の値をそのまま使い（付いてくる線の区間`t`を除く）、開いたまま点2つでもパス。閉じるときの閉じる区間（`Pn→P0`）は`t`が`'bezier'`なら
+ * `{ bezier, control1: t.control1, control2: P0 }`、そうでなければ`'line'`。
+ * 曲線のツールは区間を打った点だけから求め直す（`drawnCurveSegments`。付いてくる線の先は含めない）。点2つで開いたまま終えた線は`Line`になる（データ上は直線）。
+ * ツールの種類を省いたときは、区間の種類が直線の区間なら直線の区間（点2つで`Line`）、それ以外は曲線のツールとして求め直す。
  * 閉じて終えるとき、曲線のツールなら閉じたパスは1周を折り返して求める（始点のところもなめらかになる）。このため、始点へ吸い付いている間の形と閉じた後の形は始点付近で少し変わる。
  * @param {Object} drawn 作成途中の線
  * @param {boolean} [closed=false] 閉じて終えるか
- * @returns {Line|Path|null} 開いたまま：打った点が2つ未満でnull・2つで`Line`・3つ以上で開いた`Path`（直線のツールは直線の区間、曲線のツールは`'bezier'`の区間）。閉じて：打った点が`CLOSED_MIN_POINTS`未満でnull、それ以外は閉じた`Path`（始点を重ねて足さない）。続けて引く線の形でなければnull（idはnull）
+ * @param {string} [tool] ツールの種類（`DRAWN_LINE_TOOL`の値）。省くと作成途中の線の区間の種類から読む
+ * @returns {Line|Path|null} 開いたまま：打った点が2つ未満でnull・2つで`Line`（ペンは`Path`）・3つ以上で開いた`Path`。閉じて：打った点が`CLOSED_MIN_POINTS`未満でnull、それ以外は閉じた`Path`（始点を重ねて足さない）。続けて引く線の形でない・ツールの種類が不明ならnull（idはnull）
  */
-export function buildFinishedDrawnLine(drawn, closed = false) {
+export function buildFinishedDrawnLine(drawn, closed = false, tool = undefined) {
     if (!isDrawnLineShape(drawn)) return null;
     const data = drawn.toJSON();
+    const mode = resolveDrawnToolMode(data, tool);
+    if (mode === null) return null;
     const points = data.points.slice(0, -1).map((p) => ({ x: p.x, y: p.y }));
-    const segmentKind = drawnSegmentKind(data);
     if (closed) {
         if (points.length < CLOSED_MIN_POINTS) return null;
-        return buildLineOrPath(points, true, data, drawnSegmentSpecs(points, true, segmentKind));
+        return buildLineOrPath(points, true, data, closedSegmentSpecs(data, points, mode), mode.line);
     }
     if (points.length < LINE_POINT_COUNT) return null;
-    return buildLineOrPath(points, false, data, drawnSegmentSpecs(points, false, segmentKind));
+    const segments = mode.keepSpecs ? segmentSpecsOf(data).slice(0, -1).map(copySegmentSpec) : drawnSegmentSpecs(points, false, mode.kind);
+    return buildLineOrPath(points, false, data, segments, mode.line);
+}
+
+/**
+ * 閉じて終える線の区間の指定の並びを作る（非公開。`buildFinishedDrawnLine`が使う）。
+ * ペンは打った点の区間の値をそのまま使い、閉じる区間は付いてくる線の区間`t`が`'bezier'`なら`{ bezier, control1: t.control1, control2: P0 }`、そうでなければ`'line'`。
+ * それ以外は打った点から求める（`drawnSegmentSpecs`）。
+ * @param {{segments?: Array<Object>, type?: string}} data 作成途中の線の`toJSON()`の値
+ * @param {Array<{x: number, y: number}>} points 打った点の並び（付いてくる線の先を除く）
+ * @param {DrawnToolMode} mode ツールの種類の表の行
+ * @returns {Array<string|Object>} 区間の指定の並び（`points.length`個）
+ */
+function closedSegmentSpecs(data, points, mode) {
+    if (!mode.keepSpecs) return drawnSegmentSpecs(points, true, mode.kind);
+    const specs = segmentSpecsOf(data).map(copySegmentSpec);
+    const t = specs.pop();
+    const first = points[0];
+    const closing = typeof t !== 'string' && t.kind === SEGMENT_KIND_BEZIER
+        ? { kind: SEGMENT_KIND_BEZIER, control1: t.control1, control2: { x: first.x, y: first.y } }
+        : SEGMENT_KIND_LINE;
+    return specs.concat([closing]);
 }
 
 /**

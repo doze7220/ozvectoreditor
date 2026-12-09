@@ -897,13 +897,13 @@ function startSmoothDraft(model, points) {
 
 test('moveDrawnLineTip: 作成途中が無い・続けて引く線の形でないときは何も呼ばず、あればreplaceDraftを1回（記録先に触れない）', () => {
     const none = setupFakeDrawing([], null);
-    none.snapper.moveDrawnLineTip({ x: 5, y: 5 });
+    none.snapper.moveDrawnLineTip({ x: 5, y: 5 }, 'curve');
     assert.deepEqual(none.calls, []);
     const rect = setupFakeDrawing([], makeArc(null));
-    rect.snapper.moveDrawnLineTip({ x: 5, y: 5 });
+    rect.snapper.moveDrawnLineTip({ x: 5, y: 5 }, 'curve');
     assert.deepEqual(rect.calls, []);
     const { snapper, calls, lengths } = setupFakeDrawing([], makeCurveDraft([{ x: 0, y: 0 }, { x: 60, y: 0 }]));
-    snapper.moveDrawnLineTip({ x: 60, y: 60 });
+    snapper.moveDrawnLineTip({ x: 60, y: 60 }, 'curve');
     assert.deepEqual(names(calls), ['replaceDraft']);
     assert.deepEqual(lengths, []);
     const data = calls[0][1].toJSON();
@@ -922,10 +922,10 @@ test('moveDrawnLineTip（直線のツール）: 末尾の頂点だけを動か�
 test('実物の組み合わせ（曲線のツール）: 先を動かすと最後の2区間の引っ張る点が変わり、履歴・図形一式は変わらない', () => {
     const { model, history, snapper } = setupReal([]);
     startSmoothDraft(model, [{ x: 0, y: 0 }, { x: 120, y: 0 }]);
-    assert.equal(snapper.clickDrawnLine(null, null), true);
-    snapper.moveDrawnLineTip({ x: 120, y: 120 });
+    assert.equal(snapper.clickDrawnLine(null, null, 'curve'), true);
+    snapper.moveDrawnLineTip({ x: 120, y: 120 }, 'curve');
     const first = model.getDraftShape().toJSON().segments;
-    snapper.moveDrawnLineTip({ x: 120, y: 240 });
+    snapper.moveDrawnLineTip({ x: 120, y: 240 }, 'curve');
     const second = model.getDraftShape().toJSON().segments;
     assert.deepEqual(first, [bez(40, 0, 100, -20), bez(140, 20, 120, 80)]);
     assert.deepEqual(second, [bez(40, 0, 100, -40), bez(140, 40, 120, 160)]);
@@ -947,7 +947,7 @@ test('isDrawingLine（曲線のツール）: 曲線の区間の開いたパス�
 test("clickDrawnLine（曲線のツール・点を打つ）: 全区間'bezier'のままreplaceDraftだけ。記録先に触れない", () => {
     const draft = makeCurveDraft([{ x: 0, y: 0 }, { x: 120, y: 0 }]);
     const { snapper, calls } = setupFakeDrawing([], draft, 5);
-    assert.equal(snapper.clickDrawnLine(null, null), true);
+    assert.equal(snapper.clickDrawnLine(null, null, 'curve'), true);
     assert.deepEqual(names(calls), ['replaceDraft']);
     const data = calls[0][1].toJSON();
     assert.equal(data.type, 'path');
@@ -958,9 +958,9 @@ test("clickDrawnLine（曲線のツール・点を打つ）: 全区間'bezier'�
 test('実物の組み合わせ（曲線のツール）: 点2つで終える → line1件・履歴1件', () => {
     const { model, history, snapper } = setupReal([]);
     startSmoothDraft(model, [{ x: 0, y: 0 }, { x: 100, y: 0 }]);
-    assert.equal(snapper.clickDrawnLine(null, null), true);
+    assert.equal(snapper.clickDrawnLine(null, null, 'curve'), true);
     assert.equal(history.canUndo(), false);
-    snapper.finishDrawnLine(null);
+    snapper.finishDrawnLine(null, 'curve');
     const shapes = dump(model);
     assert.equal(shapes.length, 1);
     assert.equal(shapes[0].type, 'line');
@@ -972,12 +972,12 @@ test('実物の組み合わせ（曲線のツール）: 点2つで終える → 
 test("実物の組み合わせ（曲線のツール）: 点3つで終える → 打った点だけから求めた'bezier'の開いたパス・履歴1件", () => {
     const { model, history, snapper } = setupReal([]);
     startSmoothDraft(model, [{ x: 0, y: 0 }, { x: 120, y: 0 }]);
-    assert.equal(snapper.clickDrawnLine(null, null), true);
-    snapper.moveDrawnLineTip({ x: 120, y: 120 });
-    assert.equal(snapper.clickDrawnLine(null, null), true);
+    assert.equal(snapper.clickDrawnLine(null, null, 'curve'), true);
+    snapper.moveDrawnLineTip({ x: 120, y: 120 }, 'curve');
+    assert.equal(snapper.clickDrawnLine(null, null, 'curve'), true);
     assert.equal(history.canUndo(), false);
-    snapper.moveDrawnLineTip({ x: 120, y: 120 });
-    assert.equal(snapper.clickDrawnLine(null, null), false);
+    snapper.moveDrawnLineTip({ x: 120, y: 120 }, 'curve');
+    assert.equal(snapper.clickDrawnLine(null, null, 'curve'), false);
     const shapes = dump(model);
     assert.equal(shapes.length, 1);
     assert.equal(shapes[0].type, 'path');
@@ -994,12 +994,12 @@ test("実物の組み合わせ（曲線のツール）: 始点へ吸い付いて
     startSmoothDraft(model, [{ x: 0, y: 0 }, { x: 100, y: 0 }]);
     for (const p of [{ x: 100, y: 0 }, { x: 100, y: 100 }]) {
         snapper.moveDrawnLineTip(p);
-        snapper.clickDrawnLine(null, null);
+        snapper.clickDrawnLine(null, null, 'curve');
     }
-    snapper.moveDrawnLineTip({ x: 0, y: 2 });
+    snapper.moveDrawnLineTip({ x: 0, y: 2 }, 'curve');
     const snap = snapper.findDrawnLineSnap(null, { x: 0, y: 2 });
     assert.deepEqual(snap, { kind: 'drawnStart', x: 0, y: 0 });
-    assert.equal(snapper.clickDrawnLine(null, snap), false);
+    assert.equal(snapper.clickDrawnLine(null, snap, 'curve'), false);
     const shapes = dump(model);
     assert.equal(shapes.length, 1);
     assert.equal(shapes[0].type, 'path');
@@ -1013,14 +1013,14 @@ test("実物の組み合わせ（曲線のツール）: 始点へ吸い付いて
 
 test("removeDrawnLinePoint（曲線のツール）: 曲線のパス（'bezier'の区間）のまま点が減って引っ張る点も求め直され、始点だけならやめる。記録先に触れない", () => {
     const multi = setupFakeDrawing([], makeCurveDraft([{ x: 0, y: 0 }, { x: 12, y: 0 }, { x: 30, y: 6 }]));
-    assert.equal(multi.snapper.removeDrawnLinePoint(), true);
+    assert.equal(multi.snapper.removeDrawnLinePoint('curve'), true);
     assert.deepEqual(names(multi.calls), ['replaceDraft']);
     const data = multi.calls[0][1].toJSON();
     assert.deepEqual(data.points, [{ x: 0, y: 0 }, { x: 30, y: 6 }]);
     assert.deepEqual(data.segments, [bez(10, 2, 20, 4)]);
 
     const one = setupFakeDrawing([], makeCurveDraft([{ x: 0, y: 0 }, { x: 10, y: 0 }]));
-    assert.equal(one.snapper.removeDrawnLinePoint(), false);
+    assert.equal(one.snapper.removeDrawnLinePoint('curve'), false);
     assert.deepEqual(names(one.calls), ['cancelDraft']);
 });
 
@@ -1313,4 +1313,29 @@ test('実物の組み合わせ（弧の端点から描き足す。Phase 09-03b�
     assert.deepEqual(dump(model), original);
     assert.equal(model.getShapes()[0].toJSON().type, 'arc');
     assert.equal(history.canUndo(), false);
+});
+
+test("実物の組み合わせ（ペン）: 点2つで終える → 開いたパス（Lineにならない）・履歴1件", () => {
+    const { model, history, snapper } = setupReal([]);
+    model.startDraft(0, 0, 'pen');
+    snapper.moveDrawnLineTip({ x: 100, y: 0 }, 'pen');
+    assert.equal(snapper.clickDrawnLine(null, null, 'pen'), true);
+    snapper.moveDrawnLineTip({ x: 100, y: 0 }, 'pen');
+    assert.equal(history.canUndo(), false);
+    assert.equal(snapper.clickDrawnLine(null, null, 'pen'), false);
+    const shapes = dump(model);
+    assert.equal(shapes.length, 1);
+    assert.equal(shapes[0].type, 'path');
+    assert.equal(shapes[0].closed, false);
+    assert.deepEqual(shapes[0].points, [{ x: 0, y: 0 }, { x: 100, y: 0 }]);
+    assert.deepEqual(shapes[0].segments, [{ kind: 'line' }]);
+    assert.equal(history.canUndo(), true);
+    assert.equal(history.undo(), true);
+    assert.deepEqual(dump(model), []);
+});
+
+test("ツールの種類がペンでも曲線のツールでもない値なら、続けて引く線の操作は何も起こさない", () => {
+    const { snapper, calls } = setupFakeDrawing([], makeLine(null, 0, 0, 10, 0));
+    snapper.moveDrawnLineTip({ x: 5, y: 5 }, 'rect');
+    assert.deepEqual(calls, []);
 });

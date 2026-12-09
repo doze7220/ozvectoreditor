@@ -296,7 +296,7 @@ export class EndpointSnapper {
      *
      * 処理順:
      *   1. 両方`null`なら何も呼ばず`false`（`screenLengthToWorld`も呼ばない。呼び出し側が吸い付きの無い通常の確定登録（`commitDraft`）を行う）。
-     *   2. `#reflectDrawnJoin(作成途中の図形, startSnap, endSnap)`で次の3.〜6.を行う（`finishDrawnLine`と共有）。
+     *   2. `#reflectDrawnJoin(作成途中の図形, startSnap, endSnap, 作成途中の図形, tool)`で次の3.〜6.を行う（`finishDrawnLine`と共有）。
      *   3. `planDrawnLineJoin`で計画を作る（許容距離は`screenLengthToWorld(JOIN_TOLERANCE_SCREEN_PX)`）。作成途中の図形が無ければ計画なし。
      *   4. `model.cancelDraft()`で作成途中の線（直線・曲線のツールの線）を捨てる。
      *   5. 計画が`null`なら何も起きない（`beginEdit`/`commitEdit`を呼ばない）。
@@ -305,15 +305,17 @@ export class EndpointSnapper {
      *
      * @param {import('../shapes/PathJoinRules.js').EndpointRef|import('../shapes/VertexSnapRules.js').VertexSnap|null} startSnap 描き始めの点が吸い付いた端点（吸い付くだけ・変えられなくなった図形の端点は`null`と同じ扱い）
      * @param {import('../shapes/PathJoinRules.js').EndpointRef|import('../shapes/VertexSnapRules.js').VertexSnap|null} endSnap 描き終えの点が吸い付いた端点（吸い付くだけ・変えられなくなった図形の端点は`null`と同じ扱い。`DrawnStartSnap`は渡さない）
+     * @param {string} [tool] ツールの種類（`InputTracker`の図形種別。解釈せず`PathJoinRules`へ渡す）。省くと作成途中の線の区間の種類から読む
      * @returns {boolean} 反映（または何も起きない扱い）にしたか。両方nullのときだけfalse
      */
-    commitDrawnLine(startSnap, endSnap) {
+    commitDrawnLine(startSnap, endSnap, tool) {
         startSnap = this.#toUsableSnap(startSnap);
         endSnap = this.#toUsableSnap(endSnap);
         if (startSnap === null && endSnap === null) {
             return false;
         }
-        this.#reflectDrawnJoin(this.#model.getDraftShape(), startSnap, endSnap);
+        const drawn = this.#model.getDraftShape();
+        this.#reflectDrawnJoin(drawn, startSnap, endSnap, drawn, tool);
         return true;
     }
 
@@ -407,13 +409,14 @@ export class EndpointSnapper {
      * `moveDrawnTip(作成途中の図形, point)`で組み立て直した線を`model.replaceDraft`で置き換える（1回。記録先に触れない）。
      * 曲線のツールなら引っ張る点も求め直される。作成途中の図形が無い・続けて引く線の形でなければ何もしない。
      * @param {{x: number, y: number}} point 付いてくる線の先の新しい座標（ワールド座標）
+     * @param {string} [tool] ツールの種類（解釈せず`PathJoinRules`へ渡す）。省くと作成途中の線の区間の種類から読む
      */
-    moveDrawnLineTip(point) {
+    moveDrawnLineTip(point, tool) {
         const drawn = this.#model.getDraftShape();
         if (drawn === null || drawn === undefined) {
             return;
         }
-        const next = moveDrawnTip(drawn, point);
+        const next = moveDrawnTip(drawn, point, tool);
         if (next === null) {
             return;
         }
@@ -425,10 +428,10 @@ export class EndpointSnapper {
      *
      * 処理順:
      *   1. 作成途中の図形が無ければ`false`。
-     *   2. `endSnap`が始点への吸い付きで作成途中の線が閉じられるなら、`#commitDrawnShape(buildFinishedDrawnLine(作成途中の図形, true))`（閉じて終える）で`false`。
-     *   3. 付いてくる線の先が最後の点と重なる（許容距離は`screenLengthToWorld(JOIN_TOLERANCE_SCREEN_PX)`）なら、`finishDrawnLine(startSnap)`（開いたまま終える）で`false`。
-     *   4. `endSnap`が`null`でなく始点への吸い付きでもなければ、`commitDrawnLine(startSnap, endSnap)`（つながって終える）で`false`。
-     *   5. それ以外（始点への吸い付きでも閉じられないときを含む）は`model.replaceDraft(addDrawnPoint(作成途中の図形))`（点を打つ。記録先に触れない）で`true`。
+     *   2. `endSnap`が始点への吸い付きで作成途中の線が閉じられるなら、`#commitDrawnShape(buildFinishedDrawnLine(作成途中の図形, true, tool))`（閉じて終える）で`false`。
+     *   3. 付いてくる線の先が最後の点と重なる（許容距離は`screenLengthToWorld(JOIN_TOLERANCE_SCREEN_PX)`）なら、`finishDrawnLine(startSnap, tool)`（開いたまま終える）で`false`。
+     *   4. `endSnap`が`null`でなく始点への吸い付きでもなければ、`commitDrawnLine(startSnap, endSnap, tool)`（つながって終える）で`false`。
+     *   5. それ以外（始点への吸い付きでも閉じられないときを含む）は`model.replaceDraft(addDrawnPoint(作成途中の図形, tool))`（点を打つ。記録先に触れない）で`true`。
      *
      * 吸い付くだけ（□）の`endSnap`は`#toUsableSnap`で`null`と同じになるため、2.（始点で閉じる）・4.（端点につながる）に当たらず、3.（最後の点と重なる）を先に見て、5.で点を打つ
      * （付いてくる線の先は直前の`mousemove`で吸い付いた頂点の座標へ動かしてあるため、その位置に点が打たれる）。
@@ -439,9 +442,10 @@ export class EndpointSnapper {
      *
      * @param {import('../shapes/PathJoinRules.js').EndpointRef|import('../shapes/VertexSnapRules.js').VertexSnap|null} startSnap 描き始めの点が吸い付いた端点（吸い付くだけ・変えられなくなった図形の端点は`null`と同じ扱い）
      * @param {import('../shapes/EndpointSnapRules.js').SnapTarget|import('../shapes/EndpointSnapRules.js').DrawnStartSnap|import('../shapes/VertexSnapRules.js').VertexSnap|null} endSnap 直前の照会結果（吸い付くだけ・変えられなくなった図形の端点は`null`と同じ扱い。`DrawnStartSnap`は始点への吸い付き）
+     * @param {string} [tool] ツールの種類（解釈せず`PathJoinRules`へ渡す）。省くと作成途中の線の区間の種類から読む
      * @returns {boolean} 点を打って引き続けるならtrue、終えた（または何もしなかった）ならfalse
      */
-    clickDrawnLine(startSnap, endSnap) {
+    clickDrawnLine(startSnap, endSnap, tool) {
         startSnap = this.#toUsableSnap(startSnap);
         endSnap = this.#toUsableSnap(endSnap);
         const drawn = this.#model.getDraftShape();
@@ -449,18 +453,18 @@ export class EndpointSnapper {
             return false;
         }
         if (isDrawnStartSnap(endSnap) && canCloseDrawnLine(drawn)) {
-            this.#commitDrawnShape(buildFinishedDrawnLine(drawn, true));
+            this.#commitDrawnShape(buildFinishedDrawnLine(drawn, true, tool));
             return false;
         }
         if (isOnLastDrawnPoint(drawn, this.#screenLengthToWorld(JOIN_TOLERANCE_SCREEN_PX))) {
-            this.finishDrawnLine(startSnap);
+            this.finishDrawnLine(startSnap, tool);
             return false;
         }
         if (endSnap !== null && endSnap !== undefined && !isDrawnStartSnap(endSnap)) {
-            this.commitDrawnLine(startSnap, endSnap);
+            this.commitDrawnLine(startSnap, endSnap, tool);
             return false;
         }
-        this.#model.replaceDraft(addDrawnPoint(drawn));
+        this.#model.replaceDraft(addDrawnPoint(drawn, tool));
         return true;
     }
 
@@ -469,20 +473,21 @@ export class EndpointSnapper {
      *
      * 処理順:
      *   1. 作成途中の図形が無ければ何もしない。
-     *   2. `buildFinishedDrawnLine(作成途中の図形, false)`が`null`（打った点が始点だけ）なら`model.cancelDraft()`だけ（何も残さない。記録しない）。
+     *   2. `buildFinishedDrawnLine(作成途中の図形, false, tool)`が`null`（打った点が始点だけ）なら`model.cancelDraft()`だけ（何も残さない。記録しない）。
      *   3. `startSnap`が`null`なら`#commitDrawnShape(終えた線)`。
-     *   4. それ以外は`#reflectDrawnJoin(終えた線, startSnap, null, 作成途中の図形)`（描き始めの線の続きとして描き足す。計画が`null`なら作成途中の線を捨てるだけ）。
-     *      描いた区間の種類は作成途中の線から読む（点2つの終えた線は`Line`で区間の種類を持たないため）。
+     *   4. それ以外は`#reflectDrawnJoin(終えた線, startSnap, null, 作成途中の図形, tool)`（描き始めの線の続きとして描き足す。計画が`null`なら作成途中の線を捨てるだけ）。
+     *      ツールの種類を省いたときは、描いた区間の種類を作成途中の線から読む（点2つの終えた線は`Line`で区間の種類を持たないため）。
      *
      * @param {import('../shapes/PathJoinRules.js').EndpointRef|import('../shapes/VertexSnapRules.js').VertexSnap|null} startSnap 描き始めの点が吸い付いた端点（吸い付くだけ・変えられなくなった図形の端点は`null`と同じ扱い）
+     * @param {string} [tool] ツールの種類（解釈せず`PathJoinRules`へ渡す）。省くと作成途中の線の区間の種類から読む
      */
-    finishDrawnLine(startSnap) {
+    finishDrawnLine(startSnap, tool) {
         startSnap = this.#toUsableSnap(startSnap);
         const drawn = this.#model.getDraftShape();
         if (drawn === null || drawn === undefined) {
             return;
         }
-        const finished = buildFinishedDrawnLine(drawn, false);
+        const finished = buildFinishedDrawnLine(drawn, false, tool);
         if (finished === null) {
             this.#model.cancelDraft();
             return;
@@ -491,7 +496,7 @@ export class EndpointSnapper {
             this.#commitDrawnShape(finished);
             return;
         }
-        this.#reflectDrawnJoin(finished, startSnap, null, drawn);
+        this.#reflectDrawnJoin(finished, startSnap, null, drawn, tool);
     }
 
     /**
@@ -502,14 +507,15 @@ export class EndpointSnapper {
      *   2. `removeLastDrawnPoint(作成途中の図形)`が`null`（打った点が始点だけ）なら`model.cancelDraft()`で`false`（引くのをやめる）。
      *   3. それ以外は`model.replaceDraft(消した線)`で`true`。
      *
+     * @param {string} [tool] ツールの種類（解釈せず`PathJoinRules`へ渡す）。省くと作成途中の線の区間の種類から読む
      * @returns {boolean} 引き続けるならtrue、やめた（または何もしなかった）ならfalse
      */
-    removeDrawnLinePoint() {
+    removeDrawnLinePoint(tool) {
         const drawn = this.#model.getDraftShape();
         if (drawn === null || drawn === undefined) {
             return false;
         }
-        const next = removeLastDrawnPoint(drawn);
+        const next = removeLastDrawnPoint(drawn, tool);
         if (next === null) {
             this.#model.cancelDraft();
             return false;
@@ -567,9 +573,10 @@ export class EndpointSnapper {
      * @param {Object|null|undefined} drawn 結合できる線（作成途中の図形、または`finishDrawnLine`が組み立てた終えた線）
      * @param {import('../shapes/PathJoinRules.js').EndpointRef|null} startSnap 描き始めの点が吸い付いた端点
      * @param {import('../shapes/PathJoinRules.js').EndpointRef|null} endSnap 描き終えの点が吸い付いた端点
-     * @param {Object} [drawnKindSource] 描いた区間の種類を読む作成途中の線（`finishDrawnLine`だけが渡す。省くと`drawn`）
+     * @param {Object} [drawnKindSource] `tool`を省いたときだけ描いた区間の種類を読む作成途中の線（省くと`drawn`）
+     * @param {string} [tool] ツールの種類（解釈せず`planDrawnLineJoin`へ渡す）
      */
-    #reflectDrawnJoin(drawn, startSnap, endSnap, drawnKindSource) {
+    #reflectDrawnJoin(drawn, startSnap, endSnap, drawnKindSource, tool) {
         const plan = drawn === null || drawn === undefined
             ? null
             : planDrawnLineJoin(
@@ -578,7 +585,8 @@ export class EndpointSnapper {
                 startSnap,
                 endSnap,
                 this.#screenLengthToWorld(JOIN_TOLERANCE_SCREEN_PX),
-                drawnKindSource
+                drawnKindSource,
+                tool
             );
         this.#model.cancelDraft();
         if (plan === null) {
