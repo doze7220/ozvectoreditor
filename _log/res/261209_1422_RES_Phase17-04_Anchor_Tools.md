@@ -284,7 +284,7 @@
             *   `retractAnchorAt`で`selects`が真なら、その図形だけが選ばれ、その点だけが選ばれる。偽なら選択・描き込む先が変わらない。何も変わらないときは記録先・モデルに触れない。
             *   `beginAnchorPull`はパスでない図形で偽になる。`previewAnchorPull`は記録先を呼ばない。
             *   記録の件数：追加・削除・しまうは`beginEdit`・`commitEdit`が1組。
-*   [ ] タスク4a: 点のツールの値・押下の判定の表・カーソルの規則を足す（要件2〜6・8）
+*   [x] タスク4a: 点のツールの値・押下の判定の表・カーソルの規則を足す（要件2〜6・8）
     *   **監査** : あり（判定の表）
     *   **対象ファイル** :
         *   `./js/core/InputModes.js` : 更新
@@ -398,7 +398,10 @@
 
 ### タスク4a: 点のツールの値・押下の判定の表・カーソルの規則を足す
 *   **作業内容** :
-    *   (未記入)
+    *   `InputModes.js`に`AnchorTool`（凍結）と`InputState.PULLING_ANCHOR_HANDLES`を足し（`CANCELABLE_DRAG_STATES`には入れない）、先頭の責務定義とJSDoc、置き場所の理由の「値だけを使う側」の一覧に`AnchorTool`を使う側（`InputTracker`・`ToolRules`・`PressActionRules`・`OptionBarGroupRules`）を足した（監査の指摘(2)）。
+    *   `PressActionRules.js`に`resolveAnchorToolPressAction`・`resolvePenPressAction`を足し、`resolveVertexPressAction`に第5引数`convert`を足した。typedef（`selects`・`breakSmooth`）と判定の表をJSDocに書いた。先頭の責務定義を直し、`InputModes`の`AnchorTool`だけをimportする。「押下時の分岐の表を変えるときは…」のコメントに新しい2関数を足した（監査の指摘(1)）。
+    *   `CursorShapeRules.js`の`VERTEX`の枝に`PULLING_ANCHOR_HANDLES`を足した（`'move'`）。
+    *   テストを3ファイルに足した。`node --test`全件合格（5801件）、`node tools/check-rules.js`合格。
 
 ### タスク4b: 点のツール・ペンの`Alt`の入口の当たりの規則を足す
 *   **作業内容** :

@@ -1,8 +1,10 @@
 /**
- * 責務: 選択モード・頂点の選択のモード・グラデーションのモードのそれぞれで、マウスを押したときの当たり分類の結果から「何の操作を始めるか」を決める判定表を、
- * 状態を持たない関数として提供する。
- * 外枠のハンドル（選択モードの拡大縮小）の押下は第3引数、回転の範囲（外枠の角の外側）の押下は第4引数、頂点の選択モードの曲線のヒゲの先の押下は第4引数で受け、判定表の先頭の行として扱う。引数を書き換えない。importなし・DOMなし。
+ * 責務: 選択・頂点の選択（点のツールを含む）・グラデーションのモードと、図形作成のモードのペンの押下で、何の操作を始めるかを当たり分類の結果から決める判定表を、状態を持たない関数として提供する。
+ * 外枠のハンドルは第3引数、回転の範囲は第4引数、頂点の選択のヒゲの先は第4引数で受け、判定表の先頭の行として扱う。引数を書き換えない。
+ * importは`InputModes`の値だけ。DOMなし。
  */
+
+import { AnchorTool } from './InputModes.js';
 
 /**
  * 押下で始める操作の指示。`InputTracker`が今の非公開メソッドへ振り分けるために使う。
@@ -17,7 +19,7 @@
 /**
  * 押下点の当たり分類の結果から、始める操作を決める。以下の順に判定する。
  * 分岐の表を状態のない規則に置くのは、`node --test`で確かめるため（`InputTracker`は`DragTracker`・DOMに依存し、ソースを書き換えないテストでは非公開メソッドを確かめられない）。
- * 押下時の分岐の表を変えるときは、本ファイルの`resolvePressAction`・`resolveVertexPressAction`・`resolveGradientPressAction`だけを変える。
+ * 押下時の分岐の表を変えるときは、本ファイルの`resolvePressAction`・`resolveVertexPressAction`・`resolveGradientPressAction`・`resolveAnchorToolPressAction`・`resolvePenPressAction`だけを変える。
  * ・外枠のハンドルあり（scaleHandleが空でない文字列） → scaleSelection（図形の本体より優先。hit・isSelectedは見ない）
  * ・回転の範囲あり（rotationCornerが空でない文字列） → rotateSelection（外枠のハンドルの次。図形の本体より優先。hit・isSelectedは見ない）
  * ・本体（bodyId）が選択集合内       → moveSelection（本体ドラッグ。単一選択でも有効）
@@ -58,30 +60,40 @@ export function resolvePressAction(hit, isSelected, scaleHandle = null, rotation
  * 頂点の選択モードで押下したときに始める操作の指示。`InputTracker`が今の非公開メソッドへ振り分けるために使う。
  * - `{ type: 'dragSelectedVertices', target }`：選んでいる頂点すべてのドラッグを始める。`target`は`hit.handle`そのもの。
  * - `{ type: 'selectVertexAndDrag', target }`：その頂点だけを選び直してドラッグを始める。`target`は`hit.handle`そのもの。
- * - `{ type: 'dragBezierHandle', target }`：曲線のヒゲの先を引くドラッグを始める。`target`は`bezierHandle`そのもの（`BezierHandleRules.hitTestBezierHandle`の結果）。頂点の選択は変えない。
+ * - `{ type: 'dragBezierHandle', target, breakSmooth? }`：曲線のヒゲの先を引くドラッグを始める。`target`は`bezierHandle`そのもの（`BezierHandleRules.hitTestBezierHandle`の結果）。頂点の選択は変えない。`breakSmooth`は点のツールの「点の切り替え」だけが真で付ける（`Alt`なしでも、その側だけを動かして角にする）。頂点の選択（`A`）の関数は付けない（`Alt`は追従のたびに読む）。
+ * - `{ type: 'convertAnchor', target, selects }`：点の切り替え（ヒゲをしまう・引き出す）を始める。`target`は`hit.handle`そのもの。`selects`が真なら、操作した図形・点を選ぶ（ペンの`Alt`の入口は偽。作成モードは選択集合がいつも空という決まりのため）。
+ * - `{ type: 'insertAnchor', shapeId }`：点の追加。`shapeId`は押した区間（輪郭）の図形のid。押した時点で足す。
+ * - `{ type: 'removeAnchor', target }`：点の削除。`target`は`hit.handle`そのもの。押した時点で消す。
  * - `{ type: 'marquee' }`：範囲選択を始める。
- * - `null`：何もしない（離した後のclickで選択へ追加・解除する）。
- * @typedef {({type: 'dragSelectedVertices', target: {shapeId: string, handle: string}} | {type: 'selectVertexAndDrag', target: {shapeId: string, handle: string}} | {type: 'dragBezierHandle', target: Object} | {type: 'marquee'} | null)} VertexPressAction
+ * - `null`：何もしない（離した後のclickで選択へ追加・解除する。点のツールでは`click`も何もしない）。
+ * @typedef {({type: 'dragSelectedVertices', target: {shapeId: string, handle: string}} | {type: 'selectVertexAndDrag', target: {shapeId: string, handle: string}} | {type: 'dragBezierHandle', target: Object, breakSmooth?: boolean} | {type: 'convertAnchor', target: {shapeId: string, handle: string}, selects: boolean} | {type: 'insertAnchor', shapeId: string} | {type: 'removeAnchor', target: {shapeId: string, handle: string}} | {type: 'marquee'} | null)} VertexPressAction
  */
 
 /**
  * 頂点の選択モードで、押下点の当たり分類の結果から、始める操作を決める。以下の順に判定する。
- * ・ヒゲの先あり（bezierHandleがnullでない）            → dragBezierHandle（ヒゲの先は点より優先。hit・isVertexSelected・additiveは見ない）
+ * ・ヒゲの先あり（bezierHandleがnullでない）            → dragBezierHandle（ヒゲの先は点より優先。hit・isVertexSelected・additive・convertは見ない。`Alt`で引いた側だけが動いて角になるのは追従のたびの`Alt`が決める）
+ * ・ハンドルあり・convertが真（`Alt`）                   → convertAnchor（selects: true。点の切り替えと同じ。isVertexSelected・additiveは見ない。`Alt`＋クリックの入口）
  * ・ハンドルあり・その頂点が選ばれている                 → dragSelectedVertices（選んでいる頂点すべてのドラッグ）
  * ・ハンドルあり・選ばれていない・additiveが偽            → selectVertexAndDrag（その頂点だけを選び直してドラッグ）
  * ・ハンドルあり・選ばれていない・additiveが真            → null（何も始めない。離した後のclickで追加・解除する）
  * ・ハンドルなし（本体の上・空白のどちらでも）            → marquee（範囲選択）
- * isVertexSelectedを呼ぶのはhit.handleがあり、ヒゲの先が無いときだけで1回（引数はhit.handle.shapeId・hit.handle.handle）。
+ * isVertexSelectedを呼ぶのはhit.handleがあり、ヒゲの先が無く、convertが偽のときだけで1回（引数はhit.handle.shapeId・hit.handle.handle）。
+ * 区間・空白に`Alt`は効かない（今のまま。convertを見ない）。パスでない点に`Alt`で押したときの「何もしない」は編集の手順（`canConvertAnchor`）の側で決まり、本関数は図形の種類を見ない。
  * 頂点のハンドルだけに絞り込むのはPointHitRules（hit.handleは頂点のハンドルだけ。ヒゲの先は当たり分類に入れず、第4引数で別に受ける）。
  * @param {import('./PointHitRules.js').PointHit} hit 押下点の当たり分類の結果（書き換えない）
  * @param {(shapeId: string, handle: string) => boolean} isVertexSelected その頂点が選ばれているかの照会
  * @param {boolean} additive Ctrl（⌘）が押されているか（真偽値として読むだけ）
  * @param {Object|null} [bezierHandle] 押下点のヒゲの先の当たり（`BezierHandleRules.hitTestBezierHandle`の結果）。省略・nullはヒゲの先なし
+ * @param {boolean} [convert] `Alt`が押されているか（真偽値として読むだけ）。省略は偽（今のふるまい）
  * @returns {VertexPressAction} 始める操作（新しいオブジェクト。targetだけはhit.handleまたはbezierHandleそのもの）
  */
-export function resolveVertexPressAction(hit, isVertexSelected, additive, bezierHandle = null) {
+export function resolveVertexPressAction(hit, isVertexSelected, additive, bezierHandle = null, convert = false) {
     if (bezierHandle) {
         return { type: 'dragBezierHandle', target: bezierHandle };
+    }
+
+    if (hit.handle && convert) {
+        return { type: 'convertAnchor', target: hit.handle, selects: true };
     }
 
     if (hit.handle) {
@@ -119,4 +131,75 @@ export function resolveGradientPressAction(gradientHandle) {
         return { type: 'dragGradientHandle', handle: gradientHandle };
     }
     return { type: 'redrawGradient' };
+}
+
+/**
+ * 点のツール（`AnchorTool`）で押下したときに始める操作を、押下点の当たりから決める（判定表の正本の1つ。`resolveVertexPressAction`・`resolvePenPressAction`と並ぶ）。
+ * 当たりは`PointHitRules.classifyAnchorToolPointHit`の結果（`hit.handle`＝点、`hit.bodyId`＝区間＝輪郭）と、ヒゲの先（`bezierHandle`。画面に出ているヒゲだけ）。
+ * 共通の約束：隠れた図形・ロックされた図形には効かない（当たりが変えられる図形だけから取る）。どの操作も1回が取り消し1件で、何も変わらなければ記録しない。
+ * 点のツールでは`click`（離した後のクリック）もダブルクリックの点の追加も何もしない（`InputTracker`・`VertexEditRules`が見る）。
+ * 図形の種類（直線の図形・パス・四角・円・弧）は見ない。点・区間に当たれば種類を見ずに指示を返し、「何もしない」は編集の手順の側で決まる
+ * （点の追加・削除は`PathVertexEditor`の`isAnchorToolShape`、点の切り替えは`canConvertAnchor`）。
+ * | ツール | 押した所 | 返す指示 |
+ * | 点の切り替え | ヒゲの先（点と重なっていても優先） | `dragBezierHandle`（`breakSmooth: true`。引かずに離すと何もしない・記録しない） |
+ * | 点の切り替え | 点 | `convertAnchor`（`selects: true`。引かずに離す＝ヒゲをしまう、引いて離す＝一直線のヒゲを引き出す） |
+ * | 点の切り替え | 区間・空白 | `null`（範囲選択も始めない） |
+ * | 点の追加 | 区間 | `insertAnchor`（`shapeId: hit.bodyId`。押した時点で足し、引いても何もしない） |
+ * | 点の追加 | 点・ヒゲの先・空白 | `null` |
+ * | 点の削除 | 点 | `removeAnchor`（押した時点で消し、引いても何もしない） |
+ * | 点の削除 | ヒゲの先・区間・空白 | `null` |
+ * 未知のツールは`null`。
+ * @param {string} tool 点のツール（`AnchorTool`の値）
+ * @param {import('./PointHitRules.js').PointHit} hit 押下点の当たり分類の結果（書き換えない）
+ * @param {Object|null} bezierHandle 押下点のヒゲの先の当たり（`BezierHandleRules.hitTestBezierHandle`の結果）。nullはなし
+ * @returns {VertexPressAction} 始める操作（新しいオブジェクト。targetだけはhit.handleまたはbezierHandleそのもの）
+ */
+export function resolveAnchorToolPressAction(tool, hit, bezierHandle) {
+    if (tool === AnchorTool.CONVERT) {
+        if (bezierHandle) {
+            return { type: 'dragBezierHandle', target: bezierHandle, breakSmooth: true };
+        }
+        if (hit.handle) {
+            return { type: 'convertAnchor', target: hit.handle, selects: true };
+        }
+        return null;
+    }
+
+    if (tool === AnchorTool.ADD) {
+        if (bezierHandle || hit.handle) {
+            return null;
+        }
+        if (hit.bodyId) {
+            return { type: 'insertAnchor', shapeId: hit.bodyId };
+        }
+        return null;
+    }
+
+    if (tool === AnchorTool.DELETE) {
+        if (hit.handle) {
+            return { type: 'removeAnchor', target: hit.handle };
+        }
+        return null;
+    }
+
+    return null;
+}
+
+/**
+ * ペン（図形作成モード）の押下で、線を引いていない間の`Alt`の入口に入るかを決める（判定表の正本の1つ）。
+ * ・`altKey`と`idle`がどちらも真で、`hit.handle`があり、`canConvert(hit.handle.shapeId, hit.handle.handle)`が真 → convertAnchor（`selects: false`。作成モードは選択集合がいつも空という決まりで、図形も点も選ばない）
+ * ・それ以外（パスでない点・パスの点に当たらない所・`Alt`なし・線を引いている途中を含む） → `{ type: 'penPress' }`（今のペンの押下。描き始め、または線を引いている途中の続き）
+ * `canConvert`は「その点が変えられるパスの点か」の照会。`PointHitRules`の`isSelected`と同じく関数で受け、このファイルは図形の種類を知らない。呼ぶのは`altKey`・`idle`が真で`hit.handle`があるときだけで1回。
+ * 線を引いている途中（`idle`が偽）の`Alt`の働きは変えない。
+ * @param {boolean} altKey `Alt`が押されているか（真偽値として読むだけ）
+ * @param {boolean} idle 線を引いていない間か（入力状態がIDLEか）
+ * @param {import('./PointHitRules.js').PointHit} hit 押下点の当たり分類の結果（`classifyAnchorToolPointHit`。書き換えない）
+ * @param {(shapeId: string, handle: string) => boolean} canConvert その点が変えられるパスの点かの照会
+ * @returns {({type: 'convertAnchor', target: {shapeId: string, handle: string}, selects: boolean} | {type: 'penPress'})} 始める操作（新しいオブジェクト。targetだけはhit.handleそのもの）
+ */
+export function resolvePenPressAction(altKey, idle, hit, canConvert) {
+    if (altKey && idle && hit.handle && canConvert(hit.handle.shapeId, hit.handle.handle)) {
+        return { type: 'convertAnchor', target: hit.handle, selects: false };
+    }
+    return { type: 'penPress' };
 }

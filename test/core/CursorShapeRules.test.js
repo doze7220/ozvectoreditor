@@ -450,6 +450,16 @@ describe('resolveCursorShape：頂点の選択モードのヒゲの先', () => {
         assert.equal(resolveCursorShape(vertex({ state: InputState.DRAGGING_BEZIER_HANDLE, isLeftDragState: true })), 'move');
     });
 
+    it('PULLING_ANCHOR_HANDLES状態はmove（当たりによらない。スペース押下中でも）', () => {
+        assert.equal(resolveCursorShape(vertex({ state: InputState.PULLING_ANCHOR_HANDLES, isLeftDragState: true, hit: null })), 'move');
+        assert.equal(resolveCursorShape(vertex({ state: InputState.PULLING_ANCHOR_HANDLES, isLeftDragState: true, hit: { handle: null, bodyId: null } })), 'move');
+        assert.equal(resolveCursorShape(vertex({ isSpacePressed: true, isLeftDragState: true, state: InputState.PULLING_ANCHOR_HANDLES })), 'move');
+    });
+
+    it('作成モードはPULLING_ANCHOR_HANDLES状態でもcrosshair', () => {
+        assert.equal(resolveCursorShape(makeInput({ mode: OperationMode.CREATE, state: InputState.PULLING_ANCHOR_HANDLES })), 'crosshair');
+    });
+
     it('スペース押下中でもヒゲのドラッグ中はmove', () => {
         assert.equal(resolveCursorShape(vertex({ isSpacePressed: true, isLeftDragState: true, state: InputState.DRAGGING_BEZIER_HANDLE })), 'move');
     });

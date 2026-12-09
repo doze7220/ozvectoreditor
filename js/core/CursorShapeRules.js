@@ -46,7 +46,7 @@ import { resolveRotationCursor } from './RotationRules.js';
  * (2c)下絵のモード → stateがIDLEかDRAGGING_UNDERLAYでなければ'default'。underlayTarget（カーソル位置、下絵のドラッグ中は押した所の下絵の当たり）が
  * 角（kind === 'corner'）ならresolveScaleHandleCursor(handle)（外枠のハンドルと同じ向きの表。nullなら'default'）、本体（kind === 'body'）なら'move'、それ以外は'default'
  * （isPickingShape・isSelected・hitは見ない）、
- * (2a)頂点の選択モード → DRAGGING_HANDLE・DRAGGING_BEZIER_HANDLE状態なら'move'、bezierHandle（カーソルの下のヒゲの先）が真なら'move'（hitより先）、hit === nullなら'default'、hit.handle（頂点のハンドル上）なら'move'、
+ * (2a)頂点の選択モード（点のツールの間も同じ。ツールごとに形を変えない） → DRAGGING_HANDLE・DRAGGING_BEZIER_HANDLE・PULLING_ANCHOR_HANDLES状態なら'move'、bezierHandle（カーソルの下のヒゲの先）が真なら'move'（hitより先）、hit === nullなら'default'、hit.handle（頂点のハンドル上）なら'move'、
  * hit.bodyId（図形の本体上。選択中かは見ない）なら'pointer'、それ以外は'default'（isPickingShape・isSelectedは呼ばない）、
  * (3)選択モード・頂点の選択モード・グラデーションのモード以外のモード → 'default'（図形作成・キャンバス移動・グラデーション・下絵のモードは(1)(2)(2b)(2c)で返り、ここへ来るのは上の分岐に無いモードの値）、
  * (3a)クリックした図形を外へ渡す待ち受け中（isPickingShape()が真） → 'cell'（パン中・スペース押下中の
@@ -117,7 +117,7 @@ export function resolveCursorShape(input) {
     }
 
     if (mode === OperationMode.VERTEX) {
-        if (state === InputState.DRAGGING_HANDLE || state === InputState.DRAGGING_BEZIER_HANDLE) {
+        if (state === InputState.DRAGGING_HANDLE || state === InputState.DRAGGING_BEZIER_HANDLE || state === InputState.PULLING_ANCHOR_HANDLES) {
             return 'move';
         }
 

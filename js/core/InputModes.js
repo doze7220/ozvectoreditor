@@ -1,9 +1,9 @@
 /**
- * 責務：入力の状態（InputState）と操作モード（OperationMode）の値の定義だけを持つ。
+ * 責務：入力の状態（InputState）・操作モード（OperationMode）・点のツール（AnchorTool）の値の定義だけを持つ。
  * import・DOM・判定を持たない。
  */
 /*
- * 置き場所の理由: 値だけを使う側（`ToolRules`・`KeyboardShortcuts`・`CursorShapeRules`）が、`DragTracker`・DOMに依存する`InputTracker.js`をimportしないで済むよう、値を本ファイルに置く。
+ * 置き場所の理由: 値だけを使う側（`ToolRules`・`KeyboardShortcuts`・`CursorShapeRules`・`AnchorTool`を使う`InputTracker`・`ToolRules`・`PressActionRules`・`OptionBarGroupRules`）が、`DragTracker`・DOMに依存する`InputTracker.js`をimportしないで済むよう、値を本ファイルに置く。
  * `CursorShapeRules`は両方の値を使うため、`CursorShapeRules`から`InputTracker`へのimportを避ける理由もある。
  * 本ファイルはimportもDOMも持たない値の定義のため、`node --test`でimportできる（最上位でDOMに触れる変更をするとテストが壊れる）。
  */
@@ -21,6 +21,7 @@
  * REDRAWING_GRADIENT: グラデーションのモードでハンドル以外を押下・ドラッグし、グラデーションを引き直している状態（閾値以前を含む）。
  * DRAGGING_UNDERLAY: 下絵のモードで下絵の本体・角のハンドルを押下・ドラッグ中（閾値以前を含む。移動か拡大縮小かは押下の当たりで決まり、状態は分けない）。
  * DRAGGING_BEZIER_HANDLE: 頂点の選択のモードで曲線のヒゲの先を押下・ドラッグ中（閾値以前を含む）。頂点の選択は変えず、`Esc`・中断で戻さない（`CANCELABLE_DRAG_STATES`に入れない。頂点のドラッグのDRAGGING_HANDLEと同じく、変化が残れば記録する）。
+ * PULLING_ANCHOR_HANDLES: 点のツールの「点の切り替え」（と頂点の選択・ペンの`Alt`の入口）で点を押してから離すまで（閾値以前を含む）。ヒゲを引き出す・しまう。`CANCELABLE_DRAG_STATES`に入れない（DRAGGING_BEZIER_HANDLEと同じく、`Esc`・中断で戻さない）。
  * 下絵のドラッグを拡大縮小・グラデーションの状態に載せない理由：図形の変形・編集操作の記録・端点への吸い付きと混ざるため。
  * 拡大縮小・回転をDRAGGING_HANDLEに載せない理由：頂点のハンドルの扱い（端点への吸い付き・'move'のカーソル・頂点の押下時の位置の記憶）と混ざるため。
  * グラデーションのハンドルをDRAGGING_HANDLEに載せない理由も同じ（端点への吸い付き・頂点の位置の控えと混ざるため）。
@@ -40,6 +41,7 @@ export const InputState = {
     REDRAWING_GRADIENT: 'REDRAWING_GRADIENT',
     DRAGGING_UNDERLAY: 'DRAGGING_UNDERLAY',
     DRAGGING_BEZIER_HANDLE: 'DRAGGING_BEZIER_HANDLE',
+    PULLING_ANCHOR_HANDLES: 'PULLING_ANCHOR_HANDLES',
 };
 
 /**
@@ -78,4 +80,18 @@ export const OperationMode = Object.freeze({
     VERTEX: 'vertex',
     GRADIENT: 'gradient',
     UNDERLAY: 'underlay',
+});
+
+/**
+ * 点のツール。操作モードは`OperationMode.VERTEX`のままで、その中で持ち替える（`InputTracker`が`null`＝ふつうの頂点の選択、または下の値を持つ）。
+ * 値は、そのままツールの識別子として使う（`OperationMode`の値がツールの識別子になっているのと同じ約束）。図形種別ではない（`SHAPE_TYPES`・`ShapeFactory`には入れない）。
+ * ADD: 点の追加（輪郭の上を押して点を足す）。DELETE: 点の削除（点を押して消す）。CONVERT: 点の切り替え（点を押してヒゲをしまう・引き出す、ヒゲの先を引いて角にする）。
+ * ツールを足すときは、ここへ1エントリを足し、`PressActionRules.resolveAnchorToolPressAction`・`ToolRules`・`OptionBarGroupRules`・`index.html`のボタンも足す。
+ * @readonly
+ * @enum {string}
+ */
+export const AnchorTool = Object.freeze({
+    ADD: 'add-anchor',
+    DELETE: 'delete-anchor',
+    CONVERT: 'convert-anchor',
 });
