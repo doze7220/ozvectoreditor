@@ -304,7 +304,7 @@
         *   本RESの「4. 詳細作業内容」のタスク5を記入する。
         *   開発資料に影響があれば『開発資料の更新予定』へ追記する。
 
-*   [ ] タスク6: 押してから離すまでの判定の表（要件2〜4・6）
+*   [x] タスク6: 押してから離すまでの判定の表（要件2〜4・6）
     *   **監査** : あり（新しい判定の表）
     *   **対象ファイル** :
         *   `./js/shapes/DrawnLinePressRules.js` :（新規）
@@ -442,6 +442,9 @@
 
 ### タスク6: 押してから離すまでの判定の表
 *   **作業内容** :
+    *   `js/shapes/DrawnLinePressRules.js`（新規）：`DRAWN_LINE_PRESS_ACTION`（凍結。`START`・`CLOSE`・`FINISH`・`JOIN`・`ADD_POINT`）と`resolveDrawnLinePress`（順は`starting`＞`closeTarget`＞`onLastPoint`＞`joinTarget`＞それ以外。`withHandles = dragged && action !== FINISH`）。先頭の責務定義（3行）の後の別のブロックコメントに、判定の表の1〜13の行・判定の順・始点の外側のヒゲの当て方を書いた（14〜19の行は他ファイルの決まりなので外と注記）。importなし。どこからも呼んでいない。
+    *   `test/shapes/DrawnLinePressRules.test.js`（新規）：表の行（1〜13）、真偽の全32通り、優先順、凍結、引数を書き換えない。
+    *   `node --test`全件合格（5673件）、`node tools/check-rules.js`違反0件。
 
 ### タスク7: 押したまま引いたヒゲを線に当てる組み立て
 *   **作業内容** :
