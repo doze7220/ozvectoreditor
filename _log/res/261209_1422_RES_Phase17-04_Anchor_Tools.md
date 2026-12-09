@@ -305,7 +305,7 @@
             *   `resolvePenPressAction`：`altKey`・`idle`の4通り、点に当たり`canConvert`が偽（パスでない点）なら`penPress`、点に当たらなければ`penPress`、`canConvert`は`altKey`・`idle`が真で点に当たったときだけ1回呼ばれ、引数は`hit.handle`の`shapeId`・`handle`。
             *   カーソル：新しい状態で`'move'`。
             *   `InputModes`の値の一覧。
-*   [ ] タスク4b: 点のツール・ペンの`Alt`の入口の当たりの規則を足す（要件2〜6・8）
+*   [x] タスク4b: 点のツール・ペンの`Alt`の入口の当たりの規則を足す（要件2〜6・8）
     *   **監査** : あり（当たりの新しい規則）
     *   **対象ファイル** :
         *   `./js/core/PointHitRules.js` : 更新
@@ -405,7 +405,8 @@
 
 ### タスク4b: 点のツール・ペンの`Alt`の入口の当たりの規則を足す
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/PointHitRules.js`に`classifyAnchorToolPointHit(shapes, isSelected, x, y, tolerance, clipLayers = [])`を足した。`handle`は選んでいる図形の`findHandleHit`が先、`null`なら全図形の`findHandleHit`。`bodyId`は`findBodyHit`（輪郭だけ・選んでいる図形が先・切り抜き対応・複合パスなし）。既存の関数は変えていない。先頭の責務定義を、点のツール・ペンの`Alt`の入口と選んでいない図形の頂点を含む形に直した。
+    *   テスト`test/core/PointHitRules.anchorTool.test.js`を新規作成（8件）。`node --test`全件合格（5809件）、`node tools/check-rules.js`合格。
 
 ### タスク4c: 点のツールの間のダブルクリックの規則を足す
 *   **作業内容** :

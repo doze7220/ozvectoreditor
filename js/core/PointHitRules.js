@@ -1,7 +1,7 @@
 /**
- * 責務: 選択モード・頂点の選択のモードの当たり分類の規則（ある点が選択集合の図形の頂点のハンドル・図形の本体・空白のどれに当たるか）を、
- * 図形の公開メソッドと選択中かの照会だけで判定する、状態を持たない関数として提供する。頂点でないハンドルは当たりにせず、奥の頂点を隠さない。
- * 塗った内側・ハンドルを当たりに含めるかは引数で受け取る。複合パス内の塗った内側は複合パスの規則（CompoundPathRules）、切り抜かれる図形の見えている所の判定は切り抜きの規則（ClipGroupRules）に委ねる。
+ * 責務: 選択・頂点の選択のモードと、点のツール・ペンの`Alt`の入口の当たり分類の規則（ある点が頂点のハンドル・図形の本体・空白のどれに当たるか。
+ * 点のツールでは選んでいない図形の頂点も対象）を、図形の公開メソッドと選択中かの照会だけで判定する、状態を持たない関数として提供する。
+ * 複合パス内の塗った内側は複合パスの規則（CompoundPathRules）、切り抜かれる図形の見えている所の判定は切り抜きの規則（ClipGroupRules）に委ねる。
  */
 import { isVertexHandle } from './VertexHandleRules.js';
 import { mapCompoundsByShape, hitTestCompoundFill } from './CompoundPathRules.js';
@@ -133,5 +133,29 @@ export function classifyPointHit(shapes, isSelected, x, y, tolerance, includeFil
     return {
         handle: includeHandles ? findHandleHit(shapes, isSelected, x, y, tolerance) : null,
         bodyId: findBodyHit(shapes, isSelected, x, y, tolerance, includeFill, compoundByShape, clipsByShape),
+    };
+}
+
+/**
+ * 点のツール（点の追加・削除・切り替え）とペンの`Alt`の入口の当たり分類を行う。`classifyPointHit`と同じ`PointHit`を返す。
+ * 規則：
+ * ・`handle`は、選んでいる図形の頂点を先に探し（`findHandleHit(shapes, isSelected, …)`）、無ければ選んでいない図形も含めた全図形の頂点を探す（`findHandleHit(shapes, () => true, …)`）。
+ *   どちらも手前（図形配列の後ろ）から探し、頂点でないハンドルは当たりにしない。
+ * ・`bodyId`は輪郭だけ（塗った内側は当たりに含めない）。選んでいる図形の輪郭が先、その後は手前から探す（`findBodyHit`。複合パスは使わない）。
+ * ・切り抜かれる図形は、見えている所だけで輪郭に当たる（頂点のハンドルの当たりは切り抜かれない。`classifyPointHit`と同じ）。
+ * 渡された図形だけを見る（変えられる図形だけを渡す。`model.getEditableShapes()`の戻り値）。`shapes`は読むだけで書き換えず、`isSelected`は呼ぶだけ。
+ * @param {Array<Object>} shapes - 図形の配列（描画順。後ろが手前。`model.getEditableShapes()`の戻り値）
+ * @param {function(string): boolean} isSelected - 選択集合に含まれるかの照会
+ * @param {number} x - 判定する点のX座標（ワールド座標）
+ * @param {number} y - 判定する点のY座標（ワールド座標）
+ * @param {number} tolerance - 輪郭・ハンドルの当たりの許容誤差（ワールドの長さ）
+ * @param {Array<import('./CompoundPathRules.js').ClipLayer>} [clipLayers=[]] - 効いている切り抜きの層（`model.getClipLayers()`の戻り値）。省略時は切り抜きなし
+ * @returns {PointHit} 当たり分類の結果（handle・bodyIdともnullなら空白）
+ */
+export function classifyAnchorToolPointHit(shapes, isSelected, x, y, tolerance, clipLayers = []) {
+    const handle = findHandleHit(shapes, isSelected, x, y, tolerance) ?? findHandleHit(shapes, () => true, x, y, tolerance);
+    return {
+        handle,
+        bodyId: findBodyHit(shapes, isSelected, x, y, tolerance, false, new Map(), mapClipLayersByShape(clipLayers)),
     };
 }
