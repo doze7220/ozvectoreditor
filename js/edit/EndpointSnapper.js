@@ -81,7 +81,7 @@ import {
  *     作成途中の線があるとき（`isDrawingLine()`が真のとき）に呼ぶ。
  *   - 押下の手順は`acceptsDrawnLinePress`が真のツールだけ、`beginDrawnLinePress`（押した時点）→`previewDrawnLinePress`（引いている間。何度でも）→
  *     `finishDrawnLinePress`（離したとき）か`cancelDrawnLinePress`（中断）の順に呼ぶ。待機から押すときは、呼び出し側が描き始めの作成途中の線を作った後で`beginDrawnLinePress`を呼ぶ。
- *   - ヒゲの値（`handles`・`startHandle`）は、押したまま引くペンだけが非`null`で渡す。曲線のツールでは`acceptsDrawnHandleDrag`が偽なので、渡されても`PathJoinRules`へは`null`の形で渡す（曲線のツールの形を変えない）。
+ *   - ヒゲの値（`handles`・`startHandle`）は、押したまま引くペンだけが非`null`で渡す。ツールの種類による扱いの違いは`PathJoinRules`が持つ（ここでは値をそのまま渡す）。
  *   - `joinDraggedEndpoint`は呼び出し側が開いた編集操作の中で、選択モードのときに呼ぶ（記録の確定も呼び出し側）。
  *   - 新しい照会（`findDrawStartSnap`・`findDrawEndSnap`・`findDrawnLinePointSnap`・`findVertexDragSnap`・`isVertexSnap`）は`InputTracker`が呼ぶ。
  *     `findDrawnLinePointSnap`は作成途中の線があるときに呼ぶ（無ければ`null`）。
@@ -483,7 +483,7 @@ export class EndpointSnapper {
         const joinTarget = endSnap !== null && endSnap !== undefined && !isDrawnStartSnap(endSnap);
         const { action } = resolveDrawnLinePress({ starting: false, closeTarget, onLastPoint, joinTarget, dragged: false });
         if (action === DRAWN_LINE_PRESS_ACTION.CLOSE) {
-            this.#commitDrawnShape(buildFinishedDrawnLine(drawn, true, tool, this.#startHandleFor(tool, startHandle)));
+            this.#commitDrawnShape(buildFinishedDrawnLine(drawn, true, tool, startHandle));
             return false;
         }
         if (action === DRAWN_LINE_PRESS_ACTION.FINISH) {
@@ -700,27 +700,6 @@ export class EndpointSnapper {
     }
 
     /**
-     * 相手の線へ当てるヒゲの組を、ツールの種類に合わせて整える。押したまま引くペン以外（曲線のツール・不明な値）は、
-     * `PathJoinRules`が`null`でない値を相手の線へ当ててしまうため、いつも`{ start: null, end: null }`にする（曲線のツールの形を変えない）。
-     * @param {string} tool ツールの種類
-     * @param {{start: ({x: number, y: number}|null), end: ({x: number, y: number}|null)}} handles 渡されたヒゲの組
-     * @returns {{start: ({x: number, y: number}|null), end: ({x: number, y: number}|null)}} ペンなら渡された組、それ以外は両方nullの新しい組
-     */
-    #handlesFor(tool, handles) {
-        return acceptsDrawnHandleDrag(tool) ? handles : { start: null, end: null };
-    }
-
-    /**
-     * 閉じる区間へ当てる始点の外側のヒゲを、ツールの種類に合わせて整える（押したまま引くペン以外は`null`）。
-     * @param {string} tool ツールの種類
-     * @param {{x: number, y: number}|null} startHandle 渡された始点の外側のヒゲ
-     * @returns {{x: number, y: number}|null} ペンなら渡された値、それ以外は`null`
-     */
-    #startHandleFor(tool, startHandle) {
-        return acceptsDrawnHandleDrag(tool) ? startHandle : null;
-    }
-
-    /**
      * 吸い付きなしで終えた線を、直前に使った値のスタイル・新しいidで確定する（記録は1件）。
      * `model.replaceDraft(shape)` → `editRecorder.beginEdit()` → `model.commitDraft({ atInsertTarget: true })`（描き込む先（行の上・フォルダの中・一番下）へ入る。描き込む先が無ければ最前面）→ `editRecorder.commitEdit()`。
      * @param {Object} shape 終えた線（`buildFinishedDrawnLine`の結果）
@@ -747,7 +726,7 @@ export class EndpointSnapper {
      * @param {import('../shapes/PathJoinRules.js').EndpointRef|null} startSnap 描き始めの点が吸い付いた端点
      * @param {import('../shapes/PathJoinRules.js').EndpointRef|null} endSnap 描き終えの点が吸い付いた端点
      * @param {string} tool ツールの種類（解釈せず`planDrawnLineJoin`へ渡す）
-     * @param {{start: ({x: number, y: number}|null), end: ({x: number, y: number}|null)}} [handles] 相手の線の端点の区間へ当てるヒゲ。押したまま引くペンだけ非`null`を渡す（`#handlesFor`）
+     * @param {{start: ({x: number, y: number}|null), end: ({x: number, y: number}|null)}} [handles] 相手の線の端点の区間へ当てるヒゲ。押したまま引くペンだけ非`null`を渡す
      */
     #reflectDrawnJoin(drawn, startSnap, endSnap, tool, handles = { start: null, end: null }) {
         const plan = drawn === null || drawn === undefined
@@ -759,7 +738,7 @@ export class EndpointSnapper {
                 endSnap,
                 this.#screenLengthToWorld(JOIN_TOLERANCE_SCREEN_PX),
                 tool,
-                this.#handlesFor(tool, handles)
+                handles
             );
         this.#model.cancelDraft();
         if (plan === null) {

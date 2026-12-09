@@ -278,6 +278,15 @@ describe('planDrawnLineJoin: 相手の線へヒゲを当てる', () => {
         assert.deepEqual(plain.path.toJSON().segments.map((s) => s.kind), ['line', 'line', 'line', 'line']);
         assert.deepEqual(nulls.path.toJSON(), plain.path.toJSON());
     });
+    it('曲線のツール：handlesが非nullでも相手の線は変わらない（渡さないときと同じ計画）', () => {
+        const a = withId(new Path([p(0, 0), p(100, 0), p(200, 0)], false, '#000000', 2, null, ['line', 'line']), 'A');
+        const d = new Path([p(200, 0), p(250, 50)], false, '#112233', 3, null, [bez(p(210, 10), p(240, 40))]);
+        const snap = { shapeId: 'A', end: 'end' };
+        const plain = planDrawnLineJoin([a], d, snap, null, TOLERANCE, 'curve');
+        const withHandles = planDrawnLineJoin([a], d, snap, null, TOLERANCE, 'curve', { start: p(210, -20), end: p(1, 1) });
+        assert.deepEqual(withHandles.path.toJSON(), plain.path.toJSON());
+        assert.deepEqual(withHandles.path.toJSON().segments.slice(0, 2).map((s) => s.kind), ['line', 'line']);
+    });
     it('描き足し（相手の終点）：最後の区間のcontrol2だけが曲線になり、ほかの区間は同じ値', () => {
         const a = withId(new Path([p(0, 0), p(100, 0), p(200, 0)], false, '#000000', 2, null, ['line', 'line']), 'A');
         const d = draft([p(200, 0), p(250, 50), p(300, 50)], ['line', 'line']);

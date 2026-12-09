@@ -1969,6 +1969,14 @@ describe('planDrawnLineJoin 曲線のツール：描いた区間の値・向き�
     });
 
 
+    it("点2つで終えた線（drawnがLine）でも、曲線のツールなら描いた2点から求めた値で足す", () => {
+        const target = lineTarget('T', [[0, 0], [10, 0], [20, 0]]);
+        const D = [[20, 0], [40, 30]];
+        const drawn = new Line(20, 0, 40, 30, '#112233', 5, '#445566');
+        const plan = planDrawnLineJoin([target], drawn, ref('T', 'end'), null, TOLERANCE, 'curve');
+        assert.deepEqual(resultOf(plan).segments, [LINE, LINE, ...curveSegmentsOf(D)]);
+    });
+
     it('同じ線の両端（途中の点なし）：閉じる区間は終点から始点への向き', () => {
         const target = lineTarget('T', [[0, 0], [20, 0], [20, 20]]);
         const forward = [[20, 20], [0, 0]];

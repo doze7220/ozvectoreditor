@@ -497,6 +497,15 @@
     *   `PROJECT_ARCHITECTURE.md`を更新した（記載基準に従い今の形だけ）：(1) 2章「責務の持ち主」に2行足した（続けて引く線のツールの種類の見分けと曲線のツールの引っ張る点の求め直し → `PathJoinRules`のツールの種類の表だけ／`P`で切り替えるツールの仲間の順 → `ToolRules`の仲間の順の表だけ）。(2) 1章の「`ShapeFactory`を import する規則」の項の`ToolRules`の括弧書きを`SHAPE_TYPES`・`PEN_SHAPE_TYPE`に直した。importの表は変えていない。
     *   `node tools/check-rules.js`違反0件（終了コード0）、`node --test`全件合格（5733件）。
 
+### 通しの監査の修正
+*   **作業内容** :
+    *   `ShapeFactory.js`：対応表のコメントの「区間が持つ・求め直す」の1文を、ツールの種類を呼び出し側から渡し、見分けと曲線のツールの求め直しは`PathJoinRules`のツールの種類の表が持つ形へ直した。
+    *   `PathJoinRules.js`：`planDrawnLineJoin`は表の`handleDrag`が真（ペン）のときだけ`withSnapHandles`でヒゲを当てる（JSDocにも記載）。`EndpointSnapper.js`の`#handlesFor`・`#startHandleFor`と、クラスのJSDocの該当記述を消し、値をそのまま渡す形に戻した。
+    *   `PathJoinRules.js`：使われない`SEGMENT_KIND_LINE`の分岐を整理した（`buildDrawnDraft`の分岐、`drawnSegmentSpecs`は`drawnCurveSegments`の直接呼びに置き換えて削除、表の`kind`は両行とも他で読まないため削除）。`DrawnToolMode`・`buildDrawnDraft`・`removeLastDrawnPoint`の@returnsなどのJSDocを今の形に直した。
+    *   `test/shapes/PathJoinRules.test.js`：消えていた「点2つで終えた線（drawnがLine）でも曲線のツールなら描いた2点から求めた値で足す」を`'curve'`を渡す形で戻した。`test/shapes/PathJoinRules.pen.test.js`：曲線のツールに非nullの`handles`を渡しても相手の線が変わらないテストを足した。
+    *   `InputTracker.js`：`isDragging`・`handleMouseMove`のJSDocのドラッグの列挙に「ペンの押したまま引く操作」を足した。`DrawnLinePressRules.js`：判定の表の10の行の空白を直した。
+    *   `node --test`全件合格（5735件）、`node tools/check-rules.js`違反0件。開発資料は変えていない。
+
 ## 5. 懸念事項・要確認ポイント
 *   **【関係する範囲】の外で読んだもの（作業手順1）**：
     *   `js/core/DragTracker.js`（先頭とコールバックの型）・`js/core/InputModes.js`：押したまま引く操作を今のドラッグの仕組みで作れるか（閾値・click抑止・`onStart`の時点）と、新しい入力の状態が要らないかを確かめるため。
@@ -519,4 +528,4 @@
 *   **タスク7の実施メモ**：`applyDrawnLinePress`の`handles`は`{ out, in }`の2つだけを読む（`PenHandleRules`の`broken`は読まない）。`planDrawnLineJoin`は`drawn`の頂点のうち描き始め以外をすべて足す（付いてくる線の先`T`を含む。終えた線を渡す前提）。`CLOSE`の`s1`が`'line'`のときの`control2`は`P1`（点が3つ未満でこの行に当たるときは`s1`を変えない）。`planDrawnLineJoin`は引数`shapes`を直接書き換えず、当てた写しで置き換えた新しい配列を使う。目視で確かめたいのは、描き足し・つながる確定の瞬間に相手の線の端点の近くの形が変わること。
 *   **タスク8の実施メモ**：`finishDrawnLinePress`の`close`は、当てた線（`t`の`control2`＝`handles.in`）から`buildFinishedDrawnLine(当てた線, true, tool, handles.in)`で閉じる区間を作る（7の行で始点の外側のヒゲの控えを入る側で置き換える）。`finishDrawnLinePress`の`join`は`startSnap`・`press.joinTarget`を`#toUsableSnap`に通してから使う（押している間にロックされた図形への結合を避ける）。`DrawnLinePress.draft`は押した時点の作成途中の線の参照をそのまま持つ（`replaceDraft`が元の線を書き換えない前提）。`beginDrawnLinePress`は待機からの押下（`starting`）でも`isOnLastDrawnPoint`の換算が1回走る。`InputTracker`（タスク9）は`startSnap`を`finishDrawnLinePress`へ渡し直す必要がある。
 *   **タスク9の実施メモ**：画面の操作は目視確認が必要（`InputTracker`にテストを置かないため）。確かめたい点：待機・線を引いている途中のどちらからも押したまま引いてヒゲが出る・離すと点が打たれる、`Alt`・`Shift`・`Ctrl`の効き、動かさずに離すとクリックの道筋、blur・ツールの切り替えでの中断、最後の点の上で押して引いても（8の行）ヒゲが出ず終わる。`beginDrawnLinePress`は`onStart`で呼ぶため、待機からの押下は閾値を超えるまで作成途中の線を作らない（押した所・押した時点のCtrlで描き始める）。`#penPress`は`#resetSnapState()`で消さない（寿命は押下から終了・中断まで）。`ShortcutActions`・`KeyboardShortcuts`は変えていない。`InputTracker`の`snapAssist`に部分的な補助を渡すと`acceptsDrawnLinePress`が無く`handleMouseDown`の図形作成モードで落ちるが、本番は`EndpointSnapper`・既定は`NO_SNAP_ASSIST`で、`InputTracker`のテストは無い。`#isLeftDragState`には足していない（ペンの押下は`state`を変えず、ズーム直後の追従のし直しは行わない）。
-*   **タスク5の実施メモ**：この時点で画面のペンは作成途中も終えた線もパス（自動の名前は「パス n」、点2つでもパス）。曲線のツールは画面から選べないため、`'curve'`の挙動はテストだけで保つ。`resolveDrawnToolMode`の曲線のツールの行は`kind`が`SEGMENT_KIND_BEZIER`だけになり、`buildDrawnDraft`・`drawnSegmentSpecs`の`SEGMENT_KIND_LINE`分岐は今は使われない（タスク5では整理していない）。
+*   **タスク5の実施メモ**：この時点で画面のペンは作成途中も終えた線もパス（自動の名前は「パス n」、点2つでもパス）。曲線のツールは画面から選べないため、`'curve'`の挙動はテストだけで保つ。使われなくなった`SEGMENT_KIND_LINE`の分岐と、ツールの種類の表の`kind`・`drawnSegmentSpecs`は、通しの監査の修正で整理した（4章）。
