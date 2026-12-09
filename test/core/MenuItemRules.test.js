@@ -19,7 +19,7 @@ const EXPECTED_LAYOUT = {
         ['flipHorizontal', '横に反転'], ['flipVertical', '縦に反転'],
     ],
     path: [
-        ['join', '結合'], ['splitAtVertices', '分割'], ['deleteSegments', '区間を消す'], '-',
+        ['join', '結合'], ['splitAtVertices', '分割'], ['deleteSegments', '区間を消す'], ['convertToPath', 'パスに変換'], '-',
         ['group', 'フォルダにまとめる'], ['ungroup', 'フォルダの解除'], '-',
         ['compound', '複合パス'], '-',
         ['bringToFront', '最前面へ'], ['bringForward', '前へ'], ['sendBackward', '後ろへ'], ['sendToBack', '最背面へ'],
@@ -54,6 +54,7 @@ function createFacts(overrides = {}) {
         canJoin: false,
         canSplit: false,
         canDeleteSegments: false,
+        canConvertToPath: false,
         canGroup: false,
         canUngroup: false,
         canToggleCompound: false,
@@ -95,9 +96,9 @@ describe('MENU_DEFINITIONS 項目の定義', () => {
         }
     });
 
-    it('全38項目で、idの重複が無い', () => {
-        assert.equal(ALL_ITEMS.length, 38);
-        assert.equal(new Set(ALL_ITEMS.map((entry) => entry.id)).size, 38);
+    it('全39項目で、idの重複が無い', () => {
+        assert.equal(ALL_ITEMS.length, 39);
+        assert.equal(new Set(ALL_ITEMS.map((entry) => entry.id)).size, 39);
     });
 
     it('checkableは5項目だけ', () => {
@@ -107,11 +108,11 @@ describe('MENU_DEFINITIONS 項目の定義', () => {
         );
     });
 
-    it('commandの名前は12個', () => {
+    it('commandの名前は13個', () => {
         assert.deepEqual(
             ALL_ITEMS.filter((entry) => entry.command !== null).map((entry) => entry.command),
             ['createCanvas', 'openFile', 'importFile', 'exportSprite', 'exportPng', 'loadUnderlay', 'removeUnderlay', 'deleteSelectionOrVertices',
-                'splitAtVertices', 'deleteSegments', 'toggleCompound', 'fitView'],
+                'splitAtVertices', 'deleteSegments', 'convertToPath', 'toggleCompound', 'fitView'],
         );
     });
 
@@ -392,6 +393,7 @@ describe('resolveMenuItemStates', () => {
             ['redo', 'canRedo'], ['cut', 'canCut'], ['copy', 'canCopy'], ['duplicate', 'canCopy'], ['delete', 'canDelete'],
             ['flipHorizontal', 'canTransform'], ['flipVertical', 'canTransform'],
             ['join', 'canJoin'], ['splitAtVertices', 'canSplit'], ['deleteSegments', 'canDeleteSegments'],
+            ['convertToPath', 'canConvertToPath'],
             ['group', 'canGroup'], ['ungroup', 'canUngroup'], ['compound', 'canToggleCompound'],
         ];
         for (const [id, factName] of pairs) {

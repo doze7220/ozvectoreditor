@@ -61,6 +61,7 @@ import { PathVertexEditor } from './edit/PathVertexEditor.js';
 import { ShapeOpacityEditor } from './edit/ShapeOpacityEditor.js';
 import { ShapeOpacityField } from './palette/ShapeOpacityField.js';
 import { PathSplitEditor } from './edit/PathSplitEditor.js';
+import { PathConvertEditor } from './edit/PathConvertEditor.js';
 import { OptionBarSplitGroup } from './palette/OptionBarSplitGroup.js';
 import { OptionBarUnderlayGroup } from './palette/OptionBarUnderlayGroup.js';
 import { DisplayState } from './core/DisplayState.js';
@@ -1165,6 +1166,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
     model.onChange(syncOptionBarSplitGroup);
 
+    // 7.17.1. メニュー「パス」の「パスに変換」配線
+    // 変える図形の判定・パスの組み立ては shapes/PathConvertRules が、1件の編集の手順と押せるかの照会は edit/PathConvertEditor が持つ。
+    // ここは生成とドラッグ中の受理だけを行う（判定・計算を書かない）。キー・オプションバーのボタンは無く、メニューの項目（MENU_DEFINITIONSのconvertToPath）だけ。
+    const pathConvertEditor = new PathConvertEditor({ model, editRecorder: historyManager });
+
+    /**
+     * 選択中で変えられる四角・円・弧・直線を、同じ見た目のパスへ変える。メニューの「パスに変換」の経路。
+     * (1) ドラッグ中（InputTracker.isDragging()が真）なら何もせずfalse（不受理）。ドラッグが開いている編集操作と
+     *     beginEdit／commitEditの対を崩さないため。
+     * (2) それ以外はpathConvertEditor.convertSelected()の結果を返す。
+     * @returns {boolean} 図形を変えた場合のみtrue（不受理・変えられる図形が無いときはfalse）
+     */
+    function performPathConvert() {
+        if (inputTracker.isDragging()) {
+            return false;
+        }
+        return pathConvertEditor.convertSelected();
+    }
+
     // 7.17.0. オプションバー（下絵のまとまり）配線
     // 表示（X・Y・倍率・不透明度の欄と［外す］）はOptionBarUnderlayGroup（palette/）が、状態と手順はunderlayController（edit/）が、
     // 欄の受け付けの判定はUnderlayRules（edit/）が持つ。ここは生成・注入・同期のみを行う（判定・計算を書かない）。
@@ -1404,6 +1424,7 @@ document.addEventListener('DOMContentLoaded', () => {
         clipboardController,
         pathJoiner,
         pathSplitEditor,
+        pathConvertEditor,
         groupEditor,
         shapeOrderEditor,
         transformInputEditor,
@@ -1424,6 +1445,7 @@ document.addEventListener('DOMContentLoaded', () => {
             deleteSelectionOrVertices: () => inputTracker.deleteSelectionOrVertices(),
             splitAtVertices: () => performPathSplit(() => pathSplitEditor.splitAtSelectedVertices()),
             deleteSegments: () => performPathSplit(() => pathSplitEditor.deleteSelectedSegments()),
+            convertToPath: () => performPathConvert(),
             // 複合パスにする入口は、このメニューの項目（MENU_DEFINITIONSのcompound）と一覧の行のボタン（ItemListPanelのonCompoundToggle）の2つだけ。
             // どちらも選んでいるフォルダ1つの切り替えで、キーの割り当て（SHORTCUT_BINDINGS）は無く、図形を選んだ状態から1回の操作で複合パスを作る入口も無い
             toggleCompound: () => itemListWiring.toggleCompound(),

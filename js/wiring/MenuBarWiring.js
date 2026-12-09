@@ -23,6 +23,7 @@ import { ShapeOrderOperation } from '../edit/ShapeOrderRules.js';
  * @property {import('../edit/ClipboardController.js').ClipboardController} clipboardController `canCut()`・`canCopy()`・`isEmpty()`の照会
  * @property {import('../edit/PathJoiner.js').PathJoiner} pathJoiner `canJoin()`の照会
  * @property {import('../edit/PathSplitEditor.js').PathSplitEditor} pathSplitEditor `getAvailability()`の照会
+ * @property {import('../edit/PathConvertEditor.js').PathConvertEditor} pathConvertEditor `canConvert()`の照会
  * @property {import('../edit/GroupEditor.js').GroupEditor} groupEditor `canGroupSelection()`・`canUngroupSelection()`の照会
  * @property {import('../edit/ShapeOrderEditor.js').ShapeOrderEditor} shapeOrderEditor `canApply(operation)`の照会
  * @property {import('../edit/TransformInputEditor.js').TransformInputEditor} transformInputEditor `getTransformView()`の照会（反転の押せる/押せない）
@@ -226,7 +227,7 @@ export class MenuBarWiring {
     #collectFacts() {
         const {
             model, historyManager, inputTracker, clipboardController, pathJoiner, pathSplitEditor,
-            groupEditor, shapeOrderEditor, transformInputEditor, displayState, canvasFileOperations, canToggleCompound, hasUnderlay
+            pathConvertEditor, groupEditor, shapeOrderEditor, transformInputEditor, displayState, canvasFileOperations, canToggleCompound, hasUnderlay
         } = this.#options;
         const fileState = canvasFileOperations.getState();
         const splitAvailability = pathSplitEditor.getAvailability();
@@ -245,6 +246,7 @@ export class MenuBarWiring {
             canJoin: pathJoiner.canJoin(),
             canSplit: splitAvailability.split,
             canDeleteSegments: splitAvailability.deleteSegments,
+            canConvertToPath: pathConvertEditor.canConvert(),
             canGroup: groupEditor.canGroupSelection(),
             canUngroup: groupEditor.canUngroupSelection(),
             canToggleCompound: canToggleCompound(),

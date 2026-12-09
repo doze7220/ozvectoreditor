@@ -51,6 +51,7 @@ import { acceptsShapePaste } from './UnderlayToolRules.js';
  * @property {boolean} canJoin 結合できるか
  * @property {boolean} canSplit 頂点で分割できるか
  * @property {boolean} canDeleteSegments 区間を消せるか
+ * @property {boolean} canConvertToPath パスに変換できるか
  * @property {boolean} canGroup フォルダにまとめられるか
  * @property {boolean} canUngroup フォルダを解除できるか
  * @property {boolean} canToggleCompound 複合パスを切り替えられるか
@@ -155,6 +156,7 @@ export const MENU_DEFINITIONS = Object.freeze([
         item('join', '結合', 'J', 'join', undefined),
         item('splitAtVertices', '分割', null, null, undefined, { command: 'splitAtVertices' }),
         item('deleteSegments', '区間を消す', null, null, undefined, { command: 'deleteSegments' }),
+        item('convertToPath', 'パスに変換', null, null, undefined, { command: 'convertToPath' }),
         SEPARATOR,
         item('group', 'フォルダにまとめる', 'Ctrl+G', 'group', undefined),
         item('ungroup', 'フォルダの解除', 'Ctrl+Shift+G', 'ungroup', undefined),
@@ -234,6 +236,7 @@ export function resolveMenuItemStates(facts) {
         join: facts.canJoin === true,
         splitAtVertices: facts.canSplit === true,
         deleteSegments: facts.canDeleteSegments === true,
+        convertToPath: facts.canConvertToPath === true,
         group: facts.canGroup === true,
         ungroup: facts.canUngroup === true,
         compound: facts.canToggleCompound === true,

@@ -198,7 +198,7 @@
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する（importの表の「出元だけ」に`PathConvertEditor`。記載済み）。
 
-*   [ ] タスク4: メニュー「パス」の「パスに変換」の項目と配線
+*   [x] タスク4: メニュー「パス」の「パスに変換」の項目と配線
     *   **監査** : あり（ファイルをまたぐ配線。起動時の`MenuBarWiring`の`commands`の確かめに関わる）
     *   **対象ファイル** :
         *   `./js/core/MenuItemRules.js` :（更新）
@@ -253,7 +253,11 @@
 
 ### タスク4: メニュー「パス」の「パスに変換」の項目と配線
 *   **作業内容** :
-    *   (未記入)
+    *   `MenuItemRules.js`：`path`メニューの`deleteSegments`の次に`convertToPath`の項目（キーなし・`command: 'convertToPath'`）、typedef`MenuItemFacts`に`canConvertToPath`、`enabledById`に`convertToPath: facts.canConvertToPath === true`。
+    *   `MenuBarWiring.js`：typedefに`pathConvertEditor`、`#collectFacts`で`canConvertToPath: pathConvertEditor.canConvert()`を集める（`canDeleteSegments`の次）。
+    *   `main.js`：`PathConvertEditor`をimport、「7.17.1.」の番号付きコメントと`pathConvertEditor`の生成、JSDoc付き`performPathConvert()`（ドラッグ中は`false`、それ以外は`convertSelected()`の結果）、`MenuBarWiring`へ`pathConvertEditor`と`commands.convertToPath`（`deleteSegments`の次）を渡す。
+    *   `test/core/MenuItemRules.test.js`：項目の並びの表・全39項目・`command`13個・`createFacts`の`canConvertToPath`・照会の組の表を更新。
+    *   `node --check js/main.js`成功、`node --test`は5885件全合格、`node tools/check-rules.js`は違反0件。画面の実機確認は未実施。
 
 ### タスク5: 開発資料（`PROJECT_ARCHITECTURE.md`）へ更新予定を反映する
 *   **作業内容** :
@@ -275,4 +279,5 @@
 *   **画面での確かめ（`node --test`で確かめられない範囲）**：メニューの「パスに変換」の押せる／押せない見た目、変換の前後で画面・書き出したJS・PNGの見た目が変わらないこと、変換した円の点からヒゲを引いて形をゆがめられること、四角の角から点の切り替えでヒゲを引き出せること、取り消し1回で四角・円・弧・直線に戻ること。
 *   **タスク1の記録**：開発資料の更新予定は「1章 層の地図の共通の関数の列挙へ`EllipseBezier`を足す」（既に記載済みの更新予定のとおり。資料本体は未変更）。`EllipseBezier`のテストで円・弧の見本を作るとき、`new Ellipse(x, y, x2, y)`のように中心と同じ高さへ指す引数は縦半径0の退化した楕円になるため、縦横が違う引数を使うこと。
 *   **タスク2の記録**：開発資料の更新予定は「2章 責務の持ち主へ、パスの形への読み替えの式の1行を足す」（既に記載済みの更新予定のとおり。資料本体は未変更）。`PathConvertRules`の線の位置のテストは、四角の`'center'`・開いたパス（弧・直線）の`null`と、閉じた四角・円の`'inside'`・`'outside'`を見ている。`PathConvertRules.js`は`PathVertexRules`・`PathJoinRules`・`EllipseBezier`・`Path`をimportし、`shapes/ → shapes/`の向きだけなので検査の例外は不要。
+*   **タスク4の記録**：開発資料の更新予定は無い（`main.js → edit/`・`wiring/ → edit/`は今の表にあり、増えない）。`main.js`の`pathConvertEditor`は`MenuBarWiring`の生成より前（7.17.1）に作っている。画面を開いて`MenuBarWiring`の`commands`の確かめを通ること（起動時にエラーが出ないこと）と、メニュー「パス」の「パスに変換」の押せる／押せない表示は目視で確かめてほしい。
 *   **タスク3の記録**：開発資料の更新予定は「1章 importの表の`js/edit/ -> js/shapes/`の「出元だけ」へ`PathConvertEditor`を足す」（既に記載済み。資料本体は未変更）。タスク5で表を直すのと同時に`PathConvertEditor.js`の`// check-rules-ignore import:`の行を消すこと。円・弧は頂点の選択を持たないので、頂点の選択の読み替えのテストは四角・直線・パスで行った（円・弧の`getVertexIndexForHandle`の返す番号がnull・番号に対応する名前が無い場合は組を落とす）。モデルの変更通知の購読は`VectorModel.onChange`。
