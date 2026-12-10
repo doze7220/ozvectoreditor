@@ -742,12 +742,17 @@ document.addEventListener('DOMContentLoaded', () => {
         exportPng: (width, height) => canvasFileOperations.exportPng(width, height)
     });
 
-    // キャンバスパレットの操作は通知をCanvasLibrary／CanvasFileOperationsへ渡すのみ（受理判定は各クラスが行う）。
-    // 行のボタンのロックは規則isCanvasManageLocked（メニューの新規・開くと同じ関数）を注入する。新規作成・出力（JS）・出力（PNG）はメニューから呼ぶ
+    // キャンバスパレットの操作は通知をCanvasLibrary／CanvasFileOperationsへ渡すのみ（受理判定は各クラスが行う。プロジェクト・フォルダの開閉・作る・名前の変更・削除も同じ）。
+    // 行のボタンと下端の＋プロジェクト・＋フォルダのロックは規則isCanvasManageLocked（メニューの新規・開くと同じ関数）を注入する。新規作成・出力（JS）・出力（PNG）はメニューから呼ぶ
     const canvasPalette = new CanvasPalette(document.getElementById('canvas-list-panel'), {
         onOpen: (id) => canvasLibrary.openCanvas(id),
         onRename: (id, name) => canvasLibrary.renameCanvas(id, name),
         onDelete: (id) => canvasLibrary.deleteCanvas(id),
+        onToggle: (id) => canvasLibrary.toggleNodeCollapsed(id),
+        onRenameNode: (id, name) => canvasLibrary.renameNode(id, name),
+        onDeleteNode: (id) => canvasLibrary.deleteNode(id),
+        onCreateProject: () => canvasLibrary.createProject(),
+        onCreateFolder: () => canvasLibrary.createFolder(),
         onOpenFile: (file) => canvasFileOperations.openFile(file),
         onImportFile: (file) => canvasFileOperations.importFile(file),
         onUnderlayFile: (file) => underlayController.loadImage(file),

@@ -36,6 +36,8 @@
             --canvas-row-height: 34px;       /* キャンバスの一覧の1行の高さ */
             --canvas-row-gap: 4px;           /* キャンバスの一覧の行の間隔 */
             --canvas-list-initial-rows: 5;   /* 初期に見えるキャンバスの行の数 */
+            --canvas-row-indent-step: 16px;  /* キャンバスの一覧の字下げの1段の幅（深さ1につき。深さはCanvasPaletteが行の--canvas-row-depthに書く） */
+            --canvas-row-indent-max: 96px;   /* キャンバスの一覧の字下げの上限（深さが深くても、これより右へは寄せない） */
             --item-row-height: 36px;         /* 図形の一覧の1行の高さ */
             /* 出力（PNG）の小窓（#png-export-dialog）の寸法 */
             --png-export-dialog-width: 260px; /* 小窓の幅 */
@@ -90,6 +92,7 @@
             --color-bezier-handle: var(--color-accent);   /* 曲線のヒゲ（頂点の選択で選んだ点から出す、曲がり方のハンドル）の線と先の印。main.jsが読む */
             --color-thumbnail-background: #b0b0b0;   /* 図形の一覧のサムネイルの地 */
             --color-folder-icon: #e8b94a;            /* フォルダの絵 */
+            --color-project-icon: #d07bd0;           /* キャンバスの一覧のプロジェクトの絵（フォルダの絵と見分けが付く色） */
             --color-compound-folder-icon: #5b9bd5;   /* 複合パスのフォルダの絵 */
             --color-clip-folder-icon: #5aa469;       /* 切り抜きのフォルダの絵の地 */
             --color-checker-dark: #cccccc;           /* 市松模様の暗いマス（半透明の色の下に見せる。.color-checker） */
@@ -1028,12 +1031,68 @@
             flex-direction: column;
             gap: var(--canvas-row-gap);
         }
-        /* 一覧の1行（名前のボタン＋名前の変更・削除の小さなボタンを横並び）。行の高さは文字の大きさから切り離し、CSSの変数だけで決める */
+        /* 一覧の1行（［三角］［絵］［名前のボタン］［名前の変更・削除の小さなボタン］を横並び。三角と絵はプロジェクト・フォルダの行だけ）。
+           行の高さは文字の大きさから切り離し、CSSの変数だけで決める。
+           字下げは深さ（CanvasPaletteが行の--canvas-row-depthに書く。プロジェクト0・その直下1…）×段の幅、上限あり */
         .canvas-row {
             flex: none;
             height: var(--canvas-row-height);
             display: flex;
+            align-items: center;
             gap: 4px;
+            padding-left: min(calc(var(--canvas-row-depth, 0) * var(--canvas-row-indent-step)), var(--canvas-row-indent-max));
+        }
+        /* 開閉の三角（▸／▾。.item-row-toggleと同じ見た目で、地・枠は透明）。中身が空なら見えない（場所は残す） */
+        .canvas-row-toggle {
+            flex: none;
+            align-self: stretch;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 16px;
+            padding: 0;
+            font-size: 11px;
+            color: var(--color-text-muted);
+            background-color: transparent;
+            border: 0;
+            cursor: pointer;
+        }
+        .canvas-row-toggle.is-empty {
+            visibility: hidden;
+        }
+        /* 行の中のフォルダの絵・プロジェクトの絵（フォルダの絵と同じ形。プロジェクトの絵は色だけ違う） */
+        .canvas-row-project-icon {
+            position: relative;
+            flex: none;
+            width: 16px;
+            height: 11px;
+            margin-top: 3px;
+            box-sizing: border-box;
+            border-radius: 2px;
+            background-color: var(--color-project-icon);
+        }
+        .canvas-row-project-icon::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: -3px;
+            width: 7px;
+            height: 3px;
+            border-radius: 2px 2px 0 0;
+            background-color: var(--color-project-icon);
+        }
+        /* プロジェクトの行の名前は太字 */
+        .canvas-row[data-node-kind="project"] .canvas-row-open {
+            font-weight: bold;
+        }
+        /* パネルの下端（知らせの欄の下）の＋プロジェクト・＋フォルダの帯（形は図形の一覧の帯と同じ.item-list-footer・.item-list-add-group）。
+           2つめのボタンの左の間と押せない見た目は、図形の一覧の帯（.item-list-compound）とそろえて直接書く */
+        .canvas-list-footer .item-list-add-group + .item-list-add-group {
+            margin-left: 6px;
+        }
+        .canvas-list-footer .item-list-add-group:disabled {
+            opacity: 0.4;
+            cursor: default;
         }
         .canvas-row > .tool-btn {
             box-sizing: border-box;
@@ -1046,6 +1105,7 @@
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
+            text-align: left;
         }
         /* 行の名前の変更（✎）・削除（🗑）の小さなボタン（伸縮させない。押せない状態は.tool-btn:disabledを用いる） */
         .canvas-row-btn {
@@ -1063,8 +1123,8 @@
         .canvas-row.current .canvas-row-open:hover:not(:disabled) {
             background-color: var(--color-pressed-hover-background);
         }
-        /* キャンバスの一覧のパネルの保存・読み込みの問題（#canvas-notice）とファイル操作の通知（#canvas-file-notice）の短い文言
-           （無いときはhidden属性で非表示）。区切りの無い長いファイル名がパネルからはみ出さないよう、どこでも折り返す */
+        /* キャンバスの一覧のパネルの保存・読み込みの問題（#canvas-notice）とファイル操作の通知（#canvas-file-notice）と名前の決まりの知らせ（#canvas-tree-notice）の短い文言
+           （3つの欄が同じ見た目を使う。無いときはhidden属性で非表示）。区切りの無い長いファイル名がパネルからはみ出さないよう、どこでも折り返す */
         .canvas-notice {
             margin: 0;
             font-size: 12px;
@@ -1572,6 +1632,9 @@
          そのスクロールする部分の min-height が最小の高さ（1行の高さ）、CSS の height が初期の高さになる。
          palette/SidePanelColumn が列の子の並びから読み、wiring/SidePanelWiring・core/SidePanelLayoutRules はその実測から高さを決めるので、3つは変えない -->
     <aside id="side-panel-column" class="side-panel-column">
+        <!-- キャンバスの一覧のパネル：一覧（#canvas-list）の行は木の形で、プロジェクト（［三角］［絵］［名前］［✎］［🗑］）・フォルダ（同じ形）・キャンバス（［名前］［✎］［🗑］）の3種類（CanvasPaletteが作る）。
+             一覧の下に知らせの欄（保存・読み込みの問題 #canvas-notice・ファイル操作の通知 #canvas-file-notice・名前の決まりの知らせ #canvas-tree-notice）、
+             その下（パネルの下端）に＋プロジェクト・＋フォルダの帯（.canvas-list-footer）を置く -->
         <section id="canvas-list-panel" class="side-panel">
             <div class="side-panel-header"><span class="side-panel-title">キャンバス</span></div>
             <div class="side-panel-body canvas-panel-body">
@@ -1582,6 +1645,8 @@
                 <div id="canvas-list" class="canvas-list side-panel-scroll"></div>
                 <p id="canvas-notice" class="canvas-notice" hidden></p>
                 <p id="canvas-file-notice" class="canvas-notice" hidden></p>
+                <p id="canvas-tree-notice" class="canvas-notice" hidden></p>
+                <div class="item-list-footer canvas-list-footer"><button type="button" id="canvas-list-add-project" class="item-list-add-group" title="プロジェクトを作る"><span class="item-list-add-group-plus">＋</span><span class="canvas-row-project-icon"></span></button><button type="button" id="canvas-list-add-folder" class="item-list-add-group" title="フォルダを作る"><span class="item-list-add-group-plus">＋</span><span class="item-row-folder-icon"></span></button></div>
             </div>
         </section>
         <div class="side-panel-splitter"></div>

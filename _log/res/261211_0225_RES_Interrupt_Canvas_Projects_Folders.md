@@ -304,7 +304,7 @@
         *   テスト（`CanvasLibrary.treeNodes.test.js`）：＋プロジェクトで「プロジェクト 2」、＋フォルダが開いているキャンバスの場所に「フォルダ 1」「フォルダ 2」、閉じた親が開く／プロジェクト・フォルダの名前の変更とぶつかり（大文字小文字・前後の空白）／最後のプロジェクトは消せない／フォルダを中身ごと消すと記録と構成が1回で書かれ、閉じた識別子からも消える／開いているキャンバスを含むフォルダ・プロジェクトを消すと残りへ切り替わる・何も残らなければ親（プロジェクトなら一番目のプロジェクト）に新しい空のキャンバス／書き込みの失敗で `'writeFailed'` とメモリが元のまま（開いているキャンバスを含む削除の失敗で開いたまま・自動保存が予約し直される）／移動：フォルダの中へ・プロジェクトの直下へ・別のプロジェクトへ、別のプロジェクトに同じ名前のキャンバスがあると移らず知らせ、同じ親に同じ名前のフォルダがあると移らず知らせ、自分の中へは移らない、今の親と同じ・`parentId` がキャンバスの識別子のときは `false` で書かない、開いているキャンバスを移しても開いたまま・最終更新日時は変わらない／`'unavailable'`・処理中は受け付けない。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク8を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク9: 一覧の木の表示と操作（`CanvasPalette`・`index.html`・`main.js`）
+*   [x] タスク9: 一覧の木の表示と操作（`CanvasPalette`・`index.html`・`main.js`）
     *   **監査** : あり（UI部品の契約の変更・ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/palette/CanvasPalette.js` :（更新）
@@ -492,7 +492,12 @@
 
 ### タスク9: 一覧の木の表示と操作（`CanvasPalette`・`index.html`・`main.js`）
 *   **作業内容** :
-    *   (未記入)
+    *   `index.html`：寸法の `:root` に `--canvas-row-indent-step`（16px）・`--canvas-row-indent-max`（96px）、配色の `:root` に `--color-project-icon`（#d07bd0）を足した。`#canvas-tree-notice`（`#canvas-file-notice` の後）と下端の帯 `.item-list-footer.canvas-list-footer`（`#canvas-list-add-project`・`#canvas-list-add-folder`）を足した。CSS：`.canvas-row` の字下げ（`min(深さ×段, 上限)`）・`.canvas-row-toggle`（空は `.is-empty` で `visibility: hidden`）・`.canvas-row-project-icon`・プロジェクトの行の名前を太字（`[data-node-kind="project"]`）・名前のボタンを左寄せ・帯の2つめのボタンの `margin-left: 6px`・帯のボタンの `:disabled`（`opacity: 0.4`）。パネル直前の HTML のコメントと `.canvas-notice` 直前の CSS のコメントを直した。
+    *   `js/palette/CanvasPalette.js`：新しい3要素を解決（欠ければ `console.warn` して配線しない）、新しい5コールバック（関数でなければ `Error`）、帯の2つのボタンの `click`（`blur()` → コールバック）。`render` は `state.rows` から行を作る（`data-node-id`・`data-node-kind`・`--canvas-row-depth`、三角 `▸`／`▾`、プロジェクト・フォルダの名前は `data-action="toggle"`）。ロック中は開く・✎・🗑・帯の2つを `disabled`（三角とプロジェクト・フォルダの名前は押せる）、`deletable` 偽の 🗑 は `disabled`。`TREE_NOTICE_MESSAGES`・`RENAME_PROMPTS` を足し、`treeNotice` を `#canvas-tree-notice` へ出す。typedef `CanvasLibraryState` の写しを `rows`・`treeNotice`・`CanvasTreeRow`・`TreeNotice` の写しを含めてそろえ（`busy` の説明・「直接読むのは」・`canvases` の説明も直した）、先頭の責務定義・クラスの JSDoc（■ 操作・■ 表示の規則）を直した。
+    *   `js/main.js`：`CanvasPalette` の生成に `onToggle`・`onRenameNode`・`onDeleteNode`・`onCreateProject`・`onCreateFolder` を足し、コメントを直した。
+    *   `js/core/MenuItemRules.js`：先頭の責務定義と `isCanvasManageLocked` の JSDoc の文言のみ（式は不変）。
+    *   `test/palette/CanvasPalette.test.js`：偽の要素・コールバックの更新、新しいコールバック・要素の欠け、知らせ5種類、行の種類ごとのボタン・深さ、ロック中の押せる/押せない、`deletable`、`onToggle`／`onOpen`、種類ごとの prompt・confirm と呼ぶコールバック、帯のボタンのクリックを追加。
+    *   `node --test`：6063件 pass・fail 0。`node tools/check-rules.js`：終了コード0。
 
 ### タスク10: 一覧の行のドラッグのしきい値の共有（`ListDragRules` の export・`ItemListRowDrag` の import。図形の一覧の動きは変えない）
 *   **作業内容** :
@@ -541,6 +546,11 @@
     *   `moveNode` は移した後に移し先を開かない（計画に無いため。タスク9以降で要るなら判断）。
     *   目視確認の推奨：開いているキャンバスを含むプロジェクト・フォルダを消したときの切り替えと、下絵の記録が消えること（`UnderlayController` は処理変更なし）。
     *   開発資料の更新予定への追加はなし。
+*   **タスク9の判断・注意**：
+    *   `CanvasPalette` は `state.canvases` を表示に使わなくなった（行は `rows` のみ）。この時点で `moveNode` の後に移し先を開かない（タスク8の判断）ままなので、移した行が閉じたフォルダの中に隠れ得る（要判断）。
+    *   `deletable` 偽の 🗑 は `disabled` のため click は届かないが、念のため `#handleListClick` でも `deletable` を見てから confirm を出す。
+    *   `.canvas-row` に `align-items: center` を足した（三角・絵を縦中央にそろえるため。名前・✎・🗑 の `.tool-btn` は `height: 100%` のまま）。プロジェクトの絵の色（#d07bd0）は目安。
+    *   目視確認の推奨：字下げ（深さ1〜7以上で上限の96pxで止まること）・三角の開閉・＋プロジェクト／＋フォルダの帯の収まり（パネル幅223px）・プロジェクトの絵とフォルダの絵の見分け・知らせの欄の表示・パネルの高さ配分（`SidePanelColumn` は実測で求まるので変更なしの想定）。
 *   **【関係する範囲】の外で読んだもの（REQ 作業手順1）**：
     *   `js/edit/UnderlayController.js` の先頭・クラスの JSDoc・`handleCanvasLibraryChange`（中身ごとの削除で下絵の記録が今の仕組みで消えるかを確かめるため。消える。JSDoc の文言だけタスク8で直す）。
     *   `js/wiring/ItemListWiring.js` の `canvasLibrary`・`rowDrag` を使う箇所（検索のみ。`getState()` の呼ばれ方と、行のドラッグの取りやめ・click抑止のつなぎ方の前例を確かめるため）。`js/core/ItemListRules.js` の `canStartRowDrag`（始めてよいかの判定の前例）。`js/core/ItemRowRules.js` の `resolveRowIndent`（字下げの前例）。`js/core/KeyboardShortcuts.js` の `isDragging`・`isCancelableDrag`・`cancel` の typedef の箇所（検索のみ。`Esc` の取りやめのつなぎ方を確かめるため。処理は変えず、`cancel` の説明の JSDoc だけタスク11で直す）。
