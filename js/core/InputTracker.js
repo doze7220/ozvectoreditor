@@ -20,7 +20,8 @@ import { collectBezierHandles, hitTestBezierHandle, resolveBezierHandleDragPoint
 import { resolvePenHandles, penHandleViewOf } from './PenHandleRules.js';
 import { constrainMoveDirection } from './MoveDirectionRules.js';
 import { buildVertexDragUpdates } from './VertexDragRules.js';
-import { resolveUnitSnapStep, roundPointToUnit, roundDeltaToUnit, roundConstrainedDeltaToUnit, roundPointFromOriginToUnit, roundConstrainedPointFromOriginToUnit } from './UnitSnapRules.js';
+import { resolveUnitSnapStep, roundPointToUnit, roundMoveDeltaAtReferenceToUnit, roundPointFromOriginToUnit, roundConstrainedPointFromOriginToUnit } from './UnitSnapRules.js';
+import { resolveReferencePointPosition } from './ReferencePointRules.js';
 import { collectScaleFrame, hitTestScaleHandle, computeBoundsScale, toScaleTransform } from './ScaleHandleRules.js';
 import { hitTestRotationZone, computeRotationCenter, computeRotationAngle, toRotationTransform } from './RotationRules.js';
 
@@ -184,14 +185,15 @@ const NO_SNAP_ASSIST = Object.freeze({
  *     選択モード以外から待ち受けを始めるときは、先に選択モードへ切り替える setMode（呼び出し側のmain.jsのensureSelectMode経由）がカーソルを再評価する。その再評価は待ち受けを始める前に起きるので'cell'にならず、選択モードの通常の形になる）。既定は常に偽（待ち受けなし）
  * @property {(shapeId: string) => void} pickShape 待ち受け中にクリックした図形のidを外へ渡す（handleClickが当たった本体がある場合だけ呼ぶ）。
  *     既定は何もしない。渡した先で何をするか（待ち受けの終了を含む）は本クラスは知らない
- * @property {() => (number|null)} getUnitSnapStep スナップ（座標・移動量を刻みの倍数へ丸めること。端点への吸い付きとは別）の今効いている刻みの照会
+ * @property {() => (number|null)} getUnitSnapStep スナップ（座標（`Shift`で向きを限定して動かすときなどは移動量）を刻みの倍数へ丸めること。端点への吸い付きとは別）の今効いている刻みの照会
  *     （`null`＝丸めない）。追従・クリックのたびに呼ぶ（コンストラクタからは呼ばない）。戻り値は検証せずUnitSnapRulesの関数へ渡す（正の有限の数値以外は丸めない扱い）。
  *     既定は常に`null`（丸めない）
  * @property {() => ({minX: number, minY: number, maxX: number, maxY: number}|null)} getSelectionFrameBounds 選択中の変えられる図形の外枠
  *     （線の太さを含まない。外枠のハンドルの元）の照会。変えられる選択なしは`null`。外枠のハンドルの当たり・押下・カーソルのたびに呼ぶ。
- *     戻り値は検証せずScaleHandleRulesの関数へ渡す。既定は常に`null`（外枠のハンドルなし）
- * @property {() => (string|null)} getReferencePoint 基準点の名前の照会。回転のドラッグの押下（#beginRotateSelection）で1回だけ呼び、
- *     戻り値は検証せずRotationRulesのcomputeRotationCenterへ渡す。拡大縮小の経路は基準点を使わない（呼ばない）。既定は常に`null`（外枠の中心）
+ *     戻り値は検証せずScaleHandleRulesの関数へ渡す。本体ドラッグの押下（#beginLeftDragのMOVING_SELECTION）でも1回呼び、
+ *     ReferencePointRulesのresolveReferencePointPositionへ渡す（`null`なら本体ドラッグは移動量の丸め）。既定は常に`null`（外枠のハンドルなし）
+ * @property {() => (string|null)} getReferencePoint 基準点の名前の照会。回転のドラッグの押下（#beginRotateSelection）と本体ドラッグの押下（#beginLeftDragのMOVING_SELECTION）で
+ *     それぞれ1回呼び、戻り値は検証せずRotationRulesのcomputeRotationCenter・ReferencePointRulesのresolveReferencePointPositionへ渡す。拡大縮小の経路は基準点を使わない（呼ばない）。既定は常に`null`（外枠の中心）
  * @property {() => void} deleteSelectedItems 選んでいる図形・フォルダの削除の実体（deleteSelectionが受理した後に1回だけ呼ぶ）。
  *     履歴の記録（beginEdit／commitEdit）は実体の側が挟み、本クラスは挟まない。既定は何もしない
  * @property {(shapeId: string, point: {x: number, y: number}, tolerance: number) => boolean} insertVertexAt 頂点の選択のダブルクリックで、
@@ -327,8 +329,9 @@ export function hasCtrlModifier(event) {
  * （結果の反映は#applySelectionChangeが受け渡す。頂点の選択のモードの範囲選択の確定では、範囲に入る頂点の組の収集をVertexHandleRulesへ、
  * 頂点の選択の次の状態の決定をSelectionRulesの頂点用の規則へ渡し、結果の反映は#applyVertexSelectionChangeが受け渡す）。
  * 本体ドラッグ（MOVING_SELECTION）では、追従のたびのイベントのshiftKeyとCtrl（hasCtrlModifier）も読み取るが、
- * 移動方向の限定はMoveDirectionRules、移動量の丸め（スナップ。Ctrlの間は丸めない）はUnitSnapRulesの関数へ渡すだけで本クラスは持たない。
- * 移動量は、押した位置からの移動量（限定・丸めの適用後）と反映済みの移動量の差分で求める。
+ * 移動方向の限定はMoveDirectionRules、丸め（スナップ。Ctrlの間は丸めない）はUnitSnapRulesの関数へ渡すだけで本クラスは持たない。
+ * 押下時に外枠の基準点を1回だけ求めて控え、目標の移動量は基準点がスナップの目に乗るようにUnitSnapRulesの関数で丸める
+ * （Shiftの横・縦は動かす軸だけ、斜めは移動量の丸め）。図形へは目標の移動量と反映済みの移動量の差分を渡す。
  * ペンの押したまま引く操作は、handleMouseDownの(5-1)でDragTrackerのセッション（閾値・click抑止'whenMoved'）を始め、待機でも線を引いている途中でも受ける
  * （動かさなければクリックと同じ道筋。引いている間はキーを受けない）。押した所・ヒゲの控え（#penPress・#drawStartHandle）は作業用フィールドで、
  * ヒゲの向き・長さ（resolvePenHandles）・押下の判定と反映（補助のbeginDrawnLinePress・previewDrawnLinePress・finishDrawnLinePress・cancelDrawnLinePress）は規則と補助へ渡すだけで、本クラスは持たない。
@@ -450,6 +453,15 @@ export class InputTracker {
     #appliedMoveDelta = null;
 
     /**
+     * 本体ドラッグ（MOVING_SELECTION）の押下時に、注入のgetSelectionFrameBounds()の外枠とgetReferencePoint()の基準点の名前から
+     * ReferencePointRules.resolveReferencePointPositionで求めた基準点の位置（ワールド座標）。スナップで目に乗せる点で、
+     * 押下時の1回だけ求める（動かしている途中は外枠も動くため追従では求め直さない）。
+     * 外枠がnullならnull（移動量の丸めで動かす退避）。寿命は#moveOriginと同じ。作業データ・履歴・保存先に入れない。
+     * @type {{x: number, y: number} | null}
+     */
+    #unitSnapMoveReference = null;
+
+    /**
      * ドラッグのライフサイクル管理（コンストラクタで生成・所有）。パンと左ドラッグ（ハンドルドラッグ・本体ドラッグ・範囲選択・拡大縮小・回転）が利用する。
      * セッションは同時に1つのみ。
      * click抑止フラグの所有者もこのインスタンスである。
@@ -499,7 +511,7 @@ export class InputTracker {
     /**
      * 本体ドラッグ（MOVING_SELECTION）を押した時点のAltキーの状態（event.altKey）。真なら閾値超過時（#onLeftDragStart）に
      * 選択中の図形を複製してから動かす。押した後のAltは見ない（途中で切り替わらない）。#beginMoveSelectionで立て、#finishLeftDrag()で下ろす。
-     * ドラッグ中だけの作業用フィールドで、この記憶と移動量の作業用フィールド（#moveOrigin・#appliedMoveDelta）は作業データ・履歴・ブラウザの保存先に入れない。
+     * ドラッグ中だけの作業用フィールドで、この記憶と移動量の作業用フィールド（#moveOrigin・#appliedMoveDelta・#unitSnapMoveReference）は作業データ・履歴・ブラウザの保存先に入れない。
      * @type {boolean}
      */
     #duplicateOnMove = false;
@@ -2081,6 +2093,7 @@ export class InputTracker {
      * DragTrackerのセッションを閾値DRAG_START_THRESHOLD（スクリーンpx）・click抑止'whenMoved'（閾値を超えて動かした場合のみ
      * 直後のclickを抑止）で開始し、成功した場合のみ次を記憶してnextStateへ遷移し、カーソル形状を更新する。
      * MARQUEE_SELECTINGなら押下点#marqueeAnchor、MOVING_SELECTIONなら押下点#moveOriginと反映済みの移動量#appliedMoveDelta（{ dx: 0, dy: 0 }）、
+     * および押下時の外枠の基準点の位置#unitSnapMoveReference（注入の外枠・基準点の名前の照会から1回だけ求める。外枠がnullならnull）、
      * DRAGGING_HANDLEなら操作対象（アンカー）のハンドル名・図形idと、そのハンドルの押下時の位置#unitSnapHandleOrigin
      * （図形のgetHandlePositionの結果。位置が得られなければnull。DRAGGING_HANDLE以外の押下ではnullにする）、
      * および動かす頂点すべての押下時の位置と頂点インデックス#vertexDragOrigins（頂点の選択にtargetと同じ組が含まれていればその全体、
@@ -2123,6 +2136,10 @@ export class InputTracker {
         const isMoving = nextState === InputState.MOVING_SELECTION;
         this.#moveOrigin = isMoving ? point : null;
         this.#appliedMoveDelta = isMoving ? { dx: 0, dy: 0 } : null;
+        const moveFrame = isMoving ? this.#inputAssist.getSelectionFrameBounds() : null;
+        this.#unitSnapMoveReference = moveFrame
+            ? resolveReferencePointPosition(moveFrame, this.#inputAssist.getReferencePoint())
+            : null;
         this.#marqueeAnchor = isMarquee ? point : null;
         this.#dragEndpoint = null;
         this.#dragSnap = null;
@@ -2398,7 +2415,7 @@ export class InputTracker {
      * 反映済みの移動量（#appliedMoveDelta）との差分を選択集合のうち変えられる図形へ一括で渡し（moveShapes。更新1回につき1回で、差分0でも呼ぶ。
      * 変更通知は1回）、反映済みの移動量を目標の移動量へ更新する。閾値分の移動量は閾値超過時の最初の更新でまとめて反映される。
      * Shiftを見るのは追従のたびの本イベント（mousemove・ドラッグ中のwheelのshiftKey。キーの購読はしない）。
-     * Ctrlも同じイベントで見る（#resolveMoveDeltaが丸めを省く）。
+     * Ctrlも同じイベントで見る（#resolveMoveDeltaが丸めを省く）。目標の移動量は、#resolveMoveDeltaが押下時に控えた外枠の基準点（#unitSnapMoveReference）をスナップの目に乗せる量にする。
      * ズーム直後のwheelでも同じ式で、ズーム後のカーソル位置へ追従し直す（Shiftを押している間は限定されたまま）。
      * MARQUEE_SELECTINGなら押下点（#marqueeAnchor）と現在のカーソル位置（いずれもワールド座標）を対角2点として
      * 選択矩形をModelへ設定する（正規化しない。選択集合は確定時まで変更しない）。
@@ -2505,10 +2522,11 @@ export class InputTracker {
 
     /**
      * 本体ドラッグの「押した位置からの移動量」を加工して目標の移動量にする（**押した位置からの移動量を加工する唯一の箇所**）。
-     * 順序は 移動量 → Shiftなら横・縦・斜め45°の直線へ限定（MoveDirectionRulesのconstrainMoveDirection）→ スナップの丸め。
+     * 順序は 移動量 → Shiftなら横・縦・斜め45°の直線へ限定（MoveDirectionRulesのconstrainMoveDirection）→ スナップの丸め
+     * （UnitSnapRulesのroundMoveDeltaAtReferenceToUnit。押下時に控えた基準点#unitSnapMoveReferenceが目に乗るように丸める。
+     * 横・縦の限定では動かす軸だけ乗せ、斜めは両軸を同じ量（刻みの倍数）。基準点が無いときは移動量の丸め）。
      * 丸めの刻みは注入された補助のgetUnitSnapStep()を、Ctrl（hasCtrlModifier。追従のイベントで見る）と組み合わせて
      * UnitSnapRulesのresolveUnitSnapStepで決める（Ctrlの間は丸めない。Shiftの限定は効く）。
-     * Shift時は限定した直線の上に保つ丸め（roundConstrainedDeltaToUnit）、そうでなければ軸ごとの丸め（roundDeltaToUnit）。
      * 押した位置からの移動量を毎回の追従のイベントで求め直すため、途中でShiftを離すとカーソルの位置へ戻り、押すとその時点から限定される。
      * @param {{dx: number, dy: number}} rawDelta 押した位置からの移動量（ワールド座標）
      * @param {MouseEvent} event カーソル位置とshiftKey・ctrlKey・metaKeyを持つ追従のイベント（mousemoveまたはwheel）
@@ -2516,10 +2534,9 @@ export class InputTracker {
      */
     #resolveMoveDelta(rawDelta, event) {
         const step = resolveUnitSnapStep(this.#inputAssist.getUnitSnapStep(), hasCtrlModifier(event));
-        if (event.shiftKey) {
-            return roundConstrainedDeltaToUnit(constrainMoveDirection(rawDelta.dx, rawDelta.dy), step);
-        }
-        return roundDeltaToUnit(rawDelta, step);
+        const constrained = Boolean(event.shiftKey);
+        const delta = constrained ? constrainMoveDirection(rawDelta.dx, rawDelta.dy) : rawDelta;
+        return roundMoveDeltaAtReferenceToUnit(this.#unitSnapMoveReference, delta, constrained, step);
     }
 
     /**
@@ -2912,7 +2929,7 @@ export class InputTracker {
 
     /**
      * 左ドラッグの終了・中断時の後始末（#onLeftDragEnd・#onLeftDragCancelから呼ばれる）。
-     * IDLE状態へ戻し、作業用フィールド（activeHandle・activeShapeId・#moveOrigin・#appliedMoveDelta・#marqueeAnchor・#unitSnapHandleOrigin・#scaleDrag・#rotateDrag・#gradientDrag・#underlayDrag・#bezierHandleDrag・#anchorPull）をnullに、#vertexDragOriginsを空配列に、#duplicateOnMoveをfalseにして、
+     * IDLE状態へ戻し、作業用フィールド（activeHandle・activeShapeId・#moveOrigin・#appliedMoveDelta・#unitSnapMoveReference・#marqueeAnchor・#unitSnapHandleOrigin・#scaleDrag・#rotateDrag・#gradientDrag・#underlayDrag・#bezierHandleDrag・#anchorPull）をnullに、#vertexDragOriginsを空配列に、#duplicateOnMoveをfalseにして、
      * カーソル形状を再評価する。ドラッグ中に反映した変更（頂点・位置）はここでは取り消さない（拡大縮小・回転の中断だけは呼び出し前の#onLeftDragCancelで引き始めの形に戻してある。回転の離す・中断は呼び出し前に#rotateDragを消して図形の差し替えを通知済み）。
      * 範囲選択の確定・選択矩形の破棄は呼び出し前に済ませること。click抑止フラグの管理はDragTrackerが担う。
      * 冒頭で、#isEditOpenが立っていれば（閾値超過時にbeginEdit()済みの移動・変形・拡大縮小・回転・ヒゲを引く・グラデーションのドラッグ。下絵のドラッグは編集操作として伝えないため含まない）記録先のcommitEdit()を呼んで下ろす
@@ -2933,6 +2950,7 @@ export class InputTracker {
         this.activeShapeId = null;
         this.#moveOrigin = null;
         this.#appliedMoveDelta = null;
+        this.#unitSnapMoveReference = null;
         this.#duplicateOnMove = false;
         this.#marqueeAnchor = null;
         this.#scaleDrag = null;

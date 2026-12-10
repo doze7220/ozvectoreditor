@@ -125,7 +125,7 @@
             *   引数を書き換えない・同じ入力に同じ結果。
         *   先頭の責務定義（テストファイルの1行目付近）が対象の説明として古くならないか確かめる（必要なら言い回しをそろえる）。
 
-*   [ ] タスク2: 本体ドラッグで外枠の基準点をグリッドに乗せる（`InputTracker`）
+*   [x] タスク2: 本体ドラッグで外枠の基準点をグリッドに乗せる（`InputTracker`）
     *   **監査** : あり（入力の解釈のロジックの変更・ファイルをまたぐ注入の使い方の変更）
     *   **対象ファイル** :
         *   `./js/core/InputTracker.js` :（更新）
@@ -190,7 +190,11 @@
 
 ### タスク2: 本体ドラッグで外枠の基準点をグリッドに乗せる（`InputTracker`）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/InputTracker.js`：import を直した（`resolveReferencePointPosition` 追加、`roundDeltaToUnit`・`roundConstrainedDeltaToUnit` を外し `roundMoveDeltaAtReferenceToUnit` 追加。`roundPointFromOriginToUnit` はタスク3まで残す）。
+    *   作業用フィールド `#unitSnapMoveReference` を追加。`#beginLeftDrag` で `MOVING_SELECTION` のとき `getSelectionFrameBounds()` と `getReferencePoint()` から1回だけ求めて控え（外枠 `null` なら `null`）、`#finishLeftDrag` で `null` に戻す。
+    *   `#resolveMoveDelta` を `constrainMoveDirection` → `roundMoveDeltaAtReferenceToUnit` の形に変更。
+    *   JSDoc：クラス冒頭・`#beginLeftDrag`・`#applyLeftDragUpdate`・`#resolveMoveDelta`・`#finishLeftDrag`・`#duplicateOnMove`・`InputAssist` typedef（`getUnitSnapStep`・`getSelectionFrameBounds`・`getReferencePoint`）を直した。頂点のハンドルの記述は未着手（タスク3）。
+    *   `node --test` 5895件 fail 0、`node tools/check-rules.js` 終了コード0。
 
 ### タスク3: 頂点のハンドルを引くとき、引いている点をグリッドに乗せる（`InputTracker`）と、使われなくなる関数の削除
 *   **作業内容** :
