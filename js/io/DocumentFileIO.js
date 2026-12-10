@@ -1,7 +1,7 @@
 /**
  * 責務：作業データファイル・スプライトのJSのブラウザ内での読み取り（Fileの読み取り）・画像（下絵）の読み取り（デコード）と、
- * スプライトのJS・PNGのダウンロード（Blob）、ファイル名（拡張子・MIMEタイプを含む）とキャンバス名の変換を担う。
- * 中身は解釈しない（文字列・canvas・画像として受け渡す）。
+ * スプライトのJS・PNGのダウンロード（Blob）、ファイル名（拡張子・MIMEタイプを含む）とキャンバス名の変換、
+ * 書き出すファイル名が同じになるかの比べ方の元（`toCanvasNameKey`）を担う。中身は解釈しない（文字列・canvas・画像として受け渡す）。
  */
 
 /**
@@ -68,6 +68,38 @@ const LEADING_UNDERSCORES_AND_SPACES = /^[_\s]+/u;
 const FILE_EXTENSION_PATTERN = /(?:\.ozve)?\.json$|\.js$/i;
 
 /**
+ * キャンバス名からファイル名の拡張子を除いた部分を求める（スプライトのJS・PNGのファイル名と`toCanvasNameKey`の共通の規則）。
+ *
+ * @param {string} canvasName キャンバス名（文字列以外は空として扱う）
+ * @returns {string} ファイル名の拡張子を除いた部分（空なら既定の`無題`）
+ */
+function toFileBaseName(canvasName) {
+    const source = typeof canvasName === 'string' ? canvasName : '';
+    const base = source
+        .replace(INVALID_FILE_NAME_CHARS, '_')
+        .trim()
+        .replace(TRAILING_DOTS_AND_SPACES, '')
+        .replace(LEADING_UNDERSCORES_AND_SPACES, '');
+    return base || DEFAULT_FILE_BASE_NAME;
+}
+
+/**
+ * 同じプロジェクトに同じ名前のキャンバスを置かない判定の、名前の比べ方の元を返す。
+ *
+ * 書き出すファイル名（拡張子を除く）が、大文字と小文字の違いを除いて同じなら同じ名前とする
+ * （Windows のファイル名は大文字と小文字を区別しないため）。
+ * 例：「Hero」と「hero」、「a/b」と「a_b」、「_hero」と「hero」、「hero.」と「hero」は同じ。
+ * 文字列以外・空は既定の`無題`として比べる。
+ * 使うのは`CanvasLibrary`（`CanvasNameRules`の関数へ`toNameKey`として渡す）。
+ *
+ * @param {string} canvasName キャンバス名（文字列以外は空として扱う）
+ * @returns {string} 比べ方の元の文字列（ファイル名の拡張子を除いた部分を小文字にしたもの）
+ */
+export function toCanvasNameKey(canvasName) {
+    return toFileBaseName(canvasName).toLowerCase();
+}
+
+/**
  * 作業データファイルとスプライトのファイルの読み書き、および画像（下絵）の読み取り（デコード）を担うクラス。
  *
  * 作業データファイルは、開く・インポートで読み取るだけで、本アプリは書き出さない（既定の拡張子`.ozve.json`。拡張子`.json`の作業データファイルも読む）。
@@ -75,6 +107,7 @@ const FILE_EXTENSION_PATTERN = /(?:\.ozve)?\.json$|\.js$/i;
  * スプライトのJSの拡張子（`.js`）・MIMEタイプ（`text/javascript`）・ファイル名の規則は本クラスが唯一の定義箇所である。
  * PNG画像の拡張子（`.png`）・MIMEタイプ（`image/png`）・ファイル名（スプライトのJSと同じ規則で拡張子だけ違う）・ダウンロードも本クラスが唯一の定義箇所である。
  * ファイルを開くときにキャンバス名から除く拡張子（`.ozve.json`・`.json`・`.js`）も本クラスが定める。
+ * 書き出すファイル名が同じになるかの比べ方の元（モジュールの export 関数`toCanvasNameKey`）も本モジュールが定める。
  * 本クラスは作業データ・スプライトの形式・版・図形の知識を持たず、状態も持たない。
  * 例外・rejectは捕捉しない。呼び出し側で捕捉すること。
  */
@@ -241,12 +274,6 @@ export class DocumentFileIO {
      * @returns {string} ファイル名の拡張子を除いた部分（空なら既定の`無題`）
      */
     #toBaseName(canvasName) {
-        const source = typeof canvasName === 'string' ? canvasName : '';
-        const base = source
-            .replace(INVALID_FILE_NAME_CHARS, '_')
-            .trim()
-            .replace(TRAILING_DOTS_AND_SPACES, '')
-            .replace(LEADING_UNDERSCORES_AND_SPACES, '');
-        return base || DEFAULT_FILE_BASE_NAME;
+        return toFileBaseName(canvasName);
     }
 }

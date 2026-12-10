@@ -4,7 +4,7 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { DocumentFileIO } from '../../js/io/DocumentFileIO.js';
+import { DocumentFileIO, toCanvasNameKey } from '../../js/io/DocumentFileIO.js';
 
 /**
  * テスト用のDocumentFileIOを作る。
@@ -127,5 +127,46 @@ describe('DocumentFileIO の往復（toSpriteModuleFileName → toCanvasName）'
 
     it('従来のship.jsonはshipとして読める', () => {
         assert.equal(createIO().toCanvasName('ship.json'), 'ship');
+    });
+});
+
+describe('toCanvasNameKey', () => {
+    it('大文字と小文字の違いは同じ名前になる', () => {
+        assert.equal(toCanvasNameKey('Hero'), toCanvasNameKey('hero'));
+        assert.equal(toCanvasNameKey('Hero'), 'hero');
+    });
+
+    it('ファイル名に使えない文字は_になり、a/bとa_bは同じになる', () => {
+        assert.equal(toCanvasNameKey('a/b'), toCanvasNameKey('a_b'));
+    });
+
+    it('先頭の_は除かれ、_heroとheroは同じになる', () => {
+        assert.equal(toCanvasNameKey('_hero'), toCanvasNameKey('hero'));
+    });
+
+    it('末尾のピリオド・空白は除かれ、hero.とheroは同じになる', () => {
+        assert.equal(toCanvasNameKey('hero.'), toCanvasNameKey('hero'));
+        assert.equal(toCanvasNameKey(' hero '), toCanvasNameKey('hero'));
+    });
+
+    it('違う名前は違う値になる', () => {
+        assert.notEqual(toCanvasNameKey('hero'), toCanvasNameKey('hero 2'));
+    });
+
+    it('空・空白だけ・文字列以外は「無題」の比べ方になる', () => {
+        const untitled = toCanvasNameKey('無題');
+        assert.equal(toCanvasNameKey(''), untitled);
+        assert.equal(toCanvasNameKey('   '), untitled);
+        assert.equal(toCanvasNameKey(null), untitled);
+        assert.equal(toCanvasNameKey(undefined), untitled);
+        assert.equal(toCanvasNameKey(123), untitled);
+    });
+
+    it('書き出すファイル名の拡張子を除いた部分を小文字にした値と一致する', () => {
+        const io = createIO();
+        for (const name of ['Hero', 'a/b', '_Ship.', '', 'ＡＢＣ']) {
+            const fileName = io.toSpriteModuleFileName(name);
+            assert.equal(toCanvasNameKey(name), fileName.slice(0, -'.js'.length).toLowerCase());
+        }
     });
 });

@@ -150,7 +150,7 @@
         *   テストは置かない（`indexedDB` に依存。今も `CanvasStorage` のテストは無い）。`node --test`・`node tools/check-rules.js` が通ることを確かめる。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク1を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク2: 書き出すファイル名の比べ方の元（`DocumentFileIO.toCanvasNameKey`）
+*   [x] タスク2: 書き出すファイル名の比べ方の元（`DocumentFileIO.toCanvasNameKey`）
     *   **監査** : あり（ファイル名の規則の切り出し。書き出すファイル名を変えないこと）
     *   **対象ファイル** :
         *   `./js/io/DocumentFileIO.js` :（更新）
@@ -430,7 +430,9 @@
 
 ### タスク2: 書き出すファイル名の比べ方の元（`DocumentFileIO.toCanvasNameKey`）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/io/DocumentFileIO.js`：`#toBaseName` の本体をモジュールの非 export 関数 `toFileBaseName` へ移し、`#toBaseName` はそれを呼ぶだけにした（規則・結果は不変）。export 関数 `toCanvasNameKey(canvasName)`（`toFileBaseName(...).toLowerCase()`）を足し、JSDoc に使い手と例を書いた。先頭の責務定義・クラスJSDocに比べ方の元も本モジュールが定める旨を足した。`toCanvasName` の JSDoc は未変更（タスク6aで直す）。
+    *   `test/io/DocumentFileIO.test.js`：`toCanvasNameKey` のテスト（大文字小文字・`a/b`と`a_b`・`_hero`・`hero.`・空/null/非文字列が「無題」・書き出すファイル名との一致）を追加。既存テストは無変更で通る。
+    *   `node --test`：5892件 pass・fail 0。`node tools/check-rules.js`：終了コード0。
 
 ### タスク3: 木の規則（`CanvasTreeRules` 新規）
 *   **作業内容** :
