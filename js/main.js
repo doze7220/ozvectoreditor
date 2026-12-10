@@ -310,7 +310,8 @@ document.addEventListener('DOMContentLoaded', () => {
      * 求めた位置を`scaleFrame`として渡す（選択モードで選択があるときだけ値が入る。描くのはCanvasManager）。
      * 回転のドラッグ中は`inputTracker.getRotationDragView()`の控えを`resolveDisplayedScaleFrame`に渡し、傾いた外枠（`corners`付き）を`scaleFrame`にする
      * （回転のドラッグ中でなければ`collectScaleFrame`の結果がそのまま渡る。分岐は規則の関数の中）。頂点のハンドルは`collectVertexHandles`が現在の操作モード・
-     * 変えられる図形（`model.getEditableShapes()`）のうち選択中の図形・選択中の頂点から求めた位置の一覧を`vertexHandles`として渡す（頂点の選択のモードのときだけ中身が入る）。
+     * 変えられる図形（`model.getEditableShapes()`）のうち選択中の図形・選択中の頂点から求めた位置の一覧を`vertexHandles`として渡す（頂点の選択のモードと、作成モード（ペン・曲線ツールで選んだパスの点）のときだけ中身が入る）。
+     * 線を引いている途中の点（`inputTracker.getDrawnLineAnchorView()`。作成途中の線の打った点と描き足す元の線の点）は`draftVertexHandles`として渡す（ここに判定・計算は書かない）。
      * 曲線のヒゲは`collectBezierHandles`が`collectVertexHandles`と同じ引数から求めた一覧を`bezierHandles`として、起動時に配色の定義から読んだ色を`bezierHandleColor`として渡す（描くのはCanvasManager）。
      * ペンで押したまま引いている間のヒゲ（`inputTracker.getDrawnLineHandleView()`の一覧。引いていないときは空）は、その`bezierHandles`の後ろへ続けて渡す（同じ色・描き方。ここに判定・計算は書かない）。
      * 複合パスは`model.getCompoundPaths()`を`compoundPaths`として渡す（描く単位ごとの呼び分けと描き方はCanvasManager・CompoundPathRendererが持つ。ここに判定・計算は書かない）。
@@ -335,6 +336,7 @@ document.addEventListener('DOMContentLoaded', () => {
             darkBackground: display.darkBackground,
             showGrid: display.gridVisible,
             vertexHandles: collectVertexHandles(inputTracker.getMode(), model.getEditableShapes(), model.getSelectedIds(), model.getSelectedVertices()),
+            draftVertexHandles: inputTracker.getDrawnLineAnchorView(),
             bezierHandles: [
                 ...collectBezierHandles(inputTracker.getMode(), model.getEditableShapes(), model.getSelectedIds(), model.getSelectedVertices()),
                 ...inputTracker.getDrawnLineHandleView(),
@@ -545,7 +547,7 @@ document.addEventListener('DOMContentLoaded', () => {
     /**
      * 操作モードが選択モード以外なら、先に`applyMode(OperationMode.SELECT)`で選択モードへ切り替える（すでに選択モードなら何もしない）。
      * 全選択・貼り付け・同じ位置に貼り付け・選択の反転・スポイトの開始が共通に使う前処理（同じ前処理を各所に書かないため）。
-     * 判定は現在の操作モードの照会だけで、切り替えは`applyMode`の経路（作成途中の図形の破棄・選択の全解除・押し込みの同期）に任せる。
+     * 判定は現在の操作モードの照会だけで、切り替えは`applyMode`の経路（作成途中の図形の破棄・押し込みの同期。選択の扱いは`InputTracker.setMode`が決め、ペン・曲線ツールで選んでいるときは保ち、それ以外は全解除）に任せる。
      */
     function ensureSelectMode() {
         if (inputTracker.getMode() !== OperationMode.SELECT) {
@@ -1322,7 +1324,7 @@ document.addEventListener('DOMContentLoaded', () => {
             inputTracker.selectAll();
             return true;
         },
-        // 選択の反転（Ctrl+I）。選択モード以外では先に選択モードへ切り替える（選択は空になるため結果は全選択）。
+        // 選択の反転（Ctrl+I）。選択モード以外では先に選択モードへ切り替える（ペン・曲線ツールで描いたパスを選んでいるときは選択が保たれてその反転になり、ほかのモードからは選択が空になって結果は全選択）。
         // 記録しない。ブラウザ標準の動作（Firefoxのページの情報等）を起こさないよう常にtrueを返す
         invertSelection: () => {
             performInvertSelection();

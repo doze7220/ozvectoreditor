@@ -247,7 +247,7 @@
         *   `#finishDrawnLine`・`finishLineDrawing`・`handleClick` の線を引いている途中の枝・`#onPenPressEnd` の JSDoc に、終えた結果のパスは補助が選ぶことが読み取れるか確かめ、必要な所だけ短く足す。
         *   クラスの JSDoc（冒頭の長いコメント）に、選択集合はペン・曲線ツールで描き終えたパス（と持ち替えで保った選択）だけが作成モードでも空でないこと、描き始めで外すこと、持ち替えで保つかは `SelectionKeepRules` へ渡すだけであること、線を引いている途中の点の照会（`getDrawnLineAnchorView`）を書く。「作成モードでは選択集合が空」を前提にした記述が残っていないか Grep（`選択集合`・`作成モード`・`図形作成モード`）で確かめ、残っていれば今の形に直す。
 
-*   [ ] タスク8: `main.js` の描画の引数とコメント、一覧の行のクリック
+*   [x] タスク8: `main.js` の描画の引数とコメント、一覧の行のクリック
     *   **監査** : あり（配線の追加・一覧のふるまいの変更）
     *   **対象ファイル** :
         *   `./js/main.js` :（更新）
@@ -341,7 +341,9 @@
 
 ### タスク8: `main.js` の描画の引数とコメント、一覧の行のクリック
 *   **作業内容** :
-    *   （未記入）
+    *   `js/main.js`：`renderCurrentState` の `canvasManager.render` に `draftVertexHandles: inputTracker.getDrawnLineAnchorView()` を `vertexHandles` の次に足した。JSDoc に、頂点のハンドルは頂点の選択のモードと作成モードで中身が入ること、`draftVertexHandles` の渡し方を追記。`ensureSelectMode` の JSDoc（選択の扱いは `InputTracker.setMode` が決める）と選択の反転のコメントを今の形に直した（コードは変えず）。`applyMode`・`selectModeTool`・`selectShapeTool`・`selectAnchorTool`・`startEyedropper` の JSDoc に食い違う記述は無く、`EndpointSnapper` 注入のコメントも粒度的に足さなかった。
+    *   `js/wiring/ItemListWiring.js`：`#handleRowClick` の `canSetTarget` の枝で `setInsertTarget(id)` の前に `clearSelection()` を足し、コメントと JSDoc に理由を追記。
+    *   `node --test` 全件合格、`node tools/check-rules.js` 合格。`main.js`・`wiring/` にはテストを置かない決まり。
 
 ### タスク9: 「作成モードでは選択集合が空」を前提にしたコメントの直し
 *   **作業内容** :

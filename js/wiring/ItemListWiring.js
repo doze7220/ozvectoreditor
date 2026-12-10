@@ -321,6 +321,8 @@ export class ItemListWiring {
     /**
      * 行のクリックを処理する。押したときの判定は`resolveRowPressAction`（描くツールでは`canSetInsertTargetByRow`）、次の選択は`resolveRowClickSelection`に任せ、
      * 結果を`model`へ渡すだけ（選択は`setSelectionByUser`（折りたたみは保つ）、描くツールでは`setInsertTarget`）。選択の変化は記録しない。
+     * 描くツールでペン・曲線ツールで描いたパスを選んでいるときは、選択があると描き込む先が選んでいるまとまりで決まり行のクリックが効かないため、
+     * `clearSelection`で選択を外してから描き込む先を指定する。
      * @param {string} id - 押した行のid（図形またはフォルダ）
      * @param {MouseEvent} event - クリックのイベント
      * @returns {void}
@@ -343,6 +345,8 @@ export class ItemListWiring {
                 isLocked: isListLocked(this.#canvasLibrary.getState())
             });
             if (canSetTarget) {
+                // ペン・曲線ツールで描いたパスを選んでいると、描き込む先は選んでいるまとまりで決まり行のクリックが効かない。選択を外してから指定する（選択が空なら変わらない）
+                this.#model.clearSelection();
                 this.#model.setInsertTarget(id);
                 this.sync({ allowScroll: false });
             }
