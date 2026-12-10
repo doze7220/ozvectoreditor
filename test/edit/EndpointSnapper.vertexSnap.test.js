@@ -73,7 +73,9 @@ function setupFake(shapes, draft, tolerance = 8) {
         replaceShape: (...args) => {
             calls.push(['replaceShape', ...args]);
             return 'placed';
-        }
+        },
+        // 終えた結果を選ぶ呼び出しは呼び出しの順の記録に含めない（選択の検証は EndpointSnapper.selection.test.js）
+        setSelection: () => {}
     };
     const editRecorder = {
         beginEdit: () => { calls.push(['beginEdit']); },

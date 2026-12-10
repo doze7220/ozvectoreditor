@@ -164,7 +164,8 @@ test('previewDrawnLinePress・cancelDrawnLinePress（偽のmodel）: replaceDraf
         replaceDraft: (shape) => { calls.push(['replaceDraft', shape]); draft = shape; },
         cancelDraft: () => { calls.push(['cancelDraft']); },
         commitDraft: () => { calls.push(['commitDraft']); },
-        replaceShape: () => { calls.push(['replaceShape']); }
+        replaceShape: () => { calls.push(['replaceShape']); },
+        setSelection: () => {}
     };
     const editRecorder = {
         beginEdit: () => { calls.push(['beginEdit']); },

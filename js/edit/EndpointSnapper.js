@@ -1,6 +1,6 @@
 /**
  * 責務: 吸い付きの照会（結合する吸い付き・吸い付くだけ）と、吸い付いた端点での描き足し・結合・閉じる操作、ペン・曲線のツールで続けて引く線の付いてくる先を動かす・点を打つ・最後の点を消す・終える操作、
- * ペンの押したまま引く押下の手順（始める・見せる・確定する・取りやめる）のモデルへの反映を、規則（`shapes/EndpointSnapRules`・`shapes/PathJoinRules`・`shapes/VertexSnapRules`・`shapes/DrawnLinePressRules`）に従って行う手順を担う。
+ * ペンの押したまま引く押下の手順（始める・見せる・確定する・取りやめる）のモデルへの反映と、終えた結果の線を選ぶことを、規則（`shapes/EndpointSnapRules`・`shapes/PathJoinRules`・`shapes/VertexSnapRules`・`shapes/DrawnLinePressRules`）に従って行う手順を担う。
  * 吸い付くだけの結果は結合として扱わない関門`#toUsableSnap`を持つ。DOMに触れない。
  */
 import {
@@ -25,7 +25,9 @@ import {
     canCloseDrawnLine,
     acceptsDrawnHandleDrag,
     applyDrawnLinePress,
-    getDrawnTip
+    getDrawnTip,
+    isDrawnLineTool,
+    listDrawnPointHandleNames
 } from '../shapes/PathJoinRules.js';
 import { DRAWN_LINE_PRESS_ACTION, resolveDrawnLinePress } from '../shapes/DrawnLinePressRules.js';
 import {
@@ -54,7 +56,7 @@ import {
  *
  * 依存の制約:
  *   - importは`../shapes/EndpointSnapRules.js`・`../shapes/PathJoinRules.js`・`../shapes/VertexSnapRules.js`・`../shapes/DrawnLinePressRules.js`のみ（`edit/`の例外）。
- *     VectorModel・HistoryManagerはimportせず、インスタンスを注入で受け取る。`model`は`getShapes`（変えられなくなった図形の判定だけ）・`getEditableShapes`・`getDraftShape`・`cancelDraft`・`replaceShape`・`replaceDraft`・`commitDraft`のみ使う（`updateDraft`は使わない）。
+ *     VectorModel・HistoryManagerはimportせず、インスタンスを注入で受け取る。`model`は`getShapes`（変えられなくなった図形の判定だけ）・`getEditableShapes`・`getDraftShape`・`cancelDraft`・`replaceShape`・`replaceDraft`・`commitDraft`・`setSelection`（終えた結果の線を選ぶ）のみ使う（`updateDraft`は使わない）。
  *   - InputTrackerには依存しない。DOMに触れない。
  *   - 吸い付く先・結合の対象は変えられる図形（`model.getEditableShapes()`）だけ。隠れている・ロックされている図形の端点・頂点には吸い付かず、結合・描き足しもしない。
  *   - 吸い付くだけ（`VertexSnap`）は結合に使わない。`#toUsableSnap`が`null`と同じに扱うため、`commitDrawnLine`・`clickDrawnLine`・`finishDrawnLine`・`joinDraggedEndpoint`では結合・描き足し・閉じるにならない。
@@ -83,19 +85,22 @@ import {
  *     `finishDrawnLinePress`（離したとき）か`cancelDrawnLinePress`（中断）の順に呼ぶ。待機から押すときは、呼び出し側が描き始めの作成途中の線を作った後で`beginDrawnLinePress`を呼ぶ。
  *   - ヒゲの値（`handles`・`startHandle`）は、押したまま引くペンだけが非`null`で渡す。ツールの種類による扱いの違いは`PathJoinRules`が持つ（ここでは値をそのまま渡す）。
  *   - `joinDraggedEndpoint`は呼び出し側が開いた編集操作の中で、選択モードのときに呼ぶ（記録の確定も呼び出し側）。
- *   - 新しい照会（`findDrawStartSnap`・`findDrawEndSnap`・`findDrawnLinePointSnap`・`findVertexDragSnap`・`isVertexSnap`）は`InputTracker`が呼ぶ。
+ *   - 新しい照会（`findDrawStartSnap`・`findDrawEndSnap`・`findDrawnLinePointSnap`・`findVertexDragSnap`・`isVertexSnap`・`isDrawnLineTool`・`getDrawnLineAnchorSource`）は`InputTracker`が呼ぶ。
  *     `findDrawnLinePointSnap`は作成途中の線があるときに呼ぶ（無ければ`null`）。
  *
- * 通知の回数（照会）: 新しい照会・`isVertexSnap`・今の照会（`findDrawSnap`・`findDragSnap`・`findDrawnLineSnap`）はモデル・記録先を変えず、通知しない。
+ * 通知の回数（照会）: 新しい照会・`isVertexSnap`・`isDrawnLineTool`・`getDrawnLineAnchorSource`・今の照会（`findDrawSnap`・`findDragSnap`・`findDrawnLineSnap`）はモデル・記録先を変えず、通知しない。
  *
- * 通知の回数: `commitDrawnLine`は`cancelDraft`（1回）と`replaceShape`（1回）。`joinDraggedEndpoint`は`replaceShape`（1回）。
- *   `clickDrawnLine`は点を打つとき`replaceDraft`（1回）、閉じるとき`replaceDraft`と`commitDraft`（各1回）、つながって終えるとき`commitDrawnLine`と同じ。
- *   開いたまま終えるときは`finishDrawnLine(startSnap)`に任せるため、下の`finishDrawnLine`の行と同じ（吸い付きなしなら`replaceDraft`と`commitDraft`、描き始めが端点なら`cancelDraft`と`replaceShape`、打った点が始点だけなら`cancelDraft`のみ）。
- *   `finishDrawnLine`は点が始点だけのとき`cancelDraft`（1回）、吸い付きなしで終えるとき`replaceDraft`と`commitDraft`（各1回）、描き始めが端点のとき`cancelDraft`と`replaceShape`（各1回）。
+ * 通知の回数: `commitDrawnLine`は`cancelDraft`（1回）と`replaceShape`（1回）と、確定したときの`setSelection`（1回。計画が`null`のときは加わらない）。`joinDraggedEndpoint`は`replaceShape`（1回）。
+ *   `clickDrawnLine`は点を打つとき`replaceDraft`（1回）、閉じるとき`replaceDraft`と`commitDraft`（各1回）と`setSelection`（1回）、つながって終えるとき`commitDrawnLine`と同じ。
+ *   開いたまま終えるときは`finishDrawnLine(startSnap)`に任せるため、下の`finishDrawnLine`の行と同じ（吸い付きなしなら`replaceDraft`と`commitDraft`と`setSelection`、描き始めが端点なら`cancelDraft`と`replaceShape`と`setSelection`、打った点が始点だけなら`cancelDraft`のみ）。
+ *   `finishDrawnLine`は点が始点だけのとき`cancelDraft`（1回）、吸い付きなしで終えるとき`replaceDraft`と`commitDraft`（各1回）と`setSelection`（1回）、描き始めが端点のとき`cancelDraft`と`replaceShape`（各1回）と`setSelection`（1回。計画が`null`のときは`cancelDraft`のみ）。
  *   `removeDrawnLinePoint`は`replaceDraft`（1回）または`cancelDraft`（1回）。
  *   `moveDrawnLineTip`は`replaceDraft`（1回。作成途中の線が続けて引く線の形でなければ何も呼ばない）。
  *   `previewDrawnLinePress`・`cancelDrawnLinePress`は`replaceDraft`（各1回。記録しない）。`finishDrawnLinePress`は`start`・`addPoint`で`replaceDraft`（1回）、
- *   `close`で`replaceDraft`と`commitDraft`（各1回）、`join`で`commitDrawnLine`と同じ、`finish`で`finishDrawnLine`と同じ。記録は確定の1件だけ。
+ *   `close`で`replaceDraft`と`commitDraft`（各1回）と`setSelection`（1回）、`join`で`commitDrawnLine`と同じ、`finish`で`finishDrawnLine`と同じ。記録は確定の1件だけ。
+ *
+ * 終えた結果の選択: 線を終える2つの共通の手順（`#commitDrawnShape`・`#reflectDrawnJoin`）は、記録の確定（`commitEdit`）の後に結果の図形だけを`model.setSelection([id], { keepsCollapsed: true })`で選ぶ
+ *   （作成モードのペン・曲線のツールで描いたパスを選んだままにするため。記録の中身は変わらない）。四角・円・弧は`InputTracker`が`commitDraft`を直接呼ぶためここを通らず、何も選ばない。
  */
 export class EndpointSnapper {
     /**
@@ -270,6 +275,35 @@ export class EndpointSnapper {
     }
 
     /**
+     * ペン・曲線のツールかを返す（`PathJoinRules.isDrawnLineTool`の結果）。モデル・記録先を変えない。
+     * `InputTracker`が、持ち替えで選択を保つかの規則へ渡す真偽値を求めるために呼ぶ。
+     * @param {*} tool ツールの種類（図形種別。解釈せず規則へ渡す）
+     * @returns {boolean} ペン・曲線のツールなら真
+     */
+    isDrawnLineTool(tool) {
+        return isDrawnLineTool(tool);
+    }
+
+    /**
+     * 線を引いている途中に点を出すための、描き足しの元の線と打った点を返す。モデル・記録先を変えない。`InputTracker.getDrawnLineAnchorView`が呼ぶ。
+     *
+     * `sourceShapeId`：`#toUsableSnap(startSnap)`が`null`・`undefined`でも始点への吸い付きでもない（描き始めが端点＝描き足し）ときだけその`shapeId`、それ以外は`null`
+     * （`findDrawnLinePointSnap`の「除く図形」と同じ条件）。
+     * `placedHandleNames`：作成途中の図形があれば`listDrawnPointHandleNames(作成途中の図形)`、無ければ`[]`。
+     * @param {import('../shapes/PathJoinRules.js').EndpointRef|import('../shapes/VertexSnapRules.js').VertexSnap|null} startSnap 描き始めの吸い付き（吸い付くだけ・変えられなくなった図形の端点は`null`と同じ扱い）
+     * @returns {{sourceShapeId: (*|null), placedHandleNames: string[]}} 描き足しの元の線のidと、作成途中の線の打った点のハンドル名
+     */
+    getDrawnLineAnchorSource(startSnap) {
+        const usable = this.#toUsableSnap(startSnap);
+        const sourceShapeId = usable === null || usable === undefined || isDrawnStartSnap(usable)
+            ? null
+            : usable.shapeId;
+        const drawn = this.#model.getDraftShape();
+        const placedHandleNames = drawn === null || drawn === undefined ? [] : listDrawnPointHandleNames(drawn);
+        return { sourceShapeId, placedHandleNames };
+    }
+
+    /**
      * 吸い付きの結果が吸い付くだけ（表示を中が白の正方形にするもの）かを返す。`VertexSnapRules.isVertexSnap`の結果。
      * `InputTracker`が結果の種類を自分で解釈しないための受け渡し。
      * @param {*} snap 吸い付きの結果
@@ -321,7 +355,7 @@ export class EndpointSnapper {
      *   3. `planDrawnLineJoin`で計画を作る（許容距離は`screenLengthToWorld(JOIN_TOLERANCE_SCREEN_PX)`）。作成途中の図形が無ければ計画なし。
      *   4. `model.cancelDraft()`で作成途中の線（ペン・曲線のツールの線）を捨てる。
      *   5. 計画が`null`なら何も起きない（`beginEdit`/`commitEdit`を呼ばない）。
-     *   6. `editRecorder.beginEdit()` → `model.replaceShape(..., { keepId, removeIds, select: false })` → `editRecorder.commitEdit()`。
+     *   6. `editRecorder.beginEdit()` → `model.replaceShape(..., { keepId, removeIds, select: false })` → `editRecorder.commitEdit()` → 結果の図形だけを選ぶ（`#reflectDrawnJoin`）。
      *   7. `true`を返す。
      *
      * @param {import('../shapes/PathJoinRules.js').EndpointRef|import('../shapes/VertexSnapRules.js').VertexSnap|null} startSnap 描き始めの点が吸い付いた端点（吸い付くだけ・変えられなくなった図形の端点は`null`と同じ扱い）
@@ -625,7 +659,7 @@ export class EndpointSnapper {
      * 処理順:
      *   1. 作成途中の図形が無ければ何もしない。
      *   2. `buildFinishedDrawnLine(作成途中の図形, false, tool)`が`null`（打った点が始点だけ）なら`model.cancelDraft()`だけ（何も残さない。記録しない）。
-     *   3. `startSnap`が`null`なら`#commitDrawnShape(終えた線)`。
+     *   3. `startSnap`が`null`なら`#commitDrawnShape(終えた線)`（確定した図形を選ぶ）。
      *   4. それ以外は`#reflectDrawnJoin(終えた線, startSnap, null, tool, { start: startHandle, end: null })`（描き始めの線の続きとして描き足す。計画が`null`なら作成途中の線を捨てるだけ）。
      *      描いた区間の値は、ツールの種類の表に従って終えた線（ペンは区間の値そのまま、曲線のツールは打った点から求め直した値）から読む。
      *
@@ -701,7 +735,9 @@ export class EndpointSnapper {
 
     /**
      * 吸い付きなしで終えた線を、直前に使った値のスタイル・新しいidで確定する（記録は1件）。
-     * `model.replaceDraft(shape)` → `editRecorder.beginEdit()` → `model.commitDraft({ atInsertTarget: true })`（描き込む先（行の上・フォルダの中・一番下）へ入る。描き込む先が無ければ最前面）→ `editRecorder.commitEdit()`。
+     * `model.replaceDraft(shape)` → `editRecorder.beginEdit()` → `model.commitDraft({ atInsertTarget: true })`（描き込む先（行の上・フォルダの中・一番下）へ入る。描き込む先が無ければ最前面）→ `editRecorder.commitEdit()` →
+     * `model.setSelection([shape.id], { keepsCollapsed: true })`。
+     * 記録の確定の後に、確定した図形だけを選ぶ（記録の中身を変えないため確定の後。描き込む先は確定した図形の行の上のまま。閉じたフォルダは開かない）。
      * @param {Object} shape 終えた線（`buildFinishedDrawnLine`の結果）
      */
     #commitDrawnShape(shape) {
@@ -709,6 +745,7 @@ export class EndpointSnapper {
         this.#editRecorder.beginEdit();
         this.#model.commitDraft({ atInsertTarget: true });
         this.#editRecorder.commitEdit();
+        this.#model.setSelection([shape.id], { keepsCollapsed: true });
     }
 
     /**
@@ -719,8 +756,10 @@ export class EndpointSnapper {
      *   2. `model.cancelDraft()`で作成途中の線を捨てる。
      *   3. 計画が`null`なら終わる（`beginEdit`/`commitEdit`を呼ばない）。
      *   4. `editRecorder.beginEdit()` → `model.replaceShape(..., { keepId, removeIds, select: false })` → `editRecorder.commitEdit()`。
+     *   5. `replaceShape`の戻り値のidが`null`でなければ、記録の確定の後に結果の図形だけを`model.setSelection([id], { keepsCollapsed: true })`で選ぶ
+     *      （記録の中身を変えないため確定の後。描き込む先は結果の図形の行の上のまま。閉じたフォルダは開かない）。
      *
-     * `replaceShape`の戻り値は見ない（計画が有効なら`null`にならないため）。
+     * `select: false`は`replaceShape`自身の選択を使わないという意味（描いている途中は選択が空で、`replaceShape`は描き込む先を結果の図形の行の上にする）。結果は確定の後に5.で選ぶ。
      *
      * @param {Object|null|undefined} drawn 結合できる線（作成途中の図形、または`finishDrawnLine`が組み立てた終えた線）
      * @param {import('../shapes/PathJoinRules.js').EndpointRef|null} startSnap 描き始めの点が吸い付いた端点
@@ -746,11 +785,14 @@ export class EndpointSnapper {
         }
 
         this.#editRecorder.beginEdit();
-        this.#model.replaceShape(plan.targetId, plan.path, {
+        const resultId = this.#model.replaceShape(plan.targetId, plan.path, {
             keepId: plan.keepId,
             removeIds: plan.removeIds,
             select: false
         });
         this.#editRecorder.commitEdit();
+        if (resultId !== null && resultId !== undefined) {
+            this.#model.setSelection([resultId], { keepsCollapsed: true });
+        }
     }
 }

@@ -91,7 +91,9 @@ function setupFake(shapes, draft, tolerance = 0) {
         replaceShape: (...args) => {
             calls.push(['replaceShape', ...args]);
             return 'placed';
-        }
+        },
+        // 終えた結果を選ぶ呼び出しは呼び出しの順の記録に含めない（選択の検証は EndpointSnapper.selection.test.js）
+        setSelection: () => {}
     };
     const editRecorder = {
         beginEdit: () => { calls.push(['beginEdit']); },
@@ -297,7 +299,7 @@ test('joinDraggedEndpoint（計画null）: 何も呼ばずfalse（snapなし・�
     assert.deepEqual(calls, []);
 });
 
-test('実物の組み合わせ: 直線からの描き足し → 同じidの開いたパス・選択は空・履歴1件。undoで元の直線・redoで描き足し後', () => {
+test('実物の組み合わせ: 直線からの描き足し → 同じidの開いたパス・結果の線が選ばれる・履歴1件。undoで元の直線・redoで描き足し後', () => {
     const a = makeLine('a', 0, 0, 100, 0);
     const m = makeLine('m', 0, 50, 10, 50);
     const { model, history, snapper } = setupReal([a, m]);
@@ -307,7 +309,7 @@ test('実物の組み合わせ: 直線からの描き足し → 同じidの開�
     assert.equal(snapper.commitDrawnLine({ shapeId: 'a', end: 'end' }, null, 'pen'), true);
     const extended = dump(model);
     assert.equal(model.getDraftShape(), null);
-    assert.deepEqual(model.getSelectedIds(), []);
+    assert.deepEqual(model.getSelectedIds(), ['a']);
     assert.equal(extended.length, 2);
     assert.equal(extended[0].id, 'a');
     assert.equal(extended[0].type, 'path');
@@ -338,7 +340,7 @@ test('実物の組み合わせ: 結合（間に別の図形）→ 新しいidが
     assert.notEqual(joined[0].id, 'a');
     assert.deepEqual(joined[0].points, [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 200, y: 0 }, { x: 300, y: 0 }]);
     assert.equal(joined[1].id, 'm');
-    assert.deepEqual(model.getSelectedIds(), []);
+    assert.deepEqual(model.getSelectedIds(), [joined[0].id]);
 
     assert.equal(history.undo(), true);
     assert.deepEqual(dump(model), original);
@@ -452,7 +454,9 @@ function setupFakeDrawing(shapes, draft, tolerance = 0) {
         replaceShape: (...args) => {
             calls.push(['replaceShape', ...args]);
             return 'placed';
-        }
+        },
+        // 終えた結果を選ぶ呼び出しは呼び出しの順の記録に含めない（選択の検証は EndpointSnapper.selection.test.js）
+        setSelection: () => {}
     };
     const editRecorder = {
         beginEdit: () => { calls.push(['beginEdit']); },
@@ -631,7 +635,7 @@ test('実物の組み合わせ: 点を5つ打って開いたまま終える → 
     assert.equal(shapes[0].type, 'path');
     assert.equal(shapes[0].closed, false);
     assert.deepEqual(shapes[0].points, [{ x: 0, y: 0 }, ...pts]);
-    assert.deepEqual(model.getSelectedIds(), []);
+    assert.deepEqual(model.getSelectedIds(), [shapes[0].id]);
     assert.equal(history.canUndo(), true);
     assert.equal(history.undo(), true);
     assert.deepEqual(dump(model), []);

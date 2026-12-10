@@ -200,7 +200,7 @@
         *   `#drawVertexHandles` の JSDoc の引数の型の `shapeId` を `string|null` を受ける形に直す（読まないこと）。
         *   先頭の責務定義は、今の列挙（吸い付きの表示・頂点のハンドル）で足りるか確かめ、足りなければ3行以内のまま直す。
 
-*   [ ] タスク5: `EndpointSnapper` で終えた線を選び、描き足しの元の線とツールの種類の照会を足す（テストつき）
+*   [x] タスク5: `EndpointSnapper` で終えた線を選び、描き足しの元の線とツールの種類の照会を足す（テストつき）
     *   **監査** : あり（モデルへの反映の手順の変更・ファイルをまたぐ注入の口の追加）
     *   **対象ファイル** :
         *   `./js/edit/EndpointSnapper.js` :（更新）
@@ -318,7 +318,11 @@
 
 ### タスク5: `EndpointSnapper` で終えた線を選び、描き足しの元の線とツールの種類の照会を足す（テストつき）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/edit/EndpointSnapper.js`：import に `isDrawnLineTool`・`listDrawnPointHandleNames` を足した。`#commitDrawnShape` は `commitEdit()` の後に `model.setSelection([shape.id], { keepsCollapsed: true })`、`#reflectDrawnJoin` は `replaceShape` の戻り値の id を受け、`commitEdit()` の後に `null`/`undefined` でなければ同じく選ぶ。公開の照会 `isDrawnLineTool(tool)` と `getDrawnLineAnchorSource(startSnap)`（`#toUsableSnap` が `null`・`undefined`・始点への吸い付きでないときだけ `sourceShapeId`、`placedHandleNames` は作成途中の図形があれば `listDrawnPointHandleNames`、無ければ `[]`）を足した。
+    *   JSDoc：クラスの JSDoc の `model` の使うメソッドに `setSelection`、前提に新しい照会、通知の回数に `setSelection`（確定時1回。始点だけ・計画 `null` では加わらない）、「終えた結果の選択」の段落を追記。`commitDrawnLine`・`finishDrawnLine`・`#commitDrawnShape`・`#reflectDrawnJoin` の処理順と「`replaceShape` の戻り値は見ない」の記述を今の形に直した。先頭の責務定義に「終えた結果の線を選ぶこと」を足した（3行のまま）。
+    *   `test/edit/EndpointSnapper.selection.test.js` を新規作成（開いたまま終える（`commitEdit` の時点の選択は空・描き込む先は確定した行）・始点で閉じる・端点でつながる・端点から描き足して終える・始点だけで終える／`removeDrawnLinePoint` でやめる→何も選ばない・閉じたフォルダの中でも閉じたまま・`getDrawnLineAnchorSource`・照会が通知しない・`isDrawnLineTool`）。
+    *   既存テストの直し：`EndpointSnapper.test.js` の実物の組み合わせ3か所（直線からの描き足し→`['a']`、結合→`[joined[0].id]`、閉じた/開いたパス→`[shapes[0].id]`。`getSelectedIds()` の期待値だけ）と、偽のモデルの `setupFake`・`setupFakeDrawing`（`EndpointSnapper.test.js`）・`setupFake`（`EndpointSnapper.vertexSnap.test.js`）・`EndpointSnapper.pen.test.js` の偽のモデルに、呼び出しの順の記録に含めない `setSelection: () => {}` を足した。
+    *   `node --test` 全件合格（5919 件、fail 0）、`node tools/check-rules.js` 合格。
 
 ### タスク6: `InputTracker` の持ち替えでの選択（`setMode`・`setShapeType`）と補助の口
 *   **作業内容** :
