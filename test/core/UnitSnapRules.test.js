@@ -8,7 +8,6 @@ import {
     roundPointToUnit,
     roundDeltaToUnit,
     roundConstrainedDeltaToUnit,
-    roundPointFromOriginToUnit,
     roundConstrainedPointFromOriginToUnit,
     roundMoveDeltaAtReferenceToUnit
 } from '../../js/core/UnitSnapRules.js';
@@ -166,44 +165,6 @@ describe('roundConstrainedDeltaToUnit', () => {
         const d = { dx: 2.5, dy: -2.5 };
         roundConstrainedDeltaToUnit(d, 1);
         assert.deepEqual(d, { dx: 2.5, dy: -2.5 });
-    });
-});
-
-describe('roundPointFromOriginToUnit', () => {
-    it('整数の基準点：移動量が刻みの倍数になる', () => {
-        assert.deepEqual(roundPointFromOriginToUnit({ x: 100, y: 50 }, { x: 113, y: 47 }, 10), { x: 110, y: 50 });
-        assert.deepEqual(roundPointFromOriginToUnit({ x: 100, y: 50 }, { x: 103.4, y: 47.6 }, 1), { x: 103, y: 48 });
-    });
-
-    it('小数の基準点：小数の部分が保たれる', () => {
-        assert.deepEqual(roundPointFromOriginToUnit({ x: 0.25, y: -3.75 }, { x: 7.1, y: 2.2 }, 1), { x: 7.25, y: 2.25 });
-        assert.deepEqual(roundPointFromOriginToUnit({ x: 0.25, y: -3.75 }, { x: 13, y: 12 }, 10), { x: 10.25, y: 16.25 });
-    });
-
-    it('結果に-0を含めない', () => {
-        const z = roundPointFromOriginToUnit({ x: 10, y: 10 }, { x: 0.1, y: -0.2 }, 10);
-        assert.ok(Object.is(z.x, 0));
-        assert.ok(Object.is(z.y, 0));
-    });
-
-    it('丸めない刻みでは target と同じ値（計算しない）', () => {
-        const target = { x: 0.1 + 0.2, y: -0 };
-        for (const step of [null, 0, -1, NaN, '10']) {
-            const r = roundPointFromOriginToUnit({ x: 0.7, y: 3 }, target, step);
-            assert.ok(Object.is(r.x, target.x));
-            assert.ok(Object.is(r.y, -0));
-            assert.notEqual(r, target);
-        }
-    });
-
-    it('引数を書き換えない・同じ入力に同じ結果', () => {
-        const o = { x: 1.5, y: 2.5 };
-        const t = { x: 8.2, y: 9.9 };
-        const a = roundPointFromOriginToUnit(o, t, 1);
-        const b = roundPointFromOriginToUnit(o, t, 1);
-        assert.deepEqual(o, { x: 1.5, y: 2.5 });
-        assert.deepEqual(t, { x: 8.2, y: 9.9 });
-        assert.deepEqual(a, b);
     });
 });
 

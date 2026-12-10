@@ -20,7 +20,7 @@ import { collectBezierHandles, hitTestBezierHandle, resolveBezierHandleDragPoint
 import { resolvePenHandles, penHandleViewOf } from './PenHandleRules.js';
 import { constrainMoveDirection } from './MoveDirectionRules.js';
 import { buildVertexDragUpdates } from './VertexDragRules.js';
-import { resolveUnitSnapStep, roundPointToUnit, roundMoveDeltaAtReferenceToUnit, roundPointFromOriginToUnit, roundConstrainedPointFromOriginToUnit } from './UnitSnapRules.js';
+import { resolveUnitSnapStep, roundPointToUnit, roundMoveDeltaAtReferenceToUnit, roundConstrainedPointFromOriginToUnit } from './UnitSnapRules.js';
 import { resolveReferencePointPosition } from './ReferencePointRules.js';
 import { collectScaleFrame, hitTestScaleHandle, computeBoundsScale, toScaleTransform } from './ScaleHandleRules.js';
 import { hitTestRotationZone, computeRotationCenter, computeRotationAngle, toRotationTransform } from './RotationRules.js';
@@ -361,8 +361,9 @@ export function hasCtrlModifier(event) {
  * 吸い付きの規則（探索・距離・候補の選び方）・結果の組み立て・描く図形種別の判定は持たない。
  * 図形の作成で打つ点（描き始め・描いている途中の終点）は、吸い付かなかったときだけUnitSnapRulesのroundPointToUnitで
  * スナップの刻みへ丸める（吸い付いたときはその座標をそのまま使う。Ctrlの間・スナップOFFでは丸めない。図形種別の分岐は持たない）。
- * 頂点のハンドルのドラッグ（DRAGGING_HANDLE）では、追従のたびにUnitSnapRulesの関数で、押下時のハンドル位置（図形のgetHandlePositionを
- * 図形種別によらずポリモーフィックに呼んで得る）に丸めた移動量を足した位置を、押したハンドル（アンカー）の目標にする（Ctrlの間は丸めない）。
+ * 頂点のハンドルのドラッグ（DRAGGING_HANDLE）では、吸い付かなかったとき、追従のたびにカーソル位置をUnitSnapRulesの関数で丸めた位置を、
+ * 押したハンドル（アンカー）の目標にする（Ctrlの間は丸めない）。押下時のハンドル位置（図形のgetHandlePositionを
+ * 図形種別によらずポリモーフィックに呼んで得る）は、ほかの頂点を同じ量だけ動かす基準。
  * 頂点の数によらず（1つのときも）、アンカーの移動量（目標−押下時の位置）を、押下時に組み立てた各頂点の押下時の位置へ足して、
  * 全頂点の更新（座標の組み立てはVertexDragRulesのbuildVertexDragUpdates）をmodel.updateVerticesへ1回で渡す（updateVertexは使わない。
  * 結合する吸い付き（端点への吸い付き）はドラッグする頂点が1つで端点のハンドルのときだけ、吸い付くだけは押した頂点（アンカー）について頂点の数によらず働く）。
@@ -568,10 +569,11 @@ export class InputTracker {
 
     /**
      * 頂点のハンドルのドラッグ（DRAGGING_HANDLE）を始めた時点の、そのハンドルの位置（ワールド座標。図形がまだ動いていない時点の
-     * shape.getHandlePositionの結果。位置が得られなければnull）。スナップの丸めの基準で、「この位置＋丸めた移動量」を頂点の目標にする。
+     * shape.getHandlePositionの結果。位置が得られなければnull）。ほかの選んだ頂点を押した点と同じ量だけ動かすための、
+     * 押した点の移動量の基準（buildVertexDragUpdatesのanchorOrigin）。
      * #beginLeftDragで設定（それ以外の押下ではnull）し、#finishLeftDrag()でnullに戻す。
      * DRAGGING_HANDLEと寿命が同じ作業用フィールドで、状態の所有者を分けるときも遷移のたびに消す対応を崩さない。
-     * nullのときは頂点のハンドルを丸めない（丸めの基準がないため、ポインタ位置のまま変形する）。
+     * nullのときはほかの頂点の移動量が0になる（押した点だけが動く）。
      * @type {{x: number, y: number}|null}
      */
     #unitSnapHandleOrigin = null;
@@ -2437,9 +2439,8 @@ export class InputTracker {
      * 結合する吸い付き（端点への吸い付き）は動かす点が1つで端点のハンドルのとき（#dragEndpointがあるとき）だけで、吸い付くだけは押した点（アンカー）について常に照会する
      * （結果の種類は解釈しない）。結合する吸い付きを動かす点が1つのときに限るのは、2つ以上をまとめて動かして意図せず結合しないため
      * （吸い付くだけは結合しないので、この目的は保たれる）。座標の組はVertexDragRulesのbuildVertexDragUpdatesで組み立てる。
-     * 吸い付かなかったときは、ドラッグを始めた時点のハンドルの位置（#unitSnapHandleOrigin）を基準に、そこからの移動量を
-     * スナップの刻みで丸めた位置（roundPointFromOriginToUnit。Ctrlの間・スナップOFFでは丸めずカーソル位置）を頂点の座標にする。
-     * 位置が得られない（#unitSnapHandleOriginがnull）ときは丸めず、アンカーの移動量は0になって、アンカーだけがカーソルへ追従する（通常は通らない退避）。Shiftは頂点のハンドルには効かせない。
+     * 吸い付かなかったときは、カーソル位置をスナップの刻みで丸めた位置（roundPointToUnit。Ctrlの間・スナップOFFでは丸めずカーソル位置）を押した点の座標にする。
+     * #unitSnapHandleOriginがnull（通常は通らない退避）のときは、ほかの頂点の移動量が0になり、押した点だけが動く。Shiftは頂点のハンドルには効かせない。
      * トラックパッドのピンチはctrlKeyが真のwheelとして届くため、ドラッグ中のピンチの直後の追従のし直し（handleWheelから）だけは
      * 丸めず端点へも吸い付かない状態になり、次のmousemoveで戻る（許容）。
      * @param {MouseEvent} event カーソル位置とshiftKey・ctrlKey・metaKeyを持つイベント（window captureのmousemove、またはwheel。shiftKeyはMOVING_SELECTIONの移動方向の限定・DRAGGING_UNDERLAYの本体の移動の向きの限定とSCALING_SELECTIONの比率の保持に、altKeyはSCALING_SELECTIONの中心からの拡大縮小・DRAGGING_UNDERLAYの角の中心からの拡大縮小にのみ（ROTATING_SELECTIONの15度刻みにもshiftKey）、Ctrlの有無は丸め・吸い付きの照会の省略に使う）
@@ -2510,9 +2511,8 @@ export class InputTracker {
         this.#showSnap(snap);
         if (snap) {
             target = snap;
-        } else if (this.#unitSnapHandleOrigin) {
-            target = roundPointFromOriginToUnit(
-                this.#unitSnapHandleOrigin,
+        } else {
+            target = roundPointToUnit(
                 target,
                 resolveUnitSnapStep(this.#inputAssist.getUnitSnapStep(), suppressed),
             );

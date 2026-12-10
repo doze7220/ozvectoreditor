@@ -44,7 +44,7 @@ export function resolveUnitSnapStep(activeStep, suppressed) {
  * 刻みが正の有限の数値でないとき（`null`等）は丸めず、入力と同じ値（`-0`もそのまま）を新しいオブジェクトで返す。
  * 丸めた結果に`-0`は含めない。引数を書き換えない。
  * 丸めた位置を示す表示や、定規の印を丸めた位置へ動かすことはしない（この関数は値を返すだけ）。
- * 使う側：点を打つ位置のほか、グラデーションのツールの引いている点・引き直しの線（`GradientToolRules`）、本体ドラッグの基準点（`roundMoveDeltaAtReferenceToUnit`経由）。
+ * 使う側：点を打つ位置のほか、グラデーションのツールの引いている点・引き直しの線（`GradientToolRules`）、本体ドラッグの基準点（`roundMoveDeltaAtReferenceToUnit`経由）、頂点のハンドルのドラッグの引いている点（`InputTracker`）。
  * @param {{x: number, y: number}} point 点（ワールド座標）
  * @param {number|null} step 刻み
  * @returns {{x: number, y: number}} 丸めた点（新しいオブジェクト）
@@ -107,27 +107,6 @@ export function roundConstrainedDeltaToUnit(delta, step) {
     const rx = Math.sign(dx) * s;
     const ry = Math.sign(dy) * s;
     return { dx: rx === 0 ? 0 : rx, dy: ry === 0 ? 0 : ry };
-}
-
-/**
- * (d) 基準点`origin`からの移動量を丸めた位置を返す（頂点のハンドルのドラッグが使う）。
- * 基準点が小数の座標でも小数の部分が保たれる（`origin + 丸めた移動量`）。
- * 刻みが正の有限の数値でないときは`{ x: target.x, y: target.y }`をそのまま返し、`origin + (target − origin)`は計算しない
- * （浮動小数の誤差で今の値と変わってしまうため）。結果に`-0`は含めない。引数を書き換えない。
- * 小数の座標の基準点に丸めた移動量を足すため、`0.1`のような値は`1e-15`程度の誤差を含み得る。
- * @param {{x: number, y: number}} origin 基準点（ドラッグ開始時のハンドルの位置）
- * @param {{x: number, y: number}} target 目標の点（カーソル位置）
- * @param {number|null} step 刻み
- * @returns {{x: number, y: number}} 丸めた位置（新しいオブジェクト）
- */
-export function roundPointFromOriginToUnit(origin, target, step) {
-    if (!isRoundingStep(step)) {
-        return { x: target.x, y: target.y };
-    }
-    const d = roundDeltaToUnit({ dx: target.x - origin.x, dy: target.y - origin.y }, step);
-    const x = origin.x + d.dx;
-    const y = origin.y + d.dy;
-    return { x: x === 0 ? 0 : x, y: y === 0 ? 0 : y };
 }
 
 /**

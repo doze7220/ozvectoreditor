@@ -139,7 +139,7 @@
         *   `InputAssist` の typedef：`getUnitSnapStep` のスナップの説明を2章の要件5の言い回しにそろえる。`getSelectionFrameBounds` に「本体ドラッグの押下で1回呼び、`ReferencePointRules.resolveReferencePointPosition` へ渡す（`null` なら本体ドラッグは移動量の丸め）」を足す。`getReferencePoint` の「回転のドラッグの押下（#beginRotateSelection）で1回だけ呼び」を、回転のドラッグの押下と本体ドラッグの押下（#beginLeftDragの`MOVING_SELECTION`）でそれぞれ1回呼び、`RotationRules.computeRotationCenter`・`ReferencePointRules.resolveReferencePointPosition` へ渡す形に直す（拡大縮小は呼ばないことは残す）。
         *   クラスの JSDoc（冒頭の長いコメント）の本体ドラッグの記述（「移動方向の限定はMoveDirectionRules、移動量の丸め（スナップ…）はUnitSnapRulesの関数へ渡すだけ…」「移動量は、押した位置からの移動量（限定・丸めの適用後）と反映済みの移動量の差分で求める」）を、「押下時に外枠の基準点を1回だけ求めて控え、目標の移動量は基準点がスナップの目に乗るように UnitSnapRules の関数で丸める（`Shift` の横・縦は動かす軸だけ、斜めは移動量の丸め）。図形へは目標の移動量と反映済みの移動量の差分を渡す」の趣旨に直す。頂点のハンドルの記述はタスク3で直す。
 
-*   [ ] タスク3: 頂点のハンドルを引くとき、引いている点をグリッドに乗せる（`InputTracker`）と、使われなくなる関数の削除
+*   [x] タスク3: 頂点のハンドルを引くとき、引いている点をグリッドに乗せる（`InputTracker`）と、使われなくなる関数の削除
     *   **監査** : あり（入力の解釈のロジックの変更・公開関数の削除）
     *   **対象ファイル** :
         *   `./js/core/InputTracker.js` :（更新）
@@ -198,7 +198,10 @@
 
 ### タスク3: 頂点のハンドルを引くとき、引いている点をグリッドに乗せる（`InputTracker`）と、使われなくなる関数の削除
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/InputTracker.js`：`#applyLeftDragUpdate` 末尾の吸い付かなかった枝を `else`＋`roundPointToUnit(カーソル, resolveUnitSnapStep(...))` に変更（`buildVertexDragUpdates` 呼び出しは不変）。import から `roundPointFromOriginToUnit` を除去。JSDoc を直した：`#applyLeftDragUpdate`、`#unitSnapHandleOrigin` のフィールド、クラス冒頭の頂点のハンドルの段落。`#beginLeftDrag` の JSDoc は食い違いなしで未変更。
+    *   `js/core/UnitSnapRules.js`：`roundPointFromOriginToUnit`（`(d)`）を JSDoc ごと削除（記号は振り直さず）。`roundPointToUnit` の使う側に頂点のハンドルのドラッグを追記。
+    *   `test/core/UnitSnapRules.test.js`：該当の import と `describe` を削除。
+    *   Grep で `js/`・`test/`・`tools/` に `roundPointFromOriginToUnit` が残っていないことを確認。`node --test` 5890件 fail 0、`node tools/check-rules.js` 終了コード0。
 
 ### タスク4: コメントだけの直し（図形クラス・座標の表示・スナップの設定・注入）
 *   **作業内容** :
