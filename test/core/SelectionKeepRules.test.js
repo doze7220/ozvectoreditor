@@ -1,0 +1,63 @@
+/**
+ * 責務: `SelectionKeepRules`（ツールの持ち替えで選択集合を保つかの規則）の判定を確かめる。
+ * 公開APIだけを通す。
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { keepsSelectionOnModeChange, keepsSelectionOnShapeTypeChange } from '../../js/core/SelectionKeepRules.js';
+import { OperationMode } from '../../js/core/InputModes.js';
+
+/**
+ * `keepsSelectionOnModeChange` を呼ぶ補助。
+ * @param {string} fromMode 切り替え前の操作モード。
+ * @param {*} fromDrawnLineTool ペン・曲線ツールか。
+ * @param {string} toMode 切り替え先の操作モード。
+ * @returns {boolean} 判定結果。
+ */
+function mode(fromMode, fromDrawnLineTool, toMode) {
+    return keepsSelectionOnModeChange({ fromMode, fromDrawnLineTool, toMode });
+}
+
+test('ペン・曲線ツールから選択・頂点の選択・作成へは保つ', () => {
+    assert.equal(mode(OperationMode.CREATE, true, OperationMode.SELECT), true);
+    assert.equal(mode(OperationMode.CREATE, true, OperationMode.VERTEX), true);
+    assert.equal(mode(OperationMode.CREATE, true, OperationMode.CREATE), true);
+});
+
+test('ペン・曲線ツールからパン・グラデーション・下絵へは外す', () => {
+    assert.equal(mode(OperationMode.CREATE, true, OperationMode.PAN), false);
+    assert.equal(mode(OperationMode.CREATE, true, OperationMode.GRADIENT), false);
+    assert.equal(mode(OperationMode.CREATE, true, OperationMode.UNDERLAY), false);
+});
+
+test('四角など（ペン・曲線ツールでない）の作成モードからは外す', () => {
+    assert.equal(mode(OperationMode.CREATE, false, OperationMode.SELECT), false);
+    assert.equal(mode(OperationMode.CREATE, false, OperationMode.VERTEX), false);
+});
+
+test('頂点の選択のモードからは外す（点のツールから一回りしてペンへ戻るときも外れる）', () => {
+    assert.equal(mode(OperationMode.VERTEX, false, OperationMode.CREATE), false);
+    assert.equal(mode(OperationMode.VERTEX, true, OperationMode.CREATE), false);
+    assert.equal(mode(OperationMode.VERTEX, false, OperationMode.SELECT), false);
+    assert.equal(mode(OperationMode.VERTEX, false, OperationMode.PAN), false);
+});
+
+test('選択・グラデーションのモードからは外す', () => {
+    assert.equal(mode(OperationMode.SELECT, false, OperationMode.VERTEX), false);
+    assert.equal(mode(OperationMode.SELECT, false, OperationMode.CREATE), false);
+    assert.equal(mode(OperationMode.GRADIENT, false, OperationMode.CREATE), false);
+    assert.equal(mode(OperationMode.SELECT, false, OperationMode.SELECT), false);
+});
+
+test('fromDrawnLineTool は true のときだけ真として扱う', () => {
+    assert.equal(mode(OperationMode.CREATE, 'pen', OperationMode.SELECT), false);
+    assert.equal(mode(OperationMode.CREATE, 1, OperationMode.SELECT), false);
+    assert.equal(mode(OperationMode.CREATE, undefined, OperationMode.SELECT), false);
+});
+
+test('keepsSelectionOnShapeTypeChange は true のときだけ真', () => {
+    assert.equal(keepsSelectionOnShapeTypeChange(true), true);
+    assert.equal(keepsSelectionOnShapeTypeChange(false), false);
+    assert.equal(keepsSelectionOnShapeTypeChange(undefined), false);
+    assert.equal(keepsSelectionOnShapeTypeChange('pen'), false);
+});

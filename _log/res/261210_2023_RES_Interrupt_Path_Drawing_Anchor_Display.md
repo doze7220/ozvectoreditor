@@ -177,7 +177,7 @@
             *   「頂点の選択モード以外は空配列」の `CREATE` の行を直し、`SELECT`・`PAN`・`GRADIENT` は空、`CREATE` は `VERTEX` と同じ一覧になる（`selectedVertices` を渡さなければ `selected` は偽）ことを確かめる。
             *   `collectDrawnLineHandles`：元の線あり（`Path` の id を `sourceShapeId`）＋作成途中の線（`createPenDraft` から点を打った線などの頂点3つの `Path` と、名前2つ）→ 元の線の全部の点の後に作成途中の線の2点（`shapeId: null`・`selected: false`）。元の線なし（`null`）→ 作成途中の線だけ。`sourceShapeId` が `shapes` に無い → 作成途中の線だけ。`draft` が `null` → 元の線だけ。名前が空・`draft` も `null` → `[]`。位置が `null` になる名前（範囲外の番号）は飛ばす。引数を書き換えない。
 
-*   [ ] タスク3: 持ち替えで選択を保つかの規則 `SelectionKeepRules` を作る（テストつき）
+*   [x] タスク3: 持ち替えで選択を保つかの規則 `SelectionKeepRules` を作る（テストつき）
     *   **監査** : あり（新しい規則のファイル）
     *   **対象ファイル** :
         *   `./js/core/SelectionKeepRules.js` :（新規）
@@ -306,7 +306,9 @@
 
 ### タスク3: 持ち替えで選択を保つかの規則 `SelectionKeepRules` を作る（テストつき）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/core/SelectionKeepRules.js` を新規作成（先頭に責務定義3行・置き場所の理由のコメント、import は `InputModes` の `OperationMode` のみ）。`keepsSelectionOnModeChange({ fromMode, fromDrawnLineTool, toMode })`（作成モード かつ `fromDrawnLineTool === true` かつ 切り替え先が選択・頂点の選択・作成なら真、それ以外は偽）と `keepsSelectionOnShapeTypeChange(toDrawnLineTool)`（`=== true` のときだけ真）。JSDoc に判定の表・理由・呼ぶ側・決定事項を記載。
+    *   `test/core/SelectionKeepRules.test.js` を新規作成（2章・タスク欄のとおりの組み合わせ、真偽値以外は偽）。
+    *   `node --test` 全件合格（5910 件、fail 0）、`node tools/check-rules.js` 合格。
 
 ### タスク4: `CanvasManager` の吸い付きの印の見た目と、線を引いている途中の点の描画
 *   **作業内容** :
