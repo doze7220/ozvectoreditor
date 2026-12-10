@@ -2,6 +2,7 @@
  * 責務：キャンバス一覧の管理（起動時の復元・開く・新規作成（ファイルの図形からの作成を含む）・名前の変更・削除・切り替え処理・開いているキャンバスの自動保存・保存失敗の状態）を担う。DOMに触れない。
  */
 import { DocumentSerializer } from '../io/DocumentSerializer.js';
+import { normalizeName } from './CanvasNameRules.js';
 
 /**
  * 自動保存の待ち時間（ミリ秒）。最後の変更通知（historyManager.onChange）からこの時間が経ったら1回保存する。
@@ -16,14 +17,6 @@ const AUTOSAVE_DELAY_MS = 500;
  * @type {string}
  */
 const UNTITLED_NAME_PREFIX = '無題 ';
-
-/**
- * キャンバス名の最大文字数（`Array.from`で数えた文字数。サロゲートペアを1文字と数える）。
- * 名前の変更・開く（ファイル）で、前後の空白を除いた名前がこれを超える場合は先頭からこの文字数に切り詰めて受理する。
- * 唯一の定義箇所（exportしない）。
- * @type {number}
- */
-const CANVAS_NAME_MAX_LENGTH = 100;
 
 /**
  * キャンバスの要約：キャンバス一覧（メモリ上）の1件。作業データは保持しない。
@@ -195,7 +188,7 @@ const CANVAS_NAME_MAX_LENGTH = 100;
  * ■ 名前の変更（`renameCanvas(id, rawName)`）
  *   - 対象は一覧の任意のキャンバス。受理条件：読み込み中・処理中・`'unavailable'`でない、`id`が一覧にある、
  *     `rawName`が文字列で、前後の空白を除いて空でない（キャンセルは呼び出し側で何も呼ばない）。
- *   - `CANVAS_NAME_MAX_LENGTH`（100文字）を超える場合は先頭100文字（`Array.from`でサロゲートペアを分断しない）に切り詰めて受理する。
+ *   - `CanvasNameRules.normalizeName`の上限（100文字）を超える場合は先頭100文字（`Array.from`でサロゲートペアを分断しない）に切り詰めて受理する。
  *     変更後の名前が現在の名前と同じなら書き込まない（`false`）。名前の重複は許す。
  *   - 受理時はメモリ上の要約の名前を更新して通知し、保存先は名前のみ書き換える（`renameRecord`）。失敗時は`'writeFailed'`
  *     （メモリ上の名前は新しいまま。開いているキャンバスなら次の自動保存で記録の名前も揃う）。
@@ -225,7 +218,7 @@ const CANVAS_NAME_MAX_LENGTH = 100;
  *     （リスナーの例外で公開メソッドがrejectすることはない）。
  *
  * 依存の制約:
- *   - importはDocumentSerializerのみ。CanvasStorage・VectorModel・HistoryManagerは注入で受け取る。
+ *   - importはDocumentSerializerと`CanvasNameRules`（名前の正規化）のみ。CanvasStorage・VectorModel・HistoryManagerは注入で受け取る。
  *     新しい記録を書けないときの確認は`confirmOpenUnsaved`の注入で行う（文言と`window.confirm`はパレット側にあり、本クラスは知らない）。
  *   - DOMに触れない。`setTimeout`/`clearTimeout`/`Date.now`/`Math.random`以外のブラウザAPIを使わない。
  *   - 図形種別の分岐・図形固有のプロパティ名・図形のid形式の知識を持たない（作業データは不透明に扱う）。
@@ -538,7 +531,7 @@ export class CanvasLibrary {
     /**
      * キャンバスの名前を変更する（クラスJSDocの「名前の変更」参照）。
      * 受理条件：読み込み中・処理中・`'unavailable'`でない、`id`が一覧にある、`rawName`が文字列で前後の空白を除いて空でない。
-     * `CANVAS_NAME_MAX_LENGTH`を超える名前は先頭から切り詰めて受理する（切り詰めで末尾に残った空白も除く）。
+     * 100文字（`CanvasNameRules.normalizeName`の上限）を超える名前は先頭から切り詰めて受理する（切り詰めで末尾に残った空白も除く）。
      * 変更後の名前が現在の名前と同じなら書き込まず`false`。受理時はメモリ上の名前を更新して通知し、保存先の名前のみを書き換える
      * （最終更新日時は変えない）。書き込みの失敗・記録が無い場合は`console.warn`＋`'writeFailed'`（メモリ上の名前は新しいまま）。
      * rejectしない。
@@ -550,7 +543,7 @@ export class CanvasLibrary {
         if (!this.#canAcceptOperation() || !this.#summaries.has(id) || typeof rawName !== 'string') {
             return false;
         }
-        const name = CanvasLibrary.#normalizeName(rawName);
+        const name = normalizeName(rawName);
         if (name === '') {
             return false;
         }
@@ -1070,7 +1063,7 @@ export class CanvasLibrary {
      *   - 起動時・削除後（`isUserOperation`が偽）：開く先が他に無いため確認せず、記録の無いまま開いて未保存として保持する。
      * 利用者の操作では切り替え前の保存の確定（`#settleAndEnter`）に失敗すると中止し、要約を除き、書き込み済みの記録を削除して`false`。
      * @param {CanvasIssue} loadIssue 開いた後に残す読み込みの問題（無ければ`null`）
-     * @param {*} [rawName=null] キャンバス名の候補（`#normalizeName`で正規化し、空なら「無題 n」。重複は許す）
+     * @param {*} [rawName=null] キャンバス名の候補（`CanvasNameRules.normalizeName`で正規化し、空なら「無題 n」。重複は許す）
      * @param {Array<*>} [items=[]] 開くアイテムの配列（不透明。`serialize`で記録の作業データにし、`replaceAllShapes`へ渡す）
      * @param {boolean} [isUserOperation=false] 利用者の操作（新規作成・開く（ファイル））か（起動時・削除後は偽）
      * @returns {Promise<boolean>} 開いたか
@@ -1078,7 +1071,7 @@ export class CanvasLibrary {
     async #createAndEnter(loadIssue, rawName = null, items = [], isUserOperation = false) {
         const summary = {
             id: this.#issueCanvasId(),
-            name: CanvasLibrary.#normalizeName(rawName) || this.#nextUntitledName(),
+            name: normalizeName(rawName) || this.#nextUntitledName(),
             updatedAt: Date.now()
         };
         this.#summaries.set(summary.id, summary);
@@ -1133,20 +1126,6 @@ export class CanvasLibrary {
             console.warn('CanvasLibrary: 保存しないまま開くかの確認で予期しないエラーが発生しました。', error);
             return false;
         }
-    }
-
-    /**
-     * キャンバス名の正規化（名前の変更とファイルからの作成で共通の唯一の規則）。
-     * 前後の空白を除き、`CANVAS_NAME_MAX_LENGTH`を超える場合は先頭から切り詰め（`Array.from`でサロゲートペアを分断しない）、
-     * 切り詰めで末尾に残った空白も除く。
-     * @param {*} rawName 名前の候補
-     * @returns {string} 正規化した名前（文字列でない・空白のみなら空文字列）
-     */
-    static #normalizeName(rawName) {
-        if (typeof rawName !== 'string') {
-            return '';
-        }
-        return Array.from(rawName.trim()).slice(0, CANVAS_NAME_MAX_LENGTH).join('').trimEnd();
     }
 
     /**

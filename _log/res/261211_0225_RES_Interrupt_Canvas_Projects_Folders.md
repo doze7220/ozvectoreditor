@@ -190,7 +190,7 @@
         *   テスト：読み取りの検証（不正な項目・重複id・プロジェクト0個で `null`）・最初の構成・名前の並び（「無題 2」<「無題 10」、大文字小文字を区別しない、同じならid順）・一番目のプロジェクト・みなし（`canvasParents` に無い・親が無い・輪になったフォルダ）・属するプロジェクト・上の連なり・子孫・行の並び（フォルダが上・閉じた中は出ない・深さ・`deletable`）・落とし先の表（入れ物の上・キャンバスの上・自分・自分の中・今の親と同じ・行なし・プロジェクトを動かす）・`canStartNodeDrag`（ほかのドラッグ中は偽を含む）・`placeCanvasIfMissing`（読めない値で `null`・すでにあれば `null`・無ければ足す・引数を書き換えない）・各変更が引数を書き換えないこと。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク3を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク4: 名前の規則（`CanvasNameRules` 新規）と、名前の正規化を `CanvasLibrary` から移す
+*   [x] タスク4: 名前の規則（`CanvasNameRules` 新規）と、名前の正規化を `CanvasLibrary` から移す
     *   **監査** : あり（新しい規則のファイル・同じ名前の判定・規則の移動）
     *   **対象ファイル** :
         *   `./js/edit/CanvasNameRules.js` :（新規）
@@ -443,7 +443,11 @@
 
 ### タスク4: 名前の規則（`CanvasNameRules` 新規）と、名前の正規化を `CanvasLibrary` から移す
 *   **作業内容** :
-    *   (未記入)
+    *   `js/edit/CanvasNameRules.js` を新規作成（import は `CanvasTreeRules` のみ）。export：`normalizeName`・`toNodeNameKey`・`findCanvasNameConflict`・`findFolderNameConflict`・`findProjectNameConflict`・`findMoveConflict`・`nextProjectName`・`nextFolderName`・`suggestNumberedName`。非 export：定数 `NAME_MAX_LENGTH`・2つの接頭辞、番号の探し方の内部関数 `findFirstFreeNumberedName`。typedef `NamedCanvas`・`NameKeyFunction` を足した。
+    *   `findMoveConflict` は先にフォルダの名前（移し先の直下）を見て、次に別のプロジェクトへ移るときだけキャンバスを見る（移す側を名前順で最初に見つかったもの）。プロジェクトを渡すと `null`。
+    *   `js/edit/CanvasLibrary.js`：`CANVAS_NAME_MAX_LENGTH`・`#normalizeName` を削除し `normalizeName` を import して使用（動き不変）。JSDoc の参照とimportの制約を直した。`UNTITLED_NAME_PREFIX`・`#nextUntitledName` は未変更。
+    *   `test/edit/CanvasNameRules.test.js` を新規作成。
+    *   `node --test`：5970件 pass・fail 0。`node tools/check-rules.js`：終了コード0。
 
 ### タスク5: `CanvasLibrary` に構成の状態を持たせる（起動時の読み込みと移行・開閉・`getState` の行と知らせ）
 *   **作業内容** :
@@ -513,3 +517,4 @@
 *   **テストを置かないもの**：`CanvasStorage` の新しい口（`indexedDB`）・`CanvasListRowDrag`（`window` の購読・`requestAnimationFrame`）・`CanvasNameConflictDialog`（`<dialog>`）・`findRowIdAt`（`elementFromPoint`）は `node --test` で確かめられず、発注者のテストプレイ（REQ の1〜10）で確かめる。
 *   **タスク1の追記**：`putRecordWithTreeUpdate` は IndexedDB の `onsuccess` 内で `updateTree` の例外を捕捉して `transaction.abort()` するので、reject は `onabort` 経由（`transaction.error` は `null` のことがあり、その場合は既定の Error になる）。実ブラウザでの2ストアのトランザクションは発注者のテストプレイで確認を推奨（`CanvasStorage` にテストは無い）。開発資料の更新予定への追加はなし。
 *   **タスク3で判断した点**：`canvasParents` のキー（キャンバスの識別子）が `__proto__` などでも安全なよう、書き込みは `Object.defineProperty`、複製は展開（`{...}`）にした。`removeContainer` は、渡す前の構成の実際の親（みなしを含む）で中を求めるので、一番目のプロジェクトを消すと、置き場所の無いキャンバスは次の一番目のプロジェクトへみなされる（タスク8で消す手順を組むとき、消す前に中のキャンバスを `listSubtree` で求める前提）。
+*   **タスク4で判断した点**：`findCanvasNameConflict`・`findMoveConflict` は `resolveProjectId`（みなしを含む）で属するプロジェクトを決めるので、置き場所の無いキャンバスは一番目のプロジェクトとして比べる。`findMoveConflict` の `canvas` の `name` は「移す側のキャンバス名」。`suggestNumberedName` は元の名前そのもの（番号なし）が使われているかは見ず、「 2」から探す（呼ぶ側が元の名前のぶつかりを確かめた後に呼ぶ前提）。開発資料の更新予定への追加はなし。
