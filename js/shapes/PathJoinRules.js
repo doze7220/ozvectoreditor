@@ -1096,6 +1096,22 @@ export function getLastDrawnPoint(drawn) {
 }
 
 /**
+ * 作成途中の線の打った点の頂点のハンドル名の一覧を返す。`drawn`を書き換えない。
+ * 作成途中の線の約束（`toJSON().points`の末尾＝付いてくる線の先。`getDrawnTip`・`getLastDrawnPoint`と同じ約束）により、
+ * `drawn.getVertexHandleNames()`（頂点の番号の昇順。図形の共通メソッド契約）の末尾を除いた並びが打った点になる。
+ * 「打った点・付いてくる線の先」の見分けの唯一の箇所の1つ。位置は呼び出し側が図形の`getHandlePosition`で求める
+ * （使う側は`EndpointSnapper.getDrawnLineAnchorSource`）。
+ * @param {Object} drawn 作成途中の線
+ * @returns {string[]} 打った点のハンドル名の新しい配列。続けて引く線の形でない・頂点が2つ未満なら空
+ */
+export function listDrawnPointHandleNames(drawn) {
+    if (!isDrawnLineShape(drawn)) return [];
+    const names = drawn.getVertexHandleNames();
+    if (names.length < LINE_POINT_COUNT) return [];
+    return names.slice(0, names.length - 1);
+}
+
+/**
  * 付いてくる線の先（末尾の頂点）が最後の点と重なるか。距離が`tolerance`以下（ちょうどを含む）なら真。
  * 「最後の点をもう1回クリック」の判定の唯一の箇所（`JOIN_TOLERANCE_SCREEN_PX`のワールド座標への換算は呼び出し側が行う）。`drawn`を書き換えない。
  * 許容距離は画面上のpxなので、打った点の間隔が狭いまま表示を縮小すると、点を打つつもりのクリックが「最後の点と重なる」と判定されて終えることがある。

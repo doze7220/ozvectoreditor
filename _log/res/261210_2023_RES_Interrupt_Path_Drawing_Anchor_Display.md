@@ -148,7 +148,7 @@
 ## 3. タスクリスト
 各タスクの終わりで、リポジトリのルートで `node --test` が全件合格（`fail 0`）し、`node tools/check-rules.js` が終了コード0になること（憲法1章）。各タスクの完了時に、そのタスクの詳細作業内容（4章）を記入し、該当タスクを `[x]` にする。コードを直したタスクでは、足した・直した関数・フィールド・定数・typedef・先頭の責務定義の JSDoc に漏れが無いことを確かめる。開発資料（`PROJECT_ARCHITECTURE.md`）の記載に影響が出ると分かったときは、資料本体は直さず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク1: `PathJoinRules` に打った点の頂点のハンドル名の一覧を足す（テストつき）
+*   [x] タスク1: `PathJoinRules` に打った点の頂点のハンドル名の一覧を足す（テストつき）
     *   **監査** : あり（新しい規則の関数。打った点と付いてくる線の先の見分けの置き場）
     *   **対象ファイル** :
         *   `./js/shapes/PathJoinRules.js` :（更新）
@@ -294,7 +294,9 @@
 
 ### タスク1: `PathJoinRules` に打った点の頂点のハンドル名の一覧を足す（テストつき）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/shapes/PathJoinRules.js` の `getLastDrawnPoint` の後に `listDrawnPointHandleNames(drawn)` を追加（続けて引く線でない・頂点2つ未満は `[]`、それ以外は `getVertexHandleNames()` の末尾を除いた新しい配列）。JSDoc に約束・唯一の箇所・使う側・`@param`/`@returns` を記載。
+    *   `test/shapes/PathJoinRules.drawnPoints.test.js` を新規作成（ペン描き始め・点を2回打つ・曲線の描き始め・閉じたパスと四角・非破壊と新しい配列）。
+    *   `node --test` 全件合格（fail 0）、`node tools/check-rules.js` 合格。
 
 ### タスク2: `VertexHandleRules` に作成モードの点と線を引いている途中の点の一覧を足す（テストつき）
 *   **作業内容** :
