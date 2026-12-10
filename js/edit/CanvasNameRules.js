@@ -31,6 +31,12 @@ const NEW_PROJECT_NAME_PREFIX = 'プロジェクト ';
 const NEW_FOLDER_NAME_PREFIX = 'フォルダ ';
 
 /**
+ * 新しいキャンバスの名前の接頭辞（`'無題 ' + n`。半角スペース1つ）。唯一の定義箇所（export しない）。
+ * @type {string}
+ */
+const UNTITLED_CANVAS_NAME_PREFIX = '無題 ';
+
+/**
  * 名前を持つキャンバスの要約。
  * @typedef {Object} NamedCanvas
  * @property {string} id - キャンバスの識別子
@@ -170,7 +176,7 @@ export function findMoveConflict({ tree, canvases, nodeId, parentId, toNameKey }
 
 /**
  * 名前の候補を `1, 2, 3…` の順に作り、`isTaken` が偽になる最初の番号の名前を返す内部の関数
- * （「プロジェクト n」「フォルダ n」の番号の探し方の唯一の定義箇所）。
+ * （「無題 n」「プロジェクト n」「フォルダ n」の番号の探し方の唯一の定義箇所）。
  * @param {string} prefix - 接頭辞
  * @param {function(string): boolean} isTaken - その名前がすでに使われているか
  * @returns {string}
@@ -180,6 +186,24 @@ function findFirstFreeNumberedName(prefix, isTaken) {
         const candidate = prefix + n;
         if (!isTaken(candidate)) return candidate;
     }
+}
+
+/**
+ * 新しいキャンバスの名前「無題 n」（新規作成・名前が空のときの命名の唯一の規則）。
+ * `projectId` のプロジェクトのキャンバスと `toNameKey` がぶつからない最小の正の整数 n。
+ * 別のプロジェクトのキャンバスは数えない。
+ * @param {Object} params - 材料
+ * @param {import('./CanvasTreeRules.js').CanvasTree} params.tree - 構成
+ * @param {NamedCanvas[]} params.canvases - 存在するキャンバス
+ * @param {string} params.projectId - 新しいキャンバスが属するプロジェクトの識別子
+ * @param {NameKeyFunction} params.toNameKey - キャンバス名の比べ方
+ * @returns {string}
+ */
+export function nextUntitledCanvasName({ tree, canvases, projectId, toNameKey }) {
+    return findFirstFreeNumberedName(
+        UNTITLED_CANVAS_NAME_PREFIX,
+        (name) => findCanvasNameConflict({ tree, canvases, projectId, name, toNameKey }) !== null
+    );
 }
 
 /**

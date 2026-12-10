@@ -232,7 +232,7 @@
         *   テスト（`CanvasLibrary.tree.test.js`）：構成のキーが無い起動で「プロジェクト 1」に全キャンバスが名前順で並び、構成が1回書かれ、記録は書き換えられない／構成がある起動で、フォルダが上・名前順・深さの行になる／`canvasParents` に無いキャンバス・親の無いフォルダが一番目のプロジェクトの直下に出る／開閉で行が隠れ、`setCollapsedNodeIds` に書かれ、再起動（同じ偽の保存先で新しい `CanvasLibrary`）で戻る／`'unavailable'`（`open` の失敗）で「プロジェクト 1」の中に「無題 1」の行が出て、開閉はできるが保存先へ書かない／読み込み中は `rows` が空／構成の書き込みの失敗でも起動は続く。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク5を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク6a: `CanvasLibrary` のキャンバスの名前の決まり（「無題 n」・新規作成と名前の変更のぶつかりの判定・知らせ）
+*   [x] タスク6a: `CanvasLibrary` のキャンバスの名前の決まり（「無題 n」・新規作成と名前の変更のぶつかりの判定・知らせ）
     *   **監査** : あり（名前の決まりの経路・知らせの状態・規則の移動）
     *   **対象ファイル** :
         *   `./js/edit/CanvasLibrary.js` :（更新）
@@ -458,7 +458,11 @@
 
 ### タスク6a: `CanvasLibrary` のキャンバスの名前の決まり（「無題 n」・新規作成と名前の変更のぶつかりの判定・知らせ）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/edit/CanvasNameRules.js`：export `nextUntitledCanvasName({ tree, canvases, projectId, toNameKey })` と非 export の接頭辞定数を足した（番号の探し方は内部の `findFirstFreeNumberedName`）。
+    *   `js/edit/CanvasLibrary.js`：`UNTITLED_NAME_PREFIX`・`#nextUntitledName` を削除。`toCanvasNameKey`（`DocumentFileIO`）・`nextUntitledCanvasName`・`findCanvasNameConflict`・`resolveFirstProjectId`・`resolveParentId`・`resolveProjectId` を import。`#resolveCreationParentId()`・`#namedCanvases()` を足した。`#createAndEnter` の「無題 n」は置き場所のプロジェクトで数える。`'unavailable'` は先に採番したプロジェクトの識別子と `canvases: []` で「無題 1」。`createCanvasFromShapes` は受理で知らせを消し、空でない名前がぶつかれば `#prepareLeave` の前に知らせ `canvasNameTaken` を立てて `false`。`renameCanvas` は空でない名前を受理した時点で知らせを消し（現在名と同じ場合も）、自分を除いてぶつかれば書かずに知らせ＋`false`。`openCanvas` は受理で知らせを消し、`#enterCanvas` の手順6でも消す。クラス・メソッドの JSDoc（知らせ・名前の変更・命名規則・依存の制約・開く（ファイル））を直した。
+    *   `js/io/DocumentFileIO.js`：`toCanvasName` の JSDoc のみ直した。
+    *   テスト：`test/edit/CanvasNameRules.test.js` に `nextUntitledCanvasName` を追加、`test/edit/CanvasLibrary.treeNames.test.js` を新規作成（11件）。既存テストは無変更で通った。
+    *   `node --test`：5994件 pass・fail 0。`node tools/check-rules.js`：終了コード0。
 
 ### タスク6b: `CanvasLibrary` のキャンバスの置き場所と削除（新規作成の置き場所・置き場所がまだ書かれていないキャンバスの保存・削除の書き込み）
 *   **作業内容** :
@@ -502,6 +506,10 @@
     *   `start()` の `'unavailable'` 経路の `#issueNodeId('project')` は空の構成に対して採番する（衝突しない）。
     *   開閉の保存は、構成にある識別子だけを書く。起動時に読んだ開閉の配列は構成に無い識別子も `#collapsedIds` に残る（次の `#saveCollapsed` で落ちる）。
     *   構成が読めず移行したとき、`readCanvasTree` が `null` になる全ての形（`raw` が空でない場合）で `console.warn` を出す。
+*   **タスク6aの判断・注意**：
+    *   `renameCanvas` は現在名と同じ名前（`false`）でも知らせを消す（空の名前は受理前なので消さない）。`createCanvasFromShapes` は `#prepareLeave` の前に判定するので、ぶつかりの判定時点の置き場所と、`#createAndEnter` で数える時点の置き場所は、`await` の間に開いているキャンバスが変わると食い違い得る（タスク6bで `#createAndEnter` が置き場所の引数を受け取るので、そのとき判定と作成の置き場所を同じ値にそろえること）。
+    *   名前のぶつかりを判定するのは今は名前が空でない場合だけ。名前が空なら `#createAndEnter` が「無題 n」（ぶつからない）を付ける。
+    *   `'unavailable'` では操作を受け付けないので、知らせは立たない。
 *   **【関係する範囲】の外で読んだもの（REQ 作業手順1）**：
     *   `js/edit/UnderlayController.js` の先頭・クラスの JSDoc・`handleCanvasLibraryChange`（中身ごとの削除で下絵の記録が今の仕組みで消えるかを確かめるため。消える。JSDoc の文言だけタスク8で直す）。
     *   `js/wiring/ItemListWiring.js` の `canvasLibrary`・`rowDrag` を使う箇所（検索のみ。`getState()` の呼ばれ方と、行のドラッグの取りやめ・click抑止のつなぎ方の前例を確かめるため）。`js/core/ItemListRules.js` の `canStartRowDrag`（始めてよいかの判定の前例）。`js/core/ItemRowRules.js` の `resolveRowIndent`（字下げの前例）。`js/core/KeyboardShortcuts.js` の `isDragging`・`isCancelableDrag`・`cancel` の typedef の箇所（検索のみ。`Esc` の取りやめのつなぎ方を確かめるため。処理は変えず、`cancel` の説明の JSDoc だけタスク11で直す）。

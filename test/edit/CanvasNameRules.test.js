@@ -11,6 +11,7 @@ import {
     findProjectNameConflict,
     findMoveConflict,
     nextProjectName,
+    nextUntitledCanvasName,
     nextFolderName,
     suggestNumberedName
 } from '../../js/edit/CanvasNameRules.js';
@@ -307,5 +308,40 @@ describe('CanvasNameRules.suggestNumberedName', () => {
     it('サロゲートペアを分断しない', () => {
         const result = suggestNumberedName('😀'.repeat(100), () => false);
         assert.equal(result, `${'😀'.repeat(98)} 2`);
+    });
+});
+
+describe('CanvasNameRules.nextUntitledCanvasName', () => {
+    const tree = makeTree();
+    const args = { tree, projectId: 'p1', toNameKey: toCanvasNameKey };
+
+    it('キャンバスが無ければ「無題 1」', () => {
+        assert.equal(nextUntitledCanvasName({ ...args, canvases: [] }), '無題 1');
+    });
+
+    it('別のプロジェクトの「無題 1」は数えない', () => {
+        const canvases = [{ id: 'c3', name: '無題 1' }];
+        assert.equal(nextUntitledCanvasName({ ...args, canvases }), '無題 1');
+    });
+
+    it('同じプロジェクトの「無題 1」「無題 2」があれば「無題 3」（フォルダの中も数える）', () => {
+        const canvases = [{ id: 'c1', name: '無題 1' }, { id: 'c2', name: '無題 2' }];
+        assert.equal(nextUntitledCanvasName({ ...args, canvases }), '無題 3');
+    });
+
+    it('欠けた番号は最小のものを使う', () => {
+        const canvases = [{ id: 'c1', name: '無題 2' }];
+        assert.equal(nextUntitledCanvasName({ ...args, canvases }), '無題 1');
+    });
+
+    it('書き出すファイル名が同じになる名前（大文字小文字・「/」と「_」）もぶつかる', () => {
+        const canvases = [{ id: 'c1', name: '無題 1' }, { id: 'c2', name: '無題 2' }];
+        const upper = (name) => name.toUpperCase();
+        assert.equal(
+            nextUntitledCanvasName({ ...args, canvases, toNameKey: (name) => upper(toCanvasNameKey(name)) }),
+            '無題 3'
+        );
+        const slashed = [{ id: 'c1', name: '無題 1' }];
+        assert.equal(nextUntitledCanvasName({ ...args, canvases: slashed }), '無題 2');
     });
 });

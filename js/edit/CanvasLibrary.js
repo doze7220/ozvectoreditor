@@ -3,9 +3,13 @@
  * プロジェクト・フォルダの構成（置き場所・開閉）の状態とその操作（作る・名前の変更・中身ごとの削除・移す）を担う。DOMに触れない。
  */
 import { DocumentSerializer } from '../io/DocumentSerializer.js';
-import { normalizeName, nextProjectName } from './CanvasNameRules.js';
+import { toCanvasNameKey } from '../io/DocumentFileIO.js';
 import {
-    readCanvasTree, createInitialTree, buildCanvasTreeRows, getContainerKind, listContainerChainIds
+    normalizeName, nextProjectName, nextUntitledCanvasName, findCanvasNameConflict
+} from './CanvasNameRules.js';
+import {
+    readCanvasTree, createInitialTree, buildCanvasTreeRows, getContainerKind, listContainerChainIds,
+    resolveFirstProjectId, resolveParentId, resolveProjectId
 } from './CanvasTreeRules.js';
 
 /**
@@ -14,13 +18,6 @@ import {
  * @type {number}
  */
 const AUTOSAVE_DELAY_MS = 500;
-
-/**
- * 新規キャンバスの名前の接頭辞。新しい名前は`'無題 ' + n`（半角スペース1つ。nは一覧の名前と一致しない最小の正の整数）。
- * 唯一の定義箇所（exportしない）。
- * @type {string}
- */
-const UNTITLED_NAME_PREFIX = '無題 ';
 
 /**
  * キャンバスの要約：キャンバス一覧（メモリ上）の1件。作業データは保持しない。
@@ -95,6 +92,11 @@ const UNTITLED_NAME_PREFIX = '無題 ';
  *   - 開閉：`toggleNodeCollapsed`が反転して通知し、`'unavailable'`でなければ`meta`へ書く（`'unavailable'`ではメモリ上だけ）。書き込みの失敗は
  *     `console.warn`のみ（表示だけの状態のため`issue`を立てない）。ロック中（`'unavailable'`・処理中）でも受け付け、自動保存の契機にしない。
  *   - 構成を変える操作は、保存先への書き込みが成功してからメモリの構成を変える（新規作成だけは要約と同時に変える）。
+ *   - 知らせ`#treeNotice`（`getState().treeNotice`。種類は`TreeNotice`）：名前のぶつかりで操作を断ったときに立てる（本タスクの範囲では
+ *     `canvasNameTaken`。新規作成・開く（ファイル）・名前の変更）。消す契機は、管理の操作（開く・新規作成・開く（ファイル）・名前の変更など）を
+ *     受け付けたときと、切り替えの成功時（`#enterCanvas`の手順6）。開閉では消さない。
+ *   - 新しく作る物の置き場所は`#resolveCreationParentId()`の1か所。名前のぶつかりは、書き出すファイル名の比べ方（`DocumentFileIO.toCanvasNameKey`）を
+ *     `CanvasNameRules`へ渡して判定する（今ある重複は確かめない。これから行う操作だけにかける）。
  *
  * ■ 自動保存
  *   - 契機は`historyManager.onChange`（編集操作の記録・取り消し・やり直しの適用成功・`clear()`での破棄）と、履歴によらない`requestSave()`
@@ -196,7 +198,8 @@ const UNTITLED_NAME_PREFIX = '無題 ';
  *     開いただけでは記録を書き換えない（自動保存は編集操作でのみ予約される）。編集するとスキップした図形は記録から消える。
  *
  * ■ 新規キャンバスの命名規則
- *   - 「無題 1」「無題 2」…のうち、キャンバス一覧の名前と一致しない最小の番号。`'unavailable'`時のメモリ上のキャンバスも同じ規則。
+ *   - 「無題 1」「無題 2」…のうち、同じプロジェクトの中で、キャンバスと書き出すファイル名がぶつからない最小の番号
+ *     （規則は`CanvasNameRules.nextUntitledCanvasName`）。`'unavailable'`時のメモリ上のキャンバスも同じ規則（「無題 1」）。
  *
  * ■ 開く（ファイル）（`createCanvasFromShapes(rawName, items)`。`createCanvas()`は`createCanvasFromShapes(null, [])`への委譲）
  *   - 呼び出し側（ファイル操作）が作業データファイルから読み取った図形を、新しいキャンバスとして一覧へ登録して開く。
@@ -206,7 +209,9 @@ const UNTITLED_NAME_PREFIX = '無題 ';
  *     `confirmOpenUnsaved`で確認し、「はい」なら記録の無いまま未保存として開き（保存できるまで別のキャンバスへは移れない）、
  *     「いいえ」なら要約を一覧から除いて中止して`false`。確定手順の失敗で中止した場合も要約を除き、書き込み済みの新しい記録を削除する。
  *     切り替えは編集操作として記録しない。
- *   - 名前：`rawName`を名前の変更と同じ規則（前後の空白を除く・100文字へ切り詰め）で正規化し、空なら「無題 n」。重複は許す。
+ *   - 名前：`rawName`を名前の変更と同じ規則（前後の空白を除く・100文字へ切り詰め）で正規化し、空なら「無題 n」。
+ *     空でない名前が置き場所のプロジェクトのキャンバスと書き出すファイル名がぶつかるときは、作らず知らせ`canvasNameTaken`で`false`
+ *     （切り替え前の保存も起きない。置き場所へ入れること・作った後に開くことはタスク6bで足す）。
  *   - 記録の作業データ：`items`（アイテムの入れ子）を現行版で`serialize`したもの（読めなかった図形は含まれない）。
  *   - `'partialLoad'`は立てない：それはブラウザ内の記録を開いた際に一部の図形が読めなかった旨の予告であり、
  *     ファイル側の記録には読めた図形しか入らないため。読めない図形の通知は呼び出し側（ファイル操作の通知）が行う。
@@ -216,7 +221,8 @@ const UNTITLED_NAME_PREFIX = '無題 ';
  *   - 対象は一覧の任意のキャンバス。受理条件：読み込み中・処理中・`'unavailable'`でない、`id`が一覧にある、
  *     `rawName`が文字列で、前後の空白を除いて空でない（キャンセルは呼び出し側で何も呼ばない）。
  *   - `CanvasNameRules.normalizeName`の上限（100文字）を超える場合は先頭100文字（`Array.from`でサロゲートペアを分断しない）に切り詰めて受理する。
- *     変更後の名前が現在の名前と同じなら書き込まない（`false`）。名前の重複は許す。
+ *     変更後の名前が現在の名前と同じなら書き込まない（`false`）。同じプロジェクトのほかのキャンバスと同じ名前（`toCanvasNameKey`が同じ）は
+ *     受け付けず知らせ`canvasNameTaken`（`false`）。自分自身との比べは除く。今ある重複は確かめない。
  *   - 受理時はメモリ上の要約の名前を更新して通知し、保存先は名前のみ書き換える（`renameRecord`）。失敗時は`'writeFailed'`
  *     （メモリ上の名前は新しいまま。開いているキャンバスなら次の自動保存で記録の名前も揃う）。
  *   - 最終更新日時は更新しない（図形一式の変更ではなく、一覧の並び（最終更新日時の新しい順）が名前の変更で入れ替わると
@@ -245,7 +251,7 @@ const UNTITLED_NAME_PREFIX = '無題 ';
  *     （リスナーの例外で公開メソッドがrejectすることはない）。
  *
  * 依存の制約:
- *   - importはDocumentSerializerと`CanvasNameRules`（名前の規則）・`CanvasTreeRules`（木の規則）のみ。CanvasStorage・VectorModel・HistoryManagerは注入で受け取る。
+ *   - importはDocumentSerializerと`DocumentFileIO`（`toCanvasNameKey`。書き出すファイル名の比べ方の元）・`CanvasNameRules`（名前の規則）・`CanvasTreeRules`（木の規則）のみ。CanvasStorage・VectorModel・HistoryManagerは注入で受け取る。
  *     新しい記録を書けないときの確認は`confirmOpenUnsaved`の注入で行う（文言と`window.confirm`はパレット側にあり、本クラスは知らない）。
  *   - DOMに触れない。`setTimeout`/`clearTimeout`/`Date.now`/`Math.random`以外のブラウザAPIを使わない。
  *   - 図形種別の分岐・図形固有のプロパティ名・図形のid形式の知識を持たない（作業データは不透明に扱う）。
@@ -444,10 +450,17 @@ export class CanvasLibrary {
             } catch (error) {
                 console.warn('CanvasLibrary: ブラウザ内の保存先を利用できないため、保存せずに編集を続けます。', error);
                 this.#issue = 'unavailable';
-                const summary = { id: this.#issueCanvasId(), name: this.#nextUntitledName(), updatedAt: Date.now() };
+                const projectId = this.#issueNodeId('project');
+                const summary = {
+                    id: this.#issueCanvasId(),
+                    name: nextUntitledCanvasName({
+                        tree: this.#tree, canvases: [], projectId, toNameKey: toCanvasNameKey
+                    }),
+                    updatedAt: Date.now()
+                };
                 this.#summaries.set(summary.id, summary);
                 this.#tree = createInitialTree(
-                    this.#issueNodeId('project'),
+                    projectId,
                     nextProjectName({ projects: [], folders: [], canvasParents: {} }),
                     [summary.id]
                 );
@@ -501,6 +514,7 @@ export class CanvasLibrary {
         if (!this.#canAcceptOperation() || !this.#summaries.has(id) || id === this.#openCanvasId) {
             return false;
         }
+        this.#treeNotice = null;
         this.#isBusy = true;
         this.#notifyChange();
         try {
@@ -562,7 +576,8 @@ export class CanvasLibrary {
      * 「いいえ」で中止して今のキャンバスのままでも、ファイルの中身はファイルに残るため失われない。
      * 開く（ファイル）は`items`の`collapsed`のまま`replaceAllShapes`へ渡すため、閉じていたフォルダは閉じたまま開く
      * （`replaceAllShapes`は`onCollapsedChange`を通知しない。保存は切り替え処理が管理する）。
-     * 名前は`rawName`を正規化し、空なら「無題 n」（重複は許す）。記録の作業データは`items`（アイテムの入れ子）を現行版で`serialize`したもの。
+     * 名前は`rawName`を正規化し、空なら「無題 n」。空でない名前が置き場所のプロジェクトのキャンバスとぶつかるときは、作らず
+     * 知らせ`canvasNameTaken`を立てて`false`（`#prepareLeave`より前。副作用なし。置き場所へ入れること・作った後に開くことはタスク6bで足す）。記録の作業データは`items`（アイテムの入れ子）を現行版で`serialize`したもの。
      * `'partialLoad'`は立てない（`loadIssue`は`null`）。rejectしない。
      * @param {*} rawName キャンバス名の候補（`null`・空なら「無題 n」）
      * @param {Array<*>} items 開くアイテムの配列（`deserialize`の`items`。不透明に扱う）
@@ -571,6 +586,22 @@ export class CanvasLibrary {
     async createCanvasFromShapes(rawName, items) {
         if (!this.#canAcceptOperation()) {
             return false;
+        }
+        this.#treeNotice = null;
+        const requestedName = normalizeName(rawName);
+        if (requestedName !== '') {
+            const conflict = findCanvasNameConflict({
+                tree: this.#tree,
+                canvases: this.#namedCanvases(),
+                projectId: resolveProjectId(this.#tree, this.#resolveCreationParentId()),
+                name: requestedName,
+                toNameKey: toCanvasNameKey
+            });
+            if (conflict !== null) {
+                this.#treeNotice = { kind: 'canvasNameTaken', name: requestedName };
+                this.#notifyChange();
+                return false;
+            }
         }
         this.#isBusy = true;
         this.#notifyChange();
@@ -607,8 +638,26 @@ export class CanvasLibrary {
         if (name === '') {
             return false;
         }
+        const hadNotice = this.#treeNotice !== null;
+        this.#treeNotice = null;
         const summary = this.#summaries.get(id);
         if (name === summary.name) {
+            if (hadNotice) {
+                this.#notifyChange();
+            }
+            return false;
+        }
+        const conflict = findCanvasNameConflict({
+            tree: this.#tree,
+            canvases: this.#namedCanvases(),
+            projectId: resolveProjectId(this.#tree, id),
+            name,
+            excludeId: id,
+            toNameKey: toCanvasNameKey
+        });
+        if (conflict !== null) {
+            this.#treeNotice = { kind: 'canvasNameTaken', name };
+            this.#notifyChange();
             return false;
         }
         this.#isBusy = true;
@@ -870,16 +919,24 @@ export class CanvasLibrary {
     }
 
     /**
-     * 新規キャンバスの名前を返す：「無題 1」「無題 2」…のうち、キャンバス一覧の名前と一致しない最小の番号。
-     * @returns {string}
+     * 新しく作る物の置き場所（プロジェクトかフォルダの識別子）の1か所：開いているキャンバスが一覧にあればその実際の親（みなしを含む）、
+     * 無ければ一番目のプロジェクト。使い手：新規作成・開く（ファイル）の名前の判定と「無題 n」（本タスク）、新規作成の置き場所（タスク6b）、
+     * `checkNewCanvasName`（タスク7）、`createFolder`（タスク8）。
+     * @returns {string|null} プロジェクトが1つも無ければ`null`
      */
-    #nextUntitledName() {
-        const names = new Set(Array.from(this.#summaries.values(), (summary) => summary.name));
-        let n = 1;
-        while (names.has(UNTITLED_NAME_PREFIX + n)) {
-            n += 1;
+    #resolveCreationParentId() {
+        if (this.#openCanvasId !== null && this.#summaries.has(this.#openCanvasId)) {
+            return resolveParentId(this.#tree, this.#openCanvasId);
         }
-        return UNTITLED_NAME_PREFIX + n;
+        return resolveFirstProjectId(this.#tree);
+    }
+
+    /**
+     * 名前の規則へ渡すキャンバスの一覧（識別子と名前だけ）。
+     * @returns {Array<{id: string, name: string}>}
+     */
+    #namedCanvases() {
+        return Array.from(this.#summaries.values(), ({ id, name }) => ({ id, name }));
     }
 
     /**
@@ -1143,6 +1200,7 @@ export class CanvasLibrary {
 
         // 手順6
         this.#openCanvasId = summary.id;
+        this.#treeNotice = null;
         if (this.#pendingSaveTimer !== null) {
             clearTimeout(this.#pendingSaveTimer);
             this.#pendingSaveTimer = null;
@@ -1230,15 +1288,19 @@ export class CanvasLibrary {
      *   - 起動時・削除後（`isUserOperation`が偽）：開く先が他に無いため確認せず、記録の無いまま開いて未保存として保持する。
      * 利用者の操作では切り替え前の保存の確定（`#settleAndEnter`）に失敗すると中止し、要約を除き、書き込み済みの記録を削除して`false`。
      * @param {CanvasIssue} loadIssue 開いた後に残す読み込みの問題（無ければ`null`）
-     * @param {*} [rawName=null] キャンバス名の候補（`CanvasNameRules.normalizeName`で正規化し、空なら「無題 n」。重複は許す）
+     * @param {*} [rawName=null] キャンバス名の候補（`CanvasNameRules.normalizeName`で正規化し、空なら「無題 n」）
      * @param {Array<*>} [items=[]] 開くアイテムの配列（不透明。`serialize`で記録の作業データにし、`replaceAllShapes`へ渡す）
      * @param {boolean} [isUserOperation=false] 利用者の操作（新規作成・開く（ファイル））か（起動時・削除後は偽）
      * @returns {Promise<boolean>} 開いたか
      */
     async #createAndEnter(loadIssue, rawName = null, items = [], isUserOperation = false) {
+        // 数えるプロジェクトは置き場所のプロジェクト（タスク6bで、この引数の置き場所のプロジェクトに替える）
+        const projectId = resolveProjectId(this.#tree, this.#resolveCreationParentId());
         const summary = {
             id: this.#issueCanvasId(),
-            name: normalizeName(rawName) || this.#nextUntitledName(),
+            name: normalizeName(rawName) || nextUntitledCanvasName({
+                tree: this.#tree, canvases: this.#namedCanvases(), projectId, toNameKey: toCanvasNameKey
+            }),
             updatedAt: Date.now()
         };
         this.#summaries.set(summary.id, summary);

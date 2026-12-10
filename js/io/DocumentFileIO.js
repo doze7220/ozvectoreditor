@@ -225,7 +225,7 @@ export class DocumentFileIO {
      * 本メソッドは末尾の`.ozve.json`・`.json`・`.js`のいずれか（大文字小文字を区別しない）を1回だけ除く
      * （`.ozve.json`があれば`.ozve`ごと除く。拡張子`.json`の作業データファイルも、スプライトのJSも開ける）。
      * 例：`ship.js` → `ship`、`a.json.js` → `a.json`、`a.js.ozve.json` → `a.js`。
-     * 前後の空白の除去・文字数の切り詰め・空の場合の命名は`CanvasLibrary`が名前の変更と同じ規則で行う。
+     * 前後の空白の除去・文字数の切り詰め・空の場合の命名は、`CanvasLibrary`が名前の規則（`edit/CanvasNameRules`の`normalizeName`・`nextUntitledCanvasName`）で行う。
      *
      * @param {string} fileName ファイル名
      * @returns {string} 末尾の拡張子を1回だけ除いた文字列
