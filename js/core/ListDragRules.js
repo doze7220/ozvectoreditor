@@ -1,5 +1,5 @@
 /**
- * 責務：図形の一覧の行のドラッグ（並べ替え）の規則。動かすもの・ドロップ位置（場所）・線と目立たせる行・自動スクロールの量を求める。
+ * 責務：図形の一覧の行のドラッグ（並べ替え）の規則。動かすもの・ドロップ位置（場所）・線と目立たせる行・自動スクロールの量を求め、ドラッグが始まったとみなすしきい値を持つ。
  * 状態を持たず、DOMにも`VectorModel`にも触れない。importは`ItemRowRules`（`resolveRowIndent`）・`ItemPlaceRules`（`PLACE_KIND`）・`ItemTreeRules`（`ITEM_KIND`）だけ。
  * 行の操作の判定（ドラッグを始めてよいか等）は操作モードを知る`ItemListRules`に置き、ここには操作モードを知らない計算だけを置く。
  */
@@ -7,6 +7,8 @@ import { ITEM_KIND } from './ItemTreeRules.js';
 import { resolveRowIndent } from './ItemRowRules.js';
 import { PLACE_KIND } from './ItemPlaceRules.js';
 
+/** 一覧の行のドラッグが始まったとみなす移動量（px。クライアント座標）。キャンバスのドラッグと同じ値。一覧の行のドラッグの進行が共有する定数。 */
+export const ROW_DRAG_THRESHOLD_PX = 3;
 /** 自動スクロールの帯（一覧の上端・下端からの幅。px）。 */
 const AUTO_SCROLL_BAND = 24;
 /** 自動スクロールの最小の速さ（px/秒。帯に入った直後）。 */

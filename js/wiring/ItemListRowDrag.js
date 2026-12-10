@@ -4,6 +4,7 @@
  */
 import { DragTracker } from '../core/DragTracker.js';
 import {
+    ROW_DRAG_THRESHOLD_PX,
     isSameRows,
     resolveAutoScrollTop,
     resolveDraggedRowIds,
@@ -11,9 +12,6 @@ import {
     resolveDropPlace,
     resolvePlaceMark
 } from '../core/ListDragRules.js';
-
-/** ドラッグが始まったとみなす移動量（px）。キャンバスのドラッグと同じ値。 */
-const DRAG_THRESHOLD_PX = 3;
 
 /**
  * 行のドラッグの進行。`DragTracker`を1つ持ち、始まってから終わる（離す・取りやめ）までの控えだけを持つ（保存しない）。
@@ -98,7 +96,7 @@ export class ItemListRowDrag {
             onMove: (moveEvent) => this.#handleMove(moveEvent),
             onEnd: (endEvent) => this.#handleEnd(endEvent),
             onCancel: () => this.#cleanup()
-        }, { threshold: DRAG_THRESHOLD_PX, suppressClick: 'whenMoved' });
+        }, { threshold: ROW_DRAG_THRESHOLD_PX, suppressClick: 'whenMoved' });
         if (!began) this.#pressedId = null;
     }
 

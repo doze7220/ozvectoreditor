@@ -330,7 +330,7 @@
         *   テスト：要素・コールバックの列挙の更新、行の種類ごとのボタン・`data-action`・深さ、ロック中に三角とプロジェクト・フォルダの名前は押せて ✎・🗑・開く・帯は押せない、`deletable` が偽の 🗑、知らせの文言5種類、種類ごとの prompt・confirm の文言と呼ぶコールバック、帯のボタンのクリック。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク9を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク10: 一覧の行のドラッグのしきい値の共有（`ListDragRules` の export・`ItemListRowDrag` の import。図形の一覧の動きは変えない）
+*   [x] タスク10: 一覧の行のドラッグのしきい値の共有（`ListDragRules` の export・`ItemListRowDrag` の import。図形の一覧の動きは変えない）
     *   **監査** : あり（図形の一覧のドラッグの定数の置き場所の変更。図形の一覧の動きが変わらないことを単独で確かめる）
     *   **対象ファイル** :
         *   `./js/core/ListDragRules.js` :（更新。しきい値の export と、先頭の責務定義の列挙へのしきい値の追加のみ）
@@ -501,7 +501,10 @@
 
 ### タスク10: 一覧の行のドラッグのしきい値の共有（`ListDragRules` の export・`ItemListRowDrag` の import。図形の一覧の動きは変えない）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/ListDragRules.js`：`export const ROW_DRAG_THRESHOLD_PX = 3`（JSDoc付き）を足し、先頭の責務定義の列挙に「ドラッグが始まったとみなすしきい値を持つ」旨を足した（3行以内のまま）。
+    *   `js/wiring/ItemListRowDrag.js`：`DRAG_THRESHOLD_PX` の定義を消し、`ListDragRules` の import に `ROW_DRAG_THRESHOLD_PX` を足して `DragTracker.begin` の `threshold` で使う（値・動きは不変）。
+    *   `test/core/ListDragRules.test.js`：`ROW_DRAG_THRESHOLD_PX` が 3 のテスト1件を追加。
+    *   `node --test`：6064件 pass・fail 0。`node tools/check-rules.js`：終了コード0。
 
 ### タスク11: キャンバスの一覧の行のドラッグ（`CanvasListRowDrag` 新規・パレットのドラッグの見た目・`Esc`）
 *   **作業内容** :
