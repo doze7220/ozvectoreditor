@@ -278,10 +278,6 @@ test('キャンバスの切り替え・新規作成では、同じidの図形が
             return Promise.resolve();
         },
         renameRecord: () => Promise.resolve(),
-        deleteRecord: (id) => {
-            records.delete(id);
-            return Promise.resolve();
-        },
         setLastOpenedId: (id) => {
             lastOpenedId = id;
             return Promise.resolve();

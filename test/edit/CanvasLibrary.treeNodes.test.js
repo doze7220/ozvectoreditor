@@ -81,10 +81,6 @@ function createFakeStorage({ records = [], tree = null, collapsed = null } = {})
             return Promise.resolve();
         },
         renameRecord: () => Promise.resolve(true),
-        deleteRecord: (id) => {
-            state.records.delete(id);
-            return Promise.resolve();
-        },
         setLastOpenedId: (id) => {
             state.lastOpenedId = id;
             return Promise.resolve();
@@ -396,6 +392,14 @@ describe('CanvasLibrary の移動', () => {
         assert.equal(storage.state.commitCount, before + 2);
         const updated = Object.fromEntries(library.getState().canvases.map((canvas) => [canvas.id, canvas.updatedAt]));
         assert.deepEqual(updated, { c1: 3, c2: 2, c3: 1 });
+    });
+
+    it('閉じたフォルダへ移すと、そのフォルダと上の入れ物が開く', async () => {
+        const { storage, library } = await startLibrary({ collapsed: ['p1', 'f1', 'f2'] });
+        assert.equal(await library.moveNode('c3', 'f2'), true);
+        const collapsedIds = library.getState().rows.filter((row) => row.collapsed).map((row) => row.id);
+        assert.deepEqual(collapsedIds, []);
+        assert.deepEqual(storage.state.collapsed, []);
     });
 
     it('フォルダを別のプロジェクトへ移すと、中のキャンバスの場所も移る', async () => {

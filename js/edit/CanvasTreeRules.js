@@ -173,6 +173,19 @@ export function getContainerKind(tree, id) {
 }
 
 /**
+ * プロジェクト・フォルダを消せるか（「最後のプロジェクトは消せない」の判定の1か所。一覧の🗑と削除の受理の両方がここを呼ぶ）。
+ * プロジェクトは2つ以上あるときだけ真、フォルダは一覧にあれば真、それ以外（キャンバス・無い識別子）は偽。
+ * @param {CanvasTree} tree - 構成
+ * @param {string} id - プロジェクトかフォルダの識別子
+ * @returns {boolean}
+ */
+export function canDeleteContainer(tree, id) {
+    const kind = getContainerKind(tree, id);
+    if (kind === NODE_KIND.PROJECT) return tree.projects.length >= 2;
+    return kind === NODE_KIND.FOLDER;
+}
+
+/**
  * フォルダ・キャンバスの実際の親（みなしを含む）。
  * フォルダは「親が今あるプロジェクトかフォルダで、親をたどって自分へ戻らない」ならその親、そうでなければ一番目のプロジェクト。
  * キャンバスは `canvasParents` の値が今あるプロジェクトかフォルダならそれ、そうでなければ一番目のプロジェクト。
@@ -295,7 +308,6 @@ export function buildCanvasTreeRows({ tree, canvases, collapsedIds, openCanvasId
     };
     for (const folder of tree.folders) push(childFolders, resolveParentId(tree, folder.id), folder);
     for (const canvas of canvases) push(childCanvases, resolveParentId(tree, canvas.id), canvas);
-    const projectCount = tree.projects.length;
     const rows = [];
     const emit = (container, kind, depth, ancestorIds) => {
         const folders = (childFolders.get(container.id) || []).slice().sort(compareNodeNames);
@@ -311,7 +323,7 @@ export function buildCanvasTreeRows({ tree, canvases, collapsedIds, openCanvasId
             isEmpty: folders.length === 0 && members.length === 0,
             isOpen: false,
             draggable: kind === NODE_KIND.FOLDER,
-            deletable: kind === NODE_KIND.PROJECT ? projectCount >= 2 : true
+            deletable: canDeleteContainer(tree, container.id)
         });
         if (isCollapsed) return;
         const childAncestors = [container.id, ...ancestorIds];

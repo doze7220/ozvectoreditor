@@ -9,7 +9,7 @@ import {
     findProjectNameConflict, findMoveConflict, suggestNumberedName
 } from './CanvasNameRules.js';
 import {
-    readCanvasTree, createInitialTree, buildCanvasTreeRows, getContainerKind, listContainerChainIds, listSubtree,
+    readCanvasTree, createInitialTree, buildCanvasTreeRows, getContainerKind, canDeleteContainer, listContainerChainIds, listSubtree,
     resolveFirstProjectId, resolveParentId, resolveProjectId, resolveDropParent, moveNode, removeCanvases, removeContainer,
     placeCanvasIfMissing, addProject, addFolder, renameContainer
 } from './CanvasTreeRules.js';
@@ -227,7 +227,7 @@ const AUTOSAVE_DELAY_MS = 500;
  *     切り替えは編集操作として記録しない。
  *   - 名前：`rawName`を名前の変更と同じ規則（前後の空白を除く・100文字へ切り詰め）で正規化し、空なら「無題 n」。
  *     空でない名前が置き場所のプロジェクトのキャンバスと書き出すファイル名がぶつかるときは、作らず知らせ`canvasNameTaken`で`false`
- *     （切り替え前の保存も起きない。置き場所へ入れること・作った後に開くことはタスク6bで足す）。
+ *     （切り替え前の保存も起きない）。
  *   - 記録の作業データ：`items`（アイテムの入れ子）を現行版で`serialize`したもの（読めなかった図形は含まれない）。
  *   - `'partialLoad'`は立てない：それはブラウザ内の記録を開いた際に一部の図形が読めなかった旨の予告であり、
  *     ファイル側の記録には読めた図形しか入らないため。読めない図形の通知は呼び出し側（ファイル操作の通知）が行う。
@@ -256,8 +256,7 @@ const AUTOSAVE_DELAY_MS = 500;
  *     受け付けず知らせ`canvasNameTaken`（`false`）。自分自身との比べは除く。今ある重複は確かめない。
  *   - 受理時はメモリ上の要約の名前を更新して通知し、保存先は名前のみ書き換える（`renameRecord`）。失敗時は`'writeFailed'`
  *     （メモリ上の名前は新しいまま。開いているキャンバスなら次の自動保存で記録の名前も揃う）。
- *   - 最終更新日時は更新しない（図形一式の変更ではなく、一覧の並び（最終更新日時の新しい順）が名前の変更で入れ替わると
- *     押そうとした行が動いて紛らわしいため）。
+ *   - 最終更新日時は図形一式の変更ではないため更新しない（削除後・起動時に開くキャンバスの順に使う）。
  *
  * ■ プロジェクト・フォルダの操作（`createProject()`・`createFolder()`・`renameNode(id, rawName)`・`deleteNode(id)`・`moveNode(id, parentId)`、照会`resolveDropParent(draggedId, targetId)`）
  *   - 受理条件はどれも読み込み中・処理中・`'unavailable'`でない（`MenuItemRules.isCanvasManageLocked`と同じ）。`#isBusy`で直列化し、受理したら知らせを消し、rejectしない。
@@ -267,6 +266,7 @@ const AUTOSAVE_DELAY_MS = 500;
  *   - 名前の変更：プロジェクトはほかのプロジェクトと、フォルダは同じ親のほかのフォルダと比べ、ぶつかれば`projectNameTaken`／`folderNameTaken`。
  *   - 移動：移せるかは`CanvasTreeRules.resolveDropParent`の結果が`parentId`と同じときだけ（自分・自分の中・今の親・プロジェクトなどは`false`。本クラスに判定を書かない）。
  *     名前のぶつかりは`CanvasNameRules.findMoveConflict`で`moveFolderNameTaken`／`moveCanvasNameTaken`。最終更新日時は変えず、開いているキャンバスは開いたまま。
+ *     移せたら移し先と上の連なりを開く（`#expandContainers`。新規作成・＋フォルダと同じ。開閉の変化は自動保存の契機にしない）。
  *
  * ■ 削除（`deleteCanvas(id)`・中身ごとの削除`deleteNode(id)`）
  *   - `deleteNode`はプロジェクト・フォルダを中身（子孫のフォルダ・キャンバス）ごと消す。最後のプロジェクトは消せない（`false`）。中のキャンバスは消す前の構成から
@@ -964,13 +964,10 @@ export class CanvasLibrary {
      * @returns {Promise<boolean>} 削除したか
      */
     async deleteNode(id) {
+        if (!this.#canAcceptOperation() || !canDeleteContainer(this.#tree, id)) {
+            return false;
+        }
         const kind = getContainerKind(this.#tree, id);
-        if (!this.#canAcceptOperation() || kind === null) {
-            return false;
-        }
-        if (kind === 'project' && this.#tree.projects.length <= 1) {
-            return false;
-        }
         this.#isBusy = true;
         this.#notifyChange();
         try {
@@ -1011,6 +1008,7 @@ export class CanvasLibrary {
      * （動かす物がフォルダ・キャンバスで、`parentId`が入れ物で、自分・自分の中・今の親でない。判定はこの規則の1か所。満たさなければ何もせず`false`）。
      * `CanvasNameRules.findMoveConflict`が理由を返せば書かず知らせ`moveFolderNameTaken`／`moveCanvasNameTaken`で`false`。
      * 書き込み（`commitTreeChange({ tree })`）が成功してからメモリの構成を変える（失敗は`'writeFailed'`でメモリは元のまま）。
+     * 移せたら移し先と上の連なりを開く（`#expandContainers`。閉じていれば開く。開閉の変化は自動保存の契機にしない。失敗時は開かない）。
      * 最終更新日時は変えず、開いているキャンバスは開いたまま。rejectしない。
      * @param {string} id 移すフォルダかキャンバスの識別子
      * @param {string} parentId 移し先のプロジェクトかフォルダの識別子
@@ -1035,7 +1033,11 @@ export class CanvasLibrary {
         this.#isBusy = true;
         this.#notifyChange();
         try {
-            return await this.#commitTreeOnly(moveNode(this.#tree, id, parentId));
+            const moved = await this.#commitTreeOnly(moveNode(this.#tree, id, parentId));
+            if (moved) {
+                this.#expandContainers(parentId);
+            }
+            return moved;
         } catch (error) {
             console.warn('CanvasLibrary: 移動で予期しないエラーが発生しました。', error);
             return false;
@@ -1118,7 +1120,7 @@ export class CanvasLibrary {
             hasSaveProblem: this.#issue === 'unavailable' || this.#issue === 'writeFailed',
             rows: this.#isLoading ? [] : buildCanvasTreeRows({
                 tree: this.#tree,
-                canvases: Array.from(this.#summaries.values(), ({ id, name }) => ({ id, name })),
+                canvases: this.#namedCanvases(),
                 collapsedIds: this.#collapsedIds,
                 openCanvasId: this.#openCanvasId
             }),
@@ -1160,7 +1162,7 @@ export class CanvasLibrary {
     }
 
     /**
-     * 開く・新規作成・開く（ファイル）・名前の変更・削除の操作を受理できるか（読み込み中・処理中・`'unavailable'`でない）。
+     * 開く・新規作成・開く（ファイル）・上書き・名前の変更・削除、およびプロジェクト／フォルダの操作（作成・名前の変更・削除・移動）を受理できるか（読み込み中・処理中・`'unavailable'`でない）。
      * @returns {boolean}
      */
     #canAcceptOperation() {
@@ -1260,8 +1262,8 @@ export class CanvasLibrary {
 
     /**
      * 新しく作る物の置き場所（プロジェクトかフォルダの識別子）の1か所：開いているキャンバスが一覧にあればその実際の親（みなしを含む）、
-     * 無ければ一番目のプロジェクト。使い手：新規作成・開く（ファイル）の名前の判定と「無題 n」（本タスク）、新規作成の置き場所（タスク6b）、
-     * `checkNewCanvasName`（タスク7）、`createFolder`（タスク8）。
+     * 無ければ一番目のプロジェクト。使い手：新規作成・開く（ファイル）の名前の判定と「無題 n」、新規作成の置き場所、
+     * `checkNewCanvasName`、`createFolder`。
      * @returns {string|null} プロジェクトが1つも無ければ`null`
      */
     #resolveCreationParentId() {

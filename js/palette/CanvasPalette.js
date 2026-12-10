@@ -386,7 +386,7 @@ export class CanvasPalette {
      * @returns {string|null} 入力された文字列（加工しない）。欄のキャンセルは`null`
      */
     promptCanvasName(initialName) {
-        return window.prompt('キャンバス名を入力してください', initialName);
+        return window.prompt(RENAME_PROMPTS.canvas, initialName);
     }
 
     /**

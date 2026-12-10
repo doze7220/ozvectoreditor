@@ -189,18 +189,6 @@ export class CanvasStorage {
     }
 
     /**
-     * 指定した識別子のキャンバス記録を削除する（記録が無くても成功として解決する）。
-     * @param {string} id キャンバスの識別子
-     * @returns {Promise<void>} トランザクションの完了で解決する
-     */
-    deleteRecord(id) {
-        return this.#runTransaction([STORAGE_CONFIG.canvasStoreName], 'readwrite', (transaction) => {
-            transaction.objectStore(STORAGE_CONFIG.canvasStoreName).delete(id);
-            return () => undefined;
-        });
-    }
-
-    /**
      * 最後に開いていたキャンバスの識別子を読み出す。
      * @returns {Promise<string|null>} 保存されていない（または文字列でない）場合は`null`
      */

@@ -10,6 +10,7 @@ import {
     compareNodeNames,
     resolveFirstProjectId,
     getContainerKind,
+    canDeleteContainer,
     resolveParentId,
     resolveProjectId,
     listContainerChainIds,
@@ -351,5 +352,21 @@ describe('構成の変更（引数を書き換えない）', () => {
         assert.deepEqual(noProject.folders.map((f) => f.id), ['f4']);
         assert.deepEqual(noProject.canvasParents, { c4: 'p2' });
         assert.deepEqual(tree, sampleTree());
+    });
+});
+
+describe('canDeleteContainer', () => {
+    it('プロジェクトは2つ以上あるときだけ消せる', () => {
+        const tree = sampleTree();
+        assert.equal(canDeleteContainer(tree, 'p1'), true);
+        const single = { ...tree, projects: [tree.projects[0]] };
+        assert.equal(canDeleteContainer(single, 'p2'), false);
+    });
+
+    it('フォルダは一覧にあれば消せ、キャンバス・無い識別子は消せない', () => {
+        const tree = sampleTree();
+        assert.equal(canDeleteContainer(tree, 'f2'), true);
+        assert.equal(canDeleteContainer(tree, 'c1'), false);
+        assert.equal(canDeleteContainer(tree, 'nothing'), false);
     });
 });

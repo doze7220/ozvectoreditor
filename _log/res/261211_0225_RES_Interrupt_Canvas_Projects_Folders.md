@@ -536,6 +536,15 @@
     *   `PROJECT_ARCHITECTURE.md` を『開発資料の更新予定』のとおり反映した：1章 `io/` の行の保存先、1章「判断の要る向き」の `DragTracker` を生成して持つ数（3つ）と `edit/` 内の import の形（`CanvasLibrary` → `CanvasTreeRules`・`CanvasNameRules`、`CanvasNameRules` → `CanvasTreeRules`）、2章 責務の持ち主に2行（木の規則・名前の規則）。`import-rules` の表は変えていない。各タスクの追記による追加の更新はなかった。
     *   `node --test`：6079件 pass・fail 0。`node tools/check-rules.js`：終了コード0。
 
+### 通しの監査の修正
+*   **作業内容** :
+    *   ソースのコメントに残っていた「タスクN」「本タスク」の語を `CanvasLibrary.js` から消した（`js/`・`test/` を grep して他に無いことを確認）。
+    *   `renameCanvas` の「最終更新日時は更新しない」の理由の文を、名前順の並びに合わせて直した。`#canAcceptOperation` の JSDoc に上書きとプロジェクト／フォルダの操作（作成・名前の変更・削除・移動）を足した。
+    *   使われなくなった `CanvasStorage.deleteRecord` を削除し、テストの偽のキャンバス保存先の `deleteRecord`（8ファイル）も削除した（`UnderlayStorage` の `deleteRecord` は残した）。
+    *   `CanvasTreeRules.canDeleteContainer(tree, id)` を足し（プロジェクトは2つ以上のとき真・フォルダは一覧にあれば真・それ以外は偽）、`buildCanvasTreeRows` の `deletable` と `CanvasLibrary.deleteNode` の受理条件の両方から呼ぶ形にした。動きは変えていない。`CanvasTreeRules.test.js` にテストを足した。
+    *   `getState().rows` の材料を `#namedCanvases()` にし、`CanvasPalette.promptCanvasName` の文言を `RENAME_PROMPTS.canvas` にした。
+    *   発注者の決定：`CanvasLibrary.moveNode` は構成の書き込み成功後に `#expandContainers(parentId)` を呼び、移し先と上の入れ物を開く（失敗時は呼ばない。開閉の変化は自動保存の契機にしない）。クラスと `moveNode` の JSDoc に追記し、`CanvasLibrary.treeNodes.test.js` にテストを1件足した。5章の該当記述も直した。
+
 ## 5. 懸念事項・要確認ポイント
 *   **タスク5の判断・注意**：
     *   `#expandContainers` はタスク6b・8が使うまで呼び出し元の無い private メソッド（check-rules は通過）。`#treeNotice` も立てる所はタスク6a・8。
@@ -560,11 +569,11 @@
 *   **タスク8の判断・注意**：
     *   `deleteNode` の「最後のプロジェクト」判定はプロジェクトのときだけ（フォルダは常に消せる）。知らせは、`deleteNode`・`createProject`・`createFolder` は受理で消し、`renameNode` は空でない名前を受理した時点、`moveNode` は `resolveDropParent` を通った後で消す（落とせない `moveNode` は知らせに触れない）。
     *   `moveNode` は記録がまだ書かれていない（`#unplacedCanvasIds` の）キャンバスも移せる。置き場所が構成に先に入るだけで、後の `placeCanvasIfMissing` は既にある置き場所を保つため実害は無い。
-    *   `moveNode` は移した後に移し先を開かない（計画に無いため。タスク9以降で要るなら判断）。
+    *   発注者の決定で、`moveNode` は移した後に移し先（と上の入れ物）を開く（通しの監査の修正）。
     *   目視確認の推奨：開いているキャンバスを含むプロジェクト・フォルダを消したときの切り替えと、下絵の記録が消えること（`UnderlayController` は処理変更なし）。
     *   開発資料の更新予定への追加はなし。
 *   **タスク9の判断・注意**：
-    *   `CanvasPalette` は `state.canvases` を表示に使わなくなった（行は `rows` のみ）。この時点で `moveNode` の後に移し先を開かない（タスク8の判断）ままなので、移した行が閉じたフォルダの中に隠れ得る（要判断）。
+    *   `CanvasPalette` は `state.canvases` を表示に使わなくなった（行は `rows` のみ）。発注者の決定で、`moveNode` は移した後に移し先を開くので、移した行は閉じたフォルダの中に隠れない（通しの監査の修正）。
     *   `deletable` 偽の 🗑 は `disabled` のため click は届かないが、念のため `#handleListClick` でも `deletable` を見てから confirm を出す。
     *   `.canvas-row` に `align-items: center` を足した（三角・絵を縦中央にそろえるため。名前・✎・🗑 の `.tool-btn` は `height: 100%` のまま）。プロジェクトの絵の色（#d07bd0）は目安。
     *   目視確認の推奨：字下げ（深さ1〜7以上で上限の96pxで止まること）・三角の開閉・＋プロジェクト／＋フォルダの帯の収まり（パネル幅223px）・プロジェクトの絵とフォルダの絵の見分け・知らせの欄の表示・パネルの高さ配分（`SidePanelColumn` は実測で求まるので変更なしの想定）。
@@ -572,7 +581,7 @@
     *   `CanvasListRowDrag` は `DragTracker`・`ListDragRules`・`CanvasTreeRules` だけを import（ほかの `wiring/` は import しない）。`CanvasListRowDrag` には単体テストを置いていない（`DragTracker` が `window` の購読に依存するため。`ItemListRowDrag` と同じ扱い）。
     *   行を押した時点の `draggable` の判定は、`CanvasPalette` が `rows` の `draggable` で呼ぶ・呼ばないを決め、`CanvasListRowDrag.press` が `canStartNodeDrag` で再度判定する（二重だが、パレットは「押下を知らせる行」の絞りだけ、規則の判定は `CanvasTreeRules` の1か所）。
     *   離したときの `applyMove` は、離した位置で `resolveDropParent` を求め直した結果（`moveNode` 側も `resolveDropParent` の結果と一致するときだけ受理する）。
-    *   目視確認の推奨：キャンバス・フォルダのドラッグ（しきい値 3px、動かさずに離すと今までどおり開く・開閉）、落とし先の行の強調とうすい表示、一覧の端での自動スクロール、`Esc` での取りやめ、ほかのドラッグ（図形の一覧・列の境目・キャンバスのパン）中は始まらないこと、ロック中は始まらないこと、移した行が閉じたフォルダの中に隠れる件（タスク8・9の既知の要判断）。
+    *   目視確認の推奨：キャンバス・フォルダのドラッグ（しきい値 3px、動かさずに離すと今までどおり開く・開閉）、落とし先の行の強調とうすい表示、一覧の端での自動スクロール、`Esc` での取りやめ、ほかのドラッグ（図形の一覧・列の境目・キャンバスのパン）中は始まらないこと、ロック中は始まらないこと、移した後に移し先が開くこと。
     *   開発資料の更新予定への追加はなし（`wiring/` が `DragTracker` を生成して持つ数が3つになる件は記載済み）。ただし `DragTracker` の使う側が `InputTracker`・`ItemListRowDrag`・`CanvasListRowDrag`・`SidePanelWiring` の4つになった（コード側の JSDoc は直した）。
 *   **タスク13の判断・注意**：
     *   `promptCanvasName` の戻りが文字列以外（`null`・`undefined`）なら欄のキャンセルとして開くのをやめる。

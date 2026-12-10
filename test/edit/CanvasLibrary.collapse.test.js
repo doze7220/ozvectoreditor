@@ -93,14 +93,6 @@ function createFakeStorage() {
          * @param {string} id - 識別子
          * @returns {Promise<void>} 即時に解決
          */
-        deleteRecord: (id) => {
-            records.delete(id);
-            return Promise.resolve();
-        },
-        /**
-         * @param {string} id - 識別子
-         * @returns {Promise<void>} 即時に解決
-         */
         setLastOpenedId: (id) => {
             lastOpenedId = id;
             return Promise.resolve();

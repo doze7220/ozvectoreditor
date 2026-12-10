@@ -69,10 +69,6 @@ function createFakeStorage({ records = [], tree = null, collapsed = null, failOp
             return Promise.resolve();
         },
         renameRecord: () => Promise.resolve(true),
-        deleteRecord: (id) => {
-            state.records.delete(id);
-            return Promise.resolve();
-        },
         setLastOpenedId: (id) => {
             state.lastOpenedId = id;
             return Promise.resolve();
