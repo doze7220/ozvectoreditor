@@ -9,7 +9,7 @@ import { InputState, OperationMode, AnchorTool, CANCELABLE_DRAG_STATES } from '.
 import { isTextInputElement, isSpaceYieldedElement } from './FocusKeyYieldRules.js';
 import { SHAPE_TYPES } from './ShapeFactory.js';
 import { classifyPointHit, classifyAnchorToolPointHit } from './PointHitRules.js';
-import { collectVertexHandlesInRect } from './VertexHandleRules.js';
+import { collectVertexHandlesInRect, collectDrawnLineHandles } from './VertexHandleRules.js';
 import { resolvePressAction, resolveVertexPressAction, resolveGradientPressAction, resolveAnchorToolPressAction, resolvePenPressAction } from './PressActionRules.js';
 import { keepsSelectionOnModeChange, keepsSelectionOnShapeTypeChange } from './SelectionKeepRules.js';
 import { resolveCursorShape } from './CursorShapeRules.js';
@@ -372,6 +372,9 @@ export function hasCtrlModifier(event) {
  * Ctrl（hasCtrlModifier）を押している間は、この吸い付きを照会せず表示も消す（図形作成の描き始めのclick・描いている途中と図形作成モードのIDLEのmousemove、
  * 頂点のハンドルのドラッグ中。照会結果がnullのときと同じ経路を通る）。
  * 吸い付きの規則（探索・距離・候補の選び方）・結果の組み立て・描く図形種別の判定は持たない。
+ * 選択集合は、図形作成モードでもペン・曲線ツールで描き終えたパス（と持ち替えで保った選択）があるときは空でない。描き始め（#beginDrawing）で前の選択を外す（描き込む先は残る）ので、
+ * 描いている途中・描き終える時点の選択集合は空。ツールを持ち替えたとき選択集合を保つかはSelectionKeepRulesへ渡すだけで、本クラスは判定を持たず結果に従って外す・保つだけ。
+ * 線を引いている途中の点（作成途中の線の打った点・描き足す元の線の点）の照会はgetDrawnLineAnchorView（VertexHandleRulesのcollectDrawnLineHandlesへ補助の結果を渡すだけ。判定は持たない）。
  * 図形の作成で打つ点（描き始め・描いている途中の終点）は、吸い付かなかったときだけUnitSnapRulesのroundPointToUnitで
  * スナップの刻みへ丸める（吸い付いたときはその座標をそのまま使う。Ctrlの間・スナップOFFでは丸めない。図形種別の分岐は持たない）。
  * 頂点のハンドルのドラッグ（DRAGGING_HANDLE）では、吸い付かなかったとき、追従のたびにカーソル位置をUnitSnapRulesの関数で丸めた位置を、
@@ -1038,13 +1041,14 @@ export class InputTracker {
 
     /**
      * 図形・フォルダの削除（deleteSelection()）を今受理するかの照会。状態・選択・記録先を変えない。
-     * 受理条件「選択モードまたはグラデーションのモード かつ IDLE状態 かつ ドラッグ中でない かつ 消えるものが1つ以上（model.hasRemovableSelection()。隠れた・ロックされたものだけの選択は受理しない）」はこのメソッドでのみ判定する。
+     * 受理条件「選択モード・グラデーションのモード・図形作成モード かつ IDLE状態 かつ ドラッグ中でない かつ 消えるものが1つ以上（model.hasRemovableSelection()。隠れた・ロックされたものだけの選択は受理しない）」はこのメソッドでのみ判定する。
+     * 図形作成モードで選択が空でないのはペン・曲線ツールで描いたパスを選んでいるときだけ（四角・円・弧の間は選択が空で消えるものが無いため受理しない）。
      * deleteSelection()は本メソッドの結果で受理を決める（キーの経路と同じ判定）。切り取りの押せる/押せない（ClipboardController.canCut()の依存canDeleteSelection）にも使う。
      * @returns {boolean} 今deleteSelection()が受理されるならtrue
      */
     canDeleteSelection() {
         if (
-            (this.currentMode !== OperationMode.SELECT && this.currentMode !== OperationMode.GRADIENT) ||
+            (this.currentMode !== OperationMode.SELECT && this.currentMode !== OperationMode.GRADIENT && this.currentMode !== OperationMode.CREATE) ||
             this.state !== InputState.IDLE ||
             this.#drag.isActive()
         ) {
@@ -1055,7 +1059,7 @@ export class InputTracker {
 
     /**
      * 選択集合のうち消えるもの（変えられる図形・フォルダ。変えられないものは残る）を一括削除する。
-     * 受理条件は`canDeleteSelection()`でのみ判定する（選択モードまたはグラデーションのモード かつ IDLE状態 かつ ドラッグ中でない かつ 消えるものが1つ以上）。
+     * 受理条件は`canDeleteSelection()`でのみ判定する（選択モード・グラデーションのモード・図形作成モード（ペン・曲線ツールで描いたパスを選んでいるとき） かつ IDLE状態 かつ ドラッグ中でない かつ 消えるものが1つ以上）。
      * 受理時は補助のdeleteSelectedItems()を呼ぶだけ（実体はmain.jsが注入するGroupEditor.removeSelection()）。非受理時は何もしない。
      * 履歴の記録（beginEdit／commitEdit）・削除の実行は補助の実体が行い、本メソッドは記録先を呼ばない・deleteShapesも呼ばない。
      * メニューの「削除」（main.js）・Delete/Backspaceショートカット（KeyboardShortcuts→main.jsの注入コールバック）・
@@ -1080,12 +1084,14 @@ export class InputTracker {
      * 中断の後に離したときのclickを1回抑止する）trueを返す。それ以外のドラッグ（パン・本体ドラッグ・ハンドル変形・範囲選択）は何もしない（false）。
      * (2)DRAWING状態なら、線を引いている途中（ペン・曲線のツール）は注入された補助のfinishDrawnLine(#drawStartSnap)で開いたまま終えて残し
      * （打った点が始点だけなら何も残さない）、それ以外はcancelDraft()で作成途中の図形を破棄する。どちらもIDLE状態へ戻し、
-     * #resetSnapState()で吸い付きの状態と表示を消す（変更通知は補助・cancelDraftに従う）。
+     * #resetSnapState()で吸い付きの状態と表示を消す（変更通知は補助・cancelDraftに従う）。線を引いている途中は開いたまま終え、終えた結果のパスは補助が選ぶ。
      * (3)頂点の選択が1つ以上あれば、clearSelectedVertices()で頂点の選択だけを空にする（図形の選択・頂点の表示はそのまま）。
      * (4)選択モード・頂点の選択のモード・グラデーションのモード かつ IDLE状態 なら、setSelectionByUser([])で全解除する（描き込む先も無しになる。
      * 選択も描き込む先も無ければ何もせず偽が返る。変更通知1回）。
+     * (4-2)図形作成モード かつ IDLE状態 かつ 選択（図形の選択か選んでいるフォルダ）があれば、clearSelection()で外してtrue（ペン・曲線ツールで描いたパスの選択を外す）。
+     * setSelectionByUser([])は描き込む先も無しにするため使わず、描き込む先を残すclearSelectionを使う（描き込む先は今と変えない）。選択が無ければfalse（preventDefaultしない）。
      * (5)それ以外は何もしない。
-     * @returns {boolean} (1)の拡大縮小・回転・グラデーションのドラッグの中断・(2)(3)(4)を実行（(4)は選択か描き込む先が変わった）したらtrue。falseの場合、呼び出し側はpreventDefault()しない
+     * @returns {boolean} (1)の拡大縮小・回転・グラデーションのドラッグの中断・(2)(3)(4)(4-2)を実行（(4)は選択か描き込む先が変わった）したらtrue。falseの場合、呼び出し側はpreventDefault()しない
      */
     cancelDraftOrClearSelection() {
         if (this.#drag.isActive()) {
@@ -1117,6 +1123,11 @@ export class InputTracker {
             this.state === InputState.IDLE
         ) {
             return this.model.setSelectionByUser([]);
+        }
+
+        if (this.currentMode === OperationMode.CREATE && this.state === InputState.IDLE && this.#hasSelection()) {
+            this.model.clearSelection();
+            return true;
         }
 
         return false;
@@ -1214,7 +1225,7 @@ export class InputTracker {
     /**
      * 削除の入口（メニューの「削除」・Delete/Backspace）の振り分け。操作モードがVertexEditRules.resolveDeleteRouteでDELETE_ROUTE.VERTICES（頂点の選択）なら、
      * IDLE状態かつドラッグ中でなく、補助のhasRemovableVertices()が真のときだけ補助のremoveSelectedVertices()を呼んでtrue（ほかはfalse）。
-     * DELETE_ROUTE.ITEMS（それ以外のモード）ならdeleteSelection()の結果をそのまま返す（受理するのは選択モードまたはグラデーションのモード）。履歴の記録・点の削除の計算は補助の実体が行い、本メソッドは持たない。
+     * DELETE_ROUTE.ITEMS（それ以外のモード）ならdeleteSelection()の結果をそのまま返す（受理するのは選択モード・グラデーションのモード・図形作成モード。作成モードで選択が空でないのはペン・曲線ツールで描いたパスを選んでいるときだけ）。履歴の記録・点の削除の計算は補助の実体が行い、本メソッドは持たない。
      * @returns {boolean} 受理したらtrue（呼び出し側はtrueのときのみpreventDefault()する）
      */
     deleteSelectionOrVertices() {
@@ -1459,7 +1470,7 @@ export class InputTracker {
      * (3)ドラッグセッション中（パン・左ドラッグ。閾値以前を含む）なら何もしない（セッションは同時に1つのみ）。
      * (4)左ボタンでスペース押下中またはキャンバス移動モードならパンを開始する。パンはDRAWING状態・作成途中図形を保持したまま行う。
      * (5)左ボタン以外（右ボタン等）なら何もしない（右ボタンで左ドラッグを開始しない）。
-     * (5-1)図形作成モードで、注入された補助のacceptsDrawnLinePress(図形種別)が真（ペン）かつ、待機（IDLE）か線を引いている途中なら、押下点の当たり（#classifyAnchorToolPoint）をPressActionRules.resolvePenPressAction
+     * (5-1)図形作成モードで、注入された補助のacceptsDrawnLinePress(図形種別)が真（ペン）かつ、待機（IDLE）か線を引いている途中なら、押下点の当たり（#classifyAnchorToolPoint。選んでいないとみなして分類する。描いたパスを選んでいても当たりは今と同じ）をPressActionRules.resolvePenPressAction
      * （Alt・待機か・当たり・補助のcanConvertAnchorAtを渡す。表はそのJSDoc）へ渡し、convertAnchor（線を引いていない間のAltで変えられるパスの点を押した）なら#beginAnchorConvert（選ばない）へ、
      * penPress（上記以外のすべて。線を引いている途中を含む）なら押したまま引く操作の押下（#beginPenPress）を始めて終了する
      * （(5a)のIDLEでなければ何もしない判定より前。DRAWINGの押下も受けるため）。DragTrackerのセッション（閾値DRAG_START_THRESHOLD・click抑止'whenMoved'）だけを始め、状態は変えない。
@@ -1523,7 +1534,7 @@ export class InputTracker {
             const penAction = resolvePenPressAction(
                 event.altKey,
                 this.state === InputState.IDLE,
-                this.#classifyAnchorToolPoint(penPoint),
+                this.#classifyAnchorToolPoint(penPoint, true),
                 (shapeId, handle) => this.#inputAssist.canConvertAnchorAt(shapeId, handle),
             );
             if (penAction.type === 'convertAnchor') {
@@ -1790,10 +1801,15 @@ export class InputTracker {
      * 丸めていない位置で補助のfindDrawStartSnapにより吸い付きを照会して#drawStartSnapに保持・表示し（`suppressed`＝Ctrlの間は照会しない）、
      * 吸い付けばその座標、吸い付かなければroundPointToUnitで丸めた位置（Ctrlの間・スナップOFFでは丸めない）からmodel.startDraftし、DRAWING状態へ遷移する。
      * #drawStartHandle（始点の外側のヒゲの控え）はnullに戻す。
+     * 先頭で、選択（図形の選択か選んでいるフォルダ）があれば前の選択を外してから描き始める（clearSelection。描き込む先は残る。描いている途中・終える時点の選択集合を空に保つため。
+     * ペン・曲線ツールで描いたパスを選んだまま描き始めると、そのパスの選択は外れ、描いている線の点の表示に替わる）。
      * @param {{x: number, y: number}} point 押した位置（ワールド座標。丸めていない）
      * @param {boolean} suppressed 押した時点のCtrlの有無（真なら吸い付きの照会・丸めを省く）
      */
     #beginDrawing(point, suppressed) {
+        if (this.#hasSelection()) {
+            this.model.clearSelection();
+        }
         const snap = suppressed ? null : this.#snapAssist.findDrawStartSnap(this.currentShapeType, point);
         this.#drawStartSnap = snap;
         this.#drawStartHandle = null;
@@ -1940,6 +1956,21 @@ export class InputTracker {
             return [];
         }
         return penHandleViewOf(penPress.press.anchor, penPress.handles);
+    }
+
+    /**
+     * 線を引いている途中に出す点の一覧（main.jsのrenderCurrentStateがdraftVertexHandlesへ渡す。読み取り専用の照会で、呼び出し元はそこだけ）。
+     * 線を引いている途中（#isDrawingLine）でなければ空配列。そうなら補助のgetDrawnLineAnchorSource(#drawStartSnap)の結果
+     * （描き足す元の線のid・打った点のハンドル名）を、VertexHandleRules.collectDrawnLineHandles(model.getEditableShapes(), model.getDraftShape(), …)へ渡した結果を返す。
+     * 打った点の並び・描き足しかは判定しない（補助と規則へ渡すだけ）。モデル・状態は変えない。
+     * @returns {Array<{shapeId: (string|null), handles: Array<{x: number, y: number, selected: boolean}>}>} 描く点の一覧（selectedはすべて偽）
+     */
+    getDrawnLineAnchorView() {
+        if (!this.#isDrawingLine()) {
+            return [];
+        }
+        const source = this.#snapAssist.getDrawnLineAnchorSource(this.#drawStartSnap);
+        return collectDrawnLineHandles(this.model.getEditableShapes(), this.model.getDraftShape(), source.sourceShapeId, source.placedHandleNames);
     }
 
     /**
@@ -3109,12 +3140,14 @@ export class InputTracker {
      * モデルの変えられる図形の配列（getEditableShapes）・選択中かの照会・座標・許容誤差（#getWorldHitTolerance）・切り抜きの層（model.getClipLayers()）を渡して結果を返すだけ。
      * 点は選んでいない図形のものも対象（選んでいる図形が先）、区間は輪郭だけ。#classifyPointと違い操作モードは見ない。
      * @param {{x: number, y: number}} point 判定位置（ワールド座標）
+     * @param {boolean} [treatsAsUnselected=false] 真なら選択中かの照会に「何も選んでいない」を渡す（ペン＋Altの入口。作成モードの選択集合の有無で当たりを変えないため）。
+     *   偽（点のツールの入口）は今どおり選んでいる図形を先にする
      * @returns {PointHit} 当たり分類の結果（handleが点、bodyIdが区間。ともにnullなら空白）
      */
-    #classifyAnchorToolPoint(point) {
+    #classifyAnchorToolPoint(point, treatsAsUnselected = false) {
         return classifyAnchorToolPointHit(
             this.model.getEditableShapes(),
-            (id) => this.model.isSelected(id),
+            treatsAsUnselected ? () => false : (id) => this.model.isSelected(id),
             point.x,
             point.y,
             this.#getWorldHitTolerance(),

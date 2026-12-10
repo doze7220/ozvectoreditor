@@ -233,7 +233,7 @@
         *   `setShapeType`：今の処理の後に、`keepsSelectionOnShapeTypeChange(#snapAssist.isDrawnLineTool(type))` が偽で `#hasSelection()` なら `model.clearSelection()`。JSDoc の「操作モード・選択集合・ホバー状態・カーソル形状は変更しない」を、ペン・曲線ツール以外へ切り替えると選択集合を外す（描き込む先は残る）形に直す。
         *   `getAnchorTool`・`getShapeType` などほかの公開 API は変えない。
 
-*   [ ] タスク7: `InputTracker` の描き始め・`Esc`・削除の受理・点の照会・ペン＋`Alt` の当たり
+*   [x] タスク7: `InputTracker` の描き始め・`Esc`・削除の受理・点の照会・ペン＋`Alt` の当たり
     *   **監査** : あり（入力の解釈のロジックの変更・新しい照会）
     *   **対象ファイル** :
         *   `./js/core/InputTracker.js` :（更新）
@@ -333,7 +333,11 @@
 
 ### タスク7: `InputTracker` の描き始め・`Esc`・削除の受理・点の照会・ペン＋`Alt` の当たり
 *   **作業内容** :
-    *   （未記入）
+    *   `js/core/InputTracker.js`：import に `collectDrawnLineHandles` を足した。`#beginDrawing` の先頭で `#hasSelection()` なら `model.clearSelection()`。`cancelDraftOrClearSelection` に (4-2)（作成モード・IDLE・選択あり → `clearSelection()` で `true`）を足し JSDoc を直した。`canDeleteSelection` の受理に `OperationMode.CREATE` を足し、`canDeleteSelection`・`deleteSelection`・`deleteSelectionOrVertices` の JSDoc を直した。
+    *   公開の `getDrawnLineAnchorView()` を `getDrawnLineHandleView` の後に足した（線を引いている途中でなければ `[]`、そうなら補助の `getDrawnLineAnchorSource(#drawStartSnap)` を `collectDrawnLineHandles` へ渡す）。
+    *   `#classifyAnchorToolPoint(point, treatsAsUnselected = false)`：真なら選択照会に `() => false`。`handleMouseDown` (5-1) のペンの入口だけ `true`、点のツールの入口は変えず。JSDoc（`@param`・(5-1)）を直した。
+    *   クラスの JSDoc に、作成モードでも選択集合が空でない場合・描き始めで外すこと・持ち替えは `SelectionKeepRules` へ渡すだけ・`getDrawnLineAnchorView` を追記。Grep で「作成モードでは選択集合が空」の前提の記述が残っていないことを確認。`#finishDrawnLine` 等の JSDoc は追記不要と判断（`cancelDraftOrClearSelection` の (2) に追記済み）。
+    *   `node --test` 全件合格（5919 件、fail 0）、`node tools/check-rules.js` 合格。`InputTracker` のテストは置かない決まり（ペン＋`Alt` の当たりの渡し方はテストプレイで確かめる）。
 
 ### タスク8: `main.js` の描画の引数とコメント、一覧の行のクリック
 *   **作業内容** :
