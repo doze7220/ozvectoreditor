@@ -22,7 +22,7 @@ import { FileContentReader } from '../io/FileContentReader.js';
  * @typedef {Object} CanvasFileOperationsState
  * @property {boolean} busy `canvasLibrary.getState().busy`またはファイル操作の読み取り〜完了までの処理中か
  * @property {FileNotice|null} fileNotice ファイル操作の通知（無ければ`null`）
- * ※ 上記以外のプロパティ（`loading`・`canManage`・`openCanvasId`・`openCanvasName`・`canvases`・`issue`・`hasSaveProblem`）は
+ * ※ 上記以外のプロパティ（`loading`・`canManage`・`openCanvasId`・`openCanvasName`・`canvases`・`issue`・`hasSaveProblem`・`rows`・`treeNotice`）は
  *   `CanvasLibrary.getState()`の値をそのまま含む。
  */
 

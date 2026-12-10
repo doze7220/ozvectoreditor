@@ -212,7 +212,7 @@
         *   テスト：`normalizeName`（今の名前の変更のテストと同じ例・100文字・サロゲートペア）・`toNodeNameKey`・各ぶつかりの判定（`toNameKey` に実物の `toCanvasNameKey` を渡し、「Hero」/「hero」・「a/b」/「a_b」がぶつかる、別のプロジェクトならぶつからない、`excludeId`）・移動の判定（同じプロジェクトの中のキャンバスの移動はぶつからない、別のプロジェクトへのフォルダの移動で中のキャンバスがぶつかる、移し先の親のフォルダ名）・新しい名前（1が空いていれば1、大文字小文字違いもぶつかる）・番号を足した名前（「hero」→「hero 2」、「hero 2」が使われていれば「hero 3」、100文字）。既存の `CanvasLibrary` のテストがそのまま通ること。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク4を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク5: `CanvasLibrary` に構成の状態を持たせる（起動時の読み込みと移行・開閉・`getState` の行と知らせ）
+*   [x] タスク5: `CanvasLibrary` に構成の状態を持たせる（起動時の読み込みと移行・開閉・`getState` の行と知らせ）
     *   **監査** : あり（状態の持ち主・保存の移行・起動の手順）
     *   **対象ファイル** :
         *   `./js/edit/CanvasLibrary.js` :（更新）
@@ -451,7 +451,10 @@
 
 ### タスク5: `CanvasLibrary` に構成の状態を持たせる（起動時の読み込みと移行・開閉・`getState` の行と知らせ）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/edit/CanvasLibrary.js`：先頭の責務定義を直し、`CanvasTreeRules`・`nextProjectName` を import。private 状態 `#tree`・`#collapsedIds`・`#treeNotice`、typedef `TreeNotice`、`#issueNodeId`・`#loadTree`（検証・移行・書き込み失敗は `console.warn`）・`#saveCollapsed`・`#expandContainers`（使うのはタスク6b・8。現時点は呼び出し元なし）を足した。`start()` は `getCanvasTree`・`getCollapsedNodeIds` を同じ `try` で読み、`'unavailable'` ではメモリ上の「プロジェクト 1」に「無題 1」を持つ（書かない）。公開 `toggleNodeCollapsed(id)`、`getState()` に `rows`（読み込み中は空）・`treeNotice` を足した。クラスの JSDoc に「■ プロジェクト・フォルダの構成」、「■ 起動時の復元」「依存の制約」を追記。
+    *   `js/edit/CanvasFileOperations.js`：typedef `CanvasFileOperationsState` の列挙に `rows`・`treeNotice` を足した（JSDoc のみ）。
+    *   テスト：`test/edit/CanvasLibrary.tree.test.js` を新規作成（8件）。`CanvasLibrary.collapse.test.js`・`CanvasLibrary.items.test.js`・`InsertTarget.flow.test.js` の偽の保存先に新しい口を足した。
+    *   `node --test`：5978件 pass・fail 0。`node tools/check-rules.js`：終了コード0。
 
 ### タスク6a: `CanvasLibrary` のキャンバスの名前の決まり（「無題 n」・新規作成と名前の変更のぶつかりの判定・知らせ）
 *   **作業内容** :
@@ -494,6 +497,11 @@
     *   (未記入)
 
 ## 5. 懸念事項・要確認ポイント
+*   **タスク5の判断・注意**：
+    *   `#expandContainers` はタスク6b・8が使うまで呼び出し元の無い private メソッド（check-rules は通過）。`#treeNotice` も立てる所はタスク6a・8。
+    *   `start()` の `'unavailable'` 経路の `#issueNodeId('project')` は空の構成に対して採番する（衝突しない）。
+    *   開閉の保存は、構成にある識別子だけを書く。起動時に読んだ開閉の配列は構成に無い識別子も `#collapsedIds` に残る（次の `#saveCollapsed` で落ちる）。
+    *   構成が読めず移行したとき、`readCanvasTree` が `null` になる全ての形（`raw` が空でない場合）で `console.warn` を出す。
 *   **【関係する範囲】の外で読んだもの（REQ 作業手順1）**：
     *   `js/edit/UnderlayController.js` の先頭・クラスの JSDoc・`handleCanvasLibraryChange`（中身ごとの削除で下絵の記録が今の仕組みで消えるかを確かめるため。消える。JSDoc の文言だけタスク8で直す）。
     *   `js/wiring/ItemListWiring.js` の `canvasLibrary`・`rowDrag` を使う箇所（検索のみ。`getState()` の呼ばれ方と、行のドラッグの取りやめ・click抑止のつなぎ方の前例を確かめるため）。`js/core/ItemListRules.js` の `canStartRowDrag`（始めてよいかの判定の前例）。`js/core/ItemRowRules.js` の `resolveRowIndent`（字下げの前例）。`js/core/KeyboardShortcuts.js` の `isDragging`・`isCancelableDrag`・`cancel` の typedef の箇所（検索のみ。`Esc` の取りやめのつなぎ方を確かめるため。処理は変えず、`cancel` の説明の JSDoc だけタスク11で直す）。
