@@ -163,7 +163,7 @@
             *   閉じたパス・四角（`Rect`）など続けて引く線の形でない図形 → `[]`。
             *   引数を書き換えない（呼ぶ前後で `toJSON()` が同じ）・毎回新しい配列。
 
-*   [ ] タスク2: `VertexHandleRules` に作成モードの点と線を引いている途中の点の一覧を足す（テストつき）
+*   [x] タスク2: `VertexHandleRules` に作成モードの点と線を引いている途中の点の一覧を足す（テストつき）
     *   **監査** : あり（表示の判定の条件の変更と新しい規則の関数）
     *   **対象ファイル** :
         *   `./js/core/VertexHandleRules.js` :（更新）
@@ -300,7 +300,9 @@
 
 ### タスク2: `VertexHandleRules` に作成モードの点と線を引いている途中の点の一覧を足す（テストつき）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/core/VertexHandleRules.js`：非公開の補助 `buildHandleEntry(shape, shapeId, names, isSelected)`（名前の並び→位置→表示の1項目。0個なら `null`）を切り出し、`collectVertexHandles`（結果は変えず、操作モードの条件を `VERTEX`・`CREATE` に広げ、JSDoc に作成モードの点の理由を追記）と新しい `collectDrawnLineHandles(shapes, draft, sourceShapeId, placedHandleNames)`（元の線の全点→作成途中の線の打った点（`shapeId: null`）、`selected` はすべて偽、0個の項目なし、`sourceShapeId` が `null`/`undefined`/見つからない・`draft` が `null`/`undefined` は飛ばす）から使う形にした。先頭の責務定義を3行のまま直した。`collectVertexHandlesInRect` の JSDoc は走査を共有しない記述のまま正しいので、表示の操作モードの記述だけ `VERTEX`・`CREATE` に直した。
+    *   `test/core/VertexHandleRules.test.js`：`CREATE` の行を直し（`SELECT`・`PAN`・`GRADIENT` は空、`CREATE` は `VERTEX` と同じ一覧で `selected` は偽）、`collectDrawnLineHandles` のテスト（元の線＋作成途中、元の線なし、見つからない id、draft null、空、位置 null の飛ばし、非破壊）を足した。
+    *   `node --test` 全件合格（5903 件、fail 0）、`node tools/check-rules.js` 合格。
 
 ### タスク3: 持ち替えで選択を保つかの規則 `SelectionKeepRules` を作る（テストつき）
 *   **作業内容** :

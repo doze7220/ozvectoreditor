@@ -1,15 +1,37 @@
 /**
- * 責務: 頂点の選択モードで描く頂点のハンドルの一覧、ハンドル名が頂点のハンドルかの判定、範囲に入る頂点を集めること、
- * 選んでいる頂点の範囲を求めることを、図形の共通メソッドだけを使う状態を持たない関数として提供する。DOMに触れない。
+ * 責務: 頂点の選択モードと作成モード（ペン・曲線ツールで選んだパス）で描く頂点のハンドルの一覧、線を引いている途中に出す点の一覧、
+ * ハンドル名が頂点のハンドルかの判定、範囲に入る頂点を集めること、選んでいる頂点の範囲を求めることを、図形の共通メソッドだけを使う状態を持たない関数として提供する。DOMに触れない。
  * `CanvasManager`は状態・図形を知らず、`main.js`は判定・計算を持たず、`InputTracker`は図形種別を知らないため、この3つを満たす置き場所として`core/`に置く（ハンドル名の一覧の読み取りもここ1か所）。
  */
 import { OperationMode } from './InputModes.js';
 
 /**
- * 頂点の選択モードで描く頂点のハンドルを、図形ごとに集める。引数は書き換えず、例外も投げない前提で共通メソッドを呼ぶ。
- * `mode`が`OperationMode.VERTEX`でなければ空配列。そうでなければ`shapes`の並び（描画順）のうち`selectedIds`に含まれる図形について、
+ * 図形の、指定したハンドル名の並びから、表示の1項目（`shapeId`と位置つきのハンドルの並び）を組み立てる非公開の補助。
+ * 名前の順に`getHandlePosition(name)`で位置を求め（`null`は飛ばす）、`isSelected(name)`が真なら`selected: true`にする。
+ * ハンドルが0個なら`null`を返す（呼び出し側は結果に含めない）。引数は書き換えない。
+ * @param {Object} shape 図形
+ * @param {string|null} shapeId 表示の項目に入れる図形id（作成途中の線は`null`）
+ * @param {Array<string>} names ハンドル名の並び
+ * @param {(name: string) => boolean} isSelected ハンドル名が選ばれているかの判定
+ * @returns {{shapeId: (string|null), handles: Array<{x: number, y: number, selected: boolean}>}|null} 1項目。ハンドルが0個なら`null`
+ */
+function buildHandleEntry(shape, shapeId, names, isSelected) {
+    const handles = [];
+    for (const name of names) {
+        const position = shape.getHandlePosition(name);
+        if (!position) continue;
+        handles.push({ x: position.x, y: position.y, selected: isSelected(name) });
+    }
+    return handles.length > 0 ? { shapeId, handles } : null;
+}
+
+/**
+ * 頂点の選択モードと作成モードで描く頂点のハンドルを、図形ごとに集める。引数は書き換えず、例外も投げない前提で共通メソッドを呼ぶ。
+ * `mode`が`OperationMode.VERTEX`でも`OperationMode.CREATE`でもなければ空配列。そうであれば`shapes`の並び（描画順）のうち`selectedIds`に含まれる図形について、
  * `getVertexHandleNames()`の順に`getHandlePosition(name)`で位置を求め（`null`は飛ばす）、`selectedVertices`に同じ組があれば`selected: true`にする。
  * ハンドルが0個の図形は結果に含めない。
+ * 作成モードで選択集合が空でないのはペン・曲線ツールの間だけ（`InputTracker`が持ち替えの規則`SelectionKeepRules`で保つ）で、描き終えたパスの点を出すために広げた。
+ * 作成モードでは頂点の選択は空なので、`selected`はすべて偽になる（外枠・ヒゲは別の規則が選択モード・頂点の選択のモードだけで出す）。
  * `shapes`を走査するだけで、図形が変えられるかは知らない。`selectedIds`には`getSelectedIds()`（変えられないものを含む選択）を渡せる。
  * @param {string} mode 操作モード
  * @param {Array<Object>} shapes 図形の並び（描画順）
@@ -18,19 +40,47 @@ import { OperationMode } from './InputModes.js';
  * @returns {Array<{shapeId: string, handles: Array<{x: number, y: number, selected: boolean}>}>} 新しい配列
  */
 export function collectVertexHandles(mode, shapes, selectedIds, selectedVertices) {
-    if (mode !== OperationMode.VERTEX) return [];
+    if (mode !== OperationMode.VERTEX && mode !== OperationMode.CREATE) return [];
     const idSet = new Set(selectedIds);
     const result = [];
     for (const shape of shapes) {
         if (!idSet.has(shape.id)) continue;
-        const handles = [];
-        for (const name of shape.getVertexHandleNames()) {
-            const position = shape.getHandlePosition(name);
-            if (!position) continue;
-            const selected = selectedVertices.some((pair) => pair.shapeId === shape.id && pair.handle === name);
-            handles.push({ x: position.x, y: position.y, selected });
+        const entry = buildHandleEntry(
+            shape,
+            shape.id,
+            shape.getVertexHandleNames(),
+            (name) => selectedVertices.some((pair) => pair.shapeId === shape.id && pair.handle === name)
+        );
+        if (entry) result.push(entry);
+    }
+    return result;
+}
+
+/**
+ * 線を引いている途中に出す点（描き足す元の線の全部の点と、作成途中の線の打った点）の一覧を組み立てる。引数は書き換えない。
+ * 元の線（`shapes`の中で`id`が`sourceShapeId`の図形。`null`・`undefined`・見つからなければ飛ばす）の`getVertexHandleNames()`の全部の点を先に、
+ * 作成途中の線（`draft`。`null`・`undefined`なら飛ばす）の`placedHandleNames`の点を後に（`shapeId: null`）並べる。
+ * 位置は`getHandlePosition(name)`で求め（`null`は飛ばす）、`selected`はすべて偽。ハンドルが0個の項目は含めない。
+ * 打った点と付いてくる線の先の見分けは`PathJoinRules.listDrawnPointHandleNames`が済ませた名前を受け取るだけで、ここでは見分けない。
+ * 使う側：`InputTracker.getDrawnLineAnchorView` → `main.js`の`renderCurrentState` → `CanvasManager.render`の`draftVertexHandles`。
+ * @param {Array<Object>} shapes 図形の並び
+ * @param {Object|null|undefined} draft 作成途中の図形
+ * @param {string|null|undefined} sourceShapeId 描き足す元の線のid
+ * @param {Array<string>} placedHandleNames 作成途中の線の打った点のハンドル名
+ * @returns {Array<{shapeId: (string|null), handles: Array<{x: number, y: number, selected: boolean}>}>} 新しい配列
+ */
+export function collectDrawnLineHandles(shapes, draft, sourceShapeId, placedHandleNames) {
+    const result = [];
+    if (sourceShapeId !== null && sourceShapeId !== undefined) {
+        const source = shapes.find((s) => s.id === sourceShapeId);
+        if (source) {
+            const entry = buildHandleEntry(source, source.id, source.getVertexHandleNames(), () => false);
+            if (entry) result.push(entry);
         }
-        if (handles.length > 0) result.push({ shapeId: shape.id, handles });
+    }
+    if (draft) {
+        const entry = buildHandleEntry(draft, null, placedHandleNames, () => false);
+        if (entry) result.push(entry);
     }
     return result;
 }
@@ -52,7 +102,7 @@ export function isVertexHandle(shape, handleName) {
  * `shapes`の並び（描画順）→ その図形の`getVertexHandleNames()`の順に`getHandlePosition(name)`で位置を求め（`null`は飛ばす）、
  * 境界の上も含めて`minX <= x <= maxX`かつ`minY <= y <= maxY`なら集める。
  * 図形の当たり（`intersectsRect`）ではなく頂点の位置で判定するため、`intersectsRect`は使わない（`intersectsRect`は線が矩形にかかれば真になり、頂点が矩形の外でも選ばれてしまう）。
- * `collectVertexHandles`とは集める条件（表示は操作モードが`VERTEX`のときの選択中の図形すべて、ここは矩形に入る頂点だけ）と戻り値の形（図形ごとのハンドルの配列と、頂点の組の配列）が違うため、走査を共有しない（共通化すると`collectVertexHandles`の本体を書き換えることになる）。
+ * `collectVertexHandles`とは集める条件（表示は操作モードが`VERTEX`・`CREATE`のときの選択中の図形すべて、ここは矩形に入る頂点だけ）と戻り値の形（図形ごとのハンドルの配列と、頂点の組の配列）が違うため、走査を共有しない（共通化すると`collectVertexHandles`の本体を書き換えることになる）。
  * 矩形の正規化はここでは行わない。正規化済み（`min <= max`）の値を受け取る前提（正規化は`InputTracker`の範囲選択の確定が行う）。
  * 引数は書き換えず、例外も投げない前提で共通メソッドを呼ぶ。
  * @param {Array<Object>} shapes 図形の並び（描画順）

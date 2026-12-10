@@ -1,10 +1,10 @@
 /**
  * 責務: VertexHandleRules（頂点のハンドルの一覧、ハンドル名が頂点のハンドルかの判定、
- * 範囲に入る頂点を集めること、選んでいる頂点の範囲を求めること）の振る舞いを実物の図形クラスで検証する。
+ * 範囲に入る頂点を集めること、選んでいる頂点の範囲を求めること、線を引いている途中の点の一覧）の振る舞いを実物の図形クラスで検証する。
  */
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { collectVertexHandles, collectVertexHandlesInRect, computeVertexHandlesBounds, isVertexHandle } from '../../js/core/VertexHandleRules.js';
+import { collectDrawnLineHandles, collectVertexHandles, collectVertexHandlesInRect, computeVertexHandlesBounds, isVertexHandle } from '../../js/core/VertexHandleRules.js';
 import { OperationMode } from '../../js/core/InputModes.js';
 import { Line } from '../../js/shapes/Line.js';
 import { Rect } from '../../js/shapes/Rect.js';
@@ -51,9 +51,17 @@ describe('collectVertexHandles', () => {
     const shapes = [line, curve, rect, circle, path];
     const all = ['l', 'c', 'r', 'e', 'p'];
 
-    test('頂点の選択モード以外は空配列', () => {
+    test('頂点の選択・作成モード以外は空配列', () => {
         assert.deepEqual(collectVertexHandles(OperationMode.SELECT, shapes, all, []), []);
-        assert.deepEqual(collectVertexHandles(OperationMode.CREATE, shapes, all, []), []);
+        assert.deepEqual(collectVertexHandles(OperationMode.PAN, shapes, all, []), []);
+        assert.deepEqual(collectVertexHandles(OperationMode.GRADIENT, shapes, all, []), []);
+    });
+
+    test('作成モードは頂点の選択モードと同じ一覧（頂点の選択を渡さなければselectedは偽）', () => {
+        const create = collectVertexHandles(OperationMode.CREATE, shapes, all, []);
+        assert.deepEqual(create, collectVertexHandles(OperationMode.VERTEX, shapes, all, []));
+        assert.ok(create.length > 0);
+        for (const entry of create) for (const h of entry.handles) assert.equal(h.selected, false);
     });
 
     test('5種別の一覧と位置（円・弧は含まれない）、描画順', () => {
@@ -90,6 +98,58 @@ describe('collectVertexHandles', () => {
         const before = JSON.stringify([ids, sel, list.map((s) => s.toJSON())]);
         collectVertexHandles(OperationMode.VERTEX, list, ids, sel);
         assert.equal(JSON.stringify([ids, sel, list.map((s) => s.toJSON())]), before);
+    });
+});
+
+describe('collectDrawnLineHandles', () => {
+    const source = withId(new Path([{ x: 0, y: 0 }, { x: 5, y: 5 }, { x: 9, y: 1 }]), 'src');
+    const draft = new Path([{ x: 100, y: 100 }, { x: 110, y: 100 }, { x: 120, y: 100 }]);
+    const names = ['vertex-0', 'vertex-1'];
+
+    test('元の線の全部の点の後に作成途中の線の打った点（shapeIdはnull・selectedは偽）', () => {
+        const result = collectDrawnLineHandles([source], draft, 'src', names);
+        assert.equal(result.length, 2);
+        assert.equal(result[0].shapeId, 'src');
+        assert.equal(result[0].handles.length, 3);
+        assert.equal(result[1].shapeId, null);
+        assert.deepEqual(result[1].handles, [
+            { x: 100, y: 100, selected: false },
+            { x: 110, y: 100, selected: false },
+        ]);
+        for (const h of result[0].handles) assert.equal(h.selected, false);
+    });
+
+    test('元の線なし（null）は作成途中の線だけ', () => {
+        const result = collectDrawnLineHandles([source], draft, null, names);
+        assert.deepEqual(result.map((r) => r.shapeId), [null]);
+    });
+
+    test('sourceShapeIdがshapesに無いときは作成途中の線だけ', () => {
+        const result = collectDrawnLineHandles([source], draft, 'none', names);
+        assert.deepEqual(result.map((r) => r.shapeId), [null]);
+    });
+
+    test('draftがnullなら元の線だけ', () => {
+        const result = collectDrawnLineHandles([source], null, 'src', names);
+        assert.deepEqual(result.map((r) => r.shapeId), ['src']);
+    });
+
+    test('名前が空・draftもnullなら空配列', () => {
+        assert.deepEqual(collectDrawnLineHandles([source], null, null, []), []);
+        assert.deepEqual(collectDrawnLineHandles([source], draft, null, []), []);
+    });
+
+    test('位置がnullになる名前は飛ばす', () => {
+        const result = collectDrawnLineHandles([], draft, null, ['vertex-0', 'vertex-99']);
+        assert.equal(result.length, 1);
+        assert.equal(result[0].handles.length, 1);
+    });
+
+    test('引数を書き換えない', () => {
+        const nameList = ['vertex-0'];
+        const before = JSON.stringify([[source.toJSON()], draft.toJSON(), nameList]);
+        collectDrawnLineHandles([source], draft, 'src', nameList);
+        assert.equal(JSON.stringify([[source.toJSON()], draft.toJSON(), nameList]), before);
     });
 });
 
