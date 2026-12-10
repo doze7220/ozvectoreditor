@@ -257,7 +257,7 @@
         *   `main.js` のコメントを直す（コードは変えない）：`ensureSelectMode` の JSDoc の「`applyMode` の経路（作成途中の図形の破棄・選択の全解除・押し込みの同期）」を、選択の扱いは `InputTracker.setMode`（ペン・曲線ツールで選んでいるときは保つ）の形に。`shortcutActions` の選択の反転のコメント「（選択は空になるため結果は全選択）」を、ペン・曲線ツールで描いたパスを選んでいるときはその反転になり、ほかのモードからは選択が空になって全選択になる形に。`applyMode`・`selectModeTool`・`selectShapeTool`・`selectAnchorTool`・`startEyedropper` の JSDoc に「選択の全解除」など今の前提と食い違う記述があれば直す。`EndpointSnapper` を注入する所のコメントに新しい照会の役割を書き足すかは、今のコメントの粒度に合わせて判断する。
         *   `ItemListWiring` の `#handleRowClick`：描くツールの枝（`canSetTarget` が真）で `this.#model.setInsertTarget(id)` の前に `this.#model.clearSelection()` を足す（2章の要件3）。直前のコメントと `#handleRowClick` の JSDoc に、ペン・曲線ツールで描いたパスを選んでいるときは選択を外してから描き込む先を指定すること（選択があると描き込む先は選んでいるまとまりで決まり、行のクリックが効かないため）を書く。
 
-*   [ ] タスク9: 「作成モードでは選択集合が空」を前提にしたコメントの直し
+*   [x] タスク9: 「作成モードでは選択集合が空」を前提にしたコメントの直し
     *   **監査** : なし（コメント・JSDoc の文言だけ。コードを変えない）
     *   **対象ファイル** :
         *   `./js/core/VectorModel.js` :（更新。JSDoc だけ）
@@ -347,7 +347,9 @@
 
 ### タスク9: 「作成モードでは選択集合が空」を前提にしたコメントの直し
 *   **作業内容** :
-    *   （未記入）
+    *   コメント・JSDoc だけを直した（コードは変えず）。`VectorModel`（`addShapesWithNewIds` の前提、`replaceShape` の (5)・描き込む先の見分けの理由・末尾の前提）、`VertexEditRules.resolveDeleteRoute`（切り取りの削除の受理のモード）、`PathJoiner`・`ShapeOrderEditor`・`ShapeAlignEditor`・`ShapeInserter`（前提）、`StyleEyedropper`（待ち受けを操作モードにしない理由の2行。結論と下の行は不変）、`KeyboardShortcuts` の `invertSelection`、`PressActionRules`（`convertAnchor` の `selects` の説明と `resolvePenPressAction` の JSDoc）。
+    *   `js/` を指定の語で Grep し、対象ファイル内に前提と食い違う記述が残っていないことを確かめた（残りは範囲外、下の懸念事項）。
+    *   `node --test` 全件合格（5919 件、fail 0）、`node tools/check-rules.js` 終了コード0。
 
 ### タスク10: JSDoc の記載漏れの確認と作業レポートの完成
 *   **作業内容** :
@@ -377,3 +379,4 @@
     *   描き終えてパスを選んだまま、ペン＋`Alt` で、そのパスの点と、手前に重なる選んでいない別のパスの点がある所を押すと、今どおり手前のパスの点が切り替わる。ペン＋`Alt` で点を切り替えても選択は変わらない。
     *   吸い付くだけの印（太い青の枠と中の白い点）が、白の四角の点と見分けられる太さか（目安3px。見にくければ `SNAP_INDICATOR_VERTEX_LINE_WIDTH` を変える）。
     *   描いたパスを選んだまま、コピー・切り取り・複製・`J`・重なり順のキー・選択の反転が、選択ツールで選んでいるときと同じに効く（REQ の「選択ツールで図形を選んでいるときと同じ」。矢印キーだけは効かない）。一覧の行をクリックすると選択が外れ、その行が描き込む先になる。
+*   **タスク9の Grep で見つけた範囲外の古い前提のコメント（未修正。タスク10で扱いを判断）**：`js/edit/PathVertexEditor.js:28`（「選択集合の不変条件（選択モード・頂点の選択モード以外では空）を崩さない」）、`js/edit/CanvasLibrary.js:167`（「…選択集合が空のため…」の読み込み中の記述。読み込み中の話として正しい可能性が高く、確認が要る）。`js/core/RotationRules.js:125` の「選択モード以外では `collectScaleFrame` が `null`」は外枠の話で正しい。

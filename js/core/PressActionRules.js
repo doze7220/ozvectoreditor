@@ -61,7 +61,7 @@ export function resolvePressAction(hit, isSelected, scaleHandle = null, rotation
  * - `{ type: 'dragSelectedVertices', target }`：選んでいる頂点すべてのドラッグを始める。`target`は`hit.handle`そのもの。
  * - `{ type: 'selectVertexAndDrag', target }`：その頂点だけを選び直してドラッグを始める。`target`は`hit.handle`そのもの。
  * - `{ type: 'dragBezierHandle', target, breakSmooth? }`：曲線のヒゲの先を引くドラッグを始める。`target`は`bezierHandle`そのもの（`BezierHandleRules.hitTestBezierHandle`の結果）。頂点の選択は変えない。`breakSmooth`は点のツールの「点の切り替え」だけが真で付ける（`Alt`なしでも、その側だけを動かして角にする）。頂点の選択（`A`）の関数は付けない（`Alt`は追従のたびに読む）。
- * - `{ type: 'convertAnchor', target, selects }`：点の切り替え（ヒゲをしまう・引き出す）を始める。`target`は`hit.handle`そのもの。`selects`が真なら、操作した図形・点を選ぶ（ペンの`Alt`の入口は偽。作成モードは選択集合がいつも空という決まりのため）。
+ * - `{ type: 'convertAnchor', target, selects }`：点の切り替え（ヒゲをしまう・引き出す）を始める。`target`は`hit.handle`そのもの。`selects`が真なら、操作した図形・点を選ぶ（ペンの`Alt`の入口は偽。点を切り替えるだけで選択を変えないため）。
  * - `{ type: 'insertAnchor', shapeId }`：点の追加。`shapeId`は押した区間（輪郭）の図形のid。押した時点で足す。
  * - `{ type: 'removeAnchor', target }`：点の削除。`target`は`hit.handle`そのもの。押した時点で消す。
  * - `{ type: 'marquee' }`：範囲選択を始める。
@@ -187,7 +187,7 @@ export function resolveAnchorToolPressAction(tool, hit, bezierHandle) {
 
 /**
  * ペン（図形作成モード）の押下で、線を引いていない間の`Alt`の入口に入るかを決める（判定表の正本の1つ）。
- * ・`altKey`と`idle`がどちらも真で、`hit.handle`があり、`canConvert(hit.handle.shapeId, hit.handle.handle)`が真 → convertAnchor（`selects: false`。作成モードは選択集合がいつも空という決まりで、図形も点も選ばない）
+ * ・`altKey`と`idle`がどちらも真で、`hit.handle`があり、`canConvert(hit.handle.shapeId, hit.handle.handle)`が真 → convertAnchor（`selects: false`。ペンの`Alt`の入口は点を切り替えるだけで選択を変えないので、図形も点も選ばない。ペン・曲線ツールで描いたパスを選んでいるときも選択は変えない。当たりは`InputTracker`が選んでいないとみなして`classifyAnchorToolPointHit`で分類する）
  * ・それ以外（パスでない点・パスの点に当たらない所・`Alt`なし・線を引いている途中を含む） → `{ type: 'penPress' }`（今のペンの押下。描き始め、または線を引いている途中の続き）
  * `canConvert`は「その点が変えられるパスの点か」の照会。`PointHitRules`の`isSelected`と同じく関数で受け、このファイルは図形の種類を知らない。呼ぶのは`altKey`・`idle`が真で`hit.handle`があるときだけで1回。
  * 線を引いている途中（`idle`が偽）の`Alt`の働きは変えない。

@@ -20,7 +20,7 @@ export const DELETE_ROUTE = Object.freeze({
  * 操作モードから、削除の入口の振り分け先を決める。
  * `VERTEX`なら`VERTICES`、ほか（`SELECT`・`CREATE`・`PAN`・未知の値）は`ITEMS`。
  * 削除の判定は持たない（メニューの削除の押せる・押せないは`InputTracker`の`canDeleteSelectionOrVertices()`を`MenuBarWiring`経由で渡す）。
- * 頂点の選択では切り取り（`Ctrl+X`・メニュー）は何もしない（頂点も選択集合の図形も切り取らず、クリップボードも変えない）。切り取りの削除は選択モードだけ受理する`InputTracker.canDeleteSelection()`を通り、この振り分けを通らないため。
+ * 頂点の選択では切り取り（`Ctrl+X`・メニュー）は何もしない（頂点も選択集合の図形も切り取らず、クリップボードも変えない）。切り取りの削除は選択モード・グラデーションのモード・作成モード（ペン・曲線ツールで選んだパス）だけ受理する`InputTracker.canDeleteSelection()`を通り、この振り分けを通らないため。
  * @param {string} mode 操作モード（`OperationMode`の値）
  * @returns {string} `DELETE_ROUTE`の値
  */
