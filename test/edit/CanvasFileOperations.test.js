@@ -92,6 +92,11 @@ function createHarness() {
          */
         onChange: () => {},
         /**
+         * @param {string} name - 候補の名前
+         * @returns {{name: string, conflict: null, projectName: string, suggestion: null}} ぶつからない結果
+         */
+        checkNewCanvasName: (name) => ({ name, conflict: null, projectName: '', suggestion: null }),
+        /**
          * @param {string} name - キャンバス名
          * @param {object[]} items - アイテム（図形のアイテム。記録は図形に直して確かめる）
          * @returns {Promise<boolean>} 常に true

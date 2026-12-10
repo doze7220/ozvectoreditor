@@ -559,6 +559,20 @@ describe('CanvasPalette 木の行・操作・帯のボタン', () => {
         assert.deepEqual(calls, [['renameNode', 'project-1', 'new'], ['renameNode', 'folder-1', 'new'], ['rename', 'c1', 'new']]);
     });
 
+    it('promptCanvasName：window.prompt の文言と初めの値を渡し、結果をそのまま返す', (t) => {
+        const prompts = [];
+        let answer = 'hero 2';
+        installGlobal('window', {
+            prompt: (message, initial) => { prompts.push([message, initial]); return answer; },
+            confirm: () => true
+        });
+        const { palette } = renderTree(t, {});
+        assert.equal(palette.promptCanvasName('hero 2'), 'hero 2');
+        answer = null;
+        assert.equal(palette.promptCanvasName('x'), null);
+        assert.deepEqual(prompts, [['キャンバス名を入力してください', 'hero 2'], ['キャンバス名を入力してください', 'x']]);
+    });
+
     it('🗑：種類ごとのconfirmの文言、OKでonDelete／onDeleteNode、キャンセルでは呼ばない', (t) => {
         const calls = [];
         const messages = [];

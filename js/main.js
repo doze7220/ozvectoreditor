@@ -39,6 +39,7 @@ import { SpriteRasterizer } from './io/SpriteRasterizer.js';
 import { PngSizeStorage } from './io/PngSizeStorage.js';
 import { PngExportWiring } from './wiring/PngExportWiring.js';
 import { CanvasPalette } from './palette/CanvasPalette.js';
+import { CanvasNameConflictDialog } from './palette/CanvasNameConflictDialog.js';
 import { ShapeStyleEditor } from './edit/ShapeStyleEditor.js';
 import { StyleEyedropper } from './edit/StyleEyedropper.js';
 import { OptionBarStyleGroup } from './palette/OptionBarStyleGroup.js';
@@ -725,6 +726,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // ファイル操作（出力（JS）・出力（PNG）・開く（ファイル）・インポート）の組み立てはCanvasFileOperationsが持つ。
     // ファイルの読み書きはDocumentFileIOを注入し、インポートの前提（選択モード）はprepareInsertで満たす
+    // 開く（ファイル）で名前がぶつかったときの小窓はCanvasNameConflictDialogが、リネームの欄はcanvasPaletteが持つ。
+    // canvasPaletteは後でconst宣言されるが、promptCanvasNameが呼ばれるのは起動後の利用者の操作のみ
+    const canvasConflictDialog = new CanvasNameConflictDialog(document.getElementById('canvas-conflict-dialog'));
     const canvasFileOperations = new CanvasFileOperations({
         fileIO: new DocumentFileIO(),
         canvasLibrary,
@@ -732,7 +736,9 @@ document.addEventListener('DOMContentLoaded', () => {
         model,
         extentReader: shapeExtentReader,
         pngRenderer: new SpriteRasterizer(),
-        prepareInsert: () => applyMode(OperationMode.SELECT)
+        prepareInsert: () => applyMode(OperationMode.SELECT),
+        askNameConflict: (info) => canvasConflictDialog.ask(info),
+        promptCanvasName: (name) => canvasPalette.promptCanvasName(name)
     });
 
     // 出力（PNG）の小窓の配線はPngExportWiring（wiring/）が、幅と高さの記憶はPngSizeStorage（io/）が、

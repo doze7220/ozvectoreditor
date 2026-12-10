@@ -389,7 +389,7 @@
         *   この時点では `main.js` で生成しない（タスク13でつなぐ）。テストは置かない（前例の `PngExportDialog` と同じく、DOM の小窓は発注者のテストプレイで確かめる）。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク12を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク13: 開く（ファイル）で名前がぶつかったときの流れ（`CanvasFileOperations`・リネームの欄・つなぐ所）
+*   [x] タスク13: 開く（ファイル）で名前がぶつかったときの流れ（`CanvasFileOperations`・リネームの欄・つなぐ所）
     *   **監査** : あり（ファイル操作の手順の変更・ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/edit/CanvasFileOperations.js` :（更新）
@@ -525,7 +525,11 @@
 
 ### タスク13: 開く（ファイル）で名前がぶつかったときの流れ（`CanvasFileOperations`・リネームの欄・つなぐ所）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/edit/CanvasFileOperations.js`：依存に `askNameConflict`・`promptCanvasName` を足し（ここでは検査しない）、`openFile` の `apply` を `checkNewCanvasName` → ぶつからなければ `createCanvasFromShapes(check.name, items)`／ぶつかれば `askNameConflict` → `'overwrite'` は `overwriteCanvasFromShapes(conflict.id, items)`・`'rename'` は `promptCanvasName(suggestion)`（`null` は `false`・通知なし、文字列は候補にして繰り返し）・`'cancel'` は `false`・通知なし、にした。作成・上書きの結果（`false` で `issue` が `'writeFailed'` 以外なら `readFailed`、`true` で一部なら `partialRead`）は同じ1つの形。クラスの JSDoc（■ 開く（ファイル）・■ 依存の制約・`#canvasLibrary` の口の列挙・コンストラクタ）を更新。
+    *   `js/palette/CanvasPalette.js`：公開 `promptCanvasName(initialName)`（`window.prompt('キャンバス名を入力してください', initialName)` の結果を返す）と JSDoc の ■ 操作を追加。
+    *   `js/main.js`：`CanvasNameConflictDialog` を import・生成し、`askNameConflict`・`promptCanvasName` を注入。
+    *   テスト：`test/edit/CanvasFileOperations.conflict.test.js`（新規9件）、既存5ファイルの偽の `canvasLibrary` に `checkNewCanvasName` を追加、`CanvasPalette.test.js` に `promptCanvasName` を1件追加。
+    *   `node --test`：6079件 pass・fail 0。`node tools/check-rules.js`：終了コード0。
 
 ### タスク14: 開発資料（`PROJECT_ARCHITECTURE.md`）へ『開発資料の更新予定』を反映する（固定タスク）
 *   **作業内容** :
@@ -569,6 +573,11 @@
     *   離したときの `applyMove` は、離した位置で `resolveDropParent` を求め直した結果（`moveNode` 側も `resolveDropParent` の結果と一致するときだけ受理する）。
     *   目視確認の推奨：キャンバス・フォルダのドラッグ（しきい値 3px、動かさずに離すと今までどおり開く・開閉）、落とし先の行の強調とうすい表示、一覧の端での自動スクロール、`Esc` での取りやめ、ほかのドラッグ（図形の一覧・列の境目・キャンバスのパン）中は始まらないこと、ロック中は始まらないこと、移した行が閉じたフォルダの中に隠れる件（タスク8・9の既知の要判断）。
     *   開発資料の更新予定への追加はなし（`wiring/` が `DragTracker` を生成して持つ数が3つになる件は記載済み）。ただし `DragTracker` の使う側が `InputTracker`・`ItemListRowDrag`・`CanvasListRowDrag`・`SidePanelWiring` の4つになった（コード側の JSDoc は直した）。
+*   **タスク13の判断・注意**：
+    *   `promptCanvasName` の戻りが文字列以外（`null`・`undefined`）なら欄のキャンセルとして開くのをやめる。
+    *   小窓・欄の間に開いているキャンバス（置き場所）が変わっても、`conflict.id` で上書きする（タスク7の注意どおり）。リネーム後は最初から `checkNewCanvasName` で確かめ直すのでその時点の置き場所で判定される。
+    *   目視確認の推奨：同名のファイルを開いて［上書き］［リネーム］［キャンセル］の各流れ（リネームで再びぶつかる名前を入れたとき小窓がもう一度出ること、小窓の間にメニュー等が押せないこと、上書き後に取り消しができないこと）。
+    *   開発資料の更新予定への追加はなし。
 *   **【関係する範囲】の外で読んだもの（REQ 作業手順1）**：
     *   `js/edit/UnderlayController.js` の先頭・クラスの JSDoc・`handleCanvasLibraryChange`（中身ごとの削除で下絵の記録が今の仕組みで消えるかを確かめるため。消える。JSDoc の文言だけタスク8で直す）。
     *   `js/wiring/ItemListWiring.js` の `canvasLibrary`・`rowDrag` を使う箇所（検索のみ。`getState()` の呼ばれ方と、行のドラッグの取りやめ・click抑止のつなぎ方の前例を確かめるため）。`js/core/ItemListRules.js` の `canStartRowDrag`（始めてよいかの判定の前例）。`js/core/ItemRowRules.js` の `resolveRowIndent`（字下げの前例）。`js/core/KeyboardShortcuts.js` の `isDragging`・`isCancelableDrag`・`cancel` の typedef の箇所（検索のみ。`Esc` の取りやめのつなぎ方を確かめるため。処理は変えず、`cancel` の説明の JSDoc だけタスク11で直す）。

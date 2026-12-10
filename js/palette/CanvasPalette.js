@@ -144,6 +144,8 @@ const LOADING_TEXT = '読み込み中…';
  *   - 下端の帯（`#canvas-list-add-project`・`#canvas-list-add-folder`）：`click`で`blur()`してから`onCreateProject()`／`onCreateFolder()`。
  *   - 新しいキャンバスの記録を書けないとき（公開メソッド`confirmOpenUnsaved()`）：`window.confirm('新しいキャンバスを保存できませんでした。保存しないまま開きますか？')`を表示し、結果を返す
  *     （`CanvasLibrary`の注入関数から呼ばれる。配線の有無によらず動く）。
+ *   - 開く（ファイル）で名前がぶつかって［リネーム］が選ばれたとき（公開メソッド`promptCanvasName(initialName)`）：`window.prompt('キャンバス名を入力してください', initialName)`の結果を返す
+ *     （`CanvasFileOperations`の注入関数から呼ばれる。配線の有無によらず動く。✎と同じ文言）。
  *   - 押されたボタンにフォーカスが残ると`Enter`で再度押されるため、操作の処理前に押されたボタンの`blur()`を呼ぶ。
  *   - ファイルを選ぶ`input`を「開く」用・「インポート」用・「下絵を読み込む」用（画像だけ）の3つに分けるのは、どちらの項目から開いた小窓かを覚える状態を持たずに済むため。
  *   - 非表示の`input type="file"`（`#canvas-open-file-input`・`#canvas-import-file-input`・`#canvas-underlay-file-input`）の`change`で選ばれたファイルを取り出し、
@@ -375,6 +377,16 @@ export class CanvasPalette {
      */
     confirmOpenUnsaved() {
         return window.confirm('新しいキャンバスを保存できませんでした。保存しないまま開きますか？');
+    }
+
+    /**
+     * 開く（ファイル）で名前がぶつかって［リネーム］が選ばれたとき、新しいキャンバス名を利用者に尋ねる（`window.prompt('キャンバス名を入力してください', 初めの値)`）。
+     * 配線の有無（`#isWired`）によらず動く。
+     * @param {string|null} initialName 欄の初めの値（ぶつからない名前の案）
+     * @returns {string|null} 入力された文字列（加工しない）。欄のキャンセルは`null`
+     */
+    promptCanvasName(initialName) {
+        return window.prompt('キャンバス名を入力してください', initialName);
     }
 
     /**
