@@ -163,7 +163,7 @@
         *   テスト：`toCanvasNameKey` の上の例、空・文字列以外（「無題」の比べ方になる）、`toSpriteModuleFileName`・`toPngFileName` の既存のテストがそのまま通ること。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク2を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク3: 木の規則（`CanvasTreeRules` 新規）
+*   [x] タスク3: 木の規則（`CanvasTreeRules` 新規）
     *   **監査** : あり（新しい規則のファイル。後のキャラクターエディタの土台）
     *   **対象ファイル** :
         *   `./js/edit/CanvasTreeRules.js` :（新規）
@@ -436,7 +436,10 @@
 
 ### タスク3: 木の規則（`CanvasTreeRules` 新規）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/edit/CanvasTreeRules.js` を新規作成（何も import しない。先頭の責務定義・typedef `CanvasTree`／`CanvasTreeCanvas`／`CanvasTreeRow`・`NODE_KIND`）。計画どおりの関数を export：`readCanvasTree`・`createInitialTree`・`compareNodeNames`・`resolveFirstProjectId`・`getContainerKind`・`resolveParentId`・`resolveProjectId`・`listContainerChainIds`・`isSameOrInside`・`listSubtree`・`buildCanvasTreeRows`・`resolveDropParent`・`canStartNodeDrag`・`placeCanvasIfMissing`・`addProject`・`addFolder`・`renameContainer`・`moveNode`・`removeCanvases`・`removeContainer`。すべて引数を書き換えない。
+    *   `ancestorIds` の順は「直接の親が先頭、プロジェクトが最後」（JSDoc に明記）。`buildCanvasTreeRows` の `collapsedIds` は反復可能なもの（配列・Set）を受ける。
+    *   `test/edit/CanvasTreeRules.test.js` を新規作成（39件）。
+    *   `node --test`：5931件 pass・fail 0。`node tools/check-rules.js`：終了コード0。
 
 ### タスク4: 名前の規則（`CanvasNameRules` 新規）と、名前の正規化を `CanvasLibrary` から移す
 *   **作業内容** :
@@ -509,3 +512,4 @@
 *   **`getState()` の計算**：`rows` を `getState()` のたびに組み立てる（並べ替えを含む）。`getState()` は図形の一覧のロックの判定などで何度も呼ばれるが、キャンバスの数は多くても数百の想定で、目に見える遅さにはならないと判断した（性能のためだけの仕組みは足さない）。
 *   **テストを置かないもの**：`CanvasStorage` の新しい口（`indexedDB`）・`CanvasListRowDrag`（`window` の購読・`requestAnimationFrame`）・`CanvasNameConflictDialog`（`<dialog>`）・`findRowIdAt`（`elementFromPoint`）は `node --test` で確かめられず、発注者のテストプレイ（REQ の1〜10）で確かめる。
 *   **タスク1の追記**：`putRecordWithTreeUpdate` は IndexedDB の `onsuccess` 内で `updateTree` の例外を捕捉して `transaction.abort()` するので、reject は `onabort` 経由（`transaction.error` は `null` のことがあり、その場合は既定の Error になる）。実ブラウザでの2ストアのトランザクションは発注者のテストプレイで確認を推奨（`CanvasStorage` にテストは無い）。開発資料の更新予定への追加はなし。
+*   **タスク3で判断した点**：`canvasParents` のキー（キャンバスの識別子）が `__proto__` などでも安全なよう、書き込みは `Object.defineProperty`、複製は展開（`{...}`）にした。`removeContainer` は、渡す前の構成の実際の親（みなしを含む）で中を求めるので、一番目のプロジェクトを消すと、置き場所の無いキャンバスは次の一番目のプロジェクトへみなされる（タスク8で消す手順を組むとき、消す前に中のキャンバスを `listSubtree` で求める前提）。
