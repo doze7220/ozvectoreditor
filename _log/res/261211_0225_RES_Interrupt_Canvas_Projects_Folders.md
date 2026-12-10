@@ -285,7 +285,7 @@
         *   テスト（`CanvasLibrary.overwrite.test.js`）：`checkNewCanvasName` の結果（ぶつからない・ぶつかる（大文字小文字違い）・「hero 2」、「hero 2」も使われていれば「hero 3」・空なら「無題 n」・置き場所のプロジェクトで判定）／上書き：識別子・名前・置き場所はそのまま、記録の作業データが置き換わり最終更新日時が進み、履歴が空、上書き先が開いているキャンバス自身でも保留中の古い編集が後から上書きを消さない／切り替え前の保存の失敗で `false`・図形は入れ替わらない／入れ替え後の記録の書き込みの失敗で `true`・`'writeFailed'`・未保存・保留／受け付けない条件（読み込み中・処理中・`'unavailable'`・一覧に無い `id`）で `false`。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク7を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク8: `CanvasLibrary` のプロジェクト・フォルダの操作と移動（作る・名前の変更・中身ごとの削除・移す・落とし先の照会）
+*   [x] タスク8: `CanvasLibrary` のプロジェクト・フォルダの操作と移動（作る・名前の変更・中身ごとの削除・移す・落とし先の照会）
     *   **監査** : あり（中身ごとの削除と切り替えの手順・まとめた書き込み）
     *   **対象ファイル** :
         *   `./js/edit/CanvasLibrary.js` :（更新）
@@ -483,7 +483,12 @@
 
 ### タスク8: `CanvasLibrary` のプロジェクト・フォルダの操作と移動（作る・名前の変更・中身ごとの削除・移す・落とし先の照会）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/edit/CanvasLibrary.js`：公開 `createProject()`・`createFolder()`（置き場所は `#resolveCreationParentId()`、成功で `#expandContainers`）・`renameNode(id, rawName)`・`deleteNode(id)`・`moveNode(id, parentId)`・照会 `resolveDropParent(draggedId, targetId)` を足した。構成だけを書く操作（作る・名前の変更・移す）は新設の private `#commitTreeOnly(nextTree)`（`commitTreeChange({ tree })` の成功後にメモリを変えて通知。失敗は `console.warn`＋`'writeFailed'`）を通る。`deleteNode` は消す前の構成から `listSubtree` で中のキャンバスを求め、開いているキャンバスが中なら `#deleteOpenCanvases`（置き場所：フォルダはその実際の親、プロジェクトは消した後の構成の一番目のプロジェクト）、無ければ `#deleteClosedCanvases`。成功したら消した識別子を `#collapsedIds` から除いて保存。`moveNode` は `resolveDropParent` の結果が `parentId` と同じときだけ受理し、`findMoveConflict` の理由で知らせ。
+    *   クラスの JSDoc：「■ プロジェクト・フォルダの操作」を新設、「■ 削除」・「■ 処理中の直列化」・「■ 公開メソッドのPromise」・知らせの説明・`CanvasIssue` の `'unavailable'`／`'writeFailed'`・`CanvasLibraryState.busy` に新しい操作を足した。
+    *   `js/edit/UnderlayController.js`：`handleCanvasLibraryChange` の JSDoc の文言のみ（中身ごとの削除を含む旨）。
+    *   監査の指摘で JSDoc の文言のみ修正：`CanvasLibrary` の「■ プロジェクト・フォルダの操作」に落とせない移動・空の名前は知らせに触れない旨を足し、`UnderlayController.handleCanvasLibraryChange` の括弧書きの崩れた文を直した（処理は無変更）。
+    *   テスト：`test/edit/CanvasLibrary.treeNodes.test.js` を新規作成（28件）。既存テストは無変更。
+    *   `node --test`：6053件 pass・fail 0。`node tools/check-rules.js`：終了コード0。
 
 ### タスク9: 一覧の木の表示と操作（`CanvasPalette`・`index.html`・`main.js`）
 *   **作業内容** :
@@ -530,6 +535,12 @@
     *   `#enterCanvas` が `false` 以外で例外を投げた場合（図形の入れ替え中の例外など）は `false`（`console.warn` のみ）。この時点で入れ替えが済んでいる可能性はあるが、`createCanvasFromShapes` と同じ扱い。
     *   `checkNewCanvasName` は `#resolveCreationParentId()` が `null`（プロジェクトが1つも無い。通常は起きない）のとき `projectName` が空文字になる。
     *   タスク13の呼び出し側は、`checkNewCanvasName` の `conflict` と `overwriteCanvasFromShapes` の間に `await`（小窓）が入るため、小窓の間に開いているキャンバス（＝置き場所）が変わり得る点に注意（`overwriteCanvasFromShapes` は `id` が一覧にあれば受理する）。
+*   **タスク8の判断・注意**：
+    *   `deleteNode` の「最後のプロジェクト」判定はプロジェクトのときだけ（フォルダは常に消せる）。知らせは、`deleteNode`・`createProject`・`createFolder` は受理で消し、`renameNode` は空でない名前を受理した時点、`moveNode` は `resolveDropParent` を通った後で消す（落とせない `moveNode` は知らせに触れない）。
+    *   `moveNode` は記録がまだ書かれていない（`#unplacedCanvasIds` の）キャンバスも移せる。置き場所が構成に先に入るだけで、後の `placeCanvasIfMissing` は既にある置き場所を保つため実害は無い。
+    *   `moveNode` は移した後に移し先を開かない（計画に無いため。タスク9以降で要るなら判断）。
+    *   目視確認の推奨：開いているキャンバスを含むプロジェクト・フォルダを消したときの切り替えと、下絵の記録が消えること（`UnderlayController` は処理変更なし）。
+    *   開発資料の更新予定への追加はなし。
 *   **【関係する範囲】の外で読んだもの（REQ 作業手順1）**：
     *   `js/edit/UnderlayController.js` の先頭・クラスの JSDoc・`handleCanvasLibraryChange`（中身ごとの削除で下絵の記録が今の仕組みで消えるかを確かめるため。消える。JSDoc の文言だけタスク8で直す）。
     *   `js/wiring/ItemListWiring.js` の `canvasLibrary`・`rowDrag` を使う箇所（検索のみ。`getState()` の呼ばれ方と、行のドラッグの取りやめ・click抑止のつなぎ方の前例を確かめるため）。`js/core/ItemListRules.js` の `canStartRowDrag`（始めてよいかの判定の前例）。`js/core/ItemRowRules.js` の `resolveRowIndent`（字下げの前例）。`js/core/KeyboardShortcuts.js` の `isDragging`・`isCancelableDrag`・`cancel` の typedef の箇所（検索のみ。`Esc` の取りやめのつなぎ方を確かめるため。処理は変えず、`cancel` の説明の JSDoc だけタスク11で直す）。
