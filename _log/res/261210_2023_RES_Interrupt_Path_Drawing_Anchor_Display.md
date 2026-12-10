@@ -221,7 +221,7 @@
             *   `isDrawnLineTool`：`'pen'`・`'curve'` は真、`'rect'` などは偽。
         *   既存のテストで、線を終えた後の `model.getSelectedIds()` を `[]` と期待している箇所（`EndpointSnapper.test.js` の描き足し・結合などの流れ）を、結果の図形が選ばれる期待に直す（ほかの期待値は変えない）。偽のモデルを使うテストで `setSelection` が無いために落ちるものがあれば、偽のモデルに `setSelection` を足す。直した箇所を4章に記録する。
 
-*   [ ] タスク6: `InputTracker` の持ち替えでの選択（`setMode`・`setShapeType`）と補助の口
+*   [x] タスク6: `InputTracker` の持ち替えでの選択（`setMode`・`setShapeType`）と補助の口
     *   **監査** : あり（モード切り替えの選択のふるまいの変更・注入の口の追加）
     *   **対象ファイル** :
         *   `./js/core/InputTracker.js` :（更新）
@@ -326,7 +326,10 @@
 
 ### タスク6: `InputTracker` の持ち替えでの選択（`setMode`・`setShapeType`）と補助の口
 *   **作業内容** :
-    *   （未記入）
+    *   `js/core/InputTracker.js`：import に `SelectionKeepRules` の2関数を足した。typedef `EndpointSnapAssist` に `isDrawnLineTool`・`getDrawnLineAnchorSource` を足し、`NO_SNAP_ASSIST` に既定（偽・`{ sourceShapeId: null, placedHandleNames: [] }`）と JSDoc の列挙を足した。非公開 `#hasSelection()` を `#isDrawingLine` の前に足した。
+    *   `setMode`：切り替える前の `currentMode` と `isDrawnLineTool(currentShapeType)` で `keepsSelectionOnModeChange` を求め（`#abortOngoingOperation` の前）、真なら頂点の選択があるときだけ `clearSelectedVertices()`、偽なら `clearSelection()`。JSDoc の処理の順を直した（保つ場合・`main.js` が先に `finishLineDrawing()` で終えること。「記録される選択集合は操作中のもの」の記述は選択のクリアより前に記録される点で保つ場合とも食い違わないので残した）。
+    *   `setShapeType`：今の処理の後に `!keepsSelectionOnShapeTypeChange(isDrawnLineTool(type)) && #hasSelection()` なら `clearSelection()`。JSDoc を直した。
+    *   `node --test` 全件合格（5919 件、fail 0）、`node tools/check-rules.js` 合格。`InputTracker` のテストは置かない決まり。
 
 ### タスク7: `InputTracker` の描き始め・`Esc`・削除の受理・点の照会・ペン＋`Alt` の当たり
 *   **作業内容** :

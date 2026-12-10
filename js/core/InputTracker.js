@@ -11,6 +11,7 @@ import { SHAPE_TYPES } from './ShapeFactory.js';
 import { classifyPointHit, classifyAnchorToolPointHit } from './PointHitRules.js';
 import { collectVertexHandlesInRect } from './VertexHandleRules.js';
 import { resolvePressAction, resolveVertexPressAction, resolveGradientPressAction, resolveAnchorToolPressAction, resolvePenPressAction } from './PressActionRules.js';
+import { keepsSelectionOnModeChange, keepsSelectionOnShapeTypeChange } from './SelectionKeepRules.js';
 import { resolveCursorShape } from './CursorShapeRules.js';
 import { hitTestUnderlay, resolveUnderlayDragChange } from './UnderlayDragRules.js';
 import { hitTestGradientHandle, resolveGradientHandleDragPoint, resolveGradientRedrawLine } from './GradientToolRules.js';
@@ -110,11 +111,17 @@ const NO_EDIT_RECORDER = Object.freeze({
  * @property {(press: Object, handles: Object|null, startSnap: Object|null, startHandle: ({x: number, y: number}|null)) => {drawing: boolean, startHandle: ({x: number, y: number}|null)}} finishDrawnLinePress
  *     離したときの確定（記録は補助側）。`drawing`が真なら線を引き続け、`startHandle`を新しい始点の外側のヒゲの控えにする。既定は`{ drawing: false, startHandle: null }`
  * @property {(press: Object) => void} cancelDrawnLinePress 押したまま引く操作の中断で、押した時点の作成途中の線へ戻す（記録しない）。既定は何もしない
+ * @property {(tool: string) => boolean} isDrawnLineTool
+ *     図形種別がペン・曲線のツールか（ツールの持ち替えで選択を保つかの規則へ渡す真偽値。図形種別は解釈せず補助へ渡す）。既定は常に偽
+ * @property {(startSnap: Object|null) => {sourceShapeId: (*|null), placedHandleNames: string[]}} getDrawnLineAnchorSource
+ *     線を引いている途中に出す点の元の照会（`sourceShapeId`＝描き足す元の線の図形id・描き足しでなければnull、`placedHandleNames`＝作成途中の線の打った点のハンドル名）。
+ *     `startSnap`は描き始めの吸い付き（解釈せず補助へ渡す）。モデルを変えない。既定は `{ sourceShapeId: null, placedHandleNames: [] }`
  */
 
 /**
  * 吸い付きの補助が注入されなかった場合の既定値（吸い付かない）。InputTrackerのコンストラクタ第5引数の省略時に用いる。
  * 照会は常にnull、isVertexSnap・commitDrawnLine・joinDraggedEndpointは常にfalse、線を引いている途中かは常にfalse（今の2クリックの直線のまま）。
+ * isDrawnLineToolは常にfalse（持ち替えで選択を保たない）、getDrawnLineAnchorSourceは `{ sourceShapeId: null, placedHandleNames: [] }`。
  * 補助が無いときは曲線のツールの作成途中の線も`model.updateDraft`（`Path.updateDraftEnd`＝`setVertex`の追従）で動き、引っ張る点を求め直さない
  * （`startDraft`の始点に重なった2点から作るため、引っ張る点は最初2つとも始点と同じ座標。`setVertex`が終点の側の`control2`を終点の動いた差分だけ一緒に動かすので、
  * `control1`＝始点・`control2`＝終点の直線の形の`'bezier'`の区間1つのパスで確定する。版8の正しいデータ）。
@@ -171,6 +178,12 @@ const NO_SNAP_ASSIST = Object.freeze({
         return { drawing: false, startHandle: null };
     },
     cancelDrawnLinePress() {},
+    isDrawnLineTool() {
+        return false;
+    },
+    getDrawnLineAnchorSource() {
+        return { sourceShapeId: null, placedHandleNames: [] };
+    },
 });
 
 /**
@@ -854,7 +867,11 @@ export class InputTracker {
      * 中断した左ドラッグのうち拡大縮小・回転・グラデーションのドラッグ以外（本体ドラッグ・ハンドル変形）で頂点・位置の変化が残った場合は、#finishLeftDrag()で
      * 1件の編集操作として記録先へ確定する（選択集合のクリアより前のため、記録される選択集合は操作中のもの）。
      * 作成途中の図形の破棄・範囲選択の中断・拡大縮小・回転・グラデーションのドラッグの中断は編集操作として伝えない（編集操作は開いても前後が同じなので記録されない）。
-     * (2)currentModeの更新、(3)選択集合・ホバー状態の無条件クリア、(4)カーソル形状の再評価。
+     * (2)currentModeの更新、(3)選択集合・ホバー状態のクリア、(4)カーソル形状の再評価。
+     * (3)の選択集合は、持ち替えの規則（SelectionKeepRules.keepsSelectionOnModeChange。切り替える前の操作モード・図形種別がペン・曲線ツールかを渡す）が
+     * 保つと決めたときは図形の選択・選んでいるフォルダをそのまま残し、頂点の選択だけを空にする（clearSelectedVertices）。保つのはペン・曲線ツールから
+     * 選択・頂点の選択・作成のモードへ切り替えるときだけで、頂点の選択・点のツールから作成モードへの切り替えは今までどおり外す（clearSelection）。
+     * main.jsのツールの切り替えは先にfinishLineDrawing()で描いた分を終える（終えた線は補助が選ぶ）ので、描いている途中の持ち替えでも終えた線を選んだまま持ち替わる。
      * 作成途中の図形の破棄（cancelDraftの変更通知）は選択集合・ホバーのクリアより前に行われる。
      * 図形種別（currentShapeType）は変更しない。
      * @param {'select'|'create'|'pan'|'vertex'|'gradient'|'underlay'} mode 切り替え先の操作モード（OperationModeの値）
@@ -865,12 +882,24 @@ export class InputTracker {
             return;
         }
 
+        const keepsSelection = keepsSelectionOnModeChange({
+            fromMode: this.currentMode,
+            fromDrawnLineTool: this.#snapAssist.isDrawnLineTool(this.currentShapeType),
+            toMode: mode,
+        });
+
         this.#abortOngoingOperation();
 
         this.currentMode = mode;
         this.#anchorTool = null;
 
-        this.model.clearSelection();
+        if (keepsSelection) {
+            if (this.model.getSelectedVertices().length > 0) {
+                this.model.clearSelectedVertices();
+            }
+        } else {
+            this.model.clearSelection();
+        }
         this.model.clearHovered();
 
         this.#updateCursor();
@@ -905,8 +934,9 @@ export class InputTracker {
      * 有効な値の場合はcurrentShapeTypeを更新し、作成途中の図形（DRAWING状態）があれば
      * cancelDraft()で破棄してIDLE状態へ戻す。最後に、描いていなくても常に#resetSnapState()で
      * 吸い付きの状態と表示を消す（種別が変わると前の種別の照会結果が残るため）。
-     * 操作モード・選択集合・ホバー状態・カーソル形状は変更しない（図形作成モード中に呼ばれても
-     * モードは'create'のまま維持される）。
+     * 操作モード・ホバー状態・カーソル形状は変更しない（図形作成モード中に呼ばれても
+     * モードは'create'のまま維持される）。選択集合は、切り替え先がペン・曲線ツールのとき（SelectionKeepRules.keepsSelectionOnShapeTypeChange）は保ち、
+     * それ以外（四角・円・弧など）のとき、選択（図形の選択か選んでいるフォルダ）があればclearSelection()で外す（描き込む先は残る）。
      * @param {string} type 切り替え先の図形種別（SHAPE_TYPESのいずれか）
      */
     setShapeType(type) {
@@ -923,6 +953,10 @@ export class InputTracker {
         }
 
         this.#resetSnapState();
+
+        if (!keepsSelectionOnShapeTypeChange(this.#snapAssist.isDrawnLineTool(type)) && this.#hasSelection()) {
+            this.model.clearSelection();
+        }
     }
 
     /**
@@ -1259,6 +1293,14 @@ export class InputTracker {
         } else {
             this.model.clearSnapPoint();
         }
+    }
+
+    /**
+     * 図形の選択か選んでいるフォルダが1つ以上あるか（model.getSelectedIds()・model.getSelectedGroupIds()を読むだけ。何も変えない）。
+     * @returns {boolean} 図形かフォルダが1つ以上選ばれていればtrue
+     */
+    #hasSelection() {
+        return this.model.getSelectedIds().length > 0 || this.model.getSelectedGroupIds().length > 0;
     }
 
     /**
