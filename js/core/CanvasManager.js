@@ -98,30 +98,37 @@ const SELECTION_RECT_DASH = Object.freeze([4, 3]);
 const SNAP_INDICATOR_SIZE = 8;
 
 /**
- * 吸い付きの表示の塗りの色。
+ * 結合する吸い付き（端点への吸い付き）の表示の塗りの色。枠も同じ青（`SNAP_INDICATOR_STROKE_COLOR`）で、頂点の選択で選んだ点（青の塗り・青の枠）と同じ見た目になる。
  * @type {string}
  */
 const SNAP_INDICATOR_FILL_COLOR = '#4a90e2';
 
 /**
- * 吸い付くだけ（ほかの図形の頂点への吸い付き。結合しない）の表示の中の色。結合する吸い付き（`SNAP_INDICATOR_FILL_COLOR`）と見分けるため白にする。
- * 枠の色（`SNAP_INDICATOR_STROKE_COLOR`の`#1f4e8c`）は結合する吸い付きと同じで、大きさ・形は選ばれていない頂点のハンドル（白・枠`#4a90e2`）と同じ。
- * 吸い付く先の図形も選んでハンドルが出ていると、表示とハンドルが重なって見分けにくい。
+ * 吸い付くだけ（ほかの図形の頂点への吸い付き。結合しない）の表示の中の色。白にする。
+ * 枠は結合する吸い付きと同じ青で太く（`SNAP_INDICATOR_VERTEX_LINE_WIDTH`）描くので、中に白い点が残る形になり、選ばれていない頂点のハンドル（白の四角・細い青の枠）と見分けられる。
  * @type {string}
  */
 const SNAP_INDICATOR_VERTEX_FILL_COLOR = '#ffffff';
 
 /**
- * 吸い付きの表示の枠の色。
+ * 吸い付きの表示の枠の色（結合する吸い付き・吸い付くだけの両方。頂点のハンドルの枠と同じ青）。
  * @type {string}
  */
-const SNAP_INDICATOR_STROKE_COLOR = '#1f4e8c';
+const SNAP_INDICATOR_STROKE_COLOR = '#4a90e2';
 
 /**
- * 吸い付きの表示の枠の太さ（スクリーン座標のCSSピクセル）。描画時に`÷ view.scale`して画面上一定にする。
+ * 結合する吸い付きの表示の枠の太さ（スクリーン座標のCSSピクセル）。描画時に`÷ view.scale`して画面上一定にする。
  * @type {number}
  */
 const SNAP_INDICATOR_LINE_WIDTH = 1.5;
+
+/**
+ * 吸い付くだけの表示の枠の太さ（スクリーン座標のCSSピクセル）。描画時に`÷ view.scale`して画面上一定にする。
+ * 目安の値で、テストプレイで見え方を見て変えてよい（変えるのはこの定数だけ）。
+ * 枠は正方形の辺の上に描くので、外側は一辺より太さの半分ずつ外へ出て、中の白は一辺から太さを引いた大きさになる。
+ * @type {number}
+ */
+const SNAP_INDICATOR_VERTEX_LINE_WIDTH = 3;
 
 /** 頂点のハンドルの大きさ（画面上のpx。一辺）。 */
 const VERTEX_HANDLE_SIZE = 8;
@@ -279,7 +286,7 @@ export class CanvasManager {
      *   → (2-2)外枠とそのハンドル（scaleFrame。頂点のハンドルの後・作成中の図形の前。省略・nullなら描かない）
      *   → (2-3)グラデーションのハンドル（gradientHandles。外枠の後。省略・nullなら描かない）
      *   → (2-4)引き直しの線（gradientDrawLine。グラデーションのハンドルの後・作成中の図形の前。省略・nullなら描かない）
-     * → (3)作成中の図形 → (3-2)吸い付きの表示 → (4)選択矩形。
+     * → (3)作成中の図形 → (3-1)線を引いている途中の点（draftVertexHandles。作成中の図形の後・吸い付きの表示の前）→ (3-2)吸い付きの表示 → (4)選択矩形。
      * 状態・図形種別・グラデーションの値の決まりを判定せず、渡された位置を描くだけ。
      * 頂点のハンドルを全図形の描画後にまとめて描くのは、複数選択時に前面の図形が背面図形のハンドルを覆い隠さないためである。
      * @param {Array<Object>} shapes - draw(ctx) / drawOutline(ctx, viewScale, color) / drawHover(ctx, viewScale) メソッドを持つ図形オブジェクトの配列
@@ -309,6 +316,9 @@ export class CanvasManager {
      *     図形1つの描く単位（`group`の中の図形を含む。アウトライン表示でないとき）だけに`drawWithOpacity`でかける。複合パス・ホバーの強調・ハンドル・外枠・作成中の図形・アウトライン表示はかけない。値は引数で受け取り、モデルを持たない
      * @param {function(Object): ({minX:number, minY:number, maxX:number, maxY:number}|null)} [state.measureShapeBounds] -
      *     図形 → 線を含む外枠（ワールド座標。まとめて薄く描く画面外のキャンバスの範囲に使う）。省略時は常に`null`（落とし方で描く）
+     * @param {Array<{shapeId: (string|null), handles: Array<{x: number, y: number, selected: boolean}>}>} [state.draftVertexHandles] -
+     *     線を引いている途中の点（ワールド座標の位置。形は`vertexHandles`と同じで、`shapeId`は読まない（`null`でもよい）。`selected`を読み、選ばれていない頂点のハンドルと同じ見た目で描く）。
+     *     作成中の図形の後・吸い付きの表示の前に描く（作成途中の線の線が四角に重ならず、描き足す元の線の端点の四角が作成途中の線の下に隠れないため）。省略時は空配列
      * @param {Object|null} [state.draftShape] - 作成中の未確定図形。draw(ctx) メソッドを持つ場合、全図形・ハンドルの後に重ねて描画する
      * @param {{x1: number, y1: number, x2: number, y2: number}|null} [state.selectionRect] - 範囲選択中の選択矩形。
      *     ワールド座標の対角2点（正規化不要。幅・高さが負でもよい）。非nullの場合、最前面に描画する
@@ -317,7 +327,7 @@ export class CanvasManager {
      *     省略時は倍率1.0・オフセット(0,0)
      * @param {{x: number, y: number}|null} [state.snapPoint] - 吸い付きの表示の点（ワールド座標）。
      *     非nullの場合、作成中の図形の後・選択矩形の前に、画面上一定の大きさの正方形で描画する
-     * @param {boolean} [state.snapPointVertex] - 真なら吸い付くだけ（中が白の正方形）、偽なら結合する吸い付き（中を塗った正方形）の表示。省略時は偽
+     * @param {boolean} [state.snapPointVertex] - 真なら吸い付くだけ（青の太い枠で中に白い点が残る正方形）、偽なら結合する吸い付き（青で塗った正方形・同じ青の枠）の表示。省略時は偽
      * @param {boolean} [state.outline] - 真ならアウトライン表示（図形・作成中の図形を drawOutline で描く）。省略時は偽（通常描画）
      * @param {boolean} [state.darkBackground] - 真なら黒の背景用の配色の組、偽なら白の背景用の配色の組を使う。省略時は偽
      * @param {boolean} [state.showGrid] - 偽なら背景グリッド（細線・太線）のみ描かない（軸線・原点マークは常に描く）。省略時は真
@@ -325,7 +335,7 @@ export class CanvasManager {
      *     描く下絵（ワールド座標の左上・描く幅と高さ・不透明度の%（0〜100）・枠を描くか・角のハンドルの位置）。値は引数で受け取り、下絵の状態を持たない。省略時・nullは描かない
      * @param {string} [state.underlayFrameColor] - 下絵の枠の線の色（CSSの色の文字列）。呼び出し側が配色の定義から読んで渡す。省略時・空文字は枠を描かない
      */
-    render(shapes, { hoveredId = null, draftShape = null, selectionRect = null, view = DEFAULT_VIEW, snapPoint = null, snapPointVertex = false, outline = false, darkBackground = false, showGrid = true, vertexHandles = [], scaleFrame = null, compoundPaths = [], gradientHandles = null, gradientDrawLine = null, shapeOpacities = new Map(), measureShapeBounds = () => null, groupLayers = [], measureGroupBounds = () => null, clipLayers = [], underlay = null, underlayFrameColor = '', bezierHandles = [], bezierHandleColor = '' } = {}) {
+    render(shapes, { hoveredId = null, draftShape = null, selectionRect = null, view = DEFAULT_VIEW, snapPoint = null, snapPointVertex = false, outline = false, darkBackground = false, showGrid = true, vertexHandles = [], draftVertexHandles = [], scaleFrame = null, compoundPaths = [], gradientHandles = null, gradientDrawLine = null, shapeOpacities = new Map(), measureShapeBounds = () => null, groupLayers = [], measureGroupBounds = () => null, clipLayers = [], underlay = null, underlayFrameColor = '', bezierHandles = [], bezierHandleColor = '' } = {}) {
         const dpr = this.#pixelRatio;
         const scheme = darkBackground ? COLOR_SCHEMES.dark : COLOR_SCHEMES.light;
 
@@ -413,6 +423,9 @@ export class CanvasManager {
                 draftShape.draw(this.ctx);
             }
         }
+
+        // 6-1. 線を引いている途中の点を、作成中の図形の後・吸い付きの表示の前に描画する
+        this.#drawVertexHandles(draftVertexHandles, view.scale);
 
         // 6-2. 吸い付きの表示があれば、作成中の図形の上・選択矩形の下に描画する
         if (snapPoint) {
@@ -525,7 +538,7 @@ export class CanvasManager {
      * - 大きさ・線幅は`÷ scale`し、画面上で一定にする。
      * - 倍率が正の有限値でなければ描かない。
      * - スタイルは`save()`/`restore()`で後続の描画へ残さない。
-     * @param {Array<{shapeId: string, handles: Array<{x: number, y: number, selected: boolean}>}>} vertexHandles - 描くハンドル
+     * @param {Array<{shapeId: (string|null), handles: Array<{x: number, y: number, selected: boolean}>}>} vertexHandles - 描くハンドル（`shapeId`は読まない。`null`でもよい）
      * @param {number} scale - ビュー変換の倍率（ワールド長 → スクリーン長の係数）
      */
     #drawVertexHandles(vertexHandles, scale) {
@@ -699,14 +712,15 @@ export class CanvasManager {
     }
 
     /**
-     * 吸い付きの表示（結合する吸い付き＝中を塗った正方形、吸い付くだけ＝中が白の正方形。画面上一定の大きさ。中心が渡された点）を描画する。
+     * 吸い付きの表示（結合する吸い付き＝青で塗った正方形・同じ青の枠、吸い付くだけ＝同じ青の太い枠で中に白い点が残る正方形。画面上一定の大きさ。中心が渡された点）を描画する。
      * 呼び出し時点でワールド座標の描画変換が設定済みであることを前提とする。
-     * - 大きさ・線幅は`÷ scale`し、画面上で一定（`SNAP_INDICATOR_SIZE`px・`SNAP_INDICATOR_LINE_WIDTH`px）にする。
+     * - 大きさ・線幅は`÷ scale`し、画面上で一定（大きさ`SNAP_INDICATOR_SIZE`px、線幅は結合する吸い付きが`SNAP_INDICATOR_LINE_WIDTH`px・吸い付くだけが`SNAP_INDICATOR_VERTEX_LINE_WIDTH`px）にする。
+     * - 枠は正方形の辺の上に描くので、太い枠の外側は一辺より枠の太さの半分ずつ外へ出る。
      * - 倍率が正の有限値でなければ描かない。
      * - スタイルは`save()`/`restore()`で後続の描画へ残さない。
      * @param {{x: number, y: number}} point - 表示する点（ワールド座標。正方形の中心）
      * @param {number} scale - ビュー変換の倍率（ワールド長 → スクリーン長の係数）
-     * @param {boolean} vertex - 真なら吸い付くだけの表示（中の色が`SNAP_INDICATOR_VERTEX_FILL_COLOR`）、偽なら結合する吸い付きの表示（`SNAP_INDICATOR_FILL_COLOR`）
+     * @param {boolean} vertex - 真なら吸い付くだけの表示（中の色が`SNAP_INDICATOR_VERTEX_FILL_COLOR`、線幅が`SNAP_INDICATOR_VERTEX_LINE_WIDTH`）、偽なら結合する吸い付きの表示（`SNAP_INDICATOR_FILL_COLOR`、線幅が`SNAP_INDICATOR_LINE_WIDTH`）
      */
     #drawSnapIndicator(point, scale, vertex) {
         if (!(scale > 0) || !Number.isFinite(scale)) {
@@ -715,7 +729,7 @@ export class CanvasManager {
         const size = SNAP_INDICATOR_SIZE / scale;
 
         this.ctx.save();
-        this.ctx.lineWidth = SNAP_INDICATOR_LINE_WIDTH / scale;
+        this.ctx.lineWidth = (vertex ? SNAP_INDICATOR_VERTEX_LINE_WIDTH : SNAP_INDICATOR_LINE_WIDTH) / scale;
         this.ctx.fillStyle = vertex ? SNAP_INDICATOR_VERTEX_FILL_COLOR : SNAP_INDICATOR_FILL_COLOR;
         this.ctx.strokeStyle = SNAP_INDICATOR_STROKE_COLOR;
         this.ctx.beginPath();

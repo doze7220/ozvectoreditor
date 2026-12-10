@@ -188,7 +188,7 @@
         *   `keepsSelectionOnModeChange({ fromMode, fromDrawnLineTool, toMode })`・`keepsSelectionOnShapeTypeChange(toDrawnLineTool)` を2章の要件3の判定の順のとおりに足す。JSDoc に判定の表・それぞれの行の理由（スポイトは選択モード、点のツールは頂点の選択のモード、作成モードへの切り替えは続く `setShapeType` が種類で決めること、頂点の選択のモード（頂点の選択・点のツール）から作成モードへは今のまま外すこと（発注者の決定。`P` の仲間の順で点のツールから一回りしてペンへ戻るときも外れる））・呼ぶ側（`InputTracker.setMode`・`setShapeType`）・引数を書き換えないことを書く。`fromDrawnLineTool`・`toDrawnLineTool` は `true` のときだけ真として扱う（`=== true`）。
         *   テスト：`keepsSelectionOnModeChange` は、作成（ペン・曲線＝真）→選択・頂点の選択・作成は真、作成（真）→パン・グラデーション・下絵は偽、作成（偽＝四角など）→選択・頂点の選択は偽、頂点の選択→作成・選択・パンは偽（点のツールから一回りしてペンへ戻るときは外れる）、選択→頂点の選択・作成は偽、グラデーション→作成は偽、選択→選択（同じモードの再指定）は偽。`fromDrawnLineTool` に `'pen'`・`1` など真偽値以外を渡すと偽の扱い。`keepsSelectionOnShapeTypeChange(true)` は真、`false`・`undefined` は偽。
 
-*   [ ] タスク4: `CanvasManager` の吸い付きの印の見た目と、線を引いている途中の点の描画
+*   [x] タスク4: `CanvasManager` の吸い付きの印の見た目と、線を引いている途中の点の描画
     *   **監査** : あり（描画順の追加と描き方の変更）
     *   **対象ファイル** :
         *   `./js/core/CanvasManager.js` :（更新）
@@ -312,7 +312,9 @@
 
 ### タスク4: `CanvasManager` の吸い付きの印の見た目と、線を引いている途中の点の描画
 *   **作業内容** :
-    *   （未記入）
+    *   `js/core/CanvasManager.js`：`SNAP_INDICATOR_STROKE_COLOR` を `#4a90e2` に、新しい定数 `SNAP_INDICATOR_VERTEX_LINE_WIDTH = 3` を足し、`#drawSnapIndicator` の線幅を `vertex` で選ぶ形にした（位置・一辺は変更なし）。吸い付き関連の定数・`#drawSnapIndicator`・`render` の `snapPointVertex` の JSDoc を今の形（結合＝青の塗り・同じ青の枠、吸い付くだけ＝同じ青の太い枠で中に白い点）に直した。
+    *   `render` に `draftVertexHandles = []` を足し、作成中の図形の描画（6.）の後・吸い付きの表示（6-2.）の前に `// 6-1.` として `#drawVertexHandles` で描く。`render` の JSDoc に描画順 (3-1) と `@param state.draftVertexHandles` を追記。`#drawVertexHandles` の引数型を `shapeId: (string|null)`（読まない）に直した。先頭の責務定義は今の列挙で足りるため変更なし。
+    *   `node --test` 全件合格（5910 件、fail 0）、`node tools/check-rules.js` 合格。
 
 ### タスク5: `EndpointSnapper` で終えた線を選び、描き足しの元の線とツールの種類の照会を足す（テストつき）
 *   **作業内容** :
