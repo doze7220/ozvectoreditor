@@ -409,7 +409,7 @@
         *   テスト（`CanvasFileOperations.conflict.test.js`）：ぶつからなければ小窓を出さず作成／上書きで `overwriteCanvasFromShapes` に識別子と図形が渡る（一部読めなければ `partialRead`）／上書きが `true`（入れ替え後の書き込みの失敗を模した `issue: 'writeFailed'` を含む）なら `readFailed` を出さない、`false` で `issue` が `'writeFailed'` なら通知なし、`false` でそれ以外なら `readFailed`／リネーム → 欄の初めの値が `suggestion` → 確定した名前もぶつかれば小窓がもう一度出る → ぶつからなければその名前で作成／欄のキャンセル・小窓のキャンセルで何も作らず通知なし／小窓の間は `getState().busy` が真。既存の `openFile` のテストの偽の `canvasLibrary` に `checkNewCanvasName`（`{ name, conflict: null, projectName: '', suggestion: null }`）を足す。パレットの `promptCanvasName` のテスト（偽の `window.prompt` の引数と戻り値）。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク13を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク14: 開発資料（`PROJECT_ARCHITECTURE.md`）へ『開発資料の更新予定』を反映する（固定タスク）
+*   [x] タスク14: 開発資料（`PROJECT_ARCHITECTURE.md`）へ『開発資料の更新予定』を反映する（固定タスク）
     *   **監査** : なし（資料の反映。全タスクの後の通しの監査で見られる）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（更新）
@@ -533,7 +533,8 @@
 
 ### タスク14: 開発資料（`PROJECT_ARCHITECTURE.md`）へ『開発資料の更新予定』を反映する（固定タスク）
 *   **作業内容** :
-    *   (未記入)
+    *   `PROJECT_ARCHITECTURE.md` を『開発資料の更新予定』のとおり反映した：1章 `io/` の行の保存先、1章「判断の要る向き」の `DragTracker` を生成して持つ数（3つ）と `edit/` 内の import の形（`CanvasLibrary` → `CanvasTreeRules`・`CanvasNameRules`、`CanvasNameRules` → `CanvasTreeRules`）、2章 責務の持ち主に2行（木の規則・名前の規則）。`import-rules` の表は変えていない。各タスクの追記による追加の更新はなかった。
+    *   `node --test`：6079件 pass・fail 0。`node tools/check-rules.js`：終了コード0。
 
 ## 5. 懸念事項・要確認ポイント
 *   **タスク5の判断・注意**：
