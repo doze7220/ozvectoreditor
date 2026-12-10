@@ -1,5 +1,5 @@
 /**
- * 責務：ブラウザ内保存先（IndexedDB）へのキャンバス記録と最後に開いていたキャンバスの識別子の読み書きを担う。
+ * 責務：ブラウザ内保存先（IndexedDB）へのキャンバス記録・最後に開いていたキャンバスの識別子・キャンバスの一覧の構成（プロジェクト・フォルダ・置き場所）と開閉の読み書きを担う。
  * IndexedDBのAPIを呼ぶのは本モジュールと、下絵の記録（別のデータベース）の`UnderlayStorage`だけ。作業データの中身は解釈しない。
  */
 
@@ -11,6 +11,8 @@
  * - canvasStoreName: キャンバス記録のオブジェクトストア名（`keyPath: 'id'`）。
  * - metaStoreName: 補助情報のオブジェクトストア名（キーは外部指定の文字列）。
  * - lastOpenedKey: metaストア内の「最後に開いていたキャンバスの識別子」のキー。
+ * - canvasTreeKey: metaストア内の「キャンバスの一覧の構成（プロジェクト・フォルダ・置き場所）」のキー。
+ * - collapsedNodeIdsKey: metaストア内の「閉じているプロジェクト・フォルダの識別子の配列」のキー。
  *
  * 他のタブが古い版でデータベースを開いている場合の`onversionchange`は扱っていない
  * （版を上げるときは、自タブの接続を閉じる処理を足すこと）。
@@ -19,15 +21,23 @@
  *   1. databaseVersionを+1する
  *   2. `#handleUpgrade`に、`event.oldVersion`に応じた旧版からの移行処理（ストアの追加・インデックスの作成等）を追加する
  *      （版1のストア作成は「無ければ作成」のため、旧版から順に適用されるよう条件を書くこと）
- * @type {Readonly<{databaseName: string, databaseVersion: number, canvasStoreName: string, metaStoreName: string, lastOpenedKey: string}>}
+ * @type {Readonly<{databaseName: string, databaseVersion: number, canvasStoreName: string, metaStoreName: string, lastOpenedKey: string, canvasTreeKey: string, collapsedNodeIdsKey: string}>}
  */
 const STORAGE_CONFIG = Object.freeze({
     databaseName: 'oz-vector-editor',
     databaseVersion: 1,
     canvasStoreName: 'canvases',
     metaStoreName: 'meta',
-    lastOpenedKey: 'lastOpenedCanvasId'
+    lastOpenedKey: 'lastOpenedCanvasId',
+    canvasTreeKey: 'canvasTree',
+    collapsedNodeIdsKey: 'canvasTreeCollapsed'
 });
+
+/**
+ * キャンバスの一覧の構成（プロジェクト・フォルダ・キャンバスの置き場所）。
+ * 本モジュールは中身を解釈しない不透明な値（形の正本は`edit/CanvasTreeRules.js`の`CanvasTree`）。
+ * @typedef {Object} CanvasTreeData
+ */
 
 /**
  * キャンバス記録：1つのキャンバスの保存単位。
@@ -59,6 +69,7 @@ const STORAGE_CONFIG = Object.freeze({
  * 書き込み順序の保証:
  *   すべての読み書きは、メソッドの呼び出し時点で同期的にトランザクションを生成する（内部で`await`を挟まない）。
  *   IndexedDBは範囲が重なるreadwriteトランザクションを生成順に実行するため、書き込みは呼び出し順に反映される
+ *   （記録と補助情報の2つのストアにまたがるトランザクションも同じ）
  *   （呼び出し側（CanvasLibrary）の保存と切り替え・削除の順序保証はこの性質に依存する）。
  *
  * 依存の制約:
@@ -208,6 +219,99 @@ export class CanvasStorage {
     setLastOpenedId(id) {
         return this.#runTransaction([STORAGE_CONFIG.metaStoreName], 'readwrite', (transaction) => {
             transaction.objectStore(STORAGE_CONFIG.metaStoreName).put(id, STORAGE_CONFIG.lastOpenedKey);
+            return () => undefined;
+        });
+    }
+
+    /**
+     * 保存されているキャンバスの一覧の構成（プロジェクト・フォルダ・置き場所）を読み出す。検証は呼び出し側の責務。
+     * @returns {Promise<CanvasTreeData|null>} 保存されていなければ`null`
+     */
+    getCanvasTree() {
+        return this.#runTransaction([STORAGE_CONFIG.metaStoreName], 'readonly', (transaction) => {
+            const request = transaction.objectStore(STORAGE_CONFIG.metaStoreName).get(STORAGE_CONFIG.canvasTreeKey);
+            return () => (request.result === undefined ? null : request.result);
+        });
+    }
+
+    /**
+     * 閉じているプロジェクト・フォルダの識別子の配列を読み出す。検証は呼び出し側の責務。
+     * @returns {Promise<unknown|null>} 保存されていなければ`null`
+     */
+    getCollapsedNodeIds() {
+        return this.#runTransaction([STORAGE_CONFIG.metaStoreName], 'readonly', (transaction) => {
+            const request = transaction.objectStore(STORAGE_CONFIG.metaStoreName).get(STORAGE_CONFIG.collapsedNodeIdsKey);
+            return () => (request.result === undefined ? null : request.result);
+        });
+    }
+
+    /**
+     * 閉じているプロジェクト・フォルダの識別子の配列を書き込む。
+     * @param {string[]} ids 閉じているプロジェクト・フォルダの識別子
+     * @returns {Promise<void>} トランザクションの完了で解決する
+     */
+    setCollapsedNodeIds(ids) {
+        return this.#runTransaction([STORAGE_CONFIG.metaStoreName], 'readwrite', (transaction) => {
+            transaction.objectStore(STORAGE_CONFIG.metaStoreName).put(ids, STORAGE_CONFIG.collapsedNodeIdsKey);
+            return () => undefined;
+        });
+    }
+
+    /**
+     * 構成の書き込みと、複数のキャンバス記録の削除・書き込みを、1つのトランザクションでまとめて行う。
+     * 処理の順は、`deleteRecordIds`の削除、`putRecords`の書き込み、`tree`の書き込み。
+     * どれかが失敗すれば全体が中断されrejectする（一部だけ変わった状態を残さない）。
+     * @param {Object} change 変更の内容
+     * @param {CanvasTreeData} change.tree 書き込む構成
+     * @param {CanvasRecord[]} [change.putRecords] 書き込む記録
+     * @param {string[]} [change.deleteRecordIds] 削除する記録の識別子
+     * @returns {Promise<void>} トランザクションの完了で解決する
+     */
+    commitTreeChange({ tree, putRecords = [], deleteRecordIds = [] }) {
+        return this.#runTransaction([STORAGE_CONFIG.canvasStoreName, STORAGE_CONFIG.metaStoreName], 'readwrite', (transaction) => {
+            const canvasStore = transaction.objectStore(STORAGE_CONFIG.canvasStoreName);
+            for (const id of deleteRecordIds) {
+                canvasStore.delete(id);
+            }
+            for (const record of putRecords) {
+                canvasStore.put(record);
+            }
+            transaction.objectStore(STORAGE_CONFIG.metaStoreName).put(tree, STORAGE_CONFIG.canvasTreeKey);
+            return () => undefined;
+        });
+    }
+
+    /**
+     * キャンバス記録の書き込みと、保存されている構成の更新を、1つのトランザクションで行う。
+     * 使い手は、置き場所がまだ構成に書かれていないキャンバスの記録を書く`CanvasLibrary`の自動保存
+     * （記録と置き場所を同じトランザクションで書くためにある）。
+     * 記録を書き、同じトランザクションの中で保存されている構成を読み、`updateTree`の戻り値が`null`でなければ構成として書く。
+     * `updateTree`が例外を投げたらトランザクション全体を中断する（記録も書かれずrejectする）。
+     * 本モジュールは構成の中身を解釈しない。
+     * @param {CanvasRecord} record 書き込む記録
+     * @param {(stored: CanvasTreeData|null) => (CanvasTreeData|null)} updateTree 保存されている構成（無ければ`null`）から、書く構成（書かないなら`null`）を返す関数
+     * @returns {Promise<void>} トランザクションの完了で解決する
+     */
+    putRecordWithTreeUpdate(record, updateTree) {
+        return this.#runTransaction([STORAGE_CONFIG.canvasStoreName, STORAGE_CONFIG.metaStoreName], 'readwrite', (transaction) => {
+            transaction.objectStore(STORAGE_CONFIG.canvasStoreName).put(record);
+            const metaStore = transaction.objectStore(STORAGE_CONFIG.metaStoreName);
+            const request = metaStore.get(STORAGE_CONFIG.canvasTreeKey);
+            request.onsuccess = () => {
+                try {
+                    const stored = request.result === undefined ? null : request.result;
+                    const next = updateTree(stored);
+                    if (next !== null) {
+                        metaStore.put(next, STORAGE_CONFIG.canvasTreeKey);
+                    }
+                } catch (error) {
+                    try {
+                        transaction.abort();
+                    } catch (abortError) {
+                        void abortError;
+                    }
+                }
+            };
             return () => undefined;
         });
     }

@@ -133,7 +133,7 @@
 *   import の向きの表（`import-rules`）は変えない（本計画の形では表の範囲で収まる）。各タスクで影響が判明したら、この欄へ追記する。
 
 ## 3. タスクリスト
-*   [ ] タスク1: 保存先に構成の口を足す（`CanvasStorage` の `meta` の2キー・まとめた書き込み）
+*   [x] タスク1: 保存先に構成の口を足す（`CanvasStorage` の `meta` の2キー・まとめた書き込み）
     *   **監査** : あり（保存の形の変更・トランザクションの新しい口）
     *   **対象ファイル** :
         *   `./js/io/CanvasStorage.js` :（更新）
@@ -423,7 +423,10 @@
 
 ### タスク1: 保存先に構成の口を足す（`CanvasStorage` の `meta` の2キー・まとめた書き込み）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/io/CanvasStorage.js` のみ変更。`STORAGE_CONFIG` に `canvasTreeKey: 'canvasTree'`・`collapsedNodeIdsKey: 'canvasTreeCollapsed'` を足し（版は1のまま、`#handleUpgrade` は不変）、JSDoc・typedef `CanvasTreeData`（不透明な値）を足した。
+    *   公開メソッド `getCanvasTree`・`getCollapsedNodeIds`・`setCollapsedNodeIds`・`commitTreeChange({ tree, putRecords, deleteRecordIds })`（削除→記録の書き込み→構成の書き込みを1トランザクション）・`putRecordWithTreeUpdate(record, updateTree)`（記録を書き、同じトランザクション内で構成を読み、`updateTree` の戻り値が `null` でなければ書く。例外時は `transaction.abort()`）を足した。すべて `#runTransaction` 経由で同期的にトランザクションを生成する。
+    *   先頭の責務定義を直し、クラスJSDocの「書き込み順序の保証」に2ストアにまたがる旨を足した。
+    *   `node --test`：5885件 pass・fail 0。`node tools/check-rules.js`：終了コード0。
 
 ### タスク2: 書き出すファイル名の比べ方の元（`DocumentFileIO.toCanvasNameKey`）
 *   **作業内容** :
@@ -503,3 +506,4 @@
 *   **`CanvasLibrary` の大きさ**：手順（構成の状態・プロジェクト／フォルダの操作・上書き）が足され、さらに大きくなる。判定・計算は2つの規則のファイルへ出したが、中身ごとの削除・新規作成・上書きが切り替え・保存の順序の private 状態を同期区間で使うため、手順は分けなかった（分けると REQ の「今の順序の保証を崩さない」を守りにくい）。
 *   **`getState()` の計算**：`rows` を `getState()` のたびに組み立てる（並べ替えを含む）。`getState()` は図形の一覧のロックの判定などで何度も呼ばれるが、キャンバスの数は多くても数百の想定で、目に見える遅さにはならないと判断した（性能のためだけの仕組みは足さない）。
 *   **テストを置かないもの**：`CanvasStorage` の新しい口（`indexedDB`）・`CanvasListRowDrag`（`window` の購読・`requestAnimationFrame`）・`CanvasNameConflictDialog`（`<dialog>`）・`findRowIdAt`（`elementFromPoint`）は `node --test` で確かめられず、発注者のテストプレイ（REQ の1〜10）で確かめる。
+*   **タスク1の追記**：`putRecordWithTreeUpdate` は IndexedDB の `onsuccess` 内で `updateTree` の例外を捕捉して `transaction.abort()` するので、reject は `onabort` 経由（`transaction.error` は `null` のことがあり、その場合は既定の Error になる）。実ブラウザでの2ストアのトランザクションは発注者のテストプレイで確認を推奨（`CanvasStorage` にテストは無い）。開発資料の更新予定への追加はなし。
