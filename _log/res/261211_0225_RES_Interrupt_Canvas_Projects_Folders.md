@@ -544,6 +544,7 @@
     *   `CanvasTreeRules.canDeleteContainer(tree, id)` を足し（プロジェクトは2つ以上のとき真・フォルダは一覧にあれば真・それ以外は偽）、`buildCanvasTreeRows` の `deletable` と `CanvasLibrary.deleteNode` の受理条件の両方から呼ぶ形にした。動きは変えていない。`CanvasTreeRules.test.js` にテストを足した。
     *   `getState().rows` の材料を `#namedCanvases()` にし、`CanvasPalette.promptCanvasName` の文言を `RENAME_PROMPTS.canvas` にした。
     *   発注者の決定：`CanvasLibrary.moveNode` は構成の書き込み成功後に `#expandContainers(parentId)` を呼び、移し先と上の入れ物を開く（失敗時は呼ばない。開閉の変化は自動保存の契機にしない）。クラスと `moveNode` の JSDoc に追記し、`CanvasLibrary.treeNodes.test.js` にテストを1件足した。5章の該当記述も直した。
+    *   `#expandContainers` の JSDoc の使い手の説明を、呼び手に `moveNode` が加わったことに合わせて「新しい物を作った後・移した後に見えるようにする操作」に直した（文言のみ）。
 
 ## 5. 懸念事項・要確認ポイント
 *   **タスク5の判断・注意**：
