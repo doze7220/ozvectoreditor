@@ -342,7 +342,7 @@
         *   テスト：`ROW_DRAG_THRESHOLD_PX` が 3 であること（1件）。図形の一覧の既存のテスト（`ListDragRules`・`ItemListRowDrag`・`ItemListWiring` 等）がそのまま通ること。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク10を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク11: キャンバスの一覧の行のドラッグ（`CanvasListRowDrag` 新規・パレットのドラッグの見た目・`Esc`）
+*   [x] タスク11: キャンバスの一覧の行のドラッグ（`CanvasListRowDrag` 新規・パレットのドラッグの見た目・`Esc`）
     *   **監査** : あり（新しい仕組み・ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/wiring/CanvasListRowDrag.js` :（新規）
@@ -508,7 +508,13 @@
 
 ### タスク11: キャンバスの一覧の行のドラッグ（`CanvasListRowDrag` 新規・パレットのドラッグの見た目・`Esc`）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/wiring/CanvasListRowDrag.js`（新規）：`DragTracker` を1つ持ち、`press(id, event)`（`clearSuppressedClick`→`canStartNodeDrag`→`begin`。`threshold: ROW_DRAG_THRESHOLD_PX`・`suppressClick: 'whenMoved'`）・`cancel()`・`isActive()`・`consumeSuppressedClick()`。しきい値超えで `resolveDraggedRowIds` の結果を `setDraggedRows`、毎フレーム `resolveAutoScrollTop`、動く・毎フレームで `findRowIdAt`→`resolveDropParent`→`showDropTarget`、離したとき後始末の後に落とし先を求め直して `applyMove`。`window` の capture の `mousedown` を行のドラッグ中は止める。
+    *   `js/palette/CanvasPalette.js`：コールバック `onRowPress`・`consumeSuppressedClick`（関数でなければ `Error`）、一覧の `mousedown`（`draggable` の行の上、✎・🗑 の上を除く。`preventDefault` しない）、`click` の最初の `consumeSuppressedClick()`、公開 `setDraggedRows`・`showDropTarget`・`getListArea`・`setScrollTop`・`findRowIdAt`。控え（`#draggedIds`・`#dropTargetId`）と行の要素の対応（`#rowElements`）を持ち、`render` で作り直した後に当て直す。クラスの JSDoc に「■ 行のドラッグの表示」、typedef の `draggable` の説明を直した。
+    *   `index.html`：`.canvas-row.dragging`（`opacity: 0.4`）・`.canvas-row.drop-target`（`--color-drop-inside-background`・`--color-accent` の枠）。
+    *   `js/main.js`：`CanvasListRowDrag` を import し、パレットの後に生成（`isLocked` は `isCanvasManageLocked(canvasFileOperations.getState())`、`isOtherDragging` は `inputTracker.isDragging() || itemListWiring.isRowDragging() || sidePanelWiring.isDragging()`）。パレットの `onRowPress`・`consumeSuppressedClick` を渡す。`shortcutActions` の `isDragging`・`isCancelableDrag` に `canvasListRowDrag.isActive()`、`cancel` の先頭に `canvasListRowDrag.cancel() ||`、コメントを直した。
+    *   JSDoc のみ：`ListDragRules`（先頭の責務定義・`resolveDraggedRowIds` の `rows` の型を `Array<{id, ancestorIds}>` に）、`DragTracker`（使う側を4つに）、`MenuItemRules`（先頭・`isCanvasManageLocked`）、`KeyboardShortcuts`（`cancel` の説明）。
+    *   テスト：`test/palette/CanvasPalette.test.js` に、必須コールバック2つの追加、`onRowPress` を呼ぶ行・呼ばない所（プロジェクト・✎・🗑）、`consumeSuppressedClick` が真のときの click、`setDraggedRows`・`showDropTarget` のクラス（`render` の後も残る）、`findRowIdAt` を追加。
+    *   `node --test`：6069件 pass・fail 0。`node tools/check-rules.js`：終了コード0。
 
 ### タスク12: 名前がぶつかったときの小窓（`CanvasNameConflictDialog` 新規・`index.html`）
 *   **作業内容** :
@@ -554,6 +560,12 @@
     *   `deletable` 偽の 🗑 は `disabled` のため click は届かないが、念のため `#handleListClick` でも `deletable` を見てから confirm を出す。
     *   `.canvas-row` に `align-items: center` を足した（三角・絵を縦中央にそろえるため。名前・✎・🗑 の `.tool-btn` は `height: 100%` のまま）。プロジェクトの絵の色（#d07bd0）は目安。
     *   目視確認の推奨：字下げ（深さ1〜7以上で上限の96pxで止まること）・三角の開閉・＋プロジェクト／＋フォルダの帯の収まり（パネル幅223px）・プロジェクトの絵とフォルダの絵の見分け・知らせの欄の表示・パネルの高さ配分（`SidePanelColumn` は実測で求まるので変更なしの想定）。
+*   **タスク11の判断・注意**：
+    *   `CanvasListRowDrag` は `DragTracker`・`ListDragRules`・`CanvasTreeRules` だけを import（ほかの `wiring/` は import しない）。`CanvasListRowDrag` には単体テストを置いていない（`DragTracker` が `window` の購読に依存するため。`ItemListRowDrag` と同じ扱い）。
+    *   行を押した時点の `draggable` の判定は、`CanvasPalette` が `rows` の `draggable` で呼ぶ・呼ばないを決め、`CanvasListRowDrag.press` が `canStartNodeDrag` で再度判定する（二重だが、パレットは「押下を知らせる行」の絞りだけ、規則の判定は `CanvasTreeRules` の1か所）。
+    *   離したときの `applyMove` は、離した位置で `resolveDropParent` を求め直した結果（`moveNode` 側も `resolveDropParent` の結果と一致するときだけ受理する）。
+    *   目視確認の推奨：キャンバス・フォルダのドラッグ（しきい値 3px、動かさずに離すと今までどおり開く・開閉）、落とし先の行の強調とうすい表示、一覧の端での自動スクロール、`Esc` での取りやめ、ほかのドラッグ（図形の一覧・列の境目・キャンバスのパン）中は始まらないこと、ロック中は始まらないこと、移した行が閉じたフォルダの中に隠れる件（タスク8・9の既知の要判断）。
+    *   開発資料の更新予定への追加はなし（`wiring/` が `DragTracker` を生成して持つ数が3つになる件は記載済み）。ただし `DragTracker` の使う側が `InputTracker`・`ItemListRowDrag`・`CanvasListRowDrag`・`SidePanelWiring` の4つになった（コード側の JSDoc は直した）。
 *   **【関係する範囲】の外で読んだもの（REQ 作業手順1）**：
     *   `js/edit/UnderlayController.js` の先頭・クラスの JSDoc・`handleCanvasLibraryChange`（中身ごとの削除で下絵の記録が今の仕組みで消えるかを確かめるため。消える。JSDoc の文言だけタスク8で直す）。
     *   `js/wiring/ItemListWiring.js` の `canvasLibrary`・`rowDrag` を使う箇所（検索のみ。`getState()` の呼ばれ方と、行のドラッグの取りやめ・click抑止のつなぎ方の前例を確かめるため）。`js/core/ItemListRules.js` の `canStartRowDrag`（始めてよいかの判定の前例）。`js/core/ItemRowRules.js` の `resolveRowIndent`（字下げの前例）。`js/core/KeyboardShortcuts.js` の `isDragging`・`isCancelableDrag`・`cancel` の typedef の箇所（検索のみ。`Esc` の取りやめのつなぎ方を確かめるため。処理は変えず、`cancel` の説明の JSDoc だけタスク11で直す）。

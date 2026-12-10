@@ -49,7 +49,7 @@ const BUTTON_TO_BUTTONS_BIT = Object.freeze({ 0: 1, 1: 4, 2: 2 });
  * buttonsに開始ボタンが含まれないことで解放とみなして終了する。座標はすべてスクリーン座標で扱い、ドラッグの意味
  * （パン・ハンドルドラッグ等）の解釈は呼び出し側がコールバックで行う。セッションは同時に1つのみ。
  * InputTracker・VectorModel・ViewTransform・canvas要素には依存しない（スクリーン座標取得関数のみ注入される）。
- * 使う側は`InputTracker`・`wiring/ItemListRowDrag`・`wiring/SidePanelWiring`の3つで、依存はそれらから本クラスへの一方向。
+ * 使う側は`InputTracker`・`wiring/ItemListRowDrag`・`wiring/CanvasListRowDrag`（クライアント座標・しきい値`ROW_DRAG_THRESHOLD_PX`）・`wiring/SidePanelWiring`の4つで、依存はそれらから本クラスへの一方向。
  * `SidePanelWiring`（右のパネルの列の境目のドラッグ）はクライアント座標・閾値0で使う。
  * `window`の購読に依存するため、自動テストは置かない。
  */
