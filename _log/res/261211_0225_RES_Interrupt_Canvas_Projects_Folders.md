@@ -374,7 +374,7 @@
         *   テスト：パレットの `onRowPress` を呼ぶ行・呼ばない所（プロジェクトの行・✎・🗑）、`consumeSuppressedClick` が真のときクリックが何も呼ばない、`setDraggedRows`・`showDropTarget` のクラスが `render` の後も残る。図形の一覧の既存のテストがそのまま通ること（`ListDragRules`・`MenuItemRules`・`DragTracker`・`KeyboardShortcuts` は JSDoc だけの変更なので、既存のテストがそのまま通ること）。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク11を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する（`wiring/` が `DragTracker` を生成して持つ数が3つになる件は更新予定に記載済み）。
 
-*   [ ] タスク12: 名前がぶつかったときの小窓（`CanvasNameConflictDialog` 新規・`index.html`）
+*   [x] タスク12: 名前がぶつかったときの小窓（`CanvasNameConflictDialog` 新規・`index.html`）
     *   **監査** : あり（新しいUI部品・キーの扱い）
     *   **対象ファイル** :
         *   `./js/palette/CanvasNameConflictDialog.js` :（新規）
@@ -518,7 +518,10 @@
 
 ### タスク12: 名前がぶつかったときの小窓（`CanvasNameConflictDialog` 新規・`index.html`）
 *   **作業内容** :
-    *   (未記入)
+    *   `index.html`：寸法の `:root` に `--canvas-conflict-dialog-width`（300px）、CSS `.canvas-conflict-dialog`（`.png-export-dialog` と同じ配色・形・`::backdrop`）・`-title`・`-message`（折り返す）・`-buttons`、`#png-export-dialog` の後に `<dialog id="canvas-conflict-dialog">`（見出し・`#canvas-conflict-message`・［上書き］［リネーム］［キャンセル］）と直前の HTML のコメントを足した。
+    *   `js/palette/CanvasNameConflictDialog.js`（新規。何も import しない）：`ask({ projectName, canvasName })` が `Promise<'overwrite'|'rename'|'cancel'>`（rejectしない）。3つのボタン・`dialog` の `cancel`・captureの `keydown`（Alt は素通り、ほかは `stopPropagation`、`Escape` で［キャンセル］）。配線していない・開いている間の `ask` は直ちに `'cancel'`。初めのフォーカスは［キャンセル］。クラスの JSDoc に ■ 使い方・■ キーの扱い・■ モーダル・■ cancelイベント・■ 要素が欠けたとき。
+    *   `main.js` では生成していない（タスク13）。テストは置いていない（前例どおり）。
+    *   `node --test`：6069件 pass・fail 0。`node tools/check-rules.js`：終了コード0。
 
 ### タスク13: 開く（ファイル）で名前がぶつかったときの流れ（`CanvasFileOperations`・リネームの欄・つなぐ所）
 *   **作業内容** :

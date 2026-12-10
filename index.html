@@ -42,6 +42,8 @@
             /* 出力（PNG）の小窓（#png-export-dialog）の寸法 */
             --png-export-dialog-width: 260px; /* 小窓の幅 */
             --png-export-input-width: 80px;   /* 小窓の幅・高さの欄の幅 */
+            /* 名前がぶつかったときの小窓（#canvas-conflict-dialog）の寸法 */
+            --canvas-conflict-dialog-width: 300px; /* 小窓の幅 */
             /* カラーピッカーの小窓（#color-picker-dialog）と市松模様の寸法（値は目安。名前は配色の--color-と区別するため--picker-・--checker-で始める） */
             --picker-square-size: 200px;      /* 色の四角の一辺（色相・アルファの帯の高さも同じ） */
             --picker-bar-width: 16px;         /* 色相・アルファの帯の幅 */
@@ -1352,6 +1354,37 @@
             gap: 8px;
             margin: 10px;
         }
+        /* 名前がぶつかったときの小窓（palette/CanvasNameConflictDialogが開閉する。showModal()で最上位の層に出るためz-indexは持たない）。
+           配色・形は出力（PNG）の小窓と同じ、寸法は上の:rootの--canvas-conflict-dialog-widthを使う */
+        .canvas-conflict-dialog {
+            width: var(--canvas-conflict-dialog-width);
+            box-sizing: border-box;
+            padding: 0;
+            background-color: var(--color-frame-background);
+            color: var(--color-text);
+            border: 1px solid var(--color-divider);
+            box-shadow: 0 2px 8px var(--color-shadow);
+        }
+        .canvas-conflict-dialog::backdrop {
+            background-color: var(--color-modal-backdrop);
+        }
+        .canvas-conflict-title {
+            padding: 6px 10px;
+            background-color: var(--color-panel-header-background);
+            font-size: 13px;
+        }
+        .canvas-conflict-message {
+            margin: 10px 10px 0;
+            font-size: 13px;
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+        .canvas-conflict-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin: 10px;
+        }
         /* 市松模様（半透明の色の下に見せる共通のクラス。使う所：カラーピッカーのアルファの帯・新旧の色見本・オプションバーの色の欄）。
            明暗2色は配色の定義の--color-checker-*、1マスの一辺は:rootの--checker-size */
         .color-checker {
@@ -1715,6 +1748,17 @@
         <div class="png-export-buttons">
             <button type="button" id="png-export-submit" class="tool-btn">出力</button>
             <button type="button" id="png-export-cancel" class="tool-btn">キャンセル</button>
+        </div>
+    </dialog>
+    <!-- 名前がぶつかったときの小窓（開く（ファイル）で同じプロジェクトに同じ名前のキャンバスがあるとき）。palette/CanvasNameConflictDialog が開閉し、文言の欄は JS が書く。
+         ［上書き］［リネーム］［キャンセル］のどれを選んだかは JS が返す。<form> は使わない（Enter の扱いを CanvasNameConflictDialog の1か所にするため） -->
+    <dialog id="canvas-conflict-dialog" class="canvas-conflict-dialog" aria-labelledby="canvas-conflict-title">
+        <div id="canvas-conflict-title" class="canvas-conflict-title">同じ名前のキャンバス</div>
+        <p id="canvas-conflict-message" class="canvas-conflict-message"></p>
+        <div class="canvas-conflict-buttons">
+            <button type="button" id="canvas-conflict-overwrite" class="tool-btn">上書き</button>
+            <button type="button" id="canvas-conflict-rename" class="tool-btn">リネーム</button>
+            <button type="button" id="canvas-conflict-cancel" class="tool-btn">キャンセル</button>
         </div>
     </dialog>
     <!-- カラーピッカーの小窓。palette/ColorPickerDialog が開閉し（showModal。位置は押した色の欄の左下に合わせて JS が left・top を入れ、間は --picker-anchor-gap）、
