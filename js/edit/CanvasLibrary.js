@@ -5,7 +5,7 @@
 import { DocumentSerializer } from '../io/DocumentSerializer.js';
 import { toCanvasNameKey } from '../io/DocumentFileIO.js';
 import {
-    normalizeName, nextProjectName, nextUntitledCanvasName, findCanvasNameConflict
+    normalizeName, nextProjectName, nextUntitledCanvasName, findCanvasNameConflict, suggestNumberedName
 } from './CanvasNameRules.js';
 import {
     readCanvasTree, createInitialTree, buildCanvasTreeRows, getContainerKind, listContainerChainIds,
@@ -31,7 +31,7 @@ const AUTOSAVE_DELAY_MS = 500;
  * 利用者に示す保存・読み込みの問題（最後に起きたものを1つだけ保持する）。
  *   - `'unavailable'`: 起動時に保存先を開けない・一覧を読み出せない・最後に開いていたキャンバスの識別子を読み出せない。メモリ上だけのキャンバスで編集を続ける。
  *     開く・新規作成・開く（ファイル）・名前の変更・削除を受け付けず、自動保存も行わない。解除しない。
- *   - `'writeFailed'`: 自動保存・新規作成・開く（ファイル）の記録・名前の変更・削除・最後に開いていたキャンバスの識別子の書き込みに失敗した。
+ *   - `'writeFailed'`: 自動保存・新規作成・開く（ファイル）の記録・上書き（切り替え前の保存と入れ替え後の記録の書き込み）・名前の変更・削除・最後に開いていたキャンバスの識別子の書き込みに失敗した。
  *     次に自動保存が成功した時点で解除する（失敗した自動保存は保留として保持され、次の編集・切り替え・ページ非表示時の再試行が成功すると解除される）。
  *   - `'loadFailed'`: 開こうとしたキャンバスの作業データが全体として読み込めない・記録が見つからない。
  *     次の切り替えの成功で解除する（読み込みに失敗して別のキャンバスを開いた場合は残す）。
@@ -154,9 +154,9 @@ const AUTOSAVE_DELAY_MS = 500;
  *   4. 例：Aの保留中の保存がBへ切り替えた後にBの内容でAを上書きすることはない（入れ替え前に確定済み、
  *      または`#pendingSaveCanvasId`の不一致で破棄）。Bの記録へAの内容を書くこともない（Aの作業データはAのidと組で同期的に取得）。
  *
- * ■ 切り替え処理（開く・新規作成・開く（ファイル）・起動時の復元・開いているキャンバスの削除後の切り替えが共通して通る手順。
+ * ■ 切り替え処理（開く・新規作成・開く（ファイル）・上書き・起動時の復元・開いているキャンバスの削除後の切り替えが共通して通る手順。
  *   起動時の復元・削除後の切り替えは手順3から通る（`'unavailable'`でのメモリ上の「無題 1」のみ手順4から）。
- *   開く・新規作成・開く（ファイル）のみ、手順3と手順4の間に確定手順を通る）
+ *   開く・新規作成・開く（ファイル）・上書きのみ、手順3と手順4の間に確定手順を通る。上書きは手順3（読み込み・記録の作成）を持たない）
  *   1. `prepareSwitch()`（実体は選択モードへの切り替え。進行中の入力操作を中断し、作成途中の図形は破棄。
  *      本体ドラッグ・ハンドル操作で動かした分は1件の編集操作として記録され、自動保存が予約される）。
  *      この後の手順で中止しても、この手順の副作用（選択モードへの切り替え・選択解除・作成途中の図形の破棄）は残る。
@@ -230,6 +230,21 @@ const AUTOSAVE_DELAY_MS = 500;
  *     ファイル側の記録には読めた図形しか入らないため。読めない図形の通知は呼び出し側（ファイル操作の通知）が行う。
  *     手順6の既存の働きにより、残っていた`'loadFailed'`/`'partialLoad'`は解除される。
  *
+ * ■ 上書き（`overwriteCanvasFromShapes(id, items)`。名前がぶつかるかの確かめは照会`checkNewCanvasName(rawName)`）
+ *   - 開く（ファイル）で同じ名前のキャンバスが置き場所のプロジェクトにあるとき、そのキャンバスの中身をファイルの図形で入れ替える。
+ *     識別子・名前・置き場所・下絵はそのまま。最終更新日時は更新し、履歴はリセットする（取り消しはできない）。
+ *   - 受理条件：読み込み中・処理中・`'unavailable'`でない、`id`が一覧にある（開いているキャンバス自身でもよい）。`#isBusy`で直列化し、受理したら知らせを消す。
+ *   - 手順：切り替え処理の手順1〜2（`#prepareLeave`）→ 確定手順と手順4〜6（`#settleAndEnter(summary, items, null)`）→ 抜けた直後に
+ *     `#pendingSaveCanvasId = id`として`#saveOpenCanvasNow()`で今の図形一式をその記録へ書く。書く先が`#unplacedCanvasIds`にあるときも
+ *     `#saveOpenCanvasNow()`の1か所を通るので、置き場所がまだ書かれていないキャンバスの扱いがそのまま働く。
+ *   - 記録を先に書かない理由：確定手順で、上書き先自身が開いているときの古い中身の保存が後から書かれて上書きを消すため。確定手順を抜けた時点で
+ *     切り替え前（上書き先が自身なら古い中身）の保存はすべて確定済みで、入れ替えた後にそのidへ書かれる保存は新しい中身だけになる。
+ *   - 戻り値：`false`は受け付けない、または入れ替える前に中止した（手順2・確定手順の保存の失敗。`'writeFailed'`は`#saveOpenCanvasNow`が設定済み。
+ *     予期しない例外は`console.warn`のみで`issue`を立てない）。画面の図形は入れ替わっていない。`true`は入れ替えた。入れ替えた後の記録の書き込みに
+ *     失敗しても`true`（失敗は自動保存の失敗と同じく保留・未保存・`'writeFailed'`。保存できるまで別のキャンバスへは移れない）。
+ *   - `'partialLoad'`は立てない（読めなかった図形の通知は呼び出し側が行う）。
+ *   - `checkNewCanvasName`は状態を変えない照会（知らせも立てない）。置き場所は`createCanvasFromShapes`と同じ`#resolveCreationParentId()`。
+ *
  * ■ 名前の変更（`renameCanvas(id, rawName)`）
  *   - 対象は一覧の任意のキャンバス。受理条件：読み込み中・処理中・`'unavailable'`でない、`id`が一覧にある、
  *     `rawName`が文字列で、前後の空白を除いて空でない（キャンセルは呼び出し側で何も呼ばない）。
@@ -256,11 +271,11 @@ const AUTOSAVE_DELAY_MS = 500;
  *     削除前に生成済みの書き込みは削除より先に実行される（生成順）。削除のために`#openCanvasId`を`null`にする処理は設けない。
  *
  * ■ 処理中の直列化
- *   - 開く・新規作成・開く（ファイル）・名前の変更・削除・起動時の復元は`#isBusy`で直列化し、処理中・読み込み中・`'unavailable'`では
+ *   - 開く・新規作成・開く（ファイル）・上書き・名前の変更・削除・起動時の復元は`#isBusy`で直列化し、処理中・読み込み中・`'unavailable'`では
  *     新たな操作を受け付けない（`false`で解決）。処理中もキャンバスの編集は止めない（確定手順で整合を取る）。
  *
  * ■ 公開メソッドのPromise
- *   - rejectしない。想定した失敗は内部で捕捉して`console.warn`＋`issue`で示す。予期しない例外は`console.warn`のみで`issue`を立てない。
+ *   - rejectしない（上書き`overwriteCanvasFromShapes`を含む）。想定した失敗は内部で捕捉して`console.warn`＋`issue`で示す。予期しない例外は`console.warn`のみで`issue`を立てない。
  *   - リスナー（`onChange`で登録した関数）の例外は`#notifyChange`が捕捉して`console.warn`し、残りのリスナーへの通知を続ける
  *     （リスナーの例外で公開メソッドがrejectすることはない）。
  *
@@ -638,6 +653,74 @@ export class CanvasLibrary {
             return created;
         } catch (error) {
             console.warn('CanvasLibrary: キャンバスの新規作成で予期しないエラーが発生しました。', error);
+            return false;
+        } finally {
+            this.#isBusy = false;
+            this.#notifyChange();
+        }
+    }
+
+    /**
+     * 開く（ファイル）で作ろうとしているキャンバスの名前が、置き場所のプロジェクトでぶつかるかを調べる（照会。状態を変えない・知らせも立てない）。
+     * 置き場所は`#resolveCreationParentId()`（`createCanvasFromShapes`と同じ1か所）。使い手は開く（ファイル）の流れ（名前がぶつかったときの小窓の前の確かめ）。
+     * `name`は`CanvasNameRules.normalizeName`で正規化した名前（空なら置き場所のプロジェクトの「無題 n」）、`conflict`は同じプロジェクトで書き出すファイル名が
+     * ぶつかるキャンバス（無ければ`null`）、`projectName`はそのプロジェクトの名前、`suggestion`はぶつかるときだけ、番号を足した（「hero 2」）ぶつからない名前
+     * （ぶつからなければ`null`）。
+     * @param {*} rawName キャンバス名の候補（`null`・空なら「無題 n」）
+     * @returns {{name: string, conflict: ({id: string, name: string}|null), projectName: string, suggestion: (string|null)}}
+     */
+    checkNewCanvasName(rawName) {
+        const projectId = resolveProjectId(this.#tree, this.#resolveCreationParentId());
+        const canvases = this.#namedCanvases();
+        const findConflict = (name) => findCanvasNameConflict({
+            tree: this.#tree, canvases, projectId, name, toNameKey: toCanvasNameKey
+        });
+        const name = normalizeName(rawName) || nextUntitledCanvasName({
+            tree: this.#tree, canvases, projectId, toNameKey: toCanvasNameKey
+        });
+        const conflict = findConflict(name);
+        const project = this.#tree.projects.find((candidate) => candidate.id === projectId);
+        return {
+            name,
+            conflict,
+            projectName: project ? project.name : '',
+            suggestion: conflict === null ? null : suggestNumberedName(name, (candidate) => findConflict(candidate) !== null)
+        };
+    }
+
+    /**
+     * 既にあるキャンバスの中身を、ファイルから読み取った図形で入れ替える（クラスJSDocの「上書き」参照）。
+     * 受理条件：読み込み中・処理中・`'unavailable'`でない、`id`が一覧にある（開いているキャンバス自身でもよい）。受理しなければ何もせず`false`。
+     * 手順：切り替え処理の手順1〜2（`#prepareLeave`）→ 確定手順と手順4〜6（`#settleAndEnter(summary, items, null)`）→ 抜けた直後に
+     * `#pendingSaveCanvasId = id`として`#saveOpenCanvasNow()`で今の図形一式（ファイルの図形）をその記録へ書く（最終更新日時も更新）。
+     * 識別子・名前・置き場所・下絵は変えず、履歴はリセットされる（取り消しはできない）。`'partialLoad'`は立てない。
+     * 戻り値：入れ替える前に中止した（切り替え前の保存の失敗・予期しない例外）・受け付けないは`false`（図形は入れ替わらない）。
+     * 入れ替えたら、その後の記録の書き込みに失敗しても`true`（失敗は自動保存の失敗と同じく保留・未保存・`'writeFailed'`として示される）。rejectしない。
+     * @param {string} id 上書きするキャンバスの識別子
+     * @param {Array<*>} items ファイルから読み取ったアイテムの配列（`deserialize`の`items`。不透明に扱う）
+     * @returns {Promise<boolean>} 入れ替えたか
+     */
+    async overwriteCanvasFromShapes(id, items) {
+        if (!this.#canAcceptOperation() || !this.#summaries.has(id)) {
+            return false;
+        }
+        this.#treeNotice = null;
+        this.#isBusy = true;
+        this.#notifyChange();
+        try {
+            if (!(await this.#prepareLeave())) {
+                return false;
+            }
+            const summary = this.#summaries.get(id);
+            if (!summary || !(await this.#settleAndEnter(summary, items, null))) {
+                return false;
+            }
+            // 確定手順を抜けた時点で切り替え前の保存はすべて確定済み。ここから先に書かれる保存は新しい中身だけ
+            this.#pendingSaveCanvasId = id;
+            await this.#saveOpenCanvasNow();
+            return true;
+        } catch (error) {
+            console.warn('CanvasLibrary: キャンバスの上書きで予期しないエラーが発生しました。', error);
             return false;
         } finally {
             this.#isBusy = false;

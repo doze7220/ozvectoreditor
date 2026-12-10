@@ -273,7 +273,7 @@
         *   テスト（`CanvasLibrary.treeCanvas.test.js`）：新規作成・開く（ファイル）の作成が開いているキャンバスのフォルダへ入り、閉じていたそのフォルダとプロジェクトが開く／「無題 n」が置き場所のプロジェクトで数えられ、作ったキャンバスがそのプロジェクトの中に出る／削除が記録と構成を1回で書き、失敗でメモリが元のまま／開いているキャンバスの削除で残りへ切り替わる、何も残らなければ消したキャンバスの親に新しい空のキャンバスができる／置き場所がまだ書かれていないキャンバス：新規作成の書き込みが失敗して「はい」で開いたあと、自動保存（`flushPendingSave()`）が成功すると、偽の保存先の構成にそのキャンバスがフォルダの中の置き場所で入り、同じ偽の保存先で起動し直すとそのフォルダの中に出る／その自動保存より前に構成を変える操作が成功して構成が書かれていれば、自動保存はその構成を上書きしない（ほかの変更が残る）／その自動保存が失敗すると今の自動保存の失敗と同じく保留・未保存・`'writeFailed'` で、構成も記録も書かれず、次の保存の成功で両方が書かれる／保存されている構成が無いとき（移行の書き込みの失敗）は記録だけが書かれる／「いいえ」で中止したとき要約と構成の置き場所の両方が除かれる。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク6bを記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク7: `CanvasLibrary` の名前の確かめと上書き（`checkNewCanvasName`・`overwriteCanvasFromShapes`）
+*   [x] タスク7: `CanvasLibrary` の名前の確かめと上書き（`checkNewCanvasName`・`overwriteCanvasFromShapes`）
     *   **監査** : あり（新しい上書きの手順・切り替えの手順と順序の保証）
     *   **対象ファイル** :
         *   `./js/edit/CanvasLibrary.js` :（更新）
@@ -476,7 +476,10 @@
 
 ### タスク7: `CanvasLibrary` の名前の確かめと上書き（`checkNewCanvasName`・`overwriteCanvasFromShapes`）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/edit/CanvasLibrary.js`：`suggestNumberedName` を import。公開 `checkNewCanvasName(rawName)`（照会。`#resolveCreationParentId()` のプロジェクトで判定。`{ name, conflict, projectName, suggestion }`。状態・知らせ・通知に触れない）と `overwriteCanvasFromShapes(id, items)`（受理条件・知らせを消す・`#isBusy` で直列化。`#prepareLeave` → `#settleAndEnter(summary, items, null)` → `#pendingSaveCanvasId = id` で `#saveOpenCanvasNow()`。入れ替える前の中止は `false`、入れ替えたら書き込みの失敗でも `true`。予期しない例外は `console.warn` のみで `false`）を足した。
+    *   クラスの JSDoc に「■ 上書き」を足し、「■ 切り替え処理」「■ 処理中の直列化」「■ 公開メソッドのPromise」と `CanvasIssue` の `'writeFailed'` の列挙に上書きを足した。
+    *   テスト：`test/edit/CanvasLibrary.overwrite.test.js` を新規作成（15件）。既存テストは無変更。
+    *   `node --test`：6025件 pass・fail 0。`node tools/check-rules.js`：終了コード0。
 
 ### タスク8: `CanvasLibrary` のプロジェクト・フォルダの操作と移動（作る・名前の変更・中身ごとの削除・移す・落とし先の照会）
 *   **作業内容** :
@@ -522,6 +525,11 @@
     *   削除の失敗時、開いているキャンバスの削除は6a以前と同じく未保存を戻して自動保存を予約し直す（`#deleteOpenCanvases`）。`deleteCanvas` の知らせ消しは受理後（`#isBusy` を立てた後の `try` の先頭）に置いた。
     *   タスク8の `deleteNode` は `#deleteClosedCanvases`・`#deleteOpenCanvases` をそのまま使える。`#expandContainers` はタスク6bで使い始めた（タスク8も使う）。
     *   目視確認の推奨：保存先を失敗させた状態での新規作成（「はい」で開く）後に保存が回復したとき、再読み込みで同じフォルダに出ること（テストは偽の保存先で確認済み）。
+*   **タスク7の判断・注意**：
+    *   `overwriteCanvasFromShapes` は `#prepareLeave` と `#settleAndEnter` の2回、切り替え前の保存を確定する（`#settleAndEnter` の確定手順が保留・書き込み中を残さないことを保証）。`#settleAndEnter` の後の `await` の再開から `#saveOpenCanvasNow()` までの間に `await` は無い。
+    *   `#enterCanvas` が `false` 以外で例外を投げた場合（図形の入れ替え中の例外など）は `false`（`console.warn` のみ）。この時点で入れ替えが済んでいる可能性はあるが、`createCanvasFromShapes` と同じ扱い。
+    *   `checkNewCanvasName` は `#resolveCreationParentId()` が `null`（プロジェクトが1つも無い。通常は起きない）のとき `projectName` が空文字になる。
+    *   タスク13の呼び出し側は、`checkNewCanvasName` の `conflict` と `overwriteCanvasFromShapes` の間に `await`（小窓）が入るため、小窓の間に開いているキャンバス（＝置き場所）が変わり得る点に注意（`overwriteCanvasFromShapes` は `id` が一覧にあれば受理する）。
 *   **【関係する範囲】の外で読んだもの（REQ 作業手順1）**：
     *   `js/edit/UnderlayController.js` の先頭・クラスの JSDoc・`handleCanvasLibraryChange`（中身ごとの削除で下絵の記録が今の仕組みで消えるかを確かめるため。消える。JSDoc の文言だけタスク8で直す）。
     *   `js/wiring/ItemListWiring.js` の `canvasLibrary`・`rowDrag` を使う箇所（検索のみ。`getState()` の呼ばれ方と、行のドラッグの取りやめ・click抑止のつなぎ方の前例を確かめるため）。`js/core/ItemListRules.js` の `canStartRowDrag`（始めてよいかの判定の前例）。`js/core/ItemRowRules.js` の `resolveRowIndent`（字下げの前例）。`js/core/KeyboardShortcuts.js` の `isDragging`・`isCancelableDrag`・`cancel` の typedef の箇所（検索のみ。`Esc` の取りやめのつなぎ方を確かめるため。処理は変えず、`cancel` の説明の JSDoc だけタスク11で直す）。
