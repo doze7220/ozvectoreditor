@@ -25,7 +25,7 @@ import { canConvertAnchor, planAnchorRetraction, planAnchorPull } from '../shape
  *   2. `planVertexInsertion`が`null`なら記録先・モデルに触れず`false`。
  *   3. 足した点のハンドル名を、新しい図形の`getVertexHandleNames()`のうち`getVertexIndexForHandle(名前) === insertedIndex`のものとして求める（ハンドル名の形式は解釈しない）。
  *   4. `beginEdit` → `replaceShape(…, { keepId: true, select: true })`（その図形だけが選ばれる） → `setSelectedVertices`（足した点だけ） → `commitEdit`。
- *   `select: true`は頂点の選択から呼ぶ。選択集合の不変条件（選択モード・頂点の選択モード以外では空）を崩さない。
+ *   `select: true`は頂点の選択から呼ぶ。選択集合が空でないのは選択モード・頂点の選択モード・グラデーションのモードと、作成モードのペン・曲線ツールで描いたパスを選んでいる間だけ。`insertAt`は頂点の選択のモードから呼ぶので、この形を崩さない。
  *
  * 追加の手順（`insertAnchorAt`）: `isAnchorToolShape`が偽なら記録先・モデルに触れず`false`。真なら`insertAt`と同じ非公開の手順`#insertInto`。
  *

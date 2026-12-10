@@ -269,6 +269,7 @@
         *   `./js/edit/StyleEyedropper.js` :（更新。コメントだけ）
         *   `./js/core/KeyboardShortcuts.js` :（更新。typedef のコメントだけ）
         *   `./js/core/PressActionRules.js` :（更新。JSDoc だけ）
+        *   `./js/edit/PathVertexEditor.js` :（更新。コメントだけ。通しの監査の指摘による追加）
     *   **作業内容** :
         *   `VectorModel.replaceShape` の JSDoc：(5) の「（作成モードでは空のまま）」、描き込む先の見分けの理由の「`EndpointSnapper` の描き足し（`select: false`）は作成モードで選択集合が必ず空」、末尾の前提「`select` が真のときは…選択モードまたは頂点の選択モード…（選択集合は選択モード・頂点の選択モード以外では常に空という不変条件…）。作成モードでは `select: false` で呼ぶ」を、今の形（選択集合が空でないのは選択モード・頂点の選択モード・グラデーションのモードと、作成モードのペン・曲線ツールの間（描き終えたパス・持ち替えで保った選択）。線を描き終える時点は描き始めで選択を外しているので必ず空。`EndpointSnapper` は `select: false` で置き換え、記録の確定の後に `setSelection` で結果を選ぶ）に直す。
         *   `VectorModel.addShapesWithNewIds` の JSDoc の前提「呼び出し側が選択モードまたは頂点の選択モードであることを保証すること（…常に空という不変条件…）」を同じ趣旨に直す（`Ctrl`+`D` の複製はペン・曲線ツールで選んでいるときも働く）。
@@ -350,6 +351,9 @@
     *   コメント・JSDoc だけを直した（コードは変えず）。`VectorModel`（`addShapesWithNewIds` の前提、`replaceShape` の (5)・描き込む先の見分けの理由・末尾の前提）、`VertexEditRules.resolveDeleteRoute`（切り取りの削除の受理のモード）、`PathJoiner`・`ShapeOrderEditor`・`ShapeAlignEditor`・`ShapeInserter`（前提）、`StyleEyedropper`（待ち受けを操作モードにしない理由の2行。結論と下の行は不変）、`KeyboardShortcuts` の `invertSelection`、`PressActionRules`（`convertAnchor` の `selects` の説明と `resolvePenPressAction` の JSDoc）。
     *   `js/` を指定の語で Grep し、対象ファイル内に前提と食い違う記述が残っていないことを確かめた（残りは範囲外、下の懸念事項）。
     *   `node --test` 全件合格（5919 件、fail 0）、`node tools/check-rules.js` 終了コード0。
+    *   **通しの監査の指摘による追加（コメントだけ。コードは変えず）**：
+        *   `js/edit/PathVertexEditor.js:28` の「選択集合の不変条件（…以外では空）を崩さない」を、ほかのファイルと同じ言い回し（選択集合が空でないのは選択モード・頂点の選択モード・グラデーションのモードと、作成モードのペン・曲線ツールで描いたパスを選んでいる間だけ。`insertAt` は頂点の選択のモードから呼ぶので、この形を崩さない）に直した（対象ファイルに `./js/edit/PathVertexEditor.js`（更新。コメントだけ）を足す）。`CanvasLibrary.js:167` は読み込み中の話で今も正しいので直していない。
+        *   `VectorModel.replaceShape` の末尾の前提（1222行）に「、または作成モードのペン・曲線ツールで描いたパスを選んでいるとき（`PathJoiner` の `J`）」を足し、`addShapesWithNewIds` の前提とそろえた。
 
 ### タスク10: JSDoc の記載漏れの確認と作業レポートの完成
 *   **作業内容** :
@@ -383,4 +387,4 @@
     *   描き終えてパスを選んだまま、ペン＋`Alt` で、そのパスの点と、手前に重なる選んでいない別のパスの点がある所を押すと、今どおり手前のパスの点が切り替わる。ペン＋`Alt` で点を切り替えても選択は変わらない。
     *   吸い付くだけの印（太い青の枠と中の白い点）が、白の四角の点と見分けられる太さか（目安3px。見にくければ `SNAP_INDICATOR_VERTEX_LINE_WIDTH` を変える）。
     *   描いたパスを選んだまま、コピー・切り取り・複製・`J`・重なり順のキー・選択の反転が、選択ツールで選んでいるときと同じに効く（REQ の「選択ツールで図形を選んでいるときと同じ」。矢印キーだけは効かない）。一覧の行をクリックすると選択が外れ、その行が描き込む先になる。
-*   **タスク9の Grep で見つけた範囲外の古い前提のコメント（タスク10で確認。対象ファイル外のため未修正。発注者の判断で別途直す）**：タスク10の確認の結果、`PathVertexEditor.js:28` は `select: true` が頂点の選択から呼ばれる説明で、「選択モード・頂点の選択モード以外では空」の言い回しが今の形（作成モードのペン・曲線ツールでも空でない場合がある）と食い違うため、直すなら「頂点の選択から呼ぶ。選択集合を作成モードで描いたパスの選択と食い違わせない」等の趣旨に直す軽微なコメント修正になる。`CanvasLibrary.js:167` は読み込み中（図形0個）の記述で、読み込み中は選択集合が空であることは今も正しいため直さなくてよい。元の記述：`js/edit/PathVertexEditor.js:28`（「選択集合の不変条件（選択モード・頂点の選択モード以外では空）を崩さない」）、`js/edit/CanvasLibrary.js:167`（「…選択集合が空のため…」の読み込み中の記述。読み込み中の話として正しい可能性が高く、確認が要る）。`js/core/RotationRules.js:125` の「選択モード以外では `collectScaleFrame` が `null`」は外枠の話で正しい。
+*   **（直した。通しの監査の指摘で `PathVertexEditor.js:28` をタスク9の追加として直した。`CanvasLibrary.js:167` は直さなくてよい）タスク9の Grep で見つけた範囲外の古い前提のコメント（以下は当時の記録）**：タスク10の確認の結果、`PathVertexEditor.js:28` は `select: true` が頂点の選択から呼ばれる説明で、「選択モード・頂点の選択モード以外では空」の言い回しが今の形（作成モードのペン・曲線ツールでも空でない場合がある）と食い違うため、直すなら「頂点の選択から呼ぶ。選択集合を作成モードで描いたパスの選択と食い違わせない」等の趣旨に直す軽微なコメント修正になる。`CanvasLibrary.js:167` は読み込み中（図形0個）の記述で、読み込み中は選択集合が空であることは今も正しいため直さなくてよい。元の記述：`js/edit/PathVertexEditor.js:28`（「選択集合の不変条件（選択モード・頂点の選択モード以外では空）を崩さない」）、`js/edit/CanvasLibrary.js:167`（「…選択集合が空のため…」の読み込み中の記述。読み込み中の話として正しい可能性が高く、確認が要る）。`js/core/RotationRules.js:125` の「選択モード以外では `collectScaleFrame` が `null`」は外枠の話で正しい。
