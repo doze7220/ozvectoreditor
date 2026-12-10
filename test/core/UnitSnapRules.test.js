@@ -9,7 +9,8 @@ import {
     roundDeltaToUnit,
     roundConstrainedDeltaToUnit,
     roundPointFromOriginToUnit,
-    roundConstrainedPointFromOriginToUnit
+    roundConstrainedPointFromOriginToUnit,
+    roundMoveDeltaAtReferenceToUnit
 } from '../../js/core/UnitSnapRules.js';
 
 describe('roundPointToUnit：丸める', () => {
@@ -274,6 +275,96 @@ describe('roundConstrainedPointFromOriginToUnit：限定した向きを保って
         assert.deepEqual(o, { x: 1.5, y: 2.5 });
         assert.deepEqual(d, { dx: 2.4, dy: 2.6 });
         assert.notEqual(a, o);
+        assert.deepEqual(a, b);
+    });
+});
+
+describe('roundMoveDeltaAtReferenceToUnit：外枠の基準点を刻みの目に乗せる', () => {
+    it('限定なし：半端な基準点が目に乗る', () => {
+        assert.deepEqual(
+            roundMoveDeltaAtReferenceToUnit({ x: 7.5, y: 2.5 }, { dx: 3.2, dy: -1.1 }, false, 1),
+            { dx: 3.5, dy: -1.5 }
+        );
+        assert.deepEqual(
+            roundMoveDeltaAtReferenceToUnit({ x: 12, y: 7 }, { dx: 20.4, dy: 1 }, false, 10),
+            { dx: 18, dy: 3 }
+        );
+    });
+
+    it('限定なし：目の上の基準点では移動量の丸めと同じ結果', () => {
+        const delta = { dx: 23.4, dy: -16.6 };
+        assert.deepEqual(
+            roundMoveDeltaAtReferenceToUnit({ x: 30, y: -40 }, delta, false, 10),
+            roundDeltaToUnit(delta, 10)
+        );
+    });
+
+    it('限定あり・横：動かす軸だけ乗せ、dyは0のまま', () => {
+        assert.deepEqual(
+            roundMoveDeltaAtReferenceToUnit({ x: 7.5, y: 2.5 }, { dx: 3.2, dy: 0 }, true, 1),
+            { dx: 3.5, dy: 0 }
+        );
+    });
+
+    it('限定あり・縦：動かす軸だけ乗せ、dxは0のまま', () => {
+        assert.deepEqual(
+            roundMoveDeltaAtReferenceToUnit({ x: 7.5, y: 2.5 }, { dx: 0, dy: -3.2 }, true, 1),
+            { dx: 0, dy: -3.5 }
+        );
+    });
+
+    it('限定あり・斜め：基準点によらず移動量の丸め（45°）と同じ結果', () => {
+        const delta = { dx: 2.4, dy: -2.4 };
+        assert.deepEqual(roundMoveDeltaAtReferenceToUnit({ x: 7.5, y: 2.5 }, delta, true, 1), { dx: 2, dy: -2 });
+        assert.deepEqual(
+            roundMoveDeltaAtReferenceToUnit({ x: 0.25, y: 0.75 }, delta, true, 1),
+            roundConstrainedDeltaToUnit(delta, 1)
+        );
+    });
+
+    it('限定あり・移動量0は {dx:0, dy:0}', () => {
+        const r = roundMoveDeltaAtReferenceToUnit({ x: 7.5, y: 2.5 }, { dx: 0, dy: 0 }, true, 1);
+        assert.deepEqual(r, { dx: 0, dy: 0 });
+        assert.ok(Object.is(r.dx, 0) && Object.is(r.dy, 0));
+    });
+
+    it('referenceがnull：移動量の丸めへ退避する', () => {
+        assert.deepEqual(
+            roundMoveDeltaAtReferenceToUnit(null, { dx: 3.4, dy: -1.6 }, false, 1),
+            roundDeltaToUnit({ dx: 3.4, dy: -1.6 }, 1)
+        );
+        assert.deepEqual(
+            roundMoveDeltaAtReferenceToUnit(null, { dx: 2.4, dy: 2.6 }, true, 1),
+            roundConstrainedDeltaToUnit({ dx: 2.4, dy: 2.6 }, 1)
+        );
+    });
+
+    it('丸めない刻みは入力と同じ値の新しいオブジェクト', () => {
+        for (const step of [null, 0, -1, NaN, '10']) {
+            for (const reference of [null, { x: 7.5, y: 2.5 }]) {
+                for (const constrained of [false, true]) {
+                    const delta = { dx: 3.2, dy: -1.1 };
+                    const r = roundMoveDeltaAtReferenceToUnit(reference, delta, constrained, step);
+                    assert.deepEqual(r, { dx: 3.2, dy: -1.1 });
+                    assert.notEqual(r, delta);
+                }
+            }
+        }
+    });
+
+    it('結果に-0を含めない', () => {
+        const r = roundMoveDeltaAtReferenceToUnit({ x: -3, y: -3 }, { dx: 0.2, dy: 0.2 }, false, 1);
+        assert.ok(Object.is(r.dx, 0));
+        assert.ok(Object.is(r.dy, 0));
+    });
+
+    it('引数を書き換えない・同じ入力に同じ結果', () => {
+        const reference = { x: 7.5, y: 2.5 };
+        const delta = { dx: 3.2, dy: -1.1 };
+        const a = roundMoveDeltaAtReferenceToUnit(reference, delta, false, 1);
+        const b = roundMoveDeltaAtReferenceToUnit(reference, delta, false, 1);
+        assert.deepEqual(reference, { x: 7.5, y: 2.5 });
+        assert.deepEqual(delta, { dx: 3.2, dy: -1.1 });
         assert.deepEqual(a, b);
     });
 });

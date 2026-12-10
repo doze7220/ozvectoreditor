@@ -104,7 +104,7 @@
 ## 3. タスクリスト
 各タスクの終わりで、リポジトリのルートで `node --test` が全件合格（`fail 0`）し、`node tools/check-rules.js` が終了コード0になること（憲法1章）。各タスクの完了時に、そのタスクの詳細作業内容（4章）を記入し、該当タスクを `[x]` にする。コードを直したタスクでは、足した・直した関数・フィールド・typedef の JSDoc に漏れが無いことを確かめる。開発資料（`PROJECT_ARCHITECTURE.md`）の記載に影響が出ると分かったときは、資料本体は直さず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク1: `UnitSnapRules` に本体ドラッグの丸めの関数を足す（テストつき）
+*   [x] タスク1: `UnitSnapRules` に本体ドラッグの丸めの関数を足す（テストつき）
     *   **監査** : あり（新しい規則の関数と判定の場合分け）
     *   **対象ファイル** :
         *   `./js/core/UnitSnapRules.js` :（更新）
@@ -184,7 +184,9 @@
 
 ### タスク1: `UnitSnapRules` に本体ドラッグの丸めの関数を足す（テストつき）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/UnitSnapRules.js`：`roundMoveDeltaAtReferenceToUnit(reference, delta, constrained, step)` を `(f)` として末尾に追加（判定1〜4の表・使う側・-0・浮動小数の注意をJSDocに記載）。先頭の責務定義の言い回しを直し、`roundPointToUnit`・`roundDeltaToUnit`・`roundConstrainedDeltaToUnit` のJSDocに「使う側」を追記（中身は不変）。`roundPointFromOriginToUnit` は残した（タスク3で削除）。
+    *   `test/core/UnitSnapRules.test.js`：`describe('roundMoveDeltaAtReferenceToUnit…')` を追加（計画のケースを網羅）。テストファイルの先頭の責務定義は変更不要と判断。
+    *   `node --test` 全件合格（fail 0）、`node tools/check-rules.js` 合格。
 
 ### タスク2: 本体ドラッグで外枠の基準点をグリッドに乗せる（`InputTracker`）
 *   **作業内容** :

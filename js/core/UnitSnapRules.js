@@ -1,7 +1,7 @@
 /**
- * 責務: スナップ（座標・移動量を刻みの倍数へ丸めること。端点への吸い付きとは別）の規則を、状態を持たない関数として提供する。
+ * 責務: スナップ（座標（`Shift`で向きを限定して動かすときなどは移動量）を刻みの倍数へ丸めること。端点への吸い付きとは別）の規則を、状態を持たない関数として提供する。
  * 引数を書き換えず新しいオブジェクトを返す。importなし・DOMなし（図形・VectorModel・表示倍率・修飾キーを知らない）。
- * 点を打つ位置・移動量・拡大縮小・座標の表示が同じ規則を使うので、規則を変えるとそれらが同時に変わる。単位の値（1・10）はここに書かず、`UnitSnapSettings`の`UNIT_SNAP_STEPS`が唯一の定義箇所。
+ * 点を打つ位置・図形や頂点を動かす位置・拡大縮小・座標の表示が同じ規則を使うので、規則を変えるとそれらが同時に変わる。単位の値（1・10）はここに書かず、`UnitSnapSettings`の`UNIT_SNAP_STEPS`が唯一の定義箇所。
  */
 
 /**
@@ -44,7 +44,7 @@ export function resolveUnitSnapStep(activeStep, suppressed) {
  * 刻みが正の有限の数値でないとき（`null`等）は丸めず、入力と同じ値（`-0`もそのまま）を新しいオブジェクトで返す。
  * 丸めた結果に`-0`は含めない。引数を書き換えない。
  * 丸めた位置を示す表示や、定規の印を丸めた位置へ動かすことはしない（この関数は値を返すだけ）。
- * 使う側：点を打つ位置のほか、グラデーションのツールの引いている点・引き直しの線（`GradientToolRules`）。
+ * 使う側：点を打つ位置のほか、グラデーションのツールの引いている点・引き直しの線（`GradientToolRules`）、本体ドラッグの基準点（`roundMoveDeltaAtReferenceToUnit`経由）。
  * @param {{x: number, y: number}} point 点（ワールド座標）
  * @param {number|null} step 刻み
  * @returns {{x: number, y: number}} 丸めた点（新しいオブジェクト）
@@ -60,6 +60,7 @@ export function roundPointToUnit(point, step) {
  * (b) 移動量を軸ごとに独立に刻みの倍数へ丸める。
  * 刻みが正の有限の数値でないときは丸めず、入力と同じ値を新しいオブジェクトで返す。
  * 丸めた結果に`-0`は含めない。引数を書き換えない。
+ * 使う側：`roundMoveDeltaAtReferenceToUnit`（外枠が得られない退避）。
  * 既存の図形・読み込み・出力・貼り付けのずらし量は丸めない。ペンのヒゲの先は丸める（`BezierHandleRules`経由で`roundPointToUnit`などを呼ぶ）。曲線のツールの制御点は打った点から求め直す値なので丸めない。
  * @param {{dx: number, dy: number}} delta 移動量
  * @param {number|null} step 刻み
@@ -83,6 +84,7 @@ export function roundDeltaToUnit(delta, step) {
  * - `dx === 0`（縦）：`dy`だけを丸め、`dx`は0。
  * - それ以外（斜め）：`s = round((|dx| + |dy|) / 2)`として`{ sign(dx) * s, sign(dy) * s }`（`|dx| === |dy|`が厳密に成り立つ）。
  * `MoveDirectionRules`をimportしない（入力の形だけを前提にする）。結果に`-0`は含めない。引数を書き換えない。
+ * 使う側：`roundMoveDeltaAtReferenceToUnit`（`Shift`の斜めと外枠が得られない退避）。
  * @param {{dx: number, dy: number}} delta 方向を限定した移動量
  * @param {number|null} step 刻み
  * @returns {{dx: number, dy: number}} 丸めた移動量（新しいオブジェクト）
@@ -145,4 +147,50 @@ export function roundConstrainedPointFromOriginToUnit(origin, delta, step) {
     const x = origin.x + d.dx;
     const y = origin.y + d.dy;
     return { x: x === 0 ? 0 : x, y: y === 0 ? 0 : y };
+}
+
+/**
+ * (f) 本体ドラッグで、押した位置からの移動量を「外枠の基準点が刻みの倍数に乗る」移動量へ直す。
+ * 基準点`reference`は押下時に控えた外枠の上の点（位置の欄の基準点）。`reference + delta`を丸めた点との差を移動量として返す。
+ * 判定の順：
+ * 1. 刻みが正の有限の数値でない（`null`＝スナップOFF・`Ctrl`の間を含む）：丸めず`{ dx: delta.dx, dy: delta.dy }`（入力のまま）。
+ * 2. `reference`が`null`（外枠が得られない退避。通常は通らない）：`constrained`なら`roundConstrainedDeltaToUnit`、そうでなければ`roundDeltaToUnit`（移動量の丸め）。
+ * 3. `constrained`が偽：`p = roundPointToUnit(reference + delta)`として`{ dx: p.x − reference.x, dy: p.y − reference.y }`（両軸とも基準点が刻みの目に乗る）。
+ * 4. `constrained`が真：
+ *    - `dx`・`dy`とも0：`{ dx: 0, dy: 0 }`。
+ *    - 横（`dy === 0`）：3と同じ`p`を求め`{ dx: p.x − reference.x, dy: 0 }`（動かす軸だけ乗せ、もう一方は動かさない）。
+ *    - 縦（`dx === 0`）：`{ dx: 0, dy: p.y − reference.y }`。
+ *    - それ以外（斜め）：`roundConstrainedDeltaToUnit(delta, step)`（両軸を同じ量だけ動かし、その量は刻みの倍数。基準点が目の上になければずれたまま動く）。
+ * 使う側：`InputTracker`の本体ドラッグ（`Alt`＋ドラッグの複製も同じ）。丸めの式は既存の関数を呼ぶだけで新しく書かない。
+ * 結果に`-0`は含めない（1の丸めない場合は入力のまま）。引数を書き換えない。`MoveDirectionRules`・`ReferencePointRules`をimportしない（入力の形だけを前提にする）。
+ * 浮動小数の注意：`reference + 結果`は`p`と厳密に一致しないことがある（`1e-15`程度。位置の欄の表示は小数第1位なので見た目には出ない）。
+ * @param {{x: number, y: number}|null} reference 押下時に控えた外枠の基準点（ワールド座標。外枠が得られないとき`null`）
+ * @param {{dx: number, dy: number}} delta 押した位置からの移動量（`constrained`が真なら`MoveDirectionRules.constrainMoveDirection`の結果）
+ * @param {boolean} constrained `Shift`で向きを限定したか
+ * @param {number|null} step 刻み（`resolveUnitSnapStep`の結果）
+ * @returns {{dx: number, dy: number}} 目標の移動量（新しいオブジェクト）
+ */
+export function roundMoveDeltaAtReferenceToUnit(reference, delta, constrained, step) {
+    if (!isRoundingStep(step)) {
+        return { dx: delta.dx, dy: delta.dy };
+    }
+    if (reference === null) {
+        return constrained ? roundConstrainedDeltaToUnit(delta, step) : roundDeltaToUnit(delta, step);
+    }
+    const p = roundPointToUnit({ x: reference.x + delta.dx, y: reference.y + delta.dy }, step);
+    const dx = p.x - reference.x;
+    const dy = p.y - reference.y;
+    if (!constrained) {
+        return { dx: dx === 0 ? 0 : dx, dy: dy === 0 ? 0 : dy };
+    }
+    if (delta.dx === 0 && delta.dy === 0) {
+        return { dx: 0, dy: 0 };
+    }
+    if (delta.dy === 0) {
+        return { dx: dx === 0 ? 0 : dx, dy: 0 };
+    }
+    if (delta.dx === 0) {
+        return { dx: 0, dy: dy === 0 ? 0 : dy };
+    }
+    return roundConstrainedDeltaToUnit(delta, step);
 }
