@@ -256,7 +256,7 @@
         *   テスト（`CanvasLibrary.treeNames.test.js`）：「無題 n」が置き場所のプロジェクトのキャンバスだけで数えられる（別のプロジェクトの「無題 1」は数えない。この時点では名前だけを確かめ、置き場所はタスク6bで確かめる）／開く（ファイル）の名前がぶつかると作らず知らせ（「Hero」と「hero」、「a/b」と「a_b」）、切り替え前の保存も起きない、別のプロジェクトなら作れる／名前の変更がぶつかると断られ知らせ、自分の大文字小文字だけの変更は通る、今ある重複の片方の名前の変更（ぶつからない名前へ）は通る／知らせが、次に受け付けた名前の変更・切り替えの成功で消える／`'unavailable'` のメモリ上のキャンバスが「無題 1」。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク6aを記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク6b: `CanvasLibrary` のキャンバスの置き場所と削除（新規作成の置き場所・置き場所がまだ書かれていないキャンバスの保存・削除の書き込み）
+*   [x] タスク6b: `CanvasLibrary` のキャンバスの置き場所と削除（新規作成の置き場所・置き場所がまだ書かれていないキャンバスの保存・削除の書き込み）
     *   **監査** : あり（切り替えの手順・順序の保証・自動保存の書き込みの経路の変更）
     *   **対象ファイル** :
         *   `./js/edit/CanvasLibrary.js` :（更新）
@@ -466,7 +466,13 @@
 
 ### タスク6b: `CanvasLibrary` のキャンバスの置き場所と削除（新規作成の置き場所・置き場所がまだ書かれていないキャンバスの保存・削除の書き込み）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/edit/CanvasLibrary.js`：`moveNode`・`removeCanvases`・`placeCanvasIfMissing` を import。private 状態 `#unplacedCanvasIds` を足した。`#createAndEnter(loadIssue, parentId, rawName, items, isUserOperation)` に置き場所の引数を足し、「無題 n」を `parentId` のプロジェクトで数え、要約の登録と同時にメモリの構成へ置き場所を入れ、記録と構成を `commitTreeChange({ tree, putRecords })` の1回で書く。書けなかったとき、起動時・削除後と利用者の「はい」では `#unplacedCanvasIds` に控えてから開く。「いいえ」・確定手順の中止は新設の `#discardCreatedCanvas`（要約・構成の置き場所・控えを除く）で戻し、書き込み済みなら `commitTreeChange({ tree, deleteRecordIds })` で消す（失敗は `console.warn`）。
+    *   `createCanvasFromShapes`：置き場所 `#resolveCreationParentId()` を呼び出しの最初に1回だけ求め、名前の判定と `#createAndEnter` の両方へ同じ値を使う（6aの懸念の解消）。作って開けたら `#expandContainers(置き場所)`。
+    *   `#saveOpenCanvasNow()`：書く先が `#unplacedCanvasIds` にあれば `putRecordWithTreeUpdate(record, (raw) => placeCanvasIfMissing(raw, canvasId, 呼んだ時点の実際の親))`、無ければ `putRecord`。成功の続きの先頭（`#isCurrentWrite` の判定の外）で控えから除く。ほかは1つの続きのまま。
+    *   `deleteCanvas`：受理で知らせを消し、`#deleteClosedCanvases(canvasIds, nextTree)`・`#deleteOpenCanvases(canvasIds, nextTree, fallbackParentId)`（今の `#deleteClosedCanvas`・`#deleteOpenCanvas` の置き換え。書き込みは `commitTreeChange({ tree: nextTree, deleteRecordIds })` の1回、成功してから要約・構成・控えを変える。共通の除去は `#forgetCanvases`）。`fallbackParentId` は消したキャンバスの実際の親。`#openFirstLoadable` に `fallbackParentId` の引数を足した（起動時は `resolveFirstProjectId`）。
+    *   クラス・メソッドの JSDoc（構成・保存に失敗した変更の保持・順序の保証・削除・`createCanvasFromShapes`・`#createAndEnter`）を直した。
+    *   テスト：`test/edit/CanvasLibrary.treeCanvas.test.js` を新規作成（16件）。既存テストは無変更で通った（偽の保存先がすでに `commitTreeChange`・`putRecordWithTreeUpdate` を持っていたため）。
+    *   `node --test`：6010件 pass・fail 0。`node tools/check-rules.js`：終了コード0。
 
 ### タスク7: `CanvasLibrary` の名前の確かめと上書き（`checkNewCanvasName`・`overwriteCanvasFromShapes`）
 *   **作業内容** :
@@ -510,6 +516,12 @@
     *   `renameCanvas` は現在名と同じ名前（`false`）でも知らせを消す（空の名前は受理前なので消さない）。`createCanvasFromShapes` は `#prepareLeave` の前に判定するので、ぶつかりの判定時点の置き場所と、`#createAndEnter` で数える時点の置き場所は、`await` の間に開いているキャンバスが変わると食い違い得る（タスク6bで `#createAndEnter` が置き場所の引数を受け取るので、そのとき判定と作成の置き場所を同じ値にそろえること）。
     *   名前のぶつかりを判定するのは今は名前が空でない場合だけ。名前が空なら `#createAndEnter` が「無題 n」（ぶつからない）を付ける。
     *   `'unavailable'` では操作を受け付けないので、知らせは立たない。
+*   **タスク6bの判断・注意**：
+    *   `#createAndEnter` の第2引数に `parentId` を足したため、呼び出し（`createCanvasFromShapes`・`#openFirstLoadable`）の引数の順が変わった。`parentId` が `null`（プロジェクトが1つも無い）なら構成へ入れない（通常は起きない）。
+    *   「いいえ」・確定手順の中止の戻しは `removeCanvases(this.#tree, [id])`（メモリの構成から置き場所だけを除く）。確定手順の中止で書き込み済みの記録を消す `commitTreeChange` の `tree` は、除いた後のメモリの構成。
+    *   削除の失敗時、開いているキャンバスの削除は6a以前と同じく未保存を戻して自動保存を予約し直す（`#deleteOpenCanvases`）。`deleteCanvas` の知らせ消しは受理後（`#isBusy` を立てた後の `try` の先頭）に置いた。
+    *   タスク8の `deleteNode` は `#deleteClosedCanvases`・`#deleteOpenCanvases` をそのまま使える。`#expandContainers` はタスク6bで使い始めた（タスク8も使う）。
+    *   目視確認の推奨：保存先を失敗させた状態での新規作成（「はい」で開く）後に保存が回復したとき、再読み込みで同じフォルダに出ること（テストは偽の保存先で確認済み）。
 *   **【関係する範囲】の外で読んだもの（REQ 作業手順1）**：
     *   `js/edit/UnderlayController.js` の先頭・クラスの JSDoc・`handleCanvasLibraryChange`（中身ごとの削除で下絵の記録が今の仕組みで消えるかを確かめるため。消える。JSDoc の文言だけタスク8で直す）。
     *   `js/wiring/ItemListWiring.js` の `canvasLibrary`・`rowDrag` を使う箇所（検索のみ。`getState()` の呼ばれ方と、行のドラッグの取りやめ・click抑止のつなぎ方の前例を確かめるため）。`js/core/ItemListRules.js` の `canStartRowDrag`（始めてよいかの判定の前例）。`js/core/ItemRowRules.js` の `resolveRowIndent`（字下げの前例）。`js/core/KeyboardShortcuts.js` の `isDragging`・`isCancelableDrag`・`cancel` の typedef の箇所（検索のみ。`Esc` の取りやめのつなぎ方を確かめるため。処理は変えず、`cancel` の説明の JSDoc だけタスク11で直す）。
