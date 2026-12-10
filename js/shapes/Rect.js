@@ -21,7 +21,7 @@ const RECT_POINT_COUNT = 4;
  * updateDraftEnd・getVertexIndexForHandle・intersectsRect・toJSON・static fromJSON・toDrawElement・isFillable・hitTestFill・drawOutline・getHandlePosition・getVertexHandleNames・createTransformed・appendOutline・isInsideOutline・getStrokeCapJoinUse・getBezierHandles・createWithBezierHandle）を自律実装する。座標はすべてワールド座標。
  * `topLeft`等は論理名で、見た目の位置を保証しない（右下から左上へ作図すると`points[0]`は見た目の右下になる）。
  * スタイルの読み書きのための図形クラスのメソッドは契約に無い（スタイルは共通プロパティ`strokeColor`・`strokeWidth`・`strokePosition`・`strokeCap`・`strokeJoin`・`fillColor`・`fillGradient`として読まれ、書き換えは`VectorModel.updateShapeStyles`が行う）。
- * 契約のメソッドの用途（呼ぶ側の用途）：`getHandlePosition`はスナップが頂点のハンドルの移動量を丸めるため、`getVertexHandleNames`は頂点の選択の表示と当たりの絞り込みのため、
+ * 契約のメソッドの用途（呼ぶ側の用途）：`getHandlePosition`は頂点のハンドルのドラッグで、押した点とほかの選んだ頂点の押下時の位置（ほかの頂点を押した点と同じ量だけ動かす基準）を得るため、`getVertexHandleNames`は頂点の選択の表示と当たりの絞り込みのため、
  * `createTransformed`は拡大縮小などの変形を当てるため、`appendOutline`は複合パスの描画のため、`isInsideOutline`は複合パスの塗られた所の判定のため、`getStrokeCapJoinUse`は線の設定の小パネルの端・角の欄のため。
  */
 export class Rect {

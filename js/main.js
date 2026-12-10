@@ -244,7 +244,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 第7引数は入力の補助：Alt+ドラッグで選択中の図形を複製する補助（実体はclipboardController.duplicateInPlaceWithinEdit()）と、
     // スポイトの待ち受けの照会・クリックした図形の受け渡し（実体はstyleEyedropper。InputTrackerはスポイト・スタイルを知らない）、
     // スナップの刻みの照会（実体はunitSnapSettings.getActiveStep()。ONなら刻み、OFFならnull＝丸めない。InputTrackerはスナップの設定を知らない）、
-    // 外枠のハンドルの照会（実体はshapeExtentReader.getSelectedGeometryBounds()。選択中の変えられる図形の線を含まない外枠か、変えられる選択なしでnull）、
+    // 外枠のハンドルの照会（実体はshapeExtentReader.getSelectedGeometryBounds()。選択中の変えられる図形の線を含まない外枠か、変えられる選択なしでnull。本体ドラッグの押下で基準点を求める元にも使う）、
     // グラデーションの照会と引く間の記録（実体はshapeStyleEditor。InputTrackerはグラデーションの値を知らない）、
     // 下絵の描く内容の照会と引く間の口（実体はunderlayController。InputTrackerは下絵の位置・倍率・範囲を知らない。保存は離したときに1回・取り消し/やり直しに入れない）
     const inputTracker = new InputTracker(canvas, model, viewTransform, historyManager, endpointSnapper, () => displayState.isOutline(), {
@@ -256,7 +256,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // 今効いているスナップの刻み（number|null）。点を打つとき・図形や頂点を動かすときの丸めに使われ、Ctrlの間の一時無効はInputTracker側で扱う
         getUnitSnapStep: () => unitSnapSettings.getActiveStep(),
         getSelectionFrameBounds: () => shapeExtentReader.getSelectedGeometryBounds(),
-        // 回転のドラッグの中心にする基準点の名前の照会（実体はtransformInputSettings.getReferencePoint()。InputTrackerは設定を知らない）
+        // 回転のドラッグの中心・本体ドラッグでスナップの目に乗せる点にする基準点の名前の照会（実体はtransformInputSettings.getReferencePoint()。InputTrackerは設定を知らない）
         getReferencePoint: () => transformInputSettings.getReferencePoint(),
         // 選んでいる図形・フォルダの削除の実体（groupEditorは後の「// 7.8.」でconst宣言されるが、呼ばれるのは削除の操作中（起動完了後）だけ。
         // 記録の手順はGroupEditorが挟み、InputTrackerは受理の判定だけを持つ）

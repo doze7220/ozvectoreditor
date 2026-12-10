@@ -153,7 +153,7 @@
         *   `test/core/UnitSnapRules.test.js` から `roundPointFromOriginToUnit` の import と `describe('roundPointFromOriginToUnit', …)` を消す。
         *   `roundPointFromOriginToUnit` を参照する箇所がリポジトリ（`js/`・`test/`・`tools/`）に残っていないことを Grep で確かめる（`_log/` の記録は対象外）。
 
-*   [ ] タスク4: コメントだけの直し（図形クラス・座標の表示・スナップの設定・注入）
+*   [x] タスク4: コメントだけの直し（図形クラス・座標の表示・スナップの設定・注入）
     *   **監査** : なし（コメント・JSDoc の文言だけ。コードを変えない）
     *   **対象ファイル** :
         *   `./js/shapes/Rect.js` :（更新。コメントだけ）
@@ -205,7 +205,9 @@
 
 ### タスク4: コメントだけの直し（図形クラス・座標の表示・スナップの設定・注入）
 *   **作業内容** :
-    *   (未記入)
+    *   コメントだけを直した（コードは不変）：`js/shapes/Rect.js`（クラスのJSDocの`getHandlePosition`の用途）、`js/shapes/Line.js`（`getHandlePosition`のJSDoc。円・弧の`setVertex`の括弧書きを削除）、`js/wiring/DisplayWiring.js`（`#syncCursorReadout`のJSDoc）、`js/core/UnitSnapSettings.js`（先頭の責務定義1行目。3行のまま）、`js/main.js`（外枠の照会・`getReferencePoint`のコメント。注入のコードは不変）。
+    *   Grep（`移動量を丸め`・`丸めの基準`・`roundPointFromOriginToUnit`・`移動量の丸め`）：食い違う記述は`js/`に残っていない（残る「移動量の丸め」は`Shift`の斜め・外枠が得られない退避の正しい記述）。
+    *   `node --test`・`node tools/check-rules.js` の結果は下記の実行のとおり。
 
 ### タスク5: JSDoc の記載漏れの確認と作業レポートの完成
 *   **作業内容** :
