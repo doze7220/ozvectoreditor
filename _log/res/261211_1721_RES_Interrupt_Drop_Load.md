@@ -335,7 +335,7 @@
         *   テスト（偽の `canvasLibrary`（`checkNewCanvasName` は作った名前を覚えてぶつかりを返す・呼ばれた口と引数を順に記録）・偽の `fileIO`（実物の `DocumentFileIO` の名前の口へ渡す）・偽の `readDroppedFolder`・`readFile`（ファイルごとの分類を返す）・`importItems`・小窓・欄・確認・`loadUnderlay`・`showReport`）：JS 2つ・画像2枚・テキストで、2つ作られ名前順の後のものが `openCanvas` され、`loadUnderlay` は名前順の先の画像で `openCanvas` の後、一覧に `unusedImages`・`unreadable`・`showReport` は最後・確認は11個以上で出て「いいえ」なら何も呼ばず `null`、フォルダだけなら確認を出さない・フォルダの手順は `ensureFolder` を親の順に呼び、中の JS は得た識別子の下に作る・フォルダを作れなければ中の JS は `saveFailed` で読まない・ぶつかり：✓なし［上書き］は `overwriteCanvasInPlace`、［キャンセル］はそのファイルを読まず一覧にも出さずに続ける、［リネーム］は欄の初めの値が `suggestion`・欄のキャンセルで読まない、✓あり［上書き］は2つ目から小窓を出さずに上書き、✓あり［リネーム］は1つ目は欄・2つ目から欄を出さずに `suggestion`、✓あり［キャンセル］は2つ目から読まない・`canApplyToRest` は後にキャンバスのファイルがあるときだけ真・作れなかった（`null`）・上書きできなかった（`false`）は `saveFailed`・一部読めたは `partial`（個数）・`Shift`：ファイルごとに `importItems` を1回、空は `noShapes`、`inserted: false` は `unreadable`、インポートを行ったら `openCanvas` を呼ばない、インポートが全部失敗ならフォルダで作った最後を開く・最後が開いているキャンバス（上書き）なら `openCanvas` を呼ばない・`canManage: false` では作らず `unavailable` に出し下絵・インポートは働く・知らせることが無ければ `showReport` を呼ばない・`readDroppedFolder` の reject・手順の中の例外で止まらない（`console.warn` を抑止）。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク6を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク7: ドロップの読み込みの受理・処理中（`CanvasFileOperations`）
+*   [x] タスク7: ドロップの読み込みの受理・処理中（`CanvasFileOperations`）
     *   **監査** : あり（受理と処理中・読み取りとインポートの経路の寄せ・ファイルをまたぐ typedef）
     *   **対象ファイル** :
         *   `./js/edit/CanvasFileOperations.js` :（更新）
@@ -446,7 +446,9 @@
 
 ### タスク7: ドロップの読み込みの受理・処理中
 *   **作業内容** :
-    *   (未記入)
+    *   `js/edit/CanvasFileOperations.js`：`importDrop(captured, shiftKey)`（受理＝`loading`・`busy` が偽。`#isProcessing`・通知の消去・注入 `dropImporter.run` へ `readFile`＝`#readForDrop`・`importItems`＝`#insertItems` を渡す・例外は `console.warn` して `false`）を追加。private の `#readResult`（`#runReadOperation` が呼ぶ形に寄せた）・`#readForDrop`・`#insertItems`（`importFile` の同一性確認〜追加を移した。`importFile` はこれを呼び、`inserted` 偽なら `readFailed`、真なら `result.skipped.length + skippedCount` で `partialRead`）を追加。戻り値の型は `import('./CanvasDropImporter.js').DropReadOutcome`・`DropInsertOutcome` の型参照。コンストラクタに任意の `dropImporter`。クラス JSDoc（受理条件・「■ ドロップの読み込み」・処理中・失敗で止めない・依存の制約・通知の解除の契機）と先頭の責務定義を更新。
+    *   `test/edit/CanvasFileOperations.drop.test.js` 新規（13件）。`node --test` 全件 6446 合格（fail 0）、`node tools/check-rules.js` 終了コード0。既存の `importFile`・`openFile` のテストは無修正で通る。
+    *   開発資料への影響：追記なし（2章記載のとおり、タスク12で反映）。
 
 ### タスク8: 名前がぶつかったときの小窓の「残りも同じにする」
 *   **作業内容** :
@@ -472,6 +474,7 @@
 *   タスク4：`resolveConflictAnswer` は、覚えが無く答えが不正のときは `applyToRest` が真でも覚えない（`remembered: null`）。`incomplete` のフォルダは `canManage` が偽でも `unreadable` に `path/` を出す（フォルダの手順だけ出さない）。
 *   タスク5：`createCanvasWithoutOpening` が書く構成はメモリの構成全体（開いているキャンバスが未配置の場合その置き場所もメモリの値で入る。計画どおり）。`ensureFolder` が既存フォルダに合わせるときは受理条件を満たしても `#isBusy` を立てず通知もしない（書かないため）。`overwriteCanvasInPlace` の失敗時は要約の `updatedAt` を変えない。
 *   タスク6：ぶつかりで［リネーム］の入力欄に渡す初めの値は `check.suggestion`。✓あり［リネーム］の1つ目の欄で入れた名前がまたぶつかれば、覚えが効いて `suggestion` で入る。`renameWithSuggestion` で `suggestion` が文字列でないときは防御として `saveFailed`。フォルダの `readDroppedFolder` が失敗したときの代わりは `incomplete: true` の空のフォルダ（一覧には `名前/` が出る）。
+*   タスク7：`#insertItems` の失敗時の `console.warn` は `importFile` とドロップで同じ文言（今のまま）。`#readForDrop` は `getFileName` を呼ばない（ファイル名の見分けはドロップの手順側）。`importDrop` は `dropImporter` が未注入だと `run` の TypeError を捕まえて `false`（`main.js` は必ず渡す）。
 *   **【関係する範囲】の外に読んだもの**：`js/core/ItemListRules.js` の `isListLocked`（`MenuItemRules.isCanvasManageLocked` が使う受け付けの式で、ドロップの受け付けをメニューのインポートと揃えるため）と、`index.html` の `z-index` を持つ CSS（帯をメニュー・パネルより手前に出す値を決めるため）を読んだ。書式の確かめのため、過去の作業計画書 `_log/res/261211_1232_RES_Interrupt_Zip_Export.md` を読んだ（ソースではない）。
 *   **計画で決めたこと（REQ に書かれていない細部）**：
     *   落としたフォルダの中身の一覧を最後まで読めなかった（`readEntries` の失敗）ときは、読めた分は読み込み、そのフォルダを「読めなかったファイル」に `英雄/武器/` の形（末尾 `/`）で出す。

@@ -1,6 +1,7 @@
 /**
  * 責務：作業データファイル・スプライトを開く・インポートする手順と、スプライトの出力（出力（JS）（キャンバスの一覧の行から、開いていなければ開いてから出す手順を含む）・出力（PNG））の組み立て（読み取り→判定→CanvasLibrary／ShapeInserter／SpriteSerializer／CodeExporter／注入された描き出しの呼び出し→通知の状態の更新）と、
- * zipで保存の受理・処理中・知らせ（手順は注入のCanvasZipExporter）、キャンバスパレットの表示同期用の状態（CanvasLibraryの状態＋busy・fileNoticeの合成）・変更通知の提供を担う。DOMに触れない。
+ * zipで保存の受理・処理中・知らせ（手順は注入のCanvasZipExporter）、ドロップの読み込みの受理・処理中（手順は注入のCanvasDropImporter）、
+ * キャンバスパレットの表示同期用の状態（CanvasLibraryの状態＋busy・fileNoticeの合成）・変更通知の提供を担う。DOMに触れない。
  */
 
 import { DocumentSerializer } from '../io/DocumentSerializer.js';
@@ -35,8 +36,8 @@ import { FileContentReader } from '../io/FileContentReader.js';
  */
 
 /**
- * ファイル操作（出力（JS）・行からの出力（JS）・出力（PNG）・zipで保存・開く（ファイル）・インポート）の組み立てクラス。main.jsが1つだけ生成する。
- * ファイルの読み書きは`DocumentFileIO`、キャンバスの登録と切り替えは`CanvasLibrary`、図形の追加は`ShapeInserter`、zipの手順は`CanvasZipExporter`に任せ、
+ * ファイル操作（出力（JS）・行からの出力（JS）・出力（PNG）・zipで保存・開く（ファイル）・インポート・ドロップの読み込み）の組み立てクラス。main.jsが1つだけ生成する。
+ * ファイルの読み書きは`DocumentFileIO`、キャンバスの登録と切り替えは`CanvasLibrary`、図形の追加は`ShapeInserter`、zipの手順は`CanvasZipExporter`、ドロップの読み込みの手順は`CanvasDropImporter`に任せ、
  * 本クラスはそれらの呼び出し順と通知の状態だけを持つ。
  *
  * 出力はスプライトのJSの出力（出力（JS））とPNGの出力（出力（PNG））とzipで保存だけで、作業データファイル（`.ozve.json`）の出力は持たない（開く（ファイル）・インポートでは作業データファイルも読める）。
@@ -47,6 +48,7 @@ import { FileContentReader } from '../io/FileContentReader.js';
  *   - 出力（PNG）：同上。
  *   - zipで保存：同上。
  *   - インポート：同上。
+ *   - ドロップの読み込み（`importDrop`）：同上（`'unavailable'`でも受理。開くはドロップの手順が一覧の小窓へ回し、インポート・下絵は働く）。`canManage`は見ない。
  *   - 開く（ファイル）：上に加えて`canManage`（`issue`が`'unavailable'`でない）。
  *   - 受理条件は操作の開始時点の判定であり、自身の`#isProcessing`を真にした後の判定には使わない。
  *
@@ -119,6 +121,16 @@ import { FileContentReader } from '../io/FileContentReader.js';
  *   6. スキップが1件以上なら通知`partialRead`（件数は判定時と`insertDocument`の合計）。
  *   - 手順3の同一性の確認から手順5までは`await`を挟まない同期区間。
  *
+ * ■ ドロップの読み込み（`importDrop`。非同期。落としたファイル・フォルダ）
+ *   1. 受理：開始時点の`getState()`（合成後）の`loading`・`busy`が偽。不受理なら何も変えず`false`。
+ *   2. `#isProcessing`を真・通知を消して通知（処理中は`busy`が真になり、メニューのファイルの項目・パレットの操作が押せない。キャンバスの編集は止めない）。開始時点の`openCanvasId`を記憶する。
+ *   3. 手順は注入の`dropImporter.run({ captured, shiftKey, readFile, importItems })`に任せ、`true`。`shiftKey`は`true`だけが真。
+ *      `readFile`は読み取り＋判定（`#readForDrop`。`openFile`・`importFile`と同じ`#readResult`・`#classifyRead`）、
+ *      `importItems`は図形の追加（`#insertItems`。`importFile`と同じ関数。同一性の確認は開始時点のキャンバスで行う）。型は`CanvasDropImporter.js`の`DropReadOutcome`・`DropInsertOutcome`。
+ *   4. 例外・rejectは`console.warn`して`false`（知らせ欄は使わない。ドロップの知らせは一覧の小窓）。
+ *   5. 処理の終了時（`finally`）に`#isProcessing`を偽にして通知する。
+ *   - `readFile`・`importItems`は通知（`#notice`）を出さない。読み取り・判定・追加は`openFile`・`importFile`と同じ関数を通る（別の経路を作らない）。
+ *
  * ■ 読み込みの判定の表（`#classifyRead`。`FileContentReader.deserializeFromText`の結果`result`で判定し、作業データ自体の`shapes`は参照しない）
  *   - 「ファイルの`shapes`が1個以上か」は`result.shapes.length + result.skipped.length`で分かる。
  *   | 場面 | 判定 | 分類 | 開く | インポート | 通知 |
@@ -132,22 +144,24 @@ import { FileContentReader } from '../io/FileContentReader.js';
  * ■ 通知の持ち方と解除条件
  *   - `CanvasLibrary`の`issue`とは別に、本クラスが`#notice`として保持する（`issue`は`'unavailable'`・`'writeFailed'`・`'partialLoad'`で
  *     解除条件が異なるため種類を足さない）。パレットは両方を独立に表示する。
- *   - 解除：(1)次のファイル操作の開始時（出力（JS）・出力（PNG）・zipで保存は受理時、開く・インポートはファイルが選ばれ受理された時点。小窓のキャンセルでは消えない）。
+ *   - 解除：(1)次のファイル操作の開始時（出力（JS）・出力（PNG）・zipで保存は受理時、開く・インポート・ドロップの読み込みはファイルが選ばれ（落とされ）受理された時点。小窓のキャンセルでは消えない）。
  *     (2)キャンバスの切り替えの成功時（`canvasLibrary.onChange`の中で`openCanvasId`の変化を検知して消す）。
  *   - 成功時（問題なく完了）には通知を出さない。
  *   - 下絵の通知（`underlayReadFailed`・`underlaySaveFailed`。`reportUnderlayNotice`）も同じ`#notice`の欄に出て、解除条件も同じ。
  *   - 保存データの消去の失敗の通知（`savedDataEraseFailed`。`reportSavedDataEraseFailed`。呼ぶのは`SavedDataEraser`の注入）も同じ`#notice`の欄に出て、解除条件も同じ。
  *
- * ■ 読み取り・出力（PNG）・zipで保存中の扱い
- *   - 読み取りの開始から完了まで、および出力（PNG）・zipで保存の開始から完了まで`#isProcessing`を真にし、`getState().busy`を真にする（パレットの全操作が押せなくなり、
+ * ■ 読み取り・出力（PNG）・zipで保存・ドロップの読み込み中の扱い
+ *   - 読み取りの開始から完了まで、および出力（PNG）・zipで保存・ドロップの読み込みの開始から完了まで`#isProcessing`を真にし、`getState().busy`を真にする（パレットの全操作が押せなくなり、
  *     読み取りの間にキャンバスの切り替え等は始まらない）。図形の編集（キャンバスの操作・ショートカット）は止めない。
  *
  * ■ 失敗で止めない
  *   - `openFile`・`importFile`は`Promise`をrejectしない（予期しない例外は`console.warn`＋通知`readFailed`）。`exportSprite`は例外を投げない。`exportCanvasSprite`・`exportPng`・`exportContainerZip`・`exportProjectZip`は`Promise`をrejectしない。
+ *     `importDrop`も`Promise`をrejectしない（`dropImporter`の例外・rejectは`console.warn`＋`false`）。
  *     ただしこの保証は、`#notifyChange`経由で呼ばれるリスナー（表示同期）が例外を投げた場合を除く（リスナーの例外は捕捉しない）。
  *
  * ■ 依存の制約
- *   - importは`DocumentSerializer`・`SpriteSerializer`・`CodeExporter`・`FileContentReader`のみ。`fileIO`・`canvasLibrary`・`inserter`・`model`・`extentReader`・`pngRenderer`・`zipExporter`・`prepareInsert`・`askNameConflict`・`promptCanvasName`は注入で受け取る（`extentReader`・`pngRenderer`・`zipExporter`・`askNameConflict`・`promptCanvasName`はここでは検査しない。`main.js`は必ず渡す）。
+ *   - importは`DocumentSerializer`・`SpriteSerializer`・`CodeExporter`・`FileContentReader`のみ。`fileIO`・`canvasLibrary`・`inserter`・`model`・`extentReader`・`pngRenderer`・`zipExporter`・`dropImporter`・`prepareInsert`・`askNameConflict`・`promptCanvasName`は注入で受け取る（`extentReader`・`pngRenderer`・`zipExporter`・`dropImporter`・`askNameConflict`・`promptCanvasName`はここでは検査しない。`main.js`は必ず渡す）。
+ *   - `CanvasDropImporter.js`は型参照（JSDocの`import('./CanvasDropImporter.js').…`）だけで使い、実行時には読み込まない。
  *   - DOMに触れない。操作モードを知らない（`prepareInsert`は中立な注入関数）。図形種別の分岐・図形固有のプロパティ名・図形のid形式・
  *     キャンバスの識別子の形式を持たない。作業データは不透明に扱う。`window`へ公開しない。
  *   - 履歴に記録するのはインポートのみ（`ShapeInserter`の経路で1件）。`HistoryManager`を直接呼ばない。
@@ -196,6 +210,12 @@ export class CanvasFileOperations {
     #zipExporter;
 
     /**
+     * ドロップの読み込みの手順（`run`のみ使用。`CanvasDropImporter`）。
+     * @type {{run: Function}}
+     */
+    #dropImporter;
+
+    /**
      * インポートの前提（進行中の入力操作の中断と選択モード）を整える注入関数。
      * @type {Function}
      */
@@ -220,7 +240,7 @@ export class CanvasFileOperations {
     #notice = null;
 
     /**
-     * 読み取り・出力（PNG）の開始から完了までの処理中か。
+     * 読み取り・出力（PNG）・zipで保存・ドロップの読み込みの開始から完了までの処理中か。
      * @type {boolean}
      */
     #isProcessing = false;
@@ -246,12 +266,13 @@ export class CanvasFileOperations {
      * @param {Object} [deps.extentReader] 見えている図形全部の線を含まない外枠の照会（`ShapeExtentReader`。出力（PNG）で使う。ここでは検査しない）
      * @param {Object} [deps.pngRenderer] JSのテキストからPNG用の`<canvas>`を描く（`SpriteRasterizer`。出力（PNG）で使う。ここでは検査しない）
      * @param {Object} [deps.zipExporter] zipで保存の手順（`CanvasZipExporter`。`exportContainer`のみ使用。ここでは検査しない）
+     * @param {Object} [deps.dropImporter] ドロップの読み込みの手順（`CanvasDropImporter`。`run`のみ使用。ここでは検査しない）
      * @param {Function} deps.prepareInsert インポートの前提を整える関数（実体は選択モードへの切り替え。本クラスは操作モードを知らない）
      * @param {Function} [deps.askNameConflict] `({ projectName, canvasName }) => Promise<'overwrite'|'rename'|'cancel'>`（開く（ファイル）で名前がぶつかったときの小窓。ここでは検査しない）
      * @param {Function} [deps.promptCanvasName] `(initialName: string|null) => string|null`（リネームの欄。`null`は欄のキャンセル。ここでは検査しない）
      * @throws {Error} `prepareInsert`が関数でない場合
      */
-    constructor({ fileIO, canvasLibrary, inserter, model, extentReader, pngRenderer, zipExporter, prepareInsert, askNameConflict, promptCanvasName }) {
+    constructor({ fileIO, canvasLibrary, inserter, model, extentReader, pngRenderer, zipExporter, dropImporter, prepareInsert, askNameConflict, promptCanvasName }) {
         if (typeof prepareInsert !== 'function') {
             throw new Error('CanvasFileOperations: prepareInsertは関数である必要があります');
         }
@@ -262,6 +283,7 @@ export class CanvasFileOperations {
         this.#extentReader = extentReader;
         this.#pngRenderer = pngRenderer;
         this.#zipExporter = zipExporter;
+        this.#dropImporter = dropImporter;
         this.#prepareInsert = prepareInsert;
         this.#askNameConflict = askNameConflict;
         this.#promptCanvasName = promptCanvasName;
@@ -522,27 +544,52 @@ export class CanvasFileOperations {
                     this.#notice = { kind: 'noShapes', fileName, skippedCount: 0 };
                     return false;
                 }
-                // キャンバスの同一性の確認（canvasLibrary.getState()の値で判定。合成後のbusyは使わない）
-                const libraryState = this.#canvasLibrary.getState();
-                if (libraryState.openCanvasId !== startCanvasId || libraryState.loading || libraryState.busy) {
-                    console.warn('CanvasFileOperations: 読み取り中にキャンバスが変わったためインポートを中止しました');
+                const outcome = this.#insertItems(result.items, startCanvasId);
+                if (!outcome.inserted) {
                     this.#notice = { kind: 'readFailed', fileName, skippedCount: 0 };
                     return false;
                 }
-                this.#prepareInsert();
-                const inserted = this.#inserter.insertDocument(DocumentSerializer.serialize(result.items), 0, 0);
-                if (!inserted || !inserted.ok || !Array.isArray(inserted.insertedIds) || inserted.insertedIds.length === 0) {
-                    console.warn('CanvasFileOperations: 図形を追加できませんでした', inserted);
-                    this.#notice = { kind: 'readFailed', fileName, skippedCount: 0 };
-                    return false;
-                }
-                const skippedCount = result.skipped.length + (Array.isArray(inserted.skipped) ? inserted.skipped.length : 0);
+                const skippedCount = result.skipped.length + outcome.skippedCount;
                 if (skippedCount > 0) {
                     this.#notice = { kind: 'partialRead', fileName, skippedCount };
                 }
                 return true;
             }
         );
+    }
+
+    /**
+     * ドロップの読み込み：落としたファイル・フォルダを読み込む（非同期。rejectしない。ただしリスナー（表示同期）の例外を除く）。
+     * 受理条件（`loading`・`busy`が偽。`'unavailable'`でも受理）を満たさなければ何も変えず`false`。受理時にファイル操作の通知を消し、処理中にする。
+     * 手順は注入の`dropImporter.run`に任せる（本クラスのJSDocの「■ ドロップの読み込み」を参照）。例外・rejectは`console.warn`して`false`。
+     * @param {import('../io/DroppedItemReader.js').CapturedDrop} captured `drop`のイベントの中で取り出した落とした物（不透明に扱い、手順へ渡すのみ）
+     * @param {boolean} shiftKey `Shift`を押して落としたか（`true`だけが真。手順へ`true`・`false`で渡す）
+     * @returns {Promise<boolean>} 手順を最後まで実行したか（不受理・例外は`false`）
+     */
+    async importDrop(captured, shiftKey) {
+        const state = this.getState();
+        if (state.loading || state.busy) {
+            return false;
+        }
+        this.#isProcessing = true;
+        this.#notice = null;
+        this.#notifyChange();
+        const startCanvasId = state.openCanvasId;
+        try {
+            await this.#dropImporter.run({
+                captured,
+                shiftKey: shiftKey === true,
+                readFile: (file) => this.#readForDrop(file),
+                importItems: (items) => this.#insertItems(items, startCanvasId)
+            });
+            return true;
+        } catch (error) {
+            console.warn('CanvasFileOperations: ドロップの読み込み中に予期しないエラーが発生しました', error);
+            return false;
+        } finally {
+            this.#isProcessing = false;
+            this.#notifyChange();
+        }
     }
 
     /**
@@ -587,14 +634,7 @@ export class CanvasFileOperations {
         let fileName = '';
         try {
             fileName = this.#fileIO.getFileName(file);
-            let result = null;
-            try {
-                const text = await this.#fileIO.readText(file);
-                result = FileContentReader.deserializeFromText(text);
-            } catch (error) {
-                console.warn('CanvasFileOperations: ファイルを読み取れませんでした', error);
-                result = null;
-            }
+            const result = await this.#readResult(file);
             return await apply(result, fileName);
         } catch (error) {
             console.warn('CanvasFileOperations: ファイル操作中に予期しないエラーが発生しました', error);
@@ -604,6 +644,57 @@ export class CanvasFileOperations {
             this.#isProcessing = false;
             this.#notifyChange();
         }
+    }
+
+    /**
+     * ファイルを読み取り`FileContentReader.deserializeFromText`の結果にする。ファイルの読み取りの1か所（開く・インポート・ドロップが通る）。rejectしない。
+     * @param {File} file 対象のファイル
+     * @returns {Promise<(Object|null)>} `deserializeFromText`の結果（読み取りの例外は`console.warn`して`null`）
+     */
+    async #readResult(file) {
+        try {
+            const text = await this.#fileIO.readText(file);
+            return FileContentReader.deserializeFromText(text);
+        } catch (error) {
+            console.warn('CanvasFileOperations: ファイルを読み取れませんでした', error);
+            return null;
+        }
+    }
+
+    /**
+     * ドロップのファイル1つの読み取り＋判定（`#readResult`→`#classifyRead`）。rejectしない。通知は出さない。
+     * @param {File} file 対象のファイル
+     * @returns {Promise<import('./CanvasDropImporter.js').DropReadOutcome>} 判定の結果（`'unreadable'`は`items`が空）
+     */
+    async #readForDrop(file) {
+        const result = await this.#readResult(file);
+        const classification = CanvasFileOperations.#classifyRead(result);
+        if (classification.kind === 'unreadable') {
+            return { kind: 'unreadable', skippedCount: 0, items: [] };
+        }
+        return { kind: classification.kind, skippedCount: classification.skippedCount, items: result.items };
+    }
+
+    /**
+     * 読めた図形を開いているキャンバスへ追加する（ファイル内の座標のまま）。インポート（`importFile`）とドロップが通る1か所。通知は出さない。
+     * キャンバスの同一性の確認（`canvasLibrary.getState()`の値で判定。合成後の`busy`は使わない）から追加までは`await`を挟まない。
+     * @param {Array} items 読めた図形（アイテム）
+     * @param {(string|null)} startCanvasId 操作の開始時点の`openCanvasId`
+     * @returns {import('./CanvasDropImporter.js').DropInsertOutcome} 追加できたか・追加時に読み飛ばした図形の数
+     */
+    #insertItems(items, startCanvasId) {
+        const libraryState = this.#canvasLibrary.getState();
+        if (libraryState.openCanvasId !== startCanvasId || libraryState.loading || libraryState.busy) {
+            console.warn('CanvasFileOperations: 読み取り中にキャンバスが変わったためインポートを中止しました');
+            return { inserted: false, skippedCount: 0 };
+        }
+        this.#prepareInsert();
+        const inserted = this.#inserter.insertDocument(DocumentSerializer.serialize(items), 0, 0);
+        if (!inserted || !inserted.ok || !Array.isArray(inserted.insertedIds) || inserted.insertedIds.length === 0) {
+            console.warn('CanvasFileOperations: 図形を追加できませんでした', inserted);
+            return { inserted: false, skippedCount: 0 };
+        }
+        return { inserted: true, skippedCount: Array.isArray(inserted.skipped) ? inserted.skipped.length : 0 };
     }
 
     /**
