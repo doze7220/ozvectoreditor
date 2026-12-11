@@ -111,7 +111,13 @@ function createActions() {
             onOpenFile: noop,
             onImportFile: noop,
             onUnderlayFile: noop,
-            isManageLocked: () => false
+            isManageLocked: () => false,
+            resolveNameEditKey: (key, isComposing) => {
+                if (isComposing) {
+                    return null;
+                }
+                return key === 'Enter' ? 'commit' : (key === 'Escape' ? 'cancel' : null);
+            }
         }
     };
 }
@@ -383,6 +389,15 @@ describe('CanvasPalette 通知・状態表示の文言と配線', () => {
         delete actions.isManageLocked;
         assert.throws(() => new CanvasPalette(createFakeRoot(), actions), /isManageLocked/);
     });
+
+    it('resolveNameEditKeyが関数でないとErrorを投げる', (t) => {
+        t.mock.method(console, 'warn', () => {});
+        const { actions } = createActions();
+        actions.resolveNameEditKey = true;
+        assert.throws(() => new CanvasPalette(createFakeRoot(), actions), /resolveNameEditKey/);
+        delete actions.resolveNameEditKey;
+        assert.throws(() => new CanvasPalette(createFakeRoot(), actions), /resolveNameEditKey/);
+    });
 });
 
 describe('CanvasPalette 行のロックは注入のisManageLockedに従う', () => {
@@ -475,21 +490,50 @@ describe('CanvasPalette 行のロックは注入のisManageLockedに従う', () 
 describe('CanvasPalette 木の行・操作・帯のボタン', () => {
     before(() => {
         installGlobal('document', {
-            createElement: () => {
+            createElement: (tag) => {
                 const element = {
+                    tag,
                     className: '',
                     dataset: {},
                     disabled: false,
+                    hidden: false,
+                    value: '',
                     textContent: '',
                     title: '',
                     type: '',
+                    parent: null,
                     children: [],
                     classes: {},
+                    listeners: {},
                     blurCount: 0,
+                    focusCount: 0,
+                    selectCount: 0,
                     style: { values: {}, setProperty(name, value) { element.style.values[name] = value; } },
                     classList: { toggle(name, force) { element.classes[name] = Boolean(force); } },
-                    append(...nodes) { element.children.push(...nodes); },
-                    blur() { element.blurCount += 1; }
+                    append(...nodes) {
+                        for (const node of nodes) { node.parent = element; }
+                        element.children.push(...nodes);
+                    },
+                    before(...nodes) {
+                        const siblings = element.parent.children;
+                        for (const node of nodes) { node.parent = element.parent; }
+                        siblings.splice(siblings.indexOf(element), 0, ...nodes);
+                    },
+                    after(...nodes) {
+                        const siblings = element.parent.children;
+                        for (const node of nodes) { node.parent = element.parent; }
+                        siblings.splice(siblings.indexOf(element) + 1, 0, ...nodes);
+                    },
+                    remove() {
+                        if (element.parent) {
+                            element.parent.children.splice(element.parent.children.indexOf(element), 1);
+                            element.parent = null;
+                        }
+                    },
+                    addEventListener(type, listener) { element.listeners[type] = listener; },
+                    blur() { element.blurCount += 1; },
+                    focus() { element.focusCount += 1; },
+                    select() { element.selectCount += 1; }
                 };
                 return element;
             },
@@ -534,7 +578,12 @@ describe('CanvasPalette 木の行・操作・帯のボタン', () => {
         Object.assign(actions, actionOverrides);
         const root = createFakeRoot();
         const result = { rows: null };
-        root.elements['#canvas-list'].replaceChildren = (fragment) => { result.rows = fragment.rows; };
+        const list = root.elements['#canvas-list'];
+        list.replaceChildren = (fragment) => {
+            result.rows = fragment.rows;
+            list.children = fragment.rows;
+            for (const row of fragment.rows) { row.parent = list; }
+        };
         const palette = new CanvasPalette(root, actions);
         palette.render(createState({ rows: TREE_ROWS, project: PROJECT, ...stateOverrides }));
         return { palette, root, rows: result.rows };
@@ -616,28 +665,247 @@ describe('CanvasPalette 木の行・操作・帯のボタン', () => {
         assert.deepEqual(calls, [['toggle', 'folder-1'], ['toggle', 'folder-1'], ['open', 'c1']]);
     });
 
-    it('✎：種類ごとのpromptの文言と初めの値、確定でonRename／onRenameNode、キャンセルでは呼ばない', (t) => {
+    /**
+     * 一覧の行の✎を押して名前の欄を出す（欄の要素は名前のボタンの直後の子）。
+     * @param {Object} root 偽のルート要素
+     * @param {Object} row 行の要素
+     * @returns {Object} 出た欄の偽の要素
+     */
+    function openNameEdit(root, row) {
+        pressButton(root, row, 'rename');
+        return row.children.find((child) => child.className === 'canvas-row-name-input');
+    }
+
+    /**
+     * 欄へキー入力を送る。
+     * @param {Object} input 欄の偽の要素
+     * @param {string} key `KeyboardEvent.key`
+     * @param {boolean} [isComposing] 変換中か
+     * @returns {{key: string, isComposing: boolean, prevented: number, stopped: number}} 渡したイベント
+     */
+    function pressKey(input, key, isComposing = false) {
+        const event = {
+            key, isComposing, prevented: 0, stopped: 0,
+            preventDefault() { event.prevented += 1; },
+            stopPropagation() { event.stopped += 1; }
+        };
+        input.listeners.keydown(event);
+        return event;
+    }
+
+    it('✎：欄が出る（今の名前・名前のボタンはhidden・直後に入る・focus・select）。Enterで未加工の文字列のままonRename／onRenameNode、欄が除かれ名前のボタンが戻る', (t) => {
         const calls = [];
-        const prompts = [];
-        let answer = 'new';
-        installGlobal('window', {
-            prompt: (message, initial) => { prompts.push([message, initial]); return answer; },
-            confirm: () => true
-        });
         const { rows, root } = renderTree(t, {
             onRename: (id, name) => calls.push(['rename', id, name]),
             onRenameNode: (id, name) => calls.push(['renameNode', id, name])
         });
-        pressButton(root, rows[0], 'rename');
-        pressButton(root, rows[2], 'rename');
-        answer = null;
-        pressButton(root, rows[0], 'rename');
-        assert.deepEqual(prompts, [
-            ['フォルダ名を入力してください', 'F'],
-            ['キャンバス名を入力してください', 'A'],
-            ['フォルダ名を入力してください', 'F']
-        ]);
-        assert.deepEqual(calls, [['renameNode', 'folder-1', 'new'], ['rename', 'c1', 'new']]);
+        const folderInput = openNameEdit(root, rows[0]);
+        assert.equal(folderInput.tag, 'input');
+        assert.equal(folderInput.type, 'text');
+        assert.equal(folderInput.spellcheck, false);
+        assert.equal(folderInput.autocomplete, 'off');
+        assert.equal(folderInput.value, 'F');
+        assert.equal('maxlength' in folderInput, false);
+        assert.equal(folderInput.focusCount, 1);
+        assert.equal(folderInput.selectCount, 1);
+        const folderName = rows[0].children[2];
+        assert.equal(folderName.hidden, true);
+        assert.equal(rows[0].children.indexOf(folderInput), 3);
+        folderInput.value = '  new F  ';
+        const event = pressKey(folderInput, 'Enter');
+        assert.equal(event.prevented, 1);
+        assert.equal(event.stopped, 1);
+        assert.deepEqual(calls, [['renameNode', 'folder-1', '  new F  ']]);
+        assert.equal(rows[0].children.includes(folderInput), false);
+        assert.equal(folderName.hidden, false);
+
+        const canvasInput = openNameEdit(root, rows[2]);
+        assert.equal(canvasInput.value, 'A');
+        assert.equal(rows[2].children.indexOf(canvasInput), 1);
+        canvasInput.value = 'B';
+        pressKey(canvasInput, 'Enter');
+        assert.deepEqual(calls, [['renameNode', 'folder-1', '  new F  '], ['rename', 'c1', 'B']]);
+    });
+
+    it('欄：Escで何も呼ばず欄を除く（preventDefault・stopPropagation）。blurで確定し、確定・取りやめの後のblurでは二重に呼ばない', (t) => {
+        const calls = [];
+        const { rows, root } = renderTree(t, { onRename: (id, name) => calls.push(['rename', id, name]) });
+        const first = openNameEdit(root, rows[2]);
+        first.value = 'x';
+        const esc = pressKey(first, 'Escape');
+        assert.equal(esc.prevented, 1);
+        assert.equal(esc.stopped, 1);
+        first.listeners.blur();
+        assert.deepEqual(calls, []);
+        assert.equal(rows[2].children[0].hidden, false);
+
+        const second = openNameEdit(root, rows[2]);
+        second.value = 'y';
+        second.listeners.blur();
+        assert.deepEqual(calls, [['rename', 'c1', 'y']]);
+        second.listeners.blur();
+        assert.deepEqual(calls, [['rename', 'c1', 'y']]);
+
+        const third = openNameEdit(root, rows[2]);
+        pressKey(third, 'Enter');
+        third.listeners.blur();
+        assert.equal(calls.length, 2);
+    });
+
+    it('欄：isComposingのEnter・Esc、ほかのキーでは何も起きない', (t) => {
+        const calls = [];
+        const { rows, root } = renderTree(t, { onRename: (id, name) => calls.push([id, name]) });
+        const input = openNameEdit(root, rows[2]);
+        const keys = [pressKey(input, 'Enter', true), pressKey(input, 'Escape', true), pressKey(input, 'a'), pressKey(input, 'Tab')];
+        for (const event of keys) {
+            assert.equal(event.prevented, 0);
+            assert.equal(event.stopped, 0);
+        }
+        assert.deepEqual(calls, []);
+        assert.equal(rows[2].children.includes(input), true);
+        assert.equal(rows[2].children[0].hidden, true);
+    });
+
+    it('欄：編集中に別の行の✎を押すと先に確定する。ロック中は出ない', (t) => {
+        const calls = [];
+        const { rows, root } = renderTree(t, { onRename: (id, name) => calls.push(['rename', id, name]), onRenameNode: (id, name) => calls.push(['renameNode', id, name]) });
+        const first = openNameEdit(root, rows[2]);
+        first.value = 'edited';
+        const second = openNameEdit(root, rows[0]);
+        assert.deepEqual(calls, [['rename', 'c1', 'edited']]);
+        assert.equal(rows[2].children.includes(first), false);
+        assert.equal(rows[0].children.includes(second), true);
+
+        const locked = renderTree(t, { isManageLocked: () => true });
+        // ロック中は✎が押せないが、押された場合も欄は出ない
+        const lockedRow = locked.rows[2];
+        const button = lockedRow.children.find((child) => child.dataset.action === 'rename');
+        button.disabled = false;
+        locked.root.elements['#canvas-list'].contains = () => true;
+        button.closest = () => lockedRow;
+        locked.root.elements['#canvas-list'].listeners.click({
+            target: Object.assign(new globalThis.Element(), { closest: (selector) => (selector.startsWith('button') ? button : lockedRow) })
+        });
+        assert.equal(lockedRow.children.some((child) => child.className === 'canvas-row-name-input'), false);
+    });
+
+    it('render：編集中の行があれば同じ欄・同じ行の要素が残り（除かれず入れ直されず）、ほかの行は新しく作られ並びどおり。入力中の文字は残る', (t) => {
+        const { palette, rows, root } = renderTree(t);
+        const list = root.elements['#canvas-list'];
+        // 一覧の子の配列（rows）は偽の要素の中で書き換わるので、先に控える
+        const [oldFirst, , keptRow] = rows;
+        const input = openNameEdit(root, keptRow);
+        input.value = 'typing';
+        const removed = [];
+        const keptRemove = keptRow.remove;
+        keptRow.remove = () => { removed.push('kept'); keptRemove(); };
+        const newRows = [
+            createRowData({ id: 'folder-1', kind: 'folder', name: 'F2', depth: 0, collapsed: false, isEmpty: false }),
+            createRowData({ id: 'c1', kind: 'canvas', name: 'A2', depth: 2, isOpen: false }),
+            createRowData({ id: 'c2', kind: 'canvas', name: 'N', depth: 0 })
+        ];
+        palette.render(createState({ rows: newRows, project: PROJECT }));
+        assert.deepEqual(removed, []);
+        assert.equal(list.children.length, 3);
+        assert.equal(list.children[1], keptRow);
+        assert.deepEqual(list.children.map((r) => r.dataset.nodeId), ['folder-1', 'c1', 'c2']);
+        assert.notEqual(list.children[0], oldFirst);
+        assert.equal(keptRow.children.includes(input), true);
+        assert.equal(input.value, 'typing');
+        assert.equal(keptRow.classes.current, false);
+        assert.equal(keptRow.style.values['--canvas-row-depth'], '2');
+        const newName = keptRow.children[0];
+        assert.equal(newName.textContent, 'A2');
+        assert.equal(newName.hidden, true);
+        assert.deepEqual(keptRow.children.map((c) => c.dataset?.action ?? 'input'), ['open', 'input', 'rename', 'delete']);
+        // 確定すると新しい名前のボタンが戻る
+        pressKey(input, 'Enter');
+        assert.equal(newName.hidden, false);
+    });
+
+    it('render：編集中の行が無くなる・loadingなら、欄を除き何も呼ばない。名前のボタンは戻らなくてよい（行ごと作り直す）', (t) => {
+        const calls = [];
+        const { palette, rows, root } = renderTree(t, { onRename: () => calls.push('rename'), onRenameNode: () => calls.push('renameNode') });
+        const list = root.elements['#canvas-list'];
+        const input = openNameEdit(root, rows[2]);
+        palette.render(createState({ rows: TREE_ROWS.slice(0, 2), project: PROJECT }));
+        assert.deepEqual(calls, []);
+        assert.equal(rows[2].children.includes(input), false);
+        assert.equal(list.children.length, 2);
+        input.listeners.blur();
+        assert.deepEqual(calls, []);
+
+        palette.render(createState({ rows: TREE_ROWS, project: PROJECT }));
+        const row = list.children[2];
+        const input2 = openNameEdit(root, row);
+        palette.render(createState({ loading: true, rows: [], project: PROJECT }));
+        assert.deepEqual(calls, []);
+        assert.equal(row.children.includes(input2), false);
+        input2.listeners.blur();
+        assert.deepEqual(calls, []);
+    });
+
+    /**
+     * プロジェクトの行の✎を押して欄を出す（偽の名前のボタンに`after`を足して欄を受ける）。
+     * @param {Object} root 偽のルート要素
+     * @returns {{input: Object, nameButton: Object}} 欄と名前のボタン
+     */
+    function openProjectNameEdit(root) {
+        const nameButton = root.elements['#canvas-project-name'];
+        const placed = [];
+        nameButton.after = (input) => placed.push(input);
+        root.elements['#canvas-project-rename'].listeners.click();
+        return { input: placed[0], nameButton, placed };
+    }
+
+    it('プロジェクトの行の✎：欄が出て（今の名前・名前のボタンはhidden）、Enterで未加工のままonRenameNode(projectId, text)、Escは呼ばない', (t) => {
+        const calls = [];
+        const { root } = renderTree(t, { onRenameNode: (id, name) => calls.push(['renameNode', id, name]) });
+        const { input, nameButton, placed } = openProjectNameEdit(root);
+        assert.equal(placed.length, 1);
+        assert.equal(input.className, 'canvas-row-name-input');
+        assert.equal(input.value, 'P');
+        assert.equal(nameButton.hidden, true);
+        assert.equal(input.focusCount, 1);
+        assert.equal(input.selectCount, 1);
+        assert.equal(root.elements['#canvas-project-rename'].blurCount, 1);
+        input.value = ' Q ';
+        pressKey(input, 'Enter');
+        assert.deepEqual(calls, [['renameNode', 'project-1', ' Q ']]);
+        assert.equal(nameButton.hidden, false);
+        const second = openProjectNameEdit(root);
+        pressKey(second.input, 'Escape');
+        assert.equal(calls.length, 1);
+        assert.equal(second.nameButton.hidden, false);
+    });
+
+    it('プロジェクトの行の✎：ロック中・projectがnullでは欄が出ない', (t) => {
+        const locked = renderTree(t, { isManageLocked: () => true });
+        assert.equal(openProjectNameEdit(locked.root).placed.length, 0);
+        const none = renderTree(t, {}, { project: null });
+        assert.equal(openProjectNameEdit(none.root).placed.length, 0);
+    });
+
+    it('render：プロジェクトの編集中にprojectがnull・別の識別子なら確定せずに終える。同じ識別子なら欄が残る', (t) => {
+        const calls = [];
+        const { palette, root } = renderTree(t, { onRenameNode: () => calls.push('renameNode') });
+        const same = openProjectNameEdit(root);
+        palette.render(createState({ rows: TREE_ROWS, project: { id: 'project-1', name: 'P3', deletable: false } }));
+        assert.equal(same.nameButton.hidden, true);
+        same.input.listeners.blur();
+        assert.deepEqual(calls, ['renameNode']);
+
+        const other = openProjectNameEdit(root);
+        palette.render(createState({ rows: TREE_ROWS, project: { id: 'project-9', name: 'Z', deletable: false } }));
+        assert.equal(other.nameButton.hidden, false);
+        other.input.listeners.blur();
+        assert.deepEqual(calls, ['renameNode']);
+
+        const third = openProjectNameEdit(root);
+        palette.render(createState({ rows: TREE_ROWS, project: null }));
+        assert.equal(third.nameButton.hidden, false);
+        third.input.listeners.blur();
+        assert.deepEqual(calls, ['renameNode']);
     });
 
     it('promptCanvasName：window.prompt の文言と初めの値を渡し、結果をそのまま返す', (t) => {
@@ -706,26 +974,6 @@ describe('CanvasPalette 木の行・操作・帯のボタン', () => {
         assert.equal(open.root.elements['#canvas-project-delete'].disabled, false);
     });
 
-    it('プロジェクトの行の✎：promptの文言と初めの値、キャンセルでは呼ばず、確定でonRenameNode(projectId, text)。blurする', (t) => {
-        const calls = [];
-        const prompts = [];
-        let answer = 'new';
-        installGlobal('window', {
-            prompt: (message, initial) => { prompts.push([message, initial]); return answer; },
-            confirm: () => true
-        });
-        const { root } = renderTree(t, { onRenameNode: (id, name) => calls.push(['renameNode', id, name]) });
-        const button = root.elements['#canvas-project-rename'];
-        answer = null;
-        button.listeners.click();
-        assert.deepEqual(calls, []);
-        answer = 'new';
-        button.listeners.click();
-        assert.deepEqual(prompts, [['プロジェクト名を入力してください', 'P'], ['プロジェクト名を入力してください', 'P']]);
-        assert.deepEqual(calls, [['renameNode', 'project-1', 'new']]);
-        assert.equal(button.blurCount, 2);
-    });
-
     it('プロジェクトの行の🗑：確認の文言、OKでonDeleteNode(projectId)、キャンセルでは呼ばない。deletableが偽なら確認も出さない', (t) => {
         const calls = [];
         const messages = [];
@@ -772,13 +1020,32 @@ describe('CanvasPalette 木の行・操作・帯のボタン', () => {
     function mouseDownOn(root, row, action) {
         const button = action === null ? null : row.children.filter((child) => child.dataset?.action === action)[0];
         const target = Object.assign(new globalThis.Element(), {
-            closest: (selector) => (selector.startsWith('button') ? (button ?? null) : row)
+            closest: (selector) => {
+                if (selector === '.canvas-row-name-input') {
+                    return null;
+                }
+                return selector.startsWith('button') ? (button ?? null) : row;
+            }
         });
         const event = { target, button: 0 };
         root.elements['#canvas-list'].contains = () => true;
         root.elements['#canvas-list'].listeners.mousedown(event);
         return event;
     }
+
+    it('mousedown：名前の欄の中ではonRowPressを呼ばない', (t) => {
+        const calls = [];
+        const { rows, root } = renderTree(t, { onRowPress: (id) => calls.push(id) });
+        const input = openNameEdit(root, rows[2]);
+        const target = Object.assign(new globalThis.Element(), {
+            closest: (selector) => (selector === '.canvas-row-name-input' ? input : rows[2])
+        });
+        root.elements['#canvas-list'].contains = () => true;
+        root.elements['#canvas-list'].listeners.mousedown({ target, button: 0 });
+        assert.deepEqual(calls, []);
+        mouseDownOn(root, rows[2], null);
+        assert.deepEqual(calls, ['c1']);
+    });
 
     it('mousedown：draggableの行の名前・三角・空き（✎・🗑の上を除く）でonRowPress(id, event)を呼ぶ。draggableでない行・✎・🗑では呼ばない', (t) => {
         const calls = [];

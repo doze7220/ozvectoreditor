@@ -1162,6 +1162,19 @@
             white-space: nowrap;
             text-align: left;
         }
+        /* 行の中の名前の欄（名前を変えるとき名前のボタンの直後に出す。形は図形の一覧の.item-row-name-inputと同じ考え。色の値は持たない）。
+           名前のボタンは欄を出している間hiddenにする。.canvas-project-nameはdisplay: flexを持ちhidden属性が効かないので、ここで効かせる */
+        .canvas-row-name-input {
+            flex: 1;
+            min-width: 0;
+            box-sizing: border-box;
+            height: 100%;
+            font-size: 13px;
+            user-select: text;
+        }
+        .canvas-row-open[hidden], .canvas-project-name[hidden] {
+            display: none;
+        }
         /* 行の名前の変更（✎）・削除（🗑）の小さなボタン（伸縮させない。押せない状態は.tool-btn:disabledを用いる） */
         .canvas-row-btn {
             flex: none;

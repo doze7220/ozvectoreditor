@@ -1,5 +1,5 @@
 /**
- * 責務：キャンバスパレット（開いているプロジェクトの行とプロジェクトの一覧（▾）・その直下のフォルダ・キャンバスの木の一覧・開閉・名前の変更・削除・プロジェクト／フォルダを作る帯・ファイルを選ぶ小窓の入口・保存状態とファイル操作と名前の決まりの知らせの表示）の
+ * 責務：キャンバスパレット（開いているプロジェクトの行とプロジェクトの一覧（▾）・その直下のフォルダ・キャンバスの木の一覧・開閉・名前の変更（行の中の名前の欄）・削除・プロジェクト／フォルダを作る帯・ファイルを選ぶ小窓の入口・保存状態とファイル操作と名前の決まりの知らせの表示）の
  * DOM操作を担う自己完結UI部品。操作の実行・行のロックの判定は注入されたコールバック・規則の関数へ委譲する。
  * 新規作成・出力（JS）・出力（PNG）・開いているプロジェクトをzipで保存する・開く・インポート・下絵を読み込むのボタンは持たず（下端の帯は＋プロジェクト・＋フォルダだけ）、メニューの「ファイル」の項目から呼ばれる。
  */
@@ -66,12 +66,8 @@ const TREE_NOTICE_MESSAGES = Object.freeze({
     moveFolderNameTaken: (notice) => `移し先に同じ名前のフォルダがあります（${notice.name}）。`
 });
 
-/** 名前の変更の小窓（`window.prompt`）の文言。行の種類→文言。 */
-const RENAME_PROMPTS = Object.freeze({
-    canvas: 'キャンバス名を入力してください',
-    folder: 'フォルダ名を入力してください',
-    project: 'プロジェクト名を入力してください'
-});
+/** 開く（ファイル）の名前の小窓（`promptCanvasName`の`window.prompt`）の文言。 */
+const CANVAS_NAME_PROMPT = 'キャンバス名を入力してください';
 
 /** 読み込み中に一覧の代わりに表示する文言。 */
 const LOADING_TEXT = '読み込み中…';
@@ -137,21 +133,32 @@ const LOADING_TEXT = '読み込み中…';
  * キャンバスパレットの操作コールバック群（`main.js`から注入される）。戻り値（`Promise`）は待たない。
  * @typedef {Object} CanvasPaletteActions
  * @property {(id: string) => *} onOpen 一覧の行の名前が押されたとき、そのキャンバスを開く
- * @property {(id: string, name: string) => *} onRename 名前の変更の小窓で確定した文字列（未加工）を渡す
+ * @property {(id: string, name: string) => *} onRename キャンバスの行の名前の欄で確定した文字列（未加工）を渡す
  * @property {(id: string) => *} onDelete 削除の確認の小窓で「OK」が押されたとき、そのキャンバスを削除する
  * @property {(file: File) => *} onOpenFile 「開く」（メニューの項目）でファイルが選ばれたとき、新しいキャンバスとして開く（`file`は不透明に渡す）
  * @property {(file: File) => *} onImportFile 「インポート」（メニューの項目）でファイルが選ばれたとき、開いているキャンバスへ追加する（`file`は不透明に渡す）
  * @property {(file: File) => *} onUnderlayFile 「下絵を読み込む」（メニューの項目）で画像が選ばれたとき、開いているキャンバスの下絵にする（`file`は不透明に渡す）
  * @property {(id: string) => *} onSwitchProject プロジェクトの一覧（▾）で開いているもの以外の項目が押されたとき、そのプロジェクトへ切り替える
  * @property {(id: string) => *} onToggle 一覧のフォルダの行の三角か名前が押されたとき、その開閉を切り替える
- * @property {(id: string, name: string) => *} onRenameNode フォルダ（一覧の行）・開いているプロジェクト（上のプロジェクトの行）の名前の変更の小窓で確定した文字列（未加工）を渡す
+ * @property {(id: string, name: string) => *} onRenameNode フォルダ（一覧の行）・開いているプロジェクト（上のプロジェクトの行）の名前の欄で確定した文字列（未加工）を渡す
  * @property {(id: string) => *} onDeleteNode フォルダ（一覧の行）・開いているプロジェクト（上のプロジェクトの行）の中身ごとの削除の確認の小窓で「OK」が押されたとき、それを削除する
  * @property {() => *} onCreateProject 下端の「＋プロジェクト」が押されたとき、プロジェクトを作る
  * @property {() => *} onCreateFolder 下端の「＋フォルダ」が押されたとき、フォルダを作る
  * @property {(id: string, event: MouseEvent) => *} onRowPress `draggable`の行の上（✎・🗑のボタンの上を除く）で`mousedown`されたとき、行の識別子とイベントを渡す（行のドラッグの進行は`wiring/CanvasListRowDrag`。`preventDefault()`しない）
  * @property {() => boolean} consumeSuppressedClick 行のドラッグの直後のclickを無視すべきなら、抑止を解いて真を返す（`click`の最初に呼ぶ）
  * @property {(state: CanvasPaletteState) => boolean} isManageLocked 一覧の行のボタン（開く・✎・🗑）・上のプロジェクトの行の✎・🗑・下端の2つのボタンを押せない状態にするかを決める規則
- *     （`main.js`が`core/MenuItemRules.isCanvasManageLocked`を渡す。メニューの新規・開くと同じ関数。三角とフォルダの名前のボタン（開閉）はロック中も押せる）
+ *     （`main.js`が`core/MenuItemRules.isCanvasManageLocked`を渡す。メニューの新規・開くと同じ関数。三角とフォルダの名前のボタン（開閉）はロック中も押せる）。名前の欄を出すか（✎から）も直近の`render`のこの結果で決める
+ * @property {(key: string, isComposing: boolean) => ('commit'|'cancel'|null)} resolveNameEditKey 名前の欄のキーを確定・取りやめ・無関係（`null`）に対応づける規則
+ *     （`main.js`が`core/ItemListRules.resolveNameEditKey`を渡す。図形の一覧の名前の欄と同じ関数。判定を2か所に書かない）
+ */
+
+/**
+ * 名前の欄を出している間の控え（`#nameEdit`）。
+ * @typedef {Object} NameEdit
+ * @property {string} id 対象の識別子（一覧の行の識別子か、プロジェクトの識別子）
+ * @property {'canvas'|'folder'|'project'} kind 対象の種類
+ * @property {HTMLInputElement} input 名前の欄
+ * @property {HTMLElement} nameElement 欄を出している間`hidden`にしている名前のボタン（一覧の行は`.canvas-row-open`、プロジェクトは`#canvas-project-name`）
  */
 
 /**
@@ -163,9 +170,18 @@ const LOADING_TEXT = '読み込み中…';
  *     行内のボタンに`data-action`（`'open'`＝キャンバスの名前部分・`'toggle'`＝三角とフォルダの名前部分・`'rename'`＝✎・`'delete'`＝🗑）を持たせる。
  *   - 開閉：`'toggle'`で`onToggle(id)`。
  *   - 開いているプロジェクトの行（`#canvas-project-bar`。一覧の外・見出しの下。［▾名前］［✎］［🗑］）：`render`の`state.project`から名前・押せるかを書く。
- *     ✎・🗑は一覧の行の✎・🗑と同じ小窓・同じ文言・同じコールバック（種類`'project'`で`#requestRename`・`#requestDelete`を通る。文言・小窓の処理は2か所に持たない）。
- *   - 名前の変更：種類ごとに`window.prompt`（キャンバス「キャンバス名を入力してください」・フォルダ「フォルダ名を入力してください」・プロジェクト「プロジェクト名を入力してください」。初めの値は現在の名前）を表示し、キャンセル（`null`）なら何も呼ばない。
- *     それ以外の文字列は加工せず、キャンバスは`onRename(id, text)`、プロジェクト・フォルダは`onRenameNode(id, text)`へ渡す（一覧の行の✎・上のプロジェクトの行の✎が共通の`#requestRename`を呼ぶ。空文字・空白のみ・最大文字数・同じ名前の判定は`CanvasLibrary`側）。
+ *     🗑は一覧の行の🗑と同じ小窓・同じ文言・同じコールバック（種類`'project'`で`#requestDelete`を通る。文言・小窓の処理は2か所に持たない）。✎は名前の欄を出す（下の「名前の変更」）。
+ *   - 名前の変更（行の中の名前の欄。`window.prompt`は使わない）：一覧の行の✎・上のプロジェクトの行の✎が`#startNameEdit(id, kind)`を呼ぶ。配線していない・直近の`render`のロック（`#isLocked`）が真・
+ *     対象の行（プロジェクトは`#projectInfo`）が無いときは何もしない。編集中の欄があれば先に確定する。欄は`input type="text"`（`.canvas-row-name-input`。`spellcheck`・`autocomplete`を切り、`maxlength`は付けず、
+ *     `value`は現在の名前）で、名前のボタンを`hidden`にしてその直後に入れ、`focus()`・`select()`する。`#nameEdit`に控える。
+ *     キーは注入の`resolveNameEditKey(event.key, event.isComposing)`で決め（`null`＝変換中の`Enter`・`Esc`・それ以外は何もしない）、確定・取りやめのときは`preventDefault()`・`stopPropagation()`する
+ *     （欄を除いた後の`Esc`が`KeyboardShortcuts`の取りやめへ届かないようにするため。図形の一覧と同じ）。欄の`blur`で確定する（控えが自分の欄のときだけ）。
+ *     出口は`#finishNameEdit(shouldCommit)`の1つ：控えを先に`null`にし（欄を除いたときの`blur`で二重に確定しない）、`value`を取って欄を除き、名前のボタンの`hidden`を外す。確定なら未加工の文字列を、
+ *     キャンバスは`onRename(id, text)`、プロジェクト・フォルダは`onRenameNode(id, text)`へ渡す（戻り値は待たない）。取りやめでは何も呼ばない。空文字・空白のみ・最大文字数・同じ名前の判定は`CanvasLibrary`側。
+ *     欄にフォーカスがある間はショートカットが働かない（`input type="text"`なので`FocusKeyYieldRules.isTextInputElement`が真になる。ここに判定は持たない）。
+ *     `render`は編集中の欄と入力中の文字を消さない：一覧の行を編集中で`loading`が偽かつ新しい`rows`に同じ識別子の行があれば、その行の要素はDOMの中で動かさず（除かない・入れ直さない。フォーカスが外れるため）、
+ *     ほかの行だけを除いて新しい行を並びどおり前・後へ入れ、その行のクラス・深さ・欄のほかの子だけを書き直す。その行が無くなる・`loading`が真なら確定せずに欄を除く（何も呼ばない）。
+ *     プロジェクトを編集中に`state.project`が`null`か識別子が違えば確定せずに終える。同じなら欄はそのまま。欄の中の`mousedown`は`onRowPress`を呼ばない。
  *   - 削除：種類ごとに`window.confirm`（キャンバス「キャンバス「<名前>」を削除しますか？この操作は取り消せません。」・
  *     フォルダ／プロジェクト「フォルダ「<名前>」／プロジェクト「<名前>」を中身ごと削除しますか？この操作は取り消せません。」。空でも同じ）で「OK」の場合のみ
  *     キャンバスは`onDelete(id)`、プロジェクト・フォルダは`onDeleteNode(id)`（一覧の行の🗑・上のプロジェクトの行の🗑が共通の`#requestDelete`を呼ぶ）。
@@ -175,7 +191,7 @@ const LOADING_TEXT = '読み込み中…';
  *   - 保存データをすべて消去するとき（公開メソッド`confirmEraseSavedData()`）：`window.confirm`を2回まで表示する（1回目「…すべて消去します。必要なプロジェクトは、先に「ファイル」→「開いているプロジェクトをzipで保存する」で、プロジェクトごとに書き出してください。消去しますか？」がOKのときだけ
  *     2回目「本当に消去しますか？この操作は取り消せません。」）。両方OKで`true`（`SavedDataEraser`の注入関数から呼ばれる。配線の有無によらず動く）。
  *   - 開く（ファイル）で名前がぶつかって［リネーム］が選ばれたとき（公開メソッド`promptCanvasName(initialName)`）：`window.prompt('キャンバス名を入力してください', initialName)`の結果を返す
- *     （`CanvasFileOperations`の注入関数から呼ばれる。配線の有無によらず動く。✎と同じ文言）。
+ *     （`CanvasFileOperations`の注入関数から呼ばれる。配線の有無によらず動く）。
  *   - 押されたボタンにフォーカスが残ると`Enter`で再度押されるため、操作の処理前に押されたボタンの`blur()`を呼ぶ。
  *   - ファイルを選ぶ`input`を「開く」用・「インポート」用・「下絵を読み込む」用（画像だけ）の3つに分けるのは、どちらの項目から開いた小窓かを覚える状態を持たずに済むため。
  *   - 非表示の`input type="file"`（`#canvas-open-file-input`・`#canvas-import-file-input`・`#canvas-underlay-file-input`）の`change`で選ばれたファイルを取り出し、
@@ -184,7 +200,7 @@ const LOADING_TEXT = '読み込み中…';
  *   - 公開メソッド`openFilePicker()`・`openImportPicker()`・`openUnderlayPicker()`は、`input`の`click()`を同期的に呼んで小窓を開く（メニューの項目から呼ばれる。配線していなければ何もしない）。選ばれたファイルの扱いは上と同じ。
  *
  * ■ 行のドラッグの表示（進行は`wiring/CanvasListRowDrag`。本クラスはクラスを書くだけ）
- *   - 一覧の`mousedown`で、`draggable`の行の上（✎・🗑のボタンの上を除く）なら`onRowPress(id, event)`を呼ぶ（`preventDefault()`しない）。一覧の`click`は最初に`consumeSuppressedClick()`を聞き、真なら何もしない。
+ *   - 一覧の`mousedown`で、`draggable`の行の上（✎・🗑のボタンの上・名前の欄の中を除く）なら`onRowPress(id, event)`を呼ぶ（`preventDefault()`しない）。一覧の`click`は最初に`consumeSuppressedClick()`を聞き、真なら何もしない。
  *   - `setDraggedRows(ids)`（行の`dragging`）・`showDropTarget(id)`（行の`drop-target`。`null`で消す）はクラスだけを書き、控えを持って`render`で行を作り直したときも当て直す。
  *   - `getListArea()`・`setScrollTop(top)`・`findRowIdAt(clientX, clientY)`は、自動スクロールと落とし先の行を求めるための照会・操作（判定・計算は持たない）。
  *     `findRowIdAt`は一覧の中の行に加えて、上のプロジェクトの行（`#canvas-project-bar`。`data-node-id`は開いているプロジェクトの識別子）も返す。`showDropTarget`の`drop-target`はこの行にも当てる。
@@ -364,6 +380,18 @@ export class CanvasPalette {
     #isLocked = false;
 
     /**
+     * @type {NameEdit|null} 名前の欄を出している間の控え（出していなければ`null`）。出口は`#finishNameEdit`の1つ。
+     * @private
+     */
+    #nameEdit = null;
+
+    /**
+     * @type {Map<string, HTMLButtonElement>} 直近の`render`で作った一覧の行の識別子→名前のボタン（`.canvas-row-open`。名前の欄を出すとき隠す先）。
+     * @private
+     */
+    #rowNameButtons = new Map();
+
+    /**
      * @type {(event: KeyboardEvent) => void} 開いている間だけ`document`のcaptureに登録する`Esc`の受け手（登録・解除に同じ関数を使う）。
      * @private
      */
@@ -414,19 +442,19 @@ export class CanvasPalette {
      * コールバックが関数でなければ`Error`を投げる。要素が1つでも欠ける場合は`console.warn`で報告し、配線しない。
      * @param {HTMLElement|null} rootElement キャンバスパレットのルート要素（`#canvas-list-panel`。右のパネルの列のキャンバスの一覧のパネル）
      * @param {CanvasPaletteActions} actions 操作コールバック群
-     * @throws {Error} `onOpen`・`onRename`・`onDelete`・`onSwitchProject`・`onToggle`・`onRenameNode`・`onDeleteNode`・`onCreateProject`・`onCreateFolder`・`onRowPress`・`consumeSuppressedClick`・`onOpenFile`・`onImportFile`・`onUnderlayFile`・`isManageLocked`のいずれかが関数でない場合
+     * @throws {Error} `onOpen`・`onRename`・`onDelete`・`onSwitchProject`・`onToggle`・`onRenameNode`・`onDeleteNode`・`onCreateProject`・`onCreateFolder`・`onRowPress`・`consumeSuppressedClick`・`onOpenFile`・`onImportFile`・`onUnderlayFile`・`isManageLocked`・`resolveNameEditKey`のいずれかが関数でない場合
      */
     constructor(rootElement, actions) {
         const {
             onOpen, onRename, onDelete, onSwitchProject, onToggle, onRenameNode, onDeleteNode, onCreateProject, onCreateFolder,
-            onRowPress, consumeSuppressedClick, onOpenFile, onImportFile, onUnderlayFile, isManageLocked
+            onRowPress, consumeSuppressedClick, onOpenFile, onImportFile, onUnderlayFile, isManageLocked, resolveNameEditKey
         } = actions || {};
         const callbacks = {
             onOpen, onRename, onDelete, onSwitchProject, onToggle, onRenameNode, onDeleteNode, onCreateProject, onCreateFolder,
-            onRowPress, consumeSuppressedClick, onOpenFile, onImportFile, onUnderlayFile, isManageLocked
+            onRowPress, consumeSuppressedClick, onOpenFile, onImportFile, onUnderlayFile, isManageLocked, resolveNameEditKey
         };
         if (Object.values(callbacks).some((callback) => typeof callback !== 'function')) {
-            throw new Error('CanvasPalette: onOpen / onRename / onDelete / onSwitchProject / onToggle / onRenameNode / onDeleteNode / onCreateProject / onCreateFolder / onRowPress / consumeSuppressedClick / onOpenFile / onImportFile / onUnderlayFile / isManageLocked には関数を指定してください。');
+            throw new Error('CanvasPalette: onOpen / onRename / onDelete / onSwitchProject / onToggle / onRenameNode / onDeleteNode / onCreateProject / onCreateFolder / onRowPress / consumeSuppressedClick / onOpenFile / onImportFile / onUnderlayFile / isManageLocked / resolveNameEditKey には関数を指定してください。');
         }
         this.#actions = callbacks;
 
@@ -479,7 +507,7 @@ export class CanvasPalette {
         this.#projectRenameButton.addEventListener('click', () => {
             this.#projectRenameButton.blur();
             if (this.#projectInfo) {
-                this.#requestRename(this.#projectInfo.id, 'project', this.#projectInfo.name);
+                this.#startNameEdit(this.#projectInfo.id, 'project');
             }
         });
         this.#projectDeleteButton.addEventListener('click', () => {
@@ -571,7 +599,7 @@ export class CanvasPalette {
      * @returns {string|null} 入力された文字列（加工しない）。欄のキャンセルは`null`
      */
     promptCanvasName(initialName) {
-        return window.prompt(RENAME_PROMPTS.canvas, initialName);
+        return window.prompt(CANVAS_NAME_PROMPT, initialName);
     }
 
     /**
@@ -659,23 +687,30 @@ export class CanvasPalette {
         }
         const isLocked = Boolean(this.#actions.isManageLocked(state));
 
+        const rows = !state.loading && Array.isArray(state.rows) ? state.rows : [];
+        const keptRowId = this.#settleNameEdit(state, rows);
+        const keptElement = keptRowId === null ? null : (this.#rowElements.get(keptRowId) ?? null);
+
         this.#rowsById = new Map();
         this.#rowElements = new Map();
-        const fragment = document.createDocumentFragment();
-        if (state.loading) {
-            const loadingElement = document.createElement('div');
-            loadingElement.textContent = LOADING_TEXT;
-            fragment.appendChild(loadingElement);
+        this.#rowNameButtons = new Map();
+        if (keptElement) {
+            this.#renderRowsKeepingEdit(rows, keptRowId, keptElement, isLocked);
         } else {
-            const rows = Array.isArray(state.rows) ? state.rows : [];
-            for (const row of rows) {
-                this.#rowsById.set(row.id, { name: row.name, kind: row.kind, deletable: Boolean(row.deletable), draggable: row.draggable === true });
-                const rowElement = CanvasPalette.#createRow(row, isLocked);
-                this.#rowElements.set(row.id, rowElement);
-                fragment.appendChild(rowElement);
+            const fragment = document.createDocumentFragment();
+            if (state.loading) {
+                const loadingElement = document.createElement('div');
+                loadingElement.textContent = LOADING_TEXT;
+                fragment.appendChild(loadingElement);
+            } else {
+                for (const row of rows) {
+                    const { element, nameButton } = CanvasPalette.#createRow(row, isLocked);
+                    this.#registerRow(row, element, nameButton);
+                    fragment.appendChild(element);
+                }
             }
+            this.#listElement.replaceChildren(fragment);
         }
-        this.#listElement.replaceChildren(fragment);
         this.#renderProjectBar(state.project ?? null, isLocked);
         this.#projects = Array.isArray(state.projects) ? state.projects : [];
         this.#isLocked = isLocked;
@@ -709,6 +744,90 @@ export class CanvasPalette {
             : null;
         this.#fileNoticeElement.textContent = fileMessage ?? '';
         this.#fileNoticeElement.hidden = fileMessage === null;
+    }
+
+    /**
+     * `render`の初めに、編集中の名前の欄をこの状態で残せるかを決める。残せないときは確定せずに欄を除く（何も呼ばない）。
+     * 一覧の行：`loading`が偽で新しい`rows`に同じ識別子があり、その行の要素がまだあれば残す。プロジェクト：`state.project`が同じ識別子なら残す。
+     * @param {CanvasPaletteState} state 今回の状態
+     * @param {Array<CanvasTreeRow>} rows 今回表示する行（`loading`なら空）
+     * @returns {string|null} 要素を動かさずに残す一覧の行の識別子（残すものが無ければ`null`。プロジェクトを残すときも`null`）
+     * @private
+     */
+    #settleNameEdit(state, rows) {
+        const editing = this.#nameEdit;
+        if (!editing) {
+            return null;
+        }
+        if (editing.kind === 'project') {
+            if (!state.project || state.project.id !== editing.id) {
+                this.#finishNameEdit(false);
+            }
+            return null;
+        }
+        if (!state.loading && rows.some((row) => row.id === editing.id) && this.#rowElements.has(editing.id)) {
+            return editing.id;
+        }
+        this.#finishNameEdit(false);
+        return null;
+    }
+
+    /**
+     * 作った一覧の行を控える（`#rowsById`・`#rowElements`・`#rowNameButtons`）。
+     * @param {CanvasTreeRow} row 一覧の1行
+     * @param {HTMLElement} element 行の要素
+     * @param {HTMLButtonElement} nameButton 行の名前のボタン
+     * @private
+     */
+    #registerRow(row, element, nameButton) {
+        this.#rowsById.set(row.id, { name: row.name, kind: row.kind, deletable: Boolean(row.deletable), draggable: row.draggable === true });
+        this.#rowElements.set(row.id, element);
+        this.#rowNameButtons.set(row.id, nameButton);
+    }
+
+    /**
+     * 名前の欄を出している一覧の行の要素をDOMの中で動かさずに、一覧を作り直す（動かすとフォーカスが外れて欄が消えるため）。
+     * 編集中の行の要素のほかを除き、新しい行を並びどおり編集中の行の前・後へ入れる。編集中の行の要素は、クラス（`current`）・深さを書き直し、
+     * 子は欄のほかを除いて、新しい行と同じ作り方（`#createRowParts`）の子を欄の前（三角・絵・名前のボタン）と後（✎・🗑）へ入れ直す（名前のボタンは`hidden`のまま。控えの`nameElement`を新しい名前のボタンに替える）。
+     * @param {Array<CanvasTreeRow>} rows 新しい行（編集中の行を含む）
+     * @param {string} keptRowId 編集中の行の識別子
+     * @param {HTMLElement} keptElement 編集中の行の要素（動かさない）
+     * @param {boolean} isLocked 注入の`isManageLocked`の結果
+     * @private
+     */
+    #renderRowsKeepingEdit(rows, keptRowId, keptElement, isLocked) {
+        for (const child of Array.from(this.#listElement.children)) {
+            if (child !== keptElement) {
+                child.remove();
+            }
+        }
+        const beforeNodes = [];
+        const afterNodes = [];
+        let passedKept = false;
+        for (const row of rows) {
+            if (row.id === keptRowId) {
+                passedKept = true;
+                const parts = CanvasPalette.#createRowParts(row, isLocked);
+                CanvasPalette.#applyRowAttributes(keptElement, row);
+                const { input } = this.#nameEdit;
+                for (const child of Array.from(keptElement.children)) {
+                    if (child !== input) {
+                        child.remove();
+                    }
+                }
+                parts.nameButton.hidden = true;
+                input.before(...parts.before);
+                input.after(...parts.after);
+                this.#nameEdit.nameElement = parts.nameButton;
+                this.#registerRow(row, keptElement, parts.nameButton);
+                continue;
+            }
+            const { element, nameButton } = CanvasPalette.#createRow(row, isLocked);
+            this.#registerRow(row, element, nameButton);
+            (passedKept ? afterNodes : beforeNodes).push(element);
+        }
+        keptElement.before(...beforeNodes);
+        keptElement.after(...afterNodes);
     }
 
     /**
@@ -825,17 +944,41 @@ export class CanvasPalette {
      * 三角と、フォルダの名前のボタン（`'toggle'`）は`isLocked`によらず押せる。
      * @param {CanvasTreeRow} row 一覧の1行
      * @param {boolean} isLocked 開く・✎・🗑を押せない状態にするか
-     * @returns {HTMLElement} 行の要素（`.canvas-row`。開いているキャンバスなら`.current`。`data-node-id`・`data-node-kind`・`--canvas-row-depth`を持つ）
+     * 行の要素と子の並びの作り方は`#applyRowAttributes`・`#createRowParts`の1か所（名前の欄を出している行の作り直しも同じものを使う）。
+     * @returns {{element: HTMLElement, nameButton: HTMLButtonElement}} 行の要素（`.canvas-row`。開いているキャンバスなら`.current`。`data-node-id`・`data-node-kind`・`--canvas-row-depth`を持つ）と、その中の名前のボタン
      * @private
      */
     static #createRow(row, isLocked) {
         const element = document.createElement('div');
         element.className = 'canvas-row';
-        element.classList.toggle('current', Boolean(row.isOpen));
         element.dataset.nodeId = row.id;
         element.dataset.nodeKind = row.kind;
-        element.style.setProperty('--canvas-row-depth', String(row.depth));
+        CanvasPalette.#applyRowAttributes(element, row);
+        const parts = CanvasPalette.#createRowParts(row, isLocked);
+        element.append(...parts.before, ...parts.after);
+        return { element, nameButton: parts.nameButton };
+    }
 
+    /**
+     * 行の要素のクラス（`current`）と深さ（`--canvas-row-depth`）を書く（新しい行も、名前の欄を出している行の書き直しも同じ）。
+     * @param {HTMLElement} element 行の要素
+     * @param {CanvasTreeRow} row 一覧の1行
+     * @private
+     */
+    static #applyRowAttributes(element, row) {
+        element.classList.toggle('current', Boolean(row.isOpen));
+        element.style.setProperty('--canvas-row-depth', String(row.depth));
+    }
+
+    /**
+     * 行の子の並びを作る（フォルダ＝三角・絵・名前・✎・🗑、キャンバス＝名前・✎・🗑）。名前の欄は名前のボタンの直後に入るので、名前のボタンまでを`before`、✎・🗑を`after`に分けて返す。
+     * @param {CanvasTreeRow} row 一覧の1行
+     * @param {boolean} isLocked 開く・✎・🗑を押せない状態にするか
+     * @returns {{before: HTMLElement[], nameButton: HTMLButtonElement, after: HTMLButtonElement[]}} 名前のボタンまでの子（名前のボタンを最後に含む）・名前のボタン・名前のボタンの後の子
+     * @private
+     */
+    static #createRowParts(row, isLocked) {
+        const before = [];
         const isContainer = row.kind === 'folder';
         if (isContainer) {
             const toggleButton = CanvasPalette.#createButtonElement(
@@ -844,15 +987,15 @@ export class CanvasPalette {
             toggleButton.classList.toggle('is-empty', Boolean(row.isEmpty));
             const icon = document.createElement('span');
             icon.className = 'item-row-folder-icon';
-            element.append(toggleButton, icon);
+            before.push(toggleButton, icon);
         }
         const nameButton = isContainer
             ? CanvasPalette.#createButtonElement('tool-btn canvas-row-open', 'toggle', row.name, row.name, false)
             : CanvasPalette.#createButtonElement('tool-btn canvas-row-open', 'open', row.name, row.name, isLocked);
+        before.push(nameButton);
         const renameButton = CanvasPalette.#createButtonElement('tool-btn canvas-row-btn', 'rename', '✎', '名前の変更', isLocked);
         const deleteButton = CanvasPalette.#createButtonElement('tool-btn canvas-row-btn', 'delete', '🗑', '削除', isLocked || !row.deletable);
-        element.append(nameButton, renameButton, deleteButton);
-        return element;
+        return { before, nameButton, after: [renameButton, deleteButton] };
     }
 
     /**
@@ -914,13 +1057,16 @@ export class CanvasPalette {
     }
 
     /**
-     * 一覧の`mousedown`のイベント委譲。`draggable`の行の上（✎・🗑のボタンの上を除く）なら`onRowPress(id, event)`を呼ぶ（`preventDefault()`しない）。
+     * 一覧の`mousedown`のイベント委譲。`draggable`の行の上（✎・🗑のボタンの上・名前の欄の中を除く）なら`onRowPress(id, event)`を呼ぶ（`preventDefault()`しない）。
      * @param {MouseEvent} event 一覧で発生したmousedownイベント
      * @private
      */
     #handleListMouseDown(event) {
         const target = event.target instanceof Element ? event.target : null;
         if (!target) {
+            return;
+        }
+        if (target.closest('.canvas-row-name-input')) {
             return;
         }
         const actionButton = target.closest('button[data-action]');
@@ -940,8 +1086,7 @@ export class CanvasPalette {
 
     /**
      * 一覧のクリックのイベント委譲。最初に`consumeSuppressedClick()`が真（行のドラッグの直後）なら何もしない。押されたボタンの`data-action`と行の`data-node-id`から操作を決め、
-     * 押されたボタンのフォーカスを外してから処理する。名前の変更・削除は小窓で確定した場合のみコールバックを呼ぶ
-     * （共通の`#requestRename`・`#requestDelete`を呼ぶ）。
+     * 押されたボタンのフォーカスを外してから処理する。✎は名前の欄を出し（`#startNameEdit`）、🗑は小窓で確定した場合のみコールバックを呼ぶ（共通の`#requestDelete`）。
      * @param {MouseEvent} event 一覧で発生したclickイベント
      * @private
      */
@@ -972,7 +1117,7 @@ export class CanvasPalette {
                 void this.#actions.onToggle(id);
                 break;
             case 'rename':
-                this.#requestRename(id, kind, name);
+                this.#startNameEdit(id, kind);
                 break;
             case 'delete':
                 this.#requestDelete(id, kind, name, Boolean(info?.deletable));
@@ -983,17 +1128,83 @@ export class CanvasPalette {
     }
 
     /**
-     * 名前の変更の小窓（`window.prompt`。初めの値は現在の名前）を出し、キャンセル（`null`）でなければ未加工の文字列を渡す。
-     * 一覧の行の✎と上のプロジェクトの行の✎の共通の1か所（文言は`RENAME_PROMPTS`）。
-     * @param {string} id 対象の識別子
-     * @param {'project'|'folder'|'canvas'} kind 対象の種類（キャンバスは`onRename`、それ以外は`onRenameNode`）
-     * @param {string} name 現在の名前
+     * 行の中の名前の欄を出す。配線していない・直近の`render`のロック（`#isLocked`）が真・対象が無い（一覧の行は`#rowsById`・`#rowNameButtons`に無い、
+     * プロジェクトは`#projectInfo`が無いか識別子が違う）ときは何もしない。編集中の欄があれば先に確定する。
+     * 欄は`input type="text"`（`spellcheck`・`autocomplete`を切り、`maxlength`は付けない。長さは`CanvasLibrary`の受理の決まり）で、
+     * 名前のボタンを`hidden`にしてその直後に入れ、`focus()`・`select()`する。キーと`blur`の扱いはクラスJSDocの「名前の変更」。
+     * @param {string} id 対象の識別子（一覧の行の識別子か、プロジェクトの識別子）
+     * @param {'project'|'folder'|'canvas'} kind 対象の種類
      * @private
      */
-    #requestRename(id, kind, name) {
-        const text = window.prompt(RENAME_PROMPTS[kind] ?? RENAME_PROMPTS.canvas, name);
-        if (text !== null) {
-            void (kind === 'canvas' ? this.#actions.onRename(id, text) : this.#actions.onRenameNode(id, text));
+    #startNameEdit(id, kind) {
+        if (!this.#isWired || this.#isLocked) {
+            return;
+        }
+        let name;
+        let nameElement;
+        if (kind === 'project') {
+            if (!this.#projectInfo || this.#projectInfo.id !== id) {
+                return;
+            }
+            name = this.#projectInfo.name;
+            nameElement = this.#projectNameButton;
+        } else {
+            const info = this.#rowsById.get(id);
+            const button = this.#rowNameButtons.get(id);
+            if (!info || !button) {
+                return;
+            }
+            name = info.name;
+            nameElement = button;
+        }
+        this.#finishNameEdit(true);
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'canvas-row-name-input';
+        input.spellcheck = false;
+        input.autocomplete = 'off';
+        input.value = name;
+        input.addEventListener('keydown', (event) => {
+            const action = this.#actions.resolveNameEditKey(event.key, event.isComposing);
+            if (action !== 'commit' && action !== 'cancel') {
+                return;
+            }
+            // 欄を除くとフォーカスが外れ、同じkeydownがdocumentへ届いた時点でテキスト入力中でなくなり、Escが取りやめを起こしてしまうため、伝播を止める
+            event.preventDefault();
+            event.stopPropagation();
+            this.#finishNameEdit(action === 'commit');
+        });
+        input.addEventListener('blur', () => {
+            if (this.#nameEdit && this.#nameEdit.input === input) {
+                this.#finishNameEdit(true);
+            }
+        });
+        nameElement.hidden = true;
+        nameElement.after(input);
+        this.#nameEdit = { id, kind, input, nameElement };
+        input.focus();
+        input.select();
+    }
+
+    /**
+     * 名前の欄の唯一の出口。控えを先に`null`にし（欄を除いたときの`blur`で二重に確定しない）、欄の`value`を取ってから欄を除き、名前のボタンの`hidden`を外す。
+     * 確定なら未加工の文字列を、キャンバスは`onRename(id, text)`、フォルダ・プロジェクトは`onRenameNode(id, text)`へ渡す（戻り値は待たない）。取りやめでは何も呼ばない。
+     * 編集中でなければ何もしない。
+     * @param {boolean} shouldCommit 真なら欄の文字列でコールバックを呼ぶ
+     * @private
+     */
+    #finishNameEdit(shouldCommit) {
+        const editing = this.#nameEdit;
+        if (!editing) {
+            return;
+        }
+        this.#nameEdit = null;
+        const text = editing.input.value;
+        editing.input.remove();
+        editing.nameElement.hidden = false;
+        if (shouldCommit) {
+            void (editing.kind === 'canvas' ? this.#actions.onRename(editing.id, text) : this.#actions.onRenameNode(editing.id, text));
         }
     }
 

@@ -160,7 +160,7 @@ import の向きの表（`import-rules`）は変えない（`main.js → core/` 
         *   テスト（新規。偽の作り方は `CanvasFileOperations.export.test.js` にならう。偽の `canvasLibrary.openCanvas(id)` は呼ばれた順を記録し、`true` を返すときは状態の `openCanvasId`・`openCanvasName` と偽の `model` の図形を替える）：開いているキャンバスの識別子なら `openCanvas` を呼ばずに `downloadSpriteModule` を1回（名前は今の名前）で `true`／ほかの識別子なら `openCanvas(id)` を1回呼んでから、開いた後の名前と開いた後の図形の JS（`CodeExporter.toModuleText(SpriteSerializer.serialize(items))` と同じ）で1回書き出して `true`（呼ばれた順を確かめる）／`openCanvas` が `false` なら書き出さず `false`・知らせは `null` のまま／`openCanvas` が `true` でも `openCanvasId` が替わらなければ書き出さず `false`／`openCanvas` が reject したら `console.warn`・`false`・reject しない／`loading`・`busy` なら何も呼ばず `false`・前の知らせが残る／図形0個のキャンバスも書き出す／ダウンロードの例外は `spriteExportFailed`（`exportSprite` と同じ）で `false`。今の `CanvasFileOperations.*.test.js` がそのまま通ること。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク2を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク3: 行の中の名前の欄（今の ✎ から出す。`window.prompt` の名前の変更をやめる）
+*   [x] タスク3: 行の中の名前の欄（今の ✎ から出す。`window.prompt` の名前の変更をやめる）
     *   **監査** : あり（新しい仕組み。render の作り直しの変更・ファイルをまたぐ注入）
     *   **対象ファイル** :
         *   `./js/palette/CanvasPalette.js` :（更新）
@@ -244,7 +244,12 @@ import の向きの表（`import-rules`）は変えない（`main.js → core/` 
 
 ### タスク3: 行の中の名前の欄（今の ✎ から出す。`window.prompt` の名前の変更をやめる）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/palette/CanvasPalette.js`：`#nameEdit`・`#rowNameButtons`・`#startNameEdit(id, kind)`・`#finishNameEdit(shouldCommit)` を追加。✎（一覧の行・上のプロジェクトの行）の `click` は `#startNameEdit` を呼ぶ。`#requestRename` を削除し、`RENAME_PROMPTS` を `CANVAS_NAME_PROMPT` に替えた（`promptCanvasName` は今のまま）。`CanvasPaletteActions` に `resolveNameEditKey` を追加（必須・コンストラクタの検査・`@throws`・文言）。typedef `NameEdit` を追加。
+    *   `render`：先頭で `#settleNameEdit`（編集中の行が新しい `rows` に無い・`loading`・プロジェクトが替わる→確定せず欄を除く）。残すときは `#renderRowsKeepingEdit`（編集中の行の要素は動かさず、ほかを除いて新しい行を前・後へ `before`/`after` で入れ、行のクラス・深さ・欄のほかの子だけ書き直す）。欄が無いときの作り直しは従来どおり `replaceChildren(fragment)`。`#createRow` を `#applyRowAttributes`（クラス・深さ）・`#createRowParts`（子の並び。名前のボタンまでの `before`・`nameButton`・`after`）に分けて1か所にし、`#createRow` は `{ element, nameButton }` を返す。行の控えは `#registerRow` にまとめた。
+    *   一覧の `mousedown`：対象が `.canvas-row-name-input` の中なら `onRowPress` を呼ばない。先頭の責務定義・クラス JSDoc（名前の変更・行のドラッグの表示・✎ の項）・各 JSDoc を更新。
+    *   `js/main.js`：`resolveNameEditKey`（`core/ItemListRules.js`）を import して `CanvasPalette` へ注入、生成前のコメントを追加。`js/core/ItemListRules.js`：`resolveNameEditKey` の JSDoc に使い回す旨を追記（中身は不変）。`index.html`：`.canvas-row-name-input` と `.canvas-row-open[hidden], .canvas-project-name[hidden]` の CSS をコメント付きで追加。
+    *   `test/palette/CanvasPalette.test.js`：偽の `createElement` を広げ（`before`・`after`・`remove`・`addEventListener`・`focus`・`select`・`hidden`・`value`）、`createActions` に `resolveNameEditKey` を追加。✎ の `prompt` のテスト2件を欄のテスト（出る・Enter・Esc・blur・二重確定なし・変換中・先に確定・ロック・`render` で行の要素が残る・行が無くなる／`loading`・プロジェクトの編集中の `render`・欄の中の `mousedown`・`resolveNameEditKey` 欠け）に書き換え。
+    *   `node --test` pass 6344 / fail 0、`node tools/check-rules.js` 終了コード0。開発資料への影響なし。
 
 ### タスク4: 名前のダブルクリックで欄を出す（自分の開く処理の終わりを待つことを含む）
 *   **作業内容** :
@@ -270,4 +275,5 @@ import の向きの表（`import-rules`）は変えない（`main.js → core/` 
 *   **欄を出したまま、ほかの行のボタンを押したとき**：押下で欄のフォーカスが外れて確定し、名前が変わっていれば `renameCanvas`／`renameNode` の処理中で行が作り直されるため、その押下の `click`（別のキャンバスを開く・📤・🗑）が届かないことがある（もう一度押せば働く）。名前が変わっていなければ（同じ名前）処理中にならないので起きない。
 *   **欄を出している間にほかの処理（メニューからの zip など）でロックされたとき**：欄はそのまま残り、確定しても `CanvasLibrary` の受理の決まり（処理中は受け付けない）で名前が変わらないことがある（受理の決まりは変えない約束のため、そのままにした）。
 *   **ダブルクリックの間の長さ**：OS の設定は読めないため、`DOUBLE_PRESS_INTERVAL_MS = 500`（Windows の既定）に固定した。
+*   **（タスク3）編集中の行を残す `render` の目視確認**：編集中の行の要素を動かさない形（`before`/`after`）はテストでは偽の要素で確かめた。実ブラウザで、欄に入力中に別の更新（保存状態の知らせなど）で `render` が走っても欄・フォーカス・入力中の文字が消えないことを見てほしい。今の段階では ✎ から欄を出す（ダブルクリックはタスク4）。
 *   **`resolveNameEditKey` の置き場**：図形の一覧の規則のファイル `ItemListRules.js` にあるまま使い回す（REQ の「使い回せるなら使い回す」に従い、ファイルを動かさない）。使い手が2つになった旨はその JSDoc に書く。

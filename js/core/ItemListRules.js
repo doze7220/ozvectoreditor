@@ -236,6 +236,7 @@ export function canStartNameEdit({ isDragging, isLocked, hasModifier }) {
 
 /**
  * 名前の欄のキー入力を、確定・取りやめに対応づける。
+ * キャンバスパレットの名前の欄も同じ関数を使う（`main.js`が`CanvasPalette`へ注入する。判定を2か所に書かない）。
  * @param {string} key - `KeyboardEvent.key`
  * @param {boolean} isComposing - 文字の変換中か
  * @returns {('commit'|'cancel'|null)} 確定・取りやめ、それ以外・変換中は null

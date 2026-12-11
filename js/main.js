@@ -81,6 +81,7 @@ import { SidePanelWiring } from './wiring/SidePanelWiring.js';
 import { CanvasListRowDrag } from './wiring/CanvasListRowDrag.js';
 import { MenuBarWiring } from './wiring/MenuBarWiring.js';
 import { isCanvasManageLocked } from './core/MenuItemRules.js';
+import { resolveNameEditKey } from './core/ItemListRules.js';
 import { drawToolIcons } from './wiring/ToolIconWiring.js';
 import { UnderlayStorage } from './io/UnderlayStorage.js';
 import { UnderlayController } from './edit/UnderlayController.js';
@@ -774,6 +775,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // キャンバスパレットの操作は通知をCanvasLibrary／CanvasFileOperationsへ渡すのみ（受理判定は各クラスが行う。プロジェクト・フォルダの開閉・作る・名前の変更・削除も同じ）。
     // プロジェクトの一覧（▾）で選ばれた切り替えも同じくCanvasLibraryへ渡すだけ。
     // 行のボタンと下端の＋プロジェクト・＋フォルダのロックは規則isCanvasManageLocked（メニューの新規・開くと同じ関数）を注入する。新規作成・出力（JS）・出力（PNG）はメニューから呼ぶ。
+    // 名前の欄のキーの判定は図形の一覧と同じ規則resolveNameEditKeyを注入する（判定を2か所に書かない）。
     // 行の押下・直後のclickの抑止はcanvasListRowDrag（下の行で後に宣言されるが、呼ばれるのは起動後の利用者の操作のみ）へ渡すだけ
     const canvasPalette = new CanvasPalette(document.getElementById('canvas-list-panel'), {
         onOpen: (id) => canvasLibrary.openCanvas(id),
@@ -790,7 +792,8 @@ document.addEventListener('DOMContentLoaded', () => {
         onOpenFile: (file) => canvasFileOperations.openFile(file),
         onImportFile: (file) => canvasFileOperations.importFile(file),
         onUnderlayFile: (file) => underlayController.loadImage(file),
-        isManageLocked: isCanvasManageLocked
+        isManageLocked: isCanvasManageLocked,
+        resolveNameEditKey
     });
 
     // 保存データをすべて消去する手順（受理・確認・消す順・失敗の扱い・読み込み直し）の持ち主はSavedDataEraser（edit/）。ここは生成と注入のみを行う。
