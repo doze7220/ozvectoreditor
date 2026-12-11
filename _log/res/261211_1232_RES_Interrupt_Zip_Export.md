@@ -242,7 +242,7 @@
         *   テスト（`CanvasZipExporter.test.js`）：偽の `canvasLibrary`（`describeContainer` は実物の `buildCanvasTreeRows` で作った行を返す・`readCanvasDocument` は識別子ごとの結果を返し呼ばれた順を記録・`getState` は `issue` を返す）、偽の `fileIO`（`toFolderName`・`toSpriteModuleFileName`・`toZipPathKey` は実物の `DocumentFileIO` へ渡し、`downloadZip` は引数を記録）、`toModuleText` は `items` の印を返す偽。確かめること：プロジェクトの zip の項目（パス・並び・フォルダの項目の `content` は `null`）と `downloadZip` の名前（プロジェクト名）・日時（`Date`）・1回だけ呼ぶ・フォルダの zip は包む・開いているキャンバスは `openCanvas.items` で作り `readCanvasDocument` を呼ばない・開いているキャンバスの JS は最初の `readCanvasDocument` より前に作られる（`toModuleText` と読み出しの呼ばれた順）・ほかのキャンバスは記録の `items` で作る・読めない（`null`・`ok: false`・図形がすべて読めない）は入らず名前が返る・一部だけ読めたは入って名前が返る・空は入って名前は返らない・名前は zip の中の並び順・`'unavailable'` では開いているキャンバスだけで `readCanvasDocument` を呼ばない・`describeContainer` が `null` なら `downloaded: false` で `downloadZip` を呼ばない・`toModuleText`／`downloadZip` の例外は reject になる。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク5を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク6: zip で保存の受理・処理中・知らせ（`CanvasFileOperations`）
+*   [x] タスク6: zip で保存の受理・処理中・知らせ（`CanvasFileOperations`）
     *   **監査** : あり（受理と処理中・知らせの形の変更・ファイルをまたぐ typedef）
     *   **対象ファイル** :
         *   `./js/edit/CanvasFileOperations.js` :（更新）
@@ -323,7 +323,10 @@
 
 ### タスク6: zip で保存の受理・処理中・知らせ（`CanvasFileOperations`）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/edit/CanvasFileOperations.js`：`exportContainerZip(containerId)`（受理→処理中・知らせ消去→`zipExporter.exportContainer`→`downloaded`／`incompleteNames`で分岐→例外は `zipExportFailed`→`finally` で処理中解除）・`exportProjectZip()`・private static `#toModuleText`（`exportSprite`・`exportPng` もこれを通す）・注入 `zipExporter`（`#zipExporter`）を追加。typedef `FileNotice` に `zipExportFailed`・`zipIncomplete`・`canvasNames` を追加。先頭の責務定義・クラス JSDoc（操作と受理条件・「■ zipで保存」・通知の解除条件・処理中・失敗で止めない・依存の制約）・コンストラクタ JSDoc を更新。`#classifyRead` の JSDoc に `CanvasZipRules.classifyStoredCanvas` への参照を1行追加（処理は変えていない）。import は増やしていない。
+    *   `js/palette/CanvasPalette.js`：typedef `FileNotice` のみ同じ内容にそろえた（文言の表はタスク7）。
+    *   `test/edit/CanvasFileOperations.zip.test.js` を新規作成（13件）。
+    *   `node --test` は fail 0（6313件合格）、`node tools/check-rules.js` は違反0。
 
 ### タスク7: 知らせの文言と消去の確認の文面（`CanvasPalette`）
 *   **作業内容** :

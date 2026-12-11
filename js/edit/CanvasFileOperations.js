@@ -1,6 +1,6 @@
 /**
  * 責務：作業データファイル・スプライトを開く・インポートする手順と、スプライトの出力（出力（JS）・出力（PNG））の組み立て（読み取り→判定→CanvasLibrary／ShapeInserter／SpriteSerializer／CodeExporter／注入された描き出しの呼び出し→通知の状態の更新）と、
- * キャンバスパレットの表示同期用の状態（CanvasLibraryの状態＋busy・fileNoticeの合成）・変更通知の提供を担う。DOMに触れない。
+ * zipで保存の受理・処理中・知らせ（手順は注入のCanvasZipExporter）、キャンバスパレットの表示同期用の状態（CanvasLibraryの状態＋busy・fileNoticeの合成）・変更通知の提供を担う。DOMに触れない。
  */
 
 import { DocumentSerializer } from '../io/DocumentSerializer.js';
@@ -12,9 +12,10 @@ import { FileContentReader } from '../io/FileContentReader.js';
  * ファイル操作の通知（`issue`とは別の状態）。キャンバスパレット内の文言の元になる。
  * `CanvasPalette.js`にも同じ形の定義がある（二重定義のため揃えること）。
  * @typedef {Object} FileNotice
- * @property {'readFailed'|'partialRead'|'noShapes'|'spriteExportFailed'|'pngExportFailed'|'underlayReadFailed'|'underlaySaveFailed'|'savedDataEraseFailed'} kind 通知の種類
- * @property {string|null} fileName 対象のファイル名（出力の失敗・下絵・保存データの消去の通知はnull）
+ * @property {'readFailed'|'partialRead'|'noShapes'|'spriteExportFailed'|'pngExportFailed'|'underlayReadFailed'|'underlaySaveFailed'|'savedDataEraseFailed'|'zipExportFailed'|'zipIncomplete'} kind 通知の種類
+ * @property {string|null} fileName 対象のファイル名（出力（zipを含む）の失敗・下絵・保存データの消去の通知はnull）
  * @property {number} skippedCount 読めなかった図形の数（partialRead以外は0）
+ * @property {string[]} [canvasNames] zipに全部を入れられなかったキャンバスの名前（zipIncompleteのときだけ。zipの中の並び順）
  */
 
 /**
@@ -34,15 +35,16 @@ import { FileContentReader } from '../io/FileContentReader.js';
  */
 
 /**
- * ファイル操作（出力（JS）・出力（PNG）・開く（ファイル）・インポート）の組み立てクラス。main.jsが1つだけ生成する。
- * ファイルの読み書きは`DocumentFileIO`、キャンバスの登録と切り替えは`CanvasLibrary`、図形の追加は`ShapeInserter`に任せ、
+ * ファイル操作（出力（JS）・出力（PNG）・zipで保存・開く（ファイル）・インポート）の組み立てクラス。main.jsが1つだけ生成する。
+ * ファイルの読み書きは`DocumentFileIO`、キャンバスの登録と切り替えは`CanvasLibrary`、図形の追加は`ShapeInserter`、zipの手順は`CanvasZipExporter`に任せ、
  * 本クラスはそれらの呼び出し順と通知の状態だけを持つ。
  *
- * 出力はスプライトのJSの出力（出力（JS））とPNGの出力（出力（PNG））だけで、作業データファイル（`.ozve.json`）の出力は持たない（開く（ファイル）・インポートでは作業データファイルも読める）。
+ * 出力はスプライトのJSの出力（出力（JS））とPNGの出力（出力（PNG））とzipで保存だけで、作業データファイル（`.ozve.json`）の出力は持たない（開く（ファイル）・インポートでは作業データファイルも読める）。
  *
  * ■ 操作と受理条件（パレットの`disabled`を一次、本クラスの判定を二次とする。不受理なら通知を含め何も変えず`false`）
  *   - 出力（JS）：操作の開始時点（`#isProcessing`を真にする前）の`getState()`（合成後）の`loading`・`busy`が偽（`'unavailable'`でも受理）。
  *   - 出力（PNG）：同上。
+ *   - zipで保存：同上。
  *   - インポート：同上。
  *   - 開く（ファイル）：上に加えて`canManage`（`issue`が`'unavailable'`でない）。
  *   - 受理条件は操作の開始時点の判定であり、自身の`#isProcessing`を真にした後の判定には使わない。
@@ -65,6 +67,17 @@ import { FileContentReader } from '../io/FileContentReader.js';
  *   - 図形一式・選択集合・履歴（`beginEdit`/`commitEdit`）・ビュー変換・操作モード・作成途中の図形・自動保存に触れない。
  *   - 失敗（`render`・`downloadPng`のrejectや例外）は`console.warn`＋通知`pngExportFailed`（アプリを止めない）。成功時と図形0個のときは通知を出さない。
  *   - 処理の終了時（`finally`）に`#isProcessing`を偽にして通知する。
+ *
+ * ■ zipで保存（`exportContainerZip`・`exportProjectZip`。非同期）
+ *   1. 受理：開始時点の`getState()`（合成後）の`loading`・`busy`が偽（出力（JS）と同じ。`'unavailable'`でも受理）。不受理なら何も変えず`false`。
+ *   2. `#isProcessing`を真・通知を消して通知（処理中は`busy`が真になり、メニューのファイルの項目・パレットの行のボタンが押せない）。
+ *   3. 手順は注入の`zipExporter.exportContainer({ containerId, openCanvas: { id: 押した時点の`openCanvasId`, items: `model.getItems()` }, toModuleText })`に任せる。
+ *      `toModuleText`は出力（JS）・出力（PNG）と同じ組み立て（`#toModuleText`）を渡す。
+ *   4. `downloaded`が偽なら通知なしで`false`。`incompleteNames`が1件以上なら通知`zipIncomplete`（`canvasNames`に名前を並び順のまま持つ）で`true`。それ以外は通知なしで`true`。
+ *   5. 例外・rejectは`console.warn`＋通知`zipExportFailed`で`false`（アプリを止めない）。
+ *   6. 処理の終了時（`finally`）に`#isProcessing`を偽にして通知する。
+ *   - `exportProjectZip`は`canvasLibrary.getState().project`の識別子で`exportContainerZip`を呼ぶ（`project`が`null`なら呼ばずに`false`）。
+ *   - 図形一式・選択集合・履歴・ビュー変換・操作モード・作成途中の図形・自動保存に触れない。
  *
  * ■ 開く（ファイル）（`openFile`）
  *   - 読み取り→`FileContentReader.deserializeFromText`→判定→読み込めた場合のみ、名前の候補`fileIO.toCanvasName(ファイル名)`で次を繰り返す。
@@ -108,22 +121,22 @@ import { FileContentReader } from '../io/FileContentReader.js';
  * ■ 通知の持ち方と解除条件
  *   - `CanvasLibrary`の`issue`とは別に、本クラスが`#notice`として保持する（`issue`は`'unavailable'`・`'writeFailed'`・`'partialLoad'`で
  *     解除条件が異なるため種類を足さない）。パレットは両方を独立に表示する。
- *   - 解除：(1)次のファイル操作の開始時（出力（JS）・出力（PNG）は受理時、開く・インポートはファイルが選ばれ受理された時点。小窓のキャンセルでは消えない）。
+ *   - 解除：(1)次のファイル操作の開始時（出力（JS）・出力（PNG）・zipで保存は受理時、開く・インポートはファイルが選ばれ受理された時点。小窓のキャンセルでは消えない）。
  *     (2)キャンバスの切り替えの成功時（`canvasLibrary.onChange`の中で`openCanvasId`の変化を検知して消す）。
  *   - 成功時（問題なく完了）には通知を出さない。
  *   - 下絵の通知（`underlayReadFailed`・`underlaySaveFailed`。`reportUnderlayNotice`）も同じ`#notice`の欄に出て、解除条件も同じ。
  *   - 保存データの消去の失敗の通知（`savedDataEraseFailed`。`reportSavedDataEraseFailed`。呼ぶのは`SavedDataEraser`の注入）も同じ`#notice`の欄に出て、解除条件も同じ。
  *
- * ■ 読み取り・出力（PNG）中の扱い
- *   - 読み取りの開始から完了まで、および出力（PNG）の開始から完了まで`#isProcessing`を真にし、`getState().busy`を真にする（パレットの全操作が押せなくなり、
+ * ■ 読み取り・出力（PNG）・zipで保存中の扱い
+ *   - 読み取りの開始から完了まで、および出力（PNG）・zipで保存の開始から完了まで`#isProcessing`を真にし、`getState().busy`を真にする（パレットの全操作が押せなくなり、
  *     読み取りの間にキャンバスの切り替え等は始まらない）。図形の編集（キャンバスの操作・ショートカット）は止めない。
  *
  * ■ 失敗で止めない
- *   - `openFile`・`importFile`は`Promise`をrejectしない（予期しない例外は`console.warn`＋通知`readFailed`）。`exportSprite`は例外を投げない。`exportPng`は`Promise`をrejectしない。
+ *   - `openFile`・`importFile`は`Promise`をrejectしない（予期しない例外は`console.warn`＋通知`readFailed`）。`exportSprite`は例外を投げない。`exportPng`・`exportContainerZip`・`exportProjectZip`は`Promise`をrejectしない。
  *     ただしこの保証は、`#notifyChange`経由で呼ばれるリスナー（表示同期）が例外を投げた場合を除く（リスナーの例外は捕捉しない）。
  *
  * ■ 依存の制約
- *   - importは`DocumentSerializer`・`SpriteSerializer`・`CodeExporter`・`FileContentReader`のみ。`fileIO`・`canvasLibrary`・`inserter`・`model`・`extentReader`・`pngRenderer`・`prepareInsert`・`askNameConflict`・`promptCanvasName`は注入で受け取る（`extentReader`・`pngRenderer`・`askNameConflict`・`promptCanvasName`はここでは検査しない。`main.js`は必ず渡す）。
+ *   - importは`DocumentSerializer`・`SpriteSerializer`・`CodeExporter`・`FileContentReader`のみ。`fileIO`・`canvasLibrary`・`inserter`・`model`・`extentReader`・`pngRenderer`・`zipExporter`・`prepareInsert`・`askNameConflict`・`promptCanvasName`は注入で受け取る（`extentReader`・`pngRenderer`・`zipExporter`・`askNameConflict`・`promptCanvasName`はここでは検査しない。`main.js`は必ず渡す）。
  *   - DOMに触れない。操作モードを知らない（`prepareInsert`は中立な注入関数）。図形種別の分岐・図形固有のプロパティ名・図形のid形式・
  *     キャンバスの識別子の形式を持たない。作業データは不透明に扱う。`window`へ公開しない。
  *   - 履歴に記録するのはインポートのみ（`ShapeInserter`の経路で1件）。`HistoryManager`を直接呼ばない。
@@ -164,6 +177,12 @@ export class CanvasFileOperations {
      * @type {{render: Function}}
      */
     #pngRenderer;
+
+    /**
+     * zipで保存の手順（`exportContainer`のみ使用。`CanvasZipExporter`）。
+     * @type {{exportContainer: Function}}
+     */
+    #zipExporter;
 
     /**
      * インポートの前提（進行中の入力操作の中断と選択モード）を整える注入関数。
@@ -215,12 +234,13 @@ export class CanvasFileOperations {
      * @param {Object} deps.model 図形一式の読み取り元（`VectorModel`。`getItems`のみ使用）
      * @param {Object} [deps.extentReader] 見えている図形全部の線を含まない外枠の照会（`ShapeExtentReader`。出力（PNG）で使う。ここでは検査しない）
      * @param {Object} [deps.pngRenderer] JSのテキストからPNG用の`<canvas>`を描く（`SpriteRasterizer`。出力（PNG）で使う。ここでは検査しない）
+     * @param {Object} [deps.zipExporter] zipで保存の手順（`CanvasZipExporter`。`exportContainer`のみ使用。ここでは検査しない）
      * @param {Function} deps.prepareInsert インポートの前提を整える関数（実体は選択モードへの切り替え。本クラスは操作モードを知らない）
      * @param {Function} [deps.askNameConflict] `({ projectName, canvasName }) => Promise<'overwrite'|'rename'|'cancel'>`（開く（ファイル）で名前がぶつかったときの小窓。ここでは検査しない）
      * @param {Function} [deps.promptCanvasName] `(initialName: string|null) => string|null`（リネームの欄。`null`は欄のキャンセル。ここでは検査しない）
      * @throws {Error} `prepareInsert`が関数でない場合
      */
-    constructor({ fileIO, canvasLibrary, inserter, model, extentReader, pngRenderer, prepareInsert, askNameConflict, promptCanvasName }) {
+    constructor({ fileIO, canvasLibrary, inserter, model, extentReader, pngRenderer, zipExporter, prepareInsert, askNameConflict, promptCanvasName }) {
         if (typeof prepareInsert !== 'function') {
             throw new Error('CanvasFileOperations: prepareInsertは関数である必要があります');
         }
@@ -230,6 +250,7 @@ export class CanvasFileOperations {
         this.#model = model;
         this.#extentReader = extentReader;
         this.#pngRenderer = pngRenderer;
+        this.#zipExporter = zipExporter;
         this.#prepareInsert = prepareInsert;
         this.#askNameConflict = askNameConflict;
         this.#promptCanvasName = promptCanvasName;
@@ -255,8 +276,7 @@ export class CanvasFileOperations {
             this.#notifyChange();
         }
         try {
-            const spriteData = SpriteSerializer.serialize(this.#model.getItems());
-            const moduleText = CodeExporter.toModuleText(spriteData);
+            const moduleText = CanvasFileOperations.#toModuleText(this.#model.getItems());
             const canvasName = state.openCanvasName ?? '';
             this.#fileIO.downloadSpriteModule(moduleText, canvasName);
             return true;
@@ -298,6 +318,58 @@ export class CanvasFileOperations {
     }
 
     /**
+     * zipで保存：指定のプロジェクト・フォルダの中のキャンバスを、フォルダの構成のままJSにして、zip 1つでダウンロードする
+     * （非同期。rejectしない。ただしリスナー（表示同期）の例外を除く）。手順は注入の`zipExporter`に任せる（本クラスのJSDocの「■ zipで保存」を参照）。
+     * 受理条件を満たさなければ何も変えず`false`。受理時にファイル操作の通知を消す。
+     * 全部を入れられなかったキャンバスがあれば通知`zipIncomplete`、失敗時は通知`zipExportFailed`。
+     * @param {string} containerId プロジェクトまたはフォルダの識別子
+     * @returns {Promise<boolean>} zipをダウンロードしたか
+     */
+    async exportContainerZip(containerId) {
+        const state = this.getState();
+        if (state.loading || state.busy) {
+            return false;
+        }
+        this.#isProcessing = true;
+        this.#notice = null;
+        this.#notifyChange();
+        try {
+            const result = await this.#zipExporter.exportContainer({
+                containerId,
+                openCanvas: { id: state.openCanvasId, items: this.#model.getItems() },
+                toModuleText: (items) => CanvasFileOperations.#toModuleText(items)
+            });
+            if (!result.downloaded) {
+                return false;
+            }
+            if (result.incompleteNames.length > 0) {
+                this.#notice = { kind: 'zipIncomplete', fileName: null, skippedCount: 0, canvasNames: [...result.incompleteNames] };
+            }
+            return true;
+        } catch (error) {
+            console.warn('CanvasFileOperations: zipで保存できませんでした', error);
+            this.#notice = { kind: 'zipExportFailed', fileName: null, skippedCount: 0 };
+            return false;
+        } finally {
+            this.#isProcessing = false;
+            this.#notifyChange();
+        }
+    }
+
+    /**
+     * zipで保存（開いているプロジェクト）：開いているプロジェクトを`exportContainerZip`でzipにする（非同期。rejectしない）。
+     * `canvasLibrary.getState().project`が`null`なら何もせず`false`。
+     * @returns {Promise<boolean>} zipをダウンロードしたか
+     */
+    async exportProjectZip() {
+        const project = this.#canvasLibrary.getState().project;
+        if (project === null || project === undefined) {
+            return false;
+        }
+        return this.exportContainerZip(project.id);
+    }
+
+    /**
      * 出力（PNG）：見えている図形全部を、指定の幅・高さのPNG（`<名前>.png`）としてダウンロードする
      * （非同期。rejectしない。ただしリスナー（表示同期）の例外を除く）。
      * 受理条件を満たさなければ何も変えず`false`。受理時にファイル操作の通知を消す。見えている図形が0個なら通知なしで`false`。
@@ -320,7 +392,7 @@ export class CanvasFileOperations {
             if (bounds === null) {
                 return false;
             }
-            const moduleText = CodeExporter.toModuleText(SpriteSerializer.serialize(this.#model.getItems()));
+            const moduleText = CanvasFileOperations.#toModuleText(this.#model.getItems());
             const canvas = await this.#pngRenderer.render(moduleText, bounds, width, height);
             await this.#fileIO.downloadPng(canvas, canvasName);
             return true;
@@ -496,7 +568,17 @@ export class CanvasFileOperations {
     }
 
     /**
+     * 図形一式のアイテムからスプライトのJSのテキストを組み立てる。出力（JS）・出力（PNG）・zipで保存のJSの組み立ての1か所。
+     * @param {Array} items `model.getItems()`の値
+     * @returns {string} スプライトのJSのテキスト
+     */
+    static #toModuleText(items) {
+        return CodeExporter.toModuleText(SpriteSerializer.serialize(items));
+    }
+
+    /**
      * 読み込み結果を分類する（判定の表は本クラスのJSDocを参照）。作業データ自体の`shapes`は参照しない。
+     * zipで保存の記録の読み込み結果の分類は`CanvasZipRules.classifyStoredCanvas`が同じ言葉・区切りで持つ（別の関数。変えるときは両方を揃える）。
      * @param {({ok: boolean, shapes: Array, skipped: Array}|null)} result `FileContentReader.deserializeFromText`の結果（読み取り失敗は`null`）
      * @returns {ReadClassification}
      */

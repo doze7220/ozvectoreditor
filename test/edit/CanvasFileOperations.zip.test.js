@@ -1,0 +1,219 @@
+/**
+ * 責務: CanvasFileOperationsのzipで保存（exportContainerZip・exportProjectZip）の受理条件・処理中の扱い・zipExporterへ渡す値・知らせを、
+ * 注入する依存の偽物と公開APIのみを通して検証する。
+ */
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { CanvasFileOperations } from '../../js/edit/CanvasFileOperations.js';
+import { SpriteSerializer } from '../../js/io/SpriteSerializer.js';
+import { CodeExporter } from '../../js/io/CodeExporter.js';
+import { Line } from '../../js/shapes/Line.js';
+import { toItems } from '../../js/core/ItemTreeRules.js';
+
+/**
+ * console.warn を、そのテストの終了時に自動で元へ戻るモックへ置き換えて抑止する。
+ * @param {import('node:test').TestContext} t - テストコンテキスト
+ * @returns {object} console.warn のモック
+ */
+function silenceWarn(t) {
+    return t.mock.method(console, 'warn', () => {});
+}
+
+/**
+ * 線を1つ作る。
+ * @param {string} id - 図形のid
+ * @returns {object} 図形インスタンス
+ */
+function makeLine(id) {
+    const shape = new Line(10, 20, 60, 80);
+    shape.updateDraftEnd(60, 80);
+    shape.id = id;
+    return shape;
+}
+
+/**
+ * 注入する依存の偽物一式と、呼び出しの記録を新しく作る。
+ * @param {object} [options] - 偽物の設定
+ * @param {object} [options.libraryState] - getState の上書き値
+ * @param {Function} [options.exportContainer] - zipExporter.exportContainer の実装（既定は downloaded: true・名前なしで解決する）
+ * @returns {object} 偽物を注入した CanvasFileOperations と記録
+ */
+function createHarness({ libraryState = {}, exportContainer = null } = {}) {
+    const shapes = [makeLine('a')];
+    const exportCalls = [];
+    const state = {
+        loading: false,
+        busy: false,
+        canManage: true,
+        openCanvasId: 'canvas-a',
+        openCanvasName: 'ship',
+        canvases: [],
+        issue: null,
+        hasSaveProblem: false,
+        project: { id: 'project-1', name: 'P' },
+        ...libraryState,
+    };
+    const canvasLibrary = {
+        /**
+         * @returns {object} 新しい状態オブジェクト
+         */
+        getState: () => ({ ...state }),
+        /**
+         * @returns {void}
+         */
+        onChange: () => {},
+    };
+    const model = {
+        /**
+         * @returns {object[]} 図形一式のアイテム
+         */
+        getItems: () => toItems(shapes),
+    };
+    const zipExporter = {
+        /**
+         * @param {object} request - 手順への依頼
+         * @returns {Promise<object>} 結果
+         */
+        exportContainer: (request) => {
+            exportCalls.push(request);
+            return exportContainer
+                ? exportContainer(request)
+                : Promise.resolve({ downloaded: true, incompleteNames: [] });
+        },
+    };
+    const ops = new CanvasFileOperations({
+        fileIO: {}, canvasLibrary, inserter: {}, model, zipExporter, prepareInsert: () => {},
+    });
+    return { ops, exportCalls, shapes, state };
+}
+
+describe('CanvasFileOperations.exportContainerZip', () => {
+    it('loading・busy なら zipExporter を呼ばず false で、知らせを変えない', async () => {
+        for (const libraryState of [{ loading: true }, { busy: true }]) {
+            const { ops, exportCalls } = createHarness({ libraryState });
+            assert.equal(await ops.exportContainerZip('project-1'), false);
+            assert.equal(exportCalls.length, 0);
+            assert.equal(ops.getState().fileNotice, null);
+        }
+    });
+
+    it('不受理のとき、前の知らせは残る', async (t) => {
+        silenceWarn(t);
+        const { ops, state } = createHarness({ exportContainer: () => Promise.reject(new Error('x')) });
+        await ops.exportContainerZip('project-1');
+        const notice = ops.getState().fileNotice;
+        assert.notEqual(notice, null);
+        state.busy = true;
+        assert.equal(await ops.exportContainerZip('project-1'), false);
+        assert.equal(ops.getState().fileNotice, notice);
+    });
+
+    it("'unavailable' でも受理する", async () => {
+        const { ops, exportCalls } = createHarness({ libraryState: { issue: 'unavailable', canManage: false } });
+        assert.equal(await ops.exportContainerZip('project-1'), true);
+        assert.equal(exportCalls.length, 1);
+    });
+
+    it('処理中は busy が真で、終わると偽になる', async () => {
+        let resolveExport;
+        const { ops } = createHarness({
+            exportContainer: () => new Promise((resolve) => { resolveExport = resolve; }),
+        });
+        const promise = ops.exportContainerZip('project-1');
+        assert.equal(ops.getState().busy, true);
+        resolveExport({ downloaded: true, incompleteNames: [] });
+        assert.equal(await promise, true);
+        assert.equal(ops.getState().busy, false);
+    });
+
+    it('受理時に前の知らせが消える（受理直後の通知の時点で null）', async (t) => {
+        silenceWarn(t);
+        let fail = true;
+        const { ops } = createHarness({
+            exportContainer: () => (fail
+                ? Promise.reject(new Error('x'))
+                : Promise.resolve({ downloaded: true, incompleteNames: [] })),
+        });
+        await ops.exportContainerZip('project-1');
+        assert.notEqual(ops.getState().fileNotice, null);
+        fail = false;
+        const seen = [];
+        ops.onChange(() => seen.push(ops.getState().fileNotice));
+        assert.equal(await ops.exportContainerZip('project-1'), true);
+        assert.equal(seen[0], null);
+        assert.equal(ops.getState().fileNotice, null);
+    });
+
+    it('exportContainer へ containerId・押した時点の openCanvasId・model.getItems の値・出力（JS）と同じ組み立ての toModuleText を渡す', async () => {
+        const { ops, exportCalls, shapes } = createHarness();
+        assert.equal(await ops.exportContainerZip('folder-9'), true);
+        assert.equal(exportCalls.length, 1);
+        const request = exportCalls[0];
+        assert.equal(request.containerId, 'folder-9');
+        assert.equal(request.openCanvas.id, 'canvas-a');
+        assert.deepEqual(request.openCanvas.items, toItems(shapes));
+        const expected = CodeExporter.toModuleText(SpriteSerializer.serialize(toItems(shapes)));
+        assert.equal(request.toModuleText(request.openCanvas.items), expected);
+    });
+
+    it('incompleteNames があれば zipIncomplete と canvasNames（並び順のまま）の知らせを出して true', async () => {
+        const { ops } = createHarness({
+            exportContainer: () => Promise.resolve({ downloaded: true, incompleteNames: ['B', 'A'] }),
+        });
+        assert.equal(await ops.exportContainerZip('project-1'), true);
+        assert.deepEqual(ops.getState().fileNotice, {
+            kind: 'zipIncomplete', fileName: null, skippedCount: 0, canvasNames: ['B', 'A'],
+        });
+    });
+
+    it('incompleteNames が空なら知らせなしで true', async () => {
+        const { ops } = createHarness();
+        assert.equal(await ops.exportContainerZip('project-1'), true);
+        assert.equal(ops.getState().fileNotice, null);
+    });
+
+    it('downloaded: false は知らせなしで false', async () => {
+        const { ops } = createHarness({
+            exportContainer: () => Promise.resolve({ downloaded: false, incompleteNames: [] }),
+        });
+        assert.equal(await ops.exportContainerZip('project-1'), false);
+        assert.equal(ops.getState().fileNotice, null);
+        assert.equal(ops.getState().busy, false);
+    });
+
+    it('reject は console.warn・zipExportFailed・false で、reject しない', async (t) => {
+        const warn = silenceWarn(t);
+        const { ops } = createHarness({ exportContainer: () => Promise.reject(new Error('x')) });
+        assert.equal(await ops.exportContainerZip('project-1'), false);
+        assert.equal(warn.mock.callCount(), 1);
+        assert.deepEqual(ops.getState().fileNotice, { kind: 'zipExportFailed', fileName: null, skippedCount: 0 });
+        assert.equal(ops.getState().busy, false);
+    });
+
+    it('同期の例外も console.warn・zipExportFailed・false になる', async (t) => {
+        const warn = silenceWarn(t);
+        const { ops } = createHarness({
+            exportContainer: () => { throw new Error('sync'); },
+        });
+        assert.equal(await ops.exportContainerZip('project-1'), false);
+        assert.equal(warn.mock.callCount(), 1);
+        assert.equal(ops.getState().fileNotice.kind, 'zipExportFailed');
+        assert.equal(ops.getState().busy, false);
+    });
+});
+
+describe('CanvasFileOperations.exportProjectZip', () => {
+    it('project.id を exportContainer へ渡す', async () => {
+        const { ops, exportCalls } = createHarness();
+        assert.equal(await ops.exportProjectZip(), true);
+        assert.equal(exportCalls.length, 1);
+        assert.equal(exportCalls[0].containerId, 'project-1');
+    });
+
+    it('project が null なら呼ばずに false', async () => {
+        const { ops, exportCalls } = createHarness({ libraryState: { project: null } });
+        assert.equal(await ops.exportProjectZip(), false);
+        assert.equal(exportCalls.length, 0);
+        assert.equal(ops.getState().fileNotice, null);
+    });
+});
