@@ -196,7 +196,7 @@
         *   テスト（`ZipArchive.test.js`）：CRC-32 は `buildZipArchive` の出力のヘッダーの値で確かめる（中身 `"123456789"` のファイルの項目 → ローカルヘッダー・中央ディレクトリとも `0xCBF43926`、中身が空文字のファイルの項目 → 0）。`buildZipArchive` の出力を `DataView` で読み、ファイル1つ（日本語のパス `背景/ship.js`）とフォルダ1つ（`背景/`）の zip で、ローカルヘッダーの署名・版・汎用フラグ `0x0800`・方式0・日時（`new Date(2026, 11, 11, 15, 30, 10)` → 時刻・日の値）・CRC-32・大きさ・名前（`TextDecoder` で戻して一致）・中身の位置、中央ディレクトリの署名・各値・外部属性（フォルダ `0x10`）・ローカルヘッダーの位置、終わりの記録の項目数・中央ディレクトリの大きさと位置・全体の長さ。項目0個の zip は終わりの記録だけ（22バイト）。`Uint8Array` の中身もそのまま入る。1980年より前の日時は1980年1月1日になる。例外（配列でない・空のパス・`/` で始まるパス・65535 を超える項目数）。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク1を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク2: zip のファイル名・フォルダ名とダウンロード（`DocumentFileIO`）
+*   [x] タスク2: zip のファイル名・フォルダ名とダウンロード（`DocumentFileIO`）
     *   **監査** : あり（ファイル名の規則の口の追加・ダウンロードの追加・io/ 内の import）
     *   **対象ファイル** :
         *   `./js/io/DocumentFileIO.js` :（更新）
@@ -299,7 +299,9 @@
 
 ### タスク2: zip のファイル名・フォルダ名とダウンロード（`DocumentFileIO`）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/io/DocumentFileIO.js`：`import { buildZipArchive } from './ZipArchive.js'`、定数 `ZIP_ARCHIVE_EXTENSION`・`ZIP_ARCHIVE_MIME_TYPE`、モジュール内関数 `toDateTimeStamp`（export しない）、メソッド `toFolderName`・`toZipFileName`・`toZipPathKey`・`downloadZip` を追加。先頭の責務定義（3行）・クラス JSDoc・`#downloadBlob` の JSDoc（content の型に `Uint8Array` も追記）・`toCanvasNameKey` の JSDoc（zip のパスの比べ方は `toZipPathKey` の旨）を更新。既存メソッドの振る舞いは変えていない。
+    *   `test/io/DocumentFileIO.test.js`：`toFolderName`・`toZipFileName`・`toZipPathKey` のテストを追加（先頭の「download*はテストしない」は今のまま）。
+    *   `node --test` は fail 0（6257件合格）、`node tools/check-rules.js` は違反0。
 
 ### タスク3: zip の中身の一覧と記録の読み込み結果の分類（`edit/CanvasZipRules.js` 新規）
 *   **作業内容** :

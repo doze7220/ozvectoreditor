@@ -130,6 +130,76 @@ describe('DocumentFileIO の往復（toSpriteModuleFileName → toCanvasName）'
     });
 });
 
+describe('DocumentFileIO.toFolderName', () => {
+    it('使えない文字・前後の空白・末尾のピリオド・先頭の_を規則どおり直す', () => {
+        const io = createIO();
+        assert.equal(io.toFolderName('a/b'), 'a_b');
+        assert.equal(io.toFolderName('  背景. '), '背景');
+        assert.equal(io.toFolderName('_ _hero'), 'hero');
+    });
+
+    it('空・文字列以外は無題になる', () => {
+        const io = createIO();
+        assert.equal(io.toFolderName(''), '無題');
+        assert.equal(io.toFolderName('___'), '無題');
+        assert.equal(io.toFolderName(undefined), '無題');
+        assert.equal(io.toFolderName(null), '無題');
+        assert.equal(io.toFolderName(42), '無題');
+    });
+
+    it('toSpriteModuleFileName から .js を除いたものと同じ', () => {
+        const io = createIO();
+        for (const name of ['ship', '_hero', 'a/b', '  x. ', '', undefined, 'ＡＢ']) {
+            assert.equal(io.toFolderName(name), io.toSpriteModuleFileName(name).replace(/\.js$/, ''));
+        }
+    });
+});
+
+describe('DocumentFileIO.toZipFileName', () => {
+    it('日付時間とプロジェクト名から名前を作る', () => {
+        assert.equal(createIO().toZipFileName('バトリティア', new Date(2026, 11, 11, 15, 30)), '261211_1530_バトリティア.zip');
+    });
+
+    it('1桁の月・日・時・分は0で2桁にそろえる', () => {
+        assert.equal(createIO().toZipFileName('a', new Date(2026, 0, 2, 3, 4)), '260102_0304_a.zip');
+    });
+
+    it('年は下2桁（2009年は09）', () => {
+        assert.equal(createIO().toZipFileName('a', new Date(2009, 11, 11, 15, 30)), '091211_1530_a.zip');
+    });
+
+    it('名前の規則は toFolderName と同じ', () => {
+        const io = createIO();
+        const date = new Date(2026, 11, 11, 15, 30);
+        for (const name of ['a/b', '_hero', '', undefined, '  x. ']) {
+            assert.equal(io.toZipFileName(name, date), '261211_1530_' + io.toFolderName(name) + '.zip');
+        }
+    });
+});
+
+describe('DocumentFileIO.toZipPathKey', () => {
+    it('大文字小文字だけ違うパスは同じ値になる', () => {
+        const io = createIO();
+        assert.equal(io.toZipPathKey('背景/Ship.js'), io.toZipPathKey('背景/ship.js'));
+    });
+
+    it('末尾の/の有無だけ違うパスは同じ値になる', () => {
+        const io = createIO();
+        assert.equal(io.toZipPathKey('A/'), io.toZipPathKey('a'));
+        assert.equal(io.toZipPathKey('a/b/'), io.toZipPathKey('a/b'));
+    });
+
+    it('段の違うパスは別の値になる', () => {
+        const io = createIO();
+        assert.notEqual(io.toZipPathKey('a/b'), io.toZipPathKey('a'));
+        assert.notEqual(io.toZipPathKey('a/b.js'), io.toZipPathKey('b.js'));
+    });
+
+    it('日本語のパスはそのまま', () => {
+        assert.equal(createIO().toZipPathKey('背景/船.js'), '背景/船.js');
+    });
+});
+
 describe('toCanvasNameKey', () => {
     it('大文字と小文字の違いは同じ名前になる', () => {
         assert.equal(toCanvasNameKey('Hero'), toCanvasNameKey('hero'));

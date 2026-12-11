@@ -1,8 +1,9 @@
 /**
- * 責務：作業データファイル・スプライトのJSのブラウザ内での読み取り（Fileの読み取り）・画像（下絵）の読み取り（デコード）と、
- * スプライトのJS・PNGのダウンロード（Blob）、ファイル名（拡張子・MIMEタイプを含む）とキャンバス名の変換、
- * 書き出すファイル名が同じになるかの比べ方の元（`toCanvasNameKey`）を担う。中身は解釈しない（文字列・canvas・画像として受け渡す）。
+ * 責務：作業データファイル・スプライトのJS・下絵画像の読み取りと、スプライトのJS・PNG・zipのダウンロード（Blob。zipの組み立ては`ZipArchive`）、
+ * ファイル名（拡張子・MIMEタイプ・zipの名前と中のパスの比べ方の元を含む）とキャンバス名の変換、
+ * 書き出すファイル名が同じになるかの比べ方の元（`toCanvasNameKey`）を担う。中身は解釈しない。
  */
+import { buildZipArchive } from './ZipArchive.js';
 
 /**
  * スプライトのJS（ESモジュール）の拡張子。
@@ -27,6 +28,18 @@ const PNG_IMAGE_EXTENSION = '.png';
  * @type {string}
  */
 const PNG_IMAGE_MIME_TYPE = 'image/png';
+
+/**
+ * zipの拡張子（唯一の定義箇所）。
+ * @type {string}
+ */
+const ZIP_ARCHIVE_EXTENSION = '.zip';
+
+/**
+ * zipのBlobのMIMEタイプ（唯一の定義箇所）。
+ * @type {string}
+ */
+const ZIP_ARCHIVE_MIME_TYPE = 'application/zip';
 
 /**
  * ファイル名の変換結果が空になった場合の既定のファイル名（拡張子を除く）。
@@ -91,12 +104,26 @@ function toFileBaseName(canvasName) {
  * 例：「Hero」と「hero」、「a/b」と「a_b」、「_hero」と「hero」、「hero.」と「hero」は同じ。
  * 文字列以外・空は既定の`無題`として比べる。
  * 使うのは`CanvasLibrary`（`CanvasNameRules`の関数へ`toNameKey`として渡す）。
+ * zipの中のパスが同じになるかの比べ方は、これではなく`DocumentFileIO.toZipPathKey`（同じく大文字と小文字を区別しない）。
  *
  * @param {string} canvasName キャンバス名（文字列以外は空として扱う）
  * @returns {string} 比べ方の元の文字列（ファイル名の拡張子を除いた部分を小文字にしたもの）
  */
 export function toCanvasNameKey(canvasName) {
     return toFileBaseName(canvasName).toLowerCase();
+}
+
+/**
+ * zipのファイル名に付ける日付時間の文字列`YYMMDD_HHMM`を作る（ローカルの年（下2桁）・月・日・時・分を2桁でそろえる）。
+ * 例：2026年12月11日15時30分 → `261211_1530`。
+ *
+ * @param {Date} date 日付時間
+ * @returns {string} `YYMMDD_HHMM`
+ */
+function toDateTimeStamp(date) {
+    const two = (value) => String(value).padStart(2, '0');
+    return two(date.getFullYear() % 100) + two(date.getMonth() + 1) + two(date.getDate())
+        + '_' + two(date.getHours()) + two(date.getMinutes());
 }
 
 /**
@@ -107,6 +134,8 @@ export function toCanvasNameKey(canvasName) {
  * スプライトのJSの拡張子（`.js`）・MIMEタイプ（`text/javascript`）・ファイル名の規則は本クラスが唯一の定義箇所である。
  * PNG画像の拡張子（`.png`）・MIMEタイプ（`image/png`）・ファイル名（スプライトのJSと同じ規則で拡張子だけ違う）・ダウンロードも本クラスが唯一の定義箇所である。
  * ファイルを開くときにキャンバス名から除く拡張子（`.ozve.json`・`.json`・`.js`）も本クラスが定める。
+ * zipの拡張子（`.zip`）・MIMEタイプ（`application/zip`）・ファイル名（`YYMMDD_HHMM_<名前>.zip`）・zipの中のフォルダ名の1段・
+ * zipの中のパスが同じになるかの比べ方の元（`toZipPathKey`）・ダウンロード（`downloadZip`）も本クラスが唯一の定義箇所である（バイト列の組み立ては`ZipArchive`）。
  * 書き出すファイル名が同じになるかの比べ方の元（モジュールの export 関数`toCanvasNameKey`）も本モジュールが定める。
  * 本クラスは作業データ・スプライトの形式・版・図形の知識を持たず、状態も持たない。
  * 例外・rejectは捕捉しない。呼び出し側で捕捉すること。
@@ -144,6 +173,20 @@ export class DocumentFileIO {
             }, PNG_IMAGE_MIME_TYPE);
         });
         this.#downloadBlob(blob, this.toPngFileName(canvasName), PNG_IMAGE_MIME_TYPE);
+    }
+
+    /**
+     * 項目の並びをzip（`YYMMDD_HHMM_<名前>.zip`）にしてダウンロードする。
+     *
+     * `buildZipArchive`で組み立てたバイト列を`#downloadBlob`へ渡す。例外（zipの組み立ての上限超え・不正なパスなど）は捕捉しない。
+     *
+     * @param {Array<{path: string, content: (string|Uint8Array|null)}>} entries zipの項目（`ZipArchive`の`ZipEntry`。`/`で終わるパスはフォルダ）
+     * @param {string} containerName zipの名前の元（プロジェクト名・フォルダ名。`toZipFileName`で変換する）
+     * @param {Date} date zipの名前の日付時間と各項目の更新日時
+     * @returns {void}
+     */
+    downloadZip(entries, containerName, date) {
+        this.#downloadBlob(buildZipArchive(entries, date), this.toZipFileName(containerName, date), ZIP_ARCHIVE_MIME_TYPE);
     }
 
     /**
@@ -220,6 +263,45 @@ export class DocumentFileIO {
     }
 
     /**
+     * 名前をzipの中のフォルダ名の1段・zipの包みのフォルダ名へ変換する。
+     * 規則は`toFileBaseName`（使えない文字を`_`・前後の空白と末尾のピリオドを除く・先頭の`_`と空白を除く・空なら`無題`）の1か所で、
+     * `toSpriteModuleFileName`と拡張子を除いて同じ。
+     *
+     * @param {string} name プロジェクト名・フォルダ名（文字列以外は空として扱う）
+     * @returns {string} フォルダ名の1段（`/`を含まない）
+     */
+    toFolderName(name) {
+        return this.#toBaseName(name);
+    }
+
+    /**
+     * プロジェクト名・フォルダ名をzipのファイル名（`YYMMDD_HHMM_<名前>.zip`）へ変換する。
+     * 名前の規則は`toFolderName`と同じ。日付時間は`date`のローカルの年（下2桁）・月・日・時・分（例 `261211_1530`）。
+     *
+     * @param {string} containerName プロジェクト名・フォルダ名
+     * @param {Date} date 日付時間
+     * @returns {string} ファイル名（拡張子`.zip`を含む）
+     */
+    toZipFileName(containerName, date) {
+        return toDateTimeStamp(date) + '_' + this.#toBaseName(containerName) + ZIP_ARCHIVE_EXTENSION;
+    }
+
+    /**
+     * zipの中のパスが同じになるかの比べ方の元の文字列を返す。
+     *
+     * 末尾の`/`を1つ除き、小文字にする（例：`背景/Ship.js`と`背景/ship.js`、`A/`と`a`は同じ）。
+     * 大文字と小文字を区別しないのは`toCanvasNameKey`と同じ理由（Windows のファイル名は区別しない）。
+     * zipの中のパスの比べ方の規則は本メソッドだけに置く。使うのは`CanvasZipRules.listCanvasZipEntries`（`CanvasZipExporter`が`toPathKey`として渡す）。
+     *
+     * @param {string} path zipの中のパス（フォルダは末尾`/`付きでも可）
+     * @returns {string} 比べ方の元の文字列
+     */
+    toZipPathKey(path) {
+        const source = typeof path === 'string' ? path : '';
+        return (source.endsWith('/') ? source.slice(0, -1) : source).toLowerCase();
+    }
+
+    /**
      * ファイル名をキャンバス名の元になる文字列へ変換する。
      *
      * 本メソッドは末尾の`.ozve.json`・`.json`・`.js`のいずれか（大文字小文字を区別しない）を1回だけ除く
@@ -236,14 +318,14 @@ export class DocumentFileIO {
     }
 
     /**
-     * Blobを作成して`<a download>`でダウンロードする（スプライトのJS・PNGのダウンロードの手順）。
+     * Blobを作成して`<a download>`でダウンロードする（スプライトのJS・PNG・zipのダウンロードの手順）。
      *
      * 手順：Blobを作成しオブジェクトURLを得る → 非表示の`<a download>`を`document.body`へ追加して`click()` → 削除。
      * オブジェクトURLの解放は`try/finally`で必ず予約し、`OBJECT_URL_REVOKE_DELAY_MS`（10秒）後に行う。
      * 理由：ブラウザによってはダウンロードの開始が`click()`より後になり、直後に解放すると失敗するため。
      * ダウンロードの準備中の例外はそのまま投げる（呼び出し側で捕捉すること）。
      *
-     * @param {string|Blob} content ファイルの内容（文字列またはBlob）
+     * @param {string|Blob|Uint8Array} content ファイルの内容（文字列・Blob・バイト列）
      * @param {string} fileName ダウンロードのファイル名
      * @param {string} mimeType BlobのMIMEタイプ
      * @returns {void}
