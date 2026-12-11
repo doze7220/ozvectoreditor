@@ -136,7 +136,7 @@ import の向きの表（`import-rules`）は変えない（`main.js → core/` 
 *   各タスクの実行時に影響が判明した場合は、この欄へ追記する（反映はタスク7）。
 
 ## 3. タスクリスト
-*   [ ] タスク1: ダブルクリックの見分けの規則（`core/DoublePressRules.js` 新規）
+*   [x] タスク1: ダブルクリックの見分けの規則（`core/DoublePressRules.js` 新規）
     *   **監査** : あり（新しい規則のファイル）
     *   **対象ファイル** :
         *   `./js/core/DoublePressRules.js` :（新規）
@@ -232,7 +232,9 @@ import の向きの表（`import-rules`）は変えない（`main.js → core/` 
 
 ### タスク1: ダブルクリックの見分けの規則（`core/DoublePressRules.js` 新規）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/DoublePressRules.js` を新規作成。`DOUBLE_PRESS_INTERVAL_MS`（500）・`DOUBLE_PRESS_DISTANCE_PX`（4）・typedef `PressRecord`・`isDoublePress(previous, current)` を export。何も import せず DOM に触れない。JSDoc に判定の順と `dblclick` を使わない理由・上限ちょうどは真を記載。
+    *   `test/core/DoublePressRules.test.js` を新規作成（RES 指定の全ケース＋定数・引数不変）。補助関数 `press` に JSDoc を付けた（check-rules 対応）。
+    *   `node --test` pass 6326 / fail 0、`node tools/check-rules.js` 終了コード0。開発資料への影響なし。
 
 ### タスク2: キャンバスの行からの出力（JS）の手順（`CanvasFileOperations.exportCanvasSprite`）
 *   **作業内容** :
