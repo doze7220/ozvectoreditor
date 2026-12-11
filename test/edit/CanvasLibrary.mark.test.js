@@ -451,6 +451,117 @@ describe('CanvasLibrary: 履歴・名前の変更による印の付け外し', (
     });
 });
 
+describe('CanvasLibrary: 書き出しの口（captureExportPoint・markExported）', () => {
+    /**
+     * 印の無いキャンバスAを開いた状態を作る。
+     * @param {object} t - テストの文脈
+     * @returns {Promise<{state: object, ids: object, env: object}>} 保存先の状態・識別子・環境
+     */
+    async function openUnmarked(t) {
+        silenceWarn(t);
+        const { state, ids } = await seedThreeCanvases();
+        state.lastOpenedId = ids.a;
+        const env = createEnv(state);
+        await env.library.start();
+        return { state, ids, env };
+    }
+
+    it('書き出しで印が外れ、続けて編集すると付き、取り消しで外れる', async (t) => {
+        const { env } = await openUnmarked(t);
+        addRect(env);
+        assert.equal(isOpenMarked(env.library), true);
+        const point = env.library.captureExportPoint();
+        env.library.markExported([point.canvasId], point);
+        assert.equal(isOpenMarked(env.library), false);
+        addRect(env);
+        assert.equal(isOpenMarked(env.library), true);
+        env.history.undo();
+        assert.equal(isOpenMarked(env.library), false);
+        await env.library.flushPendingSave();
+    });
+
+    it('captureExportPointの後markExportedの前に編集していれば印は残り、pointの時点まで取り消すと外れる', async (t) => {
+        const { env } = await openUnmarked(t);
+        addRect(env);
+        const point = env.library.captureExportPoint();
+        addRect(env);
+        env.library.markExported([point.canvasId], point);
+        assert.equal(isOpenMarked(env.library), true);
+        env.history.undo();
+        assert.equal(isOpenMarked(env.library), false);
+        await env.library.flushPendingSave();
+    });
+
+    it('開いていないキャンバスはmarkExportedで外れる', async (t) => {
+        const { env, ids } = await openUnmarked(t);
+        await env.library.renameCanvas(ids.b, 'B2');
+        const point = env.library.captureExportPoint();
+        env.library.markExported([ids.b], point);
+        const rowB = env.library.getState().rows.find((row) => row.id === ids.b);
+        assert.equal(rowB.unexported, false);
+        await env.library.flushPendingSave();
+    });
+
+    it('markExported([null], point)・一覧に無い識別子では何も変えない', async (t) => {
+        const { state, env } = await openUnmarked(t);
+        addRect(env);
+        const writesBefore = state.writes.length;
+        let count = 0;
+        env.library.onChange(() => {
+            count += 1;
+        });
+        const point = env.library.captureExportPoint();
+        env.library.markExported([null, 'canvas-none'], point);
+        assert.equal(isOpenMarked(env.library), true);
+        assert.equal(count, 0);
+        assert.equal(state.writes.length, writesBefore);
+        await env.library.flushPendingSave();
+    });
+
+    it('captureExportPointは状態を変えない', async (t) => {
+        const { state, ids, env } = await openUnmarked(t);
+        addRect(env);
+        const writesBefore = state.writes.length;
+        let count = 0;
+        env.library.onChange(() => {
+            count += 1;
+        });
+        const point = env.library.captureExportPoint();
+        assert.equal(point.canvasId, ids.a);
+        assert.equal(point.historyToken, env.history.getStateToken());
+        assert.equal(isOpenMarked(env.library), true);
+        assert.equal(count, 0);
+        assert.equal(state.writes.length, writesBefore);
+        await env.library.flushPendingSave();
+    });
+
+    it('印が変わるとonChangeが1回呼ばれ、変わらなければ呼ばれない', async (t) => {
+        const { env } = await openUnmarked(t);
+        addRect(env);
+        let count = 0;
+        env.library.onChange(() => {
+            count += 1;
+        });
+        const point = env.library.captureExportPoint();
+        env.library.markExported([point.canvasId], point);
+        assert.equal(count, 1);
+        env.library.markExported([point.canvasId], point);
+        assert.equal(count, 1);
+        await env.library.flushPendingSave();
+    });
+
+    it('書いた値（setUnexportedCanvasIds）が最新のメモリと同じ', async (t) => {
+        const { state, ids, env } = await openUnmarked(t);
+        addRect(env);
+        await env.library.renameCanvas(ids.b, 'B2');
+        assert.deepEqual([...state.writes[state.writes.length - 1]].sort(), [ids.a, ids.b].sort());
+        const point = env.library.captureExportPoint();
+        env.library.markExported([ids.a, ids.b], point);
+        assert.deepEqual(state.writes[state.writes.length - 1], []);
+        await env.library.flushPendingSave();
+    });
+});
+
 /**
  * 偽の保存先の状態を複製する（比較用の別のライブラリに渡す）。
  * @param {object} state - 元の状態

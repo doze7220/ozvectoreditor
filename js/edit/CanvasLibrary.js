@@ -14,7 +14,7 @@ import {
     resolveFirstProjectId, resolveParentId, resolveProjectId, resolveDropParent, moveNode, removeCanvases, removeContainer,
     placeCanvasIfMissing, addProject, addFolder, renameContainer, orderOpenCandidates
 } from './CanvasTreeRules.js';
-import { readUnexportedCanvasIds, listUnexportedCanvases, resolveOpenCanvasMark } from './UnexportedMarkRules.js';
+import { readUnexportedCanvasIds, listUnexportedCanvases, resolveOpenCanvasMark, resolveExportedMark } from './UnexportedMarkRules.js';
 
 /**
  * 自動保存の待ち時間（ミリ秒）。最後の変更通知（historyManager.onChange）からこの時間が経ったら1回保存する。
@@ -29,6 +29,13 @@ const AUTOSAVE_DELAY_MS = 500;
  * @property {string} id キャンバスの識別子（`canvas-<Date.now()の36進>-<Math.randomの36進8文字>`。形式は本クラスに閉じる）
  * @property {string} name キャンバス名（メモリ上の現在名）
  * @property {number} updatedAt 最終更新日時（`Date.now()`のミリ秒）
+ */
+
+/**
+ * 書き出した時点（`captureExportPoint()`の戻り値。`markExported`へそのまま渡す）。
+ * @typedef {Object} ExportPoint
+ * @property {string|null} canvasId 書き出した時点で開いていたキャンバスの識別子（開いていなければ`null`）
+ * @property {number} historyToken 書き出した時点の`historyManager.getStateToken()`の値
  */
 
 /**
@@ -142,6 +149,10 @@ const AUTOSAVE_DELAY_MS = 500;
  *     `requestSave()`（図形の一覧のフォルダの開閉）は印に触れない。消去中もメモリの印は変える（書かない）。
  *   - 名前の変更：実際に変わったときにそのキャンバスの印を付ける（開いていないキャンバスも）。開いているキャンバスなら`#exportBaseline = null`にするので、
  *     名前を変えた後は取り消しでは外れない。同じ名前・ぶつかり・不受理では変えない。
+ *   - 書き出し：`captureExportPoint()`（書き出した時点＝`ExportPoint`の照会）と`markExported(canvasIds, point)`（書き出したキャンバスの印の付け外し）。
+ *     書き出したキャンバスをどう扱うかの分岐は`UnexportedMarkRules.resolveExportedMark`にあり、本クラスは結果を当てるだけ。
+ *     呼ぶ側の決まり：書き出す中身（`model.getItems()`）を取るのと同じ同期区間で`captureExportPoint()`を呼び、書き出しに成功したときだけ`markExported`を呼ぶ。
+ *     処理中（`#isBusy`）は切り替え・名前の変更を受け付けないため、`point`の取得から`markExported`までに開いているキャンバスは変わらない（通常）ことに頼る。
  *
  * ■ 自動保存
  *   - 契機は`historyManager.onChange`（編集操作の記録・取り消し・やり直しの適用成功・`clear()`での破棄）と、履歴によらない`requestSave()`
@@ -1594,6 +1605,49 @@ export class CanvasLibrary {
         return listUnexportedCanvases({
             tree: this.#tree, canvases: this.#namedCanvases(), unexportedIds: this.#unexportedIds
         });
+    }
+
+    /**
+     * 書き出した時点（開いているキャンバスの識別子と、履歴の今の状態の識別）を返す（同期・照会。状態を変えない）。
+     * 呼ぶ側の決まり：書き出す中身（`model.getItems()`）を取るのと同じ同期区間で呼ぶ。
+     * @returns {ExportPoint} 書き出した時点
+     */
+    captureExportPoint() {
+        return { canvasId: this.#openCanvasId, historyToken: this.#historyManager.getStateToken() };
+    }
+
+    /**
+     * 書き出しに成功したキャンバスの印を付け外しする（同期）。読み込み中は何もしない。一覧にある識別子ごとに
+     * `UnexportedMarkRules.resolveExportedMark`の結果を当てるだけ（`'setOpen'`：基準を`point`の時点にして印は今の状態で決める、`'clear'`：印を外す、`'keep'`：変えない）。
+     * 印が変わったら1回通知する。rejectしない・例外を投げない。記録の書き込み・自動保存の状態は読み書きしない。
+     * 呼ぶ側の決まり：書き出しに成功したときだけ呼ぶ。処理中は切り替え・名前の変更を受け付けないことに頼る。
+     * @param {Array<string|null>} canvasIds 書き出したキャンバスの識別子（一覧に無いもの・`null`は無視する）
+     * @param {ExportPoint} point `captureExportPoint()`で取った書き出した時点
+     * @returns {void}
+     */
+    markExported(canvasIds, point) {
+        if (this.#isLoading || !Array.isArray(canvasIds) || point === null || typeof point !== 'object') {
+            return;
+        }
+        const currentToken = this.#historyManager.getStateToken();
+        let changed = false;
+        for (const canvasId of canvasIds) {
+            if (!this.#summaries.has(canvasId)) {
+                continue;
+            }
+            const result = resolveExportedMark({
+                canvasId, openCanvasId: this.#openCanvasId, point, currentToken
+            });
+            if (result.action === 'setOpen') {
+                this.#exportBaseline = result.baselineToken;
+                changed = this.#setCanvasMark(canvasId, result.unexported) || changed;
+            } else if (result.action === 'clear') {
+                changed = this.#setCanvasMark(canvasId, false) || changed;
+            }
+        }
+        if (changed) {
+            this.#notifyChange();
+        }
     }
 
     /**

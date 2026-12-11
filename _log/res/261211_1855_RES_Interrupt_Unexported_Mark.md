@@ -241,7 +241,7 @@
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク8: `CanvasLibrary` の書き出しの口（`captureExportPoint`・`markExported`）
+*   [x] タスク8: `CanvasLibrary` の書き出しの口（`captureExportPoint`・`markExported`）
     *   **監査** : あり（書き出した時点の基準を置く新しい口。処理中の直列化に頼る前提がある）
     *   **対象ファイル** :
         *   `./js/edit/CanvasLibrary.js` :（更新）
@@ -376,7 +376,8 @@
 
 ### タスク8: `CanvasLibrary` の書き出しの口（`captureExportPoint`・`markExported`）
 *   **作業内容** :
-    *   (未記入)
+    *   `CanvasLibrary.js`：import に `resolveExportedMark`、typedef `ExportPoint`、公開の口 `captureExportPoint()`（`{ canvasId: #openCanvasId, historyToken: getStateToken() }` を返す照会）・`markExported(canvasIds, point)`（読み込み中・配列でない・`point` が不正なら何もしない。一覧にある識別子ごとに `resolveExportedMark` の結果を当てるだけ：`'setOpen'` → `#exportBaseline` と印、`'clear'` → 印を外す、`'keep'` → 何もしない。変わったら1回通知）を足した。クラスJSDocの「■ 書き出していない変更の印」に書き出しの行（呼ぶ側の決まり・処理中の直列化に頼ること）を足した。順序の保証に関わる状態は読み書きしていない（`#isLoading`・`#openCanvasId`・`#summaries` を読むだけ）。
+    *   `test/edit/CanvasLibrary.mark.test.js`：describe を1つ足し7件（書き出しで外れ編集で付き取り消しで外れる／`capture` と `markExported` の間の編集は残り `point` まで取り消すと外れる／開いていないキャンバスが外れる／`[null]`・一覧に無い識別子は何も変えない（通知・書き込みも無し）／`captureExportPoint` が状態を変えない／`onChange` が変わったときだけ1回／書いた値が最新のメモリと同じ）。`node --test` fail 0（6497件）、`node tools/check-rules.js` 終了コード0。
 
 ### タスク9: `CanvasLibrary` の作る・上書きの経路の印
 *   **作業内容** :
