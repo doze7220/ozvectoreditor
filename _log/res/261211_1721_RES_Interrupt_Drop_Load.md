@@ -302,7 +302,7 @@
         *   テスト（偽の `items`・entry は素のオブジェクト。`readEntries` は呼ばれるたびに次の束を返す）：フォルダとファイルを混ぜた `items` の取り出し（フォルダは `folders`、ファイルは `getAsFile` の結果、`kind` が `'string'` の項目は飛ばす、`webkitGetAsEntry` が無い・例外・`null` のときは `getAsFile`）、`items` が無ければ `files`（`collectTransferFiles`）、オブジェクトでなければ空。`readDroppedFolder`：束が2回に分かれて返る（3回目に空）中身を全部読む・入れ子のフォルダ・空のフォルダ（`folders`・`files` が空）・`file()` の失敗は `file: null`・`readEntries` の失敗は `incomplete: true` でそれまでの分を残し reject しない（`console.warn` を抑止）・`isFile`・`isDirectory` のどちらでもない項目は飛ばす・名前で絞らない（画像・`.json` も `files` に入る）。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク3を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク4: ドロップの読み込みの計画の規則（`edit/CanvasDropRules.js` 新規）
+*   [x] タスク4: ドロップの読み込みの計画の規則（`edit/CanvasDropRules.js` 新規）
     *   **監査** : あり（新しい規則。見分け・読む順・パス・答えの当て方）
     *   **対象ファイル** :
         *   `./js/edit/CanvasDropRules.js` :（新規）
@@ -427,7 +427,9 @@
 
 ### タスク4: ドロップの読み込みの計画の規則
 *   **作業内容** :
-    *   (未記入)
+    *   `js/edit/CanvasDropRules.js` を新規作成：`DROP_CONFIRM_FILE_COUNT`・`needsDropConfirm`・`planDropImport`（フォルダ深さ優先・中のフォルダが上・名前順、バラは画像 → 開ける名前 → それ以外）・`hasLaterCanvasStep`・`resolveConflictAnswer`・`createEmptyDropReport`・`isDropReportEmpty`、typedef `DropStep`・`DropReport`・`DropPlan`。実行時の import は `compareNodeNames` のみ（フォルダの型は JSDoc の型参照）。引数は複製してから並べ替え、書き換えない。
+    *   `test/edit/CanvasDropRules.test.js` 新規（13件。見分けは実物の `DocumentFileIO`・`isImageFile`）。`node --test` 全件合格（fail 0）、`node tools/check-rules.js` 合格。
+    *   開発資料への影響：追記なし（2章記載のとおり、タスク12で反映）。
 
 ### タスク5: `CanvasLibrary` のドロップの読み込みの口
 *   **作業内容** :
@@ -462,6 +464,7 @@
     *   (未記入)
 
 ## 5. 懸念事項・要確認ポイント
+*   タスク4：`resolveConflictAnswer` は、覚えが無く答えが不正のときは `applyToRest` が真でも覚えない（`remembered: null`）。`incomplete` のフォルダは `canManage` が偽でも `unreadable` に `path/` を出す（フォルダの手順だけ出さない）。
 *   **【関係する範囲】の外に読んだもの**：`js/core/ItemListRules.js` の `isListLocked`（`MenuItemRules.isCanvasManageLocked` が使う受け付けの式で、ドロップの受け付けをメニューのインポートと揃えるため）と、`index.html` の `z-index` を持つ CSS（帯をメニュー・パネルより手前に出す値を決めるため）を読んだ。書式の確かめのため、過去の作業計画書 `_log/res/261211_1232_RES_Interrupt_Zip_Export.md` を読んだ（ソースではない）。
 *   **計画で決めたこと（REQ に書かれていない細部）**：
     *   落としたフォルダの中身の一覧を最後まで読めなかった（`readEntries` の失敗）ときは、読めた分は読み込み、そのフォルダを「読めなかったファイル」に `英雄/武器/` の形（末尾 `/`）で出す。
