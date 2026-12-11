@@ -707,14 +707,14 @@ describe('CanvasPalette 木の行・操作・帯のボタン', () => {
         assert.deepEqual(canvas.children.slice(1).map((c) => [c.textContent, c.title]), [['📤', 'JS（.js）で書き出す'], ['🗑', '削除']]);
     });
 
-    it('書き出していない変更の印：キャンバスの名前のボタンだけ「名前*」とis-unexported（titleは名前のまま）。名前の欄の初めの値に*は無い', (t) => {
+    it('書き出していない変更の印：キャンバスの名前のボタンだけ「*名前」とis-unexported（titleは名前のまま）。名前の欄の初めの値に*は無い', (t) => {
         const { rows, root } = renderTree(t, {}, { rows: [
             createRowData({ id: 'folder-1', kind: 'folder', name: 'F', depth: 0, unexported: false }),
             createRowData({ id: 'c1', name: 'A', unexported: true }),
             createRowData({ id: 'c2', name: 'B', unexported: false })
         ] });
         const marked = rows[1].children[0];
-        assert.equal(marked.textContent, 'A*');
+        assert.equal(marked.textContent, '*A');
         assert.equal(marked.title, 'A');
         assert.equal(marked.className.split(' ').includes('is-unexported'), true);
         const plain = rows[2].children[0];

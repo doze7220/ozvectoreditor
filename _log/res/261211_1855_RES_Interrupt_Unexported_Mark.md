@@ -429,3 +429,20 @@
 *   **（タスク7）印の書き込み失敗のテスト**：自動保存の書き込みに失敗の混入が無いことを、同じ編集をした印の書き込みが成功する対照のライブラリと `issue`・`hasUnsavedChanges` を比べて確かめた（偽の `renameRecord` は `true` を返さないと `'writeFailed'` になるため、そのテストでは `true` を返す偽に差し替えている）。
 *   **（タスク13）クラスの付け方**：テストの偽の要素の `classList` は `toggle` しか持たないため、`is-unexported` は `classList.add` でなく `createButtonElement` へ渡す `className` の文字列で付けた。目視確認：行の斜体と末尾の `*`、`window.confirm` の改行・空行の見え方（REQ のテストプレイ）。開発資料の更新予定は追加なし。
 *   **（タスク11）`captureExportPoint` の例外**：`exportSprite` では `captureExportPoint()` を `try` の中（`getItems()` の直後）に置いたので、これが例外を投げると出力（JS）の失敗（通知 `spriteExportFailed`）になる（`CanvasLibrary` の同期の照会で通常は投げない）。`markExported` だけが別の `try` で `console.warn` のみ。
+
+### Interrupt 追記：書き出していない変更の印の `*` を名前の頭に付ける
+* 参照元REQ（追加分）: チャット直接指示
+
+#### 追加作業目的
+* キャンバスの一覧で、印のある行の `*` を名前の末尾（`hero*`）から頭（`*hero`。空白なし）へ移す。長い名前が「…」で省略されても `*` が隠れないので、5章の「長い名前の `*`」の懸念が解ける。
+* 斜体・クラス `is-unexported`・`title`（名前のまま）・名前の欄の初めの値（`*` なし）・フォルダとプロジェクトの行（印なし）は変えない。
+
+#### 対象ファイル
+* `./js/palette/CanvasPalette.js` : 更新（名前のボタンの表示の文字、`RowState` の `unexported`・クラスのJSDoc・行を描く所のコメント）
+* `./test/palette/CanvasPalette.test.js` : 更新（印のテストの題と期待値）
+
+#### 対応: `*` の位置だけを頭へ変更
+* 名前のボタンの表示を `${row.name}*` から `*${row.name}` に変更。上記3か所のコメント・JSDocを「頭に付ける」へ更新（省略されても隠れない旨を追記）。
+* テストは題を「*名前」、期待値を `'*A'` に変更。
+* `node --test` は `fail 0`（6521件合格）、`node tools/check-rules.js` は終了コード0。
+* 開発資料（`PROJECT_ARCHITECTURE.md`）への影響なし。

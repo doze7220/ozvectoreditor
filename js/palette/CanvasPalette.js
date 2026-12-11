@@ -110,7 +110,7 @@ const LOADING_TEXT = '読み込み中…';
  * @property {boolean} isOpen 開いているキャンバスか
  * @property {boolean} draggable ドラッグで移せるか（`draggable`の行の上の押下だけを`onRowPress`で知らせる）
  * @property {boolean} deletable 消せるか（偽なら🗑を押せない）
- * @property {boolean} unexported 書き出していない変更の印があるか（真のキャンバスの名前のボタンに`*`と`is-unexported`を付ける。フォルダは偽）
+ * @property {boolean} unexported 書き出していない変更の印があるか（真のキャンバスの名前のボタンの頭に`*`と`is-unexported`を付ける。フォルダは偽）
  */
 
 /**
@@ -306,7 +306,7 @@ const LOADING_TEXT = '読み込み中…';
  *     三角とフォルダの名前のボタン（開閉）は押せるまま。`deletable`が偽の行の🗑は常に`disabled`。
  *     判定は`core/MenuItemRules.isCanvasManageLocked`の1か所で、本クラスはロックの式を持たない（メニューの新規・開くと同じ関数）。
  *   - 開いているキャンバス（`isOpen`）の行に`.current`を付ける。行の名前ボタンの`title`に名前全体を設定する。
- *   - 書き出していない変更の印（`row.unexported`が真のキャンバスの行）：名前のボタンの`textContent`を`名前 + '*'`にし、クラス`is-unexported`を足す（斜体はCSS。`title`・名前の欄の初めの値は名前のまま）。フォルダの行は変えない。
+ *   - 書き出していない変更の印（`row.unexported`が真のキャンバスの行）：名前のボタンの`textContent`を`'*' + 名前`（頭に付ける）にし、クラス`is-unexported`を足す（斜体はCSS。`title`・名前の欄の初めの値は名前のまま）。フォルダの行は変えない。
  *   - `treeNotice`に応じた文言（`TREE_NOTICE_MESSAGES`。名前は`textContent`のみで設定）を`#canvas-tree-notice`へ表示し、`null`（または未知の種類）なら`hidden`にする。
  *   - 名前は`textContent`のみで設定し、`innerHTML`は使わない（利用者の入力した名前をHTMLとして解釈しないため）。
  *   - `issue`に応じた文言（`ISSUE_MESSAGES`）を`#canvas-notice`へ表示し、`null`（または未知の値）なら`hidden`にする。
@@ -1130,12 +1130,12 @@ export class CanvasPalette {
             icon.className = 'item-row-folder-icon';
             before.push(toggleButton, icon);
         }
-        // 書き出していない変更の印（キャンバスの行だけ）：表示の文字に`*`を足し、クラス`is-unexported`を付ける（`title`・名前の欄の初めの値は名前のまま）
+        // 書き出していない変更の印（キャンバスの行だけ）：表示の文字の頭に`*`を足し（長い名前が「…」で省略されても`*`が隠れない）、クラス`is-unexported`を付ける（`title`・名前の欄の初めの値は名前のまま）
         const isMarked = !isContainer && Boolean(row.unexported);
         const nameButton = isContainer
             ? CanvasPalette.#createButtonElement('tool-btn canvas-row-open', 'toggle', row.name, row.name, false)
             : CanvasPalette.#createButtonElement(
-                isMarked ? 'tool-btn canvas-row-open is-unexported' : 'tool-btn canvas-row-open', 'open', isMarked ? `${row.name}*` : row.name, row.name, isLocked
+                isMarked ? 'tool-btn canvas-row-open is-unexported' : 'tool-btn canvas-row-open', 'open', isMarked ? `*${row.name}` : row.name, row.name, isLocked
             );
         before.push(nameButton);
         const exportButton = CanvasPalette.#createButtonElement(
