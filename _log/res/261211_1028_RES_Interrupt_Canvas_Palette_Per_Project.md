@@ -202,7 +202,7 @@
         *   テスト（`CanvasLibrary.project.test.js` 新規。先頭に単一責務の JSDoc、偽の保存先・作る関数は今の `CanvasLibrary.treeNodes.test.js` の形にならう）：起動で開いたキャンバスのプロジェクトの値が書かれる・開く（`openCanvas`）で別のプロジェクトのキャンバスへ移るとそのプロジェクトの値が書かれ、元のプロジェクトの値も残る・書くのは構成にあるプロジェクトだけ・書き込みの失敗は `issue` を立てない・`'unavailable'` では書かない・起動時の読み出しの失敗は `'unavailable'`・壊れた値（配列・数・値が文字列でない項目）は使わない。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク3を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク4: プロジェクトの切り替え（`CanvasLibrary.switchProject`）
+*   [x] タスク4: プロジェクトの切り替え（`CanvasLibrary.switchProject`）
     *   **監査** : あり（切り替え処理の新しい入口。順序の保証に関わる）
     *   **対象ファイル** :
         *   `./js/edit/CanvasLibrary.js` :（更新）
@@ -370,7 +370,9 @@
 
 ### タスク4: プロジェクトの切り替え（`CanvasLibrary.switchProject`）
 *   **作業内容** :
-    *   （未記入）
+    *   `CanvasLibrary.js`：`#openFirstLoadable` に `{ isUserOperation = false }` と戻り値 `Promise<boolean>` を追加（真なら `#settleAndEnter`・確認する `#createAndEnter(..., true)`、偽は今のまま常に `true`）。`switchProject(projectId)` を追加（受理 → `#prepareLeave` → 候補 → `#openFirstLoadable(..., { isUserOperation: true })`。`openCanvas` と同じ `try/catch/finally`）。private `#orderCandidates(projectId, preferredId)` を追加（`#sortedSummaries` の id を `orderOpenCandidates` で並べ要約へ戻す。起動時と切り替えの共通の1か所）。`start()` の候補の直書き3行を `#orderCandidates(null, lastOpenedId)` に置き換えた。`orderOpenCandidates` を import。クラス JSDoc に「■ プロジェクトの切り替え」を追加し、切り替え処理の列挙・「■ 起動時の復元」・「■ 処理中の直列化」・`#isBusy`・`#canAcceptOperation` の JSDoc を更新。
+    *   テスト（`CanvasLibrary.project.test.js`）：偽の保存先の作り方に `createLibraryParts`・`createSwitchStorage` を追加。起動時（先頭でなくても開く・別プロジェクトでも開く・読めないとき・一覧に無い／無いとき）4件、`switchProject` 17件（最後に開いていたキャンバス・値の記録・覚えが無い／一覧に無い・覚えが読めない・先頭が読めない・全部読めない・空のプロジェクトで「無題 1」・書けず「いいえ」・書けず「はい」・保存失敗の保留で中止・編集の保存・受理しない場合・読み込み中・処理中・`'unavailable'`・知らせが消える・変更通知）を追加。
+    *   `node --test` は fail 0（pass 6178）、`node tools/check-rules.js` は合格。
 
 ### タスク5: ＋プロジェクトで作って切り替え、削除の後に開くキャンバスを同じプロジェクトから選ぶ（`createProject`・`deleteCanvas`・`deleteNode`）
 *   **作業内容** :
@@ -416,6 +418,7 @@
 *   **開いているキャンバスを消してから切り替えが終わるまで**：開いているプロジェクトは開いているキャンバスから求めるため、この間に `getState()` が呼ばれると一番目のプロジェクトが出る（今もこの間はキャンバス名が「読み込み中…」になる区間で、通知はこの区間では起きない）。目で見て問題が無いか、テストプレイで確かめてほしい。
 *   **`'unavailable'` のときの ▾**：一覧は開けるが、プロジェクトはメモリ上の「プロジェクト 1」だけなので、選べる物は無い（ほかの項目があっても押せない見せ方にする）。
 *   **（タスク3）** プロジェクトごとの値は覚えるだけで、まだ使われない（`orderOpenCandidates` への接続はタスク4・5）。起動時の候補の並べ方も今のまま（タスク4以降で `orderOpenCandidates` に置き換える）。偽の保存先の2つの口は `this` の自分のプロパティ `projectLastOpenedIds` で値を保持する形にした（各ファイルの `state` に手を入れないため）。
+*   **（タスク4）** `switchProject` は呼ぶ口がまだ無い（つなぎはタスク7）。`getContainerKind` の比較は `NODE_KIND` を import せず文字列 `'project'` で行った（`NODE_KIND.PROJECT` と同じ値）。`switchProject` の読めた候補は `#settleAndEnter`（確定手順）を通るため、「読めない候補があって開けた」ときの `'loadFailed'` は `#enterCanvas` の `loadIssue` で残る。
 *   **プロジェクトの閉じた印**：プロジェクトの行が木から無くなるため使われなくなる。覚えている印はそのまま残る（害は無い）。害が無いように、`buildCanvasTreeRows` は開いているプロジェクト自身の閉じた印を無視して直下を出す（今の `emit` を流用すると一覧が空になり、開き直す三角も無いため。タスク2）。
 *   **ほかのタブ**：同時に開いているほかのタブの保存が、消去の後に書き戻すことは扱わない（今の方針どおり）。
 *   **使われなくなるプロジェクトの行向けの分岐**：一覧からプロジェクトの行がなくなるため、`CanvasPalette.#createRow` のプロジェクト向けの分岐（入れ物の判定・プロジェクトの絵）は消す（タスク6）。名前の変更の小窓の `RENAME_PROMPTS.project` と削除の確認の `'project'` の分岐は、一覧の行と上のプロジェクトの行で共通の private メソッドへ移し、上のプロジェクトの行から使う（同じ文言・処理を2か所に持たない）。`CanvasLibrary` の `renameNode`・`deleteNode` のプロジェクトの分岐は、上のプロジェクトの行から呼ばれるのでそのまま。下端の帯の ＋プロジェクト がプロジェクトの絵（`.canvas-row-project-icon`）を使うので、その CSS は残す。

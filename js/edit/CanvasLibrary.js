@@ -11,7 +11,7 @@ import {
 import {
     readCanvasTree, createInitialTree, buildCanvasTreeRows, listProjects, getContainerKind, canDeleteContainer, listContainerChainIds, listSubtree,
     resolveFirstProjectId, resolveParentId, resolveProjectId, resolveDropParent, moveNode, removeCanvases, removeContainer,
-    placeCanvasIfMissing, addProject, addFolder, renameContainer
+    placeCanvasIfMissing, addProject, addFolder, renameContainer, orderOpenCandidates
 } from './CanvasTreeRules.js';
 
 /**
@@ -162,9 +162,9 @@ const AUTOSAVE_DELAY_MS = 500;
  *   4. 例：Aの保留中の保存がBへ切り替えた後にBの内容でAを上書きすることはない（入れ替え前に確定済み、
  *      または`#pendingSaveCanvasId`の不一致で破棄）。Bの記録へAの内容を書くこともない（Aの作業データはAのidと組で同期的に取得）。
  *
- * ■ 切り替え処理（開く・新規作成・開く（ファイル）・上書き・起動時の復元・開いているキャンバスの削除後の切り替えが共通して通る手順。
+ * ■ 切り替え処理（開く・新規作成・開く（ファイル）・上書き・プロジェクトの切り替え・起動時の復元・開いているキャンバスの削除後の切り替えが共通して通る手順。
  *   起動時の復元・削除後の切り替えは手順3から通る（`'unavailable'`でのメモリ上の「無題 1」のみ手順4から）。
- *   開く・新規作成・開く（ファイル）・上書きのみ、手順3と手順4の間に確定手順を通る。上書きは手順3（読み込み・記録の作成）を持たない）
+ *   開く・新規作成・開く（ファイル）・上書き・プロジェクトの切り替えのみ、手順3と手順4の間に確定手順を通る。上書きは手順3（読み込み・記録の作成）を持たない）
  *   1. `prepareSwitch()`（実体は選択モードへの切り替え。進行中の入力操作を中断し、作成途中の図形は破棄。
  *      本体ドラッグ・ハンドル操作で動かした分は1件の編集操作として記録され、自動保存が予約される）。
  *      この後の手順で中止しても、この手順の副作用（選択モードへの切り替え・選択解除・作成途中の図形の破棄）は残る。
@@ -200,7 +200,8 @@ const AUTOSAVE_DELAY_MS = 500;
  *   - 構成と開閉も同じ読み出しで読む（`getCanvasTree`・`getCollapsedNodeIds`。失敗は他の読み出しと同じ`'unavailable'`）。
  *     プロジェクトごとの最後に開いていたキャンバス（`getProjectLastOpenedIds`）も同じ読み出しで読み、プレーンなオブジェクトの自分のキーで値が文字列のものだけを使う（それ以外は空）。
  *     構成が読めなければ上の「移行」を行い、開閉は文字列の配列のときだけ使う（それ以外は空）。
- *   - 開くキャンバスの決定規則：候補を「最後に開いていたキャンバス（一覧にあれば）→ 残りを最終更新日時の新しい順」に並べ、
+ *   - 開くキャンバスの決定規則：候補を「最後に開いていたキャンバス（一覧にあれば）→ 残りを最終更新日時の新しい順」に並べ
+ *     （並べ方は`CanvasTreeRules.orderOpenCandidates`を`projectId: null`で呼ぶ1か所。全プロジェクトから選ぶ）、
  *     先頭から`deserialize`を試し、全体として読めた最初の1枚を開く。読めない記録は`console.warn`して次へ（記録は消さず一覧に残し、
  *     `'loadFailed'`を立てる）。候補が無い・すべて読めない場合は新しい空のキャンバスを作成して開く（初回起動を含む）。
  *   - 保存先を開けない・一覧を読み出せない・最後に開いていたキャンバスの識別子を読み出せない場合は`'unavailable'`とし、メモリ上だけの空のキャンバス「無題 1」を開く
@@ -255,6 +256,16 @@ const AUTOSAVE_DELAY_MS = 500;
  *   - `'partialLoad'`は立てない（読めなかった図形の通知は呼び出し側が行う）。
  *   - `checkNewCanvasName`は状態を変えない照会（知らせも立てない）。置き場所は`createCanvasFromShapes`と同じ`#resolveCreationParentId()`。
  *
+ * ■ プロジェクトの切り替え（`switchProject(projectId)`）
+ *   - 開いているプロジェクト（`#resolveOpenProjectId()`）から別のプロジェクトへ、開くキャンバスを替えて切り替える。
+ *   - 受理条件：読み込み中・処理中・`'unavailable'`でない、`projectId`が構成のプロジェクト、開いているプロジェクトでない。受理しなければ何もせず`false`。
+ *     受理したら知らせを消し、`#isBusy`で直列化する。rejectしない。
+ *   - 手順：切り替え処理の手順1〜2（`#prepareLeave`。保存に失敗していれば中止して`false`）→ 候補を`orderOpenCandidates`で並べる
+ *     （そのプロジェクトのキャンバスだけ。最後に開いていたキャンバス（`#projectLastOpenedIds`）→ 最終更新日時の新しい順）→
+ *     `#openFirstLoadable(…, { isUserOperation: true })`で、読めた最初の1枚を確定手順と手順4〜6（`#settleAndEnter`）で開く。
+ *     読めるものが無ければ直下に「無題 n」を作って開く（`#createAndEnter(…, true)`。記録を書けないときは確認し、「いいえ」なら中止して`false`）。
+ *   - 読めなかった候補があれば`'loadFailed'`を残す。中止したときは開いているキャンバス・開いているプロジェクトのまま。
+ *
  * ■ 名前の変更（`renameCanvas(id, rawName)`）
  *   - 対象は一覧の任意のキャンバス。受理条件：読み込み中・処理中・`'unavailable'`でない、`id`が一覧にある、
  *     `rawName`が文字列で、前後の空白を除いて空でない（キャンセルは呼び出し側で何も呼ばない）。
@@ -295,7 +306,7 @@ const AUTOSAVE_DELAY_MS = 500;
  *     削除前に生成済みの書き込みは削除より先に実行される（生成順）。削除のために`#openCanvasId`を`null`にする処理は設けない。
  *
  * ■ 処理中の直列化
- *   - 開く・新規作成・開く（ファイル）・上書き・名前の変更・削除・プロジェクト／フォルダの作成・名前の変更・中身ごとの削除・移動・起動時の復元は`#isBusy`で直列化し、処理中・読み込み中・`'unavailable'`では
+ *   - 開く・新規作成・開く（ファイル）・上書き・プロジェクトの切り替え・名前の変更・削除・プロジェクト／フォルダの作成・名前の変更・中身ごとの削除・移動・起動時の復元は`#isBusy`で直列化し、処理中・読み込み中・`'unavailable'`では
  *     新たな操作を受け付けない（`false`で解決）。処理中もキャンバスの編集は止めない（確定手順で整合を取る）。
  *
  * ■ 公開メソッドのPromise
@@ -366,7 +377,7 @@ export class CanvasLibrary {
     #isLoading = true;
 
     /**
-     * 開く・新規作成・開く（ファイル）・名前の変更・削除・起動時の復元の処理中か（直列化のため）。
+     * 開く・新規作成・開く（ファイル）・プロジェクトの切り替え・名前の変更・削除・起動時の復元の処理中か（直列化のため）。
      * @type {boolean}
      */
     #isBusy = false;
@@ -555,11 +566,7 @@ export class CanvasLibrary {
                 : []);
             this.#projectLastOpenedIds = CanvasLibrary.#readProjectLastOpenedIds(rawProjectLastOpened);
 
-            const sorted = this.#sortedSummaries();
-            const lastOpened = typeof lastOpenedId === 'string' ? this.#summaries.get(lastOpenedId) : undefined;
-            const candidates = lastOpened
-                ? [lastOpened, ...sorted.filter((summary) => summary.id !== lastOpened.id)]
-                : sorted;
+            const candidates = this.#orderCandidates(null, lastOpenedId);
             await this.#openFirstLoadable(candidates, (summary) => {
                 const record = recordsById.get(summary.id);
                 return record ? record.document : null;
@@ -621,6 +628,49 @@ export class CanvasLibrary {
             return await this.#settleAndEnter(summary, result.items, result.skipped.length > 0 ? 'partialLoad' : null);
         } catch (error) {
             console.warn('CanvasLibrary: キャンバスを開く処理で予期しないエラーが発生しました。', error);
+            return false;
+        } finally {
+            this.#isBusy = false;
+            this.#notifyChange();
+        }
+    }
+
+    /**
+     * 開いているプロジェクトを指定のプロジェクトへ切り替える（切り替え処理の手順1〜6。クラスJSDocの「■ プロジェクトの切り替え」）。
+     * 受理条件：読み込み中・処理中・`'unavailable'`でない、`projectId`が構成のプロジェクト、開いているプロジェクトでない。
+     * 受理しなければ何もせず`false`（知らせにも触れない）。受理したら知らせを消す。
+     * 中止して`false`になる場合：切り替え前の保存に失敗した（手順2・確定手順。`'writeFailed'`。開いているキャンバスのまま）・
+     * 新しい「無題 n」の記録を書けず確認で「いいえ」（空の切り替え先は構成に残らない）。
+     * 開くキャンバス：そのプロジェクトで最後に開いていたキャンバス → 最終更新日時の新しい順に読めたもの → 無ければ直下に「無題 n」。
+     * 読めなかった候補があれば`'loadFailed'`を残す。rejectしない。
+     * @param {string} projectId 切り替え先のプロジェクトの識別子
+     * @returns {Promise<boolean>} 切り替えたか
+     */
+    async switchProject(projectId) {
+        if (!this.#canAcceptOperation()
+            || getContainerKind(this.#tree, projectId) !== 'project'
+            || projectId === this.#resolveOpenProjectId()) {
+            return false;
+        }
+        this.#treeNotice = null;
+        this.#isBusy = true;
+        this.#notifyChange();
+        try {
+            if (!(await this.#prepareLeave())) {
+                return false;
+            }
+            const candidates = this.#orderCandidates(projectId, this.#projectLastOpenedIds.get(projectId) ?? null);
+            return await this.#openFirstLoadable(
+                candidates,
+                async (summary) => {
+                    const record = await this.#storage.getRecord(summary.id);
+                    return record ? record.document : null;
+                },
+                projectId,
+                { isUserOperation: true }
+            );
+        } catch (error) {
+            console.warn('CanvasLibrary: プロジェクトを切り替える処理で予期しないエラーが発生しました。', error);
             return false;
         } finally {
             this.#isBusy = false;
@@ -1189,7 +1239,7 @@ export class CanvasLibrary {
     }
 
     /**
-     * 開く・新規作成・開く（ファイル）・上書き・名前の変更・削除、およびプロジェクト／フォルダの操作（作成・名前の変更・削除・移動）を受理できるか（読み込み中・処理中・`'unavailable'`でない）。
+     * 開く・新規作成・開く（ファイル）・上書き・プロジェクトの切り替え・名前の変更・削除、およびプロジェクト／フォルダの操作（作成・名前の変更・削除・移動）を受理できるか（読み込み中・処理中・`'unavailable'`でない）。
      * @returns {boolean}
      */
     #canAcceptOperation() {
@@ -1722,10 +1772,14 @@ export class CanvasLibrary {
      * @param {CanvasSummary[]} candidates 開く候補（試す順）
      * @param {(summary: CanvasSummary) => (Object|null|Promise<Object|null>)} loadDocument
      *     候補の作業データを取得する関数（起動時は読み出し済みの記録から、削除後は保存先から取得。記録が無ければ`null`）
-     * @param {string|null} fallbackParentId 新しい空のキャンバスを作るときの置き場所（起動時は一番目のプロジェクト、削除後は消した物の親）
-     * @returns {Promise<void>}
+     * @param {string|null} fallbackParentId 新しい空のキャンバスを作るときの置き場所（起動時は一番目のプロジェクト、削除後は消した物の親、プロジェクトの切り替えは切り替え先）
+     * @param {Object} [options] 動きの指定
+     * @param {boolean} [options.isUserOperation=false] 利用者の操作（プロジェクトの切り替え）か。偽（起動時・削除後）は`#enterCanvas`で開き、
+     *     読めなければ確認しない`#createAndEnter`（常に開く）。真は呼び出し側が先に`#prepareLeave`を済ませていること。読めた候補は確定手順を通る
+     *     `#settleAndEnter`で開き、読めなければ確認する作成（`#createAndEnter(..., true)`）で開く。どちらも中止なら`false`
+     * @returns {Promise<boolean>} 開いたか
      */
-    async #openFirstLoadable(candidates, loadDocument, fallbackParentId) {
+    async #openFirstLoadable(candidates, loadDocument, fallbackParentId, { isUserOperation = false } = {}) {
         let hadFailure = false;
         for (const summary of candidates) {
             let documentData;
@@ -1756,10 +1810,32 @@ export class CanvasLibrary {
                 console.warn('CanvasLibrary: 一部の図形を読み込めませんでした。', summary.id, result.skipped);
                 loadIssue = 'partialLoad';
             }
+            if (isUserOperation) {
+                return await this.#settleAndEnter(current, result.items, loadIssue);
+            }
             this.#enterCanvas(current, result.items, loadIssue);
-            return;
+            return true;
         }
-        await this.#createAndEnter(hadFailure ? 'loadFailed' : null, fallbackParentId);
+        if (isUserOperation) {
+            return await this.#createAndEnter(hadFailure ? 'loadFailed' : null, fallbackParentId, null, [], true);
+        }
+        return await this.#createAndEnter(hadFailure ? 'loadFailed' : null, fallbackParentId);
+    }
+
+    /**
+     * 開くキャンバスの候補を、最終更新日時の新しい順（`#sortedSummaries`）の要約として`CanvasTreeRules.orderOpenCandidates`で並べて返す
+     * （並べ方と絞り込みは規則の1か所。最終更新日時の順は`#sortedSummaries`の1か所）。起動時は`projectId`を`null`にして絞らない。
+     * @param {string|null} projectId 絞るプロジェクトの識別子（`null`なら絞らない）
+     * @param {*} preferredId 先頭へ出すキャンバスの識別子（文字列でなければ無視される）
+     * @returns {CanvasSummary[]}
+     */
+    #orderCandidates(projectId, preferredId) {
+        return orderOpenCandidates({
+            tree: this.#tree,
+            canvasIds: this.#sortedSummaries().map((summary) => summary.id),
+            projectId,
+            preferredId
+        }).map((id) => this.#summaries.get(id));
     }
 
     /**
