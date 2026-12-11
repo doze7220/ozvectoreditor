@@ -14,7 +14,7 @@ import {
     resolveFirstProjectId, resolveParentId, resolveProjectId, resolveDropParent, moveNode, removeCanvases, removeContainer,
     placeCanvasIfMissing, addProject, addFolder, renameContainer, orderOpenCandidates
 } from './CanvasTreeRules.js';
-import { readUnexportedCanvasIds, listUnexportedCanvases, resolveOpenCanvasMark, resolveExportedMark } from './UnexportedMarkRules.js';
+import { readUnexportedCanvasIds, listUnexportedCanvases, resolveOpenCanvasMark, resolveCreatedCanvasMark, resolveExportedMark } from './UnexportedMarkRules.js';
 
 /**
  * 自動保存の待ち時間（ミリ秒）。最後の変更通知（historyManager.onChange）からこの時間が経ったら1回保存する。
@@ -149,6 +149,10 @@ const AUTOSAVE_DELAY_MS = 500;
  *     `requestSave()`（図形の一覧のフォルダの開閉）は印に触れない。消去中もメモリの印は変える（書かない）。
  *   - 名前の変更：実際に変わったときにそのキャンバスの印を付ける（開いていないキャンバスも）。開いているキャンバスなら`#exportBaseline = null`にするので、
  *     名前を変えた後は取り消しでは外れない。同じ名前・ぶつかり・不受理では変えない。
+ *   - 作る・上書き：新しく作るとき（`#createAndEnter`・`createCanvasWithoutOpening`）は要約の登録の直後に`resolveCreatedCanvasMark`で決める
+ *     （`options.fileCanvasName`が無い＝新しい空のキャンバス・＋プロジェクト・起動時・削除後・`'unavailable'`の「無題 1」は付く。ファイルから求めた名前と
+ *     同じ名前なら付かず、基準は開いた直後）。作りかけで中止したら`#discardCreatedCanvas`が印も除く。上書きは、開いているキャンバスなら入れ替えた直後に
+ *     `#markOpenCanvasAsFile()`で印を外し基準を今の状態にし、開いていないキャンバスは書けたときに印を外す（書けなければ変えない）。
  *   - 書き出し：`captureExportPoint()`（書き出した時点＝`ExportPoint`の照会）と`markExported(canvasIds, point)`（書き出したキャンバスの印の付け外し）。
  *     書き出したキャンバスをどう扱うかの分岐は`UnexportedMarkRules.resolveExportedMark`にあり、本クラスは結果を当てるだけ。
  *     呼ぶ側の決まり：書き出す中身（`model.getItems()`）を取るのと同じ同期区間で`captureExportPoint()`を呼び、書き出しに成功したときだけ`markExported`を呼ぶ。
@@ -262,7 +266,7 @@ const AUTOSAVE_DELAY_MS = 500;
  *   - 「無題 1」「無題 2」…のうち、同じプロジェクトの中で、キャンバスと書き出すファイル名がぶつからない最小の番号
  *     （規則は`CanvasNameRules.nextUntitledCanvasName`）。`'unavailable'`時のメモリ上のキャンバスも同じ規則（「無題 1」）。
  *
- * ■ 開く（ファイル）（`createCanvasFromShapes(rawName, items)`。`createCanvas()`は`createCanvasFromShapes(null, [])`への委譲）
+ * ■ 開く（ファイル）（`createCanvasFromShapes(rawName, items, options)`。`options.fileCanvasName`は印の決め方に使う（「■ 書き出していない変更の印」）。`createCanvas()`は`createCanvasFromShapes(null, [])`への委譲）
  *   - 呼び出し側（ファイル操作）が作業データファイルから読み取った図形を、新しいキャンバスとして一覧へ登録して開く。
  *   - 受理条件：読み込み中・処理中・`'unavailable'`でない。受理しなければ何もせず`false`。
  *   - 通る手順：切り替え処理の手順1〜6と確定手順のすべて。手順2（切り替え前の保存）に失敗したら中止して`false`
@@ -366,7 +370,7 @@ const AUTOSAVE_DELAY_MS = 500;
  *   - `failErase()`（同期。消去に失敗したときだけ。一部だけ消えたときを含む）：消去中でなければ何もしない。消去中・処理中を解き、`'unavailable'`
  *     （保存先は閉じていて以後何も保存できない）・未保存を真にして通知する。
  *
- * ■ ドロップの読み込みの口（`getCreationParentId()`・`ensureFolder(parentId, rawName)`・`createCanvasWithoutOpening(parentId, rawName, items)`・`overwriteCanvasInPlace(id, items)`。使い手は`CanvasDropImporter`）
+ * ■ ドロップの読み込みの口（`getCreationParentId()`・`ensureFolder(parentId, rawName)`・`createCanvasWithoutOpening(parentId, rawName, items, options)`・`overwriteCanvasInPlace(id, items)`。使い手は`CanvasDropImporter`。印の扱いは「■ 書き出していない変更の印」）
  *   - ドラッグ＆ドロップで落とした複数のファイル・フォルダを、1枚ずつ画面に開かずに読み込むための口。手順（確認・名前のぶつかりの小窓・最後の1つを開く）は呼ぶ側が持つ。
  *   - `getCreationParentId`は照会（入れる先。`#resolveCreationParentId()`と同じ1か所）。`ensureFolder`は同じ名前のフォルダに合わせる（無ければ作る。書き込みは構成だけ）。
  *     `createCanvasWithoutOpening`は記録と置き場所を`commitTreeChange`の1回で書き、書けてから要約・構成へ入れる（失敗は一覧にも構成にも残らない）。
@@ -635,6 +639,7 @@ export class CanvasLibrary {
                     updatedAt: Date.now()
                 };
                 this.#summaries.set(summary.id, summary);
+                this.#setCanvasMark(summary.id, true);
                 this.#tree = createInitialTree(
                     projectId,
                     nextProjectName({ projects: [], folders: [], canvasParents: {} }),
@@ -842,11 +847,14 @@ export class CanvasLibrary {
      * 知らせ`canvasNameTaken`を立てて`false`（`#prepareLeave`より前。副作用なし）。置き場所は`#resolveCreationParentId()`を呼び出しの最初に1回だけ求め、
      * 名前の判定と作成の両方へ同じ値を使う。作ったキャンバスは置き場所へ入り、作って開けたら置き場所と上の連なりを開く（閉じていれば開く）。記録の作業データは`items`（アイテムの入れ子）を現行版で`serialize`したもの。
      * `'partialLoad'`は立てない（`loadIssue`は`null`）。rejectしない。
+     * 書き出していない変更の印：要約の登録の直後に`resolveCreatedCanvasMark`で決める（`options.fileCanvasName`が無ければ付く。
+     * ファイルから求めた名前と同じ名前で作ったときは付かず、取り消しの基準は開いた直後になる）。
      * @param {*} rawName キャンバス名の候補（`null`・空なら「無題 n」）
      * @param {Array<*>} items 開くアイテムの配列（`deserialize`の`items`。不透明に扱う）
+     * @param {{fileCanvasName?: string}} [options] `fileCanvasName`：ファイルから求めた名前（開く（ファイル）が渡す。文字列でなければ無いものとして扱う）
      * @returns {Promise<boolean>} 作成して開いたか
      */
-    async createCanvasFromShapes(rawName, items) {
+    async createCanvasFromShapes(rawName, items, options = {}) {
         if (!this.#canAcceptOperation()) {
             return false;
         }
@@ -873,7 +881,9 @@ export class CanvasLibrary {
             if (!(await this.#prepareLeave())) {
                 return false;
             }
-            const created = await this.#createAndEnter(null, parentId, rawName, items, true);
+            const created = await this.#createAndEnter(
+                null, parentId, rawName, items, true, CanvasLibrary.#readFileCanvasName(options)
+            );
             if (created && parentId !== null) {
                 this.#expandContainers(parentId);
             }
@@ -923,6 +933,7 @@ export class CanvasLibrary {
      * 識別子・名前・置き場所・下絵は変えず、履歴はリセットされる（取り消しはできない）。`'partialLoad'`は立てない。
      * 戻り値：入れ替える前に中止した（切り替え前の保存の失敗・予期しない例外）・受け付けないは`false`（図形は入れ替わらない）。
      * 入れ替えたら、その後の記録の書き込みに失敗しても`true`（失敗は自動保存の失敗と同じく保留・未保存・`'writeFailed'`として示される）。rejectしない。
+     * 書き出していない変更の印：入れ替えた直後（記録の書き込みの前）に`#markOpenCanvasAsFile()`で印を外し、基準を今の履歴の状態にする。
      * @param {string} id 上書きするキャンバスの識別子
      * @param {Array<*>} items ファイルから読み取ったアイテムの配列（`deserialize`の`items`。不透明に扱う）
      * @returns {Promise<boolean>} 入れ替えたか
@@ -943,6 +954,7 @@ export class CanvasLibrary {
                 return false;
             }
             // 確定手順を抜けた時点で切り替え前の保存はすべて確定済み。ここから先に書かれる保存は新しい中身だけ
+            this.#markOpenCanvasAsFile();
             this.#pendingSaveCanvasId = id;
             await this.#saveOpenCanvasNow();
             return true;
@@ -1010,12 +1022,14 @@ export class CanvasLibrary {
      * 呼ぶ側が先に`checkNewCanvasName`で確かめる前提の防御）。記録`{ id, name, updatedAt, document }`と置き場所を`commitTreeChange`の1回（1つのトランザクション）で書き、
      * **書けてから**要約・構成へ入れる（失敗は`console.warn`＋`'writeFailed'`で`null`。一覧にも構成にも残らない）。成功したら置き場所と上の連なりを開く。
      * 開いているキャンバス・図形一式・履歴・ビュー・自動保存（`#pendingSaveCanvasId`・`#inFlightSave`・`#isSwitching`・`#hasUnsaved`）・`#unplacedCanvasIds`には触れない。`#isBusy`で直列化する。rejectしない。
+     * 書き出していない変更の印：書けて要約へ入れたときに`resolveCreatedCanvasMark`で決める（書けなければ印の記録は増えない）。
      * @param {string} parentId 入れる先のプロジェクトかフォルダの識別子
      * @param {*} rawName キャンバス名の候補（`null`・空なら「無題 n」）
      * @param {Array<*>} items 作業データにするアイテムの配列（`deserialize`の`items`。不透明に扱う）
+     * @param {{fileCanvasName?: string}} [options] `fileCanvasName`：ファイルから求めた名前（文字列でなければ無いものとして扱い、印を付ける）
      * @returns {Promise<string|null>} 作ったキャンバスの識別子。受理しない・ぶつかる・書けないときは`null`
      */
-    async createCanvasWithoutOpening(parentId, rawName, items) {
+    async createCanvasWithoutOpening(parentId, rawName, items, options = {}) {
         if (!this.#canAcceptOperation() || getContainerKind(this.#tree, parentId) === null) {
             return null;
         }
@@ -1049,6 +1063,10 @@ export class CanvasLibrary {
                 return null;
             }
             this.#summaries.set(summary.id, summary);
+            this.#setCanvasMark(summary.id, resolveCreatedCanvasMark({
+                createdName: summary.name,
+                fileCanvasName: CanvasLibrary.#readFileCanvasName(options)
+            }));
             this.#tree = nextTree;
             this.#expandContainers(parentId);
             return summary.id;
@@ -1067,7 +1085,7 @@ export class CanvasLibrary {
      * 上書きした中身が自動保存で元に戻らない。履歴はリセットされる）。
      * 開いていないキャンバスは、受理条件（読み込み中・処理中・`'unavailable'`でない、`id`が一覧にある、置き場所がまだ書かれていないキャンバスでない）を満たすときだけ、
      * 記録`{ id, name: 要約の名前, updatedAt: Date.now(), document }`を`putRecord`で書き、成功したら要約の最終更新日時を更新して`true`
-     * （識別子・名前・置き場所・下絵はそのまま）。失敗は`console.warn`＋`'writeFailed'`で`false`。開いているキャンバスの状態・自動保存には触れない。
+     * （識別子・名前・置き場所・下絵はそのまま）。書けたときに印を外す（失敗では変えない）。失敗は`console.warn`＋`'writeFailed'`で`false`。開いているキャンバスの状態・自動保存には触れない。
      * `#isBusy`で直列化する。rejectしない。
      * @param {string} id 上書きするキャンバスの識別子
      * @param {Array<*>} items ファイルから読み取ったアイテムの配列（`deserialize`の`items`。不透明に扱う）
@@ -1096,6 +1114,7 @@ export class CanvasLibrary {
                 return false;
             }
             summary.updatedAt = updatedAt;
+            this.#setCanvasMark(id, false);
             return true;
         } catch (error) {
             console.warn('CanvasLibrary: ドロップのキャンバスの上書きで予期しないエラーが発生しました。', error);
@@ -1784,6 +1803,29 @@ export class CanvasLibrary {
     }
 
     /**
+     * `createCanvasFromShapes`・`createCanvasWithoutOpening`の`options`から、ファイルから求めた名前を取り出して正規化する。
+     * 文字列でなければ`null`（新しい空のキャンバスと同じ扱い＝印が付く）。
+     * @param {{fileCanvasName?: *}} [options] 呼び出しの`options`
+     * @returns {string|null} 正規化したファイル由来の名前。無ければ`null`
+     */
+    static #readFileCanvasName(options) {
+        const raw = options && typeof options === 'object' ? options.fileCanvasName : null;
+        return typeof raw === 'string' ? normalizeName(raw) : null;
+    }
+
+    /**
+     * 開いているキャンバスを「ファイルと同じ中身」とする（上書きの直後）：印を外し、基準を今の履歴の状態の識別にする。通知は呼び出し側。
+     * @returns {void}
+     */
+    #markOpenCanvasAsFile() {
+        if (this.#openCanvasId === null) {
+            return;
+        }
+        this.#setCanvasMark(this.#openCanvasId, false);
+        this.#exportBaseline = this.#historyManager.getStateToken();
+    }
+
+    /**
      * 開いているキャンバスの印を、基準と履歴の今の状態の識別から決め直す（`resolveOpenCanvasMark`）。変わったら通知する。
      * 開いているキャンバスが無い・`#isSwitching`が真のときは何もしない。記録の書き込み・自動保存の状態は読み書きしない。
      * @returns {void}
@@ -2370,9 +2412,11 @@ export class CanvasLibrary {
      * @param {*} [rawName=null] キャンバス名の候補（`CanvasNameRules.normalizeName`で正規化し、空なら「無題 n」）
      * @param {Array<*>} [items=[]] 開くアイテムの配列（不透明。`serialize`で記録の作業データにし、`replaceAllShapes`へ渡す）
      * @param {boolean} [isUserOperation=false] 利用者の操作（新規作成・開く（ファイル）・プロジェクトの切り替え・＋プロジェクト）か（起動時・削除後は偽）
+     * @param {string|null} [fileCanvasName=null] ファイルから求めた正規化済みの名前（`null`なら新しい空のキャンバス）。要約の登録の直後に
+     *   `resolveCreatedCanvasMark`で印を決める（`#enterCanvas`の基準より前）。中止したときは`#discardCreatedCanvas`が印も除く
      * @returns {Promise<boolean>} 開いたか
      */
-    async #createAndEnter(loadIssue, parentId, rawName = null, items = [], isUserOperation = false) {
+    async #createAndEnter(loadIssue, parentId, rawName = null, items = [], isUserOperation = false, fileCanvasName = null) {
         const projectId = resolveProjectId(this.#tree, parentId);
         const summary = {
             id: this.#issueCanvasId(),
@@ -2382,6 +2426,7 @@ export class CanvasLibrary {
             updatedAt: Date.now()
         };
         this.#summaries.set(summary.id, summary);
+        this.#setCanvasMark(summary.id, resolveCreatedCanvasMark({ createdName: summary.name, fileCanvasName }));
         const placedTree = parentId !== null ? moveNode(this.#tree, summary.id, parentId) : this.#tree;
         this.#tree = placedTree;
         let isRecordWritten = true;
@@ -2433,7 +2478,7 @@ export class CanvasLibrary {
     }
 
     /**
-     * 作りかけで中止したキャンバスを、要約・メモリの構成の置き場所・`#unplacedCanvasIds`の控えから除く（保存先には触れない）。
+     * 作りかけで中止したキャンバスを、要約・メモリの構成の置き場所・`#unplacedCanvasIds`の控え・印から除く（記録の保存先には触れない。印が変わったときだけ印を書く）。
      * @param {string} canvasId 中止したキャンバスの識別子
      * @returns {void}
      */
@@ -2441,6 +2486,7 @@ export class CanvasLibrary {
         this.#summaries.delete(canvasId);
         this.#unplacedCanvasIds.delete(canvasId);
         this.#tree = removeCanvases(this.#tree, [canvasId]);
+        this.#setCanvasMark(canvasId, false);
     }
 
     /**

@@ -110,9 +110,10 @@ function createFakeStorage(state) {
  * 実物を組み合わせた`CanvasLibrary`と、その図形一式・履歴を作る。
  * @param {object} state - 偽の保存先の状態
  * @param {object} [storageOverrides] - 偽の保存先の口を差し替えるオブジェクト
+ * @param {object} [libraryOverrides] - `CanvasLibrary`の依存（`confirmOpenUnsaved`など）を差し替えるオブジェクト
  * @returns {{library: CanvasLibrary, model: VectorModel, history: HistoryManager}} ライブラリ・図形一式・履歴
  */
-function createEnv(state, storageOverrides = {}) {
+function createEnv(state, storageOverrides = {}, libraryOverrides = {}) {
     const model = new VectorModel();
     const adapter = new SnapshotAdapter({ model, shouldRestoreSelection: () => true });
     const history = new HistoryManager({
@@ -125,7 +126,8 @@ function createEnv(state, storageOverrides = {}) {
         historyManager: history,
         prepareSwitch: () => {},
         resetView: () => {},
-        confirmOpenUnsaved: () => true
+        confirmOpenUnsaved: () => true,
+        ...libraryOverrides
     });
     return { library, model, history };
 }
@@ -558,6 +560,189 @@ describe('CanvasLibrary: 書き出しの口（captureExportPoint・markExported�
         const point = env.library.captureExportPoint();
         env.library.markExported([ids.a, ids.b], point);
         assert.deepEqual(state.writes[state.writes.length - 1], []);
+        await env.library.flushPendingSave();
+    });
+});
+
+describe('CanvasLibrary: 作る・上書きの経路の印', () => {
+    /**
+     * 印の無いキャンバスAを開いた状態を作る。
+     * @param {object} t - テストの文脈
+     * @param {object} [storageOverrides] - 偽の保存先の口の差し替え
+     * @param {object} [libraryOverrides] - 依存の差し替え
+     * @returns {Promise<{state: object, ids: object, env: object}>} 保存先の状態・識別子・環境
+     */
+    async function openUnmarked(t, storageOverrides = {}, libraryOverrides = {}) {
+        silenceWarn(t);
+        const { state, ids } = await seedThreeCanvases();
+        state.lastOpenedId = ids.a;
+        const env = createEnv(state, storageOverrides, libraryOverrides);
+        await env.library.start();
+        return { state, ids, env };
+    }
+
+    /**
+     * 識別子の行に印があるか。
+     * @param {CanvasLibrary} library - ライブラリ
+     * @param {string} id - キャンバスの識別子
+     * @returns {boolean} 印があるか
+     */
+    function isMarked(library, id) {
+        return library.getState().rows.find((row) => row.kind === 'canvas' && row.id === id).unexported;
+    }
+
+    it('＋キャンバス・＋プロジェクト・記録が無い起動の「無題 1」・最後のキャンバスを消した後の「無題 n」には印が付く', async (t) => {
+        silenceWarn(t);
+        const first = createEnv(createState());
+        await first.library.start();
+        assert.equal(isOpenMarked(first.library), true);
+
+        const { env } = await openUnmarked(t);
+        assert.equal(await env.library.createCanvas(), true);
+        assert.equal(isOpenMarked(env.library), true);
+        assert.equal(await env.library.createProject(), true);
+        assert.equal(isOpenMarked(env.library), true);
+
+        const single = createEnv(createState());
+        await single.library.start();
+        const onlyId = single.library.getState().openCanvasId;
+        assert.equal(await single.library.deleteCanvas(onlyId), true);
+        assert.notEqual(single.library.getState().openCanvasId, onlyId);
+        assert.equal(isOpenMarked(single.library), true);
+        await single.library.flushPendingSave();
+    });
+
+    it('起動時に保存先を開けないときのメモリ上の「無題 1」にも印が付く（書かない）', async (t) => {
+        silenceWarn(t);
+        const state = createState();
+        const env = createEnv(state, { open: () => Promise.reject(new Error('unavailable')) });
+        await env.library.start();
+        assert.equal(isOpenMarked(env.library), true);
+        assert.equal(state.writes.length, 0);
+    });
+
+    it('fileCanvasNameと同じ名前で作ると印なしで、基準は開いた直後（編集で付き、取り消しで外れる）', async (t) => {
+        const { env } = await openUnmarked(t);
+        assert.equal(await env.library.createCanvasFromShapes('hero', [], { fileCanvasName: 'hero' }), true);
+        assert.equal(isOpenMarked(env.library), false);
+        addRect(env);
+        assert.equal(isOpenMarked(env.library), true);
+        env.history.undo();
+        assert.equal(isOpenMarked(env.library), false);
+        await env.library.flushPendingSave();
+    });
+
+    it('fileCanvasNameと違う名前（番号付き）で作ると印あり。文字列でないfileCanvasNameも印あり', async (t) => {
+        const { env } = await openUnmarked(t);
+        assert.equal(await env.library.createCanvasFromShapes('hero 2', [], { fileCanvasName: 'hero' }), true);
+        assert.equal(isOpenMarked(env.library), true);
+        assert.equal(await env.library.createCanvasFromShapes('zzz', [], { fileCanvasName: 5 }), true);
+        assert.equal(isOpenMarked(env.library), true);
+        await env.library.flushPendingSave();
+    });
+
+    it('createCanvasWithoutOpeningも同じ規則で印を決める', async (t) => {
+        const { state, env } = await openUnmarked(t);
+        const parentId = env.library.getCreationParentId();
+        const sameId = await env.library.createCanvasWithoutOpening(parentId, 'drop1', [], { fileCanvasName: 'drop1' });
+        assert.equal(isMarked(env.library, sameId), false);
+        const diffId = await env.library.createCanvasWithoutOpening(parentId, 'drop2', [], { fileCanvasName: 'drop' });
+        assert.equal(isMarked(env.library, diffId), true);
+        const noneId = await env.library.createCanvasWithoutOpening(parentId, 'drop3', []);
+        assert.equal(isMarked(env.library, noneId), true);
+        assert.deepEqual([...state.writes[state.writes.length - 1]].sort(), [diffId, noneId].sort());
+        await env.library.flushPendingSave();
+    });
+
+    it('createCanvasWithoutOpeningで書けなかったときは印の記録が増えない', async (t) => {
+        const failing = { fail: false };
+        const state = createState();
+        silenceWarn(t);
+        const seeded = await seedThreeCanvases();
+        Object.assign(state, seeded.state);
+        const env = createEnv(state, {
+            commitTreeChange: (change) => (failing.fail
+                ? Promise.reject(new Error('write'))
+                : createFakeStorage(state).commitTreeChange(change))
+        });
+        await env.library.start();
+        const parentId = env.library.getCreationParentId();
+        const writesBefore = state.writes.length;
+        failing.fail = true;
+        assert.equal(await env.library.createCanvasWithoutOpening(parentId, 'drop1', []), null);
+        assert.equal(state.writes.length, writesBefore);
+        assert.deepEqual(env.library.listUnexportedCanvases(), []);
+        await env.library.flushPendingSave();
+    });
+
+    it('overwriteCanvasFromShapes：開いているキャンバス自身の印が外れ、基準は入れ替えた直後になる', async (t) => {
+        const { env, ids } = await openUnmarked(t);
+        addRect(env);
+        assert.equal(isOpenMarked(env.library), true);
+        assert.equal(await env.library.overwriteCanvasFromShapes(ids.a, []), true);
+        assert.equal(isOpenMarked(env.library), false);
+        addRect(env);
+        assert.equal(isOpenMarked(env.library), true);
+        env.history.undo();
+        assert.equal(isOpenMarked(env.library), false);
+        await env.library.flushPendingSave();
+    });
+
+    it('overwriteCanvasFromShapes：別のキャンバスを上書きして開くと、そのキャンバスの印が外れる', async (t) => {
+        const { env, ids } = await openUnmarked(t);
+        await env.library.renameCanvas(ids.b, 'B2');
+        assert.equal(isMarked(env.library, ids.b), true);
+        assert.equal(await env.library.overwriteCanvasFromShapes(ids.b, []), true);
+        assert.equal(env.library.getState().openCanvasId, ids.b);
+        assert.equal(isMarked(env.library, ids.b), false);
+        await env.library.flushPendingSave();
+    });
+
+    it('overwriteCanvasInPlace：開いていないキャンバスの印が外れ、失敗では変わらない', async (t) => {
+        const failing = { fail: false };
+        const state = createState();
+        silenceWarn(t);
+        const seeded = await seedThreeCanvases();
+        Object.assign(state, seeded.state);
+        const ids = seeded.ids;
+        state.lastOpenedId = ids.a;
+        const env = createEnv(state, {
+            putRecord: (record) => (failing.fail
+                ? Promise.reject(new Error('write'))
+                : createFakeStorage(state).putRecord(record))
+        });
+        await env.library.start();
+        await env.library.renameCanvas(ids.b, 'B2');
+        assert.equal(isMarked(env.library, ids.b), true);
+        failing.fail = true;
+        assert.equal(await env.library.overwriteCanvasInPlace(ids.b, []), false);
+        assert.equal(isMarked(env.library, ids.b), true);
+        failing.fail = false;
+        assert.equal(await env.library.overwriteCanvasInPlace(ids.b, []), true);
+        assert.equal(isMarked(env.library, ids.b), false);
+        assert.equal(env.library.getState().openCanvasId, ids.a);
+        await env.library.flushPendingSave();
+    });
+
+    it('確認で「いいえ」にして中止したら、作りかけのキャンバスの印は集合に残らない', async (t) => {
+        const failing = { fail: false };
+        const state = createState();
+        silenceWarn(t);
+        const seeded = await seedThreeCanvases();
+        Object.assign(state, seeded.state);
+        state.lastOpenedId = seeded.ids.a;
+        const env = createEnv(state, {
+            commitTreeChange: (change) => (failing.fail
+                ? Promise.reject(new Error('write'))
+                : createFakeStorage(state).commitTreeChange(change))
+        }, { confirmOpenUnsaved: () => false });
+        await env.library.start();
+        failing.fail = true;
+        assert.equal(await env.library.createCanvasFromShapes('X', []), false);
+        assert.deepEqual(env.library.listUnexportedCanvases(), []);
+        assert.equal(env.library.getState().rows.some((row) => row.unexported), false);
+        const last = state.writes[state.writes.length - 1];
+        assert.deepEqual(last === undefined ? [] : last, []);
         await env.library.flushPendingSave();
     });
 });

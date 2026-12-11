@@ -254,7 +254,7 @@
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク9: `CanvasLibrary` の作る・上書きの経路の印
+*   [x] タスク9: `CanvasLibrary` の作る・上書きの経路の印
     *   **監査** : あり（新規作成・開く（ファイル）・上書き・ドロップの口の手順の変更）
     *   **対象ファイル** :
         *   `./js/edit/CanvasLibrary.js` :（更新）
@@ -381,7 +381,9 @@
 
 ### タスク9: `CanvasLibrary` の作る・上書きの経路の印
 *   **作業内容** :
-    *   (未記入)
+    *   `CanvasLibrary.js`：import に `resolveCreatedCanvasMark`。`#createAndEnter` に引数 `fileCanvasName = null` を足し、要約の登録の直後（`#enterCanvas` の基準より前）に `#setCanvasMark(summary.id, resolveCreatedCanvasMark({ createdName, fileCanvasName }))`。`#discardCreatedCanvas` で印も除く。`createCanvasFromShapes(rawName, items, options = {})` と `createCanvasWithoutOpening(parentId, rawName, items, options = {})` の `options.fileCanvasName`（静的な private `#readFileCanvasName(options)` が文字列なら `normalizeName` して返し、でなければ `null`）。`createCanvasWithoutOpening` は書けて要約へ入れた直後に印を決める。`'unavailable'` の起動のメモリ上の「無題 1」は `#issue` を立てた後に印を付ける（書かない）。`overwriteCanvasFromShapes` は `#settleAndEnter` が真の直後に `#markOpenCanvasAsFile()`（印を外し `#exportBaseline = getStateToken()`）。`overwriteCanvasInPlace` は `putRecord` が成功した後に印を外す。通知は各口の `finally` の `#notifyChange()` に任せた。
+    *   JSDoc：各メソッドの `options`・印の扱い、クラスJSDocの「■ 開く（ファイル）」「■ ドロップの読み込みの口」の見出し、「■ 書き出していない変更の印」に「作る・上書き」の行を足した（「■ 上書き」の本文は、`overwriteCanvasFromShapes` のJSDocに印の1行を足して対応）。
+    *   `test/edit/CanvasLibrary.mark.test.js`：`createEnv` に第3引数 `libraryOverrides` を足し、describe を1つ足して9件（＋キャンバス・＋プロジェクト・記録が無い起動・最後を消した後の印／`'unavailable'` の「無題 1」の印（書かない）／`fileCanvasName` 同名で印なし・基準は開いた直後／違う名前・文字列でない値で印あり／`createCanvasWithoutOpening` の規則／書けなかったとき印の記録が増えない／`overwriteCanvasFromShapes`（自身・別のキャンバス）／`overwriteCanvasInPlace`（成功・失敗）／確認「いいえ」の中止で印が残らない）。`node --test` fail 0（6507件）、`node tools/check-rules.js` 終了コード0。
 
 ### タスク10: zip に全部を入れたキャンバスの識別子（`CanvasZipExporter`）
 *   **作業内容** :
