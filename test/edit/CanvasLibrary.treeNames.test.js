@@ -53,6 +53,20 @@ function createFakeStorage({ records = [], tree = null, failOpen = false } = {})
         getLastOpenedId: () => Promise.resolve(state.lastOpenedId),
         getCanvasTree: () => Promise.resolve(state.tree),
         getCollapsedNodeIds: () => Promise.resolve(null),
+        /**
+         * @returns {Promise<object|null>} プロジェクトごとの最後に開いていたキャンバス（初めは保存されていない）
+         */
+        getProjectLastOpenedIds() {
+            return Promise.resolve(this.projectLastOpenedIds === undefined ? null : this.projectLastOpenedIds);
+        },
+        /**
+         * @param {object} ids - プロジェクトの識別子→キャンバスの識別子
+         * @returns {Promise<void>} 即時に解決
+         */
+        setProjectLastOpenedIds(ids) {
+            this.projectLastOpenedIds = ids;
+            return Promise.resolve();
+        },
         setCollapsedNodeIds: () => Promise.resolve(),
         getRecord: (id) => Promise.resolve(state.records.get(id)),
         putRecord: (record) => {

@@ -105,6 +105,20 @@ function createFakeStorage() {
          */
         getCollapsedNodeIds: () => Promise.resolve(storedCollapsed),
         /**
+         * @returns {Promise<object|null>} プロジェクトごとの最後に開いていたキャンバス（初めは保存されていない）
+         */
+        getProjectLastOpenedIds() {
+            return Promise.resolve(this.projectLastOpenedIds === undefined ? null : this.projectLastOpenedIds);
+        },
+        /**
+         * @param {object} ids - プロジェクトの識別子→キャンバスの識別子
+         * @returns {Promise<void>} 即時に解決
+         */
+        setProjectLastOpenedIds(ids) {
+            this.projectLastOpenedIds = ids;
+            return Promise.resolve();
+        },
+        /**
          * @param {string[]} ids - 閉じている識別子
          * @returns {Promise<void>} 即時に解決
          */

@@ -88,7 +88,8 @@ const AUTOSAVE_DELAY_MS = 500;
  * ■ プロジェクト・フォルダの構成
  *   - 持つ状態：構成`#tree`（プロジェクト・フォルダ・キャンバスの置き場所。型は`CanvasTreeRules`の`CanvasTree`）・閉じている識別子`#collapsedIds`・知らせ`#treeNotice`。
  *     判定・計算は`CanvasTreeRules`・`CanvasNameRules`の状態を持たない関数に置き、本クラスは手順だけを持つ。
- *   - 保存の形：`meta`ストアの2キー（`canvasTree`＝構成、`canvasTreeCollapsed`＝閉じている識別子の配列）。キャンバスの置き場所は
+ *   - 保存の形：`meta`ストアの3キー（`canvasTree`＝構成、`canvasTreeCollapsed`＝閉じている識別子の配列、`projectLastOpenedCanvasIds`＝
+ *     プロジェクトの識別子→そのプロジェクトで最後に開いていたキャンバスの識別子のオブジェクト。`#enterCanvas`の手順6で書き、失敗は`console.warn`のみで`issue`を立てない）。キャンバスの置き場所は
  *     記録に持たない（記録の全体を書く自動保存と、置き場所を変える操作が取り合わないため。自動保存は置き場所に触れない）。
  *   - 移行：起動時に構成が無い（読めない）ときは、プロジェクト「プロジェクト 1」を作り、検証を通ったキャンバスすべてをその直下に入れた構成を作って書く。
  *     書き込みの失敗は`console.warn`のみ（構成はメモリ上にあり、書かれないまま再読み込みしても同じ移行がやり直されるだけ）。
@@ -184,6 +185,7 @@ const AUTOSAVE_DELAY_MS = 500;
  *   5. 履歴のリセット`historyManager.clear()`（切り替えは編集操作として記録しない。`beginEdit`/`commitEdit`を呼ばない）
  *      → ビュー変換を初期表示（倍率100%・原点を表示領域の中央）へ`resetView()` → `#isSwitching = false`。
  *   6. 開いているキャンバスを更新し、保留・未保存の状態を消し（記録を書けずに開いたときは保留・未保存として保持する）、
+ *      入ったキャンバスの属するプロジェクトの「最後に開いていたキャンバス」を更新して書き込み（`'unavailable'`では書かない。完了は待たない。失敗は`console.warn`のみ）、
  *      最後に開いていたキャンバスの識別子を書き込み（`'unavailable'`では書かない。完了は待たない）、`issue`を更新して変更通知する。
  *   - 再描画・ボタン同期は`replaceAllShapes`・`clear()`・`reset()`の既存の通知経路のみで行う（本クラスは描画しない）。
  *   - クリップボードには触れない（切り替えで消えず、貼り付けの段数もリセットしない）。
@@ -196,6 +198,7 @@ const AUTOSAVE_DELAY_MS = 500;
  *
  * ■ 起動時の復元（`start()`）
  *   - 構成と開閉も同じ読み出しで読む（`getCanvasTree`・`getCollapsedNodeIds`。失敗は他の読み出しと同じ`'unavailable'`）。
+ *     プロジェクトごとの最後に開いていたキャンバス（`getProjectLastOpenedIds`）も同じ読み出しで読み、プレーンなオブジェクトの自分のキーで値が文字列のものだけを使う（それ以外は空）。
  *     構成が読めなければ上の「移行」を行い、開閉は文字列の配列のときだけ使う（それ以外は空）。
  *   - 開くキャンバスの決定規則：候補を「最後に開いていたキャンバス（一覧にあれば）→ 残りを最終更新日時の新しい順」に並べ、
  *     先頭から`deserialize`を試し、全体として読めた最初の1枚を開く。読めない記録は`console.warn`して次へ（記録は消さず一覧に残し、
@@ -431,6 +434,15 @@ export class CanvasLibrary {
     #collapsedIds = new Set();
 
     /**
+     * プロジェクトの識別子 → そのプロジェクトで最後に開いていたキャンバスの識別子。
+     * `start()`で読み、`#enterCanvas`の手順6で更新して`#saveProjectLastOpened`で書く（書くのは構成にあるプロジェクトの値だけ）。
+     * 消したキャンバスの値が残っていても害は無い（読むとき、一覧に無い識別子は開く候補にならない）。
+     * 消したプロジェクトの値は、次に書くときに落ちる。作業データ・取り消し/やり直し・書き出しには入れない。
+     * @type {Map<string, string>}
+     */
+    #projectLastOpenedIds = new Map();
+
+    /**
      * 一覧の管理の知らせ（無ければ`null`）。
      * @type {TreeNotice|null}
      */
@@ -497,12 +509,14 @@ export class CanvasLibrary {
             let lastOpenedId;
             let rawTree;
             let rawCollapsed;
+            let rawProjectLastOpened;
             try {
                 await this.#storage.open();
                 records = await this.#storage.getAllRecords();
                 lastOpenedId = await this.#storage.getLastOpenedId();
                 rawTree = await this.#storage.getCanvasTree();
                 rawCollapsed = await this.#storage.getCollapsedNodeIds();
+                rawProjectLastOpened = await this.#storage.getProjectLastOpenedIds();
             } catch (error) {
                 console.warn('CanvasLibrary: ブラウザ内の保存先を利用できないため、保存せずに編集を続けます。', error);
                 this.#issue = 'unavailable';
@@ -539,6 +553,7 @@ export class CanvasLibrary {
             this.#collapsedIds = new Set(Array.isArray(rawCollapsed)
                 ? rawCollapsed.filter((value) => typeof value === 'string')
                 : []);
+            this.#projectLastOpenedIds = CanvasLibrary.#readProjectLastOpenedIds(rawProjectLastOpened);
 
             const sorted = this.#sortedSummaries();
             const lastOpened = typeof lastOpenedId === 'string' ? this.#summaries.get(lastOpenedId) : undefined;
@@ -1255,6 +1270,48 @@ export class CanvasLibrary {
     }
 
     /**
+     * プロジェクトごとの最後に開いていたキャンバスの識別子（構成にあるプロジェクトの値だけ）を保存先へ書く。完了は待たない。
+     * 失敗は`console.warn`のみ（`issue`を立てない。覚えが古くても、切り替えたときに最終更新日時の新しいものが開くだけで作品は失われないため）。
+     * @returns {void}
+     */
+    #saveProjectLastOpened() {
+        /** @type {Object<string, string>} */
+        const ids = {};
+        for (const [projectId, canvasId] of this.#projectLastOpenedIds) {
+            if (getContainerKind(this.#tree, projectId) === 'project') {
+                ids[projectId] = canvasId;
+            }
+        }
+        try {
+            Promise.resolve(this.#storage.setProjectLastOpenedIds(ids)).catch((error) => {
+                console.warn('CanvasLibrary: プロジェクトごとの最後に開いていたキャンバスを保存できませんでした。', error);
+            });
+        } catch (error) {
+            console.warn('CanvasLibrary: プロジェクトごとの最後に開いていたキャンバスを保存できませんでした。', error);
+        }
+    }
+
+    /**
+     * 保存先から読んだ「プロジェクトごとの最後に開いていたキャンバス」の値を`Map`にする。
+     * プレーンなオブジェクトの自分のキーのうち値が文字列のものだけを使う（配列・数・`null`などは空。検証は本メソッドの1か所）。
+     * @param {unknown} raw 保存先から読んだ値
+     * @returns {Map<string, string>} プロジェクトの識別子 → キャンバスの識別子
+     */
+    static #readProjectLastOpenedIds(raw) {
+        const result = new Map();
+        if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
+            return result;
+        }
+        for (const key of Object.keys(raw)) {
+            const value = raw[key];
+            if (typeof value === 'string') {
+                result.set(key, value);
+            }
+        }
+        return result;
+    }
+
+    /**
      * 入れ物とその上の連なりを開く（閉じていれば除く）。変わったら保存先へ書く。使い手は新しい物を作った後・移した後に見えるようにする操作。
      * 通知は呼び出し側が行う。
      * @param {string} containerId プロジェクトかフォルダの識別子
@@ -1588,6 +1645,8 @@ export class CanvasLibrary {
      * 手順5：履歴のリセット → ビュー変換の初期化 → `#isSwitching = false`。
      * 手順6：開いているキャンバスを更新し、残っていた自動保存のタイマーを解除し、保留・未保存を更新する
      * （記録を書けずに開いた場合は保留（タイマー無し）・未保存とし、それ以外は保留なし・未保存でない）。
+     * 入ったキャンバスの属するプロジェクトの「最後に開いていたキャンバス」をメモリで更新して書き込み（`#saveProjectLastOpened`。`'unavailable'`では書かない。
+     * 完了は待たない。失敗は`console.warn`のみ）、
      * 最後に開いていたキャンバスの識別子を書き込み（`'unavailable'`では書かない。完了は待たない）、
      * `'loadFailed'`/`'partialLoad'`を解除したうえで`loadIssue`があれば設定し、記録を書けずに開いた場合は最後に`'writeFailed'`を設定し直し
      * （確定手順での保存成功による解除を打ち消す）、変更通知する。
@@ -1623,6 +1682,13 @@ export class CanvasLibrary {
         }
         this.#pendingSaveCanvasId = isRecordWritten ? null : summary.id;
         this.#hasUnsaved = !isRecordWritten;
+        const enteredProjectId = resolveProjectId(this.#tree, summary.id);
+        if (enteredProjectId !== null) {
+            this.#projectLastOpenedIds.set(enteredProjectId, summary.id);
+            if (this.#issue !== 'unavailable') {
+                this.#saveProjectLastOpened();
+            }
+        }
         if (this.#issue !== 'unavailable') {
             let writing;
             try {

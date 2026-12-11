@@ -1,5 +1,5 @@
 /**
- * 責務：ブラウザ内保存先（IndexedDB）へのキャンバス記録・最後に開いていたキャンバスの識別子・キャンバスの一覧の構成（プロジェクト・フォルダ・置き場所）と開閉の読み書きを担う。
+ * 責務：ブラウザ内保存先（IndexedDB）へのキャンバス記録・最後に開いていたキャンバスの識別子（全体とプロジェクトごと）・キャンバスの一覧の構成（プロジェクト・フォルダ・置き場所）と開閉の読み書きを担う。
  * IndexedDBのAPIを呼ぶのは本モジュールと、下絵の記録（別のデータベース）の`UnderlayStorage`だけ。作業データの中身は解釈しない。
  */
 
@@ -13,6 +13,7 @@
  * - lastOpenedKey: metaストア内の「最後に開いていたキャンバスの識別子」のキー。
  * - canvasTreeKey: metaストア内の「キャンバスの一覧の構成（プロジェクト・フォルダ・置き場所）」のキー。
  * - collapsedNodeIdsKey: metaストア内の「閉じているプロジェクト・フォルダの識別子の配列」のキー。
+ * - projectLastOpenedKey: metaストア内の「プロジェクトごとの最後に開いていたキャンバスの識別子（プロジェクトの識別子→キャンバスの識別子のオブジェクト）」のキー。
  *
  * 他のタブが古い版でデータベースを開いている場合の`onversionchange`は扱っていない
  * （版を上げるときは、自タブの接続を閉じる処理を足すこと）。
@@ -21,7 +22,7 @@
  *   1. databaseVersionを+1する
  *   2. `#handleUpgrade`に、`event.oldVersion`に応じた旧版からの移行処理（ストアの追加・インデックスの作成等）を追加する
  *      （版1のストア作成は「無ければ作成」のため、旧版から順に適用されるよう条件を書くこと）
- * @type {Readonly<{databaseName: string, databaseVersion: number, canvasStoreName: string, metaStoreName: string, lastOpenedKey: string, canvasTreeKey: string, collapsedNodeIdsKey: string}>}
+ * @type {Readonly<{databaseName: string, databaseVersion: number, canvasStoreName: string, metaStoreName: string, lastOpenedKey: string, canvasTreeKey: string, collapsedNodeIdsKey: string, projectLastOpenedKey: string}>}
  */
 const STORAGE_CONFIG = Object.freeze({
     databaseName: 'oz-vector-editor',
@@ -30,7 +31,8 @@ const STORAGE_CONFIG = Object.freeze({
     metaStoreName: 'meta',
     lastOpenedKey: 'lastOpenedCanvasId',
     canvasTreeKey: 'canvasTree',
-    collapsedNodeIdsKey: 'canvasTreeCollapsed'
+    collapsedNodeIdsKey: 'canvasTreeCollapsed',
+    projectLastOpenedKey: 'projectLastOpenedCanvasIds'
 });
 
 /**
@@ -241,6 +243,30 @@ export class CanvasStorage {
     setCollapsedNodeIds(ids) {
         return this.#runTransaction([STORAGE_CONFIG.metaStoreName], 'readwrite', (transaction) => {
             transaction.objectStore(STORAGE_CONFIG.metaStoreName).put(ids, STORAGE_CONFIG.collapsedNodeIdsKey);
+            return () => undefined;
+        });
+    }
+
+    /**
+     * プロジェクトごとの最後に開いていたキャンバスの識別子（プロジェクトの識別子→キャンバスの識別子のオブジェクト）を読み出す。
+     * 検証は呼び出し側の責務。
+     * @returns {Promise<unknown|null>} 保存されていなければ`null`
+     */
+    getProjectLastOpenedIds() {
+        return this.#runTransaction([STORAGE_CONFIG.metaStoreName], 'readonly', (transaction) => {
+            const request = transaction.objectStore(STORAGE_CONFIG.metaStoreName).get(STORAGE_CONFIG.projectLastOpenedKey);
+            return () => (request.result === undefined ? null : request.result);
+        });
+    }
+
+    /**
+     * プロジェクトごとの最後に開いていたキャンバスの識別子を書き込む。
+     * @param {Object<string, string>} ids プロジェクトの識別子→キャンバスの識別子
+     * @returns {Promise<void>} トランザクションの完了で解決する
+     */
+    setProjectLastOpenedIds(ids) {
+        return this.#runTransaction([STORAGE_CONFIG.metaStoreName], 'readwrite', (transaction) => {
+            transaction.objectStore(STORAGE_CONFIG.metaStoreName).put(ids, STORAGE_CONFIG.projectLastOpenedKey);
             return () => undefined;
         });
     }
