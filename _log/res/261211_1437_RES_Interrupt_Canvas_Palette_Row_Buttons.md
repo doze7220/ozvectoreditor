@@ -210,7 +210,7 @@ import の向きの表（`import-rules`）は変えない（`main.js → core/` 
         *   テスト（`CanvasPalette.test.js`）：`SELECTORS` の `#canvas-project-rename` を `#canvas-project-export` にする。行の並びの期待値（フォルダ `['toggle', 'item-row-folder-icon', 'toggle', 'export', 'delete']`、キャンバス `['open', 'export', 'delete']`）・📤 の文字と `title`（キャンバス「JS（.js）で書き出す」・フォルダ「zipで書き出す」）／📤 の `click` でキャンバスは `onExportCanvas(id)`、フォルダは `onExportContainer(id)`、`blur` する／ロック中は 📤 が押せない／上のプロジェクトの行の 📤：`click` で `blur` してから `onExportContainer(projectId)`、ロック中・`project` が `null` で押せず、`null` なら呼ばない／📤 の上の `mousedown` で `onRowPress` を呼ばない／プロジェクトの行の要素が欠けたときのテストの id を直す／`onExportCanvas`・`onExportContainer` が欠けると `Error`。✎ を使っていたテスト（ロック・mousedown・タスク3の欄のテストの出し方）は 📤・名前のダブルクリック（タスク4の形）に書き換える。`createActions` に2つを足す。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク5を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク6: ほかで ✎ を挙げているコメントを直す（`MenuItemRules`）
+*   [x] タスク6: ほかで ✎ を挙げているコメントを直す（`MenuItemRules`）
     *   **監査** : なし（コメントだけ。式は変えない）
     *   **対象ファイル** :
         *   `./js/core/MenuItemRules.js` :（更新。コメントのみ）
@@ -267,7 +267,8 @@ import の向きの表（`import-rules`）は変えない（`main.js → core/` 
 
 ### タスク6: ほかで ✎ を挙げているコメントを直す（`MenuItemRules`）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/MenuItemRules.js` の先頭の責務定義（3行以内のまま）と `isCanvasManageLocked` の JSDoc の ✎ を 📤 に直し、「名前のダブルクリックで出す名前の欄」を加えた（コメントのみ。式・ほかの関数・テストは不変）。
+    *   `js/`・`index.html`・`test/` を検索し、✎ が残っていないことを確認した（修正前は上記2か所のみ）。開発資料への影響なし。
 
 ### タスク7: 開発資料（`PROJECT_ARCHITECTURE.md`）へ『開発資料の更新予定』を反映する（固定タスク）
 *   **作業内容** :
