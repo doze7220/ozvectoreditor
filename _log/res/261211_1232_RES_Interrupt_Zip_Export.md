@@ -230,7 +230,7 @@
         *   テスト（`CanvasLibrary.zip.test.js` 新規。偽の保存先・作る関数は `CanvasLibrary.treeNodes.test.js` の形にならう）：`describeContainer`：読み込み中は `null`・プロジェクト／フォルダの `kind`・`name`・`rows`（閉じている印があっても全部が開いた行・別のプロジェクトのフォルダを渡すとそのプロジェクトの行）・キャンバスや無い識別子は `null`・返した値を書き換えても次の照会に影響しない。`readCanvasDocument`：記録があれば `deserialize` の結果（`items`・`shapes`）・記録が無い／`getRecord` の reject は `null` で reject しない（`console.warn` を抑止）・`ok: false` の記録はそのまま返す・`issue` が変わらない・`'unavailable'` では保存先を呼ばずに `null`・呼んでも保存先への書き込み（`putRecord`・`commitTreeChange` の回数）が増えず `busy` が変わらない。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク4を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク5: zip の手順（`edit/CanvasZipExporter.js` 新規）
+*   [x] タスク5: zip の手順（`edit/CanvasZipExporter.js` 新規）
     *   **監査** : あり（新しい手順。非同期の読み出しと開いているキャンバスの中身の取り方）
     *   **対象ファイル** :
         *   `./js/edit/CanvasZipExporter.js` :（新規）
@@ -317,7 +317,9 @@
 
 ### タスク5: zip の手順（`edit/CanvasZipExporter.js` 新規）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/edit/CanvasZipExporter.js` を新規作成（import は `CanvasZipRules` だけ）。クラス `CanvasZipExporter`（注入 `{ canvasLibrary, fileIO }`）と `exportContainer({ containerId, openCanvas, toModuleText })`、typedef `ZipExportResult`・`ZipExportRequest`。手順1〜8（`describeContainer` → `'unavailable'` ならフォルダの行と開いているキャンバスの行に絞る → `listCanvasZipEntries` → 開いているキャンバスの JS を最初の `await` より前に作る → 記録を1つずつ読んで `classifyStoredCanvas` → `fileIO.downloadZip`）。例外は捕捉しない。
+    *   `test/edit/CanvasZipExporter.test.js` を新規作成（9件。偽の canvasLibrary・fileIO、実物の `buildCanvasTreeRows`・`DocumentFileIO` を使用）。
+    *   `node --test` は fail 0（6300件合格）、`node tools/check-rules.js` は違反0。
 
 ### タスク6: zip で保存の受理・処理中・知らせ（`CanvasFileOperations`）
 *   **作業内容** :
