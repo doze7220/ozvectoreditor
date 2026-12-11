@@ -97,7 +97,7 @@ describe('CanvasZipExporter.exportContainer', () => {
         const result = await exporter.exportContainer({
             containerId: 'p1', openCanvas: { id: 'c-ship', items: ['ship'] }, toModuleText: makeToModuleText(log)
         });
-        assert.deepEqual(result, { downloaded: true, incompleteNames: [] });
+        assert.deepEqual(result, { downloaded: true, incompleteNames: [], exportedCanvasIds: ['c-bg', 'c-hero', 'c-ship'] });
         assert.equal(downloads.length, 1);
         assert.equal(downloads[0].name, 'バトリティア');
         assert.ok(downloads[0].date instanceof Date);
@@ -111,9 +111,10 @@ describe('CanvasZipExporter.exportContainer', () => {
 
     it('フォルダの zip はフォルダ名で包む', async () => {
         const { exporter, log, downloads } = setup({ results: { 'c-bg': okResult('bg') }, containerKind: 'folder' });
-        await exporter.exportContainer({
+        const result = await exporter.exportContainer({
             containerId: 'f1', openCanvas: { id: 'c-ship', items: ['ship'] }, toModuleText: makeToModuleText(log)
         });
+        assert.deepEqual(result.exportedCanvasIds, ['c-bg']);
         assert.equal(downloads[0].name, '背景');
         assert.deepEqual(downloads[0].entries, [
             { path: '背景/', content: null },
@@ -139,6 +140,7 @@ describe('CanvasZipExporter.exportContainer', () => {
             containerId: 'p1', openCanvas: { id: 'c-ship', items: ['ship'] }, toModuleText: makeToModuleText(log)
         });
         assert.deepEqual(result.incompleteNames, ['bg', 'hero']);
+        assert.deepEqual(result.exportedCanvasIds, ['c-ship']);
         assert.deepEqual(downloads[0].entries.map((entry) => entry.path), ['背景/', 'ship.js']);
 
         const second = setup({ results: { 'c-hero': okResult('hero') } });
@@ -146,6 +148,7 @@ describe('CanvasZipExporter.exportContainer', () => {
             containerId: 'p1', openCanvas: { id: 'c-ship', items: ['ship'] }, toModuleText: makeToModuleText(second.log)
         });
         assert.deepEqual(result2.incompleteNames, ['bg']);
+        assert.deepEqual(result2.exportedCanvasIds, ['c-hero', 'c-ship']);
     });
 
     it('一部だけ読めたは入って名前が返る。空は入って名前は返らない', async () => {
@@ -156,6 +159,7 @@ describe('CanvasZipExporter.exportContainer', () => {
             containerId: 'p1', openCanvas: { id: 'c-ship', items: ['ship'] }, toModuleText: makeToModuleText(log)
         });
         assert.deepEqual(result.incompleteNames, ['bg']);
+        assert.deepEqual(result.exportedCanvasIds, ['c-hero', 'c-ship']);
         assert.deepEqual(downloads[0].entries.map((entry) => entry.path), ['背景/', '背景/bg.js', 'hero.js', 'ship.js']);
     });
 
@@ -164,7 +168,7 @@ describe('CanvasZipExporter.exportContainer', () => {
         const result = await exporter.exportContainer({
             containerId: 'p1', openCanvas: { id: 'c-ship', items: ['ship'] }, toModuleText: makeToModuleText(log)
         });
-        assert.deepEqual(result, { downloaded: true, incompleteNames: [] });
+        assert.deepEqual(result, { downloaded: true, incompleteNames: [], exportedCanvasIds: ['c-ship'] });
         assert.ok(!log.some((entry) => entry.startsWith('read:')));
         assert.deepEqual(downloads[0].entries, [
             { path: '背景/', content: null },
@@ -177,7 +181,7 @@ describe('CanvasZipExporter.exportContainer', () => {
         const result = await exporter.exportContainer({
             containerId: 'zzz', openCanvas: { id: 'c-ship', items: ['ship'] }, toModuleText: makeToModuleText(log)
         });
-        assert.deepEqual(result, { downloaded: false, incompleteNames: [] });
+        assert.deepEqual(result, { downloaded: false, incompleteNames: [], exportedCanvasIds: [] });
         assert.equal(downloads.length, 0);
     });
 

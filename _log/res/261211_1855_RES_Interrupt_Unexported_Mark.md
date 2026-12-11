@@ -266,7 +266,7 @@
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク10: zip に全部を入れたキャンバスの識別子（`CanvasZipExporter`）
+*   [x] タスク10: zip に全部を入れたキャンバスの識別子（`CanvasZipExporter`）
     *   **監査** : あり（結果の形の変更）
     *   **対象ファイル** :
         *   `./js/edit/CanvasZipExporter.js` :（更新）
@@ -387,7 +387,8 @@
 
 ### タスク10: zip に全部を入れたキャンバスの識別子（`CanvasZipExporter`）
 *   **作業内容** :
-    *   (未記入)
+    *   `CanvasZipExporter.js`：`ZipExportResult` に `exportedCanvasIds: string[]` を足し、`exportContainer` で開いているキャンバスの項目と `classifyStoredCanvas` が `'empty'`・`'all'` の項目の識別子を zip の中の並び順に控えて返す（`'partial'`・`'unreadable'`・絞られて一覧に無いものは入れない。`classifyStoredCanvas` の結果をそのまま使用）。`describeContainer` が `null` のとき（`downloaded: false`）は空配列。クラスJSDocの手順2・6・8と typedef・戻り値の説明を更新。import は増やしていない。
+    *   `CanvasZipExporter.test.js`：結果を `deepEqual` で見ていた3件を新しい形に直し、読めない・一部・空・フォルダの zip（開いているキャンバスが一覧に無い）の `exportedCanvasIds` の assert を既存のテストへ足した。`node --test` fail 0（6507件）、`node tools/check-rules.js` 終了コード0。
 
 ### タスク11: 書き出しの後に印を外す口を呼ぶ・開く（ファイル）の名前を渡す（`CanvasFileOperations`）
 *   **作業内容** :

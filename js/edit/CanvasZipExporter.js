@@ -9,6 +9,7 @@ import { listCanvasZipEntries, classifyStoredCanvas } from './CanvasZipRules.js'
  * @typedef {Object} ZipExportResult
  * @property {boolean} downloaded - zip をダウンロードしたか（入れ物が無いなどで作らなかったら偽）
  * @property {string[]} incompleteNames - 全部を入れられなかったキャンバスの元の名前（zip の中の並び順）
+ * @property {string[]} exportedCanvasIds - zip に全部を入れたキャンバスの識別子（zip の中の並び順。開いているキャンバスと、`classifyStoredCanvas` が `'empty'`・`'all'` のもの。`'partial'`・`'unreadable'` と、絞られて一覧に無いキャンバスは入らない。`downloaded: false` なら空）
  */
 
 /**
@@ -24,7 +25,7 @@ import { listCanvasZipEntries, classifyStoredCanvas } from './CanvasZipRules.js'
  *
  * 手順（`exportContainer`）：
  * 1. `modifiedAt = new Date()`（押した時点。zip の名前の日付時間と中の各項目の更新日時）。
- * 2. `canvasLibrary.describeContainer(containerId)`。`null` なら `{ downloaded: false, incompleteNames: [] }`。
+ * 2. `canvasLibrary.describeContainer(containerId)`。`null` なら `{ downloaded: false, incompleteNames: [], exportedCanvasIds: [] }`。
  * 3. `canvasLibrary.getState().issue === 'unavailable'` なら、行をフォルダの行と開いているキャンバスの行だけに絞る
  *    （ブラウザ内の記録を読めないので、構成はメモリ上のまま、開いているキャンバス1つだけの zip になる。ほかのキャンバスは知らせに出さない）。
  * 4. `listCanvasZipEntries` で zip の中の項目の一覧を作る（名前の変え方・パスの比べ方は `fileIO` の口を渡す）。
@@ -33,8 +34,9 @@ import { listCanvasZipEntries, classifyStoredCanvas } from './CanvasZipRules.js'
  * 6. 一覧を順に：フォルダは `content: null`。開いているキャンバスは手順5の JS。ほかのキャンバスは `readCanvasDocument` を1つずつ順に読み、
  *    `classifyStoredCanvas` で分ける（`'unreadable'` は入れずに名前を控える・`'partial'` は読めた図形で入れて名前を控える・`'empty'`・`'all'` はそのまま入れる）。
  *    開いているキャンバスの中身に `readCanvasDocument` は使わない（記録は画面より古いことがあるため）。
+ *    全部を入れたキャンバスの識別子も控える（開いているキャンバスと、`'empty'`・`'all'`。`classifyStoredCanvas` の結果をそのまま使い、数え直さない）。
  * 7. `fileIO.downloadZip(zipEntries, outline.name, modifiedAt)`。
- * 8. `{ downloaded: true, incompleteNames }`（控えた名前は zip の中の並び順）。
+ * 8. `{ downloaded: true, incompleteNames, exportedCanvasIds }`（控えた名前・識別子は zip の中の並び順）。
  *
  * 例外・reject は捕捉しない（呼ぶ側 `CanvasFileOperations` が捕捉して知らせる）。
  * 読むだけで、自動保存・切り替え・保存先への書き込みを起こさない。図形一式・選択・履歴・ビュー変換・操作モードに触れない。
@@ -61,12 +63,12 @@ export class CanvasZipExporter {
      * 入れ物（プロジェクト・フォルダ）の中のキャンバスを zip 1つにしてダウンロードする。手順はクラスの JSDoc のとおり。
      * 例外・reject は捕捉しない。
      * @param {ZipExportRequest} request - 依頼
-     * @returns {Promise<ZipExportResult>} ダウンロードしたかと、全部を入れられなかったキャンバスの名前
+     * @returns {Promise<ZipExportResult>} ダウンロードしたかと、全部を入れられなかったキャンバスの名前と、全部を入れたキャンバスの識別子
      */
     async exportContainer({ containerId, openCanvas, toModuleText }) {
         const modifiedAt = new Date();
         const outline = this.#canvasLibrary.describeContainer(containerId);
-        if (outline === null) return { downloaded: false, incompleteNames: [] };
+        if (outline === null) return { downloaded: false, incompleteNames: [], exportedCanvasIds: [] };
 
         const fileIO = this.#fileIO;
         const rows = this.#canvasLibrary.getState().issue === 'unavailable'
@@ -86,6 +88,7 @@ export class CanvasZipExporter {
 
         const zipEntries = [];
         const incompleteNames = [];
+        const exportedCanvasIds = [];
         for (const entry of entries) {
             if (entry.kind === 'folder') {
                 zipEntries.push({ path: entry.path, content: null });
@@ -93,6 +96,7 @@ export class CanvasZipExporter {
             }
             if (entry === openEntry) {
                 zipEntries.push({ path: entry.path, content: openCanvasText });
+                exportedCanvasIds.push(entry.id);
                 continue;
             }
             const result = await this.#canvasLibrary.readCanvasDocument(entry.id);
@@ -102,10 +106,11 @@ export class CanvasZipExporter {
                 continue;
             }
             if (kind === 'partial') incompleteNames.push(entry.name);
+            else exportedCanvasIds.push(entry.id);
             zipEntries.push({ path: entry.path, content: toModuleText(result.items) });
         }
 
         fileIO.downloadZip(zipEntries, outline.name, modifiedAt);
-        return { downloaded: true, incompleteNames };
+        return { downloaded: true, incompleteNames, exportedCanvasIds };
     }
 }
