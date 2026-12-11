@@ -274,6 +274,23 @@ describe('CanvasLibrary のキャンバスの削除の書き込み', () => {
         assert.equal(storage.state.records.has('c1'), false);
     });
 
+    it('開いているキャンバスの削除は同じプロジェクトの中から選び、別のプロジェクトの新しいキャンバスへは飛ばない', async () => {
+        const storage = createFakeStorage({
+            records: [makeRecord('c1', 'hero', 1), makeRecord('c2', 'sword', 2), makeRecord('c3', 'newest', 9)],
+            tree: {
+                projects: [{ id: 'p1', name: 'A' }, { id: 'p2', name: 'B' }],
+                folders: [],
+                canvasParents: { c1: 'p1', c2: 'p1', c3: 'p2' }
+            }
+        });
+        const library = createLibrary(storage);
+        await library.start();
+        assert.equal(library.getState().openCanvasId, 'c3');
+        assert.equal(await library.openCanvas('c1'), true);
+        assert.equal(await library.deleteCanvas('c1'), true);
+        assert.equal(library.getState().openCanvasId, 'c2');
+    });
+
     it('開いているキャンバスの削除が失敗すると開いたまま', async (t) => {
         silenceWarn(t);
         const storage = createFolderStorage();
@@ -302,6 +319,26 @@ describe('CanvasLibrary のキャンバスの削除の書き込み', () => {
         assert.equal(library.getState().openCanvasName, '無題 1');
         assert.equal(storage.state.tree.canvasParents[openId], 'f1');
         assert.equal(Object.hasOwn(storage.state.tree.canvasParents, 'c1'), false);
+    });
+
+    it('同じプロジェクトに残らなければ、別のプロジェクトにキャンバスがあっても消したキャンバスの親に新しい空のキャンバスができる', async () => {
+        const storage = createFakeStorage({
+            records: [makeRecord('c1', 'hero', 1), makeRecord('c2', 'sword', 9)],
+            tree: {
+                projects: [{ id: 'p1', name: 'A' }, { id: 'p2', name: 'B' }],
+                folders: [{ id: 'f1', name: 'F', parentId: 'p1' }],
+                canvasParents: { c1: 'f1', c2: 'p2' }
+            }
+        });
+        const library = createLibrary(storage);
+        await library.start();
+        assert.equal(await library.openCanvas('c1'), true);
+        assert.equal(await library.deleteCanvas('c1'), true);
+        const openId = library.getState().openCanvasId;
+        assert.notEqual(openId, 'c2');
+        assert.equal(library.getState().openCanvasName, '無題 1');
+        assert.equal(storage.state.tree.canvasParents[openId], 'f1');
+        assert.equal(storage.state.records.has('c2'), true);
     });
 });
 

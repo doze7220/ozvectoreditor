@@ -218,7 +218,7 @@
         *   テスト（`CanvasLibrary.project.test.js`）：最後に開いていたキャンバスへ切り替わる（要件6の流れ：A の a2 → B → A で a2）・覚えが無い／そのキャンバスが無い／読めないときは最終更新日時の新しいものから読めたもの（`'loadFailed'` が残る）・キャンバスが無いプロジェクトでは直下に「無題 1」ができる・記録を書けないときは確認し「いいえ」なら切り替えない・保存に失敗している間（`'writeFailed'` の保留）は切り替えない・開いているプロジェクト・プロジェクトでない識別子・読み込み中・処理中・`'unavailable'` は `false`・知らせが消える・切り替えた先のプロジェクトの値が覚えられる。起動時の候補の並べ方の置き換えは、該当する既存のテストが無い（起動時の復元のテストは `test/edit/CanvasLibrary.items.test.js` の1件だけで、記録1件・`lastOpenedId` が `null`）ため、起動時のテストを `CanvasLibrary.project.test.js` に足して確かめる：(a) 最後に開いていたキャンバスが最終更新日時の新しい順の先頭でなくても、それを先に開く、(b) それが別のプロジェクト（一番目のプロジェクトでない）のものでも開く（起動時は全プロジェクトから選ぶ）、(c) それが読めないときは新しい順に読めたものを開いて `'loadFailed'` が残る。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク4を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク5: ＋プロジェクトで作って切り替え、削除の後に開くキャンバスを同じプロジェクトから選ぶ（`createProject`・`deleteCanvas`・`deleteNode`）
+*   [x] タスク5: ＋プロジェクトで作って切り替え、削除の後に開くキャンバスを同じプロジェクトから選ぶ（`createProject`・`deleteCanvas`・`deleteNode`）
     *   **監査** : あり（作成・削除の手順の変更）
     *   **対象ファイル** :
         *   `./js/edit/CanvasLibrary.js` :（更新）
@@ -376,7 +376,9 @@
 
 ### タスク5: ＋プロジェクトで作って切り替え、削除の後に開くキャンバスを同じプロジェクトから選ぶ（`createProject`・`deleteCanvas`・`deleteNode`）
 *   **作業内容** :
-    *   （未記入）
+    *   `CanvasLibrary.js`：`createProject()` を「`#prepareLeave`（失敗なら作らず `false`）→ `#commitTreeOnly(addProject)`（失敗なら `false`）→ `#createAndEnter(null, 新プロジェクト, null, [], true)`」に変更。`#deleteOpenCanvases` の第3引数を `{ projectId, preferredId, fallbackParentId }` にし、候補をタスク4の `#orderCandidates(projectId, preferredId)`（内部で `orderOpenCandidates`）から作る。`deleteCanvas`・`deleteNode`（フォルダ）は消す前の構成の `resolveProjectId`、`deleteNode`（プロジェクト）は `resolveFirstProjectId(nextTree)` と `#projectLastOpenedIds` を渡す。各メソッドの JSDoc とクラス JSDoc（「プロジェクト・フォルダの操作」「削除」）を更新。
+    *   テスト：`treeNodes`（＋プロジェクトを切り替え・書き込み2回に直し、プロジェクトの書き込み失敗・確認「いいえ」で空のプロジェクトが残る、フォルダ／プロジェクトの削除を新しい決まりに直し別プロジェクトへ飛ばない・最後に開いていたキャンバスが先頭になる、処理中のテストを2回目の書き込みに合わせて修正）、`treeCanvas`（同じプロジェクトから選ぶ・同じプロジェクトに残らなければ別プロジェクトにあっても親に「無題 1」）、`project`（保存失敗の保留で作らない・作ったプロジェクトの覚え・プロジェクトの削除先・フォルダの削除で別プロジェクトへ飛ばない）を追加。
+    *   `node --test` は fail 0（pass 6188）、`node tools/check-rules.js` は合格。
 
 ### タスク6: プロジェクトの行（表示・✎・🗑・落とし先）
 *   **作業内容** :

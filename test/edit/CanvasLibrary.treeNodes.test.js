@@ -188,16 +188,54 @@ async function startLibrary(options = {}) {
 }
 
 describe('CanvasLibrary のプロジェクト・フォルダを作る', () => {
-    it('＋プロジェクトで「プロジェクト 1」「プロジェクト 2」の空のプロジェクトが増え、1回の書き込みで保存される', async () => {
+    it('＋プロジェクトで「プロジェクト 1」「プロジェクト 2」が増え、作ったプロジェクトへ切り替わり「無題 1」が開く（プロジェクトの書き込みと新しいキャンバスの書き込み）', async () => {
         const { storage, library } = await startLibrary();
         const before = storage.state.commitCount;
         assert.equal(await library.createProject(), true);
-        assert.equal(storage.state.commitCount, before + 1);
+        assert.equal(storage.state.commitCount, before + 2);
         assert.equal(storage.state.tree.projects.length, 3);
         assert.equal(storage.state.tree.projects[2].name, 'プロジェクト 1');
+        const firstId = storage.state.tree.projects[2].id;
+        assert.equal(library.getState().project.id, firstId);
+        assert.equal(library.getState().openCanvasName, '無題 1');
+        assert.equal(storage.state.tree.canvasParents[library.getState().openCanvasId], firstId);
+        assert.equal(storage.state.records.has(library.getState().openCanvasId), true);
         assert.equal(await library.createProject(), true);
         assert.equal(storage.state.tree.projects[3].name, 'プロジェクト 2');
+        assert.equal(library.getState().project.id, storage.state.tree.projects[3].id);
+        assert.equal(library.getState().openCanvasName, '無題 1');
         assert.equal(library.getState().projects.length, 4);
+    });
+
+    it('プロジェクトの書き込みに失敗すると作らず、今のキャンバスのまま', async (t) => {
+        silenceWarn(t);
+        const { storage, library } = await startLibrary();
+        storage.state.failCommit = true;
+        assert.equal(await library.createProject(), false);
+        assert.equal(library.getState().issue, 'writeFailed');
+        assert.equal(library.getState().projects.length, 2);
+        assert.equal(library.getState().openCanvasId, 'c1');
+        assert.equal(storage.state.tree.projects.length, 2);
+    });
+
+    it('新しいキャンバスを書けず確認で「いいえ」なら、空のプロジェクトは残り今のキャンバスのまま切り替えない', async (t) => {
+        silenceWarn(t);
+        const storage = createFolderStorage();
+        const library = createLibrary(storage, () => false);
+        await library.start();
+        const original = storage.commitTreeChange;
+        let calls = 0;
+        storage.commitTreeChange = (args) => {
+            calls += 1;
+            return calls === 1 ? original(args) : Promise.reject(new Error('commit failed'));
+        };
+        assert.equal(await library.createProject(), false);
+        assert.equal(library.getState().openCanvasId, 'c1');
+        assert.equal(library.getState().projects.length, 3);
+        assert.equal(storage.state.tree.projects.length, 3);
+        assert.equal(library.getState().project.id, 'p1');
+        assert.equal(library.getState().canvases.length, 3);
+        assert.equal(Object.keys(storage.state.tree.canvasParents).length, 3);
     });
 
     it('＋フォルダは開いているキャンバスの場所に「フォルダ 1」「フォルダ 2」と足され、閉じた親が開く', async () => {
@@ -314,7 +352,7 @@ describe('CanvasLibrary のプロジェクト・フォルダの中身ごとの�
         assert.equal(storage.state.tree.folders.some((folder) => folder.id === created.id), false);
     });
 
-    it('開いているキャンバスを含むフォルダを消すと、残りのうち新しいものへ切り替わる', async () => {
+    it('開いているキャンバスを含むフォルダを消すと、同じプロジェクトの残りのうち新しいものへ切り替わる', async () => {
         const { storage, library } = await startLibrary();
         assert.equal(library.getState().openCanvasId, 'c1');
         assert.equal(await library.deleteNode('f1'), true);
@@ -323,13 +361,38 @@ describe('CanvasLibrary のプロジェクト・フォルダの中身ごとの�
         assert.equal(library.getState().issue, null);
     });
 
-    it('開いているキャンバスを含むプロジェクトを消すと、残りのうち新しいものへ切り替わる', async () => {
+    it('開いているキャンバスを含むフォルダを消しても、別のプロジェクトの新しいキャンバスへは飛ばない', async () => {
+        const storage = createFolderStorage();
+        storage.state.records.set('c3', makeRecord('c3', '無題 1', 9));
+        storage.state.records.delete('c2');
+        delete storage.state.tree.canvasParents.c2;
+        const library = createLibrary(storage);
+        await library.start();
+        assert.equal(library.getState().openCanvasId, 'c3');
+        assert.equal(await library.openCanvas('c1'), true);
+        assert.equal(await library.deleteNode('f1'), true);
+        const openId = library.getState().openCanvasId;
+        assert.notEqual(openId, 'c3');
+        assert.equal(storage.state.tree.canvasParents[openId], 'p1');
+        assert.equal(library.getState().project.id, 'p1');
+    });
+
+    it('開いているキャンバスを含むプロジェクトを消すと、名前順の先頭のプロジェクトの最後に開いていたキャンバスへ切り替わる', async () => {
         const { storage, library } = await startLibrary();
         assert.equal(await library.openCanvas('c3'), true);
         assert.equal(await library.deleteNode('p2'), true);
         assert.equal(library.getState().openCanvasId, 'c1');
+        assert.equal(library.getState().project.id, 'p1');
         assert.equal(storage.state.records.has('c3'), false);
         assert.deepEqual(storage.state.tree.projects, [{ id: 'p1', name: 'Game A' }]);
+    });
+
+    it('プロジェクトを消した先では、そのプロジェクトの最後に開いていたキャンバスが先頭になる', async () => {
+        const { library } = await startLibrary();
+        assert.equal(await library.openCanvas('c2'), true);
+        assert.equal(await library.openCanvas('c3'), true);
+        assert.equal(await library.deleteNode('p2'), true);
+        assert.equal(library.getState().openCanvasId, 'c2');
     });
 
     it('何も残らなければ、プロジェクトを消したときは一番目のプロジェクトに新しい空のキャンバスを作る', async () => {
@@ -516,6 +579,11 @@ describe('CanvasLibrary のプロジェクト・フォルダの操作の受理�
         assert.equal(await library.renameNode('f1', 'x'), false);
         assert.equal(await library.deleteNode('f1'), false);
         assert.equal(await library.moveNode('c2', 'f1'), false);
+        assert.equal(await library.createProject(), false);
+        while (release === undefined) {
+            await Promise.resolve();
+        }
+        storage.commitTreeChange = original;
         release();
         assert.equal(await creating, true);
         assert.equal(library.getState().busy, false);

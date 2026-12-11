@@ -280,6 +280,8 @@ const AUTOSAVE_DELAY_MS = 500;
  *   - 受理条件はどれも読み込み中・処理中・`'unavailable'`でない（`MenuItemRules.isCanvasManageLocked`と同じ）。`#isBusy`で直列化し、受理したら知らせを消し、rejectしない。
  *     ただし落とせない`moveNode`（`resolveDropParent`を通らない移動）と空の名前の`renameNode`は、受理せず知らせにも触れない（知らせを消すのは、移動は落とせると分かった後、名前の変更は空でない名前を受け取った時点）。
  *     構成の書き込みは`commitTreeChange`の1回で、成功してからメモリの構成を変えて通知する（失敗は`console.warn`＋`'writeFailed'`でメモリは元のまま）。
+ *   - `createProject`は作ったプロジェクトへ切り替えて直下に「無題 1」を開く（`#prepareLeave`→構成の書き込み→`#createAndEnter(…, true)`）。切り替えが中止されたとき
+ *     （確認で「いいえ」・確定手順の失敗）は空のプロジェクトが残り、今のキャンバスのまま`false`。
  *   - 新しい名前は`CanvasNameRules`（「プロジェクト n」「フォルダ n」）。フォルダの置き場所は`#resolveCreationParentId()`で、作れたらその置き場所と上の連なりを開く。
  *   - 名前の変更：プロジェクトはほかのプロジェクトと、フォルダは同じ親のほかのフォルダと比べ、ぶつかれば`projectNameTaken`／`folderNameTaken`。
  *   - 移動：移せるかは`CanvasTreeRules.resolveDropParent`の結果が`parentId`と同じときだけ（自分・自分の中・今の親・プロジェクト・別のプロジェクトなどは`false`。本クラスに判定を書かない）。
@@ -290,7 +292,9 @@ const AUTOSAVE_DELAY_MS = 500;
  * ■ 削除（`deleteCanvas(id)`・中身ごとの削除`deleteNode(id)`）
  *   - `deleteNode`はプロジェクト・フォルダを中身（子孫のフォルダ・キャンバス）ごと消す。最後のプロジェクトは消せない（`false`）。中のキャンバスは消す前の構成から
  *     `listSubtree`で求め、記録の削除と構成からの除去を`commitTreeChange`の1回で書く（中が空でも構成を書く）。開いているキャンバスが中にあれば下の「開いているキャンバス」の手順、
- *     無ければ開いていないキャンバスの削除と同じ。新しい空のキャンバスの置き場所は、フォルダならその実際の親、プロジェクトなら消した後の一番目のプロジェクト。
+ *     無ければ開いていないキャンバスの削除と同じ。新しい空のキャンバスの置き場所は、フォルダならその実際の親、プロジェクトなら消した後の名前順の先頭のプロジェクト。
+ *     残りのキャンバスは同じプロジェクトの中から選び、別のプロジェクトへは飛ばない（キャンバス・フォルダは消す物の属するプロジェクト）。
+ *     開いているプロジェクトを消したときは名前順の先頭のプロジェクトへ、そのプロジェクトの最後に開いていたキャンバスを先頭にした候補で切り替える。
  *     成功したら消した識別子を閉じている識別子からも除く。下絵の記録は`UnderlayController.handleCanvasLibraryChange`が一覧の差で消す。
  *   - 対象は一覧の任意のキャンバス。受理条件：読み込み中・処理中・`'unavailable'`でない、`id`が一覧にある（確認の小窓は呼び出し側）。
  *   - 記録の削除と構成からの除去は1回の書き込み（`commitTreeChange`）で行い、成功してから要約と構成を変える（失敗は`'writeFailed'`でメモリは元のまま）。
@@ -300,7 +304,7 @@ const AUTOSAVE_DELAY_MS = 500;
  *     (4)記録を削除。失敗したら`#isSwitching = false`へ戻して中止し（開いているキャンバスのまま。`'writeFailed'`）、
  *     控えた未保存を元へ戻し、破棄した保留分と削除の`await`中の編集を保存するため自動保存を予約し直す（記録は残っているため、そのキャンバス自身へ書く）
  *     (5)成功したら一覧から除き、残りを最終更新日時の新しい順に読み込みを試して最初に読めたものを開く（切り替え処理の手順3〜6。
- *     手順2は不要）。1枚も残らない・すべて読めない場合は新しい空のキャンバスを作成して開く（置き場所は消したキャンバスの実際の親）。
+ *     手順2は不要。候補は同じプロジェクトの中だけ）。1枚も残らない・すべて読めない場合は新しい空のキャンバスを作成して開く（置き場所は消したキャンバスの実際の親）。
  *   - 削除したキャンバスの記録が復活しない理由：保留中の保存は(2)で破棄され、削除の開始から削除後の切り替え処理の手順5の終わり
  *     （`#enterCanvas`内）までの予約は`#isSwitching`で止められ（それ以降の予約は新しく開いたキャンバスのidで行われる）、
  *     削除前に生成済みの書き込みは削除より先に実行される（生成順）。削除のために`#openCanvasId`を`null`にする処理は設けない。
@@ -886,8 +890,9 @@ export class CanvasLibrary {
      * 受理条件：読み込み中・処理中・`'unavailable'`でない、`id`が一覧にある。受理しなければ何もせず`false`。
      * 記録の削除と構成からの除去は`commitTreeChange`の1回で書き、成功してから要約と構成を変える。
      * 開いていないキャンバスは一覧から除く（開いているキャンバス・図形一式・履歴・自動保存には触れない）。
-     * 開いているキャンバスは、保留中の保存を破棄し`#isSwitching = true`にしてから記録を削除し、成功したら残りのうち
-     * 最終更新日時の新しい順で最初に読めたものを開く（無ければ消したキャンバスの実際の親へ新しい空のキャンバスを作成して開く）。
+     * 開いているキャンバスは、保留中の保存を破棄し`#isSwitching = true`にしてから記録を削除し、成功したら残りのうち消したキャンバスと
+     * 同じプロジェクトの中で最終更新日時の新しい順に最初に読めたものを開く（別のプロジェクトへは飛ばない。同じプロジェクトに残らなければ、
+     * 別のプロジェクトにキャンバスがあっても、消したキャンバスの実際の親へ新しい空のキャンバスを作成して開く）。
      * 削除に失敗した場合は`console.warn`＋`'writeFailed'`で一覧に残し（開いているキャンバスなら`#isSwitching = false`へ戻して
      * 自動保存を予約し直す）、`false`。rejectしない。
      * @param {string} id 削除するキャンバスの識別子
@@ -905,7 +910,11 @@ export class CanvasLibrary {
             if (id !== this.#openCanvasId) {
                 return await this.#deleteClosedCanvases([id], nextTree);
             }
-            return await this.#deleteOpenCanvases([id], nextTree, resolveParentId(this.#tree, id));
+            return await this.#deleteOpenCanvases([id], nextTree, {
+                projectId: resolveProjectId(this.#tree, id),
+                preferredId: null,
+                fallbackParentId: resolveParentId(this.#tree, id)
+            });
         } catch (error) {
             console.warn('CanvasLibrary: キャンバスの削除で予期しないエラーが発生しました。', error);
             return false;
@@ -916,10 +925,14 @@ export class CanvasLibrary {
     }
 
     /**
-     * 空のプロジェクト「プロジェクト n」を足す（クラスJSDocの「プロジェクト・フォルダの操作」参照）。
-     * 受理条件：読み込み中・処理中・`'unavailable'`でない。受理したら知らせを消す。構成の書き込み（`commitTreeChange`）が成功してからメモリの構成を変えて通知する
-     * （失敗は`console.warn`＋`'writeFailed'`でメモリは元のまま）。rejectしない。
-     * @returns {Promise<boolean>} 足したか
+     * 空のプロジェクト「プロジェクト n」を足し、そのプロジェクトへ切り替えて直下に「無題 1」を作って開く
+     * （クラスJSDocの「プロジェクト・フォルダの操作」参照）。
+     * 受理条件：読み込み中・処理中・`'unavailable'`でない。受理したら知らせを消す。手順：(1)`#prepareLeave()`（保存に失敗していれば作らず`false`）
+     * (2)構成の書き込み（`commitTreeChange`）が成功してからメモリの構成を変えて通知する（失敗は`console.warn`＋`'writeFailed'`でメモリは元のまま。`false`）
+     * (3)`#createAndEnter(null, 新しいプロジェクト, null, [], true)`で「無題 1」を作って開く（記録を書けないときの確認の小窓・確定手順を通る）。
+     * (3)が中止された（確認で「いいえ」・確定手順の失敗）ときは、空のプロジェクトは構成に残り、今のキャンバスのまま`false`
+     * （次にそのプロジェクトへ切り替えると「無題 1」が作られる）。rejectしない。
+     * @returns {Promise<boolean>} 作って切り替えたか
      */
     async createProject() {
         if (!this.#canAcceptOperation()) {
@@ -929,8 +942,15 @@ export class CanvasLibrary {
         this.#isBusy = true;
         this.#notifyChange();
         try {
-            const nextTree = addProject(this.#tree, { id: this.#issueNodeId('project'), name: nextProjectName(this.#tree) });
-            return await this.#commitTreeOnly(nextTree);
+            if (!(await this.#prepareLeave())) {
+                return false;
+            }
+            const projectId = this.#issueNodeId('project');
+            const nextTree = addProject(this.#tree, { id: projectId, name: nextProjectName(this.#tree) });
+            if (!(await this.#commitTreeOnly(nextTree))) {
+                return false;
+            }
+            return await this.#createAndEnter(null, projectId, null, [], true);
         } catch (error) {
             console.warn('CanvasLibrary: プロジェクトの作成で予期しないエラーが発生しました。', error);
             return false;
@@ -1027,8 +1047,10 @@ export class CanvasLibrary {
      * プロジェクト・フォルダを中身（子孫のフォルダ・キャンバス）ごと削除する（クラスJSDocの「削除」参照。確認の小窓は呼び出し側）。
      * 受理条件：読み込み中・処理中・`'unavailable'`でない、`id`が構成のプロジェクトかフォルダ、最後のプロジェクトでない（そのときは`false`）。
      * 中のキャンバスは消す前の構成から`listSubtree`で求め、記録の削除と構成からの除去は`commitTreeChange`の1回で書く。
-     * 開いているキャンバスが中にあれば`#deleteOpenCanvases`（残りへ切り替え。残らなければ`fallbackParentId`へ新しい空のキャンバス。
-     * 置き場所はフォルダならその実際の親、プロジェクトなら新しい構成の一番目のプロジェクト）、無ければ`#deleteClosedCanvases`（中が空でも構成を書く）。
+     * 開いているキャンバスが中にあれば`#deleteOpenCanvases`（フォルダは同じプロジェクトの残りへ切り替え、別のプロジェクトへは飛ばない。残らなければ
+     * 置き場所へ新しい空のキャンバス。置き場所はフォルダならその実際の親。プロジェクトは新しい構成の名前順の先頭のプロジェクトへ、
+     * そのプロジェクトで最後に開いていたキャンバスを先頭にした候補で切り替え、残らなければそのプロジェクトの直下に新しい空のキャンバス）、
+     * 無ければ`#deleteClosedCanvases`（中が空でも構成を書く）。
      * 成功したら消した識別子を閉じている識別子から除く。失敗は`'writeFailed'`でメモリは元のまま。rejectしない。
      * @param {string} id プロジェクトかフォルダの識別子
      * @returns {Promise<boolean>} 削除したか
@@ -1048,8 +1070,22 @@ export class CanvasLibrary {
             const hasOpenCanvas = this.#openCanvasId !== null && inside.canvasIds.includes(this.#openCanvasId);
             let deleted;
             if (hasOpenCanvas) {
-                const fallbackParentId = kind === 'project' ? resolveFirstProjectId(nextTree) : resolveParentId(this.#tree, id);
-                deleted = await this.#deleteOpenCanvases(inside.canvasIds, nextTree, fallbackParentId);
+                let destination;
+                if (kind === 'project') {
+                    const target = resolveFirstProjectId(nextTree);
+                    destination = {
+                        projectId: target,
+                        preferredId: this.#projectLastOpenedIds.get(target) ?? null,
+                        fallbackParentId: target
+                    };
+                } else {
+                    destination = {
+                        projectId: resolveProjectId(this.#tree, id),
+                        preferredId: null,
+                        fallbackParentId: resolveParentId(this.#tree, id)
+                    };
+                }
+                deleted = await this.#deleteOpenCanvases(inside.canvasIds, nextTree, destination);
             } else {
                 deleted = await this.#deleteClosedCanvases(inside.canvasIds, nextTree);
             }
@@ -1593,12 +1629,16 @@ export class CanvasLibrary {
      * （`#enterCanvas`内）で`false`に戻る）(4)記録の削除と構成の書き込み（`commitTreeChange`の1回）。失敗したら`#isSwitching = false`へ戻して中止し、`'writeFailed'`とし、
      * 未保存を元へ戻し（キャンバスが開いたまま残るため）、破棄した保留分と`await`中の編集を保存するため`#scheduleSave()`で予約し直す (5)成功したら一覧から除き構成を`nextTree`にし、残りを最終更新日時の
      * 新しい順に`#openFirstLoadable`で開く（作業データは保存先から取得。読めるものが無ければ`fallbackParentId`へ新しい空のキャンバスを作成して開く）。
+     * 開く候補は`projectId`のプロジェクトの中のキャンバスだけで（別のプロジェクトへは飛ばない）、`preferredId`があれば先頭にする（`#orderCandidates`）。
      * @param {string[]} canvasIds 削除するキャンバスの識別子（開いているキャンバスを含むこと）
      * @param {import('./CanvasTreeRules.js').CanvasTree} nextTree 削除後の構成
-     * @param {string|null} fallbackParentId 新しい空のキャンバスを作るときの置き場所
+     * @param {Object} destination 削除の後に開く先
+     * @param {string|null} destination.projectId 候補を絞るプロジェクトの識別子（キャンバス・フォルダの削除は消す物の属するプロジェクト、プロジェクトの削除は残りの名前順の先頭）
+     * @param {string|null} destination.preferredId 候補の先頭へ出すキャンバスの識別子（プロジェクトの削除は切り替え先で最後に開いていたキャンバス。無ければ`null`）
+     * @param {string|null} destination.fallbackParentId 新しい空のキャンバスを作るときの置き場所
      * @returns {Promise<boolean>} 削除したか
      */
-    async #deleteOpenCanvases(canvasIds, nextTree, fallbackParentId) {
+    async #deleteOpenCanvases(canvasIds, nextTree, { projectId, preferredId, fallbackParentId }) {
         // (1)
         this.#prepareSwitch();
         // (2)
@@ -1625,7 +1665,7 @@ export class CanvasLibrary {
         // (5)
         this.#forgetCanvases(canvasIds);
         this.#tree = nextTree;
-        await this.#openFirstLoadable(this.#sortedSummaries(), async (summary) => {
+        await this.#openFirstLoadable(this.#orderCandidates(projectId, preferredId), async (summary) => {
             const record = await this.#storage.getRecord(summary.id);
             return record ? record.document : null;
         }, fallbackParentId);

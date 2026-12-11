@@ -596,3 +596,68 @@ describe('CanvasLibrary.switchProject', () => {
         assert.ok(count >= 2);
     });
 });
+
+describe('CanvasLibrary.createProject の切り替え前の保存', () => {
+    it('保存に失敗している間（writeFailed の保留）はプロジェクトを作らず、今のキャンバスのまま', async (t) => {
+        silenceWarn(t);
+        const storage = createSwitchStorage();
+        const { library, model, history } = createLibraryParts(storage);
+        await library.start();
+        history.beginEdit();
+        model.addShape(makeRectItem('shape-9').shape);
+        assert.equal(history.commitEdit(), true);
+        storage.state.failPut = true;
+        assert.equal(await library.createProject(), false);
+        const state = library.getState();
+        assert.equal(state.openCanvasId, 'c1');
+        assert.equal(state.projects.length, 3);
+        assert.equal(storage.state.tree.projects.length, 3);
+        assert.equal(state.issue, 'writeFailed');
+        assert.equal(state.busy, false);
+    });
+
+    it('作ったプロジェクトの値が最後に開いていたキャンバスとして覚えられ、元のプロジェクトの値は残る', async () => {
+        const storage = createSwitchStorage();
+        const library = createLibrary(storage);
+        await library.start();
+        assert.equal(await library.createProject(), true);
+        const state = library.getState();
+        assert.equal(state.project.name, 'プロジェクト 1');
+        assert.equal(state.openCanvasName, '無題 1');
+        assert.equal(await library.switchProject('p1'), true);
+        assert.equal(library.getState().openCanvasId, 'c1');
+    });
+});
+
+describe('CanvasLibrary の削除の後に開くキャンバス（プロジェクト単位）', () => {
+    it('開いているプロジェクトを消すと、名前順の先頭のプロジェクトの最後に開いていたキャンバスを先頭に切り替わる', async () => {
+        const storage = createSwitchStorage();
+        const library = createLibrary(storage);
+        await library.start();
+        // Empty（名前順の先頭）→ Game A / Game B の順。Game B で c5 を最後に開いておく
+        assert.equal(await library.switchProject('p2'), true);
+        assert.equal(await library.openCanvas('c5'), true);
+        assert.equal(await library.switchProject('p1'), true);
+        assert.equal(await library.openCanvas('c2'), true);
+        assert.equal(await library.renameNode('p2', 'A first'), true);
+        // 名前順の先頭は「A first」（p2）。p1 を消すと p2 の最後に開いていた c5 が開く
+        assert.equal(await library.deleteNode('p1'), true);
+        assert.equal(library.getState().openCanvasId, 'c5');
+        assert.equal(library.getState().project.id, 'p2');
+    });
+
+    it('開いているフォルダの中のキャンバスを消すと、別のプロジェクトの新しいキャンバスへ飛ばず同じプロジェクトに残りがなければ親に「無題 n」ができる', async () => {
+        const storage = createSwitchStorage();
+        const library = createLibrary(storage);
+        await library.start();
+        assert.equal(await library.createFolder(), true);
+        const folderId = storage.state.tree.folders[0].id;
+        assert.equal(await library.moveNode('c1', folderId), true);
+        assert.equal(await library.moveNode('c2', folderId), true);
+        assert.equal(await library.deleteNode(folderId), true);
+        const state = library.getState();
+        assert.equal(state.project.id, 'p1');
+        assert.equal(storage.state.tree.canvasParents[state.openCanvasId], 'p1');
+        assert.equal(state.openCanvasName, '無題 1');
+    });
+});
