@@ -319,7 +319,7 @@
         *   テスト：`CanvasFileOperations.test.js` に `reportSavedDataEraseFailed` で `fileNotice` が立ち通知されること、`CanvasPalette.test.js` に文言と、`window.confirm` の仮の値で2回の確認（1回目のキャンセルで2回目を出さず `false`・2回目のキャンセルで `false`・両方 OK で `true`・文面）を足す。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク10を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク11: メニューの「保存データをすべて消去する」とつなぐ所
+*   [x] タスク11: メニューの「保存データをすべて消去する」とつなぐ所
     *   **監査** : あり（メニューの定義の追加とつなぐ所。`MenuBarWiring` が `commands` を確かめる）
     *   **対象ファイル** :
         *   `./js/core/MenuItemRules.js` :（更新）
@@ -419,7 +419,10 @@
 
 ### タスク11: メニューの「保存データをすべて消去する」とつなぐ所
 *   **作業内容** :
-    *   （未記入）
+    *   `MenuItemRules.js`：「ファイル」の末尾に `SEPARATOR` と `eraseSavedData` の項目（`command: 'eraseSavedData'`・`title`）を追加。`resolveMenuItemStates` の `enabledById` に `eraseSavedData: listEnabled`。JSDoc（押せる条件・`MENU_DEFINITIONS` の「ボタンを持たない」列挙・`isCanvasManageLocked` の共有先の列挙・先頭の責務定義（3行のまま））を更新。
+    *   `main.js`：`canvasStorage`・`underlayStorage`・`pngSizeStorage` の定数を追加して今の注入先へ渡した。`canvasPalette` の生成の後に `savedDataEraser`（`SavedDataEraser`）を生成（コメント付き）、`import` を追加、`commands.eraseSavedData: () => savedDataEraser.eraseAll()` を追加。
+    *   テスト（`MenuItemRules.test.js`）：「ファイル」の並び・項目数（40→41）・`command` の名前（15個）・`title` の列挙（7つ）を直し、`eraseSavedData` の押せる条件（全8通りで `!isListLocked`、`canManage` 偽でも押せる）を追加。
+    *   `node --test` は fail 0（pass 6237）、`node tools/check-rules.js` は合格。
 
 ### タスク12: 開発資料（`PROJECT_ARCHITECTURE.md`）へ『開発資料の更新予定』を反映する（固定タスク）
 *   **作業内容** :
@@ -449,3 +452,4 @@
 *   **起動時の候補の並べ方を共通にする**：起動時の「最後に開いていたキャンバスを先頭にし、残りは新しい順」は、新しい `orderOpenCandidates` の `projectId: null`（絞らない）と同じ結果になるので、`CanvasLibrary.start()` の直書きをこの関数の呼び出しに置き換える（タスク4。該当する既存のテストが無いため、起動時のテストを `CanvasLibrary.project.test.js` に足して確かめる）。起動時は今までどおり全プロジェクトから選ぶ（最後に開いていたキャンバスのプロジェクトが開く。REQ の「起動時は今までどおり」）。
 *   **目視確認の推奨（テストプレイ）**：①上のプロジェクトの行の見た目（太字・長い名前の省略・✎・🗑 の並び）と、▾ の一覧がメニューのプルダウンと同じ見た目で行のすぐ下に開くこと・ツールバーや他のパネルの手前に出ること。②上のプロジェクトの行へのドラッグで落とし先が目立つこと。③開いているキャンバスを消してから次のキャンバスが開くまでの一瞬の見え方（上の「開いているキャンバスを消してから切り替えが終わるまで」）。④保存データの消去に失敗したときの知らせ欄で、「保存データを消去できませんでした。」と `'unavailable'` の文言「このブラウザでは保存できません。再読み込みすると編集内容は失われます。」が並んで出る見え方（ふだんは起こしにくい。ブラウザの設定でサイトの保存を禁じたときなど、起動時に `'unavailable'` になる状態で消去を押すと出ることがある）。
 *   **（タスク10）** `SavedDataEraser` を呼ぶ所・`confirmErase`/`reloadPage`/`reportFailure` の注入はタスク11（`main.js`）。`beginErase` の後に予期しない例外が出た場合（通知リスナー・`reloadPage`・失敗時の `failErase`／`reportFailure` が投げた等）は、最外の `catch` で `failErase()` を呼んで消去中のまま固まらないようにし（消去中でなければ何もしない）、まだ知らせていなければ `reportFailure()` も呼ぶ（二重には呼ばない）。これらの呼び出し自体の例外は `console.warn` に留め、`eraseAll` は reject せず `false`。
+*   **（タスク11）目視確認の推奨**：「ファイル」メニューの末尾に区切りと「保存データをすべて消去する」が出るか、処理中・読み込み中に押せないか、押して2段階の確認の後にページが読み込み直され（「ページを離れますか」が出ない）、プロジェクト 1・無題 1 から始まるか。`SavedDataEraser` はコンストラクタで依存を検査するため、`main.js` の注入の名前を変えるときは合わせること。

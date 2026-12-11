@@ -10,7 +10,7 @@ import { KeyboardShortcuts } from '../../js/core/KeyboardShortcuts.js';
 
 /** 表の項目idと表示する名前の並び（区切りは'-'）。 @type {Object<string, Array<[string, string]|string>>} */
 const EXPECTED_LAYOUT = {
-    file: [['newCanvas', '新規'], ['openFile', '開く'], ['importFile', 'インポート'], '-', ['exportSprite', '出力（JS）'], ['exportPng', '出力（PNG）'], '-', ['loadUnderlay', '下絵を読み込む'], ['removeUnderlay', '下絵を外す']],
+    file: [['newCanvas', '新規'], ['openFile', '開く'], ['importFile', 'インポート'], '-', ['exportSprite', '出力（JS）'], ['exportPng', '出力（PNG）'], '-', ['loadUnderlay', '下絵を読み込む'], ['removeUnderlay', '下絵を外す'], '-', ['eraseSavedData', '保存データをすべて消去する']],
     edit: [
         ['undo', '取り消し'], ['redo', 'やり直し'], '-',
         ['cut', '切り取り'], ['copy', 'コピー'], ['paste', '貼り付け'], ['pasteInPlace', '同じ位置に貼り付け'], '-',
@@ -96,9 +96,9 @@ describe('MENU_DEFINITIONS 項目の定義', () => {
         }
     });
 
-    it('全40項目で、idの重複が無い', () => {
-        assert.equal(ALL_ITEMS.length, 40);
-        assert.equal(new Set(ALL_ITEMS.map((entry) => entry.id)).size, 40);
+    it('全41項目で、idの重複が無い', () => {
+        assert.equal(ALL_ITEMS.length, 41);
+        assert.equal(new Set(ALL_ITEMS.map((entry) => entry.id)).size, 41);
     });
 
     it('checkableは6項目だけ', () => {
@@ -108,10 +108,10 @@ describe('MENU_DEFINITIONS 項目の定義', () => {
         );
     });
 
-    it('commandの名前は14個', () => {
+    it('commandの名前は15個', () => {
         assert.deepEqual(
             ALL_ITEMS.filter((entry) => entry.command !== null).map((entry) => entry.command),
-            ['createCanvas', 'openFile', 'importFile', 'exportSprite', 'exportPng', 'loadUnderlay', 'removeUnderlay', 'deleteSelectionOrVertices',
+            ['createCanvas', 'openFile', 'importFile', 'exportSprite', 'exportPng', 'loadUnderlay', 'removeUnderlay', 'eraseSavedData', 'deleteSelectionOrVertices',
                 'splitAtVertices', 'deleteSegments', 'convertToPath', 'toggleCompound', 'toggleDimUnselected', 'fitView'],
         );
     });
@@ -128,10 +128,10 @@ describe('MENU_DEFINITIONS 項目の定義', () => {
         }
     });
 
-    it('titleは開く・インポート・出力（JS）・出力（PNG）・下絵を読み込む・下絵を外すの6つだけが文字列', () => {
+    it('titleは開く・インポート・出力（JS）・出力（PNG）・下絵を読み込む・下絵を外す・保存データをすべて消去するの7つだけが文字列', () => {
         assert.deepEqual(
             ALL_ITEMS.filter((entry) => entry.title !== null).map((entry) => entry.id),
-            ['openFile', 'importFile', 'exportSprite', 'exportPng', 'loadUnderlay', 'removeUnderlay'],
+            ['openFile', 'importFile', 'exportSprite', 'exportPng', 'loadUnderlay', 'removeUnderlay', 'eraseSavedData'],
         );
     });
 
@@ -330,6 +330,15 @@ describe('resolveMenuItemStates', () => {
             const states = resolveMenuItemStates(createFacts({ fileState }));
             assert.equal(states.loadUnderlay.enabled, !isListLocked(fileState), JSON.stringify(fileState));
         }
+    });
+
+    it('保存データをすべて消去するは、fileStateの全8通りで !isListLocked（canManageによらない）', () => {
+        for (const fileState of allFileStates()) {
+            const states = resolveMenuItemStates(createFacts({ fileState }));
+            assert.equal(states.eraseSavedData.enabled, !isListLocked(fileState), JSON.stringify(fileState));
+        }
+        const unmanageable = resolveMenuItemStates(createFacts({ fileState: { loading: false, busy: false, canManage: false } }));
+        assert.equal(unmanageable.eraseSavedData.enabled, true);
     });
 
     it('下絵を外すはhasUnderlayがtrueのときだけ押せる（true以外は押せない）', () => {

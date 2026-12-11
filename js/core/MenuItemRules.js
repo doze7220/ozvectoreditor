@@ -1,5 +1,5 @@
 /**
- * 責務：メニューの項目の定義と、項目ごとの押せる/押せない・✓の規則、キャンバスの管理のロック（メニューの新規・開くと、キャンバスの一覧の行のボタン（プロジェクト・フォルダの行の✎・🗑と下端の＋プロジェクト・＋フォルダを含む）と、キャンバスの一覧の行のドラッグが共有する）。
+ * 責務：メニューの項目の定義と、項目ごとの押せる/押せない・✓の規則、キャンバスの管理のロック（メニューの新規・開くと、キャンバスの一覧の行のボタン（プロジェクトの行の✎・🗑・プロジェクトの一覧の切り替え・プロジェクト・フォルダの行の✎・🗑と下端の＋プロジェクト・＋フォルダを含む）と、キャンバスの一覧の行のドラッグが共有する）。
  * 状態を持たず、DOMにも触れない。importは`ItemListRules`の`isListLocked`と`UnderlayToolRules`の`acceptsShapePaste`だけ。`wiring/MenuBarWiring`・`main.js`（`isCanvasManageLocked`のみ）から使う。`palette/MenuBar`は型の形を揃えるだけでimportしない。
  * `core/`に置く理由は`SidePanelLayoutRules`の先頭と同じ。`KeyboardShortcuts`の対応表はimportしない（対応表と項目のキーの表記・呼ぶ注入の関数名は`MenuItemRules.test.js`が突き合わせる）。
  */
@@ -100,7 +100,7 @@ function menu(id, label, entries) {
 
 /**
  * メニューの定義（ファイル・編集・パス・表示の順）。項目・区切りの並びはこの1か所。
- * 取り消し・やり直し・削除・結合と、新規・出力（JS）・出力（PNG）・開く・インポート・下絵を読み込む・下絵を外すは、ボタンを持たずメニューの項目だけで行う（`index.html`にこれらのボタンは無く、`CanvasPalette`のパネルにもボタンの段は無い）。
+ * 取り消し・やり直し・削除・結合と、新規・出力（JS）・出力（PNG）・開く・インポート・下絵を読み込む・下絵を外す・保存データをすべて消去するは、ボタンを持たずメニューの項目だけで行う（`index.html`にこれらのボタンは無く、`CanvasPalette`のパネルにもボタンの段は無い）。
  * ステータスバー・オプションバー・左のツールバーのボタンの移動と、この定義にない項目の追加（キーの割り当ての追加・変更を含む）は無い。
  * @type {ReadonlyArray<Readonly<MenuDefinition>>}
  */
@@ -132,6 +132,11 @@ export const MENU_DEFINITIONS = Object.freeze([
         item('removeUnderlay', '下絵を外す', null, null, undefined, {
             command: 'removeUnderlay',
             title: '開いているキャンバスの下絵を消します（取り消せません）',
+        }),
+        SEPARATOR,
+        item('eraseSavedData', '保存データをすべて消去する', null, null, undefined, {
+            command: 'eraseSavedData',
+            title: 'ブラウザに保存しているキャンバス・プロジェクト・フォルダ・下絵・覚えている設定をすべて消去します（取り消せません）',
         }),
     ]),
     menu('edit', '編集', [
@@ -185,7 +190,7 @@ export const MENU_DEFINITIONS = Object.freeze([
 ]);
 
 /**
- * キャンバスの管理（新規・開く・一覧の行の開く/✎/🗑（プロジェクト・フォルダの行の✎・🗑を含む）・下端の＋プロジェクト・＋フォルダ）をロックする状態かを判定する。
+ * キャンバスの管理（新規・開く・一覧の行の開く/✎/🗑（プロジェクト・フォルダの行の✎・🗑を含む）・上のプロジェクトの行の✎・🗑・プロジェクトの一覧の切り替え・下端の＋プロジェクト・＋フォルダ）をロックする状態かを判定する。
  * メニューの新規・開くの項目の判定と、`CanvasPalette`の行のボタン・下端の2つのボタンの`disabled`（`main.js`が`actions.isManageLocked`へ注入）と、キャンバスの一覧の行のドラッグ（`main.js`が`CanvasListRowDrag`の`isLocked`へ注入）の1か所。
  * @param {{loading: boolean, busy: boolean, canManage: boolean}} fileState `loading`・`busy`・`canManage`を読む（ほかの項目を持つ値を渡してもよい）
  * @returns {boolean} ロック中なら`true`（`isListLocked(fileState)`が真、または`canManage`が`true`でないとき）
@@ -201,7 +206,7 @@ export function isCanvasManageLocked(fileState) {
  * キーの無い全体を画面に収める・選択パス以外を半透明にするも常に押せる（キーの受理とは関係なく、押したときの表示の切り替え・調整が常にできるため）。
  * 出力（PNG）は出力（JS）が押せる条件に加え、見えている図形が1つ以上のとき押せる。
  * 貼り付け・同じ位置に貼り付けはクリップボードが空でなく、かつ「下絵」ツール中でないとき押せる。
- * 下絵を読み込むはインポートと同じ（読み込み中・処理中でない。`canManage`は見ない）、下絵を外すは開いているキャンバスに下絵があるとき（`hasUnderlay`）押せる。
+ * 下絵を読み込む・保存データをすべて消去するはインポートと同じ（読み込み中・処理中でない。`canManage`は見ない）、下絵を外すは開いているキャンバスに下絵があるとき（`hasUnderlay`）押せる。
  * @param {MenuItemFacts} facts 照会の値の組
  * @returns {Object<string, MenuItemState>} 全項目のidをキーにした新しいオブジェクト
  */
@@ -222,6 +227,7 @@ export function resolveMenuItemStates(facts) {
         exportSprite: listEnabled,
         exportPng: listEnabled && typeof facts.visibleShapeCount === 'number' && facts.visibleShapeCount > 0,
         loadUnderlay: listEnabled,
+        eraseSavedData: listEnabled,
         removeUnderlay: facts.hasUnderlay === true,
         undo: facts.canUndo === true || facts.hasDraftShape === true,
         redo: facts.canRedo === true,

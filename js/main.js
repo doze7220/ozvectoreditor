@@ -38,6 +38,7 @@ import { DocumentFileIO } from './io/DocumentFileIO.js';
 import { CanvasFileOperations } from './edit/CanvasFileOperations.js';
 import { SpriteRasterizer } from './io/SpriteRasterizer.js';
 import { PngSizeStorage } from './io/PngSizeStorage.js';
+import { SavedDataEraser } from './edit/SavedDataEraser.js';
 import { PngExportWiring } from './wiring/PngExportWiring.js';
 import { CanvasPalette } from './palette/CanvasPalette.js';
 import { CanvasNameConflictDialog } from './palette/CanvasNameConflictDialog.js';
@@ -140,8 +141,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // canvasFileOperationsは後でconst宣言されるが、reportNoticeが呼ばれるのは利用者の操作の後だけ（起動時には呼ばれない）。
     // getCanvasCenterWorldは関数宣言（巻き上げ）なので、ここから参照してよい。
     const underlayImageReader = new DocumentFileIO();
+    const underlayStorage = new UnderlayStorage();
     const underlayController = new UnderlayController({
-        storage: new UnderlayStorage(),
+        storage: underlayStorage,
         decodeImage: (blob) => underlayImageReader.readImage(blob),
         getViewCenter: () => getCanvasCenterWorld(),
         showUnderlay: () => displayState.setUnderlayVisible(true),
@@ -722,8 +724,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // ビュー変換の初期表示化はresetViewToCenter()（原点をキャンバス中央へ）を注入する（再描画・UI同期は既存のonChange経路に任せる）
     // confirmOpenUnsavedが使うcanvasPaletteは後でconst宣言されるが、呼ばれるのは起動後の利用者の操作のみ
     // （起動時の#createAndEnterでは呼ばれない）
+    const canvasStorage = new CanvasStorage();
     const canvasLibrary = new CanvasLibrary({
-        storage: new CanvasStorage(),
+        storage: canvasStorage,
         model,
         historyManager,
         prepareSwitch: () => applyMode(OperationMode.SELECT),
@@ -756,9 +759,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 出力（PNG）の小窓の配線はPngExportWiring（wiring/）が、幅と高さの記憶はPngSizeStorage（io/）が、
     // PNGの描き出しはSpriteRasterizer（io/。上のCanvasFileOperationsへ注入）が持つ。ここは生成・注入のみを行う。
+    const pngSizeStorage = new PngSizeStorage();
     const pngExportWiring = new PngExportWiring({
         dialogElement: document.getElementById('png-export-dialog'),
-        sizeStorage: new PngSizeStorage(),
+        sizeStorage: pngSizeStorage,
         exportPng: (width, height) => canvasFileOperations.exportPng(width, height)
     });
 
@@ -782,6 +786,19 @@ document.addEventListener('DOMContentLoaded', () => {
         onImportFile: (file) => canvasFileOperations.importFile(file),
         onUnderlayFile: (file) => underlayController.loadImage(file),
         isManageLocked: isCanvasManageLocked
+    });
+
+    // 保存データをすべて消去する手順（受理・確認・消す順・失敗の扱い・読み込み直し）の持ち主はSavedDataEraser（edit/）。ここは生成と注入のみを行う。
+    // 読み込み直すときの「ページを離れますか」の確認（beforeunload）は、消去中のcanvasLibrary.hasUnsavedChanges()が偽なので出ない（beforeunloadの配線は変えない）。
+    const savedDataEraser = new SavedDataEraser({
+        getState: () => canvasFileOperations.getState(),
+        canvasLibrary,
+        canvasStorage,
+        underlayStorage,
+        pngSizeStorage,
+        confirmErase: () => canvasPalette.confirmEraseSavedData(),
+        reloadPage: () => window.location.reload(),
+        reportFailure: () => canvasFileOperations.reportSavedDataEraseFailed()
     });
 
     // キャンバスの一覧の行のドラッグ（移す）の進行。ロックは行のボタンと同じ規則isCanvasManageLockedを注入する。
@@ -1483,6 +1500,7 @@ document.addEventListener('DOMContentLoaded', () => {
             exportPng: () => pngExportWiring.open(),
             loadUnderlay: () => canvasPalette.openUnderlayPicker(),
             removeUnderlay: () => underlayController.remove(),
+            eraseSavedData: () => savedDataEraser.eraseAll(),
             deleteSelectionOrVertices: () => inputTracker.deleteSelectionOrVertices(),
             splitAtVertices: () => performPathSplit(() => pathSplitEditor.splitAtSelectedVertices()),
             deleteSegments: () => performPathSplit(() => pathSplitEditor.deleteSelectedSegments()),
