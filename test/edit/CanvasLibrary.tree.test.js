@@ -137,7 +137,8 @@ describe('CanvasLibrary の構成の状態', () => {
         });
         const library = createLibrary(storage);
         await library.start();
-        assert.deepEqual(summarizeRows(library), ['project:プロジェクト 1:0', 'canvas:a:1', 'canvas:b:1']);
+        assert.deepEqual(summarizeRows(library), ['canvas:a:0', 'canvas:b:0']);
+        assert.equal(library.getState().project.name, 'プロジェクト 1');
         assert.equal(storage.state.commitCount, 1);
         assert.equal(storage.state.putCount, 0);
         assert.equal(storage.state.tree.projects.length, 1);
@@ -157,8 +158,9 @@ describe('CanvasLibrary の構成の状態', () => {
         const library = createLibrary(storage);
         await library.start();
         assert.deepEqual(summarizeRows(library), [
-            'project:ゲーム:0', 'folder:敵:1', 'canvas:inner:2', 'canvas:alpha:1', 'canvas:zeta:1'
+            'folder:敵:0', 'canvas:inner:1', 'canvas:alpha:0', 'canvas:zeta:0'
         ]);
+        assert.equal(library.getState().project.name, 'ゲーム');
         assert.equal(storage.state.commitCount, 0);
     });
 
@@ -174,8 +176,9 @@ describe('CanvasLibrary の構成の状態', () => {
         const library = createLibrary(storage);
         await library.start();
         assert.deepEqual(summarizeRows(library), [
-            'project:A:0', 'folder:孤児:1', 'canvas:lost:1', 'project:B:0'
+            'folder:孤児:0', 'canvas:lost:0'
         ]);
+        assert.equal(library.getState().project.name, 'A');
     });
 
     it('開閉で行が隠れ、保存先へ書かれ、再起動で戻る', async () => {
@@ -189,27 +192,27 @@ describe('CanvasLibrary の構成の状態', () => {
         });
         const library = createLibrary(storage);
         await library.start();
-        assert.equal(summarizeRows(library).length, 3);
+        assert.equal(summarizeRows(library).length, 2);
         assert.equal(library.toggleNodeCollapsed('folder-1'), true);
-        assert.deepEqual(summarizeRows(library), ['project:P:0', 'folder:F:1']);
-        assert.equal(library.getState().rows[1].collapsed, true);
+        assert.deepEqual(summarizeRows(library), ['folder:F:0']);
+        assert.equal(library.getState().rows[0].collapsed, true);
         assert.deepEqual(storage.state.collapsed, ['folder-1']);
         assert.equal(library.toggleNodeCollapsed('c1'), false);
         assert.equal(library.toggleNodeCollapsed('unknown'), false);
 
         library.toggleNodeCollapsed('folder-1');
         assert.deepEqual(storage.state.collapsed, []);
-        library.toggleNodeCollapsed('project-1');
+        library.toggleNodeCollapsed('folder-1');
         const restarted = createLibrary(storage);
         await restarted.start();
-        assert.deepEqual(summarizeRows(restarted), ['project:P:0']);
+        assert.deepEqual(summarizeRows(restarted), ['folder:F:0']);
     });
 
     it('開閉は処理中でも受け付ける', async () => {
         const storage = createFakeStorage({ records: [makeRecord('c1', 'one', 1)] });
         const library = createLibrary(storage);
         await library.start();
-        const projectId = library.getState().rows[0].id;
+        const projectId = library.getState().project.id;
         const pending = library.createCanvas();
         assert.equal(library.getState().busy, true);
         assert.equal(library.toggleNodeCollapsed(projectId), true);
@@ -222,10 +225,10 @@ describe('CanvasLibrary の構成の状態', () => {
         const library = createLibrary(storage);
         await library.start();
         assert.equal(library.getState().issue, 'unavailable');
-        assert.deepEqual(summarizeRows(library), ['project:プロジェクト 1:0', 'canvas:無題 1:1']);
-        const projectId = library.getState().rows[0].id;
+        assert.deepEqual(summarizeRows(library), ['canvas:無題 1:0']);
+        const projectId = library.getState().project.id;
         assert.equal(library.toggleNodeCollapsed(projectId), true);
-        assert.deepEqual(summarizeRows(library), ['project:プロジェクト 1:0']);
+        assert.deepEqual(summarizeRows(library), ['canvas:無題 1:0']);
         assert.equal(storage.state.collapsedWrites, 0);
         assert.equal(storage.state.commitCount, 0);
     });
@@ -234,11 +237,48 @@ describe('CanvasLibrary の構成の状態', () => {
         const storage = createFakeStorage({ records: [makeRecord('c1', 'one', 1)] });
         const library = createLibrary(storage);
         assert.deepEqual(library.getState().rows, []);
+        assert.equal(library.getState().project, null);
+        assert.deepEqual(library.getState().projects, []);
         const starting = library.start();
         assert.deepEqual(library.getState().rows, []);
+        assert.equal(library.getState().project, null);
+        assert.deepEqual(library.getState().projects, []);
         await starting;
         assert.equal(library.getState().rows.length > 0, true);
         assert.equal(library.getState().treeNotice, null);
+    });
+
+    it('project・projects は名前順で、開いているキャンバスの属するプロジェクトが isOpen・deletable は2つ以上で真', async () => {
+        const storage = createFakeStorage({
+            records: [makeRecord('c1', 'one', 1), makeRecord('c2', 'two', 2)],
+            tree: {
+                projects: [{ id: 'project-b', name: 'B' }, { id: 'project-a', name: 'A' }],
+                folders: [],
+                canvasParents: { c1: 'project-a', c2: 'project-b' }
+            }
+        });
+        const library = createLibrary(storage);
+        await library.start();
+        const state = library.getState();
+        assert.equal(state.openCanvasId, 'c2');
+        assert.deepEqual(state.projects, [
+            { id: 'project-a', name: 'A', isOpen: false, deletable: true },
+            { id: 'project-b', name: 'B', isOpen: true, deletable: true }
+        ]);
+        assert.deepEqual(state.project, { id: 'project-b', name: 'B', deletable: true });
+        assert.deepEqual(summarizeRows(library), ['canvas:two:0']);
+        assert.equal(await library.openCanvas('c1'), true);
+        assert.deepEqual(library.getState().project, { id: 'project-a', name: 'A', deletable: true });
+        assert.deepEqual(summarizeRows(library), ['canvas:one:0']);
+        assert.equal(library.getState().projects.find((p) => p.isOpen).id, 'project-a');
+    });
+
+    it('プロジェクトが1つなら project.deletable は偽', async () => {
+        const storage = createFakeStorage({ records: [makeRecord('c1', 'one', 1)] });
+        const library = createLibrary(storage);
+        await library.start();
+        assert.equal(library.getState().project.deletable, false);
+        assert.equal(library.getState().projects[0].deletable, false);
     });
 
     it('構成の書き込みの失敗でも起動は続く', async (t) => {
@@ -248,7 +288,7 @@ describe('CanvasLibrary の構成の状態', () => {
         await library.start();
         assert.equal(library.getState().issue, null);
         assert.equal(library.getState().openCanvasId, 'c1');
-        assert.deepEqual(summarizeRows(library), ['project:プロジェクト 1:0', 'canvas:one:1']);
+        assert.deepEqual(summarizeRows(library), ['canvas:one:0']);
         assert.equal(warn.mock.calls.length > 0, true);
     });
 });

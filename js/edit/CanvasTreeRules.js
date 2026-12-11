@@ -38,15 +38,15 @@ export const NODE_KIND = Object.freeze({
  * 一覧の1行。
  * @typedef {Object} CanvasTreeRow
  * @property {string} id - 項目の識別子
- * @property {string} kind - `NODE_KIND` の値
+ * @property {'folder'|'canvas'} kind - `NODE_KIND` の値（一覧の行にプロジェクトは来ないので `FOLDER`・`CANVAS` だけ）
  * @property {string} name - 名前
- * @property {number} depth - 深さ（プロジェクト0、その直下1…）
- * @property {string[]} ancestorIds - 上の入れ物の識別子（直接の親が先頭、プロジェクトが最後。プロジェクトは空）
+ * @property {number} depth - 深さ（開いているプロジェクトの直下が0）
+ * @property {string[]} ancestorIds - 上の入れ物の識別子（直接の親が先頭、プロジェクトが最後）
  * @property {boolean} collapsed - 入れ物が閉じているか（キャンバスは偽）
  * @property {boolean} isEmpty - 中に何も無いか（キャンバスは真）
  * @property {boolean} isOpen - 開いているキャンバスか
- * @property {boolean} draggable - ドラッグで移せるか（フォルダ・キャンバスは真、プロジェクトは偽）
- * @property {boolean} deletable - 消せるか（プロジェクトは2つ以上あるときだけ真。フォルダ・キャンバスは常に真）
+ * @property {boolean} draggable - ドラッグで移せるか（フォルダ・キャンバスとも真）
+ * @property {boolean} deletable - 消せるか（フォルダ・キャンバスは常に真）
  */
 
 /**
@@ -296,18 +296,22 @@ export function listSubtree(tree, canvasIds, containerId) {
 }
 
 /**
- * 一覧の行を組み立てる。
- * 並び：プロジェクトは名前順。各階層ではフォルダを上にまとめて名前順、その下にキャンバスを名前順（`compareNodeNames`）。
- * 閉じたプロジェクト・フォルダの中の行は出さない。親は `resolveParentId` のみなしを含む実際の親。
+ * 一覧の行を組み立てる（開いているプロジェクトの中身だけ）。
+ * `projectId` のプロジェクトの直下のフォルダ・キャンバスを一番上（深さ0）として並べる。プロジェクトの行は出さず、ほかのプロジェクトの中身も出さない。
+ * `projectId` が構成のプロジェクトでなければ空。
+ * 並び：各階層ではフォルダを上にまとめて名前順、その下にキャンバスを名前順（`compareNodeNames`）。
+ * 閉じたフォルダの中の行は出さない。閉じた印を見るのはフォルダだけで、`projectId` 自身が `collapsedIds` にあっても無視して直下を出す
+ * （前から残る印はありうるが、プロジェクトの行が無く開き直せないため）。親は `resolveParentId` のみなしを含む実際の親。
  * `canvases` に無いキャンバス（`canvasParents` だけに残った識別子）は行にしない。
  * @param {Object} params - 材料
  * @param {CanvasTree} params.tree - 構成
  * @param {CanvasTreeCanvas[]} params.canvases - 存在するキャンバス
- * @param {Iterable<string>} params.collapsedIds - 閉じているプロジェクト・フォルダの識別子
+ * @param {Iterable<string>} params.collapsedIds - 閉じているフォルダの識別子（プロジェクトの印は無視する）
  * @param {string|null} params.openCanvasId - 開いているキャンバスの識別子
+ * @param {string|null} params.projectId - 開いているプロジェクトの識別子
  * @returns {CanvasTreeRow[]}
  */
-export function buildCanvasTreeRows({ tree, canvases, collapsedIds, openCanvasId }) {
+export function buildCanvasTreeRows({ tree, canvases, collapsedIds, openCanvasId, projectId }) {
     const collapsed = new Set(collapsedIds);
     const childFolders = new Map();
     const childCanvases = new Map();
@@ -318,31 +322,18 @@ export function buildCanvasTreeRows({ tree, canvases, collapsedIds, openCanvasId
     for (const folder of tree.folders) push(childFolders, resolveParentId(tree, folder.id), folder);
     for (const canvas of canvases) push(childCanvases, resolveParentId(tree, canvas.id), canvas);
     const rows = [];
-    const emit = (container, kind, depth, ancestorIds) => {
+    /** 入れ物の直下（フォルダ→キャンバス）の行を出す。入れ物自身の行は出さない。 */
+    const emitChildren = (container, depth, ancestorIds) => {
         const folders = (childFolders.get(container.id) || []).slice().sort(compareNodeNames);
         const members = (childCanvases.get(container.id) || []).slice().sort(compareNodeNames);
-        const isCollapsed = collapsed.has(container.id);
-        rows.push({
-            id: container.id,
-            kind,
-            name: container.name,
-            depth,
-            ancestorIds,
-            collapsed: isCollapsed,
-            isEmpty: folders.length === 0 && members.length === 0,
-            isOpen: false,
-            draggable: kind === NODE_KIND.FOLDER,
-            deletable: canDeleteContainer(tree, container.id)
-        });
-        if (isCollapsed) return;
         const childAncestors = [container.id, ...ancestorIds];
-        for (const folder of folders) emit(folder, NODE_KIND.FOLDER, depth + 1, childAncestors);
+        for (const folder of folders) emitFolder(folder, depth, childAncestors);
         for (const canvas of members) {
             rows.push({
                 id: canvas.id,
                 kind: NODE_KIND.CANVAS,
                 name: canvas.name,
-                depth: depth + 1,
+                depth,
                 ancestorIds: childAncestors,
                 collapsed: false,
                 isEmpty: true,
@@ -352,9 +343,26 @@ export function buildCanvasTreeRows({ tree, canvases, collapsedIds, openCanvasId
             });
         }
     };
-    for (const project of [...tree.projects].sort(compareNodeNames)) {
-        emit(project, NODE_KIND.PROJECT, 0, []);
-    }
+    /** フォルダの行を出し、閉じていなければ中身を出す。 */
+    const emitFolder = (folder, depth, ancestorIds) => {
+        const isCollapsed = collapsed.has(folder.id);
+        rows.push({
+            id: folder.id,
+            kind: NODE_KIND.FOLDER,
+            name: folder.name,
+            depth,
+            ancestorIds,
+            collapsed: isCollapsed,
+            isEmpty: (childFolders.get(folder.id) || []).length === 0 && (childCanvases.get(folder.id) || []).length === 0,
+            isOpen: false,
+            draggable: true,
+            deletable: true
+        });
+        if (!isCollapsed) emitChildren(folder, depth + 1, ancestorIds);
+    };
+    const project = tree.projects.find((candidate) => candidate.id === projectId);
+    if (project === undefined) return [];
+    emitChildren(project, 0, []);
     return rows;
 }
 

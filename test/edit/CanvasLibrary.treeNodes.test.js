@@ -183,7 +183,7 @@ describe('CanvasLibrary のプロジェクト・フォルダを作る', () => {
         assert.equal(storage.state.tree.projects[2].name, 'プロジェクト 1');
         assert.equal(await library.createProject(), true);
         assert.equal(storage.state.tree.projects[3].name, 'プロジェクト 2');
-        assert.equal(library.getState().rows.filter((row) => row.kind === 'project').length, 4);
+        assert.equal(library.getState().projects.length, 4);
     });
 
     it('＋フォルダは開いているキャンバスの場所に「フォルダ 1」「フォルダ 2」と足され、閉じた親が開く', async () => {
@@ -205,8 +205,9 @@ describe('CanvasLibrary のプロジェクト・フォルダを作る', () => {
         assert.equal(await library.createProject(), false);
         assert.equal(await library.createFolder(), false);
         assert.equal(library.getState().issue, 'writeFailed');
-        assert.equal(library.getState().rows.filter((row) => row.kind === 'project').length, 2);
-        assert.equal(library.getState().rows.filter((row) => row.kind === 'folder').length, 2);
+        assert.equal(library.getState().projects.length, 2);
+        assert.equal(library.getState().rows.filter((row) => row.kind === 'folder').length, storage.state.tree.folders.length);
+        assert.equal(storage.state.tree.folders.length, 2);
     });
 });
 

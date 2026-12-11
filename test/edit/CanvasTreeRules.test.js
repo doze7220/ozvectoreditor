@@ -204,24 +204,26 @@ describe('buildCanvasTreeRows', () => {
     const canvases = [
         { id: 'c1', name: 'zz' }, { id: 'c2', name: '無題 10' }, { id: 'c3', name: '無題 2' }, { id: 'c4', name: 'b' }
     ];
-    it('フォルダを上に、キャンバスを下に、名前順で並べる', () => {
-        const rows = buildCanvasTreeRows({ tree: sampleTree(), canvases, collapsedIds: [], openCanvasId: 'c3' });
-        assert.deepEqual(rows.map((r) => `${r.depth}:${r.id}`), [
-            '0:p1', '1:f3', '1:f1', '2:f2', '3:c3', '2:c2', '1:c1', '0:p2', '1:f4', '1:c4'
-        ]);
+    const build = (extra) => buildCanvasTreeRows({ tree: sampleTree(), canvases, collapsedIds: [], openCanvasId: null, projectId: 'p1', ...extra });
+    it('開いているプロジェクトの直下を深さ0として、フォルダを上に、キャンバスを下に、名前順で並べる（プロジェクトの行・別のプロジェクトの中身は出ない）', () => {
+        const rows = build({ openCanvasId: 'c3' });
+        assert.deepEqual(rows.map((r) => `${r.depth}:${r.id}`), ['0:f3', '0:f1', '1:f2', '2:c3', '1:c2', '0:c1']);
+        const rowsB = build({ projectId: 'p2' });
+        assert.deepEqual(rowsB.map((r) => `${r.depth}:${r.id}`), ['0:f4', '0:c4']);
     });
     it('項目の値', () => {
-        const rows = buildCanvasTreeRows({ tree: sampleTree(), canvases, collapsedIds: [], openCanvasId: 'c3' });
+        const rows = build({ openCanvasId: 'c3' });
         const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
-        assert.equal(byId.p1.kind, NODE_KIND.PROJECT);
-        assert.equal(byId.p1.draggable, false);
-        assert.equal(byId.p1.deletable, true);
-        assert.deepEqual(byId.p1.ancestorIds, []);
+        assert.equal(byId.p1, undefined);
+        assert.equal(byId.f3.kind, NODE_KIND.FOLDER);
         assert.equal(byId.f3.isEmpty, true);
         assert.equal(byId.f1.isEmpty, false);
         assert.equal(byId.f1.draggable, true);
+        assert.equal(byId.f1.deletable, true);
+        assert.deepEqual(byId.f1.ancestorIds, ['p1']);
         assert.deepEqual(byId.f2.ancestorIds, ['f1', 'p1']);
         assert.equal(byId.c3.kind, NODE_KIND.CANVAS);
+        assert.deepEqual(byId.c3.ancestorIds, ['f2', 'f1', 'p1']);
         assert.equal(byId.c3.isOpen, true);
         assert.equal(byId.c2.isOpen, false);
         assert.equal(byId.c3.collapsed, false);
@@ -229,24 +231,31 @@ describe('buildCanvasTreeRows', () => {
         assert.equal(byId.c3.draggable, true);
         assert.equal(byId.c3.deletable, true);
     });
-    it('閉じた入れ物の中は出さない', () => {
-        const rows = buildCanvasTreeRows({ tree: sampleTree(), canvases, collapsedIds: ['f1', 'p2'], openCanvasId: null });
-        assert.deepEqual(rows.map((r) => r.id), ['p1', 'f3', 'f1', 'c1', 'p2']);
+    it('閉じたフォルダの中は出さない', () => {
+        const rows = build({ collapsedIds: ['f1'] });
+        assert.deepEqual(rows.map((r) => r.id), ['f3', 'f1', 'c1']);
         assert.equal(rows.find((r) => r.id === 'f1').collapsed, true);
-        assert.equal(rows.find((r) => r.id === 'p2').collapsed, true);
     });
-    it('プロジェクトが1つなら deletable は偽', () => {
-        const tree = createInitialTree('p1', 'P', ['c1']);
-        const rows = buildCanvasTreeRows({ tree, canvases: [{ id: 'c1', name: 'a' }], collapsedIds: [], openCanvasId: null });
-        assert.equal(rows[0].deletable, false);
-        assert.equal(rows[1].deletable, true);
+    it('プロジェクト自身の閉じた印は無視して直下を出す（中のフォルダの閉じた印は効く）', () => {
+        const rows = build({ collapsedIds: ['p1', 'f1'] });
+        assert.deepEqual(rows.map((r) => r.id), ['f3', 'f1', 'c1']);
+        const open = build({ collapsedIds: ['p2'], projectId: 'p2' });
+        assert.deepEqual(open.map((r) => r.id), ['f4', 'c4']);
     });
-    it('置き場所の無いキャンバスは一番目のプロジェクトの直下・記録の無い識別子は行にしない', () => {
+    it('プロジェクトでない識別子・null は空', () => {
+        assert.deepEqual(build({ projectId: 'f1' }), []);
+        assert.deepEqual(build({ projectId: 'nothing' }), []);
+        assert.deepEqual(build({ projectId: null }), []);
+    });
+    it('置き場所の無いキャンバスは一番目のプロジェクトのときだけ出る・記録の無い識別子は行にしない', () => {
         const tree = sampleTree();
         tree.canvasParents.ghost = 'p2';
-        const rows = buildCanvasTreeRows({ tree, canvases: [{ id: 'free', name: 'free' }], collapsedIds: [], openCanvasId: null });
-        assert.ok(rows.some((r) => r.id === 'free' && r.depth === 1));
-        assert.equal(rows.some((r) => r.id === 'ghost'), false);
+        const free = [{ id: 'free', name: 'free' }];
+        const first = buildCanvasTreeRows({ tree, canvases: free, collapsedIds: [], openCanvasId: null, projectId: 'p1' });
+        assert.ok(first.some((r) => r.id === 'free' && r.depth === 0));
+        assert.equal(first.some((r) => r.id === 'ghost'), false);
+        const second = buildCanvasTreeRows({ tree, canvases: free, collapsedIds: [], openCanvasId: null, projectId: 'p2' });
+        assert.equal(second.some((r) => r.id === 'free'), false);
     });
 });
 

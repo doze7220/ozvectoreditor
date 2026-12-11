@@ -168,7 +168,7 @@
         *   テスト（`CanvasLibrary.treeNodes.test.js`）：「フォルダを別のプロジェクトへ移すと、中のキャンバスの場所も移る」「別のプロジェクトに同じ名前のキャンバスがあると移らず知らせ」を、別のプロジェクトへの `moveNode` は `false` で書かれず知らせも立たない（`resolveDropParent` も `null`）テストに直す。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク1を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク2: 一覧の行を開いているプロジェクトの中身だけにし、状態にプロジェクトの行と一覧を足す（`buildCanvasTreeRows`・`getState`）
+*   [x] タスク2: 一覧の行を開いているプロジェクトの中身だけにし、状態にプロジェクトの行と一覧を足す（`buildCanvasTreeRows`・`getState`）
     *   **監査** : あり（状態の形の変更・ファイルをまたぐ typedef）
     *   **対象ファイル** :
         *   `./js/edit/CanvasTreeRules.js` :（更新）
@@ -355,7 +355,11 @@
 
 ### タスク2: 一覧の行を開いているプロジェクトの中身だけにし、状態にプロジェクトの行と一覧を足す（`buildCanvasTreeRows`・`getState`）
 *   **作業内容** :
-    *   （未記入）
+    *   `CanvasTreeRules.js`：`buildCanvasTreeRows` に `projectId` を追加。プロジェクトの行は出さず、直下のフォルダ→キャンバスを深さ0で並べる（`emit` を `emitChildren`／`emitFolder` に分け、プロジェクトの閉じた印は見ない）。プロジェクトでなければ空。typedef `CanvasTreeRow` の `kind`・`depth`・`ancestorIds`・`draggable`・`deletable` の記述を更新。
+    *   `CanvasLibrary.js`：private `#resolveOpenProjectId()` を追加。`getState()` の `rows` に `projectId` を渡し、`project`・`projects` を追加（読み込み中は `null`・空）。typedef・クラス JSDoc（「■ プロジェクト・フォルダの構成」）を更新。`listProjects` を import。
+    *   `CanvasPalette.js`（typedef のみ）・`CanvasFileOperations.js`（typedef の注記のみ）を更新。
+    *   テスト：`CanvasTreeRules.test.js` の `buildCanvasTreeRows` を `projectId` 付きに書き直し（プロジェクトの閉じた印を無視する・別プロジェクトが出ない・置き場所の無いキャンバスは一番目のプロジェクトのみ・非プロジェクトで空）。`CanvasLibrary.tree.test.js` の期待値を深さ0・プロジェクトの行なしに直し、`project`／`projects` のテストを追加。`CanvasLibrary.treeNodes.test.js` の `rows` のプロジェクト数の確認を `projects` に直した（`treeCanvas`・`treeNames`・`collapse` は修正不要）。
+    *   `node --test` は fail 0（pass 6148）、`node tools/check-rules.js` は合格。
 
 ### タスク3: プロジェクトごとの最後に開いていたキャンバスを覚える（`CanvasStorage` の `meta` の新しいキー・`CanvasLibrary` の読み書き）
 *   **作業内容** :

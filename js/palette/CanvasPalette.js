@@ -58,9 +58,9 @@ const LOADING_TEXT = '読み込み中…';
  * 一覧の1行。`js/edit/CanvasTreeRules.js`のtypedef`CanvasTreeRow`と同じ内容であり、形を変える場合は両方を揃えること。
  * @typedef {Object} CanvasTreeRow
  * @property {string} id 項目の識別子
- * @property {'project'|'folder'|'canvas'} kind 行の種類
+ * @property {'folder'|'canvas'} kind 行の種類（一覧の行にプロジェクトは来ない）
  * @property {string} name 名前
- * @property {number} depth 深さ（プロジェクト0、その直下1…）
+ * @property {number} depth 深さ（開いているプロジェクトの直下が0）
  * @property {string[]} ancestorIds 上の入れ物の識別子（本クラスでは使わない）
  * @property {boolean} collapsed 入れ物が閉じているか（キャンバスは偽）
  * @property {boolean} isEmpty 中に何も無いか（キャンバスは真）
@@ -90,6 +90,8 @@ const LOADING_TEXT = '読み込み中…';
  *     キャンバス一覧（最終更新日時の新しい順。同値はid順）。一覧の表示は`rows`の並びで行い、本クラスは`canvases`を表示に使わない
  * @property {null|'unavailable'|'writeFailed'|'loadFailed'|'partialLoad'} issue 保存・読み込みの問題（無ければ`null`）
  * @property {boolean} hasSaveProblem 保存の問題があるか（本クラスでは使わない）
+ * @property {{id: string, name: string, deletable: boolean}|null} project 開いているプロジェクト（読み込み中は`null`）
+ * @property {Array<{id: string, name: string, isOpen: boolean, deletable: boolean}>} projects プロジェクトの一覧（名前順。読み込み中は空）
  * @property {Array<CanvasTreeRow>} rows 木の一覧の行（読み込み中は空。並び・閉じた入れ物の中の行を除く処理は済んでいる（`CanvasTreeRules.buildCanvasTreeRows`）。本クラスはこの順のまま表示する）
  * @property {TreeNotice|null} treeNotice 一覧の管理の知らせ（無ければ`null`）
  */

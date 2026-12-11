@@ -9,7 +9,7 @@ import {
     findProjectNameConflict, findMoveConflict, suggestNumberedName
 } from './CanvasNameRules.js';
 import {
-    readCanvasTree, createInitialTree, buildCanvasTreeRows, getContainerKind, canDeleteContainer, listContainerChainIds, listSubtree,
+    readCanvasTree, createInitialTree, buildCanvasTreeRows, listProjects, getContainerKind, canDeleteContainer, listContainerChainIds, listSubtree,
     resolveFirstProjectId, resolveParentId, resolveProjectId, resolveDropParent, moveNode, removeCanvases, removeContainer,
     placeCanvasIfMissing, addProject, addFolder, renameContainer
 } from './CanvasTreeRules.js';
@@ -61,7 +61,9 @@ const AUTOSAVE_DELAY_MS = 500;
  *     キャンバス一覧（最終更新日時の新しい順。同値はid順）
  * @property {CanvasIssue} issue 保存・読み込みの問題（無ければ`null`）
  * @property {boolean} hasSaveProblem 保存の問題（`'unavailable'`・`'writeFailed'`）があるか
- * @property {Array<import('./CanvasTreeRules.js').CanvasTreeRow>} rows 木の一覧の行（読み込み中は空。`CanvasTreeRules.buildCanvasTreeRows`の結果）
+ * @property {Array<import('./CanvasTreeRules.js').CanvasTreeRow>} rows 木の一覧の行（読み込み中は空。開いているプロジェクトの直下を深さ0とした中身だけ。`CanvasTreeRules.buildCanvasTreeRows`の結果）
+ * @property {{id: string, name: string, deletable: boolean}|null} project 開いているプロジェクト（読み込み中・プロジェクトが無いときは`null`。`deletable`は`canDeleteContainer`）
+ * @property {Array<import('./CanvasTreeRules.js').CanvasProjectItem>} projects プロジェクトの一覧（名前順。読み込み中は空。`CanvasTreeRules.listProjects`の結果）
  * @property {TreeNotice|null} treeNotice 一覧の管理の知らせ（無ければ`null`）
  */
 
@@ -90,6 +92,8 @@ const AUTOSAVE_DELAY_MS = 500;
  *     記録に持たない（記録の全体を書く自動保存と、置き場所を変える操作が取り合わないため。自動保存は置き場所に触れない）。
  *   - 移行：起動時に構成が無い（読めない）ときは、プロジェクト「プロジェクト 1」を作り、検証を通ったキャンバスすべてをその直下に入れた構成を作って書く。
  *     書き込みの失敗は`console.warn`のみ（構成はメモリ上にあり、書かれないまま再読み込みしても同じ移行がやり直されるだけ）。
+ *   - 一覧に出すのは開いているプロジェクトの中身だけ（`getState().rows`・`project`・`projects`）。開いているプロジェクトは開いているキャンバスの属する
+ *     プロジェクト（`#resolveOpenProjectId()`。状態を持たず毎回求める）。
  *   - みなし：構成に置き場所の無いキャンバス・親の無い（輪になった）フォルダは、一番目のプロジェクトの直下にあるとみなす（`CanvasTreeRules.resolveParentId`）。
  *   - 開閉：`toggleNodeCollapsed`が反転して通知し、`'unavailable'`でなければ`meta`へ書く（`'unavailable'`ではメモリ上だけ）。書き込みの失敗は
  *     `console.warn`のみ（表示だけの状態のため`issue`を立てない）。ロック中（`'unavailable'`・処理中）でも受け付け、自動保存の契機にしない。
@@ -1106,6 +1110,9 @@ export class CanvasLibrary {
      */
     getState() {
         const openSummary = this.#openCanvasId !== null ? this.#summaries.get(this.#openCanvasId) : undefined;
+        const openProjectId = this.#resolveOpenProjectId();
+        const projects = this.#isLoading ? [] : listProjects({ tree: this.#tree, openProjectId });
+        const openProject = projects.find((project) => project.isOpen);
         return {
             loading: this.#isLoading,
             busy: this.#isBusy,
@@ -1124,8 +1131,11 @@ export class CanvasLibrary {
                 tree: this.#tree,
                 canvases: this.#namedCanvases(),
                 collapsedIds: this.#collapsedIds,
-                openCanvasId: this.#openCanvasId
+                openCanvasId: this.#openCanvasId,
+                projectId: openProjectId
             }),
+            project: openProject ? { id: openProject.id, name: openProject.name, deletable: openProject.deletable } : null,
+            projects,
             treeNotice: this.#treeNotice
         };
     }
@@ -1273,6 +1283,18 @@ export class CanvasLibrary {
             return resolveParentId(this.#tree, this.#openCanvasId);
         }
         return resolveFirstProjectId(this.#tree);
+    }
+
+    /**
+     * 開いているプロジェクトの識別子の1か所（一覧に出すプロジェクト・プロジェクトの行・▾ の一覧の✓）：
+     * `resolveProjectId(構成, #resolveCreationParentId())`（開いているキャンバスが一覧にあればその属するプロジェクト、無ければ一番目のプロジェクト）。
+     * 別に状態を持たない：新規作成・開く（ファイル）の置き場所（`#resolveCreationParentId`）と同じ1か所から出るので、置き場所と一覧に出る
+     * プロジェクトが食い違わない。
+     * @returns {string|null} プロジェクトが1つも無ければ`null`
+     */
+    #resolveOpenProjectId() {
+        const parentId = this.#resolveCreationParentId();
+        return parentId === null ? null : resolveProjectId(this.#tree, parentId);
     }
 
     /**
