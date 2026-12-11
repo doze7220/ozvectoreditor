@@ -274,6 +274,11 @@ import の向きの表（`import-rules`）は変えない（`main.js → core/` 
 *   **作業内容** :
     *   2章「開発資料の更新予定」は「特になし」のまま（タスク1〜6でも追記なし）。`PROJECT_ARCHITECTURE.md` を検索し、✎・DoublePress・名前の変更・prompt の記述が無いことを確認した。層の地図・責務の持ち主・ソースの引き方・`import-rules` の表は変わらないため、資料は変更しなかった。
 
+### 通しの監査の後の修正
+*   **作業内容** （コメントのみ。式・テストは不変）:
+    *   `js/edit/CanvasFileOperations.js` のクラス JSDoc 冒頭の操作の列挙に「行からの出力（JS）」を足した（タスク2の積み残し）。
+    *   `js/palette/CanvasPalette.js` のクラス JSDoc の「名前のダブルクリックでも欄を出す」を「名前のダブルクリックで欄を出す」に直した（✎ を無くし、欄を出す手段がダブルクリックだけになったため）。
+
 ## 5. 懸念事項・要確認ポイント
 *   **関係する範囲の外で読んだもの**：なし（REQ の【関係する範囲】のファイルと、RES の書式の参考に前の RES `_log/res/261211_1232_RES_Interrupt_Zip_Export.md` のタスクリストだけを読んだ）。`CanvasListRowDrag.js`・`FocusKeyYieldRules.js`・`test/core/MenuItemRules.test.js`・`tools/check-rules.js` は読んだうえで、変える必要が無いと判断した（`MenuItemRules.test.js` は ✎ を挙げていない。`check-rules.js` は `main.js → core/` を今の表で通す）。
 *   **ブラウザごとの押下・クリックの届き方（テストプレイで確かめてほしい）**：ダブルクリックは `dblclick` を使わず、`mousedown` で見分けて `mouseup` で欄を出す。2回目の `click` が名前のボタンへ届く前提（フォルダの2回目の開閉）と、押せない名前のボタンに `pointer-events: none` を当てて押下を行の要素へ届ける前提は、`node --test` では確かめられない。上のプロジェクトの名前のボタンの押下2回で欄を出したとき、続く `click` は名前のボタン（隠れた後）か共通の親のどちらへ届くかがブラウザで違いうるが、ボタンへ届けば控え `#ignoreProjectNameClick` で開閉せず、届かなければ控えは次の名前のボタンの押下で消えるので、どちらでも一覧は開かない。テストプレイの4（開いていないキャンバス・フォルダ・プロジェクト）を Chrome・Edge（と使うなら Firefox）で見てほしい。

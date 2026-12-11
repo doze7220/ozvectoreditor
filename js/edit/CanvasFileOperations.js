@@ -35,7 +35,7 @@ import { FileContentReader } from '../io/FileContentReader.js';
  */
 
 /**
- * ファイル操作（出力（JS）・出力（PNG）・zipで保存・開く（ファイル）・インポート）の組み立てクラス。main.jsが1つだけ生成する。
+ * ファイル操作（出力（JS）・行からの出力（JS）・出力（PNG）・zipで保存・開く（ファイル）・インポート）の組み立てクラス。main.jsが1つだけ生成する。
  * ファイルの読み書きは`DocumentFileIO`、キャンバスの登録と切り替えは`CanvasLibrary`、図形の追加は`ShapeInserter`、zipの手順は`CanvasZipExporter`に任せ、
  * 本クラスはそれらの呼び出し順と通知の状態だけを持つ。
  *
