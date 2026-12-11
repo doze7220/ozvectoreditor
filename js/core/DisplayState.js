@@ -1,15 +1,17 @@
 /**
- * 責務：表示の状態（アウトライン表示・背景の白/黒・グリッドの表示・下絵の表示・左右のパネル（左のツールバー・右のパネルの列）と?devの確認用ウィンドウの表示。この表示の名前は`floatWindows…`）の保持・切り替え・変更通知のみを担う。
+ * 責務：表示の状態（アウトライン表示・背景の白/黒・グリッドの表示・下絵の表示・選んでいる図形以外の半透明・左右のパネル（左のツールバー・右のパネルの列）と?devの確認用ウィンドウの表示。この表示の名前は`floatWindows…`）の保持・切り替え・変更通知のみを担う。
  * DOM・VectorModel・CanvasManager・図形に依存しない（表示専用の状態。ViewTransformと同じ位置づけ）。
  */
 
 /**
- * 項目を足すときは、`palette/ViewToggleGroup.js` の typedef `ViewToggleView`（このスナップショットの一部の写し）も揃えること。
+ * ステータスバーの表示の切り替えのボタンを持つ項目を足すときは、`palette/ViewToggleGroup.js` の typedef `ViewToggleView`（このスナップショットの一部の写し）も揃えること。
+ * ボタンの無い項目（`floatWindowsVisible`・`dimUnselected`）は、ステータスバーが読まないので写さない。
  * @typedef {Object} DisplayStateSnapshot
  * @property {boolean} outline - アウトライン表示がONか
  * @property {boolean} darkBackground - 背景が黒か
  * @property {boolean} gridVisible - グリッドを表示しているか
  * @property {boolean} underlayVisible - 下絵を表示しているか
+ * @property {boolean} dimUnselected - 選んでいる図形・描いている図形のほかを薄く表示するか（表示メニューの「選択パス以外を半透明にする」）
  * @property {boolean} floatWindowsVisible - 左右のパネル（左のツールバー・右のパネルの列）と?devの確認用ウィンドウを表示しているか
  */
 
@@ -49,6 +51,12 @@ export class DisplayState {
     #underlayVisible = true;
 
     /**
+     * @type {boolean} 選んでいる図形・描いている図形のほかを薄く表示するか（表示メニューの「選択パス以外を半透明にする」）
+     * @private
+     */
+    #dimUnselected = true;
+
+    /**
      * @type {boolean} 左右のパネル（左のツールバー・右のパネルの列）と?devの確認用ウィンドウを表示しているか
      * @private
      */
@@ -70,6 +78,7 @@ export class DisplayState {
             darkBackground: this.#darkBackground,
             gridVisible: this.#gridVisible,
             underlayVisible: this.#underlayVisible,
+            dimUnselected: this.#dimUnselected,
             floatWindowsVisible: this.#floatWindowsVisible,
         };
     }
@@ -153,6 +162,21 @@ export class DisplayState {
     }
 
     /**
+     * 選んでいる図形・描いている図形のほかを薄く表示するかを設定する。真偽値でなければ警告して何もしない。値が変わらなければ通知しない。
+     * @param {boolean} value - 薄く表示するならtrue
+     * @returns {void}
+     */
+    setDimUnselected(value) {
+        if (typeof value !== 'boolean') {
+            console.warn(`DisplayState.setDimUnselected: 真偽値ではない値が指定されました: ${value}`);
+            return;
+        }
+        if (value === this.#dimUnselected) return;
+        this.#dimUnselected = value;
+        this.#notifyChange();
+    }
+
+    /**
      * 左右のパネル（左のツールバー・右のパネルの列）と?devの確認用ウィンドウの表示を設定する。真偽値でなければ警告して何もしない。値が変わらなければ通知しない。
      * 製品コードの呼び出し元は無い（キー（`Tab`）とメニューの「パネルを隠す」は `toggleFloatWindows` を呼ぶ）。`set…`/`toggle…` の対の形とテストのために持つ。
      * @param {boolean} value - 表示ならtrue
@@ -198,6 +222,14 @@ export class DisplayState {
      */
     toggleUnderlay() {
         this.setUnderlayVisible(!this.#underlayVisible);
+    }
+
+    /**
+     * 選んでいる図形・描いている図形のほかを薄く表示するかを反転する（通知1回）。
+     * @returns {void}
+     */
+    toggleDimUnselected() {
+        this.setDimUnselected(!this.#dimUnselected);
     }
 
     /**

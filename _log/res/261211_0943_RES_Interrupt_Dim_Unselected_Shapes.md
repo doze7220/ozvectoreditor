@@ -120,7 +120,7 @@
 ## 3. タスクリスト
 各タスクの終わりで、リポジトリのルートで `node --test` が全件合格（`fail 0`）し、`node tools/check-rules.js` が終了コード0になること（憲法1章）。各タスクの完了時に、そのタスクの詳細作業内容（4章）を記入し、該当タスクを `[x]` にする。コードを直したタスクでは、足した・直した関数・フィールド・定数・typedef・先頭の責務定義の JSDoc に漏れが無いことを確かめる。開発資料（`PROJECT_ARCHITECTURE.md`）の記載に影響が出ると分かったときは、資料本体は直さず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク1: `DisplayState` に「選択パス以外を半透明にする」の項目を足す（テストつき）
+*   [x] タスク1: `DisplayState` に「選択パス以外を半透明にする」の項目を足す（テストつき）
     *   **監査** : あり（真偽値の検査・通知つきの `setDimUnselected`/`toggleDimUnselected` という新しいメソッドの追加、スナップショットの形（typedef `DisplayStateSnapshot` のキー）の変更、`ViewToggleView` を揃えるかの判断と注意書きの書き換え）
     *   **対象ファイル** :
         *   `./js/core/DisplayState.js` :（更新）
@@ -203,7 +203,9 @@
 
 ### タスク1: `DisplayState` に「選択パス以外を半透明にする」の項目を足す（テストつき）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/DisplayState.js`：`#dimUnselected = true`（JSDoc つき）、`getState()` の `dimUnselected`、`setDimUnselected(value)`、`toggleDimUnselected()` を、下絵の項目の後・左右のパネルの項目の前に足した。typedef `DisplayStateSnapshot` に `dimUnselected` を足し、直前の注意書きを「ボタンを持つ項目を足すときは `ViewToggleView` も揃える／ボタンの無い項目（`floatWindowsVisible`・`dimUnselected`）は写さない」に直した。先頭の責務定義（3行）に「選んでいる図形以外の半透明」を足した。クラスの JSDoc は変更なしで新項目にも当てはまる。`ViewToggleGroup.js` は変えていない。
+    *   `test/core/DisplayState.test.js`：`SETTERS` に1行、初期値の `deepEqual` に `dimUnselected: true`、コメントを「6つの状態」に直した。
+    *   `node --test` 全件合格（fail 0）、`node tools/check-rules.js` 終了コード0。
 
 ### タスク2: 薄くするかと薄くする単位の規則 `DimUnselectedRules` を作る（テストつき）
 *   **作業内容** :
