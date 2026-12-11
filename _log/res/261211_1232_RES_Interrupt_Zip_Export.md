@@ -207,7 +207,7 @@
         *   テスト（`DocumentFileIO.test.js`）：`toFolderName`（使えない文字・前後の空白・末尾のピリオド・先頭の `_`・空なら `無題`・文字列以外は `無題`。`toSpriteModuleFileName` から `.js` を除いたものと同じ）。`toZipFileName`（`new Date(2026, 11, 11, 15, 30)` と `バトリティア` → `261211_1530_バトリティア.zip`、1桁の月・日・時・分は0で2桁、2009年は `09`、名前の規則は `toFolderName` と同じ）。`toZipPathKey`（大文字小文字だけ違うパスは同じ値・末尾の `/` の有無だけ違うパスは同じ値・段の違うパスは別の値・日本語のパスはそのまま）。先頭の JSDoc の「download*はテストしない」は今のまま。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク2を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク3: zip の中身の一覧と記録の読み込み結果の分類（`edit/CanvasZipRules.js` 新規）
+*   [x] タスク3: zip の中身の一覧と記録の読み込み結果の分類（`edit/CanvasZipRules.js` 新規）
     *   **監査** : あり（新しい規則。名前・並び・ぶつかり）
     *   **対象ファイル** :
         *   `./js/edit/CanvasZipRules.js` :（新規）
@@ -305,7 +305,9 @@
 
 ### タスク3: zip の中身の一覧と記録の読み込み結果の分類（`edit/CanvasZipRules.js` 新規）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/edit/CanvasZipRules.js` を新規作成（何も import しない）。`listCanvasZipEntries({ container, rows, toFolderName, toCanvasFileName, toPathKey })`・`classifyStoredCanvas(result)` を export。typedef `CanvasZipContainer`・`CanvasZipEntry`・`StoredCanvasClass`、行の型は `import('./CanvasTreeRules.js').CanvasTreeRow` の型参照。ぶつかりの番号を探す関数 `findFreeNumberedPath` はモジュール内（export しない）。
+    *   `test/edit/CanvasZipRules.test.js` を新規作成（実物の `buildCanvasTreeRows`・`DocumentFileIO` を使用。包み・並び・入れ子・空フォルダ・外の行・みなし・名前の変え方・番号・フォルダの合わせ・フォルダとファイルのぶつかり・`.` 無し・分類5種）。
+    *   `node --test` は fail 0（6279件合格）、`node tools/check-rules.js` は違反0。
 
 ### タスク4: `CanvasLibrary` の読むだけの照会（`describeContainer`・`readCanvasDocument`）
 *   **作業内容** :
@@ -343,3 +345,4 @@
 *   **開いているキャンバスの中身の取り方**：`model.getItems()` の図形のインスタンスは処理中の編集で書き換わるため、`CanvasZipExporter` は開いているキャンバスの JS を最初の `await` より前に作る（REQ の「押した後の編集はzipに入らない」を満たすため）。
 *   **タスク1の補足**：2107年より後の日時は DOS の日付で表せないため 2107年12月31日 23:59:58 に丸める（RES に規定がなく追加した判断。実用上は起きない）。開発資料への新たな影響はない（2章の更新予定のとおり）。
 *   **読んだ範囲**：【関係する範囲】の項目のほか、`js/io/CanvasStorage.js` の `getRecord`・`CanvasRecord`、`js/io/DocumentSerializer.js` の `DeserializeResult`（`shapes` の有無の確認）、`js/main.js` の `CanvasLibrary`・`CanvasFileOperations` の生成と `commands`、`test/edit/CanvasLibrary.treeNodes.test.js` の先頭（偽の保存先の形）、`test/edit/CanvasFileOperations.png.test.js` のテスト名、`test/io/DocumentFileIO.test.js`・`test/core/MenuItemRules.test.js`・`test/palette/CanvasPalette.test.js` の該当箇所を読んだ。RES の書き方の確認のため `_log/res/261211_1028_RES_Interrupt_Canvas_Palette_Per_Project.md` の2〜3章の一部と、import の表を変えない前例として閉じた RES の該当行を検索した。
+*   **タスク3の補足**：ファイル名の番号は最後の `.` が先頭でない（位置が1以上）ときだけその前に付け、それ以外は末尾に付ける（`.js` のような名前は `toSpriteModuleFileName` では来ない想定）。番号の探し方は「使われていない最小の番号」のため、`ship`・`ship (2)`・`SHIP` のように並びが `ship`→`SHIP`→`ship (2)` になる組では、先に `SHIP (2).js` が使われ、名前が `ship (2)` のキャンバスは `ship (2) (2).js` になる（仕様どおり。テストで固定）。開発資料への新たな影響はない。
