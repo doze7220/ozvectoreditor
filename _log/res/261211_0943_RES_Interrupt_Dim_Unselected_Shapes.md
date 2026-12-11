@@ -143,7 +143,7 @@
             *   `resolveFocusShapeIds`：`enabled` が `false`・`1`・`'true'`・`undefined` なら選択・作成途中の図形があっても `null`。`enabled: true` で選択なし・作成途中の図形なし・点の一覧が空なら `null`。選択だけ → 選択のidの `Set`。作成途中の図形だけ（点の一覧は `shapeId: null` の項目だけ）→ 空の `Set`（`null` でない）。作成途中の図形＋描き足す元の線の項目（`shapeId: 'p1'`）→ `Set(['p1'])`。選択と点の一覧の `shapeId` が合わさる（重複は1つ）。`drawnLineHandles` を省略しても動く。引数（配列）を書き換えない・呼ぶたびに別の `Set`。
             *   `splitDimRuns`：`null` → 単位があれば `[{ dimmed: false, units: 全部 }]`、単位が空なら `[]`。空の `Set` → 全部が薄くする並び1つ。`[A, B(さわっている), C, D]` → 薄くする `[A]`・薄くしない `[B]`・薄くする `[C, D]`（描画順のまま）。さわっている単位が続けば1つの並びにまとまる。`group`・`clip`・`compound` の単位（`shapes` に複数の図形）で、中の図形の1つがさわっていればその単位は薄くしない。中の単位のオブジェクトは同じインスタンス（`assert.equal`）で、渡した配列を書き換えない。
 
-*   [ ] タスク3: `CanvasManager.render` で薄くする単位をまとめて50%で描く
+*   [x] タスク3: `CanvasManager.render` で薄くする単位をまとめて50%で描く
     *   **監査** : あり（描画のループの変更・新しい import の向き）
     *   **対象ファイル** :
         *   `./js/core/CanvasManager.js` :（更新）
@@ -215,7 +215,9 @@
 
 ### タスク3: `CanvasManager.render` で薄くする単位をまとめて50%で描く
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/CanvasManager.js`：import 2つ（`splitDimRuns`・`drawWithOpacity`）、定数 `DIM_UNSELECTED_OPACITY = 50`（JSDoc つき）、`render` の引数 `focusShapeIds = null` を足した。`// 4.` のループを `splitDimRuns(buildDrawUnits(…), focusShapeIds)` の並びごとのループに直し、薄くしない並びは今のループ本体のまま、薄くする並びは新しい非公開メソッド `#drawDimmedRun`（JSDoc つき。`drawWithOpacity` の層の中で `drawOutline`／`drawUnit`、層の後にホバーの強調）で描く。層の範囲は `#getVisibleWorldBounds()`。
+    *   `render` の JSDoc（描画順の (1)・`@param state.focusShapeIds`・判定をしない引数の列挙）、先頭の責務定義（3行のまま）、`#getVisibleWorldBounds` の JSDoc を直した。`DrawUnitRenderer.js`・`OpacityLayerRenderer.js` は変えていない。
+    *   `node --test` 全件合格、`node tools/check-rules.js` 終了コード0（下記の実行結果を参照）。
 
 ### タスク4: 表示メニューに「選択パス以外を半透明にする」を足す（テストつき）
 *   **作業内容** :

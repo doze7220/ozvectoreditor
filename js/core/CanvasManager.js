@@ -1,10 +1,19 @@
 /**
- * 責務：Canvas要素への純粋な描画処理（背景の塗り・下絵の画像と枠・角のハンドル・グリッド・原点表示・アウトライン表示・選択矩形・吸い付きの表示・頂点のハンドル・曲線のヒゲ・選択全体の外枠とそのハンドル・グラデーションのハンドルと引き直しの線・複合パス・フォルダの不透明度・切り抜きの描画（描く単位ごとの呼び分け。描く単位1つの描き方は`DrawUnitRenderer`）を含む）のみを担う。
+ * 責務：Canvas要素への純粋な描画処理（背景の塗り・下絵の画像と枠・角のハンドル・グリッド・原点表示・アウトライン表示・選択矩形・吸い付きの表示・頂点のハンドル・曲線のヒゲ・選択全体の外枠とそのハンドル・グラデーションのハンドルと引き直しの線・複合パス・フォルダの不透明度・切り抜きの描画（描く単位ごとの呼び分け。描く単位1つの描き方は`DrawUnitRenderer`）・選んでいる図形以外を薄く描くこと（どの単位かは`DimUnselectedRules`、まとめて薄く描く描き方は`OpacityLayerRenderer`）を含む）のみを担う。
  * 描画変換は引数で受け取った値から、配色は引数で選ばれた配色の組（モジュール定数。下絵の枠の色・ヒゲの色は引数の色の値）から毎フレーム設定し、状態は保持しない。
  */
 import { computeGridSpacing } from './GridSpacingRules.js';
 import { buildDrawUnits } from './CompoundPathRules.js';
 import { drawUnit } from './DrawUnitRenderer.js';
+import { splitDimRuns } from './DimUnselectedRules.js';
+import { drawWithOpacity } from './OpacityLayerRenderer.js';
+
+/**
+ * 薄くする図形（選んでいる図形・描いている図形のほか）の不透明度（%）。50%の値の唯一の箇所。
+ * `drawWithOpacity`に渡す。表示の状態（`DisplayState`）は薄くするかの真偽値だけを持ち、値はここが持つ。
+ * @type {number}
+ */
+const DIM_UNSELECTED_OPACITY = 50;
 
 /**
  * `render()`の`view`省略時に用いるビュー変換値（倍率1.0・オフセット(0,0)）。
@@ -261,7 +270,7 @@ export class CanvasManager {
 
     /**
      * 背景を配色の組の背景色で塗り、背景グリッド・原点表示と指定された図形リストを全て描画する。
-     * 状態の判定は一切行わず、渡された引数（hoveredId / draftShape / selectionRect / view /
+     * 状態の判定は一切行わず、渡された引数（hoveredId / draftShape / selectionRect / view / focusShapeIds /
      * outline / darkBackground / showGrid）をそのまま描画に反映するだけの純粋なレンダラーとして振る舞う。
      * 描画変換は毎フレーム`setTransform`で「dpr × ビュー変換」を明示設定する（累積させない）。
      * 図形・選択矩形はワールド座標で描画される。
@@ -272,6 +281,8 @@ export class CanvasManager {
      * （ズームしても幅は画面上1px程度。座標がずれていた場合のすき間はズームするほど広がる）。
      * 描画順：背景の塗り → 下絵（`underlay`があれば。不透明度を掛けて画像を描く。アウトライン表示・背景の黒でもそのまま描く）→ 背景グリッド（showGridが偽なら省略） → 軸線・原点マーク
      * → (1)描く単位ごとの描画（`buildDrawUnits(shapes, compoundPaths, groupLayers, clipLayers)`のいちばん外の単位ごと）。
+     *   `focusShapeIds`が`null`でなければ、`splitDimRuns`が薄くするとした続けて並ぶ単位を`drawWithOpacity`で`DIM_UNSELECTED_OPACITY`%をかけてまとめて描き
+     *   （範囲は見えている範囲。アウトライン表示でも同じ）、その後にその単位のホバーの強調を描く。薄くしない単位は今のまま。描画順（重なり順）は変わらない。
      *   outlineが偽なら`drawUnit`で単位1つを描き（図形1つ・複合パス1つ・不透明度が100%未満のフォルダの入れ子・切り抜きのフォルダの`clip`の単位。描き方は`DrawUnitRenderer`）、
      *   その後に`unit.shapes`のうちホバー中の図形の drawHover を呼ぶ（`group`の単位では中の図形のホバーの強調をまとめて重ねた後に描くので、薄くならない。
      *   `clip`の単位でも`drawUnit`の`restore`の後に描くので、ホバーの強調は切り抜かれない）。
@@ -334,8 +345,11 @@ export class CanvasManager {
      * @param {{image: CanvasImageSource, x: number, y: number, width: number, height: number, opacity: number, frame: boolean, handles?: Array<{name: string, x: number, y: number}>}|null} [state.underlay] -
      *     描く下絵（ワールド座標の左上・描く幅と高さ・不透明度の%（0〜100）・枠を描くか・角のハンドルの位置）。値は引数で受け取り、下絵の状態を持たない。省略時・nullは描かない
      * @param {string} [state.underlayFrameColor] - 下絵の枠の線の色（CSSの色の文字列）。呼び出し側が配色の定義から読んで渡す。省略時・空文字は枠を描かない
+     * @param {Set<string>|null} [state.focusShapeIds] - さわっている図形（選んでいる図形・描いている図形）のidの集合。`null`（省略時）なら薄くしない。
+     *     作るのは`DimUnselectedRules.resolveFocusShapeIds`で、値は引数で受け取りモデル・表示の状態を持たない。
+     *     背景・下絵・グリッド・原点・ヒゲ・頂点のハンドル・外枠・グラデーションのハンドル・作成中の図形・線を引いている途中の点・吸い付きの表示・選択矩形・ホバーの強調は薄くしない
      */
-    render(shapes, { hoveredId = null, draftShape = null, selectionRect = null, view = DEFAULT_VIEW, snapPoint = null, snapPointVertex = false, outline = false, darkBackground = false, showGrid = true, vertexHandles = [], draftVertexHandles = [], scaleFrame = null, compoundPaths = [], gradientHandles = null, gradientDrawLine = null, shapeOpacities = new Map(), measureShapeBounds = () => null, groupLayers = [], measureGroupBounds = () => null, clipLayers = [], underlay = null, underlayFrameColor = '', bezierHandles = [], bezierHandleColor = '' } = {}) {
+    render(shapes, { hoveredId = null, draftShape = null, selectionRect = null, view = DEFAULT_VIEW, snapPoint = null, snapPointVertex = false, outline = false, darkBackground = false, showGrid = true, vertexHandles = [], draftVertexHandles = [], scaleFrame = null, compoundPaths = [], gradientHandles = null, gradientDrawLine = null, shapeOpacities = new Map(), measureShapeBounds = () => null, groupLayers = [], measureGroupBounds = () => null, clipLayers = [], underlay = null, underlayFrameColor = '', bezierHandles = [], bezierHandleColor = '', focusShapeIds = null } = {}) {
         const dpr = this.#pixelRatio;
         const scheme = darkBackground ? COLOR_SCHEMES.dark : COLOR_SCHEMES.light;
 
@@ -366,21 +380,28 @@ export class CanvasManager {
         // 3-2. 軸線・原点マーク（グリッドの前面・図形の背面。グリッドを隠していても描く）
         this.#drawOrigin(view, scheme);
 
-        // 4. 描く単位ごとに描画する（図形1つ＝各Shapeの通常描画（アウトライン表示ならアウトライン描画）、複合パス＝1つのパス、不透明度が100%未満のフォルダの入れ子＝`group`の単位、切り抜きのフォルダの入れ子＝`clip`の単位）。
+        // 4. 描く単位ごとに、`splitDimRuns`が分けた続けて並ぶ単位の並びごとに描画する（図形1つ＝各Shapeの通常描画（アウトライン表示ならアウトライン描画）、複合パス＝1つのパス、不透明度が100%未満のフォルダの入れ子＝`group`の単位、切り抜きのフォルダの入れ子＝`clip`の単位）。
+        //    薄くしない並び（`focusShapeIds`が`null`のときはすべて）は今のまま、薄くする並びは`#drawDimmedRun`でまとめて薄く描く。
         //    ホバー中の強調描画をポリモーフィックに呼び出す
-        for (const unit of buildDrawUnits(shapes, compoundPaths, groupLayers, clipLayers)) {
-            if (outline) {
-                for (const shape of unit.shapes) {
-                    shape.drawOutline(this.ctx, view.scale, scheme.outline);
-                    if (shape.id === hoveredId) {
-                        shape.drawHover(this.ctx, view.scale);
+        for (const run of splitDimRuns(buildDrawUnits(shapes, compoundPaths, groupLayers, clipLayers), focusShapeIds)) {
+            if (run.dimmed) {
+                this.#drawDimmedRun(run, { view, scheme, outline, hoveredId, shapeOpacities, measureShapeBounds, measureGroupBounds });
+                continue;
+            }
+            for (const unit of run.units) {
+                if (outline) {
+                    for (const shape of unit.shapes) {
+                        shape.drawOutline(this.ctx, view.scale, scheme.outline);
+                        if (shape.id === hoveredId) {
+                            shape.drawHover(this.ctx, view.scale);
+                        }
                     }
-                }
-            } else {
-                drawUnit(this.ctx, unit, { shapeOpacities, measureShapeBounds, measureGroupBounds });
-                for (const shape of unit.shapes) {
-                    if (shape.id === hoveredId) {
-                        shape.drawHover(this.ctx, view.scale);
+                } else {
+                    drawUnit(this.ctx, unit, { shapeOpacities, measureShapeBounds, measureGroupBounds });
+                    for (const shape of unit.shapes) {
+                        if (shape.id === hoveredId) {
+                            shape.drawHover(this.ctx, view.scale);
+                        }
                     }
                 }
             }
@@ -846,11 +867,42 @@ export class CanvasManager {
     }
 
     /**
+     * 薄くする並び（`splitDimRuns`の`dimmed`が真の並び）の単位を、`drawWithOpacity`で`DIM_UNSELECTED_OPACITY`%をかけて1枚にまとめて描き、その後に並びの単位のホバー中の図形の強調を描く。
+     * 呼び出し時点でワールド座標の描画変換が設定済みであることを前提とする（層の範囲は`#getVisibleWorldBounds()`で今の変換から求める）。
+     * `globalAlpha`の層の描き方（画面外のキャンバス・落とし方）は`drawWithOpacity`だけが持ち、ここには書かない。
+     * 層の中は100%で描く（アウトライン表示なら`drawOutline`、そうでなければ`drawUnit`。図形・フォルダ自身の不透明度は`drawUnit`の中でかかり、層の値と掛け合わさる）。
+     * ホバーの強調は薄くしないので、層の後に`this.ctx`へ描く。
+     * @param {{units: Array<Object>}} run - 薄くする並び（`DimRun`。`units`は描く単位の配列）
+     * @param {{view: {scale: number}, scheme: ColorScheme, outline: boolean, hoveredId: (string|null), shapeOpacities: Map<Object, number>, measureShapeBounds: Function, measureGroupBounds: Function}} options - `render`の引数・配色の組から渡す値
+     * @returns {void}
+     */
+    #drawDimmedRun(run, { view, scheme, outline, hoveredId, shapeOpacities, measureShapeBounds, measureGroupBounds }) {
+        drawWithOpacity(this.ctx, DIM_UNSELECTED_OPACITY, () => this.#getVisibleWorldBounds(), (target) => {
+            for (const unit of run.units) {
+                if (outline) {
+                    for (const shape of unit.shapes) {
+                        shape.drawOutline(target, view.scale, scheme.outline);
+                    }
+                } else {
+                    drawUnit(target, unit, { shapeOpacities, measureShapeBounds, measureGroupBounds });
+                }
+            }
+        });
+        for (const unit of run.units) {
+            for (const shape of unit.shapes) {
+                if (shape.id === hoveredId) {
+                    shape.drawHover(this.ctx, view.scale);
+                }
+            }
+        }
+    }
+
+    /**
      * 画面に見えている範囲（描画バッファ全体）をワールド座標の軸平行矩形として返す。
      * 現在の描画変換の逆行列でバッファの対角2隅をワールド座標へ写して求める
      * （スクリーン⇔ワールドの変換式を重複させないため。描画変換は拡大縮小＋平行移動のみのため対角2隅で足りる）。
      * 呼び出し時点でワールド座標の描画変換が設定済みであることを前提とする。状態は持たない。
-     * 回転・せん断を含む描画変換は扱えない。ビューに回転を加えるなら四隅を写す実装へ変える必要があり、グリッド（`#drawGrid`）・原点表示（`#drawOrigin`）の両方に影響する。
+     * 回転・せん断を含む描画変換は扱えない。ビューに回転を加えるなら四隅を写す実装へ変える必要があり、グリッド（`#drawGrid`）・原点表示（`#drawOrigin`）・薄くする層の範囲（`#drawDimmedRun`）のすべてに影響する。
      * @returns {{minX: number, maxX: number, minY: number, maxY: number}} 可視範囲（ワールド座標）
      */
     #getVisibleWorldBounds() {
