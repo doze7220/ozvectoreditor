@@ -289,7 +289,7 @@
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク12: ドロップで作るときにファイルから求めた名前を渡す（`CanvasDropImporter`）
+*   [x] タスク12: ドロップで作るときにファイルから求めた名前を渡す（`CanvasDropImporter`）
     *   **監査** : あり（ファイルをまたぐ手順の変更）
     *   **対象ファイル** :
         *   `./js/edit/CanvasDropImporter.js` :（更新）
@@ -398,7 +398,8 @@
 
 ### タスク12: ドロップで作るときにファイルから求めた名前を渡す（`CanvasDropImporter`）
 *   **作業内容** :
-    *   (未記入)
+    *   `CanvasDropImporter.js`：`#runCanvasStep` で `fileCanvasName = fileIO.toCanvasName(fileIO.getFileName(step.file))` を最初の候補にし、`createCanvasWithoutOpening(parentId, check.name, outcome.items, { fileCanvasName })` で渡す（ぶつかりでの名前の変更の後も同じ値）。上書き・最後の1つを開く等は変えない。印は持たない。`#runCanvasStep` のJSDocとクラスJSDocの「依存の制約」に1行ずつ足した。
+    *   `CanvasDropImporter.test.js`：偽の `createCanvasWithoutOpening` に第4引数を控えさせ、テストを1件足した（通常・［リネーム］＋「残りも同じにする」の番号付きの名前でも `{ fileCanvasName }` がファイルから求めた名前）。`node --test` fail 0（6518件）、`node tools/check-rules.js` 終了コード0。
 
 ### タスク13: 一覧の `*`・斜体と消去の確認の文面（`CanvasPalette`・`index.html`）
 *   **作業内容** :

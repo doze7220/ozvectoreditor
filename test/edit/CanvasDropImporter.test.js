@@ -68,8 +68,8 @@ function makeHarness(options = {}) {
             calls.push(['ensureFolder', parentId, name]);
             return failFolders.has(name) ? null : `f:${parentId}/${name}`;
         },
-        async createCanvasWithoutOpening(parentId, name, items) {
-            calls.push(['create', parentId, name, items]);
+        async createCanvasWithoutOpening(parentId, name, items, createOptions) {
+            calls.push(['create', parentId, name, items, createOptions]);
             if (failCreate.has(name)) {
                 return null;
             }
@@ -256,6 +256,23 @@ test('ぶつかり：［リネーム］は欄の初めの値が suggestion、欄
     });
     await cancelled.run({ files: [file('a.js')], folders: [] });
     assert.equal(only(cancelled.calls, 'create').length, 0);
+});
+
+test('作るときはファイルから求めた名前を第4引数 { fileCanvasName } で渡す（リネーム・番号付きでも同じ値）', async () => {
+    const plain = makeHarness();
+    await plain.run({ files: [file('a.js')], folders: [] });
+    assert.deepEqual(only(plain.calls, 'create').map((c) => c[4]), [{ fileCanvasName: 'a' }]);
+
+    const renamed = makeHarness({
+        existing: [{ id: 'e1', name: 'a' }, { id: 'e2', name: 'b' }],
+        answers: [{ answer: 'rename', applyToRest: true }],
+        prompts: ['a 5']
+    });
+    await renamed.run({ files: [file('a.js'), file('b.js')], folders: [] });
+    assert.deepEqual(only(renamed.calls, 'create').map((c) => [c[2], c[4]]), [
+        ['a 5', { fileCanvasName: 'a' }],
+        ['b 2', { fileCanvasName: 'b' }]
+    ]);
 });
 
 test('ぶつかり：✓あり［上書き］は2つ目から小窓を出さずに上書き', async () => {

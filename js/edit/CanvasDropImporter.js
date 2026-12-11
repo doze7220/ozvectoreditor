@@ -63,7 +63,7 @@ import {
  *   - 予期しない例外・reject は `console.warn` して残りを続ける（手順は止まらない）。保存できなかったものは `saveFailed` に出す。
  *
  * ■ 依存の制約
- *   - `canvasLibrary` は `getState`・`getCreationParentId`・`checkNewCanvasName`・`ensureFolder`・`createCanvasWithoutOpening`・`overwriteCanvasInPlace`・`openCanvas` だけを使う。
+ *   - `canvasLibrary` は `getState`・`getCreationParentId`・`checkNewCanvasName`・`ensureFolder`・`createCanvasWithoutOpening`・`overwriteCanvasInPlace`・`openCanvas` だけを使う。`createCanvasWithoutOpening` の第4引数 `{ fileCanvasName }` は、ファイルから求めた名前（ぶつかりで名前を変える前の値）で、印の判定に使われる。
  *   - `fileIO` は `getFileName`・`toCanvasName`・`isOpenableFileName`・`isSpriteModuleFileName` だけを使う。
  *   - 依存は検査しない（`main.js` は必ず渡す）。
  */
@@ -249,6 +249,7 @@ export class CanvasDropImporter {
 
     /**
      * `canvas` の手順：読む → 名前のぶつかりを解く → 開かずに作る／上書きする。
+     * 作るときは、ファイルから求めた名前 `fileCanvasName` を `createCanvasWithoutOpening` の第4引数で渡すだけ（書き出していない変更の印を付けるかは CanvasLibrary が決める。ここは印を持たない）。
      * @param {Object} step `canvas` の手順
      * @param {number} index 手順の位置（「残りも同じにする」を出すかの判定に使う）
      * @param {Array<Object>} steps 読む順の手順全部
@@ -269,11 +270,12 @@ export class CanvasDropImporter {
             report.unreadable.push(step.label);
             return;
         }
-        let candidate = this.fileIO.toCanvasName(this.fileIO.getFileName(step.file));
+        const fileCanvasName = this.fileIO.toCanvasName(this.fileIO.getFileName(step.file));
+        let candidate = fileCanvasName;
         for (;;) {
             const check = this.canvasLibrary.checkNewCanvasName(candidate);
             if (check.conflict === null) {
-                const id = await this.canvasLibrary.createCanvasWithoutOpening(parentId, check.name, outcome.items);
+                const id = await this.canvasLibrary.createCanvasWithoutOpening(parentId, check.name, outcome.items, { fileCanvasName });
                 this.#finishCanvas(typeof id === 'string' ? id : null, step, outcome, report, state);
                 return;
             }
