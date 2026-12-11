@@ -1,6 +1,7 @@
 /**
  * 責務：キャンバス一覧の管理（起動時の復元・開く・新規作成・上書き・名前の変更・削除・切り替え処理・自動保存・保存失敗の状態）と、
- * プロジェクト・フォルダの構成（置き場所・開閉）の状態とその操作（作る・名前の変更・中身ごとの削除・移す）、ドロップ読み込みのための開かずに作る・上書きする口、書き出しのための構成・記録を読むだけの照会を担う。DOMに触れない。
+ * プロジェクト・フォルダの構成（置き場所・開閉）の状態とその操作（作る・名前の変更・中身ごとの削除・移す）、ドロップ読み込みのための開かずに作る・上書きする口、書き出しのための構成・記録を読むだけの照会、
+ * 書き出していない変更の印（キャンバスごとの印・開いているキャンバスの基準）の状態と保存先への読み書きを担う。DOMに触れない。
  */
 import { DocumentSerializer } from '../io/DocumentSerializer.js';
 import { toCanvasNameKey } from '../io/DocumentFileIO.js';
@@ -13,6 +14,7 @@ import {
     resolveFirstProjectId, resolveParentId, resolveProjectId, resolveDropParent, moveNode, removeCanvases, removeContainer,
     placeCanvasIfMissing, addProject, addFolder, renameContainer, orderOpenCandidates
 } from './CanvasTreeRules.js';
+import { readUnexportedCanvasIds, listUnexportedCanvases } from './UnexportedMarkRules.js';
 
 /**
  * 自動保存の待ち時間（ミリ秒）。最後の変更通知（historyManager.onChange）からこの時間が経ったら1回保存する。
@@ -61,7 +63,8 @@ const AUTOSAVE_DELAY_MS = 500;
  *     キャンバス一覧（最終更新日時の新しい順。同値はid順）
  * @property {CanvasIssue} issue 保存・読み込みの問題（無ければ`null`）
  * @property {boolean} hasSaveProblem 保存の問題（`'unavailable'`・`'writeFailed'`）があるか
- * @property {Array<import('./CanvasTreeRules.js').CanvasTreeRow>} rows 木の一覧の行（読み込み中は空。開いているプロジェクトの直下を深さ0とした中身だけ。`CanvasTreeRules.buildCanvasTreeRows`の結果）
+ * @property {Array<import('./CanvasTreeRules.js').CanvasTreeRow>} rows 木の一覧の行（読み込み中は空。開いているプロジェクトの直下を深さ0とした中身だけ。`CanvasTreeRules.buildCanvasTreeRows`の結果。
+ *     キャンバスの行の`unexported`は印の状態`#unexportedIds`から求める。行の`name`は印を含まないキャンバス名）
  * @property {{id: string, name: string, deletable: boolean}|null} project 開いているプロジェクト（読み込み中・プロジェクトが無いときは`null`。`deletable`は`canDeleteContainer`）
  * @property {Array<import('./CanvasTreeRules.js').CanvasProjectItem>} projects プロジェクトの一覧（名前順。読み込み中は空。`CanvasTreeRules.listProjects`の結果）
  * @property {TreeNotice|null} treeNotice 一覧の管理の知らせ（無ければ`null`）
@@ -116,6 +119,22 @@ const AUTOSAVE_DELAY_MS = 500;
  *     受け付けたときと、切り替えの成功時（`#enterCanvas`の手順6）。開閉では消さない。
  *   - 新しく作る物の置き場所は`#resolveCreationParentId()`の1か所。名前のぶつかりは、書き出すファイル名の比べ方（`DocumentFileIO.toCanvasNameKey`）を
  *     `CanvasNameRules`へ渡して判定する（今ある重複は確かめない。これから行う操作だけにかける）。
+ *
+ * ■ 書き出していない変更の印
+ *   - 持ち主は本クラスの1か所。持つ状態は`#unexportedIds`（印のあるキャンバスの識別子。開いていないキャンバスを含む）と`#exportBaseline`
+ *     （開いているキャンバスの基準＝取り消しの履歴の状態の識別`historyManager.getStateToken()`の値。メモリだけで保存しない。`null`は基準なし）の2つだけ。
+ *     判定・計算は`UnexportedMarkRules`の状態を持たない関数に置き、本クラスは状態の保持と口だけを持つ。
+ *   - 一覧の行：`getState().rows`は`buildCanvasTreeRows`に`#unexportedIds`を渡して作る（行の`name`は名前のまま）。印を変えたら`#notifyChange()`する（呼ぶ側）。
+ *     `listUnexportedCanvases()`は「保存データをすべて消去する」の確認に並べる印のあるキャンバスの照会（状態を変えない）。
+ *   - 置き場所：`meta`ストアの1キー`unexportedCanvasIds`（印のあるキャンバスの識別子の配列。キャンバスの記録`{id, name, updatedAt, document}`には持たせない）。
+ *     書き込みは毎回メモリの全体を書き（`#saveUnexportedIds()`。完了は待たない。`#summaries`にある識別子だけ）、`CanvasStorage`が呼び出し時点で
+ *     トランザクションを作るため、最後に呼んだ書き込み＝最新のメモリの値が残る。`'unavailable'`と`#isErasing`が真の間は書かない（メモリだけ）。
+ *     失敗は`console.warn`のみ（`issue`・`hasUnsavedChanges()`に混ぜない）。データベースの版は上げない。
+ *   - 順序の保証を崩さない理由：記録の書き込み・自動保存の状態（`#pendingSaveCanvasId`・`#inFlightSave`・`#isSwitching`・`#hasUnsaved`・`#isBusy`・
+ *     `#unplacedCanvasIds`・`issue`）に触れず、記録とは別のキーを書くだけのため、自動保存・切り替えと取り合わない。
+ *   - 起動時：`start()`が`getUnexportedCanvasIds()`を他の`meta`の読み出しと同じ並びで読み、検証を通った記録の識別子だけを残す
+ *     （配列でない・無ければ印なし）。読み出しの失敗は他と同じ`'unavailable'`。
+ *   - 消したとき：`#forgetCanvases`が消したキャンバスの印もメモリから除き、変わったら書く。
  *
  * ■ 自動保存
  *   - 契機は`historyManager.onChange`（編集操作の記録・取り消し・やり直しの適用成功・`clear()`での破棄）と、履歴によらない`requestSave()`
@@ -349,7 +368,7 @@ const AUTOSAVE_DELAY_MS = 500;
  *     （リスナーの例外で公開メソッドがrejectすることはない）。
  *
  * 依存の制約:
- *   - importはDocumentSerializerと`DocumentFileIO`（`toCanvasNameKey`。書き出すファイル名の比べ方の元）・`CanvasNameRules`（名前の規則）・`CanvasTreeRules`（木の規則）のみ。CanvasStorage・VectorModel・HistoryManagerは注入で受け取る。
+ *   - importはDocumentSerializerと`DocumentFileIO`（`toCanvasNameKey`。書き出すファイル名の比べ方の元）・`CanvasNameRules`（名前の規則）・`CanvasTreeRules`（木の規則）・`UnexportedMarkRules`（印の規則）のみ。CanvasStorage・VectorModel・HistoryManagerは注入で受け取る。
  *     新しい記録を書けないときの確認は`confirmOpenUnsaved`の注入で行う（文言と`window.confirm`はパレット側にあり、本クラスは知らない）。
  *   - DOMに触れない。`setTimeout`/`clearTimeout`/`Date.now`/`Math.random`以外のブラウザAPIを使わない。
  *   - 図形種別の分岐・図形固有のプロパティ名・図形のid形式の知識を持たない（作業データは不透明に扱う）。
@@ -507,6 +526,19 @@ export class CanvasLibrary {
     #unplacedCanvasIds = new Set();
 
     /**
+     * 書き出していない変更の印のあるキャンバスの識別子（開いていないキャンバスを含む。クラスJSDocの「■ 書き出していない変更の印」参照）。
+     * @type {Set<string>}
+     */
+    #unexportedIds = new Set();
+
+    /**
+     * 開いているキャンバスの基準（書き出したとき・ファイルから開いたとき・印の無いキャンバスを開いたときの`historyManager.getStateToken()`の値）。
+     * メモリだけで保存しない。`null`は基準なし。
+     * @type {number|null}
+     */
+    #exportBaseline = null;
+
+    /**
      * 状態の変化時に呼び出すリスナーの配列。
      * @type {Array<Function>}
      */
@@ -562,6 +594,7 @@ export class CanvasLibrary {
             let rawTree;
             let rawCollapsed;
             let rawProjectLastOpened;
+            let rawUnexported;
             try {
                 await this.#storage.open();
                 records = await this.#storage.getAllRecords();
@@ -569,6 +602,7 @@ export class CanvasLibrary {
                 rawTree = await this.#storage.getCanvasTree();
                 rawCollapsed = await this.#storage.getCollapsedNodeIds();
                 rawProjectLastOpened = await this.#storage.getProjectLastOpenedIds();
+                rawUnexported = await this.#storage.getUnexportedCanvasIds();
             } catch (error) {
                 console.warn('CanvasLibrary: ブラウザ内の保存先を利用できないため、保存せずに編集を続けます。', error);
                 this.#issue = 'unavailable';
@@ -606,6 +640,7 @@ export class CanvasLibrary {
                 ? rawCollapsed.filter((value) => typeof value === 'string')
                 : []);
             this.#projectLastOpenedIds = CanvasLibrary.#readProjectLastOpenedIds(rawProjectLastOpened);
+            this.#unexportedIds = readUnexportedCanvasIds(rawUnexported, recordsById.keys());
 
             const candidates = this.#orderCandidates(null, lastOpenedId);
             await this.#openFirstLoadable(candidates, (summary) => {
@@ -1525,12 +1560,27 @@ export class CanvasLibrary {
                 canvases: this.#namedCanvases(),
                 collapsedIds: this.#collapsedIds,
                 openCanvasId: this.#openCanvasId,
-                projectId: openProjectId
+                projectId: openProjectId,
+                unexportedIds: this.#unexportedIds
             }),
             project: openProject ? { id: openProject.id, name: openProject.name, deletable: openProject.deletable } : null,
             projects,
             treeNotice: this.#treeNotice
         };
+    }
+
+    /**
+     * 書き出していない変更の印のあるキャンバスを、「保存データをすべて消去する」の確認に並べる順で返す（照会。状態を変えない）。
+     * 読み込み中は空。並べ方は`UnexportedMarkRules.listUnexportedCanvases`。
+     * @returns {Array<{projectName: string, canvasName: string}>} 印のあるキャンバスのプロジェクト名・キャンバス名
+     */
+    listUnexportedCanvases() {
+        if (this.#isLoading) {
+            return [];
+        }
+        return listUnexportedCanvases({
+            tree: this.#tree, canvases: this.#namedCanvases(), unexportedIds: this.#unexportedIds
+        });
     }
 
     /**
@@ -1644,6 +1694,45 @@ export class CanvasLibrary {
             });
         } catch (error) {
             console.warn('CanvasLibrary: プロジェクト・フォルダの開閉を保存できませんでした。', error);
+        }
+    }
+
+    /**
+     * キャンバス1つの印を付ける・外す（メモリを変え、変わったら`#saveUnexportedIds()`で書く）。通知は呼び出し側。
+     * @param {string} id キャンバスの識別子
+     * @param {boolean} value 印を付けるなら真
+     * @returns {boolean} 印が変わったか
+     */
+    #setCanvasMark(id, value) {
+        if (this.#unexportedIds.has(id) === value) {
+            return false;
+        }
+        if (value) {
+            this.#unexportedIds.add(id);
+        } else {
+            this.#unexportedIds.delete(id);
+        }
+        this.#saveUnexportedIds();
+        return true;
+    }
+
+    /**
+     * 印のあるキャンバスの識別子（`#summaries`にあるものだけ）の全体を保存先の`meta`の1キーへ書く。完了は待たない。
+     * `'unavailable'`・`#isErasing`が真のときは書かない（メモリだけ）。失敗（同期の例外・reject）は`console.warn`のみ（`issue`を立てない）。
+     * 記録の書き込み・自動保存の状態に触れない。
+     * @returns {void}
+     */
+    #saveUnexportedIds() {
+        if (this.#issue === 'unavailable' || this.#isErasing) {
+            return;
+        }
+        const ids = Array.from(this.#unexportedIds).filter((id) => this.#summaries.has(id));
+        try {
+            Promise.resolve(this.#storage.setUnexportedCanvasIds(ids)).catch((error) => {
+                console.warn('CanvasLibrary: 書き出していない変更の印を保存できませんでした。', error);
+            });
+        } catch (error) {
+            console.warn('CanvasLibrary: 書き出していない変更の印を保存できませんでした。', error);
         }
     }
 
@@ -1967,14 +2056,21 @@ export class CanvasLibrary {
     }
 
     /**
-     * 削除したキャンバスを要約と`#unplacedCanvasIds`から除く（構成・通知は呼び出し側）。
+     * 削除したキャンバスを要約・`#unplacedCanvasIds`・印から除く（印が変わったら書く。構成・通知は呼び出し側）。
      * @param {string[]} canvasIds 削除したキャンバスの識別子
      * @returns {void}
      */
     #forgetCanvases(canvasIds) {
+        let markChanged = false;
         for (const canvasId of canvasIds) {
             this.#summaries.delete(canvasId);
             this.#unplacedCanvasIds.delete(canvasId);
+            if (this.#unexportedIds.delete(canvasId)) {
+                markChanged = true;
+            }
+        }
+        if (markChanged) {
+            this.#saveUnexportedIds();
         }
     }
 

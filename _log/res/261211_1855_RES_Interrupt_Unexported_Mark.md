@@ -211,7 +211,7 @@
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク6: `CanvasLibrary` の印の状態・保存・一覧の行・照会
+*   [x] タスク6: `CanvasLibrary` の印の状態・保存・一覧の行・照会
     *   **監査** : あり（状態と保存の仕組みの追加）
     *   **対象ファイル** :
         *   `./js/edit/CanvasLibrary.js` :（更新）
@@ -363,7 +363,10 @@
 
 ### タスク6: `CanvasLibrary` の印の状態・保存・一覧の行・照会
 *   **作業内容** :
-    *   (未記入)
+    *   `CanvasLibrary.js`：`#unexportedIds`（`Set`）・`#exportBaseline`（`null`で宣言だけ。タスク7〜9で使う）を足した。import に `./UnexportedMarkRules.js`（`readUnexportedCanvasIds`・`listUnexportedCanvases`）。`start()` の読み出しの並び（`getProjectLastOpenedIds` の後）で `getUnexportedCanvasIds()` を読み、検証を通った記録の識別子で `#unexportedIds` に入れた（失敗は既存の `catch` の `'unavailable'`）。
+    *   `#setCanvasMark(id, value)`（変わったら `#saveUnexportedIds()`。戻り値は変わったか。通知は呼ぶ側）と `#saveUnexportedIds()`（`'unavailable'`・`#isErasing` では書かない。`#summaries` にある識別子だけ。完了は待たない。失敗は `console.warn` のみ）を追加。`#forgetCanvases` は消したキャンバスの印も除き、印が変わったときだけ書く。`getState().rows` に `unexportedIds` を渡した（`describeContainer` は未変更）。公開の照会 `listUnexportedCanvases()`（読み込み中は空）を追加。
+    *   JSDoc：先頭の責務定義・「依存の制約」の import の列挙・`CanvasLibraryState.rows` の説明・クラスJSDocの「■ 書き出していない変更の印」の節（持つ状態・置き場所・書き込みの決まり・順序の保証を崩さない理由・起動時・消したとき）を足した。`#setCanvasMark` はこのタスクではまだ呼び出し元が無い（タスク7〜9で使う）。
+    *   `test/edit/CanvasLibrary.mark.test.js` を新規作成（7件：保存された印が行・照会に出る／記録なしで印なし／配列でない・記録に無い識別子の無視／読み込み中は空／照会の並び／消すと印が消えて書かれる／印の無いキャンバスを消しても書かない）。`node --test` fail 0（6479件）、`node tools/check-rules.js` 終了コード0。
 
 ### タスク7: `CanvasLibrary` の基準と、履歴・名前の変更による付け外し
 *   **作業内容** :
@@ -410,3 +413,4 @@
 *   **ファイル名から求めた名前が空のとき**（例：`.js` という名前のファイル）：キャンバス名は「無題 n」になり、ファイルから求めた名前（空）と違うので印が付く。同じ名前のファイルは無いため、REQ の「その名前のファイルは無いので印を付ける」と同じ扱いとした。
 *   **履歴の外で書き出しの中身を変える操作**：読んだ範囲では、履歴に入らず作業データを変えるのは図形の一覧のフォルダの開閉（`requestSave()` の経路。書き出しの絵は変わらない・印を付けない決定）だけで、ほかに見つからなかった（PNG の大きさの覚えは書き出しの JS に入らない）。`?dev` の復元は `beginEdit`/`commitEdit` を通るので印が付く。
 *   **`markExported` の前提**：zip を作る間（`#isProcessing`）は処理中で、名前の変更・切り替えを受け付けないことに頼る（`captureExportPoint` から `markExported` までに名前を変えると、名前を変えた後の基準が書き出した時点の基準で上書きされうる）。防御として、捕まえたキャンバスが開いていないとき・開いているキャンバスが捕まえたものと違うときは印を変えない（この分け方は `UnexportedMarkRules.resolveExportedMark` が返す `'keep'`）。
+*   **（タスク6）`#setCanvasMark`・`#exportBaseline` は未使用**：タスク6では呼び出し元・読み手が無い（タスク7〜9で使う。`#exportBaseline` は `#markOpenCanvasAsFile()` を含むタスク7〜9で使う）。`node tools/check-rules.js` は通っている。`#forgetCanvases` は「印が実際に変わったときだけ」書くので、印の無いキャンバスを消しても `meta` は書かない。
