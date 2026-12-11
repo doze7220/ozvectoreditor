@@ -190,7 +190,7 @@
         *   タスク1〜6で足した・直した関数・メソッド・フィールド・定数・typedef・先頭の責務定義に JSDoc の漏れ・今の形との食い違いが無いことを確かめ、あれば直す（先頭の責務定義は3行以内）。
         *   4章の各タスクの詳細作業内容がそろっていることを確かめ、5章の懸念事項に実装で気づいたこと（テストプレイで確かめてほしい見た目・性能など）を追記する。開発資料の記載に影響が出る場合は、資料本体は直さず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク8: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
+*   [x] タスク8: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
     *   **監査** : なし（資料の反映）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（更新）
@@ -243,7 +243,7 @@
 
 ### タスク8: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
 *   **作業内容** :
-    *   (未記入)
+    *   `PROJECT_ARCHITECTURE.md` 1章の `core/` 内の import の向きの列挙を「`CanvasManager` が `DrawUnitRenderer`・`OpacityLayerRenderer` を import する向き」に直した。2章「責務の持ち主」には足していない。ほかに反映する項目は無し。
 
 ## 5. 懸念事項・要確認ポイント
 *   **【関係する範囲】の外で読んだもの**：`js/palette/ToolPalette.js` のコンストラクタ（左のツールバーの `div` を分けても配線が変わらないことの確認。ルート要素の中の `tool-` で始まる id を `querySelectorAll` で引く）、`js/wiring/DisplayWiring.js` の `displayState` の購読の箇所（スナップショットにキーを足しても `ViewToggleGroup.render` がキーを選んで読むだけであることの確認）、`js/core/InputTracker.js` の描き始めの `clearSelection` の JSDoc（描いている途中は選択集合が空であることの確認）、`_log/res/` の既存のRES1本（書式の確認）。いずれも読むだけ。
