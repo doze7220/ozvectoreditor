@@ -194,7 +194,7 @@ import の向きの表（`import-rules`）は変えない（`main.js → core/` 
         *   テスト（`CanvasPalette.test.js`。`isDoublePress` は呼ばれた引数を記録し、テストごとに真偽を決める偽物を注入する。イベントは `target`・`button`・`timeStamp`・`clientX`・`clientY`・`preventDefault` を持つ素のオブジェクト）：キャンバスの名前の押下2回（2回目で `isDoublePress` が真）で2回目に `preventDefault`・`onRowPress` を呼ばず、続く `mouseup` で欄が出る／`isDoublePress` に渡す値（1回目・2回目の `id`・`time`・`x`・`y`）／名前のボタンが押せない（`disabled`）行で、対象が行の要素そのものの押下は名前の押下になる／名前のボタンが押せる行で、対象が行の要素そのもの（ボタンの間の隙間）の押下は名前の押下にならない（2回続けても `isDoublePress` を呼ばず欄が出ない・`#lastNamePress` が消える・`onRowPress` は今どおり呼ぶ）／三角・フォルダの絵・📤 相当（このタスクでは ✎）・🗑 の上の押下は名前の押下にならず `#lastNamePress` が消える（その後の名前の押下は1回目として扱う）／2回目と見分けた後の3回目は1回目として扱う／`mouseup` の行の識別子が違う・`mouseleave` の後は欄が出ない／ロック中は出ない／1回目の `'open'` の `onOpen` が終わっていない `Promise` を返すとき、`mouseup` では出ず、`resolve(true)`・`resolve(false)`・`reject` のどれでも終わった後に出る（`await` で待つ）／待つ間に一覧で押下があれば終わっても出ない／フォルダの名前の2回目の `click` で `onToggle` が2回目も呼ばれ、その後の `render` でも欄が残る／上のプロジェクトの行：名前のボタンの `mousedown` の後に覆いの `mousedown` で `isDoublePress` が真なら一覧を閉じて欄が出る、偽なら閉じるだけ／名前のボタンの `mousedown` 2回で真なら `preventDefault` して欄が出る／その後の名前のボタンの `click`（`detail` が 1 以上のイベント）で一覧が開かない（`#canvas-project-menu` の `hidden` が真のまま・`aria-expanded` が `'true'` にならない）、さらにその次の名前のボタンの `mousedown`（`isDoublePress` が偽）と `click` では今どおり一覧が開く／控えが真のままでもキーボードからの `click`（`detail` が 0）は今どおり一覧を開閉する／`isDoublePress` が欠けると `Error`。`createActions` に `isDoublePress`（既定は偽）を足す。今のほかのテストが通ること。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク4を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク5: ✎ を書き出しのボタン（📤）に替える
+*   [x] タスク5: ✎ を書き出しのボタン（📤）に替える
     *   **監査** : あり（ファイルをまたぐ配線・画面の部品の id の変更）
     *   **対象ファイル** :
         *   `./js/palette/CanvasPalette.js` :（更新）
@@ -260,7 +260,10 @@ import の向きの表（`import-rules`）は変えない（`main.js → core/` 
 
 ### タスク5: ✎ を書き出しのボタン（📤）に替える
 *   **作業内容** :
-    *   (未記入)
+    *   `js/palette/CanvasPalette.js`：一覧の行の ✎ を 📤（`data-action="export"`・`title` はキャンバス「JS（.js）で書き出す」・フォルダ「zipで書き出す」）に替え、`#handleListClick` の `'rename'` を `'export'`（フォルダは `onExportContainer(id)`、キャンバスは `onExportCanvas(id)`）に、`#handleListMouseDown` の `onRowPress` を呼ばないボタンを 📤・🗑 に変更。プロジェクトの行の ✎（`#canvas-project-rename`・`#projectRenameButton`）を 📤（`#canvas-project-export`・`#projectExportButton`。`click` で `blur()` → `onExportContainer(#projectInfo.id)`。`project` が `null` なら呼ばない）に替えた。✎ から欄を出す道は消した（欄はダブルクリックだけ）。`CanvasPaletteActions` に `onExportCanvas`・`onExportContainer`（必須・検査・`@throws`・エラー文言・要素欠けの `console.warn` 文言）を追加。先頭の責務定義（3行）・typedef・クラス JSDoc（操作・📤 の項・行のドラッグの表示・表示の規則）・各 private メソッドの JSDoc の ✎ を直した。
+    *   `js/main.js`：`onExportCanvas: (id) => canvasFileOperations.exportCanvasSprite(id)`・`onExportContainer: (id) => canvasFileOperations.exportContainerZip(id)` を注入し、生成前のコメントを直した。`index.html`：ボタンを `#canvas-project-export`（📤・`title="zipで書き出す"`）にし、CSS・HTML のコメントの ✎ を直した。
+    *   `test/palette/CanvasPalette.test.js`：`SELECTORS` 等の id を直し、`createActions` に2つを追加。名前の欄を出す補助（`openNameEdit`・`openProjectNameEdit`）を、`renderTree` の既定の `isDoublePress`（`forceDoublePress` で押下1回だけ真）を使う名前のダブルクリックに書き換えた。行の並び・📤 の文字と `title`・📤 の `click`（キャンバス・フォルダ・プロジェクトの行・`blur`・ロック・`project` が `null`）・📤 の上の `mousedown` で `onRowPress` を呼ばない・2つのコールバック欠けの `Error` のテストを追加・書き換えた。
+    *   `node --test` pass 6361 / fail 0、`node tools/check-rules.js` 終了コード0。開発資料への影響なし。
 
 ### タスク6: ほかで ✎ を挙げているコメントを直す（`MenuItemRules`）
 *   **作業内容** :
@@ -281,3 +284,4 @@ import の向きの表（`import-rules`）は変えない（`main.js → core/` 
 *   **（タスク3）編集中の行を残す `render` の目視確認**：編集中の行の要素を動かさない形（`before`/`after`）はテストでは偽の要素で確かめた。実ブラウザで、欄に入力中に別の更新（保存状態の知らせなど）で `render` が走っても欄・フォーカス・入力中の文字が消えないことを見てほしい。今の段階では ✎ から欄を出す（ダブルクリックはタスク4）。
 *   **（タスク4）目視確認**：ダブルクリックの欄出しは偽の要素のテストで確かめた。実ブラウザで、キャンバス（開いている・開いていない）・フォルダ・プロジェクトの名前のダブルクリックで欄が出ること、開いていないキャンバスの2回目が開く処理の間に当たっても終わり後に欄が出ること、フォルダの2回目の開閉の後も欄が残ることを見てほしい。`isDoublePress` は1回目の押下でも `previous = null` で呼ぶ（規則側が偽にする）。待ちの確認（`#waitingNameEditId`）は識別子だけで比べるため、待つ間に同じ行で別のダブルクリックの待ちが始まると古い待ちも通りうる（実害は欄が先に出るだけ）。
 *   **`resolveNameEditKey` の置き場**：図形の一覧の規則のファイル `ItemListRules.js` にあるまま使い回す（REQ の「使い回せるなら使い回す」に従い、ファイルを動かさない）。使い手が2つになった旨はその JSDoc に書く。
+*   **（タスク5）目視確認**：📤 が3種類の行（キャンバス・フォルダ・上のプロジェクトの行）に出て、押すと書き出しが走ること（キャンバスは開いてから `<名前>.js`、フォルダ・プロジェクトは zip）、名前の変更はダブルクリックの欄だけであること（✎ は無い）を実ブラウザで見てほしい。テストの補助 `openNameEdit` は `renderTree` の既定の `isDoublePress` を使うため、`isDoublePress` を上書きしたパレットでは使えない。
