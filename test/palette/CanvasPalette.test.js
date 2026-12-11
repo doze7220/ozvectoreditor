@@ -46,7 +46,13 @@ function createFakeElement() {
         click() {
             element.clickCount += 1;
         },
-        replaceChildren() {}
+        replaceChildren(...nodes) { element.children = nodes; },
+        setAttribute(name, value) { element.attributes[name] = value; },
+        attributes: {},
+        style: {},
+        children: [],
+        contains: () => false,
+        getBoundingClientRect: () => ({ left: 10, right: 210, top: 20, bottom: 44, width: 200, height: 24 })
     };
     return element;
 }
@@ -55,7 +61,8 @@ function createFakeElement() {
 const SELECTORS = [
     '#canvas-list', '#canvas-notice', '#canvas-open-file-input', '#canvas-import-file-input', '#canvas-underlay-file-input', '#canvas-file-notice',
     '#canvas-tree-notice', '#canvas-list-add-project', '#canvas-list-add-folder',
-    '#canvas-project-bar', '#canvas-project-name', '#canvas-project-label', '#canvas-project-rename', '#canvas-project-delete'
+    '#canvas-project-bar', '#canvas-project-name', '#canvas-project-label', '#canvas-project-rename', '#canvas-project-delete',
+    '#canvas-project-menu', '#canvas-project-backdrop'
 ];
 
 /**
@@ -70,6 +77,8 @@ function createFakeRoot() {
     const root = {
         queried: [],
         elements,
+        classes: {},
+        classList: { toggle(name, force) { root.classes[name] = Boolean(force); } },
         querySelector(selector) {
             root.queried.push(selector);
             return Object.hasOwn(elements, selector) ? elements[selector] : null;
@@ -91,6 +100,7 @@ function createActions() {
             onOpen: noop,
             onRename: noop,
             onDelete: noop,
+            onSwitchProject: noop,
             onToggle: noop,
             onRenameNode: noop,
             onDeleteNode: noop,
@@ -830,6 +840,237 @@ describe('CanvasPalette 木の行・操作・帯のボタン', () => {
         assert.deepEqual(calls, ['project', 'folder']);
         assert.equal(root.elements['#canvas-list-add-project'].blurCount, 1);
         assert.equal(root.elements['#canvas-list-add-folder'].blurCount, 1);
+    });
+});
+
+describe('CanvasPalette プロジェクトの一覧（▾）', () => {
+    /** 偽の`document`が受けた`addEventListener`・`removeEventListener`の記録。 */
+    let documentListeners;
+
+    before(() => {
+        documentListeners = {};
+        installGlobal('document', {
+            activeElement: null,
+            createElement: () => {
+                const element = {
+                    className: '', dataset: {}, disabled: false, textContent: '', title: '', type: '', children: [],
+                    append(...nodes) { element.children.push(...nodes); }
+                };
+                return element;
+            },
+            createDocumentFragment: () => ({ appendChild() {} }),
+            addEventListener(type, listener, capture) { documentListeners[type] = { listener, capture }; },
+            removeEventListener(type, listener) {
+                if (documentListeners[type]?.listener === listener) {
+                    delete documentListeners[type];
+                }
+            }
+        });
+        installGlobal('Element', class {});
+    });
+
+    after(() => {
+        for (const [name, descriptor] of savedDescriptors) {
+            if (descriptor === undefined) {
+                delete globalThis[name];
+            } else {
+                Object.defineProperty(globalThis, name, descriptor);
+            }
+        }
+        savedDescriptors.clear();
+    });
+
+    const PROJECT = { id: 'p1', name: 'B', deletable: true };
+    const PROJECTS = [
+        { id: 'p2', name: 'A', isOpen: false, deletable: true },
+        { id: 'p1', name: 'B', isOpen: true, deletable: true }
+    ];
+
+    /**
+     * 描画済みのパレットを作る。
+     * @param {import('node:test').TestContext} t テストコンテキスト
+     * @param {Object} actionOverrides 注入するコールバックの上書き
+     * @param {Object} stateOverrides 状態の上書き
+     * @returns {{palette: CanvasPalette, root: Object, menu: Object, backdrop: Object, name: Object}}
+     */
+    function setup(t, actionOverrides = {}, stateOverrides = {}) {
+        t.mock.method(console, 'warn', () => {});
+        const { actions } = createActions();
+        Object.assign(actions, actionOverrides);
+        const root = createFakeRoot();
+        root.elements['#canvas-project-menu'].hidden = true;
+        root.elements['#canvas-project-backdrop'].hidden = true;
+        const palette = new CanvasPalette(root, actions);
+        palette.render(createState({ project: PROJECT, projects: PROJECTS, ...stateOverrides }));
+        return {
+            palette,
+            root,
+            menu: root.elements['#canvas-project-menu'],
+            backdrop: root.elements['#canvas-project-backdrop'],
+            name: root.elements['#canvas-project-name']
+        };
+    }
+
+    /**
+     * 一覧の項目を押したことにして、一覧のclickの委譲を呼ぶ。
+     * @param {Object} menu 偽の一覧
+     * @param {Object} item 押す項目
+     */
+    function pressItem(menu, item) {
+        const target = Object.assign(new globalThis.Element(), { closest: () => item });
+        menu.listeners.click({ target });
+    }
+
+    /**
+     * `Esc`の`keydown`を作る。
+     * @param {Object} [overrides] 上書きする項目
+     * @returns {Object}
+     */
+    function createEscEvent(overrides = {}) {
+        const event = {
+            key: 'Escape', defaultPrevented: false, isComposing: false, target: null,
+            prevented: 0, stopped: 0,
+            preventDefault() { event.prevented += 1; },
+            stopPropagation() { event.stopped += 1; },
+            ...overrides
+        };
+        return event;
+    }
+
+    it('onSwitchProjectが欠けるとErrorを投げ、一覧か覆いが欠けると配線しない', (t) => {
+        const warn = t.mock.method(console, 'warn', () => {});
+        assert.throws(() => new CanvasPalette(createFakeRoot(), createActionsWithout('onSwitchProject')), /onSwitchProject/);
+        for (const selector of ['#canvas-project-menu', '#canvas-project-backdrop']) {
+            const root = createFakeRoot();
+            delete root.elements[selector];
+            new CanvasPalette(root, createActions().actions);
+            assert.equal(root.elements['#canvas-project-name'].listeners.click, undefined);
+        }
+        assert.equal(warn.mock.callCount(), 2);
+    });
+
+    /**
+     * 指定のコールバックを除いた操作コールバック群を作る。
+     * @param {string} key 除くコールバック名
+     * @returns {Object}
+     */
+    function createActionsWithout(key) {
+        const { actions } = createActions();
+        delete actions[key];
+        return actions;
+    }
+
+    it('▾で開くと、項目が渡された順（名前順）で✓は開いているものだけ。位置は行から書き、覆いとクラスを出す', (t) => {
+        const { root, menu, backdrop, name } = setup(t);
+        assert.equal(menu.hidden, true);
+        name.listeners.click();
+        assert.equal(menu.hidden, false);
+        assert.equal(backdrop.hidden, false);
+        assert.equal(root.classes['is-project-menu-open'], true);
+        assert.equal(name.attributes['aria-expanded'], 'true');
+        assert.equal(name.blurCount, 1);
+        assert.deepEqual(menu.children.map((item) => item.dataset.projectId), ['p2', 'p1']);
+        assert.deepEqual(menu.children.map((item) => item.children[1].textContent), ['A', 'B']);
+        assert.deepEqual(menu.children.map((item) => item.children[0].textContent), ['', '✓']);
+        assert.deepEqual(menu.children.map((item) => item.className), ['menu-item', 'menu-item']);
+        assert.deepEqual(menu.style, { top: '44px', left: '10px', minWidth: '200px' });
+        assert.equal(documentListeners.keydown.capture, true);
+    });
+
+    it('もう一度▾を押すと閉じる', (t) => {
+        const { root, menu, backdrop, name } = setup(t);
+        name.listeners.click();
+        name.listeners.click();
+        assert.equal(menu.hidden, true);
+        assert.equal(backdrop.hidden, true);
+        assert.equal(root.classes['is-project-menu-open'], false);
+        assert.equal(name.attributes['aria-expanded'], 'false');
+        assert.equal(documentListeners.keydown, undefined);
+    });
+
+    it('ロック中は開いているもの以外の項目がdisabled、ロックでなければすべて押せる', (t) => {
+        const locked = setup(t, { isManageLocked: () => true });
+        locked.name.listeners.click();
+        assert.deepEqual(locked.menu.children.map((item) => item.disabled), [true, false]);
+        const free = setup(t);
+        free.name.listeners.click();
+        assert.deepEqual(free.menu.children.map((item) => item.disabled), [false, false]);
+    });
+
+    it('ほかの項目を押すと閉じてからonSwitchProject(id)。開いているものは閉じるだけ。disabledは無視', (t) => {
+        const calls = [];
+        const { menu, name, backdrop } = setup(t, { onSwitchProject: (id) => calls.push(id) });
+        name.listeners.click();
+        pressItem(menu, menu.children[1]);
+        assert.deepEqual(calls, []);
+        assert.equal(menu.hidden, true);
+        name.listeners.click();
+        pressItem(menu, menu.children[0]);
+        assert.deepEqual(calls, ['p2']);
+        assert.equal(backdrop.hidden, true);
+        const locked = setup(t, { onSwitchProject: (id) => calls.push(id), isManageLocked: () => true });
+        locked.name.listeners.click();
+        pressItem(locked.menu, locked.menu.children[0]);
+        assert.deepEqual(calls, ['p2']);
+        assert.equal(locked.menu.hidden, false);
+    });
+
+    it('覆いのmousedownでpreventDefaultして閉じる', (t) => {
+        const { menu, name, backdrop } = setup(t);
+        name.listeners.click();
+        let prevented = 0;
+        backdrop.listeners.mousedown({ preventDefault() { prevented += 1; } });
+        assert.equal(prevented, 1);
+        assert.equal(menu.hidden, true);
+    });
+
+    it('Escで閉じてpreventDefault・stopPropagation。閉じているときは何もしない（購読も無い）', (t) => {
+        const { menu, name } = setup(t);
+        assert.equal(documentListeners.keydown, undefined);
+        name.listeners.click();
+        const event = createEscEvent();
+        documentListeners.keydown.listener(event);
+        assert.equal(event.prevented, 1);
+        assert.equal(event.stopped, 1);
+        assert.equal(menu.hidden, true);
+        assert.equal(documentListeners.keydown, undefined);
+    });
+
+    it('Escでも、isComposing・defaultPrevented・dialogの中・Escape以外は見送る', (t) => {
+        const { menu, name } = setup(t);
+        name.listeners.click();
+        const listener = documentListeners.keydown.listener;
+        const events = [
+            createEscEvent({ isComposing: true }),
+            createEscEvent({ defaultPrevented: true }),
+            createEscEvent({ target: { closest: (selector) => (selector === 'dialog' ? {} : null) } }),
+            createEscEvent({ key: 'a' })
+        ];
+        for (const event of events) {
+            listener(event);
+            assert.equal(event.prevented, 0);
+            assert.equal(event.stopped, 0);
+        }
+        assert.equal(menu.hidden, false);
+    });
+
+    it('render：開いている間は項目を作り直し、projectがnullなら閉じる', (t) => {
+        const { palette, menu, root, name } = setup(t);
+        name.listeners.click();
+        palette.render(createState({ project: PROJECT, projects: [{ id: 'p3', name: 'C', isOpen: true, deletable: true }] }));
+        assert.deepEqual(menu.children.map((item) => item.dataset.projectId), ['p3']);
+        assert.equal(menu.hidden, false);
+        palette.render(createState({ loading: true, project: null, projects: [] }));
+        assert.equal(menu.hidden, true);
+        assert.equal(root.classes['is-project-menu-open'], false);
+        assert.equal(documentListeners.keydown, undefined);
+    });
+
+    it('projectがnullのときは名前のボタンのclickでも開かない', (t) => {
+        const { menu, name } = setup(t, {}, { project: null, projects: [] });
+        name.listeners.click();
+        assert.equal(menu.hidden, true);
+        assert.equal(documentListeners.keydown, undefined);
     });
 });
 

@@ -1122,6 +1122,24 @@
             outline: 2px solid var(--color-accent);
             outline-offset: -2px;
         }
+        /* プロジェクトの一覧（▾）の覆い（開いている間だけ画面全体を覆い、外の押下を受けて閉じる。背景は透明。前例は.menu-backdrop）。
+           .side-panel-column:has(…) が開いている間だけ列の重なりを上げるので、覆いは列の中でも他の物より手前に出る */
+        .canvas-project-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+        }
+        .canvas-project-backdrop[hidden] {
+            display: none;
+        }
+        /* プロジェクトの一覧の本体（見た目は .menu-dropdown と .menu-item をそのまま使う）。top・left・min-width は palette/CanvasPalette が行の位置から書く。覆いより手前 */
+        .canvas-project-menu {
+            z-index: 2;
+        }
+        /* 一覧を開いている間だけ右のパネルの列の重なりを上げ、覆いがツールバーなど列より手前の物の上の押下も受けるようにする（前例は .toolbar.is-menu-open） */
+        .side-panel-column:has(#canvas-list-panel.is-project-menu-open) {
+            z-index: 1000000;
+        }
         /* パネルの下端（知らせの欄の下）の＋プロジェクト・＋フォルダの帯（形は図形の一覧の帯と同じ.item-list-footer・.item-list-add-group）。
            2つめのボタンの左の間と押せない見た目は、図形の一覧の帯（.item-list-compound）とそろえて直接書く */
         .canvas-list-footer .item-list-add-group + .item-list-add-group {
@@ -1715,7 +1733,9 @@
         <!-- キャンバスの一覧のパネル：見出しのすぐ下に開いているプロジェクトの行（#canvas-project-bar。［▾名前］［✎］［🗑］）を置き、
              一覧（#canvas-list）はそのプロジェクトの直下の木で、行はフォルダ（［三角］［絵］［名前］［✎］［🗑］）・キャンバス（［名前］［✎］［🗑］）の2種類（CanvasPaletteが作る）。
              一覧の下に知らせの欄（保存・読み込みの問題 #canvas-notice・ファイル操作の通知 #canvas-file-notice・名前の決まりの知らせ #canvas-tree-notice）、
-             その下（パネルの下端）に＋プロジェクト・＋フォルダの帯（.canvas-list-footer）を置く -->
+             その下（パネルの下端）に＋プロジェクト・＋フォルダの帯（.canvas-list-footer）を置く。
+             プロジェクトの行の名前のボタンを押すと開くプロジェクトの一覧 #canvas-project-menu（項目は CanvasPalette が作る）と、
+             開いている間だけ画面全体を覆って外の押下で閉じる覆い #canvas-project-backdrop も、このパネルの中に置く（開閉・位置は CanvasPalette が書く） -->
         <section id="canvas-list-panel" class="side-panel">
             <div class="side-panel-header"><span class="side-panel-title">キャンバス</span></div>
             <div class="side-panel-body canvas-panel-body">
@@ -1724,6 +1744,8 @@
                 <input type="file" id="canvas-import-file-input" accept=".json,.js,application/json,text/javascript" hidden>
                 <input type="file" id="canvas-underlay-file-input" accept="image/*" hidden>
                 <div id="canvas-project-bar" class="canvas-project-bar"><button type="button" id="canvas-project-name" class="tool-btn canvas-project-name" aria-haspopup="menu" aria-expanded="false"><span class="canvas-project-caret">▾</span><span id="canvas-project-label" class="canvas-project-label"></span></button><button type="button" id="canvas-project-rename" class="tool-btn canvas-row-btn" title="名前の変更">✎</button><button type="button" id="canvas-project-delete" class="tool-btn canvas-row-btn" title="削除">🗑</button></div>
+                <div id="canvas-project-backdrop" class="canvas-project-backdrop" hidden></div>
+                <div id="canvas-project-menu" class="menu-dropdown canvas-project-menu" role="menu" hidden></div>
                 <div id="canvas-list" class="canvas-list side-panel-scroll"></div>
                 <p id="canvas-notice" class="canvas-notice" hidden></p>
                 <p id="canvas-file-notice" class="canvas-notice" hidden></p>

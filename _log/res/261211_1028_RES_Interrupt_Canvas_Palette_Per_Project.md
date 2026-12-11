@@ -252,7 +252,7 @@
         *   テスト：偽のルートの `SELECTORS` に5つを足し（偽の要素に `dataset` を足す）、欠けると配線しない・名前を `textContent` で出す・`null` のときの空と押せない・ロック中と `deletable` 偽の 🗑・✎ の小窓のキャンセルで呼ばない／確定で `onRenameNode(projectId, text)`・🗑 の確認で `onDeleteNode(projectId)`・`findRowIdAt` がプロジェクトの行を返す（`document.elementFromPoint` の仮の値で）・`showDropTarget(projectId)` で行に `drop-target`、を確かめる。一覧の行にプロジェクトの行（`kind: 'project'`）を渡している今のテスト（行の子の並びに `canvas-row-project-icon` を期待するもの・プロジェクトの行の ✎・🗑 の小窓と文言・ドラッグできない行の例に使っているもの）は、フォルダの行に置き換えるか、同じ確かめを上のプロジェクトの行のテストへ移す（プロジェクトの行の名前の変更の小窓の文言「プロジェクト名を入力してください」と削除の確認の文言は、上のプロジェクトの行のテストで確かめる）。それ以外の今のテストの期待値は変えない。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク6を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク7: プロジェクトの一覧（▾）と切り替えのつなぎ
+*   [x] タスク7: プロジェクトの一覧（▾）と切り替えのつなぎ
     *   **監査** : あり（新しい開閉の部品・キーの扱い・つなぐ所）
     *   **対象ファイル** :
         *   `./index.html` :（更新）
@@ -389,7 +389,12 @@
 
 ### タスク7: プロジェクトの一覧（▾）と切り替えのつなぎ
 *   **作業内容** :
-    *   （未記入）
+    *   `index.html`：`#canvas-project-backdrop`・`#canvas-project-menu`（`menu-dropdown canvas-project-menu`）を `#canvas-list-panel` の中（プロジェクトの行と一覧の間）に置き、CSS `.canvas-project-backdrop`（`fixed`・`inset: 0`・`[hidden]` で非表示）・`.canvas-project-menu`（`z-index: 2`）・`.side-panel-column:has(#canvas-list-panel.is-project-menu-open) { z-index: 1000000 }` を追加。パネル直前の HTML コメントに役割を追記。
+    *   `CanvasPalette.js`：`onSwitchProject` を必須コールバックに追加（typedef・`@throws`・エラー文言）。2要素を解決（欠ければ警告して配線しない）。名前のボタンの `click`（`blur()` の後に開閉を反転）・覆いの `mousedown`（`preventDefault()` して閉じる）・一覧の `click` 委譲（`#handleProjectMenuClick`。`disabled` 無視、開いているものは閉じるだけ、ほかは閉じてから `onSwitchProject(id)`）を配線。private の `#openProjectMenu`・`#closeProjectMenu`・`#renderProjectMenuItems` と状態（`#isProjectMenuOpen`・`#projects`・`#isLocked`・`#rootElement`）を追加。`render` で開いていれば項目を作り直し、`project` が `null` なら閉じる。クラス JSDoc に「■ プロジェクトの一覧（▾）」を追加、先頭の責務定義（3行）を直した。
+    *   `Esc` の受け手は、計画の「コンストラクタで配線」から変更し、**開くときに `document` の capture の `keydown` へ登録し、閉じるときに外す**形にした（常時購読を持たない。`document` が無い環境のテストが増えないため）。判定の中身（`defaultPrevented`・`<dialog>` の中・`isComposing`・`Escape` 以外は見送り、他は `preventDefault()`・`stopPropagation()` して閉じる）は計画どおり。
+    *   `main.js`：`onSwitchProject: (id) => canvasLibrary.switchProject(id)` とコメントを追加。
+    *   テスト（`CanvasPalette.test.js`）：偽の要素に `setAttribute`・`style`・`children`・`contains`・`getBoundingClientRect`、偽のルートに `classList`、`SELECTORS` に2要素、`createActions` に `onSwitchProject` を追加。新しい describe「プロジェクトの一覧（▾）」で、必須コールバックの欠け・2要素の欠け・開く（名前順・✓・位置・覆い・クラス）・閉じる・ロック中の `disabled`・項目の切り替え／開いているものは閉じるだけ／`disabled` 無視・覆いの `mousedown`・`Esc`（閉じる・見送り4種）・`render` の作り直しと `project` が `null` で閉じる・`project` が `null` のとき開かない、を確認。
+    *   `node --test` は fail 0（pass 6205）、`node tools/check-rules.js` は合格。
 
 ### タスク8: 保存先ごとのすべて消す口（`CanvasStorage.clearAll`・`UnderlayStorage.clearAll`・`PngSizeStorage.clear`）
 *   **作業内容** :
@@ -427,6 +432,8 @@
 *   **（タスク3）** プロジェクトごとの値は覚えるだけで、まだ使われない（`orderOpenCandidates` への接続はタスク4・5）。起動時の候補の並べ方も今のまま（タスク4以降で `orderOpenCandidates` に置き換える）。偽の保存先の2つの口は `this` の自分のプロパティ `projectLastOpenedIds` で値を保持する形にした（各ファイルの `state` に手を入れないため）。
 *   **（タスク4）** `switchProject` は呼ぶ口がまだ無い（つなぎはタスク7）。`getContainerKind` の比較は `NODE_KIND` を import せず文字列 `'project'` で行った（`NODE_KIND.PROJECT` と同じ値）。`switchProject` の読めた候補は `#settleAndEnter`（確定手順）を通るため、「読めない候補があって開けた」ときの `'loadFailed'` は `#enterCanvas` の `loadIssue` で残る。
 *   **プロジェクトの閉じた印**：プロジェクトの行が木から無くなるため使われなくなる。覚えている印はそのまま残る（害は無い）。害が無いように、`buildCanvasTreeRows` は開いているプロジェクト自身の閉じた印を無視して直下を出す（今の `emit` を流用すると一覧が空になり、開き直す三角も無いため。タスク2）。
+*   **（タスク7）目視確認の推奨**：▾ を押して一覧が名前順・開いているものに ✓ で出るか、一覧の位置（プロジェクトの行の真下・幅が行以上）、覆いが画面全体（ツールバー・キャンバス・ステータスバー）の押下を受けて閉じるか、`Esc` で閉じるか（選択解除などが起きないか）、重なり（右のパネルの列より手前に一覧が出るか）、ロック中（処理中）の項目の見え方。
+*   **（タスク7）注意点**：`Esc` の購読は開いている間だけ（開くと登録・閉じると解除）。項目は `data-project-id` を使い `data-node-id` を使わない。`switchProject` の戻りは待たない（`onSwitchProject` は `void` で呼ぶ）。
 *   **ほかのタブ**：同時に開いているほかのタブの保存が、消去の後に書き戻すことは扱わない（今の方針どおり）。
 *   **使われなくなるプロジェクトの行向けの分岐**：一覧からプロジェクトの行がなくなるため、`CanvasPalette.#createRow` のプロジェクト向けの分岐（入れ物の判定・プロジェクトの絵）は消す（タスク6）。名前の変更の小窓の `RENAME_PROMPTS.project` と削除の確認の `'project'` の分岐は、一覧の行と上のプロジェクトの行で共通の private メソッドへ移し、上のプロジェクトの行から使う（同じ文言・処理を2か所に持たない）。`CanvasLibrary` の `renameNode`・`deleteNode` のプロジェクトの分岐は、上のプロジェクトの行から呼ばれるのでそのまま。下端の帯の ＋プロジェクト がプロジェクトの絵（`.canvas-row-project-icon`）を使うので、その CSS は残す。
 *   **起動時の候補の並べ方を共通にする**：起動時の「最後に開いていたキャンバスを先頭にし、残りは新しい順」は、新しい `orderOpenCandidates` の `projectId: null`（絞らない）と同じ結果になるので、`CanvasLibrary.start()` の直書きをこの関数の呼び出しに置き換える（タスク4。該当する既存のテストが無いため、起動時のテストを `CanvasLibrary.project.test.js` に足して確かめる）。起動時は今までどおり全プロジェクトから選ぶ（最後に開いていたキャンバスのプロジェクトが開く。REQ の「起動時は今までどおり」）。
