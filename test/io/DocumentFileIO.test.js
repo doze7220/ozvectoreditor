@@ -114,6 +114,34 @@ describe('DocumentFileIO.toCanvasName', () => {
     });
 });
 
+describe('DocumentFileIO.isOpenableFileName', () => {
+    it('.js・.json・.ozve.json（大文字小文字を区別しない）は真', () => {
+        for (const name of ['a.js', 'A.JS', 'a.json', 'a.ozve.json', 'a.OZVE.JSON']) {
+            assert.equal(createIO().isOpenableFileName(name), true, name);
+        }
+    });
+
+    it('それ以外の名前・文字列以外は偽', () => {
+        for (const name of ['a.txt', 'a.png', 'a.js.txt', 'ajs', '', undefined, null, 1]) {
+            assert.equal(createIO().isOpenableFileName(name), false, String(name));
+        }
+    });
+});
+
+describe('DocumentFileIO.isSpriteModuleFileName', () => {
+    it('.js（大文字小文字を区別しない）で終わる名前は真', () => {
+        for (const name of ['a.js', 'a.JS', 'a.json.js']) {
+            assert.equal(createIO().isSpriteModuleFileName(name), true, name);
+        }
+    });
+
+    it('.json・.ozve.json・画像・空・文字列以外は偽', () => {
+        for (const name of ['a.json', 'a.ozve.json', 'a.png', '', undefined, null, 1]) {
+            assert.equal(createIO().isSpriteModuleFileName(name), false, String(name));
+        }
+    });
+});
+
 describe('DocumentFileIO の往復（toSpriteModuleFileName → toCanvasName）', () => {
     it('名前が変わらない', () => {
         const io = createIO();

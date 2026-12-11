@@ -281,7 +281,7 @@
         *   テスト：`acceptsFileDrop`（`loading`・`busy`・小窓が開いている → 偽、どれも無い → 真、`canManage: false` でも真、`fileState` が無い（`undefined`・`null`）→ 真（`loading`・`busy` が無いものとして扱う。`isDialogOpen` が偽のとき）、`isDialogOpen` が `true` 以外の値（`undefined`・`1`・`'true'`）→ 真（小窓は開いていないものとして扱う。`fileState` の `loading`・`busy` が偽のとき））。`resolveFileDropMode`（`true` → `'import'`、`false`・`undefined`・`1` → `'open'`）。`isImageFile`（`image/png` → 真、`text/javascript`・`''`・`type` が無い・`null` → 偽）と、`pickFirstImageFile` の今のテストがそのまま通ること。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク1を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク2: 開く・インポートで読む名前とスプライトのJSの名前の見分け（`DocumentFileIO`）
+*   [x] タスク2: 開く・インポートで読む名前とスプライトのJSの名前の見分け（`DocumentFileIO`）
     *   **監査** : あり（判定の口2つの追加。既にある正規表現・定数の1か所を使うことの確認）
     *   **対象ファイル** :
         *   `./js/io/DocumentFileIO.js` :（更新）
@@ -415,7 +415,9 @@
 
 ### タスク2: 開く・インポートで読む名前とスプライトのJSの名前の見分け
 *   **作業内容** :
-    *   (未記入)
+    *   `js/io/DocumentFileIO.js`：インスタンスメソッド `isOpenableFileName`（`FILE_EXTENSION_PATTERN.test`、文字列以外は偽）・`isSpriteModuleFileName`（小文字化して `SPRITE_MODULE_EXTENSION` で終わるか）を追加。`FILE_EXTENSION_PATTERN` の JSDoc に使い手（`toCanvasName`・`isOpenableFileName`）、クラス JSDoc に見分けの2口を追記。他メソッドは不変。
+    *   `test/io/DocumentFileIO.test.js`：2メソッドのテストを追加。`node --test` fail 0、`node tools/check-rules.js` 終了コード0。
+    *   開発資料への影響：追記なし。
 
 ### タスク3: 落とした物の取り出しとフォルダの中身の読み取り
 *   **作業内容** :

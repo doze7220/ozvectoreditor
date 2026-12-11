@@ -76,6 +76,8 @@ const LEADING_UNDERSCORES_AND_SPACES = /^[_\s]+/u;
 /**
  * ファイル名末尾の拡張子（`.ozve.json`・`.json`・`.js`のいずれか、大文字小文字を区別しない）の正規表現。
  * `.ozve.json`があれば`.ozve`ごと除く。
+ * 使い手は`toCanvasName`（拡張子を除く）と`isOpenableFileName`（開く・インポートで読む名前か）。この正規表現はここだけに持つ。
+ * `g`フラグを付けない（`test`が前回の位置を引き継がないように）。
  * @type {RegExp}
  */
 const FILE_EXTENSION_PATTERN = /(?:\.ozve)?\.json$|\.js$/i;
@@ -134,6 +136,7 @@ function toDateTimeStamp(date) {
  * スプライトのJSの拡張子（`.js`）・MIMEタイプ（`text/javascript`）・ファイル名の規則は本クラスが唯一の定義箇所である。
  * PNG画像の拡張子（`.png`）・MIMEタイプ（`image/png`）・ファイル名（スプライトのJSと同じ規則で拡張子だけ違う）・ダウンロードも本クラスが唯一の定義箇所である。
  * ファイルを開くときにキャンバス名から除く拡張子（`.ozve.json`・`.json`・`.js`）も本クラスが定める。
+ * 開く・インポート・ドロップで読む名前の見分け（`isOpenableFileName`）とスプライトのJSの名前の見分け（`isSpriteModuleFileName`）も本クラスが定める。
  * zipの拡張子（`.zip`）・MIMEタイプ（`application/zip`）・ファイル名（`YYMMDD_HHMM_<名前>.zip`）・zipの中のフォルダ名の1段・
  * zipの中のパスが同じになるかの比べ方の元（`toZipPathKey`）・ダウンロード（`downloadZip`）も本クラスが唯一の定義箇所である（バイト列の組み立ては`ZipArchive`）。
  * 書き出すファイル名が同じになるかの比べ方の元（モジュールの export 関数`toCanvasNameKey`）も本モジュールが定める。
@@ -315,6 +318,32 @@ export class DocumentFileIO {
     toCanvasName(fileName) {
         const source = typeof fileName === 'string' ? fileName : '';
         return source.replace(FILE_EXTENSION_PATTERN, '');
+    }
+
+    /**
+     * 開く・インポート（ドロップを含む）で読む名前か（末尾が`.ozve.json`・`.json`・`.js`のいずれか。大文字小文字を区別しない）。
+     *
+     * メニューの「開く」「インポート」の`accept`（`index.html`）と同じ範囲。
+     * `toCanvasName`と同じ正規表現`FILE_EXTENSION_PATTERN`の1か所を使う。
+     * 使い手は`edit/CanvasDropRules`の`planDropImport`（注入の`fileIO`経由）。
+     *
+     * @param {string} fileName ファイル名
+     * @returns {boolean} 読む名前なら`true`（文字列以外は`false`）
+     */
+    isOpenableFileName(fileName) {
+        return typeof fileName === 'string' && FILE_EXTENSION_PATTERN.test(fileName);
+    }
+
+    /**
+     * スプライトのJSの名前か（末尾が`SPRITE_MODULE_EXTENSION`（`.js`）。大文字小文字を区別しない）。
+     *
+     * 使い手はフォルダの中の見分け（フォルダの中は`.js`だけを読む。`edit/CanvasDropRules`の`planDropImport`が注入の`fileIO`経由で呼ぶ）。
+     *
+     * @param {string} fileName ファイル名
+     * @returns {boolean} スプライトのJSの名前なら`true`（文字列以外は`false`）
+     */
+    isSpriteModuleFileName(fileName) {
+        return typeof fileName === 'string' && fileName.toLowerCase().endsWith(SPRITE_MODULE_EXTENSION);
     }
 
     /**
