@@ -181,7 +181,7 @@
         *   2章の要件5のとおり、`<nav id="left-toolbar">` の2つ目の `div.tool-palette-group` を「`#tool-pen`・`#tool-curve`・`#tool-add-anchor`・`#tool-delete-anchor`・`#tool-convert-anchor`」と「`#tool-arc`・`#tool-rect`・`#tool-circle`」の2つの `div.tool-palette-group` に分ける。ボタンの要素は1文字も変えない。
         *   `.tool-palette-group` の直前の CSS のコメントを、今の3つのまとまりに直す。`.tool-palette-group + .tool-palette-group` の規則とそのコメントは変えない。
 
-*   [ ] タスク7: JSDoc の記載漏れの確認と作業レポートの完成
+*   [x] タスク7: JSDoc の記載漏れの確認と作業レポートの完成
     *   **監査** : なし（確認と記録だけ）
     *   **対象ファイル** :
         *   `./js/core/DimUnselectedRules.js`・`./js/core/CanvasManager.js`・`./js/core/DisplayState.js`・`./js/core/MenuItemRules.js`・`./js/main.js`・`./test/core/DimUnselectedRules.test.js` :（確認。漏れがあれば更新）
@@ -217,7 +217,7 @@
 *   **作業内容** :
     *   `js/core/CanvasManager.js`：import 2つ（`splitDimRuns`・`drawWithOpacity`）、定数 `DIM_UNSELECTED_OPACITY = 50`（JSDoc つき）、`render` の引数 `focusShapeIds = null` を足した。`// 4.` のループを `splitDimRuns(buildDrawUnits(…), focusShapeIds)` の並びごとのループに直し、薄くしない並びは今のループ本体のまま、薄くする並びは新しい非公開メソッド `#drawDimmedRun`（JSDoc つき。`drawWithOpacity` の層の中で `drawOutline`／`drawUnit`、層の後にホバーの強調）で描く。層の範囲は `#getVisibleWorldBounds()`。
     *   `render` の JSDoc（描画順の (1)・`@param state.focusShapeIds`・判定をしない引数の列挙）、先頭の責務定義（3行のまま）、`#getVisibleWorldBounds` の JSDoc を直した。`DrawUnitRenderer.js`・`OpacityLayerRenderer.js` は変えていない。
-    *   `node --test` 全件合格、`node tools/check-rules.js` 終了コード0（下記の実行結果を参照）。
+    *   `node --test` 全件合格、`node tools/check-rules.js` 終了コード0（タスク3の実装後に実装統括AIが実行して確かめた結果）。
 
 ### タスク4: 表示メニューに「選択パス以外を半透明にする」を足す（テストつき）
 *   **作業内容** :
@@ -237,7 +237,9 @@
 
 ### タスク7: JSDoc の記載漏れの確認と作業レポートの完成
 *   **作業内容** :
-    *   (未記入)
+    *   `DimUnselectedRules.js`・`CanvasManager.js`（`DIM_UNSELECTED_OPACITY`・`#drawDimmedRun`・`render` の JSDoc・先頭の責務定義）・`DisplayState.js`（フィールド・`setDimUnselected`・`toggleDimUnselected`・typedef・先頭の責務定義）・`MenuItemRules.js`・`main.js`（`renderCurrentState`・`commands`）・`DimUnselectedRules.test.js` を確認した。JSDoc の漏れ・今の形との食い違いは無く、ファイルの変更は無し。先頭の責務定義はいずれも3行以内。
+    *   4章タスク3の「下記の実行結果を参照」は参照先が無かったため、「タスク3の実装後に実装統括AIが実行して確かめた結果」と今の事実に合わせて直した。
+    *   5章に追記（目視確認の推奨）。開発資料の更新予定に新しい項目は無し（2章の見込みのとおり）。
 
 ### タスク8: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
 *   **作業内容** :
@@ -250,3 +252,4 @@
 *   **選んでいる図形が見えていないとき**：一覧から隠した図形・形の無い切り抜きの上の図形だけを選んでいるときは、見えている図形がすべて薄くなる（選択集合に図形があるので薄くする場面。REQ の決定どおりの帰結）。
 *   **表示の状態の変更での再描画**：`displayState.onChange` には `renderCurrentState` と `resizeAndRenderViews` の両方が登録されているので、メニューで切り替えると描き直しが2回になる（`Z`・`X` などの今の切り替えと同じ。変えない）。
 *   **`MenuBarWiring` の JSDoc**：typedef の `displayState` の説明が「✓の4項目」とあり、今も（5項目）新しい項目の後（6項目）も実際と合わない。REQ で `MenuBarWiring.js` は読むだけの見込みのため直さない。
+*   **目視確認の推奨（タスク7）**：①ONで図形を選んだとき、ほかの図形が50%になり、重なり順の真ん中の図形でも層の境目に不自然な継ぎ目が出ないか。②フォルダ・複合パス・切り抜きの中の図形を1つ選んだとき、まとまり全体がふつうに描かれるか。③描き足す元の線・作成途中の図形のときの見え方。④表示メニューの✓と、左のツールバーの区切り線の位置（ペン系／弧・矩形・円）。
