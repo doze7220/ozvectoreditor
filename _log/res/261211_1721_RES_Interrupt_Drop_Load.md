@@ -383,7 +383,7 @@
         *   まだ `main.js` から生成しない（タスク11）。テストは置かない（`wiring/` と DOM に依存する UI 部品）。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク10を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク11: つなぐ所と下絵の受け口の付け替え（`main.js`・`UnderlayWiring`）
+*   [x] タスク11: つなぐ所と下絵の受け口の付け替え（`main.js`・`UnderlayWiring`）
     *   **監査** : あり（ファイルをまたぐ配線。受け口を1か所にする）
     *   **対象ファイル** :
         *   `./js/main.js` :（更新）
@@ -474,7 +474,10 @@
 
 ### タスク11: つなぐ所と下絵の受け口の付け替え
 *   **作業内容** :
-    *   (未記入)
+    *   `js/wiring/UnderlayWiring.js`：キャンバスの `dragover`・`drop` の購読と `canvas` の引数（要素が無いときの `console.warn` も）を除き `paste` だけにした。先頭の責務定義・クラス JSDoc を直し、import から `hasDraggedFiles` を除いた。
+    *   `js/main.js`：import 7つを追加。7.6. で `dropReportDialog`・`canvasDropImporter` を生成して `CanvasFileOperations` に `dropImporter` を渡し、7.6.1. で `new UnderlayWiring({ getMode, loadImage })` に続けて `new FileDropWiring({ band: new FileDropBand(...), getFileState, captureDrop, onDrop })` を生成（インスタンスは保持しない）。7.6.・7.6.1. のコメントに受け口・手順・受理と処理中の持ち主と「ここは生成と注入のみ」を追記。
+    *   `node --test` 6447 合格（fail 0）、`node tools/check-rules.js` 終了コード0、`node --check js/main.js` 通過。ブラウザでの起動確認は未実施（5章のテストプレイ項目）。
+    *   開発資料への影響：追記なし（2章記載のとおり、タスク12で反映）。
 
 ### タスク12: 開発資料の反映
 *   **作業内容** :
@@ -505,3 +508,4 @@
     *   `'unavailable'`（ブラウザに保存できない）では、JS を落とすと一覧の小窓の「ブラウザに保存できないため開けなかったファイル」に出て、`Shift` のインポートと画像の下絵は働く。
 *   タスク10：帯の `top` は `--canvas-area-top` ＋ `--file-drop-band-gap`。`FileDropWiring` は `drop` で受理を `acceptsFileDrop` で再確認してから取り出す（帯の当て直しと同じ式の重複は2か所のみ）。この時点では `main.js` が生成しないため画面では動かない（タスク11）。
 *   タスク8：`ask` は `async` になり内部で `askWithApplyToRest` を呼ぶ（`showModal()` は呼び出しと同期に走るので、開く・開いている間は `'cancel'` を返す振る舞いは変わらない）。CSS の `gap`・`margin` は同じファイルの既存の小窓に倣い px の直値（新しい変数は足していない）。
+*   タスク11：`canvasDropImporter` は `underlayController`（7.6. より前に宣言済み）と、後で宣言される `canvasPalette` を呼ぶ関数で包んで注入（呼ばれるのは起動後のみ）。画面での起動・ドロップの動作は目視確認が必要（この時点から画面で動く）。

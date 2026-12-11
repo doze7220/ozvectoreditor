@@ -43,6 +43,12 @@ import { SavedDataEraser } from './edit/SavedDataEraser.js';
 import { PngExportWiring } from './wiring/PngExportWiring.js';
 import { CanvasPalette } from './palette/CanvasPalette.js';
 import { CanvasNameConflictDialog } from './palette/CanvasNameConflictDialog.js';
+import { DropReportDialog } from './palette/DropReportDialog.js';
+import { FileDropBand } from './palette/FileDropBand.js';
+import { FileDropWiring } from './wiring/FileDropWiring.js';
+import { CanvasDropImporter } from './edit/CanvasDropImporter.js';
+import { captureDroppedItems, readDroppedFolder } from './io/DroppedItemReader.js';
+import { isImageFile } from './core/UnderlayTransferRules.js';
 import { ShapeStyleEditor } from './edit/ShapeStyleEditor.js';
 import { StyleEyedropper } from './edit/StyleEyedropper.js';
 import { OptionBarStyleGroup } from './palette/OptionBarStyleGroup.js';
@@ -747,9 +753,22 @@ document.addEventListener('DOMContentLoaded', () => {
     // zipで保存の手順（照会→中身の一覧→JS→ダウンロード）はCanvasZipExporter（edit/）が持ち、CanvasFileOperationsへ注入する。
     // ファイルの読み書きはDocumentFileIOのインスタンス1つをCanvasFileOperationsとCanvasZipExporterで共有し、インポートの前提（選択モード）はprepareInsertで満たす
     // 開く（ファイル）で名前がぶつかったときの小窓はCanvasNameConflictDialogが、リネームの欄はcanvasPaletteが持つ。
-    // canvasPaletteは後でconst宣言されるが、promptCanvasNameが呼ばれるのは起動後の利用者の操作のみ
+    // canvasPaletteは後でconst宣言されるが、promptCanvasName・confirmDropFilesが呼ばれるのは起動後の利用者の操作のみ
+    // ドロップの読み込みの受け口は7.6.1.のFileDropWiring（wiring/）、手順はCanvasDropImporter（edit/）、受理と処理中はCanvasFileOperationsが持つ。ここは生成と注入のみを行う。
     const canvasConflictDialog = new CanvasNameConflictDialog(document.getElementById('canvas-conflict-dialog'));
     const documentFileIO = new DocumentFileIO();
+    const dropReportDialog = new DropReportDialog(document.getElementById('drop-report-dialog'));
+    const canvasDropImporter = new CanvasDropImporter({
+        canvasLibrary,
+        fileIO: documentFileIO,
+        readDroppedFolder,
+        isImageFile,
+        confirmFileCount: (info) => canvasPalette.confirmDropFiles(info),
+        askNameConflict: (info) => canvasConflictDialog.askWithApplyToRest(info),
+        promptCanvasName: (name) => canvasPalette.promptCanvasName(name),
+        loadUnderlay: (file) => underlayController.loadImage(file),
+        showReport: (report) => dropReportDialog.show(report)
+    });
     const canvasZipExporter = new CanvasZipExporter({ canvasLibrary, fileIO: documentFileIO });
     const canvasFileOperations = new CanvasFileOperations({
         fileIO: documentFileIO,
@@ -761,7 +780,8 @@ document.addEventListener('DOMContentLoaded', () => {
         pngRenderer: new SpriteRasterizer(),
         prepareInsert: () => applyMode(OperationMode.SELECT),
         askNameConflict: (info) => canvasConflictDialog.ask(info),
-        promptCanvasName: (name) => canvasPalette.promptCanvasName(name)
+        promptCanvasName: (name) => canvasPalette.promptCanvasName(name),
+        dropImporter: canvasDropImporter
     });
 
     // 出力（PNG）の小窓の配線はPngExportWiring（wiring/）が、幅と高さの記憶はPngSizeStorage（io/）が、
@@ -890,8 +910,16 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // 7.6.1. 下絵の読み込み（ドラッグ＆ドロップ・貼り付け）配線。公開メソッドは無いのでインスタンスは保持しない（AltKeyGuardと同じ）
-    new UnderlayWiring({ canvas, getMode: () => inputTracker.getMode(), loadImage: (blob) => underlayController.loadImage(blob) });
+    // 7.6.1. ファイル・フォルダのドロップ（開く・インポート・下絵）と下絵の貼り付けの配線。公開メソッドは無いのでインスタンスは保持しない（AltKeyGuardと同じ）
+    // ドロップの読み込みの受け口はFileDropWiring（wiring/）、手順はCanvasDropImporter（edit/。7.6.で生成）、受理と処理中はCanvasFileOperationsが持つ。ここは生成と注入のみを行う。
+    // 下絵の貼り付け（paste）だけUnderlayWiringが持つ（落とした画像はCanvasDropImporterが下絵へ渡す）
+    new UnderlayWiring({ getMode: () => inputTracker.getMode(), loadImage: (blob) => underlayController.loadImage(blob) });
+    new FileDropWiring({
+        band: new FileDropBand(document.getElementById('file-drop-band')),
+        getFileState: () => canvasFileOperations.getState(),
+        captureDrop: (transfer) => captureDroppedItems(transfer),
+        onDrop: (captured, shiftKey) => { void canvasFileOperations.importDrop(captured, shiftKey); }
+    });
 
     // 7.7. オプションバー（スタイルのまとまり）配線
     // 表示（描き分け・入力値の受け取り）はOptionBarStyleGroup（palette/）が、変更の手順（選択中の図形または
