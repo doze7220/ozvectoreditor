@@ -41,10 +41,11 @@ function makeShape(type, id) {
  * @param {object} [options.target] - openCanvas が true を返すときに切り替える先 `{ id, name, shapes }`
  * @param {'true'|'false'|'reject'|'noSwitch'} [options.openResult] - openCanvas の結果の種類（noSwitch は true を返すが状態を替えない）
  * @param {boolean} [options.failDownload] - ダウンロードで例外を投げるか
- * @returns {{ops: CanvasFileOperations, calls: Array<{method: string, id?: string, text?: string, name?: string}>, state: object}} 偽物を注入した CanvasFileOperations と記録
+ * @returns {{ops: CanvasFileOperations, marks: object[], calls: Array<{method: string, id?: string, text?: string, name?: string}>, state: object}} 偽物を注入した CanvasFileOperations と記録
  */
 function createHarness({ libraryState = {}, currentShapes = [], target = { id: 'canvas-b', name: 'boat', shapes: [] }, openResult = 'true', failDownload = false } = {}) {
     const calls = [];
+    const marks = [];
     const state = {
         loading: false,
         busy: false,
@@ -76,6 +77,18 @@ function createHarness({ libraryState = {}, currentShapes = [], target = { id: '
          * @returns {object} 新しい状態オブジェクト
          */
         getState: () => ({ ...state }),
+        /**
+         * @returns {{canvasId: string|null, historyToken: number}} 書き出した時点の偽物
+         */
+        captureExportPoint: () => ({ canvasId: state.openCanvasId, historyToken: 3 }),
+        /**
+         * @param {Array<string|null>} canvasIds - 書き出した識別子
+         * @param {object} point - 書き出した時点
+         * @returns {void}
+         */
+        markExported: (canvasIds, point) => {
+            marks.push({ canvasIds, point });
+        },
         /**
          * @param {Function} listener - リスナー
          * @returns {void}
@@ -111,7 +124,7 @@ function createHarness({ libraryState = {}, currentShapes = [], target = { id: '
         getItems: () => toItems(shapes),
     };
     const ops = new CanvasFileOperations({ fileIO, canvasLibrary, inserter: {}, model, prepareInsert: () => {} });
-    return { ops, calls, state };
+    return { ops, calls, marks, state };
 }
 
 describe('CanvasFileOperations.exportCanvasSprite', () => {
@@ -191,5 +204,14 @@ describe('CanvasFileOperations.exportCanvasSprite', () => {
         assert.equal(await ops.exportCanvasSprite('canvas-a'), false);
         assert.deepEqual(ops.getState().fileNotice, { kind: 'spriteExportFailed', fileName: null, skippedCount: 0 });
         assert.equal(warn.mock.callCount(), 1);
+    });
+
+    it('開いた後の書き出しで markExported を呼び、開けなかったときは呼ばない', async () => {
+        const opened = createHarness({ target: { id: 'canvas-b', name: 'boat', shapes: [] } });
+        assert.equal(await opened.ops.exportCanvasSprite('canvas-b'), true);
+        assert.deepEqual(opened.marks, [{ canvasIds: ['canvas-b'], point: { canvasId: 'canvas-b', historyToken: 3 } }]);
+        const notOpened = createHarness({ openResult: 'false' });
+        assert.equal(await notOpened.ops.exportCanvasSprite('canvas-b'), false);
+        assert.deepEqual(notOpened.marks, []);
     });
 });

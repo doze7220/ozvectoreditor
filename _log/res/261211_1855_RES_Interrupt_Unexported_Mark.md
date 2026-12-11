@@ -277,7 +277,7 @@
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク11: 書き出しの後に印を外す口を呼ぶ・開く（ファイル）の名前を渡す（`CanvasFileOperations`）
+*   [x] タスク11: 書き出しの後に印を外す口を呼ぶ・開く（ファイル）の名前を渡す（`CanvasFileOperations`）
     *   **監査** : あり（ファイルをまたぐ手順の変更）
     *   **対象ファイル** :
         *   `./js/edit/CanvasFileOperations.js` :（更新）
@@ -392,7 +392,9 @@
 
 ### タスク11: 書き出しの後に印を外す口を呼ぶ・開く（ファイル）の名前を渡す（`CanvasFileOperations`）
 *   **作業内容** :
-    *   (未記入)
+    *   `CanvasFileOperations.js`：`exportSprite` は受理後の `try` の中で `model.getItems()` の直後（同じ同期区間）に `canvasLibrary.captureExportPoint()` を取り、`downloadSpriteModule` が例外なく返ったら private の `#markExported([point.canvasId], point)`（`markExported` を別の `try` で呼び、例外は `console.warn` のみで結果は `true` のまま）を呼ぶ。`exportContainerZip` は `openCanvas` を作るのと同じ所（最初の `await` より前）で `captureExportPoint()`、`result.downloaded` が真のとき `#markExported(配列でなければ空の result.exportedCanvasIds, point)`（偽・例外では呼ばない）。`openFile` は `fileCanvasName = fileIO.toCanvasName(fileName)` を最初の候補にし、`createCanvasFromShapes(check.name, result.items, { fileCanvasName })`（リネームの後も同じ値）。`exportCanvasSprite` は `exportSprite()` を通るのでそのまま、`exportPng`・上書きは変えない。印は持たない。
+    *   JSDoc：クラスJSDocの「■ 出力（JS）」「■ 行からの出力（JS）」「■ zipで保存」「■ 開く（ファイル）」に印の行を足し、`#canvasLibrary` の説明・型・コンストラクタの `deps.canvasLibrary` に `captureExportPoint`・`markExported` を足した。
+    *   テスト：`export`・`rowExport`・`zip`・`elements`・`items`・`source` の偽の `canvasLibrary` に `captureExportPoint`・`markExported` を足し、`export`（成功・図形0個で `markExported([開いている識別子], point)`／不受理・失敗で呼ばない／例外でも `true`・知らせなし・`console.warn` 1回）、`rowExport`（開いた後に呼ぶ／開けなかったら呼ばない）、`zip`（`point` が最初の `await` より前・`exportedCanvasIds` を渡す・配列でなければ空・`downloaded` 偽・例外で呼ばない・`markExported` の例外）、`conflict`（`createCanvasFromShapes` の第3引数が `{ fileCanvasName }`・リネームの後も同じ）、`png`（出力（PNG）で口を呼ばない）のテストを足した。`node --test` fail 0（6517件）、`node tools/check-rules.js` 終了コード0。
 
 ### タスク12: ドロップで作るときにファイルから求めた名前を渡す（`CanvasDropImporter`）
 *   **作業内容** :
@@ -421,3 +423,4 @@
 *   **`markExported` の前提**：zip を作る間（`#isProcessing`）は処理中で、名前の変更・切り替えを受け付けないことに頼る（`captureExportPoint` から `markExported` までに名前を変えると、名前を変えた後の基準が書き出した時点の基準で上書きされうる）。防御として、捕まえたキャンバスが開いていないとき・開いているキャンバスが捕まえたものと違うときは印を変えない（この分け方は `UnexportedMarkRules.resolveExportedMark` が返す `'keep'`）。
 *   **（タスク6）`#setCanvasMark`・`#exportBaseline` は未使用**：タスク6では呼び出し元・読み手が無い（タスク7〜9で使う。`#exportBaseline` は `#markOpenCanvasAsFile()` を含むタスク7〜9で使う）。`node tools/check-rules.js` は通っている。`#forgetCanvases` は「印が実際に変わったときだけ」書くので、印の無いキャンバスを消しても `meta` は書かない。
 *   **（タスク7）印の書き込み失敗のテスト**：自動保存の書き込みに失敗の混入が無いことを、同じ編集をした印の書き込みが成功する対照のライブラリと `issue`・`hasUnsavedChanges` を比べて確かめた（偽の `renameRecord` は `true` を返さないと `'writeFailed'` になるため、そのテストでは `true` を返す偽に差し替えている）。
+*   **（タスク11）`captureExportPoint` の例外**：`exportSprite` では `captureExportPoint()` を `try` の中（`getItems()` の直後）に置いたので、これが例外を投げると出力（JS）の失敗（通知 `spriteExportFailed`）になる（`CanvasLibrary` の同期の照会で通常は投げない）。`markExported` だけが別の `try` で `console.warn` のみ。

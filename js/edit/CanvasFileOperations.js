@@ -56,6 +56,8 @@ import { FileContentReader } from '../io/FileContentReader.js';
  *   1. `SpriteSerializer.serialize(model.getItems())`でスプライトデータを作り、`CodeExporter.toModuleText`でJSのテキストを組み立てる
  *      （ここで例外ならダウンロードしない）。
  *   2. `fileIO.downloadSpriteModule(JSのテキスト, 名前)`を1回だけ呼ぶ。例外なら通知。
+ *   - 書き出していない変更の印：`model.getItems()`と同じ同期区間で`canvasLibrary.captureExportPoint()`を取り、ダウンロードが例外なく返ったら
+ *     `canvasLibrary.markExported([point.canvasId], point)`を呼ぶだけ（印は`CanvasLibrary`が持つ。失敗・不受理では呼ばない。例外は`console.warn`のみで結果は`true`のまま）。
  *   - 名前は開いているキャンバスの名前（`openCanvasName ?? ''`）。拡張子・MIMEタイプ・ファイル名の規則は`fileIO`が持つ。
  *   - 図形一式・選択集合・履歴・ビュー変換・操作モード・作成途中の図形に触れない（`prepareInsert`・`beginEdit`/`commitEdit`も呼ばない。自動保存の契機にならない）。
  *   - 失敗は`console.warn`＋通知`spriteExportFailed`（アプリを止めない）。成功時と図形0個のときは通知を出さない。
@@ -66,6 +68,7 @@ import { FileContentReader } from '../io/FileContentReader.js';
  *      （書き出さず、知らせも足さない。開けなかった理由は`CanvasLibrary`の`issue`がそのまま示す）。`openCanvas`がrejectしたら`console.warn`＋`false`（知らせは足さない）。
  *      `true`でも`canvasLibrary.getState().openCanvasId`が対象と違えば`false`（防御）。
  *   3. `exportSprite()`の結果をそのまま返す（中身・ファイル名・図形0個でも空のJSを書く・失敗の通知`spriteExportFailed`・受理時に通知を消す、はすべて出力（JS）のまま）。
+ *   - 書き出していない変更の印は手順3の`exportSprite()`が扱う（開けなかったときは呼ばない。開いた直後の状態が基準になる）。
  *   - `#isProcessing`は使わない（開く間の処理中は`openCanvas`自身の`busy`。手順2の`await`の後から手順3までは同期で、間に利用者の操作は入らない）。
  *   - キャンバスの切り替えは`openCanvas`だけを通す（別の切り替えの道を作らない。順序の保証・保存に失敗した変更の保持・処理中の直列化は`CanvasLibrary`のまま）。
  *   - 書き出し自体は自動保存・保存先への書き込みを起こさない（開く処理の中の切り替え前の保存は`openCanvas`の手順）。開いたまま残る。
@@ -86,7 +89,9 @@ import { FileContentReader } from '../io/FileContentReader.js';
  *   2. `#isProcessing`を真・通知を消して通知（処理中は`busy`が真になり、メニューのファイルの項目・パレットの行のボタンが押せない）。
  *   3. 手順は注入の`zipExporter.exportContainer({ containerId, openCanvas: { id: 押した時点の`openCanvasId`, items: `model.getItems()` }, toModuleText })`に任せる。
  *      `toModuleText`は出力（JS）・出力（PNG）と同じ組み立て（`#toModuleText`）を渡す。
- *   4. `downloaded`が偽なら通知なしで`false`。`incompleteNames`が1件以上なら通知`zipIncomplete`（`canvasNames`に名前を並び順のまま持つ）で`true`。それ以外は通知なしで`true`。
+ *      `openCanvas`を作るのと同じ所（最初の`await`より前）で`canvasLibrary.captureExportPoint()`を取る。
+ *   4. `downloaded`が真なら`canvasLibrary.markExported(result.exportedCanvasIds（配列でなければ空）, point)`を呼ぶだけ（印は持たない。例外は`console.warn`のみ。`downloaded`が偽・例外では呼ばない）。
+ *      `downloaded`が偽なら通知なしで`false`。`incompleteNames`が1件以上なら通知`zipIncomplete`（`canvasNames`に名前を並び順のまま持つ）で`true`。それ以外は通知なしで`true`。
  *   5. 例外・rejectは`console.warn`＋通知`zipExportFailed`で`false`（アプリを止めない）。
  *   6. 処理の終了時（`finally`）に`#isProcessing`を偽にして通知する。
  *   - `exportProjectZip`は`canvasLibrary.getState().project`の識別子で`exportContainerZip`を呼ぶ（`project`が`null`なら呼ばずに`false`）。
@@ -98,6 +103,7 @@ import { FileContentReader } from '../io/FileContentReader.js';
  *     ぶつかれば注入の`askNameConflict({ projectName, canvasName })`の答えで分ける：`'overwrite'`なら`overwriteCanvasFromShapes(conflict.id, 図形)`、
  *     `'rename'`なら注入の`promptCanvasName(check.suggestion)`（`null`＝欄のキャンセルなら開くのをやめる。文字列ならそれを候補にして最初から確かめ直す）、
  *     `'cancel'`なら開くのをやめる。小窓・欄のキャンセルは通知を出さず`false`（下の結果の扱いを通さない）。小窓を待つ間も`#isProcessing`は真のまま。
+ *   - 名前の候補の初めの値（`fileIO.toCanvasName(ファイル名)`）を`createCanvasFromShapes`の第3引数`{ fileCanvasName }`として渡す（リネームの後も同じ値。印の判定は`CanvasLibrary`）。上書きは今のまま。
  *   - 通る切り替え処理は`CanvasLibrary`の手順1〜6すべて（`CanvasLibrary`のJSDoc「■ 開く（ファイル）」を参照）。
  *     切り替え前の保存の失敗・確定手順の失敗・新しい記録を書けずに確認の小窓で「いいえ」のいずれで中止しても、
  *     キャンバス一覧に残らない。
@@ -174,8 +180,8 @@ export class CanvasFileOperations {
     #fileIO;
 
     /**
-     * キャンバス一覧の管理（`checkNewCanvasName`・`createCanvasFromShapes`・`overwriteCanvasFromShapes`・`openCanvas`・`getState`・`onChange`のみ使用）。
-     * @type {{checkNewCanvasName: Function, createCanvasFromShapes: Function, overwriteCanvasFromShapes: Function, openCanvas: Function, getState: Function, onChange: Function}}
+     * キャンバス一覧の管理（`checkNewCanvasName`・`createCanvasFromShapes`・`overwriteCanvasFromShapes`・`openCanvas`・`captureExportPoint`・`markExported`・`getState`・`onChange`のみ使用）。
+     * @type {{checkNewCanvasName: Function, createCanvasFromShapes: Function, overwriteCanvasFromShapes: Function, openCanvas: Function, captureExportPoint: Function, markExported: Function, getState: Function, onChange: Function}}
      */
     #canvasLibrary;
 
@@ -260,7 +266,7 @@ export class CanvasFileOperations {
     /**
      * @param {Object} deps 依存
      * @param {Object} deps.fileIO ファイルの読み取りとスプライトのJSのダウンロード（`DocumentFileIO`）
-     * @param {Object} deps.canvasLibrary キャンバス一覧の管理（`CanvasLibrary`。`checkNewCanvasName`・`createCanvasFromShapes`・`overwriteCanvasFromShapes`・`openCanvas`・`getState`・`onChange`を使う）
+     * @param {Object} deps.canvasLibrary キャンバス一覧の管理（`CanvasLibrary`。`checkNewCanvasName`・`createCanvasFromShapes`・`overwriteCanvasFromShapes`・`openCanvas`・`captureExportPoint`・`markExported`・`getState`・`onChange`を使う）
      * @param {Object} deps.inserter 作業データの図形追加（`ShapeInserter`）
      * @param {Object} deps.model 図形一式の読み取り元（`VectorModel`。`getItems`のみ使用）
      * @param {Object} [deps.extentReader] 見えている図形全部の線を含まない外枠の照会（`ShapeExtentReader`。出力（PNG）で使う。ここでは検査しない）
@@ -309,15 +315,33 @@ export class CanvasFileOperations {
             this.#notifyChange();
         }
         try {
-            const moduleText = CanvasFileOperations.#toModuleText(this.#model.getItems());
+            const items = this.#model.getItems();
+            const point = this.#canvasLibrary.captureExportPoint();
+            const moduleText = CanvasFileOperations.#toModuleText(items);
             const canvasName = state.openCanvasName ?? '';
             this.#fileIO.downloadSpriteModule(moduleText, canvasName);
+            this.#markExported([point.canvasId], point);
             return true;
         } catch (error) {
             console.warn('CanvasFileOperations: 出力（JS）に失敗しました', error);
             this.#notice = { kind: 'spriteExportFailed', fileName: null, skippedCount: 0 };
             this.#notifyChange();
             return false;
+        }
+    }
+
+    /**
+     * 書き出した後に`canvasLibrary.markExported`を呼ぶ（印は`CanvasLibrary`が持つ。ここは口を呼ぶだけ）。
+     * 例外は`console.warn`のみで、書き出しの結果・知らせを変えない。
+     * @param {Array<string|null>} canvasIds 書き出したキャンバスの識別子
+     * @param {{canvasId: string|null, historyToken: number}} point 書き出した時点（`captureExportPoint`の値）
+     * @returns {void}
+     */
+    #markExported(canvasIds, point) {
+        try {
+            this.#canvasLibrary.markExported(canvasIds, point);
+        } catch (error) {
+            console.warn('CanvasFileOperations: 書き出した印の更新に失敗しました', error);
         }
     }
 
@@ -395,14 +419,17 @@ export class CanvasFileOperations {
         this.#notice = null;
         this.#notifyChange();
         try {
+            const openCanvas = { id: state.openCanvasId, items: this.#model.getItems() };
+            const point = this.#canvasLibrary.captureExportPoint();
             const result = await this.#zipExporter.exportContainer({
                 containerId,
-                openCanvas: { id: state.openCanvasId, items: this.#model.getItems() },
+                openCanvas,
                 toModuleText: (items) => CanvasFileOperations.#toModuleText(items)
             });
             if (!result.downloaded) {
                 return false;
             }
+            this.#markExported(Array.isArray(result.exportedCanvasIds) ? result.exportedCanvasIds : [], point);
             if (result.incompleteNames.length > 0) {
                 this.#notice = { kind: 'zipIncomplete', fileName: null, skippedCount: 0, canvasNames: [...result.incompleteNames] };
             }
@@ -482,13 +509,14 @@ export class CanvasFileOperations {
                     this.#notice = { kind: 'readFailed', fileName, skippedCount: 0 };
                     return false;
                 }
-                let candidate = this.#fileIO.toCanvasName(fileName);
+                const fileCanvasName = this.#fileIO.toCanvasName(fileName);
+                let candidate = fileCanvasName;
                 let opened = false;
                 // 名前の確かめ → ぶつからなければ作成／ぶつかれば小窓（上書き・リネーム・キャンセル）。リネームは確定した名前で最初からもう一度確かめる
                 for (;;) {
                     const check = this.#canvasLibrary.checkNewCanvasName(candidate);
                     if (check.conflict === null) {
-                        opened = await this.#canvasLibrary.createCanvasFromShapes(check.name, result.items);
+                        opened = await this.#canvasLibrary.createCanvasFromShapes(check.name, result.items, { fileCanvasName });
                         break;
                     }
                     const answer = await this.#askNameConflict({

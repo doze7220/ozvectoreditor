@@ -35,12 +35,14 @@ function makeLine(id) {
  * 注入する依存の偽物一式と、呼び出しの記録を新しく作る。
  * @param {object} [options] - 偽物の設定
  * @param {object} [options.libraryState] - getState の上書き値
+ * @param {boolean} [options.markThrows] - markExported が例外を投げるか
  * @param {Function} [options.exportContainer] - zipExporter.exportContainer の実装（既定は downloaded: true・名前なしで解決する）
  * @returns {object} 偽物を注入した CanvasFileOperations と記録
  */
-function createHarness({ libraryState = {}, exportContainer = null } = {}) {
+function createHarness({ libraryState = {}, exportContainer = null, markThrows = false } = {}) {
     const shapes = [makeLine('a')];
     const exportCalls = [];
+    const marks = [];
     const state = {
         loading: false,
         busy: false,
@@ -58,6 +60,24 @@ function createHarness({ libraryState = {}, exportContainer = null } = {}) {
          * @returns {object} 新しい状態オブジェクト
          */
         getState: () => ({ ...state }),
+        /**
+         * @returns {{canvasId: string|null, historyToken: number}} 書き出した時点の偽物（zip の依頼を作る時点の記録つき）
+         */
+        captureExportPoint: () => {
+            marks.push('capture');
+            return { canvasId: state.openCanvasId, historyToken: 5 };
+        },
+        /**
+         * @param {Array<string|null>} canvasIds - 書き出した識別子
+         * @param {object} point - 書き出した時点
+         * @returns {void}
+         */
+        markExported: (canvasIds, point) => {
+            marks.push({ canvasIds, point });
+            if (markThrows) {
+                throw new Error('markExported failed');
+            }
+        },
         /**
          * @returns {void}
          */
@@ -84,7 +104,7 @@ function createHarness({ libraryState = {}, exportContainer = null } = {}) {
     const ops = new CanvasFileOperations({
         fileIO: {}, canvasLibrary, inserter: {}, model, zipExporter, prepareInsert: () => {},
     });
-    return { ops, exportCalls, shapes, state };
+    return { ops, exportCalls, marks, shapes, state };
 }
 
 describe('CanvasFileOperations.exportContainerZip', () => {
@@ -215,5 +235,47 @@ describe('CanvasFileOperations.exportProjectZip', () => {
         assert.equal(await ops.exportProjectZip(), false);
         assert.equal(exportCalls.length, 0);
         assert.equal(ops.getState().fileNotice, null);
+    });
+
+    it('downloaded が真なら exportedCanvasIds と、最初の await より前に取った point で markExported を呼ぶ', async () => {
+        let resolveExport;
+        const { ops, marks, state } = createHarness({
+            exportContainer: () => new Promise((resolve) => { resolveExport = resolve; }),
+        });
+        const promise = ops.exportContainerZip('project-1');
+        assert.deepEqual(marks, ['capture']);
+        state.openCanvasId = 'canvas-z';
+        resolveExport({ downloaded: true, incompleteNames: [], exportedCanvasIds: ['canvas-a', 'canvas-c'] });
+        assert.equal(await promise, true);
+        assert.deepEqual(marks, [
+            'capture',
+            { canvasIds: ['canvas-a', 'canvas-c'], point: { canvasId: 'canvas-a', historyToken: 5 } },
+        ]);
+    });
+
+    it('exportedCanvasIds が配列でなければ空で渡す', async () => {
+        const { ops, marks } = createHarness();
+        assert.equal(await ops.exportContainerZip('project-1'), true);
+        assert.deepEqual(marks[1].canvasIds, []);
+    });
+
+    it('downloaded が偽・exportContainer の例外では markExported を呼ばない', async (t) => {
+        silenceWarn(t);
+        const declined = createHarness({
+            exportContainer: () => Promise.resolve({ downloaded: false, incompleteNames: [], exportedCanvasIds: [] }),
+        });
+        await declined.ops.exportContainerZip('project-1');
+        assert.deepEqual(declined.marks, ['capture']);
+        const failed = createHarness({ exportContainer: () => Promise.reject(new Error('x')) });
+        await failed.ops.exportContainerZip('project-1');
+        assert.deepEqual(failed.marks, ['capture']);
+    });
+
+    it('markExported が例外を投げても true のままで、知らせを出さない', async (t) => {
+        const warn = silenceWarn(t);
+        const { ops } = createHarness({ markThrows: true });
+        assert.equal(await ops.exportContainerZip('project-1'), true);
+        assert.equal(ops.getState().fileNotice, null);
+        assert.equal(warn.mock.callCount(), 1);
     });
 });

@@ -71,6 +71,7 @@ function createHarness({ shapes = [makeShape('line', 'a')], libraryState = {}, b
             return downloadPng ? downloadPng(canvas, name) : Promise.resolve();
         },
     };
+    const markCalls = [];
     const canvasLibrary = {
         /**
          * @returns {object} 新しい状態オブジェクト
@@ -80,6 +81,20 @@ function createHarness({ shapes = [makeShape('line', 'a')], libraryState = {}, b
          * @returns {void}
          */
         onChange: () => {},
+        /**
+         * 出力（PNG）は印に触れない：呼ばれたら記録する。
+         * @returns {object} 書き出した時点の偽物
+         */
+        captureExportPoint: () => {
+            markCalls.push('captureExportPoint');
+            return { canvasId: null, historyToken: 0 };
+        },
+        /**
+         * @returns {void}
+         */
+        markExported: () => {
+            markCalls.push('markExported');
+        },
     };
     const model = {
         /**
@@ -106,7 +121,7 @@ function createHarness({ shapes = [makeShape('line', 'a')], libraryState = {}, b
     const ops = new CanvasFileOperations({
         fileIO, canvasLibrary, inserter: {}, model, extentReader, pngRenderer, prepareInsert: () => {},
     });
-    return { ops, renderCalls, downloadCalls, shapes };
+    return { ops, renderCalls, downloadCalls, shapes, markCalls };
 }
 
 describe('CanvasFileOperations.exportPng', () => {
@@ -205,5 +220,11 @@ describe('CanvasFileOperations.exportPng', () => {
         const { ops, downloadCalls } = createHarness({ libraryState: { openCanvasName: null } });
         assert.equal(await ops.exportPng(10, 10), true);
         assert.equal(downloadCalls[0].name, '');
+    });
+
+    it('出力（PNG）は印の口（captureExportPoint・markExported）を呼ばない', async () => {
+        const { ops, markCalls } = createHarness();
+        assert.equal(await ops.exportPng(10, 10), true);
+        assert.deepEqual(markCalls, []);
     });
 });

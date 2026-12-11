@@ -118,6 +118,14 @@ function setup() {
          */
         checkNewCanvasName: (name) => ({ name, conflict: null, projectName: '', suggestion: null }),
         /**
+         * @returns {{canvasId: string|null, historyToken: number}} 書き出した時点の偽物
+         */
+        captureExportPoint: () => ({ canvasId: 'canvas-a', historyToken: 0 }),
+        /**
+         * @returns {void}
+         */
+        markExported: () => {},
+        /**
          * @param {string} name - 名前
          * @param {object[]} received - 渡されたアイテム
          * @returns {Promise<boolean>} 常に true

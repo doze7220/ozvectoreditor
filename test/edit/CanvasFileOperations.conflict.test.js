@@ -36,8 +36,8 @@ function createHarness({ check, answers = [], prompts = [], overwriteResult = tr
         }),
         onChange: () => {},
         checkNewCanvasName: check ?? ((name) => ({ name, conflict: null, projectName: 'P', suggestion: null })),
-        createCanvasFromShapes: (name, items) => {
-            log.created.push({ name, items });
+        createCanvasFromShapes: (name, items, options) => {
+            log.created.push({ name, items, options });
             return Promise.resolve(createResult);
         },
         overwriteCanvasFromShapes: (id, items) => {
@@ -167,5 +167,18 @@ describe('CanvasFileOperations 開く（ファイル）で名前がぶつかっ�
         await ops.openFile(FILE);
         assert.deepEqual(log.busyDuringAsk, [true]);
         assert.equal(ops.getState().busy, false);
+    });
+
+    it('作成の第3引数は { fileCanvasName: ファイル名から求めた名前 }（リネームの後も同じ値）', async () => {
+        const plain = createHarness();
+        assert.equal(await plain.ops.openFile({ name: 'a.json', text: VALID_TEXT }), true);
+        assert.deepEqual(plain.log.created[0].options, { fileCanvasName: 'a' });
+        const check = (name) => (name === 'hero.ozve'
+            ? { name, conflict: { id: 'id-hero', name: 'hero' }, projectName: 'P', suggestion: 'hero.ozve 2' }
+            : { name, conflict: null, projectName: 'P', suggestion: null });
+        const renamed = createHarness({ check, answers: ['rename'], prompts: ['fresh'] });
+        assert.equal(await renamed.ops.openFile(FILE), true);
+        assert.equal(renamed.log.created[0].name, 'fresh');
+        assert.deepEqual(renamed.log.created[0].options, { fileCanvasName: 'hero.ozve' });
     });
 });

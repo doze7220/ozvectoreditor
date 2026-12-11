@@ -40,16 +40,19 @@ function makeShape(type, id) {
  * @param {object[]} [options.shapes] - model.getShapes が返す図形
  * @param {object} [options.libraryState] - getState の上書き値
  * @param {string} [options.failOn] - 例外を投げるダウンロードのメソッド名
+ * @param {boolean} [options.markThrows] - markExported が例外を投げるか
  * @returns {{
  *   ops: CanvasFileOperations,
  *   calls: Array<{method: string, text?: string, name?: string}>,
+ *   marks: Array<{canvasIds: Array<string|null>, point: object}>,
  *   other: string[],
  *   libraryState: object,
  *   fireChange: Function
  * }} 偽物を注入した CanvasFileOperations と記録
  */
-function createHarness({ shapes = [], libraryState = {}, failOn = null } = {}) {
+function createHarness({ shapes = [], libraryState = {}, failOn = null, markThrows = false } = {}) {
     const calls = [];
+    const marks = [];
     const other = [];
     const state = {
         loading: false,
@@ -109,6 +112,21 @@ function createHarness({ shapes = [], libraryState = {}, failOn = null } = {}) {
          */
         checkNewCanvasName: (name) => ({ name, conflict: null, projectName: '', suggestion: null }),
         /**
+         * @returns {{canvasId: string|null, historyToken: number}} 書き出した時点の偽物
+         */
+        captureExportPoint: () => ({ canvasId: state.openCanvasId, historyToken: 7 }),
+        /**
+         * @param {Array<string|null>} canvasIds - 書き出した識別子
+         * @param {object} point - 書き出した時点
+         * @returns {void}
+         */
+        markExported: (canvasIds, point) => {
+            marks.push({ canvasIds, point });
+            if (markThrows) {
+                throw new Error('markExported failed');
+            }
+        },
+        /**
          * @returns {Promise<boolean>} 常に true
          */
         createCanvasFromShapes: () => {
@@ -138,7 +156,7 @@ function createHarness({ shapes = [], libraryState = {}, failOn = null } = {}) {
         other.push('prepareInsert');
     };
     const ops = new CanvasFileOperations({ fileIO, canvasLibrary, inserter, model, prepareInsert });
-    return { ops, calls, other, libraryState: state, fireChange: () => changeListener() };
+    return { ops, calls, marks, other, libraryState: state, fireChange: () => changeListener() };
 }
 
 describe('CanvasFileOperations.exportSprite', () => {
@@ -238,5 +256,32 @@ describe('CanvasFileOperations.exportSprite', () => {
         ops.exportSprite();
         assert.deepEqual(other, []);
         assert.equal(JSON.stringify(DocumentSerializer.serialize(shapes)), before);
+    });
+
+    it('成功で markExported([開いている識別子], point) を1回呼ぶ（図形0個でも）', () => {
+        const a = createHarness({ shapes: [makeShape('line', 'a')] });
+        assert.equal(a.ops.exportSprite(), true);
+        assert.deepEqual(a.marks, [{ canvasIds: ['canvas-a'], point: { canvasId: 'canvas-a', historyToken: 7 } }]);
+        const b = createHarness({ shapes: [] });
+        assert.equal(b.ops.exportSprite(), true);
+        assert.equal(b.marks.length, 1);
+    });
+
+    it('不受理・ダウンロード失敗では markExported を呼ばない', (t) => {
+        silenceWarn(t);
+        const busy = createHarness({ libraryState: { busy: true } });
+        busy.ops.exportSprite();
+        assert.deepEqual(busy.marks, []);
+        const failed = createHarness({ shapes: [makeShape('rect', 'a')], failOn: 'downloadSpriteModule' });
+        failed.ops.exportSprite();
+        assert.deepEqual(failed.marks, []);
+    });
+
+    it('markExported が例外を投げても結果は true のままで、通知を出さず console.warn だけ', (t) => {
+        const warn = silenceWarn(t);
+        const { ops } = createHarness({ markThrows: true });
+        assert.equal(ops.exportSprite(), true);
+        assert.equal(ops.getState().fileNotice, null);
+        assert.equal(warn.mock.callCount(), 1);
     });
 });
