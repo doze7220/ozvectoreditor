@@ -15,12 +15,12 @@ export const PNG_SIZE_STORAGE_KEY = 'oz-vector-editor.pngExportSize';
  * PNG出力の幅・高さの保存先（localStorage）。例外を投げない。
  */
 export class PngSizeStorage {
-    /** @type {() => {getItem: Function, setItem: Function}} */
+    /** @type {() => {getItem: Function, setItem: Function, removeItem: Function}} */
     #getStorage;
 
     /**
      * @param {Object} [options]
-     * @param {() => {getItem: (key: string) => (string|null), setItem: (key: string, value: string) => void}} [options.getStorage]
+     * @param {() => {getItem: (key: string) => (string|null), setItem: (key: string, value: string) => void, removeItem: (key: string) => void}} [options.getStorage]
      *   保存先を返す関数。既定は `() => globalThis.localStorage`（テストは偽物を返す関数を渡す）。
      *   localStorage の取得自体が例外を投げるブラウザがあるため、取得は毎回 `load`・`save` の try の中で行う。
      */
@@ -54,6 +54,21 @@ export class PngSizeStorage {
             this.#getStorage().setItem(PNG_SIZE_STORAGE_KEY, formatStoredPngSize(size));
         } catch (error) {
             console.warn('PngSizeStorage: 幅・高さを保存できませんでした', error);
+        }
+    }
+
+    /**
+     * 覚えている幅・高さを消す（「保存データをすべて消去する」の手順 `SavedDataEraser` から呼ばれる）。
+     * 例外を投げない。失敗は警告のみで、消せたかどうかを戻り値で返す（偽ならその手順が全体の失敗として扱う）。
+     * @returns {boolean} 消せたら`true`、保存先が使えないなどで消せなかったら`false`
+     */
+    clear() {
+        try {
+            this.#getStorage().removeItem(PNG_SIZE_STORAGE_KEY);
+            return true;
+        } catch (error) {
+            console.warn('PngSizeStorage: 幅・高さを消去できませんでした', error);
+            return false;
         }
     }
 }

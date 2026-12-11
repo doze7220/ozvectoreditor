@@ -18,6 +18,9 @@ function createFakeStorage(initial = {}) {
             calls.setItem.push([key, value]);
             data.set(key, value);
         },
+        removeItem: (key) => {
+            data.delete(key);
+        },
     };
 }
 
@@ -76,6 +79,31 @@ test('範囲外・整数でない値の save は setItem を呼ばない', () =>
     s.save({ width: 1.5, height: 10 });
     s.save({ width: '10', height: 10 });
     assert.equal(storage.calls.setItem.length, 0);
+});
+
+test('clear の後の load は512×512で、clear は true を返す', () => {
+    const storage = createFakeStorage();
+    const s = new PngSizeStorage({ getStorage: () => storage });
+    s.save({ width: 300, height: 200 });
+    assert.equal(s.clear(), true);
+    assert.equal(storage.data.has(PNG_SIZE_STORAGE_KEY), false);
+    assert.deepEqual(s.load(), { width: 512, height: 512 });
+});
+
+test('removeItem が例外でも clear は投げず console.warn して false', (t) => {
+    const warn = t.mock.method(console, 'warn', () => {});
+    const s = new PngSizeStorage({
+        getStorage: () => ({ getItem: () => null, setItem: () => {}, removeItem: () => { throw new Error('denied'); } }),
+    });
+    assert.doesNotThrow(() => s.clear());
+    assert.equal(s.clear(), false);
+    assert.equal(warn.mock.callCount(), 2);
+});
+
+test('getStorage 自体が例外でも clear は投げず false', (t) => {
+    t.mock.method(console, 'warn', () => {});
+    const s = new PngSizeStorage({ getStorage: () => { throw new Error('denied'); } });
+    assert.equal(s.clear(), false);
 });
 
 test('保存のキーは1つで値は formatStoredPngSize の形', () => {

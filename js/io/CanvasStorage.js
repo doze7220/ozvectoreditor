@@ -73,6 +73,7 @@ const STORAGE_CONFIG = Object.freeze({
  *   IndexedDBは範囲が重なるreadwriteトランザクションを生成順に実行するため、書き込みは呼び出し順に反映される
  *   （記録と補助情報の2つのストアにまたがるトランザクションも同じ）
  *   （呼び出し側（CanvasLibrary）の保存と切り替え・削除の順序保証はこの性質に依存する）。
+ *   `clearAll()`もこの性質に従い、呼び出し前に作られた書き込みは先に実行されて消え、呼び出し後の読み書きは閉じた状態でrejectされる。
  *
  * 依存の制約:
  *   - importを持たない。DOM・図形種別・図形固有のプロパティ名・作業データ形式の知識を持たない。
@@ -89,6 +90,12 @@ export class CanvasStorage {
      * @type {Promise<void>|null}
      */
     #openPromise = null;
+
+    /**
+     * `clearAll()`を呼んだ後は`true`（閉じた状態）。以後の読み書きはrejectする。再読み込みまで戻らない。
+     * @type {boolean}
+     */
+    #isClosed = false;
 
     /**
      * データベースを開く（ストアが無ければ作成する）。2回目以降の呼び出しは何もしない（同じPromiseを返す）。
@@ -331,6 +338,43 @@ export class CanvasStorage {
     }
 
     /**
+     * 保存しているものをすべて消す（記録・構成・開閉・最後に開いていたキャンバス（全体とプロジェクトごと））。
+     * データベースは消さず、`canvases`・`meta`の2つのストアの中身を1つのreadwriteトランザクションで`clear()`する
+     * （データベースの版は1のまま。ほかのタブの接続に待たされない）。
+     *
+     * 消した後に書き戻させない保証：トランザクションを作ると同時に、この保存先を「閉じた」状態にする。
+     * 以後の読み書き（`#runTransaction`を通るもの全部）はrejectする。再読み込みするまで閉じたままで、戻す口は無い。
+     * トランザクションは呼び出し時点で同期的に作るので、これより前に作られた書き込みは先に実行され、まとめて消える。
+     *
+     * `open()`できていない（`#db`が無い）ときは、先に閉じた状態にしてから`open()`を試し、開ければ同じく消す
+     * （`open()`は閉じた状態を見ない。接続を開くだけで書かない）。開けなければreject。
+     * `indexedDB`が使えない環境は、消すものが無いので閉じた状態にして成功とする。
+     * 2回目以降の呼び出し（失敗の後の再試行）も消しにいく。
+     *
+     * 使い手は`SavedDataEraser`（ほかの保存先の消去が失敗しても本メソッドは呼ばれ、本メソッドが失敗してもほかの保存先の消去は試される）。
+     * @returns {Promise<void>} 消去のトランザクションの完了で解決する。失敗はreject
+     */
+    clearAll() {
+        if (typeof indexedDB === 'undefined' || !indexedDB) {
+            this.#isClosed = true;
+            return Promise.resolve();
+        }
+        const stores = [STORAGE_CONFIG.canvasStoreName, STORAGE_CONFIG.metaStoreName];
+        const clearStores = (transaction) => {
+            transaction.objectStore(STORAGE_CONFIG.canvasStoreName).clear();
+            transaction.objectStore(STORAGE_CONFIG.metaStoreName).clear();
+            return () => undefined;
+        };
+        if (this.#db) {
+            const cleared = this.#transact(stores, 'readwrite', clearStores);
+            this.#isClosed = true;
+            return cleared;
+        }
+        this.#isClosed = true;
+        return this.open().then(() => this.#transact(stores, 'readwrite', clearStores));
+    }
+
+    /**
      * データベースの版の更新時に、無いオブジェクトストアを作成する（現時点は版1のストア作成のみ）。
      * 版を上げる場合は、`event.oldVersion`に応じた移行処理をここへ追加する（STORAGE_CONFIGのJSDoc参照）。
      * @param {IDBDatabase} db 更新中のデータベース
@@ -352,6 +396,7 @@ export class CanvasStorage {
      * `operate`は生成したトランザクションへ要求を発行し、完了時に結果を返す関数を返す。
      * 完了（`oncomplete`）で結果を返して解決し、`onerror`/`onabort`でrejectする。
      * `open()`の完了前・トランザクションの生成に失敗した場合はrejectする。
+     * `clearAll()`の後（閉じた状態）もrejectする（消した後に書き戻させない保証）。閉じた判定を持たない口は`#transact`。
      * @template T
      * @param {string[]} storeNames 対象のオブジェクトストア名
      * @param {IDBTransactionMode} mode `'readonly'`または`'readwrite'`
@@ -359,6 +404,22 @@ export class CanvasStorage {
      * @returns {Promise<T>}
      */
     #runTransaction(storeNames, mode, operate) {
+        if (this.#isClosed) {
+            return Promise.reject(new Error('CanvasStorage: すべて消去した後の読み書きは行えません。'));
+        }
+        return this.#transact(storeNames, mode, operate);
+    }
+
+    /**
+     * `#runTransaction`の本体（閉じた状態を見ない）。`clearAll()`だけが、閉じた状態にしたあとの消去のために直接呼ぶ。
+     * トランザクションは呼び出し時点で同期的に生成する。
+     * @template T
+     * @param {string[]} storeNames 対象のオブジェクトストア名
+     * @param {IDBTransactionMode} mode `'readonly'`または`'readwrite'`
+     * @param {(transaction: IDBTransaction) => (() => T)} operate 要求の発行と結果の取り出し関数の生成
+     * @returns {Promise<T>}
+     */
+    #transact(storeNames, mode, operate) {
         if (!this.#db) {
             return Promise.reject(new Error('CanvasStorage: open()の完了前に読み書きは行えません。'));
         }

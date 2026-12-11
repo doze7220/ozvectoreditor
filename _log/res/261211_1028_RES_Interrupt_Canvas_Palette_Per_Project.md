@@ -271,7 +271,7 @@
         *   テスト：偽の `document` に `addEventListener`（capture の `keydown` を記録）を足し、`onSwitchProject` が欠けると `Error`・2つの要素が欠けると配線しない・▾ で開いて項目が名前順で ✓ が開いているものだけ・ロック中は開いているもの以外が `disabled`・ほかの項目で閉じて `onSwitchProject(id)`・開いているものでは呼ばずに閉じる・覆いの `mousedown` で閉じる（`preventDefault`）・`Esc` で閉じて `preventDefault`／`stopPropagation`・閉じているときの `Esc` は何もしない・`isComposing` は見送る・`project` が `null` の `render` で閉じる、を確かめる。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク7を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク8: 保存先ごとのすべて消す口（`CanvasStorage.clearAll`・`UnderlayStorage.clearAll`・`PngSizeStorage.clear`）
+*   [x] タスク8: 保存先ごとのすべて消す口（`CanvasStorage.clearAll`・`UnderlayStorage.clearAll`・`PngSizeStorage.clear`）
     *   **監査** : あり（保存先の新しい口・閉じた後の読み書きの扱い）
     *   **対象ファイル** :
         *   `./js/io/CanvasStorage.js` :（更新）
@@ -398,7 +398,10 @@
 
 ### タスク8: 保存先ごとのすべて消す口（`CanvasStorage.clearAll`・`UnderlayStorage.clearAll`・`PngSizeStorage.clear`）
 *   **作業内容** :
-    *   （未記入）
+    *   `CanvasStorage`・`UnderlayStorage`：private `#isClosed` と、閉じた判定を持たない `#transact`（旧 `#runTransaction` の本体）を追加。`#runTransaction` は閉じていれば reject して `#transact` を呼ぶ形に変更。`clearAll()` を追加（`indexedDB` 無し→閉じて成功／`#db` あり→同期的に消去のトランザクションを作ってから閉じる／`#db` 無し→先に閉じて `open()` の後に消す）。JSDoc（消すもの・版1のまま・閉じた状態が書き戻させない保証・同期生成の順序・使い手 `SavedDataEraser`）とクラス JSDoc の「書き込み順序の保証」に1文を追記。
+    *   `PngSizeStorage`：`clear()` を追加（`removeItem`、例外は `console.warn` して `false`）。`getStorage` の型に `removeItem` を追加。
+    *   テスト（`PngSizeStorage.test.js`）：偽の保存先に `removeItem` を追加し、`clear` 後の `load` が512×512・`removeItem` 例外で `false`＋警告・`getStorage` 例外で `false` を追加。
+    *   `node --test` は fail 0（pass 6208）、`node tools/check-rules.js` は合格。
 
 ### タスク9: `CanvasLibrary` の消去の開始と失敗の戻し（`beginErase`・`failErase`）
 *   **作業内容** :
