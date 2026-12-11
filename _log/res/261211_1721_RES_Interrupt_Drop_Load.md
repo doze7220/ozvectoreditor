@@ -394,7 +394,7 @@
         *   テストは置かない（`main.js`・`wiring/`）。`node --test`・`node tools/check-rules.js` が通り、画面が起動時にエラーにならないこと。テストプレイで確かめる項目は5章のとおり。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク11を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク12: 開発資料の反映（固定タスク）
+*   [x] タスク12: 開発資料の反映（固定タスク）
     *   **監査** : なし（資料の反映）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（更新）
@@ -481,7 +481,8 @@
 
 ### タスク12: 開発資料の反映
 *   **作業内容** :
-    *   (未記入)
+    *   `PROJECT_ARCHITECTURE.md` に『開発資料の更新予定』のとおり反映：1章の `io/` の文言にドロップした物の取り出し・中身の読み取りを追記、「判断の要る向き」の `edit/` 内の import に `CanvasDropImporter -> CanvasDropRules -> CanvasTreeRules` の形を追記、2章の責務の持ち主に2行（`FileDropWiring` の受け口・`planDropImport` の見分けと読む順）を追加。import の向きの表は変更なし。
+    *   `node --test` 6447 合格（fail 0）、`node tools/check-rules.js` 終了コード0。
 
 ## 5. 懸念事項・要確認ポイント
 *   タスク4：`resolveConflictAnswer` は、覚えが無く答えが不正のときは `applyToRest` が真でも覚えない（`remembered: null`）。`incomplete` のフォルダは `canManage` が偽でも `unreadable` に `path/` を出す（フォルダの手順だけ出さない）。
