@@ -285,7 +285,7 @@
         *   テスト（`PngSizeStorage.test.js`）：`clear` の後に `load` が512×512・`removeItem` が例外でも投げず `console.warn` して `false`・`getStorage` 自体が例外でも `false`。`CanvasStorage`・`UnderlayStorage` はテストを置かない（`indexedDB` に依存。今もテストは無い）。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク8を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク9: `CanvasLibrary` の消去の開始と失敗の戻し（`beginErase`・`failErase`）
+*   [x] タスク9: `CanvasLibrary` の消去の開始と失敗の戻し（`beginErase`・`failErase`）
     *   **監査** : あり（自動保存の止め方・保存に失敗した変更の扱いに関わる）
     *   **対象ファイル** :
         *   `./js/edit/CanvasLibrary.js` :（更新）
@@ -405,7 +405,9 @@
 
 ### タスク9: `CanvasLibrary` の消去の開始と失敗の戻し（`beginErase`・`failErase`）
 *   **作業内容** :
-    *   （未記入）
+    *   `CanvasLibrary.js`：private `#isErasing` を追加。`beginErase()`（読み込み中・処理中なら `false`、受けたら `#isBusy`・`#isErasing`・知らせ消去・タイマーと `#pendingSaveCanvasId` の破棄・`#hasUnsaved = false`・通知）と `failErase()`（消去中でなければ何もしない。`#isErasing`・`#isBusy` を解き、`'unavailable'`・未保存を真にして通知）を追加。`#scheduleSave` は `#isErasing` なら何もせず、`#isCurrentWrite` は `#isErasing` なら偽。JSDoc（各メソッド・クラス JSDoc の「■ 保存データの消去」・自動保存の予約しない条件・未保存の条件・処理中の直列化・`CanvasIssue` の `'unavailable'`）を更新。
+    *   テスト：`CanvasLibrary.erase.test.js` を新規作成（12件：読み込み中・処理中は `false`・`'unavailable'` で受ける・busy で他の操作を受けない・タイマー待ちの保存が書かれない・受けた後の編集を保存しない・未保存が偽・書き込み中の保存の失敗で `writeFailed` にならない・`flushPendingSave()` が書かない・`failErase` の状態と通知・失敗後に再度受ける・消去中でないときの `failErase` は何もしない）。
+    *   `node --test` は fail 0（pass 6220）、`node tools/check-rules.js` は合格。
 
 ### タスク10: 消去の手順（`SavedDataEraser` 新規）と、知らせ・確認の小窓
 *   **作業内容** :
@@ -437,6 +439,7 @@
 *   **プロジェクトの閉じた印**：プロジェクトの行が木から無くなるため使われなくなる。覚えている印はそのまま残る（害は無い）。害が無いように、`buildCanvasTreeRows` は開いているプロジェクト自身の閉じた印を無視して直下を出す（今の `emit` を流用すると一覧が空になり、開き直す三角も無いため。タスク2）。
 *   **（タスク7）目視確認の推奨**：▾ を押して一覧が名前順・開いているものに ✓ で出るか、一覧の位置（プロジェクトの行の真下・幅が行以上）、覆いが画面全体（ツールバー・キャンバス・ステータスバー）の押下を受けて閉じるか、`Esc` で閉じるか（選択解除などが起きないか）、重なり（右のパネルの列より手前に一覧が出るか）、ロック中（処理中）の項目の見え方。
 *   **（タスク7）注意点**：`Esc` の購読は開いている間だけ（開くと登録・閉じると解除）。項目は `data-project-id` を使い `data-node-id` を使わない。`switchProject` の戻りは待たない（`onSwitchProject` は `void` で呼ぶ）。
+*   **（タスク9）** `beginErase()` は呼ぶ所がまだ無い（つなぎはタスク10・11）。`failErase()` 後の `#isBusy` は偽に戻るが `'unavailable'` なので `#canAcceptOperation` は偽のまま（もう一度の消去は `beginErase()` が受ける）。消去中に書き込み中の保存が成功した場合も `#isCurrentWrite` が偽なので `#hasUnsaved` は触れない（`beginErase` で既に偽）。
 *   **ほかのタブ**：同時に開いているほかのタブの保存が、消去の後に書き戻すことは扱わない（今の方針どおり）。
 *   **使われなくなるプロジェクトの行向けの分岐**：一覧からプロジェクトの行がなくなるため、`CanvasPalette.#createRow` のプロジェクト向けの分岐（入れ物の判定・プロジェクトの絵）は消す（タスク6）。名前の変更の小窓の `RENAME_PROMPTS.project` と削除の確認の `'project'` の分岐は、一覧の行と上のプロジェクトの行で共通の private メソッドへ移し、上のプロジェクトの行から使う（同じ文言・処理を2か所に持たない）。`CanvasLibrary` の `renameNode`・`deleteNode` のプロジェクトの分岐は、上のプロジェクトの行から呼ばれるのでそのまま。下端の帯の ＋プロジェクト がプロジェクトの絵（`.canvas-row-project-icon`）を使うので、その CSS は残す。
 *   **起動時の候補の並べ方を共通にする**：起動時の「最後に開いていたキャンバスを先頭にし、残りは新しい順」は、新しい `orderOpenCandidates` の `projectId: null`（絞らない）と同じ結果になるので、`CanvasLibrary.start()` の直書きをこの関数の呼び出しに置き換える（タスク4。該当する既存のテストが無いため、起動時のテストを `CanvasLibrary.project.test.js` に足して確かめる）。起動時は今までどおり全プロジェクトから選ぶ（最後に開いていたキャンバスのプロジェクトが開く。REQ の「起動時は今までどおり」）。

@@ -31,7 +31,7 @@ const AUTOSAVE_DELAY_MS = 500;
 
 /**
  * 利用者に示す保存・読み込みの問題（最後に起きたものを1つだけ保持する）。
- *   - `'unavailable'`: 起動時に保存先を開けない・一覧を読み出せない・最後に開いていたキャンバスの識別子を読み出せない。メモリ上だけのキャンバスで編集を続ける。
+ *   - `'unavailable'`: 起動時に保存先を開けない・一覧を読み出せない・最後に開いていたキャンバスの識別子を読み出せない・保存データの消去に失敗した後（`failErase()`）。メモリ上だけのキャンバスで編集を続ける。
  *     開く・新規作成・開く（ファイル）・名前の変更・削除・プロジェクト／フォルダの操作を受け付けず、自動保存も行わない。解除しない。
  *   - `'writeFailed'`: 自動保存・新規作成・開く（ファイル）の記録・上書き（切り替え前の保存と入れ替え後の記録の書き込み）・名前の変更・削除・プロジェクト／フォルダの作成・名前の変更・中身ごとの削除・移動・最後に開いていたキャンバスの識別子の書き込みに失敗した。
  *     次に自動保存が成功した時点で解除する（失敗した自動保存は保留として保持され、次の編集・切り替え・ページ非表示時の再試行が成功すると解除される）。
@@ -123,7 +123,7 @@ const AUTOSAVE_DELAY_MS = 500;
  *     選択の変更・ホバー・パン・ズーム・作成途中の図形の開始/破棄・ドラッグ中の途中経過では通知されないため保存しない。
  *     `model.onChange`は使わない（`requestSave()`は呼び出し側がつなぐ）。
  *   - 通知のたびに保留中のタイマーを張り直し、最後の通知から`AUTOSAVE_DELAY_MS`後に1回保存する。
- *   - 予約しない条件：開いているキャンバスが無い（読み込み完了前）／`'unavailable'`／`#isSwitching`が真。
+ *   - 予約しない条件：開いているキャンバスが無い（読み込み完了前）／`'unavailable'`／`#isSwitching`が真／`#isErasing`が真（「■ 保存データの消去」）。
  *   - ページ非表示時の確定：main.jsが`visibilitychange`（hidden）・`pagehide`で`flushPendingSave()`を呼ぶ
  *     （本クラスは`document`・`window`のイベントを購読しない）。保留中の保存の作業データの取得と書き込みの呼び出しは
  *     `flushPendingSave()`内で同期的に行われる。
@@ -147,9 +147,9 @@ const AUTOSAVE_DELAY_MS = 500;
  *     成功の反映にも同じ条件を適用する。
  *   - 再試行の契機：次の編集（`#scheduleSave`でタイマーを張り直す）・切り替え処理（手順2・確定手順の`flushPendingSave()`。失敗する限り
  *     何度でも切り替えを中止する）・ページ非表示時（main.jsの`flushPendingSave()`）。
- *   - `hasUnsavedChanges()`が真になる条件：最新の書き込みの失敗・記録を書けずに開いた・`'unavailable'`で編集があった。
+ *   - `hasUnsavedChanges()`が真になる条件：最新の書き込みの失敗・記録を書けずに開いた・`'unavailable'`で編集があった・保存データの消去の失敗（`failErase()`）。
  *     偽に戻る条件：有効な書き込みの成功・`#enterCanvas`の手順6（記録を書けずに開いた場合を除く）・開いているキャンバスの削除の開始
- *     （削除に失敗したら元へ戻す）。タイマー待ちだけの変更は含めない（`pagehide`の`flushPendingSave()`で書かれるため）。
+ *     （削除に失敗したら元へ戻す）・保存データの消去の開始（`beginErase()`。変更を捨てる明示の操作）。タイマー待ちだけの変更は含めない（`pagehide`の`flushPendingSave()`で書かれるため）。
  *
  * ■ 非同期保存と切り替えの順序の保証
  *   1. 保存の作業データは呼び出し時点で同期的に取得し、予約時点のキャンバスidと一致する場合のみ、そのidの記録へ書く。
@@ -309,7 +309,18 @@ const AUTOSAVE_DELAY_MS = 500;
  *     （`#enterCanvas`内）までの予約は`#isSwitching`で止められ（それ以降の予約は新しく開いたキャンバスのidで行われる）、
  *     削除前に生成済みの書き込みは削除より先に実行される（生成順）。削除のために`#openCanvasId`を`null`にする処理は設けない。
  *
+ * ■ 保存データの消去（`beginErase()`・`failErase()`。手順の持ち主は`SavedDataEraser`）
+ *   - `beginErase()`（同期）：読み込み中・処理中でなければ（`'unavailable'`でも）受け、`#isBusy`・`#isErasing`を真にして知らせを消し、保留中の
+ *     自動保存（タイマーと`#pendingSaveCanvasId`）を破棄して未保存を偽にし、通知する。呼んだ直後（`await`を挟まずに）`CanvasStorage.clearAll()`を呼ぶこと。
+ *   - `#isErasing`が真の間：`#scheduleSave`は何もしない（予約も未保存の印も立てない）、`#isCurrentWrite`は偽（書き込み中だった保存の結果で
+ *     `'writeFailed'`・未保存を立てない）。処理中なので開く・新規作成などは受け付けず、`flushPendingSave()`は保留が無いので書かない。
+ *     `hasUnsavedChanges()`が偽なので、読み込み直すときに`beforeunload`の確認は出ない。
+ *   - 成功のときは`failErase()`を呼ばず、ページを読み込み直すまで消去中のまま。
+ *   - `failErase()`（同期。消去に失敗したときだけ。一部だけ消えたときを含む）：消去中でなければ何もしない。消去中・処理中を解き、`'unavailable'`
+ *     （保存先は閉じていて以後何も保存できない）・未保存を真にして通知する。
+ *
  * ■ 処理中の直列化
+ *   - 保存データの消去（`beginErase()`）も`#isBusy`で他の操作と直列化する。
  *   - 開く・新規作成・開く（ファイル）・上書き・プロジェクトの切り替え・名前の変更・削除・プロジェクト／フォルダの作成・名前の変更・中身ごとの削除・移動・起動時の復元は`#isBusy`で直列化し、処理中・読み込み中・`'unavailable'`では
  *     新たな操作を受け付けない（`false`で解決）。処理中もキャンバスの編集は止めない（確定手順で整合を取る）。
  *
@@ -391,6 +402,13 @@ export class CanvasLibrary {
      * @type {boolean}
      */
     #isSwitching = false;
+
+    /**
+     * 保存データの消去中か（クラスJSDocの「■ 保存データの消去」参照）。`beginErase()`で真になり、`failErase()`で偽に戻る
+     * （成功のときはページを読み込み直すまで真のまま）。真の間は自動保存を予約せず、書き込みの結果を状態へ反映しない。
+     * @type {boolean}
+     */
+    #isErasing = false;
 
     /**
      * `start()`を呼んだか（2回目以降の呼び出しを無視するため）。
@@ -680,6 +698,51 @@ export class CanvasLibrary {
             this.#isBusy = false;
             this.#notifyChange();
         }
+    }
+
+    /**
+     * 保存データの消去を始める（クラスJSDocの「■ 保存データの消去」。同期）。使い手は`SavedDataEraser`。
+     * 受理条件：読み込み中・処理中でない（`'unavailable'`でも受ける。消せる物だけ消すため）。受理しなければ何もせず`false`。
+     * 受理したら`#isBusy`・`#isErasing`を真にし、知らせを消し、保留中の自動保存（タイマーと`#pendingSaveCanvasId`）を破棄して
+     * 未保存を偽にし（消去は変更を捨てる明示の操作）、通知して`true`。
+     * 呼んだ直後（`await`を挟まずに）`CanvasStorage.clearAll()`を呼ぶこと（消去の開始から消去のトランザクションを作るまでに書き込みを作らせない）。
+     * 成功のときはページを読み込み直すまで消去中のまま（処理中のまま）で、`failErase()`は呼ばない。
+     * `hasUnsavedChanges()`が偽になるため、読み込み直すときに`beforeunload`の確認は出ない。
+     * @returns {boolean} 消去を始めたか
+     */
+    beginErase() {
+        if (this.#isLoading || this.#isBusy) {
+            return false;
+        }
+        this.#isBusy = true;
+        this.#isErasing = true;
+        this.#treeNotice = null;
+        if (this.#pendingSaveTimer !== null) {
+            clearTimeout(this.#pendingSaveTimer);
+            this.#pendingSaveTimer = null;
+        }
+        this.#pendingSaveCanvasId = null;
+        this.#hasUnsaved = false;
+        this.#notifyChange();
+        return true;
+    }
+
+    /**
+     * 保存データの消去に失敗したときだけ呼ぶ（一部だけ消えたときを含む。成功のときは呼ばない）。同期。
+     * 消去中でなければ何もしない。消去中を解き、処理中を解き、`'unavailable'`にし（保存先は閉じていて以後何も保存できないため。
+     * メモリ上だけで編集を続け、出力（JS）・出力（PNG）・インポート・もう一度の消去はできる）、メモリ上の内容が保存先に残っているとは
+     * 限らないため未保存を真にして（離れるときに確認を出す）通知する。
+     * @returns {void}
+     */
+    failErase() {
+        if (!this.#isErasing) {
+            return;
+        }
+        this.#isErasing = false;
+        this.#isBusy = false;
+        this.#setIssue('unavailable');
+        this.#hasUnsaved = true;
+        this.#notifyChange();
     }
 
     /**
@@ -1450,11 +1513,12 @@ export class CanvasLibrary {
 
     /**
      * 自動保存を予約する（`historyManager.onChange`の通知ごとに呼ばれる）。保留中のタイマーを解除して張り直す。
-     * 予約しない条件：開いているキャンバスが無い／`#isSwitching`が真／`'unavailable'`（この場合は保存せず、未保存だけを真にする）。
+     * 予約しない条件：開いているキャンバスが無い／`#isSwitching`が真／`#isErasing`が真（予約も未保存の印も立てない）／
+     * `'unavailable'`（この場合は保存せず、未保存だけを真にする）。
      * @returns {void}
      */
     #scheduleSave() {
-        if (this.#openCanvasId === null || this.#isSwitching) {
+        if (this.#openCanvasId === null || this.#isSwitching || this.#isErasing) {
             return;
         }
         if (this.#issue === 'unavailable') {
@@ -1558,7 +1622,8 @@ export class CanvasLibrary {
     }
 
     /**
-     * 書き込みの完了結果を開いているキャンバスの状態へ反映してよいか（最新の書き込みで、開いているキャンバス宛てで、切り替え中でない）。
+     * 書き込みの完了結果を開いているキャンバスの状態へ反映してよいか（最新の書き込みで、開いているキャンバス宛てで、切り替え中でなく、
+     * 保存データの消去中でない。消去中は書き込み中だった保存の結果で`'writeFailed'`・未保存を立てない）。
      * 古い書き込みの結果で新しい結果を打ち消さない・削除の`await`中に保留を記録して削除した記録を復活させない・
      * 別のキャンバス宛ての結果で状態を変えないための判定。`#finishInFlightSave`より前に評価すること（後だと常に偽になる）。
      * @param {Promise<boolean>} saving 完了した書き込みの`Promise`
@@ -1566,7 +1631,7 @@ export class CanvasLibrary {
      * @returns {boolean} 反映してよいか
      */
     #isCurrentWrite(saving, canvasId) {
-        return this.#inFlightSave === saving && canvasId === this.#openCanvasId && !this.#isSwitching;
+        return this.#inFlightSave === saving && canvasId === this.#openCanvasId && !this.#isSwitching && !this.#isErasing;
     }
 
     /**
