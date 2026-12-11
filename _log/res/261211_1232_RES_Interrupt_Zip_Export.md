@@ -184,7 +184,7 @@
 *   import の向きの表（`import-rules`）：変えない（本計画は表に収まる形）。
 
 ## 3. タスクリスト
-*   [ ] タスク1: zip のバイト列の組み立て（`io/ZipArchive.js` 新規）
+*   [x] タスク1: zip のバイト列の組み立て（`io/ZipArchive.js` 新規）
     *   **監査** : あり（新しい仕組み。バイト列の形）
     *   **対象ファイル** :
         *   `./js/io/ZipArchive.js` :（新規）
@@ -293,7 +293,9 @@
 
 ### タスク1: zip のバイト列の組み立て（`io/ZipArchive.js` 新規）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/io/ZipArchive.js` を新規作成。`buildZipArchive(entries, modifiedAt)` だけを export（typedef `ZipEntry`）。CRC-32 の `computeCrc32`・表（読み込み時に1回）・DOS 日時の変換・項目の検査はモジュール内の関数で export しない。ローカルヘッダー・中央ディレクトリ・終わりの記録を DataView のリトルエンディアンで書く（汎用フラグ 0x0800・方式0・フォルダは CRC・大きさ0と外部属性 0x10）。例外：entries が配列でない・パス不正・項目数 65535 超・4GB 以上。
+    *   `test/io/ZipArchive.test.js` を新規作成（ヘッダーの各値・日本語パス・フォルダ・項目0個＝22バイト・Uint8Array・1980年より前・CRC `0xCBF43926`／空は0・例外）。
+    *   `node --test` は fail 0、`node tools/check-rules.js` は合格。先頭の責務定義は check-rules の決まりで「責務:」の語を使った。
 
 ### タスク2: zip のファイル名・フォルダ名とダウンロード（`DocumentFileIO`）
 *   **作業内容** :
@@ -337,4 +339,5 @@
 *   **分類の表が2つ**：開く・インポートの `CanvasFileOperations.#classifyRead`（変えない）と、zip の `CanvasZipRules.classifyStoredCanvas` は言葉と区切りを同じにした別の関数になる。開く・インポートの経路に触れないため1つにまとめなかった（JSDoc で互いを参照する）。
 *   **`exportSprite`・`exportPng` の組み立ての置き換え**：zip と「同じ組み立て」を1か所にするため、`CanvasFileOperations` の2か所の式を private static `#toModuleText` の呼び出しに置き換える（振る舞いは変えない。今のテストで確かめる）。
 *   **開いているキャンバスの中身の取り方**：`model.getItems()` の図形のインスタンスは処理中の編集で書き換わるため、`CanvasZipExporter` は開いているキャンバスの JS を最初の `await` より前に作る（REQ の「押した後の編集はzipに入らない」を満たすため）。
+*   **タスク1の補足**：2107年より後の日時は DOS の日付で表せないため 2107年12月31日 23:59:58 に丸める（RES に規定がなく追加した判断。実用上は起きない）。開発資料への新たな影響はない（2章の更新予定のとおり）。
 *   **読んだ範囲**：【関係する範囲】の項目のほか、`js/io/CanvasStorage.js` の `getRecord`・`CanvasRecord`、`js/io/DocumentSerializer.js` の `DeserializeResult`（`shapes` の有無の確認）、`js/main.js` の `CanvasLibrary`・`CanvasFileOperations` の生成と `commands`、`test/edit/CanvasLibrary.treeNodes.test.js` の先頭（偽の保存先の形）、`test/edit/CanvasFileOperations.png.test.js` のテスト名、`test/io/DocumentFileIO.test.js`・`test/core/MenuItemRules.test.js`・`test/palette/CanvasPalette.test.js` の該当箇所を読んだ。RES の書き方の確認のため `_log/res/261211_1028_RES_Interrupt_Canvas_Palette_Per_Project.md` の2〜3章の一部と、import の表を変えない前例として閉じた RES の該当行を検索した。
