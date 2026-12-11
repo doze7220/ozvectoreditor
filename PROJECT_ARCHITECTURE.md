@@ -125,8 +125,8 @@ tools/         -> js/io/      出元だけ: check-ozve  先だけ: FileContentRe
 *   グラデーションの値の決まり（種類・色の並び・座標の持ち方・受理）と変形に合わせて動かす計算 → `js/shapes/FillGradient.js` だけ
 *   グラデーションの初めの向き・範囲の求め方と、キャンバスの上でハンドルを引く・引き直すときの値の求め方（ハンドルの位置・形を保つ当て方・真円の作り方） → `js/edit/FillGradientRules.js` だけ
 *   下絵の状態（どのキャンバスのものか・画像・位置・倍率・不透明度）とその保存先への読み書きの手順 → `js/edit/UnderlayController.js` だけ
-*   キャンバスの一覧の木（プロジェクト・フォルダ・キャンバスの親子・並び・既定のプロジェクトへのみなし・開いているプロジェクトの中身の行・プロジェクトの一覧の並び・開くキャンバスの候補の絞り込みと先頭への出し方・落とし先）の規則 → `js/edit/CanvasTreeRules.js` だけ（構成の状態と、開いているプロジェクトの求め方・プロジェクトごとの最後に開いていたキャンバスの覚え・候補の最終更新日時の新しい順の並べ方は `js/edit/CanvasLibrary.js` だけが持つ）
-*   保存データをすべて消す手順（受理・確認・消す順・失敗の扱い・読み込み直し） → `js/edit/SavedDataEraser.js` だけ
+*   キャンバスの一覧の木（プロジェクト・フォルダ・キャンバスの親子・並び・既定のプロジェクトへのみなし・開いているプロジェクトの中身の行・プロジェクトの一覧の並び・開くキャンバスの候補の選び方・落とし先）の規則 → `js/edit/CanvasTreeRules.js` だけ（構成の状態と、開いているプロジェクトの求め方・プロジェクトごとの最後に開いていたキャンバスの覚え・候補の最終更新日時の新しい順の並べ方は `js/edit/CanvasLibrary.js` だけが持つ）
+*   保存データをすべて消す手順 → `js/edit/SavedDataEraser.js` だけ
 *   キャンバス・プロジェクト・フォルダの名前の正規化と同じ名前の判定・新しい名前の付け方 → `js/edit/CanvasNameRules.js` だけ（書き出すファイル名が同じになるかの比べ方の元は `js/io/DocumentFileIO.js` の `toCanvasNameKey`）
 *   キャンバス要素の大きさ（`clientWidth`・`clientHeight`）を使う計算 → `js/main.js` の `resetViewToCenter`・`zoomAtCanvasCenter`・`getCanvasCenterWorld` と `js/wiring/DisplayWiring.js` の `#fitViewToShapes` だけ（例外：`js/core/CanvasManager.js` の `resize`、`js/core/RulerRenderer.js` の `resize`、`js/core/InputTracker.js` の `getScreenCoordinate`）
 

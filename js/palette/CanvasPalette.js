@@ -83,7 +83,7 @@ const LOADING_TEXT = '読み込み中…';
  * 本クラスが直接読むのは`loading`・`project`・`rows`・`issue`・`treeNotice`・`fileNotice`のみ（`busy`・`canManage`は注入の`isManageLocked`が読む。`render`の引数は`CanvasPaletteState`）。
  * @typedef {Object} CanvasLibraryState
  * @property {boolean} loading 起動時の読み込み中か
- * @property {boolean} busy 開く・新規作成・開く（ファイル）・上書き・名前の変更・削除・プロジェクト／フォルダの操作・起動時の復元の処理中か（処理中は新たな操作を受け付けない）
+ * @property {boolean} busy 開く・新規作成・開く（ファイル）・上書き・名前の変更・削除・プロジェクトの切り替え・＋プロジェクト・プロジェクト／フォルダの操作・保存データの消去・起動時の復元の処理中か（処理中は新たな操作を受け付けない）
  * @property {boolean} canManage キャンバスの管理操作ができるか（`'unavailable'`でない）
  * @property {string|null} openCanvasId 開いているキャンバスの識別子（読み込み完了前は`null`）
  * @property {string|null} openCanvasName 開いているキャンバスの名前（読み込み完了前と、開いているキャンバスの記録の削除に成功してから切り替えが完了するまでは`null`）

@@ -106,7 +106,7 @@ describe('SavedDataEraser', () => {
         assert.deepEqual(h.calls, ['confirm', 'beginErase', 'canvasClear', 'underlayClear', 'pngClear', 'reload', 'failErase', 'report']);
     });
 
-    it('失敗時にreportFailureが例外を投げても、failEraseは1回で二重に知らせずrejectしない', async (t) => {
+    it('失敗時にreportFailureが例外を投げても、failEraseの2回目は何もしない呼び出しになり、reportFailureは1回だけ（二重に知らせない）でrejectしない', async (t) => {
         t.mock.method(console, 'warn', () => {});
         const h = createHarness({
             pngClear: () => false,

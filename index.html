@@ -1033,7 +1033,7 @@
             flex-direction: column;
             gap: var(--canvas-row-gap);
         }
-        /* 一覧の1行（［三角］［絵］［名前のボタン］［名前の変更・削除の小さなボタン］を横並び。三角と絵はプロジェクト・フォルダの行だけ）。
+        /* 一覧の1行（［三角］［絵］［名前のボタン］［名前の変更・削除の小さなボタン］を横並び。三角と絵はフォルダの行だけ）。
            行の高さは文字の大きさから切り離し、CSSの変数だけで決める。
            字下げは深さ（CanvasPaletteが行の--canvas-row-depthに書く。開いているプロジェクトの直下0・その中1…）×段の幅、上限あり */
         .canvas-row {
@@ -1178,7 +1178,7 @@
         .canvas-row.current .canvas-row-open:hover:not(:disabled) {
             background-color: var(--color-pressed-hover-background);
         }
-        /* 行のドラッグ（移す）の表示。動かす行とその中の行をうすくし（.dragging）、落とし先になるプロジェクト・フォルダの行を目立たせる（.drop-target。
+        /* 行のドラッグ（移す）の表示。動かす行とその中の行をうすくし（.dragging）、落とし先になる一覧のフォルダの行と、上のプロジェクトの行を目立たせる（.drop-target。
            図形の一覧の.item-row.dragging・.item-row.drop-insideと同じ見せ方）。クラスはCanvasPaletteが書き、進行はwiring/CanvasListRowDragが持つ */
         .canvas-row.dragging {
             opacity: 0.4;

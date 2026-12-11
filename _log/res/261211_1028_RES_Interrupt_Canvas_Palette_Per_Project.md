@@ -414,7 +414,7 @@
     *   `SavedDataEraser.js` 新規：コンストラクタで依存8つを検査。`eraseAll()` は受理→確認（例外は `console.warn` して取りやめ）→`beginErase()`→`await` を挟まず3つの保存先の消去を呼ぶ（private `#attempt` が同期の例外・reject を失敗に畳み、各保存先を最後まで試す）→全結果を待つ→失敗なら `failErase()`＋`reportFailure()`、成功なら `reloadPage()`。`beginErase` 以降の予期しない例外（`reloadPage` が投げた等）は最外の `catch` が `failErase()`（private `#recoverFromUnexpected`。例外は `console.warn` に留める）と、未通知なら `reportFailure()` を呼んで `false`（reject しない）。クラス JSDoc に消す範囲・書き戻しを止める仕組み・読み込み直す理由・消す順と失敗時も試す理由・失敗の扱い・ほかのタブを扱わないことを記載。
     *   `CanvasFileOperations`：`FileNotice.kind` に `'savedDataEraseFailed'`、`reportSavedDataEraseFailed()` を追加（クラス JSDoc の通知の解除条件にも1文）。
     *   `CanvasPalette`：`FILE_NOTICE_MESSAGES.savedDataEraseFailed`・typedef・`confirmEraseSavedData()`（2段階 `window.confirm`）・クラス JSDoc「■ 操作」を追加。
-    *   テスト：`SavedDataEraser.test.js` 新規（10件）、`CanvasFileOperations.test.js`・`CanvasPalette.test.js` に追加。
+    *   テスト：`SavedDataEraser.test.js` 新規（13件）、`CanvasFileOperations.test.js`・`CanvasPalette.test.js` に追加。
     *   `node --test` は fail 0（pass 6234）、`node tools/check-rules.js` は合格。
 
 ### タスク11: メニューの「保存データをすべて消去する」とつなぐ所
@@ -427,6 +427,12 @@
 ### タスク12: 開発資料（`PROJECT_ARCHITECTURE.md`）へ『開発資料の更新予定』を反映する（固定タスク）
 *   **作業内容** :
     *   `PROJECT_ARCHITECTURE.md` に『開発資料の更新予定』の3項目を反映：(1) 1章 `io/` の文言に「すべて消す口」を追加。(2) 2章の木の規則の行を、開いているプロジェクトの中身の行・プロジェクトの一覧の並び・候補の絞り込みと先頭への出し方を含む形にし、`CanvasLibrary` が持つものに開いているプロジェクトの求め方・プロジェクトごとの最後に開いていたキャンバスの覚え・候補の最終更新日時順の並べ方を追加。(3) 2章に `SavedDataEraser` の行を追加（仕組みの詳細は書かず、各ファイルの JSDoc に任せた）。import の向きの表は変更なし。
+
+### 通しの監査の指摘の修正（動きは変えない。コメント・JSDoc・テスト名・資料・RESのみ）
+*   `SavedDataEraser.test.js` のテスト名を中身（failEraseの2回目は何もしない・reportFailureは1回だけ）に合わせた。タスク10の件数を13件に訂正。
+*   `PROJECT_ARCHITECTURE.md`：木の規則の行の「候補の絞り込みと先頭への出し方」を「候補の選び方」に縮め、`SavedDataEraser` の行の括弧を消した。
+*   `CanvasLibrary.js`・`CanvasPalette.js` のJSDoc：`#settleAndEnter`・`#openFirstLoadable`・`#createAndEnter`・`busy` の列挙にプロジェクトの切り替え・＋プロジェクト・保存データの消去を足した（呼び出し元を確認し、`#openFirstLoadable` には＋プロジェクトは通らないと明記）。`switchProject` の「空の切り替え先は構成に残らない」を、残らないのは新しい「無題 n」でプロジェクトは残る、と読める書き方に直した。`CanvasFileOperations.js` に同じ typedef の転送は無かった。
+*   `index.html` のCSSコメント2か所（`.canvas-row`・行のドラッグ）を今の形に直した。
 
 ## 5. 懸念事項・要確認ポイント
 *   **【関係する範囲】の外で読んだもの（計画立案時）**：`js/palette/FillSettingsPanel.js` のクラス JSDoc（`Esc` の capture の受け方と覆いの前例を、▾ の一覧の設計に使うため）、`js/palette/MenuBar.js` の覆いの JSDoc と `js/wiring/MenuBarWiring.js` の `commands` の確かめ（メニューの項目を足すときに `main.js` の `commands` を同じタスクで足す必要があるかを確かめるため）、`index.html` の `z-index` の CSS（右のパネルの列の重なりと前例の `.toolbar.is-menu-open` を確かめるため）、`test/edit/InsertTarget.flow.test.js` の偽の保存先（`CanvasLibrary` を生成するため、起動時の読み出しを足すと直す必要があるかを確かめるため）。

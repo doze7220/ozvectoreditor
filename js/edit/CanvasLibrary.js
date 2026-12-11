@@ -52,7 +52,7 @@ const AUTOSAVE_DELAY_MS = 500;
  * `getState()`の戻り値（毎回新しいオブジェクト）。CanvasPalette・main.jsの表示同期が読み取る。
  * @typedef {Object} CanvasLibraryState
  * @property {boolean} loading 起動時の読み込み中か（`start()`の完了まで真。`start()`の呼び出し前も真）
- * @property {boolean} busy 開く・新規作成・開く（ファイル）・上書き・名前の変更・削除・プロジェクト／フォルダの操作・起動時の復元の処理中か（処理中は新たな操作を受け付けない）
+ * @property {boolean} busy 開く・新規作成・開く（ファイル）・上書き・名前の変更・削除・プロジェクトの切り替え・＋プロジェクト・プロジェクト／フォルダの操作・保存データの消去・起動時の復元の処理中か（処理中は新たな操作を受け付けない）
  * @property {boolean} canManage キャンバスの管理操作ができるか（`'unavailable'`でない）
  * @property {string|null} openCanvasId 開いているキャンバスの識別子（読み込み完了前は`null`。開いているキャンバスの記録の削除に成功してから
  *     切り替えが完了するまでは、一覧に無い識別子を指す）
@@ -662,7 +662,7 @@ export class CanvasLibrary {
      * 受理条件：読み込み中・処理中・`'unavailable'`でない、`projectId`が構成のプロジェクト、開いているプロジェクトでない。
      * 受理しなければ何もせず`false`（知らせにも触れない）。受理したら知らせを消す。
      * 中止して`false`になる場合：切り替え前の保存に失敗した（手順2・確定手順。`'writeFailed'`。開いているキャンバスのまま）・
-     * 新しい「無題 n」の記録を書けず確認で「いいえ」（空の切り替え先は構成に残らない）。
+     * 新しい「無題 n」の記録を書けず確認で「いいえ」（中止すると新しい「無題 n」のキャンバスは構成に残らない。切り替え先のプロジェクトは残る）。
      * 開くキャンバス：そのプロジェクトで最後に開いていたキャンバス → 最終更新日時の新しい順に読めたもの → 無ければ直下に「無題 n」。
      * 読めなかった候補があれば`'loadFailed'`を残す。rejectしない。
      * @param {string} projectId 切り替え先のプロジェクトの識別子
@@ -1762,7 +1762,7 @@ export class CanvasLibrary {
     }
 
     /**
-     * 切り替え処理の手順3の完了後・手順4の直前の確定手順と、手順4〜6（`#enterCanvas`）をまとめて行う（開く・新規作成・開く（ファイル）が通る）。
+     * 切り替え処理の手順3の完了後・手順4の直前の確定手順と、手順4〜6（`#enterCanvas`）をまとめて行う（開く・新規作成・開く（ファイル）・プロジェクトの切り替え・＋プロジェクトが通る）。
      * `prepareSwitch()`のうえ保留中の保存・書き込み中の保存が無くなるまで`flushPendingSave()`で確定し（保存の失敗、または確定手順内の
      * 予期しない例外で中止して`false`。`'writeFailed'`は`#saveOpenCanvasNow()`が設定済み）、確定手順を抜けたら`await`を挟まずに
      * `#enterCanvas`を呼ぶ（確定手順と手順4の間に`await`を挟むと、その間の編集が切り替え前のキャンバスへ書かれなくなるため、分けてはならない）。
@@ -1871,12 +1871,12 @@ export class CanvasLibrary {
     }
 
     /**
-     * 候補を先頭から順に読み込み、全体として読めた最初の1枚を開く（切り替え処理の手順3〜6。起動時・削除後の共通）。
+     * 候補を先頭から順に読み込み、全体として読めた最初の1枚を開く（切り替え処理の手順3〜6。起動時・削除後・プロジェクトの切り替えの共通。＋プロジェクトは空の新規作成だけなので通らない）。
      * 作業データの取得失敗・`null`・`ok: false`は`console.warn`して次の候補へ進み、開いた後に`'loadFailed'`を残す。
      * 一部の図形がスキップされた場合は読めた図形で開き`'partialLoad'`を残す。読めた候補が無ければ新しい空のキャンバスを作成して開く。
      * @param {CanvasSummary[]} candidates 開く候補（試す順）
      * @param {(summary: CanvasSummary) => (Object|null|Promise<Object|null>)} loadDocument
-     *     候補の作業データを取得する関数（起動時は読み出し済みの記録から、削除後は保存先から取得。記録が無ければ`null`）
+     *     候補の作業データを取得する関数（起動時は読み出し済みの記録から、削除後・プロジェクトの切り替えは保存先から取得。記録が無ければ`null`）
      * @param {string|null} fallbackParentId 新しい空のキャンバスを作るときの置き場所（起動時は一番目のプロジェクト、削除後は消した物の親、プロジェクトの切り替えは切り替え先）
      * @param {Object} [options] 動きの指定
      * @param {boolean} [options.isUserOperation=false] 利用者の操作（プロジェクトの切り替え）か。偽（起動時・削除後）は`#enterCanvas`で開き、
@@ -1957,7 +1957,7 @@ export class CanvasLibrary {
      * @param {string|null} parentId 新しいキャンバスの置き場所（プロジェクトかフォルダの識別子。`null`なら構成へ入れない）
      * @param {*} [rawName=null] キャンバス名の候補（`CanvasNameRules.normalizeName`で正規化し、空なら「無題 n」）
      * @param {Array<*>} [items=[]] 開くアイテムの配列（不透明。`serialize`で記録の作業データにし、`replaceAllShapes`へ渡す）
-     * @param {boolean} [isUserOperation=false] 利用者の操作（新規作成・開く（ファイル））か（起動時・削除後は偽）
+     * @param {boolean} [isUserOperation=false] 利用者の操作（新規作成・開く（ファイル）・プロジェクトの切り替え・＋プロジェクト）か（起動時・削除後は偽）
      * @returns {Promise<boolean>} 開いたか
      */
     async #createAndEnter(loadIssue, parentId, rawName = null, items = [], isUserOperation = false) {
