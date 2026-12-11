@@ -36,6 +36,7 @@ import { CanvasStorage } from './io/CanvasStorage.js';
 import { CanvasLibrary } from './edit/CanvasLibrary.js';
 import { DocumentFileIO } from './io/DocumentFileIO.js';
 import { CanvasFileOperations } from './edit/CanvasFileOperations.js';
+import { CanvasZipExporter } from './edit/CanvasZipExporter.js';
 import { SpriteRasterizer } from './io/SpriteRasterizer.js';
 import { PngSizeStorage } from './io/PngSizeStorage.js';
 import { SavedDataEraser } from './edit/SavedDataEraser.js';
@@ -740,13 +741,17 @@ document.addEventListener('DOMContentLoaded', () => {
     // 開いているキャンバスの切り替えで下絵を読み直し、削除・起動時に一覧に無いキャンバスの下絵を消す（判定はUnderlayController）
     canvasLibrary.onChange(() => underlayController.handleCanvasLibraryChange(canvasLibrary.getState()));
 
-    // ファイル操作（出力（JS）・出力（PNG）・開く（ファイル）・インポート）の組み立てはCanvasFileOperationsが持つ。
-    // ファイルの読み書きはDocumentFileIOを注入し、インポートの前提（選択モード）はprepareInsertで満たす
+    // ファイル操作（出力（JS）・出力（PNG）・zipで保存・開く（ファイル）・インポート）の受理・処理中・知らせはCanvasFileOperationsが持つ。
+    // zipで保存の手順（照会→中身の一覧→JS→ダウンロード）はCanvasZipExporter（edit/）が持ち、CanvasFileOperationsへ注入する。
+    // ファイルの読み書きはDocumentFileIOのインスタンス1つをCanvasFileOperationsとCanvasZipExporterで共有し、インポートの前提（選択モード）はprepareInsertで満たす
     // 開く（ファイル）で名前がぶつかったときの小窓はCanvasNameConflictDialogが、リネームの欄はcanvasPaletteが持つ。
     // canvasPaletteは後でconst宣言されるが、promptCanvasNameが呼ばれるのは起動後の利用者の操作のみ
     const canvasConflictDialog = new CanvasNameConflictDialog(document.getElementById('canvas-conflict-dialog'));
+    const documentFileIO = new DocumentFileIO();
+    const canvasZipExporter = new CanvasZipExporter({ canvasLibrary, fileIO: documentFileIO });
     const canvasFileOperations = new CanvasFileOperations({
-        fileIO: new DocumentFileIO(),
+        fileIO: documentFileIO,
+        zipExporter: canvasZipExporter,
         canvasLibrary,
         inserter: shapeInserter,
         model,
@@ -1497,6 +1502,7 @@ document.addEventListener('DOMContentLoaded', () => {
             openFile: () => canvasPalette.openFilePicker(),
             importFile: () => canvasPalette.openImportPicker(),
             exportSprite: () => canvasFileOperations.exportSprite(),
+            exportProjectZip: () => canvasFileOperations.exportProjectZip(),
             exportPng: () => pngExportWiring.open(),
             loadUnderlay: () => canvasPalette.openUnderlayPicker(),
             removeUnderlay: () => underlayController.remove(),

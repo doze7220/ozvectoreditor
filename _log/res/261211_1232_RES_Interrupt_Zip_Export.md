@@ -268,7 +268,7 @@
         *   テスト（`CanvasPalette.test.js`）：`zipExportFailed` の文言・`zipIncomplete` の文言（1個・5個はすべて「、」区切り、6個は5個と「、ほか1個」、7個は「、ほか2個」・`canvasNames` が配列でなければ名前なし）・`confirmEraseSavedData` の1回目の文面の期待値を新しい文面に直す（2回目は今のまま）。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク7を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク8: メニューの項目とつなぐ所（`MenuItemRules`・`main.js`）
+*   [x] タスク8: メニューの項目とつなぐ所（`MenuItemRules`・`main.js`）
     *   **監査** : あり（ファイルをまたぐ配線）
     *   **対象ファイル** :
         *   `./js/core/MenuItemRules.js` :（更新）
@@ -336,7 +336,10 @@
 
 ### タスク8: メニューの項目とつなぐ所（`MenuItemRules`・`main.js`）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/MenuItemRules.js`：`MENU_DEFINITIONS` の「ファイル」の `exportPng` の直後に項目 `exportProjectZip`（command `exportProjectZip`・title あり・キーなし）を追加。`enabledById` に `exportProjectZip: listEnabled` を追加。`MENU_DEFINITIONS` の JSDoc の列挙と `resolveMenuItemStates` の JSDoc に zip の項目を加えた。
+    *   `js/main.js`：`CanvasZipExporter` を import。`documentFileIO = new DocumentFileIO()` を1つ作り、`CanvasZipExporter`（`{ canvasLibrary, fileIO: documentFileIO }`）と `CanvasFileOperations`（`fileIO: documentFileIO`・`zipExporter: canvasZipExporter`）で共有。`commands.exportProjectZip` を `exportSprite` の次に追加。生成前のコメントを直した。下絵の `underlayImageReader` は変えていない。
+    *   `test/core/MenuItemRules.test.js`：ファイルの項目の並び・command（16個）・title（8個）・全項目数（41→42）の期待値を直し、zip の押せる条件のテストを追加。
+    *   `node --test` は fail 0（6316件合格）、`node tools/check-rules.js` は違反0。
 
 ### タスク9: 開発資料（`PROJECT_ARCHITECTURE.md`）へ『開発資料の更新予定』を反映する（固定タスク）
 *   **作業内容** :

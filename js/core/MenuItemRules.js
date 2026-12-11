@@ -100,7 +100,7 @@ function menu(id, label, entries) {
 
 /**
  * メニューの定義（ファイル・編集・パス・表示の順）。項目・区切りの並びはこの1か所。
- * 取り消し・やり直し・削除・結合と、新規・出力（JS）・出力（PNG）・開く・インポート・下絵を読み込む・下絵を外す・保存データをすべて消去するは、ボタンを持たずメニューの項目だけで行う（`index.html`にこれらのボタンは無く、`CanvasPalette`のパネルにもボタンの段は無い）。
+ * 取り消し・やり直し・削除・結合と、新規・出力（JS）・出力（PNG）・開いているプロジェクトをzipで保存する・開く・インポート・下絵を読み込む・下絵を外す・保存データをすべて消去するは、ボタンを持たずメニューの項目だけで行う（`index.html`にこれらのボタンは無く、`CanvasPalette`のパネルにもボタンの段は無い）。
  * ステータスバー・オプションバー・左のツールバーのボタンの移動と、この定義にない項目の追加（キーの割り当ての追加・変更を含む）は無い。
  * @type {ReadonlyArray<Readonly<MenuDefinition>>}
  */
@@ -123,6 +123,10 @@ export const MENU_DEFINITIONS = Object.freeze([
         item('exportPng', '出力（PNG）', null, null, undefined, {
             command: 'exportPng',
             title: '絵全体（隠した図形を除く）を、指定の幅・高さのPNG（.png）の画像としてダウンロードします',
+        }),
+        item('exportProjectZip', '開いているプロジェクトをzipで保存する', null, null, undefined, {
+            command: 'exportProjectZip',
+            title: '開いているプロジェクトのすべてのキャンバスを、フォルダの構成のままJS（.js）にして、zip 1つでダウンロードします',
         }),
         SEPARATOR,
         item('loadUnderlay', '下絵を読み込む', null, null, undefined, {
@@ -204,6 +208,7 @@ export function isCanvasManageLocked(fileState) {
  * すべて選択・選択の反転・アウトライン・背景（黒）・グリッド・下絵・拡大・縮小・表示のリセット・パネルを隠すは常に押せる
  * （キーが常に受理するため。押しても何も変わらないことがある。拡大・縮小は倍率の上限・下限でも押せる）。
  * キーの無い全体を画面に収める・選択パス以外を半透明にするも常に押せる（キーの受理とは関係なく、押したときの表示の切り替え・調整が常にできるため）。
+ * 開いているプロジェクトをzipで保存するは出力（JS）と同じ（読み込み中・処理中でない。`canManage`・見えている図形の数は見ない）。
  * 出力（PNG）は出力（JS）が押せる条件に加え、見えている図形が1つ以上のとき押せる。
  * 貼り付け・同じ位置に貼り付けはクリップボードが空でなく、かつ「下絵」ツール中でないとき押せる。
  * 下絵を読み込む・保存データをすべて消去するはインポートと同じ（読み込み中・処理中でない。`canManage`は見ない）、下絵を外すは開いているキャンバスに下絵があるとき（`hasUnderlay`）押せる。
@@ -225,6 +230,7 @@ export function resolveMenuItemStates(facts) {
         openFile: manageEnabled,
         importFile: listEnabled,
         exportSprite: listEnabled,
+        exportProjectZip: listEnabled,
         exportPng: listEnabled && typeof facts.visibleShapeCount === 'number' && facts.visibleShapeCount > 0,
         loadUnderlay: listEnabled,
         eraseSavedData: listEnabled,
