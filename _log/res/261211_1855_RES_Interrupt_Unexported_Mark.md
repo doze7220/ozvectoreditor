@@ -414,6 +414,7 @@
 ### タスク15: 開発資料の反映
 *   **作業内容** :
     *   `PROJECT_ARCHITECTURE.md` に3点反映：1章 `io/` の行の保存先の括弧に「書き出していない変更の印」、「表で照らせない、判断の要る向き」の `edit/` 内の import の項に `CanvasLibrary` → `UnexportedMarkRules`、`UnexportedMarkRules` → `CanvasTreeRules` の形、2章の責務の持ち主に印の1行。`import-rules` の表は未変更。`node tools/check-rules.js` 終了コード0。
+    *   **通しの監査の指摘による修正**（コメント・型のみ、ふるまい不変）：`CanvasLibrary.js` のクラスJSDocの「処理中（`#isBusy`）」を「書き出しの処理中（`CanvasFileOperations` の `#isProcessing`。`getState().busy` に合成されて画面がロックされる）」に直した。`CanvasLibrary.js` の `ExportPoint` を `UnexportedMarkRules.js` の `ExportedMarkPoint` への import 参照の typedef に置き換えた。
 
 ## 5. 懸念事項・要確認ポイント
 *   **【関係する範囲】の外で読んだもの**：`js/io/DocumentFileIO.js` の `toCanvasName`・`toFileBaseName`（ファイルから求めた名前の形と、空のときの扱いを確かめるため）、`js/edit/CanvasNameRules.js` の `normalizeName`（作った名前と比べる正規化を確かめるため）、`test/edit/CanvasLibrary.*.test.js`・`test/edit/InsertTarget.flow.test.js`・`test/edit/CanvasFileOperations.*.test.js`・`test/edit/CanvasZipExporter.test.js`・`test/palette/CanvasPalette.test.js` の偽物の作り方（新しい口でテストが落ちないタスクの順を決めるため）、`index.html` の `.canvas-row-open` の CSS（斜体の規則の置き場所と省略表示を確かめるため）。

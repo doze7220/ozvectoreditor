@@ -32,10 +32,8 @@ const AUTOSAVE_DELAY_MS = 500;
  */
 
 /**
- * 書き出した時点（`captureExportPoint()`の戻り値。`markExported`へそのまま渡す）。
- * @typedef {Object} ExportPoint
- * @property {string|null} canvasId 書き出した時点で開いていたキャンバスの識別子（開いていなければ`null`）
- * @property {number} historyToken 書き出した時点の`historyManager.getStateToken()`の値
+ * 書き出した時点（`captureExportPoint()`の戻り値。`markExported`へそのまま渡す）。形は`UnexportedMarkRules`の`ExportedMarkPoint`。
+ * @typedef {import('./UnexportedMarkRules.js').ExportedMarkPoint} ExportPoint
  */
 
 /**
@@ -156,7 +154,7 @@ const AUTOSAVE_DELAY_MS = 500;
  *   - 書き出し：`captureExportPoint()`（書き出した時点＝`ExportPoint`の照会）と`markExported(canvasIds, point)`（書き出したキャンバスの印の付け外し）。
  *     書き出したキャンバスをどう扱うかの分岐は`UnexportedMarkRules.resolveExportedMark`にあり、本クラスは結果を当てるだけ。
  *     呼ぶ側の決まり：書き出す中身（`model.getItems()`）を取るのと同じ同期区間で`captureExportPoint()`を呼び、書き出しに成功したときだけ`markExported`を呼ぶ。
- *     処理中（`#isBusy`）は切り替え・名前の変更を受け付けないため、`point`の取得から`markExported`までに開いているキャンバスは変わらない（通常）ことに頼る。
+ *     書き出しの処理中（`CanvasFileOperations`の`#isProcessing`。`getState().busy`に合成されて画面がロックされる）は切り替え・名前の変更を受け付けないため、`point`の取得から`markExported`までに開いているキャンバスは変わらない（通常）ことに頼る。
  *
  * ■ 自動保存
  *   - 契機は`historyManager.onChange`（編集操作の記録・取り消し・やり直しの適用成功・`clear()`での破棄）と、履歴によらない`requestSave()`
