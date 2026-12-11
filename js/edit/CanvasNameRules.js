@@ -141,6 +141,8 @@ export function findProjectNameConflict({ tree, name, excludeId = null }) {
  * 2. 属するプロジェクトが変わるとき、移す物（キャンバスなら自分、フォルダなら中のキャンバスすべて）のうち、
  *    移し先のプロジェクトのキャンバスと `toNameKey` が同じものがあれば `{ kind: 'canvas', name: 移す側のキャンバスの名前 }`（名前順で最初）。
  * 移す物どうしの重複は見ない（今ある重複は触らない）。プロジェクトは移せないので `null`。
+ * 注：2. の `canvas` の理由は、`CanvasTreeRules.resolveDropParent` が別のプロジェクトへの移動を落とせない（`null`）判定にするため、
+ * 今は `CanvasLibrary.moveNode` から通らない。将来、別のプロジェクトへの移動を足すときのために残している。
  * @param {Object} params - 材料
  * @param {import('./CanvasTreeRules.js').CanvasTree} params.tree - 構成
  * @param {NamedCanvas[]} params.canvases - 存在するキャンバス

@@ -149,7 +149,7 @@
 *   import の向きの表：変えない（`SavedDataEraser` は何も import しない。`edit/` 内の import の記述も変わらない）。
 
 ## 3. タスクリスト
-*   [ ] タスク1: 木の規則に照会を足し、落とし先を同じプロジェクトに限る（`listProjects`・`orderOpenCandidates`・`resolveDropParent`）
+*   [x] タスク1: 木の規則に照会を足し、落とし先を同じプロジェクトに限る（`listProjects`・`orderOpenCandidates`・`resolveDropParent`）
     *   **監査** : あり（規則の変更。移動の受理が変わる）
     *   **対象ファイル** :
         *   `./js/edit/CanvasTreeRules.js` :（更新）
@@ -348,7 +348,10 @@
 
 ### タスク1: 木の規則に照会を足し、落とし先を同じプロジェクトに限る（`listProjects`・`orderOpenCandidates`・`resolveDropParent`）
 *   **作業内容** :
-    *   （未記入）
+    *   `CanvasTreeRules.js`：`listProjects`・`orderOpenCandidates`・typedef `CanvasProjectItem` を追加。`resolveDropParent` に「属するプロジェクトが違えば `null`」を追加（JSDoc も更新）。先頭の責務定義（3行以内）に「プロジェクトの一覧・開くキャンバスの候補」を追加。
+    *   `CanvasNameRules.js`（`findMoveConflict` の JSDoc のみ）・`CanvasLibrary.js`（クラス JSDoc と `moveNode` の JSDoc のみ）：別のプロジェクトへは移せず `moveCanvasNameTaken` は今は立たない旨を記載。
+    *   テスト：`CanvasTreeRules.test.js` に `listProjects`・`orderOpenCandidates` を追加、`resolveDropParent` の別プロジェクトのケースを直して追加。`CanvasLibrary.treeNodes.test.js` の別プロジェクトへの移動のテスト2件を「移せない・書かない・知らせなし」の1件に置き換え、別プロジェクトへ移していた2件（開いたまま・閉じたフォルダへ移す）は同じプロジェクト内の移動に直した。
+    *   `node --test` は fail 0（pass 6145）、`node tools/check-rules.js` は合格。
 
 ### タスク2: 一覧の行を開いているプロジェクトの中身だけにし、状態にプロジェクトの行と一覧を足す（`buildCanvasTreeRows`・`getState`）
 *   **作業内容** :

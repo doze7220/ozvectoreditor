@@ -396,28 +396,23 @@ describe('CanvasLibrary の移動', () => {
 
     it('閉じたフォルダへ移すと、そのフォルダと上の入れ物が開く', async () => {
         const { storage, library } = await startLibrary({ collapsed: ['p1', 'f1', 'f2'] });
-        assert.equal(await library.moveNode('c3', 'f2'), true);
+        assert.equal(await library.moveNode('c2', 'f2'), true);
         const collapsedIds = library.getState().rows.filter((row) => row.collapsed).map((row) => row.id);
         assert.deepEqual(collapsedIds, []);
         assert.deepEqual(storage.state.collapsed, []);
     });
 
-    it('フォルダを別のプロジェクトへ移すと、中のキャンバスの場所も移る', async () => {
-        const { storage, library } = await startLibrary();
-        assert.equal(await library.moveNode('f1', 'p2'), true);
-        assert.equal(storage.state.tree.folders.find((folder) => folder.id === 'f1').parentId, 'p2');
-        assert.equal(library.getState().rows.find((row) => row.id === 'c1').ancestorIds.at(-1), 'p2');
-    });
-
-    it('別のプロジェクトに同じ名前のキャンバスがあると移らず知らせ', async () => {
+    it('別のプロジェクトへは移せない（フォルダもキャンバスも false・書かず・知らせも立たない）', async () => {
         const { storage, library } = await startLibrary();
         assert.equal(await library.renameCanvas('c3', 'HERO'), true);
         const before = storage.state.commitCount;
+        assert.equal(library.resolveDropParent('f1', 'p2'), null);
         assert.equal(await library.moveNode('f1', 'p2'), false);
-        assert.deepEqual(library.getState().treeNotice, { kind: 'moveCanvasNameTaken', name: 'hero' });
         assert.equal(await library.moveNode('c1', 'p2'), false);
         assert.equal(storage.state.commitCount, before);
+        assert.equal(storage.state.tree.folders.find((folder) => folder.id === 'f1').parentId, 'p1');
         assert.equal(storage.state.tree.canvasParents.c1, 'f2');
+        assert.equal(library.getState().treeNotice, null);
     });
 
     it('移し先に同じ名前のフォルダがあると移らず知らせ', async () => {
@@ -443,9 +438,9 @@ describe('CanvasLibrary の移動', () => {
 
     it('開いているキャンバスを移しても開いたまま', async () => {
         const { storage, library } = await startLibrary();
-        assert.equal(await library.moveNode('c1', 'p2'), true);
+        assert.equal(await library.moveNode('c1', 'f1'), true);
         assert.equal(library.getState().openCanvasId, 'c1');
-        assert.equal(storage.state.tree.canvasParents.c1, 'p2');
+        assert.equal(storage.state.tree.canvasParents.c1, 'f1');
     });
 
     it('書き込みの失敗で writeFailed・メモリは元のまま', async (t) => {

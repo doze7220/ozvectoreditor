@@ -17,6 +17,8 @@ import {
     isSameOrInside,
     listSubtree,
     buildCanvasTreeRows,
+    listProjects,
+    orderOpenCandidates,
     resolveDropParent,
     canStartNodeDrag,
     placeCanvasIfMissing,
@@ -248,18 +250,86 @@ describe('buildCanvasTreeRows', () => {
     });
 });
 
+describe('listProjects', () => {
+    it('名前順・isOpen・deletable', () => {
+        const items = listProjects({ tree: sampleTree(), openProjectId: 'p2' });
+        assert.deepEqual(items, [
+            { id: 'p1', name: 'A', isOpen: false, deletable: true },
+            { id: 'p2', name: 'B', isOpen: true, deletable: true }
+        ]);
+    });
+    it('数字は数として・同名は id 順', () => {
+        const tree = {
+            projects: [{ id: 'z', name: 'P 10' }, { id: 'b', name: 'P 2' }, { id: 'a', name: 'P 2' }],
+            folders: [], canvasParents: {}
+        };
+        assert.deepEqual(listProjects({ tree, openProjectId: null }).map((p) => p.id), ['a', 'b', 'z']);
+    });
+    it('プロジェクトが1つなら deletable は偽', () => {
+        const tree = { projects: [{ id: 'p1', name: 'A' }], folders: [], canvasParents: {} };
+        const items = listProjects({ tree, openProjectId: 'p1' });
+        assert.equal(items[0].deletable, false);
+        assert.equal(items[0].isOpen, true);
+    });
+    it('引数を書き換えない', () => {
+        const tree = sampleTree();
+        listProjects({ tree, openProjectId: 'p1' });
+        assert.deepEqual(tree, sampleTree());
+    });
+});
+
+describe('orderOpenCandidates', () => {
+    const tree = sampleTree();
+    const ids = ['c4', 'c1', 'c2', 'free', 'c3'];
+    it('プロジェクトで絞り、順を保つ（置き場所の無いキャンバスは一番目のプロジェクト）', () => {
+        assert.deepEqual(orderOpenCandidates({ tree, canvasIds: ids, projectId: 'p1', preferredId: null }), ['c1', 'c2', 'free', 'c3']);
+        assert.deepEqual(orderOpenCandidates({ tree, canvasIds: ids, projectId: 'p2', preferredId: null }), ['c4']);
+    });
+    it('preferredId が残した中にあれば先頭へ', () => {
+        assert.deepEqual(orderOpenCandidates({ tree, canvasIds: ids, projectId: 'p1', preferredId: 'c3' }), ['c3', 'c1', 'c2', 'free']);
+    });
+    it('別のプロジェクト・一覧に無い・文字列でない preferredId は無視', () => {
+        const expected = ['c1', 'c2', 'free', 'c3'];
+        assert.deepEqual(orderOpenCandidates({ tree, canvasIds: ids, projectId: 'p1', preferredId: 'c4' }), expected);
+        assert.deepEqual(orderOpenCandidates({ tree, canvasIds: ids, projectId: 'p1', preferredId: 'gone' }), expected);
+        assert.deepEqual(orderOpenCandidates({ tree, canvasIds: ids, projectId: 'p1', preferredId: 5 }), expected);
+        assert.deepEqual(orderOpenCandidates({ tree, canvasIds: ids, projectId: 'p1', preferredId: null }), expected);
+    });
+    it('該当が無ければ空', () => {
+        const empty = { projects: [{ id: 'p1', name: 'A' }, { id: 'p9', name: 'Z' }], folders: [], canvasParents: {} };
+        assert.deepEqual(orderOpenCandidates({ tree: empty, canvasIds: ['x'], projectId: 'p9', preferredId: null }), []);
+    });
+    it('projectId が null なら絞らず preferredId だけ先頭へ（起動時）', () => {
+        assert.deepEqual(orderOpenCandidates({ tree, canvasIds: ids, projectId: null, preferredId: 'c3' }), ['c3', 'c4', 'c1', 'c2', 'free']);
+        assert.deepEqual(orderOpenCandidates({ tree, canvasIds: ids, projectId: null, preferredId: 'gone' }), ids);
+    });
+    it('引数を書き換えない', () => {
+        const copy = [...ids];
+        orderOpenCandidates({ tree, canvasIds: ids, projectId: null, preferredId: 'c3' });
+        assert.deepEqual(ids, copy);
+    });
+});
+
 describe('resolveDropParent', () => {
     const tree = sampleTree();
     const canvasIds = ['c1', 'c2', 'c3', 'c4'];
     const drop = (draggedId, targetId) => resolveDropParent({ tree, canvasIds, draggedId, targetId });
     it('入れ物の上なら その中', () => {
         assert.equal(drop('c1', 'f1'), 'f1');
-        assert.equal(drop('c1', 'p2'), 'p2');
-        assert.equal(drop('f3', 'f4'), 'f4');
+        assert.equal(drop('c4', 'p2'), null);
+        assert.equal(drop('c2', 'p1'), 'p1');
+        assert.equal(drop('f2', 'f3'), 'f3');
     });
     it('キャンバスの上ならそのキャンバスの親', () => {
         assert.equal(drop('c1', 'c3'), 'f2');
-        assert.equal(drop('c1', 'c4'), 'p2');
+        assert.equal(drop('c3', 'c1'), 'p1');
+    });
+    it('別のプロジェクトのフォルダ・キャンバスの行・プロジェクトの上は null', () => {
+        assert.equal(drop('c1', 'p2'), null);
+        assert.equal(drop('f3', 'f4'), null);
+        assert.equal(drop('c1', 'c4'), null);
+        assert.equal(drop('c4', 'f1'), null);
+        assert.equal(drop('f1', 'p2'), null);
     });
     it('自分・自分の中・今の親と同じ・行なしは null', () => {
         assert.equal(drop('f1', 'f1'), null);

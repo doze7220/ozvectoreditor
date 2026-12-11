@@ -264,8 +264,9 @@ const AUTOSAVE_DELAY_MS = 500;
  *     構成の書き込みは`commitTreeChange`の1回で、成功してからメモリの構成を変えて通知する（失敗は`console.warn`＋`'writeFailed'`でメモリは元のまま）。
  *   - 新しい名前は`CanvasNameRules`（「プロジェクト n」「フォルダ n」）。フォルダの置き場所は`#resolveCreationParentId()`で、作れたらその置き場所と上の連なりを開く。
  *   - 名前の変更：プロジェクトはほかのプロジェクトと、フォルダは同じ親のほかのフォルダと比べ、ぶつかれば`projectNameTaken`／`folderNameTaken`。
- *   - 移動：移せるかは`CanvasTreeRules.resolveDropParent`の結果が`parentId`と同じときだけ（自分・自分の中・今の親・プロジェクトなどは`false`。本クラスに判定を書かない）。
+ *   - 移動：移せるかは`CanvasTreeRules.resolveDropParent`の結果が`parentId`と同じときだけ（自分・自分の中・今の親・プロジェクト・別のプロジェクトなどは`false`。本クラスに判定を書かない）。
  *     名前のぶつかりは`CanvasNameRules.findMoveConflict`で`moveFolderNameTaken`／`moveCanvasNameTaken`。最終更新日時は変えず、開いているキャンバスは開いたまま。
+ *     別のプロジェクトへは移せない（`resolveDropParent`が`null`）ため、`moveCanvasNameTaken`は今は立たない（将来別のプロジェクトへの移動を足すときのために残す）。
  *     移せたら移し先と上の連なりを開く（`#expandContainers`。新規作成・＋フォルダと同じ。開閉の変化は自動保存の契機にしない）。
  *
  * ■ 削除（`deleteCanvas(id)`・中身ごとの削除`deleteNode(id)`）
@@ -1007,6 +1008,7 @@ export class CanvasLibrary {
      * 受理条件：読み込み中・処理中・`'unavailable'`でない、`CanvasTreeRules.resolveDropParent`の結果が`parentId`と同じ
      * （動かす物がフォルダ・キャンバスで、`parentId`が入れ物で、自分・自分の中・今の親でない。判定はこの規則の1か所。満たさなければ何もせず`false`）。
      * `CanvasNameRules.findMoveConflict`が理由を返せば書かず知らせ`moveFolderNameTaken`／`moveCanvasNameTaken`で`false`。
+     * ただし別のプロジェクトへは`resolveDropParent`が`null`にするため移せず、`moveCanvasNameTaken`は今は立たない。
      * 書き込み（`commitTreeChange({ tree })`）が成功してからメモリの構成を変える（失敗は`'writeFailed'`でメモリは元のまま）。
      * 移せたら移し先と上の連なりを開く（`#expandContainers`。閉じていれば開く。開閉の変化は自動保存の契機にしない。失敗時は開かない）。
      * 最終更新日時は変えず、開いているキャンバスは開いたまま。rejectしない。

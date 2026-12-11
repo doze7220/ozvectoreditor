@@ -1,5 +1,5 @@
 /**
- * 責務：キャンバスの一覧の木（プロジェクト → 入れ子のフォルダ → キャンバス）の規則（構成の読み取り・実際の親とみなし・子孫・並び・一覧の行・落とし先・構成の変更）を、状態を持たない関数として提供する。
+ * 責務：キャンバスの一覧の木（プロジェクト → 入れ子のフォルダ → キャンバス）の規則（構成の読み取り・実際の親とみなし・子孫・並び・一覧の行・プロジェクトの一覧・開くキャンバスの候補・落とし先・構成の変更）を、状態を持たない関数として提供する。
  * DOM・保存先・名前の比べ方を知らず、何も import しない。構成の状態の持ち主は `CanvasLibrary`。
  * 後のキャラクターエディタが「このフォルダ・プロジェクトのキャンバス」を引くときも、ここの `listSubtree` を使う。
  */
@@ -47,6 +47,15 @@ export const NODE_KIND = Object.freeze({
  * @property {boolean} isOpen - 開いているキャンバスか
  * @property {boolean} draggable - ドラッグで移せるか（フォルダ・キャンバスは真、プロジェクトは偽）
  * @property {boolean} deletable - 消せるか（プロジェクトは2つ以上あるときだけ真。フォルダ・キャンバスは常に真）
+ */
+
+/**
+ * プロジェクトの一覧の1項目（▾ の一覧・プロジェクトの行に使う）。
+ * @typedef {Object} CanvasProjectItem
+ * @property {string} id - プロジェクトの識別子
+ * @property {string} name - プロジェクト名
+ * @property {boolean} isOpen - 開いているプロジェクトか
+ * @property {boolean} deletable - 消せるか（`canDeleteContainer`）
  */
 
 /** 名前の並びの比べ方。数字は数として比べ、大文字と小文字は区別しない。1回だけ作って使う。 */
@@ -350,9 +359,50 @@ export function buildCanvasTreeRows({ tree, canvases, collapsedIds, openCanvasId
 }
 
 /**
+ * プロジェクトの一覧を作る（▾ の一覧・プロジェクトの行のプロジェクトの並びの1か所）。
+ * `compareNodeNames` の順（名前順、同じなら識別子順）。引数は書き換えない。
+ * @param {Object} params - 材料
+ * @param {CanvasTree} params.tree - 構成
+ * @param {string|null} params.openProjectId - 開いているプロジェクトの識別子
+ * @returns {CanvasProjectItem[]}
+ */
+export function listProjects({ tree, openProjectId }) {
+    return [...tree.projects].sort(compareNodeNames).map((project) => ({
+        id: project.id,
+        name: project.name,
+        isOpen: project.id === openProjectId,
+        deletable: canDeleteContainer(tree, project.id)
+    }));
+}
+
+/**
+ * 起動時・プロジェクトを切り替えたとき・削除の後に開くキャンバスの候補の並べ方の1か所（起動時は `projectId: null`）。
+ * `canvasIds` は試す順（呼ぶ側が最終更新日時の新しい順に並べる。その並べ方は `CanvasLibrary.#sortedSummaries`）。
+ * `projectId` が文字列なら、`resolveProjectId(tree, id) === projectId` のものだけを順のまま残す（`null` なら絞らない）。
+ * `preferredId`（文字列でなければ無視）が残した中にあれば先頭へ出す。
+ * 一覧（`canvasIds`）に無い `preferredId`（消したキャンバス）や別のプロジェクトのものは候補にならない。引数は書き換えない。
+ * @param {Object} params - 材料
+ * @param {CanvasTree} params.tree - 構成
+ * @param {string[]} params.canvasIds - 試す順のキャンバスの識別子
+ * @param {string|null} params.projectId - 絞るプロジェクトの識別子（`null` なら絞らない）
+ * @param {string|null} params.preferredId - 先頭へ出すキャンバスの識別子
+ * @returns {string[]}
+ */
+export function orderOpenCandidates({ tree, canvasIds, projectId, preferredId }) {
+    const kept = typeof projectId === 'string'
+        ? canvasIds.filter((id) => resolveProjectId(tree, id) === projectId)
+        : [...canvasIds];
+    if (typeof preferredId === 'string' && kept.includes(preferredId)) {
+        return [preferredId, ...kept.filter((id) => id !== preferredId)];
+    }
+    return kept;
+}
+
+/**
  * ドラッグの落とし先（入れ物の識別子）を求める。
  * ポインターの下の行がプロジェクト・フォルダなら その中（直下）、キャンバスの行ならそのキャンバスの実際の親。
- * 動かす物がフォルダ・キャンバス（`canvasIds` にある）でない・`targetId` が `null`・一覧に無い・自分自身・自分の中・今の実際の親と同じなら `null`。
+ * 動かす物がフォルダ・キャンバス（`canvasIds` にある）でない・`targetId` が `null`・一覧に無い・自分自身・自分の中・今の実際の親と同じ・
+ * 落とし先の属するプロジェクトが動かす物の属するプロジェクトと違う（別のプロジェクトへは移せない）なら `null`。
  * @param {Object} params - 材料
  * @param {CanvasTree} params.tree - 構成
  * @param {string[]} params.canvasIds - 存在するキャンバスの識別子
@@ -373,6 +423,7 @@ export function resolveDropParent({ tree, canvasIds, draggedId, targetId }) {
     const destination = targetKind !== null ? targetId : resolveParentId(tree, targetId);
     if (destination === null) return null;
     if (destination === resolveParentId(tree, draggedId)) return null;
+    if (resolveProjectId(tree, destination) !== resolveProjectId(tree, draggedId)) return null;
     return destination;
 }
 
