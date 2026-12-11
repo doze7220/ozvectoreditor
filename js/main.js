@@ -24,6 +24,7 @@ import { ToolPalette } from './palette/ToolPalette.js';
 import { TOOL_IDS, EYEDROPPER_TOOL_ID, resolveActiveTool, resolvePenFamilyTool } from './core/ToolRules.js';
 import { resolveOptionBarGroupVisibility } from './core/OptionBarGroupRules.js';
 import { SHAPE_TYPES } from './core/ShapeFactory.js';
+import { resolveFocusShapeIds } from './core/DimUnselectedRules.js';
 import { DocumentSerializer } from './io/DocumentSerializer.js';
 import { DevPanel } from './palette/DevPanel.js';
 import { ShapeInserter } from './edit/ShapeInserter.js';
@@ -304,7 +305,7 @@ document.addEventListener('DOMContentLoaded', () => {
     /**
      * Modelの現在の状態（shapes/hoveredId/draftShape/selectionRect/snapPoint/snapPointVertex（吸い付きの表示が吸い付くだけか））とビュー変換の現在の状態
      * （`viewTransform.getState()`による倍率・オフセットのスナップショット）をCanvasManagerへ渡し、
-     * 再描画を要求するローカル関数。表示の状態（`displayState.getState()`のアウトライン表示・背景の白/黒・グリッドの表示・下絵の表示）も
+     * 再描画を要求するローカル関数。表示の状態（`displayState.getState()`のアウトライン表示・背景の白/黒・グリッドの表示・下絵の表示・選択パス以外を半透明にする）も
      * あわせて渡す。model.onChange・viewTransform.onChange・displayState.onChange・underlayController.onChangeのコールバックと
      * resizeAndRenderViews（windowのresizeと、左のツールバーと右のパネルの列の出し入れでのdisplayState.onChange）を含む5経路から同一の引数構成で呼び出すことで、再描画トリガーの重複定義を避ける。
      * 描く図形は見えている図形（`model.getVisibleShapes()`。隠れた図形は描かない）。図形ごとのハンドルは描かない。選択中の変えられる図形の外枠とそのハンドルは、
@@ -328,17 +329,21 @@ document.addEventListener('DOMContentLoaded', () => {
      * 描き方は`DrawUnitRenderer`が持つ。ここに判定・計算は書かない）。
      * 下絵（`underlay`）は`resolveCurrentUnderlayView()`（`underlayController.getDrawSource()`と表示の状態・今の操作モードを`resolveUnderlayDrawView`へ渡したもの。
      * 入力の注入`getUnderlayView`と同じ1か所）の結果（非表示なら`null`、「下絵」ツール中だけ枠と角のハンドル）。枠の色（`underlayFrameColor`）は配色の定義から起動時に読んだ定数を渡す。ここに判定・計算は書かない。
+     * 選んでいる図形以外を薄くするかは、`resolveFocusShapeIds`に表示の状態（`dimUnselected`）・選択集合・作成途中の図形・線を引いている途中の点の一覧を渡した結果を
+     * `focusShapeIds`として渡す（どの単位を薄くするか・描き方はCanvasManager・DimUnselectedRules・OpacityLayerRendererが持つ。ここに判定・計算は書かない）。
      * 常時ループ（requestAnimationFrame）は持たない。再描画は上の5経路の変化の通知で、この関数を同期的に呼んで行う。機能専用の再描画・同期処理は足さない（再描画・UI同期のきっかけはこの関数に集める）。
      */
     function renderCurrentState() {
         const display = displayState.getState();
         const shapes = model.getVisibleShapes();
+        const draftShape = model.getDraftShape();
+        const draftVertexHandles = inputTracker.getDrawnLineAnchorView();
         canvasManager.render(shapes, {
             outline: display.outline,
             darkBackground: display.darkBackground,
             showGrid: display.gridVisible,
             vertexHandles: collectVertexHandles(inputTracker.getMode(), model.getEditableShapes(), model.getSelectedIds(), model.getSelectedVertices()),
-            draftVertexHandles: inputTracker.getDrawnLineAnchorView(),
+            draftVertexHandles,
             bezierHandles: [
                 ...collectBezierHandles(inputTracker.getMode(), model.getEditableShapes(), model.getSelectedIds(), model.getSelectedVertices()),
                 ...inputTracker.getDrawnLineHandleView(),
@@ -351,7 +356,7 @@ document.addEventListener('DOMContentLoaded', () => {
             gradientHandles: resolveGradientHandleView(inputTracker.getMode(), () => shapeStyleEditor.getGradientHandleView()),
             gradientDrawLine: inputTracker.getGradientDrawView(),
             hoveredId: model.getHoveredId(),
-            draftShape: model.getDraftShape(),
+            draftShape,
             selectionRect: model.getSelectionRect(),
             snapPoint: model.getSnapPoint(),
             snapPointVertex: model.isSnapPointVertex(),
@@ -363,7 +368,13 @@ document.addEventListener('DOMContentLoaded', () => {
             measureGroupBounds: (unit) => shapeExtentReader.getDrawUnitBounds(unit),
             clipLayers: model.getClipLayers(),
             underlay: resolveCurrentUnderlayView(),
-            underlayFrameColor
+            underlayFrameColor,
+            focusShapeIds: resolveFocusShapeIds({
+                enabled: display.dimUnselected,
+                selectedIds: model.getSelectedIds(),
+                draftShape,
+                drawnLineHandles: draftVertexHandles,
+            })
         });
     }
 
@@ -372,7 +383,7 @@ document.addEventListener('DOMContentLoaded', () => {
     model.onChange(renderCurrentState);
     // ビュー変換（パン・ズーム・リセット）が変化したら、同一経路で再描画する
     viewTransform.onChange(renderCurrentState);
-    // 表示の状態（アウトライン・背景・グリッド・下絵の表示）が変化したら、同一経路で再描画する
+    // 表示の状態（アウトライン・背景・グリッド・下絵の表示・選択パス以外を半透明にする）が変化したら、同一経路で再描画する
     displayState.onChange(renderCurrentState);
     // 下絵の読み込み・合わせる・外す・キャンバスの切り替えで同じ経路で再描画する
     underlayController.onChange(renderCurrentState);

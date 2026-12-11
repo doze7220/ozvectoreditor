@@ -165,7 +165,7 @@
         *   テスト：2章の要件4の「`test/core/MenuItemRules.test.js`」のとおりに直す。
         *   `wiring/MenuBarWiring.js` は変えない（`display: displayState.getState()` で新しいキーが渡ること、`commands` の検査で `toggleDimUnselected` が要ることを読んで確かめるだけ）。
 
-*   [ ] タスク5: `main.js` の `renderCurrentState` で `focusShapeIds` を渡す
+*   [x] タスク5: `main.js` の `renderCurrentState` で `focusShapeIds` を渡す
     *   **監査** : あり（描画の引数の追加。照会の渡し方が判定・計算を持たないことの確認）
     *   **対象ファイル** :
         *   `./js/main.js` :（更新）
@@ -228,7 +228,8 @@
 
 ### タスク5: `main.js` の `renderCurrentState` で `focusShapeIds` を渡す
 *   **作業内容** :
-    *   (未記入)
+    *   `js/main.js`：`resolveFocusShapeIds` の import を足し、`renderCurrentState` で `draftShape`・`draftVertexHandles` をローカルに取って今の引数にもそのまま使い、`focusShapeIds: resolveFocusShapeIds({ enabled: display.dimUnselected, selectedIds: model.getSelectedIds(), draftShape, drawnLineHandles: draftVertexHandles })` を `canvasManager.render` の引数に足した。`renderCurrentState` の JSDoc（表示の状態の列挙・`focusShapeIds` の説明）と `displayState.onChange` 直前のコメントに「選択パス以外を半透明にする」を足した。判定・計算は書いていない。
+    *   `node --test` 全件合格、`node tools/check-rules.js` 終了コード0。
 
 ### タスク6: 左のツールバーの2つ目のまとまりを分けて区切り線を入れる
 *   **作業内容** :
