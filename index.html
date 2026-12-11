@@ -47,6 +47,8 @@
             /* ドロップの読み込みの結果の一覧の小窓（#drop-report-dialog）の寸法 */
             --drop-report-dialog-width: 380px;   /* 小窓の幅 */
             --drop-report-body-max-height: 50vh; /* 中身の最大の高さ（超えたら中でスクロール） */
+            /* ファイルを引いている間の帯（#file-drop-band）の寸法 */
+            --file-drop-band-gap: 8px;           /* キャンバスの領域の上端から帯までの間 */
             /* カラーピッカーの小窓（#color-picker-dialog）と市松模様の寸法（値は目安。名前は配色の--color-と区別するため--picker-・--checker-で始める） */
             --picker-square-size: 200px;      /* 色の四角の一辺（色相・アルファの帯の高さも同じ） */
             --picker-bar-width: 16px;         /* 色相・アルファの帯の幅 */
@@ -1515,6 +1517,32 @@
             gap: 8px;
             margin: 10px;
         }
+        /* ファイルを引いている間の帯（出し入れは wiring/FileDropWiring、文言は palette/FileDropBand が持つ）。
+           pointer-events: none でクリック・ドロップを妨げない。z-index: 2000000 はメニューを開いている間の 1000000 より手前（小窓は最上位の層なのでさらに手前）。
+           display指定でhidden属性が効かなくなるため[hidden]を別に書く */
+        .file-drop-band {
+            position: fixed;
+            top: calc(var(--canvas-area-top) + var(--file-drop-band-gap));
+            left: calc(var(--canvas-area-left) + var(--canvas-area-width) / 2);
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 6px 14px;
+            background-color: var(--color-frame-background);
+            color: var(--color-text);
+            border: 1px solid var(--color-accent);
+            box-shadow: 0 2px 8px var(--color-shadow);
+            font-size: 13px;
+            pointer-events: none;
+            z-index: 2000000;
+        }
+        .file-drop-band[hidden] {
+            display: none;
+        }
+        .file-drop-band-note {
+            color: var(--color-text-muted);
+        }
         /* 市松模様（半透明の色の下に見せる共通のクラス。使う所：カラーピッカーのアルファの帯・新旧の色見本・オプションバーの色の欄）。
            明暗2色は配色の定義の--color-checker-*、1マスの一辺は:rootの--checker-size */
         .color-checker {
@@ -1911,6 +1939,11 @@
             <button type="button" id="drop-report-ok" class="tool-btn">OK</button>
         </div>
     </dialog>
+    <!-- ファイルを引いている間の帯。出し入れ（hidden）は wiring/FileDropWiring、文言は palette/FileDropBand が持ち、中身の2つの欄は JS が書く -->
+    <div id="file-drop-band" class="file-drop-band" hidden>
+        <div id="file-drop-band-action" class="file-drop-band-action"></div>
+        <div id="file-drop-band-note" class="file-drop-band-note"></div>
+    </div>
     <!-- カラーピッカーの小窓。palette/ColorPickerDialog が開閉し（showModal。位置は押した色の欄の左下に合わせて JS が left・top を入れ、間は --picker-anchor-gap）、
          色の変換・受理・割合の切り詰めは edit/ColorRules の1か所、開いている間の状態は wiring/ColorPickerWiring が持つ。
          色相の帯・アルファの帯・色の四角の地・色見本の色は JS が style に入れる。<form> は使わない（Enter の扱いを ColorPickerDialog の1か所にするため）。

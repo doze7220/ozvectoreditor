@@ -371,7 +371,7 @@
         *   テスト（`CanvasPalette.test.js`）：`confirmDropFiles` が `window.confirm` へ開く／インポートの文面（個数入り）を渡し、結果をそのまま返す（今の `confirmEraseSavedData` のテストの形）。`DropReportDialog` はテストを置かない。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク9を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク10: 引いている間の帯と受け口（`palette/FileDropBand.js`・`wiring/FileDropWiring.js` 新規・`index.html`）
+*   [x] タスク10: 引いている間の帯と受け口（`palette/FileDropBand.js`・`wiring/FileDropWiring.js` 新規・`index.html`）
     *   **監査** : あり（新しい受け口。`preventDefault` の条件・帯の出し入れ）
     *   **対象ファイル** :
         *   `./js/palette/FileDropBand.js` :（新規）
@@ -466,7 +466,11 @@
 
 ### タスク10: 引いている間の帯と受け口
 *   **作業内容** :
-    *   (未記入)
+    *   `js/palette/FileDropBand.js` を新規作成：`show(mode)`（`'import'` なら「離すと今のキャンバスへインポート」、それ以外は「離すと開く（Shift：今のキャンバスへインポート）」、2行目の注記を入れて `hidden` を外す）・`hide()`。文言の表 `BAND_TEXTS` はこのファイルだけ。要素・子が欠けたら `console.warn` して何もしない部品。import なし。
+    *   `js/wiring/FileDropWiring.js` を新規作成：`document` の `dragenter`・`dragover`・`dragleave`・`drop` を購読（要件1(b)のとおり。`#depth` で帯の点滅を防ぐ・ファイルを含むドラッグは受け付けないときも `preventDefault`・`dropEffect` は常に `'copy'`・`drop` で `await` を挟まず `captureDrop` → `onDrop(captured, shiftKey === true)`）。依存が欠けると `Error`。import は `FileDropRules`（`acceptsFileDrop`・`resolveFileDropMode`）と `UnderlayTransferRules`（`hasDraggedFiles`）。クラス JSDoc に購読ごとの動作・各理由・帯の数え方・判定を持たないことを記載。まだ `main.js` から生成しない。
+    *   `index.html`：`#file-drop-band`（`hidden`・子 `#file-drop-band-action`・`#file-drop-band-note`）と直前の HTML コメント、CSS `.file-drop-band`（`position: fixed`・`pointer-events: none`・`z-index: 2000000`・`[hidden]` 別記・`-note` は `--color-text-muted`）と直前のコメント、`:root` に `--file-drop-band-gap: 8px`。
+    *   テストは置かない（計画どおり）。`node --test` 6447 合格（fail 0）、`node tools/check-rules.js` 終了コード0。
+    *   開発資料への影響：追記なし（2章記載のとおり、タスク12で反映）。
 
 ### タスク11: つなぐ所と下絵の受け口の付け替え
 *   **作業内容** :
@@ -499,4 +503,5 @@
     *   一覧の小窓が区分ごとに見出しと名前を並べ、多いときは中でスクロールし、［OK］・`Esc` で閉じる。開いている間のキー（`Delete`・`Ctrl`+`Z` など）がキャンバスへ届かない。
     *   小窓（PNG出力・カラーピッカー・一覧の小窓など）を開いたままファイルを落としても何も読まれず、ブラウザがファイルを開いて画面が切り替わらない。
     *   `'unavailable'`（ブラウザに保存できない）では、JS を落とすと一覧の小窓の「ブラウザに保存できないため開けなかったファイル」に出て、`Shift` のインポートと画像の下絵は働く。
+*   タスク10：帯の `top` は `--canvas-area-top` ＋ `--file-drop-band-gap`。`FileDropWiring` は `drop` で受理を `acceptsFileDrop` で再確認してから取り出す（帯の当て直しと同じ式の重複は2か所のみ）。この時点では `main.js` が生成しないため画面では動かない（タスク11）。
 *   タスク8：`ask` は `async` になり内部で `askWithApplyToRest` を呼ぶ（`showModal()` は呼び出しと同期に走るので、開く・開いている間は `'cancel'` を返す振る舞いは変わらない）。CSS の `gap`・`margin` は同じファイルの既存の小窓に倣い px の直値（新しい変数は足していない）。
