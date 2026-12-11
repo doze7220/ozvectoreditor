@@ -36,7 +36,7 @@
             --canvas-row-height: 34px;       /* キャンバスの一覧の1行の高さ */
             --canvas-row-gap: 4px;           /* キャンバスの一覧の行の間隔 */
             --canvas-list-initial-rows: 5;   /* 初期に見えるキャンバスの行の数 */
-            --canvas-row-indent-step: 16px;  /* キャンバスの一覧の字下げの1段の幅（深さ1につき。深さはCanvasPaletteが行の--canvas-row-depthに書く） */
+            --canvas-row-indent-step: 16px;  /* キャンバスの一覧の字下げの1段の幅（深さ1につき。開いているプロジェクトの直下が深さ0。深さはCanvasPaletteが行の--canvas-row-depthに書く） */
             --canvas-row-indent-max: 96px;   /* キャンバスの一覧の字下げの上限（深さが深くても、これより右へは寄せない） */
             --item-row-height: 36px;         /* 図形の一覧の1行の高さ */
             /* 出力（PNG）の小窓（#png-export-dialog）の寸法 */
@@ -1035,7 +1035,7 @@
         }
         /* 一覧の1行（［三角］［絵］［名前のボタン］［名前の変更・削除の小さなボタン］を横並び。三角と絵はプロジェクト・フォルダの行だけ）。
            行の高さは文字の大きさから切り離し、CSSの変数だけで決める。
-           字下げは深さ（CanvasPaletteが行の--canvas-row-depthに書く。プロジェクト0・その直下1…）×段の幅、上限あり */
+           字下げは深さ（CanvasPaletteが行の--canvas-row-depthに書く。開いているプロジェクトの直下0・その中1…）×段の幅、上限あり */
         .canvas-row {
             flex: none;
             height: var(--canvas-row-height);
@@ -1083,9 +1083,44 @@
             border-radius: 2px 2px 0 0;
             background-color: var(--color-project-icon);
         }
-        /* プロジェクトの行の名前は太字 */
-        .canvas-row[data-node-kind="project"] .canvas-row-open {
+        /* パネルの見出しの下の、開いているプロジェクトの行（［▾名前］［✎］［🗑］。高さは一覧の行と同じ。スクロールする一覧の外に置く高さの変わらない行） */
+        .canvas-project-bar {
+            flex: none;
+            height: var(--canvas-row-height);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            margin-bottom: var(--canvas-row-gap);
+        }
+        .canvas-project-bar > .tool-btn {
+            box-sizing: border-box;
+            height: 100%;
+        }
+        /* プロジェクトの名前のボタン（押すとプロジェクトの一覧を開く）。残りの幅を使い、長い名前は省略表示する。名前は太字 */
+        .canvas-project-name {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            text-align: left;
             font-weight: bold;
+        }
+        .canvas-project-caret {
+            flex: none;
+        }
+        .canvas-project-label {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        /* プロジェクトの行へ行をドラッグしているとき（.canvas-row.drop-target と同じ見た目） */
+        #canvas-project-bar.drop-target {
+            background-color: var(--color-drop-inside-background);
+            outline: 2px solid var(--color-accent);
+            outline-offset: -2px;
         }
         /* パネルの下端（知らせの欄の下）の＋プロジェクト・＋フォルダの帯（形は図形の一覧の帯と同じ.item-list-footer・.item-list-add-group）。
            2つめのボタンの左の間と押せない見た目は、図形の一覧の帯（.item-list-compound）とそろえて直接書く */
@@ -1677,7 +1712,8 @@
          そのスクロールする部分の min-height が最小の高さ（1行の高さ）、CSS の height が初期の高さになる。
          palette/SidePanelColumn が列の子の並びから読み、wiring/SidePanelWiring・core/SidePanelLayoutRules はその実測から高さを決めるので、3つは変えない -->
     <aside id="side-panel-column" class="side-panel-column">
-        <!-- キャンバスの一覧のパネル：一覧（#canvas-list）の行は木の形で、プロジェクト（［三角］［絵］［名前］［✎］［🗑］）・フォルダ（同じ形）・キャンバス（［名前］［✎］［🗑］）の3種類（CanvasPaletteが作る）。
+        <!-- キャンバスの一覧のパネル：見出しのすぐ下に開いているプロジェクトの行（#canvas-project-bar。［▾名前］［✎］［🗑］）を置き、
+             一覧（#canvas-list）はそのプロジェクトの直下の木で、行はフォルダ（［三角］［絵］［名前］［✎］［🗑］）・キャンバス（［名前］［✎］［🗑］）の2種類（CanvasPaletteが作る）。
              一覧の下に知らせの欄（保存・読み込みの問題 #canvas-notice・ファイル操作の通知 #canvas-file-notice・名前の決まりの知らせ #canvas-tree-notice）、
              その下（パネルの下端）に＋プロジェクト・＋フォルダの帯（.canvas-list-footer）を置く -->
         <section id="canvas-list-panel" class="side-panel">
@@ -1687,6 +1723,7 @@
                 <input type="file" id="canvas-open-file-input" accept=".json,.js,application/json,text/javascript" hidden>
                 <input type="file" id="canvas-import-file-input" accept=".json,.js,application/json,text/javascript" hidden>
                 <input type="file" id="canvas-underlay-file-input" accept="image/*" hidden>
+                <div id="canvas-project-bar" class="canvas-project-bar"><button type="button" id="canvas-project-name" class="tool-btn canvas-project-name" aria-haspopup="menu" aria-expanded="false"><span class="canvas-project-caret">▾</span><span id="canvas-project-label" class="canvas-project-label"></span></button><button type="button" id="canvas-project-rename" class="tool-btn canvas-row-btn" title="名前の変更">✎</button><button type="button" id="canvas-project-delete" class="tool-btn canvas-row-btn" title="削除">🗑</button></div>
                 <div id="canvas-list" class="canvas-list side-panel-scroll"></div>
                 <p id="canvas-notice" class="canvas-notice" hidden></p>
                 <p id="canvas-file-notice" class="canvas-notice" hidden></p>

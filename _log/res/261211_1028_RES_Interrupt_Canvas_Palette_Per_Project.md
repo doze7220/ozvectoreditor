@@ -234,7 +234,7 @@
         *   テスト：`treeNodes` の「＋プロジェクト」のテストを「作って切り替え、そのプロジェクトに「無題 1」が開く・プロジェクトの書き込みと新しいキャンバスの書き込み」に直し、保存の失敗で作らない・プロジェクトの書き込みの失敗・確認の「いいえ」で空のプロジェクトが残り切り替えないを足す。`treeNodes` の「開いているキャンバスを含むフォルダ／プロジェクトを消すと…」を新しい決まりに直す（フォルダ：同じプロジェクトの残りの新しいもの。別のプロジェクトに新しいキャンバスがあってもそちらへ行かない。プロジェクト：名前順の先頭のプロジェクトの最後に開いていたキャンバス）。`treeCanvas` の「開いているキャンバスの削除で残りへ切り替わる」「何も残らなければ…」を、同じプロジェクトの中から選ぶ・同じプロジェクトに残らなければ（別のプロジェクトにキャンバスがあっても）消したキャンバスの親に「無題 n」ができる、に直す（または足す）。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク5を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク6: プロジェクトの行（表示・✎・🗑・落とし先）
+*   [x] タスク6: プロジェクトの行（表示・✎・🗑・落とし先）
     *   **監査** : あり（新しい画面の部品・ドラッグの落とし先）
     *   **対象ファイル** :
         *   `./index.html` :（更新）
@@ -382,7 +382,10 @@
 
 ### タスク6: プロジェクトの行（表示・✎・🗑・落とし先）
 *   **作業内容** :
-    *   （未記入）
+    *   `index.html`：`#canvas-list` の直前にプロジェクトの行 `#canvas-project-bar`（`#canvas-project-name`＝▾＋`#canvas-project-label`、`#canvas-project-rename`、`#canvas-project-delete`）を追加。CSS（`.canvas-project-bar`・`.canvas-project-name`・`.canvas-project-caret`・`.canvas-project-label`・`#canvas-project-bar.drop-target`）を追加し、使われなくなった `.canvas-row[data-node-kind="project"] .canvas-row-open` を削除（`.canvas-row-project-icon` は残す）。パネル直前の HTML のコメント・`.canvas-row` の CSS コメント・`--canvas-row-indent-step` のコメントを今の形に直した。
+    *   `CanvasPalette.js`：プロジェクトの行の5要素を解決（欠ければ `console.warn` で配線しない）。✎・🗑 の `click` は `blur()` の後、`#projectInfo`（直近の `state.project` の控え）があれば共通の private `#requestRename`・`#requestDelete`（一覧の行の ✎・🗑 から移した小窓・文言）を `'project'` で呼ぶ。`#renderProjectBar` で名前（`textContent`・`title`）・`data-node-id`・3つのボタンの `disabled` を書く（▾ の一覧はタスク7）。`findRowIdAt` はプロジェクトの行も返し、`#applyDragClasses` は行へ `drop-target` を当てる。`#createRow` のプロジェクト向けの分岐を削除。先頭の責務定義・クラス JSDoc・typedef・各コールバックの JSDoc を直した。
+    *   テスト（`CanvasPalette.test.js`）：偽の要素に `dataset`・`title`・`classList` を足し、5つの要素を `SELECTORS` へ。一覧の行のテストをフォルダ・キャンバスだけ（深さ0から）に直し、プロジェクトの行のテスト（欠けると配線しない・名前と `null` の空・ロックと `deletable`・✎ の小窓・🗑 の確認と `deletable` 偽・`project` が `null`・`drop-target`・`findRowIdAt`）を追加。
+    *   `node --test` は fail 0（pass 6195）、`node tools/check-rules.js` は合格。
 
 ### タスク7: プロジェクトの一覧（▾）と切り替えのつなぎ
 *   **作業内容** :
@@ -412,6 +415,8 @@
 *   **【関係する範囲】の外で読んだもの（計画立案時）**：`js/palette/FillSettingsPanel.js` のクラス JSDoc（`Esc` の capture の受け方と覆いの前例を、▾ の一覧の設計に使うため）、`js/palette/MenuBar.js` の覆いの JSDoc と `js/wiring/MenuBarWiring.js` の `commands` の確かめ（メニューの項目を足すときに `main.js` の `commands` を同じタスクで足す必要があるかを確かめるため）、`index.html` の `z-index` の CSS（右のパネルの列の重なりと前例の `.toolbar.is-menu-open` を確かめるため）、`test/edit/InsertTarget.flow.test.js` の偽の保存先（`CanvasLibrary` を生成するため、起動時の読み出しを足すと直す必要があるかを確かめるため）。
 *   **別のプロジェクトへの移動の処理を残す**：`CanvasNameRules.findMoveConflict` の `canvas` の理由・知らせ `moveCanvasNameTaken`・`CanvasPalette` の文言は残し、別のプロジェクトへの移動は `CanvasTreeRules.resolveDropParent` が落とせない判定にして止める（REQ の「残すなら resolveDropParent の側で確かめる」に従う）。将来、別のプロジェクトへの移動を足すときにそのまま使える。今は通らないコードになる。
 *   **プロジェクトごとの最後に開いていたキャンバスの書き込みの失敗**：REQ の指定どおり `console.warn` だけで `issue` を立てない。今の「最後に開いていたキャンバスの識別子」の書き込みの失敗は `'writeFailed'` を立てており、扱いが違う（覚えが古くても、切り替えたときに最終更新日時の新しいものが開くだけで、作品は失われないため）。起動時の読み出しの失敗は、ほかの読み出しと同じ `'unavailable'` にした。
+*   **（タスク6）目視確認の推奨**：プロジェクトの行の見た目（名前の太字・長い名前の省略・▾ の位置・高さが一覧の行と同じか・行と一覧の間の隙間）と、行をプロジェクトの行へドラッグしたときの `drop-target` の見た目。▾ を押しても今は何も開かない（タスク7）。
+*   **（タスク6）注意点**：プロジェクトの行に `data-node-id` を持たせたため `findRowIdAt` がこの行を返す（`CanvasListRowDrag` は変更なし）。この行の `mousedown` は `onRowPress` を呼ばない。タスク7で足す覆い・▾ の項目には `data-node-id` を使わないこと（項目は `data-project-id`）。
 *   **消し方**：データベースは消さず、ストアの中身を消す（理由は2章「要件7」）。消した後もデータベース（版1・空）は残る。
 *   **一部だけ消えた状態（今の結論）**：消す順は キャンバスの記録・構成など（`CanvasStorage`）→ 下絵 → PNG 出力の幅と高さ。**どれかの消去に失敗しても、残りの消去は最後まで試す**（REQ の「`'unavailable'` でも押せる。消せる物だけ消す」。`'unavailable'` はたいてい起動時に `CanvasStorage` を開けなかったときで、消去でも開けずに失敗するが、下絵や `localStorage` の幅と高さは消せることがある）。1つでも失敗したら読み込み直さず、知らせ「保存データを消去できませんでした。」を出し、`CanvasLibrary` を `'unavailable'`（メモリ上だけで続ける）にする。保存先は閉じたままなので、そのタブでは以後何も保存されない（出力（JS）で書き出すことはできる）。もう一度「保存データをすべて消去する」を押せば、残った物を消しにいく（各保存先の消去は2回目も消しにいく）。利用者が読み込み直したときの扱い：キャンバスの記録が消えて下絵だけ残った場合は、起動時の掃除（`UnderlayController` の一覧に無いキャンバスの下絵を消す働き）で消える。キャンバスの記録だけ残って下絵・幅と高さが消えた場合は、残ったキャンバスが下絵の無い状態・幅と高さが初期値で開く（消すよう求められた物が消えているだけで、キャンバスの記録は食い違わない）。幅と高さだけが残る場合はそのまま残る。どの組み合わせでも、読み込み直した後に壊れた状態にはならない。
     *   失敗の後に `'unavailable'` の文言「このブラウザでは保存できません。再読み込みすると編集内容は失われます。」が消去の失敗の知らせと並んで出る（理由の言い方が実際と少し違う）。保存できない状態であることは事実のため、**今の文言のままとする**。目で見た並び方は下の「目視確認の推奨」で確かめてほしい。
