@@ -1,7 +1,7 @@
 /**
  * 責務：キャンバスパレット（開いているプロジェクトの行とプロジェクトの一覧（▾）・その直下のフォルダ・キャンバスの木の一覧・開閉・名前の変更・削除・プロジェクト／フォルダを作る帯・ファイルを選ぶ小窓の入口・保存状態とファイル操作と名前の決まりの知らせの表示）の
  * DOM操作を担う自己完結UI部品。操作の実行・行のロックの判定は注入されたコールバック・規則の関数へ委譲する。
- * 新規作成・出力（JS）・出力（PNG）・開く・インポート・下絵を読み込むのボタンは持たず（下端の帯は＋プロジェクト・＋フォルダだけ）、メニューの「ファイル」の項目から呼ばれる。
+ * 新規作成・出力（JS）・出力（PNG）・開いているプロジェクトをzipで保存する・開く・インポート・下絵を読み込むのボタンは持たず（下端の帯は＋プロジェクト・＋フォルダだけ）、メニューの「ファイル」の項目から呼ばれる。
  */
 
 /**
@@ -16,6 +16,25 @@ const ISSUE_MESSAGES = Object.freeze({
     partialLoad: '一部の図形を読み込めませんでした。編集すると、その図形は保存から失われます。'
 });
 
+/** zipの知らせ（`zipIncomplete`）に並べるキャンバス名の上限（超えた分は「ほかn個」にまとめる）。 */
+const ZIP_NOTICE_NAME_LIMIT = 5;
+
+/**
+ * zipの知らせに出すキャンバス名の並びを作る。名前を「、」でつなぎ、`ZIP_NOTICE_NAME_LIMIT`個を超えるときは
+ * 先頭の上限個の後ろに「、ほかn個」（n＝残りの数）を続ける。配列でなければ空文字列。
+ * @param {unknown} names `notice.canvasNames`（zipの中の並び順）
+ * @returns {string} 表示用の名前の並び
+ */
+function joinZipNoticeNames(names) {
+    if (!Array.isArray(names)) {
+        return '';
+    }
+    if (names.length <= ZIP_NOTICE_NAME_LIMIT) {
+        return names.join('、');
+    }
+    return `${names.slice(0, ZIP_NOTICE_NAME_LIMIT).join('、')}、ほか${names.length - ZIP_NOTICE_NAME_LIMIT}個`;
+}
+
 /**
  * ファイル操作の通知（`fileNotice`）の種類ごとの、パレット内の表示（`#canvas-file-notice`）の文言を作る関数の対応表。
  * 対応表はこのファイルにのみ持つ（`CanvasFileOperations`は種類・ファイル名・件数のみを返し、文言を知らない）。
@@ -29,7 +48,9 @@ const FILE_NOTICE_MESSAGES = Object.freeze({
     pngExportFailed: () => 'PNG（.png）の出力に失敗しました。',
     underlayReadFailed: () => '画像を読み込めませんでした。',
     underlaySaveFailed: () => '下絵をブラウザに保存できませんでした。',
-    savedDataEraseFailed: () => '保存データを消去できませんでした。'
+    savedDataEraseFailed: () => '保存データを消去できませんでした。',
+    zipExportFailed: () => 'zipで保存できませんでした。',
+    zipIncomplete: (notice) => `読めなかったため、次のキャンバスはzipに全部を入れられませんでした：${joinZipNoticeNames(notice.canvasNames)}`
 });
 
 /**
@@ -151,7 +172,7 @@ const LOADING_TEXT = '読み込み中…';
  *   - 下端の帯（`#canvas-list-add-project`・`#canvas-list-add-folder`）：`click`で`blur()`してから`onCreateProject()`／`onCreateFolder()`。
  *   - 新しいキャンバスの記録を書けないとき（公開メソッド`confirmOpenUnsaved()`）：`window.confirm('新しいキャンバスを保存できませんでした。保存しないまま開きますか？')`を表示し、結果を返す
  *     （`CanvasLibrary`の注入関数から呼ばれる。配線の有無によらず動く）。
- *   - 保存データをすべて消去するとき（公開メソッド`confirmEraseSavedData()`）：`window.confirm`を2回まで表示する（1回目「…すべて消去します。必要なキャンバスは、先に「出力（JS）」で書き出してください。消去しますか？」がOKのときだけ
+ *   - 保存データをすべて消去するとき（公開メソッド`confirmEraseSavedData()`）：`window.confirm`を2回まで表示する（1回目「…すべて消去します。必要なプロジェクトは、先に「ファイル」→「開いているプロジェクトをzipで保存する」で、プロジェクトごとに書き出してください。消去しますか？」がOKのときだけ
  *     2回目「本当に消去しますか？この操作は取り消せません。」）。両方OKで`true`（`SavedDataEraser`の注入関数から呼ばれる。配線の有無によらず動く）。
  *   - 開く（ファイル）で名前がぶつかって［リネーム］が選ばれたとき（公開メソッド`promptCanvasName(initialName)`）：`window.prompt('キャンバス名を入力してください', initialName)`の結果を返す
  *     （`CanvasFileOperations`の注入関数から呼ばれる。配線の有無によらず動く。✎と同じ文言）。
@@ -532,12 +553,12 @@ export class CanvasPalette {
 
     /**
      * 保存データをすべて消去する前に、2段階で利用者に確認する（`window.confirm`）。
-     * 1回目（何が消えるか・先に「出力（JS）」で書き出すこと）がOKのときだけ2回目（取り消せないこと）を出す。
+     * 1回目（何が消えるか・先に「開いているプロジェクトをzipで保存する」でプロジェクトごとに書き出すこと）がOKのときだけ2回目（取り消せないこと）を出す。
      * 配線の有無（`#isWired`）によらず動く。
      * @returns {boolean} 2回とも「OK」なら`true`
      */
     confirmEraseSavedData() {
-        if (!window.confirm('ブラウザに保存しているキャンバス・プロジェクト・フォルダ・下絵・覚えている設定をすべて消去します。必要なキャンバスは、先に「出力（JS）」で書き出してください。消去しますか？')) {
+        if (!window.confirm('ブラウザに保存しているキャンバス・プロジェクト・フォルダ・下絵・覚えている設定をすべて消去します。必要なプロジェクトは、先に「ファイル」→「開いているプロジェクトをzipで保存する」で、プロジェクトごとに書き出してください。消去しますか？')) {
             return false;
         }
         return window.confirm('本当に消去しますか？この操作は取り消せません。');

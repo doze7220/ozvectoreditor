@@ -258,6 +258,33 @@ describe('CanvasPalette 通知・状態表示の文言と配線', () => {
         assert.equal(notice.textContent, '保存データを消去できませんでした。');
     });
 
+    it('render：zipExportFailedの文言', (t) => {
+        const { palette, root } = createWired(t);
+        const notice = root.elements['#canvas-file-notice'];
+        palette.render(createState({ fileNotice: { kind: 'zipExportFailed', fileName: null, skippedCount: 0 } }));
+        assert.equal(notice.hidden, false);
+        assert.equal(notice.textContent, 'zipで保存できませんでした。');
+    });
+
+    it('render：zipIncompleteの文言（1個・5個は全部、6個以上は5個とほかn個、配列でなければ名前なし）', (t) => {
+        const { palette, root } = createWired(t);
+        const notice = root.elements['#canvas-file-notice'];
+        const head = '読めなかったため、次のキャンバスはzipに全部を入れられませんでした：';
+        const cases = [
+            [['A'], 'A'],
+            [['A', 'B', 'C', 'D', 'E'], 'A、B、C、D、E'],
+            [['A', 'B', 'C', 'D', 'E', 'F'], 'A、B、C、D、E、ほか1個'],
+            [['A', 'B', 'C', 'D', 'E', 'F', 'G'], 'A、B、C、D、E、ほか2個'],
+            [undefined, ''],
+            ['A', '']
+        ];
+        for (const [canvasNames, expected] of cases) {
+            palette.render(createState({ fileNotice: { kind: 'zipIncomplete', fileName: null, skippedCount: 0, canvasNames } }));
+            assert.equal(notice.hidden, false);
+            assert.equal(notice.textContent, head + expected);
+        }
+    });
+
     it('confirmEraseSavedData：2段階の確認（1回目のキャンセルで2回目を出さず、両方OKでtrue。文面）', () => {
         const messages = [];
         let answers = [false];
@@ -271,7 +298,7 @@ describe('CanvasPalette 通知・状態表示の文言と配線', () => {
         answers = [true, true];
         assert.equal(palette.confirmEraseSavedData(), true);
         assert.equal(messages.length, 5);
-        assert.equal(messages[3], 'ブラウザに保存しているキャンバス・プロジェクト・フォルダ・下絵・覚えている設定をすべて消去します。必要なキャンバスは、先に「出力（JS）」で書き出してください。消去しますか？');
+        assert.equal(messages[3], 'ブラウザに保存しているキャンバス・プロジェクト・フォルダ・下絵・覚えている設定をすべて消去します。必要なプロジェクトは、先に「ファイル」→「開いているプロジェクトをzipで保存する」で、プロジェクトごとに書き出してください。消去しますか？');
         assert.equal(messages[4], '本当に消去しますか？この操作は取り消せません。');
     });
 

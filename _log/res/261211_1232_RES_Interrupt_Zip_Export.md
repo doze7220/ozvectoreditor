@@ -256,7 +256,7 @@
         *   テスト（`CanvasFileOperations.zip.test.js` 新規。偽の作り方は `CanvasFileOperations.png.test.js` にならう）：受理（`loading`・`busy` なら `zipExporter` を呼ばず `false`・知らせを変えない・`'unavailable'` でも受理）・処理中（`exportContainer` の待ちの間 `busy` が真、終わると偽）・受理時に前の知らせが消える・`exportContainer` へ渡す値（`containerId`・`openCanvas.id` は押した時点の `openCanvasId`・`openCanvas.items` は `model.getItems()` の値・`toModuleText` が出力（JS）と同じテキストを返す）・`incompleteNames` があれば `zipIncomplete` と `canvasNames`・無ければ知らせなしで `true`・`downloaded: false` は知らせなしで `false`・reject／同期の例外で `console.warn`・`zipExportFailed`・`false`・reject しない・`exportProjectZip` は `project.id` を渡す・`project` が `null` なら呼ばずに `false`。今の `CanvasFileOperations.*.test.js` がそのまま通ること（出力（JS）・出力（PNG）の振る舞いが変わらない）。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク6を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク7: 知らせの文言と消去の確認の文面（`CanvasPalette`）
+*   [x] タスク7: 知らせの文言と消去の確認の文面（`CanvasPalette`）
     *   **監査** : あり（名前の並べ方の小さな計算を含む）
     *   **対象ファイル** :
         *   `./js/palette/CanvasPalette.js` :（更新）
@@ -330,7 +330,9 @@
 
 ### タスク7: 知らせの文言と消去の確認の文面（`CanvasPalette`）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/palette/CanvasPalette.js`：`FILE_NOTICE_MESSAGES` に `zipExportFailed`・`zipIncomplete` を追加。定数 `ZIP_NOTICE_NAME_LIMIT = 5` とモジュール内関数 `joinZipNoticeNames`（export しない。5個まで「、」区切り、6個以上は「、ほかn個」、配列でなければ空）を追加。`confirmEraseSavedData` の1回目の文面とそのメソッド JSDoc・クラス JSDoc の「■ 操作」の該当行を zip 保存の案内に直した（2回目・手順は不変）。先頭の責務定義に「開いているプロジェクトをzipで保存する」を加えた（行数は変えていない）。
+    *   `test/palette/CanvasPalette.test.js`：`zipExportFailed`・`zipIncomplete`（1・5・6・7個・配列でない2種）のテストを追加し、`confirmEraseSavedData` の1回目の期待値を新文面に直した。
+    *   `node --test` は fail 0（6315件合格）、`node tools/check-rules.js` は違反0。
 
 ### タスク8: メニューの項目とつなぐ所（`MenuItemRules`・`main.js`）
 *   **作業内容** :
