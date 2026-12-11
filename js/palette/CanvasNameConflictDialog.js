@@ -1,6 +1,6 @@
 /**
- * 責務：開く（ファイル）で名前がぶつかったときの小窓（#canvas-conflict-dialog）の開閉・文言の表示・選んだ答えの返しと、
- * 開いている間のキーを後ろ（documentのbubbleの購読）へ渡さないことを担う自己完結UI部品。
+ * 責務：開く（ファイル）・ドロップの読み込みで名前がぶつかったときの小窓（#canvas-conflict-dialog）の開閉・文言の表示・
+ * 選んだ答えと「残りも同じにする」の✓の返しと、開いている間のキーを後ろ（documentのbubbleの購読）へ渡さないことを担う自己完結UI部品。
  * 名前の判定・上書き・リネームの処理は持たない（答えを返すだけ）。
  */
 
@@ -17,11 +17,31 @@
  */
 
 /**
+ * `askWithApplyToRest`の引数。
+ * @typedef {Object} CanvasNameConflictAskWithApplyToRestOptions
+ * @property {string} projectName ぶつかったキャンバスのあるプロジェクトの名前
+ * @property {string} canvasName ぶつかった既存のキャンバスの名前
+ * @property {boolean} canApplyToRest `true`のときだけ「残りも同じにする」を出す（後にまだ読むキャンバスのファイルがあるとき）
+ */
+
+/**
+ * `askWithApplyToRest`の答え。
+ * @typedef {Object} CanvasNameConflictAskResult
+ * @property {CanvasNameConflictAnswer} answer 選んだ答え
+ * @property {boolean} applyToRest 「残りも同じにする」を出していて✓が付いているとき`true`
+ */
+
+/**
  * 名前がぶつかったときの小窓のDOM操作専任のUI部品。
  *
  * ■ 使い方：`ask({ projectName, canvasName })`が`Promise<CanvasNameConflictAnswer>`を返す（rejectしない）。
  *   ［上書き］→`'overwrite'`、［リネーム］→`'rename'`、［キャンセル］・`Escape`・ブラウザの閉じる要求→`'cancel'`。
  *   配線していない・すでに開いているときは、小窓を触らず直ちに`'cancel'`を返す。
+ *
+ * ■ 「残りも同じにする」：`askWithApplyToRest({ projectName, canvasName, canApplyToRest })`が`Promise<{ answer, applyToRest }>`を返す（rejectしない）。
+ *   開くたびにチェックを外し（初めは✓なし）、`canApplyToRest === true`のときだけその`label`を出す（`hidden`を外す）。
+ *   `applyToRest`は出していて✓が付いているときだけ`true`。配線していない・すでに開いているときは直ちに`{ answer: 'cancel', applyToRest: false }`。
+ *   `ask`は`canApplyToRest: false`での委譲で、`answer`だけを返す（開く（ファイル）の小窓には出さない）。
  *
  * ■ キーの扱い（コンストラクタで`document`のcaptureの`keydown`を1回登録する）
  *   判定順：(1)小窓が開いていない→何もしない／(2)`event.key === 'Alt'`→何もしない（`AltKeyGuard`の抑止を効かせるため）／
@@ -34,7 +54,7 @@
  *
  * ■ cancelイベント：`dialog`の`cancel`（ブラウザの閉じる要求）は`preventDefault()`して［キャンセル］と同じ答えにし、閉じる経路を1つにする。
  *
- * ■ 要素が欠けたとき：`console.warn`して配線しない（`ask`は直ちに`'cancel'`。`isOpen()`は`false`）。
+ * ■ 要素が欠けたとき（チェック・その`label`を含む）：`console.warn`して配線しない（`ask`は直ちに`'cancel'`。`isOpen()`は`false`）。
  */
 export class CanvasNameConflictDialog {
     /** @type {HTMLDialogElement|null} */
@@ -47,7 +67,11 @@ export class CanvasNameConflictDialog {
     #renameButton = null;
     /** @type {HTMLButtonElement|null} */
     #cancelButton = null;
-    /** 開いている間の答えの受け取り口（開いていなければ`null`）。 @type {((answer: CanvasNameConflictAnswer) => void)|null} */
+    /** @type {HTMLInputElement|null} */
+    #applyToRestCheckbox = null;
+    /** @type {HTMLElement|null} */
+    #applyToRestLabel = null;
+    /** 開いている間の答えの受け取り口（開いていなければ`null`）。 @type {((result: CanvasNameConflictAskResult) => void)|null} */
     #resolveAnswer = null;
 
     /**
@@ -59,7 +83,9 @@ export class CanvasNameConflictDialog {
         const overwriteButton = dialog?.querySelector('#canvas-conflict-overwrite') ?? null;
         const renameButton = dialog?.querySelector('#canvas-conflict-rename') ?? null;
         const cancelButton = dialog?.querySelector('#canvas-conflict-cancel') ?? null;
-        if (!dialog || !messageLabel || !overwriteButton || !renameButton || !cancelButton) {
+        const applyToRestCheckbox = dialog?.querySelector('#canvas-conflict-apply-rest') ?? null;
+        const applyToRestLabel = dialog?.querySelector('#canvas-conflict-apply-rest-label') ?? null;
+        if (!dialog || !messageLabel || !overwriteButton || !renameButton || !cancelButton || !applyToRestCheckbox || !applyToRestLabel) {
             console.warn('CanvasNameConflictDialog: 小窓の要素が見つかりません');
             return;
         }
@@ -68,6 +94,8 @@ export class CanvasNameConflictDialog {
         this.#overwriteButton = overwriteButton;
         this.#renameButton = renameButton;
         this.#cancelButton = cancelButton;
+        this.#applyToRestCheckbox = applyToRestCheckbox;
+        this.#applyToRestLabel = applyToRestLabel;
 
         overwriteButton.addEventListener('click', () => this.#answer('overwrite'));
         renameButton.addEventListener('click', () => this.#answer('rename'));
@@ -84,10 +112,22 @@ export class CanvasNameConflictDialog {
      * @param {CanvasNameConflictAskOptions} options ぶつかった場所と名前
      * @returns {Promise<CanvasNameConflictAnswer>} 選んだ答え（rejectしない）
      */
-    ask({ projectName, canvasName }) {
-        if (!this.#dialog || this.isOpen()) return Promise.resolve('cancel');
+    async ask({ projectName, canvasName }) {
+        const result = await this.askWithApplyToRest({ projectName, canvasName, canApplyToRest: false });
+        return result.answer;
+    }
+
+    /**
+     * 小窓を開いて答えと「残りも同じにする」の✓を待つ。開くたびに✓なしから始める。
+     * @param {CanvasNameConflictAskWithApplyToRestOptions} options ぶつかった場所と名前・「残りも同じにする」を出すか
+     * @returns {Promise<CanvasNameConflictAskResult>} 選んだ答えと✓（rejectしない）
+     */
+    askWithApplyToRest({ projectName, canvasName, canApplyToRest }) {
+        if (!this.#dialog || this.isOpen()) return Promise.resolve({ answer: 'cancel', applyToRest: false });
         return new Promise((resolve) => {
             this.#resolveAnswer = resolve;
+            this.#applyToRestCheckbox.checked = false;
+            this.#applyToRestLabel.hidden = canApplyToRest !== true;
             this.#messageLabel.textContent = `プロジェクト「${projectName}」に同じ名前のキャンバス「${canvasName}」があります。`;
             this.#dialog.showModal();
             this.#cancelButton.focus();
@@ -111,8 +151,9 @@ export class CanvasNameConflictDialog {
         if (!this.#dialog || !this.isOpen()) return;
         const resolve = this.#resolveAnswer;
         this.#resolveAnswer = null;
+        const applyToRest = !this.#applyToRestLabel.hidden && this.#applyToRestCheckbox.checked === true;
         this.#dialog.close();
-        if (resolve) resolve(answer);
+        if (resolve) resolve({ answer, applyToRest });
     }
 
     /**

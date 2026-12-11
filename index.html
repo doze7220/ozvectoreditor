@@ -1451,6 +1451,16 @@
             white-space: normal;
             overflow-wrap: anywhere;
         }
+        .canvas-conflict-apply-rest {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin: 8px 10px 0;
+            font-size: 13px;
+        }
+        .canvas-conflict-apply-rest[hidden] {
+            display: none;
+        }
         .canvas-conflict-buttons {
             display: flex;
             justify-content: flex-end;
@@ -1830,11 +1840,13 @@
             <button type="button" id="png-export-cancel" class="tool-btn">キャンセル</button>
         </div>
     </dialog>
-    <!-- 名前がぶつかったときの小窓（開く（ファイル）で同じプロジェクトに同じ名前のキャンバスがあるとき）。palette/CanvasNameConflictDialog が開閉し、文言の欄は JS が書く。
-         ［上書き］［リネーム］［キャンセル］のどれを選んだかは JS が返す。<form> は使わない（Enter の扱いを CanvasNameConflictDialog の1か所にするため） -->
+    <!-- 名前がぶつかったときの小窓（開く（ファイル）・ドロップの読み込みで同じプロジェクトに同じ名前のキャンバスがあるとき）。palette/CanvasNameConflictDialog が開閉し、文言の欄は JS が書く。
+         ［上書き］［リネーム］［キャンセル］のどれを選んだかは JS が返す。<form> は使わない（Enter の扱いを CanvasNameConflictDialog の1か所にするため）。
+         「残りも同じにする」は、ドロップの読み込みで後にまだ読むキャンバスのファイルがあるときだけ JS が出す（hidden を外す。開くたびに✓なしから） -->
     <dialog id="canvas-conflict-dialog" class="canvas-conflict-dialog" aria-labelledby="canvas-conflict-title">
         <div id="canvas-conflict-title" class="canvas-conflict-title">同じ名前のキャンバス</div>
         <p id="canvas-conflict-message" class="canvas-conflict-message"></p>
+        <label id="canvas-conflict-apply-rest-label" class="canvas-conflict-apply-rest" hidden><input type="checkbox" id="canvas-conflict-apply-rest">残りも同じにする</label>
         <div class="canvas-conflict-buttons">
             <button type="button" id="canvas-conflict-overwrite" class="tool-btn">上書き</button>
             <button type="button" id="canvas-conflict-rename" class="tool-btn">リネーム</button>

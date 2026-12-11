@@ -346,7 +346,7 @@
         *   テスト（`CanvasFileOperations.drop.test.js` 新規。偽の `dropImporter` は `run` の引数を記録する）：受理（`loading`・`busy` なら `run` を呼ばず `false`、`canManage: false` でも受理）・`run` を待つ間 `getState().busy` が真で、終われば偽・受理で `fileNotice` が消える・`run` の reject で `false` を返し reject しない（`console.warn` を抑止）・`shiftKey` は `true` だけが真・渡した `readFile` が実物の読み取り＋判定（読めない・空・一部（個数）・全部の4つと、`readText` の reject は `'unreadable'`）・渡した `importItems` が `prepareInsert` の後に `insertDocument` を1回呼び（`(作業データ, 0, 0)`）、`skipped` の数を返す・開始時と開いているキャンバスが違えば足さず `inserted: false`。今の `importFile`・`openFile` のテスト（`CanvasFileOperations.test.js` ほか）がそのまま通ること。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク7を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク8: 名前がぶつかったときの小窓の「残りも同じにする」（`CanvasNameConflictDialog`・`index.html`）
+*   [x] タスク8: 名前がぶつかったときの小窓の「残りも同じにする」（`CanvasNameConflictDialog`・`index.html`）
     *   **監査** : あり（UI 部品の口の追加。今の `ask` を変えないことの確認）
     *   **対象ファイル** :
         *   `./js/palette/CanvasNameConflictDialog.js` :（更新）
@@ -452,7 +452,9 @@
 
 ### タスク8: 名前がぶつかったときの小窓の「残りも同じにする」
 *   **作業内容** :
-    *   (未記入)
+    *   `js/palette/CanvasNameConflictDialog.js`：`askWithApplyToRest({ projectName, canvasName, canApplyToRest })`（`Promise<{ answer, applyToRest }>`）を追加。開くたびにチェックを外し、`canApplyToRest === true` のときだけ `label` の `hidden` を外す。`applyToRest` は出していて✓のときだけ真。配線なし・開いている間は直ちに `{ answer: 'cancel', applyToRest: false }`。`ask` は `canApplyToRest: false` での委譲で `answer` だけ返す。チェックと `label` を要素の欠けの確かめに追加。typedef 2つ・先頭の責務定義・クラス JSDoc を更新。
+    *   `index.html`：`#canvas-conflict-apply-rest-label`（`hidden`）と `#canvas-conflict-apply-rest` を追加、CSS `.canvas-conflict-apply-rest`（と `[hidden]`）、直前の HTML コメントを更新。
+    *   テストは置かない（計画どおり）。開発資料への影響：追記なし（タスク12で反映）。
 
 ### タスク9: 一覧の小窓と数の確認
 *   **作業内容** :
@@ -493,3 +495,4 @@
     *   一覧の小窓が区分ごとに見出しと名前を並べ、多いときは中でスクロールし、［OK］・`Esc` で閉じる。開いている間のキー（`Delete`・`Ctrl`+`Z` など）がキャンバスへ届かない。
     *   小窓（PNG出力・カラーピッカー・一覧の小窓など）を開いたままファイルを落としても何も読まれず、ブラウザがファイルを開いて画面が切り替わらない。
     *   `'unavailable'`（ブラウザに保存できない）では、JS を落とすと一覧の小窓の「ブラウザに保存できないため開けなかったファイル」に出て、`Shift` のインポートと画像の下絵は働く。
+*   タスク8：`ask` は `async` になり内部で `askWithApplyToRest` を呼ぶ（`showModal()` は呼び出しと同期に走るので、開く・開いている間は `'cancel'` を返す振る舞いは変わらない）。CSS の `gap`・`margin` は同じファイルの既存の小窓に倣い px の直値（新しい変数は足していない）。
