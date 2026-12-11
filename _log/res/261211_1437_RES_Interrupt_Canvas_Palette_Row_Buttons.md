@@ -178,7 +178,7 @@ import の向きの表（`import-rules`）は変えない（`main.js → core/` 
         *   テスト（`CanvasPalette.test.js`）：今の「✎：種類ごとのprompt…」「プロジェクトの行の✎：prompt…」のテストを、欄のテストに書き換える（偽の `document.createElement('input')`・要素の `after`・`remove`・`focus`・`select`・一覧の子の除き方と入れ方などは、テストファイルの中の補助関数・偽の要素を広げて作る）。確かめること：✎ で欄が出る（`value` は今の名前・名前のボタンが `hidden`・名前のボタンの直後に入る・`focus`・`select`）／`Enter` で未加工の文字列のまま `onRename`（キャンバス）・`onRenameNode`（フォルダ・プロジェクト）を1回、欄が除かれ名前のボタンが戻る、`preventDefault`・`stopPropagation`／`Esc` で何も呼ばない／`blur` で確定、確定・取りやめの後の `blur` では二重に呼ばない／`isComposing` の `Enter`・`Esc` では何も起きない／ロック中は出ない／編集中に同じ行がある状態で `render` しても、同じ欄の要素・同じ行の要素が残り（除かれず入れ直されず）、ほかの行は新しく作られ並びどおり／`render` でその行が無くなる・`loading` なら欄を除き何も呼ばない／プロジェクトの編集中に `project` が `null`・別の識別子の `render` で終わり何も呼ばない、同じ識別子なら残る／欄の中の `mousedown` で `onRowPress` を呼ばない／`resolveNameEditKey` が欠けると `Error`。`createActions` に `resolveNameEditKey` を足す。今のほかのテストが通ること（`promptCanvasName` のテストは今のまま）。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク3を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク4: 名前のダブルクリックで欄を出す（自分の開く処理の終わりを待つことを含む）
+*   [x] タスク4: 名前のダブルクリックで欄を出す（自分の開く処理の終わりを待つことを含む）
     *   **監査** : あり（新しい仕組み。押下・離す・非同期の待ち・ドラッグとの兼ね合い）
     *   **対象ファイル** :
         *   `./js/palette/CanvasPalette.js` :（更新）
@@ -253,7 +253,10 @@ import の向きの表（`import-rules`）は変えない（`main.js → core/` 
 
 ### タスク4: 名前のダブルクリックで欄を出す（自分の開く処理の終わりを待つことを含む）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/palette/CanvasPalette.js`：控え `#lastNamePress`・`#pendingNameEdit`・`#openingCanvas`・`#waitingNameEditId`・`#ignoreProjectNameClick` と typedef `PressRecord` を追加。`#handleListMouseDown` を2章の1〜4の順に書き直し（名前の押下＝左ボタンで、対象を含むボタンが `#rowNameButtons` の名前のボタンと同じ要素、または対象が行の要素そのものでその名前のボタンが `disabled`）、新しい `#handleListMouseUp`・一覧の `mouseleave`・`#handleProjectNameMouseDown`・静的 `#createPressRecord` を追加。`'open'` の `click` は `onOpen` の戻り値を `Promise.resolve` で `#openingCanvas` に控える。`#canvas-project-name` の `click` は `#ignoreProjectNameClick` を見て（`event.detail === 0` のキーボードは除く）開閉し、覆いの `mousedown` に待ちの破棄とダブルクリックの見分け・欄を出す処理を追加。`CanvasPaletteActions` に `isDoublePress` を追加（必須・検査・`@throws`・文言）し、`onOpen`・`onRowPress`・`isManageLocked` の説明とクラス JSDoc（名前のダブルクリックの項・行のドラッグの表示・覆い）を更新。`dblclick` は購読しない。✎ の道はそのまま。
+    *   `js/main.js`：`isDoublePress`（`core/DoublePressRules.js`）を import して注入、生成前のコメントを追加。`index.html`：`.canvas-row-open:disabled { pointer-events: none; }` を理由のコメント付きで追加。
+    *   `test/palette/CanvasPalette.test.js`：`createActions` に `isDoublePress`（既定は偽）を追加し、木の行の describe の偽 `document` に `addEventListener`・`removeEventListener`・`activeElement` を追加。新しいテスト13件（isDoublePress 欠け／2回目で欄・引数の記録／3回目は1回目／フォルダ／押せない行の行の要素の押下／押せる行の隙間は名前の押下でない／三角・✎・🗑・絵の上で記録が消える／mouseup の識別子違い・mouseleave・ロック・左以外／開く処理の待ち（成功・false・失敗）／終わっていれば即・待つ間の押下で破棄／フォルダの2回目の click と render 後の欄／プロジェクトの覆い／プロジェクトの名前のボタン2回と続く click・キーボード click・ロック）。
+    *   `node --test` pass 6358 / fail 0、`node tools/check-rules.js` 終了コード0。開発資料への影響なし。
 
 ### タスク5: ✎ を書き出しのボタン（📤）に替える
 *   **作業内容** :
@@ -276,4 +279,5 @@ import の向きの表（`import-rules`）は変えない（`main.js → core/` 
 *   **欄を出している間にほかの処理（メニューからの zip など）でロックされたとき**：欄はそのまま残り、確定しても `CanvasLibrary` の受理の決まり（処理中は受け付けない）で名前が変わらないことがある（受理の決まりは変えない約束のため、そのままにした）。
 *   **ダブルクリックの間の長さ**：OS の設定は読めないため、`DOUBLE_PRESS_INTERVAL_MS = 500`（Windows の既定）に固定した。
 *   **（タスク3）編集中の行を残す `render` の目視確認**：編集中の行の要素を動かさない形（`before`/`after`）はテストでは偽の要素で確かめた。実ブラウザで、欄に入力中に別の更新（保存状態の知らせなど）で `render` が走っても欄・フォーカス・入力中の文字が消えないことを見てほしい。今の段階では ✎ から欄を出す（ダブルクリックはタスク4）。
+*   **（タスク4）目視確認**：ダブルクリックの欄出しは偽の要素のテストで確かめた。実ブラウザで、キャンバス（開いている・開いていない）・フォルダ・プロジェクトの名前のダブルクリックで欄が出ること、開いていないキャンバスの2回目が開く処理の間に当たっても終わり後に欄が出ること、フォルダの2回目の開閉の後も欄が残ることを見てほしい。`isDoublePress` は1回目の押下でも `previous = null` で呼ぶ（規則側が偽にする）。待ちの確認（`#waitingNameEditId`）は識別子だけで比べるため、待つ間に同じ行で別のダブルクリックの待ちが始まると古い待ちも通りうる（実害は欄が先に出るだけ）。
 *   **`resolveNameEditKey` の置き場**：図形の一覧の規則のファイル `ItemListRules.js` にあるまま使い回す（REQ の「使い回せるなら使い回す」に従い、ファイルを動かさない）。使い手が2つになった旨はその JSDoc に書く。

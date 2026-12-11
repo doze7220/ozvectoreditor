@@ -117,7 +117,8 @@ function createActions() {
                     return null;
                 }
                 return key === 'Enter' ? 'commit' : (key === 'Escape' ? 'cancel' : null);
-            }
+            },
+            isDoublePress: () => false
         }
     };
 }
@@ -398,6 +399,15 @@ describe('CanvasPalette 通知・状態表示の文言と配線', () => {
         delete actions.resolveNameEditKey;
         assert.throws(() => new CanvasPalette(createFakeRoot(), actions), /resolveNameEditKey/);
     });
+
+    it('isDoublePressが関数でないとErrorを投げる', (t) => {
+        t.mock.method(console, 'warn', () => {});
+        const { actions } = createActions();
+        actions.isDoublePress = true;
+        assert.throws(() => new CanvasPalette(createFakeRoot(), actions), /isDoublePress/);
+        delete actions.isDoublePress;
+        assert.throws(() => new CanvasPalette(createFakeRoot(), actions), /isDoublePress/);
+    });
 });
 
 describe('CanvasPalette 行のロックは注入のisManageLockedに従う', () => {
@@ -490,6 +500,9 @@ describe('CanvasPalette 行のロックは注入のisManageLockedに従う', () 
 describe('CanvasPalette 木の行・操作・帯のボタン', () => {
     before(() => {
         installGlobal('document', {
+            activeElement: null,
+            addEventListener() {},
+            removeEventListener() {},
             createElement: (tag) => {
                 const element = {
                     tag,
@@ -1062,6 +1075,376 @@ describe('CanvasPalette 木の行・操作・帯のボタン', () => {
         mouseDownOn(root, rows[1], 'rename');
         mouseDownOn(root, rows[1], 'delete');
         assert.deepEqual(calls, [['folder-1', folder], ['c1', canvasOpen], ['c1', canvasSpace]]);
+    });
+
+    /**
+     * `isDoublePress`の偽物を作る（呼ばれた引数を記録し、`answers`の順に結果を返す。尽きたら偽）。
+     * @param {boolean[]} answers 返す結果の並び
+     * @returns {{calls: Array<Array<*>>, isDoublePress: Function}}
+     */
+    function createDoublePressFake(answers) {
+        const calls = [];
+        const queue = [...answers];
+        return {
+            calls,
+            isDoublePress: (previous, current) => {
+                calls.push([previous, current]);
+                return queue.shift() ?? false;
+            }
+        };
+    }
+
+    /**
+     * 行の名前のボタン（`.canvas-row-open`）を返す。
+     * @param {Object} row 行の要素
+     * @returns {Object}
+     */
+    function nameButtonOf(row) {
+        return row.children.find((child) => typeof child.className === 'string' && child.className.includes('canvas-row-open'));
+    }
+
+    /**
+     * 名前のボタンの上で`mousedown`したことにして、一覧のmousedownの委譲を呼ぶ（座標・時刻つき）。
+     * @param {Object} root 偽のルート要素
+     * @param {Object} row 行の要素
+     * @param {{time?: number, x?: number, y?: number}} [position] `timeStamp`・クライアント座標
+     * @returns {{prevented: number}} 渡したイベント
+     */
+    function pressName(root, row, position = {}) {
+        const button = nameButtonOf(row);
+        const target = Object.assign(new globalThis.Element(), {
+            closest: (selector) => {
+                if (selector === '.canvas-row-name-input') {
+                    return null;
+                }
+                return selector.startsWith('button') ? button : row;
+            }
+        });
+        const event = {
+            target, button: 0, timeStamp: position.time ?? 100, clientX: position.x ?? 5, clientY: position.y ?? 6,
+            prevented: 0, preventDefault() { event.prevented += 1; }
+        };
+        root.elements['#canvas-list'].contains = () => true;
+        root.elements['#canvas-list'].listeners.mousedown(event);
+        return event;
+    }
+
+    /**
+     * 行の要素そのものの上で`mousedown`したことにして、一覧のmousedownの委譲を呼ぶ（名前のボタンが押せない行の押下の届き方）。
+     * @param {Object} root 偽のルート要素
+     * @param {Object} row 行の要素（`dataset.nodeId`だけを使う）
+     * @param {{time?: number}} [position] `timeStamp`
+     * @returns {{prevented: number}} 渡したイベント
+     */
+    function pressRowElement(root, row, position = {}) {
+        const target = Object.assign(new globalThis.Element(), { dataset: { nodeId: row.dataset.nodeId } });
+        target.closest = (selector) => (selector.startsWith('button') || selector === '.canvas-row-name-input' ? null : target);
+        const event = {
+            target, button: 0, timeStamp: position.time ?? 100, clientX: 5, clientY: 6,
+            prevented: 0, preventDefault() { event.prevented += 1; }
+        };
+        root.elements['#canvas-list'].contains = () => true;
+        root.elements['#canvas-list'].listeners.mousedown(event);
+        return event;
+    }
+
+    /**
+     * 行の上で`mouseup`したことにして、一覧のmouseupの委譲を呼ぶ。
+     * @param {Object} root 偽のルート要素
+     * @param {Object} row 離した所を含む行の要素
+     * @param {number} [button] 離したボタン
+     */
+    function releaseOn(root, row, button = 0) {
+        const target = Object.assign(new globalThis.Element(), { closest: () => row });
+        root.elements['#canvas-list'].contains = () => true;
+        root.elements['#canvas-list'].listeners.mouseup({ target, button });
+    }
+
+    /**
+     * 行の中の名前の欄を返す（無ければ`undefined`）。
+     * @param {Object} row 行の要素
+     * @returns {Object|undefined}
+     */
+    function inputOf(row) {
+        return row.children.find((child) => child.className === 'canvas-row-name-input');
+    }
+
+    /**
+     * マイクロタスクとタイマーを一巡させる（`Promise`の終わりを待つ）。
+     * @returns {Promise<void>}
+     */
+    function settle() {
+        return new Promise((resolve) => setImmediate(resolve));
+    }
+
+    it('ダブルクリック：2回目の押下でpreventDefault・onRowPressを呼ばず、続くmouseupで欄が出る。isDoublePressへ1回目・2回目の記録を渡す', (t) => {
+        const fake = createDoublePressFake([false, true]);
+        const pressed = [];
+        const { rows, root } = renderTree(t, { isDoublePress: fake.isDoublePress, onRowPress: (id) => pressed.push(id) });
+        const first = pressName(root, rows[2], { time: 100, x: 5, y: 6 });
+        assert.equal(first.prevented, 0);
+        assert.deepEqual(pressed, ['c1']);
+        const second = pressName(root, rows[2], { time: 200, x: 7, y: 8 });
+        assert.equal(second.prevented, 1);
+        assert.deepEqual(pressed, ['c1']);
+        assert.equal(inputOf(rows[2]), undefined);
+        releaseOn(root, rows[2]);
+        const input = inputOf(rows[2]);
+        assert.equal(input.value, 'A');
+        assert.equal(input.focusCount, 1);
+        assert.deepEqual(fake.calls, [
+            [null, { id: 'c1', time: 100, x: 5, y: 6 }],
+            [{ id: 'c1', time: 100, x: 5, y: 6 }, { id: 'c1', time: 200, x: 7, y: 8 }]
+        ]);
+    });
+
+    it('ダブルクリック：2回目と見分けた後の3回目は1回目として扱う（previousがnull）', (t) => {
+        const fake = createDoublePressFake([false, true, false]);
+        const { rows, root } = renderTree(t, { isDoublePress: fake.isDoublePress });
+        pressName(root, rows[2]);
+        pressName(root, rows[2]);
+        releaseOn(root, rows[2]);
+        pressName(root, rows[2]);
+        assert.equal(fake.calls[2][0], null);
+    });
+
+    it('ダブルクリック：フォルダの名前でも欄が出る（kindはフォルダ）。確定でonRenameNodeを呼ぶ', (t) => {
+        const fake = createDoublePressFake([false, true]);
+        const calls = [];
+        const { rows, root } = renderTree(t, { isDoublePress: fake.isDoublePress, onRenameNode: (id, name) => calls.push([id, name]) });
+        pressName(root, rows[0]);
+        pressName(root, rows[0]);
+        releaseOn(root, rows[0]);
+        const input = inputOf(rows[0]);
+        input.value = 'F2';
+        pressKey(input, 'Enter');
+        assert.deepEqual(calls, [['folder-1', 'F2']]);
+    });
+
+    it('名前のボタンが押せない行：対象が行の要素そのものの押下は名前の押下になる', (t) => {
+        const fake = createDoublePressFake([false, true]);
+        const pressed = [];
+        const { rows, root } = renderTree(t, { isDoublePress: fake.isDoublePress, onRowPress: (id) => pressed.push(id) });
+        nameButtonOf(rows[2]).disabled = true;
+        const first = pressRowElement(root, rows[2], { time: 100 });
+        assert.equal(first.prevented, 0);
+        const second = pressRowElement(root, rows[2], { time: 200 });
+        assert.equal(second.prevented, 1);
+        assert.equal(fake.calls.length, 2);
+        assert.deepEqual(pressed, ['c1']);
+        releaseOn(root, rows[2]);
+        assert.notEqual(inputOf(rows[2]), undefined);
+    });
+
+    it('名前のボタンが押せる行：行の要素そのもの（ボタンの間）の押下は名前の押下にならず、直前の押下が消えてonRowPressは今どおり呼ぶ', (t) => {
+        const fake = createDoublePressFake([false, false]);
+        const pressed = [];
+        const { rows, root } = renderTree(t, { isDoublePress: fake.isDoublePress, onRowPress: (id) => pressed.push(id) });
+        pressName(root, rows[2]);
+        assert.equal(fake.calls.length, 1);
+        pressRowElement(root, rows[2]);
+        pressRowElement(root, rows[2]);
+        assert.equal(fake.calls.length, 1);
+        assert.deepEqual(pressed, ['c1', 'c1', 'c1']);
+        pressName(root, rows[2]);
+        assert.equal(fake.calls[1][0], null);
+        releaseOn(root, rows[2]);
+        assert.equal(inputOf(rows[2]), undefined);
+    });
+
+    it('三角・フォルダの絵・✎・🗑の上の押下は名前の押下にならず直前の押下が消える（次の名前の押下は1回目）', (t) => {
+        const fake = createDoublePressFake([]);
+        const { rows, root } = renderTree(t, { isDoublePress: fake.isDoublePress });
+        for (const action of ['toggle', 'rename', 'delete', null]) {
+            pressName(root, rows[0]);
+            mouseDownOn(root, rows[0], action);
+            pressName(root, rows[0]);
+        }
+        assert.equal(fake.calls.length, 8);
+        // 各回の2つ目の名前の押下の直前の記録は、間の押下で消えている
+        assert.deepEqual([1, 3, 5, 7].map((index) => fake.calls[index][0]), [null, null, null, null]);
+    });
+
+    it('mouseupの行の識別子が違う・mouseleave・ロック中・左ボタン以外では欄が出ない', (t) => {
+        const fake = createDoublePressFake([false, true, false, true, false, true, false, true]);
+        const { rows, root } = renderTree(t, { isDoublePress: fake.isDoublePress });
+        const list = root.elements['#canvas-list'];
+        pressName(root, rows[2]);
+        pressName(root, rows[2]);
+        releaseOn(root, rows[0]);
+        assert.equal(inputOf(rows[2]), undefined);
+        assert.equal(inputOf(rows[0]), undefined);
+        releaseOn(root, rows[2]);
+        assert.equal(inputOf(rows[2]), undefined);
+
+        pressName(root, rows[2]);
+        pressName(root, rows[2]);
+        list.listeners.mouseleave();
+        releaseOn(root, rows[2]);
+        assert.equal(inputOf(rows[2]), undefined);
+
+        pressName(root, rows[2]);
+        pressName(root, rows[2]);
+        releaseOn(root, rows[2], 2);
+        assert.equal(inputOf(rows[2]), undefined);
+
+        const locked = renderTree(t, { isDoublePress: createDoublePressFake([false, true]).isDoublePress, isManageLocked: () => true });
+        pressName(locked.root, locked.rows[2]);
+        pressName(locked.root, locked.rows[2]);
+        releaseOn(locked.root, locked.rows[2]);
+        assert.equal(inputOf(locked.rows[2]), undefined);
+    });
+
+    it('開く処理が終わっていないとき、mouseupでは欄が出ず、成功・false・失敗のどれでも終わった後に出る', async (t) => {
+        const outcomes = [
+            (resolve) => resolve(true),
+            (resolve) => resolve(false),
+            (resolve, reject) => reject(new Error('open failed'))
+        ];
+        for (const settleOpen of outcomes) {
+            let finish;
+            const opening = new Promise((resolve, reject) => { finish = () => settleOpen(resolve, reject); });
+            const fake = createDoublePressFake([false, true]);
+            const { rows, root } = renderTree(t, { isDoublePress: fake.isDoublePress, onOpen: () => opening });
+            pressButton(root, rows[2], 'open');
+            pressName(root, rows[2]);
+            pressName(root, rows[2]);
+            releaseOn(root, rows[2]);
+            assert.equal(inputOf(rows[2]), undefined);
+            finish();
+            await settle();
+            assert.notEqual(inputOf(rows[2]), undefined);
+        }
+    });
+
+    it('開く処理が既に終わっていれば、mouseupですぐ出る。待つ間に一覧で押下があれば終わっても出ない', async (t) => {
+        const done = createDoublePressFake([false, true]);
+        const finished = renderTree(t, { isDoublePress: done.isDoublePress, onOpen: () => Promise.resolve(true) });
+        pressButton(finished.root, finished.rows[2], 'open');
+        await settle();
+        pressName(finished.root, finished.rows[2]);
+        pressName(finished.root, finished.rows[2]);
+        releaseOn(finished.root, finished.rows[2]);
+        assert.notEqual(inputOf(finished.rows[2]), undefined);
+
+        let finish;
+        const opening = new Promise((resolve) => { finish = () => resolve(true); });
+        const waiting = createDoublePressFake([false, true]);
+        const { rows, root } = renderTree(t, { isDoublePress: waiting.isDoublePress, onOpen: () => opening });
+        pressButton(root, rows[2], 'open');
+        pressName(root, rows[2]);
+        pressName(root, rows[2]);
+        releaseOn(root, rows[2]);
+        mouseDownOn(root, rows[2], null);
+        finish();
+        await settle();
+        assert.equal(inputOf(rows[2]), undefined);
+    });
+
+    it('フォルダの名前の2回目のclickでonToggleが2回目も呼ばれ、その後のrenderでも欄が残る', (t) => {
+        const fake = createDoublePressFake([false, true]);
+        const toggles = [];
+        const { palette, rows, root } = renderTree(t, { isDoublePress: fake.isDoublePress, onToggle: (id) => toggles.push(id) });
+        pressName(root, rows[0]);
+        pressButton(root, rows[0], 'toggle', 1);
+        pressName(root, rows[0]);
+        releaseOn(root, rows[0]);
+        const input = inputOf(rows[0]);
+        assert.notEqual(input, undefined);
+        pressButton(root, rows[0], 'toggle', 1);
+        assert.deepEqual(toggles, ['folder-1', 'folder-1']);
+        palette.render(createState({ rows: TREE_ROWS, project: PROJECT }));
+        assert.equal(rows[0].children.includes(input), true);
+    });
+
+    /**
+     * プロジェクトの一覧（▾）を押す・開くための準備をして、名前のボタンの`after`を欄の受けにする。
+     * @param {Object} root 偽のルート要素
+     * @returns {{name: Object, menu: Object, backdrop: Object, placed: Array<Object>}}
+     */
+    function prepareProject(root) {
+        const name = root.elements['#canvas-project-name'];
+        const placed = [];
+        name.after = (input) => placed.push(input);
+        const menu = root.elements['#canvas-project-menu'];
+        menu.hidden = true;
+        const backdrop = root.elements['#canvas-project-backdrop'];
+        backdrop.hidden = true;
+        return { name, menu, backdrop, placed };
+    }
+
+    /**
+     * プロジェクトの名前のボタン・覆いの`mousedown`のイベントを作る。
+     * @param {number} time `timeStamp`
+     * @returns {{button: number, timeStamp: number, clientX: number, clientY: number, prevented: number, preventDefault: Function}}
+     */
+    function createProjectPress(time) {
+        const event = {
+            button: 0, timeStamp: time, clientX: 3, clientY: 4,
+            prevented: 0, preventDefault() { event.prevented += 1; }
+        };
+        return event;
+    }
+
+    it('上のプロジェクトの行：名前のボタンの押下の後、覆いの押下でisDoublePressが真なら一覧を閉じて欄が出る。偽なら閉じるだけ', (t) => {
+        const fake = createDoublePressFake([false, true, false, false]);
+        const { root } = renderTree(t, { isDoublePress: fake.isDoublePress });
+        const { name, menu, backdrop, placed } = prepareProject(root);
+        name.listeners.mousedown(createProjectPress(100));
+        name.listeners.click({ detail: 1 });
+        assert.equal(menu.hidden, false);
+        const press = createProjectPress(200);
+        backdrop.listeners.mousedown(press);
+        assert.equal(press.prevented, 1);
+        assert.equal(menu.hidden, true);
+        assert.equal(placed.length, 1);
+        assert.equal(name.hidden, true);
+        assert.deepEqual(fake.calls[0], [null, { id: 'project-1', time: 100, x: 3, y: 4 }]);
+        assert.deepEqual(fake.calls[1], [{ id: 'project-1', time: 100, x: 3, y: 4 }, { id: 'project-1', time: 200, x: 3, y: 4 }]);
+
+        pressKey(placed[0], 'Escape');
+        name.listeners.mousedown(createProjectPress(1000));
+        name.listeners.click({ detail: 1 });
+        backdrop.listeners.mousedown(createProjectPress(5000));
+        assert.equal(menu.hidden, true);
+        assert.equal(placed.length, 1);
+    });
+
+    it('上のプロジェクトの行：名前のボタンの押下2回で欄が出て、続くclickでは一覧が開かない。次の押下とclickは今どおり開く', (t) => {
+        const fake = createDoublePressFake([false, true, false]);
+        const { root } = renderTree(t, { isDoublePress: fake.isDoublePress });
+        const { name, menu, placed } = prepareProject(root);
+        name.listeners.mousedown(createProjectPress(100));
+        const second = createProjectPress(200);
+        name.listeners.mousedown(second);
+        assert.equal(second.prevented, 1);
+        assert.equal(placed.length, 1);
+        name.listeners.click({ detail: 1 });
+        assert.equal(menu.hidden, true);
+        assert.notEqual(name.attributes['aria-expanded'], 'true');
+        name.listeners.mousedown(createProjectPress(9000));
+        name.listeners.click({ detail: 1 });
+        assert.equal(menu.hidden, false);
+        assert.equal(name.attributes['aria-expanded'], 'true');
+    });
+
+    it('上のプロジェクトの行：控えが真のままでもキーボードからのclick（detail 0）は今どおり開閉する。ロック中は欄が出ないが続くclickでは開かない', (t) => {
+        const fake = createDoublePressFake([false, true]);
+        const { root } = renderTree(t, { isDoublePress: fake.isDoublePress });
+        const { name, menu } = prepareProject(root);
+        name.listeners.mousedown(createProjectPress(100));
+        name.listeners.mousedown(createProjectPress(200));
+        name.listeners.click({ detail: 0 });
+        assert.equal(menu.hidden, false);
+
+        const lockedFake = createDoublePressFake([false, true]);
+        const locked = renderTree(t, { isDoublePress: lockedFake.isDoublePress, isManageLocked: () => true });
+        const lockedParts = prepareProject(locked.root);
+        lockedParts.name.listeners.mousedown(createProjectPress(100));
+        lockedParts.name.listeners.mousedown(createProjectPress(200));
+        assert.equal(lockedParts.placed.length, 0);
+        lockedParts.name.listeners.click({ detail: 1 });
+        assert.equal(lockedParts.menu.hidden, true);
     });
 
     it('click：consumeSuppressedClickが真なら何も呼ばず、偽なら通常どおり呼ぶ', (t) => {

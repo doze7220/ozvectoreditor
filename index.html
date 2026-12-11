@@ -1175,6 +1175,12 @@
         .canvas-row-open[hidden], .canvas-project-name[hidden] {
             display: none;
         }
+        /* 押せない名前のボタン（読み込み中・処理中などで disabled）の上の押下を、その下の行の要素（.canvas-row）へ届ける。
+           disabled のボタンにはクリックの類のイベントが届かないブラウザがあり、キャンバスを開く処理の間は名前のボタンが disabled になるため、
+           名前のダブルクリックの2回目の押下を一覧の mousedown・mouseup で見分けるのに必要（CanvasPalette）。押せない間は名前の title が出ない */
+        .canvas-row-open:disabled {
+            pointer-events: none;
+        }
         /* 行の名前の変更（✎）・削除（🗑）の小さなボタン（伸縮させない。押せない状態は.tool-btn:disabledを用いる） */
         .canvas-row-btn {
             flex: none;

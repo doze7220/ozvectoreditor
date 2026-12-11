@@ -130,9 +130,20 @@ const LOADING_TEXT = '読み込み中…';
  */
 
 /**
- * キャンバスパレットの操作コールバック群（`main.js`から注入される）。戻り値（`Promise`）は待たない。
+ * 名前の押下の記録（ダブルクリックの見分けに使う）。`js/core/DoublePressRules.js`のtypedef`PressRecord`と同じ内容であり、形を変える場合は両方を揃えること。
+ * @typedef {Object} PressRecord
+ * @property {string} id 押した物の識別子（一覧の行の識別子か、プロジェクトの識別子）
+ * @property {number} time 押下の`event.timeStamp`（ミリ秒）
+ * @property {number} x クライアントX（px）
+ * @property {number} y クライアントY（px）
+ */
+
+/**
+ * キャンバスパレットの操作コールバック群（`main.js`から注入される）。戻り値（`Promise`）は待たない
+ * （例外：`onOpen`の戻り値は、名前のダブルクリックで欄を出すのを自分の開く処理の終わりまで待つためだけに使う）。
  * @typedef {Object} CanvasPaletteActions
- * @property {(id: string) => *} onOpen 一覧の行の名前が押されたとき、そのキャンバスを開く
+ * @property {(id: string) => *} onOpen 一覧の行の名前が押されたとき、そのキャンバスを開く。戻り値（`Promise`）は、名前のダブルクリックの2回目で名前の欄を出すのを
+ *     この開く処理の終わり（成功・失敗・`false`のどれでも）まで待つためだけに使う（ほかでは待たない）
  * @property {(id: string, name: string) => *} onRename キャンバスの行の名前の欄で確定した文字列（未加工）を渡す
  * @property {(id: string) => *} onDelete 削除の確認の小窓で「OK」が押されたとき、そのキャンバスを削除する
  * @property {(file: File) => *} onOpenFile 「開く」（メニューの項目）でファイルが選ばれたとき、新しいキャンバスとして開く（`file`は不透明に渡す）
@@ -144,12 +155,15 @@ const LOADING_TEXT = '読み込み中…';
  * @property {(id: string) => *} onDeleteNode フォルダ（一覧の行）・開いているプロジェクト（上のプロジェクトの行）の中身ごとの削除の確認の小窓で「OK」が押されたとき、それを削除する
  * @property {() => *} onCreateProject 下端の「＋プロジェクト」が押されたとき、プロジェクトを作る
  * @property {() => *} onCreateFolder 下端の「＋フォルダ」が押されたとき、フォルダを作る
- * @property {(id: string, event: MouseEvent) => *} onRowPress `draggable`の行の上（✎・🗑のボタンの上を除く）で`mousedown`されたとき、行の識別子とイベントを渡す（行のドラッグの進行は`wiring/CanvasListRowDrag`。`preventDefault()`しない）
+ * @property {(id: string, event: MouseEvent) => *} onRowPress `draggable`の行の上（✎・🗑のボタンの上を除く）で`mousedown`されたとき、行の識別子とイベントを渡す（行のドラッグの進行は`wiring/CanvasListRowDrag`。`preventDefault()`しない）。
+ *     名前のダブルクリックと見分けた押下・名前の欄の中では呼ばない
  * @property {() => boolean} consumeSuppressedClick 行のドラッグの直後のclickを無視すべきなら、抑止を解いて真を返す（`click`の最初に呼ぶ）
  * @property {(state: CanvasPaletteState) => boolean} isManageLocked 一覧の行のボタン（開く・✎・🗑）・上のプロジェクトの行の✎・🗑・下端の2つのボタンを押せない状態にするかを決める規則
- *     （`main.js`が`core/MenuItemRules.isCanvasManageLocked`を渡す。メニューの新規・開くと同じ関数。三角とフォルダの名前のボタン（開閉）はロック中も押せる）。名前の欄を出すか（✎から）も直近の`render`のこの結果で決める
+ *     （`main.js`が`core/MenuItemRules.isCanvasManageLocked`を渡す。メニューの新規・開くと同じ関数。三角とフォルダの名前のボタン（開閉）はロック中も押せる）。名前の欄を出すか（✎から・名前のダブルクリックから）も直近の`render`のこの結果で決める
  * @property {(key: string, isComposing: boolean) => ('commit'|'cancel'|null)} resolveNameEditKey 名前の欄のキーを確定・取りやめ・無関係（`null`）に対応づける規則
  *     （`main.js`が`core/ItemListRules.resolveNameEditKey`を渡す。図形の一覧の名前の欄と同じ関数。判定を2か所に書かない）
+ * @property {(previous: (PressRecord|null), current: PressRecord) => boolean} isDoublePress 2回の名前の押下が1回のダブルクリックかを決める規則
+ *     （`main.js`が`core/DoublePressRules.isDoublePress`を渡す。`previous`は直前の名前の押下で、無ければ`null`。判定を本クラスに書かない）
  */
 
 /**
@@ -182,6 +196,30 @@ const LOADING_TEXT = '読み込み中…';
  *     `render`は編集中の欄と入力中の文字を消さない：一覧の行を編集中で`loading`が偽かつ新しい`rows`に同じ識別子の行があれば、その行の要素はDOMの中で動かさず（除かない・入れ直さない。フォーカスが外れるため）、
  *     ほかの行だけを除いて新しい行を並びどおり前・後へ入れ、その行のクラス・深さ・欄のほかの子だけを書き直す。その行が無くなる・`loading`が真なら確定せずに欄を除く（何も呼ばない）。
  *     プロジェクトを編集中に`state.project`が`null`か識別子が違えば確定せずに終える。同じなら欄はそのまま。欄の中の`mousedown`は`onRowPress`を呼ばない。
+ *   - 名前のダブルクリックでも欄を出す（キャンバス・フォルダ・プロジェクトのどの行も。ブラウザの`dblclick`は購読しない。理由：キャンバスを開く処理の間は名前のボタンが`disabled`で、
+ *     1回目と2回目の間に`render`が行を作り直すため`dblclick`が届かない・届く先が替わる。`disabled`のボタンにはクリックの類のイベントが届かないブラウザがある）。
+ *     「名前の押下」＝一覧の`mousedown`で、左ボタンかつ、対象を含むボタンがその行の名前のボタン（キャンバスの`'open'`・フォルダの名前の`'toggle'`。`#rowNameButtons`と同じ要素）のとき、
+ *     または対象が行の要素そのものでその行の名前のボタンが`disabled`のとき（`index.html`の`.canvas-row-open:disabled { pointer-events: none; }`で、押せない名前のボタンの上の押下がその下の行の要素へ届く。
+ *     そのため押せない間は名前の`title`が出ない）。三角・フォルダの絵・✎・🗑・欄の上・名前のボタンが押せる行のボタンの間は名前の押下ではない。
+ *     一覧の`mousedown`の順：(1)`#pendingNameEdit`・`#waitingNameEditId`を`null`にする。(2)対象が欄の中・✎・🗑の上・行の外なら`#lastNamePress`を`null`にして終わる。
+ *     (3)名前の押下なら押下の記録（`PressRecord`。`id`・`event.timeStamp`・`clientX`・`clientY`）を作り、`#lastNamePress`と注入の`isDoublePress`で比べる。真なら`preventDefault()`
+ *     （フォーカスを名前のボタンへ移さない・文字を選ばない）・`#lastNamePress = null`・`#pendingNameEdit = { id, kind }`にして終わる（`onRowPress`を呼ばない。ダブルクリックは行のドラッグにしない）。
+ *     偽なら`#lastNamePress`をこの押下にする。名前の押下でなければ`#lastNamePress = null`。(4)`draggable`の行なら`onRowPress`。
+ *     一覧の`mouseup`（`#handleListMouseUp`）：`#pendingNameEdit`があれば取り出して消し、左ボタンで対象を含む行の識別子が同じときだけ続ける（行が作り直されていても識別子で比べる）。
+ *     キャンバスで、1回目の`'open'`の`click`で呼んだ`onOpen`の戻り値（`#openingCanvas`）がまだ終わっていなければ、`#waitingNameEditId`にしてその終わり（成功・失敗・`false`のどれでも。
+ *     開けなかったときも欄を出す）を待ち、`#waitingNameEditId`がまだ同じなら欄を出す。待つ間に一覧・プロジェクトの名前・覆いで押下があれば待ちを捨てる。
+ *     それ以外は`#startNameEdit`（ロック中・行が無ければ何もしない。ほかの理由でロックされていれば待った後も欄は出ない）。一覧の`mouseleave`は`#pendingNameEdit`を`null`にする。
+ *     欄を`mouseup`で出すのは、続く2回目の`click`を今どおり働かせるため（フォルダの名前は2回目の`click`で2回目の開閉が起き、`render`は編集中の行を残すので欄は残る。
+ *     開いているキャンバスの名前の2回目の`click`の`onOpen`は`openCanvas`が受理しないので何も起きない）。
+ *     上のプロジェクトの行：1回目は`#canvas-project-name`の`mousedown`で押下を記録し、`click`で今どおり一覧（▾）が開く。2回目は一覧の覆い（画面全体）に当たるので、覆いの`mousedown`が
+ *     今どおり`preventDefault()`して一覧を閉じ、加えて待ちを捨て、左ボタンで`#projectInfo`があれば押下の記録を作って`#lastNamePress`と比べ、`#lastNamePress = null`にしてから、
+ *     真なら`#startNameEdit`で欄を出す（`mousedown`の既定は止めてあるので欄のフォーカスは外れない）。2回目が名前のボタンそのものに当たったとき（一覧が開いていなかった場合）は、名前のボタンの`mousedown`が
+ *     まず`#ignoreProjectNameClick = false`・待ちを捨ててから同じく比べ、真なら`preventDefault()`・`#lastNamePress = null`・`#ignoreProjectNameClick = true`・一覧を閉じて欄を出す
+ *     （ロック中で欄が出なくても控えは真にする。続く`click`で一覧を開かないため）。名前のボタンの`click`は、`#ignoreProjectNameClick`が真なら偽に戻して開閉せずに終わる
+ *     （キーボードからの`click`（`event.detail === 0`）は偽に戻したうえで今どおり開閉する。`event`が無いときはキーボードとみなさない）。
+ *     この控えは次の名前のボタンの`mousedown`の始めにも偽に戻すので、続く`click`が名前のボタンへ届かないブラウザでも次のクリックは働く。
+ *     欄を出すのは`#startNameEdit`が`#isLocked`を見るので✎が押せる状態のときだけ（例外：キャンバスの1回目で自分の開く処理の間は、終わるのを待ってから出す）。
+ *     1回目のクリックの反応は遅らせない（`'open'`の`click`で`onOpen`を呼び、その戻り値を`#openingCanvas`に控え、終われば消す）。
  *   - 削除：種類ごとに`window.confirm`（キャンバス「キャンバス「<名前>」を削除しますか？この操作は取り消せません。」・
  *     フォルダ／プロジェクト「フォルダ「<名前>」／プロジェクト「<名前>」を中身ごと削除しますか？この操作は取り消せません。」。空でも同じ）で「OK」の場合のみ
  *     キャンバスは`onDelete(id)`、プロジェクト・フォルダは`onDeleteNode(id)`（一覧の行の🗑・上のプロジェクトの行の🗑が共通の`#requestDelete`を呼ぶ）。
@@ -200,7 +238,7 @@ const LOADING_TEXT = '読み込み中…';
  *   - 公開メソッド`openFilePicker()`・`openImportPicker()`・`openUnderlayPicker()`は、`input`の`click()`を同期的に呼んで小窓を開く（メニューの項目から呼ばれる。配線していなければ何もしない）。選ばれたファイルの扱いは上と同じ。
  *
  * ■ 行のドラッグの表示（進行は`wiring/CanvasListRowDrag`。本クラスはクラスを書くだけ）
- *   - 一覧の`mousedown`で、`draggable`の行の上（✎・🗑のボタンの上・名前の欄の中を除く）なら`onRowPress(id, event)`を呼ぶ（`preventDefault()`しない）。一覧の`click`は最初に`consumeSuppressedClick()`を聞き、真なら何もしない。
+ *   - 一覧の`mousedown`で、`draggable`の行の上（✎・🗑のボタンの上・名前の欄の中・名前のダブルクリックと見分けた押下を除く）なら`onRowPress(id, event)`を呼ぶ（`preventDefault()`しない）。一覧の`click`は最初に`consumeSuppressedClick()`を聞き、真なら何もしない。
  *   - `setDraggedRows(ids)`（行の`dragging`）・`showDropTarget(id)`（行の`drop-target`。`null`で消す）はクラスだけを書き、控えを持って`render`で行を作り直したときも当て直す。
  *   - `getListArea()`・`setScrollTop(top)`・`findRowIdAt(clientX, clientY)`は、自動スクロールと落とし先の行を求めるための照会・操作（判定・計算は持たない）。
  *     `findRowIdAt`は一覧の中の行に加えて、上のプロジェクトの行（`#canvas-project-bar`。`data-node-id`は開いているプロジェクトの識別子）も返す。`showDropTarget`の`drop-target`はこの行にも当てる。
@@ -210,7 +248,7 @@ const LOADING_TEXT = '読み込み中…';
  *     `#canvas-project-bar`の`getBoundingClientRect()`から`#canvas-project-menu`の`top`（行の下端）・`left`・`minWidth`を書いて一覧と覆い（`#canvas-project-backdrop`）の`hidden`を外す
  *     （表示の計算だけ。寸法の値は書かない）。ルートに`is-project-menu-open`を付ける（CSSが開いている間だけ右のパネルの列の重なりを上げ、覆いが画面全体の押下を受ける）。
  *   - 項目を押す：開いているプロジェクトなら閉じるだけ。ほかなら閉じてから`onSwitchProject(id)`（`disabled`の項目は無視）。
- *   - 覆いの`mousedown`は`preventDefault()`して閉じる（押下はキャンバスへ届かない）。
+ *   - 覆いの`mousedown`は`preventDefault()`して閉じる（押下はキャンバスへ届かない）。加えて、名前のダブルクリックの2回目ならプロジェクトの名前の欄を出す（上の「名前のダブルクリック」）。
  *   - `Esc`：開いている間だけ`document`のcaptureの`keydown`で受ける（開くときに登録し、閉じるときに外す）。`event.defaultPrevented`・`event.target`が`<dialog>`の中・`event.isComposing`・`Escape`以外は何もしない。
  *     それ以外は`preventDefault()`・`stopPropagation()`して閉じる（`KeyboardShortcuts`の取りやめへ届かない。前例は`FillSettingsPanel`の「Esc」）。
  *   - ロック中（注入の`isManageLocked`が真）：▾は押せる（開いて見られる）が、開いているもの以外の項目は`disabled`。読み込み中（`state.project`が`null`）は▾も押せず、`render`で開いていれば閉じる。開いている間の`render`は項目を作り直す。
@@ -392,6 +430,36 @@ export class CanvasPalette {
     #rowNameButtons = new Map();
 
     /**
+     * @type {PressRecord|null} 直前の名前の押下の記録（一覧の行は行の識別子、プロジェクトはプロジェクトの識別子）。名前の押下でない押下・ダブルクリックと見分けた押下で`null`にする。
+     * @private
+     */
+    #lastNamePress = null;
+
+    /**
+     * @type {{id: string, kind: 'canvas'|'folder'}|null} ダブルクリックと見分けた一覧の行の押下から、続く`mouseup`まで（そこで欄を出す）。
+     * @private
+     */
+    #pendingNameEdit = null;
+
+    /**
+     * @type {{id: string, promise: Promise<*>}|null} 名前のクリックで呼んだ`onOpen`の戻り値（終われば`null`）。ダブルクリックの欄を出すのを開く処理の終わりまで待つために使う。
+     * @private
+     */
+    #openingCanvas = null;
+
+    /**
+     * @type {string|null} 自分の開く処理の終わりを待って欄を出す行の識別子（待ちを捨てるときは`null`）。
+     * @private
+     */
+    #waitingNameEditId = null;
+
+    /**
+     * @type {boolean} `#canvas-project-name`の`mousedown`でダブルクリックと見分けたとき真。続く1回の`click`を一覧（▾）の開閉に使わないための控え。
+     * @private
+     */
+    #ignoreProjectNameClick = false;
+
+    /**
      * @type {(event: KeyboardEvent) => void} 開いている間だけ`document`のcaptureに登録する`Esc`の受け手（登録・解除に同じ関数を使う）。
      * @private
      */
@@ -438,23 +506,23 @@ export class CanvasPalette {
      * プロジェクトの行（`#canvas-project-bar`・`#canvas-project-name`・`#canvas-project-label`・`#canvas-project-rename`・`#canvas-project-delete`）を解決し、
      * プロジェクトの一覧（`#canvas-project-menu`・`#canvas-project-backdrop`）も解決する。
      * 隠したファイルの入力欄の`change`・一覧のクリック・下端の2つのボタンのクリック・プロジェクトの行の✎・🗑のクリック・名前のボタンのクリック（一覧の開閉）・
-     * 覆いの`mousedown`・一覧の項目のクリックを配線する（`Esc`の`document`の購読は一覧を開くときに登録する）。
+     * 覆いの`mousedown`・一覧の項目のクリック・一覧の`mouseup`・`mouseleave`・プロジェクトの名前のボタンの`mousedown`（名前のダブルクリックの見分け）を配線する（`Esc`の`document`の購読は一覧を開くときに登録する）。
      * コールバックが関数でなければ`Error`を投げる。要素が1つでも欠ける場合は`console.warn`で報告し、配線しない。
      * @param {HTMLElement|null} rootElement キャンバスパレットのルート要素（`#canvas-list-panel`。右のパネルの列のキャンバスの一覧のパネル）
      * @param {CanvasPaletteActions} actions 操作コールバック群
-     * @throws {Error} `onOpen`・`onRename`・`onDelete`・`onSwitchProject`・`onToggle`・`onRenameNode`・`onDeleteNode`・`onCreateProject`・`onCreateFolder`・`onRowPress`・`consumeSuppressedClick`・`onOpenFile`・`onImportFile`・`onUnderlayFile`・`isManageLocked`・`resolveNameEditKey`のいずれかが関数でない場合
+     * @throws {Error} `onOpen`・`onRename`・`onDelete`・`onSwitchProject`・`onToggle`・`onRenameNode`・`onDeleteNode`・`onCreateProject`・`onCreateFolder`・`onRowPress`・`consumeSuppressedClick`・`onOpenFile`・`onImportFile`・`onUnderlayFile`・`isManageLocked`・`resolveNameEditKey`・`isDoublePress`のいずれかが関数でない場合
      */
     constructor(rootElement, actions) {
         const {
             onOpen, onRename, onDelete, onSwitchProject, onToggle, onRenameNode, onDeleteNode, onCreateProject, onCreateFolder,
-            onRowPress, consumeSuppressedClick, onOpenFile, onImportFile, onUnderlayFile, isManageLocked, resolveNameEditKey
+            onRowPress, consumeSuppressedClick, onOpenFile, onImportFile, onUnderlayFile, isManageLocked, resolveNameEditKey, isDoublePress
         } = actions || {};
         const callbacks = {
             onOpen, onRename, onDelete, onSwitchProject, onToggle, onRenameNode, onDeleteNode, onCreateProject, onCreateFolder,
-            onRowPress, consumeSuppressedClick, onOpenFile, onImportFile, onUnderlayFile, isManageLocked, resolveNameEditKey
+            onRowPress, consumeSuppressedClick, onOpenFile, onImportFile, onUnderlayFile, isManageLocked, resolveNameEditKey, isDoublePress
         };
         if (Object.values(callbacks).some((callback) => typeof callback !== 'function')) {
-            throw new Error('CanvasPalette: onOpen / onRename / onDelete / onSwitchProject / onToggle / onRenameNode / onDeleteNode / onCreateProject / onCreateFolder / onRowPress / consumeSuppressedClick / onOpenFile / onImportFile / onUnderlayFile / isManageLocked / resolveNameEditKey には関数を指定してください。');
+            throw new Error('CanvasPalette: onOpen / onRename / onDelete / onSwitchProject / onToggle / onRenameNode / onDeleteNode / onCreateProject / onCreateFolder / onRowPress / consumeSuppressedClick / onOpenFile / onImportFile / onUnderlayFile / isManageLocked / resolveNameEditKey / isDoublePress には関数を指定してください。');
         }
         this.#actions = callbacks;
 
@@ -496,6 +564,10 @@ export class CanvasPalette {
         this.#bindFileInput(underlayFileInput, (file) => this.#actions.onUnderlayFile(file));
         this.#listElement.addEventListener('click', (event) => this.#handleListClick(event));
         this.#listElement.addEventListener('mousedown', (event) => this.#handleListMouseDown(event));
+        this.#listElement.addEventListener('mouseup', (event) => this.#handleListMouseUp(event));
+        this.#listElement.addEventListener('mouseleave', () => {
+            this.#pendingNameEdit = null;
+        });
         this.#addProjectButton.addEventListener('click', () => {
             this.#addProjectButton.blur();
             void this.#actions.onCreateProject();
@@ -517,8 +589,16 @@ export class CanvasPalette {
             }
         });
         this.#rootElement = rootElement;
-        this.#projectNameButton.addEventListener('click', () => {
+        this.#projectNameButton.addEventListener('mousedown', (event) => this.#handleProjectNameMouseDown(event));
+        this.#projectNameButton.addEventListener('click', (event) => {
             this.#projectNameButton.blur();
+            if (this.#ignoreProjectNameClick) {
+                this.#ignoreProjectNameClick = false;
+                // キーボードからのclick（detail === 0）は取りこぼさない（ダブルクリックの続くclickが届かず控えが残った場合に備える）
+                if (!(event && event.detail === 0)) {
+                    return;
+                }
+            }
             if (this.#isProjectMenuOpen) {
                 this.#closeProjectMenu();
             } else {
@@ -528,6 +608,16 @@ export class CanvasPalette {
         this.#projectBackdrop.addEventListener('mousedown', (event) => {
             event.preventDefault();
             this.#closeProjectMenu();
+            this.#pendingNameEdit = null;
+            this.#waitingNameEditId = null;
+            const previous = this.#lastNamePress;
+            this.#lastNamePress = null;
+            if (event.button === 0 && this.#projectInfo) {
+                const projectId = this.#projectInfo.id;
+                if (this.#actions.isDoublePress(previous, CanvasPalette.#createPressRecord(projectId, event))) {
+                    this.#startNameEdit(projectId, 'project');
+                }
+            }
         });
         this.#projectMenu.addEventListener('click', (event) => this.#handleProjectMenuClick(event));
         this.#isWired = true;
@@ -1057,36 +1147,133 @@ export class CanvasPalette {
     }
 
     /**
-     * 一覧の`mousedown`のイベント委譲。`draggable`の行の上（✎・🗑のボタンの上・名前の欄の中を除く）なら`onRowPress(id, event)`を呼ぶ（`preventDefault()`しない）。
+     * 名前の押下の記録を作る（`id`・`event.timeStamp`・クライアント座標）。
+     * @param {string} id 押した物の識別子
+     * @param {MouseEvent} event `mousedown`イベント
+     * @returns {PressRecord}
+     * @private
+     */
+    static #createPressRecord(id, event) {
+        return { id, time: event.timeStamp, x: event.clientX, y: event.clientY };
+    }
+
+    /**
+     * 一覧の`mousedown`のイベント委譲。順は(1)名前の欄を出す予約・待ちを捨てる、(2)欄の中・✎・🗑の上・行の外なら直前の名前の押下を捨てて終わる、
+     * (3)名前の押下なら注入の`isDoublePress`で直前と比べ、真ならダブルクリックの2回目として`preventDefault()`・予約（`#pendingNameEdit`）をして終わる（`onRowPress`を呼ばない）、偽なら今の押下を控える
+     * （名前の押下でなければ直前の押下を捨てる）、(4)`draggable`の行なら`onRowPress(id, event)`（`preventDefault()`しない）。
+     * 名前の押下の定義はクラスJSDocの「名前のダブルクリック」。
      * @param {MouseEvent} event 一覧で発生したmousedownイベント
      * @private
      */
     #handleListMouseDown(event) {
+        this.#pendingNameEdit = null;
+        this.#waitingNameEditId = null;
         const target = event.target instanceof Element ? event.target : null;
         if (!target) {
-            return;
-        }
-        if (target.closest('.canvas-row-name-input')) {
+            this.#lastNamePress = null;
             return;
         }
         const actionButton = target.closest('button[data-action]');
-        if (actionButton && (actionButton.dataset.action === 'rename' || actionButton.dataset.action === 'delete')) {
+        const action = actionButton ? actionButton.dataset.action : undefined;
+        if (target.closest('.canvas-row-name-input') || action === 'rename' || action === 'delete') {
+            this.#lastNamePress = null;
             return;
         }
         const row = target.closest('[data-node-id]');
         const id = row ? row.dataset.nodeId : undefined;
         if (typeof id !== 'string' || id === '' || !this.#listElement.contains(row)) {
+            this.#lastNamePress = null;
             return;
         }
-        if (this.#rowsById.get(id)?.draggable !== true) {
+        const info = this.#rowsById.get(id);
+        const nameButton = this.#rowNameButtons.get(id);
+        const isNamePress = event.button === 0 && info !== undefined && nameButton !== undefined
+            && (actionButton ? actionButton === nameButton : (target === row && nameButton.disabled === true));
+        if (isNamePress) {
+            const press = CanvasPalette.#createPressRecord(id, event);
+            if (this.#actions.isDoublePress(this.#lastNamePress, press)) {
+                event.preventDefault();
+                this.#lastNamePress = null;
+                this.#pendingNameEdit = { id, kind: info.kind === 'folder' ? 'folder' : 'canvas' };
+                return;
+            }
+            this.#lastNamePress = press;
+        } else {
+            this.#lastNamePress = null;
+        }
+        if (info?.draggable !== true) {
             return;
         }
         void this.#actions.onRowPress(id, event);
     }
 
     /**
+     * 一覧の`mouseup`のイベント委譲。ダブルクリックと見分けた押下の予約（`#pendingNameEdit`）があれば取り出して消し、左ボタンで対象を含む行の識別子が同じときだけ名前の欄を出す。
+     * キャンバスで、1回目のクリックで呼んだ開く処理（`#openingCanvas`）がまだ終わっていなければ、その終わり（成功・失敗・`false`のどれでも）を待ってから出す
+     * （待つ間に別の押下があれば`#waitingNameEditId`が替わり、待ちは捨てられる）。予約が無ければ何もしない。
+     * @param {MouseEvent} event 一覧で発生したmouseupイベント
+     * @private
+     */
+    #handleListMouseUp(event) {
+        const pending = this.#pendingNameEdit;
+        if (!pending) {
+            return;
+        }
+        this.#pendingNameEdit = null;
+        if (event.button !== 0) {
+            return;
+        }
+        const target = event.target instanceof Element ? event.target : null;
+        const row = target ? target.closest('[data-node-id]') : null;
+        if (!row || !this.#listElement.contains(row) || row.dataset.nodeId !== pending.id) {
+            return;
+        }
+        const opening = this.#openingCanvas;
+        if (pending.kind === 'canvas' && opening && opening.id === pending.id) {
+            this.#waitingNameEditId = pending.id;
+            const resume = () => {
+                if (this.#waitingNameEditId === pending.id) {
+                    this.#waitingNameEditId = null;
+                    this.#startNameEdit(pending.id, 'canvas');
+                }
+            };
+            opening.promise.then(resume, resume);
+            return;
+        }
+        this.#startNameEdit(pending.id, pending.kind);
+    }
+
+    /**
+     * 上のプロジェクトの名前のボタンの`mousedown`。まず`#ignoreProjectNameClick`・予約・待ちを捨て、左ボタンで`#projectInfo`があれば押下の記録を作って直前の名前の押下と注入の`isDoublePress`で比べる。
+     * 真（一覧が開いていなかったときの2回目）なら`preventDefault()`・直前の押下を捨てる・`#ignoreProjectNameClick = true`（続く`click`で一覧を開かない）・一覧を閉じて名前の欄を出す
+     * （ロック中で欄が出なくても控えは真にする）。偽なら今の押下を控える（`click`は今どおり一覧を開く）。
+     * @param {MouseEvent} event 名前のボタンで発生したmousedownイベント
+     * @private
+     */
+    #handleProjectNameMouseDown(event) {
+        this.#ignoreProjectNameClick = false;
+        this.#pendingNameEdit = null;
+        this.#waitingNameEditId = null;
+        if (event.button !== 0 || !this.#projectInfo) {
+            this.#lastNamePress = null;
+            return;
+        }
+        const projectId = this.#projectInfo.id;
+        const press = CanvasPalette.#createPressRecord(projectId, event);
+        if (this.#actions.isDoublePress(this.#lastNamePress, press)) {
+            event.preventDefault();
+            this.#lastNamePress = null;
+            this.#ignoreProjectNameClick = true;
+            this.#closeProjectMenu();
+            this.#startNameEdit(projectId, 'project');
+            return;
+        }
+        this.#lastNamePress = press;
+    }
+
+    /**
      * 一覧のクリックのイベント委譲。最初に`consumeSuppressedClick()`が真（行のドラッグの直後）なら何もしない。押されたボタンの`data-action`と行の`data-node-id`から操作を決め、
-     * 押されたボタンのフォーカスを外してから処理する。✎は名前の欄を出し（`#startNameEdit`）、🗑は小窓で確定した場合のみコールバックを呼ぶ（共通の`#requestDelete`）。
+     * 押されたボタンのフォーカスを外してから処理する。`'open'`は`onOpen(id)`を呼び、その戻り値を`#openingCanvas`に控える（名前のダブルクリックの待ち用）。✎は名前の欄を出し（`#startNameEdit`）、🗑は小窓で確定した場合のみコールバックを呼ぶ（共通の`#requestDelete`）。
      * @param {MouseEvent} event 一覧で発生したclickイベント
      * @private
      */
@@ -1110,9 +1297,18 @@ export class CanvasPalette {
         const name = info?.name ?? '';
         const kind = info?.kind ?? 'canvas';
         switch (button.dataset.action) {
-            case 'open':
-                void this.#actions.onOpen(id);
+            case 'open': {
+                // 戻り値は、名前のダブルクリックの2回目で欄を出すのを開く処理の終わりまで待つためだけに控える
+                const promise = Promise.resolve(this.#actions.onOpen(id));
+                this.#openingCanvas = { id, promise };
+                const clear = () => {
+                    if (this.#openingCanvas && this.#openingCanvas.promise === promise) {
+                        this.#openingCanvas = null;
+                    }
+                };
+                promise.then(clear, clear);
                 break;
+            }
             case 'toggle':
                 void this.#actions.onToggle(id);
                 break;
