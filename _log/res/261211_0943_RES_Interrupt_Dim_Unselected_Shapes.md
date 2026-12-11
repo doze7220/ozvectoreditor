@@ -153,7 +153,7 @@
         *   `render` の JSDoc（描画順の (1)・`@param state.focusShapeIds`・判定をしない引数の列挙）と先頭の責務定義（3行以内のまま）を2章の要件1のとおりに直す。`#getVisibleWorldBounds` の JSDoc の「グリッド・原点表示の両方に影響する」の記述に、薄くする層の範囲にも使うことを足す。
         *   `DrawUnitRenderer.js`・`OpacityLayerRenderer.js` は変えない。
 
-*   [ ] タスク4: 表示メニューに「選択パス以外を半透明にする」を足す（テストつき）
+*   [x] タスク4: 表示メニューに「選択パス以外を半透明にする」を足す（テストつき）
     *   **監査** : あり（ファイルをまたぐ変更。メニューの定義と `main.js` の `commands` を揃える）
     *   **対象ファイル** :
         *   `./js/core/MenuItemRules.js` :（更新）
@@ -221,7 +221,10 @@
 
 ### タスク4: 表示メニューに「選択パス以外を半透明にする」を足す（テストつき）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/MenuItemRules.js`：`MENU_DEFINITIONS` の表示メニューの `underlay` の次に `dimUnselected` 項目（`command: 'toggleDimUnselected'`・`checkable: true`・キー無し）を足し、`resolveMenuItemStates` の `enabledById`（`true`）・`checkedById`（`display.dimUnselected === true`）に足した。typedef `MenuItemFacts` の `display` に `dimUnselected: boolean` を足し「6つ」に直した。「常に押せる」の列挙はキーの理由が当てはまらないため、列挙は変えず、続く行で「キーの無い全体を画面に収める・選択パス以外を半透明にするも常に押せる（キーの受理とは関係なく…）」と別に書いた。
+    *   `js/main.js`：`menuBarWiring` の `commands` に `toggleDimUnselected: () => displayState.toggleDimUnselected()`（コメントつき）を `fitView` の前に足した。`shortcutActions`・`MenuBarWiring.js` は変えていない。
+    *   `test/core/MenuItemRules.test.js`：計画のとおり（並び表・項目数40・checkable6項目・command14個・`createFacts` の `display`・常に押せる・✓の3つの組・`dimUnselected: 1` → ✓偽）に直した。
+    *   `node --test` 全件合格（fail 0）、`node tools/check-rules.js` 終了コード0。
 
 ### タスク5: `main.js` の `renderCurrentState` で `focusShapeIds` を渡す
 *   **作業内容** :

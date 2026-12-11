@@ -1477,6 +1477,8 @@ document.addEventListener('DOMContentLoaded', () => {
             // 複合パスにする入口は、このメニューの項目（MENU_DEFINITIONSのcompound）と一覧の行のボタン（ItemListPanelのonCompoundToggle）の2つだけ。
             // どちらも選んでいるフォルダ1つの切り替えで、キーの割り当て（SHORTCUT_BINDINGS）は無く、図形を選んだ状態から1回の操作で複合パスを作る入口も無い
             toggleCompound: () => itemListWiring.toggleCompound(),
+            // 表示の状態を切り替えるだけ。再描画は displayState.onChange で行われ、メニューの✓は開くときの照会（display: displayState.getState()）で同期される。キーは無い
+            toggleDimUnselected: () => displayState.toggleDimUnselected(),
             fitView: () => displayWiring.fitView()
         }
     });

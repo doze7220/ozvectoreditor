@@ -57,7 +57,7 @@ import { acceptsShapePaste } from './UnderlayToolRules.js';
  * @property {boolean} canToggleCompound 複合パスを切り替えられるか
  * @property {{bringToFront: boolean, bringForward: boolean, sendBackward: boolean, sendToBack: boolean}} canReorder 重なり順の4操作が働くか
  * @property {boolean} hasUnderlay 開いているキャンバスに下絵があるか
- * @property {{outline: boolean, darkBackground: boolean, gridVisible: boolean, underlayVisible: boolean, floatWindowsVisible: boolean}} display `displayState.getState()`の5つ
+ * @property {{outline: boolean, darkBackground: boolean, gridVisible: boolean, underlayVisible: boolean, dimUnselected: boolean, floatWindowsVisible: boolean}} display `displayState.getState()`の6つ
  */
 
 /**
@@ -173,6 +173,7 @@ export const MENU_DEFINITIONS = Object.freeze([
         item('background', '背景（黒）', 'X', 'toggleBackground', undefined, { checkable: true }),
         item('grid', 'グリッド', 'C', 'toggleGrid', undefined, { checkable: true }),
         item('underlay', '下絵', 'B', 'toggleUnderlay', undefined, { checkable: true }),
+        item('dimUnselected', '選択パス以外を半透明にする', null, null, undefined, { command: 'toggleDimUnselected', checkable: true }),
         SEPARATOR,
         item('zoomIn', '拡大', 'Ctrl++', 'zoomStep', 1),
         item('zoomOut', '縮小', 'Ctrl+-', 'zoomStep', -1),
@@ -197,6 +198,7 @@ export function isCanvasManageLocked(fileState) {
  * 全項目の押せる/押せない・✓を求める（この判定はこの関数の1か所だけで行う。`palette/MenuBar`は求めた値に従って描くだけ）。引数を書き換えない。`true`以外の値は偽として扱う（`fileState`の`loading`・`busy`は`isListLocked`の扱いに従う）。
  * すべて選択・選択の反転・アウトライン・背景（黒）・グリッド・下絵・拡大・縮小・表示のリセット・パネルを隠すは常に押せる
  * （キーが常に受理するため。押しても何も変わらないことがある。拡大・縮小は倍率の上限・下限でも押せる）。
+ * キーの無い全体を画面に収める・選択パス以外を半透明にするも常に押せる（キーの受理とは関係なく、押したときの表示の切り替え・調整が常にできるため）。
  * 出力（PNG）は出力（JS）が押せる条件に加え、見えている図形が1つ以上のとき押せる。
  * 貼り付け・同じ位置に貼り付けはクリップボードが空でなく、かつ「下絵」ツール中でないとき押せる。
  * 下絵を読み込むはインポートと同じ（読み込み中・処理中でない。`canManage`は見ない）、下絵を外すは開いているキャンバスに下絵があるとき（`hasUnderlay`）押せる。
@@ -248,6 +250,7 @@ export function resolveMenuItemStates(facts) {
         background: true,
         grid: true,
         underlay: true,
+        dimUnselected: true,
         zoomIn: true,
         zoomOut: true,
         resetView: true,
@@ -261,6 +264,7 @@ export function resolveMenuItemStates(facts) {
         background: display.darkBackground === true,
         grid: display.gridVisible === true,
         underlay: display.underlayVisible === true,
+        dimUnselected: display.dimUnselected === true,
         hidePanels: display.floatWindowsVisible === false,
     };
 
