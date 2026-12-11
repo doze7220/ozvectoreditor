@@ -1,5 +1,5 @@
 /**
- * 責務：編集操作の履歴（スナップショットの前後の組の列・取り消し/やり直しの位置・上限）の保持と、記録・取り消し・やり直し・リセット・可否の照会を担う。
+ * 責務：編集操作の履歴（スナップショットの前後の組の列・取り消し/やり直しの位置・上限）の保持と、記録・取り消し・やり直し・リセット・可否・今の状態の識別の照会を担う。
  * スナップショットの取得・適用の実体は注入された関数へ委譲し、DOM・図形種別・作業データの中身を知らない。
  */
 
@@ -27,6 +27,7 @@ export const HISTORY_LIMIT = 100;
  * @typedef {Object} HistoryEntry
  * @property {Snapshot} before 編集操作の前の状態（取り消しで適用する）
  * @property {Snapshot} after 編集操作の後の状態（やり直しで適用する）
+ * @property {number} serial このエントリの適用後の状態の識別（新しいエントリ・畳んだエントリごとに新しい番号。`getStateToken`が返す）
  */
 
 /**
@@ -53,6 +54,7 @@ export const HISTORY_LIMIT = 100;
  * - DOMに触れない。図形種別・図形固有のプロパティ名を持たない（作業データの中身を解釈しない）。
  * - 進行中の入力操作の中断は呼び出し側の責務（本クラスは行わない）。
  * - 履歴はメモリ上にのみ保持し、保存しない。
+ * - 今の状態の識別（`getStateToken()`）は、エントリごとの番号を数えるだけで作業データを比べない。
  */
 export class HistoryManager {
     /**
@@ -94,6 +96,18 @@ export class HistoryManager {
      * @private
      */
     #lastGroupKey = null;
+
+    /**
+     * @type {number} 次にエントリへ付ける識別の番号（単調に増える。`clear`をまたいで使い回さない）
+     * @private
+     */
+    #nextSerial = 1;
+
+    /**
+     * @type {number} 位置0（どのエントリも適用していない状態）の識別。生成時は0、`clear()`・上限での破棄のたびに更新する
+     * @private
+     */
+    #originSerial = 0;
 
     /**
      * @type {Array<Function>} 履歴の状態変化時に呼び出すリスナーの配列
@@ -167,7 +181,7 @@ export class HistoryManager {
         const hasKey = typeof groupKey === 'string' && groupKey !== '';
         if (hasKey && this.#lastGroupKey === groupKey && this.#cursor > 0) {
             const prev = this.#entries[this.#cursor - 1];
-            const merged = Object.freeze({ before: prev.before, after });
+            const merged = Object.freeze({ before: prev.before, after, serial: this.#nextSerial++ });
             if (JSON.stringify(merged.before.document) === JSON.stringify(merged.after.document)) {
                 // 往復して元へ戻った：エントリを取り除く。鍵を残すと次が無関係な前のエントリへ畳まれるため忘れる
                 this.#entries.splice(this.#cursor - 1, 1);
@@ -183,10 +197,12 @@ export class HistoryManager {
 
         // やり直しの履歴を破棄してから追加する
         this.#entries.length = this.#cursor;
-        this.#entries.push(Object.freeze({ before, after }));
+        this.#entries.push(Object.freeze({ before, after, serial: this.#nextSerial++ }));
         // 上限を超えた分を最古から捨てる
         if (this.#entries.length > HISTORY_LIMIT) {
-            this.#entries.splice(0, this.#entries.length - HISTORY_LIMIT);
+            const dropped = this.#entries.splice(0, this.#entries.length - HISTORY_LIMIT);
+            // 位置0の状態＝捨てたうちの最後のエントリの適用後の状態（位置の数がずれても同じ状態は同じ識別のまま）
+            this.#originSerial = dropped[dropped.length - 1].serial;
         }
         this.#cursor = this.#entries.length;
         this.#lastGroupKey = hasKey ? groupKey : null;
@@ -258,6 +274,22 @@ export class HistoryManager {
     }
 
     /**
+     * 今の履歴の上の状態の識別（不透明な数）を返す。作業データの中身は比べない。
+     * 同じ値が返る＝同じエントリ列の上の同じ状態（取り消し・やり直しで行き来して戻った状態は同じ値）。
+     * 次の場合、その前の状態の値には二度と戻らない：
+     * - やり直しの履歴を捨てて別の編集を記録した（捨てたエントリの値）。
+     * - 同じまとめの鍵で直前のエントリへ畳んだ（畳む前のその位置の値。畳んだエントリは新しい値になる）。
+     * - 上限`HISTORY_LIMIT`で最古を捨てた（捨てたエントリより前の状態の値）。位置0の値は、捨てたうちの最後のエントリの値になる。
+     * - `clear()`した（前のどの値とも違う新しい値になる）。
+     * 往復して元へ戻りエントリを取り除いたときは、1つ前のエントリ（無ければ位置0）の値になる。
+     * 取り消し・やり直しの適用に失敗したとき、記録しなかった`commitEdit`では変わらない。
+     * @returns {number} 今の状態の識別
+     */
+    getStateToken() {
+        return this.#cursor > 0 ? this.#entries[this.#cursor - 1].serial : this.#originSerial;
+    }
+
+    /**
      * 履歴を空にする。全エントリと記録中の編集操作（前の状態）を破棄し、取り消し・やり直しとも不可にする。
      * 図形一式・選択集合には触れない。
      * 実際に何かを破棄した（エントリまたは記録中の編集操作があった）場合のみ変更通知する。
@@ -269,6 +301,7 @@ export class HistoryManager {
         this.#cursor = 0;
         this.#pendingBefore = null;
         this.#lastGroupKey = null;
+        this.#originSerial = this.#nextSerial++;
         if (hadAnything) {
             this.#notifyChange();
         }

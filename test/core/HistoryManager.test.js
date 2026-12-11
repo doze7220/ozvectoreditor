@@ -208,3 +208,124 @@ describe('HistoryManager 引数なしの既存のふるまい', () => {
         assert.equal(env.notifications.count, 0);
     });
 });
+
+describe('HistoryManager getStateToken（今の状態の識別）', () => {
+    it('記録で変わり、取り消しで前の値に戻り、やり直しで記録直後の値に戻る', () => {
+        const env = setup();
+        const t0 = env.h.getStateToken();
+        edit(env, 1);
+        const t1 = env.h.getStateToken();
+        assert.notEqual(t1, t0);
+        env.h.undo();
+        assert.equal(env.h.getStateToken(), t0);
+        env.h.redo();
+        assert.equal(env.h.getStateToken(), t1);
+    });
+    it('(1) 取り消してから別の編集をすると、同じ位置でも前と違う値になる', () => {
+        const env = setup();
+        edit(env, 1);
+        const t1 = env.h.getStateToken();
+        env.h.undo();
+        edit(env, 2);
+        assert.notEqual(env.h.getStateToken(), t1);
+        assert.equal(env.h.canUndo(), true);
+    });
+    it('(2) 同じまとめの鍵で畳むと値が変わり、取り消し・やり直しでも畳む前の値に戻らない', () => {
+        const env = setup();
+        edit(env, 1);
+        const base = env.h.getStateToken();
+        edit(env, 2, 'k');
+        const tk = env.h.getStateToken();
+        assert.notEqual(tk, base);
+        edit(env, 3, 'k');
+        const merged = env.h.getStateToken();
+        assert.notEqual(merged, tk);
+        assert.notEqual(merged, base);
+        env.h.undo();
+        assert.equal(env.h.getStateToken(), base);
+        env.h.redo();
+        assert.equal(env.h.getStateToken(), merged);
+        assert.notEqual(merged, tk);
+    });
+    it('(2) 基準の直後の編集が基準のエントリへ畳まれたら、そのエントリでは基準に戻れない', () => {
+        const env = setup();
+        edit(env, 1, 'k');
+        const base = env.h.getStateToken();
+        edit(env, 2, 'k');
+        assert.notEqual(env.h.getStateToken(), base);
+        env.h.undo();
+        env.h.redo();
+        assert.notEqual(env.h.getStateToken(), base);
+    });
+    it('往復して元へ戻りエントリを取り除いたら1つ前の値になる', () => {
+        const env = setup();
+        edit(env, 1);
+        const t1 = env.h.getStateToken();
+        edit(env, 2, 'k');
+        assert.notEqual(env.h.getStateToken(), t1);
+        edit(env, 1, 'k');
+        assert.equal(env.h.getStateToken(), t1);
+    });
+    it('(3) HISTORY_LIMITを超えて最古を捨てた後、全部取り消すと捨てた最後のエントリの値になる', () => {
+        const env = setup();
+        const tokens = [env.h.getStateToken()];
+        for (let i = 1; i <= HISTORY_LIMIT + 5; i += 1) {
+            edit(env, i);
+            tokens.push(env.h.getStateToken());
+        }
+        while (env.h.undo()) {
+            // 全部取り消す
+        }
+        // tokens[5] は捨てた最後（5件目）のエントリの適用後の状態
+        assert.equal(env.h.getStateToken(), tokens[5]);
+        // 捨てたエントリより前の値には戻らない
+        assert.equal(tokens.slice(0, 5).includes(env.h.getStateToken()), false);
+    });
+    it('restoreがfalseのとき値が変わらない', () => {
+        let ok = true;
+        const state = { value: 0 };
+        const h = new HistoryManager({
+            capture: () => ({ document: { value: state.value }, selectedIds: [] }),
+            restore: (snap) => {
+                if (!ok) {
+                    return false;
+                }
+                state.value = snap.document.value;
+                return true;
+            }
+        });
+        h.beginEdit();
+        state.value = 1;
+        h.commitEdit();
+        const t1 = h.getStateToken();
+        ok = false;
+        assert.equal(h.undo(), false);
+        assert.equal(h.getStateToken(), t1);
+        ok = true;
+        h.undo();
+        const t0 = h.getStateToken();
+        ok = false;
+        assert.equal(h.redo(), false);
+        assert.equal(h.getStateToken(), t0);
+    });
+    it('clear()で前のどの値とも違う新しい値になる（空の履歴のclearでも）', () => {
+        const env = setup();
+        const seen = [env.h.getStateToken()];
+        edit(env, 1);
+        seen.push(env.h.getStateToken());
+        env.h.undo();
+        seen.push(env.h.getStateToken());
+        env.h.clear();
+        const afterClear = env.h.getStateToken();
+        assert.equal(seen.includes(afterClear), false);
+        env.h.clear();
+        assert.notEqual(env.h.getStateToken(), afterClear);
+    });
+    it('記録しなかったcommitEdit（前後が同じ）で値が変わらない', () => {
+        const env = setup();
+        edit(env, 1);
+        const t1 = env.h.getStateToken();
+        assert.equal(edit(env, 1), false);
+        assert.equal(env.h.getStateToken(), t1);
+    });
+});

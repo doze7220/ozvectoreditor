@@ -152,7 +152,7 @@
 *   2章の責務の持ち主に1行足す（「概念 → 持ち主のファイル」の1行。持ち主が分かれる部分の参照だけを括弧に入れ、ファイルをまたぐ決まりは書かない）：「書き出していない変更の印（キャンバスごとの印・開いているキャンバスの基準）の状態とその保存先への読み書き → `js/edit/CanvasLibrary.js` だけ（印の決め方と消去の確認に並べる順は `js/edit/UnexportedMarkRules.js`、取り消しの履歴の上の今の状態の見分けは `js/core/HistoryManager.js` の `getStateToken`）」。
 
 ## 3. タスクリスト
-*   [ ] タスク1: 取り消しの履歴の上の今の状態の識別（`HistoryManager.getStateToken()`）
+*   [x] タスク1: 取り消しの履歴の上の今の状態の識別（`HistoryManager.getStateToken()`）
     *   **監査** : あり（`core/` の履歴の新しい仕組み。今のふるまいを変えないことの確認が要る）
     *   **対象ファイル** :
         *   `./js/core/HistoryManager.js` :（更新）
@@ -339,7 +339,9 @@
 
 ### タスク1: 取り消しの履歴の上の今の状態の識別（`HistoryManager.getStateToken()`）
 *   **作業内容** :
-    *   (未記入)
+    *   `HistoryManager` に `#nextSerial`（初期1）・`#originSerial`（初期0）を足し、エントリに `serial` を付けた（新規・畳みは新しい番号、`clear()` は常に新しい `#originSerial`、上限で捨てるときは捨てたうちの最後の番号を `#originSerial` に）。`getStateToken()` を追加（位置>0ならそのエントリの `serial`、0なら `#originSerial`）。
+    *   責務定義・クラスJSDoc・`HistoryEntry` typedef・`getStateToken` のJSDocを更新。既存のふるまい・通知条件は変えていない。
+    *   `test/core/HistoryManager.test.js` に `getStateToken` のテスト9件を追記（既存テストは未変更）。`node --test` fail 0、`node tools/check-rules.js` 終了コード0。
 
 ### タスク2: 一覧の行に印（`CanvasTreeRules.buildCanvasTreeRows` の `unexportedIds`・行の `unexported`）
 *   **作業内容** :
