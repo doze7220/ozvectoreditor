@@ -189,7 +189,7 @@
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する（`edit/` 内の import の形が増える。2章の更新予定に記載済み）。
-*   [ ] タスク4: 保存先に印の読み書き（`CanvasStorage`）
+*   [x] タスク4: 保存先に印の読み書き（`CanvasStorage`）
     *   **監査** : あり（保存の形の追加）
     *   **対象ファイル** :
         *   `./js/io/CanvasStorage.js` :（更新）
@@ -355,7 +355,7 @@
 
 ### タスク4: 保存先に印の読み書き（`CanvasStorage`）
 *   **作業内容** :
-    *   (未記入)
+    *   `STORAGE_CONFIG` に `unexportedCanvasIdsKey: 'unexportedCanvasIds'`（JSDoc の箇条・`@type` も）を足した（版は1のまま）。`getUnexportedCanvasIds()`（無ければ `null`）・`setUnexportedCanvasIds(ids)` を `getCollapsedNodeIds`・`setCollapsedNodeIds` と同じ形で追加。先頭の責務定義と `clearAll` の JSDoc に「書き出していない変更の印」を足した（処理は未変更）。テストは置かない。
 
 ### タスク5: テストの偽の保存先に印の口を足す
 *   **作業内容** :

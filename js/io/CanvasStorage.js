@@ -1,5 +1,5 @@
 /**
- * 責務：ブラウザ内保存先（IndexedDB）へのキャンバス記録・最後に開いていたキャンバスの識別子（全体とプロジェクトごと）・キャンバスの一覧の構成（プロジェクト・フォルダ・置き場所）と開閉の読み書きを担う。
+ * 責務：ブラウザ内保存先（IndexedDB）へのキャンバス記録・最後に開いていたキャンバスの識別子（全体とプロジェクトごと）・キャンバスの一覧の構成（プロジェクト・フォルダ・置き場所）と開閉・書き出していない変更の印の読み書きを担う。
  * IndexedDBのAPIを呼ぶのは本モジュールと、下絵の記録（別のデータベース）の`UnderlayStorage`だけ。作業データの中身は解釈しない。
  */
 
@@ -14,6 +14,7 @@
  * - canvasTreeKey: metaストア内の「キャンバスの一覧の構成（プロジェクト・フォルダ・置き場所）」のキー。
  * - collapsedNodeIdsKey: metaストア内の「閉じているプロジェクト・フォルダの識別子の配列」のキー。
  * - projectLastOpenedKey: metaストア内の「プロジェクトごとの最後に開いていたキャンバスの識別子（プロジェクトの識別子→キャンバスの識別子のオブジェクト）」のキー。
+ * - unexportedCanvasIdsKey: metaストア内の「書き出していない変更の印のあるキャンバスの識別子の配列」のキー。
  *
  * 他のタブが古い版でデータベースを開いている場合の`onversionchange`は扱っていない
  * （版を上げるときは、自タブの接続を閉じる処理を足すこと）。
@@ -22,7 +23,7 @@
  *   1. databaseVersionを+1する
  *   2. `#handleUpgrade`に、`event.oldVersion`に応じた旧版からの移行処理（ストアの追加・インデックスの作成等）を追加する
  *      （版1のストア作成は「無ければ作成」のため、旧版から順に適用されるよう条件を書くこと）
- * @type {Readonly<{databaseName: string, databaseVersion: number, canvasStoreName: string, metaStoreName: string, lastOpenedKey: string, canvasTreeKey: string, collapsedNodeIdsKey: string, projectLastOpenedKey: string}>}
+ * @type {Readonly<{databaseName: string, databaseVersion: number, canvasStoreName: string, metaStoreName: string, lastOpenedKey: string, canvasTreeKey: string, collapsedNodeIdsKey: string, projectLastOpenedKey: string, unexportedCanvasIdsKey: string}>}
  */
 const STORAGE_CONFIG = Object.freeze({
     databaseName: 'oz-vector-editor',
@@ -32,7 +33,8 @@ const STORAGE_CONFIG = Object.freeze({
     lastOpenedKey: 'lastOpenedCanvasId',
     canvasTreeKey: 'canvasTree',
     collapsedNodeIdsKey: 'canvasTreeCollapsed',
-    projectLastOpenedKey: 'projectLastOpenedCanvasIds'
+    projectLastOpenedKey: 'projectLastOpenedCanvasIds',
+    unexportedCanvasIdsKey: 'unexportedCanvasIds'
 });
 
 /**
@@ -279,6 +281,29 @@ export class CanvasStorage {
     }
 
     /**
+     * 書き出していない変更の印のあるキャンバスの識別子の配列を読み出す。検証は呼び出し側の責務。
+     * @returns {Promise<unknown|null>} 保存されていなければ`null`
+     */
+    getUnexportedCanvasIds() {
+        return this.#runTransaction([STORAGE_CONFIG.metaStoreName], 'readonly', (transaction) => {
+            const request = transaction.objectStore(STORAGE_CONFIG.metaStoreName).get(STORAGE_CONFIG.unexportedCanvasIdsKey);
+            return () => (request.result === undefined ? null : request.result);
+        });
+    }
+
+    /**
+     * 書き出していない変更の印のあるキャンバスの識別子の配列を書き込む（毎回、印の集合の全体を書く）。
+     * @param {string[]} ids 印のあるキャンバスの識別子
+     * @returns {Promise<void>} トランザクションの完了で解決する
+     */
+    setUnexportedCanvasIds(ids) {
+        return this.#runTransaction([STORAGE_CONFIG.metaStoreName], 'readwrite', (transaction) => {
+            transaction.objectStore(STORAGE_CONFIG.metaStoreName).put(ids, STORAGE_CONFIG.unexportedCanvasIdsKey);
+            return () => undefined;
+        });
+    }
+
+    /**
      * 構成の書き込みと、複数のキャンバス記録の削除・書き込みを、1つのトランザクションでまとめて行う。
      * 処理の順は、`deleteRecordIds`の削除、`putRecords`の書き込み、`tree`の書き込み。
      * どれかが失敗すれば全体が中断されrejectする（一部だけ変わった状態を残さない）。
@@ -338,7 +363,7 @@ export class CanvasStorage {
     }
 
     /**
-     * 保存しているものをすべて消す（記録・構成・開閉・最後に開いていたキャンバス（全体とプロジェクトごと））。
+     * 保存しているものをすべて消す（記録・構成・開閉・最後に開いていたキャンバス（全体とプロジェクトごと）・書き出していない変更の印）。
      * データベースは消さず、`canvases`・`meta`の2つのストアの中身を1つのreadwriteトランザクションで`clear()`する
      * （データベースの版は1のまま。ほかのタブの接続に待たされない）。
      *
