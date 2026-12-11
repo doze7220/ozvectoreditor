@@ -148,7 +148,7 @@ import の向きの表（`import-rules`）は変えない（`main.js → core/` 
         *   テスト：同じ `id`・間と距離が範囲内で真／間がちょうど500で真・501で偽／x・y の差がちょうど4で真・5で偽（x・y それぞれ）／負の座標差（絶対値で比べる）／`id` が違えば偽／`previous` が `null`・`undefined` で偽／間が負で偽／引数を書き換えない。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク1を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク2: キャンバスの行からの出力（JS）の手順（`CanvasFileOperations.exportCanvasSprite`）
+*   [x] タスク2: キャンバスの行からの出力（JS）の手順（`CanvasFileOperations.exportCanvasSprite`）
     *   **監査** : あり（新しい手順。切り替えの道と受理の確認）
     *   **対象ファイル** :
         *   `./js/edit/CanvasFileOperations.js` :（更新）
@@ -238,7 +238,9 @@ import の向きの表（`import-rules`）は変えない（`main.js → core/` 
 
 ### タスク2: キャンバスの行からの出力（JS）の手順（`CanvasFileOperations.exportCanvasSprite`）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/edit/CanvasFileOperations.js` に `async exportCanvasSprite(canvasId)` を `exportSprite` の後へ追加（受理→開いていなければ `openCanvas`→防御の確認→`exportSprite()`。`#isProcessing` 不使用・import 増なし）。先頭の責務定義・クラス JSDoc（操作と受理条件・新節「行からの出力（JS）」・失敗で止めない）・`#canvasLibrary` と `deps.canvasLibrary` の JSDoc（`openCanvas` を追加）を更新。
+    *   `test/edit/CanvasFileOperations.rowExport.test.js` を新規作成（9ケース：開いている識別子／別の識別子で順序・開いた後の名前と図形／false／true だが替わらない／reject／loading／busy＋前の知らせ残り／図形0個／ダウンロード例外）。
+    *   `node --test` pass 6335 / fail 0、`node tools/check-rules.js` 終了コード0。開発資料への影響なし。
 
 ### タスク3: 行の中の名前の欄（今の ✎ から出す。`window.prompt` の名前の変更をやめる）
 *   **作業内容** :
