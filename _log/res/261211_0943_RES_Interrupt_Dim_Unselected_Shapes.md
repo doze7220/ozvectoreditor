@@ -131,7 +131,7 @@
         *   先頭の責務定義（3行以内のまま）の列挙に選んでいる図形以外の半透明の趣旨を足す。クラスの JSDoc の内容（作業データ・履歴・保存先に含まれない・ページを開き直すと初期値に戻る）はそのままで新しい項目にも当てはまることを確かめる。
         *   テスト：2章の要件4のとおり `SETTERS` に1行足し、初期値の `deepEqual` に `dimUnselected: true` を足し、「5つの状態」のコメントを直す。
 
-*   [ ] タスク2: 薄くするかと薄くする単位の規則 `DimUnselectedRules` を作る（テストつき）
+*   [x] タスク2: 薄くするかと薄くする単位の規則 `DimUnselectedRules` を作る（テストつき）
     *   **監査** : あり（新しい規則のファイル。薄くするかの判定と単位のまとめ方の置き場）
     *   **対象ファイル** :
         *   `./js/core/DimUnselectedRules.js` :（新規）
@@ -209,7 +209,9 @@
 
 ### タスク2: 薄くするかと薄くする単位の規則 `DimUnselectedRules` を作る（テストつき）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/DimUnselectedRules.js`（新規）：先頭の責務定義（3行・何も import しない）、置き場所の理由のコメント、typedef `DimRun`、`resolveFocusShapeIds`・`splitDimRuns` を2章のとおりに足した。`DrawUnit` は `import('./CompoundPathRules.js').DrawUnit` の型参照のみ。JSDoc に「唯一の箇所」・使う側・引数を書き換えないことなどを記載した。
+    *   `test/core/DimUnselectedRules.test.js`（新規）：計画のテスト項目（OFFの値、null、選択のみ、作成途中のみ＝空Set、描き足す元の線、重複、省略、非破壊、並びのまとめ方、group/clip/compound、同一インスタンス）を足した。
+    *   `node --test` 全件合格（fail 0）、`node tools/check-rules.js` 終了コード0。
 
 ### タスク3: `CanvasManager.render` で薄くする単位をまとめて50%で描く
 *   **作業内容** :
