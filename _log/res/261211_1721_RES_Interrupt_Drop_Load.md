@@ -291,7 +291,7 @@
         *   テスト：`isOpenableFileName`（`a.js`・`A.JS`・`a.json`・`a.ozve.json`・`a.OZVE.JSON` → 真、`a.txt`・`a.png`・`a.js.txt`・`ajs`・`''`・文字列以外 → 偽）。`isSpriteModuleFileName`（`a.js`・`a.JS`・`a.json.js` → 真、`a.json`・`a.ozve.json`・`a.png`・`''`・文字列以外 → 偽）。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク2を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク3: 落とした物の取り出しとフォルダの中身の読み取り（`io/DroppedItemReader.js` 新規）
+*   [x] タスク3: 落とした物の取り出しとフォルダの中身の読み取り（`io/DroppedItemReader.js` 新規）
     *   **監査** : あり（新しい仕組み。イベントの間しか使えない API と非同期の読み取り）
     *   **対象ファイル** :
         *   `./js/io/DroppedItemReader.js` :（新規）
@@ -421,7 +421,9 @@
 
 ### タスク3: 落とした物の取り出しとフォルダの中身の読み取り
 *   **作業内容** :
-    *   (未記入)
+    *   `js/io/DroppedItemReader.js` を新規作成：`captureDroppedItems`（同期。`items` を `kind === 'file'` だけ見て、ディレクトリのエントリは `folders`、他は `getAsFile` で `files`。`items` が無い・空なら `collectTransferFiles`）、`readDroppedFolder`（`readEntries` を空になるまで繰り返し、入れ子を再帰、`file()` 失敗は `file: null`、一覧の失敗は `incomplete: true` で `console.warn`・reject しない、名前で絞らない）。typedef `CapturedDrop`・`DroppedFolder`（補助に `CapturedFolder`）。コールバック API は module 内の `readEntryBatch`・`readFileOfEntry` で Promise に包む（非 export）。import は `collectTransferFiles` のみ。JSDoc に `drop` 内で `await` を挟まない理由等を記載。
+    *   `test/io/DroppedItemReader.test.js` 新規（10件）。`node --test` 全件合格（fail 0）、`node tools/check-rules.js` 終了コード0。
+    *   開発資料への影響：追記なし（2章記載のとおり、タスク12で反映）。
 
 ### タスク4: ドロップの読み込みの計画の規則
 *   **作業内容** :
