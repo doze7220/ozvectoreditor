@@ -1167,6 +1167,10 @@
             white-space: nowrap;
             text-align: left;
         }
+        /* 書き出していない変更の印のあるキャンバスの名前を斜体にする（末尾の*はCanvasPaletteが文字に足す。色・寸法の値は持たない） */
+        .canvas-row-open.is-unexported {
+            font-style: italic;
+        }
         /* 行の中の名前の欄（名前を変えるとき名前のボタンの直後に出す。形は図形の一覧の.item-row-name-inputと同じ考え。色の値は持たない）。
            名前のボタンは欄を出している間hiddenにする。.canvas-project-nameはdisplay: flexを持ちhidden属性が効かないので、ここで効かせる */
         .canvas-row-name-input {

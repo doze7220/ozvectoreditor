@@ -301,7 +301,7 @@
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク13: 一覧の `*`・斜体と消去の確認の文面（`CanvasPalette`・`index.html`）
+*   [x] タスク13: 一覧の `*`・斜体と消去の確認の文面（`CanvasPalette`・`index.html`）
     *   **監査** : あり（表示と文面の変更）
     *   **対象ファイル** :
         *   `./js/palette/CanvasPalette.js` :（更新）
@@ -403,7 +403,9 @@
 
 ### タスク13: 一覧の `*`・斜体と消去の確認の文面（`CanvasPalette`・`index.html`）
 *   **作業内容** :
-    *   (未記入)
+    *   `CanvasPalette.js`：`#createRowParts` でキャンバスの行（`row.unexported` が真）の名前のボタンを `名前*`・クラス `tool-btn canvas-row-open is-unexported`（`title`・名前の欄の初めの値は名前のまま。フォルダは変えない）。typedef `CanvasTreeRow` に `unexported`。モジュールに `ERASE_UNEXPORTED_NAME_LIMIT = 10` と export の `buildEraseUnexportedLead(unexported)` を足し、`confirmEraseSavedData(unexported)` は戻り値が空でなければ「戻り値 + `\n\n` + 今の1回目の文面」で `window.confirm`（2回目は今のまま）。JSDoc（クラスの「保存データをすべて消去するとき」「表示の規則」・各関数）を更新。
+    *   `index.html`：`.canvas-row-open.is-unexported { font-style: italic; }` とコメントを `.canvas-row-open` の規則の直後に追加。
+    *   `CanvasPalette.test.js`：`*`・`is-unexported`・`title`・名前の欄の値・フォルダ／印なしの行のテスト、`buildEraseUnexportedLead`（配列でない・空・1件・10件・11件・15件・引数不変）、`confirmEraseSavedData`（空は今の文面・1件以上は先頭に付く・1回目のキャンセルで2回目なし）を追加。`node --test` fail 0（6521件）、`node tools/check-rules.js` 終了コード0。
 
 ### タスク14: つなぐ所（`main.js` の `confirmErase`）
 *   **作業内容** :
@@ -424,4 +426,5 @@
 *   **`markExported` の前提**：zip を作る間（`#isProcessing`）は処理中で、名前の変更・切り替えを受け付けないことに頼る（`captureExportPoint` から `markExported` までに名前を変えると、名前を変えた後の基準が書き出した時点の基準で上書きされうる）。防御として、捕まえたキャンバスが開いていないとき・開いているキャンバスが捕まえたものと違うときは印を変えない（この分け方は `UnexportedMarkRules.resolveExportedMark` が返す `'keep'`）。
 *   **（タスク6）`#setCanvasMark`・`#exportBaseline` は未使用**：タスク6では呼び出し元・読み手が無い（タスク7〜9で使う。`#exportBaseline` は `#markOpenCanvasAsFile()` を含むタスク7〜9で使う）。`node tools/check-rules.js` は通っている。`#forgetCanvases` は「印が実際に変わったときだけ」書くので、印の無いキャンバスを消しても `meta` は書かない。
 *   **（タスク7）印の書き込み失敗のテスト**：自動保存の書き込みに失敗の混入が無いことを、同じ編集をした印の書き込みが成功する対照のライブラリと `issue`・`hasUnsavedChanges` を比べて確かめた（偽の `renameRecord` は `true` を返さないと `'writeFailed'` になるため、そのテストでは `true` を返す偽に差し替えている）。
+*   **（タスク13）クラスの付け方**：テストの偽の要素の `classList` は `toggle` しか持たないため、`is-unexported` は `classList.add` でなく `createButtonElement` へ渡す `className` の文字列で付けた。目視確認：行の斜体と末尾の `*`、`window.confirm` の改行・空行の見え方（REQ のテストプレイ）。開発資料の更新予定は追加なし。
 *   **（タスク11）`captureExportPoint` の例外**：`exportSprite` では `captureExportPoint()` を `try` の中（`getItems()` の直後）に置いたので、これが例外を投げると出力（JS）の失敗（通知 `spriteExportFailed`）になる（`CanvasLibrary` の同期の照会で通常は投げない）。`markExported` だけが別の `try` で `console.warn` のみ。

@@ -35,6 +35,31 @@ function joinZipNoticeNames(names) {
     return `${names.slice(0, ZIP_NOTICE_NAME_LIMIT).join('、')}、ほか${names.length - ZIP_NOTICE_NAME_LIMIT}個`;
 }
 
+/** 「保存データをすべて消去する」の確認に並べる、書き出していないキャンバス名の上限（超えた分は「ほかm個」にまとめる）。 */
+const ERASE_UNEXPORTED_NAME_LIMIT = 10;
+
+/**
+ * 「保存データをすべて消去する」の1回目の確認の先頭に付ける、書き出していないキャンバスの知らせの文面を作る。
+ * 配列でない・0件なら空文字列。1件以上なら次の行を`\n`でつないだ文字列：
+ * 「編集後に書き出していないキャンバスがあります（n個）。」・「プロジェクト名 / キャンバス名」（先頭から`ERASE_UNEXPORTED_NAME_LIMIT`個まで。1行に1つ）・
+ * 上限を超えたときだけ「ほかm個」（m＝残りの数）。引数は書き換えない。
+ * @param {unknown} unexported `CanvasLibrary.listUnexportedCanvases()`の戻り値（`{ projectName, canvasName }`の並び）
+ * @returns {string} 文面（知らせることが無ければ空文字列）
+ */
+export function buildEraseUnexportedLead(unexported) {
+    if (!Array.isArray(unexported) || unexported.length === 0) {
+        return '';
+    }
+    const lines = [`編集後に書き出していないキャンバスがあります（${unexported.length}個）。`];
+    for (const entry of unexported.slice(0, ERASE_UNEXPORTED_NAME_LIMIT)) {
+        lines.push(`${entry.projectName} / ${entry.canvasName}`);
+    }
+    if (unexported.length > ERASE_UNEXPORTED_NAME_LIMIT) {
+        lines.push(`ほか${unexported.length - ERASE_UNEXPORTED_NAME_LIMIT}個`);
+    }
+    return lines.join('\n');
+}
+
 /**
  * ファイル操作の通知（`fileNotice`）の種類ごとの、パレット内の表示（`#canvas-file-notice`）の文言を作る関数の対応表。
  * 対応表はこのファイルにのみ持つ（`CanvasFileOperations`は種類・ファイル名・件数のみを返し、文言を知らない）。
@@ -85,6 +110,7 @@ const LOADING_TEXT = '読み込み中…';
  * @property {boolean} isOpen 開いているキャンバスか
  * @property {boolean} draggable ドラッグで移せるか（`draggable`の行の上の押下だけを`onRowPress`で知らせる）
  * @property {boolean} deletable 消せるか（偽なら🗑を押せない）
+ * @property {boolean} unexported 書き出していない変更の印があるか（真のキャンバスの名前のボタンに`*`と`is-unexported`を付ける。フォルダは偽）
  */
 
 /**
@@ -233,6 +259,7 @@ const LOADING_TEXT = '読み込み中…';
  *     （`CanvasLibrary`の注入関数から呼ばれる。配線の有無によらず動く）。
  *   - 保存データをすべて消去するとき（公開メソッド`confirmEraseSavedData()`）：`window.confirm`を2回まで表示する（1回目「…すべて消去します。必要なプロジェクトは、先に「ファイル」→「開いているプロジェクトをzipで保存する」で、プロジェクトごとに書き出してください。消去しますか？」がOKのときだけ
  *     2回目「本当に消去しますか？この操作は取り消せません。」）。両方OKで`true`（`SavedDataEraser`の注入関数から呼ばれる。配線の有無によらず動く）。
+ *     引数`unexported`（書き出していないキャンバスの並び）が1件以上なら、1回目の文面の先頭に`buildEraseUnexportedLead`の戻り値と空行を足す（0件・省略なら今のまま。2回目は変わらない）。
  *   - ドロップで落としたバラのファイルが11個以上のとき（公開メソッド`confirmDropFiles({ count, isImport })`）：`window.confirm`で「n個のファイルを開きます／今のキャンバスへインポートします。よろしいですか？」を表示し、結果を返す
  *     （`CanvasDropImporter`の注入関数から呼ばれる。配線の有無によらず動く）。
  *   - 開く（ファイル）で名前がぶつかって［リネーム］が選ばれたとき（公開メソッド`promptCanvasName(initialName)`）：`window.prompt('キャンバス名を入力してください', initialName)`の結果を返す
@@ -279,6 +306,7 @@ const LOADING_TEXT = '読み込み中…';
  *     三角とフォルダの名前のボタン（開閉）は押せるまま。`deletable`が偽の行の🗑は常に`disabled`。
  *     判定は`core/MenuItemRules.isCanvasManageLocked`の1か所で、本クラスはロックの式を持たない（メニューの新規・開くと同じ関数）。
  *   - 開いているキャンバス（`isOpen`）の行に`.current`を付ける。行の名前ボタンの`title`に名前全体を設定する。
+ *   - 書き出していない変更の印（`row.unexported`が真のキャンバスの行）：名前のボタンの`textContent`を`名前 + '*'`にし、クラス`is-unexported`を足す（斜体はCSS。`title`・名前の欄の初めの値は名前のまま）。フォルダの行は変えない。
  *   - `treeNotice`に応じた文言（`TREE_NOTICE_MESSAGES`。名前は`textContent`のみで設定）を`#canvas-tree-notice`へ表示し、`null`（または未知の種類）なら`hidden`にする。
  *   - 名前は`textContent`のみで設定し、`innerHTML`は使わない（利用者の入力した名前をHTMLとして解釈しないため）。
  *   - `issue`に応じた文言（`ISSUE_MESSAGES`）を`#canvas-notice`へ表示し、`null`（または未知の値）なら`hidden`にする。
@@ -679,11 +707,15 @@ export class CanvasPalette {
     /**
      * 保存データをすべて消去する前に、2段階で利用者に確認する（`window.confirm`）。
      * 1回目（何が消えるか・先に「開いているプロジェクトをzipで保存する」でプロジェクトごとに書き出すこと）がOKのときだけ2回目（取り消せないこと）を出す。
+     * 書き出していないキャンバスがあるとき、1回目の文面の先頭に`buildEraseUnexportedLead(unexported)`の戻り値と空行を足す（文面の組み立ては`buildEraseUnexportedLead`）。
      * 配線の有無（`#isWired`）によらず動く。
+     * @param {Array<{ projectName: string, canvasName: string }>} [unexported] 書き出していないキャンバス（`CanvasLibrary.listUnexportedCanvases()`の戻り値。省略・空なら今の文面のまま）
      * @returns {boolean} 2回とも「OK」なら`true`
      */
-    confirmEraseSavedData() {
-        if (!window.confirm('ブラウザに保存しているキャンバス・プロジェクト・フォルダ・下絵・覚えている設定をすべて消去します。必要なプロジェクトは、先に「ファイル」→「開いているプロジェクトをzipで保存する」で、プロジェクトごとに書き出してください。消去しますか？')) {
+    confirmEraseSavedData(unexported) {
+        const lead = buildEraseUnexportedLead(unexported);
+        const message = 'ブラウザに保存しているキャンバス・プロジェクト・フォルダ・下絵・覚えている設定をすべて消去します。必要なプロジェクトは、先に「ファイル」→「開いているプロジェクトをzipで保存する」で、プロジェクトごとに書き出してください。消去しますか？';
+        if (!window.confirm(lead === '' ? message : `${lead}\n\n${message}`)) {
             return false;
         }
         return window.confirm('本当に消去しますか？この操作は取り消せません。');
@@ -1098,9 +1130,13 @@ export class CanvasPalette {
             icon.className = 'item-row-folder-icon';
             before.push(toggleButton, icon);
         }
+        // 書き出していない変更の印（キャンバスの行だけ）：表示の文字に`*`を足し、クラス`is-unexported`を付ける（`title`・名前の欄の初めの値は名前のまま）
+        const isMarked = !isContainer && Boolean(row.unexported);
         const nameButton = isContainer
             ? CanvasPalette.#createButtonElement('tool-btn canvas-row-open', 'toggle', row.name, row.name, false)
-            : CanvasPalette.#createButtonElement('tool-btn canvas-row-open', 'open', row.name, row.name, isLocked);
+            : CanvasPalette.#createButtonElement(
+                isMarked ? 'tool-btn canvas-row-open is-unexported' : 'tool-btn canvas-row-open', 'open', isMarked ? `${row.name}*` : row.name, row.name, isLocked
+            );
         before.push(nameButton);
         const exportButton = CanvasPalette.#createButtonElement(
             'tool-btn canvas-row-btn', 'export', '📤', isContainer ? 'zipで書き出す' : 'JS（.js）で書き出す', isLocked

@@ -4,7 +4,7 @@
  */
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { CanvasPalette } from '../../js/palette/CanvasPalette.js';
+import { CanvasPalette, buildEraseUnexportedLead } from '../../js/palette/CanvasPalette.js';
 
 /** 仮の値を置く前のglobalThisのプロパティの記述子（キー→記述子またはundefined）。 @type {Map<string, PropertyDescriptor|undefined>} */
 const savedDescriptors = new Map();
@@ -309,6 +309,48 @@ describe('CanvasPalette 通知・状態表示の文言と配線', () => {
         assert.equal(messages.length, 5);
         assert.equal(messages[3], 'ブラウザに保存しているキャンバス・プロジェクト・フォルダ・下絵・覚えている設定をすべて消去します。必要なプロジェクトは、先に「ファイル」→「開いているプロジェクトをzipで保存する」で、プロジェクトごとに書き出してください。消去しますか？');
         assert.equal(messages[4], '本当に消去しますか？この操作は取り消せません。');
+    });
+
+    it('confirmEraseSavedData：引数が空なら今の文面のまま。1件以上なら1回目の先頭にbuildEraseUnexportedLeadの戻り値と空行を足す。1回目のキャンセルで2回目を出さない', () => {
+        const messages = [];
+        let answers = [true, true, true, true, true, false];
+        installGlobal('window', { confirm: (message) => { messages.push(message); return answers.shift(); } });
+        const palette = new CanvasPalette(createFakeRoot(), createActions().actions);
+        palette.confirmEraseSavedData();
+        palette.confirmEraseSavedData([]);
+        const baseMessage = messages[0];
+        assert.equal(messages[2], baseMessage);
+        const unexported = [{ projectName: 'P', canvasName: 'A' }, { projectName: 'P', canvasName: 'B' }];
+        assert.equal(palette.confirmEraseSavedData(unexported), false);
+        assert.equal(messages.length, 6);
+        assert.equal(messages[4], `${buildEraseUnexportedLead(unexported)}\n\n${baseMessage}`);
+        assert.equal(messages[4].startsWith('編集後に書き出していないキャンバスがあります（2個）。\nP / A\nP / B\n\n'), true);
+        assert.equal(messages[5], '本当に消去しますか？この操作は取り消せません。');
+        answers = [false];
+        assert.equal(palette.confirmEraseSavedData(unexported), false);
+        assert.equal(messages.length, 7);
+    });
+
+    it('buildEraseUnexportedLead：配列でない・空なら空文字列。1件・10件はほかなし、11件以上は先頭10個とほかm個。引数を書き換えない', () => {
+        assert.equal(buildEraseUnexportedLead(undefined), '');
+        assert.equal(buildEraseUnexportedLead(null), '');
+        assert.equal(buildEraseUnexportedLead('x'), '');
+        assert.equal(buildEraseUnexportedLead([]), '');
+        const make = (count) => Array.from({ length: count }, (_, i) => ({ projectName: 'P', canvasName: `C${i + 1}` }));
+        assert.equal(buildEraseUnexportedLead(make(1)), '編集後に書き出していないキャンバスがあります（1個）。\nP / C1');
+        const ten = buildEraseUnexportedLead(make(10)).split('\n');
+        assert.equal(ten.length, 11);
+        assert.equal(ten[0], '編集後に書き出していないキャンバスがあります（10個）。');
+        assert.equal(ten[10], 'P / C10');
+        const eleven = make(11);
+        const snapshot = JSON.stringify(eleven);
+        const lines = buildEraseUnexportedLead(eleven).split('\n');
+        assert.equal(lines.length, 12);
+        assert.equal(lines[0], '編集後に書き出していないキャンバスがあります（11個）。');
+        assert.deepEqual(lines.slice(1, 11), eleven.slice(0, 10).map((e) => `${e.projectName} / ${e.canvasName}`));
+        assert.equal(lines[11], 'ほか1個');
+        assert.equal(JSON.stringify(eleven), snapshot);
+        assert.equal(buildEraseUnexportedLead(make(15)).split('\n').pop(), 'ほか5個');
     });
 
     it('confirmDropFiles：開く／インポートの文面（個数入り）をwindow.confirmへ渡し、結果をそのまま返す', () => {
@@ -663,6 +705,25 @@ describe('CanvasPalette 木の行・操作・帯のボタン', () => {
         assert.equal(folder.children[2].title, 'F');
         assert.deepEqual(folder.children.slice(3).map((c) => [c.textContent, c.title]), [['📤', 'zipで書き出す'], ['🗑', '削除']]);
         assert.deepEqual(canvas.children.slice(1).map((c) => [c.textContent, c.title]), [['📤', 'JS（.js）で書き出す'], ['🗑', '削除']]);
+    });
+
+    it('書き出していない変更の印：キャンバスの名前のボタンだけ「名前*」とis-unexported（titleは名前のまま）。名前の欄の初めの値に*は無い', (t) => {
+        const { rows, root } = renderTree(t, {}, { rows: [
+            createRowData({ id: 'folder-1', kind: 'folder', name: 'F', depth: 0, unexported: false }),
+            createRowData({ id: 'c1', name: 'A', unexported: true }),
+            createRowData({ id: 'c2', name: 'B', unexported: false })
+        ] });
+        const marked = rows[1].children[0];
+        assert.equal(marked.textContent, 'A*');
+        assert.equal(marked.title, 'A');
+        assert.equal(marked.className.split(' ').includes('is-unexported'), true);
+        const plain = rows[2].children[0];
+        assert.equal(plain.textContent, 'B');
+        assert.equal(plain.className, 'tool-btn canvas-row-open');
+        assert.equal(rows[0].children[2].textContent, 'F');
+        assert.equal(rows[0].children[2].className, 'tool-btn canvas-row-open');
+        const input = openNameEdit(root, rows[1]);
+        assert.equal(input.value, 'A');
     });
 
     it('ロック中も三角とフォルダの名前は押せ、開く・📤・🗑・帯のボタンは押せない', (t) => {
