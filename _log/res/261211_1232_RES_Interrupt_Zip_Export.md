@@ -219,7 +219,7 @@
         *   テスト（`CanvasZipRules.test.js`）：行は実物の `buildCanvasTreeRows`（`collapsedIds: []`）で作り、名前の変え方とパスの比べ方は実物の `DocumentFileIO` の `toFolderName`・`toSpriteModuleFileName`・`toZipPathKey` を渡す。確かめること：プロジェクトは包まない（直下のフォルダ・キャンバスが一番上）・フォルダは `フォルダ名/` で包む・入れ子のフォルダのパス・並び（各段でフォルダが先に名前順、その下にキャンバスを名前順）・空のフォルダも項目になる・中身のあるフォルダも項目になる・ほかのプロジェクト／入れ物の外の行は入らない・置き場所の無いキャンバス（一番目のプロジェクトへのみなし）が入る・名前の変え方（使えない文字・空の名前 → `無題`）・同じパスのキャンバス（`ship` と `Ship`）→ `ship.js`・`Ship (2).js`、3つ目は ` (3)`・既にある `ship (2)` とのぶつかりは次の番号・同じパスのフォルダは合わせて項目を1つにし中身のぶつかりに番号・フォルダとファイルのぶつかり（キャンバス `a.js`…のように作れる組）に番号・`.` の無いファイル名・日本語の名前・`name` は元のキャンバス名。`classifyStoredCanvas` の5行の判定（`null`・`ok: false`・図形がすべて読めない・空・一部・全部）。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク3を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク4: `CanvasLibrary` の読むだけの照会（`describeContainer`・`readCanvasDocument`）
+*   [x] タスク4: `CanvasLibrary` の読むだけの照会（`describeContainer`・`readCanvasDocument`）
     *   **監査** : あり（状態の持ち主への口の追加。順序の保証に触れないことの確認）
     *   **対象ファイル** :
         *   `./js/edit/CanvasLibrary.js` :（更新）
@@ -311,7 +311,9 @@
 
 ### タスク4: `CanvasLibrary` の読むだけの照会（`describeContainer`・`readCanvasDocument`）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/edit/CanvasLibrary.js`：公開メソッド `describeContainer(containerId)`（同期。読み込み中・入れ物でなければ `null`。`{ kind, id, name, rows }`、`rows` は `collapsedIds: []` の `buildCanvasTreeRows` の新しい配列）と `readCanvasDocument(id)`（非同期・reject しない。`'unavailable'` は保存先を呼ばず `null`、記録なし・`getRecord` の失敗は `console.warn` して `null`、あれば `deserialize` の結果をそのまま）を `resolveDropParent` の後ろに追加。import は増やしていない。先頭の責務定義（3行）とクラス JSDoc の「■ 読むだけの照会」を追加。
+    *   `test/edit/CanvasLibrary.zip.test.js` を新規作成（12件。`describeContainer`：読み込み中・プロジェクト／フォルダ・閉じている印・別プロジェクト・キャンバス／無い識別子・書き換えの独立・unavailable。`readCanvasDocument`：結果・記録なし・reject・`ok: false`・unavailable・書き込み回数と `busy` が不変）。
+    *   `node --test` は fail 0（6291件合格）、`node tools/check-rules.js` は違反0。
 
 ### タスク5: zip の手順（`edit/CanvasZipExporter.js` 新規）
 *   **作業内容** :

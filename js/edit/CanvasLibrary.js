@@ -1,6 +1,6 @@
 /**
  * 責務：キャンバス一覧の管理（起動時の復元・開く・新規作成・上書き・名前の変更・削除・切り替え処理・自動保存・保存失敗の状態）と、
- * プロジェクト・フォルダの構成（置き場所・開閉）の状態とその操作（作る・名前の変更・中身ごとの削除・移す）を担う。DOMに触れない。
+ * プロジェクト・フォルダの構成（置き場所・開閉）の状態とその操作（作る・名前の変更・中身ごとの削除・移す）、書き出しのための構成・記録を読むだけの照会を担う。DOMに触れない。
  */
 import { DocumentSerializer } from '../io/DocumentSerializer.js';
 import { toCanvasNameKey } from '../io/DocumentFileIO.js';
@@ -308,6 +308,15 @@ const AUTOSAVE_DELAY_MS = 500;
  *   - 削除したキャンバスの記録が復活しない理由：保留中の保存は(2)で破棄され、削除の開始から削除後の切り替え処理の手順5の終わり
  *     （`#enterCanvas`内）までの予約は`#isSwitching`で止められ（それ以降の予約は新しく開いたキャンバスのidで行われる）、
  *     削除前に生成済みの書き込みは削除より先に実行される（生成順）。削除のために`#openCanvasId`を`null`にする処理は設けない。
+ *
+ * ■ 読むだけの照会（`describeContainer(containerId)`・`readCanvasDocument(id)`。使い手はzipで保存の手順`CanvasZipExporter`）
+ *   - 状態を変えず、`#isBusy`・`#isSwitching`・保留・未保存・`issue`に触れない。自動保存・切り替え・保存先への書き込みを起こさないため、
+ *     「非同期保存と切り替えの順序の保証」「保存に失敗した変更の保持」「処理中の直列化」に関わらない。
+ *   - `describeContainer`（同期）：プロジェクト／フォルダの種類・名前と、その属するプロジェクトの全部を開いた行（閉じている印に関係なく）の新しい値。
+ *     読み込み中・入れ物でない識別子は`null`。`'unavailable'`でも答える（メモリ上の構成）。
+ *   - `readCanvasDocument`（非同期・rejectしない）：保存先の記録を`DocumentSerializer.deserialize`した結果をそのまま返す（`ok`が偽でも返し、`issue`を立てない）。
+ *     `'unavailable'`・記録が無い・読み出しの失敗は`null`。開いているキャンバスの記録は画面より古いことがあるので、その中身には`model.getItems()`を使うこと（呼ぶ側の決まり）。
+ *     読み込み中・処理中でも受ける。
  *
  * ■ 保存データの消去（`beginErase()`・`failErase()`。手順の持ち主は`SavedDataEraser`）
  *   - `beginErase()`（同期）：読み込み中・処理中でなければ（`'unavailable'`でも）受け、`#isBusy`・`#isErasing`を真にして知らせを消し、保留中の
@@ -1227,6 +1236,65 @@ export class CanvasLibrary {
         return resolveDropParent({
             tree: this.#tree, canvasIds: Array.from(this.#summaries.keys()), draggedId, targetId
         });
+    }
+
+    /**
+     * 入れ物（プロジェクト・フォルダ）の種類・名前と、その属するプロジェクトの全部を開いた一覧の行の照会（状態を変えない。zipで保存の手順が使う）。
+     * `#isBusy`・`#isSwitching`・保留・未保存・`issue`に触れず、自動保存・切り替え・書き込みを起こさない。`'unavailable'`でも答える（メモリ上の構成）。
+     * `rows`は`buildCanvasTreeRows`で作った新しい配列（閉じている印に関係なく全部を開いた行）。構成`#tree`そのものは渡さない。
+     * @param {string} containerId プロジェクトかフォルダの識別子
+     * @returns {{kind: string, id: string, name: string, rows: Array<import('./CanvasTreeRules.js').CanvasTreeRow>}|null}
+     *     読み込み中、またはプロジェクト・フォルダでない（キャンバス・無い識別子）ときは`null`
+     */
+    describeContainer(containerId) {
+        if (this.#isLoading) {
+            return null;
+        }
+        const kind = getContainerKind(this.#tree, containerId);
+        if (kind === null) {
+            return null;
+        }
+        const container = this.#tree.projects.find((project) => project.id === containerId)
+            ?? this.#tree.folders.find((folder) => folder.id === containerId);
+        return {
+            kind,
+            id: containerId,
+            name: container.name,
+            rows: buildCanvasTreeRows({
+                tree: this.#tree,
+                canvases: this.#namedCanvases(),
+                collapsedIds: [],
+                openCanvasId: this.#openCanvasId,
+                projectId: resolveProjectId(this.#tree, containerId)
+            })
+        };
+    }
+
+    /**
+     * ブラウザ内の記録を読んで`DocumentSerializer.deserialize`した結果を返す（読むだけ。状態を変えない）。
+     * `#isBusy`・`#isSwitching`・保留・未保存・`issue`に触れず、書き込み・自動保存・切り替えを起こさない。読み込み中・処理中でも受ける。
+     * 開いているキャンバスの記録は画面より古いことがある（自動保存の前の編集を含まない）ので、開いているキャンバスの中身には使わず
+     * `model.getItems()`を使うこと（呼ぶ側の決まり）。rejectしない。
+     * @param {string} id キャンバスの識別子
+     * @returns {Promise<import('../io/DocumentSerializer.js').DeserializeResult|null>}
+     *     `deserialize`の結果（`ok`が偽でもそのまま）。`'unavailable'`（保存先を呼ばない）・記録が無い・読み出しの失敗は`null`
+     */
+    async readCanvasDocument(id) {
+        if (this.#issue === 'unavailable') {
+            return null;
+        }
+        let record;
+        try {
+            record = await this.#storage.getRecord(id);
+        } catch (error) {
+            console.warn('CanvasLibrary: キャンバスの記録を読み出せませんでした。', id, error);
+            return null;
+        }
+        if (!record) {
+            console.warn('CanvasLibrary: キャンバスの記録が見つかりません。', id);
+            return null;
+        }
+        return DocumentSerializer.deserialize(record.document);
     }
 
     /**
