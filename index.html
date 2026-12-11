@@ -44,6 +44,9 @@
             --png-export-input-width: 80px;   /* 小窓の幅・高さの欄の幅 */
             /* 名前がぶつかったときの小窓（#canvas-conflict-dialog）の寸法 */
             --canvas-conflict-dialog-width: 300px; /* 小窓の幅 */
+            /* ドロップの読み込みの結果の一覧の小窓（#drop-report-dialog）の寸法 */
+            --drop-report-dialog-width: 380px;   /* 小窓の幅 */
+            --drop-report-body-max-height: 50vh; /* 中身の最大の高さ（超えたら中でスクロール） */
             /* カラーピッカーの小窓（#color-picker-dialog）と市松模様の寸法（値は目安。名前は配色の--color-と区別するため--picker-・--checker-で始める） */
             --picker-square-size: 200px;      /* 色の四角の一辺（色相・アルファの帯の高さも同じ） */
             --picker-bar-width: 16px;         /* 色相・アルファの帯の幅 */
@@ -1467,6 +1470,51 @@
             gap: 8px;
             margin: 10px;
         }
+        /* ドロップの読み込みの結果の一覧の小窓（palette/DropReportDialogが開閉する。showModal()で最上位の層に出るためz-indexは持たない）。
+           配色・形は名前がぶつかったときの小窓と同じ、寸法は上の:rootの--drop-report-dialog-width・--drop-report-body-max-heightを使う */
+        .drop-report-dialog {
+            width: var(--drop-report-dialog-width);
+            box-sizing: border-box;
+            padding: 0;
+            background-color: var(--color-frame-background);
+            color: var(--color-text);
+            border: 1px solid var(--color-divider);
+            box-shadow: 0 2px 8px var(--color-shadow);
+        }
+        .drop-report-dialog::backdrop {
+            background-color: var(--color-modal-backdrop);
+        }
+        .drop-report-title {
+            padding: 6px 10px;
+            background-color: var(--color-panel-header-background);
+            font-size: 13px;
+        }
+        .drop-report-body {
+            max-height: var(--drop-report-body-max-height);
+            overflow-y: auto;
+            margin: 10px 10px 0;
+            font-size: 13px;
+        }
+        .drop-report-section-title {
+            margin-top: 8px;
+            font-weight: bold;
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+        .drop-report-section-title:first-child {
+            margin-top: 0;
+        }
+        .drop-report-list {
+            margin: 4px 0 0;
+            padding-left: 20px;
+            overflow-wrap: anywhere;
+        }
+        .drop-report-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin: 10px;
+        }
         /* 市松模様（半透明の色の下に見せる共通のクラス。使う所：カラーピッカーのアルファの帯・新旧の色見本・オプションバーの色の欄）。
            明暗2色は配色の定義の--color-checker-*、1マスの一辺は:rootの--checker-size */
         .color-checker {
@@ -1851,6 +1899,16 @@
             <button type="button" id="canvas-conflict-overwrite" class="tool-btn">上書き</button>
             <button type="button" id="canvas-conflict-rename" class="tool-btn">リネーム</button>
             <button type="button" id="canvas-conflict-cancel" class="tool-btn">キャンセル</button>
+        </div>
+    </dialog>
+    <!-- ドロップの読み込みの結果の一覧の小窓。開閉・見出しの文言は palette/DropReportDialog が持ち、中身（#drop-report-body）は JS が書く。
+         中身の区分（読めなかった・一部読めなかった・図形がなかった・使わなかった画像・開けなかった・保存できなかった）は edit/CanvasDropRules の DropReport。
+         <form> は使わない（Enter の扱いを DropReportDialog の1か所にするため） -->
+    <dialog id="drop-report-dialog" class="drop-report-dialog" aria-labelledby="drop-report-title">
+        <div id="drop-report-title" class="drop-report-title">読み込みの結果</div>
+        <div id="drop-report-body" class="drop-report-body"></div>
+        <div class="drop-report-buttons">
+            <button type="button" id="drop-report-ok" class="tool-btn">OK</button>
         </div>
     </dialog>
     <!-- カラーピッカーの小窓。palette/ColorPickerDialog が開閉し（showModal。位置は押した色の欄の左下に合わせて JS が left・top を入れ、間は --picker-anchor-gap）、

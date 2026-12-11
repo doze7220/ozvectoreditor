@@ -311,6 +311,20 @@ describe('CanvasPalette 通知・状態表示の文言と配線', () => {
         assert.equal(messages[4], '本当に消去しますか？この操作は取り消せません。');
     });
 
+    it('confirmDropFiles：開く／インポートの文面（個数入り）をwindow.confirmへ渡し、結果をそのまま返す', () => {
+        const messages = [];
+        let answer = true;
+        installGlobal('window', { confirm: (message) => { messages.push(message); return answer; } });
+        const palette = new CanvasPalette(createFakeRoot(), createActions().actions);
+        assert.equal(palette.confirmDropFiles({ count: 11, isImport: false }), true);
+        answer = false;
+        assert.equal(palette.confirmDropFiles({ count: 12, isImport: true }), false);
+        assert.deepEqual(messages, [
+            '11個のファイルを開きます。よろしいですか？',
+            '12個のファイルを今のキャンバスへインポートします。よろしいですか？'
+        ]);
+    });
+
     it('render：issueのwriteFailedの文言は「出力（JS）」を含み「作業ファイル」を含まない', (t) => {
         const { palette, root } = createWired(t);
         palette.render(createState({ issue: 'writeFailed' }));

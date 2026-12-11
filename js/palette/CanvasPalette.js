@@ -233,6 +233,8 @@ const LOADING_TEXT = '読み込み中…';
  *     （`CanvasLibrary`の注入関数から呼ばれる。配線の有無によらず動く）。
  *   - 保存データをすべて消去するとき（公開メソッド`confirmEraseSavedData()`）：`window.confirm`を2回まで表示する（1回目「…すべて消去します。必要なプロジェクトは、先に「ファイル」→「開いているプロジェクトをzipで保存する」で、プロジェクトごとに書き出してください。消去しますか？」がOKのときだけ
  *     2回目「本当に消去しますか？この操作は取り消せません。」）。両方OKで`true`（`SavedDataEraser`の注入関数から呼ばれる。配線の有無によらず動く）。
+ *   - ドロップで落としたバラのファイルが11個以上のとき（公開メソッド`confirmDropFiles({ count, isImport })`）：`window.confirm`で「n個のファイルを開きます／今のキャンバスへインポートします。よろしいですか？」を表示し、結果を返す
+ *     （`CanvasDropImporter`の注入関数から呼ばれる。配線の有無によらず動く）。
  *   - 開く（ファイル）で名前がぶつかって［リネーム］が選ばれたとき（公開メソッド`promptCanvasName(initialName)`）：`window.prompt('キャンバス名を入力してください', initialName)`の結果を返す
  *     （`CanvasFileOperations`の注入関数から呼ばれる。配線の有無によらず動く）。
  *   - 押されたボタンにフォーカスが残ると`Enter`で再度押されるため、操作の処理前に押されたボタンの`blur()`を呼ぶ。
@@ -685,6 +687,18 @@ export class CanvasPalette {
             return false;
         }
         return window.confirm('本当に消去しますか？この操作は取り消せません。');
+    }
+
+    /**
+     * ドロップで落としたバラのファイルが多いとき、読み込む前に利用者に確認する（`window.confirm`）。
+     * 配線の有無（`#isWired`）によらず動く。
+     * @param {{ count: number, isImport: boolean }} options `count`＝バラのファイルの数、`isImport`＝`true`なら今のキャンバスへインポート・それ以外は開く
+     * @returns {boolean} 「OK」なら`true`
+     */
+    confirmDropFiles({ count, isImport }) {
+        return window.confirm(isImport === true
+            ? `${count}個のファイルを今のキャンバスへインポートします。よろしいですか？`
+            : `${count}個のファイルを開きます。よろしいですか？`);
     }
 
     /**

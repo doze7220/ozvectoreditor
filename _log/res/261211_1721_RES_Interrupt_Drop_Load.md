@@ -357,7 +357,7 @@
         *   テストは置かない（DOM に依存する UI 部品。今もテストは無い）。テストプレイで確かめる項目は5章に書く。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク8を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク9: 一覧の小窓と数の確認（`palette/DropReportDialog.js` 新規・`CanvasPalette.confirmDropFiles`・`index.html`）
+*   [x] タスク9: 一覧の小窓と数の確認（`palette/DropReportDialog.js` 新規・`CanvasPalette.confirmDropFiles`・`index.html`）
     *   **監査** : あり（新しい UI 部品とモーダルのキーの扱い）
     *   **対象ファイル** :
         *   `./js/palette/DropReportDialog.js` :（新規）
@@ -458,7 +458,11 @@
 
 ### タスク9: 一覧の小窓と数の確認
 *   **作業内容** :
-    *   (未記入)
+    *   `js/palette/DropReportDialog.js` を新規作成：`show(report)`（`Promise<void>`。空でない区分ごとに見出し `div.drop-report-section-title` と `ul.drop-report-list > li`（`textContent`）を `replaceChildren` で入れ、`showModal()`・［OK］へフォーカス。［OK］・`Esc`・`cancel` で閉じて解決。配線なし・開いている間は直ちに解決）。区分の表（6区分・文言はこのファイルだけ。`partial` は `名前（n個）`）、typedef `DropReport` の二重定義、`document` の capture の `keydown`（`CanvasNameConflictDialog` と同じ判定順）。要素欠けは `console.warn` して配線しない。import なし。
+    *   `js/palette/CanvasPalette.js`：`confirmDropFiles({ count, isImport })`（`window.confirm`）と、クラス JSDoc「■ 操作」に1項を追加。
+    *   `index.html`：`#drop-report-dialog`（見出し・`#drop-report-body`・［OK］`#drop-report-ok`）と直前の HTML コメント、CSS（`.drop-report-*`）、`:root` に `--drop-report-dialog-width: 380px`・`--drop-report-body-max-height: 50vh`。
+    *   `test/palette/CanvasPalette.test.js`：`confirmDropFiles` のテストを追加。`DropReportDialog` のテストは置かない（計画どおり）。
+    *   開発資料への影響：追記なし（2章記載のとおり、タスク12で反映）。
 
 ### タスク10: 引いている間の帯と受け口
 *   **作業内容** :
