@@ -325,7 +325,7 @@
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク15: 開発資料の反映（固定タスク）
+*   [x] タスク15: 開発資料の反映（固定タスク）
     *   **監査** : なし（資料の反映）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（更新）
@@ -413,7 +413,7 @@
 
 ### タスク15: 開発資料の反映
 *   **作業内容** :
-    *   (未記入)
+    *   `PROJECT_ARCHITECTURE.md` に3点反映：1章 `io/` の行の保存先の括弧に「書き出していない変更の印」、「表で照らせない、判断の要る向き」の `edit/` 内の import の項に `CanvasLibrary` → `UnexportedMarkRules`、`UnexportedMarkRules` → `CanvasTreeRules` の形、2章の責務の持ち主に印の1行。`import-rules` の表は未変更。`node tools/check-rules.js` 終了コード0。
 
 ## 5. 懸念事項・要確認ポイント
 *   **【関係する範囲】の外で読んだもの**：`js/io/DocumentFileIO.js` の `toCanvasName`・`toFileBaseName`（ファイルから求めた名前の形と、空のときの扱いを確かめるため）、`js/edit/CanvasNameRules.js` の `normalizeName`（作った名前と比べる正規化を確かめるため）、`test/edit/CanvasLibrary.*.test.js`・`test/edit/InsertTarget.flow.test.js`・`test/edit/CanvasFileOperations.*.test.js`・`test/edit/CanvasZipExporter.test.js`・`test/palette/CanvasPalette.test.js` の偽物の作り方（新しい口でテストが落ちないタスクの順を決めるため）、`index.html` の `.canvas-row-open` の CSS（斜体の規則の置き場所と省略表示を確かめるため）。

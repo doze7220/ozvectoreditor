@@ -29,7 +29,7 @@ AIは新規にファイルを作成、あるいはログを記録する際、必
 │   ├── palette/   # 自己完結するUI部品（DOM操作専任）。VectorModel・図形データ・選択状態に関与せず、受け取るのは注入された値とコールバックのみ。オプションバーのまとまりごとに1ファイル。自己完結するUI部品はここに追加する
 │   ├── wiring/    # DOMの取得・購読の登録・同期の配線。判定・計算の規則は持たず、core/ の規則と部品・palette/ のUI部品・edit/ の照会・asset/sprite/ のスプライトの描画・注入された関数・core/ の状態を持つクラスのメソッドへ渡すだけ
 │   ├── edit/      # io/・core/ の機能を組み合わせて図形一式を扱う手順。DOM・図形種別の分岐・図形固有のプロパティ名（例外は StylePanelRules・ShapeStyleEditor。共通プロパティのスタイル7つ（線の色・太さ・線の位置・線の端・線の角・塗りの色・塗りのグラデーション）を読む）・図形のid形式・操作モードを知らず、InputTracker に依存しない。状態を持つ依存（VectorModel・HistoryManager・CanvasStorage など）と操作モードに依存する判定・処理は注入で受け取る（実体は main.js が与える）。core/ から使うのは規則のファイルだけ
-│   ├── io/        # 作業データ形式の変換・スプライト（書き出し形式）の組み立て・書き出したスプライトJSのPNG用の<canvas>への描き出し・開く／インポートで選ばれたファイルの中身の判別・保存先（IndexedDB のキャンバスの記録・キャンバスの一覧の構成（プロジェクト・フォルダ・置き場所・開閉）と下絵の記録・localStorage）の読み書きとすべて消す口とファイルの読み書き（読み取り（画像のデコードを含む）・ダウンロード）と、ドラッグ＆ドロップで落とした物（ファイル・フォルダ）の取り出しと中身の読み取りと、複数のファイルをまとめる zip のバイト列の組み立てのみ
+│   ├── io/        # 作業データ形式の変換・スプライト（書き出し形式）の組み立て・書き出したスプライトJSのPNG用の<canvas>への描き出し・開く／インポートで選ばれたファイルの中身の判別・保存先（IndexedDB のキャンバスの記録・キャンバスの一覧の構成（プロジェクト・フォルダ・置き場所・開閉）・書き出していない変更の印と下絵の記録・localStorage）の読み書きとすべて消す口とファイルの読み書き（読み取り（画像のデコードを含む）・ダウンロード）と、ドラッグ＆ドロップで落とした物（ファイル・フォルダ）の取り出しと中身の読み取りと、複数のファイルをまとめる zip のバイト列の組み立てのみ
 │   └── check/     # スプライト確認用ページの起動・ファイルの判定・描画
 ├── asset/
 │   ├── icon/      # WEBアイコン（ブラウザのタブなどに出る4つのPNG）。HTMLの<link>だけが使う。JSからはimportしない
@@ -87,7 +87,7 @@ tools/         -> js/io/      出元だけ: check-ozve  先だけ: FileContentRe
 
 *   表で照らせない、判断の要る向き（監査で見る）：
     *   `edit/ → core/` で import するのは `core/` の状態を持たない規則のファイルのみ（`VectorModel` と、履歴の `beginEdit`・`commitEdit` の口（`HistoryManager`）は注入で受け取る）。
-    *   `edit/` 内の import は、1件の編集操作の手順・UIの手順がその規則を import する形と、規則の `StylePanelRules`・`FillGradientRules` が色の規則 `ColorRules` を、`StylePanelRules` がグラデーションの規則 `FillGradientRules` を import する形と、下絵の規則 `UnderlayRules` が位置の欄・不透明度の欄の規則 `PositionInputRules`・`OpacityFieldRules` を import する形と、キャンバスの一覧の管理 `CanvasLibrary` が木の規則 `CanvasTreeRules`・名前の規則 `CanvasNameRules` を、`CanvasNameRules` が `CanvasTreeRules` を import する形と、zip の手順 `CanvasZipExporter` が zip の中身の一覧の規則 `CanvasZipRules` を import する形と、ドロップの手順 `CanvasDropImporter` がドロップの計画の規則 `CanvasDropRules` を、`CanvasDropRules` が木の規則 `CanvasTreeRules` を import する形だけ。
+    *   `edit/` 内の import は、1件の編集操作の手順・UIの手順がその規則を import する形と、規則の `StylePanelRules`・`FillGradientRules` が色の規則 `ColorRules` を、`StylePanelRules` がグラデーションの規則 `FillGradientRules` を import する形と、下絵の規則 `UnderlayRules` が位置の欄・不透明度の欄の規則 `PositionInputRules`・`OpacityFieldRules` を import する形と、キャンバスの一覧の管理 `CanvasLibrary` が木の規則 `CanvasTreeRules`・名前の規則 `CanvasNameRules`・印の規則 `UnexportedMarkRules` を、`CanvasNameRules`・`UnexportedMarkRules` が `CanvasTreeRules` を import する形と、zip の手順 `CanvasZipExporter` が zip の中身の一覧の規則 `CanvasZipRules` を import する形と、ドロップの手順 `CanvasDropImporter` がドロップの計画の規則 `CanvasDropRules` を、`CanvasDropRules` が木の規則 `CanvasTreeRules` を import する形だけ。
     *   `shapes/` 内は、規則のファイルが図形クラス・ほかの規則のファイルを import する。
     *   `wiring/` が `core/` の状態を持つ部品を生成して持つのは、`ItemListRowDrag`・`CanvasListRowDrag`・`SidePanelWiring` の `DragTracker` の3つだけ（ほかは注入された部品のメソッドを呼ぶだけ）。
     *   表の `js/core/ -> js/shapes/` の行の細部：`RotationRules` が `ShapeGeometry` から import するのは `applyAffineTransformToPoint` のみ。`(型参照)` の行の型参照が指すのは `ShapeGeometry` の `AffineTransform`。
@@ -127,6 +127,7 @@ tools/         -> js/io/      出元だけ: check-ozve  先だけ: FileContentRe
 *   下絵の状態（どのキャンバスのものか・画像・位置・倍率・不透明度）とその保存先への読み書きの手順 → `js/edit/UnderlayController.js` だけ
 *   キャンバスの一覧の木（プロジェクト・フォルダ・キャンバスの親子・並び・既定のプロジェクトへのみなし・開いているプロジェクトの中身の行・プロジェクトの一覧の並び・開くキャンバスの候補の選び方・落とし先）の規則 → `js/edit/CanvasTreeRules.js` だけ（構成の状態と、開いているプロジェクトの求め方・プロジェクトごとの最後に開いていたキャンバスの覚え・候補の最終更新日時の新しい順の並べ方は `js/edit/CanvasLibrary.js` だけが持つ）
 *   保存データをすべて消す手順 → `js/edit/SavedDataEraser.js` だけ
+*   書き出していない変更の印（キャンバスごとの印・開いているキャンバスの基準）の状態とその保存先への読み書き → `js/edit/CanvasLibrary.js` だけ（印の決め方と消去の確認に並べる順は `js/edit/UnexportedMarkRules.js`、取り消しの履歴の上の今の状態の見分けは `js/core/HistoryManager.js` の `getStateToken`）
 *   キャンバス・プロジェクト・フォルダの名前の正規化と同じ名前の判定・新しい名前の付け方 → `js/edit/CanvasNameRules.js` だけ（書き出すファイル名が同じになるかの比べ方の元は `js/io/DocumentFileIO.js` の `toCanvasNameKey`）
 *   zip のバイト列の形（格納・CRC-32・名前の UTF-8 の印・日時の形） → `js/io/ZipArchive.js` の `buildZipArchive` だけ（zip のファイル名・拡張子・MIMEタイプ・ダウンロードは `js/io/DocumentFileIO.js`）
 *   キャンバスを zip に入れるときのパスの一覧（包む／包まない・並びの使い方・名前の変え方の当て方・同じフォルダの合わせ方・ぶつかりの番号） → `js/edit/CanvasZipRules.js` の `listCanvasZipEntries` だけ（親・並びは `CanvasTreeRules` の行、名前の変え方とパスの比べ方の元（`toZipPathKey`）は `DocumentFileIO`）
