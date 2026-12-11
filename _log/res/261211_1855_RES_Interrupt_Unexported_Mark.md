@@ -177,7 +177,7 @@
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク3: 印の規則（`edit/UnexportedMarkRules.js` 新規）
+*   [x] タスク3: 印の規則（`edit/UnexportedMarkRules.js` 新規）
     *   **監査** : あり（新しい規則のファイル）
     *   **対象ファイル** :
         *   `./js/edit/UnexportedMarkRules.js` :（新規）
@@ -350,7 +350,8 @@
 
 ### タスク3: 印の規則（`edit/UnexportedMarkRules.js` 新規）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/edit/UnexportedMarkRules.js` を新規作成。責務定義3行以内、import は `CanvasTreeRules` の `listProjects`・`buildCanvasTreeRows`（と同ファイルの `NODE_KIND`。行の種類の判定用）。`resolveOpenCanvasMark`・`resolveCreatedCanvasMark`・`resolveExportedMark`（`'setOpen'`/`'clear'`/`'keep'`）・`readUnexportedCanvasIds`・`listUnexportedCanvases` を実装し、typedef `ExportedMarkPoint`・`ExportedMarkResolution`・`UnexportedCanvasItem` と判定表の JSDoc を付けた。
+    *   `test/edit/UnexportedMarkRules.test.js` を新規作成（15件）。`node --test` fail 0（6472件）、`node tools/check-rules.js` 終了コード0。
 
 ### タスク4: 保存先に印の読み書き（`CanvasStorage`）
 *   **作業内容** :
