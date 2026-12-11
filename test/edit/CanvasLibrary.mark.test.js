@@ -1,5 +1,5 @@
 /**
- * 責務: CanvasLibrary の書き出していない変更の印（保存されていた印の読み出し・一覧の行・照会・消したときの書き込み）を検証する。
+ * 責務: CanvasLibrary の書き出していない変更の印（保存されていた印の読み出し・一覧の行・照会・消したときの書き込み・履歴と名前の変更による付け外し）を検証する。
  * 実物のVectorModel・HistoryManager・SnapshotAdapterとメモリ上の偽の保存先を組み合わせ、公開APIだけを通す。
  */
 import { describe, it } from 'node:test';
@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import { CanvasLibrary } from '../../js/edit/CanvasLibrary.js';
 import { SnapshotAdapter } from '../../js/edit/SnapshotAdapter.js';
 import { VectorModel } from '../../js/core/VectorModel.js';
-import { HistoryManager } from '../../js/core/HistoryManager.js';
+import { HistoryManager, HISTORY_LIMIT } from '../../js/core/HistoryManager.js';
+import { Rect } from '../../js/shapes/Rect.js';
 
 /**
  * console.warn を、そのテストの終了時に自動で元へ戻るモックへ置き換えて抑止する。
@@ -106,25 +107,58 @@ function createFakeStorage(state) {
 }
 
 /**
- * 実物を組み合わせた`CanvasLibrary`を作る。
+ * 実物を組み合わせた`CanvasLibrary`と、その図形一式・履歴を作る。
  * @param {object} state - 偽の保存先の状態
- * @returns {object} ライブラリ
+ * @param {object} [storageOverrides] - 偽の保存先の口を差し替えるオブジェクト
+ * @returns {{library: CanvasLibrary, model: VectorModel, history: HistoryManager}} ライブラリ・図形一式・履歴
  */
-function createLibrary(state) {
+function createEnv(state, storageOverrides = {}) {
     const model = new VectorModel();
     const adapter = new SnapshotAdapter({ model, shouldRestoreSelection: () => true });
     const history = new HistoryManager({
         capture: () => adapter.capture(),
         restore: (snapshot) => adapter.restore(snapshot)
     });
-    return new CanvasLibrary({
-        storage: createFakeStorage(state),
+    const library = new CanvasLibrary({
+        storage: { ...createFakeStorage(state), ...storageOverrides },
         model,
         historyManager: history,
         prepareSwitch: () => {},
         resetView: () => {},
         confirmOpenUnsaved: () => true
     });
+    return { library, model, history };
+}
+
+/**
+ * 実物を組み合わせた`CanvasLibrary`を作る。
+ * @param {object} state - 偽の保存先の状態
+ * @returns {object} ライブラリ
+ */
+function createLibrary(state) {
+    return createEnv(state).library;
+}
+
+/**
+ * 実物の履歴で図形を1つ足す編集を1回記録する。
+ * @param {{model: VectorModel, history: HistoryManager}} env - 図形一式・履歴
+ * @param {string} [groupKey] - まとめの鍵
+ * @returns {void}
+ */
+function addRect(env, groupKey) {
+    env.history.beginEdit();
+    env.model.addShape(new Rect(0, 0, 10, 10, '#112233', 2, null));
+    env.history.commitEdit(groupKey);
+}
+
+/**
+ * 開いているキャンバスに印があるか。
+ * @param {CanvasLibrary} library - ライブラリ
+ * @returns {boolean} 印があるか
+ */
+function isOpenMarked(library) {
+    const state = library.getState();
+    return state.rows.find((row) => row.kind === 'canvas' && row.id === state.openCanvasId).unexported;
 }
 
 /**
@@ -242,3 +276,192 @@ describe('CanvasLibrary: 書き出していない変更の印の読み出し・�
         assert.equal(state.writes.length, 0);
     });
 });
+
+describe('CanvasLibrary: 履歴・名前の変更による印の付け外し', () => {
+    /**
+     * 印の無いキャンバスAを開いた直後の環境を作る。
+     * @param {import('node:test').TestContext} t - テストコンテキスト
+     * @returns {Promise<{state: object, ids: object, env: object}>} 環境
+     */
+    async function openUnmarked(t) {
+        silenceWarn(t);
+        const { state, ids } = await seedThreeCanvases();
+        state.lastOpenedId = ids.a;
+        const env = createEnv(state);
+        await env.library.start();
+        assert.equal(env.library.getState().openCanvasId, ids.a);
+        assert.equal(isOpenMarked(env.library), false);
+        return { state, ids, env };
+    }
+
+    it('編集で印が付き、取り消しで外れ、やり直しで付く', async (t) => {
+        const { env } = await openUnmarked(t);
+        addRect(env);
+        assert.equal(isOpenMarked(env.library), true);
+        env.history.undo();
+        assert.equal(isOpenMarked(env.library), false);
+        env.history.redo();
+        assert.equal(isOpenMarked(env.library), true);
+        await env.library.flushPendingSave();
+    });
+
+    it('(1) 基準まで取り消してから別の編集をすると付き、取り消しで基準に戻れば外れる', async (t) => {
+        const { env } = await openUnmarked(t);
+        addRect(env, 'x');
+        env.history.undo();
+        assert.equal(isOpenMarked(env.library), false);
+        addRect(env, 'y');
+        assert.equal(isOpenMarked(env.library), true);
+        env.history.undo();
+        assert.equal(isOpenMarked(env.library), false);
+        await env.library.flushPendingSave();
+    });
+
+    it('(2) 基準の直後の編集が畳まれたら、取り消し・やり直しで外れない', async (t) => {
+        const { env } = await openUnmarked(t);
+        addRect(env, 'same');
+        addRect(env, 'same');
+        assert.equal(isOpenMarked(env.library), true);
+        env.history.undo();
+        assert.equal(isOpenMarked(env.library), false);
+        env.history.redo();
+        assert.equal(isOpenMarked(env.library), true);
+        await env.library.flushPendingSave();
+    });
+
+    it('(3) 上限を超える編集の後は、全部取り消しても外れない', async (t) => {
+        const { env } = await openUnmarked(t);
+        for (let i = 0; i < HISTORY_LIMIT + 5; i++) {
+            addRect(env);
+        }
+        assert.equal(isOpenMarked(env.library), true);
+        while (env.history.undo()) {
+            // 取り消せなくなるまで戻す
+        }
+        assert.equal(isOpenMarked(env.library), true);
+        await env.library.flushPendingSave();
+    });
+
+    it('requestSave()だけでは印が付かない（フォルダの開閉）', async (t) => {
+        const { env } = await openUnmarked(t);
+        env.library.requestSave();
+        assert.equal(isOpenMarked(env.library), false);
+        await env.library.flushPendingSave();
+    });
+
+    it('名前の変更で印が付き（開いていないキャンバスも）、取り消しでは外れない', async (t) => {
+        const { env, ids } = await openUnmarked(t);
+        assert.equal(await env.library.renameCanvas(ids.b, 'B2'), true);
+        const rowB = env.library.getState().rows.find((row) => row.id === ids.b);
+        assert.equal(rowB.unexported, true);
+        assert.equal(rowB.name, 'B2');
+        assert.equal(await env.library.renameCanvas(ids.a, 'A2'), true);
+        assert.equal(isOpenMarked(env.library), true);
+        addRect(env);
+        env.history.undo();
+        assert.equal(isOpenMarked(env.library), true);
+        await env.library.flushPendingSave();
+    });
+
+    it('同じ名前への変更では印が付かない', async (t) => {
+        const { env } = await openUnmarked(t);
+        assert.equal(await env.library.renameCanvas(env.library.getState().openCanvasId, 'A'), false);
+        assert.equal(isOpenMarked(env.library), false);
+    });
+
+    it('印のあるキャンバスを開き直すと取り消しで外れず、印の無いキャンバスは編集後の取り消しで外れる', async (t) => {
+        const { state, ids } = await seedThreeCanvases();
+        silenceWarn(t);
+        state.unexported = [ids.a];
+        state.lastOpenedId = ids.a;
+        const env = createEnv(state);
+        await env.library.start();
+        assert.equal(isOpenMarked(env.library), true);
+        addRect(env);
+        env.history.undo();
+        assert.equal(isOpenMarked(env.library), true);
+        assert.equal(await env.library.openCanvas(ids.b), true);
+        assert.equal(isOpenMarked(env.library), false);
+        addRect(env);
+        assert.equal(isOpenMarked(env.library), true);
+        env.history.undo();
+        assert.equal(isOpenMarked(env.library), false);
+        assert.equal(await env.library.openCanvas(ids.a), true);
+        assert.equal(isOpenMarked(env.library), true);
+        await env.library.flushPendingSave();
+    });
+
+    it('印が変わるとonChangeが呼ばれる', async (t) => {
+        const { env } = await openUnmarked(t);
+        let count = 0;
+        env.library.onChange(() => {
+            count += 1;
+        });
+        addRect(env);
+        const afterEdit = count;
+        assert.equal(afterEdit >= 1, true);
+        env.history.undo();
+        assert.equal(count > afterEdit, true);
+        await env.library.flushPendingSave();
+    });
+
+    it('書いた値（setUnexportedCanvasIds）が最新のメモリと同じ', async (t) => {
+        const { state, ids, env } = await openUnmarked(t);
+        addRect(env);
+        assert.deepEqual(state.writes[state.writes.length - 1], [ids.a]);
+        await env.library.renameCanvas(ids.b, 'B2');
+        assert.deepEqual([...state.writes[state.writes.length - 1]].sort(), [ids.a, ids.b].sort());
+        env.history.undo();
+        assert.deepEqual(state.writes[state.writes.length - 1], [ids.b]);
+        await env.library.flushPendingSave();
+    });
+
+    it('印の書き込みが失敗（reject・同期の例外）しても、issueとhasUnsavedChangesは変わらない', async (t) => {
+        silenceWarn(t);
+        const failures = {
+            reject: () => Promise.reject(new Error('書けない')),
+            throws: () => {
+                throw new Error('同期の例外');
+            }
+        };
+        for (const [label, setUnexportedCanvasIds] of Object.entries(failures)) {
+            const { state, ids } = await seedThreeCanvases();
+            state.lastOpenedId = ids.a;
+            const control = createEnv(createCloneState(state));
+            await control.library.start();
+            const env = createEnv(state, { setUnexportedCanvasIds, renameRecord: () => Promise.resolve(true) });
+            await env.library.start();
+            const before = { issue: env.library.getState().issue, unsaved: env.library.hasUnsavedChanges() };
+            addRect(env);
+            addRect(control);
+            await Promise.resolve();
+            assert.equal(isOpenMarked(env.library), true, label);
+            assert.equal(env.library.getState().issue, control.library.getState().issue, label);
+            assert.equal(env.library.hasUnsavedChanges(), control.library.hasUnsavedChanges(), label);
+            assert.equal(env.library.getState().issue, before.issue, label);
+            env.history.undo();
+            assert.equal(isOpenMarked(env.library), false, label);
+            assert.equal(await env.library.renameCanvas(ids.b, 'B2'), true, label);
+            await Promise.resolve();
+            assert.equal(env.library.getState().issue, before.issue, label);
+            await env.library.flushPendingSave();
+            await control.library.flushPendingSave();
+            assert.equal(env.library.hasUnsavedChanges(), control.library.hasUnsavedChanges(), label);
+        }
+    });
+});
+
+/**
+ * 偽の保存先の状態を複製する（比較用の別のライブラリに渡す）。
+ * @param {object} state - 元の状態
+ * @returns {object} 複製した状態
+ */
+function createCloneState(state) {
+    return {
+        records: new Map([...state.records].map(([id, record]) => [id, JSON.parse(JSON.stringify(record))])),
+        tree: JSON.parse(JSON.stringify(state.tree)),
+        lastOpenedId: state.lastOpenedId,
+        unexported: null,
+        writes: []
+    };
+}

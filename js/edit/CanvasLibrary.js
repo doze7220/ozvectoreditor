@@ -14,7 +14,7 @@ import {
     resolveFirstProjectId, resolveParentId, resolveProjectId, resolveDropParent, moveNode, removeCanvases, removeContainer,
     placeCanvasIfMissing, addProject, addFolder, renameContainer, orderOpenCandidates
 } from './CanvasTreeRules.js';
-import { readUnexportedCanvasIds, listUnexportedCanvases } from './UnexportedMarkRules.js';
+import { readUnexportedCanvasIds, listUnexportedCanvases, resolveOpenCanvasMark } from './UnexportedMarkRules.js';
 
 /**
  * 自動保存の待ち時間（ミリ秒）。最後の変更通知（historyManager.onChange）からこの時間が経ったら1回保存する。
@@ -135,6 +135,13 @@ const AUTOSAVE_DELAY_MS = 500;
  *   - 起動時：`start()`が`getUnexportedCanvasIds()`を他の`meta`の読み出しと同じ並びで読み、検証を通った記録の識別子だけを残す
  *     （配列でない・無ければ印なし）。読み出しの失敗は他と同じ`'unavailable'`。
  *   - 消したとき：`#forgetCanvases`が消したキャンバスの印もメモリから除き、変わったら書く。
+ *   - 基準と付け外し：基準`#exportBaseline`は`#enterCanvas`の手順6で`historyManager.clear()`の後に置く（入ったキャンバスに印が無ければ`getStateToken()`、あれば`null`）。
+ *     履歴の変化（`historyManager.onChange`）のたびに`#refreshOpenCanvasMark()`が`resolveOpenCanvasMark`（基準が`null`なら付く、そうでなければ今の識別と違えば付く）で
+ *     開いているキャンバスの印を決め、変わったら通知する。開いているキャンバスが無い・`#isSwitching`が真の間は変えない（切り替え中の`clear()`の通知で
+ *     古いキャンバスに印を付けないため。削除の`await`中の編集は、削除に失敗したときに`#deleteOpenCanvases`が`#refreshOpenCanvasMark()`で反映する）。
+ *     `requestSave()`（図形の一覧のフォルダの開閉）は印に触れない。消去中もメモリの印は変える（書かない）。
+ *   - 名前の変更：実際に変わったときにそのキャンバスの印を付ける（開いていないキャンバスも）。開いているキャンバスなら`#exportBaseline = null`にするので、
+ *     名前を変えた後は取り消しでは外れない。同じ名前・ぶつかり・不受理では変えない。
  *
  * ■ 自動保存
  *   - 契機は`historyManager.onChange`（編集操作の記録・取り消し・やり直しの適用成功・`clear()`での破棄）と、履歴によらない`requestSave()`
@@ -294,6 +301,7 @@ const AUTOSAVE_DELAY_MS = 500;
  *   - 受理時はメモリ上の要約の名前を更新して通知し、保存先は名前のみ書き換える（`renameRecord`）。失敗時は`'writeFailed'`
  *     （メモリ上の名前は新しいまま。開いているキャンバスなら次の自動保存で記録の名前も揃う）。
  *   - 最終更新日時は図形一式の変更ではないため更新しない（削除後・起動時に開くキャンバスの順に使う）。
+ *   - 書き出していない変更の印：名前が実際に変わったとき、そのキャンバスの印を付ける（開いているキャンバスなら基準を`null`にし、取り消しでは外れない。「■ 書き出していない変更の印」参照）。
  *
  * ■ プロジェクト・フォルダの操作（`createProject()`・`createFolder()`・`renameNode(id, rawName)`・`deleteNode(id)`・`moveNode(id, parentId)`、照会`resolveDropParent(draggedId, targetId)`）
  *   - 受理条件はどれも読み込み中・処理中・`'unavailable'`でない（`MenuItemRules.isCanvasManageLocked`と同じ）。`#isBusy`で直列化し、受理したら知らせを消し、rejectしない。
@@ -388,7 +396,7 @@ export class CanvasLibrary {
     #model;
 
     /**
-     * 編集操作の履歴（onChange・clearのみ使用）。
+     * 編集操作の履歴（onChange・clear・getStateTokenのみ使用）。
      * @type {import('../core/HistoryManager.js').HistoryManager}
      */
     #historyManager;
@@ -548,7 +556,7 @@ export class CanvasLibrary {
      * @param {Object} deps - 依存オブジェクト
      * @param {import('../io/CanvasStorage.js').CanvasStorage} deps.storage - ブラウザ内保存先への読み書き
      * @param {import('../core/VectorModel.js').VectorModel} deps.model - 開いているキャンバスの図形一式を保持するVectorModel
-     * @param {import('../core/HistoryManager.js').HistoryManager} deps.historyManager - 編集操作の履歴（自動保存の契機・切り替え時のリセット）
+     * @param {import('../core/HistoryManager.js').HistoryManager} deps.historyManager - 編集操作の履歴（自動保存の契機・切り替え時のリセット・印の基準にする状態の識別`getStateToken`）
      * @param {() => void} deps.prepareSwitch - 進行中の入力操作を中断して選択モードへ切り替える関数
      * @param {() => void} deps.resetView - ビュー変換を初期表示（原点を表示領域の中央・倍率100%）へ戻す関数
      * @param {() => boolean} deps.confirmOpenUnsaved - 新しいキャンバスの記録を書けないとき、保存しないまま開くかを確認する関数（開くなら`true`）
@@ -567,6 +575,7 @@ export class CanvasLibrary {
         this.#resetView = resetView;
         this.#historyManager.onChange(() => {
             this.#scheduleSave();
+            this.#refreshOpenCanvasMark();
         });
     }
 
@@ -1129,6 +1138,10 @@ export class CanvasLibrary {
         }
         this.#isBusy = true;
         this.#summaries.set(id, { ...summary, name });
+        this.#setCanvasMark(id, true);
+        if (id === this.#openCanvasId) {
+            this.#exportBaseline = null;
+        }
         this.#notifyChange();
         try {
             let renamed;
@@ -1494,7 +1507,7 @@ export class CanvasLibrary {
     }
 
     /**
-     * 履歴によらない自動保存を予約する（折りたたみの変化用。`#scheduleSave()`を呼ぶだけ）。
+     * 履歴によらない自動保存を予約する（折りたたみの変化用。`#scheduleSave()`を呼ぶだけ。書き出していない変更の印には触れない）。
      * 予約しない条件・保留・失敗の扱いは`historyManager.onChange`での予約と同じ（開いているキャンバスが無い・切り替え中・`'unavailable'`では予約しない）。
      * @returns {void}
      */
@@ -1714,6 +1727,24 @@ export class CanvasLibrary {
         }
         this.#saveUnexportedIds();
         return true;
+    }
+
+    /**
+     * 開いているキャンバスの印を、基準と履歴の今の状態の識別から決め直す（`resolveOpenCanvasMark`）。変わったら通知する。
+     * 開いているキャンバスが無い・`#isSwitching`が真のときは何もしない。記録の書き込み・自動保存の状態は読み書きしない。
+     * @returns {void}
+     */
+    #refreshOpenCanvasMark() {
+        if (this.#openCanvasId === null || this.#isSwitching) {
+            return;
+        }
+        const value = resolveOpenCanvasMark({
+            baselineToken: this.#exportBaseline,
+            currentToken: this.#historyManager.getStateToken()
+        });
+        if (this.#setCanvasMark(this.#openCanvasId, value)) {
+            this.#notifyChange();
+        }
     }
 
     /**
@@ -2043,6 +2074,7 @@ export class CanvasLibrary {
             this.#setIssue('writeFailed');
             this.#hasUnsaved = hadUnsaved;
             this.#scheduleSave();
+            this.#refreshOpenCanvasMark();
             return false;
         }
         // (5)
@@ -2155,6 +2187,7 @@ export class CanvasLibrary {
 
         // 手順6
         this.#openCanvasId = summary.id;
+        this.#exportBaseline = this.#unexportedIds.has(summary.id) ? null : this.#historyManager.getStateToken();
         this.#treeNotice = null;
         if (this.#pendingSaveTimer !== null) {
             clearTimeout(this.#pendingSaveTimer);
