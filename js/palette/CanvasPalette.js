@@ -1,7 +1,7 @@
 /**
- * 責務：キャンバスパレット（キャンバス一覧・名前の変更・削除・ファイルを選ぶ小窓の入口・保存状態とファイル操作の通知の表示）の
+ * 責務：キャンバスパレット（プロジェクト・フォルダ・キャンバスの木の一覧・開閉・名前の変更・削除・プロジェクト／フォルダを作る帯・ファイルを選ぶ小窓の入口・保存状態とファイル操作と名前の決まりの知らせの表示）の
  * DOM操作を担う自己完結UI部品。操作の実行・行のロックの判定は注入されたコールバック・規則の関数へ委譲する。
- * 新規作成・出力（JS）・出力（PNG）・開く・インポート・下絵を読み込むのボタンは持たず（パネルにボタンの段は無い）、メニューの「ファイル」の項目から呼ばれる。
+ * 新規作成・出力（JS）・出力（PNG）・開く・インポート・下絵を読み込むのボタンは持たず（下端の帯は＋プロジェクト・＋フォルダだけ）、メニューの「ファイル」の項目から呼ばれる。
  */
 
 /**
@@ -31,23 +31,67 @@ const FILE_NOTICE_MESSAGES = Object.freeze({
     underlaySaveFailed: () => '下絵をブラウザに保存できませんでした。'
 });
 
+/**
+ * キャンバスの一覧の管理の知らせ（`treeNotice`）の種類ごとの、パレット内の表示（`#canvas-tree-notice`）の文言を作る関数の対応表。
+ * 対応表はこのファイルにのみ持つ（`CanvasLibrary`は種類と名前のみを返し、文言を知らない）。名前は`textContent`で設定する。
+ * @type {Readonly<Record<string, (notice: TreeNotice) => string>>}
+ */
+const TREE_NOTICE_MESSAGES = Object.freeze({
+    canvasNameTaken: () => '同じプロジェクトに同じ名前のキャンバスがあります。',
+    folderNameTaken: () => '同じ場所に同じ名前のフォルダがあります。',
+    projectNameTaken: () => '同じ名前のプロジェクトがあります。',
+    moveCanvasNameTaken: (notice) => `移し先のプロジェクトに同じ名前のキャンバスがあります（${notice.name}）。`,
+    moveFolderNameTaken: (notice) => `移し先に同じ名前のフォルダがあります（${notice.name}）。`
+});
+
+/** 名前の変更の小窓（`window.prompt`）の文言。行の種類→文言。 */
+const RENAME_PROMPTS = Object.freeze({
+    canvas: 'キャンバス名を入力してください',
+    folder: 'フォルダ名を入力してください',
+    project: 'プロジェクト名を入力してください'
+});
+
 /** 読み込み中に一覧の代わりに表示する文言。 */
 const LOADING_TEXT = '読み込み中…';
 
 /**
+ * 一覧の1行。`js/edit/CanvasTreeRules.js`のtypedef`CanvasTreeRow`と同じ内容であり、形を変える場合は両方を揃えること。
+ * @typedef {Object} CanvasTreeRow
+ * @property {string} id 項目の識別子
+ * @property {'project'|'folder'|'canvas'} kind 行の種類
+ * @property {string} name 名前
+ * @property {number} depth 深さ（プロジェクト0、その直下1…）
+ * @property {string[]} ancestorIds 上の入れ物の識別子（本クラスでは使わない）
+ * @property {boolean} collapsed 入れ物が閉じているか（キャンバスは偽）
+ * @property {boolean} isEmpty 中に何も無いか（キャンバスは真）
+ * @property {boolean} isOpen 開いているキャンバスか
+ * @property {boolean} draggable ドラッグで移せるか（`draggable`の行の上の押下だけを`onRowPress`で知らせる）
+ * @property {boolean} deletable 消せるか（偽なら🗑を押せない）
+ */
+
+/**
+ * キャンバスの一覧の管理の知らせ。`js/edit/CanvasLibrary.js`のtypedef`TreeNotice`と同じ内容であり、形を変える場合は両方を揃えること。
+ * @typedef {Object} TreeNotice
+ * @property {'canvasNameTaken'|'folderNameTaken'|'projectNameTaken'|'moveCanvasNameTaken'|'moveFolderNameTaken'} kind 知らせの種類
+ * @property {string} name 文言に入れる名前
+ */
+
+/**
  * キャンバス一覧の管理の状態（`CanvasLibrary.getState()`の戻り値）。
  * `js/edit/CanvasLibrary.js`のtypedef`CanvasLibraryState`と同じ内容であり、形を変える場合は両方を揃えること。
- * 本クラスが直接読むのは`loading`・`canvases`・`issue`・`fileNotice`のみ（`busy`・`canManage`は注入の`isManageLocked`が読む。`render`の引数は`CanvasPaletteState`）。
+ * 本クラスが直接読むのは`loading`・`rows`・`issue`・`treeNotice`・`fileNotice`のみ（`busy`・`canManage`は注入の`isManageLocked`が読む。`render`の引数は`CanvasPaletteState`）。
  * @typedef {Object} CanvasLibraryState
  * @property {boolean} loading 起動時の読み込み中か
- * @property {boolean} busy 開く・新規作成・開く（ファイル）・名前の変更・削除・起動時の復元の処理中か（処理中は新たな操作を受け付けない）
+ * @property {boolean} busy 開く・新規作成・開く（ファイル）・上書き・名前の変更・削除・プロジェクト／フォルダの操作・起動時の復元の処理中か（処理中は新たな操作を受け付けない）
  * @property {boolean} canManage キャンバスの管理操作ができるか（`'unavailable'`でない）
  * @property {string|null} openCanvasId 開いているキャンバスの識別子（読み込み完了前は`null`）
  * @property {string|null} openCanvasName 開いているキャンバスの名前（読み込み完了前と、開いているキャンバスの記録の削除に成功してから切り替えが完了するまでは`null`）
  * @property {Array<{id: string, name: string, updatedAt: number, isOpen: boolean}>} canvases
- *     キャンバス一覧（最終更新日時の新しい順。本クラスはこの順のまま表示する）
+ *     キャンバス一覧（最終更新日時の新しい順。同値はid順）。一覧の表示は`rows`の並びで行い、本クラスは`canvases`を表示に使わない
  * @property {null|'unavailable'|'writeFailed'|'loadFailed'|'partialLoad'} issue 保存・読み込みの問題（無ければ`null`）
  * @property {boolean} hasSaveProblem 保存の問題があるか（本クラスでは使わない）
+ * @property {Array<CanvasTreeRow>} rows 木の一覧の行（読み込み中は空。並び・閉じた入れ物の中の行を除く処理は済んでいる（`CanvasTreeRules.buildCanvasTreeRows`）。本クラスはこの順のまま表示する）
+ * @property {TreeNotice|null} treeNotice 一覧の管理の知らせ（無ければ`null`）
  */
 
 /**
@@ -73,8 +117,15 @@ const LOADING_TEXT = '読み込み中…';
  * @property {(file: File) => *} onOpenFile 「開く」（メニューの項目）でファイルが選ばれたとき、新しいキャンバスとして開く（`file`は不透明に渡す）
  * @property {(file: File) => *} onImportFile 「インポート」（メニューの項目）でファイルが選ばれたとき、開いているキャンバスへ追加する（`file`は不透明に渡す）
  * @property {(file: File) => *} onUnderlayFile 「下絵を読み込む」（メニューの項目）で画像が選ばれたとき、開いているキャンバスの下絵にする（`file`は不透明に渡す）
- * @property {(state: CanvasPaletteState) => boolean} isManageLocked 一覧の行のボタン（開く・✎・🗑）を押せない状態にするかを決める規則
- *     （`main.js`が`core/MenuItemRules.isCanvasManageLocked`を渡す。メニューの新規・開くと同じ関数）
+ * @property {(id: string) => *} onToggle プロジェクト・フォルダの行の三角か名前が押されたとき、その開閉を切り替える
+ * @property {(id: string, name: string) => *} onRenameNode プロジェクト・フォルダの名前の変更の小窓で確定した文字列（未加工）を渡す
+ * @property {(id: string) => *} onDeleteNode プロジェクト・フォルダの中身ごとの削除の確認の小窓で「OK」が押されたとき、それを削除する
+ * @property {() => *} onCreateProject 下端の「＋プロジェクト」が押されたとき、プロジェクトを作る
+ * @property {() => *} onCreateFolder 下端の「＋フォルダ」が押されたとき、フォルダを作る
+ * @property {(id: string, event: MouseEvent) => *} onRowPress `draggable`の行の上（✎・🗑のボタンの上を除く）で`mousedown`されたとき、行の識別子とイベントを渡す（行のドラッグの進行は`wiring/CanvasListRowDrag`。`preventDefault()`しない）
+ * @property {() => boolean} consumeSuppressedClick 行のドラッグの直後のclickを無視すべきなら、抑止を解いて真を返す（`click`の最初に呼ぶ）
+ * @property {(state: CanvasPaletteState) => boolean} isManageLocked 一覧の行のボタン（開く・✎・🗑）と下端の2つのボタンを押せない状態にするかを決める規則
+ *     （`main.js`が`core/MenuItemRules.isCanvasManageLocked`を渡す。メニューの新規・開くと同じ関数。三角とプロジェクト・フォルダの名前のボタン（開閉）はロック中も押せる）
  */
 
 /**
@@ -82,19 +133,30 @@ const LOADING_TEXT = '読み込み中…';
  * `CanvasLibrary`・`VectorModel`・図形データ・IndexedDBを参照しない（受け取るのは`render(state)`の状態とコールバックのみ）。
  *
  * ■ 操作
- *   - 一覧（`#canvas-list`）のクリックは1本のイベント委譲で扱う。行の要素に`data-canvas-id`、
- *     行内のボタンに`data-action`（`'open'`＝名前部分・`'rename'`＝✎・`'delete'`＝🗑）を持たせる。
- *   - 名前の変更：`window.prompt('キャンバス名を入力してください', 現在の名前)`を表示し、キャンセル（`null`）なら何も呼ばない。
- *     それ以外の文字列は加工せず`onRename(id, text)`へ渡す（空文字・空白のみ・最大文字数の判定は`CanvasLibrary`側）。
- *   - 削除：`window.confirm('キャンバス「<名前>」を削除しますか？この操作は取り消せません。')`で「OK」の場合のみ`onDelete(id)`。
+ *   - 一覧（`#canvas-list`）のクリックは1本のイベント委譲で扱う。行の要素に`data-node-id`・`data-node-kind`（`'project'`・`'folder'`・`'canvas'`）、
+ *     行内のボタンに`data-action`（`'open'`＝キャンバスの名前部分・`'toggle'`＝三角とプロジェクト・フォルダの名前部分・`'rename'`＝✎・`'delete'`＝🗑）を持たせる。
+ *   - 開閉：`'toggle'`で`onToggle(id)`。
+ *   - 名前の変更：種類ごとに`window.prompt`（キャンバス「キャンバス名を入力してください」・フォルダ「フォルダ名を入力してください」・プロジェクト「プロジェクト名を入力してください」。初めの値は現在の名前）を表示し、キャンセル（`null`）なら何も呼ばない。
+ *     それ以外の文字列は加工せず、キャンバスは`onRename(id, text)`、プロジェクト・フォルダは`onRenameNode(id, text)`へ渡す（空文字・空白のみ・最大文字数・同じ名前の判定は`CanvasLibrary`側）。
+ *   - 削除：種類ごとに`window.confirm`（キャンバス「キャンバス「<名前>」を削除しますか？この操作は取り消せません。」・
+ *     フォルダ／プロジェクト「フォルダ「<名前>」／プロジェクト「<名前>」を中身ごと削除しますか？この操作は取り消せません。」。空でも同じ）で「OK」の場合のみ
+ *     キャンバスは`onDelete(id)`、プロジェクト・フォルダは`onDeleteNode(id)`。
+ *   - 下端の帯（`#canvas-list-add-project`・`#canvas-list-add-folder`）：`click`で`blur()`してから`onCreateProject()`／`onCreateFolder()`。
  *   - 新しいキャンバスの記録を書けないとき（公開メソッド`confirmOpenUnsaved()`）：`window.confirm('新しいキャンバスを保存できませんでした。保存しないまま開きますか？')`を表示し、結果を返す
  *     （`CanvasLibrary`の注入関数から呼ばれる。配線の有無によらず動く）。
+ *   - 開く（ファイル）で名前がぶつかって［リネーム］が選ばれたとき（公開メソッド`promptCanvasName(initialName)`）：`window.prompt('キャンバス名を入力してください', initialName)`の結果を返す
+ *     （`CanvasFileOperations`の注入関数から呼ばれる。配線の有無によらず動く。✎と同じ文言）。
  *   - 押されたボタンにフォーカスが残ると`Enter`で再度押されるため、操作の処理前に押されたボタンの`blur()`を呼ぶ。
  *   - ファイルを選ぶ`input`を「開く」用・「インポート」用・「下絵を読み込む」用（画像だけ）の3つに分けるのは、どちらの項目から開いた小窓かを覚える状態を持たずに済むため。
  *   - 非表示の`input type="file"`（`#canvas-open-file-input`・`#canvas-import-file-input`・`#canvas-underlay-file-input`）の`change`で選ばれたファイルを取り出し、
  *     `input.value`を空にして（同じファイルを続けて選んでも毎回`change`が起きるように）`input`を`blur()`したのち、
  *     ファイルがあれば`onOpenFile(file)`／`onImportFile(file)`／`onUnderlayFile(file)`を呼ぶ。小窓のキャンセルでは`change`が起きず、何も呼ばない。`file`の中身・名前は読まない。
  *   - 公開メソッド`openFilePicker()`・`openImportPicker()`・`openUnderlayPicker()`は、`input`の`click()`を同期的に呼んで小窓を開く（メニューの項目から呼ばれる。配線していなければ何もしない）。選ばれたファイルの扱いは上と同じ。
+ *
+ * ■ 行のドラッグの表示（進行は`wiring/CanvasListRowDrag`。本クラスはクラスを書くだけ）
+ *   - 一覧の`mousedown`で、`draggable`の行の上（✎・🗑のボタンの上を除く）なら`onRowPress(id, event)`を呼ぶ（`preventDefault()`しない）。一覧の`click`は最初に`consumeSuppressedClick()`を聞き、真なら何もしない。
+ *   - `setDraggedRows(ids)`（行の`dragging`）・`showDropTarget(id)`（行の`drop-target`。`null`で消す）はクラスだけを書き、控えを持って`render`で行を作り直したときも当て直す。
+ *   - `getListArea()`・`setScrollTop(top)`・`findRowIdAt(clientX, clientY)`は、自動スクロールと落とし先の行を求めるための照会・操作（判定・計算は持たない）。
  *
  * ■ 持たないもの
  *   - 読み込みの判定（ファイルの形式・版の判定）は`CanvasFileOperations`が持ち、本クラスは持たない（空の名前などの受理判定は`CanvasPaletteActions`の`onRename`のとおり`CanvasLibrary`側）。
@@ -104,9 +166,14 @@ const LOADING_TEXT = '読み込み中…';
  *
  * ■ 表示の規則（`render(state)`）
  *   - `loading`：一覧の代わりに「読み込み中…」を表示する。
- *   - 注入の`isManageLocked(state)`が真：各行のボタン（開く・✎・🗑）を`disabled`属性で押せない状態にする（見た目は既存の`.tool-btn:disabled`）。
+ *   - `state.rows`の行を並びのまま作る。プロジェクト＝［三角］［プロジェクトの絵］［名前（太字はCSS）］［✎］［🗑］、フォルダ＝［三角］［フォルダの絵］［名前］［✎］［🗑］、
+ *     キャンバス＝［名前］［✎］［🗑］。字下げは行に深さを`--canvas-row-depth`として書くだけ（段の幅・上限は`index.html`の`:root`）。
+ *     三角は`▸`（閉）／`▾`（開）で、中身が空なら`.is-empty`（見えない）。
+ *   - 注入の`isManageLocked(state)`が真：各行のボタン（開く・✎・🗑）と下端の2つのボタンを`disabled`属性で押せない状態にする（見た目は既存の`.tool-btn:disabled`・帯のボタンはCSS）。
+ *     三角とプロジェクト・フォルダの名前のボタン（開閉）は押せるまま。`deletable`が偽の行の🗑は常に`disabled`。
  *     判定は`core/MenuItemRules.isCanvasManageLocked`の1か所で、本クラスはロックの式を持たない（メニューの新規・開くと同じ関数）。
  *   - 開いているキャンバス（`isOpen`）の行に`.current`を付ける。行の名前ボタンの`title`に名前全体を設定する。
+ *   - `treeNotice`に応じた文言（`TREE_NOTICE_MESSAGES`。名前は`textContent`のみで設定）を`#canvas-tree-notice`へ表示し、`null`（または未知の種類）なら`hidden`にする。
  *   - 名前は`textContent`のみで設定し、`innerHTML`は使わない（利用者の入力した名前をHTMLとして解釈しないため）。
  *   - `issue`に応じた文言（`ISSUE_MESSAGES`）を`#canvas-notice`へ表示し、`null`（または未知の値）なら`hidden`にする。
  *   - `fileNotice`に応じた文言（`FILE_NOTICE_MESSAGES`。ファイル名は`textContent`のみで設定）を`#canvas-file-notice`へ表示し、
@@ -162,27 +229,69 @@ export class CanvasPalette {
     #isWired = false;
 
     /**
-     * @type {Map<string, string>} 直近の`render`で表示したキャンバスの識別子→名前（小窓の文言・初期値に使う）。
+     * @type {HTMLElement|null} 名前の決まりの知らせの表示先（`#canvas-tree-notice`）。見つからなければnull。
      * @private
      */
-    #namesById = new Map();
+    #treeNoticeElement = null;
 
     /**
-     * ルート要素内の`#canvas-list`・`#canvas-notice`・`#canvas-open-file-input`・`#canvas-import-file-input`・`#canvas-underlay-file-input`・`#canvas-file-notice`を解決し、
-     * 隠したファイルの入力欄の`change`と一覧のクリックを配線する。
+     * @type {HTMLButtonElement|null} 下端の「＋プロジェクト」（`#canvas-list-add-project`）。見つからなければnull。
+     * @private
+     */
+    #addProjectButton = null;
+
+    /**
+     * @type {HTMLButtonElement|null} 下端の「＋フォルダ」（`#canvas-list-add-folder`）。見つからなければnull。
+     * @private
+     */
+    #addFolderButton = null;
+
+    /**
+     * @type {Map<string, {name: string, kind: string, deletable: boolean, draggable: boolean}>} 直近の`render`で表示した行の識別子→名前・種類・消せるか・移せるか（小窓の文言・初期値・行の押下の通知に使う）。
+     * @private
+     */
+    #rowsById = new Map();
+
+    /**
+     * @type {Set<string>} うすく見せている行（`dragging`）の識別子の控え。`render`で行を作り直したときも当て直す。
+     * @private
+     */
+    #draggedIds = new Set();
+
+    /**
+     * @type {Map<string, HTMLElement>} 直近の`render`で作った行の識別子→行の要素（`dragging`・`drop-target`を当て直す先）。
+     * @private
+     */
+    #rowElements = new Map();
+
+    /**
+     * @type {string|null} 落とし先として目立たせている行（`drop-target`）の識別子の控え。`render`で行を作り直したときも当て直す。
+     * @private
+     */
+    #dropTargetId = null;
+
+    /**
+     * ルート要素内の`#canvas-list`・`#canvas-notice`・`#canvas-open-file-input`・`#canvas-import-file-input`・`#canvas-underlay-file-input`・`#canvas-file-notice`・
+     * `#canvas-tree-notice`・`#canvas-list-add-project`・`#canvas-list-add-folder`を解決し、
+     * 隠したファイルの入力欄の`change`・一覧のクリック・下端の2つのボタンのクリックを配線する。
      * コールバックが関数でなければ`Error`を投げる。要素が1つでも欠ける場合は`console.warn`で報告し、配線しない。
      * @param {HTMLElement|null} rootElement キャンバスパレットのルート要素（`#canvas-list-panel`。右のパネルの列のキャンバスの一覧のパネル）
      * @param {CanvasPaletteActions} actions 操作コールバック群
-     * @throws {Error} `onOpen`・`onRename`・`onDelete`・`onOpenFile`・`onImportFile`・`onUnderlayFile`・`isManageLocked`のいずれかが関数でない場合
+     * @throws {Error} `onOpen`・`onRename`・`onDelete`・`onToggle`・`onRenameNode`・`onDeleteNode`・`onCreateProject`・`onCreateFolder`・`onRowPress`・`consumeSuppressedClick`・`onOpenFile`・`onImportFile`・`onUnderlayFile`・`isManageLocked`のいずれかが関数でない場合
      */
     constructor(rootElement, actions) {
-        const { onOpen, onRename, onDelete, onOpenFile, onImportFile, onUnderlayFile, isManageLocked } = actions || {};
-        if (typeof onOpen !== 'function' || typeof onRename !== 'function' || typeof onDelete !== 'function'
-            || typeof onOpenFile !== 'function' || typeof onImportFile !== 'function'
-            || typeof onUnderlayFile !== 'function' || typeof isManageLocked !== 'function') {
-            throw new Error('CanvasPalette: onOpen / onRename / onDelete / onOpenFile / onImportFile / onUnderlayFile / isManageLocked には関数を指定してください。');
+        const {
+            onOpen, onRename, onDelete, onToggle, onRenameNode, onDeleteNode, onCreateProject, onCreateFolder,
+            onRowPress, consumeSuppressedClick, onOpenFile, onImportFile, onUnderlayFile, isManageLocked
+        } = actions || {};
+        const callbacks = {
+            onOpen, onRename, onDelete, onToggle, onRenameNode, onDeleteNode, onCreateProject, onCreateFolder,
+            onRowPress, consumeSuppressedClick, onOpenFile, onImportFile, onUnderlayFile, isManageLocked
+        };
+        if (Object.values(callbacks).some((callback) => typeof callback !== 'function')) {
+            throw new Error('CanvasPalette: onOpen / onRename / onDelete / onToggle / onRenameNode / onDeleteNode / onCreateProject / onCreateFolder / onRowPress / consumeSuppressedClick / onOpenFile / onImportFile / onUnderlayFile / isManageLocked には関数を指定してください。');
         }
-        this.#actions = { onOpen, onRename, onDelete, onOpenFile, onImportFile, onUnderlayFile, isManageLocked };
+        this.#actions = callbacks;
 
         let openFileInput = null;
         let importFileInput = null;
@@ -194,10 +303,14 @@ export class CanvasPalette {
             importFileInput = rootElement.querySelector('#canvas-import-file-input');
             underlayFileInput = rootElement.querySelector('#canvas-underlay-file-input');
             this.#fileNoticeElement = rootElement.querySelector('#canvas-file-notice');
+            this.#treeNoticeElement = rootElement.querySelector('#canvas-tree-notice');
+            this.#addProjectButton = rootElement.querySelector('#canvas-list-add-project');
+            this.#addFolderButton = rootElement.querySelector('#canvas-list-add-folder');
         }
         if (!this.#listElement || !this.#noticeElement
-            || !openFileInput || !importFileInput || !underlayFileInput || !this.#fileNoticeElement) {
-            console.warn('CanvasPalette: キャンバスパレットの要素（#canvas-list / #canvas-notice / #canvas-open-file-input / #canvas-import-file-input / #canvas-underlay-file-input / #canvas-file-notice）が見つかりません。配線しません。');
+            || !openFileInput || !importFileInput || !underlayFileInput || !this.#fileNoticeElement
+            || !this.#treeNoticeElement || !this.#addProjectButton || !this.#addFolderButton) {
+            console.warn('CanvasPalette: キャンバスパレットの要素（#canvas-list / #canvas-notice / #canvas-open-file-input / #canvas-import-file-input / #canvas-underlay-file-input / #canvas-file-notice / #canvas-tree-notice / #canvas-list-add-project / #canvas-list-add-folder）が見つかりません。配線しません。');
             return;
         }
 
@@ -208,6 +321,15 @@ export class CanvasPalette {
         this.#bindFileInput(importFileInput, (file) => this.#actions.onImportFile(file));
         this.#bindFileInput(underlayFileInput, (file) => this.#actions.onUnderlayFile(file));
         this.#listElement.addEventListener('click', (event) => this.#handleListClick(event));
+        this.#listElement.addEventListener('mousedown', (event) => this.#handleListMouseDown(event));
+        this.#addProjectButton.addEventListener('click', () => {
+            this.#addProjectButton.blur();
+            void this.#actions.onCreateProject();
+        });
+        this.#addFolderButton.addEventListener('click', () => {
+            this.#addFolderButton.blur();
+            void this.#actions.onCreateFolder();
+        });
         this.#isWired = true;
     }
 
@@ -258,6 +380,90 @@ export class CanvasPalette {
     }
 
     /**
+     * 開く（ファイル）で名前がぶつかって［リネーム］が選ばれたとき、新しいキャンバス名を利用者に尋ねる（`window.prompt('キャンバス名を入力してください', 初めの値)`）。
+     * 配線の有無（`#isWired`）によらず動く。
+     * @param {string|null} initialName 欄の初めの値（ぶつからない名前の案）
+     * @returns {string|null} 入力された文字列（加工しない）。欄のキャンセルは`null`
+     */
+    promptCanvasName(initialName) {
+        return window.prompt(RENAME_PROMPTS.canvas, initialName);
+    }
+
+    /**
+     * 動かしている行のクラス（`dragging`）を書き換える（今までの分は消す）。空なら全部消す。一覧に無い行のidは飛ばす。
+     * 控えを持ち、`render`で行を作り直したときも当て直す。
+     * @param {string[]} ids 動かしている行（動かす行とその中の行）のid
+     * @returns {void}
+     */
+    setDraggedRows(ids) {
+        this.#draggedIds = new Set(ids);
+        this.#applyDragClasses();
+    }
+
+    /**
+     * 落とし先として目立たせる行のクラス（`drop-target`）を切り替える（今までの分は消す）。`null`・一覧に無い行なら消すだけ。
+     * 控えを持ち、`render`で行を作り直したときも当て直す。
+     * @param {string|null} id 目立たせる行（プロジェクト・フォルダ）のid
+     * @returns {void}
+     */
+    showDropTarget(id) {
+        this.#dropTargetId = id ?? null;
+        this.#applyDragClasses();
+    }
+
+    /**
+     * 一覧の箱の位置と寸法を返す（クライアント座標px。自動スクロールの量を求める材料）。
+     * @returns {{left: number, right: number, top: number, height: number, scrollTop: number, maxScrollTop: number, rowHeight: number}} 配線されていなければ全て0
+     */
+    getListArea() {
+        if (!this.#isWired) {
+            return { left: 0, right: 0, top: 0, height: 0, scrollTop: 0, maxScrollTop: 0, rowHeight: 0 };
+        }
+        const list = this.#listElement;
+        const rect = list.getBoundingClientRect();
+        const first = list.firstElementChild;
+        return {
+            left: rect.left,
+            right: rect.right,
+            top: rect.top,
+            height: list.clientHeight,
+            scrollTop: list.scrollTop,
+            maxScrollTop: Math.max(0, list.scrollHeight - list.clientHeight),
+            rowHeight: first ? first.offsetHeight : 0
+        };
+    }
+
+    /**
+     * 一覧のスクロール位置を設定する。
+     * @param {number} top 設定するスクロール位置（px）
+     * @returns {void}
+     */
+    setScrollTop(top) {
+        if (!this.#isWired) {
+            return;
+        }
+        this.#listElement.scrollTop = top;
+    }
+
+    /**
+     * クライアント座標の下にある、一覧の中の行の識別子を返す（`document.elementFromPoint`の要素から求める）。
+     * @param {number} clientX クライアントX
+     * @param {number} clientY クライアントY
+     * @returns {string|null} 行が無い（一覧の外・行の外）なら`null`
+     */
+    findRowIdAt(clientX, clientY) {
+        if (!this.#isWired) {
+            return null;
+        }
+        const element = document.elementFromPoint(clientX, clientY);
+        const row = element instanceof Element ? element.closest('[data-node-id]') : null;
+        if (!row || !this.#listElement.contains(row)) {
+            return null;
+        }
+        return row.dataset.nodeId ?? null;
+    }
+
+    /**
      * 状態からキャンバスパレットの表示（一覧・行のボタンの押せる/押せない・状態表示）を作り直す。
      * 規則はクラスJSDocの「表示の規則」を参照。配線していない場合は何もしない。
      * @param {CanvasPaletteState} state パレットの表示に必要な状態（`CanvasFileOperations.getState()`の戻り値）
@@ -268,20 +474,33 @@ export class CanvasPalette {
         }
         const isLocked = Boolean(this.#actions.isManageLocked(state));
 
-        this.#namesById = new Map();
+        this.#rowsById = new Map();
+        this.#rowElements = new Map();
         const fragment = document.createDocumentFragment();
         if (state.loading) {
             const loadingElement = document.createElement('div');
             loadingElement.textContent = LOADING_TEXT;
             fragment.appendChild(loadingElement);
         } else {
-            const canvases = Array.isArray(state.canvases) ? state.canvases : [];
-            for (const canvas of canvases) {
-                this.#namesById.set(canvas.id, canvas.name);
-                fragment.appendChild(CanvasPalette.#createRow(canvas, isLocked));
+            const rows = Array.isArray(state.rows) ? state.rows : [];
+            for (const row of rows) {
+                this.#rowsById.set(row.id, { name: row.name, kind: row.kind, deletable: Boolean(row.deletable), draggable: row.draggable === true });
+                const rowElement = CanvasPalette.#createRow(row, isLocked);
+                this.#rowElements.set(row.id, rowElement);
+                fragment.appendChild(rowElement);
             }
         }
         this.#listElement.replaceChildren(fragment);
+        this.#applyDragClasses();
+        this.#addProjectButton.disabled = isLocked;
+        this.#addFolderButton.disabled = isLocked;
+
+        const treeNotice = state.treeNotice;
+        const treeMessage = treeNotice != null && Object.hasOwn(TREE_NOTICE_MESSAGES, treeNotice.kind)
+            ? TREE_NOTICE_MESSAGES[treeNotice.kind](treeNotice)
+            : null;
+        this.#treeNoticeElement.textContent = treeMessage ?? '';
+        this.#treeNoticeElement.hidden = treeMessage === null;
 
         const message = state.issue != null && Object.hasOwn(ISSUE_MESSAGES, state.issue)
             ? ISSUE_MESSAGES[state.issue]
@@ -298,29 +517,44 @@ export class CanvasPalette {
     }
 
     /**
-     * 一覧の1行（名前ボタン・✎・🗑）を作る。名前は`textContent`と`title`で設定する。
-     * @param {{id: string, name: string, isOpen: boolean}} canvas 一覧の1件
-     * @param {boolean} isLocked 行のボタンを押せない状態にするか
-     * @returns {HTMLElement} 行の要素（`.canvas-row`。開いているキャンバスなら`.current`）
+     * 一覧の1行を作る（プロジェクト・フォルダ＝三角・絵・名前・✎・🗑、キャンバス＝名前・✎・🗑）。名前は`textContent`と`title`で設定する。
+     * 三角と、プロジェクト・フォルダの名前のボタン（`'toggle'`）は`isLocked`によらず押せる。
+     * @param {CanvasTreeRow} row 一覧の1行
+     * @param {boolean} isLocked 開く・✎・🗑を押せない状態にするか
+     * @returns {HTMLElement} 行の要素（`.canvas-row`。開いているキャンバスなら`.current`。`data-node-id`・`data-node-kind`・`--canvas-row-depth`を持つ）
      * @private
      */
-    static #createRow(canvas, isLocked) {
-        const row = document.createElement('div');
-        row.className = 'canvas-row';
-        row.classList.toggle('current', Boolean(canvas.isOpen));
-        row.dataset.canvasId = canvas.id;
+    static #createRow(row, isLocked) {
+        const element = document.createElement('div');
+        element.className = 'canvas-row';
+        element.classList.toggle('current', Boolean(row.isOpen));
+        element.dataset.nodeId = row.id;
+        element.dataset.nodeKind = row.kind;
+        element.style.setProperty('--canvas-row-depth', String(row.depth));
 
-        const openButton = CanvasPalette.#createButtonElement('tool-btn canvas-row-open', 'open', canvas.name, canvas.name, isLocked);
+        const isContainer = row.kind === 'project' || row.kind === 'folder';
+        if (isContainer) {
+            const toggleButton = CanvasPalette.#createButtonElement(
+                'canvas-row-toggle', 'toggle', row.collapsed ? '▸' : '▾', row.collapsed ? '開く' : '閉じる', false
+            );
+            toggleButton.classList.toggle('is-empty', Boolean(row.isEmpty));
+            const icon = document.createElement('span');
+            icon.className = row.kind === 'project' ? 'canvas-row-project-icon' : 'item-row-folder-icon';
+            element.append(toggleButton, icon);
+        }
+        const nameButton = isContainer
+            ? CanvasPalette.#createButtonElement('tool-btn canvas-row-open', 'toggle', row.name, row.name, false)
+            : CanvasPalette.#createButtonElement('tool-btn canvas-row-open', 'open', row.name, row.name, isLocked);
         const renameButton = CanvasPalette.#createButtonElement('tool-btn canvas-row-btn', 'rename', '✎', '名前の変更', isLocked);
-        const deleteButton = CanvasPalette.#createButtonElement('tool-btn canvas-row-btn', 'delete', '🗑', '削除', isLocked);
-        row.append(openButton, renameButton, deleteButton);
-        return row;
+        const deleteButton = CanvasPalette.#createButtonElement('tool-btn canvas-row-btn', 'delete', '🗑', '削除', isLocked || !row.deletable);
+        element.append(nameButton, renameButton, deleteButton);
+        return element;
     }
 
     /**
      * 一覧の行に置くボタンを作る。
      * @param {string} className 付けるクラス（空白区切り）
-     * @param {'open'|'rename'|'delete'} action `data-action`に設定する操作の種類
+     * @param {'open'|'toggle'|'rename'|'delete'} action `data-action`に設定する操作の種類
      * @param {string} text ボタンの表示文字列（`textContent`で設定）
      * @param {string} title ボタンの`title`
      * @param {boolean} isDisabled 押せない状態にするか
@@ -359,39 +593,92 @@ export class CanvasPalette {
     }
 
     /**
-     * 一覧のクリックのイベント委譲。押されたボタンの`data-action`と行の`data-canvas-id`から操作を決め、
-     * 押されたボタンのフォーカスを外してから処理する。名前の変更・削除は小窓で確定した場合のみコールバックを呼ぶ。
+     * 控えた`dragging`・`drop-target`を、今の行へ当て直す（今までの分は消してから）。一覧に無い行のidは飛ばす。
+     * @private
+     */
+    #applyDragClasses() {
+        if (!this.#isWired) {
+            return;
+        }
+        for (const [id, element] of this.#rowElements) {
+            element.classList.toggle('dragging', this.#draggedIds.has(id));
+            element.classList.toggle('drop-target', id === this.#dropTargetId);
+        }
+    }
+
+    /**
+     * 一覧の`mousedown`のイベント委譲。`draggable`の行の上（✎・🗑のボタンの上を除く）なら`onRowPress(id, event)`を呼ぶ（`preventDefault()`しない）。
+     * @param {MouseEvent} event 一覧で発生したmousedownイベント
+     * @private
+     */
+    #handleListMouseDown(event) {
+        const target = event.target instanceof Element ? event.target : null;
+        if (!target) {
+            return;
+        }
+        const actionButton = target.closest('button[data-action]');
+        if (actionButton && (actionButton.dataset.action === 'rename' || actionButton.dataset.action === 'delete')) {
+            return;
+        }
+        const row = target.closest('[data-node-id]');
+        const id = row ? row.dataset.nodeId : undefined;
+        if (typeof id !== 'string' || id === '' || !this.#listElement.contains(row)) {
+            return;
+        }
+        if (this.#rowsById.get(id)?.draggable !== true) {
+            return;
+        }
+        void this.#actions.onRowPress(id, event);
+    }
+
+    /**
+     * 一覧のクリックのイベント委譲。最初に`consumeSuppressedClick()`が真（行のドラッグの直後）なら何もしない。押されたボタンの`data-action`と行の`data-node-id`から操作を決め、
+     * 押されたボタンのフォーカスを外してから処理する。名前の変更・削除は小窓で確定した場合のみコールバックを呼ぶ
+     * （キャンバスは`onRename`・`onDelete`、プロジェクト・フォルダは`onRenameNode`・`onDeleteNode`）。
      * @param {MouseEvent} event 一覧で発生したclickイベント
      * @private
      */
     #handleListClick(event) {
+        if (this.#actions.consumeSuppressedClick()) {
+            return;
+        }
         const target = event.target instanceof Element ? event.target : null;
         const button = target ? target.closest('button[data-action]') : null;
         if (!button || !this.#listElement.contains(button) || button.disabled) {
             return;
         }
-        const row = button.closest('[data-canvas-id]');
-        const id = row ? row.dataset.canvasId : undefined;
+        const row = button.closest('[data-node-id]');
+        const id = row ? row.dataset.nodeId : undefined;
         if (typeof id !== 'string' || id === '') {
             return;
         }
         button.blur();
 
-        const name = this.#namesById.get(id) ?? '';
+        const info = this.#rowsById.get(id);
+        const name = info?.name ?? '';
+        const kind = info?.kind ?? 'canvas';
         switch (button.dataset.action) {
             case 'open':
                 void this.#actions.onOpen(id);
                 break;
+            case 'toggle':
+                void this.#actions.onToggle(id);
+                break;
             case 'rename': {
-                const text = window.prompt('キャンバス名を入力してください', name);
+                const text = window.prompt(RENAME_PROMPTS[kind] ?? RENAME_PROMPTS.canvas, name);
                 if (text !== null) {
-                    void this.#actions.onRename(id, text);
+                    void (kind === 'canvas' ? this.#actions.onRename(id, text) : this.#actions.onRenameNode(id, text));
                 }
                 break;
             }
             case 'delete':
-                if (window.confirm(`キャンバス「${name}」を削除しますか？この操作は取り消せません。`)) {
-                    void this.#actions.onDelete(id);
+                if (kind === 'canvas') {
+                    if (window.confirm(`キャンバス「${name}」を削除しますか？この操作は取り消せません。`)) {
+                        void this.#actions.onDelete(id);
+                    }
+                } else if (info?.deletable
+                    && window.confirm(`${kind === 'project' ? 'プロジェクト' : 'フォルダ'}「${name}」を中身ごと削除しますか？この操作は取り消せません。`)) {
+                    void this.#actions.onDeleteNode(id);
                 }
                 break;
             default:

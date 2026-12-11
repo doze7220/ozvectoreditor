@@ -113,6 +113,11 @@ function setup() {
          */
         onChange: () => {},
         /**
+         * @param {string} name - 候補の名前
+         * @returns {{name: string, conflict: null, projectName: string, suggestion: null}} ぶつからない結果
+         */
+        checkNewCanvasName: (name) => ({ name, conflict: null, projectName: '', suggestion: null }),
+        /**
          * @param {string} name - 名前
          * @param {object[]} received - 渡されたアイテム
          * @returns {Promise<boolean>} 常に true

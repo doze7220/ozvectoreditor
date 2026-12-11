@@ -1,12 +1,14 @@
 /**
- * 責務：図形の一覧の行のドラッグ（並べ替え）の規則。動かすもの・ドロップ位置（場所）・線と目立たせる行・自動スクロールの量を求める。
+ * 責務：図形の一覧の行のドラッグ（並べ替え）の規則。動かすもの・ドロップ位置（場所）・線と目立たせる行・自動スクロールの量を求め、ドラッグが始まったとみなすしきい値を持つ。
  * 状態を持たず、DOMにも`VectorModel`にも触れない。importは`ItemRowRules`（`resolveRowIndent`）・`ItemPlaceRules`（`PLACE_KIND`）・`ItemTreeRules`（`ITEM_KIND`）だけ。
- * 行の操作の判定（ドラッグを始めてよいか等）は操作モードを知る`ItemListRules`に置き、ここには操作モードを知らない計算だけを置く。
+ * しきい値・自動スクロールの量・うすく見せる行は、キャンバスの一覧の行のドラッグ（`wiring/CanvasListRowDrag`）も使う。行の操作の判定は`ItemListRules`に置き、ここには計算だけを置く。
  */
 import { ITEM_KIND } from './ItemTreeRules.js';
 import { resolveRowIndent } from './ItemRowRules.js';
 import { PLACE_KIND } from './ItemPlaceRules.js';
 
+/** 一覧の行のドラッグが始まったとみなす移動量（px。クライアント座標）。キャンバスのドラッグと同じ値。一覧の行のドラッグの進行が共有する定数。 */
+export const ROW_DRAG_THRESHOLD_PX = 3;
 /** 自動スクロールの帯（一覧の上端・下端からの幅。px）。 */
 const AUTO_SCROLL_BAND = 24;
 /** 自動スクロールの最小の速さ（px/秒。帯に入った直後）。 */
@@ -61,7 +63,7 @@ export function resolveDraggedUnitIds({ unitIds, pressedId }) {
 /**
  * 行のドラッグでうすく見せる行のidを求める（動かすものの行と、動かすフォルダの中の行）。
  * @param {Object} params - 判定の材料
- * @param {Array<import('./ItemRowRules.js').ItemRow>} params.rows - 見えている行
+ * @param {Array<{id: string, ancestorIds: Array<string>}>} params.rows - 見えている行（使う項目だけの形。図形の一覧の行（`ItemRowRules`の`ItemRow`）と、キャンバスの一覧の行（`edit/CanvasTreeRules`の`CanvasTreeRow`）のどちらも渡せる）
  * @param {Iterable<string>} params.draggedIds - 動かすもののid
  * @returns {Array<string>} うすく見せる行のid（行の並びの順）
  */

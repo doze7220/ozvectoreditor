@@ -49,7 +49,8 @@ function createFakeElement() {
 
 /** 偽のルート要素が解決できるセレクタ。 @type {string[]} */
 const SELECTORS = [
-    '#canvas-list', '#canvas-notice', '#canvas-open-file-input', '#canvas-import-file-input', '#canvas-underlay-file-input', '#canvas-file-notice'
+    '#canvas-list', '#canvas-notice', '#canvas-open-file-input', '#canvas-import-file-input', '#canvas-underlay-file-input', '#canvas-file-notice',
+    '#canvas-tree-notice', '#canvas-list-add-project', '#canvas-list-add-folder'
 ];
 
 /**
@@ -85,6 +86,13 @@ function createActions() {
             onOpen: noop,
             onRename: noop,
             onDelete: noop,
+            onToggle: noop,
+            onRenameNode: noop,
+            onDeleteNode: noop,
+            onCreateProject: noop,
+            onCreateFolder: noop,
+            onRowPress: noop,
+            consumeSuppressedClick: () => false,
             onOpenFile: noop,
             onImportFile: noop,
             onUnderlayFile: noop,
@@ -107,6 +115,18 @@ function createWired(t) {
 }
 
 /**
+ * 一覧の1行のデータ（`CanvasTreeRow`）を作る。
+ * @param {Object} overrides 上書きする項目
+ * @returns {Object}
+ */
+function createRowData(overrides) {
+    return {
+        id: 'c1', kind: 'canvas', name: 'A', depth: 1, ancestorIds: [], collapsed: false, isEmpty: true,
+        isOpen: false, draggable: true, deletable: true, ...overrides
+    };
+}
+
+/**
  * 描画に使う最小の状態を作る。
  * @param {Object} [overrides] 上書きする項目
  * @returns {Object} `render`へ渡す状態（`canvases`は空配列）
@@ -119,6 +139,8 @@ function createState(overrides = {}) {
         openCanvasId: null,
         openCanvasName: null,
         canvases: [],
+        rows: [],
+        treeNotice: null,
         issue: null,
         hasSaveProblem: false,
         fileNotice: null,
@@ -223,6 +245,49 @@ describe('CanvasPalette 通知・状態表示の文言と配線', () => {
         assert.equal(notice.textContent.includes('作業ファイル'), false);
     });
 
+    it('必須のコールバック（木の操作の5つ）が欠けるとErrorを投げる', (t) => {
+        t.mock.method(console, 'warn', () => {});
+        for (const name of ['onToggle', 'onRenameNode', 'onDeleteNode', 'onCreateProject', 'onCreateFolder', 'onRowPress', 'consumeSuppressedClick']) {
+            const { actions } = createActions();
+            actions[name] = 'x';
+            assert.throws(() => new CanvasPalette(createFakeRoot(), actions), new RegExp(name));
+        }
+    });
+
+    it('新しい3つの要素のどれかが欠けると、console.warnして配線しない', (t) => {
+        const warn = t.mock.method(console, 'warn', () => {});
+        for (const selector of ['#canvas-tree-notice', '#canvas-list-add-project', '#canvas-list-add-folder']) {
+            const root = createFakeRoot();
+            delete root.elements[selector];
+            const palette = new CanvasPalette(root, createActions().actions);
+            assert.equal(root.elements['#canvas-open-file-input'].listeners.change, undefined);
+            assert.doesNotThrow(() => palette.render(createState()));
+        }
+        assert.equal(warn.mock.callCount(), 3);
+    });
+
+    it('render：名前の決まりの知らせ5種類の文言。無ければ非表示', (t) => {
+        const { palette, root } = createWired(t);
+        const notice = root.elements['#canvas-tree-notice'];
+        const cases = [
+            [{ kind: 'canvasNameTaken', name: 'a' }, '同じプロジェクトに同じ名前のキャンバスがあります。'],
+            [{ kind: 'folderNameTaken', name: 'a' }, '同じ場所に同じ名前のフォルダがあります。'],
+            [{ kind: 'projectNameTaken', name: 'a' }, '同じ名前のプロジェクトがあります。'],
+            [{ kind: 'moveCanvasNameTaken', name: 'hero' }, '移し先のプロジェクトに同じ名前のキャンバスがあります（hero）。'],
+            [{ kind: 'moveFolderNameTaken', name: 'items' }, '移し先に同じ名前のフォルダがあります（items）。']
+        ];
+        for (const [treeNotice, text] of cases) {
+            palette.render(createState({ treeNotice }));
+            assert.equal(notice.hidden, false);
+            assert.equal(notice.textContent, text);
+        }
+        palette.render(createState({ treeNotice: null }));
+        assert.equal(notice.hidden, true);
+        assert.equal(notice.textContent, '');
+        palette.render(createState({ treeNotice: { kind: 'unknown', name: 'a' } }));
+        assert.equal(notice.hidden, true);
+    });
+
     it('必須のコールバック（onOpenFile）が欠けるとErrorを投げる', (t) => {
         t.mock.method(console, 'warn', () => {});
         const { actions } = createActions();
@@ -252,7 +317,9 @@ describe('CanvasPalette 行のロックは注入のisManageLockedに従う', () 
                     title: '',
                     type: '',
                     children: [],
-                    classList: { toggle() {} },
+                    classes: {},
+                    style: { values: {}, setProperty(name, value) { element.style.values[name] = value; } },
+                    classList: { toggle(name, force) { element.classes[name] = Boolean(force); } },
                     append(...nodes) { element.children.push(...nodes); }
                 };
                 return element;
@@ -292,7 +359,7 @@ describe('CanvasPalette 行のロックは注入のisManageLockedに従う', () 
         root.elements['#canvas-list'].replaceChildren = (fragment) => { result.rows = fragment.rows; };
         const palette = new CanvasPalette(root, actions);
         const state = createState({
-            canvases: [{ id: 'c1', name: 'A', updatedAt: 1, isOpen: true }],
+            rows: [createRowData({ id: 'c1', kind: 'canvas', name: 'A', isOpen: true })],
             ...stateOverrides
         });
         palette.render(state);
@@ -322,6 +389,325 @@ describe('CanvasPalette 行のロックは注入のisManageLockedに従う', () 
         assert.equal(rows.length, 1);
         assert.equal(rows[0].textContent, '読み込み中…');
         assert.equal(rows[0].children.length, 0);
+    });
+});
+
+describe('CanvasPalette 木の行・操作・帯のボタン', () => {
+    before(() => {
+        installGlobal('document', {
+            createElement: () => {
+                const element = {
+                    className: '',
+                    dataset: {},
+                    disabled: false,
+                    textContent: '',
+                    title: '',
+                    type: '',
+                    children: [],
+                    classes: {},
+                    blurCount: 0,
+                    style: { values: {}, setProperty(name, value) { element.style.values[name] = value; } },
+                    classList: { toggle(name, force) { element.classes[name] = Boolean(force); } },
+                    append(...nodes) { element.children.push(...nodes); },
+                    blur() { element.blurCount += 1; }
+                };
+                return element;
+            },
+            createDocumentFragment: () => {
+                const fragment = { rows: [], appendChild(node) { fragment.rows.push(node); } };
+                return fragment;
+            }
+        });
+        installGlobal('Element', class {});
+    });
+
+    after(() => {
+        for (const [name, descriptor] of savedDescriptors) {
+            if (descriptor === undefined) {
+                delete globalThis[name];
+            } else {
+                Object.defineProperty(globalThis, name, descriptor);
+            }
+        }
+        savedDescriptors.clear();
+    });
+
+    const TREE_ROWS = [
+        createRowData({ id: 'project-1', kind: 'project', name: 'P', depth: 0, collapsed: false, isEmpty: false, deletable: false }),
+        createRowData({ id: 'folder-1', kind: 'folder', name: 'F', depth: 1, collapsed: true, isEmpty: false }),
+        createRowData({ id: 'folder-2', kind: 'folder', name: 'G', depth: 2, collapsed: false, isEmpty: true }),
+        createRowData({ id: 'c1', kind: 'canvas', name: 'A', depth: 2, isOpen: true })
+    ];
+
+    /**
+     * 木の行を描画したパレットを作る（`replaceChildren`で受けた行を返す）。
+     * @param {import('node:test').TestContext} t テストコンテキスト
+     * @param {Object} actionOverrides 注入するコールバックの上書き
+     * @param {Object} stateOverrides 状態の上書き
+     * @returns {{palette: CanvasPalette, root: Object, rows: Array<Object>}}
+     */
+    function renderTree(t, actionOverrides = {}, stateOverrides = {}) {
+        t.mock.method(console, 'warn', () => {});
+        const { actions } = createActions();
+        Object.assign(actions, actionOverrides);
+        const root = createFakeRoot();
+        const result = { rows: null };
+        root.elements['#canvas-list'].replaceChildren = (fragment) => { result.rows = fragment.rows; };
+        const palette = new CanvasPalette(root, actions);
+        palette.render(createState({ rows: TREE_ROWS, ...stateOverrides }));
+        return { palette, root, rows: result.rows };
+    }
+
+    /**
+     * 行の中のボタンを押したことにして、一覧のclickの委譲を呼ぶ。
+     * @param {Object} root 偽のルート要素
+     * @param {Object} row 押す行の要素
+     * @param {string} action 押すボタンの`data-action`
+     * @param {number} [index] 同じ`data-action`が複数あるときの順番
+     */
+    function pressButton(root, row, action, index = 0) {
+        const button = row.children.filter((child) => child.dataset?.action === action)[index];
+        const ElementClass = globalThis.Element;
+        const target = Object.assign(new ElementClass(), {
+            closest: (selector) => (selector.startsWith('button') ? button : row)
+        });
+        button.closest = () => row;
+        root.elements['#canvas-list'].contains = () => true;
+        root.elements['#canvas-list'].listeners.click({ target });
+        return button;
+    }
+
+    it('行の種類ごとのボタン・data-action・深さ・字下げの変数', (t) => {
+        const { rows } = renderTree(t);
+        assert.equal(rows.length, 4);
+        const [project, folder, emptyFolder, canvas] = rows;
+        assert.deepEqual(project.children.map((c) => c.dataset?.action ?? c.className), ['toggle', 'canvas-row-project-icon', 'toggle', 'rename', 'delete']);
+        assert.deepEqual(folder.children.map((c) => c.dataset?.action ?? c.className), ['toggle', 'item-row-folder-icon', 'toggle', 'rename', 'delete']);
+        assert.deepEqual(canvas.children.map((c) => c.dataset.action), ['open', 'rename', 'delete']);
+        assert.deepEqual(rows.map((r) => r.style.values['--canvas-row-depth']), ['0', '1', '2', '2']);
+        assert.deepEqual(rows.map((r) => r.dataset.nodeKind), ['project', 'folder', 'folder', 'canvas']);
+        assert.deepEqual(rows.map((r) => r.dataset.nodeId), ['project-1', 'folder-1', 'folder-2', 'c1']);
+        assert.equal(canvas.classes.current, true);
+        assert.equal(project.classes.current, false);
+        assert.equal(folder.children[0].textContent, '▸');
+        assert.equal(project.children[0].textContent, '▾');
+        assert.equal(project.children[0].classes['is-empty'], false);
+        assert.equal(emptyFolder.children[0].classes['is-empty'], true);
+        assert.equal(folder.children[2].textContent, 'F');
+        assert.equal(folder.children[2].title, 'F');
+    });
+
+    it('ロック中も三角とプロジェクト・フォルダの名前は押せ、開く・✎・🗑・帯のボタンは押せない', (t) => {
+        const { rows, root } = renderTree(t, { isManageLocked: () => true });
+        for (const row of rows.slice(0, 3)) {
+            assert.equal(row.children[0].disabled, false);
+            assert.equal(row.children[2].disabled, false);
+            assert.equal(row.children[3].disabled, true);
+            assert.equal(row.children[4].disabled, true);
+        }
+        assert.deepEqual(rows[3].children.map((c) => c.disabled), [true, true, true]);
+        assert.equal(root.elements['#canvas-list-add-project'].disabled, true);
+        assert.equal(root.elements['#canvas-list-add-folder'].disabled, true);
+    });
+
+    it('ロックされていなくても、deletableが偽の🗑だけ押せない。帯のボタンは押せる', (t) => {
+        const { rows, root } = renderTree(t);
+        assert.equal(rows[0].children[4].disabled, true);
+        assert.equal(rows[1].children[4].disabled, false);
+        assert.equal(rows[3].children[2].disabled, false);
+        assert.equal(rows[0].children[3].disabled, false);
+        assert.equal(root.elements['#canvas-list-add-project'].disabled, false);
+        assert.equal(root.elements['#canvas-list-add-folder'].disabled, false);
+    });
+
+    it('三角・名前（プロジェクト・フォルダ）でonToggle、キャンバスの名前でonOpen', (t) => {
+        const calls = [];
+        const { rows, root } = renderTree(t, {
+            onToggle: (id) => calls.push(['toggle', id]),
+            onOpen: (id) => calls.push(['open', id])
+        });
+        pressButton(root, rows[1], 'toggle', 0);
+        pressButton(root, rows[1], 'toggle', 1);
+        pressButton(root, rows[0], 'toggle', 1);
+        pressButton(root, rows[3], 'open');
+        assert.deepEqual(calls, [['toggle', 'folder-1'], ['toggle', 'folder-1'], ['toggle', 'project-1'], ['open', 'c1']]);
+    });
+
+    it('✎：種類ごとのpromptの文言と初めの値、確定でonRename／onRenameNode、キャンセルでは呼ばない', (t) => {
+        const calls = [];
+        const prompts = [];
+        let answer = 'new';
+        installGlobal('window', {
+            prompt: (message, initial) => { prompts.push([message, initial]); return answer; },
+            confirm: () => true
+        });
+        const { rows, root } = renderTree(t, {
+            onRename: (id, name) => calls.push(['rename', id, name]),
+            onRenameNode: (id, name) => calls.push(['renameNode', id, name])
+        });
+        pressButton(root, rows[0], 'rename');
+        pressButton(root, rows[1], 'rename');
+        pressButton(root, rows[3], 'rename');
+        answer = null;
+        pressButton(root, rows[1], 'rename');
+        assert.deepEqual(prompts, [
+            ['プロジェクト名を入力してください', 'P'],
+            ['フォルダ名を入力してください', 'F'],
+            ['キャンバス名を入力してください', 'A'],
+            ['フォルダ名を入力してください', 'F']
+        ]);
+        assert.deepEqual(calls, [['renameNode', 'project-1', 'new'], ['renameNode', 'folder-1', 'new'], ['rename', 'c1', 'new']]);
+    });
+
+    it('promptCanvasName：window.prompt の文言と初めの値を渡し、結果をそのまま返す', (t) => {
+        const prompts = [];
+        let answer = 'hero 2';
+        installGlobal('window', {
+            prompt: (message, initial) => { prompts.push([message, initial]); return answer; },
+            confirm: () => true
+        });
+        const { palette } = renderTree(t, {});
+        assert.equal(palette.promptCanvasName('hero 2'), 'hero 2');
+        answer = null;
+        assert.equal(palette.promptCanvasName('x'), null);
+        assert.deepEqual(prompts, [['キャンバス名を入力してください', 'hero 2'], ['キャンバス名を入力してください', 'x']]);
+    });
+
+    it('🗑：種類ごとのconfirmの文言、OKでonDelete／onDeleteNode、キャンセルでは呼ばない', (t) => {
+        const calls = [];
+        const messages = [];
+        let answer = true;
+        installGlobal('window', {
+            prompt: () => null,
+            confirm: (message) => { messages.push(message); return answer; }
+        });
+        const { rows, root } = renderTree(t, {
+            onDelete: (id) => calls.push(['delete', id]),
+            onDeleteNode: (id) => calls.push(['deleteNode', id])
+        }, { rows: [
+            createRowData({ id: 'project-2', kind: 'project', name: 'P2', depth: 0, deletable: true }),
+            ...TREE_ROWS.slice(1)
+        ] });
+        pressButton(root, rows[0], 'delete');
+        pressButton(root, rows[1], 'delete');
+        pressButton(root, rows[3], 'delete');
+        answer = false;
+        pressButton(root, rows[1], 'delete');
+        assert.deepEqual(messages, [
+            'プロジェクト「P2」を中身ごと削除しますか？この操作は取り消せません。',
+            'フォルダ「F」を中身ごと削除しますか？この操作は取り消せません。',
+            'キャンバス「A」を削除しますか？この操作は取り消せません。',
+            'フォルダ「F」を中身ごと削除しますか？この操作は取り消せません。'
+        ]);
+        assert.deepEqual(calls, [['deleteNode', 'project-2'], ['deleteNode', 'folder-1'], ['delete', 'c1']]);
+    });
+
+    /**
+     * 行の中の要素の上で`mousedown`したことにして、一覧のmousedownの委譲を呼ぶ。
+     * @param {Object} root 偽のルート要素
+     * @param {Object} row 押す行の要素
+     * @param {string|null} action 押すボタンの`data-action`（行の空いている所なら`null`）
+     * @returns {Object} 渡したイベント
+     */
+    function mouseDownOn(root, row, action) {
+        const button = action === null ? null : row.children.filter((child) => child.dataset?.action === action)[0];
+        const target = Object.assign(new globalThis.Element(), {
+            closest: (selector) => (selector.startsWith('button') ? (button ?? null) : row)
+        });
+        const event = { target, button: 0 };
+        root.elements['#canvas-list'].contains = () => true;
+        root.elements['#canvas-list'].listeners.mousedown(event);
+        return event;
+    }
+
+    it('mousedown：draggableの行の名前・三角・空き（✎・🗑の上を除く）でonRowPress(id, event)を呼ぶ。プロジェクトの行・✎・🗑では呼ばない', (t) => {
+        const calls = [];
+        const { rows, root } = renderTree(t, { onRowPress: (id, event) => calls.push([id, event]) }, { rows: [
+            createRowData({ id: 'project-1', kind: 'project', name: 'P', depth: 0, draggable: false }),
+            ...TREE_ROWS.slice(1)
+        ] });
+        mouseDownOn(root, rows[0], 'toggle');
+        const folder = mouseDownOn(root, rows[1], 'toggle');
+        const canvasOpen = mouseDownOn(root, rows[3], 'open');
+        const canvasSpace = mouseDownOn(root, rows[3], null);
+        mouseDownOn(root, rows[3], 'rename');
+        mouseDownOn(root, rows[3], 'delete');
+        mouseDownOn(root, rows[1], 'rename');
+        mouseDownOn(root, rows[1], 'delete');
+        assert.deepEqual(calls, [['folder-1', folder], ['c1', canvasOpen], ['c1', canvasSpace]]);
+    });
+
+    it('click：consumeSuppressedClickが真なら何も呼ばず、偽なら通常どおり呼ぶ', (t) => {
+        const calls = [];
+        let suppressed = true;
+        const { rows, root } = renderTree(t, {
+            consumeSuppressedClick: () => suppressed,
+            onToggle: (id) => calls.push(['toggle', id]),
+            onOpen: (id) => calls.push(['open', id])
+        });
+        pressButton(root, rows[1], 'toggle', 1);
+        pressButton(root, rows[3], 'open');
+        assert.deepEqual(calls, []);
+        suppressed = false;
+        pressButton(root, rows[3], 'open');
+        assert.deepEqual(calls, [['open', 'c1']]);
+    });
+
+    it('setDraggedRows・showDropTargetのクラスが、renderで行を作り直した後も当て直される', (t) => {
+        const { palette, rows } = renderTree(t);
+        palette.setDraggedRows(['folder-1', 'c1', 'unknown']);
+        palette.showDropTarget('project-1');
+        assert.deepEqual(rows.map((r) => r.classes.dragging), [false, true, false, true]);
+        assert.deepEqual(rows.map((r) => r.classes['drop-target']), [true, false, false, false]);
+        palette.showDropTarget('folder-2');
+        assert.deepEqual(rows.map((r) => r.classes['drop-target']), [false, false, true, false]);
+        palette.showDropTarget(null);
+        palette.setDraggedRows([]);
+        assert.deepEqual(rows.map((r) => r.classes.dragging), [false, false, false, false]);
+        assert.deepEqual(rows.map((r) => r.classes['drop-target']), [false, false, false, false]);
+    });
+
+    it('render後に控えを当て直す（作り直した行の要素に付く）', (t) => {
+        t.mock.method(console, 'warn', () => {});
+        const { actions } = createActions();
+        const root = createFakeRoot();
+        const result = { rows: null };
+        root.elements['#canvas-list'].replaceChildren = (fragment) => { result.rows = fragment.rows; };
+        const palette = new CanvasPalette(root, actions);
+        palette.render(createState({ rows: TREE_ROWS }));
+        palette.setDraggedRows(['c1']);
+        palette.showDropTarget('folder-1');
+        const first = result.rows;
+        palette.render(createState({ rows: TREE_ROWS }));
+        assert.notEqual(result.rows, first);
+        assert.deepEqual(result.rows.map((r) => r.classes.dragging), [false, false, false, true]);
+        assert.deepEqual(result.rows.map((r) => r.classes['drop-target']), [false, true, false, false]);
+    });
+
+    it('findRowIdAtは位置の下の一覧の行のidを返し、行が無ければnull', (t) => {
+        const { palette, root } = renderTree(t);
+        const row = { dataset: { nodeId: 'folder-1' } };
+        const element = Object.assign(new globalThis.Element(), { closest: () => row });
+        globalThis.document.elementFromPoint = () => element;
+        root.elements['#canvas-list'].contains = () => true;
+        assert.equal(palette.findRowIdAt(1, 2), 'folder-1');
+        root.elements['#canvas-list'].contains = () => false;
+        assert.equal(palette.findRowIdAt(1, 2), null);
+        globalThis.document.elementFromPoint = () => null;
+        assert.equal(palette.findRowIdAt(1, 2), null);
+    });
+
+    it('帯の2つのボタンのclickでblurしてからonCreateProject／onCreateFolderを呼ぶ', (t) => {
+        const calls = [];
+        const { root } = renderTree(t, {
+            onCreateProject: () => calls.push('project'),
+            onCreateFolder: () => calls.push('folder')
+        });
+        root.elements['#canvas-list-add-project'].listeners.click();
+        root.elements['#canvas-list-add-folder'].listeners.click();
+        assert.deepEqual(calls, ['project', 'folder']);
+        assert.equal(root.elements['#canvas-list-add-project'].blurCount, 1);
+        assert.equal(root.elements['#canvas-list-add-folder'].blurCount, 1);
     });
 });
 

@@ -22,7 +22,7 @@ import { FileContentReader } from '../io/FileContentReader.js';
  * @typedef {Object} CanvasFileOperationsState
  * @property {boolean} busy `canvasLibrary.getState().busy`またはファイル操作の読み取り〜完了までの処理中か
  * @property {FileNotice|null} fileNotice ファイル操作の通知（無ければ`null`）
- * ※ 上記以外のプロパティ（`loading`・`canManage`・`openCanvasId`・`openCanvasName`・`canvases`・`issue`・`hasSaveProblem`）は
+ * ※ 上記以外のプロパティ（`loading`・`canManage`・`openCanvasId`・`openCanvasName`・`canvases`・`issue`・`hasSaveProblem`・`rows`・`treeNotice`）は
  *   `CanvasLibrary.getState()`の値をそのまま含む。
  */
 
@@ -67,12 +67,18 @@ import { FileContentReader } from '../io/FileContentReader.js';
  *   - 処理の終了時（`finally`）に`#isProcessing`を偽にして通知する。
  *
  * ■ 開く（ファイル）（`openFile`）
- *   - 読み取り→`FileContentReader.deserializeFromText`→判定→読み込めた場合のみ`canvasLibrary.createCanvasFromShapes(fileIO.toCanvasName(ファイル名), 図形)`。
+ *   - 読み取り→`FileContentReader.deserializeFromText`→判定→読み込めた場合のみ、名前の候補`fileIO.toCanvasName(ファイル名)`で次を繰り返す。
+ *     `canvasLibrary.checkNewCanvasName(候補)`（開いているキャンバスのプロジェクトで判定）→ ぶつからなければ`createCanvasFromShapes(check.name, 図形)`。
+ *     ぶつかれば注入の`askNameConflict({ projectName, canvasName })`の答えで分ける：`'overwrite'`なら`overwriteCanvasFromShapes(conflict.id, 図形)`、
+ *     `'rename'`なら注入の`promptCanvasName(check.suggestion)`（`null`＝欄のキャンセルなら開くのをやめる。文字列ならそれを候補にして最初から確かめ直す）、
+ *     `'cancel'`なら開くのをやめる。小窓・欄のキャンセルは通知を出さず`false`（下の結果の扱いを通さない）。小窓を待つ間も`#isProcessing`は真のまま。
  *   - 通る切り替え処理は`CanvasLibrary`の手順1〜6すべて（`CanvasLibrary`のJSDoc「■ 開く（ファイル）」を参照）。
  *     切り替え前の保存の失敗・確定手順の失敗・新しい記録を書けずに確認の小窓で「いいえ」のいずれで中止しても、
  *     キャンバス一覧に残らない。
- *   - `createCanvasFromShapes`が`false`の場合：`issue`が`'writeFailed'`なら（パレットが表示するため）通知を出さない。
+ *   - 作成・上書きの結果の扱い（同じ1つの形）：`false`の場合、`issue`が`'writeFailed'`なら（パレットが表示するため）通知を出さない。
  *     それ以外（不受理・予期しない例外。UI上は到達しない防御）は通知`readFailed`を出す。
+ *     `overwriteCanvasFromShapes`は入れ替えた後の記録の書き込みの失敗でも`true`を返す（失敗は保留・未保存・`'writeFailed'`としてパレットが示すので`readFailed`は出ない）。
+ *     入れ替える前の保存の失敗は`false`かつ`'writeFailed'`（通知を出さない）。
  *   - 一部が読めない旨は`issue`の`'partialLoad'`ではなく通知`partialRead`で示す（切り替えの完了後に設定するため消されずに残る）。
  *
  * ■ インポート（`importFile`）
@@ -116,7 +122,7 @@ import { FileContentReader } from '../io/FileContentReader.js';
  *     ただしこの保証は、`#notifyChange`経由で呼ばれるリスナー（表示同期）が例外を投げた場合を除く（リスナーの例外は捕捉しない）。
  *
  * ■ 依存の制約
- *   - importは`DocumentSerializer`・`SpriteSerializer`・`CodeExporter`・`FileContentReader`のみ。`fileIO`・`canvasLibrary`・`inserter`・`model`・`extentReader`・`pngRenderer`・`prepareInsert`は注入で受け取る。
+ *   - importは`DocumentSerializer`・`SpriteSerializer`・`CodeExporter`・`FileContentReader`のみ。`fileIO`・`canvasLibrary`・`inserter`・`model`・`extentReader`・`pngRenderer`・`prepareInsert`・`askNameConflict`・`promptCanvasName`は注入で受け取る（`extentReader`・`pngRenderer`・`askNameConflict`・`promptCanvasName`はここでは検査しない。`main.js`は必ず渡す）。
  *   - DOMに触れない。操作モードを知らない（`prepareInsert`は中立な注入関数）。図形種別の分岐・図形固有のプロパティ名・図形のid形式・
  *     キャンバスの識別子の形式を持たない。作業データは不透明に扱う。`window`へ公開しない。
  *   - 履歴に記録するのはインポートのみ（`ShapeInserter`の経路で1件）。`HistoryManager`を直接呼ばない。
@@ -129,8 +135,8 @@ export class CanvasFileOperations {
     #fileIO;
 
     /**
-     * キャンバス一覧の管理（`createCanvasFromShapes`・`getState`・`onChange`のみ使用）。
-     * @type {{createCanvasFromShapes: Function, getState: Function, onChange: Function}}
+     * キャンバス一覧の管理（`checkNewCanvasName`・`createCanvasFromShapes`・`overwriteCanvasFromShapes`・`getState`・`onChange`のみ使用）。
+     * @type {{checkNewCanvasName: Function, createCanvasFromShapes: Function, overwriteCanvasFromShapes: Function, getState: Function, onChange: Function}}
      */
     #canvasLibrary;
 
@@ -165,6 +171,18 @@ export class CanvasFileOperations {
     #prepareInsert;
 
     /**
+     * 開く（ファイル）で名前がぶつかったときの小窓（`CanvasNameConflictDialog.ask`）。
+     * @type {Function}
+     */
+    #askNameConflict;
+
+    /**
+     * リネームの欄（`CanvasPalette.promptCanvasName`）。
+     * @type {Function}
+     */
+    #promptCanvasName;
+
+    /**
      * ファイル操作の通知（無ければnull）。
      * @type {FileNotice|null}
      */
@@ -197,9 +215,11 @@ export class CanvasFileOperations {
      * @param {Object} [deps.extentReader] 見えている図形全部の線を含まない外枠の照会（`ShapeExtentReader`。出力（PNG）で使う。ここでは検査しない）
      * @param {Object} [deps.pngRenderer] JSのテキストからPNG用の`<canvas>`を描く（`SpriteRasterizer`。出力（PNG）で使う。ここでは検査しない）
      * @param {Function} deps.prepareInsert インポートの前提を整える関数（実体は選択モードへの切り替え。本クラスは操作モードを知らない）
+     * @param {Function} [deps.askNameConflict] `({ projectName, canvasName }) => Promise<'overwrite'|'rename'|'cancel'>`（開く（ファイル）で名前がぶつかったときの小窓。ここでは検査しない）
+     * @param {Function} [deps.promptCanvasName] `(initialName: string|null) => string|null`（リネームの欄。`null`は欄のキャンセル。ここでは検査しない）
      * @throws {Error} `prepareInsert`が関数でない場合
      */
-    constructor({ fileIO, canvasLibrary, inserter, model, extentReader, pngRenderer, prepareInsert }) {
+    constructor({ fileIO, canvasLibrary, inserter, model, extentReader, pngRenderer, prepareInsert, askNameConflict, promptCanvasName }) {
         if (typeof prepareInsert !== 'function') {
             throw new Error('CanvasFileOperations: prepareInsertは関数である必要があります');
         }
@@ -210,6 +230,8 @@ export class CanvasFileOperations {
         this.#extentReader = extentReader;
         this.#pngRenderer = pngRenderer;
         this.#prepareInsert = prepareInsert;
+        this.#askNameConflict = askNameConflict;
+        this.#promptCanvasName = promptCanvasName;
         this.#lastOpenCanvasId = canvasLibrary.getState().openCanvasId;
         canvasLibrary.onChange(() => this.#handleLibraryChange());
     }
@@ -316,10 +338,32 @@ export class CanvasFileOperations {
                     this.#notice = { kind: 'readFailed', fileName, skippedCount: 0 };
                     return false;
                 }
-                const opened = await this.#canvasLibrary.createCanvasFromShapes(
-                    this.#fileIO.toCanvasName(fileName),
-                    result.items
-                );
+                let candidate = this.#fileIO.toCanvasName(fileName);
+                let opened = false;
+                // 名前の確かめ → ぶつからなければ作成／ぶつかれば小窓（上書き・リネーム・キャンセル）。リネームは確定した名前で最初からもう一度確かめる
+                for (;;) {
+                    const check = this.#canvasLibrary.checkNewCanvasName(candidate);
+                    if (check.conflict === null) {
+                        opened = await this.#canvasLibrary.createCanvasFromShapes(check.name, result.items);
+                        break;
+                    }
+                    const answer = await this.#askNameConflict({
+                        projectName: check.projectName,
+                        canvasName: check.conflict.name
+                    });
+                    if (answer === 'overwrite') {
+                        opened = await this.#canvasLibrary.overwriteCanvasFromShapes(check.conflict.id, result.items);
+                        break;
+                    }
+                    if (answer !== 'rename') {
+                        return false;
+                    }
+                    const renamed = this.#promptCanvasName(check.suggestion);
+                    if (typeof renamed !== 'string') {
+                        return false;
+                    }
+                    candidate = renamed;
+                }
                 if (!opened) {
                     if (this.#canvasLibrary.getState().issue !== 'writeFailed') {
                         this.#notice = { kind: 'readFailed', fileName, skippedCount: 0 };

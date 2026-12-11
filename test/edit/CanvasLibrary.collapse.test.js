@@ -56,6 +56,8 @@ function folderItems(collapsed) {
 function createFakeStorage() {
     const records = new Map();
     let lastOpenedId = null;
+    let storedTree = null;
+    let storedCollapsed = null;
     return {
         records,
         /**
@@ -91,16 +93,51 @@ function createFakeStorage() {
          * @param {string} id - 識別子
          * @returns {Promise<void>} 即時に解決
          */
-        deleteRecord: (id) => {
-            records.delete(id);
+        setLastOpenedId: (id) => {
+            lastOpenedId = id;
             return Promise.resolve();
         },
         /**
-         * @param {string} id - 識別子
+         * @returns {Promise<null>} 構成は保存されていない
+         */
+        getCanvasTree: () => Promise.resolve(storedTree),
+        /**
+         * @returns {Promise<null>} 開閉は保存されていない
+         */
+        getCollapsedNodeIds: () => Promise.resolve(storedCollapsed),
+        /**
+         * @param {string[]} ids - 閉じている識別子
          * @returns {Promise<void>} 即時に解決
          */
-        setLastOpenedId: (id) => {
-            lastOpenedId = id;
+        setCollapsedNodeIds: (ids) => {
+            storedCollapsed = ids;
+            return Promise.resolve();
+        },
+        /**
+         * @param {object} change - 変更（tree・putRecords・deleteRecordIds）
+         * @returns {Promise<void>} 即時に解決
+         */
+        commitTreeChange: ({ tree, putRecords = [], deleteRecordIds = [] }) => {
+            for (const id of deleteRecordIds) {
+                records.delete(id);
+            }
+            for (const record of putRecords) {
+                records.set(record.id, JSON.parse(JSON.stringify(record)));
+            }
+            storedTree = JSON.parse(JSON.stringify(tree));
+            return Promise.resolve();
+        },
+        /**
+         * @param {object} record - 記録
+         * @param {Function} updateTree - 保存されている構成から書く構成（書かないなら null）を返す関数
+         * @returns {Promise<void>} 即時に解決
+         */
+        putRecordWithTreeUpdate: (record, updateTree) => {
+            records.set(record.id, JSON.parse(JSON.stringify(record)));
+            const next = updateTree(storedTree);
+            if (next !== null) {
+                storedTree = JSON.parse(JSON.stringify(next));
+            }
             return Promise.resolve();
         }
     };

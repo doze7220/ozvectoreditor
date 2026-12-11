@@ -39,6 +39,7 @@ import { SpriteRasterizer } from './io/SpriteRasterizer.js';
 import { PngSizeStorage } from './io/PngSizeStorage.js';
 import { PngExportWiring } from './wiring/PngExportWiring.js';
 import { CanvasPalette } from './palette/CanvasPalette.js';
+import { CanvasNameConflictDialog } from './palette/CanvasNameConflictDialog.js';
 import { ShapeStyleEditor } from './edit/ShapeStyleEditor.js';
 import { StyleEyedropper } from './edit/StyleEyedropper.js';
 import { OptionBarStyleGroup } from './palette/OptionBarStyleGroup.js';
@@ -74,6 +75,7 @@ import { OptionBarTransformGroup } from './palette/OptionBarTransformGroup.js';
 import { DisplayWiring } from './wiring/DisplayWiring.js';
 import { ItemListWiring } from './wiring/ItemListWiring.js';
 import { SidePanelWiring } from './wiring/SidePanelWiring.js';
+import { CanvasListRowDrag } from './wiring/CanvasListRowDrag.js';
 import { MenuBarWiring } from './wiring/MenuBarWiring.js';
 import { isCanvasManageLocked } from './core/MenuItemRules.js';
 import { drawToolIcons } from './wiring/ToolIconWiring.js';
@@ -726,6 +728,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // ファイル操作（出力（JS）・出力（PNG）・開く（ファイル）・インポート）の組み立てはCanvasFileOperationsが持つ。
     // ファイルの読み書きはDocumentFileIOを注入し、インポートの前提（選択モード）はprepareInsertで満たす
+    // 開く（ファイル）で名前がぶつかったときの小窓はCanvasNameConflictDialogが、リネームの欄はcanvasPaletteが持つ。
+    // canvasPaletteは後でconst宣言されるが、promptCanvasNameが呼ばれるのは起動後の利用者の操作のみ
+    const canvasConflictDialog = new CanvasNameConflictDialog(document.getElementById('canvas-conflict-dialog'));
     const canvasFileOperations = new CanvasFileOperations({
         fileIO: new DocumentFileIO(),
         canvasLibrary,
@@ -733,7 +738,9 @@ document.addEventListener('DOMContentLoaded', () => {
         model,
         extentReader: shapeExtentReader,
         pngRenderer: new SpriteRasterizer(),
-        prepareInsert: () => applyMode(OperationMode.SELECT)
+        prepareInsert: () => applyMode(OperationMode.SELECT),
+        askNameConflict: (info) => canvasConflictDialog.ask(info),
+        promptCanvasName: (name) => canvasPalette.promptCanvasName(name)
     });
 
     // 出力（PNG）の小窓の配線はPngExportWiring（wiring/）が、幅と高さの記憶はPngSizeStorage（io/）が、
@@ -744,16 +751,35 @@ document.addEventListener('DOMContentLoaded', () => {
         exportPng: (width, height) => canvasFileOperations.exportPng(width, height)
     });
 
-    // キャンバスパレットの操作は通知をCanvasLibrary／CanvasFileOperationsへ渡すのみ（受理判定は各クラスが行う）。
-    // 行のボタンのロックは規則isCanvasManageLocked（メニューの新規・開くと同じ関数）を注入する。新規作成・出力（JS）・出力（PNG）はメニューから呼ぶ
+    // キャンバスパレットの操作は通知をCanvasLibrary／CanvasFileOperationsへ渡すのみ（受理判定は各クラスが行う。プロジェクト・フォルダの開閉・作る・名前の変更・削除も同じ）。
+    // 行のボタンと下端の＋プロジェクト・＋フォルダのロックは規則isCanvasManageLocked（メニューの新規・開くと同じ関数）を注入する。新規作成・出力（JS）・出力（PNG）はメニューから呼ぶ。
+    // 行の押下・直後のclickの抑止はcanvasListRowDrag（下の行で後に宣言されるが、呼ばれるのは起動後の利用者の操作のみ）へ渡すだけ
     const canvasPalette = new CanvasPalette(document.getElementById('canvas-list-panel'), {
         onOpen: (id) => canvasLibrary.openCanvas(id),
         onRename: (id, name) => canvasLibrary.renameCanvas(id, name),
         onDelete: (id) => canvasLibrary.deleteCanvas(id),
+        onToggle: (id) => canvasLibrary.toggleNodeCollapsed(id),
+        onRenameNode: (id, name) => canvasLibrary.renameNode(id, name),
+        onDeleteNode: (id) => canvasLibrary.deleteNode(id),
+        onCreateProject: () => canvasLibrary.createProject(),
+        onCreateFolder: () => canvasLibrary.createFolder(),
+        onRowPress: (id, event) => canvasListRowDrag.press(id, event),
+        consumeSuppressedClick: () => canvasListRowDrag.consumeSuppressedClick(),
         onOpenFile: (file) => canvasFileOperations.openFile(file),
         onImportFile: (file) => canvasFileOperations.importFile(file),
         onUnderlayFile: (file) => underlayController.loadImage(file),
         isManageLocked: isCanvasManageLocked
+    });
+
+    // キャンバスの一覧の行のドラッグ（移す）の進行。ロックは行のボタンと同じ規則isCanvasManageLockedを注入する。
+    // isOtherDragging（ほかのドラッグ中は始めない）が読むitemListWiring・sidePanelWiringは後で宣言されるが、呼ばれるのは起動後の利用者の操作のみ
+    const canvasListRowDrag = new CanvasListRowDrag({
+        palette: canvasPalette,
+        getRows: () => canvasLibrary.getState().rows,
+        isLocked: () => isCanvasManageLocked(canvasFileOperations.getState()),
+        isOtherDragging: () => inputTracker.isDragging() || itemListWiring.isRowDragging() || sidePanelWiring.isDragging(),
+        resolveDropParent: (id, targetId) => canvasLibrary.resolveDropParent(id, targetId),
+        applyMove: (id, parentId) => canvasLibrary.moveNode(id, parentId)
     });
 
     const canvasNameDisplayEl = document.getElementById('canvas-name-display');
@@ -1281,10 +1307,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // UI同期は既存経路（applyMode/applyShapeType、viewTransform.onChange、model.onChange）のみを通り、
     // ショートカット専用のUI同期・再描画呼び出しは書かない。
     const shortcutActions = {
-        // ドラッグ中（キャンバスのパン・左ドラッグ、一覧の行のドラッグ、右のパネルの列の境目のドラッグ。閾値以前を含む）か。受理判定専用
-        isDragging: () => inputTracker.isDragging() || itemListWiring.isRowDragging() || sidePanelWiring.isDragging(),
-        // Escで中断できるドラッグ（拡大縮小・回転・グラデーションのハンドルを引く・引き直すドラッグ・下絵の本体・角を引くドラッグ中（InputModesのCANCELABLE_DRAG_STATES）、一覧の行のドラッグ中）か。受理判定専用（真の間はcancelだけがShift・Alt・Ctrlを問わず通る）
-        isCancelableDrag: () => inputTracker.isScalingSelection() || itemListWiring.isRowDragging(),
+        // ドラッグ中（キャンバスのパン・左ドラッグ、一覧の行のドラッグ（図形の一覧・キャンバスの一覧）、右のパネルの列の境目のドラッグ。閾値以前を含む）か。受理判定専用
+        isDragging: () => inputTracker.isDragging() || itemListWiring.isRowDragging() || canvasListRowDrag.isActive() || sidePanelWiring.isDragging(),
+        // Escで中断できるドラッグ（拡大縮小・回転・グラデーションのハンドルを引く・引き直すドラッグ・下絵の本体・角を引くドラッグ中（InputModesのCANCELABLE_DRAG_STATES）、一覧の行のドラッグ（図形の一覧・キャンバスの一覧）中）か。受理判定専用（真の間はcancelだけがShift・Alt・Ctrlを問わず通る）
+        isCancelableDrag: () => inputTracker.isScalingSelection() || itemListWiring.isRowDragging() || canvasListRowDrag.isActive(),
         // 操作モード切替（左のツールバーの選択・頂点の選択・キャンバス移動・グラデーションのボタンと同一経路のselectModeTool。
         // 線を引いている途中なら描いた分を残して終えてから切り替える）
         setMode: (mode) => {
@@ -1311,12 +1337,12 @@ document.addEventListener('DOMContentLoaded', () => {
             resetViewToCenter();
             return true;
         },
-        // 一覧の行のドラッグ中（押下中を含む）ならその取りやめ（並びは変えない。true）。そうでなければ
+        // 一覧の行のドラッグ（図形の一覧の並べ替え・キャンバスの一覧の移動）中（押下中を含む）ならその取りやめ（並び・置き場所は変えない。true）。そうでなければ
         // スポイトの待ち受け中は待ち受けだけをやめる（選択は残す。true）。待ち受けでなければ
         // 拡大縮小・回転のドラッグ中ならその中断（引き始めの形へ戻す）、グラデーションのハンドルを引く・引き直すドラッグ中ならその中断（引き始めの値へ戻す。
         // どちらもcancelDraftOrClearSelectionの(1)）、そうでなければ
         // 作成途中の図形の破棄／選択解除（何もしなかった場合はfalse）。判定はstyleEyedropper.cancelPickingが持つ
-        cancel: () => itemListWiring.cancelRowDrag() || styleEyedropper.cancelPicking(() => inputTracker.cancelDraftOrClearSelection()),
+        cancel: () => canvasListRowDrag.cancel() || itemListWiring.cancelRowDrag() || styleEyedropper.cancelPicking(() => inputTracker.cancelDraftOrClearSelection()),
         // 全選択。選択モード以外では先に選択モードへ切り替える（ensureSelectMode。共通に使う操作は同関数のJSDoc参照）。
         // 図形0個・非受理でもページ全選択を起こさないよう常にtrueを返す
         selectAll: () => {

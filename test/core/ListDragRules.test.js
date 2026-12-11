@@ -4,6 +4,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+    ROW_DRAG_THRESHOLD_PX,
     resolveAutoScrollTop,
     resolveDraggedUnitIds,
     resolveDraggedRowIds,
@@ -22,6 +23,12 @@ import { moveItems } from '../../js/core/ItemPlaceRules.js';
 function makeArea(extra = {}) {
     return { left: 100, right: 300, top: 50, height: 200, scrollTop: 0, maxScrollTop: 0, rowHeight: 36, ...extra };
 }
+
+describe('ListDragRules.ROW_DRAG_THRESHOLD_PX', () => {
+    it('ドラッグが始まったとみなす移動量は3px', () => {
+        assert.equal(ROW_DRAG_THRESHOLD_PX, 3);
+    });
+});
 
 describe('ListDragRules.resolveAutoScrollTop', () => {
     // 箱: 上50〜下250、帯24px -> 上の帯 y<74、下の帯 y>226

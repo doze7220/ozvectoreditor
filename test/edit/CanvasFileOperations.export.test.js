@@ -104,6 +104,11 @@ function createHarness({ shapes = [], libraryState = {}, failOn = null } = {}) {
             changeListener = listener;
         },
         /**
+         * @param {string} name - 候補の名前
+         * @returns {{name: string, conflict: null, projectName: string, suggestion: null}} ぶつからない結果
+         */
+        checkNewCanvasName: (name) => ({ name, conflict: null, projectName: '', suggestion: null }),
+        /**
          * @returns {Promise<boolean>} 常に true
          */
         createCanvasFromShapes: () => {
