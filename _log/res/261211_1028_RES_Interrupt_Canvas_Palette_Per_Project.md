@@ -299,7 +299,7 @@
         *   テスト（`CanvasLibrary.erase.test.js` 新規。偽の保存先と作る関数は `CanvasLibrary.treeNodes.test.js` の形にならい、タスク3の2つの口も持たせる）：読み込み中・処理中は `false`・`'unavailable'` では受ける・受けたら `busy` が真で開く等を受け付けない・編集の直後（タイマー待ち）に受けるとその保存が書かれない（タイマーを進めても `putRecord` が呼ばれない）・受けた後の編集も保存しない・`hasUnsavedChanges()` が偽（保存に失敗していた変更があっても）・書き込み中だった保存が失敗しても `'writeFailed'` にならない・`flushPendingSave()` が書かない・`failErase` で `busy` 偽・`issue` が `'unavailable'`・`canManage` 偽・`hasUnsavedChanges()` 真・通知される・`failErase` を消去中でないときに呼んでも何もしない。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク9を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク10: 消去の手順（`SavedDataEraser` 新規）と、知らせ・確認の小窓
+*   [x] タスク10: 消去の手順（`SavedDataEraser` 新規）と、知らせ・確認の小窓
     *   **監査** : あり（新しい手順のファイル・ファイルをまたぐ順序）
     *   **対象ファイル** :
         *   `./js/edit/SavedDataEraser.js` :（新規）
@@ -411,7 +411,11 @@
 
 ### タスク10: 消去の手順（`SavedDataEraser` 新規）と、知らせ・確認の小窓
 *   **作業内容** :
-    *   （未記入）
+    *   `SavedDataEraser.js` 新規：コンストラクタで依存8つを検査。`eraseAll()` は受理→確認（例外は `console.warn` して取りやめ）→`beginErase()`→`await` を挟まず3つの保存先の消去を呼ぶ（private `#attempt` が同期の例外・reject を失敗に畳み、各保存先を最後まで試す）→全結果を待つ→失敗なら `failErase()`＋`reportFailure()`、成功なら `reloadPage()`。`beginErase` 以降の予期しない例外（`reloadPage` が投げた等）は最外の `catch` が `failErase()`（private `#recoverFromUnexpected`。例外は `console.warn` に留める）と、未通知なら `reportFailure()` を呼んで `false`（reject しない）。クラス JSDoc に消す範囲・書き戻しを止める仕組み・読み込み直す理由・消す順と失敗時も試す理由・失敗の扱い・ほかのタブを扱わないことを記載。
+    *   `CanvasFileOperations`：`FileNotice.kind` に `'savedDataEraseFailed'`、`reportSavedDataEraseFailed()` を追加（クラス JSDoc の通知の解除条件にも1文）。
+    *   `CanvasPalette`：`FILE_NOTICE_MESSAGES.savedDataEraseFailed`・typedef・`confirmEraseSavedData()`（2段階 `window.confirm`）・クラス JSDoc「■ 操作」を追加。
+    *   テスト：`SavedDataEraser.test.js` 新規（10件）、`CanvasFileOperations.test.js`・`CanvasPalette.test.js` に追加。
+    *   `node --test` は fail 0（pass 6234）、`node tools/check-rules.js` は合格。
 
 ### タスク11: メニューの「保存データをすべて消去する」とつなぐ所
 *   **作業内容** :
@@ -444,3 +448,4 @@
 *   **使われなくなるプロジェクトの行向けの分岐**：一覧からプロジェクトの行がなくなるため、`CanvasPalette.#createRow` のプロジェクト向けの分岐（入れ物の判定・プロジェクトの絵）は消す（タスク6）。名前の変更の小窓の `RENAME_PROMPTS.project` と削除の確認の `'project'` の分岐は、一覧の行と上のプロジェクトの行で共通の private メソッドへ移し、上のプロジェクトの行から使う（同じ文言・処理を2か所に持たない）。`CanvasLibrary` の `renameNode`・`deleteNode` のプロジェクトの分岐は、上のプロジェクトの行から呼ばれるのでそのまま。下端の帯の ＋プロジェクト がプロジェクトの絵（`.canvas-row-project-icon`）を使うので、その CSS は残す。
 *   **起動時の候補の並べ方を共通にする**：起動時の「最後に開いていたキャンバスを先頭にし、残りは新しい順」は、新しい `orderOpenCandidates` の `projectId: null`（絞らない）と同じ結果になるので、`CanvasLibrary.start()` の直書きをこの関数の呼び出しに置き換える（タスク4。該当する既存のテストが無いため、起動時のテストを `CanvasLibrary.project.test.js` に足して確かめる）。起動時は今までどおり全プロジェクトから選ぶ（最後に開いていたキャンバスのプロジェクトが開く。REQ の「起動時は今までどおり」）。
 *   **目視確認の推奨（テストプレイ）**：①上のプロジェクトの行の見た目（太字・長い名前の省略・✎・🗑 の並び）と、▾ の一覧がメニューのプルダウンと同じ見た目で行のすぐ下に開くこと・ツールバーや他のパネルの手前に出ること。②上のプロジェクトの行へのドラッグで落とし先が目立つこと。③開いているキャンバスを消してから次のキャンバスが開くまでの一瞬の見え方（上の「開いているキャンバスを消してから切り替えが終わるまで」）。④保存データの消去に失敗したときの知らせ欄で、「保存データを消去できませんでした。」と `'unavailable'` の文言「このブラウザでは保存できません。再読み込みすると編集内容は失われます。」が並んで出る見え方（ふだんは起こしにくい。ブラウザの設定でサイトの保存を禁じたときなど、起動時に `'unavailable'` になる状態で消去を押すと出ることがある）。
+*   **（タスク10）** `SavedDataEraser` を呼ぶ所・`confirmErase`/`reloadPage`/`reportFailure` の注入はタスク11（`main.js`）。`beginErase` の後に予期しない例外が出た場合（通知リスナー・`reloadPage`・失敗時の `failErase`／`reportFailure` が投げた等）は、最外の `catch` で `failErase()` を呼んで消去中のまま固まらないようにし（消去中でなければ何もしない）、まだ知らせていなければ `reportFailure()` も呼ぶ（二重には呼ばない）。これらの呼び出し自体の例外は `console.warn` に留め、`eraseAll` は reject せず `false`。

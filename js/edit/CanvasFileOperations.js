@@ -12,8 +12,8 @@ import { FileContentReader } from '../io/FileContentReader.js';
  * ファイル操作の通知（`issue`とは別の状態）。キャンバスパレット内の文言の元になる。
  * `CanvasPalette.js`にも同じ形の定義がある（二重定義のため揃えること）。
  * @typedef {Object} FileNotice
- * @property {'readFailed'|'partialRead'|'noShapes'|'spriteExportFailed'|'pngExportFailed'|'underlayReadFailed'|'underlaySaveFailed'} kind 通知の種類
- * @property {string|null} fileName 対象のファイル名（出力の失敗・下絵の通知はnull）
+ * @property {'readFailed'|'partialRead'|'noShapes'|'spriteExportFailed'|'pngExportFailed'|'underlayReadFailed'|'underlaySaveFailed'|'savedDataEraseFailed'} kind 通知の種類
+ * @property {string|null} fileName 対象のファイル名（出力の失敗・下絵・保存データの消去の通知はnull）
  * @property {number} skippedCount 読めなかった図形の数（partialRead以外は0）
  */
 
@@ -112,6 +112,7 @@ import { FileContentReader } from '../io/FileContentReader.js';
  *     (2)キャンバスの切り替えの成功時（`canvasLibrary.onChange`の中で`openCanvasId`の変化を検知して消す）。
  *   - 成功時（問題なく完了）には通知を出さない。
  *   - 下絵の通知（`underlayReadFailed`・`underlaySaveFailed`。`reportUnderlayNotice`）も同じ`#notice`の欄に出て、解除条件も同じ。
+ *   - 保存データの消去の失敗の通知（`savedDataEraseFailed`。`reportSavedDataEraseFailed`。呼ぶのは`SavedDataEraser`の注入）も同じ`#notice`の欄に出て、解除条件も同じ。
  *
  * ■ 読み取り・出力（PNG）中の扱い
  *   - 読み取りの開始から完了まで、および出力（PNG）の開始から完了まで`#isProcessing`を真にし、`getState().busy`を真にする（パレットの全操作が押せなくなり、
@@ -265,6 +266,16 @@ export class CanvasFileOperations {
             this.#notifyChange();
             return false;
         }
+    }
+
+    /**
+     * 保存データの消去に失敗した通知（`savedDataEraseFailed`）を出す（同期。例外は投げない。ただしリスナー（表示同期）の例外を除く）。
+     * 呼ぶのは消去の手順（`SavedDataEraser`の注入）。解除条件はほかの通知と同じ。`busy`には触れない。
+     * @returns {void}
+     */
+    reportSavedDataEraseFailed() {
+        this.#notice = { kind: 'savedDataEraseFailed', fileName: null, skippedCount: 0 };
+        this.#notifyChange();
     }
 
     /**

@@ -250,6 +250,31 @@ describe('CanvasPalette 通知・状態表示の文言と配線', () => {
         assert.equal(notice.textContent, '下絵をブラウザに保存できませんでした。');
     });
 
+    it('render：保存データの消去の失敗の文言', (t) => {
+        const { palette, root } = createWired(t);
+        const notice = root.elements['#canvas-file-notice'];
+        palette.render(createState({ fileNotice: { kind: 'savedDataEraseFailed', fileName: null, skippedCount: 0 } }));
+        assert.equal(notice.hidden, false);
+        assert.equal(notice.textContent, '保存データを消去できませんでした。');
+    });
+
+    it('confirmEraseSavedData：2段階の確認（1回目のキャンセルで2回目を出さず、両方OKでtrue。文面）', () => {
+        const messages = [];
+        let answers = [false];
+        installGlobal('window', { confirm: (message) => { messages.push(message); return answers.shift(); } });
+        const palette = new CanvasPalette(createFakeRoot(), createActions().actions);
+        assert.equal(palette.confirmEraseSavedData(), false);
+        assert.equal(messages.length, 1);
+        answers = [true, false];
+        assert.equal(palette.confirmEraseSavedData(), false);
+        assert.equal(messages.length, 3);
+        answers = [true, true];
+        assert.equal(palette.confirmEraseSavedData(), true);
+        assert.equal(messages.length, 5);
+        assert.equal(messages[3], 'ブラウザに保存しているキャンバス・プロジェクト・フォルダ・下絵・覚えている設定をすべて消去します。必要なキャンバスは、先に「出力（JS）」で書き出してください。消去しますか？');
+        assert.equal(messages[4], '本当に消去しますか？この操作は取り消せません。');
+    });
+
     it('render：issueのwriteFailedの文言は「出力（JS）」を含み「作業ファイル」を含まない', (t) => {
         const { palette, root } = createWired(t);
         palette.render(createState({ issue: 'writeFailed' }));

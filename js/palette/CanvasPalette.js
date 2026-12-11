@@ -28,7 +28,8 @@ const FILE_NOTICE_MESSAGES = Object.freeze({
     spriteExportFailed: () => 'JS（.js）の出力に失敗しました。',
     pngExportFailed: () => 'PNG（.png）の出力に失敗しました。',
     underlayReadFailed: () => '画像を読み込めませんでした。',
-    underlaySaveFailed: () => '下絵をブラウザに保存できませんでした。'
+    underlaySaveFailed: () => '下絵をブラウザに保存できませんでした。',
+    savedDataEraseFailed: () => '保存データを消去できませんでした。'
 });
 
 /**
@@ -99,8 +100,8 @@ const LOADING_TEXT = '読み込み中…';
 /**
  * ファイル操作の通知。`js/edit/CanvasFileOperations.js`のtypedef`FileNotice`と同じ内容であり、形を変える場合は両方を揃えること。
  * @typedef {Object} FileNotice
- * @property {'readFailed'|'partialRead'|'noShapes'|'spriteExportFailed'|'pngExportFailed'|'underlayReadFailed'|'underlaySaveFailed'} kind 通知の種類
- * @property {string|null} fileName 対象のファイル名（出力の失敗・下絵の通知は`null`）
+ * @property {'readFailed'|'partialRead'|'noShapes'|'spriteExportFailed'|'pngExportFailed'|'underlayReadFailed'|'underlaySaveFailed'|'savedDataEraseFailed'} kind 通知の種類
+ * @property {string|null} fileName 対象のファイル名（出力の失敗・下絵・保存データの消去の通知は`null`）
  * @property {number} skippedCount 読めなかった図形の数（`partialRead`以外は0）
  */
 
@@ -149,6 +150,8 @@ const LOADING_TEXT = '読み込み中…';
  *   - 下端の帯（`#canvas-list-add-project`・`#canvas-list-add-folder`）：`click`で`blur()`してから`onCreateProject()`／`onCreateFolder()`。
  *   - 新しいキャンバスの記録を書けないとき（公開メソッド`confirmOpenUnsaved()`）：`window.confirm('新しいキャンバスを保存できませんでした。保存しないまま開きますか？')`を表示し、結果を返す
  *     （`CanvasLibrary`の注入関数から呼ばれる。配線の有無によらず動く）。
+ *   - 保存データをすべて消去するとき（公開メソッド`confirmEraseSavedData()`）：`window.confirm`を2回まで表示する（1回目「…すべて消去します。必要なキャンバスは、先に「出力（JS）」で書き出してください。消去しますか？」がOKのときだけ
+ *     2回目「本当に消去しますか？この操作は取り消せません。」）。両方OKで`true`（`SavedDataEraser`の注入関数から呼ばれる。配線の有無によらず動く）。
  *   - 開く（ファイル）で名前がぶつかって［リネーム］が選ばれたとき（公開メソッド`promptCanvasName(initialName)`）：`window.prompt('キャンバス名を入力してください', initialName)`の結果を返す
  *     （`CanvasFileOperations`の注入関数から呼ばれる。配線の有無によらず動く。✎と同じ文言）。
  *   - 押されたボタンにフォーカスが残ると`Enter`で再度押されるため、操作の処理前に押されたボタンの`blur()`を呼ぶ。
@@ -524,6 +527,19 @@ export class CanvasPalette {
      */
     confirmOpenUnsaved() {
         return window.confirm('新しいキャンバスを保存できませんでした。保存しないまま開きますか？');
+    }
+
+    /**
+     * 保存データをすべて消去する前に、2段階で利用者に確認する（`window.confirm`）。
+     * 1回目（何が消えるか・先に「出力（JS）」で書き出すこと）がOKのときだけ2回目（取り消せないこと）を出す。
+     * 配線の有無（`#isWired`）によらず動く。
+     * @returns {boolean} 2回とも「OK」なら`true`
+     */
+    confirmEraseSavedData() {
+        if (!window.confirm('ブラウザに保存しているキャンバス・プロジェクト・フォルダ・下絵・覚えている設定をすべて消去します。必要なキャンバスは、先に「出力（JS）」で書き出してください。消去しますか？')) {
+            return false;
+        }
+        return window.confirm('本当に消去しますか？この操作は取り消せません。');
     }
 
     /**
