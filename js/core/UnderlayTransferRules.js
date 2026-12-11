@@ -3,7 +3,9 @@
  * DOMの型（instanceof）を使わず、渡されたオブジェクトのプロパティ（types・files・items・kind・getAsFile・type）だけを見る。
  */
 
-// 置き場所の理由：DataTransfer・File の決まりを解釈するので、DOMを知らない edit/ には置かない。使い手は wiring/UnderlayWiring。
+// 置き場所の理由：DataTransfer・File の決まりを解釈するので、DOMを知らない edit/ には置かない。
+// 使い手は wiring/UnderlayWiring、io/DroppedItemReader（collectTransferFiles）、wiring/FileDropWiring（hasDraggedFiles）、
+// main.js（isImageFile を edit/CanvasDropImporter へ注入）。
 // instanceof を使わない理由：node --test でプレーンなオブジェクトの偽物で確かめるため。import なし。
 
 /**
@@ -67,8 +69,18 @@ export function collectTransferFiles(transfer) {
 }
 
 /**
- * ファイルの配列から、先頭の画像のファイルを返す。
+ * ファイルが画像か。画像の判定の1か所（`pickFirstImageFile` と `edit/CanvasDropImporter` へ注入される判定）。
  * `image/*` の判定は `type` だけで行い、読めるかはデコード（`DocumentFileIO.readImage`）で決まる。
+ * @param {*} file ファイルの形のオブジェクト
+ * @returns {boolean} オブジェクトで `type` が文字列かつ `'image/'` で始まるなら true
+ */
+export function isImageFile(file) {
+    return file !== null && typeof file === 'object'
+        && typeof file.type === 'string' && file.type.startsWith('image/');
+}
+
+/**
+ * ファイルの配列から、先頭の画像のファイルを返す。判定は `isImageFile`。
  * @param {*} files ファイルの配列
  * @returns {Object|null} 最初の画像のファイル。無ければ（配列でなければ）null
  */
@@ -77,8 +89,7 @@ export function pickFirstImageFile(files) {
         return null;
     }
     for (const file of files) {
-        if (file !== null && typeof file === 'object'
-            && typeof file.type === 'string' && file.type.startsWith('image/')) {
+        if (isImageFile(file)) {
             return file;
         }
     }

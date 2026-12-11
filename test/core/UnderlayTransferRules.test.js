@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import {
     hasDraggedFiles,
     collectTransferFiles,
-    pickFirstImageFile
+    pickFirstImageFile,
+    isImageFile
 } from '../../js/core/UnderlayTransferRules.js';
 
 test('hasDraggedFiles: types に Files があるときだけ真', () => {
@@ -61,4 +62,13 @@ test('pickFirstImageFile: 配列でなければ null', () => {
     assert.equal(pickFirstImageFile(null), null);
     assert.equal(pickFirstImageFile(undefined), null);
     assert.equal(pickFirstImageFile({ 0: { type: 'image/png' }, length: 1 }), null);
+});
+
+test('isImageFile: type が image/ で始まるときだけ真', () => {
+    assert.equal(isImageFile({ type: 'image/png' }), true);
+    assert.equal(isImageFile({ type: 'text/javascript' }), false);
+    assert.equal(isImageFile({ type: '' }), false);
+    assert.equal(isImageFile({}), false);
+    assert.equal(isImageFile(null), false);
+    assert.equal(isImageFile(undefined), false);
 });

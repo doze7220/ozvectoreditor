@@ -268,7 +268,7 @@
 ## 3. タスクリスト
 ※ 全タスク共通：各タスクの JSDoc・コメントで、後のタスクで作るファイル・口の名前（使い手・依存の出元・二重定義の相手・規則の持ち主など）を RES の2章のとおりに先に書くのはフライングではない（diff 監査はこれを指摘しない）。ただしその口を呼ぶコード・import は、作るタスクまで書かない。
 
-*   [ ] タスク1: 受け付け・開く／インポートの規則と画像の判定（`core/FileDropRules.js` 新規・`UnderlayTransferRules.isImageFile`）
+*   [x] タスク1: 受け付け・開く／インポートの規則と画像の判定（`core/FileDropRules.js` 新規・`UnderlayTransferRules.isImageFile`）
     *   **監査** : あり（新しい規則。受け付けの条件をメニューと揃える）
     *   **対象ファイル** :
         *   `./js/core/FileDropRules.js` :（新規）
@@ -408,7 +408,10 @@
 
 ### タスク1: 受け付け・開く／インポートの規則と画像の判定
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/FileDropRules.js` を新規作成：`acceptsFileDrop`（`!isListLocked(fileState ?? {}) && isDialogOpen !== true`）・`resolveFileDropMode`（`shiftKey === true` のみ `'import'`）。import は `isListLocked` のみ。JSDoc に受け付けない場合・`'unavailable'` でも受け付ける理由・`preventDefault` と帯の注意・`Shift` の理由を記載。
+    *   `UnderlayTransferRules.js`：`isImageFile` を export、`pickFirstImageFile` はそれで判定（振る舞い不変）。使い手のコメントを追記。
+    *   テスト：`test/core/FileDropRules.test.js` 新規、`UnderlayTransferRules.test.js` に `isImageFile` を追加。`node --test`（該当2ファイル 12件）合格、`node tools/check-rules.js` 合格。
+    *   開発資料への影響：2章に記載済みの内容のとおり（タスク12で反映）。追記なし。
 
 ### タスク2: 開く・インポートで読む名前とスプライトのJSの名前の見分け
 *   **作業内容** :
