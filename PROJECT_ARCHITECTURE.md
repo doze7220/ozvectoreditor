@@ -29,7 +29,7 @@ AIは新規にファイルを作成、あるいはログを記録する際、必
 │   ├── palette/   # 自己完結するUI部品（DOM操作専任）。VectorModel・図形データ・選択状態に関与せず、受け取るのは注入された値とコールバックのみ。オプションバーのまとまりごとに1ファイル。自己完結するUI部品はここに追加する
 │   ├── wiring/    # DOMの取得・購読の登録・同期の配線。判定・計算の規則は持たず、core/ の規則と部品・palette/ のUI部品・edit/ の照会・asset/sprite/ のスプライトの描画・注入された関数・core/ の状態を持つクラスのメソッドへ渡すだけ
 │   ├── edit/      # io/・core/ の機能を組み合わせて図形一式を扱う手順。DOM・図形種別の分岐・図形固有のプロパティ名（例外は StylePanelRules・ShapeStyleEditor。共通プロパティのスタイル7つ（線の色・太さ・線の位置・線の端・線の角・塗りの色・塗りのグラデーション）を読む）・図形のid形式・操作モードを知らず、InputTracker に依存しない。状態を持つ依存（VectorModel・HistoryManager・CanvasStorage など）と操作モードに依存する判定・処理は注入で受け取る（実体は main.js が与える）。core/ から使うのは規則のファイルだけ
-│   ├── io/        # 作業データ形式の変換・スプライト（書き出し形式）の組み立て・書き出したスプライトJSのPNG用の<canvas>への描き出し・開く／インポートで選ばれたファイルの中身の判別・保存先（IndexedDB のキャンバスの記録・キャンバスの一覧の構成（プロジェクト・フォルダ・置き場所・開閉）と下絵の記録・localStorage）とファイルの読み書き（読み取り（画像のデコードを含む）・ダウンロード）のみ
+│   ├── io/        # 作業データ形式の変換・スプライト（書き出し形式）の組み立て・書き出したスプライトJSのPNG用の<canvas>への描き出し・開く／インポートで選ばれたファイルの中身の判別・保存先（IndexedDB のキャンバスの記録・キャンバスの一覧の構成（プロジェクト・フォルダ・置き場所・開閉）と下絵の記録・localStorage）の読み書きとすべて消す口とファイルの読み書き（読み取り（画像のデコードを含む）・ダウンロード）のみ
 │   └── check/     # スプライト確認用ページの起動・ファイルの判定・描画
 ├── asset/
 │   ├── icon/      # WEBアイコン（ブラウザのタブなどに出る4つのPNG）。HTMLの<link>だけが使う。JSからはimportしない
@@ -125,7 +125,8 @@ tools/         -> js/io/      出元だけ: check-ozve  先だけ: FileContentRe
 *   グラデーションの値の決まり（種類・色の並び・座標の持ち方・受理）と変形に合わせて動かす計算 → `js/shapes/FillGradient.js` だけ
 *   グラデーションの初めの向き・範囲の求め方と、キャンバスの上でハンドルを引く・引き直すときの値の求め方（ハンドルの位置・形を保つ当て方・真円の作り方） → `js/edit/FillGradientRules.js` だけ
 *   下絵の状態（どのキャンバスのものか・画像・位置・倍率・不透明度）とその保存先への読み書きの手順 → `js/edit/UnderlayController.js` だけ
-*   キャンバスの一覧の木（プロジェクト・フォルダ・キャンバスの親子・並び・既定のプロジェクトへのみなし・落とし先）の規則 → `js/edit/CanvasTreeRules.js` だけ（構成の状態は `js/edit/CanvasLibrary.js` だけが持つ）
+*   キャンバスの一覧の木（プロジェクト・フォルダ・キャンバスの親子・並び・既定のプロジェクトへのみなし・開いているプロジェクトの中身の行・プロジェクトの一覧の並び・開くキャンバスの候補の絞り込みと先頭への出し方・落とし先）の規則 → `js/edit/CanvasTreeRules.js` だけ（構成の状態と、開いているプロジェクトの求め方・プロジェクトごとの最後に開いていたキャンバスの覚え・候補の最終更新日時の新しい順の並べ方は `js/edit/CanvasLibrary.js` だけが持つ）
+*   保存データをすべて消す手順（受理・確認・消す順・失敗の扱い・読み込み直し） → `js/edit/SavedDataEraser.js` だけ
 *   キャンバス・プロジェクト・フォルダの名前の正規化と同じ名前の判定・新しい名前の付け方 → `js/edit/CanvasNameRules.js` だけ（書き出すファイル名が同じになるかの比べ方の元は `js/io/DocumentFileIO.js` の `toCanvasNameKey`）
 *   キャンバス要素の大きさ（`clientWidth`・`clientHeight`）を使う計算 → `js/main.js` の `resetViewToCenter`・`zoomAtCanvasCenter`・`getCanvasCenterWorld` と `js/wiring/DisplayWiring.js` の `#fitViewToShapes` だけ（例外：`js/core/CanvasManager.js` の `resize`、`js/core/RulerRenderer.js` の `resize`、`js/core/InputTracker.js` の `getScreenCoordinate`）
 

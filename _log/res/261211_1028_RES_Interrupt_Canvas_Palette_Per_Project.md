@@ -334,7 +334,7 @@
             *   `MenuBarWiring` の `commands` に `eraseSavedData: () => savedDataEraser.eraseAll()` を足す。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク11を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク12: 開発資料（`PROJECT_ARCHITECTURE.md`）へ『開発資料の更新予定』を反映する（固定タスク）
+*   [x] タスク12: 開発資料（`PROJECT_ARCHITECTURE.md`）へ『開発資料の更新予定』を反映する（固定タスク）
     *   **監査** : なし（資料の反映。全タスクの後の通しの監査で見る）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（更新）
@@ -426,7 +426,7 @@
 
 ### タスク12: 開発資料（`PROJECT_ARCHITECTURE.md`）へ『開発資料の更新予定』を反映する（固定タスク）
 *   **作業内容** :
-    *   （未記入）
+    *   `PROJECT_ARCHITECTURE.md` に『開発資料の更新予定』の3項目を反映：(1) 1章 `io/` の文言に「すべて消す口」を追加。(2) 2章の木の規則の行を、開いているプロジェクトの中身の行・プロジェクトの一覧の並び・候補の絞り込みと先頭への出し方を含む形にし、`CanvasLibrary` が持つものに開いているプロジェクトの求め方・プロジェクトごとの最後に開いていたキャンバスの覚え・候補の最終更新日時順の並べ方を追加。(3) 2章に `SavedDataEraser` の行を追加（仕組みの詳細は書かず、各ファイルの JSDoc に任せた）。import の向きの表は変更なし。
 
 ## 5. 懸念事項・要確認ポイント
 *   **【関係する範囲】の外で読んだもの（計画立案時）**：`js/palette/FillSettingsPanel.js` のクラス JSDoc（`Esc` の capture の受け方と覆いの前例を、▾ の一覧の設計に使うため）、`js/palette/MenuBar.js` の覆いの JSDoc と `js/wiring/MenuBarWiring.js` の `commands` の確かめ（メニューの項目を足すときに `main.js` の `commands` を同じタスクで足す必要があるかを確かめるため）、`index.html` の `z-index` の CSS（右のパネルの列の重なりと前例の `.toolbar.is-menu-open` を確かめるため）、`test/edit/InsertTarget.flow.test.js` の偽の保存先（`CanvasLibrary` を生成するため、起動時の読み出しを足すと直す必要があるかを確かめるため）。
