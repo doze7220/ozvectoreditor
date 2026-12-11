@@ -324,7 +324,7 @@
         *   テスト（`CanvasLibrary.drop.test.js` 新規。偽の保存先・作る関数は `CanvasLibrary.treeNodes.test.js`・`CanvasLibrary.overwrite.test.js` の形にならう）：`getCreationParentId`（開いているキャンバスの実際の親。フォルダの中のキャンバスを開いていればそのフォルダ）。`ensureFolder`：同じ名前（大文字小文字・前後の空白違い）のフォルダがあればその識別子で `commitTreeChange` を呼ばない・別の親の同じ名前は合わせない・無ければ1回書いて行に出て識別子を返し、親が閉じていれば開く・書き込みの失敗は `null`・`'writeFailed'`・構成は元のまま・空白だけの名前は「フォルダ n」・`'unavailable'`・処理中・入れ物でない親は `null` で書かない。`createCanvasWithoutOpening`：`commitTreeChange` を1回、`putRecords` に記録（名前・`document`）と `tree` に置き場所・一覧に出る・`openCanvasId` が変わらず `model.replaceAllShapes`・`historyManager.clear` を呼ばない・その後の `checkNewCanvasName` がぶつかる・書き込みの失敗は `null` で一覧にも構成にも残らず `'writeFailed'`・同じプロジェクトにぶつかる名前は書かずに `null`・空の名前は「無題 n」・呼んでいる間 `busy` が真。`overwriteCanvasInPlace`：開いていないキャンバスは `putRecord` に同じ識別子・名前・新しい `document`、最終更新日時が進み、開いているキャンバス・図形一式は変わらない・失敗は `false`・`'writeFailed'`・開いているキャンバスは `overwriteCanvasFromShapes` の経路（`replaceAllShapes` に図形が渡り、その後に `putRecord`）・一覧に無い識別子は `false`。どの口も保留中の自動保存（開いているキャンバスの編集の後）を書き換えない（偽のタイマーか `flushPendingSave` で、開いているキャンバスの記録が開いているキャンバスの図形で書かれること）。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク5を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク6: ドロップの読み込みの手順（`edit/CanvasDropImporter.js` 新規）
+*   [x] タスク6: ドロップの読み込みの手順（`edit/CanvasDropImporter.js` 新規）
     *   **監査** : あり（新しい手順。名前のぶつかり・最後の1つを開く・一覧）
     *   **対象ファイル** :
         *   `./js/edit/CanvasDropImporter.js` :（新規）
@@ -440,7 +440,9 @@
 
 ### タスク6: ドロップの読み込みの手順
 *   **作業内容** :
-    *   (未記入)
+    *   `js/edit/CanvasDropImporter.js` を新規作成：クラス `CanvasDropImporter`（依存9つ。検査しない）と `run({ captured, shiftKey, readFile, importItems })`（手順1〜8）。typedef `DropRequest`・`DropReadOutcome`・`DropInsertOutcome`。import は `CanvasDropRules` のみ。手順1〜8・決まり・依存の制約をクラス JSDoc に記載。
+    *   `test/edit/CanvasDropImporter.test.js` 新規（21件）。`node --test` 全件 6433 合格（fail 0）、`node tools/check-rules.js` 終了コード0。
+    *   開発資料への影響：追記なし（2章記載のとおり、タスク12で反映）。
 
 ### タスク7: ドロップの読み込みの受理・処理中
 *   **作業内容** :
@@ -469,6 +471,7 @@
 ## 5. 懸念事項・要確認ポイント
 *   タスク4：`resolveConflictAnswer` は、覚えが無く答えが不正のときは `applyToRest` が真でも覚えない（`remembered: null`）。`incomplete` のフォルダは `canManage` が偽でも `unreadable` に `path/` を出す（フォルダの手順だけ出さない）。
 *   タスク5：`createCanvasWithoutOpening` が書く構成はメモリの構成全体（開いているキャンバスが未配置の場合その置き場所もメモリの値で入る。計画どおり）。`ensureFolder` が既存フォルダに合わせるときは受理条件を満たしても `#isBusy` を立てず通知もしない（書かないため）。`overwriteCanvasInPlace` の失敗時は要約の `updatedAt` を変えない。
+*   タスク6：ぶつかりで［リネーム］の入力欄に渡す初めの値は `check.suggestion`。✓あり［リネーム］の1つ目の欄で入れた名前がまたぶつかれば、覚えが効いて `suggestion` で入る。`renameWithSuggestion` で `suggestion` が文字列でないときは防御として `saveFailed`。フォルダの `readDroppedFolder` が失敗したときの代わりは `incomplete: true` の空のフォルダ（一覧には `名前/` が出る）。
 *   **【関係する範囲】の外に読んだもの**：`js/core/ItemListRules.js` の `isListLocked`（`MenuItemRules.isCanvasManageLocked` が使う受け付けの式で、ドロップの受け付けをメニューのインポートと揃えるため）と、`index.html` の `z-index` を持つ CSS（帯をメニュー・パネルより手前に出す値を決めるため）を読んだ。書式の確かめのため、過去の作業計画書 `_log/res/261211_1232_RES_Interrupt_Zip_Export.md` を読んだ（ソースではない）。
 *   **計画で決めたこと（REQ に書かれていない細部）**：
     *   落としたフォルダの中身の一覧を最後まで読めなかった（`readEntries` の失敗）ときは、読めた分は読み込み、そのフォルダを「読めなかったファイル」に `英雄/武器/` の形（末尾 `/`）で出す。
