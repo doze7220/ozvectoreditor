@@ -219,7 +219,7 @@ import の向きの表（`import-rules`）は変えない（`main.js → core/` 
         *   リポジトリの `js/`・`index.html`・`test/` に ✎ が残っていないことを確かめる（検索）。残っていれば、それが本計画の対象ファイルなら直し、対象外なら懸念事項に書く。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク6を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク7: 開発資料（`PROJECT_ARCHITECTURE.md`）へ『開発資料の更新予定』を反映する（固定タスク）
+*   [x] タスク7: 開発資料（`PROJECT_ARCHITECTURE.md`）へ『開発資料の更新予定』を反映する（固定タスク）
     *   **監査** : なし（資料の反映。全タスクの後の通しの監査で見る）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（更新。更新予定が「特になし」のままなら変えない）
@@ -272,7 +272,7 @@ import の向きの表（`import-rules`）は変えない（`main.js → core/` 
 
 ### タスク7: 開発資料（`PROJECT_ARCHITECTURE.md`）へ『開発資料の更新予定』を反映する（固定タスク）
 *   **作業内容** :
-    *   (未記入)
+    *   2章「開発資料の更新予定」は「特になし」のまま（タスク1〜6でも追記なし）。`PROJECT_ARCHITECTURE.md` を検索し、✎・DoublePress・名前の変更・prompt の記述が無いことを確認した。層の地図・責務の持ち主・ソースの引き方・`import-rules` の表は変わらないため、資料は変更しなかった。
 
 ## 5. 懸念事項・要確認ポイント
 *   **関係する範囲の外で読んだもの**：なし（REQ の【関係する範囲】のファイルと、RES の書式の参考に前の RES `_log/res/261211_1232_RES_Interrupt_Zip_Export.md` のタスクリストだけを読んだ）。`CanvasListRowDrag.js`・`FocusKeyYieldRules.js`・`test/core/MenuItemRules.test.js`・`tools/check-rules.js` は読んだうえで、変える必要が無いと判断した（`MenuItemRules.test.js` は ✎ を挙げていない。`check-rules.js` は `main.js → core/` を今の表で通す）。
