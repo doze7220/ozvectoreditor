@@ -45,6 +45,7 @@ function createFakeStorage({ records = [], tree = null, collapsed = null, failOp
         records: new Map(records.map((record) => [record.id, record])),
         tree,
         collapsed,
+        unexported: null,
         lastOpenedId: null,
         putCount: 0,
         commitCount: 0,
@@ -57,6 +58,18 @@ function createFakeStorage({ records = [], tree = null, collapsed = null, failOp
         getLastOpenedId: () => Promise.resolve(state.lastOpenedId),
         getCanvasTree: () => Promise.resolve(state.tree),
         getCollapsedNodeIds: () => Promise.resolve(state.collapsed),
+        /**
+         * @returns {Promise<null>} 書き出していない変更の印は保存されていない
+         */
+        getUnexportedCanvasIds: () => Promise.resolve(state.unexported),
+        /**
+         * @param {string[]} ids 書き込まれる印のあるキャンバスの識別子
+         * @returns {Promise<void>} 書き込みの完了
+         */
+        setUnexportedCanvasIds: (ids) => {
+            state.unexported = ids;
+            return Promise.resolve();
+        },
         /**
          * @returns {Promise<object|null>} プロジェクトごとの最後に開いていたキャンバス（初めは保存されていない）
          */

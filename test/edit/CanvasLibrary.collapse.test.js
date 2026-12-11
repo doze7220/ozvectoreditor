@@ -58,6 +58,7 @@ function createFakeStorage() {
     let lastOpenedId = null;
     let storedTree = null;
     let storedCollapsed = null;
+    let storedUnexported = null;
     return {
         records,
         /**
@@ -105,6 +106,18 @@ function createFakeStorage() {
          * @returns {Promise<null>} 開閉は保存されていない
          */
         getCollapsedNodeIds: () => Promise.resolve(storedCollapsed),
+        /**
+         * @returns {Promise<null>} 書き出していない変更の印は保存されていない
+         */
+        getUnexportedCanvasIds: () => Promise.resolve(storedUnexported),
+        /**
+         * @param {string[]} ids 書き込まれる印のあるキャンバスの識別子
+         * @returns {Promise<void>} 書き込みの完了
+         */
+        setUnexportedCanvasIds: (ids) => {
+            storedUnexported = ids;
+            return Promise.resolve();
+        },
         /**
          * @returns {Promise<object|null>} プロジェクトごとの最後に開いていたキャンバス（初めは保存されていない）
          */

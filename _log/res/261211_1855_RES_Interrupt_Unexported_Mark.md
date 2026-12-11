@@ -201,7 +201,7 @@
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する（`io/` の行。記載済み）。
-*   [ ] タスク5: テストの偽の保存先に印の口を足す
+*   [x] タスク5: テストの偽の保存先に印の口を足す
     *   **監査** : あり（12ファイルをまたぐ変更で、各偽の保存先の形に合わせる判断が要る。タスク6より前に入れて、各タスクの後に `node --test` が通るようにする）
     *   **対象ファイル** :
         *   `./test/edit/CanvasLibrary.collapse.test.js`・`./test/edit/CanvasLibrary.drop.test.js`・`./test/edit/CanvasLibrary.erase.test.js`・`./test/edit/CanvasLibrary.items.test.js`・`./test/edit/CanvasLibrary.overwrite.test.js`・`./test/edit/CanvasLibrary.project.test.js`・`./test/edit/CanvasLibrary.tree.test.js`・`./test/edit/CanvasLibrary.treeCanvas.test.js`・`./test/edit/CanvasLibrary.treeNames.test.js`・`./test/edit/CanvasLibrary.treeNodes.test.js`・`./test/edit/CanvasLibrary.zip.test.js`・`./test/edit/InsertTarget.flow.test.js` :（更新）
@@ -359,7 +359,7 @@
 
 ### タスク5: テストの偽の保存先に印の口を足す
 *   **作業内容** :
-    *   (未記入)
+    *   12ファイル（`CanvasLibrary.{collapse,drop,erase,items,overwrite,project,tree,treeCanvas,treeNames,treeNodes,zip}.test.js`・`InsertTarget.flow.test.js`）の偽の保存先の `getCollapsedNodeIds` の直後に、`getUnexportedCanvasIds: () => Promise.resolve(null)` と `setUnexportedCanvasIds(ids)`（JSDoc 付き）を足した。印の値は開閉の値と同じ持ち方にした：開閉を `let storedCollapsed` に持つ3ファイル（`collapse`・`items`・`InsertTarget.flow`）は `let storedUnexported = null;`、開閉を `state.collapsed` に持つ8ファイル（`drop`・`erase`・`overwrite`・`project`・`tree`・`treeCanvas`・`treeNodes`・`zip`）は `state.unexported: null`。`setUnexportedCanvasIds(ids)` は `ids` をその値に控えて `Promise.resolve()` を返し、`getUnexportedCanvasIds()` はその値を返す（初めは `null`）。`CanvasLibrary.treeNames.test.js` は開閉も控えない（`getCollapsedNodeIds: () => Promise.resolve(null)`・`setCollapsedNodeIds: () => Promise.resolve()`）ので、同じ形に合わせて控えない形（`getUnexportedCanvasIds: () => Promise.resolve(null)`、`setUnexportedCanvasIds` は `Promise.resolve()` を返すだけ）のままとした。既存テストの中身・期待値は未変更。`node --test` fail 0（6472件）、`node tools/check-rules.js` 終了コード0。
 
 ### タスク6: `CanvasLibrary` の印の状態・保存・一覧の行・照会
 *   **作業内容** :
