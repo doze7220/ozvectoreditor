@@ -5,7 +5,7 @@
 import { compareNodeNames } from './CanvasTreeRules.js';
 
 // 使い手は edit/CanvasDropImporter（計画・答えの当て方・一覧の空の判定・数の確認の要否）。
-// palette/DropReportDialog.js はタスク9で作り、DropReport を二重定義する（揃えること）。
+// palette/DropReportDialog.js に DropReport と同じ形の二重定義がある（揃えること）。
 // 名前の見分け（isOpenableFileName・isSpriteModuleFileName）は io/DocumentFileIO、画像の判定（isImageFile）は core/UnderlayTransferRules が持つ。
 // main.js 経由で注入された関数を引数で受け取るので、この規則は io/・core/ を import しない（実行時の import は CanvasTreeRules の compareNodeNames だけ）。
 // フォルダの型参照 import('../io/DroppedItemReader.js').DroppedFolder は JSDoc の型だけで、実行時の import ではない。

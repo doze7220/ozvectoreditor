@@ -1567,7 +1567,7 @@ export class CanvasLibrary {
     }
 
     /**
-     * 開く・新規作成・開く（ファイル）・上書き・プロジェクトの切り替え・名前の変更・削除、およびプロジェクト／フォルダの操作（作成・名前の変更・削除・移動）を受理できるか（読み込み中・処理中・`'unavailable'`でない）。
+     * 開く・新規作成・開く（ファイル）・上書き・プロジェクトの切り替え・名前の変更・削除、プロジェクト／フォルダの操作（作成・名前の変更・削除・移動）、およびドロップの読み込みの口（`ensureFolder`・`createCanvasWithoutOpening`・`overwriteCanvasInPlace`）を受理できるか（読み込み中・処理中・`'unavailable'`でない）。
      * @returns {boolean}
      */
     #canAcceptOperation() {
@@ -1710,7 +1710,7 @@ export class CanvasLibrary {
     /**
      * 新しく作る物の置き場所（プロジェクトかフォルダの識別子）の1か所：開いているキャンバスが一覧にあればその実際の親（みなしを含む）、
      * 無ければ一番目のプロジェクト。使い手：新規作成・開く（ファイル）の名前の判定と「無題 n」、新規作成の置き場所、
-     * `checkNewCanvasName`、`createFolder`。
+     * `checkNewCanvasName`、`createFolder`、`getCreationParentId`（ドロップの読み込みの入れる先）。
      * @returns {string|null} プロジェクトが1つも無ければ`null`
      */
     #resolveCreationParentId() {

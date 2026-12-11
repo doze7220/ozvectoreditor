@@ -484,6 +484,12 @@
     *   `PROJECT_ARCHITECTURE.md` に『開発資料の更新予定』のとおり反映：1章の `io/` の文言にドロップした物の取り出し・中身の読み取りを追記、「判断の要る向き」の `edit/` 内の import に `CanvasDropImporter -> CanvasDropRules -> CanvasTreeRules` の形を追記、2章の責務の持ち主に2行（`FileDropWiring` の受け口・`planDropImport` の見分けと読む順）を追加。import の向きの表は変更なし。
     *   `node --test` 6447 合格（fail 0）、`node tools/check-rules.js` 終了コード0。
 
+### 通しの監査の修正
+*   コメント（JSDoc）のみの修正（ふるまいは不変）。`node --test` fail 0、`node tools/check-rules.js` 終了コード0。
+    *   `js/edit/CanvasDropRules.js` 8行目：タスク番号の経緯を外し、「palette/DropReportDialog.js に DropReport と同じ形の二重定義がある（揃えること）。」に置き換え。
+    *   `js/edit/CanvasLibrary.js` `#resolveCreationParentId` の「使い手：」に `getCreationParentId` を追加。
+    *   `js/edit/CanvasLibrary.js` `#canAcceptOperation` の受理する操作に、ドロップの読み込みの口（`ensureFolder`・`createCanvasWithoutOpening`・`overwriteCanvasInPlace`。いずれも `#canAcceptOperation` を使うことをコードで確認）を追加。
+
 ## 5. 懸念事項・要確認ポイント
 *   タスク4：`resolveConflictAnswer` は、覚えが無く答えが不正のときは `applyToRest` が真でも覚えない（`remembered: null`）。`incomplete` のフォルダは `canManage` が偽でも `unreadable` に `path/` を出す（フォルダの手順だけ出さない）。
 *   タスク5：`createCanvasWithoutOpening` が書く構成はメモリの構成全体（開いているキャンバスが未配置の場合その置き場所もメモリの値で入る。計画どおり）。`ensureFolder` が既存フォルダに合わせるときは受理条件を満たしても `#isBusy` を立てず通知もしない（書かないため）。`overwriteCanvasInPlace` の失敗時は要約の `updatedAt` を変えない。
