@@ -316,7 +316,7 @@
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク14: つなぐ所（`main.js` の `confirmErase`）
+*   [x] タスク14: つなぐ所（`main.js` の `confirmErase`）
     *   **監査** : あり（`CanvasLibrary.listUnexportedCanvases()` を `CanvasPalette.confirmEraseSavedData()` へ渡す、ファイルをまたぐつなぎ）
     *   **対象ファイル** :
         *   `./js/main.js` :（更新）
@@ -409,7 +409,7 @@
 
 ### タスク14: つなぐ所（`main.js` の `confirmErase`）
 *   **作業内容** :
-    *   (未記入)
+    *   `main.js`：`SavedDataEraser` の生成の `confirmErase` を `() => canvasPalette.confirmEraseSavedData(canvasLibrary.listUnexportedCanvases())` にし、直前のコメントに「印のあるキャンバスは CanvasLibrary の照会を渡すだけ」の1行を足した。`model.onCollapsedChange(() => canvasLibrary.requestSave())` と `beforeunload` の配線は変えていない（確認）。`main.js` 以外は未変更。開発資料の更新予定は追加なし。
 
 ### タスク15: 開発資料の反映
 *   **作業内容** :
