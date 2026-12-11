@@ -173,7 +173,7 @@
         *   2章の要件1の「`main.js` の `renderCurrentState`」のとおり、import を1行足し、`draftShape`・`draftVertexHandles` をローカルに取って今の引数にもそのまま使い、`focusShapeIds: resolveFocusShapeIds({ … })` を `canvasManager.render` の引数に足す。`renderCurrentState` の JSDoc と、`displayState.onChange(renderCurrentState)` の直前のコメント（表示の状態の列挙）に選択パス以外を半透明にするを足す。
         *   判定・計算（`!== null`・集合の組み立てなど）を `main.js` に書かない。
 
-*   [ ] タスク6: 左のツールバーの2つ目のまとまりを分けて区切り線を入れる
+*   [x] タスク6: 左のツールバーの2つ目のまとまりを分けて区切り線を入れる
     *   **監査** : なし（HTML の要素の分け方とコメントだけ。CSS の規則・JS は変えない）
     *   **対象ファイル** :
         *   `./index.html` :（更新）
@@ -233,7 +233,7 @@
 
 ### タスク6: 左のツールバーの2つ目のまとまりを分けて区切り線を入れる
 *   **作業内容** :
-    *   (未記入)
+    *   `index.html`：`<nav id="left-toolbar">` の2つ目の `div.tool-palette-group` を、ペン・曲線ツール・点の追加・点の削除・点の切り替えの `div` と、弧・矩形・円の `div` に分けた（ボタンの要素は変えていない）。`.tool-palette-group` の直前の CSS のコメントを今の3つのまとまりに直した。CSS の規則・JS は変えていない。区切り線は既存の `.tool-palette-group + .tool-palette-group` で付く。
 
 ### タスク7: JSDoc の記載漏れの確認と作業レポートの完成
 *   **作業内容** :
