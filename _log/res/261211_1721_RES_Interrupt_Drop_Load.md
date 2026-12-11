@@ -313,7 +313,7 @@
         *   テスト（ファイルは `{ name, type }` の素のオブジェクト、見分けの関数は実物の `DocumentFileIO` の `isOpenableFileName`・`isSpriteModuleFileName` と実物の `isImageFile` を渡す）：`needsDropConfirm`（10 → 偽、11 → 真、整数でない → 偽）。`planDropImport`：JS 2つ・画像2枚・テキスト1つ（名前順の先の画像が `underlayFile`、もう1枚が `unusedImages`、テキストが `unreadable`、JS が名前順の `canvas` の手順）・`Shift` で `import` の手順になり画像は `Shift` によらず下絵・`.ozve.json`・大文字の拡張子・フォルダ2つ（名前順）の中の入れ子（中のフォルダが上、`folderIndex`・`parentFolderIndex`・`label` のパス）・フォルダの中の画像・`.ozve.json` は手順にも一覧にも出ない・空のフォルダも `folder` の手順・`file: null` の JS は `unreadable`・`incomplete` のフォルダは `unreadable` に `…/`・フォルダ → バラのファイルの順・`canManage: false` でバラの JS とフォルダの JS は `unavailable`（フォルダの手順は出ない）、`Shift` のバラの JS は `import` のまま・名前の数え順（「a 2」が「a 10」より前）・引数を書き換えない。`hasLaterCanvasStep`（後に `canvas` がある／`import` だけ・最後）。`resolveConflictAnswer`（覚えが無い：答えがそのまま `action`、✓なしは覚えない、✓ありは覚える、［リネーム］＋✓は `action: 'rename'`・覚えは `'rename'`、不正な答え・`null` は `'cancel'`／覚えがある：`'rename'` → `'renameWithSuggestion'`、`'overwrite'`・`'cancel'` はそのまま、覚えは変わらない）。`isDropReportEmpty`。
         *   コード修正完了後、JSDoc の記載漏れがないことを確認する。完了後、本RESの「4. 詳細作業内容」のタスク4を記載する。開発資料に影響が出る場合は資料本体は修正せず『開発資料の更新予定』欄に追記する。
 
-*   [ ] タスク5: `CanvasLibrary` のドロップの読み込みの口（入れる先・フォルダを探す／作る・開かずに作る・開かずに上書きする）
+*   [x] タスク5: `CanvasLibrary` のドロップの読み込みの口（入れる先・フォルダを探す／作る・開かずに作る・開かずに上書きする）
     *   **監査** : あり（状態の持ち主への口の追加。順序の保証・保存に失敗した変更の保持を崩さないことの確認）
     *   **対象ファイル** :
         *   `./js/edit/CanvasLibrary.js` :（更新）
@@ -433,7 +433,10 @@
 
 ### タスク5: `CanvasLibrary` のドロップの読み込みの口
 *   **作業内容** :
-    *   (未記入)
+    *   `js/edit/CanvasLibrary.js`：公開メソッド `getCreationParentId`・`ensureFolder`・`createCanvasWithoutOpening`・`overwriteCanvasInPlace` を `overwriteCanvasFromShapes` の後に追加（import 増なし）。`ensureFolder` は同名フォルダ（`findFolderNameConflict`）に合わせ、無ければ `#commitTreeOnly` で作って親の連なりを開く。`createCanvasWithoutOpening` は `commitTreeChange` 1回（記録＋置き場所）で書けてから要約・構成へ入れる。`overwriteCanvasInPlace` は開いているキャンバスなら `overwriteCanvasFromShapes` へ渡し、そうでなければ `putRecord` のみ。いずれも開いているキャンバスの状態・自動保存に触れず、`#isBusy` で直列化。
+    *   JSDoc：各メソッド、クラス JSDoc に「■ ドロップの読み込みの口」を追加、「処理中の直列化」・`CanvasLibraryState.busy`・先頭の責務定義（3行以内）を更新。
+    *   `test/edit/CanvasLibrary.drop.test.js` 新規（18件）。`node --test` 全件 6412 合格（fail 0）、`node tools/check-rules.js` 終了コード0。
+    *   開発資料への影響：追記なし（2章記載のとおり、タスク12で反映）。
 
 ### タスク6: ドロップの読み込みの手順
 *   **作業内容** :
@@ -465,6 +468,7 @@
 
 ## 5. 懸念事項・要確認ポイント
 *   タスク4：`resolveConflictAnswer` は、覚えが無く答えが不正のときは `applyToRest` が真でも覚えない（`remembered: null`）。`incomplete` のフォルダは `canManage` が偽でも `unreadable` に `path/` を出す（フォルダの手順だけ出さない）。
+*   タスク5：`createCanvasWithoutOpening` が書く構成はメモリの構成全体（開いているキャンバスが未配置の場合その置き場所もメモリの値で入る。計画どおり）。`ensureFolder` が既存フォルダに合わせるときは受理条件を満たしても `#isBusy` を立てず通知もしない（書かないため）。`overwriteCanvasInPlace` の失敗時は要約の `updatedAt` を変えない。
 *   **【関係する範囲】の外に読んだもの**：`js/core/ItemListRules.js` の `isListLocked`（`MenuItemRules.isCanvasManageLocked` が使う受け付けの式で、ドロップの受け付けをメニューのインポートと揃えるため）と、`index.html` の `z-index` を持つ CSS（帯をメニュー・パネルより手前に出す値を決めるため）を読んだ。書式の確かめのため、過去の作業計画書 `_log/res/261211_1232_RES_Interrupt_Zip_Export.md` を読んだ（ソースではない）。
 *   **計画で決めたこと（REQ に書かれていない細部）**：
     *   落としたフォルダの中身の一覧を最後まで読めなかった（`readEntries` の失敗）ときは、読めた分は読み込み、そのフォルダを「読めなかったファイル」に `英雄/武器/` の形（末尾 `/`）で出す。

@@ -1,6 +1,6 @@
 /**
  * 責務：キャンバス一覧の管理（起動時の復元・開く・新規作成・上書き・名前の変更・削除・切り替え処理・自動保存・保存失敗の状態）と、
- * プロジェクト・フォルダの構成（置き場所・開閉）の状態とその操作（作る・名前の変更・中身ごとの削除・移す）、書き出しのための構成・記録を読むだけの照会を担う。DOMに触れない。
+ * プロジェクト・フォルダの構成（置き場所・開閉）の状態とその操作（作る・名前の変更・中身ごとの削除・移す）、ドロップ読み込みのための開かずに作る・上書きする口、書き出しのための構成・記録を読むだけの照会を担う。DOMに触れない。
  */
 import { DocumentSerializer } from '../io/DocumentSerializer.js';
 import { toCanvasNameKey } from '../io/DocumentFileIO.js';
@@ -52,7 +52,7 @@ const AUTOSAVE_DELAY_MS = 500;
  * `getState()`の戻り値（毎回新しいオブジェクト）。CanvasPalette・main.jsの表示同期が読み取る。
  * @typedef {Object} CanvasLibraryState
  * @property {boolean} loading 起動時の読み込み中か（`start()`の完了まで真。`start()`の呼び出し前も真）
- * @property {boolean} busy 開く・新規作成・開く（ファイル）・上書き・名前の変更・削除・プロジェクトの切り替え・＋プロジェクト・プロジェクト／フォルダの操作・保存データの消去・起動時の復元の処理中か（処理中は新たな操作を受け付けない）
+ * @property {boolean} busy 開く・新規作成・開く（ファイル）・上書き・名前の変更・削除・プロジェクトの切り替え・＋プロジェクト・プロジェクト／フォルダの操作・ドロップの読み込みの口（フォルダを探す／作る・開かずに作る・開かずに上書きする）・保存データの消去・起動時の復元の処理中か（処理中は新たな操作を受け付けない）
  * @property {boolean} canManage キャンバスの管理操作ができるか（`'unavailable'`でない）
  * @property {string|null} openCanvasId 開いているキャンバスの識別子（読み込み完了前は`null`。開いているキャンバスの記録の削除に成功してから
  *     切り替えが完了するまでは、一覧に無い識別子を指す）
@@ -328,9 +328,19 @@ const AUTOSAVE_DELAY_MS = 500;
  *   - `failErase()`（同期。消去に失敗したときだけ。一部だけ消えたときを含む）：消去中でなければ何もしない。消去中・処理中を解き、`'unavailable'`
  *     （保存先は閉じていて以後何も保存できない）・未保存を真にして通知する。
  *
+ * ■ ドロップの読み込みの口（`getCreationParentId()`・`ensureFolder(parentId, rawName)`・`createCanvasWithoutOpening(parentId, rawName, items)`・`overwriteCanvasInPlace(id, items)`。使い手は`CanvasDropImporter`）
+ *   - ドラッグ＆ドロップで落とした複数のファイル・フォルダを、1枚ずつ画面に開かずに読み込むための口。手順（確認・名前のぶつかりの小窓・最後の1つを開く）は呼ぶ側が持つ。
+ *   - `getCreationParentId`は照会（入れる先。`#resolveCreationParentId()`と同じ1か所）。`ensureFolder`は同じ名前のフォルダに合わせる（無ければ作る。書き込みは構成だけ）。
+ *     `createCanvasWithoutOpening`は記録と置き場所を`commitTreeChange`の1回で書き、書けてから要約・構成へ入れる（失敗は一覧にも構成にも残らない）。
+ *     `overwriteCanvasInPlace`は開いていないキャンバスの記録だけを`putRecord`で入れ替える（識別子・名前・置き場所・下絵はそのまま）。
+ *   - 受理条件は読み込み中・処理中・`'unavailable'`でない（ほかの管理操作と同じ）。受理したら知らせを消し、`#isBusy`で直列化する。rejectしない。
+ *   - 「非同期保存と切り替えの順序の保証」「保存に失敗した変更の保持」を崩さない理由：どの口も開いているキャンバスの状態（図形一式・`#pendingSaveCanvasId`・`#inFlightSave`・
+ *     `#isSwitching`・`#hasUnsaved`・`#unplacedCanvasIds`）に触れず、書くのは新しい識別子の記録か開いていないキャンバスの記録と構成だけで、開いているキャンバス宛ての書き込みは今の経路（自動保存）だけ。
+ *     開いているキャンバス自身の上書きは`overwriteCanvasFromShapes`へ渡し、最後の1つを開くのは呼ぶ側が今の`openCanvas`で行う。
+ *
  * ■ 処理中の直列化
  *   - 保存データの消去（`beginErase()`）も`#isBusy`で他の操作と直列化する。
- *   - 開く・新規作成・開く（ファイル）・上書き・プロジェクトの切り替え・名前の変更・削除・プロジェクト／フォルダの作成・名前の変更・中身ごとの削除・移動・起動時の復元は`#isBusy`で直列化し、処理中・読み込み中・`'unavailable'`では
+ *   - 開く・新規作成・開く（ファイル）・上書き・プロジェクトの切り替え・名前の変更・削除・プロジェクト／フォルダの作成・名前の変更・中身ごとの削除・移動・ドロップの読み込みの口（フォルダを探す／作る・開かずに作る・開かずに上書きする）・起動時の復元は`#isBusy`で直列化し、処理中・読み込み中・`'unavailable'`では
  *     新たな操作を受け付けない（`false`で解決）。処理中もキャンバスの編集は止めない（確定手順で整合を取る）。
  *
  * ■ 公開メソッドのPromise
@@ -883,6 +893,157 @@ export class CanvasLibrary {
             return true;
         } catch (error) {
             console.warn('CanvasLibrary: キャンバスの上書きで予期しないエラーが発生しました。', error);
+            return false;
+        } finally {
+            this.#isBusy = false;
+            this.#notifyChange();
+        }
+    }
+
+    /**
+     * ドロップの読み込みの入れる先（照会。状態を変えない・知らせも立てない）。`#resolveCreationParentId()`（開く（ファイル）・新規作成と同じ1か所）を返す。
+     * 使い手は`CanvasDropImporter`（落とした時点で1回だけ求める）。
+     * @returns {string|null} 入れる先のプロジェクトかフォルダの識別子（プロジェクトが1つも無ければ`null`）
+     */
+    getCreationParentId() {
+        return this.#resolveCreationParentId();
+    }
+
+    /**
+     * ドロップの読み込みの口：`parentId`の直下に、同じ名前のフォルダがあればその識別子を返し、無ければ作ってその識別子を返す（クラスJSDocの「ドロップの読み込みの口」参照）。
+     * 受理条件：読み込み中・処理中・`'unavailable'`でない、`parentId`がプロジェクトかフォルダ。外れれば`null`（状態に触れない）。
+     * 名前は`normalizeName(rawName)`（空なら「フォルダ n」）。同じ名前（`toNodeNameKey`。前後の空白・大文字小文字を除いて比べる）のフォルダがあれば、
+     * 書かず通知もせずにその識別子を返す（合わせる）。無ければ`createFolder`と同じ手順（知らせを消す・`#isBusy`で直列化・`#commitTreeOnly`で書けてからメモリの構成へ入れる）で
+     * 作り、置き場所と上の連なりを開く。書けなければ`null`（`'writeFailed'`・メモリの構成は元のまま）。開いているキャンバスの状態・自動保存には触れない。rejectしない。
+     * @param {string} parentId 入れる先のプロジェクトかフォルダの識別子
+     * @param {*} rawName フォルダ名の候補
+     * @returns {Promise<string|null>} 合わせた・作ったフォルダの識別子。受理しない・書けないときは`null`
+     */
+    async ensureFolder(parentId, rawName) {
+        if (!this.#canAcceptOperation() || getContainerKind(this.#tree, parentId) === null) {
+            return null;
+        }
+        const name = normalizeName(rawName) || nextFolderName(this.#tree, parentId);
+        const existing = findFolderNameConflict({ tree: this.#tree, parentId, name });
+        if (existing !== null) {
+            return existing.id;
+        }
+        this.#treeNotice = null;
+        this.#isBusy = true;
+        this.#notifyChange();
+        try {
+            const id = this.#issueNodeId('folder');
+            const created = await this.#commitTreeOnly(addFolder(this.#tree, { id, name, parentId }));
+            if (!created) {
+                return null;
+            }
+            this.#expandContainers(parentId);
+            return id;
+        } catch (error) {
+            console.warn('CanvasLibrary: ドロップのフォルダの作成で予期しないエラーが発生しました。', error);
+            return null;
+        } finally {
+            this.#isBusy = false;
+            this.#notifyChange();
+        }
+    }
+
+    /**
+     * ドロップの読み込みの口：画面のキャンバスを替えずに、`parentId`の直下に新しいキャンバスを作る（クラスJSDocの「ドロップの読み込みの口」参照）。
+     * 受理条件：読み込み中・処理中・`'unavailable'`でない、`parentId`がプロジェクトかフォルダ。外れれば`null`。
+     * 名前は`normalizeName(rawName)`（空なら`parentId`の属するプロジェクトの「無題 n」）。同じプロジェクトにぶつかる名前は、作らず`null`（知らせは立てない。
+     * 呼ぶ側が先に`checkNewCanvasName`で確かめる前提の防御）。記録`{ id, name, updatedAt, document }`と置き場所を`commitTreeChange`の1回（1つのトランザクション）で書き、
+     * **書けてから**要約・構成へ入れる（失敗は`console.warn`＋`'writeFailed'`で`null`。一覧にも構成にも残らない）。成功したら置き場所と上の連なりを開く。
+     * 開いているキャンバス・図形一式・履歴・ビュー・自動保存（`#pendingSaveCanvasId`・`#inFlightSave`・`#isSwitching`・`#hasUnsaved`）・`#unplacedCanvasIds`には触れない。`#isBusy`で直列化する。rejectしない。
+     * @param {string} parentId 入れる先のプロジェクトかフォルダの識別子
+     * @param {*} rawName キャンバス名の候補（`null`・空なら「無題 n」）
+     * @param {Array<*>} items 作業データにするアイテムの配列（`deserialize`の`items`。不透明に扱う）
+     * @returns {Promise<string|null>} 作ったキャンバスの識別子。受理しない・ぶつかる・書けないときは`null`
+     */
+    async createCanvasWithoutOpening(parentId, rawName, items) {
+        if (!this.#canAcceptOperation() || getContainerKind(this.#tree, parentId) === null) {
+            return null;
+        }
+        const projectId = resolveProjectId(this.#tree, parentId);
+        const canvases = this.#namedCanvases();
+        const name = normalizeName(rawName) || nextUntitledCanvasName({
+            tree: this.#tree, canvases, projectId, toNameKey: toCanvasNameKey
+        });
+        if (findCanvasNameConflict({ tree: this.#tree, canvases, projectId, name, toNameKey: toCanvasNameKey }) !== null) {
+            return null;
+        }
+        this.#treeNotice = null;
+        this.#isBusy = true;
+        this.#notifyChange();
+        try {
+            const summary = { id: this.#issueCanvasId(), name, updatedAt: Date.now() };
+            const nextTree = moveNode(this.#tree, summary.id, parentId);
+            try {
+                await this.#storage.commitTreeChange({
+                    tree: nextTree,
+                    putRecords: [{
+                        id: summary.id,
+                        name: summary.name,
+                        updatedAt: summary.updatedAt,
+                        document: DocumentSerializer.serialize(items)
+                    }]
+                });
+            } catch (error) {
+                console.warn('CanvasLibrary: ドロップのキャンバスの記録に失敗しました。', summary.id, error);
+                this.#setIssue('writeFailed');
+                return null;
+            }
+            this.#summaries.set(summary.id, summary);
+            this.#tree = nextTree;
+            this.#expandContainers(parentId);
+            return summary.id;
+        } catch (error) {
+            console.warn('CanvasLibrary: ドロップのキャンバスの作成で予期しないエラーが発生しました。', error);
+            return null;
+        } finally {
+            this.#isBusy = false;
+            this.#notifyChange();
+        }
+    }
+
+    /**
+     * ドロップの読み込みの口：既にあるキャンバスの中身を、画面のキャンバスを替えずにファイルの図形で入れ替える（クラスJSDocの「ドロップの読み込みの口」参照）。
+     * `id`が開いているキャンバスなら`overwriteCanvasFromShapes(id, items)`へ渡す（開いているキャンバス自身の上書きは今の経路だけ。確定手順の後に書くので、
+     * 上書きした中身が自動保存で元に戻らない。履歴はリセットされる）。
+     * 開いていないキャンバスは、受理条件（読み込み中・処理中・`'unavailable'`でない、`id`が一覧にある、置き場所がまだ書かれていないキャンバスでない）を満たすときだけ、
+     * 記録`{ id, name: 要約の名前, updatedAt: Date.now(), document }`を`putRecord`で書き、成功したら要約の最終更新日時を更新して`true`
+     * （識別子・名前・置き場所・下絵はそのまま）。失敗は`console.warn`＋`'writeFailed'`で`false`。開いているキャンバスの状態・自動保存には触れない。
+     * `#isBusy`で直列化する。rejectしない。
+     * @param {string} id 上書きするキャンバスの識別子
+     * @param {Array<*>} items ファイルから読み取ったアイテムの配列（`deserialize`の`items`。不透明に扱う）
+     * @returns {Promise<boolean>} 入れ替えたか
+     */
+    async overwriteCanvasInPlace(id, items) {
+        if (id === this.#openCanvasId) {
+            return this.overwriteCanvasFromShapes(id, items);
+        }
+        if (!this.#canAcceptOperation() || !this.#summaries.has(id) || this.#unplacedCanvasIds.has(id)) {
+            return false;
+        }
+        this.#treeNotice = null;
+        this.#isBusy = true;
+        this.#notifyChange();
+        try {
+            const summary = this.#summaries.get(id);
+            const updatedAt = Date.now();
+            try {
+                await this.#storage.putRecord({
+                    id, name: summary.name, updatedAt, document: DocumentSerializer.serialize(items)
+                });
+            } catch (error) {
+                console.warn('CanvasLibrary: ドロップのキャンバスの上書きの書き込みに失敗しました。', id, error);
+                this.#setIssue('writeFailed');
+                return false;
+            }
+            summary.updatedAt = updatedAt;
+            return true;
+        } catch (error) {
+            console.warn('CanvasLibrary: ドロップのキャンバスの上書きで予期しないエラーが発生しました。', error);
             return false;
         } finally {
             this.#isBusy = false;
