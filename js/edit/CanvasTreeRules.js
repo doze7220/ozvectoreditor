@@ -47,6 +47,7 @@ export const NODE_KIND = Object.freeze({
  * @property {boolean} isOpen - 開いているキャンバスか
  * @property {boolean} draggable - ドラッグで移せるか（フォルダ・キャンバスとも真）
  * @property {boolean} deletable - 消せるか（フォルダ・キャンバスは常に真）
+ * @property {boolean} unexported - 書き出していない変更の印があるか（`buildCanvasTreeRows` の `unexportedIds` にあるキャンバスだけ真。フォルダは偽）
  */
 
 /**
@@ -309,10 +310,12 @@ export function listSubtree(tree, canvasIds, containerId) {
  * @param {Iterable<string>} params.collapsedIds - 閉じているフォルダの識別子（プロジェクトの印は無視する）
  * @param {string|null} params.openCanvasId - 開いているキャンバスの識別子
  * @param {string|null} params.projectId - 開いているプロジェクトの識別子
+ * @param {Iterable<string>} [params.unexportedIds] - 書き出していない変更の印のあるキャンバスの識別子（省略時は空。キャンバスの行の `unexported` になり、フォルダの行は常に偽）
  * @returns {CanvasTreeRow[]}
  */
-export function buildCanvasTreeRows({ tree, canvases, collapsedIds, openCanvasId, projectId }) {
+export function buildCanvasTreeRows({ tree, canvases, collapsedIds, openCanvasId, projectId, unexportedIds = [] }) {
     const collapsed = new Set(collapsedIds);
+    const unexported = new Set(unexportedIds);
     const childFolders = new Map();
     const childCanvases = new Map();
     const push = (map, parentId, item) => {
@@ -339,7 +342,8 @@ export function buildCanvasTreeRows({ tree, canvases, collapsedIds, openCanvasId
                 isEmpty: true,
                 isOpen: canvas.id === openCanvasId,
                 draggable: true,
-                deletable: true
+                deletable: true,
+                unexported: unexported.has(canvas.id)
             });
         }
     };
@@ -356,7 +360,8 @@ export function buildCanvasTreeRows({ tree, canvases, collapsedIds, openCanvasId
             isEmpty: (childFolders.get(folder.id) || []).length === 0 && (childCanvases.get(folder.id) || []).length === 0,
             isOpen: false,
             draggable: true,
-            deletable: true
+            deletable: true,
+            unexported: false
         });
         if (!isCollapsed) emitChildren(folder, depth + 1, ancestorIds);
     };

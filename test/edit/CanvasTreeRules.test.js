@@ -231,6 +231,17 @@ describe('buildCanvasTreeRows', () => {
         assert.equal(byId.c3.draggable, true);
         assert.equal(byId.c3.deletable, true);
     });
+    it('unexportedIds にあるキャンバスの行だけ unexported が真（フォルダは偽・省略時はすべて偽）', () => {
+        const rows = build({ unexportedIds: ['c1', 'c3', 'f1'] });
+        const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
+        assert.equal(byId.c1.unexported, true);
+        assert.equal(byId.c3.unexported, true);
+        assert.equal(byId.c2.unexported, false);
+        assert.equal(byId.f1.unexported, false);
+        assert.equal(byId.f3.unexported, false);
+        assert.ok(build().every((r) => r.unexported === false));
+        assert.ok(build({ unexportedIds: new Set(['c2']) }).some((r) => r.id === 'c2' && r.unexported === true));
+    });
     it('閉じたフォルダの中は出さない', () => {
         const rows = build({ collapsedIds: ['f1'] });
         assert.deepEqual(rows.map((r) => r.id), ['f3', 'f1', 'c1']);

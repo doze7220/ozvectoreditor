@@ -165,7 +165,7 @@
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク2: 一覧の行に印（`CanvasTreeRules.buildCanvasTreeRows` の `unexportedIds`・行の `unexported`）
+*   [x] タスク2: 一覧の行に印（`CanvasTreeRules.buildCanvasTreeRows` の `unexportedIds`・行の `unexported`）
     *   **監査** : あり（一覧の行の形の変更）
     *   **対象ファイル** :
         *   `./js/edit/CanvasTreeRules.js` :（更新）
@@ -345,7 +345,8 @@
 
 ### タスク2: 一覧の行に印（`CanvasTreeRules.buildCanvasTreeRows` の `unexportedIds`・行の `unexported`）
 *   **作業内容** :
-    *   (未記入)
+    *   `CanvasTreeRow` typedef に `unexported` を追加。`buildCanvasTreeRows` に引数 `unexportedIds`（省略時 `[]`）を足し、キャンバスの行は `Set` に含まれれば真、フォルダの行は常に `false`。JSDoc 更新。並び・判定は未変更。
+    *   `test/edit/CanvasTreeRules.test.js` にテスト1件追加（印のキャンバスだけ真・フォルダは偽・省略時すべて偽・Set も可）。`node --test` fail 0（6457件）、`node tools/check-rules.js` 終了コード0。`CanvasPalette.js` の typedef は触れていない（タスク13）。
 
 ### タスク3: 印の規則（`edit/UnexportedMarkRules.js` 新規）
 *   **作業内容** :
