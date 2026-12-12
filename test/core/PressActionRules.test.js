@@ -3,8 +3,7 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolvePressAction, resolveVertexPressAction, resolveGradientPressAction, resolveAnchorToolPressAction, resolvePenPressAction } from '../../js/core/PressActionRules.js';
-import { AnchorTool } from '../../js/core/InputModes.js';
+import { resolvePressAction, resolveVertexPressAction, resolveGradientPressAction, resolvePenPressAction } from '../../js/core/PressActionRules.js';
 
 /**
  * 選択集合（Set）を引く照会関数と、呼び出しの記録を作る。
@@ -331,7 +330,7 @@ describe('resolveVertexPressAction：Alt（第5引数convert）', () => {
         assert.equal(called, 0);
     });
 
-    it('ヒゲの先はconvertが真でも先頭の行（dragBezierHandle。breakSmoothは付けない）', () => {
+    it('ヒゲの先はconvertが真でも先頭の行（dragBezierHandle）', () => {
         const action = resolveVertexPressAction({ handle, bodyId: null }, () => false, false, bezier, true);
         assert.deepEqual(action, { type: 'dragBezierHandle', target: bezier });
     });
@@ -344,51 +343,6 @@ describe('resolveVertexPressAction：Alt（第5引数convert）', () => {
     it('convert省略・偽は今のふるまい', () => {
         assert.equal(resolveVertexPressAction({ handle, bodyId: 's1' }, () => true, false).type, 'dragSelectedVertices');
         assert.equal(resolveVertexPressAction({ handle, bodyId: 's1' }, () => false, false, null, false).type, 'selectVertexAndDrag');
-    });
-});
-
-describe('resolveAnchorToolPressAction', () => {
-    const handle = { shapeId: 's1', handle: 'vertex-1' };
-    const bezier = { shapeId: 's1', handle: 'bezier-out-1' };
-    const none = { handle: null, bodyId: null };
-    const body = { handle: null, bodyId: 's2' };
-    const point = { handle, bodyId: 's1' };
-
-    it('点の切り替え：ヒゲの先は点と重なっていても優先（breakSmooth: true）', () => {
-        const action = resolveAnchorToolPressAction(AnchorTool.CONVERT, point, bezier);
-        assert.deepEqual(action, { type: 'dragBezierHandle', target: bezier, breakSmooth: true });
-        assert.equal(action.target, bezier);
-    });
-
-    it('点の切り替え：点はconvertAnchor（selects: true）、区間・空白はnull', () => {
-        const action = resolveAnchorToolPressAction(AnchorTool.CONVERT, point, null);
-        assert.deepEqual(action, { type: 'convertAnchor', target: handle, selects: true });
-        assert.equal(action.target, handle);
-        assert.equal(resolveAnchorToolPressAction(AnchorTool.CONVERT, body, null), null);
-        assert.equal(resolveAnchorToolPressAction(AnchorTool.CONVERT, none, null), null);
-    });
-
-    it('点の追加：区間はinsertAnchor（shapeIdは輪郭の図形）、点・ヒゲの先・空白はnull', () => {
-        assert.deepEqual(resolveAnchorToolPressAction(AnchorTool.ADD, body, null), { type: 'insertAnchor', shapeId: 's2' });
-        assert.equal(resolveAnchorToolPressAction(AnchorTool.ADD, point, null), null);
-        assert.equal(resolveAnchorToolPressAction(AnchorTool.ADD, body, bezier), null);
-        assert.equal(resolveAnchorToolPressAction(AnchorTool.ADD, none, null), null);
-    });
-
-    it('点の削除：点はremoveAnchor、ヒゲの先（点の上でない）・区間・空白はnull', () => {
-        const action = resolveAnchorToolPressAction(AnchorTool.DELETE, point, null);
-        assert.deepEqual(action, { type: 'removeAnchor', target: handle });
-        assert.equal(action.target, handle);
-        assert.equal(resolveAnchorToolPressAction(AnchorTool.DELETE, body, bezier), null);
-        assert.equal(resolveAnchorToolPressAction(AnchorTool.DELETE, body, null), null);
-        assert.equal(resolveAnchorToolPressAction(AnchorTool.DELETE, none, null), null);
-    });
-
-    it('未知のツールはnull、引数を書き換えない', () => {
-        assert.equal(resolveAnchorToolPressAction('unknown', point, bezier), null);
-        assert.equal(resolveAnchorToolPressAction(null, point, null), null);
-        const hit = Object.freeze({ handle: Object.freeze({ ...handle }), bodyId: 's1' });
-        assert.doesNotThrow(() => resolveAnchorToolPressAction(AnchorTool.CONVERT, hit, null));
     });
 });
 

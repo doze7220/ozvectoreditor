@@ -3,7 +3,7 @@
  */
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { InputState, CANCELABLE_DRAG_STATES, OperationMode, AnchorTool } from '../../js/core/InputModes.js';
+import { InputState, CANCELABLE_DRAG_STATES, OperationMode } from '../../js/core/InputModes.js';
 
 describe('OperationMode', () => {
     test('GRADIENTの値は"gradient"', () => {
@@ -59,17 +59,3 @@ describe('CANCELABLE_DRAG_STATES', () => {
     });
 });
 
-describe('AnchorTool', () => {
-    test('3つの値はそのままツールの識別子', () => {
-        assert.deepEqual({ ...AnchorTool }, { ADD: 'add-anchor', DELETE: 'delete-anchor', CONVERT: 'convert-anchor' });
-    });
-    test('凍結されている', () => {
-        assert.equal(Object.isFrozen(AnchorTool), true);
-    });
-    test('操作モードの値と重ならない', () => {
-        const modes = new Set(Object.values(OperationMode));
-        for (const v of Object.values(AnchorTool)) {
-            assert.equal(modes.has(v), false);
-        }
-    });
-});

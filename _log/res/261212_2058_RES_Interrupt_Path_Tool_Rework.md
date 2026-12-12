@@ -214,7 +214,7 @@ Graphite の「パスツール」を手本に、点の編集を頂点の選択�
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク2: 入力・押下の表・値の定義から点のツールを外す（`InputTracker`・`PressActionRules`・`InputModes`）
+*   [x] タスク2: 入力・押下の表・値の定義から点のツールを外す（`InputTracker`・`PressActionRules`・`InputModes`）
     *   **監査** : あり（入力の枝の削除とファイルをまたぐ値の削除）
     *   **対象ファイル** :
         *   `./js/core/InputTracker.js` :（更新）
@@ -409,7 +409,11 @@ Graphite の「パスツール」を手本に、点の編集を頂点の選択�
 
 ### タスク2: 入力・押下の表・値の定義から点のツールを外す（`InputTracker`・`PressActionRules`・`InputModes`）
 *   **作業内容** :
-    *   (未記入)
+    *   `InputTracker.js`：`AnchorTool`・`resolveAnchorToolPressAction` の import、`#anchorTool`・`setAnchorTool`・`getAnchorTool`、`setMode` の戻し、`handleMouseDown`・`handleClick` の点のツールの枝、`handleDoubleClick` の `anchorTool` の受け渡しを削除。補助の `insertAnchorAt`・`removeAnchorAt` を typedef・`NO_INPUT_ASSIST`・コンストラクタの包み・項目の列挙から削除。`#bezierHandleDrag` の `breakSmooth`・`#beginBezierHandleDrag` の第4引数・`#applyBezierHandleUpdate` の `drag.breakSmooth ||` を削除（`Alt` は追従のイベントだけで読む）。JSDoc（先頭の責務定義・クラス・`setMode`・`handleMouseDown`・`handleClick`・`handleDoubleClick`・`#beginAnchorConvert`・`#bezierHandleDrag`・`retractAnchorAt`）から点のツールの語を除いた。`#classifyAnchorToolPoint` とそれを指す JSDoc はタスク4で直すので触れていない。
+    *   `PressActionRules.js`：`resolveAnchorToolPressAction`・`AnchorTool` の import を削除（import なしに）。`VertexPressAction` から `insertAnchor`・`removeAnchor`・`breakSmooth` を削除。責務定義・JSDoc から点のツールの語を除いた（`classifyAnchorToolPointHit` の語はタスク4で直す）。
+    *   `InputModes.js`：`AnchorTool` を削除。責務定義・置き場所の理由（`PressActionRules` を除く）・`PULLING_ANCHOR_HANDLES` の説明を直した。
+    *   テスト：`PressActionRules.test.js` の `resolveAnchorToolPressAction` の describe・import、`InputModes.test.js` の `AnchorTool` の describe・import を削除、題名から `breakSmooth` を除いた。
+    *   `node --test` は fail 0（6619件）、`node tools/check-rules.js` は終了コード0。
 
 ### タスク3: 点の編集の手順・形の計算から点のツール専用のものを外す（`PathVertexEditor`・`PathVertexRules`）
 *   **作業内容** :
