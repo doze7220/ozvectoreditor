@@ -4,7 +4,7 @@
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { TOOL_IDS, EYEDROPPER_TOOL_ID, resolveActiveTool, resolvePenFamilyTool } from '../../js/core/ToolRules.js';
-import { OperationMode, AnchorTool } from '../../js/core/InputModes.js';
+import { OperationMode } from '../../js/core/InputModes.js';
 import { SHAPE_TYPES, PEN_SHAPE_TYPE, FREEHAND_SHAPE_TYPE, CURVE_SHAPE_TYPE } from '../../js/core/ShapeFactory.js';
 
 /** 図形種別の入力として試す値（全種別・図形ではない値・未知の値・未定義）。 */
@@ -15,8 +15,8 @@ describe('TOOL_IDS', () => {
         assert.ok(Object.isFrozen(TOOL_IDS));
     });
 
-    test('並びが select, vertex, pan, eyedropper, gradient, underlay, ...SHAPE_TYPES, 点の3つのツール である', () => {
-        assert.deepEqual([...TOOL_IDS], ['select', 'vertex', 'pan', 'eyedropper', 'gradient', 'underlay', ...SHAPE_TYPES, 'add-anchor', 'delete-anchor', 'convert-anchor']);
+    test('並びが select, vertex, pan, eyedropper, gradient, underlay, ...SHAPE_TYPES である', () => {
+        assert.deepEqual([...TOOL_IDS], ['select', 'vertex', 'pan', 'eyedropper', 'gradient', 'underlay', ...SHAPE_TYPES]);
     });
 
     test('重複が無い', () => {
@@ -147,33 +147,6 @@ describe('resolveActiveTool', () => {
     });
 });
 
-describe('resolveActiveTool（点のツール）', () => {
-    test('VERTEX と点のツールの3つの値で、その値を返す', () => {
-        for (const tool of Object.values(AnchorTool)) {
-            assert.equal(resolveActiveTool(OperationMode.VERTEX, PEN_SHAPE_TYPE, false, tool), tool);
-        }
-    });
-
-    test('VERTEX と null・未知の値・省略で vertex を返す', () => {
-        assert.equal(resolveActiveTool(OperationMode.VERTEX, PEN_SHAPE_TYPE, false, null), 'vertex');
-        assert.equal(resolveActiveTool(OperationMode.VERTEX, PEN_SHAPE_TYPE, false, 'unknown'), 'vertex');
-        assert.equal(resolveActiveTool(OperationMode.VERTEX, PEN_SHAPE_TYPE), 'vertex');
-    });
-
-    test('VERTEX 以外のモードでは第4引数を見ない', () => {
-        const tool = AnchorTool.ADD;
-        assert.equal(resolveActiveTool(OperationMode.SELECT, PEN_SHAPE_TYPE, false, tool), 'select');
-        assert.equal(resolveActiveTool(OperationMode.PAN, PEN_SHAPE_TYPE, false, tool), 'pan');
-        assert.equal(resolveActiveTool(OperationMode.GRADIENT, PEN_SHAPE_TYPE, false, tool), 'gradient');
-        assert.equal(resolveActiveTool(OperationMode.UNDERLAY, PEN_SHAPE_TYPE, false, tool), 'underlay');
-        assert.equal(resolveActiveTool(OperationMode.CREATE, PEN_SHAPE_TYPE, false, tool), PEN_SHAPE_TYPE);
-    });
-
-    test('picking が優先される', () => {
-        assert.equal(resolveActiveTool(OperationMode.VERTEX, PEN_SHAPE_TYPE, true, AnchorTool.CONVERT), EYEDROPPER_TOOL_ID);
-    });
-});
-
 describe('resolvePenFamilyTool', () => {
     test('ペンからはフリーハンドを返す', () => {
         assert.equal(resolvePenFamilyTool(PEN_SHAPE_TYPE), FREEHAND_SHAPE_TYPE);
@@ -183,18 +156,15 @@ describe('resolvePenFamilyTool', () => {
         assert.equal(resolvePenFamilyTool(FREEHAND_SHAPE_TYPE), CURVE_SHAPE_TYPE);
     });
 
-    test('ペン → フリーハンド → 曲線ツール → 点の追加 → 点の削除 → 点の切り替え → ペンの順に切り替わる', () => {
+    test('ペン → フリーハンド → 曲線ツール → ペンの順に切り替わる', () => {
         assert.equal(resolvePenFamilyTool(PEN_SHAPE_TYPE), FREEHAND_SHAPE_TYPE);
         assert.equal(resolvePenFamilyTool(FREEHAND_SHAPE_TYPE), CURVE_SHAPE_TYPE);
-        assert.equal(resolvePenFamilyTool(CURVE_SHAPE_TYPE), AnchorTool.ADD);
-        assert.equal(resolvePenFamilyTool(AnchorTool.ADD), AnchorTool.DELETE);
-        assert.equal(resolvePenFamilyTool(AnchorTool.DELETE), AnchorTool.CONVERT);
-        assert.equal(resolvePenFamilyTool(AnchorTool.CONVERT), PEN_SHAPE_TYPE);
+        assert.equal(resolvePenFamilyTool(CURVE_SHAPE_TYPE), PEN_SHAPE_TYPE);
     });
 
     test('ペンの仲間でないどのツールからでもペンを返す', () => {
         for (const tool of TOOL_IDS) {
-            if (tool === PEN_SHAPE_TYPE || tool === FREEHAND_SHAPE_TYPE || tool === CURVE_SHAPE_TYPE || Object.values(AnchorTool).includes(tool)) {
+            if (tool === PEN_SHAPE_TYPE || tool === FREEHAND_SHAPE_TYPE || tool === CURVE_SHAPE_TYPE) {
                 continue;
             }
             assert.equal(resolvePenFamilyTool(tool), PEN_SHAPE_TYPE, tool);

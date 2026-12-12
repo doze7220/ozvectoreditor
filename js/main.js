@@ -7,7 +7,7 @@ import { VectorModel } from './core/VectorModel.js';
 import { CanvasManager } from './core/CanvasManager.js';
 import { RulerRenderer } from './core/RulerRenderer.js';
 import { CanvasCursorTracker } from './core/CanvasCursorTracker.js';
-import { OperationMode, AnchorTool } from './core/InputModes.js';
+import { OperationMode } from './core/InputModes.js';
 import { InputTracker, WHEEL_ZOOM_STEP, hasCtrlModifier } from './core/InputTracker.js';
 import { KeyboardShortcuts } from './core/KeyboardShortcuts.js';
 import { AltKeyGuard } from './core/AltKeyGuard.js';
@@ -290,10 +290,8 @@ document.addEventListener('DOMContentLoaded', () => {
         insertVertexAt: (shapeId, point, tolerance) => pathVertexEditor.insertAt(shapeId, point, tolerance),
         hasRemovableVertices: () => pathVertexEditor.canRemoveSelectedVertices(),
         removeSelectedVertices: () => pathVertexEditor.removeSelectedVertices(),
-        // 点の追加・削除・切り替えのツールとAltの入口（頂点の選択・ペン）の実体。pathVertexEditorの前方参照は上と同じ扱い（呼ばれるのは入力の操作中だけ）。
+        // 頂点の選択・ペンのAltの入口（ヒゲをしまう・引き出す・切り替えられる点の照会）の実体。pathVertexEditorの前方参照は上と同じ扱い（呼ばれるのは入力の操作中だけ）。
         // 切り替えの引く間の控え（begin/preview/end）と記録の手順はPathVertexEditor・InputTrackerが持ち、ここは受け渡しだけ
-        insertAnchorAt: (shapeId, point, tolerance) => pathVertexEditor.insertAnchorAt(shapeId, point, tolerance),
-        removeAnchorAt: (shapeId, handle) => pathVertexEditor.removeAnchorAt(shapeId, handle),
         retractAnchorAt: (shapeId, handle, selects) => pathVertexEditor.retractAnchorAt(shapeId, handle, selects),
         beginAnchorPull: (shapeId, handle, selects) => pathVertexEditor.beginAnchorPull(shapeId, handle, selects),
         previewAnchorPull: (point) => { pathVertexEditor.previewAnchorPull(point); },
@@ -541,18 +539,18 @@ document.addEventListener('DOMContentLoaded', () => {
     drawToolIcons();
 
     /**
-     * 今のツールを、InputTrackerの現在の操作モード・図形種別・スポイトの待ち受け・点のツールから求める（判定はToolRulesのresolveActiveTool）。
+     * 今のツールを、InputTrackerの現在の操作モード・図形種別・スポイトの待ち受けから求める（判定はToolRulesのresolveActiveTool）。
      * syncToolPaletteと、キー`P`のselectPenFamilyToolが共用する（今のツールを求める所を1か所にするため）。
      * @returns {string|null} 今のツールの識別子（resolveActiveToolの戻り値）
      */
     function resolveCurrentTool() {
-        return resolveActiveTool(inputTracker.getMode(), inputTracker.getShapeType(), styleEyedropper.isPicking(), inputTracker.getAnchorTool());
+        return resolveActiveTool(inputTracker.getMode(), inputTracker.getShapeType(), styleEyedropper.isPicking());
     }
 
     /**
-     * 左のツールバーの押し込みと、オプションバーの出すまとまりを、InputTrackerの現在の操作モード・図形種別・スポイトの待ち受け・点のツールから求めた今のツールに同期する。
+     * 左のツールバーの押し込みと、オプションバーの出すまとまりを、InputTrackerの現在の操作モード・図形種別・スポイトの待ち受けから求めた今のツールに同期する。
      * 今のツールはここで1回だけ求め（ToolRulesのresolveActiveTool）、押し込み（toolPalette.setActiveTool）と
-     * 出すまとまり（syncOptionBarGroupVisibility）の両方へ同じ値を渡す（食い違わないようにするため）。呼ばれる経路は、applyMode・applyShapeType・applyAnchorToolの中と、
+     * 出すまとまり（syncOptionBarGroupVisibility）の両方へ同じ値を渡す（食い違わないようにするため）。呼ばれる経路は、applyMode・applyShapeTypeの中と、
      * styleEyedropper.onChange（待ち受けの開始・終了（?devの復元でやめる場合を含む）・取り込み。applyMode・applyShapeTypeを通らないため）の2系統だけ。
      */
     function syncToolPalette() {
@@ -608,31 +606,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /**
-     * 点のツール（点の追加・削除・切り替え）の切り替えを一元的に行う共通関数。操作モードは変更しない。
-     * InputTrackerへの点のツールの切り替え要求の後、押し込みとオプションバーを今のツールに同期する（`applyShapeType`と同じ形）。
-     * @param {string|null} tool - 切り替え先の点のツール（`AnchorTool`の値か`null`）
-     */
-    function applyAnchorTool(tool) {
-        inputTracker.setAnchorTool(tool);
-        syncToolPalette();
-    }
-
-    /**
-     * 点のツールを選ぶ。左のツールバーの点のツールのボタンと、キー`P`の仲間の順の切り替えの共通経路。
-     * 先に、線を引いている途中なら描いた分を残して終える（`inputTracker.finishLineDrawing()`）。
-     * 頂点の選択モード以外なら先に頂点の選択モードへ切り替えてから、点のツールを切り替える
-     * （頂点の選択の中で点のツールを持ち替えても選択は外れない）。
-     * @param {string} tool - 選ぶ点のツール（`AnchorTool`の値）
-     */
-    function selectAnchorTool(tool) {
-        inputTracker.finishLineDrawing();
-        if (inputTracker.getMode() !== OperationMode.VERTEX) {
-            applyMode(OperationMode.VERTEX);
-        }
-        applyAnchorTool(tool);
-    }
-
-    /**
      * ツールの切り替えでモードを選ぶ（左のツールバーの選択・頂点の選択・キャンバス移動・グラデーションのボタンと、キー`V`・`A`・`P`・`H`・`G`の共通経路）。
      * 線を引いている途中なら描いた分を残して終えてから（`inputTracker.finishLineDrawing()`。判定は`InputTracker`が持つ）
      * `applyMode`で切り替える。貼り付け・全選択・キャンバスの切り替え等の`applyMode`の経路は通らない（作成途中の線は`applyMode`の切り替えで、`InputTracker.setMode`が進行中の操作を打ち切って捨てる）。
@@ -680,7 +653,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     /**
      * ツールの識別子から操作への対応表。識別子は`TOOL_IDS`と同じ（同じ並び）。
-     * 選択・頂点の選択・キャンバス移動・グラデーションは`selectModeTool`、スポイトは`startEyedropper`、「下絵」は`startUnderlayTool`、図形は`selectShapeTool`、点のツールは`selectAnchorTool`の経路を通る。
+     * 選択・頂点の選択・キャンバス移動・グラデーションは`selectModeTool`、スポイトは`startEyedropper`、「下絵」は`startUnderlayTool`、図形は`selectShapeTool`の経路を通る。
      * @type {Object<string, function(): void>}
      */
     const toolActions = {
@@ -691,9 +664,6 @@ document.addEventListener('DOMContentLoaded', () => {
         [OperationMode.GRADIENT]: () => selectModeTool(OperationMode.GRADIENT),
         [OperationMode.UNDERLAY]: () => startUnderlayTool(),
         ...Object.fromEntries(SHAPE_TYPES.map((type) => [type, () => selectShapeTool(type)])),
-        [AnchorTool.ADD]: () => selectAnchorTool(AnchorTool.ADD),
-        [AnchorTool.DELETE]: () => selectAnchorTool(AnchorTool.DELETE),
-        [AnchorTool.CONVERT]: () => selectAnchorTool(AnchorTool.CONVERT),
     };
 
     /**
@@ -1242,7 +1212,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 7.16. 頂点の追加・削除配線
     // 規則はshapes/PathVertexRulesとcore/VertexEditRules、手順（記録つきの1件）はedit/PathVertexEditorが担い、ここは生成のみを行う（判定・計算を書かない）。
-    // InputTrackerへの受け渡しは「// 4.」の第7引数（insertVertexAt・hasRemovableVertices・removeSelectedVertices・insertAnchorAt・removeAnchorAt・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt）。操作モードの照会はinputTracker.getMode()を渡すだけで、ここでは解釈しない。
+    // InputTrackerへの受け渡しは「// 4.」の第7引数（insertVertexAt・hasRemovableVertices・removeSelectedVertices・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt）。操作モードの照会はinputTracker.getMode()を渡すだけで、ここでは解釈しない。
     const pathVertexEditor = new PathVertexEditor({ model, editRecorder: historyManager, getMode: () => inputTracker.getMode() });
 
     // 7.17. オプションバー（分割のまとまり）配線

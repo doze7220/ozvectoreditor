@@ -12,7 +12,7 @@
  * 並びは`index.html`の2行目の並びのままで、本ファイルは並べ替えない。
  * `main.js`は今のツールを求めて`resolveOptionBarGroupVisibility`に照会し、結果を各まとまりの`setVisible`へ渡すだけ（判定を書き写さない）。
  */
-import { OperationMode, AnchorTool } from './InputModes.js';
+import { OperationMode } from './InputModes.js';
 import { EYEDROPPER_TOOL_ID } from './ToolRules.js';
 import { SHAPE_TYPES, FREEHAND_SHAPE_TYPE } from './ShapeFactory.js';
 
@@ -45,15 +45,12 @@ export const OPTION_BAR_GROUP_KEYS = Object.freeze(['style', 'freehand', 'positi
  * - ツールを足すとき: 図形のツールは`SHAPE_TYPES`から自動でスタイルだけを出す。図形以外のツールを`TOOL_IDS`へ足したら、
  *   `GROUPS_BY_TOOL`へ1エントリを足す（足さなければどのまとまりも出ない）。
  *
- * ツールの識別子（選択・頂点の選択・キャンバス移動・スポイト・グラデーション・下絵・点の追加／削除／切り替え。点のツールは操作モードが頂点の選択のままなので頂点の選択と同じ・フリーハンド（`SHAPE_TYPES`の要素だが、スタイルに加えて精度を出すためここに持つ。ここが`SHAPE_TOOL_GROUPS`より先に効く））→ 出すまとまりのキー（凍結）。
+ * ツールの識別子（選択・頂点の選択・キャンバス移動・スポイト・グラデーション・下絵・フリーハンド（`SHAPE_TYPES`の要素だが、スタイルに加えて精度を出すためここに持つ。ここが`SHAPE_TOOL_GROUPS`より先に効く））→ 出すまとまりのキー（凍結）。
  * @type {Readonly<Record<string, ReadonlyArray<string>>>}
  */
 const GROUPS_BY_TOOL = Object.freeze({
     [OperationMode.SELECT]: Object.freeze(['style', 'position', 'size', 'transform', 'align']),
     [OperationMode.VERTEX]: Object.freeze(['position', 'split']),
-    [AnchorTool.ADD]: Object.freeze(['position', 'split']),
-    [AnchorTool.DELETE]: Object.freeze(['position', 'split']),
-    [AnchorTool.CONVERT]: Object.freeze(['position', 'split']),
     [OperationMode.PAN]: Object.freeze([]),
     [EYEDROPPER_TOOL_ID]: Object.freeze(['style']),
     [OperationMode.GRADIENT]: Object.freeze(['style']),

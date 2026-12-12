@@ -196,7 +196,7 @@ Graphite の「パスツール」を手本に、点の編集を頂点の選択�
 *   1章の表・層の地図は変えない（新しい import の向きは無い）。
 
 ## 3. タスクリスト
-*   [ ] タスク1: 点の3つのツールを画面と切り替えの経路から外す（`index.html`・`main.js`・`ToolRules`・`OptionBarGroupRules`）
+*   [x] タスク1: 点の3つのツールを画面と切り替えの経路から外す（`index.html`・`main.js`・`ToolRules`・`OptionBarGroupRules`）
     *   **監査** : あり（ファイルをまたぐ削除。ボタンと `TOOL_IDS` の食い違いは起動時の警告になる）
     *   **対象ファイル** :
         *   `./index.html` :（更新）
@@ -400,7 +400,12 @@ Graphite の「パスツール」を手本に、点の編集を頂点の選択�
 
 ### タスク1: 点の3つのツールを画面と切り替えの経路から外す（`index.html`・`main.js`・`ToolRules`・`OptionBarGroupRules`）
 *   **作業内容** :
-    *   (未記入)
+    *   `index.html`：3つのボタン（`#tool-add-anchor`・`#tool-delete-anchor`・`#tool-convert-anchor`）を削除し、`.tool-palette-group` 直前のコメントのまとまりの説明を「ペン・フリーハンド・曲線ツール」にした。
+    *   `ToolRules.js`：`AnchorTool` の import、`TOOL_IDS` の3つ、`resolveActiveTool` の第4引数 `anchorTool`、`PEN_FAMILY_TOOL_IDS` の3つを削除。責務定義・各 JSDoc から点のツールの語を消し、順を「ペン → フリーハンド → 曲線ツール → ペン」にした。
+    *   `OptionBarGroupRules.js`：`GROUPS_BY_TOOL` の3行・`AnchorTool` の import・JSDoc の列挙を削除。
+    *   `main.js`：`AnchorTool` の import、`applyAnchorTool`・`selectAnchorTool`、`toolActions` の3行、`resolveCurrentTool` の `getAnchorTool()`、補助の `insertAnchorAt`・`removeAnchorAt` の行を削除。関連コメントから点のツールの語を消し、補助の直前のコメントを「頂点の選択・ペンのAltの入口…の実体」にした。
+    *   テスト：`ToolRules.test.js`（`TOOL_IDS` の並び・点のツールの describe 削除・`P` の順）、`OptionBarGroupRules.test.js`（点のツールの行・テストを削除）を更新。
+    *   `node --test` は fail 0（6627件）、`node tools/check-rules.js` は終了コード0。
 
 ### タスク2: 入力・押下の表・値の定義から点のツールを外す（`InputTracker`・`PressActionRules`・`InputModes`）
 *   **作業内容** :
