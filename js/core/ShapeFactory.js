@@ -23,10 +23,10 @@
  *      - 契約を満たせば、`VectorModel`・`CanvasManager`・`InputTracker`・`io/`を変えずに、作成・選択・範囲選択・再編集・作業データの変換と復元に組み込める。
  *        スプライトの出力は、`toDrawElement`の戻り値を既存の`kind`で表せない場合に限り、`io/`の`SpriteSerializer`・`CodeExporter`も変える。
  *        あわせて、`source`の無いJSをエディタで開くための`io/DrawElementReader`の変換も要る。
- *   2. `SHAPE_REGISTRY`へ1エントリを追加する（`label`＝種類の呼び名、`toolbar`＝ツールに出すか、`digit`＝数字キー（出さないなら`null`。ほかの項と重ねない）も決める）。
- *   3. `toolbar`が真なら`index.html`の左のツールバーに`id="tool-<type>"`のボタンを手で追加し、`title`に数字キーを書く（読み込み専用の種別＝`create: null`・`toolbar: false`は不要）。
+ *   2. `SHAPE_REGISTRY`へ1エントリを追加する（`label`＝種類の呼び名、`toolbar`＝ツールに出すか、`digit`＝数字キー（出さないなら`null`。ほかの項と重ねない。フリーハンドのように数字キーを付けない種別は`null`）も決める）。
+ *   3. `toolbar`が真なら`index.html`の左のツールバーに`id="tool-<type>"`のボタンを手で追加し、`title`に数字キーを書く（数字キーを付けない種別＝`digit: null`は`title`に数字を書かない。読み込み専用の種別＝`create: null`・`toolbar: false`は不要）。
  *      忘れると、起動時に`ToolPalette`の警告が出て、その種別は左のツールバーから選べない（数字キーでは選べる）。
- *      `ToolRules`の`TOOL_IDS`・`KeyboardShortcuts`の数字キーは`SHAPE_TYPES`・`getToolDigit`から導出されるため、変えない。
+ *      `ToolRules`の`TOOL_IDS`・`KeyboardShortcuts`の数字キーは`SHAPE_TYPES`・`getToolDigit`から導出されるため、変えない（`KeyboardShortcuts`は`digit`が`null`の種別の項を作らない）。
  *   4. テストを足す: `test/shapes/<クラス名>.test.js`へ当たり判定（`hitTestFill`を含む）と`fromJSON`のエラー文、`test/io/DocumentSerializer.roundtrip.test.js`へ往復のケース、
  *      `test/io/SpriteSerializer.test.js`・`test/io/CodeExporter.test.js`へスプライトのケース。
  *   5. `guide/OZVE_GUIDE.md`の3章へ種類の節（キー・点の約束・例）を足す。
@@ -36,6 +36,7 @@ import { Rect } from '../shapes/Rect.js';
 import { Ellipse } from '../shapes/Ellipse.js';
 import { Path } from '../shapes/Path.js';
 import { createDrawnCurve, createPenDraft, DRAWN_LINE_TOOL } from '../shapes/PathJoinRules.js';
+import { FREEHAND_TOOL, createFreehandDraft } from '../shapes/FreehandRules.js';
 
 /**
  * 図形種別の対応表の1エントリ。
@@ -43,21 +44,22 @@ import { createDrawnCurve, createPenDraft, DRAWN_LINE_TOOL } from '../shapes/Pat
  * @property {string} type 図形種別（各図形クラスのtypeプロパティ・図形データのtypeと一致）
  * @property {string} label 種類の呼び名（自動の名前に使う。例: 直線）
  * @property {boolean} toolbar ツールの識別子・左のツールバーのボタン・数字キーに出すか（偽は読み込み専用の種別）
- * @property {number|null} digit 数字キー（`Digit<n>`・`Numpad<n>`の`n`）。`toolbar`が偽なら`null`
+ * @property {number|null} digit 数字キー（`Digit<n>`・`Numpad<n>`の`n`）。`toolbar`が偽なら`null`。数字キーを付けないツール（フリーハンド）も`null`
  * @property {((x1: number, y1: number, x2: number, y2: number) => Object) | null} create
  *     ツールで描き始めたときの作成途中の図形を、始点・終点（ワールド座標）から新規生成する。
  *     penは頂点2つ・`'line'`の区間1つの開いたパス（typeは'path'。`PathJoinRules.createPenDraft`が作る）を作る。
  *     curveのツールは頂点2つ・`'bezier'`の区間1つの開いたパス（typeは'path'。`PathJoinRules.createDrawnCurve`が作る）を作り、曲線の図形クラスは無い（版7以前の`'curve'`は`DocumentSerializer`の移行がパスにする）。
+ *     freehandは引いている間に作成途中の図形を持たず、離して確定するときだけ、仮の作成途中の図形（頂点2つ・`'line'`の区間1つの開いたパス。`FreehandRules.createFreehandDraft`が作る）を作り、すぐ当てはめた結果へ置き換える。
  *     nullは「作れない種別」（読み込み専用。ツールパレット・数字キーに出さず、createもできない。fromJSONでのみ復元される）
  * @property {((data: Object) => Object) | null} fromJSON
  *     図形データから図形インスタンスを復元する（各図形クラスのstatic fromJSONへ委譲。不正なデータではErrorをthrowする）。
- *     nullは「作業データでは読めない種別（ツールとしてだけある。pen・curve）」で、`ShapeFactory.fromJSON`はErrorにする
+ *     nullは「作業データでは読めない種別（ツールとしてだけある。pen・freehand・curve）」で、`ShapeFactory.fromJSON`はErrorにする
  */
 
 /**
  * 図形種別の対応表（図形種別一覧の正本）。
  * 並び順＝ツールパレットの図形のボタン順（`toolbar`が真で`create`がnullでない項）。数字キーは各項の`digit`が決める（`getToolDigit`）。
- * 'line'は読み込み専用（`create: null`）。'curve'は曲線ツールの項（ペンの仲間。`create`は曲線のパス＝`createDrawnCurve`を作る。作業データでは読めないので`fromJSON: null`）。
+ * 'line'は読み込み専用（`create: null`）。'freehand'はフリーハンドのツールの項（ペンの仲間。数字キーは無く`digit: null`。`create`は確定の前の仮の作成途中の図形＝`createFreehandDraft`を作る。作業データでは読めないので`fromJSON: null`）。'curve'は曲線ツールの項（ペンの仲間。`create`は曲線のパス＝`createDrawnCurve`を作る。作業データでは読めないので`fromJSON: null`）。
  * curveのcreateは曲線のパス（Path）を作るため、createの戻り値のtypeはcurveでは種別と一致しない。
  * curveのcreateをPathにした置き場所の理由：`ShapeFactory.create`の`js/`内の呼び出し元は`VectorModel.startDraft`だけで、ツールと作成途中の図形の対応づけをこの対応表（`core/`で唯一許された対応づけ）に閉じれば、`VectorModel`・`InputTracker`に図形種別の比較や配線を足さずに済む。
  * ツールの種類は呼び出し側から渡し、見分けと曲線のツールの引っ張る点の求め直しは`PathJoinRules`のツールの種類の表が持つ（ペンは区間の値を求め直さない）。
@@ -68,6 +70,7 @@ import { createDrawnCurve, createPenDraft, DRAWN_LINE_TOOL } from '../shapes/Pat
  */
 const SHAPE_REGISTRY = Object.freeze([
     Object.freeze({ type: DRAWN_LINE_TOOL.PEN, label: 'ペン', toolbar: true, digit: 1, create: (x1, y1, x2, y2) => createPenDraft(x1, y1, x2, y2), fromJSON: null }),
+    Object.freeze({ type: FREEHAND_TOOL, label: 'フリーハンド', toolbar: true, digit: null, create: (x1, y1, x2, y2) => createFreehandDraft(x1, y1, x2, y2), fromJSON: null }),
     Object.freeze({ type: DRAWN_LINE_TOOL.CURVE, label: '曲線', toolbar: true, digit: 2, create: (x1, y1, x2, y2) => createDrawnCurve(x1, y1, x2, y2), fromJSON: null }),
     Object.freeze({ type: 'arc', label: '弧', toolbar: true, digit: 3, create: (x1, y1, x2, y2) => new Ellipse(x1, y1, x2, y2, 'arc'), fromJSON: (data) => Ellipse.fromJSON(data) }),
     Object.freeze({ type: 'rect', label: '矩形', toolbar: true, digit: 4, create: (x1, y1, x2, y2) => new Rect(x1, y1, x2, y2), fromJSON: (data) => Rect.fromJSON(data) }),
@@ -84,6 +87,13 @@ const SHAPE_REGISTRY = Object.freeze([
 export const PEN_SHAPE_TYPE = DRAWN_LINE_TOOL.PEN;
 
 /**
+ * フリーハンドのツールの図形種別（`FreehandRules.FREEHAND_TOOL`と同じ値）。`ToolRules`の`P`で切り替えるツールの仲間の順の表のために出す。
+ * 対応表の`freehand`の項の`type`と同じ値であり、ほかの場所に`'freehand'`の文字列を書かず、この値を使う。
+ * @type {string}
+ */
+export const FREEHAND_SHAPE_TYPE = FREEHAND_TOOL;
+
+/**
  * 曲線ツールの図形種別（`DRAWN_LINE_TOOL.CURVE`と同じ値）。`ToolRules`の`P`で切り替えるツールの仲間の順の表のために出す。
  * ほかの場所に`'curve'`の文字列を書かず、この値を使う。
  * @type {string}
@@ -98,7 +108,8 @@ const REGISTRY_BY_TYPE = new Map(SHAPE_REGISTRY.map((entry) => [entry.type, entr
 
 /**
  * ツールに出す図形種別一覧（SHAPE_REGISTRYのうち`create`がnullでなく`toolbar`が真のエントリから導出。並び順も対応表と同一）。
- * createがnullの読み込み専用の種別（line・path）は含まない（curveは含む）。
+ * createがnullの読み込み専用の種別（line・path）は含まない（freehand・curveは含む）。
+ * 数字キーを持たない種別（freehand。`getToolDigit`が`null`）も含むので、数字キーの表を作る側は`getToolDigit`が`null`の種別を除く。
  * ほかのモジュールは作成できる図形種別の一覧を自前で列挙せず、この値を使う。
  * 図形種別の受理判定・ツールパレットの配線（`ToolRules`の`TOOL_IDS`経由）・数字キーの割り当てはすべてこの値を用いる。
  * @type {ReadonlyArray<string>}
@@ -119,7 +130,7 @@ export class ShapeFactory {
      * @param {number} y1 - 始点のY座標
      * @param {number} x2 - 終点のX座標
      * @param {number} y2 - 終点のY座標
-     * @returns {Line|Path|Rect|Ellipse} 生成された図形インスタンス（curveは頂点2つ・`'bezier'`の区間1つの開いたパス）
+     * @returns {Line|Path|Rect|Ellipse} 生成された図形インスタンス（freehandは頂点2つ・`'line'`の区間1つの開いたパス、curveは頂点2つ・`'bezier'`の区間1つの開いたパス）
      * @throws {Error} 対応表に無い未知のtype、またはcreateがnullの種別（'line'・'path'）が渡された場合
      */
     static create(type, x1, y1, x2, y2) {
@@ -137,7 +148,7 @@ export class ShapeFactory {
      * @returns {Line|Rect|Ellipse|Path} 復元された図形インスタンス
      * @throws {Error} dataがプレーンオブジェクト（null・配列以外のobject）でない場合、
      *     data.typeが対応表に無い（未知の図形種別）場合、
-     *     対応表のfromJSONがnullの種別（作業データでは読めない種別。pen・curve）の場合、
+     *     対応表のfromJSONがnullの種別（作業データでは読めない種別。pen・freehand・curve）の場合、
      *     または委譲先の図形クラスのfromJSONが図形データを不正と判定した場合
      */
     static fromJSON(data) {
@@ -155,7 +166,7 @@ export class ShapeFactory {
     }
 
     /**
-     * 種別の数字キー（`Digit<n>`・`Numpad<n>`の`n`）を返す。ツールに出さない種別・未知の種別は`null`。
+     * 種別の数字キー（`Digit<n>`・`Numpad<n>`の`n`）を返す。ツールに出さない種別・数字キーを付けない種別（フリーハンド）・未知の種別は`null`。
      * `core/`で図形種別の対応づけを許されるのは本ファイルだけなので、`KeyboardShortcuts`は数字を種別の文字列で書かずこれを呼ぶ。
      * @param {string} type - 図形種別
      * @returns {number|null} 数字キーの値。無ければnull

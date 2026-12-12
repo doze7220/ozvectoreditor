@@ -4,7 +4,7 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { ShapeFactory, SHAPE_TYPES, PEN_SHAPE_TYPE, CURVE_SHAPE_TYPE } from '../../js/core/ShapeFactory.js';
+import { ShapeFactory, SHAPE_TYPES, PEN_SHAPE_TYPE, FREEHAND_SHAPE_TYPE, CURVE_SHAPE_TYPE } from '../../js/core/ShapeFactory.js';
 import { Path } from '../../js/shapes/Path.js';
 import { Line } from '../../js/shapes/Line.js';
 
@@ -20,13 +20,22 @@ function makePathData(closed) {
 }
 
 describe('SHAPE_TYPES', () => {
-    it('ペン・曲線ツール・弧・矩形・円の並びで、line・pathを含まない', () => {
-        assert.deepEqual([...SHAPE_TYPES], ['pen', 'curve', 'arc', 'rect', 'circle']);
+    it('ペン・フリーハンド・曲線ツール・弧・矩形・円の並びで、line・pathを含まない', () => {
+        assert.deepEqual([...SHAPE_TYPES], ['pen', 'freehand', 'curve', 'arc', 'rect', 'circle']);
         for (const type of ['line', 'path']) assert.equal(SHAPE_TYPES.includes(type), false, type);
     });
 
     it('凍結されている', () => {
         assert.equal(Object.isFrozen(SHAPE_TYPES), true);
+    });
+});
+
+describe('FREEHAND_SHAPE_TYPE', () => {
+    it("'freehand'で、ペン・曲線の値と違い、SHAPE_TYPESにある", () => {
+        assert.equal(FREEHAND_SHAPE_TYPE, 'freehand');
+        assert.notEqual(FREEHAND_SHAPE_TYPE, PEN_SHAPE_TYPE);
+        assert.notEqual(FREEHAND_SHAPE_TYPE, CURVE_SHAPE_TYPE);
+        assert.ok(SHAPE_TYPES.includes(FREEHAND_SHAPE_TYPE));
     });
 });
 
@@ -39,8 +48,8 @@ describe('CURVE_SHAPE_TYPE', () => {
 });
 
 describe('ShapeFactory.create', () => {
-    it('pen・curve以外のSHAPE_TYPESの各種別でtypeが一致する図形を返す', () => {
-        for (const type of SHAPE_TYPES.filter((t) => t !== 'pen' && t !== 'curve')) {
+    it('pen・freehand・curve以外のSHAPE_TYPESの各種別でtypeが一致する図形を返す', () => {
+        for (const type of SHAPE_TYPES.filter((t) => t !== 'pen' && t !== 'freehand' && t !== 'curve')) {
             const shape = ShapeFactory.create(type, 0, 0, 10, 10);
             assert.equal(shape.type, type);
         }
@@ -53,6 +62,15 @@ describe('ShapeFactory.create', () => {
         assert.equal(shape.closed, false);
         assert.deepEqual(shape.toJSON().points, [{ x: 0, y: 0 }, { x: 30, y: 60 }]);
         assert.deepEqual(shape.segments, [{ kind: 'bezier', control1: { x: 10, y: 20 }, control2: { x: 20, y: 40 } }]);
+    });
+
+    it("freehandは頂点2つ・'line'の区間1つの開いた'path'（仮の作成途中の図形）を返す", () => {
+        const shape = ShapeFactory.create('freehand', 0, 0, 10, 20);
+        assert.ok(shape instanceof Path);
+        assert.equal(shape.type, 'path');
+        assert.equal(shape.closed, false);
+        assert.deepEqual(shape.toJSON().points, [{ x: 0, y: 0 }, { x: 10, y: 20 }]);
+        assert.deepEqual(shape.toJSON().segments, [{ kind: 'line' }]);
     });
 
     it("penは頂点2つ・'line'の区間1つの開いたPathを返す", () => {
@@ -81,19 +99,21 @@ describe('ShapeFactory.create', () => {
 });
 
 describe('ShapeFactory.getToolDigit', () => {
-    it('ペン1・曲線2・弧3・矩形4・円5で、ほかは null', () => {
+    it('ペン1・曲線2・弧3・矩形4・円5で、フリーハンドとほかは null', () => {
         assert.equal(ShapeFactory.getToolDigit('pen'), 1);
         assert.equal(ShapeFactory.getToolDigit('curve'), 2);
         assert.equal(ShapeFactory.getToolDigit('arc'), 3);
         assert.equal(ShapeFactory.getToolDigit('rect'), 4);
         assert.equal(ShapeFactory.getToolDigit('circle'), 5);
-        for (const type of ['line', 'path', 'unknown']) assert.equal(ShapeFactory.getToolDigit(type), null, type);
+        for (const type of ['freehand', 'line', 'path', 'unknown']) assert.equal(ShapeFactory.getToolDigit(type), null, type);
     });
 
-    it('SHAPE_TYPES の各種別に数字が1つずつあり、重ならない', () => {
+    it('数字を持つ種別の数字が重ならず、数字を持たないのはフリーハンドだけ', () => {
         const digits = SHAPE_TYPES.map((type) => ShapeFactory.getToolDigit(type));
-        for (const d of digits) assert.equal(Number.isInteger(d), true);
-        assert.equal(new Set(digits).size, digits.length);
+        const withDigit = digits.filter((d) => d !== null);
+        for (const d of withDigit) assert.equal(Number.isInteger(d), true);
+        assert.equal(new Set(withDigit).size, withDigit.length);
+        assert.deepEqual(SHAPE_TYPES.filter((type) => ShapeFactory.getToolDigit(type) === null), ['freehand']);
     });
 });
 
@@ -113,6 +133,13 @@ describe('ShapeFactory.fromJSON', () => {
         assert.throws(
             () => ShapeFactory.fromJSON(data),
             { name: 'Error', message: 'ShapeFactory.fromJSON: 作業データでは読めない図形種別です: curve' }
+        );
+    });
+
+    it("freehandの図形データは作業データでは読めない種別としてErrorになる", () => {
+        assert.throws(
+            () => ShapeFactory.fromJSON({ type: 'freehand' }),
+            { name: 'Error', message: 'ShapeFactory.fromJSON: 作業データでは読めない図形種別です: freehand' }
         );
     });
 

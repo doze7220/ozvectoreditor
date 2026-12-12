@@ -194,7 +194,7 @@ A は今の仕組み（作成モード・図形種別・直前に使った値・
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク3: 図形種別の一覧にフリーハンドを足し、数字キーの無い種別を数字キーの表から除く
+*   [x] タスク3: 図形種別の一覧にフリーハンドを足し、数字キーの無い種別を数字キーの表から除く
     *   **監査** : あり（図形種別の一覧・キーの表の作り方の変更）
     *   **対象ファイル** :
         *   `./js/core/ShapeFactory.js` :（更新）
@@ -348,7 +348,11 @@ A は今の仕組み（作成モード・図形種別・直前に使った値・
 
 ### タスク3: 図形種別の一覧にフリーハンドを足し、数字キーの無い種別を数字キーの表から除く
 *   **作業内容** :
-    *   （未記入）
+    *   `ShapeFactory`：`FreehandRules`から`FREEHAND_TOOL`・`createFreehandDraft`をimportし、`SHAPE_REGISTRY`のペンの次に`freehand`の項（`toolbar: true`・`digit: null`・`fromJSON: null`）を足した。`FREEHAND_SHAPE_TYPE`を出した。typedef・`SHAPE_REGISTRY`・`SHAPE_TYPES`・`create`・`fromJSON`・`getToolDigit`のJSDocと先頭の追加手順の2・3を直した。
+    *   `KeyboardShortcuts`：数字キーの項を`SHAPE_TYPES.filter(getToolDigit !== null)`から作るようにし、`SHORTCUT_BINDINGS`のJSDocを直した。
+    *   `Path.js`：クラスJSDocの描き始めで作られる場面にフリーハンドの仮の作成途中の図形を足した（JSDocのみ）。
+    *   テスト：`ShapeFactory.test.js`（並び・`FREEHAND_SHAPE_TYPE`・`create('freehand')`・`getToolDigit`・`fromJSON`）、`KeyboardShortcuts.keydown.test.js`（数字を持つ種別だけで確認・`Digitnull`/`Numpadnull`は何も呼ばない）、`ToolRules.test.js`（`TOOL_IDS`の並びの期待）、`OptionBarGroupRules.test.js`（フリーハンドの1件）を直した・足した。
+    *   `node --test`は fail 0（6541件合格）、`node tools/check-rules.js`は違反0件。
 
 ### タスク4: 入力の状態`DRAWING_FREEHAND`と、持ち替えで選択を保つ規則のフリーハンド
 *   **作業内容** :

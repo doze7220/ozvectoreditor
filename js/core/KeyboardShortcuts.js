@@ -146,7 +146,7 @@ const NUDGE_DIRECTIONS = Object.freeze([
 
 /**
  * ショートカットの対応表（キー→操作の対応はここ1箇所のみで定義する）。
- * ・図形種別のエントリはSHAPE_TYPESの各種別から生成する（Digit{n}/Numpad{n} → n = ShapeFactory.getToolDigit(type)。1＝ペン・2＝曲線ツール・3＝弧・4＝矩形・5＝円）。
+ * ・図形種別のエントリはSHAPE_TYPESのうち数字キーを持つ種別から生成する（数字キーの無い種別＝`getToolDigit`が`null`。フリーハンドは項を作らない。Digit{n}/Numpad{n} → n = ShapeFactory.getToolDigit(type)。1＝ペン・2＝曲線ツール・3＝弧・4＝矩形・5＝円）。
  *   数字は`ShapeFactory`の対応表の`digit`が決め、`index.html`のボタンのtitleと手動で揃える。
  * ・Spaceは含めない（スペースパンはInputTrackerの担当であり、同一キーを二重に解釈しないため）。
  * ・同一のcode・修飾キーの組み合わせに一致するエントリが2件以上存在しないこと（#findBindingは最初の一致を返す）。
@@ -186,7 +186,7 @@ const SHORTCUT_BINDINGS = Object.freeze([
     { codes: ['KeyH'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'setMode', arg: OperationMode.PAN },
     { codes: ['KeyA'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'setMode', arg: OperationMode.VERTEX },
     { codes: ['KeyG'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'setMode', arg: OperationMode.GRADIENT },
-    ...SHAPE_TYPES.map((type) => ({
+    ...SHAPE_TYPES.filter((type) => ShapeFactory.getToolDigit(type) !== null).map((type) => ({
         codes: [`Digit${ShapeFactory.getToolDigit(type)}`, `Numpad${ShapeFactory.getToolDigit(type)}`],
         ctrl: false,
         shift: ShiftRule.FORBIDDEN,

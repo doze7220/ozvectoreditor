@@ -151,13 +151,22 @@ describe('KeyboardShortcuts keydown 反転のキー（Shift+H・Shift+V）', () 
         }
     });
 
-    it('数字キー：SHAPE_TYPES の各種別に数字が1つずつあり、その数字のキーで setShapeType がその種別で呼ばれる', () => {
-        const digits = SHAPE_TYPES.map((type) => ShapeFactory.getToolDigit(type));
-        assert.equal(new Set(digits).size, SHAPE_TYPES.length);
-        SHAPE_TYPES.forEach((type, i) => {
+    it('数字キー：数字を持つ種別に数字が1つずつあり、その数字のキーで setShapeType がその種別で呼ばれる', () => {
+        const typesWithDigit = SHAPE_TYPES.filter((type) => ShapeFactory.getToolDigit(type) !== null);
+        const digits = typesWithDigit.map((type) => ShapeFactory.getToolDigit(type));
+        assert.equal(new Set(digits).size, typesWithDigit.length);
+        typesWithDigit.forEach((type, i) => {
             const result = press({}, { code: `Digit${digits[i]}` });
             assert.deepEqual(result.args, [[type]], type);
         });
+    });
+
+    it('数字キー：数字の無い種別（フリーハンド）の項は無く、Digitnull・Numpadnull の code では何も呼ばれない', () => {
+        for (const code of ['Digitnull', 'Numpadnull']) {
+            const result = press({}, { code });
+            assert.deepEqual(result.calls, [], code);
+            assert.equal(result.prevented, false, code);
+        }
     });
 
     it('反転が false（図形を選んでいない等）なら呼ぶが preventDefault しない', () => {

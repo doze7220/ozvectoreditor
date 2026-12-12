@@ -69,6 +69,10 @@ test('戻り値は凍結され、キーの並びがOPTION_BAR_GROUP_KEYSと同�
     }
 });
 
+test('フリーハンドではスタイルのまとまりだけが出る', () => {
+    assert.deepEqual(visibleKeysOf(resolveOptionBarGroupVisibility('freehand')), ['style']);
+});
+
 test('ツールの識別子でない値は、すべてのキーがfalseである', () => {
     for (const value of [null, undefined, 'unknown', OperationMode.CREATE, 'toString', '__proto__']) {
         assert.deepEqual(visibleKeysOf(resolveOptionBarGroupVisibility(value)), [], String(value));
