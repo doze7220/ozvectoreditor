@@ -275,7 +275,7 @@ Graphite の「パスツール」を手本に、点の編集を頂点の選択�
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク6: 点が入る位置と向きの照会（`PathVertexRules.locateVertexInsertion`）
+*   [x] タスク6: 点が入る位置と向きの照会（`PathVertexRules.locateVertexInsertion`）
     *   **監査** : あり（点を入れる計算の切り出しと新しい照会）
     *   **対象ファイル** :
         *   `./js/shapes/PathVertexRules.js` :（更新）
@@ -439,7 +439,9 @@ Graphite の「パスツール」を手本に、点の編集を頂点の選択�
 
 ### タスク6: 点が入る位置と向きの照会（`PathVertexRules.locateVertexInsertion`）
 *   **作業内容** :
-    *   (未記入)
+    *   `PathVertexRules.js`：`planVertexInsertion` の計算を非公開の `resolveInsertion(shape, point, tolerance)`（`{ source, index, newPoint, replacement, tangent }` か `null`）へ移し、`planVertexInsertion` はその結果からパスを組み立てるだけにした（結果・JSDoc の約束は同じ）。`tangent` は直線の区間は `b − a`、曲線の区間は分割の `second.control1 − first.control2`（長さが `TANGENT_ZERO_LENGTH` 以下なら `b − a`、それも以下なら `null`）を長さ1にしたもの。定数 `TANGENT_ZERO_LENGTH`（`1e-9`）・typedef `VertexInsertionLocation`・`export function locateVertexInsertion` を足し、責務定義に「点が入る位置と接線の向き」を足した。
+    *   テスト：`PathVertexRules.insert.test.js` に `locateVertexInsertion` の describe を足し、責務定義・import を直した。
+    *   `node --test` は fail 0（6631件）、`node tools/check-rules.js` は終了コード0。
 
 ### タスク7: 点の編集の手順の口（`PathVertexEditor` の `insertAt` の記録の持ち方・`locateInsertionAt`・`toggleAnchorAt`）
 *   **作業内容** :

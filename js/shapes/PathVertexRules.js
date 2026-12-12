@@ -1,6 +1,6 @@
 /**
  * 責務: 線・パスの輪郭の元への読み替え（選んだ点の番号と、両端の点が選ばれている区間の読み方を含む。`PathSplitRules`・`VertexSnapRules`へ渡す共有の箇所）と、頂点の追加・削除の規則
- * （区間の上の最も近い位置・曲がり方を持つ区間の分割・点を足した／消した新しい図形の組み立て）を、状態を持たない関数として提供する。モデル・履歴・選択・操作モード・表示倍率を知らず、ワールド座標の許容幅を引数で受け取る。
+ * （区間の上の最も近い位置・曲がり方を持つ区間の分割・点を足した／消した新しい図形の組み立て・点が入る位置と接線の向き）を、状態を持たない関数として提供する。モデル・履歴・選択・操作モード・表示倍率を知らず、ワールド座標の許容幅を引数で受け取る。
  * DOM・idの形式・ハンドル名の形式も知らず、`try/catch`を持たない。
  */
 import {
@@ -20,6 +20,12 @@ import { cubicBezierPoint } from './ShapeGeometry.js';
  * @type {number}
  */
 const NEAREST_REFINE_ITERATIONS = 40;
+
+/**
+ * 点が入る位置の接線の向きの長さがこの値以下なら、向きが決まらないとみなす（曲線の分けた点の2つの引っ張る点が重なると向きが決まらないため）。唯一の定義箇所。
+ * @type {number}
+ */
+const TANGENT_ZERO_LENGTH = 1e-9;
 
 /**
  * 輪郭の元（点を足す・消す計算のために、直線・矩形・パスの`toJSON()`の値を「パスの図形データの形」に読み替えたもの）。
@@ -324,6 +330,38 @@ export function splitCubicBezier(p0, p1, p2, p3, t) {
  * @returns {VertexInsertionPlan|null} 点を足した新しいパスと足した点の番号。足さないときは`null`
  */
 export function planVertexInsertion(shape, point, tolerance) {
+    const resolved = resolveInsertion(shape, point, tolerance);
+    if (resolved === null) {
+        return null;
+    }
+    const { source, index, newPoint, replacement } = resolved;
+    const insertedIndex = index + 1;
+    const points = source.points.slice();
+    points.splice(insertedIndex, 0, newPoint);
+    const segments = source.segments.slice();
+    segments.splice(index, 1, ...replacement);
+    const built = new Path(points, source.closed, source.strokeColor, source.strokeWidth, source.fillColor, segments, source.strokePosition, strokeCapJoinEntry(source), source.fillGradient);
+    return { shape: built, insertedIndex };
+}
+
+/**
+ * 点が入る位置とその位置の区間の接線の向き。
+ * @typedef {Object} VertexInsertionLocation
+ * @property {{x: number, y: number}} point - 点が入る位置（ワールド座標。新しい座標）
+ * @property {{x: number, y: number}|null} tangent - その位置の区間の接線の向き（長さ1）。向きが決まらないときは`null`
+ */
+
+/**
+ * 点を入れる位置と区間の置き換えを求める非公開の計算。`planVertexInsertion`（新しいパスの組み立て）と`locateVertexInsertion`（位置・向きの照会）が共有し、位置の求め方を二重にしない。
+ * 図形の`type`・`toJSON()`だけを読み、引数を書き換えない。円・弧などの対象外・許容幅の外・区間の端（`t`が0か1）は`null`。
+ * `tangent`は長さ1の接線の向き：直線の区間は`b - a`、曲線の区間は分割の`second.control1 - first.control2`（分けた点の接線）。
+ * その長さが`TANGENT_ZERO_LENGTH`以下なら`b - a`、それも`TANGENT_ZERO_LENGTH`以下なら`null`。
+ * @param {Object} shape - 図形（`type`・`toJSON()`を持つ。`type`が対象外なら`toJSON()`を呼ばない）
+ * @param {{x: number, y: number}} point - 検索するワールド座標
+ * @param {number} tolerance - 許容幅（ワールド座標の長さ）
+ * @returns {{source: OutlineSource, index: number, newPoint: {x: number, y: number}, replacement: Array<Object>, tangent: ({x: number, y: number}|null)}|null} 輪郭の元・足す区間の番号・入る点・区間の置き換え（2つ）・接線の向き。入れないときは`null`
+ */
+function resolveInsertion(shape, point, tolerance) {
     if (shape.type !== 'line' && shape.type !== 'rect' && shape.type !== 'path') {
         return null;
     }
@@ -338,14 +376,16 @@ export function planVertexInsertion(shape, point, tolerance) {
     const index = location.segmentIndex;
     const n = source.points.length;
     const segment = source.segments[index];
+    const a = source.points[index];
+    const b = source.points[(index + 1) % n];
     let newPoint;
     let replacement;
+    let direction;
     if (segment.kind === SEGMENT_KIND_LINE) {
         newPoint = { x: location.point.x, y: location.point.y };
         replacement = [{ kind: SEGMENT_KIND_LINE }, { kind: SEGMENT_KIND_LINE }];
+        direction = { x: b.x - a.x, y: b.y - a.y };
     } else {
-        const a = source.points[index];
-        const b = source.points[(index + 1) % n];
         const control = resolveSegmentControls(source)[index];
         const split = splitCubicBezier(a, control.control1, control.control2, b, location.t);
         newPoint = split.point;
@@ -353,14 +393,35 @@ export function planVertexInsertion(shape, point, tolerance) {
             { kind: SEGMENT_KIND_BEZIER, control1: split.first.control1, control2: split.first.control2 },
             { kind: SEGMENT_KIND_BEZIER, control1: split.second.control1, control2: split.second.control2 },
         ];
+        direction = { x: split.second.control1.x - split.first.control2.x, y: split.second.control1.y - split.first.control2.y };
+        if (Math.hypot(direction.x, direction.y) <= TANGENT_ZERO_LENGTH) {
+            direction = { x: b.x - a.x, y: b.y - a.y };
+        }
     }
-    const insertedIndex = index + 1;
-    const points = source.points.slice();
-    points.splice(insertedIndex, 0, newPoint);
-    const segments = source.segments.slice();
-    segments.splice(index, 1, ...replacement);
-    const built = new Path(points, source.closed, source.strokeColor, source.strokeWidth, source.fillColor, segments, source.strokePosition, strokeCapJoinEntry(source), source.fillGradient);
-    return { shape: built, insertedIndex };
+    const length = Math.hypot(direction.x, direction.y);
+    const tangent = length <= TANGENT_ZERO_LENGTH ? null : { x: direction.x / length, y: direction.y / length };
+    return { source, index, newPoint, replacement, tangent };
+}
+
+/**
+ * 線・パスの区間を押したときに点が入る位置と、その位置の区間の接線の向きを求める（図形・選択・履歴を変えない純粋な照会）。
+ * 点を入れる位置と印の位置・向きを同じ計算（`resolveInsertion`。`planVertexInsertion`と共有）から求めるための口（使う側は`edit/PathVertexEditor.locateInsertionAt`）。
+ * 点を入れない所（円・弧・許容幅の外・区間の端）は`planVertexInsertion`と同じく`null`。結果は引数と何も共有しない新しいオブジェクト。引数を書き換えない。
+ * @param {Object} shape - 図形（`type`・`toJSON()`を持つ）
+ * @param {{x: number, y: number}} point - 押したワールド座標
+ * @param {number} tolerance - 許容幅（ワールド座標の長さ）
+ * @returns {VertexInsertionLocation|null} 入る点と接線の向き。入れないときは`null`
+ */
+export function locateVertexInsertion(shape, point, tolerance) {
+    const resolved = resolveInsertion(shape, point, tolerance);
+    if (resolved === null) {
+        return null;
+    }
+    const { newPoint, tangent } = resolved;
+    return {
+        point: { x: newPoint.x, y: newPoint.y },
+        tangent: tangent === null ? null : { x: tangent.x, y: tangent.y },
+    };
 }
 
 /**

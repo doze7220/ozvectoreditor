@@ -1,9 +1,9 @@
 /**
- * 責務: パスの頂点の追加・削除の規則（PathVertexRules）のうち、点を足した図形の組み立て（planVertexInsertion）を、公開APIのみを通して検証する。
+ * 責務: パスの頂点の追加・削除の規則（PathVertexRules）のうち、点を足した図形の組み立て（planVertexInsertion）と、点が入る位置・接線の向きの照会（locateVertexInsertion）を、公開APIのみを通して検証する。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { planVertexInsertion } from '../../js/shapes/PathVertexRules.js';
+import { planVertexInsertion, locateVertexInsertion } from '../../js/shapes/PathVertexRules.js';
 import { cubicBezierPoint } from '../../js/shapes/ShapeGeometry.js';
 import { isSmoothAnchor } from '../../js/shapes/BezierHandle.js';
 import {
@@ -293,6 +293,113 @@ describe('planVertexInsertion: 線の位置', () => {
         path.id = 'p';
         const plan = planVertexInsertion(path, { x: 50, y: 1 }, TOL);
         assert.equal(plan.shape.strokePosition, null);
+    });
+});
+
+describe('locateVertexInsertion', () => {
+    /**
+     * ベクトルの長さを返す。
+     * @param {{x: number, y: number}} v - ベクトル
+     * @returns {number} 長さ
+     */
+    function len(v) {
+        return Math.hypot(v.x, v.y);
+    }
+
+    it('pointはplanVertexInsertionの足した点と同じ（直線の区間・曲線の区間）', () => {
+        const path = new Path(
+            [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }],
+            false, '#000000', 2, null,
+            [{ kind: SEGMENT_KIND_BEZIER, control1: { x: 20, y: 40 }, control2: { x: 80, y: 40 } }, SEGMENT_KIND_LINE],
+        );
+        for (const target of [{ x: 50, y: 31 }, { x: 101, y: 60 }]) {
+            const plan = planVertexInsertion(path, target, TOL);
+            const located = locateVertexInsertion(path, target, TOL);
+            assert.ok(plan !== null && located !== null);
+            assert.deepEqual(located.point, plan.shape.points[plan.insertedIndex]);
+        }
+    });
+
+    it('直線の区間のtangentはa→bの向きで長さ1', () => {
+        const path = new Path(
+            [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }],
+            false, '#000000', 2, null, [SEGMENT_KIND_LINE, SEGMENT_KIND_LINE],
+        );
+        const first = locateVertexInsertion(path, { x: 40, y: 1 }, TOL);
+        assert.deepEqual(first.point, { x: 40, y: 0 });
+        assert.ok(Math.abs(first.tangent.x - 1) < 1e-12 && Math.abs(first.tangent.y) < 1e-12);
+        const second = locateVertexInsertion(path, { x: 101, y: 50 }, TOL);
+        assert.ok(Math.abs(second.tangent.x) < 1e-12 && Math.abs(second.tangent.y - 1) < 1e-12);
+        const diagonal = locateVertexInsertion(new Line(0, 0, 30, 40), { x: 15, y: 20 }, TOL);
+        assert.ok(Math.abs(diagonal.tangent.x - 0.6) < 1e-12 && Math.abs(diagonal.tangent.y - 0.8) < 1e-12);
+    });
+
+    it('四角の辺・直線の図形にも使える', () => {
+        const rect = locateVertexInsertion(new Rect(0, 0, 100, 50), { x: 30, y: -1 }, TOL);
+        assert.deepEqual(rect.point, { x: 30, y: 0 });
+        assert.ok(Math.abs(len(rect.tangent) - 1) < 1e-12);
+        const line = locateVertexInsertion(new Line(0, 0, 100, 0), { x: 40, y: 2 }, TOL);
+        assert.deepEqual(line.point, { x: 40, y: 0 });
+        assert.deepEqual(line.tangent, { x: 1, y: 0 });
+    });
+
+    it('曲線の区間のtangentは長さ1で、分割の引っ張る点の向き', () => {
+        const a = { x: 0, y: 0 };
+        const b = { x: 100, y: 0 };
+        const control1 = { x: 20, y: 80 };
+        const control2 = { x: 80, y: 80 };
+        const path = new Path([a, b], false, '#000000', 2, null, [{ kind: SEGMENT_KIND_BEZIER, control1, control2 }]);
+        const mid = cubicBezierPoint(a, control1, control2, b, 0.5);
+        const located = locateVertexInsertion(path, mid, TOL);
+        assert.ok(Math.abs(len(located.tangent) - 1) < 1e-12);
+        // 左右対称の曲線の真ん中の接線は水平
+        assert.ok(Math.abs(located.tangent.x - 1) < 1e-6);
+        assert.ok(Math.abs(located.tangent.y) < 1e-6);
+        // 結果の点のこちら側と向こう側の引っ張る点は、tangentと平行
+        const plan = planVertexInsertion(path, mid, TOL);
+        const out = plan.shape.segments[1].control1;
+        const point = plan.shape.points[1];
+        const dx = out.x - point.x;
+        const dy = out.y - point.y;
+        assert.ok(Math.abs(dx * located.tangent.y - dy * located.tangent.x) < 1e-6);
+        assert.ok(dx * located.tangent.x + dy * located.tangent.y > 0);
+    });
+
+    it('曲線の区間で分けた点の引っ張る点が重なるときはb-aの向きになる', () => {
+        // 両方の引っ張る点が両端の点と同じ位置（長さ0のヒゲ）の曲線は、分割の接線が決まらない場合がある
+        const path = new Path(
+            [{ x: 0, y: 0 }, { x: 100, y: 0 }], false, '#000000', 2, null,
+            [{ kind: SEGMENT_KIND_BEZIER, control1: { x: 0, y: 0 }, control2: { x: 100, y: 0 } }],
+        );
+        const located = locateVertexInsertion(path, { x: 50, y: 1 }, TOL);
+        assert.ok(located !== null);
+        assert.ok(Math.abs(len(located.tangent) - 1) < 1e-12);
+        assert.ok(Math.abs(located.tangent.x - 1) < 1e-9);
+    });
+
+    it('円・弧・許容幅の外・区間の端はnull', () => {
+        assert.equal(locateVertexInsertion(new Ellipse(0, 0, 100, 100), { x: 50, y: 0 }, 100), null);
+        const line = new Line(0, 0, 100, 0);
+        assert.equal(locateVertexInsertion(line, { x: 50, y: 10 }, TOL), null);
+        assert.equal(locateVertexInsertion(line, { x: 0, y: 0 }, TOL), null);
+        assert.equal(locateVertexInsertion(line, { x: 101, y: 0 }, TOL), null);
+    });
+
+    it('引数を書き換えず、結果は図形と何も共有しない', () => {
+        const path = new Path(
+            [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }],
+            false, '#000000', 2, null,
+            [{ kind: SEGMENT_KIND_BEZIER, control1: { x: 20, y: 30 }, control2: { x: 80, y: 30 } }, SEGMENT_KIND_LINE],
+        );
+        const snapshot = JSON.stringify(path.toJSON());
+        const target = { x: 50, y: 22 };
+        const located = locateVertexInsertion(path, target, 30);
+        assert.notEqual(located, null);
+        assert.equal(JSON.stringify(path.toJSON()), snapshot);
+        assert.deepEqual(target, { x: 50, y: 22 });
+        located.point.x = 999;
+        located.tangent.x = 999;
+        assert.equal(JSON.stringify(path.toJSON()), snapshot);
     });
 });
 
