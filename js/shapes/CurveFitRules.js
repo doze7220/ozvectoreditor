@@ -1,5 +1,5 @@
 /**
- * 責務: 跡の点の列（ワールド座標）から、間引き・角の見分けによる区切り・区切りごとの3次ベジェの当てはめ（Schneider の方法）で、
+ * 責務: 開いた跡・閉じた跡の点の列（ワールド座標）と、つなぐ端の接線の候補から、間引き・角の見分けによる区切り・区切りごとの3次ベジェの当てはめ（Schneider の方法）で、
  * 点の並びと区間ごとの引っ張る点を求める計算を、状態を持たない関数として提供する。点の種類は判定せず、表示倍率・図形クラス・モデル・DOMを知らない。何もimportしない。
  */
 
@@ -18,7 +18,24 @@
  * 点の種類: 分けた所の点は、入る側のヒゲと出る側のヒゲが同じ直線の上で反対向き・長さが正になるので、`BezierHandle.isSmoothAnchor`が「なめらか」と判定する。
  * 角の点は両側の接線を別々に求めるので、向きの差が`CORNER_ANGLE_DEGREES`以上あれば「角」になる。このファイルは点の種類を判定しない（ヒゲの値を作るだけ）。
  *
- * 閉じた跡（始点へ戻る跡）は今は受けない。次の作業で`lengths`と別の引数（例: `{ closed: true }`）を足せるよう、引数はオブジェクトで受ける。
+ * 閉じた跡（`options.closed`が真）:
+ *   1. 間引いた点が3つ未満なら`null`。最後に残した点が先頭と同じ座標なら除き、先頭の写しを末尾に足した輪`L[0..N]`（`L[N] = L[0]`）にする（除いて3つ未満でも`null`）。
+ *   2. 閉じ目（`L[0]`）の角の見分け: `L[N]`から前へ弧の長さ`cornerSpan`以上の点と、`L[0]`から後ろへ同じく探した点の弦の向きのなす角が`CORNER_ANGLE_DEGREES`以上なら角
+ *      （どちらかが届かなければなめらか）。間の点の角は`findCorners(L, …)`で求める（閉じ目から弧の長さ`cornerSpan`以内の点は、開いた跡の端と同じく間の角として調べない）。
+ *   3. 閉じ目がなめらかなら、閉じ目の前の点 − 後の点の向き（`estimateSplitTangent`と同じ求め方）の1つの接線`c`を、最後の区切りの終わり（`c`）・最初の区切りの始め（`-c`）で共有する。
+ *      角なら両端を`estimateEndTangent`で別々に求める。
+ *   4. 区切りごとの結果の区間が3つ未満なら、弧の長さの1/3・2/3にいちばん近い点（両端・既にある区切りを除く）で分ける区切りを足し（接線は前後で共有）、当てはめ直す。
+ *   5. 結果は閉じ目を1回だけ持つ（`points`は3つ以上。`controls.length === points.length`で、最後の区間は`points[末尾] → points[0]`）。
+ *
+ * つなぐ端（`options.start`・`options.end`。開いた跡のみ）:
+ *   - その端の点は跡の端の点そのものにする。末尾は間引きで落ちる場合でも、跡の最後の有限の点を結果の終点にする
+ *     （残した点が2つ以上なら最後に残した点を置き換え、先頭だけなら距離が0でないとき足す）。`end`が`null`の跡は今のまま。
+ *   - その端の区切りの接線は、まず跡から求めた自分の接線を使い、相手の線から跡へ進む向きの候補`tangent`があり、
+ *     それと自分の接線のなす角が`CORNER_ANGLE_DEGREES`未満なら`tangent`の単位ベクトルを使う（そうでなければ自分の接線）。
+ *   - なす角は`findCorners`と同じ非公開関数`angleBetweenDegrees`で求め、`>=`で角とする（値・式を写さない）。
+ *
+ * 点の種類（つなぎ目・閉じ目を含む）は`BezierHandle.isSmoothAnchor`が決める。なめらかな閉じ目・`tangent`を使ったつなぎ目はヒゲが一直線で反対向きになるのでなめらか、
+ * 角の見分けで角になった所は別々の接線なので角になる。このファイルは判定しない。
  *
  * 出典: Philip J. Schneider, "An Algorithm for Automatically Fitting Digitized Curves", Graphics Gems, 1990。
  */
@@ -35,7 +52,22 @@
  * 当てはめの結果。
  * @typedef {Object} FittedCurve
  * @property {Array<{x: number, y: number}>} points - 点の並び（2つ以上）
- * @property {Array<{control1: {x: number, y: number}, control2: {x: number, y: number}}>} controls - 区間ごとの引っ張る点（絶対座標。長さは`points.length - 1`）
+ * @property {Array<{control1: {x: number, y: number}, control2: {x: number, y: number}}>} controls - 区間ごとの引っ張る点（絶対座標。開いた結果の長さは`points.length - 1`。
+ *   閉じた結果は`points.length`と同じで、最後の区間は`points[末尾] → points[0]`）
+ */
+
+/**
+ * つなぐ端（相手の線へつなぐ跡の端）の情報。
+ * @typedef {Object} CurveFitEnd
+ * @property {{x: number, y: number}|null} tangent - 相手の線から跡へ進む向きの候補（長さは問わない。長さ0・有限でない・`null`なら候補なし）
+ */
+
+/**
+ * 当てはめの追加の指定。省いた・`{}`のときは、開いた跡をつなぐ端なしで当てはめる。
+ * @typedef {Object} CurveFitOptions
+ * @property {boolean} [closed=false] - 閉じた跡として当てはめる（`start`・`end`は使わない）
+ * @property {CurveFitEnd|null} [start=null] - 跡の始めの端を相手の線へつなぐ
+ * @property {CurveFitEnd|null} [end=null] - 跡の終わりの端を相手の線へつなぐ
  */
 
 /**
@@ -90,11 +122,12 @@ const TINY = 1e-12;
 
 /**
  * 跡の点の列から3次ベジェの区間の並びを求める。引数は書き換えない。例外を投げない。同じ入力なら同じ結果（乱数・時刻を使わない）。
- * @param {Array<{x: number, y: number}>} trace - 跡の点（ワールド座標。開いた跡）
+ * @param {Array<{x: number, y: number}>} trace - 跡の点（ワールド座標）
  * @param {CurveFitLengths} lengths - 当てはめに使う長さ（ワールド座標）
- * @returns {FittedCurve|null} 当てはめの結果（新しいオブジェクト。`trace`と共有しない）。点が2つ未満になるとき・引数が使えないときは`null`
+ * @param {CurveFitOptions} [options] - 閉じた跡・つなぐ端の指定（省くと開いた跡・つなぐ端なし）
+ * @returns {FittedCurve|null} 当てはめの結果（新しいオブジェクト。`trace`と共有しない）。点が足りないとき（開いた跡は2つ未満、閉じた跡は3つ未満）・引数が使えないときは`null`
  */
-export function fitCurveToTrace(trace, lengths) {
+export function fitCurveToTrace(trace, lengths, options = {}) {
     if (!Array.isArray(trace) || !lengths) {
         return null;
     }
@@ -104,8 +137,17 @@ export function fitCurveToTrace(trace, lengths) {
     }
     const minDistance = Number.isFinite(lengths.minDistance) && lengths.minDistance > 0 ? lengths.minDistance : 0;
     const cornerSpan = Number.isFinite(lengths.cornerSpan) && lengths.cornerSpan > 0 ? lengths.cornerSpan : 0;
+    const settings = options || {};
 
     const points = thinTrace(trace, minDistance);
+    if (settings.closed === true) {
+        return fitClosedTrace(points, tolerance, cornerSpan);
+    }
+    const startEnd = settings.start || null;
+    const endEnd = settings.end || null;
+    if (endEnd) {
+        anchorLastPoint(points, trace);
+    }
     if (points.length < 2) {
         return null;
     }
@@ -118,8 +160,14 @@ export function fitCurveToTrace(trace, lengths) {
     for (let k = 0; k < breaks.length - 1; k++) {
         const a = breaks[k];
         const b = breaks[k + 1];
-        const tHat1 = estimateEndTangent(points, arc, a, b, cornerSpan, true);
-        const tHat2 = estimateEndTangent(points, arc, a, b, cornerSpan, false);
+        let tHat1 = estimateEndTangent(points, arc, a, b, cornerSpan, true);
+        let tHat2 = estimateEndTangent(points, arc, a, b, cornerSpan, false);
+        if (k === 0 && startEnd) {
+            tHat1 = pickJoinTangent(tHat1, startEnd.tangent);
+        }
+        if (k === breaks.length - 2 && endEnd) {
+            tHat2 = pickJoinTangent(tHat2, endEnd.tangent);
+        }
         fitRange(points, arc, { a, b, tHat1, tHat2 }, tolerance, cornerSpan, beziers);
     }
 
@@ -133,6 +181,212 @@ export function fitCurveToTrace(trace, lengths) {
         });
     }
     return { points: resultPoints, controls };
+}
+
+/**
+ * つなぐ端（終わり）のために、間引いた点の最後を跡の最後の有限の点にする。`kept`を書き換える。
+ * 残した点が2つ以上なら最後の点を置き換え（直前の点と同じ座標なら最後の点を除く）、1つなら距離が0でないとき足す。
+ * @param {Array<{x: number, y: number}>} kept - 間引いた点（書き換える）
+ * @param {Array<{x: number, y: number}>} trace - 跡の点
+ * @returns {void}
+ */
+function anchorLastPoint(kept, trace) {
+    let lastPoint = null;
+    for (let i = trace.length - 1; i >= 0; i--) {
+        const point = trace[i];
+        if (point && Number.isFinite(point.x) && Number.isFinite(point.y)) {
+            lastPoint = point;
+            break;
+        }
+    }
+    if (!lastPoint || kept.length === 0) {
+        return;
+    }
+    const last = kept[kept.length - 1];
+    if (last.x === lastPoint.x && last.y === lastPoint.y) {
+        return;
+    }
+    if (kept.length === 1) {
+        kept.push({ x: lastPoint.x, y: lastPoint.y });
+        return;
+    }
+    const previous = kept[kept.length - 2];
+    if (previous.x === lastPoint.x && previous.y === lastPoint.y) {
+        kept.pop();
+        return;
+    }
+    kept[kept.length - 1] = { x: lastPoint.x, y: lastPoint.y };
+}
+
+/**
+ * 2つのベクトルのなす角（度。0〜180）。角の見分け（`findCorners`）・閉じ目の角の見分け・つなぐ端の候補の判定で共有する（`CORNER_ANGLE_DEGREES`との比べ方は呼び手が`>=`で角）。
+ * @param {number} v1x - 1つ目のx成分
+ * @param {number} v1y - 1つ目のy成分
+ * @param {number} v2x - 2つ目のx成分
+ * @param {number} v2y - 2つ目のy成分
+ * @returns {number} なす角（度）
+ */
+function angleBetweenDegrees(v1x, v1y, v2x, v2y) {
+    const cross = v1x * v2y - v1y * v2x;
+    const dot = v1x * v2x + v1y * v2y;
+    return Math.atan2(Math.abs(cross), dot) * 180 / Math.PI;
+}
+
+/**
+ * つなぐ端の区切りの接線を選ぶ。相手の向きの候補`tangent`が使え、自分の接線とのなす角が`CORNER_ANGLE_DEGREES`未満なら`tangent`の単位ベクトル、そうでなければ自分の接線。
+ * @param {{x: number, y: number}} own - 跡から求めた自分の接線（単位ベクトル）
+ * @param {{x: number, y: number}|null|undefined} tangent - 相手の線から跡へ進む向きの候補（長さは問わない）
+ * @returns {{x: number, y: number}} 使う接線
+ */
+function pickJoinTangent(own, tangent) {
+    if (!tangent || !Number.isFinite(tangent.x) || !Number.isFinite(tangent.y)) {
+        return own;
+    }
+    const unit = normalize(tangent.x, tangent.y);
+    if (!unit) {
+        return own;
+    }
+    return angleBetweenDegrees(unit.x, unit.y, own.x, own.y) < CORNER_ANGLE_DEGREES ? unit : own;
+}
+
+/**
+ * 閉じた跡を当てはめる（閉じた跡の手順1〜5）。
+ * @param {Array<{x: number, y: number}>} points - 間引いた点
+ * @param {number} tolerance - 許容誤差
+ * @param {number} cornerSpan - 角の見分けの範囲
+ * @returns {FittedCurve|null} 閉じた結果。点が足りないとき`null`
+ */
+function fitClosedTrace(points, tolerance, cornerSpan) {
+    if (points.length < 3) {
+        return null;
+    }
+    const loop = points.map((point) => ({ x: point.x, y: point.y }));
+    const first = loop[0];
+    const lastKept = loop[loop.length - 1];
+    if (lastKept.x === first.x && lastKept.y === first.y) {
+        loop.pop();
+    }
+    if (loop.length < 3) {
+        return null;
+    }
+    loop.push({ x: first.x, y: first.y });
+    const n = loop.length - 1;
+    const arc = buildArcLengths(loop);
+    const closureTangent = resolveClosureTangent(loop, arc, cornerSpan);
+    const corners = findCorners(loop, arc, cornerSpan);
+    /** @type {Array<number>} */
+    const splits = [];
+    for (;;) {
+        const beziers = fitClosedPieces(loop, arc, { corners, splits, closureTangent }, tolerance, cornerSpan);
+        if (beziers.length >= 3) {
+            const resultPoints = [];
+            const controls = [];
+            for (const bezier of beziers) {
+                resultPoints.push({ x: bezier.p0.x, y: bezier.p0.y });
+                controls.push({
+                    control1: { x: bezier.p1.x, y: bezier.p1.y },
+                    control2: { x: bezier.p2.x, y: bezier.p2.y }
+                });
+            }
+            return { points: resultPoints, controls };
+        }
+        const added = pickAddedBreak(arc, n, corners, splits);
+        if (added < 0) {
+            return null;
+        }
+        splits.push(added);
+    }
+}
+
+/**
+ * 閉じ目（`L[0]`）がなめらかなときの接線`c`（閉じ目の前の点 − 後の点の向き）を求める。角のとき、また向きが決まらないときは`null`。
+ * 角の見分けは`L[N]`から前へ・`L[0]`から後ろへ弧の長さ`cornerSpan`以上の点の弦の向きのなす角（どちらかが届かなければなめらか）。
+ * @param {Array<{x: number, y: number}>} loop - 輪（`loop[N]`は`loop[0]`と同じ座標）
+ * @param {Array<number>} arc - 弧の長さ
+ * @param {number} cornerSpan - 範囲の弧の長さ
+ * @returns {{x: number, y: number}|null} なめらかな閉じ目の接線。角なら`null`
+ */
+function resolveClosureTangent(loop, arc, cornerSpan) {
+    const n = loop.length - 1;
+    const back = findBackward(arc, n, 0, cornerSpan);
+    const forward = findForward(arc, 0, n, cornerSpan);
+    if (back >= 0 && forward >= 0) {
+        const angle = angleBetweenDegrees(
+            loop[n].x - loop[back].x, loop[n].y - loop[back].y,
+            loop[forward].x - loop[0].x, loop[forward].y - loop[0].y
+        );
+        if (angle >= CORNER_ANGLE_DEGREES) {
+            return null;
+        }
+    }
+    const before = back >= 0 ? back : n - 1;
+    const after = forward >= 0 ? forward : 1;
+    return normalize(loop[before].x - loop[after].x, loop[before].y - loop[after].y);
+}
+
+/**
+ * 閉じた跡の区切りを、角・足した区切りで分けて当てはめ、結果を輪の順に並べる。
+ * @param {Array<{x: number, y: number}>} loop - 輪
+ * @param {Array<number>} arc - 弧の長さ
+ * @param {{corners: Array<number>, splits: Array<number>, closureTangent: {x: number, y: number}|null}} plan - 角の番号・足した区切りの番号・なめらかな閉じ目の接線（角なら`null`）
+ * @param {number} tolerance - 許容誤差
+ * @param {number} cornerSpan - 範囲の弧の長さ
+ * @returns {Array<CubicBezier>} 3次ベジェの並び
+ */
+function fitClosedPieces(loop, arc, plan, tolerance, cornerSpan) {
+    const n = loop.length - 1;
+    const breaks = [0, ...[...plan.corners, ...plan.splits].sort((x, y) => x - y), n];
+    const splitSet = new Set(plan.splits);
+    const beziers = [];
+    for (let k = 0; k < breaks.length - 1; k++) {
+        const a = breaks[k];
+        const b = breaks[k + 1];
+        let tHat1;
+        if (a === 0 && plan.closureTangent) {
+            tHat1 = { x: -plan.closureTangent.x, y: -plan.closureTangent.y };
+        } else if (splitSet.has(a)) {
+            const shared = estimateSplitTangent(loop, arc, breaks[k - 1], b, a, cornerSpan, { x: 1, y: 0 });
+            tHat1 = { x: -shared.x, y: -shared.y };
+        } else {
+            tHat1 = estimateEndTangent(loop, arc, a, b, cornerSpan, true);
+        }
+        let tHat2;
+        if (b === n && plan.closureTangent) {
+            tHat2 = { x: plan.closureTangent.x, y: plan.closureTangent.y };
+        } else if (splitSet.has(b)) {
+            tHat2 = estimateSplitTangent(loop, arc, a, breaks[k + 2], b, cornerSpan, { x: 1, y: 0 });
+        } else {
+            tHat2 = estimateEndTangent(loop, arc, a, b, cornerSpan, false);
+        }
+        fitRange(loop, arc, { a, b, tHat1, tHat2 }, tolerance, cornerSpan, beziers);
+    }
+    return beziers;
+}
+
+/**
+ * 区間が3つ未満のとき足す区切りの番号を選ぶ。足した数が0なら弧の長さの1/3、1なら2/3にいちばん近い点（両端・既にある区切りを除く。同じ近さなら先の点）。
+ * @param {Array<number>} arc - 弧の長さ
+ * @param {number} n - 輪の最後の番号（閉じ目の写し）
+ * @param {Array<number>} corners - 角の番号
+ * @param {Array<number>} splits - 既に足した区切りの番号
+ * @returns {number} 足す点の番号。選べなければ-1
+ */
+function pickAddedBreak(arc, n, corners, splits) {
+    const used = new Set([0, n, ...corners, ...splits]);
+    const target = arc[n] * (splits.length === 0 ? 1 / 3 : 2 / 3);
+    let best = -1;
+    let bestDistance = Infinity;
+    for (let i = 1; i < n; i++) {
+        if (used.has(i)) {
+            continue;
+        }
+        const distance = Math.abs(arc[i] - target);
+        if (distance < bestDistance) {
+            bestDistance = distance;
+            best = i;
+        }
+    }
+    return best;
 }
 
 /**
@@ -224,13 +478,10 @@ function findCorners(points, arc, cornerSpan) {
         const forward = findForward(arc, i, last, cornerSpan);
         let angle = -1;
         if (back >= 0 && forward >= 0) {
-            const v1x = points[i].x - points[back].x;
-            const v1y = points[i].y - points[back].y;
-            const v2x = points[forward].x - points[i].x;
-            const v2y = points[forward].y - points[i].y;
-            const cross = v1x * v2y - v1y * v2x;
-            const dot = v1x * v2x + v1y * v2y;
-            angle = Math.atan2(Math.abs(cross), dot) * 180 / Math.PI;
+            angle = angleBetweenDegrees(
+                points[i].x - points[back].x, points[i].y - points[back].y,
+                points[forward].x - points[i].x, points[forward].y - points[i].y
+            );
         }
         if (angle >= CORNER_ANGLE_DEGREES) {
             if (angle > groupBestAngle) {

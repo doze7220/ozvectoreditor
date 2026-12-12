@@ -172,7 +172,7 @@ REQ【着手の時点の前提】の各項を実コードで確かめ、すべ�
 *   2章に1行足す：「フリーハンドの精度の値の決まり（範囲・刻み・初期値・入力の直し方・保存の文字列の形） → `js/core/FreehandToleranceRules.js` だけ（今の値は `js/core/FreehandToleranceSettings.js`、保存先は `js/io/FreehandToleranceStorage.js`。初期値を `FreehandRules`・`index.html` に書かない）」。
 
 ## 3. タスクリスト
-*   [ ] タスク1: 当てはめの口（閉じた跡・つなぐ端）（`js/shapes/CurveFitRules.js`）
+*   [x] タスク1: 当てはめの口（閉じた跡・つなぐ端）（`js/shapes/CurveFitRules.js`）
     *   **監査** : あり（当てはめの計算の新しい口と閉じた跡の当てはめ）
     *   **対象ファイル** :
         *   `./js/shapes/CurveFitRules.js` :（更新）
@@ -357,7 +357,11 @@ REQ【着手の時点の前提】の各項を実コードで確かめ、すべ�
 
 ### タスク1: 当てはめの口（閉じた跡・つなぐ端）（`js/shapes/CurveFitRules.js`）
 *   **作業内容** :
-    *   （未記入）
+    *   `fitCurveToTrace(trace, lengths, options = {})`に`closed`・`start`・`end`を足した（typedef `CurveFitEnd`・`CurveFitOptions`、`FittedCurve`の JSDoc に閉じたときの`controls.length === points.length`）。`options`を省く・`{}`のときは今と同じ（既存`CurveFitRules.test.js`は変更なしで合格）。
+    *   非公開関数：`angleBetweenDegrees`（`findCorners`・閉じ目の角の見分け・つなぐ端の候補の判定で共有。`findCorners`はこれを使う形に置き換え、式・`>=`の比べ方は同じ）、`pickJoinTangent`、`anchorLastPoint`（`end`のときだけ末尾を跡の最後の有限の点にする。直前の点と同じ座標なら最後の点を除く）、`fitClosedTrace`・`resolveClosureTangent`・`fitClosedPieces`・`pickAddedBreak`（閉じた跡の当てはめ・区切りの追加）。
+    *   閉じた跡：輪にして、閉じ目が角でなければ1つの接線`c`を最後の区切りの終わり（`c`）・最初の区切りの始め（`-c`）で共有し、角なら両端を別々に求める。区間が3つ未満なら弧の長さの1/3・2/3に近い点を足して（接線は`estimateSplitTangent`で前後共有）当てはめ直す。結果は閉じ目を1回だけ持つ。点が3つ未満（輪にする前、末尾を除いた後のどちらでも）は`null`。
+    *   先頭の責務定義と手順のコメントを書き換えた（「閉じた跡は今は受けない」を消し、閉じた跡・つなぐ端・点の種類は`isSmoothAnchor`が決めることを記載）。
+    *   `test/shapes/CurveFitRules.options.test.js`を新規に作成（10件）。`node --test`は全件合格（fail 0）、`node tools/check-rules.js`は終了コード0。
 
 ### タスク2: ツールの種類の表のフリーハンドの行と、相手の端のヒゲの読み方（`js/shapes/PathJoinRules.js`）
 *   **作業内容** :
@@ -420,4 +424,5 @@ REQ【着手の時点の前提】の各項を実コードで確かめ、すべ�
 *   **引いている間の再描画が2回になる**：引いている間に□の表示（`model.setSnapPoint`・`clearSnapPoint`の通知）と跡の変化（`notifyFreehandTraceChange`）がそれぞれ再描画を呼ぶ。性能の改善だけを目的とした変更はしないので、まとめない。
 *   **待機の□はタスク3から出る**：タスク3の後、フリーハンドを選んで端点の近くにカーソルを置くと□が出るが、押してもまだ描き足しにならない（タスク9でつながる）。タスクの途中の状態で、画面は開ける。また、タスク3の後から、□を出すタスク（`InputTracker`に表示の口を入れるタスク9）までの間は、フリーハンドで端点の近くから押すと、待機中に出た□が引いている間ずっと残る。引いている間は`handleMouseMove`が`#drag.isActive()`で早く返り、今の`#beginFreehand`も□を消さないためである（タスク9の`#beginFreehand`・`#onFreehandMove`・`#onFreehandEnd`で□を出し直し・消すようになり、解ける）。
 *   **吸い付いた相手が引いている間に消えたとき（ペンと違う例外の場面）**：確定の手順3の「相手が`getEditableShapes()`に無ければその吸い付きを`null`として開いた新しい線にする」はREQに書かれていない振る舞いで、ペンとも違う（ペンは`#toUsableSnap`がもう無い図形の吸い付きをそのまま返し、`planDrawnLineJoin`が`null`になって何も残らない）。跡を捨てないためにこのまま残すが、テストプレイで気づいたら相談したい。
+*   **タスク1で決めたこと**：閉じた跡で輪にした後に点が3つ未満（例：A,B,Aだけ）のときは`null`にした（区切りを足せないため）。`end`のとき間引きで末尾を置き換えた結果が直前の点と同じ座標になる場合は、最後の点を除いて直前の点を終点にした（長さ0の区間を作らないため）。
 *   **精度の欄の0.5の倍数でない値**：要件1「範囲の中ならそのまま使う」のとおり、手で打った1.3なども受ける。欄の矢印は、ブラウザの`step`の決まりで0.5の倍数へ寄る。
