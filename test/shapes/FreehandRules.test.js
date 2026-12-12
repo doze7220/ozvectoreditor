@@ -3,7 +3,7 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { FREEHAND_TOOL, isFreehandTool, resolveFreehandFitLengths, buildFreehandPath, createFreehandDraft } from '../../js/shapes/FreehandRules.js';
+import { FREEHAND_TOOL, isFreehandTool, canCloseFreehandTrace, resolveFreehandFitLengths, buildFreehandPath, createFreehandDraft } from '../../js/shapes/FreehandRules.js';
 import { isSmoothAnchor } from '../../js/shapes/BezierHandle.js';
 
 const LENGTHS = { tolerance: 2, minDistance: 0.5, cornerSpan: 10 };
@@ -77,5 +77,13 @@ describe('FreehandRules', () => {
         assert.deepEqual(draft.points, [{ x: 1, y: 2 }, { x: 3, y: 4 }]);
         assert.equal(draft.segments.length, 1);
         assert.equal(draft.segments[0].kind, 'line');
+    });
+
+    it('canCloseFreehandTrace: ちょうど距離は偽・より遠くは真・戻ってきても真', () => {
+        assert.equal(canCloseFreehandTrace([{ x: 0, y: 0 }, { x: 8, y: 0 }], 8), false);
+        assert.equal(canCloseFreehandTrace([{ x: 0, y: 0 }, { x: 8.001, y: 0 }], 8), true);
+        assert.equal(canCloseFreehandTrace([{ x: 0, y: 0 }, { x: 20, y: 0 }, { x: 0, y: 1 }], 8), true);
+        assert.equal(canCloseFreehandTrace([{ x: 0, y: 0 }], 8), false);
+        assert.equal(canCloseFreehandTrace([], 8), false);
     });
 });

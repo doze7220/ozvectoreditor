@@ -1,6 +1,6 @@
 /**
- * 責務: フリーハンドの線のツールの種類の値と見分け、当てはめの許容誤差・間引きの距離・角の見分けの範囲の画面上のpxの既定値とワールド座標の長さへの直し方、
- * 当てはめた結果の開いたパスへの組み立てと仮の作成途中の図形を、状態を持たない関数と定数として提供する。
+ * 責務: フリーハンドの線のツールの種類の値と見分け、間引きの距離・角の見分けの範囲の画面上のpxとワールド座標の長さへの直し方、
+ * 当てはめた結果の開いたパスへの組み立て・仮の作成途中の図形・閉じるかの判定（跡が一度でも始点から離れたか）を、状態を持たない関数と定数として提供する。
  * 表示倍率・`ViewTransform`・モデル・DOMを知らず、換算の関数を引数で受ける。
  */
 import { Path, SEGMENT_KIND_LINE, SEGMENT_KIND_BEZIER } from './Path.js';
@@ -9,7 +9,8 @@ import { fitCurveToTrace } from './CurveFitRules.js';
 /**
  * フリーハンドのツールの種類の値。唯一の定義箇所。
  * `core/ShapeFactory`の対応表の種別と同じ値で、こちらが正本（`shapes/`は`core/`をimportできないため）。
- * `PathJoinRules`の`DRAWN_LINE_TOOL`には入れない（吸い付き・続けて引く線の手順を使わないため）。
+ * `PathJoinRules`の`DRAWN_LINE_TOOL`には入れない（吸い付くだけ・持ち替えの判定・続けて引く線の作成途中の手順を使わないため。
+ * 結合する吸い付きは`EndpointSnapRules.isSnapDrawShapeType`、計画は`PathJoinRules`のツールの種類の表の行で使う）。
  * @type {string}
  */
 export const FREEHAND_TOOL = 'freehand';
@@ -21,6 +22,26 @@ export const FREEHAND_TOOL = 'freehand';
  */
 export function isFreehandTool(tool) {
     return tool === FREEHAND_TOOL;
+}
+
+/**
+ * 跡が閉じた形にできる状態か。跡の先頭の点から、ほかのどれかの有限の点までの距離が`distance`より大きい（ちょうどは含まない）なら真。
+ * 閉じるのは、引いている間に一度でも始点から吸い付く距離より遠くへ出たときだけ（始点のまわりで小さく動かしただけでは閉じない。発注者の決定）。
+ * 点が3つ以上になるかは当てはめ（`buildFreehandClosedPath`）が決め、ここでは見ない。引数を書き換えない。
+ * @param {Array<{x: number, y: number}>} trace - 跡の点（ワールド座標）
+ * @param {number} distance - 吸い付く距離（ワールド座標の長さ）
+ * @returns {boolean} 一度でも始点から`distance`より遠くへ出ていれば真。跡が空・始点が有限でなければ偽
+ */
+export function canCloseFreehandTrace(trace, distance) {
+    if (!Array.isArray(trace) || trace.length === 0) return false;
+    const start = trace[0];
+    if (!Number.isFinite(start.x) || !Number.isFinite(start.y)) return false;
+    for (let i = 1; i < trace.length; i++) {
+        const p = trace[i];
+        if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) continue;
+        if (Math.hypot(p.x - start.x, p.y - start.y) > distance) return true;
+    }
+    return false;
 }
 
 /**

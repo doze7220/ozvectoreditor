@@ -1,8 +1,9 @@
 /**
  * 責務: 端点への吸い付きの規則（吸い付く対象の端点・候補の選び方・吸い付く距離・描く図形種別と端点のハンドルの判定、
- * 線を引いている途中の吸い付き＝描き始めの端点を除く端点と作成途中の線の始点、吸い付く先の点の走査と距離の測り方＝吸い付くだけの規則`VertexSnapRules`と共有）を、状態を持たない関数と定数として提供する。
+ * 線を引いている途中の吸い付き＝描き始めの端点を除く端点と作成途中の線の始点（フリーハンドは跡の始点）、吸い付く先の点の走査と距離の測り方＝吸い付くだけの規則`VertexSnapRules`と共有）を、状態を持たない関数と定数として提供する。
  * 表示倍率（`ViewTransform`）・モデル・履歴・DOM・操作モード・図形idの形式を知らない（許容距離はワールドの長さで引数に受け取り、図形idは不透明な値として写す）。
  */
+import { isFreehandTool, canCloseFreehandTrace } from './FreehandRules.js';
 import { isDrawnLineTool, isJoinableLine, canCloseByMergingEnds, canCloseDrawnLine, lineEndpointOf, endpointVertexIndexOf } from './PathJoinRules.js';
 
 /**
@@ -40,13 +41,13 @@ export const DRAWN_START_SNAP_KIND = 'drawnStart';
  */
 
 /**
- * 描く図形種別が吸い付く種別か。「ペン・曲線のツールで描くときだけ吸い付く」の規則の唯一の定義箇所。
- * `'pen'`・`'curve'`は続けて引く線のツールの種類（`PathJoinRules.isDrawnLineTool`が判定する）。弧・矩形・円・読み込み専用の`'line'`は偽。
+ * 描く図形種別が吸い付く種別か。「ペン・曲線のツール・フリーハンドで描くときだけ吸い付く」の規則の唯一の定義箇所。
+ * `'pen'`・`'curve'`は続けて引く線のツールの種類（`PathJoinRules.isDrawnLineTool`が判定する）、`'freehand'`は`FreehandRules.isFreehandTool`が判定する。弧・矩形・円・読み込み専用の`'line'`は偽。
  * @param {*} shapeType 描く図形種別
- * @returns {boolean} `'pen'`・`'curve'`のときだけ真
+ * @returns {boolean} `'pen'`・`'curve'`・`'freehand'`のときだけ真
  */
 export function isSnapDrawShapeType(shapeType) {
-    return isDrawnLineTool(shapeType);
+    return isDrawnLineTool(shapeType) || isFreehandTool(shapeType);
 }
 
 /**
@@ -191,10 +192,49 @@ export function findDrawnLineSnapTarget(shapes, drawn, point, tolerance, startSn
         : { target: null, distance: Infinity };
     if (startSnap === null && canCloseDrawnLine(drawn)) {
         const start = drawn.toJSON().points[0];
-        const d = snapDistance(start, point);
-        if (d <= tolerance && (nearest.target === null || d < nearest.distance)) {
-            return { kind: DRAWN_START_SNAP_KIND, x: start.x, y: start.y };
-        }
+        const snap = pickDrawnStartOrEndpoint(start, point, tolerance, nearest);
+        if (snap !== null) return snap;
+    }
+    return nearest.target;
+}
+
+/**
+ * 始点を候補にするときの始点と端点の比べ方の唯一の箇所（`findDrawnLineSnapTarget`と`findFreehandSnapTarget`が共有する）。
+ * 始点までの距離が`tolerance`以下で、かつ端点の結果が無いか端点より厳密に近いときだけ始点を選ぶ（同距離なら端点が残る）。
+ * @param {{x: number, y: number}} start 始点（ワールド座標）
+ * @param {{x: number, y: number}} point 照会する点
+ * @param {number} tolerance ワールド座標の許容距離
+ * @param {{target: SnapTarget|null, distance: number}} nearest 端点の結果（`findNearestEndpoint`）
+ * @returns {DrawnStartSnap|null} 始点を選ぶときは`DrawnStartSnap`、そうでなければnull
+ */
+function pickDrawnStartOrEndpoint(start, point, tolerance, nearest) {
+    const d = snapDistance(start, point);
+    if (d <= tolerance && (nearest.target === null || d < nearest.distance)) {
+        return { kind: DRAWN_START_SNAP_KIND, x: start.x, y: start.y };
+    }
+    return null;
+}
+
+/**
+ * フリーハンドで線を引いている途中の吸い付く先を1つ選ぶ（作成途中の線を持たないため、跡`trace`で照会する）。
+ * 1. 端点：`findDrawnLineSnapTarget`と同じ対象・走査順・選び方（`startSnap`の図形のその端点だけ対象にしない。同じ図形のもう一方の端点は対象）。
+ * 2. 始点：`startSnap`が`null`で、`FreehandRules.canCloseFreehandTrace(trace, tolerance)`（一度でも始点から`tolerance`より遠くへ出た）のときだけ、
+ *    `trace[0]`を候補にする。端点との比べ方は`findDrawnLineSnapTarget`と同じ（同距離なら端点）。
+ * 吸い付くだけ（ほかの図形の頂点）は混ぜない。結果の`DrawnStartSnap`は`PathJoinRules`の計画へ渡してはならない（`isDrawnStartSnap`で先に区別する）。引数を書き換えない。
+ * @param {Array<Object>} shapes 図形の配列（`model.getEditableShapes()`の並び。奥が先）
+ * @param {Array<{x: number, y: number}>} trace 跡の点（ワールド座標）
+ * @param {{x: number, y: number}} point 照会する点（ワールド座標）
+ * @param {number} tolerance ワールド座標の許容距離（長さ）
+ * @param {{shapeId: *, end: 'start'|'end'}|null} startSnap 描き始めに吸い付いた端点。無ければnull
+ * @returns {SnapTarget|DrawnStartSnap|null} 端点なら`SnapTarget`、始点なら`DrawnStartSnap`、無ければnull
+ */
+export function findFreehandSnapTarget(shapes, trace, point, tolerance, startSnap) {
+    const nearest = findNearestEndpoint(shapes, point, tolerance, (shape, end) =>
+        startSnap !== null && shape.id === startSnap.shapeId && end === startSnap.end
+    );
+    if (startSnap === null && canCloseFreehandTrace(trace, tolerance)) {
+        const snap = pickDrawnStartOrEndpoint(trace[0], point, tolerance, nearest);
+        if (snap !== null) return snap;
     }
     return nearest.target;
 }

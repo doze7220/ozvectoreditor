@@ -198,7 +198,7 @@ REQ【着手の時点の前提】の各項を実コードで確かめ、すべ�
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク3: 吸い付きの規則（描き始めの吸い付く図形種別・引いている間の照会の規則）と、閉じるかの判定
+*   [x] タスク3: 吸い付きの規則（描き始めの吸い付く図形種別・引いている間の照会の規則）と、閉じるかの判定
     *   **監査** : あり（吸い付きの規則の変更）
     *   **対象ファイル** :
         *   `./js/shapes/FreehandRules.js` :（更新。`canCloseFreehandTrace`の追加・`FREEHAND_TOOL`の JSDoc・先頭の責務定義に閉じるかの判定を足すことのみ）
@@ -372,7 +372,9 @@ REQ【着手の時点の前提】の各項を実コードで確かめ、すべ�
 
 ### タスク3: 吸い付きの規則（描き始めの吸い付く図形種別・引いている間の照会の規則）と、閉じるかの判定
 *   **作業内容** :
-    *   （未記入）
+    *   `FreehandRules`に`canCloseFreehandTrace(trace, distance)`（始点から`distance`より遠い有限の点が1つでもあれば真。ちょうどは偽）を足し、先頭の責務定義（3行）と`FREEHAND_TOOL`の JSDoc を指示の文面にした。
+    *   `EndpointSnapRules`：`isSnapDrawShapeType`を`isDrawnLineTool || isFreehandTool`にし JSDoc 更新。始点と端点の比べ方を非公開の`pickDrawnStartOrEndpoint`に切り出して`findDrawnLineSnapTarget`と共有（ふるまい不変）。`findFreehandSnapTarget(shapes, trace, point, tolerance, startSnap)`を新規export。先頭の責務定義を更新（3行のまま）。
+    *   テスト：`EndpointSnapRules.freehand.test.js`新規、`EndpointSnapRules.test.js`の`isSnapDrawShapeType`にfreehandの真を追加、`FreehandRules.test.js`に`canCloseFreehandTrace`を追加。`node --test`は全件合格（fail 0）、`node tools/check-rules.js`は終了コード0。`EndpointSnapper`は未変更（タスク4）。
 
 ### タスク4: 吸い付きの照会の口（`EndpointSnapper.findFreehandSnap`）
 *   **作業内容** :
