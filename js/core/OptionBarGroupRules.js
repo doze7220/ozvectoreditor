@@ -14,7 +14,7 @@
  */
 import { OperationMode, AnchorTool } from './InputModes.js';
 import { EYEDROPPER_TOOL_ID } from './ToolRules.js';
-import { SHAPE_TYPES } from './ShapeFactory.js';
+import { SHAPE_TYPES, FREEHAND_SHAPE_TYPE } from './ShapeFactory.js';
 
 /**
  * オプションバーのまとまりのキーの一覧（凍結した配列）。左からの並び（`index.html`の2行目のまとまりの並びと同じ）。
@@ -22,12 +22,13 @@ import { SHAPE_TYPES } from './ShapeFactory.js';
  * 本ファイルはDOMを知らない。
  * @type {ReadonlyArray<string>}
  */
-export const OPTION_BAR_GROUP_KEYS = Object.freeze(['style', 'position', 'size', 'transform', 'align', 'split', 'underlay']);
+export const OPTION_BAR_GROUP_KEYS = Object.freeze(['style', 'freehand', 'position', 'size', 'transform', 'align', 'split', 'underlay']);
 
 /**
  * まとまりごとの出す・隠すの結果。各値が`true`ならそのまとまりを出す。
  * @typedef {Object} OptionBarGroupVisibility
  * @property {boolean} style - スタイル
+ * @property {boolean} freehand - フリーハンドの精度
  * @property {boolean} position - 位置
  * @property {boolean} size - 大きさ
  * @property {boolean} transform - 変形
@@ -44,7 +45,7 @@ export const OPTION_BAR_GROUP_KEYS = Object.freeze(['style', 'position', 'size',
  * - ツールを足すとき: 図形のツールは`SHAPE_TYPES`から自動でスタイルだけを出す。図形以外のツールを`TOOL_IDS`へ足したら、
  *   `GROUPS_BY_TOOL`へ1エントリを足す（足さなければどのまとまりも出ない）。
  *
- * ツールの識別子（選択・頂点の選択・キャンバス移動・スポイト・グラデーション・下絵・点の追加／削除／切り替え。点のツールは操作モードが頂点の選択のままなので頂点の選択と同じ）→ 出すまとまりのキー（凍結）。
+ * ツールの識別子（選択・頂点の選択・キャンバス移動・スポイト・グラデーション・下絵・点の追加／削除／切り替え。点のツールは操作モードが頂点の選択のままなので頂点の選択と同じ・フリーハンド（`SHAPE_TYPES`の要素だが、スタイルに加えて精度を出すためここに持つ。ここが`SHAPE_TOOL_GROUPS`より先に効く））→ 出すまとまりのキー（凍結）。
  * @type {Readonly<Record<string, ReadonlyArray<string>>>}
  */
 const GROUPS_BY_TOOL = Object.freeze({
@@ -56,7 +57,8 @@ const GROUPS_BY_TOOL = Object.freeze({
     [OperationMode.PAN]: Object.freeze([]),
     [EYEDROPPER_TOOL_ID]: Object.freeze(['style']),
     [OperationMode.GRADIENT]: Object.freeze(['style']),
-    [OperationMode.UNDERLAY]: Object.freeze(['underlay'])
+    [OperationMode.UNDERLAY]: Object.freeze(['underlay']),
+    [FREEHAND_SHAPE_TYPE]: Object.freeze(['style', 'freehand'])
 });
 
 /**

@@ -294,7 +294,7 @@ REQ【着手の時点の前提】の各項を実コードで確かめ、すべ�
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク10: オプションバーの「精度」のまとまりの出す・隠すの規則（`js/core/OptionBarGroupRules.js`）
+*   [x] タスク10: オプションバーの「精度」のまとまりの出す・隠すの規則（`js/core/OptionBarGroupRules.js`）
     *   **監査** : あり（出す・隠すの規則の変更）
     *   **対象ファイル** :
         *   `./js/core/OptionBarGroupRules.js` :（更新）
@@ -415,7 +415,9 @@ REQ【着手の時点の前提】の各項を実コードで確かめ、すべ�
 
 ### タスク10: オプションバーの「精度」のまとまりの出す・隠すの規則（`js/core/OptionBarGroupRules.js`）
 *   **作業内容** :
-    *   （未記入）
+    *   `OptionBarGroupRules.js`：`ShapeFactory`から`FREEHAND_SHAPE_TYPE`をimport。`OPTION_BAR_GROUP_KEYS`の`'style'`の次に`'freehand'`を足し、typedef `OptionBarGroupVisibility`に`freehand`を足し、`GROUPS_BY_TOOL`に`[FREEHAND_SHAPE_TYPE]: ['style', 'freehand']`を足した（`SHAPE_TYPES`より先に効く）。`GROUPS_BY_TOOL`直前のJSDocの列挙にフリーハンドを足した。`main.js`は`visibility.freehand`をまだ読まない。
+    *   `OptionBarGroupRules.test.js`：キーの並び・`expectedVisibleKeys`・「SHAPE_TYPES全要素でstyleだけ」（フリーハンドを除外）・フリーハンド単独の期待（`['style','freehand']`）・全操作モード×図形種別のCREATEの期待をフリーハンドで`['style','freehand']`にし、フリーハンド以外のツールで`freehand`が出ないテストを足した。
+    *   `node --test`は6631件すべて合格（fail 0）、`node tools/check-rules.js`は終了コード0。
 
 ### タスク11: オプションバーの「精度」の欄（欄・まとまりの`div`・つなぐ所）
 *   **作業内容** :
