@@ -313,6 +313,9 @@ document.addEventListener('DOMContentLoaded', () => {
         // フリーハンドで引いている間はモデルが変わらないので、跡の変化で同じrenderCurrentStateを呼んで再描画する
         // （renderCurrentStateは関数宣言で、呼ばれるのは入力の操作中だけ）
         notifyFreehandTraceChange: () => renderCurrentState(),
+        // 点が入る位置の印が変わったときも同じ（マウスを動かしても図形が変わらないので、印の変化で同じrenderCurrentStateを呼んで再描画する。
+        // renderCurrentStateは関数宣言で、呼ばれるのは入力の操作中だけ）
+        notifyInsertionMarkerChange: () => renderCurrentState(),
     });
 
     /**
@@ -331,7 +334,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * 再描画を要求するローカル関数。表示の状態（`displayState.getState()`のアウトライン表示・背景の白/黒・グリッドの表示・下絵の表示・選択パス以外を半透明にする）も
      * あわせて渡す。model.onChange・viewTransform.onChange・displayState.onChange・underlayController.onChangeのコールバックと
      * resizeAndRenderViews（windowのresizeと、左のツールバーと右のパネルの列の出し入れでのdisplayState.onChange）を含む5経路と、
-     * フリーハンドの跡が変わったときのInputTrackerのnotifyFreehandTraceChangeから同一の引数構成で呼び出すことで、再描画トリガーの重複定義を避ける。
+     * フリーハンドの跡が変わったときのInputTrackerのnotifyFreehandTraceChange・点が入る位置の印が変わったときのnotifyInsertionMarkerChangeから同一の引数構成で呼び出すことで、再描画トリガーの重複定義を避ける。
      * 描く図形は見えている図形（`model.getVisibleShapes()`。隠れた図形は描かない）。図形ごとのハンドルは描かない。選択中の変えられる図形の外枠とそのハンドルは、
      * `collectScaleFrame`が現在の操作モード・線を含まない外枠（`shapeExtentReader.getSelectedGeometryBounds()`）・表示倍率から
      * 求めた位置を`scaleFrame`として渡す（選択モードで選択があるときだけ値が入る。描くのはCanvasManager）。
@@ -346,6 +349,8 @@ document.addEventListener('DOMContentLoaded', () => {
      * （グラデーションのモードのときだけ照会を呼び、ほかのモードは`null`。起動の途中の再描画では選択モードなので、後に宣言される`shapeStyleEditor`を参照しない）。
      * 引き直しの線は`inputTracker.getGradientDrawView()`（`InputTracker`の控え）を`gradientDrawLine`として渡す。
      * フリーハンドで引いている間の跡（図形ではない）は`inputTracker.getFreehandTraceView()`（`InputTracker`の控え）を`freehandTrace`として渡す（線の色は`bezierHandleColor`。描くのはCanvasManager。ここに判定・計算は書かない）。
+     * 点が入る位置の印（頂点の選択のモードで選んでいる図形の区間の上にマウスを置いたとき）は`inputTracker.getInsertionMarkerView()`（`InputTracker`の控え。出さないときは`null`）を`insertionMarker`として渡す
+     * （描くのはCanvasManager。再描画は印が変わったときの`notifyInsertionMarkerChange`が`renderCurrentState`を呼んで行う。ここに判定・計算は書かない）。
      * 図形の不透明度は`model.getShapeOpacities()`を`shapeOpacities`として、線を含む外枠の照会（`shapeExtentReader.getShapeBounds`）を`measureShapeBounds`として渡す
      * （まとめて薄く描く規則はCanvasManager・DrawUnitRenderer・OpacityLayerRendererが持つ。ここに判定・計算は書かない）。
      * フォルダの不透明度は`model.getGroupOpacityLayers()`を`groupLayers`として、描く単位1つの外枠の照会（`shapeExtentReader.getDrawUnitBounds`）を`measureGroupBounds`として渡す
@@ -381,6 +386,7 @@ document.addEventListener('DOMContentLoaded', () => {
             gradientHandles: resolveGradientHandleView(inputTracker.getMode(), () => shapeStyleEditor.getGradientHandleView()),
             gradientDrawLine: inputTracker.getGradientDrawView(),
             freehandTrace: inputTracker.getFreehandTraceView(),
+            insertionMarker: inputTracker.getInsertionMarkerView(),
             hoveredId: model.getHoveredId(),
             draftShape,
             selectionRect: model.getSelectionRect(),

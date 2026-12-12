@@ -335,7 +335,7 @@ Graphite の「パスツール」を手本に、点の編集を頂点の選択�
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク10: 点が入る位置の印の控えと出し消し（`InputTracker`・`main.js`）
+*   [x] タスク10: 点が入る位置の印の控えと出し消し（`InputTracker`・`main.js`）
     *   **監査** : あり（表示専用の状態・新しいイベントの購読・再描画の通知）
     *   **対象ファイル** :
         *   `./js/core/InputTracker.js` :（更新）
@@ -467,7 +467,11 @@ Graphite の「パスツール」を手本に、点の編集を頂点の選択�
 
 ### タスク10: 点が入る位置の印の控えと出し消し（`InputTracker`・`main.js`）
 *   **作業内容** :
-    *   (未記入)
+    *   `InputTracker.js`：`resolveInsertionMarker` を import し、表示専用の控え `#insertionMarker`・照会 `getInsertionMarkerView()`（写しか `null`）・公開の `handleMouseLeave()`（コンストラクタで `mouseleave` を購読）・非公開の `#setInsertionMarker(next)`（同じ値なら何もしない・違えば入れて `notifyInsertionMarkerChange`）を足した。`handleMouseMove` の頂点の選択の枝で `#findBezierHandle` の結果を変数にしてカーソルへ渡し、同じ当たり・ヒゲの先・`Ctrl`・`Alt`・`#vertexInsertionQuery(point)` で `resolveVertexPressAction` を呼んで `resolveInsertionMarker` の結果を `#setInsertionMarker` へ入れる。消す所：`handleMouseDown` の冒頭（`clearSuppressedClick` の直後）・`setMode`（`#abortOngoingOperation` の後）・`handleMouseLeave`・`#handleSpaceKeyDown`（押下状態にしたとき）。
+    *   補助（`InputAssist`）：`notifyInsertionMarkerChange` を typedef・`NO_INPUT_ASSIST`（何もしない）・コンストラクタの包み・項目の列挙・既定値の説明に足した。
+    *   JSDoc：クラス（`mouseleave` は印を消すためだけに購読し、ホバーの強調は解除しない・印の控え）、`handleMouseMove`、`handleMouseDown`、`setMode`、`#handleSpaceKeyDown`、新しいメソッドと `#insertionMarker` を書いた。
+    *   `main.js`：補助に `notifyInsertionMarkerChange: () => renderCurrentState()` を足し（`notifyFreehandTraceChange` と同じ前方参照のコメント）、`renderCurrentState` で `insertionMarker: inputTracker.getInsertionMarkerView()` を渡し、JSDoc に印の渡し方と再描画の経路を足した（`CanvasManager.render` が読むのはタスク11から）。
+    *   `node --test` は fail 0（6661件）、`node tools/check-rules.js` は終了コード0。
 
 ### タスク11: 点の色と印の描画（`index.html`・`CanvasManager`・`main.js`）
 *   **作業内容** :
@@ -499,3 +503,4 @@ Graphite の「パスツール」を手本に、点の編集を頂点の選択�
 *   **点を入れられる所の幅**：点が入るかは、区間からの距離が当たりの許容幅（画面上5px）以内かで決まる（`findNearestSegmentLocation`。線の太さは足さない。今の区間のダブルクリックと同じ）。太い線の縁を押したときは点が入らず範囲選択になる。
 *   **途中の状態**：タスク7〜11の間は、区間のダブルクリックの古い経路が記録しない形で残る（2章「タスクの分け方」）。テストプレイは全タスクの後に行う。
 *   **タスク9で判断したこと**：`#beginVertexInsertion` の `beginEdit` は `insertVertexAt` の前に呼ぶ（計画どおり）。`insertVertexAt` が `null`（点が入らない）のときは `marquee` に落とさず何も始めない（`locate` が非 `null` で押下の表が `insertVertex` にした後なので通常は起きない）。`handleDoubleClick` の古い経路は、タスク10以降もタスク12まで残る。
+*   **タスク10で判断したこと**：印を求める `resolveVertexPressAction` は mousemove のたびに `insertion.isSelected`・`locate`（`locateInsertionAt`）を呼ぶ（頂点の選択の IDLE の mousemove のみ。純粋な照会）。`setMode` の消去は `#abortOngoingOperation` の後に置いた。`handleMouseMove` が頂点の選択の枝に入るのは IDLE かつドラッグのセッションなしのときだけなので、`resolveInsertionMarker` へ渡す `state`・`isDragging` は実質常に条件を満たす。開発資料への影響：なし（`InputTracker` の `mouseleave` 購読は1章の import の向きに影響しない）。

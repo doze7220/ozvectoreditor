@@ -16,7 +16,7 @@ import { resolveCursorShape } from './CursorShapeRules.js';
 import { hitTestUnderlay, resolveUnderlayDragChange } from './UnderlayDragRules.js';
 import { hitTestGradientHandle, resolveGradientHandleDragPoint, resolveGradientRedrawLine } from './GradientToolRules.js';
 import { resolveUserClickSelection, resolveMarqueeSelection, resolveVertexMarqueeSelection, resolveVertexClickSelection } from './SelectionRules.js';
-import { DELETE_ROUTE, resolveDeleteRoute, resolveDoubleClickInsertTarget } from './VertexEditRules.js';
+import { DELETE_ROUTE, resolveDeleteRoute, resolveDoubleClickInsertTarget, resolveInsertionMarker } from './VertexEditRules.js';
 import { collectBezierHandles, hitTestBezierHandle, resolveBezierHandleDragPoint } from './BezierHandleRules.js';
 import { resolvePenHandles, penHandleViewOf } from './PenHandleRules.js';
 import { constrainMoveDirection } from './MoveDirectionRules.js';
@@ -264,10 +264,12 @@ const NO_SNAP_ASSIST = Object.freeze({
  * @property {(shapeId: string, handle: string) => boolean} canConvertAnchorAt その点が点の切り替えの効く点（変えられるパスの点）かの照会（純粋な照会）。ペンのAltの入口の判定に使う。既定は常にfalse
  * @property {() => void} notifyFreehandTraceChange フリーハンドの跡が変わった・消えたことを外へ伝える（引いている間はモデルが変わらないので再描画のきっかけに使う）。
  *     跡そのものは`getFreehandTraceView`で照会させる。既定は何もしない
+ * @property {() => void} notifyInsertionMarkerChange 点が入る位置の印が変わった・消えたことを外へ伝える（マウスを動かしても図形が変わらないので再描画のきっかけに使う）。
+ *     印そのものは`getInsertionMarkerView`で照会させる。既定は何もしない
  */
 
 /**
- * 第7引数の補助が注入されなかった場合の既定値（複製しない・待ち受けなし・図形を渡さない・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除しない・点を足さない（nullを返す）・点が入る位置なし・グラデーションのハンドルなし・グラデーションのドラッグを始めない・下絵なし・下絵のドラッグを始めない・点の切り替えのドラッグを始めない・点の切り替えの効く点なし・フリーハンドの跡の変化を伝えない）。
+ * 第7引数の補助が注入されなかった場合の既定値（複製しない・待ち受けなし・図形を渡さない・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除しない・点を足さない（nullを返す）・点が入る位置なし・グラデーションのハンドルなし・グラデーションのドラッグを始めない・下絵なし・下絵のドラッグを始めない・点の切り替えのドラッグを始めない・点の切り替えの効く点なし・フリーハンドの跡の変化を伝えない・点が入る位置の印の変化を伝えない）。
  * @type {InputAssist}
  */
 const NO_INPUT_ASSIST = Object.freeze({
@@ -327,6 +329,7 @@ const NO_INPUT_ASSIST = Object.freeze({
         return false;
     },
     notifyFreehandTraceChange() {},
+    notifyInsertionMarkerChange() {},
 });
 
 /**
@@ -377,7 +380,9 @@ export function hasCtrlModifier(event) {
  * 編集操作（図形の作成・一括削除・選択集合の平行移動・ハンドルによる変形・外枠のハンドルでの拡大縮小・回転）は、変更処理を注入された記録先（EditRecorder）の
  * beginEdit()／commitEdit()で挟んで開始・確定を伝える（履歴の保持・適用は行わない。記録先はコンストラクタ第4引数）。
  * 範囲選択・クリック選択・全選択・選択解除・ホバー・パン・ズーム・モード/図形種別の切り替えは編集操作として伝えない。
- * キャンバスのmouseleaveは購読しないため、カーソルがキャンバスの外へ出てもホバーの強調は解除しない（ホバーの強調がキャンバスの外で残る）。
+ * キャンバスのmouseleaveは点が入る位置の印を消すためだけに購読し（handleMouseLeave）、カーソルがキャンバスの外へ出てもホバーの強調は今までどおり解除しない（ホバーの強調がキャンバスの外で残る）。
+ * 頂点の選択のモードで選んでいる図形の区間の上にマウスを置くと、押したときに点が入る位置の印を出す（表示専用の控え#insertionMarkerとgetInsertionMarkerView。出すかは押下の表の結果から
+ * VertexEditRules.resolveInsertionMarkerが決める）。印が変わるたびに注入のnotifyInsertionMarkerChangeで外へ伝える。
  * Shiftが効くのは、本体ドラッグの移動方向の限定・拡大縮小の比率の保持・回転の15度刻み・ペン・曲線のツールで線を引いている途中の付いてくる線の先・グラデーションのハンドルを引く向きと引き直す向きの限定だけで、
  * 頂点のハンドルのドラッグ・範囲選択・図形の作成（線を引いている途中の付いてくる線の先を除く）・パンには効かない。
  * Alt+ドラッグの複製は選択集合の中の図形の本体を押したときだけ始まる。選択集合の外の図形の本体の上の押下は（Altを押していても）何も始めない。
@@ -703,6 +708,15 @@ export class InputTracker {
     #freehandTrace = null;
 
     /**
+     * 頂点の選択のモードで、選んでいる図形の区間の上にマウスを置いたときの、点が入る位置の印（表示専用の控え）。point＝入る位置、tangent＝その位置の区間の接線の向き（長さ1）。
+     * 出すかは規則（VertexEditRules.resolveInsertionMarker。押下の表の結果から決める）が決め、本フィールドは結果を控えるだけ（#setInsertionMarkerだけが書く）。
+     * 出さないときはnull。押す・モードの切り替え・キャンバスの外へ出る・Space（パン）を押すで消える。
+     * 作業データ・履歴・ブラウザの保存先・VectorModelに入れない。照会はgetInsertionMarkerView。
+     * @type {{point: {x: number, y: number}, tangent: {x: number, y: number}}|null}
+     */
+    #insertionMarker = null;
+
+    /**
      * @param {HTMLCanvasElement} canvas - イベントをリッスンするキャンバス
      * @param {Object} model - 図形データを管理するVectorModelインスタンス
      * @param {ViewTransform} viewTransform - スクリーン⇔ワールド変換とズーム・パンを担うビュー変換
@@ -714,8 +728,8 @@ export class InputTracker {
      *     当たり分類のたびに呼ぶ）。省略時は常に含める。関数でなければ`console.warn`して既定（常に含める）を使う。
      *     切り替えた直後のホバーの強調・カーソルの形は、次にマウスを動かすまで前のまま
      * @param {InputAssist} [inputAssist=NO_INPUT_ASSIST] - 入力の解釈の外へ委ねる補助（実体はmain.jsが注入する）。
-     *     項目（duplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・locateVertexInsertion・hasRemovableVertices・removeSelectedVertices・getGradientHandles・beginGradientDrag・previewGradientHandle・previewGradientRedraw・endGradientDrag・getUnderlayView・beginUnderlayDrag・previewUnderlayDrag・endUnderlayDrag・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt・notifyFreehandTraceChange）ごとに、関数でなければ既定へ置き換える（`console.warn`は出さない）。
-     *     省略時は次のとおり動作する（複製しない・図形を渡す待ち受けなし・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除の実体は何もしない・点を足さない・点が入る位置なし・グラデーションのハンドルなし・グラデーションのドラッグを始めない・下絵なし・下絵のドラッグを始めない・点の切り替えのドラッグを始めない・点の切り替えの効く点なし・フリーハンドの跡の変化を伝えない）
+     *     項目（duplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・locateVertexInsertion・hasRemovableVertices・removeSelectedVertices・getGradientHandles・beginGradientDrag・previewGradientHandle・previewGradientRedraw・endGradientDrag・getUnderlayView・beginUnderlayDrag・previewUnderlayDrag・endUnderlayDrag・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt・notifyFreehandTraceChange・notifyInsertionMarkerChange）ごとに、関数でなければ既定へ置き換える（`console.warn`は出さない）。
+     *     省略時は次のとおり動作する（複製しない・図形を渡す待ち受けなし・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除の実体は何もしない・点を足さない・点が入る位置なし・グラデーションのハンドルなし・グラデーションのドラッグを始めない・下絵なし・下絵のドラッグを始めない・点の切り替えのドラッグを始めない・点の切り替えの効く点なし・フリーハンドの跡の変化を伝えない・点が入る位置の印の変化を伝えない）
      */
     constructor(canvas, model, viewTransform, editRecorder = NO_EDIT_RECORDER, snapAssist = NO_SNAP_ASSIST, isFillHitExcluded = () => false, inputAssist = NO_INPUT_ASSIST) {
         this.canvas = canvas;
@@ -807,6 +821,9 @@ export class InputTracker {
             notifyFreehandTraceChange: typeof inputAssist?.notifyFreehandTraceChange === 'function'
                 ? () => inputAssist.notifyFreehandTraceChange()
                 : NO_INPUT_ASSIST.notifyFreehandTraceChange,
+            notifyInsertionMarkerChange: typeof inputAssist?.notifyInsertionMarkerChange === 'function'
+                ? () => inputAssist.notifyInsertionMarkerChange()
+                : NO_INPUT_ASSIST.notifyInsertionMarkerChange,
         };
 
         /**
@@ -871,6 +888,8 @@ export class InputTracker {
         this.canvas.addEventListener('mousedown', this.handleMouseDown.bind(this));
         this.canvas.addEventListener('click', this.handleClick.bind(this));
         this.canvas.addEventListener('dblclick', this.handleDoubleClick.bind(this));
+        // mouseleaveは点が入る位置の印を消すためだけに購読する（ホバーの強調は解除しない）
+        this.canvas.addEventListener('mouseleave', this.handleMouseLeave.bind(this));
         // preventDefault()でページスクロール・ブラウザズームを抑止するため、passive: falseで購読する
         this.canvas.addEventListener('wheel', this.handleWheel.bind(this), { passive: false });
         document.addEventListener('keydown', this.handleKeyDown.bind(this));
@@ -907,7 +926,7 @@ export class InputTracker {
      * 選択・頂点の選択・作成のモードへ切り替えるときだけで、頂点の選択から作成モードへの切り替えは今までどおり外す（clearSelection）。
      * main.jsのツールの切り替えは先にfinishLineDrawing()で描いた分を終える（終えた線は補助が選ぶ）ので、描いている途中の持ち替えでも終えた線を選んだまま持ち替わる。
      * 作成途中の図形の破棄（cancelDraftの変更通知）は選択集合・ホバーのクリアより前に行われる。
-     * 図形種別（currentShapeType）は変更しない。
+     * 図形種別（currentShapeType）は変更しない。点が入る位置の印は(1)の後（有効な値のとき）に必ず消す（#setInsertionMarker(null)。モードが変わると前のモードの印が残らないため）。
      * @param {'select'|'create'|'pan'|'vertex'|'gradient'|'underlay'} mode 切り替え先の操作モード（OperationModeの値）
      */
     setMode(mode) {
@@ -925,6 +944,7 @@ export class InputTracker {
 
         this.#abortOngoingOperation();
 
+        this.#setInsertionMarker(null);
         this.currentMode = mode;
 
         if (keepsSelection) {
@@ -1050,6 +1070,52 @@ export class InputTracker {
             return null;
         }
         return this.#freehandTrace.map((point) => ({ x: point.x, y: point.y }));
+    }
+
+    /**
+     * 頂点の選択のモードで選んでいる図形の区間の上にマウスを置いたときの、点が入る位置の印を返す（読み取り専用の照会。呼び出し元はmain.jsのrenderCurrentStateだけ）。
+     * 印は#insertionMarker（表示専用の控え）が持ち、本メソッドは写しを渡すだけ。出さないときはnull。
+     * 返す印は保存・履歴・VectorModelに持たせず、InputTrackerの#insertionMarkerだけが持つ。
+     * @returns {{point: {x: number, y: number}, tangent: {x: number, y: number}}|null} 入る位置と接線の向き（長さ1）の写し。出さないときはnull
+     */
+    getInsertionMarkerView() {
+        if (this.#insertionMarker === null) {
+            return null;
+        }
+        const { point, tangent } = this.#insertionMarker;
+        return { point: { x: point.x, y: point.y }, tangent: { x: tangent.x, y: tangent.y } };
+    }
+
+    /**
+     * キャンバスのmouseleaveのハンドラ。点が入る位置の印を消す（キャンバスの外へ出たら消す）。
+     * ホバーの強調・カーソル形状は今までどおり変えない（解除しない）。
+     */
+    handleMouseLeave() {
+        this.#setInsertionMarker(null);
+    }
+
+    /**
+     * 点が入る位置の印の控え（#insertionMarker）を入れ替える。今の値と同じ（どちらもnull、またはpoint・tangentのx・yがすべて同じ）なら何もしない。
+     * 違えば入れて、注入のnotifyInsertionMarkerChangeで変わったことを外へ伝える（マウスを動かしても図形が変わらないので再描画のきっかけにする）。
+     * 控えは渡された値の写しを持つ。
+     * @param {{point: {x: number, y: number}, tangent: {x: number, y: number}}|null} next 新しい印。出さないときはnull
+     */
+    #setInsertionMarker(next) {
+        const current = this.#insertionMarker;
+        if (current === null && next === null) {
+            return;
+        }
+        if (
+            current !== null && next !== null &&
+            current.point.x === next.point.x && current.point.y === next.point.y &&
+            current.tangent.x === next.tangent.x && current.tangent.y === next.tangent.y
+        ) {
+            return;
+        }
+        this.#insertionMarker = next === null
+            ? null
+            : { point: { x: next.point.x, y: next.point.y }, tangent: { x: next.tangent.x, y: next.tangent.y } };
+        this.#inputAssist.notifyInsertionMarkerChange();
     }
 
     /**
@@ -1391,6 +1457,8 @@ export class InputTracker {
      * 選択モードでは外枠のハンドル（#findScaleHandle）・回転の範囲を、頂点の選択のモードではカーソルの下のヒゲの先（#findBezierHandle）を、カーソル形状へ渡す。ホバーは外枠のハンドルの下でも、
      * 回転の範囲（外枠の角の外側）の上でも解除せず、図形の本体のホバーの強調を出す。クリックした図形を外へ渡す待ち受け中（isPickingShapeが真）も同じ。
      * このホバー・カーソルの形はCtrlで変えない）
+     * 頂点の選択のモードでは、カーソルへ渡したのと同じ当たり・ヒゲの先・Ctrl（hasCtrlModifier。このmousemoveイベントで見る）・Altと#vertexInsertionQuery(カーソル位置)でresolveVertexPressActionを呼び、
+     * その結果をVertexEditRules.resolveInsertionMarkerへ渡して得た点が入る位置の印を#setInsertionMarkerへ入れる（押したときに点が入る条件と同じ表の結果から決めるので、条件を書き写さない）。
      * IDLE状態かつ下絵のモード中は、カーソル位置の下絵の当たり（#findUnderlayTarget）だけをカーソル形状へ渡す（図形の当たり分類・ホバーは行わない）。
      * （それ以外のモードのIDLE状態では何もしない）。
      * DRAWING状態では、丸めていないカーソル位置で吸い付きを照会して（弧・矩形・円は補助のfindDrawEndSnap。吸い付くだけは矩形だけ）
@@ -1467,7 +1535,23 @@ export class InputTracker {
         }
 
         if (this.currentMode === OperationMode.VERTEX) {
-            this.#updateCursor(hit, null, null, null, null, this.#findBezierHandle(point));
+            const bezierHandle = this.#findBezierHandle(point);
+            this.#updateCursor(hit, null, null, null, null, bezierHandle);
+            const markerAction = resolveVertexPressAction(
+                hit,
+                (shapeId, handle) => this.model.isVertexSelected(shapeId, handle),
+                hasCtrlModifier(event),
+                bezierHandle,
+                Boolean(event.altKey),
+                this.#vertexInsertionQuery(point),
+            );
+            this.#setInsertionMarker(resolveInsertionMarker({
+                mode: this.currentMode,
+                state: this.state,
+                isDragging: this.#drag.isActive(),
+                isSpacePressed: this.#isSpacePressed,
+                action: markerAction,
+            }));
             return;
         }
 
@@ -1478,7 +1562,7 @@ export class InputTracker {
 
     /**
      * mousedownイベントのハンドラ。以下の順に判定する。
-     * (1)前回のドラッグのclick抑止フラグの残留をDragTracker.clearSuppressedClick()で解除する。
+     * (1)前回のドラッグのclick抑止フラグの残留をDragTracker.clearSuppressedClick()で解除し、点が入る位置の印を消す（押したら消える。ボタン・モードによらず。ドラッグ・範囲選択・パン中は出ない）。
      * (2)中ボタンはpreventDefault()（オートスクロール抑止）したうえで、ドラッグセッション中でなければパンを開始して終了する
      * （セッション中＝パン中・左ドラッグ中はパンせず終了）。
      * (3)ドラッグセッション中（パン・左ドラッグ。閾値以前を含む）なら何もしない（セッションは同時に1つのみ）。
@@ -1523,6 +1607,7 @@ export class InputTracker {
      */
     handleMouseDown(event) {
         this.#drag.clearSuppressedClick();
+        this.#setInsertionMarker(null);
 
         if (event.button === 1) {
             event.preventDefault();
@@ -3228,7 +3313,7 @@ export class InputTracker {
      * テキスト入力中（isTextInputElement）、またはSpaceを部品に譲る要素（isSpaceYieldedElement。
      * checkbox・colorのinputとON/OFFのボタン）にフォーカスがあるなら、文字入力・部品の操作を妨げないため何もしない（preventDefaultもしない）。
      * それ以外はpreventDefault()（ページスクロール、およびフォーカス中のボタンのスペース押下による誤クリックの抑止）し、
-     * 初回押下時のみスペース押下状態にしてカーソル形状を再評価する（キーリピートでは状態を二重に変えない）。
+     * 初回押下時のみスペース押下状態にして、点が入る位置の印を消し（押せばパンになるため）、カーソル形状を再評価する（キーリピートでは状態を二重に変えない）。
      * @param {KeyboardEvent} event
      */
     #handleSpaceKeyDown(event) {
@@ -3243,6 +3328,7 @@ export class InputTracker {
         }
 
         this.#isSpacePressed = true;
+        this.#setInsertionMarker(null);
         this.#updateCursor();
     }
 
