@@ -13,7 +13,7 @@
  * `P`で切り替えるツールの仲間を足すときは、`TOOL_IDS`に識別子があることを確かめて`PEN_FAMILY_TOOL_IDS`へ足すだけ（点の追加・点の削除・点の切り替えは入っている）。
  */
 import { OperationMode, AnchorTool } from './InputModes.js';
-import { SHAPE_TYPES, PEN_SHAPE_TYPE, CURVE_SHAPE_TYPE } from './ShapeFactory.js';
+import { SHAPE_TYPES, PEN_SHAPE_TYPE, FREEHAND_SHAPE_TYPE, CURVE_SHAPE_TYPE } from './ShapeFactory.js';
 
 /**
  * スポイトのツールの識別子。操作モードの値でも図形種別の値でもない独自の識別子（識別子の約束）。
@@ -26,7 +26,7 @@ export const EYEDROPPER_TOOL_ID = 'eyedropper';
 /**
  * ツールの識別子の一覧（凍結した配列）。並びは識別子の分類の順（図形でないツール → 図形のツール → 点のツール）：
  * 選択・頂点の選択・キャンバス移動・スポイト・グラデーション・下絵・`SHAPE_TYPES`の各図形・点の追加・点の削除・点の切り替え。
- * ボタンの並びは`index.html`に書いた順で決まる（点の3つのツールは図形のまとまりの曲線ツールの次）。
+ * ボタンの並びは`index.html`に書いた順で決まる（フリーハンドはペンの次・曲線ツールの前。点の3つのツールは図形のまとまりの曲線ツールの次）。
  * 識別子の約束：選択・頂点の選択・キャンバス移動・グラデーション・下絵のツールは操作モードの値（`OperationMode.SELECT`・`OperationMode.VERTEX`・`OperationMode.PAN`・`OperationMode.GRADIENT`・`OperationMode.UNDERLAY`）と同じ、
  * スポイトは独自の識別子`EYEDROPPER_TOOL_ID`（操作モードの値でも図形種別の値でもない）、
  * 図形のツールは図形種別の値（`SHAPE_TYPES`の各要素）と同じ、
@@ -79,16 +79,16 @@ export function resolveActiveTool(mode, shapeType, picking = false, anchorTool =
 }
 
 /**
- * `P`で切り替えるツールの仲間の順の表（唯一の置き場。凍結した配列。非公開）。今はペン → 曲線ツール → 点の追加 → 点の削除 → 点の切り替えの順。
+ * `P`で切り替えるツールの仲間の順の表（唯一の置き場。凍結した配列。非公開）。今はペン → フリーハンド → 曲線ツール → 点の追加 → 点の削除 → 点の切り替えの順。
  * 仲間を足すときは、`TOOL_IDS`に識別子があることを確かめてここへ足すだけ（`resolvePenFamilyTool`は変えない）。
  * 表の外のツールは`resolvePenFamilyTool`を変えない。
  * @type {ReadonlyArray<string>}
  */
-const PEN_FAMILY_TOOL_IDS = Object.freeze([PEN_SHAPE_TYPE, CURVE_SHAPE_TYPE, AnchorTool.ADD, AnchorTool.DELETE, AnchorTool.CONVERT]);
+const PEN_FAMILY_TOOL_IDS = Object.freeze([PEN_SHAPE_TYPE, FREEHAND_SHAPE_TYPE, CURVE_SHAPE_TYPE, AnchorTool.ADD, AnchorTool.DELETE, AnchorTool.CONVERT]);
 
 /**
  * `P`を押したときに選ぶツールを求める。今のツールが仲間の順の表にあれば表の次（末尾なら先頭）、無ければ表の先頭を返す。
- * ペン → 曲線ツール → 点の追加 → 点の削除 → 点の切り替え → ペンの順に切り替わり、表の外のツール・`null`ならペンの識別子を返す。引数を書き換えない。
+ * ペン → フリーハンド → 曲線ツール → 点の追加 → 点の削除 → 点の切り替え → ペンの順に切り替わり、表の外のツール・`null`ならペンの識別子を返す。引数を書き換えない。
  * @param {string|null} activeTool - 今のツールの識別子（`resolveActiveTool`の戻り値。`null`・表の外の値でもよい）
  * @returns {string} 次に選ぶツールの識別子（`PEN_FAMILY_TOOL_IDS`の要素）
  */

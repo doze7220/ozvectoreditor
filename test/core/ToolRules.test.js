@@ -5,7 +5,7 @@ import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { TOOL_IDS, EYEDROPPER_TOOL_ID, resolveActiveTool, resolvePenFamilyTool } from '../../js/core/ToolRules.js';
 import { OperationMode, AnchorTool } from '../../js/core/InputModes.js';
-import { SHAPE_TYPES, PEN_SHAPE_TYPE, CURVE_SHAPE_TYPE } from '../../js/core/ShapeFactory.js';
+import { SHAPE_TYPES, PEN_SHAPE_TYPE, FREEHAND_SHAPE_TYPE, CURVE_SHAPE_TYPE } from '../../js/core/ShapeFactory.js';
 
 /** 図形種別の入力として試す値（全種別・図形ではない値・未知の値・未定義）。 */
 const SHAPE_TYPE_INPUTS = [...SHAPE_TYPES, 'path', 'unknown', undefined];
@@ -89,6 +89,7 @@ describe('resolveActiveTool', () => {
     test('図形作成モードでペン・曲線ツールを選ぶとそれが押し込みになる（TOOL_IDS はペン・フリーハンド・曲線・弧・矩形・円）', () => {
         assert.equal(resolveActiveTool(OperationMode.CREATE, 'pen'), 'pen');
         assert.equal(resolveActiveTool(OperationMode.CREATE, 'curve'), 'curve');
+        assert.equal(resolveActiveTool(OperationMode.CREATE, 'freehand'), 'freehand');
         assert.deepEqual(TOOL_IDS.slice(6, 6 + SHAPE_TYPES.length), ['pen', 'freehand', 'curve', 'arc', 'rect', 'circle']);
     });
 
@@ -174,11 +175,17 @@ describe('resolveActiveTool（点のツール）', () => {
 });
 
 describe('resolvePenFamilyTool', () => {
-    test('ペンからは曲線ツールを返す', () => {
-        assert.equal(resolvePenFamilyTool(PEN_SHAPE_TYPE), CURVE_SHAPE_TYPE);
+    test('ペンからはフリーハンドを返す', () => {
+        assert.equal(resolvePenFamilyTool(PEN_SHAPE_TYPE), FREEHAND_SHAPE_TYPE);
     });
 
-    test('ペン → 曲線ツール → 点の追加 → 点の削除 → 点の切り替え → ペンの順に切り替わる', () => {
+    test('フリーハンドからは曲線ツールを返す', () => {
+        assert.equal(resolvePenFamilyTool(FREEHAND_SHAPE_TYPE), CURVE_SHAPE_TYPE);
+    });
+
+    test('ペン → フリーハンド → 曲線ツール → 点の追加 → 点の削除 → 点の切り替え → ペンの順に切り替わる', () => {
+        assert.equal(resolvePenFamilyTool(PEN_SHAPE_TYPE), FREEHAND_SHAPE_TYPE);
+        assert.equal(resolvePenFamilyTool(FREEHAND_SHAPE_TYPE), CURVE_SHAPE_TYPE);
         assert.equal(resolvePenFamilyTool(CURVE_SHAPE_TYPE), AnchorTool.ADD);
         assert.equal(resolvePenFamilyTool(AnchorTool.ADD), AnchorTool.DELETE);
         assert.equal(resolvePenFamilyTool(AnchorTool.DELETE), AnchorTool.CONVERT);
@@ -187,7 +194,7 @@ describe('resolvePenFamilyTool', () => {
 
     test('ペンの仲間でないどのツールからでもペンを返す', () => {
         for (const tool of TOOL_IDS) {
-            if (tool === PEN_SHAPE_TYPE || tool === CURVE_SHAPE_TYPE || Object.values(AnchorTool).includes(tool)) {
+            if (tool === PEN_SHAPE_TYPE || tool === FREEHAND_SHAPE_TYPE || tool === CURVE_SHAPE_TYPE || Object.values(AnchorTool).includes(tool)) {
                 continue;
             }
             assert.equal(resolvePenFamilyTool(tool), PEN_SHAPE_TYPE, tool);
