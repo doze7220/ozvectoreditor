@@ -232,7 +232,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // 4. Controller (入力管理)
-    // 端点への吸い付き（結合する吸い付き）と頂点への吸い付き（吸い付くだけ。結合しない）。規則はshapes/EndpointSnapRules・shapes/PathJoinRules・shapes/VertexSnapRules、手順はedit/EndpointSnapperが担い、
+    // 端点への吸い付き（結合する吸い付き）と頂点への吸い付き（吸い付くだけ。結合しない）。規則はshapes/EndpointSnapRules・shapes/PathJoinRules・shapes/VertexSnapRules、手順はedit/EndpointSnapperが担い（フリーハンドの跡を当てはめた線の確定もここ）、
     // InputTrackerは注入されたものを呼ぶだけ（core/はedit/をimportしないため、ここで生成して注入する）。
     const endpointSnapper = new EndpointSnapper({
         model,
@@ -253,7 +253,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // renderCurrentStateの外枠のハンドルとInputTrackerの注入（getSelectionFrameBounds）が使うため、ここ（// 4.）で生成する。
     // 「// 7.10.」「// 7.11.」「// 7.13.」「// 7.14.」はこの同じインスタンスを使い続ける（新しいインスタンスは作らない）
     const shapeExtentReader = new ShapeExtentReader({ model });
-    // 編集操作の記録先（EditRecorder）としてhistoryManagerを、吸い付きの照会と反映としてendpointSnapperを注入する
+    // 編集操作の記録先（EditRecorder）としてhistoryManagerを、吸い付きの照会と反映（フリーハンドの跡を当てはめた線の確定を含む）としてendpointSnapperを注入する
     // 第6引数は、塗った内側を当たりに含めないかの照会（アウトライン表示の間は含めない）
     // 第7引数は入力の補助：Alt+ドラッグで選択中の図形を複製する補助（実体はclipboardController.duplicateInPlaceWithinEdit()）と、
     // スポイトの待ち受けの照会・クリックした図形の受け渡し（実体はstyleEyedropper。InputTrackerはスポイト・スタイルを知らない）、
@@ -301,6 +301,9 @@ document.addEventListener('DOMContentLoaded', () => {
         beginUnderlayDrag: () => underlayController.beginPlacementDrag(),
         previewUnderlayDrag: (change) => { underlayController.previewPlacementDrag(change); },
         endUnderlayDrag: (restore) => { underlayController.endPlacementDrag(restore); },
+        // フリーハンドで引いている間はモデルが変わらないので、跡の変化で同じrenderCurrentStateを呼んで再描画する
+        // （renderCurrentStateは関数宣言で、呼ばれるのは入力の操作中だけ）
+        notifyFreehandTraceChange: () => renderCurrentState(),
     });
 
     /**
@@ -318,13 +321,14 @@ document.addEventListener('DOMContentLoaded', () => {
      * （`viewTransform.getState()`による倍率・オフセットのスナップショット）をCanvasManagerへ渡し、
      * 再描画を要求するローカル関数。表示の状態（`displayState.getState()`のアウトライン表示・背景の白/黒・グリッドの表示・下絵の表示・選択パス以外を半透明にする）も
      * あわせて渡す。model.onChange・viewTransform.onChange・displayState.onChange・underlayController.onChangeのコールバックと
-     * resizeAndRenderViews（windowのresizeと、左のツールバーと右のパネルの列の出し入れでのdisplayState.onChange）を含む5経路から同一の引数構成で呼び出すことで、再描画トリガーの重複定義を避ける。
+     * resizeAndRenderViews（windowのresizeと、左のツールバーと右のパネルの列の出し入れでのdisplayState.onChange）を含む5経路と、
+     * フリーハンドの跡が変わったときのInputTrackerのnotifyFreehandTraceChangeから同一の引数構成で呼び出すことで、再描画トリガーの重複定義を避ける。
      * 描く図形は見えている図形（`model.getVisibleShapes()`。隠れた図形は描かない）。図形ごとのハンドルは描かない。選択中の変えられる図形の外枠とそのハンドルは、
      * `collectScaleFrame`が現在の操作モード・線を含まない外枠（`shapeExtentReader.getSelectedGeometryBounds()`）・表示倍率から
      * 求めた位置を`scaleFrame`として渡す（選択モードで選択があるときだけ値が入る。描くのはCanvasManager）。
      * 回転のドラッグ中は`inputTracker.getRotationDragView()`の控えを`resolveDisplayedScaleFrame`に渡し、傾いた外枠（`corners`付き）を`scaleFrame`にする
      * （回転のドラッグ中でなければ`collectScaleFrame`の結果がそのまま渡る。分岐は規則の関数の中）。頂点のハンドルは`collectVertexHandles`が現在の操作モード・
-     * 変えられる図形（`model.getEditableShapes()`）のうち選択中の図形・選択中の頂点から求めた位置の一覧を`vertexHandles`として渡す（頂点の選択のモードと、作成モード（ペン・曲線ツールで選んだパスの点）のときだけ中身が入る）。
+     * 変えられる図形（`model.getEditableShapes()`）のうち選択中の図形・選択中の頂点から求めた位置の一覧を`vertexHandles`として渡す（頂点の選択のモードと、作成モード（ペン・曲線ツール・フリーハンドで選んだパスの点）のときだけ中身が入る）。
      * 線を引いている途中の点（`inputTracker.getDrawnLineAnchorView()`。作成途中の線の打った点と描き足す元の線の点）は`draftVertexHandles`として渡す（ここに判定・計算は書かない）。
      * 曲線のヒゲは`collectBezierHandles`が`collectVertexHandles`と同じ引数から求めた一覧を`bezierHandles`として、起動時に配色の定義から読んだ色を`bezierHandleColor`として渡す（描くのはCanvasManager）。
      * ペンで押したまま引いている間のヒゲ（`inputTracker.getDrawnLineHandleView()`の一覧。引いていないときは空）は、その`bezierHandles`の後ろへ続けて渡す（同じ色・描き方。ここに判定・計算は書かない）。
@@ -332,6 +336,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * グラデーションのハンドルは`resolveGradientHandleView`に現在の操作モードと照会の関数（`shapeStyleEditor.getGradientHandleView()`の呼び出し）を渡して`gradientHandles`にする
      * （グラデーションのモードのときだけ照会を呼び、ほかのモードは`null`。起動の途中の再描画では選択モードなので、後に宣言される`shapeStyleEditor`を参照しない）。
      * 引き直しの線は`inputTracker.getGradientDrawView()`（`InputTracker`の控え）を`gradientDrawLine`として渡す。
+     * フリーハンドで引いている間の跡（図形ではない）は`inputTracker.getFreehandTraceView()`（`InputTracker`の控え）を`freehandTrace`として渡す（線の色は`bezierHandleColor`。描くのはCanvasManager。ここに判定・計算は書かない）。
      * 図形の不透明度は`model.getShapeOpacities()`を`shapeOpacities`として、線を含む外枠の照会（`shapeExtentReader.getShapeBounds`）を`measureShapeBounds`として渡す
      * （まとめて薄く描く規則はCanvasManager・DrawUnitRenderer・OpacityLayerRendererが持つ。ここに判定・計算は書かない）。
      * フォルダの不透明度は`model.getGroupOpacityLayers()`を`groupLayers`として、描く単位1つの外枠の照会（`shapeExtentReader.getDrawUnitBounds`）を`measureGroupBounds`として渡す
@@ -366,6 +371,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ),
             gradientHandles: resolveGradientHandleView(inputTracker.getMode(), () => shapeStyleEditor.getGradientHandleView()),
             gradientDrawLine: inputTracker.getGradientDrawView(),
+            freehandTrace: inputTracker.getFreehandTraceView(),
             hoveredId: model.getHoveredId(),
             draftShape,
             selectionRect: model.getSelectionRect(),
@@ -571,7 +577,7 @@ document.addEventListener('DOMContentLoaded', () => {
     /**
      * 操作モードが選択モード以外なら、先に`applyMode(OperationMode.SELECT)`で選択モードへ切り替える（すでに選択モードなら何もしない）。
      * 全選択・貼り付け・同じ位置に貼り付け・選択の反転・スポイトの開始が共通に使う前処理（同じ前処理を各所に書かないため）。
-     * 判定は現在の操作モードの照会だけで、切り替えは`applyMode`の経路（作成途中の図形の破棄・押し込みの同期。選択の扱いは`InputTracker.setMode`が決め、ペン・曲線ツールで選んでいるときは保ち、それ以外は全解除）に任せる。
+     * 判定は現在の操作モードの照会だけで、切り替えは`applyMode`の経路（作成途中の図形の破棄・押し込みの同期。選択の扱いは`InputTracker.setMode`が決め、ペン・曲線ツール・フリーハンドで選んでいるときは保ち、それ以外は全解除）に任せる。
      */
     function ensureSelectMode() {
         if (inputTracker.getMode() !== OperationMode.SELECT) {
@@ -1382,7 +1388,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const shortcutActions = {
         // ドラッグ中（キャンバスのパン・左ドラッグ、一覧の行のドラッグ（図形の一覧・キャンバスの一覧）、右のパネルの列の境目のドラッグ。閾値以前を含む）か。受理判定専用
         isDragging: () => inputTracker.isDragging() || itemListWiring.isRowDragging() || canvasListRowDrag.isActive() || sidePanelWiring.isDragging(),
-        // Escで中断できるドラッグ（拡大縮小・回転・グラデーションのハンドルを引く・引き直すドラッグ・下絵の本体・角を引くドラッグ中（InputModesのCANCELABLE_DRAG_STATES）、一覧の行のドラッグ（図形の一覧・キャンバスの一覧）中）か。受理判定専用（真の間はcancelだけがShift・Alt・Ctrlを問わず通る）
+        // Escで中断できるドラッグ（拡大縮小・回転・グラデーションのハンドルを引く・引き直すドラッグ・下絵の本体・角を引くドラッグ・フリーハンドの線を引くドラッグ中（InputModesのCANCELABLE_DRAG_STATES）、一覧の行のドラッグ（図形の一覧・キャンバスの一覧）中）か。受理判定専用（真の間はcancelだけがShift・Alt・Ctrlを問わず通る）
         isCancelableDrag: () => inputTracker.isScalingSelection() || itemListWiring.isRowDragging() || canvasListRowDrag.isActive(),
         // 操作モード切替（左のツールバーの選択・頂点の選択・キャンバス移動・グラデーションのボタンと同一経路のselectModeTool。
         // 線を引いている途中なら描いた分を残して終えてから切り替える）
@@ -1423,7 +1429,7 @@ document.addEventListener('DOMContentLoaded', () => {
             inputTracker.selectAll();
             return true;
         },
-        // 選択の反転（Ctrl+I）。選択モード以外では先に選択モードへ切り替える（ペン・曲線ツールで描いたパスを選んでいるときは選択が保たれてその反転になり、ほかのモードからは選択が空になって結果は全選択）。
+        // 選択の反転（Ctrl+I）。選択モード以外では先に選択モードへ切り替える（ペン・曲線ツール・フリーハンドで描いたパスを選んでいるときは選択が保たれてその反転になり、ほかのモードからは選択が空になって結果は全選択）。
         // 記録しない。ブラウザ標準の動作（Firefoxのページの情報等）を起こさないよう常にtrueを返す
         invertSelection: () => {
             performInvertSelection();

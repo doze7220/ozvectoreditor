@@ -1,5 +1,5 @@
 /**
- * 責務：Canvas要素への純粋な描画処理（背景の塗り・下絵の画像と枠・角のハンドル・グリッド・原点表示・アウトライン表示・選択矩形・吸い付きの表示・頂点のハンドル・曲線のヒゲ・選択全体の外枠とそのハンドル・グラデーションのハンドルと引き直しの線・複合パス・フォルダの不透明度・切り抜きの描画（描く単位ごとの呼び分け。描く単位1つの描き方は`DrawUnitRenderer`）・選んでいる図形以外を薄く描くこと（どの単位かは`DimUnselectedRules`、まとめて薄く描く描き方は`OpacityLayerRenderer`）を含む）のみを担う。
+ * 責務：Canvas要素への純粋な描画処理（背景の塗り・下絵の画像と枠・角のハンドル・グリッド・原点表示・アウトライン表示・選択矩形・吸い付きの表示・頂点のハンドル・曲線のヒゲ・選択全体の外枠とそのハンドル・グラデーションのハンドルと引き直しの線・フリーハンドの跡・複合パス・フォルダの不透明度・切り抜きの描画（描く単位ごとの呼び分け。描く単位1つの描き方は`DrawUnitRenderer`）・選んでいる図形以外を薄く描くこと（どの単位かは`DimUnselectedRules`、まとめて薄く描く描き方は`OpacityLayerRenderer`）を含む）のみを担う。
  * 描画変換は引数で受け取った値から、配色は引数で選ばれた配色の組（モジュール定数。下絵の枠の色・ヒゲの色は引数の色の値）から毎フレーム設定し、状態は保持しない。
  */
 import { computeGridSpacing } from './GridSpacingRules.js';
@@ -157,6 +157,9 @@ const VERTEX_HANDLE_STROKE_COLOR = '#4a90e2';
 /** ヒゲの線（点→先）の太さ（画面上のpx）。描画時に`÷ view.scale`して画面上一定にする。色は`render`の引数`bezierHandleColor`。 */
 const BEZIER_HANDLE_LINE_WIDTH = 1;
 
+/** フリーハンドで引いている間の跡の線の太さ（画面上のpx）。描画時に`÷ view.scale`して画面上一定にする。色は`render`の引数`bezierHandleColor`（ヒゲと同じ）。 */
+const FREEHAND_TRACE_LINE_WIDTH = 1;
+
 /** ヒゲの先の印（塗りつぶしの円）の直径（画面上のpx）。頂点のハンドル（8pxの四角）より小さくし、形で点と区別する。 */
 const BEZIER_HANDLE_TIP_SIZE = 7;
 
@@ -297,6 +300,7 @@ export class CanvasManager {
      *   → (2-2)外枠とそのハンドル（scaleFrame。頂点のハンドルの後・作成中の図形の前。省略・nullなら描かない）
      *   → (2-3)グラデーションのハンドル（gradientHandles。外枠の後。省略・nullなら描かない）
      *   → (2-4)引き直しの線（gradientDrawLine。グラデーションのハンドルの後・作成中の図形の前。省略・nullなら描かない）
+     *   → (2-5)フリーハンドの跡（freehandTrace。引き直しの線の後・作成中の図形の前。1pxの実線。`bezierHandleColor`が空なら描かない。省略・nullなら描かない）
      * → (3)作成中の図形 → (3-1)線を引いている途中の点（draftVertexHandles。作成中の図形の後・吸い付きの表示の前）→ (3-2)吸い付きの表示 → (4)選択矩形。
      * 状態・図形種別・グラデーションの値の決まりを判定せず、渡された位置を描くだけ。
      * 頂点のハンドルを全図形の描画後にまとめて描くのは、複数選択時に前面の図形が背面図形のハンドルを覆い隠さないためである。
@@ -308,7 +312,9 @@ export class CanvasManager {
      *     描く頂点のハンドル（ワールド座標の位置と、選ばれているか）。全図形の描画後・作成中の図形の前に描く。省略時は空配列
      * @param {Array<{shapeId?: string, name?: string, anchor: {x: number, y: number}, tip: {x: number, y: number}}>} [state.bezierHandles] -
      *     描くヒゲ（ワールド座標。`collectBezierHandles`の結果と、ペンで押したまま引いている間のヒゲ（`shapeId`・`name`なし）を続けたもの。`anchor`・`tip`だけを読み、同じ色・描き方で描く）。線は頂点のハンドルの前、先の印は後に描く。省略時は空配列
-     * @param {string} [state.bezierHandleColor] - ヒゲの線と先の印の色（CSSの色の文字列）。呼び出し側が配色の定義から読んで渡す。省略時・空文字はヒゲを描かない
+     * @param {string} [state.bezierHandleColor] - ヒゲの線と先の印、およびフリーハンドの跡の線の色（CSSの色の文字列）。呼び出し側が配色の定義から読んで渡す。省略時・空文字はヒゲも跡も描かない
+     * @param {Array<{x: number, y: number}>|null} [state.freehandTrace] -
+     *     フリーハンドで引いている間のマウスの跡（ワールド座標の点の並び。図形ではない）。引き直しの線の後・作成中の図形の前に1pxの実線で描く。省略時・nullは描かない
      * @param {{bounds: {minX: number, minY: number, maxX: number, maxY: number}, handles: Array<{name: string, x: number, y: number}>, corners?: Array<{x: number, y: number}>}|null} [state.scaleFrame] -
      *     描く外枠（`corners`（nw・ne・se・swの4点）があればその傾いた四角形、無ければ`bounds`の矩形）とそのハンドル
      *     （ワールド座標の位置。`handles`の並びの順に描くため後ろほど前面。四角は傾けない）。
@@ -347,9 +353,9 @@ export class CanvasManager {
      * @param {string} [state.underlayFrameColor] - 下絵の枠の線の色（CSSの色の文字列）。呼び出し側が配色の定義から読んで渡す。省略時・空文字は枠を描かない
      * @param {Set<string>|null} [state.focusShapeIds] - さわっている図形（選んでいる図形・描いている図形）のidの集合。`null`（省略時）なら薄くしない。
      *     作るのは`DimUnselectedRules.resolveFocusShapeIds`で、値は引数で受け取りモデル・表示の状態を持たない。
-     *     背景・下絵・グリッド・原点・ヒゲ・頂点のハンドル・外枠・グラデーションのハンドル・作成中の図形・線を引いている途中の点・吸い付きの表示・選択矩形・ホバーの強調は薄くしない
+     *     背景・下絵・グリッド・原点・ヒゲ・頂点のハンドル・外枠・グラデーションのハンドル・フリーハンドの跡・作成中の図形・線を引いている途中の点・吸い付きの表示・選択矩形・ホバーの強調は薄くしない
      */
-    render(shapes, { hoveredId = null, draftShape = null, selectionRect = null, view = DEFAULT_VIEW, snapPoint = null, snapPointVertex = false, outline = false, darkBackground = false, showGrid = true, vertexHandles = [], draftVertexHandles = [], scaleFrame = null, compoundPaths = [], gradientHandles = null, gradientDrawLine = null, shapeOpacities = new Map(), measureShapeBounds = () => null, groupLayers = [], measureGroupBounds = () => null, clipLayers = [], underlay = null, underlayFrameColor = '', bezierHandles = [], bezierHandleColor = '', focusShapeIds = null } = {}) {
+    render(shapes, { hoveredId = null, draftShape = null, selectionRect = null, view = DEFAULT_VIEW, snapPoint = null, snapPointVertex = false, outline = false, darkBackground = false, showGrid = true, vertexHandles = [], draftVertexHandles = [], scaleFrame = null, compoundPaths = [], gradientHandles = null, gradientDrawLine = null, shapeOpacities = new Map(), measureShapeBounds = () => null, groupLayers = [], measureGroupBounds = () => null, clipLayers = [], underlay = null, underlayFrameColor = '', bezierHandles = [], bezierHandleColor = '', focusShapeIds = null, freehandTrace = null } = {}) {
         const dpr = this.#pixelRatio;
         const scheme = darkBackground ? COLOR_SCHEMES.dark : COLOR_SCHEMES.light;
 
@@ -434,6 +440,11 @@ export class CanvasManager {
         // 5-4. 引き直しの線を、グラデーションのハンドルの後・作成中の図形の前に描画する（渡されたときだけ）
         if (gradientDrawLine) {
             this.#drawGradientDrawLine(gradientDrawLine, view.scale);
+        }
+
+        // 5-5. フリーハンドの跡を、引き直しの線の後・作成中の図形の前に描画する（渡されたときだけ。色が空なら描かない）
+        if (freehandTrace) {
+            this.#drawFreehandTrace(freehandTrace, view.scale, bezierHandleColor);
         }
 
         // 6. 作成中のドラフト図形があれば、図形・ハンドルの上に重ねて描画する
@@ -728,6 +739,35 @@ export class CanvasManager {
         ctx.strokeStyle = GRADIENT_GUIDE_COLOR;
         ctx.lineWidth = GRADIENT_GUIDE_LINE_WIDTH / scale;
         ctx.setLineDash(GRADIENT_DRAW_LINE_DASH.map((value) => value / scale));
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    /**
+     * フリーハンドで引いている間のマウスの跡（点を順に結んだ1pxの実線。図形ではない）を描画する。
+     * 呼び出し時点でワールド座標の描画変換が設定済みであることを前提とする。
+     * - 線幅は`FREEHAND_TRACE_LINE_WIDTH ÷ scale`で画面上一定にする。破線なし・`lineJoin`/`lineCap`は`'round'`。
+     * - 倍率が正の有限値でない・色が空文字（または文字列でない）・点が2つ未満のときは描かない。
+     * - スタイルは`save()`/`restore()`で後続の描画へ残さない。
+     * @param {Array<{x: number, y: number}>} trace - 跡の点の並び（ワールド座標）
+     * @param {number} scale - ビュー変換の倍率（ワールド長 → スクリーン長の係数）
+     * @param {string} color - 線の色（CSSの色の文字列。`render`の引数`bezierHandleColor`）
+     */
+    #drawFreehandTrace(trace, scale, color) {
+        if (!(scale > 0) || !Number.isFinite(scale) || typeof color !== 'string' || color === '' || trace.length < 2) {
+            return;
+        }
+        const ctx = this.ctx;
+        ctx.save();
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = color;
+        ctx.lineWidth = FREEHAND_TRACE_LINE_WIDTH / scale;
+        ctx.beginPath();
+        ctx.moveTo(trace[0].x, trace[0].y);
+        for (let i = 1; i < trace.length; i++) {
+            ctx.lineTo(trace[i].x, trace[i].y);
+        }
         ctx.stroke();
         ctx.restore();
     }

@@ -267,7 +267,7 @@ A は今の仕組み（作成モード・図形種別・直前に使った値・
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク7: 跡の描画とつなぐ所（`CanvasManager`・`main.js`）
+*   [x] タスク7: 跡の描画とつなぐ所（`CanvasManager`・`main.js`）
     *   **監査** : あり（新しい表示の経路と再描画のきっかけ）
     *   **対象ファイル** :
         *   `./js/core/CanvasManager.js` :（更新）
@@ -380,7 +380,9 @@ A は今の仕組み（作成モード・図形種別・直前に使った値・
 
 ### タスク7: 跡の描画とつなぐ所（`CanvasManager`・`main.js`）
 *   **作業内容** :
-    *   （未記入）
+    *   `CanvasManager`：`render`の引数に`freehandTrace = null`を足し、引き直しの線（5-4）の後・作成中の図形（6）の前に`#drawFreehandTrace`を呼ぶ（コード内の番号は5-5）。`#drawFreehandTrace`は倍率が正の有限値でない・色が空（文字列でない）・点が2つ未満なら描かず、それ以外は`FREEHAND_TRACE_LINE_WIDTH`（1px）`÷ scale`の実線（`lineJoin`/`lineCap`は`'round'`、`save`/`restore`）で結ぶ。先頭の責務定義・`render`のJSDoc（描画順(2-5)・`freehandTrace`・`bezierHandleColor`が跡にも使われること・薄くしない物の列挙）を直した。
+    *   `main.js`：`InputTracker`の第7引数に`notifyFreehandTraceChange: () => renderCurrentState()`を足し、`canvasManager.render`へ`freehandTrace: inputTracker.getFreehandTraceView()`を渡した。`renderCurrentState`のJSDoc（`freehandTrace`・再描画の経路）、「ペン・曲線ツール」にフリーハンドを足す3か所（`vertexHandles`の説明・`ensureSelectMode`・`invertSelection`の注入のコメント）、`endpointSnapper`生成前のコメントと`InputTracker`注入のコメント（跡を当てはめた線の確定）、`isCancelableDrag`の注入のコメントの列挙（フリーハンドの線を引くドラッグ。統括からの指示。コードは変えず）を直した。
+    *   `node --test`は fail 0（6555件合格）、`node tools/check-rules.js`は違反0件。
 
 ### タスク8: `P`の仲間の順と左のツールバーのボタン
 *   **作業内容** :
@@ -403,6 +405,7 @@ A は今の仕組み（作成モード・図形種別・直前に使った値・
 *   **【関係する範囲】の外のファイルを直す理由（タスク9）**：`js/core/VertexEditRules.js`・`PressActionRules.js`、`js/edit/ShapeInserter.js`・`PathVertexEditor.js`・`ShapeAlignEditor.js`・`StyleEyedropper.js`・`PathJoiner.js`・`ShapeOrderEditor.js`、`js/wiring/ItemListWiring.js`は、「作成モードで選択集合が空でない（持ち替えで選択を保つ）のはペン・曲線ツールで描いたパスを選んでいるときだけ」という、フリーハンドで変わる事実をJSDoc・コメントに書いているため、該当の行だけを読み、文言だけを直す（コードは変えない）。`js/`全体を「ペン・曲線」で grep して洗い出した。
 *   **直さない記述**：「ペン・曲線のツールで続けて引く線」「線を引いている途中」の意味の記述（例：`InputTracker.js`の補助の`isDrawingLine`・`isDrawnLineTool`の説明・クラスJSDocの線を引いている途中の段落・`cancelDraftOrClearSelection`の(2)・`isDrawingLine`、`KeyboardShortcuts.js`の`ShortcutActions`の線を引いている途中の説明、`EndpointSnapRules`・`PathJoinRules`など）は、点を打って続けて引く線の話でフリーハンドに当たらないので直さない。
 *   **（タスク6）目視確認**：引いている間の跡の表示はタスク7（描画）まで出ない。ボタン・`P`はタスク8まで無い。押した位置は`DragTracker.begin`の後に控えるので、`begin`が偽（別のセッション中）のときは選択も外さない。ツール持ち替え（`setShapeType`）はドラッグ中でも通るため、引いている途中に別の図形種別へ替えて離すと跡は捨てる（作らない）。
+*   **（タスク7）目視確認**：引いている間の跡（1pxの`--color-bezier-handle`の線）が出ること、離すと消えて曲線に置き換わること、`Esc`で消えることを確かめてほしい。ボタン・`P`はタスク8まで無い。開発資料の更新予定への追加は無い。
 *   **（タスク1）接線の向きの決め方**：分けた所の接線`c`は`p[前の点] − p[後の点]`（前へ向く）とし、前の区切りの`tHat2 = c`・後の区切りの`tHat1 = −c`にした（Graphics Gems の`centerTangent`と同じ向き。計画書の「前向き」の表記と同じ意味）。接線を探す範囲は区切り`[a..b]`の内側に限った。
 *   **（タスク1）ヒゲの長さの採否**：最小二乗の解は、有限で両方とも`弦の長さ × ALPHA_EPSILON_RATIO`より大きいときだけ採る（片方でも負・0に近いなら両方とも弦の長さ/3）。行列式の「ほぼ0」は`|det| > 1e-12 × max(C00×C11, 1e-12)`で判断した。テストプレイで曲線が膨らむ・縮むときはこの2点を見る。
 *   **（タスク1）テストの波の揺れ**：数百の点のテストの波は、揺れの振幅を1.5にすると許容誤差2に迫り点が多くなるので0.4にした（点は5つ）。
