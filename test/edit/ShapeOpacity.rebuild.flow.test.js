@@ -140,7 +140,7 @@ test('区間の削除: 残る線がすべて元の値を持つ', () => {
 
 test('頂点の追加と削除: 値が残る', () => {
     const { model, vertexEditor } = setup([shapeItem(makePath('p'), OPACITY)], ['p']);
-    assert.equal(vertexEditor.insertAt('p', { x: 50, y: 0 }, 5), true);
+    assert.notEqual(vertexEditor.insertAt('p', { x: 50, y: 0 }, 5), null);
     assert.equal(model.getShapes()[0].getVertexHandleNames().length, 6);
     assert.deepEqual(opacities(model), [OPACITY]);
     selectVertices(model, 'p', [0]);

@@ -1,5 +1,5 @@
 /**
- * 責務: PathVertexEditor（点の追加・削除の手順・削除できるかの照会・履歴の単位）の振る舞いを検証する。
+ * 責務: PathVertexEditor（点を入れる手順（記録は呼び出し側）・点が入る位置の照会・削除の手順・削除できるかの照会・履歴の単位）の振る舞いを検証する。
  * 実物のVectorModel・図形クラスと、呼び出しを記録する偽の記録先を扱う。
  */
 import { describe, it } from 'node:test';
@@ -10,6 +10,7 @@ import { OperationMode } from '../../js/core/InputModes.js';
 import { Path } from '../../js/shapes/Path.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
+import { locateVertexInsertion } from '../../js/shapes/PathVertexRules.js';
 
 /**
  * 直線の区間の開いたパス（4点）を作る。
@@ -88,11 +89,11 @@ function dump(model) {
 }
 
 describe('PathVertexEditor.insertAt', () => {
-    it('パスの区間の上に足す: 記録は1組・その図形だけが選ばれ足した点だけが選ばれる・idが同じ', () => {
+    it('パスの区間の上に足す: 記録先に触れない・戻り値は足した点で頂点の選択と同じ・その図形だけが選ばれる・idが同じ', () => {
         const model = setupModel([shapeItem(makePath('a'))], [], []);
         const { editor, calls } = setupFake(model, { mode: OperationMode.VERTEX });
-        assert.equal(editor.insertAt('a', { x: 50, y: 1 }, 3), true);
-        assert.deepEqual(calls, ['beginEdit', 'commitEdit']);
+        const inserted = editor.insertAt('a', { x: 50, y: 1 }, 3);
+        assert.deepEqual(calls, []);
         const json = dump(model)[0];
         assert.equal(json.points.length, 5);
         assert.deepEqual(json.points[1], { x: 50, y: 0 });
@@ -102,6 +103,8 @@ describe('PathVertexEditor.insertAt', () => {
         assert.equal(vertices.length, 1);
         assert.equal(vertices[0].shapeId, 'a');
         assert.equal(model.getShapes()[0].getVertexIndexForHandle(vertices[0].handle), 1);
+        assert.deepEqual(inserted, { shapeId: 'a', handle: vertices[0].handle });
+        assert.notEqual(inserted, vertices[0]);
     });
 
     it('選んでいない図形・別の図形を選んでいる状態でも足せ、前の選択・頂点の選択が置き換わる', () => {
@@ -111,7 +114,7 @@ describe('PathVertexEditor.insertAt', () => {
             [{ shapeId: 'r', handle: 'vertex-0' }]
         );
         const { editor } = setupFake(model, { mode: OperationMode.VERTEX });
-        assert.equal(editor.insertAt('a', { x: 100, y: 50 }, 3), true);
+        assert.notEqual(editor.insertAt('a', { x: 100, y: 50 }, 3), null);
         assert.deepEqual(model.getSelectedIds(), ['a']);
         assert.equal(model.getSelectedVertices().length, 1);
         assert.equal(model.getSelectedVertices()[0].shapeId, 'a');
@@ -120,7 +123,7 @@ describe('PathVertexEditor.insertAt', () => {
     it('矩形の辺の上に足すと点5つの閉じたパスになり、idが引き継がれる', () => {
         const model = setupModel([shapeItem(makeRect('r'))], [], []);
         const { editor } = setupFake(model, { mode: OperationMode.VERTEX });
-        assert.equal(editor.insertAt('r', { x: 5, y: 0 }, 2), true);
+        assert.notEqual(editor.insertAt('r', { x: 5, y: 0 }, 2), null);
         const json = dump(model)[0];
         assert.equal(json.type, 'path');
         assert.equal(json.closed, true);
@@ -136,11 +139,11 @@ describe('PathVertexEditor.insertAt', () => {
         ['ロックされた図形', 'a', { x: 50, y: 0 }, false, true]
     ];
     for (const [label, id, point, hidden, locked] of untouched) {
-        it(`足せない（${label}）: false・記録先・モデルに触れない`, () => {
+        it(`足せない（${label}）: null・記録先・モデルに触れない`, () => {
             const model = setupModel([shapeItem(makePath('a'), !hidden, locked)], [], []);
             const { editor, calls, notifications } = setupFake(model, { mode: OperationMode.VERTEX });
             const before = JSON.stringify(dump(model));
-            assert.equal(editor.insertAt(id, point, 3), false);
+            assert.equal(editor.insertAt(id, point, 3), null);
             assert.deepEqual(calls, []);
             assert.equal(notifications(), 0);
             assert.equal(JSON.stringify(dump(model)), before);
@@ -153,10 +156,32 @@ describe('PathVertexEditor.insertAt', () => {
         circle.id = 'c';
         const model = setupModel([group, shapeItem(circle)], [], []);
         const { editor, calls, notifications } = setupFake(model, { mode: OperationMode.VERTEX });
-        assert.equal(editor.insertAt('a', { x: 50, y: 0 }, 3), false);
-        assert.equal(editor.insertAt('c', { x: 100, y: 250 }, 3), false);
+        assert.equal(editor.insertAt('a', { x: 50, y: 0 }, 3), null);
+        assert.equal(editor.insertAt('c', { x: 100, y: 250 }, 3), null);
         assert.deepEqual(calls, []);
         assert.equal(notifications(), 0);
+    });
+});
+
+describe('PathVertexEditor.locateInsertionAt', () => {
+    it('locateVertexInsertionと同じ値を返し、図形・選択・記録先に触れない', () => {
+        const model = setupModel([shapeItem(makePath('a'))], ['a'], []);
+        const { editor, calls, notifications } = setupFake(model, { mode: OperationMode.VERTEX });
+        const before = JSON.stringify(dump(model));
+        const result = editor.locateInsertionAt('a', { x: 50, y: 1 }, 3);
+        assert.deepEqual(result, locateVertexInsertion(makePath('a'), { x: 50, y: 1 }, 3));
+        assert.deepEqual(result.point, { x: 50, y: 0 });
+        assert.deepEqual(calls, []);
+        assert.equal(notifications(), 0);
+        assert.equal(JSON.stringify(dump(model)), before);
+        assert.deepEqual(model.getSelectedIds(), ['a']);
+    });
+
+    it('存在しないid・隠れた図形・ロックされた図形・許容幅の外は null', () => {
+        assert.equal(setupFake(setupModel([shapeItem(makePath('a'))], [], []), { mode: OperationMode.VERTEX }).editor.locateInsertionAt('zzz', { x: 50, y: 0 }, 3), null);
+        assert.equal(setupFake(setupModel([shapeItem(makePath('a'), false)], [], []), { mode: OperationMode.VERTEX }).editor.locateInsertionAt('a', { x: 50, y: 0 }, 3), null);
+        assert.equal(setupFake(setupModel([shapeItem(makePath('a'), true, true)], [], []), { mode: OperationMode.VERTEX }).editor.locateInsertionAt('a', { x: 50, y: 0 }, 3), null);
+        assert.equal(setupFake(setupModel([shapeItem(makePath('a'))], [], []), { mode: OperationMode.VERTEX }).editor.locateInsertionAt('a', { x: 50, y: 50 }, 3), null);
     });
 });
 

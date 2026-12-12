@@ -136,7 +136,9 @@ test('点の追加: 名前・表示・ロック・フォルダ・idが保たれ�
     const before = json(model);
     const outlineBefore = outline(model.getItems());
 
-    assert.equal(editor.insertAt('shape-1', { x: 50, y: 0 }, 3), true);
+    history.beginEdit();
+    assert.notEqual(editor.insertAt('shape-1', { x: 50, y: 0 }, 3), null);
+    history.commitEdit();
     assert.deepEqual(outline(model.getItems()), outlineBefore);
     assert.equal(model.getShapes()[0].toJSON().points.length, 5);
     assert.equal(model.getSelectedVertices().length, 1);
@@ -193,7 +195,7 @@ test('一覧での位置が保たれる（前後の図形の間に足す・消�
         shapeItem(makeRect('shape-9'), 'R後', true, false)
     ];
     const { model, editor } = setupReal(items, [], []);
-    assert.equal(editor.insertAt('shape-1', { x: 50, y: 0 }, 3), true);
+    assert.notEqual(editor.insertAt('shape-1', { x: 50, y: 0 }, 3), null);
     assert.deepEqual(model.getShapes().map((s) => s.id), ['shape-8', 'shape-1', 'shape-9']);
     model.setSelectedVertices([{ shapeId: 'shape-1', handle: 'vertex-0' }]);
     assert.equal(editor.removeSelectedVertices(), true);
@@ -202,7 +204,7 @@ test('一覧での位置が保たれる（前後の図形の間に足す・消�
 
 test('何も変わらないときは履歴に入らない', () => {
     const { model, history, editor } = setupReal(nestedItems(makePath('shape-1')), ['shape-1'], []);
-    assert.equal(editor.insertAt('shape-1', { x: 50, y: 50 }, 3), false);
+    assert.equal(editor.insertAt('shape-1', { x: 50, y: 50 }, 3), null);
     assert.equal(editor.removeSelectedVertices(), false);
     assert.equal(history.canUndo(), false);
     assert.equal(model.getShapes().length, 2);
@@ -216,7 +218,7 @@ test('作業データの往復で結果のパスが保たれ、版は8のまま'
         [],
         []
     );
-    assert.equal(editor.insertAt('shape-1', { x: 50, y: 0 }, 3), true);
+    assert.notEqual(editor.insertAt('shape-1', { x: 50, y: 0 }, 3), null);
     model.setSelection(['shape-2']);
     model.setSelectedVertices([{ shapeId: 'shape-2', handle: curve.getVertexHandleNames()[0] }]);
     assert.equal(editor.removeSelectedVertices(), true);

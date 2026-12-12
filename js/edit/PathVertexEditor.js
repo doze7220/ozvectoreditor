@@ -1,30 +1,33 @@
 /**
- * 責務: 点の追加・削除・切り替え（ヒゲをしまう・引き出す）を、規則（`shapes/PathVertexRules`・`shapes/AnchorConvertRules`）でそれぞれ1件の編集操作として行う手順と、削除・切り替えができるかの照会を担う。
+ * 責務: 点を入れる（記録は呼び出し側が挟む）・削除・切り替え（角⇔なめらか・ヒゲをしまう・引き出す）を規則（`shapes/PathVertexRules`・`shapes/AnchorConvertRules`）で行う手順と、点が入る位置・削除・切り替えができるかの照会を担う。
  * DOM・操作モードの解釈・図形種別の判定（パスかの判定は規則に任せる）・ハンドル名の形式を持たない。
  */
 // 依存の向き: `edit/`から`core/`（状態を持たない規則の関数）・`shapes/`（図形をまたぐ規則の関数）への下向きの依存のみ（`main.js → edit → io → core → shapes`の一方向に沿い、どちらも`edit/`を読まないため循環しない）。
 import { collectVertexTargets } from '../core/VertexTargetRules.js';
-import { planVertexInsertion, planVertexRemoval } from '../shapes/PathVertexRules.js';
-import { canConvertAnchor, planAnchorRetraction, planAnchorPull } from '../shapes/AnchorConvertRules.js';
+import { planVertexInsertion, locateVertexInsertion, planVertexRemoval } from '../shapes/PathVertexRules.js';
+import { canConvertAnchor, planAnchorRetraction, planAnchorPull, planAnchorToggle } from '../shapes/AnchorConvertRules.js';
 
 /**
  * 点の追加・削除・切り替えの編集操作クラス。main.jsが1つだけ生成する。
  *
+ * - 切り替え（`toggleAnchorAt`）：頂点の選択の点のダブルクリックで、ヒゲのある点はしまい、ヒゲの無い点は前後の点を結ぶ向きになめらかにする（1件）。
  * - 切り替え（`retractAnchorAt`）：頂点の選択・ペンの`Alt`の入口で、押した図形・点を指定してヒゲをしまう。切り替えはパスだけ（`canConvertAnchor`）。
  * - 切り替えの引き出し（`beginAnchorPull`→`previewAnchorPull`の繰り返し→`endAnchorPull`）：元の図形・点・`selects`を控え、控えの元の図形から毎回計算し直して差し替える。記録（`beginEdit`・`commitEdit`）は呼び出し側（`InputTracker`）が挟む。
  * - 照会（`canConvertAnchorAt`）：その点が切り替えられる点か（純粋な照会。ペンの`Alt`の入口に使う）。
- * - 追加（`insertAt`）：ダブルクリックした位置に最も近い区間の上へ点を足す。足した点だけが選ばれた状態になる。
+ * - 追加（`insertAt`）：押した位置に最も近い区間の上へ点を足す。足した点だけが選ばれた状態になる。記録は挟まない（呼び出し側が開いた編集操作の中で呼ぶ）。
+ * - 照会（`locateInsertionAt`）：押したときに点が入る位置とその接線の向き（純粋な照会。点が入る位置の印に使う）。
  * - 削除（`removeSelectedVertices`）：頂点の選択で選んでいる点を消す。図形ごと消える組は`deleteShapes`で図形のアイテムだけを除く（入っていたフォルダは空になっても残る）。
  * - 照会（`canRemoveSelectedVertices`）：消せる点があるか（純粋な照会）。
  * - 足す・消すの計算（形・区間の種類・角・図形ごと消えるか）は`shapes/PathVertexRules`に任せる。
- * - それぞれ`beginEdit`と`commitEdit`で1回だけ挟み、取り消し1件にする（まとめの鍵なし。複数の図形の点を消しても1件）。何も変わらないときは記録先・モデルに触れない。
+ * - `insertAt`・`beginAnchorPull`以降を除き、それぞれ`beginEdit`と`commitEdit`で1回だけ挟み、取り消し1件にする（まとめの鍵なし。複数の図形の点を消しても1件）。何も変わらないときは記録先・モデルに触れない。
  * - 置き換えは`keepId: true`なので、図形の`id`・名前・表示・ロック・一覧での位置・フォルダの所属は変わらない。
  *
  * 追加の手順（`insertAt`）:
- *   1. `getEditableShapes()`から図形を探す（無ければ`false`）。
- *   2. `planVertexInsertion`が`null`なら記録先・モデルに触れず`false`。
+ * 記録先（`beginEdit`・`commitEdit`）には触れない。呼び出し側（`InputTracker`）が編集操作を開いた中で呼ぶ（点を入れてから引いて離すまでを1件にするため）。
+ *   1. `getEditableShapes()`から図形を探す（無ければ`null`）。
+ *   2. `planVertexInsertion`が`null`ならモデルに触れず`null`。
  *   3. 足した点のハンドル名を、新しい図形の`getVertexHandleNames()`のうち`getVertexIndexForHandle(名前) === insertedIndex`のものとして求める（ハンドル名の形式は解釈しない）。
- *   4. `beginEdit` → `replaceShape(…, { keepId: true, select: true })`（その図形だけが選ばれる） → `setSelectedVertices`（足した点だけ） → `commitEdit`。
+ *   4. `replaceShape(…, { keepId: true, select: true })`（その図形だけが選ばれる） → `setSelectedVertices`（足した点だけ）。足した点`{ shapeId, handle }`を返す（ハンドル名が得られない退避では頂点の選択を空にして`null`）。
  *   `select: true`は頂点の選択から呼ぶ。選択集合が空でないのは選択モード・頂点の選択モード・グラデーションのモードと、作成モードのペン・曲線ツール・フリーハンドで描いたパスを選んでいる間だけ。`insertAt`は頂点の選択のモードから呼ぶので、この形を崩さない。
  *
  * 削除の手順（`removeSelectedVertices`。計画を当てる手順は非公開の`#applyRemovalPlan(plan)`）:
@@ -32,11 +35,13 @@ import { canConvertAnchor, planAnchorRetraction, planAnchorPull } from '../shape
  *   2. `beginEdit` → `clearSelectedVertices`（先に空にして、途中の通知で古いハンドル名が残らないようにする） → 図形ごとの`replaceShape`（`select: false`で選択を保つ） → 図形ごと消える組を`deleteShapes`（1つ以上のとき） → `commitEdit`。
  *   消した後は頂点の選択が空。残った図形は選ばれたまま、消えた図形は選択から外れる。
  *
+ * 切り替えの手順（`toggleAnchorAt`）: `planAnchorToggle`が`null`なら記録先・モデルに触れず`false`。`beginEdit` → その図形だけ・その点だけを選んで差し替え → `commitEdit`（1件）。
+ *
  * 切り替えの手順（`retractAnchorAt`）: `planAnchorRetraction`が`null`なら記録先・モデルに触れず`false`。`beginEdit` → 差し替え → `commitEdit`。
  *   差し替えは、`selects`が真なら`replaceShape(…, { keepId: true, select: true })`の後に`setSelectedVertices`（その点だけ）、偽なら`replaceShapesKeepingIds`（選択・描き込む先に触れない）。
  *
  * 依存の制約:
- *   - importは`core/VertexTargetRules`の`collectVertexTargets`と、`shapes/PathVertexRules`の`planVertexInsertion`・`planVertexRemoval`、`shapes/AnchorConvertRules`の3関数のみ。
+ *   - importは`core/VertexTargetRules`の`collectVertexTargets`と、`shapes/PathVertexRules`の`planVertexInsertion`・`locateVertexInsertion`・`planVertexRemoval`、`shapes/AnchorConvertRules`の`canConvertAnchor`・`planAnchorRetraction`・`planAnchorPull`・`planAnchorToggle`のみ。
  *   - `model`は`getEditableShapes`・`getShapes`・`getSelectedIds`・`getSelectedVertices`・`replaceShape`・`replaceShapesKeepingIds`・`setSelectedVertices`・`clearSelectedVertices`・`deleteShapes`だけを使う。
  *   - `editRecorder`（実体は`HistoryManager`）は`beginEdit`・`commitEdit`だけを使う。
  *   - 操作モードの値は解釈せず（`getMode`の戻り値を規則へ渡すだけ）、DOMを知らない。
@@ -72,24 +77,58 @@ export class PathVertexEditor {
     }
 
     /**
-     * 図形の輪郭の上の点に最も近い区間へ、点を1つ足す。
-     * 足せないとき（図形が無い・変えられない図形・円・弧・許容幅の外・頂点と同じ位置）は、記録先・モデルに一切触れず`false`。
-     * 足せるときは`beginEdit`→`replaceShape`→`setSelectedVertices`→`commitEdit`の順で、取り消し1件になる。
-     * カーソルの更新は呼ばない（`InputTracker.handleDoubleClick`側の説明を見る）。
+     * 図形の輪郭の上の点に最も近い区間へ、点を1つ足す。記録先には触れない（呼び出し側が開いた編集操作の中で呼ぶ）。
+     * 足せないとき（図形が無い・変えられない図形・円・弧・許容幅の外・頂点と同じ位置）は、モデルに一切触れず`null`。
+     * 足せるときは`replaceShape`→`setSelectedVertices`の順で、その図形だけ・足した点だけが選ばれる。
+     * カーソルの更新は呼ばない。
      * @param {string} shapeId 足す相手の図形のid
-     * @param {{x: number, y: number}} point ダブルクリックしたワールド座標
+     * @param {{x: number, y: number}} point 押したワールド座標
      * @param {number} tolerance 輪郭からの許容幅（ワールド座標）
-     * @returns {boolean} 足したとき`true`
+     * @returns {{shapeId: string, handle: string}|null} 足した点（新しいオブジェクト）。足せないとき・足した点のハンドル名が得られないとき（置き換えた後で頂点の選択を空にする）は`null`
      */
     insertAt(shapeId, point, tolerance) {
         const shape = this.#findEditable(shapeId);
-        if (!shape) return false;
+        if (!shape) return null;
         const plan = planVertexInsertion(shape, point, tolerance);
-        if (plan === null) return false;
+        if (plan === null) return null;
         const handle = plan.shape.getVertexHandleNames().find((name) => plan.shape.getVertexIndexForHandle(name) === plan.insertedIndex);
-        this.#editRecorder.beginEdit();
         this.#model.replaceShape(shapeId, plan.shape, { keepId: true, select: true });
-        this.#model.setSelectedVertices(handle === undefined ? [] : [{ shapeId, handle }]);
+        if (handle === undefined) {
+            this.#model.setSelectedVertices([]);
+            return null;
+        }
+        this.#model.setSelectedVertices([{ shapeId, handle }]);
+        return { shapeId, handle };
+    }
+
+    /**
+     * 押したときに点が入る位置とその位置の接線の向きを返す（純粋な照会。図形・選択・履歴を変更しない）。
+     * @param {string} shapeId 図形のid
+     * @param {{x: number, y: number}} point ワールド座標
+     * @param {number} tolerance 輪郭からの許容幅（ワールド座標）
+     * @returns {{point: {x: number, y: number}, tangent: ({x: number, y: number}|null)}|null} `locateVertexInsertion`の結果。図形が無い・変えられない・点を入れない所は`null`
+     */
+    locateInsertionAt(shapeId, point, tolerance) {
+        const shape = this.#findEditable(shapeId);
+        if (!shape) return null;
+        return locateVertexInsertion(shape, point, tolerance);
+    }
+
+    /**
+     * 頂点の選択の点のダブルクリック：ヒゲのある点はしまい、ヒゲの無い点は前後の点を結ぶ向きになめらかにする。
+     * 切り替えられないとき（図形が無い・パスでない・開いた線の端のヒゲの無い点・前後の点が同じ位置）は、記録先・モデルに一切触れず`false`。
+     * 切り替えるときは`beginEdit`→その図形だけ・その点だけを選んで差し替え→`commitEdit`の順で、取り消し1件になる。
+     * @param {string} shapeId 図形のid
+     * @param {string} handle 点のハンドル名
+     * @returns {boolean} 切り替えたとき`true`
+     */
+    toggleAnchorAt(shapeId, handle) {
+        const shape = this.#findEditable(shapeId);
+        if (!shape) return false;
+        const next = planAnchorToggle(shape, shape.getVertexIndexForHandle(handle));
+        if (next === null) return false;
+        this.#editRecorder.beginEdit();
+        this.#replaceForConvert(shapeId, handle, next, true);
         this.#editRecorder.commitEdit();
         return true;
     }

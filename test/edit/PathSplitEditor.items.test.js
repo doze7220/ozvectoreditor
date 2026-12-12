@@ -225,7 +225,7 @@ test('分割した線に、点の追加・削除（PathVertexEditor）を続け�
     assert.equal(model.getShapes().length, 2);
     assert.equal(model.getShapes()[0].toJSON().points.length, 3);
 
-    assert.equal(vertexEditor.insertAt('shape-1', { x: 50, y: 0 }, 3), true);
+    assert.notEqual(vertexEditor.insertAt('shape-1', { x: 50, y: 0 }, 3), null);
     assert.equal(model.getShapes()[0].toJSON().points.length, 4);
     model.setSelectedVertices(pairsOf(model, [['shape-1', [1]]]));
     assert.equal(vertexEditor.removeSelectedVertices(), true);

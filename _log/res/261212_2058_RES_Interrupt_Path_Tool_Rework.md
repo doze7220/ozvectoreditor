@@ -287,7 +287,7 @@ Graphite の「パスツール」を手本に、点の編集を頂点の選択�
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク7: 点の編集の手順の口（`PathVertexEditor` の `insertAt` の記録の持ち方・`locateInsertionAt`・`toggleAnchorAt`）
+*   [x] タスク7: 点の編集の手順の口（`PathVertexEditor` の `insertAt` の記録の持ち方・`locateInsertionAt`・`toggleAnchorAt`）
     *   **監査** : あり（手順の約束（記録の持ち方・戻り値）の変更とテストの付け替え）
     *   **対象ファイル** :
         *   `./js/edit/PathVertexEditor.js` :（更新）
@@ -445,7 +445,10 @@ Graphite の「パスツール」を手本に、点の編集を頂点の選択�
 
 ### タスク7: 点の編集の手順の口（`PathVertexEditor` の `insertAt` の記録の持ち方・`locateInsertionAt`・`toggleAnchorAt`）
 *   **作業内容** :
-    *   (未記入)
+    *   `PathVertexEditor.js`：`insertAt` を記録先に触れない形にし、戻り値を足した点 `{shapeId, handle}`（新しいオブジェクト）か `null` にした（足せないときはモデルに触れず `null`、ハンドル名が得られない退避は置き換え後に頂点の選択を空にして `null`）。`locateInsertionAt`（`locateVertexInsertion` の純粋な照会）・`toggleAnchorAt`（`planAnchorToggle` → `beginEdit` → `#replaceForConvert(…, true)` → `commitEdit`）を足し、import を足した。先頭の責務定義・クラス JSDoc（各手順の項・依存の制約）を直し、`insertAt` の「ダブルクリック」の語を「押した」にした。
+    *   テスト：`PathVertexEditor.test.js`（`insertAt` の新しい約束・`locateInsertionAt` の describe・責務定義）、`PathVertexEditor.anchorConvert.test.js`（`toggleAnchorAt` の describe・責務定義）、`PathVertexEditor.items.test.js`（`history.beginEdit()`→`insertAt`→`commitEdit()` で取り消し1回・ほかは `null` の確かめ）、`PathSplitEditor.items.test.js`・`ShapeOpacity.rebuild.flow.test.js`（`null` でないことの確かめ）を更新。
+    *   `main.js` は変えていない（`insertVertexAt` は `pathVertexEditor.insertAt` のまま。`InputTracker` の `insertVertexAt` の typedef は `boolean` と書かれたままで、タスク9で直す）。
+    *   `node --test` は fail 0（6636件）、`node tools/check-rules.js` は終了コード0。
 
 ### タスク8: 押下の表の「区間を押して点を入れる」行と、ダブルクリック・印の規則（`PressActionRules`・`VertexEditRules`）
 *   **作業内容** :

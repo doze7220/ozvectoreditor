@@ -1,5 +1,5 @@
 /**
- * 責務: PathVertexEditorの点の切り替え（ヒゲをしまう・引き出す）の手順と照会（履歴の単位）の振る舞いを検証する。
+ * 責務: PathVertexEditorの点の切り替え（角⇔なめらか・ヒゲをしまう・引き出す）の手順と照会（履歴の単位）の振る舞いを検証する。
  * 実物のVectorModel・図形クラスと、呼び出しを記録する偽の記録先を扱う。
  */
 import { describe, it } from 'node:test';
@@ -11,6 +11,7 @@ import { Path } from '../../js/shapes/Path.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
 import { Line } from '../../js/shapes/Line.js';
+import { isSmoothAnchor } from '../../js/shapes/BezierHandle.js';
 
 /**
  * 直線の区間の開いたパス（4点）を作る。
@@ -144,6 +145,45 @@ describe('PathVertexEditor.retractAnchorAt', () => {
         assert.equal(editor.retractAnchorAt('p', handleOf(model, 'p', 1), true), false);
         assert.equal(editor.retractAnchorAt('r', rect.getVertexHandleNames()[0], true), false);
         assert.equal(editor.retractAnchorAt('none', 'v0', true), false);
+        assert.deepEqual(calls, []);
+        assert.equal(notifications(), 0);
+        assert.deepEqual(dump(model), before);
+    });
+});
+
+describe('PathVertexEditor.toggleAnchorAt', () => {
+    it('ヒゲのある点はしまい、1件で記録され、その図形だけ・その点だけが選ばれる', () => {
+        const { editor, model, calls } = setup([shapeItem(makeCurvePath('p')), shapeItem(makePath('q'))], ['q'], []);
+        const handle = handleOf(model, 'p', 1);
+        assert.equal(editor.toggleAnchorAt('p', handle), true);
+        assert.deepEqual(calls, ['beginEdit', 'commitEdit']);
+        assert.deepEqual(model.getSelectedIds(), ['p']);
+        assert.deepEqual(model.getSelectedVertices(), [{ shapeId: 'p', handle }]);
+        const data = model.getShapes()[0].toJSON();
+        assert.equal(data.segments[0].kind, 'line');
+        assert.equal(data.segments[1].kind, 'line');
+    });
+
+    it('ヒゲの無い角の点はなめらかになり（isSmoothAnchor が真）、1件で記録される', () => {
+        const { editor, model, calls } = setup([shapeItem(makePath('p'))], [], []);
+        const handle = handleOf(model, 'p', 1);
+        assert.equal(editor.toggleAnchorAt('p', handle), true);
+        assert.deepEqual(calls, ['beginEdit', 'commitEdit']);
+        const data = model.getShapes()[0].toJSON();
+        assert.equal(isSmoothAnchor(data, 1), true);
+        assert.deepEqual(model.getSelectedIds(), ['p']);
+        assert.deepEqual(model.getSelectedVertices(), [{ shapeId: 'p', handle }]);
+        assert.equal(model.getShapes()[0].id, 'p');
+    });
+
+    it('開いた線の端のヒゲの無い点・四角の点・無いidは false で、記録先・モデルに触れない', () => {
+        const rect = new Rect(0, 0, 100, 100, '#112233', 2, null);
+        rect.id = 'r';
+        const { editor, model, calls, notifications } = setup([shapeItem(makePath('p')), shapeItem(rect)]);
+        const before = dump(model);
+        assert.equal(editor.toggleAnchorAt('p', handleOf(model, 'p', 0)), false);
+        assert.equal(editor.toggleAnchorAt('r', rect.getVertexHandleNames()[0]), false);
+        assert.equal(editor.toggleAnchorAt('none', 'v0'), false);
         assert.deepEqual(calls, []);
         assert.equal(notifications(), 0);
         assert.deepEqual(dump(model), before);
