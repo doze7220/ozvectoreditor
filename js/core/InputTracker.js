@@ -2016,7 +2016,7 @@ export class InputTracker {
      * 選択（図形の選択か選んでいるフォルダ）があればclearSelection()で外し（描き込む先は残る。#beginDrawingと同じく、描いている間・描き終える時点の選択集合を空に保つため。
      * #beginDrawingは通らず、フリーハンドの押下がここで同じく選択を外す）、跡を[押した所のワールド座標]で始めて状態をDRAWING_FREEHANDにする。
      * 押した所はカーソルのワールド座標のまま控える（丸めない・吸い付いても跡の先頭は動かさない。端点に合わせるのは確定する補助の側）。roundPointToUnitによる丸め・Shift・Altは使わない。
-     * 吸い付き（要件3の表の行4・5）：押下のmousedownのCtrl（hasCtrlModifier）が無ければ補助のfindDrawStartSnap(図形種別, 押した所)の結果を#drawStartSnapに控えて表示し、
+     * 吸い付き（描き始めの側）：押下のmousedownのCtrl（hasCtrlModifier）が無ければ補助のfindDrawStartSnap(図形種別, 押した所)の結果を#drawStartSnapに控えて表示し、
      * Ctrlがあれば照会せず控えをnull（新しい線として描く）にする。#drawEndSnapはnullにする。
      * @param {MouseEvent} event ドラッグを開始したmousedownイベント
      */
@@ -2046,7 +2046,7 @@ export class InputTracker {
 
     /**
      * フリーハンドの追従（DragTrackerのonMove。閾値を超えた後だけ呼ばれる）。カーソルのワールド座標（丸めない）を跡の末尾へ足した後、
-     * 吸い付き（要件3の表の行6〜9）：追従のmousemoveのCtrl（hasCtrlModifier）が無ければ補助のfindFreehandSnap(#drawStartSnap, 跡, カーソル位置)の結果を#drawEndSnapに控えて表示し、
+     * 吸い付き（引いている間の描き終えの側）：追従のmousemoveのCtrl（hasCtrlModifier）が無ければ補助のfindFreehandSnap(#drawStartSnap, 跡, カーソル位置)の結果を#drawEndSnapに控えて表示し、
      * Ctrlがあれば照会せず控えをnull・表示を消す。その後、注入のnotifyFreehandTraceChangeで跡が変わったことを伝える（引いている間はモデルが変わらないため再描画のきっかけにする）。
      * @param {MouseEvent} event 追従のmousemoveイベント
      */
@@ -2064,7 +2064,7 @@ export class InputTracker {
     /**
      * フリーハンドの終了（DragTrackerのonEnd）。控え（#freehandTrace）を先に取り出してnullにし、状態をIDLEへ戻す。
      * 閾値以内で離した（moved偽）ときは跡を捨てるだけで何も作らない・記録しない（選択は押した時点で外れたまま）。
-     * 閾値を超えて離した（moved真）ときは、離した所を跡の末尾へ足し、描き終えの吸い付き（要件3の表の行10〜16）を、解放のイベントのCtrl（hasCtrlModifier）が無ければ
+     * 閾値を超えて離した（moved真）ときは、離した所を跡の末尾へ足し、描き終えの吸い付きを、解放のイベントのCtrl（hasCtrlModifier）が無ければ
      * 離した所で補助のfindFreehandSnap(#drawStartSnap, 跡, 離した所)を照会し直した結果、Ctrlがあれば照会せずnullにして（最後のmousemoveの結果は使わない）、
      * 図形種別が今もフリーハンドなら補助のcommitFreehandLine(跡, 図形種別, #drawStartSnap, 描き終えの吸い付き)へ渡す
      * （当てはめ・閉じるかの判定・つなぐ向き・確定・記録・選択は補助の側。結果が作れなければ何も起きない）。
