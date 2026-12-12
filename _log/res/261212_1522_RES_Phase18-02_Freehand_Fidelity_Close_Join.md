@@ -271,7 +271,7 @@ REQ【着手の時点の前提】の各項を実コードで確かめ、すべ�
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク8: 確定で吸い付きを使う（`EndpointSnapper.commitFreehandLine`の閉じる・描き足し・つなぐ）
+*   [x] タスク8: 確定で吸い付きを使う（`EndpointSnapper.commitFreehandLine`の閉じる・描き足し・つなぐ）
     *   **監査** : あり（確定の手順の変更）
     *   **対象ファイル** :
         *   `./js/edit/EndpointSnapper.js` :（更新）
@@ -403,7 +403,9 @@ REQ【着手の時点の前提】の各項を実コードで確かめ、すべ�
 
 ### タスク8: 確定で吸い付きを使う（`EndpointSnapper.commitFreehandLine`の閉じる・描き足し・つなぐ）
 *   **作業内容** :
-    *   （未記入）
+    *   `EndpointSnapper`：`commitFreehandLine(trace, tool, startSnap = null, endSnap = null)`を2章「確定の手順」のとおりに実装（始点への吸い付きで`buildFreehandClosedPath`→閉じられなければ開いた線へ。相手を`getEditableShapes()`から探し、無ければ`null`扱い。つなぐ端は非公開`#toFreehandJoint`（`lineEndpointHandleOf`）。両方`null`は今の手順で、非公開`#startAndCommitFreehand`に切り出し。それ以外は`buildFreehandPath(…, {start, end})`→`#reflectDrawnJoin`）。`#reflectDrawnJoin`は結果を置き換えたかの真偽値を返す（ほかの呼び手は戻り値を使わない）。importに`lineEndpointHandleOf`・`buildFreehandClosedPath`を追加。クラスJSDocの「いつも開いた新しいパス」・前提・通知の回数・終えた結果の選択、`commitFreehandLine`のJSDocに表10〜16の対応を書いた。
+    *   `startSnap`が非`null`のときの始点への吸い付き（`endSnap`）は`null`と同じに扱う。
+    *   テスト：`test/edit/EndpointSnapper.freehandJoin.test.js`（新規）。表10〜16・吸い付くだけ・ロック・相手が消えた・計画`null`・相手の点と区間の値が不変・点の種類3通り・跡を書き換えない。`node --test`は6630件すべて合格（fail 0）、`node tools/check-rules.js`は終了コード0。
 
 ### タスク9: 入力（`InputTracker`で押す・引く・離すときに吸い付きを照会して補助へ渡す）
 *   **作業内容** :
@@ -442,3 +444,4 @@ REQ【着手の時点の前提】の各項を実コードで確かめ、すべ�
 *   **タスク2で決めたこと**：`resolveDrawnToolMode`の表の行を足したため、`moveDrawnTip`・`addDrawnPoint`・`removeLastDrawnPoint`・`buildFinishedDrawnLine`・`applyDrawnLinePress`も`'freehand'`を表の行として受け付けるようになる（計画どおり。フリーハンドは作成途中の線を持たず呼ばれない。表の JSDoc に書いた）。`lineEndpointHandleOf`は計画のとおり、直線の区間（種類の文字列）を`null`とし、`Line`の`toJSON()`も`null`になる。
 *   **精度の欄の0.5の倍数でない値**：要件1「範囲の中ならそのまま使う」のとおり、手で打った1.3なども受ける。欄の矢印は、ブラウザの`step`の決まりで0.5の倍数へ寄る。
 *   **タスク5で決めたこと**：`resolveFreehandToleranceInput`は第2引数の`previous`が正しくなければ初期値。`FreehandToleranceSettings.onChange`の通知は引数なし（`TransformInputSettings`と同じ。`main.js`は`getTolerance()`で読む）。`Number('0x10')`のように`Number()`が読める16進などの文字列も数として受ける（計画の「`Number(…)`が有限なら」のとおり）。
+*   **タスク8で決めたこと**：描き足しの結果の最後の点は、描き終えの吸い付きがないとき当てはめの最後の点（間引き後）で、跡の最後の点とわずかに違うことがある（既存の当てはめの決まり。`end`を渡したときだけ終点を跡の最後の点にする）。短い直線の跡でも閉じる指定なら閉じたパスができる（点3つ以上なら作る）ので、「閉じた形が作れなければ開いた線」は当てはめが`null`のときだけ働く。

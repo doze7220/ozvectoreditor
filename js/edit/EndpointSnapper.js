@@ -28,7 +28,8 @@ import {
     applyDrawnLinePress,
     getDrawnTip,
     isDrawnLineTool,
-    listDrawnPointHandleNames
+    listDrawnPointHandleNames,
+    lineEndpointHandleOf
 } from '../shapes/PathJoinRules.js';
 import { DRAWN_LINE_PRESS_ACTION, resolveDrawnLinePress } from '../shapes/DrawnLinePressRules.js';
 import {
@@ -38,7 +39,7 @@ import {
     isVertexSnapDrawStartShapeType,
     isVertexSnapDrawEndShapeType
 } from '../shapes/VertexSnapRules.js';
-import { isFreehandTool, resolveFreehandFitLengths, buildFreehandPath } from '../shapes/FreehandRules.js';
+import { isFreehandTool, resolveFreehandFitLengths, buildFreehandPath, buildFreehandClosedPath } from '../shapes/FreehandRules.js';
 
 /**
  * ペンの押下の種類（`beginDrawnLinePress`の結果）。`InputTracker`は`anchor`・`withHandles`だけを読み、ほかは不透明に`EndpointSnapper`へ渡し返す。
@@ -79,10 +80,10 @@ import { isFreehandTool, resolveFreehandFitLengths, buildFreehandPath } from '..
  *   - 描いている間に元の線を含めた結合後の形を見せる仕組みを持たない（結合は終えるときの`#reflectDrawnJoin`で初めてモデルへ反映する）。
  *   - 線を引く手順は、`Enter`や`Ctrl`＋クリックでの線の終了・線を引いている途中の「やり直し」で点を戻す仕組みを持たない
  *     （点を戻すのは取り消しの`removeDrawnLinePoint`。やり直しは`InputTracker.abortOngoingOperation`が作成途中の線を捨てる）。
- *     ドラッグによるフリーハンドの線は`commitFreehandLine`が、当てはめた結果を吸い付き・描き足し・結合なしで確定する（いつも開いた新しいパス）。
+ *     ドラッグによるフリーハンドの線は`commitFreehandLine`が、当てはめた結果を、吸い付きに応じて閉じる・描き足す・つなぐ・開いた新しいパスとして確定する。
  *
  * 前提（呼び出し側の責務）:
- *   - `commitDrawnLine`は作成途中の線があるときに呼ぶ。`commitFreehandLine`は作成途中の図形が無いときに呼ぶ（仮の作成途中の図形を自分で作って確定する）。
+ *   - `commitDrawnLine`は作成途中の線があるときに呼ぶ。`commitFreehandLine`は作成途中の図形が無いときに呼ぶ（仮の作成途中の図形を自分で作って確定する。吸い付きは省いてよく、省くと吸い付きなし）。
  *   - 線を引く手順のメソッド（`findDrawnLineSnap`・`getDrawnLineLastPoint`・`moveDrawnLineTip`・`clickDrawnLine`・`finishDrawnLine`・`removeDrawnLinePoint`）は、
  *     作成途中の線があるとき（`isDrawingLine()`が真のとき）に呼ぶ。
  *   - 押下の手順は`acceptsDrawnLinePress`が真のツールだけ、`beginDrawnLinePress`（押した時点）→`previewDrawnLinePress`（引いている間。何度でも）→
@@ -100,11 +101,12 @@ import { isFreehandTool, resolveFreehandFitLengths, buildFreehandPath } from '..
  *   `finishDrawnLine`は点が始点だけのとき`cancelDraft`（1回）、吸い付きなしで終えるとき`replaceDraft`と`commitDraft`（各1回）と`setSelection`（1回）、描き始めが端点のとき`cancelDraft`と`replaceShape`（各1回）と`setSelection`（1回。計画が`null`のときは`cancelDraft`のみ）。
  *   `removeDrawnLinePoint`は`replaceDraft`（1回）または`cancelDraft`（1回）。
  *   `moveDrawnLineTip`は`replaceDraft`（1回。作成途中の線が続けて引く線の形でなければ何も呼ばない）。
- *   `commitFreehandLine`は作れたとき`startDraft`・`replaceDraft`・`commitDraft`・`setSelection`の各1回（記録は1件）、作れないときは0回。
+ *   `commitFreehandLine`は、閉じる・吸い付きなしのとき`startDraft`・`replaceDraft`・`commitDraft`・`setSelection`の各1回（記録は1件）、
+ *   描き足し・つなぐときは`replaceShape`・`setSelection`の各1回（記録は1件。作成途中の図形が無いので`cancelDraft`は何もしない）、作れないときは0回。
  *   `previewDrawnLinePress`・`cancelDrawnLinePress`は`replaceDraft`（各1回。記録しない）。`finishDrawnLinePress`は`start`・`addPoint`で`replaceDraft`（1回）、
  *   `close`で`replaceDraft`と`commitDraft`（各1回）と`setSelection`（1回）、`join`で`commitDrawnLine`と同じ、`finish`で`finishDrawnLine`と同じ。記録は確定の1件だけ。
  *
- * 終えた結果の選択: 線を終える2つの共通の手順（`#commitDrawnShape`（`commitFreehandLine`も通る）・`#reflectDrawnJoin`）は、記録の確定（`commitEdit`）の後に結果の図形だけを`model.setSelection([id], { keepsCollapsed: true })`で選ぶ
+ * 終えた結果の選択: 線を終える2つの共通の手順（`#commitDrawnShape`・`#reflectDrawnJoin`。`commitFreehandLine`はどちらも通る）は、記録の確定（`commitEdit`）の後に結果の図形だけを`model.setSelection([id], { keepsCollapsed: true })`で選ぶ
  *   （作成モードのペン・曲線のツール・フリーハンドで描いたパスを選んだままにするため。記録の中身は変わらない）。四角・円・弧は`InputTracker`が`commitDraft`を直接呼ぶためここを通らず、何も選ばない。
  */
 export class EndpointSnapper {
@@ -332,27 +334,90 @@ export class EndpointSnapper {
     }
 
     /**
-     * フリーハンドの跡を当てはめた線として確定する（吸い付き・描き足し・結合なしのいつも開いた新しいパス）。記録は1件。
+     * フリーハンドの跡を当てはめた線として確定する（閉じる・描き足し・つなぐ・開いた新しい線）。記録は1件。
+     * 吸い付くだけ（ほかの図形の頂点）・スナップは使わない（`#toUsableSnap`が吸い付くだけを`null`にする）。
      *
      * 処理順:
-     *   1. `buildFreehandPath(trace, resolveFreehandFitLengths(screenLengthToWorld, getFreehandTolerance()))`。`null`なら何も呼ばず`false`（記録しない）。
-     *   2. `model.startDraft(結果の始点.x, 結果の始点.y, tool)`（仮の作成途中の図形。`replaceDraft`が作成途中の図形を要するため）。
-     *   3. `#commitDrawnShape(結果)`（`replaceDraft`で直前に使った値を当て、記録の中で`commitDraft`し、確定した図形を選ぶ）。`true`を返す。
-     * 作成途中の図形は同じ呼び出しの中で作って確定するので、画面には出ない。`trace`は書き換えない。
+     *   1. `startSnap`・`endSnap`を`#toUsableSnap`に通す。`lengths = resolveFreehandFitLengths(screenLengthToWorld, getFreehandTolerance())`。
+     *   2. `endSnap`が始点への吸い付き（`isDrawnStartSnap`）で`startSnap`が`null`なら、`buildFreehandClosedPath(trace, lengths)`。
+     *      作れたら`startDraft`（結果の始点）→`#commitDrawnShape(閉じたパス)`で`true`（表の10。点3つ以上の閉じた新しい図形）。作れなければ`endSnap = null`として続ける（開いた新しい線）。
+     *      `startSnap`が`null`でないときの始点への吸い付きは`null`と同じに扱う。
+     *   3. 各吸い付きの相手を`model.getEditableShapes()`から`shapeId`で探す。無ければその吸い付きを`null`にする（跡を捨てず開いた線にする）。
+     *      あれば`{ point: 吸い付いた端点の座標, handle: lineEndpointHandleOf(相手.toJSON(), 端) }`（つなぎ目の向きは`buildFreehandPath`が決める）。
+     *   4. 両方`null`なら`buildFreehandPath(trace, lengths)` → `startDraft` → `#commitDrawnShape`（表の15の描き始めの吸い付きなし・16。開いた新しい線）。
+     *   5. それ以外は`buildFreehandPath(trace, lengths, { start, end })`（描き始め・描き終えの点は端点の座標に合わせる。`null`なら`false`）→
+     *      `#reflectDrawnJoin(path, startSnap, endSnap, tool)`（`planDrawnLineJoin`はツールの種類の表のフリーハンドの行。許容距離は`JOIN_TOLERANCE_SCREEN_PX`）。結果の真偽値を返す。
+     *
+     * 表（`InputTracker`の離したとき）との対応: 10＝2.の閉じた形、11＝描き始めのみ吸い付き（描き足し。Aのid・位置を保つ）、12＝描き終えのみ吸い付き（逆向きに描き足し）、
+     * 13＝両方が同じ線Aのもう一方の端（Aが閉じる）、14＝両方が別の線（A・跡・Bが1本。基準は重なり順で奥の線・新しいid）、
+     * 15＝`Ctrl`の離した側は呼び出し側が`null`を渡す、16＝両方`null`（開いた新しい線）。いずれも記録は1件で、結果の図形だけを選ぶ。
+     * 計画が`null`（足せる点が無い等）のときは何も作らず`false`（ペンと同じ。作成途中の図形は捨てる）。作成途中の図形は同じ呼び出しの中で作って確定するので、画面には出ない。`trace`は書き換えない。
      * @param {Array<{x: number, y: number}>} trace フリーハンドの跡（ワールド座標）
-     * @param {*} tool ツールの種類（解釈せず`startDraft`へ渡す）
+     * @param {*} tool ツールの種類（解釈せず`startDraft`・`planDrawnLineJoin`へ渡す）
+     * @param {import('../shapes/EndpointSnapRules.js').SnapTarget|import('../shapes/VertexSnapRules.js').VertexSnap|null} [startSnap] 描き始めの吸い付き。省くと吸い付きなし
+     * @param {import('../shapes/EndpointSnapRules.js').SnapTarget|import('../shapes/EndpointSnapRules.js').DrawnStartSnap|import('../shapes/VertexSnapRules.js').VertexSnap|null} [endSnap] 描き終えの吸い付き。省くと吸い付きなし
      * @returns {boolean} 線を作って確定したか（作れないときfalse）
      */
-    commitFreehandLine(trace, tool) {
-        const tolerance = this.#getFreehandTolerance?.();
-        const path = buildFreehandPath(trace, resolveFreehandFitLengths(this.#screenLengthToWorld, tolerance));
+    commitFreehandLine(trace, tool, startSnap = null, endSnap = null) {
+        startSnap = this.#toUsableSnap(startSnap);
+        endSnap = this.#toUsableSnap(endSnap);
+        const lengths = resolveFreehandFitLengths(this.#screenLengthToWorld, this.#getFreehandTolerance?.());
+        if (isDrawnStartSnap(endSnap) && (startSnap === null || startSnap === undefined)) {
+            const closed = buildFreehandClosedPath(trace, lengths);
+            if (closed !== null) {
+                this.#startAndCommitFreehand(closed, tool);
+                return true;
+            }
+            endSnap = null;
+        }
+        if (isDrawnStartSnap(endSnap)) {
+            endSnap = null;
+        }
+        const start = this.#toFreehandJoint(startSnap);
+        const end = this.#toFreehandJoint(endSnap);
+        if (start === null && end === null) {
+            const path = buildFreehandPath(trace, lengths);
+            if (path === null) {
+                return false;
+            }
+            this.#startAndCommitFreehand(path, tool);
+            return true;
+        }
+        const path = buildFreehandPath(trace, lengths, { start, end });
         if (path === null) {
             return false;
         }
+        return this.#reflectDrawnJoin(path, start === null ? null : startSnap, end === null ? null : endSnap, tool);
+    }
+
+    /**
+     * フリーハンドの吸い付きから、相手の線の端のつなぐ端（`FreehandJoint`）を作る。相手が`getEditableShapes()`に無い・吸い付きが無いときは`null`。
+     * @param {import('../shapes/PathJoinRules.js').EndpointRef|null|undefined} snap 吸い付き（`#toUsableSnap`を通したもの。始点への吸い付きは渡さない）
+     * @returns {{point: {x: number, y: number}, handle: ({x: number, y: number}|null)}|null} つなぐ端
+     */
+    #toFreehandJoint(snap) {
+        if (snap === null || snap === undefined) {
+            return null;
+        }
+        const target = this.#model.getEditableShapes().find((s) => s.id === snap.shapeId);
+        if (target === undefined) {
+            return null;
+        }
+        return {
+            point: { x: snap.x, y: snap.y },
+            handle: lineEndpointHandleOf(target.toJSON(), snap.end)
+        };
+    }
+
+    /**
+     * 当てはめた線を、仮の作成途中の図形（始点は結果の始点）を作ってから確定する（記録は1件）。
+     * @param {Object} path `buildFreehandPath`・`buildFreehandClosedPath`の結果
+     * @param {*} tool ツールの種類（解釈せず`startDraft`へ渡す）
+     */
+    #startAndCommitFreehand(path, tool) {
         const start = path.points[0];
         this.#model.startDraft(start.x, start.y, tool);
         this.#commitDrawnShape(path);
-        return true;
     }
 
     /**
@@ -837,6 +902,7 @@ export class EndpointSnapper {
      * @param {import('../shapes/PathJoinRules.js').EndpointRef|null} endSnap 描き終えの点が吸い付いた端点
      * @param {string} tool ツールの種類（解釈せず`planDrawnLineJoin`へ渡す）
      * @param {{start: ({x: number, y: number}|null), end: ({x: number, y: number}|null)}} [handles] 相手の線の端点の区間へ当てるヒゲ。押したまま引くペンだけ非`null`を渡す
+     * @returns {boolean} 結果の図形で置き換えたか（計画が`null`で何も起きなかったときfalse。`commitFreehandLine`だけが使う）
      */
     #reflectDrawnJoin(drawn, startSnap, endSnap, tool, handles = { start: null, end: null }) {
         const plan = drawn === null || drawn === undefined
@@ -852,7 +918,7 @@ export class EndpointSnapper {
             );
         this.#model.cancelDraft();
         if (plan === null) {
-            return;
+            return false;
         }
 
         this.#editRecorder.beginEdit();
@@ -865,5 +931,6 @@ export class EndpointSnapper {
         if (resultId !== null && resultId !== undefined) {
             this.#model.setSelection([resultId], { keepsCollapsed: true });
         }
+        return true;
     }
 }
