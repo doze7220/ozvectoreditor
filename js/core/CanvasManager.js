@@ -1,6 +1,6 @@
 /**
- * 責務：Canvas要素への純粋な描画処理（背景の塗り・下絵の画像と枠・角のハンドル・グリッド・原点表示・アウトライン表示・選択矩形・吸い付きの表示・頂点のハンドル・曲線のヒゲ・選択全体の外枠とそのハンドル・グラデーションのハンドルと引き直しの線・フリーハンドの跡・複合パス・フォルダの不透明度・切り抜きの描画（描く単位ごとの呼び分け。描く単位1つの描き方は`DrawUnitRenderer`）・選んでいる図形以外を薄く描くこと（どの単位かは`DimUnselectedRules`、まとめて薄く描く描き方は`OpacityLayerRenderer`）を含む）のみを担う。
- * 描画変換は引数で受け取った値から、配色は引数で選ばれた配色の組（モジュール定数。下絵の枠の色・ヒゲの色は引数の色の値）から毎フレーム設定し、状態は保持しない。
+ * 責務：Canvas要素への純粋な描画処理（背景の塗り・下絵の画像と枠・角のハンドル・グリッド・原点表示・アウトライン表示・選択矩形・吸い付きの表示・頂点のハンドル・点が入る位置の印・曲線のヒゲ・選択全体の外枠とそのハンドル・グラデーションのハンドルと引き直しの線・フリーハンドの跡・複合パス・フォルダの不透明度・切り抜きの描画（描く単位ごとの呼び分け。描く単位1つの描き方は`DrawUnitRenderer`）・選んでいる図形以外を薄く描くこと（どの単位かは`DimUnselectedRules`、まとめて薄く描く描き方は`OpacityLayerRenderer`）を含む）のみを担う。
+ * 描画変換は引数で受け取った値から、配色は引数で選ばれた配色の組（モジュール定数。下絵の枠の色・ヒゲの色・頂点のハンドルの色・点が入る位置の印の色は引数の色の値）から毎フレーム設定し、状態は保持しない。
  */
 import { computeGridSpacing } from './GridSpacingRules.js';
 import { buildDrawUnits } from './CompoundPathRules.js';
@@ -28,9 +28,10 @@ const DEFAULT_VIEW = Object.freeze({ scale: 1, offsetX: 0, offsetY: 0 });
  * - `dark`：黒の背景用（白系は黒の上で薄く見えやすいため透明度を少し上げている）。
  * 軸線（`originAxis`）はグリッドの太線（`gridMajor`）より濃くして区別する。軸線はグリッド線と重なって描かれるため、色を変えるときは見分けやすさを確かめ直す。
  * 背景の色はこの組が唯一の定義箇所で、CSSには置かない（`index.html`の`#editor-canvas`に背景色を付けない）。
- * ホバーの強調・ハンドル・頂点のハンドル・外枠とそのハンドル・グラデーションのハンドルと引き直しの線・範囲選択の矩形・吸い付きの表示の色はこの組に含めず、白黒どちらの組でも同じ固定色で描く。
+ * ホバーの強調・ハンドル・外枠とそのハンドル・グラデーションのハンドルと引き直しの線・範囲選択の矩形の色はこの組に含めず、白黒どちらの組でも同じ固定色で描く。
  * 下絵の枠の色はこの組にも固定色にも含めず、`render`の引数`underlayFrameColor`で受け取る（正本は`index.html`の配色の定義の`--color-underlay-frame`。`main.js`が読んで渡す）。
  * ヒゲの線と先の印の色も同じく、`render`の引数`bezierHandleColor`で受け取る（正本は`--color-bezier-handle`）。
+ * 頂点のハンドル・吸い付きの表示・下絵の角のハンドルの青は`vertexHandleColor`（正本は`--color-vertex-handle`）、点が入る位置の印の色は`insertionMarkerColor`（正本は`--color-insertion-marker`）で受け取る。
  * 組は白と黒の2つだけで、それ以外の背景色やダークモードは持たない。
  * @type {Readonly<{light: Readonly<ColorScheme>, dark: Readonly<ColorScheme>}>}
  */
@@ -107,23 +108,12 @@ const SELECTION_RECT_DASH = Object.freeze([4, 3]);
 const SNAP_INDICATOR_SIZE = 8;
 
 /**
- * 結合する吸い付き（端点への吸い付き）の表示の塗りの色。枠も同じ青（`SNAP_INDICATOR_STROKE_COLOR`）で、頂点の選択で選んだ点（青の塗り・青の枠）と同じ見た目になる。
- * @type {string}
- */
-const SNAP_INDICATOR_FILL_COLOR = '#4a90e2';
-
-/**
  * 吸い付くだけ（ほかの図形の頂点への吸い付き。結合しない）の表示の中の色。白にする。
- * 枠は結合する吸い付きと同じ青で太く（`SNAP_INDICATOR_VERTEX_LINE_WIDTH`）描くので、中に白い点が残る形になり、選ばれていない頂点のハンドル（白の四角・細い青の枠）と見分けられる。
+ * 枠は結合する吸い付きと同じ色（`render`の引数`vertexHandleColor`）で太く（`SNAP_INDICATOR_VERTEX_LINE_WIDTH`）描くので、中に白い点が残る形になり、選ばれていない頂点のハンドル（白の四角・細い枠）と見分けられる。
+ * 結合する吸い付きの塗りと枠の色は定数に持たず、`vertexHandleColor`で受け取る。
  * @type {string}
  */
 const SNAP_INDICATOR_VERTEX_FILL_COLOR = '#ffffff';
-
-/**
- * 吸い付きの表示の枠の色（結合する吸い付き・吸い付くだけの両方。頂点のハンドルの枠と同じ青）。
- * @type {string}
- */
-const SNAP_INDICATOR_STROKE_COLOR = '#4a90e2';
 
 /**
  * 結合する吸い付きの表示の枠の太さ（スクリーン座標のCSSピクセル）。描画時に`÷ view.scale`して画面上一定にする。
@@ -148,11 +138,18 @@ const VERTEX_HANDLE_LINE_WIDTH = 1.5;
 /** 選ばれていない頂点のハンドルの塗りの色。 */
 const VERTEX_HANDLE_FILL_COLOR = '#ffffff';
 
-/** 選ばれている頂点のハンドルの塗りの色（枠と同じ青で見分ける）。 */
-const VERTEX_HANDLE_SELECTED_FILL_COLOR = '#4a90e2';
+/**
+ * 点が入る位置の印（区間と直角の短い線）の長さ（画面上のpx）。描画時に`÷ view.scale`して画面上一定にする。色は`render`の引数`insertionMarkerColor`。
+ * 目安の値で、テストプレイで見え方を見て変えてよい。
+ * @type {number}
+ */
+const INSERTION_MARKER_LENGTH = 12;
 
-/** 頂点のハンドルの枠の色。 */
-const VERTEX_HANDLE_STROKE_COLOR = '#4a90e2';
+/**
+ * 点が入る位置の印の線の太さ（画面上のpx）。描画時に`÷ view.scale`して画面上一定にする。
+ * @type {number}
+ */
+const INSERTION_MARKER_LINE_WIDTH = 1;
 
 /** ヒゲの線（点→先）の太さ（画面上のpx）。描画時に`÷ view.scale`して画面上一定にする。色は`render`の引数`bezierHandleColor`。 */
 const BEZIER_HANDLE_LINE_WIDTH = 1;
@@ -278,7 +275,7 @@ export class CanvasManager {
      * 描画変換は毎フレーム`setTransform`で「dpr × ビュー変換」を明示設定する（累積させない）。
      * 図形・選択矩形はワールド座標で描画される。
      * outline・darkBackground・showGridの省略時は、白の背景・グリッドあり・通常描画になる。
-     * 図形の色は配色の組で変えない（黒い線の図形は黒の背景では見えない。仕様）。ハンドル・ホバーの強調・範囲選択の矩形・吸い付きの表示の色も配色の組で変えない。
+     * 図形の色は配色の組で変えない（黒い線の図形は黒の背景では見えない。仕様）。ハンドル・ホバーの強調・範囲選択の矩形・吸い付きの表示・点が入る位置の印の色も配色の組で変えない。
      * 軸線・原点マークは、グリッドを隠していても描く（原点はスプライトの基準点のため）。
      * 描画の既知の制約：線なしの塗りどうしが辺を共有すると、座標をぴったり合わせてもアンチエイリアスで境目にごく薄い線が見える
      * （ズームしても幅は画面上1px程度。座標がずれていた場合のすき間はズームするほど広がる）。
@@ -293,15 +290,16 @@ export class CanvasManager {
      *   （隠した図形と同じく出さない。`unit.shapes`をなぞって`drawOutline`・`drawHover`を呼ぶ今の流れのままでそうなるので、外れた図形を別に描き足さない）。
      *   outlineが真なら不透明度をかけず、`unit.shapes`の図形ごとに drawOutline（＋ホバー中図形の drawHover）。
      *   複合パス・フォルダが無ければ図形ごとの描画だけが並ぶ）
-     * → 下絵の枠と角のハンドル（`underlay.frame`が真で`underlayFrameColor`が空でないとき。描く単位の後・頂点のハンドルの前）
+     * → 下絵の枠と角のハンドル（`underlay.frame`が真で`underlayFrameColor`が空でないとき。描く単位の後・頂点のハンドルの前。角のハンドルの枠は`vertexHandleColor`で、空ならハンドルだけ描かない）
+     * → (1-2)点が入る位置の印（insertionMarker。下絵の枠の後・ヒゲの線の前。線の色は`insertionMarkerColor`で、空なら描かない。省略・nullなら描かない）
      * → (1-3)ヒゲの線（bezierHandles。点→先。頂点のハンドルの前。`bezierHandleColor`が空なら描かない）
-     * → (2)頂点のハンドル（vertexHandles。全図形の描画後・作成中の図形の前）
+     * → (2)頂点のハンドル（vertexHandles。全図形の描画後・作成中の図形の前。枠と選んだ点の塗りは`vertexHandleColor`で、空なら描かない）
      *   → (2-1)ヒゲの先の印（bezierHandles。頂点のハンドルの後。先が点に重なっても見えるように後に描く。`bezierHandleColor`が空なら描かない）
      *   → (2-2)外枠とそのハンドル（scaleFrame。頂点のハンドルの後・作成中の図形の前。省略・nullなら描かない）
      *   → (2-3)グラデーションのハンドル（gradientHandles。外枠の後。省略・nullなら描かない）
      *   → (2-4)引き直しの線（gradientDrawLine。グラデーションのハンドルの後・作成中の図形の前。省略・nullなら描かない）
      *   → (2-5)フリーハンドの跡（freehandTrace。引き直しの線の後・作成中の図形の前。1pxの実線。`bezierHandleColor`が空なら描かない。省略・nullなら描かない）
-     * → (3)作成中の図形 → (3-1)線を引いている途中の点（draftVertexHandles。作成中の図形の後・吸い付きの表示の前）→ (3-2)吸い付きの表示 → (4)選択矩形。
+     * → (3)作成中の図形 → (3-1)線を引いている途中の点（draftVertexHandles。作成中の図形の後・吸い付きの表示の前。色は`vertexHandleColor`）→ (3-2)吸い付きの表示（枠と結合する吸い付きの塗りは`vertexHandleColor`で、空なら描かない）→ (4)選択矩形。
      * 状態・図形種別・グラデーションの値の決まりを判定せず、渡された位置を描くだけ。
      * 頂点のハンドルを全図形の描画後にまとめて描くのは、複数選択時に前面の図形が背面図形のハンドルを覆い隠さないためである。
      * @param {Array<Object>} shapes - draw(ctx) / drawOutline(ctx, viewScale, color) / drawHover(ctx, viewScale) メソッドを持つ図形オブジェクトの配列
@@ -313,6 +311,10 @@ export class CanvasManager {
      * @param {Array<{shapeId?: string, name?: string, anchor: {x: number, y: number}, tip: {x: number, y: number}}>} [state.bezierHandles] -
      *     描くヒゲ（ワールド座標。`collectBezierHandles`の結果と、ペンで押したまま引いている間のヒゲ（`shapeId`・`name`なし）を続けたもの。`anchor`・`tip`だけを読み、同じ色・描き方で描く）。線は頂点のハンドルの前、先の印は後に描く。省略時は空配列
      * @param {string} [state.bezierHandleColor] - ヒゲの線と先の印、およびフリーハンドの跡の線の色（CSSの色の文字列）。呼び出し側が配色の定義から読んで渡す。省略時・空文字はヒゲも跡も描かない
+     * @param {string} [state.vertexHandleColor] - 頂点のハンドルの枠と選んだ点の塗り・吸い付きの表示の青・下絵の角のハンドルの枠の色（CSSの色の文字列。正本は`--color-vertex-handle`）。呼び出し側が配色の定義から読んで渡す。省略時・空文字は頂点のハンドルと吸い付きの表示を描かず、下絵の角のハンドルも描かない
+     * @param {{point: {x: number, y: number}, tangent: {x: number, y: number}}|null} [state.insertionMarker] -
+     *     点が入る位置の印（ワールド座標の位置と、その位置の区間の接線の向き（長さ1）。印は接線に直角の短い線）。下絵の枠の後・ヒゲの線の前に描く。省略時・nullは描かない
+     * @param {string} [state.insertionMarkerColor] - 点が入る位置の印の線の色（CSSの色の文字列。正本は`--color-insertion-marker`）。呼び出し側が配色の定義から読んで渡す。省略時・空文字は印を描かない
      * @param {Array<{x: number, y: number}>|null} [state.freehandTrace] -
      *     フリーハンドで引いている間のマウスの跡（ワールド座標の点の並び。図形ではない）。引き直しの線の後・作成中の図形の前に1pxの実線で描く。省略時・nullは描かない
      * @param {{bounds: {minX: number, minY: number, maxX: number, maxY: number}, handles: Array<{name: string, x: number, y: number}>, corners?: Array<{x: number, y: number}>}|null} [state.scaleFrame] -
@@ -353,9 +355,9 @@ export class CanvasManager {
      * @param {string} [state.underlayFrameColor] - 下絵の枠の線の色（CSSの色の文字列）。呼び出し側が配色の定義から読んで渡す。省略時・空文字は枠を描かない
      * @param {Set<string>|null} [state.focusShapeIds] - さわっている図形（選んでいる図形・描いている図形）のidの集合。`null`（省略時）なら薄くしない。
      *     作るのは`DimUnselectedRules.resolveFocusShapeIds`で、値は引数で受け取りモデル・表示の状態を持たない。
-     *     背景・下絵・グリッド・原点・ヒゲ・頂点のハンドル・外枠・グラデーションのハンドル・フリーハンドの跡・作成中の図形・線を引いている途中の点・吸い付きの表示・選択矩形・ホバーの強調は薄くしない
+     *     背景・下絵・グリッド・原点・点が入る位置の印・ヒゲ・頂点のハンドル・外枠・グラデーションのハンドル・フリーハンドの跡・作成中の図形・線を引いている途中の点・吸い付きの表示・選択矩形・ホバーの強調は薄くしない
      */
-    render(shapes, { hoveredId = null, draftShape = null, selectionRect = null, view = DEFAULT_VIEW, snapPoint = null, snapPointVertex = false, outline = false, darkBackground = false, showGrid = true, vertexHandles = [], draftVertexHandles = [], scaleFrame = null, compoundPaths = [], gradientHandles = null, gradientDrawLine = null, shapeOpacities = new Map(), measureShapeBounds = () => null, groupLayers = [], measureGroupBounds = () => null, clipLayers = [], underlay = null, underlayFrameColor = '', bezierHandles = [], bezierHandleColor = '', focusShapeIds = null, freehandTrace = null } = {}) {
+    render(shapes, { hoveredId = null, draftShape = null, selectionRect = null, view = DEFAULT_VIEW, snapPoint = null, snapPointVertex = false, outline = false, darkBackground = false, showGrid = true, vertexHandles = [], draftVertexHandles = [], scaleFrame = null, compoundPaths = [], gradientHandles = null, gradientDrawLine = null, shapeOpacities = new Map(), measureShapeBounds = () => null, groupLayers = [], measureGroupBounds = () => null, clipLayers = [], underlay = null, underlayFrameColor = '', bezierHandles = [], bezierHandleColor = '', vertexHandleColor = '', insertionMarker = null, insertionMarkerColor = '', focusShapeIds = null, freehandTrace = null } = {}) {
         const dpr = this.#pixelRatio;
         const scheme = darkBackground ? COLOR_SCHEMES.dark : COLOR_SCHEMES.light;
 
@@ -415,14 +417,19 @@ export class CanvasManager {
 
         // 4-2. 下絵の枠（描く単位の後・頂点のハンドルの前。枠を描く指定で、色が空でない文字列のときだけ）
         if (underlay && underlay.frame && typeof underlayFrameColor === 'string' && underlayFrameColor !== '') {
-            this.#drawUnderlayFrame(underlay, view.scale, underlayFrameColor);
+            this.#drawUnderlayFrame(underlay, view.scale, underlayFrameColor, vertexHandleColor);
+        }
+
+        // 4-2-1. 点が入る位置の印（下絵の枠の後・ヒゲの線の前。渡されたときだけ。色が空なら描かない）
+        if (insertionMarker) {
+            this.#drawInsertionMarker(insertionMarker, view.scale, insertionMarkerColor);
         }
 
         // 4-3. ヒゲの線（頂点のハンドルの前。色が空なら描かない）
         this.#drawBezierHandleLines(bezierHandles, view.scale, bezierHandleColor);
 
         // 5. 頂点のハンドルを、全図形の描画後・作成中の図形の前に描画する
-        this.#drawVertexHandles(vertexHandles, view.scale);
+        this.#drawVertexHandles(vertexHandles, view.scale, vertexHandleColor);
 
         // 5-1. ヒゲの先の印（頂点のハンドルの後。先が点に重なっても見える。色が空なら描かない）
         this.#drawBezierHandleTips(bezierHandles, view.scale, bezierHandleColor);
@@ -457,11 +464,11 @@ export class CanvasManager {
         }
 
         // 6-1. 線を引いている途中の点を、作成中の図形の後・吸い付きの表示の前に描画する
-        this.#drawVertexHandles(draftVertexHandles, view.scale);
+        this.#drawVertexHandles(draftVertexHandles, view.scale, vertexHandleColor);
 
         // 6-2. 吸い付きの表示があれば、作成中の図形の上・選択矩形の下に描画する
         if (snapPoint) {
-            this.#drawSnapIndicator(snapPoint, view.scale, snapPointVertex);
+            this.#drawSnapIndicator(snapPoint, view.scale, snapPointVertex, vertexHandleColor);
         }
 
         // 7. 範囲選択中の選択矩形があれば、最前面に描画する
@@ -486,16 +493,17 @@ export class CanvasManager {
     }
 
     /**
-     * 下絵の外周の枠（画面上1pxの実線）と、角のハンドル（見た目は選択全体の外枠のハンドルと同じ。位置は渡された`handles`をそのまま使い、判定しない）を描画する。
+     * 下絵の外周の枠（画面上1pxの実線）と、角のハンドル（白い四角・頂点のハンドルと同じ色の枠。位置は渡された`handles`をそのまま使い、判定しない）を描画する。
      * 呼び出し時点でワールド座標の描画変換が設定済みであることを前提とする。
      * - 線幅は`÷ viewScale`し、画面上で一定にする。倍率が正の有限値でなければ描かない。
-     * - 色は呼び出し側から渡された値を使い、このクラスは色を持たない。
+     * - 色は呼び出し側から渡された値を使い、このクラスは色を持たない。角のハンドルの色が空文字（文字列でない）ならハンドルだけ描かない。
      * - スタイルは`save()`/`restore()`で後続の描画へ残さない。
      * @param {{x: number, y: number, width: number, height: number, handles?: Array<{name: string, x: number, y: number}>}} underlay - 描く下絵（ワールド座標の左上・幅・高さ・角のハンドルの位置）
      * @param {number} viewScale - ビュー変換の倍率（ワールド長 → スクリーン長の係数）
      * @param {string} strokeColor - 枠の線の色（CSSの色の文字列）
+     * @param {string} handleColor - 角のハンドルの枠の色（CSSの色の文字列。`render`の引数`vertexHandleColor`）
      */
-    #drawUnderlayFrame(underlay, viewScale, strokeColor) {
+    #drawUnderlayFrame(underlay, viewScale, strokeColor, handleColor) {
         if (!(viewScale > 0) || !Number.isFinite(viewScale)) {
             return;
         }
@@ -504,10 +512,10 @@ export class CanvasManager {
         this.ctx.lineWidth = UNDERLAY_FRAME_LINE_WIDTH / viewScale;
         this.ctx.setLineDash([]);
         this.ctx.strokeRect(underlay.x, underlay.y, underlay.width, underlay.height);
-        if (Array.isArray(underlay.handles)) {
+        if (Array.isArray(underlay.handles) && typeof handleColor === 'string' && handleColor !== '') {
             const size = VERTEX_HANDLE_SIZE / viewScale;
             this.ctx.lineWidth = VERTEX_HANDLE_LINE_WIDTH / viewScale;
-            this.ctx.strokeStyle = VERTEX_HANDLE_STROKE_COLOR;
+            this.ctx.strokeStyle = handleColor;
             this.ctx.fillStyle = VERTEX_HANDLE_FILL_COLOR;
             for (const handle of underlay.handles) {
                 this.ctx.beginPath();
@@ -565,26 +573,54 @@ export class CanvasManager {
     }
 
     /**
-     * 頂点のハンドル（画面上一定の大きさの白い四角・青い枠。選ばれている頂点は青の塗り）を描画する。
+     * 点が入る位置の印（渡された点を真ん中に、接線の向きに直角な短い線。画面上一定の長さ・太さ）を描画する。
+     * 呼び出し時点でワールド座標の描画変換が設定済みであることを前提とする。
+     * - 長さ・太さは`INSERTION_MARKER_LENGTH`・`INSERTION_MARKER_LINE_WIDTH`を`÷ scale`して画面上で一定にする。
+     * - 倍率が正の有限値でない・色が空文字（文字列でない）・印か接線が無いときは描かない。状態・図形種別は判定しない。
+     * - スタイルは`save()`/`restore()`で後続の描画へ残さない。
+     * @param {{point: {x: number, y: number}, tangent: {x: number, y: number}}|null} marker - 描く印（ワールド座標の位置と、その位置の区間の接線の向き（長さ1））
+     * @param {number} scale - ビュー変換の倍率（ワールド長 → スクリーン長の係数）
+     * @param {string} color - 線の色（CSSの色の文字列。`render`の引数`insertionMarkerColor`）
+     */
+    #drawInsertionMarker(marker, scale, color) {
+        if (!(scale > 0) || !Number.isFinite(scale) || typeof color !== 'string' || color === '' || !marker || !marker.point || !marker.tangent) {
+            return;
+        }
+        const half = INSERTION_MARKER_LENGTH / scale / 2;
+        const normalX = -marker.tangent.y;
+        const normalY = marker.tangent.x;
+        this.ctx.save();
+        this.ctx.lineWidth = INSERTION_MARKER_LINE_WIDTH / scale;
+        this.ctx.strokeStyle = color;
+        this.ctx.beginPath();
+        this.ctx.moveTo(marker.point.x - normalX * half, marker.point.y - normalY * half);
+        this.ctx.lineTo(marker.point.x + normalX * half, marker.point.y + normalY * half);
+        this.ctx.stroke();
+        this.ctx.restore();
+    }
+
+    /**
+     * 頂点のハンドル（画面上一定の大きさの白い四角・渡された色の枠。選ばれている頂点は同じ色の塗り）を描画する。
      * 呼び出し時点でワールド座標の描画変換が設定済みであることを前提とする。
      * - 大きさ・線幅は`÷ scale`し、画面上で一定にする。
-     * - 倍率が正の有限値でなければ描かない。
+     * - 倍率が正の有限値でない・色が空文字（文字列でない）のときは描かない。
      * - スタイルは`save()`/`restore()`で後続の描画へ残さない。
      * @param {Array<{shapeId: (string|null), handles: Array<{x: number, y: number, selected: boolean}>}>} vertexHandles - 描くハンドル（`shapeId`は読まない。`null`でもよい）
      * @param {number} scale - ビュー変換の倍率（ワールド長 → スクリーン長の係数）
+     * @param {string} color - 枠の色と、選ばれている頂点の塗りの色（CSSの色の文字列。`render`の引数`vertexHandleColor`）
      */
-    #drawVertexHandles(vertexHandles, scale) {
-        if (!(scale > 0) || !Number.isFinite(scale)) {
+    #drawVertexHandles(vertexHandles, scale, color) {
+        if (!(scale > 0) || !Number.isFinite(scale) || typeof color !== 'string' || color === '') {
             return;
         }
         const size = VERTEX_HANDLE_SIZE / scale;
 
         this.ctx.save();
         this.ctx.lineWidth = VERTEX_HANDLE_LINE_WIDTH / scale;
-        this.ctx.strokeStyle = VERTEX_HANDLE_STROKE_COLOR;
+        this.ctx.strokeStyle = color;
         for (const entry of vertexHandles) {
             for (const handle of entry.handles) {
-                this.ctx.fillStyle = handle.selected ? VERTEX_HANDLE_SELECTED_FILL_COLOR : VERTEX_HANDLE_FILL_COLOR;
+                this.ctx.fillStyle = handle.selected ? color : VERTEX_HANDLE_FILL_COLOR;
                 this.ctx.beginPath();
                 this.ctx.rect(handle.x - size / 2, handle.y - size / 2, size, size);
                 this.ctx.fill();
@@ -632,7 +668,7 @@ export class CanvasManager {
         }
 
         this.ctx.lineWidth = VERTEX_HANDLE_LINE_WIDTH / scale;
-        this.ctx.strokeStyle = VERTEX_HANDLE_STROKE_COLOR;
+        this.ctx.strokeStyle = SCALE_FRAME_STROKE_COLOR;
         this.ctx.fillStyle = VERTEX_HANDLE_FILL_COLOR;
         for (const handle of frame.handles) {
             this.ctx.beginPath();
@@ -781,18 +817,19 @@ export class CanvasManager {
      * - スタイルは`save()`/`restore()`で後続の描画へ残さない。
      * @param {{x: number, y: number}} point - 表示する点（ワールド座標。正方形の中心）
      * @param {number} scale - ビュー変換の倍率（ワールド長 → スクリーン長の係数）
-     * @param {boolean} vertex - 真なら吸い付くだけの表示（中の色が`SNAP_INDICATOR_VERTEX_FILL_COLOR`、線幅が`SNAP_INDICATOR_VERTEX_LINE_WIDTH`）、偽なら結合する吸い付きの表示（`SNAP_INDICATOR_FILL_COLOR`、線幅が`SNAP_INDICATOR_LINE_WIDTH`）
+     * @param {boolean} vertex - 真なら吸い付くだけの表示（中の色が`SNAP_INDICATOR_VERTEX_FILL_COLOR`、線幅が`SNAP_INDICATOR_VERTEX_LINE_WIDTH`）、偽なら結合する吸い付きの表示（塗りが`color`、線幅が`SNAP_INDICATOR_LINE_WIDTH`）
+     * @param {string} color - 枠の色と、結合する吸い付きの塗りの色（CSSの色の文字列。`render`の引数`vertexHandleColor`）。空文字（文字列でない）なら描かない
      */
-    #drawSnapIndicator(point, scale, vertex) {
-        if (!(scale > 0) || !Number.isFinite(scale)) {
+    #drawSnapIndicator(point, scale, vertex, color) {
+        if (!(scale > 0) || !Number.isFinite(scale) || typeof color !== 'string' || color === '') {
             return;
         }
         const size = SNAP_INDICATOR_SIZE / scale;
 
         this.ctx.save();
         this.ctx.lineWidth = (vertex ? SNAP_INDICATOR_VERTEX_LINE_WIDTH : SNAP_INDICATOR_LINE_WIDTH) / scale;
-        this.ctx.fillStyle = vertex ? SNAP_INDICATOR_VERTEX_FILL_COLOR : SNAP_INDICATOR_FILL_COLOR;
-        this.ctx.strokeStyle = SNAP_INDICATOR_STROKE_COLOR;
+        this.ctx.fillStyle = vertex ? SNAP_INDICATOR_VERTEX_FILL_COLOR : color;
+        this.ctx.strokeStyle = color;
         this.ctx.beginPath();
         this.ctx.rect(point.x - size / 2, point.y - size / 2, size, size);
         this.ctx.fill();

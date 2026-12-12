@@ -347,7 +347,7 @@ Graphite の「パスツール」を手本に、点の編集を頂点の選択�
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク11: 点の色と印の描画（`index.html`・`CanvasManager`・`main.js`）
+*   [x] タスク11: 点の色と印の描画（`index.html`・`CanvasManager`・`main.js`）
     *   **監査** : あり（描画の引数の変更とファイルをまたぐ配色）
     *   **対象ファイル** :
         *   `./index.html` :（更新）
@@ -475,7 +475,10 @@ Graphite の「パスツール」を手本に、点の編集を頂点の選択�
 
 ### タスク11: 点の色と印の描画（`index.html`・`CanvasManager`・`main.js`）
 *   **作業内容** :
-    *   (未記入)
+    *   `index.html`：配色の定義に `--color-vertex-handle: var(--color-accent)`・`--color-insertion-marker: color-mix(in srgb, var(--color-accent) 50%, transparent)` を役割のコメント付きで足し（`--color-bezier-handle` の直後）、配色の定義の直前のコメントの「main.js が読む色」の項と「キャンバスの中の色」の例外の項に2つを足した。
+    *   `CanvasManager.js`：`render` に `vertexHandleColor`・`insertionMarker`・`insertionMarkerColor` を足し、定数 `INSERTION_MARKER_LENGTH`（12）・`INSERTION_MARKER_LINE_WIDTH`（1）・`#drawInsertionMarker`（下絵の枠の後・ヒゲの線の前）を足した。定数 `VERTEX_HANDLE_SELECTED_FILL_COLOR`・`VERTEX_HANDLE_STROKE_COLOR`・`SNAP_INDICATOR_FILL_COLOR`・`SNAP_INDICATOR_STROKE_COLOR` を消し、`#drawVertexHandles`（`vertexHandles`・`draftVertexHandles` の両方）・`#drawSnapIndicator`・`#drawUnderlayFrame`（角のハンドル。空ならハンドルだけ描かない）へ色を渡した。`#drawScaleFrame` のハンドルの枠は `SCALE_FRAME_STROKE_COLOR`。先頭の責務定義・`COLOR_SCHEMES` の JSDoc・`render` の JSDoc・`SNAP_INDICATOR_VERTEX_FILL_COLOR` の JSDoc・各描画メソッドの JSDoc を直した。
+    *   `main.js`：`vertexHandleColor`・`insertionMarkerColor` を `bezierHandleColor` と同じ書き方で起動時に読み、`renderCurrentState` で渡した。JSDoc を直した。
+    *   `node --test` は fail 0（6661件）、`node tools/check-rules.js` は終了コード0。
 
 ### タスク12: 点のダブルクリックで角⇔なめらか（`InputTracker`・`main.js`・`VertexEditRules` の古い規則の削除）
 *   **作業内容** :

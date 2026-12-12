@@ -65,7 +65,8 @@
            ・定規の3色（--color-ruler-tick・--color-ruler-label・--color-ruler-cursor-mark）はjs/main.jsが起動時に1回読んでcore/RulerRendererへ渡す（名前を変えるときはmain.jsも直す。配色の切り替えは無いので読み直さない）。
            ・下絵の枠の色（--color-underlay-frame）はjs/main.jsが起動時に1回読んで、描画のたびにcore/CanvasManagerのrenderへ引数で渡す（名前を変えるときはmain.jsも直す。読み直さない）。
            ・ヒゲの色（--color-bezier-handle）もjs/main.jsが起動時に1回読んで、描画のたびにcore/CanvasManagerのrenderへ引数で渡す（名前を変えるときはmain.jsも直す。読み直さない）。
-           ・例外：データURIのSVGの中の色はカスタムプロパティを使えないため値を書き、すぐ上のコメントに「--color-…と同じ値」と書く（ここの値を変えたらそこも直す）。キャンバスの中の色（core/CanvasManager。下絵の枠の色・ヒゲの色は除き、上のとおりここに置く）とスプライトの絵（asset/sprite/）は対象外。JSが要素の style に入れる、利用者の色（図形の色）と、ColorRules が求めた色（カラーピッカーの色相の帯・色の四角の地・アルファの帯・色見本、オプションバーの色の欄の色見本）も対象外。
+           ・頂点のハンドルの色（--color-vertex-handle。点の枠・選んだ点の塗り・吸い付きの表示・下絵の角のハンドルの枠）と、点が入る位置の印の色（--color-insertion-marker）も同じく、js/main.jsが起動時に1回読んでcore/CanvasManagerのrenderへ引数で渡す（名前を変えるときはmain.jsも直す。読み直さない）。
+           ・例外：データURIのSVGの中の色はカスタムプロパティを使えないため値を書き、すぐ上のコメントに「--color-…と同じ値」と書く（ここの値を変えたらそこも直す）。キャンバスの中の色（core/CanvasManager。下絵の枠の色・ヒゲの色・頂点のハンドルの色・点が入る位置の印の色は除き、上のとおりここに置く）とスプライトの絵（asset/sprite/）は対象外。JSが要素の style に入れる、利用者の色（図形の色）と、ColorRules が求めた色（カラーピッカーの色相の帯・色の四角の地・アルファの帯・色見本、オプションバーの色の欄の色見本）も対象外。
            ・color-scheme: darkはブラウザ標準の部品（スクロールバー・チェックボックス）を暗い配色で描かせるため、accent-colorはチェックボックスの印を強調の青にするため、ここに置く */
         :root {
             color-scheme: dark;
@@ -97,6 +98,8 @@
             --color-ruler-label: var(--color-text);  /* 定規の数字（main.jsが読む） */
             --color-underlay-frame: var(--color-accent);  /* 下絵の枠（「下絵」ツール中に下絵の外周に描く線。main.jsが読む） */
             --color-bezier-handle: var(--color-accent);   /* 曲線のヒゲ（頂点の選択で選んだ点から出す、曲がり方のハンドル）の線と先の印。main.jsが読む */
+            --color-vertex-handle: var(--color-accent);   /* 頂点のハンドル（頂点の選択の点）の枠と選んだ点の塗り・吸い付きの表示の青・下絵の角のハンドルの枠。main.jsが読む */
+            --color-insertion-marker: color-mix(in srgb, var(--color-accent) 50%, transparent); /* 点が入る位置の印（選んでいる図形の区間の上にマウスを置いたとき、区間と直角に出す短い線）。強調の青の不透明度50%（目安）。main.jsが読む */
             --color-thumbnail-background: #b0b0b0;   /* 図形の一覧のサムネイルの地 */
             --color-folder-icon: #e8b94a;            /* フォルダの絵 */
             --color-project-icon: #d07bd0;           /* キャンバスの一覧のプロジェクトの絵（フォルダの絵と見分けが付く色） */

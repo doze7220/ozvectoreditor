@@ -132,6 +132,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // ヒゲの線と先の印の色。下絵の枠の色と同じく、配色の定義（:rootの--color-bezier-handle）から起動時に1回だけ読み、
     // renderCurrentStateがcanvasManager.renderへ渡す（CanvasManagerは色を持たない）
     const bezierHandleColor = rootStyle.getPropertyValue('--color-bezier-handle').trim();
+    // 頂点のハンドル（枠・選んだ点の塗り・吸い付きの表示・下絵の角のハンドルの枠）の色と、点が入る位置の印の色。ヒゲの色と同じく、
+    // 配色の定義（:rootの--color-vertex-handle・--color-insertion-marker）から起動時に1回だけ読み、読んだ文字列をそのままrenderCurrentStateがcanvasManager.renderへ渡す
+    // （CanvasManagerは色を持たない。ここで色は計算しない）
+    const vertexHandleColor = rootStyle.getPropertyValue('--color-vertex-handle').trim();
+    const insertionMarkerColor = rootStyle.getPropertyValue('--color-insertion-marker').trim();
 
     // 3. ViewTransform (ビュー変換：表示倍率・オフセットの保持とスクリーン⇔ワールド座標変換)
     const viewTransform = new ViewTransform();
@@ -351,6 +356,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * フリーハンドで引いている間の跡（図形ではない）は`inputTracker.getFreehandTraceView()`（`InputTracker`の控え）を`freehandTrace`として渡す（線の色は`bezierHandleColor`。描くのはCanvasManager。ここに判定・計算は書かない）。
      * 点が入る位置の印（頂点の選択のモードで選んでいる図形の区間の上にマウスを置いたとき）は`inputTracker.getInsertionMarkerView()`（`InputTracker`の控え。出さないときは`null`）を`insertionMarker`として渡す
      * （描くのはCanvasManager。再描画は印が変わったときの`notifyInsertionMarkerChange`が`renderCurrentState`を呼んで行う。ここに判定・計算は書かない）。
+     * 印の線の色（`insertionMarkerColor`）と、頂点のハンドル・吸い付きの表示・下絵の角のハンドルの色（`vertexHandleColor`）は、起動時に配色の定義から読んだ文字列をそのまま渡す（ここで色は計算しない）。
      * 図形の不透明度は`model.getShapeOpacities()`を`shapeOpacities`として、線を含む外枠の照会（`shapeExtentReader.getShapeBounds`）を`measureShapeBounds`として渡す
      * （まとめて薄く描く規則はCanvasManager・DrawUnitRenderer・OpacityLayerRendererが持つ。ここに判定・計算は書かない）。
      * フォルダの不透明度は`model.getGroupOpacityLayers()`を`groupLayers`として、描く単位1つの外枠の照会（`shapeExtentReader.getDrawUnitBounds`）を`measureGroupBounds`として渡す
@@ -387,6 +393,8 @@ document.addEventListener('DOMContentLoaded', () => {
             gradientDrawLine: inputTracker.getGradientDrawView(),
             freehandTrace: inputTracker.getFreehandTraceView(),
             insertionMarker: inputTracker.getInsertionMarkerView(),
+            insertionMarkerColor,
+            vertexHandleColor,
             hoveredId: model.getHoveredId(),
             draftShape,
             selectionRect: model.getSelectionRect(),
