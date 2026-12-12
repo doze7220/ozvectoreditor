@@ -1,5 +1,5 @@
 /**
- * 責務：ユーザー入力（図形作成（ペンでは点を打って続けて引く・押したまま引いてヒゲを出す）・選択・範囲選択・本体ドラッグ・ハンドルドラッグ・頂点の複数選択とまとめ移動・外枠のハンドルでの拡大縮小・外枠の角の外側での回転・「下絵」ツールでの下絵の移動・拡大縮小（位置・倍率は注入の口へ渡すだけ）・頂点の選択でのヒゲを引く操作・頂点の選択のモードの点のツールとAltの入口（頂点の選択・ペン）の押下の振り分けと点の切り替えのドラッグ・パン・ズーム。キーはスペースパンのみ）の解釈と
+ * 責務：ユーザー入力（図形作成（ペンでは点を打って続けて引く・押したまま引いてヒゲを出す・フリーハンドでは押して引いた跡を集めて補助へ渡す）・選択・範囲選択・本体ドラッグ・ハンドルドラッグ・頂点の複数選択とまとめ移動・外枠のハンドルでの拡大縮小・外枠の角の外側での回転・「下絵」ツールでの下絵の移動・拡大縮小（位置・倍率は注入の口へ渡すだけ）・頂点の選択でのヒゲを引く操作・頂点の選択のモードの点のツールとAltの入口（頂点の選択・ペン）の押下の振り分けと点の切り替えのドラッグ・パン・ズーム。キーはスペースパンのみ）の解釈と
  * Model・ビュー変換への反映（修飾キーの読み取りは、規則の関数へ渡すこと、Altで注入された複製を呼ぶかを決めること、Ctrlの間に吸い付き（結合する吸い付き・吸い付くだけ）の照会を省くこと、Shiftで線を引いている途中の向きを限定するかを決めること、ペンのヒゲのドラッグでShift・Alt・Ctrlを規則の関数（resolvePenHandles・resolveUnitSnapStep）へ渡すこと、拡大縮小のドラッグでShift・Alt・Ctrlを規則の関数へ渡すこと、回転のドラッグでShiftを規則の関数へ渡すこと、グラデーションのドラッグでShift・Ctrlを規則の関数へ渡すこと、下絵のドラッグでShift・Altを規則の関数へ渡すこと、ヒゲのドラッグでShift・Ctrlを規則の関数（resolveBezierHandleDragPoint・resolveUnitSnapStep）へ、Altを図形のcreateWithBezierHandleへ渡すことにだけ使う。待ち受け中のクリックは図形のidを外へ渡すだけ）、状態依存の操作（一括削除・取消・全選択・進行中操作の中断・線を引いている途中の最後の点の削除と終える）の公開、編集操作の開始・確定の通知（注入された記録先へ）、
  * および入力状態に応じたカーソル形状のキャンバスへの適用（形の判定は規則の関数へ渡すだけで本クラスは持たない）を担う。グラデーションのモードのホバー・クリックの選択・ハンドルの当たりは注入された位置を規則へ渡すだけ。
  */
@@ -69,7 +69,7 @@ const NO_EDIT_RECORDER = Object.freeze({
 });
 
 /**
- * 吸い付き（結合する吸い付き＝端点への吸い付き・吸い付くだけ＝ほかの図形の頂点への吸い付き）の照会と反映を委ねる補助
+ * 吸い付き（結合する吸い付き＝端点への吸い付き・吸い付くだけ＝ほかの図形の頂点への吸い付き）の照会と反映、およびフリーハンドの跡を当てはめた線の確定を委ねる補助
  * （実体はmain.jsが注入するedit/EndpointSnapper。本ファイルはedit/をimportしない）。
  * 吸い付き結果（SnapTarget・DrawnStartSnap・VertexSnap）は`x`・`y`（ワールド座標）だけを読み、他のプロパティ（kindを含む）は解釈せずそのまま補助へ返す
  * （結合する吸い付きか吸い付くだけかは補助のisVertexSnapへ問い合わせる）。
@@ -113,6 +113,11 @@ const NO_EDIT_RECORDER = Object.freeze({
  * @property {(press: Object) => void} cancelDrawnLinePress 押したまま引く操作の中断で、押した時点の作成途中の線へ戻す（記録しない）。既定は何もしない
  * @property {(tool: string) => boolean} isDrawnLineTool
  *     図形種別がペン・曲線のツールか（ツールの持ち替えで選択を保つかの規則へ渡す真偽値。図形種別は解釈せず補助へ渡す）。既定は常に偽
+ * @property {(tool: string) => boolean} isFreehandTool
+ *     図形種別がフリーハンドのツールか（図形種別は解釈せず補助へ渡す。続けて引く線のツール`isDrawnLineTool`とは別。フリーハンドでは吸い付き・丸め・修飾キーを使わない）。既定は常に偽
+ * @property {(trace: Array<{x: number, y: number}>, tool: string) => boolean} commitFreehandLine
+ *     フリーハンドの跡（ワールド座標の点の並び。書き換えない）を渡して当てはめた線を確定させる（記録・確定した図形の選択は補助側。`tool`は今の図形種別で解釈せず補助へ渡す）。
+ *     作れて確定したらtrue、作れなければ何もせずfalse。既定は何もせず偽
  * @property {(startSnap: Object|null) => {sourceShapeId: (*|null), placedHandleNames: string[]}} getDrawnLineAnchorSource
  *     線を引いている途中に出す点の元の照会（`sourceShapeId`＝描き足す元の線の図形id・描き足しでなければnull、`placedHandleNames`＝作成途中の線の打った点のハンドル名）。
  *     `startSnap`は描き始めの吸い付き（解釈せず補助へ渡す）。モデルを変えない。既定は `{ sourceShapeId: null, placedHandleNames: [] }`
@@ -121,7 +126,7 @@ const NO_EDIT_RECORDER = Object.freeze({
 /**
  * 吸い付きの補助が注入されなかった場合の既定値（吸い付かない）。InputTrackerのコンストラクタ第5引数の省略時に用いる。
  * 照会は常にnull、isVertexSnap・commitDrawnLine・joinDraggedEndpointは常にfalse、線を引いている途中かは常にfalse（今の2クリックの直線のまま）。
- * isDrawnLineToolは常にfalse（持ち替えで選択を保たない）、getDrawnLineAnchorSourceは `{ sourceShapeId: null, placedHandleNames: [] }`。
+ * isDrawnLineTool・isFreehandToolは常にfalse（持ち替えで選択を保たない・フリーハンドを始めない）、commitFreehandLineは何もせずfalse、getDrawnLineAnchorSourceは `{ sourceShapeId: null, placedHandleNames: [] }`。
  * 補助が無いときは曲線のツールの作成途中の線も`model.updateDraft`（`Path.updateDraftEnd`＝`setVertex`の追従）で動き、引っ張る点を求め直さない
  * （`startDraft`の始点に重なった2点から作るため、引っ張る点は最初2つとも始点と同じ座標。`setVertex`が終点の側の`control2`を終点の動いた差分だけ一緒に動かすので、
  * `control1`＝始点・`control2`＝終点の直線の形の`'bezier'`の区間1つのパスで確定する。版8の正しいデータ）。
@@ -179,6 +184,12 @@ const NO_SNAP_ASSIST = Object.freeze({
     },
     cancelDrawnLinePress() {},
     isDrawnLineTool() {
+        return false;
+    },
+    isFreehandTool() {
+        return false;
+    },
+    commitFreehandLine() {
         return false;
     },
     getDrawnLineAnchorSource() {
@@ -244,10 +255,12 @@ const NO_SNAP_ASSIST = Object.freeze({
  * @property {(point: {x: number, y: number}) => void} previewAnchorPull 点の切り替えのドラッグの追従のたびに、引いた先（ワールド座標）を渡して映す（記録しない）。既定は何もしない
  * @property {() => void} endAnchorPull 点の切り替えのドラッグを放す・中断するときに1回呼ぶ（beginAnchorPullが真だったときだけ。控えを消す）。既定は何もしない
  * @property {(shapeId: string, handle: string) => boolean} canConvertAnchorAt その点が点の切り替えの効く点（変えられるパスの点）かの照会（純粋な照会）。ペンのAltの入口の判定に使う。既定は常にfalse
+ * @property {() => void} notifyFreehandTraceChange フリーハンドの跡が変わった・消えたことを外へ伝える（引いている間はモデルが変わらないので再描画のきっかけに使う）。
+ *     跡そのものは`getFreehandTraceView`で照会させる。既定は何もしない
  */
 
 /**
- * 第7引数の補助が注入されなかった場合の既定値（複製しない・待ち受けなし・図形を渡さない・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除しない・点を足さない・点を消さない・グラデーションのハンドルなし・グラデーションのドラッグを始めない・下絵なし・下絵のドラッグを始めない・点のツールの操作をしない・点の切り替えのドラッグを始めない・点の切り替えの効く点なし）。
+ * 第7引数の補助が注入されなかった場合の既定値（複製しない・待ち受けなし・図形を渡さない・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除しない・点を足さない・点を消さない・グラデーションのハンドルなし・グラデーションのドラッグを始めない・下絵なし・下絵のドラッグを始めない・点のツールの操作をしない・点の切り替えのドラッグを始めない・点の切り替えの効く点なし・フリーハンドの跡の変化を伝えない）。
  * @type {InputAssist}
  */
 const NO_INPUT_ASSIST = Object.freeze({
@@ -309,6 +322,7 @@ const NO_INPUT_ASSIST = Object.freeze({
     canConvertAnchorAt() {
         return false;
     },
+    notifyFreehandTraceChange() {},
 });
 
 /**
@@ -366,13 +380,18 @@ export function hasCtrlModifier(event) {
  * Ctrl+クリックは、一覧から選んだ変えられない図形の選択を保ったまま、当たった変えられる図形を足す・外す。
  * スナップの丸めを当てるのは入力の入口（図形の作成で打つ点・本体の移動・頂点のドラッグ・拡大縮小）だけで、既存の図形の座標
  * （開いただけ・スナップを切り替えただけでは変わらない）・読み込み・出力・貼り付け・複製のずらし量には当てない。
- * 吸い付きの照会と反映（結合する吸い付き＝ペン・曲線のツールで描くときの描き足し・結合・閉じる、吸い付くだけ＝ほかの図形の頂点に合わせるだけで結合しない）は、
+ * フリーハンド（図形作成モードで補助のisFreehandTool(currentShapeType)が真）は、押して引いている間の跡（ワールド座標の点の並び）を作業用フィールド#freehandTraceだけが持ち
+ * （状態DRAWING_FREEHAND。VectorModel・作業データ・履歴に入れない）、getFreehandTraceViewで照会させる（呼び出し元はmain.jsのrenderCurrentStateだけ）。跡が変わるたびに注入のnotifyFreehandTraceChangeで外へ伝える。
+ * 離す（閾値を超えて引いた場合）と跡を補助のcommitFreehandLineへ渡すだけで、当てはめ・確定・記録・選択は補助の側が担い本クラスは持たない。
+ * 吸い付き・スナップの丸め・Shift・Alt・Ctrlは使わない（押した所・跡の点はカーソルのワールド座標のまま）。Esc・フォーカスの外れ・setMode・abortOngoingOperationによる中断では跡を捨てて何も作らない（記録しない）。
+ * 閾値以内で離したとき（クリックだけ）も何も作らない。押した時点で図形・フォルダの選択があれば外す（描き込む先は残る）。
+ * 吸い付きの照会と反映（結合する吸い付き＝ペン・曲線のツールで描くときの描き足し・結合・閉じる、吸い付くだけ＝ほかの図形の頂点に合わせるだけで結合しない）と、フリーハンドの跡を当てはめた線の確定は、
  * 注入された補助（EndpointSnapAssist。コンストラクタ第5引数）へ委ね、本クラスは呼ぶ場面の配線と吸い付きの表示（model.setSnapPoint/clearSnapPoint。
  * 結合する吸い付きか吸い付くだけかの別は補助のisVertexSnapへ問い合わせて渡す）の設定・消去のみを行う。
  * Ctrl（hasCtrlModifier）を押している間は、この吸い付きを照会せず表示も消す（図形作成の描き始めのclick・描いている途中と図形作成モードのIDLEのmousemove、
  * 頂点のハンドルのドラッグ中。照会結果がnullのときと同じ経路を通る）。
  * 吸い付きの規則（探索・距離・候補の選び方）・結果の組み立て・描く図形種別の判定は持たない。
- * 選択集合は、図形作成モードでもペン・曲線ツールで描き終えたパス（と持ち替えで保った選択）があるときは空でない。描き始め（#beginDrawing）で前の選択を外す（描き込む先は残る）ので、
+ * 選択集合は、図形作成モードでもペン・曲線ツール・フリーハンドで描き終えたパス（と持ち替えで保った選択）があるときは空でない。描き始め（#beginDrawing）で前の選択を外す（描き込む先は残る）ので、
  * 描いている途中・描き終える時点の選択集合は空。ツールを持ち替えたとき選択集合を保つかはSelectionKeepRulesへ渡すだけで、本クラスは判定を持たず結果に従って外す・保つだけ。
  * 線を引いている途中の点（作成途中の線の打った点・描き足す元の線の点）の照会はgetDrawnLineAnchorView（VertexHandleRulesのcollectDrawnLineHandlesへ補助の結果を渡すだけ。判定は持たない）。
  * 図形の作成で打つ点（描き始め・描いている途中の終点）は、吸い付かなかったときだけUnitSnapRulesのroundPointToUnitで
@@ -396,7 +415,7 @@ export function hasCtrlModifier(event) {
  * 点のツール（頂点の選択のモードの中の#anchorTool。点の追加・削除・切り替え）とAlt＋クリックの入口（頂点の選択・ペン）の押下の判定表はPressActionRulesのresolveAnchorToolPressAction・resolveVertexPressAction・resolvePenPressActionが持ち、
  * 本クラスは当たり（#classifyAnchorToolPoint・#findBezierHandle）を渡して結果を補助（insertAnchorAt・removeAnchorAt・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt）や
  * 点の切り替えのドラッグ（PULLING_ANCHOR_HANDLES。控えは#anchorPull）へ振り分けるだけで、判定・ヒゲの計算は持たない。点のツールでは離した後のclickとダブルクリックは何もしない。
- * 入力の解釈の外へ委ねる補助（InputAssist。コンストラクタ第7引数。項目はduplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・hasRemovableVertices・removeSelectedVertices・getGradientHandles・beginGradientDrag・previewGradientHandle・previewGradientRedraw・endGradientDrag・getUnderlayView・beginUnderlayDrag・previewUnderlayDrag・endUnderlayDrag・insertAnchorAt・removeAnchorAt・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt。省略時は下絵なし・下絵のドラッグを始めない・点のツールの操作をしない）も注入される。
+ * 入力の解釈の外へ委ねる補助（InputAssist。コンストラクタ第7引数。項目はduplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・hasRemovableVertices・removeSelectedVertices・getGradientHandles・beginGradientDrag・previewGradientHandle・previewGradientRedraw・endGradientDrag・getUnderlayView・beginUnderlayDrag・previewUnderlayDrag・endUnderlayDrag・insertAnchorAt・removeAnchorAt・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt・notifyFreehandTraceChange。省略時は下絵なし・下絵のドラッグを始めない・点のツールの操作をしない）も注入される。
  * グラデーションのモード（OperationMode.GRADIENT）のホバー・クリックの選択は選択モードと同じ（resolveUserClickSelection）で、グラデーションのハンドルの上のクリックは選択を変えない。
  * ハンドルの当たりは、注入されたgetGradientHandles()の位置をGradientToolRulesのhitTestGradientHandleへ渡すだけ（グラデーションの値は知らない）。外枠・回転の範囲・頂点のハンドルは出さない。
  * グラデーションのモードでは、グラデーションのハンドルを押して引く（DRAGGING_GRADIENT_HANDLE）か、ハンドル以外を押して引くと引き直す（REDRAWING_GRADIENT）。
@@ -673,19 +692,27 @@ export class InputTracker {
     #anchorPull = null;
 
     /**
+     * フリーハンド（DRAWING_FREEHAND。DragTrackerのセッション）で押して引いている間の跡（ワールド座標の点の並び。丸めない）。
+     * 押下（#beginFreehand）から離す・中断までの間だけ値を持ち、それ以外はnull。離す・中断では状態をIDLEへ戻す前にnullにする。
+     * 作業データ・履歴・ブラウザの保存先・VectorModelに入れない。照会はgetFreehandTraceView（閾値を超えた後だけ写しを返す）。
+     * @type {Array<{x: number, y: number}>|null}
+     */
+    #freehandTrace = null;
+
+    /**
      * @param {HTMLCanvasElement} canvas - イベントをリッスンするキャンバス
      * @param {Object} model - 図形データを管理するVectorModelインスタンス
      * @param {ViewTransform} viewTransform - スクリーン⇔ワールド変換とズーム・パンを担うビュー変換
      * @param {EditRecorder} [editRecorder=NO_EDIT_RECORDER] - 編集操作の開始・確定を受け取る記録先（実体はmain.jsが注入する
      *     HistoryManager）。省略時は何も記録しない
-     * @param {EndpointSnapAssist} [snapAssist=NO_SNAP_ASSIST] - 吸い付き（結合する吸い付き・吸い付くだけ）の照会と反映を委ねる補助（実体はmain.jsが注入する
+     * @param {EndpointSnapAssist} [snapAssist=NO_SNAP_ASSIST] - 吸い付き（結合する吸い付き・吸い付くだけ）の照会と反映、およびフリーハンドの跡を当てはめた線の確定を委ねる補助（実体はmain.jsが注入する
      *     EndpointSnapper）。省略時は吸い付かない
      * @param {() => boolean} [isFillHitExcluded=() => false] - 塗った内側を当たりに含めないかの照会（真なら含めない。
      *     当たり分類のたびに呼ぶ）。省略時は常に含める。関数でなければ`console.warn`して既定（常に含める）を使う。
      *     切り替えた直後のホバーの強調・カーソルの形は、次にマウスを動かすまで前のまま
      * @param {InputAssist} [inputAssist=NO_INPUT_ASSIST] - 入力の解釈の外へ委ねる補助（実体はmain.jsが注入する）。
-     *     項目（duplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・hasRemovableVertices・removeSelectedVertices・getGradientHandles・beginGradientDrag・previewGradientHandle・previewGradientRedraw・endGradientDrag・getUnderlayView・beginUnderlayDrag・previewUnderlayDrag・endUnderlayDrag・insertAnchorAt・removeAnchorAt・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt）ごとに、関数でなければ既定へ置き換える（`console.warn`は出さない）。
-     *     省略時は次のとおり動作する（複製しない・図形を渡す待ち受けなし・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除の実体は何もしない・点を足さない・点を消さない・グラデーションのハンドルなし・グラデーションのドラッグを始めない・下絵なし・下絵のドラッグを始めない・点のツールの操作をしない・点の切り替えのドラッグを始めない・点の切り替えの効く点なし）
+     *     項目（duplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・hasRemovableVertices・removeSelectedVertices・getGradientHandles・beginGradientDrag・previewGradientHandle・previewGradientRedraw・endGradientDrag・getUnderlayView・beginUnderlayDrag・previewUnderlayDrag・endUnderlayDrag・insertAnchorAt・removeAnchorAt・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt・notifyFreehandTraceChange）ごとに、関数でなければ既定へ置き換える（`console.warn`は出さない）。
+     *     省略時は次のとおり動作する（複製しない・図形を渡す待ち受けなし・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除の実体は何もしない・点を足さない・点を消さない・グラデーションのハンドルなし・グラデーションのドラッグを始めない・下絵なし・下絵のドラッグを始めない・点のツールの操作をしない・点の切り替えのドラッグを始めない・点の切り替えの効く点なし・フリーハンドの跡の変化を伝えない）
      */
     constructor(canvas, model, viewTransform, editRecorder = NO_EDIT_RECORDER, snapAssist = NO_SNAP_ASSIST, isFillHitExcluded = () => false, inputAssist = NO_INPUT_ASSIST) {
         this.canvas = canvas;
@@ -777,6 +804,9 @@ export class InputTracker {
             canConvertAnchorAt: typeof inputAssist?.canConvertAnchorAt === 'function'
                 ? (shapeId, handle) => inputAssist.canConvertAnchorAt(shapeId, handle)
                 : NO_INPUT_ASSIST.canConvertAnchorAt,
+            notifyFreehandTraceChange: typeof inputAssist?.notifyFreehandTraceChange === 'function'
+                ? () => inputAssist.notifyFreehandTraceChange()
+                : NO_INPUT_ASSIST.notifyFreehandTraceChange,
         };
 
         /**
@@ -787,7 +817,7 @@ export class InputTracker {
         this.viewTransform = viewTransform;
 
         /**
-         * 現在の内部状態（InputStateの値：IDLE / DRAWING / DRAGGING_HANDLE / MOVING_SELECTION / MARQUEE_SELECTING / SCALING_SELECTION / ROTATING_SELECTION / DRAGGING_GRADIENT_HANDLE / REDRAWING_GRADIENT / DRAGGING_UNDERLAY / DRAGGING_BEZIER_HANDLE / PULLING_ANCHOR_HANDLES）。状態遷移マシンの起点。
+         * 現在の内部状態（InputStateの値：IDLE / DRAWING / DRAGGING_HANDLE / MOVING_SELECTION / MARQUEE_SELECTING / SCALING_SELECTION / ROTATING_SELECTION / DRAGGING_GRADIENT_HANDLE / REDRAWING_GRADIENT / DRAGGING_UNDERLAY / DRAGGING_BEZIER_HANDLE / PULLING_ANCHOR_HANDLES / DRAWING_FREEHAND）。状態遷移マシンの起点。
          * @type {string}
          */
         this.state = InputState.IDLE;
@@ -865,14 +895,15 @@ export class InputTracker {
      * 左ドラッグは#onLeftDragCancel()によりIDLEへ戻る。拡大縮小・回転（SCALING_SELECTION・ROTATING_SELECTION）は控えの図形のインスタンスへ、グラデーションのドラッグ（DRAGGING_GRADIENT_HANDLE・REDRAWING_GRADIENT）は引き始めの値へ戻して記録しない。
      * 下絵のドラッグ（DRAGGING_UNDERLAY）は注入のendUnderlayDrag(true)で引き始めに戻す（記録しない）。
      * ほかの左ドラッグの頂点・位置の変更は確定済みのまま残り、範囲選択は選択矩形を破棄して確定しない。
-     * ペンの押したまま引く操作は#onPenPressCancelが、待機から引き始めていれば作成途中を捨てて待機へ、線を引いている途中から引き始めていれば押した時点の線へ戻す。記録しない）、
+     * ペンの押したまま引く操作は#onPenPressCancelが、待機から引き始めていれば作成途中を捨てて待機へ、線を引いている途中から引き始めていれば押した時点の線へ戻す。記録しない。
+     * フリーハンドの線を引くドラッグ（DRAWING_FREEHAND）は#onFreehandCancelが跡を捨てて待機へ戻す。何も作らず記録しない）、
      * なおIDLE以外の状態（作成途中）であればcancelDraft()で作成途中の図形を破棄してIDLE状態へ戻す（ペンの押したまま引く操作で押した時点の線へ戻した場合も、続けてここで捨てる）。
      * 中断した左ドラッグのうち拡大縮小・回転・グラデーションのドラッグ以外（本体ドラッグ・ハンドル変形）で頂点・位置の変化が残った場合は、#finishLeftDrag()で
      * 1件の編集操作として記録先へ確定する（選択集合のクリアより前のため、記録される選択集合は操作中のもの）。
      * 作成途中の図形の破棄・範囲選択の中断・拡大縮小・回転・グラデーションのドラッグの中断は編集操作として伝えない（編集操作は開いても前後が同じなので記録されない）。
      * (2)currentModeの更新、(3)選択集合・ホバー状態のクリア、(4)カーソル形状の再評価。
-     * (3)の選択集合は、持ち替えの規則（SelectionKeepRules.keepsSelectionOnModeChange。切り替える前の操作モード・図形種別がペン・曲線ツールかを渡す）が
-     * 保つと決めたときは図形の選択・選んでいるフォルダをそのまま残し、頂点の選択だけを空にする（clearSelectedVertices）。保つのはペン・曲線ツールから
+     * (3)の選択集合は、持ち替えの規則（SelectionKeepRules.keepsSelectionOnModeChange。切り替える前の操作モード・図形種別がペン・曲線ツールか・フリーハンドかを渡す）が
+     * 保つと決めたときは図形の選択・選んでいるフォルダをそのまま残し、頂点の選択だけを空にする（clearSelectedVertices）。保つのはペン・曲線ツール・フリーハンドから
      * 選択・頂点の選択・作成のモードへ切り替えるときだけで、頂点の選択・点のツールから作成モードへの切り替えは今までどおり外す（clearSelection）。
      * main.jsのツールの切り替えは先にfinishLineDrawing()で描いた分を終える（終えた線は補助が選ぶ）ので、描いている途中の持ち替えでも終えた線を選んだまま持ち替わる。
      * 作成途中の図形の破棄（cancelDraftの変更通知）は選択集合・ホバーのクリアより前に行われる。
@@ -888,6 +919,7 @@ export class InputTracker {
         const keepsSelection = keepsSelectionOnModeChange({
             fromMode: this.currentMode,
             fromDrawnLineTool: this.#snapAssist.isDrawnLineTool(this.currentShapeType),
+            fromFreehandTool: this.#snapAssist.isFreehandTool(this.currentShapeType),
             toMode: mode,
         });
 
@@ -938,7 +970,7 @@ export class InputTracker {
      * cancelDraft()で破棄してIDLE状態へ戻す。最後に、描いていなくても常に#resetSnapState()で
      * 吸い付きの状態と表示を消す（種別が変わると前の種別の照会結果が残るため）。
      * 操作モード・ホバー状態・カーソル形状は変更しない（図形作成モード中に呼ばれても
-     * モードは'create'のまま維持される）。選択集合は、切り替え先がペン・曲線ツールのとき（SelectionKeepRules.keepsSelectionOnShapeTypeChange）は保ち、
+     * モードは'create'のまま維持される）。選択集合は、切り替え先がペン・曲線ツール・フリーハンドのとき（SelectionKeepRules.keepsSelectionOnShapeTypeChange）は保ち、
      * それ以外（四角・円・弧など）のとき、選択（図形の選択か選んでいるフォルダ）があればclearSelection()で外す（描き込む先は残る）。
      * @param {string} type 切り替え先の図形種別（SHAPE_TYPESのいずれか）
      */
@@ -957,7 +989,7 @@ export class InputTracker {
 
         this.#resetSnapState();
 
-        if (!keepsSelectionOnShapeTypeChange(this.#snapAssist.isDrawnLineTool(type)) && this.#hasSelection()) {
+        if (!keepsSelectionOnShapeTypeChange(this.#snapAssist.isDrawnLineTool(type), this.#snapAssist.isFreehandTool(type)) && this.#hasSelection()) {
             this.model.clearSelection();
         }
     }
@@ -989,7 +1021,7 @@ export class InputTracker {
     // ---- 公開API（状態依存の操作：削除・取消・全選択・中断） ----
 
     /**
-     * ドラッグ中かを返す。ドラッグ中＝パン・左ドラッグ（ハンドルドラッグ・本体ドラッグ・範囲選択・拡大縮小・回転・ペンの押したまま引く操作）の
+     * ドラッグ中かを返す。ドラッグ中＝パン・左ドラッグ（ハンドルドラッグ・本体ドラッグ・範囲選択・拡大縮小・回転・ペンの押したまま引く操作・フリーハンドの線を引くドラッグ）の
      * DragTrackerセッション中（閾値以前を含む）。ショートカットの受理判定（KeyboardShortcuts）に用いる。
      * @returns {boolean} ドラッグ中ならtrue
      */
@@ -999,7 +1031,7 @@ export class InputTracker {
 
     /**
      * 外枠のハンドルでの拡大縮小・外枠の角の外側での回転・グラデーションのハンドルを引く・引き直すドラッグ（SCALING_SELECTION・ROTATING_SELECTION・DRAGGING_GRADIENT_HANDLE・REDRAWING_GRADIENT。押下から離す・中断まで。閾値以前を含む。
-     * Escで中断して引き始めの形・値に戻すドラッグ）の最中かを返す。
+     * Escで中断して引き始めの形・値に戻すドラッグ）と、フリーハンドの線を引くドラッグ（DRAWING_FREEHAND。Escで跡を捨てて何も作らない）の最中かを返す。
      * **キャンバスのドラッグについての「Escで中断できるドラッグか」の判定の唯一の箇所**（main.jsがKeyboardShortcutsのisCancelableDragへ、一覧の行のドラッグの照会と並べて注入し、
      * cancelDraftOrClearSelectionの(1)もこのメソッドを呼ぶ。ほかの箇所でstateをこの判定のために直接比べない）。
      * 対象の入力状態の一覧はInputModesのCANCELABLE_DRAG_STATES（メソッド名は`isScalingSelection`だが、拡大縮小・回転・グラデーションの2つ・下絵のドラッグを含む）。
@@ -1040,9 +1072,22 @@ export class InputTracker {
     }
 
     /**
+     * フリーハンドで押して引いている間の跡を返す（読み取り専用の照会。呼び出し元はmain.jsのrenderCurrentStateだけ。getGradientDrawViewの形にならう）。
+     * 状態がDRAWING_FREEHANDで控え（#freehandTrace）があり、DragTrackerのセッションが閾値を超えて動いている（hasMoved()が真）ときだけ点の写しを返し、それ以外はnull
+     * （閾値以内の間・クリックだけの間は跡を出さない）。返す跡は保存・履歴・VectorModelに持たせず、InputTrackerのドラッグ中（#freehandTrace）だけが持つ。
+     * @returns {Array<{x: number, y: number}>|null} 跡のワールド座標の点の写し。引いていなければnull
+     */
+    getFreehandTraceView() {
+        if (this.state !== InputState.DRAWING_FREEHAND || this.#freehandTrace === null || !this.#drag.hasMoved()) {
+            return null;
+        }
+        return this.#freehandTrace.map((point) => ({ x: point.x, y: point.y }));
+    }
+
+    /**
      * 図形・フォルダの削除（deleteSelection()）を今受理するかの照会。状態・選択・記録先を変えない。
      * 受理条件「選択モード・グラデーションのモード・図形作成モード かつ IDLE状態 かつ ドラッグ中でない かつ 消えるものが1つ以上（model.hasRemovableSelection()。隠れた・ロックされたものだけの選択は受理しない）」はこのメソッドでのみ判定する。
-     * 図形作成モードで選択が空でないのはペン・曲線ツールで描いたパスを選んでいるときだけ（四角・円・弧の間は選択が空で消えるものが無いため受理しない）。
+     * 図形作成モードで選択が空でないのはペン・曲線ツール・フリーハンドで描いたパスを選んでいるときだけ（四角・円・弧の間は選択が空で消えるものが無いため受理しない）。
      * deleteSelection()は本メソッドの結果で受理を決める（キーの経路と同じ判定）。切り取りの押せる/押せない（ClipboardController.canCut()の依存canDeleteSelection）にも使う。
      * @returns {boolean} 今deleteSelection()が受理されるならtrue
      */
@@ -1059,7 +1104,7 @@ export class InputTracker {
 
     /**
      * 選択集合のうち消えるもの（変えられる図形・フォルダ。変えられないものは残る）を一括削除する。
-     * 受理条件は`canDeleteSelection()`でのみ判定する（選択モード・グラデーションのモード・図形作成モード（ペン・曲線ツールで描いたパスを選んでいるとき） かつ IDLE状態 かつ ドラッグ中でない かつ 消えるものが1つ以上）。
+     * 受理条件は`canDeleteSelection()`でのみ判定する（選択モード・グラデーションのモード・図形作成モード（ペン・曲線ツール・フリーハンドで描いたパスを選んでいるとき） かつ IDLE状態 かつ ドラッグ中でない かつ 消えるものが1つ以上）。
      * 受理時は補助のdeleteSelectedItems()を呼ぶだけ（実体はmain.jsが注入するGroupEditor.removeSelection()）。非受理時は何もしない。
      * 履歴の記録（beginEdit／commitEdit）・削除の実行は補助の実体が行い、本メソッドは記録先を呼ばない・deleteShapesも呼ばない。
      * メニューの「削除」（main.js）・Delete/Backspaceショートカット（KeyboardShortcuts→main.jsの注入コールバック）・
@@ -1079,7 +1124,7 @@ export class InputTracker {
 
     /**
      * 作成途中の図形の破棄、または選択解除を行う。Escショートカットの実体。以下の順に判定する。
-     * (1)ドラッグ中（パン・左ドラッグ。閾値以前を含む）の場合：拡大縮小・回転・グラデーション・下絵のドラッグ中（isScalingSelection()が真。下絵のドラッグは注入のendUnderlayDrag(true)で引き始めに戻す。記録しない）なら、
+     * (1)ドラッグ中（パン・左ドラッグ。閾値以前を含む）の場合：拡大縮小・回転・グラデーション・下絵のドラッグ中・フリーハンドの線を引くドラッグ中（isScalingSelection()が真。下絵のドラッグは注入のendUnderlayDrag(true)で引き始めに戻す。フリーハンドは#onFreehandCancelが跡を捨てる。記録しない）なら、
      * DragTracker.cancel({ suppressClick: true })で中断し（#onLeftDragCancelが控えの図形のインスタンス・グラデーションの引き始めの値へ戻して記録しない。
      * 中断の後に離したときのclickを1回抑止する）trueを返す。それ以外のドラッグ（パン・本体ドラッグ・ハンドル変形・範囲選択）は何もしない（false）。
      * (2)DRAWING状態なら、線を引いている途中（ペン・曲線のツール）は注入された補助のfinishDrawnLine(#drawStartSnap)で開いたまま終えて残し
@@ -1088,7 +1133,7 @@ export class InputTracker {
      * (3)頂点の選択が1つ以上あれば、clearSelectedVertices()で頂点の選択だけを空にする（図形の選択・頂点の表示はそのまま）。
      * (4)選択モード・頂点の選択のモード・グラデーションのモード かつ IDLE状態 なら、setSelectionByUser([])で全解除する（描き込む先も無しになる。
      * 選択も描き込む先も無ければ何もせず偽が返る。変更通知1回）。
-     * (4-2)図形作成モード かつ IDLE状態 かつ 選択（図形の選択か選んでいるフォルダ）があれば、clearSelection()で外してtrue（ペン・曲線ツールで描いたパスの選択を外す）。
+     * (4-2)図形作成モード かつ IDLE状態 かつ 選択（図形の選択か選んでいるフォルダ）があれば、clearSelection()で外してtrue（ペン・曲線ツール・フリーハンドで描いたパスの選択を外す）。
      * setSelectionByUser([])は描き込む先も無しにするため使わず、描き込む先を残すclearSelectionを使う（描き込む先は今と変えない）。選択が無ければfalse（preventDefaultしない）。
      * (5)それ以外は何もしない。
      * @returns {boolean} (1)の拡大縮小・回転・グラデーションのドラッグの中断・(2)(3)(4)(4-2)を実行（(4)は選択か描き込む先が変わった）したらtrue。falseの場合、呼び出し側はpreventDefault()しない
@@ -1163,6 +1208,7 @@ export class InputTracker {
      *   下絵のドラッグは注入のendUnderlayDrag(true)で引き始めに戻す（記録しない）。
      *   それ以外は、ドラッグ中に反映済みの頂点・位置は取り消さず残る。
      *   ペンの押したまま引く操作（閾値以前を含む）も中断する（#onPenPressCancel。待機から引き始めていれば作成途中を捨てて待機へ、線を引いている途中から引き始めていれば押した時点の線へ戻す。記録しない。続く#abortOngoingOperationの(2)が作成途中を捨てる）。
+     *   フリーハンドの線を引くドラッグ（閾値以前を含む）も中断する（#onFreehandCancel。跡を捨てて待機へ戻す。何も作らず記録しない）。
      * ・作成途中の図形（cancelDraft()で破棄してIDLE状態へ戻す）。
      * 変更しないもの：操作モード・図形種別・選択集合・ホバー状態（これらのクリアは呼び出し側・replaceAllShapesの責務）、
      * スペース押下状態（キーの物理状態であり進行中操作ではないため）。
@@ -1225,7 +1271,7 @@ export class InputTracker {
     /**
      * 削除の入口（メニューの「削除」・Delete/Backspace）の振り分け。操作モードがVertexEditRules.resolveDeleteRouteでDELETE_ROUTE.VERTICES（頂点の選択）なら、
      * IDLE状態かつドラッグ中でなく、補助のhasRemovableVertices()が真のときだけ補助のremoveSelectedVertices()を呼んでtrue（ほかはfalse）。
-     * DELETE_ROUTE.ITEMS（それ以外のモード）ならdeleteSelection()の結果をそのまま返す（受理するのは選択モード・グラデーションのモード・図形作成モード。作成モードで選択が空でないのはペン・曲線ツールで描いたパスを選んでいるときだけ）。履歴の記録・点の削除の計算は補助の実体が行い、本メソッドは持たない。
+     * DELETE_ROUTE.ITEMS（それ以外のモード）ならdeleteSelection()の結果をそのまま返す（受理するのは選択モード・グラデーションのモード・図形作成モード。作成モードで選択が空でないのはペン・曲線ツール・フリーハンドで描いたパスを選んでいるときだけ）。履歴の記録・点の削除の計算は補助の実体が行い、本メソッドは持たない。
      * @returns {boolean} 受理したらtrue（呼び出し側はtrueのときのみpreventDefault()する）
      */
     deleteSelectionOrVertices() {
@@ -1265,9 +1311,9 @@ export class InputTracker {
 
     /**
      * 進行中の入力操作の中断処理の本体（setMode・abortOngoingOperationが共用する）。以下の順に処理する。
-     * (1)ドラッグセッション（パン・左ドラッグ・ペンの押したまま引く操作。閾値以前を含む）中であればDragTracker.cancel()で中断する
+     * (1)ドラッグセッション（パン・左ドラッグ・ペンの押したまま引く操作・フリーハンドの線を引くドラッグ。閾値以前を含む）中であればDragTracker.cancel()で中断する
      * （onCancel経由で、パンは#finishPan()、左ドラッグは#onLeftDragCancel()によりIDLEへ戻る。拡大縮小・回転は控えの図形のインスタンスへ、グラデーションのドラッグは引き始めの値へ、下絵のドラッグは注入のendUnderlayDrag(true)で引き始めへ戻って記録されない。
-     * ほかの左ドラッグは反映済みの変化が残る。ペンの押したまま引く操作は#onPenPressCancelが戻す：待機から引き始めていれば作成途中を捨てて待機へ、線を引いている途中から引き始めていれば押した時点の線へ。記録しない）。
+     * ほかの左ドラッグは反映済みの変化が残る。ペンの押したまま引く操作は#onPenPressCancelが戻す：待機から引き始めていれば作成途中を捨てて待機へ、線を引いている途中から引き始めていれば押した時点の線へ。記録しない。フリーハンドの線を引くドラッグは#onFreehandCancelが跡を捨てて待機へ戻す。何も作らず記録しない）。
      * (2)なおIDLE以外の状態（DRAWING。作成途中のままパンしていた場合・ペンで線を引いている途中から引き始めて押した時点の線へ戻した場合を含む）であれば、cancelDraft()で作成途中の図形を
      * 破棄してIDLE状態へ戻す。
      * (3)最後に、何も進行していなくても常に#resetSnapState()で吸い付きの状態と表示を消す（戻り値には影響させない）。
@@ -1475,6 +1521,8 @@ export class InputTracker {
      * penPress（上記以外のすべて。線を引いている途中を含む）なら押したまま引く操作の押下（#beginPenPress）を始めて終了する
      * （(5a)のIDLEでなければ何もしない判定より前。DRAWINGの押下も受けるため）。DragTrackerのセッション（閾値DRAG_START_THRESHOLD・click抑止'whenMoved'）だけを始め、状態は変えない。
      * 動かさずに離せば何もせず、続くclickで今のhandleClickの道筋（角の点を打つ・閉じる・終える・つながる）になる。引いている間はキーを受けない（KeyboardShortcutsのisDragging）。
+     * (5-2)図形作成モードで、IDLE状態かつ注入された補助のisFreehandTool(図形種別)が真（フリーハンド）なら、#beginFreehandでフリーハンドの跡を集める押下を始めて終了する
+     * （(5a)のIDLEでなければ何もしない判定より前。吸い付きの照会・丸め・修飾キーは見ない）。
      * (5a)IDLEでなければ何もしない。IDLE状態かつ頂点の選択のモード中は、押下点を#classifyPointで当たり分類し（頂点のハンドルだけに絞り込み済み）、
      * 押下点のヒゲの先（#findBezierHandle）とともに、何を始めるかはPressActionRules.resolveVertexPressAction（判定表はそのJSDocを参照。Ctrlは頂点が選ばれていないときに何も始めないかの判定にだけ使う）が決め、
      * 点のツール（#anchorToolがnullでない）のときは、先に#classifyAnchorToolPointと#findBezierHandleの結果をPressActionRules.resolveAnchorToolPressAction（表はそのJSDoc）へ渡し、
@@ -1542,6 +1590,11 @@ export class InputTracker {
             } else {
                 this.#beginPenPress(event);
             }
+            return;
+        }
+
+        if (this.currentMode === OperationMode.CREATE && this.state === InputState.IDLE && this.#snapAssist.isFreehandTool(this.currentShapeType)) {
+            this.#beginFreehand(event);
             return;
         }
 
@@ -1692,6 +1745,7 @@ export class InputTracker {
      * IDLE状態かつグラデーションのモード中では、クリック位置を#classifyPointで当たり分類し、グラデーションのハンドル（#findGradientHandle）の上なら何もしない
      * （押して閾値以内で離しただけ・Ctrl+クリックで選択を変えない）。それ以外は選択モードと同じく、選択集合・当たった本体のid・Ctrlの有無を
      * resolveUserClickSelectionへ渡して#applySelectionChangeで反映する（スポイトの待ち受け中かは見ない。待ち受けは選択モードへ切り替えてから始まる）。
+     * ただし図形種別がフリーハンド（補助のisFreehandTool(currentShapeType)が真）のときは描き始めない（防御。押下の'always'のclick抑止で通常は来ない。#beginDrawingを呼ばない）。
      * 選択モード・頂点の選択のモード・グラデーションのモード・図形作成モード以外のモード（キャンバス移動モード等）では、IDLE状態のクリックを無視する。
      * 左ボタンのパン（スペース＋左ドラッグ・キャンバス移動モード）終了直後、閾値を超えて動かした左ドラッグの
      * 終了直後、およびEscで中断した拡大縮小・回転・グラデーションのドラッグの後（閾値以内でも。cancelDraftOrClearSelectionの(1)）のclickは、
@@ -1792,6 +1846,9 @@ export class InputTracker {
         }
 
         if (this.currentMode === OperationMode.CREATE) {
+            if (this.#snapAssist.isFreehandTool(this.currentShapeType)) {
+                return;
+            }
             this.#beginDrawing({ x, y }, hasCtrlModifier(event));
         }
     }
@@ -1802,7 +1859,8 @@ export class InputTracker {
      * 吸い付けばその座標、吸い付かなければroundPointToUnitで丸めた位置（Ctrlの間・スナップOFFでは丸めない）からmodel.startDraftし、DRAWING状態へ遷移する。
      * #drawStartHandle（始点の外側のヒゲの控え）はnullに戻す。
      * 先頭で、選択（図形の選択か選んでいるフォルダ）があれば前の選択を外してから描き始める（clearSelection。描き込む先は残る。描いている途中・終える時点の選択集合を空に保つため。
-     * ペン・曲線ツールで描いたパスを選んだまま描き始めると、そのパスの選択は外れ、描いている線の点の表示に替わる）。
+     * ペン・曲線ツール・フリーハンドで描いたパスを選んだまま描き始めると、そのパスの選択は外れ、描いている線の点の表示に替わる。
+     * フリーハンドの押下は本メソッドを通らず、#beginFreehandが同じく選択を外す）。
      * @param {{x: number, y: number}} point 押した位置（ワールド座標。丸めていない）
      * @param {boolean} suppressed 押した時点のCtrlの有無（真なら吸い付きの照会・丸めを省く）
      */
@@ -1942,6 +2000,80 @@ export class InputTracker {
         }
         this.#drawEndSnap = null;
         this.#showSnap(null);
+    }
+
+    /**
+     * フリーハンドの押下（図形作成モードのIDLEで補助のisFreehandTool(図形種別)が真のときだけhandleMouseDownが呼ぶ）。
+     * DragTrackerのセッション（threshold: DRAG_START_THRESHOLD・suppressClick: 'always'。閾値以内で離しても続くclickで描き始めない）を始め、始められたときだけ、
+     * 選択（図形の選択か選んでいるフォルダ）があればclearSelection()で外し（描き込む先は残る。#beginDrawingと同じく、描いている間・描き終える時点の選択集合を空に保つため。
+     * #beginDrawingは通らず、フリーハンドの押下がここで同じく選択を外す）、跡を[押した所のワールド座標]で始めて状態をDRAWING_FREEHANDにする。
+     * 吸い付きの照会・roundPointToUnitによる丸め・Shift・Alt・Ctrlは使わない（押した所はカーソルのワールド座標のまま）。
+     * @param {MouseEvent} event ドラッグを開始したmousedownイベント
+     */
+    #beginFreehand(event) {
+        const started = this.#drag.begin(
+            event,
+            {
+                onMove: (e) => this.#onFreehandMove(e),
+                onEnd: (e, moved) => this.#onFreehandEnd(e, moved),
+                onCancel: () => this.#onFreehandCancel(),
+            },
+            { threshold: DRAG_START_THRESHOLD, suppressClick: 'always' },
+        );
+        if (!started) {
+            return;
+        }
+        if (this.#hasSelection()) {
+            this.model.clearSelection();
+        }
+        this.#freehandTrace = [this.getWorldCoordinate(event)];
+        this.state = InputState.DRAWING_FREEHAND;
+    }
+
+    /**
+     * フリーハンドの追従（DragTrackerのonMove。閾値を超えた後だけ呼ばれる）。カーソルのワールド座標（丸めない）を跡の末尾へ足し、
+     * 注入のnotifyFreehandTraceChangeで跡が変わったことを伝える（引いている間はモデルが変わらないため再描画のきっかけにする）。
+     * @param {MouseEvent} event 追従のmousemoveイベント
+     */
+    #onFreehandMove(event) {
+        if (this.#freehandTrace === null) {
+            return;
+        }
+        this.#freehandTrace.push(this.getWorldCoordinate(event));
+        this.#inputAssist.notifyFreehandTraceChange();
+    }
+
+    /**
+     * フリーハンドの終了（DragTrackerのonEnd）。控え（#freehandTrace）を先に取り出してnullにし、状態をIDLEへ戻す。
+     * 閾値以内で離した（moved偽）ときは跡を捨てるだけで何も作らない・記録しない（選択は押した時点で外れたまま）。
+     * 閾値を超えて離した（moved真）ときは、離した所を跡の末尾へ足し、図形種別が今もフリーハンドなら補助のcommitFreehandLine(跡, 図形種別)へ渡す
+     * （当てはめ・確定・記録・選択は補助の側。結果が作れなければ何も起きない）。最後に、跡を消す再描画のためnotifyFreehandTraceChangeを呼び、カーソルを再評価する。
+     * @param {MouseEvent} event 解放とみなしたイベント
+     * @param {boolean} moved 閾値を超えて動かしたか
+     */
+    #onFreehandEnd(event, moved) {
+        const trace = this.#freehandTrace;
+        this.#freehandTrace = null;
+        this.state = InputState.IDLE;
+        if (trace !== null && moved) {
+            trace.push(this.getWorldCoordinate(event));
+            if (this.#snapAssist.isFreehandTool(this.currentShapeType)) {
+                this.#snapAssist.commitFreehandLine(trace, this.currentShapeType);
+            }
+            this.#inputAssist.notifyFreehandTraceChange();
+        }
+        this.#updateCursor();
+    }
+
+    /**
+     * フリーハンドの中断（DragTrackerのonCancel。Escのcancel・window の blur・setMode・abortOngoingOperationの#abortOngoingOperation）。
+     * 跡を捨てて（#freehandTraceをnull）状態をIDLEへ戻し、何も作らない・記録しない。跡を消す再描画のためnotifyFreehandTraceChangeを呼び、カーソルを再評価する。
+     */
+    #onFreehandCancel() {
+        this.#freehandTrace = null;
+        this.state = InputState.IDLE;
+        this.#inputAssist.notifyFreehandTraceChange();
+        this.#updateCursor();
     }
 
     /**

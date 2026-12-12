@@ -248,7 +248,7 @@ A は今の仕組み（作成モード・図形種別・直前に使った値・
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク6: 入力（`InputTracker`で跡を集めて補助へ渡す）
+*   [x] タスク6: 入力（`InputTracker`で跡を集めて補助へ渡す）
     *   **監査** : あり（入力の状態遷移の追加。テストを置けないファイル）
     *   **対象ファイル** :
         *   `./js/core/InputTracker.js` :（更新）
@@ -371,7 +371,12 @@ A は今の仕組み（作成モード・図形種別・直前に使った値・
 
 ### タスク6: 入力（`InputTracker`で跡を集めて補助へ渡す）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/core/InputTracker.js`のみ変更。typedef `EndpointSnapAssist`に`isFreehandTool`・`commitFreehandLine`、`InputAssist`に`notifyFreehandTraceChange`を足し、`NO_SNAP_ASSIST`・`NO_INPUT_ASSIST`・コンストラクタの写しに既定を足した。作業用フィールド`#freehandTrace`を足した。
+    *   `handleMouseDown`にペンの枝の次・「IDLEでなければ何もしない」の前へ、図形作成モードかつIDLEかつ`isFreehandTool`なら`#beginFreehand`して終える枝を足した。`#beginFreehand`（`DragTracker.begin`・閾値`DRAG_START_THRESHOLD`・`'always'`。始められたら選択を外し、跡を始め、状態`DRAWING_FREEHAND`）・`#onFreehandMove`（跡へ足して`notifyFreehandTraceChange`）・`#onFreehandEnd`（控えを外し状態をIDLEへ戻してから、`moved`なら離した所を足して`commitFreehandLine`、`notifyFreehandTraceChange`、カーソル再評価）・`#onFreehandCancel`（跡を捨てIDLE・通知・カーソル）を書いた。公開の照会`getFreehandTraceView()`（`DRAWING_FREEHAND`で控えがあり`hasMoved()`が真のときだけ写し）を足した。`handleClick`は図形作成モードでフリーハンドなら描き始めない。
+    *   `setMode`に`fromFreehandTool`、`setShapeType`に`keepsSelectionOnShapeTypeChange`の第2引数を渡した。
+    *   JSDoc：先頭の責務定義・クラスJSDoc（フリーハンドの段落・選択集合の「ペン・曲線ツール・フリーハンド」）・`state`の列挙・`isDragging`・`isScalingSelection`・`cancelDraftOrClearSelection`の(1)(4-2)・`abortOngoingOperation`・`#abortOngoingOperation`・`setMode`・`setShapeType`・`canDeleteSelection`・`deleteSelection`・`deleteSelectionOrVertices`・`#beginDrawing`・`handleMouseDown`の判定順(5-2)・`handleClick`・コンストラクタの引数説明を計画どおり直した。
+    *   `node --test`は fail 0（6555件合格）、`node tools/check-rules.js`は違反0件。
+    *   計画に無い防御：離したとき、図形種別が途中でフリーハンド以外に替わっていたら`commitFreehandLine`を呼ばず跡を捨てる（`isFreehandTool(currentShapeType)`で確かめる）。
 
 ### タスク7: 跡の描画とつなぐ所（`CanvasManager`・`main.js`）
 *   **作業内容** :
@@ -397,6 +402,7 @@ A は今の仕組み（作成モード・図形種別・直前に使った値・
 *   **読んだ範囲と理由（【関係する範囲】の外）**：`js/core/DragTracker.js`（`begin`の引数・`hasMoved`・`blur`の中断・click抑止の確認）、`js/palette/ToolPalette.js`（ボタンが無いときに警告かエラーかの確認）、`js/shapes/EndpointSnapRules.js`・`js/shapes/VertexSnapRules.js`の`isSnapDrawShapeType`・`isVertexSnapDrawStartShapeType`（フリーハンドで吸い付きが働かないことの確認。grep の範囲だけ）、`test/core/` の上記テストと`test/core/VectorModel.style.test.js`・`VectorModel.fillGradient.test.js`（`SHAPE_TYPES`を繰り返すテストがフリーハンドを足しても通るかの確認）、`tools/check-rules.js`の先頭（検査の一覧の確認）。
 *   **【関係する範囲】の外のファイルを直す理由（タスク9）**：`js/core/VertexEditRules.js`・`PressActionRules.js`、`js/edit/ShapeInserter.js`・`PathVertexEditor.js`・`ShapeAlignEditor.js`・`StyleEyedropper.js`・`PathJoiner.js`・`ShapeOrderEditor.js`、`js/wiring/ItemListWiring.js`は、「作成モードで選択集合が空でない（持ち替えで選択を保つ）のはペン・曲線ツールで描いたパスを選んでいるときだけ」という、フリーハンドで変わる事実をJSDoc・コメントに書いているため、該当の行だけを読み、文言だけを直す（コードは変えない）。`js/`全体を「ペン・曲線」で grep して洗い出した。
 *   **直さない記述**：「ペン・曲線のツールで続けて引く線」「線を引いている途中」の意味の記述（例：`InputTracker.js`の補助の`isDrawingLine`・`isDrawnLineTool`の説明・クラスJSDocの線を引いている途中の段落・`cancelDraftOrClearSelection`の(2)・`isDrawingLine`、`KeyboardShortcuts.js`の`ShortcutActions`の線を引いている途中の説明、`EndpointSnapRules`・`PathJoinRules`など）は、点を打って続けて引く線の話でフリーハンドに当たらないので直さない。
+*   **（タスク6）目視確認**：引いている間の跡の表示はタスク7（描画）まで出ない。ボタン・`P`はタスク8まで無い。押した位置は`DragTracker.begin`の後に控えるので、`begin`が偽（別のセッション中）のときは選択も外さない。ツール持ち替え（`setShapeType`）はドラッグ中でも通るため、引いている途中に別の図形種別へ替えて離すと跡は捨てる（作らない）。
 *   **（タスク1）接線の向きの決め方**：分けた所の接線`c`は`p[前の点] − p[後の点]`（前へ向く）とし、前の区切りの`tHat2 = c`・後の区切りの`tHat1 = −c`にした（Graphics Gems の`centerTangent`と同じ向き。計画書の「前向き」の表記と同じ意味）。接線を探す範囲は区切り`[a..b]`の内側に限った。
 *   **（タスク1）ヒゲの長さの採否**：最小二乗の解は、有限で両方とも`弦の長さ × ALPHA_EPSILON_RATIO`より大きいときだけ採る（片方でも負・0に近いなら両方とも弦の長さ/3）。行列式の「ほぼ0」は`|det| > 1e-12 × max(C00×C11, 1e-12)`で判断した。テストプレイで曲線が膨らむ・縮むときはこの2点を見る。
 *   **（タスク1）テストの波の揺れ**：数百の点のテストの波は、揺れの振幅を1.5にすると許容誤差2に迫り点が多くなるので0.4にした（点は5つ）。
