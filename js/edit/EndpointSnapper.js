@@ -127,15 +127,24 @@ export class EndpointSnapper {
     #screenLengthToWorld;
 
     /**
+     * フリーハンドの精度（画面上のpx）を返す注入関数。確定のたびに使う。省かれたときは`undefined`。
+     * @type {(() => number)|undefined}
+     */
+    #getFreehandTolerance;
+
+    /**
      * @param {Object} deps - 依存オブジェクト
      * @param {import('../core/VectorModel.js').VectorModel} deps.model - 図形一式と作成途中の図形を保持するモデル
      * @param {import('./ShapeInserter.js').EditRecorder} deps.editRecorder - 編集操作の記録先（実体はHistoryManager）
      * @param {(length: number) => number} deps.screenLengthToWorld - 画面上の長さ→ワールド座標の長さの換算関数
+     * @param {() => number} [deps.getFreehandTolerance] - フリーハンドの精度（当てはめの許容誤差。画面上のpx）を呼び出しのたびに返す関数。
+     *     省くと許容誤差が数でなくなり、当てはめが`null`になって線を作らない（`commitFreehandLine`が`false`）
      */
-    constructor({ model, editRecorder, screenLengthToWorld }) {
+    constructor({ model, editRecorder, screenLengthToWorld, getFreehandTolerance }) {
         this.#model = model;
         this.#editRecorder = editRecorder;
         this.#screenLengthToWorld = screenLengthToWorld;
+        this.#getFreehandTolerance = getFreehandTolerance;
     }
 
     /**
@@ -326,7 +335,7 @@ export class EndpointSnapper {
      * フリーハンドの跡を当てはめた線として確定する（吸い付き・描き足し・結合なしのいつも開いた新しいパス）。記録は1件。
      *
      * 処理順:
-     *   1. `buildFreehandPath(trace, resolveFreehandFitLengths(screenLengthToWorld))`。`null`なら何も呼ばず`false`（記録しない）。
+     *   1. `buildFreehandPath(trace, resolveFreehandFitLengths(screenLengthToWorld, getFreehandTolerance()))`。`null`なら何も呼ばず`false`（記録しない）。
      *   2. `model.startDraft(結果の始点.x, 結果の始点.y, tool)`（仮の作成途中の図形。`replaceDraft`が作成途中の図形を要するため）。
      *   3. `#commitDrawnShape(結果)`（`replaceDraft`で直前に使った値を当て、記録の中で`commitDraft`し、確定した図形を選ぶ）。`true`を返す。
      * 作成途中の図形は同じ呼び出しの中で作って確定するので、画面には出ない。`trace`は書き換えない。
@@ -335,7 +344,8 @@ export class EndpointSnapper {
      * @returns {boolean} 線を作って確定したか（作れないときfalse）
      */
     commitFreehandLine(trace, tool) {
-        const path = buildFreehandPath(trace, resolveFreehandFitLengths(this.#screenLengthToWorld));
+        const tolerance = this.#getFreehandTolerance?.();
+        const path = buildFreehandPath(trace, resolveFreehandFitLengths(this.#screenLengthToWorld, tolerance));
         if (path === null) {
             return false;
         }

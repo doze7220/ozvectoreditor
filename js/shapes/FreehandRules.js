@@ -1,6 +1,6 @@
 /**
- * 責務: フリーハンドのツールの種類の値と見分け、当てはめの許容誤差・間引き・角の見分けの範囲の画面上のpxからワールド座標の長さへの直し方、
- * 当てはめた結果の開いた・閉じたパスへの組み立て（つなぐ端の向きを含む）・仮の作成途中の図形・閉じるかの判定を、状態を持たない関数と定数として提供する。
+ * 責務: フリーハンドのツールの種類の値と見分け、許容誤差（受け取る。既定値は持たない）・間引き・角の見分けの範囲のワールド座標の長さへの直し方、
+ * 当てはめ結果の開いた・閉じたパスへの組み立て（つなぐ端の向きを含む）・仮の作成途中の図形・閉じるかの判定を、状態を持たない関数として提供する。
  * 表示倍率・モデル・DOMを知らず、換算の関数を引数で受ける。
  */
 import { Path, SEGMENT_KIND_LINE, SEGMENT_KIND_BEZIER } from './Path.js';
@@ -45,14 +45,7 @@ export function canCloseFreehandTrace(trace, distance) {
 }
 
 /**
- * 当てはめの許容誤差（画面上のpx）。Photoshop の「曲線の精度」の既定と同じ（発注者の決定）。
- * 次の作業で描く人が変えられる値に置き換える（`resolveFreehandFitLengths`の第2引数で差し替える）。
- * @type {number}
- */
-const FREEHAND_FIT_TOLERANCE_SCREEN_PX = 2;
-
-/**
- * 間引きの距離（画面上のpx）。許容誤差と同じ。許容誤差より細かい点の間隔は形に効かず、1px刻みの階段状のぶれ・同じ位置の点を落とす。
+ * 間引きの距離（画面上のpx）。許容誤差の初期値と同じ。許容誤差より細かい点の間隔は形に効かず、1px刻みの階段状のぶれ・同じ位置の点を落とす。
  * 端は最大でこの距離だけ離した所とずれる。
  * @type {number}
  */
@@ -68,10 +61,10 @@ const FREEHAND_CORNER_SPAN_SCREEN_PX = 10;
 /**
  * 当てはめに使う3つの長さ（画面上のpx）を、呼び出しの時点の表示の倍率でワールド座標の長さに直す。
  * @param {(screenLength: number) => number} screenLengthToWorld - 画面上のpxの長さをワールド座標の長さへ直す関数
- * @param {number} [toleranceScreenPx=FREEHAND_FIT_TOLERANCE_SCREEN_PX] - 許容誤差（画面上のpx）。次の作業で描く人の値を渡す
+ * @param {number} toleranceScreenPx - 許容誤差（画面上のpx）。精度の値を受ける（初期値・範囲の正本は`core/FreehandToleranceRules`。ここに既定値は持たない）
  * @returns {import('./CurveFitRules.js').CurveFitLengths} ワールド座標の長さ
  */
-export function resolveFreehandFitLengths(screenLengthToWorld, toleranceScreenPx = FREEHAND_FIT_TOLERANCE_SCREEN_PX) {
+export function resolveFreehandFitLengths(screenLengthToWorld, toleranceScreenPx) {
     return {
         tolerance: screenLengthToWorld(toleranceScreenPx),
         minDistance: screenLengthToWorld(FREEHAND_MIN_POINT_DISTANCE_SCREEN_PX),

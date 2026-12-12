@@ -36,9 +36,10 @@ function shapeItem(shape) {
  * 実物のVectorModelと、beginEdit・commitEditの回数を数える偽の記録先でEndpointSnapperを作る。
  * @param {Array<Object>} items モデルへ入れるアイテム
  * @param {(length: number) => number} [screenLengthToWorld] 画面上の長さ→ワールド座標の長さの換算（既定は等倍）
+ * @param {number} [tolerance] 精度（画面上のpx。既定は2）
  * @returns {{ model: VectorModel, snapper: EndpointSnapper, counts: {begin: number, commit: number} }} 実物と回数
  */
-function setup(items, screenLengthToWorld = (length) => length) {
+function setup(items, screenLengthToWorld = (length) => length, tolerance = 2) {
     const model = new VectorModel();
     model.replaceAllShapes(items);
     const counts = { begin: 0, commit: 0 };
@@ -46,7 +47,7 @@ function setup(items, screenLengthToWorld = (length) => length) {
         beginEdit: () => { counts.begin += 1; },
         commitEdit: () => { counts.commit += 1; return true; }
     };
-    const snapper = new EndpointSnapper({ model, editRecorder, screenLengthToWorld });
+    const snapper = new EndpointSnapper({ model, editRecorder, screenLengthToWorld, getFreehandTolerance: () => tolerance });
     return { model, snapper, counts };
 }
 
@@ -131,6 +132,16 @@ test('全部同じ位置の跡: falseで図形0・記録0・選択は変わら�
 test('screenLengthToWorldを大きくすると許容誤差が大きくなり点が減る', () => {
     const fine = setup([]);
     const coarse = setup([], (length) => length * 10);
+    fine.snapper.commitFreehandLine(makeWaveTrace(), 'freehand');
+    coarse.snapper.commitFreehandLine(makeWaveTrace(), 'freehand');
+    const fineCount = fine.model.getShapes()[0].points.length;
+    const coarseCount = coarse.model.getShapes()[0].points.length;
+    assert.ok(coarseCount < fineCount, `${coarseCount} < ${fineCount}`);
+});
+
+test('精度（getFreehandTolerance）を大きくすると同じ跡から点が減る', () => {
+    const fine = setup([], (length) => length, 0.5);
+    const coarse = setup([], (length) => length, 10);
     fine.snapper.commitFreehandLine(makeWaveTrace(), 'freehand');
     coarse.snapper.commitFreehandLine(makeWaveTrace(), 'freehand');
     const fineCount = fine.model.getShapes()[0].points.length;

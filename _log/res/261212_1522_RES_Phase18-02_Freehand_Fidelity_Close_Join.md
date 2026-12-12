@@ -255,7 +255,7 @@ REQ【着手の時点の前提】の各項を実コードで確かめ、すべ�
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク7: 許容誤差の既定値を消して精度を注入する（`FreehandRules`・`EndpointSnapper`・`main.js`）
+*   [x] タスク7: 許容誤差の既定値を消して精度を注入する（`FreehandRules`・`EndpointSnapper`・`main.js`）
     *   **監査** : あり（ファイルをまたぐ変更・精度の注入）
     *   **対象ファイル** :
         *   `./js/shapes/FreehandRules.js` :（更新。`FREEHAND_FIT_TOLERANCE_SCREEN_PX`と`resolveFreehandFitLengths`の既定値を消すことと、その JSDoc・先頭の責務定義のみ）
@@ -396,7 +396,10 @@ REQ【着手の時点の前提】の各項を実コードで確かめ、すべ�
 
 ### タスク7: 許容誤差の既定値を消して精度を注入する（`FreehandRules`・`EndpointSnapper`・`main.js`）
 *   **作業内容** :
-    *   （未記入）
+    *   `FreehandRules`：`FREEHAND_FIT_TOLERANCE_SCREEN_PX`と「次の作業で…」のコメントを削除。`resolveFreehandFitLengths(screenLengthToWorld, toleranceScreenPx)`の第2引数を必須にし JSDoc を直した。先頭の責務定義を、許容誤差を受け取る（既定値を持たない）文面にして3行に収めた。
+    *   `EndpointSnapper`：依存に省ける`getFreehandTolerance`を追加（JSDoc・非公開フィールド）。`commitFreehandLine`は`#getFreehandTolerance?.()`の結果を`resolveFreehandFitLengths`の第2引数へ渡す（省くと`undefined`→当てはめ`null`→`false`）。手順1のJSDocを合わせた。吸い付きの引数・`#reflectDrawnJoin`はタスク8のため未変更。
+    *   `main.js`：`FreehandToleranceStorage`・`FreehandToleranceSettings`をimportし、`EndpointSnapper`の生成前に生成（`new FreehandToleranceSettings(freehandToleranceStorage.load())`）、`getFreehandTolerance`を注入。持ち主を書くコメントを追記。
+    *   テスト：`FreehandRules.test.js`の`resolveFreehandFitLengths`に第2引数`2`を渡す形へ。`EndpointSnapper.freehand.test.js`の`setup`に`getFreehandTolerance`（引数`tolerance`既定2）を足し、精度を大きくすると点が減るテストを追加。`node --test`は6614件すべて合格（fail 0）、`node tools/check-rules.js`は終了コード0。
 
 ### タスク8: 確定で吸い付きを使う（`EndpointSnapper.commitFreehandLine`の閉じる・描き足し・つなぐ）
 *   **作業内容** :

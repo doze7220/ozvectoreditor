@@ -77,6 +77,8 @@ import { OptionBarUnderlayGroup } from './palette/OptionBarUnderlayGroup.js';
 import { DisplayState } from './core/DisplayState.js';
 import { UnitSnapSettings } from './core/UnitSnapSettings.js';
 import { TransformInputSettings } from './core/TransformInputSettings.js';
+import { FreehandToleranceSettings } from './core/FreehandToleranceSettings.js';
+import { FreehandToleranceStorage } from './io/FreehandToleranceStorage.js';
 import { TransformInputEditor } from './edit/TransformInputEditor.js';
 import { FLIP_AXIS } from './edit/TransformInputRules.js';
 import { OptionBarSizeGroup } from './palette/OptionBarSizeGroup.js';
@@ -234,10 +236,16 @@ document.addEventListener('DOMContentLoaded', () => {
     // 4. Controller (入力管理)
     // 端点への吸い付き（結合する吸い付き）と頂点への吸い付き（吸い付くだけ。結合しない）。規則はshapes/EndpointSnapRules・shapes/PathJoinRules・shapes/VertexSnapRules、手順はedit/EndpointSnapperが担い（フリーハンドの跡を当てはめた線の確定もここ）、
     // InputTrackerは注入されたものを呼ぶだけ（core/はedit/をimportしないため、ここで生成して注入する）。
+    // フリーハンドの精度（当てはめの許容誤差。画面上のpx）：値の決まり（範囲・刻み・初期値）はcore/FreehandToleranceRules、今の値の持ち主はcore/FreehandToleranceSettings、
+    // ブラウザへ覚える保存先はio/FreehandToleranceStorage。ここでは生成して注入するだけ（保存データ・履歴・作業データには入れない）。
+    // endpointSnapperが確定のたびに今の値を照会するため、endpointSnapperより前に生成する。
+    const freehandToleranceStorage = new FreehandToleranceStorage();
+    const freehandToleranceSettings = new FreehandToleranceSettings(freehandToleranceStorage.load());
     const endpointSnapper = new EndpointSnapper({
         model,
         editRecorder: historyManager,
-        screenLengthToWorld: (length) => viewTransform.screenLengthToWorld(length)
+        screenLengthToWorld: (length) => viewTransform.screenLengthToWorld(length),
+        getFreehandTolerance: () => freehandToleranceSettings.getTolerance()
     });
     // スポイトの待ち受けの状態と取り込みの手順（edit/StyleEyedropper。DOM・操作モード・InputTrackerを知らない）。
     // 生成順の制約：InputTrackerのコンストラクタが#updateCursor()でisPickingShape()を呼ぶ（resolveCursorShapeへ渡す）ため、

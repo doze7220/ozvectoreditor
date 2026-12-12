@@ -34,8 +34,8 @@ describe('FreehandRules', () => {
     });
 
     it('resolveFreehandFitLengths: 恒等の換算・倍率・許容誤差の差し替え', () => {
-        assert.deepEqual(resolveFreehandFitLengths((l) => l), { tolerance: 2, minDistance: 2, cornerSpan: 10 });
-        assert.deepEqual(resolveFreehandFitLengths((l) => l / 2), { tolerance: 1, minDistance: 1, cornerSpan: 5 });
+        assert.deepEqual(resolveFreehandFitLengths((l) => l, 2), { tolerance: 2, minDistance: 2, cornerSpan: 10 });
+        assert.deepEqual(resolveFreehandFitLengths((l) => l / 2, 2), { tolerance: 1, minDistance: 1, cornerSpan: 5 });
         assert.deepEqual(resolveFreehandFitLengths((l) => l, 5), { tolerance: 5, minDistance: 2, cornerSpan: 10 });
     });
 
