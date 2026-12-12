@@ -377,6 +377,7 @@ A は今の仕組み（作成モード・図形種別・直前に使った値・
     *   JSDoc：先頭の責務定義・クラスJSDoc（フリーハンドの段落・選択集合の「ペン・曲線ツール・フリーハンド」）・`state`の列挙・`isDragging`・`isScalingSelection`・`cancelDraftOrClearSelection`の(1)(4-2)・`abortOngoingOperation`・`#abortOngoingOperation`・`setMode`・`setShapeType`・`canDeleteSelection`・`deleteSelection`・`deleteSelectionOrVertices`・`#beginDrawing`・`handleMouseDown`の判定順(5-2)・`handleClick`・コンストラクタの引数説明を計画どおり直した。
     *   `node --test`は fail 0（6555件合格）、`node tools/check-rules.js`は違反0件。
     *   計画に無い防御：離したとき、図形種別が途中でフリーハンド以外に替わっていたら`commitFreehandLine`を呼ばず跡を捨てる（`isFreehandTool(currentShapeType)`で確かめる）。
+    *   通しの監査の指摘で直した：`isScalingSelection`のJSDoc（対象のドラッグの列挙と`@returns`）にフリーハンドの線を引くドラッグを足した（コメントのみ）。
 
 ### タスク7: 跡の描画とつなぐ所（`CanvasManager`・`main.js`）
 *   **作業内容** :
@@ -390,6 +391,7 @@ A は今の仕組み（作成モード・図形種別・直前に使った値・
     *   `index.html`：`#tool-pen`の次に`#tool-freehand`（`✎`・`title`「フリーハンド (P)」）を足した。
     *   `ToolRules.test.js`：ペン→フリーハンド、フリーハンド→曲線ツール、一回りの順、「ペンの仲間でないツール」の除く条件に`FREEHAND_SHAPE_TYPE`、`resolveActiveTool(CREATE, 'freehand')`が`'freehand'`のテストを足した。
     *   `node --test`・`node tools/check-rules.js`は fail 0（6556件合格）、検査は違反0件。
+    *   通しの監査の指摘で直した：`index.html`のCSSのコメント（左のツールバーのまとまりの列挙）を「ペン・フリーハンド・曲線ツール・…」にした（コメントのみ）。
 
 ### タスク9: 作成モードで選択が残るパスを述べたほかのファイルのJSDoc・コメントにフリーハンドを足す
 *   **作業内容** :
