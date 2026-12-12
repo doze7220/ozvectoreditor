@@ -1,6 +1,6 @@
 /**
- * 責務: 選択・頂点の選択のモードと、点のツール・ペンの`Alt`の入口の当たり分類の規則（ある点が頂点のハンドル・図形の本体・空白のどれに当たるか。
- * 点のツールでは選んでいない図形の頂点も対象）を、図形の公開メソッドと選択中かの照会だけで判定する、状態を持たない関数として提供する。
+ * 責務: 選択・頂点の選択のモードと、ペンの`Alt`の入口の当たり分類の規則（ある点が頂点のハンドル・図形の本体・空白のどれに当たるか。
+ * ペンの`Alt`の入口では選んでいない図形の頂点も対象）を、図形の公開メソッドと選択中かの照会だけで判定する、状態を持たない関数として提供する。
  * 複合パス内の塗った内側は複合パスの規則（CompoundPathRules）、切り抜かれる図形の見えている所の判定は切り抜きの規則（ClipGroupRules）に委ねる。
  */
 import { isVertexHandle } from './VertexHandleRules.js';
@@ -137,7 +137,7 @@ export function classifyPointHit(shapes, isSelected, x, y, tolerance, includeFil
 }
 
 /**
- * 点のツール（点の追加・削除・切り替え）とペンの`Alt`の入口の当たり分類を行う。`classifyPointHit`と同じ`PointHit`を返す。
+ * ペンの`Alt`の入口の当たり分類を行う。`classifyPointHit`と同じ`PointHit`を返す。
  * 規則：
  * ・`handle`は、選んでいる図形の頂点を先に探し（`findHandleHit(shapes, isSelected, …)`）、無ければ選んでいない図形も含めた全図形の頂点を探す（`findHandleHit(shapes, () => true, …)`）。
  *   どちらも手前（図形配列の後ろ）から探し、頂点でないハンドルは当たりにしない。
@@ -152,7 +152,7 @@ export function classifyPointHit(shapes, isSelected, x, y, tolerance, includeFil
  * @param {Array<import('./CompoundPathRules.js').ClipLayer>} [clipLayers=[]] - 効いている切り抜きの層（`model.getClipLayers()`の戻り値）。省略時は切り抜きなし
  * @returns {PointHit} 当たり分類の結果（handle・bodyIdともnullなら空白）
  */
-export function classifyAnchorToolPointHit(shapes, isSelected, x, y, tolerance, clipLayers = []) {
+export function classifyPenAltPointHit(shapes, isSelected, x, y, tolerance, clipLayers = []) {
     const handle = findHandleHit(shapes, isSelected, x, y, tolerance) ?? findHandleHit(shapes, () => true, x, y, tolerance);
     return {
         handle,

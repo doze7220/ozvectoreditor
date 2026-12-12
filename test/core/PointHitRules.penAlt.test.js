@@ -1,10 +1,10 @@
 /**
- * 責務: PointHitRules.classifyAnchorToolPointHit（点のツール・ペンの`Alt`の入口の当たり）を、実物のVectorModelと図形で検証する。
+ * 責務: PointHitRules.classifyPenAltPointHit（ペンの`Alt`の入口の当たり）を、実物のVectorModelと図形で検証する。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { VectorModel } from '../../js/core/VectorModel.js';
-import { classifyAnchorToolPointHit } from '../../js/core/PointHitRules.js';
+import { classifyPenAltPointHit } from '../../js/core/PointHitRules.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Line } from '../../js/shapes/Line.js';
 
@@ -23,7 +23,7 @@ function s(id, shape, states = {}) {
 }
 
 /**
- * 実物のモデルで点のツールの当たり分類を行う。
+ * 実物のモデルでペンの`Alt`の入口の当たり分類を行う。
  * @param {Array<Object>} items アイテムの入れ子
  * @param {number} x X座標
  * @param {number} y Y座標
@@ -34,7 +34,7 @@ function hit(items, x, y, selected = []) {
     const model = new VectorModel();
     model.replaceAllShapes(items);
     const set = new Set(selected);
-    return classifyAnchorToolPointHit(model.getEditableShapes(), (id) => set.has(id), x, y, TOL, model.getClipLayers());
+    return classifyPenAltPointHit(model.getEditableShapes(), (id) => set.has(id), x, y, TOL, model.getClipLayers());
 }
 
 /**
@@ -63,7 +63,7 @@ function line(id, x1, y1, x2, y2) {
     return s(id, new Line(x1, y1, x2, y2));
 }
 
-describe('classifyAnchorToolPointHit', () => {
+describe('classifyPenAltPointHit', () => {
     it('選んでいない図形の点にも当たる', () => {
         const r = hit([line('a', 0, 0, 100, 0)], 0, 0);
         assert.ok(r.handle);

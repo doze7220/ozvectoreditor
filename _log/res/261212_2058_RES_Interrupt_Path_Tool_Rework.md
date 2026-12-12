@@ -246,7 +246,7 @@ Graphite の「パスツール」を手本に、点の編集を頂点の選択�
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク4: ペンの `Alt` の入口の当たり分類の名前を直す（`PointHitRules`・`InputTracker`）
+*   [x] タスク4: ペンの `Alt` の入口の当たり分類の名前を直す（`PointHitRules`・`InputTracker`）
     *   **監査** : あり（ファイルをまたぐ名前の変更と引数の削除）
     *   **対象ファイル** :
         *   `./js/core/PointHitRules.js` :（更新）
@@ -424,7 +424,11 @@ Graphite の「パスツール」を手本に、点の編集を頂点の選択�
 
 ### タスク4: ペンの `Alt` の入口の当たり分類の名前を直す（`PointHitRules`・`InputTracker`）
 *   **作業内容** :
-    *   (未記入)
+    *   `PointHitRules.js`：`classifyAnchorToolPointHit` を `classifyPenAltPointHit` にした（中身は同じ）。先頭の責務定義・JSDoc の点のツールの語を「ペンの`Alt`の入口」に直した。
+    *   `InputTracker.js`：import・`#classifyAnchorToolPoint(point, treatsAsUnselected = false)` を `#classifyPenAltPoint(point)` にし、選択中かの照会は常に `() => false`。呼び出し（(5-1)）・クラス JSDoc・(5-1) の JSDoc・メソッドの JSDoc（前タスクの監査指摘の「点のツール」の語を含む）を今の使われ方に直した。
+    *   `PressActionRules.js`：`resolvePenPressAction` の JSDoc の名前を `classifyPenAltPointHit` にした。
+    *   テスト：`PointHitRules.anchorTool.test.js` を `PointHitRules.penAlt.test.js` に作り直し（呼ぶ名前・責務定義・補助関数の説明だけ直す）、古いファイルを消した。
+    *   `node --test` は fail 0（6610件）、`node tools/check-rules.js` は終了コード0。
 
 ### タスク5: 自動でなめらかにする計算と、角⇔なめらかの切り替えの組み立て（`BezierHandle`・`AnchorConvertRules`）
 *   **作業内容** :

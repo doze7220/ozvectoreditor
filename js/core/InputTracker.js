@@ -8,7 +8,7 @@ import { DragTracker } from './DragTracker.js';
 import { InputState, OperationMode, CANCELABLE_DRAG_STATES } from './InputModes.js';
 import { isTextInputElement, isSpaceYieldedElement } from './FocusKeyYieldRules.js';
 import { SHAPE_TYPES } from './ShapeFactory.js';
-import { classifyPointHit, classifyAnchorToolPointHit } from './PointHitRules.js';
+import { classifyPointHit, classifyPenAltPointHit } from './PointHitRules.js';
 import { collectVertexHandlesInRect, collectDrawnLineHandles } from './VertexHandleRules.js';
 import { resolvePressAction, resolveVertexPressAction, resolveGradientPressAction, resolvePenPressAction } from './PressActionRules.js';
 import { keepsSelectionOnModeChange, keepsSelectionOnShapeTypeChange } from './SelectionKeepRules.js';
@@ -412,7 +412,7 @@ export function hasCtrlModifier(event) {
  * 本クラスは押した時点の図形を#bezierHandleDragに控え、追従のたびのイベントのShift・Ctrl・Altを渡して、控えの図形から作った新しい図形をreplaceShapesKeepingIdsで差し替えるだけ（吸い付きは照会しない。閾値超過でbeginEdit・離すとcommitEditの1件。Escでは戻さない）。
  * ヒゲの先の押下は点（ほかの図形の点を含む）より優先し、範囲選択はヒゲを選ばない。
  * Alt＋クリックの入口（頂点の選択・ペン）の押下の判定表はPressActionRulesのresolveVertexPressAction・resolvePenPressActionが持ち、
- * 本クラスは当たり（#classifyAnchorToolPoint・#findBezierHandle）を渡して結果を補助（retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt）や
+ * 本クラスは当たり（#classifyPenAltPoint・#findBezierHandle）を渡して結果を補助（retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt）や
  * 点の切り替えのドラッグ（PULLING_ANCHOR_HANDLES。控えは#anchorPull）へ振り分けるだけで、判定・ヒゲの計算は持たない。
  * 入力の解釈の外へ委ねる補助（InputAssist。コンストラクタ第7引数。項目はduplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・hasRemovableVertices・removeSelectedVertices・getGradientHandles・beginGradientDrag・previewGradientHandle・previewGradientRedraw・endGradientDrag・getUnderlayView・beginUnderlayDrag・previewUnderlayDrag・endUnderlayDrag・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt・notifyFreehandTraceChange。省略時は下絵なし・下絵のドラッグを始めない）も注入される。
  * グラデーションのモード（OperationMode.GRADIENT）のホバー・クリックの選択は選択モードと同じ（resolveUserClickSelection）で、グラデーションのハンドルの上のクリックは選択を変えない。
@@ -1470,7 +1470,7 @@ export class InputTracker {
      * (3)ドラッグセッション中（パン・左ドラッグ。閾値以前を含む）なら何もしない（セッションは同時に1つのみ）。
      * (4)左ボタンでスペース押下中またはキャンバス移動モードならパンを開始する。パンはDRAWING状態・作成途中図形を保持したまま行う。
      * (5)左ボタン以外（右ボタン等）なら何もしない（右ボタンで左ドラッグを開始しない）。
-     * (5-1)図形作成モードで、注入された補助のacceptsDrawnLinePress(図形種別)が真（ペン）かつ、待機（IDLE）か線を引いている途中なら、押下点の当たり（#classifyAnchorToolPoint。選んでいないとみなして分類する。描いたパスを選んでいても当たりは今と同じ）をPressActionRules.resolvePenPressAction
+     * (5-1)図形作成モードで、注入された補助のacceptsDrawnLinePress(図形種別)が真（ペン）かつ、待機（IDLE）か線を引いている途中なら、押下点の当たり（#classifyPenAltPoint。選んでいないとみなして分類する。描いたパスを選んでいても当たりは今と同じ）をPressActionRules.resolvePenPressAction
      * （Alt・待機か・当たり・補助のcanConvertAnchorAtを渡す。表はそのJSDoc）へ渡し、convertAnchor（線を引いていない間のAltで変えられるパスの点を押した）なら#beginAnchorConvert（選ばない）へ、
      * penPress（上記以外のすべて。線を引いている途中を含む）なら押したまま引く操作の押下（#beginPenPress）を始めて終了する
      * （(5a)のIDLEでなければ何もしない判定より前。DRAWINGの押下も受けるため）。DragTrackerのセッション（閾値DRAG_START_THRESHOLD・click抑止'whenMoved'）だけを始め、状態は変えない。
@@ -1534,7 +1534,7 @@ export class InputTracker {
             const penAction = resolvePenPressAction(
                 event.altKey,
                 this.state === InputState.IDLE,
-                this.#classifyAnchorToolPoint(penPoint, true),
+                this.#classifyPenAltPoint(penPoint),
                 (shapeId, handle) => this.#inputAssist.canConvertAnchorAt(shapeId, handle),
             );
             if (penAction.type === 'convertAnchor') {
@@ -3215,18 +3215,16 @@ export class InputTracker {
     }
 
     /**
-     * 指定位置の点のツール・ペンのAltの入口用の当たり分類を行う（受け渡しのみ。規則の正本はPointHitRules.classifyAnchorToolPointHit）。
+     * 指定位置のペンのAltの入口用の当たり分類を行う（受け渡しのみ。規則の正本はPointHitRules.classifyPenAltPointHit）。
      * モデルの変えられる図形の配列（getEditableShapes）・選択中かの照会・座標・許容誤差（#getWorldHitTolerance）・切り抜きの層（model.getClipLayers()）を渡して結果を返すだけ。
-     * 点は選んでいない図形のものも対象（選んでいる図形が先）、区間は輪郭だけ。#classifyPointと違い操作モードは見ない。
+     * 選択中かの照会には常に「何も選んでいない」を渡す（作成モードの選択集合の有無で当たりを変えないため）。点は選んでいない図形のものも対象、区間は輪郭だけ。#classifyPointと違い操作モードは見ない。
      * @param {{x: number, y: number}} point 判定位置（ワールド座標）
-     * @param {boolean} [treatsAsUnselected=false] 真なら選択中かの照会に「何も選んでいない」を渡す（ペン＋Altの入口。作成モードの選択集合の有無で当たりを変えないため）。
-     *   偽（点のツールの入口）は今どおり選んでいる図形を先にする
      * @returns {PointHit} 当たり分類の結果（handleが点、bodyIdが区間。ともにnullなら空白）
      */
-    #classifyAnchorToolPoint(point, treatsAsUnselected = false) {
-        return classifyAnchorToolPointHit(
+    #classifyPenAltPoint(point) {
+        return classifyPenAltPointHit(
             this.model.getEditableShapes(),
-            treatsAsUnselected ? () => false : (id) => this.model.isSelected(id),
+            () => false,
             point.x,
             point.y,
             this.#getWorldHitTolerance(),
