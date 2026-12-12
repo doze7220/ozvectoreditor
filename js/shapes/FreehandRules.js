@@ -1,7 +1,7 @@
 /**
- * 責務: フリーハンドの線のツールの種類の値と見分け、間引きの距離・角の見分けの範囲の画面上のpxとワールド座標の長さへの直し方、
- * 当てはめた結果の開いたパスへの組み立て・仮の作成途中の図形・閉じるかの判定（跡が一度でも始点から離れたか）を、状態を持たない関数と定数として提供する。
- * 表示倍率・`ViewTransform`・モデル・DOMを知らず、換算の関数を引数で受ける。
+ * 責務: フリーハンドのツールの種類の値と見分け、当てはめの許容誤差・間引き・角の見分けの範囲の画面上のpxからワールド座標の長さへの直し方、
+ * 当てはめた結果の開いた・閉じたパスへの組み立て（つなぐ端の向きを含む）・仮の作成途中の図形・閉じるかの判定を、状態を持たない関数と定数として提供する。
+ * 表示倍率・モデル・DOMを知らず、換算の関数を引数で受ける。
  */
 import { Path, SEGMENT_KIND_LINE, SEGMENT_KIND_BEZIER } from './Path.js';
 import { fitCurveToTrace } from './CurveFitRules.js';
@@ -80,16 +80,75 @@ export function resolveFreehandFitLengths(screenLengthToWorld, toleranceScreenPx
 }
 
 /**
+ * 跡の端をつなぐ相手の線の端。相手の線は読むだけで変えない。
+ * @typedef {Object} FreehandJoint
+ * @property {{x: number, y: number}} point - 相手の端点（ワールド座標）。跡のその端の点をここに置き換える
+ * @property {{x: number, y: number}|null} handle - 相手の端の引っ張る点（`PathJoinRules.lineEndpointHandleOf`の結果）。ヒゲが無ければ`null`
+ */
+
+/**
+ * つなぐ端の指定から、当てはめへ渡す端の情報を作る。相手の線から跡へ進む向き（`point − handle`）を候補にする。
+ * `handle`が`null`・端点と同じ座標（長さ0）・有限でないときは候補なし（`tangent: null`）。点の種類はここでは判定しない（`BezierHandle.isSmoothAnchor`が決める）。
+ * @param {FreehandJoint|null|undefined} joint - つなぐ端。`null`・省略ならつなぐ端なし
+ * @returns {import('./CurveFitRules.js').CurveFitEnd|null} つなぐ端なしなら`null`
+ */
+function toCurveFitEnd(joint) {
+    if (!joint) return null;
+    const { point, handle } = joint;
+    if (!handle) return { tangent: null };
+    const tx = point.x - handle.x;
+    const ty = point.y - handle.y;
+    if (!Number.isFinite(tx) || !Number.isFinite(ty) || (tx === 0 && ty === 0)) return { tangent: null };
+    return { tangent: { x: tx, y: ty } };
+}
+
+/**
+ * 当てはめた結果を、区間がすべて`'bezier'`の`Path`にする。
+ * @param {import('./CurveFitRules.js').FittedCurve} fitted - 当てはめの結果
+ * @param {boolean} closed - 閉じたパスにするか
+ * @returns {Path} 作ったパス
+ */
+function toBezierPath(fitted, closed) {
+    const segments = fitted.controls.map((c) => ({ kind: SEGMENT_KIND_BEZIER, control1: c.control1, control2: c.control2 }));
+    return new Path(fitted.points, closed, undefined, undefined, undefined, segments);
+}
+
+/**
  * 跡を当てはめて、区間がすべて`'bezier'`の開いたパスを作る。スタイルは`Path`の既定（確定のとき`VectorModel.replaceDraft`が直前に使った値を当てる）。
+ * `joints`の端があれば、跡のその端の点を相手の端点の座標に置き換えてから当てはめる（結果の端がちょうど相手の端点になる）。
+ * その端の向きは、相手の端にヒゲがあり跡がその向きのまま続くときは相手のヒゲに合わせ、跡が急に向きを変えるときや相手にヒゲが無いときは跡自身の向きにする
+ * （当てはめ`fitCurveToTrace`が決める）。省いたときは跡をそのまま当てはめる。
  * @param {Array<{x: number, y: number}>} trace - 跡の点（ワールド座標。書き換えない）
  * @param {import('./CurveFitRules.js').CurveFitLengths} lengths - 当てはめの長さ（ワールド座標）
+ * @param {{start: FreehandJoint|null, end: FreehandJoint|null}} [joints] - 跡の始め・終わりをつなぐ相手の端（省くとつなぐ端なし）
  * @returns {Path|null} 作ったパス。当てはめが作れないとき`null`
  */
-export function buildFreehandPath(trace, lengths) {
-    const fitted = fitCurveToTrace(trace, lengths);
+export function buildFreehandPath(trace, lengths, joints = { start: null, end: null }) {
+    const start = joints && joints.start ? joints.start : null;
+    const end = joints && joints.end ? joints.end : null;
+    if (!Array.isArray(trace) || trace.length === 0) return null;
+    let source = trace;
+    if (start || end) {
+        source = trace.map((p) => ({ x: p.x, y: p.y }));
+        if (start) source[0] = { x: start.point.x, y: start.point.y };
+        if (end && source.length > 1) source[source.length - 1] = { x: end.point.x, y: end.point.y };
+    }
+    const fitted = fitCurveToTrace(source, lengths, { start: toCurveFitEnd(start), end: toCurveFitEnd(end) });
     if (!fitted) return null;
-    const segments = fitted.controls.map((c) => ({ kind: SEGMENT_KIND_BEZIER, control1: c.control1, control2: c.control2 }));
-    return new Path(fitted.points, false, undefined, undefined, undefined, segments);
+    return toBezierPath(fitted, false);
+}
+
+/**
+ * 跡を閉じた跡として当てはめて、区間がすべて`'bezier'`の閉じたパスを作る（閉じ目の点を1回だけ持つ）。
+ * 閉じ目の点の種類（角かなめらか）は跡の閉じ目での向きの変わり方で決まる（当てはめ`fitCurveToTrace`が決め、ここでは判定しない）。
+ * @param {Array<{x: number, y: number}>} trace - 跡の点（ワールド座標。書き換えない）
+ * @param {import('./CurveFitRules.js').CurveFitLengths} lengths - 当てはめの長さ（ワールド座標）
+ * @returns {Path|null} 作ったパス（点3つ以上）。作れないとき`null`
+ */
+export function buildFreehandClosedPath(trace, lengths) {
+    const fitted = fitCurveToTrace(trace, lengths, { closed: true });
+    if (!fitted || fitted.points.length < 3) return null;
+    return toBezierPath(fitted, true);
 }
 
 /**

@@ -3,7 +3,7 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { FREEHAND_TOOL, isFreehandTool, canCloseFreehandTrace, resolveFreehandFitLengths, buildFreehandPath, createFreehandDraft } from '../../js/shapes/FreehandRules.js';
+import { FREEHAND_TOOL, isFreehandTool, canCloseFreehandTrace, resolveFreehandFitLengths, buildFreehandPath, buildFreehandClosedPath, createFreehandDraft } from '../../js/shapes/FreehandRules.js';
 import { isSmoothAnchor } from '../../js/shapes/BezierHandle.js';
 
 const LENGTHS = { tolerance: 2, minDistance: 0.5, cornerSpan: 10 };
@@ -77,6 +77,64 @@ describe('FreehandRules', () => {
         assert.deepEqual(draft.points, [{ x: 1, y: 2 }, { x: 3, y: 4 }]);
         assert.equal(draft.segments.length, 1);
         assert.equal(draft.segments[0].kind, 'line');
+    });
+
+    it('buildFreehandPath: つなぐ端は先頭・末尾がpointになり、引数を書き換えない', () => {
+        const trace = [...line({ x: 1, y: 2 }, { x: 100, y: 2 }, 50), { x: 100, y: 3 }];
+        const copy = JSON.parse(JSON.stringify(trace));
+        const path = buildFreehandPath(trace, LENGTHS, {
+            start: { point: { x: 0, y: 0 }, handle: null },
+            end: { point: { x: 103, y: 5 }, handle: null }
+        });
+        assert.ok(path);
+        assert.deepEqual(path.points[0], { x: 0, y: 0 });
+        assert.deepEqual(path.points[path.points.length - 1], { x: 103, y: 5 });
+        assert.deepEqual(trace, copy);
+    });
+
+    it('buildFreehandPath: handleの向きに跡が続くとつなぎ目がなめらか・ヒゲが無いと角', () => {
+        // 相手の端点(0,0)・ヒゲ(-10,0)＝相手は+x向きに進んで来た。跡は+x向きに続く
+        const trace = [...line({ x: 0, y: 0 }, { x: 100, y: 0 }, 50), { x: 100, y: 0 }];
+        const smooth = buildFreehandPath(trace, LENGTHS, { start: { point: { x: 0, y: 0 }, handle: { x: -10, y: 0 } }, end: null });
+        assert.ok(smooth);
+        assert.ok(smooth.segments[0].control1.x > 0);
+        const noHandle = buildFreehandPath(trace, LENGTHS, { start: { point: { x: 0, y: 0 }, handle: null }, end: null });
+        assert.ok(noHandle);
+    });
+
+    it('buildFreehandPath: 相手の向きが跡と大きく違うと跡自身の向きを使う', () => {
+        const trace = [...line({ x: 0, y: 0 }, { x: 100, y: 0 }, 50), { x: 100, y: 0 }];
+        // 相手は+y向きに来た（handle=(0,-10)）。跡は+x向き＝90°ずれ
+        const path = buildFreehandPath(trace, LENGTHS, { start: { point: { x: 0, y: 0 }, handle: { x: 0, y: -10 } }, end: null });
+        assert.ok(path);
+        const c1 = path.segments[0].control1;
+        assert.ok(c1.x > 0 && Math.abs(c1.y) < 1e-6, `control1: ${JSON.stringify(c1)}`);
+    });
+
+    it('buildFreehandPath: jointsを省いた結果はつなぐ端なしと同じ', () => {
+        const trace = [...line({ x: 0, y: 0 }, { x: 100, y: 0 }, 50), ...line({ x: 100, y: 0 }, { x: 100, y: 100 }, 50), { x: 100, y: 100 }];
+        assert.deepEqual(buildFreehandPath(trace, LENGTHS), buildFreehandPath(trace, LENGTHS, { start: null, end: null }));
+    });
+
+    it('buildFreehandClosedPath: 円の跡は閉じたパスで点3つ以上・すべてなめらか', () => {
+        const trace = [];
+        for (let i = 0; i <= 120; i++) {
+            const a = (Math.PI * 2 * i) / 120;
+            trace.push({ x: 100 * Math.cos(a), y: 100 * Math.sin(a) });
+        }
+        const path = buildFreehandClosedPath(trace, LENGTHS);
+        assert.ok(path);
+        assert.equal(path.closed, true);
+        assert.ok(path.points.length >= 3);
+        assert.equal(path.segments.length, path.points.length);
+        assert.ok(path.segments.every((s) => s.kind === 'bezier'));
+        for (let i = 0; i < path.points.length; i++) assert.equal(isSmoothAnchor(path, i), true);
+    });
+
+    it('buildFreehandClosedPath: 作れないとき（空・1点・全部同じ位置）はnull', () => {
+        assert.equal(buildFreehandClosedPath([], LENGTHS), null);
+        assert.equal(buildFreehandClosedPath([{ x: 1, y: 1 }], LENGTHS), null);
+        assert.equal(buildFreehandClosedPath([{ x: 1, y: 1 }, { x: 1, y: 1 }, { x: 1, y: 1 }], LENGTHS), null);
     });
 
     it('canCloseFreehandTrace: ちょうど距離は偽・より遠くは真・戻ってきても真', () => {

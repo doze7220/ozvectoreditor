@@ -243,7 +243,7 @@ REQ【着手の時点の前提】の各項を実コードで確かめ、すべ�
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク6: 組み立ての追加（閉じたパス・つなぐ端）（`js/shapes/FreehandRules.js`）
+*   [x] タスク6: 組み立ての追加（閉じたパス・つなぐ端）（`js/shapes/FreehandRules.js`）
     *   **監査** : あり（組み立ての新しい口とつなぎ目の向きの計算）
     *   **対象ファイル** :
         *   `./js/shapes/FreehandRules.js` :（更新。`FreehandJoint`・`buildFreehandPath`の`joints`・`buildFreehandClosedPath`・つなぎ目の向きの非公開関数と JSDoc。定数`FREEHAND_FIT_TOLERANCE_SCREEN_PX`と`resolveFreehandFitLengths`の既定値はまだ消さない）
@@ -390,7 +390,9 @@ REQ【着手の時点の前提】の各項を実コードで確かめ、すべ�
 
 ### タスク6: 組み立ての追加（閉じたパス・つなぐ端）（`js/shapes/FreehandRules.js`）
 *   **作業内容** :
-    *   （未記入）
+    *   typedef `FreehandJoint`、非公開の`toCurveFitEnd`（`point − handle`を候補にし、`handle`が`null`・長さ0・有限でないときは`tangent: null`）・`toBezierPath`を足した。`buildFreehandPath(trace, lengths, joints = { start: null, end: null })`は、`joints`があれば跡の写しの先頭・末尾を`point`に置き換えて`fitCurveToTrace(写し, lengths, { start, end })`へ渡す（省くと今と同じ結果。引数は書き換えない）。`buildFreehandClosedPath(trace, lengths)`を新規export（閉じたパス・点3つ未満は`null`）。
+    *   先頭の責務定義を、許容誤差の画面上のpxからワールド座標の長さへの直し方・閉じたパスの組み立て・つなぐ端の向き・閉じるかの判定を含む3行にした（タスク3で抜けた許容誤差の記述を戻した）。`FREEHAND_FIT_TOLERANCE_SCREEN_PX`・`resolveFreehandFitLengths`の既定値は残した。
+    *   `FreehandRules.test.js`に7件追加（つなぐ端の先頭・末尾、ヒゲの向きに続く跡、向きが大きく違うときの自分の接線、`joints`省略の同一性、閉じたパス（円・作れないとき））。`node --test`は全件合格（fail 0）、`node tools/check-rules.js`は終了コード0。`EndpointSnapper`は未変更。
 
 ### タスク7: 許容誤差の既定値を消して精度を注入する（`FreehandRules`・`EndpointSnapper`・`main.js`）
 *   **作業内容** :
