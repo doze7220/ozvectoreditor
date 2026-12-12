@@ -107,7 +107,7 @@ tools/         -> js/io/      出元だけ: check-ozve  先だけ: FileContentRe
 *   スプライトデータ形式の識別子とその版 → `js/io/SpriteSerializer.js` だけ
 *   履歴の積み方 → `js/core/HistoryManager.js` の `beginEdit`・`commitEdit` だけ
 *   色の文字列の読み書きと受理（16進の形）・色相/彩度/明度との変換・アルファと不透明度の%の換算 → `js/edit/ColorRules.js` だけ（`StylePanelRules` の `toColorInputValue` はこれを呼ぶ入口）
-*   再描画・UI同期のきっかけ → `js/main.js` の `renderCurrentState` と各 `sync*` 関数・`applyMode`・`applyShapeType`・`applyAnchorTool` だけ（例外：`js/wiring/` の配線のうち表示を同期するものは、担当の表示を同期する購読を持つ）
+*   再描画・UI同期のきっかけ → `js/main.js` の `renderCurrentState` と各 `sync*` 関数・`applyMode`・`applyShapeType` だけ（例外：`js/wiring/` の配線のうち表示を同期するものは、担当の表示を同期する購読を持つ）
 *   線の位置を選べるか（閉じた図形か）を図形の線の位置の値（選べない形は `null`）に表すこと → `js/shapes/StrokePosition.js` の `resolveStrokePosition` だけ（`shapes/` の外は図形の `strokePosition` の値を読むだけ）
 *   線の端・角が効くか（開いた線か・角のある図形か）の判定 → `js/shapes/StrokeCapJoin.js` の `resolveStrokeCapJoinUse` だけ（`shapes/` の外は図形の共通メソッド `getStrokeCapJoinUse()` の結果を読むだけ）
 *   線を含む外枠の求め方 → `js/io/SpriteSerializer.js` の `#computeBounds` だけ（とがった角の先・四角の端の点を求める `js/io/StrokeTipGeometry.js` を使うのも `#computeBounds` だけ）
@@ -141,7 +141,7 @@ tools/         -> js/io/      出元だけ: check-ozve  先だけ: FileContentRe
 
 ### 3. ソースの引き方
 * **ファイルの一覧と責務**：全 `.js`（`js/`・`test/`・`asset/`・`tools/`）の先頭3行を並べて読む。リポジトリのルートで `git ls-files "*.js" | while read f; do echo "== $f"; head -3 "$f"; done`
-* **細則の置き場**：判定の表・判定順・手順・契約の正本は、その関数・クラス・typedef の JSDoc。仕様を変えるときは、クラスとメソッドの JSDoc を併せて直す。行き先の例：キー入力の判定順と `preventDefault` の規則・キー識別と修飾キー → `js/core/KeyboardShortcuts.js` の `#handleKeyDown`・`#findBinding`、そのコールバックの契約 → 同ファイルの typedef `ShortcutActions`／マウス押下の判定順 → `js/core/InputTracker.js` の `handleMouseDown` ほか各ハンドラ／頂点の選択モードの押下の判定の表 → `js/core/PressActionRules.js` の `resolveVertexPressAction`／点のツール・ペンの `Alt` の入口の押下の判定の表 → 同ファイルの `resolveAnchorToolPressAction`・`resolvePenPressAction`／頂点として扱うハンドル名 → 各図形クラスの `getVertexHandleNames`。
+* **細則の置き場**：判定の表・判定順・手順・契約の正本は、その関数・クラス・typedef の JSDoc。仕様を変えるときは、クラスとメソッドの JSDoc を併せて直す。行き先の例：キー入力の判定順と `preventDefault` の規則・キー識別と修飾キー → `js/core/KeyboardShortcuts.js` の `#handleKeyDown`・`#findBinding`、そのコールバックの契約 → 同ファイルの typedef `ShortcutActions`／マウス押下の判定順 → `js/core/InputTracker.js` の `handleMouseDown` ほか各ハンドラ／頂点の選択モードの押下の判定の表 → `js/core/PressActionRules.js` の `resolveVertexPressAction`／ペンの `Alt` の入口の押下の判定の表 → 同ファイルの `resolvePenPressAction`／頂点として扱うハンドル名 → 各図形クラスの `getVertexHandleNames`。
 * **複数のファイルに書き足す手順**：その種類の一覧・表を持つファイルの、先頭のコメントか一覧・表の直前のコメント（JSDoc・HTML・CSS のコメント）にある。図形種別の追加 → `js/core/ShapeFactory.js` の先頭、作業データの版の追加 → `js/io/DocumentSerializer.js` の `MIGRATIONS` の JSDoc、書き出しの描画要素の `kind` の追加 → `js/io/SpriteSerializer.js` の `SHAPE_RANGE_BY_KIND` の JSDoc、版を上げない作業データの要素のキー・値の追加・変更 → `js/io/DocumentSerializer.js` の `CURRENT_DOCUMENT_VERSION` の JSDoc、書き出したJSの `draw` の約束の変更 → `js/io/CodeExporter.js` の `toModuleText` の JSDoc（この2つは資料 `guide/OZVE_GUIDE.md` を直す手順）、オプションバーのまとまりの追加 → `index.html` の `.toolbar-group` の直前の CSS のコメント、右のパネルの列のパネルの追加 → `index.html` の `<aside id="side-panel-column">` の直前の HTML のコメント、画面の色の追加・変更 → `index.html` の配色の定義の `:root` の直前の CSS のコメント、線の設定の小パネルへの選択の欄の追加 → `index.html` の小パネル（`#stroke-settings-panel`）の欄の直前の HTML のコメント。
 * **自動テスト**（`test/`）：
     *   **実行**：リポジトリのルートで `node --test`（引数なし）。結果は出力の `tests`・`pass`・`fail` の件数で見て、`fail 0` を確かめる。Node.js はテストと検査のスクリプト（`tools/` のスクリプト）の実行にだけ使い、エディタのビルド・配信には使わない。`package.json` は作らない（無くても `import`・`export` を含む `.js` は ES モジュールとして読み込まれる。古い Node.js で動かないときは、`package.json` を足さず Node.js の版を上げる）。`node --test` はファイルごとに別のプロセスで動くため、`globalThis` への仮の値は他のテストに影響しない。
