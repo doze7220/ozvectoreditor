@@ -261,7 +261,7 @@ Graphite の「パスツール」を手本に、点の編集を頂点の選択�
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク5: 自動でなめらかにする計算と、角⇔なめらかの切り替えの組み立て（`BezierHandle`・`AnchorConvertRules`）
+*   [x] タスク5: 自動でなめらかにする計算と、角⇔なめらかの切り替えの組み立て（`BezierHandle`・`AnchorConvertRules`）
     *   **監査** : あり（ヒゲの新しい計算）
     *   **対象ファイル** :
         *   `./js/shapes/BezierHandle.js` :（更新）
@@ -432,7 +432,10 @@ Graphite の「パスツール」を手本に、点の編集を頂点の選択�
 
 ### タスク5: 自動でなめらかにする計算と、角⇔なめらかの切り替えの組み立て（`BezierHandle`・`AnchorConvertRules`）
 *   **作業内容** :
-    *   (未記入)
+    *   `BezierHandle.js`：`smoothAnchorHandles(data, index, segmentKinds)` を足した（`isValidAnchorConvertInput`・`segmentIndexesOfAnchor`・`cloneSegments`・`hasHandles`・`ZERO_HANDLE_LENGTH` を再利用）。先頭の責務定義に「自動でなめらかにする」を足した。
+    *   `AnchorConvertRules.js`：`planAnchorSmoothing`・`planAnchorToggle`（`planAnchorRetraction ?? planAnchorSmoothing`）を足し、責務定義を直した。
+    *   テスト：`BezierHandle.test.js` に `smoothAnchorHandles`、`AnchorConvertRules.test.js` に `planAnchorSmoothing`・`planAnchorToggle` の describe を足し、責務定義を直した。
+    *   `node --test` は fail 0（6624件）、`node tools/check-rules.js` は終了コード0。
 
 ### タスク6: 点が入る位置と向きの照会（`PathVertexRules.locateVertexInsertion`）
 *   **作業内容** :

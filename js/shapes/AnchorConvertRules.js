@@ -1,9 +1,9 @@
 /**
- * 責務: 点の切り替え（ヒゲをしまう・一直線に引き出す）を当てた新しいパスの組み立てと、切り替えられる図形の判定を、状態を持たない関数として提供する。
+ * 責務: 点の切り替え（ヒゲをしまう・一直線に引き出す・自動でなめらかにする・角⇔なめらかの切り替え（しまうものがあればしまい、無ければなめらかにする））を当てた新しいパスの組み立てと、切り替えられる図形の判定を、状態を持たない関数として提供する。
  * 区間の計算は`BezierHandle`が持つ（`Path.js`をimportできないので区間の種類の語を引数で受ける）ので、その結果を`Path`にする所をここに置く。`edit/`は図形の種類を知らないので、種類の判定もここが持つ。
  */
 import { Path, SEGMENT_KIND_LINE, SEGMENT_KIND_BEZIER } from './Path.js';
-import { retractAnchorHandles, pullAnchorHandles } from './BezierHandle.js';
+import { retractAnchorHandles, pullAnchorHandles, smoothAnchorHandles } from './BezierHandle.js';
 import { strokeCapJoinEntry } from './StrokeCapJoin.js';
 
 /**
@@ -80,4 +80,33 @@ export function planAnchorPull(shape, vertexIndex, point) {
     const data = shape.toJSON();
     const segments = pullAnchorHandles(data, vertexIndex, point, SEGMENT_KINDS);
     return segments === null ? null : buildWithSegments(data, segments);
+}
+
+/**
+ * 点`vertexIndex`を前後の点を結ぶ向きの一直線のヒゲでなめらかにした新しいパスを組み立てる（区間の計算は`BezierHandle.smoothAnchorHandles`）。
+ * 点・閉じているか・スタイルは同じで、`id`は`null`。引数を書き換えず、結果は引数と何も共有しない。
+ * `null`を返すのは、パスでない・番号が不正・なめらかにできない（開いた線の端・前後の点が同じ位置）ときだけ。
+ * @param {Object} shape - 図形（`type`・`toJSON()`を持つ）
+ * @param {number} vertexIndex - 点の番号
+ * @returns {Path|null} 新しいパス。対象外・できないときは`null`
+ */
+export function planAnchorSmoothing(shape, vertexIndex) {
+    if (!canConvertAnchor(shape, vertexIndex)) {
+        return null;
+    }
+    const data = shape.toJSON();
+    const segments = smoothAnchorHandles(data, vertexIndex, SEGMENT_KINDS);
+    return segments === null ? null : buildWithSegments(data, segments);
+}
+
+/**
+ * 点`vertexIndex`の角⇔なめらかの切り替えを当てた新しいパスを組み立てる。
+ * しまうヒゲがある点は`planAnchorRetraction`（ヒゲをしまって角に）、しまうものが無い点は`planAnchorSmoothing`（なめらかに）の結果にする。
+ * `null`を返すのは、パスでない・番号が不正・開いた線の端のヒゲの無い点・前後の点が同じ位置のときだけ。
+ * @param {Object} shape - 図形（`type`・`toJSON()`を持つ）
+ * @param {number} vertexIndex - 点の番号
+ * @returns {Path|null} 新しいパス。切り替えられないときは`null`
+ */
+export function planAnchorToggle(shape, vertexIndex) {
+    return planAnchorRetraction(shape, vertexIndex) ?? planAnchorSmoothing(shape, vertexIndex);
 }

@@ -1,10 +1,10 @@
 /**
- * 責務: 点の切り替えの組み立て（AnchorConvertRules）を、公開APIのみを通して検証する。
+ * 責務: 点の切り替えの組み立て（canConvertAnchor・planAnchorRetraction・planAnchorPull・planAnchorSmoothing・planAnchorToggle）を、公開APIのみを通して検証する。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { canConvertAnchor, planAnchorRetraction, planAnchorPull } from '../../js/shapes/AnchorConvertRules.js';
-import { retractAnchorHandles, pullAnchorHandles, isSmoothAnchor } from '../../js/shapes/BezierHandle.js';
+import { canConvertAnchor, planAnchorRetraction, planAnchorPull, planAnchorSmoothing, planAnchorToggle } from '../../js/shapes/AnchorConvertRules.js';
+import { retractAnchorHandles, pullAnchorHandles, smoothAnchorHandles, isSmoothAnchor } from '../../js/shapes/BezierHandle.js';
 import { Path, SEGMENT_KIND_LINE, SEGMENT_KIND_BEZIER } from '../../js/shapes/Path.js';
 import { Line } from '../../js/shapes/Line.js';
 import { Rect } from '../../js/shapes/Rect.js';
@@ -155,5 +155,62 @@ describe('planAnchorPull', () => {
         assert.equal(planAnchorPull(new Line(0, 0, 10, 0), 0, P(1, 1)), null);
         assert.equal(planAnchorPull(new Rect(0, 0, 10, 10), 0, P(1, 1)), null);
         assert.equal(planAnchorPull(new Ellipse(0, 0, 10, 10), 0, P(1, 1)), null);
+    });
+});
+
+describe('planAnchorSmoothing', () => {
+    it('新しいパスを返し、区間は smoothAnchorHandles と同じ・スタイルは同じ・id は null・元は変わらない', () => {
+        const path = new Path([P(0, 0), P(50, 0), P(50, 50)], true, '#010203', 4, '#0a0b0c', [LINE, LINE, LINE], 'inside', { strokeCap: 'square' }, GRADIENT);
+        path.id = 'p1';
+        const before = JSON.stringify(path.toJSON());
+        const result = planAnchorSmoothing(path, 1);
+        assert.ok(result instanceof Path);
+        assert.notEqual(result, path);
+        assert.equal(result.id, null);
+        assert.deepEqual(result.toJSON().segments, smoothAnchorHandles(path.toJSON(), 1, KINDS));
+        assertSameExceptSegments(result, path);
+        assert.equal(result.toJSON().strokePosition, 'inside');
+        assert.equal(JSON.stringify(path.toJSON()), before);
+        assert.equal(isSmoothAnchor(result.toJSON(), 1), true);
+    });
+
+    it('開いた線の端・不正な番号は null', () => {
+        const path = new Path([P(0, 0), P(50, 0), P(50, 50)], false, '#000000', 2, null, [LINE, LINE]);
+        assert.equal(planAnchorSmoothing(path, 0), null);
+        assert.equal(planAnchorSmoothing(path, 2), null);
+        assert.equal(planAnchorSmoothing(path, 9), null);
+    });
+
+    it('直線の図形・四角・円は null', () => {
+        assert.equal(planAnchorSmoothing(new Line(0, 0, 10, 0), 0), null);
+        assert.equal(planAnchorSmoothing(new Rect(0, 0, 10, 10), 0), null);
+        assert.equal(planAnchorSmoothing(new Ellipse(0, 0, 10, 10), 0), null);
+    });
+});
+
+describe('planAnchorToggle', () => {
+    it('ヒゲのある点は planAnchorRetraction と同じ', () => {
+        const path = styledSmoothPath();
+        assert.deepEqual(planAnchorToggle(path, 1).toJSON().segments, planAnchorRetraction(path, 1).toJSON().segments);
+    });
+
+    it('ヒゲの無い点は planAnchorSmoothing と同じ', () => {
+        const path = new Path([P(0, 0), P(50, 0), P(50, 50)], false, '#000000', 2, null, [LINE, LINE]);
+        assert.deepEqual(planAnchorToggle(path, 1).toJSON().segments, planAnchorSmoothing(path, 1).toJSON().segments);
+    });
+
+    it('直線どうしの点に2回当てると元の区間（すべて line）に戻る', () => {
+        const path = new Path([P(0, 0), P(50, 0), P(50, 50)], false, '#000000', 2, null, [LINE, LINE]);
+        const once = planAnchorToggle(path, 1);
+        assert.equal(isSmoothAnchor(once.toJSON(), 1), true);
+        const twice = planAnchorToggle(once, 1);
+        assert.deepEqual(twice.toJSON().segments, [LINE, LINE]);
+    });
+
+    it('パスでない・端のヒゲの無い点・不正な番号は null', () => {
+        const path = new Path([P(0, 0), P(50, 0), P(50, 50)], false, '#000000', 2, null, [LINE, LINE]);
+        assert.equal(planAnchorToggle(new Rect(0, 0, 10, 10), 0), null);
+        assert.equal(planAnchorToggle(path, 0), null);
+        assert.equal(planAnchorToggle(path, 7), null);
     });
 });

@@ -1,5 +1,5 @@
 /**
- * 責務: パスのヒゲ（点の両側の曲がり方を持つ区間の引っ張る点）を読み・引いた結果と点の切り替え（ヒゲをしまう・引き出す）の区間の並びを求め、点の種類（なめらか・角）を判定する共通の関数を持つ。
+ * 責務: パスのヒゲ（点の両側の曲がり方を持つ区間の引っ張る点）を読み・引いた結果と点の切り替え（ヒゲをしまう・引き出す・自動でなめらかにする）の区間の並びを求め、点の種類（なめらか・角）を判定する共通の関数を持つ。
  * 点の種類の判定はこのファイルの isSmoothAnchor だけで行う（ほかのファイルは判定を写さず、これを呼ぶ）。
  * ヒゲの名前（'bezier-in-<i>'・'bezier-out-<i>'）の作り方・読み方はこのファイルだけが持つ。何もimportしない（Path.js がこのファイルをimportするため、循環を作らない）。
  */
@@ -392,6 +392,66 @@ export function pullAnchorHandles(data, index, point, segmentKinds) {
             kind: hasHandles(segment) ? segment.kind : segmentKinds.bezier,
             control1: hasHandles(segment) ? segment.control1 : { x: start.x, y: start.y },
             control2: { x: inTip.x, y: inTip.y }
+        };
+    }
+    return segments;
+}
+
+/**
+ * 点`index`を前後の点を結ぶ向きに平行な一直線のヒゲでなめらかにした新しい区間の並びを返す（自動でなめらかにする）。引数は書き換えず、結果は引数と何も共有しない。
+ * - 向きは「前の点→次の点」の単位ベクトル`u`。出る側のヒゲの先は`点＋u×(次の点までの距離/3)`、入る側のヒゲの先は`点−u×(前の点までの距離/3)`。
+ * - 区間がヒゲを持たなければ`{kind: segmentKinds.bezier, control1, control2}`にし、反対の端のヒゲはその端の点の座標（長さ0。`pullAnchorHandles`と同じ形）にする。
+ *   ヒゲを持つ区間は、この点の側のヒゲだけを置き換える（反対の端は変えない）。距離が`ZERO_HANDLE_LENGTH`以下の側は触らない。
+ * - 今のヒゲの有無は見ない（ヒゲのある点にこれを使うかは呼び出し側が決める）。結果の点は`isSmoothAnchor`が真になる（ここでは判定しない）。
+ * - 番号・形が不正・開いた線の端（入る側か出る側の区間が無い）・前後の点が同じ位置（向きが決まらない）・両側の距離が`ZERO_HANDLE_LENGTH`以下なら`null`。
+ * `segmentKinds`を引数で受ける理由は`retractAnchorHandles`と同じ。
+ * @param {{points: Array<{x: number, y: number}>, closed?: boolean, segments: Array<object>}} data - パスの`toJSON()`の形（変える前）
+ * @param {number} index - 点の番号
+ * @param {{line: string, bezier: string}} segmentKinds - 区間の種類の語（`Path.js`の`SEGMENT_KIND_LINE`・`SEGMENT_KIND_BEZIER`）
+ * @returns {Array<object>|null} 新しい区間の並び（`toJSON()`の`segments`の形）、できないなら`null`
+ */
+export function smoothAnchorHandles(data, index, segmentKinds) {
+    if (!isValidAnchorConvertInput(data, index, segmentKinds)) {
+        return null;
+    }
+    const around = segmentIndexesOfAnchor(data, index);
+    if (around.incoming === null || around.outgoing === null) {
+        return null;
+    }
+    const count = data.points.length;
+    const anchor = data.points[index];
+    const prev = data.points[around.incoming];
+    const next = data.points[(around.outgoing + 1) % count];
+    const spanX = next.x - prev.x;
+    const spanY = next.y - prev.y;
+    const spanLength = Math.hypot(spanX, spanY);
+    if (spanLength <= ZERO_HANDLE_LENGTH) {
+        return null;
+    }
+    const unitX = spanX / spanLength;
+    const unitY = spanY / spanLength;
+    const outLength = Math.hypot(next.x - anchor.x, next.y - anchor.y) / 3;
+    const inLength = Math.hypot(anchor.x - prev.x, anchor.y - prev.y) / 3;
+    if (outLength <= ZERO_HANDLE_LENGTH && inLength <= ZERO_HANDLE_LENGTH) {
+        return null;
+    }
+    const segments = cloneSegments(data.segments);
+    if (outLength > ZERO_HANDLE_LENGTH) {
+        const tip = { x: anchor.x + unitX * outLength, y: anchor.y + unitY * outLength };
+        const segment = segments[around.outgoing];
+        segments[around.outgoing] = {
+            kind: hasHandles(segment) ? segment.kind : segmentKinds.bezier,
+            control1: tip,
+            control2: hasHandles(segment) ? segment.control2 : { x: next.x, y: next.y }
+        };
+    }
+    if (inLength > ZERO_HANDLE_LENGTH) {
+        const tip = { x: anchor.x - unitX * inLength, y: anchor.y - unitY * inLength };
+        const segment = segments[around.incoming];
+        segments[around.incoming] = {
+            kind: hasHandles(segment) ? segment.kind : segmentKinds.bezier,
+            control1: hasHandles(segment) ? segment.control1 : { x: prev.x, y: prev.y },
+            control2: tip
         };
     }
     return segments;

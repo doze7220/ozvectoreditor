@@ -1,9 +1,9 @@
 /**
- * 責務: BezierHandle の点の種類の判定（isSmoothAnchor）・出すヒゲの一覧（listBezierHandles）・引いた結果（moveBezierHandle）・点の切り替え（retractAnchorHandles・pullAnchorHandles）を、公開APIのみを通して検証する。
+ * 責務: BezierHandle の点の種類の判定（isSmoothAnchor）・出すヒゲの一覧（listBezierHandles）・引いた結果（moveBezierHandle）・点の切り替え（retractAnchorHandles・pullAnchorHandles・smoothAnchorHandles）を、公開APIのみを通して検証する。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { isSmoothAnchor, listBezierHandles, moveBezierHandle, retractAnchorHandles, pullAnchorHandles } from '../../js/shapes/BezierHandle.js';
+import { isSmoothAnchor, listBezierHandles, moveBezierHandle, retractAnchorHandles, pullAnchorHandles, smoothAnchorHandles } from '../../js/shapes/BezierHandle.js';
 
 /** 座標の点を作る。
  * @param {number} x - X座標
@@ -305,5 +305,70 @@ describe('pullAnchorHandles', () => {
         const segments = pullAnchorHandles(data, 1, point, KINDS);
         assert.notEqual(segments[1].control1, point);
         assert.notEqual(segments[0].control1, data.segments[0].control1);
+    });
+});
+
+describe('smoothAnchorHandles', () => {
+    const near = (a, b) => Math.abs(a - b) < 1e-9;
+    const straight = () => ({ points: [P(0, 0), P(30, 30), P(60, 0)], closed: false, segments: [LINE, LINE] });
+
+    it('直線どうしの点は両側がbezierになり、先は前後の点を結ぶ向きで長さは隣までの1/3、反対の端は端の点と同じ座標', () => {
+        const data = straight();
+        const result = smoothAnchorHandles(data, 1, KINDS);
+        const u = { x: 1, y: 0 };
+        const outLen = Math.hypot(30, -30) / 3;
+        assert.equal(result[1].kind, 'bezier');
+        assert.ok(near(result[1].control1.x, 30 + u.x * outLen) && near(result[1].control1.y, 30));
+        assert.deepEqual(result[1].control2, P(60, 0));
+        assert.equal(result[0].kind, 'bezier');
+        assert.ok(near(result[0].control2.x, 30 - u.x * outLen) && near(result[0].control2.y, 30));
+        assert.deepEqual(result[0].control1, P(0, 0));
+        assert.equal(isSmoothAnchor({ ...data, segments: result }, 1), true);
+    });
+
+    it('片側が曲線の区間なら、その区間の反対の端の引っ張る点を変えない', () => {
+        const data = { points: [P(0, 0), P(30, 30), P(60, 0)], closed: false, segments: [B(P(5, 5), P(25, 40)), LINE] };
+        const result = smoothAnchorHandles(data, 1, KINDS);
+        assert.deepEqual(result[0].control1, P(5, 5));
+        assert.notDeepEqual(result[0].control2, P(25, 40));
+        assert.equal(isSmoothAnchor({ ...data, segments: result }, 1), true);
+    });
+
+    it('閉じたパスの点0・最後の点（折り返し）もなめらかにできる', () => {
+        const data = { points: [P(0, 0), P(40, 0), P(40, 40)], closed: true, segments: [LINE, LINE, LINE] };
+        for (const index of [0, 2]) {
+            const result = smoothAnchorHandles(data, index, KINDS);
+            assert.ok(result);
+            assert.equal(isSmoothAnchor({ ...data, segments: result }, index), true);
+        }
+    });
+
+    it('開いた線の端は null', () => {
+        const data = straight();
+        assert.equal(smoothAnchorHandles(data, 0, KINDS), null);
+        assert.equal(smoothAnchorHandles(data, 2, KINDS), null);
+    });
+
+    it('前後の点が同じ位置なら null', () => {
+        const data = { points: [P(0, 0), P(30, 30), P(0, 0)], closed: false, segments: [LINE, LINE] };
+        assert.equal(smoothAnchorHandles(data, 1, KINDS), null);
+    });
+
+    it('不正な番号・形は null', () => {
+        const data = straight();
+        assert.equal(smoothAnchorHandles(data, -1, KINDS), null);
+        assert.equal(smoothAnchorHandles(data, 3, KINDS), null);
+        assert.equal(smoothAnchorHandles(data, 0.5, KINDS), null);
+        assert.equal(smoothAnchorHandles(null, 1, KINDS), null);
+        assert.equal(smoothAnchorHandles(data, 1, null), null);
+    });
+
+    it('引数を書き換えず、結果は引数と何も共有しない', () => {
+        const data = { points: [P(0, 0), P(30, 30), P(60, 0)], closed: false, segments: [B(P(5, 5), P(25, 40)), B(P(35, 20), P(55, 5))] };
+        const before = clone(data);
+        const result = smoothAnchorHandles(data, 1, KINDS);
+        assert.deepEqual(data, before);
+        assert.notEqual(result[0].control1, data.segments[0].control1);
+        assert.notEqual(result[1].control2, data.segments[1].control2);
     });
 });
