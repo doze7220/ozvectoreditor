@@ -55,6 +55,51 @@ test('fromDrawnLineTool は true のときだけ真として扱う', () => {
     assert.equal(mode(OperationMode.CREATE, undefined, OperationMode.SELECT), false);
 });
 
+/**
+ * フリーハンドからの `keepsSelectionOnModeChange` を呼ぶ補助。
+ * @param {string} fromMode 切り替え前の操作モード。
+ * @param {*} fromFreehandTool フリーハンドか。
+ * @param {string} toMode 切り替え先の操作モード。
+ * @returns {boolean} 判定結果。
+ */
+function freehandMode(fromMode, fromFreehandTool, toMode) {
+    return keepsSelectionOnModeChange({ fromMode, fromDrawnLineTool: false, fromFreehandTool, toMode });
+}
+
+test('フリーハンドから選択・頂点の選択・作成へは保つ', () => {
+    assert.equal(freehandMode(OperationMode.CREATE, true, OperationMode.SELECT), true);
+    assert.equal(freehandMode(OperationMode.CREATE, true, OperationMode.VERTEX), true);
+    assert.equal(freehandMode(OperationMode.CREATE, true, OperationMode.CREATE), true);
+});
+
+test('フリーハンドからパン・グラデーション・下絵へは外す', () => {
+    assert.equal(freehandMode(OperationMode.CREATE, true, OperationMode.PAN), false);
+    assert.equal(freehandMode(OperationMode.CREATE, true, OperationMode.GRADIENT), false);
+    assert.equal(freehandMode(OperationMode.CREATE, true, OperationMode.UNDERLAY), false);
+});
+
+test('フリーハンドでも作成モード以外からは外す', () => {
+    assert.equal(freehandMode(OperationMode.SELECT, true, OperationMode.CREATE), false);
+    assert.equal(freehandMode(OperationMode.VERTEX, true, OperationMode.CREATE), false);
+    assert.equal(freehandMode(OperationMode.GRADIENT, true, OperationMode.SELECT), false);
+});
+
+test('fromFreehandTool は true のときだけ真として扱い、省くと今のまま', () => {
+    assert.equal(freehandMode(OperationMode.CREATE, 'freehand', OperationMode.SELECT), false);
+    assert.equal(freehandMode(OperationMode.CREATE, 1, OperationMode.SELECT), false);
+    assert.equal(freehandMode(OperationMode.CREATE, undefined, OperationMode.SELECT), false);
+    assert.equal(keepsSelectionOnModeChange({ fromMode: OperationMode.CREATE, fromDrawnLineTool: false, toMode: OperationMode.SELECT }), false);
+    assert.equal(keepsSelectionOnModeChange({ fromMode: OperationMode.CREATE, fromDrawnLineTool: true, toMode: OperationMode.SELECT }), true);
+});
+
+test('keepsSelectionOnShapeTypeChange はフリーハンドへも保つ（(false, true) は真・(false, false) と省略は偽）', () => {
+    assert.equal(keepsSelectionOnShapeTypeChange(false, true), true);
+    assert.equal(keepsSelectionOnShapeTypeChange(true, true), true);
+    assert.equal(keepsSelectionOnShapeTypeChange(false, false), false);
+    assert.equal(keepsSelectionOnShapeTypeChange(false), false);
+    assert.equal(keepsSelectionOnShapeTypeChange(false, 'freehand'), false);
+});
+
 test('keepsSelectionOnShapeTypeChange は true のときだけ真', () => {
     assert.equal(keepsSelectionOnShapeTypeChange(true), true);
     assert.equal(keepsSelectionOnShapeTypeChange(false), false);

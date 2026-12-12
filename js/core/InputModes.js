@@ -22,6 +22,7 @@
  * DRAGGING_UNDERLAY: 下絵のモードで下絵の本体・角のハンドルを押下・ドラッグ中（閾値以前を含む。移動か拡大縮小かは押下の当たりで決まり、状態は分けない）。
  * DRAGGING_BEZIER_HANDLE: 頂点の選択のモードで曲線のヒゲの先を押下・ドラッグ中（閾値以前を含む）。頂点の選択は変えず、`Esc`・中断で戻さない（`CANCELABLE_DRAG_STATES`に入れない。頂点のドラッグのDRAGGING_HANDLEと同じく、変化が残れば記録する）。
  * PULLING_ANCHOR_HANDLES: 点のツールの「点の切り替え」（と頂点の選択・ペンの`Alt`の入口）で点を押してから離すまで（閾値以前を含む）。ヒゲを引き出す・しまう。`CANCELABLE_DRAG_STATES`に入れない（DRAGGING_BEZIER_HANDLEと同じく、`Esc`・中断で戻さない）。
+ * DRAWING_FREEHAND: 図形作成モードのフリーハンドで押してから離す・中断するまで（閾値以前を含む）。跡は`InputTracker`の作業用フィールドだけが持つ。作成途中の図形を持たない（DRAWINGと分けたのはこのため）。
  * 下絵のドラッグを拡大縮小・グラデーションの状態に載せない理由：図形の変形・編集操作の記録・端点への吸い付きと混ざるため。
  * 拡大縮小・回転をDRAGGING_HANDLEに載せない理由：頂点のハンドルの扱い（端点への吸い付き・'move'のカーソル・頂点の押下時の位置の記憶）と混ざるため。
  * グラデーションのハンドルをDRAGGING_HANDLEに載せない理由も同じ（端点への吸い付き・頂点の位置の控えと混ざるため）。
@@ -42,10 +43,11 @@ export const InputState = {
     DRAGGING_UNDERLAY: 'DRAGGING_UNDERLAY',
     DRAGGING_BEZIER_HANDLE: 'DRAGGING_BEZIER_HANDLE',
     PULLING_ANCHOR_HANDLES: 'PULLING_ANCHOR_HANDLES',
+    DRAWING_FREEHAND: 'DRAWING_FREEHAND',
 };
 
 /**
- * `Esc`で中断して引き始めの形に戻すドラッグの入力状態の一覧（値の定義。判定は`InputTracker.isScalingSelection()`が行う）。
+ * `Esc`で中断して引き始めの形に戻す（フリーハンドは跡を捨てる）ドラッグの入力状態の一覧（値の定義。判定は`InputTracker.isScalingSelection()`が行う）。
  * 一覧を値として本ファイルに置くのは、対象の状態の一覧だけをここに置いてテストで確かめられるようにするため。
  * 中断できるドラッグの状態を足すときは、ここへ1エントリを足す。
  * @type {ReadonlyArray<string>}
@@ -56,6 +58,7 @@ export const CANCELABLE_DRAG_STATES = Object.freeze([
     InputState.DRAGGING_GRADIENT_HANDLE,
     InputState.REDRAWING_GRADIENT,
     InputState.DRAGGING_UNDERLAY,
+    InputState.DRAWING_FREEHAND,
 ]);
 
 /**

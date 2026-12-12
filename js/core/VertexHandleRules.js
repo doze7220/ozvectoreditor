@@ -1,5 +1,5 @@
 /**
- * 責務: 頂点の選択モードと作成モード（ペン・曲線ツールで選んだパス）で描く頂点のハンドルの一覧、線を引いている途中に出す点の一覧、
+ * 責務: 頂点の選択モードと作成モード（ペン・曲線ツール・フリーハンドで選んだパス）で描く頂点のハンドルの一覧、線を引いている途中に出す点の一覧、
  * ハンドル名が頂点のハンドルかの判定、範囲に入る頂点を集めること、選んでいる頂点の範囲を求めることを、図形の共通メソッドだけを使う状態を持たない関数として提供する。DOMに触れない。
  * `CanvasManager`は状態・図形を知らず、`main.js`は判定・計算を持たず、`InputTracker`は図形種別を知らないため、この3つを満たす置き場所として`core/`に置く（ハンドル名の一覧の読み取りもここ1か所）。
  */
@@ -30,7 +30,7 @@ function buildHandleEntry(shape, shapeId, names, isSelected) {
  * `mode`が`OperationMode.VERTEX`でも`OperationMode.CREATE`でもなければ空配列。そうであれば`shapes`の並び（描画順）のうち`selectedIds`に含まれる図形について、
  * `getVertexHandleNames()`の順に`getHandlePosition(name)`で位置を求め（`null`は飛ばす）、`selectedVertices`に同じ組があれば`selected: true`にする。
  * ハンドルが0個の図形は結果に含めない。
- * 作成モードで選択集合が空でないのはペン・曲線ツールの間だけ（`InputTracker`が持ち替えの規則`SelectionKeepRules`で保つ）で、描き終えたパスの点を出すために広げた。
+ * 作成モードで選択集合が空でないのはペン・曲線ツール・フリーハンドの間だけ（`InputTracker`が持ち替えの規則`SelectionKeepRules`で保つ）で、作成モードを含めるのは、描き終えて選ばれたパスの点を出すため。
  * 作成モードでは頂点の選択は空なので、`selected`はすべて偽になる（外枠・ヒゲは別の規則が選択モード・頂点の選択のモードだけで出す）。
  * `shapes`を走査するだけで、図形が変えられるかは知らない。`selectedIds`には`getSelectedIds()`（変えられないものを含む選択）を渡せる。
  * @param {string} mode 操作モード

@@ -31,16 +31,20 @@ describe('InputState', () => {
     test('PULLING_ANCHOR_HANDLESの値は同名の文字列', () => {
         assert.equal(InputState.PULLING_ANCHOR_HANDLES, 'PULLING_ANCHOR_HANDLES');
     });
+    test('DRAWING_FREEHANDの値は同名の文字列', () => {
+        assert.equal(InputState.DRAWING_FREEHAND, 'DRAWING_FREEHAND');
+    });
 });
 
 describe('CANCELABLE_DRAG_STATES', () => {
-    test('SCALING_SELECTION・ROTATING_SELECTION・DRAGGING_GRADIENT_HANDLE・REDRAWING_GRADIENT・DRAGGING_UNDERLAYの5つだけ', () => {
+    test('SCALING_SELECTION・ROTATING_SELECTION・DRAGGING_GRADIENT_HANDLE・REDRAWING_GRADIENT・DRAGGING_UNDERLAY・DRAWING_FREEHANDの6つだけ', () => {
         assert.deepEqual([...CANCELABLE_DRAG_STATES], [
             InputState.SCALING_SELECTION,
             InputState.ROTATING_SELECTION,
             InputState.DRAGGING_GRADIENT_HANDLE,
             InputState.REDRAWING_GRADIENT,
             InputState.DRAGGING_UNDERLAY,
+            InputState.DRAWING_FREEHAND,
         ]);
     });
     test('凍結されている', () => {

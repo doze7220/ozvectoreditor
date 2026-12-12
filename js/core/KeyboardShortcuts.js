@@ -1,6 +1,6 @@
 /**
  * 責務：キーボードショートカットのキー→操作の対応表と、keydownの受理判定（IME変換中・テキスト入力中・修飾キー・
- * Spaceで操作する入力部品（typeがcheckbox・colorのinput。今当たる入力部品は無い）の操作中・ドラッグ中（拡大縮小・回転・グラデーションのハンドルを引く・引き直す・下絵を引く・一覧の行のドラッグ中のcancelの例外を含む）・
+ * Spaceで操作する入力部品（typeがcheckbox・colorのinput。今当たる入力部品は無い）の操作中・ドラッグ中（拡大縮小・回転・グラデーションのハンドルを引く・引き直す・下絵を引く・フリーハンドの線を引く・一覧の行のドラッグ中のcancelの例外を含む）・
  * キーリピート・メニューを開いている間のキーの扱い（注入の照会）・preventDefaultの要否）のみを担う。操作の実体はmain.jsから注入されたコールバックへ委譲する。
  */
 
@@ -41,7 +41,7 @@ const ShiftRule = Object.freeze({
  * 戻り値true＝受理（preventDefault()する）、false＝受理せず（preventDefault()しない）を表す。
  * @typedef {Object} ShortcutActions
  * @property {() => boolean} isDragging ドラッグ中（InputTrackerのDragTrackerセッション中、一覧の行のドラッグ中、または右のパネルの列の境目のドラッグ中。閾値以前を含む）か。受理判定専用
- * @property {() => boolean} isCancelableDrag Esc（cancel）で中断できるドラッグ＝拡大縮小・回転・グラデーションのハンドルを引く・引き直す・下絵を引くドラッグ（InputModesのCANCELABLE_DRAG_STATES）、または一覧の行のドラッグの最中か（閾値以前を含む）。受理判定専用。
+ * @property {() => boolean} isCancelableDrag Esc（cancel）で中断できるドラッグ＝拡大縮小・回転・グラデーションのハンドルを引く・引き直す・下絵を引く・フリーハンドの線を引くドラッグ（InputModesのCANCELABLE_DRAG_STATES）、または一覧の行のドラッグの最中か（閾値以前を含む）。受理判定専用。
  *     真の間は、cancelだけがShift・Alt・Ctrl（Meta）の押下を問わずisDraggingによる不実行を受けず呼ばれる（findCancelableDragBinding）
  * @property {(mode: string) => boolean} setMode 操作モード（OperationModeの値）へ切り替える
  *     （ペン・曲線のツールで線を引いている途中なら、描いた分を残して終えてから切り替える）
@@ -87,7 +87,7 @@ const ShiftRule = Object.freeze({
  *     クリップボードが空でも常にtrue（ブラウザ標準の書式なし貼り付けを起こさないため。ドラッグ中・キーリピートは受理判定により呼ばれない）。
  *     「下絵」ツール中は何もせず常にtrue（書式なし貼り付けのpasteイベントで下絵にならないようにするため）
  * @property {() => boolean} invertSelection 選択を反転する（Ctrl+I。変えられる図形のうち選択されていないものを選択する）。
- *     選択モード以外では選択モードへ切り替えた後（ペン・曲線ツールで描いたパスを選んでいるときは選択が保たれてその反転になり、ほかのモードからは選択が空になって結果は全選択）。編集操作として記録しない。
+ *     選択モード以外では選択モードへ切り替えた後（ペン・曲線ツール・フリーハンドで描いたパスを選んでいるときは選択が保たれてその反転になり、ほかのモードからは選択が空になって結果は全選択）。編集操作として記録しない。
  *     図形0個でも常にtrue（ブラウザ標準のCtrl+I（Firefoxのページの情報等）を起こさないため）
  * @property {() => boolean} duplicate 選択集合の図形をその場で複製する。ブラウザ標準のブックマーク追加を抑止するため常にtrue。
  *     ドラッグ中を自ら判定せず、ドラッグ中は受理判定により呼ばれないだけ（ショートカット以外から呼ぶ場合の注意はpasteと同じ）
@@ -264,7 +264,7 @@ const SHORTCUT_BINDINGS = Object.freeze([
 const CANCEL_BINDING = SHORTCUT_BINDINGS.find((binding) => binding.action === 'cancel');
 
 /**
- * Escで中断できるドラッグ（拡大縮小・回転・グラデーション・下絵のドラッグ＝InputModesのCANCELABLE_DRAG_STATES）・一覧の行のドラッグ中のcancel（Esc）の例外の判定（この判定はここ1箇所のみ）。#findBindingの照合より前に使われる。
+ * Escで中断できるドラッグ（拡大縮小・回転・グラデーション・下絵・フリーハンドの線のドラッグ＝InputModesのCANCELABLE_DRAG_STATES）・一覧の行のドラッグ中のcancel（Esc）の例外の判定（この判定はここ1箇所のみ）。#findBindingの照合より前に使われる。
  * event.codeがcancelのエントリのcodesに含まれ、かつisCancelableDrag()が真のときだけcancelのエントリを返す。
  * Shift・Alt・Ctrl・Metaとevent.repeatは読まない（Escで中断できるドラッグ中は修飾キーを押したままでも中断できるようにするため。
  * 今の#findBindingはAlt押下で常に不一致、cancelはctrl: false・shift: FORBIDDENのため、その照合では拾えない）。

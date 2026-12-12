@@ -213,7 +213,7 @@ A は今の仕組み（作成モード・図形種別・直前に使った値・
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク4: 入力の状態`DRAWING_FREEHAND`と、持ち替えで選択を保つ規則のフリーハンド
+*   [x] タスク4: 入力の状態`DRAWING_FREEHAND`と、持ち替えで選択を保つ規則のフリーハンド
     *   **監査** : あり（中断できるドラッグの一覧と、持ち替えの規則の変更）
     *   **対象ファイル** :
         *   `./js/core/InputModes.js` :（更新）
@@ -356,7 +356,11 @@ A は今の仕組み（作成モード・図形種別・直前に使った値・
 
 ### タスク4: 入力の状態`DRAWING_FREEHAND`と、持ち替えで選択を保つ規則のフリーハンド
 *   **作業内容** :
-    *   （未記入）
+    *   `InputModes`：`InputState.DRAWING_FREEHAND`を足し、JSDocに説明を書いた。`CANCELABLE_DRAG_STATES`の末尾に足し、JSDocを「フリーハンドは跡を捨てる」を含む文言に直した。
+    *   `SelectionKeepRules`：`keepsSelectionOnModeChange`に`fromFreehandTool = false`、`keepsSelectionOnShapeTypeChange(toDrawnLineTool, toFreehandTool = false)`を足した（どちらも`true`のときだけ真）。先頭の責務定義（3行）・置き場所の理由・各関数のJSDocを計画の文面に直した。
+    *   `KeyboardShortcuts`（JSDocのみ）：先頭の責務定義・`isCancelableDrag`・`findCancelableDragBinding`の列挙に「フリーハンドの線を引く」を足し、`invertSelection`の説明の「ペン・曲線ツール」にフリーハンドを足した。`VertexHandleRules`（JSDocのみ）：先頭の責務定義と`collectVertexHandles`のJSDocにフリーハンドを足し、経緯の書き方を今の形の言い方にした。
+    *   テスト：`InputModes.test.js`（`DRAWING_FREEHAND`の値・`CANCELABLE_DRAG_STATES`の期待）、`SelectionKeepRules.test.js`（フリーハンドの保つ・外す・`true`のときだけ・省略時・`keepsSelectionOnShapeTypeChange(false, true)`）を直した・足した。
+    *   `node --test`は fail 0（6547件合格）、`node tools/check-rules.js`は違反0件。
 
 ### タスク5: 確定の手順（`EndpointSnapper`の`isFreehandTool`・`commitFreehandLine`）
 *   **作業内容** :
