@@ -168,7 +168,7 @@ A は今の仕組み（作成モード・図形種別・直前に使った値・
 *   2章の責務の持ち主に1行足す：「フリーハンドの跡から3次ベジェの区間の並びを求める当てはめ（間引き・角の見分け・区切りごとの当てはめ） → `js/shapes/CurveFitRules.js` の `fitCurveToTrace` だけ（フリーハンドのツールの見分け・画面上のpxの既定値とワールド座標の長さへの直し方・パスへの組み立ては `js/shapes/FreehandRules.js`）」。
 
 ## 3. タスクリスト
-*   [ ] タスク1: 当てはめの計算（`js/shapes/CurveFitRules.js` 新規）
+*   [x] タスク1: 当てはめの計算（`js/shapes/CurveFitRules.js` 新規）
     *   **監査** : あり（新しい計算の仕組み）
     *   **対象ファイル** :
         *   `./js/shapes/CurveFitRules.js` :（新規）
@@ -333,7 +333,10 @@ A は今の仕組み（作成モード・図形種別・直前に使った値・
 
 ### タスク1: 当てはめの計算（`js/shapes/CurveFitRules.js` 新規）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/shapes/CurveFitRules.js`を新規作成（何もimportしない）。公開は`fitCurveToTrace(trace, lengths)`のみ。非公開に、間引き（`thinTrace`）・弧の長さで範囲の点を探す（`findBackward`/`findForward`）・角の見分け（`findCorners`）・端の接線（`estimateEndTangent`）・分けた所の接線（`estimateSplitTangent`）・点が2つの目安（`buildHeuristicBezier`）・弦の長さの媒介変数・最小二乗のヒゲの長さ（`generateBezier`）・3次ベジェと1・2階微分・最大誤差と位置（`measureError`）・ニュートン法（`reparameterize`）・区切りの当てはめ（`fitRange`。スタックで分ける）を書いた。定数は`CORNER_ANGLE_DEGREES=60`・`REPARAMETERIZE_ITERATIONS=4`・`REPARAMETERIZE_ERROR_FACTOR=4`・`ALPHA_EPSILON_RATIO=1e-6`（ほかに「ほぼ0」の下限`TINY`）。先頭の責務定義・手順の説明コメント・typedef`CurveFitLengths`・`FittedCurve`を書いた。
+    *   `tolerance`が有限の正でないときは`null`（`minDistance`・`cornerSpan`が不正なら0として扱う）。間引きでは同じ位置の点（距離0）も`minDistance`が0のときに捨てる。
+    *   `test/shapes/CurveFitRules.test.js`を新規作成（7件）：「L」の字（点3つ・真ん中が角・距離）／円に近い開いた跡（間がなめらか）／数百の点の波（点が1/10未満・距離が許容誤差×1.01以内）／決定性・引数を書き換えない／許容誤差を大きくすると点が減る／点2つ／端の場合。
+    *   `node --test`は fail 0（6528件合格）、`node tools/check-rules.js`は違反0件・終了コード0。
 
 ### タスク2: フリーハンドのツールの値・既定値・パスへの組み立て（`js/shapes/FreehandRules.js` 新規）
 *   **作業内容** :
@@ -379,3 +382,6 @@ A は今の仕組み（作成モード・図形種別・直前に使った値・
 *   **読んだ範囲と理由（【関係する範囲】の外）**：`js/core/DragTracker.js`（`begin`の引数・`hasMoved`・`blur`の中断・click抑止の確認）、`js/palette/ToolPalette.js`（ボタンが無いときに警告かエラーかの確認）、`js/shapes/EndpointSnapRules.js`・`js/shapes/VertexSnapRules.js`の`isSnapDrawShapeType`・`isVertexSnapDrawStartShapeType`（フリーハンドで吸い付きが働かないことの確認。grep の範囲だけ）、`test/core/` の上記テストと`test/core/VectorModel.style.test.js`・`VectorModel.fillGradient.test.js`（`SHAPE_TYPES`を繰り返すテストがフリーハンドを足しても通るかの確認）、`tools/check-rules.js`の先頭（検査の一覧の確認）。
 *   **【関係する範囲】の外のファイルを直す理由（タスク9）**：`js/core/VertexEditRules.js`・`PressActionRules.js`、`js/edit/ShapeInserter.js`・`PathVertexEditor.js`・`ShapeAlignEditor.js`・`StyleEyedropper.js`・`PathJoiner.js`・`ShapeOrderEditor.js`、`js/wiring/ItemListWiring.js`は、「作成モードで選択集合が空でない（持ち替えで選択を保つ）のはペン・曲線ツールで描いたパスを選んでいるときだけ」という、フリーハンドで変わる事実をJSDoc・コメントに書いているため、該当の行だけを読み、文言だけを直す（コードは変えない）。`js/`全体を「ペン・曲線」で grep して洗い出した。
 *   **直さない記述**：「ペン・曲線のツールで続けて引く線」「線を引いている途中」の意味の記述（例：`InputTracker.js`の補助の`isDrawingLine`・`isDrawnLineTool`の説明・クラスJSDocの線を引いている途中の段落・`cancelDraftOrClearSelection`の(2)・`isDrawingLine`、`KeyboardShortcuts.js`の`ShortcutActions`の線を引いている途中の説明、`EndpointSnapRules`・`PathJoinRules`など）は、点を打って続けて引く線の話でフリーハンドに当たらないので直さない。
+*   **（タスク1）接線の向きの決め方**：分けた所の接線`c`は`p[前の点] − p[後の点]`（前へ向く）とし、前の区切りの`tHat2 = c`・後の区切りの`tHat1 = −c`にした（Graphics Gems の`centerTangent`と同じ向き。計画書の「前向き」の表記と同じ意味）。接線を探す範囲は区切り`[a..b]`の内側に限った。
+*   **（タスク1）ヒゲの長さの採否**：最小二乗の解は、有限で両方とも`弦の長さ × ALPHA_EPSILON_RATIO`より大きいときだけ採る（片方でも負・0に近いなら両方とも弦の長さ/3）。行列式の「ほぼ0」は`|det| > 1e-12 × max(C00×C11, 1e-12)`で判断した。テストプレイで曲線が膨らむ・縮むときはこの2点を見る。
+*   **（タスク1）テストの波の揺れ**：数百の点のテストの波は、揺れの振幅を1.5にすると許容誤差2に迫り点が多くなるので0.4にした（点は5つ）。
