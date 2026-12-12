@@ -185,7 +185,7 @@ REQ【着手の時点の前提】の各項を実コードで確かめ、すべ�
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク2: ツールの種類の表のフリーハンドの行と、相手の端のヒゲの読み方（`js/shapes/PathJoinRules.js`）
+*   [x] タスク2: ツールの種類の表のフリーハンドの行と、相手の端のヒゲの読み方（`js/shapes/PathJoinRules.js`）
     *   **監査** : あり（計画の表への行の追加は、表を引くすべての関数の受け付けに及ぶ）
     *   **対象ファイル** :
         *   `./js/shapes/PathJoinRules.js` :（更新）
@@ -365,7 +365,10 @@ REQ【着手の時点の前提】の各項を実コードで確かめ、すべ�
 
 ### タスク2: ツールの種類の表のフリーハンドの行と、相手の端のヒゲの読み方（`js/shapes/PathJoinRules.js`）
 *   **作業内容** :
-    *   （未記入）
+    *   `PathJoinRules.js`に`import { isFreehandTool } from './FreehandRules.js'`を足し、`resolveDrawnToolMode`に`isFreehandTool(tool)`のとき`{ keepSpecs: true, line: false, handleDrag: false }`の行を足した。`DRAWN_LINE_TOOL`・`isDrawnLineTool`は変えていない。
+    *   表の JSDoc に`'freehand'`の行（描いた線＝当てはめたパス・区間の値をそのまま使う・押したまま引かない・通るのは`planDrawnLineJoin`だけ・見分けの正本は`FreehandRules.isFreehandTool`で`DRAWN_LINE_TOOL`に入れない理由）を書いた。表の見出しの文面、`DrawnToolMode.keepSpecs`、`planDrawnLineJoin`の`tool`の`@param`と区間の値の説明（フリーハンドの描いた線は先頭・末尾を吸い付いた端点の座標に合わせて渡すこと）、先頭の責務定義（3行のまま）を更新した。
+    *   `lineEndpointHandleOf(data, end)`を新規にexport（`chainOf`で読む。`'start'`＝最初の区間の`control1`・`'end'`＝最後の区間の`control2`の写し。直線の区間・`'bezier'`でない・端点と同じ座標・引っ張る点なしは`null`。引数は書き換えない）。
+    *   `test/shapes/PathJoinRules.freehand.test.js`を新規作成（10件。描き足し（終点側・始点側）・同じ線の両端で閉じる・2本と1本・描いた区間の値がそのまま入り相手の線が変わらないこと・`acceptsDrawnHandleDrag`偽・`lineEndpointHandleOf`の各場合）。`node --test`は全件合格（fail 0）、`node tools/check-rules.js`は終了コード0。
 
 ### タスク3: 吸い付きの規則（描き始めの吸い付く図形種別・引いている間の照会の規則）と、閉じるかの判定
 *   **作業内容** :
@@ -425,4 +428,5 @@ REQ【着手の時点の前提】の各項を実コードで確かめ、すべ�
 *   **待機の□はタスク3から出る**：タスク3の後、フリーハンドを選んで端点の近くにカーソルを置くと□が出るが、押してもまだ描き足しにならない（タスク9でつながる）。タスクの途中の状態で、画面は開ける。また、タスク3の後から、□を出すタスク（`InputTracker`に表示の口を入れるタスク9）までの間は、フリーハンドで端点の近くから押すと、待機中に出た□が引いている間ずっと残る。引いている間は`handleMouseMove`が`#drag.isActive()`で早く返り、今の`#beginFreehand`も□を消さないためである（タスク9の`#beginFreehand`・`#onFreehandMove`・`#onFreehandEnd`で□を出し直し・消すようになり、解ける）。
 *   **吸い付いた相手が引いている間に消えたとき（ペンと違う例外の場面）**：確定の手順3の「相手が`getEditableShapes()`に無ければその吸い付きを`null`として開いた新しい線にする」はREQに書かれていない振る舞いで、ペンとも違う（ペンは`#toUsableSnap`がもう無い図形の吸い付きをそのまま返し、`planDrawnLineJoin`が`null`になって何も残らない）。跡を捨てないためにこのまま残すが、テストプレイで気づいたら相談したい。
 *   **タスク1で決めたこと**：閉じた跡で輪にした後に点が3つ未満（例：A,B,Aだけ）のときは`null`にした（区切りを足せないため）。`end`のとき間引きで末尾を置き換えた結果が直前の点と同じ座標になる場合は、最後の点を除いて直前の点を終点にした（長さ0の区間を作らないため）。
+*   **タスク2で決めたこと**：`resolveDrawnToolMode`の表の行を足したため、`moveDrawnTip`・`addDrawnPoint`・`removeLastDrawnPoint`・`buildFinishedDrawnLine`・`applyDrawnLinePress`も`'freehand'`を表の行として受け付けるようになる（計画どおり。フリーハンドは作成途中の線を持たず呼ばれない。表の JSDoc に書いた）。`lineEndpointHandleOf`は計画のとおり、直線の区間（種類の文字列）を`null`とし、`Line`の`toJSON()`も`null`になる。
 *   **精度の欄の0.5の倍数でない値**：要件1「範囲の中ならそのまま使う」のとおり、手で打った1.3なども受ける。欄の矢印は、ブラウザの`step`の決まりで0.5の倍数へ寄る。

@@ -1,9 +1,10 @@
 /**
- * 責務: 線の結合の規則（結合できる線＝直線・開いたパス・弧。区間の値（ヒゲ）を保つ閉じる／結合／描き足し／吸い付いた端点での計画）と、ペン・曲線のツールで続けて引く作成途中の線の点の並びの規則（ツールの種類の表で見分ける）と、
- * 押したまま引いたヒゲを作成途中の線・閉じる区間・描き足し／つながる相手の線の端点の区間へ当てる組み立てと、続けて引く線のツールの種類の値（ペン・曲線のツール）の定義を、状態を持たない関数と定数として提供する。
+ * 責務: 線の結合の規則（結合できる線＝直線・開いたパス・弧。区間の値（ヒゲ）を保つ閉じる／結合／描き足し／吸い付いた端点での計画。フリーハンドの当てはめたパスもツールの種類の表の行で同じ計画に通す）と、ペン・曲線のツールで続けて引く作成途中の線の点の並びの規則（ツールの種類の表で見分ける）と、
+ * 押したまま引いたヒゲを作成途中の線・閉じる区間・描き足し／つながる相手の線の端点の区間へ当てる組み立てと、相手の線の端のヒゲの読み方と、続けて引く線のツールの種類の値（ペン・曲線のツール）の定義を、状態を持たない関数と定数として提供する。
  * 表示倍率・`ViewTransform`・モデル・履歴・DOM・操作モードを知らず、ワールド座標の許容距離を引数で受け取る。
  */
 import { Path, SEGMENT_KIND_LINE, SEGMENT_KIND_BEZIER } from './Path.js';
+import { isFreehandTool } from './FreehandRules.js';
 import { DRAWN_LINE_PRESS_ACTION } from './DrawnLinePressRules.js';
 import { Line } from './Line.js';
 import { strokeCapJoinEntry } from './StrokeCapJoin.js';
@@ -198,6 +199,26 @@ export function lineEndpointOf(data, end) {
 export function endpointVertexIndexOf(data, end) {
     if (data.type === 'arc') return null;
     return end === 'end' ? data.points.length - 1 : 0;
+}
+
+/**
+ * 結合できる線の端点の側の引っ張る点（ヒゲの先。絶対座標）を返す（相手の端のヒゲの読み方の唯一の箇所）。
+ * `chainOf`で読む（弧も読める）。`'start'`なら最初の区間の`control1`、`'end'`なら最後の区間の`control2`の写し。
+ * 区間が種類の文字列・`'bezier'`でない・引っ張る点が端点と同じ座標（長さ0）なら`null`。
+ * 結合できる線の`toJSON()`の値を渡し、引数を書き換えない。使う側は`EndpointSnapper`（フリーハンドのつなぎ目の向き）。
+ * @param {Object} data 結合できる線の`toJSON()`の値
+ * @param {'start'|'end'} end 'start'＝始点／'end'＝終点
+ * @returns {{x: number, y: number}|null} ヒゲの先の座標（新しいオブジェクト）。無ければnull
+ */
+export function lineEndpointHandleOf(data, end) {
+    const chain = chainOf(data);
+    const spec = end === 'end' ? chain.kinds[chain.kinds.length - 1] : chain.kinds[0];
+    if (spec === undefined || typeof spec === 'string' || spec.kind !== SEGMENT_KIND_BEZIER) return null;
+    const tip = end === 'end' ? spec.control2 : spec.control1;
+    if (tip === undefined) return null;
+    const endpoint = end === 'end' ? chain.points[chain.points.length - 1] : chain.points[0];
+    if (tip.x === endpoint.x && tip.y === endpoint.y) return null;
+    return { x: tip.x, y: tip.y };
 }
 
 /**
@@ -629,8 +650,9 @@ function withSnapHandles(shapes, startSnap, startHandle, endSnap, endHandle) {
  * 同じ線の別の端点→打った途中の点を加えて閉じる／同じ端点→何も起きない（null）／別の線の端点→途中の点を間に入れて結合（基準＝`shapes`で奥の方）。
  * 足す頂点が端点と重なる場合は足さない（足せる点が無ければ何も起きない）。引数を書き換えない。
  * 線の端・角は基準の線の値を受け継ぐ（描き足し・結合は`assembleOpenPath`、閉じるは`buildClosedPath`。作成途中の線の値は使わない）。
- * 描き足す区間・間を埋める区間・閉じる区間は描いた区間（`sk`は`Dk-1`→`Dk`）。ツールの種類（`tool`）がペンなら`drawn`の区間の値そのまま（`segmentSpecsOf`。求め直さない）、
+ * 描き足す区間・間を埋める区間・閉じる区間は描いた区間（`sk`は`Dk-1`→`Dk`）。ツールの種類（`tool`）がペン・フリーハンドなら`drawn`の区間の値そのまま（`segmentSpecsOf`。求め直さない）、
  * 曲線のツールなら描いた線の点`D0..Dn`だけから`drawnCurveSegments`で求めた`'bezier'`の値。相手の線の区間は変えない。
+ * フリーハンドの描いた線は、先頭・末尾を吸い付いた端点の座標に合わせて渡す（`EndpointSnapper.commitFreehandLine`。ここは先頭・末尾を相手の端点と重なるものとして読む）。
  * 区間の指定の向きの決まり（ここに集める）：つなぐ端点から描いた線を外へたどる向きに並べ（描き終えの側から足すときは並びを逆にして各区間を`reverseSegmentSpec`で逆向きにする）、
  * 結果のパスの並びの向きに合わせる（結果のパスの先頭の側へ足す・閉じる区間・間を埋める区間は`reverseSegmentSpec`で逆にする。`extendWithPoints`・`toPathDirection`）。
  * `tool`がツールの種類の値でない（省いた・不明な値）ときは`null`。
@@ -644,7 +666,7 @@ function withSnapHandles(shapes, startSnap, startHandle, endSnap, endHandle) {
  * @param {EndpointRef|null} startSnap 描き始めの点が吸い付いた端点。吸い付いていなければnull（`undefined`は渡さない前提で、未対応）
  * @param {EndpointRef|null} endSnap 描き終えの点が吸い付いた端点。吸い付いていなければnull（`undefined`は渡さない前提で、未対応）
  * @param {number} tolerance ワールド座標の許容距離（長さ）
- * @param {string} tool ツールの種類（`DRAWN_LINE_TOOL`の値）。値でなければ`null`
+ * @param {string} tool ツールの種類（`DRAWN_LINE_TOOL`の値、またはフリーハンドの値`FreehandRules.FREEHAND_TOOL`）。値でなければ`null`
  * @param {{start: ({x: number, y: number}|null), end: ({x: number, y: number}|null)}} [handles] 相手の線の端点の区間へ当てるヒゲ（絶対座標）。省くと当てない。曲線のツールでは非`null`でも当てない
  * @returns {JoinPlan|null} 両方nullの場合、図形が無い・結合できる線でない場合、何も起きない場合、ツールの種類が不明な場合はnull
  */
@@ -739,14 +761,17 @@ function drawnCurveSegments(points, closed) {
 /**
  * ツールの種類の表の1行（非公開）。`resolveDrawnToolMode`の結果。
  * @typedef {Object} DrawnToolMode
- * @property {boolean} keepSpecs 真なら作成途中の線の区間の値をそのまま使う（求め直さない。ペン）。偽なら打った点から`drawnCurveSegments`で求め直す（曲線のツール）
+ * @property {boolean} keepSpecs 真なら作成途中の線・描いた線の区間の値をそのまま使う（求め直さない。ペン・フリーハンド）。偽なら打った点から`drawnCurveSegments`で求め直す（曲線のツール）
  * @property {boolean} line 頂点2つの開いた線を`Line`にしてよいか（今はどの行も偽。表の選べる値として列を残す）
  * @property {boolean} handleDrag 押したまま引いてヒゲを出せるか（`acceptsDrawnHandleDrag`）
  */
 
 /**
- * ツールの種類の表（非公開。ペンと曲線のツールを見分ける唯一の箇所。`InputTracker`・`EndpointSnapper`はツールの種類を不透明な値として渡すだけで解釈しない）。
+ * ツールの種類の表（非公開。ペン・曲線のツール・フリーハンドを見分ける唯一の箇所。`InputTracker`・`EndpointSnapper`はツールの種類を不透明な値として渡すだけで解釈しない）。
  * 続けて引く線のツールの種類を足すときは、`DRAWN_LINE_TOOL`・`isDrawnLineTool`とこの表の行を足す。
+ *   - `'freehand'`（`FreehandRules.isFreehandTool`で見分ける。見分けの正本はそちらで、`DRAWN_LINE_TOOL`・`isDrawnLineTool`には入れない。
+ *     入れると吸い付くだけ・持ち替えで選択を保つ判定・続けて引く線の手順にも入ってしまうため）：描いた線＝当てはめたパス。区間の値をそのまま使い（求め直さない。`keepSpecs`真）、
+ *     押したまま引かない（`handleDrag`偽）。フリーハンドが通るのは`planDrawnLineJoin`だけ（作成途中の線を持たないため、`moveDrawnTip`・`addDrawnPoint`・`removeLastDrawnPoint`・`buildFinishedDrawnLine`・`applyDrawnLinePress`は呼ばれない）。
  *   - `'pen'`：作成途中の線の区間の値をそのまま使う（求め直さない）。開いたまま点2つでもパス。
  *     作成途中の線の形は、点`[P0..Pn, T]`（`P0..Pn`＝打った点、`T`＝付いてくる線の先）・区間`[s1..sn, t]`（`t`＝`Pn→T`の付いてくる線の区間）。
  *     `Pn`の出る側のヒゲは`t`の`control1`（`t`が`'bezier'`のとき）、入る側は`sn`の`control2`。
@@ -763,6 +788,7 @@ function drawnCurveSegments(points, closed) {
 function resolveDrawnToolMode(tool) {
     if (tool === DRAWN_LINE_TOOL.PEN) return { keepSpecs: true, line: false, handleDrag: true };
     if (tool === DRAWN_LINE_TOOL.CURVE) return { keepSpecs: false, line: false, handleDrag: false };
+    if (isFreehandTool(tool)) return { keepSpecs: true, line: false, handleDrag: false };
     return null;
 }
 
