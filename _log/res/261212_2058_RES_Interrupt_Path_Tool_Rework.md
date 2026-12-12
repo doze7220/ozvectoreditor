@@ -360,7 +360,7 @@ Graphite の「パスツール」を手本に、点の編集を頂点の選択�
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク12: 点のダブルクリックで角⇔なめらか（`InputTracker`・`main.js`・`VertexEditRules` の古い規則の削除）
+*   [x] タスク12: 点のダブルクリックで角⇔なめらか（`InputTracker`・`main.js`・`VertexEditRules` の古い規則の削除）
     *   **監査** : あり（入力の控えの新しい仕組みとダブルクリックの役目の変更）
     *   **対象ファイル** :
         *   `./js/core/InputTracker.js` :（更新）
@@ -482,7 +482,11 @@ Graphite の「パスツール」を手本に、点の編集を頂点の選択�
 
 ### タスク12: 点のダブルクリックで角⇔なめらか（`InputTracker`・`main.js`・`VertexEditRules` の古い規則の削除）
 *   **作業内容** :
-    *   (未記入)
+    *   `InputTracker.js`：`#vertexPresses`（最大2件・作業データに入れない）を足し、`handleMouseDown` の冒頭（`clearSuppressedClick` の直後）で `{ vertex: null }` を1件足す。頂点の選択の枝で `dragSelectedVertices`・`selectVertexAndDrag` の `#beginLeftDrag` が真のときだけ `#recordVertexPress` で最後の1件に押した点を入れる。`#onLeftDragEnd`（`DRAGGING_HANDLE` で `moved`）・`#onLeftDragCancel`（`DRAGGING_HANDLE`）で `#clearLastVertexPress` により `null` に戻し、`setMode` で空にする。`handleDoubleClick` は `resolveDoubleClickToggleTarget`（`presses: #vertexPresses`）→ 補助の `toggleAnchorAt` にし、`insertVertexAt` の呼び出しと `resolveDoubleClickInsertTarget` の import を消した。補助に `toggleAnchorAt`（typedef・既定 `false`・包み・項目の列挙・既定値の説明）を足した。
+    *   JSDoc：`handleDoubleClick`（古い経路の途中の説明を、点のダブルクリックで角⇔なめらか・区間のダブルクリックで入れた点が切り替わらない理由・タスク番号の語なしの形に直した）、`#vertexPresses`・`#lastClickSuppressed`・`handleMouseDown`・`#onLeftDragEnd`・`#onLeftDragCancel`・`setMode`・クラス JSDoc のダブルクリックの段落・補助の `insertVertexAt` の説明（ダブルクリックの語を消した）を直した。
+    *   `main.js`：補助に `toggleAnchorAt`（`pathVertexEditor.toggleAnchorAt` へ渡すだけ）を足し、直前のコメントと `// 7.16.` の受け渡しの列挙を直した。
+    *   `VertexEditRules.js`：`resolveDoubleClickInsertTarget` を消し、先頭の責務定義から「足す相手の決め方」を外した。`VertexEditRules.test.js`：`resolveDoubleClickInsertTarget` の describe・補助関数 `params`・import を消した。
+    *   `node --test` は fail 0（6651件。古い規則のテスト10件分が減った）、`node tools/check-rules.js` は終了コード0。
 
 ### タスク13: JSDoc の記載漏れの確認と、作業レポートの仕上げ
 *   **作業内容** :
@@ -507,3 +511,4 @@ Graphite の「パスツール」を手本に、点の編集を頂点の選択�
 *   **途中の状態**：タスク7〜11の間は、区間のダブルクリックの古い経路が記録しない形で残る（2章「タスクの分け方」）。テストプレイは全タスクの後に行う。
 *   **タスク9で判断したこと**：`#beginVertexInsertion` の `beginEdit` は `insertVertexAt` の前に呼ぶ（計画どおり）。`insertVertexAt` が `null`（点が入らない）のときは `marquee` に落とさず何も始めない（`locate` が非 `null` で押下の表が `insertVertex` にした後なので通常は起きない）。`handleDoubleClick` の古い経路は、タスク10以降もタスク12まで残る。
 *   **タスク10で判断したこと**：印を求める `resolveVertexPressAction` は mousemove のたびに `insertion.isSelected`・`locate`（`locateInsertionAt`）を呼ぶ（頂点の選択の IDLE の mousemove のみ。純粋な照会）。`setMode` の消去は `#abortOngoingOperation` の後に置いた。`handleMouseMove` が頂点の選択の枝に入るのは IDLE かつドラッグのセッションなしのときだけなので、`resolveInsertionMarker` へ渡す `state`・`isDragging` は実質常に条件を満たす。開発資料への影響：なし（`InputTracker` の `mouseleave` 購読は1章の import の向きに影響しない）。
+*   **タスク12で判断したこと**：押下の控えの更新は、計画どおり `#beginLeftDrag` が真のときだけ。`#onLeftDragEnd`・`#onLeftDragCancel` の `null` 戻しは `state === DRAGGING_HANDLE` で判定する（点を入れる押下の `DRAGGING_HANDLE` は元から `vertex: null` なので影響なし）。目視確認：点のダブルクリックで角⇔なめらか（取り消し1件）、区間のダブルクリックで点が1つだけ入って切り替わらないこと、点を少し引いてから離した後のダブルクリックで切り替わらないこと。開発資料への影響：なし（タスク12単独では新しい責務・import の向きの変更なし）。
