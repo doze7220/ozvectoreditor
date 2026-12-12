@@ -1297,8 +1297,9 @@
             border-color: var(--color-accent);
             outline: none;
         }
-        /* 線の太さの欄・位置の欄・幅と高さの欄・角度の欄・下絵の欄（.toolbarのuser-select: noneは変えず、これらの欄に限り文字の選択を許可する） */
+        /* 線の太さの欄・フリーハンドの精度の欄・位置の欄・幅と高さの欄・角度の欄・下絵の欄（.toolbarのuser-select: noneは変えず、これらの欄に限り文字の選択を許可する） */
         #option-stroke-width,
+        #option-freehand-tolerance,
         #option-position-x,
         #option-position-y,
         #option-size-width,
@@ -1360,6 +1361,7 @@
              選択（いちばん多い）＝16＋スタイル約254（約218＋「線の設定」のボタン32px＋gap4px）＋17＋位置約154（X:約15px＋欄56px＋Y:約15px＋欄56px＋gap4px×3）＋17＋大きさ約210（W:約15px＋欄56px＋鍵32px＋H:約15px＋欄56px＋px約16px＋gap4px×5）＋17＋変形約188（∠約10px＋欄56px＋°約6px＋基準点の3×3の32px＋反転32px×2＋gap4px×5）＋17＋整列・分布284（ボタン32×8＋間隔4×7）＝約1174px。
              頂点の選択＝16＋位置約154＋17＋分割約68（ボタン32×2＋間隔4）＝約255px。
              図形を描くツール・スポイト・グラデーション＝16＋スタイル約254＝約270px。キャンバス移動＝16px（まとまりなし）。
+             フリーハンド＝16＋スタイル約254＋17＋フリーハンド約102（精度:約30px＋欄56px＋px約16px＋gap4px×2）＝約389px。
              下絵＝16＋下絵約454（X:約15px＋欄56px＋Y:約15px＋欄56px＋倍率:約36px＋欄56px＋%約12px＋不透明度:約60px＋欄56px＋%約12px＋［外す］約40px＋gap4px×10）＝約470px。
            どのツールでも1280pxに収まる。幅が足りないときは行ごとに右のまとまりから切れる（.toolbar-rowのoverflow: hidden） */
         /* 開発者向け確認用ウィンドウ（?dev時のみ表示）。
@@ -1753,6 +1755,9 @@
                         </div>
                     </div>
                 </span>
+            </div>
+            <div id="option-freehand-group" class="toolbar-group">
+                <span class="option-unit">精度:</span><input type="number" id="option-freehand-tolerance" title="フリーハンドの精度（小さいほど元の線に近く、大きいほどなめらか。次に描く線から効く）"><span class="option-unit">px</span>
             </div>
             <div id="option-position-group" class="toolbar-group">
                 <span class="option-unit">X:</span>

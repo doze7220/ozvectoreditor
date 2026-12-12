@@ -306,7 +306,7 @@ REQ【着手の時点の前提】の各項を実コードで確かめ、すべ�
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク11: オプションバーの「精度」の欄（欄・まとまりの`div`・つなぐ所）
+*   [x] タスク11: オプションバーの「精度」の欄（欄・まとまりの`div`・つなぐ所）
     *   **監査** : あり（ファイルをまたぐ変更・新しいUI部品）
     *   **対象ファイル** :
         *   `./js/palette/OptionBarFreehandGroup.js` :（新規）
@@ -421,7 +421,11 @@ REQ【着手の時点の前提】の各項を実コードで確かめ、すべ�
 
 ### タスク11: オプションバーの「精度」の欄（欄・まとまりの`div`・つなぐ所）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/palette/OptionBarFreehandGroup.js`を新規作成（importなし。`render({value,min,max,step})`で`min`・`max`・`step`と値を当て、値はフォーカスがある間は書き換えない。`change`で`onToleranceChange(text)`、`blur`で書き戻し。`setVisible`は隠すときフォーカスがあれば先に`blur()`。要素が欠ければ`console.warn`して配線しない・コールバックが関数でなければ`Error`）。先頭の責務定義・クラス JSDoc（表示の規則・操作の通知・キーとの関係・保存しないこと・出す・隠す）を書いた。
+    *   `index.html`：`#option-style-group`の直後に`#option-freehand-group`（`精度:`・`#option-freehand-tolerance`・`px`。`hidden`・`value`・`min`・`max`・`step`は書かない）、56pxの規則の列挙とその直前のコメントに欄を追加、幅の見積もりのコメントにフリーハンドの行（約389px）を追加。
+    *   `main.js`：`OptionBarFreehandGroup`と規則の定数（`FREEHAND_TOLERANCE_MIN`・`MAX`・`STEP`）をimport。下絵のまとまりの直後に配線のブロック（`onToleranceChange`：`applyInput`→`syncOptionBarFreehandGroup()`）、`syncOptionBarFreehandGroup()`、`freehandToleranceSettings.onChange`で`save`＋同期、起動時の1回の同期、`syncOptionBarGroupVisibility`へ`optionBarFreehandGroup.setVisible(visibility.freehand)`の1行、JSDoc の「上の8つ」を「上の9つ」に直した。精度の変更は履歴に記録しない。
+    *   **範囲外の値を`Enter`したときの直した値の出る時点（前例との比較）**：前例（`OptionBarStyleGroup`の線の太さの欄・`OptionBarUnderlayGroup`の各欄）は、`render`が欄のフォーカス中は値を書き換えず、`change`のコールバックが`false`を返したとき（受理されなかった入力）に`change`の中ですぐ書き戻し、受理した値は欄を出る（`blur`）まで打った文字のまま残る。前例の範囲外（線の太さ1〜100・倍率・不透明度）は「受理せず`false`」なので、`Enter`の時点で直前の値に戻る。精度の欄は範囲外を近い端に直して受理するため、前例と同じ形のままだと（`render`はフォーカス中は書かず、コールバックも`false`を返さない）直した値は欄を出るまで出ない。そこで`change`でコールバックを呼んだ直後に最後に表示した値を書き戻す形にし、直した値（範囲外）・戻した値（数でない・空）が`Enter`の時点で出る（前例の「受理されなかったときの書き戻し」と同じ時点）。範囲内の値は文字がそのまま（例：`2.0`は`2`に整う）。`blur`の書き戻しは前例と同じ。
+    *   テストは置かない。`node --test`は6631件すべて合格（fail 0）、`node tools/check-rules.js`は終了コード0。`node --check js/main.js`は通る。
 
 ### タスク12: 「保存データをすべて消す」に精度の覚えを入れる
 *   **作業内容** :
@@ -449,4 +453,5 @@ REQ【着手の時点の前提】の各項を実コードで確かめ、すべ�
 *   **精度の欄の0.5の倍数でない値**：要件1「範囲の中ならそのまま使う」のとおり、手で打った1.3なども受ける。欄の矢印は、ブラウザの`step`の決まりで0.5の倍数へ寄る。
 *   **タスク5で決めたこと**：`resolveFreehandToleranceInput`は第2引数の`previous`が正しくなければ初期値。`FreehandToleranceSettings.onChange`の通知は引数なし（`TransformInputSettings`と同じ。`main.js`は`getTolerance()`で読む）。`Number('0x10')`のように`Number()`が読める16進などの文字列も数として受ける（計画の「`Number(…)`が有限なら」のとおり）。
 *   **タスク9で決めたこと・目視確認**：閾値以内で離した（moved偽）ときも`#resetSnapState()`で押下時の□を消す（`notifyFreehandTraceChange`は今までどおりmoved真のときだけ）。□の出方・`Ctrl`の効きは自動テストが無いので、テストプレイで表の行1〜17を確かめてほしい。開発資料の更新予定は追加なし（タスク14の既定の項目のとおり）。
+*   **タスク11で決めたこと・目視確認**：精度の欄は、範囲外を打って`Enter`を押すと`Enter`の時点で直した値（0.5〜10の近い端）が出る。前例の欄（線の太さなど）は範囲外を受理せず戻すので、受理した値が欄を出るまで残る前例とは、受理した値の見え方が少し違う（計画の「変わらなくても描き直す」を、フォーカス中でも効かせるための`change`直後の書き戻し）。テストプレイで、`Enter`・矢印・欄を出たときの見え方、フリーハンドを選んだときだけ欄が出ること、幅（約389px）が収まることを確かめてほしい。`main.js`の`freehandToleranceSettings`・`freehandToleranceStorage`はタスク7で作ったものをそのまま使った。
 *   **タスク8で決めたこと**：描き足しの結果の最後の点は、描き終えの吸い付きがないとき当てはめの最後の点（間引き後）で、跡の最後の点とわずかに違うことがある（既存の当てはめの決まり。`end`を渡したときだけ終点を跡の最後の点にする）。短い直線の跡でも閉じる指定なら閉じたパスができる（点3つ以上なら作る）ので、「閉じた形が作れなければ開いた線」は当てはめが`null`のときだけ働く。

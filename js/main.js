@@ -74,10 +74,12 @@ import { PathSplitEditor } from './edit/PathSplitEditor.js';
 import { PathConvertEditor } from './edit/PathConvertEditor.js';
 import { OptionBarSplitGroup } from './palette/OptionBarSplitGroup.js';
 import { OptionBarUnderlayGroup } from './palette/OptionBarUnderlayGroup.js';
+import { OptionBarFreehandGroup } from './palette/OptionBarFreehandGroup.js';
 import { DisplayState } from './core/DisplayState.js';
 import { UnitSnapSettings } from './core/UnitSnapSettings.js';
 import { TransformInputSettings } from './core/TransformInputSettings.js';
 import { FreehandToleranceSettings } from './core/FreehandToleranceSettings.js';
+import { FREEHAND_TOLERANCE_MIN, FREEHAND_TOLERANCE_MAX, FREEHAND_TOLERANCE_STEP } from './core/FreehandToleranceRules.js';
 import { FreehandToleranceStorage } from './io/FreehandToleranceStorage.js';
 import { TransformInputEditor } from './edit/TransformInputEditor.js';
 import { FLIP_AXIS } from './edit/TransformInputRules.js';
@@ -1323,6 +1325,36 @@ document.addEventListener('DOMContentLoaded', () => {
 
     underlayController.onChange(syncOptionBarUnderlayGroup);
 
+    // 7.17.0.1. オプションバー（フリーハンドのまとまり）配線
+    // 表示（精度の欄）はOptionBarFreehandGroup（palette/）が、今の値はfreehandToleranceSettings（core/）が、値の決まり（範囲・刻み・直し方）はFreehandToleranceRules（core/）が、
+    // 覚える先はfreehandToleranceStorage（io/）が持つ。ここは生成・注入・同期のみを行う（判定・計算を書かない）。精度の変更は履歴に記録しない（beginEdit・commitEditを呼ばない）。
+    const optionBarFreehandGroup = new OptionBarFreehandGroup(document.getElementById('option-freehand-group'), {
+        // 範囲外を直した値・数でないときに戻した値を欄に出すため、値が変わらなくても描き直す
+        onToleranceChange: (text) => {
+            freehandToleranceSettings.applyInput(text);
+            syncOptionBarFreehandGroup();
+        }
+    });
+
+    /**
+     * オプションバーのフリーハンドのまとまりの精度の欄を、今の精度に同期する
+     * （optionBarFreehandGroup.render（今の値・範囲・刻み））。範囲・刻みの数は規則の定数を渡す（index.htmlに書かない）。
+     * freehandToleranceSettings.onChangeのコールバックとして登録し、起動時にも明示的に1回呼び出す。DOMの更新はOptionBarFreehandGroupが担い、ここは橋渡しのみ。
+     */
+    function syncOptionBarFreehandGroup() {
+        optionBarFreehandGroup.render({
+            value: freehandToleranceSettings.getTolerance(),
+            min: FREEHAND_TOLERANCE_MIN,
+            max: FREEHAND_TOLERANCE_MAX,
+            step: FREEHAND_TOLERANCE_STEP
+        });
+    }
+
+    freehandToleranceSettings.onChange(() => {
+        freehandToleranceStorage.save(freehandToleranceSettings.getTolerance());
+        syncOptionBarFreehandGroup();
+    });
+
     // 7.17.1. オプションバーの各まとまりの出す・隠す
     // 判定（今のツール → 出すまとまり）はOptionBarGroupRules（core/）だけが持ち、ここは照会の結果を各まとまりのsetVisibleへ渡すだけ（判定を書かない）。
     /**
@@ -1331,7 +1363,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * 呼ぶのはsyncToolPaletteだけ（今のツールを求める所を1か所にするため）。まとまりを足すときはここへ1行足す。
      * 線の設定の小パネル（strokeSettingsPanel）・塗りの設定の小パネル（fillSettingsPanel）はまとまりではなく、スタイルのまとまりが隠れるときに閉じるだけ（setVisible）。
      * 起動の途中（7.17.1.より前）でsyncToolPalette（applyMode・applyShapeTypeを含む）を呼ばないこと
-     * （上の8つのまとまりのconstが未生成のまま参照されてエラーになる）。
+     * （上の9つのまとまりのconstが未生成のまま参照されてエラーになる）。
      * @param {string|null} activeTool - 今のツール（resolveActiveToolの戻り値）
      * @returns {void}
      */
@@ -1340,6 +1372,7 @@ document.addEventListener('DOMContentLoaded', () => {
         optionBarStyleGroup.setVisible(visibility.style);
         strokeSettingsPanel.setVisible(visibility.style);
         fillSettingsPanel.setVisible(visibility.style);
+        optionBarFreehandGroup.setVisible(visibility.freehand);
         optionBarPositionGroup.setVisible(visibility.position);
         optionBarSizeGroup.setVisible(visibility.size);
         optionBarTransformGroup.setVisible(visibility.transform);
@@ -1667,6 +1700,8 @@ document.addEventListener('DOMContentLoaded', () => {
     syncOptionBarTransformGroup();
     // 下絵のまとまりも同様に、下絵の実値で明示的に1回同期する
     syncOptionBarUnderlayGroup();
+    // フリーハンドのまとまり（精度の欄）も同様に、精度の今の値で明示的に1回同期する
+    syncOptionBarFreehandGroup();
 
     // 図形の一覧（行・選択の見た目・サムネイル）も同様に、onChange通知に依存させず、図形一式と選択の実値で明示的に1回同期する
     itemListWiring.sync();
