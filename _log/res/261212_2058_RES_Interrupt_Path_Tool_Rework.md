@@ -376,7 +376,7 @@ Graphite の「パスツール」を手本に、点の編集を頂点の選択�
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク13: JSDoc の記載漏れの確認と、作業レポートの仕上げ
+*   [x] タスク13: JSDoc の記載漏れの確認と、作業レポートの仕上げ
     *   **監査** : なし（コメントの確かめとレポート）
     *   **対象ファイル** :
         *   タスク1〜12で変更・作成した `.js` ファイルと `index.html`（JSDoc・コメントの不足を足すときだけ更新）
@@ -490,7 +490,10 @@ Graphite の「パスツール」を手本に、点の編集を頂点の選択�
 
 ### タスク13: JSDoc の記載漏れの確認と、作業レポートの仕上げ
 *   **作業内容** :
-    *   (未記入)
+    *   `Grep` で点のツールの語（`AnchorTool`・`点のツール`・`insertAnchorAt`・`removeAnchorAt`・`isAnchorToolShape`・`resolveAnchorToolPressAction`・`classifyAnchorToolPointHit`・`setAnchorTool`・`getAnchorTool`・`applyAnchorTool`・`resolveDoubleClickInsertTarget` など）を `js/`・`index.html`・`test/`・`tools/` から探した。対象ファイルの中には残っていない。残りは5章に書いた対象の外の3か所（`CursorShapeRules.js`・`SelectionKeepRules.js`・`SelectionKeepRules.test.js`）と、ファイル名 `test/shapes/PathVertexRules.anchorTool.test.js`（中身に語なし。名前の変更は本タスクの外）のみ。
+    *   前のタスクの監査の軽微な指摘2点を直した（コードは変えていない）：`js/edit/PathVertexEditor.js` のクラス JSDoc「追加の手順（`insertAt`）」の「記録先に触れない」の行を見出しの括弧の中に入れ、手順1〜4と字下げがそろうようにした。`#replaceForConvert` の JSDoc の共通の手順に `toggleAnchorAt` を書き足した。
+    *   先頭の責務定義・クラス・関数の JSDoc の漏れは、見つからなかった。
+    *   `node --test` は fail 0（6651件）、`node tools/check-rules.js` は終了コード0。
 
 ### タスク14: 開発資料の反映（固定タスク）
 *   **作業内容** :

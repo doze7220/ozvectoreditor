@@ -22,8 +22,7 @@ import { canConvertAnchor, planAnchorRetraction, planAnchorPull, planAnchorToggl
  * - `insertAt`・`beginAnchorPull`以降を除き、それぞれ`beginEdit`と`commitEdit`で1回だけ挟み、取り消し1件にする（まとめの鍵なし。複数の図形の点を消しても1件）。何も変わらないときは記録先・モデルに触れない。
  * - 置き換えは`keepId: true`なので、図形の`id`・名前・表示・ロック・一覧での位置・フォルダの所属は変わらない。
  *
- * 追加の手順（`insertAt`）:
- * 記録先（`beginEdit`・`commitEdit`）には触れない。呼び出し側（`InputTracker`）が編集操作を開いた中で呼ぶ（点を入れてから引いて離すまでを1件にするため）。
+ * 追加の手順（`insertAt`。記録先（`beginEdit`・`commitEdit`）には触れない。呼び出し側（`InputTracker`）が編集操作を開いた中で呼ぶ。点を入れてから引いて離すまでを1件にするため）:
  *   1. `getEditableShapes()`から図形を探す（無ければ`null`）。
  *   2. `planVertexInsertion`が`null`ならモデルに触れず`null`。
  *   3. 足した点のハンドル名を、新しい図形の`getVertexHandleNames()`のうち`getVertexIndexForHandle(名前) === insertedIndex`のものとして求める（ハンドル名の形式は解釈しない）。
@@ -253,7 +252,7 @@ export class PathVertexEditor {
     }
 
     /**
-     * 切り替えで作った図形を差し替える（`retractAnchorAt`・`previewAnchorPull`の共通の手順）。
+     * 切り替えで作った図形を差し替える（`toggleAnchorAt`・`retractAnchorAt`・`previewAnchorPull`の共通の手順）。
      * @param {string} shapeId 図形のid
      * @param {string} handle 点のハンドル名
      * @param {Object} shape 新しい図形
