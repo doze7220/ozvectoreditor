@@ -232,7 +232,7 @@ Graphite の「パスツール」を手本に、点の編集を頂点の選択�
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク3: 点の編集の手順・形の計算から点のツール専用のものを外す（`PathVertexEditor`・`PathVertexRules`）
+*   [x] タスク3: 点の編集の手順・形の計算から点のツール専用のものを外す（`PathVertexEditor`・`PathVertexRules`）
     *   **監査** : あり（ファイルをまたぐ削除・非公開の手順の付け替え）
     *   **対象ファイル** :
         *   `./js/edit/PathVertexEditor.js` :（更新）
@@ -417,7 +417,10 @@ Graphite の「パスツール」を手本に、点の編集を頂点の選択�
 
 ### タスク3: 点の編集の手順・形の計算から点のツール専用のものを外す（`PathVertexEditor`・`PathVertexRules`）
 *   **作業内容** :
-    *   (未記入)
+    *   `PathVertexEditor.js`：`insertAnchorAt`・`removeAnchorAt`・`isAnchorToolShape` の import を削除。`#insertInto` の中身を `insertAt` に戻した（記録の持ち方は変えていない）。`#applyRemovalPlan(plan)` の `select` 引数を消し、置き換えは常に `select: false`。クラス JSDoc（点のツールの項・`insertAnchorAt` の手順・削除の手順・import の列挙）と `retractAnchorAt` の JSDoc を今の形に直した。
+    *   `PathVertexRules.js`：`isAnchorToolShape` と、`outlineSourceOf` の JSDoc の該当の記述を削除。
+    *   テスト：`PathVertexRules.anchorTool.test.js` を削除。`PathVertexEditor.anchorTools.test.js` を `PathVertexEditor.anchorConvert.test.js` に作り直し（`insertAnchorAt`・`removeAnchorAt` の describe を除き、責務定義を直した）、古いファイルを削除。
+    *   `node --test` は fail 0（6610件）、`node tools/check-rules.js` は終了コード0。
 
 ### タスク4: ペンの `Alt` の入口の当たり分類の名前を直す（`PointHitRules`・`InputTracker`）
 *   **作業内容** :

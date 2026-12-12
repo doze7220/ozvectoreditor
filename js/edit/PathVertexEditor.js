@@ -4,13 +4,13 @@
  */
 // 依存の向き: `edit/`から`core/`（状態を持たない規則の関数）・`shapes/`（図形をまたぐ規則の関数）への下向きの依存のみ（`main.js → edit → io → core → shapes`の一方向に沿い、どちらも`edit/`を読まないため循環しない）。
 import { collectVertexTargets } from '../core/VertexTargetRules.js';
-import { planVertexInsertion, planVertexRemoval, isAnchorToolShape } from '../shapes/PathVertexRules.js';
+import { planVertexInsertion, planVertexRemoval } from '../shapes/PathVertexRules.js';
 import { canConvertAnchor, planAnchorRetraction, planAnchorPull } from '../shapes/AnchorConvertRules.js';
 
 /**
  * 点の追加・削除・切り替えの編集操作クラス。main.jsが1つだけ生成する。
  *
- * - 点のツール（`insertAnchorAt`・`removeAnchorAt`・`retractAnchorAt`）：押した図形・点を指定して、追加・削除・ヒゲをしまうを行う。点のツールが効く図形は`isAnchorToolShape`（直線の図形・パス）。切り替えはパスだけ（`canConvertAnchor`）。
+ * - 切り替え（`retractAnchorAt`）：頂点の選択・ペンの`Alt`の入口で、押した図形・点を指定してヒゲをしまう。切り替えはパスだけ（`canConvertAnchor`）。
  * - 切り替えの引き出し（`beginAnchorPull`→`previewAnchorPull`の繰り返し→`endAnchorPull`）：元の図形・点・`selects`を控え、控えの元の図形から毎回計算し直して差し替える。記録（`beginEdit`・`commitEdit`）は呼び出し側（`InputTracker`）が挟む。
  * - 照会（`canConvertAnchorAt`）：その点が切り替えられる点か（純粋な照会。ペンの`Alt`の入口に使う）。
  * - 追加（`insertAt`）：ダブルクリックした位置に最も近い区間の上へ点を足す。足した点だけが選ばれた状態になる。
@@ -27,19 +27,16 @@ import { canConvertAnchor, planAnchorRetraction, planAnchorPull } from '../shape
  *   4. `beginEdit` → `replaceShape(…, { keepId: true, select: true })`（その図形だけが選ばれる） → `setSelectedVertices`（足した点だけ） → `commitEdit`。
  *   `select: true`は頂点の選択から呼ぶ。選択集合が空でないのは選択モード・頂点の選択モード・グラデーションのモードと、作成モードのペン・曲線ツール・フリーハンドで描いたパスを選んでいる間だけ。`insertAt`は頂点の選択のモードから呼ぶので、この形を崩さない。
  *
- * 追加の手順（`insertAnchorAt`）: `isAnchorToolShape`が偽なら記録先・モデルに触れず`false`。真なら`insertAt`と同じ非公開の手順`#insertInto`。
- *
- * 削除の手順（`removeSelectedVertices`・`removeAnchorAt`。計画を当てる手順は非公開の`#applyRemovalPlan(plan, select)`の1か所）:
+ * 削除の手順（`removeSelectedVertices`。計画を当てる手順は非公開の`#applyRemovalPlan(plan)`）:
  *   1. 計画（`planVertexRemoval`）が空なら記録先・モデルに触れず`false`。
- *   2. `beginEdit` → `clearSelectedVertices`（先に空にして、途中の通知で古いハンドル名が残らないようにする） → 図形ごとの`replaceShape`（`select`は引数。`removeSelectedVertices`は`false`で選択を保ち、`removeAnchorAt`は`true`で残った図形だけを選ぶ） → 図形ごと消える組を`deleteShapes`（1つ以上のとき） → `commitEdit`。
- *   消した後は頂点の選択が空。`removeSelectedVertices`では残った図形は選ばれたまま、消えた図形は選択から外れる。
- *   `removeAnchorAt`は先頭で`isAnchorToolShape`が偽（四角・円・弧）なら記録先・モデルに触れず`false`（`planVertexRemoval`は四角も受けるため、この段で止める）。
+ *   2. `beginEdit` → `clearSelectedVertices`（先に空にして、途中の通知で古いハンドル名が残らないようにする） → 図形ごとの`replaceShape`（`select: false`で選択を保つ） → 図形ごと消える組を`deleteShapes`（1つ以上のとき） → `commitEdit`。
+ *   消した後は頂点の選択が空。残った図形は選ばれたまま、消えた図形は選択から外れる。
  *
  * 切り替えの手順（`retractAnchorAt`）: `planAnchorRetraction`が`null`なら記録先・モデルに触れず`false`。`beginEdit` → 差し替え → `commitEdit`。
  *   差し替えは、`selects`が真なら`replaceShape(…, { keepId: true, select: true })`の後に`setSelectedVertices`（その点だけ）、偽なら`replaceShapesKeepingIds`（選択・描き込む先に触れない）。
  *
  * 依存の制約:
- *   - importは`core/VertexTargetRules`の`collectVertexTargets`と、`shapes/PathVertexRules`の`planVertexInsertion`・`planVertexRemoval`・`isAnchorToolShape`、`shapes/AnchorConvertRules`の3関数のみ。
+ *   - importは`core/VertexTargetRules`の`collectVertexTargets`と、`shapes/PathVertexRules`の`planVertexInsertion`・`planVertexRemoval`、`shapes/AnchorConvertRules`の3関数のみ。
  *   - `model`は`getEditableShapes`・`getShapes`・`getSelectedIds`・`getSelectedVertices`・`replaceShape`・`replaceShapesKeepingIds`・`setSelectedVertices`・`clearSelectedVertices`・`deleteShapes`だけを使う。
  *   - `editRecorder`（実体は`HistoryManager`）は`beginEdit`・`commitEdit`だけを使う。
  *   - 操作モードの値は解釈せず（`getMode`の戻り値を規則へ渡すだけ）、DOMを知らない。
@@ -85,38 +82,16 @@ export class PathVertexEditor {
      * @returns {boolean} 足したとき`true`
      */
     insertAt(shapeId, point, tolerance) {
-        return this.#insertInto(shapeId, point, tolerance);
-    }
-
-    /**
-     * 点のツール（点の追加）：図形の輪郭の上の点に最も近い区間へ、形を変えずに点を1つ足す。
-     * 点のツールが効かない図形（四角・円・弧）・図形が無い・足せないときは、記録先・モデルに一切触れず`false`。
-     * 足せるときは`insertAt`と同じ手順（取り消し1件。その図形だけを選び、足した点だけを選ぶ）。
-     * @param {string} shapeId 足す相手の図形のid
-     * @param {{x: number, y: number}} point 押したワールド座標
-     * @param {number} tolerance 輪郭からの許容幅（ワールド座標）
-     * @returns {boolean} 足したとき`true`
-     */
-    insertAnchorAt(shapeId, point, tolerance) {
         const shape = this.#findEditable(shapeId);
-        if (!shape || !isAnchorToolShape(shape)) return false;
-        return this.#insertInto(shapeId, point, tolerance);
-    }
-
-    /**
-     * 点のツール（点の削除）：指定した点を消す。
-     * 点のツールが効かない図形（四角・円・弧）・図形が無い・番号が得られない・消せないときは、記録先・モデルに一切触れず`false`。
-     * 消せるときは、残った図形だけを選び、頂点の選択は空にする（取り消し1件。残りが1点以下なら図形ごと消える）。
-     * @param {string} shapeId 図形のid
-     * @param {string} handle 点のハンドル名
-     * @returns {boolean} 消したとき`true`
-     */
-    removeAnchorAt(shapeId, handle) {
-        const shape = this.#findEditable(shapeId);
-        if (!shape || !isAnchorToolShape(shape)) return false;
-        const vertexIndex = shape.getVertexIndexForHandle(handle);
-        if (!Number.isInteger(vertexIndex) || vertexIndex < 0) return false;
-        return this.#applyRemovalPlan(planVertexRemoval([{ shape, vertexIndex }]), true);
+        if (!shape) return false;
+        const plan = planVertexInsertion(shape, point, tolerance);
+        if (plan === null) return false;
+        const handle = plan.shape.getVertexHandleNames().find((name) => plan.shape.getVertexIndexForHandle(name) === plan.insertedIndex);
+        this.#editRecorder.beginEdit();
+        this.#model.replaceShape(shapeId, plan.shape, { keepId: true, select: true });
+        this.#model.setSelectedVertices(handle === undefined ? [] : [{ shapeId, handle }]);
+        this.#editRecorder.commitEdit();
+        return true;
     }
 
     /**
@@ -132,7 +107,7 @@ export class PathVertexEditor {
     }
 
     /**
-     * 点のツール（点の切り替え）：点の両側のヒゲをしまう。しまうものが無い・パスでない・図形が無いときは、記録先・モデルに一切触れず`false`。
+     * 頂点の選択・ペンの`Alt`の入口：点の両側のヒゲをしまう。しまうものが無い・パスでない・図形が無いときは、記録先・モデルに一切触れず`false`。
      * @param {string} shapeId 図形のid
      * @param {string} handle 点のハンドル名
      * @param {boolean} selects 真なら、その図形だけを選び、その点だけを選ぶ。偽なら選択・描き込む先に触れない
@@ -203,17 +178,16 @@ export class PathVertexEditor {
      * @returns {boolean} 消したとき`true`
      */
     removeSelectedVertices() {
-        return this.#applyRemovalPlan(planVertexRemoval(this.#collectTargets()), false);
+        return this.#applyRemovalPlan(planVertexRemoval(this.#collectTargets()));
     }
 
     /**
-     * 削除の計画を当てる（`removeSelectedVertices`・`removeAnchorAt`の共通の手順。2か所に書かない）。
+     * 削除の計画を当てる（`removeSelectedVertices`の手順）。選択は保つ。
      * 計画が空なら記録先・モデルに触れず`false`。
      * @param {Array<{ targetId: string, shape: Object|null }>} plan `planVertexRemoval`の結果
-     * @param {boolean} select 真なら、残った図形だけを選ぶ。偽なら選択を保つ
      * @returns {boolean} 当てたとき`true`
      */
-    #applyRemovalPlan(plan, select) {
+    #applyRemovalPlan(plan) {
         if (plan.length === 0) return false;
         this.#editRecorder.beginEdit();
         this.#model.clearSelectedVertices();
@@ -223,29 +197,9 @@ export class PathVertexEditor {
                 removedIds.push(targetId);
                 continue;
             }
-            this.#model.replaceShape(targetId, shape, { keepId: true, select });
+            this.#model.replaceShape(targetId, shape, { keepId: true, select: false });
         }
         if (removedIds.length > 0) this.#model.deleteShapes(removedIds);
-        this.#editRecorder.commitEdit();
-        return true;
-    }
-
-    /**
-     * 点を足す共通の手順（`insertAt`・`insertAnchorAt`。2か所に書かない）。
-     * @param {string} shapeId 図形のid
-     * @param {{x: number, y: number}} point 位置
-     * @param {number} tolerance 許容幅
-     * @returns {boolean} 足したとき`true`
-     */
-    #insertInto(shapeId, point, tolerance) {
-        const shape = this.#findEditable(shapeId);
-        if (!shape) return false;
-        const plan = planVertexInsertion(shape, point, tolerance);
-        if (plan === null) return false;
-        const handle = plan.shape.getVertexHandleNames().find((name) => plan.shape.getVertexIndexForHandle(name) === plan.insertedIndex);
-        this.#editRecorder.beginEdit();
-        this.#model.replaceShape(shapeId, plan.shape, { keepId: true, select: true });
-        this.#model.setSelectedVertices(handle === undefined ? [] : [{ shapeId, handle }]);
         this.#editRecorder.commitEdit();
         return true;
     }

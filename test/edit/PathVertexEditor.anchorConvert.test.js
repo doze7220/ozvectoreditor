@@ -1,5 +1,5 @@
 /**
- * 責務: PathVertexEditorの点のツールの編集操作（追加・削除・切り替え・照会・履歴の単位）の振る舞いを検証する。
+ * 責務: PathVertexEditorの点の切り替え（ヒゲをしまう・引き出す）の手順と照会（履歴の単位）の振る舞いを検証する。
  * 実物のVectorModel・図形クラスと、呼び出しを記録する偽の記録先を扱う。
  */
 import { describe, it } from 'node:test';
@@ -91,87 +91,6 @@ function handleOf(model, id, index) {
     const shape = model.getShapes().find((s) => s.id === id);
     return shape.getVertexHandleNames().find((n) => shape.getVertexIndexForHandle(n) === index);
 }
-
-describe('PathVertexEditor.insertAnchorAt', () => {
-    it('同じ位置のinsertAtと同じ結果になり、1件で足した点だけが選ばれる', () => {
-        const a = setup([shapeItem(makePath('p'))]);
-        const b = setup([shapeItem(makePath('p'))]);
-        assert.equal(a.editor.insertAnchorAt('p', { x: 50, y: 0 }, 5), true);
-        assert.equal(b.editor.insertAt('p', { x: 50, y: 0 }, 5), true);
-        assert.deepEqual(dump(a.model), dump(b.model));
-        assert.deepEqual(a.model.getSelectedIds(), ['p']);
-        assert.deepEqual(a.model.getSelectedVertices(), b.model.getSelectedVertices());
-        assert.equal(a.model.getSelectedVertices().length, 1);
-        assert.deepEqual(a.calls, ['beginEdit', 'commitEdit']);
-    });
-
-    it('直線の図形はパスになる', () => {
-        const line = new Line(0, 0, 100, 0, '#000000', 2, null);
-        line.id = 'l';
-        const { editor, model } = setup([shapeItem(line)]);
-        assert.equal(editor.insertAnchorAt('l', { x: 50, y: 0 }, 5), true);
-        assert.equal(model.getShapes()[0].type, 'path');
-    });
-
-    it('四角・円は何もせず、記録先・モデルに触れない', () => {
-        const rect = new Rect(0, 0, 100, 100, '#112233', 2, null);
-        rect.id = 'r';
-        const ellipse = new Ellipse(0, 0, 100, 100, 'circle', '#000000', 2, null);
-        ellipse.id = 'e';
-        const { editor, model, calls, notifications } = setup([shapeItem(rect), shapeItem(ellipse)]);
-        const before = dump(model);
-        assert.equal(editor.insertAnchorAt('r', { x: 50, y: 0 }, 5), false);
-        assert.equal(editor.insertAnchorAt('e', { x: 50, y: 0 }, 5), false);
-        assert.deepEqual(calls, []);
-        assert.equal(notifications(), 0);
-        assert.deepEqual(dump(model), before);
-    });
-});
-
-describe('PathVertexEditor.removeAnchorAt', () => {
-    it('その点だけを選んでremoveSelectedVerticesしたときと同じ形になり、図形が選ばれ頂点の選択は空', () => {
-        const a = setup([shapeItem(makePath('p'))]);
-        const b = setup([shapeItem(makePath('p'))]);
-        const handle = handleOf(b.model, 'p', 1);
-        b.model.setSelection(['p']);
-        b.model.setSelectedVertices([{ shapeId: 'p', handle }]);
-        assert.equal(a.editor.removeAnchorAt('p', handleOf(a.model, 'p', 1)), true);
-        assert.equal(b.editor.removeSelectedVertices(), true);
-        assert.deepEqual(dump(a.model), dump(b.model));
-        assert.deepEqual(a.model.getSelectedIds(), ['p']);
-        assert.deepEqual(a.model.getSelectedVertices(), []);
-        assert.deepEqual(a.calls, ['beginEdit', 'commitEdit']);
-    });
-
-    it('残りが1点以下なら図形ごと消える', () => {
-        const path = new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }], false, '#123456', 3, null, 'line');
-        path.id = 'p';
-        const { editor, model, calls } = setup([shapeItem(path)]);
-        assert.equal(editor.removeAnchorAt('p', handleOf(model, 'p', 0)), true);
-        assert.equal(model.getShapes().length, 0);
-        assert.deepEqual(calls, ['beginEdit', 'commitEdit']);
-    });
-
-    it('四角の点は何もせず、記録先・モデルに触れない', () => {
-        const rect = new Rect(0, 0, 100, 100, '#112233', 2, null);
-        rect.id = 'r';
-        const { editor, model, calls, notifications } = setup([shapeItem(rect)], ['r'], []);
-        const handle = rect.getVertexHandleNames()[0];
-        const before = dump(model);
-        assert.equal(editor.removeAnchorAt('r', handle), false);
-        assert.deepEqual(calls, []);
-        assert.equal(notifications(), 0);
-        assert.deepEqual(dump(model), before);
-        assert.deepEqual(model.getSelectedIds(), ['r']);
-        assert.deepEqual(model.getSelectedVertices(), []);
-    });
-
-    it('図形が無いidは何もしない', () => {
-        const { editor, calls } = setup([shapeItem(makePath('p'))]);
-        assert.equal(editor.removeAnchorAt('x', 'v0'), false);
-        assert.deepEqual(calls, []);
-    });
-});
 
 describe('PathVertexEditor.canConvertAnchorAt', () => {
     it('パスの点だけ真で、触れない', () => {
