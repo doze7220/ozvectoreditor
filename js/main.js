@@ -1227,7 +1227,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // 7.16. 頂点の追加・削除配線
-    // 規則はshapes/PathVertexRulesとcore/VertexEditRules、手順（記録つきの1件）はedit/PathVertexEditorが担い、ここは生成のみを行う（判定・計算を書かない）。
+    // 規則はshapes/PathVertexRulesとcore/VertexEditRules、手順はedit/PathVertexEditorが担い（点を入れる記録はInputTrackerが挟む。ほかは記録つきの1件）、ここは生成のみを行う（判定・計算を書かない）。
     // InputTrackerへの受け渡しは「// 4.」の第7引数（insertVertexAt・locateVertexInsertion・hasRemovableVertices・removeSelectedVertices・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt・toggleAnchorAt）。操作モードの照会はinputTracker.getMode()を渡すだけで、ここでは解釈しない。
     const pathVertexEditor = new PathVertexEditor({ model, editRecorder: historyManager, getMode: () => inputTracker.getMode() });
 

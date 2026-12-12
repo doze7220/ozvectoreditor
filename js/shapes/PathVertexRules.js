@@ -325,7 +325,7 @@ export function splitCubicBezier(p0, p1, p2, p3, t) {
  * 線の位置は元の図形のものを受け継ぐ（矩形・閉じたパスは`source.strokePosition`を渡す。開いた線はコンストラクタが`null`にする）。
  * 点の追加は本関数が新しい`Path`を組み立てて行い（`Path`に追加・削除のメソッドは無い）、`points`・`segments`を同じ並びにそろえる（`planVertexRemoval`も同じ並びで組み立てる）。
  * @param {Object} shape - 図形（`type`・`toJSON()`を持つ。`type`が対象外なら`toJSON()`を呼ばない）
- * @param {{x: number, y: number}} point - ダブルクリックしたワールド座標
+ * @param {{x: number, y: number}} point - 押したワールド座標
  * @param {number} tolerance - 許容幅（ワールド座標の長さ）
  * @returns {VertexInsertionPlan|null} 点を足した新しいパスと足した点の番号。足さないときは`null`
  */
