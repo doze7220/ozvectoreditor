@@ -128,7 +128,7 @@ export function resolveSegmentControls(data) {
  * 点の本当の共有・1つの図形に輪郭を複数持たせることは無い（穴は複合パスのフォルダで作る）。
  * 点の種類（なめらか・角）は図形に持たず、点の両側のヒゲの向きで決まる（判定は`BezierHandle.isSmoothAnchor`）。
  * 頂点を動かす（`setVertex`）と、その頂点につながる曲がり方を持つ区間の、その頂点の側の引っ張る点が同じだけついていく（反対側は動かない）。`translate`は引っ張る点もすべて動かす。
- * 区間ごとに種類を指定して作るのは、コンストラクタへ区間の指定の配列を渡す場合（`PathJoinRules`の結合・描き足し・閉じる。結果は元の区間を保つ）と`fromJSON`（`segments`を作り直す）。
+ * 区間ごとに種類を指定して作るのは、コンストラクタへ区間の指定の配列を渡す場合（`PathJoinRules`の結合・描き足し・閉じる。結果は元の区間を保つ）・`FreehandRules.buildFreehandPath`（フリーハンドの跡を当てはめた線。区間はすべて`'bezier'`）と`fromJSON`（`segments`を作り直す）。
  * 共通メソッド契約（23メソッド：draw・drawHover・hitTest・hitTestHandle・setVertex・translate・
  * updateDraftEnd・getVertexIndexForHandle・intersectsRect・toJSON・static fromJSON・toDrawElement・isFillable・hitTestFill・drawOutline・getHandlePosition・getVertexHandleNames・createTransformed・appendOutline・isInsideOutline・getStrokeCapJoinUse・getBezierHandles・createWithBezierHandle）を自律実装する。座標はすべてワールド座標。
  * 契約のメソッドの用途：`getStrokeCapJoinUse`は線の設定の小パネルの端・角の欄のため。
@@ -141,7 +141,7 @@ export class Path {
      * 引数は検証しない（検証は`fromJSON`のみ。呼び出し側が頂点数・区間の約束を満たす値を渡す）。
      * `points`の各頂点は新しい`{ x, y }`として複製して保持し、`segments`は区間の数だけ区間の値を新しく作る。
      * `segmentKind`が文字列なら全区間をその種類で作る。配列なら区間ごとの区間の指定（`SegmentSpec`）の並びとして`copySegment`で写して作り、渡された配列・要素・座標は保持しない（要素数・種類も検証しない）。
-     * 区間ごとに指定して作るのは、配列を渡す場合（`PathJoinRules`の結合・描き足し・閉じる）と`fromJSON`（`segments`を作り直す）。
+     * 区間ごとに指定して作るのは、配列を渡す場合（`PathJoinRules`の結合・描き足し・閉じる、`FreehandRules.buildFreehandPath`＝区間はすべて`'bezier'`）と`fromJSON`（`segments`を作り直す）。
      * @param {{x: number, y: number}[]} points - 頂点の並び（始点→終点）
      * @param {boolean} [closed=false] - 閉じているか
      * @param {string|null} [strokeColor='#000000'] - 線の色。nullは線なし

@@ -1,0 +1,81 @@
+/**
+ * 責務: フリーハンドの規則（FreehandRules）のツールの見分け・長さの換算・パスへの組み立て・仮の作成途中の図形を、公開APIのみを通して検証する。
+ */
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { FREEHAND_TOOL, isFreehandTool, resolveFreehandFitLengths, buildFreehandPath, createFreehandDraft } from '../../js/shapes/FreehandRules.js';
+import { isSmoothAnchor } from '../../js/shapes/BezierHandle.js';
+
+const LENGTHS = { tolerance: 2, minDistance: 0.5, cornerSpan: 10 };
+
+/**
+ * 点を等間隔に並べた直線の跡を作る。
+ * @param {{x: number, y: number}} from - 始点
+ * @param {{x: number, y: number}} to - 終点
+ * @param {number} count - 区間の数
+ * @returns {Array<{x: number, y: number}>} 跡（始点を含み終点を含まない）
+ */
+function line(from, to, count) {
+    const points = [];
+    for (let i = 0; i < count; i++) {
+        points.push({ x: from.x + (to.x - from.x) * i / count, y: from.y + (to.y - from.y) * i / count });
+    }
+    return points;
+}
+
+describe('FreehandRules', () => {
+    it('isFreehandTool: freehandだけ真', () => {
+        assert.equal(FREEHAND_TOOL, 'freehand');
+        assert.equal(isFreehandTool('freehand'), true);
+        assert.equal(isFreehandTool('pen'), false);
+        assert.equal(isFreehandTool('curve'), false);
+        assert.equal(isFreehandTool(null), false);
+        assert.equal(isFreehandTool(undefined), false);
+    });
+
+    it('resolveFreehandFitLengths: 恒等の換算・倍率・許容誤差の差し替え', () => {
+        assert.deepEqual(resolveFreehandFitLengths((l) => l), { tolerance: 2, minDistance: 2, cornerSpan: 10 });
+        assert.deepEqual(resolveFreehandFitLengths((l) => l / 2), { tolerance: 1, minDistance: 1, cornerSpan: 5 });
+        assert.deepEqual(resolveFreehandFitLengths((l) => l, 5), { tolerance: 5, minDistance: 2, cornerSpan: 10 });
+    });
+
+    it('buildFreehandPath: 「L」の字は開いたパスで区間がすべてbezier・真ん中が角', () => {
+        const trace = [...line({ x: 0, y: 0 }, { x: 100, y: 0 }, 50), ...line({ x: 100, y: 0 }, { x: 100, y: 100 }, 50), { x: 100, y: 100 }];
+        const path = buildFreehandPath(trace, LENGTHS);
+        assert.ok(path);
+        assert.equal(path.closed, false);
+        assert.equal(path.points.length, 3);
+        assert.equal(path.segments.length, 2);
+        assert.ok(path.segments.every((s) => s.kind === 'bezier'));
+        assert.equal(isSmoothAnchor(path, 1), false);
+    });
+
+    it('buildFreehandPath: ゆるやかな弧は間の点がなめらか', () => {
+        const trace = [];
+        for (let i = 0; i <= 120; i++) {
+            const a = (Math.PI * 1.5 * i) / 120;
+            trace.push({ x: 100 * Math.cos(a), y: 100 * Math.sin(a) });
+        }
+        const path = buildFreehandPath(trace, LENGTHS);
+        assert.ok(path);
+        assert.ok(path.points.length >= 3, `点の数: ${path.points.length}`);
+        assert.ok(path.points.length < trace.length / 5);
+        for (let i = 1; i < path.points.length - 1; i++) {
+            assert.equal(isSmoothAnchor(path, i), true);
+        }
+    });
+
+    it('buildFreehandPath: 作れないとき（空・1点・全部同じ位置）はnull', () => {
+        assert.equal(buildFreehandPath([], LENGTHS), null);
+        assert.equal(buildFreehandPath([{ x: 1, y: 1 }], LENGTHS), null);
+        assert.equal(buildFreehandPath([{ x: 1, y: 1 }, { x: 1, y: 1 }, { x: 1, y: 1 }], LENGTHS), null);
+    });
+
+    it('createFreehandDraft: 頂点2つ・lineの区間1つの開いたパス', () => {
+        const draft = createFreehandDraft(1, 2, 3, 4);
+        assert.equal(draft.closed, false);
+        assert.deepEqual(draft.points, [{ x: 1, y: 2 }, { x: 3, y: 4 }]);
+        assert.equal(draft.segments.length, 1);
+        assert.equal(draft.segments[0].kind, 'line');
+    });
+});

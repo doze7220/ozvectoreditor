@@ -180,7 +180,7 @@ A は今の仕組み（作成モード・図形種別・直前に使った値・
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク2: フリーハンドのツールの値・既定値・パスへの組み立て（`js/shapes/FreehandRules.js` 新規）
+*   [x] タスク2: フリーハンドのツールの値・既定値・パスへの組み立て（`js/shapes/FreehandRules.js` 新規）
     *   **監査** : あり（新しい規則のファイル。ツールの見分けの正本）
     *   **対象ファイル** :
         *   `./js/shapes/FreehandRules.js` :（新規）
@@ -340,6 +340,10 @@ A は今の仕組み（作成モード・図形種別・直前に使った値・
 
 ### タスク2: フリーハンドのツールの値・既定値・パスへの組み立て（`js/shapes/FreehandRules.js` 新規）
 *   **作業内容** :
+    *   `js/shapes/FreehandRules.js`を新規作成（importは`./Path.js`・`./CurveFitRules.js`だけ）。`FREEHAND_TOOL`・`isFreehandTool`・非公開定数3つ（許容誤差2px・間引き2px・角の範囲10px）・`resolveFreehandFitLengths(screenLengthToWorld, toleranceScreenPx)`・`buildFreehandPath`（区間はすべて`'bezier'`・スタイルは`Path`の既定）・`createFreehandDraft`を書いた。
+    *   `js/shapes/Path.js`はクラス・コンストラクタのJSDocの「区間の配列で作る呼び手」の列挙に`FreehandRules.buildFreehandPath`を足した（コードは変えていない）。
+    *   `test/shapes/FreehandRules.test.js`を新規作成（6件）。弧のテストは半円だと1区間（点2つ）に収まるため、270°の弧にして間の点がなめらかなことを確かめる形にした。
+    *   `node --test`は fail 0（6534件合格）、`node tools/check-rules.js`は違反0件。
     *   （未記入）
 
 ### タスク3: 図形種別の一覧にフリーハンドを足し、数字キーの無い種別を数字キーの表から除く
