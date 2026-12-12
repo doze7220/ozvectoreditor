@@ -92,7 +92,7 @@ tools/         -> js/io/      出元だけ: check-ozve  先だけ: FileContentRe
     *   `wiring/` が `core/` の状態を持つ部品を生成して持つのは、`ItemListRowDrag`・`CanvasListRowDrag`・`SidePanelWiring` の `DragTracker` の3つだけ（ほかは注入された部品のメソッドを呼ぶだけ）。
     *   表の `js/core/ -> js/shapes/` の行の細部：`RotationRules` が `ShapeGeometry` から import するのは `applyAffineTransformToPoint` のみ。`(型参照)` の行の型参照が指すのは `ShapeGeometry` の `AffineTransform`。
     *   `core/` 内の import の向きは次だけ。処理・レンダラー・小さな部品・状態を持つクラスが状態を持たない規則の関数を import する向き／`ShapeFactory` を import する向き／`InputTracker` が生成して持つ `DragTracker` を import する向き／規則の関数が別の規則の関数を import する向き／`CanvasManager` が `DrawUnitRenderer`・`OpacityLayerRenderer` を import する向き／`DrawUnitRenderer` が `CompoundPathRenderer`・`OpacityLayerRenderer` を import する向き／`ThumbnailRenderer` が `OpacityLayerRenderer` を import する向き／`InputModes` を import する向き（規則からの向きは次の項）。逆向き（規則が状態を持つクラスを import する）は無い。
-    *   規則どうしの import は、使われる側が使う側を import しない一方向に限る。フォルダ・一覧の規則は段に分かれ、自分より前の段だけを import する（最前段は何も import しない `ItemTreeRules`）。フォルダ・一覧の規則以外の規則が import するのは、`InputModes` の値・`ShapeFactory` か、ほかの規則のファイルだけ。`ShapeFactory` を import する規則は `ToolRules`（`SHAPE_TYPES`・`PEN_SHAPE_TYPE`・`FREEHAND_SHAPE_TYPE`・`CURVE_SHAPE_TYPE`）・`OptionBarGroupRules`（`SHAPE_TYPES`。`ToolRules` も import する）・`ItemAttributeRules` で、`ItemAttributeRules` は `ItemTreeRules`・`FolderRoleRules` も import する。
+    *   規則どうしの import は、使われる側が使う側を import しない一方向に限る。フォルダ・一覧の規則は段に分かれ、自分より前の段だけを import する（最前段は何も import しない `ItemTreeRules`）。フォルダ・一覧の規則以外の規則が import するのは、`InputModes` の値・`ShapeFactory` か、ほかの規則のファイルだけ。`ShapeFactory` を import する規則は `ToolRules`（`SHAPE_TYPES`・`PEN_SHAPE_TYPE`・`FREEHAND_SHAPE_TYPE`・`CURVE_SHAPE_TYPE`）・`OptionBarGroupRules`（`SHAPE_TYPES`・`FREEHAND_SHAPE_TYPE`。`ToolRules` も import する）・`ItemAttributeRules` で、`ItemAttributeRules` は `ItemTreeRules`・`FolderRoleRules` も import する。
 *   `check/` は確認用ページ専用で、エディタ本体の依存の列とは独立。`index.html` は `check/` を読み込まない。利用者が選んだ JS を実行時に動的 import する（表の外）。
 
 ---
@@ -120,8 +120,9 @@ tools/         -> js/io/      出元だけ: check-ozve  先だけ: FileContentRe
 *   オプションバーのまとまりの出す・隠す（今のツール → 出すまとまり） → `js/core/OptionBarGroupRules.js` の `resolveOptionBarGroupVisibility` だけ（`main.js`・`palette/`・`index.html` は照会の結果を当てるだけ）
 *   パスの頂点が「なめらか」か「角」かの判定（ヒゲの向きで決まる） → `js/shapes/BezierHandle.js` の `isSmoothAnchor` だけ
 *   四角・円・弧・直線をパスの形に読み替える式 → 四角・直線は `js/shapes/PathVertexRules.js` の `outlineSourceOf`（直線の区間1つは `js/shapes/PathJoinRules.js` の `segmentKindsOf`）、円・弧（楕円の4分の1を3次ベジェで表す係数と式）は `js/shapes/EllipseBezier.js` だけ
-*   続けて引く線のツールの種類（ペン・曲線のツール）の見分けと、曲線のツールの引っ張る点の求め直し → `js/shapes/PathJoinRules.js` のツールの種類の表だけ（`InputTracker`・`EndpointSnapper` は図形種別を不透明に渡すだけ）
-*   フリーハンドのツールの種類の見分け（続けて引く線のツールには含めない）と、ドラッグの跡の点の列から3次ベジェの区間の並びを求める当てはめの計算 → 見分けとパスへの組み立ては `js/shapes/FreehandRules.js`、当てはめの計算は `js/shapes/CurveFitRules.js` だけ（`InputTracker` は図形種別と跡を渡すだけで、当てはめ・見分けは知らない）
+*   続けて引く線のツールの種類（ペン・曲線のツール）の見分けと、曲線のツールの引っ張る点の求め直し → `js/shapes/PathJoinRules.js` のツールの種類の表だけ（表はフリーハンドの計画の行（描いた区間の値の使い方）も持つ。`InputTracker`・`EndpointSnapper` は図形種別を不透明に渡すだけ）
+*   フリーハンドのツールの種類の見分け（続けて引く線のツールには含めない）と、ドラッグの跡の点の列から3次ベジェの区間の並びを求める当てはめの計算 → 見分けとパスへの組み立ては `js/shapes/FreehandRules.js`、当てはめの計算は `js/shapes/CurveFitRules.js` だけ（`InputTracker` は図形種別・跡・吸い付きの結果を渡すだけで、当てはめ・見分け・閉じるかの判定は知らない）
+*   フリーハンドの精度の値の決まり（範囲・刻み・初期値・入力の直し方・保存の文字列の形） → `js/core/FreehandToleranceRules.js` だけ（今の値は `js/core/FreehandToleranceSettings.js`、保存先は `js/io/FreehandToleranceStorage.js`）
 *   `P` で切り替えるツールの仲間の順 → `js/core/ToolRules.js` の仲間の順の表だけ
 *   グラデーションの値の決まり（種類・色の並び・座標の持ち方・受理）と変形に合わせて動かす計算 → `js/shapes/FillGradient.js` だけ
 *   グラデーションの初めの向き・範囲の求め方と、キャンバスの上でハンドルを引く・引き直すときの値の求め方（ハンドルの位置・形を保つ当て方・真円の作り方） → `js/edit/FillGradientRules.js` だけ

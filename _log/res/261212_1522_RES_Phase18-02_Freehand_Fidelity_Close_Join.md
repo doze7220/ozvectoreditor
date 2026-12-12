@@ -343,7 +343,7 @@ REQ【着手の時点の前提】の各項を実コードで確かめ、すべ�
         *   `node --test`・`node tools/check-rules.js`を流し、結果を詳細作業内容に書く。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク14: 開発資料の反映（固定タスク）
+*   [x] タスク14: 開発資料の反映（固定タスク）
     *   **監査** : なし（資料の反映）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（更新）
@@ -441,7 +441,10 @@ REQ【着手の時点の前提】の各項を実コードで確かめ、すべ�
 
 ### タスク14: 開発資料の反映（固定タスク）
 *   **作業内容** :
-    *   （未記入）
+    *   `PROJECT_ARCHITECTURE.md`に更新予定の4項目を反映した。1章の`OptionBarGroupRules`の括弧に`FREEHAND_SHAPE_TYPE`を足した（ソースの import と一致を確認）。2章の続けて引く線のツールの行に、表がフリーハンドの計画の行も持つことを足した。2章のフリーハンドの行の括弧を「図形種別・跡・吸い付きの結果を渡すだけで、当てはめ・見分け・閉じるかの判定は知らない」に直した。2章に精度の値の決まりの行（`FreehandToleranceRules.js`・今の値`FreehandToleranceSettings.js`・保存先`FreehandToleranceStorage.js`）を足した。
+    *   更新予定4の括弧書き「初期値を`FreehandRules`・`index.html`に書かない」は、ファイルをまたぐ決まりで資料の記載基準（決まりはソースのJSDoc）に当たるため、資料には書かなかった。
+    *   `SavedDataEraser`の行に消す範囲の記述は無く、直す所は無かった。
+    *   `node tools/check-rules.js`は終了コード0。
 
 ## 5. 懸念事項・要確認ポイント
 *   **【関係する範囲】の外で読んだもの**：`js/core/VectorModel.js`の`cancelDraft`（作成途中の図形が無いとき何もせず通知しないことの確認。フリーハンドの描き足し・つなぐで`#reflectDrawnJoin`の`cancelDraft`を通るため）、`js/core/TransformInputSettings.js`の先頭（`core/`の状態を持つ設定のクラスの前例）、`tools/check-rules.js`の先頭（検査の範囲）、`index.html`の幅の見積もりのコメント・56pxの欄の規則、`_log/res/261212_0102_RES_Phase18-01_Freehand_Tool.md`の章立て（書式の確かめ）。どれも変えない。
