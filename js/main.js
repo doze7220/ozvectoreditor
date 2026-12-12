@@ -847,6 +847,7 @@ document.addEventListener('DOMContentLoaded', () => {
         canvasStorage,
         underlayStorage,
         pngSizeStorage,
+        freehandToleranceStorage,
         confirmErase: () => canvasPalette.confirmEraseSavedData(canvasLibrary.listUnexportedCanvases()),
         reloadPage: () => window.location.reload(),
         reportFailure: () => canvasFileOperations.reportSavedDataEraseFailed()

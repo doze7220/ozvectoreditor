@@ -11,6 +11,7 @@
  * @property {{clearAll: () => Promise<void>}} canvasStorage キャンバスの記録・構成などの保存先
  * @property {{clearAll: () => Promise<void>}} underlayStorage 下絵の保存先
  * @property {{clear: () => boolean}} pngSizeStorage PNG出力の幅と高さの保存先（例外を投げず、消せたかを返す）
+ * @property {{clear: () => boolean}} freehandToleranceStorage フリーハンドの精度の保存先（例外を投げず、消せたかを返す）
  * @property {() => boolean} confirmErase 2段階の確認（両方OKで`true`。`CanvasPalette.confirmEraseSavedData`）
  * @property {() => void} reloadPage ページの読み込み直し（`window.location.reload`）
  * @property {() => void} reportFailure 消去の失敗の知らせ（`canvasFileOperations.reportSavedDataEraseFailed`）
@@ -20,7 +21,7 @@
  * 保存データをすべて消去する手順の持ち主。
  *
  * ■ 消す範囲
- *   キャンバスの記録・構成・開閉・最後に開いていたキャンバス（全体とプロジェクトごと）・下絵の画像と位置・倍率・不透明度・PNG出力の幅と高さ。
+ *   キャンバスの記録・構成・開閉・最後に開いていたキャンバス（全体とプロジェクトごと）・下絵の画像と位置・倍率・不透明度・PNG出力の幅と高さ・フリーハンドの精度。
  *
  * ■ 消した後の書き戻しを止める仕組み
  *   - `CanvasLibrary.beginErase()`：消去中は自動保存を予約せず、保留中の保存を破棄し、書き込み中だった保存の結果を状態に反映しない。
@@ -34,16 +35,16 @@
  *   `reloadPage`が例外を投げたときは下の「予期しない例外」と同じ扱い。
  *
  * ■ 消す順と、どれかが失敗しても残りを試す理由
- *   消す順は キャンバスの記録・構成など（`canvasStorage`）→ 下絵（`underlayStorage`）→ PNG出力の幅と高さ（`pngSizeStorage`）。
+ *   消す順は キャンバスの記録・構成など（`canvasStorage`）→ 下絵（`underlayStorage`）→ PNG出力の幅と高さ（`pngSizeStorage`）→ フリーハンドの精度（`freehandToleranceStorage`）。
  *   各保存先の消去は最後まで試す（呼び出しの同期の例外もその保存先の失敗として扱い、残りは続ける）。
  *   理由：`'unavailable'`でも消去を押せるようにし、消せる物だけ消すため。`'unavailable'`はたいてい起動時に`CanvasStorage`を開けなかったときで、
- *   `canvasStorage.clearAll()`は開けずに reject するが、下絵や`localStorage`の幅と高さは消せることがある。
+ *   `canvasStorage.clearAll()`は開けずに reject するが、下絵や`localStorage`の幅と高さ・精度は消せることがある。
  *
  * ■ 失敗の扱い
- *   1つでも失敗（reject・`pngSizeStorage.clear()`の偽）なら全体を失敗とし、読み込み直さず`canvasLibrary.failErase()`→`reportFailure()`を1回ずつ呼ぶ。
+ *   1つでも失敗（reject・`pngSizeStorage.clear()`・`freehandToleranceStorage.clear()`の偽）なら全体を失敗とし、読み込み直さず`canvasLibrary.failErase()`→`reportFailure()`を1回ずつ呼ぶ。
  *   保存先は閉じたままなので、そのタブでは以後何も保存されない。一部だけ消えた状態のまま`'unavailable'`で続け（出力・インポート・もう一度の消去はできる）、
  *   もう一度の消去で残りを消しにいける。利用者が読み込み直したとき、キャンバスの記録が消えて下絵だけ残った場合は起動時の下絵の掃除で消え、
- *   キャンバスの記録だけ残った場合は下絵の無い・幅と高さが初期値のキャンバスとして開く。どの組み合わせでも壊れた状態にはならない。
+ *   キャンバスの記録だけ残った場合は下絵の無い・幅と高さが初期値のキャンバスとして開く。精度だけ残った場合も、次の起動で読み直すだけで壊れない（範囲外・壊れた値は初期値）。どの組み合わせでも壊れた状態にはならない。
  *
  * ■ 予期しない例外
  *   `beginErase`以降に想定外の例外（`beginErase`内の通知リスナー・`reloadPage`・失敗時の`failErase`／`reportFailure`が投げた等）が出ても、
@@ -64,6 +65,8 @@ export class SavedDataEraser {
     #underlayStorage;
     /** @type {SavedDataEraserDeps['pngSizeStorage']} */
     #pngSizeStorage;
+    /** @type {SavedDataEraserDeps['freehandToleranceStorage']} */
+    #freehandToleranceStorage;
     /** @type {SavedDataEraserDeps['confirmErase']} */
     #confirmErase;
     /** @type {SavedDataEraserDeps['reloadPage']} */
@@ -75,13 +78,13 @@ export class SavedDataEraser {
      * @param {SavedDataEraserDeps} deps 依存（関数でない・オブジェクトでないものがあれば`Error`）
      */
     constructor(deps) {
-        const { getState, canvasLibrary, canvasStorage, underlayStorage, pngSizeStorage, confirmErase, reloadPage, reportFailure } = deps ?? {};
+        const { getState, canvasLibrary, canvasStorage, underlayStorage, pngSizeStorage, freehandToleranceStorage, confirmErase, reloadPage, reportFailure } = deps ?? {};
         for (const [name, value] of Object.entries({ getState, confirmErase, reloadPage, reportFailure })) {
             if (typeof value !== 'function') {
                 throw new Error(`SavedDataEraser: ${name} は関数である必要があります`);
             }
         }
-        for (const [name, value] of Object.entries({ canvasLibrary, canvasStorage, underlayStorage, pngSizeStorage })) {
+        for (const [name, value] of Object.entries({ canvasLibrary, canvasStorage, underlayStorage, pngSizeStorage, freehandToleranceStorage })) {
             if (value === null || typeof value !== 'object') {
                 throw new Error(`SavedDataEraser: ${name} はオブジェクトである必要があります`);
             }
@@ -91,6 +94,7 @@ export class SavedDataEraser {
         this.#canvasStorage = canvasStorage;
         this.#underlayStorage = underlayStorage;
         this.#pngSizeStorage = pngSizeStorage;
+        this.#freehandToleranceStorage = freehandToleranceStorage;
         this.#confirmErase = confirmErase;
         this.#reloadPage = reloadPage;
         this.#reportFailure = reportFailure;
@@ -130,6 +134,11 @@ export class SavedDataEraser {
                 this.#attempt('underlayStorage', () => this.#underlayStorage.clearAll()),
                 this.#attempt('pngSizeStorage', () => {
                     if (this.#pngSizeStorage.clear() !== true) {
+                        throw new Error('clear() が失敗しました');
+                    }
+                }),
+                this.#attempt('freehandToleranceStorage', () => {
+                    if (this.#freehandToleranceStorage.clear() !== true) {
                         throw new Error('clear() が失敗しました');
                     }
                 })
