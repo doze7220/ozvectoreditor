@@ -283,7 +283,7 @@ REQ【着手の時点の前提】の各項を実コードで確かめ、すべ�
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク9: 入力（`InputTracker`で押す・引く・離すときに吸い付きを照会して補助へ渡す）
+*   [x] タスク9: 入力（`InputTracker`で押す・引く・離すときに吸い付きを照会して補助へ渡す）
     *   **監査** : あり（入力の手順の変更）
     *   **対象ファイル** :
         *   `./js/core/InputTracker.js` :（更新）
@@ -409,7 +409,9 @@ REQ【着手の時点の前提】の各項を実コードで確かめ、すべ�
 
 ### タスク9: 入力（`InputTracker`で押す・引く・離すときに吸い付きを照会して補助へ渡す）
 *   **作業内容** :
-    *   （未記入）
+    *   `InputTracker.js`のみ変更。`#beginFreehand`：`Ctrl`でなければ`findDrawStartSnap(図形種別, 押した所)`を`#drawStartSnap`に控え□を出し、`#drawEndSnap = null`。跡の先頭は押した所のまま。`#onFreehandMove`：跡へ足した後、`Ctrl`でなければ`findFreehandSnap(#drawStartSnap, 跡, 点)`を`#drawEndSnap`に控え□を出す（`Ctrl`ならnull）、その後`notifyFreehandTraceChange`。`#onFreehandEnd`：moved真のとき離した所を足し、`Ctrl`でなければ離した所で`findFreehandSnap`を照会し直して`commitFreehandLine(跡, 図形種別, #drawStartSnap, 描き終えの吸い付き)`へ渡す。どの場合も`#resetSnapState()`。`#onFreehandCancel`に`#resetSnapState()`を足した。
+    *   typedef `EndpointSnapAssist`に`findFreehandSnap`を足し、`commitFreehandLine`の引数・`isFreehandTool`の説明を直し、`NO_SNAP_ASSIST`に`findFreehandSnap`（null）を足した。クラス JSDoc（フリーハンドの段落・吸い付きの`Ctrl`の段落）・`handleMouseMove`の待機の枝・`handleMouseDown`(5-2)・`#beginFreehand`・`#onFreehandMove`・`#onFreehandEnd`・`#onFreehandCancel`・`#resetSnapState`を直した（表の行4〜17との対応。当てはめ・閉じるかの判定・つなぎ目の向きは書いていない）。
+    *   テストは置かない。`node --test`は6630件すべて合格（fail 0）、`node tools/check-rules.js`は終了コード0。
 
 ### タスク10: オプションバーの「精度」のまとまりの出す・隠すの規則（`js/core/OptionBarGroupRules.js`）
 *   **作業内容** :
@@ -444,4 +446,5 @@ REQ【着手の時点の前提】の各項を実コードで確かめ、すべ�
 *   **タスク2で決めたこと**：`resolveDrawnToolMode`の表の行を足したため、`moveDrawnTip`・`addDrawnPoint`・`removeLastDrawnPoint`・`buildFinishedDrawnLine`・`applyDrawnLinePress`も`'freehand'`を表の行として受け付けるようになる（計画どおり。フリーハンドは作成途中の線を持たず呼ばれない。表の JSDoc に書いた）。`lineEndpointHandleOf`は計画のとおり、直線の区間（種類の文字列）を`null`とし、`Line`の`toJSON()`も`null`になる。
 *   **精度の欄の0.5の倍数でない値**：要件1「範囲の中ならそのまま使う」のとおり、手で打った1.3なども受ける。欄の矢印は、ブラウザの`step`の決まりで0.5の倍数へ寄る。
 *   **タスク5で決めたこと**：`resolveFreehandToleranceInput`は第2引数の`previous`が正しくなければ初期値。`FreehandToleranceSettings.onChange`の通知は引数なし（`TransformInputSettings`と同じ。`main.js`は`getTolerance()`で読む）。`Number('0x10')`のように`Number()`が読める16進などの文字列も数として受ける（計画の「`Number(…)`が有限なら」のとおり）。
+*   **タスク9で決めたこと・目視確認**：閾値以内で離した（moved偽）ときも`#resetSnapState()`で押下時の□を消す（`notifyFreehandTraceChange`は今までどおりmoved真のときだけ）。□の出方・`Ctrl`の効きは自動テストが無いので、テストプレイで表の行1〜17を確かめてほしい。開発資料の更新予定は追加なし（タスク14の既定の項目のとおり）。
 *   **タスク8で決めたこと**：描き足しの結果の最後の点は、描き終えの吸い付きがないとき当てはめの最後の点（間引き後）で、跡の最後の点とわずかに違うことがある（既存の当てはめの決まり。`end`を渡したときだけ終点を跡の最後の点にする）。短い直線の跡でも閉じる指定なら閉じたパスができる（点3つ以上なら作る）ので、「閉じた形が作れなければ開いた線」は当てはめが`null`のときだけ働く。
