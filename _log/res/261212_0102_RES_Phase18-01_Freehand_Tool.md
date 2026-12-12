@@ -232,7 +232,7 @@ A は今の仕組み（作成モード・図形種別・直前に使った値・
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク5: 確定の手順（`EndpointSnapper`の`isFreehandTool`・`commitFreehandLine`）
+*   [x] タスク5: 確定の手順（`EndpointSnapper`の`isFreehandTool`・`commitFreehandLine`）
     *   **監査** : あり（記録・選択を伴う新しい手順）
     *   **対象ファイル** :
         *   `./js/edit/EndpointSnapper.js` :（更新）
@@ -364,7 +364,10 @@ A は今の仕組み（作成モード・図形種別・直前に使った値・
 
 ### タスク5: 確定の手順（`EndpointSnapper`の`isFreehandTool`・`commitFreehandLine`）
 *   **作業内容** :
-    *   （未記入）
+    *   `EndpointSnapper`：`FreehandRules`をimportし、`isFreehandTool(tool)`（`isDrawnLineTool`の次）と`commitFreehandLine(trace, tool)`を足した。`commitFreehandLine`は`buildFreehandPath`が`null`なら`false`、作れたら`model.startDraft(始点, tool)`の後に`#commitDrawnShape`を通して`true`（記録1件・確定した図形を選ぶ）。先頭の責務定義（3行のまま）・クラスJSDoc・依存の制約・前提・通知の回数・終えた結果の選択・`#commitDrawnShape`の引数の説明を計画どおり直した。
+    *   `VectorModel`（JSDocのみ）：`replaceDraft`の呼ばれる場面にフリーハンドの線の確定を足し、`addShapesWithNewIds`・`replaceShape`の前提の「ペン・曲線ツール」を「ペン・曲線ツール・フリーハンド」にした。
+    *   `test/edit/EndpointSnapper.freehand.test.js`を新規作成（8件）：「L」の跡・直前に使った値・描き込む先・同じ位置の跡で`false`・許容誤差の換算で点が減る・`isFreehandTool`・`isDrawnLineTool('freehand')`が偽・跡を書き換えない。
+    *   `node --test`は fail 0（6555件合格）、`node tools/check-rules.js`は違反0件。
 
 ### タスク6: 入力（`InputTracker`で跡を集めて補助へ渡す）
 *   **作業内容** :
