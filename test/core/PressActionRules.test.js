@@ -376,3 +376,98 @@ describe('resolvePenPressAction', () => {
         assert.equal(called, 0);
     });
 });
+
+describe('resolveVertexPressAction：区間を押して点を入れる（第6引数insertion）', () => {
+    const location = { point: { x: 1, y: 2 }, tangent: { x: 1, y: 0 } };
+
+    /**
+     * 照会の材料と呼び出しの記録を作る。
+     * @param {string[]} selectedIds 選択中の図形ID
+     * @param {Object|null} result locateの結果
+     * @returns {{insertion: Object, isSelectedCalls: string[], locateCalls: string[]}} 材料と記録
+     */
+    function makeInsertion(selectedIds, result = location) {
+        const isSelectedCalls = [];
+        const locateCalls = [];
+        return {
+            insertion: {
+                isSelected: (id) => { isSelectedCalls.push(id); return selectedIds.includes(id); },
+                locate: (id) => { locateCalls.push(id); return result; },
+            },
+            isSelectedCalls,
+            locateCalls,
+        };
+    }
+    const segmentHit = { handle: null, bodyId: 's1' };
+    const never = () => { throw new Error('呼ばれない'); };
+
+    it('点なし・選んでいる図形の区間・additive偽・locateあり → insertVertex（locationはそのもの）', () => {
+        const { insertion, isSelectedCalls, locateCalls } = makeInsertion(['s1']);
+        const action = resolveVertexPressAction(segmentHit, never, false, null, false, insertion);
+        assert.deepEqual(action, { type: 'insertVertex', shapeId: 's1', location });
+        assert.equal(action.location, location);
+        assert.deepEqual(isSelectedCalls, ['s1']);
+        assert.deepEqual(locateCalls, ['s1']);
+    });
+
+    it('Ctrl（additive真）は marquee で isSelected・locate を呼ばない', () => {
+        const { insertion, isSelectedCalls, locateCalls } = makeInsertion(['s1']);
+        assert.deepEqual(resolveVertexPressAction(segmentHit, never, true, null, false, insertion), { type: 'marquee' });
+        assert.deepEqual(isSelectedCalls, []);
+        assert.deepEqual(locateCalls, []);
+    });
+
+    it('選んでいない図形は marquee で locate を呼ばない', () => {
+        const { insertion, isSelectedCalls, locateCalls } = makeInsertion([]);
+        assert.deepEqual(resolveVertexPressAction(segmentHit, never, false, null, false, insertion), { type: 'marquee' });
+        assert.deepEqual(isSelectedCalls, ['s1']);
+        assert.deepEqual(locateCalls, []);
+    });
+
+    it('locate が null なら marquee', () => {
+        const { insertion, locateCalls } = makeInsertion(['s1'], null);
+        assert.deepEqual(resolveVertexPressAction(segmentHit, never, false, null, false, insertion), { type: 'marquee' });
+        assert.deepEqual(locateCalls, ['s1']);
+    });
+
+    it('bodyId なし（空白）は marquee で isSelected・locate を呼ばない', () => {
+        const { insertion, isSelectedCalls, locateCalls } = makeInsertion(['s1']);
+        assert.deepEqual(resolveVertexPressAction({ handle: null, bodyId: null }, never, false, null, false, insertion), { type: 'marquee' });
+        assert.deepEqual(isSelectedCalls, []);
+        assert.deepEqual(locateCalls, []);
+    });
+
+    it('ヒゲの先・点の行が先で、isSelected・locate を呼ばない', () => {
+        const handle = { shapeId: 's1', handle: 'vertex-0' };
+        const bezier = { shapeId: 's1', handle: 'bezier-out-0' };
+        const { insertion, isSelectedCalls, locateCalls } = makeInsertion(['s1']);
+        assert.equal(resolveVertexPressAction({ handle, bodyId: 's1' }, () => true, false, bezier, false, insertion).type, 'dragBezierHandle');
+        assert.equal(resolveVertexPressAction({ handle, bodyId: 's1' }, () => true, false, null, true, insertion).type, 'convertAnchor');
+        assert.equal(resolveVertexPressAction({ handle, bodyId: 's1' }, () => true, false, null, false, insertion).type, 'dragSelectedVertices');
+        assert.equal(resolveVertexPressAction({ handle, bodyId: 's1' }, () => false, false, null, false, insertion).type, 'selectVertexAndDrag');
+        assert.equal(resolveVertexPressAction({ handle, bodyId: 's1' }, () => false, true, null, false, insertion), null);
+        assert.deepEqual(isSelectedCalls, []);
+        assert.deepEqual(locateCalls, []);
+    });
+
+    it('convert（Alt）が真でも区間は insertVertex', () => {
+        const { insertion } = makeInsertion(['s1']);
+        const action = resolveVertexPressAction(segmentHit, never, false, null, true, insertion);
+        assert.equal(action.type, 'insertVertex');
+    });
+
+    it('insertion の省略・null は今のふるまい（marquee）', () => {
+        assert.deepEqual(resolveVertexPressAction(segmentHit, never, false), { type: 'marquee' });
+        assert.deepEqual(resolveVertexPressAction(segmentHit, never, false, null, false, null), { type: 'marquee' });
+    });
+
+    it('新しいオブジェクトを返し、hit を書き換えない', () => {
+        const { insertion } = makeInsertion(['s1']);
+        const hit = { handle: null, bodyId: 's1' };
+        const copy = JSON.parse(JSON.stringify(hit));
+        const a = resolveVertexPressAction(hit, never, false, null, false, insertion);
+        const b = resolveVertexPressAction(hit, never, false, null, false, insertion);
+        assert.notEqual(a, b);
+        assert.deepEqual(hit, copy);
+    });
+});

@@ -308,7 +308,7 @@ Graphite の「パスツール」を手本に、点の編集を頂点の選択�
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク8: 押下の表の「区間を押して点を入れる」行と、ダブルクリック・印の規則（`PressActionRules`・`VertexEditRules`）
+*   [x] タスク8: 押下の表の「区間を押して点を入れる」行と、ダブルクリック・印の規則（`PressActionRules`・`VertexEditRules`）
     *   **監査** : あり（押下の判定の表の変更と新しい規則）
     *   **対象ファイル** :
         *   `./js/core/PressActionRules.js` :（更新）
@@ -452,7 +452,10 @@ Graphite の「パスツール」を手本に、点の編集を頂点の選択�
 
 ### タスク8: 押下の表の「区間を押して点を入れる」行と、ダブルクリック・印の規則（`PressActionRules`・`VertexEditRules`）
 *   **作業内容** :
-    *   (未記入)
+    *   `PressActionRules.js`：typedef `InsertionLocation`・`VertexInsertionQuery` を足し、`VertexPressAction` に `insertVertex` を足した。`resolveVertexPressAction` に第6引数 `insertion` と行6（点なし・`insertion` あり・`additive` 偽・`bodyId` あり・`isSelected` 真・`locate` が `null` でない → `insertVertex`。`Alt` は見ない）を足した。JSDoc に判定の表・呼ぶ回数・印の条件がこの表の結果から決まることを書き、先頭の責務定義を直した。
+    *   `VertexEditRules.js`：`resolveDoubleClickToggleTarget`・`resolveInsertionMarker` を足した（`resolveDoubleClickInsertTarget` は残した）。JSDoc に条件・置き場所の理由・`presses` の作り方の約束を書き、先頭の責務定義を直した。
+    *   テスト：`PressActionRules.test.js` に第6引数の describe、`VertexEditRules.test.js` に2つの規則の describe を足し、責務定義・import を直した。
+    *   `node --test` は fail 0（6661件）、`node tools/check-rules.js` は終了コード0。
 
 ### タスク9: 区間を押して点を入れる入力（`InputTracker` の押下と1件の記録、`main.js` の受け渡し）
 *   **作業内容** :

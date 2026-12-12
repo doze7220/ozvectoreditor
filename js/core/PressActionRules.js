@@ -1,6 +1,6 @@
 /**
- * 責務: 選択・頂点の選択・グラデーションのモードと、図形作成のモードのペンの押下で、何の操作を始めるかを当たり分類の結果から決める判定表を、状態を持たない関数として提供する。
- * 外枠のハンドルは第3引数、回転の範囲は第4引数、頂点の選択のヒゲの先は第4引数で受け、判定表の先頭の行として扱う。引数を書き換えない。
+ * 責務: 選択・頂点の選択（区間を押して点を入れるを含む）・グラデーションのモードと、図形作成のモードのペンの押下で、何の操作を始めるかを当たり分類の結果から決める判定表を、状態を持たない関数として提供する。
+ * 外枠のハンドルは第3引数、回転の範囲は第4引数、頂点の選択のヒゲの先は第4引数、区間を押して点を入れる照会は第6引数で受ける。引数を書き換えない。
  * 何もimportしない。DOMなし。
  */
 
@@ -60,9 +60,24 @@ export function resolvePressAction(hit, isSelected, scaleHandle = null, rotation
  * - `{ type: 'selectVertexAndDrag', target }`：その頂点だけを選び直してドラッグを始める。`target`は`hit.handle`そのもの。
  * - `{ type: 'dragBezierHandle', target }`：曲線のヒゲの先を引くドラッグを始める。`target`は`bezierHandle`そのもの（`BezierHandleRules.hitTestBezierHandle`の結果）。頂点の選択は変えない。`Alt`は追従のたびに読む。
  * - `{ type: 'convertAnchor', target, selects }`：点の切り替え（ヒゲをしまう・引き出す）を始める。`target`は`hit.handle`そのもの。`selects`が真なら、操作した図形・点を選ぶ（ペンの`Alt`の入口は偽。点を切り替えるだけで選択を変えないため）。
+ * - `{ type: 'insertVertex', shapeId, location }`：選んでいる図形の区間を押して、そこに点を入れる操作（入れてから引いて動かすドラッグ）を始める。`location`は`insertion.locate`の結果そのもの。
  * - `{ type: 'marquee' }`：範囲選択を始める。
  * - `null`：何もしない（離した後のclickで選択へ追加・解除する）。
- * @typedef {({type: 'dragSelectedVertices', target: {shapeId: string, handle: string}} | {type: 'selectVertexAndDrag', target: {shapeId: string, handle: string}} | {type: 'dragBezierHandle', target: Object} | {type: 'convertAnchor', target: {shapeId: string, handle: string}, selects: boolean} | {type: 'marquee'} | null)} VertexPressAction
+ * @typedef {({type: 'dragSelectedVertices', target: {shapeId: string, handle: string}} | {type: 'selectVertexAndDrag', target: {shapeId: string, handle: string}} | {type: 'dragBezierHandle', target: Object} | {type: 'convertAnchor', target: {shapeId: string, handle: string}, selects: boolean} | {type: 'insertVertex', shapeId: string, location: InsertionLocation} | {type: 'marquee'} | null)} VertexPressAction
+ */
+
+/**
+ * 点が入る位置とその位置の区間の接線の向き。作るのは補助（実体は`PathVertexEditor.locateInsertionAt`）で、このファイルは計算しない。
+ * - `point`：点が入る位置（ワールド座標）。
+ * - `tangent`：その位置の区間の接線の向き（長さ1）。決まらなければ`null`。
+ * @typedef {{point: {x: number, y: number}, tangent: ({x: number, y: number}|null)}} InsertionLocation
+ */
+
+/**
+ * 区間を押して点を入れるかを決める材料。`InputTracker`が押下と mousemove で同じものを渡す。
+ * - `isSelected(shapeId)`：その図形が選択集合に入っているか。
+ * - `locate(shapeId)`：その図形の押した位置に点が入るなら`InsertionLocation`、入らないなら`null`（純粋な照会）。
+ * @typedef {{isSelected: (shapeId: string) => boolean, locate: (shapeId: string) => (InsertionLocation|null)}} VertexInsertionQuery
  */
 
 /**
@@ -72,8 +87,11 @@ export function resolvePressAction(hit, isSelected, scaleHandle = null, rotation
  * ・ハンドルあり・その頂点が選ばれている                 → dragSelectedVertices（選んでいる頂点すべてのドラッグ）
  * ・ハンドルあり・選ばれていない・additiveが偽            → selectVertexAndDrag（その頂点だけを選び直してドラッグ）
  * ・ハンドルあり・選ばれていない・additiveが真            → null（何も始めない。離した後のclickで追加・解除する）
- * ・ハンドルなし（本体の上・空白のどちらでも）            → marquee（範囲選択）
+ * ・ハンドルなし・insertionあり・additiveが偽・hit.bodyIdあり・insertion.isSelected(hit.bodyId)が真・insertion.locate(hit.bodyId)がnullでない → insertVertex（選んでいる図形の区間を押して点を入れる。`Alt`（convert）は見ない。locateの結果をlocationにそのまま入れる）
+ * ・それ以外（本体の上・空白・`Ctrl`・選んでいない図形の区間・塗りの内側・円と弧の輪郭・区間の端）  → marquee（範囲選択）
  * isVertexSelectedを呼ぶのはhit.handleがあり、ヒゲの先が無く、convertが偽のときだけで1回（引数はhit.handle.shapeId・hit.handle.handle）。
+ * insertion.isSelectedを呼ぶのは、ハンドルなし・ヒゲの先なし・insertionあり・additiveが偽・hit.bodyIdありがそろったときだけで1回。insertion.locateを呼ぶのはisSelectedが真のときだけで1回。insertionの省略・nullは今のふるまい（marquee）。
+ * 点が入る位置の印（`VertexEditRules.resolveInsertionMarker`）を出す条件は「押したときに点が入る条件と同じ」なので、本関数の結果（insertVertex）から決まる。印の条件をほかで書き写さない。
  * 区間・空白に`Alt`は効かない（今のまま。convertを見ない）。パスでない点に`Alt`で押したときの「何もしない」は編集の手順（`canConvertAnchor`）の側で決まり、本関数は図形の種類を見ない。
  * 頂点のハンドルだけに絞り込むのはPointHitRules（hit.handleは頂点のハンドルだけ。ヒゲの先は当たり分類に入れず、第4引数で別に受ける）。
  * @param {import('./PointHitRules.js').PointHit} hit 押下点の当たり分類の結果（書き換えない）
@@ -81,9 +99,10 @@ export function resolvePressAction(hit, isSelected, scaleHandle = null, rotation
  * @param {boolean} additive Ctrl（⌘）が押されているか（真偽値として読むだけ）
  * @param {Object|null} [bezierHandle] 押下点のヒゲの先の当たり（`BezierHandleRules.hitTestBezierHandle`の結果）。省略・nullはヒゲの先なし
  * @param {boolean} [convert] `Alt`が押されているか（真偽値として読むだけ）。省略は偽（今のふるまい）
- * @returns {VertexPressAction} 始める操作（新しいオブジェクト。targetだけはhit.handleまたはbezierHandleそのもの）
+ * @param {VertexInsertionQuery|null} [insertion] 区間を押して点を入れるかの材料。省略・nullは区間に点を入れない（今のふるまい）
+ * @returns {VertexPressAction} 始める操作（新しいオブジェクト。targetだけはhit.handleまたはbezierHandleそのもの、locationはinsertion.locateの結果そのもの）
  */
-export function resolveVertexPressAction(hit, isVertexSelected, additive, bezierHandle = null, convert = false) {
+export function resolveVertexPressAction(hit, isVertexSelected, additive, bezierHandle = null, convert = false, insertion = null) {
     if (bezierHandle) {
         return { type: 'dragBezierHandle', target: bezierHandle };
     }
@@ -100,6 +119,13 @@ export function resolveVertexPressAction(hit, isVertexSelected, additive, bezier
             return { type: 'selectVertexAndDrag', target: hit.handle };
         }
         return null;
+    }
+
+    if (insertion && !additive && hit.bodyId && insertion.isSelected(hit.bodyId)) {
+        const location = insertion.locate(hit.bodyId);
+        if (location !== null && location !== undefined) {
+            return { type: 'insertVertex', shapeId: hit.bodyId, location };
+        }
     }
 
     return { type: 'marquee' };
