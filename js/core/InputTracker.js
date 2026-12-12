@@ -227,9 +227,12 @@ const NO_SNAP_ASSIST = Object.freeze({
  *     それぞれ1回呼び、戻り値は検証せずRotationRulesのcomputeRotationCenter・ReferencePointRulesのresolveReferencePointPositionへ渡す。拡大縮小の経路は基準点を使わない（呼ばない）。既定は常に`null`（外枠の中心）
  * @property {() => void} deleteSelectedItems 選んでいる図形・フォルダの削除の実体（deleteSelectionが受理した後に1回だけ呼ぶ）。
  *     履歴の記録（beginEdit／commitEdit）は実体の側が挟み、本クラスは挟まない。既定は何もしない
- * @property {(shapeId: string, point: {x: number, y: number}, tolerance: number) => boolean} insertVertexAt 頂点の選択のダブルクリックで、
- *     図形（shapeId）の区間の上のpoint（ワールド座標）に点を足す実体（handleDoubleClickが規則の許可を得た後に1回だけ呼ぶ。toleranceはワールド換算の許容幅）。
- *     履歴の記録は実体の側が挟み、本クラスは挟まない。足したらtrue。既定は常にfalse（足さない）
+ * @property {(shapeId: string, point: {x: number, y: number}, tolerance: number) => ({shapeId: string, handle: string}|null)} insertVertexAt 頂点の選択で区間を押したとき、
+ *     図形（shapeId）の区間の上のpoint（ワールド座標）に点を足す実体（handleMouseDownが#beginVertexInsertionで、記録先のbeginEdit()の後に1回だけ呼ぶ。toleranceはワールド換算の許容幅）。
+ *     履歴の記録は挟まない（本クラスが開いた編集操作の中で呼ぶ。点を入れてから引いて離すまでを1件にするため）。足したら足した点、足せなければnull。既定は常にnull（足さない）。
+ *     handleDoubleClickの古い経路（タスク12で消す）も同じ補助を呼ぶが、戻り値は使わず記録もしない
+ * @property {(shapeId: string, point: {x: number, y: number}, tolerance: number) => (import('./PressActionRules.js').InsertionLocation|null)} locateVertexInsertion 区間を押したときに点が入る位置と、その位置の区間の接線の向きの照会
+ *     （純粋な照会。図形・選択・履歴を変えない。押下の判定と#vertexInsertionQueryのlocateで呼ぶ）。点が入らない所はnull。既定は常にnull
  * @property {() => boolean} hasRemovableVertices 選んでいる頂点のうち消せるものがあるかの照会（頂点の選択のときのメニューの「削除」の押せる・押せないと、削除の受理に使う）。既定は常に偽
  * @property {() => boolean} removeSelectedVertices 選んでいる頂点を消す実体（deleteSelectionOrVerticesが受理した後に1回だけ呼ぶ）。
  *     履歴の記録は実体の側が挟み、本クラスは挟まない。消したらtrue。既定は常にfalse（消さない）
@@ -264,7 +267,7 @@ const NO_SNAP_ASSIST = Object.freeze({
  */
 
 /**
- * 第7引数の補助が注入されなかった場合の既定値（複製しない・待ち受けなし・図形を渡さない・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除しない・点を足さない・グラデーションのハンドルなし・グラデーションのドラッグを始めない・下絵なし・下絵のドラッグを始めない・点の切り替えのドラッグを始めない・点の切り替えの効く点なし・フリーハンドの跡の変化を伝えない）。
+ * 第7引数の補助が注入されなかった場合の既定値（複製しない・待ち受けなし・図形を渡さない・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除しない・点を足さない（nullを返す）・点が入る位置なし・グラデーションのハンドルなし・グラデーションのドラッグを始めない・下絵なし・下絵のドラッグを始めない・点の切り替えのドラッグを始めない・点の切り替えの効く点なし・フリーハンドの跡の変化を伝えない）。
  * @type {InputAssist}
  */
 const NO_INPUT_ASSIST = Object.freeze({
@@ -284,7 +287,10 @@ const NO_INPUT_ASSIST = Object.freeze({
     },
     deleteSelectedItems() {},
     insertVertexAt() {
-        return false;
+        return null;
+    },
+    locateVertexInsertion() {
+        return null;
     },
     hasRemovableVertices() {
         return false;
@@ -411,10 +417,13 @@ export function hasCtrlModifier(event) {
  * 頂点の選択のモードでは、選んだ点のヒゲ（曲線の曲がり方の引っ張る点）の先も押して引ける（DRAGGING_BEZIER_HANDLE）。出すヒゲ・当たり・引いた先はBezierHandleRulesの関数、引いた結果の図形は図形のcreateWithBezierHandleが作り、
  * 本クラスは押した時点の図形を#bezierHandleDragに控え、追従のたびのイベントのShift・Ctrl・Altを渡して、控えの図形から作った新しい図形をreplaceShapesKeepingIdsで差し替えるだけ（吸い付きは照会しない。閾値超過でbeginEdit・離すとcommitEditの1件。Escでは戻さない）。
  * ヒゲの先の押下は点（ほかの図形の点を含む）より優先し、範囲選択はヒゲを選ばない。
+ * 頂点の選択のモードで、選んでいる図形の区間を押すと、そこに点が入る（形は変わらない。押下の判定はresolveVertexPressActionのinsertVertex。照会は#vertexInsertionQuery）。
+ * 押したまま引けば、入れた点をそのまま動かせる（#beginVertexInsertion。押した時点で記録先のbeginEdit()を呼んで#isEditOpenを立て、補助のinsertVertexAtで点を入れ、
+ * 入れた点を対象に#beginLeftDragでDRAGGING_HANDLEを始める。閾値超過時の#onLeftDragStartは開き直さず、離す・中断の#finishLeftDragがcommitEdit()する）。点を入れてから離すまでが取り消し1件で、引かずに離しても1件（点を入れただけ）。
  * Alt＋クリックの入口（頂点の選択・ペン）の押下の判定表はPressActionRulesのresolveVertexPressAction・resolvePenPressActionが持ち、
  * 本クラスは当たり（#classifyPenAltPoint・#findBezierHandle）を渡して結果を補助（retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt）や
  * 点の切り替えのドラッグ（PULLING_ANCHOR_HANDLES。控えは#anchorPull）へ振り分けるだけで、判定・ヒゲの計算は持たない。
- * 入力の解釈の外へ委ねる補助（InputAssist。コンストラクタ第7引数。項目はduplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・hasRemovableVertices・removeSelectedVertices・getGradientHandles・beginGradientDrag・previewGradientHandle・previewGradientRedraw・endGradientDrag・getUnderlayView・beginUnderlayDrag・previewUnderlayDrag・endUnderlayDrag・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt・notifyFreehandTraceChange。省略時は下絵なし・下絵のドラッグを始めない）も注入される。
+ * 入力の解釈の外へ委ねる補助（InputAssist。コンストラクタ第7引数。項目はduplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・locateVertexInsertion・hasRemovableVertices・removeSelectedVertices・getGradientHandles・beginGradientDrag・previewGradientHandle・previewGradientRedraw・endGradientDrag・getUnderlayView・beginUnderlayDrag・previewUnderlayDrag・endUnderlayDrag・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt・notifyFreehandTraceChange。省略時は下絵なし・下絵のドラッグを始めない）も注入される。
  * グラデーションのモード（OperationMode.GRADIENT）のホバー・クリックの選択は選択モードと同じ（resolveUserClickSelection）で、グラデーションのハンドルの上のクリックは選択を変えない。
  * ハンドルの当たりは、注入されたgetGradientHandles()の位置をGradientToolRulesのhitTestGradientHandleへ渡すだけ（グラデーションの値は知らない）。外枠・回転の範囲・頂点のハンドルは出さない。
  * グラデーションのモードでは、グラデーションのハンドルを押して引く（DRAGGING_GRADIENT_HANDLE）か、ハンドル以外を押して引くと引き直す（REDRAWING_GRADIENT）。
@@ -513,6 +522,8 @@ export class InputTracker {
     /**
      * 左ドラッグ（MOVING_SELECTION・DRAGGING_HANDLE・SCALING_SELECTION・ROTATING_SELECTION・グラデーションの2つのドラッグ）で、閾値超過時（#onLeftDragStart）に記録先のbeginEdit()を呼んだか。
      * 立っていれば#finishLeftDrag()（終了・中断の共通の後始末）でcommitEdit()を呼んで下ろす。範囲選択では立てない。
+     * 区間を押して点を入れる押下（#beginVertexInsertion）だけは、閾値超過を待たず押した時点で（beginEdit()の後に）立てる（点を入れてから離すまでを1件にするため）。
+     * #onLeftDragStartは既に立っていればbeginEdit()を呼ばない。
      * @type {boolean}
      */
     #isEditOpen = false;
@@ -703,8 +714,8 @@ export class InputTracker {
      *     当たり分類のたびに呼ぶ）。省略時は常に含める。関数でなければ`console.warn`して既定（常に含める）を使う。
      *     切り替えた直後のホバーの強調・カーソルの形は、次にマウスを動かすまで前のまま
      * @param {InputAssist} [inputAssist=NO_INPUT_ASSIST] - 入力の解釈の外へ委ねる補助（実体はmain.jsが注入する）。
-     *     項目（duplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・hasRemovableVertices・removeSelectedVertices・getGradientHandles・beginGradientDrag・previewGradientHandle・previewGradientRedraw・endGradientDrag・getUnderlayView・beginUnderlayDrag・previewUnderlayDrag・endUnderlayDrag・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt・notifyFreehandTraceChange）ごとに、関数でなければ既定へ置き換える（`console.warn`は出さない）。
-     *     省略時は次のとおり動作する（複製しない・図形を渡す待ち受けなし・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除の実体は何もしない・点を足さない・グラデーションのハンドルなし・グラデーションのドラッグを始めない・下絵なし・下絵のドラッグを始めない・点の切り替えのドラッグを始めない・点の切り替えの効く点なし・フリーハンドの跡の変化を伝えない）
+     *     項目（duplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・locateVertexInsertion・hasRemovableVertices・removeSelectedVertices・getGradientHandles・beginGradientDrag・previewGradientHandle・previewGradientRedraw・endGradientDrag・getUnderlayView・beginUnderlayDrag・previewUnderlayDrag・endUnderlayDrag・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt・notifyFreehandTraceChange）ごとに、関数でなければ既定へ置き換える（`console.warn`は出さない）。
+     *     省略時は次のとおり動作する（複製しない・図形を渡す待ち受けなし・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除の実体は何もしない・点を足さない・点が入る位置なし・グラデーションのハンドルなし・グラデーションのドラッグを始めない・下絵なし・下絵のドラッグを始めない・点の切り替えのドラッグを始めない・点の切り替えの効く点なし・フリーハンドの跡の変化を伝えない）
      */
     constructor(canvas, model, viewTransform, editRecorder = NO_EDIT_RECORDER, snapAssist = NO_SNAP_ASSIST, isFillHitExcluded = () => false, inputAssist = NO_INPUT_ASSIST) {
         this.canvas = canvas;
@@ -742,6 +753,9 @@ export class InputTracker {
             insertVertexAt: typeof inputAssist?.insertVertexAt === 'function'
                 ? (shapeId, point, tolerance) => inputAssist.insertVertexAt(shapeId, point, tolerance)
                 : NO_INPUT_ASSIST.insertVertexAt,
+            locateVertexInsertion: typeof inputAssist?.locateVertexInsertion === 'function'
+                ? (shapeId, point, tolerance) => inputAssist.locateVertexInsertion(shapeId, point, tolerance)
+                : NO_INPUT_ASSIST.locateVertexInsertion,
             hasRemovableVertices: typeof inputAssist?.hasRemovableVertices === 'function'
                 ? () => inputAssist.hasRemovableVertices()
                 : NO_INPUT_ASSIST.hasRemovableVertices,
@@ -1483,7 +1497,9 @@ export class InputTracker {
      * dragBezierHandle（ヒゲの先は点・ほかの図形の点より優先。頂点の選択は変えない）なら#beginBezierHandleDragでヒゲを引くドラッグ（DRAGGING_BEZIER_HANDLE。Alt・Shiftは追従のたびのイベントで読み、Escで戻さない）を開始し、
      * dragSelectedVerticesなら#beginLeftDragでハンドルのドラッグ（選んでいる頂点すべて）を開始し、
      * selectVertexAndDragならsetSelectedVertices([そのハンドル])でその頂点だけを選び直してから同じドラッグを開始し、
+     * insertVertex（選んでいる図形の区間。点なし・ヒゲの先なし・Ctrlなし）なら#beginVertexInsertionで、記録先のbeginEdit()→補助のinsertVertexAt→入れた点のドラッグ開始の順に点を入れる（Altは見ない）、
      * marquee（本体の上・空白）なら#beginLeftDragで範囲選択（MARQUEE_SELECTING）を開始し、nullなら何もしない。isPickingShapeは見ない。
+     * 判定の第6引数には#vertexInsertionQuery(押下点)を渡す（区間を押して点を入れるかの判定の表の受け渡しだけ。判定・計算は持たない）。
      * (5a')IDLE状態かつグラデーションのモード中は、押下点のグラデーションのハンドル（#findGradientHandle。注入された位置を規則へ渡すだけ）の当たりだけから、
      * 何を始めるかをPressActionRules.resolveGradientPressActionが決める（判定表はそのJSDocを参照。当たり分類・isPickingShapeは見ない）。
      * dragGradientHandleならハンドルを引くドラッグ（DRAGGING_GRADIENT_HANDLE）、redrawGradient（ハンドル以外＝図形の上も何も無い所も）なら引き直しのドラッグ（REDRAWING_GRADIENT）を
@@ -1582,6 +1598,7 @@ export class InputTracker {
                 hasCtrlModifier(event),
                 this.#findBezierHandle(point),
                 Boolean(event.altKey),
+                this.#vertexInsertionQuery(point),
             );
             if (vertexAction === null) {
                 return;
@@ -1595,6 +1612,8 @@ export class InputTracker {
             } else if (vertexAction.type === 'selectVertexAndDrag') {
                 this.model.setSelectedVertices([{ shapeId: vertexAction.target.shapeId, handle: vertexAction.target.handle }]);
                 this.#beginLeftDrag(event, InputState.DRAGGING_HANDLE, point, vertexAction.target);
+            } else if (vertexAction.type === 'insertVertex') {
+                this.#beginVertexInsertion(event, point, vertexAction);
             } else if (vertexAction.type === 'marquee') {
                 this.#beginLeftDrag(event, InputState.MARQUEE_SELECTING, point);
             }
@@ -2060,7 +2079,8 @@ export class InputTracker {
      * キャンバスのdblclickイベントのハンドラ。頂点の選択のモードで線・パスの区間の上をダブルクリックしたとき、その位置に点を足す入口。
      * クリックと同じ当たり分類（#classifyPoint・同じ許容幅）の結果を、操作モード・入力状態・ドラッグ中か・直前のclickが抑止されたか（#lastClickSuppressed）と共に
      * VertexEditRules.resolveDoubleClickInsertTargetへ渡し、図形のidが返ったときだけ補助のinsertVertexAt(idのワールド座標・許容幅)を呼ぶ。
-     * 計算・判定は持たない（足せるか・足す形・履歴の記録は補助の実体の側）。修飾キーは見ない。
+     * 計算・判定は持たない（足せるか・足す形は補助の実体の側）。履歴の記録はしない（補助の実体も記録しない。点を入れる記録は#beginVertexInsertionが挟むもので、
+     * 区間は1回目の押下で点が入りダブルクリックの当たりが点になるため、この古い経路は実際には点を足さない。タスク12で消す）。修飾キーは見ない。
      * 点を足した後に#updateCursorを呼ばないため、カーソルの形は次にマウスを動かすまで前のままになる。
      * Ctrlのダブルクリックでは1回目・2回目のクリックで図形の選択の追加・解除が起きるが、補助が点を足すときにその図形だけを選ぶため、最後は足した図形だけが選ばれる。
      * InputTrackerの単体テストは無く、dblclickの購読・本メソッド・deleteSelectionOrVertices・canDeleteSelectionOrVerticesはnode --testで確かめられない
@@ -2245,6 +2265,43 @@ export class InputTracker {
     }
 
     /**
+     * 頂点の選択の押下の判定（PressActionRules.resolveVertexPressAction）の第6引数＝区間を押して点を入れるかの照会を組み立てる。
+     * 選んでいる図形かはモデルの選択（isSelected）、点が入る位置は注入された補助のlocateVertexInsertion(図形id, 押下点, ワールド換算の許容幅)へ渡すだけで、判定・計算は持たない。
+     * @param {{x: number, y: number}} point 押下点（ワールド座標）
+     * @returns {import('./PressActionRules.js').VertexInsertionQuery}
+     */
+    #vertexInsertionQuery(point) {
+        return {
+            isSelected: (id) => this.model.isSelected(id),
+            locate: (shapeId) => this.#inputAssist.locateVertexInsertion(shapeId, point, this.#getWorldHitTolerance()),
+        };
+    }
+
+    /**
+     * 頂点の選択で区間を押したとき（insertVertex）の押下。点を入れてから引いて離すまでを取り消し1件にするため、次の順に並べる。
+     * (1)記録先のbeginEdit()、(2)補助のinsertVertexAt(図形id, 押下点, 許容幅)で点を入れる（記録しない。足した点か、足せなければnullを返す）、
+     * (3)nullならcommitEdit()して終える（何も変わらなければ記録されない）、(4)#isEditOpenを立ててから、入れた点を対象に#beginLeftDrag（DRAGGING_HANDLE・離した後のclickは常に抑止）で
+     * 引いて動かすドラッグを始める。始められなければcommitEdit()して#isEditOpenを下ろす。閾値超過時の#onLeftDragStartは#isEditOpenが立っているのでbeginEdit()を呼ばず、
+     * 離す・中断の#finishLeftDragがcommitEdit()する。
+     * @param {MouseEvent} event ドラッグを開始したmousedownイベント
+     * @param {{x: number, y: number}} point 押下点（ワールド座標）
+     * @param {{shapeId: string}} action resolveVertexPressActionの結果（type: 'insertVertex'）
+     */
+    #beginVertexInsertion(event, point, action) {
+        this.#editRecorder.beginEdit();
+        const inserted = this.#inputAssist.insertVertexAt(action.shapeId, point, this.#getWorldHitTolerance());
+        if (inserted === null) {
+            this.#editRecorder.commitEdit();
+            return;
+        }
+        this.#isEditOpen = true;
+        if (!this.#beginLeftDrag(event, InputState.DRAGGING_HANDLE, point, inserted, true)) {
+            this.#editRecorder.commitEdit();
+            this.#isEditOpen = false;
+        }
+    }
+
+    /**
      * 左ドラッグ（頂点ハンドルのドラッグ、選択集合の平行移動、範囲選択、外枠のハンドルでの拡大縮小、外枠の角の外側での回転、グラデーションのハンドルを引く・引き直すドラッグ、頂点の選択でヒゲを引くドラッグ、または下絵を引くドラッグ）を開始する。handleMouseDownから左ボタン押下時に呼ばれる。
      * DragTrackerのセッションを閾値DRAG_START_THRESHOLD（スクリーンpx）・click抑止'whenMoved'（閾値を超えて動かした場合のみ
      * 直後のclickを抑止）で開始し、成功した場合のみ次を記憶してnextStateへ遷移し、カーソル形状を更新する。
@@ -2256,7 +2313,7 @@ export class InputTracker {
      * 含まれていなければtarget1つだけ。図形が無い組・位置が得られない組は飛ばす。ただしアンカーは位置が得られなくても残す。
      * DRAGGING_HANDLE以外の押下では空配列にする）。
      * 閾値以内では図形・選択矩形は変化しない。
-     * 点の切り替えのドラッグ（PULLING_ANCHOR_HANDLES）だけは、離した後のclickを動かしたかによらず抑止する（suppressClick: 'always'。押した時点で点を操作しており、続くclickで点を打たせない）。
+     * 点の切り替えのドラッグ（PULLING_ANCHOR_HANDLES）と、区間を押して点を入れたドラッグ（suppressClickAlwaysが真。#beginVertexInsertion）だけは、離した後のclickを動かしたかによらず抑止する（suppressClick: 'always'。押した時点で点を操作しており、続くclickで点を選び直させない）。
      * 追従（onMove）は#applyLeftDragUpdate、開始（onStart）は#onLeftDragStart、
      * 終了（onEnd：左ボタンの解放）は#onLeftDragEnd、中断（onCancel：blur・setMode・abortOngoingOperation・Esc（cancelDraftOrClearSelectionの(1)。拡大縮小・回転・グラデーション・下絵のドラッグ中のみ））は#onLeftDragCancelが担う。
      * DRAGGING_HANDLEで開始できたときは、注入された補助のresolveDragEndpoint(図形id, ハンドル名)で端点のハンドルかを解決し、
@@ -2269,9 +2326,10 @@ export class InputTracker {
      * @param {{x: number, y: number}} point 押下点（ワールド座標）
      * @param {{shapeId: string, handle: string} | null} [target=null] DRAGGING_HANDLEの操作対象（頂点ハンドルが属する図形のid（単一）と
      *     ハンドル名）。MOVING_SELECTION（選択集合のうち変えられる図形が対象）・MARQUEE_SELECTING・SCALING_SELECTION・ROTATING_SELECTIONでは不要
+     * @param {boolean} [suppressClickAlways=false] 真なら、離した後のclickを動かしたかによらず抑止する（区間を押して点を入れたドラッグ用。PULLING_ANCHOR_HANDLESは常に抑止）
      * @returns {boolean} 開始できたか（DragTrackerがセッション中で開始できなかった場合はfalseで、何も記憶・遷移しない）
      */
-    #beginLeftDrag(event, nextState, point, target = null) {
+    #beginLeftDrag(event, nextState, point, target = null, suppressClickAlways = false) {
         const started = this.#drag.begin(
             event,
             {
@@ -2280,7 +2338,7 @@ export class InputTracker {
                 onEnd: (e, moved) => this.#onLeftDragEnd(e, moved),
                 onCancel: () => this.#onLeftDragCancel(),
             },
-            { threshold: DRAG_START_THRESHOLD, suppressClick: nextState === InputState.PULLING_ANCHOR_HANDLES ? 'always' : 'whenMoved' },
+            { threshold: DRAG_START_THRESHOLD, suppressClick: nextState === InputState.PULLING_ANCHOR_HANDLES || suppressClickAlways ? 'always' : 'whenMoved' },
         );
         if (!started) {
             return false;
@@ -2520,6 +2578,8 @@ export class InputTracker {
      * 左ドラッグの移動量が閾値を超えた時点の処理（DragTrackerのonStart）。
      * 状態がMOVING_SELECTION（本体ドラッグ）・DRAGGING_HANDLE（ハンドル変形）・SCALING_SELECTION（拡大縮小）・ROTATING_SELECTION（回転）・DRAGGING_BEZIER_HANDLE（ヒゲを引く）のときのみ、記録先の
      * beginEdit()を呼んで#isEditOpenを立てる（まだ図形は動いていない時点の状態が「前の状態」になる。確定は#finishLeftDrag()）。
+     * ただし#isEditOpenが既に立っていれば（区間を押して点を入れた押下が#beginVertexInsertionで押した時点に開いている）beginEdit()を呼ばず、その編集操作を続ける
+     * （beginEdit()は入れ子にできないため。点を入れてから引いて離すまでを1件にする）。
      * その後、MOVING_SELECTIONかつ#duplicateOnMove（Alt+ドラッグ）なら注入された補助のduplicateSelection()を呼ぶ
      * （開いた編集操作の中で複製し、以後の追従は複製を動かす。閾値以内で離したときは本メソッドが呼ばれないため複製しない）。
      * DRAGGING_GRADIENT_HANDLE・REDRAWING_GRADIENTでは、先に注入された補助のbeginGradientDrag()（反映先と元の値の控え）を呼び、真のときだけ
@@ -2534,8 +2594,10 @@ export class InputTracker {
      */
     #onLeftDragStart() {
         if (this.state === InputState.MOVING_SELECTION || this.state === InputState.DRAGGING_HANDLE || this.state === InputState.SCALING_SELECTION || this.state === InputState.ROTATING_SELECTION || this.state === InputState.DRAGGING_BEZIER_HANDLE) {
-            this.#editRecorder.beginEdit();
-            this.#isEditOpen = true;
+            if (!this.#isEditOpen) {
+                this.#editRecorder.beginEdit();
+                this.#isEditOpen = true;
+            }
             if (this.state === InputState.MOVING_SELECTION && this.#duplicateOnMove) {
                 this.#inputAssist.duplicateSelection();
             }
@@ -3084,7 +3146,8 @@ export class InputTracker {
      * IDLE状態へ戻し、作業用フィールド（activeHandle・activeShapeId・#moveOrigin・#appliedMoveDelta・#unitSnapMoveReference・#marqueeAnchor・#unitSnapHandleOrigin・#scaleDrag・#rotateDrag・#gradientDrag・#underlayDrag・#bezierHandleDrag・#anchorPull）をnullに、#vertexDragOriginsを空配列に、#duplicateOnMoveをfalseにして、
      * カーソル形状を再評価する。ドラッグ中に反映した変更（頂点・位置）はここでは取り消さない（拡大縮小・回転の中断だけは呼び出し前の#onLeftDragCancelで引き始めの形に戻してある。回転の離す・中断は呼び出し前に#rotateDragを消して図形の差し替えを通知済み）。
      * 範囲選択の確定・選択矩形の破棄は呼び出し前に済ませること。click抑止フラグの管理はDragTrackerが担う。
-     * 冒頭で、#isEditOpenが立っていれば（閾値超過時にbeginEdit()済みの移動・変形・拡大縮小・回転・ヒゲを引く・グラデーションのドラッグ。下絵のドラッグは編集操作として伝えないため含まない）記録先のcommitEdit()を呼んで下ろす
+     * 冒頭で、#isEditOpenが立っていれば（閾値超過時にbeginEdit()済みの移動・変形・拡大縮小・回転・ヒゲを引く・グラデーションのドラッグと、押した時点にbeginEdit()済みの区間を押して点を入れたドラッグ
+     * （点を入れてから離す・中断するまでが1件。引かずに離しても1件）。下絵のドラッグは編集操作として伝えないため含まない）記録先のcommitEdit()を呼んで下ろす
      * （編集操作の終了・中断の共通の確定箇所。拡大縮小・回転以外の中断で残った変化も1件として記録される。拡大縮小・回転の中断は呼び出し前に引き始めの形へ戻してあり、
      * 結果が開始前と同一なら記録先は記録しない）。
      * 確定の後、#resetSnapState()で吸い付きの作業用フィールド（#dragEndpoint・#dragSnapを含む）と表示を消す。

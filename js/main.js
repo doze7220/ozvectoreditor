@@ -285,9 +285,10 @@ document.addEventListener('DOMContentLoaded', () => {
         // 選んでいる図形・フォルダの削除の実体（groupEditorは後の「// 7.8.」でconst宣言されるが、呼ばれるのは削除の操作中（起動完了後）だけ。
         // 記録の手順はGroupEditorが挟み、InputTrackerは受理の判定だけを持つ）
         deleteSelectedItems: () => { groupEditor.removeSelection(); },
-        // 頂点の選択でのダブルクリックの点の追加・選んだ点の削除の実体（pathVertexEditorは後の「// 7.16.」でconst宣言されるが、呼ばれるのは入力・同期の操作中（起動完了後）だけ。
-        // 記録の手順はPathVertexEditorが挟み、InputTrackerは受け渡しだけを持つ）
+        // 頂点の選択で区間を押して点を入れる実体（記録はInputTrackerが挟む）・点が入る位置の照会・選んだ点の削除の実体
+        // （pathVertexEditorは後の「// 7.16.」でconst宣言されるが、呼ばれるのは入力・同期の操作中（起動完了後）だけ。InputTrackerは受け渡しだけを持つ）
         insertVertexAt: (shapeId, point, tolerance) => pathVertexEditor.insertAt(shapeId, point, tolerance),
+        locateVertexInsertion: (shapeId, point, tolerance) => pathVertexEditor.locateInsertionAt(shapeId, point, tolerance),
         hasRemovableVertices: () => pathVertexEditor.canRemoveSelectedVertices(),
         removeSelectedVertices: () => pathVertexEditor.removeSelectedVertices(),
         // 頂点の選択・ペンのAltの入口（ヒゲをしまう・引き出す・切り替えられる点の照会）の実体。pathVertexEditorの前方参照は上と同じ扱い（呼ばれるのは入力の操作中だけ）。
@@ -1212,7 +1213,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 7.16. 頂点の追加・削除配線
     // 規則はshapes/PathVertexRulesとcore/VertexEditRules、手順（記録つきの1件）はedit/PathVertexEditorが担い、ここは生成のみを行う（判定・計算を書かない）。
-    // InputTrackerへの受け渡しは「// 4.」の第7引数（insertVertexAt・hasRemovableVertices・removeSelectedVertices・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt）。操作モードの照会はinputTracker.getMode()を渡すだけで、ここでは解釈しない。
+    // InputTrackerへの受け渡しは「// 4.」の第7引数（insertVertexAt・locateVertexInsertion・hasRemovableVertices・removeSelectedVertices・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt）。操作モードの照会はinputTracker.getMode()を渡すだけで、ここでは解釈しない。
     const pathVertexEditor = new PathVertexEditor({ model, editRecorder: historyManager, getMode: () => inputTracker.getMode() });
 
     // 7.17. オプションバー（分割のまとまり）配線

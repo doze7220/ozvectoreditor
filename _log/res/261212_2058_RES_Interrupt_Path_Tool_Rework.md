@@ -322,7 +322,7 @@ Graphite の「パスツール」を手本に、点の編集を頂点の選択�
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク9: 区間を押して点を入れる入力（`InputTracker` の押下と1件の記録、`main.js` の受け渡し）
+*   [x] タスク9: 区間を押して点を入れる入力（`InputTracker` の押下と1件の記録、`main.js` の受け渡し）
     *   **監査** : あり（入力の新しい枝と記録の並べ方）
     *   **対象ファイル** :
         *   `./js/core/InputTracker.js` :（更新）
@@ -459,7 +459,11 @@ Graphite の「パスツール」を手本に、点の編集を頂点の選択�
 
 ### タスク9: 区間を押して点を入れる入力（`InputTracker` の押下と1件の記録、`main.js` の受け渡し）
 *   **作業内容** :
-    *   (未記入)
+    *   `InputTracker.js`：`#vertexInsertionQuery(point)`・`#beginVertexInsertion(event, point, action)`（`beginEdit` → 補助の `insertVertexAt` → `null` なら `commitEdit` → `#isEditOpen` を立てて `#beginLeftDrag(…, inserted, true)`、始められなければ `commitEdit`・下ろす）を足した。`handleMouseDown` の頂点の選択の枝で `resolveVertexPressAction` の第6引数に `#vertexInsertionQuery(point)` を渡し、`insertVertex` を振り分けた。`#beginLeftDrag` に第5引数 `suppressClickAlways` を足し、`#onLeftDragStart` は `#isEditOpen` が既に真なら `beginEdit` を呼ばない。
+    *   補助（`InputAssist`）：`insertVertexAt` の typedef を「足した点 `{shapeId, handle}` か `null`・記録しない」に直し、`NO_INPUT_ASSIST.insertVertexAt` を `null` を返す形に、`locateVertexInsertion` を typedef・既定（`null`）・コンストラクタの包み・項目の列挙・既定値の説明に足した（前タスクの監査の申し送りの typedef の件）。`handleDoubleClick` の JSDoc の「履歴の記録は補助の実体の側」を今の形（記録しない・古い経路はタスク12で消す）に直した。呼び出し自体は残した。
+    *   JSDoc：クラス（頂点の選択の段落に、区間を押して点を入れる・引けば動かす・1件の並べ方）、`handleMouseDown`、`#beginLeftDrag`、`#onLeftDragStart`、`#isEditOpen`、`#finishLeftDrag` を直した。
+    *   `main.js`：補助に `locateVertexInsertion`（`pathVertexEditor.locateInsertionAt`）を足し、直前のコメントと `// 7.16.` の列挙を直した。
+    *   `node --test` は fail 0（6661件）、`node tools/check-rules.js` は終了コード0。
 
 ### タスク10: 点が入る位置の印の控えと出し消し（`InputTracker`・`main.js`）
 *   **作業内容** :
@@ -494,3 +498,4 @@ Graphite の「パスツール」を手本に、点の編集を頂点の選択�
 *   **印の色の書き方（目視確認）**：`--color-insertion-marker` は `color-mix(in srgb, var(--color-accent) 50%, transparent)` で強調の青を参照し、`main.js` はその文字列を `getPropertyValue(...).trim()` で読んでキャンバスの `strokeStyle` へそのまま渡す。キャンバスの `strokeStyle` が `color-mix` の文字列を受け付けるか（受け付けないと印が描かれないか別の色になる）は自動テストでは確かめられないので、テストプレイで「頂点の選択で区間にマウスを乗せたとき、印が薄い青で見えること」を確かめる。
 *   **点を入れられる所の幅**：点が入るかは、区間からの距離が当たりの許容幅（画面上5px）以内かで決まる（`findNearestSegmentLocation`。線の太さは足さない。今の区間のダブルクリックと同じ）。太い線の縁を押したときは点が入らず範囲選択になる。
 *   **途中の状態**：タスク7〜11の間は、区間のダブルクリックの古い経路が記録しない形で残る（2章「タスクの分け方」）。テストプレイは全タスクの後に行う。
+*   **タスク9で判断したこと**：`#beginVertexInsertion` の `beginEdit` は `insertVertexAt` の前に呼ぶ（計画どおり）。`insertVertexAt` が `null`（点が入らない）のときは `marquee` に落とさず何も始めない（`locate` が非 `null` で押下の表が `insertVertex` にした後なので通常は起きない）。`handleDoubleClick` の古い経路は、タスク10以降もタスク12まで残る。
