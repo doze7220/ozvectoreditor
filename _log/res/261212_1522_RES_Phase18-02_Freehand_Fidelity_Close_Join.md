@@ -214,7 +214,7 @@ REQ【着手の時点の前提】の各項を実コードで確かめ、すべ�
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク4: 吸い付きの照会の口（`EndpointSnapper.findFreehandSnap`）
+*   [x] タスク4: 吸い付きの照会の口（`EndpointSnapper.findFreehandSnap`）
     *   **監査** : あり（新しい照会）
     *   **対象ファイル** :
         *   `./js/edit/EndpointSnapper.js` :（更新。`findFreehandSnap`の追加と JSDoc）
@@ -378,7 +378,9 @@ REQ【着手の時点の前提】の各項を実コードで確かめ、すべ�
 
 ### タスク4: 吸い付きの照会の口（`EndpointSnapper.findFreehandSnap`）
 *   **作業内容** :
-    *   （未記入）
+    *   `EndpointSnapper`に`findFreehandSnap(startSnap, trace, point)`を追加（`#toUsableSnap(startSnap)`を通し、`findFreehandSnapTarget(getEditableShapes(), trace, point, screenLengthToWorld(8), …)`を返す。吸い付くだけは混ぜない・モデル/跡を変えない）。`EndpointSnapRules`から`findFreehandSnapTarget`をimport。
+    *   JSDoc：`findDrawSnap`・`findDrawStartSnap`の「ペン・曲線のツール」をフリーハンド含みの文面に、クラスJSDocの「新しい照会」の列挙・「通知の回数（照会）」・「吸い付きを使う場面」にフリーハンドを追記。`commitFreehandLine`の「いつも開いた新しいパス」の記述はタスク8のため未変更。
+    *   既存テストに`findDrawStartSnap('freehand')`が`null`を期待するものは無かった。`test/edit/EndpointSnapper.freehandSnap.test.js`を新規作成（7件）。`node --test`は全件合格（fail 0）、`node tools/check-rules.js`は終了コード0。
 
 ### タスク5: 精度の値の規則・今の値・保存先（まだつながない）
 *   **作業内容** :

@@ -9,7 +9,8 @@ import {
     resolveEndpointHandle,
     findSnapTarget,
     isDrawnStartSnap,
-    findDrawnLineSnapTarget
+    findDrawnLineSnapTarget,
+    findFreehandSnapTarget
 } from '../shapes/EndpointSnapRules.js';
 import {
     JOIN_TOLERANCE_SCREEN_PX,
@@ -70,6 +71,7 @@ import { isFreehandTool, resolveFreehandFitLengths, buildFreehandPath } from '..
  *
  * 吸い付きを使う場面と持たないもの:
  *   - 吸い付きを使うのは、図形作成モードの描き始め・2つ目の点・線を引いている途中、頂点のハンドルのドラッグだけ（`InputTracker`の呼び出し箇所）。
+ *     フリーハンドは、押した時点（`findDrawStartSnap`。結合する吸い付きだけ）・引いている間と離した時点（`findFreehandSnap`。端点と、一度離れたあとの始点）で吸い付く。吸い付くだけ（ほかの図形の頂点）は使わない。
  *   - 持たないもの: 結合する吸い付き（端点への吸い付き）の対象を広げること、選択（`V`）の本体のドラッグ・外枠のハンドルの拡大縮小・回転・矢印キー・位置の数値入力での吸い付き、
  *     区間の上（線の途中）・図形の中心（円・弧の中心を除く）・外枠の角・グリッドの交点への吸い付き、吸い付く先を示す線（ガイド）の表示、
  *     吸い付きのオン・オフの切り替え・吸い付く距離の設定、分割した直後の重なった端の点を結合させずに動かす特別な扱い、
@@ -87,10 +89,10 @@ import { isFreehandTool, resolveFreehandFitLengths, buildFreehandPath } from '..
  *     `finishDrawnLinePress`（離したとき）か`cancelDrawnLinePress`（中断）の順に呼ぶ。待機から押すときは、呼び出し側が描き始めの作成途中の線を作った後で`beginDrawnLinePress`を呼ぶ。
  *   - ヒゲの値（`handles`・`startHandle`）は、押したまま引くペンだけが非`null`で渡す。ツールの種類による扱いの違いは`PathJoinRules`が持つ（ここでは値をそのまま渡す）。
  *   - `joinDraggedEndpoint`は呼び出し側が開いた編集操作の中で、選択モードのときに呼ぶ（記録の確定も呼び出し側）。
- *   - 新しい照会（`findDrawStartSnap`・`findDrawEndSnap`・`findDrawnLinePointSnap`・`findVertexDragSnap`・`isVertexSnap`・`isDrawnLineTool`・`getDrawnLineAnchorSource`）は`InputTracker`が呼ぶ。
+ *   - 新しい照会（`findDrawStartSnap`・`findDrawEndSnap`・`findDrawnLinePointSnap`・`findFreehandSnap`・`findVertexDragSnap`・`isVertexSnap`・`isDrawnLineTool`・`getDrawnLineAnchorSource`）は`InputTracker`が呼ぶ。
  *     `findDrawnLinePointSnap`は作成途中の線があるときに呼ぶ（無ければ`null`）。
  *
- * 通知の回数（照会）: 新しい照会・`isVertexSnap`・`isDrawnLineTool`・`isFreehandTool`・`getDrawnLineAnchorSource`・今の照会（`findDrawSnap`・`findDragSnap`・`findDrawnLineSnap`）はモデル・記録先を変えず、通知しない。
+ * 通知の回数（照会）: 新しい照会・`isVertexSnap`・`isDrawnLineTool`・`isFreehandTool`・`getDrawnLineAnchorSource`・`findFreehandSnap`・今の照会（`findDrawSnap`・`findDragSnap`・`findDrawnLineSnap`）はモデル・記録先を変えず、通知しない。
  *
  * 通知の回数: `commitDrawnLine`は`cancelDraft`（1回）と`replaceShape`（1回）と、確定したときの`setSelection`（1回。計画が`null`のときは加わらない）。`joinDraggedEndpoint`は`replaceShape`（1回）。
  *   `clickDrawnLine`は点を打つとき`replaceDraft`（1回）、閉じるとき`replaceDraft`と`commitDraft`（各1回）と`setSelection`（1回）、つながって終えるとき`commitDrawnLine`と同じ。
@@ -137,8 +139,8 @@ export class EndpointSnapper {
     }
 
     /**
-     * ペン・曲線のツールで描き始めるときの吸い付く端点を照会する。
-     * `isSnapDrawShapeType(shapeType)`が偽（ペン・曲線のツール以外）なら`screenLengthToWorld`も呼ばず`null`。
+     * ペン・曲線のツール・フリーハンドで描き始めるときの吸い付く端点を照会する。
+     * `isSnapDrawShapeType(shapeType)`が偽（ペン・曲線のツール・フリーハンド以外）なら`screenLengthToWorld`も呼ばず`null`。
      * 真なら`findSnapTarget(model.getEditableShapes(), point, screenLengthToWorld(SNAP_TOLERANCE_SCREEN_PX))`。
      * 結合する吸い付きだけの照会。`InputTracker`は`findDrawStartSnap`を呼び、その中で使われる。
      * @param {*} shapeType 描く図形種別（不透明な値として規則へ渡す）
@@ -160,8 +162,8 @@ export class EndpointSnapper {
      * 描き始め（図形作成モードのIDLEの`mousemove`の表示と1点目のクリック）の吸い付き先を照会する。
      *
      * 処理順:
-     *   1. `joinSnap = findDrawSnap(shapeType, point)`（ペン・曲線のツールだけ結果が出る）。
-     *   2. `isVertexSnapDrawStartShapeType(shapeType)`が偽なら`joinSnap`を返す。
+     *   1. `joinSnap = findDrawSnap(shapeType, point)`（ペン・曲線のツール・フリーハンドだけ結果が出る）。
+     *   2. `isVertexSnapDrawStartShapeType(shapeType)`が偽なら`joinSnap`を返す（フリーハンドは偽なので、結合する吸い付きだけが返る）。
      *   3. 真なら`chooseSnapTarget(point, joinSnap, findVertexSnapTarget(model.getEditableShapes(), point, screenLengthToWorld(SNAP_TOLERANCE_SCREEN_PX), []))`。
      *
      * モデル・記録先を変えない。`InputTracker`が呼ぶ。
@@ -243,6 +245,29 @@ export class EndpointSnapper {
                 this.#screenLengthToWorld(SNAP_TOLERANCE_SCREEN_PX),
                 excluded
             )
+        );
+    }
+
+    /**
+     * フリーハンドで線を引いている間（と離した時点）の吸い付き先（結合する吸い付き）を照会する。作成途中の図形を持たないので跡で照会する。
+     *
+     * 処理順:
+     *   1. `usable = #toUsableSnap(startSnap)`（吸い付くだけ・変えられなくなった図形の端点は`null`と同じ）。
+     *   2. `findFreehandSnapTarget(model.getEditableShapes(), trace, point, screenLengthToWorld(SNAP_TOLERANCE_SCREEN_PX), usable)`を返す
+     *      （端点は描き始めの端点を除く。始点は描き始めに吸い付いておらず、一度離れたあとだけ候補）。
+     * 吸い付くだけ（ほかの図形の頂点）は混ぜない。モデル・記録先を変えず、`trace`も書き換えない。`InputTracker`が呼ぶ。
+     * @param {import('../shapes/PathJoinRules.js').EndpointRef|import('../shapes/VertexSnapRules.js').VertexSnap|null} startSnap 描き始めの吸い付き
+     * @param {Array<{x: number, y: number}>} trace フリーハンドの跡（ワールド座標）
+     * @param {{x: number, y: number}} point 照会する点（ワールド座標。丸めていないカーソル位置）
+     * @returns {import('../shapes/EndpointSnapRules.js').SnapTarget|import('../shapes/EndpointSnapRules.js').DrawnStartSnap|null} 吸い付き先。無ければnull
+     */
+    findFreehandSnap(startSnap, trace, point) {
+        return findFreehandSnapTarget(
+            this.#model.getEditableShapes(),
+            trace,
+            point,
+            this.#screenLengthToWorld(SNAP_TOLERANCE_SCREEN_PX),
+            this.#toUsableSnap(startSnap)
         );
     }
 
