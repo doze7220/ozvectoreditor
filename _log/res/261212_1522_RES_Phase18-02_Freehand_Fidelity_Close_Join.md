@@ -225,7 +225,7 @@ REQ【着手の時点の前提】の各項を実コードで確かめ、すべ�
         *   コード修正完了後、JSDocコメントの記載漏れがないことを確認する。
         *   タスク完了後、作業レポート（本RESファイル）の詳細作業内容を記載し完成させる。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、その旨を『開発資料の更新予定』欄に追記する。
-*   [ ] タスク5: 精度の値の規則・今の値・保存先（まだつながない）
+*   [x] タスク5: 精度の値の規則・今の値・保存先（まだつながない）
     *   **監査** : あり（新しい保存の仕組みと値の規則）
     *   **対象ファイル** :
         *   `./js/core/FreehandToleranceRules.js` :（新規）
@@ -384,7 +384,9 @@ REQ【着手の時点の前提】の各項を実コードで確かめ、すべ�
 
 ### タスク5: 精度の値の規則・今の値・保存先（まだつながない）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/core/FreehandToleranceRules.js`（定数 MIN 0.5・MAX 10・STEP 0.5・DEFAULT 2、`isValidFreehandTolerance`・`resolveFreehandToleranceInput`・`resolveStoredFreehandTolerance`・`formatStoredFreehandTolerance`。importなし）、`js/core/FreehandToleranceSettings.js`（`getTolerance`・`applyInput`・`onChange`。変わったときだけ通知）、`js/io/FreehandToleranceStorage.js`（キー`oz-vector-editor.freehandTolerance`・`load`・`save`・`clear`。例外を投げない）を新規作成。まだ`main.js`などにはつないでいない。
+    *   `PngSizeStorage.js`の先頭の責務定義の「localStorage のAPIを呼ぶ唯一のモジュール」を「呼ぶのは io/ の保存先（本ファイルと FreehandToleranceStorage）だけ」に直した（コードは不変。JSDoc 本文に同趣旨の記述は他に無かった）。
+    *   テスト3ファイル（`FreehandToleranceRules.test.js`・`FreehandToleranceSettings.test.js`・`FreehandToleranceStorage.test.js`）を新規作成。`node --test`は全件合格（fail 0）、`node tools/check-rules.js`は終了コード0。
 
 ### タスク6: 組み立ての追加（閉じたパス・つなぐ端）（`js/shapes/FreehandRules.js`）
 *   **作業内容** :
@@ -434,3 +436,4 @@ REQ【着手の時点の前提】の各項を実コードで確かめ、すべ�
 *   **タスク1で決めたこと**：閉じた跡で輪にした後に点が3つ未満（例：A,B,Aだけ）のときは`null`にした（区切りを足せないため）。`end`のとき間引きで末尾を置き換えた結果が直前の点と同じ座標になる場合は、最後の点を除いて直前の点を終点にした（長さ0の区間を作らないため）。
 *   **タスク2で決めたこと**：`resolveDrawnToolMode`の表の行を足したため、`moveDrawnTip`・`addDrawnPoint`・`removeLastDrawnPoint`・`buildFinishedDrawnLine`・`applyDrawnLinePress`も`'freehand'`を表の行として受け付けるようになる（計画どおり。フリーハンドは作成途中の線を持たず呼ばれない。表の JSDoc に書いた）。`lineEndpointHandleOf`は計画のとおり、直線の区間（種類の文字列）を`null`とし、`Line`の`toJSON()`も`null`になる。
 *   **精度の欄の0.5の倍数でない値**：要件1「範囲の中ならそのまま使う」のとおり、手で打った1.3なども受ける。欄の矢印は、ブラウザの`step`の決まりで0.5の倍数へ寄る。
+*   **タスク5で決めたこと**：`resolveFreehandToleranceInput`は第2引数の`previous`が正しくなければ初期値。`FreehandToleranceSettings.onChange`の通知は引数なし（`TransformInputSettings`と同じ。`main.js`は`getTolerance()`で読む）。`Number('0x10')`のように`Number()`が読める16進などの文字列も数として受ける（計画の「`Number(…)`が有限なら」のとおり）。
