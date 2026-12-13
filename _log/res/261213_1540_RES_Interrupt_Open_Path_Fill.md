@@ -259,7 +259,7 @@ Graphite のふるまいを手本に、閉じていないパス・弧・直線�
         *   2章の『開発資料の更新予定』を読み、反映すべき項目があれば、資料冒頭の記載基準に従い、層の地図・責務の持ち主・ソースの引き方が変わる所だけを今の形で書く（ファイルの責務・決まり・手順はソースに書き、Phase の番号・経緯は書かない）。計画時点の判断（特になし）のままなら資料を変えず、その旨と理由を4章に書く。
         *   ※ 実装AIによる開発資料の書き換えは原則禁止であり、この最終タスクのみ明示的な例外とする。
         *   RES の4章「タスク10」に作業内容を記入する。
-*   [ ] タスク11: エンジンへの連絡票の文面を確定し、作業レポートを完成させる
+*   [x] タスク11: エンジンへの連絡票の文面を確定し、作業レポートを完成させる
     *   **監査** : なし（RES の文言）
     *   **対象ファイル** :
         *   `./_log/res/261213_1540_RES_Interrupt_Open_Path_Fill.md` : 更新（本RES）
@@ -311,7 +311,7 @@ Graphite のふるまいを手本に、閉じていないパス・弧・直線�
 *   **作業内容** :
     *   `Path`・`Ellipse`・`Line` の `isFillable()` を常に `true` にし、4図形クラスの `isFillable()` の JSDoc を「塗りの欄の対象になる形か。今はすべての図形で真。塗りを描くか・閉じているかとは別」に直した。`ELLIPSE_TYPES` の JSDoc の分岐一覧から `isFillable` を外した。
     *   JSDoc のみ：`ShapeFactory.js` 先頭、`CompoundPathRules.resolveStyleTargets`、`StylePanelRules`（`StylePanelColorView`・`sampleStyleFromShape`）、`ShapeStyleEditor`（先頭の責務・`setFillEnabled`・`setFillType`・`toggleFillEnabled`・`applyStyle`・反映先の表の説明）、`StyleEyedropper`（先頭の説明・`pickFrom`）の「開いた線は塗れない」前提の記述を直した。コードは変えていない。
-    *   テスト：`Path`・`Ellipse`・`Line`・`OutlineMethods`（弧の `isFillable` は `isClosedOutline` の確認に替え）・`CompoundPathRules`（`fillShapes` に開いた線が入る）・`StylePanelRules`（開いた線だけで塗りの欄が有効、`sampleStyleFromShape` が開いた線から `fillColor`・`fillGradient` を取り `strokePosition` を取らない、塗りの種類が押せる）・`ShapeStyleEditor`・`ShapeStyleEditor.fillGradient`・`ShapeStyleEditor.gradientDrag`（開いた線にも塗りの付け外し・種類・色・`applyStyle`・`resetColors`・グラデーションを引く記録が効き、取り消しで戻る）・`CompoundStyle`・`StyleEyedropper`（開いた線から塗りを取れる）を新しい決まりに直した。「塗れない形で false」を確かめていたテストのうち、開いた線で作れなくなったもの（選択なしでの `false` など）は、選択なしでも確かめている既存のテストがあるため、開いた線の動きを確かめる形に替えた。
+    *   テスト：`Path`・`Ellipse`・`Line`・`OutlineMethods`（弧の `isFillable` は `isClosedOutline` の確認に替え）・`CompoundPathRules`（`fillShapes` に開いた線が入る）・`StylePanelRules`（開いた線だけで塗りの欄が有効、`sampleStyleFromShape` が開いた線から `fillColor`・`fillGradient` を取り `strokePosition` を取らない、塗りの種類が押せる）・`ShapeStyleEditor`・`ShapeStyleEditor.fillGradient`・`ShapeStyleEditor.gradientDrag`（開いた線にも塗りの付け外し・種類・色・`applyStyle`・`resetColors`・グラデーションを引く記録が効き、取り消しで戻る）・`CompoundStyle`・`StyleEyedropper`（開いた線から塗りを取れる）を新しい決まりに直した。`ShapeStyleEditor.test.js` の2件（「setFillEnabled: 塗れない形だけの選択ではfalse」「toggleFillEnabled（塗れる形が無い選択）：false」）は削った。理由：`isFillable()` が全図形で真になり、`shapes` が1つ以上あるのに `fillShapes` が0になる選択は作れなくなった（`resolveStyleTargets` は変えられない複合パスの一番下を `shapes` と `fillShapes` の両方から外す）ため、この2件は旧規則でしか作れない状態を確かめていた。`ShapeStyleEditor.js` のその枝（反映先が0なら `false`）は残るが到達しない。ほかの「塗れない形で false」のテストは、開いた線の動きを確かめる形に替えた。
     *   `node --test` 6677件全合格、`node tools/check-rules.js` 合格。開発資料への影響なし。
 
 ### タスク7: 書き出し形式の版を8に上げ、描画要素の説明を開いた線の塗りに合わせる
@@ -344,7 +344,10 @@ Graphite のふるまいを手本に、閉じていないパス・弧・直線�
 
 ### タスク11: エンジンへの連絡票の確定と作業レポートの完成
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   5章末尾の連絡票の見出しを「エンジンへの連絡票」にし、下書きの注記を外して確定した。内容は実装の結果（書き出し形式の版7→8、`DRAW_SOURCE` の `shouldFill` が `closed === true` を見ず `fillColor` が文字列かで決める、確かめ方2点）と合っていることを4章タスク4・7で確かめた。エンジンのリポジトリ・資料は変えていない。
+    *   4章のタスク1〜10の記入は揃っている（未記入なし）。
+    *   5章の「テストプレイで目で確かめてほしい箇所」に、REQ のテストプレイの項目のうち自動テストで確かめられないものをまとめてある（開いた線の塗りの見た目、グラデーション、切り抜き、PNG出力・確認用ページ、既存データの見た目、サムネイル）。
+    *   5章の重複を整理した（壊れたデータの項目を「移行で一番下を決められないまれな場合」にまとめた）。4章タスク6の削ったテスト2件の理由を実際に合わせて直した。
 
 ## 5. 懸念事項・要確認ポイント
 *   **REQ の【関係する範囲】の外を変える・読むもの**：
@@ -355,7 +358,7 @@ Graphite のふるまいを手本に、閉じていないパス・弧・直線�
 *   **`isFillable()` を残すこと**：全図形で真になり、`StylePanelRules`・`CompoundPathRules` の絞り込みは素通りになる。塗りの欄の対象を決める口として残す（消すのは本REQの範囲外）。消すかは後の判断に任せる。
 *   **タスク6の補足**：`isFillable()` が全図形で真になったため、`ShapeStyleEditor` の「塗りの反映先が0なら `false`」の枝は、複合パスの一番下が変えられない等でしか通らない（コードは今のまま残した）。ブラウザで、開いた線を選んで塗りの欄・グラデーションのツール・スポイトが効くことを目視で確かめてほしい。
 *   **複合パスの一番下の開いた線のサムネイル**：移行は複合パスの一番下の図形の `fillColor` を残すので、その図形（開いた線）のサムネイル（図形の一覧。図形自身の `draw` で描く）は、今までと違い塗りが見えるようになる（複合パスの塗りの色と同じ）。キャンバスの見た目は変わらない。発注者に確かめてほしい。
-*   **移行で一番下を決められないまれな場合**：複合パスの中の一番下の図形の要素が壊れていて読み飛ばされるときは、移行はその要素を一番下とみなすため、実際の一番下（次の図形）の開いた線の塗りが `null` になり、複合パスの塗りが消える。エディタが書いたデータには現れない。
+*   **移行で一番下を決められないまれな場合（壊れたデータ。タスク2の指摘）**：複合パスの中の一番下の図形の要素が壊れていて（受理しない値で）読み込み時に読み飛ばされるときは、移行はその要素を一番下とみなすため、実際の一番下（次の図形）の開いた線の塗りが `null` になり、複合パスの塗りが消える。エディタが書いたデータには現れない（壊れたデータのみの話で、対応はしない）。
 *   **移行の後に操作で見た目が変わる場合**：複合パスの中の切り抜きのフォルダ（複合パスの中では効かない）の一番下が、複合パスの一番下として塗りを残した開いた線のとき、複合パスをふつうのフォルダに戻すと、その切り抜きが効くようになる。まれで、操作の結果として受け入れる。
     *   複合パスの一番下の開いた線は移行で塗りの値を残すため、その複合パスを「ふつうのフォルダに戻す」と、その開いた線が自分の塗り（始点と終点を結んだ形の内側）で描かれ、今まで見えなかった塗りが見えるようになる。操作の結果として受け入れ、発注者に知らせる事項とする。
 *   **`D`（色の初期化）・スポイト**：タスク6の後、開いた線を選んで `D` を押すと塗りが白になる（閉じた図形と同じ）。閉じた図形から開いた線へスポイトすると、開いた線に塗りが付く。REQ の「閉じた図形と同じように塗りを付け外しできる」に従った結果。テストプレイで確かめてほしい。
@@ -365,13 +368,12 @@ Graphite のふるまいを手本に、閉じていないパス・弧・直線�
 *   **書き出し形式の版を上げること**：版8のJSは、版7までしか知らない古いエディタ・古い確認用ページでは「対応していない版」として断られる（作業データの版9と同じく、古いエディタでは開けない）。エンジンは既定の export の `draw(ctx)` と `bounds` だけを使うので影響しない（連絡票）。
 *   **テストプレイで目で確かめてほしい箇所**（自動テストでは描いた絵を見られない）：開いたパス・弧の塗りが結んだ形で塗られ結んだ所に線が無いこと、グラデーションの塗りの見た目と、グラデーションのツールのハンドルの初めの位置（開いた線の外枠で決まる）、切り抜きの見た目、PNG出力・確認用ページの見た目、今までの作業データを開いたときの見た目、図形の一覧のサムネイル。
 
-*   **壊れたデータの場合（タスク2の指摘）**：複合パスの一番下の要素が受理しない値で読み込み時に読み飛ばされる壊れたデータでは、移行はその要素を一番下とみなすため、次の図形が開いた線なら塗りが `null` になり複合パスの塗りが消えうる（壊れたデータのみの話で、対応はしない）。
 *   **タスク2の補足**：複合パスの一番下の判定で、図形自身の `visible: false` も「隠れている」に含めた（`listCompoundPaths` が `ItemStateRules` の `hidden`＝自分の表示切も含むのと同じにするため。RES 文面は間のフォルダだけを挙げていた）。
 
 *   **タスク9の補足（直さなかった古い題名・コメント）**：`test/` の次はテスト題名・コメントの「塗れない形」が、開いた線も塗れる今の決まりと合わない言い方で残っている（タスク9の範囲外。挙動は正しい）：`CompoundPathRenderer.test.js:94`・`CompoundPathRules.test.js:184`・`PointHitRules.compound.test.js:157`・`PointHitRules.test.js:153`・`CompoundStyle.test.js:159`・`PathConvertEditor.items.test.js:126`・`StyleEyedropper.test.js:32`・`StylePanelRules.test.js:54,65,278`・`DocumentSerializer.roundtrip.test.js:547`・`DrawElementReader.compound.test.js:99`・`FileContentReader.test.js:322,398`・`SpriteSerializer.compound.test.js:93`・`SpriteSerializer.test.js:356,435`・`CodeExporter.test.js:274`・`Path`/`Ellipse`/`Line`/`Rect` テストの責務行・`StrokePosition.test.js:45,54`（この2つは「塗れる形」＝閉じた形の意味で `isClosedOutline` と読み替える）。
 *   **タスク9の補足（`PathJoinRules` の閉じる）**：`buildClosedPath` の JSDoc の「開いたパスの塗りが閉じることで現れる」は、閉じた輪郭になると結んだ辺にも線が引かれる、という意味に改めた。
 
-### エンジンへの連絡票（下書き。タスク11で確定する）
+### エンジンへの連絡票（そのまま貼れる）
 ```text
 【OZ Vector Editor → OZ Engine 連絡票】開いた線の塗り（書き出し形式 版8）
 
