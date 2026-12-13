@@ -83,7 +83,7 @@ describe('SpriteSerializer.serialize: 描画要素', () => {
         const data = SpriteSerializer.serialize([withId(new Line(0, 0, 10, 10), 'a')]);
         assert.deepEqual(Object.keys(data), ['format', 'formatVersion', 'bounds', 'elements', 'source']);
         assert.equal(data.format, 'oz-vector-editor-sprite');
-        assert.equal(data.formatVersion, 7);
+        assert.equal(data.formatVersion, 8);
         assert.equal('version' in data, false);
         const work = DocumentSerializer.serialize([withId(new Line(0, 0, 10, 10), 'a')]);
         assert.deepEqual(data.source, work);
@@ -628,13 +628,13 @@ describe('SpriteSerializer: 版3・bezierPath', () => {
         assert.deepEqual(SpriteSerializer.computeShapesBounds(shapes), SpriteSerializer.serialize(shapes).bounds);
     });
 
-    it('checkFormat は版7・6・5・4・3・2・1を supported、8を unsupportedVersion とする', () => {
+    it('checkFormat は版8・7・6・5・4・3・2・1を supported、9を unsupportedVersion とする', () => {
         const base = SpriteSerializer.serialize([]);
-        assert.equal(base.formatVersion, 7);
-        for (const formatVersion of [7, 6, 5, 4, 3, 2, 1]) {
+        assert.equal(base.formatVersion, 8);
+        for (const formatVersion of [8, 7, 6, 5, 4, 3, 2, 1]) {
             assert.equal(SpriteSerializer.checkFormat({ ...base, formatVersion }), 'supported');
         }
-        assert.equal(SpriteSerializer.checkFormat({ ...base, formatVersion: 8 }), 'unsupportedVersion');
+        assert.equal(SpriteSerializer.checkFormat({ ...base, formatVersion: 9 }), 'unsupportedVersion');
     });
 });
 
@@ -724,7 +724,7 @@ describe('SpriteSerializer: 曲線の区間だけのパス（Phase 09-02b）', (
 
     it('書き出し形式の版は6のまま', () => {
         const path = curvedPath(points, false);
-        assert.equal(SpriteSerializer.serialize([path]).formatVersion, 7);
+        assert.equal(SpriteSerializer.serialize([path]).formatVersion, 8);
     });
 });
 
@@ -736,7 +736,7 @@ describe('SpriteSerializer: 曲がり方を持つ区間を含むパス（Phase 0
     it('bezierPath の区間の cubic の control1・control2 が作業データの引っ張る点と一致し、版は6', () => {
         const path = withId(new Path(points, false, '#102030', 2, null, [{ kind: 'bezier', control1, control2 }, 'line']), 'bz');
         const data = SpriteSerializer.serialize([path]);
-        assert.equal(data.formatVersion, 7);
+        assert.equal(data.formatVersion, 8);
         const element = data.elements[0];
         assert.equal(element.kind, 'bezierPath');
         assert.deepEqual(element.segments.map((s) => s.kind), ['cubic', 'line']);
@@ -800,7 +800,7 @@ describe('SpriteSerializer: 弧を結合した結果（Phase 09-03b）', () => {
     it('bezierPath の区間は cubic・cubic・line で、引っ張る点が作業データと一致し、版は6・外枠は形を囲む', () => {
         const path = joinArc(new Line(160, 200, 220, 260, '#102030', 4), 'jn');
         const data = SpriteSerializer.serialize([path]);
-        assert.equal(data.formatVersion, 7);
+        assert.equal(data.formatVersion, 8);
         const element = data.elements[0];
         assert.equal(element.kind, 'bezierPath');
         assert.deepEqual(element.segments.map((s) => s.kind), ['cubic', 'cubic', 'line']);
@@ -1100,13 +1100,13 @@ describe('SpriteSerializer: 回した楕円の外枠と版4（Phase 10-02）', (
         return range;
     }
 
-    it('formatVersionは7で、checkFormatは版1〜7をsupported・版8をunsupportedVersionとする', () => {
+    it('formatVersionは8で、checkFormatは版1〜8をsupported・版9をunsupportedVersionとする', () => {
         const base = SpriteSerializer.serialize([]);
-        assert.equal(base.formatVersion, 7);
-        for (const formatVersion of [1, 2, 3, 4, 5, 6, 7]) {
+        assert.equal(base.formatVersion, 8);
+        for (const formatVersion of [1, 2, 3, 4, 5, 6, 7, 8]) {
             assert.equal(SpriteSerializer.checkFormat({ ...base, formatVersion }), 'supported');
         }
-        assert.equal(SpriteSerializer.checkFormat({ ...base, formatVersion: 8 }), 'unsupportedVersion');
+        assert.equal(SpriteSerializer.checkFormat({ ...base, formatVersion: 9 }), 'unsupportedVersion');
     });
 
     it('45°回した全周の楕円の外枠は、サンプリングで求めた範囲と一致する（線を含まない）', () => {

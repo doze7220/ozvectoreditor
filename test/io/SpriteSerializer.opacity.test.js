@@ -97,13 +97,13 @@ describe('SpriteSerializer: 描画要素の不透明度（版7）', () => {
         assert.equal(data.source.shapes[0].opacity, 25);
     });
 
-    it('formatVersion は 7 で、checkFormat は版1〜7を受理し版8を受理しない', () => {
+    it('formatVersion は 8 で、checkFormat は版1〜8を受理し版9を受理しない', () => {
         const data = SpriteSerializer.serialize([]);
-        assert.equal(data.formatVersion, 7);
-        for (const formatVersion of [1, 2, 3, 4, 5, 6, 7]) {
+        assert.equal(data.formatVersion, 8);
+        for (const formatVersion of [1, 2, 3, 4, 5, 6, 7, 8]) {
             assert.equal(SpriteSerializer.checkFormat({ ...data, formatVersion }), 'supported');
         }
-        assert.equal(SpriteSerializer.checkFormat({ ...data, formatVersion: 8 }), 'unsupportedVersion');
+        assert.equal(SpriteSerializer.checkFormat({ ...data, formatVersion: 9 }), 'unsupportedVersion');
     });
 });
 

@@ -115,7 +115,7 @@ describe('SpriteSerializer.serialize: 表示・ロックの書き出し', () => 
     it('版は7で、キーはformat・formatVersion・bounds・elements・source（この順）', () => {
         const items = makeItems({ folderVisible: false });
         const data = SpriteSerializer.serialize(items);
-        assert.equal(data.formatVersion, 7);
+        assert.equal(data.formatVersion, 8);
         assert.equal(DocumentSerializer.serialize(items).version, 9);
         assert.equal(data.source.version, 9);
         assert.deepEqual(Object.keys(data), ['format', 'formatVersion', 'bounds', 'elements', 'source']);

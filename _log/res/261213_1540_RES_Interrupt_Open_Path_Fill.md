@@ -220,7 +220,7 @@ Graphite のふるまいを手本に、閉じていないパス・弧・直線�
         *   `CompoundPathRules.resolveStyleTargets`・`StylePanelRules`（`buildStylePanelView`・`sampleStyleFromShape` ほか）・`ShapeStyleEditor`（先頭の責務の「塗りは塗れる形だけ」、`setFillType` の「（開いた線だけなど）」ほか）・`StyleEyedropper`（先頭の説明）の JSDoc のうち、開いた線が塗れないことを前提にした記述を、今の決まり（塗りの対象は `isFillable()` が真の図形＝今はすべての図形。複合パスの中の図形は一番下の図形へ）に直す。コードは変えない。
         *   テスト：開いたパス・弧・直線の `isFillable()` が真であることに直す。塗りの欄（`buildStylePanelView`）が開いた線だけの選択でも有効で、塗りの値が開いた線の `fillColor` で決まること、`sampleStyleFromShape` が開いた線から `fillColor`・`fillGradient` を取り込み `strokePosition` を取り込まないこと、`ShapeStyleEditor` の塗りの付け外し・塗りの設定・`commitColor(fill)`・`applyStyle`・`resetColors`・グラデーションを引く記録が開いた線にも当たり取り消しで戻ること、`StyleEyedropper` で塗りのある開いた線から塗りを取れることを確かめる形に、「塗れない形」を前提にしたテストを直す（塗りの対象が無い選択の確かめは、反映先の無い選択（複合パスの一番下が変えられない等）や選んでいない状態で残せるものは残す）。`CompoundPathRules` の `fillShapes` のテストを、開いた線も入る形に直す。
         *   JSDoc の記載漏れが無いことを確かめ、RES の4章「タスク6」に作業内容を記入する。開発資料に影響が出たら追記する。
-*   [ ] タスク7: 書き出し形式の版を8に上げ、描画要素の説明を開いた線の塗りに合わせる
+*   [x] タスク7: 書き出し形式の版を8に上げ、描画要素の説明を開いた線の塗りに合わせる
     *   **監査** : あり（書き出し形式の版）
     *   **対象ファイル** :
         *   `./js/io/SpriteSerializer.js` : 更新
@@ -316,7 +316,10 @@ Graphite のふるまいを手本に、閉じていないパス・弧・直線�
 
 ### タスク7: 書き出し形式の版を8に上げ、描画要素の説明を開いた線の塗りに合わせる
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `SpriteSerializer.js`：`SPRITE_FORMAT_VERSION` を8にし、JSDoc に版8（開いた要素も `fillColor` が文字列なら塗る・理由）を足し、`checkFormat` の範囲を「版1〜現行版」に直した。`DrawElement` の `fillColor`（図形の値そのもの・読む側は開いた要素も塗る・`quadratic` は塗らない・版7以前は開いた要素は常に null）・`fillGradient`・`compoundPath` の説明の「塗れない形」の記述・`SpriteData` の「版8」「現行は8」を直した。`quadratic` の行は今のまま。
+    *   テスト：`formatVersion` を8と確かめる8ファイルを直し、`checkFormat` が版1〜8を受理し版9を断る形にした。
+    *   `node --test` 6677件全合格、`node tools/check-rules.js` 合格。開発資料への影響なし（連絡票の確定はタスク11）。
+    *   注：`SpriteSerializer.js` の `#computeBounds` の JSDoc にある「線なしで塗れない要素も和に含める」の「塗れない」はタスク9の確認対象として残した。
 
 ### タスク8: 外のAIに渡す資料 `guide/OZVE_GUIDE.md` を開いた線の塗りの約束に合わせる
 *   **作業内容** :

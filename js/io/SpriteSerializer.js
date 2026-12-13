@@ -23,7 +23,8 @@ const SPRITE_FORMAT = 'oz-vector-editor-sprite';
  * 版5以降は、複合パスの描画要素`compoundPath`を持つ（古い読み手は未知の`kind`として描かず正しく描けないため、版を分けている）。
  * 版6以降は、閉じた要素と`compoundPath`に線の位置`strokePosition`（`'inside'`・`'outside'`）を、全要素に線の端`strokeCap`（`'round'`・`'square'`）・線の角`strokeJoin`（`'round'`・`'bevel'`）を持つ（古い読み手は未知のキーとして無視すると線を中央・切り落とし・とがった角で描き、見た目と外枠が変わるため、版を分けている）。
  * 版6は塗る要素（`fillColor`が文字列）が塗りのグラデーション`fillGradient`を持てる（版は上げない。古い読み手は未知のキーとして無視し`fillColor`の単色で描く）。
- * 版7以降は、図形1つの描画要素（`compoundPath`以外）が、効く不透明度が100未満のときだけ`opacity`（0〜99の整数）と`layerBounds`（その要素の線を含む外枠）を持つ（古い読み手は未知のキーとして無視すると濃く描き、見た目が変わるため、版を分けている。`checkFormat`は版1〜7を受理する）。
+ * 版7以降は、図形1つの描画要素（`compoundPath`以外）が、効く不透明度が100未満のときだけ`opacity`（0〜99の整数）と`layerBounds`（その要素の線を含む外枠）を持つ（古い読み手は未知のキーとして無視すると濃く描き、見た目が変わるため、版を分けている。`checkFormat`は版1〜現行版を受理する）。
+ * 版8以降は、開いた要素（`closed`が`true`でない`polyline`・`bezierPath`・`ellipse`）も`fillColor`が文字列なら塗る（始点と終点を結んだ形の内側。結んだ所に線は描かない）。今までは開いた要素の`fillColor`は常に`null`で、古い読み手は開いた要素を塗らないため、版を分けている。
  * 版7は、不透明度が100%未満のフォルダを描画要素`group`（中の要素を`elements`に入れ子で持つ）で表す。版7をエンジンへ渡す前に足したため版は分けない（古い読み手は未知の`kind`として`group`を描かない）。
  * 版7は、効いている切り抜きのフォルダを描画要素`clip`（`base`・`outlines`・`elements`）で表す。版7をエンジンへ渡す前に足したため版は分けない（古い読み手は未知の`kind`として`clip`を描かない）。
  * `source`（作業データ）と描画要素の`id`の有無では版を変えない（描く処理・`bounds`は`source`を読まず、`checkFormat`も`source`を見ない。描画要素は`id`を持たず、`DrawElementReader`は`id`を読まない。`source`のキーが無いスプライトデータは`FileContentReader`が`elements`から読む）。
@@ -32,7 +33,7 @@ const SPRITE_FORMAT = 'oz-vector-editor-sprite';
  * 新しい区間の種類で`bezierPath`でも表せなくなるときは、新しい描画要素の`kind`と本版を上げるかの判断（エンジンへの連絡票）が要る。
  * @type {number}
  */
-const SPRITE_FORMAT_VERSION = 7;
+const SPRITE_FORMAT_VERSION = 8;
 
 /**
  * 線の太さの既定値（px）。`strokeWidth`が正の有限の数値でない要素はこの値として扱う（唯一の定義箇所。`CodeExporter`が埋め込みに使う）。
@@ -54,10 +55,10 @@ export const DEFAULT_STROKE_WIDTH = 2;
  * `kind`ごとの追加のキー: `polyline`＝`points`・`closed`／`bezierPath`＝`points`・`closed`・`segments`／`quadratic`＝`points`／`ellipse`＝`x`・`y`・`radiusX`・`radiusY`・`rotation`・`startAngle`・`endAngle`・`closed`（`rotation`は`ctx.ellipse`の回転の角度。有限の数値でなければ0として扱う）。
  * `bezierPath`の`segments[i]`は`points[i]`→`points[(i + 1) % points.length]`の区間で、直線は`{kind: 'line'}`、3次ベジェは`{kind: 'cubic', control1: {x, y}, control2: {x, y}}`。
  * キー列（図形1つの要素は、さらに最後に`(opacity), (layerBounds)`を持つ。`compoundPath`は持たない）: `polyline`＝`kind, points, closed, strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor, (fillGradient)`／`bezierPath`＝`kind, points, closed, segments, strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor, (fillGradient)`／`quadratic`＝`kind, points, strokeColor, strokeWidth, (strokeCap), (strokeJoin), fillColor`（`fillColor`は常に`null`。線の位置・`fillGradient`を持たない）／`ellipse`＝`kind, x, y, radiusX, radiusY, rotation, startAngle, endAngle, closed, strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor, (fillGradient)`／`compoundPath`＝`kind, outlines, strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor, (fillGradient)`（括弧は任意のキー）。
- * `fillGradient`（版6）: 塗りのグラデーション。値は`{ type: 'linear'|'radial', stops: [{offset: 0, color}, {offset: 1, color}], origin: {x, y}, unitX: {x, y}, unitY: {x, y} }`（キー順もこの順。点`(u, v)`は`origin + u·(unitX − origin) + v·(unitY − origin)`へ写る。正本の形は`shapes/FillGradient.js`）。持つのは`fillColor`が文字列（塗る要素）で、図形の`fillGradient`が`null`でないときだけ（塗りなし・塗れない形の要素は持たない）。`compoundPath`は複合パスのスタイル（一番下の図形の値）で同じ規則（`fillColor`が文字列なら塗れない形でも書く。`outlines`には書かない）。読む側（書き出したJSの`draw`・`DrawElementReader`）は受理しない形・キーなしを`fillColor`の単色として扱う（`readElementFillGradient`）。グラデーションは外枠を変えない。
+ * `fillGradient`（版6）: 塗りのグラデーション。値は`{ type: 'linear'|'radial', stops: [{offset: 0, color}, {offset: 1, color}], origin: {x, y}, unitX: {x, y}, unitY: {x, y} }`（キー順もこの順。点`(u, v)`は`origin + u·(unitX − origin) + v·(unitY − origin)`へ写る。正本の形は`shapes/FillGradient.js`）。持つのは`fillColor`が文字列（塗る要素）で、図形の`fillGradient`が`null`でないときだけ（塗りなしの要素は持たない）。`compoundPath`は複合パスのスタイル（一番下の図形の値）で同じ規則（`fillColor`が文字列なら開いた図形でも書く。`outlines`には書かない）。読む側（書き出したJSの`draw`・`DrawElementReader`）は受理しない形・キーなしを`fillColor`の単色として扱う（`readElementFillGradient`）。グラデーションは外枠を変えない。
  * `strokePosition`（版6）: 線を輪郭の内側・外側のどこに引くか。値は`'inside'`・`'outside'`。持つのは閉じた要素（`closed`が`true`の`polyline`・`bezierPath`・`ellipse`）と`compoundPath`で、線の位置が中央でないものだけ（中央と開いた線ではキーを書かない）。読む側（外枠・書き出したJSの`draw`・`DrawElementReader`）は`'inside'`・`'outside'`以外を中央として扱い（`resolveElementStrokePosition`）、`kind`・`closed`は見ない。
  * `strokeCap`・`strokeJoin`（版6）: 線の端（`'round'`・`'square'`）・線の角（`'round'`・`'bevel'`）。全要素（`quadratic`・`compoundPath`を含む）が持ち、効かない形（閉じた図形の端・円・弧・直線・曲線の角）でも値を保つ。初期値（`'butt'`・`'miter'`）のときはキーを書かない。読む側（外枠・書き出したJSの`draw`・`DrawElementReader`）は受理しない値・キーなしを初期値として扱う（`resolveElementStrokeCap`・`resolveElementStrokeJoin`）。
- * `compoundPath`（版5）は複合パス（フォルダの属性`compound`）1つを輪郭を複数持つ要素1つにしたもの。`outlines`は中の図形（見えているもの。描画順）の`toDrawElement()`から`strokeColor`・`strokeWidth`・`strokePosition`・`strokeCap`・`strokeJoin`・`fillColor`・`fillGradient`を除いた輪郭（`kind`と形の項目だけ）の配列で、スタイルは複合パスのスタイル（一番下の図形の値。`fillColor`は塗れない形でも値のまま。線の位置は一番下の図形が内側・外側のときだけ`strokePosition`として持ち、端・角も一番下の図形が初期値でないときだけ`strokeCap`・`strokeJoin`として持つ）。
+ * `compoundPath`（版5）は複合パス（フォルダの属性`compound`）1つを輪郭を複数持つ要素1つにしたもの。`outlines`は中の図形（見えているもの。描画順）の`toDrawElement()`から`strokeColor`・`strokeWidth`・`strokePosition`・`strokeCap`・`strokeJoin`・`fillColor`・`fillGradient`を除いた輪郭（`kind`と形の項目だけ）の配列で、スタイルは複合パスのスタイル（一番下の図形の値。`fillColor`は開いた図形でも値のまま。線の位置は一番下の図形が内側・外側のときだけ`strokePosition`として持ち、端・角も一番下の図形が初期値でないときだけ`strokeCap`・`strokeJoin`として持つ）。
  * `opacity`・`layerBounds`（版7）: 不透明度（%。0〜99の整数）と、まとめて薄く描くときの画面外のキャンバスの範囲に使う、その要素の線を含む外枠`{minX, minY, maxX, maxY}`（`#computeBounds([要素])`の値。`opacity`を足す前の要素で求める）。この順で各`kind`のキー列の最後（`fillColor`・`fillGradient`の後）に置く。持つのは図形1つの要素（`compoundPath`以外）で、図形の効く不透明度（`ShapeOpacityRules.collectShapeOpacities`。複合パスのフォルダの中の図形は効かない）が100未満のときだけ（100%ではキーを書かない）。`compoundPath`は持たない。最上位の`bounds`は`opacity`・`layerBounds`を読まず変わらない。読む側（書き出したJSの`draw`・`DrawElementReader`）は0〜100の整数でない`opacity`を100%として扱い（`resolveElementOpacity`）、`compoundPath`の`opacity`は無視する。`layerBounds`が読めない（四つの有限の数でない・min>max）ときは`globalAlpha`だけの落とし方で描く。
  * `group`（版7）: 不透明度が100%未満で効いているフォルダ1つ。キー列は`kind, elements, opacity, layerBounds`。`elements`は中の描画要素（図形1つの要素・`compoundPath`・内側の`group`。描画順。1つ以上）、`opacity`はフォルダの不透明度（0〜99の整数。常に書く。0%も書く）、`layerBounds`は中の葉の描画要素（入れ子の中・`compoundPath`を含む。図形1つの要素は`opacity`・`layerBounds`を足す前のもの）の線を含む外枠（`computeDrawUnitBounds`と同じ値）。書かないとき：フォルダの効く値が100（キーなし）・空のフォルダ・中がすべて隠れたフォルダ・隠れたフォルダ・複合パスのフォルダの中のフォルダ（効かない）。複合パスのフォルダに不透明度があるときは、中に`compoundPath`1つを持つ`group`で表し、`compoundPath`は`opacity`・`layerBounds`を持たない。読む側（書き出したJSの`draw`・`DrawElementReader.toGroupLayer`）は、0〜100の整数でない`opacity`を100%（中を直接描く）、`elements`が配列でなければ何も描かない、`layerBounds`が読めなければ`globalAlpha`だけの落とし方とする。
  * `clip`（版7）: 効いている切り抜きのフォルダ1つ。キー列は`kind, base, outlines, elements`。`base`は一番下の描画要素1つ（図形1つの要素（不透明度があれば`opacity`・`layerBounds`付き）・`compoundPath`・中に`compoundPath`1つを持つ`group`）で、切り抜かずにそのまま描く。`outlines`は形を貸す輪郭の配列（`compoundPath`の`outlines`と同じ形）で、読む側は`evenodd`で`clip`する。`elements`は切り抜かれる描画要素（図形1つの要素・`compoundPath`・`group`・内側の`clip`。描画順。1つ以上）。`opacity`・`layerBounds`は持たない（切り抜きのフォルダの不透明度は外の`group`で表す。読む側は`clip`の`opacity`を無視する）。読む側（書き出したJSの`draw`）は、`outlines`が空でない配列でなく全輪郭が読めるものでないとき`base`だけ描き、`elements`が配列でなければ切り抜くだけで何も描かない。書かないとき：効いていない切り抜き（一番下が形を貸せない・中が1つ・空・複合パスの中）はふつうのフォルダと同じ平らな要素、形が無い（一番下を隠した等）切り抜きの上のアイテムは要素にしない。
@@ -73,14 +74,14 @@ export const DEFAULT_STROKE_WIDTH = 2;
  * @property {string} [strokePosition] 線の位置（'inside'|'outside'。中央・開いた線では持たない。読む側は'inside'・'outside'以外を中央として扱う）
  * @property {string} [strokeCap] 線の端（'round'|'square'。切り落とし（初期値）では持たない。読む側は'round'・'square'以外を切り落としとして扱う）
  * @property {string} [strokeJoin] 線の角（'round'|'bevel'。とがった角（初期値）では持たない。読む側は'round'・'bevel'以外をとがった角として扱う）
- * @property {string|null} fillColor 塗りの色（nullは塗りなし。塗れない形の図形からはnullが入り、塗れる形（`isFillable()`が真）の図形からは図形の`fillColor`が入る。`source`には元の値が残る）
+ * @property {string|null} fillColor 塗りの色（nullは塗りなし。図形の`fillColor`の値そのもの（開いた線も。版8以降）。読む側は開いた要素も文字列なら塗る（始点と終点を結んだ形の内側。結んだ所に線は描かない）。`quadratic`は常にnullで塗らない。版7以前は開いた要素の値が常にnull）
  * @property {Object} [fillGradient] 塗りのグラデーション（`fillColor`が文字列の要素が持ち、図形に値があるときだけ。`fillColor`の直後。読む側は受理しない形・キーなしを`fillColor`の単色として扱う）
  * @property {number} [opacity] 不透明度（版7。図形1つの要素の効く値が100未満のときだけ。0〜99の整数。`fillGradient`の後。読む側は0〜100の整数でない値を100%として扱う）
  * @property {SpriteBounds} [layerBounds] 線を含むその要素の外枠（版7。`opacity`と同時に持ち、`opacity`の直後で最後のキー）
  */
 
 /**
- * スプライトデータ（書き出し形式・版7）の最上位の形。
+ * スプライトデータ（書き出し形式・版8）の最上位の形。
  * キーはこの順で出力するが、読む側はキーの順に依存しないこと。最上位に`version`キーは置かない（版は`formatVersion`）。
  * 単位はpx、角度はラジアン。基準点はワールド座標の原点(0, 0)、y軸は下向き。エディタのワールド座標をそのまま使い、平行移動・拡大・丸めをしない。
  * 含めないもの: スプライトごとの変わらないID・キャンバス名・作成日時（参照はファイル名で行う）。
@@ -88,7 +89,7 @@ export const DEFAULT_STROKE_WIDTH = 2;
  * `bounds`は書き出し時にエディタが計算した値で、読む側は再計算しない。図形0個のときは`null`（0×0の原点の点にすると、アニメーションエディタモードで外枠の和を取るとき原点が誤って含まれるため）。読む側は`null`を確かめること。
  * @typedef {Object} SpriteData
  * @property {string} format 書き出し形式の識別子（'oz-vector-editor-sprite'）
- * @property {number} formatVersion 書き出し形式の版（現行は7。1以上の整数）
+ * @property {number} formatVersion 書き出し形式の版（現行は8。1以上の整数）
  * @property {SpriteBounds|null} bounds 外枠（図形0個ならnull）
  * @property {Array<DrawElement>} elements 描画データ（描画順）
  * @property {Object} source 作業データ（`DocumentSerializer.serialize`の戻り値。隠した図形・名前・表示・ロック・フォルダの入れ子・折りたたみ・複合パスを含む）

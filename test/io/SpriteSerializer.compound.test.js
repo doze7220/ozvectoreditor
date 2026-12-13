@@ -198,13 +198,13 @@ describe('SpriteSerializer 複合パス（compoundPath）', () => {
         });
     });
 
-    it('formatVersionは7で、checkFormatは1〜7がsupported・8がunsupportedVersion', () => {
+    it('formatVersionは8で、checkFormatは1〜8がsupported・9がunsupportedVersion', () => {
         const data = SpriteSerializer.serialize([g('c', [s(rect(0, 10))], { compound: true })]);
-        assert.equal(data.formatVersion, 7);
-        for (const formatVersion of [1, 2, 3, 4, 5, 6, 7]) {
+        assert.equal(data.formatVersion, 8);
+        for (const formatVersion of [1, 2, 3, 4, 5, 6, 7, 8]) {
             assert.equal(SpriteSerializer.checkFormat({ ...data, formatVersion }), 'supported');
         }
-        assert.equal(SpriteSerializer.checkFormat({ ...data, formatVersion: 8 }), 'unsupportedVersion');
+        assert.equal(SpriteSerializer.checkFormat({ ...data, formatVersion: 9 }), 'unsupportedVersion');
     });
 
     it('入れ子のcompoundPathや未知の輪郭のkindは外枠の計算でError', () => {
