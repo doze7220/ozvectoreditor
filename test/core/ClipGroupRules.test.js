@@ -133,6 +133,55 @@ describe('効く', () => {
         assert.deepEqual(layers[1].shapes, [d.shape, e.shape]);
     });
 
+    it('一番下が塗りのある開いたパス: 効き、始点と終点を結んだ形の内側だけが見える', () => {
+        const base = s(new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 50, y: 100 }], false, '#000000', 2, '#ff0000'));
+        const up = s(rect(1, 2));
+        const items = [clipG('c', [base, up])];
+        const layers = listClipLayers(items);
+        assert.equal(layers.length, 1);
+        assert.deepEqual(layers[0].baseShapes, [base.shape]);
+        assert.deepEqual([...collectClipBaseIds(items)], [base.shape.id]);
+        assert.equal(isInsideClipShape(layers[0], 50, 30), true);
+        assert.equal(isInsideClipShape(layers[0], 5, 90), false);
+        assert.equal(isInsideClipShape(layers[0], 200, 30), false);
+    });
+
+    it('一番下が塗りのある弧: 効き、弦で閉じた弓形の内側だけが見える', () => {
+        const arc = new Ellipse(0, 0, 100, 100, 'arc', '#000000', 2, '#ff0000');
+        const base = s(arc);
+        const up = s(rect(1, 2));
+        const layers = listClipLayers([clipG('c', [base, up])]);
+        assert.equal(layers.length, 1);
+        assert.deepEqual(layers[0].baseShapes, [arc]);
+        let inside = 0;
+        let outside = 0;
+        for (let y = -95; y < 100; y += 10) {
+            for (let x = -95; x < 100; x += 10) {
+                if (isInsideClipShape(layers[0], x, y)) {
+                    inside += 1;
+                    assert.equal(arc.isInsideOutline(x, y), true);
+                } else {
+                    outside += 1;
+                }
+            }
+        }
+        assert.ok(inside > 0);
+        assert.ok(outside > 0);
+        assert.equal(isInsideClipShape(layers[0], 500, 500), false);
+    });
+
+    it('一番下が塗りのある直線: 効くが、面積0なので内側は無い', () => {
+        const base = s(new Line(0, 0, 100, 100, '#000000', 2, '#ff0000'));
+        const up = s(rect(1, 2));
+        const items = [clipG('c', [base, up])];
+        const layers = listClipLayers(items);
+        assert.equal(layers.length, 1);
+        assert.deepEqual(layers[0].baseShapes, [base.shape]);
+        assert.deepEqual([...collectClipBaseIds(items)], [base.shape.id]);
+        assert.equal(isInsideClipShape(layers[0], 50, 50), false);
+        assert.equal(isInsideClipShape(layers[0], 50, 40), false);
+    });
+
     it('ロックした一番下も形を貸す', () => {
         const base = s(rect(0, 100), { locked: true });
         const up = s(rect(1, 2));
@@ -164,6 +213,11 @@ describe('効かない', () => {
     it('一番下が直線・開いたパス', () => {
         assertNoEffect([clipG('c', [s(new Line(0, 0, 10, 10)), s(rect(1, 2))])]);
         assertNoEffect([clipG('c', [s(openPath()), s(rect(1, 2))])]);
+    });
+
+    it('一番下が塗りのない弧・直線（塗りのない開いたパスは上で確認）', () => {
+        assertNoEffect([clipG('c', [s(new Ellipse(0, 0, 50, 50, 'arc')), s(rect(1, 2))])]);
+        assertNoEffect([clipG('c', [s(new Line(0, 0, 10, 10, '#000000', 2, null)), s(rect(1, 2))])]);
     });
 
     it('一番下がふつうのフォルダ・切り抜きのフォルダ（外は効かない。内側は内側で効く）', () => {

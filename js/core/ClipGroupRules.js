@@ -1,6 +1,6 @@
 /**
  * 責務：切り抜きのフォルダの規則（効いている切り抜きの判定＝一番下が形を貸せるか・形を貸す範囲・隠れたときの扱い、形の内側の判定、下線を引く一番下の行）。
- * 図形は`isFillable`・`isInsideOutline`だけを読む。状態を持たずDOMに触れない。
+ * 図形は`isClosedOutline`・`fillColor`・`isInsideOutline`だけを読む。状態を持たずDOMに触れない。
  * importは ItemTreeRules・ItemStateRules・GroupTreeRules・FolderRoleRules・CompoundPathRules のみ。
  */
 import { ITEM_KIND, listShapeItems } from './ItemTreeRules.js';
@@ -13,8 +13,9 @@ import { isCompoundGroup, listCompoundPaths } from './CompoundPathRules.js';
  * 切り抜きの決まり（正本はここ。描画・当たり・一覧・書き出しはこの答えを使い、ほかで数え直さない）。
  * ・一番下：切り抜きのフォルダの`children[0]`（直下のうち描画順で一番下）。中のフォルダの中までは下りない。
  * ・効いている切り抜き：役割が切り抜き／上のフォルダのどれも複合パスでない（複合パスの中では内側の役割は効かない）／直下が2つ以上／
- *   一番下が「形を貸せる種類」（`isFillable()`が真の図形、または複合パスのフォルダ）。直線・曲線・弧・開いたパス（塗りの範囲を持たない図形）・
- *   ふつうのフォルダ・切り抜きのフォルダが一番下なら効かない（ふつうのフォルダと同じく中身をそのまま描く）。切り抜きのフォルダが一番下なら、その内側の切り抜きは内側で効く。
+ *   一番下が「形を貸せる種類」（閉じた図形＝`isClosedOutline()`が真は塗りの有無を問わず、塗りのある開いた線＝`fillColor`が文字列の弧・直線・開いたパス、複合パスのフォルダ）。
+ *   塗りのない開いた線・ふつうのフォルダ・切り抜きのフォルダが一番下なら効かない（ふつうのフォルダと同じく中身をそのまま描く）。切り抜きのフォルダが一番下なら、その内側の切り抜きは内側で効く。
+ *   開いた線の形は始点と終点を結んだ形（弧は弓形）。点が2つの直線は面積0なので、塗りがあっても形の内側が無く、上は何も見えない。
  * ・形を貸す範囲：一番下が図形ならその輪郭の内側、複合パスのフォルダなら中の見えている図形すべての輪郭の内側を`evenodd`で数えた所（穴のあいた形）。
  *   線の太さは含まない。複合パスの塗りの有無は問わない。描き方の`clip('evenodd')`と当たりの`isInsideOutline`の偶奇が同じ規則になるよう、図形1つでも`evenodd`にそろえる
  *   （図形1つの塗りは`nonzero`なので、自己交差した閉じたパス（五芒星など）だけは真ん中が形に入らない）。形は毎回今の図形から求める。
@@ -38,7 +39,8 @@ import { isCompoundGroup, listCompoundPaths } from './CompoundPathRules.js';
  */
 
 /**
- * 一番下のアイテムが形を貸せる種類か（`isFillable()`が真の図形、または複合パスのフォルダ）を判定する。この判定はここだけに書く。
+ * 一番下のアイテムが形を貸せる種類か（閉じた図形＝`isClosedOutline()`が真は塗りの有無を問わず、開いた線は塗りのある＝`fillColor`が文字列のときだけ、
+ * または複合パスのフォルダ）を判定する。この判定はここだけに書く。
  * @param {Item} baseItem - 一番下のアイテム
  * @returns {boolean} 形を貸せる種類なら true
  */
@@ -46,7 +48,7 @@ function lendsShape(baseItem) {
     if (baseItem.kind === ITEM_KIND.GROUP) {
         return isCompoundGroup(baseItem);
     }
-    return baseItem.shape.isFillable();
+    return baseItem.shape.isClosedOutline() || typeof baseItem.shape.fillColor === 'string';
 }
 
 /**

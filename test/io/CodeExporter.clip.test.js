@@ -13,6 +13,7 @@ import { listClipLayers } from '../../js/core/ClipGroupRules.js';
 import { listVisibleShapes } from '../../js/core/ItemStateRules.js';
 import { Rect } from '../../js/shapes/Rect.js';
 import { Ellipse } from '../../js/shapes/Ellipse.js';
+import { Path } from '../../js/shapes/Path.js';
 
 const IDENTITY = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
 const METHODS = [
@@ -321,6 +322,17 @@ describe('書き出したJSのdraw: clipの描き方がエディタのdrawUnit�
             assert.deepStrictEqual(exported, editor);
         });
     }
+
+    it('一番下が塗りのある開いたパス・上が円: 結んだ形で切り抜き、エディタと一致する', async () => {
+        const open = new Path([{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 30, y: 50 }], false, '#112233', 4, '#445566');
+        open.id = 'b';
+        const items = [groupItem('c', [{ kind: 'shape', shape: open }, circleItem('t', 20)], { clip: true })];
+        const units = buildUnits(items);
+        assert.equal(units[0].kind, DRAW_UNIT_KIND.CLIP);
+        const { editor, exported } = await recordBoth(items);
+        assert.deepStrictEqual(exported, editor);
+        assert.deepStrictEqual(exported.filter((entry) => entry[0] === 'clip'), [['clip', 'evenodd']]);
+    });
 
     it('clipの後に描く図形は切り抜かれない（clipはrestoreで戻る）', async () => {
         const items = [groupItem('c', [rectItem('b', 0), circleItem('t', 20)], { clip: true }), rectItem('after', 80)];

@@ -194,7 +194,7 @@ Graphite のふるまいを手本に、閉じていないパス・弧・直線�
         *   `DrawElementReader.js` の `readStyle` の第2引数を2章の要件1のとおりの意味（書き出しの `draw` が塗る種類の要素か）に改め、`convertPolyline`（直線・パスとも）・`convertBezierPath`・`convertEllipse` は真、`convertQuadratic` は偽を渡す。JSDoc を合わせる。
         *   テスト：開いたパス（直線の区間・曲線の区間）・弧・直線・点2つのパスに塗りの色を付けたときの `draw` の命令（パス → 塗り → 線。`closePath` しない）・`hitTestFill`（結んだ形の内側は真、外は偽、塗りなしは偽、弧の弓形、直線は常に偽、3点の開いたパスは三角形の内側）・`toDrawElement` の `fillColor`・`fillGradient` を確かめる。`CodeExporter` の見た目の一致に塗りのある開いた図形（開いたパス・開いた曲線のパス・弧・直線、グラデーションの塗りを含む）を足し、「塗れない形に fillColor がある」「closed が true でない polyline/ellipse は塗らない」のテストを新しい決まりに直す（`quadratic` は塗らないまま）。`DrawElementReader` は開いた要素の塗りを読む（`quadratic` は読まない）ことに直す。`PointHitRules` の「塗れない形が fillColor を持っていても内側は空白」は、塗りのある開いた線の内側に当たる・塗りなしは空白に直す。ほかに落ちるテストは、開いた線の塗りを描く・当てる・書く決まりに合わせて直す。
         *   JSDoc の記載漏れが無いことを確かめ、RES の4章「タスク4」に作業内容を記入する。開発資料に影響が出たら追記する。
-*   [ ] タスク5: 切り抜きのフォルダの一番下が塗りのある開いた線なら形を貸す
+*   [x] タスク5: 切り抜きのフォルダの一番下が塗りのある開いた線なら形を貸す
     *   **監査** : あり（切り抜きの判定の変更）
     *   **対象ファイル** :
         *   `./js/core/ClipGroupRules.js` : 更新
@@ -303,7 +303,9 @@ Graphite のふるまいを手本に、閉じていないパス・弧・直線�
 
 ### タスク5: 切り抜きのフォルダの一番下が塗りのある開いた線なら形を貸す
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `ClipGroupRules.js`：`lendsShape` の図形の枝を `isClosedOutline() || typeof fillColor === 'string'` にした。`lendsShape` の JSDoc・先頭の責務定義（図形は `isClosedOutline`・`fillColor`・`isInsideOutline` だけを読む）・決まりのコメント（塗りのある開いた線が形を貸す。開いた線の形は始点と終点を結んだ形。点が2つの直線は面積0）を直した。
+    *   テスト：`ClipGroupRules.test.js` に、塗りのある開いたパス・弧（弓形）・直線（効くが内側は無い）、塗りのない弧・直線（効かない）を足した。`CodeExporter.clip.test.js` に一番下が塗りのある開いたパスの切り抜きの見た目の一致を1つ足した。
+    *   `node --test` 6679件全合格、`node tools/check-rules.js` 合格。開発資料への影響なし。
 
 ### タスク6: 開いた線を塗りの欄・スポイト・グラデーションの対象にする
 *   **作業内容** :
