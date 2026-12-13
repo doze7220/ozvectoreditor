@@ -582,8 +582,8 @@ describe('塗り・線なしの往復（作業データの版5）', () => {
 
     it('serializeの version が 5 である', (t) => {
         silenceWarn(t);
-        assert.equal(DocumentSerializer.serialize(makeFillStrokeShapes()).version, 8);
-        assert.equal(JSON.parse(DocumentSerializer.serializeToString(makeFillStrokeShapes())).version, 8);
+        assert.equal(DocumentSerializer.serialize(makeFillStrokeShapes()).version, 9);
+        assert.equal(JSON.parse(DocumentSerializer.serializeToString(makeFillStrokeShapes())).version, 9);
     });
 });
 
@@ -681,7 +681,7 @@ describe('曲線の区間を持つパスの往復（Phase 09-02b）', () => {
     it('作業データの版は5のまま・図形データのキーは名前・表示・ロックのほかに増えない', () => {
         const path = curvedPath(openPoints, false, ['bezier', 'bezier', 'line']);
         const doc = DocumentSerializer.serialize([path]);
-        assert.equal(doc.version, 8);
+        assert.equal(doc.version, 9);
         assert.deepStrictEqual(Object.keys(doc.shapes[0]), [
             'type', 'id', 'points', 'closed', 'segments', 'strokeColor', 'strokeWidth', 'fillColor',
             'name', 'visible', 'locked',
@@ -737,7 +737,7 @@ describe('曲がり方を持つ区間を含むパスの往復（Phase 09-03a）'
         }
     }
 
-    it('曲線のパスと直線を結合した結果が往復で保たれ、作業データの版は8のまま', (t) => {
+    it('曲線のパスと直線を結合した結果が往復で保たれ、作業データの版は9のまま', (t) => {
         const warn = silenceWarn(t);
         const curve = makeBezierLine(0, 0, 60, 0);
         curve.id = 'c-1';
@@ -753,8 +753,8 @@ describe('曲がり方を持つ区間を含むパスの往復（Phase 09-03a）'
             assertRestoredWithPaths(result, [joined]);
             assert.deepStrictEqual(result.shapes[0].toJSON(), joined.toJSON());
         }
-        assert.equal(DocumentSerializer.serialize([joined]).version, 8);
-        assert.equal(JSON.parse(DocumentSerializer.serializeToString([joined])).version, 8);
+        assert.equal(DocumentSerializer.serialize([joined]).version, 9);
+        assert.equal(JSON.parse(DocumentSerializer.serializeToString([joined])).version, 9);
         assert.equal(warn.mock.callCount(), 0);
     });
 });
@@ -822,7 +822,7 @@ describe('弧を結合した結果の往復（Phase 09-03b）', () => {
                 assertRestoredWithPaths(result, [path]);
                 assert.deepStrictEqual(result.shapes[0].toJSON(), path.toJSON());
                 assert.deepStrictEqual(result.shapes[0].segments, path.segments);
-                assert.equal(DocumentSerializer.serialize([path]).version, 8);
+                assert.equal(DocumentSerializer.serialize([path]).version, 9);
                 assert.equal(warn.mock.callCount(), 0);
             });
         }
@@ -942,7 +942,7 @@ describe('拡大縮小（createTransformed）した図形の往復（Phase 10-01
     it('変換後の図形の作業データは版5で、図形データのキーが名前・表示・ロックのほかに増えない', (t) => {
         silenceWarn(t);
         const doc = DocumentSerializer.serialize(makeTransformedShapes());
-        assert.equal(doc.version, 8);
+        assert.equal(doc.version, 9);
         assert.deepStrictEqual(doc.shapes.map((s) => Object.keys(s)), [
             ['type', 'id', 'points', 'strokeColor', 'strokeWidth', 'fillColor', 'name', 'visible', 'locked'],
             ['type', 'id', 'points', 'closed', 'segments', 'strokeColor', 'strokeWidth', 'fillColor', 'name', 'visible', 'locked'],
@@ -1009,7 +1009,7 @@ describe('回した図形の往復（Phase 10-02）', () => {
         silenceWarn(t);
         const shapes = makeRotatedShapes(ROTATIONS[1].transform).slice(0, 2);
         const doc = DocumentSerializer.serialize(shapes);
-        assert.equal(doc.version, 8);
+        assert.equal(doc.version, 9);
         const result = DocumentSerializer.deserialize(structuredClone(doc));
         assert.deepStrictEqual(result.shapes.map((s) => s.toJSON().points), doc.shapes.map((s) => s.points));
     });
@@ -1130,7 +1130,7 @@ describe('線の端・角の往復（作業データの版6）', () => {
 
     it('版6で端・角のキーを持たない作業データを読むと初期値になる', () => {
         const doc = DocumentSerializer.serialize(makeCapJoinShapes({}));
-        assert.equal(doc.version, 8);
+        assert.equal(doc.version, 9);
         const result = DocumentSerializer.deserialize(structuredClone(doc));
         assert.equal(result.ok, true);
         assert.deepStrictEqual(result.shapes.map((s) => [s.strokeCap, s.strokeJoin]), doc.shapes.map(() => ['butt', 'miter']));

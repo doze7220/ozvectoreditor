@@ -395,10 +395,10 @@ describe('DocumentSerializer: 版5→版6のマイグレーション（線の位
         assert.equal(result.skipped.length, 1);
     });
 
-    it('版8の上限：版8は読め、版9は全体失敗', (t) => {
+    it('版9の上限：版9は読め、版10は全体失敗', (t) => {
         silenceWarn(t);
-        assert.equal(DocumentSerializer.deserialize({ format: 'oz-vector-editor', version: 8, shapes: [] }).ok, true);
-        assert.equal(DocumentSerializer.deserialize({ format: 'oz-vector-editor', version: 9, shapes: [] }).ok, false);
+        assert.equal(DocumentSerializer.deserialize({ format: 'oz-vector-editor', version: 9, shapes: [] }).ok, true);
+        assert.equal(DocumentSerializer.deserialize({ format: 'oz-vector-editor', version: 10, shapes: [] }).ok, false);
     });
 });
 
@@ -554,12 +554,12 @@ describe('DocumentSerializer: 版7→版8のマイグレーション（曲線を
         assert.equal(DocumentSerializer.deserialize(makeVersion7Doc('x')).ok, false);
     });
 
-    it('移した作業データは現行版（版8）で書き出して読み直しても同じ', (t) => {
+    it('移した作業データは現行版（版9）で書き出して読み直しても同じ', (t) => {
         silenceWarn(t);
         const path = makeVersion7Path('a', [[0, 0], [12, 6], [24, 0], [36, 12]], false, [SMOOTH, SMOOTH, SMOOTH], [false, true, false, false]);
         const result = DocumentSerializer.deserialize(makeVersion7Doc([path]));
         const written = DocumentSerializer.serialize(result.items);
-        assert.equal(written.version, 8);
+        assert.equal(written.version, 9);
         const again = DocumentSerializer.deserialize(written);
         assert.deepStrictEqual(again.shapes.map((s) => s.toJSON()), result.shapes.map((s) => s.toJSON()));
     });
@@ -572,5 +572,156 @@ describe('DocumentSerializer: 版5の作業データの線の端・角（移行�
         assert.equal(result.ok, true);
         assert.deepStrictEqual(result.skipped, []);
         assert.deepStrictEqual(result.shapes.map((s) => [s.strokeCap, s.strokeJoin]), [['butt', 'miter'], ['butt', 'miter'], ['butt', 'miter']]);
+    });
+});
+
+/**
+ * 版8の作業データを作る。
+ * @param {*} shapes - shapesに入れる値
+ * @returns {object} 版8の作業データ
+ */
+function makeVersion8Doc(shapes) {
+    return { format: 'oz-vector-editor', version: 8, shapes };
+}
+
+/**
+ * 版8の図形の要素（塗りの有無を指定できる）を作る。要素の中身は版9への移行が見るキーだけ（読み込みは別のテストで見る）。
+ * @param {string} type - 'path'・'arc'・'line'・'rect'・'circle'
+ * @param {string} id - id
+ * @param {*} fillColor - fillColorの値
+ * @param {object} [extra] - 足すキー（closed・visibleなど）
+ * @returns {object} 図形の要素
+ */
+function makeVersion8Item(type, id, fillColor, extra = {}) {
+    return { type, id, points: [{ x: 0, y: 0 }, { x: 10, y: 10 }], strokeColor: '#000000', strokeWidth: 2, fillColor, ...extra };
+}
+
+/**
+ * 移行の関数は公開されないので、版8の作業データを読む前の変換だけを確かめるため、`deserialize`の結果ではなく、
+ * 版8のデータを`deserialize`した後で書き出した作業データ（`serialize`）の`fillColor`を読む。
+ * @param {object[]} shapes - 版8の`shapes`
+ * @returns {object[]} 書き出した作業データの`shapes`
+ */
+function migrateAndWrite(shapes) {
+    const result = DocumentSerializer.deserialize(makeVersion8Doc(shapes));
+    assert.equal(result.ok, true);
+    return DocumentSerializer.serialize(result.items).shapes;
+}
+
+describe('DocumentSerializer: 版8→版9のマイグレーション（開いた線の塗りを塗りなしにする）', () => {
+    const path2 = (id, fillColor, extra) => ({
+        type: 'path', id, points: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }], closed: false,
+        segments: [{ kind: 'line' }, { kind: 'line' }], strokeColor: '#000000', strokeWidth: 2, fillColor, ...extra,
+    });
+    const closedPath = (id, fillColor) => ({
+        type: 'path', id, points: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }], closed: true,
+        segments: [{ kind: 'line' }, { kind: 'line' }, { kind: 'line' }], strokeColor: '#000000', strokeWidth: 2, fillColor,
+    });
+    const arc = (id, fillColor) => ({
+        type: 'arc', id, points: [{ x: 10, y: 0 }, { x: 0, y: 0 }, { x: 0, y: -10 }, { x: -10, y: 0 }, { x: 0, y: 10 }],
+        strokeColor: '#000000', strokeWidth: 2, fillColor,
+    });
+    const migrate = (shapes) => DocumentSerializer.deserialize(makeVersion8Doc(shapes));
+    const fills = (shapes) => shapes.map((s) => (s.type === 'group' ? s.children.map((c) => c.fillColor) : s.fillColor));
+
+    it('開いたパス・弧・直線の塗りが null になる', (t) => {
+        silenceWarn(t);
+        const out = migrateAndWrite([path2('p', '#ff0000'), arc('a', '#00ff00'), { ...makeVersion8Item('line', 'l', '#0000ff') }]);
+        assert.deepStrictEqual(fills(out), [null, null, null]);
+    });
+
+    it('閉じたパス・四角・円は変わらない', (t) => {
+        silenceWarn(t);
+        const rect = { type: 'rect', id: 'r', points: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }], strokeColor: '#000000', strokeWidth: 2, fillColor: '#111111' };
+        const circle = { type: 'circle', id: 'c', points: [{ x: 10, y: 0 }, { x: 0, y: 0 }, { x: 0, y: -10 }, { x: -10, y: 0 }, { x: 0, y: 10 }], strokeColor: '#000000', strokeWidth: 2, fillColor: '#222222' };
+        const out = migrateAndWrite([closedPath('cp', '#333333'), rect, circle]);
+        assert.deepStrictEqual(fills(out), ['#333333', '#111111', '#222222']);
+    });
+
+    it('fillGradient は残り、文字列でない fillColor はそのまま', (t) => {
+        silenceWarn(t);
+        const gradient = { type: 'linear', stops: [{ offset: 0, color: '#000000' }, { offset: 1, color: '#ffffff' }], origin: { x: 0, y: 0 }, unitX: { x: 10, y: 0 }, unitY: { x: 0, y: 10 } };
+        const doc = makeVersion8Doc([{ ...path2('p', '#ff0000'), fillGradient: gradient }, path2('q', null), path2('bad', 5)]);
+        const migrated = migrate(doc.shapes);
+        assert.equal(migrated.ok, true);
+        assert.equal(migrated.shapes.length, 2);
+        assert.deepStrictEqual(migrated.shapes[0].fillGradient, gradient);
+        assert.equal(migrated.shapes[0].fillColor, null);
+        assert.equal(migrated.skipped.length, 1);
+    });
+
+    it('通常のフォルダ・切り抜きのフォルダの中もたどる', (t) => {
+        silenceWarn(t);
+        const out = migrateAndWrite([
+            { type: 'group', id: 'g', name: 'g', visible: true, locked: false, children: [path2('p', '#ff0000'), { type: 'group', id: 'h', name: 'h', visible: true, locked: false, children: [arc('a', '#00ff00')] }] },
+            { type: 'group', id: 'k', name: 'k', visible: true, locked: false, clip: true, children: [closedPath('c', '#123456'), path2('q', '#ff0000')] },
+        ]);
+        assert.equal(out[0].children[0].fillColor, null);
+        assert.equal(out[0].children[1].children[0].fillColor, null);
+        assert.equal(out[1].children[0].fillColor, '#123456');
+        assert.equal(out[1].children[1].fillColor, null);
+    });
+
+    it('効いている複合パスの一番下は残り、ほかの開いた線は null になる（入れ子のフォルダも描画順に含める）', (t) => {
+        silenceWarn(t);
+        const out = migrateAndWrite([
+            { type: 'group', id: 'cp', name: 'cp', visible: true, locked: false, compound: true, children: [
+                { type: 'group', id: 'in', name: 'in', visible: true, locked: false, compound: true, children: [path2('b', '#aa0000'), path2('c', '#bb0000')] },
+                path2('d', '#cc0000'),
+            ] },
+        ]);
+        assert.deepStrictEqual(out[0].children[0].children.map((s) => s.fillColor), ['#aa0000', null]);
+        assert.equal(out[0].children[1].fillColor, null);
+    });
+
+    it('一番下が隠れていれば、次の見えている図形までは残る', (t) => {
+        silenceWarn(t);
+        const out = migrateAndWrite([
+            { type: 'group', id: 'cp', name: 'cp', visible: true, locked: false, compound: true, children: [
+                path2('h', '#aa0000', { visible: false }),
+                { type: 'group', id: 'hid', name: 'hid', visible: false, locked: false, children: [path2('h2', '#bb0000')] },
+                path2('v', '#cc0000'),
+                path2('w', '#dd0000'),
+            ] },
+        ]);
+        assert.deepStrictEqual(out[0].children.map((s) => (s.type === 'group' ? s.children[0].fillColor : s.fillColor)), ['#aa0000', '#bb0000', '#cc0000', null]);
+    });
+
+    it('compound と clip が両方 true のフォルダはふつうのフォルダ扱い', (t) => {
+        silenceWarn(t);
+        const out = migrateAndWrite([
+            { type: 'group', id: 'g', name: 'g', visible: true, locked: false, compound: true, clip: true, children: [path2('p', '#ff0000')] },
+        ]);
+        assert.equal(out[0].children[0].fillColor, null);
+    });
+
+    it('入力を書き換えない', (t) => {
+        silenceWarn(t);
+        const shapes = [
+            path2('p', '#ff0000'),
+            { type: 'group', id: 'g', name: 'g', visible: true, locked: false, children: [arc('a', '#00ff00')] },
+            { type: 'group', id: 'cp', name: 'cp', visible: true, locked: false, compound: true, children: [path2('b', '#aa0000'), path2('c', '#bb0000')] },
+        ];
+        const doc = makeVersion8Doc(shapes);
+        const before = JSON.stringify(doc);
+        migrate(doc.shapes);
+        DocumentSerializer.deserialize(doc);
+        assert.equal(JSON.stringify(doc), before);
+    });
+
+    it('版7以前の作業データも版9まで移る', (t) => {
+        silenceWarn(t);
+        const doc = { format: 'oz-vector-editor', version: 7, shapes: [{ ...path2('p', '#ff0000') }] };
+        const result = DocumentSerializer.deserialize(doc);
+        assert.equal(result.ok, true);
+        assert.equal(result.shapes[0].fillColor, null);
+        assert.equal(DocumentSerializer.serialize(result.items).version, 9);
+    });
+
+    it('版9の作業データは移行を通らず、開いた線の塗りが保たれる', (t) => {
+        silenceWarn(t);
+        const result = DocumentSerializer.deserialize({ format: 'oz-vector-editor', version: 9, shapes: [path2('p', '#ff0000')] });
+        assert.equal(result.ok, true);
+        assert.equal(result.shapes[0].fillColor, '#ff0000');
     });
 });

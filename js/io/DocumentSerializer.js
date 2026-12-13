@@ -24,10 +24,11 @@ const DOCUMENT_FORMAT = 'oz-vector-editor';
  * 受理しない値・`compound`との両方`true`はふつうのフォルダに補う（読み飛ばさない）。古い版の中の`clip`は版6→7の変換で除く。
  * 役割の意味（効き方）は`core/FolderRoleRules.js`・`core/ClipGroupRules.js`にある。
  * 版8は曲線をすべて、点から出るヒゲ（引っ張る点）で曲がり方を決める`'bezier'`の区間にそろえる（版7以前の`'smooth'`の区間・`corners`・`curve`は版7→8の変換で移す）。
+ * 版9は開いた線（開いたパス・弧・直線）も`fillColor`が文字列なら塗る（始点と終点を結んだ形の内側）。版8以前の開いた線の`fillColor`は版8→9の変換で`null`にする（複合パスの一番下の図形は除く）。
  * 版を上げずに図形・フォルダの要素のキー・値を足す・変えるときも、`guide/OZVE_GUIDE.md`の説明と例を直す（例の`version`だけでなく、本文に直書きした版の数も直す。テストが見るのは例の`version`だけ）。
  * @type {number}
  */
-const CURRENT_DOCUMENT_VERSION = 8;
+const CURRENT_DOCUMENT_VERSION = 9;
 
 /**
  * 作業データのフォルダの要素の`type`の値（作業データ上の識別子。エディタの中のアイテムの`kind`とは別）。
@@ -378,6 +379,85 @@ function migrateVersion7To8(doc) {
 }
 
 /**
+ * 版8の図形の要素が開いた線（開いたパス・弧・直線）で、`fillColor`が文字列（塗りあり）か。
+ * 開いたパスは`type: 'path'`で`closed`が`true`でないもの、弧は`type: 'arc'`、直線は`type: 'line'`。
+ * @param {*} item - 図形の要素（`type: 'group'`でないもの）
+ * @returns {boolean} 開いた線で塗りがあれば true
+ */
+function isFilledOpenLineElement(item) {
+    if (typeof item !== 'object' || item === null || Array.isArray(item)) return false;
+    if (typeof item.fillColor !== 'string') return false;
+    return (item.type === 'path' && item.closed !== true) || item.type === 'arc' || item.type === 'line';
+}
+
+/**
+ * 版8の作業データを版9へ変換する（開いた線の塗りを塗りなしにする）。
+ * 版9から開いた線（開いたパス・弧・直線）も`fillColor`が文字列なら塗る（始点と終点を結んだ形の内側）。版8以前は開いた線を塗らなかったため、
+ * 今の見た目を保つよう、`shapes`の要素を再帰でたどり、開いた線の要素の`fillColor`が文字列なら`null`にした新しいオブジェクトにする。
+ * `fillGradient`は残す（塗りの有無は`fillColor`だけで決まるので見た目は変わらない）。`fillColor`が文字列でない値はそのまま
+ * （受理しない値の要素は今までどおり読み飛ばされる）。閉じた図形（四角・円・閉じたパス）・フォルダ以外のほかの要素は変えない。
+ * 例外：効いている複合パスのフォルダ（`type: 'group'`で`compound === true`かつ`clip !== true`、かつ上に効いている複合パスが無い。
+ * `FolderRoleRules.readFolderRole`と同じ決まり）の中では、子孫の図形を描画順（`children`の順、フォルダは中を展開）に並べ、
+ * 「隠れていない最初の図形」（その図形と複合パスのフォルダの間のフォルダ・図形自身の`visible`がどれも`false`でない）までは変えない。
+ * 複合パスの塗りは、見えている最初の図形（一番下の図形）の`fillColor`で決まり、開いた図形も結んだ形として今も塗っているため、
+ * 一番下の図形の値を消すと複合パスの塗りが消えるから。それより前の隠れた図形は、表示を戻すと一番下になるので残す。
+ * それより後の開いた線は上の規則で`null`にする。複合パスの中の入れ子のフォルダ（内側の複合パス・切り抜きの役割は効かない）もこの並びに含める。
+ * 複合パスのフォルダ自身とその上のフォルダの表示は中の図形すべてに同じく効くので見ない。
+ * 版を上げた理由：版8までしか知らない古いエディタが版9のデータ（開いた線の塗りを描く前提）を開くと見た目が変わるため
+ * （版を上げれば、版9の作業データを古いエディタで開くと全体が断られる）。旧版の知識（複合パスの一番下の決まり）はこの関数の中だけに置く。
+ * 引数を書き換えない（変わらない要素は元の値のまま）。極端に深い・循環する入れ子は再帰の限界の例外になる（全体の読み込み失敗）。
+ * @param {Object} doc - 版8の作業データ（プレーンオブジェクト）
+ * @returns {Object} 版9の作業データ（新しいオブジェクト）
+ */
+function migrateVersion8To9(doc) {
+    /**
+     * 開いた線の塗りを`null`にした要素を返す（塗りのある開いた線でなければ元の値）。
+     * @param {*} item - 図形の要素
+     * @returns {*} 移した要素
+     */
+    const clearOpenFill = (item) => (isFilledOpenLineElement(item) ? { ...item, fillColor: null } : item);
+    /**
+     * 要素1つを、複合パスの外の規則で再帰して移す。
+     * @param {*} item - `shapes`・`children`の要素
+     * @returns {*} 移した要素
+     */
+    const convert = (item) => {
+        if (typeof item !== 'object' || item === null || Array.isArray(item)) return item;
+        if (item.type !== GROUP_TYPE) return clearOpenFill(item);
+        if (!Array.isArray(item.children)) return item;
+        if (item.compound === true && item.clip !== true) return { ...item, children: convertCompoundChildren(item.children) };
+        return { ...item, children: item.children.map(convert) };
+    };
+    /**
+     * 効いている複合パスのフォルダの`children`を、一番下の図形（隠れていない最初の図形）までは残して移す。
+     * @param {Array} children - 複合パスのフォルダの`children`
+     * @returns {Array} 移した`children`
+     */
+    const convertCompoundChildren = (children) => {
+        let foundBottom = false;
+        /**
+         * 並びを描画順にたどる。
+         * @param {Array} list - 要素の配列
+         * @param {boolean} hiddenAbove - 複合パスのフォルダより下のフォルダのどれかが`visible: false`か
+         * @returns {Array} 移した配列
+         */
+        const walk = (list, hiddenAbove) => list.map((item) => {
+            if (typeof item !== 'object' || item === null || Array.isArray(item)) return item;
+            if (item.type === GROUP_TYPE) {
+                if (!Array.isArray(item.children)) return item;
+                return { ...item, children: walk(item.children, hiddenAbove || item.visible === false) };
+            }
+            if (foundBottom) return clearOpenFill(item);
+            if (!hiddenAbove && item.visible !== false) foundBottom = true;
+            return item;
+        });
+        return walk(children, false);
+    };
+    const shapes = Array.isArray(doc.shapes) ? doc.shapes.map(convert) : doc.shapes;
+    return { ...doc, version: 9, shapes };
+}
+
+/**
  * 作業データ形式のマイグレーション表。
  * キー＝変換元の版n、値＝「版nの作業データ（プレーンオブジェクト）を受け取り、版n+1の作業データを新しいオブジェクトとして返す関数」。
  * 関数は引数を書き換えてはならない（旧版の入力は、`deserialize`の呼び出し元の作業データそのものが渡るため）。
@@ -405,13 +485,14 @@ function migrateVersion7To8(doc) {
  * 版5→版6（migrateVersion5To6。図形の要素から`strokePosition`のキーを除く＝中央。版5以前に線の位置の意味は無い）。
  * 版6→版7（migrateVersion6To7。図形・フォルダの要素から`opacity`のキーを除く＝100%、フォルダの要素から`clip`のキーも除く＝切り抜きなし。版6以前に不透明度・切り抜きの意味は無い）、
  * 版7→版8（migrateVersion7To8。パスの`'smooth'`の区間を引っ張る点を持つ`'bezier'`にし`corners`を除く・曲線の図形`curve`を頂点2つの`'bezier'`1つのパスにする。フォルダの中も）。
+ * 版8→版9（migrateVersion8To9。開いた線（開いたパス・弧・直線）の文字列の`fillColor`を`null`にする。効いている複合パスの一番下の図形（と、それより前の隠れた図形）は除く。フォルダの中も）。
  * 線の端・角は移行を持たない（版5以前の作業データにはキーが無く、読むと初期値になる）。
  * @type {Readonly<Object<number, (doc: Object) => Object>>}
  */
-const MIGRATIONS = Object.freeze({ 1: migrateVersion1To2, 2: migrateVersion2To3, 3: migrateVersion3To4, 4: migrateVersion4To5, 5: migrateVersion5To6, 6: migrateVersion6To7, 7: migrateVersion7To8 });
+const MIGRATIONS = Object.freeze({ 1: migrateVersion1To2, 2: migrateVersion2To3, 3: migrateVersion3To4, 4: migrateVersion4To5, 5: migrateVersion5To6, 6: migrateVersion6To7, 7: migrateVersion7To8, 8: migrateVersion8To9 });
 
 /**
- * 作業データ形式（現行版8）の最上位の形。知らないキーは最上位・図形の要素・フォルダの要素とも読まない。
+ * 作業データ形式（現行版9）の最上位の形。知らないキーは最上位・図形の要素・フォルダの要素とも読まない。
  * 要素に`kind`は出ない（図形は`type`で、フォルダは`type: 'group'`で表す）。
  * 図形の要素は`{ type, id, points, strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor, (fillGradient), name, visible, locked, (opacity) }`（pathは`closed`・`segments`が加わる）。
  * `strokeCap`（線の端）・`strokeJoin`（線の角）は全図形が持ち（効かない形でも値を保つ）、`strokeCap`が`'round'`・`'square'`、`strokeJoin`が`'round'`・`'bevel'`のときだけ書く（初期値の`'butt'`・`'miter'`はキーを書かず、キーが無ければ切り落とし・とがった角）。読むときは`'butt'`・`'miter'`も受理し、受理しない値（`null`を含む）はその図形をエラー（読み飛ばし）にする。版は6のまま上げない。
@@ -419,10 +500,10 @@ const MIGRATIONS = Object.freeze({ 1: migrateVersion1To2, 2: migrateVersion2To3,
  * `opacity`（不透明度）は図形の要素・フォルダの要素が持ち、`locked`の直後（フォルダでは`collapsed`・`compound`の前）に0〜99の整数のときだけ書く（100はキーを書かず、キーが無ければ100%）。値は行の属性で、図形データ（`toJSON`）には入らない。読むときは要素の値をそのまま行へ写し、`resolveItems`が受理しない値（範囲外・整数でない・数でない）を100%に補う（その図形・フォルダを読み飛ばさない）。古い版の中の`opacity`は版6→7の変換で除く。効く値・欄の対象の規則は`core/ShapeOpacityRules.js`、描き方は`core/OpacityLayerRenderer.js`。
  * `strokePosition`（線の位置）は閉じた図形（四角・円・閉じたパス）で`'inside'`・`'outside'`のときだけ書き、キーが無ければ中央。読むときは`'center'`も受理し、3つ以外の値はその図形をエラー（読み飛ばし）にする。開いた線（直線・曲線・弧・開いたパス）は値を読んでも中央（図形の値は`null`）。
  * フォルダの要素は`{ type: 'group', id, name, visible, locked, (opacity), (collapsed), (compound), (clip), children }`（`collapsed: true`は閉じているときだけ書く。無ければ開いている。`compound: true`は複合パスのときだけ、`clip: true`は切り抜きのときだけ書く（同時には書かない）。どちらも無ければ普通のフォルダ。役割の意味は`core/FolderRoleRules.js`・`core/ClipGroupRules.js`。`children`は図形・フォルダの要素の配列。空でもよい）。
- * strokeColorは色の文字列またはnull（線なし）、fillColorは色の文字列またはnull（塗りなし。キーが無ければnullとして読む）。
+ * strokeColorは色の文字列またはnull（線なし）、fillColorは色の文字列またはnull（塗りなし。キーが無ければnullとして読む）。開いた線（開いたパス・弧・直線）も`fillColor`が文字列なら塗る（版9）。
  * @typedef {Object} DocumentData
  * @property {string} format 作業データ形式の識別子（'oz-vector-editor'）
- * @property {number} version 作業データ形式の版番号（1以上の整数。シリアライズは常に現行版の8）
+ * @property {number} version 作業データ形式の版番号（1以上の整数。シリアライズは常に現行版の9）
  * @property {Array<Object>} shapes 図形の要素・フォルダの要素の配列（描画順。フォルダは自身の次にその中身が並ぶ順で重なる）
  */
 

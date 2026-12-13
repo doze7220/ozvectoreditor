@@ -161,10 +161,10 @@ describe('SpriteSerializer.serialize: アイテムの入れ子', () => {
         const data = SpriteSerializer.serialize(items);
         assert.equal(data.formatVersion, 7);
         assert.deepEqual(data.source, DocumentSerializer.serialize(items));
-        assert.equal(data.source.version, 8);
+        assert.equal(data.source.version, 9);
         assert.equal(DocumentSerializer.deserialize(data.source).shapes.length, 6);
         const work = DocumentSerializer.serialize(items);
-        assert.equal(work.version, 8);
+        assert.equal(work.version, 9);
         assert.equal(DocumentSerializer.deserialize(work).shapes.length, 6);
     });
 

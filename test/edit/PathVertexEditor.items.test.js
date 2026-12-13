@@ -210,7 +210,7 @@ test('何も変わらないときは履歴に入らない', () => {
     assert.equal(model.getShapes().length, 2);
 });
 
-test('作業データの往復で結果のパスが保たれ、版は8のまま', () => {
+test('作業データの往復で結果のパスが保たれ、版は9のまま', () => {
     const curve = new Path([{ x: 0, y: 0 }, { x: 20, y: 30 }, { x: 40, y: 20 }], false, '#000000', 2, null, 'line');
     curve.id = 'shape-2';
     const { model, editor } = setupReal(
@@ -224,7 +224,7 @@ test('作業データの往復で結果のパスが保たれ、版は8のまま'
     assert.equal(editor.removeSelectedVertices(), true);
 
     const document = DocumentSerializer.serialize(model.getItems());
-    assert.equal(document.version, 8);
+    assert.equal(document.version, 9);
     const text = JSON.stringify(document);
     const restored = DocumentSerializer.deserialize(JSON.parse(text));
     assert.equal(JSON.stringify(DocumentSerializer.serialize(restored.items)), text);
