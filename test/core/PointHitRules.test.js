@@ -150,7 +150,7 @@ describe('classifyPointHit: 空白と見えない図形', () => {
         assert.equal(classifyPointHit([plain], selectedBy([]), 70, 30, TOLERANCE).bodyId, null);
     });
 
-    test('塗れない形（弧）がfillColorを持っていても内側は空白', () => {
+    test('弧に円の式を使わない（弓形の外の点は塗りがあっても当たらない）', () => {
         const arc = new Ellipse(100, 100, 200, 0, 'arc', '#000000', 2, '#ff0000');
         arc.id = 'arc';
         const hit = classifyPointHit([arc], selectedBy([]), 100, 130, TOLERANCE);

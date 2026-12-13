@@ -540,7 +540,7 @@ export class Ellipse {
      * 回した・裏返した円も局所座標で判定するため、傾いた楕円の内側で正しく働く。注意：円の式は弧に使わない。扇形など円・弧以外の種別を増やすときは本メソッドの式を見直すこと。
      * @param {number} x - 判定するX座標（ワールド座標）
      * @param {number} y - 判定するY座標（ワールド座標）
-     * @returns {boolean} 塗られていて、かつ楕円の内側（境界を除く）ならtrue
+     * @returns {boolean} 塗られていて、円なら楕円の内側（境界を除く）、弧なら弓形の内側（`isInsideOutline`）ならtrue
      */
     hitTestFill(x, y) {
         if (typeof this.fillColor !== 'string') {

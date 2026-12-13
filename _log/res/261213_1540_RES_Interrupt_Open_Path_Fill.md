@@ -349,6 +349,13 @@ Graphite のふるまいを手本に、閉じていないパス・弧・直線�
     *   5章の「テストプレイで目で確かめてほしい箇所」に、REQ のテストプレイの項目のうち自動テストで確かめられないものをまとめてある（開いた線の塗りの見た目、グラデーション、切り抜き、PNG出力・確認用ページ、既存データの見た目、サムネイル）。
     *   5章の重複を整理した（壊れたデータの項目を「移行で一番下を決められないまれな場合」にまとめた）。4章タスク6の削ったテスト2件の理由を実際に合わせて直した。
 
+### 通しの監査の指摘の修正
+*   **作業内容** :（JSDoc・題名・RES の文言のみ。動作は変えていない）
+    *   `Ellipse.hitTestFill` の `@returns` を「円なら楕円の内側（境界を除く）、弧なら弓形の内側（`isInsideOutline`）」に直した。
+    *   `ShapeStyleEditor.setFillType` の JSDoc の「複合パスの一番下が変えられないなど」の例を、「今の規則では反映先が0のときに限られる」に直した（同ファイルに同じ例は他に無い）。5章のタスク6の補足も「到達しない（コードは残した）」の趣旨に直した。
+    *   `PointHitRules.test.js:153` のテスト題名を「弧に円の式を使わない（弓形の外の点は塗りがあっても当たらない）」に直した（中身は不変）。5章の「直さなかった古い題名」の一覧から外した。
+    *   `ShapeDataValidation.js` の「（または面積0の直線）」を「（または面積0の線：点が2つの直線・パス）」に直した。
+
 ## 5. 懸念事項・要確認ポイント
 *   **REQ の【関係する範囲】の外を変える・読むもの**：
     *   `js/shapes/Rect.js` は REQ では「比べるためだけに読む」だが、共通メソッド `isClosedOutline()` を全図形が持たないと `ClipGroupRules`・`StrokeCapJoin`・`VectorModel` が四角で呼べないため、タスク1で足す。塗りの条件の書き方（タスク4）と `isFillable()` の JSDoc（タスク6）も他の図形にそろえる。四角の見た目・当たり・書き出しは変わらない。
@@ -356,7 +363,7 @@ Graphite のふるまいを手本に、閉じていないパス・弧・直線�
     *   `js/core/FolderRoleRules.js` の `readFolderRole`・`js/core/ItemStateRules.js` の `listItemStates`・`js/core/ItemAttributeRules.js` の `visible` の補いを、移行で複合パスの一番下を決める規則（役割・隠れているか）を `CompoundPathRules.listCompoundPaths` と同じにするために読んだ。変えない（移行は `DocumentSerializer` の中に同じ規則を旧版の知識として書く）。
     *   テストの版の数・`isFillable` の使い方を確かめるため、`test/` を grep で読んだ。
 *   **`isFillable()` を残すこと**：全図形で真になり、`StylePanelRules`・`CompoundPathRules` の絞り込みは素通りになる。塗りの欄の対象を決める口として残す（消すのは本REQの範囲外）。消すかは後の判断に任せる。
-*   **タスク6の補足**：`isFillable()` が全図形で真になったため、`ShapeStyleEditor` の「塗りの反映先が0なら `false`」の枝は、複合パスの一番下が変えられない等でしか通らない（コードは今のまま残した）。ブラウザで、開いた線を選んで塗りの欄・グラデーションのツール・スポイトが効くことを目視で確かめてほしい。
+*   **タスク6の補足**：`isFillable()` が全図形で真になったため、`ShapeStyleEditor` の「塗りの反映先が0なら `false`」の枝は、今の規則では「選んだ図形が0」のときのほかは到達しない（変えられない複合パスは反映先と塗る図形の両方から外れるため。コードは残した）。ブラウザで、開いた線を選んで塗りの欄・グラデーションのツール・スポイトが効くことを目視で確かめてほしい。
 *   **複合パスの一番下の開いた線のサムネイル**：移行は複合パスの一番下の図形の `fillColor` を残すので、その図形（開いた線）のサムネイル（図形の一覧。図形自身の `draw` で描く）は、今までと違い塗りが見えるようになる（複合パスの塗りの色と同じ）。キャンバスの見た目は変わらない。発注者に確かめてほしい。
 *   **移行で一番下を決められないまれな場合（壊れたデータ。タスク2の指摘）**：複合パスの中の一番下の図形の要素が壊れていて（受理しない値で）読み込み時に読み飛ばされるときは、移行はその要素を一番下とみなすため、実際の一番下（次の図形）の開いた線の塗りが `null` になり、複合パスの塗りが消える。エディタが書いたデータには現れない（壊れたデータのみの話で、対応はしない）。
 *   **移行の後に操作で見た目が変わる場合**：複合パスの中の切り抜きのフォルダ（複合パスの中では効かない）の一番下が、複合パスの一番下として塗りを残した開いた線のとき、複合パスをふつうのフォルダに戻すと、その切り抜きが効くようになる。まれで、操作の結果として受け入れる。
@@ -370,7 +377,7 @@ Graphite のふるまいを手本に、閉じていないパス・弧・直線�
 
 *   **タスク2の補足**：複合パスの一番下の判定で、図形自身の `visible: false` も「隠れている」に含めた（`listCompoundPaths` が `ItemStateRules` の `hidden`＝自分の表示切も含むのと同じにするため。RES 文面は間のフォルダだけを挙げていた）。
 
-*   **タスク9の補足（直さなかった古い題名・コメント）**：`test/` の次はテスト題名・コメントの「塗れない形」が、開いた線も塗れる今の決まりと合わない言い方で残っている（タスク9の範囲外。挙動は正しい）：`CompoundPathRenderer.test.js:94`・`CompoundPathRules.test.js:184`・`PointHitRules.compound.test.js:157`・`PointHitRules.test.js:153`・`CompoundStyle.test.js:159`・`PathConvertEditor.items.test.js:126`・`StyleEyedropper.test.js:32`・`StylePanelRules.test.js:54,65,278`・`DocumentSerializer.roundtrip.test.js:547`・`DrawElementReader.compound.test.js:99`・`FileContentReader.test.js:322,398`・`SpriteSerializer.compound.test.js:93`・`SpriteSerializer.test.js:356,435`・`CodeExporter.test.js:274`・`Path`/`Ellipse`/`Line`/`Rect` テストの責務行・`StrokePosition.test.js:45,54`（この2つは「塗れる形」＝閉じた形の意味で `isClosedOutline` と読み替える）。
+*   **タスク9の補足（直さなかった古い題名・コメント）**：`test/` の次はテスト題名・コメントの「塗れない形」が、開いた線も塗れる今の決まりと合わない言い方で残っている（タスク9の範囲外。挙動は正しい）：`CompoundPathRenderer.test.js:94`・`CompoundPathRules.test.js:184`・`PointHitRules.compound.test.js:157`・`CompoundStyle.test.js:159`・`PathConvertEditor.items.test.js:126`・`StyleEyedropper.test.js:32`・`StylePanelRules.test.js:54,65,278`・`DocumentSerializer.roundtrip.test.js:547`・`DrawElementReader.compound.test.js:99`・`FileContentReader.test.js:322,398`・`SpriteSerializer.compound.test.js:93`・`SpriteSerializer.test.js:356,435`・`CodeExporter.test.js:274`・`Path`/`Ellipse`/`Line`/`Rect` テストの責務行・`StrokePosition.test.js:45,54`（この2つは「塗れる形」＝閉じた形の意味で `isClosedOutline` と読み替える）。
 *   **タスク9の補足（`PathJoinRules` の閉じる）**：`buildClosedPath` の JSDoc の「開いたパスの塗りが閉じることで現れる」は、閉じた輪郭になると結んだ辺にも線が引かれる、という意味に改めた。
 
 ### エンジンへの連絡票（そのまま貼れる）
