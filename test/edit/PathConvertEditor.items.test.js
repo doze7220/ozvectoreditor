@@ -130,7 +130,7 @@ test('変換した図形は閉じたパス・開いたパスのまま塗れる�
         item(new Ellipse(0, 0, 10, 20, 'arc'), 'a'),
         item(new Path([{ x: 0, y: 0 }, { x: 1, y: 1 }], false), 'p')
     ], ['r', 'c', 'a']);
-    const fillable = () => model.getShapes().map((s) => s.isFillable());
+    const fillable = () => model.getShapes().map((s) => s.isClosedOutline());
     const before = fillable();
     assert.equal(editor.convertSelected(), true);
     assert.deepEqual(fillable(), before);

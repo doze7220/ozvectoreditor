@@ -548,7 +548,7 @@ describe('塗り・線なしの往復（作業データの版5）', () => {
             const warn = silenceWarn(t);
             const shapes = makeFillStrokeShapes();
             const result = route.run(shapes);
-            const unfillable = result.shapes.filter((s) => !s.isFillable());
+            const unfillable = result.shapes.filter((s) => !s.isClosedOutline());
             assert.deepStrictEqual(unfillable.map((s) => s.type), ['line', 'path', 'arc', 'path', 'line']);
             assert.deepStrictEqual(
                 unfillable.map((s) => s.fillColor),
@@ -564,7 +564,7 @@ describe('塗り・線なしの往復（作業データの版5）', () => {
             const result = route.run([star]);
             assertRestoredWithPaths(result, [star]);
             assert.equal(result.shapes[0].fillColor, '#ffff00');
-            assert.equal(result.shapes[0].isFillable(), true);
+            assert.equal(result.shapes[0].isClosedOutline(), true);
             assert.equal(warn.mock.callCount(), 0);
         });
 

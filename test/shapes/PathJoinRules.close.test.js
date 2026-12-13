@@ -145,7 +145,7 @@ describe('1本の結合（閉じる）の結果と押せる見た目', () => {
         assert.equal(data.strokeColor, '#112233');
         assert.equal(data.strokeWidth, 3);
         assert.equal(data.fillColor, '#ff0000');
-        assert.equal(plan.path.isFillable(), true);
+        assert.equal(plan.path.isClosedOutline(), true);
     });
 
     it('左右に裏返した弧・縦に長い弧も閉じる（点は chainSourceOf の始点・頂上・終点）', () => {

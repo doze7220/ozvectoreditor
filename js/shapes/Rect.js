@@ -17,8 +17,8 @@ const RECT_POINT_COUNT = 4;
 
 /**
  * 矩形の図形クラス（図形種別`'rect'`）。頂点は`points[0]`＝topLeft、`[1]`＝topRight、`[2]`＝bottomRight、`[3]`＝bottomLeft（4頂点独立）。
- * 共通メソッド契約（23メソッド：draw・drawHover・hitTest・hitTestHandle・setVertex・translate・
- * updateDraftEnd・getVertexIndexForHandle・intersectsRect・toJSON・static fromJSON・toDrawElement・isFillable・hitTestFill・drawOutline・getHandlePosition・getVertexHandleNames・createTransformed・appendOutline・isInsideOutline・getStrokeCapJoinUse・getBezierHandles・createWithBezierHandle）を自律実装する。座標はすべてワールド座標。
+ * 共通メソッド契約（24メソッド：draw・drawHover・hitTest・hitTestHandle・setVertex・translate・
+ * updateDraftEnd・getVertexIndexForHandle・intersectsRect・toJSON・static fromJSON・toDrawElement・isFillable・hitTestFill・drawOutline・getHandlePosition・getVertexHandleNames・createTransformed・appendOutline・isInsideOutline・getStrokeCapJoinUse・getBezierHandles・createWithBezierHandle・isClosedOutline）を自律実装する。座標はすべてワールド座標。
  * `topLeft`等は論理名で、見た目の位置を保証しない（右下から左上へ作図すると`points[0]`は見た目の右下になる）。
  * スタイルの読み書きのための図形クラスのメソッドは契約に無い（スタイルは共通プロパティ`strokeColor`・`strokeWidth`・`strokePosition`・`strokeCap`・`strokeJoin`・`fillColor`・`fillGradient`として読まれ、書き換えは`VectorModel.updateShapeStyles`が行う）。
  * 契約のメソッドの用途（呼ぶ側の用途）：`getHandlePosition`は頂点のハンドルのドラッグで、押した点とほかの選んだ頂点の押下時の位置（ほかの頂点を押した点と同じ量だけ動かす基準）を得るため、`getVertexHandleNames`は頂点の選択の表示と当たりの絞り込みのため、
@@ -55,7 +55,7 @@ export class Rect {
         /** @type {string|null} 塗りの色。nullは塗りなし。塗れない形でも保持する（描かないだけ） */
         this.fillColor = fillColor;
         /** @type {'inside'|'center'|'outside'|null} 線の位置。選べない形は`null`。決め方は`StrokePosition.resolveStrokePosition` */
-        this.strokePosition = resolveStrokePosition(this.isFillable(), strokePosition);
+        this.strokePosition = resolveStrokePosition(this.isClosedOutline(), strokePosition);
         /** @type {'butt'|'round'|'square'} 線の端。効かない形でも値を保つ。決め方は`StrokeCapJoin.resolveStrokeCap` */
         this.strokeCap = resolveStrokeCap(strokeCapJoin.strokeCap);
         /** @type {'miter'|'round'|'bevel'} 線の角。効かない形でも値を保つ。決め方は`StrokeCapJoin.resolveStrokeJoin` */
@@ -69,6 +69,16 @@ export class Rect {
      * @returns {boolean} 常に`true`
      */
     isFillable() {
+        return true;
+    }
+
+    /**
+     * 閉じた輪郭か（共通メソッド契約の第24メソッド）。矩形は常に閉じた輪郭。データには保存しない。
+     * 線の位置を選べるか（`StrokePosition.resolveStrokePosition`）・線の端が効くか（`StrokeCapJoin.resolveStrokeCapJoinUse`）・
+     * 切り抜きの形を貸せるか（`core/ClipGroupRules`）・新しく描く図形の塗り（`core/VectorModel`）が読む。
+     * @returns {boolean} 常に`true`
+     */
+    isClosedOutline() {
         return true;
     }
 

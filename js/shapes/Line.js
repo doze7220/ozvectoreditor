@@ -19,8 +19,8 @@ const LINE_POINT_COUNT = 2;
  * スタイルは共通プロパティ`strokeColor`・`strokeWidth`・`fillColor`・`strokePosition`・`strokeCap`・`strokeJoin`・`fillGradient`として読まれる。直線は開いた線のため`strokePosition`は常に`null`
  * （線の位置を選べず、常に中央に描く。`toJSON`・`toDrawElement`・`createTransformed`は`strokePosition`のキーを扱わない）。
  * 線の端`strokeCap`・線の角`strokeJoin`は全図形が持ち、効かない形（直線・曲線の角）でも値を保つ（`toJSON`・`toDrawElement`は初期値のときキーを書かない。決め方は`StrokeCapJoin`）。
- * 共通メソッド契約（23メソッド：draw・drawHover・hitTest・hitTestHandle・setVertex・translate・
- * updateDraftEnd・getVertexIndexForHandle・intersectsRect・toJSON・static fromJSON・toDrawElement・isFillable・hitTestFill・drawOutline・getHandlePosition・getVertexHandleNames・createTransformed・appendOutline・isInsideOutline・getStrokeCapJoinUse・getBezierHandles・createWithBezierHandle。`getStrokeCapJoinUse`は線の設定の小パネルの端・角の欄のため）を自律実装する。座標はすべてワールド座標。
+ * 共通メソッド契約（24メソッド：draw・drawHover・hitTest・hitTestHandle・setVertex・translate・
+ * updateDraftEnd・getVertexIndexForHandle・intersectsRect・toJSON・static fromJSON・toDrawElement・isFillable・hitTestFill・drawOutline・getHandlePosition・getVertexHandleNames・createTransformed・appendOutline・isInsideOutline・getStrokeCapJoinUse・getBezierHandles・createWithBezierHandle・isClosedOutline。`getStrokeCapJoinUse`は線の設定の小パネルの端・角の欄のため）を自律実装する。座標はすべてワールド座標。
  */
 export class Line {
     /**
@@ -51,7 +51,7 @@ export class Line {
         /** @type {import('./FillGradient.js').FillGradient|null} 塗りのグラデーション。`null`は単色。塗れない形・塗りなしでも保持する（描かないだけ）。値は書き換えず、変えるときは新しいオブジェクトに置き換える */
         this.fillGradient = resolveFillGradient(fillGradient);
         /** @type {null} 線の位置。開いた線は線の位置を選べず常に`null`（常に中央に描く）。決め方は`StrokePosition.resolveStrokePosition` */
-        this.strokePosition = resolveStrokePosition(this.isFillable(), STROKE_POSITION.CENTER);
+        this.strokePosition = resolveStrokePosition(this.isClosedOutline(), STROKE_POSITION.CENTER);
         /** @type {'butt'|'round'|'square'} 線の端。効かない形でも値を保つ。決め方は`StrokeCapJoin.resolveStrokeCap` */
         this.strokeCap = resolveStrokeCap(strokeCapJoin.strokeCap);
         /** @type {'miter'|'round'|'bevel'} 線の角。効かない形（直線）でも値を保つ。決め方は`StrokeCapJoin.resolveStrokeJoin` */
@@ -63,6 +63,16 @@ export class Line {
      * @returns {boolean} 常に`false`
      */
     isFillable() {
+        return false;
+    }
+
+    /**
+     * 閉じた輪郭か（共通メソッド契約の第24メソッド）。直線は常に開いた線。データには保存しない。
+     * 線の位置を選べるか（`StrokePosition.resolveStrokePosition`）・線の端が効くか（`StrokeCapJoin.resolveStrokeCapJoinUse`）・
+     * 切り抜きの形を貸せるか（`core/ClipGroupRules`）・新しく描く図形の塗り（`core/VectorModel`）が読む。
+     * @returns {boolean} 常に`false`
+     */
+    isClosedOutline() {
         return false;
     }
 

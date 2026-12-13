@@ -66,6 +66,15 @@ function makeArc() {
 /** `fromJSON`が種別不正のときに返すエラー理由の先頭部分（期待値）。 */
 const TYPE_REASON_HEAD = "図形種別が'circle'・'arc'のいずれでもありません";
 
+describe('Ellipse.isClosedOutline', () => {
+    it('円はtrue・弧はfalse。塗りの有無で変わらない', () => {
+        assert.equal(new Ellipse(0, 0, 5, 5, 'circle').isClosedOutline(), true);
+        assert.equal(new Ellipse(0, 0, 5, 5, 'circle', '#000000', 2, '#ff0000').isClosedOutline(), true);
+        assert.equal(new Ellipse(0, 0, 5, 5, 'arc').isClosedOutline(), false);
+        assert.equal(new Ellipse(0, 0, 5, 5, 'arc', '#000000', 2, '#ff0000').isClosedOutline(), false);
+    });
+});
+
 describe('Ellipse.isFillable とコンストラクタ', () => {
     it('円はtrue・弧はfalse', () => {
         assert.equal(new Ellipse(0, 0, 5, 5, 'circle').isFillable(), true);

@@ -55,7 +55,7 @@ describe('PathConvertRules の引き継ぐ値', () => {
     it('線の位置：四角・円は内側・外側・中央のまま、弧・直線は null（中央）', () => {
         for (const position of ['inside', 'outside', 'center']) {
             const [rect, circle, arc, line] = makeShapes(position, null).map(buildConvertedPath);
-            assert.equal(rect.strokePosition, rect.isFillable() ? position : null);
+            assert.equal(rect.strokePosition, rect.isClosedOutline() ? position : null);
             assert.equal(circle.strokePosition, position);
             assert.equal(arc.strokePosition, null);
             assert.equal(line.strokePosition, null);

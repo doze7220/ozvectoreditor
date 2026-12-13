@@ -54,6 +54,13 @@ function makeRect() {
     return new Rect(0, 0, 100, 50);
 }
 
+describe('Rect.isClosedOutline', () => {
+    it('常にtrue。塗りの有無で変わらない', () => {
+        assert.equal(new Rect(0, 0, 1, 1).isClosedOutline(), true);
+        assert.equal(new Rect(0, 0, 1, 1, null, 2, null).isClosedOutline(), true);
+    });
+});
+
 describe('Rect.isFillable とコンストラクタ', () => {
     it('isFillable()は常にtrue', () => {
         assert.equal(new Rect(0, 0, 1, 1).isFillable(), true);

@@ -401,7 +401,7 @@ describe('FileContentReader.deserializeFromText: 塗り・線なしを含むス�
         const result = FileContentReader.deserializeFromText(CodeExporter.toModuleText(withSource(shapes)));
         assert.equal(result.ok, true);
         for (const index of [4, 5, 6, 7]) {
-            assert.equal(result.shapes[index].isFillable(), false);
+            assert.equal(result.shapes[index].isClosedOutline(), false);
             assert.equal(result.shapes[index].fillColor, shapes[index].fillColor);
             assert.notEqual(result.shapes[index].fillColor, null);
         }

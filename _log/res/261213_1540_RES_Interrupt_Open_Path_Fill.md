@@ -129,7 +129,7 @@ Graphite のふるまいを手本に、閉じていないパス・弧・直線�
     *   フォルダの追加・import の向きの変更・新しい持ち主は無い（`isClosedOutline` の契約は `ShapeFactory` の先頭と各図形クラスの JSDoc に書く）。
 
 ## 3. タスクリスト
-*   [ ] タスク1: 閉じた輪郭かを答える共通メソッド `isClosedOutline()` を全図形に足し、線の位置・線の端の判定の受け取りをそれに替える（見た目・ふるまいは変えない）
+*   [x] タスク1: 閉じた輪郭かを答える共通メソッド `isClosedOutline()` を全図形に足し、線の位置・線の端の判定の受け取りをそれに替える（見た目・ふるまいは変えない）
     *   **監査** : あり（図形の共通メソッドの契約を変え、ファイルをまたぐ）
     *   **対象ファイル** :
         *   `./js/shapes/Path.js` : 更新
@@ -273,7 +273,11 @@ Graphite のふるまいを手本に、閉じていないパス・弧・直線�
 
 ### タスク1: 閉じた輪郭かを答える共通メソッド `isClosedOutline()` を全図形に足し、線の位置・線の端の判定の受け取りをそれに替える
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `Path`（`closed === true`）・`Ellipse`（`type === 'circle'`）・`Line`（常に false）・`Rect`（常に true）に `isClosedOutline()` を足し、クラス JSDoc の契約を24メソッドに更新（`isClosedOutline` を末尾へ）。4つのコンストラクタの `resolveStrokePosition` の第1引数を `isClosedOutline()` に替えた。`Ellipse` の `ELLIPSE_TYPES` JSDoc の分岐一覧に `isClosedOutline` を追記。
+    *   `StrokePosition.resolveStrokePosition` の第1引数を `closed` に改名・JSDoc と先頭コメントを更新。`StrokeCapJoin.resolveStrokeCapJoinUse` は `shape.isClosedOutline() !== true` を読むように替え、JSDoc・先頭コメントも更新。
+    *   `ShapeFactory.js` 先頭コメント：24メソッド、`isClosedOutline()` の行を追加、線の位置の行を更新。
+    *   テスト：4図形のテストへ `isClosedOutline` を追加。`isFillable()` を「閉じているか」の意味で使っていた6テストファイルを `isClosedOutline()` に置換（`CompoundPathRules.test.js`・`OutlineMethods.test.js`・各図形テストの `isFillable` 自体のテストは「塗れるか」なので未変更）。
+    *   `node --test` 6655件全合格、`node tools/check-rules.js` 合格。`isFillable()` は未変更。
 
 ### タスク2: 作業データの版を9に上げ、移行で開いた線の塗りを塗りなしにする
 *   **作業内容** :

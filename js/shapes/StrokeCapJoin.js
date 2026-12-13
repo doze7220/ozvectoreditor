@@ -14,9 +14,9 @@
  *
  * 持つ図形：すべての図形が持つ（効かない形でも値を保つ。塗りの色と同じ扱い）。`null`にしない。
  *
- * 効く図形：端は開いた線（`isFillable()`が偽）、角は区間と区間のつなぎ目がある図形（描画要素が`polyline`・
+ * 効く図形：端は開いた線（`isClosedOutline()`が偽）、角は区間と区間のつなぎ目がある図形（描画要素が`polyline`・
  * `bezierPath`で閉じているか頂点3つ以上＝四角・パス）。判定は`resolveStrokeCapJoinUse`だけで、
- * `shapes/`の外は図形の共通メソッド`getStrokeCapJoinUse()`を読み、種別・`isFillable()`から決め直さない。
+ * `shapes/`の外は図形の共通メソッド`getStrokeCapJoinUse()`を読み、種別・`isClosedOutline()`から決め直さない。
  * 線を含む外枠（`io/StrokeTipGeometry.js`）は描画要素の形から端・角の付く所を同じ規則で数える（効く図形かは判定しない）。
  *
  * 作り直しでの扱い：図形を作り直す所（変形・結合・閉じる・分割・区間の削除・頂点の追加と削除・角や区間の種類の
@@ -148,15 +148,15 @@ export function strokeCapJoinEntry(source) {
 
 /**
  * 図形に線の端・角が効くかを返す（効くかを決める唯一の箇所）。
- * 端＝`shape.isFillable() !== true`（開いた線）。角＝`shape.toDrawElement()`の`kind`が`'polyline'`・`'bezierPath'`で、
+ * 端＝`shape.isClosedOutline() !== true`（開いた線）。角＝`shape.toDrawElement()`の`kind`が`'polyline'`・`'bezierPath'`で、
  * `closed === true`か`points`が3つ以上（四角・頂点3つ以上のパス・閉じたパス）。
- * 読むのは`isFillable()`と`toDrawElement()`の`kind`・`closed`・`points`だけで、図形の種別名は読まない。
+ * 読むのは`isClosedOutline()`と`toDrawElement()`の`kind`・`closed`・`points`だけで、図形の種別名は読まない。
  * 呼ぶたびに`toDrawElement()`を作る。線を含む外枠（`io/StrokeTipGeometry.js`）が描画要素の形から数える規則と同じ。
- * @param {{isFillable: function(): boolean, toDrawElement: function(): Object}} shape - 図形
+ * @param {{isClosedOutline: function(): boolean, toDrawElement: function(): Object}} shape - 図形
  * @returns {StrokeCapJoinUse} 端・角が効くか
  */
 export function resolveStrokeCapJoinUse(shape) {
-    const cap = shape.isFillable() !== true;
+    const cap = shape.isClosedOutline() !== true;
     const element = shape.toDrawElement();
     const hasJoints = element.kind === 'polyline' || element.kind === 'bezierPath';
     const join = hasJoints

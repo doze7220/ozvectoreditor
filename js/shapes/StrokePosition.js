@@ -14,9 +14,9 @@ import { STROKE_CAP, STROKE_JOIN } from './StrokeCapJoin.js';
  * - `'center'`: 輪郭の中央に描く（今までの描き方）。
  * - `'outside'`: 輪郭の外側だけに線の太さの分を描く。
  *
- * 選べる図形：塗れる形（`isFillable()`が真＝四角・円・閉じたパス）だけ。開いた線（直線・曲線・弧・開いたパス）は
+ * 選べる図形：閉じた図形（`isClosedOutline()`が真＝四角・円・閉じたパス）だけ。開いた線（直線・曲線・弧・開いたパス）は
  * `null`で、常に中央に描く。「線の位置を選べるか」を値に表すのは`resolveStrokePosition`だけで、
- * `shapes/`の外は図形の`strokePosition`が文字列かを読み、`isFillable()`・種別から決め直さない。
+ * `shapes/`の外は図形の`strokePosition`が文字列かを読み、`isClosedOutline()`・種別から決め直さない。
  * 全図形クラスのコンストラクタがこれで`strokePosition`を決める（図形種別を足すときも同じ）。
  *
  * 作り直しでの扱い：閉じたまま作り直す所（変形・頂点の追加と削除・角や区間の種類の切り替え）は元の値を
@@ -71,12 +71,12 @@ export function isStrokePosition(value) {
 
 /**
  * 図形の`strokePosition`の値を決める（線の位置を選べるかを値に表す唯一の箇所）。
- * @param {boolean} fillable - 図形が塗れる形（閉じた図形）か。`isFillable()`の結果
+ * @param {boolean} closed - 図形が閉じた輪郭（閉じた図形）か。`isClosedOutline()`の結果
  * @param {*} strokePosition - 渡された線の位置
- * @returns {string|null} 塗れない形は`null`、受理する値ならそのまま、それ以外は`'center'`
+ * @returns {string|null} 閉じた輪郭でない形は`null`、受理する値ならそのまま、それ以外は`'center'`
  */
-export function resolveStrokePosition(fillable, strokePosition) {
-    if (fillable !== true) {
+export function resolveStrokePosition(closed, strokePosition) {
+    if (closed !== true) {
         return null;
     }
     return isStrokePosition(strokePosition) ? strokePosition : STROKE_POSITION.CENTER;

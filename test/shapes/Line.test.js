@@ -46,6 +46,13 @@ function makeRecordingCtx() {
     return { ctx, log };
 }
 
+describe('Line.isClosedOutline', () => {
+    it('常にfalse。塗りの有無で変わらない', () => {
+        assert.equal(new Line(0, 0, 1, 1).isClosedOutline(), false);
+        assert.equal(new Line(0, 0, 1, 1, '#000', 2, '#ff0000').isClosedOutline(), false);
+    });
+});
+
 describe('Line.isFillable とコンストラクタ', () => {
     it('isFillable()は常にfalse', () => {
         assert.equal(new Line(0, 0, 1, 1).isFillable(), false);

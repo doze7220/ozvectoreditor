@@ -129,8 +129,8 @@ export function resolveSegmentControls(data) {
  * 点の種類（なめらか・角）は図形に持たず、点の両側のヒゲの向きで決まる（判定は`BezierHandle.isSmoothAnchor`）。
  * 頂点を動かす（`setVertex`）と、その頂点につながる曲がり方を持つ区間の、その頂点の側の引っ張る点が同じだけついていく（反対側は動かない）。`translate`は引っ張る点もすべて動かす。
  * 区間ごとに種類を指定して作るのは、コンストラクタへ区間の指定の配列を渡す場合（`PathJoinRules`の結合・描き足し・閉じる。結果は元の区間を保つ）・`FreehandRules.buildFreehandPath`（フリーハンドの跡を当てはめた線。区間はすべて`'bezier'`）と`fromJSON`（`segments`を作り直す）。
- * 共通メソッド契約（23メソッド：draw・drawHover・hitTest・hitTestHandle・setVertex・translate・
- * updateDraftEnd・getVertexIndexForHandle・intersectsRect・toJSON・static fromJSON・toDrawElement・isFillable・hitTestFill・drawOutline・getHandlePosition・getVertexHandleNames・createTransformed・appendOutline・isInsideOutline・getStrokeCapJoinUse・getBezierHandles・createWithBezierHandle）を自律実装する。座標はすべてワールド座標。
+ * 共通メソッド契約（24メソッド：draw・drawHover・hitTest・hitTestHandle・setVertex・translate・
+ * updateDraftEnd・getVertexIndexForHandle・intersectsRect・toJSON・static fromJSON・toDrawElement・isFillable・hitTestFill・drawOutline・getHandlePosition・getVertexHandleNames・createTransformed・appendOutline・isInsideOutline・getStrokeCapJoinUse・getBezierHandles・createWithBezierHandle・isClosedOutline）を自律実装する。座標はすべてワールド座標。
  * 契約のメソッドの用途：`getStrokeCapJoinUse`は線の設定の小パネルの端・角の欄のため。
  * パスは`ShapeFactory.create`の曲線のツールの描き始めでも作られる（頂点2つ・区間1つの曲線）。
  * フリーハンドの確定の前の仮の作成途中の図形（頂点2つ・`'line'`の区間1つの開いたパス。`FreehandRules.createFreehandDraft`）も作られる。
@@ -176,8 +176,8 @@ export class Path {
         this.strokeWidth = strokeWidth;
         /** @type {string|null} 塗りの色。nullは塗りなし。塗れない形でも保持する（描かないだけ。パスを開く・閉じるなどをしても塗りが壊れないため） */
         this.fillColor = fillColor;
-        /** @type {'inside'|'center'|'outside'|null} 線の位置。選べない形（開いたパス）は`null`。決め方は`StrokePosition.resolveStrokePosition` */
-        this.strokePosition = resolveStrokePosition(this.isFillable(), strokePosition);
+        /** @type {'inside'|'center'|'outside'|null} 線の位置。選べない形（開いたパス＝閉じた輪郭でない形）は`null`。決め方は`StrokePosition.resolveStrokePosition` */
+        this.strokePosition = resolveStrokePosition(this.isClosedOutline(), strokePosition);
         /** @type {'butt'|'round'|'square'} 線の端。効かない形（閉じたパス）でも値を保つ。決め方は`StrokeCapJoin.resolveStrokeCap` */
         this.strokeCap = resolveStrokeCap(strokeCapJoin.strokeCap);
         /** @type {'miter'|'round'|'bevel'} 線の角。効かない形（頂点2つの開いたパス）でも値を保つ。決め方は`StrokeCapJoin.resolveStrokeJoin` */
@@ -191,6 +191,16 @@ export class Path {
      * @returns {boolean} 閉じたパスなら`true`
      */
     isFillable() {
+        return this.closed === true;
+    }
+
+    /**
+     * 閉じた輪郭か（共通メソッド契約の第24メソッド）。閉じたパスのみ`true`。データには保存しない。
+     * 線の位置を選べるか（`StrokePosition.resolveStrokePosition`）・線の端が効くか（`StrokeCapJoin.resolveStrokeCapJoinUse`）・
+     * 切り抜きの形を貸せるか（`core/ClipGroupRules`）・新しく描く図形の塗り（`core/VectorModel`）が読む。
+     * @returns {boolean} 閉じたパスなら`true`
+     */
+    isClosedOutline() {
         return this.closed === true;
     }
 

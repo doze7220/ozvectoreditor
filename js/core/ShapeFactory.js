@@ -9,14 +9,15 @@
  * 本ファイルは`try/catch`を持たない（図形データの不正による例外の捕捉は`DocumentSerializer`）。
  *
  * 図形種別の追加手順:
- *   1. 図形クラスを`shapes/`に追加する。23メソッドの契約（各図形クラスのクラスJSDocが列挙する。`hitTestFill`・`drawOutline`・`createTransformed`・`getVertexHandleNames`などを含む）を満たす。ヒゲが無い図形は`getBezierHandles`で空配列、`createWithBezierHandle`で`null`を返す。
+ *   1. 図形クラスを`shapes/`に追加する。24メソッドの契約（各図形クラスのクラスJSDocが列挙する。`hitTestFill`・`drawOutline`・`createTransformed`・`getVertexHandleNames`などを含む）を満たす。ヒゲが無い図形は`getBezierHandles`で空配列、`createWithBezierHandle`で`null`を返す。
  *      - `hitTestFill`は塗れない形なら常に偽を返す。
  *      - 塗れるかは各図形クラスの`isFillable()`だけが決める。ほかのモジュールは種別から塗れるかを決めず、`isFillable()`を通して読む（`CompoundPathRules`・`PointHitRules`・`StylePanelRules`）。
+ *      - 閉じた輪郭か（`isClosedOutline()`）は各図形クラスだけが答える。ほかのモジュールは種別から決めず、`isClosedOutline()`を通して読む（`StrokePosition`・`StrokeCapJoin`・`ClipGroupRules`・`VectorModel`）。
  *      - `drawOutline`の輪郭のパスは`draw`・`drawHover`と同じにし、塗らず、図形のスタイルを読まない。
  *      - `createTransformed`は変換を当てた新しい図形を返し、自身を変えず、`id`を引き継ぐ。
  *      - `getVertexHandleNames`は、`hitTestHandle`が返しうる名前のうち、`getVertexIndexForHandle`が頂点の番号を返し`getHandlePosition`が位置を返すものだけを返す。
  *      - 幾何の計算（点と線分の距離・線分と矩形の交差・多角形の内側の判定）と`fromJSON`の共通項目の検証は共通モジュールの関数を使い、図形クラスへ複製しない。
- *      - 線の位置：コンストラクタで`StrokePosition.resolveStrokePosition(this.isFillable(), …)`を`strokePosition`へ入れる。塗れる形は`toJSON`・`toDrawElement`で`strokePositionEntry`を展開し、`draw`の線を`strokeCurrentPath`で描き、`fromJSON`・`createTransformed`で値を渡す。
+ *      - 線の位置：コンストラクタで`StrokePosition.resolveStrokePosition(this.isClosedOutline(), …)`を`strokePosition`へ入れる。閉じた形は`toJSON`・`toDrawElement`で`strokePositionEntry`を展開し、`draw`の線を`strokeCurrentPath`で描き、`fromJSON`・`createTransformed`で値を渡す。
  *      - 線の端・角：コンストラクタの最後の引数`strokeCapJoin`を`StrokeCapJoin.resolveStrokeCap`・`resolveStrokeJoin`で`strokeCap`・`strokeJoin`へ入れる（全図形）。`toJSON`・`toDrawElement`で`strokeCapJoinEntry(this)`を展開し、`fromJSON`（検証済みのスタイル）・`createTransformed`で`strokeCapJoinEntry(…)`を最後の引数に渡す。`draw`の線を`strokeCurrentPath`（端・角を渡す）で描く。共通メソッド`getStrokeCapJoinUse`は`resolveStrokeCapJoinUse(this)`を返す。
  *      - 塗りのグラデーション：コンストラクタの最後の引数`fillGradient`を`FillGradient.resolveFillGradient`で`fillGradient`へ入れる（全図形）。`toJSON`で`fillGradientEntry(this)`、`toDrawElement`で`fillGradientElementEntry(要素のfillColor, this)`を`fillColor`の後に展開し、`fromJSON`（検証済みのスタイル）で`style.fillGradient`、`createTransformed`で`transformFillGradient(this.fillGradient, transform)`を最後の引数に渡す。`translate`で`translateFillGradient`。`draw`の塗りを`fillCurrentPath`で描く。
  *      - メソッドを増減するときは、`Path`を含む4つの図形クラスのクラスJSDocも更新する。

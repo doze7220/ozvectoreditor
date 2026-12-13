@@ -855,7 +855,7 @@ describe('PathJoinRules 塗り（fillColor）の引き継ぎ（Phase 06-01）', 
         const source = makeFilledPath([[0, 0], [100, 0], [100, 100]], false, '#abcdef');
         const result = buildClosedPath(source, 1);
         assert.equal(result.toJSON().fillColor, '#abcdef');
-        assert.equal(result.isFillable(), true);
+        assert.equal(result.isClosedOutline(), true);
         assert.equal(result.toDrawElement().fillColor, '#abcdef');
     });
 
@@ -996,7 +996,7 @@ describe('作成途中の線の点の並びの規則', () => {
             assert.equal(r.toJSON().closed, true);
             assert.deepEqual(coordsOf(r.toJSON().points), [[0, 0], [10, 0], [10, 5]]);
             assert.equal(r.toJSON().segments.length, 3);
-            assert.equal(r.isFillable(), true);
+            assert.equal(r.isClosedOutline(), true);
             assertStyle(r);
         });
         it('結合できない図形はnull', () => {
@@ -2459,7 +2459,7 @@ describe('PathJoinRules 曲線のパス（頂点2つ・曲がり方を持つ区�
             assert.ok(data.points.length >= 3);
             assert.equal(plan.keepId, true);
             assert.equal(plan.targetId, 'C');
-            assert.equal(plan.path.isFillable(), true);
+            assert.equal(plan.path.isClosedOutline(), true);
         });
 
         it('途中の点なしで同じ曲線のパスの両端は null', () => {
@@ -2783,7 +2783,7 @@ describe('PathJoinRules 弧の結合（Phase 09-03b）', () => {
             assert.equal(closed.closed, true);
             assert.deepEqual(coordsOf(closed.points), [L, T, R]);
             assertSegmentsNear(closed.segments, [...arcBeziers(), { kind: 'line' }]);
-            assert.equal(second.path.isFillable(), true);
+            assert.equal(second.path.isClosedOutline(), true);
             assert.equal(second.path.hitTestFill(100, 190), true);
         });
 
@@ -2872,7 +2872,7 @@ describe('PathJoinRules 弧の結合（Phase 09-03b）', () => {
             assert.equal(data.closed, true);
             assert.equal(plan.keepId, true);
             assert.equal(plan.targetId, 'A');
-            assert.equal(plan.path.isFillable(), true);
+            assert.equal(plan.path.isClosedOutline(), true);
         });
 
         it('弧の端と直線の端の間は結合', () => {

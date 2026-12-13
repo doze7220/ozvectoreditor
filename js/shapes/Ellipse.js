@@ -24,7 +24,7 @@ const ELLIPSE_POINT_COUNT = 5;
 /**
  * 本クラスが扱う図形種別（`fromJSON`の`type`検証に用いる）。
  * 種別を増やす場合に揃える箇所：本一覧・種別で分岐する全箇所（コンストラクタ、`#readGeometry`、`draw`、`drawHover`、`drawOutline`、`#updatePointsFromRadii`、
- * `hitTest`、`toDrawElement`、`isFillable`。`!== 'circle'`の分岐は弧として扱われる。`createTransformed`は種別で分岐せず5つの点を写すだけ）・`ShapeFactory`の対応表・`index.html`のボタン。
+ * `hitTest`、`toDrawElement`、`isFillable`、`isClosedOutline`。`!== 'circle'`の分岐は弧として扱われる。`createTransformed`は種別で分岐せず5つの点を写すだけ）・`ShapeFactory`の対応表・`index.html`のボタン。
  * `hitTestFill`は種別の分岐を持たない（塗れるかを`isFillable()`に通すだけ）が、塗れる種別（扇形など）を増やすときは式の見直しが要る。
  * @type {ReadonlyArray<string>}
  */
@@ -51,8 +51,8 @@ const ELLIPSE_TYPES = Object.freeze(['circle', 'arc']);
  * 傾いた楕円・楕円の弧・上下に裏返った弧を表せる（今の約束の位置では`u`が横向き・`w`が上向きで、縦横に沿った楕円）。
  * 頂点のハンドル（`hitTestHandle`・`getVertexHandleNames`）も半径のハンドルも持たないため、弧自身の端のハンドルをドラッグして吸い付ける・結合する操作は無い。
  * スタイルは共通プロパティ`strokeColor`・`strokeWidth`・`strokePosition`・`strokeCap`・`strokeJoin`・`fillColor`・`fillGradient`として読まれる（`strokePosition`は円だけ`'inside'`・`'center'`・`'outside'`、弧は常に`null`＝中央。`strokeCap`・`strokeJoin`は円・弧とも効かない形でも値を保つ）。
- * 共通メソッド契約（23メソッド：draw・drawHover・hitTest・hitTestHandle・setVertex・translate・
- * updateDraftEnd・getVertexIndexForHandle・intersectsRect・toJSON・static fromJSON・toDrawElement・isFillable・hitTestFill・drawOutline・getHandlePosition・getVertexHandleNames・createTransformed・appendOutline・isInsideOutline・getStrokeCapJoinUse・getBezierHandles・createWithBezierHandle）を自律実装する。座標はすべてワールド座標。
+ * 共通メソッド契約（24メソッド：draw・drawHover・hitTest・hitTestHandle・setVertex・translate・
+ * updateDraftEnd・getVertexIndexForHandle・intersectsRect・toJSON・static fromJSON・toDrawElement・isFillable・hitTestFill・drawOutline・getHandlePosition・getVertexHandleNames・createTransformed・appendOutline・isInsideOutline・getStrokeCapJoinUse・getBezierHandles・createWithBezierHandle・isClosedOutline）を自律実装する。座標はすべてワールド座標。
  * 契約のメソッドの用途：`getStrokeCapJoinUse`は線の設定の小パネルの端・角の欄のため。
  */
 export class Ellipse {
@@ -101,8 +101,8 @@ export class Ellipse {
         this.strokeWidth = strokeWidth;
         /** @type {string|null} 塗りの色。nullは塗りなし。塗れない形（弧）でも保持する（描かないだけ） */
         this.fillColor = fillColor;
-        /** @type {'inside'|'center'|'outside'|null} 線の位置。選べない形（弧）は`null`。決め方は`StrokePosition.resolveStrokePosition` */
-        this.strokePosition = resolveStrokePosition(this.isFillable(), strokePosition);
+        /** @type {'inside'|'center'|'outside'|null} 線の位置。選べない形（弧＝閉じた輪郭でない形）は`null`。決め方は`StrokePosition.resolveStrokePosition` */
+        this.strokePosition = resolveStrokePosition(this.isClosedOutline(), strokePosition);
         /** @type {'butt'|'round'|'square'} 線の端。効かない形（円）でも値を保つ。決め方は`StrokeCapJoin.resolveStrokeCap` */
         this.strokeCap = resolveStrokeCap(strokeCapJoin.strokeCap);
         /** @type {'miter'|'round'|'bevel'} 線の角。効かない形（円・弧）でも値を保つ。決め方は`StrokeCapJoin.resolveStrokeJoin` */
@@ -116,6 +116,16 @@ export class Ellipse {
      * @returns {boolean} `type`が`'circle'`ならtrue、弧ならfalse
      */
     isFillable() {
+        return this.type === 'circle';
+    }
+
+    /**
+     * 閉じた輪郭か（共通メソッド契約の第24メソッド）。円は`true`、弧は`false`（`type`で分岐）。データには保存しない。
+     * 線の位置を選べるか（`StrokePosition.resolveStrokePosition`）・線の端が効くか（`StrokeCapJoin.resolveStrokeCapJoinUse`）・
+     * 切り抜きの形を貸せるか（`core/ClipGroupRules`）・新しく描く図形の塗り（`core/VectorModel`）が読む。
+     * @returns {boolean} `type`が`'circle'`ならtrue、弧ならfalse
+     */
+    isClosedOutline() {
         return this.type === 'circle';
     }
 

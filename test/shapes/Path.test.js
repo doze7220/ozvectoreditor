@@ -824,6 +824,13 @@ describe('Path の描画命令', () => {
         ]);
     });
 
+    it('isClosedOutline: 閉じたパスはtrue・開いたパスはfalse。塗りの有無で変わらない', () => {
+        assert.equal(makePath(true).isClosedOutline(), true);
+        assert.equal(makePath(false).isClosedOutline(), false);
+        const filledOpen = new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }], false, '#000000', 2, '#ff0000');
+        assert.equal(filledOpen.isClosedOutline(), false);
+    });
+
     it('isFillable: 閉じたパスはtrue・開いたパスはfalse', () => {
         assert.equal(makePath(true).isFillable(), true);
         assert.equal(makePath(false).isFillable(), false);
