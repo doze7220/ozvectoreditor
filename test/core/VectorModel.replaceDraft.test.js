@@ -68,7 +68,7 @@ test('スタイルが直前に使った値になる（既定値）', () => {
     model.replaceDraft(path);
     assert.equal(path.strokeColor, expected.strokeColor);
     assert.equal(path.strokeWidth, expected.strokeWidth);
-    assert.equal(path.fillColor, expected.fillEnabled ? expected.fillColor : null);
+    assert.equal(path.fillColor, null);
 });
 
 test('スタイルが直前に使った値になる（updateNewShapeStyleで変えた後・線なし・塗りあり）', () => {
@@ -78,7 +78,22 @@ test('スタイルが直前に使った値になる（updateNewShapeStyleで変�
     model.replaceDraft(path);
     assert.equal(path.strokeColor, null);
     assert.equal(path.strokeWidth, 7);
-    assert.equal(path.fillColor, '#00ff00');
+    assert.equal(path.fillColor, null);
+    assert.equal(model.getNewShapeStyle().fillColor, '#00ff00');
+    assert.equal(model.getNewShapeStyle().fillEnabled, true);
+});
+
+test('replaceDraft: 閉じたパスは直前に使った塗り・開いたパスは塗りなし（直前に使った値は変わらない）', () => {
+    const { model } = setupWithDraft();
+    model.updateNewShapeStyle({ fillEnabled: true, fillColor: '#00ff00' });
+    const closed = new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }], true, '#123456', 9);
+    model.replaceDraft(closed);
+    assert.equal(closed.fillColor, '#00ff00');
+    const open = makePath();
+    model.replaceDraft(open);
+    assert.equal(open.fillColor, null);
+    assert.equal(model.getNewShapeStyle().fillColor, '#00ff00');
+    assert.equal(model.getNewShapeStyle().fillEnabled, true);
 });
 
 test('スタイルが直前に使った値になる（線あり・塗りなし）', () => {

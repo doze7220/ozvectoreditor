@@ -94,14 +94,15 @@ test('「L」の跡: trueで開いたパス1つ・区間はすべてbezier・点
     assert.equal(model.getDraftShape() ?? null, null);
 });
 
-test('直前に使った値（線の色・太さ・塗り）が当たる', () => {
+test('直前に使った値（線の色・太さ）が当たり、開いたまま終えた線は塗りなし', () => {
     const { model, snapper } = setup([]);
     model.updateNewShapeStyle({ strokeColor: '#ff0000', strokeWidth: 7, fillEnabled: true, fillColor: '#00ff00' });
     assert.equal(snapper.commitFreehandLine(makeLTrace(), 'freehand'), true);
     const path = model.getShapes()[0];
     assert.equal(path.strokeColor, '#ff0000');
     assert.equal(path.strokeWidth, 7);
-    assert.equal(path.fillColor, '#00ff00');
+    assert.equal(path.fillColor, null);
+    assert.equal(model.getNewShapeStyle().fillColor, '#00ff00');
 });
 
 test('描き込む先がある（行の上に置いた）とき、その位置へ入る', () => {

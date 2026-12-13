@@ -71,7 +71,7 @@ test('replaceDraftで置き換えた図形のfillGradientはnull（グラデー�
 
 test('updateNewShapeStyleで作成途中の図形のfillGradientはnullのまま', () => {
     const model = new VectorModel();
-    model.startDraft(0, 0, SHAPE_TYPES[0]);
+    model.startDraft(0, 0, 'rect');
     assert.equal(model.updateNewShapeStyle({ fillEnabled: true, fillColor: '#123456' }), true);
     const draft = model.getDraftShape();
     assert.equal(draft.fillColor, '#123456');

@@ -114,15 +114,55 @@ for (const type of SHAPE_TYPES) {
         const draft = model.getDraftShape();
         assert.equal(draft.strokeColor, null);
         assert.equal(draft.strokeWidth, 5);
-        assert.equal(draft.fillColor, '#ff0000');
+        // 開いた線（直線・曲線・弧・ペン・フリーハンド）の作成途中は塗りなし。閉じた形（四角・円）だけ直前に使った塗り
+        const expectedFill = draft.isClosedOutline() ? '#ff0000' : null;
+        assert.equal(draft.fillColor, expectedFill);
         model.updateDraft(20, 20);
         model.commitDraft();
         const shape = model.getShapes()[0];
         assert.equal(shape.strokeColor, null);
         assert.equal(shape.strokeWidth, 5);
-        assert.equal(shape.fillColor, '#ff0000');
+        assert.equal(shape.fillColor, expectedFill);
+        assert.equal(model.getNewShapeStyle().fillColor, '#ff0000');
+        assert.equal(model.getNewShapeStyle().fillEnabled, true);
     });
 }
+
+test('開いた線の作成途中は塗りなし・四角と円は直前の塗り（直前に使った値は変わらない）', () => {
+    const expectedOpen = ['pen', 'curve', 'arc', 'freehand'].filter((type) => SHAPE_TYPES.includes(type));
+    assert.ok(expectedOpen.length > 0);
+    for (const type of expectedOpen) {
+        const { model } = createModel();
+        model.updateNewShapeStyle({ fillEnabled: true, fillColor: '#ff0000' });
+        model.startDraft(0, 0, type);
+        assert.equal(model.getDraftShape().fillColor, null, type);
+    }
+    for (const type of ['rect', 'circle']) {
+        const { model } = createModel();
+        model.updateNewShapeStyle({ fillEnabled: true, fillColor: '#ff0000' });
+        model.startDraft(0, 0, type);
+        assert.equal(model.getDraftShape().fillColor, '#ff0000', type);
+    }
+});
+
+test('作成途中が開いた線のとき、updateNewShapeStyleで塗りを変えても作成途中の図形は塗りなしのまま', () => {
+    const { model } = createModel();
+    model.startDraft(0, 0, 'pen');
+    assert.equal(model.updateNewShapeStyle({ fillEnabled: true, fillColor: '#123456' }), true);
+    assert.equal(model.getDraftShape().fillColor, null);
+    assert.equal(model.getNewShapeStyle().fillColor, '#123456');
+    assert.equal(model.getNewShapeStyle().fillEnabled, true);
+    model.updateNewShapeStyle({ strokeWidth: 6 });
+    assert.equal(model.getDraftShape().strokeWidth, 6);
+    assert.equal(model.getDraftShape().fillColor, null);
+});
+
+test('作成途中が閉じた形のとき、updateNewShapeStyleで塗りを変えると作成途中の図形も変わる', () => {
+    const { model } = createModel();
+    model.startDraft(0, 0, 'rect');
+    model.updateNewShapeStyle({ fillEnabled: true, fillColor: '#123456' });
+    assert.equal(model.getDraftShape().fillColor, '#123456');
+});
 
 test('作成途中に直前に使った値を変えると、作成途中の図形も変わり、確定した図形は確定時点の値になる', () => {
     const { model } = createModel();

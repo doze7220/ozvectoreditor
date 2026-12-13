@@ -28,8 +28,8 @@ import { setCollapsed, expandGroupsContaining } from './GroupCollapseRules.js';
  * @property {string} strokePosition 線の位置（'inside'|'center'|'outside'。線の位置を選べる図形にだけ当たる）
  * @property {string} strokeCap 線の端（'butt'|'round'|'square'。全図形に当たる）
  * @property {string} strokeJoin 線の角（'miter'|'round'|'bevel'。全図形に当たる）
- * @property {boolean} fillEnabled 塗りを付けるか
- * @property {string} fillColor 塗りの色（fillEnabledが偽でも保持する）
+ * @property {boolean} fillEnabled 塗りを付けるか（開いた線を描いても値は変わらない。作成途中の開いた線へは当てない）
+ * @property {string} fillColor 塗りの色（fillEnabledが偽でも保持する。開いた線を描いても値は変わらない）
  * （グラデーション`fillGradient`は持たない。新しく描く図形・作成途中の図形は常に単色で、`#toShapeStyle`が`fillGradient: null`を当てる）
  */
 
@@ -772,7 +772,7 @@ export class VectorModel {
      * 始点を確定し、始点・終点が同一座標の仮図形を作成中データとして生成する。
      * 生成した時点ではidを持たず、#shapesにも登録しない（コミットはcommitDraftで行う）。
      * 生成直後に、直前に使った値（新しく描く図形のスタイル。線の色・太さ・線の位置・線の端・線の角・塗り。グラデーションは持たないので`fillGradient`は`null`の単色）を作成中の図形へ当てる（線の位置は四角・円など線の位置を選べる図形だけ。直線・曲線・弧は`null`のまま）。当てる場所をこのクラスにしたのは、
-     * `InputTracker`・`ShapeFactory`・図形クラスを変えずに済むため。塗れない形も`fillColor`を持つ（描かれないが保持する）。
+     * `InputTracker`・`ShapeFactory`・図形クラスを変えずに済むため。開いた線（直線・曲線・弧・開いたパス）の作成途中は塗りなし（`fillColor`は`null`。`#toDraftStyle`）で、四角・円など閉じた形だけ直前に使った塗りになる。
      * 作成中の図形を作る・置き換えるのは、このメソッドと`replaceDraft`だけである。
      * 直前に使った値を当てないもの：貼り付け・複製・インポート・開く（ファイル）・取り消し/やり直し・ペン・曲線のツールで線を引いた結果の描き足し・つながり・既存の線を閉じること
      * （作成途中の線は捨てられ、結果は`PathJoinRules`の基準の線Aのスタイルになる）。吸い付きなしで終えた線・始点で閉じた線は、`startDraft`／`replaceDraft`で直前に使った値が当たる。
@@ -782,7 +782,7 @@ export class VectorModel {
      */
     startDraft(x, y, type = SHAPE_TYPES[0]) {
         const draft = ShapeFactory.create(type, x, y, x, y);
-        this.#assignShapeStyle(draft, this.#toShapeStyle());
+        this.#assignShapeStyle(draft, this.#toDraftStyle(draft));
         this.#draftShape = draft;
         this.#notifyChange();
     }
@@ -799,7 +799,7 @@ export class VectorModel {
      * 新しく描く図形のスタイル（直前に使った値）を部分的に更新する。
      * `patch`のうちNewShapeStyleの8つのキー（自身のプロパティとして持つもの）だけを上書きし、他のキーは無視する。
      * 値の検証はしない（呼び出し側の責務）。値が1つでも変わった場合のみ、作成中の図形があればそのスタイルも
-     * 新しい値にしたうえで、変更を通知する（1回）。選択集合・ホバー・図形一式には触れない。
+     * 新しい値にしたうえで（作成中の図形が開いた線なら塗りは`null`のまま。`#toDraftStyle`）、変更を通知する（1回）。選択集合・ホバー・図形一式には触れない。
      * 呼び出し元は`edit/ShapeStyleEditor`だけ（オプションバーでの変更と、`applyStyle`を通る`D`・スポイト）。
      * 図形を選んだだけ・`getPanelView()`を呼んだだけでは変わらない。
      * @param {Partial<NewShapeStyle>} patch 上書きする項目
@@ -817,7 +817,7 @@ export class VectorModel {
             return false;
         }
         if (this.#draftShape) {
-            this.#assignShapeStyle(this.#draftShape, this.#toShapeStyle());
+            this.#assignShapeStyle(this.#draftShape, this.#toDraftStyle(this.#draftShape));
         }
         this.#notifyChange();
         return true;
@@ -906,7 +906,7 @@ export class VectorModel {
      * (2)`shape`のインスタンスが#shapesに含まれていれば、console.warnのうえ何もせずfalseを返す（`replaceShape`と同じ防御）。
      * (3)`shape.id`をnull（作成中の図形はidを持たない）にし、直前に使った値（新しく描く図形のスタイル。`fillGradient`は渡された図形が持っていても`null`の単色になる）を当てる
      *    （`startDraft`と同じ。線の位置は閉じたパスなど選べる図形だけに当たり、開いたパスは`null`のまま。線の端・角は元の値ではなく直前に使った値になる。
-     *    始点に戻って閉じた線は、新しく描いた図形として直前に使った値の線の位置になる）。`shape`を作成中の図形として保持する。#shapesには入れない。
+     *    始点に戻って閉じた線は、新しく描いた図形として直前に使った値の線の位置になる。塗りは、開いた線は塗りなし（`null`）、閉じた線は直前に使った塗りになる。`#toDraftStyle`）。`shape`を作成中の図形として保持する。#shapesには入れない。
      * (4)変更を通知して（1回）trueを返す。
      * 選択集合・頂点の選択・ホバー・選択矩形・吸い付きの表示の点・直前に使った値・idの採番には触れない。
      * 図形の種別・頂点を関知しない。受け取ったインスタンスをそのまま保持して書き換えるため、
@@ -923,7 +923,7 @@ export class VectorModel {
             return false;
         }
         shape.id = null;
-        this.#assignShapeStyle(shape, this.#toShapeStyle());
+        this.#assignShapeStyle(shape, this.#toDraftStyle(shape));
         this.#draftShape = shape;
         this.#notifyChange();
         return true;
@@ -1592,6 +1592,7 @@ export class VectorModel {
     /**
      * 直前に使った値から、図形へ代入するスタイル（共通プロパティ7つ）を求める。
      * 直前に使った値はグラデーションを持たないので、`fillGradient`は常に`null`（新しく描く図形・作成途中の置き換え・作成途中の図形は単色）。
+     * 作成途中の図形へ当てるときは`#toDraftStyle`を通すこと（開いた線は塗りなしになる）。
      * @returns {{strokeColor: (string|null), strokeWidth: number, strokePosition: string, strokeCap: string, strokeJoin: string, fillColor: (string|null), fillGradient: null}} 無効の項目はnull
      * @private
      */
@@ -1606,6 +1607,23 @@ export class VectorModel {
             fillColor: s.fillEnabled ? s.fillColor : null,
             fillGradient: null,
         };
+    }
+
+    /**
+     * 作成途中の図形へ当てるスタイルを求める。`#toShapeStyle()`の結果を写し、図形が閉じた輪郭でなければ`fillColor`を`null`にする。
+     * 新しく描く開いた線（直線・曲線・弧・開いたパス）は塗りなし。閉じた形（四角・円・閉じたパス）の作成途中の図形だけ直前に使った塗りになる。
+     * 直前に使った値（`#newShapeStyle`）そのものは変えない。閉じているかは図形の`isClosedOutline()`を読むだけで、種別から決め直さない。
+     * 作成途中の図形へ直前に使った値を当てるときは、`#toShapeStyle()`ではなくこのメソッドを通すこと（`startDraft`・`replaceDraft`・`updateNewShapeStyle`）。
+     * @param {Object} shape 当て先の作成途中の図形（`isClosedOutline()`を持つ）
+     * @returns {{strokeColor: (string|null), strokeWidth: number, strokePosition: string, strokeCap: string, strokeJoin: string, fillColor: (string|null), fillGradient: null}} 代入するスタイル（無効の項目はnull）
+     * @private
+     */
+    #toDraftStyle(shape) {
+        const style = this.#toShapeStyle();
+        if (shape.isClosedOutline() !== true) {
+            style.fillColor = null;
+        }
+        return style;
     }
 
     /**
