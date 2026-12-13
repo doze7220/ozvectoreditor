@@ -84,19 +84,19 @@ function exactCosSin(angle) {
 /**
  * スタイル（線の色・太さ・線の位置・線の端・線の角・塗りの色）を図形データの項目へ読む（`draw`と同じ読み方）。
  * 線の位置は`resolveElementStrokePosition`で読み、`'inside'`・`'outside'`のときだけ`strokeWidth`の直後に`strokePosition`を足す（中央・未知の値・キーなしは足さない）。
- * `fillable`に関わらず写し、開いた要素（直線・曲線・弧・開いたパス）は図形のコンストラクタが`null`（中央）にする。
+ * `drawsFill`に関わらず写し、開いた要素（直線・曲線・弧・開いたパス）は図形のコンストラクタが`null`（中央）にする。
  * 線の端・角は`resolveElementStrokeCap`・`resolveElementStrokeJoin`で読み、初期値（`'butt'`・`'miter'`）でないときだけ`strokePosition`の後に`strokeCap`・`strokeJoin`を足す
- * （受理しない値・キーなしは足さない）。全図形が値を持つので、`fillable`に関わらず写す（効かない形でも値を保つ）。
+ * （受理しない値・キーなしは足さない）。全図形が値を持つので、`drawsFill`に関わらず写す（効かない形でも値を保つ）。
  * 塗りのグラデーションは、返す`fillColor`が文字列で`readElementFillGradient(element.fillGradient)`が`null`でないときだけ`fillColor`の後に`fillGradient`（写し）を足す（受理しない形・塗らない要素は足さない＝単色）。
  * @param {Object} element - 描画要素
- * @param {boolean} fillable - 塗れる要素か（塗れなければ`fillColor`は`null`）
+ * @param {boolean} drawsFill - 書き出しの`draw`が塗る種類の要素か（`polyline`・`bezierPath`・`ellipse`は閉じているかを問わず真、`quadratic`は偽。偽なら`fillColor`は`null`）
  * @returns {{strokeColor: (string|null), strokeWidth: number, strokePosition?: ('inside'|'outside'), strokeCap?: ('round'|'square'), strokeJoin?: ('round'|'bevel'), fillColor: (string|null), fillGradient?: Object}} スタイル（`strokePosition`は内側・外側、`strokeCap`・`strokeJoin`は初期値でないとき、`fillGradient`は読めたときだけ）
  */
-function readStyle(element, fillable) {
+function readStyle(element, drawsFill) {
     const strokePosition = resolveElementStrokePosition(element.strokePosition);
     const strokeCap = resolveElementStrokeCap(element.strokeCap);
     const strokeJoin = resolveElementStrokeJoin(element.strokeJoin);
-    const fillColor = fillable && typeof element.fillColor === 'string' ? element.fillColor : null;
+    const fillColor = drawsFill && typeof element.fillColor === 'string' ? element.fillColor : null;
     const fillGradient = fillColor !== null ? readElementFillGradient(element.fillGradient) : null;
     return {
         strokeColor: typeof element.strokeColor === 'string' ? element.strokeColor : null,
@@ -133,7 +133,7 @@ function convertPolyline(element) {
     const points = copyPoints(requirePoints(element));
     const closed = element.closed === true;
     if (!closed && points.length === 2) {
-        return { type: 'line', points, ...readStyle(element, false) };
+        return { type: 'line', points, ...readStyle(element, true) };
     }
     const segmentCount = Math.max(0, closed ? points.length : points.length - 1);
     return {
@@ -141,7 +141,7 @@ function convertPolyline(element) {
         points,
         closed,
         segments: Array.from({ length: segmentCount }, () => ({ kind: 'line' })),
-        ...readStyle(element, closed),
+        ...readStyle(element, true),
     };
 }
 
@@ -184,7 +184,7 @@ function convertBezierPath(element) {
         points,
         closed,
         segments: element.segments.map(convertSegment),
-        ...readStyle(element, closed),
+        ...readStyle(element, true),
     };
 }
 
@@ -266,7 +266,7 @@ function convertEllipse(element) {
     return {
         type,
         points: [{ x, y }, plus(u), plus(w), startPoint, plus(u)],
-        ...readStyle(element, type === 'circle'),
+        ...readStyle(element, true),
     };
 }
 

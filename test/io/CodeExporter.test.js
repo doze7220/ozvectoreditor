@@ -317,7 +317,7 @@ describe('CodeExporter.toModuleText: 見た目の一致（塗り・線なし）'
         assert.deepStrictEqual(recordExportedDraw(sprite), expectedExportLog([]));
     });
 
-    it('塗れない形にfillColorがある（line・2点の曲線のパス・arc・開いたパス。線ありと線なし）', async () => {
+    it('開いた形にfillColorがある（line・2点の曲線のパス・arc・開いたパス。線ありと線なし）は4つとも塗る（編集画面と同じ記録）', async () => {
         for (const strokeColor of ['#ff0000', null]) {
             const shapes = [
                 new Line(0, 0, 10, 10, strokeColor, 2, '#00ff00'),
@@ -327,8 +327,21 @@ describe('CodeExporter.toModuleText: 見た目の一致（塗り・線なし）'
             ];
             await assertSameAsEditor(shapes);
             const sprite = await importSprite(SpriteSerializer.serialize(shapes));
-            assert.equal(recordExportedDraw(sprite).filter((e) => e[0] === 'fill').length, 0);
+            const log = recordExportedDraw(sprite);
+            assert.equal(log.filter((e) => e[0] === 'fill').length, 4);
+            assert.equal(log.filter((e) => e[0] === 'closePath').length, 0);
         }
+    });
+
+    it('塗りのある開いた図形（開いたパス・曲線・弧・直線。線ありと線なし）の塗りと線の描き方が編集画面と同じ', async () => {
+        const shapes = [
+            new Path(square, false, '#112233', 3, '#00ff00'),
+            new Path(square, false, null, 3, '#00ff00'),
+            makeBezierLine(0, 0, 100, 50, '#112233', 2, '#00ff00'),
+            new Ellipse(10, 20, 40, 60, 'arc', '#112233', 2, '#00ff00'),
+            new Line(0, 0, 10, 10, '#112233', 2, '#00ff00'),
+        ];
+        await assertSameAsEditor(shapes);
     });
 
     it('自分自身と交差する閉じたパスの塗り', async () => {
@@ -380,7 +393,7 @@ describe('CodeExporter.toModuleText: 塗りの規則（手で組み立てた描�
         assert.deepStrictEqual(log, []);
     });
 
-    it('closedがtrueでない（false・キーなし・"true"）polyline/ellipseは塗らない', async () => {
+    it('closedがtrueでない（false・キーなし・"true"）polyline/ellipseも塗る（閉じない輪郭を始点と終点で結んで塗る）', async () => {
         const log = await recordElements([
             { ...polylineBase, closed: false, fillColor: '#00ff00' },
             { ...polylineBase, fillColor: '#00ff00' },
@@ -389,7 +402,8 @@ describe('CodeExporter.toModuleText: 塗りの規則（手で組み立てた描�
             { ...ellipseBase, fillColor: '#00ff00' },
             { ...ellipseBase, closed: 'true', fillColor: '#00ff00' },
         ]);
-        assert.deepStrictEqual(log, []);
+        assert.equal(log.filter((e) => e[0] === 'fill').length, 6);
+        assert.equal(log.filter((e) => e[0] === 'closePath').length, 0);
     });
 
     it('quadraticはfillColorが文字列でも塗らない（線ありなら線だけ）', async () => {
@@ -427,7 +441,7 @@ describe('CodeExporter.toModuleText: 塗りの規則（手で組み立てた描�
     it('塗りも線もない要素は何も呼ばない', async () => {
         const log = await recordElements([
             { ...polylineBase, closed: true },
-            { ...polylineBase, closed: false, fillColor: '#00ff00' },
+            { ...polylineBase, closed: false },
         ]);
         assert.deepStrictEqual(log, []);
     });
@@ -738,9 +752,10 @@ describe('CodeExporter.toModuleText: bezierPathの規則（手で組み立てた
         assert.deepStrictEqual(log, []);
     });
 
-    it('closedがtrueでなければ塗らない', async () => {
+    it('closedがtrueでなくても塗る（始点と終点を結んだ形。closePathなし）・線は開いたまま描く', async () => {
         const log = await recordElements([{ ...base, closed: false, segments: [cubic, { kind: 'line' }] }]);
-        assert.ok(!log.some((entry) => entry[0] === 'fill'));
+        assert.ok(log.some((entry) => entry[0] === 'fill'));
+        assert.ok(!log.some((entry) => entry[0] === 'closePath'));
         assert.ok(log.some((entry) => entry[0] === 'stroke'));
     });
 

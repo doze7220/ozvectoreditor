@@ -177,15 +177,11 @@ for (const shapeType of ['circle', 'arc']) {
             assert.deepEqual(Ellipse.fromJSON(noFillJson).fillGradient, makeGradient());
         });
 
-        it('toDrawElement は円だけ fillColor の直後に書き、弧・塗りなしでは書かない', () => {
+        it('toDrawElement は円も弧も fillColor の直後に書き、塗りなしでは書かない', () => {
             const element = new Ellipse(...baseArgs, makeGradient()).toDrawElement();
-            if (isCircle) {
-                const keys = Object.keys(element);
-                assert.equal(keys[keys.indexOf('fillColor') + 1], 'fillGradient');
-                assert.deepEqual(element.fillGradient, makeGradient());
-            } else {
-                assert.equal('fillGradient' in element, false);
-            }
+            const keys = Object.keys(element);
+            assert.equal(keys[keys.indexOf('fillColor') + 1], 'fillGradient');
+            assert.deepEqual(element.fillGradient, makeGradient());
             const noFill = new Ellipse(50, 50, 80, 70, shapeType, '#000000', 2, null, 'center', {}, makeGradient()).toDrawElement();
             assert.equal('fillGradient' in noFill, false);
         });
@@ -249,21 +245,18 @@ const PATH_CASES = [
         name: '閉じた直線のパス',
         closed: true,
         kind: 'polyline',
-        drawn: true,
         segmentKind: 'line',
     },
     {
         name: '開いたパス',
         closed: false,
         kind: 'polyline',
-        drawn: false,
         segmentKind: 'line',
     },
     {
         name: '曲線の区間を持つ閉じたパス',
         closed: true,
         kind: 'bezierPath',
-        drawn: true,
         segmentKind: 'bezier',
     },
 ];
@@ -339,17 +332,13 @@ for (const pathCase of PATH_CASES) {
             assert.deepEqual(Path.fromJSON(noFillJson).fillGradient, makeGradient());
         });
 
-        it('toDrawElement は閉じたパスだけ fillColor の直後に書き、開いたパス・塗りなしでは書かない', () => {
+        it('toDrawElement は開いたパスも閉じたパスも fillColor の直後に書き、塗りなしでは書かない', () => {
             const element = make('#ffffff', makeGradient()).toDrawElement();
             assert.equal(element.kind, pathCase.kind);
-            if (pathCase.drawn) {
-                const keys = Object.keys(element);
-                assert.equal(keys[keys.indexOf('fillColor') + 1], 'fillGradient');
-                assert.equal(keys[keys.length - 1], 'fillGradient');
-                assert.deepEqual(element.fillGradient, makeGradient());
-            } else {
-                assert.equal('fillGradient' in element, false);
-            }
+            const keys = Object.keys(element);
+            assert.equal(keys[keys.indexOf('fillColor') + 1], 'fillGradient');
+            assert.equal(keys[keys.length - 1], 'fillGradient');
+            assert.deepEqual(element.fillGradient, makeGradient());
             assert.equal('fillGradient' in make(null, makeGradient()).toDrawElement(), false);
         });
 
@@ -425,7 +414,7 @@ const OPEN_LINE_CASES = [
 ];
 
 for (const { name, ShapeClass, make } of OPEN_LINE_CASES) {
-    describe(`${name}（塗れない形）のグラデーション`, () => {
+    describe(`${name}（開いた線）のグラデーション`, () => {
         it('既定は null で、toJSON にキーが無い', () => {
             const shape = new ShapeClass(0, 0, 100, 50);
             assert.equal(shape.fillGradient, null);
@@ -452,8 +441,9 @@ for (const { name, ShapeClass, make } of OPEN_LINE_CASES) {
             assert.equal(ShapeClass.fromJSON({ ...json, fillGradient: null }).fillGradient, null);
         });
 
-        it('toDrawElement には書かない', () => {
-            assert.equal('fillGradient' in make({}, makeGradient()).toDrawElement(), false);
+        it('toDrawElement には fillColor が文字列のときだけ書く', () => {
+            assert.equal('fillGradient' in make({}, makeGradient()).toDrawElement(), true);
+            assert.equal('fillGradient' in new Line(0, 0, 100, 50, '#000000', 2, null, {}, makeGradient()).toDrawElement(), false);
         });
 
         it('createTransformed は形と同じ変換を当て、元は変わらない', () => {

@@ -140,11 +140,14 @@ describe('classifyPointHit: 空白と見えない図形', () => {
         assert.deepEqual(hit, { handle: null, bodyId: null });
     });
 
-    test('塗れない形（開いたパス）がfillColorを持っていても内側は空白', () => {
-        const path = new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }], false, '#000000', 2, '#ff0000');
-        path.id = 'p';
-        const hit = classifyPointHit([path], selectedBy([]), 70, 30, TOLERANCE);
-        assert.equal(hit.bodyId, null);
+    test('塗りのある開いたパスは始点と終点を結んだ形の内側に当たり、塗りなしの開いたパスは内側が空白', () => {
+        const filled = new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }], false, '#000000', 2, '#ff0000');
+        filled.id = 'p';
+        assert.equal(classifyPointHit([filled], selectedBy([]), 70, 30, TOLERANCE).bodyId, 'p');
+        assert.equal(classifyPointHit([filled], selectedBy([]), 30, 70, TOLERANCE).bodyId, null);
+        const plain = new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }], false, '#000000', 2, null);
+        plain.id = 'q';
+        assert.equal(classifyPointHit([plain], selectedBy([]), 70, 30, TOLERANCE).bodyId, null);
     });
 
     test('塗れない形（弧）がfillColorを持っていても内側は空白', () => {

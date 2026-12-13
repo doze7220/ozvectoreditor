@@ -137,18 +137,18 @@ describe('Ellipse.draw の描画命令', () => {
         ]);
     });
 
-    it('弧：fillColorがあっても線ありなら塗らずに線だけ描く', () => {
+    it('弧：fillColorがあって線ありなら パス → 塗り → 線（closePathなし。fill()が始点と終点を結ぶ）', () => {
         const { ctx, log } = makeRecordingCtx();
         new Ellipse(0, 0, 50, 50, 'arc', '#111111', 3, '#222222').draw(ctx);
         assert.deepEqual(log, [
-            ...arcPath, ['set:strokeStyle', '#111111'], ['set:lineWidth', 3], ['stroke'],
+            ...arcPath, ['set:fillStyle', '#222222'], ['fill'], ['set:strokeStyle', '#111111'], ['set:lineWidth', 3], ['stroke'],
         ]);
     });
 
-    it('弧：fillColorがあっても線なしなら何も呼ばない', () => {
+    it('弧：fillColorがあって線なしなら パス → 塗りだけ', () => {
         const { ctx, log } = makeRecordingCtx();
         new Ellipse(0, 0, 50, 50, 'arc', null, 3, '#222222').draw(ctx);
-        assert.deepEqual(log, []);
+        assert.deepEqual(log, [...arcPath, ['set:fillStyle', '#222222'], ['fill']]);
     });
 });
 
@@ -374,11 +374,13 @@ describe('Ellipse.hitTestFill', () => {
         assert.equal(new Ellipse(0, 0, 50, 50, 'circle', null, 2, '#ff0000').hitTestFill(0, 0), true);
     });
 
-    it('弧は fillColor が色の文字列でも中心・弧の内側で偽', () => {
+    it('弧は fillColor が色の文字列なら、始点と終点を結んだ弓形の内側で真・弓形の外で偽（塗りなしは偽）', () => {
         const a = new Ellipse(0, 0, 50, 50, 'arc', '#000000', 2, '#ff0000');
-        assert.equal(a.hitTestFill(0, 0), false);
-        assert.equal(a.hitTestFill(0, -25), false);
+        assert.equal(a.hitTestFill(0, -25), true);
         assert.equal(a.hitTestFill(0, 25), false);
+        assert.equal(a.hitTestFill(0, -60), false);
+        assert.equal(a.hitTestFill(0, -25), a.isInsideOutline(0, -25));
+        assert.equal(new Ellipse(0, 0, 50, 50, 'arc', '#000000', 2, null).hitTestFill(0, -25), false);
     });
 
     it('許容誤差を使わない（輪郭の外側の許容幅内の点は偽）', () => {
@@ -428,9 +430,9 @@ describe('Ellipse.hitTestFill', () => {
             for (const fill of ['#ff0000', null]) {
                 const e = new Ellipse(0, 0, 50, 50, type, '#000000', 2, fill);
                 const el = e.toDrawElement();
-                const drawFills = el.kind === 'ellipse' && el.closed === true && typeof el.fillColor === 'string';
-                assert.equal(e.hitTestFill(0, -10) || e.hitTestFill(0, 10), drawFills);
-                assert.equal(e.hitTestFill(0, 0), drawFills);
+                const drawFills = el.kind === 'ellipse' && typeof el.fillColor === 'string';
+                assert.equal(drawFills, fill !== null);
+                assert.equal(e.hitTestFill(0, -10), drawFills);
             }
         }
     });
@@ -717,10 +719,11 @@ describe('Ellipse.toJSON と toDrawElement', () => {
         ]);
     });
 
-    it('toDrawElementのfillColor：円は図形の値、弧はfillColorを持っていてもnull', () => {
+    it('toDrawElementのfillColor：円も弧も図形の値そのもの', () => {
         assert.equal(new Ellipse(0, 0, 5, 5, 'circle', '#000000', 2, '#ff0000').toDrawElement().fillColor, '#ff0000');
         assert.equal(new Ellipse(0, 0, 5, 5, 'circle').toDrawElement().fillColor, null);
-        assert.equal(new Ellipse(0, 0, 5, 5, 'arc', '#000000', 2, '#ff0000').toDrawElement().fillColor, null);
+        assert.equal(new Ellipse(0, 0, 5, 5, 'arc', '#000000', 2, '#ff0000').toDrawElement().fillColor, '#ff0000');
+        assert.equal(new Ellipse(0, 0, 5, 5, 'arc').toDrawElement().fillColor, null);
     });
 
     it('toDrawElementのstrokeColor: nullはそのままnull', () => {
@@ -838,7 +841,7 @@ describe('Ellipse.createTransformed', () => {
         assert.deepEqual(out.toJSON().points, [{ x: 100, y: -200 }, { x: 130, y: -200 }, { x: 100, y: -120 }, { x: 70, y: -200 }, { x: 130, y: -200 }]);
         assert.deepEqual(out.toDrawElement(), {
             kind: 'ellipse', x: 100, y: -200, radiusX: 30, radiusY: 80, rotation: 0, startAngle: 0, endAngle: Math.PI,
-            closed: false, strokeColor: '#112233', strokeWidth: 5, fillColor: null,
+            closed: false, strokeColor: '#112233', strokeWidth: 5, fillColor: '#445566',
         });
         assert.equal(out.fillColor, '#445566');
     });
@@ -996,7 +999,7 @@ describe('Ellipse の形の読み方（回転・裏返し）と描画・描画�
     it('回していない円・弧の toDrawElement は rotation: 0 以外今と同じ', () => {
         assert.deepEqual(new Ellipse(10, 20, 40, 60, 'arc', '#111111', 3, '#222222').toDrawElement(), {
             kind: 'ellipse', x: 10, y: 20, radiusX: 30, radiusY: 40, rotation: 0,
-            startAngle: Math.PI, endAngle: Math.PI * 2, closed: false, strokeColor: '#111111', strokeWidth: 3, fillColor: null,
+            startAngle: Math.PI, endAngle: Math.PI * 2, closed: false, strokeColor: '#111111', strokeWidth: 3, fillColor: '#222222',
         });
     });
 
@@ -1126,7 +1129,8 @@ describe('Ellipse の当たり判定（回した・裏返した円・弧）', ()
         const c = Math.SQRT1_2;
         assert.equal(shape.hitTest(100 + 20 * c, 100 - 40 * c, 0), true);
         assert.equal(shape.hitTest(100 - 20 * c, 100 - 40 * c, 0), false);
-        assert.equal(shape.hitTestFill(110, 100), false);
+        assert.equal(shape.hitTestFill(110, 100), true);
+        assert.equal(shape.hitTestFill(90, 100), false);
     });
 
     it('上下に裏返した弧は下半分、左右に裏返した弧は上半分で当たる', () => {

@@ -180,10 +180,21 @@ describe('Path.hitTestFill', () => {
         assert.equal(makeFilledClosed(makePoints(), '#ff0000', null).hitTestFill(50, 50), true);
     });
 
-    it('開いたパスはfillColorが文字列でも偽（閉じれば内側になる位置でも）', () => {
+    it('開いたパスはfillColorが文字列なら始点と終点を結んだ形の内側が真（閉じたパスと同じ判定）', () => {
         const p = new Path(makePoints(), false, '#000000', 2, '#ff0000');
-        assert.equal(p.hitTestFill(50, 50), false);
-        assert.equal(p.hitTestFill(10, 50), false);
+        assert.equal(p.hitTestFill(50, 50), true);
+        assert.equal(p.hitTestFill(10, 50), true);
+        assert.equal(p.hitTestFill(150, 50), false);
+        assert.equal(new Path(makePoints(), false, '#000000', 2, null).hitTestFill(50, 50), false);
+    });
+
+    it('3点の開いたパスは三角形の内側が真・外が偽、2点の開いたパスは面積0で常に偽', () => {
+        const tri = new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }], false, '#000000', 2, '#ff0000');
+        assert.equal(tri.hitTestFill(70, 30), true);
+        assert.equal(tri.hitTestFill(30, 70), false);
+        const two = new Path([{ x: 0, y: 0 }, { x: 100, y: 0 }], false, '#000000', 2, '#ff0000');
+        assert.equal(two.hitTestFill(50, 0), false);
+        assert.equal(two.hitTestFill(50, 10), false);
     });
 
     it('凹型（矢じり形）: 本体は真・くぼみは偽', () => {
@@ -272,7 +283,7 @@ describe('Path.hitTestFill', () => {
             for (const fillColor of [null, '#ff0000']) {
                 const p = new Path(makePoints(), closed, '#000000', 2, fillColor);
                 const element = p.toDrawElement();
-                const fills = typeof element.fillColor === 'string' && element.kind === 'polyline' && element.closed === true;
+                const fills = typeof element.fillColor === 'string' && element.kind === 'polyline';
                 assert.equal(p.hitTestFill(50, 50), fills, `closed=${closed}, fillColor=${fillColor}`);
             }
         }
@@ -697,10 +708,10 @@ describe('Path の toJSON・fromJSON・toDrawElement', () => {
         assert.equal(Path.fromJSON(p.toJSON()).toJSON().fillColor, '#abcdef');
     });
 
-    it('toDrawElementのfillColor（閉じたパスは図形の値・開いたパスはnull）', () => {
+    it('toDrawElementのfillColor（閉じたパスも開いたパスも図形の値）', () => {
         assert.equal(new Path(makePoints(), true, '#000000', 2, '#abcdef').toDrawElement().fillColor, '#abcdef');
         assert.equal(new Path(makePoints(), true).toDrawElement().fillColor, null);
-        assert.equal(new Path(makePoints(), false, '#000000', 2, '#abcdef').toDrawElement().fillColor, null);
+        assert.equal(new Path(makePoints(), false, '#000000', 2, '#abcdef').toDrawElement().fillColor, '#abcdef');
     });
 
     it('toDrawElementのstrokeColorはnull（線なし）もそのまま入れる', () => {
@@ -900,11 +911,12 @@ describe('Path の描画命令', () => {
         ]);
     });
 
-    it('draw: 開いたパスにfillColorがあっても塗らない（線ありなら線だけ・線なしなら何も呼ばない）', () => {
+    it('draw: 開いたパスにfillColorがあれば塗る（パス → 塗り → 線。closePathなし。線なしなら塗りだけ）', () => {
         const withStroke = makeRecordingCtx();
         new Path(makePoints(), false, '#112233', 4, '#ff0000').draw(withStroke.ctx);
-        assert.equal(withStroke.log.some(([name]) => name === 'fill'), false);
-        assert.equal(withStroke.log.some(([name, key]) => name === 'set' && key === 'fillStyle'), false);
+        assert.equal(withStroke.log.filter(([name]) => name === 'fill').length, 1);
+        assert.equal(withStroke.log.some(([name]) => name === 'closePath'), false);
+        assert.ok(withStroke.log.findIndex(([name]) => name === 'fill') < withStroke.log.findIndex(([name]) => name === 'stroke'));
         assert.deepEqual(withStroke.log.slice(-3), [
             ['set', 'strokeStyle', '#112233'],
             ['set', 'lineWidth', 4],
@@ -912,7 +924,9 @@ describe('Path の描画命令', () => {
         ]);
         const noStroke = makeRecordingCtx();
         new Path(makePoints(), false, null, 4, '#ff0000').draw(noStroke.ctx);
-        assert.deepEqual(noStroke.log, []);
+        assert.equal(noStroke.log.filter(([name]) => name === 'fill').length, 1);
+        assert.equal(noStroke.log.some(([name]) => name === 'stroke'), false);
+        assert.equal(noStroke.log.some(([name]) => name === 'closePath'), false);
     });
 
     it('drawHover: 強調の線幅はstrokeWidth + 6 / viewScaleで、閉じたパスだけclosePathが入る', () => {
@@ -1223,7 +1237,7 @@ describe('Path の曲線の区間の当たり判定・範囲選択', () => {
         assert.equal(p.intersectsRect(49.5, 49.5, 50.5, 50.5), false);
     });
 
-    it('hitTestFill：閉じた曲線のパスで膨らみの内側（頂点の多角形の外）が真、塗りなし・開いたパスは偽', () => {
+    it('hitTestFill：閉じた曲線のパスで膨らみの内側（頂点の多角形の外）が真、塗りなしは偽・開いた曲線のパスは始点と終点を結んだ形の内側が真', () => {
         const tri = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 50, y: 80 }];
         const p = new Path(tri, true, '#000000', 2, '#ff0000', curveSegments(tri, true));
         assert.equal(p.hitTestFill(50, 30), true);
@@ -1233,7 +1247,7 @@ describe('Path の曲線の区間の当たり判定・範囲選択', () => {
         assert.equal(p.hitTestFill(bulge.x, bulge.y / 2), true);
         assert.equal(new Path(tri, true, '#000000', 2, '#ff0000').hitTestFill(bulge.x, bulge.y / 2), false);
         assert.equal(new Path(tri, true, '#000000', 2, null, curveSegments(tri, true)).hitTestFill(50, 30), false);
-        assert.equal(new Path(tri, false, '#000000', 2, '#ff0000', curveSegments(tri, false)).hitTestFill(50, 30), false);
+        assert.equal(new Path(tri, false, '#000000', 2, '#ff0000', curveSegments(tri, false)).hitTestFill(50, 30), true);
     });
 });
 
@@ -1250,7 +1264,7 @@ describe('Path の曲線の区間の toDrawElement', () => {
         assert.deepEqual(Object.keys(el), ['kind', 'points', 'closed', 'segments', 'strokeColor', 'strokeWidth', 'fillColor']);
         assert.equal(el.kind, 'bezierPath');
         assert.equal(Object.hasOwn(el, 'id'), false);
-        assert.equal(el.fillColor, null);
+        assert.equal(el.fillColor, '#ff0000');
         const controls = expectedControls(open);
         assert.deepEqual(el.segments[0], { kind: 'line' });
         assert.deepEqual(el.segments[1], { kind: 'cubic', control1: controls[1].control1, control2: controls[1].control2 });

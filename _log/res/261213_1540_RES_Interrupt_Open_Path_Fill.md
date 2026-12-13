@@ -176,7 +176,7 @@ Graphite のふるまいを手本に、閉じていないパス・弧・直線�
         *   JSDoc を直す：`startDraft`（「塗れない形も `fillColor` を持つ（描かれないが保持する）」を「開いた線（直線・曲線・弧・開いたパス）の作成途中は塗りなし」に）、`replaceDraft`（(3) に「開いた線は塗りなし、閉じた線は直前に使った塗り」）、`updateNewShapeStyle`、`#toShapeStyle`（作成途中の図形へは `#toDraftStyle` を通すこと）、`NewShapeStyle` の typedef の `fillEnabled`・`fillColor` の説明（開いた線を描いても値は変わらない）。
         *   テスト：塗りありの直前の値で、開いた線の作成途中（ペンの2点の開いたパス・弧・曲線ツール）の `fillColor` が `null`、四角・円は直前の塗り、閉じたパスで `replaceDraft` すると直前の塗り、開いたパスで `replaceDraft` すると `null`、作成途中が開いた線のときに `updateNewShapeStyle` で塗りを変えても `null` のまま、どれも `getNewShapeStyle()` の塗りの値が変わらないことを足す。今の作成途中・確定した開いた線が直前の塗りを持つことを確かめているテストは、新しい決まり（塗りなし）に直す。
         *   JSDoc の記載漏れが無いことを確かめ、RES の4章「タスク3」に作業内容を記入する。開発資料に影響が出たら追記する。
-*   [ ] タスク4: 塗りの値を持つ開いた線を描く・当てる・書き出す（塗られているか＝`fillColor` が文字列にそろえる）
+*   [x] タスク4: 塗りの値を持つ開いた線を描く・当てる・書き出す（塗られているか＝`fillColor` が文字列にそろえる）
     *   **監査** : あり（描画・当たり・書き出したJSの `draw` の変更、ファイルをまたぐ）
     *   **対象ファイル** :
         *   `./js/shapes/Path.js`・`./js/shapes/Ellipse.js`・`./js/shapes/Line.js`・`./js/shapes/Rect.js` : 更新
@@ -295,7 +295,11 @@ Graphite のふるまいを手本に、閉じていないパス・弧・直線�
 
 ### タスク4: 塗りの値を持つ開いた線を描く・当てる・書き出す
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `Path`・`Ellipse`・`Line`・`Rect` の `draw`・`hitTestFill`・`toDrawElement` を `fillColor` が文字列かの条件にそろえた（`isFillable()` は読まない。`isFillable()` 自体は未変更＝タスク6）。`Ellipse` の弧の `hitTestFill` と `Line` の `hitTestFill` は `isInsideOutline` を返す。`Path` は `#fillPolygon` のまま nonzero。`toDrawElement` の `fillColor` は図形の値そのもの。
+    *   JSDoc を直した：各クラスのコンストラクタ・プロパティ・`draw`・`hitTestFill`・`toDrawElement`・`toJSON`、`ELLIPSE_TYPES`（一覧に `hitTestFill` を足し、注意を新しい形に）、`Path.#fillPolygon`、`FillGradient.js` 先頭の「持つ図形と塗る条件」、`ShapeFactory.js` 先頭の `hitTestFill` の行。
+    *   `CodeExporter.js` の `DRAW_SOURCE`：`drawElement` の `shouldFill` から `closed === true` を外し、コメントを直した。`DrawElementReader.js`：`readStyle` の第2引数を `drawsFill`（書き出しの `draw` が塗る種類か）に改め、`polyline`・`bezierPath`・`ellipse` は真、`quadratic` は偽を渡す。
+    *   テスト：`PointHitRules`・`CodeExporter`（開いた図形の見た目の一致を追加）・`CodeExporter.gradient`（開いた図形のグラデーションの一致を追加）・`DrawElementReader`・`DrawElementReader.fillGradient`・`SpriteSerializer`・`SpriteSerializer.fillGradient`・`Path`・`Ellipse`・`Line`・`FillGradient.shapes`・`OutlineMethods` の各テストを新しい決まりに直した。
+    *   `node --test` 6674件全合格、`node tools/check-rules.js` 合格。
 
 ### タスク5: 切り抜きのフォルダの一番下が塗りのある開いた線なら形を貸す
 *   **作業内容** :
@@ -338,6 +342,7 @@ Graphite のふるまいを手本に、閉じていないパス・弧・直線�
     *   複合パスの一番下の開いた線は移行で塗りの値を残すため、その複合パスを「ふつうのフォルダに戻す」と、その開いた線が自分の塗り（始点と終点を結んだ形の内側）で描かれ、今まで見えなかった塗りが見えるようになる。操作の結果として受け入れ、発注者に知らせる事項とする。
 *   **`D`（色の初期化）・スポイト**：タスク6の後、開いた線を選んで `D` を押すと塗りが白になる（閉じた図形と同じ）。閉じた図形から開いた線へスポイトすると、開いた線に塗りが付く。REQ の「閉じた図形と同じように塗りを付け外しできる」に従った結果。テストプレイで確かめてほしい。
 *   **塗りのある直線を切り抜きの一番下にしたとき**：面積0の形を貸すので、上のアイテムは何も見えない（形が無いときと違い、一番下の行に下線は引かれる）。
+*   **タスク4で足した注記**：`DrawElementReader.readStyle` の第2引数は名前も `fillable`→`drawsFill` に改めた（内部関数）。ブラウザで、塗りのある開いたパス・弧を描いた後に書き出したJSを開き、塗りが戻ることを目視で確かめてほしい（塗りはタスク6までツールで付けられないため、作業データを直接編集して確認する）。`Ellipse.hitTestFill` の円の式は `isInsideOutline` の円の枝と同じ式を持ち続けている（今までどおり。直すときは両方）。
 *   **`quadratic`（版7以前の曲線の描画要素）**：今の書き出しは作らない。書き出したJSの `draw`・`DrawElementReader` とも今のまま塗らない（`fillColor` が文字列でも）。
 *   **書き出し形式の版を上げること**：版8のJSは、版7までしか知らない古いエディタ・古い確認用ページでは「対応していない版」として断られる（作業データの版9と同じく、古いエディタでは開けない）。エンジンは既定の export の `draw(ctx)` と `bounds` だけを使うので影響しない（連絡票）。
 *   **テストプレイで目で確かめてほしい箇所**（自動テストでは描いた絵を見られない）：開いたパス・弧の塗りが結んだ形で塗られ結んだ所に線が無いこと、グラデーションの塗りの見た目と、グラデーションのツールのハンドルの初めの位置（開いた線の外枠で決まる）、切り抜きの見た目、PNG出力・確認用ページの見た目、今までの作業データを開いたときの見た目、図形の一覧のサムネイル。

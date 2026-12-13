@@ -82,18 +82,18 @@ function elementOutline(el) {
 }
 
 describe('DrawElementReader.toShapeData: polyline', () => {
-    it('閉じていない2点は直線（塗りなし）', () => {
+    it('閉じていない2点は直線（塗りを読む）', () => {
         const data = DrawElementReader.toShapeData({ kind: 'polyline', points: [P(0, 0), P(10, 5)], closed: false, strokeColor: '#111111', strokeWidth: 3, fillColor: '#ff0000' });
-        assert.deepEqual(data, { type: 'line', points: [P(0, 0), P(10, 5)], strokeColor: '#111111', strokeWidth: 3, fillColor: null });
+        assert.deepEqual(data, { type: 'line', points: [P(0, 0), P(10, 5)], strokeColor: '#111111', strokeWidth: 3, fillColor: '#ff0000' });
         assert.equal(ShapeFactory.fromJSON(data).type, 'line');
     });
 
-    it('閉じていない3点以上は直線区間のパス（n-1区間・塗りなし）', () => {
+    it('閉じていない3点以上は直線区間のパス（n-1区間・塗りを読む）', () => {
         const data = DrawElementReader.toShapeData({ kind: 'polyline', points: [P(0, 0), P(1, 1), P(2, 0)], closed: false, strokeColor: '#000000', strokeWidth: 2, fillColor: '#ff0000' });
         assert.equal(data.type, 'path');
         assert.equal(data.closed, false);
         assert.deepEqual(data.segments, [{ kind: 'line' }, { kind: 'line' }]);
-        assert.equal(data.fillColor, null);
+        assert.equal(data.fillColor, '#ff0000');
         assert.equal(ShapeFactory.fromJSON(data).type, 'path');
     });
 
@@ -117,7 +117,7 @@ describe('DrawElementReader.toShapeData: polyline', () => {
         ['true', 1, 'yes', null, undefined].forEach((closed) => {
             const data = DrawElementReader.toShapeData({ kind: 'polyline', points: [P(0, 0), P(4, 0), P(4, 4)], closed, strokeColor: '#000000', strokeWidth: 2, fillColor: '#00ff00' });
             assert.equal(data.closed, false);
-            assert.equal(data.fillColor, null);
+            assert.equal(data.fillColor, '#00ff00');
         });
         const noKey = DrawElementReader.toShapeData({ kind: 'polyline', points: [P(0, 0), P(1, 1)] });
         assert.equal(noKey.type, 'line');
@@ -149,7 +149,7 @@ describe('DrawElementReader.toShapeData: bezierPath', () => {
             segments: [{ kind: 'line' }, { kind: 'bezier', control1: P(10, 3), control2: P(10, 7) }],
             strokeColor: '#222222',
             strokeWidth: 4,
-            fillColor: null,
+            fillColor: '#ff0000',
         });
         assert.ok(!('corners' in data));
         const path = ShapeFactory.fromJSON(data);
@@ -232,10 +232,11 @@ describe('DrawElementReader.toShapeData: スタイルの読み方', () => {
         assert.equal(el.fillColor, null);
     });
 
-    it('塗れない要素（直線・曲線・弧）の塗りは読まない', () => {
-        assert.equal(DrawElementReader.toShapeData({ kind: 'polyline', points: [P(0, 0), P(1, 1)], closed: false, fillColor: '#ff0000' }).fillColor, null);
+    it('開いた要素（直線・曲線・弧）の塗りも読む（quadraticだけは読まない）', () => {
+        assert.equal(DrawElementReader.toShapeData({ kind: 'polyline', points: [P(0, 0), P(1, 1)], closed: false, fillColor: '#ff0000' }).fillColor, '#ff0000');
+        assert.equal(DrawElementReader.toShapeData({ kind: 'quadratic', points: [P(0, 0), P(1, 1), P(2, 0)], fillColor: '#ff0000' }).fillColor, null);
         const arc = DrawElementReader.toShapeData({ kind: 'ellipse', x: 0, y: 0, radiusX: 5, radiusY: 5, rotation: 0, startAngle: Math.PI, endAngle: 2 * Math.PI, closed: false, strokeColor: '#000000', strokeWidth: 2, fillColor: '#ff0000' });
-        assert.equal(arc.fillColor, null);
+        assert.equal(arc.fillColor, '#ff0000');
     });
 });
 

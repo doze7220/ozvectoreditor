@@ -205,6 +205,17 @@ describe('書き出したJSの draw とエディタの draw: グラデーショ�
         });
     }
 
+    it('開いたパス・開いた曲線のパス・弧・直線のグラデーションの塗りで一致する', async () => {
+        const g = gradientOf('linear');
+        const log = await assertShapesSame([
+            new Path(square, false, '#000000', 2, '#abcdef', undefined, 'center', {}, g),
+            new Path(square, false, null, 2, '#abcdef', curveSegments(square, false), 'center', {}, g),
+            new Ellipse(0, 0, 80, 50, 'arc', '#000000', 2, '#abcdef', 'center', {}, g),
+        ]);
+        assert.equal(log.filter((c) => c[0] === 'createLinearGradient').length, 3);
+        assert.equal(log.filter((c) => c[0] === 'closePath').length, 0);
+    });
+
     it('アルファ付きの色で一致する', async () => {
         const g = gradientOf('linear', { stops: [{ offset: 0, color: '#ff000080' }, { offset: 1, color: 'rgba(0, 0, 255, 0.25)' }] });
         await assertShapesSame([new Rect(0, 0, 100, 60, '#000000', 2, '#abcdef', 'center', {}, g)]);

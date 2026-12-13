@@ -81,19 +81,23 @@ describe('Line.draw の描画命令', () => {
         ]);
     });
 
-    it('fillColorがある線ありでも塗らない（fillStyle・fillが出ない）', () => {
+    it('fillColorがある線ありは パス → 塗り → 線（closePathなし）', () => {
         const { ctx, log } = makeRecordingCtx();
         new Line(1, 2, 3, 4, '#ff0000', 5, '#00ff00').draw(ctx);
         assert.deepEqual(log, [
             ['beginPath'], ['moveTo', 1, 2], ['lineTo', 3, 4],
+            ['set:fillStyle', '#00ff00'], ['fill'],
             ['set:strokeStyle', '#ff0000'], ['set:lineWidth', 5], ['stroke'],
         ]);
     });
 
-    it('fillColorがある線なしは何も呼ばない', () => {
+    it('fillColorがある線なしは パス → 塗りだけ', () => {
         const { ctx, log } = makeRecordingCtx();
         new Line(1, 2, 3, 4, null, 5, '#00ff00').draw(ctx);
-        assert.deepEqual(log, []);
+        assert.deepEqual(log, [
+            ['beginPath'], ['moveTo', 1, 2], ['lineTo', 3, 4],
+            ['set:fillStyle', '#00ff00'], ['fill'],
+        ]);
     });
 
     it('塗りも線もなしは何も呼ばない', () => {
@@ -216,10 +220,10 @@ describe('Line.hitTestFill', () => {
         }
     });
 
-    it('toDrawElementが塗る条件を満たさない（closed: false・fillColor: null）ことと一致する', () => {
+    it('toDrawElementは塗る要素（closed: false・fillColorは図形の値）で、面積0なので内側の点は無い', () => {
         const el = new Line(0, 0, 100, 0, '#000000', 2, '#ff0000').toDrawElement();
         assert.equal(el.closed, false);
-        assert.equal(el.fillColor, null);
+        assert.equal(el.fillColor, '#ff0000');
     });
 });
 
@@ -443,12 +447,13 @@ describe('Line.toJSON / toDrawElement の fillColor', () => {
             ['kind', 'points', 'closed', 'strokeColor', 'strokeWidth', 'fillColor']);
     });
 
-    it('toDrawElementのfillColorはfillColorを持っていてもnull、strokeColor: nullはそのまま', () => {
+    it('toDrawElementのfillColorは図形の値そのもの、strokeColor: nullはそのまま', () => {
         const filled = new Line(0, 0, 1, 1, '#ff0000', 2, '#00ff00').toDrawElement();
-        assert.equal(filled.fillColor, null);
+        assert.equal(filled.fillColor, '#00ff00');
         const noStroke = new Line(0, 0, 1, 1, null, 2, '#00ff00').toDrawElement();
         assert.equal(noStroke.strokeColor, null);
-        assert.equal(noStroke.fillColor, null);
+        assert.equal(noStroke.fillColor, '#00ff00');
+        assert.equal(new Line(0, 0, 1, 1, '#ff0000', 2, null).toDrawElement().fillColor, null);
     });
 });
 
@@ -543,11 +548,11 @@ describe('Line.createTransformed', () => {
         assert.equal(out.type, shape.type);
         assert.equal(out.strokeWidth, 5);
     });
-    it('変形後のtoDrawElement()の形の座標・線の太さ・色が期待どおり（線は塗らないのでfillColorはnull）', () => {
+    it('変形後のtoDrawElement()の形の座標・線の太さ・色が期待どおり（fillColorは図形の値のまま）', () => {
         const shape = new Line(10, 20, 30, 50, '#112233', 5, '#445566');
         shape.id = 's1';
         const out = shape.createTransformed({ a: 2, b: 0, c: 0, d: 3, e: -10, f: -40 });
-        assert.deepEqual(out.toDrawElement(), { kind: 'polyline', points: [{ x: 10, y: 20 }, { x: 50, y: 110 }], closed: false, strokeColor: '#112233', strokeWidth: 5, fillColor: null });
+        assert.deepEqual(out.toDrawElement(), { kind: 'polyline', points: [{ x: 10, y: 20 }, { x: 50, y: 110 }], closed: false, strokeColor: '#112233', strokeWidth: 5, fillColor: '#445566' });
     });
     it('裏返し（横・縦・両方）で頂点が写る', () => {
         const shape = new Line(10, 20, 30, 50, '#112233', 5, '#445566');

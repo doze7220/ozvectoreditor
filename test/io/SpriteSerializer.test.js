@@ -370,11 +370,11 @@ function makeFilledShapes() {
 }
 
 describe('SpriteSerializer.serialize: 版2のfillColor', () => {
-    it('描画要素のfillColorは塗れる形が図形の値、塗れない形はnull（最後のキー）', () => {
+    it('描画要素のfillColorは開いた形も図形の値（最後のキー）', () => {
         const data = SpriteSerializer.serialize(makeFilledShapes());
         assert.deepEqual(
             data.elements.map((el) => el.fillColor),
-            ['#ff0000', '#00ff00', '#0000ff', null, null, null, null],
+            ['#ff0000', '#00ff00', '#0000ff', '#111111', '#222222', '#333333', '#444444'],
         );
         for (const el of data.elements) {
             const keys = Object.keys(el);
@@ -382,7 +382,7 @@ describe('SpriteSerializer.serialize: 版2のfillColor', () => {
         }
     });
 
-    it('作業データの図形データには塗れない形のfillColorも残る', () => {
+    it('作業データの図形データには開いた形のfillColorも残る', () => {
         const source = DocumentSerializer.serialize(makeFilledShapes());
         const fills = Object.fromEntries(source.shapes.map((s) => [s.id, s.fillColor]));
         assert.deepEqual(fills, {

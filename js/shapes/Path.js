@@ -174,7 +174,7 @@ export class Path {
         this.strokeColor = strokeColor;
         /** @type {number} 線の太さ */
         this.strokeWidth = strokeWidth;
-        /** @type {string|null} 塗りの色。nullは塗りなし。塗れない形でも保持する（描かないだけ。パスを開く・閉じるなどをしても塗りが壊れないため） */
+        /** @type {string|null} 塗りの色。nullは塗りなし。開いたパスも塗る（始点と終点を直線で結んだ形の内側。結んだ所に線は描かない）。塗るかは`fillColor`が文字列かだけで決まる */
         this.fillColor = fillColor;
         /** @type {'inside'|'center'|'outside'|null} 線の位置。選べない形（開いたパス＝閉じた輪郭でない形）は`null`。決め方は`StrokePosition.resolveStrokePosition` */
         this.strokePosition = resolveStrokePosition(this.isClosedOutline(), strokePosition);
@@ -182,7 +182,7 @@ export class Path {
         this.strokeCap = resolveStrokeCap(strokeCapJoin.strokeCap);
         /** @type {'miter'|'round'|'bevel'} 線の角。効かない形（頂点2つの開いたパス）でも値を保つ。決め方は`StrokeCapJoin.resolveStrokeJoin` */
         this.strokeJoin = resolveStrokeJoin(strokeCapJoin.strokeJoin);
-        /** @type {import('./FillGradient.js').FillGradient|null} 塗りのグラデーション。`null`は単色。塗れない形（開いたパス）・塗りなしでも保持する。値は書き換えず、変えるときは新しいオブジェクトに置き換える */
+        /** @type {import('./FillGradient.js').FillGradient|null} 塗りのグラデーション。`null`は単色。開いたパス・塗りなしでも保持する。値は書き換えず、変えるときは新しいオブジェクトに置き換える */
         this.fillGradient = resolveFillGradient(fillGradient);
     }
 
@@ -287,8 +287,7 @@ export class Path {
      * 塗りの内側の判定に使う頂点の並びを作る。区間ごとに始点の頂点を並べ、曲線の区間（曲がり方を持つ区間）ならその後に近似点（`k = 1…N-1`）を足す
      * （閉じる区間の近似点は末尾）。区間がすべて直線なら`points`と同じ並び。
      * 開いたパスだけは、区間の始点の頂点が最後の頂点を含まないため、末尾に最後の頂点`points[n-1]`を足す
-     * （`isInsideOutline`が始点と終点を結んだ形を判定するため。閉じたパスの並びは変わらない。
-     * `hitTestFill`は開いたパスで先に偽を返すため、この追加で`hitTestFill`の結果は変わらない）。
+     * （`isInsideOutline`と、開いたパスの塗り`hitTestFill`が始点と終点を結んだ形を判定するため。閉じたパスの並びは変わらない）。
      * @returns {{x: number, y: number}[]} 多角形の頂点の並び
      */
     #fillPolygon() {
@@ -314,7 +313,7 @@ export class Path {
 
     /**
      * Canvasにパスを描画する。曲線の区間は曲線で描き、`closed`なら終点→始点を結ぶ（閉じる区間が直線なら`closePath`）。
-     * 塗る（`isFillable()`かつ`fillColor`が文字列）・線を描く（`strokeColor`が文字列）のどちらも偽なら何も呼ばない。
+     * 塗る（`fillColor`が文字列。開いたパスも始点と終点を結んだ形を塗る）・線を描く（`strokeColor`が文字列）のどちらも偽なら何も呼ばない。
      * 順序は パス → 塗り（`fillStyle`→`fill()`引数なし） → 線。
      * 線は`StrokePosition.strokeCurrentPath`で`strokePosition`に従って描く（描き方の詳細はそちらが正本。外側の輪郭の組み立て直しは`#traceSubpath`）。
      * 線の端・角は`strokeCurrentPath`で設定して描き、描いた後は`ctx`の`lineCap`・`lineJoin`を既定値（`'butt'`・`'miter'`）に戻して残さない。
@@ -323,7 +322,7 @@ export class Path {
      * @param {number} [t=0] - 使わない引数（契約の形を揃えるために受け取る。呼び出し側は渡さない）
      */
     draw(ctx, t = 0) {
-        const shouldFill = this.isFillable() && typeof this.fillColor === 'string';
+        const shouldFill = typeof this.fillColor === 'string';
         const shouldStroke = typeof this.strokeColor === 'string';
         if (!shouldFill && !shouldStroke) {
             return;
@@ -382,8 +381,8 @@ export class Path {
 
     /**
      * 点(x, y)が塗られたパスの内側にあるかを判定する（共通メソッド契約の第14メソッド）。許容誤差は使わない。
-     * 塗られている（`draw`が塗りを描く条件と同じ`isFillable()`かつ`fillColor`が文字列）ときだけ内側を判定し、塗られていなければ常に`false`
-     * （開いたパスは`fillColor`が文字列でも`false`）。
+     * 塗られている（`draw`が塗りを描く条件と同じ`fillColor`が文字列）ときだけ内側を判定し、塗られていなければ常に`false`。
+     * 開いたパスも、始点と終点を直線で結んだ形の内側を判定する。
      * 内側は、`#fillPolygon`の頂点の並び（区間がすべて直線なら`points`と同じ。曲線の区間は折れ線で近似）の多角形を
      * nonzero（Canvasの`fill()`引数なしと同じ規則）で判定する。自己交差の中心は内側、逆向きの穴は外側。
      * 境界（輪郭線の中心線）上の点は内側に含めない（輪郭の当たり`hitTest`が受け持つ）。
@@ -392,7 +391,7 @@ export class Path {
      * @returns {boolean} 塗られたパスの内側（境界を除く）であれば`true`
      */
     hitTestFill(x, y) {
-        if (!this.isFillable() || typeof this.fillColor !== 'string') {
+        if (typeof this.fillColor !== 'string') {
             return false;
         }
         return isPointInPolygonNonzero(x, y, this.#fillPolygon());
@@ -572,19 +571,19 @@ export class Path {
      * 区間がすべて直線なら`polyline`、曲線の区間（曲がり方を持つ区間）を1つ以上持つなら`bezierPath`（曲がり方を持つ区間の`cubic`の制御点は引っ張る点）。
      * `polyline`の形（キー順もこの順）: `{ kind: 'polyline', points: 各頂点{x, y}, closed, strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor, (fillGradient) }`。
      * `bezierPath`の形（キー順もこの順）: `{ kind: 'bezierPath', points: 各頂点{x, y}, closed, segments, strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor, (fillGradient) }`。
-     * `fillGradient`は要素の`fillColor`が文字列（塗る要素。閉じたパス）で、グラデーションを持つときだけ`fillColor`の直後に書く（`FillGradient.fillGradientElementEntry`。開いたパスは書かない）。
+     * `fillGradient`は要素の`fillColor`が文字列（塗る要素。開いたパスも）で、グラデーションを持つときだけ`fillColor`の直後に書く（`FillGradient.fillGradientElementEntry`）。
      * `strokePosition`は`'inside'`・`'outside'`のときだけ`strokeWidth`の直後に書く（中央・開いたパスは書かない）。
      * `strokeCap`・`strokeJoin`は初期値（`'butt'`・`'miter'`）でないときだけ`strokePosition`の後・`fillColor`の前に書く（`StrokeCapJoin.strokeCapJoinEntry`。開いたパス・閉じたパスとも書く）。
      * `segments[i]`は`points[i]`→`points[(i+1) % n]`の区間で、直線は`{ kind: 'line' }`、曲線の区間は`{ kind: 'cubic', control1: {x, y}, control2: {x, y} }`
      * （3次ベジェの制御点。描画要素の区間の語は作業データの`'bezier'`とは別の`'cubic'`）。
      * `cubic`の制御点は`#segmentControls`の結果をそのまま入れる。
      * 閉じたパスでも頂点は`n`個で始点を重複させない。
-     * `strokeColor`・`strokeWidth`は検証・補完せずそのまま入れる。`fillColor`は塗れる形（閉じたパス）なら図形の値、塗れない形（開いたパス）なら`null`。戻り値と自身は配列・頂点を共有しない。
+     * `strokeColor`・`strokeWidth`は検証・補完せずそのまま入れる。`fillColor`は開いたパスも図形の値そのもの。戻り値と自身は配列・頂点を共有しない。
      * @returns {{kind: string, points: {x: number, y: number}[], closed: boolean, segments?: Object[], strokeColor: string|null, strokeWidth: number, strokePosition?: string, strokeCap?: string, strokeJoin?: string, fillColor: string|null, fillGradient?: import('./FillGradient.js').FillGradient}} 新しい描画要素
      */
     toDrawElement() {
         const points = this.points.map((point) => ({ x: point.x, y: point.y }));
-        const fillColor = this.isFillable() ? this.fillColor : null;
+        const fillColor = this.fillColor;
         const controls = this.#segmentControls();
         if (controls.every((control) => control === null)) {
             return {
@@ -626,7 +625,7 @@ export class Path {
      * `strokeCap`・`strokeJoin`は初期値（`'butt'`・`'miter'`）でないときだけ`strokePosition`の後・`fillColor`の前に書く（`StrokeCapJoin.strokeCapJoinEntry`）。
      * `fillGradient`は値が`null`でないときだけ`fillColor`の後に書く（開いたパス・塗りなしでも書く。`FillGradient.fillGradientEntry`）。
      * `segments`の要素は`'line'`なら`{ kind }`、`'bezier'`なら`{ kind, control1: {x, y}, control2: {x, y} }`（絶対座標の引っ張る点）。
-     * `fillColor`は塗れない形でも保持している値をそのまま出力する。
+     * `fillColor`は開いたパスでも保持している値をそのまま出力する。
      * 角の印は出さない（点の種類はヒゲの向きで決まる）。
      * 戻り値と自身は配列・頂点・区間の要素を共有しない。`id`が`null`の場合もそのまま出力する。
      * `JSON.stringify(path)`でも本メソッドの戻り値が出力される。

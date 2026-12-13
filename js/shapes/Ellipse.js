@@ -24,8 +24,8 @@ const ELLIPSE_POINT_COUNT = 5;
 /**
  * 本クラスが扱う図形種別（`fromJSON`の`type`検証に用いる）。
  * 種別を増やす場合に揃える箇所：本一覧・種別で分岐する全箇所（コンストラクタ、`#readGeometry`、`draw`、`drawHover`、`drawOutline`、`#updatePointsFromRadii`、
- * `hitTest`、`toDrawElement`、`isFillable`、`isClosedOutline`。`!== 'circle'`の分岐は弧として扱われる。`createTransformed`は種別で分岐せず5つの点を写すだけ）・`ShapeFactory`の対応表・`index.html`のボタン。
- * `hitTestFill`は種別の分岐を持たない（塗れるかを`isFillable()`に通すだけ）が、塗れる種別（扇形など）を増やすときは式の見直しが要る。
+ * `hitTest`、`hitTestFill`（円と弧で式が分かれる）、`toDrawElement`、`isFillable`、`isClosedOutline`。`!== 'circle'`の分岐は弧として扱われる。`createTransformed`は種別で分岐せず5つの点を写すだけ）・`ShapeFactory`の対応表・`index.html`のボタン。
+ * 塗られているかは`fillColor`が文字列か（円も弧も同じ条件）。`hitTestFill`は円なら楕円の式、弧なら`isInsideOutline`（弦で閉じた弓形）で判定する。塗れる種別（扇形など）を増やすときは式の見直しが要る。
  * @type {ReadonlyArray<string>}
  */
 const ELLIPSE_TYPES = Object.freeze(['circle', 'arc']);
@@ -99,7 +99,7 @@ export class Ellipse {
         /** @type {string|null} 線の色。nullは線なし */
         this.strokeColor = strokeColor;
         this.strokeWidth = strokeWidth;
-        /** @type {string|null} 塗りの色。nullは塗りなし。塗れない形（弧）でも保持する（描かないだけ） */
+        /** @type {string|null} 塗りの色。nullは塗りなし。弧も塗る（始点と終点を弦で結んだ弓形。弦に線は描かない）。塗るかは`fillColor`が文字列かだけで決まる */
         this.fillColor = fillColor;
         /** @type {'inside'|'center'|'outside'|null} 線の位置。選べない形（弧＝閉じた輪郭でない形）は`null`。決め方は`StrokePosition.resolveStrokePosition` */
         this.strokePosition = resolveStrokePosition(this.isClosedOutline(), strokePosition);
@@ -107,7 +107,7 @@ export class Ellipse {
         this.strokeCap = resolveStrokeCap(strokeCapJoin.strokeCap);
         /** @type {'miter'|'round'|'bevel'} 線の角。効かない形（円・弧）でも値を保つ。決め方は`StrokeCapJoin.resolveStrokeJoin` */
         this.strokeJoin = resolveStrokeJoin(strokeCapJoin.strokeJoin);
-        /** @type {import('./FillGradient.js').FillGradient|null} 塗りのグラデーション。`null`は単色。塗れない形（弧）・塗りなしでも保持する。値は書き換えず、変えるときは新しいオブジェクトに置き換える */
+        /** @type {import('./FillGradient.js').FillGradient|null} 塗りのグラデーション。`null`は単色。弧・塗りなしでも保持する。値は書き換えず、変えるときは新しいオブジェクトに置き換える */
         this.fillGradient = resolveFillGradient(fillGradient);
     }
 
@@ -131,7 +131,7 @@ export class Ellipse {
 
     /**
      * Canvasに円または弧を描画する。
-     * 塗るのは`isFillable()`が真で`fillColor`が文字列のときだけ、線を描くのは`strokeColor`が文字列のときだけ。
+     * 塗るのは`fillColor`が文字列のときだけ（弧は弦で結んだ弓形を塗る）、線を描くのは`strokeColor`が文字列のときだけ。
      * どちらも偽なら何も呼ばない。順序は`io/CodeExporter.js`の`DRAW_SOURCE`と同じ（パス → 塗り → 線）。
      * 線は`StrokePosition.strokeCurrentPath`で`strokePosition`に従って描く（中央は`strokeStyle`・`lineWidth`・`stroke`、
      * 内側は`clip`して倍の太さ、外側は外側だけに`clip`して倍の太さ。外側の輪郭の組み立て直しは最初のパスと同じ`ctx.ellipse`（円のみ`closePath`）。
@@ -142,7 +142,7 @@ export class Ellipse {
      * @param {number} [t=0] - 使わない引数（契約の形を揃えるために受け取る。呼び出し側は渡さない）
      */
     draw(ctx, t = 0) {
-        const shouldFill = this.isFillable() && typeof this.fillColor === 'string';
+        const shouldFill = typeof this.fillColor === 'string';
         const shouldStroke = typeof this.strokeColor === 'string';
         if (!shouldFill && !shouldStroke) {
             return;
@@ -530,20 +530,23 @@ export class Ellipse {
 
     /**
      * 指定された座標(x, y)が塗られた内側にあるかを判定する（共通メソッド契約の第14メソッド）。
-     * 塗られている（`isFillable()`が真で`fillColor`が文字列。`draw`の塗る条件と同じ）ときだけ判定し、そうでなければ常にfalse（弧は`fillColor`が文字列でもfalse）。
+     * 塗られている（`fillColor`が文字列。`draw`の塗る条件と同じ）ときだけ判定し、そうでなければ常にfalse。弧は`isInsideOutline`（弦で閉じた弓形）を返す（同じ計算を別に書かない）。
      * 許容誤差は使わない。`rx`・`ry`は`#readGeometry`の主軸・もう一方の半径で、`rx * rx > 0 && ry * ry > 0`でなければ（半径0、および2乗が0へ丸められる半径）
      * 面積0としてfalse（以後の除算の分母は0にならず、NaN・Infinityは生じない）。半径が正なら`rx < 1 || ry < 1`でも楕円の式で厳密に判定する。
      * 式は局所座標（中心を原点に`rotation`だけ逆に回した座標。縦横に沿った枝は今の`dx`・`dy`そのもの）での`(lx² / rx²) + (ly² / ry²) < 1`で、`hitTest`の`value`と同じ式（境目で丸めの差が出ないため）。境界上の点は含めない
      * （境界は輪郭の当たり`hitTest`が受け持つ）。通常の分岐では内側（`value < 1`）と輪郭（`|r − 1| ≤ allowedDiff`、`allowedDiff > 0`）の和が
      * `r ≤ 1 + allowedDiff`を隙間なく覆うため、`hitTest`の平均半径の近似は見直していない（`hitTest`の式を変えるときは和に隙間ができないか確かめ直すこと）。
-     * 回した・裏返した円も局所座標で判定するため、傾いた楕円の内側で正しく働く。注意：弧の塗り（弓形・扇形）を入れるときは、`isFillable()`の判定と本メソッドの式を見直すこと。
+     * 回した・裏返した円も局所座標で判定するため、傾いた楕円の内側で正しく働く。注意：円の式は弧に使わない。扇形など塗れる種別を増やすときは本メソッドの式を見直すこと。
      * @param {number} x - 判定するX座標（ワールド座標）
      * @param {number} y - 判定するY座標（ワールド座標）
      * @returns {boolean} 塗られていて、かつ楕円の内側（境界を除く）ならtrue
      */
     hitTestFill(x, y) {
-        if (!this.isFillable() || typeof this.fillColor !== 'string') {
+        if (typeof this.fillColor !== 'string') {
             return false;
+        }
+        if (this.type !== 'circle') {
+            return this.isInsideOutline(x, y);
         }
 
         const g = this.#readGeometry();
@@ -702,17 +705,17 @@ export class Ellipse {
      * `{ kind: 'ellipse', x, y, radiusX, radiusY, rotation, startAngle, endAngle, closed, strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor, (fillGradient) }`。
      * `strokePosition`は`'inside'`・`'outside'`のときだけ`strokeWidth`の直後に書く（中央・弧は書かない）。
      * `strokeCap`・`strokeJoin`は初期値（`'butt'`・`'miter'`）でないときだけ`strokePosition`の後・`fillColor`の前に書く（`StrokeCapJoin.strokeCapJoinEntry`。円・弧とも書く）。
-     * `fillGradient`は要素の`fillColor`が文字列（塗る要素＝円）で、グラデーションを持つときだけ`fillColor`の直後に書く（`FillGradient.fillGradientElementEntry`。弧は`fillColor`が`null`なので書かない）。
+     * `fillGradient`は要素の`fillColor`が文字列（塗る要素。円・弧とも）で、グラデーションを持つときだけ`fillColor`の直後に書く（`FillGradient.fillGradientElementEntry`）。
      * `x`・`y`・`radiusX`・`radiusY`・`rotation`・`startAngle`・`endAngle`は`draw`と同じ`#readGeometry`の形（今の約束の位置では`rotation`は0）、`closed`は`type === 'circle'`。
      * 値を`draw`と同じ式で求めるのは、`points`の約束・角度が`type`から決まることなどの内部の約束を図形クラスの外へ出さないため。
      * 回した・裏返した円・弧では分解の取り方により等価な別の値になることがある（書き出し直しても見た目・外枠は同じ）。
      * `strokeColor`・`strokeWidth`は検証・補完せずそのまま入れる（`strokeColor`の`null`も）。
-     * `fillColor`は塗れる形（円）のときだけ図形の値、塗れない形（弧）は`null`。値はすべてプリミティブのため、戻り値と自身は状態を共有しない。
+     * `fillColor`は円も弧も図形の値そのもの。値はすべてプリミティブのため、戻り値と自身は状態を共有しない。
      * @returns {{kind: string, x: number, y: number, radiusX: number, radiusY: number, rotation: number, startAngle: number, endAngle: number, closed: boolean, strokeColor: string|null, strokeWidth: number, strokePosition?: string, strokeCap?: string, strokeJoin?: string, fillColor: string|null, fillGradient?: import('./FillGradient.js').FillGradient}} 新しい描画要素
      */
     toDrawElement() {
         const g = this.#readGeometry();
-        const fillColor = this.isFillable() ? this.fillColor : null;
+        const fillColor = this.fillColor;
 
         return {
             kind: 'ellipse',
@@ -738,7 +741,7 @@ export class Ellipse {
      * 形（キー順もこの順）: `{ type: 'circle'|'arc', id, points: [中心{x, y}, 右端制御点{x, y}, 上端制御点{x, y}, 開始角制御点{x, y}, 終了角制御点{x, y}], strokeColor, strokeWidth, (strokePosition), (strokeCap), (strokeJoin), fillColor, (fillGradient) }`。
      * `strokePosition`は`'inside'`・`'outside'`のときだけ`strokeWidth`の直後に書く（中央・弧は書かない）。
      * `strokeCap`・`strokeJoin`は初期値（`'butt'`・`'miter'`）でないときだけ`strokePosition`の後・`fillColor`の前に書く（`StrokeCapJoin.strokeCapJoinEntry`）。
-     * `fillColor`は塗れない形（弧）でも保持している値をそのまま出力する。
+     * `fillColor`は弧でも保持している値をそのまま出力する。
      * `fillGradient`は値が`null`でないときだけ`fillColor`の後に書く（弧・塗りなしでも書く。`FillGradient.fillGradientEntry`）。
      * 座標はワールド座標。`points`は各頂点を新規オブジェクトとして複製するため、戻り値と自身は内部配列・頂点を共有しない。
      * `startAngle`/`endAngle`は`type`から一意に決まる固定値のため出力しない。

@@ -100,11 +100,12 @@ describe('isInsideOutline', () => {
         assert.equal(path.isInsideOutline(5, 0), false);
     });
 
-    it('Path（開いた）: 始点と終点を結んだ形の内側は真。hitTestFillは偽のまま', () => {
+    it('Path（開いた）: 始点と終点を結んだ形の内側は真。塗りがあればhitTestFillも同じ', () => {
         const path = new Path([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }], false, '#000000', 2, '#ff0000');
         assert.equal(path.isInsideOutline(8, 2), true);
         assert.equal(path.isInsideOutline(2, 8), false);
-        assert.equal(path.hitTestFill(8, 2), false);
+        assert.equal(path.hitTestFill(8, 2), true);
+        assert.equal(path.hitTestFill(2, 8), false);
     });
 
     it('Path（開いた・曲線の区間）: 末尾の頂点を足した多角形で判定する', () => {

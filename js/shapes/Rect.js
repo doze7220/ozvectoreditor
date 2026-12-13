@@ -52,7 +52,7 @@ export class Rect {
         /** @type {string|null} 線の色。`null`は線なし */
         this.strokeColor = strokeColor;
         this.strokeWidth = strokeWidth;
-        /** @type {string|null} 塗りの色。nullは塗りなし。塗れない形でも保持する（描かないだけ） */
+        /** @type {string|null} 塗りの色。nullは塗りなし。塗るかは`fillColor`が文字列かだけで決まる */
         this.fillColor = fillColor;
         /** @type {'inside'|'center'|'outside'|null} 線の位置。選べない形は`null`。決め方は`StrokePosition.resolveStrokePosition` */
         this.strokePosition = resolveStrokePosition(this.isClosedOutline(), strokePosition);
@@ -60,7 +60,7 @@ export class Rect {
         this.strokeCap = resolveStrokeCap(strokeCapJoin.strokeCap);
         /** @type {'miter'|'round'|'bevel'} 線の角。効かない形でも値を保つ。決め方は`StrokeCapJoin.resolveStrokeJoin` */
         this.strokeJoin = resolveStrokeJoin(strokeCapJoin.strokeJoin);
-        /** @type {import('./FillGradient.js').FillGradient|null} 塗りのグラデーション。`null`は単色。塗れない形・塗りなしでも保持する。値は書き換えず、変えるときは新しいオブジェクトに置き換える */
+        /** @type {import('./FillGradient.js').FillGradient|null} 塗りのグラデーション。`null`は単色。塗りなしでも保持する。値は書き換えず、変えるときは新しいオブジェクトに置き換える */
         this.fillGradient = resolveFillGradient(fillGradient);
     }
 
@@ -84,7 +84,7 @@ export class Rect {
 
     /**
      * Canvasに矩形を描画する。points[0]→[1]→[2]→[3]の順に結び閉じたパスを組み立てる。
-     * 塗るのは`isFillable()`が真で`fillColor`が文字列のときだけ、線を描くのは`strokeColor`が文字列のときだけ。
+     * 塗るのは`fillColor`が文字列のときだけ、線を描くのは`strokeColor`が文字列のときだけ。
      * どちらも偽なら何も呼ばない。順序は`io/CodeExporter.js`の`DRAW_SOURCE`と同じ（パス → 塗り → 線）。
      * 線は`StrokePosition.strokeCurrentPath`で`strokePosition`に従って描く（中央は`strokeStyle`・`lineWidth`・`stroke`、
      * 内側は`clip`して倍の太さ、外側は外側だけに`clip`して倍の太さ。外側の輪郭の組み立て直しは`appendOutline`）。
@@ -94,7 +94,7 @@ export class Rect {
      * @param {number} [t=0] - 使わない引数（契約の形を揃えるために受け取る。呼び出し側は渡さない）
      */
     draw(ctx, t = 0) {
-        const shouldFill = this.isFillable() && typeof this.fillColor === 'string';
+        const shouldFill = typeof this.fillColor === 'string';
         const shouldStroke = typeof this.strokeColor === 'string';
         if (!shouldFill && !shouldStroke) {
             return;
@@ -135,7 +135,7 @@ export class Rect {
 
     /**
      * 点(x, y)が塗られた矩形の内側にあるかを判定する内側の当たり判定（共通メソッド契約の第14メソッド）。
-     * 塗られている（`draw`が塗りを描く条件と同じ`isFillable()`が真で`fillColor`が文字列）ときだけ判定し、塗られていなければ常に`false`。
+     * 塗られている（`draw`が塗りを描く条件と同じ`fillColor`が文字列）ときだけ判定し、塗られていなければ常に`false`。
      * 許容誤差は使わない。境界（辺の上・頂点の上）は内側に含めない（輪郭の`hitTest`が受け持つ）。
      * `points[0]`→`[1]`→`[2]`→`[3]`（閉じる辺`[3]`→`[0]`を含む）の4頂点の多角形としてnonzeroで判定し、
      * `setVertex`で頂点を動かせるため軸に平行・凸・自己交差なしを前提にしない。
@@ -146,7 +146,7 @@ export class Rect {
      * @returns {boolean} 塗られた矩形の内側（境界を除く）であれば`true`
      */
     hitTestFill(x, y) {
-        if (!this.isFillable() || typeof this.fillColor !== 'string') {
+        if (typeof this.fillColor !== 'string') {
             return false;
         }
         return isPointInPolygonNonzero(x, y, this.points);
@@ -347,12 +347,12 @@ export class Rect {
      * `strokeCap`・`strokeJoin`は初期値（`'butt'`・`'miter'`）でないときだけ`strokePosition`の後・`fillColor`の前に書く（`StrokeCapJoin.strokeCapJoinEntry`）。
      * `fillGradient`は要素の`fillColor`が文字列（塗る要素）で、グラデーションを持つときだけ`fillColor`の直後に書く（`FillGradient.fillGradientElementEntry`）。
      * `draw`と同じ式（`points[0]`→`[1]`→`[2]`→`[3]`を結んで閉じる）で求め、`strokeColor`・`strokeWidth`は検証・補完せずそのまま入れる（`strokeColor`の`null`も）。
-     * `fillColor`は塗れる形のときだけ図形の値（矩形は常に図形の値）、塗れない形は`null`。
+     * `fillColor`は図形の値そのもの。
      * `points`は並びのまま各頂点を新規オブジェクトとして複製するため、戻り値と自身は配列・頂点を共有しない。
      * @returns {{kind: string, points: {x: number, y: number}[], closed: boolean, strokeColor: string|null, strokeWidth: number, strokePosition?: string, strokeCap?: string, strokeJoin?: string, fillColor: string|null, fillGradient?: import('./FillGradient.js').FillGradient}} 新しい描画要素
      */
     toDrawElement() {
-        const fillColor = this.isFillable() ? this.fillColor : null;
+        const fillColor = this.fillColor;
         return {
             kind: 'polyline',
             points: this.points.slice(0, 4).map((point) => ({ x: point.x, y: point.y })),
@@ -372,7 +372,7 @@ export class Rect {
      * `strokePosition`は`'inside'`・`'outside'`のときだけ`strokeWidth`の直後に書く（中央は書かない）。
      * `strokeCap`・`strokeJoin`は初期値（`'butt'`・`'miter'`）でないときだけ`strokePosition`の後・`fillColor`の前に書く（`StrokeCapJoin.strokeCapJoinEntry`）。
      * `fillGradient`は値が`null`でないときだけ`fillColor`の後に書く（塗りなしでも書く。`FillGradient.fillGradientEntry`）。
-     * `fillColor`は塗れない形でも保持している値をそのまま出力する。
+     * `fillColor`は保持している値をそのまま出力する。
      * 座標はワールド座標。`points`は各頂点を新規オブジェクトとして複製するため、戻り値と自身は内部配列・頂点を共有しない。
      * `id`が`null`（作成中の図形など）の場合もそのまま出力する。
      * `JSON.stringify(rect)`でも本メソッドの戻り値が出力される。

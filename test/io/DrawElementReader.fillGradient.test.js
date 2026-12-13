@@ -110,11 +110,21 @@ describe('DrawElementReader 描画要素のfillGradient', () => {
         }
     });
 
-    it('開いた要素・fillColorがnullの要素・受理しないfillGradientの要素では写らない', () => {
-        const noGradient = [
+    it('開いた要素（開いたpolyline・直線・開いたbezierPath）も塗りがあればfillGradientが写る', () => {
+        const open = [
             polyline({ closed: false }),
             bezierPath({ closed: false, segments: [{ kind: 'line' }, { kind: 'line' }] }),
             polyline({ points: [{ x: 0, y: 0 }, { x: 10, y: 10 }], closed: false }),
+        ];
+        for (const element of open) {
+            const data = DrawElementReader.toShapeData(element);
+            assert.deepEqual(data.fillGradient, makeGradient());
+            assert.deepEqual(ShapeFactory.fromJSON(data).fillGradient, makeGradient());
+        }
+    });
+
+    it('fillColorがnullの要素・受理しないfillGradientの要素では写らない', () => {
+        const noGradient = [
             polyline({ fillColor: null }),
             ellipse({ fillColor: null }),
             polyline({ fillGradient: makeGradient({ type: 'conic' }) }),
@@ -130,11 +140,11 @@ describe('DrawElementReader 描画要素のfillGradient', () => {
         }
     });
 
-    it('弧（開いた半周）の要素では写らない', () => {
+    it('弧（開いた半周）の要素も塗りがあればfillGradientが写る', () => {
         const arc = ellipse({ closed: false, startAngle: 0, endAngle: Math.PI });
         const data = DrawElementReader.toShapeData(arc);
         assert.equal(data.type, 'arc');
-        assert.equal('fillGradient' in data, false);
+        assert.deepEqual(data.fillGradient, makeGradient({ type: 'radial' }));
     });
 
     it('compoundPathは全輪郭へ写る', () => {

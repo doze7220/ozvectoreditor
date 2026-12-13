@@ -30,9 +30,9 @@ export class Line {
      * @param {number} y2 - 終点のY座標
      * @param {string|null} [strokeColor='#000000'] - 線の色。`null`は線なし
      * @param {number} [strokeWidth=2] - 線の太さ
-     * @param {string|null} [fillColor=null] - 塗りの色。`null`は塗りなし（直線は塗れない形のため描かれないが保持する）
+     * @param {string|null} [fillColor=null] - 塗りの色。`null`は塗りなし（文字列なら塗る扱い。直線は面積0なので塗っても見えない）
      * @param {{strokeCap?: *, strokeJoin?: *}} [strokeCapJoin={}] - 線の端・角（読むのはこの2つのキーだけで保持しない。受理しない値・未指定は初期値。決め方は`StrokeCapJoin`）
-     * @param {import('./FillGradient.js').FillGradient|null} [fillGradient=null] - 塗りのグラデーション。`null`・受理しない値は単色。受理できる値は写しを持つ（`FillGradient.resolveFillGradient`）。塗れない形でも保持する
+     * @param {import('./FillGradient.js').FillGradient|null} [fillGradient=null] - 塗りのグラデーション。`null`・受理しない値は単色。受理できる値は写しを持つ（`FillGradient.resolveFillGradient`）。塗りなしでも保持する
      */
     constructor(x1, y1, x2, y2, strokeColor = '#000000', strokeWidth = 2, fillColor = null, strokeCapJoin = {}, fillGradient = null) {
         /** @type {string} 図形種別（`ShapeFactory`が受理する文字列と一致） */
@@ -46,9 +46,9 @@ export class Line {
         /** @type {string|null} 線の色。`null`は線なし */
         this.strokeColor = strokeColor;
         this.strokeWidth = strokeWidth;
-        /** @type {string|null} 塗りの色。nullは塗りなし。塗れない形でも保持する（描かないだけ） */
+        /** @type {string|null} 塗りの色。nullは塗りなし。直線も塗る扱い（始点と終点を結んだ形は面積0なので見えない）。塗るかは`fillColor`が文字列かだけで決まる */
         this.fillColor = fillColor;
-        /** @type {import('./FillGradient.js').FillGradient|null} 塗りのグラデーション。`null`は単色。塗れない形・塗りなしでも保持する（描かないだけ）。値は書き換えず、変えるときは新しいオブジェクトに置き換える */
+        /** @type {import('./FillGradient.js').FillGradient|null} 塗りのグラデーション。`null`は単色。塗りなしでも保持する。値は書き換えず、変えるときは新しいオブジェクトに置き換える */
         this.fillGradient = resolveFillGradient(fillGradient);
         /** @type {null} 線の位置。開いた線は線の位置を選べず常に`null`（常に中央に描く）。決め方は`StrokePosition.resolveStrokePosition` */
         this.strokePosition = resolveStrokePosition(this.isClosedOutline(), STROKE_POSITION.CENTER);
@@ -89,18 +89,17 @@ export class Line {
 
     /**
      * 点(x, y)が塗られた内側にあるかを判定する内側の当たり判定（共通メソッド契約の第14メソッド）。
-     * 塗られている条件は`draw`と同じ（`isFillable()`が真で`fillColor`が文字列）。直線は塗れない形
-     * （`isFillable()`が常に偽）で、面積を持たないため内側の点は無く、常に`false`を返す。許容誤差は使わない。
-     * 引数`x`・`y`は使わない（契約の形を揃えるために受け取る）。
-     * @param {number} x - 判定対象点のX座標（ワールド座標。使わない）
-     * @param {number} y - 判定対象点のY座標（ワールド座標。使わない）
+     * 塗られている条件は`draw`と同じ（`fillColor`が文字列）。塗られていなければ`false`、塗られていれば
+     * `isInsideOutline(x, y)`を返す（直線は面積を持たないため内側の点は無く、結果は常に`false`）。許容誤差は使わない。
+     * @param {number} x - 判定対象点のX座標（ワールド座標）
+     * @param {number} y - 判定対象点のY座標（ワールド座標）
      * @returns {boolean} 常に`false`
      */
     hitTestFill(x, y) {
-        if (!this.isFillable() || typeof this.fillColor !== 'string') {
+        if (typeof this.fillColor !== 'string') {
             return false;
         }
-        return false;
+        return this.isInsideOutline(x, y);
     }
 
     /**
@@ -235,7 +234,7 @@ export class Line {
     }
 
     /**
-     * Canvasに直線を描画する。塗るのは`isFillable()`が真で`fillColor`が文字列のときだけ（直線は塗らない）、
+     * Canvasに直線を描画する。塗るのは`fillColor`が文字列のときだけ（直線は面積0なので塗っても見えない）、
      * 線を描くのは`strokeColor`が文字列のときだけ。どちらも偽なら何も呼ばない。
      * 順序は`io/CodeExporter.js`の`DRAW_SOURCE`と同じ（パス → 塗り → 線）。
      * 線は`StrokePosition.strokeCurrentPath`（`strokePosition`は`null`なので中央）で描く。
@@ -244,7 +243,7 @@ export class Line {
      * @param {CanvasRenderingContext2D} ctx - 描画対象の2Dコンテキスト
      */
     draw(ctx) {
-        const shouldFill = this.isFillable() && typeof this.fillColor === 'string';
+        const shouldFill = typeof this.fillColor === 'string';
         const shouldStroke = typeof this.strokeColor === 'string';
         if (!shouldFill && !shouldStroke) {
             return;
@@ -302,12 +301,12 @@ export class Line {
      * 自身をスプライトの描画要素へ変換する（共通メソッド契約の第12メソッド。呼び出し元は`SpriteSerializer`のみ）。
      * 形（キー順もこの順）: `{ kind: 'polyline', points: [始点{x, y}, 終点{x, y}], closed: false, strokeColor, strokeWidth, (strokeCap), (strokeJoin), fillColor, (fillGradient) }`（`strokeCap`・`strokeJoin`は初期値でないときだけ）。
      * `draw`と同じ式（始点→終点の線分）で求め、`strokeColor`・`strokeWidth`は検証・補完せずそのまま入れる（`strokeColor`の`null`も）。
-     * `fillColor`は塗れる形のときだけ図形の値、塗れない形（直線）は常に`null`で、`fillGradient`は書かない（`FillGradient.fillGradientElementEntry`。要素の`fillColor`が文字列のときだけ書く）。
+     * `fillColor`は図形の値そのもの。`fillGradient`は要素の`fillColor`が文字列のときだけ書く（`FillGradient.fillGradientElementEntry`）。
      * `points`は新規に組み立てるため、戻り値と自身は配列・頂点を共有しない。
      * @returns {{kind: string, points: {x: number, y: number}[], closed: boolean, strokeColor: string|null, strokeWidth: number, strokeCap?: string, strokeJoin?: string, fillColor: string|null, fillGradient?: import('./FillGradient.js').FillGradient}} 新しい描画要素
      */
     toDrawElement() {
-        const fillColor = this.isFillable() ? this.fillColor : null;
+        const fillColor = this.fillColor;
         return {
             kind: 'polyline',
             points: [
@@ -326,7 +325,7 @@ export class Line {
     /**
      * 自身を図形データ（1図形のJSON表現・現行版）へ変換する（共通メソッド契約の第10メソッド）。
      * 形（キー順もこの順）: `{ type: 'line', id, points: [始点{x, y}, 終点{x, y}], strokeColor, strokeWidth, (strokeCap), (strokeJoin), fillColor, (fillGradient) }`（`strokeCap`・`strokeJoin`は初期値でないときだけ）。
-     * `fillColor`・`fillGradient`（`null`でないときだけ書く。`FillGradient.fillGradientEntry`）は塗れない形でも保持している値をそのまま出力する。
+     * `fillColor`・`fillGradient`（`null`でないときだけ書く。`FillGradient.fillGradientEntry`）は直線でも保持している値をそのまま出力する。
      * 座標はワールド座標。`points`は内部表現（x1, y1, x2, y2）から新規に組み立てるため、戻り値と自身は状態を共有しない。
      * `id`が`null`（作成中の図形など）の場合もそのまま出力する。
      * `JSON.stringify(line)`でも本メソッドの戻り値が出力される。
