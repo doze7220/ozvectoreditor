@@ -187,11 +187,12 @@ export class Path {
     }
 
     /**
-     * 塗れる形か（共通メソッド契約の第13メソッド）。閉じたパスのみ`true`。データには保存しない。
-     * @returns {boolean} 閉じたパスなら`true`
+     * 塗りの欄（塗りの付け外し・塗りの設定・スポイトの塗り・グラデーションのツール・`D`）の対象になる形か（共通メソッド契約の第13メソッド）。
+     * 今はすべての図形で真。塗りを描くか（`fillColor`が文字列か）・閉じているか（`isClosedOutline`）とは別。データには保存しない。
+     * @returns {boolean} 常に`true`
      */
     isFillable() {
-        return this.closed === true;
+        return true;
     }
 
     /**

@@ -76,10 +76,10 @@ describe('Ellipse.isClosedOutline', () => {
 });
 
 describe('Ellipse.isFillable とコンストラクタ', () => {
-    it('円はtrue・弧はfalse', () => {
+    it('円も弧も塗りの欄の対象（true）。閉じているか・塗りの有無で変わらない', () => {
         assert.equal(new Ellipse(0, 0, 5, 5, 'circle').isFillable(), true);
-        assert.equal(new Ellipse(0, 0, 5, 5, 'arc').isFillable(), false);
-        assert.equal(new Ellipse(0, 0, 5, 5, 'arc', '#000000', 2, '#ff0000').isFillable(), false);
+        assert.equal(new Ellipse(0, 0, 5, 5, 'arc').isFillable(), true);
+        assert.equal(new Ellipse(0, 0, 5, 5, 'arc', '#000000', 2, '#ff0000').isFillable(), true);
     });
 
     it('既定のfillColorはnullで、既存の引数の位置・既定値は変わらない', () => {

@@ -220,21 +220,20 @@ test('実物: 選択なしで取り込むと直前に使った値だけが変わ
     assert.equal(history.canUndo(), false);
 });
 
-test('実物: 塗れない形を手本にすると塗りは変わらない（線・太さは変わる）', () => {
+test('実物: 開いた線を手本にすると塗りも写る', () => {
     const { model, eyedropper } = setupReal([
         makeRect('a', '#111111', 2, '#222222'),
         makeLine('l', '#00aa00', 9, '#abcdef')
     ], ['a']);
-    const before = model.getNewShapeStyle();
     eyedropper.start();
     assert.equal(eyedropper.pickFrom('l'), true);
     const rect = model.getShapes().find((s) => s.id === 'a');
     assert.equal(rect.strokeColor, '#00aa00');
     assert.equal(rect.strokeWidth, 9);
-    assert.equal(rect.fillColor, '#222222');
+    assert.equal(rect.fillColor, '#abcdef');
     const after = model.getNewShapeStyle();
-    assert.equal(after.fillEnabled, before.fillEnabled);
-    assert.equal(after.fillColor, before.fillColor);
+    assert.equal(after.fillEnabled, true);
+    assert.equal(after.fillColor, '#abcdef');
 });
 
 test('実物: 半透明（#rrggbbaa）の線・塗りの手本を取り込むと、選択中の図形と直前に使った値にアルファを含めてそのまま入る', () => {

@@ -129,13 +129,14 @@ describe('ShapeStyleEditor.setFillType', () => {
         assert.equal(shapeOf(model, 'c').fillGradient, null);
     });
 
-    it('開いた線だけを選んでいるときは`false`で何も変えない', () => {
+    it('開いた線だけを選んでいても線形にでき、取り消しで戻る', () => {
         const line = new Line(0, 0, 10, 10, '#445566', 4, '#abcdef');
         line.id = 'l';
         const { model, history, editor } = setup([{ kind: 'shape', shape: line }], ['l']);
-        assert.equal(editor.setFillType('linear'), false);
+        assert.equal(editor.setFillType('linear'), true);
+        assert.equal(shapeOf(model, 'l').fillGradient.type, 'linear');
+        history.undo();
         assert.equal(shapeOf(model, 'l').fillGradient, null);
-        assert.equal(history.canUndo(), false);
     });
 
     it('選んでいないときは`false`で直前に使った値も変わらない', () => {

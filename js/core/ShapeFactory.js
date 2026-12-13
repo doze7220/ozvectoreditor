@@ -11,7 +11,7 @@
  * 図形種別の追加手順:
  *   1. 図形クラスを`shapes/`に追加する。24メソッドの契約（各図形クラスのクラスJSDocが列挙する。`hitTestFill`・`drawOutline`・`createTransformed`・`getVertexHandleNames`などを含む）を満たす。ヒゲが無い図形は`getBezierHandles`で空配列、`createWithBezierHandle`で`null`を返す。
  *      - `hitTestFill`は塗られている（`fillColor`が文字列）ときだけ内側を判定し、そうでなければ偽を返す。`draw`・`toDrawElement`も同じ条件で塗る（開いた線も始点と終点を結んだ形を塗る）。
- *      - 塗れるかは各図形クラスの`isFillable()`だけが決める。ほかのモジュールは種別から塗れるかを決めず、`isFillable()`を通して読む（`CompoundPathRules`・`PointHitRules`・`StylePanelRules`）。
+ *      - 塗りの欄の対象になるかは各図形クラスの`isFillable()`だけが決める。ほかのモジュールは種別から決めず`isFillable()`を通して読む（`CompoundPathRules`・`StylePanelRules`）。
  *      - 閉じた輪郭か（`isClosedOutline()`）は各図形クラスだけが答える。ほかのモジュールは種別から決めず、`isClosedOutline()`を通して読む（`StrokePosition`・`StrokeCapJoin`・`ClipGroupRules`・`VectorModel`）。
  *      - `drawOutline`の輪郭のパスは`draw`・`drawHover`と同じにし、塗らず、図形のスタイルを読まない。
  *      - `createTransformed`は変換を当てた新しい図形を返し、自身を変えず、`id`を引き継ぐ。

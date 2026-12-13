@@ -180,7 +180,7 @@ describe('複合パスのスタイル変更', () => {
         assert.equal(history.canUndo(), false);
     });
 
-    it('フォルダの外の図形と一緒に選ぶと両方に当たる（外は塗れる形だけ塗り）', () => {
+    it('フォルダの外の図形と一緒に選ぶと両方に当たる（外の開いた線にも塗りが付く）', () => {
         const items = [...compoundItems(), s('outRect', rect('#333333', 3, null)), s('outLine', new Line(0, 0, 5, 5, '#444444', 3, null))];
         const { model, history, editor } = setup(items, ['top', 'outRect', 'outLine']);
         editor.applyStyle({ strokeWidth: 7, fillColor: '#abcdef' });
@@ -190,7 +190,7 @@ describe('複合パスのスタイル変更', () => {
         assert.equal(shapeOf(model, 'outRect').strokeWidth, 7);
         assert.equal(shapeOf(model, 'outRect').fillColor, '#abcdef');
         assert.equal(shapeOf(model, 'outLine').strokeWidth, 7);
-        assert.equal(shapeOf(model, 'outLine').fillColor, null);
+        assert.equal(shapeOf(model, 'outLine').fillColor, '#abcdef');
         history.undo();
         assert.equal(shapeOf(model, 'base').strokeWidth, 2);
         assert.equal(shapeOf(model, 'outRect').strokeWidth, 3);
@@ -243,13 +243,13 @@ describe('複合パスのスタイル変更', () => {
         };
         assert.deepEqual(
             buildStylePanelView({ selectedShapes: shapes, ...base }),
-            buildStylePanelView({ selectedShapes: shapes, fillableShapes: [shapes[0]], ...base })
+            buildStylePanelView({ selectedShapes: shapes, fillableShapes: [shapes[0], shapes[1]], ...base })
         );
     });
 });
 
 describe('複合パスのスポイト', () => {
-    it('中の図形から拾うと一番下の図形のスタイル（塗れない形の fillColor も）を拾う', () => {
+    it('中の図形から拾うと一番下の図形（開いた線）のスタイルを拾う', () => {
         const base = new Line(0, 0, 10, 10, '#111111', 4, '#abcdef');
         const items = [g('c', [s('base', base), s('top', rect())], { compound: true }), s('target', rect('#555555', 1, null))];
         const { model, eyedropper } = setup(items, ['target']);
@@ -267,13 +267,13 @@ describe('複合パスのスポイト', () => {
         assert.deepEqual(styleOf(shapeOf(model, 'top')), { strokeColor: '#222222', strokeWidth: 5, fillColor: '#00ff00' });
     });
 
-    it('複合パスでない図形から拾う結果は今と同じ', () => {
+    it('複合パスでない開いた線から拾うと塗りも取り込む', () => {
         const line = new Line(0, 0, 10, 10, '#111111', 4, '#abcdef');
         const items = [s('line', line), s('target', rect('#555555', 1, '#999999'))];
         const { model, eyedropper } = setup(items, ['target']);
         eyedropper.start();
         eyedropper.pickFrom('line');
-        assert.deepEqual(styleOf(shapeOf(model, 'target')), { strokeColor: '#111111', strokeWidth: 4, fillColor: '#999999' });
+        assert.deepEqual(styleOf(shapeOf(model, 'target')), { strokeColor: '#111111', strokeWidth: 4, fillColor: '#abcdef' });
     });
 });
 

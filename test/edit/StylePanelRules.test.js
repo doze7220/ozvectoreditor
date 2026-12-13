@@ -206,20 +206,23 @@ describe('buildStylePanelView: 選択あり', () => {
         assert.deepEqual(view.stroke, { enabled: false, color: '#123456', colorNote: '', disabled: false });
         assert.equal(view.strokeWidth, 6);
     });
-    it('塗れない形だけなら塗りの欄は無効', () => {
-        const view = build([line('#000000', 2, '#ff0000'), makeBezierLine(0, 0, 5, 5, '#000000', 2, '#00ff00')]);
-        assert.deepEqual(view.fill, { enabled: false, color: '#abcdef', colorNote: '', disabled: true });
-    });
-    it('塗りの値は塗れる形だけで決める（塗れない形のfillColorは無関係）', () => {
-        const view = build([rect('#000000', 2, '#ff0000'), line('#000000', 2, '#00ff00')]);
+    it('開いた線だけでも塗りの欄は有効で、塗りの値は開いた線のfillColorで決まる', () => {
+        const view = build([line('#000000', 2, '#ff0000'), makeBezierLine(0, 0, 5, 5, '#000000', 2, '#ff0000')]);
         assert.deepEqual(view.fill, { enabled: true, color: '#ff0000', colorNote: '', disabled: false });
+        assert.deepEqual(build([line('#000000', 2, null)]).fill, { enabled: false, color: '#abcdef', colorNote: '', disabled: false });
     });
-    it('円・閉じたパスは塗れ、弧・開いたパスは塗れない', () => {
+    it('塗りの値は選択中のすべての図形（開いた線も）で決める', () => {
+        const view = build([rect('#000000', 2, '#ff0000'), line('#000000', 2, '#00ff00')]);
+        assert.equal(view.fill.enabled, true);
+        assert.equal(view.fill.disabled, false);
+        assert.equal(view.fill.colorNote, 'mixed');
+    });
+    it('円・閉じたパス・弧・開いたパスはどれも塗りの欄が有効', () => {
         const pts = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }];
         assert.equal(build([new Ellipse(0, 0, 9, 9, 'circle', '#000000', 2, '#010101')]).fill.disabled, false);
         assert.equal(build([new Path(pts, true, '#000000', 2, '#010101')]).fill.disabled, false);
-        assert.equal(build([new Ellipse(0, 0, 9, 9, 'arc', '#000000', 2, '#010101')]).fill.disabled, true);
-        assert.equal(build([new Path(pts, false, '#000000', 2, '#010101')]).fill.disabled, true);
+        assert.equal(build([new Ellipse(0, 0, 9, 9, 'arc', '#000000', 2, '#010101')]).fill.disabled, false);
+        assert.equal(build([new Path(pts, false, '#000000', 2, '#010101')]).fill.disabled, false);
     });
     it('塗れる形の塗りの有無が混在', () => {
         const view = build([rect('#000000', 2, '#ff0000'), rect('#000000', 2, null)]);
@@ -281,12 +284,14 @@ describe('sampleStyleFromShape', () => {
         assert.equal(Object.hasOwn(sampleStyleFromShape(new Path(pts, true, '#000000', 2, '#010101')), 'fillColor'), true);
         assert.equal(sampleStyleFromShape(rect('#ff0000', 3, '#00ff00')).fillGradient, null);
     });
-    it('塗れない形（直線・開いたパス）はfillColorのキーを持たない', () => {
+    it('開いた線（直線・開いたパス）はfillColor・fillGradientを取り込み、strokePositionは取り込まない', () => {
         const pts = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }];
         const lineStyle = sampleStyleFromShape(line('#112233', 4, '#ff0000'));
-        assert.deepEqual(lineStyle, { strokeColor: '#112233', strokeWidth: 4, strokeCap: 'butt', strokeJoin: 'miter' });
-        assert.equal(Object.hasOwn(lineStyle, 'fillColor'), false);
-        assert.equal(Object.hasOwn(sampleStyleFromShape(new Path(pts, false, '#000000', 2, '#010101')), 'fillColor'), false);
+        assert.deepEqual(lineStyle, { strokeColor: '#112233', strokeWidth: 4, fillColor: '#ff0000', fillGradient: null, strokeCap: 'butt', strokeJoin: 'miter' });
+        assert.equal(Object.hasOwn(lineStyle, 'strokePosition'), false);
+        const openPath = sampleStyleFromShape(new Path(pts, false, '#000000', 2, '#010101'));
+        assert.equal(openPath.fillColor, '#010101');
+        assert.equal(Object.hasOwn(openPath, 'strokePosition'), false);
     });
     it('線なし・塗りなしはnullのまま取り込む', () => {
         assert.deepEqual(sampleStyleFromShape(rect(null, 2, null)), { strokeColor: null, strokeWidth: 2, fillColor: null, fillGradient: null, strokePosition: 'center', strokeCap: 'butt', strokeJoin: 'miter' });
@@ -555,9 +560,9 @@ describe('buildStylePanelView: fillSettings', () => {
         assert.equal(fillSettings.swatchGradient, null);
         assert.equal(fillSettings.opensPanel, false);
     });
-    it('開いた線だけ: 種類はどれも押せない', () => {
+    it('開いた線だけ: 種類を押せる（塗りなしの開いた線は単色）', () => {
         const { fillSettings } = build([line('#000000')]);
-        assert.deepEqual(fillSettings.type, { value: null, disabled: { solid: true, linear: true, radial: true } });
+        assert.deepEqual(fillSettings.type, { value: 'solid', disabled: { solid: false, linear: false, radial: false } });
         assert.equal(fillSettings.opensPanel, false);
     });
     it('単色だけ: solid・色の欄は押せない・見本なし', () => {
@@ -615,7 +620,7 @@ describe('sampleStyleFromShape: fillGradient', () => {
         const g = gradient('radial', '#ff0000', '#0000ff');
         assert.equal(sampleStyleFromShape(gradientRect(g)).fillGradient.type, 'radial');
     });
-    it('塗れない形はfillGradientのキーを持たない', () => {
-        assert.equal(Object.hasOwn(sampleStyleFromShape(line('#000000')), 'fillGradient'), false);
+    it('開いた線もfillGradientのキーを持つ（単色はnull）', () => {
+        assert.equal(sampleStyleFromShape(line('#000000')).fillGradient, null);
     });
 });

@@ -842,9 +842,9 @@ describe('Path の描画命令', () => {
         assert.equal(filledOpen.isClosedOutline(), false);
     });
 
-    it('isFillable: 閉じたパスはtrue・開いたパスはfalse', () => {
+    it('isFillable: 閉じたパスも開いたパスもtrue（塗りの欄の対象）', () => {
         assert.equal(makePath(true).isFillable(), true);
-        assert.equal(makePath(false).isFillable(), false);
+        assert.equal(makePath(false).isFillable(), true);
     });
 
     it('draw: 閉じたパス・塗りあり線あり → パス、fillStyle、fill()（引数なし）、線の順', () => {

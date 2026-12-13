@@ -283,10 +283,10 @@ describe('resolveStyleTargets', () => {
         const line = new Line(0, 0, 5, 5);
         const out = resolveStyleTargets([r, line], []);
         assert.deepEqual(out.shapes, [r, line]);
-        assert.deepEqual(out.fillShapes, [r]);
+        assert.deepEqual(out.fillShapes, [r, line]);
     });
 
-    it('中の図形は一番下へ・同じ複合パスは1回・塗れない形が一番下でも fillShapes に入る', () => {
+    it('中の図形は一番下へ・同じ複合パスは1回・塗れない形が一番下でも・開いた線も fillShapes に入る', () => {
         const base = makeBezierLine(0, 0, 10, 10);
         const top = rect(2, 8);
         const outside = rect(30, 40);
@@ -295,7 +295,7 @@ describe('resolveStyleTargets', () => {
         const list = listCompoundPaths(items);
         const out = resolveStyleTargets([top, base, outside, line], list);
         assert.deepEqual(out.shapes, [base, outside, line]);
-        assert.deepEqual(out.fillShapes, [base, outside]);
+        assert.deepEqual(out.fillShapes, [base, outside, line]);
     });
 
     it('一番下がロックの複合パスは外れる', () => {

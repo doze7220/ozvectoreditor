@@ -24,7 +24,7 @@ const ELLIPSE_POINT_COUNT = 5;
 /**
  * 本クラスが扱う図形種別（`fromJSON`の`type`検証に用いる）。
  * 種別を増やす場合に揃える箇所：本一覧・種別で分岐する全箇所（コンストラクタ、`#readGeometry`、`draw`、`drawHover`、`drawOutline`、`#updatePointsFromRadii`、
- * `hitTest`、`hitTestFill`（円と弧で式が分かれる）、`toDrawElement`、`isFillable`、`isClosedOutline`。`!== 'circle'`の分岐は弧として扱われる。`createTransformed`は種別で分岐せず5つの点を写すだけ）・`ShapeFactory`の対応表・`index.html`のボタン。
+ * `hitTest`、`hitTestFill`（円と弧で式が分かれる）、`toDrawElement`、`isClosedOutline`。`!== 'circle'`の分岐は弧として扱われる。`createTransformed`は種別で分岐せず5つの点を写すだけ）・`ShapeFactory`の対応表・`index.html`のボタン。
  * 塗られているかは`fillColor`が文字列か（円も弧も同じ条件）。`hitTestFill`は円なら楕円の式、弧なら`isInsideOutline`（弦で閉じた弓形）で判定する。塗れる種別（扇形など）を増やすときは式の見直しが要る。
  * @type {ReadonlyArray<string>}
  */
@@ -112,11 +112,12 @@ export class Ellipse {
     }
 
     /**
-     * 塗れる形かを返す（共通メソッド契約の第13メソッド）。円は塗れ、弧は塗れない（`type`で分岐）。データには保存しない。
-     * @returns {boolean} `type`が`'circle'`ならtrue、弧ならfalse
+     * 塗りの欄（塗りの付け外し・塗りの設定・スポイトの塗り・グラデーションのツール・`D`）の対象になる形か（共通メソッド契約の第13メソッド）。
+     * 今はすべての図形で真。塗りを描くか（`fillColor`が文字列か）・閉じているか（`isClosedOutline`）とは別。データには保存しない。
+     * @returns {boolean} 常に`true`
      */
     isFillable() {
-        return this.type === 'circle';
+        return true;
     }
 
     /**

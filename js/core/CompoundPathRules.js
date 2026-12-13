@@ -358,7 +358,7 @@ export function hitTestCompoundFill(compound, shape, x, y) {
 /**
  * 選択中の変えられる図形（描画順）を、スタイルの反映先へ読み替える。
  * 中の図形は複合パスの一番下の図形へ（`baseEditable`が偽の複合パスは飛ばす。同じ複合パスは最初の1回だけ）、
- * 一番下の図形は塗りの対象にも入れる。そうでない図形はそのままで、塗りの対象は`isFillable()`が真のものだけ。
+ * 一番下の図形は塗りの対象にも入れる。そうでない図形はそのままで、塗りの対象は`isFillable()`が真のもの（今はすべての図形。開いた線も入る）だけ。
  * @param {Object[]} shapes - 選択中の変えられる図形（描画順）
  * @param {CompoundPath[]} compoundPaths - `listCompoundPaths`の結果
  * @returns {{shapes: Object[], fillShapes: Object[]}} 反映先の図形と、塗りの反映先の図形

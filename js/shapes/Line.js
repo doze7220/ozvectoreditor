@@ -59,11 +59,12 @@ export class Line {
     }
 
     /**
-     * 塗れる形かを返す（共通メソッド契約の第13メソッド）。直線は常に塗れない。データには保存しない。
-     * @returns {boolean} 常に`false`
+     * 塗りの欄（塗りの付け外し・塗りの設定・スポイトの塗り・グラデーションのツール・`D`）の対象になる形か（共通メソッド契約の第13メソッド）。
+     * 今はすべての図形で真。塗りを描くか（`fillColor`が文字列か）・閉じているか（`isClosedOutline`）とは別。データには保存しない。
+     * @returns {boolean} 常に`true`
      */
     isFillable() {
-        return false;
+        return true;
     }
 
     /**

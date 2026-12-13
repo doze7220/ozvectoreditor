@@ -40,7 +40,7 @@ const STROKE_JOIN_VALUES = Object.freeze(['miter', 'round', 'bevel']);
 /**
  * 線・塗りの1項目の表示内容。
  * `enabled`の`null`はそろっていない（ボタンの`aria-pressed="mixed"`）、`color`は色の欄にそのまま入れる`#rrggbb`または`#rrggbbaa`（`toColorInputValue`の結果。小文字）、
- * `disabled`は欄を無効にするか（線は常に`false`。塗りは塗れる形が選択中に1つも無いとき`true`）。
+ * `disabled`は欄を無効にするか（線は常に`false`。塗りは塗りの反映先（`isFillable()`が真の形）が選択中に1つも無いとき`true`）。
  * @typedef {Object} StylePanelColorView
  * @property {boolean|null} enabled - 有無（`null`＝混在）
  * @property {string} color - 色の欄に入れる`#rrggbb`または`#rrggbbaa`
@@ -260,8 +260,8 @@ export function selectFillGradientShapes(shapes) {
 
 /**
  * 手本の図形から取り込むスタイルの値を求める（スポイト用。検証・丸め・色の形式の変換はせず、図形を書き換えない）。
- * 線の色・太さは常に、塗りの色は`isFillable()`が真のときだけ取り込む（塗れない形は`fillColor`のキーを持たない）。
- * 塗りのグラデーションは、塗れる形のとき`fillColor`と一緒に`fillGradient`（`null`＝単色、オブジェクト＝グラデーション）を取り込む（塗れない形は持たない）。
+ * 線の色・太さは常に、塗りの色は`isFillable()`が真のときだけ取り込む（偽の形は`fillColor`のキーを持たない。今はすべての図形が真で、開いた線も取り込む）。
+ * 塗りのグラデーションは、`isFillable()`が真のとき`fillColor`と一緒に`fillGradient`（`null`＝単色、オブジェクト＝グラデーション）を取り込む（偽の形は持たない）。
  * 線の位置は、手本の`strokePosition`が文字列（線の位置を選べる閉じた図形）のときだけ取り込む（開いた線は`strokePosition`のキーを持たない）。
  * 線の端・角は全図形が持つので、手本の種類によらず常に取り込む（`ShapeStyleEditor.applyStyle`が反映先すべてと直前に使った値へ当てる）。
  * 読むのは図形の共通プロパティ`strokeColor`・`strokeWidth`・`strokePosition`・`strokeCap`・`strokeJoin`・`fillColor`・`fillGradient`と`isFillable()`だけ。

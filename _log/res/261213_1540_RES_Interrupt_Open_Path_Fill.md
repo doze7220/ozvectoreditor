@@ -205,7 +205,7 @@ Graphite のふるまいを手本に、閉じていないパス・弧・直線�
         *   先頭の責務定義の「図形は `isFillable`・`isInsideOutline` だけを読む」を「図形は `isClosedOutline`・`fillColor`・`isInsideOutline` だけを読む」に、決まりのコメントの「一番下が『形を貸せる種類』（`isFillable()` が真の図形、または複合パスのフォルダ）。直線・曲線・弧・開いたパス（塗りの範囲を持たない図形）…が一番下なら効かない」を新しい決まり（閉じた図形・塗りのある開いた線・複合パスのフォルダが形を貸す。塗りのない開いた線・ふつうのフォルダ・切り抜きのフォルダは効かない。開いた線の形は始点と終点を結んだ形で、点が2つの直線は面積0のため上は見えない）に直す。
         *   テスト：一番下が塗りのある開いたパス・弧なら効き、結んだ形の内側だけが見える（`isInsideClipShape`）／塗りのない開いたパス・弧・直線なら効かない（今のテストはそのまま通ること）／塗りのある直線なら効くが内側は無い、を足す。`CodeExporter.clip.test.js` に一番下が塗りのある開いたパスの切り抜きの見た目の一致を1つ足す。
         *   JSDoc の記載漏れが無いことを確かめ、RES の4章「タスク5」に作業内容を記入する。開発資料に影響が出たら追記する。
-*   [ ] タスク6: 開いた線を塗りの欄・スポイト・グラデーションの対象にする（`isFillable()` を全図形で真にする）
+*   [x] タスク6: 開いた線を塗りの欄・スポイト・グラデーションの対象にする（`isFillable()` を全図形で真にする）
     *   **監査** : あり（塗りの欄の対象の変更、ファイルをまたぐ）
     *   **対象ファイル** :
         *   `./js/shapes/Path.js`・`./js/shapes/Ellipse.js`・`./js/shapes/Line.js`・`./js/shapes/Rect.js` : 更新（`isFillable` とその JSDoc）
@@ -309,7 +309,10 @@ Graphite のふるまいを手本に、閉じていないパス・弧・直線�
 
 ### タスク6: 開いた線を塗りの欄・スポイト・グラデーションの対象にする
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `Path`・`Ellipse`・`Line` の `isFillable()` を常に `true` にし、4図形クラスの `isFillable()` の JSDoc を「塗りの欄の対象になる形か。今はすべての図形で真。塗りを描くか・閉じているかとは別」に直した。`ELLIPSE_TYPES` の JSDoc の分岐一覧から `isFillable` を外した。
+    *   JSDoc のみ：`ShapeFactory.js` 先頭、`CompoundPathRules.resolveStyleTargets`、`StylePanelRules`（`StylePanelColorView`・`sampleStyleFromShape`）、`ShapeStyleEditor`（先頭の責務・`setFillEnabled`・`setFillType`・`toggleFillEnabled`・`applyStyle`・反映先の表の説明）、`StyleEyedropper`（先頭の説明・`pickFrom`）の「開いた線は塗れない」前提の記述を直した。コードは変えていない。
+    *   テスト：`Path`・`Ellipse`・`Line`・`OutlineMethods`（弧の `isFillable` は `isClosedOutline` の確認に替え）・`CompoundPathRules`（`fillShapes` に開いた線が入る）・`StylePanelRules`（開いた線だけで塗りの欄が有効、`sampleStyleFromShape` が開いた線から `fillColor`・`fillGradient` を取り `strokePosition` を取らない、塗りの種類が押せる）・`ShapeStyleEditor`・`ShapeStyleEditor.fillGradient`・`ShapeStyleEditor.gradientDrag`（開いた線にも塗りの付け外し・種類・色・`applyStyle`・`resetColors`・グラデーションを引く記録が効き、取り消しで戻る）・`CompoundStyle`・`StyleEyedropper`（開いた線から塗りを取れる）を新しい決まりに直した。「塗れない形で false」を確かめていたテストのうち、開いた線で作れなくなったもの（選択なしでの `false` など）は、選択なしでも確かめている既存のテストがあるため、開いた線の動きを確かめる形に替えた。
+    *   `node --test` 6677件全合格、`node tools/check-rules.js` 合格。開発資料への影響なし。
 
 ### タスク7: 書き出し形式の版を8に上げ、描画要素の説明を開いた線の塗りに合わせる
 *   **作業内容** :
@@ -338,6 +341,7 @@ Graphite のふるまいを手本に、閉じていないパス・弧・直線�
     *   `js/core/FolderRoleRules.js` の `readFolderRole`・`js/core/ItemStateRules.js` の `listItemStates`・`js/core/ItemAttributeRules.js` の `visible` の補いを、移行で複合パスの一番下を決める規則（役割・隠れているか）を `CompoundPathRules.listCompoundPaths` と同じにするために読んだ。変えない（移行は `DocumentSerializer` の中に同じ規則を旧版の知識として書く）。
     *   テストの版の数・`isFillable` の使い方を確かめるため、`test/` を grep で読んだ。
 *   **`isFillable()` を残すこと**：全図形で真になり、`StylePanelRules`・`CompoundPathRules` の絞り込みは素通りになる。塗りの欄の対象を決める口として残す（消すのは本REQの範囲外）。消すかは後の判断に任せる。
+*   **タスク6の補足**：`isFillable()` が全図形で真になったため、`ShapeStyleEditor` の「塗りの反映先が0なら `false`」の枝は、複合パスの一番下が変えられない等でしか通らない（コードは今のまま残した）。ブラウザで、開いた線を選んで塗りの欄・グラデーションのツール・スポイトが効くことを目視で確かめてほしい。
 *   **複合パスの一番下の開いた線のサムネイル**：移行は複合パスの一番下の図形の `fillColor` を残すので、その図形（開いた線）のサムネイル（図形の一覧。図形自身の `draw` で描く）は、今までと違い塗りが見えるようになる（複合パスの塗りの色と同じ）。キャンバスの見た目は変わらない。発注者に確かめてほしい。
 *   **移行で一番下を決められないまれな場合**：複合パスの中の一番下の図形の要素が壊れていて読み飛ばされるときは、移行はその要素を一番下とみなすため、実際の一番下（次の図形）の開いた線の塗りが `null` になり、複合パスの塗りが消える。エディタが書いたデータには現れない。
 *   **移行の後に操作で見た目が変わる場合**：複合パスの中の切り抜きのフォルダ（複合パスの中では効かない）の一番下が、複合パスの一番下として塗りを残した開いた線のとき、複合パスをふつうのフォルダに戻すと、その切り抜きが効くようになる。まれで、操作の結果として受け入れる。

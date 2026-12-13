@@ -54,9 +54,9 @@ describe('Line.isClosedOutline', () => {
 });
 
 describe('Line.isFillable とコンストラクタ', () => {
-    it('isFillable()は常にfalse', () => {
-        assert.equal(new Line(0, 0, 1, 1).isFillable(), false);
-        assert.equal(new Line(0, 0, 1, 1, '#000', 2, '#ff0000').isFillable(), false);
+    it('isFillable()は常にtrue（塗りの欄の対象）。塗りの有無で変わらない', () => {
+        assert.equal(new Line(0, 0, 1, 1).isFillable(), true);
+        assert.equal(new Line(0, 0, 1, 1, '#000', 2, '#ff0000').isFillable(), true);
     });
 
     it('既定のfillColorはnullで、既存の引数の位置・既定値は変わらない', () => {

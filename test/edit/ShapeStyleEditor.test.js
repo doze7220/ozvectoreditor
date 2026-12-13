@@ -28,11 +28,11 @@ function makeRect(id, stroke = '#112233', width = 3, fill = null) {
 }
 
 /**
- * idを直接代入した直線を作る（塗れない形）。
+ * idを直接代入した直線を作る（開いた線。塗りの欄の対象）。
  * @param {string} id 代入するid
  * @param {string|null} [stroke='#445566'] 線の色
  * @param {number} [width=4] 線の太さ
- * @param {string|null} [fill='#abcdef'] 保持している塗りの色
+ * @param {string|null} [fill='#abcdef'] 塗りの色
  * @returns {Line} 直線
  */
 function makeLine(id, stroke = '#445566', width = 4, fill = '#abcdef') {
@@ -123,28 +123,22 @@ test('setStrokeEnabled(true): 表示中の線の色が入り、直前に使っ�
     assert.equal(model.getNewShapeStyle().strokeEnabled, true);
 });
 
-test('setFillEnabled: 塗れる形だけに反映し、塗れない形のfillColorは保持する。直前に使った値は有無だけ', () => {
-    const { model, editor } = setup([makeRect('a'), makeLine('b')], ['a', 'b']);
+test('setFillEnabled: 開いた線にも反映する。直前に使った値は有無だけ。1件で戻る', () => {
+    const { model, history, editor } = setup([makeRect('a'), makeLine('b', '#445566', 4, null)], ['a', 'b']);
     assert.equal(editor.setFillEnabled(true), true);
     const shapes = dump(model);
     assert.equal(shapes[0].fillColor, '#ffffff');
-    assert.equal(shapes[1].fillColor, '#abcdef');
+    assert.equal(shapes[1].fillColor, '#ffffff');
     assert.equal(model.getNewShapeStyle().fillEnabled, true);
     assert.equal(model.getNewShapeStyle().fillColor, '#ffffff');
     assert.equal(editor.setFillEnabled(false), true);
     assert.equal(model.getShapes()[0].fillColor, null);
-    assert.equal(model.getShapes()[1].fillColor, '#abcdef');
+    assert.equal(model.getShapes()[1].fillColor, null);
     assert.equal(model.getNewShapeStyle().fillEnabled, false);
-});
-
-test('setFillEnabled: 塗れない形だけの選択ではfalse。図形・履歴・直前に使った値を変えない', () => {
-    const { model, history, editor } = setup([makeLine('b')], ['b']);
-    const before = dump(model);
-    const style = model.getNewShapeStyle();
-    assert.equal(editor.setFillEnabled(true), false);
-    assert.deepEqual(dump(model), before);
-    assert.deepEqual(model.getNewShapeStyle(), style);
-    assert.equal(history.canUndo(), false);
+    history.undo();
+    assert.equal(model.getShapes()[1].fillColor, '#ffffff');
+    history.undo();
+    assert.equal(model.getShapes()[1].fillColor, null);
 });
 
 test('setStrokeWidth: 線なしの図形を含む全図形へ反映し、直前に使った値はstrokeWidthだけ変わる。1件で戻る', () => {
@@ -185,16 +179,12 @@ test('commitColor(stroke): 線なしの図形にも線が付き、色と有無�
     assert.equal(model.getShapes()[0].strokeColor, null);
 });
 
-test('commitColor(fill): 塗れる形だけに塗りが付く。塗れる形が無ければfalse', () => {
+test('commitColor(fill): 開いた線にも塗りが付く', () => {
     const both = setup([makeRect('a'), makeLine('b')], ['a', 'b']);
     assert.equal(commitColor(both.editor, 'fill', '#ff0000'), true);
     assert.equal(both.model.getShapes()[0].fillColor, '#ff0000');
-    assert.equal(both.model.getShapes()[1].fillColor, '#abcdef');
+    assert.equal(both.model.getShapes()[1].fillColor, '#ff0000');
     assert.deepEqual(both.model.getNewShapeStyle(), { strokeEnabled: true, strokeColor: '#000000', strokeWidth: 2, strokePosition: 'inside', strokeCap: 'butt', strokeJoin: 'miter', fillEnabled: true, fillColor: '#ff0000' });
-    const lineOnly = setup([makeLine('b')], ['b']);
-    assert.equal(commitColor(lineOnly.editor, 'fill', '#ff0000'), false);
-    assert.equal(lineOnly.history.canUndo(), false);
-    assert.equal(lineOnly.model.getNewShapeStyle().fillColor, '#ffffff');
 });
 
 test('開いている間に別の項目を開くと、先の項目が確定される（色を動かしていれば1件ずつで2件）', (t) => {
@@ -373,20 +363,10 @@ test('toggleStrokeEnabled（複数選択・そろっていない）：両方線�
     assert.equal(countUndo(history), 1);
 });
 
-test('toggleFillEnabled（塗れる形が無い選択）：false。図形・履歴・直前に使った値を変えない', () => {
-    const { model, history, editor } = setup([makeLine('b')], ['b']);
-    const before = dump(model);
-    const style = model.getNewShapeStyle();
-    assert.equal(editor.toggleFillEnabled(), false);
-    assert.deepEqual(dump(model), before);
-    assert.deepEqual(model.getNewShapeStyle(), style);
-    assert.equal(history.canUndo(), false);
-});
-
-test('toggleFillEnabled（塗れる形と塗れない形が混ざった選択）(a)：塗りは塗れる形だけで決まり、OFFならONへ。塗れない形のfillColorは保持', () => {
+test('toggleFillEnabled（四角と開いた線が混ざった選択）(a)：塗りの有無が混在なら、ONへ。開いた線にも塗りが付く', () => {
     const { model, history, editor } = setup([makeRect('a', '#112233', 3, null), makeLine('b', '#445566', 4, '#abcdef')], ['a', 'b']);
     const shown = editor.getPanelView().fill;
-    assert.equal(shown.enabled, false);
+    assert.equal(shown.enabled, null);
     assert.equal(editor.toggleFillEnabled(), true);
     const shapes = dump(model);
     assert.equal(shapes[0].fillColor, shown.color);
@@ -394,8 +374,8 @@ test('toggleFillEnabled（塗れる形と塗れない形が混ざった選択）
     assert.equal(countUndo(history), 1);
 });
 
-test('toggleFillEnabled（塗れる形と塗れない形が混ざった選択）(b)：ONと判定され、塗れる形がnullになる。塗れない形はnullのまま', () => {
-    const { model, history, editor } = setup([makeRect('a', '#112233', 3, '#00ff00'), makeLine('b', '#445566', 4, null)], ['a', 'b']);
+test('toggleFillEnabled（四角と開いた線が混ざった選択）(b)：ONと判定され、どちらもnullになる', () => {
+    const { model, history, editor } = setup([makeRect('a', '#112233', 3, '#00ff00'), makeLine('b', '#445566', 4, '#00ff00')], ['a', 'b']);
     assert.equal(editor.getPanelView().fill.enabled, true);
     assert.equal(editor.toggleFillEnabled(), true);
     const shapes = dump(model);
@@ -419,13 +399,13 @@ test('toggleStrokeEnabled：カラーピッカーを開いて色を動かして�
     assert.equal(warn.mock.calls.length, 0);
 });
 
-test('applyStyle: 線・塗り・太さの3項目を選択中の図形へ1件で当てる。塗れない形の塗りは変わらず、直前に使った値へも写る。undo/redoで往復する', () => {
+test('applyStyle: 線・塗り・太さの3項目を選択中の図形（開いた線も）へ1件で当てる。直前に使った値へも写る。undo/redoで往復する', () => {
     const { model, history, editor } = setup([makeRect('a'), makeLine('b'), makeRect('c')], ['a', 'b']);
     const before = dump(model);
     assert.equal(editor.applyStyle({ strokeColor: '#ff0000', fillColor: '#00ff00', strokeWidth: 9 }), true);
     const after = dump(model);
     assert.deepEqual([after[0].strokeColor, after[0].fillColor, after[0].strokeWidth], ['#ff0000', '#00ff00', 9]);
-    assert.deepEqual([after[1].strokeColor, after[1].fillColor, after[1].strokeWidth], ['#ff0000', '#abcdef', 9]);
+    assert.deepEqual([after[1].strokeColor, after[1].fillColor, after[1].strokeWidth], ['#ff0000', '#00ff00', 9]);
     assert.deepEqual(after[2], before[2]);
     assert.deepEqual(model.getNewShapeStyle(), { strokeEnabled: true, strokeColor: '#ff0000', strokeWidth: 9, strokePosition: 'inside', strokeCap: 'butt', strokeJoin: 'miter', fillEnabled: true, fillColor: '#00ff00' });
     history.undo();
@@ -455,12 +435,11 @@ test('applyStyle: nullは線なし・塗りなし。直前に使った値は有�
     assert.deepEqual(model.getNewShapeStyle(), { strokeEnabled: false, strokeColor: '#000000', strokeWidth: 2, strokePosition: 'inside', strokeCap: 'butt', strokeJoin: 'miter', fillEnabled: false, fillColor: '#ffffff' });
 });
 
-test('applyStyle: 塗れない形だけの選択に塗りを当てても図形・履歴は変わらず、直前に使った値の塗りは更新される', () => {
+test('applyStyle: 開いた線だけの選択に塗りを当てると開いた線に塗りが付き、直前に使った値の塗りも更新される', () => {
     const { model, history, editor } = setup([makeLine('b')], ['b']);
-    const before = dump(model);
     assert.equal(editor.applyStyle({ fillColor: '#123456' }), true);
-    assert.deepEqual(dump(model), before);
-    assert.equal(history.canUndo(), false);
+    assert.equal(model.getShapes()[0].fillColor, '#123456');
+    assert.equal(countUndo(history), 1);
     assert.equal(model.getNewShapeStyle().fillEnabled, true);
     assert.equal(model.getNewShapeStyle().fillColor, '#123456');
 });
@@ -506,24 +485,24 @@ test('applyStyle: カラーピッカーの開いた記録が先に確定され�
     assert.equal(warn.mock.calls.length, 0);
 });
 
-test('resetColors: 選択中の線が黒・塗れる形の塗りが白になり、太さは不変。直前に使った値は線あり黒・塗りあり白で1件のundoで戻る', () => {
+test('resetColors: 選択中の線が黒・塗り（開いた線も）が白になり、太さは不変。直前に使った値は線あり黒・塗りあり白で1件のundoで戻る', () => {
     const { model, history, editor } = setup([makeRect('a', '#ff0000', 7, '#00ff00'), makeLine('b', '#445566', 5, '#abcdef')], ['a', 'b']);
     const before = dump(model);
     assert.equal(editor.resetColors(), true);
     const after = dump(model);
     assert.deepEqual([after[0].strokeColor, after[0].fillColor, after[0].strokeWidth], ['#000000', '#ffffff', 7]);
-    assert.deepEqual([after[1].strokeColor, after[1].fillColor, after[1].strokeWidth], ['#000000', '#abcdef', 5]);
+    assert.deepEqual([after[1].strokeColor, after[1].fillColor, after[1].strokeWidth], ['#000000', '#ffffff', 5]);
     assert.deepEqual(model.getNewShapeStyle(), { strokeEnabled: true, strokeColor: '#000000', strokeWidth: 2, strokePosition: 'inside', strokeCap: 'butt', strokeJoin: 'miter', fillEnabled: true, fillColor: '#ffffff' });
     history.undo();
     assert.deepEqual(dump(model), before);
     assert.equal(history.canUndo(), false);
 });
 
-test('resetColors: 塗れる形が無い選択でも、直前に使った値の塗りは塗りあり白になる', () => {
+test('resetColors: 開いた線だけの選択でも、開いた線の塗りと直前に使った値の塗りは塗りあり白になる', () => {
     const { model, editor } = setup([makeLine('b', '#445566', 5, '#abcdef')], ['b']);
     assert.equal(editor.resetColors(), true);
     assert.equal(model.getShapes()[0].strokeColor, '#000000');
-    assert.equal(model.getShapes()[0].fillColor, '#abcdef');
+    assert.equal(model.getShapes()[0].fillColor, '#ffffff');
     assert.equal(model.getNewShapeStyle().fillEnabled, true);
     assert.equal(model.getNewShapeStyle().fillColor, '#ffffff');
 });
@@ -546,13 +525,15 @@ test('beginColorEdit: 表に無い項目はnull。色の欄に出ている色（
     assert.equal(editor.beginColorEdit('stroke'), '#11223380');
 });
 
-test('beginColorEdit: 塗れる形が無い選択の塗りはnullで何も変えない', () => {
+test('beginColorEdit: 開いた線の塗りも開ける。映して確定すると開いた線に塗りが付き、取り消しで戻る', () => {
     const { model, history, editor } = setup([makeLine('l')], ['l']);
-    const before = dump(model);
-    assert.equal(editor.beginColorEdit('fill'), null);
-    assert.equal(editor.previewColorEdit('#ff0000'), false);
-    assert.deepEqual(dump(model), before);
-    assert.equal(history.canUndo(), false);
+    assert.equal(editor.beginColorEdit('fill'), '#abcdef');
+    assert.equal(editor.previewColorEdit('#ff0000'), true);
+    assert.equal(model.getShapes()[0].fillColor, '#ff0000');
+    editor.commitColorEdit();
+    assert.equal(model.getShapes()[0].fillColor, '#ff0000');
+    history.undo();
+    assert.equal(model.getShapes()[0].fillColor, '#abcdef');
 });
 
 test('開いた記録: 何度映しても履歴は開かず、確定で1件。取り消し1回で開く前、やり直しで確定の色', (t) => {

@@ -120,7 +120,7 @@ describe('ShapeStyleEditor.getGradientHandleView', () => {
 });
 
 describe('ShapeStyleEditor.beginGradientDrag', () => {
-    it('選択なし・開いた線だけは`false`で、続く映しも`false`', () => {
+    it('選択なしは`false`で、続く映しも`false`。開いた線だけの選択は引ける', () => {
         const none = setup([{ kind: 'shape', shape: makeRect('a') }], []);
         assert.equal(none.editor.beginGradientDrag(), false);
         assert.equal(none.editor.previewGradientRedraw({ x: 0, y: 0 }, { x: 10, y: 0 }), false);
@@ -128,9 +128,9 @@ describe('ShapeStyleEditor.beginGradientDrag', () => {
         const line = new Line(0, 0, 10, 10, '#445566', 4, '#abcdef');
         line.id = 'l';
         const only = setup([{ kind: 'shape', shape: line }], ['l']);
-        assert.equal(only.editor.beginGradientDrag(), false);
-        assert.equal(only.editor.previewGradientRedraw({ x: 0, y: 0 }, { x: 10, y: 0 }), false);
-        assert.equal(only.editor.endGradientDrag(false), false);
+        assert.equal(only.editor.beginGradientDrag(), true);
+        assert.equal(only.editor.previewGradientRedraw({ x: 0, y: 0 }, { x: 10, y: 0 }), true);
+        assert.equal(only.editor.endGradientDrag(false), true);
     });
 });
 

@@ -135,9 +135,9 @@ describe('isInsideOutline', () => {
         assert.equal(circle.isInsideOutline(0, 0), false);
     });
 
-    it('Ellipse（弧）: 弦で閉じた半円の内側は真、反対側は偽。isFillable()を問わない', () => {
+    it('Ellipse（弧）: 弦で閉じた半円の内側は真、反対側は偽。塗りの有無を問わない', () => {
         const arc = new Ellipse(0, 0, 100, 100, 'arc');
-        assert.equal(arc.isFillable(), false);
+        assert.equal(arc.isClosedOutline(), false);
         assert.equal(arc.isInsideOutline(0, -50), true);
         assert.equal(arc.isInsideOutline(0, 50), false);
         assert.equal(arc.isInsideOutline(0, -200), false);
