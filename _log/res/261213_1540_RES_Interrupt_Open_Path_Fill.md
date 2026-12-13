@@ -240,7 +240,7 @@ Graphite のふるまいを手本に、閉じていないパス・弧・直線�
         *   9.4 の「線を引いてから塗る、または開いたサブパスを塗りつつ開いたまま線を引くときは、2つの図形に分ける」（1070行付近の1か所）を、「開いたサブパスを `fill` してから同じパスを開いたまま `stroke` するときは、開いた `path` 1つ（`fillColor` と `strokeColor` を両方書く）にできる。線を引いてから塗るときは今までどおり2つに分ける」に直す。
         *   例（`ozve-document`・`ozve-shape`）は変えない（`test/io/FileContentReader.guide.test.js` が通ること）。
         *   RES の4章「タスク8」に作業内容を記入する。
-*   [ ] タスク9: JSDoc の記載漏れと、開いた線は塗れないという古い記述が残っていないことを確かめる
+*   [x] タスク9: JSDoc の記載漏れと、開いた線は塗れないという古い記述が残っていないことを確かめる
     *   **監査** : なし（コメントの確認と文言）
     *   **対象ファイル** :
         *   `./js/shapes/PathSplitRules.js` : 更新（JSDoc のみ。`pieceToPath` の「開いた線では塗りが描かれないが、結合で閉じ直すと塗りが戻る」）
@@ -329,7 +329,12 @@ Graphite のふるまいを手本に、閉じていないパス・弧・直線�
 
 ### タスク9: JSDoc の記載漏れと古い記述の確認
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   JSDoc・コメント・テスト題名の文言のみ変更（コードは変えていない）。`js/` と `test/` で「塗れない」「塗れる」「`isFillable`」を検索し、開いた線は塗れない前提の記述を今の決まりに直した。
+    *   `PathSplitRules.js`（`pieceToPath`）・`PathJoinRules.js`（閉じる・半月形）・`ShapeDataValidation.js`（`fillGradient` の検査・線なしの図形）・`Ellipse.js`（`ELLIPSE_TYPES`・`isInsideOutline` の注意の「塗れる種別」を「円・弧以外の種別」に）・`SpriteSerializer.js`（`#computeBounds`「線なしで塗りもない要素」）・`DocumentSerializer.js`・`DrawElementReader.js`（「塗れない形でも保つ」を「塗りなし・塗らない種類の要素でも」に）。
+    *   `VectorModel.js`（`#assignShapeStyle`）・`StylePanelRules.js`（線の位置・線の端の2か所）の「`isFillable()`・種別から決め直さない」を `isClosedOutline()` に直した。
+    *   `test/edit/StylePanelRules.test.js` の題名「塗れる形の塗りの有無が混在」を「塗りの有無が混在」に直した（題名のみ）。
+    *   JSDoc の抜けは `node tools/check-rules.js`（`jsdoc` 含む）合格で確認。`node --test` 6677件全合格。
+    *   残した記述：`js/` の「`isFillable()`」の説明は現行（塗りの欄の対象）なので変えていない。`test/` の他の「塗れない形」は、テスト題名・コメントのみで、挙動は合っている（古い題名は5章に記載）。
 
 ### タスク10: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
 *   **作業内容** :
@@ -360,6 +365,9 @@ Graphite のふるまいを手本に、閉じていないパス・弧・直線�
 
 *   **壊れたデータの場合（タスク2の指摘）**：複合パスの一番下の要素が受理しない値で読み込み時に読み飛ばされる壊れたデータでは、移行はその要素を一番下とみなすため、次の図形が開いた線なら塗りが `null` になり複合パスの塗りが消えうる（壊れたデータのみの話で、対応はしない）。
 *   **タスク2の補足**：複合パスの一番下の判定で、図形自身の `visible: false` も「隠れている」に含めた（`listCompoundPaths` が `ItemStateRules` の `hidden`＝自分の表示切も含むのと同じにするため。RES 文面は間のフォルダだけを挙げていた）。
+
+*   **タスク9の補足（直さなかった古い題名・コメント）**：`test/` の次はテスト題名・コメントの「塗れない形」が、開いた線も塗れる今の決まりと合わない言い方で残っている（タスク9の範囲外。挙動は正しい）：`CompoundPathRenderer.test.js:94`・`CompoundPathRules.test.js:184`・`PointHitRules.compound.test.js:157`・`PointHitRules.test.js:153`・`CompoundStyle.test.js:159`・`PathConvertEditor.items.test.js:126`・`StyleEyedropper.test.js:32`・`StylePanelRules.test.js:54,65,278`・`DocumentSerializer.roundtrip.test.js:547`・`DrawElementReader.compound.test.js:99`・`FileContentReader.test.js:322,398`・`SpriteSerializer.compound.test.js:93`・`SpriteSerializer.test.js:356,435`・`CodeExporter.test.js:274`・`Path`/`Ellipse`/`Line`/`Rect` テストの責務行・`StrokePosition.test.js:45,54`（この2つは「塗れる形」＝閉じた形の意味で `isClosedOutline` と読み替える）。
+*   **タスク9の補足（`PathJoinRules` の閉じる）**：`buildClosedPath` の JSDoc の「開いたパスの塗りが閉じることで現れる」は、閉じた輪郭になると結んだ辺にも線が引かれる、という意味に改めた。
 
 ### エンジンへの連絡票（下書き。タスク11で確定する）
 ```text

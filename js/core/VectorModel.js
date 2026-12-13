@@ -1630,7 +1630,7 @@ export class VectorModel {
      * 図形へスタイルを代入する。`style`が自身のプロパティとして持つSHAPE_STYLE_KEYSのキーだけを代入する。
      * `strokePosition`は、図形の今の`strokePosition`が文字列（線の位置を選べる図形。決めるのは`shapes/StrokePosition.js`の
      * `resolveStrokePosition`）のときだけ代入する。作成途中の直線・曲線・弧・開いたパスに直前に使った値の線の位置を入れないため。
-     * 選べるかを`isFillable()`・種別から決め直さない。
+     * 選べるかを`isClosedOutline()`・種別から決め直さない。
      * `strokeCap`・`strokeJoin`・`fillGradient`は条件なしで代入する（全図形が値を持つ。効かない図形にも保つ）。
      * `fillGradient`の値の写しは作らない（図形は値を書き換えず、置き直すときは新しい値を代入するため）。
      * @param {Object} shape 代入先の図形

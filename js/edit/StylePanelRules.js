@@ -211,7 +211,7 @@ export function isStrokeJoin(value) {
 
 /**
  * 図形が線の位置を選べるか（図形の`strokePosition`が文字列か）。`edit/`で「線の位置を選べる図形」を読む唯一の述語（`selectStrokePositionShapes`と`sampleStyleFromShape`が使う）。
- * 選べるかは`shapes/StrokePosition.js`の`resolveStrokePosition`が図形の値に表した結果を読むだけで、`isFillable()`・種別から決め直さない。
+ * 選べるかは`shapes/StrokePosition.js`の`resolveStrokePosition`が図形の値に表した結果を読むだけで、`isClosedOutline()`・種別から決め直さない。
  * @param {{strokePosition?: *}} shape - 図形
  * @returns {boolean} 文字列なら`true`
  */
@@ -230,7 +230,7 @@ export function selectStrokePositionShapes(shapes) {
 
 /**
  * 図形の配列から、線の端が効く図形（開いた線）だけを取り出す（新しい配列。引数を書き換えない）。
- * `edit/`で「端が効く図形」を読む唯一の箇所。判定は`shapes/StrokeCapJoin.js`の`resolveStrokeCapJoinUse`が図形の共通メソッド`getStrokeCapJoinUse()`で出す結果を読むだけで、種別・`isFillable()`から決め直さない。
+ * `edit/`で「端が効く図形」を読む唯一の箇所。判定は`shapes/StrokeCapJoin.js`の`resolveStrokeCapJoinUse`が図形の共通メソッド`getStrokeCapJoinUse()`で出す結果を読むだけで、種別・`isClosedOutline()`から決め直さない。
  * @param {Array<{getStrokeCapJoinUse: function(): {cap: boolean, join: boolean}}>} shapes - 図形
  * @returns {object[]} `getStrokeCapJoinUse().cap`が真の図形（順序は元のまま）
  */

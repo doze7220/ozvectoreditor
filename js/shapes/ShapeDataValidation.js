@@ -58,7 +58,7 @@ function describeAcceptedTypes(acceptedTypes) {
  * 開いた線で値が`null`になるのは図形クラスのコンストラクタ（`StrokePosition.resolveStrokePosition`）の働きで、本関数は決めない。
  * `strokeCap`・`strokeJoin`は`undefined`（キーなし）ならそれぞれ`'butt'`・`'miter'`として読み、`StrokeCapJoin`が受理する値以外（`null`を含む）は不正。
  * 端・角は全図形が値を保つので、図形の形によらず同じ検査をする。
- * `fillGradient`は`undefined`（キーなし）・`null`なら`null`（単色）として読み、それ以外で`FillGradient.isFillGradient`が偽なら不正。塗りなし・塗れない形でも同じ検査をする。色の文字列の中身は検証しない。
+ * `fillGradient`は`undefined`（キーなし）・`null`なら`null`（単色）として読み、それ以外で`FillGradient.isFillGradient`が偽なら不正。塗りなしでも同じ検査をする。色の文字列の中身は検証しない。
  * `strokeColor`は文字列または`null`（線なし）を受理する。`strokeWidth`は`undefined`（キーなし）なら
  * `DEFAULT_STROKE_WIDTH`として読み、値があれば有限で正の数値でなければ不正。
  * `fillColor`は`undefined`（キーなし）なら`null`として読み、文字列・`null`以外は不正。
@@ -66,7 +66,7 @@ function describeAcceptedTypes(acceptedTypes) {
  * 描画結果が前に描いた図形に依存してしまうため。
  * `id`は検証しない。余分なプロパティは見ない。
  * `strokeColor`・`fillColor`の文字列の中身はCSSの色として正しいかを検証しない（文字列かどうかだけを見る）。
- * 線なし（`strokeColor: null`）で塗れない形（または塗りなし）の図形は描画では何も描かれないが、データとして受理する（当たり判定は色を読まないので選べる）。
+ * 線なし（`strokeColor: null`）で塗りなし（または面積0の直線）の図形は描画では何も描かれないが、データとして受理する（当たり判定は色を読まないので選べる）。
  * 共通項目の規則を変える場合は本関数を変え、`test/shapes/`の全図形クラス（`Path`の`test/shapes/Path.test.js`を含む）のエラー文のテストを確かめる
  * （各図形クラスの`fromJSON`が本関数を通るため、変えると複数の図形の検証が同時に変わる）。
  * @param {*} data - 検証対象の図形データ

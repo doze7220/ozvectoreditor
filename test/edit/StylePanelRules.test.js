@@ -224,7 +224,7 @@ describe('buildStylePanelView: 選択あり', () => {
         assert.equal(build([new Ellipse(0, 0, 9, 9, 'arc', '#000000', 2, '#010101')]).fill.disabled, false);
         assert.equal(build([new Path(pts, false, '#000000', 2, '#010101')]).fill.disabled, false);
     });
-    it('塗れる形の塗りの有無が混在', () => {
+    it('塗りの有無が混在', () => {
         const view = build([rect('#000000', 2, '#ff0000'), rect('#000000', 2, null)]);
         assert.equal(view.fill.enabled, null);
         assert.equal(view.fill.color, '#ff0000');

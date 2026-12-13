@@ -25,7 +25,7 @@ const ELLIPSE_POINT_COUNT = 5;
  * 本クラスが扱う図形種別（`fromJSON`の`type`検証に用いる）。
  * 種別を増やす場合に揃える箇所：本一覧・種別で分岐する全箇所（コンストラクタ、`#readGeometry`、`draw`、`drawHover`、`drawOutline`、`#updatePointsFromRadii`、
  * `hitTest`、`hitTestFill`（円と弧で式が分かれる）、`toDrawElement`、`isClosedOutline`。`!== 'circle'`の分岐は弧として扱われる。`createTransformed`は種別で分岐せず5つの点を写すだけ）・`ShapeFactory`の対応表・`index.html`のボタン。
- * 塗られているかは`fillColor`が文字列か（円も弧も同じ条件）。`hitTestFill`は円なら楕円の式、弧なら`isInsideOutline`（弦で閉じた弓形）で判定する。塗れる種別（扇形など）を増やすときは式の見直しが要る。
+ * 塗られているかは`fillColor`が文字列か（円も弧も同じ条件）。`hitTestFill`は円なら楕円の式、弧なら`isInsideOutline`（弦で閉じた弓形）で判定する。円・弧以外の種別（扇形など）を増やすときは式の見直しが要る。
  * @type {ReadonlyArray<string>}
  */
 const ELLIPSE_TYPES = Object.freeze(['circle', 'arc']);
@@ -537,7 +537,7 @@ export class Ellipse {
      * 式は局所座標（中心を原点に`rotation`だけ逆に回した座標。縦横に沿った枝は今の`dx`・`dy`そのもの）での`(lx² / rx²) + (ly² / ry²) < 1`で、`hitTest`の`value`と同じ式（境目で丸めの差が出ないため）。境界上の点は含めない
      * （境界は輪郭の当たり`hitTest`が受け持つ）。通常の分岐では内側（`value < 1`）と輪郭（`|r − 1| ≤ allowedDiff`、`allowedDiff > 0`）の和が
      * `r ≤ 1 + allowedDiff`を隙間なく覆うため、`hitTest`の平均半径の近似は見直していない（`hitTest`の式を変えるときは和に隙間ができないか確かめ直すこと）。
-     * 回した・裏返した円も局所座標で判定するため、傾いた楕円の内側で正しく働く。注意：円の式は弧に使わない。扇形など塗れる種別を増やすときは本メソッドの式を見直すこと。
+     * 回した・裏返した円も局所座標で判定するため、傾いた楕円の内側で正しく働く。注意：円の式は弧に使わない。扇形など円・弧以外の種別を増やすときは本メソッドの式を見直すこと。
      * @param {number} x - 判定するX座標（ワールド座標）
      * @param {number} y - 判定するY座標（ワールド座標）
      * @returns {boolean} 塗られていて、かつ楕円の内側（境界を除く）ならtrue
