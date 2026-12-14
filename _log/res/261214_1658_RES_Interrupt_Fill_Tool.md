@@ -266,7 +266,7 @@ Graphite の塗りつぶしツールを手本に、左のツールバー（ス�
         *   新規 `FillToolRules.js`：先頭に責務定義（例：「責務: 塗りつぶしツールのクリック（押して引かずに離す）で何をするか（修飾キー → 塗る・線を変える・塗りを拾う・線を拾う）を決める判定表を、状態を持たない関数として提供する。何もimportしない。DOMなし。」）と置き場所の理由（`InputTracker` は判定を持たず `node --test` で確かめられない、`main.js` は判定を持たない、`edit/` は入力を知らない。`PressActionRules` は押下の表で、クリックの修飾キーの表は別に置く）。`resolveFillClickAction(shiftKey, altKey)` と typedef `FillClickAction` を2章の要件3・4のとおり（`Ctrl` は受け取らない＝見ない。引数を書き換えず新しいオブジェクトを返す）。
         *   テスト：`findFillToolHit`（実物の図形・`VectorModel` の照会の結果か、それを組み立てた配列で）：手前から最初に当たる図形（選んでいる図形の輪郭を優先しない）、塗りのない閉じた図形・開いた線は内側・囲む範囲が当たらず奥へ進み、線には当たる、塗った図形は内側で当たる、`includeFill` が偽なら輪郭だけ、手前がロックされた図形なら奥に当たる図形があっても `null`、渡さない（隠れた）図形は素通り、複合パスの中の図形は一番下の図形の id（中のロックされた図形に当たっても一番下が変えられれば一番下）・一番下が変えられない複合パスは `null`・穴は奥へ素通り、切り抜かれる図形は見えている所だけ当たる、何も無い所は `null`。`resolveFillClickAction` の4通りと、`true` 以外の値を偽として扱うこと。
         *   JSDoc の記載漏れが無いことを確かめ、RES の4章「タスク10」に作業内容を記入する。開発資料に影響が出たら追記する。
-*   [ ] タスク11: 塗りつぶしツールのモードの押下・クリック・ホバーと、確定した図形の通知（`InputTracker`）
+*   [x] タスク11: 塗りつぶしツールのモードの押下・クリック・ホバーと、確定した図形の通知（`InputTracker`）
     *   **監査** : あり（入力の解釈の変更。テストを置けないファイル）
     *   **対象ファイル** :
         *   `./js/core/InputTracker.js` : 更新
@@ -384,7 +384,13 @@ Graphite の塗りつぶしツールを手本に、左のツールバー（ス�
 
 ### タスク11: 塗りつぶしツールのモードの押下・クリック・ホバーと、確定した図形の通知（`InputTracker`）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/InputTracker.js`：`findFillToolHit`・`resolveFillClickAction` を import し、非公開の `#findFillToolHit(point)`（`getVisibleShapes`・`getEditableShapes`・許容誤差・`!#isFillHitExcluded()`・複合パス・切り抜きの層を渡すだけ）と `#beginFillPress(event)`（`DragTracker` のセッションだけ。`threshold: DRAG_START_THRESHOLD`・`suppressClick: 'whenMoved'`・コールバック無し）を足した。
+    *   `InputAssist` の typedef・`NO_INPUT_ASSIST`・コンストラクタの既定への置き換え・JSDoc の項目の列挙に `paintFill`・`paintStroke`・`pickFill`・`pickStroke`（既定 `false`）と `applyNewShapeFillGradient`（既定は何もしない）を足した（列挙に抜けていた `notifyInsertionMarkerChange` も併せて揃えた）。
+    *   `handleMouseMove`（IDLE かつ `FILL`：当たれば `setHovered(bodyId)`・なければ `clearHovered()`、`#updateCursor()` で終わる）・`handleMouseDown`（IDLE かつ `FILL` は `#beginFillPress` で終了。`Space`・中ボタン・パンの判定は今のとおり先）・`handleClick`（IDLE かつ `FILL`：当たりが `null` なら何もせず、そうでなければ修飾キーの種類に応じて補助へ `targetId` を渡す。選択は変えない）に枝を足し、各 JSDoc の判定順（(5a)(5b)・ホバーの段・クリックの段・無視するモードの列挙）を直した。
+    *   `handleClick` の DRAWING の確定を `beginEdit` → `model.getDraftShape()` を控える → `commitDraft` → 控えた図形があれば `applyNewShapeFillGradient(その id)` → `commitEdit` にした（id は `commitDraft` が控えた図形のオブジェクトへ付けるので、控えたオブジェクトの `id` を `commitDraft` の後に読む）。JSDoc の確定の段に書いた。
+    *   `canDeleteSelection`・`cancelDraftOrClearSelection` の(4) に `OperationMode.FILL` を足し、`canDeleteSelection`・`deleteSelection`・`deleteSelectionOrVertices`・`cancelDraftOrClearSelection` の JSDoc を直した。
+    *   `setMode`・`getMode` の型の列挙・`currentMode` の型に `'fill'` を足し、`setMode` の JSDoc の(3)を、保つかの正本が `SelectionKeepRules.keepsSelectionOnModeChange` である書き方に直した。先頭の責務定義とクラスの JSDoc に、塗りつぶしツールのクリックで Shift・Alt を規則の関数へ渡すことと、当たった図形の id を補助へ渡すだけであることを足した。
+    *   テストは置かない（開発資料3章）。`node --test`（6764件合格）・`node tools/check-rules.js`（合格）を確認済み。
 
 ### タスク12: 左のツールバーのボタンと配線（`index.html`・`main.js`）
 *   **作業内容** :
@@ -416,3 +422,4 @@ Graphite の塗りつぶしツールを手本に、左のツールバー（ス�
 *   **タスク5の注意点**：選んでいるときのグラデーションの色の欄は、映すたびに `#rememberFillFromSelection()`（混在なら一番手前のグラデーションの図形の値）で覚えるので、［キャンセル］は控えた値（`originalNewStyle`）を `updateNewShapeStyle` へ丸ごと戻す。`#setEnabled` は表の `enabledKey` を使う（グラデーションの項目は `null` で `#setEnabled` の対象外）。開発資料への影響なし。
 *   **タスク6の注意点**：`pickFill` は手本の塗りがOFF（`fillColor: null`）でも `fillGradientTemplate` に図形のグラデーションを覚え、有無を `false` にする（`applyStyle` と同じ写し方）。`applyNewShapeFillGradient` の外枠は `#fillExtentBounds` なので、複合パスの一番下の図形そのものへ置く場合だけ複合パス全体の外枠になる。開発資料への影響なし。
 *   **タスク6の監査修正**：`ShapeStyleEditor` のクラス JSDoc の「識別子の「Panel」」の行頭に ` * ` を戻し、`ShapeStyleEditor.fillTool.test.js` の `applyNewShapeFillGradient` 最初のテストから未使用の `editor` と `assert.ok(editor)` を外した。
+*   **タスク11の注意点**：塗りつぶしツールのホバーは `#findFillToolHit` の `bodyId`（複合パスの中は当たった図形）、塗る・拾う先は `targetId`（複合パスなら一番下の図形）で、`handleMouseMove`・`handleClick` が同じ入口を呼ぶ。押下は `DragTracker` のセッションだけを始めるので、閾値を超えて引いた後の click は抑止される。DRAWING の確定で `applyNewShapeFillGradient` に渡す id は、`commitDraft` が付ける id なので控えた図形のオブジェクトを `commitDraft` の後に読む（`getDraftShape()` は `commitDraft` の後は `null`）。`InputTracker` にテストを置けないため、目視（塗る・Shift・Alt・Shift+Alt のクリック、引いても塗れない、四角・円・弧を描き終えたときに今の塗りのグラデーションが付き取り消し1件、塗りつぶしツールでの削除・Esc）で確かめてほしい。
