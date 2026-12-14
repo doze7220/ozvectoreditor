@@ -1,6 +1,7 @@
 /**
  * 責務: 塗りの種類の受理、値からの種類・色の読み出し、初めの向き・範囲、種類の切り替え・色の差し替え・スポイトの置き直し、
- * キャンバスの上でハンドルを引く・引き直すときに当てる値（ハンドルの位置を含む）の規則を担う。状態を持たずDOMに触れない。
+ * 今の塗りのグラデーション（種類と2色）の値、キャンバスの上でハンドルを引く・引き直すときに当てる値の規則を担う。
+ * 状態を持たずDOMに触れない。
  */
 
 /**
@@ -10,7 +11,9 @@
  *   一致は `test/shapes/FillGradient.agreement.test.js` が確かめる。
  *   { type: 'linear'|'radial', stops: [{offset: 0, color}, {offset: 1, color}], origin: {x, y}, unitX: {x, y}, unitY: {x, y} }
  * - 初めの向き・範囲の正本は本ファイルの非公開の `createInitialFillGradient`（使うのは `planFillTypeChange`・
- *   `placeSampledFillGradient` だけ）。
+ *   `placeSampledFillGradient`・`placeFillGradientTemplate` だけ）。
+ * - 今の塗りのグラデーションの値（`FillGradientTemplate`）の作り方・置き方・切り替えも本ファイルが持つ
+ *   （種類の切り替えの色の決め方の正本は非公開の `resolveFillTypeChangeColors`）。
  * - 真円・傾きなしの値の組み立ての正本は非公開の `createRoundFillGradient`（使うのは `createInitialFillGradient`・
  *   `planFillGradientRedraw`・`planFillGradientHandleMove` の潰れた値の置き直しだけ）。
  * - ハンドルを引いたときの形を保つ当て方の正本は `planFillGradientHandleMove`。
@@ -43,6 +46,15 @@ const FILL_TYPES = Object.freeze(['solid', 'linear', 'radial']);
  * @property {{x: number, y: number}} origin 空間の (0, 0) が写る点
  * @property {{x: number, y: number}} unitX (1, 0) が写る点
  * @property {{x: number, y: number}} unitY (0, 1) が写る点
+ */
+
+/**
+ * 今の塗り（`VectorModel` の `NewShapeStyle.fillGradientTemplate`）が持つグラデーションの種類と2色。
+ * 座標は持たず、図形に付けるときに図形ごとの初めの向き・範囲で置く。
+ * @typedef {Object} FillGradientTemplate
+ * @property {'linear'|'radial'} type 種類
+ * @property {string} startColor 始まりの色
+ * @property {string} endColor 終わりの色
  */
 
 /**
@@ -132,7 +144,7 @@ function createRoundFillGradient(type, stops, origin, unitX, axis) {
  * - 円形：r = √(w² + h²) / 2（外枠の対角線の半分。r が0なら1）。origin = (cx, cy)、unitX = (cx + r, cy)、unitY = (cx, cy + r)（真円）。
  * - 幅・高さが0の外枠は面積0で塗りが見えないので、値を潰さないことだけを決める（線形の幅0は長さ1、円形の半径0は1）。
  * - 外枠は回した図形でも縦横に沿った外枠（呼び出し側が求めて渡す）。
- * 使うのは本ファイルの planFillTypeChange・placeSampledFillGradient だけ。
+ * 使うのは本ファイルの planFillTypeChange・placeSampledFillGradient・placeFillGradientTemplate だけ。
  * @param {'linear'|'radial'} type 種類
  * @param {string} startColor 始まりの色
  * @param {string} endColor 終わりの色
@@ -173,26 +185,79 @@ function createInitialFillGradient(type, startColor, endColor, bounds) {
  */
 export function planFillTypeChange(currentColor, currentGradient, nextType, bounds, fallbackColor) {
     if (!isFillType(nextType)) return null;
-    const currentType = readFillType(currentGradient);
-    if (currentType === nextType) return null;
+    if (readFillType(currentGradient) === nextType) return null;
 
-    const startColor = currentGradient !== null && currentGradient !== undefined
-        ? readGradientStartColor(currentGradient)
-        : (normalizeHexColor(currentColor) ?? fallbackColor);
-
+    const colors = resolveFillTypeChangeColors(
+        currentColor, readGradientStartColor(currentGradient), readGradientEndColor(currentGradient), nextType, fallbackColor
+    );
     /** @type {FillTypePlan} */
-    let plan;
-    if (nextType === 'solid') {
-        plan = { gradient: null, color: startColor };
-    } else {
-        const endColor = currentGradient !== null && currentGradient !== undefined
-            ? readGradientEndColor(currentGradient)
-            : (toTransparentHexColor(startColor) ?? startColor);
-        plan = { gradient: createInitialFillGradient(nextType, startColor, endColor, bounds) };
-    }
-    if (!Object.hasOwn(plan, 'color') && currentColor === null) {
-        plan.color = startColor;
-    }
+    const plan = {
+        gradient: nextType === 'solid'
+            ? null
+            : createInitialFillGradient(nextType, colors.startColor, colors.endColor, bounds),
+    };
+    if (colors.color !== undefined) plan.color = colors.color;
+    return plan;
+}
+
+/**
+ * 塗りの種類の切り替えの色の決め方の正本（使うのは `planFillTypeChange`・`planFillTemplateTypeChange` だけ）。
+ * - 今がグラデーション（`currentStartColor` が null でない）なら始まり・終わりの色はそのまま、単色なら
+ *   始まり＝今の色（読めない・null なら控えの色）・終わり＝同じ色のアルファ0。
+ * - 次が単色なら `color` に始まりの色、それ以外でも今の色が null（塗りOFF）なら `color` に始まりの色を足す。
+ * 引数は書き換えない。
+ * @param {string|null} currentColor 今の塗りの色（null は塗りなし）
+ * @param {string|null} currentStartColor 今のグラデーションの始まりの色（単色なら null）
+ * @param {string|null} currentEndColor 今のグラデーションの終わりの色（単色なら null）
+ * @param {string} nextType 次の種類（`'solid'`・`'linear'`・`'radial'`）
+ * @param {string} fallbackColor 控えの色（正規の形の色の文字列）
+ * @returns {{startColor: string, endColor: string, color: (string|undefined)}} 始まり・終わりの色と、塗りの色を変えるときの色
+ */
+function resolveFillTypeChangeColors(currentColor, currentStartColor, currentEndColor, nextType, fallbackColor) {
+    const isGradient = currentStartColor !== null;
+    const startColor = isGradient ? currentStartColor : (normalizeHexColor(currentColor) ?? fallbackColor);
+    const endColor = isGradient ? currentEndColor : (toTransparentHexColor(startColor) ?? startColor);
+    const changesColor = nextType === 'solid' || currentColor === null;
+    return { startColor, endColor, color: changesColor ? startColor : undefined };
+}
+
+/**
+ * 今の塗り（`FillGradientTemplate`）の種類の切り替えで当てる値。
+ * @typedef {Object} FillTemplateTypePlan
+ * @property {FillGradientTemplate|null} template 新しい種類と2色。null は単色
+ * @property {string} [color] 塗りの色を変えるときだけ持つ
+ */
+
+/**
+ * 今の塗りの種類の切り替えで当てる値を求める（色の決め方は `planFillTypeChange` と同じ。座標は持たないので外枠は要らない）。
+ * - 種類でない・今と同じ種類（`currentTemplate` が null なら `'solid'`）なら null（塗りOFFでも変えない）。
+ * - 結果に color が無く今の色が null（塗りOFF）なら color に始まりの色を足す。
+ * 引数は書き換えない。作る `template` は凍結した値。
+ * @param {string|null} currentColor 今の塗りの色（null は塗りなし）
+ * @param {FillGradientTemplate|null|undefined} currentTemplate 今の塗りのグラデーション（null・undefined は単色）
+ * @param {string} nextType 次の種類（`'solid'`・`'linear'`・`'radial'`）
+ * @param {string} fallbackColor 控えの色（正規の形の色の文字列）
+ * @returns {FillTemplateTypePlan|null} 当てる値。変えないなら null
+ */
+export function planFillTemplateTypeChange(currentColor, currentTemplate, nextType, fallbackColor) {
+    if (!isFillType(nextType)) return null;
+    const hasTemplate = currentTemplate !== null && currentTemplate !== undefined;
+    if ((hasTemplate ? currentTemplate.type : 'solid') === nextType) return null;
+
+    const colors = resolveFillTypeChangeColors(
+        currentColor,
+        hasTemplate ? currentTemplate.startColor : null,
+        hasTemplate ? currentTemplate.endColor : null,
+        nextType,
+        fallbackColor
+    );
+    /** @type {FillTemplateTypePlan} */
+    const plan = {
+        template: nextType === 'solid'
+            ? null
+            : createFillGradientTemplate(nextType, colors.startColor, colors.endColor),
+    };
+    if (colors.color !== undefined) plan.color = colors.color;
     return plan;
 }
 
@@ -231,6 +296,58 @@ export function placeSampledFillGradient(sample, bounds) {
         readGradientStartColor(sample),
         readGradientEndColor(sample),
         bounds
+    );
+}
+
+/**
+ * 今の塗りのグラデーション用の、種類と2色の値を作る。凍結した新しいオブジェクトを返す
+ * （今の塗りに入り、`getNewShapeStyle()` の浅い写しで共有されるため、書き換えられないようにする）。
+ * @param {'linear'|'radial'} type 種類
+ * @param {string} startColor 始まりの色
+ * @param {string} endColor 終わりの色
+ * @returns {FillGradientTemplate} 凍結した新しい値
+ */
+export function createFillGradientTemplate(type, startColor, endColor) {
+    return Object.freeze({ type, startColor, endColor });
+}
+
+/**
+ * 図形のグラデーションの値から、種類と2色（凍結した新しい値）を読む。引数は書き換えない。
+ * @param {FillGradientValue|null|undefined} gradient グラデーション
+ * @returns {FillGradientTemplate|null} 種類と2色。null・undefined なら null
+ */
+export function readFillGradientTemplate(gradient) {
+    if (gradient === null || gradient === undefined) return null;
+    return createFillGradientTemplate(
+        gradient.type,
+        readGradientStartColor(gradient),
+        readGradientEndColor(gradient)
+    );
+}
+
+/**
+ * 種類と2色を、外枠の初めの向き・範囲で置いた新しいグラデーションを返す（図形へ入る値なので凍結しない）。
+ * 引数は書き換えない。
+ * @param {FillGradientTemplate} template 種類と2色
+ * @param {FillBounds} bounds 当てる図形の線を含まない外枠
+ * @returns {FillGradientValue} 新しいグラデーション
+ */
+export function placeFillGradientTemplate(template, bounds) {
+    return createInitialFillGradient(template.type, template.startColor, template.endColor, bounds);
+}
+
+/**
+ * 種類と2色の始まり・終わりの色を差し替えた、凍結した新しい値を返す。引数は書き換えない。
+ * @param {FillGradientTemplate} template 元の値
+ * @param {'start'|'end'} which 差し替える側
+ * @param {string} color 新しい色
+ * @returns {FillGradientTemplate} 凍結した新しい値
+ */
+export function replaceGradientTemplateColor(template, which, color) {
+    return createFillGradientTemplate(
+        template.type,
+        which === 'start' ? color : template.startColor,
+        which === 'end' ? color : template.endColor
     );
 }
 

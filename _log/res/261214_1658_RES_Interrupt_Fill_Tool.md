@@ -130,7 +130,7 @@ Graphite の塗りつぶしツールを手本に、左のツールバー（ス�
     *   3章：ツールを足す手順・キーの表の置き場は今のまま。
 
 ## 3. タスクリスト
-*   [ ] タスク1: 今の塗りのグラデーション（種類と2色）の値の規則を `FillGradientRules` に足す
+*   [x] タスク1: 今の塗りのグラデーション（種類と2色）の値の規則を `FillGradientRules` に足す
     *   **監査** : あり（新しい値の規則と、既存の種類の切り替えの色の決め方の切り出し）
     *   **対象ファイル** :
         *   `./js/edit/FillGradientRules.js` : 更新
@@ -320,7 +320,10 @@ Graphite の塗りつぶしツールを手本に、左のツールバー（ス�
 
 ### タスク1: 今の塗りのグラデーション（種類と2色）の値の規則を `FillGradientRules` に足す
 *   **作業内容** :
-    *   (未記入)
+    *   `js/edit/FillGradientRules.js`：typedef `FillGradientTemplate`・`FillTemplateTypePlan` と、公開関数 `createFillGradientTemplate`（凍結）・`readFillGradientTemplate`（凍結）・`placeFillGradientTemplate`・`planFillTemplateTypeChange`・`replaceGradientTemplateColor`（凍結）を足した。`planFillTypeChange` の色の決め方を非公開の `resolveFillTypeChangeColors` に切り出し、両方の plan 関数が使う（`planFillTypeChange` の結果は同じ。既存テストはそのまま通る）。先頭の責務定義・決まりのコメントを更新した。
+    *   `test/edit/FillGradientRules.test.js`：新しい関数のテストを足した（凍結・新しいオブジェクト・引数不変、`placeSampledFillGradient` との一致、`planFillTypeChange` と同じ色を返す12ケース、`replaceGradientTemplateColor` の両側）。
+    *   `node --test`（全件合格）・`node tools/check-rules.js`（合格）を確認済み。
+    *   `planFillTemplateTypeChange` の戻り値は `{template, color?}`（RES 指定どおり）。`template` は種類と2色の凍結値で、単色への切り替えは `template: null`・`color: 始まりの色`。
 
 ### タスク2: 今の塗りにグラデーションを持たせる（`VectorModel` の `NewShapeStyle`）
 *   **作業内容** :

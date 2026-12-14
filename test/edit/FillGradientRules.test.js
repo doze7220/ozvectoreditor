@@ -10,7 +10,12 @@ import {
     readGradientEndColor,
     planFillTypeChange,
     replaceGradientStopColor,
-    placeSampledFillGradient
+    placeSampledFillGradient,
+    createFillGradientTemplate,
+    readFillGradientTemplate,
+    placeFillGradientTemplate,
+    planFillTemplateTypeChange,
+    replaceGradientTemplateColor
 } from '../../js/edit/FillGradientRules.js';
 
 const BOUNDS = { minX: 0, minY: 0, maxX: 100, maxY: 40 };
@@ -206,5 +211,110 @@ describe('FillGradientRules 引数を書き換えず新しいオブジェクト�
         assert.notEqual(placed.stops, g.stops);
         assert.notEqual(plan.gradient.stops, g.stops);
         assert.notEqual(placeSampledFillGradient(g, bounds), placed);
+    });
+});
+
+describe('FillGradientRules 今の塗りのグラデーション（種類と2色）', () => {
+    const makeGradient = () => ({
+        type: 'radial',
+        stops: [{ offset: 0, color: '#111111' }, { offset: 1, color: '#22222280' }],
+        origin: { x: 5, y: 5 },
+        unitX: { x: 9, y: 5 },
+        unitY: { x: 5, y: 9 }
+    });
+
+    it('createFillGradientTemplate は凍結した新しい値', () => {
+        const a = createFillGradientTemplate('linear', '#111111', '#222222');
+        assert.deepEqual(a, { type: 'linear', startColor: '#111111', endColor: '#222222' });
+        assert.equal(Object.isFrozen(a), true);
+        assert.notEqual(createFillGradientTemplate('linear', '#111111', '#222222'), a);
+    });
+
+    it('readFillGradientTemplate：null・undefined は null、値からは種類と2色（凍結・引数は変えない）', () => {
+        assert.equal(readFillGradientTemplate(null), null);
+        assert.equal(readFillGradientTemplate(undefined), null);
+        const g = makeGradient();
+        const t = readFillGradientTemplate(g);
+        assert.deepEqual(t, { type: 'radial', startColor: '#111111', endColor: '#22222280' });
+        assert.equal(Object.isFrozen(t), true);
+        assert.deepEqual(g, makeGradient());
+    });
+
+    it('placeFillGradientTemplate は placeSampledFillGradient と同じ値で、新しい凍結でないオブジェクト', () => {
+        const g = makeGradient();
+        const t = readFillGradientTemplate(g);
+        const bounds = { ...BOUNDS };
+        const placed = placeFillGradientTemplate(t, bounds);
+        assert.deepEqual(placed, placeSampledFillGradient(g, bounds));
+        assert.deepEqual(bounds, BOUNDS);
+        assert.equal(Object.isFrozen(placed), false);
+        assert.notEqual(placeFillGradientTemplate(t, bounds), placed);
+        const linear = createFillGradientTemplate('linear', '#ff0000', '#00ff00');
+        const expected = replaceGradientStopColor(
+            planFillTypeChange('#ff0000', null, 'linear', BOUNDS, FALLBACK).gradient, 'end', '#00ff00'
+        );
+        assert.deepEqual(placeFillGradientTemplate(linear, BOUNDS), expected);
+    });
+
+    it('replaceGradientTemplateColor：始まり・終わりの両側（引数は変えない・凍結）', () => {
+        const t = createFillGradientTemplate('linear', '#111111', '#222222');
+        const start = replaceGradientTemplateColor(t, 'start', '#333333');
+        const end = replaceGradientTemplateColor(t, 'end', '#444444');
+        assert.deepEqual(start, { type: 'linear', startColor: '#333333', endColor: '#222222' });
+        assert.deepEqual(end, { type: 'linear', startColor: '#111111', endColor: '#444444' });
+        assert.deepEqual(t, { type: 'linear', startColor: '#111111', endColor: '#222222' });
+        assert.equal(Object.isFrozen(start), true);
+        assert.notEqual(start, t);
+    });
+
+    describe('planFillTemplateTypeChange は planFillTypeChange と同じ色を返す', () => {
+        /** planFillTypeChange の結果を種類と2色へ読み替える。 */
+        const asTemplatePlan = (plan) => {
+            if (plan === null) return null;
+            const out = { template: readFillGradientTemplate(plan.gradient) };
+            if (Object.hasOwn(plan, 'color')) out.color = plan.color;
+            return out;
+        };
+        const cases = [
+            ['単色→線形', '#ff0000', null, 'linear'],
+            ['単色→円形', '#ff000080', null, 'radial'],
+            ['単色→線形（色が読めない）', 'red', null, 'linear'],
+            ['塗りOFF（単色）→円形', null, null, 'radial'],
+            ['線形→円形', '#ffffff', 'linear', 'radial'],
+            ['円形→線形（塗りOFF）', null, 'radial', 'linear'],
+            ['線形→単色', '#ff0000', 'linear', 'solid'],
+            ['円形→単色（塗りOFF）', null, 'radial', 'solid'],
+            ['単色→単色', '#ff0000', null, 'solid'],
+            ['同じ種類', '#ff0000', 'linear', 'linear'],
+            ['同じ種類（塗りOFF）', null, 'radial', 'radial'],
+            ['未知の種類', '#ff0000', null, 'conic']
+        ];
+        for (const [name, color, gradientType, nextType] of cases) {
+            it(name, () => {
+                const gradient = gradientType === null
+                    ? null
+                    : { ...makeGradient(), type: gradientType };
+                const template = readFillGradientTemplate(gradient);
+                const expected = asTemplatePlan(planFillTypeChange(color, gradient, nextType, BOUNDS, FALLBACK));
+                assert.deepEqual(planFillTemplateTypeChange(color, template, nextType, FALLBACK), expected);
+            });
+        }
+
+        it('undefined の今の値は単色。作る値は凍結し、引数は変えない', () => {
+            const plan = planFillTemplateTypeChange('#00ff00', undefined, 'linear', FALLBACK);
+            assert.deepEqual(plan, {
+                template: { type: 'linear', startColor: '#00ff00', endColor: '#00ff0000' }
+            });
+            assert.equal(Object.isFrozen(plan.template), true);
+            const current = createFillGradientTemplate('radial', '#111111', '#222222');
+            const back = planFillTemplateTypeChange('#abcdef', current, 'solid', FALLBACK);
+            assert.deepEqual(back, { template: null, color: '#111111' });
+            assert.deepEqual(current, { type: 'radial', startColor: '#111111', endColor: '#222222' });
+        });
+
+        it('塗りOFFから種類を選ぶと color に始まりの色が足され、色が読めなければ控えの色', () => {
+            assert.deepEqual(planFillTemplateTypeChange(null, null, 'linear', FALLBACK).color, FALLBACK);
+            assert.equal(Object.hasOwn(planFillTemplateTypeChange('#ff0000', null, 'linear', FALLBACK), 'color'), false);
+        });
     });
 });
