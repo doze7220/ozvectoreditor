@@ -308,7 +308,7 @@ Graphite の塗りつぶしツールを手本に、左のツールバー（ス�
             *   `js/core/VertexEditRules.js:23`（「切り取りの削除は選択モード・グラデーションのモード・作成モード（ペン・曲線ツール・フリーハンドで選んだパス）だけ受理する`InputTracker.canDeleteSelection()`」）。
             *   計画時に `js/` を `選択集合が空でないのは`・`選択集合を空に`・`canDeleteSelection`・`グラデーションのモード` で探した結果、同じ種類の列挙はこれらと、タスク9で直す `js/edit/StyleEyedropper.js:30・31`、タスク11で直す `js/core/InputTracker.js:1327`（`deleteSelectionOrVertices` の JSDoc の「受理するのは選択モード・グラデーションのモード・図形作成モード」）、タスク12で直す `js/main.js` の `shouldRestoreSelection` の直前のコメントだけ。`js/core/VertexHandleRules.js:33`（「作成モードで選択集合が空でないのはペン・曲線ツール・フリーハンドの間だけ」）は作成モードの中の話で誤りにならないので変えない。
         *   RES の4章の各タスクの記入がそろっていることを確かめ、5章の懸念事項を最新にする。`node --test`（`fail 0`）・`node tools/check-rules.js`（終了コード0）を確かめる。
-*   [ ] タスク14: 各タスクで記録した『開発資料の更新予定』を確認し、開発資料（`PROJECT_ARCHITECTURE.md`）へ反映する
+*   [x] タスク14: 各タスクで記録した『開発資料の更新予定』を確認し、開発資料（`PROJECT_ARCHITECTURE.md`）へ反映する
     *   **監査** : なし（資料の反映）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` : 更新（2章の『開発資料の更新予定』に追記があったときだけ）
@@ -406,7 +406,7 @@ Graphite の塗りつぶしツールを手本に、左のツールバー（ス�
 
 ### タスク14: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
 *   **作業内容** :
-    *   (未記入)
+    *   2章の『開発資料の更新予定』を確かめた。「特になし」のままで、タスク1〜13の記入にも追記は無かった。よって `PROJECT_ARCHITECTURE.md` は変えず、`node tools/check-rules.js` も実行していない（import の表を変えていないため）。
 
 ## 5. 懸念事項・要確認ポイント
 *   **【関係する範囲】の外で読んだソースと理由**（計画時）：
