@@ -1,5 +1,5 @@
 /**
- * 責務: 選択・頂点の選択のモードと、ペンの`Alt`の入口の当たり分類の規則（ある点が頂点のハンドル・図形の本体・空白のどれに当たるか。
+ * 責務: 選択・頂点の選択のモード、ペンの`Alt`の入口、塗りつぶしツールの当たり分類の規則（ある点が頂点のハンドル・図形の本体・空白のどれに当たるか。
  * ペンの`Alt`の入口では選んでいない図形の頂点も対象）を、図形の公開メソッドと選択中かの照会だけで判定する、状態を持たない関数として提供する。
  * 複合パス内の塗った内側は複合パスの規則（CompoundPathRules）、切り抜かれる図形の見えている所の判定は切り抜きの規則（ClipGroupRules）に委ねる。
  */
@@ -112,9 +112,11 @@ function findBodyHit(shapes, isSelected, x, y, tolerance, includeFill, compoundB
  * ソースを書き換えないテストでは非公開メソッドを確かめられないので、規則を`node --test`で直接確かめるために置く。
  * importは`VertexHandleRules`の`isVertexHandle`と、`CompoundPathRules`の`mapCompoundsByShape`・`hitTestCompoundFill`と、`ClipGroupRules`の`mapClipLayersByShape`・`isShownThroughClips`のみ。
  * `VertexHandleRules`・`CompoundPathRules`・`ClipGroupRules`はこのファイルをimportしないので循環しない。
+ * 塗りつぶしツールの当たり（`findFillToolHit`）も本体の当たり`findBodyHit`を使い、輪郭・塗った内側・複合パス・切り抜きの計算を別に持たない。
  * 守る決まり：
  * ・ハンドルの優先順位（図形配列の後ろ＝前面優先）は`CanvasManager`のハンドル描画順と一致させる。
  * ・当たり分類の規則を変えるときはこのファイルだけを変え、`InputTracker`の押下・クリックの分岐の表（`bodyId`が選択集合の内か外かで押下の振る舞いが決まる）と食い違わせない。
+ * ・塗りつぶしツールの当たりは`findFillToolHit`だけで決め、`InputTracker`のホバーとクリックが同じ関数を呼ぶ（食い違わせない）。
  * ・頂点の選択を足す・変えるときは、`includeHandles`と`findHandleHit`の絞り込み・`VertexHandleRules`・`CursorShapeRules`の3か所の整合を保つ。
  * @param {Array<Object>} shapes - 図形の配列（描画順。後ろが手前。`model.getEditableShapes()`の戻り値＝隠れてもロックされてもいない図形だけ。隠れた・ロックされた図形は渡されないので素通りになる）
  * @param {function(string): boolean} isSelected - 選択集合に含まれるかの照会（変えられない図形も含めて答える。渡される`shapes`に変えられない図形は無いので、結果は変わらない）
@@ -158,4 +160,44 @@ export function classifyPenAltPointHit(shapes, isSelected, x, y, tolerance, clip
         handle,
         bodyId: findBodyHit(shapes, isSelected, x, y, tolerance, false, new Map(), mapClipLayersByShape(clipLayers)),
     };
+}
+
+/**
+ * 塗りつぶしツールの当たり。ホバーの強調（`bodyId`）と、塗る・変える・拾う先（`targetId`）。
+ * @typedef {Object} FillToolHit
+ * @property {string} bodyId - 当たった図形のid（ホバーの強調に使う。複合パスの中なら当たった中の図形）
+ * @property {string} targetId - 塗る・線を変える・拾う先の図形のid（複合パスの中なら一番下の図形。複合パスの外なら`bodyId`と同じ）
+ */
+
+/**
+ * 塗りつぶしツールの当たりを求める。ホバーとクリックが同じ関数を呼ぶので食い違わない（`InputTracker`が呼ぶ）。
+ * 渡すのは見えている図形（`model.getVisibleShapes()`。ロックされた図形を含み、隠れた図形は含まない）と、変えられる図形（`model.getEditableShapes()`）。
+ * 選択集合を優先しない（`findBodyHit`に何も選んでいない照会を渡し、手前から最初に当たる図形を採る）。輪郭・塗った内側・複合パスの塗られた所・切り抜きで見えている所の計算は`findBodyHit`のもの。
+ * 隠れた図形（渡されない図形）は素通りする。最初に当たったのが変えられない図形なら、奥へ素通りせず`null`（何もしない）。
+ * 当たった図形が複合パスの中なら、複合パスの一番下の図形（`compound.shapes[0]`）を`targetId`にし、一番下が変えられない（`baseEditable`が偽）なら`null`。
+ * 複合パスの中のほかの図形のロックは見ない。複合パスの外なら、`editableShapes`に入っているときだけ`{bodyId, targetId: bodyId}`で、入っていなければ（ロック）`null`。
+ * `shapes`・`editableShapes`は読むだけで書き換えない。例外を投げない（図形が契約を満たす前提）。
+ * @param {Array<Object>} shapes - 見えている図形の配列（描画順。後ろが手前。ロックされた図形を含む）
+ * @param {Array<Object>} editableShapes - 変えられる図形の配列（`model.getEditableShapes()`の戻り値）
+ * @param {number} x - 判定する点のX座標（ワールド座標）
+ * @param {number} y - 判定する点のY座標（ワールド座標）
+ * @param {number} tolerance - 輪郭の当たりの許容誤差（ワールドの長さ）
+ * @param {boolean} [includeFill=true] - 塗った内側を当たりに含めるか。省略時は含める
+ * @param {Array<import('./CompoundPathRules.js').CompoundPath>} [compoundPaths=[]] - 効いている複合パス（`model.getCompoundPaths()`の戻り値）
+ * @param {Array<import('./CompoundPathRules.js').ClipLayer>} [clipLayers=[]] - 効いている切り抜きの層（`model.getClipLayers()`の戻り値）
+ * @returns {FillToolHit | null} 当たり。当たらない・変えられない図形なら`null`
+ */
+export function findFillToolHit(shapes, editableShapes, x, y, tolerance, includeFill = true, compoundPaths = [], clipLayers = []) {
+    const compoundByShape = mapCompoundsByShape(compoundPaths);
+    const clipsByShape = mapClipLayersByShape(clipLayers);
+    const bodyId = findBodyHit(shapes, () => false, x, y, tolerance, includeFill, compoundByShape, clipsByShape);
+    if (bodyId === null) {
+        return null;
+    }
+    const body = shapes.find((shape) => shape.id === bodyId);
+    const compound = compoundByShape.get(body);
+    if (compound) {
+        return compound.baseEditable ? { bodyId, targetId: compound.shapes[0].id } : null;
+    }
+    return new Set(editableShapes).has(body) ? { bodyId, targetId: bodyId } : null;
 }

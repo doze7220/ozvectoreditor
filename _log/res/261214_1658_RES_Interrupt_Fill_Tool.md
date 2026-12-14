@@ -254,7 +254,7 @@ Graphite の塗りつぶしツールを手本に、左のツールバー（ス�
         *   `StyleEyedropper.js` の「待ち受けを操作モードにしない理由」の「InputTracker.setModeが選択を保つのは…だけで、ほかのモードへは選択集合を空にする」と「選択集合が空でないのは…」を、塗りつぶしツールのモード（選択を保って入り、選択・頂点の選択へ保って戻る）を含む今の決まりに合わせて直す（判定の正本は `SelectionKeepRules` と書き、列挙を写しすぎない）。ふるまいは変えない。
         *   テスト：どのモード（作成モードのペン・曲線ツール・フリーハンド・ほかの図形を含む）から `FILL` へも `true`、`FILL` から `SELECT`・`VERTEX`・`FILL` へ `true`、`CREATE`・`PAN`・`GRADIENT`・`UNDERLAY` へ `false`、今の行の結果は変わらない。`FILL` のカーソルは `'crosshair'`（パン中 `'grabbing'`・`Space` 押下中 `'grab'` が先）。`canEditGroups(FILL)` が真、`resolveFolderButtonAction` が `FILL` でまとまりがあれば `group`・無ければ `add`、`resolveNudgeTarget(FILL, …)` が図形の組。
         *   JSDoc の記載漏れが無いことを確かめ、RES の4章「タスク9」に作業内容を記入する。開発資料に影響が出たら追記する。
-*   [ ] タスク10: 塗りつぶしツールの当たりの決め方と、クリックの修飾キーの表を足す（`PointHitRules`・`FillToolRules`）
+*   [x] タスク10: 塗りつぶしツールの当たりの決め方と、クリックの修飾キーの表を足す（`PointHitRules`・`FillToolRules`）
     *   **監査** : あり（新しい当たりの規則と新しいファイル）
     *   **対象ファイル** :
         *   `./js/core/PointHitRules.js` : 更新
@@ -377,7 +377,10 @@ Graphite の塗りつぶしツールを手本に、左のツールバー（ス�
 
 ### タスク10: 塗りつぶしツールの当たりの決め方と、クリックの修飾キーの表を足す（`PointHitRules`・`FillToolRules`）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/PointHitRules.js`：typedef `FillToolHit` と `findFillToolHit` を足した（`findBodyHit(shapes, () => false, …)` で手前から最初の図形を求め、複合パスの中なら `baseEditable` が真のとき `compound.shapes[0]` を `targetId` に、複合パスの外なら `editableShapes` の `Set` に入っているときだけ返す）。先頭の責務定義・`classifyPointHit` の JSDoc の import・守る決まりに塗りつぶしツールを足した。`classifyPointHit`・`classifyPenAltPointHit` は変えていない。
+    *   `js/core/FillToolRules.js`（新規）：`resolveFillClickAction(shiftKey, altKey)` と typedef `FillClickAction`（`true` のときだけ真。何も import しない）。
+    *   テスト：`test/core/PointHitRules.fillTool.test.js`（新規・13件。実物の `VectorModel`）、`test/core/FillToolRules.test.js`（新規・3件）。
+    *   `node --test`（6764件合格）・`node tools/check-rules.js`（合格）を確認済み。
 
 ### タスク11: 塗りつぶしツールのモードの押下・クリック・ホバーと、確定した図形の通知（`InputTracker`）
 *   **作業内容** :
