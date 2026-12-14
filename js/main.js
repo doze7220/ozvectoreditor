@@ -173,8 +173,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // ここではその生成とHistoryManagerへの注入に加えて、取り消し・やり直しの操作関数performUndo/performRedoを置く。
     // 取り消し・やり直しのメニューの項目とキーの配線は「// 8.」「// 8.1.」、?devの復元の履歴への記録はonImportで行う。
     // HistoryManagerはInputTrackerのコンストラクタへ注入するため、InputTrackerより先に生成する。
-    // shouldRestoreSelectionの実体：選択モード・頂点の選択モード・グラデーションのモードのときのみ記録時点の選択集合を復元する（それ以外のモードでは選択集合は空のまま）。
+    // shouldRestoreSelectionの実体：選択モード・頂点の選択モード・グラデーションのモード・塗りつぶしツールのモードのときのみ記録時点の選択集合を復元する（それ以外のモードでは選択集合は空のまま）。
     // グラデーションのモードを含めるのは、引いたグラデーションを取り消してもハンドルが残る（選択が外れない）ようにするため。
+    // 塗りつぶしツールのモードを含めるのは、塗っても選択は変えない（持ち替えで選択を保つ）ので、取り消し・やり直しでも選択集合を戻すため。
     // 本体で後に`const`宣言される`inputTracker`を参照するが、この関数が呼ばれるのは起動完了後の
     // 取り消し・やり直しの実行時のみで、生成時には呼ばれないため問題ない。
     const snapshotAdapter = new SnapshotAdapter({
@@ -182,6 +183,7 @@ document.addEventListener('DOMContentLoaded', () => {
         shouldRestoreSelection: () => inputTracker.getMode() === OperationMode.SELECT
             || inputTracker.getMode() === OperationMode.VERTEX
             || inputTracker.getMode() === OperationMode.GRADIENT
+            || inputTracker.getMode() === OperationMode.FILL
     });
 
     const historyManager = new HistoryManager({
@@ -252,7 +254,10 @@ document.addEventListener('DOMContentLoaded', () => {
         model,
         editRecorder: historyManager,
         screenLengthToWorld: (length) => viewTransform.screenLengthToWorld(length),
-        getFreehandTolerance: () => freehandToleranceSettings.getTolerance()
+        getFreehandTolerance: () => freehandToleranceSettings.getTolerance(),
+        // shapeStyleEditorは後の「// 7.7.」でconst宣言されるが、呼ばれるのは線の確定時（起動完了後）だけで、
+        // EndpointSnapperのコンストラクタは呼ばない（既存のinputTrackerの前方参照と同じ扱い）
+        applyNewShapeFillGradient: (shapeId) => { shapeStyleEditor.applyNewShapeFillGradient(shapeId); }
     });
     // スポイトの待ち受けの状態と取り込みの手順（edit/StyleEyedropper。DOM・操作モード・InputTrackerを知らない）。
     // 生成順の制約：InputTrackerのコンストラクタが#updateCursor()でisPickingShape()を呼ぶ（resolveCursorShapeへ渡す）ため、
@@ -311,6 +316,13 @@ document.addEventListener('DOMContentLoaded', () => {
         previewGradientHandle: (handle, point) => { shapeStyleEditor.previewGradientHandle(handle, point); },
         previewGradientRedraw: (start, end) => { shapeStyleEditor.previewGradientRedraw(start, end); },
         endGradientDrag: (restore) => { shapeStyleEditor.endGradientDrag(restore); },
+        // 塗りつぶしツールの塗る・線を変える・拾う実体と、描き終えた図形に今の塗りのグラデーションを置く実体（shapeStyleEditor。InputTrackerは当たった図形のidを渡すだけ）。
+        // shapeStyleEditorの前方参照は上と同じ扱い（呼ばれるのは塗りつぶしツールのクリック・図形の確定の操作中（起動完了後）だけで、InputTrackerのコンストラクタは呼ばない）
+        paintFill: (shapeId) => shapeStyleEditor.paintFill(shapeId),
+        paintStroke: (shapeId) => shapeStyleEditor.paintStroke(shapeId),
+        pickFill: (shapeId) => shapeStyleEditor.pickFill(shapeId),
+        pickStroke: (shapeId) => shapeStyleEditor.pickStroke(shapeId),
+        applyNewShapeFillGradient: (shapeId) => { shapeStyleEditor.applyNewShapeFillGradient(shapeId); },
         // underlayControllerはinputTrackerより前に生成済み。getUnderlayViewが参照するresolveCurrentUnderlayViewは入力の操作中（起動完了後）にだけ呼ばれる
         getUnderlayView: () => resolveCurrentUnderlayView(),
         beginUnderlayDrag: () => underlayController.beginPlacementDrag(),
@@ -580,9 +592,9 @@ document.addEventListener('DOMContentLoaded', () => {
     styleEyedropper.onChange(syncToolPalette);
 
     /**
-     * 操作モードの切り替えを一元的に行う共通関数。左のツールバーの選択・頂点の選択・キャンバス移動・グラデーションのボタン
+     * 操作モードの切り替えを一元的に行う共通関数。左のツールバーの選択・頂点の選択・キャンバス移動・塗りつぶし・グラデーションのボタン
      * （`selectTool`経由の`toolActions`から`selectModeTool`経由）、図形のツール・数字キー（`selectShapeTool`経由）、
-     * キー`V`・`A`・`H`・`G`（`KeyboardShortcuts`の`setMode`から`selectModeTool`経由）、「下絵」のボタンとキー`U`（`startUnderlayTool`から`selectModeTool`経由）、貼り付け・同じ位置に貼り付け・全選択・選択の反転・スポイトの開始
+     * キー`V`・`A`・`H`・`F`・`G`（`KeyboardShortcuts`の`setMode`から`selectModeTool`経由）、「下絵」のボタンとキー`U`（`startUnderlayTool`から`selectModeTool`経由）、貼り付け・同じ位置に貼り付け・全選択・選択の反転・スポイトの開始
      * （いずれも`ensureSelectMode`経由）、キャンバスの切り替え（`prepareSwitch`）・インポート（`prepareInsert`）、
      * 起動時の初期化から呼び出される。
      * InputTrackerへのモード切り替え要求の後、切替後に`inputTracker.getMode()`・`getShapeType()`で
@@ -590,7 +602,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * InputTracker側で無視された場合でも、UI表示と内部状態が乖離しないようにするため）。
      * applyModeを通ったらスポイトの待ち受けは必ずやめる（`styleEyedropper.stop()`）。待ち受け中だったときは
      * stopの通知によるsyncToolPaletteと末尾の呼び出しの2回呼ばれ得るが、同じ結果を設定するだけで害はない。
-     * @param {'select'|'vertex'|'create'|'pan'|'gradient'|'underlay'} mode - 切り替え先の操作モード（OperationModeの値）
+     * @param {'select'|'vertex'|'create'|'pan'|'fill'|'gradient'|'underlay'} mode - 切り替え先の操作モード（OperationModeの値）
      */
     function applyMode(mode) {
         inputTracker.setMode(mode);
@@ -622,10 +634,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /**
-     * ツールの切り替えでモードを選ぶ（左のツールバーの選択・頂点の選択・キャンバス移動・グラデーションのボタンと、キー`V`・`A`・`P`・`H`・`G`の共通経路）。
+     * ツールの切り替えでモードを選ぶ（左のツールバーの選択・頂点の選択・キャンバス移動・塗りつぶし・グラデーションのボタンと、キー`V`・`A`・`P`・`H`・`F`・`G`の共通経路）。
      * 線を引いている途中なら描いた分を残して終えてから（`inputTracker.finishLineDrawing()`。判定は`InputTracker`が持つ）
      * `applyMode`で切り替える。貼り付け・全選択・キャンバスの切り替え等の`applyMode`の経路は通らない（作成途中の線は`applyMode`の切り替えで、`InputTracker.setMode`が進行中の操作を打ち切って捨てる）。
-     * @param {'select'|'vertex'|'create'|'pan'|'gradient'|'underlay'} mode - 切り替え先の操作モード（OperationModeの値）
+     * @param {'select'|'vertex'|'create'|'pan'|'fill'|'gradient'|'underlay'} mode - 切り替え先の操作モード（OperationModeの値）
      */
     function selectModeTool(mode) {
         inputTracker.finishLineDrawing();
@@ -669,7 +681,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     /**
      * ツールの識別子から操作への対応表。識別子は`TOOL_IDS`と同じ（同じ並び）。
-     * 選択・頂点の選択・キャンバス移動・グラデーションは`selectModeTool`、スポイトは`startEyedropper`、「下絵」は`startUnderlayTool`、図形は`selectShapeTool`の経路を通る。
+     * 選択・頂点の選択・キャンバス移動・塗りつぶし・グラデーションは`selectModeTool`、スポイトは`startEyedropper`、「下絵」は`startUnderlayTool`、図形は`selectShapeTool`の経路を通る。
      * @type {Object<string, function(): void>}
      */
     const toolActions = {
@@ -677,6 +689,7 @@ document.addEventListener('DOMContentLoaded', () => {
         [OperationMode.VERTEX]: () => selectModeTool(OperationMode.VERTEX),
         [OperationMode.PAN]: () => selectModeTool(OperationMode.PAN),
         [EYEDROPPER_TOOL_ID]: () => startEyedropper(),
+        [OperationMode.FILL]: () => selectModeTool(OperationMode.FILL),
         [OperationMode.GRADIENT]: () => selectModeTool(OperationMode.GRADIENT),
         [OperationMode.UNDERLAY]: () => startUnderlayTool(),
         ...Object.fromEntries(SHAPE_TYPES.map((type) => [type, () => selectShapeTool(type)])),
@@ -1418,7 +1431,7 @@ document.addEventListener('DOMContentLoaded', () => {
         isDragging: () => inputTracker.isDragging() || itemListWiring.isRowDragging() || canvasListRowDrag.isActive() || sidePanelWiring.isDragging(),
         // Escで中断できるドラッグ（拡大縮小・回転・グラデーションのハンドルを引く・引き直すドラッグ・下絵の本体・角を引くドラッグ・フリーハンドの線を引くドラッグ中（InputModesのCANCELABLE_DRAG_STATES）、一覧の行のドラッグ（図形の一覧・キャンバスの一覧）中）か。受理判定専用（真の間はcancelだけがShift・Alt・Ctrlを問わず通る）
         isCancelableDrag: () => inputTracker.isScalingSelection() || itemListWiring.isRowDragging() || canvasListRowDrag.isActive(),
-        // 操作モード切替（左のツールバーの選択・頂点の選択・キャンバス移動・グラデーションのボタンと同一経路のselectModeTool。
+        // 操作モード切替（左のツールバーの選択・頂点の選択・キャンバス移動・塗りつぶし・グラデーションのボタンと同一経路のselectModeTool。
         // 線を引いている途中なら描いた分を残して終えてから切り替える）
         setMode: (mode) => {
             selectModeTool(mode);

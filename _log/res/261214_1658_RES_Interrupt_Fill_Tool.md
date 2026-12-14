@@ -279,7 +279,7 @@ Graphite の塗りつぶしツールを手本に、左のツールバー（ス�
         *   `setMode`・`getMode` の型の列挙（`'select'|'create'|…`）・`currentMode` のフィールドの型に `'fill'` を足し、`setMode` の JSDoc の(3)の「保つのはペン・曲線ツール・フリーハンドから…だけ」を「保つかは `SelectionKeepRules.keepsSelectionOnModeChange`（塗りつぶしツールのモードへ・から選択・頂点の選択へを含む）」の形に直す。先頭の責務定義（3行以内）に「塗りつぶしツールのモードのクリックは当たった図形の id を注入された補助へ渡すだけ」を収め、修飾キーの読み取りの用途の列挙に「塗りつぶしツールのクリックでShift・Altを規則の関数へ渡すこと」を足す。
         *   テストは置かない（開発資料3章）。`node --test`・`node tools/check-rules.js` が通ることを確かめる。
         *   JSDoc の記載漏れが無いことを確かめ、RES の4章「タスク11」に作業内容を記入する。開発資料に影響が出たら追記する。
-*   [ ] タスク12: 左のツールバーのボタンと配線（`index.html`・`main.js`）
+*   [x] タスク12: 左のツールバーのボタンと配線（`index.html`・`main.js`）
     *   **監査** : あり（ファイルをまたぐ配線）
     *   **対象ファイル** :
         *   `./index.html` : 更新
@@ -394,7 +394,9 @@ Graphite の塗りつぶしツールを手本に、左のツールバー（ス�
 
 ### タスク12: 左のツールバーのボタンと配線（`index.html`・`main.js`）
 *   **作業内容** :
-    *   (未記入)
+    *   `index.html`：`#tool-eyedropper` の次に `<button id="tool-fill" … title="塗りつぶし (F)">🪣</button>` を足し、`.tool-palette-group` の直前の CSS のコメントの列挙に「塗りつぶし」を足した。`#tool-fill` と `TOOL_IDS` の `'fill'`（並びもスポイトの次・グラデーションの前）が対になることをソースで確かめた（`ToolPalette` の警告は出ない形）。
+    *   `js/main.js`：`toolActions` に `[OperationMode.FILL]: () => selectModeTool(OperationMode.FILL)` を足した。`InputTracker` の第7引数に `paintFill`・`paintStroke`・`pickFill`・`pickStroke`・`applyNewShapeFillGradient`（`shapeStyleEditor` の同名のメソッドを呼ぶだけ。前方参照のコメント付き）、`EndpointSnapper` の生成に `applyNewShapeFillGradient` を足した。`SnapshotAdapter` の `shouldRestoreSelection` に `|| inputTracker.getMode() === OperationMode.FILL` を足し、直前のコメントに塗りつぶしツールを足した。`applyMode`・`selectModeTool` の JSDoc の `mode` の型に `'fill'` を足し、`applyMode`・`selectModeTool`・`toolActions`・`shortcutActions.setMode` のコメントの列挙に塗りつぶし（キー `F`）を足した。判定・計算は書いていない。
+    *   テストは置かない。`node --test`（6764件合格）・`node tools/check-rules.js`（合格）を確認済み。
 
 ### タスク13: JSDoc の記載漏れと古い記述の確認、作業レポートの完成
 *   **作業内容** :
