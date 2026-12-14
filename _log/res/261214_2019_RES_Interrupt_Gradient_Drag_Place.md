@@ -90,7 +90,7 @@ Graphite のグラデーションのツールを手本に、グラデーショ�
 *   （各タスクの実行時に影響が判明した場合は、この欄へ追記する）
 
 ## 3. タスクリスト
-*   [ ] タスク1: 引き直しで単色・塗りなしの図形に今の塗りのグラデーションを付ける値を求める（`FillGradientRules.planFillGradientRedraw`）
+*   [x] タスク1: 引き直しで単色・塗りなしの図形に今の塗りのグラデーションを付ける値を求める（`FillGradientRules.planFillGradientRedraw`）
     *   **監査** : あり（値の規則の変更）
     *   **対象ファイル** :
         *   `./js/edit/FillGradientRules.js` :（更新）
@@ -154,7 +154,15 @@ Graphite のグラデーションのツールを手本に、グラデーショ�
 
 ### タスク1: 引き直しで単色・塗りなしの図形に今の塗りのグラデーションを付ける値を求める（`FillGradientRules.planFillGradientRedraw`）
 *   **作業内容** :
-    *   (未記入)
+    *   `planFillGradientRedraw` に第7引数 `template = null` を足した。長さ0は `null`。`template` があり、`currentGradient` が `null`・`undefined` または `currentColor === null` なら、`createRoundFillGradient(template.type, [0: startColor, 1: endColor], start, end, axis)` と `color: template.startColor` を返す。それ以外は従来のまま。
+    *   `planFillGradientRedraw` の JSDoc（`@param template`、表、`bounds`・`fallbackColor` の使い所）と、ファイル先頭の「グラデーションの規則」の箇条（引き直しで今の塗りのグラデーションを付ける項）を直した。
+    *   `test/edit/FillGradientRules.handles.test.js` にテストを足した。内容は次のとおり。
+        *   単色・塗りなし・塗りOFFでグラデーションを残す図形に、線形・円形の種類と2色が付き、`color` が始まりの色になること。
+        *   塗りONのグラデーションの図形は種類と2色を残すこと。
+        *   `template` が省略・`null`・`undefined` なら従来の結果と同じこと。
+        *   長さ0は `null`、引数を書き換えないこと。
+    *   `node --test` は fail 0、`node tools/check-rules.js` は終了コード0。
+    *   開発資料への影響なし。
 
 ### タスク2: 引く間の記録に今の塗りのグラデーションを控え、置けるかの照会を足す（`ShapeStyleEditor`）
 *   **作業内容** :

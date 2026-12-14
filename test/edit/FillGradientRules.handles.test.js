@@ -8,7 +8,8 @@ import {
     planFillGradientHandleMove,
     planFillGradientRedraw,
     planFillTypeChange,
-    placeSampledFillGradient
+    placeSampledFillGradient,
+    createFillGradientTemplate
 } from '../../js/edit/FillGradientRules.js';
 
 const EPS = 1e-9;
@@ -248,6 +249,65 @@ describe('planFillGradientRedraw', () => {
             assert.deepStrictEqual(g.unitX, a.unitX);
             assert.deepStrictEqual(g.unitY, a.unitY);
         }
+    });
+});
+
+describe('planFillGradientRedraw: 今の塗りのグラデーション（template）', () => {
+    const bounds = { minX: 0, minY: 0, maxX: 20, maxY: 10 };
+    const start = { x: 5, y: 5 };
+    const end = { x: 5, y: 25 };
+
+    it('単色・塗りなし・塗りOFFでグラデーションを残す図形に、種類と2色・引いた向き・範囲で付き、colorは始まりの色', () => {
+        for (const type of ['linear', 'radial']) {
+            const template = createFillGradientTemplate(type, '#aa0000', '#0000bb');
+            const cases = [['#112233', null], [null, null], [null, skewed('linear')], ['#112233', undefined]];
+            for (const [color, gradient] of cases) {
+                const plan = planFillGradientRedraw(color, gradient, start, end, bounds, '#000000', template);
+                assert.equal(plan.gradient.type, type);
+                assert.deepStrictEqual(plan.gradient.stops, [
+                    { offset: 0, color: '#aa0000' },
+                    { offset: 1, color: '#0000bb' }
+                ]);
+                assert.deepStrictEqual(plan.gradient.origin, start);
+                assert.deepStrictEqual(plan.gradient.unitX, end);
+                assert.deepStrictEqual(plan.gradient.unitY, { x: -15, y: 5 });
+                assert.equal(plan.color, '#aa0000');
+            }
+        }
+    });
+
+    it('塗りONのグラデーションの図形は種類と2色を残す（今と同じ）', () => {
+        const template = createFillGradientTemplate('linear', '#aa0000', '#0000bb');
+        const g = skewed('radial');
+        const withTemplate = planFillGradientRedraw('#112233', g, start, end, bounds, '#000000', template);
+        const without = planFillGradientRedraw('#112233', g, start, end, bounds, '#000000');
+        assert.deepStrictEqual(withTemplate, without);
+        assert.equal(withTemplate.gradient.type, 'radial');
+        assert.deepStrictEqual(withTemplate.gradient.stops, g.stops);
+        assert.equal(Object.hasOwn(withTemplate, 'color'), false);
+    });
+
+    it('template の省略・null は今の結果と同じ', () => {
+        for (const [color, gradient] of [['#112233', null], [null, null], [null, skewed('radial')], ['#112233', skewed()]]) {
+            const base = planFillGradientRedraw(color, gradient, start, end, bounds, '#abcdef');
+            assert.deepStrictEqual(planFillGradientRedraw(color, gradient, start, end, bounds, '#abcdef', null), base);
+            assert.deepStrictEqual(planFillGradientRedraw(color, gradient, start, end, bounds, '#abcdef', undefined), base);
+        }
+    });
+
+    it('長さ0はnull、引数を書き換えない', () => {
+        const template = createFillGradientTemplate('radial', '#aa0000', '#0000bb');
+        assert.equal(planFillGradientRedraw(null, null, start, { x: 5, y: 5 }, bounds, '#000000', template), null);
+        const g = skewed('linear');
+        const s = { x: 5, y: 5 };
+        const e = { x: 5, y: 25 };
+        const b = { minX: 0, minY: 0, maxX: 20, maxY: 10 };
+        planFillGradientRedraw(null, g, s, e, b, '#000000', template);
+        assert.deepStrictEqual(g, skewed('linear'));
+        assert.deepStrictEqual(s, { x: 5, y: 5 });
+        assert.deepStrictEqual(e, { x: 5, y: 25 });
+        assert.deepStrictEqual(b, { minX: 0, minY: 0, maxX: 20, maxY: 10 });
+        assert.equal(template.type, 'radial');
     });
 });
 

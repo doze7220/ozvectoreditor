@@ -16,6 +16,8 @@
  *   （種類の切り替えの色の決め方の正本は非公開の `resolveFillTypeChangeColors`）。
  * - 真円・傾きなしの値の組み立ての正本は非公開の `createRoundFillGradient`（使うのは `createInitialFillGradient`・
  *   `planFillGradientRedraw`・`planFillGradientHandleMove` の潰れた値の置き直しだけ）。
+ * - 引き直しで単色・塗りなしの図形に今の塗りのグラデーション（`FillGradientTemplate`）の種類と2色を付ける値も
+ *   `planFillGradientRedraw` が求める（`ShapeStyleEditor` は今の塗りを読んで渡すだけ）。
  * - ハンドルを引いたときの形を保つ当て方の正本は `planFillGradientHandleMove`。
  * - 3つの点（`origin`・`unitX`・`unitY`）の意味は `shapes/FillGradient.js` の写しで、ハンドルの位置と相似の当て方の一致は
  *   `test/shapes/FillGradient.agreement.test.js` が確かめる。
@@ -451,23 +453,33 @@ export function planFillGradientHandleMove(currentColor, currentGradient, handle
 /**
  * 引き直したときに当てる値を求める（真円・傾きなしの値。2つの軸は直交で同じ長さ）。
  * - 線形は `start` が始点・`end` が終点、円形は `start` が中心・`end` までの距離が半径。
- * - 種類と2色は図形ごとのまま。単色の図形（塗りOFFを含む）は線形になり、2色と塗りの色は
- *   `planFillTypeChange(currentColor, null, 'linear', …)` の結果を使う（向き・範囲だけを置き換える）。
- * - グラデーションの図形で塗りOFF（`currentColor === null`）なら `color` に始まりの色を足す（塗りをONにする）。
  * - `start` と `end` が同じ点（長さ0）なら null（その追従では変えない）。
- * - `bounds`・`fallbackColor` は単色の図形のときだけ使う。
+ * - 今の塗りのグラデーション `template` があり、図形が単色・塗りなし（`currentGradient` が null・undefined、
+ *   または `currentColor === null`。塗りOFFでグラデーションの値を残す図形を含む）なら、`template` の種類と2色を
+ *   引いた向き・範囲に置き、`color` は `template.startColor`（塗りをONにする）。`bounds`・`fallbackColor` は使わない。
+ * - それ以外（`template` が null・undefined、または塗りONのグラデーションの図形）は図形ごとのまま：
+ *   - グラデーションの図形は種類と2色を残す。塗りOFF（`currentColor === null`）なら `color` に始まりの色を足す（塗りをONにする）。
+ *   - 単色の図形（塗りOFFを含む）は線形になり、2色と塗りの色は
+ *     `planFillTypeChange(currentColor, null, 'linear', …)` の結果を使う（向き・範囲だけを置き換える）。
+ * - `bounds`・`fallbackColor` は `template` を使わない単色の図形のときだけ使う。
  * 引数は書き換えない。
  * @param {string|null} currentColor 今の塗りの色（null は塗りなし）
  * @param {FillGradientValue|null|undefined} currentGradient 今のグラデーション（null・undefined は単色）
  * @param {{x: number, y: number}} start 引き始めの点
  * @param {{x: number, y: number}} end 引いている点
- * @param {FillBounds} bounds 線を含まない外枠（単色のときだけ使う）
- * @param {string} fallbackColor 控えの色（単色のときだけ使う）
+ * @param {FillBounds} bounds 線を含まない外枠（`template` を使わない単色のときだけ使う）
+ * @param {string} fallbackColor 控えの色（`template` を使わない単色のときだけ使う）
+ * @param {FillGradientTemplate|null|undefined} [template] 今の塗りのグラデーション（種類と2色。省略・null は付けない）
  * @returns {FillTypePlan|null} 当てる値。変えないなら null
  */
-export function planFillGradientRedraw(currentColor, currentGradient, start, end, bounds, fallbackColor) {
+export function planFillGradientRedraw(currentColor, currentGradient, start, end, bounds, fallbackColor, template = null) {
     if (start.x === end.x && start.y === end.y) return null;
     const axis = { x: end.x - start.x, y: end.y - start.y };
+    const isPlain = currentGradient === null || currentGradient === undefined || currentColor === null;
+    if (template && isPlain) {
+        const stops = [{ offset: 0, color: template.startColor }, { offset: 1, color: template.endColor }];
+        return { gradient: createRoundFillGradient(template.type, stops, start, end, axis), color: template.startColor };
+    }
     if (currentGradient === null || currentGradient === undefined) {
         const base = planFillTypeChange(currentColor, null, 'linear', bounds, fallbackColor);
         /** @type {FillTypePlan} */
