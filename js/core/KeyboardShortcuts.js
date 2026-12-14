@@ -165,6 +165,7 @@ const NUDGE_DIRECTIONS = Object.freeze([
  *   KeyUはU単体のみ（ctrl: false。「下絵」ツールを選ぶ）。Ctrl+Uは一致しない。
  *   KeyBはB単体のみ（ctrl: false。下絵の表示の切り替え）。Ctrl+Bは一致しない。
  *   KeyAはctrlの値でA単体（ctrl: false。頂点の選択モードへの切り替え）とCtrl+A（ctrl: true。全選択）に排他的に分かれる（いずれもFORBIDDEN）。
+ *   KeyFはF単体のみ（ctrl: false・FORBIDDEN。塗りつぶしツールのモードへの切り替え）。Ctrl+F（ブラウザの検索）・Shift+Fは一致しない。
  *   KeyZのCtrl付きはShiftで取り消し・やり直しに分かれるが、Ctrlなしは単体（FORBIDDEN）のみでShift+Zは一致しない。
  *   KeyGはctrlの値でG単体（ctrl: false・FORBIDDEN。グラデーションのモードへの切り替え）とCtrl付きに分かれ、Ctrl付きはShiftの有無でCtrl+G（FORBIDDEN。フォルダにまとめる）とCtrl+Shift+G（REQUIRED。フォルダの解除）に排他的に分かれる（Shift+Gは一致しない）。
  * ・Tab（左のツールバー・右のパネルの列・?devの確認用ウィンドウをまとめて隠す/出す）は、テキスト入力扱いの欄（太さの欄・テキスト欄＝受理判定の手順2）と
@@ -186,6 +187,7 @@ const SHORTCUT_BINDINGS = Object.freeze([
     { codes: ['KeyH'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'setMode', arg: OperationMode.PAN },
     { codes: ['KeyA'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'setMode', arg: OperationMode.VERTEX },
     { codes: ['KeyG'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'setMode', arg: OperationMode.GRADIENT },
+    { codes: ['KeyF'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'setMode', arg: OperationMode.FILL },
     ...SHAPE_TYPES.filter((type) => ShapeFactory.getToolDigit(type) !== null).map((type) => ({
         codes: [`Digit${ShapeFactory.getToolDigit(type)}`, `Numpad${ShapeFactory.getToolDigit(type)}`],
         ctrl: false,

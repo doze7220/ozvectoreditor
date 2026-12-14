@@ -6,7 +6,8 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { KeyboardShortcuts } from '../../js/core/KeyboardShortcuts.js';
-import { SHAPE_TYPES, ShapeFactory, CURVE_SHAPE_TYPE } from '../../js/core/ShapeFactory.js';
+import { OperationMode } from '../../js/core/InputModes.js';
+import { SHAPE_TYPES,ShapeFactory, CURVE_SHAPE_TYPE } from '../../js/core/ShapeFactory.js';
 
 /** 仮の値を置く前のglobalThisのプロパティの記述子（キー→記述子またはundefined）。 @type {Map<string, PropertyDescriptor|undefined>} */
 const savedDescriptors = new Map();
@@ -181,6 +182,27 @@ describe('KeyboardShortcuts keydown 反転のキー（Shift+H・Shift+V）', () 
         for (const code of ['KeyH', 'KeyV']) {
             const result = press({}, { code });
             assert.deepEqual(result.calls, ['setMode']);
+        }
+    });
+
+    it('F 単体は setMode(OperationMode.FILL) を呼び preventDefault する', () => {
+        const result = press({}, { code: 'KeyF' });
+        assert.deepEqual(result.calls, ['setMode']);
+        assert.deepEqual(result.args[0], [OperationMode.FILL]);
+        assert.equal(result.prevented, true);
+    });
+
+    it('Ctrl+F・Meta+F・Shift+F・Alt+F・キーリピートの F は何も呼ばず preventDefault しない', () => {
+        for (const init of [
+            { code: 'KeyF', ctrlKey: true },
+            { code: 'KeyF', metaKey: true },
+            { code: 'KeyF', shiftKey: true },
+            { code: 'KeyF', altKey: true },
+            { code: 'KeyF', repeat: true },
+        ]) {
+            const result = press({}, init);
+            assert.deepEqual(result.calls, [], JSON.stringify(init));
+            assert.equal(result.prevented, false, JSON.stringify(init));
         }
     });
 

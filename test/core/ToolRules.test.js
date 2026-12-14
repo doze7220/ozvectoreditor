@@ -15,20 +15,24 @@ describe('TOOL_IDS', () => {
         assert.ok(Object.isFrozen(TOOL_IDS));
     });
 
-    test('並びが select, vertex, pan, eyedropper, gradient, underlay, ...SHAPE_TYPES である', () => {
-        assert.deepEqual([...TOOL_IDS], ['select', 'vertex', 'pan', 'eyedropper', 'gradient', 'underlay', ...SHAPE_TYPES]);
+    test('並びが select, vertex, pan, eyedropper, fill, gradient, underlay, ...SHAPE_TYPES である', () => {
+        assert.deepEqual([...TOOL_IDS], ['select', 'vertex', 'pan', 'eyedropper', 'fill', 'gradient', 'underlay', ...SHAPE_TYPES]);
+    });
+
+    test('OperationMode.FILL が TOOL_IDS の5番目（スポイトの次・グラデーションの前）である', () => {
+        assert.equal(TOOL_IDS[4], OperationMode.FILL);
     });
 
     test('重複が無い', () => {
         assert.equal(new Set(TOOL_IDS).size, TOOL_IDS.length);
     });
 
-    test('OperationMode.UNDERLAY が TOOL_IDS の6番目（グラデーションの次）である', () => {
-        assert.equal(TOOL_IDS[5], OperationMode.UNDERLAY);
+    test('OperationMode.UNDERLAY が TOOL_IDS の7番目（グラデーションの次）である', () => {
+        assert.equal(TOOL_IDS[6], OperationMode.UNDERLAY);
     });
 
-    test('OperationMode.GRADIENT が TOOL_IDS の5番目（スポイトの次）である', () => {
-        assert.equal(TOOL_IDS[4], OperationMode.GRADIENT);
+    test('OperationMode.GRADIENT が TOOL_IDS の6番目（塗りつぶしの次）である', () => {
+        assert.equal(TOOL_IDS[5], OperationMode.GRADIENT);
     });
 
     test('EYEDROPPER_TOOL_ID が TOOL_IDS の4番目に含まれる', () => {
@@ -72,6 +76,13 @@ describe('resolveActiveTool', () => {
         }
     });
 
+    test('塗りつぶしのモードは図形種別によらず fill（スポイトの待ち受けが優先）', () => {
+        for (const type of SHAPE_TYPE_INPUTS) {
+            assert.equal(resolveActiveTool(OperationMode.FILL, type), 'fill');
+            assert.equal(resolveActiveTool(OperationMode.FILL, type, true), EYEDROPPER_TOOL_ID);
+        }
+    });
+
     test('グラデーションのモードは図形種別によらず gradient（スポイトの待ち受けが優先）', () => {
         for (const type of SHAPE_TYPE_INPUTS) {
             assert.equal(resolveActiveTool(OperationMode.GRADIENT, type), 'gradient');
@@ -90,7 +101,7 @@ describe('resolveActiveTool', () => {
         assert.equal(resolveActiveTool(OperationMode.CREATE, 'pen'), 'pen');
         assert.equal(resolveActiveTool(OperationMode.CREATE, 'curve'), 'curve');
         assert.equal(resolveActiveTool(OperationMode.CREATE, 'freehand'), 'freehand');
-        assert.deepEqual(TOOL_IDS.slice(6, 6 + SHAPE_TYPES.length), ['pen', 'freehand', 'curve', 'arc', 'rect', 'circle']);
+        assert.deepEqual(TOOL_IDS.slice(7, 7 +SHAPE_TYPES.length), ['pen', 'freehand', 'curve', 'arc', 'rect', 'circle']);
     });
 
     test('図形作成モードは各図形種別でその種別', () => {

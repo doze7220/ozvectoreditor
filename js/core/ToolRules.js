@@ -1,5 +1,5 @@
 /**
- * 責務: ツール（選択・頂点の選択・キャンバス移動・スポイト・グラデーション・下絵・図形の種別）の識別子と、操作モード・図形種別・スポイトの待ち受けから
+ * 責務: ツール（選択・頂点の選択・キャンバス移動・スポイト・塗りつぶし・グラデーション・下絵・図形の種別）の識別子と、操作モード・図形種別・スポイトの待ち受けから
  * 押し込みの表示にするツールと、`P`で切り替えるツールの仲間の順を求める規則を、状態を持たない関数として提供する。DOMに触れない。
  */
 /*
@@ -17,7 +17,7 @@ import { SHAPE_TYPES, PEN_SHAPE_TYPE, FREEHAND_SHAPE_TYPE, CURVE_SHAPE_TYPE } fr
 
 /**
  * スポイトのツールの識別子。操作モードの値でも図形種別の値でもない独自の識別子（識別子の約束）。
- * `TOOL_IDS`に含まれる（キャンバス移動の次。グラデーションの前）。ボタンのid`tool-eyedropper`は`index.html`側の約束。
+ * `TOOL_IDS`に含まれる（キャンバス移動の次。塗りつぶしの前）。ボタンのid`tool-eyedropper`は`index.html`側の約束。
  * `TOOL_IDS`の定義が参照するため、`TOOL_IDS`より前に宣言する。
  * @type {string}
  */
@@ -25,22 +25,22 @@ export const EYEDROPPER_TOOL_ID = 'eyedropper';
 
 /**
  * ツールの識別子の一覧（凍結した配列）。並びは識別子の分類の順（図形でないツール → 図形のツール）：
- * 選択・頂点の選択・キャンバス移動・スポイト・グラデーション・下絵・`SHAPE_TYPES`の各図形。
+ * 選択・頂点の選択・キャンバス移動・スポイト・塗りつぶし・グラデーション・下絵・`SHAPE_TYPES`の各図形。
  * ボタンの並びは`index.html`に書いた順で決まる（フリーハンドはペンの次・曲線ツールの前）。
- * 識別子の約束：選択・頂点の選択・キャンバス移動・グラデーション・下絵のツールは操作モードの値（`OperationMode.SELECT`・`OperationMode.VERTEX`・`OperationMode.PAN`・`OperationMode.GRADIENT`・`OperationMode.UNDERLAY`）と同じ、
+ * 識別子の約束：選択・頂点の選択・キャンバス移動・塗りつぶし・グラデーション・下絵のツールは操作モードの値（`OperationMode.SELECT`・`OperationMode.VERTEX`・`OperationMode.PAN`・`OperationMode.FILL`・`OperationMode.GRADIENT`・`OperationMode.UNDERLAY`）と同じ、
  * スポイトは独自の識別子`EYEDROPPER_TOOL_ID`（操作モードの値でも図形種別の値でもない）、
  * 図形のツールは図形種別の値（`SHAPE_TYPES`の各要素）と同じ。
  * ボタンのid`tool-${toolId}`は`index.html`側の約束であり、本ファイルはDOMを知らない。
- * 図形種別に`'select'`・`'vertex'`・`'pan'`・`'eyedropper'`・`'gradient'`・`'underlay'`という名前を足さない（`TOOL_IDS`の重複はテストで検出する）。
- * `OperationMode`の値を変えると`#tool-select`・`#tool-vertex`・`#tool-pan`・`#tool-gradient`・`#tool-underlay`と食い違う（起動時に`ToolPalette`の警告で分かる）。
+ * 図形種別に`'select'`・`'vertex'`・`'pan'`・`'eyedropper'`・`'fill'`・`'gradient'`・`'underlay'`という名前を足さない（`TOOL_IDS`の重複はテストで検出する）。
+ * `OperationMode`の値を変えると`#tool-select`・`#tool-vertex`・`#tool-pan`・`#tool-fill`・`#tool-gradient`・`#tool-underlay`と食い違う（起動時に`ToolPalette`の警告で分かる）。
  * @type {ReadonlyArray<string>}
  */
-export const TOOL_IDS = Object.freeze([OperationMode.SELECT, OperationMode.VERTEX, OperationMode.PAN, EYEDROPPER_TOOL_ID, OperationMode.GRADIENT, OperationMode.UNDERLAY, ...SHAPE_TYPES]);
+export const TOOL_IDS = Object.freeze([OperationMode.SELECT, OperationMode.VERTEX, OperationMode.PAN, EYEDROPPER_TOOL_ID, OperationMode.FILL, OperationMode.GRADIENT, OperationMode.UNDERLAY, ...SHAPE_TYPES]);
 
 /**
  * 操作モード・図形種別・スポイトの待ち受けから、押し込みの表示にするツールの識別子を求める。
  * `picking`が`true`なら操作モードによらず`EYEDROPPER_TOOL_ID`。そうでなければ、`mode`が選択なら`'select'`、
- * 頂点の選択なら`'vertex'`、キャンバス移動なら`'pan'`、グラデーションなら`'gradient'`、下絵なら`'underlay'`（どちらも`shapeType`は見ない）、図形作成なら`shapeType`（`SHAPE_TYPES`に含まれるときのみ）を返す。
+ * 頂点の選択なら`'vertex'`、キャンバス移動なら`'pan'`、塗りつぶしなら`'fill'`、グラデーションなら`'gradient'`、下絵なら`'underlay'`（どちらも`shapeType`は見ない）、図形作成なら`shapeType`（`SHAPE_TYPES`に含まれるときのみ）を返す。
  * 引数を書き換えない。
  * @param {string} mode - 操作モード（`OperationMode`の値）
  * @param {string} shapeType - 図形種別（`SHAPE_TYPES`の要素）
@@ -60,6 +60,9 @@ export function resolveActiveTool(mode, shapeType, picking = false) {
     }
     if (mode === OperationMode.PAN) {
         return OperationMode.PAN;
+    }
+    if (mode === OperationMode.FILL) {
+        return OperationMode.FILL;
     }
     if (mode === OperationMode.GRADIENT) {
         return OperationMode.GRADIENT;

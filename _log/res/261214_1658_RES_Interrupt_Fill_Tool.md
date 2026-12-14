@@ -223,7 +223,7 @@ Graphite の塗りつぶしツールを手本に、左のツールバー（ス�
         *   クラスの JSDoc の「依存の制約」に注入の説明を足す（`main.js` が `ShapeStyleEditor.applyNewShapeFillGradient` をつなぐ）。
         *   テスト：吸い付きなしで終えた線・始点で閉じた線・フリーハンドの確定で、注入した関数が確定した図形の id で `beginEdit` と `commitEdit` の間に1回呼ばれること、描き足し・結合では呼ばれないこと、省いても今どおり確定すること。
         *   JSDoc の記載漏れが無いことを確かめ、RES の4章「タスク7」に作業内容を記入する。開発資料に影響が出たら追記する。
-*   [ ] タスク8: 塗りつぶしツールの操作モード・ツールの識別子・オプションバーのまとまり・キー `F` を足す
+*   [x] タスク8: 塗りつぶしツールの操作モード・ツールの識別子・オプションバーのまとまり・キー `F` を足す
     *   **監査** : なし（値の定義・表への行の追加と、同じ形の分岐1つ）
     *   **対象ファイル** :
         *   `./js/core/InputModes.js` : 更新
@@ -365,7 +365,9 @@ Graphite の塗りつぶしツールを手本に、左のツールバー（ス�
 
 ### タスク8: 塗りつぶしツールの操作モード・ツールの識別子・オプションバーのまとまり・キー `F` を足す
 *   **作業内容** :
-    *   (未記入)
+    *   `InputModes.js`：`OperationMode.FILL: 'fill'` と JSDoc を足した。`ToolRules.js`：`TOOL_IDS`（スポイトの次・グラデーションの前）・`resolveActiveTool`・JSDoc（責務定義・識別子の約束・足さない名前・`#tool-fill`）を直した。`OptionBarGroupRules.js`：`GROUPS_BY_TOOL` に `FILL → ['style']` と JSDoc。`KeyboardShortcuts.js`：`KeyF` の行（`KeyG` の次）と `SHORTCUT_BINDINGS` 直前の JSDoc を足した。
+    *   テスト：`InputModes`・`ToolRules`（並び・位置の期待を1つずらし、`resolveActiveTool(FILL)` を足した）・`OptionBarGroupRules`（表の2か所に `FILL`）・`KeyboardShortcuts.keydown`（`F` 単体・`Ctrl`/`Meta`/`Shift`/`Alt`+`F`・リピート）。
+    *   `node --test`（6741件合格）・`node tools/check-rules.js`（合格）を確認済み。
 
 ### タスク9: 持ち替えで選択を保つ決まり・カーソル・選択集合に働く操作のモードの一覧に、塗りつぶしツールを入れる
 *   **作業内容** :

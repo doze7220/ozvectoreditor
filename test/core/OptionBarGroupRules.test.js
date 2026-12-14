@@ -19,6 +19,7 @@ function expectedVisibleKeys(toolId) {
     if (toolId === OperationMode.VERTEX) return ['position', 'split'];
     if (toolId === OperationMode.PAN) return [];
     if (toolId === EYEDROPPER_TOOL_ID) return ['style'];
+    if (toolId === OperationMode.FILL) return ['style'];
     if (toolId === OperationMode.GRADIENT) return ['style'];
     if (toolId === OperationMode.UNDERLAY) return ['underlay'];
     if (toolId === FREEHAND_SHAPE_TYPE) return ['style', 'freehand'];
@@ -91,6 +92,7 @@ test('全操作モード×図形種別×スポイトの待ち受けで、今の�
                 else if (mode === OperationMode.SELECT) expected = ['style', 'position', 'size', 'transform', 'align'];
                 else if (mode === OperationMode.VERTEX) expected = ['position', 'split'];
                 else if (mode === OperationMode.PAN) expected = [];
+                else if (mode === OperationMode.FILL) expected = ['style'];
                 else if (mode === OperationMode.GRADIENT) expected = ['style'];
                 else if (mode === OperationMode.UNDERLAY) expected = ['underlay'];
                 else if (mode === OperationMode.CREATE) expected = shapeType === FREEHAND_SHAPE_TYPE ? ['style', 'freehand'] : ['style'];

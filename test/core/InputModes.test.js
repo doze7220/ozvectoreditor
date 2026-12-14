@@ -9,6 +9,9 @@ describe('OperationMode', () => {
     test('GRADIENTの値は"gradient"', () => {
         assert.equal(OperationMode.GRADIENT, 'gradient');
     });
+    test('FILLの値は"fill"', () => {
+        assert.equal(OperationMode.FILL, 'fill');
+    });
     test('UNDERLAYの値は"underlay"', () => {
         assert.equal(OperationMode.UNDERLAY, 'underlay');
     });

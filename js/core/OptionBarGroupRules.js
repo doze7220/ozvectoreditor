@@ -45,7 +45,7 @@ export const OPTION_BAR_GROUP_KEYS = Object.freeze(['style', 'freehand', 'positi
  * - ツールを足すとき: 図形のツールは`SHAPE_TYPES`から自動でスタイルだけを出す。図形以外のツールを`TOOL_IDS`へ足したら、
  *   `GROUPS_BY_TOOL`へ1エントリを足す（足さなければどのまとまりも出ない）。
  *
- * ツールの識別子（選択・頂点の選択・キャンバス移動・スポイト・グラデーション・下絵・フリーハンド（`SHAPE_TYPES`の要素だが、スタイルに加えて精度を出すためここに持つ。ここが`SHAPE_TOOL_GROUPS`より先に効く））→ 出すまとまりのキー（凍結）。
+ * ツールの識別子（選択・頂点の選択・キャンバス移動・スポイト・塗りつぶし・グラデーション・下絵・フリーハンド（`SHAPE_TYPES`の要素だが、スタイルに加えて精度を出すためここに持つ。ここが`SHAPE_TOOL_GROUPS`より先に効く））→ 出すまとまりのキー（凍結）。
  * @type {Readonly<Record<string, ReadonlyArray<string>>>}
  */
 const GROUPS_BY_TOOL = Object.freeze({
@@ -53,6 +53,7 @@ const GROUPS_BY_TOOL = Object.freeze({
     [OperationMode.VERTEX]: Object.freeze(['position', 'split']),
     [OperationMode.PAN]: Object.freeze([]),
     [EYEDROPPER_TOOL_ID]: Object.freeze(['style']),
+    [OperationMode.FILL]: Object.freeze(['style']),
     [OperationMode.GRADIENT]: Object.freeze(['style']),
     [OperationMode.UNDERLAY]: Object.freeze(['underlay']),
     [FREEHAND_SHAPE_TYPE]: Object.freeze(['style', 'freehand'])
