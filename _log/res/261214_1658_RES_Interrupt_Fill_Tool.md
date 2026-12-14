@@ -175,7 +175,7 @@ Graphite の塗りつぶしツールを手本に、左のツールバー（ス�
         *   `buildFillSettingsView`・`buildStylePanelView`・typedef `FillSettingsView` の JSDoc の「選んでいない（`hasSelection` が偽）なら … linear: true, radial: true」を新しい決まりに直す。
         *   テスト：選んでいないときに今の塗りが単色なら `type` が `{value: 'solid', disabled: すべて false}`・色の欄は押せない・見本なし・`opensPanel: false`、線形・円形なら `type.value` がその種類・2色の欄がその色で押せる・`swatchGradient` がその種類と2色・`opensPanel: true`、読めない色は `'unsupported'` と控えの色、選んでいるときの結果は今と同じ。今の「選んでいないときは線形・円形を押せない」を確かめているテストは新しい決まりに直す。
         *   JSDoc の記載漏れが無いことを確かめ、RES の4章「タスク3」に作業内容を記入する。開発資料に影響が出たら追記する。
-*   [ ] タスク4: `applyStyle` の組み立てを切り出し、`D`・スポイトで今の塗りのグラデーションも当てる（`ShapeStyleEditor`）
+*   [x] タスク4: `applyStyle` の組み立てを切り出し、`D`・スポイトで今の塗りのグラデーションも当てる（`ShapeStyleEditor`）
     *   **監査** : あり（スタイルを当てる手順の切り出しと、今の塗りへの反映の追加）
     *   **対象ファイル** :
         *   `./js/edit/ShapeStyleEditor.js` : 更新
@@ -340,7 +340,10 @@ Graphite の塗りつぶしツールを手本に、左のツールバー（ス�
 
 ### タスク4: `applyStyle` の組み立てを切り出し、`D`・スポイトで今の塗りのグラデーションも当てる（`ShapeStyleEditor`）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/edit/ShapeStyleEditor.js`：`applyStyle` の図形へ当てる値の組み立てを非公開の `#collectStyleChanges(style, targets)`（反映先が無ければ空配列）に、直前に使った値への写し方を `#toNewShapeStylePatch(style)` に切り出した。`applyStyle` は入口で `fillGradient` のキーを持てば `readFillGradientTemplate` で種類と2色にした写しを作って2つへ渡し、組み立て内のグラデーションは `placeFillGradientTemplate` で置く。`#toNewShapeStylePatch` は `fillGradient` のキーを持つとき `fillGradientTemplate` にその値（`null` 含む）を入れ、`fillColor` が文字列なら始まりの色にそろえる。`placeSampledFillGradient` の import をやめ、`readFillGradientTemplate`・`placeFillGradientTemplate` を import。`applyStyle`・`resetColors`・クラスの JSDoc を直した。
+    *   テスト：`ShapeStyleEditor.fillGradient.test.js` に今の塗りのグラデーション（選んでいない／選んでいる・単色の手本で `null`・塗りOFFの手本・キー無しは不変・`resetColors`）、`StyleEyedropper.test.js` に実物のスポイト（グラデーションの図形・複合パス）で今の塗りが変わるテストを足した。既存テストは変更不要で通った。
+    *   `node --test`（6708件合格）・`node tools/check-rules.js`（合格）を確認済み。
+    *   `#collectStyleChanges` は `style` の `fillGradient` を `FillGradientTemplate|null` として読む。呼び出し側（タスク6の塗りつぶしツール）は同じ形で渡すこと。
 
 ### タスク5: 塗りの種類・グラデーションの色の変更を今の塗りに覚える（何も選んでいないときも選べる）（`ShapeStyleEditor`）
 *   **作業内容** :

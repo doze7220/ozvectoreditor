@@ -4,7 +4,7 @@
  * キャンバスの上でグラデーションの向き・範囲を引く間の記録（ハンドルの照会・映す・戻す）を担う。DOMに触れない。
  */
 import { mapCompoundsByShape, resolveStyleTargets } from '../core/CompoundPathRules.js';
-import { isFillType, placeSampledFillGradient, planFillGradientHandleMove, planFillGradientRedraw, planFillTypeChange, readFillGradientHandleView, readGradientEndColor, readGradientStartColor, replaceGradientStopColor } from './FillGradientRules.js';
+import { isFillType, placeFillGradientTemplate, planFillGradientHandleMove, planFillGradientRedraw, planFillTypeChange, readFillGradientHandleView, readFillGradientTemplate, readGradientEndColor, readGradientStartColor, replaceGradientStopColor } from './FillGradientRules.js';
 import { buildStylePanelView, isStrokeCap, isStrokeJoin, isStrokePosition, nextEnabledOnToggle, parseStrokeWidthInput, RESET_COLORS_STYLE, selectFillGradientShapes, selectStrokeCapShapes, selectStrokeJoinShapes, selectStrokePositionShapes, toColorInputValue } from './StylePanelRules.js';
 
 /**
@@ -112,7 +112,7 @@ const COLOR_ITEMS = Object.freeze({
  * 依存の制約：importは`../core/CompoundPathRules.js`の`mapCompoundsByShape`・`resolveStyleTargets`（`edit/ → core/`の状態を持たない規則）と`./FillGradientRules.js`・`./StylePanelRules.js`のみ。`model`（`getShapes`・`getEditableSelectedShapes`・`getCompoundPaths`・`getNewShapeStyle`・`updateNewShapeStyle`・`updateShapeStyles`だけを使う）と
  * `editRecorder`（`beginEdit()`・`commitEdit()`）、`measureGeometryBounds`（図形の線を含まない外枠。呼ぶのは塗りの種類を切り替えるとき（単色への切り替えや、種類が同じで変えない場合も含む）と、スポイトでグラデーションを置き直すとき、グラデーションの引き直しを始めるとき（単色の塗りの反映先だけ）だけ。図形が1つも無いときだけ`null`を返すので、塗りの反映先の図形1つ（または複合パス全体）を渡す限り`null`にならない）は注入で受け取る。知らないこと：DOM・図形種別の分岐・操作モード・`InputTracker`。
  * 図形の共通プロパティのスタイル7つ（`strokeColor`・`strokeWidth`・`strokePosition`・`strokeCap`・`strokeJoin`・`fillColor`・`fillGradient`）は読むが、書き換えは`model.updateShapeStyles`へ渡すだけ。
- * グラデーションの始まり／終わりの色の欄（`beginColorEdit('gradientStart'|'gradientEnd')`）の反映先は、塗りの反映先のうちグラデーションの図形（`selectFillGradientShapes`）だけで、反映先が0個（選んでいないときを含む）なら開けない。直前に使った値は変えない（直前に使った値はグラデーションを持たない）。
+ * グラデーションの始まり／終わりの色の欄（`beginColorEdit('gradientStart'|'gradientEnd')`）の反映先は、塗りの反映先のうちグラデーションの図形（`selectFillGradientShapes`）だけで、反映先が0個（選んでいないときを含む）なら開けない。直前に使った値は変えない。
  * 塗りの種類（`setFillType`）の反映先は塗りの反映先（`fillShapes`）。`FillGradientRules`は図形のキーを知らないので、結果の図形のキー（`fillGradient`・`fillColor`）への詰め替えは本クラスが行う。`setFillType`は直前に使った値を変えない。
  * 線の位置の反映先は、反映先の図形のうち線の位置を選べる図形（`selectStrokePositionShapes`。`strokePosition`が文字列の図形）だけ。
  * 線の端・角の反映先は反映先すべて（効かない図形にも値を保つ）。`setStrokeCap`・`setStrokeJoin`は欄が押せるとき（効く図形が1つ以上）だけ、`applyStyle`は効く図形の有無によらず当てる。
@@ -323,8 +323,9 @@ export class ShapeStyleEditor {
      * （色が`null`なら有無を`false`にして色は変えない、文字列なら有無を`true`にして色、太さはその値、線の位置は`isStrokePosition`が真のときだけその値。`null`・キーなしは当てない）。
      * 線の端・角は`isStrokeCap`・`isStrokeJoin`が真のときだけ、効く・効かないによらず反映先すべてと直前に使った値へ当てる（全図形が値を持つ）。
      * 塗りのグラデーション（`fillGradient`のキー）は塗りの反映先（`fillShapes`）へ当てる：`null`なら単色にし（`D`は`fillColor`の白と合わせて単色の白になる）、オブジェクト（スポイトの手本）なら
-     * 手本の種類と2色を図形ごとの初めの向き・範囲（`measureGeometryBounds`の外枠）で置き直す（手本の位置は写さない）。オブジェクトで`fillColor`が文字列なら、図形と直前に使った値の`fillColor`は手本の始まりの色にする
-     * （`fillColor`が`null`＝手本の塗りOFFなら今のとおり塗りなしで、グラデーションの値だけを置く）。直前に使った値はグラデーションを持たない。
+     * 手本の種類と2色（`readFillGradientTemplate`）を図形ごとの初めの向き・範囲（`measureGeometryBounds`の外枠）で置き直す（手本の位置は写さない）。オブジェクトで`fillColor`が文字列なら、図形と直前に使った値の`fillColor`は手本の始まりの色にする
+     * （`fillColor`が`null`＝手本の塗りOFFなら今のとおり塗りなしで、グラデーションの値だけを置く）。直前に使った値の`fillGradientTemplate`にも手本の種類と2色（`null`なら単色）を覚える（手本の塗りOFFでもグラデーションは覚え、有無は`false`）。
+     * 図形へ当てる値の組み立ては`#collectStyleChanges`、直前に使った値への写し方は`#toNewShapeStylePatch`（塗りつぶしツールと共有）。
      * 既存の変更メソッドを続けて呼ばない（図形への反映を1件の編集操作に、直前に使った値の更新を`updateNewShapeStyle`の1回にまとめるため）。
      * @param {import('./StylePanelRules.js').StyleApplication} style - 当てる項目（持たない項目は変えない）
      * @returns {boolean} 受理したか（線の色・塗りの色・塗りのグラデーション・太さ・受理できる線の位置・端・角のどれも持たなければ`false`で何も変えない）
@@ -333,89 +334,117 @@ export class ShapeStyleEditor {
         this.#finishColorEdit();
         const has = (key) => Object.hasOwn(style, key);
         const colorTargets = Object.values(COLOR_ITEMS).filter((item) => item.shapeKey !== null && has(item.shapeKey));
-        const hasWidth = has('strokeWidth');
-        const hasPosition = isStrokePosition(style.strokePosition);
-        const hasCap = isStrokeCap(style.strokeCap);
-        const hasJoin = isStrokeJoin(style.strokeJoin);
         const hasGradient = has('fillGradient');
-        if (colorTargets.length === 0 && !hasGradient && !hasWidth && !hasPosition && !hasCap && !hasJoin) {
+        if (colorTargets.length === 0 && !hasGradient && !has('strokeWidth') && !isStrokePosition(style.strokePosition) && !isStrokeCap(style.strokeCap) && !isStrokeJoin(style.strokeJoin)) {
             return false;
         }
-        const sampleGradient = hasGradient ? (style.fillGradient ?? null) : null;
-        const gradientStartColor = sampleGradient !== null && typeof style.fillColor === 'string' ? readGradientStartColor(sampleGradient) : null;
-        const targets = this.#styleTargets();
-        const shapes = targets.shapes;
-        if (shapes.length > 0) {
-            /** @type {Map<string, Object>} 図形idごとに当てる項目 */
-            const styleById = new Map();
-            for (const item of colorTargets) {
-                for (const shape of item.selectTargets(targets)) {
-                    styleById.set(shape.id, { ...styleById.get(shape.id), [item.shapeKey]: style[item.shapeKey] });
-                }
-            }
-            if (hasGradient) {
-                for (const shape of targets.fillShapes) {
-                    const partial = { fillGradient: sampleGradient === null ? null : placeSampledFillGradient(sampleGradient, this.#fillExtentBounds(shape)) };
-                    if (gradientStartColor !== null) {
-                        partial.fillColor = gradientStartColor;
-                    }
-                    styleById.set(shape.id, { ...styleById.get(shape.id), ...partial });
-                }
-            }
-            if (hasWidth) {
-                for (const shape of shapes) {
-                    styleById.set(shape.id, { ...styleById.get(shape.id), strokeWidth: style.strokeWidth });
-                }
-            }
-            if (hasPosition) {
-                for (const shape of selectStrokePositionShapes(shapes)) {
-                    styleById.set(shape.id, { ...styleById.get(shape.id), strokePosition: style.strokePosition });
-                }
-            }
-            for (const shape of shapes) {
-                if (hasCap) {
-                    styleById.set(shape.id, { ...styleById.get(shape.id), strokeCap: style.strokeCap });
-                }
-                if (hasJoin) {
-                    styleById.set(shape.id, { ...styleById.get(shape.id), strokeJoin: style.strokeJoin });
-                }
-            }
-            const changes = [...styleById].map(([id, partial]) => ({ id, style: partial }));
-            if (changes.length > 0) {
-                this.#recordEdit(() => this.#model.updateShapeStyles(changes));
-            }
+        const templateStyle = hasGradient ? { ...style, fillGradient: readFillGradientTemplate(style.fillGradient ?? null) } : style;
+        const changes = this.#collectStyleChanges(templateStyle, this.#styleTargets());
+        if (changes.length > 0) {
+            this.#recordEdit(() => this.#model.updateShapeStyles(changes));
         }
-        const newShapeStyle = {};
-        for (const item of colorTargets) {
-            const color = style[item.shapeKey];
-            if (color === null) {
-                newShapeStyle[item.newShapeStyle.enabledKey] = false;
-            } else {
-                newShapeStyle[item.newShapeStyle.enabledKey] = true;
-                newShapeStyle[item.shapeKey] = color;
-            }
-        }
-        if (gradientStartColor !== null) {
-            newShapeStyle.fillColor = gradientStartColor;
-        }
-        if (hasWidth) {
-            newShapeStyle.strokeWidth = style.strokeWidth;
-        }
-        if (hasPosition) {
-            newShapeStyle.strokePosition = style.strokePosition;
-        }
-        if (hasCap) {
-            newShapeStyle.strokeCap = style.strokeCap;
-        }
-        if (hasJoin) {
-            newShapeStyle.strokeJoin = style.strokeJoin;
-        }
-        this.#model.updateNewShapeStyle(newShapeStyle);
+        this.#model.updateNewShapeStyle(this.#toNewShapeStylePatch(templateStyle));
         return true;
     }
 
     /**
-     * 線を黒・塗りを単色の白にする（グラデーションもやめる。`D`用の入口。`main.js`が値を知らずに済むよう`RESET_COLORS_STYLE`を`applyStyle`へ渡すだけ。太さは変えない）。
+     * `applyStyle`・塗りつぶしツールが共有する、図形へ当てる値の組み立て（反映先ごとに当てる項目を集める）。図形・モデルは変えない。
+     * `style`が自身のプロパティとして持つ項目だけを集める：線の色・塗りの色（表`COLOR_ITEMS`の`selectTargets`の反映先）、
+     * 塗りのグラデーション（`fillGradient`のキー。値は今の塗りのグラデーションの値`FillGradientTemplate|null`。`null`なら単色、値なら`placeFillGradientTemplate`で図形ごとの初めの向き・範囲（`#fillExtentBounds`）に置く。
+     * `fillColor`が文字列なら図形の`fillColor`は値の始まりの色にする）、太さ（全図形）、線の位置（選べる図形だけ）、線の端・角（反映先すべて）。
+     * @param {import('./StylePanelRules.js').StyleApplication} style - 当てる項目。`fillGradient`は`FillGradientTemplate|null`（`applyStyle`が入口で変換して渡す）
+     * @param {{shapes: object[], fillShapes: object[]}} targets - 読み替えた反映先
+     * @returns {Array<{id: string, style: object}>} `model.updateShapeStyles`へ渡す変更（反映先が無い・当てる項目が無ければ空）
+     */
+    #collectStyleChanges(style, targets) {
+        const shapes = targets.shapes;
+        if (shapes.length === 0) {
+            return [];
+        }
+        const has = (key) => Object.hasOwn(style, key);
+        const template = has('fillGradient') ? (style.fillGradient ?? null) : null;
+        const startColor = template !== null && typeof style.fillColor === 'string' ? template.startColor : null;
+        /** @type {Map<string, Object>} 図形idごとに当てる項目 */
+        const styleById = new Map();
+        const add = (shape, partial) => styleById.set(shape.id, { ...styleById.get(shape.id), ...partial });
+        for (const item of Object.values(COLOR_ITEMS).filter((entry) => entry.shapeKey !== null && has(entry.shapeKey))) {
+            for (const shape of item.selectTargets(targets)) {
+                add(shape, { [item.shapeKey]: style[item.shapeKey] });
+            }
+        }
+        if (has('fillGradient')) {
+            for (const shape of targets.fillShapes) {
+                const partial = { fillGradient: template === null ? null : placeFillGradientTemplate(template, this.#fillExtentBounds(shape)) };
+                if (startColor !== null) {
+                    partial.fillColor = startColor;
+                }
+                add(shape, partial);
+            }
+        }
+        if (has('strokeWidth')) {
+            for (const shape of shapes) {
+                add(shape, { strokeWidth: style.strokeWidth });
+            }
+        }
+        if (isStrokePosition(style.strokePosition)) {
+            for (const shape of selectStrokePositionShapes(shapes)) {
+                add(shape, { strokePosition: style.strokePosition });
+            }
+        }
+        for (const shape of shapes) {
+            if (isStrokeCap(style.strokeCap)) {
+                add(shape, { strokeCap: style.strokeCap });
+            }
+            if (isStrokeJoin(style.strokeJoin)) {
+                add(shape, { strokeJoin: style.strokeJoin });
+            }
+        }
+        return [...styleById].map(([id, partial]) => ({ id, style: partial }));
+    }
+
+    /**
+     * `applyStyle`・塗りつぶしツールが共有する、直前に使った値へ写す値の組み立て。モデルは変えない。
+     * 色が`null`なら有無を`false`にして色は変えず、文字列なら有無を`true`にして色を写す。`fillGradient`のキーを持てば`fillGradientTemplate`にその値（`null`を含む。手本の塗りOFFでも覚える）を入れ、
+     * `fillColor`が文字列なら`fillColor`は値の始まりの色にする。太さ・受理できる線の位置・端・角はその値。
+     * @param {import('./StylePanelRules.js').StyleApplication} style - 当てる項目。`fillGradient`は`FillGradientTemplate|null`
+     * @returns {object} `model.updateNewShapeStyle`へ渡す値
+     */
+    #toNewShapeStylePatch(style) {
+        const has = (key) => Object.hasOwn(style, key);
+        const patch = {};
+        for (const item of Object.values(COLOR_ITEMS).filter((entry) => entry.shapeKey !== null && has(entry.shapeKey))) {
+            const color = style[item.shapeKey];
+            if (color === null) {
+                patch[item.newShapeStyle.enabledKey] = false;
+            } else {
+                patch[item.newShapeStyle.enabledKey] = true;
+                patch[item.shapeKey] = color;
+            }
+        }
+        if (has('fillGradient')) {
+            const template = style.fillGradient ?? null;
+            patch.fillGradientTemplate = template;
+            if (template !== null && typeof style.fillColor === 'string') {
+                patch.fillColor = template.startColor;
+            }
+        }
+        if (has('strokeWidth')) {
+            patch.strokeWidth = style.strokeWidth;
+        }
+        if (isStrokePosition(style.strokePosition)) {
+            patch.strokePosition = style.strokePosition;
+        }
+        if (isStrokeCap(style.strokeCap)) {
+            patch.strokeCap = style.strokeCap;
+        }
+        if (isStrokeJoin(style.strokeJoin)) {
+            patch.strokeJoin = style.strokeJoin;
+        }
+        return patch;
+    }
+
+    /**
+     * 線を黒・塗りを単色の白にする（図形のグラデーションも、直前に使った値のグラデーションもやめる。`D`用の入口。`main.js`が値を知らずに済むよう`RESET_COLORS_STYLE`を`applyStyle`へ渡すだけ。太さは変えない）。
      * @returns {boolean} 受理したか（常に`true`）
      */
     resetColors() {

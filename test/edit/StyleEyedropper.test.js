@@ -366,3 +366,32 @@ test('実物: グラデーションの一番下の図形を持つ複合パスの
     assert.deepEqual(rect.fillGradient.stops, [{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#0000ff' }]);
     assert.deepEqual(rect.fillGradient.origin, { x: 0, y: 5 });
 });
+
+test('実物: グラデーションの図形を手本に取り込むと、選んでいないときも今の塗りがその種類と2色になる', () => {
+    const { model, history, eyedropper } = setupReal([
+        makeGradientRect('src', 500, 50),
+        makeRect('a', '#111111', 2, '#222222')
+    ], []);
+    eyedropper.start();
+    assert.equal(eyedropper.pickFrom('src'), true);
+    const style = model.getNewShapeStyle();
+    assert.deepEqual(style.fillGradientTemplate, { type: 'linear', startColor: '#ff0000', endColor: '#0000ff' });
+    assert.equal(style.fillColor, '#ff0000');
+    assert.equal(model.getShapes().find((s) => s.id === 'a').fillGradient, null);
+    assert.equal(history.canUndo(), false);
+});
+
+test('実物: 一番下がグラデーションの複合パスの中の図形を手本にすると、今の塗りがグラデーションになる。単色の手本で null に戻る', () => {
+    const bottom = makeGradientRect('c1', 500, 50);
+    const top = makeRect('c2', '#112233', 2, '#ff0000');
+    const { model, eyedropper } = setupReal([
+        { kind: 'group', id: 'g1', compound: true, children: [{ kind: 'shape', shape: bottom }, { kind: 'shape', shape: top }] },
+        { kind: 'shape', shape: makeRect('plain', '#111111', 2, '#00bb00') }
+    ], []);
+    eyedropper.start();
+    assert.equal(eyedropper.pickFrom('c2'), true);
+    assert.equal(model.getNewShapeStyle().fillGradientTemplate.type, 'linear');
+    eyedropper.start();
+    assert.equal(eyedropper.pickFrom('plain'), true);
+    assert.equal(model.getNewShapeStyle().fillGradientTemplate, null);
+});

@@ -269,6 +269,61 @@ describe('ShapeStyleEditor.resetColors・applyStyle のグラデーション', (
     });
 });
 
+describe('ShapeStyleEditor.applyStyle 今の塗りのグラデーション', () => {
+    const sampleGradient = () => makeGradientRect('s', 500, 10).fillGradient;
+
+    it('選んでいないとき：グラデーションの手本で今の塗りが種類と2色・fillColor が始まりの色になる', () => {
+        const { model, history, editor } = setup([{ kind: 'shape', shape: makeRect('a') }], []);
+        assert.equal(editor.applyStyle({ fillColor: '#ff0000', fillGradient: sampleGradient() }), true);
+        const style = model.getNewShapeStyle();
+        assert.deepEqual(style.fillGradientTemplate, { type: 'linear', startColor: '#ff0000', endColor: '#0000ff' });
+        assert.equal(style.fillColor, '#ff0000');
+        assert.equal(style.fillEnabled, true);
+        assert.equal(shapeOf(model, 'a').fillGradient, null);
+        assert.equal(history.canUndo(), false);
+    });
+
+    it('選んでいるとき：図形と今の塗りの両方にグラデーションが付く', () => {
+        const { model, editor } = setup([{ kind: 'shape', shape: makeRect('a') }], ['a']);
+        assert.equal(editor.applyStyle({ fillColor: '#ff0000', fillGradient: sampleGradient() }), true);
+        assert.equal(shapeOf(model, 'a').fillGradient.type, 'linear');
+        assert.deepEqual(model.getNewShapeStyle().fillGradientTemplate, { type: 'linear', startColor: '#ff0000', endColor: '#0000ff' });
+    });
+
+    it('単色の手本では今の塗りのグラデーションが null になる', () => {
+        const { model, editor } = setup([{ kind: 'shape', shape: makeRect('a') }], []);
+        editor.applyStyle({ fillColor: '#ff0000', fillGradient: sampleGradient() });
+        assert.equal(editor.applyStyle({ fillColor: '#00ff00', fillGradient: null }), true);
+        assert.equal(model.getNewShapeStyle().fillGradientTemplate, null);
+        assert.equal(model.getNewShapeStyle().fillColor, '#00ff00');
+    });
+
+    it('手本の塗りOFFでもグラデーションは覚え、fillEnabled は false', () => {
+        const { model, editor } = setup([{ kind: 'shape', shape: makeRect('a') }], []);
+        const before = model.getNewShapeStyle();
+        assert.equal(editor.applyStyle({ fillColor: null, fillGradient: sampleGradient() }), true);
+        const style = model.getNewShapeStyle();
+        assert.deepEqual(style.fillGradientTemplate, { type: 'linear', startColor: '#ff0000', endColor: '#0000ff' });
+        assert.equal(style.fillEnabled, false);
+        assert.equal(style.fillColor, before.fillColor);
+    });
+
+    it('fillGradient のキーを持たなければ今の塗りのグラデーションは変えない', () => {
+        const { model, editor } = setup([], []);
+        editor.applyStyle({ fillColor: '#ff0000', fillGradient: sampleGradient() });
+        editor.applyStyle({ strokeWidth: 5 });
+        assert.equal(model.getNewShapeStyle().fillGradientTemplate.type, 'linear');
+    });
+
+    it('resetColors で今の塗りのグラデーションが null に戻る', () => {
+        const { model, editor } = setup([], []);
+        editor.applyStyle({ fillColor: '#ff0000', fillGradient: sampleGradient() });
+        assert.equal(editor.resetColors(), true);
+        assert.equal(model.getNewShapeStyle().fillGradientTemplate, null);
+        assert.equal(model.getNewShapeStyle().fillColor, '#ffffff');
+    });
+});
+
 describe('ShapeStyleEditor グラデーションの色の開いた記録', () => {
     for (const [target, index, other, openedColor] of [['gradientStart', 0, 1, '#ff0000'], ['gradientEnd', 1, 0, '#0000ff']]) {
         const next = '#00ff00';
