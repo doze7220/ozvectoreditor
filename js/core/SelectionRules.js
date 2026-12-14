@@ -1,7 +1,6 @@
 /**
- * 責務: 図形と頂点の、クリック・範囲選択の次の選択と、図形の選択の反転の結果を、状態を持たない関数として提供する。
- * 引数を書き換えず新しい配列を返す。importなし・DOMなし。
- * `InputTracker`（クリック・範囲選択）・`main.js`（選択の反転）・`ListSelectionRules`（一覧のクリック）の複数から使うので独立したファイルに置き、規則を`node --test`で確かめる。
+ * 責務: 図形と頂点の、クリック・範囲選択・グラデーションを引いて置くときの次の選択と、図形の選択の反転の結果を、状態を持たない関数として提供する。引数を書き換えず新しい配列を返す。importなし・DOMなし。
+ * `InputTracker`（クリック・範囲選択・グラデーションを引いて置く）・`main.js`（選択の反転）・`ListSelectionRules`（一覧のクリック）の複数から使うので独立したファイルに置き、規則を`node --test`で確かめる。
  */
 
 /**
@@ -79,6 +78,21 @@ export function resolveMarqueeSelection(selectedIds, hitIds, additive) {
         }
     }
     return { type: 'set', ids: merged };
+}
+
+/**
+ * グラデーションのツールで図形の上から引いて閾値を超えた時点の、次の選択の変更を決める（`Ctrl`で足し引きしない）。
+ * 使う側は`InputTracker`（`#startGradientDrag`）。置く図形1つだけを選ぶ。
+ * `selectedIds`がちょうど`[targetId]`なら選択は変わらないので`null`、それ以外（ほかを選んでいる・何も選んでいない・その図形を含む複数を選んでいる）は`{ type: 'set', ids: [targetId] }`（ほかに選んでいた図形は外れる）。
+ * @param {string[]} selectedIds 現在の選択中の図形id（書き換えない）
+ * @param {string} targetId 置く先の図形のid（押した所の図形の本体）
+ * @returns {SelectionChange} 選択の変更（新しい配列を含む）。変わらないなら`null`
+ */
+export function resolveGradientPlaceSelection(selectedIds, targetId) {
+    if (selectedIds.length === 1 && selectedIds[0] === targetId) {
+        return null;
+    }
+    return { type: 'set', ids: [targetId] };
 }
 
 /**

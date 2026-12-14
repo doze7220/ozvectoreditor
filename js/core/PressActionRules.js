@@ -1,6 +1,6 @@
 /**
  * 責務: 選択・頂点の選択（区間を押して点を入れるを含む）・グラデーションのモードと、図形作成のモードのペンの押下で、何の操作を始めるかを当たり分類の結果から決める判定表を、状態を持たない関数として提供する。
- * 外枠のハンドルは第3引数、回転の範囲は第4引数、頂点の選択のヒゲの先は第4引数、区間を押して点を入れる照会は第6引数で受ける。引数を書き換えない。
+ * 外枠のハンドルは第3引数、回転の範囲・頂点の選択のヒゲの先は第4引数、区間を押して点を入れる照会は第6引数、グラデーションのモードの置く先の図形は第2引数で受ける。引数を書き換えない。
  * 何もimportしない。DOMなし。
  */
 
@@ -134,25 +134,31 @@ export function resolveVertexPressAction(hit, isVertexSelected, additive, bezier
 /**
  * グラデーションのモードで押下したときに始める操作の指示。`InputTracker`が今の非公開メソッドへ振り分けるために使う。
  * - `{ type: 'dragGradientHandle', handle }`：グラデーションのハンドルを引くドラッグを始める。`handle`は`'start'`・`'end'`。
- * - `{ type: 'redrawGradient' }`：グラデーションの引き直しのドラッグを始める。
- * @typedef {({type: 'dragGradientHandle', handle: 'start'|'end'} | {type: 'redrawGradient'})} GradientPressAction
+ * - `{ type: 'redrawGradient', targetId }`：グラデーションの引き直しのドラッグを始める。`targetId`は置く先の図形のid（押した所の図形の本体）。図形の無い所から引くときは`null`（今の選択を引き直す）。
+ * @typedef {({type: 'dragGradientHandle', handle: 'start'|'end'} | {type: 'redrawGradient', targetId: (string|null)})} GradientPressAction
  */
 
 /**
- * グラデーションのモードで、押下点のグラデーションのハンドルの当たりから、始める操作を決める（ハンドルの当たりだけを見る）。
- * ・ハンドルあり（`'start'`・`'end'`） → dragGradientHandle
- * ・ハンドルなし（図形の上・何も無い所。`null`など） → redrawGradient
- * 図形の上と何も無い所を分けない理由：引き直しの反映先は押した図形ではなく今の選択で、閾値以内で離したときの選択は離した後のclick（`InputTracker.handleClick`）が受け持つため。
+ * グラデーションのモードで、押下点のグラデーションのハンドルの当たりと図形の本体の当たりから、始める操作を決める。
+ * ・ハンドルあり（`'start'`・`'end'`） → dragGradientHandle（`bodyId`は見ない。ハンドルは図形より先に当たる）
+ * ・ハンドルなし・`bodyId`が空でない文字列 → `{ type: 'redrawGradient', targetId: bodyId }`（その図形に置く）
+ * ・ハンドルなし・`bodyId`が`null`・省略など → `{ type: 'redrawGradient', targetId: null }`（図形の無い所から今の選択を引き直す）
+ * 置く先を押した時点の当たりで決める理由：引き直しは閾値を超えた時点でその図形を選んで置く。閾値以内で離したときの選択は離した後のclick（`InputTracker.handleClick`）が受け持つため、ここでは決めない。
+ * `bodyId`は`InputTracker.#classifyPoint`の本体の当たり（押下の時点の選択で求めたもの。ホバー・クリックで選ばれる図形と同じ）で、ハンドルの当たりより後に見る。
  * 範囲選択・本体の移動は始めない。`Shift`・`Ctrl`・`Alt`は見ない（追従のたびのイベントで読む）。
  * 選択・頂点の選択の表との違い：ハンドルを押して閾値以内で放しても選ぶ対象が無く何もしない。図形の上を引いても移動せず引き直す。範囲選択をしない。
  * @param {'start'|'end'|null|undefined} gradientHandle 押下点のグラデーションのハンドル名（`GradientToolRules.hitTestGradientHandle`の結果）
+ * @param {string|null} [bodyId] 押下点の図形の本体のid（`classifyPointHit`の`bodyId`。省略・nullは図形の無い所）
  * @returns {GradientPressAction} 始める操作（新しいオブジェクト。`null`は返さない）
  */
-export function resolveGradientPressAction(gradientHandle) {
+export function resolveGradientPressAction(gradientHandle, bodyId = null) {
     if (gradientHandle === 'start' || gradientHandle === 'end') {
         return { type: 'dragGradientHandle', handle: gradientHandle };
     }
-    return { type: 'redrawGradient' };
+    if (typeof bodyId === 'string' && bodyId !== '') {
+        return { type: 'redrawGradient', targetId: bodyId };
+    }
+    return { type: 'redrawGradient', targetId: null };
 }
 
 /**

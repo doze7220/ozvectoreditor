@@ -111,7 +111,7 @@ Graphite のグラデーションのツールを手本に、グラデーショ�
         *   クラスの JSDoc（反映先の例外の段落に `canPlaceGradient` を足す、キャンバスの上でグラデーションを引く間の記録の段落に「引き直しの単色・塗りなしの図形には開始時の今の塗りのグラデーションを渡す（値は `FillGradientRules`）」を足す）と、`beginGradientDrag`・`previewGradientRedraw` の JSDoc を直す。
         *   テストを足す：今の塗りがグラデーション（`updateNewShapeStyle({ fillGradientTemplate: …, fillColor: …, fillEnabled: … })`）のとき、選んだ単色の図形・塗りなしの図形を引き直すと今の塗りの種類と2色になり `fillColor` が始まりの色になること、今の塗りの「なし」でも使うこと、すでにグラデーションの図形は種類と2色を残すこと、今の塗りが変わらないこと、中断（`endGradientDrag(true)`）で元に戻ること。`canPlaceGradient`：変えられる図形は真、無いid・ロック・隠れた図形は偽、複合パスの中の図形は真で一番下がロックされた複合パスの中は偽、呼んでも図形・選択・今の塗り・履歴が変わらないこと。
         *   JSDoc の記載漏れがないことを確かめ、本RESの「4. 詳細作業内容」を記入する。開発資料に影響が出る場合は『開発資料の更新予定』へ追記する。
-*   [ ] タスク3: 押下の判定表に置く先の図形を足し、置くときの選択の変え方の規則を足す（`PressActionRules`・`SelectionRules`）
+*   [x] タスク3: 押下の判定表に置く先の図形を足し、置くときの選択の変え方の規則を足す（`PressActionRules`・`SelectionRules`）
     *   **監査** : あり（判定表の変更・新しい規則）
     *   **対象ファイル** :
         *   `./js/core/PressActionRules.js` :（更新）
@@ -176,7 +176,12 @@ Graphite のグラデーションのツールを手本に、グラデーショ�
 
 ### タスク3: 押下の判定表に置く先の図形を足し、置くときの選択の変え方の規則を足す（`PressActionRules`・`SelectionRules`）
 *   **作業内容** :
-    *   (未記入)
+    *   `resolveGradientPressAction(gradientHandle, bodyId = null)` へ広げ、`redrawGradient` に `targetId`（`string|null`）を足した。ハンドルがあれば `bodyId` を見ず `dragGradientHandle`。空でない文字列の `bodyId` はそのid、それ以外は `null`。typedef・JSDoc（置く先を押した時点の当たりで決める理由、`bodyId` は `#classifyPoint` の本体の当たりでハンドルより後に見ること、閾値以内の選択は click が受け持つこと）を書き換えた。先頭の責務定義は3行のまま、第2引数の言及を足した（回転の範囲とヒゲの先の「第4引数」を1つにまとめて詰めた）。
+    *   `SelectionRules.resolveGradientPlaceSelection(selectedIds, targetId)` を足した（ちょうど `[targetId]` なら `null`、それ以外は `{ type: 'set', ids: [targetId] }`）。先頭の責務定義は3行のまま（1行目に「グラデーションを引いて置くとき」と「引数を書き換えず…」を寄せ、使う側に `InputTracker` のグラデーションを引いて置く使い方を足した）。
+    *   テスト：`PressActionRules.test.js` の `resolveGradientPressAction` の期待を `targetId: null` 入りへ直し、ハンドル優先・`bodyId` あり・`null`/省略/空文字・毎回新しいオブジェクトを足した。`SelectionRules.test.js` に `resolveGradientPlaceSelection`（ほか選択・未選択・複数・ちょうどその図形で `null`・引数不変）を足した。
+    *   `InputTracker` は変えていない（今の `resolveGradientPressAction(handle)` は第2引数省略で `targetId: null`）。
+    *   `node --test` は fail 0（6781件）、`node tools/check-rules.js` は終了コード0。
+    *   開発資料への影響なし。
 
 ### タスク4: グラデーションのツールで図形の上を引くと、その図形を選んで置き、中断で選択を戻す（`InputTracker`・`main.js`）
 *   **作業内容** :

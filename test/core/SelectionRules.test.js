@@ -9,10 +9,36 @@ import {
     resolveClickSelection,
     resolveUserClickSelection,
     resolveMarqueeSelection,
+    resolveGradientPlaceSelection,
     invertSelection,
     resolveVertexClickSelection,
     resolveVertexMarqueeSelection
 } from '../../js/core/SelectionRules.js';
+
+describe('resolveGradientPlaceSelection', () => {
+    it('ほかの図形を選んでいるとき、その図形1つだけにする', () => {
+        assert.deepEqual(resolveGradientPlaceSelection(['a'], 'b'), { type: 'set', ids: ['b'] });
+    });
+
+    it('何も選んでいないとき、その図形1つだけにする', () => {
+        assert.deepEqual(resolveGradientPlaceSelection([], 'b'), { type: 'set', ids: ['b'] });
+    });
+
+    it('その図形を含む複数を選んでいるとき、その図形1つだけにする', () => {
+        assert.deepEqual(resolveGradientPlaceSelection(['a', 'b', 'c'], 'b'), { type: 'set', ids: ['b'] });
+    });
+
+    it('ちょうどその図形だけを選んでいるときはnull', () => {
+        assert.equal(resolveGradientPlaceSelection(['b'], 'b'), null);
+    });
+
+    it('引数を書き換えず、新しい配列を返す', () => {
+        const selected = ['a', 'b'];
+        const result = resolveGradientPlaceSelection(selected, 'b');
+        assert.deepEqual(selected, ['a', 'b']);
+        assert.notEqual(result.ids, selected);
+    });
+});
 
 describe('resolveClickSelection（Ctrlなし）', () => {
     it('本体に当たると、その1つだけで置き換える', () => {

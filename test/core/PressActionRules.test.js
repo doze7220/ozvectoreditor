@@ -275,15 +275,30 @@ describe('resolveGradientPressAction：グラデーションのモードの押�
         assert.deepEqual(resolveGradientPressAction('end'), { type: 'dragGradientHandle', handle: 'end' });
     });
 
-    it('ハンドルなし（null・undefined・ほかの値）ならredrawGradient', () => {
-        assert.deepEqual(resolveGradientPressAction(null), { type: 'redrawGradient' });
-        assert.deepEqual(resolveGradientPressAction(undefined), { type: 'redrawGradient' });
-        assert.deepEqual(resolveGradientPressAction('nw'), { type: 'redrawGradient' });
+    it('ハンドルがあればbodyIdがあってもdragGradientHandle', () => {
+        assert.deepEqual(resolveGradientPressAction('start', 'a'), { type: 'dragGradientHandle', handle: 'start' });
+        assert.deepEqual(resolveGradientPressAction('end', 'a'), { type: 'dragGradientHandle', handle: 'end' });
+    });
+
+    it('ハンドルなし・bodyIdありなら、そのidをtargetIdにしたredrawGradient', () => {
+        assert.deepEqual(resolveGradientPressAction(null, 'shape-1'), { type: 'redrawGradient', targetId: 'shape-1' });
+        assert.deepEqual(resolveGradientPressAction(undefined, 'shape-2'), { type: 'redrawGradient', targetId: 'shape-2' });
+        assert.deepEqual(resolveGradientPressAction('nw', 'shape-3'), { type: 'redrawGradient', targetId: 'shape-3' });
+    });
+
+    it('ハンドルなし・bodyIdがnull・省略・空文字ならtargetIdはnullのredrawGradient', () => {
+        assert.deepEqual(resolveGradientPressAction(null), { type: 'redrawGradient', targetId: null });
+        assert.deepEqual(resolveGradientPressAction(undefined), { type: 'redrawGradient', targetId: null });
+        assert.deepEqual(resolveGradientPressAction('nw'), { type: 'redrawGradient', targetId: null });
+        assert.deepEqual(resolveGradientPressAction(null, null), { type: 'redrawGradient', targetId: null });
+        assert.deepEqual(resolveGradientPressAction(null, undefined), { type: 'redrawGradient', targetId: null });
+        assert.deepEqual(resolveGradientPressAction(null, ''), { type: 'redrawGradient', targetId: null });
     });
 
     it('毎回新しいオブジェクトを返す', () => {
         assert.notEqual(resolveGradientPressAction(null), resolveGradientPressAction(null));
         assert.notEqual(resolveGradientPressAction('end'), resolveGradientPressAction('end'));
+        assert.notEqual(resolveGradientPressAction(null, 'a'), resolveGradientPressAction(null, 'a'));
     });
 });
 
