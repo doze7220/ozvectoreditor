@@ -100,7 +100,7 @@ Graphite のグラデーションのツールを手本に、グラデーショ�
         *   `planFillGradientRedraw` の JSDoc（表・`@param template`・`bounds`・`fallbackColor` を使う場合）と、ファイル先頭の「グラデーションの規則」の箇条（今の塗りのグラデーションの値の置き方の項）を直す。
         *   テストを足す：今の塗りのグラデーションがあるとき、単色の図形・塗りなしの図形（`null, null`）・塗りOFFでグラデーションを残す図形（`null, g`）が今の塗りの種類（線形・円形）と2色・引いた向き・範囲になり `color` が始まりの色になること、塗りONのグラデーションの図形は種類と2色を残すこと（今と同じ）、`template` 省略・`null` は今の結果と同じこと、長さ0は `null`、引数を書き換えないこと。
         *   JSDoc の記載漏れがないことを確かめ、本RESの「4. 詳細作業内容」を記入する。開発資料に影響が出る場合は資料を直さず『開発資料の更新予定』へ追記する。
-*   [ ] タスク2: 引く間の記録に今の塗りのグラデーションを控え、置けるかの照会を足す（`ShapeStyleEditor`）
+*   [x] タスク2: 引く間の記録に今の塗りのグラデーションを控え、置けるかの照会を足す（`ShapeStyleEditor`）
     *   **監査** : あり（編集操作の記録の変更・新しい照会）
     *   **対象ファイル** :
         *   `./js/edit/ShapeStyleEditor.js` :（更新）
@@ -166,7 +166,13 @@ Graphite のグラデーションのツールを手本に、グラデーショ�
 
 ### タスク2: 引く間の記録に今の塗りのグラデーションを控え、置けるかの照会を足す（`ShapeStyleEditor`）
 *   **作業内容** :
-    *   (未記入)
+    *   typedef `GradientDragSession` に `template` を足し、`beginGradientDrag` が `getNewShapeStyle().fillGradientTemplate` を控え、`previewGradientRedraw` が `planFillGradientRedraw` の第7引数に渡すようにした（`previewGradientHandle` には渡さない。今の塗りは変えない）。
+    *   公開メソッド `canPlaceGradient(shapeId)` を足した（`#resolveToolTargets` が `null` でなく `fillShapes` が1つ以上なら真。何も変えない）。
+    *   クラスの JSDoc（反映先の例外の段落、グラデーションを引く間の記録の段落）と `beginGradientDrag`・`previewGradientRedraw` の JSDoc を直した。
+    *   `test/edit/ShapeStyleEditor.gradientDrag.test.js` にテストを足した：今の塗りのグラデーション（有無「なし」を含む）で単色・塗りなしの図形が今の塗りの種類と2色・`fillColor` が始まりの色になること、グラデーションの図形は残すこと、今の塗りが変わらないこと、中断で戻ること、`canPlaceGradient`（変えられる図形・無いid・ロック・隠れた図形・複合パスの中・一番下がロックされた複合パス・何も変えないこと）。
+    *   既存テスト `setupFour` は、`makeGradient` が今の塗りのグラデーションを更新して単色の図形にも付くようになったため、`fillGradientTemplate: null` に戻してから使うよう直した（既存の期待は変えていない）。
+    *   `node --test` は fail 0、`node tools/check-rules.js` は終了コード0。
+    *   開発資料への影響なし。
 
 ### タスク3: 押下の判定表に置く先の図形を足し、置くときの選択の変え方の規則を足す（`PressActionRules`・`SelectionRules`）
 *   **作業内容** :

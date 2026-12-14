@@ -136,7 +136,7 @@ describe('ShapeStyleEditor.beginGradientDrag', () => {
 
 describe('ShapeStyleEditor.previewGradientRedraw', () => {
     /**
-     * 線形・円形・単色・塗りOFFの単色の4つの四角を選んだ状態を作る。
+     * 線形・円形・単色・塗りOFFの単色の4つの四角を選んだ状態を作る（今の塗りは単色にする）。
      * @returns {{ model: VectorModel, history: HistoryManager, editor: ShapeStyleEditor }} 組み合わせた実物
      */
     function setupFour() {
@@ -148,6 +148,7 @@ describe('ShapeStyleEditor.previewGradientRedraw', () => {
         ], []);
         makeGradient(ctx.model, ctx.editor, 'a', 'linear');
         makeGradient(ctx.model, ctx.editor, 'b', 'radial');
+        ctx.model.updateNewShapeStyle({ fillGradientTemplate: null });
         ctx.model.setSelection(['a', 'b', 'c', 'd']);
         return ctx;
     }
@@ -259,5 +260,110 @@ describe('ShapeStyleEditor グラデーションを引く間の記録', () => {
         assert.deepEqual(model.getShapes().map((shape) => shape.toJSON()), after);
         assert.equal(editor.endGradientDrag(false), false);
         assert.equal(editor.previewGradientHandle('end', { x: 1, y: 1 }), false);
+    });
+});
+
+describe('ShapeStyleEditor 引き直しで今の塗りのグラデーションを付ける', () => {
+    const template = { type: 'radial', startColor: '#00ff00', endColor: '#0000ff' };
+
+    /**
+     * 単色・塗りなし・塗りOFFでグラデーションを残す図形・グラデーションの図形を選び、今の塗りをグラデーションにした状態を作る。
+     * @param {boolean} [fillEnabled=true] 今の塗りの有無
+     * @returns {{ model: VectorModel, history: HistoryManager, editor: ShapeStyleEditor }} 組み合わせた実物
+     */
+    function setupTemplate(fillEnabled = true) {
+        const ctx = setup([
+            { kind: 'shape', shape: makeRect('a') },
+            { kind: 'shape', shape: makeRect('b', null) },
+            { kind: 'shape', shape: makeRect('c') }
+        ], []);
+        makeGradient(ctx.model, ctx.editor, 'c', 'linear');
+        ctx.model.updateNewShapeStyle({ fillGradientTemplate: template, fillColor: '#00ff00', fillEnabled });
+        ctx.model.setSelection(['a', 'b', 'c']);
+        return ctx;
+    }
+
+    it('単色・塗りなしは今の塗りの種類と2色になり、fillColorは始まりの色。グラデーションの図形は残す', () => {
+        const { model, editor } = setupTemplate();
+        const cStops = structuredClone(shapeOf(model, 'c').fillGradient.stops);
+        assert.equal(editor.beginGradientDrag(), true);
+        assert.equal(editor.previewGradientRedraw({ x: 10, y: 10 }, { x: 40, y: 10 }), true);
+        for (const id of ['a', 'b']) {
+            const shape = shapeOf(model, id);
+            assert.equal(shape.fillGradient.type, 'radial');
+            assert.deepEqual(shape.fillGradient.stops, [{ offset: 0, color: '#00ff00' }, { offset: 1, color: '#0000ff' }]);
+            assert.deepEqual(shape.fillGradient.origin, { x: 10, y: 10 });
+            assert.deepEqual(shape.fillGradient.unitX, { x: 40, y: 10 });
+            assert.equal(shape.fillColor, '#00ff00');
+        }
+        assert.equal(shapeOf(model, 'c').fillGradient.type, 'linear');
+        assert.deepEqual(shapeOf(model, 'c').fillGradient.stops, cStops);
+    });
+
+    it('今の塗りの有無が「なし」でもグラデーションの値を使い、今の塗りは変わらない', () => {
+        const { model, editor } = setupTemplate(false);
+        const before = structuredClone(model.getNewShapeStyle());
+        editor.beginGradientDrag();
+        editor.previewGradientRedraw({ x: 0, y: 0 }, { x: 20, y: 0 });
+        editor.endGradientDrag(false);
+        assert.equal(shapeOf(model, 'a').fillGradient.type, 'radial');
+        assert.equal(shapeOf(model, 'b').fillColor, '#00ff00');
+        assert.deepEqual(model.getNewShapeStyle(), before);
+    });
+
+    it('中断（endGradientDrag(true)）で元に戻る', () => {
+        const { model, history, editor } = setupTemplate();
+        const before = model.getShapes().map((shape) => shape.toJSON());
+        editor.beginGradientDrag();
+        history.beginEdit();
+        editor.previewGradientRedraw({ x: 0, y: 0 }, { x: 20, y: 0 });
+        editor.endGradientDrag(true);
+        history.commitEdit();
+        assert.deepEqual(model.getShapes().map((shape) => shape.toJSON()), before);
+    });
+});
+
+describe('ShapeStyleEditor.canPlaceGradient', () => {
+    it('変えられる図形は真、無いid・ロック・隠れた図形は偽', () => {
+        const { editor } = setup([
+            { kind: 'shape', shape: makeRect('a') },
+            { kind: 'shape', shape: makeRect('b', null) },
+            { kind: 'shape', shape: makeRect('c'), locked: true },
+            { kind: 'shape', shape: makeRect('d'), visible: false }
+        ]);
+        assert.equal(editor.canPlaceGradient('a'), true);
+        assert.equal(editor.canPlaceGradient('b'), true);
+        assert.equal(editor.canPlaceGradient('c'), false);
+        assert.equal(editor.canPlaceGradient('d'), false);
+        assert.equal(editor.canPlaceGradient('zzz'), false);
+    });
+
+    it('複合パスの中の図形は真、一番下がロックされた複合パスの中は偽', () => {
+        const { editor } = setup([
+            { kind: 'group', id: 'g1', compound: true, children: [
+                { kind: 'shape', shape: makeRect('a', '#ff0000', 0) },
+                { kind: 'shape', shape: makeRect('b', '#00ff00', 200) }
+            ] },
+            { kind: 'group', id: 'g2', compound: true, children: [
+                { kind: 'shape', shape: makeRect('c', '#ff0000', 0), locked: true },
+                { kind: 'shape', shape: makeRect('d', '#00ff00', 200) }
+            ] }
+        ]);
+        assert.equal(editor.canPlaceGradient('b'), true);
+        assert.equal(editor.canPlaceGradient('d'), false);
+    });
+
+    it('呼んでも図形・選択・今の塗り・履歴が変わらない', () => {
+        const { model, history, editor } = setup([{ kind: 'shape', shape: makeRect('a') }, { kind: 'shape', shape: makeRect('b') }], ['b']);
+        const shapes = model.getShapes().map((shape) => shape.toJSON());
+        const style = structuredClone(model.getNewShapeStyle());
+        let count = 0;
+        model.onChange(() => { count += 1; });
+        editor.canPlaceGradient('a');
+        assert.deepEqual(model.getShapes().map((shape) => shape.toJSON()), shapes);
+        assert.deepEqual(model.getSelectedIds(), ['b']);
+        assert.deepEqual(model.getNewShapeStyle(), style);
+        assert.equal(history.canUndo(), false);
+        assert.equal(count, 0);
     });
 });
