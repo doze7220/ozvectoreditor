@@ -22,7 +22,8 @@
  * ■ 作り直しでの扱い
  *   図形を作り直す所（結合・閉じる・分割・区間の削除・頂点の追加と削除・角や区間の種類の切り替え・四角からパスへの作り直し・描き足し）は、
  *   元の図形の値をコンストラクタの最後の引数（fillGradient）へ渡す（漏れると単色に戻る）。
- *   輪郭の元（図形データの形）へは fillGradientEntry で写す。新しく描く図形と作成途中の置き換えは VectorModel が null を当てる。
+ *   輪郭の元（図形データの形）へは fillGradientEntry で写す。新しく描く図形と作成途中の置き換えは VectorModel が null を当てる
+ *   （今の塗りがグラデーションなら、描き終えて確定した後に edit/ShapeStyleEditor が初めの向き・範囲で置く）。
  *
  * ■ 置き場
  *   データの持ち方は io/DocumentSerializer.js・io/SpriteSerializer.js、描き方は本ファイルの fillCurrentPath（描き方の正本）・core/CompoundPathRenderer.js・

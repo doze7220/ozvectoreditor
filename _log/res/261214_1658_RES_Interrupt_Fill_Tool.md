@@ -147,7 +147,7 @@ Graphite の塗りつぶしツールを手本に、左のツールバー（ス�
         *   先頭の決まりのコメントの「初めの向き・範囲の正本は … `createInitialFillGradient`（使うのは `planFillTypeChange`・`placeSampledFillGradient` だけ）」に `placeFillGradientTemplate` を足し、「今の塗りのグラデーションの値（`FillGradientTemplate`）の作り方・置き方・切り替えも本ファイルが持つ」旨を1行足す。先頭の責務定義（3行以内）に「今の塗りのグラデーション（種類と2色）の値」を収める。`placeSampledFillGradient` は変えない。
         *   テスト：各関数の結果（凍結・新しいオブジェクト・引数を書き換えない）、`placeFillGradientTemplate` が同じ種類と2色の `placeSampledFillGradient` と同じ値になること、`planFillTemplateTypeChange` が単色→線形・円形／線形↔円形／グラデーション→単色／同じ種類（`null`）／塗りOFF（`color` が足される）／色が読めないとき控えの色、で `planFillTypeChange` と同じ色を返すこと、`replaceGradientTemplateColor` の両側。
         *   JSDoc の記載漏れが無いことを確かめ、RES の4章「タスク1」に作業内容を記入する。開発資料に影響が出たら2章の『開発資料の更新予定』に追記する（資料本体は変えない）。
-*   [ ] タスク2: 今の塗りにグラデーションを持たせる（`VectorModel` の `NewShapeStyle`）
+*   [x] タスク2: 今の塗りにグラデーションを持たせる（`VectorModel` の `NewShapeStyle`）
     *   **監査** : あり（モデルの状態の形の変更）
     *   **対象ファイル** :
         *   `./js/core/VectorModel.js` : 更新
@@ -327,7 +327,10 @@ Graphite の塗りつぶしツールを手本に、左のツールバー（ス�
 
 ### タスク2: 今の塗りにグラデーションを持たせる（`VectorModel` の `NewShapeStyle`）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/VectorModel.js`：typedef `NewShapeStyle` に `fillGradientTemplate`、`DEFAULT_NEW_SHAPE_STYLE`（`null`）・`NEW_SHAPE_STYLE_KEYS` に追加。`updateNewShapeStyle`・`startDraft`・`replaceDraft`・`#toShapeStyle`・`#toDraftStyle`・`DEFAULT_NEW_SHAPE_STYLE` の JSDoc を計画どおり直した（処理は変えず、作成途中の図形は `fillGradient: null` のまま）。
+    *   `js/shapes/FillGradient.js`：先頭の決まりのコメントのみ追記。
+    *   テスト：`VectorModel.fillGradient.test.js` に既定値・更新と通知・作成途中の図形が単色のままのテストを足し、`VectorModel.style.test.js` と `ShapeStyleEditor.test.js`（12か所）の `getNewShapeStyle()` 全体比較に `fillGradientTemplate: null` を足した。
+    *   `node --test`（全件合格）・`node tools/check-rules.js`（合格）を確認済み。
 
 ### タスク3: 何も選んでいないときの塗りの設定の表示を、今の塗りのグラデーションから求める（`StylePanelRules`）
 *   **作業内容** :

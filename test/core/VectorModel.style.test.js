@@ -58,6 +58,7 @@ test('直前に使った値は既定値で始まり、コピーを返す', () =>
         strokeJoin: 'miter',
         fillEnabled: false,
         fillColor: '#ffffff',
+        fillGradientTemplate: null,
     });
     const copy = model.getNewShapeStyle();
     copy.strokeWidth = 99;

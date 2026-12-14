@@ -84,3 +84,32 @@ test('getNewShapeStyleにfillGradientのキーが無い', () => {
     model.updateNewShapeStyle({ fillGradient: createGradient() });
     assert.equal(Object.prototype.hasOwnProperty.call(model.getNewShapeStyle(), 'fillGradient'), false);
 });
+
+test('今の塗りのグラデーションfillGradientTemplateは既定でnullで、updateNewShapeStyleで変わり通知は1回', () => {
+    const model = new VectorModel();
+    assert.equal(model.getNewShapeStyle().fillGradientTemplate, null);
+    let count = 0;
+    model.onChange(() => { count++; });
+    const template = { type: 'linear', startColor: '#ff0000', endColor: '#0000ff' };
+    assert.equal(model.updateNewShapeStyle({ fillGradientTemplate: template }), true);
+    assert.equal(count, 1);
+    assert.equal(model.getNewShapeStyle().fillGradientTemplate, template);
+    assert.equal(model.updateNewShapeStyle({ fillGradientTemplate: template }), false);
+    assert.equal(count, 1);
+    assert.equal(model.updateNewShapeStyle({ fillGradientTemplate: null }), true);
+    assert.equal(model.getNewShapeStyle().fillGradientTemplate, null);
+});
+
+test('fillGradientTemplateを持たせても作成途中の図形のfillGradientはnull（startDraft・replaceDraft・updateNewShapeStyle）', () => {
+    const model = new VectorModel();
+    const template = { type: 'radial', startColor: '#ff0000', endColor: '#0000ff' };
+    model.updateNewShapeStyle({ fillGradientTemplate: template, fillEnabled: true, fillColor: '#ff0000' });
+    model.startDraft(0, 0, 'rect');
+    assert.equal(model.getDraftShape().fillGradient, null);
+    const line = new Line(0, 0, 10, 10, '#000000', 2);
+    line.fillGradient = createGradient();
+    assert.equal(model.replaceDraft(line), true);
+    assert.equal(model.getDraftShape().fillGradient, null);
+    model.updateNewShapeStyle({ fillGradientTemplate: { type: 'linear', startColor: '#00ff00', endColor: '#000000' } });
+    assert.equal(model.getDraftShape().fillGradient, null);
+});
