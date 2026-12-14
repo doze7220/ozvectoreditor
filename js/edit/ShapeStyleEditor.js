@@ -1,11 +1,11 @@
 /**
- * 責務: オプションバーでの変更とスタイルをまとめて当てる入口（`D`・スポイト）を、選択中で変えられる図形（塗りは塗りの欄の対象＝`isFillable()`が真の形だけ。今はすべての図形。複合パスの中の図形は一番下の図形へ）と
- * 直前に使った値へ反映する編集操作（塗りの種類の切り替えを含む）と、カラーピッカーの開いた記録（線・塗り・グラデーションの始まり／終わりの色。映す・確定・取り消し）、オプションバーが覚えている色の保持、
- * キャンバスの上でグラデーションの向き・範囲を引く間の記録（ハンドルの照会・映す・戻す）を担う。DOMに触れない。
+ * 責務: オプションバーでの変更・スタイルをまとめて当てる入口（`D`・スポイト）・塗りつぶしツールのクリック（塗る・線を変える・拾う）を、反映先の図形（複合パスの中は一番下の図形へ）と直前に使った値（今の塗りのグラデーションを含む）へ反映する編集操作と、
+ * 描き終えた図形へ今の塗りのグラデーションを置く手順、カラーピッカーの開いた記録（映す・確定・取り消し）、オプションバーが覚えている色の保持、
+ * キャンバスの上でグラデーションの向き・範囲を引く間の記録を担う。DOMに触れない。
  */
 import { mapCompoundsByShape, resolveStyleTargets } from '../core/CompoundPathRules.js';
 import { createFillGradientTemplate, isFillType, placeFillGradientTemplate, planFillGradientHandleMove, planFillGradientRedraw, planFillTemplateTypeChange, planFillTypeChange, readFillGradientHandleView, readFillGradientTemplate, readGradientEndColor, readGradientStartColor, replaceGradientStopColor, replaceGradientTemplateColor } from './FillGradientRules.js';
-import { buildStylePanelView, isStrokeCap, isStrokeJoin, isStrokePosition, nextEnabledOnToggle, parseStrokeWidthInput, RESET_COLORS_STYLE, selectFillGradientShapes, selectStrokeCapShapes, selectStrokeJoinShapes, selectStrokePositionShapes, toColorInputValue } from './StylePanelRules.js';
+import { buildStylePanelView, isStrokeCap, isStrokeJoin, isStrokePosition, nextEnabledOnToggle, parseStrokeWidthInput, RESET_COLORS_STYLE, sampleStyleFromShape, selectFillGradientShapes, selectStrokeCapShapes, selectStrokeJoinShapes, selectStrokePositionShapes, toColorInputValue } from './StylePanelRules.js';
 
 /** グラデーションの色の欄が控えて戻す直前に使った値のキー（今の塗りのグラデーション・色・有無）。 */
 const GRADIENT_NEW_STYLE_KEYS = Object.freeze(['fillGradientTemplate', 'fillColor', 'fillEnabled']);
@@ -135,9 +135,10 @@ const COLOR_ITEMS = Object.freeze({
 /**
  * オプションバーでの変更と、スタイルをまとめて当てる入口（`applyStyle`・`resetColors`。`D`・スポイトが使う）を反映する編集操作のクラス。
  * 図形への反映の対象は「選択中で変えられる図形」（`model.getEditableSelectedShapes()`。隠れてもロックされてもいない図形）を`resolveStyleTargets`で読み替えたもの（複合パスの中の図形は、その複合パスの一番下の図形1つに読み替え、一番下の図形は塗りの対象にもなる。一番下がロックされた複合パスの分は外す）だけ。選択中の図形が変えられないものだけのときは、選択が無いときと同じ（直前に使った値だけが変わり、記録しない。オプションバーの表示も選択なしと同じ）。
+ * 例外として、塗りつぶしツールのメソッド（`paintFill`・`paintStroke`・`pickFill`・`pickStroke`）の反映先は選択ではなく渡された図形のid（`model.getEditableShapes()`にある図形を同じく`resolveStyleTargets`で読み替える）で、`applyNewShapeFillGradient`の反映先は渡された図形のid（`model.getShapes()`にある図形そのもの）。
  * 識別子の「Panel」の意味は`StylePanelRules`の先頭を見る。テスト名（`test/edit/ShapeStyleEditor.test.js`）の「パネル」「パネルが覚えている色」は、オプションバー・「オプションバーが覚えている色」（`#rememberedColors`）のこと。
- * 依存の制約：importは`../core/CompoundPathRules.js`の`mapCompoundsByShape`・`resolveStyleTargets`（`edit/ → core/`の状態を持たない規則）と`./FillGradientRules.js`・`./StylePanelRules.js`のみ。`model`（`getShapes`・`getEditableSelectedShapes`・`getCompoundPaths`・`getNewShapeStyle`・`updateNewShapeStyle`・`updateShapeStyles`だけを使う）と
- * `editRecorder`（`beginEdit()`・`commitEdit()`）、`measureGeometryBounds`（図形の線を含まない外枠。呼ぶのは塗りの種類を切り替えるとき（単色への切り替えや、種類が同じで変えない場合も含む）と、スポイトでグラデーションを置き直すとき、グラデーションの引き直しを始めるとき（単色の塗りの反映先だけ）だけ。図形が1つも無いときだけ`null`を返すので、塗りの反映先の図形1つ（または複合パス全体）を渡す限り`null`にならない）は注入で受け取る。知らないこと：DOM・図形種別の分岐・操作モード・`InputTracker`。
+ * 依存の制約：importは`../core/CompoundPathRules.js`の`mapCompoundsByShape`・`resolveStyleTargets`（`edit/ → core/`の状態を持たない規則）と`./FillGradientRules.js`・`./StylePanelRules.js`のみ。`model`（`getShapes`・`getEditableShapes`・`getEditableSelectedShapes`・`getCompoundPaths`・`getNewShapeStyle`・`updateNewShapeStyle`・`updateShapeStyles`だけを使う）と
+ * `editRecorder`（`beginEdit()`・`commitEdit()`）、`measureGeometryBounds`（図形の線を含まない外枠。呼ぶのは塗りの種類を切り替えるとき（単色への切り替えや、種類が同じで変えない場合も含む）と、スポイトでグラデーションを置き直すとき、塗りつぶしツールの塗る・描き終えた図形に置くとき、グラデーションの引き直しを始めるとき（単色の塗りの反映先だけ）だけ。図形が1つも無いときだけ`null`を返すので、塗りの反映先の図形1つ（または複合パス全体）を渡す限り`null`にならない）は注入で受け取る。知らないこと：DOM・図形種別の分岐・操作モード・`InputTracker`。
  * 図形の共通プロパティのスタイル7つ（`strokeColor`・`strokeWidth`・`strokePosition`・`strokeCap`・`strokeJoin`・`fillColor`・`fillGradient`）は読むが、書き換えは`model.updateShapeStyles`へ渡すだけ。
  * グラデーションの始まり／終わりの色の欄（`beginColorEdit('gradientStart'|'gradientEnd')`）の反映先は、塗りの反映先のうちグラデーションの図形（`selectFillGradientShapes`）だけ。選んでいて反映先が0個なら開けない。選んでいないときは今の塗りがグラデーションのときだけ開け、映すたびに今の塗りのグラデーション（始まりの色なら`fillColor`も）を差し替える。
  * 選んでいるときは図形へ映した後に`#rememberFillFromSelection()`で今の塗りへ覚える（［キャンセル］で図形と今の塗りが戻る。動かさずに［OK］で混在をそろえたときは今の塗りを変えない）。
@@ -175,9 +176,9 @@ export class ShapeStyleEditor {
 
     /**
      * @param {Object} deps - 依存
-     * @param {object} deps.model - `getShapes`・`getEditableSelectedShapes`・`getCompoundPaths`・`getNewShapeStyle`・`updateNewShapeStyle`・`updateShapeStyles`を持つモデル（`VectorModel`）
+     * @param {object} deps.model - `getShapes`・`getEditableShapes`・`getEditableSelectedShapes`・`getCompoundPaths`・`getNewShapeStyle`・`updateNewShapeStyle`・`updateShapeStyles`を持つモデル（`VectorModel`）
      * @param {{beginEdit: function(): void, commitEdit: function(): boolean}} deps.editRecorder - 編集操作の記録先（`HistoryManager`）
-     * @param {function(object[]): ({minX: number, minY: number, maxX: number, maxY: number}|null)} deps.measureGeometryBounds - 図形の線を含まない外枠を求める関数。呼ぶのは塗りの種類を切り替えるとき（単色への切り替えや、種類が同じで変えない場合も含む）と、スポイトでグラデーションを置き直すとき、グラデーションの引き直しを始めるとき（単色の塗りの反映先だけ）だけ。図形が1つも無いときだけ`null`を返すので、塗りの反映先の図形1つ（または複合パス全体）を渡す限り`null`にならない
+     * @param {function(object[]): ({minX: number, minY: number, maxX: number, maxY: number}|null)} deps.measureGeometryBounds - 図形の線を含まない外枠を求める関数。呼ぶのは塗りの種類を切り替えるとき（単色への切り替えや、種類が同じで変えない場合も含む）と、スポイトでグラデーションを置き直すとき、塗りつぶしツールの塗る・描き終えた図形に置くとき、グラデーションの引き直しを始めるとき（単色の塗りの反映先だけ）だけ。図形が1つも無いときだけ`null`を返すので、塗りの反映先の図形1つ（または複合パス全体）を渡す限り`null`にならない
      */
     constructor({ model, editRecorder, measureGeometryBounds }) {
         this.#model = model;
@@ -511,6 +512,126 @@ export class ShapeStyleEditor {
      */
     resetColors() {
         return this.applyStyle(RESET_COLORS_STYLE);
+    }
+
+    /**
+     * 塗りつぶしツールのクリック：図形を今の塗りで塗る。冒頭でカラーピッカーの開いた記録を暗黙に確定する。
+     * 反映先は`#resolveToolTargets`（選択ではなく`shapeId`の図形。複合パスの中なら一番下の図形）の塗りの反映先。
+     * 今の塗りが塗りなしなら`fillColor`だけを`null`にし（図形のグラデーションは変えない）、単色なら`fillColor`と`fillGradient: null`、
+     * グラデーションなら`fillColor`は始まりの色・`fillGradient`は図形ごとの初めの向き・範囲（`#fillExtentBounds`）で置いた今の塗りの種類と2色にする。
+     * 組み立ては`#collectStyleChanges`（`applyStyle`と共有）で、1件の編集操作で反映する（前後が同じなら`HistoryManager`が記録しない）。今の塗り・選択は変えない。
+     * @param {string} shapeId - 塗る図形のid（`model.getEditableShapes()`にあるもの）
+     * @returns {boolean} 受理したか（図形が無い・ロックされた・隠れた、塗りの反映先が無ければ`false`で何も変えない）
+     */
+    paintFill(shapeId) {
+        this.#finishColorEdit();
+        const targets = this.#resolveToolTargets(shapeId);
+        if (targets === null || targets.fillShapes.length === 0) {
+            return false;
+        }
+        const newStyle = this.#model.getNewShapeStyle();
+        let style;
+        if (!newStyle.fillEnabled) {
+            style = { fillColor: null };
+        } else if (newStyle.fillGradientTemplate === null) {
+            style = { fillColor: newStyle.fillColor, fillGradient: null };
+        } else {
+            style = { fillColor: newStyle.fillGradientTemplate.startColor, fillGradient: newStyle.fillGradientTemplate };
+        }
+        this.#applyToolChanges(this.#collectStyleChanges(style, targets));
+        return true;
+    }
+
+    /**
+     * 塗りつぶしツールの`Shift`＋クリック：図形の線の有無と色を今の線にする。冒頭でカラーピッカーの開いた記録を暗黙に確定する。
+     * 線ありなら今の線の色、なしなら`null`を`strokeColor`へ当てる（太さ・線の位置・端・角は変えない）。反映先・記録・今の線を変えないことは`paintFill`と同じ。
+     * @param {string} shapeId - 線を変える図形のid
+     * @returns {boolean} 受理したか（反映先が無ければ`false`で何も変えない）
+     */
+    paintStroke(shapeId) {
+        this.#finishColorEdit();
+        const targets = this.#resolveToolTargets(shapeId);
+        if (targets === null || targets.shapes.length === 0) {
+            return false;
+        }
+        const newStyle = this.#model.getNewShapeStyle();
+        this.#applyToolChanges(this.#collectStyleChanges({ strokeColor: newStyle.strokeEnabled ? newStyle.strokeColor : null }, targets));
+        return true;
+    }
+
+    /**
+     * 塗りつぶしツールの`Alt`＋クリック：図形の塗り（有無・色・グラデーションの種類と2色）を今の塗りに拾う。冒頭でカラーピッカーの開いた記録を暗黙に確定する。
+     * 反映先の塗りの図形（複合パスの中なら一番下の図形。値は複合パスのスタイルと同じ）を`sampleStyleFromShape`で読み、`#toNewShapeStylePatch`で今の塗りだけを変える。図形・選択・履歴は変えない。
+     * @param {string} shapeId - 拾う図形のid
+     * @returns {boolean} 受理したか（塗りの反映先が無ければ`false`で何も変えない）
+     */
+    pickFill(shapeId) {
+        this.#finishColorEdit();
+        const targets = this.#resolveToolTargets(shapeId);
+        if (targets === null || targets.fillShapes.length === 0) {
+            return false;
+        }
+        const sample = sampleStyleFromShape(targets.fillShapes[0]);
+        this.#model.updateNewShapeStyle(this.#toNewShapeStylePatch({ fillColor: sample.fillColor, fillGradient: readFillGradientTemplate(sample.fillGradient) }));
+        return true;
+    }
+
+    /**
+     * 塗りつぶしツールの`Shift`＋`Alt`＋クリック：図形の線の有無と色を今の線に拾う（太さ・線の位置・端・角は拾わない）。冒頭でカラーピッカーの開いた記録を暗黙に確定する。
+     * 反映先・図形・履歴を変えないことは`pickFill`と同じ。
+     * @param {string} shapeId - 拾う図形のid
+     * @returns {boolean} 受理したか（反映先が無ければ`false`で何も変えない）
+     */
+    pickStroke(shapeId) {
+        this.#finishColorEdit();
+        const targets = this.#resolveToolTargets(shapeId);
+        if (targets === null || targets.shapes.length === 0) {
+            return false;
+        }
+        this.#model.updateNewShapeStyle(this.#toNewShapeStylePatch({ strokeColor: targets.shapes[0].strokeColor }));
+        return true;
+    }
+
+    /**
+     * 描き終えて確定した図形へ、今の塗りのグラデーションをその図形の初めの向き・範囲で置く（`InputTracker`・`EndpointSnapper`が`commitDraft`の直後・`commitEdit`の前に呼ぶ）。
+     * 今の塗りのグラデーションが`null`、図形が`model.getShapes()`に無い、図形の`fillColor`が文字列でない（開いたまま描き終えた線・塗りなしで描いた図形）なら何もしない。
+     * 図形そのものへ当てる（`resolveStyleTargets`で読み替えない。複合パスの中へ描いても一番下の図形を変えない）。`#collectStyleChanges`の`updateShapeStyles`1回で`fillColor`（始まりの色）と`fillGradient`を置く。
+     * `#finishColorEdit`・`#recordEdit`を呼ばない理由：呼び出し側（`InputTracker`・`EndpointSnapper`）が開いた編集操作の中で呼ぶため。入れ子の`beginEdit`を起こさない。
+     * @param {string} shapeId - 確定した図形のid
+     */
+    applyNewShapeFillGradient(shapeId) {
+        const template = this.#model.getNewShapeStyle().fillGradientTemplate;
+        if (template === null) {
+            return;
+        }
+        const shape = this.#model.getShapes().find((candidate) => candidate.id === shapeId);
+        if (shape === undefined || typeof shape.fillColor !== 'string') {
+            return;
+        }
+        const changes = this.#collectStyleChanges({ fillColor: template.startColor, fillGradient: template }, { shapes: [shape], fillShapes: [shape] });
+        if (changes.length > 0) {
+            this.#model.updateShapeStyles(changes);
+        }
+    }
+
+    /**
+     * 塗りつぶしツールが使う反映先：`model.getEditableShapes()`にある`shapeId`の図形を`resolveStyleTargets`で読み替える（複合パスの中は一番下の図形、一番下が変えられない複合パスは空）。
+     * @param {string} shapeId - 図形のid
+     * @returns {{shapes: object[], fillShapes: object[]}|null} 反映先（図形が変えられる図形に無ければ`null`）
+     */
+    #resolveToolTargets(shapeId) {
+        const shape = this.#model.getEditableShapes().find((candidate) => candidate.id === shapeId);
+        return shape === undefined ? null : resolveStyleTargets([shape], this.#model.getCompoundPaths());
+    }
+
+    /**
+     * 塗りつぶしツールの図形への反映：変更があれば1件の編集操作で`updateShapeStyles`へ渡す（前後が同じなら`HistoryManager`が記録しない）。
+     * @param {Array<{id: string, style: object}>} changes - `#collectStyleChanges`の結果
+     */
+    #applyToolChanges(changes) {
+        if (changes.length > 0) {
+            this.#recordEdit(() => this.#model.updateShapeStyles(changes));
+        }
     }
 
     /**

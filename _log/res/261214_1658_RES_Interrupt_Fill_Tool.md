@@ -201,7 +201,7 @@ Graphite の塗りつぶしツールを手本に、左のツールバー（ス�
         *   クラスの JSDoc（「`setFillType` は直前に使った値を変えない」「グラデーションの色の欄…反映先が0個（選んでいないときを含む）なら開けない。直前に使った値は変えない」）と `COLOR_ITEMS` の直前の JSDoc（表の項目の説明・項目を足すときの手順）を直す。
         *   テスト：選んでいないときの `setFillType('linear'|'radial'|'solid')` で今の塗りが変わり（単色の色から始まり・アルファ0の終わり、塗りOFFからでも「あり」になる、線形↔円形で2色はそのまま、単色へ戻すと始まりの色の単色）、図形・履歴は変わらない。選んでいるときの `setFillType` の後に今の塗りが図形の種類と2色になり（単色にしたら `null`）、混在のとき一番手前のグラデーションの図形の値になる。グラデーションの色の欄：選んでいないとき単色なら開けない・グラデーションなら開けて映すと今の塗りの色が変わる・［キャンセル］で戻る・［OK］で残る（履歴は増えない）。選んでいるとき映すと図形と今の塗りが変わり、［キャンセル］で両方戻る。グラデーションのツールのドラッグ（`beginGradientDrag`〜`endGradientDrag`）で今の塗りが変わらない。
         *   JSDoc の記載漏れが無いことを確かめ、RES の4章「タスク5」に作業内容を記入する。開発資料に影響が出たら追記する。
-*   [ ] タスク6: 塗りつぶしツールの実体（塗る・線を変える・拾う）と、描き終えた図形に今の塗りのグラデーションを置く手順（`ShapeStyleEditor`）
+*   [x] タスク6: 塗りつぶしツールの実体（塗る・線を変える・拾う）と、描き終えた図形に今の塗りのグラデーションを置く手順（`ShapeStyleEditor`）
     *   **監査** : あり（新しい編集操作と、編集操作の中で呼ぶ手順）
     *   **対象ファイル** :
         *   `./js/edit/ShapeStyleEditor.js` : 更新
@@ -353,7 +353,9 @@ Graphite の塗りつぶしツールを手本に、左のツールバー（ス�
 
 ### タスク6: 塗りつぶしツールの実体（塗る・線を変える・拾う）と、描き終えた図形に今の塗りのグラデーションを置く手順（`ShapeStyleEditor`）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/edit/ShapeStyleEditor.js`：公開メソッド `paintFill`・`paintStroke`・`pickFill`・`pickStroke`（戻り値は受理したか。冒頭で `#finishColorEdit()`）と `applyNewShapeFillGradient(shapeId)`（`#finishColorEdit`・`#recordEdit` を呼ばず、`model.getShapes()` の図形そのものへ `updateShapeStyles` 1回）を足した。非公開の `#resolveToolTargets(shapeId)`（`getEditableShapes()` から探して `resolveStyleTargets` で読み替え。無ければ `null`）と `#applyToolChanges(changes)`（変更があれば `#recordEdit` で1件）を足した。組み立ては `#collectStyleChanges`、今の塗り・線への写し方は `#toNewShapeStylePatch` を共有（`sampleStyleFromShape` を import）。先頭の責務定義・クラス・コンストラクタの JSDoc（`getEditableShapes`・`measureGeometryBounds` の呼ぶ場面・反映先が選択でないメソッド）を直した。
+    *   `test/edit/ShapeStyleEditor.fillTool.test.js`（新規・16件）：単色・グラデーション（初めの向き・範囲）・塗りなし、開いた線、複合パス（一番下の図形・外枠は複合パス全体）、ロック・無いid、`paintStroke` の有無と色だけ、`pickFill`・`pickStroke`（図形・履歴不変）、`applyNewShapeFillGradient`（編集操作を開閉しない・単色/`null`/無い図形は何もしない・複合パスの一番下は変えない）。
+    *   `node --test`（6732件合格）・`node tools/check-rules.js`（合格）を確認済み。
 
 ### タスク7: ペン・曲線のツール・フリーハンドで描き終えた線の確定で、今の塗りのグラデーションを置く補助を呼ぶ（`EndpointSnapper`）
 *   **作業内容** :
@@ -403,3 +405,5 @@ Graphite の塗りつぶしツールを手本に、左のツールバー（ス�
 *   **目視で確かめてほしい所**（`node --test` で確かめられない）：左のツールバーの `🪣` の位置と押し込み、塗りつぶしツールの間のカーソル（`crosshair`）・ホバーの強調（複合パスの中は当たった図形の強調）・外枠が出ないこと、押したまま引いて離しても塗られないこと、`Space`＋ドラッグ・中ボタン・ホイールが働くこと、`F`／`V` の持ち替えで選択が残ること、描き終えた四角・円・閉じた線にグラデーションが付くこと。
 *   **タスク3の注意点**：`PanelNewShapeStyle.fillGradientTemplate` は省略可（既存の呼び出し・テストが持たなくても `null` 扱い）。選んでいないときの色の欄の控えの色は今の塗りの `fillColor`（読めなければ覚えている色）で、グラデーション時はタスク5で `fillColor` を始まりの色にそろえるので始まりの色の欄と一致する。開発資料への影響なし。
 *   **タスク5の注意点**：選んでいるときのグラデーションの色の欄は、映すたびに `#rememberFillFromSelection()`（混在なら一番手前のグラデーションの図形の値）で覚えるので、［キャンセル］は控えた値（`originalNewStyle`）を `updateNewShapeStyle` へ丸ごと戻す。`#setEnabled` は表の `enabledKey` を使う（グラデーションの項目は `null` で `#setEnabled` の対象外）。開発資料への影響なし。
+*   **タスク6の注意点**：`pickFill` は手本の塗りがOFF（`fillColor: null`）でも `fillGradientTemplate` に図形のグラデーションを覚え、有無を `false` にする（`applyStyle` と同じ写し方）。`applyNewShapeFillGradient` の外枠は `#fillExtentBounds` なので、複合パスの一番下の図形そのものへ置く場合だけ複合パス全体の外枠になる。開発資料への影響なし。
+*   **タスク6の監査修正**：`ShapeStyleEditor` のクラス JSDoc の「識別子の「Panel」」の行頭に ` * ` を戻し、`ShapeStyleEditor.fillTool.test.js` の `applyNewShapeFillGradient` 最初のテストから未使用の `editor` と `assert.ok(editor)` を外した。
