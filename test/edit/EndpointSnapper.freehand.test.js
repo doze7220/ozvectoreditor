@@ -37,9 +37,10 @@ function shapeItem(shape) {
  * @param {Array<Object>} items モデルへ入れるアイテム
  * @param {(length: number) => number} [screenLengthToWorld] 画面上の長さ→ワールド座標の長さの換算（既定は等倍）
  * @param {number} [tolerance] 精度（画面上のpx。既定は2）
+ * @param {(shapeId: string) => void} [applyNewShapeFillGradient] 描き終えた図形へ今の塗りのグラデーションを置く注入関数（既定は省く）
  * @returns {{ model: VectorModel, snapper: EndpointSnapper, counts: {begin: number, commit: number} }} 実物と回数
  */
-function setup(items, screenLengthToWorld = (length) => length, tolerance = 2) {
+function setup(items, screenLengthToWorld = (length) => length, tolerance = 2, applyNewShapeFillGradient = undefined) {
     const model = new VectorModel();
     model.replaceAllShapes(items);
     const counts = { begin: 0, commit: 0 };
@@ -47,7 +48,7 @@ function setup(items, screenLengthToWorld = (length) => length, tolerance = 2) {
         beginEdit: () => { counts.begin += 1; },
         commitEdit: () => { counts.commit += 1; return true; }
     };
-    const snapper = new EndpointSnapper({ model, editRecorder, screenLengthToWorld, getFreehandTolerance: () => tolerance });
+    const snapper = new EndpointSnapper({ model, editRecorder, screenLengthToWorld, getFreehandTolerance: () => tolerance, applyNewShapeFillGradient });
     return { model, snapper, counts };
 }
 
@@ -170,4 +171,74 @@ test('跡を書き換えない', () => {
     const copy = trace.map((point) => ({ x: point.x, y: point.y }));
     snapper.commitFreehandLine(trace, 'freehand');
     assert.deepEqual(trace, copy);
+});
+
+/**
+ * 注入関数の呼び出しを、beginEdit・commitEditとの前後関係つきで記録する組み立て。
+ * @param {Array<Object>} items モデルへ入れるアイテム
+ * @returns {{ model: VectorModel, snapper: EndpointSnapper, log: Array<string> }} 実物と呼び出しの記録
+ */
+function setupWithApplyLog(items) {
+    const model = new VectorModel();
+    model.replaceAllShapes(items);
+    const log = [];
+    const editRecorder = {
+        beginEdit: () => { log.push('begin'); },
+        commitEdit: () => { log.push('commit'); return true; }
+    };
+    const snapper = new EndpointSnapper({
+        model,
+        editRecorder,
+        screenLengthToWorld: (length) => length,
+        getFreehandTolerance: () => 2,
+        applyNewShapeFillGradient: (id) => { log.push(`apply:${id}:${model.getShapes().some((s) => s.id === id)}`); }
+    });
+    return { model, snapper, log };
+}
+
+test('今の塗りのグラデーションの注入: フリーハンドの確定でbeginEditとcommitEditの間に確定した図形のidで1回呼ばれる', () => {
+    const { model, snapper, log } = setupWithApplyLog([]);
+    assert.equal(snapper.commitFreehandLine(makeLTrace(), 'freehand'), true);
+    const id = model.getShapes()[0].id;
+    assert.deepEqual(log, ['begin', `apply:${id}:true`, 'commit']);
+});
+
+test('今の塗りのグラデーションの注入: ペンの吸い付きなしで終えた線・始点で閉じた線の確定で1回ずつ呼ばれる', () => {
+    const open = setupWithApplyLog([]);
+    open.model.startDraft(100, 100, 'pen');
+    open.model.updateDraft(150, 100);
+    assert.equal(open.snapper.clickDrawnLine(null, null, 'pen'), true);
+    open.model.updateDraft(250, 100);
+    open.snapper.finishDrawnLine(null, 'pen');
+    const openId = open.model.getShapes()[0].id;
+    assert.deepEqual(open.log, ['begin', `apply:${openId}:true`, 'commit']);
+
+    const closed = setupWithApplyLog([]);
+    closed.model.startDraft(100, 100, 'pen');
+    closed.model.updateDraft(150, 100);
+    assert.equal(closed.snapper.clickDrawnLine(null, null, 'pen'), true);
+    closed.model.updateDraft(150, 200);
+    assert.equal(closed.snapper.clickDrawnLine(null, null, 'pen'), true);
+    closed.model.updateDraft(100, 100);
+    assert.equal(closed.snapper.clickDrawnLine(null, { kind: 'drawnStart', x: 100, y: 100 }, 'pen'), false);
+    const closedId = closed.model.getShapes()[0].id;
+    assert.deepEqual(closed.log, ['begin', `apply:${closedId}:true`, 'commit']);
+});
+
+test('今の塗りのグラデーションの注入: 端点への描き足し・結合では呼ばれない', () => {
+    const { model, snapper, log } = setupWithApplyLog([shapeItem(makeLine('a', 0, 0, 100, 0))]);
+    model.startDraft(100, 0, 'pen');
+    model.updateDraft(150, 0);
+    const start = { shapeId: 'a', end: 'end', x: 100, y: 0 };
+    assert.equal(snapper.clickDrawnLine(start, null, 'pen'), true);
+    model.updateDraft(250, 0);
+    snapper.finishDrawnLine(start, 'pen');
+    assert.deepEqual(log, ['begin', 'commit']);
+});
+
+test('今の塗りのグラデーションの注入を省いても、今どおり確定する', () => {
+    const { model, snapper, counts } = setup([], (length) => length, 2, undefined);
+    assert.equal(snapper.commitFreehandLine(makeLTrace(), 'freehand'), true);
+    assert.equal(model.getShapes().length, 1);
+    assert.deepEqual(counts, { begin: 1, commit: 1 });
 });

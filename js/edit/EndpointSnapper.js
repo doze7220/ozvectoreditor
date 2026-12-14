@@ -61,6 +61,7 @@ import { isFreehandTool, resolveFreehandFitLengths, buildFreehandPath, buildFree
  *   - importは`../shapes/EndpointSnapRules.js`・`../shapes/PathJoinRules.js`・`../shapes/VertexSnapRules.js`・`../shapes/DrawnLinePressRules.js`・`../shapes/FreehandRules.js`のみ（`edit/`の例外）。
  *     VectorModel・HistoryManagerはimportせず、インスタンスを注入で受け取る。`model`は`getShapes`（変えられなくなった図形の判定だけ）・`getEditableShapes`・`getDraftShape`・`cancelDraft`・`replaceShape`・`replaceDraft`・`commitDraft`・`setSelection`（終えた結果の線を選ぶ）・`startDraft`（フリーハンドの確定の前の仮の作成途中の図形だけ）のみ使う（`updateDraft`は使わない）。
  *   - InputTrackerには依存しない。DOMに触れない。
+ *   - 省ける注入`applyNewShapeFillGradient(shapeId)`は、`#commitDrawnShape`が`commitDraft`の直後・`commitEdit`の前に確定した図形のidで1回呼ぶ（`main.js`が`ShapeStyleEditor.applyNewShapeFillGradient`をつなぐ。今の塗りのグラデーションの置き方はここでは知らない）。
  *   - 吸い付く先・結合の対象は変えられる図形（`model.getEditableShapes()`）だけ。隠れている・ロックされている図形の端点・頂点には吸い付かず、結合・描き足しもしない。
  *   - 吸い付くだけ（`VertexSnap`）は結合に使わない。`#toUsableSnap`が`null`と同じに扱うため、`commitDrawnLine`・`clickDrawnLine`・`finishDrawnLine`・`joinDraggedEndpoint`では結合・描き足し・閉じるにならない。
  *   - 図形種別の分岐・図形固有のプロパティ名・idの形式・操作モードの知識を持たない（読むのは共通プロパティ`id`のみ）。
@@ -135,18 +136,26 @@ export class EndpointSnapper {
     #getFreehandTolerance;
 
     /**
+     * 描き終えた図形のidを受け取り、今の塗りのグラデーションを置く注入関数（実体はShapeStyleEditor）。省かれたときは何もしない関数。
+     * @type {(shapeId: string) => void}
+     */
+    #applyNewShapeFillGradient;
+
+    /**
      * @param {Object} deps - 依存オブジェクト
      * @param {import('../core/VectorModel.js').VectorModel} deps.model - 図形一式と作成途中の図形を保持するモデル
      * @param {import('./ShapeInserter.js').EditRecorder} deps.editRecorder - 編集操作の記録先（実体はHistoryManager）
      * @param {(length: number) => number} deps.screenLengthToWorld - 画面上の長さ→ワールド座標の長さの換算関数
      * @param {() => number} [deps.getFreehandTolerance] - フリーハンドの精度（当てはめの許容誤差。画面上のpx）を呼び出しのたびに返す関数。
      *     省くと許容誤差が数でなくなり、当てはめが`null`になって線を作らない（`commitFreehandLine`が`false`）
+     * @param {(shapeId: string) => void} [deps.applyNewShapeFillGradient] - 描き終えた図形のidを渡して今の塗りのグラデーションを置かせる関数（`#commitDrawnShape`の編集操作の中で1回呼ぶ）。省くと何もしない
      */
-    constructor({ model, editRecorder, screenLengthToWorld, getFreehandTolerance }) {
+    constructor({ model, editRecorder, screenLengthToWorld, getFreehandTolerance, applyNewShapeFillGradient }) {
         this.#model = model;
         this.#editRecorder = editRecorder;
         this.#screenLengthToWorld = screenLengthToWorld;
         this.#getFreehandTolerance = getFreehandTolerance;
+        this.#applyNewShapeFillGradient = applyNewShapeFillGradient ?? (() => {});
     }
 
     /**
@@ -871,8 +880,9 @@ export class EndpointSnapper {
 
     /**
      * 吸い付きなしで終えた線を、直前に使った値のスタイル・新しいidで確定する（記録は1件）。
-     * `model.replaceDraft(shape)` → `editRecorder.beginEdit()` → `model.commitDraft({ atInsertTarget: true })`（描き込む先（行の上・フォルダの中・一番下）へ入る。描き込む先が無ければ最前面）→ `editRecorder.commitEdit()` →
-     * `model.setSelection([shape.id], { keepsCollapsed: true })`。
+     * `model.replaceDraft(shape)` → `editRecorder.beginEdit()` → `model.commitDraft({ atInsertTarget: true })`（描き込む先（行の上・フォルダの中・一番下）へ入る。描き込む先が無ければ最前面）→
+     * `applyNewShapeFillGradient(shape.id)`（編集操作の中。取り消しは1件のまま）→ `editRecorder.commitEdit()` → `model.setSelection([shape.id], { keepsCollapsed: true })`。
+     * 今の塗りのグラデーションの置き方は知らない。描き終えた図形のidを渡すだけ（`#reflectDrawnJoin`の描き足し・結合・閉じるでは呼ばない）。
      * 記録の確定の後に、確定した図形だけを選ぶ（記録の中身を変えないため確定の後。描き込む先は確定した図形の行の上のまま。閉じたフォルダは開かない）。
      * @param {Object} shape 終えた線（`buildFinishedDrawnLine`の結果か`buildFreehandPath`の結果）
      */
@@ -880,6 +890,7 @@ export class EndpointSnapper {
         this.#model.replaceDraft(shape);
         this.#editRecorder.beginEdit();
         this.#model.commitDraft({ atInsertTarget: true });
+        this.#applyNewShapeFillGradient(shape.id);
         this.#editRecorder.commitEdit();
         this.#model.setSelection([shape.id], { keepsCollapsed: true });
     }
