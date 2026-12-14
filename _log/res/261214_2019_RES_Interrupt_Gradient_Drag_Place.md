@@ -139,7 +139,7 @@ Graphite のグラデーションのツールを手本に、グラデーショ�
         *   `VectorModel.setSelectionByUser` の JSDoc の1行目（呼び出し元を「`InputTracker`の`#applySelectionChange`（クリック・範囲選択・`Ctrl`+クリック）と…だけ」と限る記述）の括弧の中に「グラデーションのツールで図形の上から引いて置く」を足す（`#startGradientDrag` が `#applySelectionChange(change, false)` 経由でこの口を呼ぶため）。ほかの記述・処理は変えない。
         *   `InputTracker`・`main.js` にはテストを置かない（テストプレイで確かめる）。`node --test` と `node tools/check-rules.js` が通ることを確かめる。
         *   JSDoc の記載漏れがないことを確かめ、本RESの「4. 詳細作業内容」を記入する。開発資料に影響が出る場合は『開発資料の更新予定』へ追記する。
-*   [ ] タスク5: JSDoc の記載漏れと古い記述が残っていないことを確かめ、作業レポートを完成させる
+*   [x] タスク5: JSDoc の記載漏れと古い記述が残っていないことを確かめ、作業レポートを完成させる
     *   **監査** : なし（確認と文書の記入だけ）
     *   **対象ファイル** :
         *   `./js/core/PressActionRules.js`・`./js/core/SelectionRules.js`・`./js/core/InputTracker.js`・`./js/edit/ShapeStyleEditor.js`・`./js/edit/FillGradientRules.js`・`./js/main.js`・`./js/core/VectorModel.js`（`setSelectionByUser` の JSDoc だけ） :（必要なときだけコメントを更新）
@@ -196,7 +196,10 @@ Graphite のグラデーションのツールを手本に、グラデーショ�
 
 ### タスク5: JSDoc の記載漏れと古い記述が残っていないことを確かめ、作業レポートを完成させる
 *   **作業内容** :
-    *   (未記入)
+    *   変更箇所（`PressActionRules.resolveGradientPressAction`・`SelectionRules.resolveGradientPlaceSelection`・`InputTracker` の `canPlaceGradient`・`#startGradientDrag`・`#restoreGradientSelection` ほか・`ShapeStyleEditor.canPlaceGradient`・`FillGradientRules.planFillGradientRedraw`・`main.js` の注入・`VectorModel.setSelectionByUser`）の JSDoc（`@param`・`@returns`）があること、各ファイル先頭の責務定義が3行以内で変更に合っていることを確かめた。
+    *   「引き直しの反映先は押した図形ではなく今の選択」「図形の上も何も無い所も今の選択を引き直す」「次の5つ」などの古い記述を `js/` 全体で `Grep` した。残っていたのは、図形の無い所から引くときだけ今の選択を引き直すという今の形の記述（`InputTracker`・`PressActionRules`）だけで、直す所は無かった。コードは変えていない。
+    *   4章を全タスク分そろえた。『開発資料の更新予定』は「特になし」のままでよい。
+    *   `node --test` は fail 0（6781件）、`node tools/check-rules.js` は終了コード0。
 
 ## 5. 懸念事項・要確認ポイント
 *   **中断で戻す選択の細部（要確認）**：中断では `model.setSelection(押す前の図形のid, { groupIds: 押す前の選んでいるフォルダ, keepsCollapsed: true })` で戻す（取り消しの復元 `SnapshotAdapter.restore` と同じ戻し方）。図形の選択と選んでいるフォルダは押す前のとおりに戻るが、次の2つは今ある選択の口では元どおりにならない。
