@@ -118,6 +118,7 @@ const STROKE_JOIN_VALUES = Object.freeze(['miter', 'round', 'bevel']);
  * @property {string} strokePosition - 線の位置（`'inside'`・`'center'`・`'outside'`）
  * @property {string} strokeCap - 線の端（`'butt'`・`'round'`・`'square'`）
  * @property {string} strokeJoin - 線の角（`'miter'`・`'round'`・`'bevel'`）
+ * @property {import('./FillGradientRules.js').FillGradientTemplate|null} [fillGradientTemplate] - 今の塗りのグラデーション（種類と2色。`null`または省略＝単色。選んでいないときの塗りの設定の表示に使う）
  */
 
 /**
@@ -386,19 +387,17 @@ function buildStrokeOptionsView(targetShapes, newShapeStyle) {
 }
 
 /**
- * グラデーションの色の欄（始まり・終わり）1つの表示内容を求める。
- * グラデーションの図形が無ければ`{color: fallbackColor, colorNote: '', disabled: true}`。
- * あれば色は一番手前（配列の最後）の図形の色の変換結果（変換できなければ`fallbackColor`）、補足は色の文字列の種類が2つ以上なら`'mixed'`・1つで変換できなければ`'unsupported'`・それ以外`''`、`disabled: false`。
- * @param {object[]} gradientShapes - 反映先のグラデーションの図形（描画順）
- * @param {function(object): (string|null)} readColor - グラデーションから色を読む関数
+ * グラデーションの色の欄（始まり・終わり）1つの表示内容を、色の文字列の並びから求める（図形の選択中と、今の塗り（選んでいないとき）で共有する）。
+ * 並びが空なら`{color: fallbackColor, colorNote: '', disabled: true}`。
+ * あれば色は一番手前（配列の最後）の色の変換結果（変換できなければ`fallbackColor`）、補足は色の文字列の種類が2つ以上なら`'mixed'`・1つで変換できなければ`'unsupported'`・それ以外`''`、`disabled: false`。
+ * @param {Array<(string|null)>} colors - 色の文字列の並び（描画順。一番手前が最後。図形なら反映先のグラデーションの図形から読んだ色、今の塗りなら1つの色）
  * @param {string} fallbackColor - 色の欄に出す控えの色
  * @returns {GradientColorView} 表示内容
  */
-function buildGradientColorView(gradientShapes, readColor, fallbackColor) {
-    if (gradientShapes.length === 0) {
+function buildGradientColorView(colors, fallbackColor) {
+    if (colors.length === 0) {
         return { color: fallbackColor, colorNote: '', disabled: true };
     }
-    const colors = gradientShapes.map((shape) => readColor(shape.fillGradient));
     const converted = toColorInputValue(colors[colors.length - 1]);
     let colorNote = '';
     if (new Set(colors).size >= 2) {
@@ -411,18 +410,22 @@ function buildGradientColorView(gradientShapes, readColor, fallbackColor) {
 
 /**
  * 塗りの設定の表示内容（`fillSettings`）を求める。
- * 種類：選んでいない（`hasSelection`が偽）なら`{value: 'solid', disabled: {solid: false, linear: true, radial: true}}`、塗りの反映先が0個なら`{value: null, disabled: すべてtrue}`、
+ * 種類：選んでいない（`hasSelection`が偽）なら今の塗りのグラデーション（`template`）から決め、`{value: template ? template.type : 'solid', disabled: すべてfalse}`（3つとも押せる）、
+ * 塗りの反映先が0個なら`{value: null, disabled: すべてtrue}`、
  * それ以外は反映先の種類（`readFillType`）がそろっていればその値・そろっていなければ`null`で`disabled`はすべて`false`。
- * 色の欄・見本・`opensPanel`はグラデーションの図形（`selectFillGradientShapes`）から決める（一番手前の図形の値）。
+ * 色の欄・見本・`opensPanel`は、選んでいるときはグラデーションの図形（`selectFillGradientShapes`）の一番手前の図形の値、
+ * 選んでいないときは`template`の2色（`template`が`null`＝単色なら色の欄は`fallbackColor`で押せず、見本なし・`opensPanel`は`false`。`template`があれば色の欄は押せて見本はその種類と2色・`opensPanel`は`true`）から決める。
+ * 色の欄の求め方は`buildGradientColorView`で共有する（読めない色は控えの色と`'unsupported'`）。
  * @param {boolean} hasSelection - 図形を1個以上選んでいるか
  * @param {object[]} fillShapes - 塗りの反映先の図形（選んでいなければ空）
  * @param {string} fallbackColor - 色の欄に出す控えの色（`fill.color`）
+ * @param {import('./FillGradientRules.js').FillGradientTemplate|null} template - 今の塗りのグラデーション（選んでいるときは見ない。`null`＝単色）
  * @returns {FillSettingsView} 表示内容
  */
-function buildFillSettingsView(hasSelection, fillShapes, fallbackColor) {
+function buildFillSettingsView(hasSelection, fillShapes, fallbackColor, template) {
     let type;
     if (!hasSelection) {
-        type = { value: 'solid', disabled: { solid: false, linear: true, radial: true } };
+        type = { value: template ? template.type : 'solid', disabled: { solid: false, linear: false, radial: false } };
     } else if (fillShapes.length === 0) {
         type = { value: null, disabled: { solid: true, linear: true, radial: true } };
     } else {
@@ -430,15 +433,29 @@ function buildFillSettingsView(hasSelection, fillShapes, fallbackColor) {
         const same = fillShapes.every((shape) => readFillType(shape.fillGradient) === first);
         type = { value: same ? first : null, disabled: { solid: false, linear: false, radial: false } };
     }
-    const gradientShapes = selectFillGradientShapes(fillShapes);
-    const startColor = buildGradientColorView(gradientShapes, readGradientStartColor, fallbackColor);
-    const endColor = buildGradientColorView(gradientShapes, readGradientEndColor, fallbackColor);
-    let swatchGradient = null;
-    if (gradientShapes.length > 0) {
-        const front = gradientShapes[gradientShapes.length - 1].fillGradient;
-        swatchGradient = { type: front.type, startColor: startColor.color, endColor: endColor.color };
+    let frontType = null;
+    let startColors = [];
+    let endColors = [];
+    if (!hasSelection) {
+        if (template) {
+            frontType = template.type;
+            startColors = [template.startColor];
+            endColors = [template.endColor];
+        }
+    } else {
+        const gradientShapes = selectFillGradientShapes(fillShapes);
+        if (gradientShapes.length > 0) {
+            frontType = gradientShapes[gradientShapes.length - 1].fillGradient.type;
+        }
+        startColors = gradientShapes.map((shape) => readGradientStartColor(shape.fillGradient));
+        endColors = gradientShapes.map((shape) => readGradientEndColor(shape.fillGradient));
     }
-    return { type, startColor, endColor, swatchGradient, opensPanel: gradientShapes.length > 0 };
+    const startColor = buildGradientColorView(startColors, fallbackColor);
+    const endColor = buildGradientColorView(endColors, fallbackColor);
+    const swatchGradient = frontType === null
+        ? null
+        : { type: frontType, startColor: startColor.color, endColor: endColor.color };
+    return { type, startColor, endColor, swatchGradient, opensPanel: frontType !== null };
 }
 
 /**
@@ -466,7 +483,7 @@ function resolveGradientFillNote(fillShapes) {
  * 塗りは`fillableShapes`（省くと`selectedShapes`のうち`isFillable()`が真の図形）だけで決め、1つも無ければ無効（`disabled: true`・`enabled: false`・`color: rememberedColors.fill`）。
  * 線の設定の小パネルの選択の欄（`strokeOptions`）は`buildPositionOptionView`・`buildEffectiveOptionView`の判定で決める（位置は線の位置を選べる図形、端は`selectStrokeCapShapes`・角は`selectStrokeJoinShapes`の図形で決める）。
  * 読むのは図形の共通プロパティ`strokeColor`・`strokeWidth`・`strokePosition`・`strokeCap`・`strokeJoin`・`fillColor`・`fillGradient`と`isFillable()`・`getStrokeCapJoinUse()`だけ。
- * 塗りの設定（`fillSettings`）は`buildFillSettingsView`で決める。グラデーションの図形があるとき`fill.colorNote`は、反映先がすべてグラデーションの図形で種類・始まりの色・終わりの色が同じなら`''`、それ以外は`'mixed'`（`fill`のほかのキーは変えない）。
+ * 塗りの設定（`fillSettings`）は`buildFillSettingsView`で決める（選んでいないときは`newShapeStyle.fillGradientTemplate`から。種類は3つとも押せ、色の欄・見本・`opensPanel`は今の塗りがグラデーションのときだけ有効）。グラデーションの図形があるとき`fill.colorNote`は、反映先がすべてグラデーションの図形で種類・始まりの色・終わりの色が同じなら`''`、それ以外は`'mixed'`（`fill`のほかのキーは変えない）。
  * @param {Object} params - 引数
  * @param {object[]} params.selectedShapes - 選択中の図形（描画順＝重なり順で最も手前が最後）
  * @param {object[]} [params.fillableShapes] - 塗りの欄を決める図形（省くと`selectedShapes`のうち`isFillable()`が真のもの）
@@ -481,7 +498,8 @@ export function buildStylePanelView({ selectedShapes, fillableShapes, newShapeSt
             strokeWidth: newShapeStyle.strokeWidth,
             fill: newShapeColorView(newShapeStyle.fillEnabled, newShapeStyle.fillColor, rememberedColors.fill),
             strokeOptions: buildStrokeOptionsView([], newShapeStyle),
-            fillSettings: buildFillSettingsView(false, [], toColorInputValue(newShapeStyle.fillColor) ?? rememberedColors.fill),
+            fillSettings: buildFillSettingsView(
+                false, [], toColorInputValue(newShapeStyle.fillColor) ?? rememberedColors.fill, newShapeStyle.fillGradientTemplate ?? null),
         };
     }
     const firstWidth = selectedShapes[0].strokeWidth;
@@ -490,7 +508,7 @@ export function buildStylePanelView({ selectedShapes, fillableShapes, newShapeSt
     const fill = fillShapes.length === 0
         ? { enabled: false, color: rememberedColors.fill, colorNote: '', disabled: true }
         : { ...resolveColorView(fillShapes, 'fillColor', rememberedColors.fill), disabled: false };
-    const fillSettings = buildFillSettingsView(true, fillShapes, fill.color);
+    const fillSettings = buildFillSettingsView(true, fillShapes, fill.color, null);
     if (fillSettings.opensPanel) {
         fill.colorNote = resolveGradientFillNote(fillShapes);
     }

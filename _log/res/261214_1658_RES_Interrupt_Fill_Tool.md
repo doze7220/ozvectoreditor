@@ -163,7 +163,7 @@ Graphite の塗りつぶしツールを手本に、左のツールバー（ス�
         *   `FillGradient.js` の先頭の決まりのコメントの「新しく描く図形と作成途中の置き換えは VectorModel が null を当てる」の後に「（今の塗りがグラデーションなら、描き終えて確定した後に edit/ShapeStyleEditor が初めの向き・範囲で置く）」を足す。
         *   テスト：既定の `getNewShapeStyle().fillGradientTemplate` が `null`、`updateNewShapeStyle({ fillGradientTemplate: 値 })` で変わり通知が1回・同じ参照では `false`、`fillGradientTemplate` を持たせても作成途中の図形（`startDraft`・`replaceDraft`・作成途中があるときの `updateNewShapeStyle`）の `fillGradient` は `null`。`getNewShapeStyle()` の全体を比べているテストは新しいキーを足して直す。
         *   JSDoc の記載漏れが無いことを確かめ、RES の4章「タスク2」に作業内容を記入する。開発資料に影響が出たら追記する。
-*   [ ] タスク3: 何も選んでいないときの塗りの設定の表示を、今の塗りのグラデーションから求める（`StylePanelRules`）
+*   [x] タスク3: 何も選んでいないときの塗りの設定の表示を、今の塗りのグラデーションから求める（`StylePanelRules`）
     *   **監査** : あり（表示の規則の変更）
     *   **対象ファイル** :
         *   `./js/edit/StylePanelRules.js` : 更新
@@ -334,7 +334,9 @@ Graphite の塗りつぶしツールを手本に、左のツールバー（ス�
 
 ### タスク3: 何も選んでいないときの塗りの設定の表示を、今の塗りのグラデーションから求める（`StylePanelRules`）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/edit/StylePanelRules.js`：typedef `PanelNewShapeStyle` に `fillGradientTemplate`（省略可・`null`/省略＝単色）を足した。`buildFillSettingsView` に第4引数 `template` を足し、選んでいないときは種類を `template ? template.type : 'solid'`・3つとも押せる、色の欄・見本・`opensPanel` を今の塗りの2色から決める（選んでいるときは `template` を見ず結果は同じ）。`buildGradientColorView` は色の文字列の並び（描画順）と控えの色から求める形に直し、図形（`readGradientStartColor`・`readGradientEndColor` で読んだ並び）と今の塗り（1色）で共有した。`buildStylePanelView` は選んでいないとき `newShapeStyle.fillGradientTemplate ?? null` を渡す。関連 JSDoc を直した。
+    *   `test/edit/StylePanelRules.test.js`：選んでいないときの期待を新しい決まりに直し、今の塗りが単色・線形/円形・読めない色・選んでいるときは見ない、のテストを足した。
+    *   `node --test`（6700件合格）・`node tools/check-rules.js`（合格）を確認済み。
 
 ### タスク4: `applyStyle` の組み立てを切り出し、`D`・スポイトで今の塗りのグラデーションも当てる（`ShapeStyleEditor`）
 *   **作業内容** :
@@ -394,3 +396,4 @@ Graphite の塗りつぶしツールを手本に、左のツールバー（ス�
 *   **`EndpointSnapper` を変えること**：REQ の【関係する範囲】に挙がっていないが、描き終えた線の確定がここにあり、通知を足さないとペン・曲線のツール・フリーハンドで閉じた線にグラデーションが付かない（要件5）。注入を1つ足し、`#commitDrawnShape` の順番に1行足すだけにした。
 *   **`Shift`＋`Alt`**：Windows で複数の入力言語を入れていると、`Alt`＋`Shift` が入力言語の切り替えになることがある（OS の設定）。本REQでは対処しない。テストプレイで切り替わって困るときは発注者に報告する。
 *   **目視で確かめてほしい所**（`node --test` で確かめられない）：左のツールバーの `🪣` の位置と押し込み、塗りつぶしツールの間のカーソル（`crosshair`）・ホバーの強調（複合パスの中は当たった図形の強調）・外枠が出ないこと、押したまま引いて離しても塗られないこと、`Space`＋ドラッグ・中ボタン・ホイールが働くこと、`F`／`V` の持ち替えで選択が残ること、描き終えた四角・円・閉じた線にグラデーションが付くこと。
+*   **タスク3の注意点**：`PanelNewShapeStyle.fillGradientTemplate` は省略可（既存の呼び出し・テストが持たなくても `null` 扱い）。選んでいないときの色の欄の控えの色は今の塗りの `fillColor`（読めなければ覚えている色）で、グラデーション時はタスク5で `fillColor` を始まりの色にそろえるので始まりの色の欄と一致する。開発資料への影響なし。

@@ -146,7 +146,7 @@ describe('buildStylePanelView: 選択なし', () => {
                 join: { value: 'bevel', disabled: false },
             },
             fillSettings: {
-                type: { value: 'solid', disabled: { solid: false, linear: true, radial: true } },
+                type: { value: 'solid', disabled: { solid: false, linear: false, radial: false } },
                 startColor: { color: '#abcdef', colorNote: '', disabled: true },
                 endColor: { color: '#abcdef', colorNote: '', disabled: true },
                 swatchGradient: null,
@@ -552,13 +552,54 @@ describe('selectFillGradientShapes', () => {
 
 describe('buildStylePanelView: fillSettings', () => {
     const linear = gradient('linear', '#ff0000', '#0000ff');
-    it('選んでいない: 単色が押し込み・線形と円形と色の欄は押せない', () => {
-        const { fillSettings } = build([]);
-        assert.deepEqual(fillSettings.type, { value: 'solid', disabled: { solid: false, linear: true, radial: true } });
-        assert.equal(fillSettings.startColor.disabled, true);
-        assert.equal(fillSettings.endColor.disabled, true);
-        assert.equal(fillSettings.swatchGradient, null);
-        assert.equal(fillSettings.opensPanel, false);
+    /**
+     * 選んでいないときの塗りの設定を、今の塗りのグラデーション付きで求める。
+     * @param {object|null} fillGradientTemplate - 今の塗りのグラデーション
+     * @param {string} [fillColor='#ffffff'] - 今の塗りの色
+     * @returns {object} `fillSettings`
+     */
+    function buildNoSelection(fillGradientTemplate, fillColor = '#ffffff') {
+        return buildStylePanelView({
+            selectedShapes: [],
+            newShapeStyle: { ...NEW_STYLE, fillColor, fillGradientTemplate },
+            rememberedColors: REMEMBERED,
+        }).fillSettings;
+    }
+    const ALL_ENABLED = { solid: false, linear: false, radial: false };
+    it('選んでいない・今の塗りが単色: solidが押し込み・3つとも押せる・色の欄は押せない・見本なし', () => {
+        for (const fillSettings of [build([]).fillSettings, buildNoSelection(null)]) {
+            assert.deepEqual(fillSettings.type, { value: 'solid', disabled: ALL_ENABLED });
+            assert.equal(fillSettings.startColor.disabled, true);
+            assert.equal(fillSettings.endColor.disabled, true);
+            assert.equal(fillSettings.swatchGradient, null);
+            assert.equal(fillSettings.opensPanel, false);
+        }
+    });
+    it('選んでいない・今の塗りが線形・円形: その種類・2色の欄は押せる・見本・小パネルを開く', () => {
+        for (const type of ['linear', 'radial']) {
+            const fillSettings = buildNoSelection({ type, startColor: '#FF0000', endColor: '#0000ff80' });
+            assert.deepEqual(fillSettings.type, { value: type, disabled: ALL_ENABLED });
+            assert.deepEqual(fillSettings.startColor, { color: '#ff0000', colorNote: '', disabled: false });
+            assert.deepEqual(fillSettings.endColor, { color: '#0000ff80', colorNote: '', disabled: false });
+            assert.deepEqual(fillSettings.swatchGradient, { type, startColor: '#ff0000', endColor: '#0000ff80' });
+            assert.equal(fillSettings.opensPanel, true);
+        }
+    });
+    it('選んでいない・今の塗りが読めない色のグラデーション: unsupportedと控えの色', () => {
+        const fillSettings = buildNoSelection({ type: 'linear', startColor: 'red', endColor: '#0000ff' }, '#123456');
+        assert.deepEqual(fillSettings.startColor, { color: '#123456', colorNote: 'unsupported', disabled: false });
+        assert.deepEqual(fillSettings.endColor, { color: '#0000ff', colorNote: '', disabled: false });
+        assert.deepEqual(fillSettings.swatchGradient, { type: 'linear', startColor: '#123456', endColor: '#0000ff' });
+    });
+    it('選んでいるときは今の塗りのグラデーションを見ない', () => {
+        const view = buildStylePanelView({
+            selectedShapes: [rect('#000000', 2, '#ff0000')],
+            newShapeStyle: { ...NEW_STYLE, fillGradientTemplate: { type: 'radial', startColor: '#111111', endColor: '#222222' } },
+            rememberedColors: REMEMBERED,
+        });
+        assert.equal(view.fillSettings.type.value, 'solid');
+        assert.equal(view.fillSettings.swatchGradient, null);
+        assert.equal(view.fillSettings.opensPanel, false);
     });
     it('開いた線だけ: 種類を押せる（塗りなしの開いた線は単色）', () => {
         const { fillSettings } = build([line('#000000')]);
