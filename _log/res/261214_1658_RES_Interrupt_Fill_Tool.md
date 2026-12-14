@@ -408,6 +408,14 @@ Graphite の塗りつぶしツールを手本に、左のツールバー（ス�
 *   **作業内容** :
     *   2章の『開発資料の更新予定』を確かめた。「特になし」のままで、タスク1〜13の記入にも追記は無かった。よって `PROJECT_ARCHITECTURE.md` は変えず、`node tools/check-rules.js` も実行していない（import の表を変えていないため）。
 
+### 通しの監査の修正
+*   **作業内容** :
+    *   指摘1：`test/edit/ShapeStyleEditor.fillGradient.test.js` の「色がそろわないときの［OK］（動かさない）で表示中の色にそろう」に、`beginColorEdit` の前に `getNewShapeStyle()` を `structuredClone` で控え、`commitColorEdit` の後に `deepEqual` で比べる assert を足した。
+    *   指摘2：`js/core/VectorModel.js` の `getNewShapeStyle()` の JSDoc を「浅い写し（`fillGradientTemplate` はモデルの中と同じ参照。凍結済みで呼び出し側は書き換えない）」に直した（コードは不変）。
+    *   指摘3：`js/edit/ShapeStyleEditor.js` の `pickStroke` を `sampleStyleFromShape(targets.shapes[0]).strokeColor` に直した。複合パスの中は `resolveStyleTargets` が `shapes`・`fillShapes` とも一番下の図形にするので、`pickFill` と同じ図形を読む。
+    *   指摘4：`test/core/KeyboardShortcuts.keydown.test.js:10`（`SHAPE_TYPES, ShapeFactory`）と `test/core/ToolRules.test.js:104`（`7 + SHAPE_TYPES.length`）の空白を元の書式に戻した。
+    *   `node --test`（6764件・fail 0）・`node tools/check-rules.js`（終了コード0）を確認済み。
+
 ## 5. 懸念事項・要確認ポイント
 *   **【関係する範囲】の外で読んだソースと理由**（計画時）：
     *   `js/core/GroupCommandRules.js`・`js/core/NudgeTargetRules.js`・`js/core/ItemListRules.js`（`OperationMode.GRADIENT` を見る判定の一覧を探すため。「グラデーションのモードと同じく働く」操作のうち、フォルダにまとめる・矢印キーがこの2つの規則でモードを見ていたので、タスク9で `FILL` を足す。一覧の行の押下はグラデーションのモードと同じく何もしないので変えない）。

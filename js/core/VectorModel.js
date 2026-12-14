@@ -791,8 +791,9 @@ export class VectorModel {
     }
 
     /**
-     * 新しく描く図形のスタイル（直前に使った値）のコピーを取得する。
-     * @returns {NewShapeStyle} 直前に使った値のコピー
+     * 新しく描く図形のスタイル（直前に使った値）の浅い写しを取得する。
+     * `fillGradientTemplate`のオブジェクトはモデルの中と同じ参照を持つ（入れる値は`edit/FillGradientRules`が凍結したもので、呼び出し側は書き換えない）。
+     * @returns {NewShapeStyle} 直前に使った値の浅い写し
      */
     getNewShapeStyle() {
         return { ...this.#newShapeStyle };

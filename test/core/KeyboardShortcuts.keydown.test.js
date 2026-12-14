@@ -7,7 +7,7 @@ import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { KeyboardShortcuts } from '../../js/core/KeyboardShortcuts.js';
 import { OperationMode } from '../../js/core/InputModes.js';
-import { SHAPE_TYPES,ShapeFactory, CURVE_SHAPE_TYPE } from '../../js/core/ShapeFactory.js';
+import { SHAPE_TYPES, ShapeFactory, CURVE_SHAPE_TYPE } from '../../js/core/ShapeFactory.js';
 
 /** 仮の値を置く前のglobalThisのプロパティの記述子（キー→記述子またはundefined）。 @type {Map<string, PropertyDescriptor|undefined>} */
 const savedDescriptors = new Map();

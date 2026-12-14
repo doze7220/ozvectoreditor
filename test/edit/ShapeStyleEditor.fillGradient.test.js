@@ -450,9 +450,11 @@ describe('ShapeStyleEditor グラデーションの色の開いた記録', () =>
                 const changed = structuredClone(second.fillGradient);
                 changed.stops[index].color = '#123456';
                 model.updateShapeStyles([{ id: 'a', style: { fillGradient: shapeOf(model, 'a').fillGradient } }, { id: 'b', style: { fillGradient: changed } }]);
+                const newStyleBefore = structuredClone(model.getNewShapeStyle());
                 const opened = editor.beginColorEdit(target);
                 assert.equal(opened, '#123456');
                 assert.equal(editor.commitColorEdit(opened), true);
+                assert.deepEqual(model.getNewShapeStyle(), newStyleBefore);
                 assert.equal(shapeOf(model, 'a').fillGradient.stops[index].color, '#123456');
                 assert.equal(shapeOf(model, 'b').fillGradient.stops[index].color, '#123456');
                 assert.equal(history.undo(), true);

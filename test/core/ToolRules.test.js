@@ -101,7 +101,7 @@ describe('resolveActiveTool', () => {
         assert.equal(resolveActiveTool(OperationMode.CREATE, 'pen'), 'pen');
         assert.equal(resolveActiveTool(OperationMode.CREATE, 'curve'), 'curve');
         assert.equal(resolveActiveTool(OperationMode.CREATE, 'freehand'), 'freehand');
-        assert.deepEqual(TOOL_IDS.slice(7, 7 +SHAPE_TYPES.length), ['pen', 'freehand', 'curve', 'arc', 'rect', 'circle']);
+        assert.deepEqual(TOOL_IDS.slice(7, 7 + SHAPE_TYPES.length), ['pen', 'freehand', 'curve', 'arc', 'rect', 'circle']);
     });
 
     test('図形作成モードは各図形種別でその種別', () => {

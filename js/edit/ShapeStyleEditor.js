@@ -588,7 +588,7 @@ export class ShapeStyleEditor {
         if (targets === null || targets.shapes.length === 0) {
             return false;
         }
-        this.#model.updateNewShapeStyle(this.#toNewShapeStylePatch({ strokeColor: targets.shapes[0].strokeColor }));
+        this.#model.updateNewShapeStyle(this.#toNewShapeStylePatch({ strokeColor: sampleStyleFromShape(targets.shapes[0]).strokeColor }));
         return true;
     }
 
