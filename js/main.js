@@ -309,10 +309,11 @@ document.addEventListener('DOMContentLoaded', () => {
         endAnchorPull: () => { pathVertexEditor.endAnchorPull(); },
         canConvertAnchorAt: (shapeId, handle) => pathVertexEditor.canConvertAnchorAt(shapeId, handle),
         toggleAnchorAt: (shapeId, handle) => pathVertexEditor.toggleAnchorAt(shapeId, handle),
-        // shapeStyleEditorは後の「// 7.7.」でconst宣言されるが、次の5つが呼ばれるのはグラデーションのモードの入力の操作中（起動完了後）だけで、
+        // shapeStyleEditorは後の「// 7.7.」でconst宣言されるが、次の6つが呼ばれるのはグラデーションのモードの入力の操作中（起動完了後）だけで、
         // InputTrackerのコンストラクタは呼ばない（既存のclipboardControllerの前方参照と同じ扱い）
         getGradientHandles: () => shapeStyleEditor.getGradientHandleView(),
         beginGradientDrag: () => shapeStyleEditor.beginGradientDrag(),
+        canPlaceGradient: (shapeId) => shapeStyleEditor.canPlaceGradient(shapeId),
         previewGradientHandle: (handle, point) => { shapeStyleEditor.previewGradientHandle(handle, point); },
         previewGradientRedraw: (start, end) => { shapeStyleEditor.previewGradientRedraw(start, end); },
         endGradientDrag: (restore) => { shapeStyleEditor.endGradientDrag(restore); },

@@ -480,7 +480,7 @@ export class VectorModel {
     }
 
     /**
-     * 利用者が選ぶ・外す操作の入口。呼ぶのは`InputTracker`の`#applySelectionChange`（クリック・範囲選択・`Ctrl`+クリック）と`cancelDraftOrClearSelection`（`Esc`）、`ItemListWiring`の行のクリック・ドラッグ開始時の選択だけ。`setSelection`と同じく現存しないidを除き、頂点の選択から選択中でなくなった図形の組を落とす。
+     * 利用者が選ぶ・外す操作の入口。呼ぶのは`InputTracker`の`#applySelectionChange`（クリック・範囲選択・`Ctrl`+クリック・グラデーションのツールで図形の上から引いて置く）と`cancelDraftOrClearSelection`（`Esc`）、`ItemListWiring`の行のクリック・ドラッグ開始時の選択だけ。`setSelection`と同じく現存しないidを除き、頂点の選択から選択中でなくなった図形の組を落とす。
      * 選んでいるフォルダは、`groupIds`が渡されていればそれ、無ければ`additive`が真なら今の値、偽なら空になる（`GroupSelectionRules.resolveGroupCandidates`。不変条件を通る）。
      * 結果の図形の選択もフォルダの選択も空なら、描き込む先も無しにする（空にならなければ描き込む先は規則どおり選んでいる一番上のまとまり。図形なら行の上・フォルダならその中）。
      * 図形の選択・フォルダの選択が今も結果も空で、描き込む先も無いときだけ、何もせず（通知もせず）falseを返す。それ以外は変更を通知して（1回）trueを返す。

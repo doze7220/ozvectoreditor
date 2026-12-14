@@ -124,7 +124,7 @@ Graphite のグラデーションのツールを手本に、グラデーショ�
         *   テストを直す・足す：`resolveGradientPressAction` の既存の期待値を `targetId: null` 入りへ直し、ハンドルがあれば `bodyId` があっても `dragGradientHandle`、ハンドルなし・`bodyId` ありで `targetId` がそのid、`bodyId` が `null`・省略で `targetId: null`、毎回新しいオブジェクト。`resolveGradientPlaceSelection`：ほかを選んでいる・何も選んでいない・その図形を含む複数を選んでいるときは `set [targetId]`、ちょうどその図形だけなら `null`、引数を書き換えないこと。
         *   `InputTracker` の今の呼び出し `resolveGradientPressAction(handle)` は第2引数の省略（`targetId: null`＝今のふるまい）のまま動くので、本タスクでは `InputTracker` を変えない。
         *   JSDoc の記載漏れがないことを確かめ、本RESの「4. 詳細作業内容」を記入する。開発資料に影響が出る場合は『開発資料の更新予定』へ追記する。
-*   [ ] タスク4: グラデーションのツールで図形の上を引くと、その図形を選んで置き、中断で選択を戻す（`InputTracker`・`main.js`）
+*   [x] タスク4: グラデーションのツールで図形の上を引くと、その図形を選んで置き、中断で選択を戻す（`InputTracker`・`main.js`）
     *   **監査** : あり（入力の手順の変更・ファイルをまたぐ注入の追加）
     *   **対象ファイル** :
         *   `./js/core/InputTracker.js` :（更新）
@@ -185,7 +185,14 @@ Graphite のグラデーションのツールを手本に、グラデーショ�
 
 ### タスク4: グラデーションのツールで図形の上を引くと、その図形を選んで置き、中断で選択を戻す（`InputTracker`・`main.js`）
 *   **作業内容** :
-    *   (未記入)
+    *   `InputTracker`：typedef `InputAssist`・`NO_INPUT_ASSIST`・コンストラクタの正規化・項目の一覧（クラス・コンストラクタの JSDoc）に `canPlaceGradient` を足した。`SelectionRules.resolveGradientPlaceSelection` を import した。
+    *   `handleMouseDown` のグラデーションの枝で `resolveGradientPressAction(handle, this.#classifyPoint(point).bodyId)` を呼ぶ。`#beginGradientDrag` が `#gradientDrag` に `targetId`（ハンドルは `null`、`action.targetId ?? null`）・`selectionBefore: null` を控える（フィールドの JSDoc・型も直した）。
+    *   `#onLeftDragStart` のグラデーション部分を新しい `#startGradientDrag(drag)` の結果に置き換え（手順1〜4はRES 2章のとおり）、`#restoreGradientSelection(drag)` を足した。`#endGradientDragIfActive(restore)` は `#gradientDrag` を先に `null` にし、`endGradientDrag(restore)` の後、`restore` が真なら選択を戻す。
+    *   JSDoc を直した：クラスの JSDoc のグラデーションの段落、`setMode`・`abortOngoingOperation` 系3か所のグラデーションの中断の記述（選択も押す前へ戻す）、`handleMouseDown` の (5a')（「ハンドル以外＝図形の上も何も無い所も」の記述を除いた）、`#gradientDrag`、`#beginGradientDrag`、`#onLeftDragStart`、`#onLeftDragCancel`、`#endGradientDragIfActive`。
+    *   `main.js`：`canPlaceGradient: (shapeId) => shapeStyleEditor.canPlaceGradient(shapeId),` を足し、コメントの「次の5つ」を「次の6つ」へ直した。
+    *   `VectorModel.setSelectionByUser` の JSDoc の呼び出し元に「グラデーションのツールで図形の上から引いて置く」を足した（処理は変えていない）。
+    *   `node --test` は fail 0（6781件）、`node tools/check-rules.js` は終了コード0。`InputTracker`・`main.js` のテストは置いていない（テストプレイで確かめる）。
+    *   開発資料への影響なし。
 
 ### タスク5: JSDoc の記載漏れと古い記述が残っていないことを確かめ、作業レポートを完成させる
 *   **作業内容** :
