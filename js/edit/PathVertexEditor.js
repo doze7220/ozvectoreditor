@@ -27,7 +27,7 @@ import { canConvertAnchor, planAnchorRetraction, planAnchorPull, planAnchorToggl
  *   2. `planVertexInsertion`が`null`ならモデルに触れず`null`。
  *   3. 足した点のハンドル名を、新しい図形の`getVertexHandleNames()`のうち`getVertexIndexForHandle(名前) === insertedIndex`のものとして求める（ハンドル名の形式は解釈しない）。
  *   4. `replaceShape(…, { keepId: true, select: true })`（その図形だけが選ばれる） → `setSelectedVertices`（足した点だけ）。足した点`{ shapeId, handle }`を返す（ハンドル名が得られない退避では頂点の選択を空にして`null`）。
- *   `select: true`は頂点の選択から呼ぶ。選択集合が空でないのは選択モード・頂点の選択モード・グラデーションのモードと、作成モードのペン・曲線ツール・フリーハンドで描いたパスを選んでいる間だけ。`insertAt`は頂点の選択のモードから呼ぶので、この形を崩さない。
+ *   `select: true`は頂点の選択から呼ぶ。選択集合が空でないのは選択モード・頂点の選択モード・グラデーションのモード・塗りつぶしツールのモードと、作成モードのペン・曲線ツール・フリーハンドで描いたパスを選んでいる間だけ。`insertAt`は頂点の選択のモードから呼ぶので、この形を崩さない。
  *
  * 削除の手順（`removeSelectedVertices`。計画を当てる手順は非公開の`#applyRemovalPlan(plan)`）:
  *   1. 計画（`planVertexRemoval`）が空なら記録先・モデルに触れず`false`。

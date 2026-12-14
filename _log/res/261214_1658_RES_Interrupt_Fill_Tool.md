@@ -289,7 +289,7 @@ Graphite の塗りつぶしツールを手本に、左のツールバー（ス�
         *   `main.js`：`toolActions` に `[OperationMode.FILL]: () => selectModeTool(OperationMode.FILL)` を足す（`toolActions`・`selectModeTool`・`applyMode`・ツールバーの配線のコメントの列挙、`setMode` の注入のコメントに塗りつぶしを足す）。`InputTracker` の第7引数に `paintFill`・`paintStroke`・`pickFill`・`pickStroke`・`applyNewShapeFillGradient` を足し、`shapeStyleEditor` の同名のメソッドを呼ぶだけにする（`shapeStyleEditor` は後で宣言されるが、呼ばれるのは入力の操作中だけ、の前方参照のコメントを今の形で書く）。`EndpointSnapper` の生成に `applyNewShapeFillGradient: (shapeId) => { shapeStyleEditor.applyNewShapeFillGradient(shapeId); }`（同じ前方参照のコメント）を足す。`SnapshotAdapter` の `shouldRestoreSelection` に `|| inputTracker.getMode() === OperationMode.FILL` を足し、直前のコメントに塗りつぶしツールを足す。JSDoc の `mode` の型の列挙（`applyMode`・`selectModeTool`）に `'fill'` を足す。判定・計算を書かない。
         *   テストは置かない。`node --test`・`node tools/check-rules.js` が通ることを確かめ、`index.html` をブラウザで開いたときに `ToolPalette` の警告が出ない形（`#tool-fill` と `TOOL_IDS` の `'fill'` が対になる）であることをソースで確かめる。
         *   JSDoc の記載漏れが無いことを確かめ、RES の4章「タスク12」に作業内容を記入する。開発資料に影響が出たら追記する。
-*   [ ] タスク13: JSDoc の記載漏れと、「直前に使った値はグラデーションを持たない」「何も選んでいないときは線形・円形を押せない」などの古い記述が残っていないことを確かめ、作業レポートを完成させる
+*   [x] タスク13: JSDoc の記載漏れと、「直前に使った値はグラデーションを持たない」「何も選んでいないときは線形・円形を押せない」などの古い記述が残っていないことを確かめ、作業レポートを完成させる
     *   **監査** : なし（確認とコメント・レポートの記入）
     *   **対象ファイル** :
         *   タスク1〜12で変えたファイル（JSDoc・コメントのみ。見つかったときだけ）
@@ -400,7 +400,9 @@ Graphite の塗りつぶしツールを手本に、左のツールバー（ス�
 
 ### タスク13: JSDoc の記載漏れと古い記述の確認、作業レポートの完成
 *   **作業内容** :
-    *   (未記入)
+    *   `js/`・`test/` を `グラデーションを持たない`・`単色だけを持つ`・`linear: true`・`常に単色` などで探した。今の塗りのグラデーションと食い違う記述は無かった（`VectorModel`・`StylePanelRules`・`ShapeStyleEditor`・`FillGradient.js` は前のタスクで直済み。テスト名の「単色だけ」は図形の塗りが単色の意味で誤りでない）。
+    *   選択集合を保つ・削除を受理するモードの列挙に塗りつぶしツールのモードを足した（JSDoc のみ）：`ShapeAlignEditor.js`（2か所。行42は列挙をやめ、正本 `SelectionKeepRules.keepsSelectionOnModeChange` を示す形にした）、`ShapeInserter.js`、`PathVertexEditor.js`、`VectorModel.js`（`addShapesWithNewIds`・`replaceShape`）、`VertexEditRules.js`。`InputTracker.js`・`StyleEyedropper.js`・`main.js`・`GroupCommandRules.js`・`InputModes.js`・`CursorShapeRules.js` は前のタスクで直済み。`VertexHandleRules.js:33`・`SelectionKeepRules.js` 行21 は誤りにならないので変えない。
+    *   4章のタスク1〜12の記入がそろっていることを確かめ、5章の懸念事項は最新（追記なし）。`node --test`（6764件・fail 0）・`node tools/check-rules.js`（終了コード0）を確認済み。開発資料への影響なし。
 
 ### タスク14: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
 *   **作業内容** :
