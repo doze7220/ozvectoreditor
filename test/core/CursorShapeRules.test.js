@@ -383,6 +383,22 @@ describe('resolveCursorShape：グラデーションのモード(2b)', () => {
     });
 });
 
+describe('resolveCursorShape：塗りつぶしツールのモード(1)', () => {
+    const fill = (overrides = {}) => makeInput({ mode: OperationMode.FILL, ...overrides });
+
+    it('当たりなし・図形の上・選択中の図形の上・待ち受け中のどれもcrosshair', () => {
+        assert.equal(resolveCursorShape(fill()), 'crosshair');
+        assert.equal(resolveCursorShape(fill({ hit: null })), 'crosshair');
+        assert.equal(resolveCursorShape(fill({ hit: { handle: null, bodyId: 's1' }, isSelected: () => true })), 'crosshair');
+        assert.equal(resolveCursorShape(fill({ isPickingShape: () => true })), 'crosshair');
+    });
+
+    it('パン中はgrabbing、スペース押下中はgrabが先', () => {
+        assert.equal(resolveCursorShape(fill({ isPanning: true })), 'grabbing');
+        assert.equal(resolveCursorShape(fill({ isSpacePressed: true })), 'grab');
+    });
+});
+
 describe('resolveCursorShape：下絵のモード(2c)', () => {
     const underlay = (overrides = {}) => makeInput({ mode: OperationMode.UNDERLAY, ...overrides });
     const corner = (handle) => ({ kind: 'corner', handle });

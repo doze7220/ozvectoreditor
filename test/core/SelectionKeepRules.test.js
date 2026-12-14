@@ -49,6 +49,24 @@ test('選択・グラデーションのモードからは外す', () => {
     assert.equal(mode(OperationMode.SELECT, false, OperationMode.SELECT), false);
 });
 
+test('どのモード（作成モードのペン・曲線ツール・フリーハンド・ほかの図形を含む）から塗りつぶしツールへも保つ', () => {
+    for (const from of Object.values(OperationMode)) {
+        assert.equal(mode(from, false, OperationMode.FILL), true);
+        assert.equal(mode(from, true, OperationMode.FILL), true);
+        assert.equal(keepsSelectionOnModeChange({ fromMode: from, fromDrawnLineTool: false, fromFreehandTool: true, toMode: OperationMode.FILL }), true);
+    }
+});
+
+test('塗りつぶしツールから選択・頂点の選択へは保ち、それ以外へは外す', () => {
+    assert.equal(mode(OperationMode.FILL, false, OperationMode.SELECT), true);
+    assert.equal(mode(OperationMode.FILL, false, OperationMode.VERTEX), true);
+    assert.equal(mode(OperationMode.FILL, false, OperationMode.CREATE), false);
+    assert.equal(mode(OperationMode.FILL, true, OperationMode.CREATE), false);
+    assert.equal(mode(OperationMode.FILL, false, OperationMode.PAN), false);
+    assert.equal(mode(OperationMode.FILL, false, OperationMode.GRADIENT), false);
+    assert.equal(mode(OperationMode.FILL, false, OperationMode.UNDERLAY), false);
+});
+
 test('fromDrawnLineTool は true のときだけ真として扱う', () => {
     assert.equal(mode(OperationMode.CREATE, 'pen', OperationMode.SELECT), false);
     assert.equal(mode(OperationMode.CREATE, 1, OperationMode.SELECT), false);

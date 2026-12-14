@@ -39,7 +39,7 @@ import { resolveRotationCursor } from './RotationRules.js';
  * (0a)パンのドラッグ中 → 'grabbing'、
  * (0b)スペース押下中かつ左ドラッグ状態（DRAGGING_HANDLE/MOVING_SELECTION/MARQUEE_SELECTING/SCALING_SELECTION/ROTATING_SELECTION/DRAGGING_GRADIENT_HANDLE/REDRAWING_GRADIENT/DRAGGING_UNDERLAY/DRAGGING_BEZIER_HANDLE）でない → 'grab'
  * （左ドラッグ中はパンを開始しないため除外し、ドラッグ中のカーソルを維持）、
- * (1)図形作成モード → 'crosshair'（作成途中を含む）、
+ * (1)図形作成モード・塗りつぶしツールのモード → 'crosshair'（作成途中を含む。塗りつぶしツールはどの状態・当たりでも同じ。(0a)(0b)が先）、
  * (2)キャンバス移動モード → 'grab'、
  * (2b)グラデーションのモード → DRAGGING_GRADIENT_HANDLE状態なら'move'、REDRAWING_GRADIENT状態なら'crosshair'、
  * gradientHandle（カーソルの下のグラデーションのハンドル名）が文字列なら'move'、それ以外は'crosshair'（isPickingShape・isSelected・hitは見ない）、
@@ -48,7 +48,7 @@ import { resolveRotationCursor } from './RotationRules.js';
  * （isPickingShape・isSelected・hitは見ない）、
  * (2a)頂点の選択モード（点のツールの間も同じ。ツールごとに形を変えない） → DRAGGING_HANDLE・DRAGGING_BEZIER_HANDLE・PULLING_ANCHOR_HANDLES状態なら'move'、bezierHandle（カーソルの下のヒゲの先）が真なら'move'（hitより先）、hit === nullなら'default'、hit.handle（頂点のハンドル上）なら'move'、
  * hit.bodyId（図形の本体上。選択中かは見ない）なら'pointer'、それ以外は'default'（isPickingShape・isSelectedは呼ばない）、
- * (3)選択モード・頂点の選択モード・グラデーションのモード以外のモード → 'default'（図形作成・キャンバス移動・グラデーション・下絵のモードは(1)(2)(2b)(2c)で返り、ここへ来るのは上の分岐に無いモードの値）、
+ * (3)選択モード・頂点の選択モード・グラデーションのモード以外のモード → 'default'（図形作成・塗りつぶしツール・キャンバス移動・グラデーション・下絵のモードは(1)(2)(2b)(2c)で返り、ここへ来るのは上の分岐に無いモードの値）、
  * (3a)クリックした図形を外へ渡す待ち受け中（isPickingShape()が真） → 'cell'（パン中・スペース押下中の
  * 'grabbing'・'grab'が先に判定される）、
  * (3b)stateがIDLEかSCALING_SELECTIONで、scaleHandle（外枠のハンドル名）があり、resolveScaleHandleCursor(scaleHandle)がnullでない
@@ -62,7 +62,7 @@ import { resolveRotationCursor } from './RotationRules.js';
  * (7)選択集合内の図形の本体上（hit.bodyIdが選択集合内） → 'move'、
  * (8)それ以外の図形の本体上（hit.bodyId） → 'pointer'、
  * (9)それ以外 → 'default'。
- * ツールごとにカーソルの形を変えない（例外：(2b)のグラデーションのモードは、ハンドルの上で'move'・それ以外で'crosshair'。(2c)の下絵のモードは、角で拡大縮小の向き・本体で'move'）。ホバー・カーソルの形は修飾キー（Ctrl）で変えない（入力にも修飾キーを含まない）。
+ * ツールごとにカーソルの形を変えない（例外：(2b)のグラデーションのモードは、ハンドルの上で'move'・それ以外で'crosshair'。(2c)の下絵のモードは、角で拡大縮小の向き・本体で'move'。(1)の塗りつぶしツールのモードは常に'crosshair'）。ホバー・カーソルの形は修飾キー（Ctrl）で変えない（入力にも修飾キーを含まない）。
  * @param {CursorShapeInput} input 判定に必要な値（引数は書き換えない）
  * @returns {'grabbing'|'grab'|'crosshair'|'cell'|'move'|'pointer'|'default'|'nwse-resize'|'nesw-resize'|'ew-resize'|'ns-resize'|string} 適用すべきCSS cursor値（回転のカーソルは`url(…)`の文字列）
  */
@@ -77,7 +77,7 @@ export function resolveCursorShape(input) {
         return 'grab';
     }
 
-    if (mode === OperationMode.CREATE) {
+    if (mode === OperationMode.CREATE || mode === OperationMode.FILL) {
         return 'crosshair';
     }
 

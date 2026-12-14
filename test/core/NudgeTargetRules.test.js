@@ -32,6 +32,12 @@ describe('resolveNudgeTarget', () => {
     it('GRADIENTで図形0件ならnull（頂点の選択が入っていても）', () => {
         assert.equal(resolveNudgeTarget(OperationMode.GRADIENT, [], verts), null);
     });
+    it('FILLで図形を選んでいれば shapes を返す', () => {
+        assert.deepEqual(resolveNudgeTarget(OperationMode.FILL, ids, verts), { type: 'shapes', shapeIds: ['a', 'b'] });
+    });
+    it('FILLで図形0件ならnull（頂点の選択が入っていても）', () => {
+        assert.equal(resolveNudgeTarget(OperationMode.FILL, [], verts), null);
+    });
     it('VERTEXで頂点を選んでいれば vertices を返す', () => {
         assert.deepEqual(resolveNudgeTarget(OperationMode.VERTEX, ids, verts), {
             type: 'vertices',

@@ -23,9 +23,10 @@ function resolve(overrides) {
 }
 
 describe('canEditGroups', () => {
-    it('選択モードとグラデーションのモードだけ受け付ける', () => {
+    it('選択モード・グラデーションのモード・塗りつぶしツールのモードだけ受け付ける', () => {
         assert.equal(canEditGroups(OperationMode.SELECT), true);
         assert.equal(canEditGroups(OperationMode.GRADIENT), true);
+        assert.equal(canEditGroups(OperationMode.FILL), true);
         assert.equal(canEditGroups(OperationMode.VERTEX), false);
         assert.equal(canEditGroups(OperationMode.CREATE), false);
         assert.equal(canEditGroups(OperationMode.PAN), false);
@@ -56,6 +57,11 @@ describe('resolveFolderButtonAction', () => {
     it('グラデーションのモードでまとまりがあれば group、無ければ add', () => {
         assert.equal(resolve({ mode: OperationMode.GRADIENT, hasUnits: true }), 'group');
         assert.equal(resolve({ mode: OperationMode.GRADIENT, hasUnits: false }), 'add');
+    });
+
+    it('塗りつぶしツールのモードでまとまりがあれば group、無ければ add', () => {
+        assert.equal(resolve({ mode: OperationMode.FILL, hasUnits: true }), 'group');
+        assert.equal(resolve({ mode: OperationMode.FILL, hasUnits: false }), 'add');
     });
 
     it('頂点の選択モードは、まとまりの有無によらず addAndSelect', () => {

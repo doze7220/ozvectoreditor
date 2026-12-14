@@ -18,21 +18,21 @@ export const FOLDER_BUTTON_ACTION = Object.freeze({
 });
 
 /**
- * まとめる・解除する操作を受け付ける操作モードかを返す（選択モードとグラデーションのモード）。
- * グラデーションのモードも受け付けるのは、グラデーションのツールの間も選択集合に働く操作を働かせるため。
+ * まとめる・解除する操作を受け付ける操作モードかを返す（選択モード・グラデーションのモード・塗りつぶしツールのモード）。
+ * グラデーション・塗りつぶしツールのモードも受け付けるのは、それらのツールの間も選択集合に働く操作を働かせるため。
  * キー・メニューの受理は`GroupEditor`がこの関数を読む。
  * @param {string} mode - 操作モード（OperationMode の値）
  * @returns {boolean} 受け付けるなら true
  */
 export function canEditGroups(mode) {
-    return mode === OperationMode.SELECT || mode === OperationMode.GRADIENT;
+    return mode === OperationMode.SELECT || mode === OperationMode.GRADIENT || mode === OperationMode.FILL;
 }
 
 /**
  * フォルダを作るボタンを押したときの動作を決める。
- * ロック中・ドラッグ中・行のドラッグ中は none、選択モード・グラデーションのモードでまとまりがあれば group、
+ * ロック中・ドラッグ中・行のドラッグ中は none、選択モード・グラデーションのモード・塗りつぶしツールのモードでまとまりがあれば group、
  * 選択・頂点の選択モードなら addAndSelect、それ以外は add。
- * group がグラデーションのモードにも及ぶのは、`Ctrl`+`G`と同じく、グラデーションのツールの間も選択集合に働く操作を働かせるため。
+ * group がグラデーション・塗りつぶしツールのモードにも及ぶのは、`Ctrl`+`G`と同じく、それらのツールの間も選択集合に働く操作を働かせるため。
  * @param {Object} params - 引数
  * @param {string} params.mode - 操作モード（OperationMode の値）
  * @param {boolean} params.hasUnits - 選んでいるまとまりが1つ以上あるか
@@ -45,7 +45,7 @@ export function resolveFolderButtonAction({ mode, hasUnits, isDragging, isRowDra
     if (isLocked || isDragging || isRowDragging) {
         return FOLDER_BUTTON_ACTION.NONE;
     }
-    if ((mode === OperationMode.SELECT || mode === OperationMode.GRADIENT) && hasUnits) {
+    if ((mode === OperationMode.SELECT || mode === OperationMode.GRADIENT || mode === OperationMode.FILL) && hasUnits) {
         return FOLDER_BUTTON_ACTION.GROUP;
     }
     if (mode === OperationMode.SELECT || mode === OperationMode.VERTEX) {

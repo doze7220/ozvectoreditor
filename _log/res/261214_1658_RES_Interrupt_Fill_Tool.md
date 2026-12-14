@@ -238,7 +238,7 @@ Graphite の塗りつぶしツールを手本に、左のツールバー（ス�
         *   `KeyboardShortcuts`：2章の要件1の行を `KeyG` の行の次に足し、`SHORTCUT_BINDINGS` の直前の JSDoc に `KeyF` の説明を足す。typedef `ShortcutActions` の `setMode` の説明は変えない。
         *   テスト：`OperationMode.FILL === 'fill'`、`TOOL_IDS` の並び（`'fill'` がスポイトの次・グラデーションの前。グラデーション・下絵の位置の期待を1つずらす）、`resolveActiveTool(FILL, …)` が `'fill'`（スポイトの待ち受け中はスポイト）、塗りつぶしツールでスタイルだけを出す（モードを総当たりする表のテストに `FILL` の行を足す）、`F` 単体で `setMode(OperationMode.FILL)` を呼び `preventDefault`、`Ctrl`+`F`・`Shift`+`F`・`Alt`+`F`・キーリピートでは呼ばず `preventDefault` しない。
         *   JSDoc の記載漏れが無いことを確かめ、RES の4章「タスク8」に作業内容を記入する。開発資料に影響が出たら追記する。
-*   [ ] タスク9: 持ち替えで選択を保つ決まり・カーソル・選択集合に働く操作のモードの一覧に、塗りつぶしツールを入れる
+*   [x] タスク9: 持ち替えで選択を保つ決まり・カーソル・選択集合に働く操作のモードの一覧に、塗りつぶしツールを入れる
     *   **監査** : あり（持ち替えの判定の変更と、モードで決める判定の変更）
     *   **対象ファイル** :
         *   `./js/core/SelectionKeepRules.js` : 更新
@@ -371,7 +371,9 @@ Graphite の塗りつぶしツールを手本に、左のツールバー（ス�
 
 ### タスク9: 持ち替えで選択を保つ決まり・カーソル・選択集合に働く操作のモードの一覧に、塗りつぶしツールを入れる
 *   **作業内容** :
-    *   (未記入)
+    *   `SelectionKeepRules.keepsSelectionOnModeChange`：判定の先頭に「`toMode` が `FILL` → `true`」「`fromMode` が `FILL` → `toMode` が `SELECT`・`VERTEX` のとき `true`、それ以外 `false`」を足し、JSDoc の判定の表（行番号を4行に）を直した。`CursorShapeRules.resolveCursorShape`：`FILL` を図形作成モードと同じ行で `'crosshair'`（(0a)(0b) が先）にし、判定順・(3)・例外の JSDoc を直した。`GroupCommandRules`（`canEditGroups`・`resolveFolderButtonAction` の `group`）・`NudgeTargetRules.resolveNudgeTarget` に `FILL` を足し JSDoc を直した。`StyleEyedropper.js` の「待ち受けを操作モードにしない理由」を、列挙を写さず正本（`SelectionKeepRules`・`InputTracker.canDeleteSelection`）を指す形に直した（JSDoc のみ）。
+    *   テスト：4つのテストファイルに、どのモードから `FILL` へも保つ・`FILL` から `SELECT`・`VERTEX` へ保ち他へ外す、`FILL` のカーソル `'crosshair'`（パン・スペースが先）、`canEditGroups`・`resolveFolderButtonAction`・`resolveNudgeTarget` の `FILL` を足した。
+    *   `node --test`（6748件合格）・`node tools/check-rules.js`（合格）を確認済み。
 
 ### タスク10: 塗りつぶしツールの当たりの決め方と、クリックの修飾キーの表を足す（`PointHitRules`・`FillToolRules`）
 *   **作業内容** :
