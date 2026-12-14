@@ -4,8 +4,11 @@
  * キャンバスの上でグラデーションの向き・範囲を引く間の記録（ハンドルの照会・映す・戻す）を担う。DOMに触れない。
  */
 import { mapCompoundsByShape, resolveStyleTargets } from '../core/CompoundPathRules.js';
-import { isFillType, placeFillGradientTemplate, planFillGradientHandleMove, planFillGradientRedraw, planFillTypeChange, readFillGradientHandleView, readFillGradientTemplate, readGradientEndColor, readGradientStartColor, replaceGradientStopColor } from './FillGradientRules.js';
+import { createFillGradientTemplate, isFillType, placeFillGradientTemplate, planFillGradientHandleMove, planFillGradientRedraw, planFillTemplateTypeChange, planFillTypeChange, readFillGradientHandleView, readFillGradientTemplate, readGradientEndColor, readGradientStartColor, replaceGradientStopColor, replaceGradientTemplateColor } from './FillGradientRules.js';
 import { buildStylePanelView, isStrokeCap, isStrokeJoin, isStrokePosition, nextEnabledOnToggle, parseStrokeWidthInput, RESET_COLORS_STYLE, selectFillGradientShapes, selectStrokeCapShapes, selectStrokeJoinShapes, selectStrokePositionShapes, toColorInputValue } from './StylePanelRules.js';
+
+/** グラデーションの色の欄が控えて戻す直前に使った値のキー（今の塗りのグラデーション・色・有無）。 */
+const GRADIENT_NEW_STYLE_KEYS = Object.freeze(['fillGradientTemplate', 'fillColor', 'fillEnabled']);
 
 /**
  * 色の項目（線・塗り・グラデーションの始まり／終わりの色）ごとの対応表。項目による分岐はこの表引きで行う。
@@ -17,10 +20,13 @@ import { buildStylePanelView, isStrokeCap, isStrokeJoin, isStrokePosition, nextE
  * - `restoreStyleOf(original)`：元の値へ戻す部分のスタイル。
  * - `selectTargets(targets)`：読み替えた反映先（`#styleTargets()`の結果）から反映の対象を選ぶ（線は`shapes`、塗りは`fillShapes`、グラデーションは`fillShapes`のうちグラデーションの図形）。
  * - `viewOf(view)`：`getPanelView()`の結果から色の欄の表示（`{color, colorNote}`）を取り出す。
- * - `newShapeStyle`：直前に使った値の色のキーと有無のキー（`{colorKey, enabledKey}`。`VectorModel`の`updateNewShapeStyle`が受理するキーとそろえる）。`null`なら直前に使った値を変えない（グラデーションの色）。
+ * - `newStyleKeys`：開いたときに控えて［キャンセル］で戻す直前に使った値のキーの並び（`VectorModel`の`updateNewShapeStyle`が受理するキー）。
+ * - `newStylePatch(color, newStyle)`：反映先の図形が無いとき（と、映した後に覚えない項目）に映す直前に使った値の部分（`updateNewShapeStyle`へ渡す。映さないなら`null`）。`newStyle`は今の`getNewShapeStyle()`。線・塗りは色と有無「あり」、グラデーションの色は差し替えた今の塗りのグラデーションと、その始まりの色の`fillColor`・`fillEnabled: true`。
+ * - `canOpenWithoutTargets(newStyle)`：選んでいない（反映先の図形が無い）ときに開けるか（線・塗りは常に、グラデーションの色は今の塗りのグラデーションが`null`でないとき）。選んでいて反映先が0個のときは項目によらず開けない。
+ * - `remembersFromSelection`：反映先の図形があるとき、映した後に`#rememberFillFromSelection()`で直前に使った値へ覚えるか（グラデーションの色だけ。偽の項目は`newStylePatch`を映す）。
+ * - `enabledKey`：直前に使った値の有無のキー（`'strokeEnabled'`・`'fillEnabled'`。有無を変える`#setEnabled`が使う）。`null`なら有無を持たない。
  * - `rememberKey`：オプションバーが覚えている色のキー（`'stroke'`・`'fill'`）。`null`なら覚えている色を持たない。
  * - `shapeKey`：`applyStyle`が読む色のキー（図形の共通プロパティ名）。`null`なら`applyStyle`の色の項目ではない。
- * - `requiresTargets`：`true`なら反映先が0個のとき（選んでいないときを含む）開けない。`false`は、選んでいる図形が無ければ直前に使った値だけが変わる。
  * @type {Readonly<Record<string, {
  *   original: function(object): *,
  *   readColor: function(*): (string|null),
@@ -28,10 +34,13 @@ import { buildStylePanelView, isStrokeCap, isStrokeJoin, isStrokePosition, nextE
  *   restoreStyleOf: function(*): Object,
  *   selectTargets: function({shapes: object[], fillShapes: object[]}): object[],
  *   viewOf: function(import('./StylePanelRules.js').StylePanelView): {color: string, colorNote: string},
- *   newShapeStyle: ({colorKey: string, enabledKey: string}|null),
+ *   newStyleKeys: readonly string[],
+ *   newStylePatch: function(string, object): (Object|null),
+ *   canOpenWithoutTargets: function(object): boolean,
+ *   remembersFromSelection: boolean,
+ *   enabledKey: (string|null),
  *   rememberKey: ('stroke'|'fill'|null),
- *   shapeKey: (string|null),
- *   requiresTargets: boolean
+ *   shapeKey: (string|null)
  * }>>}
  */
 const COLOR_ITEMS = Object.freeze({
@@ -42,10 +51,13 @@ const COLOR_ITEMS = Object.freeze({
         restoreStyleOf: (original) => ({ strokeColor: original }),
         selectTargets: (targets) => targets.shapes,
         viewOf: (view) => view.stroke,
-        newShapeStyle: Object.freeze({ colorKey: 'strokeColor', enabledKey: 'strokeEnabled' }),
+        newStyleKeys: Object.freeze(['strokeColor', 'strokeEnabled']),
+        newStylePatch: (color) => ({ strokeColor: color, strokeEnabled: true }),
+        canOpenWithoutTargets: () => true,
+        remembersFromSelection: false,
+        enabledKey: 'strokeEnabled',
         rememberKey: 'stroke',
-        shapeKey: 'strokeColor',
-        requiresTargets: false
+        shapeKey: 'strokeColor'
     }),
     fill: Object.freeze({
         original: (shape) => shape.fillColor,
@@ -54,10 +66,13 @@ const COLOR_ITEMS = Object.freeze({
         restoreStyleOf: (original) => ({ fillColor: original }),
         selectTargets: (targets) => targets.fillShapes,
         viewOf: (view) => view.fill,
-        newShapeStyle: Object.freeze({ colorKey: 'fillColor', enabledKey: 'fillEnabled' }),
+        newStyleKeys: Object.freeze(['fillColor', 'fillEnabled']),
+        newStylePatch: (color) => ({ fillColor: color, fillEnabled: true }),
+        canOpenWithoutTargets: () => true,
+        remembersFromSelection: false,
+        enabledKey: 'fillEnabled',
         rememberKey: 'fill',
-        shapeKey: 'fillColor',
-        requiresTargets: false
+        shapeKey: 'fillColor'
     }),
     gradientStart: Object.freeze({
         original: (shape) => shape.fillGradient,
@@ -66,10 +81,16 @@ const COLOR_ITEMS = Object.freeze({
         restoreStyleOf: (original) => ({ fillGradient: original }),
         selectTargets: (targets) => selectFillGradientShapes(targets.fillShapes),
         viewOf: (view) => view.fillSettings.startColor,
-        newShapeStyle: null,
+        newStyleKeys: GRADIENT_NEW_STYLE_KEYS,
+        newStylePatch: (color, newStyle) => {
+            const template = replaceGradientTemplateColor(newStyle.fillGradientTemplate, 'start', color);
+            return { fillGradientTemplate: template, fillColor: template.startColor, fillEnabled: true };
+        },
+        canOpenWithoutTargets: (newStyle) => newStyle.fillGradientTemplate !== null,
+        remembersFromSelection: true,
+        enabledKey: null,
         rememberKey: null,
-        shapeKey: null,
-        requiresTargets: true
+        shapeKey: null
     }),
     gradientEnd: Object.freeze({
         original: (shape) => shape.fillGradient,
@@ -78,10 +99,16 @@ const COLOR_ITEMS = Object.freeze({
         restoreStyleOf: (original) => ({ fillGradient: original }),
         selectTargets: (targets) => selectFillGradientShapes(targets.fillShapes),
         viewOf: (view) => view.fillSettings.endColor,
-        newShapeStyle: null,
+        newStyleKeys: GRADIENT_NEW_STYLE_KEYS,
+        newStylePatch: (color, newStyle) => {
+            const template = replaceGradientTemplateColor(newStyle.fillGradientTemplate, 'end', color);
+            return { fillGradientTemplate: template, fillColor: template.startColor, fillEnabled: true };
+        },
+        canOpenWithoutTargets: (newStyle) => newStyle.fillGradientTemplate !== null,
+        remembersFromSelection: true,
+        enabledKey: null,
         rememberKey: null,
-        shapeKey: null,
-        requiresTargets: true
+        shapeKey: null
     })
 });
 
@@ -90,7 +117,7 @@ const COLOR_ITEMS = Object.freeze({
  * @typedef {Object} ColorEditSession
  * @property {string} target - 色の項目（`COLOR_ITEMS`のキー。`'stroke'`・`'fill'`・`'gradientStart'`・`'gradientEnd'`）
  * @property {Array<{shape: object, original: *}>} entries - 開いたときの反映先の図形のインスタンスと元の値（`COLOR_ITEMS`の`original`。線・塗りは色の文字列か`null`、グラデーションは`fillGradient`のオブジェクト）
- * @property {{color: string, enabled: boolean}|null} originalNewStyle - 開いたときの直前に使った値のその項目の色と有無（直前に使った値を変えない項目（グラデーションの色）は`null`）
+ * @property {Object} originalNewStyle - 開いたときの直前に使った値のうち`COLOR_ITEMS`の`newStyleKeys`のキーの値の写し（［キャンセル］で戻す）
  * @property {string|null} originalRemembered - 開いたときの覚えている色（覚えている色を持たない項目（グラデーションの色）は`null`）
  * @property {string} openedColor - 開いたときに色の欄に出ていた色（`beginColorEdit`が返した正規の形）
  * @property {boolean} mixed - 開いたときに反映先の色がそろっていなかったか（`colorNote === 'mixed'`）
@@ -112,8 +139,10 @@ const COLOR_ITEMS = Object.freeze({
  * 依存の制約：importは`../core/CompoundPathRules.js`の`mapCompoundsByShape`・`resolveStyleTargets`（`edit/ → core/`の状態を持たない規則）と`./FillGradientRules.js`・`./StylePanelRules.js`のみ。`model`（`getShapes`・`getEditableSelectedShapes`・`getCompoundPaths`・`getNewShapeStyle`・`updateNewShapeStyle`・`updateShapeStyles`だけを使う）と
  * `editRecorder`（`beginEdit()`・`commitEdit()`）、`measureGeometryBounds`（図形の線を含まない外枠。呼ぶのは塗りの種類を切り替えるとき（単色への切り替えや、種類が同じで変えない場合も含む）と、スポイトでグラデーションを置き直すとき、グラデーションの引き直しを始めるとき（単色の塗りの反映先だけ）だけ。図形が1つも無いときだけ`null`を返すので、塗りの反映先の図形1つ（または複合パス全体）を渡す限り`null`にならない）は注入で受け取る。知らないこと：DOM・図形種別の分岐・操作モード・`InputTracker`。
  * 図形の共通プロパティのスタイル7つ（`strokeColor`・`strokeWidth`・`strokePosition`・`strokeCap`・`strokeJoin`・`fillColor`・`fillGradient`）は読むが、書き換えは`model.updateShapeStyles`へ渡すだけ。
- * グラデーションの始まり／終わりの色の欄（`beginColorEdit('gradientStart'|'gradientEnd')`）の反映先は、塗りの反映先のうちグラデーションの図形（`selectFillGradientShapes`）だけで、反映先が0個（選んでいないときを含む）なら開けない。直前に使った値は変えない。
- * 塗りの種類（`setFillType`）の反映先は塗りの反映先（`fillShapes`）。`FillGradientRules`は図形のキーを知らないので、結果の図形のキー（`fillGradient`・`fillColor`）への詰め替えは本クラスが行う。`setFillType`は直前に使った値を変えない。
+ * グラデーションの始まり／終わりの色の欄（`beginColorEdit('gradientStart'|'gradientEnd')`）の反映先は、塗りの反映先のうちグラデーションの図形（`selectFillGradientShapes`）だけ。選んでいて反映先が0個なら開けない。選んでいないときは今の塗りがグラデーションのときだけ開け、映すたびに今の塗りのグラデーション（始まりの色なら`fillColor`も）を差し替える。
+ * 選んでいるときは図形へ映した後に`#rememberFillFromSelection()`で今の塗りへ覚える（［キャンセル］で図形と今の塗りが戻る。動かさずに［OK］で混在をそろえたときは今の塗りを変えない）。
+ * 塗りの種類（`setFillType`）の反映先は塗りの反映先（`fillShapes`）。`FillGradientRules`は図形のキーを知らないので、結果の図形のキー（`fillGradient`・`fillColor`）への詰め替えは本クラスが行う。
+ * `setFillType`は、選んでいないときは今の塗り（グラデーション・色・有無「あり」）だけを変え、選んでいるときは図形を変えた後に`#rememberFillFromSelection()`で今の塗りへ覚える。キャンバスの上でグラデーションを引く記録は今の塗りを変えない。
  * 線の位置の反映先は、反映先の図形のうち線の位置を選べる図形（`selectStrokePositionShapes`。`strokePosition`が文字列の図形）だけ。
  * 線の端・角の反映先は反映先すべて（効かない図形にも値を保つ）。`setStrokeCap`・`setStrokeJoin`は欄が押せるとき（効く図形が1つ以上）だけ、`applyStyle`は効く図形の有無によらず当てる。
  * 前提：ドラッグ中（`isDragging()`）を判定しない。判定すると太さの欄に打ち込んで`Enter`を押さずにキャンバスを押したときに入力が失われるため
@@ -196,11 +225,12 @@ export class ShapeStyleEditor {
 
     /**
      * 塗りの種類（単色・線形・円形）を変える。冒頭でカラーピッカーの開いた記録を暗黙に確定する。
-     * 選んでいない（反映先が0）・塗りの反映先が0（今の規則では反映先が0のときに限られる）なら何もせず`false`。直前に使った値は変えない（単色だけを持つため）。
+     * 選んでいない（反映先が0）ときは今の塗りだけを変える：`planFillTemplateTypeChange`の結果（`null`なら変えない）を、グラデーション・色・有無「あり」として直前に使った値へ写して`true`（図形・履歴は変えない）。
+     * 選んでいて塗りの反映先が0なら何もせず`false`。
      * 図形ごとに`planFillTypeChange`で当てる値を求め（`null`の図形は変えない）、図形のキーへ詰め替えて（`gradient`→`fillGradient`、`color`を持つときだけ→`fillColor`）、
-     * 1件の編集操作で反映する（前後が同じなら`HistoryManager`が記録しない）。
+     * 1件の編集操作で反映する（前後が同じなら`HistoryManager`が記録しない）。その後`#rememberFillFromSelection()`で今の塗りへ覚える。
      * @param {string} type - 塗りの種類（`'solid'`・`'linear'`・`'radial'`）
-     * @returns {boolean} 受理したか（`isFillType`が偽、選んでいない、塗りの反映先が無ければ`false`）
+     * @returns {boolean} 受理したか（`isFillType`が偽、選んでいて塗りの反映先が無ければ`false`）
      */
     setFillType(type) {
         this.#finishColorEdit();
@@ -208,7 +238,19 @@ export class ShapeStyleEditor {
             return false;
         }
         const targets = this.#styleTargets();
-        if (targets.shapes.length === 0 || targets.fillShapes.length === 0) {
+        if (targets.shapes.length === 0) {
+            const newStyle = this.#model.getNewShapeStyle();
+            const plan = planFillTemplateTypeChange(newStyle.fillEnabled ? newStyle.fillColor : null, newStyle.fillGradientTemplate, type, this.getPanelView().fill.color);
+            if (plan !== null) {
+                this.#model.updateNewShapeStyle({
+                    fillGradientTemplate: plan.template,
+                    fillColor: plan.template === null ? plan.color : plan.template.startColor,
+                    fillEnabled: true
+                });
+            }
+            return true;
+        }
+        if (targets.fillShapes.length === 0) {
             return false;
         }
         const fallbackColor = this.getPanelView().fill.color;
@@ -227,7 +269,27 @@ export class ShapeStyleEditor {
         if (changes.length > 0) {
             this.#recordEdit(() => this.#model.updateShapeStyles(changes));
         }
+        this.#rememberFillFromSelection();
         return true;
+    }
+
+    /**
+     * オプションバーに出ている塗りの値を今の塗り（直前に使った値）へ覚える：塗りの色の欄の見本がグラデーションならその種類と2色（`fillColor`は始まりの色）、
+     * 単色なら`fill.color`とグラデーション無し。混在のときは一番手前のグラデーションの図形の値（見本と同じ）。
+     * 有無を「あり」にするのは、単色の塗りの色を変えると今の塗りが「あり」になるのと同じ。`getPanelView()`を呼ぶので、`#colorEdit`を開いている間の呼び出しは映した後の値を読む。
+     */
+    #rememberFillFromSelection() {
+        const view = this.getPanelView();
+        const swatch = view.fillSettings.swatchGradient;
+        if (swatch === null) {
+            this.#model.updateNewShapeStyle({ fillGradientTemplate: null, fillColor: view.fill.color, fillEnabled: true });
+            return;
+        }
+        this.#model.updateNewShapeStyle({
+            fillGradientTemplate: createFillGradientTemplate(swatch.type, swatch.startColor, swatch.endColor),
+            fillColor: swatch.startColor,
+            fillEnabled: true
+        });
     }
 
     /**
@@ -415,9 +477,9 @@ export class ShapeStyleEditor {
         for (const item of Object.values(COLOR_ITEMS).filter((entry) => entry.shapeKey !== null && has(entry.shapeKey))) {
             const color = style[item.shapeKey];
             if (color === null) {
-                patch[item.newShapeStyle.enabledKey] = false;
+                patch[item.enabledKey] = false;
             } else {
-                patch[item.newShapeStyle.enabledKey] = true;
+                patch[item.enabledKey] = true;
                 patch[item.shapeKey] = color;
             }
         }
@@ -454,7 +516,7 @@ export class ShapeStyleEditor {
     /**
      * カラーピッカーを開く記録を作り、色の欄に出ている色を返す。先に開いている記録があれば暗黙に確定する（`#finishColorEdit()`）。
      * 反映先は`#styleTargets()`と表の`selectTargets`（線＝変えられる全図形、塗り＝その中の`isFillable()`が真の形、グラデーションの色＝その中のグラデーションの図形）。
-     * 表の`requiresTargets`が偽の項目は、選んでいる図形が無ければ`entries`は空（直前に使った値だけが変わる）。真の項目（グラデーションの色）は反映先が0個なら開けない。
+     * 表の`canOpenWithoutTargets`が真の項目（線・塗り）は、選んでいる図形が無ければ`entries`は空（直前に使った値だけが変わる）。グラデーションの色は、選んでいて反映先が0個なら開けず、選んでいないときは今の塗りがグラデーションのときだけ開ける。
      * @param {string} target - 色の項目（`'stroke'`・`'fill'`・`'gradientStart'`・`'gradientEnd'`。表に無ければ`null`）
      * @returns {string|null} 色の欄に出ている色（`#rrggbb`・`#rrggbbaa`）。開けなければ（表に無い項目、反映先が0個で開けない場合）`null`で記録を作らない
      */
@@ -466,15 +528,15 @@ export class ShapeStyleEditor {
         const item = COLOR_ITEMS[target];
         const styleTargets = this.#styleTargets();
         const targets = item.selectTargets(styleTargets);
-        if (targets.length === 0 && (item.requiresTargets || styleTargets.shapes.length > 0)) {
+        const newShapeStyle = this.#model.getNewShapeStyle();
+        if (targets.length === 0 && (styleTargets.shapes.length > 0 || !item.canOpenWithoutTargets(newShapeStyle))) {
             return null;
         }
         const view = item.viewOf(this.getPanelView());
-        const newShapeStyle = this.#model.getNewShapeStyle();
         this.#colorEdit = {
             target,
             entries: targets.map((shape) => ({ shape, original: item.original(shape) })),
-            originalNewStyle: item.newShapeStyle === null ? null : { color: newShapeStyle[item.newShapeStyle.colorKey], enabled: newShapeStyle[item.newShapeStyle.enabledKey] },
+            originalNewStyle: Object.fromEntries(item.newStyleKeys.map((key) => [key, newShapeStyle[key]])),
             originalRemembered: item.rememberKey === null ? null : this.#rememberedColors[item.rememberKey],
             openedColor: view.color,
             mixed: view.colorNote === 'mixed',
@@ -506,8 +568,13 @@ export class ShapeStyleEditor {
         if (session.entries.length > 0) {
             this.#model.updateShapeStyles(session.entries.map((entry) => ({ id: entry.shape.id, style: item.styleOf(entry.original, converted) })));
         }
-        if (item.newShapeStyle !== null) {
-            this.#model.updateNewShapeStyle({ [item.newShapeStyle.colorKey]: converted, [item.newShapeStyle.enabledKey]: true });
+        if (session.entries.length > 0 && item.remembersFromSelection) {
+            this.#rememberFillFromSelection();
+        } else {
+            const patch = item.newStylePatch(converted, this.#model.getNewShapeStyle());
+            if (patch !== null) {
+                this.#model.updateNewShapeStyle(patch);
+            }
         }
         session.color = converted;
         return true;
@@ -682,9 +749,7 @@ export class ShapeStyleEditor {
         if (session.entries.length > 0 && this.#isSessionIntact(session)) {
             this.#model.updateShapeStyles(session.entries.map((entry) => ({ id: entry.shape.id, style: item.restoreStyleOf(entry.original) })));
         }
-        if (item.newShapeStyle !== null) {
-            this.#model.updateNewShapeStyle({ [item.newShapeStyle.colorKey]: session.originalNewStyle.color, [item.newShapeStyle.enabledKey]: session.originalNewStyle.enabled });
-        }
+        this.#model.updateNewShapeStyle(session.originalNewStyle);
     }
 
     /**
@@ -800,7 +865,7 @@ export class ShapeStyleEditor {
                 this.#model.updateShapeStyles(targets.map((shape) => ({ id: shape.id, style: { [item.shapeKey]: color } })));
             });
         }
-        this.#model.updateNewShapeStyle({ [item.newShapeStyle.enabledKey]: enabled });
+        this.#model.updateNewShapeStyle({ [item.enabledKey]: enabled });
         return true;
     }
 
