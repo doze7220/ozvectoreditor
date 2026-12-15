@@ -13,7 +13,8 @@ import { resolveFillClickAction } from './FillToolRules.js';
 import { collectVertexHandlesInRect, collectDrawnLineHandles } from './VertexHandleRules.js';
 import { resolvePressAction, resolveVertexPressAction, resolveGradientPressAction, resolvePenPressAction } from './PressActionRules.js';
 import { keepsSelectionOnModeChange, keepsSelectionOnShapeTypeChange } from './SelectionKeepRules.js';
-import { resolveCursorShape } from './CursorShapeRules.js';
+import { resolveCursorScene } from './CursorSceneRules.js';
+import { resolveSceneCursor } from './CursorShapeRules.js';
 import { hitTestUnderlay, resolveUnderlayDragChange } from './UnderlayDragRules.js';
 import { hitTestGradientHandle, resolveGradientHandleDragPoint, resolveGradientRedrawLine } from './GradientToolRules.js';
 import { resolveUserClickSelection, resolveMarqueeSelection, resolveVertexMarqueeSelection, resolveVertexClickSelection, resolveGradientPlaceSelection } from './SelectionRules.js';
@@ -126,12 +127,21 @@ const NO_EDIT_RECORDER = Object.freeze({
  * @property {(startSnap: Object|null) => {sourceShapeId: (*|null), placedHandleNames: string[]}} getDrawnLineAnchorSource
  *     線を引いている途中に出す点の元の照会（`sourceShapeId`＝描き足す元の線の図形id・描き足しでなければnull、`placedHandleNames`＝作成途中の線の打った点のハンドル名）。
  *     `startSnap`は描き始めの吸い付き（解釈せず補助へ渡す）。モデルを変えない。既定は `{ sourceShapeId: null, placedHandleNames: [] }`
+ * @property {(endSnap: Object|null) => ({action: string, withHandles: boolean}|null)} resolveDrawnLineClickAction
+ *     線を引いている途中でクリックしたら起きること（カーソルの場面用の照会。モデル・記録先を変えない）。`action`は`'close'`・`'join'`・`'finish'`・`'addPoint'`（解釈せず場面の規則へ渡す）。作成途中の線が無ければnull。既定はnull
+ * @property {(snap: Object|null) => boolean} isExtendingSnap
+ *     描き始めの吸い付きが、今ある線への描き足しになるか（カーソルの場面用の照会。吸い付きの結果の種類は解釈しない）。既定は常にfalse
+ * @property {(startSnap: Object|null, endSnap: Object|null) => ('close'|'join'|null)} resolveFreehandEndAction
+ *     フリーハンドを描き終えたら閉じる・つなぐになるか（カーソルの場面用の照会。モデル・記録先を変えない）。既定は常にnull
+ * @property {(dragged: ({shapeId: string, end: string}|null), snap: (Object|null)) => boolean} canJoinDraggedEndpoint
+ *     ドラッグしている端点が、吸い付き先とつながる（結合・閉じる）計画ができるか（カーソルの場面用の照会。モデル・記録先を変えない）。既定は常にfalse
  */
 
 /**
  * 吸い付きの補助が注入されなかった場合の既定値（吸い付かない）。InputTrackerのコンストラクタ第5引数の省略時に用いる。
  * 照会は常にnull、isVertexSnap・commitDrawnLine・joinDraggedEndpointは常にfalse、線を引いている途中かは常にfalse（今の2クリックの直線のまま）。
- * isDrawnLineTool・isFreehandToolは常にfalse（持ち替えで選択を保たない・フリーハンドを始めない）、findFreehandSnapは常にnull、commitFreehandLineは何もせずfalse、getDrawnLineAnchorSourceは `{ sourceShapeId: null, placedHandleNames: [] }`。
+ * isDrawnLineTool・isFreehandToolは常にfalse（持ち替えで選択を保たない・フリーハンドを始めない）、findFreehandSnapは常にnull、commitFreehandLineは何もせずfalse、getDrawnLineAnchorSourceは `{ sourceShapeId: null, placedHandleNames: [] }`、
+ * カーソルの場面用の照会は常に「起きない」（resolveDrawnLineClickAction・resolveFreehandEndActionはnull、isExtendingSnap・canJoinDraggedEndpointはfalse）。
  * 補助が無いときは曲線のツールの作成途中の線も`model.updateDraft`（`Path.updateDraftEnd`＝`setVertex`の追従）で動き、引っ張る点を求め直さない
  * （`startDraft`の始点に重なった2点から作るため、引っ張る点は最初2つとも始点と同じ座標。`setVertex`が終点の側の`control2`を終点の動いた差分だけ一緒に動かすので、
  * `control1`＝始点・`control2`＝終点の直線の形の`'bezier'`の区間1つのパスで確定する。版8の正しいデータ）。
@@ -202,6 +212,18 @@ const NO_SNAP_ASSIST = Object.freeze({
     },
     getDrawnLineAnchorSource() {
         return { sourceShapeId: null, placedHandleNames: [] };
+    },
+    resolveDrawnLineClickAction() {
+        return null;
+    },
+    isExtendingSnap() {
+        return false;
+    },
+    resolveFreehandEndAction() {
+        return null;
+    },
+    canJoinDraggedEndpoint() {
+        return false;
     },
 });
 
@@ -390,7 +412,7 @@ function readPointerModifiers(event) {
  * キャンバスのマウス入力とスペースキー（スペースパン）を解釈し、VectorModelの対応APIを呼び出す状態遷移マシン
  * （IDLE / DRAWING / DRAGGING_HANDLE / MOVING_SELECTION / MARQUEE_SELECTING / SCALING_SELECTION / ROTATING_SELECTION / DRAGGING_BEZIER_HANDLE ほか。値の定義はInputModes.js）。操作モード（currentMode）と
  * 図形種別（currentShapeType）を独立した状態として保持し、操作モード・入力状態・当たり分類（#classifyPoint）を
- * CursorShapeRules.resolveCursorShapeへ渡して得た形をキャンバスのカーソルへ適用する（形の判定表は本クラスは持たない）。
+ * 照会の結果にして、CursorSceneRules.resolveCursorSceneとCursorShapeRules.resolveSceneCursorを通して得た形をキャンバスのカーソルへ適用する（場面の判定も形の表も本クラスは持たない）。
  * 当たり分類はホバー・押下・クリック・カーソル形状の判定で共用する。
  * 押下時の分岐（何を始めるか）はPressActionRules.resolvePressActionの関数へ渡すだけで本クラスは持たない。
  * フォーカスしている要素の判定（テキスト入力中・Spaceを部品に譲る要素）はFocusKeyYieldRulesの関数へ渡すだけで本クラスは持たない。
@@ -777,11 +799,18 @@ export class InputTracker {
 
     /**
      * 場面（カーソルの形・ホバー・印）に使う修飾キーの控え。書くのはドラッグ中でないときのmousemove（handleMouseMove）とmousedownの先頭（handleMouseDown）だけで、
-     * ドラッグ中は書かない（ドラッグ中の修飾キーで待機中の判定は変わらない）。待機中の更新（#updateIdlePointer）へ渡す。
+     * ドラッグ中は書かない（ドラッグ中の修飾キーで待機中の判定は変わらない）。待機中の更新（#updateIdlePointer）へ渡し、
+     * 塗りつぶしツールのカーソルの動作は#updateCursorがこの控えから直接決める（押している間は押した時点の形のまま）。
      * 押す・引く・離す・クリックの判定はこの控えを使わず、それぞれのイベントの値を使う（結果を変えないため）。
      * @type {{shift: boolean, alt: boolean, ctrl: boolean}}
      */
     #pointerModifiers = { shift: false, alt: false, ctrl: false };
+
+    /**
+     * 最後にキャンバスのカーソルへ当てたCSS cursorの値（#updateCursorが、変わったときだけ代入するための控え。まだ当てていないときはnull）。
+     * @type {string|null}
+     */
+    #appliedCursor = null;
 
     /**
      * @param {HTMLCanvasElement} canvas - イベントをリッスンするキャンバス
@@ -1527,15 +1556,16 @@ export class InputTracker {
     }
 
     /**
-     * グラデーションのモードの押下点で、何を始めるかの照会（hitTestGradientHandleの当たりと#classifyPointの本体の当たりをPressActionRules.resolveGradientPressActionへ渡すだけ。
-     * モデル・状態を変えない）。押下（handleMouseDown）と同じ順で呼ぶ。
+     * グラデーションのモードの押下点で、何を始めるかの照会（hitTestGradientHandleの当たりと、呼び出し側が渡す本体の当たりをPressActionRules.resolveGradientPressActionへ渡すだけ。
+     * モデル・状態を変えない）。当たり分類は本メソッドで行わず、呼び出し側（handleMouseDown・#updateIdlePointer）が1回の操作で1回だけ#classifyPointして渡す。
      * @param {{x: number, y: number}} point 押下点（ワールド座標）
      * @param {Array} handles 注入された補助が返すグラデーションのハンドル（getGradientHandles）
+     * @param {string|null|undefined} bodyId 押下点の#classifyPointの本体の当たり（bodyId）
      * @returns {Object|null} resolveGradientPressActionの結果
      */
-    #queryGradientPress(point, handles) {
+    #queryGradientPress(point, handles, bodyId) {
         const handle = hitTestGradientHandle(handles, point, this.#getWorldHitTolerance());
-        return resolveGradientPressAction(handle, this.#classifyPoint(point).bodyId);
+        return resolveGradientPressAction(handle, bodyId);
     }
 
     /**
@@ -1666,6 +1696,7 @@ export class InputTracker {
                 this.#showSnap(lineSnap);
                 const lineEnd = lineSnap ? lineSnap : this.#resolveDrawnLineEnd(point, event, suppressed);
                 this.#snapAssist.moveDrawnLineTip(lineEnd, this.currentShapeType);
+                this.#updateCursor();
                 return;
             }
             const snap = suppressed ? null : this.#snapAssist.findDrawEndSnap(this.currentShapeType, point);
@@ -1673,6 +1704,7 @@ export class InputTracker {
             this.#showSnap(snap);
             const end = snap ? snap : roundPointToUnit(point, resolveUnitSnapStep(this.#inputAssist.getUnitSnapStep(), suppressed));
             this.model.updateDraft(end.x, end.y);
+            this.#updateCursor();
             return;
         }
 
@@ -1687,7 +1719,7 @@ export class InputTracker {
      * 待機中（IDLE状態。ドラッグ・線を引いている途中でない）のカーソルの下の状態の更新（ホバー・点が入る位置の印・描き始めの吸い付きの表示・カーソルの形）。
      * mousemoveの待機中の枝の実体で、道筋はここ1つ（引数は今のカーソルのワールド座標と、場面に使う修飾キー）。
      * 図形作成モードは描く図形種別で補助のfindDrawStartSnapを照会して吸い付きの表示だけを更新する（modifiers.ctrlの間は照会せず表示を消す）。
-     * 塗りつぶしツールのモードは#findFillToolHitの結果でホバーを更新してカーソルを当てる（外枠・回転の範囲・当たり分類は調べない）。
+     * 塗りつぶしツールのモードは#findFillToolHitの結果でホバーを更新してカーソルを再評価する（カーソルの動作は当たりによらず#pointerModifiersから#updateCursorが決める。外枠・回転の範囲・当たり分類は調べない）。
      * 下絵のモードは#findUnderlayTargetだけをカーソルへ渡す（ホバーは触れない）。
      * 選択・頂点の選択・グラデーションのモードは#classifyPointを1回だけ行い、その結果をホバーとカーソルで共用する
      * （グラデーションは#findGradientHandleだけ、頂点の選択は#findBezierHandleと、押したときに点が入る位置の印、選択は外枠のハンドル・回転の範囲を調べる）。
@@ -1702,7 +1734,18 @@ export class InputTracker {
         }
 
         if (this.currentMode === OperationMode.CREATE) {
-            this.#showSnap(modifiers.ctrl ? null : this.#snapAssist.findDrawStartSnap(this.currentShapeType, point));
+            const startSnap = modifiers.ctrl ? null : this.#snapAssist.findDrawStartSnap(this.currentShapeType, point);
+            this.#showSnap(startSnap);
+            const penAction = this.#snapAssist.acceptsDrawnLinePress(this.currentShapeType) ? this.#queryPenPress(modifiers.alt, point) : null;
+            this.#updateCursor({
+                press: {
+                    action: penAction,
+                    bodyId: null,
+                    duplicates: false,
+                    converts: false,
+                    extendsLine: this.#snapAssist.isExtendingSnap(startSnap),
+                },
+            });
             return;
         }
 
@@ -1714,7 +1757,7 @@ export class InputTracker {
         }
 
         if (this.currentMode === OperationMode.UNDERLAY) {
-            this.#updateCursor(null, null, null, null, this.#findUnderlayTarget(point));
+            this.#updateCursor({ underlayTarget: this.#findUnderlayTarget(point) });
             return;
         }
 
@@ -1727,14 +1770,17 @@ export class InputTracker {
         this.#showHover(hit.bodyId ? hit.bodyId : null);
 
         if (this.currentMode === OperationMode.GRADIENT) {
-            this.#updateCursor(hit, null, null, this.#findGradientHandle(point));
+            const gradientAction = this.#queryGradientPress(point, this.#inputAssist.getGradientHandles(), hit.bodyId);
+            this.#updateCursor({ press: { action: gradientAction, bodyId: hit.bodyId ?? null, duplicates: false, converts: false, extendsLine: false } });
             return;
         }
 
         if (this.currentMode === OperationMode.VERTEX) {
             const bezierHandle = this.#findBezierHandle(point);
-            this.#updateCursor(hit, null, null, null, null, bezierHandle);
             const markerAction = this.#queryVertexPress(point, hit, bezierHandle, modifiers.ctrl, modifiers.alt);
+            const converts = markerAction !== null && markerAction.type === 'convertAnchor'
+                && this.#inputAssist.canConvertAnchorAt(markerAction.target.shapeId, markerAction.target.handle);
+            this.#updateCursor({ press: { action: markerAction, bodyId: hit.bodyId ?? null, duplicates: false, converts, extendsLine: false } });
             this.#setInsertionMarker(resolveInsertionMarker({
                 mode: this.currentMode,
                 state: this.state,
@@ -1747,7 +1793,8 @@ export class InputTracker {
 
         const scaleHandle = this.#findScaleHandle(point)?.handle ?? null;
         const rotationCorner = scaleHandle === null ? (this.#findRotationZone(point)?.corner ?? null) : null;
-        this.#updateCursor(hit, scaleHandle, rotationCorner);
+        const selectAction = this.#querySelectPress(hit, scaleHandle, rotationCorner);
+        this.#updateCursor({ press: { action: selectAction, bodyId: hit.bodyId ?? null, duplicates: modifiers.alt, converts: false, extendsLine: false } });
     }
 
     /**
@@ -1870,7 +1917,7 @@ export class InputTracker {
         if (this.currentMode === OperationMode.GRADIENT) {
             const point = this.getWorldCoordinate(event);
             const handles = this.#inputAssist.getGradientHandles();
-            this.#beginGradientDrag(event, point, this.#queryGradientPress(point, handles), handles);
+            this.#beginGradientDrag(event, point, this.#queryGradientPress(point, handles, this.#classifyPoint(point).bodyId), handles);
             return;
         }
 
@@ -3760,39 +3807,52 @@ export class InputTracker {
     // ---- カーソル形状 ----
 
     /**
-     * 現在の入力状態を規則（resolveCursorShape）へ渡し、判定結果をキャンバス要素のCSS cursorへ適用する。
-     * 判定表はCursorShapeRules.jsにある。DOMへの適用は本クラスが担う。
-     * 外枠のハンドル名（scaleHandle）は、拡大縮小のドラッグ中（#scaleDragあり）は引いているハンドル（#scaleDrag.handle）を必ず渡す
-     * （nullのままだとSCALING_SELECTIONで当たり分類の枝へ落ちるため）。それ以外は引数のscaleHandleを渡す。
-     * 回転の範囲の角の名前（rotationCorner）は、回転のドラッグ中（#rotateDragあり）は押した角（#rotateDrag.corner。回している間は押した角の向きのまま）を必ず渡し、
-     * それ以外は引数のrotationCornerを渡す。
-     * グラデーションのハンドル名（gradientHandle）は引数をそのまま規則へ渡す（グラデーションのモードのmousemoveだけが#findGradientHandleの結果を渡す。
-     * ドラッグ中のカーソルは入力状態（DRAGGING_GRADIENT_HANDLE・REDRAWING_GRADIENT）で規則が決める）。
-     * 下絵の当たり（underlayTarget）は、下絵のドラッグ中（#underlayDragあり）は押した所の当たりを必ず渡し、それ以外は引数を渡す（下絵のモードのmousemoveだけが渡す）。
-     * ヒゲの先の当たり（bezierHandle）は、nullでなければ「カーソルの下にヒゲの先がある」として規則へ真を渡す（頂点の選択のモードのmousemoveだけが#findBezierHandleの結果を渡す。
-     * ヒゲを引いている間のカーソルは入力状態（DRAGGING_BEZIER_HANDLE）で規則が決める）。
-     * @param {PointHit | null} [hit=null] カーソル位置の当たり分類（#classifyPointの結果）。座標が不明なときはnull
-     * @param {string | null} [scaleHandle=null] カーソル位置にある外枠のハンドル名（#findScaleHandleの結果。なければnull）
-     * @param {string | null} [rotationCorner=null] カーソル位置にある回転の範囲の角の名前（#findRotationZoneの結果のcorner。なければnull）
-     * @param {string | null} [gradientHandle=null] カーソル位置にあるグラデーションのハンドル名（#findGradientHandleの結果。なければnull）
-     * @param {import('./UnderlayDragRules.js').UnderlayDragTarget | null} [underlayTarget=null] カーソル位置にある下絵の当たり（なければnull）
-     * @param {import('./BezierHandleRules.js').BezierHandleView | null} [bezierHandle=null] カーソル位置にあるヒゲの先（#findBezierHandleの結果。なければnull）
+     * 現在の入力状態と照会の結果を場面の規則（CursorSceneRules.resolveCursorScene）へ渡し、得た場面を形の表（CursorShapeRules.resolveSceneCursor）でCSS cursorにして、
+     * 前に当てた値と違うときだけキャンバス要素へ当てる（ブラウザが値の書き方を変えるので、要素から読まずに#appliedCursorへ控える）。
+     * 場面の条件も形の表も本クラスは持たず、渡す材料を集めるだけ。DOMへの適用は本クラスが担う。
+     * probeは待機中のカーソル位置の照会の結果で、#updateIdlePointerだけが渡す（引数なしは当たり不明。どの照会も渡らず、パン・スペース・待ち受け・状態だけで決まる）。
+     * 塗りつぶしツールのモード（OperationMode.FILL）の動作（fillAction）は位置・当たりによらないので、probeでなく#pointerModifiersから
+     * resolveFillClickActionで毎回求める（引数なしで呼ばれたとき＝押している間・当たり不明のときも同じ控えから決まり、押している間は押した時点の形のまま）。
+     * 線を引いている途中（#isDrawingLine）は、補助のresolveDrawnLineClickAction(#drawEndSnap)の結果の種類を`lineClick`として渡す（付いてくる線の先と#drawEndSnapから決まる）。
+     * ドラッグ中の控え（drag）は、拡大縮小で引いているハンドル（#scaleDrag）・回転で押した角（#rotateDrag。角度は0のまま）・下絵のドラッグで押した所（#underlayDrag）だけを渡し、
+     * 複製・つながるは偽、点の切り替えは真とする（残りは後続のタスクで渡す）。ペンの押したまま引く操作の押した時点の場面（heldScene）は渡さない。
+     * @param {{press?: Object|null, underlayTarget?: Object|null}|null} [probe=null]
+     *     待機中のカーソル位置の照会の結果（press＝押したら始まること、underlayTarget＝下絵の当たり。省略は不明）
      */
-    #updateCursor(hit = null, scaleHandle = null, rotationCorner = null, gradientHandle = null, underlayTarget = null, bezierHandle = null) {
-        this.canvas.style.cursor = resolveCursorShape({
+    #updateCursor(probe = null) {
+        const dragging = this.#isLeftDragState();
+        const lineClick = this.#isDrawingLine()
+            ? (this.#snapAssist.resolveDrawnLineClickAction(this.#drawEndSnap)?.action ?? null)
+            : null;
+        const scene = resolveCursorScene({
             isPanning: this.#isPanning,
             isSpacePressed: this.#isSpacePressed,
-            isLeftDragState: this.#isLeftDragState(),
+            isLeftDragState: dragging,
             mode: this.currentMode,
             state: this.state,
+            tool: this.currentShapeType,
             isPickingShape: () => this.#inputAssist.isPickingShape(),
-            hit,
-            isSelected: (id) => this.model.isSelected(id),
-            scaleHandle: this.#scaleDrag !== null ? this.#scaleDrag.handle : scaleHandle,
-            rotationCorner: this.#rotateDrag !== null ? this.#rotateDrag.corner : rotationCorner,
-            gradientHandle,
-            underlayTarget: this.#underlayDrag !== null ? this.#underlayDrag.target : underlayTarget,
-            bezierHandle: bezierHandle !== null
+            press: probe?.press ?? null,
+            underlayTarget: probe?.underlayTarget ?? null,
+            fillAction: this.currentMode === OperationMode.FILL
+                ? resolveFillClickAction(this.#pointerModifiers.shift, this.#pointerModifiers.alt)
+                : null,
+            lineClick,
+            drag: {
+                handle: this.#scaleDrag !== null ? this.#scaleDrag.handle : null,
+                corner: this.#rotateDrag !== null ? this.#rotateDrag.corner : null,
+                angle: 0,
+                underlayTarget: this.#underlayDrag !== null ? this.#underlayDrag.target : null,
+                duplicates: false,
+                converts: true,
+                joins: false,
+            },
+            heldScene: null,
         });
+        const cursor = resolveSceneCursor(scene);
+        if (cursor !== this.#appliedCursor) {
+            this.canvas.style.cursor = cursor;
+            this.#appliedCursor = cursor;
+        }
     }
 }

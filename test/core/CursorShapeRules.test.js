@@ -3,10 +3,53 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveCursorShape, resolveSceneCursor } from '../../js/core/CursorShapeRules.js';
-import { CURSOR_SCENE } from '../../js/core/CursorSceneRules.js';
+import { resolveSceneCursor } from '../../js/core/CursorShapeRules.js';
+import { CURSOR_SCENE, resolveCursorScene } from '../../js/core/CursorSceneRules.js';
+import { resolvePressAction, resolveVertexPressAction, resolveGradientPressAction } from '../../js/core/PressActionRules.js';
 import { InputState, OperationMode } from '../../js/core/InputModes.js';
 import { resolveRotationCursor } from '../../js/core/RotationRules.js';
+
+/**
+ * 場面の規則の入力を、前の`resolveCursorShape`の入力（当たり分類・外枠のハンドル・回転の角・グラデーションのハンドル・下絵の当たり・ヒゲの先）から作り、
+ * `resolveCursorScene`→`resolveSceneCursor`の合成で形を返す（移した前のテストと同じ状況を、本物の押下の表を通して確かめる）。
+ * `InputTracker`と同じく、押したら始まること（press）の照会は待機中（IDLE）でパン中でないときだけ行う（isSelectedの呼ばれ方を前と同じに保つ）。
+ * @param {object} input makeInputの形の入力
+ * @returns {string} 適用すべきCSS cursor値
+ */
+function resolveCursorShape(input) {
+    const { isPanning, isSpacePressed, isLeftDragState, mode, state, isPickingShape, hit, isSelected, scaleHandle, rotationCorner, gradientHandle, underlayTarget, bezierHandle } = input;
+    const hasScale = typeof scaleHandle === 'string';
+    const hasCorner = typeof rotationCorner === 'string';
+    let press = null;
+    if (!isPanning && state === InputState.IDLE) {
+        const blank = { handle: null, bodyId: null };
+        if (mode === OperationMode.SELECT && (hit || hasScale || hasCorner)) {
+            const h = hit ?? blank;
+            press = { action: resolvePressAction(h, isSelected, scaleHandle, rotationCorner), bodyId: h.bodyId, duplicates: false, converts: false, extendsLine: false };
+        } else if (mode === OperationMode.VERTEX && (hit || bezierHandle === true)) {
+            const h = hit ?? blank;
+            press = { action: resolveVertexPressAction(h, () => false, false, bezierHandle === true ? {} : null, false, null), bodyId: h.bodyId, duplicates: false, converts: false, extendsLine: false };
+        } else if (mode === OperationMode.GRADIENT) {
+            press = { action: resolveGradientPressAction(gradientHandle ?? null, hit?.bodyId ?? null), bodyId: hit?.bodyId ?? null, duplicates: false, converts: false, extendsLine: false };
+        }
+    }
+    const scene = resolveCursorScene({
+        isPanning,
+        isSpacePressed,
+        isLeftDragState,
+        mode,
+        state,
+        tool: null,
+        isPickingShape,
+        press,
+        underlayTarget: underlayTarget ?? null,
+        fillAction: null,
+        lineClick: null,
+        drag: { handle: scaleHandle ?? null, corner: rotationCorner ?? null, angle: 0, underlayTarget: underlayTarget ?? null, duplicates: false, converts: true, joins: false },
+        heldScene: null,
+    });
+    return resolveSceneCursor(scene);
+}
 
 /**
  * 既定（選択モード・IDLE・当たりなし）の入力を作り、overridesで上書きする。
@@ -103,13 +146,14 @@ describe('resolveCursorShape：選択モード', () => {
         assert.equal(resolveCursorShape(makeInput({ isPickingShape: () => true })), 'cell');
     });
 
-    it('待ち受け中は状態・当たり分類より優先される', () => {
+    it('ドラッグ中は待ち受け中より優先される（ドラッグの種類の形になる。待ち受け中でも当たり分類より優先されるのはIDLEのとき）', () => {
         const input = makeInput({
             isPickingShape: () => true,
             state: InputState.MOVING_SELECTION,
             hit: { handle: { shapeId: 's1', handle: 'move' }, bodyId: 's1' },
         });
-        assert.equal(resolveCursorShape(input), 'cell');
+        assert.equal(resolveCursorShape(input), 'move');
+        assert.equal(resolveCursorShape({ ...input, state: InputState.IDLE }), 'cell');
     });
 
     it('パン中・スペース押下中は待ち受け中より優先される', () => {
