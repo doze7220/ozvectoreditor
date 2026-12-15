@@ -55,13 +55,32 @@ const ROTATION_CURSOR_DEGREES = Object.freeze({
 });
 
 /**
- * 角の名前ごとのCSSの`cursor`値の表（モジュールの読み込み時に1回組み立てる）。
- * @type {Readonly<Record<string, string>>}
+ * 回転のカーソルの絵の角度の刻み（度）。角の向きの90°と`Shift`の回転の15°を割り切る（丸めで食い違わない）。
+ * 絵の縁（中心から約12px）で1刻みは約0.6pxで、見た目に分からない。
+ * @type {number}
+ */
+const ROTATION_CURSOR_STEP_DEGREES = 3;
+
+/**
+ * 1周の刻みの数（360° / 刻み）。
+ * @type {number}
+ */
+const ROTATION_CURSOR_STEP_COUNT = 360 / ROTATION_CURSOR_STEP_DEGREES;
+
+/**
+ * 角の名前ごとの、刻み番号（0〜119）から並べたCSSの`cursor`値の表（モジュールの読み込み時に1回組み立てる）。
+ * 番号`i`の絵は、基準の絵（右上`ne`）を時計回りに`i * 3`°傾けたもの。
+ * @type {Readonly<Record<string, readonly string[]>>}
  */
 const ROTATION_CURSORS = Object.freeze(Object.fromEntries(
-    Object.entries(ROTATION_CURSOR_DEGREES).map(([corner, degrees]) => {
-        const svg = ROTATION_CURSOR_SVG.replace('DEG', String(degrees));
-        return [corner, `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${ROTATION_CURSOR_HOTSPOT.x} ${ROTATION_CURSOR_HOTSPOT.y}, auto`];
+    Object.entries(ROTATION_CURSOR_DEGREES).map(([corner, baseDegrees]) => {
+        const values = [];
+        for (let step = 0; step < ROTATION_CURSOR_STEP_COUNT; step += 1) {
+            const degrees = (baseDegrees + step * ROTATION_CURSOR_STEP_DEGREES) % 360;
+            const svg = ROTATION_CURSOR_SVG.replace('DEG', String(degrees));
+            values.push(`url("data:image/svg+xml,${encodeURIComponent(svg)}") ${ROTATION_CURSOR_HOTSPOT.x} ${ROTATION_CURSOR_HOTSPOT.y}, auto`);
+        }
+        return [corner, Object.freeze(values)];
     })
 ));
 
@@ -154,15 +173,22 @@ export function hitTestRotationZone(frame, point, viewScale) {
 }
 
 /**
- * 角の名前から回転のカーソルのCSSの`cursor`値を返す（絵と向きの表の唯一の箇所）。
+ * 角の名前と回した角度から回転のカーソルのCSSの`cursor`値を返す（絵と向きの表の唯一の箇所）。
+ * 絵は、角の向き（`ne`0°・`se`90°・`sw`180°・`nw`270°）に`angle`を足した向きで、3°刻み（0〜357°。90°と`Shift`の15°を割り切るため。1刻みは絵の縁で約0.6pxで見た目に分からない）に丸める。
+ * `angle`の単位はラジアン、向きは画面の時計回りが正（SVGの`rotate`と同じ）。有限でない`angle`は0とみなす。負の角度・1周を超える角度は0〜357°にそろえる。
+ * 値の組み立ては読み込み時の1回だけで、呼ぶたびに作らない。`angle`が0のときの4つの値は、角度を持たなかった頃と同じ。押す点は(12, 12)。
  * @param {string|null} corner 角の名前
+ * @param {number} [angle] 回した角度（ラジアン。時計回りが正。省略時は0）
  * @returns {string|null} `url("data:image/svg+xml,…") 12 12, auto`の形の値。`nw`・`ne`・`se`・`sw`以外・`null`は`null`
  */
-export function resolveRotationCursor(corner) {
+export function resolveRotationCursor(corner, angle = 0) {
     if (typeof corner !== 'string' || !Object.hasOwn(ROTATION_CURSORS, corner)) {
         return null;
     }
-    return ROTATION_CURSORS[corner];
+    const radians = typeof angle === 'number' && Number.isFinite(angle) ? angle : 0;
+    const step = Math.round((radians * 180 / Math.PI) / ROTATION_CURSOR_STEP_DEGREES);
+    const index = ((step % ROTATION_CURSOR_STEP_COUNT) + ROTATION_CURSOR_STEP_COUNT) % ROTATION_CURSOR_STEP_COUNT;
+    return ROTATION_CURSORS[corner][index];
 }
 
 /**

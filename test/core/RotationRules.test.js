@@ -101,7 +101,7 @@ describe('hitTestRotationZone', () => {
 describe('resolveRotationCursor', () => {
     const corners = ['nw', 'ne', 'se', 'sw'];
     test('4つの角で別の値・形式', () => {
-        const values = corners.map(resolveRotationCursor);
+        const values = corners.map((corner) => resolveRotationCursor(corner));
         assert.equal(new Set(values).size, 4);
         for (const v of values) {
             assert.ok(v.startsWith('url("data:image/svg+xml,'));
@@ -118,7 +118,58 @@ describe('resolveRotationCursor', () => {
     test('未知の名前・null・constructor は null', () => {
         for (const name of ['n', 'e', '', 'x', 'constructor', 'toString', '__proto__', null, undefined, 1]) {
             assert.equal(resolveRotationCursor(name), null);
+            assert.equal(resolveRotationCursor(name, 1), null);
         }
+    });
+    /**
+     * 値に入っている rotate の角度（度）を取り出す。
+     * @param {string} value cursor の値
+     * @returns {number} 度
+     */
+    const degreesOf = (value) => Number(/rotate\((\d+) /.exec(decodeURIComponent(value))[1]);
+    test('angle 0・省略は同じ値（4つの角の基準の向き）', () => {
+        const base = { ne: 0, se: 90, sw: 180, nw: 270 };
+        for (const corner of corners) {
+            assert.equal(resolveRotationCursor(corner, 0), resolveRotationCursor(corner));
+            assert.equal(degreesOf(resolveRotationCursor(corner)), base[corner]);
+        }
+    });
+    test('15°刻みと90°で正確な角度', () => {
+        for (let k = 0; k < 24; k += 1) {
+            assert.equal(degreesOf(resolveRotationCursor('ne', k * ROTATION_SNAP_STEP)), (k * 15) % 360, `k=${k}`);
+        }
+        assert.equal(degreesOf(resolveRotationCursor('ne', Math.PI / 2)), 90);
+        assert.equal(degreesOf(resolveRotationCursor('se', Math.PI / 2)), 180);
+        assert.equal(degreesOf(resolveRotationCursor('nw', Math.PI / 2)), 0);
+    });
+    test('負の角度と1周を超える角度は0〜357にそろう', () => {
+        assert.equal(degreesOf(resolveRotationCursor('ne', -30 * DEG)), 330);
+        assert.equal(degreesOf(resolveRotationCursor('ne', 390 * DEG)), 30);
+        assert.equal(resolveRotationCursor('ne', 2 * Math.PI), resolveRotationCursor('ne', 0));
+        assert.equal(resolveRotationCursor('ne', -10 * Math.PI), resolveRotationCursor('ne', 0));
+    });
+    test('3°刻みの境目で丸める', () => {
+        assert.equal(degreesOf(resolveRotationCursor('ne', 1.4 * DEG)), 0);
+        assert.equal(degreesOf(resolveRotationCursor('ne', 1.6 * DEG)), 3);
+        assert.equal(degreesOf(resolveRotationCursor('ne', 4.4 * DEG)), 3);
+        assert.equal(degreesOf(resolveRotationCursor('ne', 4.6 * DEG)), 6);
+        assert.equal(degreesOf(resolveRotationCursor('ne', -1.6 * DEG)), 357);
+        assert.equal(degreesOf(resolveRotationCursor('ne', 358.6 * DEG)), 0);
+    });
+    test('1周で120種類の値（異なる）', () => {
+        const set = new Set();
+        for (let i = 0; i < 120; i += 1) {
+            set.add(resolveRotationCursor('ne', i * 3 * DEG));
+        }
+        assert.equal(set.size, 120);
+    });
+    test('有限でない angle は 0 とみなす', () => {
+        for (const bad of [NaN, Infinity, -Infinity, undefined, null, '1']) {
+            assert.equal(resolveRotationCursor('se', bad), resolveRotationCursor('se', 0));
+        }
+    });
+    test('同じ入力は同じ文字列（呼ぶたびに作らない）', () => {
+        assert.equal(resolveRotationCursor('sw', 0.7), resolveRotationCursor('sw', 0.7));
     });
 });
 
