@@ -184,7 +184,7 @@ mousemove → InputTracker.handleMouseMove(event)
     *   **作業内容** :
         *   `resolveDrawnLineClickAction`・`isExtendingSnap`・`resolveFreehandEndAction`・`canJoinDraggedEndpoint` を足し、今の手順と条件を共用する（要件1の節）。手順の結果・記録の呼び出しは変えない。JSDoc に「モデル・記録先を変えない」「条件の持ち主は共用の非公開メソッド」を書く。
         *   テスト：実物の `VectorModel`・`HistoryManager` で、照会の結果と実際の確定の結果（`clickDrawnLine`・`commitFreehandLine`・`joinDraggedEndpoint`）が一致すること、吸い付くだけ・消えた図形の端点・ロックされた図形・作成途中なしの扱い、照会で図形・履歴・通知が変わらないこと。今ある `EndpointSnapper` のテストは直さずに通ること。
-*   [ ] タスク4: `InputTracker` の下ごしらえ（押下の照会の切り出しと、待機中の更新の1本化。見た目は変えない）
+*   [x] タスク4: `InputTracker` の下ごしらえ（押下の照会の切り出しと、待機中の更新の1本化。見た目は変えない）
     *   **監査** : あり（入力の道筋の組み替え）
     *   **対象ファイル** :
         *   `./js/core/InputTracker.js` :（更新）
@@ -273,7 +273,12 @@ mousemove → InputTracker.handleMouseMove(event)
 
 ### タスク4: `InputTracker` の下ごしらえ（押下の照会の切り出しと、待機中の更新の1本化。見た目は変えない）
 *   **作業内容** :
-    *   （未着手）
+    *   `InputTracker.js`：押下の照会を非公開メソッドへ切り出し、`handleMouseDown` から同じ引数・同じ順で呼ぶ：`#querySelectPress(hit, scaleHandle, rotationCorner)`・`#queryVertexPress(point, hit, bezierHandle, ctrl, alt)`・`#queryGradientPress(point, handles)`（ハンドルの当たり→本体の当たりの順）・`#queryPenPress(altKey, point)`。`#queryVertexPress` は点が入る位置の印の判定（`#updateIdlePointer`）とも共用。
+    *   `handleMouseMove` の待機中の枝（CREATE・FILL・UNDERLAY・GRADIENT・VERTEX・SELECT）を `#updateIdlePointer(point, modifiers)` へ移した（`handleMouseMove` は、ドラッグ中は何もしない→修飾キーを控える→`DRAWING` は今の追従のまま→IDLE なら `#updateIdlePointer`）。修飾キーの控え `#pointerModifiers`（`{shift, alt, ctrl}`）を足し、書くのは `handleMouseMove`（ドラッグ中でないとき）と `handleMouseDown` の先頭（ドラッグ中でないとき）だけ。読み取りは非公開の関数 `readPointerModifiers(event)`（`hasCtrlModifier` を使う）。押す・引く・離す・クリックの判定は従来どおりイベントの値を使い、控えは使っていない。
+    *   ホバーは `#showHover(id)` にまとめ（`getHoveredId()` と違うときだけ `setHovered`／`clearHovered`）、`#updateIdlePointer` の中だけで使う。`setMode`・`#onLeftDragStart`・`#beginPan` の `clearHovered()` は無条件のまま。`setMode` のその行に、無条件で呼ぶ理由のコメントを添えた。
+    *   `#updateCursor` の引数・形の決め方は変えていない。`handleMouseMove` の JSDoc の先頭に `#updateIdlePointer`・`#pointerModifiers` の説明を足した（ほかの古くなる記述はタスク5以降・9で直す）。
+    *   **通知が減ることの確認（`model.onChange` の購読のうち、モデル以外の値を読むもの）**：`main.js` の購読を全部たどった。`renderCurrentState`（`inputTracker` の `getMode`・各 View、`viewTransform`、`displayState`、`underlayController` を読む）、`syncOptionBar*`・`ItemListWiring`・`DisplayWiring` の選択サイズ（`inputTracker.getMode()` を読むものがある）。ホバー・吸い付き・印だけが変わる mousemove で、モード・各 View（ドラッグ・回転・グラデーション・フリーハンドの跡）が変わることは無い（待機中のため）。印は `notifyInsertionMarkerChange`、吸い付きは `model.setSnapPoint`/`clearSnapPoint` が別に通知する。モードが変わる経路は `setMode` だけで、その通知は無条件のまま残した。ホバーの表示そのものは `model.getHoveredId()` を読む `renderCurrentState`・`ItemListWiring` で、ホバーが変わるときは通知が出る。モデル以外の値を読んで mousemove ごとの通知に頼る表示は見つからなかった（止めた箇所なし）。
+    *   `node --test` 6856件 fail 0、`check-rules` 違反0件。
 
 ### タスク5: カーソルの適用を場面へ切り替える（待機中と線を引いている途中）
 *   **作業内容** :
@@ -318,3 +323,4 @@ mousemove → InputTracker.handleMouseMove(event)
 *   **タスク1の注記**：丸めの境目（ちょうど1.5°など）は `Math.round`（正の側へ丸める）に従う。浮動小数のため、境目ちょうどの値はテストに使わず ±0.1° ずらして確かめた。開発資料への影響は無い。
 *   **`VectorModel`・`HistoryManager` の公開メソッドの形を変える必要は、今のところ無い**。タスクの途中で必要になったら、作業を止めてここに書き、発注者の判断を待つ。
 *   **タスク3の注記**：`resolveDrawnLineClickAction` は呼び出し側が渡した `endSnap` を内部で `#toUsableSnap` に通す（吸い付くだけ・ロックされた図形は `null` と同じ）。戻り値は `resolveDrawnLinePress` の値そのまま（`{ action, withHandles }`）なので、タスク5以降で `lineClick` へ渡すときは `.action` を読む。`resolveFreehandEndAction` の `'join'` は、描き終えのつなぐ端があるとき（相手が `getEditableShapes()` にあるとき）だけ（描き始めだけがつながっているとき・消えた図形・ロックされた図形の端点は `null`）。`#closesFreehand` と `#toFreehandJoints` は `commitFreehandLine` と共用なので、条件を変えるときは両方に効く。開発資料への影響は無い。
+*   **タスク4の注記**：`#updateIdlePointer` は先頭で `IDLE` でなければ何もしない守りを持つ（`handleMouseMove` も先に `IDLE` でなければ返す）。`#queryGradientPress` は押下と同じ順（ハンドルの当たり→本体の当たり）で呼ぶ。`#queryVertexPress` の `bezierHandle` は呼び出し側が先に求める（押下と待機中の更新の両方で純粋な照会なので順は結果に影響しない）。FILL の待機中は、これまで毎回 `clearHovered()`／`setHovered()` で通知していたが、ホバーが変わるときだけの通知になった（上の確認のとおり、止める表示は無かった）。目視：塗りつぶしツールで図形の上を動かしたとき、ホバーの強調が今までどおり出入りすること。開発資料への影響は無い。

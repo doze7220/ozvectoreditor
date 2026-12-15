@@ -377,6 +377,16 @@ export function hasCtrlModifier(event) {
 }
 
 /**
+ * マウスイベントから、場面に使う修飾キー（Shift・Alt・Ctrl。Ctrlは⌘を含む＝hasCtrlModifier）の今の状態を新しいオブジェクトで読み取る。
+ * InputTrackerの#pointerModifiersの書き込みだけが使う。
+ * @param {MouseEvent} event
+ * @returns {{shift: boolean, alt: boolean, ctrl: boolean}} 各修飾キーが押されているか
+ */
+function readPointerModifiers(event) {
+    return { shift: Boolean(event.shiftKey), alt: Boolean(event.altKey), ctrl: hasCtrlModifier(event) };
+}
+
+/**
  * キャンバスのマウス入力とスペースキー（スペースパン）を解釈し、VectorModelの対応APIを呼び出す状態遷移マシン
  * （IDLE / DRAWING / DRAGGING_HANDLE / MOVING_SELECTION / MARQUEE_SELECTING / SCALING_SELECTION / ROTATING_SELECTION / DRAGGING_BEZIER_HANDLE ほか。値の定義はInputModes.js）。操作モード（currentMode）と
  * 図形種別（currentShapeType）を独立した状態として保持し、操作モード・入力状態・当たり分類（#classifyPoint）を
@@ -766,6 +776,14 @@ export class InputTracker {
     #insertionMarker = null;
 
     /**
+     * 場面（カーソルの形・ホバー・印）に使う修飾キーの控え。書くのはドラッグ中でないときのmousemove（handleMouseMove）とmousedownの先頭（handleMouseDown）だけで、
+     * ドラッグ中は書かない（ドラッグ中の修飾キーで待機中の判定は変わらない）。待機中の更新（#updateIdlePointer）へ渡す。
+     * 押す・引く・離す・クリックの判定はこの控えを使わず、それぞれのイベントの値を使う（結果を変えないため）。
+     * @type {{shift: boolean, alt: boolean, ctrl: boolean}}
+     */
+    #pointerModifiers = { shift: false, alt: false, ctrl: false };
+
+    /**
      * @param {HTMLCanvasElement} canvas - イベントをリッスンするキャンバス
      * @param {Object} model - 図形データを管理するVectorModelインスタンス
      * @param {ViewTransform} viewTransform - スクリーン⇔ワールド変換とズーム・パンを担うビュー変換
@@ -1025,6 +1043,8 @@ export class InputTracker {
         } else {
             this.model.clearSelection();
         }
+        // 無条件で呼ぶ（#showHoverにしない）：この通知は再描画・オプションバーの同期のきっかけでもある。
+        // 選択を保つ切り替えで頂点の選択が空のとき、setModeが必ず出すmodel.onChangeはこれだけで、操作モードを読む描画・同期（main.jsのrenderCurrentStateなど）がこの通知に頼る。
         this.model.clearHovered();
 
         this.#updateCursor();
@@ -1458,6 +1478,83 @@ export class InputTracker {
     }
 
     /**
+     * ホバーの強調を今のものと違うときだけ更新する（変わらないときは通知しない）。使うのは#updateIdlePointerの中だけ
+     * （setMode・#onLeftDragStart・#beginPanのclearHovered()は無条件で呼ぶ。通知が再描画・同期のきっかけを兼ねるため）。
+     * @param {string|null} id ホバーする図形のid（なければnull）
+     */
+    #showHover(id) {
+        if (this.model.getHoveredId() === id) {
+            return;
+        }
+        if (id === null) {
+            this.model.clearHovered();
+        } else {
+            this.model.setHovered(id);
+        }
+    }
+
+    /**
+     * 選択モードの押下点で、何を始めるかの照会（PressActionRules.resolvePressActionへ渡すだけ。モデル・状態を変えない）。
+     * 押下（handleMouseDown）と同じ引数・同じ表を使う。
+     * @param {Object} hit #classifyPointの結果
+     * @param {string|null} scaleHandle 押下点の外枠のハンドル名（なければnull）
+     * @param {string|null} rotationCorner 押下点の回転の範囲の角の名前（なければnull。外枠のハンドルがあるときはnull）
+     * @returns {Object|null} resolvePressActionの結果（何も始めないときはnull）
+     */
+    #querySelectPress(hit, scaleHandle, rotationCorner) {
+        return resolvePressAction(hit, (id) => this.model.isSelected(id), scaleHandle, rotationCorner);
+    }
+
+    /**
+     * 頂点の選択のモードの押下点で、何を始めるかの照会（PressActionRules.resolveVertexPressActionへ渡すだけ。モデル・状態を変えない）。
+     * 押下（handleMouseDown）と点が入る位置の印（#updateIdlePointer）が同じ引数・同じ表を使う。
+     * @param {{x: number, y: number}} point 押下点（ワールド座標）
+     * @param {Object} hit #classifyPointの結果
+     * @param {string|null} bezierHandle 押下点のヒゲの先（#findBezierHandle）
+     * @param {boolean} ctrl Ctrl（⌘を含む）が押されているか
+     * @param {boolean} alt Altが押されているか
+     * @returns {Object|null} resolveVertexPressActionの結果（何も始めないときはnull）
+     */
+    #queryVertexPress(point, hit, bezierHandle, ctrl, alt) {
+        return resolveVertexPressAction(
+            hit,
+            (shapeId, handle) => this.model.isVertexSelected(shapeId, handle),
+            ctrl,
+            bezierHandle,
+            alt,
+            this.#vertexInsertionQuery(point),
+        );
+    }
+
+    /**
+     * グラデーションのモードの押下点で、何を始めるかの照会（hitTestGradientHandleの当たりと#classifyPointの本体の当たりをPressActionRules.resolveGradientPressActionへ渡すだけ。
+     * モデル・状態を変えない）。押下（handleMouseDown）と同じ順で呼ぶ。
+     * @param {{x: number, y: number}} point 押下点（ワールド座標）
+     * @param {Array} handles 注入された補助が返すグラデーションのハンドル（getGradientHandles）
+     * @returns {Object|null} resolveGradientPressActionの結果
+     */
+    #queryGradientPress(point, handles) {
+        const handle = hitTestGradientHandle(handles, point, this.#getWorldHitTolerance());
+        return resolveGradientPressAction(handle, this.#classifyPoint(point).bodyId);
+    }
+
+    /**
+     * 図形作成モードのペンの押下点で、何を始めるかの照会（#classifyPenAltPointの当たりをPressActionRules.resolvePenPressActionへ渡すだけ。モデル・状態を変えない）。
+     * 押下（handleMouseDown）と同じ引数・同じ表を使う。待機か（this.state）は今の状態を読む。
+     * @param {boolean} altKey Altが押されているか
+     * @param {{x: number, y: number}} point 押下点（ワールド座標）
+     * @returns {Object} resolvePenPressActionの結果（convertAnchor・penPress）
+     */
+    #queryPenPress(altKey, point) {
+        return resolvePenPressAction(
+            altKey,
+            this.state === InputState.IDLE,
+            this.#classifyPenAltPoint(point),
+            (shapeId, handle) => this.#inputAssist.canConvertAnchorAt(shapeId, handle),
+        );
+    }
+
+    /**
      * 図形の選択か選んでいるフォルダが1つ以上あるか（model.getSelectedIds()・model.getSelectedGroupIds()を読むだけ。何も変えない）。
      * @returns {boolean} 図形かフォルダが1つ以上選ばれていればtrue
      */
@@ -1521,7 +1618,8 @@ export class InputTracker {
     // ---- イベントハンドラ（キャンバス・document・windowの購読先） ----
 
     /**
-     * mousemoveイベントのハンドラ。
+     * mousemoveイベントのハンドラ。ドラッグ中でなければ、まず場面に使う修飾キーを#pointerModifiersへ控える。
+     * 待機中（IDLE）の枝は、ワールド座標と控えた修飾キーを#updateIdlePointerへ渡す（以下の待機中の説明の実体はそちら。ホバーは変わるときだけ通知する）。
      * IDLE状態かつ選択モード・頂点の選択のモード・グラデーションのモード中のみ、カーソル位置を#classifyPointで1回だけ当たり分類し、その結果を
      * ホバー更新（bodyIdがあればModelへホバー登録、なければホバー解除）とカーソル形状の更新で共用する
      * （グラデーションのモードでは、外枠・回転の範囲は調べず、グラデーションのハンドル（#findGradientHandle）の名前だけをカーソル形状へ渡す。
@@ -1557,6 +1655,8 @@ export class InputTracker {
             return;
         }
 
+        this.#pointerModifiers = readPointerModifiers(event);
+
         if (this.state === InputState.DRAWING) {
             const point = this.getWorldCoordinate(event);
             const suppressed = hasCtrlModifier(event);
@@ -1576,42 +1676,55 @@ export class InputTracker {
             return;
         }
 
-        if (this.state === InputState.IDLE && this.currentMode === OperationMode.CREATE) {
-            this.#showSnap(hasCtrlModifier(event) ? null : this.#snapAssist.findDrawStartSnap(this.currentShapeType, this.getWorldCoordinate(event)));
+        if (this.state !== InputState.IDLE) {
             return;
         }
 
-        if (this.state === InputState.IDLE && this.currentMode === OperationMode.FILL) {
-            const fillHit = this.#findFillToolHit(this.getWorldCoordinate(event));
-            if (fillHit !== null) {
-                this.model.setHovered(fillHit.bodyId);
-            } else {
-                this.model.clearHovered();
-            }
+        this.#updateIdlePointer(this.getWorldCoordinate(event), this.#pointerModifiers);
+    }
+
+    /**
+     * 待機中（IDLE状態。ドラッグ・線を引いている途中でない）のカーソルの下の状態の更新（ホバー・点が入る位置の印・描き始めの吸い付きの表示・カーソルの形）。
+     * mousemoveの待機中の枝の実体で、道筋はここ1つ（引数は今のカーソルのワールド座標と、場面に使う修飾キー）。
+     * 図形作成モードは描く図形種別で補助のfindDrawStartSnapを照会して吸い付きの表示だけを更新する（modifiers.ctrlの間は照会せず表示を消す）。
+     * 塗りつぶしツールのモードは#findFillToolHitの結果でホバーを更新してカーソルを当てる（外枠・回転の範囲・当たり分類は調べない）。
+     * 下絵のモードは#findUnderlayTargetだけをカーソルへ渡す（ホバーは触れない）。
+     * 選択・頂点の選択・グラデーションのモードは#classifyPointを1回だけ行い、その結果をホバーとカーソルで共用する
+     * （グラデーションは#findGradientHandleだけ、頂点の選択は#findBezierHandleと、押したときに点が入る位置の印、選択は外枠のハンドル・回転の範囲を調べる）。
+     * 頂点の選択の印は、押下と同じ表（#queryVertexPress）の結果から決める（modifiers.ctrl・modifiers.alt）。
+     * ホバーは#showHoverで、変わるときだけ通知する。ほかのモードでは何もしない。IDLEでなければ何もしない。
+     * @param {{x: number, y: number}} point カーソルのワールド座標
+     * @param {{shift: boolean, alt: boolean, ctrl: boolean}} modifiers 場面に使う修飾キー（Shiftは使わない）
+     */
+    #updateIdlePointer(point, modifiers) {
+        if (this.state !== InputState.IDLE) {
+            return;
+        }
+
+        if (this.currentMode === OperationMode.CREATE) {
+            this.#showSnap(modifiers.ctrl ? null : this.#snapAssist.findDrawStartSnap(this.currentShapeType, point));
+            return;
+        }
+
+        if (this.currentMode === OperationMode.FILL) {
+            const fillHit = this.#findFillToolHit(point);
+            this.#showHover(fillHit !== null ? fillHit.bodyId : null);
             this.#updateCursor();
             return;
         }
 
-        if (this.state === InputState.IDLE && this.currentMode === OperationMode.UNDERLAY) {
-            this.#updateCursor(null, null, null, null, this.#findUnderlayTarget(this.getWorldCoordinate(event)));
+        if (this.currentMode === OperationMode.UNDERLAY) {
+            this.#updateCursor(null, null, null, null, this.#findUnderlayTarget(point));
             return;
         }
 
-        if (
-            this.state !== InputState.IDLE ||
-            (this.currentMode !== OperationMode.SELECT && this.currentMode !== OperationMode.VERTEX && this.currentMode !== OperationMode.GRADIENT)
-        ) {
+        if (this.currentMode !== OperationMode.SELECT && this.currentMode !== OperationMode.VERTEX && this.currentMode !== OperationMode.GRADIENT) {
             return;
         }
 
-        const point = this.getWorldCoordinate(event);
         const hit = this.#classifyPoint(point);
 
-        if (hit.bodyId) {
-            this.model.setHovered(hit.bodyId);
-        } else {
-            this.model.clearHovered();
-        }
+        this.#showHover(hit.bodyId ? hit.bodyId : null);
 
         if (this.currentMode === OperationMode.GRADIENT) {
             this.#updateCursor(hit, null, null, this.#findGradientHandle(point));
@@ -1621,14 +1734,7 @@ export class InputTracker {
         if (this.currentMode === OperationMode.VERTEX) {
             const bezierHandle = this.#findBezierHandle(point);
             this.#updateCursor(hit, null, null, null, null, bezierHandle);
-            const markerAction = resolveVertexPressAction(
-                hit,
-                (shapeId, handle) => this.model.isVertexSelected(shapeId, handle),
-                hasCtrlModifier(event),
-                bezierHandle,
-                Boolean(event.altKey),
-                this.#vertexInsertionQuery(point),
-            );
+            const markerAction = this.#queryVertexPress(point, hit, bezierHandle, modifiers.ctrl, modifiers.alt);
             this.#setInsertionMarker(resolveInsertionMarker({
                 mode: this.currentMode,
                 state: this.state,
@@ -1694,6 +1800,9 @@ export class InputTracker {
      * @param {MouseEvent} event
      */
     handleMouseDown(event) {
+        if (!this.#drag.isActive()) {
+            this.#pointerModifiers = readPointerModifiers(event);
+        }
         this.#drag.clearSuppressedClick();
         this.#vertexPresses.push({ vertex: null });
         if (this.#vertexPresses.length > 2) {
@@ -1724,12 +1833,7 @@ export class InputTracker {
 
         if (this.currentMode === OperationMode.CREATE && this.#snapAssist.acceptsDrawnLinePress(this.currentShapeType) && (this.state === InputState.IDLE || this.#isDrawingLine())) {
             const penPoint = this.getWorldCoordinate(event);
-            const penAction = resolvePenPressAction(
-                event.altKey,
-                this.state === InputState.IDLE,
-                this.#classifyPenAltPoint(penPoint),
-                (shapeId, handle) => this.#inputAssist.canConvertAnchorAt(shapeId, handle),
-            );
+            const penAction = this.#queryPenPress(event.altKey, penPoint);
             if (penAction.type === 'convertAnchor') {
                 this.#beginAnchorConvert(event, penPoint, penAction.target, penAction.selects);
             } else {
@@ -1766,22 +1870,14 @@ export class InputTracker {
         if (this.currentMode === OperationMode.GRADIENT) {
             const point = this.getWorldCoordinate(event);
             const handles = this.#inputAssist.getGradientHandles();
-            const handle = hitTestGradientHandle(handles, point, this.#getWorldHitTolerance());
-            this.#beginGradientDrag(event, point, resolveGradientPressAction(handle, this.#classifyPoint(point).bodyId), handles);
+            this.#beginGradientDrag(event, point, this.#queryGradientPress(point, handles), handles);
             return;
         }
 
         if (this.currentMode === OperationMode.VERTEX) {
             const point = this.getWorldCoordinate(event);
             const hit = this.#classifyPoint(point);
-            const vertexAction = resolveVertexPressAction(
-                hit,
-                (shapeId, handle) => this.model.isVertexSelected(shapeId, handle),
-                hasCtrlModifier(event),
-                this.#findBezierHandle(point),
-                Boolean(event.altKey),
-                this.#vertexInsertionQuery(point),
-            );
+            const vertexAction = this.#queryVertexPress(point, hit, this.#findBezierHandle(point), hasCtrlModifier(event), Boolean(event.altKey));
             if (vertexAction === null) {
                 return;
             }
@@ -1819,7 +1915,7 @@ export class InputTracker {
 
         const scaleHit = this.#findScaleHandle(point);
         const rotationHit = scaleHit ? null : this.#findRotationZone(point);
-        const action = resolvePressAction(hit, (id) => this.model.isSelected(id), scaleHit ? scaleHit.handle : null, rotationHit ? rotationHit.corner : null);
+        const action = this.#querySelectPress(hit, scaleHit ? scaleHit.handle : null, rotationHit ? rotationHit.corner : null);
         if (action === null) {
             return;
         }
