@@ -129,7 +129,7 @@
         *   `RotationRules`：`resolveRotationCursorDegrees(corner, angle = 0)` を export する。3°刻みの丸め・有限でない `angle` は0・負や1周を超える角度のそろえ方は今の `resolveRotationCursor` のまま移す。`resolveRotationCursor` はその度から値を引く形にし、`ROTATION_CURSORS` は度の刻み番号（0〜119）で引く1本の配列にしてよい（角ごとの表と同じ文字列になる）。
         *   `SpriteIconRules`：`computeSpriteCanvasLayout(cssSize, devicePixelRatio)`（`{ cssSize, pixelSize, scale }`）を export し、`computeSpriteIconCanvasLayout` はそれに `SPRITE_ICON_SIZE` を渡すだけにする。先頭の責務定義を、アイコンとカーソルの絵のスプライトJSに共通の規則であることに合わせて直す（3行以内）。
         *   テスト：今あるテストは変えずに通す。足すのは、度の値（4つの角・角度の足し算・丸め・負・1周超え・知らない名前は `null`）と、`resolveRotationCursor` の絵の `rotate(…)` の度が `resolveRotationCursorDegrees` と同じこと、一辺32の画素数と倍率（dpr 1・1.1・1.25・2・不正な値）。
-*   [ ] タスク3: スプライトの読み込みと解像度の購読を、共用のファイルへ移す
+*   [x] タスク3: スプライトの読み込みと解像度の購読を、共用のファイルへ移す
     *   **監査** : あり（ファイルをまたぐ移動。アイコンのふるまいが変わらないことを見る）
     *   **対象ファイル** :
         *   `./js/wiring/SpriteModuleWiring.js` : 新規
@@ -228,7 +228,10 @@
 
 ### タスク3: スプライトの読み込みと解像度の購読を、共用のファイルへ移す
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `SpriteModuleWiring.js`（新規）：置き場のフォルダ定数・動的 `import()`・購読を移した。export は `loadSpriteModule(name)`（読めなければ `null`）と `watchDevicePixelRatio(onChange)`（呼ぶたびに独立した購読）。
+    *   `ToolIconWiring.js`：`drawToolIcons({ loadSpriteModule, watchDevicePixelRatio })` にし、読み込みと購読は受け取った関数を使う。描ける形の判定・警告の文・描き方・描き直しの失敗の扱いは無変更。
+    *   `main.js`：2つの関数を import して渡し、近くのコメントを直した。
+    *   `node --test` は 6881 件 `fail 0`、`node tools/check-rules.js` は違反0件。
 
 ### タスク4: 場面からカーソルの絵への規則と、ファイル名の一覧 `CURSORS.md` を作る
 *   **作業内容** :

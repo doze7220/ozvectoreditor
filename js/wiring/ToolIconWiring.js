@@ -6,11 +6,7 @@ import {
     isSpriteIconFileName,
     pickDrawableSprite,
     computeSpriteIconCanvasLayout,
-    toResolutionMediaQuery,
 } from '../core/SpriteIconRules.js';
-
-/** スプライトJSの置き場のフォルダ（`asset/sprite/`）を指す場所。置き場を指すのはここ1か所。 */
-const SPRITE_DIRECTORY_URL = new URL('../../asset/sprite/', import.meta.url);
 
 /**
  * 描いたアイコンの一覧（描き直し用）。
@@ -41,15 +37,12 @@ function createIconCanvas(sprite) {
  * 読めない（無い・JSとして読めない）ときは何もしない。読めたが描けない・描く途中で失敗したときは`console.warn`して何もしない。
  * @param {HTMLElement} button `data-sprite-icon`を持つボタン。
  * @param {string} name ファイル名（`isSpriteIconFileName`を満たす値）。
+ * @param {function(string): Promise<Object|null>} loadSpriteModule スプライトJSを読む関数（読めなければ`null`）。
  * @returns {Promise<void>}
  */
-async function loadAndDrawIcon(button, name) {
-    let moduleNamespace;
-    try {
-        moduleNamespace = await import(new URL(`${name}.js`, SPRITE_DIRECTORY_URL).href);
-    } catch (error) {
-        return;
-    }
+async function loadAndDrawIcon(button, name, loadSpriteModule) {
+    const moduleNamespace = await loadSpriteModule(name);
+    if (moduleNamespace === null) return;
     const sprite = pickDrawableSprite(moduleNamespace);
     if (sprite === null) {
         console.warn(`ToolIconWiring: ${name}.js は描ける形ではありません。アイコンを替えません。`);
@@ -82,19 +75,6 @@ function redrawAllIcons() {
 }
 
 /**
- * `devicePixelRatio`が変わったときに描き直すよう購読する。変わったら描き直し、新しい値で購読し直す。`matchMedia`が無い環境では購読しない。
- * @returns {void}
- */
-function watchDevicePixelRatio() {
-    if (typeof window.matchMedia !== 'function') return;
-    const query = window.matchMedia(toResolutionMediaQuery(window.devicePixelRatio));
-    query.addEventListener('change', () => {
-        redrawAllIcons();
-        watchDevicePixelRatio();
-    }, { once: true });
-}
-
-/**
  * ボタンのアイコンを、`asset/sprite/`のスプライトJSで描く。起動時に1回だけ呼ぶ（2回呼ばない）。
  * 対象は`index.html`の`button[data-sprite-icon]`全部。ボタンとファイル名の対応の1か所は`index.html`の属性で、このファイルはファイル名の表を持たない。
  * 置いたファイルの一覧は持たず、全部を並行して読みにいく（無いファイルはブラウザがコンソールに404を出すが、知らせない）。読めたものから順に替わる。
@@ -102,9 +82,11 @@ function watchDevicePixelRatio() {
  * 読めたが描けない・描く途中で失敗したものは`console.warn`を1行出して中身のまま。中身の入れ替えは描き終えてから。
  * スプライトJSのうち`draw`だけを使う。正方形の外・`bounds`の扱いは`SpriteIconRules.computeSpriteIconCanvasLayout`のJSDocを参照。
  * `devicePixelRatio`が変わったら、描いたアイコンを全部描き直す（ファイルは読み直さない。描き直しに失敗したものは前の`<canvas>`のまま）。
+ * 読み込みと購読は受け取った関数（実体は`SpriteModuleWiring`。`wiring/`どうしは import しないので`main.js`が渡す）を使う。
+ * @param {{loadSpriteModule: function(string): Promise<Object|null>, watchDevicePixelRatio: function(function(): void): void}} deps 注入する関数。
  * @returns {void}
  */
-export function drawToolIcons() {
+export function drawToolIcons({ loadSpriteModule, watchDevicePixelRatio }) {
     const buttons = document.querySelectorAll('button[data-sprite-icon]');
     for (const button of buttons) {
         const name = button.getAttribute('data-sprite-icon');
@@ -112,7 +94,7 @@ export function drawToolIcons() {
             console.warn(`ToolIconWiring: data-sprite-icon の値 "${name}" はファイル名として受理できません。読みません。`);
             continue;
         }
-        loadAndDrawIcon(button, name);
+        loadAndDrawIcon(button, name, loadSpriteModule);
     }
-    watchDevicePixelRatio();
+    watchDevicePixelRatio(redrawAllIcons);
 }

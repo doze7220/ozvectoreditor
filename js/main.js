@@ -96,6 +96,7 @@ import { isCanvasManageLocked } from './core/MenuItemRules.js';
 import { resolveNameEditKey } from './core/ItemListRules.js';
 import { isDoublePress } from './core/DoublePressRules.js';
 import { drawToolIcons } from './wiring/ToolIconWiring.js';
+import { loadSpriteModule, watchDevicePixelRatio } from './wiring/SpriteModuleWiring.js';
 import { UnderlayStorage } from './io/UnderlayStorage.js';
 import { UnderlayController } from './edit/UnderlayController.js';
 import { UnderlayWiring } from './wiring/UnderlayWiring.js';
@@ -591,8 +592,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // 7. 左のツールバー（ツールのボタン）配線
     // ツールの識別子一覧はToolRulesのTOOL_IDS（選択・頂点の選択・キャンバス移動・スポイト・グラデーション・SHAPE_TYPES）。ボタンはid`tool-${toolId}`で照合される
     const toolPalette = new ToolPalette(document.getElementById('left-toolbar'), TOOL_IDS, (toolId) => selectTool(toolId));
-    // ボタンのアイコン（index.htmlのdata-sprite-iconを持つボタン全部。左のツールバーのほか、オプションバー・小パネル・ステータスバー）をasset/sprite/のスプライトJSで描く（wiring/ToolIconWiring。読めたものから非同期で替わる）
-    drawToolIcons();
+    // ボタンのアイコン（index.htmlのdata-sprite-iconを持つボタン全部。左のツールバーのほか、オプションバー・小パネル・ステータスバー）をasset/sprite/のスプライトJSで描く（wiring/ToolIconWiring。読み込みと解像度の購読はwiring/SpriteModuleWiringの関数を渡す。読めたものから非同期で替わる）
+    drawToolIcons({ loadSpriteModule, watchDevicePixelRatio });
 
     /**
      * 今のツールを、InputTrackerの現在の操作モード・図形種別・スポイトの待ち受けから求める（判定はToolRulesのresolveActiveTool）。
