@@ -124,7 +124,7 @@ export function computeFrameCenter(bounds) {
  * 引数を書き換えない。`bounds`は新しいオブジェクトに写して返す。
  * 規則は外枠を求めない。`bounds`は、選択中の変えられる図形の線を含まない外枠を、求め方を持つ側（`main.js`と`InputTracker`は`ShapeExtentReader.getSelectedGeometryBounds()`の結果）から引数で受ける（`core/`は`io/`・`edit/`をimportできないため）。
  * 外枠とハンドルの位置は、呼び出しのたびに選択中の図形から求める。保存しない・履歴に入れない・作業データに入れない・`VectorModel`に持たせない。
- * 外枠のハンドルは図形ごとのハンドル（`hitTestHandle`）を使わず、この関数で作る。ハンドルを足す・出し方を変えるときは、描画（`CanvasManager`の`#drawScaleFrame`）と当たり（`hitTestScaleHandle`）が同じ結果を使うことと、`CursorShapeRules`の(3b)・`InputTracker`の`#findScaleHandle`との整合を保つ。
+ * 外枠のハンドルは図形ごとのハンドル（`hitTestHandle`）を使わず、この関数で作る。ハンドルを足す・出し方を変えるときは、描画（`CanvasManager`の`#drawScaleFrame`）と当たり（`hitTestScaleHandle`）が同じ結果を使うことと、`CursorSceneRules`の外枠のハンドルの場面・`InputTracker`の`#findScaleHandle`との整合を保つ。
  * 外枠のハンドルでの拡大縮小に、変形の状態に入る操作・傾き（シアー）・遠近・線の太さを拡大縮小に合わせること・頂点の選択で選んだ頂点だけの拡大縮小・外枠のハンドルの端点への吸い付きは無い。回転用のハンドルも無い（回転は`RotationRules`）。
  * @param {string} mode 操作モード（`OperationMode`の値）
  * @param {{minX: number, minY: number, maxX: number, maxY: number}|null} bounds 選択中の変えられる図形の線を含まない外枠

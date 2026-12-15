@@ -82,7 +82,7 @@ const NO_EDIT_RECORDER = Object.freeze({
  * @property {(shapeType: string, point: {x: number, y: number}) => ({x: number, y: number}|null)} findDrawEndSnap
  *     弧・矩形・円のツールの2つ目の点（DRAWINGのmousemove）で吸い付く点を照会する（吸い付くだけだけ。矩形以外・範囲外はnull）
  * @property {(snap: Object|null) => boolean} isVertexSnap
- *     吸い付き結果が吸い付くだけか（表示を中が白の正方形にするかの問い合わせ。結果の種類は本クラスが解釈しない）。既定はfalse
+ *     吸い付き結果が吸い付くだけか（表示を、枠が太く中に白い点が残る四角にするかの問い合わせ。結果の種類は本クラスが解釈しない）。既定はfalse
  * @property {(shapeId: string, handleName: string) => ('start'|'end'|null)} resolveDragEndpoint
  *     ハンドルが結合できる線の端点のハンドルなら'start'/'end'、それ以外はnull
  * @property {(dragged: ({shapeId: string, end: string}|null), movingShapeIds: string[], point: {x: number, y: number}) => ({x: number, y: number}|null)} findVertexDragSnap
@@ -235,8 +235,8 @@ const NO_SNAP_ASSIST = Object.freeze({
  *     Alt+ドラッグの閾値超過時、ドラッグの編集操作（beginEdit済み）の中で呼ばれ、記録しない。既定は何もしない（複製しない）
  * @property {() => boolean} isPickingShape クリックした図形を外へ渡す待ち受け中か。真の間、選択モード・IDLEの左ボタンの押下は何も始めず、
  *     クリックは当たった図形のidを pickShape へ渡すだけで選択を変えず、カーソルは'cell'になる。外枠とハンドルは待ち受け中も出たままで、押下だけが何も始めない。
- *     取り込んだ直後・待ち受けを始めた直後のカーソルの形は、次にマウスを動かすまで前のまま（待ち受けの開始・終了ではカーソルを再評価しない。
- *     選択モード以外から待ち受けを始めるときは、先に選択モードへ切り替える setMode（呼び出し側のmain.jsのensureSelectMode経由）がカーソルを再評価する。その再評価は待ち受けを始める前に起きるので'cell'にならず、選択モードの通常の形になる）。既定は常に偽（待ち受けなし）
+ *     取り込んだ直後・待ち受けを始めた直後のカーソルの形は、次の描画フレームの判定し直し（refreshPointer）で決まる（待ち受けの開始・終了は、変更の通知（styleEyedropper.onChange）がmain.jsの判定し直しの予約を呼ぶ）。
+ *     選択モード以外から待ち受けを始めるときは、先に選択モードへ切り替える setMode（呼び出し側のmain.jsのensureSelectMode経由）が判定し直しを要求する。判定し直しは次の描画フレームで走るので、待ち受けを始めた後の状態で決まり、'cell'になる。既定は常に偽（待ち受けなし）
  * @property {(shapeId: string) => void} pickShape 待ち受け中にクリックした図形のidを外へ渡す（handleClickが当たった本体がある場合だけ呼ぶ）。
  *     既定は何もしない。渡した先で何をするか（待ち受けの終了を含む）は本クラスは知らない
  * @property {() => (number|null)} getUnitSnapStep スナップ（座標（`Shift`で向きを限定して動かすときなどは移動量）を刻みの倍数へ丸めること。端点への吸い付きとは別）の今効いている刻みの照会
@@ -827,7 +827,7 @@ export class InputTracker {
      *     EndpointSnapper）。省略時は吸い付かない
      * @param {() => boolean} [isFillHitExcluded=() => false] - 塗った内側を当たりに含めないかの照会（真なら含めない。
      *     当たり分類のたびに呼ぶ）。省略時は常に含める。関数でなければ`console.warn`して既定（常に含める）を使う。
-     *     切り替えた直後のホバーの強調・カーソルの形は、次にマウスを動かすまで前のまま
+     *     切り替えた直後のホバーの強調・カーソルの形は、main.jsの判定し直しの予約（切り替えの変更の通知から次の描画フレームに1回。refreshPointer）で決まる
      * @param {InputAssist} [inputAssist=NO_INPUT_ASSIST] - 入力の解釈の外へ委ねる補助（実体はmain.jsが注入する）。
      *     項目（duplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・locateVertexInsertion・hasRemovableVertices・removeSelectedVertices・getGradientHandles・beginGradientDrag・canPlaceGradient・previewGradientHandle・previewGradientRedraw・endGradientDrag・getUnderlayView・beginUnderlayDrag・previewUnderlayDrag・endUnderlayDrag・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt・toggleAnchorAt・notifyFreehandTraceChange・notifyInsertionMarkerChange・paintFill・paintStroke・pickFill・pickStroke・applyNewShapeFillGradient）ごとに、関数でなければ既定へ置き換える（`console.warn`は出さない）。
      *     省略時は次のとおり動作する（複製しない・図形を渡す待ち受けなし・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除の実体は何もしない・点を足さない・点が入る位置なし・グラデーションのハンドルなし・グラデーションのドラッグを始めない・図形の上から引いてもグラデーションを置けない・下絵なし・下絵のドラッグを始めない・点の切り替えのドラッグを始めない・点の切り替えの効く点なし・ダブルクリックで切り替えない・フリーハンドの跡の変化を伝えない・点が入る位置の印の変化を伝えない・塗る／線を変える／拾うは何もしない・描き終えた図形に今の塗りのグラデーションを置かない）
@@ -1045,7 +1045,7 @@ export class InputTracker {
      * 中断した左ドラッグのうち拡大縮小・回転・グラデーションのドラッグ以外（本体ドラッグ・ハンドル変形）で頂点・位置の変化が残った場合は、#finishLeftDrag()で
      * 1件の編集操作として記録先へ確定する（選択集合のクリアより前のため、記録される選択集合は操作中のもの）。
      * 作成途中の図形の破棄・範囲選択の中断・拡大縮小・回転・グラデーションのドラッグの中断は編集操作として伝えない（編集操作は開いても前後が同じなので記録されない）。
-     * (2)currentModeの更新、(3)選択集合・ホバー状態のクリア、(4)カーソル形状の再評価。
+     * (2)currentModeの更新、(3)選択集合・ホバー状態のクリア、(4)カーソルの形の判定し直しの要求（#requestPointerRefresh。次の描画フレームのrefreshPointerで決まる）。
      * (3)の選択集合は、持ち替えの規則（SelectionKeepRules.keepsSelectionOnModeChange。切り替える前の操作モード・図形種別がペン・曲線ツールか・フリーハンドかを渡す）が
      * 保つと決めたときは図形の選択・選んでいるフォルダをそのまま残し、頂点の選択だけを空にする（clearSelectedVertices）。保つかの正本は
      * SelectionKeepRules.keepsSelectionOnModeChange（塗りつぶしツールのモードへ・から選択・頂点の選択へを含む。判定表はそちらを読む）で、本メソッドは結果に従って外す（clearSelection）・保つだけ。
@@ -1093,8 +1093,8 @@ export class InputTracker {
      * 有効な値の場合はcurrentShapeTypeを更新し、作成途中の図形（DRAWING状態）があれば
      * cancelDraft()で破棄してIDLE状態へ戻す。最後に、描いていなくても常に#resetSnapState()で
      * 吸い付きの状態と表示を消す（種別が変わると前の種別の照会結果が残るため）。
-     * 操作モード・ホバー状態・カーソル形状は変更しない（図形作成モード中に呼ばれても
-     * モードは'create'のまま維持される）。選択集合は、切り替え先がペン・曲線ツール・フリーハンドのとき（SelectionKeepRules.keepsSelectionOnShapeTypeChange）は保ち、
+     * 操作モード・ホバー状態は変更しない（図形作成モード中に呼ばれても
+     * モードは'create'のまま維持される）。カーソルの形は直接当てず、最後に判定し直しを要求する（#requestPointerRefresh。次の描画フレームで決まる）。選択集合は、切り替え先がペン・曲線ツール・フリーハンドのとき（SelectionKeepRules.keepsSelectionOnShapeTypeChange）は保ち、
      * それ以外（四角・円・弧など）のとき、選択（図形の選択か選んでいるフォルダ）があればclearSelection()で外す（描き込む先は残る）。
      * @param {string} type 切り替え先の図形種別（SHAPE_TYPESのいずれか）
      */
@@ -1376,7 +1376,7 @@ export class InputTracker {
      * ・作成途中の図形（cancelDraft()で破棄してIDLE状態へ戻す）。
      * 変更しないもの：操作モード・図形種別・選択集合・ホバー状態（これらのクリアは呼び出し側・replaceAllShapesの責務）、
      * スペース押下状態（キーの物理状態であり進行中操作ではないため）。
-     * 最後にカーソル形状を再評価する。
+     * 最後にカーソルの形の判定し直しを要求する（#requestPointerRefresh。次の描画フレームで決まる）。
      * `performUndo`は先に`removeLastLinePoint()`を呼ぶため、線を引いている途中にここへは来ない。ここで捨てた作成途中の図形（ペン・曲線のツール以外）の有無を
      * `performUndo`（`main.js`）がこの戻り値で判定している。中断する対象を増やす場合は`performUndo`の判定を見直す。
      * @returns {boolean} 何かを中断したらtrue（何も進行していなければfalse）
@@ -1394,7 +1394,7 @@ export class InputTracker {
      * （main.jsのselectTool → toolActions）はドラッグ中かを見ないため、パン中に押されても描いた分を残すためである。
      * パンのドラッグそのものは中断しない（続くsetModeの#abortOngoingOperationがDragTracker.cancel()で中断し、#finishPan()が走る。
      * 図形作成モードのまま図形のツールを選ぶ経路はsetModeを通らないため、パンは離すまで続く）。
-     * カーソルは再評価しない（続くsetMode、またはパンの終わりの#finishPan()が再評価する）。
+     * カーソルの判定し直しは要求しない（続くsetMode、またはパンの終わりの#finishPan()が要求する）。
      * 呼び出し元はmain.jsのツールの切り替えの経路だけ。次の経路は本メソッドを通らず、setMode・abortOngoingOperationが線を捨てる：
      * ensureSelectModeの経路（全選択・貼り付け・同じ位置に貼り付け・選択の反転）・prepareSwitch・prepareInsert・performRedo・onImport。
      * @returns {boolean} 線を引いている途中で終えたらtrue（それ以外は何もせずfalse）
@@ -1481,7 +1481,7 @@ export class InputTracker {
      * (2)なおIDLE以外の状態（DRAWING。作成途中のままパンしていた場合・ペンで線を引いている途中から引き始めて押した時点の線へ戻した場合を含む）であれば、cancelDraft()で作成途中の図形を
      * 破棄してIDLE状態へ戻す。
      * (3)最後に、何も進行していなくても常に#resetSnapState()で吸い付きの状態と表示を消す（戻り値には影響させない）。
-     * カーソル形状の再評価は呼び出し側で行う（setModeはモード更新後に1回だけ評価するため）。
+     * カーソルの形の判定し直しの要求は呼び出し側で行う（setModeはモード更新後に1回だけ要求するため）。
      * @returns {boolean} 何かを中断したらtrue
      */
     #abortOngoingOperation() {
@@ -1505,7 +1505,7 @@ export class InputTracker {
 
     /**
      * 吸い付きの結果を表示に反映する。snapがあればmodel.setSnapPoint(snap.x, snap.y, 補助のisVertexSnap(snap))、なければmodel.clearSnapPoint()。
-     * x・yだけを読み、他のプロパティ（kindを含む）は解釈しない（吸い付くだけか＝中が白の正方形にするかは補助へ問い合わせる）。
+     * x・yだけを読み、他のプロパティ（kindを含む）は解釈しない（吸い付くだけか＝枠が太く中に白い点が残る四角にするかは補助へ問い合わせる）。
      * @param {{x: number, y: number}|null} snap 吸い付いた点（結合する吸い付き・吸い付くだけ。吸い付いていなければnull）
      */
     #showSnap(snap) {
@@ -1668,7 +1668,7 @@ export class InputTracker {
      * このホバー・カーソルの形はCtrlで変えない）
      * 頂点の選択のモードでは、カーソルへ渡したのと同じ当たり・ヒゲの先・Ctrl（hasCtrlModifier。このmousemoveイベントで見る）・Altと#vertexInsertionQuery(カーソル位置)でresolveVertexPressActionを呼び、
      * その結果をVertexEditRules.resolveInsertionMarkerへ渡して得た点が入る位置の印を#setInsertionMarkerへ入れる（押したときに点が入る条件と同じ表の結果から決めるので、条件を書き写さない）。
-     * IDLE状態かつ塗りつぶしツールのモード中は、カーソル位置の#findFillToolHit（手前から最初に見えている図形。選択集合を優先しない）がnullでなければそのbodyIdをホバーへ登録し、nullならホバーを解除して、カーソルを再評価して終わる
+     * IDLE状態かつ塗りつぶしツールのモード中は、カーソル位置の#findFillToolHit（手前から最初に見えている図形。選択集合を優先しない）がnullでなければそのbodyIdをホバーへ登録し、nullならホバーを解除して、カーソルの形を当てて終わる
      * （外枠・回転の範囲・当たり分類は調べない。塗る先はクリックの時点で求め直す）。
      * IDLE状態かつ下絵のモード中は、カーソル位置の下絵の当たり（#findUnderlayTarget）だけをカーソル形状へ渡す（図形の当たり分類・ホバーは行わない）。
      * （それ以外のモードのIDLE状態では何もしない）。
@@ -1762,7 +1762,7 @@ export class InputTracker {
      * 待機中（IDLE状態。ドラッグ・線を引いている途中でない）のカーソルの下の状態の更新（ホバー・点が入る位置の印・描き始めの吸い付きの表示・カーソルの形）。
      * mousemoveの待機中の枝の実体で、道筋はここ1つ（引数は今のカーソルのワールド座標と、場面に使う修飾キー）。
      * 図形作成モードは描く図形種別で補助のfindDrawStartSnapを照会して吸い付きの表示だけを更新する（modifiers.ctrlの間は照会せず表示を消す）。
-     * 塗りつぶしツールのモードは#findFillToolHitの結果でホバーを更新してカーソルを再評価する（カーソルの動作は当たりによらず#pointerModifiersから#updateCursorが決める。外枠・回転の範囲・当たり分類は調べない）。
+     * 塗りつぶしツールのモードは#findFillToolHitの結果でホバーを更新してカーソルの形を当てる（カーソルの動作は当たりによらず#pointerModifiersから#updateCursorが決める。外枠・回転の範囲・当たり分類は調べない）。
      * 下絵のモードは#findUnderlayTargetだけをカーソルへ渡す（ホバーは触れない）。
      * 選択・頂点の選択・グラデーションのモードは#classifyPointを1回だけ行い、その結果をホバーとカーソルで共用する
      * （グラデーションは#findGradientHandleだけ、頂点の選択は#findBezierHandleと、押したときに点が入る位置の印、選択は外枠のハンドル・回転の範囲を調べる）。
@@ -2435,7 +2435,7 @@ export class InputTracker {
      * 離した所で補助のfindFreehandSnap(#drawStartSnap, 跡, 離した所)を照会し直した結果、Ctrlがあれば照会せずnullにして（最後のmousemoveの結果は使わない）、
      * 図形種別が今もフリーハンドなら補助のcommitFreehandLine(跡, 図形種別, #drawStartSnap, 描き終えの吸い付き)へ渡す
      * （当てはめ・閉じるかの判定・つなぐ向き・確定・記録・選択は補助の側。結果が作れなければ何も起きない）。
-     * どの場合も、最後に#resetSnapState()で吸い付きの控えと表示を消し、跡を消す再描画のためnotifyFreehandTraceChangeを呼び（moved真のときだけ）、カーソルを再評価する。
+     * どの場合も、最後に#resetSnapState()で吸い付きの控えと表示を消し、跡を消す再描画のためnotifyFreehandTraceChangeを呼び（moved真のときだけ）、カーソルの形の判定し直しを要求する（#requestPointerRefresh）。
      * @param {MouseEvent} event 解放とみなしたイベント
      * @param {boolean} moved 閾値を超えて動かしたか
      */
@@ -2460,7 +2460,7 @@ export class InputTracker {
 
     /**
      * フリーハンドの中断（DragTrackerのonCancel。Escのcancel・window の blur・setMode・abortOngoingOperationの#abortOngoingOperation）。
-     * 跡を捨てて（#freehandTraceをnull）状態をIDLEへ戻し、#resetSnapState()で吸い付きの控えと表示を消し、何も作らない・記録しない。跡を消す再描画のためnotifyFreehandTraceChangeを呼び、カーソルを再評価する。
+     * 跡を捨てて（#freehandTraceをnull）状態をIDLEへ戻し、#resetSnapState()で吸い付きの控えと表示を消し、何も作らない・記録しない。跡を消す再描画のためnotifyFreehandTraceChangeを呼び、カーソルの形の判定し直しを要求する（#requestPointerRefresh）。
      */
     #onFreehandCancel() {
         this.#freehandTrace = null;
@@ -2561,11 +2561,11 @@ export class InputTracker {
 
     /**
      * keyupイベントのハンドラ。documentへ購読する。
-     * Spaceキーの解放時のみ、スペース押下状態を解除してカーソル形状を再評価する。
+     * Spaceキーの解放時のみ、スペース押下状態を解除してカーソルの形の判定し直しを要求する（#requestPointerRefresh）。
      * テキスト入力中（isTextInputElement）でもSpaceを部品に譲る要素（isSpaceYieldedElement。
      * checkbox・colorのinputとON/OFFのボタン）でもなければ
      * preventDefault()する（フォーカス中のボタンのスペース解放による誤クリックの抑止。部品の操作は妨げない）。
-     * 欄にフォーカスがあっても押下状態の解除・カーソルの再評価は常に行う（残留防止）。
+     * 欄にフォーカスがあっても押下状態の解除・判定し直しの要求は常に行う（残留防止）。
      * 解放時点でパンのドラッグ中だった場合、そのドラッグはマウスボタンを離すまで継続する
      * （ドラッグ途中で選択・作成の挙動に切り替わる不整合を避けるため）。
      * @param {KeyboardEvent} event
@@ -2589,7 +2589,7 @@ export class InputTracker {
      * カーソル位置を中心にズームする（ViewTransform.zoomAt()へ委譲。倍率のクランプ・再描画通知も同クラスが担う）。
      * 操作モード・入力状態によらず常に有効（DRAWING・左ドラッグ中も、カーソル下のワールド点は不変）。
      * ズーム方向はdeltaYの符号のみで決め（負：拡大、正：縮小）、大きさは用いない。deltaYが0（横スクロールのみ）なら何もしない。
-     * ズーム中心はスクリーン座標（getScreenCoordinate由来）。ズーム後のホバー・カーソル形状は次のmousemoveで再評価する。
+     * ズーム中心はスクリーン座標（getScreenCoordinate由来）。ズーム後のホバー・カーソルの形は、viewTransform.onChangeがmain.jsの判定し直しの予約を呼び、次の描画フレームのrefreshPointerで決まる。
      * ズームでは、描いている途中・図形作成モードのIDLEの吸い付きを照会し直さず表示も消さないため、ズームの後も表示が残る（作成途中の終点・保持した端点も更新されない）。
      * 端点のハンドルを閾値を超えてドラッグしている最中だけは#applyLeftDragUpdateで照会し直し、吸い付く距離を表示倍率で換算し直すため、吸い付きが外れて表示が消えることがある。
      * 左ドラッグ中（閾値超過後）は、ズーム直後にホイールイベントの座標で#applyLeftDragUpdateを呼び、
@@ -2620,7 +2620,7 @@ export class InputTracker {
 
     /**
      * windowのblurイベントのハンドラ（タブ切替・ウィンドウ非アクティブ化）。
-     * keyupを取りこぼしても状態が残らないよう、スペース押下状態を解除してカーソル形状を再評価する。
+     * keyupを取りこぼしても状態が残らないよう、スペース押下状態を解除してカーソルの形の判定し直しを要求する（#requestPointerRefresh）。
      * ドラッグ（パン・左ドラッグ）の中断（とclick抑止フラグの解除）はDragTracker自身のblur購読が担うため、ここでは扱わない。
      */
     #handleWindowBlur() {
@@ -3152,7 +3152,7 @@ export class InputTracker {
      * ほかの頂点には、アンカーの移動量（アンカーの行き先-#unitSnapHandleOrigin。#unitSnapHandleOriginがnullなら0）を
      * それぞれの押下時の位置へ足した座標を渡す（選んでいる頂点すべてが同じだけ動く）。
      * 頂点を渡す前に、動かす点の数・端点かによらず注入された補助のfindVertexDragSnap(#dragEndpoint, 動かしている点を持つ図形のid, カーソル位置)で
-     * 吸い付きを照会して#dragSnapに保持・表示し、吸い付いていればその点の座標、いなければカーソル位置を頂点の座標にする（Ctrlの間は照会せず吸い付かない）。
+     * 吸い付きを照会して#dragSnapに保持・表示し、吸い付いていればその点の座標、いなければ、スナップの刻みで丸めたカーソル位置（丸めない条件は下）を頂点の座標にする（Ctrlの間は照会せず吸い付かない）。
      * 結合する吸い付き（端点への吸い付き）は動かす点が1つで端点のハンドルのとき（#dragEndpointがあるとき）だけで、吸い付くだけは押した点（アンカー）について常に照会する
      * （結果の種類は解釈しない）。結合する吸い付きを動かす点が1つのときに限るのは、2つ以上をまとめて動かして意図せず結合しないため
      * （吸い付くだけは結合しないので、この目的は保たれる）。座標の組はVertexDragRulesのbuildVertexDragUpdatesで組み立てる。
@@ -3661,7 +3661,7 @@ export class InputTracker {
     /**
      * 左ドラッグの終了・中断時の後始末（#onLeftDragEnd・#onLeftDragCancelから呼ばれる）。
      * IDLE状態へ戻し、作業用フィールド（activeHandle・activeShapeId・#moveOrigin・#appliedMoveDelta・#unitSnapMoveReference・#marqueeAnchor・#unitSnapHandleOrigin・#scaleDrag・#rotateDrag・#gradientDrag・#underlayDrag・#bezierHandleDrag・#anchorPull）をnullに、#vertexDragOriginsを空配列に、#duplicateOnMoveをfalseにして、
-     * カーソル形状を再評価する。ドラッグ中に反映した変更（頂点・位置）はここでは取り消さない（拡大縮小・回転の中断だけは呼び出し前の#onLeftDragCancelで引き始めの形に戻してある。回転の離す・中断は呼び出し前に#rotateDragを消して図形の差し替えを通知済み）。
+     * カーソルの形の判定し直しを要求する（#requestPointerRefresh）。ドラッグ中に反映した変更（頂点・位置）はここでは取り消さない（拡大縮小・回転の中断だけは呼び出し前の#onLeftDragCancelで引き始めの形に戻してある。回転の離す・中断は呼び出し前に#rotateDragを消して図形の差し替えを通知済み）。
      * 範囲選択の確定・選択矩形の破棄は呼び出し前に済ませること。click抑止フラグの管理はDragTrackerが担う。
      * 冒頭で、#isEditOpenが立っていれば（閾値超過時にbeginEdit()済みの移動・変形・拡大縮小・回転・ヒゲを引く・グラデーションのドラッグと、押した時点にbeginEdit()済みの区間を押して点を入れたドラッグ
      * （点を入れてから離す・中断するまでが1件。引かずに離しても1件）。下絵のドラッグは編集操作として伝えないため含まない）記録先のcommitEdit()を呼んで下ろす
@@ -3733,7 +3733,7 @@ export class InputTracker {
 
     /**
      * パンの終了処理。DragTrackerのonEnd（開始ボタンの解放）・onCancel（blur・setMode・abortOngoingOperationによる中断）から呼ばれる。
-     * パン中フラグを解除し、カーソル形状を再評価する（click抑止フラグの管理はDragTrackerが担う）。
+     * パン中フラグを解除し、カーソルの形の判定し直しを要求する（#requestPointerRefresh。click抑止フラグの管理はDragTrackerが担う）。
      */
     #finishPan() {
         this.#isPanning = false;
@@ -3745,7 +3745,7 @@ export class InputTracker {
      * テキスト入力中（isTextInputElement）、またはSpaceを部品に譲る要素（isSpaceYieldedElement。
      * checkbox・colorのinputとON/OFFのボタン）にフォーカスがあるなら、文字入力・部品の操作を妨げないため何もしない（preventDefaultもしない）。
      * それ以外はpreventDefault()（ページスクロール、およびフォーカス中のボタンのスペース押下による誤クリックの抑止）し、
-     * 初回押下時のみスペース押下状態にして、点が入る位置の印を消し（押せばパンになるため）、カーソル形状を再評価する（キーリピートでは状態を二重に変えない）。
+     * 初回押下時のみスペース押下状態にして、点が入る位置の印を消し（押せばパンになるため）、カーソルの形の判定し直しを要求する（#requestPointerRefresh。キーリピートでは状態を二重に変えない）。
      * @param {KeyboardEvent} event
      */
     #handleSpaceKeyDown(event) {

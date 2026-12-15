@@ -69,7 +69,7 @@ const ROTATION_CURSOR_STEP_COUNT = 360 / ROTATION_CURSOR_STEP_DEGREES;
 
 /**
  * 角の名前ごとの、刻み番号（0〜119）から並べたCSSの`cursor`値の表（モジュールの読み込み時に1回組み立てる）。
- * 番号`i`の絵は、基準の絵（右上`ne`）を時計回りに`i * 3`°傾けたもの。
+ * 番号`i`の絵は、基準の絵を、その角の向き（`ROTATION_CURSOR_DEGREES`）＋`i * 3`°だけ時計回りに傾けたもの。
  * @type {Readonly<Record<string, readonly string[]>>}
  */
 const ROTATION_CURSORS = Object.freeze(Object.fromEntries(
@@ -176,7 +176,7 @@ export function hitTestRotationZone(frame, point, viewScale) {
  * 角の名前と回した角度から回転のカーソルのCSSの`cursor`値を返す（絵と向きの表の唯一の箇所）。
  * 絵は、角の向き（`ne`0°・`se`90°・`sw`180°・`nw`270°）に`angle`を足した向きで、3°刻み（0〜357°。90°と`Shift`の15°を割り切るため。1刻みは絵の縁で約0.6pxで見た目に分からない）に丸める。
  * `angle`の単位はラジアン、向きは画面の時計回りが正（SVGの`rotate`と同じ）。有限でない`angle`は0とみなす。負の角度・1周を超える角度は0〜357°にそろえる。
- * 値の組み立ては読み込み時の1回だけで、呼ぶたびに作らない。`angle`が0のときの4つの値は、角度を持たなかった頃と同じ。押す点は(12, 12)。
+ * 値の組み立ては読み込み時の1回だけで、呼ぶたびに作らない。押す点は(12, 12)。
  * @param {string|null} corner 角の名前
  * @param {number} [angle] 回した角度（ラジアン。時計回りが正。省略時は0）
  * @returns {string|null} `url("data:image/svg+xml,…") 12 12, auto`の形の値。`nw`・`ne`・`se`・`sw`以外・`null`は`null`

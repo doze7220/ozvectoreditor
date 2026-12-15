@@ -464,7 +464,7 @@ export class EndpointSnapper {
     }
 
     /**
-     * 吸い付きの結果が吸い付くだけ（表示を中が白の正方形にするもの）かを返す。`VertexSnapRules.isVertexSnap`の結果。
+     * 吸い付きの結果が吸い付くだけ（表示を、枠が太く中に白い点が残る四角にするもの）かを返す。`VertexSnapRules.isVertexSnap`の結果。
      * `InputTracker`が結果の種類を自分で解釈しないための受け渡し。
      * @param {*} snap 吸い付きの結果
      * @returns {boolean} 吸い付くだけなら真

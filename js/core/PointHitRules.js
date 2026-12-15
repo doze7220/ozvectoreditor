@@ -117,7 +117,7 @@ function findBodyHit(shapes, isSelected, x, y, tolerance, includeFill, compoundB
  * ・ハンドルの優先順位（図形配列の後ろ＝前面優先）は`CanvasManager`のハンドル描画順と一致させる。
  * ・当たり分類の規則を変えるときはこのファイルだけを変え、`InputTracker`の押下・クリックの分岐の表（`bodyId`が選択集合の内か外かで押下の振る舞いが決まる）と食い違わせない。
  * ・塗りつぶしツールの当たりは`findFillToolHit`だけで決め、`InputTracker`のホバーとクリックが同じ関数を呼ぶ（食い違わせない）。
- * ・頂点の選択を足す・変えるときは、`includeHandles`と`findHandleHit`の絞り込み・`VertexHandleRules`・`CursorShapeRules`の3か所の整合を保つ。
+ * ・頂点の選択を足す・変えるときは、`includeHandles`と`findHandleHit`の絞り込み・`VertexHandleRules`・`CursorSceneRules`の3か所の整合を保つ。
  * @param {Array<Object>} shapes - 図形の配列（描画順。後ろが手前。`model.getEditableShapes()`の戻り値＝隠れてもロックされてもいない図形だけ。隠れた・ロックされた図形は渡されないので素通りになる）
  * @param {function(string): boolean} isSelected - 選択集合に含まれるかの照会（変えられない図形も含めて答える。渡される`shapes`に変えられない図形は無いので、結果は変わらない）
  * @param {number} x - 判定する点のX座標（ワールド座標）

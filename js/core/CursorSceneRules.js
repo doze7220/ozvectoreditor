@@ -325,7 +325,7 @@ function resolveSelectScene(input) {
  * 3. `heldScene`があればそれ（ペンの押したまま引く操作は、押した時点の場面を保つ）。
  * 4. モードごと：作る（`resolveCreateScene`）・塗りつぶし・グラデーション・下絵・頂点の選択・選択。
  *    ドラッグ中の形はドラッグの種類で決まるので、選択のモードでは、ドラッグ中は待ち受け中より先に見る。
- * 一覧に無い操作モードは`unknown`。一覧に無いモードと状態の組は、待機中と同じ判定へ落とす（前の`resolveCursorShape`と同じ形になる）。
+ * 一覧に無い操作モードは`unknown`。一覧に無いモードと状態の組は、待機中と同じ判定へ落とす。
  * 押下の表の戻り値は`type`を読むだけで、表・当たりを写さない。
  * @param {CursorSceneInput} input 判定に必要な値（引数は書き換えない）
  * @returns {CursorScene} 場面（新しいオブジェクト。`heldScene`があるときはそれ）
