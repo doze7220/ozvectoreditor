@@ -6,7 +6,7 @@ import { computeSpriteFitTransform } from './SpriteFitRules.js';
 import { OPACITY_FULL } from './ItemAttributeRules.js';
 
 /** サムネイルの枠の1辺（CSSピクセル）。枠の大きさの唯一の定義。 */
-export const THUMBNAIL_SIZE_PX = 28;
+export const THUMBNAIL_SIZE_PX = 22;
 
 /** 枠の四辺の余白（CSSピクセル）。 */
 const THUMBNAIL_PADDING_PX = 2;

@@ -76,14 +76,14 @@ function createFakeShape(log, strokeWidth) {
 }
 
 describe('drawThumbnail', () => {
-    it('内部バッファを28×pixelRatioの正方形にし、収める変換を設定して写しを描く', () => {
+    it('内部バッファを22×pixelRatioの正方形にし、収める変換を設定して写しを描く', () => {
         const log = [];
         const canvas = createFakeCanvas(log);
         const shape = createFakeShape(log, 4);
         drawThumbnail(canvas, shape, { minX: 0, minY: 0, maxX: 12, maxY: 12 }, 2);
-        assert.equal(canvas.width, 56);
-        assert.equal(canvas.height, 56);
-        assert.deepEqual(log[1], ['setTransform', 4, 0, 0, 4, 4, 4]);
+        assert.equal(canvas.width, 44);
+        assert.equal(canvas.height, 44);
+        assert.deepEqual(log[1], ['setTransform', 3, 0, 0, 3, 4, 4]);
         assert.equal(log[2][0], 'draw');
         assert.equal(log[2][1], 4);
         assert.equal(log[2][2], canvas.ctx);
@@ -97,8 +97,8 @@ describe('drawThumbnail', () => {
         assert.deepEqual(shape.transforms[0], { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 });
         assert.equal(Object.isFrozen(shape.transforms[0]), true);
         assert.equal(shape.strokeWidth, 0.1);
-        // scale = 0.5、枠上で0.05pxなので 1/scale = 2
-        assert.equal(shape.copies[0].strokeWidth, 2);
+        // scale = 18/48 = 0.375、枠上で0.0375pxなので 1/scale = 8/3
+        assert.equal(shape.copies[0].strokeWidth, 1 / 0.375);
     });
 
     it('外枠が求められなければ描かずバッファだけ作り直す', () => {
@@ -106,7 +106,7 @@ describe('drawThumbnail', () => {
         const canvas = createFakeCanvas(log);
         const shape = createFakeShape(log, 1);
         drawThumbnail(canvas, shape, null, 1);
-        assert.equal(canvas.width, 28);
+        assert.equal(canvas.width, 22);
         assert.equal(shape.copies.length, 0);
         assert.deepEqual(log, []);
     });
@@ -219,7 +219,7 @@ describe('drawThumbnail: 実際の図形', () => {
             const before = JSON.stringify(shape.toJSON());
             const bounds = SpriteSerializer.computeShapesBounds([shape]);
             drawThumbnail(canvas, shape, bounds, 1);
-            assert.equal(canvas.width, 28);
+            assert.equal(canvas.width, 22);
             assert.equal(calls[0], 'setTransform');
             assert.ok(calls.includes('stroke') || calls.includes('fill'));
             assert.equal(JSON.stringify(shape.toJSON()), before);

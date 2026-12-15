@@ -32,13 +32,12 @@
             /* フロートウィンドウの既定の位置の基準（キャンバスの領域の左上から余白を空ける） */
             --float-window-margin: 8px;
             --float-window-top: calc(var(--canvas-area-top) + var(--float-window-margin));
-            /* 右のパネルの列の行の高さ（キャンバスの一覧・図形の一覧。初期の高さと最小の高さをCSSの変数だけで決めるため） */
-            --canvas-row-height: 34px;       /* キャンバスの一覧の1行の高さ */
-            --canvas-row-gap: 4px;           /* キャンバスの一覧の行の間隔 */
+            /* 右のパネルの列の一覧の行の寸法（キャンバスの一覧・図形の一覧が同じ変数を使う。1か所を直せば両方に効く。初期の高さと最小の高さをCSSの変数だけで決めるため） */
+            --list-row-height: 27px;         /* 2つの一覧の1行の高さ（行の下の細い線1pxを含む） */
+            --list-row-font-size: 14px;      /* 2つの一覧の行の名前の文字の大きさ（名前を変える欄も同じ） */
             --canvas-list-initial-rows: 5;   /* 初期に見えるキャンバスの行の数 */
             --canvas-row-indent-step: 16px;  /* キャンバスの一覧の字下げの1段の幅（深さ1につき。開いているプロジェクトの直下が深さ0。深さはCanvasPaletteが行の--canvas-row-depthに書く） */
             --canvas-row-indent-max: 96px;   /* キャンバスの一覧の字下げの上限（深さが深くても、これより右へは寄せない） */
-            --item-row-height: 36px;         /* 図形の一覧の1行の高さ */
             /* 出力（PNG）の小窓（#png-export-dialog）の寸法 */
             --png-export-dialog-width: 260px; /* 小窓の幅 */
             --png-export-input-width: 80px;   /* 小窓の幅・高さの欄の幅 */
@@ -79,7 +78,7 @@
             --color-accent: #3482f6;                 /* 押し込みの印・入力欄のフォーカスの枠・一覧の描き込む先・ドラッグの印・基準点の押し込み・チェックボックス */
             --color-input-background: #363636;       /* 入力欄・選ぶ欄・基準点のボタンの地 */
             --color-input-border: #4f4f4f;           /* 入力欄・選ぶ欄の枠 */
-            --color-selected-row-background: #353535; /* 図形の一覧の選んだ行の地 */
+            --color-selected-row-background: #353535; /* 図形の一覧の選んだ行・キャンバスの一覧の開いている行の地 */
             --color-panel-header-background: #3c3c3c; /* パネルの見出し・?devのウィンドウの見出しの地（中身と境目の間の明るさ） */
             --color-separator: #333333;              /* 領域の中の区切り（まとまりの間・一覧の行の下・パネルの見出しの下など。境目より弱く見せる） */
             --color-pressed-hover-background: #6a6a6a; /* 押し込みのボタンにカーソルを当てたときの地（押し込みだけのときより一段明るい） */
@@ -211,11 +210,7 @@
         .side-panel.is-collapsed > .side-panel-body {
             display: none;
         }
-        /* キャンバスの一覧のパネルの中身（列の内側は239px、余白を引いて内側の幅は223px） */
-        .canvas-panel-body {
-            padding: 8px;
-            gap: 8px;
-        }
+        /* キャンバスの一覧のパネルの中身は余白・間を持たない（行は列の内側の幅239pxいっぱいに出る。図形の一覧のパネルの中身と同じ） */
         /* パネルとパネルの境目（ドラッグで高さの配分を変える。上下のパネルが両方開いているときだけ） */
         .side-panel-splitter {
             flex: none;
@@ -231,7 +226,7 @@
         }
         .item-list {
             flex: 1 1 0;
-            min-height: var(--item-row-height);
+            min-height: var(--list-row-height);
             overflow-x: hidden;
             overflow-y: auto;
         }
@@ -320,7 +315,7 @@
             display: flex;
             align-items: center;
             gap: 8px;
-            height: var(--item-row-height);
+            height: var(--list-row-height);
             box-sizing: border-box;
             padding: 0 8px;
             padding-left: calc(8px + var(--row-indent, 0px));
@@ -465,7 +460,7 @@
             overflow: hidden;
             white-space: nowrap;
             text-overflow: ellipsis;
-            font-size: 13px;
+            font-size: var(--list-row-font-size);
         }
         .item-row-name[hidden] {
             display: none;
@@ -547,7 +542,8 @@
             flex: 1;
             min-width: 0;
             box-sizing: border-box;
-            font-size: 13px;
+            height: 100%;
+            font-size: var(--list-row-font-size);
             user-select: text;
         }
         /* キャンバスと読み込み中の覆い要素を、同じキャンバスの領域（ツールバー・横の定規とステータスバーの間、縦の定規の右）に置く。
@@ -1028,26 +1024,37 @@
             text-overflow: ellipsis;
         }
         /* キャンバスの一覧（右のパネルの列のキャンバスの一覧のパネルの中。縦にスクロールするのはこの一覧だけ）。
-           heightは初期の高さ（5行＝--canvas-list-initial-rows。JSが高さを決めた後はJSが書くstyle.heightが勝つ）、min-heightは最小の高さ（1行） */
+           heightは初期の高さ（5行＝--canvas-list-initial-rows。行は互いに接するので行の高さ×行数。JSが高さを決めた後はJSが書くstyle.heightが勝つ）、min-heightは最小の高さ（1行） */
         .canvas-list {
             flex: none;
-            height: calc(var(--canvas-list-initial-rows) * var(--canvas-row-height) + (var(--canvas-list-initial-rows) - 1) * var(--canvas-row-gap));
-            min-height: var(--canvas-row-height);
+            height: calc(var(--canvas-list-initial-rows) * var(--list-row-height));
+            min-height: var(--list-row-height);
             overflow-y: auto;
             display: flex;
             flex-direction: column;
-            gap: var(--canvas-row-gap);
+        }
+        /* 読み込み中に一覧の代わりに出る「読み込み中…」の文字（CanvasPaletteが付けるクラス。行ではないので左の余白だけを自分で持つ） */
+        .canvas-list-loading {
+            padding-left: 8px;
         }
         /* 一覧の1行（［三角］［絵］［名前のボタン］［名前の変更・削除の小さなボタン］を横並び。三角と絵はフォルダの行だけ）。
-           行の高さは文字の大きさから切り離し、CSSの変数だけで決める。
-           字下げは深さ（CanvasPaletteが行の--canvas-row-depthに書く。開いているプロジェクトの直下0・その中1…）×段の幅、上限あり */
+           図形の一覧の行（.item-row）と同じ平らな行：列の幅いっぱい・高さ--list-row-height（下の細い線1pxを含む）・左の余白8px・右の余白なし（📤・🗑のボタンが自分の左右の余白を持つ）。
+           字下げは深さ（CanvasPaletteが行の--canvas-row-depthに書く。開いているプロジェクトの直下0・その中1…）×段の幅、上限あり。
+           名前のボタンは自分の左の余白を持たない（字下げ無しの行で名前・三角の左端が図形の一覧の縮小表示・三角の左端とそろう） */
         .canvas-row {
             flex: none;
-            height: var(--canvas-row-height);
+            height: var(--list-row-height);
+            box-sizing: border-box;
             display: flex;
             align-items: center;
             gap: 4px;
-            padding-left: min(calc(var(--canvas-row-depth, 0) * var(--canvas-row-indent-step)), var(--canvas-row-indent-max));
+            padding-left: calc(8px + min(calc(var(--canvas-row-depth, 0) * var(--canvas-row-indent-step)), var(--canvas-row-indent-max)));
+            border-bottom: 1px solid var(--color-separator);
+        }
+        /* 開いているキャンバスの行（図形の一覧の選んだ行 .item-row.selected と同じ地。下の.drop-targetより前に置き、落とし先の青い地を優先する）。
+           カーソルを当てても行の地は変えない */
+        .canvas-row.current {
+            background-color: var(--color-selected-row-background);
         }
         /* 開閉の三角（▸／▾。.item-row-toggleと同じ見た目で、地・枠は透明）。中身が空なら見えない（場所は残す） */
         .canvas-row-toggle {
@@ -1057,6 +1064,7 @@
             align-items: center;
             justify-content: center;
             width: 16px;
+            margin-right: 0;
             padding: 0;
             font-size: 11px;
             color: var(--color-text-muted);
@@ -1066,6 +1074,11 @@
         }
         .canvas-row-toggle.is-empty {
             visibility: hidden;
+        }
+        /* 行のgapは4px（上のプロジェクトの行と📤・🗑の位置をそろえる）。図形の一覧（gap 8px）と間をそろえるため、
+           三角と絵の間は4px（gap 4px＋三角の右の余白0）、フォルダの絵と名前の間は8px（gap 4px＋絵の右の余白4px） */
+        .canvas-row > .item-row-folder-icon {
+            margin-right: 4px;
         }
         /* 行の中のフォルダの絵・プロジェクトの絵（フォルダの絵と同じ形。プロジェクトの絵は色だけ違う） */
         .canvas-row-project-icon {
@@ -1088,21 +1101,30 @@
             border-radius: 2px 2px 0 0;
             background-color: var(--color-project-icon);
         }
-        /* パネルの見出しの下の、開いているプロジェクトの行（［▾名前］［📤］［🗑］。高さは一覧の行と同じ。スクロールする一覧の外に置く高さの変わらない行） */
+        /* パネルの見出しの下の、開いているプロジェクトの行（［▾名前］［📤］［🗑］。一覧の行（.canvas-row）と同じ高さ・左の余白8px・下の細い線。スクロールする一覧の外に置く高さの変わらない行） */
         .canvas-project-bar {
             flex: none;
-            height: var(--canvas-row-height);
+            height: var(--list-row-height);
+            box-sizing: border-box;
             display: flex;
             align-items: center;
             gap: 4px;
-            margin-bottom: var(--canvas-row-gap);
+            padding-left: 8px;
+            border-bottom: 1px solid var(--color-separator);
         }
+        /* 行の中のボタンは上下の余白を持たない（.tool-btnの8pxのままだと低い行に字が収まらない。左右の余白は.tool-btnのまま） */
         .canvas-project-bar > .tool-btn {
             box-sizing: border-box;
             height: 100%;
+            padding-top: 0;
+            padding-bottom: 0;
         }
-        /* プロジェクトの名前のボタン（押すとプロジェクトの一覧を開く）。残りの幅を使い、長い名前は省略表示する。名前は太字 */
+        /* プロジェクトの名前のボタン（押すとプロジェクトの一覧を開く）。残りの幅を使い、長い名前は省略表示する。名前は太字。
+           自分の左の余白・枠は持たない（左端は行の左の余白8px）。カーソルを当てたときの地の変化は.tool-btnのまま残す */
         .canvas-project-name {
+            padding: 0;
+            border: 0;
+            font-size: var(--list-row-font-size);
             flex: 1;
             min-width: 0;
             display: flex;
@@ -1154,12 +1176,20 @@
             opacity: 0.4;
             cursor: default;
         }
+        /* 行の中のボタンは上下の余白を持たない（.tool-btnの8pxのままだと低い行に字が収まらない。左右の余白は.tool-btnのまま） */
         .canvas-row > .tool-btn {
             box-sizing: border-box;
             height: 100%;
+            padding-top: 0;
+            padding-bottom: 0;
         }
-        /* 行の名前のボタン（押すと開く）。残りの幅を使い、長い名前は省略表示する（名前全体はtitle属性） */
+        /* 行の名前のボタン（押すと開く）。残りの幅を使い、長い名前は省略表示する（名前全体はtitle属性）。
+           枠・角丸・自分の余白を持たず、カーソルを当てても地を変えない（図形の一覧の行の名前と同じ。詳細度は.tool-btn:hover:not(:disabled)と同じで、後に書くため勝つ） */
         .canvas-row-open {
+            padding: 0;
+            border: 0;
+            border-radius: 0;
+            font-size: var(--list-row-font-size);
             flex: 1;
             min-width: 0;
             overflow: hidden;
@@ -1171,6 +1201,9 @@
         .canvas-row-open.is-unexported {
             font-style: italic;
         }
+        .canvas-row-open:hover:not(:disabled) {
+            background-color: transparent;
+        }
         /* 行の中の名前の欄（名前を変えるとき名前のボタンの直後に出す。形は図形の一覧の.item-row-name-inputと同じ考え。色の値は持たない）。
            名前のボタンは欄を出している間hiddenにする。.canvas-project-nameはdisplay: flexを持ちhidden属性が効かないので、ここで効かせる */
         .canvas-row-name-input {
@@ -1178,7 +1211,7 @@
             min-width: 0;
             box-sizing: border-box;
             height: 100%;
-            font-size: 13px;
+            font-size: var(--list-row-font-size);
             user-select: text;
         }
         .canvas-row-open[hidden], .canvas-project-name[hidden] {
@@ -1194,18 +1227,6 @@
         .canvas-row-btn {
             flex: none;
         }
-        /* 開いているキャンバスの行の名前のボタン（押し込みと同じ配色：地--color-hover-background＋強調の青の枠） */
-        .canvas-row.current .canvas-row-open {
-            background-color: var(--color-hover-background);
-            border-color: var(--color-accent);
-            font-weight: bold;
-        }
-        /* 開いている行にカーソルを当てたとき。この名前のボタンには.activeもaria-pressedも付かない（CanvasPaletteが付けるのは行の.currentだけ）ため
-           上の.tool-btn.active:hover:not(:disabled)が当たらず、また上のルール（クラス3つ）は.tool-btn:hover:not(:disabled)と詳細度が同じで後に書かれ
-           カーソルでも地が変わらない。そこで詳細度がどちらより高いこのルールで押し込みにカーソルの地にする（書く位置によらず勝つ） */
-        .canvas-row.current .canvas-row-open:hover:not(:disabled) {
-            background-color: var(--color-pressed-hover-background);
-        }
         /* 行のドラッグ（移す）の表示。動かす行とその中の行をうすくし（.dragging）、落とし先になる一覧のフォルダの行と、上のプロジェクトの行を目立たせる（.drop-target。
            図形の一覧の.item-row.dragging・.item-row.drop-insideと同じ見せ方）。クラスはCanvasPaletteが書き、進行はwiring/CanvasListRowDragが持つ */
         .canvas-row.dragging {
@@ -1220,6 +1241,7 @@
            （3つの欄が同じ見た目を使う。無いときはhidden属性で非表示）。区切りの無い長いファイル名がパネルからはみ出さないよう、どこでも折り返す */
         .canvas-notice {
             margin: 0;
+            padding: 4px 8px;
             font-size: 12px;
             color: var(--color-notice-text);
             overflow-wrap: anywhere;

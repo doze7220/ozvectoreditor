@@ -55,8 +55,8 @@ export function resolveChromeHeight({ panelHeight, scrollHeight }) {
 
 /**
  * 開いているパネルの最小の高さを求める（見出しなどの固定の高さ＋スクロールする部分の最小の高さ）。
- * 高さは実測で決まる。目安は、キャンバスの一覧が約74px（見出し24px＋上下の余白16px＋行1つ34pxの見積もり。知らせの欄は非表示のとき高さに入らない）、
- * 図形の一覧が見出し＋下端のボタンの帯＋行1つで約93px。
+ * 高さは実測で決まる。目安は、キャンバスの一覧が約108px（見出し24px＋プロジェクトの行27px＋行1つ27px＋下端の帯約30pxの見積もり。知らせの欄は非表示のとき高さに入らない）、
+ * 図形の一覧が見出し＋不透明度の欄＋下端のボタンの帯＋行1つで約114px（行の高さは`index.html`の`--list-row-height`の27pxの見積もり）。
  * @param {Object} params - 引数
  * @param {number} params.chromeHeight - 見出し以外の固定の高さ
  * @param {number} params.scrollMinHeight - スクロールする部分の最小の高さ（`parseFloat`の結果をそのまま受ける。数でなければ0）

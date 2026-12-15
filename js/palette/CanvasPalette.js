@@ -292,7 +292,7 @@ const LOADING_TEXT = '読み込み中…';
  * ■ 持たないもの
  *   - 読み込みの判定（ファイルの形式・版の判定）は`CanvasFileOperations`が持ち、本クラスは持たない（空の名前などの受理判定は`CanvasPaletteActions`の`onRename`のとおり`CanvasLibrary`側）。
  *   - パネルの開閉・高さ・`×`は持たない。見出しの折りたたみ・境目は`SidePanelColumn`・`SidePanelWiring`、
- *     一覧の初期の高さと最小の高さは`index.html`のCSSの変数（`--canvas-list-initial-rows`・`--canvas-row-height`。数は`index.html`にだけ書く）、
+ *     一覧の初期の高さと最小の高さは`index.html`のCSSの変数（`--canvas-list-initial-rows`・`--list-row-height`。数は`index.html`にだけ書く）、
  *     決めた後の高さは`SidePanelColumn.setScrollHeights`が書く。
  *
  * ■ 表示の規則（`render(state)`）
@@ -841,6 +841,7 @@ export class CanvasPalette {
             const fragment = document.createDocumentFragment();
             if (state.loading) {
                 const loadingElement = document.createElement('div');
+                loadingElement.className = 'canvas-list-loading';
                 loadingElement.textContent = LOADING_TEXT;
                 fragment.appendChild(loadingElement);
             } else {

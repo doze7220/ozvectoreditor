@@ -12,28 +12,28 @@ import {
 } from '../../js/core/ThumbnailRules.js';
 
 describe('THUMBNAIL_SIZE_PX', () => {
-    it('28', () => {
-        assert.equal(THUMBNAIL_SIZE_PX, 28);
+    it('22', () => {
+        assert.equal(THUMBNAIL_SIZE_PX, 22);
     });
 });
 
 describe('computeThumbnailFit', () => {
-    it('枠28・余白2の内側(24)へ収めて中央に置く（拡大も行う）', () => {
+    it('枠22・余白2の内側(18)へ収めて中央に置く（拡大も行う）', () => {
         const fit = computeThumbnailFit({ minX: 0, minY: 0, maxX: 12, maxY: 12 });
-        assert.deepEqual(fit, { scale: 2, offsetX: 2, offsetY: 2 });
+        assert.deepEqual(fit, { scale: 1.5, offsetX: 2, offsetY: 2 });
     });
 
     it('縦長は短い方に合わせ、横を中央に置く', () => {
         const fit = computeThumbnailFit({ minX: 0, minY: 0, maxX: 10, maxY: 48 });
-        assert.equal(fit.scale, 0.5);
-        assert.equal(fit.offsetX, 2 + (24 - 5) / 2);
+        assert.equal(fit.scale, 0.375);
+        assert.equal(fit.offsetX, 2 + (18 - 3.75) / 2);
         assert.equal(fit.offsetY, 2);
     });
 
     it('幅・高さが0なら倍率1で中央、nullならnull', () => {
         const fit = computeThumbnailFit({ minX: 5, minY: 5, maxX: 5, maxY: 5 });
         assert.equal(fit.scale, 1);
-        assert.equal(fit.offsetX, 2 + 12 - 5);
+        assert.equal(fit.offsetX, 2 + 9 - 5);
         assert.equal(computeThumbnailFit(null), null);
     });
 });
