@@ -108,7 +108,7 @@
         *   この時点では配線は作り直す前（`#tool-select`・`#tool-vertex` だけを描く）。コメントはタスク4の後の形で書く。
         *   `node --test`（`fail 0`）・`node tools/check-rules.js`（終了コード0）を確かめる。
         *   HTML・CSS のコメントの記載漏れが無いことを確かめる。本RESの「4. 詳細作業内容」のタスク2を記入する（付けた49個の一覧と、照合（`ToolPalette`・`FillSettingsPanel`・`StrokeSettingsPanel`・`FocusKeyYieldRules`）に当たらないことを確かめた結果を書く）。開発資料に影響があれば2章『開発資料の更新予定』へ追記する。
-*   [ ] タスク3: ファイル名の一覧 `asset/sprite/ICONS.md` と、一覧と `index.html` を突き合わせるテストを作る
+*   [x] タスク3: ファイル名の一覧 `asset/sprite/ICONS.md` と、一覧と `index.html` を突き合わせるテストを作る
     *   **監査** : あり（新しいテスト。`index.html`・Markdown の読み取り方を決める）
     *   **対象ファイル** :
         *   `./asset/sprite/ICONS.md` :（新規）
@@ -154,14 +154,17 @@
 
 ### タスク2: `index.html` の対象の49個のボタンへ `data-sprite-icon` を付け、アイコンの決まりのコメントを直す
 *   **作業内容** :
-    *   `index.html` の49個のボタンの開きタグへ `data-sprite-icon` を付けた（`id` のあるボタンは `id` の直後、小パネルは `data-fill-type`・`data-value` の直後）。一覧：`tool-select`・`tool-vertex`・`tool-pan`・`tool-eyedropper`・`tool-fill`・`tool-gradient`・`tool-underlay`・`tool-pen`・`tool-freehand`・`tool-curve`・`tool-arc`・`tool-rect`・`tool-circle`（13）／`option-stroke-toggle`・`option-fill-toggle`・`option-fill-settings`・`option-stroke-settings`・`option-size-lock`・`option-flip-horizontal`・`option-flip-vertical`・`option-align-left`・`-horizontal-center`・`-right`・`-top`・`-vertical-center`・`-bottom`・`option-distribute-horizontal`・`-vertical`・`option-split-at-vertices`・`option-delete-segments`（18）／`fill-type-solid`・`-linear`・`-radial`（3）／`stroke-position-inside`・`-center`・`-outside`、`stroke-cap-butt`・`-round`・`-square`、`stroke-join-miter`・`-round`・`-bevel`（9）／`view-outline-toggle`・`view-background-toggle`・`view-grid-toggle`・`view-underlay-toggle`・`unit-snap-toggle`・`view-fit`・`view-reset`（7）。計49（`grep -c data-sprite-icon index.html` が49）。`#unit-snap-unit-toggle`・色の欄・基準点・［外す］・メニュー・右のパネルの列・小窓には付けていない。
+    *   `index.html` の49個のボタンの開きタグへ `data-sprite-icon` を付けた（`id` のあるボタンは `id` の直後、小パネルは `data-fill-type`・`data-value` の直後）。一覧：`tool-select`・`tool-vertex`・`tool-pan`・`tool-eyedropper`・`tool-fill`・`tool-gradient`・`tool-underlay`・`tool-pen`・`tool-freehand`・`tool-curve`・`tool-arc`・`tool-rect`・`tool-circle`（13）／`option-stroke-toggle`・`option-fill-toggle`・`option-fill-settings`・`option-stroke-settings`・`option-size-lock`・`option-flip-horizontal`・`option-flip-vertical`・`option-align-left`・`-horizontal-center`・`-right`・`-top`・`-vertical-center`・`-bottom`・`option-distribute-horizontal`・`-vertical`・`option-split-at-vertices`・`option-delete-segments`（18）／`fill-type-solid`・`-linear`・`-radial`（3）／`stroke-position-inside`・`-center`・`-outside`、`stroke-cap-butt`・`-round`・`-square`、`stroke-join-miter`・`-round`・`-bevel`（9）／`view-outline-toggle`・`view-background-toggle`・`view-grid-toggle`・`view-underlay-toggle`・`unit-snap-toggle`・`view-fit`・`view-reset`（7）。計49（`<button` の要素に付いた数が49）。`#unit-snap-unit-toggle`・色の欄・基準点・［外す］・メニュー・右のパネルの列・小窓には付けていない。
     *   コメントを直した：先頭のコメント（5行目）、`.icon-btn` の直前、`.icon-btn canvas` の直前、`--color-sprite-icon-backing` の行、線の設定の小パネルの手順①、塗りの設定の小パネルの構成。いずれも指示の内容。HTML・CSS のコメントに `<button` の語は書いていない。
     *   照合に当たらないこと：`ToolPalette` は `[id^="tool-"]`、`FillSettingsPanel` は `button[data-fill-type]`、`StrokeSettingsPanel` は `[data-stroke-option]`・`button[data-value]`、`FocusKeyYieldRules` は `aria-pressed` の有無、`OptionBarTransformGroup` は `[data-reference-point]` で見ており、`data-sprite-icon` は新しい属性名なのでどれにも当たらない（既存の属性・並びは変えていない。diff は49行の追加行とコメント6か所だけ）。
     *   `node --test`：fail 0（6789件合格）。`node tools/check-rules.js`：終了コード0。
 
 ### タスク3: ファイル名の一覧 `asset/sprite/ICONS.md` と、一覧と `index.html` を突き合わせるテストを作る
 *   **作業内容** :
-    *   (未記入)
+    *   `asset/sprite/ICONS.md`（新規）：先頭に描き方の箇条書き、続けて表（ファイル名・場所・今のアイコン・ボタン（`title`））の49行（REQ の表の順）、末尾に「ボタンを足す・名前を変えるときは…」の1行。「今のアイコン」・`title` は `index.html` から機械的に写した（長い `title` は全文。`tool-select`・`tool-vertex` の「今のアイコン」は指示の文言）。置いたかどうかの欄は無い。
+    *   `test/core/SpriteIconRules.list.test.js`（新規）：`node:fs` の `readFileSync` で `index.html`・`ICONS.md` を読む。補助関数 `readAttribute`・`collectIconButtons`（`<!-- … -->` を除いて `<button …>` の開きタグを集める）・`collectTableNames`（表の行の1列目の `` `…` ``）・`findDuplicates` に JSDoc を付けた。確かめること：どちらの集まりも空でない・重複が無い・集まりが同じ・どの値も `isSpriteIconFileName` を満たす・`id` ありは値が `id` と同じ、`id` 無しは `-<data-value か data-fill-type>` で終わる。数（49）は書いていない。
+    *   `node --test`：fail 0（6794件合格）。`node tools/check-rules.js`：終了コード0（違反0件）。
+    *   タスク2の記載の訂正：タスク2の「計49」の根拠を、`<button` の要素に付いた数が49、の形に直した（コメント中の書式例を含めると `grep -c data-sprite-icon index.html` は52行になる）。
 
 ### タスク4: アイコンの配線 `ToolIconWiring` を作り直し、2本の矢印の名前を変える
 *   **作業内容** :
