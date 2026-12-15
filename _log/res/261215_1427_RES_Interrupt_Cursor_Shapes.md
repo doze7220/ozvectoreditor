@@ -216,7 +216,7 @@ mousemove → InputTracker.handleMouseMove(event)
         *   `#duplicateOnMove` を立てる時点を直す（要件3の節）。`#anchorPull` に、始めた時点の `canConvertAnchorAt` の結果を控える。`#penPress` に、押した時点の場面を控えて `heldScene` として渡す。
         *   `#onFreehandMove` の後にも `#updateCursor()` を呼び、`resolveFreehandEndAction` の結果を `lineClick` として渡す。
         *   離した・中断したときに控えが残らないことを確かめる。JSDoc を合わせる。
-*   [ ] タスク7: 修飾キーの状態と、判定し直しのまとめ役を作る（まだつながない）
+*   [x] タスク7: 修飾キーの状態と、判定し直しのまとめ役を作る（まだつながない）
     *   **監査** : あり（新しい仕組み）
     *   **対象ファイル** :
         *   `./js/core/ModifierKeyTracker.js` :（新規）
@@ -301,7 +301,10 @@ mousemove → InputTracker.handleMouseMove(event)
 
 ### タスク7: 修飾キーの状態と、判定し直しのまとめ役を作る（まだつながない）
 *   **作業内容** :
-    *   （未着手）
+    *   `ModifierKeyTracker.js`（新規）：`new ModifierKeyTracker(target, { readCtrlModifier })`。`keydown`・`keyup`・`mousemove`・`mousedown`・`mouseup` を `{ capture: true }` で購読し、`shiftKey`・`altKey`・`readCtrlModifier(event)` を読んで変わったときだけ通知。`blur` は capture なしで購読（window 自身の blur だけ受ける）して全部偽に戻す。`getState()` は新しいオブジェクト、`onChange(callback)`。`preventDefault`・伝わりの停止はしない。`wheel` は読まない理由を JSDoc に記載。`readCtrlModifier` が関数でなければ例外。
+    *   `PointerRefreshScheduler.js`（新規）：`new PointerRefreshScheduler(refresh, { requestFrame })`、`request()`。`requestFrame` の既定は `(callback) => requestAnimationFrame(callback)`。予約済み・実行中は無視、実行中の印は `try/finally` で下ろす。既定を関数で包む理由・マイクロタスクにしない理由・実行中の要求を無視してよい理由を JSDoc に記載。どちらも import なし。
+    *   テスト：`ModifierKeyTracker.test.js`（7件）、`PointerRefreshScheduler.test.js`（5件）。偽の `target`・偽の `requestFrame`。`globalThis` へ代入しない決まりのため、既定の `requestAnimationFrame` 経路はテストに置かず、一時スクリプト（リポジトリ外）で `requestAnimationFrame` を `this` が `undefined`/`globalThis` 以外なら例外を出す偽物に差し替えて、既定で `request()` が例外なく動くことを手元で確かめた。
+    *   `node --test` 6868件 fail 0、`check-rules` 違反0件。
 
 ### タスク8: 判定し直しをつなぐ
 *   **作業内容** :
