@@ -13,7 +13,7 @@
  * 塗りつぶしツールのクリックの修飾キーから動作を決める（修飾なし＝塗る、`Shift`＝線を変える、`Alt`＝塗りを拾う、`Shift`＋`Alt`＝線を拾う）。
  * `true`のときだけ真として扱う（`true`以外は偽）。`Ctrl`は受け取らない（見ない）。新しいオブジェクトを返す。
  * 置き場所の理由：`InputTracker`は判定を持たず`node --test`で確かめられず、`main.js`は判定を持たず、`edit/`は入力を知らない。
- * `PressActionRules`は押下の表で、クリックの修飾キーの表はここに別に置く。呼ぶのは`InputTracker`の`handleClick`。
+ * `PressActionRules`は押下の表で、クリックの修飾キーの表はここに別に置く。呼ぶのは`InputTracker`の`handleClick`と、カーソルの場面の材料を集める`#resolveCursorScene`。
  * @param {boolean} shiftKey - `Shift`が押されているか
  * @param {boolean} altKey - `Alt`が押されているか
  * @returns {FillClickAction} クリックの動作

@@ -305,7 +305,7 @@ const NO_SNAP_ASSIST = Object.freeze({
  */
 
 /**
- * 第7引数の補助が注入されなかった場合の既定値（複製しない・待ち受けなし・図形を渡さない・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除しない・点を足さない（nullを返す）・点が入る位置なし・グラデーションのハンドルなし・グラデーションのドラッグを始めない・図形の上から引いてもグラデーションを置けない・下絵なし・下絵のドラッグを始めない・点の切り替えのドラッグを始めない・点の切り替えの効く点なし・ダブルクリックで切り替えない・フリーハンドの跡の変化を伝えない・点が入る位置の印の変化を伝えない・塗る／線を変える／拾うは何もせず偽・描き終えた図形に今の塗りのグラデーションを置かない）。
+ * 第7引数の補助が注入されなかった場合の既定値（複製しない・待ち受けなし・図形を渡さない・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除しない・点を足さない（nullを返す）・点が入る位置なし・グラデーションのハンドルなし・グラデーションのドラッグを始めない・図形の上から引いてもグラデーションを置けない・下絵なし・下絵のドラッグを始めない・点の切り替えのドラッグを始めない・点の切り替えの効く点なし・ダブルクリックで切り替えない・フリーハンドの跡の変化を伝えない・点が入る位置の印の変化を伝えない・塗る／線を変える／拾うは何もせず偽・描き終えた図形に今の塗りのグラデーションを置かない・カーソルの形などの判定し直しを要求しない）。
  * @type {InputAssist}
  */
 const NO_INPUT_ASSIST = Object.freeze({
@@ -391,8 +391,8 @@ const NO_INPUT_ASSIST = Object.freeze({
 /**
  * マウスイベントでCtrl（macOSの⌘を含む）が押されているかを読み取る。
  * 用途は、選択の規則の関数へ渡す値（判定そのものは規則側）、スナップの一時無効（Ctrlの間は丸めない）、吸い付き（結合する吸い付き・吸い付くだけ）の省略。
- * main.jsがCanvasCursorTrackerへ注入するためexportする（Ctrl（⌘を含む）の読み取りを二重に定義しないため）。
- * 読むのはマウスのイベントのCtrlだけで、キーボードのCtrlはKeyboardShortcutsが別に読む。
+ * main.jsがCanvasCursorTracker・ModifierKeyTracker（keydown・keyupのイベントでも呼ばれる）などへ注入するためexportする（Ctrl（⌘を含む）の読み取りを二重に定義しないため）。
+ * カーソルの場面に使うCtrlの読み取りで、ショートカットのCtrlはKeyboardShortcutsが別に読む。
  * macOSのCtrl＋クリックはブラウザが右クリックの扱いにするため、追加・解除は⌘＋クリックで行う。
  * @param {MouseEvent} event
  * @returns {boolean} ctrlKeyまたはmetaKeyが真ならtrue
@@ -403,7 +403,7 @@ export function hasCtrlModifier(event) {
 
 /**
  * マウスイベントから、場面に使う修飾キー（Shift・Alt・Ctrl。Ctrlは⌘を含む＝hasCtrlModifier）の今の状態を新しいオブジェクトで読み取る。
- * InputTrackerの#pointerModifiersの書き込みだけが使う。
+ * InputTrackerの#pointerModifiersの書き込みのうち、イベントから読む所（handleMouseMove・handleMouseDown）だけが使う（refreshPointerはModifierKeyTrackerの値を受け取る）。
  * @param {MouseEvent} event
  * @returns {{shift: boolean, alt: boolean, ctrl: boolean}} 各修飾キーが押されているか
  */
@@ -494,7 +494,7 @@ function readPointerModifiers(event) {
  * Alt＋クリックの入口（頂点の選択・ペン）の押下の判定表はPressActionRulesのresolveVertexPressAction・resolvePenPressActionが持ち、
  * 本クラスは当たり（#classifyPenAltPoint・#findBezierHandle）を渡して結果を補助（retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt）や
  * 点の切り替えのドラッグ（PULLING_ANCHOR_HANDLES。控えは#anchorPull）へ振り分けるだけで、判定・ヒゲの計算は持たない。
- * 入力の解釈の外へ委ねる補助（InputAssist。コンストラクタ第7引数。項目はduplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・locateVertexInsertion・hasRemovableVertices・removeSelectedVertices・getGradientHandles・beginGradientDrag・canPlaceGradient・previewGradientHandle・previewGradientRedraw・endGradientDrag・getUnderlayView・beginUnderlayDrag・previewUnderlayDrag・endUnderlayDrag・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt・toggleAnchorAt・notifyFreehandTraceChange・notifyInsertionMarkerChange・paintFill・paintStroke・pickFill・pickStroke・applyNewShapeFillGradient。省略時は下絵なし・下絵のドラッグを始めない）も注入される。
+ * 入力の解釈の外へ委ねる補助（InputAssist。コンストラクタ第7引数。項目はduplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・locateVertexInsertion・hasRemovableVertices・removeSelectedVertices・getGradientHandles・beginGradientDrag・canPlaceGradient・previewGradientHandle・previewGradientRedraw・endGradientDrag・getUnderlayView・beginUnderlayDrag・previewUnderlayDrag・endUnderlayDrag・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt・toggleAnchorAt・notifyFreehandTraceChange・notifyInsertionMarkerChange・paintFill・paintStroke・pickFill・pickStroke・applyNewShapeFillGradient・requestPointerRefresh。省略時は下絵なし・下絵のドラッグを始めない）も注入される。
  * 塗りつぶしツールのモード（OperationMode.FILL）では、IDLEのホバー・クリックの当たりを#findFillToolHit（PointHitRulesのfindFillToolHitへ見えている図形・変えられる図形・許容誤差などを渡すだけ）で求め、
  * 左ボタンの押下はDragTrackerのセッション（閾値・click抑止'whenMoved'）だけを始めて状態を変えない（引いた後のclickは抑止され何も塗られない）。クリックは当たった先の図形のidを、
  * FillToolRulesのresolveFillClickActionが返した種類（修飾キーShift・Altを規則へ渡すだけ）に応じて注入されたpaintFill・paintStroke・pickFill・pickStrokeへ渡すだけで、選択は変えず、塗り・拾いの内容は知らない。
@@ -803,7 +803,7 @@ export class InputTracker {
     #insertionMarker = null;
 
     /**
-     * 場面（カーソルの形・ホバー・印）に使う修飾キーの控え。書くのはドラッグ中でないときのmousemove（handleMouseMove）とmousedownの先頭（handleMouseDown）だけで、
+     * 場面（カーソルの形・ホバー・印）に使う修飾キーの控え。書くのはドラッグ中でないときのmousemove（handleMouseMove）・mousedownの先頭（handleMouseDown）・判定し直し（refreshPointer。ModifierKeyTrackerの値）で、
      * ドラッグ中は書かない（ドラッグ中の修飾キーで待機中の判定は変わらない）。待機中の更新（#updateIdlePointer）へ渡し、
      * 塗りつぶしツールのカーソルの動作は#updateCursorがこの控えから直接決める（押している間は押した時点の形のまま）。
      * 押す・引く・離す・クリックの判定はこの控えを使わず、それぞれのイベントの値を使う（結果を変えないため）。
@@ -829,8 +829,8 @@ export class InputTracker {
      *     当たり分類のたびに呼ぶ）。省略時は常に含める。関数でなければ`console.warn`して既定（常に含める）を使う。
      *     切り替えた直後のホバーの強調・カーソルの形は、main.jsの判定し直しの予約（切り替えの変更の通知から次の描画フレームに1回。refreshPointer）で決まる
      * @param {InputAssist} [inputAssist=NO_INPUT_ASSIST] - 入力の解釈の外へ委ねる補助（実体はmain.jsが注入する）。
-     *     項目（duplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・locateVertexInsertion・hasRemovableVertices・removeSelectedVertices・getGradientHandles・beginGradientDrag・canPlaceGradient・previewGradientHandle・previewGradientRedraw・endGradientDrag・getUnderlayView・beginUnderlayDrag・previewUnderlayDrag・endUnderlayDrag・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt・toggleAnchorAt・notifyFreehandTraceChange・notifyInsertionMarkerChange・paintFill・paintStroke・pickFill・pickStroke・applyNewShapeFillGradient）ごとに、関数でなければ既定へ置き換える（`console.warn`は出さない）。
-     *     省略時は次のとおり動作する（複製しない・図形を渡す待ち受けなし・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除の実体は何もしない・点を足さない・点が入る位置なし・グラデーションのハンドルなし・グラデーションのドラッグを始めない・図形の上から引いてもグラデーションを置けない・下絵なし・下絵のドラッグを始めない・点の切り替えのドラッグを始めない・点の切り替えの効く点なし・ダブルクリックで切り替えない・フリーハンドの跡の変化を伝えない・点が入る位置の印の変化を伝えない・塗る／線を変える／拾うは何もしない・描き終えた図形に今の塗りのグラデーションを置かない）
+     *     項目（duplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・locateVertexInsertion・hasRemovableVertices・removeSelectedVertices・getGradientHandles・beginGradientDrag・canPlaceGradient・previewGradientHandle・previewGradientRedraw・endGradientDrag・getUnderlayView・beginUnderlayDrag・previewUnderlayDrag・endUnderlayDrag・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt・toggleAnchorAt・notifyFreehandTraceChange・notifyInsertionMarkerChange・paintFill・paintStroke・pickFill・pickStroke・applyNewShapeFillGradient・requestPointerRefresh）ごとに、関数でなければ既定へ置き換える（`console.warn`は出さない）。
+     *     省略時は次のとおり動作する（複製しない・図形を渡す待ち受けなし・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除の実体は何もしない・点を足さない・点が入る位置なし・グラデーションのハンドルなし・グラデーションのドラッグを始めない・図形の上から引いてもグラデーションを置けない・下絵なし・下絵のドラッグを始めない・点の切り替えのドラッグを始めない・点の切り替えの効く点なし・ダブルクリックで切り替えない・フリーハンドの跡の変化を伝えない・点が入る位置の印の変化を伝えない・塗る／線を変える／拾うは何もしない・描き終えた図形に今の塗りのグラデーションを置かない・カーソルの形などの判定し直しを要求しない）
      */
     constructor(canvas, model, viewTransform, editRecorder = NO_EDIT_RECORDER, snapAssist = NO_SNAP_ASSIST, isFillHitExcluded = () => false, inputAssist = NO_INPUT_ASSIST) {
         this.canvas = canvas;
@@ -1662,7 +1662,7 @@ export class InputTracker {
      * 待機中（IDLE）の枝は、ワールド座標と控えた修飾キーを#updateIdlePointerへ渡す（以下の待機中の説明の実体はそちら。ホバーは変わるときだけ通知する）。
      * IDLE状態かつ選択モード・頂点の選択のモード・グラデーションのモード中のみ、カーソル位置を#classifyPointで1回だけ当たり分類し、その結果を
      * ホバー更新（bodyIdがあればModelへホバー登録、なければホバー解除）とカーソル形状の更新で共用する
-     * （グラデーションのモードでは、外枠・回転の範囲は調べず、グラデーションのハンドル（#findGradientHandle）の名前だけをカーソル形状へ渡す。
+     * （グラデーションのモードでは、外枠・回転の範囲は調べず、グラデーションの押下の表（#queryGradientPress。ハンドルの当たりを含む）の結果だけをカーソル形状へ渡す。
      * 選択モードでは外枠のハンドル（#findScaleHandle）・回転の範囲を、頂点の選択のモードではカーソルの下のヒゲの先（#findBezierHandle）を、カーソル形状へ渡す。ホバーは外枠のハンドルの下でも、
      * 回転の範囲（外枠の角の外側）の上でも解除せず、図形の本体のホバーの強調を出す。クリックした図形を外へ渡す待ち受け中（isPickingShapeが真）も同じ。
      * このホバー・カーソルの形はCtrlで変えない）
@@ -1671,17 +1671,18 @@ export class InputTracker {
      * IDLE状態かつ塗りつぶしツールのモード中は、カーソル位置の#findFillToolHit（手前から最初に見えている図形。選択集合を優先しない）がnullでなければそのbodyIdをホバーへ登録し、nullならホバーを解除して、カーソルの形を当てて終わる
      * （外枠・回転の範囲・当たり分類は調べない。塗る先はクリックの時点で求め直す）。
      * IDLE状態かつ下絵のモード中は、カーソル位置の下絵の当たり（#findUnderlayTarget）だけをカーソル形状へ渡す（図形の当たり分類・ホバーは行わない）。
-     * （それ以外のモードのIDLE状態では何もしない）。
+     * （それ以外のモードのIDLE状態では、#updateCursor()でカーソルの形だけを当てる）。
      * DRAWING状態では、丸めていないカーソル位置で吸い付きを照会して（弧・矩形・円は補助のfindDrawEndSnap。吸い付くだけは矩形だけ）
      * #drawEndSnapに保持・表示し、作成中の図形の終点を
      * 吸い付いていれば吸い付いた点の座標をそのまま、吸い付かなかったときだけカーソル位置をスナップの刻みで丸めた位置
      * （roundPointToUnit。スナップOFFでは丸めずカーソル位置）に追従させる。
+     * 終点の追従の後は#updateCursor()で場面を当てる（線を引いている途中も同じ）。
      * Ctrl（hasCtrlModifier）を見るのはこのmousemoveイベント。Ctrlの間は吸い付きを照会せず（照会結果がnullのときと同じ経路で
      * 保持をnull・表示を消す）、スナップでも丸めない。
      * 線を引いている途中（ペン・曲線のツール。補助のisDrawingLine()が真）は、先頭の枝で補助のfindDrawnLinePointSnap(#drawStartSnap, 丸めていないカーソル位置)を照会して
      * #drawEndSnapに保持・表示し、付いてくる線の先を、吸い付けばその座標、吸い付かなければ#resolveDrawnLineEnd（Shiftなら最後の点を基準に
      * 向きを限定して丸める。それ以外は今のroundPointToUnit）に、補助のmoveDrawnLineTipで追従させる（曲線のツールは引っ張る点も補助が求め直す）。吸い付いたときは限定もスナップもしない。Shiftを見るのはこのmousemoveイベント。
-     * IDLE状態かつ図形作成モード中は、描く図形種別で補助のfindDrawStartSnapにより吸い付きを照会して表示だけを更新する
+     * IDLE状態かつ図形作成モード中は、描く図形種別で補助のfindDrawStartSnapにより吸い付きを照会して表示を更新し、押したら起きること（ペンの点の切り替え・描き足し）を#updateCursorへ渡してカーソルの場面も更新する
      * （ペン・曲線・フリーハンド・矩形・円・弧のツールで働く。Ctrlの間は照会せず表示を消す）。
      * Modelへ渡す座標・当たり判定に用いる座標はすべてワールド座標（getWorldCoordinate由来）。
      * ドラッグセッション中（パン・左ドラッグ・ペンの押したまま引く操作。閾値以前を含む）は何もしない。追従はDragTrackerのonMoveが担い
@@ -1761,13 +1762,13 @@ export class InputTracker {
     /**
      * 待機中（IDLE状態。ドラッグ・線を引いている途中でない）のカーソルの下の状態の更新（ホバー・点が入る位置の印・描き始めの吸い付きの表示・カーソルの形）。
      * mousemoveの待機中の枝の実体で、道筋はここ1つ（引数は今のカーソルのワールド座標と、場面に使う修飾キー）。
-     * 図形作成モードは描く図形種別で補助のfindDrawStartSnapを照会して吸い付きの表示だけを更新する（modifiers.ctrlの間は照会せず表示を消す）。
+     * 図形作成モードは描く図形種別で補助のfindDrawStartSnapを照会して吸い付きの表示を更新し、押したら起きること（ペンの点の切り替え・描き足し）を#updateCursorへ渡してカーソルの場面も更新する（modifiers.ctrlの間は照会せず表示を消す）。
      * 塗りつぶしツールのモードは#findFillToolHitの結果でホバーを更新してカーソルの形を当てる（カーソルの動作は当たりによらず#pointerModifiersから#updateCursorが決める。外枠・回転の範囲・当たり分類は調べない）。
      * 下絵のモードは#findUnderlayTargetだけをカーソルへ渡す（ホバーは触れない）。
      * 選択・頂点の選択・グラデーションのモードは#classifyPointを1回だけ行い、その結果をホバーとカーソルで共用する
-     * （グラデーションは#findGradientHandleだけ、頂点の選択は#findBezierHandleと、押したときに点が入る位置の印、選択は外枠のハンドル・回転の範囲を調べる）。
+     * （グラデーションは押下の表（#queryGradientPress）の結果だけ、頂点の選択は#findBezierHandleと、押したときに点が入る位置の印、選択は外枠のハンドル・回転の範囲を調べる）。
      * 頂点の選択の印は、押下と同じ表（#queryVertexPress）の結果から決める（modifiers.ctrl・modifiers.alt）。
-     * ホバーは#showHoverで、変わるときだけ通知する。ほかのモードでは何もしない。IDLEでなければ何もしない。
+     * ホバーは#showHoverで、変わるときだけ通知する。ほかのモード（パンなど）は#updateCursor()でカーソルの形だけを当てる。IDLEでなければ何もしない。
      * @param {{x: number, y: number}} point カーソルのワールド座標
      * @param {{shift: boolean, alt: boolean, ctrl: boolean}} modifiers 場面に使う修飾キー（Shiftは使わない）
      */

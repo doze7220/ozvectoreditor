@@ -133,8 +133,8 @@ mousemove → InputTracker.handleMouseMove(event)
 *   **関連する論理クラス**:
     *   新規：`CursorSceneRules`（規則）・`ModifierKeyTracker`・`PointerRefreshScheduler`
     *   更新：`CursorShapeRules`・`RotationRules`・`EndpointSnapper`・`InputTracker`・`main.js`
-    *   コメントだけ：`ScaleHandleRules`・`PointHitRules`・`InputModes`・`UnderlayDragRules`
-    *   読むだけ：`PressActionRules`・`FillToolRules`・`VertexEditRules`・`DrawnLinePressRules`・`EndpointSnapRules`・`CanvasCursorTracker`・`StyleEyedropper`・`VectorModel`
+    *   コメントだけ：`ScaleHandleRules`・`PointHitRules`・`InputModes`・`UnderlayDragRules`・`FillToolRules`
+    *   読むだけ：`PressActionRules`・`VertexEditRules`・`DrawnLinePressRules`・`EndpointSnapRules`・`CanvasCursorTracker`・`StyleEyedropper`・`VectorModel`
 
 ### 参照する責務
 *   **層の向き**：`core/` の規則が import してよいのは `InputModes`・`ShapeFactory`・ほかの規則（一方向。使われる側が使う側を import しない。状態を持つクラスは不可）。`core/` から `shapes/` へは `RotationRules`（`ShapeGeometry` の `applyAffineTransformToPoint` だけ）と `ShapeFactory` だけ。`edit/` は `core/` の規則と `shapes/` の規則を import し、操作モード・図形種別・DOM を知らない。
@@ -328,6 +328,13 @@ mousemove → InputTracker.handleMouseMove(event)
 ### タスク10: 開発資料へ反映する（固定の最終タスク）
 *   **作業内容** :
     *   `PROJECT_ARCHITECTURE.md` 2章「責務の持ち主」に2行足した（`CursorSceneRules.resolveCursorScene`＝カーソルの場面の判定、`CursorShapeRules.resolveSceneCursor`＝場面から形への表。ハンドルの矢印は `ScaleHandleRules`、回転の絵は `RotationRules`）。今の形だけを書き、経緯は書いていない。1章の import の表・向きの記述は、新しい `core/` 内の import だけなので変更なし。`node tools/check-rules.js` 違反0件。
+
+### 通しの監査の後の修正
+*   コメントだけを変更（`FillToolRules.js` もコメントだけを対象に加えた）。コードの動きは変えていない。
+    *   `InputTracker.js`：`#pointerModifiers` の書き手に `refreshPointer` を足した。`readPointerModifiers` は、イベントから読む所（mousemove・mousedown）だけが使うと直した。`hasCtrlModifier` は、`CanvasCursorTracker`・`ModifierKeyTracker`（keydown・keyupでも呼ぶ）へ注入すること、ショートカットのCtrlは `KeyboardShortcuts` が別に読むことへ直した。
+    *   待機中のパンなどのモードは「何もしない」でなく `#updateCursor()` で形だけを当てると、`#updateIdlePointer`・`handleMouseMove` を直した（後者は、そのほかのモードは形だけを当てると書いた。図形作成モードは、吸い付きの表示に加えて押したら起きること（ペンの点の切り替え・描き足し）を `#updateCursor` へ渡して場面も更新すると、`handleMouseMove`・`#updateIdlePointer` の両方で「だけ」を外して直した。`DRAWING` の追従の後に `#updateCursor()` で場面を当てることも1文足した）。グラデーションの当たりは `#queryGradientPress` を通ると直した。
+    *   `InputAssist` の項目の一覧（クラス・コンストラクタ）に `requestPointerRefresh` を足し、`NO_INPUT_ASSIST` とコンストラクタの省略時の説明に「判定し直しを要求しない」を足した。
+    *   `FillToolRules.js`：`resolveFillClickAction` を呼ぶのは `handleClick` と `#resolveCursorScene` と書いた。
 
 ## 5. 懸念事項・要確認ポイント
 *   **【関係する範囲】の外で読んだもの（読んだだけ）**：
