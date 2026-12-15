@@ -675,8 +675,9 @@ export class InputTracker {
      * 押したまま引く操作（ペン。DragTrackerのセッション）の控え。押下（#beginPenPress）から終了・中断までの間だけ値を持ち、それ以外はnull。
      * `starting`＝待機からの押下か／`pressPoint`・`ctrl`＝押した所のワールド座標と押した時点のCtrl（`onStart`の描き始めの吸い付き・丸めに使う）／
      * `started`＝閾値を超えて`onStart`が走ったか／`press`＝補助の`beginDrawnLinePress`の結果（`anchor`・`withHandles`だけを読み、ほかは不透明に補助へ渡し返す）／
-     * `handles`＝直前の`resolvePenHandles`の結果（なければnull）。作業データ・履歴・ブラウザの保存先に入れない。
-     * @type {{starting: boolean, pressPoint: {x: number, y: number}, ctrl: boolean, started: boolean, press: (Object|null), handles: (Object|null)}|null}
+     * `handles`＝直前の`resolvePenHandles`の結果（なければnull）／`scene`＝押した時点のカーソルの場面（#resolveCursorSceneで押下の直前に決めた値。
+     * 引いている間の#updateCursorがheldSceneとして規則へ渡し、押した時点の形のまま保つ）。作業データ・履歴・ブラウザの保存先に入れない。
+     * @type {{starting: boolean, pressPoint: {x: number, y: number}, ctrl: boolean, started: boolean, press: (Object|null), handles: (Object|null), scene: Object}|null}
      */
     #penPress = null;
 
@@ -774,9 +775,10 @@ export class InputTracker {
 
     /**
      * 点の切り替えのドラッグ（PULLING_ANCHOR_HANDLES）の控え。shapeId・handle＝押した点、selects＝操作した図形・点を選ぶか（ペンのAltの入口は偽）、
-     * anchor＝押した時点の点の位置（ワールド座標。引いた先の計算の基準。押した所は控えない）、active＝閾値を超えて補助のbeginAnchorPullが真を返したか（偽の間は追従・確定・中断で何もしない）。
+     * anchor＝押した時点の点の位置（ワールド座標。引いた先の計算の基準。押した所は控えない）、active＝閾値を超えて補助のbeginAnchorPullが真を返したか（偽の間は追従・確定・中断で何もしない）、
+     * converts＝押した時点の補助のcanConvertAnchorAtの結果（カーソルの形を決めるためだけに使う。引いている間は求め直さない）。
      * #beginAnchorConvertで設定（それ以外の押下ではnull）し、#finishLeftDrag()で必ずnullに戻す。引いた結果は図形（VectorModel）が持ち、この控えは保存しない・履歴に入れない・作業データに入れない。
-     * @type {{shapeId: string, handle: string, selects: boolean, anchor: {x: number, y: number}, active: boolean}|null}
+     * @type {{shapeId: string, handle: string, selects: boolean, anchor: {x: number, y: number}, active: boolean, converts: boolean}|null}
      */
     #anchorPull = null;
 
@@ -2203,13 +2205,30 @@ export class InputTracker {
         if (!started) {
             return;
         }
+        const starting = this.state === InputState.IDLE;
+        const pressPoint = this.getWorldCoordinate(event);
+        const ctrl = hasCtrlModifier(event);
+        // 押した時点の場面（引いている間の形はこれで保つ）。待機からは今のカーソル位置で押したら始まること（#updateIdlePointerの描き始めの枝と同じ照会）、
+        // 線を引いている途中は控え（#drawEndSnap）と付いてくる線の先から決まる（probeは使われない）。#penPressはまだ無いので、heldSceneは入らない。
+        const scene = this.#resolveCursorScene(starting
+            ? {
+                press: {
+                    action: this.#queryPenPress(event.altKey, pressPoint),
+                    bodyId: null,
+                    duplicates: false,
+                    converts: false,
+                    extendsLine: this.#snapAssist.isExtendingSnap(ctrl ? null : this.#snapAssist.findDrawStartSnap(this.currentShapeType, pressPoint)),
+                },
+            }
+            : null);
         this.#penPress = {
-            starting: this.state === InputState.IDLE,
-            pressPoint: this.getWorldCoordinate(event),
-            ctrl: hasCtrlModifier(event),
+            starting,
+            pressPoint,
+            ctrl,
             started: false,
             press: null,
             handles: null,
+            scene,
         };
     }
 
@@ -2346,6 +2365,7 @@ export class InputTracker {
      * フリーハンドの追従（DragTrackerのonMove。閾値を超えた後だけ呼ばれる）。カーソルのワールド座標（丸めない）を跡の末尾へ足した後、
      * 吸い付き（引いている間の描き終えの側）：追従のmousemoveのCtrl（hasCtrlModifier）が無ければ補助のfindFreehandSnap(#drawStartSnap, 跡, カーソル位置)の結果を#drawEndSnapに控えて表示し、
      * Ctrlがあれば照会せず控えをnull・表示を消す。その後、注入のnotifyFreehandTraceChangeで跡が変わったことを伝える（引いている間はモデルが変わらないため再描画のきっかけにする）。
+     * 最後にカーソルの形を当てる（#updateCursorが#drawStartSnap・#drawEndSnapから、離したら閉じる・つなぐかを場面へ渡す）。
      * @param {MouseEvent} event 追従のmousemoveイベント
      */
     #onFreehandMove(event) {
@@ -2357,6 +2377,7 @@ export class InputTracker {
         this.#drawEndSnap = hasCtrlModifier(event) ? null : this.#snapAssist.findFreehandSnap(this.#drawStartSnap, this.#freehandTrace, point);
         this.#showSnap(this.#drawEndSnap);
         this.#inputAssist.notifyFreehandTraceChange();
+        this.#updateCursor();
     }
 
     /**
@@ -2545,7 +2566,7 @@ export class InputTracker {
         this.viewTransform.zoomAt(x, y, factor);
 
         if (this.#drag.hasMoved() && this.#isLeftDragState()) {
-            this.#applyLeftDragUpdate(event);
+            this.#followLeftDrag(event);
         }
     }
 
@@ -2707,7 +2728,7 @@ export class InputTracker {
             event,
             {
                 onStart: () => this.#onLeftDragStart(),
-                onMove: (e) => this.#applyLeftDragUpdate(e),
+                onMove: (e) => this.#followLeftDrag(e),
                 onEnd: (e, moved) => this.#onLeftDragEnd(e, moved),
                 onCancel: () => this.#onLeftDragCancel(),
             },
@@ -2771,15 +2792,17 @@ export class InputTracker {
 
     /**
      * 選択集合の平行移動のドラッグ（MOVING_SELECTION。選択中の図形の本体）を開始する。handleMouseDownから呼ばれる。
-     * #beginLeftDragの戻り値（開始できたか）が真のときだけ、押した時点のevent.altKeyを#duplicateOnMoveへ記憶する
-     * （閾値超過時に#onLeftDragStartが複製を呼ぶ。押した後のAltは見ない）。
+     * 押した時点のevent.altKeyを#duplicateOnMoveへ#beginLeftDragの前に記憶する（閾値超過時に#onLeftDragStartが複製を呼ぶ。押した後のAltは見ない。
+     * #beginLeftDrag内の#updateCursorが押した直後から複製の形（copy）にするため先に立てる）。#beginLeftDragが始められなければ偽へ戻す
+     * （下ろすのは今と同じ#finishLeftDragの1か所で、#beginLeftDragの中では下ろしていない）。
      * 以後の追従（MOVING_SELECTION）では、端点への吸い付き（吸い付くだけも）を照会しない。
      * @param {MouseEvent} event ドラッグを開始したmousedownイベント
      * @param {{x: number, y: number}} point 押下点（ワールド座標）
      */
     #beginMoveSelection(event, point) {
-        if (this.#beginLeftDrag(event, InputState.MOVING_SELECTION, point)) {
-            this.#duplicateOnMove = Boolean(event.altKey);
+        this.#duplicateOnMove = Boolean(event.altKey);
+        if (!this.#beginLeftDrag(event, InputState.MOVING_SELECTION, point)) {
+            this.#duplicateOnMove = false;
         }
     }
 
@@ -2944,6 +2967,7 @@ export class InputTracker {
             selects,
             anchor: { x: position.x, y: position.y },
             active: false,
+            converts: this.#inputAssist.canConvertAnchorAt(target.shapeId, target.handle),
         };
         if (!this.#beginLeftDrag(event, InputState.PULLING_ANCHOR_HANDLES, point)) {
             this.#anchorPull = null;
@@ -3042,6 +3066,17 @@ export class InputTracker {
         const { ids, groupIds } = drag.selectionBefore;
         drag.selectionBefore = null;
         this.model.setSelection(ids, { groupIds, keepsCollapsed: true });
+    }
+
+    /**
+     * 左ドラッグの追従の道筋（DragTrackerのonMove、およびドラッグ中のhandleWheelから呼ばれる。追従はここ1つ）。
+     * #applyLeftDragUpdateで図形・控えを更新した後に#updateCursorを呼び、回している角度・つながる相手の有無などの今の控えから形を当て直す
+     * （当てるのは変わったときだけ。閾値以前の追従は呼ばれない）。
+     * @param {MouseEvent} event カーソル位置と修飾キーを持つ追従のイベント（mousemoveまたはwheel）
+     */
+    #followLeftDrag(event) {
+        this.#applyLeftDragUpdate(event);
+        this.#updateCursor();
     }
 
     /**
@@ -3814,17 +3849,39 @@ export class InputTracker {
      * 塗りつぶしツールのモード（OperationMode.FILL）の動作（fillAction）は位置・当たりによらないので、probeでなく#pointerModifiersから
      * resolveFillClickActionで毎回求める（引数なしで呼ばれたとき＝押している間・当たり不明のときも同じ控えから決まり、押している間は押した時点の形のまま）。
      * 線を引いている途中（#isDrawingLine）は、補助のresolveDrawnLineClickAction(#drawEndSnap)の結果の種類を`lineClick`として渡す（付いてくる線の先と#drawEndSnapから決まる）。
-     * ドラッグ中の控え（drag）は、拡大縮小で引いているハンドル（#scaleDrag）・回転で押した角（#rotateDrag。角度は0のまま）・下絵のドラッグで押した所（#underlayDrag）だけを渡し、
-     * 複製・つながるは偽、点の切り替えは真とする（残りは後続のタスクで渡す）。ペンの押したまま引く操作の押した時点の場面（heldScene）は渡さない。
+     * フリーハンドで引いている間（DRAWING_FREEHAND）は、補助のresolveFreehandEndAction(#drawStartSnap, #drawEndSnap)の結果（'close'・'join'・null）を`lineClick`として渡す。
+     * ドラッグ中の控え（drag）は、拡大縮小で引いているハンドル（#scaleDrag）・回転で押した角と今当てている角度（#rotateDrag。外枠を傾ける控えと同じ値）・下絵のドラッグで押した所（#underlayDrag）・
+     * 複製するか（#duplicateOnMove）・点の切り替えが押した時点で成り立つか（#anchorPull.converts。控えが無いときは真）・端点のハンドルを引いて今つながる相手があるか
+     * （DRAGGING_HANDLEのとき、補助のcanJoinDraggedEndpoint(#dragEndpoint, #dragSnap)）を渡す。
+     * ペンの押したまま引く操作の間（#penPressがある）は、押した時点の場面（#penPress.scene）をheldSceneとして渡す。
+     * 材料を集めて場面を決める部分は#resolveCursorSceneにある（押下の時点の場面を控えるためにも使う）。
      * @param {{press?: Object|null, underlayTarget?: Object|null}|null} [probe=null]
      *     待機中のカーソル位置の照会の結果（press＝押したら始まること、underlayTarget＝下絵の当たり。省略は不明）
      */
     #updateCursor(probe = null) {
+        const scene = this.#resolveCursorScene(probe);
+        const cursor = resolveSceneCursor(scene);
+        if (cursor !== this.#appliedCursor) {
+            this.canvas.style.cursor = cursor;
+            this.#appliedCursor = cursor;
+        }
+    }
+
+    /**
+     * 今の入力の控えと照会の結果（probe）から、カーソルの場面を規則（resolveCursorScene）で1つ決めて返す（DOMには触れない）。
+     * #updateCursorと#beginPenPress（押した時点の場面の控え）だけが呼ぶ。渡す材料の意味は#updateCursorのJSDocのとおり。
+     * @param {{press?: Object|null, underlayTarget?: Object|null}|null} probe 待機中のカーソル位置の照会の結果（nullは不明）
+     * @returns {Object} 場面（CursorScene。{ name, tool, handle, corner, angle }）
+     */
+    #resolveCursorScene(probe) {
         const dragging = this.#isLeftDragState();
-        const lineClick = this.#isDrawingLine()
-            ? (this.#snapAssist.resolveDrawnLineClickAction(this.#drawEndSnap)?.action ?? null)
-            : null;
-        const scene = resolveCursorScene({
+        let lineClick = null;
+        if (this.state === InputState.DRAWING_FREEHAND) {
+            lineClick = this.#snapAssist.resolveFreehandEndAction(this.#drawStartSnap, this.#drawEndSnap);
+        } else if (this.#isDrawingLine()) {
+            lineClick = this.#snapAssist.resolveDrawnLineClickAction(this.#drawEndSnap)?.action ?? null;
+        }
+        return resolveCursorScene({
             isPanning: this.#isPanning,
             isSpacePressed: this.#isSpacePressed,
             isLeftDragState: dragging,
@@ -3841,18 +3898,13 @@ export class InputTracker {
             drag: {
                 handle: this.#scaleDrag !== null ? this.#scaleDrag.handle : null,
                 corner: this.#rotateDrag !== null ? this.#rotateDrag.corner : null,
-                angle: 0,
+                angle: this.#rotateDrag !== null ? this.#rotateDrag.angle : 0,
                 underlayTarget: this.#underlayDrag !== null ? this.#underlayDrag.target : null,
-                duplicates: false,
-                converts: true,
-                joins: false,
+                duplicates: this.#duplicateOnMove,
+                converts: this.#anchorPull !== null ? this.#anchorPull.converts : true,
+                joins: this.state === InputState.DRAGGING_HANDLE && this.#snapAssist.canJoinDraggedEndpoint(this.#dragEndpoint, this.#dragSnap),
             },
-            heldScene: null,
+            heldScene: this.#penPress !== null ? this.#penPress.scene : null,
         });
-        const cursor = resolveSceneCursor(scene);
-        if (cursor !== this.#appliedCursor) {
-            this.canvas.style.cursor = cursor;
-            this.#appliedCursor = cursor;
-        }
     }
 }

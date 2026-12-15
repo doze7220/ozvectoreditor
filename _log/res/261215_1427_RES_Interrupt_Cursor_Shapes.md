@@ -207,7 +207,7 @@ mousemove → InputTracker.handleMouseMove(event)
         *   ドラッグ中の `drag` は、今ある控えの `handle`・`corner`・`underlayTarget` だけを渡す（`angle` は 0、`duplicates`・`joins` は偽、`converts` は真）。残りはタスク6。
         *   今の `resolveCursorShape` のテストは、同じ状況を「場面 → 形」の合成で確かめる形に移し、太字以外の形が変わらないことを確かめ続ける（減らさない。移したケースの対応を詳細作業内容に書く）。
         *   例外は1件だけ：「待ち受け中は状態・当たり分類より優先される」（`MOVING_SELECTION`＋待ち受け中）は、テストを残したまま期待値を `cell` から `move` に変え、テスト名も「ドラッグ中は待ち受け中より優先される」の意味に合わせる。理由は、REQ の「ドラッグ中の形はドラッグの種類で決まる」に従い、ドラッグ中を待ち受けより先に見るため（「判定の順」の節）。ほかのテストの期待値は変えない。
-*   [ ] タスク6: ドラッグ中の場面（回している角度・複製・つながる・点の切り替え・ペンの押した時点・フリーハンド）
+*   [x] タスク6: ドラッグ中の場面（回している角度・複製・つながる・点の切り替え・ペンの押した時点・フリーハンド）
     *   **監査** : あり（ドラッグの開始・追従の手順に触れる）
     *   **対象ファイル** :
         *   `./js/core/InputTracker.js` :（更新）
@@ -291,7 +291,13 @@ mousemove → InputTracker.handleMouseMove(event)
 
 ### タスク6: ドラッグ中の場面（回している角度・複製・つながる・点の切り替え・ペンの押した時点・フリーハンド）
 *   **作業内容** :
-    *   （未着手）
+    *   `InputTracker.js`：追従の道筋を非公開メソッド `#followLeftDrag(event)`（`#applyLeftDragUpdate` の後に `#updateCursor()`）に1つにまとめ、`#beginLeftDrag` の `onMove` と `handleWheel`（`hasMoved && #isLeftDragState` の条件はそのまま）から呼ぶ。
+    *   `#updateCursor` を、場面を決める非公開メソッド `#resolveCursorScene(probe)`（DOMに触れない）と適用に分けた。`drag.angle` は `#rotateDrag.angle`、`duplicates` は `#duplicateOnMove`、`converts` は `#anchorPull.converts`（控えが無ければ真）、`joins` は `DRAGGING_HANDLE` のとき `canJoinDraggedEndpoint(#dragEndpoint, #dragSnap)`、`heldScene` は `#penPress.scene`（無ければ `null`）。`lineClick` は `DRAWING_FREEHAND` のとき `resolveFreehandEndAction(#drawStartSnap, #drawEndSnap)`、それ以外は今までどおり（線を引いている途中）。
+    *   `#beginMoveSelection`：`#duplicateOnMove` を `#beginLeftDrag` の前に立て、始められなければ偽へ戻す（`handleMouseDown` はドラッグ中は先に返るので、動いているドラッグの値を壊さない）。
+    *   `#anchorPull` に `converts`（`#beginAnchorConvert` で `canConvertAnchorAt` を1回）を足した。`#penPress` に `scene` を足し、`#beginPenPress` で押下の直前に `#resolveCursorScene` で決める（待機からは `#queryPenPress`・描き始めの吸い付きの照会で `press` を作る＝`#updateIdlePointer` の CREATE の枝と同じ。線を引いている途中は控えから）。
+    *   `#onFreehandMove` の最後に `#updateCursor()` を足した。
+    *   控えが残らないこと：`#duplicateOnMove`・`#anchorPull`・`#rotateDrag` は `#finishLeftDrag`（`#updateCursor` の前）で下ろす。`#penPress` は `#onPenPressEnd`・`#onPenPressCancel` で先に `null` にする（`scene` も一緒に消える）。`#drawStartSnap`・`#drawEndSnap` は `#resetSnapState` で消える（フリーハンドの終了・中断も呼ぶ）。
+    *   `node --test` 6856件 fail 0、`check-rules` 違反0件（`InputTracker` にテストは置かない決まり）。
 
 ### タスク7: 修飾キーの状態と、判定し直しのまとめ役を作る（まだつながない）
 *   **作業内容** :
@@ -330,3 +336,4 @@ mousemove → InputTracker.handleMouseMove(event)
 *   **タスク3の注記**：`resolveDrawnLineClickAction` は呼び出し側が渡した `endSnap` を内部で `#toUsableSnap` に通す（吸い付くだけ・ロックされた図形は `null` と同じ）。戻り値は `resolveDrawnLinePress` の値そのまま（`{ action, withHandles }`）なので、タスク5以降で `lineClick` へ渡すときは `.action` を読む。`resolveFreehandEndAction` の `'join'` は、描き終えのつなぐ端があるとき（相手が `getEditableShapes()` にあるとき）だけ（描き始めだけがつながっているとき・消えた図形・ロックされた図形の端点は `null`）。`#closesFreehand` と `#toFreehandJoints` は `commitFreehandLine` と共用なので、条件を変えるときは両方に効く。開発資料への影響は無い。
 *   **タスク4の注記**：`#updateIdlePointer` は先頭で `IDLE` でなければ何もしない守りを持つ（`handleMouseMove` も先に `IDLE` でなければ返す）。`#queryGradientPress` は本体の当たり（bodyId）を引数で受け、押下と待機中の更新がそれぞれ1回だけ求めた `#classifyPoint` の結果を渡す。`#queryVertexPress` の `bezierHandle` は呼び出し側が先に求める（押下と待機中の更新の両方で純粋な照会なので順は結果に影響しない）。FILL の待機中は、これまで毎回 `clearHovered()`／`setHovered()` で通知していたが、ホバーが変わるときだけの通知になった（上の確認のとおり、止める表示は無かった）。目視：塗りつぶしツールで図形の上を動かしたとき、ホバーの強調が今までどおり出入りすること。開発資料への影響は無い。
 *   **タスク5の注記**：(1) 塗りつぶしツールは位置・当たりによらず、`#updateCursor` が `#pointerModifiers` から `resolveFillClickAction` を毎回求めて `fillAction` に渡す。図形の上でなくても `Alt` で `cell`、`Shift` で `crosshair`（REQ の場面の一覧どおり）。(2) `#queryGradientPress(point, handles, bodyId)` は本体の当たりを引数で受け、`handleMouseDown` と `#updateIdlePointer` がそれぞれ自分の `#classifyPoint` の結果を渡す。1回の操作で当たり分類は1回だけ（押下の結果は変わらない）。(3) `#appliedCursor` は `InputTracker` の外で `canvas.style.cursor` を書き換える所が無い前提（`js/` に他の書き込みは無いことを確認済み）。(4) `resolveCursorShape` を消したので、`main.js` の `StyleEyedropper` の生成順の注記・`ScaleHandleRules`・`PointHitRules`・`InputModes`・`UnderlayDragRules`・`CursorSceneRules` の中の `resolveCursorShape`／`CursorShapeRules` の言及は古くなったまま（タスク9で直す）。`InputTracker` の `handleMouseMove`・`#updateIdlePointer` などの JSDoc の「カーソルを当てる」書き方もタスク9。(5) 目視：選択・頂点の選択・グラデーション・下絵・塗りつぶし・作るツールの各モードで、今までと同じ形になること（`Alt` の複製の `copy`・塗りつぶしの `Alt` の `cell` だけが変わる）。ペンで線を引いている途中で、点の上・始点の上・最後の点の上に動かしても形は `crosshair` のまま。開発資料への影響は無い（更新予定は2章の2行のままで、タスク10で反映）。
+*   **タスク6の注記**：(1) ペンの押した時点の場面は `#beginPenPress` で決めて `#penPress.scene` に持つ。待機からの押下では、押下の直前に `findDrawStartSnap` を呼び直す（照会のみ・Ctrl なら呼ばない）。`#drawStartSnap` は待機中は更新されない（押して引き始めるときに `#beginDrawing` が決める）ためで、押す前の mousemove の形と同じになる。(2) `heldScene` はペンの押したまま引く間だけ（`#penPress` がある間）渡す。その間は mousemove が返るので、`#updateCursor` が呼ばれるのは `Space` の押す・離すなど。`Space` の優先は規則の側で `heldScene` より上。(3) `#onPenPressEnd`・`#onPenPressCancel`・`#onFreehandEnd`・`#onFreehandCancel` の後の形の当て直しはタスク8（`#requestPointerRefresh`）。今は `#penPress` が消えた直後に形が当たり直されない（ペン押下の終了は元から `#updateCursor` を呼んでいなかった）。(4) フリーハンドは `resolveFreehandEndAction` に `#drawStartSnap`・`#drawEndSnap` を渡す。`Ctrl` で `#drawEndSnap` が `null` になったときの `'join'`・`'close'` の判定は補助の側（描き始めだけの吸い付きで閉じる場合は `'close'`）。(5) 目視：選択のモードで `Alt` を押して本体を押した直後から `copy`、回している間に絵が回ること、頂点のモードで端点を相手の端点まで引くと `move` のまま（`vertexJoin` も `move`）、`Alt` で点の切り替えを引く間の形、ペンで押したまま引いている間は押した時点の形のまま。開発資料への影響は無い。
