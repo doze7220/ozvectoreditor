@@ -243,7 +243,7 @@ mousemove → InputTracker.handleMouseMove(event)
     *   **作業内容** :
         *   「コメントの直し」の節の全項目を直す。`resolveCursorShape`・「次の mousemove」・「次のmousemove」（空白なし。`InputTracker` の記述はこちら）・「次にマウスを動かすまで」・「再評価」・「中が白」で `js/` を検索し、古い記述が残らないことを確かめる。検索で当たった記述は、一覧に無くても、今回のふるまいと食い違うものは直す。今も正しいもの（線を引いている途中の控え・線の先についての「次のmousemoveで照会し直す」など、ドラッグ中の追従の「次のmousemoveで戻る」、`DragTracker` の `mouseup` の取りこぼし、`CanvasCursorTracker` の座標の表示）は残す。
         *   タスク1〜8で足した・変えた全ファイルの先頭の責務定義と JSDoc の記載漏れを確かめる。
-*   [ ] タスク10: 開発資料へ反映する（固定の最終タスク）
+*   [x] タスク10: 開発資料へ反映する（固定の最終タスク）
     *   **監査** : なし（資料の反映）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（更新。このタスクだけの例外）
@@ -327,7 +327,7 @@ mousemove → InputTracker.handleMouseMove(event)
 
 ### タスク10: 開発資料へ反映する（固定の最終タスク）
 *   **作業内容** :
-    *   （未着手）
+    *   `PROJECT_ARCHITECTURE.md` 2章「責務の持ち主」に2行足した（`CursorSceneRules.resolveCursorScene`＝カーソルの場面の判定、`CursorShapeRules.resolveSceneCursor`＝場面から形への表。ハンドルの矢印は `ScaleHandleRules`、回転の絵は `RotationRules`）。今の形だけを書き、経緯は書いていない。1章の import の表・向きの記述は、新しい `core/` 内の import だけなので変更なし。`node tools/check-rules.js` 違反0件。
 
 ## 5. 懸念事項・要確認ポイント
 *   **【関係する範囲】の外で読んだもの（読んだだけ）**：

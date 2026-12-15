@@ -136,6 +136,8 @@ tools/         -> js/io/      出元だけ: check-ozve  先だけ: FileContentRe
 *   キャンバスを zip に入れるときのパスの一覧（包む／包まない・並びの使い方・名前の変え方の当て方・同じフォルダの合わせ方・ぶつかりの番号） → `js/edit/CanvasZipRules.js` の `listCanvasZipEntries` だけ（親・並びは `CanvasTreeRules` の行、名前の変え方とパスの比べ方の元（`toZipPathKey`）は `DocumentFileIO`）
 *   ファイル・フォルダのドラッグ＆ドロップの受け口（`document` の `dragenter`・`dragover`・`dragleave`・`drop` の購読と `preventDefault`・`dropEffect`） → `js/wiring/FileDropWiring.js` だけ（下絵の貼り付け `paste` は `js/wiring/UnderlayWiring.js`）
 *   落とした物の見分けと読む順（開く・インポート・下絵・読まない・フォルダの中の `.js` だけ） → `js/edit/CanvasDropRules.js` の `planDropImport` だけ（名前の見分けは `js/io/DocumentFileIO.js`、画像の判定は `js/core/UnderlayTransferRules.js` の `isImageFile`）
+*   キャンバスの上のカーソルの場面（ツールと、ここで押したら起きることの組）の判定 → `js/core/CursorSceneRules.js` の `resolveCursorScene` だけ
+*   場面からカーソルの形（CSS の `cursor` の値）への表 → `js/core/CursorShapeRules.js` の `resolveSceneCursor` だけ（ハンドルの向きの矢印は `ScaleHandleRules`、回転の絵は `RotationRules` が作る）
 *   キャンバス要素の大きさ（`clientWidth`・`clientHeight`）を使う計算 → `js/main.js` の `resetViewToCenter`・`zoomAtCanvasCenter`・`getCanvasCenterWorld` と `js/wiring/DisplayWiring.js` の `#fitViewToShapes` だけ（例外：`js/core/CanvasManager.js` の `resize`、`js/core/RulerRenderer.js` の `resize`、`js/core/InputTracker.js` の `getScreenCoordinate`）
 
 ---
