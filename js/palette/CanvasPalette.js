@@ -1140,9 +1140,9 @@ export class CanvasPalette {
             );
         before.push(nameButton);
         const exportButton = CanvasPalette.#createButtonElement(
-            'tool-btn canvas-row-btn', 'export', '📤', isContainer ? 'zipで書き出す' : 'JS（.js）で書き出す', isLocked
+            'tool-btn canvas-row-btn canvas-row-export', 'export', '📤', isContainer ? 'zipで書き出す' : 'JS（.js）で書き出す', isLocked
         );
-        const deleteButton = CanvasPalette.#createButtonElement('tool-btn canvas-row-btn', 'delete', '🗑', '削除', isLocked || !row.deletable);
+        const deleteButton = CanvasPalette.#createButtonElement('tool-btn canvas-row-btn canvas-row-delete', 'delete', '🗑', '削除', isLocked || !row.deletable);
         return { before, nameButton, after: [exportButton, deleteButton] };
     }
 

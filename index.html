@@ -38,6 +38,10 @@
             --canvas-list-initial-rows: 5;   /* 初期に見えるキャンバスの行の数 */
             --canvas-row-indent-step: 16px;  /* キャンバスの一覧の字下げの1段の幅（深さ1につき。開いているプロジェクトの直下が深さ0。深さはCanvasPaletteが行の--canvas-row-depthに書く） */
             --canvas-row-indent-max: 96px;   /* キャンバスの一覧の字下げの上限（深さが深くても、これより右へは寄せない） */
+            --list-row-icon-width: 20px;     /* 2つの一覧の行の右のアイコン（図形の目・鍵、キャンバスの📤・🗑）1つの幅。上下の一覧でアイコンを縦の列にそろえるため、同じ変数を使う */
+            --list-row-padding-right: 8px;   /* 2つの一覧の行の右の余白（右端のアイコンの右。上下の一覧でアイコンの列をそろえるため同じ変数を使う） */
+            --canvas-row-export-icon-size: 12px; /* キャンバスの一覧の📤の文字の大きさ（目・鍵の絵の16pxに見た目をそろえる。行・フォルダの行・プロジェクトの行のすべてに効く） */
+            --canvas-row-delete-icon-size: 16px; /* キャンバスの一覧の🗑の文字の大きさ（字形が📤より細いので別に決める。3種類の行のすべてに効く） */
             /* 出力（PNG）の小窓（#png-export-dialog）の寸法 */
             --png-export-dialog-width: 260px; /* 小窓の幅 */
             --png-export-input-width: 80px;   /* 小窓の幅・高さの欄の幅 */
@@ -210,7 +214,8 @@
         .side-panel.is-collapsed > .side-panel-body {
             display: none;
         }
-        /* キャンバスの一覧のパネルの中身は余白・間を持たない（行は列の内側の幅239pxいっぱいに出る。図形の一覧のパネルの中身と同じ） */
+        /* キャンバスの一覧のパネルの中身は余白・間を持たない（図形の一覧のパネルの中身と同じ。列の内側の幅239pxを一覧の行が使うが、
+           スクロールする一覧とプロジェクトの行の右端にはスクロールバーの場所（scrollbar-gutter）を空けておく。不透明度の欄・知らせ・下端の帯は右端いっぱいまで使う） */
         /* パネルとパネルの境目（ドラッグで高さの配分を変える。上下のパネルが両方開いているときだけ） */
         .side-panel-splitter {
             flex: none;
@@ -229,6 +234,8 @@
             min-height: var(--list-row-height);
             overflow-x: hidden;
             overflow-y: auto;
+            /* スクロールバーの場所をいつも空ける（上のキャンバスの一覧と、行の右のアイコンの縦の列をそろえるため。スクロールバーが出ても列が動かない） */
+            scrollbar-gutter: stable;
         }
         /* 図形のパネルの一番上の不透明度の欄（一覧の外の高さの変わらない1行。240pxに収める） */
         .shape-opacity-field {
@@ -317,7 +324,7 @@
             gap: 8px;
             height: var(--list-row-height);
             box-sizing: border-box;
-            padding: 0 8px;
+            padding: 0 var(--list-row-padding-right) 0 8px;
             padding-left: calc(8px + var(--row-indent, 0px));
             border-bottom: 1px solid var(--color-separator);
             cursor: default;
@@ -484,7 +491,7 @@
         .item-row-state {
             position: relative;
             flex: none;
-            width: 20px;
+            width: var(--list-row-icon-width);
             cursor: pointer;
         }
         .item-row-state::before {
@@ -1030,6 +1037,9 @@
             height: calc(var(--canvas-list-initial-rows) * var(--list-row-height));
             min-height: var(--list-row-height);
             overflow-y: auto;
+            /* スクロールバーの場所をいつも空ける（下の図形の一覧と、行の右のアイコンの縦の列をそろえるため。スクロールバーが出ても列が動かない。
+               空いた帯は一覧の右端の何も無い幅になり、行の地と下の線はその手前で終わる） */
+            scrollbar-gutter: stable;
             display: flex;
             flex-direction: column;
         }
@@ -1038,7 +1048,8 @@
             padding-left: 8px;
         }
         /* 一覧の1行（［三角］［絵］［名前のボタン］［名前の変更・削除の小さなボタン］を横並び。三角と絵はフォルダの行だけ）。
-           図形の一覧の行（.item-row）と同じ平らな行：列の幅いっぱい・高さ--list-row-height（下の細い線1pxを含む）・左の余白8px・右の余白なし（📤・🗑のボタンが自分の左右の余白を持つ）。
+           図形の一覧の行（.item-row）と同じ平らな行：一覧の幅（スクロールバーの場所を除く）いっぱい・高さ--list-row-height（下の細い線1pxを含む）・左の余白8px・右の余白--list-row-padding-right（📤・🗑は幅--list-row-icon-widthで余白を持たず、図形の一覧の目・鍵と縦の列に並ぶ）。
+           行の中の間は行のgapでなく、各部品の右の余白で決める（名前と📤の間は図形の一覧の名前と目の間と同じ8px、📤と🗑の間は0）。
            字下げは深さ（CanvasPaletteが行の--canvas-row-depthに書く。開いているプロジェクトの直下0・その中1…）×段の幅、上限あり。
            名前のボタンは自分の左の余白を持たない（字下げ無しの行で名前・三角の左端が図形の一覧の縮小表示・三角の左端とそろう） */
         .canvas-row {
@@ -1047,7 +1058,8 @@
             box-sizing: border-box;
             display: flex;
             align-items: center;
-            gap: 4px;
+            gap: 0;
+            padding-right: var(--list-row-padding-right);
             padding-left: calc(8px + min(calc(var(--canvas-row-depth, 0) * var(--canvas-row-indent-step)), var(--canvas-row-indent-max)));
             border-bottom: 1px solid var(--color-separator);
         }
@@ -1064,7 +1076,7 @@
             align-items: center;
             justify-content: center;
             width: 16px;
-            margin-right: 0;
+            margin-right: 4px;
             padding: 0;
             font-size: 11px;
             color: var(--color-text-muted);
@@ -1075,10 +1087,10 @@
         .canvas-row-toggle.is-empty {
             visibility: hidden;
         }
-        /* 行のgapは4px（上のプロジェクトの行と📤・🗑の位置をそろえる）。図形の一覧（gap 8px）と間をそろえるため、
-           三角と絵の間は4px（gap 4px＋三角の右の余白0）、フォルダの絵と名前の間は8px（gap 4px＋絵の右の余白4px） */
+        /* 行のgapは0で、間は各部品の右の余白で決める。図形の一覧（gap 8px）と間をそろえるため、
+           三角と絵の間は4px（三角の右の余白4px）、フォルダの絵と名前の間は8px（絵の右の余白8px）、名前と📤の間は8px（下の名前・名前の欄・プロジェクトの名前の右の余白） */
         .canvas-row > .item-row-folder-icon {
-            margin-right: 4px;
+            margin-right: 8px;
         }
         /* 行の中のフォルダの絵・プロジェクトの絵（フォルダの絵と同じ形。プロジェクトの絵は色だけ違う） */
         .canvas-row-project-icon {
@@ -1101,18 +1113,23 @@
             border-radius: 2px 2px 0 0;
             background-color: var(--color-project-icon);
         }
-        /* パネルの見出しの下の、開いているプロジェクトの行（［▾名前］［📤］［🗑］。一覧の行（.canvas-row）と同じ高さ・左の余白8px・下の細い線。スクロールする一覧の外に置く高さの変わらない行） */
+        /* パネルの見出しの下の、開いているプロジェクトの行（［▾名前］［📤］［🗑］。一覧の行（.canvas-row）と同じ高さ・左の余白8px・下の細い線。スクロールする一覧の外に置く高さの変わらない行）。
+           右の余白は--list-row-padding-right。スクロールする一覧の外にあるので、一覧と同じ幅のスクロールバーの場所をoverflow: hiddenとscrollbar-gutter: stableの組で空け、
+           📤・🗑を一覧の目・鍵・📤・🗑と同じ縦の列に入れる（幅の数値は書かない。スクロールバーの幅は環境で違う） */
         .canvas-project-bar {
             flex: none;
             height: var(--list-row-height);
             box-sizing: border-box;
             display: flex;
             align-items: center;
-            gap: 4px;
+            gap: 0;
             padding-left: 8px;
+            padding-right: var(--list-row-padding-right);
+            overflow: hidden;
+            scrollbar-gutter: stable;
             border-bottom: 1px solid var(--color-separator);
         }
-        /* 行の中のボタンは上下の余白を持たない（.tool-btnの8pxのままだと低い行に字が収まらない。左右の余白は.tool-btnのまま） */
+        /* 行の中のボタンは上下の余白を持たない（.tool-btnの8pxのままだと低い行に字が収まらない。左右の余白は📤・🗑では下の.canvas-row-btnが打ち消す） */
         .canvas-project-bar > .tool-btn {
             box-sizing: border-box;
             height: 100%;
@@ -1127,6 +1144,7 @@
             font-size: var(--list-row-font-size);
             flex: 1;
             min-width: 0;
+            margin-right: 8px;
             display: flex;
             align-items: center;
             gap: 4px;
@@ -1176,7 +1194,7 @@
             opacity: 0.4;
             cursor: default;
         }
-        /* 行の中のボタンは上下の余白を持たない（.tool-btnの8pxのままだと低い行に字が収まらない。左右の余白は.tool-btnのまま） */
+        /* 行の中のボタンは上下の余白を持たない（.tool-btnの8pxのままだと低い行に字が収まらない。左右の余白は📤・🗑では下の.canvas-row-btnが打ち消す） */
         .canvas-row > .tool-btn {
             box-sizing: border-box;
             height: 100%;
@@ -1192,6 +1210,7 @@
             font-size: var(--list-row-font-size);
             flex: 1;
             min-width: 0;
+            margin-right: 8px;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
@@ -1209,6 +1228,7 @@
         .canvas-row-name-input {
             flex: 1;
             min-width: 0;
+            margin-right: 8px;
             box-sizing: border-box;
             height: 100%;
             font-size: var(--list-row-font-size);
@@ -1223,9 +1243,26 @@
         .canvas-row-open:disabled {
             pointer-events: none;
         }
-        /* 行の書き出し（📤）・削除（🗑）の小さなボタン（伸縮させない。押せない状態は.tool-btn:disabledを用いる） */
+        /* 行の書き出し（📤）・削除（🗑）の小さなボタン（伸縮させない。押せない状態は.tool-btn:disabledを用いる。フォルダの行・キャンバスの行・プロジェクトの行のすべてで同じ）。
+           幅は--list-row-icon-width（図形の一覧の目・鍵と同じ）、高さは行の高さいっぱい、2つの間は0。.tool-btnの左右の余白・枠・左寄せは打ち消し、絵を幅と高さの真ん中に出す（.tool-btn自体は変えない）。
+           文字の大きさは📤・🗑で別に決める（下の2つ。値は:rootの--canvas-row-export-icon-size・--canvas-row-delete-icon-size） */
         .canvas-row-btn {
             flex: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: var(--list-row-icon-width);
+            padding-left: 0;
+            padding-right: 0;
+            border: 0;
+            text-align: center;
+            line-height: 1;
+        }
+        .canvas-row-export {
+            font-size: var(--canvas-row-export-icon-size);
+        }
+        .canvas-row-delete {
+            font-size: var(--canvas-row-delete-icon-size);
         }
         /* 行のドラッグ（移す）の表示。動かす行とその中の行をうすくし（.dragging）、落とし先になる一覧のフォルダの行と、上のプロジェクトの行を目立たせる（.drop-target。
            図形の一覧の.item-row.dragging・.item-row.drop-insideと同じ見せ方）。クラスはCanvasPaletteが書き、進行はwiring/CanvasListRowDragが持つ */
@@ -1878,7 +1915,7 @@
                 <input type="file" id="canvas-open-file-input" accept=".json,.js,application/json,text/javascript" hidden>
                 <input type="file" id="canvas-import-file-input" accept=".json,.js,application/json,text/javascript" hidden>
                 <input type="file" id="canvas-underlay-file-input" accept="image/*" hidden>
-                <div id="canvas-project-bar" class="canvas-project-bar"><button type="button" id="canvas-project-name" class="tool-btn canvas-project-name" aria-haspopup="menu" aria-expanded="false"><span class="canvas-project-caret">▾</span><span id="canvas-project-label" class="canvas-project-label"></span></button><button type="button" id="canvas-project-export" class="tool-btn canvas-row-btn" title="zipで書き出す">📤</button><button type="button" id="canvas-project-delete" class="tool-btn canvas-row-btn" title="削除">🗑</button></div>
+                <div id="canvas-project-bar" class="canvas-project-bar"><button type="button" id="canvas-project-name" class="tool-btn canvas-project-name" aria-haspopup="menu" aria-expanded="false"><span class="canvas-project-caret">▾</span><span id="canvas-project-label" class="canvas-project-label"></span></button><button type="button" id="canvas-project-export" class="tool-btn canvas-row-btn canvas-row-export" title="zipで書き出す">📤</button><button type="button" id="canvas-project-delete" class="tool-btn canvas-row-btn canvas-row-delete" title="削除">🗑</button></div>
                 <div id="canvas-project-backdrop" class="canvas-project-backdrop" hidden></div>
                 <div id="canvas-project-menu" class="menu-dropdown canvas-project-menu" role="menu" hidden></div>
                 <div id="canvas-list" class="canvas-list side-panel-scroll"></div>
