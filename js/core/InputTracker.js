@@ -300,6 +300,8 @@ const NO_SNAP_ASSIST = Object.freeze({
  * @property {(shapeId: string) => boolean} pickStroke 塗りつぶしツールのモードのShift＋Alt＋クリックで、図形のidを渡して図形の線を今の線に拾う実体（図形・履歴は変えない）。既定は常にfalse
  * @property {(shapeId: string) => void} applyNewShapeFillGradient 描き終えて確定した図形（handleClickのDRAWINGの確定）のidを、
  *     commitDraftの直後・commitEditの前に渡し、今の塗りのグラデーションをその図形へ置かせる実体（記録は呼び出し側の編集操作の中。入れ子にしない）。既定は何もしない
+ * @property {() => void} requestPointerRefresh カーソルの形などの判定し直し（refreshPointer）の要求。操作の終わり・モードや図形種別の切り替えなどで呼ぶ
+ *     （実体はmain.jsのPointerRefreshScheduler.request。次の描画フレームに1回へまとめて、refreshPointerを呼ばせる）。既定は何もしない（判定し直さない）
  */
 
 /**
@@ -383,6 +385,7 @@ const NO_INPUT_ASSIST = Object.freeze({
         return false;
     },
     applyNewShapeFillGradient() {},
+    requestPointerRefresh() {},
 });
 
 /**
@@ -943,6 +946,9 @@ export class InputTracker {
             applyNewShapeFillGradient: typeof inputAssist?.applyNewShapeFillGradient === 'function'
                 ? (shapeId) => inputAssist.applyNewShapeFillGradient(shapeId)
                 : NO_INPUT_ASSIST.applyNewShapeFillGradient,
+            requestPointerRefresh: typeof inputAssist?.requestPointerRefresh === 'function'
+                ? () => inputAssist.requestPointerRefresh()
+                : NO_INPUT_ASSIST.requestPointerRefresh,
         };
 
         /**
@@ -1078,7 +1084,7 @@ export class InputTracker {
         // 選択を保つ切り替えで頂点の選択が空のとき、setModeが必ず出すmodel.onChangeはこれだけで、操作モードを読む描画・同期（main.jsのrenderCurrentStateなど）がこの通知に頼る。
         this.model.clearHovered();
 
-        this.#updateCursor();
+        this.#requestPointerRefresh();
     }
 
     /**
@@ -1110,6 +1116,8 @@ export class InputTracker {
         if (!keepsSelectionOnShapeTypeChange(this.#snapAssist.isDrawnLineTool(type), this.#snapAssist.isFreehandTool(type)) && this.#hasSelection()) {
             this.model.clearSelection();
         }
+
+        this.#requestPointerRefresh();
     }
 
     /**
@@ -1375,7 +1383,7 @@ export class InputTracker {
      */
     abortOngoingOperation() {
         const aborted = this.#abortOngoingOperation();
-        this.#updateCursor();
+        this.#requestPointerRefresh();
         return aborted;
     }
 
@@ -1718,6 +1726,39 @@ export class InputTracker {
     }
 
     /**
+     * マウスを動かさなくても、カーソルの下の今の場面の形・ホバーの強調・点が入る位置の印・描き始めの吸い付きの表示にそろえる（判定し直し）。
+     * 公開だが、呼ぶのはmain.jsの判定し直しの予約（PointerRefreshScheduler。図形・選択・表示・ツール・修飾キーなどの変更の通知と、操作の終わりの#requestPointerRefreshから次の描画フレームに1回）の中だけ。
+     * (1)ドラッグ・パン・ペンやフリーハンドの押したまま引く操作（#drag.isActive()。閾値以前を含む）の間は何もせず返る（形はドラッグの種類で決まり、追従のたびに当てている）。
+     * (2)場面に使う修飾キーの控え（#pointerModifiers）をmodifiersで更新する。
+     * (3)線を引いている途中などのDRAWINGは、#updateCursor()だけを当てる（付いてくる線の先・#drawEndSnap・吸い付きの表示・モデルには触れない）。
+     * (4)screenPointがnull（キャンバスの外・未取得）なら、当たり不明の場面の形だけを当てる（ホバー・印・吸い付きの表示には触れない）。
+     * (5)それ以外は、今のビュー変換でワールド座標にして#updateIdlePointerを呼ぶ（mousemoveの待機中の枝と同じ道筋）。
+     * 変わるのはホバー・印・待機中の吸い付きの表示・カーソルの形だけで、図形・選択・履歴・作業データには触れない。
+     * @param {{x: number, y: number}|null} screenPoint キャンバス左上基準のスクリーン座標（CanvasCursorTrackerの最後のカーソル位置。キャンバスの外・未取得はnull）
+     * @param {{shift: boolean, alt: boolean, ctrl: boolean}} modifiers 今の修飾キー（ModifierKeyTracker.getState()の値）
+     */
+    refreshPointer(screenPoint, modifiers) {
+        if (this.#drag.isActive()) {
+            return;
+        }
+
+        this.#pointerModifiers = { shift: modifiers.shift === true, alt: modifiers.alt === true, ctrl: modifiers.ctrl === true };
+
+        if (this.state !== InputState.IDLE) {
+            this.#updateCursor();
+            return;
+        }
+
+        if (screenPoint === null || screenPoint === undefined) {
+            this.#updateCursor();
+            return;
+        }
+
+        const point = this.viewTransform.screenToWorld(screenPoint.x, screenPoint.y);
+        this.#updateIdlePointer(point, this.#pointerModifiers);
+    }
+
+    /**
      * 待機中（IDLE状態。ドラッグ・線を引いている途中でない）のカーソルの下の状態の更新（ホバー・点が入る位置の印・描き始めの吸い付きの表示・カーソルの形）。
      * mousemoveの待機中の枝の実体で、道筋はここ1つ（引数は今のカーソルのワールド座標と、場面に使う修飾キー）。
      * 図形作成モードは描く図形種別で補助のfindDrawStartSnapを照会して吸い付きの表示だけを更新する（modifiers.ctrlの間は照会せず表示を消す）。
@@ -1764,6 +1805,8 @@ export class InputTracker {
         }
 
         if (this.currentMode !== OperationMode.SELECT && this.currentMode !== OperationMode.VERTEX && this.currentMode !== OperationMode.GRADIENT) {
+            // 位置で決まる照会のないモード（パンなど）。形はパン・Spaceの場面だけで決まるので、判定し直しでも当て直す（同じ値なら何もしない）
+            this.#updateCursor();
             return;
         }
 
@@ -2289,6 +2332,7 @@ export class InputTracker {
         const penPress = this.#penPress;
         this.#penPress = null;
         if (penPress === null || !moved || penPress.press === null) {
+            this.#requestPointerRefresh();
             return;
         }
         const result = this.#snapAssist.finishDrawnLinePress(penPress.press, penPress.handles, this.#drawStartSnap, this.#drawStartHandle);
@@ -2300,6 +2344,7 @@ export class InputTracker {
             this.state = InputState.IDLE;
             this.#resetSnapState();
         }
+        this.#requestPointerRefresh();
     }
 
     /**
@@ -2312,12 +2357,14 @@ export class InputTracker {
         const penPress = this.#penPress;
         this.#penPress = null;
         if (penPress === null || !penPress.started) {
+            this.#requestPointerRefresh();
             return;
         }
         if (penPress.starting) {
             this.model.cancelDraft();
             this.state = InputState.IDLE;
             this.#resetSnapState();
+            this.#requestPointerRefresh();
             return;
         }
         if (penPress.press !== null) {
@@ -2325,6 +2372,7 @@ export class InputTracker {
         }
         this.#drawEndSnap = null;
         this.#showSnap(null);
+        this.#requestPointerRefresh();
     }
 
     /**
@@ -2407,7 +2455,7 @@ export class InputTracker {
         } else {
             this.#resetSnapState();
         }
-        this.#updateCursor();
+        this.#requestPointerRefresh();
     }
 
     /**
@@ -2419,7 +2467,7 @@ export class InputTracker {
         this.state = InputState.IDLE;
         this.#resetSnapState();
         this.#inputAssist.notifyFreehandTraceChange();
-        this.#updateCursor();
+        this.#requestPointerRefresh();
     }
 
     /**
@@ -2532,7 +2580,7 @@ export class InputTracker {
         }
 
         this.#isSpacePressed = false;
-        this.#updateCursor();
+        this.#requestPointerRefresh();
     }
 
     /**
@@ -2577,7 +2625,7 @@ export class InputTracker {
      */
     #handleWindowBlur() {
         this.#isSpacePressed = false;
-        this.#updateCursor();
+        this.#requestPointerRefresh();
     }
 
     // ---- 左ドラッグ（ハンドルドラッグ・選択集合の平行移動・範囲選択・拡大縮小・回転・グラデーションのドラッグ） ----
@@ -3643,7 +3691,7 @@ export class InputTracker {
         this.#underlayDrag = null;
         this.#bezierHandleDrag = null;
         this.#anchorPull = null;
-        this.#updateCursor();
+        this.#requestPointerRefresh();
     }
 
     // ---- パン（中ボタンドラッグ・スペース＋左ドラッグ・キャンバス移動モード） ----
@@ -3689,7 +3737,7 @@ export class InputTracker {
      */
     #finishPan() {
         this.#isPanning = false;
-        this.#updateCursor();
+        this.#requestPointerRefresh();
     }
 
     /**
@@ -3713,7 +3761,7 @@ export class InputTracker {
 
         this.#isSpacePressed = true;
         this.#setInsertionMarker(null);
-        this.#updateCursor();
+        this.#requestPointerRefresh();
     }
 
     // ---- 当たり分類 ----
@@ -3790,10 +3838,18 @@ export class InputTracker {
      * 塗りつぶしツールのモードの左ボタンの押下。DragTrackerのセッション（threshold: DRAG_START_THRESHOLD・suppressClick: 'whenMoved'）だけを始め、状態・選択・図形は変えない
      * （コールバックは何もしない。ペンの押したまま引く操作の押下#beginPenPressと同じ形）。閾値を超えて引いた後のclickは抑止され、何も塗られない（範囲選択にもならない）。
      * 動かさずに離せば続くclickをhandleClickが解釈する。
+     * 離す・中断するときは、押している間の控え（修飾キー）で決まっていた形を判定し直す（#requestPointerRefresh）。
      * @param {MouseEvent} event ドラッグを開始したmousedownイベント
      */
     #beginFillPress(event) {
-        this.#drag.begin(event, {}, { threshold: DRAG_START_THRESHOLD, suppressClick: 'whenMoved' });
+        this.#drag.begin(
+            event,
+            {
+                onEnd: () => this.#requestPointerRefresh(),
+                onCancel: () => this.#requestPointerRefresh(),
+            },
+            { threshold: DRAG_START_THRESHOLD, suppressClick: 'whenMoved' },
+        );
     }
 
     // ---- 座標取得 ----
@@ -3865,6 +3921,20 @@ export class InputTracker {
             this.canvas.style.cursor = cursor;
             this.#appliedCursor = cursor;
         }
+    }
+
+    /**
+     * カーソルの形の判定し直しを、注入された補助（requestPointerRefresh。実体は次の描画フレームに1回へまとめる）へ要求する。
+     * 引数なしの#updateCursor()（当たり不明の場面）を直接当てると、カーソルの下の場面と違う形（一瞬の矢印など）が出るため、
+     * 操作の終わり・モードの切り替えなどはここから要求し、フレームが来るまでは前の形のまま置く。
+     * ドラッグ・パン中（#drag.isActive()）はrefreshPointerが何もせず返るので、その間に呼ばれた場合（ペン・フリーハンドの途中のSpaceなど）は従来どおり#updateCursor()も呼ぶ。
+     * ドラッグ・パンを始める所（#beginLeftDrag・#onLeftDragStart・#beginPan）とコンストラクタは、その場で#updateCursor()を呼ぶのでここは通らない。
+     */
+    #requestPointerRefresh() {
+        if (this.#drag.isActive()) {
+            this.#updateCursor();
+        }
+        this.#inputAssist.requestPointerRefresh();
     }
 
     /**

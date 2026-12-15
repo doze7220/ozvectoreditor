@@ -9,6 +9,8 @@ import { RulerRenderer } from './core/RulerRenderer.js';
 import { CanvasCursorTracker } from './core/CanvasCursorTracker.js';
 import { OperationMode } from './core/InputModes.js';
 import { InputTracker, WHEEL_ZOOM_STEP, hasCtrlModifier } from './core/InputTracker.js';
+import { ModifierKeyTracker } from './core/ModifierKeyTracker.js';
+import { PointerRefreshScheduler } from './core/PointerRefreshScheduler.js';
 import { KeyboardShortcuts } from './core/KeyboardShortcuts.js';
 import { AltKeyGuard } from './core/AltKeyGuard.js';
 import { invertSelection } from './core/SelectionRules.js';
@@ -269,6 +271,16 @@ document.addEventListener('DOMContentLoaded', () => {
         applyStyle: (style) => shapeStyleEditor.applyStyle(style),
         getCompoundPaths: () => model.getCompoundPaths()
     });
+    // 修飾キー（Shift・Alt・Ctrl。⌘を含む）の今の状態（core/ModifierKeyTracker。windowのcaptureで購読する）と、
+    // カーソルの形などの判定し直しの要求を次の描画フレームの1回にまとめる部品（core/PointerRefreshScheduler）。どちらもinputTrackerより前に生成する
+    // （判定し直しの要求の実体をInputTrackerへ注入するため）。判定は書かず、生成・注入・通知の登録だけを行う。
+    // pointerRefreshSchedulerのrefreshが参照するinputTracker・cursorTrackerは後の宣言（const）だが、refreshが呼ばれるのは
+    // 起動の処理が終わった後の描画フレームなので参照してよい（既存のinputTrackerの前方参照と同じ扱い）。
+    // 描画フレームの時点でカーソルの位置が無い（キャンバスの外・未取得）ときはnullが渡り、InputTrackerが当たり不明の場面の形だけを当てる
+    const modifierKeys = new ModifierKeyTracker(window, { readCtrlModifier: hasCtrlModifier });
+    const pointerRefreshScheduler = new PointerRefreshScheduler(
+        () => inputTracker.refreshPointer(cursorTracker.getScreenPosition(), modifierKeys.getState())
+    );
     // 外枠の照会（edit/ShapeExtentReader。状態を持たない照会）。ShapeExtentReaderの生成はDisplayWiringの内部とここの2か所で、
     // renderCurrentStateの外枠のハンドルとInputTrackerの注入（getSelectionFrameBounds）が使うため、ここ（// 4.）で生成する。
     // 「// 7.10.」「// 7.11.」「// 7.13.」「// 7.14.」はこの同じインスタンスを使い続ける（新しいインスタンスは作らない）
@@ -335,6 +347,8 @@ document.addEventListener('DOMContentLoaded', () => {
         // 点が入る位置の印が変わったときも同じ（マウスを動かしても図形が変わらないので、印の変化で同じrenderCurrentStateを呼んで再描画する。
         // renderCurrentStateは関数宣言で、呼ばれるのは入力の操作中だけ）
         notifyInsertionMarkerChange: () => renderCurrentState(),
+        // 操作の終わり・モードや図形種別の切り替えでの判定し直しの要求（次の描画フレームに1回へまとめる）
+        requestPointerRefresh: () => pointerRefreshScheduler.request(),
     });
 
     /**
@@ -441,6 +455,18 @@ document.addEventListener('DOMContentLoaded', () => {
     displayState.onChange(renderCurrentState);
     // 下絵の読み込み・合わせる・外す・キャンバスの切り替えで同じ経路で再描画する
     underlayController.onChange(renderCurrentState);
+
+    // カーソルの下の場面の形・ホバーの強調・印・吸い付きの表示の判定し直しのきっかけ（判定は書かない）。
+    // 図形・選択・ビュー変換（ズーム・パン）・表示の状態・下絵・スポイトの待ち受け・修飾キーのどれかが変わったら、次の描画フレームに1回にまとめて判定し直す
+    // （クリック・Delete・ズーム・取り消し・Ctrl+A・Esc・微調整・貼り付け・ツールの切り替え・スポイトは、どれもこれらの通知かInputTrackerからの要求に乗る）。
+    // 判定し直しの中で出た通知の要求は、PointerRefreshScheduler側で無視される（終わらない繰り返しにならない）
+    const requestPointerRefresh = () => pointerRefreshScheduler.request();
+    model.onChange(requestPointerRefresh);
+    viewTransform.onChange(requestPointerRefresh);
+    displayState.onChange(requestPointerRefresh);
+    underlayController.onChange(requestPointerRefresh);
+    styleEyedropper.onChange(requestPointerRefresh);
+    modifierKeys.onChange(requestPointerRefresh);
 
     // カーソル位置の追跡（キャンバス上の最後のカーソル位置と、その mousemove で Ctrl が押されていたか。
     // スクリーン座標の求め方・ワールド座標への変換・Ctrl（⌘を含む）の読み取りは既存のものを注入する。座標の表示の丸めの一時無効に使う）
