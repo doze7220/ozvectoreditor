@@ -97,6 +97,7 @@ import { resolveNameEditKey } from './core/ItemListRules.js';
 import { isDoublePress } from './core/DoublePressRules.js';
 import { drawToolIcons } from './wiring/ToolIconWiring.js';
 import { loadSpriteModule, watchDevicePixelRatio } from './wiring/SpriteModuleWiring.js';
+import { CursorSpriteWiring } from './wiring/CursorSpriteWiring.js';
 import { UnderlayStorage } from './io/UnderlayStorage.js';
 import { UnderlayController } from './edit/UnderlayController.js';
 import { UnderlayWiring } from './wiring/UnderlayWiring.js';
@@ -282,6 +283,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const pointerRefreshScheduler = new PointerRefreshScheduler(
         () => inputTracker.refreshPointer(cursorTracker.getScreenPosition(), modifierKeys.getState())
     );
+    // カーソルの絵（wiring/CursorSpriteWiring。asset/sprite/のスプライトJSを読み、場面ごとのcursorの値にする）。
+    // 生成順の制約：InputTrackerのコンストラクタが#updateCursor()でresolveCursorValue（実体はresolveCursor）を呼ぶため、InputTrackerより前に生成する
+    // （読み込みの前は絵が無いので今の形を返す）。読み込みload()は、drawToolIconsと同じ読み込み・購読の関数を使うため、その次の行で呼ぶ。
+    const cursorSpriteWiring = new CursorSpriteWiring({
+        loadSpriteModule,
+        watchDevicePixelRatio,
+        requestCursorRefresh: () => pointerRefreshScheduler.request(),
+    });
     // 外枠の照会（edit/ShapeExtentReader。状態を持たない照会）。ShapeExtentReaderの生成はDisplayWiringの内部とここの2か所で、
     // renderCurrentStateの外枠のハンドルとInputTrackerの注入（getSelectionFrameBounds）が使うため、ここ（// 4.）で生成する。
     // 「// 7.10.」「// 7.11.」「// 7.13.」「// 7.14.」はこの同じインスタンスを使い続ける（新しいインスタンスは作らない）
@@ -350,6 +359,8 @@ document.addEventListener('DOMContentLoaded', () => {
         notifyInsertionMarkerChange: () => renderCurrentState(),
         // 操作の終わり・モードや図形種別の切り替えでの判定し直しの要求（次の描画フレームに1回へまとめる）
         requestPointerRefresh: () => pointerRefreshScheduler.request(),
+        // 場面と今の形から、キャンバスへ当てるcursorの値（絵があれば絵の値の後ろに今の形をつないだもの）を求める（実体はcursorSpriteWiring。InputTrackerはスプライトを知らない）
+        resolveCursorValue: (scene, baseCursor) => cursorSpriteWiring.resolveCursor(scene, baseCursor),
     });
 
     /**
@@ -594,6 +605,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const toolPalette = new ToolPalette(document.getElementById('left-toolbar'), TOOL_IDS, (toolId) => selectTool(toolId));
     // ボタンのアイコン（index.htmlのdata-sprite-iconを持つボタン全部。左のツールバーのほか、オプションバー・小パネル・ステータスバー）をasset/sprite/のスプライトJSで描く（wiring/ToolIconWiring。読み込みと解像度の購読はwiring/SpriteModuleWiringの関数を渡す。読めたものから非同期で替わる）
     drawToolIcons({ loadSpriteModule, watchDevicePixelRatio });
+    // カーソルの絵の読み込みを始める（起動時に1回。読めたものから判定し直しを要求して絵に替わる。置いていないファイルは今の形のまま）
+    cursorSpriteWiring.load();
 
     /**
      * 今のツールを、InputTrackerの現在の操作モード・図形種別・スポイトの待ち受けから求める（判定はToolRulesのresolveActiveTool）。

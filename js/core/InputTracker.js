@@ -302,10 +302,13 @@ const NO_SNAP_ASSIST = Object.freeze({
  *     commitDraftの直後・commitEditの前に渡し、今の塗りのグラデーションをその図形へ置かせる実体（記録は呼び出し側の編集操作の中。入れ子にしない）。既定は何もしない
  * @property {() => void} requestPointerRefresh カーソルの形などの判定し直し（refreshPointer）の要求。操作の終わり・モードや図形種別の切り替えなどで呼ぶ
  *     （実体はmain.jsのPointerRefreshScheduler.request。次の描画フレームに1回へまとめて、refreshPointerを呼ばせる）。既定は何もしない（判定し直さない）
+ * @property {(scene: import('./CursorSceneRules.js').CursorScene, baseCursor: string) => string} resolveCursorValue 場面と、形の表（CursorShapeRules.resolveSceneCursor）で得た今の形を渡し、キャンバスへ当てるcursorの値を返す口
+ *     （実体はmain.jsが注入するCursorSpriteWiring.resolveCursor。絵があれば絵の値の後ろに今の形をつないだ値、無ければ今の形）。
+ *     #updateCursorのたびに呼ぶ。コンストラクタの中の#updateCursor()からも呼ばれるため、注入する実体はInputTrackerの生成より前に作っておく。既定は今の形（baseCursor）をそのまま返す
  */
 
 /**
- * 第7引数の補助が注入されなかった場合の既定値（複製しない・待ち受けなし・図形を渡さない・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除しない・点を足さない（nullを返す）・点が入る位置なし・グラデーションのハンドルなし・グラデーションのドラッグを始めない・図形の上から引いてもグラデーションを置けない・下絵なし・下絵のドラッグを始めない・点の切り替えのドラッグを始めない・点の切り替えの効く点なし・ダブルクリックで切り替えない・フリーハンドの跡の変化を伝えない・点が入る位置の印の変化を伝えない・塗る／線を変える／拾うは何もせず偽・描き終えた図形に今の塗りのグラデーションを置かない・カーソルの形などの判定し直しを要求しない）。
+ * 第7引数の補助が注入されなかった場合の既定値（複製しない・待ち受けなし・図形を渡さない・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除しない・点を足さない（nullを返す）・点が入る位置なし・グラデーションのハンドルなし・グラデーションのドラッグを始めない・図形の上から引いてもグラデーションを置けない・下絵なし・下絵のドラッグを始めない・点の切り替えのドラッグを始めない・点の切り替えの効く点なし・ダブルクリックで切り替えない・フリーハンドの跡の変化を伝えない・点が入る位置の印の変化を伝えない・塗る／線を変える／拾うは何もせず偽・描き終えた図形に今の塗りのグラデーションを置かない・カーソルの形などの判定し直しを要求しない・カーソルの値は今の形のまま）。
  * @type {InputAssist}
  */
 const NO_INPUT_ASSIST = Object.freeze({
@@ -386,6 +389,9 @@ const NO_INPUT_ASSIST = Object.freeze({
     },
     applyNewShapeFillGradient() {},
     requestPointerRefresh() {},
+    resolveCursorValue(scene, baseCursor) {
+        return baseCursor;
+    },
 });
 
 /**
@@ -415,7 +421,7 @@ function readPointerModifiers(event) {
  * キャンバスのマウス入力とスペースキー（スペースパン）を解釈し、VectorModelの対応APIを呼び出す状態遷移マシン
  * （IDLE / DRAWING / DRAGGING_HANDLE / MOVING_SELECTION / MARQUEE_SELECTING / SCALING_SELECTION / ROTATING_SELECTION / DRAGGING_BEZIER_HANDLE ほか。値の定義はInputModes.js）。操作モード（currentMode）と
  * 図形種別（currentShapeType）を独立した状態として保持し、操作モード・入力状態・当たり分類（#classifyPoint）を
- * 照会の結果にして、CursorSceneRules.resolveCursorSceneとCursorShapeRules.resolveSceneCursorを通して得た形をキャンバスのカーソルへ適用する（場面の判定も形の表も本クラスは持たない）。
+ * 照会の結果にして、CursorSceneRules.resolveCursorSceneとCursorShapeRules.resolveSceneCursorを通して得た今の形を、注入された補助（resolveCursorValue）でカーソルの値（絵が無ければ今の形のまま）にしてキャンバスのカーソルへ適用する（場面の判定も形の表も絵も本クラスは持たない）。
  * 当たり分類はホバー・押下・クリック・カーソル形状の判定で共用する。
  * 押下時の分岐（何を始めるか）はPressActionRules.resolvePressActionの関数へ渡すだけで本クラスは持たない。
  * フォーカスしている要素の判定（テキスト入力中・Spaceを部品に譲る要素）はFocusKeyYieldRulesの関数へ渡すだけで本クラスは持たない。
@@ -838,8 +844,8 @@ export class InputTracker {
      *     当たり分類のたびに呼ぶ）。省略時は常に含める。関数でなければ`console.warn`して既定（常に含める）を使う。
      *     切り替えた直後のホバーの強調・カーソルの形は、main.jsの判定し直しの予約（切り替えの変更の通知から次の描画フレームに1回。refreshPointer）で決まる
      * @param {InputAssist} [inputAssist=NO_INPUT_ASSIST] - 入力の解釈の外へ委ねる補助（実体はmain.jsが注入する）。
-     *     項目（duplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・locateVertexInsertion・hasRemovableVertices・removeSelectedVertices・getGradientHandles・beginGradientDrag・canPlaceGradient・previewGradientHandle・previewGradientRedraw・endGradientDrag・getUnderlayView・beginUnderlayDrag・previewUnderlayDrag・endUnderlayDrag・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt・toggleAnchorAt・notifyFreehandTraceChange・notifyInsertionMarkerChange・paintFill・paintStroke・pickFill・pickStroke・applyNewShapeFillGradient・requestPointerRefresh）ごとに、関数でなければ既定へ置き換える（`console.warn`は出さない）。
-     *     省略時は次のとおり動作する（複製しない・図形を渡す待ち受けなし・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除の実体は何もしない・点を足さない・点が入る位置なし・グラデーションのハンドルなし・グラデーションのドラッグを始めない・図形の上から引いてもグラデーションを置けない・下絵なし・下絵のドラッグを始めない・点の切り替えのドラッグを始めない・点の切り替えの効く点なし・ダブルクリックで切り替えない・フリーハンドの跡の変化を伝えない・点が入る位置の印の変化を伝えない・塗る／線を変える／拾うは何もしない・描き終えた図形に今の塗りのグラデーションを置かない・カーソルの形などの判定し直しを要求しない）
+     *     項目（duplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・locateVertexInsertion・hasRemovableVertices・removeSelectedVertices・getGradientHandles・beginGradientDrag・canPlaceGradient・previewGradientHandle・previewGradientRedraw・endGradientDrag・getUnderlayView・beginUnderlayDrag・previewUnderlayDrag・endUnderlayDrag・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt・toggleAnchorAt・notifyFreehandTraceChange・notifyInsertionMarkerChange・paintFill・paintStroke・pickFill・pickStroke・applyNewShapeFillGradient・requestPointerRefresh・resolveCursorValue）ごとに、関数でなければ既定へ置き換える（`console.warn`は出さない）。
+     *     省略時は次のとおり動作する（複製しない・図形を渡す待ち受けなし・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除の実体は何もしない・点を足さない・点が入る位置なし・グラデーションのハンドルなし・グラデーションのドラッグを始めない・図形の上から引いてもグラデーションを置けない・下絵なし・下絵のドラッグを始めない・点の切り替えのドラッグを始めない・点の切り替えの効く点なし・ダブルクリックで切り替えない・フリーハンドの跡の変化を伝えない・点が入る位置の印の変化を伝えない・塗る／線を変える／拾うは何もしない・描き終えた図形に今の塗りのグラデーションを置かない・カーソルの形などの判定し直しを要求しない・カーソルの値は今の形のまま）
      */
     constructor(canvas, model, viewTransform, editRecorder = NO_EDIT_RECORDER, snapAssist = NO_SNAP_ASSIST, isFillHitExcluded = () => false, inputAssist = NO_INPUT_ASSIST) {
         this.canvas = canvas;
@@ -958,6 +964,9 @@ export class InputTracker {
             requestPointerRefresh: typeof inputAssist?.requestPointerRefresh === 'function'
                 ? () => inputAssist.requestPointerRefresh()
                 : NO_INPUT_ASSIST.requestPointerRefresh,
+            resolveCursorValue: typeof inputAssist?.resolveCursorValue === 'function'
+                ? (scene, baseCursor) => inputAssist.resolveCursorValue(scene, baseCursor)
+                : NO_INPUT_ASSIST.resolveCursorValue,
         };
 
         /**
@@ -3916,7 +3925,8 @@ export class InputTracker {
     // ---- カーソル形状 ----
 
     /**
-     * 現在の入力状態と照会の結果を場面の規則（CursorSceneRules.resolveCursorScene）へ渡し、得た場面を形の表（CursorShapeRules.resolveSceneCursor）でCSS cursorにして、
+     * 現在の入力状態と照会の結果を場面の規則（CursorSceneRules.resolveCursorScene）へ渡し、得た場面を形の表（CursorShapeRules.resolveSceneCursor）で今の形にして、
+     * 場面と今の形を注入された補助（resolveCursorValue。絵があれば絵の値の後ろに今の形をつないだ値、無ければ今の形のまま）へ渡して得たCSS cursorの値を、
      * 前に当てた値と違うときだけキャンバス要素へ当てる（ブラウザが値の書き方を変えるので、要素から読まずに#appliedCursorへ控える）。
      * 場面の条件も形の表も本クラスは持たず、渡す材料を集めるだけ。DOMへの適用は本クラスが担う。
      * probeは待機中のカーソル位置の照会の結果で、#updateIdlePointerだけが渡す（引数なしは当たり不明。どの照会も渡らず、パン・スペース・待ち受け・状態だけで決まる）。
@@ -3934,7 +3944,7 @@ export class InputTracker {
      */
     #updateCursor(probe = null) {
         const scene = this.#resolveCursorScene(probe);
-        const cursor = resolveSceneCursor(scene);
+        const cursor = this.#inputAssist.resolveCursorValue(scene, resolveSceneCursor(scene));
         if (cursor !== this.#appliedCursor) {
             this.canvas.style.cursor = cursor;
             this.#appliedCursor = cursor;

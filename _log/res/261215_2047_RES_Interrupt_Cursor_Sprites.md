@@ -192,7 +192,7 @@
             *   絵を引く：今の `scale` の控えがあればそれ。無ければ作る。作れない（例外・空）ときは `console.warn`（そのファイルでまだ出していないときだけ）を出し、前の `scale` の絵があればそれ、無ければ `null` を、今の `scale` の結果として控える。
             *   絵を作る：DOM に入れない `<canvas>`（`pixelSize` の正方形）→ `setTransform` → `sprite.draw(ctx)` → `getImageData` で空の判定 → `toDataURL('image/png')` → `toCursorImageValue`。空の判定の前に `draw` が変えた変換に左右されないこと（`getImageData` は画素の座標なので影響を受けない）。
         *   この時点ではどこからも使われない（タスク7でつなぐ）。
-*   [ ] タスク7: `InputTracker` と `main.js` につなぐ
+*   [x] タスク7: `InputTracker` と `main.js` につなぐ
     *   **監査** : あり（ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/core/InputTracker.js` : 更新
@@ -255,7 +255,9 @@
 
 ### タスク7: `InputTracker` と `main.js` につなぐ
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `InputTracker.js`：`InputAssist` に `resolveCursorValue(scene, baseCursor)` を足した（typedef に、コンストラクタ内の `#updateCursor()` からも呼ばれることを記載）。`NO_INPUT_ASSIST` の既定は `baseCursor` をそのまま返す。コンストラクタの `@param inputAssist` の列挙・省略時の説明、`NO_INPUT_ASSIST` の JSDoc、`this.#inputAssist` の組み立てを直した。`#updateCursor` は `resolveCursorValue(scene, resolveSceneCursor(scene))` の戻り値を `#appliedCursor` と比べて当てる。`#updateCursor`・クラスの JSDoc のカーソルの説明も合わせた。
+    *   `main.js`：`CursorSpriteWiring` を import。`pointerRefreshScheduler` の後・`InputTracker` の前で生成し（`requestCursorRefresh` は `pointerRefreshScheduler.request()`）、`resolveCursorValue` を注入。`drawToolIcons(…)` の次の行で `cursorSpriteWiring.load()` を呼ぶ。順番の理由をコメントに書いた。
+    *   `node --test` は 6935 件 `fail 0`、`node tools/check-rules.js` は違反0件。開発資料への影響は2章の更新予定のとおりで、追記なし。
 
 ### タスク8: 開発資料（`PROJECT_ARCHITECTURE.md`）へ反映する（固定タスク）
 *   **作業内容** :
