@@ -336,6 +336,9 @@ mousemove → InputTracker.handleMouseMove(event)
     *   `InputAssist` の項目の一覧（クラス・コンストラクタ）に `requestPointerRefresh` を足し、`NO_INPUT_ASSIST` とコンストラクタの省略時の説明に「判定し直しを要求しない」を足した。
     *   `FillToolRules.js`：`resolveFillClickAction` を呼ぶのは `handleClick` と `#resolveCursorScene` と書いた。
 
+### テストプレイ
+*   2026-12-15、発注者がテストプレイを行い、OKの回答（テストプレイ後の修正なし）。
+
 ## 5. 懸念事項・要確認ポイント
 *   **【関係する範囲】の外で読んだもの（読んだだけ）**：
     *   `js/core/DragTracker.js`：`onEnd`・`onCancel` が呼ばれる時点でドラッグが終わった扱いか、`blur` の購読の順を確かめるため。
