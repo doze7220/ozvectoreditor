@@ -3,7 +3,8 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveCursorShape } from '../../js/core/CursorShapeRules.js';
+import { resolveCursorShape, resolveSceneCursor } from '../../js/core/CursorShapeRules.js';
+import { CURSOR_SCENE } from '../../js/core/CursorSceneRules.js';
 import { InputState, OperationMode } from '../../js/core/InputModes.js';
 import { resolveRotationCursor } from '../../js/core/RotationRules.js';
 
@@ -493,5 +494,31 @@ describe('resolveCursorShape：頂点の選択モードのヒゲの先', () => {
 
     it('頂点の選択モード以外ではヒゲの先を見ない', () => {
         assert.equal(resolveCursorShape(makeInput({ mode: OperationMode.SELECT, bezierHandle: true })), 'default');
+    });
+});
+
+describe('resolveSceneCursor：場面から形への表', () => {
+    const scene = (name, fields = {}) => ({ name, tool: null, handle: null, corner: null, angle: null, ...fields });
+
+    it('CURSOR_SCENEの全部の値で空でない文字列を返す（抜けがない）', () => {
+        for (const name of Object.values(CURSOR_SCENE)) {
+            const value = resolveSceneCursor(scene(name, { handle: 'nw', corner: 'nw', angle: 0 }));
+            assert.equal(typeof value, 'string', name);
+            assert.notEqual(value, '', name);
+        }
+    });
+
+    it('変わる形：複製はcopy・塗りつぶしの拾うはcell・回している間は角度つきの絵', () => {
+        assert.equal(resolveSceneCursor(scene(CURSOR_SCENE.SELECT_DUPLICATE)), 'copy');
+        assert.equal(resolveSceneCursor(scene(CURSOR_SCENE.FILL_PICK_FILL)), 'cell');
+        assert.equal(resolveSceneCursor(scene(CURSOR_SCENE.FILL_PICK_STROKE)), 'cell');
+        assert.equal(
+            resolveSceneCursor(scene(CURSOR_SCENE.SELECT_ROTATING, { corner: 'se', angle: 1 })),
+            resolveRotationCursor('se', 1),
+        );
+    });
+
+    it('表に無い名前はdefault', () => {
+        assert.equal(resolveSceneCursor(scene('zzz')), 'default');
     });
 });

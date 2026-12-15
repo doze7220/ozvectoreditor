@@ -166,7 +166,7 @@ mousemove → InputTracker.handleMouseMove(event)
     *   **作業内容** :
         *   `resolveRotationCursor(corner, angle = 0)` に広げる（要件4の節のとおり。刻みの定数・読み込み時に作る120個の表）。JSDoc に角度の単位・向き・刻みとその理由を書く。
         *   テスト：今の `corners.map(resolveRotationCursor)` は `map` の添字が角度として渡るので `(corner) => resolveRotationCursor(corner)` に直す。`angle` 0 の4つの値が今と同じ・15°刻みと90°で正確な角度・負の角度と1周を超える角度・刻みの境目・有限でない角度・知らない角を確かめる。
-*   [ ] タスク2: 場面の判定と、場面から形への表を作る（まだつながない）
+*   [x] タスク2: 場面の判定と、場面から形への表を作る（まだつながない）
     *   **監査** : あり（新しい判定の規則）
     *   **対象ファイル** :
         *   `./js/core/CursorSceneRules.js` :（新規）
@@ -260,7 +260,10 @@ mousemove → InputTracker.handleMouseMove(event)
 
 ### タスク2: 場面の判定と、場面から形への表を作る（まだつながない）
 *   **作業内容** :
-    *   （未着手）
+    *   `CursorSceneRules.js`（新規）：`CURSOR_SCENE`（33個）・`resolveCursorScene`・内部のモード別の関数。import は `InputModes` のみ。場面は `{ name, tool, handle, corner, angle }`（該当なしは `null`）。`heldScene` はそのまま返す（Space のパンより後）。一覧に無い状態は待機中と同じ判定へ落とす（選択の `DRAGGING_HANDLE` だけ `selectMove`）。`isPickingShape` は選択の待機中だけ呼ぶ。
+    *   `CursorShapeRules.js`：`SCENE_CURSORS`（非公開の表）と `resolveSceneCursor` を足した。`resolveCursorShape` は残した。先頭の責務定義は3行のまま。
+    *   テスト：`CursorSceneRules.test.js`（新規34件。全場面の名前と形・優先の順・`MOVING_SELECTION`＋待ち受け中は `selectMove`・`press` が `null`・該当しない項目 `null`・`lineClick` が `DRAWN_LINE_PRESS_ACTION` と同じ・押下の表は本物の `PressActionRules`・`FillToolRules` の戻り値）、`CursorShapeRules.test.js` に表のテスト3件を追加。
+    *   `node --test` 6838件 fail 0、`check-rules` 違反0件。
 
 ### タスク3: `EndpointSnapper` に「押したら・離したらどうなるか」の照会の口を足す
 *   **作業内容** :
