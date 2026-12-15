@@ -265,6 +265,9 @@
     *   `node tools/check-rules.js` は終了コード0。
     *   通しの監査の後の修正：3章「アイコンとカーソルの絵」の項から、1章と重複する文・各ファイル先頭の責務と同じ内容（`CursorSpriteWiring`・`CursorSpriteImageRules`・`SpriteModuleWiring` の句）を消した。`CursorSpriteRules.js` の表Bの JSDoc を「`asset/sprite/CURSORS.md` の表にある組だけを持ち、」に直した（動きは変えていない）。
 
+### テストプレイ
+*   2026-12-15、発注者がテストプレイを行い、OKの回答（テストプレイ後の修正なし）。
+
 ## 5. 懸念事項・要確認ポイント
 *   **計画の時点の検査**：コードを変える前の `node --test` は 6868 件すべて合格、`node tools/check-rules.js` は違反0件。
 *   **【関係する範囲】の外で読んだもの**：
