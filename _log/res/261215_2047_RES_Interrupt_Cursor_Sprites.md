@@ -164,7 +164,7 @@
         *   手順のコメント：`CURSOR_SCENE` の JSDoc に、場面を足すときに直す所の全部（本一覧・`CursorShapeRules` の表・`CursorSpriteRules` の表・絵を足すなら `CURSORS.md`）を書く。`SCENE_CURSORS` の JSDoc はそこを指す。`ToolRules` の足し方には、`CursorSpriteRules` の表と `CURSORS.md` へ足すことを加える。
         *   テスト（規則）：すべての `CURSOR_SCENE` の値（作るツールは `TOOL_IDS` の図形のツールごと）の候補の並びを、テストに書いた期待の表と比べる。表Bのツールが `TOOL_IDS` の図形のツールと過不足なく同じこと。`findImage` がいつも `null` なら、全部の場面で `resolveSceneCursor(scene)` の値がそのまま返ること。ツールの絵だけ・場面の絵もあるときの選ばれ方。8つのハンドルと4つの角・回している角度の度。知らないハンドル・角は `baseCursor`。
         *   テスト（一覧）：`SpriteIconRules.list.test.js` を手本に、2章の要件5の突き合わせと、どの名前も `isSpriteIconFileName` を満たすこと。
-*   [ ] タスク5: カーソルの絵の切り取りと `cursor` の値の規則を作る
+*   [x] タスク5: カーソルの絵の切り取りと `cursor` の値の規則を作る
     *   **監査** : あり（新しい計算）
     *   **対象ファイル** :
         *   `./js/core/CursorSpriteImageRules.js` : 新規
@@ -243,7 +243,10 @@
 
 ### タスク5: カーソルの絵の切り取りと `cursor` の値の規則を作る
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `CursorSpriteImageRules.js`（新規。import は `RotationRules` の `toRotationTransform` だけ）：`CURSOR_SPRITE_SIZE`・`resolveCursorSpriteFrame`・`computeCursorSpriteTransform`（`toRotationTransform` で回し、`(left, top)` を引いて `scale` を掛ける。`-0` は0）・`hasVisiblePixel`・`toCursorImageValue`・`resolveImageSetName`（確かめ用の値は `…, auto` つき。理由は JSDoc）を export。
+    *   `toCursorImageValue` は、`scale` が1のほか `imageSetName` が `null` のときも `url(…) x y` を返す（名前が無いときに `null(` を書かないため）。
+    *   `CursorSpriteImageRules.test.js`（新規）：計画のとおりの項目を確認。
+    *   `node --test` は 6935 件 `fail 0`、`node tools/check-rules.js` は違反0件。
 
 ### タスク6: カーソルの絵を読み込んで描き、控える配線を作る
 *   **作業内容** :
@@ -270,3 +273,4 @@
 *   **タスク1の注意点**：`#hasLeftLastPoint` の更新は `#resolveCursorScene` の線を引いている枝（`#isDrawingLine`）だけで、フリーハンドの枝では更新しない。`#beginPenPress` も `#resolveCursorScene` を通るので、押下のたびに更新が1回走る（値は変わらない扱いで問題なし）。開発資料への影響は無し（更新予定の追記なし）。
 *   **タスク4の注意点**：`resolveSceneSpriteCursor` は `findImage` が `null` 以外を返せばその値を使う（`undefined` は使えない値として扱わない。呼ぶ側は `null` を返す約束）。`CURSORS.md` の描き方の「原点は必ず 32×32 の中に入る」の説明は、切り取りの式（タスク5）と合わせて見直してよい。開発資料への影響は2章の更新予定のとおりで、追記なし。
 *   **「終える」のテストプレイ**：REQ の 4 のほか、点を押したまま引いてヒゲを出した直後と、`Shift`・スナップの刻みで付いてくる線の先が最後の点に重なったままの間も、ペンの絵のままかを見てほしい。
+*   **タスク5の注意点**：`CURSORS.md` の描き方「原点は必ず 32×32 の中に入る」は切り取りの式（`floor(min)` を -31〜0 に収める）と合っているので直さなくてよい。開発資料への影響は2章の更新予定のとおりで、追記なし。
