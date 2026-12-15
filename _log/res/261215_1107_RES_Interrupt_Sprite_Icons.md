@@ -133,7 +133,7 @@
         *   `grep` で `js/`・`test/`・`index.html`・`tools/` に `select-arrow`・`vertex-arrow` が残っていないことを確かめる（開発資料の3章の「アイコンの絵」の項に残る2本の旧名はタスク5で直す。残りの所があれば詳細作業内容に書く）。
         *   `node --test`（`fail 0`）を確かめる。`node tools/check-rules.js` は、2章「各タスクの終わりの検査」のとおり、開発資料の import の表の `js/wiring/ -> asset/sprite/` の行の「列挙が古い」1件だけで落ちる見込み。**検査の出力（違反の行すべてと終了コード）を、そのまま本RESの「4. 詳細作業内容」のタスク4に書く**。それ以外の違反があれば直す。
         *   JSDoc の記載漏れが無いことを確かめる。本RESの「4. 詳細作業内容」のタスク4を記入する（テストプレイで確かめてほしい所：REQ の「テストプレイで確かめること」1〜8）。開発資料に影響があれば2章『開発資料の更新予定』へ追記する。
-*   [ ] タスク5: 開発資料（`PROJECT_ARCHITECTURE.md`）へ反映する（固定タスク）
+*   [x] タスク5: 開発資料（`PROJECT_ARCHITECTURE.md`）へ反映する（固定タスク）
     *   **監査** : なし（資料の反映）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（更新）
@@ -183,7 +183,8 @@
 
 ### タスク5: 開発資料（`PROJECT_ARCHITECTURE.md`）へ反映する（固定タスク）
 *   **作業内容** :
-    *   (未記入)
+    *   `PROJECT_ARCHITECTURE.md` へ2章『開発資料の更新予定』の全項目を反映した：1章 `asset/sprite/` の行の直し／import の表の `js/wiring/ -> asset/sprite/` の行を削除し、表の下の `check/` の項の次に `ToolIconWiring` の動的 import の項を追加／2章 責務の持ち主にボタンとファイル名の対応の1行を追加／3章「アイコンの絵」の項を `tool-select.js`・`tool-vertex.js` と配線・規則・一覧の所在の形に直した／3章 `node:fs` の例外の列挙に `SpriteIconRules.list.test.js` を追加。
+    *   `node tools/check-rules.js`：「検査に合格（違反 0 件）」、終了コード0。`node --test`：pass 6794・fail 0。
 
 ## 5. 懸念事項・要確認ポイント
 *   **【発注者承認済み（2026-12-15）】タスク4の後に `node tools/check-rules.js` が1回だけ落ちる**：2章「各タスクの終わりの検査」のとおり。動的 `import()`（ファイル名を変数で渡す）は検査3の `extractImports` が読まないため、静的な import を消すと、開発資料の import の表の `js/wiring/ -> asset/sprite/ 出元だけ: ToolIconWiring` の行が「列挙が古い」になる。個別のタスクでは資料を書き換えられない決まりと両立しないため、REQ の「各タスクの後に終了コード0」をタスク4の後の1回だけ満たせない。条件として、落ちる違反が上の行の「列挙が古い」1件だけであることをタスク4の詳細作業内容に検査の出力で示し、タスク5で終了コード0に戻す（前例：`_log/res/closed/261208_1952_RES_Phase17-01a_Bezier_Handles.md` の a-8 で発注者が同じ形を認めた）。検査のスクリプトは変えない（REQ の「検査のスクリプトを変える必要」には当たらない）。この1回の落ちを認めるかを、本RESの承認で決めてほしい。
