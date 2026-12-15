@@ -178,7 +178,7 @@
             *   `toCursorImageValue({ dataUrl, hotspot, scale, imageSetName })`（2章の要件1）。
             *   `resolveImageSetName(supportsCursor)`：`(値) => boolean` の照会へ、確かめ用の値を `image-set`・`-webkit-image-set` の順に渡し、先に通った名前を返す。どちらも通らなければ `null`。確かめ用の値は `…, auto` のように予備のキーワードまで付けた `cursor` の値全体にし、その理由を JSDoc に書く（2章の要件1）。
         *   テスト：REQ の例（矢印の先を原点・十字の中心を原点）、小数・-31 より左・原点より右から始まる外枠、`bounds` が `null`・数でない、回す絵は `bounds` によらないこと。変換で原点が押す点×倍率に写ること（0°・45°・90°・315° と倍率1・2）、90° で右が下へ向くこと。空・1画素だけの判定。等倍・2倍・小数の倍率の文字列。`image-set` の名前の3通りと、照会へ渡る値がどれも予備のキーワード（`, auto`）で終わること。
-*   [ ] タスク6: カーソルの絵を読み込んで描き、控える配線を作る
+*   [x] タスク6: カーソルの絵を読み込んで描き、控える配線を作る
     *   **監査** : あり（新しい仕組み）
     *   **対象ファイル** :
         *   `./js/wiring/CursorSpriteWiring.js` : 新規
@@ -250,7 +250,8 @@
 
 ### タスク6: カーソルの絵を読み込んで描き、控える配線を作る
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/wiring/CursorSpriteWiring.js`（新規。import は `core/` の `CursorSpriteRules`・`CursorSpriteImageRules`・`SpriteIconRules` だけ）：`class CursorSpriteWiring`。コンストラクタ・`load()`・`resolveCursor(scene, baseCursor)`、控え（ファイル名 → `{ sprite, frame, images }`、`images` は 度 → `{ scale, value }`）を計画どおりに実装。読み込みは `loadSpriteModule` → `pickDrawableSprite` → `resolveCursorSpriteFrame` → 0° を1枚作れたら控えて `requestCursorRefresh()`。使えないときは `console.warn` を1ファイル1回。作れない向きは前の `scale` の絵か `null` を今の `scale` の結果として控える。この時点ではどこからも使われない。
+    *   `node --test`・`node tools/check-rules.js` は、`node --test` 6935 件 `fail 0`、`node tools/check-rules.js` 違反0件。開発資料への影響は2章の更新予定のとおりで、追記なし。回す絵の空判定は向きごとの作成時に行い、`image-set` が使えない書き方のときは `devicePixelRatio` を1とみなして等倍で作る。`computeSpriteCanvasLayout` の戻り値を返す `#currentLayout()` を1つ置き、呼び出し側が1回求めた `layout` を `#createImageValue(entry, degrees, layout)` へ渡す（`scale` と `pixelSize` が同じ1回の計算から来る）。使っていない import（`resolveCursorSpriteDegrees`）は外した。
 
 ### タスク7: `InputTracker` と `main.js` につなぐ
 *   **作業内容** :
