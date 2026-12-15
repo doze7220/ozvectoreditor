@@ -94,7 +94,7 @@ import { isFreehandTool, resolveFreehandFitLengths, buildFreehandPath, buildFree
  *   - 新しい照会（`findDrawStartSnap`・`findDrawEndSnap`・`findDrawnLinePointSnap`・`findFreehandSnap`・`findVertexDragSnap`・`isVertexSnap`・`isDrawnLineTool`・`getDrawnLineAnchorSource`）は`InputTracker`が呼ぶ。
  *     `findDrawnLinePointSnap`は作成途中の線があるときに呼ぶ（無ければ`null`）。
  *
- * 通知の回数（照会）: 新しい照会・`isVertexSnap`・`isDrawnLineTool`・`isFreehandTool`・`getDrawnLineAnchorSource`・`findFreehandSnap`・今の照会（`findDrawSnap`・`findDragSnap`・`findDrawnLineSnap`）はモデル・記録先を変えず、通知しない。
+ * 通知の回数（照会）: 押したら・離したらどうなるかの照会（`resolveDrawnLineClickAction`・`isExtendingSnap`・`resolveFreehandEndAction`・`canJoinDraggedEndpoint`）、新しい照会・`isVertexSnap`・`isDrawnLineTool`・`isFreehandTool`・`getDrawnLineAnchorSource`・`findFreehandSnap`・今の照会（`findDrawSnap`・`findDragSnap`・`findDrawnLineSnap`）はモデル・記録先を変えず、通知しない。
  *
  * 通知の回数: `commitDrawnLine`は`cancelDraft`（1回）と`replaceShape`（1回）と、確定したときの`setSelection`（1回。計画が`null`のときは加わらない）。`joinDraggedEndpoint`は`replaceShape`（1回）。
  *   `clickDrawnLine`は点を打つとき`replaceDraft`（1回）、閉じるとき`replaceDraft`と`commitDraft`（各1回）と`setSelection`（1回）、つながって終えるとき`commitDrawnLine`と同じ。
@@ -252,10 +252,8 @@ export class EndpointSnapper {
             return null;
         }
         const joinSnap = this.findDrawnLineSnap(startSnap, point);
-        const usable = this.#toUsableSnap(startSnap);
-        const excluded = usable === null || usable === undefined || isDrawnStartSnap(usable)
-            ? []
-            : [usable.shapeId];
+        const extending = this.#toExtendingSnap(startSnap);
+        const excluded = extending === null ? [] : [extending.shapeId];
         return chooseSnapTarget(
             point,
             joinSnap,
@@ -371,7 +369,7 @@ export class EndpointSnapper {
         startSnap = this.#toUsableSnap(startSnap);
         endSnap = this.#toUsableSnap(endSnap);
         const lengths = resolveFreehandFitLengths(this.#screenLengthToWorld, this.#getFreehandTolerance?.());
-        if (isDrawnStartSnap(endSnap) && (startSnap === null || startSnap === undefined)) {
+        if (this.#closesFreehand(startSnap, endSnap)) {
             const closed = buildFreehandClosedPath(trace, lengths);
             if (closed !== null) {
                 this.#startAndCommitFreehand(closed, tool);
@@ -379,11 +377,7 @@ export class EndpointSnapper {
             }
             endSnap = null;
         }
-        if (isDrawnStartSnap(endSnap)) {
-            endSnap = null;
-        }
-        const start = this.#toFreehandJoint(startSnap);
-        const end = this.#toFreehandJoint(endSnap);
+        const { start, end } = this.#toFreehandJoints(startSnap, endSnap);
         if (start === null && end === null) {
             const path = buildFreehandPath(trace, lengths);
             if (path === null) {
@@ -397,6 +391,29 @@ export class EndpointSnapper {
             return false;
         }
         return this.#reflectDrawnJoin(path, start === null ? null : startSnap, end === null ? null : endSnap, tool);
+    }
+
+    /**
+     * フリーハンドの描き終えが始点への吸い付きで、描き始めに吸い付いていない（＝閉じた線にする）かを返す。条件の持ち主（`commitFreehandLine`と`resolveFreehandEndAction`が共用）。
+     * モデル・記録先を変えない。
+     * @param {*} startSnap 描き始めの吸い付き（`#toUsableSnap`を通したもの）
+     * @param {*} endSnap 描き終えの吸い付き（`#toUsableSnap`を通したもの）
+     * @returns {boolean} 閉じる条件なら真（跡から当てはめが作れるかは見ない）
+     */
+    #closesFreehand(startSnap, endSnap) {
+        return isDrawnStartSnap(endSnap) && (startSnap === null || startSnap === undefined);
+    }
+
+    /**
+     * フリーハンドの両端の吸い付きから、つなぐ端（`#toFreehandJoint`）を作る。始点への吸い付きは`null`と同じに扱う。条件の持ち主（`commitFreehandLine`と`resolveFreehandEndAction`が共用）。
+     * モデル・記録先を変えない。
+     * @param {*} startSnap 描き始めの吸い付き（`#toUsableSnap`を通したもの）
+     * @param {*} endSnap 描き終えの吸い付き（`#toUsableSnap`を通したもの）
+     * @returns {{start: (Object|null), end: (Object|null)}} 両端のつなぐ端。無ければ`null`
+     */
+    #toFreehandJoints(startSnap, endSnap) {
+        const end = isDrawnStartSnap(endSnap) ? null : endSnap;
+        return { start: this.#toFreehandJoint(startSnap), end: this.#toFreehandJoint(end) };
     }
 
     /**
@@ -439,10 +456,8 @@ export class EndpointSnapper {
      * @returns {{sourceShapeId: (*|null), placedHandleNames: string[]}} 描き足しの元の線のidと、作成途中の線の打った点のハンドル名
      */
     getDrawnLineAnchorSource(startSnap) {
-        const usable = this.#toUsableSnap(startSnap);
-        const sourceShapeId = usable === null || usable === undefined || isDrawnStartSnap(usable)
-            ? null
-            : usable.shapeId;
+        const extending = this.#toExtendingSnap(startSnap);
+        const sourceShapeId = extending === null ? null : extending.shapeId;
         const drawn = this.#model.getDraftShape();
         const placedHandleNames = drawn === null || drawn === undefined ? [] : listDrawnPointHandleNames(drawn);
         return { sourceShapeId, placedHandleNames };
@@ -534,13 +549,7 @@ export class EndpointSnapper {
      * @returns {boolean} 反映したか（計画がnullのときfalse）
      */
     joinDraggedEndpoint(dragged, snap) {
-        snap = this.#toUsableSnap(snap);
-        const plan = planEndpointDragJoin(
-            this.#model.getEditableShapes(),
-            dragged,
-            snap,
-            this.#screenLengthToWorld(JOIN_TOLERANCE_SCREEN_PX)
-        );
+        const plan = this.#planDraggedEndpointJoin(dragged, snap);
         if (plan === null) {
             return false;
         }
@@ -657,10 +666,7 @@ export class EndpointSnapper {
         if (drawn === null || drawn === undefined) {
             return false;
         }
-        const closeTarget = isDrawnStartSnap(endSnap) && canCloseDrawnLine(drawn);
-        const onLastPoint = isOnLastDrawnPoint(drawn, this.#screenLengthToWorld(JOIN_TOLERANCE_SCREEN_PX));
-        const joinTarget = endSnap !== null && endSnap !== undefined && !isDrawnStartSnap(endSnap);
-        const { action } = resolveDrawnLinePress({ starting: false, closeTarget, onLastPoint, joinTarget, dragged: false });
+        const { action } = this.#resolveClickPress(drawn, endSnap);
         if (action === DRAWN_LINE_PRESS_ACTION.CLOSE) {
             this.#commitDrawnShape(buildFinishedDrawnLine(drawn, true, tool, startHandle));
             return false;
@@ -710,9 +716,7 @@ export class EndpointSnapper {
             return null;
         }
         endSnap = this.#toUsableSnap(endSnap);
-        const closeTarget = isDrawnStartSnap(endSnap) && canCloseDrawnLine(drawn);
-        const onLastPoint = isOnLastDrawnPoint(drawn, this.#screenLengthToWorld(JOIN_TOLERANCE_SCREEN_PX));
-        const joinTarget = endSnap !== null && endSnap !== undefined && !isDrawnStartSnap(endSnap);
+        const { closeTarget, onLastPoint, joinTarget } = this.#resolveLinePressFlags(drawn, endSnap);
         const { action, withHandles } = resolveDrawnLinePress({ starting, closeTarget, onLastPoint, joinTarget, dragged: true });
         return {
             action,
@@ -853,6 +857,114 @@ export class EndpointSnapper {
         }
         this.#model.replaceDraft(next);
         return true;
+    }
+
+    /**
+     * 線を引いている途中の線を、クリックしたら何が起きるか（`clickDrawnLine`の判定の表の結果）を照会する。
+     * 条件は`clickDrawnLine`と共用の`#resolveClickPress`が持つ（ここに書かない）。モデル・記録先を変えず、通知しない。
+     * @param {import('../shapes/EndpointSnapRules.js').SnapTarget|import('../shapes/EndpointSnapRules.js').DrawnStartSnap|import('../shapes/VertexSnapRules.js').VertexSnap|null} endSnap 直前の照会結果（`#toUsableSnap`を通す）
+     * @returns {{action: string, withHandles: boolean}|null} `resolveDrawnLinePress`の結果（`action`は`DRAWN_LINE_PRESS_ACTION`の値）。作成途中の線が無ければnull
+     */
+    resolveDrawnLineClickAction(endSnap) {
+        const drawn = this.#model.getDraftShape();
+        if (drawn === null || drawn === undefined) {
+            return null;
+        }
+        return this.#resolveClickPress(drawn, this.#toUsableSnap(endSnap));
+    }
+
+    /**
+     * 描き始めの吸い付きが描き足し（端点の線の続き）になるかを照会する。`#toUsableSnap`の後、吸い付きがあり始点への吸い付きでないか。
+     * 条件は`#toExtendingSnap`が持つ（`findDrawnLinePointSnap`・`getDrawnLineAnchorSource`と共用）。モデル・記録先を変えず、通知しない。
+     * @param {*} snap 吸い付き
+     * @returns {boolean} 描き足しになるなら真
+     */
+    isExtendingSnap(snap) {
+        return this.#toExtendingSnap(snap) !== null;
+    }
+
+    /**
+     * フリーハンドを離したらどうなるか（`commitFreehandLine`の「閉じるか・つなぐか」の分岐）を照会する。跡から当てはめが作れるかまでは見ない。
+     * 条件は`#closesFreehand`・`#toFreehandJoints`が持つ（`commitFreehandLine`と共用）。モデル・記録先を変えず、通知しない。
+     * @param {*} startSnap 描き始めの吸い付き
+     * @param {*} endSnap 描き終えの吸い付き
+     * @returns {'close'|'join'|null} 閉じる・つなぐ。どちらでもない（開いた新しい線）ならnull。`'join'`は描き終えに相手の端点があるときだけ（描き始めだけがつながっているときはnull）
+     */
+    resolveFreehandEndAction(startSnap, endSnap) {
+        startSnap = this.#toUsableSnap(startSnap);
+        endSnap = this.#toUsableSnap(endSnap);
+        if (this.#closesFreehand(startSnap, endSnap)) {
+            return 'close';
+        }
+        const { end } = this.#toFreehandJoints(startSnap, endSnap);
+        return end === null ? null : 'join';
+    }
+
+    /**
+     * 端点のハンドルのドラッグを離したら吸い付いた端点とつながるか（`joinDraggedEndpoint`が反映するか）を照会する。
+     * 計画づくりは`joinDraggedEndpoint`と共用の`#planDraggedEndpointJoin`が持つ。`dragged`・`snap`が`null`なら偽。モデル・記録先を変えず、通知しない。
+     * @param {{shapeId: *, end: 'start'|'end'}|null} dragged ドラッグしている端点
+     * @param {*} snap 吸い付いた端点
+     * @returns {boolean} つながるなら真
+     */
+    canJoinDraggedEndpoint(dragged, snap) {
+        if (dragged === null || dragged === undefined || snap === null || snap === undefined) {
+            return false;
+        }
+        return this.#planDraggedEndpointJoin(dragged, snap) !== null;
+    }
+
+    /**
+     * 端点のドラッグの結合の計画を作る（`joinDraggedEndpoint`と`canJoinDraggedEndpoint`が共用）。`#toUsableSnap`を通し、許容距離は`screenLengthToWorld(JOIN_TOLERANCE_SCREEN_PX)`。
+     * モデル・記録先を変えない。
+     * @param {{shapeId: *, end: 'start'|'end'}} dragged ドラッグしていた端点
+     * @param {*} snap 吸い付いた端点
+     * @returns {Object|null} `planEndpointDragJoin`の結果。結合しないならnull
+     */
+    #planDraggedEndpointJoin(dragged, snap) {
+        return planEndpointDragJoin(
+            this.#model.getEditableShapes(),
+            dragged,
+            this.#toUsableSnap(snap),
+            this.#screenLengthToWorld(JOIN_TOLERANCE_SCREEN_PX)
+        );
+    }
+
+    /**
+     * 線を引いている途中の線の「閉じる相手か・最後の点の上か・つながる相手か」の3つの真偽値を求める条件の持ち主
+     * （`clickDrawnLine`・`beginDrawnLinePress`・`resolveDrawnLineClickAction`が共用）。許容距離は`screenLengthToWorld(JOIN_TOLERANCE_SCREEN_PX)`（閉じる場合にも1回換算する）。
+     * モデル・記録先を変えない。
+     * @param {Object} drawn 作成途中の図形
+     * @param {*} endSnap 直前の照会結果（`#toUsableSnap`を通したもの）
+     * @returns {{closeTarget: boolean, onLastPoint: boolean, joinTarget: boolean}} 3つの真偽値
+     */
+    #resolveLinePressFlags(drawn, endSnap) {
+        const closeTarget = isDrawnStartSnap(endSnap) && canCloseDrawnLine(drawn);
+        const onLastPoint = isOnLastDrawnPoint(drawn, this.#screenLengthToWorld(JOIN_TOLERANCE_SCREEN_PX));
+        const joinTarget = endSnap !== null && endSnap !== undefined && !isDrawnStartSnap(endSnap);
+        return { closeTarget, onLastPoint, joinTarget };
+    }
+
+    /**
+     * クリック（離す）のときの判定の表の結果を求める（`clickDrawnLine`と`resolveDrawnLineClickAction`が共用）。`starting: false`・`dragged: false`。
+     * @param {Object} drawn 作成途中の図形
+     * @param {*} endSnap 直前の照会結果（`#toUsableSnap`を通したもの）
+     * @returns {{action: string, withHandles: boolean}} `resolveDrawnLinePress`の結果
+     */
+    #resolveClickPress(drawn, endSnap) {
+        const { closeTarget, onLastPoint, joinTarget } = this.#resolveLinePressFlags(drawn, endSnap);
+        return resolveDrawnLinePress({ starting: false, closeTarget, onLastPoint, joinTarget, dragged: false });
+    }
+
+    /**
+     * 描き始めの吸い付きが描き足し（端点の線の続き）になるときだけ、その吸い付き（`#toUsableSnap`を通したもの）を返す。条件の持ち主
+     * （`isExtendingSnap`・`findDrawnLinePointSnap`・`getDrawnLineAnchorSource`が共用）。モデル・記録先を変えない。
+     * @param {*} snap 吸い付き
+     * @returns {import('../shapes/PathJoinRules.js').EndpointRef|null} 描き足しになる吸い付き。それ以外はnull
+     */
+    #toExtendingSnap(snap) {
+        const usable = this.#toUsableSnap(snap);
+        return usable === null || usable === undefined || isDrawnStartSnap(usable) ? null : usable;
     }
 
     /**

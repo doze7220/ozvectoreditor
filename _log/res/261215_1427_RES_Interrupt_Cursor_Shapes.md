@@ -76,7 +76,7 @@ mousemove → InputTracker.handleMouseMove(event)
 *   `EndpointSnapper` に、モデル・記録先を変えない照会の口を足す。どれも今の確定の手順と同じ非公開メソッドを使い、条件を2か所に書かない。
     *   `resolveDrawnLineClickAction(endSnap)`：`clickDrawnLine` と `beginDrawnLinePress` が各自で求めている3つの真偽（閉じる相手か・最後の点の上か・つながる相手か）を非公開メソッド1つに切り出し、3者で共用する。結果を `resolveDrawnLinePress`（`starting: false`・`dragged: false`）へ渡した値を返す。作成途中の線が無ければ `null`。
     *   `isExtendingSnap(snap)`：`#toUsableSnap` の後、吸い付きがあり始点への吸い付きでないか。`findDrawnLinePointSnap`・`getDrawnLineAnchorSource` の同じ条件もこれを使う。
-    *   `resolveFreehandEndAction(startSnap, endSnap)` → `'close'`・`'join'`・`null`。`commitFreehandLine` の「閉じるか・つなぐか」の分岐と条件を共用する（跡から当てはめが作れるかまでは見ない）。
+    *   `resolveFreehandEndAction(startSnap, endSnap)` → `'close'`・`'join'`・`null`。`commitFreehandLine` の「閉じるか・つなぐか」の分岐と条件を共用する（跡から当てはめが作れるかまでは見ない）。`'join'` は描き終えに相手の端点があるときだけ（描き始めだけがつながっているときは `null`）。
     *   `canJoinDraggedEndpoint(dragged, snap)`：`joinDraggedEndpoint` の計画作り（`planEndpointDragJoin` まで）を非公開メソッドに切り出して共用し、計画ができるかを返す。`dragged`・`snap` が `null` なら偽。
     *   `lineClick` の文字列は `DRAWN_LINE_PRESS_ACTION` の値。`core/` は `shapes/` の値を import できないので `CursorSceneRules` は文字列で受け、一致は `test/` で両方を import して確かめる。
 *   線を引いている途中の場面は控え `#drawEndSnap` と付いてくる線の先から決める（`Ctrl` を押しただけでは変わらない）。点を打った直後は控えが空で線の先が最後の点の上なので `drawFinish` になる（もう一度クリックすると終える所。形は `crosshair` のまま）。
@@ -176,7 +176,7 @@ mousemove → InputTracker.handleMouseMove(event)
     *   **作業内容** :
         *   要件1の節のとおりに `CURSOR_SCENE`・`resolveCursorScene`・`resolveSceneCursor` を書く。先頭の責務定義（3行以内）、入力と場面の `@typedef`、判定の順と理由を JSDoc に書く。
         *   テスト：REQ の場面の一覧の全行（場面の名前と形の両方）・優先の順（選択のモードでは、`IDLE` の待ち受け中は当たりより先に `selectPick`。ドラッグ中は待ち受け中でもドラッグの種類の場面で、`MOVING_SELECTION`＋待ち受け中は `selectMove`＝`move`。理由は「判定の順」の節）・`press` が `null` のとき・該当しない項目が `null`・表に抜けが無いこと・`lineClick` の文字列が `DRAWN_LINE_PRESS_ACTION` と同じこと。押下の表は偽物を作らず、本物の `PressActionRules`・`FillToolRules` の戻り値を渡して確かめる。
-*   [ ] タスク3: `EndpointSnapper` に「押したら・離したらどうなるか」の照会の口を足す
+*   [x] タスク3: `EndpointSnapper` に「押したら・離したらどうなるか」の照会の口を足す
     *   **監査** : あり（確定の手順の条件の切り出し）
     *   **対象ファイル** :
         *   `./js/edit/EndpointSnapper.js` :（更新）
@@ -267,7 +267,9 @@ mousemove → InputTracker.handleMouseMove(event)
 
 ### タスク3: `EndpointSnapper` に「押したら・離したらどうなるか」の照会の口を足す
 *   **作業内容** :
-    *   （未着手）
+    *   `EndpointSnapper.js`：公開の照会 `resolveDrawnLineClickAction(endSnap)`（`{action, withHandles}`か `null`）・`isExtendingSnap(snap)`・`resolveFreehandEndAction(startSnap, endSnap)`（`'close'`・`'join'`・`null`）・`canJoinDraggedEndpoint(dragged, snap)` を足した。条件は非公開メソッドへ切り出して共用：`#resolveLinePressFlags`（3つの真偽。`clickDrawnLine`・`beginDrawnLinePress`・照会）、`#resolveClickPress`（`clickDrawnLine`と照会）、`#toExtendingSnap`（`isExtendingSnap`・`findDrawnLinePointSnap`・`getDrawnLineAnchorSource`）、`#closesFreehand`・`#toFreehandJoints`（`commitFreehandLine`と照会）、`#planDraggedEndpointJoin`（`joinDraggedEndpoint`と照会）。確定の手順の結果・記録の呼び出し・`screenLengthToWorld` の呼び出し順は変えていない。クラスの JSDoc の「通知の回数（照会）」に4つを追記。
+    *   `EndpointSnapper.sceneQuery.test.js`（新規18件）：実物の `VectorModel` で、照会の結果と実際の `clickDrawnLine`・`commitFreehandLine`・`joinDraggedEndpoint` の結果の一致、吸い付くだけ・ロック・消えた図形・作成途中なし・`null` の扱い、フリーハンドの `'join'` が描き終えに端点があるときだけ（描き始めだけなら `null`）であること、照会で図形・選択・作成途中・通知・記録先が変わらないことを確かめた。既存の `EndpointSnapper` のテストは無修正で通る。
+    *   `node --test` 6856件 fail 0、`check-rules` 違反0件。
 
 ### タスク4: `InputTracker` の下ごしらえ（押下の照会の切り出しと、待機中の更新の1本化。見た目は変えない）
 *   **作業内容** :
@@ -315,3 +317,4 @@ mousemove → InputTracker.handleMouseMove(event)
 *   **既知の制限：`Tab`（左のツールバーの出し入れ）の後の判定し直しは、44pxずれた位置で決まる**。`CanvasCursorTracker` の控えはキャンバスの左上からの座標で、キャンバスの `mousemove` でしか更新されない（`mouseleave` で「なし」になるだけ）。左のツールバーを出し入れするとキャンバスの左上が画面の上で44px（`index.html` の `--left-toolbar-width`）動くので、`displayState.onChange` からの判定し直しは、次にマウスを動かすまで、実際のカーソルの下から44pxずれた所の場面・ホバーになる。動かせば正しくなり、押す・クリックの結果はイベントの位置で決まるので変わらない。`Tab` は REQ の要件2の操作の列挙に無いので、設計は変えない。
 *   **タスク1の注記**：丸めの境目（ちょうど1.5°など）は `Math.round`（正の側へ丸める）に従う。浮動小数のため、境目ちょうどの値はテストに使わず ±0.1° ずらして確かめた。開発資料への影響は無い。
 *   **`VectorModel`・`HistoryManager` の公開メソッドの形を変える必要は、今のところ無い**。タスクの途中で必要になったら、作業を止めてここに書き、発注者の判断を待つ。
+*   **タスク3の注記**：`resolveDrawnLineClickAction` は呼び出し側が渡した `endSnap` を内部で `#toUsableSnap` に通す（吸い付くだけ・ロックされた図形は `null` と同じ）。戻り値は `resolveDrawnLinePress` の値そのまま（`{ action, withHandles }`）なので、タスク5以降で `lineClick` へ渡すときは `.action` を読む。`resolveFreehandEndAction` の `'join'` は、描き終えのつなぐ端があるとき（相手が `getEditableShapes()` にあるとき）だけ（描き始めだけがつながっているとき・消えた図形・ロックされた図形の端点は `null`）。`#closesFreehand` と `#toFreehandJoints` は `commitFreehandLine` と共用なので、条件を変えるときは両方に効く。開発資料への影響は無い。
