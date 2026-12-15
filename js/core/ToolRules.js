@@ -8,6 +8,7 @@
  * `core/`の他の規則（`PointHitRules`）は`core/`の処理から使われるが、本ファイルは`main.js`と`OptionBarGroupRules`（`EYEDROPPER_TOOL_ID`）から使われる。
  *
  * 新しいツールの足し方: ツールの識別子を`TOOL_IDS`へ足し、`index.html`へ`#tool-<識別子>`のボタンを足し、`main.js`の`toolActions`へその操作を足す。
+ * カーソルの絵を持たせるときは、`core/CursorSpriteRules.js`の表へツールの絵（`cursor-<識別子>`）と場面の絵の候補を足し、`asset/sprite/CURSORS.md`の表へファイル名を足す。
  * 図形以外のツールは`core/OptionBarGroupRules.js`の`GROUPS_BY_TOOL`へ出すまとまりを足す（図形のツールは`SHAPE_TYPES`から自動でスタイルだけ）。
  * 図形のツールは`SHAPE_TYPES`から自動で`TOOL_IDS`に入り、スポイトの識別子は`EYEDROPPER_TOOL_ID`。
  * `P`で切り替えるツールの仲間を足すときは、`TOOL_IDS`に識別子があることを確かめて`PEN_FAMILY_TOOL_IDS`へ足すだけ（今はペン・フリーハンド・曲線ツール）。

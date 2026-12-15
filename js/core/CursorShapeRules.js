@@ -11,7 +11,8 @@ import { resolveRotationCursor } from './RotationRules.js';
 /**
  * 場面の名前から`cursor`の値への表（`CURSOR_SCENE`の全部の値を持つ。抜けはテストで確かめる）。
  * 値が関数のものは、場面の`handle`・`corner`・`angle`から値を作る（知らない名前は`default`）。
- * 場面を足すときは、`CURSOR_SCENE`と本表の両方へ1エントリずつ足す。
+ * 値は絵（スプライト）が無いときの形で、絵があるときは絵の値の後ろに付く予備の形にもなる。
+ * 場面を足すときに直す所の全部は`CursorSceneRules`の`CURSOR_SCENE`のJSDocを見る（本表と`CURSOR_SCENE`の両方へ1エントリずつ足すほか、`CursorSpriteRules`の表・`CURSORS.md`）。
  * @type {Readonly<Record<string, string | ((scene: import('./CursorSceneRules.js').CursorScene) => string)>>}
  */
 const SCENE_CURSORS = Object.freeze({

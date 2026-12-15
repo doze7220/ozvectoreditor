@@ -141,7 +141,7 @@
             *   `watchDevicePixelRatio(onChange)`：今の `watchDevicePixelRatio` と同じ手順（変わったら `onChange()` を呼び、新しい値で購読し直す。`matchMedia` が無ければ購読しない）。呼ぶたびに独立した購読になる。
         *   `ToolIconWiring`：`drawToolIcons({ loadSpriteModule, watchDevicePixelRatio })` にし、読み込みと購読は受け取った関数を使う。描ける形かの判定（`pickDrawableSprite`）・警告の文・描き方・描き直しの失敗の扱いは変えない。
         *   `main.js`：2つの関数を import して渡す。
-*   [ ] タスク4: 場面からカーソルの絵への規則と、ファイル名の一覧 `CURSORS.md` を作る
+*   [x] タスク4: 場面からカーソルの絵への規則と、ファイル名の一覧 `CURSORS.md` を作る
     *   **監査** : あり（新しい規則。落ちる順の全部の組）
     *   **対象ファイル** :
         *   `./js/core/CursorSpriteRules.js` : 新規
@@ -235,7 +235,11 @@
 
 ### タスク4: 場面からカーソルの絵への規則と、ファイル名の一覧 `CURSORS.md` を作る
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `CursorSpriteRules.js`（新規）：表A（作る場面以外）・表B（図形のツール → 作る場面 → 候補）を凍結して持ち、`listSceneCursorSprites`・`listCursorSpriteNames`（42個）・`isTurnedCursorSprite`・`resolveCursorSpriteDegrees`・`resolveSceneSpriteCursor` を export。`Object.hasOwn` で引く。向きを回す絵で度が決まらないときは候補を引かず `baseCursor`。
+    *   `CURSORS.md`（新規）：描き方と3つの表（13・3・26行）。表の1列目は `` `ファイル名` ``。
+    *   `CursorSceneRules.js`（`CURSOR_SCENE` の JSDoc）・`CursorShapeRules.js`（`SCENE_CURSORS` の JSDoc）・`ToolRules.js`（先頭の足し方）に、足す所の手順をコメントで追記。
+    *   テスト：`CursorSpriteRules.test.js`（全場面×図形のツールの候補、度、選ばれ方、全部 `null` で今の形のまま）と `CursorSpriteRules.list.test.js`（`CURSORS.md` との突き合わせ・重複・`isSpriteIconFileName`）を追加。
+    *   `node --test` は 6912 件 `fail 0`、`node tools/check-rules.js` は違反0件。
 
 ### タスク5: カーソルの絵の切り取りと `cursor` の値の規則を作る
 *   **作業内容** :
@@ -264,4 +268,5 @@
 *   **回している間のちらつき**：初めて使う向きの絵は、その時に作って当てる。ブラウザが絵を用意する間に予備（今の回転の絵）が一瞬見える可能性がある。テストプレイの 7 で見てほしい。見えるときは、回し始めに全部の向きを作る形へ変えられる（直すのは `CursorSpriteWiring` だけ）。
 *   **回す2枚を円の外に描いたとき**：原点から半径16の円の外は、向きによって欠ける。ある向きで何も残らないときは、その向きだけ今の形になる（カーソルは消えない）。`CURSORS.md` に描く範囲を書く。
 *   **タスク1の注意点**：`#hasLeftLastPoint` の更新は `#resolveCursorScene` の線を引いている枝（`#isDrawingLine`）だけで、フリーハンドの枝では更新しない。`#beginPenPress` も `#resolveCursorScene` を通るので、押下のたびに更新が1回走る（値は変わらない扱いで問題なし）。開発資料への影響は無し（更新予定の追記なし）。
+*   **タスク4の注意点**：`resolveSceneSpriteCursor` は `findImage` が `null` 以外を返せばその値を使う（`undefined` は使えない値として扱わない。呼ぶ側は `null` を返す約束）。`CURSORS.md` の描き方の「原点は必ず 32×32 の中に入る」の説明は、切り取りの式（タスク5）と合わせて見直してよい。開発資料への影響は2章の更新予定のとおりで、追記なし。
 *   **「終える」のテストプレイ**：REQ の 4 のほか、点を押したまま引いてヒゲを出した直後と、`Shift`・スナップの刻みで付いてくる線の先が最後の点に重なったままの間も、ペンの絵のままかを見てほしい。
