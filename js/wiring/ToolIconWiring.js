@@ -1,55 +1,118 @@
 /**
- * 責務：ツールパレットの「選択」「頂点の選択」のボタンへ、スプライトJS（asset/sprite/）を描いた`<canvas>`を入れる配線。
- * 判定・計算の規則は持たない（収める計算はSpriteFitRules、絵はスプライトJSのdraw）。
+ * 責務：`data-sprite-icon`を持つボタンへ、`asset/sprite/`の同じ名前のスプライトJSを描いた`<canvas>`を入れ、`devicePixelRatio`が変わったら描き直す配線。
+ * 判定・計算の規則は持たない（`SpriteIconRules`）。
  */
-import selectArrow from '../../asset/sprite/select-arrow.js';
-import vertexArrow from '../../asset/sprite/vertex-arrow.js';
-import { computeSpriteFitTransform } from '../core/SpriteFitRules.js';
-import { OperationMode } from '../core/InputModes.js';
+import {
+    isSpriteIconFileName,
+    pickDrawableSprite,
+    computeSpriteIconCanvasLayout,
+    toResolutionMediaQuery,
+} from '../core/SpriteIconRules.js';
 
-/** アイコンの`<canvas>`のCSSピクセルでの一辺の長さ（ボタンは32×32のまま）。 */
-const ICON_CANVAS_SIZE = 20;
-/** アイコンの外枠と`<canvas>`の縁との余白（CSSピクセル）。 */
-const ICON_CANVAS_PADDING = 1;
+/** スプライトJSの置き場のフォルダ（`asset/sprite/`）を指す場所。置き場を指すのはここ1か所。 */
+const SPRITE_DIRECTORY_URL = new URL('../../asset/sprite/', import.meta.url);
 
 /**
- * 1つのボタンへスプライトを描いた`<canvas>`を入れる。要素が無ければ`console.warn`して何もしない。
- * @param {string} buttonId ボタンのid。
- * @param {{bounds: object, draw: function(CanvasRenderingContext2D): void}} sprite スプライトJSの既定のexport。
- * @returns {void}
+ * 描いたアイコンの一覧（描き直し用）。
+ * @type {Array<{button: HTMLElement, canvas: HTMLCanvasElement, sprite: {draw: function(CanvasRenderingContext2D): void}, name: string}>}
  */
-function drawIconInto(buttonId, sprite) {
-    const button = document.getElementById(buttonId);
-    if (!button) {
-        console.warn(`ToolIconWiring: #${buttonId} が見つかりません。アイコンを描きません。`);
-        return;
-    }
-    button.textContent = '';
+const drawnIcons = [];
+
+/**
+ * 今の`devicePixelRatio`で、DOMに入れていない新しい`<canvas>`へスプライトを描いて返す。例外はそのまま投げる。
+ * @param {{draw: function(CanvasRenderingContext2D): void}} sprite 描けるスプライト（`draw`だけを使う）。
+ * @returns {HTMLCanvasElement} 描き終えた`<canvas>`。
+ */
+function createIconCanvas(sprite) {
+    const layout = computeSpriteIconCanvasLayout(window.devicePixelRatio);
     const canvas = document.createElement('canvas');
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = Math.round(ICON_CANVAS_SIZE * dpr);
-    canvas.height = Math.round(ICON_CANVAS_SIZE * dpr);
-    canvas.style.width = `${ICON_CANVAS_SIZE}px`;
-    canvas.style.height = `${ICON_CANVAS_SIZE}px`;
-    button.appendChild(canvas);
-    const fit = computeSpriteFitTransform(sprite.bounds, ICON_CANVAS_SIZE, ICON_CANVAS_SIZE, ICON_CANVAS_PADDING);
-    if (fit === null) return;
+    canvas.width = layout.pixelSize;
+    canvas.height = layout.pixelSize;
+    canvas.style.width = `${layout.cssSize}px`;
+    canvas.style.height = `${layout.cssSize}px`;
     const ctx = canvas.getContext('2d');
-    ctx.setTransform(dpr * fit.scale, 0, 0, dpr * fit.scale, dpr * fit.offsetX, dpr * fit.offsetY);
+    ctx.setTransform(layout.scale, 0, 0, layout.scale, 0, 0);
     sprite.draw(ctx);
+    return canvas;
 }
 
 /**
- * ツールパレットの選択・頂点の選択のボタンへアイコンを描く。起動時に1回だけ呼ぶ（購読の登録は無い）。
- * `index.html`の`#tool-select`・`#tool-vertex`は中身が空で、ここが`<canvas>`を入れる（`index.html`の「アイコンはボタンの中身の1か所だけに書く」の例外。絵の定義はスプライトJSの1か所だけ）。
- * ボタンのidの規則（`tool-${toolId}`）を変えると食い違う。
- * 絵は黒い矢印＝選択、白い矢印＝頂点の選択（Photoshopと同じ色の約束。`asset/sprite/select-arrow.js`は塗り`#000000`、`vertex-arrow.js`は塗り`#ffffff`・線`#000000`）。
- * スポイト・キャンバス移動・図形のボタンは文字のアイコンのままで、差し替えない。
- * `devicePixelRatio`の変化・ウィンドウの移動では描き直さない（別解像度のディスプレイへ移すとアイコンだけがぼやけたままになり、再読み込みで直る）。
- * スプライトJSのうち`bounds`と`draw`だけを使い、`formatVersion`などは見ない（同じ形のスプライトJSなら差し替えられる）。
+ * 1つのボタンのスプライトJSを読みにいき、描けたら中身を`<canvas>`に入れ替える。
+ * 読めない（無い・JSとして読めない）ときは何もしない。読めたが描けない・描く途中で失敗したときは`console.warn`して何もしない。
+ * @param {HTMLElement} button `data-sprite-icon`を持つボタン。
+ * @param {string} name ファイル名（`isSpriteIconFileName`を満たす値）。
+ * @returns {Promise<void>}
+ */
+async function loadAndDrawIcon(button, name) {
+    let moduleNamespace;
+    try {
+        moduleNamespace = await import(new URL(`${name}.js`, SPRITE_DIRECTORY_URL).href);
+    } catch (error) {
+        return;
+    }
+    const sprite = pickDrawableSprite(moduleNamespace);
+    if (sprite === null) {
+        console.warn(`ToolIconWiring: ${name}.js は描ける形ではありません。アイコンを替えません。`);
+        return;
+    }
+    try {
+        const canvas = createIconCanvas(sprite);
+        button.replaceChildren(canvas);
+        drawnIcons.push({ button, canvas, sprite, name });
+    } catch (error) {
+        console.warn(`ToolIconWiring: ${name}.js を描けませんでした。アイコンを替えません。`);
+    }
+}
+
+/**
+ * 描いたアイコンを全部、今の`devicePixelRatio`で描き直して入れ替える（ファイルは読み直さない）。
+ * 描き直しに失敗したものは`console.warn`して前の`<canvas>`のまま。
+ * @returns {void}
+ */
+function redrawAllIcons() {
+    for (const icon of drawnIcons) {
+        try {
+            const canvas = createIconCanvas(icon.sprite);
+            icon.button.replaceChildren(canvas);
+            icon.canvas = canvas;
+        } catch (error) {
+            console.warn(`ToolIconWiring: ${icon.name}.js を描き直せませんでした。前のアイコンのままにします。`);
+        }
+    }
+}
+
+/**
+ * `devicePixelRatio`が変わったときに描き直すよう購読する。変わったら描き直し、新しい値で購読し直す。`matchMedia`が無い環境では購読しない。
+ * @returns {void}
+ */
+function watchDevicePixelRatio() {
+    if (typeof window.matchMedia !== 'function') return;
+    const query = window.matchMedia(toResolutionMediaQuery(window.devicePixelRatio));
+    query.addEventListener('change', () => {
+        redrawAllIcons();
+        watchDevicePixelRatio();
+    }, { once: true });
+}
+
+/**
+ * ボタンのアイコンを、`asset/sprite/`のスプライトJSで描く。起動時に1回だけ呼ぶ（2回呼ばない）。
+ * 対象は`index.html`の`button[data-sprite-icon]`全部。ボタンとファイル名の対応の1か所は`index.html`の属性で、このファイルはファイル名の表を持たない。
+ * 置いたファイルの一覧は持たず、全部を並行して読みにいく（無いファイルはブラウザがコンソールに404を出すが、知らせない）。読めたものから順に替わる。
+ * ファイル名として受理できない属性の値は`console.warn`して読まない。
+ * 読めたが描けない・描く途中で失敗したものは`console.warn`を1行出して中身のまま。中身の入れ替えは描き終えてから。
+ * スプライトJSのうち`draw`だけを使う。正方形の外・`bounds`の扱いは`SpriteIconRules.computeSpriteIconCanvasLayout`のJSDocを参照。
+ * `devicePixelRatio`が変わったら、描いたアイコンを全部描き直す（ファイルは読み直さない。描き直しに失敗したものは前の`<canvas>`のまま）。
  * @returns {void}
  */
 export function drawToolIcons() {
-    drawIconInto(`tool-${OperationMode.SELECT}`, selectArrow);
-    drawIconInto(`tool-${OperationMode.VERTEX}`, vertexArrow);
+    const buttons = document.querySelectorAll('button[data-sprite-icon]');
+    for (const button of buttons) {
+        const name = button.getAttribute('data-sprite-icon');
+        if (!isSpriteIconFileName(name)) {
+            console.warn(`ToolIconWiring: data-sprite-icon の値 "${name}" はファイル名として受理できません。読みません。`);
+            continue;
+        }
+        loadAndDrawIcon(button, name);
+    }
+    watchDevicePixelRatio();
 }

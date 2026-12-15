@@ -565,6 +565,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 7. 左のツールバー（ツールのボタン）配線
     // ツールの識別子一覧はToolRulesのTOOL_IDS（選択・頂点の選択・キャンバス移動・スポイト・グラデーション・SHAPE_TYPES）。ボタンはid`tool-${toolId}`で照合される
     const toolPalette = new ToolPalette(document.getElementById('left-toolbar'), TOOL_IDS, (toolId) => selectTool(toolId));
+    // ボタンのアイコン（index.htmlのdata-sprite-iconを持つボタン全部。左のツールバーのほか、オプションバー・小パネル・ステータスバー）をasset/sprite/のスプライトJSで描く（wiring/ToolIconWiring。読めたものから非同期で替わる）
     drawToolIcons();
 
     /**

@@ -118,7 +118,7 @@
         *   テスト `test/core/SpriteIconRules.list.test.js`：先頭に単一責務の JSDoc（例：「`index.html` のボタンの `data-sprite-icon` と `asset/sprite/ICONS.md` の表のファイル名が食い違わないことを確かめる」）。`node:fs` の `readFileSync`（`new URL('../../index.html', import.meta.url)` などで読む。前例は `test/io/FileContentReader.guide.test.js`）と `isSpriteIconFileName` を使う。補助関数（`<!-- … -->` を除く・`<button …>` の開きタグを集めて属性を読む・`ICONS.md` の表の行の1列目の `` `…` `` を集める）は、このファイルの中に JSDoc 付きで書く。確かめること（2章 要件4）：集まりが同じ・どちらにも重複が無い・どの値も `isSpriteIconFileName` を満たす・`id` のあるボタンは値が `id` と同じ・`id` の無いボタンは値が `-<data-value>` か `-<data-fill-type>` で終わる・どちらの集まりも空でない。数（49）は書かない。
         *   `node --test`（`fail 0`）・`node tools/check-rules.js`（終了コード0）を確かめる。
         *   JSDoc の記載漏れが無いことを確かめる。本RESの「4. 詳細作業内容」のタスク3を記入する。開発資料に影響があれば2章『開発資料の更新予定』へ追記する（`node:fs` の例外の列挙はすでに挙げた）。
-*   [ ] タスク4: アイコンの配線 `ToolIconWiring` を作り直し、2本の矢印の名前を変える
+*   [x] タスク4: アイコンの配線 `ToolIconWiring` を作り直し、2本の矢印の名前を変える
     *   **監査** : あり（配線の作り直し・動的 `import()`・`devicePixelRatio` の購読。ファイルをまたぐ）
     *   **対象ファイル** :
         *   `./js/wiring/ToolIconWiring.js` :（更新。全体を作り直す）
@@ -168,7 +168,18 @@
 
 ### タスク4: アイコンの配線 `ToolIconWiring` を作り直し、2本の矢印の名前を変える
 *   **作業内容** :
-    *   (未記入)
+    *   `asset/sprite/select-arrow.js` → `tool-select.js`、`vertex-arrow.js` → `tool-vertex.js` を `mv` で名前変更。`git show HEAD:… | cmp - …` で2本とも変更前と同一（SAME1・SAME2）。
+    *   `js/wiring/ToolIconWiring.js` を作り直した。import は `../core/SpriteIconRules.js` だけ。`SPRITE_DIRECTORY_URL`、`createIconCanvas`（1つの`<canvas>`に描く）、`loadAndDrawIcon`（1ボタンを動的 import して描く。import 失敗は無言、描けない形・描画例外は `console.warn`、入れ替えは描き終えてから）、`redrawAllIcons`、`watchDevicePixelRatio`（`matchMedia` の `change` を `{ once: true }` で購読し、描き直して購読し直す。`matchMedia` が無ければ購読しない）、`drawToolIcons()`（`button[data-sprite-icon]` 全部。受理できない値は `console.warn` して読まない）。全関数に JSDoc、先頭に責務定義。
+    *   `js/main.js`：`drawToolIcons();` の直前にコメント1行を足しただけ。
+    *   `grep` で `js/`・`test/`・`index.html`・`tools/` に `select-arrow`・`vertex-arrow` は残っていない（資料の3章の旧名はタスク5で直す）。
+    *   `node --test`：6794件合格、fail 0。
+    *   `node tools/check-rules.js` の出力（全部）：
+        ```
+        PROJECT_ARCHITECTURE.md:77 [import] 列挙が古い: 出元だけ: のファイル js/wiring/ToolIconWiring.js に、この行に当たる importが無い
+        違反 1 件
+        ```
+        終了コード 1。見込みどおり、落ちる違反はこの1件だけ（タスク5で資料の行を消して0に戻す）。
+    *   テストプレイで確かめてほしい所：REQ「テストプレイで確かめること」1〜8（置いたファイルがアイコンになる・無いボタンは今のまま・2本の矢印が左上に寄って出る・別解像度への移動で描き直すなど）。
 
 ### タスク5: 開発資料（`PROJECT_ARCHITECTURE.md`）へ反映する（固定タスク）
 *   **作業内容** :
