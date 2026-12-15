@@ -3,7 +3,7 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { CURSOR_SCENE, resolveCursorScene } from '../../js/core/CursorSceneRules.js';
+import { CURSOR_SCENE, resolveCursorScene, resolveHasLeftLastPoint } from '../../js/core/CursorSceneRules.js';
 import { resolveSceneCursor } from '../../js/core/CursorShapeRules.js';
 import { InputState, OperationMode } from '../../js/core/InputModes.js';
 import { resolvePressAction, resolveVertexPressAction, resolveGradientPressAction, resolvePenPressAction } from '../../js/core/PressActionRules.js';
@@ -29,6 +29,7 @@ function makeInput(overrides = {}) {
         underlayTarget: null,
         fillAction: null,
         lineClick: null,
+        hasLeftLastPoint: false,
         drag: null,
         heldScene: null,
         ...overrides,
@@ -238,7 +239,8 @@ describe('resolveCursorScene：作るツール', () => {
             [{ state: InputState.PULLING_ANCHOR_HANDLES }, 'drawConvert'],
             [{ state: InputState.DRAWING, lineClick: 'close' }, 'drawClose'],
             [{ state: InputState.DRAWING, lineClick: 'join' }, 'drawJoin'],
-            [{ state: InputState.DRAWING, lineClick: 'finish' }, 'drawFinish'],
+            [{ state: InputState.DRAWING, lineClick: 'finish', hasLeftLastPoint: true }, 'drawFinish'],
+            [{ state: InputState.DRAWING, lineClick: 'finish', hasLeftLastPoint: false }, 'draw'],
             [{ state: InputState.DRAWING, lineClick: 'addPoint' }, 'draw'],
             [{ state: InputState.DRAWING_FREEHAND, lineClick: 'join' }, 'drawJoin'],
             [{ state: InputState.DRAWING_FREEHAND, lineClick: null }, 'draw'],
@@ -258,6 +260,33 @@ describe('resolveCursorScene：作るツール', () => {
     it('点の切り替えが描き足しより先（IDLE）', () => {
         const press = makePress({ type: 'convertAnchor', target: {}, selects: false }, { extendsLine: true });
         assert.equal(resolveCursorScene(create({ press })).name, 'drawConvert');
+    });
+
+    it('close・join・addPointはhasLeftLastPointの値で変わらない', () => {
+        for (const hasLeftLastPoint of [true, false]) {
+            assert.equal(resolveCursorScene(create({ state: InputState.DRAWING, lineClick: 'close', hasLeftLastPoint })).name, 'drawClose');
+            assert.equal(resolveCursorScene(create({ state: InputState.DRAWING, lineClick: 'join', hasLeftLastPoint })).name, 'drawJoin');
+            assert.equal(resolveCursorScene(create({ state: InputState.DRAWING, lineClick: 'addPoint', hasLeftLastPoint })).name, 'draw');
+        }
+    });
+});
+
+describe('resolveHasLeftLastPoint', () => {
+    it('lineClickがnullなら前の値のまま', () => {
+        assert.equal(resolveHasLeftLastPoint(true, null), true);
+        assert.equal(resolveHasLeftLastPoint(false, null), false);
+    });
+
+    it('finish以外（close・join・addPoint）ならtrue', () => {
+        for (const lineClick of ['close', 'join', 'addPoint']) {
+            assert.equal(resolveHasLeftLastPoint(true, lineClick), true);
+            assert.equal(resolveHasLeftLastPoint(false, lineClick), true);
+        }
+    });
+
+    it('finishなら前の値のまま', () => {
+        assert.equal(resolveHasLeftLastPoint(true, 'finish'), true);
+        assert.equal(resolveHasLeftLastPoint(false, 'finish'), false);
     });
 });
 

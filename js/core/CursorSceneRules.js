@@ -104,6 +104,7 @@ export const CURSOR_SCENE = Object.freeze({
  * @property {{kind: string, handle?: string}|null} underlayTarget カーソル位置の下絵の当たり（`hitTestUnderlay`の結果）か`null`
  * @property {{type: string}|null} fillAction 塗りつぶしツールのクリックの動作（`resolveFillClickAction`の結果）
  * @property {'close'|'join'|'finish'|'addPoint'|null} lineClick 線を引いている間にクリックしたら起きること（`DRAWN_LINE_PRESS_ACTION`の値と同じ文字列。`core/`は`shapes/`の値をimportできないので文字列で受ける。一致は`test/`で確かめる）
+ * @property {boolean} hasLeftLastPoint 最後に点を打った後、クリックすると終える所から一度外れたか（`resolveHasLeftLastPoint`で入力側が更新した控え）。`lineClick`が`'finish'`のときだけ読む
  * @property {CursorDrag|null} drag ドラッグ中の控え
  * @property {CursorScene|null} heldScene ペンの押したまま引く操作の、押した時点の場面（その間だけ。ほかは`null`）
  */
@@ -125,12 +126,33 @@ function makeScene(name, fields = {}) {
 }
 
 /**
+ * 線を引いている間の「最後に点を打った後、クリックすると終える所から一度外れたか」の控えを、今の`lineClick`で更新した値を返す。
+ * `lineClick`が`null`（線を引いていない・不明）なら前の値のまま、`'finish'`以外（閉じる・つながる・点を打つ）なら`true`、`'finish'`なら前の値のまま。
+ * 入力側が、線を引いている途中に場面を決めるたびに呼んで控えへ入れ、`CursorSceneInput.hasLeftLastPoint`として渡す。控えを`false`に戻す出来事は入力側が持つ。
+ * @param {boolean} hasLeftLastPoint 前の値
+ * @param {'close'|'join'|'finish'|'addPoint'|null} lineClick 線を引いている間にクリックしたら起きること
+ * @returns {boolean} 新しい値
+ */
+export function resolveHasLeftLastPoint(hasLeftLastPoint, lineClick) {
+    if (lineClick === null) {
+        return hasLeftLastPoint;
+    }
+    if (lineClick !== 'finish') {
+        return true;
+    }
+    return hasLeftLastPoint;
+}
+
+/**
  * 作るツールのモードの場面を決める。
+ * 「場面は、そこで押したら起きることと一致させる」決まりのただ1つの例外：`lineClick`が`'finish'`でも、最後に点を打った後に一度も外れていない間
+ * （`hasLeftLastPoint`が偽）は`drawFinish`でなく`draw`にする。点を打った直後は、カーソルがまだその点の上にあるだけで、「終える」の絵を出すと打った直後に絵が切り替わって紛らわしいため。
+ * クリックの処理（実際に起きること）は`hasLeftLastPoint`を見ず、打った直後のクリックは今のとおり終える。
  * @param {CursorSceneInput} input 入力
  * @returns {CursorScene} 場面
  */
 function resolveCreateScene(input) {
-    const { state, tool, press, lineClick } = input;
+    const { state, tool, press, lineClick, hasLeftLastPoint } = input;
     const named = (name) => makeScene(name, { tool });
 
     if (state === InputState.PULLING_ANCHOR_HANDLES) {
@@ -144,7 +166,7 @@ function resolveCreateScene(input) {
         if (lineClick === 'join') {
             return named(CURSOR_SCENE.DRAW_JOIN);
         }
-        if (lineClick === 'finish') {
+        if (lineClick === 'finish' && hasLeftLastPoint) {
             return named(CURSOR_SCENE.DRAW_FINISH);
         }
         return named(CURSOR_SCENE.DRAW);
@@ -327,6 +349,8 @@ function resolveSelectScene(input) {
  *    ドラッグ中の形はドラッグの種類で決まるので、選択のモードでは、ドラッグ中は待ち受け中より先に見る。
  * 一覧に無い操作モードは`unknown`。一覧に無いモードと状態の組は、待機中と同じ判定へ落とす。
  * 押下の表の戻り値は`type`を読むだけで、表・当たりを写さない。
+ * 場面は押したら起きることと一致させるが、ただ1つの例外がある：作るツールで線を引いている間の`drawFinish`は、最後に点を打った後に一度外れて戻ったときだけ
+ * （`hasLeftLastPoint`が真のときだけ）出す（理由は`resolveCreateScene`）。
  * @param {CursorSceneInput} input 判定に必要な値（引数は書き換えない）
  * @returns {CursorScene} 場面（新しいオブジェクト。`heldScene`があるときはそれ）
  */

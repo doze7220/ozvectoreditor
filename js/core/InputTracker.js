@@ -13,7 +13,7 @@ import { resolveFillClickAction } from './FillToolRules.js';
 import { collectVertexHandlesInRect, collectDrawnLineHandles } from './VertexHandleRules.js';
 import { resolvePressAction, resolveVertexPressAction, resolveGradientPressAction, resolvePenPressAction } from './PressActionRules.js';
 import { keepsSelectionOnModeChange, keepsSelectionOnShapeTypeChange } from './SelectionKeepRules.js';
-import { resolveCursorScene } from './CursorSceneRules.js';
+import { resolveCursorScene, resolveHasLeftLastPoint } from './CursorSceneRules.js';
 import { resolveSceneCursor } from './CursorShapeRules.js';
 import { hitTestUnderlay, resolveUnderlayDragChange } from './UnderlayDragRules.js';
 import { hitTestGradientHandle, resolveGradientHandleDragPoint, resolveGradientRedrawLine } from './GradientToolRules.js';
@@ -683,6 +683,15 @@ export class InputTracker {
      * @type {{starting: boolean, pressPoint: {x: number, y: number}, ctrl: boolean, started: boolean, press: (Object|null), handles: (Object|null), scene: Object}|null}
      */
     #penPress = null;
+
+    /**
+     * 線を引いている間（ペン・曲線のツール）の、最後に点を打った後、クリックすると終える所から一度外れたかの控え。カーソルの場面（`drawFinish`を出す時）のためだけに使う。
+     * 値の更新：描き始め（#beginDrawing）・点を打って引き続ける（handleClick・#onPenPressEnd）・押したまま引くのをやめて前の線へ戻る（#onPenPressCancel）・線を終えた／捨てた（#resetSnapState）でfalse、
+     * 最後の点を消して引き続ける（removeLastLinePoint）でtrue、線を引いている途中に場面を決めるとき（#resolveCursorScene）はCursorSceneRules.resolveHasLeftLastPointの結果。
+     * クリックの処理（clickDrawnLineへ渡す値）はこの控えを見ない（打った直後のクリックは今のとおり終える）。作業データ・履歴・ブラウザの保存先に入れない。
+     * @type {boolean}
+     */
+    #hasLeftLastPoint = false;
 
     /**
      * 端点のハンドルのドラッグ中の、ドラッグしている端点（{ shapeId, end }。#beginLeftDragのDRAGGING_HANDLE開始時に
@@ -1415,6 +1424,7 @@ export class InputTracker {
      * 次のmousemoveで照会し直す）。点を消した後、付いてくる線の先は消す前の位置のままで、照会結果と表示は消える（キーのイベントはカーソル位置を持たないため）。
      * 最後の点を消した直後にマウスを動かさずクリックすると、その位置に点が打たれる（吸い付かない。吸い付きの照会結果が無いため）。
      * 偽（始点だけだったのでやめた）ならIDLE状態へ戻し#resetSnapState()で消す。記録先には触れない。
+     * 引き続けるときは#hasLeftLastPointをtrueにする（消した後は最後の点の上に付いてくる線の先が無く、「終える」の場面を出してよいため）。
      * 呼び出し元はmain.jsのperformUndoとdeleteLastLinePointOrSelection。
      * @returns {boolean} 最後の点を消した（または引くのをやめた）ならtrue
      */
@@ -1425,6 +1435,7 @@ export class InputTracker {
         if (this.#snapAssist.removeDrawnLinePoint(this.currentShapeType)) {
             this.#drawEndSnap = null;
             this.#showSnap(null);
+            this.#hasLeftLastPoint = true;
         } else {
             this.state = InputState.IDLE;
             this.#resetSnapState();
@@ -1645,8 +1656,10 @@ export class InputTracker {
      * 表示もmodel.clearSnapPoint()で消す（表示を消す責任は本クラスにある）。
      * 作業用フィールドの寿命は入力状態（DRAWING・DRAWING_FREEHAND・DRAGGING_HANDLE）と同じで、状態の所有者を分けるときも遷移のたびに消す対応を崩さない。
      * 押したまま引く操作の控え（#penPress）は消さない（寿命は押下から終了・中断までで、#onPenPressEnd・#onPenPressCancelが消す）。
+     * 線を引いた後の「一度外れたか」の控え（#hasLeftLastPoint）もfalseに戻す。
      */
     #resetSnapState() {
+        this.#hasLeftLastPoint = false;
         this.#drawStartSnap = null;
         this.#drawEndSnap = null;
         this.#drawStartHandle = null;
@@ -2029,7 +2042,7 @@ export class InputTracker {
      * ペンの押したまま引く操作（handleMouseDownの(5-1)）で閾値を超えて動かして離した後のclickは、DragTrackerのclick抑止（'whenMoved'）で1回だけ無視する（上の冒頭）。動かさずに離した（閾値以内）ときは抑止せず、次の道筋になる（クリック＝角の点）。
      * DRAWING状態で線を引いている途中（ペン・曲線のツール。補助のisDrawingLine()が真）は、補助のclickDrawnLine(#drawStartSnap, #drawEndSnap, 図形種別, #drawStartHandle)へ委ねる
      * （閉じる・開いたまま終える・つながる・点を打つの判定と反映・記録は補助側）。戻り値が偽（終えた）ならIDLE状態へ戻して#resetSnapState()、
-     * 真（点を打って引き続ける）なら#drawEndSnapをnull・表示を消す（次のmousemoveで照会し直す）。
+     * 真（点を打って引き続ける）なら#drawEndSnapをnull・表示を消し（次のmousemoveで照会し直す）、#hasLeftLastPointをfalseにする（打った直後は「終える」の場面を出さない。クリックの処理はこの控えを見ない）。
      * 打つ点の位置はクリック位置で取り直さず、直前のmousemoveで決めた付いてくる線の先（吸い付けばその座標、吸い付かなければ#resolveDrawnLineEndの位置）。次の段落以降はペン・曲線のツール以外のDRAWING状態の説明。
      * DRAWING状態（ペン・曲線のツール以外）では、まず注入された吸い付きの補助のcommitDrawnLine(#drawStartSnap, #drawEndSnap)を呼ぶ
      * （描き終えの端点は、クリック位置で取り直さず直前のmousemoveで照会した#drawEndSnapを使う。吸い付いた状態で止めてからCtrlを押してクリックしても、
@@ -2101,6 +2114,7 @@ export class InputTracker {
                 if (this.#snapAssist.clickDrawnLine(this.#drawStartSnap, this.#drawEndSnap, this.currentShapeType, this.#drawStartHandle)) {
                     this.#drawEndSnap = null;
                     this.#showSnap(null);
+                    this.#hasLeftLastPoint = false;
                 } else {
                     this.state = InputState.IDLE;
                     this.#resetSnapState();
@@ -2209,7 +2223,7 @@ export class InputTracker {
      * 図形作成の描き始め（handleClickのIDLE・図形作成モードの描き始めと、ペンの押したまま引く操作の#onPenPressStartが共有する）。
      * 丸めていない位置で補助のfindDrawStartSnapにより吸い付きを照会して#drawStartSnapに保持・表示し（`suppressed`＝Ctrlの間は照会しない）、
      * 吸い付けばその座標、吸い付かなければroundPointToUnitで丸めた位置（Ctrlの間・スナップOFFでは丸めない）からmodel.startDraftし、DRAWING状態へ遷移する。
-     * #drawStartHandle（始点の外側のヒゲの控え）はnullに戻す。
+     * #drawStartHandle（始点の外側のヒゲの控え）はnullに戻し、#hasLeftLastPointもfalseにする（描き始めた直後は「終える」の場面を出さない）。
      * 先頭で、選択（図形の選択か選んでいるフォルダ）があれば前の選択を外してから描き始める（clearSelection。描き込む先は残る。描いている途中・終える時点の選択集合を空に保つため。
      * ペン・曲線ツール・フリーハンドで描いたパスを選んだまま描き始めると、そのパスの選択は外れ、描いている線の点の表示に替わる。
      * フリーハンドの押下は本メソッドを通らず、#beginFreehandが同じく選択を外す）。
@@ -2223,6 +2237,7 @@ export class InputTracker {
         const snap = suppressed ? null : this.#snapAssist.findDrawStartSnap(this.currentShapeType, point);
         this.#drawStartSnap = snap;
         this.#drawStartHandle = null;
+        this.#hasLeftLastPoint = false;
         this.#showSnap(snap);
         const start = snap ? snap : roundPointToUnit(point, resolveUnitSnapStep(this.#inputAssist.getUnitSnapStep(), suppressed));
         this.model.startDraft(start.x, start.y, this.currentShapeType);
@@ -2326,7 +2341,7 @@ export class InputTracker {
      * 動かさずに離した（moved偽）・押下の種類が無い場合は何もしない（続くclickで今のhandleClickの道筋）。
      * 動かして離したときは、補助のfinishDrawnLinePress(press, handles, #drawStartSnap, #drawStartHandle)の結果の
      * startHandleを#drawStartHandleへ入れ、drawingが偽（終えた）ならIDLE状態へ戻して#resetSnapState()、
-     * 真（線を引き続ける）なら#drawEndSnapをnull・表示を消す（次のmousemoveで照会し直す）。
+     * 真（線を引き続ける）なら#drawEndSnapをnull・表示を消し（次のmousemoveで照会し直す）、#hasLeftLastPointをfalseにする（打った直後は「終える」の場面を出さない）。
      * @param {boolean} moved 閾値を超えて動かしたか
      */
     #onPenPressEnd(moved) {
@@ -2341,6 +2356,7 @@ export class InputTracker {
             this.#drawStartHandle = result.startHandle;
             this.#drawEndSnap = null;
             this.#showSnap(null);
+            this.#hasLeftLastPoint = false;
         } else {
             this.state = InputState.IDLE;
             this.#resetSnapState();
@@ -2351,7 +2367,7 @@ export class InputTracker {
     /**
      * ペンの押したまま引く操作の中断（DragTrackerのonCancel。window の blur・setMode・abortOngoingOperationの#abortOngoingOperation）。
      * 戻し先（どれも記録しない）：閾値以内（#onPenPressStartの前）は何もしない／待機から引き始めた後は作成途中を捨てて（model.cancelDraft()）IDLE・#resetSnapState()（描き始めの点も残さない）／
-     * 線を引いている途中から引き始めた後は、補助のcancelDrawnLinePress(press)で押した時点の線へ戻してDRAWINGのまま、#drawEndSnapをnull・表示を消す（#drawStartHandleは押す前の値のまま）。
+     * 線を引いている途中から引き始めた後は、補助のcancelDrawnLinePress(press)で押した時点の線へ戻してDRAWINGのまま、#drawEndSnapをnull・表示を消し、#hasLeftLastPointをfalseにする（#drawStartHandleは押す前の値のまま）。
      * どの場合も控え（#penPress）を消す。setMode・abortOngoingOperationの経路では、続く#abortOngoingOperationの(2)が作成途中を捨てて待機へ戻す。
      */
     #onPenPressCancel() {
@@ -2373,6 +2389,7 @@ export class InputTracker {
         }
         this.#drawEndSnap = null;
         this.#showSnap(null);
+        this.#hasLeftLastPoint = false;
         this.#requestPointerRefresh();
     }
 
@@ -3911,7 +3928,7 @@ export class InputTracker {
      * 複製するか（#duplicateOnMove）・点の切り替えが押した時点で成り立つか（#anchorPull.converts。控えが無いときは真）・端点のハンドルを引いて今つながる相手があるか
      * （DRAGGING_HANDLEのとき、補助のcanJoinDraggedEndpoint(#dragEndpoint, #dragSnap)）を渡す。
      * ペンの押したまま引く操作の間（#penPressがある）は、押した時点の場面（#penPress.scene）をheldSceneとして渡す。
-     * 材料を集めて場面を決める部分は#resolveCursorSceneにある（押下の時点の場面を控えるためにも使う）。
+     * 材料を集めて場面を決める部分は#resolveCursorSceneにある（押下の時点の場面を控えるためにも使う。線を引いている途中の「一度外れたか」の控え#hasLeftLastPointもそこで更新する）。
      * @param {{press?: Object|null, underlayTarget?: Object|null}|null} [probe=null]
      *     待機中のカーソル位置の照会の結果（press＝押したら始まること、underlayTarget＝下絵の当たり。省略は不明）
      */
@@ -3941,6 +3958,8 @@ export class InputTracker {
     /**
      * 今の入力の控えと照会の結果（probe）から、カーソルの場面を規則（resolveCursorScene）で1つ決めて返す（DOMには触れない）。
      * #updateCursorと#beginPenPress（押した時点の場面の控え）だけが呼ぶ。渡す材料の意味は#updateCursorのJSDocのとおり。
+     * 線を引いている途中の枝では、lineClickを求めた直後に#hasLeftLastPointをCursorSceneRules.resolveHasLeftLastPointで更新し、規則へhasLeftLastPointとして渡す
+     * （「終える」は最後に点を打った後に一度外れて戻ったときだけ場面にする。クリックの処理はこの控えを見ない）。
      * @param {{press?: Object|null, underlayTarget?: Object|null}|null} probe 待機中のカーソル位置の照会の結果（nullは不明）
      * @returns {Object} 場面（CursorScene。{ name, tool, handle, corner, angle }）
      */
@@ -3951,6 +3970,7 @@ export class InputTracker {
             lineClick = this.#snapAssist.resolveFreehandEndAction(this.#drawStartSnap, this.#drawEndSnap);
         } else if (this.#isDrawingLine()) {
             lineClick = this.#snapAssist.resolveDrawnLineClickAction(this.#drawEndSnap)?.action ?? null;
+            this.#hasLeftLastPoint = resolveHasLeftLastPoint(this.#hasLeftLastPoint, lineClick);
         }
         return resolveCursorScene({
             isPanning: this.#isPanning,
@@ -3966,6 +3986,7 @@ export class InputTracker {
                 ? resolveFillClickAction(this.#pointerModifiers.shift, this.#pointerModifiers.alt)
                 : null,
             lineClick,
+            hasLeftLastPoint: this.#hasLeftLastPoint,
             drag: {
                 handle: this.#scaleDrag !== null ? this.#scaleDrag.handle : null,
                 corner: this.#rotateDrag !== null ? this.#rotateDrag.corner : null,

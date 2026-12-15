@@ -107,7 +107,7 @@
 ## 3. タスクリスト
 共通：どのタスクも、終わりに `node --test`（`fail 0`）と `node tools/check-rules.js`（終了コード0）を通し、JSDoc の記載漏れが無いことを確かめ、4章の自分の欄を書き、開発資料に影響が出るときは2章の「更新予定」へ追記する（資料本体は直さない）。
 
-*   [ ] タスク1: 「終える」の場面を、最後の点から離れて戻ったときだけにする
+*   [x] タスク1: 「終える」の場面を、最後の点から離れて戻ったときだけにする
     *   **監査** : あり（場面の判定の変更と、`InputTracker` の新しい控え）
     *   **対象ファイル** :
         *   `./js/core/CursorSceneRules.js` : 更新
@@ -214,7 +214,10 @@
 
 ### タスク1: 「終える」の場面を、最後の点から離れて戻ったときだけにする
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `CursorSceneRules.js`：`CursorSceneInput` に `hasLeftLastPoint` を足し、`resolveHasLeftLastPoint` を export、`resolveCreateScene` の `'finish'` は `hasLeftLastPoint` が真のときだけ `drawFinish`（偽は `draw`）。例外であることと理由を `resolveCreateScene`・`resolveCursorScene` の JSDoc に記載。
+    *   `InputTracker.js`：`#hasLeftLastPoint` を足し、要件4の表のとおり `#beginDrawing`・`handleClick`（線の枝で点を打った）・`#onPenPressEnd`（`drawing` 真）・`#onPenPressCancel`（前の線へ戻る道筋）・`#resetSnapState` で false、`removeLastLinePoint`（引き続ける）で true。`#resolveCursorScene` は線を引いている途中の枝で `resolveHasLeftLastPoint` で更新して規則へ渡す。関連メソッドの JSDoc も更新。`'finish'` の文字列は `InputTracker` に書いていない。
+    *   `CursorSceneRules.test.js`：`makeInput` に `hasLeftLastPoint: false`、`finish` の真偽、`close`・`join`・`addPoint` の不変、`resolveHasLeftLastPoint` の全組を追加。
+    *   `node --test` は 6872 件 `fail 0`、`node tools/check-rules.js` は違反0件。
 
 ### タスク2: 今ある規則に、カーソルの絵と共用する口を足す
 *   **作業内容** :
@@ -254,4 +257,5 @@
 *   **`image-set` の見え方は自動テストで確かめられない**：`cursor` での `image-set` の受け付けと大きさはブラウザによる。テストプレイの 11・12 で、高解像度のディスプレイで大きさが 32×32 のままか、ぼやけないかを見てほしい。ブラウザの表示の拡大（`Ctrl`＋ホイールなど）でカーソルの大きさがどう変わるかはブラウザの決まりに任せる。
 *   **回している間のちらつき**：初めて使う向きの絵は、その時に作って当てる。ブラウザが絵を用意する間に予備（今の回転の絵）が一瞬見える可能性がある。テストプレイの 7 で見てほしい。見えるときは、回し始めに全部の向きを作る形へ変えられる（直すのは `CursorSpriteWiring` だけ）。
 *   **回す2枚を円の外に描いたとき**：原点から半径16の円の外は、向きによって欠ける。ある向きで何も残らないときは、その向きだけ今の形になる（カーソルは消えない）。`CURSORS.md` に描く範囲を書く。
+*   **タスク1の注意点**：`#hasLeftLastPoint` の更新は `#resolveCursorScene` の線を引いている枝（`#isDrawingLine`）だけで、フリーハンドの枝では更新しない。`#beginPenPress` も `#resolveCursorScene` を通るので、押下のたびに更新が1回走る（値は変わらない扱いで問題なし）。開発資料への影響は無し（更新予定の追記なし）。
 *   **「終える」のテストプレイ**：REQ の 4 のほか、点を押したまま引いてヒゲを出した直後と、`Shift`・スナップの刻みで付いてくる線の先が最後の点に重なったままの間も、ペンの絵のままかを見てほしい。
