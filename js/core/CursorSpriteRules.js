@@ -72,7 +72,7 @@ const NON_DRAW_SCENE_SPRITES = Object.freeze({
 
 /**
  * 作るツールの識別子（`TOOL_IDS`の図形のツール。図形種別の意味は解釈せず、ファイル名の一部として書く）から、
- * 作る場面（`draw*`）→候補のファイル名の並びへの表B。REQの一覧にある組だけを持ち、無い組は今の形のまま。
+ * 作る場面（`draw*`）→候補のファイル名の並びへの表B。`asset/sprite/CURSORS.md` の表にある組だけを持ち、無い組は今の形のまま。
  * 場面の絵が無ければそのツールの絵（`cursor-<識別子>`）へ落ちる。
  * @type {Readonly<Record<string, Readonly<Record<string, ReadonlyArray<string>>>>>}
  */
