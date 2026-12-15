@@ -201,7 +201,7 @@
         *   `InputTracker`：`InputAssist` に `resolveCursorValue(scene, baseCursor) => string` を足す（既定は `baseCursor` をそのまま返す）。直す所は、`InputAssist` の typedef・`NO_INPUT_ASSIST` とその JSDoc・コンストラクタの `@param inputAssist` の項目の列挙と省略時の説明・`this.#inputAssist` の組み立て。typedef には、コンストラクタの中の `#updateCursor()` からも呼ばれることを書く。
         *   `#updateCursor`：`resolveSceneCursor(scene)` の値を `resolveCursorValue` へ渡し、戻り値を今と同じく `#appliedCursor` と比べて当てる。`#updateCursor`・クラスの JSDoc のカーソルの説明を合わせる。
         *   `main.js`：`pointerRefreshScheduler` の後・`InputTracker` の前で `CursorSpriteWiring` を生成し（コンストラクタから呼ばれるため）、`resolveCursorValue: (scene, baseCursor) => cursorSpriteWiring.resolveCursor(scene, baseCursor)` を注入する。`drawToolIcons(…)` の次の行で `cursorSpriteWiring.load()` を呼ぶ。順番の理由をコメントに書く。
-*   [ ] タスク8: 開発資料（`PROJECT_ARCHITECTURE.md`）へ反映する（固定タスク）
+*   [x] タスク8: 開発資料（`PROJECT_ARCHITECTURE.md`）へ反映する（固定タスク）
     *   **監査** : なし（資料の反映だけ）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` : 更新
@@ -261,7 +261,8 @@
 
 ### タスク8: 開発資料（`PROJECT_ARCHITECTURE.md`）へ反映する（固定タスク）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `PROJECT_ARCHITECTURE.md` を、2章の更新予定の7項目のとおり反映した：1章の `asset/sprite/` の説明、1章の動的 import の項（`SpriteModuleWiring`・ボタンの `data-sprite-icon` の値と `CursorSpriteRules` のファイル名）、2章の「場面からカーソルの形への表」の行（絵が無いときの形・予備の形）と新しい行（場面からカーソルの絵のファイル名・落ちる順・絵の向き）、3章の書き足す手順にカーソルの場面・絵の追加（`CURSOR_SCENE` の JSDoc）、3章の `node:fs` の例外に `CursorSpriteRules.list.test.js`、3章「アイコンとカーソルの絵」の項（`CURSORS.md`・`CursorSpriteWiring`・`CursorSpriteImageRules`・`SpriteModuleWiring`。「2本」はアイコンの話と分かるようにした）。`import-rules` の表は変えていない。
+    *   `node tools/check-rules.js` は終了コード0。
 
 ## 5. 懸念事項・要確認ポイント
 *   **計画の時点の検査**：コードを変える前の `node --test` は 6868 件すべて合格、`node tools/check-rules.js` は違反0件。
