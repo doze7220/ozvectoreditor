@@ -202,3 +202,20 @@
     *   `js/io/CodeExporter.js`（`draw`・`export default` の `grep`）：書き出したJSの `draw` が `this` を使わないこと（既定の export のメソッドとして呼んでよいこと）を確かめるため。
     *   `_log/res/closed/261208_1952_RES_Phase17-01a_Bezier_Handles.md`（「列挙が古い」の該当行）：個別のタスクで資料を書き換えられないときの検査の落ちの前例を確かめるため。
     *   最初の `grep`（`drawToolIcons` などの語）が `_doc/` の行にも当たって出力に出たが、その内容は計画に使っていない。
+
+### Interrupt: スプライトのアイコンの灰色の地をやめる（テストプレイの後の修正）
+* 参照元REQ（追加分）: チャット直接指示（`261215_1107_RES_Interrupt_Sprite_Icons` への追記型REQ）
+
+#### 追加作業目的
+* 発注者のテストプレイの判断（2026-12-15）：スプライトのアイコンの灰色の地（`#999999`）をやめ、アイコンの後ろをツールバーのボタンそのものの見た目にする。元の「色：描いたまま。灰色の地を残す」の決定を発注者が変えたもの。アイコンの色は発注者がスプライト側で調整する。
+
+#### 対象ファイル
+* `./index.html` : 更新（`.icon-btn canvas` の `background-color`・`border-radius` を削除、直前のコメントを直す、`--color-sprite-icon-backing` とそのコメントを削除）
+* `./asset/sprite/ICONS.md` : 更新（描き方の色の説明）
+
+#### 対応: 地の CSS・変数・説明を消した
+* `.icon-btn canvas` は `display: block` だけにした（`<canvas>` の背景は透明で、ボタンの地・ホバー・押し込みがそのまま見える）。直前のコメントは「地は敷かない…暗い地で見える色で描くのはスプライトの側」に直した。
+* `--color-sprite-icon-backing` を `:root` から消した。`grep` で、ほかに使い手が無いことを確かめた（js・test・index.html に残りなし）。
+* `ICONS.md` の描き方を「ボタンの暗い地の上にそのまま出る（地は敷かない）。暗い地でも見える色で描く」に直した。`.tool-btn` の地は `transparent`（パネルの地が透ける）で、専用の色の値は無いため、値は書いていない。
+* `js/wiring/ToolIconWiring.js`・`js/core/SpriteIconRules.js` に「灰色の地」「地を敷く」に当たる記述は無く、変えていない。`asset/sprite/` の JS・テストも変えていない。
+* `PROJECT_ARCHITECTURE.md` への影響：なし。

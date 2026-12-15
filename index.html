@@ -89,7 +89,6 @@
             --color-loading-cover-background: rgba(0, 0, 0, 0.4); /* 読み込み中の覆いの地 */
             --color-shadow: rgba(0, 0, 0, 0.5);      /* メニューのプルダウン・?devのウィンドウ・線の設定の小パネルの影 */
             --color-modal-backdrop: var(--color-loading-cover-background); /* 出力（PNG）の小窓の後ろの覆いの地 */
-            --color-sprite-icon-backing: var(--color-text-muted); /* スプライトのアイコン（data-sprite-iconのボタンの中の<canvas>）の地 */
             --color-red: #e00000;                    /* 下の2つの名前が指す赤 */
             --color-ruler-cursor-mark: var(--color-red); /* 定規のカーソル位置の印（main.jsが読む） */
             --color-color-note-slash: var(--color-red);  /* 色の欄の「色を表示できない」表示の赤の斜線 */
@@ -1002,11 +1001,9 @@
             text-align: center;
         }
         /* .icon-btnのルールの後に置く（canvasのベースラインの隙間をなくす）。
-           <canvas>はdata-sprite-iconのボタンへwiring/ToolIconWiringが入れるスプライトのアイコン（CSSピクセルで20×20。大きさはJSが付ける）。黒・白の絵が暗い地でも見えるよう、すべてのスプライトのアイコンに地を敷く（絵は変えない） */
+           <canvas>はdata-sprite-iconのボタンへwiring/ToolIconWiringが入れるスプライトのアイコン（CSSピクセルで20×20。大きさはJSが付ける）。地は敷かない（<canvas>の背景は透明で、ボタンの地・ホバー・押し込みの見た目がそのまま見える）。暗い地で見える色で描くのはスプライトの側 */
         .icon-btn canvas {
             display: block;
-            background-color: var(--color-sprite-icon-backing);
-            border-radius: 2px;
         }
         /* ステータスバー（高さ28px）の中のアイコンのボタンは24×24 */
         .status-bar .icon-btn {
