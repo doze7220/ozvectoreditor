@@ -60,7 +60,7 @@ function createFakeElement() {
 /** 偽のルート要素が解決できるセレクタ。 @type {string[]} */
 const SELECTORS = [
     '#canvas-list', '#canvas-notice', '#canvas-open-file-input', '#canvas-import-file-input', '#canvas-underlay-file-input', '#canvas-file-notice',
-    '#canvas-tree-notice', '#canvas-list-add-project', '#canvas-list-add-folder',
+    '#canvas-tree-notice', '#canvas-list-add-canvas', '#canvas-list-add-folder',
     '#canvas-project-bar', '#canvas-project-name', '#canvas-project-label', '#canvas-project-export', '#canvas-project-delete',
     '#canvas-project-menu', '#canvas-project-backdrop'
 ];
@@ -106,6 +106,7 @@ function createActions() {
             onToggle: noop,
             onRenameNode: noop,
             onDeleteNode: noop,
+            onCreateCanvas: noop,
             onCreateProject: noop,
             onCreateFolder: noop,
             onRowPress: noop,
@@ -379,7 +380,7 @@ describe('CanvasPalette 通知・状態表示の文言と配線', () => {
 
     it('必須のコールバック（木の操作・書き出しの📤）が欠けるとErrorを投げる', (t) => {
         t.mock.method(console, 'warn', () => {});
-        for (const name of ['onExportCanvas', 'onExportContainer', 'onToggle', 'onRenameNode', 'onDeleteNode', 'onCreateProject', 'onCreateFolder', 'onRowPress', 'consumeSuppressedClick']) {
+        for (const name of ['onExportCanvas', 'onExportContainer', 'onToggle', 'onRenameNode', 'onDeleteNode', 'onCreateCanvas', 'onCreateProject', 'onCreateFolder', 'onRowPress', 'consumeSuppressedClick']) {
             const { actions } = createActions();
             actions[name] = 'x';
             assert.throws(() => new CanvasPalette(createFakeRoot(), actions), new RegExp(name));
@@ -388,7 +389,7 @@ describe('CanvasPalette 通知・状態表示の文言と配線', () => {
 
     it('新しい3つの要素のどれかが欠けると、console.warnして配線しない', (t) => {
         const warn = t.mock.method(console, 'warn', () => {});
-        for (const selector of ['#canvas-tree-notice', '#canvas-list-add-project', '#canvas-list-add-folder']) {
+        for (const selector of ['#canvas-tree-notice', '#canvas-list-add-canvas', '#canvas-list-add-folder']) {
             const root = createFakeRoot();
             delete root.elements[selector];
             const palette = new CanvasPalette(root, createActions().actions);
@@ -735,7 +736,7 @@ describe('CanvasPalette 木の行・操作・帯のボタン', () => {
             assert.equal(row.children[4].disabled, true);
         }
         assert.deepEqual(rows[2].children.map((c) => c.disabled), [true, true, true]);
-        assert.equal(root.elements['#canvas-list-add-project'].disabled, true);
+        assert.equal(root.elements['#canvas-list-add-canvas'].disabled, true);
         assert.equal(root.elements['#canvas-list-add-folder'].disabled, true);
     });
 
@@ -748,7 +749,7 @@ describe('CanvasPalette 木の行・操作・帯のボタン', () => {
         assert.equal(rows[0].children[3].disabled, false);
         assert.equal(rows[1].children[4].disabled, false);
         assert.equal(rows[2].children[2].disabled, false);
-        assert.equal(root.elements['#canvas-list-add-project'].disabled, false);
+        assert.equal(root.elements['#canvas-list-add-canvas'].disabled, false);
         assert.equal(root.elements['#canvas-list-add-folder'].disabled, false);
     });
 
@@ -1658,16 +1659,17 @@ describe('CanvasPalette 木の行・操作・帯のボタン', () => {
         assert.equal(palette.findRowIdAt(1, 2), null);
     });
 
-    it('帯の2つのボタンのclickでblurしてからonCreateProject／onCreateFolderを呼ぶ', (t) => {
+    it('帯の2つのボタンのclickでblurしてからonCreateCanvas／onCreateFolderを呼ぶ', (t) => {
         const calls = [];
         const { root } = renderTree(t, {
+            onCreateCanvas: () => calls.push('canvas'),
             onCreateProject: () => calls.push('project'),
             onCreateFolder: () => calls.push('folder')
         });
-        root.elements['#canvas-list-add-project'].listeners.click();
+        root.elements['#canvas-list-add-canvas'].listeners.click();
         root.elements['#canvas-list-add-folder'].listeners.click();
-        assert.deepEqual(calls, ['project', 'folder']);
-        assert.equal(root.elements['#canvas-list-add-project'].blurCount, 1);
+        assert.deepEqual(calls, ['canvas', 'folder']);
+        assert.equal(root.elements['#canvas-list-add-canvas'].blurCount, 1);
         assert.equal(root.elements['#canvas-list-add-folder'].blurCount, 1);
     });
 });
@@ -1746,7 +1748,15 @@ describe('CanvasPalette プロジェクトの一覧（▾）', () => {
      * @param {Object} item 押す項目
      */
     function pressItem(menu, item) {
-        const target = Object.assign(new globalThis.Element(), { closest: () => item });
+        const isCreate = item.dataset.action === 'create-project';
+        const target = Object.assign(new globalThis.Element(), {
+            closest: (selector) => {
+                if (selector.includes('create-project')) {
+                    return isCreate ? item : null;
+                }
+                return item.dataset.projectId !== undefined ? item : null;
+            }
+        });
         menu.listeners.click({ target });
     }
 
@@ -1798,10 +1808,17 @@ describe('CanvasPalette プロジェクトの一覧（▾）', () => {
         assert.equal(root.classes['is-project-menu-open'], true);
         assert.equal(name.attributes['aria-expanded'], 'true');
         assert.equal(name.blurCount, 1);
-        assert.deepEqual(menu.children.map((item) => item.dataset.projectId), ['p2', 'p1']);
-        assert.deepEqual(menu.children.map((item) => item.children[1].textContent), ['A', 'B']);
-        assert.deepEqual(menu.children.map((item) => item.children[0].textContent), ['', '✓']);
-        assert.deepEqual(menu.children.map((item) => item.className), ['menu-item', 'menu-item']);
+        // プロジェクトの項目2つ・区切り・「プロジェクト新規作成」の順（最後の2つはprojectIdを持たない）
+        assert.deepEqual(menu.children.map((item) => item.dataset.projectId), ['p2', 'p1', undefined, undefined]);
+        assert.deepEqual(menu.children.map((item) => item.className), ['menu-item', 'menu-item', 'menu-separator', 'menu-item']);
+        const projectItems = menu.children.slice(0, 2);
+        assert.deepEqual(projectItems.map((item) => item.children[1].textContent), ['A', 'B']);
+        assert.deepEqual(projectItems.map((item) => item.children[0].textContent), ['', '✓']);
+        const createItem = menu.children[3];
+        assert.equal(createItem.children[1].textContent, 'プロジェクト新規作成');
+        assert.equal(createItem.children[0].textContent, '');
+        assert.equal(createItem.dataset.action, 'create-project');
+        assert.equal(createItem.dataset.nodeId, undefined);
         assert.deepEqual(menu.style, { top: '44px', left: '10px', minWidth: '200px' });
         assert.equal(documentListeners.keydown.capture, true);
     });
@@ -1820,10 +1837,33 @@ describe('CanvasPalette プロジェクトの一覧（▾）', () => {
     it('ロック中は開いているもの以外の項目がdisabled、ロックでなければすべて押せる', (t) => {
         const locked = setup(t, { isManageLocked: () => true });
         locked.name.listeners.click();
-        assert.deepEqual(locked.menu.children.map((item) => item.disabled), [true, false]);
+        assert.deepEqual(locked.menu.children.map((item) => item.disabled), [true, false, false, true]);
         const free = setup(t);
         free.name.listeners.click();
-        assert.deepEqual(free.menu.children.map((item) => item.disabled), [false, false]);
+        assert.deepEqual(free.menu.children.map((item) => item.disabled), [false, false, false, false]);
+    });
+
+    it('「プロジェクト新規作成」は最後に出て（プロジェクトが1つだけでも）、押すと閉じてからonCreateProject。onSwitchProjectは呼ばない', (t) => {
+        const calls = [];
+        const { menu, name, backdrop } = setup(t, {
+            onCreateProject: () => calls.push(['create', menu.hidden]),
+            onSwitchProject: (id) => calls.push(['switch', id])
+        }, { projects: [PROJECTS[1]] });
+        name.listeners.click();
+        assert.deepEqual(menu.children.map((item) => item.className), ['menu-item', 'menu-separator', 'menu-item']);
+        pressItem(menu, menu.children[2]);
+        assert.deepEqual(calls, [['create', true]]);
+        assert.equal(backdrop.hidden, true);
+    });
+
+    it('ロック中の「プロジェクト新規作成」はdisabledで、押しても閉じず何も呼ばない', (t) => {
+        const calls = [];
+        const { menu, name } = setup(t, { onCreateProject: () => calls.push('create'), isManageLocked: () => true });
+        name.listeners.click();
+        assert.equal(menu.children[3].disabled, true);
+        pressItem(menu, menu.children[3]);
+        assert.deepEqual(calls, []);
+        assert.equal(menu.hidden, false);
     });
 
     it('ほかの項目を押すと閉じてからonSwitchProject(id)。開いているものは閉じるだけ。disabledは無視', (t) => {
@@ -1887,7 +1927,7 @@ describe('CanvasPalette プロジェクトの一覧（▾）', () => {
         const { palette, menu, root, name } = setup(t);
         name.listeners.click();
         palette.render(createState({ project: PROJECT, projects: [{ id: 'p3', name: 'C', isOpen: true, deletable: true }] }));
-        assert.deepEqual(menu.children.map((item) => item.dataset.projectId), ['p3']);
+        assert.deepEqual(menu.children.map((item) => item.dataset.projectId), ['p3', undefined, undefined]);
         assert.equal(menu.hidden, false);
         palette.render(createState({ loading: true, project: null, projects: [] }));
         assert.equal(menu.hidden, true);

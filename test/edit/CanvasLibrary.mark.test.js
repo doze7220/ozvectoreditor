@@ -591,7 +591,7 @@ describe('CanvasLibrary: 作る・上書きの経路の印', () => {
         return library.getState().rows.find((row) => row.kind === 'canvas' && row.id === id).unexported;
     }
 
-    it('＋キャンバス・＋プロジェクト・記録が無い起動の「無題 1」・最後のキャンバスを消した後の「無題 n」には印が付く', async (t) => {
+    it('新規・プロジェクト新規作成・記録が無い起動の「無題 1」・最後のキャンバスを消した後の「無題 n」には印が付く', async (t) => {
         silenceWarn(t);
         const first = createEnv(createState());
         await first.library.start();

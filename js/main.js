@@ -852,7 +852,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // キャンバスパレットの操作は通知をCanvasLibrary／CanvasFileOperationsへ渡すのみ（受理判定は各クラスが行う。プロジェクト・フォルダの開閉・作る・名前の変更・削除も同じ）。
     // プロジェクトの一覧（▾）で選ばれた切り替えも同じくCanvasLibraryへ渡すだけ。
-    // 行のボタンと下端の＋プロジェクト・＋フォルダのロックは規則isCanvasManageLocked（メニューの新規・開くと同じ関数）を注入する。新規作成・出力（JS）・出力（PNG）はメニューから呼ぶ。
+    // 行のボタンと下端の＋キャンバス・＋フォルダ・プロジェクトの一覧の「プロジェクト新規作成」のロックは規則isCanvasManageLocked（メニューの新規・開くと同じ関数）を注入する。
+    // 下端の＋キャンバスはメニューの「新規」と同じcanvasLibrary.createCanvas()を呼ぶだけ（置き場所・名前はCanvasLibraryが決める）。新規作成・出力（JS）・出力（PNG）はメニューから呼ぶ。
     // 行の📤はCanvasFileOperationsのexportCanvasSprite（キャンバスの行）・exportContainerZip（フォルダ・プロジェクトの行）へ渡すだけ。
     // 名前の欄のキーの判定は図形の一覧と同じ規則resolveNameEditKeyを注入する（判定を2か所に書かない）。
     // 名前のダブルクリックの見分けは規則isDoublePressを注入する。
@@ -867,6 +868,7 @@ document.addEventListener('DOMContentLoaded', () => {
         onToggle: (id) => canvasLibrary.toggleNodeCollapsed(id),
         onRenameNode: (id, name) => canvasLibrary.renameNode(id, name),
         onDeleteNode: (id) => canvasLibrary.deleteNode(id),
+        onCreateCanvas: () => canvasLibrary.createCanvas(),
         onCreateProject: () => canvasLibrary.createProject(),
         onCreateFolder: () => canvasLibrary.createFolder(),
         onRowPress: (id, event) => canvasListRowDrag.press(id, event),

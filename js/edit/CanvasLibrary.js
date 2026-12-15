@@ -59,7 +59,7 @@ const AUTOSAVE_DELAY_MS = 500;
  * `getState()`の戻り値（毎回新しいオブジェクト）。CanvasPalette・main.jsの表示同期が読み取る。
  * @typedef {Object} CanvasLibraryState
  * @property {boolean} loading 起動時の読み込み中か（`start()`の完了まで真。`start()`の呼び出し前も真）
- * @property {boolean} busy 開く・新規作成・開く（ファイル）・上書き・名前の変更・削除・プロジェクトの切り替え・＋プロジェクト・プロジェクト／フォルダの操作・ドロップの読み込みの口（フォルダを探す／作る・開かずに作る・開かずに上書きする）・保存データの消去・起動時の復元の処理中か（処理中は新たな操作を受け付けない）
+ * @property {boolean} busy 開く・新規作成・開く（ファイル）・上書き・名前の変更・削除・プロジェクトの切り替え・プロジェクト新規作成・プロジェクト／フォルダの操作・ドロップの読み込みの口（フォルダを探す／作る・開かずに作る・開かずに上書きする）・保存データの消去・起動時の復元の処理中か（処理中は新たな操作を受け付けない）
  * @property {boolean} canManage キャンバスの管理操作ができるか（`'unavailable'`でない）
  * @property {string|null} openCanvasId 開いているキャンバスの識別子（読み込み完了前は`null`。開いているキャンバスの記録の削除に成功してから
  *     切り替えが完了するまでは、一覧に無い識別子を指す）
@@ -148,7 +148,7 @@ const AUTOSAVE_DELAY_MS = 500;
  *   - 名前の変更：実際に変わったときにそのキャンバスの印を付ける（開いていないキャンバスも）。開いているキャンバスなら`#exportBaseline = null`にするので、
  *     名前を変えた後は取り消しでは外れない。同じ名前・ぶつかり・不受理では変えない。
  *   - 作る・上書き：新しく作るとき（`#createAndEnter`・`createCanvasWithoutOpening`）は要約の登録の直後に`resolveCreatedCanvasMark`で決める
- *     （`options.fileCanvasName`が無い＝新しい空のキャンバス・＋プロジェクト・起動時・削除後・`'unavailable'`の「無題 1」は付く。ファイルから求めた名前と
+ *     （`options.fileCanvasName`が無い＝新しい空のキャンバス・プロジェクト新規作成・起動時・削除後・`'unavailable'`の「無題 1」は付く。ファイルから求めた名前と
  *     同じ名前なら付かず、基準は開いた直後）。作りかけで中止したら`#discardCreatedCanvas`が印も除く。上書きは、開いているキャンバスなら入れ替えた直後に
  *     `#markOpenCanvasAsFile()`で印を外し基準を今の状態にし、開いていないキャンバスは書けたときに印を外す（書けなければ変えない）。
  *   - 書き出し：`captureExportPoint()`（書き出した時点＝`ExportPoint`の照会）と`markExported(canvasIds, point)`（書き出したキャンバスの印の付け外し）。
@@ -2213,7 +2213,7 @@ export class CanvasLibrary {
     }
 
     /**
-     * 切り替え処理の手順3の完了後・手順4の直前の確定手順と、手順4〜6（`#enterCanvas`）をまとめて行う（開く・新規作成・開く（ファイル）・プロジェクトの切り替え・＋プロジェクトが通る）。
+     * 切り替え処理の手順3の完了後・手順4の直前の確定手順と、手順4〜6（`#enterCanvas`）をまとめて行う（開く・新規作成・開く（ファイル）・プロジェクトの切り替え・プロジェクト新規作成が通る）。
      * `prepareSwitch()`のうえ保留中の保存・書き込み中の保存が無くなるまで`flushPendingSave()`で確定し（保存の失敗、または確定手順内の
      * 予期しない例外で中止して`false`。`'writeFailed'`は`#saveOpenCanvasNow()`が設定済み）、確定手順を抜けたら`await`を挟まずに
      * `#enterCanvas`を呼ぶ（確定手順と手順4の間に`await`を挟むと、その間の編集が切り替え前のキャンバスへ書かれなくなるため、分けてはならない）。
@@ -2323,7 +2323,7 @@ export class CanvasLibrary {
     }
 
     /**
-     * 候補を先頭から順に読み込み、全体として読めた最初の1枚を開く（切り替え処理の手順3〜6。起動時・削除後・プロジェクトの切り替えの共通。＋プロジェクトは空の新規作成だけなので通らない）。
+     * 候補を先頭から順に読み込み、全体として読めた最初の1枚を開く（切り替え処理の手順3〜6。起動時・削除後・プロジェクトの切り替えの共通。プロジェクト新規作成は空の新規作成だけなので通らない）。
      * 作業データの取得失敗・`null`・`ok: false`は`console.warn`して次の候補へ進み、開いた後に`'loadFailed'`を残す。
      * 一部の図形がスキップされた場合は読めた図形で開き`'partialLoad'`を残す。読めた候補が無ければ新しい空のキャンバスを作成して開く。
      * @param {CanvasSummary[]} candidates 開く候補（試す順）
@@ -2409,7 +2409,7 @@ export class CanvasLibrary {
      * @param {string|null} parentId 新しいキャンバスの置き場所（プロジェクトかフォルダの識別子。`null`なら構成へ入れない）
      * @param {*} [rawName=null] キャンバス名の候補（`CanvasNameRules.normalizeName`で正規化し、空なら「無題 n」）
      * @param {Array<*>} [items=[]] 開くアイテムの配列（不透明。`serialize`で記録の作業データにし、`replaceAllShapes`へ渡す）
-     * @param {boolean} [isUserOperation=false] 利用者の操作（新規作成・開く（ファイル）・プロジェクトの切り替え・＋プロジェクト）か（起動時・削除後は偽）
+     * @param {boolean} [isUserOperation=false] 利用者の操作（新規作成・開く（ファイル）・プロジェクトの切り替え・プロジェクト新規作成）か（起動時・削除後は偽）
      * @param {string|null} [fileCanvasName=null] ファイルから求めた正規化済みの名前（`null`なら新しい空のキャンバス）。要約の登録の直後に
      *   `resolveCreatedCanvasMark`で印を決める（`#enterCanvas`の基準より前）。中止したときは`#discardCreatedCanvas`が印も除く
      * @returns {Promise<boolean>} 開いたか

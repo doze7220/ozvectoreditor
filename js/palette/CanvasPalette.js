@@ -1,7 +1,7 @@
 /**
  * 責務：キャンバスパレット（開いているプロジェクトの行とプロジェクトの一覧（▾）・その直下のフォルダ・キャンバスの木の一覧・開閉・名前の変更（名前のダブルクリックで出る行の中の名前の欄）・書き出しのボタン（📤。キャンバスの行はJS、フォルダ・プロジェクトの行はzip。注入のコールバックを呼ぶだけ）・削除・プロジェクト／フォルダを作る帯・ファイルを選ぶ小窓の入口・保存状態とファイル操作と名前の決まりの知らせの表示）の
  * DOM操作を担う自己完結UI部品。操作の実行・行のロックの判定は注入されたコールバック・規則の関数へ委譲する。
- * 新規作成・出力（JS）・出力（PNG）・開いているプロジェクトをzipで保存する・開く・インポート・下絵を読み込むのメニューの項目のボタンは持たず（行の📤は持つ。下端の帯は＋プロジェクト・＋フォルダだけ）、メニューの「ファイル」の項目から呼ばれる。
+ * 出力（JS）・出力（PNG）・開いているプロジェクトをzipで保存する・開く・インポート・下絵を読み込むのメニューの項目のボタンは持たず（行の📤は持つ。下端の帯は＋キャンバス・＋フォルダだけ。プロジェクトを作るのはプロジェクトの一覧の最後の項目）、メニューの「ファイル」の項目から呼ばれる（新規はメニューと下端の＋キャンバスのどちらからも呼ぶ）。
  */
 
 /**
@@ -126,7 +126,7 @@ const LOADING_TEXT = '読み込み中…';
  * 本クラスが直接読むのは`loading`・`project`・`rows`・`issue`・`treeNotice`・`fileNotice`のみ（`busy`・`canManage`は注入の`isManageLocked`が読む。`render`の引数は`CanvasPaletteState`）。
  * @typedef {Object} CanvasLibraryState
  * @property {boolean} loading 起動時の読み込み中か
- * @property {boolean} busy 開く・新規作成・開く（ファイル）・上書き・名前の変更・削除・プロジェクトの切り替え・＋プロジェクト・プロジェクト／フォルダの操作・保存データの消去・起動時の復元の処理中か（処理中は新たな操作を受け付けない）
+ * @property {boolean} busy 開く・新規作成・開く（ファイル）・上書き・名前の変更・削除・プロジェクトの切り替え・プロジェクト新規作成・プロジェクト／フォルダの操作・保存データの消去・起動時の復元の処理中か（処理中は新たな操作を受け付けない）
  * @property {boolean} canManage キャンバスの管理操作ができるか（`'unavailable'`でない）
  * @property {string|null} openCanvasId 開いているキャンバスの識別子（読み込み完了前は`null`）
  * @property {string|null} openCanvasName 開いているキャンバスの名前（読み込み完了前と、開いているキャンバスの記録の削除に成功してから切り替えが完了するまでは`null`）
@@ -181,12 +181,13 @@ const LOADING_TEXT = '読み込み中…';
  * @property {(id: string) => *} onToggle 一覧のフォルダの行の三角か名前が押されたとき、その開閉を切り替える
  * @property {(id: string, name: string) => *} onRenameNode フォルダ（一覧の行）・開いているプロジェクト（上のプロジェクトの行）の名前の欄で確定した文字列（未加工）を渡す
  * @property {(id: string) => *} onDeleteNode フォルダ（一覧の行）・開いているプロジェクト（上のプロジェクトの行）の中身ごとの削除の確認の小窓で「OK」が押されたとき、それを削除する
- * @property {() => *} onCreateProject 下端の「＋プロジェクト」が押されたとき、プロジェクトを作る
+ * @property {() => *} onCreateCanvas 下端の「＋キャンバス」が押されたとき、キャンバスを作る（`main.js`が`CanvasLibrary.createCanvas`へ渡す。メニューの「新規」と同じ処理）
+ * @property {() => *} onCreateProject プロジェクトの一覧の最後の「プロジェクト新規作成」が押されたとき、一覧を閉じてからプロジェクトを作る
  * @property {() => *} onCreateFolder 下端の「＋フォルダ」が押されたとき、フォルダを作る
  * @property {(id: string, event: MouseEvent) => *} onRowPress `draggable`の行の上（📤・🗑のボタンの上を除く）で`mousedown`されたとき、行の識別子とイベントを渡す（行のドラッグの進行は`wiring/CanvasListRowDrag`。`preventDefault()`しない）。
  *     名前のダブルクリックと見分けた押下・名前の欄の中では呼ばない
  * @property {() => boolean} consumeSuppressedClick 行のドラッグの直後のclickを無視すべきなら、抑止を解いて真を返す（`click`の最初に呼ぶ）
- * @property {(state: CanvasPaletteState) => boolean} isManageLocked 一覧の行のボタン（開く・📤・🗑）・上のプロジェクトの行の📤・🗑・下端の2つのボタンを押せない状態にするかを決める規則
+ * @property {(state: CanvasPaletteState) => boolean} isManageLocked 一覧の行のボタン（開く・📤・🗑）・上のプロジェクトの行の📤・🗑・下端の2つのボタン・プロジェクトの一覧の「プロジェクト新規作成」を押せない状態にするかを決める規則
  *     （`main.js`が`core/MenuItemRules.isCanvasManageLocked`を渡す。メニューの新規・開くと同じ関数。三角とフォルダの名前のボタン（開閉）はロック中も押せる）。名前の欄を出すか（名前のダブルクリックから）も直近の`render`のこの結果で決める
  * @property {(key: string, isComposing: boolean) => ('commit'|'cancel'|null)} resolveNameEditKey 名前の欄のキーを確定・取りやめ・無関係（`null`）に対応づける規則
  *     （`main.js`が`core/ItemListRules.resolveNameEditKey`を渡す。図形の一覧の名前の欄と同じ関数。判定を2か所に書かない）
@@ -254,7 +255,7 @@ const LOADING_TEXT = '読み込み中…';
  *   - 削除：種類ごとに`window.confirm`（キャンバス「キャンバス「<名前>」を削除しますか？この操作は取り消せません。」・
  *     フォルダ／プロジェクト「フォルダ「<名前>」／プロジェクト「<名前>」を中身ごと削除しますか？この操作は取り消せません。」。空でも同じ）で「OK」の場合のみ
  *     キャンバスは`onDelete(id)`、プロジェクト・フォルダは`onDeleteNode(id)`（一覧の行の🗑・上のプロジェクトの行の🗑が共通の`#requestDelete`を呼ぶ）。
- *   - 下端の帯（`#canvas-list-add-project`・`#canvas-list-add-folder`）：`click`で`blur()`してから`onCreateProject()`／`onCreateFolder()`。
+ *   - 下端の帯（`#canvas-list-add-canvas`・`#canvas-list-add-folder`）：`click`で`blur()`してから`onCreateCanvas()`／`onCreateFolder()`。
  *   - 新しいキャンバスの記録を書けないとき（公開メソッド`confirmOpenUnsaved()`）：`window.confirm('新しいキャンバスを保存できませんでした。保存しないまま開きますか？')`を表示し、結果を返す
  *     （`CanvasLibrary`の注入関数から呼ばれる。配線の有無によらず動く）。
  *   - 保存データをすべて消去するとき（公開メソッド`confirmEraseSavedData()`）：`window.confirm`を2回まで表示する（1回目「…すべて消去します。必要なプロジェクトは、先に「ファイル」→「開いているプロジェクトをzipで保存する」で、プロジェクトごとに書き出してください。消去しますか？」がOKのときだけ
@@ -282,12 +283,14 @@ const LOADING_TEXT = '読み込み中…';
  *     `#canvas-project-bar`の`getBoundingClientRect()`から`#canvas-project-menu`の`top`（行の下端）・`left`・`minWidth`を書いて一覧と覆い（`#canvas-project-backdrop`）の`hidden`を外す
  *     （表示の計算だけ。寸法の値は書かない）。ルートに`is-project-menu-open`を付ける（CSSが開いている間だけ右のパネルの列の重なりを上げ、覆いが画面全体の押下を受ける）。
  *   - 項目を押す：開いているプロジェクトなら閉じるだけ。ほかなら閉じてから`onSwitchProject(id)`（`disabled`の項目は無視）。
+ *   - 最後の項目：プロジェクトの項目の下に区切り（`.menu-separator`）と「プロジェクト新規作成」（`button.menu-item[data-action="create-project"]`。✓の欄は空・`data-project-id`・`data-node-id`は付けない）を、プロジェクトが1つだけのときも出す。
+ *     押すと閉じてから`onCreateProject()`。注入の`isManageLocked`が真のとき（`#isLocked`）は`disabled`で、押しても閉じず何も呼ばない。
  *   - 覆いの`mousedown`は`preventDefault()`して閉じる（押下はキャンバスへ届かない）。加えて、名前のダブルクリックの2回目ならプロジェクトの名前の欄を出す（上の「名前のダブルクリック」）。
  *   - `Esc`：開いている間だけ`document`のcaptureの`keydown`で受ける（開くときに登録し、閉じるときに外す）。`event.defaultPrevented`・`event.target`が`<dialog>`の中・`event.isComposing`・`Escape`以外は何もしない。
  *     それ以外は`preventDefault()`・`stopPropagation()`して閉じる（`KeyboardShortcuts`の取りやめへ届かない。前例は`FillSettingsPanel`の「Esc」）。
- *   - ロック中（注入の`isManageLocked`が真）：▾は押せる（開いて見られる）が、開いているもの以外の項目は`disabled`。読み込み中（`state.project`が`null`）は▾も押せず、`render`で開いていれば閉じる。開いている間の`render`は項目を作り直す。
+ *   - ロック中（注入の`isManageLocked`が真）：▾は押せる（開いて見られる）が、開いているもの以外の項目と「プロジェクト新規作成」は`disabled`。読み込み中（`state.project`が`null`）は▾も押せず、`render`で開いていれば閉じる。開いている間の`render`は項目を作り直す。
  *   - ドラッグ中は開かない：行のドラッグ中は`CanvasListRowDrag`が`window`のcaptureの`mousedown`を止め、動かした後の`click`を抑止するので▾の`click`は起きない（本クラスは追加の判定を持たない）。
- *   - 項目には`data-node-id`を使わない（`findRowIdAt`が行と見なさないよう`data-project-id`を使う）。
+ *   - 項目には`data-node-id`を使わない（`findRowIdAt`が行と見なさないよう`data-project-id`を使う。「プロジェクト新規作成」はどちらも付けない）。
  *
  * ■ 持たないもの
  *   - 読み込みの判定（ファイルの形式・版の判定）は`CanvasFileOperations`が持ち、本クラスは持たない（空の名前などの受理判定は`CanvasPaletteActions`の`onRename`のとおり`CanvasLibrary`側）。
@@ -369,10 +372,10 @@ export class CanvasPalette {
     #treeNoticeElement = null;
 
     /**
-     * @type {HTMLButtonElement|null} 下端の「＋プロジェクト」（`#canvas-list-add-project`）。見つからなければnull。
+     * @type {HTMLButtonElement|null} 下端の「＋キャンバス」（`#canvas-list-add-canvas`）。見つからなければnull。
      * @private
      */
-    #addProjectButton = null;
+    #addCanvasButton = null;
 
     /**
      * @type {HTMLButtonElement|null} 下端の「＋フォルダ」（`#canvas-list-add-folder`）。見つからなければnull。
@@ -537,7 +540,7 @@ export class CanvasPalette {
 
     /**
      * ルート要素内の`#canvas-list`・`#canvas-notice`・`#canvas-open-file-input`・`#canvas-import-file-input`・`#canvas-underlay-file-input`・`#canvas-file-notice`・
-     * `#canvas-tree-notice`・`#canvas-list-add-project`・`#canvas-list-add-folder`と、
+     * `#canvas-tree-notice`・`#canvas-list-add-canvas`・`#canvas-list-add-folder`と、
      * プロジェクトの行（`#canvas-project-bar`・`#canvas-project-name`・`#canvas-project-label`・`#canvas-project-export`・`#canvas-project-delete`）を解決し、
      * プロジェクトの一覧（`#canvas-project-menu`・`#canvas-project-backdrop`）も解決する。
      * 隠したファイルの入力欄の`change`・一覧のクリック・下端の2つのボタンのクリック・プロジェクトの行の📤・🗑のクリック・名前のボタンのクリック（一覧の開閉）・
@@ -545,19 +548,19 @@ export class CanvasPalette {
      * コールバックが関数でなければ`Error`を投げる。要素が1つでも欠ける場合は`console.warn`で報告し、配線しない。
      * @param {HTMLElement|null} rootElement キャンバスパレットのルート要素（`#canvas-list-panel`。右のパネルの列のキャンバスの一覧のパネル）
      * @param {CanvasPaletteActions} actions 操作コールバック群
-     * @throws {Error} `onOpen`・`onRename`・`onExportCanvas`・`onExportContainer`・`onDelete`・`onSwitchProject`・`onToggle`・`onRenameNode`・`onDeleteNode`・`onCreateProject`・`onCreateFolder`・`onRowPress`・`consumeSuppressedClick`・`onOpenFile`・`onImportFile`・`onUnderlayFile`・`isManageLocked`・`resolveNameEditKey`・`isDoublePress`のいずれかが関数でない場合
+     * @throws {Error} `onOpen`・`onRename`・`onExportCanvas`・`onExportContainer`・`onDelete`・`onSwitchProject`・`onToggle`・`onRenameNode`・`onDeleteNode`・`onCreateCanvas`・`onCreateProject`・`onCreateFolder`・`onRowPress`・`consumeSuppressedClick`・`onOpenFile`・`onImportFile`・`onUnderlayFile`・`isManageLocked`・`resolveNameEditKey`・`isDoublePress`のいずれかが関数でない場合
      */
     constructor(rootElement, actions) {
         const {
-            onOpen, onRename, onExportCanvas, onExportContainer, onDelete, onSwitchProject, onToggle, onRenameNode, onDeleteNode, onCreateProject, onCreateFolder,
+            onOpen, onRename, onExportCanvas, onExportContainer, onDelete, onSwitchProject, onToggle, onRenameNode, onDeleteNode, onCreateCanvas, onCreateProject, onCreateFolder,
             onRowPress, consumeSuppressedClick, onOpenFile, onImportFile, onUnderlayFile, isManageLocked, resolveNameEditKey, isDoublePress
         } = actions || {};
         const callbacks = {
-            onOpen, onRename, onExportCanvas, onExportContainer, onDelete, onSwitchProject, onToggle, onRenameNode, onDeleteNode, onCreateProject, onCreateFolder,
+            onOpen, onRename, onExportCanvas, onExportContainer, onDelete, onSwitchProject, onToggle, onRenameNode, onDeleteNode, onCreateCanvas, onCreateProject, onCreateFolder,
             onRowPress, consumeSuppressedClick, onOpenFile, onImportFile, onUnderlayFile, isManageLocked, resolveNameEditKey, isDoublePress
         };
         if (Object.values(callbacks).some((callback) => typeof callback !== 'function')) {
-            throw new Error('CanvasPalette: onOpen / onRename / onExportCanvas / onExportContainer / onDelete / onSwitchProject / onToggle / onRenameNode / onDeleteNode / onCreateProject / onCreateFolder / onRowPress / consumeSuppressedClick / onOpenFile / onImportFile / onUnderlayFile / isManageLocked / resolveNameEditKey / isDoublePress には関数を指定してください。');
+            throw new Error('CanvasPalette: onOpen / onRename / onExportCanvas / onExportContainer / onDelete / onSwitchProject / onToggle / onRenameNode / onDeleteNode / onCreateCanvas / onCreateProject / onCreateFolder / onRowPress / consumeSuppressedClick / onOpenFile / onImportFile / onUnderlayFile / isManageLocked / resolveNameEditKey / isDoublePress には関数を指定してください。');
         }
         this.#actions = callbacks;
 
@@ -572,7 +575,7 @@ export class CanvasPalette {
             underlayFileInput = rootElement.querySelector('#canvas-underlay-file-input');
             this.#fileNoticeElement = rootElement.querySelector('#canvas-file-notice');
             this.#treeNoticeElement = rootElement.querySelector('#canvas-tree-notice');
-            this.#addProjectButton = rootElement.querySelector('#canvas-list-add-project');
+            this.#addCanvasButton = rootElement.querySelector('#canvas-list-add-canvas');
             this.#addFolderButton = rootElement.querySelector('#canvas-list-add-folder');
             this.#projectBar = rootElement.querySelector('#canvas-project-bar');
             this.#projectNameButton = rootElement.querySelector('#canvas-project-name');
@@ -584,10 +587,10 @@ export class CanvasPalette {
         }
         if (!this.#listElement || !this.#noticeElement
             || !openFileInput || !importFileInput || !underlayFileInput || !this.#fileNoticeElement
-            || !this.#treeNoticeElement || !this.#addProjectButton || !this.#addFolderButton
+            || !this.#treeNoticeElement || !this.#addCanvasButton || !this.#addFolderButton
             || !this.#projectBar || !this.#projectNameButton || !this.#projectLabel || !this.#projectExportButton || !this.#projectDeleteButton
             || !this.#projectMenu || !this.#projectBackdrop) {
-            console.warn('CanvasPalette: キャンバスパレットの要素（#canvas-list / #canvas-notice / #canvas-open-file-input / #canvas-import-file-input / #canvas-underlay-file-input / #canvas-file-notice / #canvas-tree-notice / #canvas-list-add-project / #canvas-list-add-folder / #canvas-project-bar / #canvas-project-name / #canvas-project-label / #canvas-project-export / #canvas-project-delete / #canvas-project-menu / #canvas-project-backdrop）が見つかりません。配線しません。');
+            console.warn('CanvasPalette: キャンバスパレットの要素（#canvas-list / #canvas-notice / #canvas-open-file-input / #canvas-import-file-input / #canvas-underlay-file-input / #canvas-file-notice / #canvas-tree-notice / #canvas-list-add-canvas / #canvas-list-add-folder / #canvas-project-bar / #canvas-project-name / #canvas-project-label / #canvas-project-export / #canvas-project-delete / #canvas-project-menu / #canvas-project-backdrop）が見つかりません。配線しません。');
             return;
         }
 
@@ -603,9 +606,9 @@ export class CanvasPalette {
         this.#listElement.addEventListener('mouseleave', () => {
             this.#pendingNameEdit = null;
         });
-        this.#addProjectButton.addEventListener('click', () => {
-            this.#addProjectButton.blur();
-            void this.#actions.onCreateProject();
+        this.#addCanvasButton.addEventListener('click', () => {
+            this.#addCanvasButton.blur();
+            void this.#actions.onCreateCanvas();
         });
         this.#addFolderButton.addEventListener('click', () => {
             this.#addFolderButton.blur();
@@ -864,7 +867,7 @@ export class CanvasPalette {
             }
         }
         this.#applyDragClasses();
-        this.#addProjectButton.disabled = isLocked;
+        this.#addCanvasButton.disabled = isLocked;
         this.#addFolderButton.disabled = isLocked;
 
         const treeNotice = state.treeNotice;
@@ -1038,6 +1041,7 @@ export class CanvasPalette {
     /**
      * プロジェクトの一覧の項目を、直近の`render`の`state.projects`から作り直す（名前は`textContent`のみ）。
      * 開いているもの（`isOpen`）に✓を付け、ロック中は開いているもの以外を`disabled`にする。
+     * 最後に区切り（`.menu-separator`）と「プロジェクト新規作成」（`data-action="create-project"`。✓の欄は空。ロック中は`disabled`）を足す。
      * @private
      */
     #renderProjectMenuItems() {
@@ -1056,16 +1060,38 @@ export class CanvasPalette {
             item.append(check, label);
             return item;
         });
-        this.#projectMenu.replaceChildren(...items);
+        const separator = document.createElement('div');
+        separator.className = 'menu-separator';
+        const createItem = document.createElement('button');
+        createItem.type = 'button';
+        createItem.className = 'menu-item';
+        createItem.dataset.action = 'create-project';
+        createItem.disabled = this.#isLocked;
+        const createCheck = document.createElement('span');
+        createCheck.className = 'menu-item-check';
+        const createLabel = document.createElement('span');
+        createLabel.className = 'menu-item-label';
+        createLabel.textContent = 'プロジェクト新規作成';
+        createItem.append(createCheck, createLabel);
+        this.#projectMenu.replaceChildren(...items, separator, createItem);
     }
 
     /**
      * プロジェクトの一覧のクリックのイベント委譲。`disabled`の項目は無視する。開いているプロジェクトなら閉じるだけ、ほかなら閉じてから`onSwitchProject(id)`を呼ぶ。
+     * 「プロジェクト新規作成」（`button[data-action="create-project"]`）なら閉じてから`onCreateProject()`を呼ぶ（`disabled`なら何もせず閉じない）。
      * @param {MouseEvent} event 一覧で発生したclickイベント
      * @private
      */
     #handleProjectMenuClick(event) {
         const target = event.target instanceof Element ? event.target : null;
+        const createItem = target ? target.closest('button[data-action="create-project"]') : null;
+        if (createItem) {
+            if (!createItem.disabled) {
+                this.#closeProjectMenu();
+                void this.#actions.onCreateProject();
+            }
+            return;
+        }
         const item = target ? target.closest('button[data-project-id]') : null;
         if (!item || item.disabled) {
             return;

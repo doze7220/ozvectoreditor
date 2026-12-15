@@ -201,7 +201,7 @@ async function startLibrary(options = {}) {
 }
 
 describe('CanvasLibrary のプロジェクト・フォルダを作る', () => {
-    it('＋プロジェクトで「プロジェクト 1」「プロジェクト 2」が増え、作ったプロジェクトへ切り替わり「無題 1」が開く（プロジェクトの書き込みと新しいキャンバスの書き込み）', async () => {
+    it('プロジェクト新規作成で「プロジェクト 1」「プロジェクト 2」が増え、作ったプロジェクトへ切り替わり「無題 1」が開く（プロジェクトの書き込みと新しいキャンバスの書き込み）', async () => {
         const { storage, library } = await startLibrary();
         const before = storage.state.commitCount;
         assert.equal(await library.createProject(), true);
