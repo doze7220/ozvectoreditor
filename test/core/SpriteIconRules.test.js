@@ -8,8 +8,28 @@ import {
     isSpriteIconFileName,
     pickDrawableSprite,
     computeSpriteIconCanvasLayout,
+    computeSpriteCanvasLayout,
     toResolutionMediaQuery,
 } from '../../js/core/SpriteIconRules.js';
+
+test('computeSpriteCanvasLayout: 一辺32の画素数と倍率', () => {
+    assert.deepEqual(computeSpriteCanvasLayout(32, 1), { cssSize: 32, pixelSize: 32, scale: 1 });
+    assert.deepEqual(computeSpriteCanvasLayout(32, 1.1), { cssSize: 32, pixelSize: 35, scale: 35 / 32 });
+    assert.deepEqual(computeSpriteCanvasLayout(32, 1.25), { cssSize: 32, pixelSize: 40, scale: 1.25 });
+    assert.deepEqual(computeSpriteCanvasLayout(32, 2), { cssSize: 32, pixelSize: 64, scale: 2 });
+});
+
+test('computeSpriteCanvasLayout: 不正な dpr は 1 とみなす', () => {
+    for (const bad of [0, -1, NaN, Infinity, '2', null, undefined]) {
+        assert.deepEqual(computeSpriteCanvasLayout(32, bad), { cssSize: 32, pixelSize: 32, scale: 1 });
+    }
+});
+
+test('computeSpriteIconCanvasLayout は一辺 SPRITE_ICON_SIZE の computeSpriteCanvasLayout と同じ', () => {
+    for (const dpr of [1, 1.1, 1.25, 2, 0, NaN]) {
+        assert.deepEqual(computeSpriteIconCanvasLayout(dpr), computeSpriteCanvasLayout(SPRITE_ICON_SIZE, dpr));
+    }
+});
 
 test('SPRITE_ICON_SIZE は 20', () => {
     assert.equal(SPRITE_ICON_SIZE, 20);

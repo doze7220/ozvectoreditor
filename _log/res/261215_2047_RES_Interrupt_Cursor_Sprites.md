@@ -118,7 +118,7 @@
         *   `InputTracker` に `#hasLeftLastPoint` を足し、2章の表のとおりに書く。`#resolveCursorScene` は線を引いている途中の枝で `lineClick` を求めた直後に `resolveHasLeftLastPoint` で更新し、規則へ渡す。`'finish'` の文字列は `InputTracker` に書かない。
         *   JSDoc：場面を押したら起きることと一致させる決まりの、ただ1つの例外であることと理由を `resolveCursorScene` と `resolveCreateScene` に書く。`#hasLeftLastPoint`（意味・書く所・クリックの処理は見ないこと）・`#resolveCursorScene`（この控えを更新すること）・`#resetSnapState`・`removeLastLinePoint`・`#beginDrawing`・`#onPenPressEnd`・`#onPenPressCancel`・`handleClick` の JSDoc も今の動きに合わせる。
         *   テスト：`makeInput` に `hasLeftLastPoint: false` を足し、`'finish'` は `true` で `drawFinish`・`false` で `draw`、`'close'`・`'join'`・`'addPoint'` はどちらの値でも変わらないこと、`resolveHasLeftLastPoint` の全部の組を確かめる。
-*   [ ] タスク2: 今ある規則に、カーソルの絵と共用する口を足す
+*   [x] タスク2: 今ある規則に、カーソルの絵と共用する口を足す
     *   **監査** : あり（今ある関数の中身の組み替え。戻り値が変わらないことを見る）
     *   **対象ファイル** :
         *   `./js/core/RotationRules.js` : 更新
@@ -221,7 +221,10 @@
 
 ### タスク2: 今ある規則に、カーソルの絵と共用する口を足す
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `RotationRules.js`：`resolveRotationCursorDegrees(corner, angle = 0)` を export（3°刻みの丸め・有限でない angle は0・負/1周超えのそろえ方は従来のまま）。`ROTATION_CURSORS` を度の刻み番号（0〜119）で引く1本の配列にし、`resolveRotationCursor` は度から値を引く形にした（戻り値の文字列は同じ）。
+    *   `SpriteIconRules.js`：`computeSpriteCanvasLayout(cssSize, devicePixelRatio)` を export。`computeSpriteIconCanvasLayout` は `SPRITE_ICON_SIZE` を渡すだけ。先頭の責務定義をアイコンとカーソルの絵の共通の規則に直した。
+    *   テスト：`RotationRules.test.js` に度の値・`rotate(…)` の度との一致、`SpriteIconRules.test.js` に一辺32の画素数と倍率・不正値・アイコン用との一致を追加（既存テストは無変更で通過）。
+    *   `node --test` は 6881 件 `fail 0`、`node tools/check-rules.js` は違反0件。
 
 ### タスク3: スプライトの読み込みと解像度の購読を、共用のファイルへ移す
 *   **作業内容** :

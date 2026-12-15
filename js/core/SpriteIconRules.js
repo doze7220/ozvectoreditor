@@ -1,6 +1,6 @@
 /**
- * 責務: ボタンのアイコンのスプライトJSのファイル名の形・読めたモジュールが描ける形か・描くときの<canvas>の大きさと倍率・devicePixelRatioの変化を知る問い合わせを決める（状態・DOMを持たない規則）。
- * wiring/ToolIconWiringの判定・計算をnode --testで確かめるためcore/に置く。
+ * 責務: アイコンとカーソルの絵のスプライトJSに共通の、ファイル名の形・読めたモジュールが描ける形か・描くときの<canvas>の大きさと倍率・devicePixelRatioの変化を知る問い合わせを決める（状態・DOMを持たない規則）。
+ * wiring/の判定・計算をnode --testで確かめるためcore/に置く。
  */
 
 /**
@@ -49,21 +49,31 @@ function normalizeDevicePixelRatio(devicePixelRatio) {
 }
 
 /**
+ * 一辺 `cssSize`（CSSピクセル）の正方形の<canvas>の画素数と描くときの倍率を求める（アイコンとカーソルの絵で共用。丸め方はここだけ）。
+ * devicePixelRatio が正の有限の数でなければ 1 とみなす。
+ * @param {number} cssSize CSSピクセルの一辺（正の数）
+ * @param {number} devicePixelRatio 画面の解像度比
+ * @returns {{cssSize: number, pixelSize: number, scale: number}} cssSize: 渡した値、pixelSize: <canvas>の画素数の一辺、scale: ctx.setTransform に渡す倍率
+ */
+export function computeSpriteCanvasLayout(cssSize, devicePixelRatio) {
+    const dpr = normalizeDevicePixelRatio(devicePixelRatio);
+    const pixelSize = Math.max(1, Math.round(cssSize * dpr));
+    return {
+        cssSize,
+        pixelSize,
+        scale: pixelSize / cssSize,
+    };
+}
+
+/**
  * アイコンの<canvas>の大きさと描くときの倍率を求める。
  * ワールドの (0, 0)〜(SPRITE_ICON_SIZE, SPRITE_ICON_SIZE) が<canvas>の全体に重なる。
- * 平行移動は無く、`bounds` は使わない（収める計算はしない）。
- * devicePixelRatio が正の有限の数でなければ 1 とみなす。
+ * 平行移動は無く、`bounds` は使わない（収める計算はしない）。計算は `computeSpriteCanvasLayout`。
  * @param {number} devicePixelRatio 画面の解像度比
  * @returns {{cssSize: number, pixelSize: number, scale: number}} cssSize: CSSピクセルの一辺、pixelSize: <canvas>の画素数の一辺、scale: ctx.setTransform に渡す倍率
  */
 export function computeSpriteIconCanvasLayout(devicePixelRatio) {
-    const dpr = normalizeDevicePixelRatio(devicePixelRatio);
-    const pixelSize = Math.max(1, Math.round(SPRITE_ICON_SIZE * dpr));
-    return {
-        cssSize: SPRITE_ICON_SIZE,
-        pixelSize,
-        scale: pixelSize / SPRITE_ICON_SIZE,
-    };
+    return computeSpriteCanvasLayout(SPRITE_ICON_SIZE, devicePixelRatio);
 }
 
 /**
