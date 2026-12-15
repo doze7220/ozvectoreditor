@@ -84,7 +84,7 @@
 *   （1章の `wiring/` の行の「`asset/sprite/` のスプライトの描画」は今のままで合う。変えない。）
 
 ## 3. タスクリスト
-*   [ ] タスク1: アイコンの規則のファイル `SpriteIconRules` とそのテストを作る
+*   [x] タスク1: アイコンの規則のファイル `SpriteIconRules` とそのテストを作る
     *   **監査** : あり（新しい規則のファイル。ファイル名の受理・描ける形の判定・画素の計算）
     *   **対象ファイル** :
         *   `./js/core/SpriteIconRules.js` :（新規）
@@ -147,7 +147,10 @@
 
 ### タスク1: アイコンの規則のファイル `SpriteIconRules` とそのテストを作る
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/SpriteIconRules.js`（新規・何も import しない）に `SPRITE_ICON_SIZE`・`isSpriteIconFileName`・`pickDrawableSprite`・`computeSpriteIconCanvasLayout`・`toResolutionMediaQuery` を作った。先頭に責務定義、全てに JSDoc（指示された3関数の注記を含む）。内部補助 `normalizeDevicePixelRatio`（不正な値を1にする）を非公開で置いた。
+    *   `test/core/SpriteIconRules.test.js`（新規）に指示の全ケースを書いた。
+    *   `node --test`：fail 0（6789件合格）。`node tools/check-rules.js`：終了コード0。初回は新規テストの先頭コメントに「責務」の語が無く [header] 違反が出たので「責務:」を足して解消した。
+    *   `pickDrawableSprite` は既定の export が object または function で `draw` が関数なら返す（function 型の既定 export も許容）。
 
 ### タスク2: `index.html` の対象の49個のボタンへ `data-sprite-icon` を付け、アイコンの決まりのコメントを直す
 *   **作業内容** :
