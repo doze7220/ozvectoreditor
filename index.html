@@ -2,7 +2,7 @@
 <!--
     OZ Vector Editor の画面（マークアップと内包のスタイル）を持つHTML。処理はここに書かず、末尾の js/main.js が持つ。
     ・スタイルはCSSファイルに分けず、style要素に内包する。配置・見た目の正はマークアップとCSSの宣言で、CSSのコメントの中の見積もりの数値（ツールバーの各行の幅の見積もりなど）は正本でなく、古いことがある。
-    ・ボタンのアイコンは、index.html のそのボタンの中身の1か所だけに書く（JSはボタンの中身を書き換えず、CSSの content で重ねない）。例（絵文字）：#unit-snap-toggle の🧲、#tool-eyedropper の💉。例外は2つ：#tool-select・#tool-vertex は中身を空にし、起動時に wiring/ToolIconWiring が canvas を入れる。#unit-snap-unit-toggle の文字（今の単位の数字）は palette/UnitSnapGroup が書く。
+    ・ボタンのアイコンは、index.html のそのボタンの中身の1か所だけに書く（JSはボタンの中身を書き換えず、CSSの content で重ねない）。例（絵文字）：#unit-snap-toggle の🧲、#tool-eyedropper の💉。例外：data-sprite-icon="<ファイル名>" を持つボタンは、asset/sprite/<ファイル名>.js が読めて描けたときだけ、起動時に wiring/ToolIconWiring が中身を描いた canvas に入れ替える（置いていなければ中身のまま。#tool-select・#tool-vertex は中身が空）。ボタンとファイル名の対応はこの属性の1か所だけに書き、asset/sprite/ICONS.md はその写し（ボタンを足す・名前を変えるときは ICONS.md の表も直す。test/core/SpriteIconRules.list.test.js が突き合わせる）。値は英小文字・数字・- だけで、id のあるボタンは id と同じ、id の無いボタンは「段の名前-値」。#unit-snap-unit-toggle の文字（今の単位の数字）は palette/UnitSnapGroup が書く（今のまま）。
     ・取り消し・やり直し・削除・結合のボタンは置かない（メニューバーの項目とキーで行う）。
 -->
 <html lang="ja">
@@ -89,7 +89,7 @@
             --color-loading-cover-background: rgba(0, 0, 0, 0.4); /* 読み込み中の覆いの地 */
             --color-shadow: rgba(0, 0, 0, 0.5);      /* メニューのプルダウン・?devのウィンドウ・線の設定の小パネルの影 */
             --color-modal-backdrop: var(--color-loading-cover-background); /* 出力（PNG）の小窓の後ろの覆いの地 */
-            --color-sprite-icon-backing: var(--color-text-muted); /* 「選択」「頂点の選択」のボタンの中の<canvas>の地 */
+            --color-sprite-icon-backing: var(--color-text-muted); /* スプライトのアイコン（data-sprite-iconのボタンの中の<canvas>）の地 */
             --color-red: #e00000;                    /* 下の2つの名前が指す赤 */
             --color-ruler-cursor-mark: var(--color-red); /* 定規のカーソル位置の印（main.jsが読む） */
             --color-color-note-slash: var(--color-red);  /* 色の欄の「色を表示できない」表示の赤の斜線 */
@@ -987,7 +987,7 @@
             border-color: var(--color-text-muted);
         }
         /* アイコンのみのボタン（.tool-btnと併用。押し込み・押せない・ホバーの見た目は.tool-btnのルールを使い、大きさと中央寄せだけを上書きする。
-           上端の2行・左のツールバーは32×32。アイコンはindex.htmlのボタンの中身の文字だけに書く） */
+           上端の2行・左のツールバーは32×32。アイコンの元はボタンの中身。data-sprite-iconのボタンはスプライトの<canvas>に替わることがある（先頭のコメント）） */
         .icon-btn {
             box-sizing: border-box;
             width: 32px;
@@ -1002,7 +1002,7 @@
             text-align: center;
         }
         /* .icon-btnのルールの後に置く（canvasのベースラインの隙間をなくす）。
-           <canvas>は#tool-select・#tool-vertexだけ（wiring/ToolIconWiringが入れる）。黒の矢印・白の矢印が暗い地でも見えるよう地を敷く（絵は変えない） */
+           <canvas>はdata-sprite-iconのボタンへwiring/ToolIconWiringが入れるスプライトのアイコン（CSSピクセルで20×20。大きさはJSが付ける）。黒・白の絵が暗い地でも見えるよう、すべてのスプライトのアイコンに地を敷く（絵は変えない） */
         .icon-btn canvas {
             display: block;
             background-color: var(--color-sprite-icon-backing);
@@ -1691,23 +1691,23 @@
                  押せない状態で始まるボタンの disabled と、閉じた状態で始まる「線の設定」のボタンの aria-expanded="false"・小パネルと覆いの hidden（開閉は palette/StrokeSettingsPanel が持つ）。
                  「塗りの設定」のボタンの aria-expanded="false"・小パネルと覆いの hidden・種類のボタンの aria-pressed="false" も同じ（開閉は palette/FillSettingsPanel が持つ） -->
             <div id="option-style-group" class="toolbar-group">
-                <button type="button" id="option-stroke-toggle" class="tool-btn icon-btn" title="線のあり／なしを切り替え" aria-pressed="false">🖊</button>
+                <button type="button" id="option-stroke-toggle" data-sprite-icon="option-stroke-toggle" class="tool-btn icon-btn" title="線のあり／なしを切り替え" aria-pressed="false">🖊</button>
                 <span id="option-stroke-color-frame" class="option-color-frame"><button type="button" id="option-stroke-color" class="option-color-button" title="線の色"><span class="option-color-checker color-checker"><span id="option-stroke-color-swatch" class="option-color-swatch"></span></span></button></span>
-                <button type="button" id="option-fill-toggle" class="tool-btn icon-btn" title="塗りのあり／なしを切り替え" aria-pressed="false">🪣</button>
+                <button type="button" id="option-fill-toggle" data-sprite-icon="option-fill-toggle" class="tool-btn icon-btn" title="塗りのあり／なしを切り替え" aria-pressed="false">🪣</button>
                 <span id="option-fill-color-frame" class="option-color-frame"><button type="button" id="option-fill-color" class="option-color-button" title="塗りの色"><span class="option-color-checker color-checker"><span id="option-fill-color-swatch" class="option-color-swatch"></span></span></button></span>
                 <span class="fill-settings">
-                    <button type="button" id="option-fill-settings" class="tool-btn icon-btn" title="塗りの設定" aria-expanded="false" aria-haspopup="true">▦</button>
+                    <button type="button" id="option-fill-settings" data-sprite-icon="option-fill-settings" class="tool-btn icon-btn" title="塗りの設定" aria-expanded="false" aria-haspopup="true">▦</button>
                     <div id="fill-settings-panel" class="fill-settings-panel" hidden>
                         <!-- 塗りの設定の小パネル。開閉・種類のボタンの押し込み・色の欄の表示は palette/FillSettingsPanel（importなし）が持つ。
-                             構成：塗りの種類の3つのボタン（button[data-fill-type]。押下は main.js の onTypeSelect → shapeStyleEditor.setFillType）と、
+                             構成：塗りの種類の3つのボタン（button[data-fill-type]。押下は main.js の onTypeSelect → shapeStyleEditor.setFillType。各ボタンは data-sprite-icon="fill-type-<値>" を持つ（決まりは先頭のコメント））と、
                              グラデーションの色の2つの欄（#fill-gradient-start／#fill-gradient-end。押下は main.js の onColorOpen → openStyleColorPicker('gradientStart'|'gradientEnd')）。
                              色の欄の構造は、オプションバーの塗りの色の欄（option-color-frame）と同じ -->
                         <div class="stroke-settings-section">
                             <div class="stroke-settings-heading">塗りの種類</div>
                             <div class="stroke-settings-buttons">
-                                <button type="button" class="tool-btn icon-btn" data-fill-type="solid" title="単色" aria-pressed="false">■</button>
-                                <button type="button" class="tool-btn icon-btn" data-fill-type="linear" title="線形のグラデーション" aria-pressed="false">線</button>
-                                <button type="button" class="tool-btn icon-btn" data-fill-type="radial" title="円形のグラデーション" aria-pressed="false">円</button>
+                                <button type="button" class="tool-btn icon-btn" data-fill-type="solid" data-sprite-icon="fill-type-solid" title="単色" aria-pressed="false">■</button>
+                                <button type="button" class="tool-btn icon-btn" data-fill-type="linear" data-sprite-icon="fill-type-linear" title="線形のグラデーション" aria-pressed="false">線</button>
+                                <button type="button" class="tool-btn icon-btn" data-fill-type="radial" data-sprite-icon="fill-type-radial" title="円形のグラデーション" aria-pressed="false">円</button>
                             </div>
                         </div>
                         <div class="stroke-settings-section">
@@ -1722,12 +1722,12 @@
                 <input type="number" id="option-stroke-width" min="1" max="100" step="1" title="線の太さ（1〜100の整数）">
                 <span class="option-unit">px</span>
                 <span class="stroke-settings">
-                    <button type="button" id="option-stroke-settings" class="tool-btn icon-btn" title="線の設定" aria-expanded="false" aria-haspopup="true">≡</button>
+                    <button type="button" id="option-stroke-settings" data-sprite-icon="option-stroke-settings" class="tool-btn icon-btn" title="線の設定" aria-expanded="false" aria-haspopup="true">≡</button>
                     <div id="stroke-settings-panel" class="stroke-settings-panel" hidden>
                         <!-- 線の設定の小パネル。開閉は palette/StrokeSettingsPanel（importなし）が持ち、小パネルの中の [data-stroke-option="<名前>"] の要素1つが選択の欄1つ、
                              その中の button[data-value] が選択肢（押し込みは aria-pressed、押せないは disabled を部品が当てる。押下は main.js の onOptionSelect[<名前>](data-value) へ通知される）。
                              選択の欄を足す手順（手順の本体はここだけ。StrokeSettingsPanel.js は変えない）：
-                             ①この小パネルに data-stroke-option="<名前>" の欄（見出しと data-value のボタン）を足す
+                             ①この小パネルに data-stroke-option="<名前>" の欄（見出しと data-value のボタン）を足す。ボタンに data-sprite-icon="stroke-<名前>-<値>" を付け、asset/sprite/ICONS.md の表に行を足す（決まりは先頭のコメント）
                              ②edit/StylePanelRules.js の strokeOptions の項目と typedef StrokeOptionsView（palette/StrokeSettingsPanel.js・palette/OptionBarStyleGroup.js の型は欄の名前を問わない汎用の型なので、欄を足しても直さない）
                              ③edit/ShapeStyleEditor.js の変更メソッド
                              ④main.js の onOptionSelect へ <名前>: (value) => … の1行
@@ -1735,25 +1735,25 @@
                         <div class="stroke-settings-section" data-stroke-option="position">
                             <div class="stroke-settings-heading">線の位置</div>
                             <div class="stroke-settings-buttons">
-                                <button type="button" class="tool-btn icon-btn" data-value="inside" title="内側" aria-pressed="false">内</button>
-                                <button type="button" class="tool-btn icon-btn" data-value="center" title="中央" aria-pressed="false">中</button>
-                                <button type="button" class="tool-btn icon-btn" data-value="outside" title="外側" aria-pressed="false">外</button>
+                                <button type="button" class="tool-btn icon-btn" data-value="inside" data-sprite-icon="stroke-position-inside" title="内側" aria-pressed="false">内</button>
+                                <button type="button" class="tool-btn icon-btn" data-value="center" data-sprite-icon="stroke-position-center" title="中央" aria-pressed="false">中</button>
+                                <button type="button" class="tool-btn icon-btn" data-value="outside" data-sprite-icon="stroke-position-outside" title="外側" aria-pressed="false">外</button>
                             </div>
                         </div>
                         <div class="stroke-settings-section" data-stroke-option="cap">
                             <div class="stroke-settings-heading">線の端</div>
                             <div class="stroke-settings-buttons">
-                                <button type="button" class="tool-btn icon-btn" data-value="butt" title="切り落とし" aria-pressed="false">切</button>
-                                <button type="button" class="tool-btn icon-btn" data-value="round" title="丸" aria-pressed="false">丸</button>
-                                <button type="button" class="tool-btn icon-btn" data-value="square" title="四角" aria-pressed="false">四</button>
+                                <button type="button" class="tool-btn icon-btn" data-value="butt" data-sprite-icon="stroke-cap-butt" title="切り落とし" aria-pressed="false">切</button>
+                                <button type="button" class="tool-btn icon-btn" data-value="round" data-sprite-icon="stroke-cap-round" title="丸" aria-pressed="false">丸</button>
+                                <button type="button" class="tool-btn icon-btn" data-value="square" data-sprite-icon="stroke-cap-square" title="四角" aria-pressed="false">四</button>
                             </div>
                         </div>
                         <div class="stroke-settings-section" data-stroke-option="join">
                             <div class="stroke-settings-heading">線の角</div>
                             <div class="stroke-settings-buttons">
-                                <button type="button" class="tool-btn icon-btn" data-value="miter" title="とがった角" aria-pressed="false">尖</button>
-                                <button type="button" class="tool-btn icon-btn" data-value="round" title="丸い角" aria-pressed="false">丸</button>
-                                <button type="button" class="tool-btn icon-btn" data-value="bevel" title="面取り" aria-pressed="false">面</button>
+                                <button type="button" class="tool-btn icon-btn" data-value="miter" data-sprite-icon="stroke-join-miter" title="とがった角" aria-pressed="false">尖</button>
+                                <button type="button" class="tool-btn icon-btn" data-value="round" data-sprite-icon="stroke-join-round" title="丸い角" aria-pressed="false">丸</button>
+                                <button type="button" class="tool-btn icon-btn" data-value="bevel" data-sprite-icon="stroke-join-bevel" title="面取り" aria-pressed="false">面</button>
                             </div>
                         </div>
                     </div>
@@ -1771,7 +1771,7 @@
             <div id="option-size-group" class="toolbar-group">
                 <span class="option-unit">W:</span>
                 <input type="number" id="option-size-width" step="any" title="幅（線の太さを含まない外枠の幅。入れた幅になるよう基準点を動かさずに伸び縮みする）">
-                <button type="button" id="option-size-lock" class="tool-btn icon-btn" title="幅と高さの比率を保つ" aria-pressed="false" disabled>🔒</button>
+                <button type="button" id="option-size-lock" data-sprite-icon="option-size-lock" class="tool-btn icon-btn" title="幅と高さの比率を保つ" aria-pressed="false" disabled>🔒</button>
                 <span class="option-unit">H:</span>
                 <input type="number" id="option-size-height" step="any" title="高さ（線の太さを含まない外枠の高さ。入れた高さになるよう基準点を動かさずに伸び縮みする）">
                 <span class="option-unit">px</span>
@@ -1791,23 +1791,23 @@
                     <button type="button" id="option-reference-s" class="option-reference-btn" data-reference-point="s" title="基準点：下中央" aria-pressed="false" disabled></button>
                     <button type="button" id="option-reference-se" class="option-reference-btn" data-reference-point="se" title="基準点：右下" aria-pressed="false" disabled></button>
                 </div>
-                <button type="button" id="option-flip-horizontal" class="tool-btn icon-btn" title="横に反転 (Shift+H)" disabled>⇆</button>
-                <button type="button" id="option-flip-vertical" class="tool-btn icon-btn" title="縦に反転 (Shift+V)" disabled>⇅</button>
+                <button type="button" id="option-flip-horizontal" data-sprite-icon="option-flip-horizontal" class="tool-btn icon-btn" title="横に反転 (Shift+H)" disabled>⇆</button>
+                <button type="button" id="option-flip-vertical" data-sprite-icon="option-flip-vertical" class="tool-btn icon-btn" title="縦に反転 (Shift+V)" disabled>⇅</button>
             </div>
             <!-- 整列・分布の8ボタンの記号（⬅ ↔ ➡ ⬆ ↕ ⬇ ⋯ ⋮）は文字で、各ボタンの中身の1か所だけに書く。環境によって絵文字表示になり、大きさがそろわないことがある -->
             <div id="option-align-group" class="toolbar-group">
-                <button type="button" id="option-align-left" class="tool-btn icon-btn" title="左へそろえる" disabled>⬅</button>
-                <button type="button" id="option-align-horizontal-center" class="tool-btn icon-btn" title="左右中央へそろえる" disabled>↔</button>
-                <button type="button" id="option-align-right" class="tool-btn icon-btn" title="右へそろえる" disabled>➡</button>
-                <button type="button" id="option-align-top" class="tool-btn icon-btn" title="上へそろえる" disabled>⬆</button>
-                <button type="button" id="option-align-vertical-center" class="tool-btn icon-btn" title="上下中央へそろえる" disabled>↕</button>
-                <button type="button" id="option-align-bottom" class="tool-btn icon-btn" title="下へそろえる" disabled>⬇</button>
-                <button type="button" id="option-distribute-horizontal" class="tool-btn icon-btn" title="横方向に均等に並べる" disabled>⋯</button>
-                <button type="button" id="option-distribute-vertical" class="tool-btn icon-btn" title="縦方向に均等に並べる" disabled>⋮</button>
+                <button type="button" id="option-align-left" data-sprite-icon="option-align-left" class="tool-btn icon-btn" title="左へそろえる" disabled>⬅</button>
+                <button type="button" id="option-align-horizontal-center" data-sprite-icon="option-align-horizontal-center" class="tool-btn icon-btn" title="左右中央へそろえる" disabled>↔</button>
+                <button type="button" id="option-align-right" data-sprite-icon="option-align-right" class="tool-btn icon-btn" title="右へそろえる" disabled>➡</button>
+                <button type="button" id="option-align-top" data-sprite-icon="option-align-top" class="tool-btn icon-btn" title="上へそろえる" disabled>⬆</button>
+                <button type="button" id="option-align-vertical-center" data-sprite-icon="option-align-vertical-center" class="tool-btn icon-btn" title="上下中央へそろえる" disabled>↕</button>
+                <button type="button" id="option-align-bottom" data-sprite-icon="option-align-bottom" class="tool-btn icon-btn" title="下へそろえる" disabled>⬇</button>
+                <button type="button" id="option-distribute-horizontal" data-sprite-icon="option-distribute-horizontal" class="tool-btn icon-btn" title="横方向に均等に並べる" disabled>⋯</button>
+                <button type="button" id="option-distribute-vertical" data-sprite-icon="option-distribute-vertical" class="tool-btn icon-btn" title="縦方向に均等に並べる" disabled>⋮</button>
             </div>
             <div id="option-split-group" class="toolbar-group">
-                <button type="button" id="option-split-at-vertices" class="tool-btn icon-btn" title="分割（頂点の選択で選んだ点で線を切り分ける）" disabled>✂</button>
-                <button type="button" id="option-delete-segments" class="tool-btn icon-btn" title="区間を消す（頂点の選択で両端の点を選んだ区間を消す）" disabled>✕</button>
+                <button type="button" id="option-split-at-vertices" data-sprite-icon="option-split-at-vertices" class="tool-btn icon-btn" title="分割（頂点の選択で選んだ点で線を切り分ける）" disabled>✂</button>
+                <button type="button" id="option-delete-segments" data-sprite-icon="option-delete-segments" class="tool-btn icon-btn" title="区間を消す（頂点の選択で両端の点を選んだ区間を消す）" disabled>✕</button>
             </div>
             <div id="option-underlay-group" class="toolbar-group">
                 <span class="option-unit">X:</span><input type="number" id="option-underlay-x" step="any" title="下絵の左上のX座標">
@@ -1821,23 +1821,23 @@
     <nav id="left-toolbar" class="left-toolbar">
         <div class="tool-palette-group">
             <!-- 起動時は #tool-select だけに index.html で active を付ける（InputTracker の初期モードは選択で、JSの読み込み前も押し込みを見せるため。起動時の applyMode(OperationMode.SELECT) が同じ結果を同期する） -->
-            <button type="button" id="tool-select" class="tool-btn icon-btn active" title="選択 (V)"></button>
-            <button type="button" id="tool-vertex" class="tool-btn icon-btn" title="頂点の選択 (A)"></button>
-            <button type="button" id="tool-pan" class="tool-btn icon-btn" title="キャンバス移動 (H)">✋</button>
-            <button type="button" id="tool-eyedropper" class="tool-btn icon-btn" title="スポイト (I)">💉</button>
-            <button type="button" id="tool-fill" class="tool-btn icon-btn" title="塗りつぶし (F)">🪣</button>
-            <button type="button" id="tool-gradient" class="tool-btn icon-btn" title="グラデーション (G)">◐</button>
-            <button type="button" id="tool-underlay" class="tool-btn icon-btn" title="下絵 (U)">🖼</button>
+            <button type="button" id="tool-select" data-sprite-icon="tool-select" class="tool-btn icon-btn active" title="選択 (V)"></button>
+            <button type="button" id="tool-vertex" data-sprite-icon="tool-vertex" class="tool-btn icon-btn" title="頂点の選択 (A)"></button>
+            <button type="button" id="tool-pan" data-sprite-icon="tool-pan" class="tool-btn icon-btn" title="キャンバス移動 (H)">✋</button>
+            <button type="button" id="tool-eyedropper" data-sprite-icon="tool-eyedropper" class="tool-btn icon-btn" title="スポイト (I)">💉</button>
+            <button type="button" id="tool-fill" data-sprite-icon="tool-fill" class="tool-btn icon-btn" title="塗りつぶし (F)">🪣</button>
+            <button type="button" id="tool-gradient" data-sprite-icon="tool-gradient" class="tool-btn icon-btn" title="グラデーション (G)">◐</button>
+            <button type="button" id="tool-underlay" data-sprite-icon="tool-underlay" class="tool-btn icon-btn" title="下絵 (U)">🖼</button>
         </div>
         <div class="tool-palette-group">
-            <button type="button" id="tool-pen" class="tool-btn icon-btn" title="ペン (P / 1)">✒</button>
-            <button type="button" id="tool-freehand" class="tool-btn icon-btn" title="フリーハンド (P)">✎</button>
-            <button type="button" id="tool-curve" class="tool-btn icon-btn" title="曲線ツール (P / 2)">∿</button>
+            <button type="button" id="tool-pen" data-sprite-icon="tool-pen" class="tool-btn icon-btn" title="ペン (P / 1)">✒</button>
+            <button type="button" id="tool-freehand" data-sprite-icon="tool-freehand" class="tool-btn icon-btn" title="フリーハンド (P)">✎</button>
+            <button type="button" id="tool-curve" data-sprite-icon="tool-curve" class="tool-btn icon-btn" title="曲線ツール (P / 2)">∿</button>
         </div>
         <div class="tool-palette-group">
-            <button type="button" id="tool-arc" class="tool-btn icon-btn" title="弧 (3)">◠</button>
-            <button type="button" id="tool-rect" class="tool-btn icon-btn" title="矩形 (4)">▭</button>
-            <button type="button" id="tool-circle" class="tool-btn icon-btn" title="円 (5)">◯</button>
+            <button type="button" id="tool-arc" data-sprite-icon="tool-arc" class="tool-btn icon-btn" title="弧 (3)">◠</button>
+            <button type="button" id="tool-rect" data-sprite-icon="tool-rect" class="tool-btn icon-btn" title="矩形 (4)">▭</button>
+            <button type="button" id="tool-circle" data-sprite-icon="tool-circle" class="tool-btn icon-btn" title="円 (5)">◯</button>
         </div>
     </nav>
     <!-- 右のパネルの列へパネルを足す手順：この列へ、境目 div.side-panel-splitter とパネル section.side-panel を「パネル・境目・パネル…」の交互（先頭と末尾はパネル）になるよう足し、
@@ -1886,19 +1886,19 @@
         </div>
         <div class="status-bar-side status-bar-right">
             <div id="view-toggle-group" class="status-bar-group">
-                <button type="button" id="view-outline-toggle" class="tool-btn icon-btn" title="アウトライン表示 (Z)">▢</button>
-                <button type="button" id="view-background-toggle" class="tool-btn icon-btn" title="背景の白／黒を切り替え (X)">◐</button>
-                <button type="button" id="view-grid-toggle" class="tool-btn icon-btn" title="グリッドの表示 (C)">▦</button>
-                <button type="button" id="view-underlay-toggle" class="tool-btn icon-btn" title="下絵の表示 (B)">▣</button>
+                <button type="button" id="view-outline-toggle" data-sprite-icon="view-outline-toggle" class="tool-btn icon-btn" title="アウトライン表示 (Z)">▢</button>
+                <button type="button" id="view-background-toggle" data-sprite-icon="view-background-toggle" class="tool-btn icon-btn" title="背景の白／黒を切り替え (X)">◐</button>
+                <button type="button" id="view-grid-toggle" data-sprite-icon="view-grid-toggle" class="tool-btn icon-btn" title="グリッドの表示 (C)">▦</button>
+                <button type="button" id="view-underlay-toggle" data-sprite-icon="view-underlay-toggle" class="tool-btn icon-btn" title="下絵の表示 (B)">▣</button>
             </div>
             <div id="unit-snap-group" class="status-bar-group">
-                <button type="button" id="unit-snap-toggle" class="tool-btn icon-btn" title="スナップ">🧲</button>
+                <button type="button" id="unit-snap-toggle" data-sprite-icon="unit-snap-toggle" class="tool-btn icon-btn" title="スナップ">🧲</button>
                 <button type="button" id="unit-snap-unit-toggle" class="tool-btn icon-btn"></button>
             </div>
             <div class="status-bar-group">
                 <span id="view-zoom-display">100%</span>
-                <button type="button" id="view-fit" class="tool-btn icon-btn" title="全体を画面に収める">⛶</button>
-                <button type="button" id="view-reset" class="tool-btn icon-btn" title="表示をリセット (Ctrl+0)">🎯</button>
+                <button type="button" id="view-fit" data-sprite-icon="view-fit" class="tool-btn icon-btn" title="全体を画面に収める">⛶</button>
+                <button type="button" id="view-reset" data-sprite-icon="view-reset" class="tool-btn icon-btn" title="表示をリセット (Ctrl+0)">🎯</button>
             </div>
         </div>
     </footer>

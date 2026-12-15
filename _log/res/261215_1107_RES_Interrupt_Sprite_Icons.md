@@ -95,7 +95,7 @@
         *   テスト：`isSpriteIconFileName`（`tool-pen`・`option-align-horizontal-center`・`stroke-cap-round` は真。空・大文字・`_`・空白・`.`・`/`・`../x`・先頭/末尾/連続の `-`・文字列でない値は偽）、`pickDrawableSprite`（`{ default: { draw() {} } }` はその既定の export を返す。`null`・`undefined`・`{}`・`{ default: null }`・`{ default: { draw: 1 } }`・`{ default: {} }` は `null`。`bounds` が無くても返す）、`computeSpriteIconCanvasLayout`（1 → 20・20・1、2 → 40・2、1.5 → 30・1.5、1.33 → 27・1.35、0・負・`NaN`・`undefined`・`Infinity` → 1 とみなす）、`toResolutionMediaQuery`（2 → `(resolution: 2dppx)`、不正な値 → `(resolution: 1dppx)`）。
         *   `node --test`（`fail 0`）・`node tools/check-rules.js`（終了コード0）を確かめる。
         *   JSDoc の記載漏れが無いことを確かめる。本RESの「4. 詳細作業内容」のタスク1を記入する。開発資料に影響があれば2章『開発資料の更新予定』へ追記する（資料本体は直さない）。
-*   [ ] タスク2: `index.html` の対象の49個のボタンへ `data-sprite-icon` を付け、アイコンの決まりのコメントを直す
+*   [x] タスク2: `index.html` の対象の49個のボタンへ `data-sprite-icon` を付け、アイコンの決まりのコメントを直す
     *   **監査** : あり（ボタンとファイル名の対応の1か所を作る。今の照合を変えないことの確認が要る）
     *   **対象ファイル** :
         *   `./index.html` :（更新）
@@ -154,7 +154,10 @@
 
 ### タスク2: `index.html` の対象の49個のボタンへ `data-sprite-icon` を付け、アイコンの決まりのコメントを直す
 *   **作業内容** :
-    *   (未記入)
+    *   `index.html` の49個のボタンの開きタグへ `data-sprite-icon` を付けた（`id` のあるボタンは `id` の直後、小パネルは `data-fill-type`・`data-value` の直後）。一覧：`tool-select`・`tool-vertex`・`tool-pan`・`tool-eyedropper`・`tool-fill`・`tool-gradient`・`tool-underlay`・`tool-pen`・`tool-freehand`・`tool-curve`・`tool-arc`・`tool-rect`・`tool-circle`（13）／`option-stroke-toggle`・`option-fill-toggle`・`option-fill-settings`・`option-stroke-settings`・`option-size-lock`・`option-flip-horizontal`・`option-flip-vertical`・`option-align-left`・`-horizontal-center`・`-right`・`-top`・`-vertical-center`・`-bottom`・`option-distribute-horizontal`・`-vertical`・`option-split-at-vertices`・`option-delete-segments`（18）／`fill-type-solid`・`-linear`・`-radial`（3）／`stroke-position-inside`・`-center`・`-outside`、`stroke-cap-butt`・`-round`・`-square`、`stroke-join-miter`・`-round`・`-bevel`（9）／`view-outline-toggle`・`view-background-toggle`・`view-grid-toggle`・`view-underlay-toggle`・`unit-snap-toggle`・`view-fit`・`view-reset`（7）。計49（`grep -c data-sprite-icon index.html` が49）。`#unit-snap-unit-toggle`・色の欄・基準点・［外す］・メニュー・右のパネルの列・小窓には付けていない。
+    *   コメントを直した：先頭のコメント（5行目）、`.icon-btn` の直前、`.icon-btn canvas` の直前、`--color-sprite-icon-backing` の行、線の設定の小パネルの手順①、塗りの設定の小パネルの構成。いずれも指示の内容。HTML・CSS のコメントに `<button` の語は書いていない。
+    *   照合に当たらないこと：`ToolPalette` は `[id^="tool-"]`、`FillSettingsPanel` は `button[data-fill-type]`、`StrokeSettingsPanel` は `[data-stroke-option]`・`button[data-value]`、`FocusKeyYieldRules` は `aria-pressed` の有無、`OptionBarTransformGroup` は `[data-reference-point]` で見ており、`data-sprite-icon` は新しい属性名なのでどれにも当たらない（既存の属性・並びは変えていない。diff は49行の追加行とコメント6か所だけ）。
+    *   `node --test`：fail 0（6789件合格）。`node tools/check-rules.js`：終了コード0。
 
 ### タスク3: ファイル名の一覧 `asset/sprite/ICONS.md` と、一覧と `index.html` を突き合わせるテストを作る
 *   **作業内容** :
