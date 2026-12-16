@@ -372,6 +372,7 @@ export function toListIconImageValue(dataUrl)           // → `url("${dataUrl}"
 *   **作業内容** :
     *   `PROJECT_ARCHITECTURE.md` に更新予定の5項目を反映：1章 `asset/sprite/` の行、1章 `SpriteModuleWiring` の項（`ListIconRules` のファイル名を足す）、2章に一覧のアイコンの1行、3章「書き方」の `node:fs` 例外に `ListIconRules.list.test.js`、3章「アイコンとカーソルの絵」の項に一覧のアイコンの配線・規則・見せ方を足し、既存の話を「20×20のボタンのアイコン」と言い直した。`import-rules` の表は不変。
     *   `node tools/check-rules.js` 合格（違反0）、`node --test` 6949件 fail 0。
+    *   通しの監査の指摘で3章の項を修正：「15個の」の個数を消して `list-*.js` だけにし、2章の行と重なっていた「ファイル名」と「見せ方は `index.html` の CSS の塊」の記述を消した（`ListIconRules.js` は一辺・根へ書く名前だけを書く）。
 
 ## 5. 懸念事項・要確認ポイント
 * 計画時の確かめ：リポジトリの外に置いた `index.html` の写しへ、2章の CSS・クラスの変更と仮の行・仮の絵を入れ、Chrome（等倍・2倍）で測った。行27px・見出し24px・帯31px・ボタン22pxは、絵なし・全部あり・半分だけありのどれでも今と同じで、📤・🗑・目・鍵の列の位置も変わらなかった。実際の `main.js`・実際のスプライトJS・ほかのブラウザ・操作（押す・ドラッグ）は確かめていない。
@@ -379,4 +380,5 @@ export function toListIconImageValue(dataUrl)           // → `url("${dataUrl}"
 * 下の帯のボタンの幅：絵を置いたボタンは36px、置いていないボタンは「＋」と紙45px・「＋」とフォルダ49px・絵だけ33px。左右の余白と間は変えないので、幅はそろわない（高さはそろう）。
 * 下の帯のフォルダの絵の穴・鉤は、縮めず5×5のままにする（理由は2章の要件4）。小さい絵の中で大きく見えないか、テストプレイで見てほしい。
 * 置いていない15個のぶん、ブラウザがコンソールに404の行を出す（20×20のアイコン・カーソルの絵と同じ。アプリからの警告ではない）。
+* `index.html` の「下端の3つのボタン（ブラウザ標準のボタン）…太さ・余白はブラウザの既定のまま」のコメントは、今回より前から実態（5つのボタンに効く・余白は `padding` を指定している）とずれている。今回の範囲の外なので直していない。
 * 「関係する範囲」の外で読んだもの：`js/core/CursorSpriteImageRules.js`（データURLを CSS の値にする形）、`test/core/CursorSpriteRules.list.test.js`・`test/core/SpriteIconRules.test.js`（テストの形）、`tools/check-rules.js` の先頭（検査の範囲）、`js/palette/SidePanelColumn.js` の `is-collapsed` の行（同じクラス名が別の要素で使われていて、ぶつからないことの確かめ）。
