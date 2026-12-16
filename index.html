@@ -22,7 +22,9 @@
            領域を狭めるときに直すのは、上端の--canvas-area-top（ここ）と左端の--canvas-area-left（下のbody）の2行。
            JSはこれらの領域の寸法の数値（px）を持たず、大きさが要るときはDOMの実測（clientWidth・clientHeightなど）で求める */
         :root {
-            --toolbar-height: 80px;          /* 上端の2行の高さ（2行固定。各行はこの半分。半分を別の値（40pxなど）に写して作らず、calc(var(--toolbar-height) / 2)の式のまま使う） */
+            --toolbar-height: 64px;          /* 上端の2行の高さ（2行固定。各行はこの半分。半分を別の値（32pxなど）に写して作らず、calc(var(--toolbar-height) / 2)の式のまま使う） */
+            --menu-name-height: 24px;        /* 1行目のメニューの名前の高さ（行の真ん中に出る。1行の高さより低くする） */
+            --option-button-height: 26px;    /* 2行目に直接並ぶボタンの高さ（アイコンのボタン・［外す］・基準点の3×3の並び全体。小パネルの中のボタンは32×32のまま。1行の高さより低くする） */
             --left-toolbar-width: 44px;      /* 左のツールバーの幅（右の罫線1pxを含む。唯一の定義箇所） */
             --statusbar-height: 28px;        /* ステータスバーの高さ（1行固定） */
             --ruler-size: 20px;              /* 定規の太さ（横の定規の高さ・縦の定規の幅。唯一の定義箇所） */
@@ -151,7 +153,7 @@
             --canvas-area-right: 0px;
         }
         /* 右のパネルの列（画面の右端に固定。フロートウィンドウではなくWindowManagerの対象外）。上端の2行の下からステータスバーの上まで、
-           幅--item-list-width（左の罫線1pxを含む）。1280×800ではx 1040〜1280、y 80〜772。中身は「パネル・境目・パネル…」の交互の並び。
+           幅--item-list-width（左の罫線1pxを含む）。1280×800ではx 1040〜1280、y 64〜772。中身は「パネル・境目・パネル…」の交互の並び。
            重なりはツールバー・定規と同じ8（キャンバス1・覆い5より前面、フロートウィンドウ10以上より背面）。
            Tabで隠す間はvisibility: hidden（displayにしない：高さの配分・折りたたみ・スクロール位置が失われるのを避ける。マウスの操作も受けない）。
            頻繁には使わない機能は、この列へパネルを足して置く */
@@ -690,8 +692,12 @@
         .menu-bar {
             z-index: 2;
         }
+        .menu {
+            display: flex;
+        }
         .menu-name {
-            padding: 4px 10px;
+            height: var(--menu-name-height);
+            padding: 0 10px;
             font-size: 13px;
             color: var(--color-text);
             border: 1px solid transparent;
@@ -786,6 +792,7 @@
            開いている間は.toolbar.is-stroke-settings-openで上端の2行の重なりを上げ、小パネル・覆いを定規・左のツールバー・右のパネルの列・ステータスバー（8）・?devの確認用ウィンドウ（10以上）より手前に出す（.is-menu-openと同じ理由） */
         .stroke-settings,
         .fill-settings {
+            display: flex;
             flex: none;
         }
         .stroke-settings-panel,
@@ -941,7 +948,7 @@
             gap: 8px;
         }
         /* 左のツールバー（画面の左端に固定。ドラッグで動かない。フロートウィンドウではなくWindowManagerの対象外。常に押せる＝半透明にしない）。
-           上端の2行の下からステータスバーの上まで、幅--left-toolbar-width（右の罫線1pxを含む）。1280×800ではx 0〜44、y 80〜772。
+           上端の2行の下からステータスバーの上まで、幅--left-toolbar-width（右の罫線1pxを含む）。1280×800ではx 0〜44、y 64〜772。
            ボタン（32px）は中央に縦に並ぶ。重なりは上端の2行・定規と同じ8（キャンバス1・覆い5より前面、フロートウィンドウ10以上より背面）。
            Tabで隠す間はvisibility: hidden（場所は占めるが見えず、マウスの操作も受けない）。
            見出し（.window-header）・×は無い（フロートウィンドウではない）。 */
@@ -1018,7 +1025,7 @@
             border-color: var(--color-text-muted);
         }
         /* アイコンのみのボタン（.tool-btnと併用。押し込み・押せない・ホバーの見た目は.tool-btnのルールを使い、大きさと中央寄せだけを上書きする。
-           上端の2行・左のツールバーは32×32。アイコンの元はボタンの中身。data-sprite-iconのボタンはスプライトの<canvas>に替わることがある（先頭のコメント）） */
+           左のツールバー・小パネルの中は32×32（オプションバーに直接並ぶものは下の規則で幅32×高さ--option-button-height）。アイコンの元はボタンの中身。data-sprite-iconのボタンはスプライトの<canvas>に替わることがある（先頭のコメント）） */
         .icon-btn {
             box-sizing: border-box;
             width: 32px;
@@ -1031,6 +1038,15 @@
             font-size: 16px;
             line-height: 1;
             text-align: center;
+        }
+        /* オプションバー（2行目）に直接並ぶボタン（アイコンのボタン・［外す］・塗りの設定・線の設定）の高さ。直接の子だけに当て、開いた小パネルの中のボタン（32×32）・左のツールバー・ステータスバーなどには効かせない。
+           上下の余白は持たない（［外す］の文字を真ん中に出す）。幅・左右の余白・文字の大きさは変えない */
+        .toolbar-group > .tool-btn,
+        .fill-settings > .tool-btn,
+        .stroke-settings > .tool-btn {
+            height: var(--option-button-height);
+            padding-top: 0;
+            padding-bottom: 0;
         }
         /* .icon-btnのルールの後に置く（canvasのベースラインの隙間をなくす）。
            <canvas>はdata-sprite-iconのボタンへwiring/ToolIconWiringが入れるスプライトのアイコン（CSSピクセルで20×20。大きさはJSが付ける）。地は敷かない（<canvas>の背景は透明で、ボタンの地・ホバー・押し込みの見た目がそのまま見える）。暗い地で見える色で描くのはスプライトの側 */
@@ -1480,25 +1496,25 @@
             height: 24px;
             user-select: text;
         }
-        /* 基準点の3×3のボタンの並び（32×32。.toolbar-groupのflex・gapの中で1つの項目として縮まない） */
+        /* 基準点の3×3のボタンの並び（幅32×高さ--option-button-height。.toolbar-groupのflex・gapの中で1つの項目として縮まない） */
         .option-reference-grid {
             display: grid;
             grid-template-columns: repeat(3, 10px);
-            grid-template-rows: repeat(3, 10px);
+            grid-template-rows: repeat(3, calc((var(--option-button-height) - 2px) / 3));
             gap: 1px;
             flex: none;
         }
         .option-reference-btn {
             box-sizing: border-box;
             width: 10px;
-            height: 10px;
+            height: 100%;
             padding: 0;
             border: 1px solid var(--color-text-muted);
             border-radius: 1px;
             background-color: var(--color-input-background);
             cursor: pointer;
         }
-        /* 基準点の押し込み（10×10のマスで見えるよう、地と枠をどちらも強調の青にする） */
+        /* 基準点の押し込み（幅10×高さ8のマスで見えるよう、地と枠をどちらも強調の青にする） */
         .option-reference-btn[aria-pressed="true"] {
             background-color: var(--color-accent);
             border-color: var(--color-accent);
@@ -1523,15 +1539,14 @@
         }
         /* ツールバーの各行の幅の見積もり（1280px幅）：
            1行目：左右の余白16px＋メニューバー約230px（名前4つ約218px＝左右の余白10px×2＋枠1px×2＋13pxの文字で「ファイル」約52px・「編集」「パス」「表示」各約26px、名前の間のgap4px×3）＝約246px。
-           2行目（出すまとまりだけを左から詰める。区切り17px（罫線1px＋余白8px×2）は出ているまとまりの間だけ）：
-             選択（いちばん多い）＝16＋スタイル約254（約218＋「線の設定」のボタン32px＋gap4px）＋17＋位置約154（X:約15px＋欄56px＋Y:約15px＋欄56px＋gap4px×3）＋17＋大きさ約210（W:約15px＋欄56px＋鍵32px＋H:約15px＋欄56px＋px約16px＋gap4px×5）＋17＋変形約188（∠約10px＋欄56px＋°約6px＋基準点の3×3の32px＋反転32px×2＋gap4px×5）＋17＋整列・分布284（ボタン32×8＋間隔4×7）＝約1174px。
-             頂点の選択＝16＋位置約154＋17＋分割約68（ボタン32×2＋間隔4）＝約255px。
-             図形を描くツール・スポイト・グラデーション＝16＋スタイル約254＝約270px。キャンバス移動＝16px（まとまりなし）。
-             フリーハンド＝16＋スタイル約254＋17＋フリーハンド約102（精度:約30px＋欄56px＋px約16px＋gap4px×2）＝約389px。
-             下絵＝16＋下絵約454（X:約15px＋欄56px＋Y:約15px＋欄56px＋倍率:約36px＋欄56px＋%約12px＋不透明度:約60px＋欄56px＋%約12px＋［外す］約40px＋gap4px×10）＝約470px。
+           2行目（出すまとまりだけを左から詰める。実測。区切り17px（罫線1px＋余白8px×2）は出ているまとまりの間だけ。まとまりの幅は区切りを含まない）：
+             まとまりの幅：スタイル約289px（約218px＋「塗りの設定」のボタン32px＋gap4px＋「線の設定」のボタン32px＋gap4px）・位置約144px・大きさ約203px・変形約188px（∠約10px＋欄56px＋°約6px＋基準点の3×3の32px＋反転32px×2＋gap4px×5）・整列と分布約284px（ボタン32×8＋間隔4×7）・分割約68px（ボタン32×2＋間隔4）・フリーハンド約105px・下絵約432px。
+             選択（いちばん多い）＝約1192px（スタイル・位置・大きさ・変形・整列と分布）。頂点の選択＝約245px（位置・分割）。
+             図形を描くツール・スポイト・グラデーション＝約305px（スタイル）。キャンバス移動＝16px（まとまりなし）。
+             フリーハンド＝約427px（スタイル・フリーハンド）。下絵＝約448px（下絵）。
            どのツールでも1280pxに収まる。幅が足りないときは行ごとに右のまとまりから切れる（.toolbar-rowのoverflow: hidden） */
         /* 開発者向け確認用ウィンドウ（?dev時のみ表示）。
-           キャンバスの領域の左上から余白を空ける。1280×800ではx 72〜434、y 108〜。左のツールバー・右のパネルの列に重ならない */
+           キャンバスの領域の左上から余白を空ける。1280×800ではx 72〜434、y 92〜。左のツールバー・右のパネルの列に重ならない */
         #window-dev-panel {
             top: var(--float-window-top);
             left: var(--float-window-left);
