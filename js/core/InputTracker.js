@@ -1,12 +1,12 @@
 /**
  * 責務：ユーザー入力（図形作成（ペンでは点を打って続けて引く・押したまま引いてヒゲを出す・フリーハンドでは押して引いた跡を集めて補助へ渡す）・選択・範囲選択・本体ドラッグ・ハンドルドラッグ・頂点の複数選択とまとめ移動・外枠のハンドルでの拡大縮小・外枠の角の外側での回転・「下絵」ツールでの下絵の移動・拡大縮小（位置・倍率は注入の口へ渡すだけ）・頂点の選択でのヒゲを引く操作・Altの入口（頂点の選択・ペン）の押下の振り分けと点の切り替えのドラッグ・パン・ズーム。キーはスペースパンのみ）の解釈と
- * Model・ビュー変換への反映（修飾キーの読み取りは、規則の関数へ渡すこと、Ctrlを今働くツール（Ctrlの間だけ選択と頂点の選択を入れ替えたもの）の規則（ModeSwapRules）へ渡すこと、Altで注入された複製を呼ぶかを決めること、Ctrlの間に吸い付き（結合する吸い付き・吸い付くだけ）の照会を省くこと、Shiftで線を引いている途中の向きを限定するかを決めること、ペンのヒゲのドラッグでShift・Alt・Ctrlを規則の関数（resolvePenHandles・resolveUnitSnapStep）へ渡すこと、拡大縮小のドラッグでShift・Alt・Ctrlを規則の関数へ渡すこと、回転のドラッグでShiftを規則の関数へ渡すこと、グラデーションのドラッグでShift・Ctrlを規則の関数へ渡すこと、下絵のドラッグでShift・Altを規則の関数へ渡すこと、塗りつぶしツールのクリックでShift・Altを規則の関数（resolveFillClickAction）へ渡すこと、ヒゲのドラッグでShift・Ctrlを規則の関数（resolveBezierHandleDragPoint・resolveUnitSnapStep）へ、Altを図形のcreateWithBezierHandleへ渡すことにだけ使う。待ち受け中のクリックと塗りつぶしツールのモードのクリックは当たった図形のidを注入された補助へ渡すだけ）、状態依存の操作（一括削除・取消・全選択・進行中操作の中断・線を引いている途中の最後の点の削除と終える）の公開、編集操作の開始・確定の通知（注入された記録先へ）、
+ * Model・ビュー変換への反映（修飾キーの読み取りは、規則の関数へ渡すこと、Ctrlを今働くツール（Ctrlの間だけ選択と頂点の選択を入れ替えたもの）の規則（ModeSwapRules）へ渡すこと、Altで注入された複製を呼ぶかを決めること、Ctrlの間に吸い付き（結合する吸い付き・吸い付くだけ）の照会を省くこと（選択・頂点の選択のドラッグでは、持ち替えに使ったCtrlを押し続けている間を除く。ModeSwapRules.isSnapSuppressed）、Shiftで線を引いている途中の向きを限定するかを決めること、ペンのヒゲのドラッグでShift・Alt・Ctrlを規則の関数（resolvePenHandles・resolveUnitSnapStep）へ渡すこと、拡大縮小のドラッグでShift・Alt・Ctrlを規則の関数へ渡すこと、回転のドラッグでShiftを規則の関数へ渡すこと、グラデーションのドラッグでShift・Ctrlを規則の関数へ渡すこと、下絵のドラッグでShift・Altを規則の関数へ渡すこと、塗りつぶしツールのクリックでShift・Altを規則の関数（resolveFillClickAction）へ渡すこと、ヒゲのドラッグでShift・Ctrlを規則の関数（resolveBezierHandleDragPoint・resolveUnitSnapStep）へ、Altを図形のcreateWithBezierHandleへ渡すことにだけ使う。待ち受け中のクリックと塗りつぶしツールのモードのクリックは当たった図形のidを注入された補助へ渡すだけ）、状態依存の操作（一括削除・取消・全選択・進行中操作の中断・線を引いている途中の最後の点の削除と終える）の公開、編集操作の開始・確定の通知（注入された記録先へ）、
  * および入力状態に応じたカーソル形状のキャンバスへの適用（形の判定は規則の関数へ渡すだけで本クラスは持たない）を担う。グラデーションのモードのホバー・クリックの選択・ハンドルの当たりは注入された位置を規則へ渡すだけ。
  */
 
 import { DragTracker } from './DragTracker.js';
 import { InputState, OperationMode, CANCELABLE_DRAG_STATES } from './InputModes.js';
-import { resolveEffectiveMode, dropsVertexSelection } from './ModeSwapRules.js';
+import { resolveEffectiveMode, dropsVertexSelection, startsWithSwapCtrl, keepsSwapCtrl, isSnapSuppressed, isReadoutSnapSuppressed } from './ModeSwapRules.js';
 import { isTextInputElement, isSpaceYieldedElement } from './FocusKeyYieldRules.js';
 import { SHAPE_TYPES } from './ShapeFactory.js';
 import { classifyPointHit, classifyPenAltPointHit, findFillToolHit } from './PointHitRules.js';
@@ -401,6 +401,7 @@ const NO_INPUT_ASSIST = Object.freeze({
 /**
  * マウスイベントでCtrl（macOSの⌘を含む）が押されているかを読み取る。
  * 用途は、スナップの一時無効（Ctrlの間は丸めない）、吸い付き（結合する吸い付き・吸い付くだけ）の省略。
+ * ただし選択・頂点の選択のドラッグでは、持ち替えに使ったCtrlを押し続けている間は止めない（本関数の値をModeSwapRules.isSnapSuppressedへ渡して決める。InputTrackerの#isDragSnapSuppressed）。
  * main.jsがCanvasCursorTracker・ModifierKeyTracker（keydown・keyupのイベントでも呼ばれる）などへ注入するためexportする（Ctrl（⌘を含む）の読み取りを二重に定義しないため）。
  * カーソルの場面に使うCtrlの読み取りで、ショートカットのCtrlはKeyboardShortcutsが別に読む。
  * 選択に足す・外す操作はCtrlではなくShift（event.shiftKey）で行う（macOSのCtrl＋クリックがブラウザの右クリックの扱いになる問題もこれで避ける）。
@@ -444,7 +445,7 @@ function readPointerModifiers(event) {
  * （結果の反映は#applySelectionChangeが受け渡す。頂点の選択のモードの範囲選択の確定では、範囲に入る頂点の組の収集をVertexHandleRulesへ、
  * 頂点の選択の次の状態の決定をSelectionRulesの頂点用の規則へ渡し、結果の反映は#applyVertexSelectionChangeが受け渡す）。
  * 本体ドラッグ（MOVING_SELECTION）では、追従のたびのイベントのshiftKeyとCtrl（hasCtrlModifier）も読み取るが、
- * 移動方向の限定はMoveDirectionRules、丸め（スナップ。Ctrlの間は丸めない）はUnitSnapRulesの関数へ渡すだけで本クラスは持たない。
+ * 移動方向の限定はMoveDirectionRules、丸め（スナップ。Ctrlの間は丸めない。持ち替えに使ったCtrlを押し続けている間を除く＝ModeSwapRules.isSnapSuppressed）はUnitSnapRulesの関数へ渡すだけで本クラスは持たない。
  * 押下時に外枠の基準点を1回だけ求めて控え、目標の移動量は基準点がスナップの目に乗るようにUnitSnapRulesの関数で丸める
  * （Shiftの横・縦は動かす軸だけ、斜めは移動量の丸め）。図形へは目標の移動量と反映済みの移動量の差分を渡す。
  * ペンの押したまま引く操作は、handleMouseDownの(5-1)でDragTrackerのセッション（閾値・click抑止'whenMoved'）を始め、待機でも線を引いている途中でも受ける
@@ -481,7 +482,8 @@ function readPointerModifiers(event) {
  * 注入された補助（EndpointSnapAssist。コンストラクタ第5引数）へ委ね、本クラスは呼ぶ場面の配線と吸い付きの表示（model.setSnapPoint/clearSnapPoint。
  * 結合する吸い付きか吸い付くだけかの別は補助のisVertexSnapへ問い合わせて渡す）の設定・消去のみを行う。
  * Ctrl（hasCtrlModifier）を押している間は、この吸い付きを照会せず表示も消す（図形作成の描き始めのclick・描いている途中と図形作成モードのIDLEのmousemove、
- * フリーハンドの押下・追従・解放、頂点のハンドルのドラッグ中。照会結果がnullのときと同じ経路を通る）。
+ * フリーハンドの押下・追従・解放、頂点のハンドルのドラッグ中。照会結果がnullのときと同じ経路を通る）。ただし頂点のハンドルのドラッグ中は、
+ * 持ち替えに使ったCtrlを押し続けている間を除く（#isDragSnapSuppressed。その間は照会して吸い付く）。
  * 吸い付きの規則（探索・距離・候補の選び方）・結果の組み立て・描く図形種別の判定は持たない。
  * 選択集合は、図形作成モードでもペン・曲線ツール・フリーハンドで描き終えたパス（と持ち替えで保った選択）があるときは空でない。描き始め（#beginDrawing）で前の選択を外す（描き込む先は残る）ので、
  * 描いている途中・描き終える時点の選択集合は空。ツールを持ち替えたとき選択集合を保つかはSelectionKeepRulesへ渡すだけで、本クラスは判定を持たず結果に従って外す・保つだけ。
@@ -489,7 +491,7 @@ function readPointerModifiers(event) {
  * 図形の作成で打つ点（描き始め・描いている途中の終点）は、吸い付かなかったときだけUnitSnapRulesのroundPointToUnitで
  * スナップの刻みへ丸める（吸い付いたときはその座標をそのまま使う。Ctrlの間・スナップOFFでは丸めない。図形種別の分岐は持たない）。
  * 頂点のハンドルのドラッグ（DRAGGING_HANDLE）では、吸い付かなかったとき、追従のたびにカーソル位置をUnitSnapRulesの関数で丸めた位置を、
- * 押したハンドル（アンカー）の目標にする（Ctrlの間は丸めない）。押下時のハンドル位置（図形のgetHandlePositionを
+ * 押したハンドル（アンカー）の目標にする（Ctrlの間は丸めない。持ち替えに使ったCtrlを押し続けている間を除く）。押下時のハンドル位置（図形のgetHandlePositionを
  * 図形種別によらずポリモーフィックに呼んで得る）は、ほかの頂点を同じ量だけ動かす基準。
  * 頂点の数によらず（1つのときも）、アンカーの移動量（目標−押下時の位置）を、押下時に組み立てた各頂点の押下時の位置へ足して、
  * 全頂点の更新（座標の組み立てはVertexDragRulesのbuildVertexDragUpdates）をmodel.updateVerticesへ1回で渡す（updateVertexは使わない。
@@ -858,6 +860,15 @@ export class InputTracker {
     #pressMode = null;
 
     /**
+     * 持ち替えに使った`Ctrl`を押し続けているか。押下（#beginPress）で「入れ替わって始めたか」（ModeSwapRules.startsWithSwapCtrl）に決め、
+     * 修飾キーの変化（observeModifiers。main.jsがModifierKeyTrackerの変化から同期に呼ぶ）で更新する（ModeSwapRules.keepsSwapCtrl。一度偽になったら押し直しても戻らない）。
+     * 真の間は、選択・頂点の選択のドラッグの`Ctrl`がスナップ・吸い付きを止めない（#isDragSnapSuppressed・isReadoutSnapSuppressed）。
+     * 作業データ・履歴・ブラウザの保存先・VectorModelに入れない。
+     * @type {boolean}
+     */
+    #isSwapCtrlHeld = false;
+
+    /**
      * 最後にキャンバスのカーソルへ当てたCSS cursorの値（#updateCursorが、変わったときだけ代入するための控え。まだ当てていないときはnull）。
      * @type {string|null}
      */
@@ -1203,6 +1214,32 @@ export class InputTracker {
     }
 
     /**
+     * 修飾キーの変化を受けて、持ち替えに使った`Ctrl`を押し続けているかを更新する（#isSwapCtrlHeld。決め方はModeSwapRules.keepsSwapCtrl）。
+     * main.jsがModifierKeyTrackerの変化から同期に呼ぶ（描画フレームへまとめると、1フレームの間に離して押し直したのを見落とすため）。
+     * wheelからは呼ばない（ピンチのctrlKeyを`Ctrl`と誤認しないため）。
+     * @param {{shift: boolean, alt: boolean, ctrl: boolean}} modifiers 修飾キーの今の状態
+     */
+    observeModifiers(modifiers) {
+        this.#isSwapCtrlHeld = keepsSwapCtrl(this.#isSwapCtrlHeld, modifiers.ctrl);
+    }
+
+    /**
+     * ステータスバーの座標のスナップを`Ctrl`が止めるか（決め方はModeSwapRules.isReadoutSnapSuppressed）。
+     * 元のツール・待ち受け中・左ドラッグ中か・持ち替えに使った`Ctrl`を押し続けているかを規則へ渡すだけ。
+     * @param {boolean} ctrl `Ctrl`（`⌘`を含む）を押しているか
+     * @returns {boolean} 止めるなら真
+     */
+    isReadoutSnapSuppressed(ctrl) {
+        return isReadoutSnapSuppressed({
+            baseMode: this.currentMode,
+            isPickingShape: this.#inputAssist.isPickingShape(),
+            isLeftDragging: this.#isLeftDragState(),
+            ctrl,
+            isSwapCtrlHeld: this.#isSwapCtrlHeld,
+        });
+    }
+
+    /**
      * 現在記憶している図形種別を返す。UI側がバリデーション後の実際の内部状態を読み返して表示を同期するために用いる。
      * @returns {string} 現在の図形種別（SHAPE_TYPESのいずれか）
      */
@@ -1353,7 +1390,18 @@ export class InputTracker {
             isPickingShape: this.#inputAssist.isPickingShape(),
         });
         this.#pressMode = { mode, isDown: true };
+        this.#isSwapCtrlHeld = startsWithSwapCtrl(this.currentMode, mode);
         this.#applyEffectiveMode(mode);
+    }
+
+    /**
+     * ドラッグの`Ctrl`がスナップ・吸い付きを止めるか（選択・頂点の選択のドラッグの追従で使う。決め方はModeSwapRules.isSnapSuppressed）。
+     * 持ち替えに使った`Ctrl`を押し続けている間は止めない。入れ替えなしで始めたドラッグは今までどおり`Ctrl`の間だけ止める。
+     * @param {MouseEvent} event 追従のイベント（mousemoveまたはwheel）
+     * @returns {boolean} 止めるなら真
+     */
+    #isDragSnapSuppressed(event) {
+        return isSnapSuppressed(hasCtrlModifier(event), this.#isSwapCtrlHeld);
     }
 
     /**
@@ -2782,7 +2830,8 @@ export class InputTracker {
      * 左ドラッグ中（閾値超過後）は、ズーム直後にホイールイベントの座標で#applyLeftDragUpdateを呼び、
      * ドラッグ対象をズーム後のカーソル位置へ追従し直す（パン中・閾値以前は何もしない。本体ドラッグではホイールイベントの
      * shiftKeyで移動方向を限定する。本体ドラッグ・頂点のハンドルのドラッグのどちらでも、ctrlKey・metaKey（Ctrl）が
-     * 押されていれば丸めを省き、端点のハンドルのドラッグでは端点への吸い付きの照会も省く）。範囲選択中は、押下点のワールド位置を
+     * 押されていれば丸めを省き、端点のハンドルのドラッグでは端点への吸い付きの照会も省く。持ち替えに使ったCtrlを押し続けている間を除く＝ModeSwapRules.isSnapSuppressed。
+     * wheelは#isSwapCtrlHeldを更新しない）。範囲選択中は、押下点のワールド位置を
      * 固定したまま選択矩形をズーム後のカーソル位置まで伸ばし直す。拡大縮小のドラッグ中は、ホイールイベントのshiftKey・altKey・Ctrlで
      * 倍率を求め直して追従し直す。回転のドラッグ中は、ホイールイベントのshiftKey（15度刻み）で角度を求め直して追従し直す
      * （回転ではaltKey・Ctrlは使わない）。
@@ -3323,7 +3372,7 @@ export class InputTracker {
      * 反映済みの移動量（#appliedMoveDelta）との差分を選択集合のうち変えられる図形へ一括で渡し（moveShapes。更新1回につき1回で、差分0でも呼ぶ。
      * 変更通知は1回）、反映済みの移動量を目標の移動量へ更新する。閾値分の移動量は閾値超過時の最初の更新でまとめて反映される。
      * Shiftを見るのは追従のたびの本イベント（mousemove・ドラッグ中のwheelのshiftKey。キーの購読はしない）。
-     * Ctrlも同じイベントで見る（#resolveMoveDeltaが丸めを省く）。目標の移動量は、#resolveMoveDeltaが押下時に控えた外枠の基準点（#unitSnapMoveReference）をスナップの目に乗せる量にする。
+     * Ctrlも同じイベントで見る（#resolveMoveDeltaが丸めを省く。持ち替えに使ったCtrlを押し続けている間を除く＝#isDragSnapSuppressed）。目標の移動量は、#resolveMoveDeltaが押下時に控えた外枠の基準点（#unitSnapMoveReference）をスナップの目に乗せる量にする。
      * ズーム直後のwheelでも同じ式で、ズーム後のカーソル位置へ追従し直す（Shiftを押している間は限定されたまま）。
      * MARQUEE_SELECTINGなら押下点（#marqueeAnchor）と現在のカーソル位置（いずれもワールド座標）を対角2点として
      * 選択矩形をModelへ設定する（正規化しない。選択集合は確定時まで変更しない）。
@@ -3341,11 +3390,11 @@ export class InputTracker {
      * ほかの頂点には、アンカーの移動量（アンカーの行き先-#unitSnapHandleOrigin。#unitSnapHandleOriginがnullなら0）を
      * それぞれの押下時の位置へ足した座標を渡す（選んでいる頂点すべてが同じだけ動く）。
      * 頂点を渡す前に、動かす点の数・端点かによらず注入された補助のfindVertexDragSnap(#dragEndpoint, 動かしている点を持つ図形のid, カーソル位置)で
-     * 吸い付きを照会して#dragSnapに保持・表示し、吸い付いていればその点の座標、いなければ、スナップの刻みで丸めたカーソル位置（丸めない条件は下）を頂点の座標にする（Ctrlの間は照会せず吸い付かない）。
+     * 吸い付きを照会して#dragSnapに保持・表示し、吸い付いていればその点の座標、いなければ、スナップの刻みで丸めたカーソル位置（丸めない条件は下）を頂点の座標にする（Ctrlの間は照会せず吸い付かない。持ち替えに使ったCtrlを押し続けている間を除く＝#isDragSnapSuppressed）。
      * 結合する吸い付き（端点への吸い付き）は動かす点が1つで端点のハンドルのとき（#dragEndpointがあるとき）だけで、吸い付くだけは押した点（アンカー）について常に照会する
      * （結果の種類は解釈しない）。結合する吸い付きを動かす点が1つのときに限るのは、2つ以上をまとめて動かして意図せず結合しないため
      * （吸い付くだけは結合しないので、この目的は保たれる）。座標の組はVertexDragRulesのbuildVertexDragUpdatesで組み立てる。
-     * 吸い付かなかったときは、カーソル位置をスナップの刻みで丸めた位置（roundPointToUnit。Ctrlの間・スナップOFFでは丸めずカーソル位置）を押した点の座標にする。
+     * 吸い付かなかったときは、カーソル位置をスナップの刻みで丸めた位置（roundPointToUnit。Ctrlの間（持ち替えに使ったCtrlを押し続けている間を除く）・スナップOFFでは丸めずカーソル位置）を押した点の座標にする。
      * #unitSnapHandleOriginがnull（通常は通らない退避）のときは、ほかの頂点の移動量が0になり、押した点だけが動く。Shiftは頂点のハンドルには効かせない。
      * トラックパッドのピンチはctrlKeyが真のwheelとして届くため、ドラッグ中のピンチの直後の追従のし直し（handleWheelから）だけは
      * 丸めず端点へも吸い付かない状態になり、次のmousemoveで戻る（許容）。
@@ -3409,7 +3458,7 @@ export class InputTracker {
         if (!anchor) {
             return;
         }
-        const suppressed = hasCtrlModifier(event);
+        const suppressed = this.#isDragSnapSuppressed(event);
         let target = { x, y };
         let snap = null;
         snap = suppressed ? null : this.#snapAssist.findVertexDragSnap(this.#dragEndpoint, this.#vertexDragOrigins.map((o) => o.shapeId), target);
@@ -3432,14 +3481,14 @@ export class InputTracker {
      * （UnitSnapRulesのroundMoveDeltaAtReferenceToUnit。押下時に控えた基準点#unitSnapMoveReferenceが目に乗るように丸める。
      * 横・縦の限定では動かす軸だけ乗せ、斜めは両軸を同じ量（刻みの倍数）。基準点が無いときは移動量の丸め）。
      * 丸めの刻みは注入された補助のgetUnitSnapStep()を、Ctrl（hasCtrlModifier。追従のイベントで見る）と組み合わせて
-     * UnitSnapRulesのresolveUnitSnapStepで決める（Ctrlの間は丸めない。Shiftの限定は効く）。
+     * UnitSnapRulesのresolveUnitSnapStepで決める（Ctrlの間は丸めない。持ち替えに使ったCtrlを押し続けている間を除く＝#isDragSnapSuppressed。Shiftの限定は効く）。
      * 押した位置からの移動量を毎回の追従のイベントで求め直すため、途中でShiftを離すとカーソルの位置へ戻り、押すとその時点から限定される。
      * @param {{dx: number, dy: number}} rawDelta 押した位置からの移動量（ワールド座標）
      * @param {MouseEvent} event カーソル位置とshiftKey・ctrlKey・metaKeyを持つ追従のイベント（mousemoveまたはwheel）
      * @returns {{dx: number, dy: number}} 加工後の目標の移動量
      */
     #resolveMoveDelta(rawDelta, event) {
-        const step = resolveUnitSnapStep(this.#inputAssist.getUnitSnapStep(), hasCtrlModifier(event));
+        const step = resolveUnitSnapStep(this.#inputAssist.getUnitSnapStep(), this.#isDragSnapSuppressed(event));
         const constrained = Boolean(event.shiftKey);
         const delta = constrained ? constrainMoveDirection(rawDelta.dx, rawDelta.dy) : rawDelta;
         return roundMoveDeltaAtReferenceToUnit(this.#unitSnapMoveReference, delta, constrained, step);
@@ -3447,7 +3496,7 @@ export class InputTracker {
 
     /**
      * 拡大縮小のドラッグの追従（#applyLeftDragUpdateから）。倍率と動かない点の計算・スナップの当て方・変換の組み立ては規則の関数
-     * （ScaleHandleRulesのcomputeBoundsScale・toScaleTransform）へ渡すだけ。刻みはresolveUnitSnapStep(getUnitSnapStep(), Ctrl)、
+     * （ScaleHandleRulesのcomputeBoundsScale・toScaleTransform）へ渡すだけ。刻みはresolveUnitSnapStep(getUnitSnapStep(), #isDragSnapSuppressed。持ち替えに使ったCtrlを押し続けている間は止めない)、
      * keepAspectはevent.shiftKey、fromCenterはevent.altKey（いずれも追従のイベントで読む）、previousは#scaleDrag.lastScale。
      * Shift・Alt・Ctrlは、押した・離しただけでは切り替わらず、次の追従のイベント（mousemoveまたはドラッグ中のwheel）で変わる。
      * 求めた倍率でlastScaleを更新し、押下時のインスタンス（originals）それぞれにcreateTransformedで変換を当てた新しい図形を、
@@ -3466,7 +3515,7 @@ export class InputTracker {
             pointer: point,
             keepAspect: Boolean(event.shiftKey),
             fromCenter: Boolean(event.altKey),
-            step: resolveUnitSnapStep(this.#inputAssist.getUnitSnapStep(), hasCtrlModifier(event)),
+            step: resolveUnitSnapStep(this.#inputAssist.getUnitSnapStep(), this.#isDragSnapSuppressed(event)),
             previous: drag.lastScale,
         });
         drag.lastScale = { scaleX: scale.scaleX, scaleY: scale.scaleY };
@@ -3501,7 +3550,7 @@ export class InputTracker {
     /**
      * ヒゲを引くドラッグの追従（#applyLeftDragUpdateから）。#bezierHandleDragが無いときは何もしない。
      * 引いている先の計算（つかんだずれ・Shiftの45°・スナップの丸め）は規則の関数（BezierHandleRulesのresolveBezierHandleDragPoint）へ渡すだけ。
-     * Shift（constrain）・刻み（resolveUnitSnapStep(getUnitSnapStep(), Ctrlの有無)）・Alt（図形のcreateWithBezierHandleの第4引数breakSmooth）は、追従のたびのイベントから読む
+     * Shift（constrain）・刻み（resolveUnitSnapStep(getUnitSnapStep(), #isDragSnapSuppressed。Ctrlの有無。持ち替えに使ったCtrlを押し続けている間を除く)）・Alt（図形のcreateWithBezierHandleの第4引数breakSmooth）は、追従のたびのイベントから読む
      * （引いている間に押した・離したときも次の動きから効く。キーだけを押し替えても次に動かすまで見た目は変わらない）。吸い付きは照会しない。
      * 押下時の図形のインスタンス（#bezierHandleDrag.original）から毎回新しい図形を作り、model.replaceShapesKeepingIdsで同じidの位置へ差し替える（頂点の選択は保たれる）。
      * 作れなかった（nullが返った）ときは差し替えない。
@@ -3519,7 +3568,7 @@ export class InputTracker {
             pressPoint: drag.pressPoint,
             pointer,
             constrain: Boolean(event.shiftKey),
-            step: resolveUnitSnapStep(this.#inputAssist.getUnitSnapStep(), hasCtrlModifier(event)),
+            step: resolveUnitSnapStep(this.#inputAssist.getUnitSnapStep(), this.#isDragSnapSuppressed(event)),
         });
         const next = drag.original.createWithBezierHandle(drag.name, point.x, point.y, Boolean(event.altKey));
         if (next === null) {
@@ -3532,7 +3581,7 @@ export class InputTracker {
      * 点の切り替えのドラッグの追従（#applyLeftDragUpdateから）。#anchorPullが無い・activeが偽なら何もしない。
      * 引いた先はBezierHandleRulesのresolveBezierHandleDragPointに、tip・pressPointとも点の位置（#anchorPull.anchor）を渡して求める
      * （目標が「点＋（カーソル−点）」＝カーソルそのものになり、出る側のヒゲの向きが点から今のカーソルへ向く。押した所を渡すと押した位置のずれだけ向きがずれる）。
-     * Shift（constrain）・刻み（resolveUnitSnapStep(getUnitSnapStep(), Ctrlの有無)）は追従のたびのイベントから読み、規則へ渡すだけ。ヒゲを引く計算は持たず、結果を補助のpreviewAnchorPullへ渡す。
+     * Shift（constrain）・刻み（resolveUnitSnapStep(getUnitSnapStep(), #isDragSnapSuppressed。Ctrlの有無。持ち替えに使ったCtrlを押し続けている間を除く)）は追従のたびのイベントから読み、規則へ渡すだけ。ヒゲを引く計算は持たず、結果を補助のpreviewAnchorPullへ渡す。
      * @param {MouseEvent} event カーソル位置とshiftKey・ctrlKey・metaKeyを持つイベント（mousemoveまたはwheel）
      * @param {{x: number, y: number}} pointer カーソル位置（ワールド座標）
      */
@@ -3547,7 +3596,7 @@ export class InputTracker {
             pressPoint: pull.anchor,
             pointer,
             constrain: Boolean(event.shiftKey),
-            step: resolveUnitSnapStep(this.#inputAssist.getUnitSnapStep(), hasCtrlModifier(event)),
+            step: resolveUnitSnapStep(this.#inputAssist.getUnitSnapStep(), this.#isDragSnapSuppressed(event)),
         });
         this.#inputAssist.previewAnchorPull(point);
     }

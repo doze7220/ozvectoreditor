@@ -6,7 +6,7 @@
 
 /**
  * 刻みが丸めに使える値か（正の有限の数値か）を判定する。モジュール内だけで使う（exportしない）。
- * `null`（スナップOFF・`Ctrl`を押している間）やその他の値は丸めない刻みとして扱う。
+ * `null`（スナップOFF・`Ctrl`でスナップを止めている間）やその他の値は丸めない刻みとして扱う。
  * @param {*} step 刻み
  * @returns {boolean} 正の有限の数値なら true
  */
@@ -29,7 +29,7 @@ function roundScalarToUnit(value, step) {
 
 /**
  * 今効いている刻みと「一時無効か」を組み合わせて、実際に丸めに使う刻みを返す（この組み合わせを行う唯一の箇所）。
- * `suppressed`は呼び出し側が読んだ`Ctrl`（`⌘`を含む）の有無。一時無効にする修飾キーは`Ctrl`だけで、`Ctrl`以外の修飾キーでの一時無効・キーの購読による即時の反映は持たない
+ * `suppressed`は呼び出し側が決めた「`Ctrl`（`⌘`を含む）でスナップを止めるか」（選択・頂点の選択のドラッグとステータスバーの座標は、持ち替えに使った`Ctrl`を押し続けている間は止めない。決め方は`ModeSwapRules`の`isSnapSuppressed`・`isReadoutSnapSuppressed`。ほかは`Ctrl`の有無そのもの）。一時無効にする修飾キーは`Ctrl`だけで、`Ctrl`以外の修飾キーでの一時無効・キーの購読による即時の反映は持たない
  * （`Ctrl`を押した・離しただけでは反映せず、次のマウスの移動・wheelで切り替わる）。スナップのON/OFFを切り替える専用のキーは無い（切り替えは`UnitSnapGroup`のボタン）。
  * @param {number|null} activeStep 今効いている刻み（`null`＝スナップOFF）
  * @param {boolean} suppressed 一時無効か（真なら丸めない）
@@ -113,7 +113,7 @@ export function roundConstrainedDeltaToUnit(delta, step) {
  * (e) 基準点`origin`に、向きを限定した移動量`delta`を丸めた移動量を足した位置を返す（線を引く途中の`Shift`が使う）。
  * `delta`は`MoveDirectionRules.constrainMoveDirection`の結果を想定し、`roundConstrainedDeltaToUnit`で丸める（限定した向きが崩れない）。
  * 基準点が刻みの倍数なら結果も刻みの倍数になる。基準点が小数の座標でも小数の部分が保たれる。
- * 刻みが正の有限の数値でないとき（`null`＝スナップOFF・`Ctrl`の間を含む）は丸めず`origin + delta`を返す。
+ * 刻みが正の有限の数値でないとき（`null`＝スナップOFF・`Ctrl`でスナップを止めている間を含む）は丸めず`origin + delta`を返す。
  * 使う側：線を引く途中の`Shift`のほか、グラデーションのツールの引いている点・引き直しの線（`GradientToolRules`）。
  * 結果に`-0`は含めない。引数を書き換えない。`MoveDirectionRules`をimportしない。
  * @param {{x: number, y: number}} origin 基準点（最後に打った点）
@@ -132,7 +132,7 @@ export function roundConstrainedPointFromOriginToUnit(origin, delta, step) {
  * (f) 本体ドラッグで、押した位置からの移動量を「外枠の基準点が刻みの倍数に乗る」移動量へ直す。
  * 基準点`reference`は押下時に控えた外枠の上の点（位置の欄の基準点）。`reference + delta`を丸めた点との差を移動量として返す。
  * 判定の順：
- * 1. 刻みが正の有限の数値でない（`null`＝スナップOFF・`Ctrl`の間を含む）：丸めず`{ dx: delta.dx, dy: delta.dy }`（入力のまま）。
+ * 1. 刻みが正の有限の数値でない（`null`＝スナップOFF・`Ctrl`でスナップを止めている間を含む）：丸めず`{ dx: delta.dx, dy: delta.dy }`（入力のまま）。
  * 2. `reference`が`null`（外枠が得られない退避。通常は通らない）：`constrained`なら`roundConstrainedDeltaToUnit`、そうでなければ`roundDeltaToUnit`（移動量の丸め）。
  * 3. `constrained`が偽：`p = roundPointToUnit(reference + delta)`として`{ dx: p.x − reference.x, dy: p.y − reference.y }`（両軸とも基準点が刻みの目に乗る）。
  * 4. `constrained`が真：

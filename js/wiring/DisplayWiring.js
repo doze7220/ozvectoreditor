@@ -28,6 +28,8 @@ export class DisplayWiring {
     #cursorTracker;
     /** @type {HTMLCanvasElement} キャンバス要素（全体表示の領域の大きさ） */
     #canvas;
+    /** @type {(ctrl: boolean) => boolean} 座標の表示のスナップを`Ctrl`が止めるかの照会（`InputTracker.isReadoutSnapSuppressed`。判定は規則の側） */
+    #isReadoutSnapSuppressed;
     /** @type {ShapeExtentReader} 選択中の図形の外枠の照会 */
     #shapeExtentReader;
     /** @type {HTMLElement} カーソル位置の座標の表示要素 */
@@ -50,14 +52,16 @@ export class DisplayWiring {
      * @param {Object} deps.unitSnapSettings UnitSnapSettings（スナップの設定・onChange・各切り替え）
      * @param {Object} deps.cursorTracker CanvasCursorTracker（カーソル位置・Ctrlの記録・onChange）
      * @param {HTMLCanvasElement} deps.canvas キャンバス要素（全体表示の領域の大きさ）
+     * @param {(ctrl: boolean) => boolean} deps.isReadoutSnapSuppressed 座標の表示のスナップを`Ctrl`が止めるかの照会（`Ctrl`の押下を渡すと、止めるなら真）
      */
-    constructor({ model, viewTransform, displayState, unitSnapSettings, cursorTracker, canvas }) {
+    constructor({ model, viewTransform, displayState, unitSnapSettings, cursorTracker, canvas, isReadoutSnapSuppressed }) {
         this.#model = model;
         this.#viewTransform = viewTransform;
         this.#displayState = displayState;
         this.#unitSnapSettings = unitSnapSettings;
         this.#cursorTracker = cursorTracker;
         this.#canvas = canvas;
+        this.#isReadoutSnapSuppressed = isReadoutSnapSuppressed;
 
         // 外枠の照会（選択中の図形の大きさに使う）
         this.#shapeExtentReader = new ShapeExtentReader({ model: this.#model });
@@ -124,7 +128,8 @@ export class DisplayWiring {
      * ステータスバーのカーソル位置の座標（`#cursor-readout`）を、最後のカーソル位置から求め直して同期する。
      * cursorTracker.onChange・viewTransform.onChange・unitSnapSettings.onChangeに登録する
      * （ビュー変換・スナップの設定が変わったときも求め直す）。
-     * スナップがONで、最後のmousemoveでCtrlが押されていなかったときは、点を打つ位置と同じ規則（resolveUnitSnapStep・roundPointToUnit）で
+     * スナップがONで、`Ctrl`がスナップを止めていない（最後のmousemoveの`Ctrl`を注入の`isReadoutSnapSuppressed`に通した結果が偽。
+     * 持ち替えに使った`Ctrl`を押し続けている間は止めない）ときは、点を打つ位置と同じ規則（resolveUnitSnapStep・roundPointToUnit）で
      * 丸めた値を表示する。丸めるかの判定は規則の関数が持つ（world === nullの分岐は「位置なし」の受け渡し）。
      * 端点への吸い付きの結果は反映しない。定規の印（renderRulers）は丸めないカーソル位置のまま。
      * ドラッグ中・吸い付いているときは、表示（カーソル位置を丸めた値）と実際の点（本体ドラッグで外枠の基準点を目に乗せた位置・Shiftで向きを限定した位置・吸い付いた点など）が一致しないことがある（頂点のハンドルを引いている点は、吸い付かなければ表示と同じ）。
@@ -132,7 +137,7 @@ export class DisplayWiring {
      */
     #syncCursorReadout() {
         const world = this.#cursorTracker.getWorldPosition();
-        const step = resolveUnitSnapStep(this.#unitSnapSettings.getActiveStep(), this.#cursorTracker.isCtrlPressed());
+        const step = resolveUnitSnapStep(this.#unitSnapSettings.getActiveStep(), this.#isReadoutSnapSuppressed(this.#cursorTracker.isCtrlPressed()));
         this.#cursorReadoutEl.textContent = formatCursorReadout(world === null ? null : roundPointToUnit(world, step));
     }
 

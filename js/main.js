@@ -481,6 +481,8 @@ document.addEventListener('DOMContentLoaded', () => {
     displayState.onChange(requestPointerRefresh);
     underlayController.onChange(requestPointerRefresh);
     styleEyedropper.onChange(requestPointerRefresh);
+    // 持ち替えに使った`Ctrl`を押し続けているかの更新は、描画フレームへまとめず同期に呼ぶ（1フレームの間に離して押し直したのを見落とさないため）。判定し直しの予約より前の行に置く
+    modifierKeys.onChange(() => inputTracker.observeModifiers(modifierKeys.getState()));
     modifierKeys.onChange(requestPointerRefresh);
 
     // カーソル位置の追跡（キャンバス上の最後のカーソル位置と、その mousemove で Ctrl が押されていたか。
@@ -598,7 +600,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 6.5. 表示配線（実体は`wiring/DisplayWiring`。ステータスバーの表示・表示の切り替え・スナップ・左右のパネルの表示（Tab）・全体を画面に収めるの購読と`click`の登録を行う）
     // 同じ通知元（model・viewTransform・displayState）への登録順が通知の呼ばれる順に効くため、この位置（6.の後・7.の前）を動かさないこと
-    const displayWiring = new DisplayWiring({ model, viewTransform, displayState, unitSnapSettings, cursorTracker, canvas });
+    const displayWiring = new DisplayWiring({ model, viewTransform, displayState, unitSnapSettings, cursorTracker, canvas, isReadoutSnapSuppressed: (ctrl) => inputTracker.isReadoutSnapSuppressed(ctrl) });
     // DisplayWiringがbodyのクラス（float-windows-hidden）を付け外しした後に領域の大きさを読むため、DisplayWiringの生成の直後に登録する
     // （onChangeは登録順に呼ばれる）。一覧のパネルの出し入れでキャンバスの領域の右端が変わるのに追従する
     displayState.onChange(resizeAndRenderViews);

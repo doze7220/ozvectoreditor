@@ -192,7 +192,7 @@
         *   `PointerRefreshScheduler`：「実行中の`request()`を無視してよい理由」に、判定し直しは今働くツールと点の選択も変えるが、当たり・場面の判定より前に変え終えるので結果は古くならないことを足す。
         *   JSDoc：先頭の責務定義（3行以内のまま、修飾キーの読み取りに「`Ctrl`を`ModeSwapRules`へ渡すこと」を足す）・クラス・`currentMode`（元のツール）・`getMode`・`setMode`・`handleMouseLeave`・`handleMouseMove`（1690行「Ctrlで変えない」）・`refreshPointer`（「図形・選択に触れない」→点の選択の後始末がある）・`#updateIdlePointer`・`handleMouseDown`（1914行）・`handleClick`・`handleDoubleClick`・`#handleWindowBlur`・`#collectCurrentScaleFrame`・`#findBezierHandle`・`#commitMarquee`・`#classifyPoint`・`#vertexPresses`。`#applyEffectiveMode`のJSDocに要件1(d)の理由、`#pressMode`のJSDocに要件3のイベントの順を書く。コンストラクタ内のコメント（1034行「mouseleaveは点が入る位置の印を消すためだけに購読する」）も、印を消すことと、待機中に今働くツールを元のツールへ戻すことの2つのために購読する形に直す（「ホバーの強調は解除しない」は残す）。
         *   JSDocの記載漏れの確認、4章の記入、開発資料への影響の確認。
-*   [ ] タスク5: 持ち替えの`Ctrl`の間はスナップ・吸い付きを効かせる（ステータスバーの座標も）
+*   [x] タスク5: 持ち替えの`Ctrl`の間はスナップ・吸い付きを効かせる（ステータスバーの座標も）
     *   **監査** : あり（ロジックの変更・ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/core/InputTracker.js` : 更新
@@ -251,7 +251,12 @@
 
 ### タスク5: 持ち替えの`Ctrl`の間はスナップ・吸い付きを効かせる（ステータスバーの座標も）
 *   **作業内容** :
-    *   （未実施）
+    *   `InputTracker.js`：`ModeSwapRules`の4関数をimport。控え`#isSwapCtrlHeld`、公開`observeModifiers(modifiers)`・`isReadoutSnapSuppressed(ctrl)`、非公開`#isDragSnapSuppressed(event)`を足し、`#beginPress`に`this.#isSwapCtrlHeld = startsWithSwapCtrl(this.currentMode, mode)`を足した。`hasCtrlModifier(event)`を`#isDragSnapSuppressed(event)`に替えた5か所：`#applyLeftDragUpdate`（頂点のドラッグの`suppressed`）・`#resolveMoveDelta`・`#applyScaleUpdate`・`#applyBezierHandleUpdate`・`#applyAnchorPullUpdate`。グラデーション・作る・ペン・フリーハンドは変えていない。
+    *   `main.js`：`modifierKeys.onChange(requestPointerRefresh)`の前の行に`observeModifiers`を同期に呼ぶ購読（理由をコメント）、`DisplayWiring`の生成に`isReadoutSnapSuppressed`を渡した。
+    *   `DisplayWiring.js`：依存`isReadoutSnapSuppressed`（`@param`・フィールドのJSDoc）を足し、`#syncCursorReadout`で`cursorTracker.isCtrlPressed()`を通してから`resolveUnitSnapStep`へ渡す。JSDocを今の形に直した。
+    *   JSDocだけ：`InputTracker`（先頭の責務定義・`hasCtrlModifier`・クラス（本体ドラッグ・吸い付き・頂点のドラッグの丸め）・`handleWheel`・`#applyLeftDragUpdate`・`#resolveMoveDelta`・`#applyScaleUpdate`・`#applyBezierHandleUpdate`・`#applyAnchorPullUpdate`）、`UnitSnapRules`（`isRoundingStep`・`resolveUnitSnapStep`の`suppressed`・`roundConstrainedPointFromOriginToUnit`・`roundMoveDeltaAtReferenceToUnit`）、`BezierHandleRules.resolveBezierHandleDragPoint`、`CanvasCursorTracker`（クラス）。`GradientToolRules`は変えていない。
+    *   `node --test`：7021件 pass・fail 0。`node tools/check-rules.js`：違反0件。
+    *   開発資料への影響：なし（2章『開発資料の更新予定』のとおり。タスク6で反映）。
 
 ### タスク6: 開発資料へ反映する（最終の固定タスク）
 *   **作業内容** :
@@ -269,4 +274,5 @@
     *   `Shift`＋クリックで、画面の文字が青く選ばれない。
     *   `Ctrl`＋`Alt`の操作の後、ブラウザのメニューへフォーカスが移らない（`AltKeyGuard`は`Ctrl`と同時の`Alt`を止めないため）。
 *   **タスク2の補足**：`handleMouseMove`の「このホバー・カーソルの形はCtrlで変えない」・`handleMouseDown`の「Alt・Ctrlは見ない（複製）」は足す・外すではないため残した（タスク4・5で直す）。`readPointerModifiers`の`ctrl`は入れ替え用に残している。
+*   **タスク5の補足**：(1) `ModeSwapRules`の関数名と同名の公開メソッド`isReadoutSnapSuppressed`を`InputTracker`に置いたが、メソッド内の呼び出しはimportの関数を指す（メソッドはスコープに入らない）ので衝突しない。(2) `#applyLeftDragUpdate`の`@param event`の説明（1行）は、`Ctrl`の有無の使い道の記述のままにした。(3) `handleWheel`の追従し直しは`#isSwapCtrlHeld`を更新しない（ピンチの`ctrlKey`は押下中の値のまま）。(4) 目視：選択で`Ctrl`を押したまま点をドラッグ・ヒゲ・外枠を引くとスナップ・吸い付きが効き、持ち替えに使った`Ctrl`をドラッグの途中で離して押し直すと`#isSwapCtrlHeld`は偽のままなので、押し直した`Ctrl`の間はスナップ・吸い付きが止まる（離している間は効く）／ステータスバーの座標も、`Ctrl`を押したままのドラッグでは丸まり、押し直した間は丸めない。
 *   **タスク4の補足**：(1) `handleMouseDown`のパンの枝（Space・パンのモードの左押下）では`#pressMode = null`にした（計画書に無い1行）。パンの押下は今働くツールを決めないので、前の押下の控えが残ると続くclickの`#resumePressMode`が古いツールへ合わせ直すため。(2) `handleMouseMove`の`buttons`の判定は、数値でないとき（テスト用の疑似イベントなど）は見ない。(3) `#isSwapCtrlHeld`・`observeModifiers`・`isReadoutSnapSuppressed`・`#isDragSnapSuppressed`はタスク5。このタスクの間は、入れ替えで始めたドラッグの`Ctrl`もスナップを止める（今のまま）。(4) 目視：`Ctrl`を押しただけで点・ヒゲ・外枠の表示が切り替わるか、`Ctrl`＋クリックで点を選んだ直後に点の選択が消えないか、`Ctrl`を離すと元の表示へ戻るか。

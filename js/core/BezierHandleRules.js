@@ -86,7 +86,7 @@ export function hitTestBezierHandle(handles, point, tolerance) {
  * 目標＝押下時のヒゲの先＋（カーソル−押した所）（つかんだずれを保つ）。吸い付きは照会しない（呼び出し側もしない）。
  * `constrain`が偽なら`roundPointToUnit(目標, step)`。
  * 真なら`roundConstrainedPointFromOriginToUnit(anchor, constrainMoveDirection(目標−anchor), step)`（点からヒゲの先への向きを45°刻みにして丸める。限定→丸めの順。`GradientToolRules.resolveGradientHandleDragPoint`と同じ）。
- * `step`が`null`（スナップOFF・`Ctrl`の間）なら丸めない。
+ * `step`が`null`（スナップOFF・`Ctrl`でスナップを止めている間）なら丸めない。
  * @param {{anchor: {x: number, y: number}, tip: {x: number, y: number}, pressPoint: {x: number, y: number}, pointer: {x: number, y: number}, constrain: boolean, step: number|null}} params
  *   anchor：ヒゲが付く点（押下時）／tip：押下時のヒゲの先／pressPoint：押した所／pointer：今のカーソル位置／constrain：`Shift`／step：刻み
  * @returns {{x: number, y: number}} 引いている先
