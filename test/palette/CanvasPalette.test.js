@@ -700,6 +700,8 @@ describe('CanvasPalette 木の行・操作・帯のボタン', () => {
         assert.equal(folder.classes.current, false);
         assert.equal(folder.children[0].textContent, '▸');
         assert.equal(emptyFolder.children[0].textContent, '▾');
+        assert.equal(folder.children[0].classes['is-collapsed'], true);
+        assert.equal(emptyFolder.children[0].classes['is-collapsed'], false);
         assert.equal(folder.children[0].classes['is-empty'], false);
         assert.equal(emptyFolder.children[0].classes['is-empty'], true);
         assert.equal(folder.children[2].textContent, 'F');

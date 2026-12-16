@@ -304,7 +304,8 @@ const LOADING_TEXT = '読み込み中…';
  *     名前のボタンは`project`が`null`のとき押せず、📤は`isManageLocked`が真か`project`が`null`のとき押せず、🗑はそれに加えて`deletable`が偽のとき押せない。
  *   - `state.rows`の行を並びのまま作る（一覧の行はフォルダ・キャンバスだけ）。フォルダ＝［三角］［フォルダの絵］［名前］［📤］［🗑］、
  *     キャンバス＝［名前］［📤］［🗑］。字下げは行に深さを`--canvas-row-depth`として書くだけ（段の幅・上限は`index.html`の`:root`）。
- *     三角は`▸`（閉）／`▾`（開）で、中身が空なら`.is-empty`（見えない）。
+ *     三角は`▸`（閉）／`▾`（開）で、中身が空なら`.is-empty`（見えない）、閉じているとき`.is-collapsed`（CSSが絵を選ぶための印）。
+ *     三角・フォルダの絵・📤・🗑は、`asset/sprite/`に一覧のアイコンの絵があれば`index.html`のCSSがその絵に替えて見せる（この部品は知らない。文字とクラスを書くだけ）。
  *   - 注入の`isManageLocked(state)`が真：各行のボタン（開く・📤・🗑）・上のプロジェクトの行の📤・🗑と下端の2つのボタンを`disabled`属性で押せない状態にする（見た目は既存の`.tool-btn:disabled`・帯のボタンはCSS）。
  *     三角とフォルダの名前のボタン（開閉）は押せるまま。`deletable`が偽の行の🗑は常に`disabled`。
  *     判定は`core/MenuItemRules.isCanvasManageLocked`の1か所で、本クラスはロックの式を持たない（メニューの新規・開くと同じ関数）。
@@ -1153,6 +1154,7 @@ export class CanvasPalette {
                 'canvas-row-toggle', 'toggle', row.collapsed ? '▸' : '▾', row.collapsed ? '開く' : '閉じる', false
             );
             toggleButton.classList.toggle('is-empty', Boolean(row.isEmpty));
+            toggleButton.classList.toggle('is-collapsed', Boolean(row.collapsed));
             const icon = document.createElement('span');
             icon.className = 'item-row-folder-icon';
             before.push(toggleButton, icon);

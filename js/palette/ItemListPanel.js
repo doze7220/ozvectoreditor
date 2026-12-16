@@ -116,7 +116,7 @@
  * ■ 構成
  *   - ルート要素（`#item-list-panel`）の中の`#item-list`に、行（`<div class="item-row" data-item-id>`）を並べる。パネルの下端の`.item-list-footer`にフォルダを作るボタン`#item-list-add-group`・複合パスのボタン`#item-list-compound`・切り抜きのボタン`#item-list-clip`がある（`.item-list`の外）。複合パス・切り抜きのボタンの`disabled`・`aria-pressed`は`renderCompoundButton`・`renderClipButton`だけが書く。
  *   - 図形の行は`<canvas class="item-row-thumbnail">`と`<span class="item-row-name">`。名前は`textContent`・`title`だけで書く。
- *   - フォルダの行は`<span class="item-row-toggle">`（`▸`／`▾`。押せないときは`visibility: hidden`）・`<span class="item-row-folder-icon">`（CSSで描く絵。複合パスのフォルダには`is-compound`、切り抜きのフォルダには`is-clip`を付ける）・`<span class="item-row-name">`（サムネイルは無い）。形を貸している一番下の行（図形・フォルダとも）は名前の要素に`is-clip-base`を付ける（下線はCSS）。
+ *   - フォルダの行は`<span class="item-row-toggle">`（`▸`／`▾`。閉じているとき`is-collapsed`（CSSが絵を選ぶための印）。押せないときは`visibility: hidden`。三角・フォルダの絵・目・鍵は、`asset/sprite/`に一覧のアイコンの絵があれば`index.html`のCSSがその絵に替えて見せる。この部品は知らず、文字とクラスを書くだけ）・`<span class="item-row-folder-icon">`（CSSで描く絵。複合パスのフォルダには`is-compound`、切り抜きのフォルダには`is-clip`を付ける）・`<span class="item-row-name">`（サムネイルは無い）。形を貸している一番下の行（図形・フォルダとも）は名前の要素に`is-clip-base`を付ける（下線はCSS）。
  *   - すべての行の末尾に`<span class="item-row-states">`があり、目（`data-state-icon="visible"`）と鍵（`data-state-icon="lock"`）の`<span class="item-row-state">`が入る。隠れている行は`item-hidden`、目は`is-off`・`is-inherited`、鍵は`is-on`・`is-inherited`のクラスで書く（クラスの書き換えと押した通知だけで、表示・ロックの規則は持たない）。
  *   - アイコンの上の押下は`onRowPress`の第4引数で知らせ、クリックは行のクリックにせず`onStateIconClick`だけで知らせる。
  *   - 字下げはカスタムプロパティ`--row-indent`で行の左の余白に足す。弱い選択は`selected-in-group`、見えない行の印は`has-hidden-mark`のクラスで書く。
@@ -441,6 +441,7 @@ export class ItemListPanel {
                 const collapsed = row.collapsed === true;
                 if (entry.collapsed !== collapsed) {
                     entry.toggleElement.textContent = collapsed ? '▸' : '▾';
+                    entry.toggleElement.classList.toggle('is-collapsed', collapsed);
                     entry.collapsed = collapsed;
                 }
                 const canToggle = row.canToggle === true;

@@ -228,7 +228,7 @@ export function toListIconImageValue(dataUrl)           // → `url("${dataUrl}"
         *   2章「要件4」のとおり、`:root` の6つの変数、`.list-footer-folder-icon` のルール、`<span>` 4つのクラス、`.canvas-list-add-canvas-icon`・`.item-list-add-group-plus` の大きさ、5つのボタンの高さと上下の余白を直す。`--list-icon-size` はここでは足さない（タスク4）。
         *   コメントを今の形に合わせる：「CSSで描くフォルダの絵」（行の頭と下の帯が同じルールを使うこと）、「複合パス・切り抜きのボタン…」の幅の見積もり（「＋」とフォルダの絵のボタン約49px＋絵だけのボタン約33px×2＋間6px×2＝約127px）、高さを固定する理由（絵を置いたボタンと置いていないボタンが混ざっても帯の高さを変えない）。
         *   `item-row-folder-icon` が `index.html` のマークアップに残っていないことを `Grep` で確かめる（CSSには残る）。
-*   [ ] タスク3: フォルダの行の三角に、閉じている印のクラスを付ける
+*   [x] タスク3: フォルダの行の三角に、閉じている印のクラスを付ける
     *   **監査** : あり（2つのUI部品の変更。働きを変えないことの確認）
     *   **対象ファイル** :
         *   `./js/palette/CanvasPalette.js` :（更新）
@@ -332,7 +332,10 @@ export function toListIconImageValue(dataUrl)           // → `url("${dataUrl}"
 
 ### タスク3: フォルダの行の三角に、閉じている印のクラスを付ける
 *   **作業内容** :
-    *   （未実施）
+    *   `CanvasPalette.#createRowParts`：`is-empty` の次の行で `toggleButton.classList.toggle('is-collapsed', Boolean(row.collapsed))`。「表示の規則」の三角の行へ `.is-collapsed` の説明と、一覧のアイコンの絵はCSSが替えて見せる旨を追記。
+    *   `ItemListPanel.render`：`entry.collapsed !== collapsed` の中で `textContent` の次に `classList.toggle('is-collapsed', collapsed)`。クラスのJSDocの三角の所へ同旨を追記（`entry.collapsed` の初期値は `null` なので初回に必ず書かれる）。
+    *   `test/palette/CanvasPalette.test.js`：閉じたフォルダの三角は `is-collapsed` が `true`、開いたフォルダは `false` の確かめを足した。文字・`title`・ほかのクラスは不変。
+    *   `node --test` fail 0（6941件）、`node tools/check-rules.js` 終了コード0。
 
 ### タスク4: 一覧のアイコンの絵を見せる CSS
 *   **作業内容** :
