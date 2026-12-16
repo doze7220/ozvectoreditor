@@ -220,7 +220,7 @@ export function toListIconImageValue(dataUrl)           // → `url("${dataUrl}"
         *   `ListIconRules.js` を2章「要件1・2」の形で作る。先頭に責務のJSDoc（3行以内）。`LIST_ICON_SIZE` のJSDocに「元は `index.html` の `--list-icon-size`。値を変えるときは両方を直す（`test/core/ListIconRules.list.test.js` が突き合わせる）」、`LIST_ICON_NAMES` のJSDocに「どこに出るかは `index.html` の CSS の塊『一覧のアイコンの絵』が持つ」「足すときに直す所（この一覧・CSSの塊・`ICONS.md` の表）」を書く。
         *   `SpriteIconRules.js` は、`SPRITE_ICON_SIZE` と `computeSpriteIconCanvasLayout` のJSDocの「アイコン」を「ボタンのアイコン（`data-sprite-icon`）」と言い直すだけ（一覧のアイコンの16と紛れないため）。コードは変えない。
         *   テスト：15個ある・重複が無い・凍結されている・どれも `isSpriteIconFileName` を満たす・どれも `list-` で始まる、一辺が16、クラス名・プロパティ名・`url("…")` の形、`computeSpriteCanvasLayout(LIST_ICON_SIZE, dpr)` が dpr 1・1.25・2 で画素数16・20・32。
-*   [ ] タスク2: 下の帯のボタンのアイコンを小さくする（要件4）
+*   [x] タスク2: 下の帯のボタンのアイコンを小さくする（要件4）
     *   **監査** : あり（行の頭の絵・帯の高さを巻き込まないことの確認）
     *   **対象ファイル** :
         *   `./index.html` :（更新）
@@ -325,7 +325,10 @@ export function toListIconImageValue(dataUrl)           // → `url("${dataUrl}"
 
 ### タスク2: 下の帯のボタンのアイコンを小さくする
 *   **作業内容** :
-    *   （未実施）
+    *   `index.html`：`:root` に6変数（`--list-footer-folder-icon-width/height`・`--list-footer-canvas-icon-width/height`・`--list-footer-plus-font-size`・`--list-footer-button-height`）を `--canvas-row-export-icon-size` の前に追加。
+    *   `<span>` 4つ（キャンバス帯のフォルダ、図形帯のフォルダ・複合・切り抜き）を `list-footer-folder-icon` に替え、`item-row-folder-icon` はマークアップに残っていない（CSSの8ルールのセレクタに `.list-footer-folder-icon…` を並べ、大きさ上書きの2ルールを `.is-clip::after` の後に追加）。
+    *   `.canvas-list-add-canvas-icon` の大きさ・`.item-list-add-group-plus` の文字の大きさを変数に。3クラス共通ルールへ `box-sizing`・`height`、`padding` を `0 8px` に。幅の見積もりコメントと「CSSで描くフォルダの絵」のコメントを更新。
+    *   `node --test` fail 0、`node tools/check-rules.js` 終了コード0。
 
 ### タスク3: フォルダの行の三角に、閉じている印のクラスを付ける
 *   **作業内容** :

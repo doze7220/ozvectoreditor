@@ -40,6 +40,12 @@
             --canvas-row-indent-max: 96px;   /* キャンバスの一覧の字下げの上限（深さが深くても、これより右へは寄せない） */
             --list-row-icon-width: 20px;     /* 2つの一覧の行の右のアイコン（図形の目・鍵、キャンバスの📤・🗑）1つの幅。上下の一覧でアイコンを縦の列にそろえるため、同じ変数を使う */
             --list-row-padding-right: 8px;   /* 2つの一覧の行の右の余白（右端のアイコンの右。上下の一覧でアイコンの列をそろえるため同じ変数を使う） */
+            --list-footer-folder-icon-width: 13px;   /* 下の帯のボタンのフォルダの絵の幅 */
+            --list-footer-folder-icon-height: 11px;  /* 下の帯のボタンのフォルダの絵の高さ（つまみ2pxを含む） */
+            --list-footer-canvas-icon-width: 9px;    /* 下の帯の＋キャンバスのボタンの紙の絵の幅 */
+            --list-footer-canvas-icon-height: 12px;  /* 下の帯の＋キャンバスのボタンの紙の絵の高さ */
+            --list-footer-plus-font-size: 12px;      /* 下の帯の＋フォルダ・＋キャンバスのボタンの「＋」の文字の大きさ */
+            --list-footer-button-height: 22px;       /* 下の帯の5つのボタンの高さ（絵を置いたボタンと置いていないボタンが混ざっても帯の高さを変えないため固定） */
             --canvas-row-export-icon-size: 12px; /* キャンバスの一覧の📤の文字の大きさ（目・鍵の絵の16pxに見た目をそろえる。行・フォルダの行・プロジェクトの行のすべてに効く） */
             --canvas-row-delete-icon-size: 16px; /* キャンバスの一覧の🗑の文字の大きさ（字形が📤より細いので別に決める。3種類の行のすべてに効く） */
             /* 出力（PNG）の小窓（#png-export-dialog）の寸法 */
@@ -274,28 +280,30 @@
             display: flex;
             align-items: center;
             gap: 4px;
-            padding: 2px 8px;
+            padding: 0 8px;
             font-size: 13px;
             cursor: pointer;
         }
         .item-list-add-group-plus {
-            font-size: 14px;
+            font-size: var(--list-footer-plus-font-size);
             line-height: 1;
         }
         /* 複合パス・切り抜きのボタン（選んだフォルダの役割を切り替える。フォルダを作るボタンと同じ並べ方）。
            役割の2つのボタンは文字を持たず、フォルダの絵だけ（名前は title・aria-label）。幅の見積もり：帯の中は約223px、
-           「＋」とフォルダの絵のボタン約54px＋絵だけのボタン約36px×2＋間6px×2＝約138pxで収まる（実測はテストプレイ） */
+           「＋」とフォルダの絵のボタン約49px＋絵だけのボタン約33px×2＋間6px×2＝約127pxで収まる（実測はテストプレイ） */
         .item-list-compound, .item-list-clip {
             display: flex;
             align-items: center;
             gap: 4px;
             margin-left: 6px;
-            padding: 2px 8px;
+            padding: 0 8px;
             font-size: 13px;
             cursor: pointer;
         }
         /* 下端の3つのボタン（ブラウザ標準のボタン）。ふつうは地・枠とも透明（太さ・余白はブラウザの既定のまま） */
         .item-list-add-group, .item-list-compound, .item-list-clip {
+            box-sizing: border-box;
+            height: var(--list-footer-button-height);
             color: var(--color-text);
             background-color: transparent;
             border-color: transparent;
@@ -351,8 +359,9 @@
             font-size: 11px;
             color: var(--color-text-muted);
         }
-        /* CSSで描くフォルダの絵（タブ付きの角丸の長方形） */
-        .item-row-folder-icon {
+        /* CSSで描くフォルダの絵（タブ付きの角丸の長方形）。行の頭（.item-row-folder-icon）と下の帯のボタン（.list-footer-folder-icon）が同じルールを使う */
+        .item-row-folder-icon,
+        .list-footer-folder-icon {
             position: relative;
             flex: none;
             width: 16px;
@@ -362,7 +371,8 @@
             border-radius: 2px;
             background-color: var(--color-folder-icon);
         }
-        .item-row-folder-icon::before {
+        .item-row-folder-icon::before,
+        .list-footer-folder-icon::before {
             content: '';
             position: absolute;
             left: 0;
@@ -373,13 +383,16 @@
             background-color: var(--color-folder-icon);
         }
         /* 複合パスのフォルダの絵（地の色を変え、真ん中に丸い穴を描く） */
-        .item-row-folder-icon.is-compound {
+        .item-row-folder-icon.is-compound,
+        .list-footer-folder-icon.is-compound {
             background-color: var(--color-compound-folder-icon);
         }
-        .item-row-folder-icon.is-compound::before {
+        .item-row-folder-icon.is-compound::before,
+        .list-footer-folder-icon.is-compound::before {
             background-color: var(--color-compound-folder-icon);
         }
-        .item-row-folder-icon.is-compound::after {
+        .item-row-folder-icon.is-compound::after,
+        .list-footer-folder-icon.is-compound::after {
             content: '';
             position: absolute;
             left: 50%;
@@ -391,13 +404,16 @@
             background-color: var(--color-folder-hole);
         }
         /* 切り抜きのフォルダの絵（地の色を変え、真ん中に白の鉤＝左と下の辺だけの小さな四角を描く） */
-        .item-row-folder-icon.is-clip {
+        .item-row-folder-icon.is-clip,
+        .list-footer-folder-icon.is-clip {
             background-color: var(--color-clip-folder-icon);
         }
-        .item-row-folder-icon.is-clip::before {
+        .item-row-folder-icon.is-clip::before,
+        .list-footer-folder-icon.is-clip::before {
             background-color: var(--color-clip-folder-icon);
         }
-        .item-row-folder-icon.is-clip::after {
+        .item-row-folder-icon.is-clip::after,
+        .list-footer-folder-icon.is-clip::after {
             content: '';
             position: absolute;
             left: 50%;
@@ -408,6 +424,17 @@
             box-sizing: border-box;
             border-left: 1px solid var(--color-clip-folder-mark);
             border-bottom: 1px solid var(--color-clip-folder-mark);
+        }
+        /* 下の帯のボタンのフォルダの絵（形・色は上の行の頭の絵と同じルール。大きさだけを変える。高さはつまみ2pxを含む） */
+        .list-footer-folder-icon {
+            width: var(--list-footer-folder-icon-width);
+            height: calc(var(--list-footer-folder-icon-height) - 2px);
+            margin-top: 2px;
+        }
+        .list-footer-folder-icon::before {
+            top: -2px;
+            width: 6px;
+            height: 2px;
         }
         .item-row.insert-target {
             background-color: var(--color-row-weak-highlight-background);
@@ -1166,8 +1193,8 @@
         /* キャンバスを作るボタンの絵（縦長の紙。中は透明で、線は文字の色） */
         .canvas-list-add-canvas-icon {
             flex: none;
-            width: 11px;
-            height: 14px;
+            width: var(--list-footer-canvas-icon-width);
+            height: var(--list-footer-canvas-icon-height);
             box-sizing: border-box;
             border: 1px solid var(--color-text);
         }
@@ -1908,13 +1935,13 @@
                 <p id="canvas-notice" class="canvas-notice" hidden></p>
                 <p id="canvas-file-notice" class="canvas-notice" hidden></p>
                 <p id="canvas-tree-notice" class="canvas-notice" hidden></p>
-                <div class="item-list-footer canvas-list-footer"><button type="button" id="canvas-list-add-canvas" class="item-list-add-group" title="キャンバスを作る"><span class="item-list-add-group-plus">＋</span><span class="canvas-list-add-canvas-icon"></span></button><button type="button" id="canvas-list-add-folder" class="item-list-add-group" title="フォルダを作る"><span class="item-list-add-group-plus">＋</span><span class="item-row-folder-icon"></span></button></div>
+                <div class="item-list-footer canvas-list-footer"><button type="button" id="canvas-list-add-canvas" class="item-list-add-group" title="キャンバスを作る"><span class="item-list-add-group-plus">＋</span><span class="canvas-list-add-canvas-icon"></span></button><button type="button" id="canvas-list-add-folder" class="item-list-add-group" title="フォルダを作る"><span class="item-list-add-group-plus">＋</span><span class="list-footer-folder-icon"></span></button></div>
             </div>
         </section>
         <div class="side-panel-splitter"></div>
         <section id="item-list-panel" class="side-panel">
             <div class="side-panel-header"><span class="side-panel-title">図形</span></div>
-            <div class="side-panel-body"><div id="shape-opacity-field" class="shape-opacity-field"><span class="shape-opacity-label">不透明度</span><input type="range" id="shape-opacity-slider" class="shape-opacity-slider" min="0" max="100" step="1" value="100" disabled><input type="number" id="shape-opacity-number" class="shape-opacity-number" min="0" max="100" step="1" disabled><span class="shape-opacity-unit">%</span></div><div id="item-list" class="item-list side-panel-scroll"></div><div class="item-list-footer"><button type="button" id="item-list-add-group" class="item-list-add-group" title="フォルダを作る (Ctrl+G)"><span class="item-list-add-group-plus">＋</span><span class="item-row-folder-icon"></span></button><button type="button" id="item-list-compound" class="item-list-compound" title="複合パス（選んだフォルダを複合パス⇔普通のフォルダに切り替える）" aria-label="複合パス" aria-pressed="false" disabled><span class="item-row-folder-icon is-compound"></span></button><button type="button" id="item-list-clip" class="item-list-clip" title="切り抜き（選んだフォルダを切り抜き⇔普通のフォルダに切り替える。一番下の形の中だけに上を出す）" aria-label="切り抜き" aria-pressed="false" disabled><span class="item-row-folder-icon is-clip"></span></button></div></div>
+            <div class="side-panel-body"><div id="shape-opacity-field" class="shape-opacity-field"><span class="shape-opacity-label">不透明度</span><input type="range" id="shape-opacity-slider" class="shape-opacity-slider" min="0" max="100" step="1" value="100" disabled><input type="number" id="shape-opacity-number" class="shape-opacity-number" min="0" max="100" step="1" disabled><span class="shape-opacity-unit">%</span></div><div id="item-list" class="item-list side-panel-scroll"></div><div class="item-list-footer"><button type="button" id="item-list-add-group" class="item-list-add-group" title="フォルダを作る (Ctrl+G)"><span class="item-list-add-group-plus">＋</span><span class="list-footer-folder-icon"></span></button><button type="button" id="item-list-compound" class="item-list-compound" title="複合パス（選んだフォルダを複合パス⇔普通のフォルダに切り替える）" aria-label="複合パス" aria-pressed="false" disabled><span class="list-footer-folder-icon is-compound"></span></button><button type="button" id="item-list-clip" class="item-list-clip" title="切り抜き（選んだフォルダを切り抜き⇔普通のフォルダに切り替える。一番下の形の中だけに上を出す）" aria-label="切り抜き" aria-pressed="false" disabled><span class="list-footer-folder-icon is-clip"></span></button></div></div>
         </section>
     </aside>
     <footer id="status-bar" class="status-bar">
