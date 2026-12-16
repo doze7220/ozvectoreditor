@@ -263,6 +263,9 @@
     *   `PROJECT_ARCHITECTURE.md`のみ変更。2章「責務の持ち主」の「キャンバスの上のカーソルの場面…」の行の前に、`ModeSwapRules.js`を持ち主とする1行（今働くツールの決め方と`Ctrl`のスナップを止めるかの決め方。今の値は`getEffectiveMode()`、元のツールは`getMode()`）を足した。1章・3章は変更なし。
     *   開発資料への影響：このタスクで反映済み。
 
+### テストプレイ
+*   2026-12-16、発注者がテストプレイを行い、OKの回答（テストプレイ後の修正なし）。
+
 ## 5. 懸念事項・要確認ポイント
 *   **【関係する範囲】の外で読んだもの**：`js/core/DragTracker.js`（mouseup・blurの順とclickの抑止の確認）、`js/edit/PathVertexEditor.js`の一部（点を入れる・切り替える口が操作モードを読まないかの確認）、`js/core/AltKeyGuard.js`（`Ctrl`＋`Alt`の扱いの確認）、`js/edit/EndpointSnapper.js`・`SnapshotAdapter.js`・`js/core/SelectionKeepRules.js`の一部。どれも変更しない。
 *   **読むだけの見込みから外れるもの**：`PointerRefreshScheduler.js`は、判定し直しが変えるものが増えて今のJSDocの理由の説明が合わなくなるため、JSDocだけ直す（タスク4）。コードは変えない。
@@ -277,3 +280,4 @@
 *   **タスク2の補足**：`handleMouseMove`の「このホバー・カーソルの形はCtrlで変えない」・`handleMouseDown`の「Alt・Ctrlは見ない（複製）」は足す・外すではないため残した（タスク4・5で直す）。`readPointerModifiers`の`ctrl`は入れ替え用に残している。
 *   **タスク5の補足**：(1) `ModeSwapRules`の関数名と同名の公開メソッド`isReadoutSnapSuppressed`を`InputTracker`に置いたが、メソッド内の呼び出しはimportの関数を指す（メソッドはスコープに入らない）ので衝突しない。(2) `#applyLeftDragUpdate`の`@param event`の説明（1行）は、`Ctrl`の有無の使い道の記述のままにした。(3) `handleWheel`の追従し直しは`#isSwapCtrlHeld`を更新しない（ピンチの`ctrlKey`は押下中の値のまま）。(4) 目視：選択で`Ctrl`を押したまま点をドラッグ・ヒゲ・外枠を引くとスナップ・吸い付きが効き、持ち替えに使った`Ctrl`をドラッグの途中で離して押し直すと`#isSwapCtrlHeld`は偽のままなので、押し直した`Ctrl`の間はスナップ・吸い付きが止まる（離している間は効く）／ステータスバーの座標も、`Ctrl`を押したままのドラッグでは丸まり、押し直した間は丸めない。
 *   **タスク4の補足**：(1) `handleMouseDown`のパンの枝（Space・パンのモードの左押下）では`#pressMode = null`にした（計画書に無い1行）。パンの押下は今働くツールを決めないので、前の押下の控えが残ると続くclickの`#resumePressMode`が古いツールへ合わせ直すため。(2) `handleMouseMove`の`buttons`の判定は、数値でないとき（テスト用の疑似イベントなど）は見ない。(3) `#isSwapCtrlHeld`・`observeModifiers`・`isReadoutSnapSuppressed`・`#isDragSnapSuppressed`はタスク5。このタスクの間は、入れ替えで始めたドラッグの`Ctrl`もスナップを止める（今のまま）。(4) 目視：`Ctrl`を押しただけで点・ヒゲ・外枠の表示が切り替わるか、`Ctrl`＋クリックで点を選んだ直後に点の選択が消えないか、`Ctrl`を離すと元の表示へ戻るか。
+*   **通しの監査のメモ（動作に影響なし・未修正）**：(1) `GroupSelectionRules.js`の13行目「その図形を 足す・外すの修飾キーなしで」に余分な半角空白がある。(2) `VertexHandleRules`・`BezierHandleRules`・`ScaleHandleRules`の`collect…`の`@param mode`は「操作モード」のままだが、渡る値は今働くツール（`getEffectiveMode()`）。
