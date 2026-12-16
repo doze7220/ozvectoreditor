@@ -2,7 +2,8 @@
 <!--
     OZ Vector Editor の画面（マークアップと内包のスタイル）を持つHTML。処理はここに書かず、末尾の js/main.js が持つ。
     ・スタイルはCSSファイルに分けず、style要素に内包する。配置・見た目の正はマークアップとCSSの宣言で、CSSのコメントの中の見積もりの数値（ツールバーの各行の幅の見積もりなど）は正本でなく、古いことがある。
-    ・ボタンのアイコンは、index.html のそのボタンの中身の1か所だけに書く（JSはボタンの中身を書き換えず、CSSの content で重ねない）。例（絵文字）：#unit-snap-toggle の🧲、#tool-eyedropper の💉。例外：data-sprite-icon="<ファイル名>" を持つボタンは、asset/sprite/<ファイル名>.js が読めて描けたときだけ、起動時に wiring/ToolIconWiring が中身を描いた canvas に入れ替える（置いていなければ中身のまま。#tool-select・#tool-vertex は中身が空）。ボタンとファイル名の対応はこの属性の1か所だけに書き、asset/sprite/ICONS.md はその写し（ボタンを足す・名前を変えるときは ICONS.md の表も直す。test/core/SpriteIconRules.list.test.js が突き合わせる）。値は英小文字・数字・- だけで、id のあるボタンは id と同じ、id の無いボタンは「段の名前-値」。#unit-snap-unit-toggle の文字（今の単位の数字）は palette/UnitSnapGroup が書く（今のまま）。
+    ・ボタンのアイコン（一覧のアイコンを除く）は、index.html のそのボタンの中身の1か所だけに書く（JSはボタンの中身を書き換えず、CSSの content で重ねない）。例（絵文字）：#unit-snap-toggle の🧲、#tool-eyedropper の💉。例外：data-sprite-icon="<ファイル名>" を持つボタンは、asset/sprite/<ファイル名>.js が読めて描けたときだけ、起動時に wiring/ToolIconWiring が中身を描いた canvas に入れ替える（置いていなければ中身のまま。#tool-select・#tool-vertex は中身が空）。ボタンとファイル名の対応はこの属性の1か所だけに書き、asset/sprite/ICONS.md はその写し（ボタンを足す・名前を変えるときは ICONS.md の表も直す。test/core/SpriteIconRules.list.test.js が突き合わせる）。値は英小文字・数字・- だけで、id のあるボタンは id と同じ、id の無いボタンは「段の名前-値」。#unit-snap-unit-toggle の文字（今の単位の数字）は palette/UnitSnapGroup が書く（今のまま）。
+    ・右の2つの一覧（キャンバス・図形）のアイコン（行・見出し・プロジェクトの行・下の帯）は、asset/sprite/list-*.js が読めて描けたときだけ、wiring/ListIconWiring が文書の根へ書く印を見て、CSSの塊「一覧のアイコンの絵」がもとのアイコンを隠して絵を背景に出す（もとの文字・要素はDOMに残る。data-sprite-icon は付けない）。ファイル名と出る所の対応は、その塊の1か所だけに書く。
     ・取り消し・やり直し・削除・結合のボタンは置かない（メニューバーの項目とキーで行う）。
 -->
 <html lang="ja">
@@ -38,6 +39,7 @@
             --canvas-list-initial-rows: 5;   /* 初期に見えるキャンバスの行の数 */
             --canvas-row-indent-step: 16px;  /* キャンバスの一覧の字下げの1段の幅（深さ1につき。開いているプロジェクトの直下が深さ0。深さはCanvasPaletteが行の--canvas-row-depthに書く） */
             --canvas-row-indent-max: 96px;   /* キャンバスの一覧の字下げの上限（深さが深くても、これより右へは寄せない） */
+            --list-icon-size: 16px;          /* 一覧のアイコンの絵の一辺（asset/sprite/list-*.js の絵を出す大きさ。JSの core/ListIconRules の LIST_ICON_SIZE の元で、値を変えるときは両方を直す。目・鍵の枠も同じ値を使う） */
             --list-row-icon-width: 20px;     /* 2つの一覧の行の右のアイコン（図形の目・鍵、キャンバスの📤・🗑）1つの幅。上下の一覧でアイコンを縦の列にそろえるため、同じ変数を使う */
             --list-row-padding-right: 8px;   /* 2つの一覧の行の右の余白（右端のアイコンの右。上下の一覧でアイコンの列をそろえるため同じ変数を使う） */
             --list-footer-folder-icon-width: 13px;   /* 下の帯のボタンのフォルダの絵の幅 */
@@ -199,6 +201,7 @@
             color: var(--color-text);
             cursor: pointer;
         }
+        /* 見出しの三角（CSSだけで描く文字。絵があれば下の塊「一覧のアイコンの絵」が替える） */
         .side-panel-header::before {
             content: '▾';
             flex: none;
@@ -508,7 +511,7 @@
         .item-row.item-hidden .item-row-folder-icon {
             opacity: .4;
         }
-        /* 目と鍵のアイコン（行の末尾。絵はデータURIのSVGで、::beforeに描く。不透明度は::beforeだけに掛ける）。線・塗りの色（%23d5d5d5）は--color-textと同じ値（データURIの中ではカスタムプロパティを使えないため値を書く。--color-textを変えたらここの4つも直す） */
+        /* 目と鍵のアイコン（行の末尾。絵があれば下の塊「一覧のアイコンの絵」が替える。絵はデータURIのSVGで、::beforeに描く。不透明度は::beforeだけに掛ける）。線・塗りの色（%23d5d5d5）は--color-textと同じ値（データURIの中ではカスタムプロパティを使えないため値を書く。--color-textを変えたらここの4つも直す） */
         .item-row-states {
             flex: none;
             display: flex;
@@ -525,12 +528,12 @@
             position: absolute;
             left: 2px;
             top: 50%;
-            width: 16px;
-            height: 16px;
+            width: var(--list-icon-size);
+            height: var(--list-icon-size);
             margin-top: -8px;
             background-repeat: no-repeat;
             background-position: center;
-            background-size: 16px 16px;
+            background-size: var(--list-icon-size) var(--list-icon-size);
         }
         /* 開いた目 */
         .item-row-eye::before {
@@ -1094,7 +1097,7 @@
         .canvas-row.current {
             background-color: var(--color-selected-row-background);
         }
-        /* 開閉の三角（▸／▾。.item-row-toggleと同じ見た目で、地・枠は透明）。中身が空なら見えない（場所は残す） */
+        /* 開閉の三角（▸／▾。.item-row-toggleと同じ見た目で、地・枠は透明）。中身が空なら見えない（場所は残す）。絵があれば下の塊「一覧のアイコンの絵」が替える */
         .canvas-row-toggle {
             flex: none;
             align-self: stretch;
@@ -1190,7 +1193,7 @@
         .side-panel-column:has(#canvas-list-panel.is-project-menu-open) {
             z-index: 1000000;
         }
-        /* キャンバスを作るボタンの絵（縦長の紙。中は透明で、線は文字の色） */
+        /* キャンバスを作るボタンの絵（縦長の紙。中は透明で、線は文字の色。絵があれば下の塊「一覧のアイコンの絵」が替える） */
         .canvas-list-add-canvas-icon {
             flex: none;
             width: var(--list-footer-canvas-icon-width);
@@ -1258,7 +1261,7 @@
         }
         /* 行の書き出し（📤）・削除（🗑）の小さなボタン（伸縮させない。押せない状態は.tool-btn:disabledを用いる。フォルダの行・キャンバスの行・プロジェクトの行のすべてで同じ）。
            幅は--list-row-icon-width（図形の一覧の目・鍵と同じ）、高さは行の高さいっぱい、2つの間は0。.tool-btnの左右の余白・枠・左寄せは打ち消し、絵を幅と高さの真ん中に出す（.tool-btn自体は変えない）。
-           文字の大きさは📤・🗑で別に決める（下の2つ。値は:rootの--canvas-row-export-icon-size・--canvas-row-delete-icon-size） */
+           文字の大きさは📤・🗑で別に決める（下の2つ。値は:rootの--canvas-row-export-icon-size・--canvas-row-delete-icon-size）。絵があれば下の塊「一覧のアイコンの絵」が替える */
         .canvas-row-btn {
             flex: none;
             display: flex;
@@ -1286,6 +1289,97 @@
             background-color: var(--color-drop-inside-background);
             outline: 2px solid var(--color-accent);
             outline-offset: -2px;
+        }
+        /* 一覧のアイコンの絵（asset/sprite/list-*.js）。ファイル名→出る所の対応は、この塊の1か所だけに書く（asset/sprite/ICONS.md の表はその写し）。
+           wiring/ListIconWiring が、読めて描けた絵ごとに、文書の根へ絵の値--sprite-<ファイル名>と印のクラスhas-<ファイル名>を書く。
+           ここは、印があるときだけ今のアイコン（文字はfont-size: 0、CSSの絵は地・枠・疑似要素を消す）を隠し、絵を背景に出す。印が無ければ今のアイコンのまま。
+           backgroundの一括指定は使わない（ボタンのカーソルを当てた地が消える）。一覧のほかのルールより後に置く（後勝ち）。
+           アイコンを足すときに直す所：core/ListIconRulesのLIST_ICON_NAMES・この塊・ICONS.mdの表（test/core/ListIconRules.list.test.jsが突き合わせる） */
+        .item-row-toggle, .canvas-row-toggle, .canvas-project-caret, .side-panel-header::before,
+        .item-row-folder-icon, .list-footer-folder-icon, .canvas-list-add-canvas-icon, .canvas-row-btn {
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: var(--list-icon-size) var(--list-icon-size);
+        }
+        /* 三角 */
+        .has-list-caret-open .item-row-toggle:not(.is-collapsed),
+        .has-list-caret-open .canvas-row-toggle:not(.is-collapsed),
+        .has-list-caret-open .canvas-project-caret,
+        .has-list-caret-open .side-panel:not(.is-collapsed) > .side-panel-header::before {
+            background-image: var(--sprite-list-caret-open);
+            font-size: 0;
+        }
+        .has-list-caret-closed .item-row-toggle.is-collapsed,
+        .has-list-caret-closed .canvas-row-toggle.is-collapsed,
+        .has-list-caret-closed .side-panel.is-collapsed > .side-panel-header::before {
+            background-image: var(--sprite-list-caret-closed);
+            font-size: 0;
+        }
+        /* プロジェクトの行の▾と見出しの三角は、今の場所が16pxより狭いので広げる（行の三角は今の幅16pxのまま） */
+        .has-list-caret-open .canvas-project-caret,
+        .has-list-caret-open .side-panel:not(.is-collapsed) > .side-panel-header::before,
+        .has-list-caret-closed .side-panel.is-collapsed > .side-panel-header::before {
+            width: var(--list-icon-size);
+            height: var(--list-icon-size);
+        }
+        /* 見出しの中身の高さは23px（24−下の線1）で16pxの絵が半端な位置になるため、1px足して整数の位置にする */
+        .has-list-caret-open .side-panel:not(.is-collapsed) > .side-panel-header::before,
+        .has-list-caret-closed .side-panel.is-collapsed > .side-panel-header::before {
+            margin-top: 1px;
+        }
+        /* 保存・削除 */
+        .has-list-export .canvas-row-export { background-image: var(--sprite-list-export); font-size: 0; }
+        .has-list-delete .canvas-row-delete { background-image: var(--sprite-list-delete); font-size: 0; }
+        /* 目・鍵。自分の値の絵は描いたままの濃さ、受け継いだ値は.5（下の点線は.item-row-state.is-inherited::afterのまま） */
+        .has-list-visible .item-row-eye:not(.is-off)::before { background-image: var(--sprite-list-visible); opacity: 1; }
+        .has-list-hidden .item-row-eye.is-off::before { background-image: var(--sprite-list-hidden); opacity: 1; }
+        .has-list-unlocked .item-row-lock:not(.is-on)::before { background-image: var(--sprite-list-unlocked); opacity: 1; }
+        .has-list-locked .item-row-lock.is-on::before { background-image: var(--sprite-list-locked); opacity: 1; }
+        .has-list-visible .item-row-eye:not(.is-off).is-inherited::before,
+        .has-list-hidden .item-row-eye.is-off.is-inherited::before,
+        .has-list-unlocked .item-row-lock:not(.is-on).is-inherited::before,
+        .has-list-locked .item-row-lock.is-on.is-inherited::before {
+            opacity: .5;
+        }
+        /* 行の頭のフォルダの絵・下の帯のボタンの絵 */
+        .has-list-folder .item-row-folder-icon:not(.is-compound):not(.is-clip) { background-image: var(--sprite-list-folder); }
+        .has-list-folder-compound .item-row-folder-icon.is-compound { background-image: var(--sprite-list-folder-compound); }
+        .has-list-folder-clip .item-row-folder-icon.is-clip { background-image: var(--sprite-list-folder-clip); }
+        .has-list-add-folder .item-list-add-group > .list-footer-folder-icon { background-image: var(--sprite-list-add-folder); }
+        .has-list-add-canvas .item-list-add-group > .canvas-list-add-canvas-icon { background-image: var(--sprite-list-add-canvas); }
+        .has-list-compound-toggle .item-list-compound > .list-footer-folder-icon { background-image: var(--sprite-list-compound-toggle); }
+        .has-list-clip-toggle .item-list-clip > .list-footer-folder-icon { background-image: var(--sprite-list-clip-toggle); }
+        /* 上の7つの、CSSで描いた絵（地・枠・つまみ・穴・鉤）を消し、16×16の場所にする */
+        .has-list-folder .item-row-folder-icon:not(.is-compound):not(.is-clip),
+        .has-list-folder-compound .item-row-folder-icon.is-compound,
+        .has-list-folder-clip .item-row-folder-icon.is-clip,
+        .has-list-add-folder .item-list-add-group > .list-footer-folder-icon,
+        .has-list-add-canvas .item-list-add-group > .canvas-list-add-canvas-icon,
+        .has-list-compound-toggle .item-list-compound > .list-footer-folder-icon,
+        .has-list-clip-toggle .item-list-clip > .list-footer-folder-icon {
+            width: var(--list-icon-size);
+            height: var(--list-icon-size);
+            margin-top: 0;
+            border: 0;
+            border-radius: 0;
+            background-color: transparent;
+        }
+        .has-list-folder .item-row-folder-icon:not(.is-compound):not(.is-clip)::before,
+        .has-list-folder-compound .item-row-folder-icon.is-compound::before,
+        .has-list-folder-compound .item-row-folder-icon.is-compound::after,
+        .has-list-folder-clip .item-row-folder-icon.is-clip::before,
+        .has-list-folder-clip .item-row-folder-icon.is-clip::after,
+        .has-list-add-folder .item-list-add-group > .list-footer-folder-icon::before,
+        .has-list-compound-toggle .item-list-compound > .list-footer-folder-icon::before,
+        .has-list-compound-toggle .item-list-compound > .list-footer-folder-icon::after,
+        .has-list-clip-toggle .item-list-clip > .list-footer-folder-icon::before,
+        .has-list-clip-toggle .item-list-clip > .list-footer-folder-icon::after {
+            content: none;
+        }
+        /* 作るボタンの絵は「＋」も含む1枚なので、「＋」を隠す（間の4pxも残さないためdisplay: none） */
+        .has-list-add-folder :is(#canvas-list-add-folder, #item-list-add-group) > .item-list-add-group-plus,
+        .has-list-add-canvas #canvas-list-add-canvas > .item-list-add-group-plus {
+            display: none;
         }
         /* キャンバスの一覧のパネルの保存・読み込みの問題（#canvas-notice）とファイル操作の通知（#canvas-file-notice）と名前の決まりの知らせ（#canvas-tree-notice）の短い文言
            （3つの欄が同じ見た目を使う。無いときはhidden属性で非表示）。区切りの無い長いファイル名がパネルからはみ出さないよう、どこでも折り返す */

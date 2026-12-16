@@ -240,7 +240,7 @@ export function toListIconImageValue(dataUrl)           // → `url("${dataUrl}"
         *   文字（`▸`・`▾`・`📤`・`🗑`）・`title`・ほかのクラスは変えない。
         *   コメント：`CanvasPalette` の「表示の規則」の三角の行と、`ItemListPanel` のクラスのJSDocの三角の所へ、「閉じているとき `is-collapsed`（CSSが絵を選ぶための印）」と、「三角・フォルダの絵・📤・🗑（`ItemListPanel` は三角・フォルダの絵・目・鍵）は、`asset/sprite/` に一覧のアイコンの絵があれば `index.html` の CSS がその絵に替えて見せる（この部品は知らない。文字とクラスを書くだけ）」を足す。
         *   テスト：`行の種類ごとのボタン・data-action・深さ・字下げの変数` の中に、閉じたフォルダの三角は `classes['is-collapsed']` が `true`、開いたフォルダは `false` の確かめを足す。
-*   [ ] タスク4: 一覧のアイコンの絵を見せる CSS（要件1・3）
+*   [x] タスク4: 一覧のアイコンの絵を見せる CSS（要件1・3）
     *   **監査** : あり（新しい仕組みの見せ方。15個の対応・置いていないときに何も変わらないこと）
     *   **対象ファイル** :
         *   `./index.html` :（更新）
@@ -339,7 +339,10 @@ export function toListIconImageValue(dataUrl)           // → `url("${dataUrl}"
 
 ### タスク4: 一覧のアイコンの絵を見せる CSS
 *   **作業内容** :
-    *   （未実施）
+    *   `index.html`：`:root` に `--list-icon-size: 16px;`（コメント付き）を `--list-row-icon-width` の前に追加。`.item-row-state::before` の `width`・`height`・`background-size` を `var(--list-icon-size)` に替えた（`left`・`margin-top` は不変）。
+    *   CSSの塊「一覧のアイコンの絵」を、`.canvas-row.drop-target` の後・`#canvas-notice` のコメントの前に、2章のとおり入れた。
+    *   先頭コメントに一覧のアイコンの1項を足し、「ボタンのアイコン（一覧のアイコンを除く）は…」に直した。見出しの三角・目と鍵・`.canvas-row-toggle`・`.canvas-list-add-canvas-icon`・`.canvas-row-btn` のコメントへ「絵があれば下の塊が替える」を足した（値・ほかのルールは不変）。
+    *   `node --test` fail 0（6941件）、`node tools/check-rules.js` 終了コード0。ブラウザでの目視は未実施。
 
 ### タスク5: 絵を読んで描き、根へ書く配線
 *   **作業内容** :
