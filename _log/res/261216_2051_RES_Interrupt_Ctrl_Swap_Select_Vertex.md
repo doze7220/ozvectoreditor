@@ -145,7 +145,7 @@
 *   1章（層の地図・importの向き）・3章は変更なし（`ModeSwapRules`→`InputModes`は今の決まりの範囲内）。
 
 ## 3. タスクリスト
-*   [ ] タスク1: 今働くツールと`Ctrl`のスナップの規則を作る
+*   [x] タスク1: 今働くツールと`Ctrl`のスナップの規則を作る
     *   **監査** : あり（新しい規則）
     *   **対象ファイル** :
         *   `./js/core/ModeSwapRules.js` : 新規
@@ -221,7 +221,10 @@
 
 ### タスク1: 今働くツールと`Ctrl`のスナップの規則を作る
 *   **作業内容** :
-    *   （未実施）
+    *   `js/core/ModeSwapRules.js`を新規作成。6つの関数（`resolveEffectiveMode`・`dropsVertexSelection`・`startsWithSwapCtrl`・`keepsSwapCtrl`・`isSnapSuppressed`・`isReadoutSnapSuppressed`）。入れ替えの組は定数`SWAP_PARTNER`1つ。importは`InputModes`のみ。JSDocに元のツール／今働くツール／`ToolRules.resolveActiveTool`との別を記載。
+    *   `test/core/ModeSwapRules.test.js`を新規作成（全モード×ctrl×inside×picking、各関数の組、離して押し直しで偽のまま、readoutの各場合）。
+    *   `node --test`：7021件 pass・fail 0。`node tools/check-rules.js`：違反0件。
+    *   開発資料への影響：2章『開発資料の更新予定』のとおり（追加なし）。
 
 ### タスク2: 選択に足す・外すを`Ctrl`から`Shift`へ移す（`InputTracker`）
 *   **作業内容** :
