@@ -88,7 +88,7 @@ export function resolvePressAction(hit, isSelected, scaleHandle = null, rotation
  * ・ハンドルあり・選ばれていない・additiveが偽            → selectVertexAndDrag（その頂点だけを選び直してドラッグ）
  * ・ハンドルあり・選ばれていない・additiveが真            → null（何も始めない。離した後のclickで追加・解除する）
  * ・ハンドルなし・insertionあり・additiveが偽・hit.bodyIdあり・insertion.isSelected(hit.bodyId)が真・insertion.locate(hit.bodyId)がnullでない → insertVertex（選んでいる図形の区間を押して点を入れる。`Alt`（convert）は見ない。locateの結果をlocationにそのまま入れる）
- * ・それ以外（本体の上・空白・`Ctrl`・選んでいない図形の区間・塗りの内側・円と弧の輪郭・区間の端）  → marquee（範囲選択）
+ * ・それ以外（本体の上・空白・`Shift`・選んでいない図形の区間・塗りの内側・円と弧の輪郭・区間の端）  → marquee（範囲選択）
  * isVertexSelectedを呼ぶのはhit.handleがあり、ヒゲの先が無く、convertが偽のときだけで1回（引数はhit.handle.shapeId・hit.handle.handle）。
  * insertion.isSelectedを呼ぶのは、ハンドルなし・ヒゲの先なし・insertionあり・additiveが偽・hit.bodyIdありがそろったときだけで1回。insertion.locateを呼ぶのはisSelectedが真のときだけで1回。insertionの省略・nullは今のふるまい（marquee）。
  * 点が入る位置の印（`VertexEditRules.resolveInsertionMarker`）を出す条件は「押したときに点が入る条件と同じ」なので、本関数の結果（insertVertex）から決まる。印の条件をほかで書き写さない。
@@ -96,7 +96,7 @@ export function resolvePressAction(hit, isSelected, scaleHandle = null, rotation
  * 頂点のハンドルだけに絞り込むのはPointHitRules（hit.handleは頂点のハンドルだけ。ヒゲの先は当たり分類に入れず、第4引数で別に受ける）。
  * @param {import('./PointHitRules.js').PointHit} hit 押下点の当たり分類の結果（書き換えない）
  * @param {(shapeId: string, handle: string) => boolean} isVertexSelected その頂点が選ばれているかの照会
- * @param {boolean} additive Ctrl（⌘）が押されているか（真偽値として読むだけ）
+ * @param {boolean} additive 足す・外すの修飾キー（`Shift`）が押されているか（真偽値として読むだけ）
  * @param {Object|null} [bezierHandle] 押下点のヒゲの先の当たり（`BezierHandleRules.hitTestBezierHandle`の結果）。省略・nullはヒゲの先なし
  * @param {boolean} [convert] `Alt`が押されているか（真偽値として読むだけ）。省略は偽（今のふるまい）
  * @param {VertexInsertionQuery|null} [insertion] 区間を押して点を入れるかの材料。省略・nullは区間に点を入れない（今のふるまい）

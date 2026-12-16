@@ -193,7 +193,7 @@ describe('resolveCursorScene：頂点の選択', () => {
         assert.equal(resolve(vertex({ state: InputState.DRAGGING_BEZIER_HANDLE })).name, 'vertexBezierTip');
     });
 
-    it('点の上はvertexPoint/move（選んでいる・選んでいない・Ctrl＋選んでいない＝actionがnull）', () => {
+    it('点の上はvertexPoint/move（選んでいる・選んでいない・additive＋選んでいない＝actionがnull）', () => {
         const hit = { handle, bodyId: null };
         assert.deepEqual(resolve(vertex({ press: vp(hit, { selected: true }) })), { name: 'vertexPoint', cursor: 'move' });
         assert.equal(resolve(vertex({ press: vp(hit) })).name, 'vertexPoint');

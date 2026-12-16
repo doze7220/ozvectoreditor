@@ -10,7 +10,7 @@ import { itemIdOf } from './GroupTreeRules.js';
 /**
  * 次に選んでいるフォルダの候補を決める。
  * requestedIds が渡されていればそれ、無ければ additive が真なら今の値、偽なら空（選び直し）。
- * additive（呼び出し側の Ctrl）を受けるのは、集合の差では「中に図形が1つだけのフォルダを選んでいて、その図形を Ctrl なしでクリックした」を見分けられないため。
+ * additive（呼び出し側の足す・外すの修飾キー。キャンバスは Shift、一覧は Ctrl）を受けるのは、集合の差では「中に図形が1つだけのフォルダを選んでいて、その図形を 足す・外すの修飾キーなしでクリックした」を見分けられないため。
  * キャンバスのクリックでフォルダごと選ぶことは無い。
  * @param {Object} params - 引数
  * @param {Iterable<string>} params.currentIds - 今選んでいるフォルダのid
@@ -124,7 +124,7 @@ export function resolveSelectedUnitIds({ items, isSelected, selectedGroupIds }) 
  * @param {Iterable<string>} params.nextIds - 次の図形の選択
  * @param {Iterable<string>} params.previousGroupIds - 前のフォルダの選択
  * @param {Iterable<string>} params.nextGroupIds - 次のフォルダの選択
- * @param {boolean} params.additive - 足しただけ（Ctrl）なら true
+ * @param {boolean} params.additive - 足しただけ（キャンバスは Shift、一覧は Ctrl）なら true
  * @returns {string[]} 開く対象の図形のid
  */
 export function resolveRevealIds({ previousIds, nextIds, previousGroupIds, nextGroupIds, additive }) {

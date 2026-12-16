@@ -249,7 +249,7 @@ function resolveUnderlayScene(input) {
 
 /**
  * 頂点の選択のモードの場面を決める。
- * 待機中（と、一覧に無い状態）は`press.action`から決める。`action`が`null`になるのは`Ctrl`＋選んでいない点だけで、点の上なので`vertexPoint`。
+ * 待機中（と、一覧に無い状態）は`press.action`から決める。`action`が`null`になるのは`Shift`＋選んでいない点だけで、点の上なので`vertexPoint`。
  * @param {CursorSceneInput} input 入力
  * @returns {CursorScene} 場面
  */

@@ -163,7 +163,7 @@
         *   2章 要件4の置き換え（`handleClick`の3つの枝・`#commitMarquee`の2つの枝・`#queryVertexPress`の引数と2つの呼び出し側）。ほかの`hasCtrlModifier`・塗りつぶし・追従の`shiftKey`は変えない。
         *   同じファイルのJSDocのうち、足す・外すを`Ctrl`と書いた所を`Shift`に直す：`hasCtrlModifier`（用途・⌘＋クリックの行）・クラスのJSDoc（434行付近の修飾キー、458〜459行の「Shiftが効くのは…だけ」に足す・外すを加える、461行、491行）・`#queryVertexPress`・`handleMouseMove`・`#updateIdlePointer`（「Shiftは使わない」）・`handleMouseDown`（1887・1892・1914行）・`handleClick`（2073〜2102・2112行）・`handleDoubleClick`（2535行）・`#startGradientDrag`・`#onLeftDragEnd`・`#commitMarquee`・`#applySelectionChange`。スナップの`Ctrl`の記述はこのタスクでは触らない。
         *   JSDocの記載漏れの確認、4章の記入、開発資料への影響の確認。
-*   [ ] タスク3: 足す・外すの修飾キーのJSDoc・テストの名前を直す（規則とモデル）
+*   [x] タスク3: 足す・外すの修飾キーのJSDoc・テストの名前を直す（規則とモデル）
     *   **監査** : なし（コメントとテストの名前だけ）
     *   **対象ファイル** :
         *   `./js/core/SelectionRules.js`・`./js/core/PressActionRules.js`・`./js/core/CursorSceneRules.js`・`./js/core/VertexEditRules.js`・`./js/core/VectorModel.js`・`./js/core/GroupSelectionRules.js` : 更新（JSDocだけ。コードは1行も変えない）
@@ -235,7 +235,10 @@
 
 ### タスク3: 足す・外すの修飾キーのJSDoc・テストの名前を直す（規則とモデル）
 *   **作業内容** :
-    *   （未実施）
+    *   JSDocだけ変更（コード変更なし）：`SelectionRules`（`resolveClickSelection`はキャンバス`Shift`・一覧`Ctrl`、他の`additive`・グラデーションは`Shift`）・`PressActionRules`（`additive`の`@param`と「それ以外」の行）・`CursorSceneRules`（`action`が`null`になる条件）・`VertexEditRules`（ダブルクリックの`vertex`が`null`になる条件と今働くツールの違いの記述、`mode`の`@param`は今働くツール、`resolveDeleteRoute`は元のツール）・`VectorModel`（足す操作の`Ctrl`を`Shift`、`setSelectionByUser`・`#resolveReveal`はキャンバス`Shift`・一覧`Ctrl`。`Ctrl`+`A`・`I`・`D`は不変）・`GroupSelectionRules`の`additive`。
+    *   テスト名のみ変更：`SelectionRules.test.js`・`PressActionRules.test.js`・`CursorSceneRules.test.js`の足す・外すの`Ctrl`を`additive`に（中身・件数は不変）。
+    *   `node --test`：7021件 pass・fail 0。`node tools/check-rules.js`：終了コード0。
+    *   開発資料への影響：なし。
 
 ### タスク4: `Ctrl`の間の入れ替えと表示をつなぐ
 *   **作業内容** :

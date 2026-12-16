@@ -461,7 +461,7 @@ export class VectorModel {
      * `keepsCollapsed`が偽なら、選択が変わったとき新しく選ばれた図形を含む閉じたフォルダを開く（`GroupSelectionRules.resolveRevealIds`。変わる前にあったフォルダだけ）。
      * 描き込む先は、結果の選択（図形・フォルダ）が1つ以上ならその一番上のまとまり（図形は行の上・フォルダはその中）になり、空になっても残る（利用者が外す操作は`setSelectionByUser`）。
      * 空になっても残るのは、ツールの切り替え（`InputTracker.setMode`）・取り消し/やり直しの復元・選択の反転（`Ctrl`+`I`）・全選択（`Ctrl`+`A`）が選択を空にすることがあるため。
-     * 隠れている・ロックされている図形（上のフォルダから受け継いだものを含む）も、一覧の行からは選択集合に入れられる。キャンバスの`Ctrl`+クリックで別の図形を足しても保たれる。
+     * 隠れている・ロックされている図形（上のフォルダから受け継いだものを含む）も、一覧の行からは選択集合に入れられる。キャンバスの`Shift`+クリックで別の図形を足しても保たれる。
      * @param {Iterable<string>} ids 新しい選択集合とする図形idの集合
      * @param {Object} [options] オプション
      * @param {Iterable<string>} [options.groupIds] 選ぶフォルダのid（省けば空）
@@ -480,7 +480,7 @@ export class VectorModel {
     }
 
     /**
-     * 利用者が選ぶ・外す操作の入口。呼ぶのは`InputTracker`の`#applySelectionChange`（クリック・範囲選択・`Ctrl`+クリック・グラデーションのツールで図形の上から引いて置く）と`cancelDraftOrClearSelection`（`Esc`）、`ItemListWiring`の行のクリック・ドラッグ開始時の選択だけ。`setSelection`と同じく現存しないidを除き、頂点の選択から選択中でなくなった図形の組を落とす。
+     * 利用者が選ぶ・外す操作の入口。呼ぶのは`InputTracker`の`#applySelectionChange`（クリック・範囲選択・`Shift`+クリック・グラデーションのツールで図形の上から引いて置く）と`cancelDraftOrClearSelection`（`Esc`）、`ItemListWiring`の行のクリック・ドラッグ開始時の選択だけ。`setSelection`と同じく現存しないidを除き、頂点の選択から選択中でなくなった図形の組を落とす。
      * 選んでいるフォルダは、`groupIds`が渡されていればそれ、無ければ`additive`が真なら今の値、偽なら空になる（`GroupSelectionRules.resolveGroupCandidates`。不変条件を通る）。
      * 結果の図形の選択もフォルダの選択も空なら、描き込む先も無しにする（空にならなければ描き込む先は規則どおり選んでいる一番上のまとまり。図形なら行の上・フォルダならその中）。
      * 図形の選択・フォルダの選択が今も結果も空で、描き込む先も無いときだけ、何もせず（通知もせず）falseを返す。それ以外は変更を通知して（1回）trueを返す。
@@ -488,8 +488,8 @@ export class VectorModel {
      * @param {Iterable<string>} ids 新しい選択集合とする図形idの集合
      * @param {Object} [options] オプション
      * @param {Iterable<string>} [options.groupIds] 選ぶフォルダのid
-     * @param {boolean} [options.additive=false] 足しただけ（`Ctrl`）か。`groupIds`が無いとき今のフォルダの選択を引き継ぐかを決める。
-     *     呼び出し側が`Ctrl`の値をそのまま渡す。集合の差では、中の図形が1つのフォルダを選んだまま、その図形をふつうにクリックしたことを見分けられないため
+     * @param {boolean} [options.additive=false] 足しただけか（キャンバスは`Shift`、一覧は`Ctrl`）。`groupIds`が無いとき今のフォルダの選択を引き継ぐかを決める。
+     *     呼び出し側が足す・外すの修飾キーの値をそのまま渡す。集合の差では、中の図形が1つのフォルダを選んだまま、その図形をふつうにクリックしたことを見分けられないため
      * @param {boolean} [options.keepsCollapsed=false] 真なら閉じたフォルダを開かない（一覧の選択）
      * @returns {boolean} 通知したか（状態を書き換えたか）
      */
@@ -614,7 +614,7 @@ export class VectorModel {
      * 受理するのは、`shapeId`が現在の選択集合に含まれ、かつ変えられる図形で、かつ`handle`が空でない文字列の組だけ（与えられた順。同じ組の重複は除く）。
      * 要素は新しいオブジェクトとして持つ（引数のオブジェクトを保持せず、書き換えない）。
      * `handle`の意味（どの図形のどの名前が頂点か）は知らず、文字列として持つだけ。
-     * 2つ以上の組を持てる（入れる操作は`Ctrl`＋クリックでの追加・解除、範囲選択、頂点を選び直すクリック・押下。選び直しでは1つだけになる）。
+     * 2つ以上の組を持てる（入れる操作は`Shift`＋クリックでの追加・解除、範囲選択、頂点を選び直すクリック・押下。選び直しでは1つだけになる）。
      * 頂点の選択は保存・履歴の対象にせず、書き出しにも入れない。
      * 内容（組と順）が変わったときだけ変更を通知する（1回）。
      * @param {Array<{shapeId: string, handle: string}>} pairs 新しい頂点の選択
@@ -1504,7 +1504,7 @@ export class VectorModel {
      * @param {Array<Object>} params.items 変わった後のアイテムの入れ子
      * @param {Set<string>} params.nextIds 次の図形の選択
      * @param {Set<string>} params.candidateIds 次のフォルダの選択の候補
-     * @param {boolean} params.additive 足しただけ（`Ctrl`）か
+     * @param {boolean} params.additive 足しただけか（キャンバスは`Shift`、一覧は`Ctrl`）
      * @returns {Array<string>} 開く対象の図形のid
      * @private
      */

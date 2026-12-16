@@ -21,7 +21,7 @@ export const DELETE_ROUTE = Object.freeze({
  * `VERTEX`なら`VERTICES`、ほか（`SELECT`・`CREATE`・`PAN`・未知の値）は`ITEMS`。
  * 削除の判定は持たない（メニューの削除の押せる・押せないは`InputTracker`の`canDeleteSelectionOrVertices()`を`MenuBarWiring`経由で渡す）。
  * 頂点の選択では切り取り（`Ctrl+X`・メニュー）は何もしない（頂点も選択集合の図形も切り取らず、クリップボードも変えない）。切り取りの削除は選択モード・塗りつぶしツールのモード・グラデーションのモード・作成モード（ペン・曲線ツール・フリーハンドで選んだパス）だけ受理する`InputTracker.canDeleteSelection()`を通り、この振り分けを通らないため。
- * @param {string} mode 操作モード（`OperationMode`の値）
+ * @param {string} mode 元のツール（`InputTracker.getMode()`。`OperationMode`の値）
  * @returns {string} `DELETE_ROUTE`の値
  */
 export function resolveDeleteRoute(mode) {
@@ -33,10 +33,11 @@ export function resolveDeleteRoute(mode) {
  * ・操作モードが`VERTEX`・入力状態が`IDLE`・ドラッグ中でない・直前のクリックが抑止されていない・`hit`と`hit.handle`がある。
  * ・`presses`（押下の控えの並び。古い順）が2件以上あり、最後の2件の`vertex`がどちらも`null`でなく、どちらも`hit.handle`と`shapeId`・`handle`が同じ。
  * `presses`の作り方の約束：`InputTracker`が押下ごとに1件足し、引かずに点のドラッグ（`dragSelectedVertices`・`selectVertexAndDrag`）を始めた押下だけ`vertex`を持つ（それ以外の押下・閾値を超えて引いた押下は`null`）。
- * よってこの規則は修飾キーを見ない（`Ctrl`・`Alt`の押下は`vertex`が`null`になる）。区間のダブルクリックは1回目の押下で点が入り（`vertex`が`null`）、切り替わらない。
+ * よってこの規則は修飾キーを見ない（`Shift`＋選んでいない点・`Alt`の押下は`vertex`が`null`になる）。区間のダブルクリックは1回目の押下で点が入り（`vertex`が`null`）、切り替わらない。
+ * 今働くツールが選択の押下も`vertex`が`null`なので、1回目と2回目で今働くツールが違えば切り替わらない。
  * 置き場所の理由：`InputTracker`に判定を持ち込まず、`node --test`で確かめられる状態を持たない規則として`core/`に置く。引数を書き換えない。
  * @param {Object} params 判定の材料
- * @param {string} params.mode 操作モード（`OperationMode`の値）
+ * @param {string} params.mode 今働くツール（`InputTracker.getEffectiveMode()`。`OperationMode`の値）
  * @param {string} params.state 入力状態（`InputState`の値）
  * @param {boolean} params.isDragging ドラッグ中か
  * @param {boolean} params.clickSuppressed 直前の`click`がドラッグ後として抑止されたか
@@ -67,7 +68,7 @@ export function resolveDoubleClickToggleTarget({ mode, state, isDragging, clickS
  * 印を出す条件は「押したときに点が入る条件と同じ」なので、`action`は`PressActionRules.resolveVertexPressAction`の結果をそのまま受ける（条件を書き写さない）。引数を書き換えない。
  * 置き場所の理由：`InputTracker`に判定を持ち込まず、`node --test`で確かめられる状態を持たない規則として`core/`に置く。
  * @param {Object} params 判定の材料
- * @param {string} params.mode 操作モード（`OperationMode`の値）
+ * @param {string} params.mode 今働くツール（`InputTracker.getEffectiveMode()`。`OperationMode`の値）
  * @param {string} params.state 入力状態（`InputState`の値）
  * @param {boolean} params.isDragging ドラッグ中か
  * @param {boolean} params.isSpacePressed `Space`（パン）が押されているか

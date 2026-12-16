@@ -305,7 +305,7 @@ describe('resolveGradientPressAction：グラデーションのモードの押�
 describe('resolveVertexPressAction：ヒゲの先（第4引数）', () => {
     const tipHit = { shapeId: 's1', name: 'bezier-out-0', anchor: { x: 0, y: 0 }, tip: { x: 5, y: 5 } };
 
-    it('ヒゲの先があれば、頂点の当たり・選択・Ctrlによらず dragBezierHandle（targetはそのもの）', () => {
+    it('ヒゲの先があれば、頂点の当たり・選択・additiveによらず dragBezierHandle（targetはそのもの）', () => {
         const hits = [
             { handle: { shapeId: 's1', handle: 'vertex-0' }, bodyId: 's1' },
             { handle: null, bodyId: 's1' },
@@ -425,7 +425,7 @@ describe('resolveVertexPressAction：区間を押して点を入れる（第6引
         assert.deepEqual(locateCalls, ['s1']);
     });
 
-    it('Ctrl（additive真）は marquee で isSelected・locate を呼ばない', () => {
+    it('additive真は marquee で isSelected・locate を呼ばない', () => {
         const { insertion, isSelectedCalls, locateCalls } = makeInsertion(['s1']);
         assert.deepEqual(resolveVertexPressAction(segmentHit, never, true, null, false, insertion), { type: 'marquee' });
         assert.deepEqual(isSelectedCalls, []);

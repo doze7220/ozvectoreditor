@@ -40,7 +40,7 @@ describe('resolveGradientPlaceSelection', () => {
     });
 });
 
-describe('resolveClickSelection（Ctrlなし）', () => {
+describe('resolveClickSelection（additive偽）', () => {
     it('本体に当たると、その1つだけで置き換える', () => {
         assert.deepEqual(resolveClickSelection(['a', 'b'], 'c', false), { type: 'set', ids: ['c'] });
     });
@@ -58,7 +58,7 @@ describe('resolveClickSelection（Ctrlなし）', () => {
     });
 });
 
-describe('resolveClickSelection（Ctrlあり）', () => {
+describe('resolveClickSelection（additive真）', () => {
     it('未選択の図形は末尾へ追加する', () => {
         assert.deepEqual(resolveClickSelection(['a'], 'b', true), { type: 'set', ids: ['a', 'b'] });
     });
@@ -81,7 +81,7 @@ describe('resolveClickSelection（Ctrlあり）', () => {
     });
 });
 
-describe('resolveMarqueeSelection（Ctrlなし）', () => {
+describe('resolveMarqueeSelection（additive偽）', () => {
     it('当たった図形で置き換える', () => {
         assert.deepEqual(resolveMarqueeSelection(['a'], ['b', 'c'], false), { type: 'set', ids: ['b', 'c'] });
     });
@@ -92,7 +92,7 @@ describe('resolveMarqueeSelection（Ctrlなし）', () => {
     });
 });
 
-describe('resolveMarqueeSelection（Ctrlあり）', () => {
+describe('resolveMarqueeSelection（additive真）', () => {
     it('既存の選択を残して追加する', () => {
         assert.deepEqual(resolveMarqueeSelection(['a'], ['b', 'c'], true), { type: 'set', ids: ['a', 'b', 'c'] });
     });
@@ -161,7 +161,7 @@ function v(shapeId, handle) {
     return { shapeId, handle };
 }
 
-describe('resolveVertexClickSelection（Ctrlなし）', () => {
+describe('resolveVertexClickSelection（additive偽）', () => {
     it('当たった頂点だけで置き換える', () => {
         assert.deepEqual(
             resolveVertexClickSelection([v('a', 'start'), v('b', 'end')], v('c', 'start'), false),
@@ -185,7 +185,7 @@ describe('resolveVertexClickSelection（Ctrlなし）', () => {
     });
 });
 
-describe('resolveVertexClickSelection（Ctrlあり）', () => {
+describe('resolveVertexClickSelection（additive真）', () => {
     it('未選択の頂点は末尾へ追加する', () => {
         assert.deepEqual(
             resolveVertexClickSelection([v('a', 'start')], v('b', 'start'), true),
@@ -227,28 +227,28 @@ describe('resolveVertexClickSelection（Ctrlあり）', () => {
 });
 
 describe('resolveVertexMarqueeSelection', () => {
-    it('Ctrlなしは当たった頂点で置き換える（並びを保つ）', () => {
+    it('additive偽は当たった頂点で置き換える（並びを保つ）', () => {
         assert.deepEqual(
             resolveVertexMarqueeSelection([v('a', 'start')], [v('c', 'end'), v('b', 'start')], false),
             { type: 'set', vertices: [v('c', 'end'), v('b', 'start')] }
         );
     });
 
-    it('Ctrlなしで0件でも空で置き換える', () => {
+    it('additive偽で0件でも空で置き換える', () => {
         assert.deepEqual(
             resolveVertexMarqueeSelection([v('a', 'start')], [], false),
             { type: 'set', vertices: [] }
         );
     });
 
-    it('Ctrlありは未選択のものだけを末尾へ足し、重複しない', () => {
+    it('additive真は未選択のものだけを末尾へ足し、重複しない', () => {
         assert.deepEqual(
             resolveVertexMarqueeSelection([v('a', 'start'), v('b', 'start')], [v('b', 'start'), v('c', 'start')], true),
             { type: 'set', vertices: [v('a', 'start'), v('b', 'start'), v('c', 'start')] }
         );
     });
 
-    it('Ctrlありで0件なら何もしない', () => {
+    it('additive真で0件なら何もしない', () => {
         assert.equal(resolveVertexMarqueeSelection([v('a', 'start')], [], true), null);
     });
 
@@ -284,12 +284,12 @@ describe('頂点用の規則の引数の非破壊', () => {
 });
 
 describe('resolveUserClickSelection', () => {
-    it('Ctrlなしの空白は、選択ありでもなしでも clear', () => {
+    it('additive偽の空白は、選択ありでもなしでも clear', () => {
         assert.deepEqual(resolveUserClickSelection(['a'], null, false), { type: 'clear' });
         assert.deepEqual(resolveUserClickSelection([], null, false), { type: 'clear' });
     });
 
-    it('Ctrlありの空白は null', () => {
+    it('additive真の空白は null', () => {
         assert.equal(resolveUserClickSelection(['a'], null, true), null);
         assert.equal(resolveUserClickSelection([], null, true), null);
     });
@@ -365,7 +365,7 @@ describe('利用者の選ぶ・外す操作と描き込む先（規則＋VectorM
         assert.equal(model.getInsertTargetId(), null);
     });
 
-    it('Ctrl+クリックで最後の1つを外すと、描き込む先も無しになる', () => {
+    it('additiveのクリックで最後の1つを外すと、描き込む先も無しになる', () => {
         const model = makeModel();
         model.setSelectionByUser(['a']);
         apply(model, resolveUserClickSelection(model.getSelectedIds(), 'a', true));
@@ -373,7 +373,7 @@ describe('利用者の選ぶ・外す操作と描き込む先（規則＋VectorM
         assert.equal(model.getInsertTargetId(), null);
     });
 
-    it('Ctrl+クリックで一部を外すと、描き込む先は残った一番上の行になる', () => {
+    it('additiveのクリックで一部を外すと、描き込む先は残った一番上の行になる', () => {
         const model = makeModel();
         model.setSelectionByUser(['a', 'c']);
         apply(model, resolveUserClickSelection(model.getSelectedIds(), 'c', true));

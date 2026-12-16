@@ -14,11 +14,11 @@
 /**
  * クリックで当たった図形から、次の選択の変更を決める。
  * `additive`が偽のときは、図形に当たっていればその1つだけで置き換え（`set`）、空白なら選択が空でないときだけ全解除（`clear`）し、空なら何もしない（`null`）。
- * 追加・解除は`Ctrl`だけで、`Shift`+クリックでの選択の追加は無い（この関数は`Shift`を受けない）。
+ * `additive`は呼び出し側の足す・外すの修飾キーで、キャンバスは`Shift`、一覧（`ListSelectionRules`）は`Ctrl`。この関数は修飾キーそのものを受けない。
  * `additive`が真のとき、空白は解除しない。当たった図形が選択中なら外し、未選択なら末尾へ追加する。
  * @param {string[]} selectedIds 現在の選択中の図形id（書き換えない）
  * @param {string|null} hitId クリックした位置の図形本体のid（空白ならnull）
- * @param {boolean} additive 追加・解除モードか（`Ctrl`押下）
+ * @param {boolean} additive 追加・解除モードか（キャンバスは`Shift`押下、一覧は`Ctrl`押下）
  * @returns {SelectionChange} 選択の変更（新しい配列を含む）
  */
 export function resolveClickSelection(selectedIds, hitId, additive) {
@@ -44,7 +44,7 @@ export function resolveClickSelection(selectedIds, hitId, additive) {
  * それ以外は`resolveClickSelection`の結果と同じ。
  * @param {string[]} selectedIds 現在の選択中の図形id（書き換えない）
  * @param {string|null} hitId クリックした位置の図形本体のid（空白ならnull）
- * @param {boolean} additive 追加・解除モードか（`Ctrl`押下）
+ * @param {boolean} additive 追加・解除モードか（`Shift`押下）
  * @returns {SelectionChange} 選択の変更（新しい配列を含む）
  */
 export function resolveUserClickSelection(selectedIds, hitId, additive) {
@@ -61,7 +61,7 @@ export function resolveUserClickSelection(selectedIds, hitId, additive) {
  * `additive`が真のときは既存の選択へ未選択のものだけを足す（重複しない）。0件なら何もしない。
  * @param {string[]} selectedIds 現在の選択中の図形id（書き換えない）
  * @param {string[]} hitIds 範囲に当たった図形id（書き換えない）
- * @param {boolean} additive 追加モードか（`Ctrl`押下）
+ * @param {boolean} additive 追加モードか（`Shift`押下）
  * @returns {SelectionChange} 選択の変更（新しい配列を含む）
  */
 export function resolveMarqueeSelection(selectedIds, hitIds, additive) {
@@ -81,7 +81,7 @@ export function resolveMarqueeSelection(selectedIds, hitIds, additive) {
 }
 
 /**
- * グラデーションのツールで図形の上から引いて閾値を超えた時点の、次の選択の変更を決める（`Ctrl`で足し引きしない）。
+ * グラデーションのツールで図形の上から引いて閾値を超えた時点の、次の選択の変更を決める（`Shift`で足し引きしない）。
  * 使う側は`InputTracker`（`#startGradientDrag`）。置く図形1つだけを選ぶ。
  * `selectedIds`がちょうど`[targetId]`なら選択は変わらないので`null`、それ以外（ほかを選んでいる・何も選んでいない・その図形を含む複数を選んでいる）は`{ type: 'set', ids: [targetId] }`（ほかに選んでいた図形は外れる）。
  * @param {string[]} selectedIds 現在の選択中の図形id（書き換えない）
@@ -130,7 +130,7 @@ function isSameVertex(a, b) {
  * 戻り値は`VectorModel`の`setSelectedVertices`／`clearSelectedVertices`の呼び分けを想定した形。
  * @param {Array<{shapeId: string, handle: string}>} selectedVertices 現在選んでいる頂点（選んだ順。書き換えない）
  * @param {{shapeId: string, handle: string}|null} hitVertex クリックした位置の頂点（無ければnull）
- * @param {boolean} additive 追加・解除モードか（`Ctrl`押下）
+ * @param {boolean} additive 追加・解除モードか（`Shift`押下）
  * @returns {VertexSelectionChange} 頂点の選択の変更（新しい配列を含む）
  */
 export function resolveVertexClickSelection(selectedVertices, hitVertex, additive) {
@@ -157,7 +157,7 @@ export function resolveVertexClickSelection(selectedVertices, hitVertex, additiv
  * 戻り値は`VectorModel`の`setSelectedVertices`を呼ぶ想定の形。
  * @param {Array<{shapeId: string, handle: string}>} selectedVertices 現在選んでいる頂点（選んだ順。書き換えない）
  * @param {Array<{shapeId: string, handle: string}>} hitVertices 範囲に入った頂点（書き換えない）
- * @param {boolean} additive 追加モードか（`Ctrl`押下）
+ * @param {boolean} additive 追加モードか（`Shift`押下）
  * @returns {VertexSelectionChange} 頂点の選択の変更（新しい配列を含む）
  */
 export function resolveVertexMarqueeSelection(selectedVertices, hitVertices, additive) {
