@@ -291,7 +291,7 @@ export function toListIconImageValue(dataUrl)           // → `url("${dataUrl}"
             *   表の後に、足すとき・名前を変えるときに直す所（`ListIconRules` の一覧・`index.html` の CSS の塊・この表。テストが突き合わせる）を1行。
         *   `SpriteIconRules.list.test.js`：見出しの行（`## ボタンの一覧`）から次の見出し（`#` で始まる行）までの表だけを `TABLE_NAMES` にする。今ある確かめは1つも消さない・緩めない。足す確かめ：`ICONS.md` 全体の表の名前の集まりが、`## ボタンの一覧` と `## 一覧のアイコンの一覧` の表を合わせたものと同じ（どちらの章にも属さない行が無い）。見出しが見つからないときは落ちること（空の集まりで通らない）。
         *   `ListIconRules.list.test.js`（新規。`node:fs` も使う。共有の補助モジュールは作れないので、補助関数はこのファイルの中に書く）：(1)`LIST_ICON_NAMES` と `## 一覧のアイコンの一覧` の表の集まりが同じ・重複なし・どちらも空でない。(2)`index.html` の `<style>`（コメントを除く）の `.has-list-…` の名前の集まりと、`var(--sprite-list-…)` の名前の集まりが、どちらも `LIST_ICON_NAMES` と同じ（クラス名・プロパティ名は `toListIconClassName`・`toListIconPropertyName` で作って比べる）。(3)`var(--sprite-X)` を使うルールのセレクタの `.has-…` は、すべて `X` のもの（貼り間違いを見つける）。(4)`--list-icon-size` の値が `LIST_ICON_SIZE` と同じ。(5)`index.html` の `data-sprite-icon` に `LIST_ICON_NAMES` の名前が無い。
-*   [ ] タスク7: 全体の確認とテストプレイの項目の確定
+*   [x] タスク7: 全体の確認とテストプレイの項目の確定
     *   **監査** : なし（確認と、このRESの記入だけ）
     *   **対象ファイル** :
         *   `./_log/res/261216_1607_RES_Interrupt_List_Sprite_Icons.md` :（更新）
@@ -359,7 +359,14 @@ export function toListIconImageValue(dataUrl)           // → `url("${dataUrl}"
 
 ### タスク7: 全体の確認とテストプレイの項目の確定
 *   **作業内容** :
-    *   （未実施）
+    *   確認結果：タスク1〜6で変えたJS（`ListIconRules.js`・`ListIconWiring.js` ほか）の責務JSDocに記載漏れなし。`node --test` 6949件 fail 0、`node tools/check-rules.js` 終了コード0。`asset/sprite/` に `list-*.js` は無い。`ToolIconWiring.js`・`CursorSpriteWiring.js`・`SpriteModuleWiring.js` に変更なし。
+    *   発注者のテストプレイ項目（結果を書き込む）：
+        1.  [ ] 何も置かない状態で、2つの一覧の見た目・働きが今までと同じで、下のボタンのアイコンだけが小さくなっている（大きさが合わなければ `index.html` の `:root` の `--list-footer-…` を直す）。結果：
+        2.  [ ] 15個の名前で絵を書き出して `asset/sprite/` に置き、読み込み直すと、表の「出る所」の全部がその絵になる。結果：
+        3.  [ ] フォルダの開閉・複合パスと切り抜きの切り替え・表示とロックの切り替え（上のフォルダから受け継いだ状態を含む）で、絵が正しく替わる。結果：
+        4.  [ ] キャンバスを作る・消す・名前を変える・別のプロジェクトへ切り替えた後も、絵が出たまま。結果：
+        5.  [ ] 対の片方だけを置いたとき、もう片方は今の絵のまま。結果：
+        6.  [ ] 絵の上を押しても、今までどおり開閉・表示・ロック・保存・削除・ドラッグができる。結果：
 
 ### タスク8（固定・最終）: 開発資料への反映
 *   **作業内容** :
