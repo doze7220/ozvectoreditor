@@ -77,9 +77,27 @@ function findDuplicates(values) {
     return values.filter((value, index) => values.indexOf(value) !== index);
 }
 
+/**
+ * Markdown から、見出しの行（完全一致）の次の行から、次の見出し（`#` で始まる行）の前までを取り出す。
+ * @param {string} markdown - Markdown のテキスト
+ * @param {string} heading - 見出しの行そのもの（例: `## ボタンの一覧`）
+ * @returns {string} 章の本文。見出しが見つからないときは例外を投げる（空の集まりで通さない）
+ */
+function extractSection(markdown, heading) {
+    const lines = markdown.split(/\r?\n/);
+    const start = lines.findIndex((line) => line.trimEnd() === heading);
+    if (start < 0) throw new Error(`ICONS.md に見出し「${heading}」が無い`);
+    let end = lines.length;
+    for (let i = start + 1; i < lines.length; i++) {
+        if (lines[i].startsWith('#')) { end = i; break; }
+    }
+    return lines.slice(start + 1, end).join('\n');
+}
+
 const BUTTONS = collectIconButtons(HTML_TEXT);
 const HTML_NAMES = BUTTONS.map((button) => button.icon);
-const TABLE_NAMES = collectTableNames(ICONS_TEXT);
+const TABLE_NAMES = collectTableNames(extractSection(ICONS_TEXT, '## ボタンの一覧'));
+const LIST_TABLE_NAMES = collectTableNames(extractSection(ICONS_TEXT, '## 一覧のアイコンの一覧'));
 
 describe('index.html の data-sprite-icon と ICONS.md の一覧', () => {
     it('どちらの集まりも空でない', () => {
@@ -111,5 +129,16 @@ describe('index.html の data-sprite-icon と ICONS.md の一覧', () => {
                 assert.ok(button.icon.endsWith(`-${button.suffix}`), button.icon);
             }
         }
+    });
+
+    it('ICONS.md 全体の表の名前の集まりが、ボタンの一覧と一覧のアイコンの一覧を合わせたものと同じ', () => {
+        assert.deepEqual(
+            collectTableNames(ICONS_TEXT).sort(),
+            [...TABLE_NAMES, ...LIST_TABLE_NAMES].sort(),
+        );
+    });
+
+    it('見出しが見つからないときは落ちる', () => {
+        assert.throws(() => extractSection(ICONS_TEXT, '## 存在しない見出し'));
     });
 });

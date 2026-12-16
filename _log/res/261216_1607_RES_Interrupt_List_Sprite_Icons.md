@@ -257,7 +257,7 @@ export function toListIconImageValue(dataUrl)           // → `url("${dataUrl}"
     *   **作業内容** :
         *   2章「要件1・2」のとおり `loadListIcons` を作る。形は `ToolIconWiring.js` にならう（`ToolIconWiring`・`CursorSpriteWiring`・`SpriteModuleWiring` は変えない）。警告の文の頭は `ListIconWiring: <ファイル名>.js …`。
         *   `main.js` に import と、`cursorSpriteWiring.load();` の次の呼び出しを1行ずつ足し、ほかの行と同じ書き方のコメントを付ける。
-*   [ ] タスク6: 一覧の資料（`ICONS.md`）と突き合わせのテスト（要件5）
+*   [x] タスク6: 一覧の資料（`ICONS.md`）と突き合わせのテスト（要件5）
     *   **監査** : あり（20×20のほうの確かめを弱めないこと）
     *   **対象ファイル** :
         *   `./asset/sprite/ICONS.md` :（更新）
@@ -352,7 +352,10 @@ export function toListIconImageValue(dataUrl)           // → `url("${dataUrl}"
 
 ### タスク6: 一覧の資料と突き合わせのテスト
 *   **作業内容** :
-    *   （未実施）
+    *   `asset/sprite/ICONS.md`：見出し2つの言い直し、冒頭の1行、末尾に「一覧のアイコン（16×16）」の章（描き方・15行の表・直す所の1行）を足した。20×20の表・描き方の中身は不変。
+    *   `test/core/SpriteIconRules.list.test.js`：`extractSection` を足し、`TABLE_NAMES` を `## ボタンの一覧` の章だけにした（見出しが無ければ例外）。既存の5つの確かめは不変。足した確かめ：ICONS.md 全体の表の名前＝両章の表の合計、見出しが無いと落ちる。
+    *   `test/core/ListIconRules.list.test.js` を新規作成（要件5の(1)〜(5)。補助関数はファイル内）。
+    *   `node --test` fail 0（6949件）、`node tools/check-rules.js` 終了コード0。
 
 ### タスク7: 全体の確認とテストプレイの項目の確定
 *   **作業内容** :
