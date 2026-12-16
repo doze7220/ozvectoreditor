@@ -155,7 +155,7 @@
         *   JSDocに書く決まり：「今働くツールはここだけで決める。今の値は`InputTracker`が1つだけ控え、当たり・押下・表示がそれを読む」「元のツールは`getMode()`、今働くツールは`getEffectiveMode()`。削除・全選択・`Esc`・ショートカット・一覧・位置の欄は元のツールを読む」「`ToolRules.resolveActiveTool`（押し込みのツール）とは別」。
         *   テスト：全操作モード×`ctrl`×`isInsideCanvas`×`isPickingShape`の`resolveEffectiveMode`（選択・頂点の選択以外は常にそのまま）、`dropsVertexSelection`の4組（真は選択・選択だけ）、`startsWithSwapCtrl`、`keepsSwapCtrl`で離して押し直すと偽のまま、`isSnapSuppressed`の4組、`isReadoutSnapSuppressed`（待機中は偽・左ドラッグ中は`isSnapSuppressed`と同じ・ほかのツールと待ち受け中は`ctrl`のまま）。
         *   JSDocの記載漏れの確認、4章の記入、開発資料への影響の確認。
-*   [ ] タスク2: 選択に足す・外すを`Ctrl`から`Shift`へ移す（`InputTracker`）
+*   [x] タスク2: 選択に足す・外すを`Ctrl`から`Shift`へ移す（`InputTracker`）
     *   **監査** : あり（ロジックの変更）
     *   **対象ファイル** :
         *   `./js/core/InputTracker.js` : 更新
@@ -228,7 +228,10 @@
 
 ### タスク2: 選択に足す・外すを`Ctrl`から`Shift`へ移す（`InputTracker`）
 *   **作業内容** :
-    *   （未実施）
+    *   `InputTracker.js`のみ変更。`handleClick`の選択・グラデーション・頂点の選択の3枝と`#commitMarquee`の2枝（頂点の選択・図形）の`hasCtrlModifier(event)`を`Boolean(event.shiftKey)`へ。`#queryVertexPress`の第4引数を`ctrl`→`additive`に改名し、`handleMouseDown`は`Boolean(event.shiftKey)`、`#updateIdlePointer`は`modifiers.shift`を渡す。
+    *   JSDoc：`hasCtrlModifier`（用途から足す・外すを除き、足す・外すはShiftと明記）・クラス（修飾キー・Shiftが効く範囲に確定時の足す・外すを追記・Shift+クリック・頂点のクリック）・`#queryVertexPress`・`handleMouseMove`・`#updateIdlePointer`・`handleMouseDown`・`handleClick`・`handleDoubleClick`・`#startGradientDrag`・`#onLeftDragEnd`・`#commitMarquee`・`#applySelectionChange`の足す・外すの`Ctrl`を`Shift`に。スナップ・吸い付き・複製の`Ctrl`の記述は触っていない。
+    *   `node --test`：7021件 pass・fail 0。`node tools/check-rules.js`：終了コード0。
+    *   開発資料への影響：なし（2章『開発資料の更新予定』のとおり）。
 
 ### タスク3: 足す・外すの修飾キーのJSDoc・テストの名前を直す（規則とモデル）
 *   **作業内容** :
@@ -257,3 +260,4 @@
     *   キャンバスの外で離す・`Esc`で拡大縮小を中断する・選んでいない図形の上を押したまま`Ctrl`を離す、のどの後も、ボタンを離せば表示が元のツールに戻る。
     *   `Shift`＋クリックで、画面の文字が青く選ばれない。
     *   `Ctrl`＋`Alt`の操作の後、ブラウザのメニューへフォーカスが移らない（`AltKeyGuard`は`Ctrl`と同時の`Alt`を止めないため）。
+*   **タスク2の補足**：`handleMouseMove`の「このホバー・カーソルの形はCtrlで変えない」・`handleMouseDown`の「Alt・Ctrlは見ない（複製）」は足す・外すではないため残した（タスク4・5で直す）。`readPointerModifiers`の`ctrl`は入れ替え用に残している。

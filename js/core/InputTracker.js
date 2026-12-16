@@ -396,10 +396,10 @@ const NO_INPUT_ASSIST = Object.freeze({
 
 /**
  * マウスイベントでCtrl（macOSの⌘を含む）が押されているかを読み取る。
- * 用途は、選択の規則の関数へ渡す値（判定そのものは規則側）、スナップの一時無効（Ctrlの間は丸めない）、吸い付き（結合する吸い付き・吸い付くだけ）の省略。
+ * 用途は、スナップの一時無効（Ctrlの間は丸めない）、吸い付き（結合する吸い付き・吸い付くだけ）の省略。
  * main.jsがCanvasCursorTracker・ModifierKeyTracker（keydown・keyupのイベントでも呼ばれる）などへ注入するためexportする（Ctrl（⌘を含む）の読み取りを二重に定義しないため）。
  * カーソルの場面に使うCtrlの読み取りで、ショートカットのCtrlはKeyboardShortcutsが別に読む。
- * macOSのCtrl＋クリックはブラウザが右クリックの扱いにするため、追加・解除は⌘＋クリックで行う。
+ * 選択に足す・外す操作はCtrlではなくShift（event.shiftKey）で行う（macOSのCtrl＋クリックがブラウザの右クリックの扱いになる問題もこれで避ける）。
  * @param {MouseEvent} event
  * @returns {boolean} ctrlKeyまたはmetaKeyが真ならtrue
  */
@@ -431,7 +431,7 @@ function readPointerModifiers(event) {
  * window capture購読による追従/終了・blur時の中断・終了直後のclick抑止）は、本クラスが生成・所有するDragTracker（#drag）へ
  * 委譲し、本クラスはドラッグの意味の解釈（パン量、頂点変形・選択集合の平行移動・範囲選択・拡大縮小・回転のModel反映）のみを行う。
  * ズーム・パンによる表示の変更はViewTransformへ委譲する。
- * 修飾キー（Ctrl＝ctrlKey||metaKey）の読み取りは行うが、クリック・範囲選択の次の選択の決定はSelectionRulesの関数へ渡すだけで本クラスは持たない
+ * 修飾キー（Ctrl＝ctrlKey||metaKey）の読み取りは行うが、クリック・範囲選択の次の選択の決定はSelectionRulesの関数へ渡すだけで本クラスは持たない。足す・外す操作はShift（event.shiftKey）で読む
  * （結果の反映は#applySelectionChangeが受け渡す。頂点の選択のモードの範囲選択の確定では、範囲に入る頂点の組の収集をVertexHandleRulesへ、
  * 頂点の選択の次の状態の決定をSelectionRulesの頂点用の規則へ渡し、結果の反映は#applyVertexSelectionChangeが受け渡す）。
  * 本体ドラッグ（MOVING_SELECTION）では、追従のたびのイベントのshiftKeyとCtrl（hasCtrlModifier）も読み取るが、
@@ -456,9 +456,10 @@ function readPointerModifiers(event) {
  * 頂点の選択のモードで選んでいる図形の区間の上にマウスを置くと、押したときに点が入る位置の印を出す（表示専用の控え#insertionMarkerとgetInsertionMarkerView。出すかは押下の表の結果から
  * VertexEditRules.resolveInsertionMarkerが決める）。印が変わるたびに注入のnotifyInsertionMarkerChangeで外へ伝える。
  * Shiftが効くのは、本体ドラッグの移動方向の限定・拡大縮小の比率の保持・回転の15度刻み・ペン・曲線のツールで線を引いている途中の付いてくる線の先・グラデーションのハンドルを引く向きと引き直す向きの限定だけで、
- * 頂点のハンドルのドラッグ・範囲選択・図形の作成（線を引いている途中の付いてくる線の先を除く）・パンには効かない。
+ * 頂点のハンドルのドラッグ・図形の作成（線を引いている途中の付いてくる線の先を除く）・パンには効かない。
+ * このほか、クリックと範囲選択の確定では、選択（図形・頂点）に足す・外す操作の印として、確定の時点のイベントのShiftを読む（SelectionRulesの関数のadditiveへ渡す）。
  * Alt+ドラッグの複製は選択集合の中の図形の本体を押したときだけ始まる。選択集合の外の図形の本体の上の押下は（Altを押していても）何も始めない。
- * Ctrl+クリックは、一覧から選んだ変えられない図形の選択を保ったまま、当たった変えられる図形を足す・外す。
+ * Shift+クリックは、一覧から選んだ変えられない図形の選択を保ったまま、当たった変えられる図形を足す・外す。
  * スナップの丸めを当てるのは入力の入口（図形の作成で打つ点・本体の移動・頂点のドラッグ・拡大縮小）だけで、既存の図形の座標
  * （開いただけ・スナップを切り替えただけでは変わらない）・読み込み・出力・貼り付け・複製のずらし量には当てない。
  * フリーハンド（図形作成モードで補助のisFreehandTool(currentShapeType)が真）は、押して引いている間の跡（ワールド座標の点の並び）を作業用フィールド#freehandTraceだけが持ち
@@ -488,7 +489,7 @@ function readPointerModifiers(event) {
  * 当たり分類の規則（ハンドル・本体の優先順位）はPointHitRules.classifyPointHitに委ねる。#classifyPointは、操作モードからハンドルを当たりに含めるか
  * （includeHandles。頂点の選択のモードのみ真）を決めて渡し、結果をそのまま返す（頂点のハンドルだけに絞り込むのはPointHitRulesの側）
  * （塗った内側を当たりに含めるかは、コンストラクタ第6引数で注入された照会に従う）。
- * 頂点の選択のモード（OperationMode.VERTEX）では、頂点のハンドルのクリックでCtrlの有無により頂点の選択へ足す・外す・その頂点だけに選び直し、
+ * 頂点の選択のモード（OperationMode.VERTEX）では、頂点のハンドルのクリックでShiftの有無により頂点の選択へ足す・外す・その頂点だけに選び直し、
  * 範囲選択（MARQUEE_SELECTING）で範囲に入る頂点をまとめて選び、選んだ頂点のハンドルのドラッグで選んだ頂点をまとめて動かす
  * （選択の次の状態の決定はSelectionRules、押下時の分岐はPressActionRulesへ渡す）。
  * 頂点の選択のモードでは、選んだ点のヒゲ（曲線の曲がり方の引っ張る点）の先も押して引ける（DRAGGING_BEZIER_HANDLE）。出すヒゲ・当たり・引いた先はBezierHandleRulesの関数、引いた結果の図形は図形のcreateWithBezierHandleが作り、
@@ -1570,15 +1571,15 @@ export class InputTracker {
      * @param {{x: number, y: number}} point 押下点（ワールド座標）
      * @param {Object} hit #classifyPointの結果
      * @param {string|null} bezierHandle 押下点のヒゲの先（#findBezierHandle）
-     * @param {boolean} ctrl Ctrl（⌘を含む）が押されているか
+     * @param {boolean} additive Shiftが押されているか（選択に足す・外す操作か）
      * @param {boolean} alt Altが押されているか
      * @returns {Object|null} resolveVertexPressActionの結果（何も始めないときはnull）
      */
-    #queryVertexPress(point, hit, bezierHandle, ctrl, alt) {
+    #queryVertexPress(point, hit, bezierHandle, additive, alt) {
         return resolveVertexPressAction(
             hit,
             (shapeId, handle) => this.model.isVertexSelected(shapeId, handle),
-            ctrl,
+            additive,
             bezierHandle,
             alt,
             this.#vertexInsertionQuery(point),
@@ -1688,7 +1689,7 @@ export class InputTracker {
      * 選択モードでは外枠のハンドル（#findScaleHandle）・回転の範囲を、頂点の選択のモードではカーソルの下のヒゲの先（#findBezierHandle）を、カーソル形状へ渡す。ホバーは外枠のハンドルの下でも、
      * 回転の範囲（外枠の角の外側）の上でも解除せず、図形の本体のホバーの強調を出す。クリックした図形を外へ渡す待ち受け中（isPickingShapeが真）も同じ。
      * このホバー・カーソルの形はCtrlで変えない）
-     * 頂点の選択のモードでは、カーソルへ渡したのと同じ当たり・ヒゲの先・Ctrl（hasCtrlModifier。このmousemoveイベントで見る）・Altと#vertexInsertionQuery(カーソル位置)でresolveVertexPressActionを呼び、
+     * 頂点の選択のモードでは、カーソルへ渡したのと同じ当たり・ヒゲの先・Shift（足す・外す操作。modifiers.shift。このmousemoveイベントで見る）・Altと#vertexInsertionQuery(カーソル位置)でresolveVertexPressActionを呼び、
      * その結果をVertexEditRules.resolveInsertionMarkerへ渡して得た点が入る位置の印を#setInsertionMarkerへ入れる（押したときに点が入る条件と同じ表の結果から決めるので、条件を書き写さない）。
      * IDLE状態かつ塗りつぶしツールのモード中は、カーソル位置の#findFillToolHit（手前から最初に見えている図形。選択集合を優先しない）がnullでなければそのbodyIdをホバーへ登録し、nullならホバーを解除して、カーソルの形を当てて終わる
      * （外枠・回転の範囲・当たり分類は調べない。塗る先はクリックの時点で求め直す）。
@@ -1789,10 +1790,10 @@ export class InputTracker {
      * 下絵のモードは#findUnderlayTargetだけをカーソルへ渡す（ホバーは触れない）。
      * 選択・頂点の選択・グラデーションのモードは#classifyPointを1回だけ行い、その結果をホバーとカーソルで共用する
      * （グラデーションは押下の表（#queryGradientPress）の結果だけ、頂点の選択は#findBezierHandleと、押したときに点が入る位置の印、選択は外枠のハンドル・回転の範囲を調べる）。
-     * 頂点の選択の印は、押下と同じ表（#queryVertexPress）の結果から決める（modifiers.ctrl・modifiers.alt）。
+     * 頂点の選択の印は、押下と同じ表（#queryVertexPress）の結果から決める（modifiers.shift・modifiers.alt）。
      * ホバーは#showHoverで、変わるときだけ通知する。ほかのモード（パンなど）は#updateCursor()でカーソルの形だけを当てる。IDLEでなければ何もしない。
      * @param {{x: number, y: number}} point カーソルのワールド座標
-     * @param {{shift: boolean, alt: boolean, ctrl: boolean}} modifiers 場面に使う修飾キー（Shiftは使わない）
+     * @param {{shift: boolean, alt: boolean, ctrl: boolean}} modifiers 場面に使う修飾キー（Shiftは頂点の選択の印の押下の表にだけ使う）
      */
     #updateIdlePointer(point, modifiers) {
         if (this.state !== InputState.IDLE) {
@@ -1845,7 +1846,7 @@ export class InputTracker {
 
         if (this.currentMode === OperationMode.VERTEX) {
             const bezierHandle = this.#findBezierHandle(point);
-            const markerAction = this.#queryVertexPress(point, hit, bezierHandle, modifiers.ctrl, modifiers.alt);
+            const markerAction = this.#queryVertexPress(point, hit, bezierHandle, modifiers.shift, modifiers.alt);
             const converts = markerAction !== null && markerAction.type === 'convertAnchor'
                 && this.#inputAssist.canConvertAnchorAt(markerAction.target.shapeId, markerAction.target.handle);
             this.#updateCursor({ press: { action: markerAction, bodyId: hit.bodyId ?? null, duplicates: false, converts, extendsLine: false } });
@@ -1884,12 +1885,12 @@ export class InputTracker {
      * (5a)IDLEでなければ何もしない。IDLE状態かつ塗りつぶしツールのモード中は、#beginFillPressでDragTrackerのセッション（閾値DRAG_START_THRESHOLD・click抑止'whenMoved'。コールバックは何もしない）だけを始めて終了する
      * （状態・選択・ホバーは変えない。当たり分類・isPickingShapeは見ない。閾値を超えて引いた後のclickは抑止され、動かさずに離せばhandleClickが塗る・拾う）。
      * IDLE状態かつ頂点の選択のモード中は、押下点を#classifyPointで当たり分類し（頂点のハンドルだけに絞り込み済み）、
-     * 押下点のヒゲの先（#findBezierHandle）とともに、何を始めるかはPressActionRules.resolveVertexPressAction（判定表はそのJSDocを参照。Ctrlは頂点が選ばれていないときに何も始めないかの判定にだけ使う）が決め、
+     * 押下点のヒゲの先（#findBezierHandle）とともに、何を始めるかはPressActionRules.resolveVertexPressAction（判定表はそのJSDocを参照。Shiftは頂点が選ばれていないときに何も始めないかの判定にだけ使う）が決め、
      * 判定にはAltを第5引数として渡し、convertAnchor（Altで押した点）は#beginAnchorConvert（選ぶ）へ振り分ける。
      * dragBezierHandle（ヒゲの先は点・ほかの図形の点より優先。頂点の選択は変えない）なら#beginBezierHandleDragでヒゲを引くドラッグ（DRAGGING_BEZIER_HANDLE。Alt・Shiftは追従のたびのイベントで読み、Escで戻さない）を開始し、
      * dragSelectedVerticesなら#beginLeftDragでハンドルのドラッグ（選んでいる頂点すべて）を開始し、
      * selectVertexAndDragならsetSelectedVertices([そのハンドル])でその頂点だけを選び直してから同じドラッグを開始し、
-     * insertVertex（選んでいる図形の区間。点なし・ヒゲの先なし・Ctrlなし）なら#beginVertexInsertionで、記録先のbeginEdit()→補助のinsertVertexAt→入れた点のドラッグ開始の順に点を入れる（Altは見ない）、
+     * insertVertex（選んでいる図形の区間。点なし・ヒゲの先なし・Shiftなし）なら#beginVertexInsertionで、記録先のbeginEdit()→補助のinsertVertexAt→入れた点のドラッグ開始の順に点を入れる（Altは見ない）、
      * marquee（本体の上・空白）なら#beginLeftDragで範囲選択（MARQUEE_SELECTING）を開始し、nullなら何もしない。isPickingShapeは見ない。
      * 判定の第6引数には#vertexInsertionQuery(押下点)を渡す（区間を押して点を入れるかの判定の表の受け渡しだけ。判定・計算は持たない）。
      * (5a')IDLE状態かつグラデーションのモード中は、押下点のグラデーションのハンドル（hitTestGradientHandle。注入された位置を規則へ渡すだけ）の当たりと、
@@ -1911,7 +1912,7 @@ export class InputTracker {
      * （Alt+ドラッグの複製の判定。Altを見るのは押した時点だけで、頂点のハンドル・範囲選択・拡大縮小・回転では記憶しない））。
      * 分岐の表（外枠のハンドル・回転の範囲・選択集合内の本体・選択集合外の本体・空白）はPressActionRules.resolvePressActionのJSDocを参照。
      * スペース押下中・中ボタン・キャンバス移動モードは(2)(4)のパン判定が先に成立するため、範囲選択は起きない。
-     * この分岐の表はCtrlで変えない（Ctrlは閾値以内で離した後のclickと範囲選択の確定でのみ見る）。
+     * この分岐の表は、選択モードでは修飾キーで変えない（足す・外すのShiftは閾値以内で離した後のclickと範囲選択の確定でのみ見る）。頂点の選択のモードでは、Shiftは頂点が選ばれていないときの押下の判定にだけ使う。
      * @param {MouseEvent} event
      */
     handleMouseDown(event) {
@@ -1992,7 +1993,7 @@ export class InputTracker {
         if (this.currentMode === OperationMode.VERTEX) {
             const point = this.getWorldCoordinate(event);
             const hit = this.#classifyPoint(point);
-            const vertexAction = this.#queryVertexPress(point, hit, this.#findBezierHandle(point), hasCtrlModifier(event), Boolean(event.altKey));
+            const vertexAction = this.#queryVertexPress(point, hit, this.#findBezierHandle(point), Boolean(event.shiftKey), Boolean(event.altKey));
             if (vertexAction === null) {
                 return;
             }
@@ -2070,26 +2071,26 @@ export class InputTracker {
      * 当たり分類の直後・外枠のハンドルの判定より前に、注入された補助のisPickingShape()が真（クリックした図形を外へ渡す待ち受け中）なら、
      * 当たった本体のid（hit.bodyId）があればpickShape(bodyId)を呼び、いずれにしても終了する（選択は変えない。Ctrlも見ない。
      * 空白では何もしない）。待ち受けでなければ、
-     * 外枠のハンドル（#findScaleHandle）の上なら何もしない（押して閾値以内で離しただけ・Ctrl+クリックで選択を変えない）。
+     * 外枠のハンドル（#findScaleHandle）の上なら何もしない（押して閾値以内で離しただけ・Shift+クリックで選択を変えない）。
      * それ以外は、選択集合・当たった本体のid・
-     * Ctrlの有無（hasCtrlModifier。見るのはclickイベント＝確定の時点）をSelectionRulesのresolveUserClickSelectionへ渡し、結果を#applySelectionChangeで反映する。
-     * Ctrlなし：図形の本体上ならその図形のみの単一選択（setSelectionByUser([bodyId])）、空白なら選択の有無によらず全解除（setSelectionByUser([])。描き込む先も無しになる）。
-     * Ctrlあり：本体上なら選択集合へ1つ追加、選択中の図形なら外す（ほかの選択は残る）。空白では何もしない（解除しない）。
-     * 押下時の分岐（handleMouseDown）はCtrlで変えないため、選択中の図形をCtrlで押して閾値以内で離すと、このclickで「選択中なら外す」になる
+     * Shiftの有無（event.shiftKey。見るのはclickイベント＝確定の時点）をSelectionRulesのresolveUserClickSelectionへ渡し、結果を#applySelectionChangeで反映する。
+     * Shiftなし：図形の本体上ならその図形のみの単一選択（setSelectionByUser([bodyId])）、空白なら選択の有無によらず全解除（setSelectionByUser([])。描き込む先も無しになる）。
+     * Shiftあり：本体上なら選択集合へ1つ追加、選択中の図形なら外す（ほかの選択は残る）。空白では何もしない（解除しない）。
+     * 押下時の分岐（handleMouseDown）はShiftで変えないため、選択中の図形をShiftで押して閾値以内で離すと、このclickで「選択中なら外す」になる
      * （閾値を超えて動かした場合は移動し、直後のclickは抑止される）。
      * IDLE状態の頂点の選択のモード中では、クリック位置を#classifyPointで当たり分類し（ホバー状態は参照しない）、
-     * Ctrlの有無（hasCtrlModifier。見るのはこのclickイベント＝確定の時点）を読む。判定の順は次のとおり。
-     * 頂点のハンドル上なら、現在の頂点の選択・当たった頂点・CtrlをSelectionRulesのresolveVertexClickSelectionへ渡し、結果を#applyVertexSelectionChangeで反映する
-     * （図形の選択は変えない。Ctrlなし：その頂点のみの単一選択。Ctrlあり：未選択なら頂点の選択へ追加、選択中なら外す）。
-     * ハンドル上でなくCtrlありなら、resolveUserClickSelection(選択集合, bodyId, true)の結果を#applySelectionChangeで反映して終わる
+     * Shiftの有無（event.shiftKey。見るのはこのclickイベント＝確定の時点）を読む。判定の順は次のとおり。
+     * 頂点のハンドル上なら、現在の頂点の選択・当たった頂点・ShiftをSelectionRulesのresolveVertexClickSelectionへ渡し、結果を#applyVertexSelectionChangeで反映する
+     * （図形の選択は変えない。Shiftなし：その頂点のみの単一選択。Shiftあり：未選択なら頂点の選択へ追加、選択中なら外す）。
+     * ハンドル上でなくShiftありなら、resolveUserClickSelection(選択集合, bodyId, true)の結果を#applySelectionChangeで反映して終わる
      * （本体上なら図形の選択へ追加・解除、空白なら規則がnullを返し何もしない。頂点の選択は空にしない）。
-     * ハンドル上でなくCtrlなしなら、clearSelectedVertices()の後にresolveUserClickSelection(選択集合, bodyId, false)の結果を#applySelectionChangeで反映する
+     * ハンドル上でなくShiftなしなら、clearSelectedVertices()の後にresolveUserClickSelection(選択集合, bodyId, false)の結果を#applySelectionChangeで反映する
      * （本体上ならその図形のみの単一選択、空白なら選択の有無によらず全解除）。
      * 図形の選択から外れた図形の頂点は、VectorModelが頂点の選択から落とす。通知は頂点の選択の変更と図形の選択の変更で別々に起こり得る（最大2回で、
-     * 再描画も2回になるが見た目・結果に違いは無い。Ctrlありの本体のクリックは頂点の選択を空にしないため1回）。2回になるのは頂点の選択と図形の選択をVectorModelの別々のメソッドで変えるためで、
+     * 再描画も2回になるが見た目・結果に違いは無い。Shiftありの本体のクリックは頂点の選択を空にしないため1回）。2回になるのは頂点の選択と図形の選択をVectorModelの別々のメソッドで変えるためで、
      * 1回にまとめるにはVectorModelへ専用のメソッドが要る。
-     * 押下の判定表（PressActionRules）はCtrlで変えないため、選ばれている頂点をCtrlで押して閾値以内で離すと、このclickで選択から外れる。
-     * これは意図したふるまいで、ガード処理（押下でCtrlを見て分岐を変える・clickを抑止する等）は置かない（閾値を超えて動かした場合は移動し、直後のclickはconsumeSuppressedClick()で抑止されるため選択は変わらない）。
+     * 押下の判定表（PressActionRules）は、選ばれている頂点についてはShiftで変えないため、選ばれている頂点をShiftで押して閾値以内で離すと、このclickで選択から外れる。
+     * これは意図したふるまいで、ガード処理（押下でShiftを見て分岐を変える・clickを抑止する等）は置かない（閾値を超えて動かした場合は移動し、直後のclickはconsumeSuppressedClick()で抑止されるため選択は変わらない）。
      * IDLE状態かつ図形作成モード中では、補助のfindDrawStartSnapで描き始めの吸い付き（結合する吸い付き・吸い付くだけ）を照会して#drawStartSnapに保持・表示し
      * （Ctrlの間は照会しない）、Modelへ新規図形作成の開始を指示してDRAWING状態へ遷移する（吸い付けばその座標、吸い付かなければスナップで丸めた位置から始める）。
      * 作成する図形のtypeには、現在記憶している図形種別（currentShapeType）をそのまま使用し、
@@ -2098,7 +2099,7 @@ export class InputTracker {
      * そうでなければ、event.shiftKey・event.altKeyをFillToolRules.resolveFillClickActionへ渡して得た種類（paintFill・paintStroke・pickFill・pickStroke）に応じて、注入された補助の同名の項目へ当たりのtargetIdを渡すだけ
      * （塗り・拾いの内容と履歴の記録は補助の側。選択は変えない。Ctrlは見ない）。
      * IDLE状態かつグラデーションのモード中では、クリック位置を#classifyPointで当たり分類し、グラデーションのハンドル（#findGradientHandle）の上なら何もしない
-     * （押して閾値以内で離しただけ・Ctrl+クリックで選択を変えない）。それ以外は選択モードと同じく、選択集合・当たった本体のid・Ctrlの有無を
+     * （押して閾値以内で離しただけ・Shift+クリックで選択を変えない）。それ以外は選択モードと同じく、選択集合・当たった本体のid・Shiftの有無を
      * resolveUserClickSelectionへ渡して#applySelectionChangeで反映する（スポイトの待ち受け中かは見ない。待ち受けは選択モードへ切り替えてから始まる）。
      * ただし図形種別がフリーハンド（補助のisFreehandTool(currentShapeType)が真）のときは描き始めない（防御。押下の'always'のclick抑止で通常は来ない。#beginDrawingを呼ばない）。
      * 選択モード・頂点の選択のモード・塗りつぶしツールのモード・グラデーションのモード・図形作成モード以外のモード（キャンバス移動モード・下絵のモード）では、IDLE状態のクリックを無視する。
@@ -2109,7 +2110,7 @@ export class InputTracker {
      * （外枠のハンドル上で離した場合は選択集合を維持し、選択集合内の図形の本体上で離した場合はその図形のみの単一選択になる）。
      * 回転の範囲（外枠の角の外側）で押して閾値以内で離した場合も同じで、回転は始まらず、#isEditOpenが偽のため確定の処理も走らない。
      * 選択集合そのものを見る箇所（押下の判定のisSelected・クリックの次の選択・範囲選択の今の選択・カーソルの形）と、id引きのgetShapes()
-     * （頂点のドラッグの始まり・追従・回転の終わり）は、変えられる図形に絞らない（理由はクラスのJSDocのCtrl+クリックの段落）。
+     * （頂点のドラッグの始まり・追従・回転の終わり）は、変えられる図形に絞らない（理由はクラスのJSDocのShift+クリックの段落）。
      * @param {MouseEvent} event
      */
     handleClick(event) {
@@ -2180,8 +2181,8 @@ export class InputTracker {
                 return;
             }
             this.#applySelectionChange(
-                resolveUserClickSelection(this.model.getSelectedIds(), hit.bodyId, hasCtrlModifier(event)),
-                hasCtrlModifier(event),
+                resolveUserClickSelection(this.model.getSelectedIds(), hit.bodyId, Boolean(event.shiftKey)),
+                Boolean(event.shiftKey),
             );
             return;
         }
@@ -2192,15 +2193,15 @@ export class InputTracker {
                 return;
             }
             this.#applySelectionChange(
-                resolveUserClickSelection(this.model.getSelectedIds(), hit.bodyId, hasCtrlModifier(event)),
-                hasCtrlModifier(event),
+                resolveUserClickSelection(this.model.getSelectedIds(), hit.bodyId, Boolean(event.shiftKey)),
+                Boolean(event.shiftKey),
             );
             return;
         }
 
         if (this.currentMode === OperationMode.VERTEX) {
             const hit = this.#classifyPoint({ x, y });
-            const additive = hasCtrlModifier(event);
+            const additive = Boolean(event.shiftKey);
             if (hit.handle) {
                 this.#applyVertexSelectionChange(
                     resolveVertexClickSelection(
@@ -2532,7 +2533,7 @@ export class InputTracker {
      * VertexEditRules.resolveDoubleClickToggleTargetへ渡し、点が返ったときだけ補助のtoggleAnchorAt(図形id, ハンドル名)を呼ぶ。
      * 切り替わるのは、2回とも引かずに点のドラッグを始めた押下（dragSelectedVertices・selectVertexAndDrag）で同じ点を押したときだけ。
      * 区間のダブルクリックは1回目の押下で点が入り（控えのvertexはnull）、2回目はその点の押下になるので切り替わらない。どちらかの押下で閾値を超えて引いたとき、
-     * Ctrl・Altの押下（点のドラッグにならない）のときも切り替わらない。修飾キーはここでは見ない。
+     * Shift＋選んでいない点・Altの押下（点のドラッグにならない）のときも切り替わらない。修飾キーはここでは見ない。
      * 計算・判定・履歴の記録は持たない（切り替えられるか・切り替えた形・取り消し1件の記録は補助の実体の側）。切り替えた後に#updateCursorは呼ばない（カーソルの形は点の上のままで変わらない）。
      * InputTrackerの単体テストは無く、dblclickの購読・本メソッド・deleteSelectionOrVertices・canDeleteSelectionOrVerticesはnode --testで確かめられない
      * （規則はtest/core/VertexEditRules.test.js、編集の手順はtest/edit/PathVertexEditor*.test.js）。ブラウザのダブルクリックの判定（間隔・位置）と
@@ -3104,7 +3105,7 @@ export class InputTracker {
      * (1)drag.targetIdがnull（ハンドルを引く・図形の無い所から引く）なら、選択は変えず注入されたbeginGradientDrag()の結果を返す。
      * (2)注入されたcanPlaceGradient(targetId)が偽（反映先の塗りの図形が無い）なら、選択も変えずfalseを返す（以後の追従・離す・中断は何もしない）。
      * (3)押す前の選択（model.getSelectedIds()・getSelectedGroupIds()）をSelectionRules.resolveGradientPlaceSelectionへ渡し、結果がnullでなければ
-     * drag.selectionBeforeへ控えてから#applySelectionChange(change, false)で選択をその図形1つだけにする（クリックで選ぶときと同じ口。Ctrlは足し引きに使わない）。
+     * drag.selectionBeforeへ控えてから#applySelectionChange(change, false)で選択をその図形1つだけにする（クリックで選ぶときと同じ口。足し引きはしない）。
      * (4)注入されたbeginGradientDrag()（反映先は変えた後の選択）を呼び、真ならtrue。偽なら（(2)で確かめているので通常は起きない）#restoreGradientSelectionで選択を戻してfalseを返す。
      * @param {{targetId: (string|null), selectionBefore: ({ids: Array<string>, groupIds: Array<string>}|null)}} drag 控え（#gradientDrag。selectionBeforeを書き込む）
      * @returns {boolean} 引けるとき（編集操作を開いてよいとき）だけtrue
@@ -3484,7 +3485,7 @@ export class InputTracker {
      * DRAGGING_UNDERLAYで#underlayDrag.activeが真のときは、#finishLeftDragの前に#underlayDragをnullにしてから注入された補助のendUnderlayDrag(false)を呼ぶ（離して覚える。記録しない）。
      * PULLING_ANCHOR_HANDLES（点の切り替え）は#endAnchorPullIfPullingが、動かさずに離したら補助のretractAnchorAt、動かして引いていたら補助のendAnchorPullを呼ぶ。
      * DRAGGING_HANDLEで閾値を超えて動かして離したときは、押下の控え（#vertexPresses）の最後の1件のvertexをnullに戻す（引いた押下はダブルクリックの切り替えにならない）。
-     * @param {MouseEvent} event 終了のきっかけとなったイベント（通常はmouseup。buttons検知時はmousemove）。範囲選択のCtrlはこのイベントから読む
+     * @param {MouseEvent} event 終了のきっかけとなったイベント（通常はmouseup。buttons検知時はmousemove）。範囲選択のShiftはこのイベントから読む
      * @param {boolean} moved 閾値を超えて動かしたか
      */
     #onLeftDragEnd(event, moved) {
@@ -3608,16 +3609,16 @@ export class InputTracker {
      * 押下点（#marqueeAnchor）と終了位置（イベントのワールド座標。キャンバス外で離してもキャンバス左上基準で求まる）から
      * 選択矩形を正規化し（**矩形の正規化を行う唯一の箇所**。Modelの選択矩形・描画側では正規化しない）、
      * 変えられる図形（隠れてもロックされてもいない図形）のshape.intersectsRect(minX, minY, maxX, maxY)（ワールド座標・正規化済み）をポリモーフィックに呼んで、
-     * 輪郭線が矩形に掛かる図形のidを求め（複合パスは見ず、図形ごとに判定する。複合パスの当たりはクリック・押下・ホバー・カーソルの当たり分類#classifyPointだけ）、選択集合・求めたid・Ctrlの有無（hasCtrlModifier。見るのは終了のイベント＝確定の時点）を
+     * 輪郭線が矩形に掛かる図形のidを求め（複合パスは見ず、図形ごとに判定する。複合パスの当たりはクリック・押下・ホバー・カーソルの当たり分類#classifyPointだけ）、選択集合・求めたid・Shiftの有無（event.shiftKey。見るのは終了のイベント＝確定の時点）を
      * SelectionRulesのresolveMarqueeSelectionへ渡し、結果を#applySelectionChangeで反映する。図形種別の分岐は持たない。
-     * Ctrlなし：選択集合を置き換える（0件なら空集合）。Ctrlあり：選択集合へ追加する（重複しない。0件なら選択を変えない）。
-     * Modelへの変更通知は選択矩形の破棄と選択集合の置き換えの2回（図形数に比例しない。Ctrlありで0件のときは選択の通知なし）。
+     * Shiftなし：選択集合を置き換える（0件なら空集合）。Shiftあり：選択集合へ追加する（重複しない。0件なら選択を変えない）。
+     * Modelへの変更通知は選択矩形の破棄と選択集合の置き換えの2回（図形数に比例しない。Shiftありで0件のときは選択の通知なし）。
      * 頂点の選択のモード（currentModeがOperationMode.VERTEX）では、上記の正規化（本メソッド1箇所のみ）の後、
      * VertexHandleRulesのcollectVertexHandlesInRect（変えられる図形のうち選択中の図形の頂点だけ）で範囲に入る頂点の組を集め、選択矩形を破棄してから、
-     * 頂点の選択・集めた組・Ctrlの有無をSelectionRulesのresolveVertexMarqueeSelectionへ渡し、結果を#applyVertexSelectionChangeで反映して終わる。
+     * 頂点の選択・集めた組・Shiftの有無をSelectionRulesのresolveVertexMarqueeSelectionへ渡し、結果を#applyVertexSelectionChangeで反映して終わる。
      * この枝ではintersectsRect・resolveMarqueeSelectionを呼ばず、図形の選択を変えない。
      * 通知は選択矩形の破棄と頂点の選択の変更（変更がある場合のみ）で、選択モードの枝と同じ最大2回。
-     * @param {MouseEvent} event 範囲選択を終了したイベント（通常はmouseup。buttons検知による終了時はmousemove）。Ctrlはこのイベントから読む
+     * @param {MouseEvent} event 範囲選択を終了したイベント（通常はmouseup。buttons検知による終了時はmousemove）。Shiftはこのイベントから読む
      */
     #commitMarquee(event) {
         const anchor = this.#marqueeAnchor;
@@ -3639,7 +3640,7 @@ export class InputTracker {
             );
             this.model.clearSelectionRect();
             this.#applyVertexSelectionChange(
-                resolveVertexMarqueeSelection(this.model.getSelectedVertices(), handles, hasCtrlModifier(event)),
+                resolveVertexMarqueeSelection(this.model.getSelectedVertices(), handles, Boolean(event.shiftKey)),
             );
             return;
         }
@@ -3651,17 +3652,17 @@ export class InputTracker {
 
         this.model.clearSelectionRect();
         this.#applySelectionChange(
-            resolveMarqueeSelection(this.model.getSelectedIds(), ids, hasCtrlModifier(event)),
-            hasCtrlModifier(event),
+            resolveMarqueeSelection(this.model.getSelectedIds(), ids, Boolean(event.shiftKey)),
+            Boolean(event.shiftKey),
         );
     }
 
     /**
      * 選択の規則（SelectionRules）が返した結果をModelへ反映する（受け渡しのみ。判定は持たない）。
      * 利用者が選ぶ・外す操作の入口（model.setSelectionByUser）へ渡す。
-     * 第2引数は、呼び出し側が選択の規則へ渡したCtrlの値で、フォルダを選んでいる状態を「選び直す／足す」の区別としてそのまま渡す。
+     * 第2引数は、呼び出し側が選択の規則へ渡したShiftの値で、フォルダを選んでいる状態を「選び直す／足す」の区別としてそのまま渡す。
      * @param {import('./SelectionRules.js').SelectionChange|null} change nullなら何もしない、'clear'ならsetSelectionByUser([], { additive })、'set'ならsetSelectionByUser(change.ids, { additive })
-     * @param {boolean} additive 呼び出し側が選択の規則へ渡したCtrlの値（足す操作か）
+     * @param {boolean} additive 呼び出し側が選択の規則へ渡したShiftの値（足す操作か）
      */
     #applySelectionChange(change, additive) {
         if (change === null) {
