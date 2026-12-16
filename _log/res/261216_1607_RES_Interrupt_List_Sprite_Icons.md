@@ -249,7 +249,7 @@ export function toListIconImageValue(dataUrl)           // → `url("${dataUrl}"
         *   2章「要件1・3」の CSS の塊を、決めた場所に入れる。
         *   先頭のコメントの「ボタンのアイコンは…」の項の直後に、1項を足す：右の2つの一覧のアイコン（行・見出し・プロジェクトの行・下の帯）は、`asset/sprite/list-*.js` が読めて描けたときだけ、`wiring/ListIconWiring` が根へ書く印を見て、CSSの塊「一覧のアイコンの絵」がもとのアイコンを隠して絵を背景に出す（もとの文字・要素はDOMに残る。`data-sprite-icon` は付けない。対応はその塊の1か所だけに書く）。「ボタンのアイコンは…中身の1か所だけに書く（…CSSの content で重ねない）」の文は、一覧のアイコンを除くことが分かるように直す。
         *   絵について書いた一覧の CSS のコメント（見出しの印「CSSだけで描く」・目と鍵・三角・`.canvas-row-btn`・作るボタンの紙の絵）へ、「絵があれば下の塊『一覧のアイコンの絵』が替える」を短く足す。値・ほかのルールは変えない。
-*   [ ] タスク5: 絵を読んで描き、根へ書く配線（要件1・2）
+*   [x] タスク5: 絵を読んで描き、根へ書く配線（要件1・2）
     *   **監査** : あり（新しい配線。失敗のときの扱い・書く順・解像度の変化）
     *   **対象ファイル** :
         *   `./js/wiring/ListIconWiring.js` :（新規）
@@ -346,7 +346,9 @@ export function toListIconImageValue(dataUrl)           // → `url("${dataUrl}"
 
 ### タスク5: 絵を読んで描き、根へ書く配線
 *   **作業内容** :
-    *   （未実施）
+    *   `js/wiring/ListIconWiring.js` を新規作成（`loadListIcons`。`ToolIconWiring` の形にならう）。15個を並行して読み、`null` は何もせず、描けない形・描く途中の例外は `console.warn`（頭は `ListIconWiring: <名前>.js …`）。描き終えてデータURLができてから、根へ `setProperty` → `classList.add` の順に書く。描けたものを控え、`watchDevicePixelRatio` で全部描き直してプロパティだけ書き換える（失敗は前の絵のまま）。
+    *   `js/main.js`：import 1行と、`cursorSpriteWiring.load();` の次に `loadListIcons({ loadSpriteModule, watchDevicePixelRatio });`（コメント付き）。
+    *   `node --test` fail 0、`node tools/check-rules.js` 終了コード0（下記実行結果参照）。ブラウザでの目視は未実施。
 
 ### タスク6: 一覧の資料と突き合わせのテスト
 *   **作業内容** :

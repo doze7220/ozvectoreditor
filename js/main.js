@@ -96,6 +96,7 @@ import { isCanvasManageLocked } from './core/MenuItemRules.js';
 import { resolveNameEditKey } from './core/ItemListRules.js';
 import { isDoublePress } from './core/DoublePressRules.js';
 import { drawToolIcons } from './wiring/ToolIconWiring.js';
+import { loadListIcons } from './wiring/ListIconWiring.js';
 import { loadSpriteModule, watchDevicePixelRatio } from './wiring/SpriteModuleWiring.js';
 import { CursorSpriteWiring } from './wiring/CursorSpriteWiring.js';
 import { UnderlayStorage } from './io/UnderlayStorage.js';
@@ -607,6 +608,8 @@ document.addEventListener('DOMContentLoaded', () => {
     drawToolIcons({ loadSpriteModule, watchDevicePixelRatio });
     // カーソルの絵の読み込みを始める（起動時に1回。読めたものから判定し直しを要求して絵に替わる。置いていないファイルは今の形のまま）
     cursorSpriteWiring.load();
+    // 右の2つの一覧（キャンバス・図形）のアイコンの絵（asset/sprite/list-*.js）の読み込みを始める（起動時に1回。wiring/ListIconWiring。読めて描けたものだけ文書の根へ絵の値と印を書き、index.htmlのCSSが絵に替える。置いていないものは今のまま）
+    loadListIcons({ loadSpriteModule, watchDevicePixelRatio });
 
     /**
      * 今のツールを、InputTrackerの現在の操作モード・図形種別・スポイトの待ち受けから求める（判定はToolRulesのresolveActiveTool）。
