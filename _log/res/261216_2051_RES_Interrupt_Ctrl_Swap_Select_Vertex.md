@@ -206,7 +206,7 @@
         *   JSDoc：`InputTracker`の「Ctrlの間は丸めない・照会しない」のうち、選択・頂点の選択のドラッグの記述（先頭の責務定義・`hasCtrlModifier`・クラスの438・473〜474・482行・`handleWheel`・`#applyLeftDragUpdate`・`#resolveMoveDelta`・`#applyScaleUpdate`・`#applyBezierHandleUpdate`・`#applyAnchorPullUpdate`）を「持ち替えに使った`Ctrl`を押し続けている間を除く（`ModeSwapRules.isSnapSuppressed`）」の形に。`UnitSnapRules.resolveUnitSnapStep`の`suppressed`・`CanvasCursorTracker`の`Ctrl`の使い道（丸めるかは使う側が`ModeSwapRules`で決める）。
         *   JSDoc（刻みが`null`になるときの説明）：持ち替えの`Ctrl`を押し続けている間は`step`が`null`にならないので、次の4か所の「`null`（スナップOFF・`Ctrl`の間）」（9行は「`Ctrl`を押している間」）を「`null`（スナップOFF・`Ctrl`でスナップを止めている間）」の形に直す：`UnitSnapRules`の`isRoundingStep`（9行）・`roundConstrainedPointFromOriginToUnit`（116行）・`roundMoveDeltaAtReferenceToUnit`（135行）、`BezierHandleRules.resolveBezierHandleDragPoint`（89行）。`GradientToolRules`の同じ記述は、グラデーションの`Ctrl`が今のままなので変えない。
         *   JSDocの記載漏れの確認、4章の記入、開発資料への影響の確認。
-*   [ ] タスク6: 開発資料へ反映する（最終の固定タスク）
+*   [x] タスク6: 開発資料へ反映する（最終の固定タスク）
     *   **監査** : なし（資料の反映だけ）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` : 更新（このタスクだけの例外）
@@ -260,7 +260,8 @@
 
 ### タスク6: 開発資料へ反映する（最終の固定タスク）
 *   **作業内容** :
-    *   （未実施）
+    *   `PROJECT_ARCHITECTURE.md`のみ変更。2章「責務の持ち主」の「キャンバスの上のカーソルの場面…」の行の前に、`ModeSwapRules.js`を持ち主とする1行（今働くツールの決め方と`Ctrl`のスナップを止めるかの決め方。今の値は`getEffectiveMode()`、元のツールは`getMode()`）を足した。1章・3章は変更なし。
+    *   開発資料への影響：このタスクで反映済み。
 
 ## 5. 懸念事項・要確認ポイント
 *   **【関係する範囲】の外で読んだもの**：`js/core/DragTracker.js`（mouseup・blurの順とclickの抑止の確認）、`js/edit/PathVertexEditor.js`の一部（点を入れる・切り替える口が操作モードを読まないかの確認）、`js/core/AltKeyGuard.js`（`Ctrl`＋`Alt`の扱いの確認）、`js/edit/EndpointSnapper.js`・`SnapshotAdapter.js`・`js/core/SelectionKeepRules.js`の一部。どれも変更しない。

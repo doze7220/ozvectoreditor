@@ -137,6 +137,7 @@ tools/         -> js/io/      出元だけ: check-ozve  先だけ: FileContentRe
 *   キャンバスを zip に入れるときのパスの一覧（包む／包まない・並びの使い方・名前の変え方の当て方・同じフォルダの合わせ方・ぶつかりの番号） → `js/edit/CanvasZipRules.js` の `listCanvasZipEntries` だけ（親・並びは `CanvasTreeRules` の行、名前の変え方とパスの比べ方の元（`toZipPathKey`）は `DocumentFileIO`）
 *   ファイル・フォルダのドラッグ＆ドロップの受け口（`document` の `dragenter`・`dragover`・`dragleave`・`drop` の購読と `preventDefault`・`dropEffect`） → `js/wiring/FileDropWiring.js` だけ（下絵の貼り付け `paste` は `js/wiring/UnderlayWiring.js`）
 *   落とした物の見分けと読む順（開く・インポート・下絵・読まない・フォルダの中の `.js` だけ） → `js/edit/CanvasDropRules.js` の `planDropImport` だけ（名前の見分けは `js/io/DocumentFileIO.js`、画像の判定は `js/core/UnderlayTransferRules.js` の `isImageFile`）
+*   今働くツール（`Ctrl` の間だけ選択と頂点の選択を入れ替えたもの）の決め方と、その `Ctrl` がドラッグ・ステータスバーの座標のスナップを止めるかの決め方 → `js/core/ModeSwapRules.js` だけ（今の値は `js/core/InputTracker.js` の `getEffectiveMode()`。元のツールは `getMode()`）
 *   キャンバスの上のカーソルの場面（ツールと、ここで押したら起きることの組）の判定 → `js/core/CursorSceneRules.js` の `resolveCursorScene` だけ
 *   場面からカーソルの形（CSS の `cursor` の値）への表 → `js/core/CursorShapeRules.js` の `resolveSceneCursor` だけ（絵が無いときの形で、絵があるときはその後ろに付ける予備の形。ハンドルの向きの矢印は `ScaleHandleRules`、回転の絵は `RotationRules` が作る）
 *   場面からカーソルの絵のファイル名・落ちる順・絵の向き → `js/core/CursorSpriteRules.js` だけ（`asset/sprite/CURSORS.md` はその写しで、`test/core/CursorSpriteRules.list.test.js` が突き合わせる。回転の絵の向きは `RotationRules` が求める）
