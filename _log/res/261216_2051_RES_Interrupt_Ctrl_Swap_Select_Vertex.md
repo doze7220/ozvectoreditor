@@ -177,7 +177,7 @@
         *   `GroupSelectionRules`：`additive`の2か所を同じ書き方に。
         *   テストの名前の`Ctrl`（足す・外すの意味のもの）を`additive`か`Shift`に直す。中身・件数は変えない。
         *   JSDocの記載漏れの確認、4章の記入、開発資料への影響の確認。
-*   [ ] タスク4: `Ctrl`の間の入れ替えと表示をつなぐ
+*   [x] タスク4: `Ctrl`の間の入れ替えと表示をつなぐ
     *   **監査** : あり（新しい仕組み・ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/core/InputTracker.js` : 更新
@@ -242,7 +242,12 @@
 
 ### タスク4: `Ctrl`の間の入れ替えと表示をつなぐ
 *   **作業内容** :
-    *   （未実施）
+    *   `InputTracker.js`：`ModeSwapRules`をimport。控え`#effectiveMode`・`#pressMode`、メソッド`#applyEffectiveMode`・`#syncEffectiveMode`・`#beginPress`・`#resumePressMode`・`#releasePress`、公開`getEffectiveMode()`を足した。`InputAssist`に`notifyEffectiveModeChange`（typedef・`NO_INPUT_ASSIST`・組み立て・2つのJSDocの項目の一覧）。2章の表の「今働く」の所（`#updateIdlePointer`・`handleMouseDown`・`handleClick`・`handleDoubleClick`・`#collectCurrentScaleFrame`・`#findBezierHandle`・`#commitMarquee`・`#classifyPoint`・`#resolveCursorScene`）を`#effectiveMode`に替え、「元」の所は`currentMode`のまま。呼び出し：`setMode`（`#pressMode = null`・`currentMode`・`#effectiveMode`を直接置く）／`handleMouseMove`（buttonsに左ボタンが無ければ`#releasePress`→`#syncEffectiveMode(ctrl, true)`）／`refreshPointer`／`handleMouseLeave`／`handleMouseDown`（パン・左ボタン以外の判定の後に`#beginPress`）／`handleClick`（抑止の判定の直後）・`handleDoubleClick`の先頭に`#resumePressMode`／`#handleWindowBlur`に`#releasePress`／コンストラクタで`this.#drag`生成の後にwindowのmouseupをcaptureで購読（`button === 0`で`#releasePress`）。`#applyEffectiveMode`の点の選択の後始末は、`getSelectedVertices().length > 0`のときだけ`clearSelectedVertices`を呼ぶ（`setMode`と同じ書き方）。
+    *   `main.js`：注入に`notifyEffectiveModeChange: () => renderCurrentState()`、`renderCurrentState`の`collectVertexHandles`・`collectBezierHandles`・`collectScaleFrame`を`getEffectiveMode()`に。`renderCurrentState`のJSDocを直した。
+    *   `PointerRefreshScheduler.js`：JSDocだけ（実行中のrequestを無視してよい理由に、今働くツール・点の選択の後始末は当たり・場面の判定より前に変え終えることを追記）。
+    *   JSDoc：先頭の責務定義・クラス（元のツール／今働くツールの段落を追加、mouseleaveの購読の理由）・`currentMode`・`getMode`・`getEffectiveMode`・`setMode`・`handleMouseLeave`・`handleMouseMove`・`refreshPointer`・`#updateIdlePointer`・`handleMouseDown`・`handleClick`・`handleDoubleClick`・`#handleWindowBlur`・`#collectCurrentScaleFrame`・`#findScaleHandle`・`#findBezierHandle`・`#commitMarquee`・`#classifyPoint`・`#vertexPresses`。`#applyEffectiveMode`に要件1(d)の理由、`#pressMode`にイベントの順を書いた。
+    *   `node --test`：7021件 pass・fail 0。`node tools/check-rules.js`：違反0件。
+    *   開発資料への影響：なし（2章『開発資料の更新予定』のとおり。タスク6で反映）。
 
 ### タスク5: 持ち替えの`Ctrl`の間はスナップ・吸い付きを効かせる（ステータスバーの座標も）
 *   **作業内容** :
@@ -264,3 +269,4 @@
     *   `Shift`＋クリックで、画面の文字が青く選ばれない。
     *   `Ctrl`＋`Alt`の操作の後、ブラウザのメニューへフォーカスが移らない（`AltKeyGuard`は`Ctrl`と同時の`Alt`を止めないため）。
 *   **タスク2の補足**：`handleMouseMove`の「このホバー・カーソルの形はCtrlで変えない」・`handleMouseDown`の「Alt・Ctrlは見ない（複製）」は足す・外すではないため残した（タスク4・5で直す）。`readPointerModifiers`の`ctrl`は入れ替え用に残している。
+*   **タスク4の補足**：(1) `handleMouseDown`のパンの枝（Space・パンのモードの左押下）では`#pressMode = null`にした（計画書に無い1行）。パンの押下は今働くツールを決めないので、前の押下の控えが残ると続くclickの`#resumePressMode`が古いツールへ合わせ直すため。(2) `handleMouseMove`の`buttons`の判定は、数値でないとき（テスト用の疑似イベントなど）は見ない。(3) `#isSwapCtrlHeld`・`observeModifiers`・`isReadoutSnapSuppressed`・`#isDragSnapSuppressed`はタスク5。このタスクの間は、入れ替えで始めたドラッグの`Ctrl`もスナップを止める（今のまま）。(4) 目視：`Ctrl`を押しただけで点・ヒゲ・外枠の表示が切り替わるか、`Ctrl`＋クリックで点を選んだ直後に点の選択が消えないか、`Ctrl`を離すと元の表示へ戻るか。

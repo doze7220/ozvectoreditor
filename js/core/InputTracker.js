@@ -1,11 +1,12 @@
 /**
  * 責務：ユーザー入力（図形作成（ペンでは点を打って続けて引く・押したまま引いてヒゲを出す・フリーハンドでは押して引いた跡を集めて補助へ渡す）・選択・範囲選択・本体ドラッグ・ハンドルドラッグ・頂点の複数選択とまとめ移動・外枠のハンドルでの拡大縮小・外枠の角の外側での回転・「下絵」ツールでの下絵の移動・拡大縮小（位置・倍率は注入の口へ渡すだけ）・頂点の選択でのヒゲを引く操作・Altの入口（頂点の選択・ペン）の押下の振り分けと点の切り替えのドラッグ・パン・ズーム。キーはスペースパンのみ）の解釈と
- * Model・ビュー変換への反映（修飾キーの読み取りは、規則の関数へ渡すこと、Altで注入された複製を呼ぶかを決めること、Ctrlの間に吸い付き（結合する吸い付き・吸い付くだけ）の照会を省くこと、Shiftで線を引いている途中の向きを限定するかを決めること、ペンのヒゲのドラッグでShift・Alt・Ctrlを規則の関数（resolvePenHandles・resolveUnitSnapStep）へ渡すこと、拡大縮小のドラッグでShift・Alt・Ctrlを規則の関数へ渡すこと、回転のドラッグでShiftを規則の関数へ渡すこと、グラデーションのドラッグでShift・Ctrlを規則の関数へ渡すこと、下絵のドラッグでShift・Altを規則の関数へ渡すこと、塗りつぶしツールのクリックでShift・Altを規則の関数（resolveFillClickAction）へ渡すこと、ヒゲのドラッグでShift・Ctrlを規則の関数（resolveBezierHandleDragPoint・resolveUnitSnapStep）へ、Altを図形のcreateWithBezierHandleへ渡すことにだけ使う。待ち受け中のクリックと塗りつぶしツールのモードのクリックは当たった図形のidを注入された補助へ渡すだけ）、状態依存の操作（一括削除・取消・全選択・進行中操作の中断・線を引いている途中の最後の点の削除と終える）の公開、編集操作の開始・確定の通知（注入された記録先へ）、
+ * Model・ビュー変換への反映（修飾キーの読み取りは、規則の関数へ渡すこと、Ctrlを今働くツール（Ctrlの間だけ選択と頂点の選択を入れ替えたもの）の規則（ModeSwapRules）へ渡すこと、Altで注入された複製を呼ぶかを決めること、Ctrlの間に吸い付き（結合する吸い付き・吸い付くだけ）の照会を省くこと、Shiftで線を引いている途中の向きを限定するかを決めること、ペンのヒゲのドラッグでShift・Alt・Ctrlを規則の関数（resolvePenHandles・resolveUnitSnapStep）へ渡すこと、拡大縮小のドラッグでShift・Alt・Ctrlを規則の関数へ渡すこと、回転のドラッグでShiftを規則の関数へ渡すこと、グラデーションのドラッグでShift・Ctrlを規則の関数へ渡すこと、下絵のドラッグでShift・Altを規則の関数へ渡すこと、塗りつぶしツールのクリックでShift・Altを規則の関数（resolveFillClickAction）へ渡すこと、ヒゲのドラッグでShift・Ctrlを規則の関数（resolveBezierHandleDragPoint・resolveUnitSnapStep）へ、Altを図形のcreateWithBezierHandleへ渡すことにだけ使う。待ち受け中のクリックと塗りつぶしツールのモードのクリックは当たった図形のidを注入された補助へ渡すだけ）、状態依存の操作（一括削除・取消・全選択・進行中操作の中断・線を引いている途中の最後の点の削除と終える）の公開、編集操作の開始・確定の通知（注入された記録先へ）、
  * および入力状態に応じたカーソル形状のキャンバスへの適用（形の判定は規則の関数へ渡すだけで本クラスは持たない）を担う。グラデーションのモードのホバー・クリックの選択・ハンドルの当たりは注入された位置を規則へ渡すだけ。
  */
 
 import { DragTracker } from './DragTracker.js';
 import { InputState, OperationMode, CANCELABLE_DRAG_STATES } from './InputModes.js';
+import { resolveEffectiveMode, dropsVertexSelection } from './ModeSwapRules.js';
 import { isTextInputElement, isSpaceYieldedElement } from './FocusKeyYieldRules.js';
 import { SHAPE_TYPES } from './ShapeFactory.js';
 import { classifyPointHit, classifyPenAltPointHit, findFillToolHit } from './PointHitRules.js';
@@ -293,6 +294,8 @@ const NO_SNAP_ASSIST = Object.freeze({
  *     跡そのものは`getFreehandTraceView`で照会させる。既定は何もしない
  * @property {() => void} notifyInsertionMarkerChange 点が入る位置の印が変わった・消えたことを外へ伝える（マウスを動かしても図形が変わらないので再描画のきっかけに使う）。
  *     印そのものは`getInsertionMarkerView`で照会させる。既定は何もしない
+ * @property {() => void} notifyEffectiveModeChange 今働くツール（`Ctrl`の間だけ選択と頂点の選択を入れ替えたもの。`getEffectiveMode()`）が変わったことを外へ伝える（点・ヒゲ・外枠の表示が今働くツールで決まるので再描画のきっかけに使う。
+ *     変わったときだけ呼ぶ）。今の値そのものは`getEffectiveMode()`で照会させる。既定は何もしない
  * @property {(shapeId: string) => boolean} paintFill 塗りつぶしツールのモードのクリック（修飾キーなし）で、当たった先の図形のidを渡して今の塗りで塗る実体。
  *     履歴の記録は実体の側が挟む。変えたらtrue。既定は常にfalse（何もしない）
  * @property {(shapeId: string) => boolean} paintStroke 塗りつぶしツールのモードのShift＋クリックで、図形のidを渡して今の線にする実体。既定は常にfalse
@@ -308,7 +311,7 @@ const NO_SNAP_ASSIST = Object.freeze({
  */
 
 /**
- * 第7引数の補助が注入されなかった場合の既定値（複製しない・待ち受けなし・図形を渡さない・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除しない・点を足さない（nullを返す）・点が入る位置なし・グラデーションのハンドルなし・グラデーションのドラッグを始めない・図形の上から引いてもグラデーションを置けない・下絵なし・下絵のドラッグを始めない・点の切り替えのドラッグを始めない・点の切り替えの効く点なし・ダブルクリックで切り替えない・フリーハンドの跡の変化を伝えない・点が入る位置の印の変化を伝えない・塗る／線を変える／拾うは何もせず偽・描き終えた図形に今の塗りのグラデーションを置かない・カーソルの形などの判定し直しを要求しない・カーソルの値は今の形のまま）。
+ * 第7引数の補助が注入されなかった場合の既定値（複製しない・待ち受けなし・図形を渡さない・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除しない・点を足さない（nullを返す）・点が入る位置なし・グラデーションのハンドルなし・グラデーションのドラッグを始めない・図形の上から引いてもグラデーションを置けない・下絵なし・下絵のドラッグを始めない・点の切り替えのドラッグを始めない・点の切り替えの効く点なし・ダブルクリックで切り替えない・フリーハンドの跡の変化を伝えない・点が入る位置の印の変化を伝えない・今働くツールの変化を伝えない・塗る／線を変える／拾うは何もせず偽・描き終えた図形に今の塗りのグラデーションを置かない・カーソルの形などの判定し直しを要求しない・カーソルの値は今の形のまま）。
  * @type {InputAssist}
  */
 const NO_INPUT_ASSIST = Object.freeze({
@@ -375,6 +378,7 @@ const NO_INPUT_ASSIST = Object.freeze({
     },
     notifyFreehandTraceChange() {},
     notifyInsertionMarkerChange() {},
+    notifyEffectiveModeChange() {},
     paintFill() {
         return false;
     },
@@ -423,6 +427,11 @@ function readPointerModifiers(event) {
  * 図形種別（currentShapeType）を独立した状態として保持し、操作モード・入力状態・当たり分類（#classifyPoint）を
  * 照会の結果にして、CursorSceneRules.resolveCursorSceneとCursorShapeRules.resolveSceneCursorを通して得た今の形を、注入された補助（resolveCursorValue）でカーソルの値（絵が無ければ今の形のまま）にしてキャンバスのカーソルへ適用する（場面の判定も形の表も絵も本クラスは持たない）。
  * 当たり分類はホバー・押下・クリック・カーソル形状の判定で共用する。
+ * 操作モードは2つの値を持つ。元のツール（currentMode・getMode。setModeだけが書き、`Ctrl`では変わらない）と、今働くツール（#effectiveMode・getEffectiveMode。`Ctrl`（⌘を含む）を押している間だけ選択と頂点の選択がもう一方として働く。
+ * 決め方はModeSwapRulesの関数だけが持ち、本クラスは`Ctrl`・カーソルがキャンバスの中か・待ち受け中かを渡して控えるだけ。書くのは#applyEffectiveModeとsetModeだけ）。
+ * 当たり・押下・クリック・表示（main.jsの点・ヒゲ・外枠）・カーソルの場面は今働くツールを読み、削除・全選択・Esc・ショートカット・一覧・位置の欄・微調整は元のツールを読む。
+ * 今働くツールは、待機中のmousemove・mouseleave・判定し直し（refreshPointer）で求め直し、左ボタンの押下（#beginPress）で決めてから、ボタンを離した次の描画フレームの判定し直しまで変えない（押下の控え#pressMode。click・dblclickは#resumePressModeで押したツールに合わせる）。
+ * 元のツールも今働くツールも選択のときは点の選択を空にする（#applyEffectiveMode）。
  * 押下時の分岐（何を始めるか）はPressActionRules.resolvePressActionの関数へ渡すだけで本クラスは持たない。
  * フォーカスしている要素の判定（テキスト入力中・Spaceを部品に譲る要素）はFocusKeyYieldRulesの関数へ渡すだけで本クラスは持たない。
  * パン（中ボタンドラッグ・スペース＋左ドラッグ・キャンバス移動モードの左ドラッグ）は、DRAWINGを保持したまま
@@ -452,7 +461,7 @@ function readPointerModifiers(event) {
  * 編集操作（図形の作成・一括削除・選択集合の平行移動・ハンドルによる変形・外枠のハンドルでの拡大縮小・回転）は、変更処理を注入された記録先（EditRecorder）の
  * beginEdit()／commitEdit()で挟んで開始・確定を伝える（履歴の保持・適用は行わない。記録先はコンストラクタ第4引数）。
  * 範囲選択・クリック選択・全選択・選択解除・ホバー・パン・ズーム・モード/図形種別の切り替えは編集操作として伝えない。
- * キャンバスのmouseleaveは点が入る位置の印を消すためだけに購読し（handleMouseLeave）、カーソルがキャンバスの外へ出てもホバーの強調は今までどおり解除しない（ホバーの強調がキャンバスの外で残る）。
+ * キャンバスのmouseleaveは、点が入る位置の印を消すことと、待機中に今働くツールを元のツールへ戻すことの2つのために購読し（handleMouseLeave）、カーソルがキャンバスの外へ出てもホバーの強調は今までどおり解除しない（ホバーの強調がキャンバスの外で残る）。
  * 頂点の選択のモードで選んでいる図形の区間の上にマウスを置くと、押したときに点が入る位置の印を出す（表示専用の控え#insertionMarkerとgetInsertionMarkerView。出すかは押下の表の結果から
  * VertexEditRules.resolveInsertionMarkerが決める）。印が変わるたびに注入のnotifyInsertionMarkerChangeで外へ伝える。
  * Shiftが効くのは、本体ドラッグの移動方向の限定・拡大縮小の比率の保持・回転の15度刻み・ペン・曲線のツールで線を引いている途中の付いてくる線の先・グラデーションのハンドルを引く向きと引き直す向きの限定だけで、
@@ -501,7 +510,7 @@ function readPointerModifiers(event) {
  * Alt＋クリックの入口（頂点の選択・ペン）の押下の判定表はPressActionRulesのresolveVertexPressAction・resolvePenPressActionが持ち、
  * 本クラスは当たり（#classifyPenAltPoint・#findBezierHandle）を渡して結果を補助（retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt）や
  * 点の切り替えのドラッグ（PULLING_ANCHOR_HANDLES。控えは#anchorPull）へ振り分けるだけで、判定・ヒゲの計算は持たない。
- * 入力の解釈の外へ委ねる補助（InputAssist。コンストラクタ第7引数。項目はduplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・locateVertexInsertion・hasRemovableVertices・removeSelectedVertices・getGradientHandles・beginGradientDrag・canPlaceGradient・previewGradientHandle・previewGradientRedraw・endGradientDrag・getUnderlayView・beginUnderlayDrag・previewUnderlayDrag・endUnderlayDrag・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt・toggleAnchorAt・notifyFreehandTraceChange・notifyInsertionMarkerChange・paintFill・paintStroke・pickFill・pickStroke・applyNewShapeFillGradient・requestPointerRefresh。省略時は下絵なし・下絵のドラッグを始めない）も注入される。
+ * 入力の解釈の外へ委ねる補助（InputAssist。コンストラクタ第7引数。項目はduplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・locateVertexInsertion・hasRemovableVertices・removeSelectedVertices・getGradientHandles・beginGradientDrag・canPlaceGradient・previewGradientHandle・previewGradientRedraw・endGradientDrag・getUnderlayView・beginUnderlayDrag・previewUnderlayDrag・endUnderlayDrag・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt・toggleAnchorAt・notifyFreehandTraceChange・notifyInsertionMarkerChange・notifyEffectiveModeChange・paintFill・paintStroke・pickFill・pickStroke・applyNewShapeFillGradient・requestPointerRefresh。省略時は下絵なし・下絵のドラッグを始めない）も注入される。
  * 塗りつぶしツールのモード（OperationMode.FILL）では、IDLEのホバー・クリックの当たりを#findFillToolHit（PointHitRulesのfindFillToolHitへ見えている図形・変えられる図形・許容誤差などを渡すだけ）で求め、
  * 左ボタンの押下はDragTrackerのセッション（閾値・click抑止'whenMoved'）だけを始めて状態を変えない（引いた後のclickは抑止され何も塗られない）。クリックは当たった先の図形のidを、
  * FillToolRulesのresolveFillClickActionが返した種類（修飾キーShift・Altを規則へ渡すだけ）に応じて注入されたpaintFill・paintStroke・pickFill・pickStrokeへ渡すだけで、選択は変えず、塗り・拾いの内容は知らない。
@@ -641,7 +650,7 @@ export class InputTracker {
 
     /**
      * 押下の控え（ダブルクリックで点を切り替えるかの判定の材料。古い順で最大2件）。handleMouseDownの冒頭でボタン・モードによらず`{ vertex: null }`を1件足し（2件を超えたら古いものを捨てる）、
-     * 頂点の選択の枝でdragSelectedVertices・selectVertexAndDragを始められたときだけ、その最後の1件のvertexを押した点（{shapeId, handle}の写し）にする。
+     * 頂点の選択の枝（今働くツールが頂点の選択の押下。元のツールが選択でも`Ctrl`で入れ替わっていれば入る）でdragSelectedVertices・selectVertexAndDragを始められたときだけ、その最後の1件のvertexを押した点（{shapeId, handle}の写し）にする。
      * 閾値を超えて引いて離した（#onLeftDragEndのmoved）・中断した（#onLeftDragCancel）DRAGGING_HANDLEでは最後の1件のvertexをnullに戻し、setModeで空にする。
      * 寿命はこのインスタンスの間だけで、作業データ・履歴・保存先・VectorModelに入れない。handleDoubleClickが規則へ渡すだけに使う。
      * @type {Array<{vertex: ({shapeId: string, handle: string}|null)}>}
@@ -828,6 +837,27 @@ export class InputTracker {
     #pointerModifiers = { shift: false, alt: false, ctrl: false };
 
     /**
+     * 今働くツール（`Ctrl`の間だけ選択と頂点の選択を入れ替えたもの。OperationModeの値）の唯一の値。元のツール（currentMode・getMode）が選択・頂点の選択のとき、
+     * `Ctrl`・キャンバスの中・待ち受け中でないかから決まる（決め方は`ModeSwapRules.resolveEffectiveMode`だけが持ち、本クラスは渡すだけ）。
+     * 当たり・押下・表示（点・ヒゲ・外枠）・カーソルの場面はすべてこれを読む（読む所の一覧は各メソッドのJSDoc）。削除・全選択・Esc・ショートカット・一覧・位置の欄は元のツールを読む。
+     * 書くのは#applyEffectiveModeとsetModeだけ。初期値は選択。作業データ・履歴・ブラウザの保存先・VectorModelに入れない。
+     * @type {'select'|'create'|'pan'|'vertex'|'fill'|'gradient'|'underlay'}
+     */
+    #effectiveMode = OperationMode.SELECT;
+
+    /**
+     * 最後の左ボタンの押下（#beginPress）で決めた今働くツールと、そのボタンがまだ押されているか。続くclick・dblclickが押したときと同じツールで処理されるための控え。
+     * イベントの順：
+     * mousedown（左。パンにならないもの）で#beginPressが決め`isDown`を真にする → 引いている間のmousemove・wheel・修飾キーの変化・mouseleaveでは今働くツールを変えない（#drag.isActive()か`isDown`で#syncEffectiveModeが返る）
+     * → mouseup（windowのcapture。DragTrackerの購読が先に#onLeftDragEnd・#finishLeftDragを走らせ、続いて#releasePressが`isDown`を偽にして判定し直しを予約する。今働くツールはここでは戻さない）
+     * → click・dblclick（#resumePressModeで押したツールに合わせ直してから処理する）→ 次の描画フレームのrefreshPointerが今の`Ctrl`・カーソル位置から求め直す。
+     * clickが来ない終わり方（キャンバスの外で離す・blur・mouseupの取りこぼし）も#releasePressで`isDown`が偽になり、戻すのは描画フレームなので必ず戻る。setModeはnullにする。
+     * 作業データ・履歴・ブラウザの保存先・VectorModelに入れない。
+     * @type {{mode: string, isDown: boolean}|null}
+     */
+    #pressMode = null;
+
+    /**
      * 最後にキャンバスのカーソルへ当てたCSS cursorの値（#updateCursorが、変わったときだけ代入するための控え。まだ当てていないときはnull）。
      * @type {string|null}
      */
@@ -845,8 +875,8 @@ export class InputTracker {
      *     当たり分類のたびに呼ぶ）。省略時は常に含める。関数でなければ`console.warn`して既定（常に含める）を使う。
      *     切り替えた直後のホバーの強調・カーソルの形は、main.jsの判定し直しの予約（切り替えの変更の通知から次の描画フレームに1回。refreshPointer）で決まる
      * @param {InputAssist} [inputAssist=NO_INPUT_ASSIST] - 入力の解釈の外へ委ねる補助（実体はmain.jsが注入する）。
-     *     項目（duplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・locateVertexInsertion・hasRemovableVertices・removeSelectedVertices・getGradientHandles・beginGradientDrag・canPlaceGradient・previewGradientHandle・previewGradientRedraw・endGradientDrag・getUnderlayView・beginUnderlayDrag・previewUnderlayDrag・endUnderlayDrag・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt・toggleAnchorAt・notifyFreehandTraceChange・notifyInsertionMarkerChange・paintFill・paintStroke・pickFill・pickStroke・applyNewShapeFillGradient・requestPointerRefresh・resolveCursorValue）ごとに、関数でなければ既定へ置き換える（`console.warn`は出さない）。
-     *     省略時は次のとおり動作する（複製しない・図形を渡す待ち受けなし・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除の実体は何もしない・点を足さない・点が入る位置なし・グラデーションのハンドルなし・グラデーションのドラッグを始めない・図形の上から引いてもグラデーションを置けない・下絵なし・下絵のドラッグを始めない・点の切り替えのドラッグを始めない・点の切り替えの効く点なし・ダブルクリックで切り替えない・フリーハンドの跡の変化を伝えない・点が入る位置の印の変化を伝えない・塗る／線を変える／拾うは何もしない・描き終えた図形に今の塗りのグラデーションを置かない・カーソルの形などの判定し直しを要求しない・カーソルの値は今の形のまま）
+     *     項目（duplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・locateVertexInsertion・hasRemovableVertices・removeSelectedVertices・getGradientHandles・beginGradientDrag・canPlaceGradient・previewGradientHandle・previewGradientRedraw・endGradientDrag・getUnderlayView・beginUnderlayDrag・previewUnderlayDrag・endUnderlayDrag・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt・toggleAnchorAt・notifyFreehandTraceChange・notifyInsertionMarkerChange・notifyEffectiveModeChange・paintFill・paintStroke・pickFill・pickStroke・applyNewShapeFillGradient・requestPointerRefresh・resolveCursorValue）ごとに、関数でなければ既定へ置き換える（`console.warn`は出さない）。
+     *     省略時は次のとおり動作する（複製しない・図形を渡す待ち受けなし・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除の実体は何もしない・点を足さない・点が入る位置なし・グラデーションのハンドルなし・グラデーションのドラッグを始めない・図形の上から引いてもグラデーションを置けない・下絵なし・下絵のドラッグを始めない・点の切り替えのドラッグを始めない・点の切り替えの効く点なし・ダブルクリックで切り替えない・フリーハンドの跡の変化を伝えない・点が入る位置の印の変化を伝えない・今働くツールの変化を伝えない・塗る／線を変える／拾うは何もしない・描き終えた図形に今の塗りのグラデーションを置かない・カーソルの形などの判定し直しを要求しない・カーソルの値は今の形のまま）
      */
     constructor(canvas, model, viewTransform, editRecorder = NO_EDIT_RECORDER, snapAssist = NO_SNAP_ASSIST, isFillHitExcluded = () => false, inputAssist = NO_INPUT_ASSIST) {
         this.canvas = canvas;
@@ -947,6 +977,9 @@ export class InputTracker {
             notifyInsertionMarkerChange: typeof inputAssist?.notifyInsertionMarkerChange === 'function'
                 ? () => inputAssist.notifyInsertionMarkerChange()
                 : NO_INPUT_ASSIST.notifyInsertionMarkerChange,
+            notifyEffectiveModeChange: typeof inputAssist?.notifyEffectiveModeChange === 'function'
+                ? () => inputAssist.notifyEffectiveModeChange()
+                : NO_INPUT_ASSIST.notifyEffectiveModeChange,
             paintFill: typeof inputAssist?.paintFill === 'function'
                 ? (shapeId) => inputAssist.paintFill(shapeId)
                 : NO_INPUT_ASSIST.paintFill,
@@ -984,9 +1017,9 @@ export class InputTracker {
         this.state = InputState.IDLE;
 
         /**
-         * 現在の操作モード（OperationModeの値）。モードに応じてhandleMouseMove/handleMouseDown/
-         * handleClickの入力解釈、および状態依存の公開操作（deleteSelection/cancelDraftOrClearSelection/selectAll）の
-         * 受理可否を切り替える。setMode()経由でのみ更新する。
+         * 現在の元のツール（操作モード。OperationModeの値。`Ctrl`では変わらない。今働くツールは#effectiveMode・getEffectiveMode()）。
+         * 状態依存の公開操作（deleteSelection/cancelDraftOrClearSelection/selectAll）の受理可否・setMode・getModeはこれを読む。
+         * handleMouseMove/handleMouseDown/handleClickの入力解釈は、選択・頂点の選択以外では今働くツールと同じ値になる。setMode()経由でのみ更新する。
          * @type {'select'|'create'|'pan'|'vertex'|'fill'|'gradient'|'underlay'}
          */
         this.currentMode = OperationMode.SELECT;
@@ -1028,11 +1061,19 @@ export class InputTracker {
         // （キャンバスのmouseupは購読しない）。DragTrackerへはスクリーン座標の取得関数のみを渡す（一方向の依存）。
         this.#drag = new DragTracker((event) => this.getScreenCoordinate(event));
 
+        // ドラッグのセッションを始めない押下（選んでいない図形の上・Shift＋選んでいない点・待ち受け中）もあり、DragTrackerだけでは左ボタンを離したことが分からないため、
+        // InputTrackerもwindowのmouseupを購読する。DragTrackerの購読（上の生成）より後に登録するので、ドラッグの終了処理（#onLeftDragEnd・#finishLeftDrag）の後に走る
+        window.addEventListener('mouseup', (event) => {
+            if (event.button === 0) {
+                this.#releasePress();
+            }
+        }, true);
+
         this.canvas.addEventListener('mousemove', this.handleMouseMove.bind(this));
         this.canvas.addEventListener('mousedown', this.handleMouseDown.bind(this));
         this.canvas.addEventListener('click', this.handleClick.bind(this));
         this.canvas.addEventListener('dblclick', this.handleDoubleClick.bind(this));
-        // mouseleaveは点が入る位置の印を消すためだけに購読する（ホバーの強調は解除しない）
+        // mouseleaveは、点が入る位置の印を消すことと、待機中に今働くツールを元のツールへ戻すことの2つのために購読する（ホバーの強調は解除しない）
         this.canvas.addEventListener('mouseleave', this.handleMouseLeave.bind(this));
         // preventDefault()でページスクロール・ブラウザズームを抑止するため、passive: falseで購読する
         this.canvas.addEventListener('wheel', this.handleWheel.bind(this), { passive: false });
@@ -1064,7 +1105,8 @@ export class InputTracker {
      * 中断した左ドラッグのうち拡大縮小・回転・グラデーションのドラッグ以外（本体ドラッグ・ハンドル変形）で頂点・位置の変化が残った場合は、#finishLeftDrag()で
      * 1件の編集操作として記録先へ確定する（選択集合のクリアより前のため、記録される選択集合は操作中のもの）。
      * 作成途中の図形の破棄・範囲選択の中断・拡大縮小・回転・グラデーションのドラッグの中断は編集操作として伝えない（編集操作は開いても前後が同じなので記録されない）。
-     * (2)currentModeの更新、(3)選択集合・ホバー状態のクリア、(4)カーソルの形の判定し直しの要求（#requestPointerRefresh。次の描画フレームのrefreshPointerで決まる）。
+     * (2)currentMode（元のツール）と今働くツール（#effectiveMode）を新しいモードへ直接置き、押下の控え（#pressMode）をnullにする（続くclearSelection・clearHoveredの通知で再描画される。
+     * 押したままの`Ctrl`による入れ替えは、末尾の判定し直しの要求から次の描画フレームのrefreshPointerが、新しい元のツールから求め直す。描画フレームは画面が描かれる前に走るので、間の表示は見えない）、(3)選択集合・ホバー状態のクリア、(4)カーソルの形の判定し直しの要求（#requestPointerRefresh。次の描画フレームのrefreshPointerで決まる）。
      * (3)の選択集合は、持ち替えの規則（SelectionKeepRules.keepsSelectionOnModeChange。切り替える前の操作モード・図形種別がペン・曲線ツールか・フリーハンドかを渡す）が
      * 保つと決めたときは図形の選択・選んでいるフォルダをそのまま残し、頂点の選択だけを空にする（clearSelectedVertices）。保つかの正本は
      * SelectionKeepRules.keepsSelectionOnModeChange（塗りつぶしツールのモードへ・から選択・頂点の選択へを含む。判定表はそちらを読む）で、本メソッドは結果に従って外す（clearSelection）・保つだけ。
@@ -1090,7 +1132,9 @@ export class InputTracker {
 
         this.#setInsertionMarker(null);
         this.#vertexPresses = [];
+        this.#pressMode = null;
         this.currentMode = mode;
+        this.#effectiveMode = mode;
 
         if (keepsSelection) {
             if (this.model.getSelectedVertices().length > 0) {
@@ -1140,11 +1184,22 @@ export class InputTracker {
     }
 
     /**
-     * 現在の操作モードを返す。UI側がバリデーション後の実際の内部状態を読み返して表示を同期するために用いる。
-     * @returns {'select'|'create'|'pan'|'vertex'|'fill'|'gradient'|'underlay'} 現在の操作モード（OperationModeの値）
+     * 現在の元のツール（操作モード。`Ctrl`の間の入れ替えでは変わらない）を返す。UI側がバリデーション後の実際の内部状態を読み返して表示を同期するために用いる。
+     * 押し込み・オプションバー・ショートカット・一覧・位置の欄・微調整・削除・全選択・Escは、これを読む（今働くツールはgetEffectiveMode）。
+     * @returns {'select'|'create'|'pan'|'vertex'|'fill'|'gradient'|'underlay'} 現在の元のツール（OperationModeの値）
      */
     getMode() {
         return this.currentMode;
+    }
+
+    /**
+     * 今働くツール（`Ctrl`の間だけ選択と頂点の選択を入れ替えたもの。決め方は`ModeSwapRules.resolveEffectiveMode`）を返す。
+     * 読むのは、点・ヒゲ・外枠の表示を決めるmain.jsのrenderCurrentStateだけ（当たり・押下・カーソルは本クラスの中で#effectiveModeを読む）。
+     * 元のツールはgetMode。
+     * @returns {'select'|'create'|'pan'|'vertex'|'fill'|'gradient'|'underlay'} 今働くツール（OperationModeの値）
+     */
+    getEffectiveMode() {
+        return this.#effectiveMode;
     }
 
     /**
@@ -1236,11 +1291,92 @@ export class InputTracker {
     }
 
     /**
-     * キャンバスのmouseleaveのハンドラ。点が入る位置の印を消す（キャンバスの外へ出たら消す）。
+     * キャンバスのmouseleaveのハンドラ。点が入る位置の印を消し（キャンバスの外へ出たら消す）、待機中なら今働くツールを元のツールへ戻す（#syncEffectiveMode(false, false)。
+     * 押している間・ドラッグ中は#syncEffectiveModeの中で返るので、外へ出ても始めたツールのまま）。
      * ホバーの強調・カーソル形状は今までどおり変えない（解除しない）。
      */
     handleMouseLeave() {
         this.#setInsertionMarker(null);
+        this.#syncEffectiveMode(false, false);
+    }
+
+    /**
+     * 今働くツールを置き換える唯一の道筋（setModeを除く）。次の値に置き、変わったときは点が入る位置の印を消し（選択の待機中の枝は印を消さないため、ここで必ず消す）、
+     * 注入のnotifyEffectiveModeChangeで変わったことを外へ伝える（点・ヒゲ・外枠の表示の再描画のきっかけ）。
+     * 点の選択の後始末は、元のツールも今働くツールも選択のときは点の選択を空にする（空なら通知しない。ModeSwapRules.dropsVertexSelection）。
+     * 「入れ替えが終わった」という遷移ではなく「元のツールも今働くツールも選択」という状態で決めるのは、click・dblclickが後から点を選んでも外し漏れないようにするため
+     * （選択の間は点の選択がもともと空なのでふだんは何も起きない。元のツールが頂点の選択のときは、始まり・終わりのどちらでも偽なので消えない。
+     * 図形の選択から外れた図形の点は、setSelectionByUserの決まりで落ちる）。履歴には積まない。
+     * @param {string} next 次の今働くツール（OperationModeの値）
+     */
+    #applyEffectiveMode(next) {
+        const changed = next !== this.#effectiveMode;
+        this.#effectiveMode = next;
+        if (changed) {
+            this.#setInsertionMarker(null);
+        }
+        if (dropsVertexSelection(this.currentMode, next) && this.model.getSelectedVertices().length > 0) {
+            this.model.clearSelectedVertices();
+        }
+        if (changed) {
+            this.#inputAssist.notifyEffectiveModeChange();
+        }
+    }
+
+    /**
+     * 待機中の今働くツールの求め直し（決め方はModeSwapRules.resolveEffectiveMode）。ドラッグ中・左ボタンを押している間は変えない。
+     * @param {boolean} ctrl `Ctrl`（`⌘`を含む）を押しているか
+     * @param {boolean} isInsideCanvas カーソルがキャンバスの中か
+     */
+    #syncEffectiveMode(ctrl, isInsideCanvas) {
+        if (this.#drag.isActive() || this.#pressMode?.isDown) {
+            return;
+        }
+        this.#applyEffectiveMode(resolveEffectiveMode({
+            baseMode: this.currentMode,
+            ctrl,
+            isInsideCanvas,
+            isPickingShape: this.#inputAssist.isPickingShape(),
+        }));
+    }
+
+    /**
+     * 左ボタンの押下で今働くツールを決める（handleMouseDownで、パンの判定・左ボタン以外を返す判定の後、ほかの枝の前）。
+     * そのイベントの`Ctrl`で決め、押下の控え（#pressMode）に入れて`isDown`を真にする。
+     * @param {boolean} ctrl 押下のイベントの`Ctrl`（`⌘`を含む）
+     */
+    #beginPress(ctrl) {
+        const mode = resolveEffectiveMode({
+            baseMode: this.currentMode,
+            ctrl,
+            isInsideCanvas: true,
+            isPickingShape: this.#inputAssist.isPickingShape(),
+        });
+        this.#pressMode = { mode, isDown: true };
+        this.#applyEffectiveMode(mode);
+    }
+
+    /**
+     * click・dblclickの先頭で、間に描画フレームが挟まって今働くツールが戻っていても、押したツールに合わせ直す（合わせ直したときは判定し直しを要求する）。
+     */
+    #resumePressMode() {
+        if (this.#pressMode === null || this.#pressMode.mode === this.#effectiveMode) {
+            return;
+        }
+        this.#applyEffectiveMode(this.#pressMode.mode);
+        this.#requestPointerRefresh();
+    }
+
+    /**
+     * 左ボタンが離れた（windowのmouseup・blur・待機中のmousemoveのbuttons）。押している間でなければ何もしない。
+     * 押下の控えの`isDown`を偽にして判定し直しを要求する（今働くツールはここでは戻さず、次の描画フレームのrefreshPointerが戻す）。
+     */
+    #releasePress() {
+        if (!this.#pressMode?.isDown) {
+            return;
+        }
+        this.#pressMode.isDown = false;
+        this.#requestPointerRefresh();
     }
 
     /**
@@ -1682,13 +1818,15 @@ export class InputTracker {
 
     /**
      * mousemoveイベントのハンドラ。ドラッグ中でなければ、まず場面に使う修飾キーを#pointerModifiersへ控える。
+     * 続けて、event.buttonsに左ボタンが無ければ押下の控えを終え（#releasePress。mouseupの取りこぼしの救済）、そのイベントの`Ctrl`で今働くツールを求め直す（#syncEffectiveMode(ctrl, true)。
+     * 左ボタンを押している間は変えない）。以下の「選択モード」「頂点の選択のモード」は今働くツール（#effectiveMode）で読む。
      * 待機中（IDLE）の枝は、ワールド座標と控えた修飾キーを#updateIdlePointerへ渡す（以下の待機中の説明の実体はそちら。ホバーは変わるときだけ通知する）。
      * IDLE状態かつ選択モード・頂点の選択のモード・グラデーションのモード中のみ、カーソル位置を#classifyPointで1回だけ当たり分類し、その結果を
      * ホバー更新（bodyIdがあればModelへホバー登録、なければホバー解除）とカーソル形状の更新で共用する
      * （グラデーションのモードでは、外枠・回転の範囲は調べず、グラデーションの押下の表（#queryGradientPress。ハンドルの当たりを含む）の結果だけをカーソル形状へ渡す。
      * 選択モードでは外枠のハンドル（#findScaleHandle）・回転の範囲を、頂点の選択のモードではカーソルの下のヒゲの先（#findBezierHandle）を、カーソル形状へ渡す。ホバーは外枠のハンドルの下でも、
      * 回転の範囲（外枠の角の外側）の上でも解除せず、図形の本体のホバーの強調を出す。クリックした図形を外へ渡す待ち受け中（isPickingShapeが真）も同じ。
-     * このホバー・カーソルの形はCtrlで変えない）
+     * このホバー・カーソルの形は、Ctrl自体では変えない。変わるのは`Ctrl`で今働くツールが入れ替わったときだけ）
      * 頂点の選択のモードでは、カーソルへ渡したのと同じ当たり・ヒゲの先・Shift（足す・外す操作。modifiers.shift。このmousemoveイベントで見る）・Altと#vertexInsertionQuery(カーソル位置)でresolveVertexPressActionを呼び、
      * その結果をVertexEditRules.resolveInsertionMarkerへ渡して得た点が入る位置の印を#setInsertionMarkerへ入れる（押したときに点が入る条件と同じ表の結果から決めるので、条件を書き写さない）。
      * IDLE状態かつ塗りつぶしツールのモード中は、カーソル位置の#findFillToolHit（手前から最初に見えている図形。選択集合を優先しない）がnullでなければそのbodyIdをホバーへ登録し、nullならホバーを解除して、カーソルの形を当てて終わる
@@ -1720,6 +1858,12 @@ export class InputTracker {
         }
 
         this.#pointerModifiers = readPointerModifiers(event);
+
+        // mouseupの取りこぼし（キャンバスの外のウィンドウで離したなど）は、左ボタンが無いことで押下の控えを終える
+        if (typeof event.buttons === 'number' && (event.buttons & 1) === 0) {
+            this.#releasePress();
+        }
+        this.#syncEffectiveMode(this.#pointerModifiers.ctrl, true);
 
         if (this.state === InputState.DRAWING) {
             const point = this.getWorldCoordinate(event);
@@ -1753,11 +1897,12 @@ export class InputTracker {
      * マウスを動かさなくても、カーソルの下の今の場面の形・ホバーの強調・点が入る位置の印・描き始めの吸い付きの表示にそろえる（判定し直し）。
      * 公開だが、呼ぶのはmain.jsの判定し直しの予約（PointerRefreshScheduler。図形・選択・表示・ツール・修飾キーなどの変更の通知と、操作の終わりの#requestPointerRefreshから次の描画フレームに1回）の中だけ。
      * (1)ドラッグ・パン・ペンやフリーハンドの押したまま引く操作（#drag.isActive()。閾値以前を含む）の間は何もせず返る（形はドラッグの種類で決まり、追従のたびに当てている）。
-     * (2)場面に使う修飾キーの控え（#pointerModifiers）をmodifiersで更新する。
+     * (2)場面に使う修飾キーの控え（#pointerModifiers）をmodifiersで更新し、続けて今働くツールを今の`Ctrl`・カーソルがキャンバスの中か（screenPointがあるか）から求め直す（#syncEffectiveMode。
+     * 左ボタンを押している間は変えない。変わったときは再描画が要求され、元のツールが選択のときは点の選択の後始末もここで行う）。以後の当たり・場面はこの値を読むので、表示と食い違わない。
      * (3)線を引いている途中などのDRAWINGは、#updateCursor()だけを当てる（付いてくる線の先・#drawEndSnap・吸い付きの表示・モデルには触れない）。
      * (4)screenPointがnull（キャンバスの外・未取得）なら、当たり不明の場面の形だけを当てる（ホバー・印・吸い付きの表示には触れない）。
      * (5)それ以外は、今のビュー変換でワールド座標にして#updateIdlePointerを呼ぶ（mousemoveの待機中の枝と同じ道筋）。
-     * 変わるのはホバー・印・待機中の吸い付きの表示・カーソルの形だけで、図形・選択・履歴・作業データには触れない。
+     * 変わるのは今働くツール・ホバー・印・待機中の吸い付きの表示・カーソルの形と、元のツールも今働くツールも選択のときの点の選択の後始末（空にするだけ。履歴に積まない）で、図形・図形の選択・作業データには触れない。
      * @param {{x: number, y: number}|null} screenPoint キャンバス左上基準のスクリーン座標（CanvasCursorTrackerの最後のカーソル位置。キャンバスの外・未取得はnull）
      * @param {{shift: boolean, alt: boolean, ctrl: boolean}} modifiers 今の修飾キー（ModifierKeyTracker.getState()の値）
      */
@@ -1767,6 +1912,8 @@ export class InputTracker {
         }
 
         this.#pointerModifiers = { shift: modifiers.shift === true, alt: modifiers.alt === true, ctrl: modifiers.ctrl === true };
+
+        this.#syncEffectiveMode(this.#pointerModifiers.ctrl, screenPoint !== null && screenPoint !== undefined);
 
         if (this.state !== InputState.IDLE) {
             this.#updateCursor();
@@ -1784,7 +1931,7 @@ export class InputTracker {
 
     /**
      * 待機中（IDLE状態。ドラッグ・線を引いている途中でない）のカーソルの下の状態の更新（ホバー・点が入る位置の印・描き始めの吸い付きの表示・カーソルの形）。
-     * mousemoveの待機中の枝の実体で、道筋はここ1つ（引数は今のカーソルのワールド座標と、場面に使う修飾キー）。
+     * mousemoveの待機中の枝の実体で、道筋はここ1つ（引数は今のカーソルのワールド座標と、場面に使う修飾キー）。以下の「〜のモード」はすべて今働くツール（#effectiveMode。`Ctrl`の間の入れ替えを含む）で読む（呼び出し側が先に#syncEffectiveModeで求め直し済み）。
      * 図形作成モードは描く図形種別で補助のfindDrawStartSnapを照会して吸い付きの表示を更新し、押したら起きること（ペンの点の切り替え・描き足し）を#updateCursorへ渡してカーソルの場面も更新する（modifiers.ctrlの間は照会せず表示を消す）。
      * 塗りつぶしツールのモードは#findFillToolHitの結果でホバーを更新してカーソルの形を当てる（カーソルの動作は当たりによらず#pointerModifiersから#updateCursorが決める。外枠・回転の範囲・当たり分類は調べない）。
      * 下絵のモードは#findUnderlayTargetだけをカーソルへ渡す（ホバーは触れない）。
@@ -1800,7 +1947,7 @@ export class InputTracker {
             return;
         }
 
-        if (this.currentMode === OperationMode.CREATE) {
+        if (this.#effectiveMode === OperationMode.CREATE) {
             const startSnap = modifiers.ctrl ? null : this.#snapAssist.findDrawStartSnap(this.currentShapeType, point);
             this.#showSnap(startSnap);
             const penAction = this.#snapAssist.acceptsDrawnLinePress(this.currentShapeType) ? this.#queryPenPress(modifiers.alt, point) : null;
@@ -1816,19 +1963,19 @@ export class InputTracker {
             return;
         }
 
-        if (this.currentMode === OperationMode.FILL) {
+        if (this.#effectiveMode === OperationMode.FILL) {
             const fillHit = this.#findFillToolHit(point);
             this.#showHover(fillHit !== null ? fillHit.bodyId : null);
             this.#updateCursor();
             return;
         }
 
-        if (this.currentMode === OperationMode.UNDERLAY) {
+        if (this.#effectiveMode === OperationMode.UNDERLAY) {
             this.#updateCursor({ underlayTarget: this.#findUnderlayTarget(point) });
             return;
         }
 
-        if (this.currentMode !== OperationMode.SELECT && this.currentMode !== OperationMode.VERTEX && this.currentMode !== OperationMode.GRADIENT) {
+        if (this.#effectiveMode !== OperationMode.SELECT && this.#effectiveMode !== OperationMode.VERTEX && this.#effectiveMode !== OperationMode.GRADIENT) {
             // 位置で決まる照会のないモード（パンなど）。形はパン・Spaceの場面だけで決まるので、判定し直しでも当て直す（同じ値なら何もしない）
             this.#updateCursor();
             return;
@@ -1838,20 +1985,20 @@ export class InputTracker {
 
         this.#showHover(hit.bodyId ? hit.bodyId : null);
 
-        if (this.currentMode === OperationMode.GRADIENT) {
+        if (this.#effectiveMode === OperationMode.GRADIENT) {
             const gradientAction = this.#queryGradientPress(point, this.#inputAssist.getGradientHandles(), hit.bodyId);
             this.#updateCursor({ press: { action: gradientAction, bodyId: hit.bodyId ?? null, duplicates: false, converts: false, extendsLine: false } });
             return;
         }
 
-        if (this.currentMode === OperationMode.VERTEX) {
+        if (this.#effectiveMode === OperationMode.VERTEX) {
             const bezierHandle = this.#findBezierHandle(point);
             const markerAction = this.#queryVertexPress(point, hit, bezierHandle, modifiers.shift, modifiers.alt);
             const converts = markerAction !== null && markerAction.type === 'convertAnchor'
                 && this.#inputAssist.canConvertAnchorAt(markerAction.target.shapeId, markerAction.target.handle);
             this.#updateCursor({ press: { action: markerAction, bodyId: hit.bodyId ?? null, duplicates: false, converts, extendsLine: false } });
             this.#setInsertionMarker(resolveInsertionMarker({
-                mode: this.currentMode,
+                mode: this.#effectiveMode,
                 state: this.state,
                 isDragging: this.#drag.isActive(),
                 isSpacePressed: this.#isSpacePressed,
@@ -1912,6 +2059,7 @@ export class InputTracker {
      * （Alt+ドラッグの複製の判定。Altを見るのは押した時点だけで、頂点のハンドル・範囲選択・拡大縮小・回転では記憶しない））。
      * 分岐の表（外枠のハンドル・回転の範囲・選択集合内の本体・選択集合外の本体・空白）はPressActionRules.resolvePressActionのJSDocを参照。
      * スペース押下中・中ボタン・キャンバス移動モードは(2)(4)のパン判定が先に成立するため、範囲選択は起きない。
+     * 手順の最初（(2)のパン・左ボタン以外の判定の後、ほかの枝の前）に、そのイベントの`Ctrl`で今働くツールを#beginPressが決め、(3)以降の「選択モード」「頂点の選択のモード」などはすべて今働くツール（#effectiveMode）で読む（元のツールが選択で`Ctrl`を押して押したときは、頂点の選択の押下になる）。
      * この分岐の表は、選択モードでは修飾キーで変えない（足す・外すのShiftは閾値以内で離した後のclickと範囲選択の確定でのみ見る）。頂点の選択のモードでは、Shiftは頂点が選ばれていないときの押下の判定にだけ使う。
      * @param {MouseEvent} event
      */
@@ -1938,7 +2086,9 @@ export class InputTracker {
             return;
         }
 
-        if (event.button === 0 && (this.#isSpacePressed || this.currentMode === OperationMode.PAN)) {
+        if (event.button === 0 && (this.#isSpacePressed || this.#effectiveMode === OperationMode.PAN)) {
+            // パンの押下は今働くツールを決めない。前の押下の控えが残ると、続くclickで古いツールへ合わせ直してしまうため捨てる
+            this.#pressMode = null;
             this.#beginPan(event);
             return;
         }
@@ -1947,7 +2097,9 @@ export class InputTracker {
             return;
         }
 
-        if (this.currentMode === OperationMode.CREATE && this.#snapAssist.acceptsDrawnLinePress(this.currentShapeType) && (this.state === InputState.IDLE || this.#isDrawingLine())) {
+        this.#beginPress(this.#pointerModifiers.ctrl);
+
+        if (this.#effectiveMode === OperationMode.CREATE && this.#snapAssist.acceptsDrawnLinePress(this.currentShapeType) && (this.state === InputState.IDLE || this.#isDrawingLine())) {
             const penPoint = this.getWorldCoordinate(event);
             const penAction = this.#queryPenPress(event.altKey, penPoint);
             if (penAction.type === 'convertAnchor') {
@@ -1958,7 +2110,7 @@ export class InputTracker {
             return;
         }
 
-        if (this.currentMode === OperationMode.CREATE && this.state === InputState.IDLE && this.#snapAssist.isFreehandTool(this.currentShapeType)) {
+        if (this.#effectiveMode === OperationMode.CREATE && this.state === InputState.IDLE && this.#snapAssist.isFreehandTool(this.currentShapeType)) {
             this.#beginFreehand(event);
             return;
         }
@@ -1967,12 +2119,12 @@ export class InputTracker {
             return;
         }
 
-        if (this.currentMode === OperationMode.FILL) {
+        if (this.#effectiveMode === OperationMode.FILL) {
             this.#beginFillPress(event);
             return;
         }
 
-        if (this.currentMode === OperationMode.UNDERLAY) {
+        if (this.#effectiveMode === OperationMode.UNDERLAY) {
             const point = this.getWorldCoordinate(event);
             const view = this.#inputAssist.getUnderlayView();
             const target = hitTestUnderlay(view, point, this.viewTransform.getScale());
@@ -1983,14 +2135,14 @@ export class InputTracker {
             return;
         }
 
-        if (this.currentMode === OperationMode.GRADIENT) {
+        if (this.#effectiveMode === OperationMode.GRADIENT) {
             const point = this.getWorldCoordinate(event);
             const handles = this.#inputAssist.getGradientHandles();
             this.#beginGradientDrag(event, point, this.#queryGradientPress(point, handles, this.#classifyPoint(point).bodyId), handles);
             return;
         }
 
-        if (this.currentMode === OperationMode.VERTEX) {
+        if (this.#effectiveMode === OperationMode.VERTEX) {
             const point = this.getWorldCoordinate(event);
             const hit = this.#classifyPoint(point);
             const vertexAction = this.#queryVertexPress(point, hit, this.#findBezierHandle(point), Boolean(event.shiftKey), Boolean(event.altKey));
@@ -2018,7 +2170,7 @@ export class InputTracker {
             return;
         }
 
-        if (this.currentMode !== OperationMode.SELECT) {
+        if (this.#effectiveMode !== OperationMode.SELECT) {
             return;
         }
 
@@ -2049,6 +2201,8 @@ export class InputTracker {
 
     /**
      * clickイベントのハンドラ。
+     * 抑止の判定の直後に#resumePressMode()を呼び、間に描画フレームが挟まって今働くツールが戻っていても、押したときのツールに合わせ直してから処理する
+     * （以下の「選択モード」「頂点の選択のモード」「塗りつぶしツールのモード」「グラデーションのモード」「図形作成モード」は今働くツール（#effectiveMode）で読む。選択・頂点の選択以外では元のツールと同じ値）。
      * ペンの押したまま引く操作（handleMouseDownの(5-1)）で閾値を超えて動かして離した後のclickは、DragTrackerのclick抑止（'whenMoved'）で1回だけ無視する（上の冒頭）。動かさずに離した（閾値以内）ときは抑止せず、次の道筋になる（クリック＝角の点）。
      * DRAWING状態で線を引いている途中（ペン・曲線のツール。補助のisDrawingLine()が真）は、補助のclickDrawnLine(#drawStartSnap, #drawEndSnap, 図形種別, #drawStartHandle)へ委ねる
      * （閉じる・開いたまま終える・つながる・点を打つの判定と反映・記録は補助側）。戻り値が偽（終えた）ならIDLE状態へ戻して#resetSnapState()、
@@ -2119,6 +2273,8 @@ export class InputTracker {
             return;
         }
 
+        this.#resumePressMode();
+
         if (this.state === InputState.DRAWING) {
             if (this.#snapAssist.isDrawingLine()) {
                 if (this.#snapAssist.clickDrawnLine(this.#drawStartSnap, this.#drawEndSnap, this.currentShapeType, this.#drawStartHandle)) {
@@ -2151,7 +2307,7 @@ export class InputTracker {
 
         const { x, y } = this.getWorldCoordinate(event);
 
-        if (this.currentMode === OperationMode.FILL) {
+        if (this.#effectiveMode === OperationMode.FILL) {
             const fillHit = this.#findFillToolHit({ x, y });
             if (fillHit === null) {
                 return;
@@ -2169,7 +2325,7 @@ export class InputTracker {
             return;
         }
 
-        if (this.currentMode === OperationMode.SELECT) {
+        if (this.#effectiveMode === OperationMode.SELECT) {
             const hit = this.#classifyPoint({ x, y });
             if (this.#inputAssist.isPickingShape()) {
                 if (hit.bodyId) {
@@ -2187,7 +2343,7 @@ export class InputTracker {
             return;
         }
 
-        if (this.currentMode === OperationMode.GRADIENT) {
+        if (this.#effectiveMode === OperationMode.GRADIENT) {
             const hit = this.#classifyPoint({ x, y });
             if (this.#findGradientHandle({ x, y }) !== null) {
                 return;
@@ -2199,7 +2355,7 @@ export class InputTracker {
             return;
         }
 
-        if (this.currentMode === OperationMode.VERTEX) {
+        if (this.#effectiveMode === OperationMode.VERTEX) {
             const hit = this.#classifyPoint({ x, y });
             const additive = Boolean(event.shiftKey);
             if (hit.handle) {
@@ -2221,7 +2377,7 @@ export class InputTracker {
             return;
         }
 
-        if (this.currentMode === OperationMode.CREATE) {
+        if (this.#effectiveMode === OperationMode.CREATE) {
             if (this.#snapAssist.isFreehandTool(this.currentShapeType)) {
                 return;
             }
@@ -2529,7 +2685,8 @@ export class InputTracker {
 
     /**
      * キャンバスのdblclickイベントのハンドラ。頂点の選択のモードで点をダブルクリックしたとき、その点の角⇔なめらかを切り替える入口。
-     * クリックと同じ当たり分類（#classifyPoint・同じ許容幅）の結果を、操作モード・入力状態・ドラッグ中か・直前のclickが抑止されたか（#lastClickSuppressed）・押下の控え（#vertexPresses）と共に
+     * 先頭で#resumePressMode()を呼び、押したときのツールに合わせ直してから判定する。
+     * クリックと同じ当たり分類（#classifyPoint・同じ許容幅）の結果を、今働くツール（#effectiveMode）・入力状態・ドラッグ中か・直前のclickが抑止されたか（#lastClickSuppressed）・押下の控え（#vertexPresses）と共に
      * VertexEditRules.resolveDoubleClickToggleTargetへ渡し、点が返ったときだけ補助のtoggleAnchorAt(図形id, ハンドル名)を呼ぶ。
      * 切り替わるのは、2回とも引かずに点のドラッグを始めた押下（dragSelectedVertices・selectVertexAndDrag）で同じ点を押したときだけ。
      * 区間のダブルクリックは1回目の押下で点が入り（控えのvertexはnull）、2回目はその点の押下になるので切り替わらない。どちらかの押下で閾値を超えて引いたとき、
@@ -2538,12 +2695,14 @@ export class InputTracker {
      * InputTrackerの単体テストは無く、dblclickの購読・本メソッド・deleteSelectionOrVertices・canDeleteSelectionOrVerticesはnode --testで確かめられない
      * （規則はtest/core/VertexEditRules.test.js、編集の手順はtest/edit/PathVertexEditor*.test.js）。ブラウザのダブルクリックの判定（間隔・位置）と
      * メニューの「削除」の押せない見た目はテストプレイで確かめる範囲。
+     * 1回目と2回目で今働くツールが違えば、今働くツールが選択の押下は`vertex`がnullなので切り替わらない（VertexEditRulesの判定は変えない）。
      * @param {MouseEvent} event
      */
     handleDoubleClick(event) {
+        this.#resumePressMode();
         const point = this.getWorldCoordinate(event);
         const target = resolveDoubleClickToggleTarget({
-            mode: this.currentMode,
+            mode: this.#effectiveMode,
             state: this.state,
             isDragging: this.#drag.isActive(),
             clickSuppressed: this.#lastClickSuppressed,
@@ -2649,10 +2808,12 @@ export class InputTracker {
     /**
      * windowのblurイベントのハンドラ（タブ切替・ウィンドウ非アクティブ化）。
      * keyupを取りこぼしても状態が残らないよう、スペース押下状態を解除してカーソルの形の判定し直しを要求する（#requestPointerRefresh）。
+     * 左ボタンを押している間の控え（#pressMode）も終える（#releasePress。今働くツールは次の描画フレームの判定し直しで元のツールへ戻る。ModifierKeyTrackerもblurで偽に戻る）。
      * ドラッグ（パン・左ドラッグ）の中断（とclick抑止フラグの解除）はDragTracker自身のblur購読が担うため、ここでは扱わない。
      */
     #handleWindowBlur() {
         this.#isSpacePressed = false;
+        this.#releasePress();
         this.#requestPointerRefresh();
     }
 
@@ -2681,7 +2842,7 @@ export class InputTracker {
 
     /**
      * 押下点にある外枠のハンドルを探す（受け渡しのみ。外枠の出し方・当たりはScaleHandleRulesの関数）。
-     * collectScaleFrame(操作モード, 注入された補助のgetSelectionFrameBounds(), 表示倍率)の結果をhitTestScaleHandleへ渡すだけ。
+     * collectScaleFrame(今働くツール（#effectiveMode）, 注入された補助のgetSelectionFrameBounds(), 表示倍率)の結果をhitTestScaleHandleへ渡すだけ。
      * @param {{x: number, y: number}} point 判定位置（ワールド座標）
      * @returns {{handle: string, bounds: {minX: number, minY: number, maxX: number, maxY: number}}|null} 当たったハンドル名と外枠（当たらなければnull）
      */
@@ -2693,12 +2854,12 @@ export class InputTracker {
     }
 
     /**
-     * 今の外枠（ハンドルの出し方を含む）を求める（受け渡しのみ。collectScaleFrame(操作モード, 注入された補助のgetSelectionFrameBounds(), 表示倍率)）。
+     * 今の外枠（ハンドルの出し方を含む）を求める（受け渡しのみ。collectScaleFrame(今働くツール（#effectiveMode）, 注入された補助のgetSelectionFrameBounds(), 表示倍率)）。
      * 外枠のハンドルの当たり（#findScaleHandle）と回転の範囲の当たり（#findRotationZone）で共用する。
      * @returns {import('./ScaleHandleRules.js').ScaleFrame} 今の外枠
      */
     #collectCurrentScaleFrame() {
-        return collectScaleFrame(this.currentMode, this.#inputAssist.getSelectionFrameBounds(), this.viewTransform.getScale());
+        return collectScaleFrame(this.#effectiveMode, this.#inputAssist.getSelectionFrameBounds(), this.viewTransform.getScale());
     }
 
     /**
@@ -3007,14 +3168,14 @@ export class InputTracker {
 
     /**
      * 点の上にあるヒゲの先を探す（受け渡しのみ。出すヒゲはBezierHandleRulesのcollectBezierHandles、当たりはhitTestBezierHandle）。
-     * collectBezierHandles(操作モード, model.getEditableShapes(), model.getSelectedIds(), model.getSelectedVertices())の結果と、
+     * collectBezierHandles(今働くツール（#effectiveMode）, model.getEditableShapes(), model.getSelectedIds(), model.getSelectedVertices())の結果と、
      * 画面上の許容幅のワールド換算（#getWorldHitTolerance）を規則の関数へ渡すだけ。頂点の選択のモード以外では規則が空の一覧を返すためnullになる。
      * @param {{x: number, y: number}} point 判定位置（ワールド座標）
      * @returns {import('./BezierHandleRules.js').BezierHandleView|null} 当たったヒゲ（当たらなければnull）
      */
     #findBezierHandle(point) {
         const handles = collectBezierHandles(
-            this.currentMode,
+            this.#effectiveMode,
             this.model.getEditableShapes(),
             this.model.getSelectedIds(),
             this.model.getSelectedVertices(),
@@ -3613,7 +3774,7 @@ export class InputTracker {
      * SelectionRulesのresolveMarqueeSelectionへ渡し、結果を#applySelectionChangeで反映する。図形種別の分岐は持たない。
      * Shiftなし：選択集合を置き換える（0件なら空集合）。Shiftあり：選択集合へ追加する（重複しない。0件なら選択を変えない）。
      * Modelへの変更通知は選択矩形の破棄と選択集合の置き換えの2回（図形数に比例しない。Shiftありで0件のときは選択の通知なし）。
-     * 頂点の選択のモード（currentModeがOperationMode.VERTEX）では、上記の正規化（本メソッド1箇所のみ）の後、
+     * 頂点の選択のモード（今働くツール#effectiveModeがOperationMode.VERTEX。範囲選択を押した時点の値のまま。離した時点ではまだ戻っていない）では、上記の正規化（本メソッド1箇所のみ）の後、
      * VertexHandleRulesのcollectVertexHandlesInRect（変えられる図形のうち選択中の図形の頂点だけ）で範囲に入る頂点の組を集め、選択矩形を破棄してから、
      * 頂点の選択・集めた組・Shiftの有無をSelectionRulesのresolveVertexMarqueeSelectionへ渡し、結果を#applyVertexSelectionChangeで反映して終わる。
      * この枝ではintersectsRect・resolveMarqueeSelectionを呼ばず、図形の選択を変えない。
@@ -3629,7 +3790,7 @@ export class InputTracker {
         const minY = Math.min(anchor.y, end.y);
         const maxY = Math.max(anchor.y, end.y);
 
-        if (this.currentMode === OperationMode.VERTEX) {
+        if (this.#effectiveMode === OperationMode.VERTEX) {
             const handles = collectVertexHandlesInRect(
                 this.model.getEditableShapes(),
                 this.model.getSelectedIds(),
@@ -3802,7 +3963,7 @@ export class InputTracker {
      * ・ハンドル：選択集合の図形を対象に、図形配列の後ろ（前面）から最初に当たった頂点のハンドル（頂点でないハンドルは当たりにせず、奥の図形へ進む）。
      * ・本体：選択集合の図形の輪郭を手前優先で優先し、なければ手前から輪郭または塗った内側（選択集合の内側を優先しない）。
      *   塗った内側を当たりに含めるかは、注入された照会（#isFillHitExcluded）の否定をそのまま渡して決める（含めないときは輪郭だけ）。
-     * ・ハンドルを当たりに含めるのは頂点の選択のモードだけ（includeHandles。選択モードでは含めず、handleは常にnull）。
+     * ・ハンドルを当たりに含めるのは、今働くツール（#effectiveMode）が頂点の選択のときだけ（includeHandles。選択モードでは含めず、handleは常にnull）。
      * ・複合パスの中の図形の塗った内側は、第8引数にmodel.getCompoundPaths()を渡して規則（PointHitRules・CompoundPathRules）に判定させる（穴は素通り）。
      * ・切り抜かれる図形は見えている所だけで当たる（第9引数にmodel.getClipLayers()を渡す。見えていない所は素通り）。
      * 許容誤差は#getWorldHitTolerance()（画面上hitTolerance pxのワールド換算値）。
@@ -3817,7 +3978,7 @@ export class InputTracker {
             point.y,
             this.#getWorldHitTolerance(),
             !this.#isFillHitExcluded(),
-            this.currentMode === OperationMode.VERTEX,
+            this.#effectiveMode === OperationMode.VERTEX,
             this.model.getCompoundPaths(),
             this.model.getClipLayers()
         );
@@ -3987,13 +4148,13 @@ export class InputTracker {
             isPanning: this.#isPanning,
             isSpacePressed: this.#isSpacePressed,
             isLeftDragState: dragging,
-            mode: this.currentMode,
+            mode: this.#effectiveMode,
             state: this.state,
             tool: this.currentShapeType,
             isPickingShape: () => this.#inputAssist.isPickingShape(),
             press: probe?.press ?? null,
             underlayTarget: probe?.underlayTarget ?? null,
-            fillAction: this.currentMode === OperationMode.FILL
+            fillAction: this.#effectiveMode === OperationMode.FILL
                 ? resolveFillClickAction(this.#pointerModifiers.shift, this.#pointerModifiers.alt)
                 : null,
             lineClick,
