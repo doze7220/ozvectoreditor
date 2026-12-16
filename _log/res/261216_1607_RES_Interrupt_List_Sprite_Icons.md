@@ -305,7 +305,7 @@ export function toListIconImageValue(dataUrl)           // → `url("${dataUrl}"
             4.  キャンバスを作る・消す・名前を変える・別のプロジェクトへ切り替えた後も、絵が出たまま。
             5.  対の片方だけを置いたとき、もう片方は今の絵のまま。
             6.  絵の上を押しても、今までどおり開閉・表示・ロック・保存・削除・ドラッグができる。
-*   [ ] タスク8（固定・最終）: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
+*   [x] タスク8（固定・最終）: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
     *   **監査** : なし（資料の反映）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（更新。このタスクだけの例外）
@@ -370,7 +370,8 @@ export function toListIconImageValue(dataUrl)           // → `url("${dataUrl}"
 
 ### タスク8（固定・最終）: 開発資料への反映
 *   **作業内容** :
-    *   （未実施）
+    *   `PROJECT_ARCHITECTURE.md` に更新予定の5項目を反映：1章 `asset/sprite/` の行、1章 `SpriteModuleWiring` の項（`ListIconRules` のファイル名を足す）、2章に一覧のアイコンの1行、3章「書き方」の `node:fs` 例外に `ListIconRules.list.test.js`、3章「アイコンとカーソルの絵」の項に一覧のアイコンの配線・規則・見せ方を足し、既存の話を「20×20のボタンのアイコン」と言い直した。`import-rules` の表は不変。
+    *   `node tools/check-rules.js` 合格（違反0）、`node --test` 6949件 fail 0。
 
 ## 5. 懸念事項・要確認ポイント
 * 計画時の確かめ：リポジトリの外に置いた `index.html` の写しへ、2章の CSS・クラスの変更と仮の行・仮の絵を入れ、Chrome（等倍・2倍）で測った。行27px・見出し24px・帯31px・ボタン22pxは、絵なし・全部あり・半分だけありのどれでも今と同じで、📤・🗑・目・鍵の列の位置も変わらなかった。実際の `main.js`・実際のスプライトJS・ほかのブラウザ・操作（押す・ドラッグ）は確かめていない。
