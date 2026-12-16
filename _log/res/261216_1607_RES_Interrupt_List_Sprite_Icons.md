@@ -210,7 +210,7 @@ export function toListIconImageValue(dataUrl)           // → `url("${dataUrl}"
 *   開発資料に影響が出ると分かったら、資料本体は直さず、2章の「開発資料の更新予定」へ追記する。
 *   後のタスクで作るファイル・クラスの名前を、2章のとおりにコメントへ先に書くのはフライングではない。それを呼ぶコード・import は、そのタスクまで書かない。
 
-*   [ ] タスク1: 一覧のアイコンの規則（ファイル名の一覧・一辺・根へ書く名前）
+*   [x] タスク1: 一覧のアイコンの規則（ファイル名の一覧・一辺・根へ書く名前）
     *   **監査** : あり（新しい規則のファイル）
     *   **対象ファイル** :
         *   `./js/core/ListIconRules.js` :（新規）
@@ -318,7 +318,10 @@ export function toListIconImageValue(dataUrl)           // → `url("${dataUrl}"
 
 ### タスク1: 一覧のアイコンの規則
 *   **作業内容** :
-    *   （未実施）
+    *   `js/core/ListIconRules.js` を新規作成（責務JSDoc・`LIST_ICON_SIZE`=16・`LIST_ICON_NAMES` 15個凍結・`toListIconClassName`・`toListIconPropertyName`・`toListIconImageValue`）。
+    *   `js/core/SpriteIconRules.js` は `SPRITE_ICON_SIZE` と `computeSpriteIconCanvasLayout` のJSDocを「ボタンのアイコン（`data-sprite-icon`）」と言い直しただけ（コード不変）。
+    *   `test/core/ListIconRules.test.js` を新規作成（15個・重複なし・凍結・`list-` 始まり・`isSpriteIconFileName`、一辺16、名前・値の形、dpr 1/1.25/2 で画素数16/20/32）。
+    *   `node --test` fail 0、`node tools/check-rules.js` 終了コード0。
 
 ### タスク2: 下の帯のボタンのアイコンを小さくする
 *   **作業内容** :

@@ -4,7 +4,7 @@
  */
 
 /**
- * アイコンの正方形の一辺。ワールド座標の (0, 0)〜(20, 20) で、CSSピクセルの<canvas>の一辺と同じ値。
+ * ボタンのアイコン（`data-sprite-icon`）の正方形の一辺。ワールド座標の (0, 0)〜(20, 20) で、CSSピクセルの<canvas>の一辺と同じ値。
  * @type {number}
  */
 export const SPRITE_ICON_SIZE = 20;
@@ -66,7 +66,7 @@ export function computeSpriteCanvasLayout(cssSize, devicePixelRatio) {
 }
 
 /**
- * アイコンの<canvas>の大きさと描くときの倍率を求める。
+ * ボタンのアイコン（`data-sprite-icon`）の<canvas>の大きさと描くときの倍率を求める。
  * ワールドの (0, 0)〜(SPRITE_ICON_SIZE, SPRITE_ICON_SIZE) が<canvas>の全体に重なる。
  * 平行移動は無く、`bounds` は使わない（収める計算はしない）。計算は `computeSpriteCanvasLayout`。
  * @param {number} devicePixelRatio 画面の解像度比
