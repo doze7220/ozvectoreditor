@@ -450,7 +450,7 @@ export default { ...characterData, bounds: computeBounds(), draw };
         *   `CanvasFileOperations` の先頭の責務定義に、zipで保存の後に入れたキャラクターの印を注入の口で外すことを足す（3行以内のまま）。
         *   テスト：`CanvasFileOperations.zip`：入れたキャラクターだけ `characterMarks.markExported` に渡る・`downloaded` が偽・失敗では渡らない・`markExported` の例外は `console.warn` のみ・知らせの `blockedCharacters`・`missingParts` のキー（空ならキーなし）・依存なしは今のまま。`CanvasPalette`：設計13の `CanvasPalette`（zip の知らせ）の項（今の `undefined`・`'A'` の場合の期待を「その文を出さない（空の文）」に直し、キャラクターの2つの文の文言と「。」でつながる順を足す）。
 
-*   [ ] タスク10: キャラクターのファイル操作（`CharacterFileOperations`）
+*   [x] タスク10: キャラクターのファイル操作（`CharacterFileOperations`）
     *   **監査** : あり（新しい受理・処理中・知らせの持ち主）
     *   **対象ファイル** :
         *   `./js/edit/CharacterFileOperations.js` : 新規
@@ -568,7 +568,8 @@ export default { ...characterData, bounds: computeBounds(), draw };
 
 ### タスク10: キャラクターのファイル操作（`CharacterFileOperations`）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/edit/CharacterFileOperations.js`（新規・何も import しない）：typedef `CharacterFileNotice`・`CharacterFileOperationsState`（形の持ち主）。`getState`（`characterLibrary` の状態に `busy`・`canSwitchProject`・`characters[].unexported`・`fileNotice` を合成）、`onChange`、`openCharacter`・`switchProject`（合成後の `busy` が真なら呼ばず `false`、偽なら結果をそのまま返す）、`exportCharacter(id)`・`exportOpenCharacter()`・`exportCharacterSet()`・`exportProjectZip()`。書き出しの受理は合成後の `loading`・`busy` が偽のときだけ（受理したら知らせを消し、`runExclusiveTask` の中の同期区間で `openCanvas`（一式は `captureExportPoint` も）を取って手順を呼ぶ）。`downloaded` なら `marks.markExported([exportedRecord])`（一式はさらに `canvasLibrary.markExported`）。知らせ：`characterExportBlocked`・`characterExportIncomplete`・`characterExportFailed`、プロジェクトのzipは前後で別のオブジェクトの `zipIncomplete`・`zipExportFailed` だけ写す。`characterLibrary`・`canvasFileOperations`・`marks` の `onChange` を購読して中継し、開いているキャラクターが替わると知らせを消す。受理・知らせ・印・写しの決まりはクラスの JSDoc に書いた。
+    *   テスト：`test/edit/CharacterFileOperations.test.js`（状態の合成・受け口・キャラクターだけ・一式・プロジェクトのzipの写し・知らせを消す契機・通知）。`node --test`（fail 0）、`node tools/check-rules.js`（0件）合格。`main.js` にはまだつないでいない。
 
 ### タスク11: つなぎとメニュー（`main.js`・`CharacterMenuItemRules`・`MenuItemRules`）
 *   **作業内容** :
@@ -615,3 +616,6 @@ export default { ...characterData, bounds: computeBounds(), draw };
 *   **（タスク7）一式の zip の中身**：読めなかった（`'unreadable'`）キャンバスは zip に入れない。キャラクターファイルは、表示するパーツの絵が読めなかったときその分を描かない印（`sprite: null`）にし、`missingPartNames` に出す。隠したパーツのキャンバスが読めなかったときは `incompleteCanvasNames` にだけ出る。
 *   **（タスク8）`exportedCharacters` の中身**：入れ物がプロジェクトでキャラクターが0件のとき `buildProjectFiles` は呼ばず、`missingParts` は空。タスク9の `markExported` へは `exportedCharacters`（`{id, name, document}`）をそのまま渡せる。`PROJECT_ARCHITECTURE.md` への影響は今のところ無し（`CanvasZipExporter` の責務の一文に「キャラクターファイルの追加」が増えた点のみ、タスク15で確認）。
 *   **（タスク9）知らせの並べ方**：設計1の表は上限の対象を「名前」としか書いていないため、`〈キャラクター名〉（〈名前、…〉）` の括弧の中の名前の並びも、キャラクターの並びも、それぞれ5個まで（超えた分は「、ほかn個」）にした。キャラクターの並びの上限が意図と違う場合は `joinZipNoticeCharacters` を直す。目視：キャラクターのいるプロジェクトのzipで、同じ名前のキャンバスがある・絵が無いパーツがあるときの知らせの文。`main.js` への `characterMarks` の注入は後続のタスクで行う（今は未注入＝今のまま）。`PROJECT_ARCHITECTURE.md` への影響は無し。
+*   **（タスク10）印を当てる前の `loading` の再確認**：`CharacterExportMarks.markExported` は一覧（`listDocuments()`）が空のとき（`CharacterLibrary` の読み込み中）に呼ぶと渡した記録以外の控えが消えるため、受理の条件（合成後の `loading` が偽）に加え、書き出しの後で印を当てる直前にも `loading` を確かめ、真なら当てない（印が付いたままになる側に倒す。設計9にない補い）。`characterLibrary.getState().loading` は `CanvasLibrary` の読み込み中も含む。
+*   **（タスク10）自分の処理中**：`CharacterFileOperations` は自分の `#isProcessing`（合成後の `busy` の一部）を書き出しの受理から終わりまで真にする。`runExclusiveTask` の中の `canvasFileOperations` の処理中とは別で、`exportProjectZip` では `canvasFileOperations` が自分の処理中を持つ間も自分の分が重なる。通知は処理中の出し入れのたびに出るので、タスク11・12の描き直しは複数回呼ばれる。
+*   **（タスク10）知らせの形**：`characterExportIncomplete` は `missingPartNames` と `canvasNames`（一式の `incompleteCanvasNames`。キャラクターだけは空）を両方持つ。`zipIncomplete` の写しは `canvasNames`（常に配列）・`blockedCharacters`・`missingParts`（空ならキーなし）だけ。目視確認はタスク12以降（画面につなぐため）。開発資料への影響は今のところ無し（`CharacterFileOperations` の新設はタスク15で責務の持ち主の行を確認）。
