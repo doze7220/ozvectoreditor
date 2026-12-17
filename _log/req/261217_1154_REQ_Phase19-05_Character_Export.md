@@ -21,7 +21,7 @@
 
 ## 【関係する範囲】
 * 関係する:
-  * 前の作業で作ったキャラクターエディタのファイル（【前提】を参照。先頭の責務定義で探す）。
+  * 前の作業で作ったキャラクターエディタのファイル（【前提】を参照。先頭の責務定義で探す）。とくに`js/core/CharacterPartRules.js`の`computePartTransform`（変換の式・ゲームの側の掛け方・値を足すときの書き足す所の一覧のJSDoc）と、`js/io/CharacterSerializer.js`（`CharacterPart`・`readPart`・`createPart`・`CHARACTER_FORMAT_VERSION`のJSDoc）。
   * `js/io/`：`CodeExporter.js`（`toModuleText`・`extractSpriteDataText`の形、先頭のコメント、JSDocの使い方の例）、`SpriteSerializer.js`（識別子・版・`bounds`の約束。変えない）、`DocumentFileIO.js`（`toFileBaseName`・`toCanvasNameKey`・`toSpriteModuleFileName`・`toZipFileName`・`downloadZip`）、`ZipArchive.js`（使うだけ）。
   * `js/edit/`：`CanvasZipExporter.js`・`CanvasZipRules.js`（zipの手順と中身の一覧）、`CanvasFileOperations.js`（`exportSprite`・`exportProjectZip`・`exportContainerZip`・処理中・知らせ）、`CanvasLibrary.js`（`captureExportPoint`・`markExported`・`renameCanvas`・`listUnexportedCanvases`・`readCanvasDocument`・`describeContainer`）、`UnexportedMarkRules.js`（印の決め方の手本）、`SavedDataEraser.js`。
   * `js/core/`：`MenuItemRules.js`、`HistoryManager.js`（`getStateToken`）。
@@ -33,7 +33,9 @@
 ## 【前提（今の実装と、前の作業でできているもの）】
 * **前の作業でできている前提のもの**（着手の時点で違っていたら、懸念事項に書いて止める）：
   * キャラクターエディタが別のモードとしてあり、キャラクターの一覧・保存・取り消しの履歴（`HistoryManager`の別のインスタンス）を持つ。「ファイル」メニューには、新規キャラクターと、保存データをすべて消去するがある。
-  * キャラクターの中身は、パーツの並び（後ろほど手前）。パーツは、識別子・元のキャンバスの識別子と名前・パーツの名前（無ければ元のキャンバスの名前で出す）・表示するか・位置・角度（度。時計回りが正）・横と縦の倍率（%）・横と縦の反転を持つ。絵には、反転と拡大縮小 → 回転 → 位置の順に、元のキャンバスの原点を中心に掛かる。
+  * キャラクターの中身は、パーツの並び（後ろほど手前）。パーツは、識別子・元のキャンバスの識別子と名前・パーツの名前（無ければ元のキャンバスの名前で出す）・表示するか・位置・角度（度。画面で時計回りが正。-180より大きく180以下）・横と縦の倍率（比。`1`が100%。0.01〜100）・横と縦の反転を持つ。絵には、反転と拡大縮小 → 回転 → 位置の順に、元のキャンバスの原点を中心に掛かる。
+  * 値から変換を求める唯一の関数は`CharacterPartRules`の`computePartTransform`で、そのJSDocに、変換の式、ゲームの側で同じ変換を掛ける順（`ctx.translate(x, y)` → `ctx.rotate(角度·π/180)` → `ctx.scale(gx, gy)`。`gx`・`gy`は反転で符号を変えた倍率）、値を足すときに書き足す所の一覧がある。`CharacterSerializer`の`CHARACTER_FORMAT_VERSION`のJSDocに、パーツの値のキーを足す手順がある。
+  * オプションバーの倍率の欄は、比を％にして出す（欄の出し方だけ）。パーツの角度の欄は今の角度そのもの（時計回りが正）を出し、ベクターエディタの角度の欄（入れた分だけ回す・反時計回りが正）とは意味と向きが違う。
   * 元のキャンバスが消えたパーツは「絵が無い」印で出る。
   * 同じプロジェクトに同じ名前のキャラクターは置けない（比べ方は`toCanvasNameKey`）。
 * キャンバスのJSのファイル名は、`DocumentFileIO`の`toFileBaseName`が決める：使えない文字（`\ / : * ? " < > |`と制御文字）を`_`に替え、前後の空白と末尾のピリオドを除き、**先頭の`_`と空白をすべて除く**。`#`・`%`・`+`は、名前に残る。同じ関数から、キャンバスの同じ名前の比べ方・zipの中のフォルダ名・PNGの名前も決まる。
@@ -52,6 +54,8 @@
     *  中で、パーツのJSを同じフォルダにあるものとして`import`し（例：`import part0 from './body.js';`）、自分の`draw(ctx)`で全部を、奥から手前の順に描く。同じキャンバスを何回使っても、`import`は1回。`import`の文字列は、ファイル名に`#`・`%`があっても読める形にする。
     *  既定の export は、識別子`format`（スプライトと違う値）・版`formatVersion`（1）・外枠`bounds`・パーツの配置のデータ・`draw`を持つ1つのオブジェクト。`draw`は、スプライトJSと同じ約束を守る：原点(0, 0)を基準に、`ctx`の今の変換の上に描く。描いた後の`ctx`は元のまま（パーツの`draw`が例外を投げたときも）。`this`を使わない。
     *  データには、エディタで開き直すと同じキャラクターに戻せるだけの値（パーツの名前・元のキャンバスの名前・表示するか・位置・角度・倍率・反転・並び）を入れる。描く部分と同じ値を二重に持たない。
+    *  データの値は、キャラクターの中身と同じ意味・単位で書く（角度は度で、画面で時計回りが正。倍率は比で、`1`が100%）。オプションバーの欄の％や、ベクターエディタの角度の欄の向きに直さない。`draw`の中で掛ける変換は、`computePartTransform`のJSDocにあるゲームの側の順に合わせる。
+    *  後で値を足すとき書き出しを直し漏らさないように、キャラクターファイルの書き出し（データのキーと`draw`の変換）を、`computePartTransform`のJSDocの「書き足す所の一覧」と、`CHARACTER_FORMAT_VERSION`のJSDocの「パーツの値のキーを足す手順」に加える。
     *  データは、スプライトJSと同じく、JSを実行せずにテキストから取り出せる形（決まった行で始まるJSON）で埋め込む。
     *  後でアンカー・当たり判定・親子・縁取り・動きの値を足しても、前の版のファイルを開けるように、版を上げる基準と、知らないキーの扱いをJSDocに書く。
     *  先頭のコメントに、同じフォルダのパーツのJSが要ることを書く。
@@ -85,7 +89,7 @@
     *  組み立て用のJSの名前の頭を`_`としている、ソースのコメントとテストの例（`js/io/CodeExporter.js`の`toModuleText`のJSDocの例`_hero.js`、`js/io/DocumentFileIO.js`の`toSpriteModuleFileName`のJSDoc、`test/io/CodeExporter.assembly.test.js`）を、`+`に直す。キャンバスの名前の先頭の`_`を除く決まり自体は残す。
 *   **要件8: 自動テスト**
     *  書き出したキャラクターファイルとパーツのJSを、一時フォルダに実ファイルで置いて`import`し、記録する偽の`ctx`で、描く順・掛ける変換・`ctx`が元に戻ること・パーツが例外を投げても戻ることを確かめる。
-    *  エディタの変換（値から変換を求める関数）と、書き出したJSの変換が、同じ点を同じ位置へ写すこと（回転・別々の倍率・反転を組み合わせた場合）。
+    *  エディタの変換（値から変換を求める関数）と、書き出したJSの変換が、同じ点を同じ位置へ写すこと（回転・別々の倍率・反転を組み合わせた場合。負の角度・180°・横だけの反転・縦だけの反転を含める）。
     *  名前に空白・日本語・`#`・`%`・`'`・`+`を含むキャンバスを`import`できること。
     *  `bounds`：回した・反転した・拡大したパーツを収めること、パーツのJSを大きい絵に差し替えると広がること、`bounds`の無いパーツ・空のキャラクター。
     *  隠したパーツ・絵が無いパーツ・同じキャンバスの2回使い。データをテキストから取り出せること。
