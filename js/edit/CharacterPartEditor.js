@@ -1,8 +1,8 @@
 /**
- * 責務：開いているキャラクターのパーツの照会と変更の手順（置く・複製・動かす・変形（どちらも引く間の並び・1件の確定・中断）・矢印キー・削除・重なり順・並びの適用・表示・名前・取り消し・やり直し・履歴の取得と適用（選択の写しと戻し）・キャンバスの名前の控えの合わせ）を担う。
+ * 責務：開いているキャラクターのパーツの照会と変更の手順（置く・複製・動かす・変形（どちらも引く間の並び・1件の確定・中断）・矢印キー・削除・重なり順・並びの適用・表示・名前・取り消し・やり直し・履歴の取得と適用（選択の写しと戻し）・キャンバスの名前の控えの合わせ・絵が無いパーツのつなぎ・新しいパーツの識別子の発行・中身が外から入れ替わった後の履歴と選択の破棄）を担う。
  * 中身の保存は `CharacterLibrary`、履歴の積み方は `HistoryManager`（注入）に任せ、DOM・`core/`・`io/` を import しない（import は `CharacterCanvasRules`・`CharacterPartEditRules` だけ）。
  */
-import { syncPartCanvasNames } from './CharacterCanvasRules.js';
+import { syncPartCanvasNames, linkMissingParts } from './CharacterCanvasRules.js';
 import {
     listMovablePartIds, applyPartOffsets, insertPartDuplicates, removeParts, reorderParts, canReorderParts, applyPartOrder,
     togglePartVisible, renamePart, buildPartNudgeGroupKey, applyPartTransformValues
@@ -26,7 +26,10 @@ const PART_ID_RANDOM_LENGTH = 8;
  *     （取り消すと変更の前に選んでいたパーツ、やり直すと変更の後に選んでいたパーツが選ばれる）。選択だけの変化は履歴にも保存にも入らない。
  *   - どの変更も、受け付けるなら `beginEdit` → 中身の更新と選択の更新 → `commitEdit` → 通知（変わらないときは何も書かず記録しない）。受け付けない（`canPlace()` が `null`）ときは何もせず `false`。
  *   - 開いているキャラクターの識別子が変わったら履歴を空にする（`handleLibraryChange`）。モードの切り替えでは空にしない。
- *   - 名前の控えの書き直し（`syncCanvasNames`）は履歴に積まない。
+ *   - 名前の控えの書き直し（`syncCanvasNames`）と、絵が無いパーツのつなぎ（`linkMissingParts`）は履歴に積まない
+ *     （自動の書き直しで、取り消しの1件にしないため。つないだ前後の中身は呼ぶ側へ返す）。
+ *   - ファイルからの上書きなどで開いているキャラクターの中身が外から入れ替わったら、呼ぶ側が `handleDocumentReplaced` を呼び、
+ *     引いている途中・選択・履歴を捨てる（入れ替え前の中身へ取り消せないようにするため）。
  *   - 動かす（`beginPartMove`〜`endPartMove`）：引いている間は中身を書かない（保存も履歴も出ない。引く間の並びは控えに持ち、`getParts` がそれを返す）。
  *     書くのは離したとき・中断したときの1回（`endPartMove`）で、1件として記録する（動かず複製もしなければ書かず記録しない）。
  *     始めた時点で `beginEdit` するので、取り消すと引く前の中身と選択に戻る。動かしている間はほかの変更を受け付けない（`canPlace()` が `null`・取り消し・やり直しも何もしない）。
@@ -606,6 +609,61 @@ export class CharacterPartEditor {
         if (openChanged) {
             this.#notify();
         }
+    }
+
+    /**
+     * 新しいパーツの識別子を、呼ぶたびに1つ発行する関数を作る。これまでにこの関数が出した物とは重ならない（識別子の形式はこのクラスに閉じる）。
+     * 使い手は、ファイルから読んだパーツの識別子を求める `CharacterImporter`。絵が無いパーツの「どのキャンバスも指さない `canvasId`」にも使ってよい：
+     * パーツの識別子とキャンバスの識別子は採る所も形も別で重ならず、つなぐ判定（`linkMissingParts`）は一覧にその識別子があるかだけを見るため。
+     * 今のパーツとの重なりは見ない（呼ぶ側が新しいキャラクターの中身に使う）。
+     * @returns {() => string} 新しい識別子を発行する関数
+     */
+    createPartIdIssuer() {
+        return this.#createIdIssuer([]);
+    }
+
+    /**
+     * 開いているキャラクターの中身が外から入れ替わったとき（ファイルからの上書き）に呼ぶ。
+     * キャラクターを替えたときと同じく、引いている途中・選択・履歴を捨てて通知する（入れ替え前の中身へ取り消せないようにする）。
+     * @returns {void}
+     */
+    handleDocumentReplaced() {
+        this.#move = null;
+        this.#transform = null;
+        this.#selection.reset();
+        this.#historyManager.clear();
+        this.#notify();
+    }
+
+    /**
+     * 元のキャンバスが一覧（全プロジェクト）に無い（絵が無い）パーツを、開いているプロジェクトの同じ名前のキャンバスへつなぐ。
+     * 履歴に積まない（`syncCanvasNames` と同じ扱い。取り消しの1件にしない）。変わったら中身を書いて通知し、前後の中身を返す。
+     * 受け付けない（`canPlace()` が `null`）・開いている中身が無い・一覧が読み込み中・つなぐパーツが無いときは何もせず `null`
+     * （つなぐパーツが無いときは `projectCanvases` を呼ばない）。
+     * @param {Object} args
+     * @param {() => Array<{id: string, name: string}>} args.projectCanvases - 開いているプロジェクトのキャンバス（一覧の行の並び）を求める関数（要るときだけ呼ぶ）
+     * @param {(name: string) => string} args.toNameKey - 名前を比べる元へ直す関数
+     * @returns {{characterId: string, before: Object, after: Object}|null} つないだときの、開いているキャラクターの識別子と前後の中身
+     */
+    linkMissingParts({ projectCanvases, toNameKey }) {
+        const characterId = this.canPlace();
+        const document = this.#characterLibrary.getOpenDocument();
+        const canvasState = this.#readCanvasState();
+        if (characterId === null || document === null || canvasState.loading || !Array.isArray(canvasState.canvases) || !Array.isArray(document.parts)) {
+            return null;
+        }
+        const canvasIds = new Set(canvasState.canvases.map((canvas) => canvas.id));
+        if (!document.parts.some((part) => !canvasIds.has(part.canvasId))) {
+            return null;
+        }
+        const linked = linkMissingParts({ parts: document.parts, canvasIds, projectCanvases: projectCanvases(), toNameKey });
+        if (linked === document.parts) {
+            return null;
+        }
+        const after = { ...document, parts: linked };
+        this.#characterLibrary.updateOpenDocument(after);
+        this.#notify();
+        return { characterId, before: document, after };
     }
 
     /**

@@ -334,7 +334,7 @@
         *   設計8のとおり `checkNewCharacterName`・`createCharacterFromFile`・`overwriteCharacterFromFile` を足す（受理・直列化・書き込みの順と失敗の扱いは今の `createCharacter`・`renameCharacter` の形に合わせる）。クラスの JSDoc（■ 手順の順序）と先頭の責務定義（3行以内）を直す。`main.js` にはまだつながない。
         *   テスト：設計19の `CharacterLibrary.import` の項。
 
-*   [ ] タスク7: パーツの変更の口（`CharacterPartEditor`：識別子の発行・上書きの後始末・絵が無いパーツのつなぎ）
+*   [x] タスク7: パーツの変更の口（`CharacterPartEditor`：識別子の発行・上書きの後始末・絵が無いパーツのつなぎ）
     *   **監査** : あり（履歴に積まない中身の書き直し）
     *   **対象ファイル** :
         *   `./js/edit/CharacterPartEditor.js` : 更新
@@ -505,7 +505,9 @@
 
 ### タスク7: パーツの変更の口（`CharacterPartEditor`：識別子の発行・上書きの後始末・絵が無いパーツのつなぎ）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/edit/CharacterPartEditor.js`：`createPartIdIssuer()`（`#createIdIssuer([])` を返す。キャンバスの識別子と重ならず `canvasId` に使ってよい理由を JSDoc に記載）・`handleDocumentReplaced()`（引いている途中・選択・履歴を捨てて通知）・`linkMissingParts({ projectCanvases, toNameKey })`（`canPlace()`・開いている中身・一覧の読み込み中を見て、元のキャンバスが一覧に無いパーツが無ければ `projectCanvases()` を呼ばず `null`。`CharacterCanvasRules.linkMissingParts` を当て、履歴に積まず `updateOpenDocument` して通知し `{characterId, before, after}` を返す）を追加。クラスの JSDoc（■ 履歴）と先頭の責務定義（2行）を直した。import は `CharacterCanvasRules` の `linkMissingParts` を足しただけ。
+    *   `test/edit/CharacterPartEditor.link.test.js` 新規（識別子が重ならない・履歴と選択が空になる・動かす途中も捨てる・つなぐ／履歴に積まない／取り消しの数が増えない・`projectCanvases` を要るときだけ呼ぶ・動かしている途中と読み込み中は何もしない）。
+    *   `node --test`：7766件 fail 0、`node tools/check-rules.js`：終了コード0。
 
 ### タスク8: 後からつなぐ手順と照会（`CharacterCanvasLink`）
 *   **作業内容** :
@@ -568,4 +570,6 @@
 *   **キャラクターエディタで開いたキャンバスの知らせ**：キャラクターエディタの「開く」でキャンバスのファイルを開いたときの知らせ（一部が読めない等）は、キャンバスの側の知らせを `#character-file-notice` へ写す。キャンバスの側の `#canvas-file-notice` にも同じ知らせが残り、ベクターエディタへ戻ると見える（プロジェクトのzipの写しと同じ）。
 *   **タスク6の注意（`CharacterLibrary`）**：`createCharacterFromFile` は `createCharacter` と違い `flushPendingSave` を待たず、開いているキャラクターに触れない（開いている物の自動保存と干渉しないため）。`overwriteCharacterFromFile` で開いているキャラクターを上書きすると、自動保存の印（`#dirtyIds`）は `#launchWrite` が外す。開いているキャラクターの履歴・選択を空にするのは呼ぶ側（タスク7の `handleDocumentReplaced`・タスク9）の仕事。2つの口は処理中（`busy`）を一時的に真にして通知するので、呼ぶ側（ドロップの手順）が連続して呼んでも直列に終わるのを待つこと。上書き・作成は知らせ（`notice`）を消す。
 *   **開発資料の更新予定（タスク6）**：影響なし（責務の持ち主の行「キャラクターの一覧・開いているキャラクターの状態と保存の手順 → `CharacterLibrary`」の範囲内）。
+*   **タスク7の注意（`CharacterPartEditor`）**：`linkMissingParts` の「開いているキャラクターが無い」場合の単体テストは置いていない（テストの `setup` が必ずキャラクターを1つ開くため。`canPlace()` が `null` を返す条件は既存の `canPlace` のテストで確かめている）。`createPartIdIssuer` は今のパーツとの重なりを見ない（呼ぶ側のタスク9が新しい中身に使う前提）。
+*   **開発資料の更新予定（タスク7）**：影響なし（責務の持ち主の行は2章の更新予定（タスク8）の範囲内）。
 *   **目視確認（テストプレイ）**：両方のモードの「開く」で `+hero.js` を開く（名前のぶつかりの小窓の文言・上書き・リネーム・キャンセル・切り替わり・知らせ）、一式のzipを解凍したフォルダ・プロジェクトのzipを解凍したフォルダを両方のモードで落とす（包みのフォルダ・キャラクターの一覧・開くキャラクター・同じプロジェクトへ読み直したときに空のフォルダが残らないこと）、キャラクターエディタで画像を落とす・`Shift` を押して落とす（帯の文言）、ベクターエディタで `Shift` を押してキャラクターファイルを落とす・インポートで選ぶ、絵が無いパーツのあるキャラクターを開いた後に同じ名前のキャンバスを読み込む・作る・名前を変える（キャラクターエディタで出したときにつながり、`*` の有無が変わらないこと）。
