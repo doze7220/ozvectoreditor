@@ -357,7 +357,7 @@
         *   `main.js`：`CharacterInputTracker` の補助に `getParts: () => characterPartEditor.getParts()`・`resolveArt: (id) => canvasArtCache.resolve(id)`・`hitTolerancePx: inputTracker.hitTolerance`・`onPartDoublePress: (hit) => { void characterCanvasLink.openFromPart(hit); }`。
         *   テストは置かない（`CharacterInputTracker`・`wiring/`。当たりの規則はタスク2、開く手順はタスク8で確かめた）。画面が開けることを確かめる。
 
-*   [ ] タスク14: キャンバス・フォルダを消すときの確認の文
+*   [x] タスク14: キャンバス・フォルダを消すときの確認の文
     *   **監査** : あり（ベクターエディタの確認の文の変更）
     *   **対象ファイル** :
         *   `./js/palette/CanvasPalette.js` : 更新
@@ -482,7 +482,10 @@
 
 ### タスク14: キャンバス・フォルダを消すときの確認の文
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/palette/CanvasPalette.js`：`CanvasPaletteActions` に必須の関数 `describeCanvasUsage(id)`（`string`。使っていなければ `''`）を足し（typedef・`constructor` の検査・`Error` の文言・JSDoc）、`#requestDelete` のキャンバス・フォルダの文に「…削除しますか？」の後・「この操作は取り消せません。」の前へ入れた（フォルダは既存の `characterNote` の位置を使い、プロジェクトは今のまま `countProjectCharacters` だけで `describeCanvasUsage` は呼ばない）。クラスの JSDoc の「削除」の項も直した。文の組み立て・判定は書いていない。
+    *   `js/main.js`：`describeCanvasUsage: (id) => characterCanvasLink.describeCanvasUsage(id)`（遅れて参照する旨のコメント付き）。
+    *   `test/palette/CanvasPalette.test.js`：`createActions` に `describeCanvasUsage`、関数でないと `Error` の一覧に追加、キャンバス・フォルダの確認の文に照会の文が入る（空なら今の文）・照会に渡す識別子・プロジェクトでは呼ばず文が変わらないテストを追加。
+    *   `node --test` fail 0（7315件）、`node tools/check-rules.js` 終了コード0。画面での目視（ブラウザ）は行っていない。
 
 ### タスク15: JSDocの記載漏れの確認と作業レポートの完成
 *   **作業内容** :
@@ -515,3 +518,4 @@
 *   **絵の控えの扱い（タスク3）**：`CanvasArtCache.syncCanvases` は一覧が読み込み中の間は控えを捨てない（`canvases` が空のため。`resolve` は `loading` を返す）。`resolve` の未読の読み出しは識別子ごとの札で重複を防ぐ（同じ識別子は1回）。組み立てで例外が出たときは `console.warn` して `MISSING_ART` にする。開いているキャンバスの控えは `handleModeChange(true)` まで作り直さない（キャラクターエディタの間は絵が変わらない前提）。`main.js` の配線（タスク9）では `syncCanvases` を初めに1回呼ぶこと（呼ぶまで `loading`）。
 *   **取り消し・やり直しのキーとメニュー（タスク12）**：キャラクターエディタの取り消し・やり直しは、ドラッグ中（`isDragging`）は `KeyboardShortcuts` が止める。`CharacterPartEditor.undo/redo` は履歴が空でも常に true。メニューの取り消し・やり直しの押せる/押せないは `characterHistoryManager.canUndo()/canRedo()` だけに従う。目視：`Ctrl`＋`Z`／`Ctrl`＋`Y`／`Ctrl`＋`Shift`＋`Z` とメニューの「編集」、「全体を画面に収める」（パーツ0個で何も起きないこと）。開発資料の更新予定への追加は無い。
 *   **ダブルクリックの配線（タスク13）**：ダブルクリックの押下は2回目も `findPartAt` に当たる必要がある（押下の間に絵が変わると記録の `id` が違い偽）。`CharacterInputTracker` は選択のツールの左ボタンだけで判定し、キャンバス移動のツール・`Space` 押下中・中ボタン・右ボタンでは判定しない。`EditorModeWiring.switchTo` の `canSwitch()` が偽（処理中・ドラッグ中）のときは `false` を返し、`openFromPart` はその戻りをそのまま返す（タスク9の注意の「開いた後に切り替えられないとき」と同じ）。目視：パーツのダブルクリックでベクターエディタへ移ること・開いているキャンバスのときの切り替え・「絵が無い」印のダブルクリックで何も起きないこと・モード切り替えボタンが今までどおり動くこと。
+*   **削除の確認の文（タスク14）**：確認の文は「…削除しますか？{使っているキャラクターの文}この操作は取り消せません。」の形（使っていなければ今の文のまま）。`describeCanvasUsage` はキャンバス・フォルダの🗑だけで呼び、プロジェクトの🗑は今までどおり `countProjectCharacters` の「キャラクター n件も消えます。」だけ。目視：キャラクターで使っているキャンバス・フォルダの🗑の確認の文、消した後にキャラクターエディタへ入ると「絵が無い」印が出ること。開発資料の更新予定への追加は無い。

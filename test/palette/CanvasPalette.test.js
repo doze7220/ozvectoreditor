@@ -107,6 +107,7 @@ function createActions() {
             onRenameNode: noop,
             onDeleteNode: noop,
             countProjectCharacters: () => 0,
+            describeCanvasUsage: () => '',
             onCreateCanvas: noop,
             onCreateProject: noop,
             onCreateFolder: noop,
@@ -381,7 +382,7 @@ describe('CanvasPalette 通知・状態表示の文言と配線', () => {
 
     it('必須のコールバック（木の操作・書き出しの📤）が欠けるとErrorを投げる', (t) => {
         t.mock.method(console, 'warn', () => {});
-        for (const name of ['onExportCanvas', 'onExportContainer', 'onToggle', 'onRenameNode', 'onDeleteNode', 'countProjectCharacters', 'onCreateCanvas', 'onCreateProject', 'onCreateFolder', 'onRowPress', 'consumeSuppressedClick']) {
+        for (const name of ['onExportCanvas', 'onExportContainer', 'onToggle', 'onRenameNode', 'onDeleteNode', 'countProjectCharacters', 'describeCanvasUsage', 'onCreateCanvas', 'onCreateProject', 'onCreateFolder', 'onRowPress', 'consumeSuppressedClick']) {
             const { actions } = createActions();
             actions[name] = 'x';
             assert.throws(() => new CanvasPalette(createFakeRoot(), actions), new RegExp(name));
@@ -1051,6 +1052,44 @@ describe('CanvasPalette 木の行・操作・帯のボタン', () => {
             'フォルダ「F」を中身ごと削除しますか？この操作は取り消せません。'
         ]);
         assert.deepEqual(calls, [['deleteNode', 'folder-1'], ['delete', 'c1']]);
+    });
+
+    it('キャンバス・フォルダの🗑：describeCanvasUsageの文を「削除しますか？」の後・「この操作は取り消せません。」の前に入れ、行の識別子を渡す。空なら今の文のまま', (t) => {
+        const calls = [];
+        const messages = [];
+        installGlobal('window', {
+            prompt: () => null,
+            confirm: (message) => { messages.push(message); return true; }
+        });
+        let note = 'キャラクター「a」「b」で使っています。';
+        const { rows, root } = renderTree(t, {
+            describeCanvasUsage: (id) => { calls.push(id); return note; }
+        });
+        pressButton(root, rows[0], 'delete');
+        pressButton(root, rows[2], 'delete');
+        note = '';
+        pressButton(root, rows[2], 'delete');
+        assert.deepEqual(messages, [
+            'フォルダ「F」を中身ごと削除しますか？キャラクター「a」「b」で使っています。この操作は取り消せません。',
+            'キャンバス「A」を削除しますか？キャラクター「a」「b」で使っています。この操作は取り消せません。',
+            'キャンバス「A」を削除しますか？この操作は取り消せません。'
+        ]);
+        assert.deepEqual(calls, ['folder-1', 'c1', 'c1']);
+    });
+
+    it('プロジェクトの🗑：describeCanvasUsageは呼ばず、文は変わらない', (t) => {
+        const calls = [];
+        const messages = [];
+        installGlobal('window', {
+            prompt: () => null,
+            confirm: (message) => { messages.push(message); return true; }
+        });
+        const { root } = renderTree(t, {
+            describeCanvasUsage: () => { calls.push('usage'); return 'X'; }
+        }, { project: { id: 'project-2', name: 'P2', deletable: true } });
+        root.elements['#canvas-project-delete'].listeners.click();
+        assert.deepEqual(calls, []);
+        assert.deepEqual(messages, ['プロジェクト「P2」を中身ごと削除しますか？この操作は取り消せません。']);
     });
 
     it('プロジェクトの行：名前をtextContentとtitleで出し、nullなら空・data-node-idなし・3つのボタンは押せない', (t) => {

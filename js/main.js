@@ -913,6 +913,8 @@ document.addEventListener('DOMContentLoaded', () => {
         // プロジェクトの削除は、中のキャラクターも一緒に消す手順（characterLibraryは後で宣言されるが、呼ばれるのは起動後の利用者の操作のみ）
         onDeleteNode: (id) => characterLibrary.deleteNodeWithCharacters(id, (nodeId) => canvasLibrary.deleteNode(nodeId)),
         countProjectCharacters: (projectId) => characterLibrary.countProjectCharacters(projectId),
+        // 削除の確認の文に足す「使っているキャラクター」の文（characterCanvasLinkは後で宣言されるが、呼ばれるのは起動後の利用者の操作のみ）
+        describeCanvasUsage: (id) => characterCanvasLink.describeCanvasUsage(id),
         onCreateCanvas: () => canvasLibrary.createCanvas(),
         onCreateProject: () => canvasLibrary.createProject(),
         onCreateFolder: () => canvasLibrary.createFolder(),

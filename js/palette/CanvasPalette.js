@@ -183,6 +183,8 @@ const LOADING_TEXT = '読み込み中…';
  * @property {(id: string) => *} onDeleteNode フォルダ（一覧の行）・開いているプロジェクト（上のプロジェクトの行）の中身ごとの削除の確認の小窓で「OK」が押されたとき、それを削除する
  * @property {(projectId: string) => (number|null)} countProjectCharacters プロジェクトの🗑が押されたとき、確認の文の前に呼んで、そのプロジェクトの中のキャラクターの数を求める（`main.js`が`characterLibrary.countProjectCharacters`を渡す）。
  *     `null`（数を知らせられない間）なら、確認の文も出さず何もしない。フォルダ・キャンバスの🗑では呼ばない
+ * @property {(id: string) => string} describeCanvasUsage キャンバス・フォルダの🗑が押されたとき、確認の文の前に呼んで、そのキャンバス（フォルダは中のキャンバス全部）を使っているキャラクターを知らせる文を求める
+ *     （`main.js`が`characterCanvasLink.describeCanvasUsage`を渡す。使っていなければ`''`。文の組み立て・判定は本クラスに書かない。プロジェクトの🗑では呼ばない）
  * @property {() => *} onCreateCanvas 下端の「＋キャンバス」が押されたとき、キャンバスを作る（`main.js`が`CanvasLibrary.createCanvas`へ渡す。メニューの「新規」と同じ処理）
  * @property {() => *} onCreateProject プロジェクトの一覧の最後の「プロジェクト新規作成」が押されたとき、一覧を閉じてからプロジェクトを作る
  * @property {() => *} onCreateFolder 下端の「＋フォルダ」が押されたとき、フォルダを作る
@@ -256,6 +258,7 @@ const LOADING_TEXT = '読み込み中…';
  *     ロックの式は持たない。📤の上の`mousedown`は`onRowPress`を呼ばない。
  *   - 削除：種類ごとに`window.confirm`（キャンバス「キャンバス「<名前>」を削除しますか？この操作は取り消せません。」・
  *     フォルダ／プロジェクト「フォルダ「<名前>」／プロジェクト「<名前>」を中身ごと削除しますか？この操作は取り消せません。」。空でも同じ。
+ *     キャンバス・フォルダは、確認の前に`describeCanvasUsage(id)`を呼び、返った文（使っていなければ`''`）を「…削除しますか？」の後・「この操作は取り消せません。」の前に入れる。
  *     プロジェクトだけは、確認の前に`countProjectCharacters(id)`を呼び、`null`なら確認も削除もしない、1件以上なら「…中身ごと削除しますか？」の後に「キャラクター n件も消えます。」を足す）で「OK」の場合のみ
  *     キャンバスは`onDelete(id)`、プロジェクト・フォルダは`onDeleteNode(id)`（一覧の行の🗑・上のプロジェクトの行の🗑が共通の`#requestDelete`を呼ぶ）。
  *   - 下端の帯（`#canvas-list-add-canvas`・`#canvas-list-add-folder`）：`click`で`blur()`してから`onCreateCanvas()`／`onCreateFolder()`。
@@ -552,19 +555,19 @@ export class CanvasPalette {
      * コールバックが関数でなければ`Error`を投げる。要素が1つでも欠ける場合は`console.warn`で報告し、配線しない。
      * @param {HTMLElement|null} rootElement キャンバスパレットのルート要素（`#canvas-list-panel`。右のパネルの列のキャンバスの一覧のパネル）
      * @param {CanvasPaletteActions} actions 操作コールバック群
-     * @throws {Error} `onOpen`・`onRename`・`onExportCanvas`・`onExportContainer`・`onDelete`・`onSwitchProject`・`onToggle`・`onRenameNode`・`onDeleteNode`・`countProjectCharacters`・`onCreateCanvas`・`onCreateProject`・`onCreateFolder`・`onRowPress`・`consumeSuppressedClick`・`onOpenFile`・`onImportFile`・`onUnderlayFile`・`isManageLocked`・`resolveNameEditKey`・`isDoublePress`のいずれかが関数でない場合
+     * @throws {Error} `onOpen`・`onRename`・`onExportCanvas`・`onExportContainer`・`onDelete`・`onSwitchProject`・`onToggle`・`onRenameNode`・`onDeleteNode`・`countProjectCharacters`・`describeCanvasUsage`・`onCreateCanvas`・`onCreateProject`・`onCreateFolder`・`onRowPress`・`consumeSuppressedClick`・`onOpenFile`・`onImportFile`・`onUnderlayFile`・`isManageLocked`・`resolveNameEditKey`・`isDoublePress`のいずれかが関数でない場合
      */
     constructor(rootElement, actions) {
         const {
-            onOpen, onRename, onExportCanvas, onExportContainer, onDelete, onSwitchProject, onToggle, onRenameNode, onDeleteNode, countProjectCharacters, onCreateCanvas, onCreateProject, onCreateFolder,
+            onOpen, onRename, onExportCanvas, onExportContainer, onDelete, onSwitchProject, onToggle, onRenameNode, onDeleteNode, countProjectCharacters, describeCanvasUsage, onCreateCanvas, onCreateProject, onCreateFolder,
             onRowPress, consumeSuppressedClick, onOpenFile, onImportFile, onUnderlayFile, isManageLocked, resolveNameEditKey, isDoublePress
         } = actions || {};
         const callbacks = {
-            onOpen, onRename, onExportCanvas, onExportContainer, onDelete, onSwitchProject, onToggle, onRenameNode, onDeleteNode, countProjectCharacters, onCreateCanvas, onCreateProject, onCreateFolder,
+            onOpen, onRename, onExportCanvas, onExportContainer, onDelete, onSwitchProject, onToggle, onRenameNode, onDeleteNode, countProjectCharacters, describeCanvasUsage, onCreateCanvas, onCreateProject, onCreateFolder,
             onRowPress, consumeSuppressedClick, onOpenFile, onImportFile, onUnderlayFile, isManageLocked, resolveNameEditKey, isDoublePress
         };
         if (Object.values(callbacks).some((callback) => typeof callback !== 'function')) {
-            throw new Error('CanvasPalette: onOpen / onRename / onExportCanvas / onExportContainer / onDelete / onSwitchProject / onToggle / onRenameNode / onDeleteNode / countProjectCharacters / onCreateCanvas / onCreateProject / onCreateFolder / onRowPress / consumeSuppressedClick / onOpenFile / onImportFile / onUnderlayFile / isManageLocked / resolveNameEditKey / isDoublePress には関数を指定してください。');
+            throw new Error('CanvasPalette: onOpen / onRename / onExportCanvas / onExportContainer / onDelete / onSwitchProject / onToggle / onRenameNode / onDeleteNode / countProjectCharacters / describeCanvasUsage / onCreateCanvas / onCreateProject / onCreateFolder / onRowPress / consumeSuppressedClick / onOpenFile / onImportFile / onUnderlayFile / isManageLocked / resolveNameEditKey / isDoublePress には関数を指定してください。');
         }
         this.#actions = callbacks;
 
@@ -1500,6 +1503,7 @@ export class CanvasPalette {
     /**
      * 削除の確認の小窓（`window.confirm`）を出し、「OK」のときだけ削除のコールバックを呼ぶ。
      * 一覧の行の🗑と上のプロジェクトの行の🗑の共通の1か所。キャンバスは`onDelete`、プロジェクト・フォルダは`deletable`のときだけ確認して`onDeleteNode`。
+     * キャンバス・フォルダの確認の文には、`describeCanvasUsage(id)`の文（使っていなければ`''`）を「…削除しますか？」の後・「この操作は取り消せません。」の前に入れる（文の組み立て・判定は持たない）。
      * @param {string} id 対象の識別子
      * @param {'project'|'folder'|'canvas'} kind 対象の種類
      * @param {string} name 確認の文言に入れる名前
@@ -1508,12 +1512,15 @@ export class CanvasPalette {
      */
     #requestDelete(id, kind, name, deletable) {
         if (kind === 'canvas') {
-            if (window.confirm(`キャンバス「${name}」を削除しますか？この操作は取り消せません。`)) {
+            const usageNote = this.#actions.describeCanvasUsage(id);
+            if (window.confirm(`キャンバス「${name}」を削除しますか？${usageNote}この操作は取り消せません。`)) {
                 void this.#actions.onDelete(id);
             }
         } else if (deletable) {
             let characterNote = '';
-            if (kind === 'project') {
+            if (kind === 'folder') {
+                characterNote = this.#actions.describeCanvasUsage(id);
+            } else if (kind === 'project') {
                 const count = this.#actions.countProjectCharacters(id);
                 if (count === null) {
                     return;
