@@ -111,6 +111,10 @@ const AUTOSAVE_DELAY_MS = 500;
  *   - 削除 `deleteCharacter`：確認は呼ぶ側 → 受理 → 次に開く物を消す前の並びから求める → `#removingIds` に入れる（保存・一覧・数え方の対象から外す） → `deleteRecords([id])` → 成功したらメモリから除き、開いていたなら次へ入る。
  *   - 中身の変化 `updateOpenDocument`：メモリの `document` を替え、`#dirtyIds` に入れ、タイマーを張り直す。`AUTOSAVE_DELAY_MS` 後に `flushPendingSave()`。消去中・保存先が使えないときは予約しない。
  *     削除の書き込みを待つ間（`#removingIds`）は `#dirtyIds` に入れるだけでタイマーは張らない（削除に失敗して戻したとき `#restoreRemoving` が張り直し、成功したら `#forgetRecords` が除く）。
+ *   - 全部の中身を直す `reviseDocuments(revise)`：自分の読み込み中・消去中は何もしない。消している途中（`#removingIds`）の記録は飛ばす。
+ *     `revise` が別の物を返した記録だけメモリの `document` を替え、書けるとき（`#canWrite()`）は `#dirtyIds` に入れ、1つでも入れたら `#scheduleSave()` を**1回**張る
+ *     （書けないときはメモリだけ替える）。**通知しない**（呼ぶ側が自分の通知で描き直す）。`revise` の例外はその記録だけ警告して続ける。
+ *     `listDocuments()` は消している途中でない記録全部（全プロジェクト）を読み取り用に返す（自分の読み込み中は空）。
  *   - 確定 `flushPendingSave()`：タイマーを解き、`#dirtyIds`（`#removingIds` を除く）の全部を**同期で** `putRecord` し、書き込み中の物すべての完了を待って成否を返す。書くときに `updatedAt` を今にする。
  *   - プロジェクトの削除 `deleteNodeWithCharacters`：下の「プロジェクトの削除」。
  *   - 受理（開く・作る・名前の変更・削除）：`getState()` の `loading`・`busy` が偽（自分と `CanvasLibrary` の両方）・`canManage` が真・プロジェクトが決まっている。
@@ -615,6 +619,68 @@ export class CharacterLibrary {
     getOpenDocument() {
         const record = this.#openId === null ? undefined : this.#records.get(this.#openId);
         return record ? record.document : null;
+    }
+
+    /**
+     * 消している途中でない記録全部（全プロジェクト）の識別子・名前・中身を返す（読み取り用。別のキャラクターを使うパーツの照会などに使う）。
+     * 自分の読み込み中は空。`document` はメモリの物そのもの（書き換えず、直すときは `reviseDocuments` を使う）。
+     * @returns {Array<{id: string, name: string, document: Object}>}
+     */
+    listDocuments() {
+        if (this.#isLoading) {
+            return [];
+        }
+        const documents = [];
+        for (const record of this.#records.values()) {
+            if (!this.#removingIds.has(record.id)) {
+                documents.push({ id: record.id, name: record.name, document: record.document });
+            }
+        }
+        return documents;
+    }
+
+    /**
+     * 消している途中でない記録ごとに中身を直す（`revise` が新しい中身を返した記録だけ、メモリの `document` を替えて書き直しを予約する）。
+     * 自分の読み込み中・消去中は何もせず `false`。`revise(document)` が同じ `document` を返した記録は何もしない。
+     * 書けないとき（保存先が使えない等）は `#canWrite()` が偽のためメモリだけ替える。書き直しの予約は、1つでも印を付けたら1回だけ張る。
+     * 通知しない（呼ぶ側が自分の通知で描き直す）。`revise` の例外はその記録だけ `console.warn` で捕まえ、残りの記録は続ける。
+     * 渡す `revise` は `document` を書き換えず、変えるときは新しい物を返す。
+     * @param {(document: Object) => Object} revise - 中身を直す関数
+     * @returns {boolean} 開いているキャラクターの中身を替えたか
+     */
+    reviseDocuments(revise) {
+        if (this.#isLoading || this.#isErasing) {
+            return false;
+        }
+        let openChanged = false;
+        let marked = false;
+        for (const record of [...this.#records.values()]) {
+            if (this.#removingIds.has(record.id)) {
+                continue;
+            }
+            let next;
+            try {
+                next = revise(record.document);
+            } catch (error) {
+                console.warn('CharacterLibrary: キャラクターの中身を直す処理で例外が発生しました。', error);
+                continue;
+            }
+            if (next === record.document) {
+                continue;
+            }
+            record.document = next;
+            if (record.id === this.#openId) {
+                openChanged = true;
+            }
+            if (this.#canWrite()) {
+                this.#dirtyIds.add(record.id);
+                marked = true;
+            }
+        }
+        if (marked) {
+            this.#scheduleSave();
+        }
+        return openChanged;
     }
 
     /**
