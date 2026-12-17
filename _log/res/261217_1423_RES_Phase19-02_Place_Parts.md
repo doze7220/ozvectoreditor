@@ -294,7 +294,7 @@
         *   2章「設計G」「設計H」「設計I」のとおり `getPaletteState`・`listPlacementCanvases`・`describeCanvasUsage`・`openFromPart`・`onChange` を書く。知らせは最後の1つだけを持ち、次に開くときに消す。
         *   テスト（偽の `canvasLibrary`・`characterLibrary`）：置く並び（キャンバス・フォルダ・プロジェクトが無いと空）・削除の文（使っていれば名前、使っていなければ `''`）・開く手順（開いているキャンバスなら `openCanvas` を呼ばず切り替えるだけ、ほかは `openCanvas` の後に切り替える、開けなければ切り替えず知らせと通知、`openable` が偽なら何もしない、開く途中の2回目は何もしない）。
 
-*   [ ] タスク9: パーツを画面に描く配線と全体表示のボタン
+*   [x] タスク9: パーツを画面に描く配線と全体表示のボタン
     *   **監査** : あり（ファイルをまたぐ配線）
     *   **対象ファイル** :
         *   `./js/wiring/CharacterViewWiring.js` : 更新
@@ -444,7 +444,11 @@
 
 ### タスク9: パーツを画面に描く配線と全体表示のボタン
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/wiring/CharacterViewWiring.js`：依存に `partEditor`・`artCache`・`measureShapeBounds`・`measureGroupBounds`・`partMarkColors` を追加。`#renderCanvas` が `canvasManager.render` の `drawContent` で `drawCharacterParts` を呼ぶ。`partEditor.onChange`・`artCache.onChange` で描き直す（キャラクターの一覧の変化・表示の変換は既存の購読）。`fitView()` を追加（`computePartsBounds` → `computeFitView` → `setView`。範囲が `null` なら何もしない）し、`#character-view-fit` の `click` に配線（無ければ `console.warn`）。クラスと先頭の JSDoc を直した（責務に「パーツ」「全体表示」、大きさを使う計算は `resetView`・`zoomStep`・`fitView`）。パーツの型は `CharacterPart` を型参照せず「形の持ち主は〜。表の都合で型参照しない」と添えた。
+    *   `index.html`：配色の定義に `--color-part-missing-mark: var(--color-red)`・`--color-part-empty-mark: var(--color-text-muted)` を追加。`--color-red` の行のコメントを「下の3つの名前（…）が指す赤」に直し、読む側（`main.js` が起動時に1回読んで `CharacterViewWiring` へ渡す）を配色の定義の直前のコメントに足した。ステータスバーのキャラクターの側に `button#character-view-fit`（`data-sprite-icon-from="view-fit"`・`title="全体を画面に収める"`・`⛶`）を「表示をリセット」の前に追加。
+    *   `asset/sprite/ICONS.md`：15行目に `character-view-fit`（`view-fit` と同じ絵）を足した。
+    *   `js/main.js`：`CanvasArtCache`（`canvasLibrary.onChange` → `syncCanvases`・生成直後に1回・`editorModeState.onChange` → `handleModeChange`）・`characterHistoryManager`・`characterPartEditor`（`characterLibrary.onChange` → `handleLibraryChange`・`canvasLibrary.onChange` → `syncCanvasNames`）・`characterCanvasLink`（生成のみ。`switchToVector` は `editorModeWiring` を遅れて参照）・`partMarkColors`（`rootStyle` から読む）を足し、`CharacterViewWiring` へ渡した。`new EditorModeWiring(...)` を `const editorModeWiring` に受けた。`// 8.2.` の先頭のコメントに持ち主と生成の順を足した。
+    *   テストは置かない。`node --test` fail 0（7311件）、`node tools/check-rules.js` 終了コード0。画面での目視（ブラウザ）は行っていない。
 
 ### タスク10: 引いて置く進行（`CharacterPartDrag`）と薄い絵の口（`CharacterViewWiring.setPlacementPreview`）
 *   **作業内容** :
@@ -491,4 +495,5 @@
 *   **印の描き方（タスク4）**：`drawCharacterParts`・`drawPlacementPreview` の `options` は `{resolveArt, viewScale, measureShapeBounds, measureGroupBounds, markColors: {missing, empty}}`（typedef `PartDrawOptions`）。名前の文字は四角の下端の下に `2 / viewScale` のすき間を空け、`textBaseline = 'top'`・中央寄せ・`11 / viewScale` px の `sans-serif`（すき間と書体は計画に無い目安の値。目視で確かめてほしい）。`CanvasManager.render` の `drawContent` は `typeof === 'function'` のときだけ呼ぶ。
 *   **`CharacterLibrary` の新しい口（タスク6）**：「読み込み中」は自分の読み込み（`#isLoading`）だけで判定した（`CanvasLibrary` の読み込み中は見ない。記録はもう読めているため。名前の控えの合わせは `CharacterPartEditor.syncCanvasNames` が `readCanvasState()` の読み込み中を見て止める）。保存先が使えない（`#canWrite()` 偽）ときの `reviseDocuments` は、メモリの中身は替えるが書き直しの印・予約は付けない（戻り値は開いているキャラクターを替えたかのまま）。
 *   **`CharacterPartEditor` の扱い（タスク7）**：`handleLibraryChange` は前の識別子の控えの初めが `null` なので、起動後の最初の通知（開いたキャラクターが決まるとき）で1回 `historyManager.clear()` と通知が走る（履歴は空のまま。害は無い）。`restore` は一覧が読み込み中のとき名前を合わせずに中身を替える。`main.js`（タスク9以降）では `HistoryManager` の `capture`・`restore` が `characterPartEditor` を遅れて参照する形になる（テストは `holder` で同じ形にした）。`characterLibrary.onChange` → `handleLibraryChange`・`canvasLibrary.onChange` → `syncCanvasNames` の購読も `main.js` 側で足すこと。
+*   **タスク9の注意**：`EditorModeWiring.switchTo` はまだ無い（タスク13で足す）。`main.js` の `characterCanvasLink` の `switchToVector` は遅れて参照する形で書いたので、今は呼ばれるまで害は無いが、タスク13までは `openFromPart` を呼ぶ配線を足さないこと。`characterCanvasLink` はこのタスクでは生成だけで、どこからも使っていない。`CharacterViewWiring` の生成のときの描き（`#syncAll`）で `artCache.resolve` が呼ばれるが、一覧が読み込み中の間は `loading`（何も描かない）で、読み込み後に `canvasLibrary.onChange` → `syncCanvases` の通知と各 `resolve` の完了の通知で描き直す。パーツの描き直しは `artCache.onChange` ごとに全体を描く（通知が多い起動直後に重ければ後で見直す）。目視：パーツ0個で見た目が変わらないこと・全体表示のボタンの絵（`view-fit` と同じ）。
 *   **絵の控えの扱い（タスク3）**：`CanvasArtCache.syncCanvases` は一覧が読み込み中の間は控えを捨てない（`canvases` が空のため。`resolve` は `loading` を返す）。`resolve` の未読の読み出しは識別子ごとの札で重複を防ぐ（同じ識別子は1回）。組み立てで例外が出たときは `console.warn` して `MISSING_ART` にする。開いているキャンバスの控えは `handleModeChange(true)` まで作り直さない（キャラクターエディタの間は絵が変わらない前提）。`main.js` の配線（タスク9）では `syncCanvases` を初めに1回呼ぶこと（呼ぶまで `loading`）。

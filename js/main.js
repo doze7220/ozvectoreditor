@@ -111,6 +111,9 @@ import { EditorModeStorage } from './io/EditorModeStorage.js';
 import { EditorModeWiring } from './wiring/EditorModeWiring.js';
 import { CharacterInputTracker } from './core/CharacterInputTracker.js';
 import { CharacterViewWiring } from './wiring/CharacterViewWiring.js';
+import { CanvasArtCache } from './core/CanvasArtCache.js';
+import { CharacterPartEditor } from './edit/CharacterPartEditor.js';
+import { CharacterCanvasLink } from './edit/CharacterCanvasLink.js';
 import { CharacterLibrary } from './edit/CharacterLibrary.js';
 import { CharacterStorage } from './io/CharacterStorage.js';
 import * as CharacterSerializer from './io/CharacterSerializer.js';
@@ -1699,7 +1702,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // 持ち主：キャラクターの一覧・保存の手順はCharacterLibrary（edit/）、記録の形はCharacterSerializer（io/）、保存先はCharacterStorage（io/）、
     // キャンバスの入力はCharacterInputTracker（core/）、描画・表示の同期・大きさを使う計算はCharacterViewWiring（wiring/）、パネルはCharacterPalette（palette/）、
     // メニューの定義はCharacterMenuItemRules（core/）、モードの切り替えの画面への出し方はEditorModeWiring（wiring/）。ここは生成・注入・つなぎだけを行う（判定・計算を書かない）。
-    // 生成の順：キャラクターの保存先 → CharacterLibrary → 表示の部品（DisplayWiringより後。displayState.onChangeの登録順を守る）→ パネル・列 → メニュー → KeyboardShortcuts → EditorModeWiring。
+    // パーツの絵の控えはCanvasArtCache（core/。表示専用の状態）、パーツの変更と専用の履歴はCharacterPartEditor（edit/）、一覧とのつなぎの照会・開く手順はCharacterCanvasLink（edit/）、
+    // パーツの値の既定はCharacterSerializer.createPart（io/）。パーツを描く規則・レンダラーはcore/、描く配線はCharacterViewWiring。
+    // 生成の順：キャラクターの保存先 → CharacterLibrary → 絵の控え・パーツの変更・つなぎ（表示の部品が描くときに使うので、その前）→ 表示の部品（DisplayWiringより後。displayState.onChangeの登録順を守る）→ パネル・列 → メニュー → KeyboardShortcuts → EditorModeWiring。
     // 起動の読み込み（characterLibrary.start()）は、起動の最後のcanvasLibrary.start()の直後。
     // 読み込みの完了前でも、プロジェクトの識別子はCanvasLibraryの状態から受ける（最初の通知が来るまでloadingが真のまま）。
     const characterStorage = new CharacterStorage();
@@ -1732,6 +1737,46 @@ document.addEventListener('DOMContentLoaded', () => {
         reportFailure: () => canvasFileOperations.reportSavedDataEraseFailed()
     });
 
+    // パーツの絵の控え。読み出しはcanvasLibrary.readCanvasDocument、開いているキャンバスはmodel.getItems()、外枠はshapeExtentReader.getShapesBounds。
+    // 作り直すきっかけ：キャンバスの一覧の変化（syncCanvases。生成の直後にも1回呼ぶ。呼ぶまで読み込み中のまま）・キャラクターエディタへ入ったとき（handleModeChange）
+    const canvasArtCache = new CanvasArtCache({
+        readCanvasDocument: (id) => canvasLibrary.readCanvasDocument(id),
+        getOpenItems: () => model.getItems(),
+        measureShapesBounds: (shapes) => shapeExtentReader.getShapesBounds(shapes)
+    });
+    canvasLibrary.onChange(() => canvasArtCache.syncCanvases(canvasLibrary.getState()));
+    canvasArtCache.syncCanvases(canvasLibrary.getState());
+    editorModeState.onChange(() => canvasArtCache.handleModeChange(editorModeState.isCharacter()));
+
+    // キャラクター専用の履歴（ベクターエディタのhistoryManagerとは別のインスタンス）とパーツの変更の手順。
+    // capture・restoreは、後でconst宣言されるcharacterPartEditorを参照するが、呼ばれるのは起動完了後の取り消し・やり直しの実行時のみ。
+    // characterLibrary.onChange（開いているキャラクターが替わると履歴を空にする）・canvasLibrary.onChange（名前の控えを今に合わせる）の購読もここで足す
+    const characterHistoryManager = new HistoryManager({
+        capture: () => characterPartEditor.capture(),
+        restore: (snapshot) => characterPartEditor.restore(snapshot)
+    });
+    const characterPartEditor = new CharacterPartEditor({
+        characterLibrary,
+        historyManager: characterHistoryManager,
+        createPart: CharacterSerializer.createPart,
+        readCanvasState: () => canvasLibrary.getState()
+    });
+    characterLibrary.onChange(() => characterPartEditor.handleLibraryChange());
+    canvasLibrary.onChange(() => characterPartEditor.syncCanvasNames());
+
+    // 一覧とのつなぎ（パネル・ダブルクリック・削除の確認への注入は後のタスク）。switchToVectorは、後でconst宣言されるeditorModeWiringを遅れて参照する（呼ばれるのは起動完了後のみ）
+    const characterCanvasLink = new CharacterCanvasLink({
+        canvasLibrary,
+        characterLibrary,
+        switchToVector: () => editorModeWiring.switchTo(EDITOR_MODE.VECTOR)
+    });
+
+    // パーツの印の色。配色の定義（:rootの--color-part-missing-mark・--color-part-empty-mark）から起動時に1回だけ読み、CharacterViewWiringへ渡す（色は計算しない）
+    const partMarkColors = {
+        missing: rootStyle.getPropertyValue('--color-part-missing-mark').trim(),
+        empty: rootStyle.getPropertyValue('--color-part-empty-mark').trim()
+    };
+
     // キャラクターエディタのキャンバス・定規・表示の変換・カーソル位置・入力（ベクターエディタと同じ部品の2つめのインスタンス）。
     // 定規の色は上で読んだ同じ値（rulerColors）を渡す。カーソルの絵はcursorSpriteWiringのresolveCursorを渡す（絵の読み込みの完了で、requestCursorRefreshがcharacterInputTracker.refreshCursor()を呼ぶ）
     const characterCanvas = document.getElementById('character-canvas');
@@ -1756,7 +1801,12 @@ document.addEventListener('DOMContentLoaded', () => {
         cursorTracker: characterCursorTracker,
         displayState,
         unitSnapSettings,
-        characterLibrary
+        characterLibrary,
+        partEditor: characterPartEditor,
+        artCache: canvasArtCache,
+        measureShapeBounds: (shape) => shapeExtentReader.getShapeBounds(shape),
+        measureGroupBounds: (unit) => shapeExtentReader.getDrawUnitBounds(unit),
+        partMarkColors
     });
 
     // 右のパネルの列（キャラクターの一覧のパネル1枚）。名前・案内の同期はCharacterViewWiringが行うので、ここでは重ねて同期しない。
@@ -1839,7 +1889,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 大きさの実測とresetView()はここより前に済んでいてよい（クラスの有無で、実測する物の大きさが変わらないため。キャンバス・定規・右のパネルの列はvisibilityで隠し、上端の2行は高さが固定）。
     // 受理の判定はcanSwitchEditorMode（core/）で、ここは値を渡すだけ。ベクターエディタを離れるときは、線を引いている途中を残して終え、作成途中の図形を捨て、スポイトの待ち受けをやめる
     // （setModeは呼ばない。ツール・選択を残すため）。キャラクターエディタを離れるときに行う処理は今は無い
-    new EditorModeWiring({
+    const editorModeWiring = new EditorModeWiring({
         editorModeState,
         canSwitch: () => canSwitchEditorMode({
             canvasState: canvasFileOperations.getState(),

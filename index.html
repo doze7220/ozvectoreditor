@@ -79,6 +79,7 @@
            ・下絵の枠の色（--color-underlay-frame）はjs/main.jsが起動時に1回読んで、描画のたびにcore/CanvasManagerのrenderへ引数で渡す（名前を変えるときはmain.jsも直す。読み直さない）。
            ・ヒゲの色（--color-bezier-handle）もjs/main.jsが起動時に1回読んで、描画のたびにcore/CanvasManagerのrenderへ引数で渡す（名前を変えるときはmain.jsも直す。読み直さない）。
            ・頂点のハンドルの色（--color-vertex-handle。点の枠・選んだ点の塗り・吸い付きの表示・下絵の角のハンドルの枠）と、点が入る位置の印の色（--color-insertion-marker）も同じく、js/main.jsが起動時に1回読んでcore/CanvasManagerのrenderへ引数で渡す（名前を変えるときはmain.jsも直す。読み直さない）。
+           ・キャラクターエディタのパーツの印の色（--color-part-missing-mark・--color-part-empty-mark）も同じく、js/main.jsが起動時に1回読んでwiring/CharacterViewWiringへ渡す（core/CharacterPartRendererが描く。名前を変えるときはmain.jsも直す。読み直さない）。
            ・例外：データURIのSVGの中の色はカスタムプロパティを使えないため値を書き、すぐ上のコメントに「--color-…と同じ値」と書く（ここの値を変えたらそこも直す）。キャンバスの中の色（core/CanvasManager。下絵の枠の色・ヒゲの色・頂点のハンドルの色・点が入る位置の印の色は除き、上のとおりここに置く）とスプライトの絵（asset/sprite/）は対象外。JSが要素の style に入れる、利用者の色（図形の色）と、ColorRules が求めた色（カラーピッカーの色相の帯・色の四角の地・アルファの帯・色見本、オプションバーの色の欄の色見本）も対象外。
            ・color-scheme: darkはブラウザ標準の部品（スクロールバー・チェックボックス）を暗い配色で描かせるため、accent-colorはチェックボックスの印を強調の青にするため、ここに置く */
         :root {
@@ -102,9 +103,11 @@
             --color-loading-cover-background: rgba(0, 0, 0, 0.4); /* 読み込み中の覆いの地 */
             --color-shadow: rgba(0, 0, 0, 0.5);      /* メニューのプルダウン・?devのウィンドウ・線の設定の小パネルの影 */
             --color-modal-backdrop: var(--color-loading-cover-background); /* 出力（PNG）の小窓の後ろの覆いの地 */
-            --color-red: #e00000;                    /* 下の2つの名前が指す赤 */
+            --color-red: #e00000;                    /* 下の3つの名前（--color-ruler-cursor-mark・--color-color-note-slash・--color-part-missing-mark）が指す赤 */
             --color-ruler-cursor-mark: var(--color-red); /* 定規のカーソル位置の印（main.jsが読む） */
             --color-color-note-slash: var(--color-red);  /* 色の欄の「色を表示できない」表示の赤の斜線 */
+            --color-part-missing-mark: var(--color-red); /* キャラクターエディタの「絵が無い」印（元のキャンバスが無いパーツの破線の四角と名前。白・黒どちらの背景でも見える。main.jsが読む） */
+            --color-part-empty-mark: var(--color-text-muted); /* キャラクターエディタの空の印（元のキャンバスに見える図形が無いパーツの点線の四角。main.jsが読む） */
             --color-color-note-background: #c8c8c8;  /* 色の欄の「色を表示できない」表示の灰色の地 */
             --color-ruler-tick: var(--color-text-muted); /* 定規の目盛りの線（main.jsが読む） */
             --color-ruler-label: var(--color-text);  /* 定規の数字（main.jsが読む） */
@@ -2166,6 +2169,7 @@
             </div>
             <div class="status-bar-group" data-mode-only="character">
                 <span id="character-zoom-display">100%</span>
+                <button type="button" id="character-view-fit" data-sprite-icon-from="view-fit" class="tool-btn icon-btn" title="全体を画面に収める">⛶</button>
                 <button type="button" id="character-view-reset" data-sprite-icon-from="view-reset" class="tool-btn icon-btn" title="表示をリセット (Ctrl+0)">🎯</button>
             </div>
         </div>
