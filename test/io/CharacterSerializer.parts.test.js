@@ -3,7 +3,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPart, readRecord } from '../../js/io/CharacterSerializer.js';
+import { createPart, readFilePart, readRecord } from '../../js/io/CharacterSerializer.js';
 
 /**
  * パーツの並びを持つ記録を読み、読んだ後のパーツの並びを返す。
@@ -94,4 +94,41 @@ test('readPart: 引数を書き換えず、元と構造を共有しない', () =
     assert.deepEqual(source, snapshot);
     parts[0].extra.k = 9;
     assert.deepEqual(source, snapshot);
+});
+
+test('readFilePart: ファイルの値でパーツを作り、知らないキーを入れない', () => {
+    const part = readFilePart({
+        id: 'a', canvasId: 'c', canvasName: 'n',
+        values: { name: '右腕', visible: false, x: 3, y: -4, rotation: 30, scaleX: 2, scaleY: 0.5, flipX: true, flipY: true, extra: 1 }
+    });
+    assert.deepEqual(part, {
+        id: 'a', canvasId: 'c', canvasName: 'n', name: '右腕', visible: false, x: 3, y: -4,
+        rotation: 30, scaleX: 2, scaleY: 0.5, flipX: true, flipY: true
+    });
+});
+
+test('readFilePart: 壊れた値・範囲の外の値は readRecord で読んだパーツと同じ値になる', () => {
+    const values = { name: '', visible: 'yes', x: Infinity, y: '5', rotation: 270, scaleX: 1000, scaleY: -2, flipX: 1, flipY: null };
+    const expected = readParts([{ id: 'a', canvasId: 'c', canvasName: 'n', ...values }])[0];
+    assert.deepEqual(readFilePart({ id: 'a', canvasId: 'c', canvasName: 'n', values }), expected);
+    assert.equal(readFilePart({ id: 'a', canvasId: 'c', canvasName: 'n', values: {} }).scaleX, 1);
+});
+
+test('readFilePart: values がプレーンなオブジェクトでなければ既定の値', () => {
+    for (const values of [null, undefined, [], 'x', 3]) {
+        assert.deepEqual(readFilePart({ id: 'a', canvasId: 'c', canvasName: 'n', values }), createPart({ id: 'a', canvasId: 'c', canvasName: 'n', x: 0, y: 0 }));
+    }
+});
+
+test('readFilePart: id・canvasId が空でない文字列でなければ null', () => {
+    assert.equal(readFilePart({ id: '', canvasId: 'c', canvasName: 'n', values: {} }), null);
+    assert.equal(readFilePart({ id: 'a', canvasId: '', canvasName: 'n', values: {} }), null);
+    assert.equal(readFilePart({ id: 'a', canvasId: 3, canvasName: 'n', values: {} }), null);
+});
+
+test('readFilePart: 引数を書き換えない', () => {
+    const values = { name: 'x', rotation: 270 };
+    const snapshot = JSON.parse(JSON.stringify(values));
+    readFilePart({ id: 'a', canvasId: 'c', canvasName: 'n', values });
+    assert.deepEqual(values, snapshot);
 });

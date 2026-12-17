@@ -282,7 +282,7 @@
         *   設計2のとおり `toCharacterName` を足す（頭の印は `CHARACTER_MODULE_FILE_PREFIX` だけを使う。見分けに使わないことと、正規化は `CharacterLibrary` であることを JSDoc に書く）。クラスの JSDoc と先頭の責務定義（3行以内）を直す。
         *   テスト：設計19の `DocumentFileIO` の項。
 
-*   [ ] タスク2: キャラクターファイルの取り出しと読み取り（`CharacterModuleExporter`）と、ファイルから読んだパーツの値（`CharacterSerializer.readFilePart`）、書き足す所の一覧
+*   [x] タスク2: キャラクターファイルの取り出しと読み取り（`CharacterModuleExporter`）と、ファイルから読んだパーツの値（`CharacterSerializer.readFilePart`）、書き足す所の一覧
     *   **監査** : あり（形式の持ち主への新しい読み取り・パーツの値の読み取りの口）
     *   **対象ファイル** :
         *   `./js/io/CharacterModuleExporter.js` : 更新
@@ -472,7 +472,11 @@
 
 ### タスク2: キャラクターファイルの取り出しと読み取り（`CharacterModuleExporter`）と、ファイルから読んだパーツの値（`CharacterSerializer.readFilePart`）、書き足す所の一覧
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/io/CharacterModuleExporter.js`：`extractCharacterDataText`・`readModuleText`・`#fromDataPart`・typedef（`CharacterModuleReadPart`・`CharacterModuleReadResult`）を追加。宣言の開始・終わりの定数・`toModuleText`・`#toDataPart`・`CHARACTER_MODULE_FORMAT_VERSION`・クラスの JSDoc・先頭の責務定義（3行）を設計3のとおり直した。書き出しの形は変えていない。
+    *   `js/io/CharacterSerializer.js`：`readFilePart` を追加（キーを並べて `readPart` に通すだけ。範囲・既定の値は持たない）。`CharacterPart`・`CHARACTER_FORMAT_VERSION`・`createPart` の JSDoc を、既定の値の持ち主とキーを並べる所に分けて直した。
+    *   `js/core/CharacterPartRules.js`：`computePartTransform` の JSDoc の書き足す所に `readFilePart`・`#fromDataPart` を追加（JSDoc だけ）。
+    *   テスト：`test/io/CharacterModuleExporter.read.test.js` 新規、`CharacterModuleExporter.test.js` は補助関数を `extractCharacterDataText` に置き換え（宣言の開始の文字をテストから除いた）、`CharacterSerializer.parts.test.js` に `readFilePart` を追加。
+    *   `node --test`：7715件 fail 0、`node tools/check-rules.js`：終了コード0。
 
 ### タスク3: 中身での判別（`FileContentReader.readFileText`）
 *   **作業内容** :

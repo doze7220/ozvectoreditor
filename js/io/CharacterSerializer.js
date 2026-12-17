@@ -26,8 +26,9 @@ const CHARACTER_FORMAT = 'oz-vector-editor-character';
  *   3. `createEmptyDocument`が新しい版を返すことを、テストで確かめる
  * `parts`の要素は`CharacterPart`の決まりで読む（プレーンなオブジェクトでない・`id`か`canvasId`が空でない文字列でない要素は捨てる。
  * 前の要素と同じ`id`の要素は捨てる。知っているキーは既定の値で補い、知らないキーはそのまま残す）。
- * パーツの値のキーを足す手順: `CharacterPart`に足し、`readPart`に既定の値の補いを足し、`createPart`に足す（キーと既定の値の持ち主はこの2つだけ）。
- * あわせて、キャラクターファイルに書くか決め、書くなら`io/CharacterModuleExporter`の`#toDataPart`に足し、描く・置く変換に効く値なら描く/外枠のテキストにも足して、
+ * パーツの値のキーを足す手順: `CharacterPart`に足し、`readPart`に既定の値の補いを足し、`createPart`に足し、`readFilePart`に足す
+ * （既定の値の持ち主は`createPart`と`readPart`だけ。キーを並べる所は`createPart`・`readPart`・`readFilePart`。`readFilePart`はキーを並べて`readPart`で読むので、既定の値は書かない）。
+ * あわせて、キャラクターファイルに書くか決め、書くなら`io/CharacterModuleExporter`の`#toDataPart`と`#fromDataPart`の両方に足し、描く・置く変換に効く値なら描く/外枠のテキストにも足して、
  * `CHARACTER_MODULE_FORMAT_VERSION`の基準で版を上げるか決める。
  * @type {number}
  */
@@ -35,7 +36,7 @@ const CHARACTER_FORMAT_VERSION = 1;
 
 /**
  * パーツ：キャラクターに置いた、元のキャンバス（スプライト）1つ分の置き方。図形のデータは持たない。
- * パーツを新しく作る所は`createPart`だけ（複製は元のパーツの写しに新しい`id`・位置を当てる。`edit/CharacterPartEditRules`の`insertPartDuplicates`）。並び（`CharacterDocument.parts`）が重なり順（後ろほど手前）。
+ * パーツを新しく作る所は`createPart`と、ファイルから読んだ値で作る`readFilePart`だけ（複製は元のパーツの写しに新しい`id`・位置を当てる。`edit/CharacterPartEditRules`の`insertPartDuplicates`）。並び（`CharacterDocument.parts`）が重なり順（後ろほど手前）。
  * @typedef {Object} CharacterPart
  * @property {string} id 識別子（空でない文字列。1つのキャラクターの中で重ならない）
  * @property {string} canvasId 元のキャンバスの識別子（空でない文字列）
@@ -168,9 +169,9 @@ function readParts(parts) {
 }
 
 /**
- * パーツを作る（新しいパーツを作る所はここだけ。`edit/`は`io/`を import できないので、注入で受ける）。
+ * パーツを作る（既定の値で新しいパーツを作る所はここだけ。ファイルから読んだ値で作るのは`readFilePart`。`edit/`は`io/`を import できないので、注入で受ける）。
  * 複製は元のパーツの写しに新しい`id`・位置を当てる（`edit/CharacterPartEditRules`の`insertPartDuplicates`）ので、キーと既定の値は元のパーツのまま。
- * キーと既定の値の持ち主はここと`readPart`だけ。
+ * 既定の値の持ち主はここと`readPart`だけ。キーを並べる所はここ・`readPart`・`readFilePart`（`readFilePart`はキーを並べて`readPart`で読むので既定の値を持たない）。
  * @param {{id: string, canvasId: string, canvasName: string, x: number, y: number}} values 識別子・元のキャンバス・置く位置
  * @returns {CharacterPart} `name`は`null`、`visible`は`true`、`rotation`は0、`scaleX`・`scaleY`は1、`flipX`・`flipY`は`false`
  */
@@ -179,6 +180,32 @@ export function createPart({ id, canvasId, canvasName, x, y }) {
         id, canvasId, canvasName, name: null, visible: true, x, y,
         rotation: 0, scaleX: 1, scaleY: 1, flipX: false, flipY: false
     };
+}
+
+/**
+ * キャラクターファイルから読んだパーツの値で、パーツを作る（`readPart`の決まりで読む）。
+ * 値のキーを並べて`readPart`へ渡すので、範囲の外の角度・倍率は範囲へ収まり、壊れた値は既定の値になる（範囲・既定の値はここに持たない。
+ * 保存したキャラクターを読むときと同じ決まり）。この直しは知らせない。知らないキーは入れない。
+ * `values`がプレーンなオブジェクトでなければ、空のオブジェクトとして扱う。引数は書き換えない。
+ * @param {{id: string, canvasId: string, canvasName: string, values: *}} args `id`・`canvasId`は空でない文字列（呼ぶ側が決めた値）、`values`はファイルの値（`name`・`visible`・`x`・`y`・`rotation`・`scaleX`・`scaleY`・`flipX`・`flipY`）
+ * @returns {CharacterPart|null} `id`・`canvasId`が空でない文字列でなければ`null`
+ */
+export function readFilePart({ id, canvasId, canvasName, values }) {
+    const source = isPlainObject(values) ? values : {};
+    return readPart({
+        id,
+        canvasId,
+        canvasName,
+        name: source.name,
+        visible: source.visible,
+        x: source.x,
+        y: source.y,
+        rotation: source.rotation,
+        scaleX: source.scaleX,
+        scaleY: source.scaleY,
+        flipX: source.flipX,
+        flipY: source.flipY
+    });
 }
 
 /**

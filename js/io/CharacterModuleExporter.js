@@ -1,5 +1,5 @@
 /**
- * 責務: キャラクターファイル（ESモジュール）の形式（識別子・版・データのキー・JSの形・importの文字列の書き方）の定義と、テキストの組み立てを担う。
+ * 責務: キャラクターファイル（ESモジュール）の形式（識別子・版・データのキー・JSの形・importの文字列の書き方）の定義と、テキストの組み立て、テキストからデータを取り出して読むこと（JSは実行しない）を担う。
  * DOMに依存せず、何もimportしない。キャラクターの中身・キャンバス・ファイル名の決まりは知らない（引数で受ける）。
  */
 
@@ -20,10 +20,10 @@ const CHARACTER_MODULE_FORMAT = 'oz-vector-editor-character-module';
  * （例: 当たり判定の形・動きの値のように、描く・置く変換に効かない値。`draw`の中で使う値でも、無いときに今と同じに描ける既定の値があるもの）。
  * 版を上げる足し方: 既存のキーの意味・単位が変わる、または古い読み手が無視すると配置・描き方を誤るもの
  * （例: 親子で位置が親の座標になる、アンカーで原点の意味が変わる、縁取りを描く値が必須になる）。既定のexportの形・`draw`の約束が変わるときも上げる。
- * 版を上げる手順: 1. 本定数を+1する → 2. 開く側の読み取りに旧版の直しを足す → 3. テストで確かめる。
+ * 版を上げる手順: 1. 本定数を+1する → 2. `readModuleText`に旧版の直しを足す → 3. テストで確かめる。
  *
  * パーツの値のキーを足すとき・変換の値を足すときにここで直す所:
- *   - データのキー: `CharacterModuleExporter.#toDataPart`（キーの並びの持ち主。足したキーを書くか決める）。
+ *   - データのキー: `CharacterModuleExporter.#toDataPart`（キーを書く所。足したキーを書くか決める）と`#fromDataPart`（キーを読む所）。両方を直す。
  *   - 描く・置く変換に効く値なら、描く/外枠のテキスト（`BODY_SOURCE`）の`draw`（`translate`→`rotate`→`scale`の並び）と`computeBounds`（四隅を写す式）も直す。
  *     この2つは`core/CharacterPartRules`の`computePartTransform`・`transformPartBounds`の写しなので、`test/io/CharacterModuleExporter.import.test.js`の一致テストを確認する。
  * @type {number}
@@ -32,13 +32,15 @@ const CHARACTER_MODULE_FORMAT_VERSION = 1;
 
 /**
  * キャラクターのデータの宣言の開始（行頭から、JSONのテキストの直前まで）。
- * テキストからデータを取り出す口はこのファイルに無い。取り出す口を足すときは、組み立てと同じ定数を使う。
+ * 組み立て（`toModuleText`）と取り出し（`extractCharacterDataText`）の両方が使う。
+ * 宣言の行の形を変えるときは、組み立てと取り出しとテストを一緒に直す。
  * @type {string}
  */
 const CHARACTER_DATA_DECLARATION_START = 'const characterData = ';
 
 /**
- * キャラクターのデータの宣言の終わり（JSONのテキストの直後）。
+ * キャラクターのデータの宣言の終わり（JSONのテキストの直後）。取り出しでは、これに改行が続く位置を終わりとする。
+ * 組み立て（`toModuleText`）と取り出し（`extractCharacterDataText`）の両方が使う。
  * @type {string}
  */
 const CHARACTER_DATA_DECLARATION_END = ';';
@@ -183,6 +185,19 @@ const BODY_SOURCE = [
  */
 
 /**
+ * ファイルから読んだ1パーツ分。形の持ち主はこのファイル。`values`はファイルの値のまま（意味・範囲・既定の値は`io/CharacterSerializer`の`readFilePart`が決める）。
+ * @typedef {Object} CharacterModuleReadPart
+ * @property {string} canvasName 元のキャンバスの名前（空でない文字列）
+ * @property {{name: *, visible: *, x: *, y: *, rotation: *, scaleX: *, scaleY: *, flipX: *, flipY: *}} values パーツの値（ファイルの値のまま）
+ */
+
+/**
+ * キャラクターファイルの読み取りの結果。形の持ち主はこのファイル。
+ * `notCharacter`＝キャラクターファイルではない／`unsupportedVersion`＝現行版より新しい版／`ok`＝読めた（`droppedCount`＝パーツとして読めずに捨てた要素の数）。
+ * @typedef {{status: 'notCharacter'}|{status: 'unsupportedVersion', formatVersion: number}|{status: 'ok', parts: Array<CharacterModuleReadPart>, droppedCount: number}} CharacterModuleReadResult
+ */
+
+/**
  * `import`の文字列に入れるファイル名を符号化する（`%`→`%25`、`#`→`%23`の順。空白・日本語・`+`・`'`はそのまま）。
  * `import`の指定は相対URLとして読まれ、`%`・`#`がそのままだと別の文字・フラグメントになるため。
  * @param {string} fileName ファイル名
@@ -193,9 +208,9 @@ function encodeImportFileName(fileName) {
 }
 
 /**
- * キャラクターファイル（ESモジュール）のテキストを組み立てる静的メソッド群。
+ * キャラクターファイル（ESモジュール）のテキストの組み立てと、テキストからのデータの取り出し・読み取り（実行しない）を行う静的メソッド群。
  * 状態を持たず、DOMにも依存しない。パーツのJS（スプライト）は`import`し、外枠`bounds`は読み込んだときに求める。
- * 呼び出し元: `edit/CharacterExporter`（`toCharacterModuleText`として注入）。
+ * 呼び出し元: `edit/CharacterExporter`（`toCharacterModuleText`として注入）、`FileContentReader`（`readModuleText`）。
  */
 export class CharacterModuleExporter {
     /**
@@ -204,7 +219,7 @@ export class CharacterModuleExporter {
      * パーツごとに`sprite`（その番号。描かないパーツは`null`）・`spriteBounds`を当てたデータを1行のJSONで埋め込む。
      * 利用者の入力（名前）はデータのJSONの文字列と`import`の文字列（`JSON.stringify`で囲む）にだけ入り、コードとして解釈されない。
      * 宣言の行（`const characterData = <JSON>;`）は、行頭が宣言の開始で、後ろが1行のJSONと`;`で終わる形を保つ
-     * （テキストから取り出す側がこの形に頼るため。形を変えるときは取り出しとテストも同時に直す）。
+     * （`extractCharacterDataText`がこの形に頼るため。形を変えるときは取り出しとテストも同時に直す）。
      * 引数は書き換えない。
      * @param {{parts: Array<CharacterModulePart>}} args `parts`＝パーツの並び（後ろほど手前。隠した・絵が無いパーツも含める）
      * @returns {string} JSのテキスト（末尾は改行）
@@ -238,7 +253,106 @@ export class CharacterModuleExporter {
     }
 
     /**
-     * 1パーツ分のデータ（`parts[]`の要素）を作る。データのキーとその並びの持ち主はここだけ（キーを足すときはここ）。
+     * `toModuleText`が書き出したJSのテキストから、埋め込まれたキャラクターのデータのJSONのテキストを取り出す。
+     * JSを実行せず（`import`・`eval`・`Function`を使わない）、`JSON.parse`もしない（`readModuleText`が行う）。例外を投げない。
+     *
+     * 手順: 文字列でなければ`null` → 改行コードを`\n`へそろえる → 行頭の宣言の開始（テキストの先頭、または`\n`の直後の最初の出現。無ければ`null`）
+     * → その直後から、最初の宣言の終わり＋改行までをJSONのテキストとして返す（見つからなければ`null`）。
+     *
+     * この手順が正しい理由: `JSON.stringify`の出力は、文字列の値の中に改行を生のまま含まず（`\n`等へエスケープされる）、
+     * 宣言の終わりの文字は文字列の値の中にしか現れない。そのため宣言の開始の後の最初の「終わりの文字＋改行」が宣言の終わりである。
+     * 先頭の説明コメント（`HEADER_COMMENT`）には宣言の開始で始まる行を置かないこと。
+     * 本アプリが書き出した形から外れたJS（手で整形し直した物等）は`null`になり得る。
+     * @param {*} moduleText JSのテキスト（文字列以外は`null`を返す）
+     * @returns {string|null} データのJSONのテキスト。取り出せなければ`null`
+     */
+    static extractCharacterDataText(moduleText) {
+        if (typeof moduleText !== 'string') {
+            return null;
+        }
+        const text = moduleText.replace(/\r\n?/g, '\n');
+        let start;
+        if (text.startsWith(CHARACTER_DATA_DECLARATION_START)) {
+            start = CHARACTER_DATA_DECLARATION_START.length;
+        } else {
+            const found = text.indexOf('\n' + CHARACTER_DATA_DECLARATION_START);
+            if (found === -1) {
+                return null;
+            }
+            start = found + 1 + CHARACTER_DATA_DECLARATION_START.length;
+        }
+        const end = text.indexOf(CHARACTER_DATA_DECLARATION_END + '\n', start);
+        if (end === -1) {
+            return null;
+        }
+        return text.slice(start, end);
+    }
+
+    /**
+     * キャラクターファイルのテキストを、実行せずに読み取る（形式・版の持ち主）。例外を投げず、警告を出さず（警告は呼ぶ側）、引数を書き換えない。
+     *
+     * 読み取りの決まり:
+     *   - 取り出せない・`JSON.parse`に失敗・プレーンなオブジェクトでない・`format`が違う・`formatVersion`が整数でないか1未満・`parts`が配列でない → `'notCharacter'`
+     *   - `formatVersion`が現行版より大きい → `'unsupportedVersion'`（`parts`は見ない）
+     *   - ほか → `'ok'`。`parts`の要素ごとに`#fromDataPart`で読み、読めない要素（`null`）の数を`droppedCount`にする。最上位・`parts[]`の知らないキーは無視する
+     * 呼び出し元: `FileContentReader`。
+     * @param {*} moduleText JSのテキスト
+     * @returns {CharacterModuleReadResult}
+     */
+    static readModuleText(moduleText) {
+        const json = CharacterModuleExporter.extractCharacterDataText(moduleText);
+        if (json === null) {
+            return { status: 'notCharacter' };
+        }
+        let data;
+        try {
+            data = JSON.parse(json);
+        } catch (error) {
+            void error;
+            return { status: 'notCharacter' };
+        }
+        if (typeof data !== 'object' || data === null || Array.isArray(data) || data.format !== CHARACTER_MODULE_FORMAT) {
+            return { status: 'notCharacter' };
+        }
+        const version = data.formatVersion;
+        if (!Number.isInteger(version) || version < 1 || !Array.isArray(data.parts)) {
+            return { status: 'notCharacter' };
+        }
+        if (version > CHARACTER_MODULE_FORMAT_VERSION) {
+            return { status: 'unsupportedVersion', formatVersion: version };
+        }
+        const parts = [];
+        let droppedCount = 0;
+        for (const element of data.parts) {
+            const part = CharacterModuleExporter.#fromDataPart(element);
+            if (part === null) {
+                droppedCount++;
+            } else {
+                parts.push(part);
+            }
+        }
+        return { status: 'ok', parts, droppedCount };
+    }
+
+    /**
+     * データのパーツ（`parts[]`の要素）を読む。データのキーを読む所（`#toDataPart`と対。キーを足すときは両方を直す）。
+     * 読むのは`canvasName`と値の9つのキーだけ（`sprite`・`spriteBounds`は描くための値で読まない）。値の意味・範囲は読まない（`readFilePart`が決める）。
+     * @param {*} element `parts[]`の要素
+     * @returns {CharacterModuleReadPart|null} プレーンなオブジェクトでない・`canvasName`が空でない文字列でない要素は`null`
+     */
+    static #fromDataPart(element) {
+        if (typeof element !== 'object' || element === null || Array.isArray(element)) {
+            return null;
+        }
+        if (typeof element.canvasName !== 'string' || element.canvasName.length === 0) {
+            return null;
+        }
+        const { name, visible, x, y, rotation, scaleX, scaleY, flipX, flipY } = element;
+        return { canvasName: element.canvasName, values: { name, visible, x, y, rotation, scaleX, scaleY, flipX, flipY } };
+    }
+
+    /**
+     * 1パーツ分のデータ（`parts[]`の要素）を作る。データのキーを書く所（キーを足すときは、読む所の`#fromDataPart`も一緒に直す）。
      * @param {CharacterModulePart} modulePart パーツの入力
      * @param {Array<string>} fileNames 重ならない`spriteFileName`の並び（`sprite`の番号の元）
      * @returns {Object} データのパーツ

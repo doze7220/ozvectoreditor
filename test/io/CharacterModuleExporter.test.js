@@ -5,8 +5,6 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { CharacterModuleExporter } from '../../js/io/CharacterModuleExporter.js';
 
-const DECLARATION_START = 'const characterData = ';
-
 /**
  * 1パーツ分の入力を作る。
  * @param {Object} [overrides] 上書きする項目（`part`は項目ごとに上書き）
@@ -24,16 +22,15 @@ function makePart(overrides = {}) {
 }
 
 /**
- * テキストから、行頭が宣言の開始の行を1つだけ見つけ、後ろの1行のJSONを取り出して読む。
+ * テキストから、取り出す口でデータのJSONのテキストを取り出して読む。
  * @param {string} text モジュールのテキスト
  * @returns {Object} データ
  */
 function extractData(text) {
-    const lines = text.split('\n').filter((line) => line.startsWith(DECLARATION_START));
-    assert.equal(lines.length, 1);
-    const line = lines[0];
-    assert.ok(line.endsWith(';'));
-    return JSON.parse(line.slice(DECLARATION_START.length, -1));
+    const json = CharacterModuleExporter.extractCharacterDataText(text);
+    assert.equal(typeof json, 'string');
+    assert.equal(text.split('\n').filter((line) => line.includes(json)).length, 1);
+    return JSON.parse(json);
 }
 
 describe('CharacterModuleExporter.toModuleText', () => {
@@ -140,7 +137,8 @@ describe('CharacterModuleExporter.toModuleText', () => {
         assert.equal(data.parts[0].canvasName, evil);
         const lines = text.split('\n');
         // 先頭のコメントに名前は入らない（データの行と import の行以外に、名前の目印が無い）。
-        const others = lines.filter((line) => !line.startsWith(DECLARATION_START) && !line.startsWith('import '));
+        const json = CharacterModuleExporter.extractCharacterDataText(text);
+        const others = lines.filter((line) => !line.includes(json) && !line.startsWith('import '));
         assert.equal(others.some((line) => line.includes('alert(1)')), false);
         // import の行は1行で、JSON 文字列として読み戻せる。
         const importLines = lines.filter((line) => line.startsWith('import '));
@@ -158,7 +156,8 @@ describe('CharacterModuleExporter.toModuleText', () => {
 
     it('生成するテキストは import（先頭の行を除く）・テンプレート文字列・外部の名前・?? ・?. を使わない', () => {
         const text = CharacterModuleExporter.toModuleText({ parts: sampleParts });
-        const withoutData = text.split('\n').filter((line) => !line.startsWith(DECLARATION_START) && !line.startsWith('import ')).join('\n');
+        const json = CharacterModuleExporter.extractCharacterDataText(text);
+        const withoutData = text.split('\n').filter((line) => !line.includes(json) && !line.startsWith('import ')).join('\n');
         assert.equal(/\bimport\b/.test(withoutData.replace(/^\s*(\*|\/\*\*).*$/gm, '')), false);
         assert.equal(withoutData.includes('`'), false);
         assert.equal(/\b(window|document|globalThis)\b/.test(withoutData.replace(/^\s*(\*|\/\*\*).*$/gm, '')), false);
