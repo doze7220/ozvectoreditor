@@ -3,7 +3,7 @@
  * import・DOM・判定を持たない。
  */
 /*
- * 置き場所の理由: 値だけを使う側（`ToolRules`・`KeyboardShortcuts`・`CursorSceneRules`・`InputTracker`・`OptionBarGroupRules`）が、`DragTracker`・DOMに依存する`InputTracker.js`をimportしないで済むよう、値を本ファイルに置く。
+ * 置き場所の理由: 値だけを使う側（`ToolRules`・`CharacterToolRules`・`KeyboardShortcuts`・`CursorSceneRules`・`InputTracker`・`CharacterInputTracker`・`OptionBarGroupRules`）が、`DragTracker`・DOMに依存する`InputTracker.js`をimportしないで済むよう、値を本ファイルに置く。
  * `CursorSceneRules`は両方の値を使うため、`CursorSceneRules`から`InputTracker`へのimportを避ける理由もある。
  * 本ファイルはimportもDOMも持たない値の定義のため、`node --test`でimportできる（最上位でDOMに触れる変更をするとテストが壊れる）。
  */

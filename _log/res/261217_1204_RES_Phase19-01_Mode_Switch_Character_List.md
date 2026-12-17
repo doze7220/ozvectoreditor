@@ -356,7 +356,7 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
         *   テスト（プロジェクトの削除）：成功・失敗・記録の削除の失敗、途中で別のプロジェクトの物として出ないこと、読み込みの途中・自分の処理中は `countProjectCharacters` が `null` で `deleteNodeWithCharacters` が `deleteNode` を呼ばずに `false`、保存先が開けないときは0件で `deleteNode` だけが呼ばれること、フォルダは読み込みの途中でもそのまま `deleteNode` へ渡ること。
         *   テスト（消去）：`beginErase()` の後に、タイマーが動いても・`flushPendingSave()` を呼んでも・`updateOpenDocument` を呼んでも書き込みが起きないこと、書き直し待ちがあっても `hasUnsavedChanges()` が偽になること、進行中だった書き込みが後から成功・失敗しても `issue`・`hasUnsavedChanges()` が変わらないこと、`CanvasLibrary` の処理中の通知が先に来ていても消去中に入ること、`failErase()` の後の `unavailable`・未保存・知らせ、消去中でないときの `failErase()` は何もしないこと。
 
-*   [ ] タスク8: キャラクターのキャンバスの入力
+*   [x] タスク8: キャラクターのキャンバスの入力
     *   **監査** : あり（新しい仕組み）
     *   **対象ファイル** :
         *   `./js/core/CharacterToolRules.js`・`./js/core/CharacterInputTracker.js`（新規）
@@ -505,7 +505,11 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
 
 ### タスク8: キャラクターのキャンバスの入力
 *   **作業内容** :
-    *   （未実施）
+    *   `js/core/CharacterToolRules.js` 新規：`CHARACTER_TOOL_IDS`（`character-select`・`character-pan`）・`resolveCharacterTool(mode)`・`resolveCharacterToolMode(toolId)`（一覧外は `null`）。ツールを足す手順を先頭のコメントに書いた。
+    *   `js/core/CharacterInputTracker.js` 新規：`getMode`・`setMode`（選択・キャンバス移動以外は警告のみ。`DragTracker.cancel()` で中断してから替える。替わったときだけ通知）・`isDragging()`（メソッド）・`getScreenCoordinate`（`toCanvasScreenPoint`）・`refreshCursor`（`resolveCursorScene`→`resolveSceneCursor`→注入の `resolveCursorValue`。前の値と違うときだけ当てる）・`onModeChange`。購読は要素の `mousedown`・`wheel`（`passive: false`）、`document` の `keydown`・`keyup`、`window` の `blur`。`keydown` の `Space` だけ `isActive()` を見る（`keyup`・`blur` は止めない）。中ボタンは `preventDefault`。画面の移動は `DragTracker`（閾値0・click抑止 `always`）で `panBy`。「画面の移動でない左の押下」の所に、後の作業の入口のコメントを置いた。
+    *   コメントの使い手の追記：`DragTracker`（4つ→5つ）・`FocusKeyYieldRules`・`InputModes`。
+    *   テスト新規：`test/core/CharacterToolRules.test.js`。
+    *   `node --test` 全件合格（7183件）、`node tools/check-rules.js` 合格。
 
 ### タスク9: キャラクターエディタの描画と表示の配線
 *   **作業内容** :
@@ -574,3 +578,8 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
     *   最後に開いていたキャラクターの `meta` は、値が同じなら書かない（起動のたびに書かないため）。
     *   タスク12で `main.js` が `characterLibrary.handleCanvasLibraryChange` を呼ぶのは `canvasLibrary.onChange` からだけでなく、生成の直後にも1回呼ぶのが安全（`CanvasLibrary` の通知を取りこぼしても、最初の通知が来るまで `loading` が真のままなので）。
     *   目視確認の推奨：保存先が開けない状態（プライベートブラウズ等）でのモード・プロジェクトの切り替え、キャラクターを作った直後にプロジェクトを替えたときの一覧。
+* **タスク8で判断した点**：
+    *   `isDragging` は `InputTracker` と同じくメソッド `isDragging()`（タスク12の `canSwitchEditorMode` へは呼んだ結果を渡す）。`CharacterInputTracker` の `isActive`・`resolveCursorValue` は省くと `() => true`・形そのままになる（`main.js` では必ず渡すこと。`resolveCursorValue` は `CursorSpriteWiring.resolveCursor` を渡す想定）。
+    *   `setMode` の同じツールの再指定は通知しない（`onModeChange` は替わったときだけ）。ドラッグ中の `setMode` は `DragTracker.cancel()` の `onCancel` で控えを解く。
+    *   `click` は購読しないため、`DragTracker` のclick抑止フラグは使われない（残っても害は無い）。
+    *   目視確認の推奨：キャラクターエディタでのホイールのズーム・中ボタンと `Space`＋左ドラッグの画面の移動・キャンバス移動のツール・カーソルの形（`grab`/`grabbing`）、押したまま `Space` を押してモードを切り替えたときに控えが残らないこと（タスク9〜12の配線後）。
