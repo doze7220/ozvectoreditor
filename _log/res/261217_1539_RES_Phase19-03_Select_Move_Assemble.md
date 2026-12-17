@@ -215,7 +215,7 @@
         *   テスト（rect、新規）：位置をずらしたパーツ（ずらした先の輪郭で当たり、元の位置では当たらない）・内側に収まる矩形は当たらない（輪郭だけ）・切り抜き（見えていない所の図形の輪郭でも当たる＝図形ごと）・印だけのパーツ（倍率で印の大きさが変わる）・隠したパーツ・`loading`・対角2点が逆向き・並びの順で返す。図形は `js/shapes/` の図形クラスを直接 import して作る（今の hit のテストと同じ作り方）。
         *   テスト（枠）：位置をずらした4隅・印の4隅・`loading`・`geometryBounds` が無いと `null`。
 
-*   [ ] タスク3: 選択の表示の状態（`CharacterPartSelection`）と、押下・動かす量の規則（`CharacterPartSelectRules`）
+*   [x] タスク3: 選択の表示の状態（`CharacterPartSelection`）と、押下・動かす量の規則（`CharacterPartSelectRules`）
     *   **監査** : あり（新しい状態のクラスと規則）
     *   **対象ファイル** :
         *   `./js/core/CharacterPartSelection.js` : 新規
@@ -370,8 +370,10 @@
 *   テスト：`CharacterPartRules.hit.test.js`（選んでいるパーツの輪郭が先・印・隠した・位置ずらしを追記）、`CharacterPartRules.rect.test.js`（新規）、`CharacterPartRules.test.js`（枠の角を追記）。`node --test` 全件合格、`check-rules` 合格。
 
 ### タスク3: 選択の表示の状態（`CharacterPartSelection`）と、押下・動かす量の規則（`CharacterPartSelectRules`）
-*   **作業内容** :
-    *   （未記入）
+*   `CharacterPartSelection`（新規・何も import しない）：選んでいる識別子（重なりを除く）・一覧の `Shift` の起点・ホバー・範囲選択の矩形を持ち、値が変わったときだけ `onChange` へ通知する。`getSelectedIds`・`getMarqueeRect` は写しを返す。`reset()` は何か変わったときだけ1回通知。リスナーの例外は `console.warn` して残りを続ける。クラスの JSDoc に「保存・中身に入れない」「履歴へ写す・戻すのは `capture`・`restore` だけ」「画面と一覧の選択はこの1つ」を書いた。
+*   `CharacterPartSelectRules`（新規・import は `MoveDirectionRules`・`UnitSnapRules` だけ）：`resolvePartPressAction`（ベクターエディタとの違いを JSDoc に記載）・`resolvePartMoveDelta`（移動量を加工する唯一の所・基準点は押したパーツの位置）・`listCanvasSelectablePartIds`・`pickSelectedParts`。
+*   `UnitSnapRules.roundMoveDeltaAtReferenceToUnit` の JSDoc「使う側」に `resolvePartMoveDelta` を足した（処理は不変）。
+*   テスト：`CharacterPartSelection.test.js`・`CharacterPartSelectRules.test.js`（新規）。`node --test` 全件合格（fail 0）、`check-rules` 合格。
 
 ### タスク4: パーツの並び・値の変更の規則（`CharacterPartEditRules`）
 *   **作業内容** :

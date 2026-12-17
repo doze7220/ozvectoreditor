@@ -1,0 +1,73 @@
+/**
+ * 責務: キャラクターエディタのパーツの押下の結果・引いて動かす量・画面で選べるパーツ／選んでいるパーツの取り出しを、状態を持たない関数として提供する。
+ * import は `MoveDirectionRules`・`UnitSnapRules` だけ。DOM を知らない。
+ */
+import { constrainMoveDirection } from './MoveDirectionRules.js';
+import { roundMoveDeltaAtReferenceToUnit } from './UnitSnapRules.js';
+
+/**
+ * 選択のツールでの左の押下の結果を決める。結果の形は `PressActionRules.resolvePressAction` と同じ
+ * （`{type: 'moveSelection'}`・`{type: 'marquee'}`・`null`）で、カーソルの規則へそのまま渡せる。
+ * - 何にも当たっていない（`hit` が `null`）：`{type: 'marquee'}`。
+ * - 選んでいるパーツ：`{type: 'moveSelection', selects: false}`（選択はそのままで動かす）。
+ * - 選んでいないパーツ・`additive`（`Shift`）が偽：`{type: 'moveSelection', selects: true}`（押した時点でそれだけを選んで動かす）。
+ * - 選んでいないパーツ・`additive` が真：`null`（何も始めない。離した後の click で足す）。
+ * ベクターエディタとの違い：`resolvePressAction` は選んでいない図形の本体で `null` を返し、先に click で選ばせる。
+ * パーツは「選んでいないパーツを引くと、それを選んで動く」ので、`Shift` なしなら押した時点で選んで動かす。
+ * 外枠のハンドル・回転の範囲は扱わない（無い）。
+ * @param {{partId: string}|null} hit 押した位置に当たったパーツ（無ければ `null`）
+ * @param {boolean} isSelected 当たったパーツを選んでいるか
+ * @param {boolean} additive `Shift` を押しているか
+ * @returns {{type: 'moveSelection', selects: boolean}|{type: 'marquee'}|null}
+ */
+export function resolvePartPressAction(hit, isSelected, additive) {
+    if (hit === null || hit === undefined) {
+        return { type: 'marquee' };
+    }
+    if (isSelected) {
+        return { type: 'moveSelection', selects: false };
+    }
+    if (additive) {
+        return null;
+    }
+    return { type: 'moveSelection', selects: true };
+}
+
+/**
+ * パーツを引くときの、押した位置からの移動量を、動かす量へ直す。
+ * 押した位置からの移動量を加工する唯一の所（向きの限定 → 基準点を刻みの目に乗せる丸め。式は既存の関数を呼ぶだけで書き写さない）。
+ * 基準点 `reference` は押したパーツの位置（元のキャンバスの原点を置いた座標）。
+ * まとめて動かすときも、この1つの移動量を全部のパーツに足すので位置関係は変わらない。
+ * @param {Object} args 引数
+ * @param {{dx: number, dy: number}} args.delta 押した位置からの移動量
+ * @param {boolean} args.constrained `Shift` で横・縦・斜め45°に限定するか
+ * @param {{x: number, y: number}|null} args.reference 押したパーツの位置
+ * @param {number|null} args.step 刻み（`resolveUnitSnapStep` の結果。`null` なら丸めない）
+ * @returns {{dx: number, dy: number}} 動かす量（新しいオブジェクト）
+ */
+export function resolvePartMoveDelta({ delta, constrained, reference, step }) {
+    const d = constrained ? constrainMoveDirection(delta.dx, delta.dy) : delta;
+    return roundMoveDeltaAtReferenceToUnit(reference, d, constrained, step);
+}
+
+/**
+ * 画面で選べるパーツ（表示している物）の識別子を、並びの順で返す。すべて選択・選択の反転が使う。
+ * 形の持ち主は `io/CharacterSerializer` の `CharacterPart`（表の都合で型参照しない）。
+ * @param {Array<{id: string, visible: boolean}>} parts パーツの並び
+ * @returns {string[]}
+ */
+export function listCanvasSelectablePartIds(parts) {
+    return parts.filter((part) => part.visible).map((part) => part.id);
+}
+
+/**
+ * 選んでいるパーツを並びの順で返す。隠した物も含む（描く側・外枠の和が表示しない物を飛ばす）。
+ * 形の持ち主は `io/CharacterSerializer` の `CharacterPart`（表の都合で型参照しない）。
+ * @template {{id: string}} T
+ * @param {T[]} parts パーツの並び
+ * @param {function(string): boolean} isSelected 識別子を選んでいるか
+ * @returns {T[]}
+ */
+export function pickSelectedParts(parts, isSelected) {
+    return parts.filter((part) => isSelected(part.id));
+}

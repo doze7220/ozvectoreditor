@@ -140,7 +140,7 @@ export function roundConstrainedPointFromOriginToUnit(origin, delta, step) {
  *    - 横（`dy === 0`）：3と同じ`p`を求め`{ dx: p.x − reference.x, dy: 0 }`（動かす軸だけ乗せ、もう一方は動かさない）。
  *    - 縦（`dx === 0`）：`{ dx: 0, dy: p.y − reference.y }`。
  *    - それ以外（斜め）：`roundConstrainedDeltaToUnit(delta, step)`（両軸を同じ量だけ動かし、その量は刻みの倍数。基準点が目の上になければずれたまま動く）。
- * 使う側：`InputTracker`の本体ドラッグ（`Alt`＋ドラッグの複製も同じ）。丸めの式は既存の関数を呼ぶだけで新しく書かない。
+ * 使う側：`InputTracker`の本体ドラッグ（`Alt`＋ドラッグの複製も同じ）と、`CharacterPartSelectRules.resolvePartMoveDelta`（キャラクターエディタのパーツを引いて動かす。`Alt`の複製も同じ。基準点は押したパーツの位置）。丸めの式は既存の関数を呼ぶだけで新しく書かない。
  * 結果に`-0`は含めない（1の丸めない場合は入力のまま）。引数を書き換えない。`MoveDirectionRules`・`ReferencePointRules`をimportしない（入力の形だけを前提にする）。
  * 浮動小数の注意：`reference + 結果`は`p`と厳密に一致しないことがある（`1e-15`程度。位置の欄の表示は小数第1位なので見た目には出ない）。
  * @param {{x: number, y: number}|null} reference 押下時に控えた外枠の基準点（ワールド座標。外枠が得られないとき`null`）
