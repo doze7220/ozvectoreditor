@@ -307,7 +307,7 @@
         *   `main.js`（2章「main.js に足す行と理由」のうち、色・`canvasArtCache`・`characterHistoryManager`・`characterPartEditor`・`characterCanvasLink`・`const editorModeWiring`・`CharacterViewWiring` への依存）を足す。`characterCanvasLink` はこのタスクで生成だけし（パネル・ダブルクリック・削除の確認はタスク11・13・14）、`switchToVector` は `editorModeWiring` を遅れて参照する。生成の順は、`characterViewWiring` の生成のときに描くので、`canvasArtCache`・`characterPartEditor` を先に作る。`// 8.2.` の先頭のコメントの持ち主と生成の順を直す。
         *   テストは置かない（`wiring/`・`main.js`。開発資料3章）。画面が開け、既存のキャラクターの見た目が変わらない（パーツ0個）ことを確かめる。
 
-*   [ ] タスク10: 引いて置く進行（`CharacterPartDrag`）と薄い絵の口（`CharacterViewWiring.setPlacementPreview`）
+*   [x] タスク10: 引いて置く進行（`CharacterPartDrag`）と薄い絵の口（`CharacterViewWiring.setPlacementPreview`）
     *   **監査** : あり（ドラッグの進行・ファイルをまたぐ配線）
     *   **対象ファイル** :
         *   `./js/wiring/CharacterPartDrag.js` : 新規（このタスクでは生成も配線もしない）
@@ -452,7 +452,10 @@
 
 ### タスク10: 引いて置く進行（`CharacterPartDrag`）と薄い絵の口（`CharacterViewWiring.setPlacementPreview`）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/wiring/CharacterPartDrag.js` 新規：`constructor`（`window` の capture の `mousedown` 止め）・`press`・`cancel`・`isActive`・`consumeSuppressedClick`。`DragTracker` を1つ持ち（クライアント座標・`ROW_DRAG_THRESHOLD_PX`・`suppressClick: 'whenMoved'`）、落とす位置は `toCanvasScreenPoint` → `viewTransform.screenToWorld(x, y)` → `resolvePartDropPoint`。クラスの JSDoc に流れの表の各場面を書いた。パーツの並びは中を読まずに渡すだけで、`CharacterPart` を型参照しない旨を添えた。`main.js` では生成していない。
+    *   `js/wiring/CharacterViewWiring.js`：`setPlacementPreview(parts|null)` を追加（控えて `#renderCanvas`）。`drawContent` の中でパーツの後に `drawPlacementPreview`（控えが `null` のときは呼ばない）。JSDoc の公開するものに追記。
+    *   `js/core/DragTracker.js`（JSDocのみ）：使う側に `wiring/CharacterPartDrag` を足し「6つ」にした。
+    *   テストは置かない。`node --test` fail 0（7311件）、`node tools/check-rules.js` 終了コード0。画面での目視は行っていない。
 
 ### タスク11: 「キャンバス」のパネルと引いて置く配線
 *   **作業内容** :
@@ -496,4 +499,5 @@
 *   **`CharacterLibrary` の新しい口（タスク6）**：「読み込み中」は自分の読み込み（`#isLoading`）だけで判定した（`CanvasLibrary` の読み込み中は見ない。記録はもう読めているため。名前の控えの合わせは `CharacterPartEditor.syncCanvasNames` が `readCanvasState()` の読み込み中を見て止める）。保存先が使えない（`#canWrite()` 偽）ときの `reviseDocuments` は、メモリの中身は替えるが書き直しの印・予約は付けない（戻り値は開いているキャラクターを替えたかのまま）。
 *   **`CharacterPartEditor` の扱い（タスク7）**：`handleLibraryChange` は前の識別子の控えの初めが `null` なので、起動後の最初の通知（開いたキャラクターが決まるとき）で1回 `historyManager.clear()` と通知が走る（履歴は空のまま。害は無い）。`restore` は一覧が読み込み中のとき名前を合わせずに中身を替える。`main.js`（タスク9以降）では `HistoryManager` の `capture`・`restore` が `characterPartEditor` を遅れて参照する形になる（テストは `holder` で同じ形にした）。`characterLibrary.onChange` → `handleLibraryChange`・`canvasLibrary.onChange` → `syncCanvasNames` の購読も `main.js` 側で足すこと。
 *   **タスク9の注意**：`EditorModeWiring.switchTo` はまだ無い（タスク13で足す）。`main.js` の `characterCanvasLink` の `switchToVector` は遅れて参照する形で書いたので、今は呼ばれるまで害は無いが、タスク13までは `openFromPart` を呼ぶ配線を足さないこと。`characterCanvasLink` はこのタスクでは生成だけで、どこからも使っていない。`CharacterViewWiring` の生成のときの描き（`#syncAll`）で `artCache.resolve` が呼ばれるが、一覧が読み込み中の間は `loading`（何も描かない）で、読み込み後に `canvasLibrary.onChange` → `syncCanvases` の通知と各 `resolve` の完了の通知で描き直す。パーツの描き直しは `artCache.onChange` ごとに全体を描く（通知が多い起動直後に重ければ後で見直す）。目視：パーツ0個で見た目が変わらないこと・全体表示のボタンの絵（`view-fit` と同じ）。
+*   **引いて置く進行（タスク10）**：`ViewTransform.screenToWorld` は `(sx, sy)` の2引数（計画の文は点を渡す書き方だが、実物に合わせた）。`readCtrlModifier(event)` は真偽値を返す関数として受ける（`main.js` の注入はタスク11）。押下の始めてよい条件のうち「修飾キーなし」は `CharacterPartDrag` の中で `ctrlKey`・`metaKey`・`shiftKey`・`altKey` を直接見る（`CanvasListRowDrag` の `canStartNodeDrag` は `edit/CanvasTreeRules` の一覧の移動用で、ここでは使わない）。`#handleStart` で押した行の存在確認はしない（パネルの描き直しで行が消える場合は、離したときの `placeParts` の `canPlace` 照合に任せる）。目視：引いている間に画面の上・外を行き来したときの薄い絵の出入り、Esc の取りやめ。
 *   **絵の控えの扱い（タスク3）**：`CanvasArtCache.syncCanvases` は一覧が読み込み中の間は控えを捨てない（`canvases` が空のため。`resolve` は `loading` を返す）。`resolve` の未読の読み出しは識別子ごとの札で重複を防ぐ（同じ識別子は1回）。組み立てで例外が出たときは `console.warn` して `MISSING_ART` にする。開いているキャンバスの控えは `handleModeChange(true)` まで作り直さない（キャラクターエディタの間は絵が変わらない前提）。`main.js` の配線（タスク9）では `syncCanvases` を初めに1回呼ぶこと（呼ぶまで `loading`）。

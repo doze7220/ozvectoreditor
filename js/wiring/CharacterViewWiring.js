@@ -12,7 +12,7 @@ import { isReadoutSnapSuppressed } from '../core/ModeSwapRules.js';
 import { ViewTransform } from '../core/ViewTransform.js';
 import { computeFitView } from '../core/ViewFitRules.js';
 import { computePartsBounds } from '../core/CharacterPartRules.js';
-import { drawCharacterParts } from '../core/CharacterPartRenderer.js';
+import { drawCharacterParts, drawPlacementPreview } from '../core/CharacterPartRenderer.js';
 
 /**
  * 名前の表示の、読み込み中の文言。
@@ -29,7 +29,8 @@ const NO_CHARACTER_LABEL = '（キャラクターなし）';
 /**
  * キャラクターエディタの描画・表示の配線。生成のときに要素の取得・`ToolPalette`の生成・購読と`click`の登録・初めの同期を行う。
  * 部品（キャンバス・描画・定規・表示の変換・入力・カーソル位置・表示の状態・スナップの設定・キャラクターの一覧・パーツの変更の手順・絵の控え）はすべて注入で受け、生成するのは`ToolPalette`だけ。
- * 公開するのはコンストラクタと`resize()`・`resetView()`・`zoomStep(direction)`・`fitView()`・`selectTool(mode)`のみ。
+ * 公開するのはコンストラクタと`resize()`・`resetView()`・`zoomStep(direction)`・`fitView()`・`setPlacementPreview(parts)`・`selectTool(mode)`のみ。
+ * `setPlacementPreview`は引いて置く間の薄い絵（`drawPlacementPreview`。パーツの後に描く）の口で、呼ぶのは`CharacterPartDrag`だけ。
  *
  * - パーツ：`#renderCanvas`が`canvasManager.render`の`drawContent`でパーツを描く（`drawCharacterParts`。絵の控えは`artCache.resolve`）。
  *   描き直すきっかけは、パーツの変更（`partEditor.onChange`）・絵の控えの変化（`artCache.onChange`）・キャラクターの一覧の変化・表示の変換などの既存の購読。
@@ -73,6 +74,8 @@ export class CharacterViewWiring {
     #measureGroupBounds;
     /** @type {{missing: string, empty: string}} */
     #partMarkColors;
+    /** @type {Array<Object>|null} 引いている間の薄い絵のパーツの並び（`null`は出さない）。形の持ち主は`io/CharacterSerializer`の`CharacterPart`（表の都合で型参照しない）。保存・履歴に入れない */
+    #placementPreview = null;
     /** @type {ToolPalette} 左のツールバー（`#character-toolbar`）の押し込みと選択要求 */
     #toolPalette;
     /** @type {HTMLElement|null} */
@@ -232,6 +235,18 @@ export class CharacterViewWiring {
     }
 
     /**
+     * 引いている間の薄い絵のパーツの並びを控えて描き直す（`CharacterPartDrag`が呼ぶ）。`null`なら薄い絵を出さない。
+     * 描くのは`#renderCanvas`の`drawContent`の中で、パーツの後（`drawPlacementPreview`）。
+     * パーツの形の持ち主は`io/CharacterSerializer`の`CharacterPart`（読む項目は`canvasId`・`visible`・`x`・`y`など。表の都合で型参照しない）。
+     * @param {Array<{canvasId: string, canvasName: string, visible: boolean, x: number, y: number}>|null} parts 置かれるパーツの並び（`CharacterPartEditor.createPlacementParts`の戻り値）。`null`で消す
+     * @returns {void}
+     */
+    setPlacementPreview(parts) {
+        this.#placementPreview = parts;
+        this.#renderCanvas();
+    }
+
+    /**
      * ツールを替える（ボタン・キー・メニューの共通の経路）。知らない値は`CharacterInputTracker`が警告して何もしない。
      * @param {string} mode `OperationMode`の値（選択・キャンバス移動）
      * @returns {void}
@@ -265,13 +280,17 @@ export class CharacterViewWiring {
             darkBackground: display.darkBackground,
             showGrid: display.gridVisible,
             view: this.#viewTransform.getState(),
-            drawContent: (ctx) => drawCharacterParts(ctx, this.#partEditor.getParts(), {
-                resolveArt: (canvasId) => this.#artCache.resolve(canvasId),
-                viewScale: this.#viewTransform.getScale(),
-                measureShapeBounds: this.#measureShapeBounds,
-                measureGroupBounds: this.#measureGroupBounds,
-                markColors: this.#partMarkColors,
-            }),
+            drawContent: (ctx) => {
+                const options = {
+                    resolveArt: (canvasId) => this.#artCache.resolve(canvasId),
+                    viewScale: this.#viewTransform.getScale(),
+                    measureShapeBounds: this.#measureShapeBounds,
+                    measureGroupBounds: this.#measureGroupBounds,
+                    markColors: this.#partMarkColors,
+                };
+                drawCharacterParts(ctx, this.#partEditor.getParts(), options);
+                if (this.#placementPreview !== null) drawPlacementPreview(ctx, this.#placementPreview, options);
+            },
         });
     }
 
