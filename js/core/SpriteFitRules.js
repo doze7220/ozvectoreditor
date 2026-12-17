@@ -1,6 +1,6 @@
 /**
  * 責務: スプライトの外枠を描画先の余白の内側へ収めて中央に置くための倍率と平行移動を求める（状態・DOMを持たない規則）。
- * 収める計算を`node --test`で確かめるため、DOM・Canvasに依存する`wiring/ToolIconWiring`には置かず、状態を持たない関数として`core/`に置く（`wiring/`は判定・計算の規則を持たない）。
+ * 収める計算は、使う側（`core/ThumbnailRules`・`io/SpriteRasterizer`）が共有し、`node --test`で確かめられるよう、状態を持たない関数として`core/`に置く。
  */
 
 /**

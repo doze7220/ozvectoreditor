@@ -27,7 +27,7 @@ import { roundPointToUnit, roundConstrainedPointFromOriginToUnit } from './UnitS
  * 番号があれば`shape.getBezierHandles(番号の配列)`の結果（その並びのまま）を`{ shapeId, name, anchor, tip }`にして続ける。
  * 頂点の選択に組が無い図形は出さない。ヒゲを出さない図形（四角・円・直線）は空配列が返るので何も足されない。
  * 引数は`VertexHandleRules.collectVertexHandles`と同じ（`main.js`・`InputTracker`が同じ値を渡す）。
- * @param {string} mode 操作モード
+ * @param {string} mode 今働くツール（`OperationMode`の値。`InputTracker.getEffectiveMode()`。`Ctrl`の間は選択と頂点の選択が入れ替わる）
  * @param {Array<Object>} shapes 図形の並び（描画順）
  * @param {Iterable<string>|Array<string>} selectedIds 選択中の図形のid
  * @param {Array<{shapeId: string, handle: string}>} selectedVertices 選ばれている頂点の組

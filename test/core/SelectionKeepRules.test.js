@@ -35,7 +35,7 @@ test('四角など（ペン・曲線ツールでない）の作成モードか�
     assert.equal(mode(OperationMode.CREATE, false, OperationMode.VERTEX), false);
 });
 
-test('頂点の選択のモードからは外す（点のツールから一回りしてペンへ戻るときも外れる）', () => {
+test('頂点の選択のモードからは外す', () => {
     assert.equal(mode(OperationMode.VERTEX, false, OperationMode.CREATE), false);
     assert.equal(mode(OperationMode.VERTEX, true, OperationMode.CREATE), false);
     assert.equal(mode(OperationMode.VERTEX, false, OperationMode.SELECT), false);

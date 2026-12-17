@@ -27,7 +27,7 @@ import { ShapeOrderOperation } from '../edit/ShapeOrderRules.js';
  * @property {import('../edit/GroupEditor.js').GroupEditor} groupEditor `canGroupSelection()`・`canUngroupSelection()`の照会
  * @property {import('../edit/ShapeOrderEditor.js').ShapeOrderEditor} shapeOrderEditor `canApply(operation)`の照会
  * @property {import('../edit/TransformInputEditor.js').TransformInputEditor} transformInputEditor `getTransformView()`の照会（反転の押せる/押せない）
- * @property {import('../core/DisplayState.js').DisplayState} displayState `getState()`の照会（✓の4項目）
+ * @property {import('../core/DisplayState.js').DisplayState} displayState `getState()`の照会（「表示」メニューの✓）
  * @property {import('../edit/CanvasFileOperations.js').CanvasFileOperations} canvasFileOperations `getState()`の照会と`onChange`の購読
  * @property {() => boolean} isDragging ドラッグ中か（真の間はメニューを開かない）
  * @property {() => boolean} canToggleCompound 複合パスの切り替えを受理するかの照会

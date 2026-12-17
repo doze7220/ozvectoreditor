@@ -33,7 +33,7 @@ function buildHandleEntry(shape, shapeId, names, isSelected) {
  * 作成モードで選択集合が空でないのはペン・曲線ツール・フリーハンドの間だけ（`InputTracker`が持ち替えの規則`SelectionKeepRules`で保つ）で、作成モードを含めるのは、描き終えて選ばれたパスの点を出すため。
  * 作成モードでは頂点の選択は空なので、`selected`はすべて偽になる（外枠・ヒゲは別の規則が選択モード・頂点の選択のモードだけで出す）。
  * `shapes`を走査するだけで、図形が変えられるかは知らない。`selectedIds`には`getSelectedIds()`（変えられないものを含む選択）を渡せる。
- * @param {string} mode 操作モード
+ * @param {string} mode 今働くツール（`OperationMode`の値。`InputTracker.getEffectiveMode()`。`Ctrl`の間は選択と頂点の選択が入れ替わる）
  * @param {Array<Object>} shapes 図形の並び（描画順）
  * @param {Iterable<string>|Array<string>} selectedIds 選択中の図形のid
  * @param {Array<{shapeId: string, handle: string}>} selectedVertices 選ばれている頂点の組

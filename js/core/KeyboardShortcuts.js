@@ -176,7 +176,7 @@ const NUDGE_DIRECTIONS = Object.freeze([
  *   （Ctrl+0のresetViewは表示倍率を1.0へ戻し、ワールド原点をキャンバス中央へ置く）。
  *   Ctrl＋矢印・Alt＋矢印は割り当てない（ブラウザ・OSの操作を通すため一致させない）。Shift＋矢印は「10px動かす」で占めているため、方向の限定など別の操作は割り当てられない。
  *   ハサミのツール・点を足す専用のツール・点を足す・消すキー・分割・区間を消す・開くのキーは無い
- *   （点を足すのは頂点の選択でのダブルクリック、消すのはDelete・Backspace・メニューの「削除」、分割等はボタンだけ）。
+ *   （点を足すのは、頂点の選択で選んでいる図形の区間を押す、消すのはDelete・Backspace・メニューの「削除」、分割等はボタンだけ）。
  * ・index.htmlの各ボタンのtitle属性（例：「選択 (V)」「横に反転 (Shift+H)」）はこの表と手動で一致させている。
  *   メニューの項目の表示するキー（core/MenuItemRulesのkeyLabel）はこの表とテスト（MenuItemRules.test.js）で突き合わせる。
  * @type {ReadonlyArray<Readonly<ShortcutBinding>>}

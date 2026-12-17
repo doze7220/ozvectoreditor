@@ -1,7 +1,7 @@
 /**
  * 責務：基準点（外枠の四隅・辺の中央・中心の9か所）の名前の定義と、外枠の上の基準点の位置の唯一の求め方を担う（状態なし）。
  * DOM・図形・図形種別・VectorModel・操作モード・外枠の求め方・基準点が今どれか（持ち主はTransformInputSettings）を知らない（ScaleHandleRulesの名前と中心の式だけを使う）。外枠`bounds`は引数で、線を含まない外枠は呼び出し側が渡す。
- * `core/`の状態を持たない規則に置く理由：`RotationRules`（`InputTracker`の回転のドラッグの中心）と`edit/`の位置・変形の入力の部品の両方が使うため（どちらも操作モードを渡さずに呼べる）。基準点を足す・名前を変えるときは、`REFERENCE_POINT`・`REFERENCE_POINT_AXES`・`index.html`のボタンの`data-reference-point`・`title`を同時に直す。
+ * `core/`の状態を持たない規則に置く理由：`RotationRules`（`InputTracker`の回転のドラッグの中心）と`edit/`の位置・変形の入力の部品の両方が使い、`InputTracker`は図形の本体のドラッグのスナップ（基準点を刻みに乗せる）でも使うため（どちらも操作モードを渡さずに呼べる）。基準点を足す・名前を変えるときは、`REFERENCE_POINT`・`REFERENCE_POINT_AXES`・`index.html`のボタンの`data-reference-point`・`title`を同時に直す。
  */
 import { SCALE_HANDLE_NAMES, computeFrameCenter } from './ScaleHandleRules.js';
 

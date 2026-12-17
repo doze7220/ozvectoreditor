@@ -16,11 +16,10 @@ import { OperationMode } from './InputModes.js';
  *  1. `toMode`が塗りつぶしツールのモード → `true`（どのモードからも。作成モードのペン・曲線ツール・フリーハンド・ほかの図形種別からも保つ）
  *  2. `fromMode`が塗りつぶしツールのモード → `toMode`が選択・頂点の選択のどちらかなら`true`、それ以外（パン・グラデーション・下絵・作成）は`false`
  *  3. `fromMode`が作成モード かつ （`fromDrawnLineTool`が`true`（ペン・曲線ツール）または`fromFreehandTool`が`true`（フリーハンド））かつ `toMode`が選択・頂点の選択・作成のどれか → `true`
- *     （選択ツール・スポイト（選択モード）・頂点の選択・点のツール（頂点の選択のモード）・作成モードへ。作成モードの中の種類は続く`setShapeType`が
+ *     （選択ツール・スポイト（選択モード）・頂点の選択・作成モードへ。作成モードの中の種類は続く`setShapeType`が
  *     `keepsSelectionOnShapeTypeChange`で決める）
  *  4. それ以外 → `false`（今のまま外す。パン・グラデーション・下絵へ、選択モード・頂点の選択のモード・グラデーションのモードからの切り替えなど）
- * 頂点の選択のモード（頂点の選択・点のツール）から作成モードへは行4で`false`（今のまま外す。発注者の決定）。
- * このため`P`の仲間の順では、点のツールから一回りしてペンへ戻るときに選択が外れる。
+ * 頂点の選択のモードから作成モードへは行4で`false`（外す）。
  * @param {{fromMode: string, fromDrawnLineTool: boolean, fromFreehandTool?: boolean, toMode: string}} params 切り替える前の操作モード・切り替える前の図形種別がペン・曲線ツールか（`true`のときだけ真として扱う）・切り替える前の図形種別がフリーハンドか（省略可・既定は偽。`true`のときだけ真として扱う）・切り替え先の操作モード。
  * @returns {boolean} 選択集合を保つなら`true`。
  */

@@ -306,7 +306,7 @@ test('updateNewShapeStyle: 線の端・角が変わり、作成途中の直線�
     assert.equal(model.getDraftShape().strokeJoin, 'bevel');
 });
 
-test('startDraft: 5種類すべての作成途中の図形に直前に使った値の端・角が当たる（初期は切り落とし・とがった角）', () => {
+test('startDraft: すべての種類の作成途中の図形に直前に使った値の端・角が当たる（初期は切り落とし・とがった角）', () => {
     const { model } = createModel();
     for (const type of SHAPE_TYPES) {
         model.startDraft(0, 0, type);
