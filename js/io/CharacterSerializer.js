@@ -27,6 +27,8 @@ const CHARACTER_FORMAT = 'oz-vector-editor-character';
  * `parts`の要素は`CharacterPart`の決まりで読む（プレーンなオブジェクトでない・`id`か`canvasId`が空でない文字列でない要素は捨てる。
  * 前の要素と同じ`id`の要素は捨てる。知っているキーは既定の値で補い、知らないキーはそのまま残す）。
  * パーツの値のキーを足す手順: `CharacterPart`に足し、`readPart`に既定の値の補いを足し、`createPart`に足す（キーと既定の値の持ち主はこの2つだけ）。
+ * あわせて、キャラクターファイルに書くか決め、書くなら`io/CharacterModuleExporter`の`#toDataPart`に足し、描く・置く変換に効く値なら描く/外枠のテキストにも足して、
+ * `CHARACTER_MODULE_FORMAT_VERSION`の基準で版を上げるか決める。
  * @type {number}
  */
 const CHARACTER_FORMAT_VERSION = 1;

@@ -360,7 +360,7 @@ export default { ...characterData, bounds: computeBounds(), draw };
         *   `CodeExporter.toModuleText` の JSDoc の例 `// _hero.js` を `// +hero.js` にする。
         *   テスト：設計13の `DocumentFileIO`・`CodeExporter.assembly` の項。
 
-*   [ ] タスク2: キャラクターファイルの形式と組み立て（`CharacterModuleExporter`）と、書き足す所の一覧の JSDoc
+*   [x] タスク2: キャラクターファイルの形式と組み立て（`CharacterModuleExporter`）と、書き足す所の一覧の JSDoc
     *   **監査** : あり（新しい書き出し形式）
     *   **対象ファイル** :
         *   `./js/io/CharacterModuleExporter.js` : 新規
@@ -519,7 +519,9 @@ export default { ...characterData, bounds: computeBounds(), draw };
 
 ### タスク2: キャラクターファイルの形式と組み立て（`CharacterModuleExporter`）と、書き足す所の一覧の JSDoc
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/io/CharacterModuleExporter.js` を新規作成（何も import しない）。定数 `CHARACTER_MODULE_FORMAT`・`CHARACTER_MODULE_FORMAT_VERSION`（JSDoc に版の基準・知らないキー・版を上げる手順・キー/変換を足すときに直す所）・宣言の開始/終わり・先頭コメント・`SPRITES` のコメント・描く/外枠のテキスト `BODY_SOURCE`（設計0(1)の全文）。typedef `CharacterModulePart`。`static toModuleText({ parts })` と `static #toDataPart`（キーの並びの持ち主）。`import` の文字列は `%`→`%25`、`#`→`%23` の順で符号化（内部関数 `encodeImportFileName`）。テキストから取り出す口は作らず。
+    *   `js/core/CharacterPartRules.js` の `computePartTransform` の JSDoc の書き足す所に `io/CharacterModuleExporter` の `#toDataPart` と描く/外枠のテキストを足した。`js/io/CharacterSerializer.js` の `CHARACTER_FORMAT_VERSION` の JSDoc の「パーツの値のキーを足す手順」に、キャラクターファイルへ書くか決める手順を足した。
+    *   テスト：`test/io/CharacterModuleExporter.test.js`（形・import の並びと符号化・キーの順と値・名前の扱い・宣言の行を取り出して `JSON.parse`・引数を書き換えない・生成テキストの禁止事項）、`test/io/CharacterModuleExporter.import.test.js`（一時フォルダで実 import。描く順と `translate`→`rotate`→`scale` の引数・`save`/`restore` の数・例外時の `restore` と投げ直し・`toPartWorldPoint` との一致・特殊な名前の import・隠した/絵が無いパーツ・2回使いで import 1回・`bounds` が `transformPartBounds` の和と一致・差し替えで広がる・`bounds` 無し/不正は `spriteBounds`・`null` は足さない・空は `null`・`CodeExporter` のスプライトを部品として描く）。`node --test`（fail 0）、`node tools/check-rules.js`（0件）合格。
 
 ### タスク3: キャラクターの書き出していない変更の印（`CharacterMarkRules`・`CharacterExportMarks`）と、保存先の控え・プロジェクトの記録の照会の口
 *   **作業内容** :
@@ -584,6 +586,7 @@ export default { ...characterData, bounds: computeBounds(), draw };
 *   **外枠の大きさが0**：パーツの外枠の和の幅・高さが0になる絵（エンジンの `CanvasCache.create` が受けない）は、スプライトの `bounds` と同じく、そのままの値を返す。
 *   **`+hero.js` を開く・落とす**：今のエディタでキャラクターファイル・一式のフォルダを開く・落とすと、`+hero.js` は読めないファイルとして知らされる（開くのは次の作業）。
 *   **関係する範囲の外で読んだ物**：`js/core/ItemListRules.js` の `isListLocked`（メニューの押せる条件）、`js/core/EditorModeRules.js` の `canSwitchEditorMode`（書き出しの処理中にモードを切り替えない確かめ）、`js/wiring/MenuBarWiring.js` の `commands` の検査（項目を足すタスクで `main.js` の `commands` を同時に足す分け方のため）、`js/io/SpriteSerializer.js` の `SpriteData` の JSDoc（`bounds` の約束）、`js/core/CanvasArtCache.js` の `readCanvasDocument` の依存の JSDoc（`CanvasLibrary` の読むだけの照会の使い手の確かめ）、`asset/sprite/ICONS.md` の `list-export`・`list-delete` の行（持ち越しの確かめ）。どれも読むだけで変えない（`isListLocked` は `CharacterMenuItemRules` から使ってよい。`core/` の規則どうし）。
+*   **（タスク2）描く/外枠のテキストの書き方**：`BODY_SOURCE` は `CodeExporter` の `DRAW_SOURCE` と同じ行の配列だが、本文に単一引用符があるため各行を二重引用符の文字列で書いた。生成テキストは設計0(1)の全文と同じ並び（`import` の行は先頭コメントの直後、無いときは空行）。`toModuleText` は `spriteBounds` を `spriteFileName` が `null` のとき必ず `null` にする（描かないパーツに外枠を残さない）。`part.name` が `undefined` のときは `null` にする（`CharacterPart` は `null` を持つので通常は起きない）。
 *   **書き出しの処理中のキャラクターを開く**：一覧の名前のボタンは処理中も押せる見た目のまま（`isManageLocked` で止めない今の決まりを変えない）で、押すと `CharacterFileOperations.openCharacter` が断る（設計9）。ボタンを押せなくする形は、名前のボタンに新しい判定を足すことになり、パレットが判定を持たない決まりとぶつかるため採らなかった。
 *   **書き出しの処理中のプロジェクトの切り替え**：今の実コードでは、パレットの▾の `onSwitchProject` は `main.js` で `characterLibrary.switchProject(id)` へ直接つながり、`CharacterLibrary.switchProject` の受理（`#canAcceptProjectSwitch`）も、その先の `CanvasLibrary.switchProject` の受理（`#canAcceptOperation`）も、`CanvasFileOperations` の処理中を見ない（確かめた）。そのため表示（合成した `canSwitchProject` による `disabled`）だけでなく、開く操作と同じ形の受け口 `CharacterFileOperations.switchProject` を足して断る（設計9）。ベクターエディタの▾（`canvasLibrary.switchProject` へ直接つながる）は、この作業の範囲の外なので変えない。
 *   **アイコンの一覧（持ち越し）**：`asset/sprite/ICONS.md` の `list-export` の「出る所」に、キャラクターの一覧の行が載らない（`list-delete` の行も、すでにキャラクターの行が載っていない）。REQ の範囲の外なので、この作業では変えない。次に一覧を直す作業で、両方の行をそろえて足す。
