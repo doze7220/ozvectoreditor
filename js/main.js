@@ -1766,7 +1766,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 保存データをすべて消去する手順（受理・確認・消す順・失敗の扱い・読み込み直し）の持ち主はSavedDataEraser（edit/）。ここは生成と注入のみを行う。
     // キャンバスの側とキャラクターの側の両方を渡すため、characterLibraryの生成の後に作る（コンストラクタが依存を受け取る時点で宣言済みである必要がある）。
     // 読み込み直すときの「ページを離れますか」の確認（beforeunload）は、消去中のcanvasLibrary.hasUnsavedChanges()・characterLibrary.hasUnsavedChanges()が偽なので出ない（beforeunloadの配線は変えない）。
-    // 書き出していない変更の印のあるキャンバスは、CanvasLibraryの照会（listUnexportedCanvases）をCanvasPaletteの確認へ渡すだけ（印の判定・文面の組み立てはここに書かない）。
+    // 書き出していない変更の印のあるキャンバス・キャラクターは、CanvasLibraryの照会（listUnexportedCanvases）とCharacterExportMarksの照会（listUnexportedCharacters）をCanvasPaletteの確認へ渡すだけ（印の判定・文面の組み立てはここに書かない）。
     const savedDataEraser = new SavedDataEraser({
         getState: () => canvasFileOperations.getState(),
         canvasLibrary,
@@ -1777,7 +1777,7 @@ document.addEventListener('DOMContentLoaded', () => {
         pngSizeStorage,
         freehandToleranceStorage,
         editorModeStorage,
-        confirmErase: () => canvasPalette.confirmEraseSavedData(canvasLibrary.listUnexportedCanvases()),
+        confirmErase: () => canvasPalette.confirmEraseSavedData(canvasLibrary.listUnexportedCanvases(), characterExportMarks.listUnexportedCharacters()),
         reloadPage: () => window.location.reload(),
         reportFailure: () => canvasFileOperations.reportSavedDataEraseFailed()
     });

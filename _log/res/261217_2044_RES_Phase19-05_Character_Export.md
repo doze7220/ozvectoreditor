@@ -484,7 +484,7 @@ export default { ...characterData, bounds: computeBounds(), draw };
         *   `onOpen`・`onSwitchProject` の行き先と描く元が替わって古くなる JSDoc を、設計11の最後の項のとおり直す（`onOpen`・`onSwitchProject` の行き先、「■ プロジェクトの一覧」の見出しの括弧と、項目の `disabled` の「（`CharacterLibrary.switchProject`の受理と同じ条件）」（:123 付近）の括弧書き、`CharacterPaletteState` の「（`CharacterLibrary.getState()`の戻り値）」と揃える相手（`CharacterFileOperations` の合成した状態の typedef の写しにする）、`loading`（:43 付近）・`busy`・`canSwitchProject`（:46 付近）の意味、「本クラスが直接読むのは…」の並びの `fileNotice`、`isManageLocked` とクラスの JSDoc の止める物の並びに📤）。
         *   `main.js` は「main.js に足す行と理由」のパレットの行（`onOpen` を `characterFileOperations.openCharacter(id)` に、`onSwitchProject` を `characterFileOperations.switchProject(id)` にする（どちらもタスク10の口）。`canvasLibrary.onChange` の描き直しは `syncCanvasNames` の購読より後に登録し、理由をコメントに書く。`characterSidePanelWiring.relayout()` の登録を `characterLibrary.onChange` から `characterFileOperations.onChange` へ移し（描き直しの登録より後）、書き出しの知らせの出し入れでも測り直す理由をコメントに書く）。テストは置かない（DOM。発注者のテストプレイ）。
 
-*   [ ] タスク13: 消去の確認にキャラクターを並べる（`CanvasPalette`・`main.js`）
+*   [x] タスク13: 消去の確認にキャラクターを並べる（`CanvasPalette`・`main.js`）
     *   **監査** : あり（ファイルをまたぐ表示の変更）
     *   **対象ファイル** :
         *   `./js/palette/CanvasPalette.js` : 更新（`buildEraseUnexportedLead`・`confirmEraseSavedData` と JSDoc だけ）
@@ -587,7 +587,9 @@ export default { ...characterData, bounds: computeBounds(), draw };
 
 ### タスク13: 消去の確認にキャラクターを並べる（`CanvasPalette`・`main.js`）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/palette/CanvasPalette.js`：`buildEraseUnexportedLead(unexported, unexportedCharacters)` がキャンバスの段・キャラクターの段（1件以上ある段だけ。「編集後に書き出していないキャラクターがあります（n個）。」・「プロジェクト名 / キャラクター名」・「ほかm個」。上限10個）を `\n` でつなぐ形にした（段の行は内部関数 `buildEraseUnexportedSection` で共通化）。`confirmEraseSavedData(unexported, unexportedCharacters)` と JSDoc（クラスの説明・メソッド・戻り値の型）を直した。
+    *   `js/main.js`：`confirmErase` に `characterExportMarks.listUnexportedCharacters()` を足し、コメントを直した。
+    *   テスト：`test/palette/CanvasPalette.test.js` にキャラクターだけ・両方・上限超え（12件）・0件・不正な引数・`confirmEraseSavedData` の先頭への足し方を追加。`node --test`（fail 0）、`node tools/check-rules.js`（0件）合格。
 
 ### タスク14: JSDoc の記載漏れの確認と作業レポートの完成
 *   **作業内容** :

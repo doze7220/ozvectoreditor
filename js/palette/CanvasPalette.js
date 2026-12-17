@@ -78,24 +78,36 @@ const ERASE_UNEXPORTED_NAME_LIMIT = 10;
 
 /**
  * 「保存データをすべて消去する」の1回目の確認の先頭に付ける、書き出していないキャンバスの知らせの文面を作る。
- * 配列でない・0件なら空文字列。1件以上なら次の行を`\n`でつないだ文字列：
- * 「編集後に書き出していないキャンバスがあります（n個）。」・「プロジェクト名 / キャンバス名」（先頭から`ERASE_UNEXPORTED_NAME_LIMIT`個まで。1行に1つ）・
- * 上限を超えたときだけ「ほかm個」（m＝残りの数）。引数は書き換えない。
+ * キャンバスの段・キャラクターの段の順に、1件以上ある段だけを`\n`でつないだ文字列（どちらも配列でない・0件なら空文字列）。引数は書き換えない。
+ * キャンバスの段：「編集後に書き出していないキャンバスがあります（n個）。」・「プロジェクト名 / キャンバス名」（先頭から`ERASE_UNEXPORTED_NAME_LIMIT`個まで。1行に1つ）・上限を超えたときだけ「ほかm個」（m＝残りの数）。
+ * キャラクターの段：「編集後に書き出していないキャラクターがあります（n個）。」・「プロジェクト名 / キャラクター名」・「ほかm個」（数え方・上限はキャンバスの段と同じ）。
  * @param {unknown} unexported `CanvasLibrary.listUnexportedCanvases()`の戻り値（`{ projectName, canvasName }`の並び）
+ * @param {unknown} [unexportedCharacters] `CharacterExportMarks.listUnexportedCharacters()`の戻り値（`{ projectName, characterName }`の並び）
  * @returns {string} 文面（知らせることが無ければ空文字列）
  */
-export function buildEraseUnexportedLead(unexported) {
-    if (!Array.isArray(unexported) || unexported.length === 0) {
-        return '';
+export function buildEraseUnexportedLead(unexported, unexportedCharacters) {
+    const lines = [];
+    if (Array.isArray(unexported) && unexported.length > 0) {
+        lines.push(...buildEraseUnexportedSection('キャンバス', unexported.map((entry) => `${entry.projectName} / ${entry.canvasName}`)));
     }
-    const lines = [`編集後に書き出していないキャンバスがあります（${unexported.length}個）。`];
-    for (const entry of unexported.slice(0, ERASE_UNEXPORTED_NAME_LIMIT)) {
-        lines.push(`${entry.projectName} / ${entry.canvasName}`);
-    }
-    if (unexported.length > ERASE_UNEXPORTED_NAME_LIMIT) {
-        lines.push(`ほか${unexported.length - ERASE_UNEXPORTED_NAME_LIMIT}個`);
+    if (Array.isArray(unexportedCharacters) && unexportedCharacters.length > 0) {
+        lines.push(...buildEraseUnexportedSection('キャラクター', unexportedCharacters.map((entry) => `${entry.projectName} / ${entry.characterName}`)));
     }
     return lines.join('\n');
+}
+
+/**
+ * 消去の確認の1つの段（見出し・先頭から`ERASE_UNEXPORTED_NAME_LIMIT`個までの行・上限を超えたときだけ「ほかm個」）の行を作る。
+ * @param {string} kindLabel 種類の名前（「キャンバス」・「キャラクター」）
+ * @param {string[]} labels 1件1行の表示（1件以上）
+ * @returns {string[]} 行の並び
+ */
+function buildEraseUnexportedSection(kindLabel, labels) {
+    const lines = [`編集後に書き出していない${kindLabel}があります（${labels.length}個）。`, ...labels.slice(0, ERASE_UNEXPORTED_NAME_LIMIT)];
+    if (labels.length > ERASE_UNEXPORTED_NAME_LIMIT) {
+        lines.push(`ほか${labels.length - ERASE_UNEXPORTED_NAME_LIMIT}個`);
+    }
+    return lines;
 }
 
 /**
@@ -306,7 +318,7 @@ const LOADING_TEXT = '読み込み中…';
  *     （`CanvasLibrary`の注入関数から呼ばれる。配線の有無によらず動く）。
  *   - 保存データをすべて消去するとき（公開メソッド`confirmEraseSavedData()`）：`window.confirm`を2回まで表示する（1回目「…すべて消去します。必要なプロジェクトは、先に「ファイル」→「開いているプロジェクトをzipで保存する」で、プロジェクトごとに書き出してください。消去しますか？」がOKのときだけ
  *     2回目「本当に消去しますか？この操作は取り消せません。」）。両方OKで`true`（`SavedDataEraser`の注入関数から呼ばれる。配線の有無によらず動く）。
- *     引数`unexported`（書き出していないキャンバスの並び）が1件以上なら、1回目の文面の先頭に`buildEraseUnexportedLead`の戻り値と空行を足す（0件・省略なら今のまま。2回目は変わらない）。
+ *     引数`unexported`（書き出していないキャンバスの並び）・`unexportedCharacters`（書き出していないキャラクターの並び）のどちらかが1件以上なら、1回目の文面の先頭に`buildEraseUnexportedLead`の戻り値と空行を足す（両方0件・省略なら今のまま。2回目は変わらない）。
  *   - ドロップで落としたバラのファイルが11個以上のとき（公開メソッド`confirmDropFiles({ count, isImport })`）：`window.confirm`で「n個のファイルを開きます／今のキャンバスへインポートします。よろしいですか？」を表示し、結果を返す
  *     （`CanvasDropImporter`の注入関数から呼ばれる。配線の有無によらず動く）。
  *   - 開く（ファイル）で名前がぶつかって［リネーム］が選ばれたとき（公開メソッド`promptCanvasName(initialName)`）：`window.prompt('キャンバス名を入力してください', initialName)`の結果を返す
@@ -757,13 +769,14 @@ export class CanvasPalette {
     /**
      * 保存データをすべて消去する前に、2段階で利用者に確認する（`window.confirm`）。
      * 1回目（何が消えるか・先に「開いているプロジェクトをzipで保存する」でプロジェクトごとに書き出すこと）がOKのときだけ2回目（取り消せないこと）を出す。
-     * 書き出していないキャンバスがあるとき、1回目の文面の先頭に`buildEraseUnexportedLead(unexported)`の戻り値と空行を足す（文面の組み立ては`buildEraseUnexportedLead`）。
+     * 書き出していないキャンバス・キャラクターがあるとき、1回目の文面の先頭に`buildEraseUnexportedLead(unexported, unexportedCharacters)`の戻り値と空行を足す（文面の組み立ては`buildEraseUnexportedLead`）。
      * 配線の有無（`#isWired`）によらず動く。
      * @param {Array<{ projectName: string, canvasName: string }>} [unexported] 書き出していないキャンバス（`CanvasLibrary.listUnexportedCanvases()`の戻り値。省略・空なら今の文面のまま）
+     * @param {Array<{ projectName: string, characterName: string }>} [unexportedCharacters] 書き出していないキャラクター（`CharacterExportMarks.listUnexportedCharacters()`の戻り値。省略・空ならキャンバスの段だけ）
      * @returns {boolean} 2回とも「OK」なら`true`
      */
-    confirmEraseSavedData(unexported) {
-        const lead = buildEraseUnexportedLead(unexported);
+    confirmEraseSavedData(unexported, unexportedCharacters) {
+        const lead = buildEraseUnexportedLead(unexported, unexportedCharacters);
         const message = 'ブラウザに保存しているキャンバス・キャラクター・プロジェクト・フォルダ・下絵・覚えている設定をすべて消去します。必要なプロジェクトは、先に「ファイル」→「開いているプロジェクトをzipで保存する」で、プロジェクトごとに書き出してください。消去しますか？';
         if (!window.confirm(lead === '' ? message : `${lead}\n\n${message}`)) {
             return false;

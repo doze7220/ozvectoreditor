@@ -383,6 +383,41 @@ describe('CanvasPalette 通知・状態表示の文言と配線', () => {
         assert.equal(buildEraseUnexportedLead(make(15)).split('\n').pop(), 'ほか5個');
     });
 
+    it('buildEraseUnexportedLead：キャラクターの段（キャラクターだけ・両方・上限を超える・0件）', () => {
+        const makeChars = (count) => Array.from({ length: count }, (_, i) => ({ projectName: 'P', characterName: `H${i + 1}` }));
+        const canvases = [{ projectName: 'P', canvasName: 'A' }];
+        assert.equal(buildEraseUnexportedLead([], []), '');
+        assert.equal(buildEraseUnexportedLead(undefined, undefined), '');
+        assert.equal(buildEraseUnexportedLead(canvases, []), '編集後に書き出していないキャンバスがあります（1個）。\nP / A');
+        assert.equal(buildEraseUnexportedLead(undefined, makeChars(1)), '編集後に書き出していないキャラクターがあります（1個）。\nP / H1');
+        assert.equal(buildEraseUnexportedLead([], 'x'), '');
+        assert.equal(
+            buildEraseUnexportedLead(canvases, makeChars(2)),
+            '編集後に書き出していないキャンバスがあります（1個）。\nP / A\n編集後に書き出していないキャラクターがあります（2個）。\nP / H1\nP / H2'
+        );
+        const twelve = makeChars(12);
+        const snapshot = JSON.stringify(twelve);
+        const lines = buildEraseUnexportedLead([], twelve).split('\n');
+        assert.equal(lines.length, 12);
+        assert.equal(lines[0], '編集後に書き出していないキャラクターがあります（12個）。');
+        assert.equal(lines[10], 'P / H10');
+        assert.equal(lines[11], 'ほか2個');
+        assert.equal(JSON.stringify(twelve), snapshot);
+    });
+
+    it('confirmEraseSavedData：キャラクターだけでも1回目の先頭に文面と空行を足す', () => {
+        const messages = [];
+        let answers = [true, true, true, false];
+        installGlobal('window', { confirm: (message) => { messages.push(message); return answers.shift(); } });
+        const palette = new CanvasPalette(createFakeRoot(), createActions().actions);
+        palette.confirmEraseSavedData();
+        const baseMessage = messages[0];
+        const characters = [{ projectName: 'P', characterName: 'hero' }];
+        assert.equal(palette.confirmEraseSavedData([], characters), false);
+        assert.equal(messages[2], `${buildEraseUnexportedLead([], characters)}\n\n${baseMessage}`);
+        assert.equal(messages[2].startsWith('編集後に書き出していないキャラクターがあります（1個）。\nP / hero\n\n'), true);
+    });
+
     it('confirmDropFiles：開く／インポートの文面（個数入り）をwindow.confirmへ渡し、結果をそのまま返す', () => {
         const messages = [];
         let answer = true;
