@@ -2153,7 +2153,7 @@
         </section>
     </aside>
     <!-- キャラクターエディタの右のパネルの列（見た目・高さの決め方は .side-panel-column と同じ。動きは SidePanelWiring のもう1つのインスタンス）。パネルは今は3枚（「キャラクター」「キャンバス」「パーツ」）：
-         「キャラクター」のパネル＝プロジェクトの行（#character-project-bar。［▾名前］だけ。📤・🗑・名前の欄は無い）・一覧（#character-list）・知らせの欄（#character-notice・#character-name-notice）・＋キャラクターの帯。
+         「キャラクター」のパネル＝プロジェクトの行（#character-project-bar。［▾名前］だけ。📤・🗑・名前の欄は無い）・一覧（#character-list。行は［名前］［📤］［🗑］。書き出していない変更のあるキャラクターは名前の頭に * が付く）・知らせの欄（#character-notice・#character-name-notice・#character-file-notice＝書き出しの知らせ）・＋キャラクターの帯。
          プロジェクトの一覧 #character-project-menu と覆い #character-project-backdrop も、このパネルの中に置く（開閉・位置は CharacterPalette が書く）。
          「キャンバス」のパネル（#character-canvas-panel）＝一覧 #character-canvas-list（開いているプロジェクトのフォルダとキャンバスの木。CharacterCanvasPalette が書く）・知らせの欄 #character-canvas-notice。
          行を画面へ引いて置くための一覧で、名前の変更・削除・書き出し・作成のボタンは置かない。一覧の高さは初期の5行（.canvas-list）。
@@ -2170,6 +2170,7 @@
                 <div id="character-list" class="canvas-list character-list side-panel-scroll"></div>
                 <p id="character-notice" class="canvas-notice" hidden></p>
                 <p id="character-name-notice" class="canvas-notice" hidden></p>
+                <p id="character-file-notice" class="canvas-notice" hidden></p>
                 <div class="item-list-footer canvas-list-footer"><button type="button" id="character-list-add" class="item-list-add-group" title="キャラクターを作る"><span class="item-list-add-group-plus">＋</span><span>キャラクター</span></button></div>
             </div>
         </section>

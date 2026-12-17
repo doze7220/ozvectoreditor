@@ -473,7 +473,7 @@ export default { ...characterData, bounds: computeBounds(), draw };
         *   設計10のとおりメニューの定義と押せる/押せないを直す（項目を足す手順の JSDoc に、キャラクターエディタだけの項目を `pickMenu` へそのまま置けることを書く）。`CharacterMenuItemRules` の先頭の責務定義と `CHARACTER_MENU_DEFINITIONS` の JSDoc（ファイルの並び・「新しく書く項目は`NEW_CHARACTER_ITEM`だけ」）を設計10のとおり直す。`MenuItemRules` は `exportProjectZip` の `title` と、`isCanvasManageLocked` の JSDoc の使い道の並びに `CharacterPalette` の📤を足す（設計10。判定は変えない）。
         *   テスト：ファイルのメニューの並び・2つの項目の押せる条件・`exportProjectZip` がキャラクターの側の処理中に押せないこと。
 
-*   [ ] タスク12: キャラクターパレットの📤・印・書き出しの知らせ（`CharacterPalette`・`index.html`・`main.js`）
+*   [x] タスク12: キャラクターパレットの📤・印・書き出しの知らせ（`CharacterPalette`・`index.html`・`main.js`）
     *   **監査** : あり（UI 部品と配線の変更）
     *   **対象ファイル** :
         *   `./js/palette/CharacterPalette.js` : 更新
@@ -580,7 +580,10 @@ export default { ...characterData, bounds: computeBounds(), draw };
 
 ### タスク12: キャラクターパレットの📤・印・書き出しの知らせ（`CharacterPalette`・`index.html`・`main.js`）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/palette/CharacterPalette.js`：行を［名前］［📤］［🗑］にした（📤は `data-action="export"`・`canvas-row-export`・`title`「JS（.js）で書き出す」・`isManageLocked` で `disabled`・押すと `onExport(id)`（戻り値は待たない）。📤の上の押下は名前の欄の判定に入れない）。`character.unexported` が真なら名前のボタンの文字を `'*' + 名前`・クラス `is-unexported`（`title` は名前のまま）。`#character-file-notice` の表示（`FILE_NOTICE_MESSAGES`：`characterExportBlocked`・`characterExportIncomplete`・`characterExportFailed`・`zipExportFailed`・`zipIncomplete`。`zipIncomplete`・`zipExportFailed` は `CanvasPalette` と同じ文で、両方の JSDoc に「揃えること」を書いた）。コンストラクタに `onExport`（必須）と `#character-file-notice`（必須の要素）を足した。JSDoc を設計11のとおり直した（`onOpen`・`onSwitchProject` の行き先、プロジェクトの一覧の見出しと `disabled` の括弧、`CharacterPaletteState` の写しの元と `loading`・`busy`・`canSwitchProject` の意味と `fileNotice`・`unexported`、`FileNotice` の typedef を足した、`isManageLocked` と止める物の並びに📤、名前のボタン（開く）の受理の書き方、先頭の責務定義）。
+    *   `index.html`：`#character-file-notice`（`canvas-notice`・`hidden`）を `#character-name-notice` の後ろに足し、パネルの説明コメントを直した。
+    *   `js/main.js`：`onOpen` を `characterFileOperations.openCharacter`、`onSwitchProject` を `characterFileOperations.switchProject`、`onExport` を `characterFileOperations.exportCharacter` に。描く元を `characterFileOperations.getState()` にし、`characterFileOperations.onChange`・`canvasLibrary.onChange`（`syncCanvasNames` の購読より後）・`characterPartEditor.onChange` で描き直す（理由はコメント）。`characterSidePanelWiring.relayout()` の登録を `characterLibrary.onChange` から `characterFileOperations.onChange`（描き直しの登録より後）へ移した（理由はコメント）。
+    *   テストは置かない（DOM。発注者のテストプレイ）。`node --test`（fail 0）、`node tools/check-rules.js`（0件）合格。
 
 ### タスク13: 消去の確認にキャラクターを並べる（`CanvasPalette`・`main.js`）
 *   **作業内容** :
@@ -623,3 +626,4 @@ export default { ...characterData, bounds: computeBounds(), draw };
 *   **（タスク10）自分の処理中**：`CharacterFileOperations` は自分の `#isProcessing`（合成後の `busy` の一部）を書き出しの受理から終わりまで真にする。`runExclusiveTask` の中の `canvasFileOperations` の処理中とは別で、`exportProjectZip` では `canvasFileOperations` が自分の処理中を持つ間も自分の分が重なる。通知は処理中の出し入れのたびに出るので、タスク11・12の描き直しは複数回呼ばれる。
 *   **（タスク10）知らせの形**：`characterExportIncomplete` は `missingPartNames` と `canvasNames`（一式の `incompleteCanvasNames`。キャラクターだけは空）を両方持つ。`zipIncomplete` の写しは `canvasNames`（常に配列）・`blockedCharacters`・`missingParts`（空ならキーなし）だけ。目視確認はタスク12以降（画面につなぐため）。開発資料への影響は今のところ無し（`CharacterFileOperations` の新設はタスク15で責務の持ち主の行を確認）。
 *   **（タスク11）つなぎ**：パレットはまだ `characterLibrary` の状態・`onOpen`・`onSwitchProject` のままなので、書き出しの処理中の開く・切り替えの断りと📤・印はタスク12で効く。メニューの `exportProjectZip`（キャラクターの側）は `characterFileOperations.exportProjectZip` を呼ぶ。目視確認：キャラクターエディタの「ファイル」の並び・開いているキャラクターが無いとき出力2つが灰色・書き出しの処理中に `exportProjectZip` が灰色になること、プロジェクトのzipの一番上にキャラクターファイルが入ること。ベクターエディタの `exportProjectZip` の `title` も長くなった（共通の項目のため）。
+*   **（タスク12）知らせの並び**：`characterExportIncomplete` は「絵が無いパーツ」→「読めなかったキャンバス（一式のみ。文は `zipIncomplete` と同じ）」の順に「。」でつないだ。`characterExportBlocked` の名前の並びも5個まで（「、ほかn個」）。目視確認：📤の行・書き出していない変更の `*` と書き出し後に外れること・書き出しの処理中に📤と＋・🗑が灰色になり名前のボタン・▾の項目を押しても切り替わらないこと・知らせの出し入れでパネルの高さが合うこと・キャンバスの名前を変えたとき開いていないキャラクターの `*` が付くこと。開発資料への影響は今のところ無し（`CharacterPalette` の責務は既存の「DOM 操作」の範囲）。

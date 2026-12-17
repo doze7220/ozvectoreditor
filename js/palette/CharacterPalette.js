@@ -1,5 +1,5 @@
 /**
- * 責務：キャラクターパレット（キャラクターエディタの右のパネル`#character-list-panel`。開いているプロジェクトの行とプロジェクトの一覧（▾）・キャラクターの一覧・開く・名前の変更（名前のダブルクリックで出る行の中の名前の欄）・削除・＋キャラクター・保存の問題と一覧の管理の知らせの表示）のDOM操作を担う自己完結UI部品。
+ * 責務：キャラクターパレット（キャラクターエディタの右のパネル`#character-list-panel`。開いているプロジェクトの行とプロジェクトの一覧（▾）・キャラクターの一覧・開く・名前の変更（名前のダブルクリックで出る行の中の名前の欄）・書き出し（📤）・削除・＋キャラクター・書き出していない変更の印・保存の問題と一覧の管理と書き出しの知らせの表示）のDOM操作を担う自己完結UI部品。
  * 操作の実行・ロックの判定・名前の欄のキーと2回の押下の判定は、注入されたコールバック・規則の関数へ委譲する。
  */
 
@@ -25,6 +25,91 @@ const NOTICE_MESSAGES = Object.freeze({
     savedDataEraseFailed: () => '保存データを消去できませんでした。'
 });
 
+/**
+ * 書き出しの知らせ（`fileNotice`）の文を作る。空でない並びの文を順に「。」でつなぐ（末尾には付けない）。
+ * 並びは`CanvasPalette`の`zipIncomplete`の文と同じ：キャンバス（`canvasNames`）→同じ名前で除いたキャラクター（`blockedCharacters`）→絵が無いパーツ（`missingParts`）。
+ * 並びが配列でない・空の文は出さない。どれも出ないときは空文字列。
+ * `CanvasPalette`の`zipIncomplete`の文と同じ文を二重に持つ（パレットは何もimportしないため）。文を変えるときは両方を揃えること。
+ * @param {FileNotice} notice `kind`が`zipIncomplete`の知らせ
+ * @returns {string} 表示用の文
+ */
+function buildZipIncompleteMessage(notice) {
+    const sentences = [];
+    if (Array.isArray(notice.canvasNames) && notice.canvasNames.length > 0) {
+        sentences.push(`読めなかったため、次のキャンバスはzipに全部を入れられませんでした：${joinNoticeNames(notice.canvasNames)}`);
+    }
+    const blocked = joinNoticeCharacters(notice.blockedCharacters, 'canvasNames');
+    if (blocked !== '') {
+        sentences.push(`同じ名前のキャンバスがあるため書き出せません：${blocked}`);
+    }
+    const missing = joinNoticeCharacters(notice.missingParts, 'partNames');
+    if (missing !== '') {
+        sentences.push(`絵が無いため、描かれないパーツがあります：${missing}`);
+    }
+    return sentences.join('。');
+}
+
+/**
+ * キャラクターだけ・一式の書き出しの知らせ`characterExportIncomplete`の文を作る。絵が無いパーツ（`missingPartNames`）→読めなかったキャンバス（`canvasNames`。一式のみ）の順に「。」でつなぐ。
+ * @param {FileNotice} notice `kind`が`characterExportIncomplete`の知らせ
+ * @returns {string} 表示用の文
+ */
+function buildCharacterIncompleteMessage(notice) {
+    const sentences = [];
+    if (Array.isArray(notice.missingPartNames) && notice.missingPartNames.length > 0) {
+        sentences.push(`絵が無いため、描かれないパーツがあります：${joinNoticeNames(notice.missingPartNames)}`);
+    }
+    if (Array.isArray(notice.canvasNames) && notice.canvasNames.length > 0) {
+        sentences.push(`読めなかったため、次のキャンバスはzipに全部を入れられませんでした：${joinNoticeNames(notice.canvasNames)}`);
+    }
+    return sentences.join('。');
+}
+
+/** 書き出しの知らせに並べる名前の上限（超えた分は「ほかn個」にまとめる。`CanvasPalette`のzipの知らせの上限と同じ値にすること）。 */
+const NOTICE_NAME_LIMIT = 5;
+
+/**
+ * 書き出しの知らせに出す名前の並びを作る。名前を「、」でつなぎ、`NOTICE_NAME_LIMIT`個を超えるときは先頭の上限個の後ろに「、ほかn個」（n＝残りの数）を続ける。配列でなければ空文字列。
+ * @param {unknown} names 名前の並び
+ * @returns {string} 表示用の名前の並び
+ */
+function joinNoticeNames(names) {
+    if (!Array.isArray(names)) {
+        return '';
+    }
+    if (names.length <= NOTICE_NAME_LIMIT) {
+        return names.join('、');
+    }
+    return `${names.slice(0, NOTICE_NAME_LIMIT).join('、')}、ほか${names.length - NOTICE_NAME_LIMIT}個`;
+}
+
+/**
+ * キャラクターごとの名前の並び（`{characterName, <namesKey>}`）を「キャラクター名（名前、…）」の形で「、」でつなぐ。名前の並び・キャラクターの並びとも`NOTICE_NAME_LIMIT`個まで。配列でない・空なら空文字列。
+ * @param {unknown} entries `notice.blockedCharacters`・`notice.missingParts`
+ * @param {'canvasNames'|'partNames'} namesKey 名前の並びのキー
+ * @returns {string} 表示用の並び
+ */
+function joinNoticeCharacters(entries, namesKey) {
+    if (!Array.isArray(entries) || entries.length === 0) {
+        return '';
+    }
+    return joinNoticeNames(entries.map((entry) => `${entry.characterName}（${joinNoticeNames(entry[namesKey])}）`));
+}
+
+/**
+ * 書き出しの知らせ（`fileNotice`）の種類ごとの、パネル内の表示（`#character-file-notice`）の文言を作る関数の対応表。
+ * `zipIncomplete`・`zipExportFailed`の文は`CanvasPalette`の同じ種類の文と同じ（二重に持つ。文を変えるときは両方を揃えること）。
+ * 対応表はこのファイルにのみ持つ（`CharacterFileOperations`は種類と名前の並びのみを返し、文言を知らない）。
+ * @type {Readonly<Record<string, (notice: FileNotice) => string>>}
+ */
+const FILE_NOTICE_MESSAGES = Object.freeze({
+    characterExportBlocked: (notice) => `同じ名前のキャンバスがあるため書き出せません：${joinNoticeNames(notice.canvasNames)}`,
+    characterExportIncomplete: (notice) => buildCharacterIncompleteMessage(notice),
+    characterExportFailed: () => 'キャラクターの書き出しに失敗しました。',
+    zipExportFailed: () => 'zipで保存できませんでした。',
+    zipIncomplete: (notice) => buildZipIncompleteMessage(notice)
+});
+
 /** 読み込み中に一覧の代わりに表示する文言。 */
 const LOADING_TEXT = '読み込み中…';
 
@@ -36,21 +121,32 @@ const LOADING_TEXT = '読み込み中…';
  */
 
 /**
- * キャラクターの一覧の管理の状態（`CharacterLibrary.getState()`の戻り値）。
- * `js/edit/CharacterLibrary.js`のtypedef`CharacterLibraryState`と同じ内容であり、形を変える場合は両方を揃えること。
- * 本クラスが直接読むのは`loading`・`canSwitchProject`・`characters`・`project`・`projects`・`issue`・`notice`のみ（`busy`・`canManage`は注入の`isManageLocked`が読む）。
+ * 書き出しの知らせ。`js/edit/CharacterFileOperations.js`のtypedef`CharacterFileNotice`と同じ内容であり、形を変える場合は両方を揃えること。
+ * @typedef {Object} FileNotice
+ * @property {'characterExportBlocked'|'characterExportIncomplete'|'characterExportFailed'|'zipIncomplete'|'zipExportFailed'} kind 知らせの種類
+ * @property {string[]} [canvasNames] 書き出せない・全部を入れられなかったキャンバスの名前
+ * @property {string[]} [missingPartNames] 絵が読めず描かれないパーツの名前（`characterExportIncomplete`のみ）
+ * @property {Array<{characterName: string, canvasNames: string[]}>} [blockedCharacters] 同じ名前のキャンバスがあってzipに入れなかったキャラクター（`zipIncomplete`のみ）
+ * @property {Array<{characterName: string, partNames: string[]}>} [missingParts] 入れたキャラクターのうち、絵が読めず描かれないパーツ（`zipIncomplete`のみ）
+ */
+
+/**
+ * キャラクターの一覧の管理と書き出しの状態（`characterFileOperations.getState()`の合成した状態）。
+ * `js/edit/CharacterFileOperations.js`のtypedef`CharacterFileOperationsState`の写しであり、形を変える場合は両方を揃えること。
+ * 本クラスが直接読むのは`loading`・`canSwitchProject`・`characters`（`unexported`を含む）・`project`・`projects`・`issue`・`notice`・`fileNotice`のみ（`busy`・`canManage`は注入の`isManageLocked`が読む）。
  * @typedef {Object} CharacterPaletteState
- * @property {boolean} loading 自分か`CanvasLibrary`が読み込み中か
- * @property {boolean} busy 自分か`CanvasLibrary`が処理中か
+ * @property {boolean} loading `CharacterLibrary`か`CanvasLibrary`が読み込み中か
+ * @property {boolean} busy `CharacterLibrary`・`CanvasLibrary`の処理中か、ファイル操作（書き出し・読み込み）の処理中か
  * @property {boolean} canManage キャラクターの作成・名前の変更・削除ができるか
- * @property {boolean} canSwitchProject プロジェクトの切り替えを受理できるか
+ * @property {boolean} canSwitchProject プロジェクトの切り替えを受理できるか（`CharacterLibrary`の受理に加えて、書き出し・読み込みの処理中でないこと。`CharacterFileOperations.switchProject`の受理と同じ条件）
  * @property {string|null} openCharacterId 開いているキャラクターの識別子（本クラスでは使わない。開いている行は`characters`の`isOpen`）
  * @property {string|null} openCharacterName 開いているキャラクターの名前（本クラスでは使わない）
- * @property {Array<{id: string, name: string, isOpen: boolean}>} characters 今のプロジェクトのキャラクター（名前順。本クラスはこの順のまま表示する）
+ * @property {Array<{id: string, name: string, isOpen: boolean, unexported: boolean}>} characters 今のプロジェクトのキャラクター（名前順。本クラスはこの順のまま表示する）。`unexported`は書き出していない変更の印
  * @property {{id: string, name: string}|null} project 今のプロジェクト（決まっていなければ`null`）
  * @property {Array<{id: string, name: string}>} projects プロジェクトの一覧
  * @property {null|'unavailable'|'writeFailed'} issue 保存・読み込みの問題（無ければ`null`）
  * @property {CharacterNotice|null} notice 一覧の管理の知らせ（無ければ`null`）
+ * @property {FileNotice|null} fileNotice 書き出しの知らせ（無ければ`null`）
  */
 
 /**
@@ -66,13 +162,14 @@ const LOADING_TEXT = '読み込み中…';
  * キャラクターパレットの操作コールバック群（`main.js`から注入される）。戻り値（`Promise`）は待たない
  * （例外：`onOpen`の戻り値は、名前のダブルクリックで欄を出すのを自分の開く処理の終わりまで待つためだけに使う）。
  * @typedef {Object} CharacterPaletteActions
- * @property {(id: string) => *} onOpen 一覧の行の名前が押されたとき、そのキャラクターを開く（`main.js`が`CharacterLibrary.openCharacter`へ渡す）。戻り値（`Promise`）は、名前のダブルクリックの2回目で
+ * @property {(id: string) => *} onOpen 一覧の行の名前が押されたとき、そのキャラクターを開く（`main.js`が`CharacterFileOperations.openCharacter`へ渡す。書き出しの処理中はそこで断り、ほかは`CharacterLibrary.openCharacter`へ渡す）。戻り値（`Promise`）は、名前のダブルクリックの2回目で
  *     名前の欄を出すのをこの開く処理の終わり（成功・失敗・`false`のどれでも）まで待つためだけに使う（ほかでは待たない）
  * @property {(id: string, name: string) => *} onRename 名前の欄で確定した文字列（未加工）を渡す（`CharacterLibrary.renameCharacter`）
  * @property {(id: string) => *} onDelete 削除の確認の小窓で「OK」が押されたとき、そのキャラクターを削除する（`CharacterLibrary.deleteCharacter`）
  * @property {() => *} onCreate 下端の「＋キャラクター」が押されたとき、キャラクターを作る（`CharacterLibrary.createCharacter`。メニューの新規キャラクターと同じ処理）
- * @property {(id: string) => *} onSwitchProject プロジェクトの一覧（▾）で開いているもの以外の項目が押されたとき、そのプロジェクトへ切り替える（`CharacterLibrary.switchProject`）
- * @property {(state: CharacterPaletteState) => boolean} isManageLocked ＋キャラクター・行の🗑・名前の欄を押せない状態にするかを決める規則
+ * @property {(id: string) => *} onSwitchProject プロジェクトの一覧（▾）で開いているもの以外の項目が押されたとき、そのプロジェクトへ切り替える（`main.js`が`CharacterFileOperations.switchProject`へ渡す。書き出しの処理中はそこで断り、ほかは`CharacterLibrary.switchProject`へ渡す）
+ * @property {(id: string) => *} onExport 行の📤が押されたとき、そのキャラクターをJS（.js）で書き出す（`CharacterFileOperations.exportCharacter`）。戻り値は待たない
+ * @property {(state: CharacterPaletteState) => boolean} isManageLocked ＋キャラクター・行の📤・🗑・名前の欄を押せない状態にするかを決める規則
  *     （`main.js`が`core/MenuItemRules.isCanvasManageLocked`を渡す。メニューの新規キャラクターと同じ関数。名前の欄を出すか（名前のダブルクリックから）も直近の`render`のこの結果で決める）
  * @property {(key: string, isComposing: boolean) => ('commit'|'cancel'|null)} resolveNameEditKey 名前の欄のキーを確定・取りやめ・無関係（`null`）に対応づける規則
  *     （`main.js`が`core/ItemListRules.resolveNameEditKey`を渡す。判定を2か所に書かない）
@@ -96,7 +193,9 @@ const LOADING_TEXT = '読み込み中…';
  *
  * ■ 操作
  *   - 一覧（`#character-list`）のクリックは1本のイベント委譲で扱う。行の要素（`.canvas-row`）に`data-node-id`、行内のボタンに`data-action`（`'open'`＝名前のボタン・`'delete'`＝🗑）を持たせる。
- *     行は［名前のボタン］［🗑］。名前は`textContent`と`title`だけで書き、押したボタンは`blur()`する。開いているキャラクターの行に`.current`を付ける。
+ *     行は［名前のボタン］［📤］［🗑］（`data-action`は`'open'`・`'export'`・`'delete'`）。名前は`textContent`と`title`だけで書き、押したボタンは`blur()`する。開いているキャラクターの行に`.current`を付ける。
+ *     書き出していない変更の印（`character.unexported`）が真の行は、名前のボタンの文字を`'*' + 名前`にしてクラス`is-unexported`を付ける（`title`・名前の欄の初めの値は名前のまま）。
+ *   - 📤：`onExport(id)`（戻り値は待たない）。押せないのは`isManageLocked`が真のとき（🗑と同じ）。📤の上の押下は名前の欄の判定に入れない（🗑と同じ）。
  *   - 🗑：`window.confirm('キャラクター「<名前>」を削除しますか？この操作は取り消せません。')`で「OK」の場合のみ`onDelete(id)`。
  *   - 名前の変更（行の中の名前の欄。`window.prompt`は使わない）：`CanvasPalette`と同じ操作。名前のダブルクリック（`isDoublePress`で見分ける）が`#startNameEdit(id)`を呼ぶ。
  *     配線していない・直近の`render`のロック（`#isLocked`）が真・対象の行が無いときは何もしない。欄は`input type="text"`（`.canvas-row-name-input`。`spellcheck`・`autocomplete`を切り、`maxlength`は付けない）で、
@@ -111,7 +210,7 @@ const LOADING_TEXT = '読み込み中…';
  *   - 上のプロジェクトの行（`#character-project-bar`。［▾名前］だけ。📤・🗑・名前の欄は無い）：`state.project`から名前（`#character-project-label`の`textContent`と名前のボタンの`title`。`null`なら空）を書く。
  *     名前のボタンは`project`が`null`のときだけ押せない。
  *
- * ■ プロジェクトの一覧（▾。DOMの開閉だけを持つ。切り替えの規則・手順は`CharacterLibrary`）
+ * ■ プロジェクトの一覧（▾。DOMの開閉だけを持つ。切り替えの規則・手順は`CharacterLibrary`。書き出しの処理中に断るのは`CharacterFileOperations`）
  *   - 名前のボタン（`#character-project-name`）の`click`で開閉を反転する。開くとき直近の`render`の`state.projects`から項目（`button.menu-item[data-project-id]`＝`.menu-item-check`（開いているものだけ✓）＋`.menu-item-label`（名前は`textContent`））を作り、
  *     `#character-project-bar`の`getBoundingClientRect()`から`#character-project-menu`の`top`・`left`・`minWidth`を書いて一覧と覆い（`#character-project-backdrop`）の`hidden`を外す。
  *     ルートに`is-project-menu-open`を付ける（CSSが開いている間だけ右のパネルの列の重なりを上げ、覆いが画面全体の押下を受ける）。
@@ -120,15 +219,15 @@ const LOADING_TEXT = '読み込み中…';
  *   - 覆いの`mousedown`は`preventDefault()`して閉じる（押下はキャンバスへ届かない）。
  *   - `Esc`：開いている間だけ`document`のcaptureの`keydown`で受ける（開くときに登録し、閉じるときに外す）。`event.defaultPrevented`・`event.target`が`<dialog>`の中・`event.isComposing`・`Escape`以外は何もしない。
  *     それ以外は`preventDefault()`・`stopPropagation()`して閉じる（`KeyboardShortcuts`の取りやめへ届かない）。
- *   - 開いているもの以外の項目の`disabled`は、`state.canSwitchProject`が偽の間（`CharacterLibrary.switchProject`の受理と同じ条件）。`isManageLocked`は使わない：
+ *   - 開いているもの以外の項目の`disabled`は、`state.canSwitchProject`が偽の間（注入の`onSwitchProject`の先の受理と同じ条件。`CharacterFileOperations.switchProject`が書き出しの処理中に断り、ほかは`CharacterLibrary.switchProject`の受理）。`isManageLocked`は使わない：
  *     `CanvasPalette`は`isManageLocked`で止めているが、それを写すと、キャラクターの保存先だけが開けないとき（`isManageLocked`は真・`canSwitchProject`は真）にプロジェクトを切り替えられなくなるため。
- *     `isManageLocked`で止めるのは、＋キャラクター・🗑・名前の欄。▾は`CanvasPalette`と同じく`project`が`null`のときだけ押せない（開いて見られる）。読み込み中（`state.project`が`null`）は`render`で開いていれば閉じる。開いている間の`render`は項目を作り直す。
+ *     `isManageLocked`で止めるのは、＋キャラクター・📤・🗑・名前の欄。▾は`CanvasPalette`と同じく`project`が`null`のときだけ押せない（開いて見られる）。読み込み中（`state.project`が`null`）は`render`で開いていれば閉じる。開いている間の`render`は項目を作り直す。
  *
  * ■ 表示の規則（`render(state)`）
  *   - `loading`：一覧の代わりに「読み込み中…」を表示する。
  *   - `state.characters`の行を並びのまま作る。名前は`textContent`のみで設定し、`innerHTML`は使わない（利用者の入力した名前をHTMLとして解釈しないため）。
- *   - 注入の`isManageLocked(state)`が真：各行の🗑と＋キャラクターを`disabled`属性で押せない状態にし、名前の欄を出さない。名前のボタン（開く）は`isManageLocked`では止めない（開くかの受理は`CharacterLibrary`）。
- *   - `issue`に応じた文言（`ISSUE_MESSAGES`）を`#character-notice`へ、`notice`に応じた文言（`NOTICE_MESSAGES`）を`#character-name-notice`へ表示し、`null`（または未知の種類）なら`hidden`にする。互いに隠さない。
+ *   - 注入の`isManageLocked(state)`が真：各行の📤・🗑と＋キャラクターを`disabled`属性で押せない状態にし、名前の欄を出さない。名前のボタン（開く）は`isManageLocked`では止めない（開くかの受理は注入の`onOpen`の先。書き出しの処理中は`CharacterFileOperations`、ほかは`CharacterLibrary`。パレットに判定は足さない）。
+ *   - `issue`に応じた文言（`ISSUE_MESSAGES`）を`#character-notice`へ、`notice`に応じた文言（`NOTICE_MESSAGES`）を`#character-name-notice`へ、`fileNotice`に応じた文言（`FILE_NOTICE_MESSAGES`）を`#character-file-notice`へ表示し、`null`（または未知の種類・空の文）なら`hidden`にする。互いに隠さない。
  *   - 案内（`#character-empty-notice`）はキャンバスの領域の中央に出す物で、本クラスの持ち物ではない（`CharacterViewWiring`）。
  *
  * ■ 持たないもの
@@ -152,6 +251,12 @@ export class CharacterPalette {
      * @private
      */
     #nameNoticeElement = null;
+
+    /**
+     * @type {HTMLElement|null} 書き出しの知らせの表示先（`#character-file-notice`）。見つからなければnull。
+     * @private
+     */
+    #fileNoticeElement = null;
 
     /**
      * @type {HTMLButtonElement|null} 下端の「＋キャラクター」（`#character-list-add`）。見つからなければnull。
@@ -232,7 +337,7 @@ export class CharacterPalette {
     #isProjectMenuOpen = false;
 
     /**
-     * @type {boolean} 直近の`render`の注入の`isManageLocked`の結果（＋キャラクター・🗑・名前の欄を止めるか）。
+     * @type {boolean} 直近の`render`の注入の`isManageLocked`の結果（＋キャラクター・📤・🗑・名前の欄を止めるか）。
      * @private
      */
     #isLocked = false;
@@ -303,20 +408,20 @@ export class CharacterPalette {
     };
 
     /**
-     * ルート要素内の`#character-list`・`#character-notice`・`#character-name-notice`・`#character-list-add`と、
+     * ルート要素内の`#character-list`・`#character-notice`・`#character-name-notice`・`#character-file-notice`・`#character-list-add`と、
      * プロジェクトの行（`#character-project-bar`・`#character-project-name`・`#character-project-label`）・プロジェクトの一覧（`#character-project-menu`・`#character-project-backdrop`）を解決し、
      * 一覧のクリック・`mousedown`・`mouseup`・`mouseleave`・＋キャラクターのクリック・名前のボタンのクリック（一覧の開閉）・覆いの`mousedown`・一覧の項目のクリックを配線する
      * （`Esc`の`document`の購読は一覧を開くときに登録する）。
      * コールバックが関数でなければ`Error`を投げる。要素が1つでも欠ける場合は`console.warn`で報告し、配線しない。
      * @param {HTMLElement|null} rootElement キャラクターパレットのルート要素（`#character-list-panel`）
      * @param {CharacterPaletteActions} actions 操作コールバック群
-     * @throws {Error} `onOpen`・`onRename`・`onDelete`・`onCreate`・`onSwitchProject`・`isManageLocked`・`resolveNameEditKey`・`isDoublePress`のいずれかが関数でない場合
+     * @throws {Error} `onOpen`・`onRename`・`onDelete`・`onCreate`・`onSwitchProject`・`onExport`・`isManageLocked`・`resolveNameEditKey`・`isDoublePress`のいずれかが関数でない場合
      */
     constructor(rootElement, actions) {
-        const { onOpen, onRename, onDelete, onCreate, onSwitchProject, isManageLocked, resolveNameEditKey, isDoublePress } = actions || {};
-        const callbacks = { onOpen, onRename, onDelete, onCreate, onSwitchProject, isManageLocked, resolveNameEditKey, isDoublePress };
+        const { onOpen, onRename, onDelete, onCreate, onSwitchProject, onExport, isManageLocked, resolveNameEditKey, isDoublePress } = actions || {};
+        const callbacks = { onOpen, onRename, onDelete, onCreate, onSwitchProject, onExport, isManageLocked, resolveNameEditKey, isDoublePress };
         if (Object.values(callbacks).some((callback) => typeof callback !== 'function')) {
-            throw new Error('CharacterPalette: onOpen / onRename / onDelete / onCreate / onSwitchProject / isManageLocked / resolveNameEditKey / isDoublePress には関数を指定してください。');
+            throw new Error('CharacterPalette: onOpen / onRename / onDelete / onCreate / onSwitchProject / onExport / isManageLocked / resolveNameEditKey / isDoublePress には関数を指定してください。');
         }
         this.#actions = callbacks;
 
@@ -324,6 +429,7 @@ export class CharacterPalette {
             this.#listElement = rootElement.querySelector('#character-list');
             this.#noticeElement = rootElement.querySelector('#character-notice');
             this.#nameNoticeElement = rootElement.querySelector('#character-name-notice');
+            this.#fileNoticeElement = rootElement.querySelector('#character-file-notice');
             this.#addButton = rootElement.querySelector('#character-list-add');
             this.#projectBar = rootElement.querySelector('#character-project-bar');
             this.#projectNameButton = rootElement.querySelector('#character-project-name');
@@ -331,9 +437,9 @@ export class CharacterPalette {
             this.#projectMenu = rootElement.querySelector('#character-project-menu');
             this.#projectBackdrop = rootElement.querySelector('#character-project-backdrop');
         }
-        if (!this.#listElement || !this.#noticeElement || !this.#nameNoticeElement || !this.#addButton
+        if (!this.#listElement || !this.#noticeElement || !this.#nameNoticeElement || !this.#fileNoticeElement || !this.#addButton
             || !this.#projectBar || !this.#projectNameButton || !this.#projectLabel || !this.#projectMenu || !this.#projectBackdrop) {
-            console.warn('CharacterPalette: キャラクターパレットの要素（#character-list / #character-notice / #character-name-notice / #character-list-add / #character-project-bar / #character-project-name / #character-project-label / #character-project-menu / #character-project-backdrop）が見つかりません。配線しません。');
+            console.warn('CharacterPalette: キャラクターパレットの要素（#character-list / #character-notice / #character-name-notice / #character-file-notice / #character-list-add / #character-project-bar / #character-project-name / #character-project-label / #character-project-menu / #character-project-backdrop）が見つかりません。配線しません。');
             return;
         }
 
@@ -371,7 +477,7 @@ export class CharacterPalette {
      * 状態からキャラクターパレットの表示（一覧・行のボタンの押せる/押せない・プロジェクトの行・知らせ）を作り直す。
      * 規則はクラスJSDocの「表示の規則」を参照。配線していない場合は何もしない。
      * 名前の欄を出している間は一覧の作り直しだけを延ばす（対象の行が無くなった・`loading`が真なら、欄を除いてから作り直す）。
-     * @param {CharacterPaletteState} state パレットの表示に必要な状態（`CharacterLibrary.getState()`の戻り値）
+     * @param {CharacterPaletteState} state パレットの表示に必要な状態（`characterFileOperations.getState()`の合成した状態）
      * @returns {void}
      */
     render(state) {
@@ -416,12 +522,17 @@ export class CharacterPalette {
         const noticeMessage = notice != null && Object.hasOwn(NOTICE_MESSAGES, notice.kind) ? NOTICE_MESSAGES[notice.kind](notice) : null;
         this.#nameNoticeElement.textContent = noticeMessage ?? '';
         this.#nameNoticeElement.hidden = noticeMessage === null;
+
+        const fileNotice = state.fileNotice;
+        const fileMessage = fileNotice != null && Object.hasOwn(FILE_NOTICE_MESSAGES, fileNotice.kind) ? FILE_NOTICE_MESSAGES[fileNotice.kind](fileNotice) : '';
+        this.#fileNoticeElement.textContent = fileMessage;
+        this.#fileNoticeElement.hidden = fileMessage === '';
     }
 
     /**
      * 一覧を作り直す（`loading`なら「読み込み中…」だけ）。行の控え（`#rowsById`・`#rowNameButtons`）も作り直す。
      * @param {CharacterPaletteState} state 今回の状態
-     * @param {boolean} isLocked 注入の`isManageLocked`の結果（🗑を押せない状態にするか）
+     * @param {boolean} isLocked 注入の`isManageLocked`の結果（📤・🗑を押せない状態にするか）
      * @private
      */
     #renderList(state, isLocked) {
@@ -445,9 +556,10 @@ export class CharacterPalette {
     }
 
     /**
-     * 一覧の1行を作る（［名前のボタン］［🗑］）。名前は`textContent`と`title`で設定する。開いているキャラクターなら`.current`を付ける。
-     * @param {{id: string, name: string, isOpen: boolean}} character 一覧の1行
-     * @param {boolean} isLocked 🗑を押せない状態にするか
+     * 一覧の1行を作る（［名前のボタン］［📤］［🗑］）。名前は`textContent`と`title`で設定する。開いているキャラクターなら`.current`を付ける。
+     * 書き出していない変更の印（`unexported`）が真なら、名前のボタンの文字を`'*' + 名前`にして`.is-unexported`を付ける（`title`は名前のまま）。
+     * @param {{id: string, name: string, isOpen: boolean, unexported?: boolean}} character 一覧の1行
+     * @param {boolean} isLocked 📤・🗑を押せない状態にするか
      * @returns {{element: HTMLElement, nameButton: HTMLButtonElement}} 行の要素（`.canvas-row`。`data-node-id`を持つ）と、その中の名前のボタン
      * @private
      */
@@ -456,16 +568,19 @@ export class CharacterPalette {
         element.className = 'canvas-row';
         element.dataset.nodeId = character.id;
         element.classList.toggle('current', Boolean(character.isOpen));
-        const nameButton = CharacterPalette.#createButtonElement('tool-btn canvas-row-open', 'open', character.name, character.name, false);
+        const isUnexported = character.unexported === true;
+        const nameButton = CharacterPalette.#createButtonElement('tool-btn canvas-row-open', 'open', isUnexported ? `*${character.name}` : character.name, character.name, false);
+        nameButton.classList.toggle('is-unexported', isUnexported);
+        const exportButton = CharacterPalette.#createButtonElement('tool-btn canvas-row-btn canvas-row-export', 'export', '📤', 'JS（.js）で書き出す', isLocked);
         const deleteButton = CharacterPalette.#createButtonElement('tool-btn canvas-row-btn canvas-row-delete', 'delete', '🗑', '削除', isLocked);
-        element.append(nameButton, deleteButton);
+        element.append(nameButton, exportButton, deleteButton);
         return { element, nameButton };
     }
 
     /**
      * 一覧の行に置くボタンを作る。
      * @param {string} className 付けるクラス（空白区切り）
-     * @param {'open'|'delete'} action `data-action`に設定する操作の種類
+     * @param {'open'|'export'|'delete'} action `data-action`に設定する操作の種類
      * @param {string} text ボタンの表示文字列（`textContent`で設定）
      * @param {string} title ボタンの`title`
      * @param {boolean} isDisabled 押せない状態にするか
@@ -586,7 +701,7 @@ export class CharacterPalette {
     }
 
     /**
-     * 一覧の`mousedown`のイベント委譲。順は(1)名前の欄を出す予約・待ちを捨てる、(2)欄の中・🗑の上・行の外なら直前の名前の押下を捨てて終わる、
+     * 一覧の`mousedown`のイベント委譲。順は(1)名前の欄を出す予約・待ちを捨てる、(2)欄の中・📤・🗑の上・行の外なら直前の名前の押下を捨てて終わる、
      * (3)名前の押下（左ボタンで、対象を含むボタンがその行の名前のボタン、または対象が行の要素そのものでその行の名前のボタンが`disabled`）なら
      * 注入の`isDoublePress`で直前と比べ、真ならダブルクリックの2回目として`preventDefault()`・予約（`#pendingNameEdit`）をして終わる、偽なら今の押下を控える。名前の押下でなければ直前の押下を捨てる。
      * @param {MouseEvent} event 一覧で発生したmousedownイベント
@@ -602,7 +717,7 @@ export class CharacterPalette {
         }
         const actionButton = target.closest('button[data-action]');
         const action = actionButton ? actionButton.dataset.action : undefined;
-        if (target.closest('.canvas-row-name-input') || action === 'delete') {
+        if (target.closest('.canvas-row-name-input') || action === 'export' || action === 'delete') {
             this.#lastNamePress = null;
             return;
         }
@@ -668,7 +783,7 @@ export class CharacterPalette {
 
     /**
      * 一覧のクリックのイベント委譲。押されたボタンの`data-action`と行の`data-node-id`から操作を決め、押されたボタンのフォーカスを外してから処理する。
-     * `'open'`は`onOpen(id)`を呼び、その戻り値を`#openingCharacter`に控える（名前のダブルクリックの待ち用）。`'delete'`は小窓で確定した場合のみ`onDelete(id)`を呼ぶ。
+     * `'open'`は`onOpen(id)`を呼び、その戻り値を`#openingCharacter`に控える（名前のダブルクリックの待ち用）。`'export'`は`onExport(id)`を呼ぶ（戻り値は待たない）。`'delete'`は小窓で確定した場合のみ`onDelete(id)`を呼ぶ。
      * @param {MouseEvent} event 一覧で発生したclickイベント
      * @private
      */
@@ -698,6 +813,9 @@ export class CharacterPalette {
                 promise.then(clear, clear);
                 break;
             }
+            case 'export':
+                void this.#actions.onExport(id);
+                break;
             case 'delete':
                 if (window.confirm(`キャラクター「${name}」を削除しますか？この操作は取り消せません。`)) {
                     void this.#actions.onDelete(id);

@@ -1886,18 +1886,28 @@ document.addEventListener('DOMContentLoaded', () => {
     // 一覧の行・知らせの出し入れの後に、パネルの高さを測り直す（表示を書く登録より後なので、書いた後に測る）
     const characterSidePanelWiring = new SidePanelWiring({ columnElement: document.getElementById('character-side-panel-column') });
     const characterPalette = new CharacterPalette(document.getElementById('character-list-panel'), {
-        onOpen: (id) => characterLibrary.openCharacter(id),
+        // 開く・プロジェクトの切り替えは、書き出しの処理中に断るためCharacterFileOperationsを通す（ほかの受理はCharacterLibrary）
+        onOpen: (id) => characterFileOperations.openCharacter(id),
         onRename: (id, name) => characterLibrary.renameCharacter(id, name),
         onDelete: (id) => characterLibrary.deleteCharacter(id),
         onCreate: () => characterLibrary.createCharacter(),
-        onSwitchProject: (id) => characterLibrary.switchProject(id),
+        onSwitchProject: (id) => characterFileOperations.switchProject(id),
+        onExport: (id) => characterFileOperations.exportCharacter(id),
         isManageLocked: isCanvasManageLocked,
         resolveNameEditKey,
         isDoublePress
     });
-    characterLibrary.onChange(() => characterPalette.render(characterLibrary.getState()));
-    characterLibrary.onChange(() => characterSidePanelWiring.relayout());
-    characterPalette.render(characterLibrary.getState());
+    // 描く元は合成した状態（書き出しの処理中・印・知らせを含む）。characterFileOperations.onChangeはcharacterLibrary.onChangeと印の通知を中継する。
+    // 開いていないキャラクターの中身（印の元）はキャンバスの名前の合わせ（syncCanvasNames）で替わり、その通知が無いため、
+    // canvasLibrary.onChangeの描き直しはsyncCanvasNamesの購読（上）より後に登録して、合わせた後の状態で描く。
+    const renderCharacterPalette = () => characterPalette.render(characterFileOperations.getState());
+    characterFileOperations.onChange(renderCharacterPalette);
+    canvasLibrary.onChange(renderCharacterPalette);
+    characterPartEditor.onChange(renderCharacterPalette);
+    // 一覧の行に加え、書き出しの知らせ（#character-file-notice）の出し入れでもパネルの固定の高さが変わるため、描き直しの登録より後に測り直す
+    // （ベクターエディタのcanvasFileOperations.onChange→sidePanelWiring.relayoutと同じ形）
+    characterFileOperations.onChange(() => characterSidePanelWiring.relayout());
+    renderCharacterPalette();
 
     // 「キャンバス」のパネル（開いているプロジェクトの木。開閉はベクターエディタの一覧と共通のcanvasLibrary.toggleNodeCollapsed）と、行を画面へ引いて置く進行。
     // onRowPressは、後でconst宣言されるcharacterPartDragを参照するが、呼ばれるのは起動完了後の行の押下の実行時のみ。
