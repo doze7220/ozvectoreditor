@@ -388,7 +388,7 @@ export default { ...characterData, bounds: computeBounds(), draw };
         *   設計8のとおり作る。中身で比べる理由・控えの置き場所・書き込みの失敗の扱いを `CharacterExportMarks` のクラスの JSDoc に、表の形の決め方を `CharacterMarkRules` の JSDoc に書く。`main.js` にはまだつながない。
         *   テスト：設計13の印の項・`listProjectDocuments` の項（保存先は素のオブジェクトの偽物）。
 
-*   [ ] タスク4: 書き出しの規則（`CharacterExportRules`）
+*   [x] タスク4: 書き出しの規則（`CharacterExportRules`）
     *   **監査** : あり（新しい規則）
     *   **対象ファイル** :
         *   `./js/edit/CharacterExportRules.js` : 新規
@@ -533,7 +533,8 @@ export default { ...characterData, bounds: computeBounds(), draw };
 
 ### タスク4: 書き出しの規則（`CharacterExportRules`）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/edit/CharacterExportRules.js`（新規・何も import しない）：`planCharacterCanvases`・`assembleCharacterModuleParts`・`planProjectCharacters`（設計5のとおり）。typedef（`ExportCanvasInfo`・`ExportPartInfo`・`CharacterCanvasPlan`・`AssembledCharacterParts`・`ProjectCharacterPlan`）と JSDoc を書いた。
+    *   テスト：`test/edit/CharacterExportRules.test.js`（2回使い・`includeHidden` の有無・一覧に無いキャンバス・名前が同じになる2つ・絵が無いパーツの名前（`null` のとき）・`canvasName`・引数を書き換えない）。`node --test`（fail 0）、`node tools/check-rules.js`（0件）合格。
 
 ### タスク5: スプライトの組み立ての口と処理中の口（`CanvasFileOperations`）
 *   **作業内容** :
@@ -598,3 +599,4 @@ export default { ...characterData, bounds: computeBounds(), draw };
 *   **（タスク1）名前の規則の変更の影響**：先頭の `+`・`#` を除く決まりは `toCanvasNameKey` にも及ぶため、前からある `+hero` と `hero` のキャンバス名は同じ名前として比べられる（既存のキャンバスの名前は変えない。エディタの中の名前はそのまま）。正規表現の定数は `LEADING_UNDERSCORES_AND_SPACES` から `LEADING_MARK_AND_SPACES` に改名した（`DocumentFileIO` の中だけで参照）。開発資料への影響は、2章の更新予定の「キャラクターファイルの名前の頭の印」の行のとおり。
 *   **（タスク3）読み込み前の書き込み**：`CharacterExportMarks.markExported` が `start()` の終わりより前に呼ばれたときは、保存先の控えを消さないよう、メモリにだけ控え、読み込みの終わりに保存先の控えと合わせて1回書く（設計8の「書き込みは待たず」の範囲の補い）。控えの絞り込みは、一覧の `listDocuments` の識別子に今回の記録の識別子を足した物で行う（一覧の読み込み中に空になって全部消えるのを防ぐため）。
 *   **（タスク3）印の再計算**：`listUnexportedIds()` は呼ぶたびに全記録の指紋を JSON 化して比べる（キャラクターの中身は小さい前提）。一覧が大きくなる・描き直しが多い場合は、結果の使い回しを検討する。`main.js` にはまだつないでいない（タスク10以降）ので、画面での目視確認は不要。
+*   **（タスク4）絵の有無の判定**：`assembleCharacterModuleParts` は、表示するパーツで元のキャンバスが一覧にあり `sprites` に識別子がある物だけを描く物にする（一覧に無いキャンバスが `sprites` にあっても描かない）。`bounds` が `undefined` なら `null`。`planProjectCharacters` は `document.parts` が配列でない記録を空のパーツとして扱い、`included` に入れる。
