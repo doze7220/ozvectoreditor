@@ -12,18 +12,28 @@
  * @property {string[]} unusedImages 使わなかった画像
  * @property {string[]} unavailable ブラウザに保存できないため開けなかったファイル
  * @property {string[]} saveFailed 保存できなかったファイル
+ * @property {string[]} newerVersion 新しい版のため読めなかったキャラクターのファイル
+ * @property {string[]} notImportable キャンバスへはインポートできないキャラクターのファイル
+ * @property {Array<{ label: string, partNames: string[] }>} missingParts 見つからないパーツがあるキャラクターのファイル
+ * @property {Array<{ label: string, droppedCount: number }>} droppedParts 読めないパーツを読み込まなかったキャラクターのファイル
+ * @property {string[]} characterModeImages 読まなかった画像（キャラクターエディタでは下絵にしない）
  */
 
 /**
- * 区分の表（この順に出す。見出しの文言はこのファイルだけに持つ）。中身の区分は`edit/CanvasDropRules`の`DropReport`。
- * `partial`だけは各行を`名前（n個）`にする。
- * @type {Array<{ key: keyof DropReport, title: string }>}
+ * 区分の表（この順に出す。見出しの文言と行の文字の作り方はこのファイルだけに持つ）。中身の区分は`edit/CanvasDropRules`の`DropReport`。
+ * `formatEntry`は各行の文字の作り方（省略時は`String(entry)`）。
+ * @type {Array<{ key: keyof DropReport, title: string, formatEntry?: function(*): string }>}
  */
 const REPORT_SECTIONS = [
     { key: 'unreadable', title: '読めなかったファイル（本アプリで出力したJS（.js）・作業ファイル（.ozve.json）か確認してください）' },
-    { key: 'partial', title: '一部の図形を読めなかったファイル' },
+    { key: 'newerVersion', title: '新しい版のため読めなかったキャラクターのファイル（エディタを新しくしてください）' },
+    { key: 'notImportable', title: 'キャンバスへはインポートできないキャラクターのファイル（Shiftを押さずに落とすと開けます）' },
+    { key: 'partial', title: '一部の図形を読めなかったファイル', formatEntry: (entry) => `${entry.label}（${entry.skippedCount}個）` },
+    { key: 'droppedParts', title: '読めないパーツを読み込まなかったキャラクターのファイル', formatEntry: (entry) => `${entry.label}（${entry.droppedCount}個）` },
+    { key: 'missingParts', title: '見つからないパーツがあるキャラクターのファイル', formatEntry: (entry) => `${entry.label}（${entry.partNames.join('、')}）` },
     { key: 'noShapes', title: '追加できる図形がなかったファイル' },
     { key: 'unusedImages', title: '使わなかった画像（下絵は1キャンバスに1枚です）' },
+    { key: 'characterModeImages', title: '読まなかった画像（キャラクターエディタでは下絵にしません）' },
     { key: 'unavailable', title: 'ブラウザに保存できないため開けなかったファイル' },
     { key: 'saveFailed', title: '保存できなかったファイル' }
 ];
@@ -88,7 +98,7 @@ export class DropReportDialog {
         return new Promise((resolve) => {
             this.#resolveClose = resolve;
             const sections = [];
-            for (const { key, title } of REPORT_SECTIONS) {
+            for (const { key, title, formatEntry } of REPORT_SECTIONS) {
                 const entries = Array.isArray(report?.[key]) ? report[key] : [];
                 if (entries.length === 0) continue;
                 const titleElement = document.createElement('div');
@@ -98,7 +108,7 @@ export class DropReportDialog {
                 list.className = 'drop-report-list';
                 for (const entry of entries) {
                     const item = document.createElement('li');
-                    item.textContent = key === 'partial' ? `${entry.label}（${entry.skippedCount}個）` : String(entry);
+                    item.textContent = formatEntry ? formatEntry(entry) : String(entry);
                     list.appendChild(item);
                 }
                 sections.push(titleElement, list);

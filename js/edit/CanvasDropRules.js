@@ -1,6 +1,7 @@
 /**
  * 責務: ドロップの読み込みの計画（ファイルの見分け・読む順・パス・下絵にする1枚・読む前に決まる一覧の区分）を、状態を持たない関数として提供する。
- * あわせて数の確認の要否と「残りも同じにする」の答えの当て方を決める。名前の見分けと画像の判定は引数の関数で受け取り、io/・core/ を知らない。
+ * あわせて数の確認の要否・「残りも同じにする」の答えの当て方・モードごとの画像の扱い・空のフォルダの片付けの決め方を決める。
+ * 名前の見分けと画像の判定は引数の関数で受け取り、io/・core/ を知らない。
  */
 import { compareNodeNames } from './CanvasTreeRules.js';
 
@@ -39,12 +40,20 @@ export const DROP_CONFIRM_FILE_COUNT = 10;
  * @property {Array<string>} unusedImages 下絵に使わなかった画像（2枚目以降）
  * @property {Array<string>} unavailable ブラウザに保存できないため開けなかったファイル
  * @property {Array<string>} saveFailed 保存できなかったファイル
+ * @property {Array<string>} newerVersion 新しい版のため読めなかったキャラクターのファイル
+ * @property {Array<string>} notImportable キャンバスへはインポートできないキャラクターのファイル（`Shift` で落としたとき）
+ * @property {Array<{ label: string, partNames: Array<string> }>} missingParts 見つからないパーツがあるキャラクターのファイル
+ * @property {Array<{ label: string, droppedCount: number }>} droppedParts 読めないパーツを読み込まなかったキャラクターのファイル
+ * @property {Array<string>} characterModeImages 読まなかった画像（キャラクターエディタでは下絵にしない）
  */
 
 /**
  * `planDropImport` の結果。
  * @typedef {Object} DropPlan
- * @property {Array<DropStep>} steps 読む順の手順（フォルダ → バラのファイル）
+ * @property {Array<DropStep>} steps 読む順の手順（フォルダ → バラのファイル）。
+ *   読む順の決まり：`canvas` の手順のファイルのうち、読んで中身がキャラクターファイルと分かった物は、その場では読み込まず、
+ *   全部の手順（キャンバスの読み込み）の後で、手順の順に読む。理由：キャラクターのパーツのつなぎ先に、
+ *   同じドロップで読み込んだキャンバス（名前のぶつかりの答えを当てた後の物）を使うため。手順の並びはこの決まりのために変えない。
  * @property {(Object|null)} underlayFile 下絵にする1枚（バラの画像の名前順の先頭）。無ければ null
  * @property {DropReport} report 読む前に決まる一覧の区分だけを入れた報告
  */
@@ -60,7 +69,12 @@ export function createEmptyDropReport() {
         noShapes: [],
         unusedImages: [],
         unavailable: [],
-        saveFailed: []
+        saveFailed: [],
+        newerVersion: [],
+        notImportable: [],
+        missingParts: [],
+        droppedParts: [],
+        characterModeImages: []
     };
 }
 
@@ -75,7 +89,12 @@ export function isDropReportEmpty(report) {
         && report.noShapes.length === 0
         && report.unusedImages.length === 0
         && report.unavailable.length === 0
-        && report.saveFailed.length === 0;
+        && report.saveFailed.length === 0
+        && report.newerVersion.length === 0
+        && report.notImportable.length === 0
+        && report.missingParts.length === 0
+        && report.droppedParts.length === 0
+        && report.characterModeImages.length === 0;
 }
 
 /**
@@ -161,6 +180,11 @@ function walkFolder(context, folder, path, parentFolderIndex) {
  * `canManage` が偽のとき、フォルダの手順は出さず、フォルダの中の `.js` は `report.unavailable`（`Shift` のバラのファイルのインポートは働く）。
  * フォルダの中の `file` が `null` の `.js` と、`incomplete` のフォルダ（`path/`）は `report.unreadable`。
  * 名前の見分けと画像の判定は引数で受け取る（`io/`・`core/` を import しない）。
+ * `isCharacterMode` が真（キャラクターエディタ）のときは、バラの画像を全部 `report.characterModeImages` に入れ（`underlayFile` は `null`）、ほかは同じ。
+ * `shiftKey` は渡された値のまま使う（`Shift` の意味は `core/FileDropRules` が決め、キャラクターエディタでは偽が来る）。
+ * 読む順の決まり（キャラクターの段）：`canvas` の手順のファイルのうち、読んで中身がキャラクターファイルと分かった物は、
+ * その場では読み込まず、全部の手順（キャンバスの読み込み）の後で、手順の順に読む。
+ * 理由：パーツのつなぎ先に、同じドロップで読み込んだキャンバスを使うため。手順の並びは変えない（読む側 `CanvasDropImporter` はこの決まりに従うだけ）。
  * @param {Object} params 引数
  * @param {Array<Object>} params.files 落としたバラのファイル
  * @param {Array<import('../io/DroppedItemReader.js').DroppedFolder>} params.folders 読み終えた落としたフォルダ
@@ -170,6 +194,7 @@ function walkFolder(context, folder, path, parentFolderIndex) {
  * @param {function(Object): boolean} params.isImageFile 画像かの判定（core/UnderlayTransferRules の `isImageFile`）
  * @param {function(string): boolean} params.isOpenableFileName 開く・インポートで読む名前かの判定（io/DocumentFileIO）
  * @param {function(string): boolean} params.isSpriteModuleFileName スプライトのJSの名前かの判定（io/DocumentFileIO）
+ * @param {boolean} [params.isCharacterMode] キャラクターエディタのドロップか（既定は偽。真のときだけ画像を下絵にしない）
  * @returns {DropPlan} 手順・下絵にする1枚・読む前に決まる報告
  */
 export function planDropImport({
@@ -180,7 +205,8 @@ export function planDropImport({
     getFileName,
     isImageFile,
     isOpenableFileName,
-    isSpriteModuleFileName
+    isSpriteModuleFileName,
+    isCharacterMode = false
 }) {
     const steps = [];
     const report = createEmptyDropReport();
@@ -199,7 +225,9 @@ export function planDropImport({
     for (const file of sortByName(files, getFileName)) {
         const name = getFileName(file);
         if (isImageFile(file)) {
-            if (underlayFile === null) {
+            if (isCharacterMode === true) {
+                report.characterModeImages.push(name);
+            } else if (underlayFile === null) {
                 underlayFile = file;
             } else {
                 report.unusedImages.push(name);
@@ -257,4 +285,54 @@ export function resolveConflictAnswer(remembered, response) {
     const isValid = answer === 'overwrite' || answer === 'rename' || answer === 'cancel';
     const applyToRest = isValid && response.applyToRest === true;
     return { action: isValid ? answer : 'cancel', remembered: applyToRest ? answer : null };
+}
+
+/**
+ * 空のフォルダを残さない決まりで、消すフォルダを決める。引数は書き換えない。
+ * 当てるのは、落としたフォルダ（一番上。`parentFolderIndex` が `null` の `folder` の手順）の直下に、
+ * 中身がキャラクターファイル（新しい版を含む）のファイルがあった木だけ（`characterFolderIndexes` に一番上の `folderIndex` がある木）。
+ * その木のうち、このドロップで作った（`createdFolderIndexes`）フォルダで、その下（自分と子孫）に
+ * このドロップでキャンバスを作っていない（`filledFolderIndexes` に自分も子孫も無い）物を消す。
+ * 消すのは一番上の物だけ（その子孫は消す側が中身ごと消すので挙げない）。前からある（合わせた）フォルダは消さず、その子だけを見る。
+ * 上書きしたキャンバスは前からある場所にあるので `filledFolderIndexes` に入れない（呼ぶ側の約束）。
+ * @param {Object} params 引数
+ * @param {Array<DropStep>} params.steps 読む順の手順
+ * @param {Iterable<number>} params.createdFolderIndexes このドロップで作ったフォルダの `folderIndex`
+ * @param {Iterable<number>} params.filledFolderIndexes このドロップでキャンバスを作ったフォルダ（直接の親）の `folderIndex`
+ * @param {Iterable<number>} params.characterFolderIndexes 直下にキャラクターファイルがあったフォルダの `folderIndex`
+ * @returns {Array<number>} 消すフォルダの `folderIndex`（手順の順）
+ */
+export function planEmptyFolderRemoval({ steps, createdFolderIndexes, filledFolderIndexes, characterFolderIndexes }) {
+    const created = new Set(createdFolderIndexes);
+    const filled = new Set(filledFolderIndexes);
+    const characterFolders = new Set(characterFolderIndexes);
+    const folderSteps = steps.filter((step) => step.kind === 'folder');
+    const childrenOf = new Map();
+    for (const step of folderSteps) {
+        const key = step.parentFolderIndex;
+        if (!childrenOf.has(key)) {
+            childrenOf.set(key, []);
+        }
+        childrenOf.get(key).push(step.folderIndex);
+    }
+    /** 自分と子孫に、キャンバスを作ったフォルダがあるか。 */
+    const hasFilled = (index) => filled.has(index)
+        || (childrenOf.get(index) ?? []).some((child) => hasFilled(child));
+    const removed = new Set();
+    /** 上から見て、消せる一番上の物を集める。 */
+    const visit = (index) => {
+        if (created.has(index) && !hasFilled(index)) {
+            removed.add(index);
+            return;
+        }
+        for (const child of childrenOf.get(index) ?? []) {
+            visit(child);
+        }
+    };
+    for (const root of childrenOf.get(null) ?? []) {
+        if (characterFolders.has(root)) {
+            visit(root);
+        }
+    }
+    return folderSteps.map((step) => step.folderIndex).filter((index) => removed.has(index));
 }

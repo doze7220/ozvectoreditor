@@ -383,7 +383,7 @@
         *   設計13のとおり、`#readResult` を `readFileText` の結果にし、`openFile`・`importFile` のキャラクターの分岐と任意の依存 `characterReader`・処理中の後の `#showOpenedCharacter` を足す。`#readForDrop` はこのタスクでは `'character'` を `'unreadable'` にする（今と同じ結果）。2つの `FileNotice` の typedef をそろえて直し、`CanvasPalette` に4つの文を足す。クラスの JSDoc（■ 開く（ファイル）・■ インポート・■ 読み込みの判定の表・依存の制約）と先頭の責務定義を直す。
         *   テスト：設計19の `CanvasFileOperations.character`・`CanvasPalette` の項（今の `CanvasFileOperations.*` のテストはそのまま通す）。
 
-*   [ ] タスク12: ドロップの計画と一覧の区分（`CanvasDropRules`・`DropReportDialog`）
+*   [x] タスク12: ドロップの計画と一覧の区分（`CanvasDropRules`・`DropReportDialog`）
     *   **監査** : あり（ドロップの計画の規則の変更）
     *   **対象ファイル** :
         *   `./js/edit/CanvasDropRules.js` : 更新
@@ -536,7 +536,9 @@
 
 ### タスク12: ドロップの計画と一覧の区分（`CanvasDropRules`・`DropReportDialog`）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `CanvasDropRules`：`planDropImport` に `isCharacterMode`（既定偽。真なら画像を全部 `characterModeImages`、`underlayFile` は `null`）。`DropReport` に5区分（`newerVersion`・`notImportable`・`missingParts`・`droppedParts`・`characterModeImages`）を足し、`createEmptyDropReport`・`isDropReportEmpty` を直した。`planDropImport` と `DropPlan.steps` の JSDoc に、キャラクターと分かったファイルはキャンバスの手順の後で手順の順に読む決まりと理由を書いた（手順の並びは不変）。`planEmptyFolderRemoval({ steps, createdFolderIndexes, filledFolderIndexes, characterFolderIndexes })` を新規（`Iterable` で受ける。一番上のフォルダが `characterFolderIndexes` にある木だけ、作った・中にキャンバスを作っていない一番上のフォルダだけを手順の順で返す。合わせたフォルダは消さず子だけを見る）。先頭の責務定義を3行以内で直した。
+    *   `DropReportDialog`：`DropReport` の二重定義をそろえ、`REPORT_SECTIONS` を設計14の並びにして `formatEntry`（行の文字の作り方）を表に持たせた（`partial` の特別扱いを表の値にした）。
+    *   テスト：`CanvasDropRules.test.js` に新区分の空の判定・`isCharacterMode`・`planEmptyFolderRemoval` を追加。`node --test`：7848件 fail 0、`node tools/check-rules.js`：終了コード0。
 
 ### タスク13: ドロップの手順（`CanvasDropImporter`・`CanvasFileOperations` のドロップ）
 *   **作業内容** :

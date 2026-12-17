@@ -10,7 +10,8 @@ import {
     hasLaterCanvasStep,
     resolveConflictAnswer,
     createEmptyDropReport,
-    isDropReportEmpty
+    isDropReportEmpty,
+    planEmptyFolderRemoval
 } from '../../js/edit/CanvasDropRules.js';
 import { DocumentFileIO } from '../../js/io/DocumentFileIO.js';
 import { isImageFile } from '../../js/core/UnderlayTransferRules.js';
@@ -205,4 +206,78 @@ test('createEmptyDropReport・isDropReportEmpty', () => {
         r[key].push(key === 'partial' ? { label: 'a', skippedCount: 1 } : 'a');
         assert.equal(isDropReportEmpty(r), false, key);
     }
+});
+
+test('createEmptyDropReport: 新しい5つの区分を持つ', () => {
+    const report = createEmptyDropReport();
+    for (const key of ['newerVersion', 'notImportable', 'missingParts', 'droppedParts', 'characterModeImages']) {
+        assert.deepEqual(report[key], [], key);
+    }
+});
+
+test('planDropImport: isCharacterMode は画像を全部 characterModeImages へ・下絵なし・開ける名前は canvas', () => {
+    const p = plan({
+        files: [file('b.png', 'image/png'), file('a.png', 'image/png'), file('x.js')],
+        isCharacterMode: true
+    });
+    assert.equal(p.underlayFile, null);
+    assert.deepEqual(p.report.characterModeImages, ['a.png', 'b.png']);
+    assert.deepEqual(p.report.unusedImages, []);
+    assert.deepEqual(p.steps.map((s) => [s.kind, s.label]), [['canvas', 'x.js']]);
+    const normal = plan({ files: [file('a.png', 'image/png')] });
+    assert.equal(normal.underlayFile.name, 'a.png');
+    assert.deepEqual(normal.report.characterModeImages, []);
+});
+
+/**
+ * 片付けの試験用の手順（folder だけ）を作る。
+ * @param {Array<[number, (number|null)]>} defs [folderIndex, parentFolderIndex] の並び
+ * @returns {Array<Object>} 手順
+ */
+function folderSteps(defs) {
+    return defs.map(([folderIndex, parentFolderIndex]) => (
+        { kind: 'folder', folderIndex, parentFolderIndex, name: 'f' + folderIndex, label: 'f' + folderIndex + '/' }
+    ));
+}
+
+test('planEmptyFolderRemoval: キャラクターが直接入っていない木は消さない', () => {
+    const steps = folderSteps([[0, null], [1, 0]]);
+    assert.deepEqual(planEmptyFolderRemoval({
+        steps, createdFolderIndexes: [0, 1], filledFolderIndexes: [], characterFolderIndexes: []
+    }), []);
+    assert.deepEqual(planEmptyFolderRemoval({
+        steps, createdFolderIndexes: [0, 1], filledFolderIndexes: [], characterFolderIndexes: [1]
+    }), []);
+});
+
+test('planEmptyFolderRemoval: 作った・中にキャンバスを作っていない一番上だけ', () => {
+    const steps = folderSteps([[0, null], [1, 0], [2, 1]]);
+    assert.deepEqual(planEmptyFolderRemoval({
+        steps, createdFolderIndexes: [0, 1, 2], filledFolderIndexes: [], characterFolderIndexes: [0]
+    }), [0]);
+});
+
+test('planEmptyFolderRemoval: 子孫にキャンバスを作ったフォルダがあれば残す・空の子だけ消す', () => {
+    const steps = folderSteps([[0, null], [1, 0], [2, 0], [3, 2]]);
+    assert.deepEqual(planEmptyFolderRemoval({
+        steps, createdFolderIndexes: [0, 1, 2, 3], filledFolderIndexes: [3], characterFolderIndexes: [0]
+    }), [1]);
+});
+
+test('planEmptyFolderRemoval: 合わせた（前からある）フォルダは消さず、その子だけを見る', () => {
+    const steps = folderSteps([[0, null], [1, 0], [2, 0]]);
+    assert.deepEqual(planEmptyFolderRemoval({
+        steps, createdFolderIndexes: [1, 2], filledFolderIndexes: [2], characterFolderIndexes: [0]
+    }), [1]);
+});
+
+test('planEmptyFolderRemoval: 手順の順・複数の木・引数を書き換えない', () => {
+    const steps = folderSteps([[0, null], [1, null], [2, 1]]);
+    const copy = JSON.stringify(steps);
+    const created = new Set([0, 1, 2]);
+    assert.deepEqual(planEmptyFolderRemoval({
+        steps, createdFolderIndexes: created, filledFolderIndexes: new Set([2]), characterFolderIndexes: [0, 1]
+    }), [0]);
+    assert.equal(JSON.stringify(steps), copy);
+    assert.deepEqual([...created], [0, 1, 2]);
 });
