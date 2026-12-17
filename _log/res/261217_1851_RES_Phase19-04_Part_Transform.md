@@ -267,7 +267,7 @@
         *   `CursorShapeRules` の回転の場面（待機中）が `angle` を読むようにする（ベクターエディタは `angle` が `null` なので形は変わらない）。
         *   テスト：設計12の外枠・当たり・表示の外枠・カーソルの向きの項と、`CursorShapeRules` の回転の場面。
 
-*   [ ] タスク4: 拡大縮小・回転・反転の計算（`CharacterPartTransformRules` の後半）
+*   [x] タスク4: 拡大縮小・回転・反転の計算（`CharacterPartTransformRules` の後半）
     *   **監査** : あり（新しい計算の規則）
     *   **対象ファイル** :
         *   `./js/core/CharacterPartTransformRules.js` : 更新
@@ -403,7 +403,11 @@
 
 ### タスク4: 拡大縮小・回転・反転の計算（`CharacterPartTransformRules` の後半）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/core/CharacterPartTransformRules.js`：`resolvePartScaleDrag`（1枚は `resolveSingleScale`、複数は `resolveMultiScale`）・`resolvePartRotationDrag`・`resolvePartFlip` を足した。`CharacterPartValueRules`（`PART_SCALE_RANGE`・`normalizePartRotation`・`clampPartScale`）、`computeBoundsScale`・`computeRotationAngle`・`ROTATION_SNAP_STEP` を import。値の読み出し・90°の倍数の判定・外枠の和は `readPartTransformValues`・`isRightAngleRotation`・`unionPartFrameCorners` を呼び、書き写していない。
+    *   内部の関数：`reflectPartLinear`（`Σ = diag(σx, σy)` を掛けた後の角度と反転。反転と複数の拡大縮小が共有。ゆがまない理由を JSDoc に記載）、`buildChangedValues`（後の値の組み立て・`-0` を0に）、`readMagnitudeRange`・`clampMagnitude`・`intersectMagnitudeRanges`・`signOf`（範囲の端）、`ROTATION_SNAP_DEGREES`（15）。
+    *   テスト：`test/core/CharacterPartTransformRules.drag.test.js` 新規（反転 1枚・複数・2回で元へ・隠し／回転 1枚・複数・`Shift`／拡大縮小 1枚の傾き・縦横違い・越える・`Shift`・端・刻みが90°の倍数だけ、複数の `I`・`H`・`V`・`-I`・端で全体が止まる・`Alt`。点を写して比べる）。
+    *   `node --test`：fail 0（pass 7505）、`node tools/check-rules.js`：合格。
+    *   タスク7へ：`resolvePartScaleDrag` の `step` は呼ぶ側が `resolveUnitSnapStep(getUnitSnapStep(), Ctrl)` で求めた値を渡す（1枚で90°の倍数でないときは中で `null` にする）。`parts` は押した時点の値、`previous` は直前の `applied`。
 
 ### タスク5: 押したときの判定の順に外枠のハンドルと回転の範囲を足す（`CharacterPartSelectRules`）
 *   **作業内容** :
@@ -465,3 +469,6 @@
 * **タスク3：印のパーツの回転の範囲**：印（`empty`・`missing`）の外枠はハンドルが空のため、`hitTestRotationZone` は四角の内側以外・角から20px以内で働く。印の四角の縁（辺の外側）でも、角に近ければ回転の範囲になる（ベクターエディタの外枠と同じ決まり）。目視で確かめたい。
 * **タスク3：内部の関数の先置き**：`readPartTransformValues`・`isRightAngleRotation` は計画（設計4）どおりタスク3で作ったが、呼ぶのはタスク4。`CharacterPartTransformRules` の `import` のうち `CharacterPartValueRules` はタスク4で足す。
 * **タスク3：`resolvePartTransformFrameView` の `pivot`**：1枚のとき `frame.pivot` の写しを返す（呼ぶ側が書き換えても外枠の控えに影響しない）。
+* **タスク4：複数の拡大縮小の `keepAspect`**：`resolvePartScaleDrag` は複数のとき引数の `keepAspect` を見ず常に真で `computeBoundsScale` を呼ぶ（設計4のとおり）。
+* **タスク4：1枚の拡大縮小の `previous`**：`computeBoundsScale` の `previous` は収めた後の符号つきの倍率（`applied`）。複数の `applied` は `{σx·m, σy·m}`。
+* **タスク4：位置の `-0`**：`buildChangedValues` が `x`・`y` に `+ 0` を足して `-0` を0にする（`rotatePointByDegrees` 経由の位置が `-0` になりうるため）。
