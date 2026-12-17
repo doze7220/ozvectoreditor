@@ -21,13 +21,17 @@ export class UnderlayWiring {
      * @param {Object} deps - 注入する依存
      * @param {() => string} deps.getMode - 今の操作モードの照会
      * @param {(file: File) => *} deps.loadImage - 画像のファイルを下絵として読み込む（`UnderlayController.loadImage`）
-     * @throws {Error} `getMode`・`loadImage`が関数でないとき
+     * @param {() => boolean} [deps.isActive] - 今、ベクターエディタが働いてよいかの照会。省くと常に真。偽の間は`paste`で何もしない（`preventDefault`もしない。キャラクターエディタの間に下絵を読み込まないため）
+     * @throws {Error} `getMode`・`loadImage`が関数でない、または`isActive`が渡されて関数でないとき
      */
-    constructor({ getMode, loadImage } = {}) {
-        if (typeof getMode !== 'function' || typeof loadImage !== 'function') {
-            throw new Error('UnderlayWiring: getMode・loadImage は関数である必要があります');
+    constructor({ getMode, loadImage, isActive = () => true } = {}) {
+        if (typeof getMode !== 'function' || typeof loadImage !== 'function' || typeof isActive !== 'function') {
+            throw new Error('UnderlayWiring: getMode・loadImage・isActive は関数である必要があります');
         }
         document.addEventListener('paste', (event) => {
+            if (!isActive()) {
+                return;
+            }
             if (!acceptsUnderlayPaste(getMode(), isTextInputElement(document.activeElement))) {
                 return;
             }

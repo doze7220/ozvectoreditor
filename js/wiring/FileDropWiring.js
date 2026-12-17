@@ -39,13 +39,25 @@ export class FileDropWiring {
      * @param {() => Object} deps.getFileState - 一覧の状態の照会（`CanvasFileOperations.getState()`。合成後）
      * @param {(transfer: DataTransfer) => *} deps.captureDrop - 落とした物の同期の取り出し（`io/DroppedItemReader.captureDroppedItems`）
      * @param {(captured: *, shiftKey: boolean) => *} deps.onDrop - 取り出した物の読み込みの開始（`CanvasFileOperations.importDrop`。戻り値は待たない）
-     * @throws {Error} `band`が無い・`show`/`hide`が関数でない、または他の依存が関数でないとき
+     * @param {() => boolean} [deps.isActive] - 今、ベクターエディタが働いてよいかの照会。省くと常に真。偽の間も`preventDefault`・`dropEffect`・`#depth`の数え方は同じで、
+     *     帯を出さず・取り出さず・読まない（受け付けるかの2か所＝帯と`drop`で同じ結果を使う）
+     * @throws {Error} `band`が無い・`show`/`hide`が関数でない、または他の依存が関数でない（`isActive`は渡されたときだけ検査）とき
      */
-    constructor({ band, getFileState, captureDrop, onDrop } = {}) {
+    constructor({ band, getFileState, captureDrop, onDrop, isActive = () => true } = {}) {
         if (!band || typeof band.show !== 'function' || typeof band.hide !== 'function'
-            || typeof getFileState !== 'function' || typeof captureDrop !== 'function' || typeof onDrop !== 'function') {
-            throw new Error('FileDropWiring: band（show・hide）・getFileState・captureDrop・onDrop は必須です');
+            || typeof getFileState !== 'function' || typeof captureDrop !== 'function' || typeof onDrop !== 'function'
+            || typeof isActive !== 'function') {
+            throw new Error('FileDropWiring: band（show・hide）・getFileState・captureDrop・onDrop は必須で、isActive は関数である必要があります');
         }
+
+        /**
+         * 今ドロップを受け付けるか（`isActive`と`acceptsFileDrop`の両方が真）。帯の出し入れと`drop`の2か所が同じ結果を使う。
+         * @returns {boolean} 受け付けるなら true
+         */
+        const isAccepted = () => isActive() && acceptsFileDrop({
+            fileState: getFileState(),
+            isDialogOpen: document.querySelector('dialog[open]') !== null
+        });
 
         /**
          * 受け付けるかで帯を出す・隠すを当て直す。
@@ -53,10 +65,7 @@ export class FileDropWiring {
          * @returns {boolean} 受け付けるなら true
          */
         const refreshBand = (event) => {
-            const accepted = acceptsFileDrop({
-                fileState: getFileState(),
-                isDialogOpen: document.querySelector('dialog[open]') !== null
-            });
+            const accepted = isAccepted();
             if (accepted) {
                 band.show(resolveFileDropMode(event.shiftKey));
             } else {
@@ -98,11 +107,7 @@ export class FileDropWiring {
             event.preventDefault();
             this.#depth = 0;
             band.hide();
-            const accepted = acceptsFileDrop({
-                fileState: getFileState(),
-                isDialogOpen: document.querySelector('dialog[open]') !== null
-            });
-            if (!accepted) {
+            if (!isAccepted()) {
                 return;
             }
             const captured = captureDrop(event.dataTransfer);

@@ -393,7 +393,7 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
         *   コメントの使い手の追記（`main.js` が `CharacterPalette` へ注入する）：`DoublePressRules` の先頭の責務定義、`ItemListRules` の `resolveNameEditKey` のJSDoc、`MenuItemRules` の先頭の責務定義のロックの共有の並びと `isCanvasManageLocked` のJSDoc。
         *   知らせの文：`unavailable`（キャラクターの保存先が開けないときと、ベクターエディタの保存先が開けないときの両方）「キャラクターをブラウザに保存できません。キャラクターの作成・名前の変更・削除はできません。」／`writeFailed`「保存に失敗しました。最新の変更は保存されていない可能性があります。」／`characterNameTaken`「同じプロジェクトに同じ名前のキャラクターがあります。」／`projectSwitchFailed`「プロジェクトを切り替えられませんでした。」／`savedDataEraseFailed`「保存データを消去できませんでした。」
 
-*   [ ] タスク11: モードを聞く受け口の追加
+*   [x] タスク11: モードを聞く受け口の追加
     *   **監査** : あり（ベクターエディタの入力の部品を変える。省いたときに動きが変わらないことの確認）
     *   **対象ファイル** :
         *   `./js/core/InputTracker.js`（更新。補助 `isEditorActive`）
@@ -525,7 +525,11 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
 
 ### タスク11: モードを聞く受け口の追加
 *   **作業内容** :
-    *   （未実施）
+    *   `js/core/InputTracker.js`：補助 `InputAssist` に `isEditorActive`（typedef・`NO_INPUT_ASSIST` の既定＝常に真・受け取り。関数でなければ既定）を足し、`handleKeyDown` の初めの1条件にした。`keyup`・`blur`・`mouseup` では見ない（理由は typedef に記載）。
+    *   `js/wiring/UnderlayWiring.js`：依存 `isActive`（省くと常に真・渡されて関数でなければ `Error`）。偽なら `paste` で何もしない（`preventDefault` もしない）。
+    *   `js/wiring/FileDropWiring.js`：依存 `isActive`（同上）。受け付けるかを `isAccepted()`（`isActive()` かつ `acceptsFileDrop`）の1か所にし、帯（`refreshBand`）と `drop` で使う。`preventDefault`・`dropEffect`・`#depth` は今のまま。
+    *   `main.js` からはまだ渡していない。テストは足していない（DOMの購読）。
+    *   `node --test` 全件合格（7183件）、`node tools/check-rules.js` 合格。
 
 ### タスク12: モードの切り替えの配線と起動
 *   **作業内容** :

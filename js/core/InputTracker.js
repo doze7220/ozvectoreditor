@@ -301,10 +301,13 @@ const NO_SNAP_ASSIST = Object.freeze({
  * @property {(scene: import('./CursorSceneRules.js').CursorScene, baseCursor: string) => string} resolveCursorValue 場面と、形の表（CursorShapeRules.resolveSceneCursor）で得た今の形を渡し、キャンバスへ当てるcursorの値を返す口
  *     （実体はmain.jsが注入するCursorSpriteWiring.resolveCursor。絵があれば絵の値の後ろに今の形をつないだ値、無ければ今の形）。
  *     #updateCursorのたびに呼ぶ。コンストラクタの中の#updateCursor()からも呼ばれるため、注入する実体はInputTrackerの生成より前に作っておく。既定は今の形（baseCursor）をそのまま返す
+ * @property {() => boolean} isEditorActive 今、このエディタ（ベクターエディタ）が入力を受けてよいかの照会。偽の間は`keydown`（Space）を解釈しない（preventDefaultもしない）。
+ *     2つのモードがdocumentのkeydownを取り合わないためのもの。`keyup`・`blur`・`mouseup`では見ない（押したままモードが切り替わり、切り替え先で離したときに、
+ *     こちらに「押している」控えが残らないよう、離す側の処理は常に控えを解く）。既定は常に真（省くと動きは変わらない）
  */
 
 /**
- * 第7引数の補助が注入されなかった場合の既定値（複製しない・待ち受けなし・図形を渡さない・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除しない・点を足さない（nullを返す）・点が入る位置なし・グラデーションのハンドルなし・グラデーションのドラッグを始めない・図形の上から引いてもグラデーションを置けない・下絵なし・下絵のドラッグを始めない・点の切り替えのドラッグを始めない・点の切り替えの効く点なし・ダブルクリックで切り替えない・フリーハンドの跡の変化を伝えない・点が入る位置の印の変化を伝えない・今働くツールの変化を伝えない・塗る／線を変える／拾うは何もせず偽・描き終えた図形に今の塗りのグラデーションを置かない・カーソルの形などの判定し直しを要求しない・カーソルの値は今の形のまま）。
+ * 第7引数の補助が注入されなかった場合の既定値（複製しない・待ち受けなし・図形を渡さない・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除しない・点を足さない（nullを返す）・点が入る位置なし・グラデーションのハンドルなし・グラデーションのドラッグを始めない・図形の上から引いてもグラデーションを置けない・下絵なし・下絵のドラッグを始めない・点の切り替えのドラッグを始めない・点の切り替えの効く点なし・ダブルクリックで切り替えない・フリーハンドの跡の変化を伝えない・点が入る位置の印の変化を伝えない・今働くツールの変化を伝えない・塗る／線を変える／拾うは何もせず偽・描き終えた図形に今の塗りのグラデーションを置かない・カーソルの形などの判定し直しを要求しない・カーソルの値は今の形のまま・常に入力を受けてよい）。
  * @type {InputAssist}
  */
 const NO_INPUT_ASSIST = Object.freeze({
@@ -388,6 +391,9 @@ const NO_INPUT_ASSIST = Object.freeze({
     requestPointerRefresh() {},
     resolveCursorValue(scene, baseCursor) {
         return baseCursor;
+    },
+    isEditorActive() {
+        return true;
     },
 });
 
@@ -1005,6 +1011,9 @@ export class InputTracker {
             resolveCursorValue: typeof inputAssist?.resolveCursorValue === 'function'
                 ? (scene, baseCursor) => inputAssist.resolveCursorValue(scene, baseCursor)
                 : NO_INPUT_ASSIST.resolveCursorValue,
+            isEditorActive: typeof inputAssist?.isEditorActive === 'function'
+                ? () => inputAssist.isEditorActive()
+                : NO_INPUT_ASSIST.isEditorActive,
         };
 
         /**
@@ -2781,6 +2790,10 @@ export class InputTracker {
      * @param {KeyboardEvent} event
      */
     handleKeyDown(event) {
+        // 今のモードでないとき（キャラクターエディタの間）は何もしない。keyup・blur・mouseupは止めない（isEditorActiveの説明）
+        if (!this.#inputAssist.isEditorActive()) {
+            return;
+        }
         if (event.code !== 'Space') {
             return;
         }
