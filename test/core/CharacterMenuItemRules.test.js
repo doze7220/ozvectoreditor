@@ -48,7 +48,7 @@ describe('CHARACTER_MENU_DEFINITIONS 項目の定義', () => {
         const actual = CHARACTER_MENU_DEFINITIONS.map((menu) => menu.entries.map((entry) => (entry.kind === 'separator' ? '-' : [entry.id, entry.label])));
         assert.deepEqual(actual, [
             [['newCharacter', '新規キャラクター'], '-', ['eraseSavedData', '保存データをすべて消去する']],
-            [['undo', '取り消し'], ['redo', 'やり直し'], '-', ['duplicate', '複製'], ['delete', '削除'], '-', ['selectAll', 'すべて選択'], ['invertSelection', '選択の反転'], '-', ['bringToFront', '最前面へ'], ['bringForward', '前へ'], ['sendBackward', '後ろへ'], ['sendToBack', '最背面へ']],
+            [['undo', '取り消し'], ['redo', 'やり直し'], '-', ['duplicate', '複製'], ['delete', '削除'], '-', ['selectAll', 'すべて選択'], ['invertSelection', '選択の反転'], '-', ['flipHorizontal', '横に反転'], ['flipVertical', '縦に反転'], '-', ['bringToFront', '最前面へ'], ['bringForward', '前へ'], ['sendBackward', '後ろへ'], ['sendToBack', '最背面へ']],
             [['background', '背景（黒）'], ['grid', 'グリッド'], '-', ['zoomIn', '拡大'], ['zoomOut', '縮小'], ['resetView', '表示のリセット'], ['fitView', '全体を画面に収める'], '-', ['hidePanels', 'パネルを隠す']],
         ]);
     });
@@ -71,7 +71,7 @@ describe('CHARACTER_MENU_DEFINITIONS 項目の定義', () => {
                 checked += 1;
             }
         }
-        assert.equal(checked, 18);
+        assert.equal(checked, 20);
     });
 
     it('定義は凍結されている', () => {
@@ -89,7 +89,7 @@ describe('CHARACTER_MENU_DEFINITIONS 項目の定義', () => {
 describe('resolveCharacterMenuItemStates', () => {
     it('全項目のidを持つ', () => {
         const states = resolveCharacterMenuItemStates({ fileState: OPEN, display: createDisplay(), characterState: OPEN });
-        assert.deepEqual(Object.keys(states), ['newCharacter', 'eraseSavedData', 'undo', 'redo', 'duplicate', 'delete', 'selectAll', 'invertSelection', 'bringToFront', 'bringForward', 'sendBackward', 'sendToBack', 'background', 'grid', 'zoomIn', 'zoomOut', 'resetView', 'fitView', 'hidePanels']);
+        assert.deepEqual(Object.keys(states), ['newCharacter', 'eraseSavedData', 'undo', 'redo', 'duplicate', 'delete', 'selectAll', 'invertSelection', 'flipHorizontal', 'flipVertical', 'bringToFront', 'bringForward', 'sendBackward', 'sendToBack', 'background', 'grid', 'zoomIn', 'zoomOut', 'resetView', 'fitView', 'hidePanels']);
     });
 
     it('取り消し・やり直しは、historyのcanUndo・canRedoに従い、ベクターエディタの状態（fileState）に左右されない', () => {
@@ -126,6 +126,16 @@ describe('resolveCharacterMenuItemStates', () => {
         assert.equal(on.delete.enabled, true);
         assert.deepEqual([on.bringToFront.enabled, on.bringForward.enabled, on.sendBackward.enabled, on.sendToBack.enabled], [true, false, true, false]);
         assert.equal(on.duplicate.checked, false);
+    });
+
+    it('横・縦に反転はparts.canFlipが真のときだけ押せる（partsが無いときは押せない）', () => {
+        const base = { hasSelection: true, canReorder: { bringToFront: true, bringForward: true, sendBackward: true, sendToBack: true } };
+        const on = resolveCharacterMenuItemStates({ fileState: OPEN, display: createDisplay(), characterState: OPEN, parts: { ...base, canFlip: true } });
+        const off = resolveCharacterMenuItemStates({ fileState: OPEN, display: createDisplay(), characterState: OPEN, parts: { ...base, canFlip: false } });
+        const none = resolveCharacterMenuItemStates({ fileState: OPEN, display: createDisplay(), characterState: OPEN });
+        assert.deepEqual([on.flipHorizontal.enabled, on.flipVertical.enabled], [true, true]);
+        assert.deepEqual([off.flipHorizontal.enabled, off.flipVertical.enabled], [false, false]);
+        assert.deepEqual([none.flipHorizontal.enabled, none.flipVertical.enabled], [false, false]);
     });
 
     it('partsが無いときは、複製・削除・重なり順は押せず、すべて選択・選択の反転は押せる', () => {

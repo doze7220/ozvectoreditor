@@ -117,8 +117,10 @@ const ShiftRule = Object.freeze({
  *     キャラクターエディタでは、選んでいて表示しているパーツを動かす（続けた分は1件にまとめる）
  * @property {() => boolean} flipHorizontal 選んでいる図形を、基準点を通る縦の線を軸に左右に反転する（Shift+H。オプションバーの横の反転のボタンと同一経路）。
  *     反転した場合のみtrue（選択（V）で図形を選んでいない・外枠が求まらない・ドラッグ中はfalse＝preventDefault()しない）
+ *     キャラクターエディタでは、選んでいて表示しているパーツを反転する（1枚は元のキャンバスの原点を通る縦の線、複数は全体の外枠の中心を通る縦の線。ツールによらず働く。反転した場合のみtrue）
  * @property {() => boolean} flipVertical 選んでいる図形を、基準点を通る横の線を軸に上下に反転する（Shift+V。オプションバーの縦の反転のボタンと同一経路）。
  *     反転した場合のみtrue（選択（V）で図形を選んでいない・外枠が求まらない・ドラッグ中はfalse＝preventDefault()しない）
+ *     キャラクターエディタでは、選んでいて表示しているパーツを反転する（1枚は元のキャンバスの原点を通る横の線、複数は全体の外枠の中心を通る横の線。ツールによらず働く。反転した場合のみtrue）
  * @property {() => boolean} group 選んでいるまとまり（図形・フォルダ）を新しいフォルダにまとめる（Ctrl+G。⌘+G）。
  *     ドラッグ中は実行せず、実行した後も（まとめられなくても）ブラウザの標準の動作を起こさないよう常にtrue
  * @property {() => boolean} ungroup 選んでいるフォルダを解除して中身を1段外へ出す（Ctrl+Shift+G。⌘+Shift+G）。
@@ -285,8 +287,8 @@ const SHORTCUT_BINDINGS = Object.freeze([
     }))),
     // 反転（Shift+H＝横に反転、Shift+V＝縦に反転）。H（キャンバス移動）・V（選択）とはShift規則で、Ctrl+V・Ctrl+Shift+Vとはctrlの値で排他的。
     // キーリピートでは実行しない。actionを2つに分けるのはcore/がedit/の反転の軸（FLIP_AXIS）を知らないため（main.jsがperformFlipへつなぐ）
-    { codes: ['KeyH'], ctrl: false, shift: ShiftRule.REQUIRED, repeatable: false, action: 'flipHorizontal' },
-    { codes: ['KeyV'], ctrl: false, shift: ShiftRule.REQUIRED, repeatable: false, action: 'flipVertical' },
+    { codes: ['KeyH'], ctrl: false, shift: ShiftRule.REQUIRED, repeatable: false, modes: BOTH_MODES, action: 'flipHorizontal' },
+    { codes: ['KeyV'], ctrl: false, shift: ShiftRule.REQUIRED, repeatable: false, modes: BOTH_MODES, action: 'flipVertical' },
 ].map((binding) => Object.freeze(binding)));
 
 /**

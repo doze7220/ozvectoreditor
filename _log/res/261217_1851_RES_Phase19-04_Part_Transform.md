@@ -320,7 +320,7 @@
         *   `CharacterPartOverlayRenderer` の先頭の責務定義の「選択の枠・ホバーの強調」に、回転・反転の中心の印を足す（3行以内・5行目までに閉じる形のまま）。
         *   テスト：中心の印の描き方（偽の `ctx`）。
 
-*   [ ] タスク9: 反転のキーとメニュー（`KeyboardShortcuts`・`CharacterMenuItemRules`・`main.js`）
+*   [x] タスク9: 反転のキーとメニュー（`KeyboardShortcuts`・`CharacterMenuItemRules`・`main.js`）
     *   **監査** : あり（キーの表・メニューの定義の変更）
     *   **対象ファイル** :
         *   `./js/core/KeyboardShortcuts.js` : 更新
@@ -439,7 +439,11 @@
 
 ### タスク9: 反転のキーとメニュー（`KeyboardShortcuts`・`CharacterMenuItemRules`・`main.js`）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/core/KeyboardShortcuts.js`：`flipHorizontal`・`flipVertical` の2エントリに `modes: BOTH_MODES` を足し、`ShortcutActions` の2つの JSDoc にキャラクターエディタの動きを足した。
+    *   `js/core/CharacterMenuItemRules.js`：編集のメニューの選択の反転の後に、区切り・`flipHorizontal`・`flipVertical` を足した。`resolveCharacterMenuItemStates` は `canTransform: facts.parts?.canFlip === true` を渡す（`facts.parts` の typedef に `canFlip`）。`CHARACTER_MENU_DEFINITIONS`・関数の JSDoc の並び・判定の記述を直した。
+    *   `js/main.js`：`PART_FLIP_AXIS` の import、`characterShortcutActions` に `flipHorizontal`・`flipVertical`（`characterInputTracker.flipSelection`）とコメント。
+    *   テスト：`KeyboardShortcuts.keydown.test.js`（キャラクターのキーの表・注入の名前に反転2つ）、`CharacterMenuItemRules.test.js`（項目の並び・状態のキー・反転の押せる判定・共通項目の件数20）、`MenuItemRules.test.js`（キャラクターのキーのある項目の件数16→18）。
+    *   `node --test`：fail 0（pass 7523）、`node tools/check-rules.js`：合格。
 
 ### タスク10: 数値の欄の規則と比率の鍵の設定（`CharacterPartFieldRules`・`CharacterPartFieldSettings`）
 *   **作業内容** :

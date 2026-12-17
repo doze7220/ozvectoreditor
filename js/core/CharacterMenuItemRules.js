@@ -82,7 +82,7 @@ function withNewCharacterFirst(menu) {
 
 /**
  * キャラクターエディタのメニューの定義（ファイル・編集・表示の順）。項目・区切りの並びはこの1か所。
- * ファイル：新規キャラクター・（区切り）・保存データをすべて消去する。編集：取り消し・やり直し・（区切り）・複製・削除・（区切り）・すべて選択・選択の反転・（区切り）・最前面へ・前へ・後ろへ・最背面へ。
+ * ファイル：新規キャラクター・（区切り）・保存データをすべて消去する。編集：取り消し・やり直し・（区切り）・複製・削除・（区切り）・すべて選択・選択の反転・（区切り）・横に反転・縦に反転・（区切り）・最前面へ・前へ・後ろへ・最背面へ。
  * 表示：背景（黒）・グリッド・（区切り）・拡大・縮小・表示のリセット・全体を画面に収める・（区切り）・パネルを隠す。
  * 共通の項目は`MENU_DEFINITIONS`から`id`で取り出す（名前・キー・`title`は書き写さない）。新しく書く項目は`NEW_CHARACTER_ITEM`だけ。
  *
@@ -95,7 +95,7 @@ function withNewCharacterFirst(menu) {
  */
 export const CHARACTER_MENU_DEFINITIONS = Object.freeze([
     withNewCharacterFirst(pickMenu('file', [null, 'eraseSavedData'])),
-    pickMenu('edit', ['undo', 'redo', null, 'duplicate', 'delete', null, 'selectAll', 'invertSelection', null, ...fromMenu('path', 'bringToFront', 'bringForward', 'sendBackward', 'sendToBack')]),
+    pickMenu('edit', ['undo', 'redo', null, 'duplicate', 'delete', null, 'selectAll', 'invertSelection', null, 'flipHorizontal', 'flipVertical', null, ...fromMenu('path', 'bringToFront', 'bringForward', 'sendBackward', 'sendToBack')]),
     pickMenu('view', ['background', 'grid', null, 'zoomIn', 'zoomOut', 'resetView', 'fitView', null, 'hidePanels']),
 ]);
 
@@ -103,12 +103,12 @@ export const CHARACTER_MENU_DEFINITIONS = Object.freeze([
  * キャラクターエディタのメニューの全項目の押せる/押せない・✓を求める（この判定はこの関数の1か所。`palette/MenuBar`は求めた値に従って描くだけ）。
  * 共通の項目は`resolveMenuItemStates`の結果から取り出し、新規キャラクターは`isCanvasManageLocked(characterState)`が偽のとき押せる（`CanvasPalette`のキャンバスの管理のロックと同じ判定）。
  * 取り消し・やり直しは`history`（キャラクターのパーツの履歴）に従い、ベクターエディタの状態（作成途中の図形など）に左右されない。全体を画面に収めるは常に押せる。
- * 複製・削除は`parts.hasSelection`、重なり順の4つは`parts.canReorder`の各値に従う（`resolveMenuItemStates`の`canCopy`・`canDelete`・`canReorder`へ渡して求める）。すべて選択・選択の反転は常に押せる（ベクターエディタと同じ）。
+ * 複製・削除は`parts.hasSelection`、重なり順の4つは`parts.canReorder`、横・縦に反転は`parts.canFlip`の各値に従う（`resolveMenuItemStates`の`canCopy`・`canDelete`・`canReorder`・`canTransform`へ渡して求める）。すべて選択・選択の反転は常に押せる（ベクターエディタと同じ）。
  * 引数を書き換えない。
- * @param {{fileState: {loading: boolean, busy: boolean, canManage: boolean}, display: import('./MenuItemRules.js').MenuItemFacts['display'], characterState: {loading: boolean, busy: boolean, canManage: boolean}, history: {canUndo: boolean, canRedo: boolean}, parts: {hasSelection: boolean, canReorder: {bringToFront: boolean, bringForward: boolean, sendBackward: boolean, sendToBack: boolean}}}} facts
+ * @param {{fileState: {loading: boolean, busy: boolean, canManage: boolean}, display: import('./MenuItemRules.js').MenuItemFacts['display'], characterState: {loading: boolean, busy: boolean, canManage: boolean}, history: {canUndo: boolean, canRedo: boolean}, parts: {hasSelection: boolean, canFlip: boolean, canReorder: {bringToFront: boolean, bringForward: boolean, sendBackward: boolean, sendToBack: boolean}}}} facts
  *     `fileState`：`canvasFileOperations.getState()`の3つ（保存データをすべて消去するの判定）、`display`：`displayState.getState()`の6つ（✓）、`characterState`：キャラクターの一覧の状態の3つ（新規キャラクターの判定）、
  *     `history`：キャラクター専用の履歴の`canUndo()`・`canRedo()`（取り消し・やり直しの判定）、
- *     `parts`：`CharacterPartEditor.describeEditState()`の結果（複製・削除・重なり順の判定。省くと全部押せない）
+ *     `parts`：`CharacterPartEditor.describeEditState()`の結果（複製・削除・重なり順・反転の判定。省くと全部押せない）
  * @returns {Object<string, import('./MenuItemRules.js').MenuItemState>} キャラクターエディタの全項目のidをキーにした新しいオブジェクト
  */
 export function resolveCharacterMenuItemStates(facts) {
@@ -119,7 +119,8 @@ export function resolveCharacterMenuItemStates(facts) {
         canRedo: facts.history?.canRedo === true,
         canCopy: facts.parts?.hasSelection === true,
         canDelete: facts.parts?.hasSelection === true,
-        canReorder: facts.parts?.canReorder
+        canReorder: facts.parts?.canReorder,
+        canTransform: facts.parts?.canFlip === true
     });
     /** @type {Object<string, import('./MenuItemRules.js').MenuItemState>} */
     const states = {};

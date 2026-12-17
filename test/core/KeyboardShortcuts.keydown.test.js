@@ -354,6 +354,8 @@ const CHARACTER_KEY_TABLE = [
     { init: { code: 'ArrowRight', shiftKey: true }, action: 'nudgeSelection', arg: { dx: 10, dy: 0 } },
     { init: { code: 'ArrowUp', shiftKey: true }, action: 'nudgeSelection', arg: { dx: 0, dy: -10 } },
     { init: { code: 'ArrowDown', shiftKey: true }, action: 'nudgeSelection', arg: { dx: 0, dy: 10 } },
+    { init: { code: 'KeyH', shiftKey: true }, action: 'flipHorizontal' },
+    { init: { code: 'KeyV', shiftKey: true }, action: 'flipVertical' },
     { init: { code: 'KeyZ', ctrlKey: true }, action: 'undo' },
     { init: { code: 'KeyZ', ctrlKey: true, shiftKey: true }, action: 'redo' },
     { init: { code: 'KeyY', ctrlKey: true }, action: 'redo' },
@@ -454,7 +456,7 @@ describe('KeyboardShortcuts keydown モードごとのキー', () => {
     });
 
     it('コールバックの有無の検査は、modeのエントリの範囲で行う', () => {
-        const characterOnlyNames = ['isDragging', 'isCancelableDrag', 'setMode', 'resetView', 'zoomStep', 'cancel', 'selectAll', 'invertSelection', 'deleteSelection', 'duplicate', 'bringToFront', 'bringForward', 'sendBackward', 'sendToBack', 'nudgeSelection', 'undo', 'redo', 'toggleBackground', 'toggleGrid', 'toggleFloatWindows'];
+        const characterOnlyNames = ['isDragging', 'isCancelableDrag', 'setMode', 'resetView', 'zoomStep', 'cancel', 'selectAll', 'invertSelection', 'deleteSelection', 'duplicate', 'bringToFront', 'bringForward', 'sendBackward', 'sendToBack', 'nudgeSelection', 'flipHorizontal', 'flipVertical', 'undo', 'redo', 'toggleBackground', 'toggleGrid', 'toggleFloatWindows'];
         const actions = Object.fromEntries(characterOnlyNames.map((name) => [name, () => true]));
         assert.doesNotThrow(() => new KeyboardShortcuts(actions, {}, { mode: EDITOR_MODE.CHARACTER }));
         const missingUndo = { ...actions, undo: undefined };

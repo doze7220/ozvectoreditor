@@ -116,6 +116,7 @@ import { ItemListRowDrag } from './wiring/ItemListRowDrag.js';
 import { CanvasArtCache } from './core/CanvasArtCache.js';
 import { CharacterPartEditor } from './edit/CharacterPartEditor.js';
 import { CharacterPartSelection } from './core/CharacterPartSelection.js';
+import { PART_FLIP_AXIS } from './core/CharacterPartTransformRules.js';
 import { normalizeItemName } from './core/ItemAttributeRules.js';
 import { CharacterCanvasLink } from './edit/CharacterCanvasLink.js';
 import { CharacterLibrary } from './edit/CharacterLibrary.js';
@@ -1909,6 +1910,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // キャラクターエディタのキーの実体。背景・グリッド・パネルを隠すはベクターエディタと同じ関数、ツール・拡大縮小・表示のリセットはCharacterViewWiring。
     // 選択・複製・削除・重なり順・矢印キーの実体は、選択（selectAll・invertSelection・cancelの選択の解除）が characterInputTracker の口、
     // 複製・削除・重なり順・矢印キーが characterPartEditor の口（どちらも履歴・保存への記録はcharacterPartEditorだけが行い、選択だけの変化は記録しない）。
+    // flipHorizontal・flipVerticalは、選んでいて表示しているパーツの反転（characterInputTracker.flipSelection。1枚は原点、複数は全体の外枠の中心。メニューも同じ経路）。
     // cancelは、キャンバスの拡大縮小・回転のドラッグの取りやめ（characterInputTracker.cancelTransformDrag。引き始めに戻して記録しない）、無ければ引いて置く進行（characterPartDrag）の取りやめ、
     // 無ければパーツの一覧の行のドラッグの取りやめ、無ければパーツの選択の解除（cancelの口はメニューを開いている間にEscで閉じるためにも要る）。
     // isCancelableDragは、キャンバスの拡大縮小・回転のドラッグと、引いて置く進行とパーツの一覧の行のドラッグだけ（選択の解除はEscで中断するドラッグではない。キャンバスのパーツを引く・範囲選択のドラッグ中はEscを受けない）
@@ -1951,6 +1953,8 @@ document.addEventListener('DOMContentLoaded', () => {
         sendBackward: () => characterPartEditor.reorderSelected(ShapeOrderOperation.SEND_BACKWARD),
         sendToBack: () => characterPartEditor.reorderSelected(ShapeOrderOperation.SEND_TO_BACK),
         nudgeSelection: (delta) => characterPartEditor.nudgeSelected(delta),
+        flipHorizontal: () => characterInputTracker.flipSelection(PART_FLIP_AXIS.HORIZONTAL),
+        flipVertical: () => characterInputTracker.flipSelection(PART_FLIP_AXIS.VERTICAL),
         cancel: () => characterInputTracker.cancelTransformDrag() || characterPartDrag.cancel() || characterPartListWiring.cancelRowDrag() || characterInputTracker.clearSelection(),
         undo: () => characterPartEditor.undo(),
         redo: () => characterPartEditor.redo(),
