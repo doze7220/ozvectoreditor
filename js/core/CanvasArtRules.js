@@ -3,6 +3,11 @@
  * 見えている図形から控えを組み立てる規則を、状態を持たない関数と定数として提供する（読み込みの状態は持たない）。
  */
 
+import { listVisibleShapes } from './ItemStateRules.js';
+import { listCompoundPaths, buildDrawUnits } from './CompoundPathRules.js';
+import { collectShapeOpacities, listGroupOpacityLayers } from './ShapeOpacityRules.js';
+import { listClipLayers } from './ClipGroupRules.js';
+
 /**
  * 絵の控えの状態の値（凍結）。
  * loading＝読み込み中（印も出さない）、ready＝描ける、empty＝見えている図形が無い、missing＝元のキャンバスが無い・読めない。
@@ -32,6 +37,41 @@ export const CANVAS_ART_STATUS = Object.freeze({
  * @property {Array<Object>} clipLayers 効いている切り抜きの層（`ClipGroupRules.listClipLayers` の結果）
  * @property {CanvasArtBounds|null} bounds 線を含む外枠（無ければ `null`）
  */
+
+/**
+ * 図形・フォルダの並び（`VectorModel.getItems()` と同じ形）から、パーツとして描く絵の控え（`ready` か `empty`）を組み立てる。
+ * 手本は `SpriteSerializer.serialize` の組み立ての順。描く単位の作り方は `CompoundPathRules.buildDrawUnits` に任せ、ここで数え直さない。
+ * 見えている図形が0個なら `empty`（ほかは空）。外枠は注入された `measureShapesBounds` の結果（`core/` は `io/` を import できないため）。
+ * @param {Array<Object>} items 図形・フォルダの並び（引数は書き換えない）
+ * @param {function(Array<Object>): (CanvasArtBounds|null)} measureShapesBounds 線を含む外枠を求める関数（`ShapeExtentReader.getShapesBounds`）
+ * @returns {CanvasArt} 新しい絵の控え
+ */
+export function buildCanvasArt(items, measureShapesBounds) {
+    const shapes = listVisibleShapes(items);
+    if (shapes.length === 0) {
+        return {
+            status: CANVAS_ART_STATUS.EMPTY,
+            shapes: [],
+            units: [],
+            shapeOpacities: new Map(),
+            compoundPaths: [],
+            clipLayers: [],
+            bounds: null,
+        };
+    }
+    const compoundPaths = listCompoundPaths(items);
+    const clipLayers = listClipLayers(items);
+    const units = buildDrawUnits(shapes, compoundPaths, listGroupOpacityLayers(items), clipLayers);
+    return {
+        status: CANVAS_ART_STATUS.READY,
+        shapes,
+        units,
+        shapeOpacities: collectShapeOpacities(items),
+        compoundPaths,
+        clipLayers,
+        bounds: measureShapesBounds(shapes),
+    };
+}
 
 /**
  * 読み込み中の絵の控え（凍結。配列・`Map` は空、`bounds` は `null`）。

@@ -229,7 +229,7 @@
         *   テスト（`CharacterPartRules.test.js`）：変換の値・点の行き来（往復で元へ戻る）・外枠の写し・外枠の和（`ready`・印・隠したパーツ・パーツ無しで `null`）・印の四角の範囲（`computePartMarkRect`。パーツの位置が中心・一辺が `PART_MARK_SIZE_PX / viewScale` で倍率を変えると大きさが変わる）・落とす位置（整数px・グリッドの丸め、原点から8px以内（倍率を変えて画面上の距離で判定）で(0, 0)、`Ctrl` で丸めない・合わせない、スナップOFF）。
         *   テスト（`CharacterPartRules.hit.test.js`）：手前のパーツが当たる・位置をずらしたパーツ（キャンバスの座標へ戻して当たる）・切り抜かれて見えない所は当たらず奥へ・複合パスの穴は当たらず奥へ・隠したパーツは当たらない・`empty`/`missing` の印（`openable`）・`loading` は当たらない・許容誤差が倍率で変わる。図形は `js/shapes/` の図形クラスを直接 import して作り、`resolveArt` は偽の関数で `CanvasArt` の形の値を返す（切り抜き・複合パスの材料は `listClipLayers`・`listCompoundPaths` で作る）。
 
-*   [ ] タスク3: 絵の控えの組み立てと控え（`CanvasArtRules.buildCanvasArt`・`CanvasArtCache`）と外枠の照会（`ShapeExtentReader.getShapesBounds`）
+*   [x] タスク3: 絵の控えの組み立てと控え（`CanvasArtRules.buildCanvasArt`・`CanvasArtCache`）と外枠の照会（`ShapeExtentReader.getShapesBounds`）
     *   **監査** : あり（新しい仕組み）
     *   **対象ファイル** :
         *   `./js/core/CanvasArtRules.js` : 更新
@@ -402,7 +402,11 @@
 
 ### タスク3: 絵の控えの組み立てと控え（`CanvasArtRules.buildCanvasArt`・`CanvasArtCache`）と外枠の照会（`ShapeExtentReader.getShapesBounds`）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/core/CanvasArtRules.js`：`buildCanvasArt(items, measureShapesBounds)` を追加（`ItemStateRules`・`CompoundPathRules`・`ShapeOpacityRules`・`ClipGroupRules` を import。0個は `empty`）。
+    *   `js/core/CanvasArtCache.js` 新規：`constructor`・`syncCanvases`・`resolve`・`handleModeChange`・`onChange`。世代に加え、識別子ごとの読み出しの札（`#pending`）で、一覧から消えた・作り直し前の読み出しの結果を捨てる。一覧が読み込み中の間は控えを捨てない。外枠・読み出しの失敗（reject・例外）は `MISSING_ART`。
+    *   `js/edit/ShapeExtentReader.js`：`getShapesBounds(shapes)` と先頭・クラスの JSDoc を追加。
+    *   テスト：`test/core/CanvasArtRules.test.js`・`test/core/CanvasArtCache.test.js` 新規、`test/edit/ShapeExtentReader.test.js` 追記。
+    *   `node --test` fail 0（7248件）、`node tools/check-rules.js` 終了コード0。
 
 ### タスク4: パーツを描く（`CharacterPartRenderer`）と `CanvasManager.render` の描く物の口
 *   **作業内容** :
@@ -469,3 +473,4 @@
 *   **目視で確かめてほしい所**：薄い絵の濃さ（50%）、「絵が無い」印（赤の破線の四角と名前）と空の印（灰色の点線の四角）の見分け、白・黒の背景での見え方、右の列の2枚のパネルの初めの高さ（「キャラクター」は5行、「キャンバス」が余り）、引いている間の一覧の行の薄さ。
 *   **当たりの許容誤差**：ベクターエディタの選択のツールの `inputTracker.hitTolerance`（5px）を注入で使う。輪郭の線の近く・塗った内側の判定は `PointHitRules.classifyPointHit` に見えている図形全部（ロックされた図形を含む。パーツの絵として見えるため）を渡す。
 *   **外枠の形（タスク2）**：絵の控えの `bounds` と `computePartsBounds`・`transformPartBounds` の外枠は、`SpriteSerializer` の `SpriteBounds` と同じ `{minX, minY, maxX, maxY}`（`CanvasArtRules` の typedef `CanvasArtBounds`。`io/` を型参照しないため写して書いた）。`computePartMarkRect` だけは計画どおり `{x, y, width, height}`。後のタスク（`computeFitView`・`CharacterPartRenderer`）はこの形を使うこと。
+*   **絵の控えの扱い（タスク3）**：`CanvasArtCache.syncCanvases` は一覧が読み込み中の間は控えを捨てない（`canvases` が空のため。`resolve` は `loading` を返す）。`resolve` の未読の読み出しは識別子ごとの札で重複を防ぐ（同じ識別子は1回）。組み立てで例外が出たときは `console.warn` して `MISSING_ART` にする。開いているキャンバスの控えは `handleModeChange(true)` まで作り直さない（キャラクターエディタの間は絵が変わらない前提）。`main.js` の配線（タスク9）では `syncCanvases` を初めに1回呼ぶこと（呼ぶまで `loading`）。

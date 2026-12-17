@@ -319,3 +319,17 @@ describe('ShapeExtentReader.getDrawUnitBounds', () => {
         assert.deepEqual(reader.getDrawUnitBounds(groupUnit), SpriteSerializer.computeShapesBounds(shapes));
     });
 });
+
+describe('ShapeExtentReader.getShapesBounds', () => {
+    it('渡した図形の線を含む外枠で、computeShapesBounds と同じ値（選択に依らない）', () => {
+        const { model, reader } = setup();
+        const shapes = model.getShapes();
+        assert.deepEqual(reader.getShapesBounds(shapes), SpriteSerializer.computeShapesBounds(shapes));
+        assert.deepEqual(reader.getShapesBounds([shapes[1]]), { minX: 99, minY: 99, maxX: 121, maxY: 131 });
+    });
+
+    it('空の配列なら null', () => {
+        const { reader } = setup();
+        assert.equal(reader.getShapesBounds([]), null);
+    });
+});
