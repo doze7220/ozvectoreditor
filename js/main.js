@@ -8,7 +8,9 @@ import { CanvasManager } from './core/CanvasManager.js';
 import { RulerRenderer } from './core/RulerRenderer.js';
 import { CanvasCursorTracker } from './core/CanvasCursorTracker.js';
 import { OperationMode } from './core/InputModes.js';
-import { InputTracker, WHEEL_ZOOM_STEP, hasCtrlModifier } from './core/InputTracker.js';
+import { InputTracker, hasCtrlModifier } from './core/InputTracker.js';
+import { WHEEL_ZOOM_STEP } from './core/CanvasInputRules.js';
+import { formatZoomReadout } from './core/StatusReadoutRules.js';
 import { ModifierKeyTracker } from './core/ModifierKeyTracker.js';
 import { PointerRefreshScheduler } from './core/PointerRefreshScheduler.js';
 import { KeyboardShortcuts } from './core/KeyboardShortcuts.js';
@@ -545,7 +547,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * ViewTransform・CanvasManager・VectorModelはDOMに触れない。
      */
     function syncZoomDisplay() {
-        zoomDisplayEl.textContent = `${Math.round(viewTransform.getScale() * 100)}%`;
+        zoomDisplayEl.textContent = formatZoomReadout(viewTransform.getScale());
     }
 
     // ビュー変換が変化したら倍率表示を更新する（再描画はrenderCurrentStateの登録で別途行われる）

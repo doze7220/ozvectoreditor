@@ -277,7 +277,7 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
         *   `EditorModeStorage` は例外を投げず、`getStorage` を注入できる形にする（`PngSizeStorage` と同じ）。`load()` は `resolveStoredEditorMode` を通した値を返す（読めないときもベクター）。
         *   テスト：表示する名前・次のモード・覚えた文字列の読み取り（知らない値・`null`）・切り替えの受理（キャンバスの側・キャラクターの側の `loading`・`busy` と、2つのドラッグ中の、どれか1つでも真なら偽）・タイトル・通知の有無・保存先が例外を投げるとき。
 
-*   [ ] タスク2: 画面の移動・拡大縮小の決まりを共用できる形へ分ける
+*   [x] タスク2: 画面の移動・拡大縮小の決まりを共用できる形へ分ける
     *   **監査** : あり（`InputTracker` から式を移す。動きを変えないことの確認）
     *   **対象ファイル** :
         *   `./js/core/CanvasInputRules.js`（新規）
@@ -455,7 +455,12 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
 
 ### タスク2: 画面の移動・拡大縮小の決まりを共用できる形へ分ける
 *   **作業内容** :
-    *   （未実施）
+    *   `js/core/CanvasInputRules.js` 新規：`WHEEL_ZOOM_STEP`（JSDocごと移動）・`resolveWheelZoomFactor`・`toCanvasScreenPoint`・`isPanPress`。
+    *   `js/core/InputTracker.js`：`WHEEL_ZOOM_STEP` の定義を除き、`getScreenCoordinate`・`handleWheel`・`handleMouseDown`（左ボタンの画面の移動の条件のみ）が `CanvasInputRules` を呼ぶ形へ。中ボタンの枝・判定の順・`#pressMode = null` は不変。`WHEEL_ZOOM_STEP` の再エクスポートはしていない。
+    *   `js/core/StatusReadoutRules.js`：`formatZoomReadout` を足し、先頭の責務定義へ倍率を追記。
+    *   `js/main.js`：`WHEEL_ZOOM_STEP` の import 元を `CanvasInputRules.js` に替え、`syncZoomDisplay` は `formatZoomReadout` を使う（import を足した）。
+    *   テスト：`test/core/CanvasInputRules.test.js` 新規、`test/core/StatusReadoutRules.test.js` に倍率の文字を追記。
+    *   `node --test` 全件合格（7046件）、`node tools/check-rules.js` 合格。
 
 ### タスク3: キャラクターエディタの画面の要素とモードごとの出し分け
 *   **作業内容** :

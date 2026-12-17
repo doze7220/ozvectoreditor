@@ -5,6 +5,7 @@
  */
 
 import { DragTracker } from './DragTracker.js';
+import { resolveWheelZoomFactor, toCanvasScreenPoint, isPanPress } from './CanvasInputRules.js';
 import { InputState, OperationMode, CANCELABLE_DRAG_STATES } from './InputModes.js';
 import { resolveEffectiveMode, dropsVertexSelection, startsWithSwapCtrl, keepsSwapCtrl, isSnapSuppressed, isReadoutSnapSuppressed } from './ModeSwapRules.js';
 import { isTextInputElement, isSpaceYieldedElement } from './FocusKeyYieldRules.js';
@@ -34,14 +35,6 @@ import { hitTestRotationZone, computeRotationCenter, computeRotationAngle, toRot
  * 型の正本はPointHitRules.jsのPointHit（handleもbodyIdもnullなら空白）。ここでは同じ名前の型の別名を定義し、本ファイルのJSDocから参照できるようにする。
  * @typedef {import('./PointHitRules.js').PointHit} PointHit
  */
-
-/**
- * ホイール1刻みあたりのズーム倍率（無次元）。拡大時はこの値を、縮小時はその逆数を
- * ViewTransform.zoomAt()のfactorとして渡す。
- * キーボードショートカットの拡大・縮小（main.js）でも同値を用いる（刻み幅を重複定義しないため共有する）。
- * @type {number}
- */
-export const WHEEL_ZOOM_STEP = 1.1;
 
 /**
  * クリックとドラッグを区別する移動量の閾値。スクリーン座標のCSSピクセル。
@@ -2134,7 +2127,7 @@ export class InputTracker {
             return;
         }
 
-        if (event.button === 0 && (this.#isSpacePressed || this.#effectiveMode === OperationMode.PAN)) {
+        if (event.button === 0 && isPanPress({ button: event.button, isSpacePressed: this.#isSpacePressed, mode: this.#effectiveMode })) {
             // パンの押下は今働くツールを決めない。前の押下の控えが残ると、続くclickで古いツールへ合わせ直してしまうため捨てる
             this.#pressMode = null;
             this.#beginPan(event);
@@ -2841,11 +2834,11 @@ export class InputTracker {
     handleWheel(event) {
         event.preventDefault();
 
-        if (event.deltaY === 0) {
+        const factor = resolveWheelZoomFactor(event.deltaY);
+        if (factor === null) {
             return;
         }
 
-        const factor = event.deltaY < 0 ? WHEEL_ZOOM_STEP : 1 / WHEEL_ZOOM_STEP;
         const { x, y } = this.getScreenCoordinate(event);
         this.viewTransform.zoomAt(x, y, factor);
 
@@ -4100,17 +4093,7 @@ export class InputTracker {
      * @returns {{x: number, y: number}} スクリーン座標
      */
     getScreenCoordinate(event) {
-        const rect = this.canvas.getBoundingClientRect();
-
-        // CSSでの表示サイズ（スクリーン座標のCSSピクセル）と実際のDOM要素サイズ（rect）の比率から
-        // CSSのズーム等による表示位置ズレを完全に吸収してスクリーン座標へ逆換算する
-        const scaleX = this.canvas.clientWidth / rect.width;
-        const scaleY = this.canvas.clientHeight / rect.height;
-
-        const x = (event.clientX - rect.left) * scaleX;
-        const y = (event.clientY - rect.top) * scaleY;
-
-        return { x, y };
+        return toCanvasScreenPoint(this.canvas, event);
     }
 
     /**

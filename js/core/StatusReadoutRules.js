@@ -1,5 +1,5 @@
 /**
- * 責務：ステータスバーの座標・大きさ・グリッドの表示の文字列の規則（文言・記号の唯一の定義箇所）と、
+ * 責務：ステータスバーの座標・大きさ・グリッド・倍率の表示の文字列の規則（文言・記号の唯一の定義箇所）と、
  * オプションバーの位置の欄も使う数字の形（小数第1位）を、DOMに触れない状態を持たない関数として提供する。
  * 数字の形の正本は`formatReadoutNumber`の1か所で、ステータスバーの座標・大きさと、位置・幅・高さの欄が同じ形になる。
  */
@@ -53,6 +53,15 @@ export function formatSizeReadout(bounds) {
     const w = bounds ? formatReadoutNumber(bounds.maxX - bounds.minX) : READOUT_TEXT.NONE;
     const h = bounds ? formatReadoutNumber(bounds.maxY - bounds.minY) : READOUT_TEXT.NONE;
     return `${READOUT_TEXT.WIDTH} ${w}${READOUT_TEXT.SEPARATOR}${READOUT_TEXT.HEIGHT} ${h}`;
+}
+
+/**
+ * 表示の倍率の表示文字列を返す。百分率に直して四捨五入した整数にする。
+ * @param {number} scale - 表示の倍率（1が100%）
+ * @returns {string} 例：`100%`・`110%`
+ */
+export function formatZoomReadout(scale) {
+    return `${Math.round(scale * 100)}%`;
 }
 
 /**

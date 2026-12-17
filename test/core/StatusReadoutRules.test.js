@@ -7,7 +7,8 @@ import {
     formatReadoutNumber,
     formatCursorReadout,
     formatSizeReadout,
-    formatGridReadout
+    formatGridReadout,
+    formatZoomReadout
 } from '../../js/core/StatusReadoutRules.js';
 
 describe('formatReadoutNumber', () => {
@@ -82,5 +83,14 @@ describe('formatGridReadout', () => {
         assert.equal(formatGridReadout(NaN), 'グリッド: —');
         assert.equal(formatGridReadout(Infinity), 'グリッド: —');
         assert.equal(formatGridReadout(undefined), 'グリッド: —');
+    });
+});
+
+describe('formatZoomReadout', () => {
+    it('百分率に直して四捨五入した整数にする', () => {
+        assert.equal(formatZoomReadout(1), '100%');
+        assert.equal(formatZoomReadout(1.1), '110%');
+        assert.equal(formatZoomReadout(0.333), '33%');
+        assert.equal(formatZoomReadout(2.5), '250%');
     });
 });
