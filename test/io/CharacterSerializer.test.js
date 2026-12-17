@@ -91,8 +91,11 @@ test('readRecord: parts があって配列でない → null', () => {
     }
 });
 
-test('readRecord: parts の要素は中身を解釈せず並びのまま持つ', () => {
-    const parts = [{ a: 1 }, 'x', 3, null, [1, 2]];
+test('readRecord: パーツの形の値は並びのまま持つ', () => {
+    const parts = [
+        { id: 'a', canvasId: 'c1', canvasName: 'n1', name: 'N', visible: false, x: 1, y: 2 },
+        { id: 'b', canvasId: 'c2', canvasName: '', name: null, visible: true, x: 0, y: -3 }
+    ];
     const document = { format: 'oz-vector-editor-character', version: 1, parts };
     assert.deepEqual(readRecord(makeRaw({ document })).document.parts, parts);
 });
@@ -103,11 +106,11 @@ test('readRecord: 複製できない値を含む parts → null', () => {
 });
 
 test('readRecord: 引数を書き換えず、読んだ値を変えても元が変わらない', () => {
-    const raw = makeRaw({ document: { format: 'oz-vector-editor-character', version: 1, parts: [{ x: { y: 1 } }] } });
+    const raw = makeRaw({ document: { format: 'oz-vector-editor-character', version: 1, parts: [{ id: 'a', canvasId: 'c', extra: { y: 1 } }] } });
     const snapshot = JSON.parse(JSON.stringify(raw));
     const record = readRecord(raw);
     assert.deepEqual(raw, snapshot);
-    record.document.parts[0].x.y = 99;
+    record.document.parts[0].extra.y = 99;
     record.document.parts.push('added');
     record.name = 'changed';
     assert.deepEqual(raw, snapshot);

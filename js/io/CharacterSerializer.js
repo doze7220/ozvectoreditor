@@ -22,17 +22,32 @@ const CHARACTER_FORMAT = 'oz-vector-editor-character';
  *   1. 本定数を+1する
  *   2. `readRecord`に、旧版の記録を新しい形へ直す読み取りを足す（旧版の値を壊さず、引数は書き換えない）
  *   3. `createEmptyDocument`が新しい版を返すことを、テストで確かめる
- * なお現時点の`parts`の要素は、中身を解釈せず並びのまま持つ。
+ * `parts`の要素は`CharacterPart`の決まりで読む（プレーンなオブジェクトでない・`id`か`canvasId`が空でない文字列でない要素は捨てる。
+ * 前の要素と同じ`id`の要素は捨てる。知っているキーは既定の値で補い、知らないキーはそのまま残す）。
+ * パーツの値のキーを足す手順: `CharacterPart`に足し、`readPart`に既定の値の補いを足し、`createPart`に足す（キーと既定の値の持ち主はこの2つだけ）。
  * @type {number}
  */
 const CHARACTER_FORMAT_VERSION = 1;
+
+/**
+ * パーツ：キャラクターに置いた、元のキャンバス（スプライト）1つ分の置き方。図形のデータは持たない。
+ * パーツを作る所は`createPart`だけ。並び（`CharacterDocument.parts`）が重なり順（後ろほど手前）。
+ * @typedef {Object} CharacterPart
+ * @property {string} id 識別子（空でない文字列。1つのキャラクターの中で重ならない）
+ * @property {string} canvasId 元のキャンバスの識別子（空でない文字列）
+ * @property {string} canvasName 元のキャンバスの名前の控え（既定は空文字列）。元が見つからないときに出す
+ * @property {string|null} name パーツの名前（`null`は元のキャンバスの名前で出す。空文字列・文字列でない値は`null`として読む）
+ * @property {boolean} visible 表示するか（既定は`true`）
+ * @property {number} x 元のキャンバスの原点(0, 0)を置く、キャラクターのx座標（有限の数。既定は0）
+ * @property {number} y 同じく、キャラクターのy座標（有限の数。既定は0）
+ */
 
 /**
  * キャラクターの中身（記録の`document`）。
  * @typedef {Object} CharacterDocument
  * @property {string} format 形式の識別子（`oz-vector-editor-character`）
  * @property {number} version 版（整数）
- * @property {Array<*>} parts パーツの並び（この版では中身を解釈せず、並びのまま持つ）
+ * @property {Array<CharacterPart>} parts パーツの並び（後ろほど手前）
  */
 
 /**
@@ -78,6 +93,64 @@ function cloneParts(parts) {
 }
 
 /**
+ * 有限の数なら、そのまま。そうでなければ`fallback`。
+ * @param {*} value 調べる値
+ * @param {number} fallback 既定の値
+ * @returns {number}
+ */
+function readFiniteNumber(value, fallback) {
+    return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+}
+
+/**
+ * 複製済みのパーツ1つを読む。知っているキーは既定の値で補い、知らないキーはそのまま残す。
+ * @param {*} part 複製済みの要素
+ * @returns {CharacterPart|null} プレーンなオブジェクトでない・`id`か`canvasId`が空でない文字列でない要素は`null`
+ */
+function readPart(part) {
+    if (!isPlainObject(part) || !isNonEmptyString(part.id) || !isNonEmptyString(part.canvasId)) {
+        return null;
+    }
+    return {
+        ...part,
+        canvasName: typeof part.canvasName === 'string' ? part.canvasName : '',
+        name: isNonEmptyString(part.name) ? part.name : null,
+        visible: typeof part.visible === 'boolean' ? part.visible : true,
+        x: readFiniteNumber(part.x, 0),
+        y: readFiniteNumber(part.y, 0)
+    };
+}
+
+/**
+ * 複製済みのパーツの並びを読む。読めない要素と、前の要素と同じ`id`の要素は捨てる。
+ * @param {Array<*>} parts 複製済みの並び
+ * @returns {Array<CharacterPart>}
+ */
+function readParts(parts) {
+    const result = [];
+    const ids = new Set();
+    for (const element of parts) {
+        const part = readPart(element);
+        if (part === null || ids.has(part.id)) {
+            continue;
+        }
+        ids.add(part.id);
+        result.push(part);
+    }
+    return result;
+}
+
+/**
+ * パーツを作る（パーツを作る所はここだけ。`edit/`は`io/`を import できないので、注入で受ける）。
+ * キーと既定の値の持ち主はここと`readPart`だけ。
+ * @param {{id: string, canvasId: string, canvasName: string, x: number, y: number}} values 識別子・元のキャンバス・置く位置
+ * @returns {CharacterPart} `name`は`null`、`visible`は`true`
+ */
+export function createPart({ id, canvasId, canvasName, x, y }) {
+    return { id, canvasId, canvasName, name: null, visible: true, x, y };
+}
+
+/**
  * 新しい（空の）キャラクターの中身を作る。
  * @returns {CharacterDocument} 現行版の、パーツが無い中身
  */
@@ -93,6 +166,8 @@ export function createEmptyDocument() {
  *   - `document.format`が違う、`version`が整数でない・1未満・現行版より大きい → `null`
  *   - `projectId`が文字列でない → 空文字列／`updatedAt`が有限の数でない → 0／`parts`が無い → 空の並び
  *   - `parts`があって配列でない（または複製できない値を含む） → `null`
+ *   - `parts`の要素は複製の後に`CharacterPart`として読む：プレーンなオブジェクトでない・`id`か`canvasId`が空でない文字列でない要素、
+ *     前の要素と同じ`id`の要素は捨てる／知っているキーは既定の値で補い、知らないキーはそのまま残す
  * `null`の記録は、呼び出し側が警告して一覧に出さない（保存先からは消さない・書き換えない）。
  * @param {*} raw 保存先から読んだ値
  * @returns {CharacterRecord|null} 読めない記録は`null`
@@ -121,6 +196,7 @@ export function readRecord(raw) {
         if (parts === null) {
             return null;
         }
+        parts = readParts(parts);
     }
     return {
         id: raw.id,

@@ -202,7 +202,7 @@
 ## 3. タスクリスト
 共通：どのタスクも、終わりに `node --test`（`fail 0`）と `node tools/check-rules.js`（終了コード0）を通し、画面が起動時にエラーにならない形で終える。作る・変える関数・クラス・typedef に JSDoc を書き（新しい `.js` の先頭行は「責務:」で始まる3行以内の責務定義）、REQ・RES・Phase の番号をソースに書かない。開発資料に影響が出るときは2章の「更新予定」へ追記する（資料本体は直さない）。終わったら4章の自分の欄を書き、3章の自分のタスクを [x] にする。
 
-*   [ ] タスク1: パーツの値の形・読み取り・作る関数（`CharacterSerializer`）
+*   [x] タスク1: パーツの値の形・読み取り・作る関数（`CharacterSerializer`）
     *   **監査** : あり（保存の形の変更）
     *   **対象ファイル** :
         *   `./js/io/CharacterSerializer.js` : 更新
@@ -389,7 +389,9 @@
 
 ### タスク1: パーツの値の形・読み取り・作る関数（`CharacterSerializer`）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/io/CharacterSerializer.js`：typedef `CharacterPart` を足し、`CharacterDocument.parts` を `Array<CharacterPart>` にした。内部関数 `readFiniteNumber`・`readPart`・`readParts` を足し、`readRecord` で複製の後に `readParts` を通す（捨てる要素・同じ `id` の後の要素を捨てる・既定の値で補う・知らないキーを残す）。`createPart` を export。`CHARACTER_FORMAT_VERSION` の JSDoc の「中身を解釈せず」の文をパーツの決まりと足す手順に書き換え（版は1のまま）。`readRecord` の JSDoc にパーツの決まりを追記。
+    *   `test/io/CharacterSerializer.parts.test.js` 新規（既定の値・壊れた値・捨てる要素・知らないキー・引数不変・`createPart`）。`test/io/CharacterSerializer.test.js` の2件をパーツの形の値で書き直した。
+    *   `node --test` fail 0、`node tools/check-rules.js` 終了コード0。
 
 ### タスク2: パーツの変換・落とす位置・当たり・外枠の規則（`CharacterPartRules`）と絵の控えの状態の値（`CanvasArtRules` の定数）
 *   **作業内容** :
