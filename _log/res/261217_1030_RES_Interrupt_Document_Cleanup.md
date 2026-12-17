@@ -162,7 +162,7 @@ for title in titles:
         *   元63〜120行の空でない56行を CLOSED の「2章Bから」へそのまま移す。
         *   STATUS の2章Bを、タスク2の欄の6項目に置き換える。区分の説明（元60行）の次に、案の1行を足す。
         *   元60〜120行の範囲で照合し、結果をタスク2の欄に書く。
-*   [ ] タスク3: 2章Cの仕分け
+*   [x] タスク3: 2章Cの仕分け
     *   **監査** : あり（残した項が REQ の表のとおりか・文が実コードと合うかを見る）
     *   **対象ファイル** :
         *   `./_doc/COWORK_STATUS.md` : 更新（2章Cだけ）
@@ -345,21 +345,21 @@ Bには、決めたとおりのふるまいは書かない。違和感の報告�
   * **モーフィング**：`Rect`・`Ellipse`・`Path`の`draw`の`t`引数は未使用。モーフィングのPhaseで対応する。
   * **性能**（図形・点・半透明が極端に多いときに重くなりうる所）：
     * 当たり判定と吸い付き：曲線の区間・複合パス・切り抜きの内側の判定、端点と頂点への吸い付きの照会、ヒゲの当たり（カーソルが動くたびに求め直す）。
-    * 表示の同期：図形が変わる通知のたびの、オプションバー・ステータスバー・図形の一覧。矢印キーの微調整の記録。カーソルが動くたびの定規の描き直し。
+    * 表示の同期：図形が変わる通知のたびの、オプションバー・ステータスバー（図形の一覧は1フレームに1回）。矢印キーの微調整の記録。カーソルが動くたびの定規の描き直し。
     * 描画：不透明度が100%未満の図形・フォルダ、半透明で出している選んでいない図形（描くたびに画面外のキャンバスを作る）。フリーハンドで引いている間の2回ずつの描き直し。
   * **弧の角度編集を入れるとき**：`Ellipse.intersectsRect`は角度が固定の前提なので、`draw`と同じ角度の正規化をする。角度は作業データに無い（`type`で決まる）ので、保存して版を上げ、`test/io/DocumentSerializer.roundtrip.test.js`に角度を変えた状態を足す。
-  * **極端な座標**：定規の目盛り（`js/core/RulerTickRules.js`）とグリッドの線（`js/core/CanvasManager.js`）の計算は、座標が極端に大きい（1e20など）とループが止まらないおそれがある（未対処）。
+  * **極端な座標**：定規の目盛り（`js/core/RulerTickRules.js`）とグリッドの線（`js/core/CanvasManager.js`）の計算は、座標が極端に大きい（1e20など）とループが止まらないおそれがある（表示倍率の下限・上限の内側の通常のパンでは起きない。未対処）。
   * **まとめの鍵**：続けた操作を取り消し1件にまとめる鍵（`HistoryManager.commitEdit`の引数）を使う操作を足すときは、鍵に「どの対象か」を必ず含める（含めないと、関係の無い操作が1件に畳まれる）。
   * **入力欄・小窓を足すとき**（キーを譲る規則は`js/core/FocusKeyYieldRules.js`のJSDoc）：
     * `select`はテキスト入力扱いされず、フォーカス中もショートカットが働き、`Tab`はパネルを隠す。
     * ボタンに`aria-pressed`を付けると、フォーカス中の`Space`はそのボタンを押す。付けなければパンになる。
-  * **不透明度の上限100の写し**：`js/core/ItemAttributeRules.js`・`js/core/OpacityLayerRenderer.js`・`js/edit/OpacityFieldRules.js`・`js/io/SpriteSerializer.js`・`js/io/CodeExporter.js`（`DRAW_SOURCE`）の5か所。値・受理の範囲を変えるときは同時に直す。
+  * **図形・フォルダの不透明度の上限100の写し**：`js/core/ItemAttributeRules.js`・`js/core/OpacityLayerRenderer.js`・`js/edit/OpacityFieldRules.js`・`js/io/SpriteSerializer.js`・`js/io/CodeExporter.js`（`DRAW_SOURCE`）の5か所。値・受理の範囲を変えるときは同時に直す。
   * **確認用ページの要素の数…**（元142行をそのまま）
   * **書き出したJSの共有**：既定のexportの`elements`はモジュール内のデータと共有するので、ゲーム側が中身を書き換えると`draw`の結果も変わる。
   * **ステータスバーに項目を足すとき**：1280px幅・名前「無題 1」・100%で、左側の表示の右端が約512px、右側のまとまりの左端が約983pxで、間に約470pxある（2026-12-17にブラウザで実測）。右側のまとまりは右寄せ。
   * **掃除の候補**（名前だけの一覧。該当ファイルを触るREQで、消すか直すかを決める）：
     * テストだけが使う：`VectorModel.getInsertTargetId()`、`js/edit/FillGradientRules.js`の`placeSampledFillGradient`。
-    * 働いていない枝：`js/shapes/PathJoinRules.js`のツールの種類の表の`line`の列（どの行も偽）、全図形で真になった`isFillable()`の絞り込み（`js/edit/StylePanelRules.js`・`js/core/CompoundPathRules.js`・`js/edit/ShapeStyleEditor.js`）。
+    * 働いていない枝：`js/shapes/PathJoinRules.js`のツールの種類の表の`line`の列（どの行も偽）、全図形で真になった`isFillable()`の絞り込み（`js/edit/StylePanelRules.js`・`js/core/CompoundPathRules.js`）。
     * 写し・名前・コメント：種類で id を分ける式（`js/core/VectorModel.js`・`js/core/ItemAttributeRules.js`。`GroupTreeRules.itemIdOf`へ寄せる）、`DisplayState`の`floatWindows…`の名前、`FocusKeyYieldRules`の「これらのtypeのinput要素は無い」（名前のぶつかりの小窓にチェックボックスがある）。
   * **テストを触るときの注意**：題名に残る経緯の言い方（「今までの」「版3」「Phase n」「塗れない」など）は、そのファイルを触るREQで直す。`index.html`のCSSのコメントに`<button`と`data-sprite-icon="`を並べて書かない（`test/core/SpriteIconRules.list.test.js`が`<style>`の中を除かずに読むため）。
   * **確認項目の書き方（REQを書くとき）**：選択・移動・キーの実際のふるまいを実コードで確かめてから書く。数値の欄にフォーカスがある間は、ショートカットがすべて働かない。
@@ -373,12 +373,12 @@ Bには、決めたとおりのふるまいは書かない。違和感の報告�
     *   大きいファイル：`wc -l`（4223・2556・1771・1516）、順序の保証 `js/edit/CanvasLibrary.js` 84〜、順の制約 `js/main.js` 601〜602。
     *   モーフィング：`js/shapes/Rect.js` 95・`Ellipse.js` 143・`Path.js` 323。
     *   性能：`js/shapes/Path.js` 50（100分割）・`js/core/CompoundPathRules.js` 347・`js/core/OpacityLayerRenderer.js` 35・`js/core/CanvasManager.js` 957・`js/main.js` 509（定規）・1067〜1189（同期）。そのほかは元125行（性能の項）と2章Bの引き継ぎ3件を縮めたもの。
-    *   弧：`js/shapes/Ellipse.js` 81〜85・671〜。極端な座標：`js/core/RulerTickRules.js` 42・`js/core/CanvasManager.js` 1007・1012。
+    *   弧：`js/shapes/Ellipse.js` 81〜85・671〜。極端な座標：`js/core/RulerTickRules.js` 42・`js/core/CanvasManager.js` 1007・1012、「通常のパンでは起きない」は元162行。
     *   まとめの鍵：`js/core/HistoryManager.js` 148〜168・`js/core/NudgeTargetRules.js` 40〜46。
     *   入力欄：`js/core/FocusKeyYieldRules.js` 24〜90、`js/core/KeyboardShortcuts.js` 171〜174（`Tab`）。
     *   上限100：`ItemAttributeRules.js` 24・`OpacityLayerRenderer.js` 18・`OpacityFieldRules.js` 11・`SpriteSerializer.js` 443・`CodeExporter.js` 478。
     *   JSの共有：`js/io/CodeExporter.js` 620（`{ ...spriteData, draw }`）。ステータスバー：`index.html` 849〜・2056〜2082（幅の数字はREQの実測の値）。
-    *   掃除の候補：`VectorModel.js` 566・1097、`FillGradientRules.js` 295、`PathJoinRules.js` 765・789〜791、`isFillable()` は `Line.js` 66・`Rect.js` 72・`Path.js` 194・`Ellipse.js` 119（どれも `return true`）、`ItemAttributeRules.js` 173、`DisplayState.js` 63、`FocusKeyYieldRules.js` 47、`index.html` 2114。`GroupSelectionRules.js` は今 `itemIdOf` を使う（102行）ので、写しはREQのとおり2か所。
+    *   掃除の候補：`VectorModel.js` 566・1097、`FillGradientRules.js` 295、`PathJoinRules.js` 765・789〜791、`isFillable()` は `Line.js` 66・`Rect.js` 72・`Path.js` 194・`Ellipse.js` 119（どれも `return true`）、絞り込みは `js/edit/StylePanelRules.js` 274・507 と `js/core/CompoundPathRules.js` 375、`ItemAttributeRules.js` 173、`DisplayState.js` 63、`FocusKeyYieldRules.js` 47、`index.html` 2114。`GroupSelectionRules.js` は今 `itemIdOf` を使う（102行）ので、写しはREQのとおり2か所。
     *   テスト：`test/core/SpriteIconRules.list.test.js` 41（`<!-- -->` だけを除く）。数値の欄：`js/core/KeyboardShortcuts.js` 344・374。
     *   検査コマンド：`tools/check-rules.js` の `findJsdocTargets` の JSDoc（フィールドの見落とし）と元169行。実行時に、元169行のほかの見落とし2つ（責務定義のすぐ後の宣言・存在しないファイルへのimport）もそのソースで確かめる。
 *   **移す理由の確かめ**（REQ 要件4の23項。どれも同じ注意が書いてある場所にある、または今と合わない）：
@@ -411,7 +411,30 @@ Bには、決めたとおりのふるまいは書かない。違和感の報告�
 
 *   **1つの行を分けて扱うもの**：元126行は前半（当たり判定の近似）を移し、後半（`intersectsRect`）を弧の角度の項へ縮めて入れた。元147行は「書き出したJSの共有」、元151・153・164・175行は「掃除の候補」、元155行は「ステータスバー」、元161・168・174行は「大きいファイル」、元162行は「極端な座標」へ縮めて入れた。縮めた行も、元の行はすべて CLOSED へ移す。
 *   **作業内容** :
-    *   （実行時に記入）
+    *   実施済み（2026-12-17）。
+        *   元122〜175行のうち142・170行を除く52行を CLOSED 末尾の新しい章「2章Cから」へ元のまま移した（バイト列で追記、CRLF。章の見出し1つ・区分は 1章から・2章Bから・2章Cから の3つ）。
+        *   STATUS の2章Cを案の29行（元121行の見出しの次から。元142・170行はそのまま）に置き換えた（LFのまま）。大きいファイルの行数を `wc -l` で数え直した：4223・2556・1771・1516（案のとおり）。
+        *   照合：元14〜175行の空でない行（見出し・`---`を除く）は STATUS か CLOSED のどちらかに全て在る（行き先の無い行0件）。CLOSED の「2章Cから」は52行で、元の行と順番まで一致（1章から40・2章Bから56も一致）。`node --test`：tests 7021・pass 7021・fail 0。`node tools/check-rules.js`は違反0件。`git ls-files --eol`：STATUS は w/lf、CLOSED は w/crlf。
+        *   根拠の確かめ（項ごとに開いた所と結果。合わない文は4件あり直した（掃除の候補の括弧の`ShapeStyleEditor.js`・性能の表示の同期の図形の一覧・極端な座標の「通常のパンでは起きない」の欠け・不透明度が図形・フォルダの話と分かる書き方）。ほかは文と合った。環境や実測の値でコードでは確かめられないものは「注」に書く）：
+            *   大きいファイル：`wc -l`で4223・2556・1771・1516。`js/core/InputTracker.js` 735・748・757・767・782・800・1851 の JSDoc が「状態の所有者を分けるときも遷移のたびに消す対応を崩さない」で、`InputState`の所有者の設計を先に、は合う。状態に依らない操作の置き場は、同ファイル先頭の責務定義が公開する操作を「状態依存の操作」に限っていることと合う。`js/edit/CanvasLibrary.js` 84〜85 が「自動保存の確定と切り替え処理の順序保証が、同じprivate状態を同期区間内で読み書きする密結合のため。分けると順序保証が崩れやすい」で合う。`js/main.js` 601〜602 が「通知の呼ばれる順に効くため、この位置（6.の後・7.の前）を動かさないこと」で合う。`main.js`の自動テストが無いことは、`test/`に`main.js`を対象にしたファイルが無いことで確かめた（`test/edit/ShapeStyleEditor.test.js`・`VisibilityAndLock.flow.test.js`は文中に出るだけ）。宣言の順は`styleEyedropper` 272 が `new InputTracker` 307 より前で合う。
+            *   モーフィング：`js/shapes/Rect.js` 95・`Ellipse.js` 143・`Path.js` 323 の `t` が「使わない引数」。合う。
+            *   性能：`js/shapes/Path.js` 50 の `SMOOTH_SEGMENT_SAMPLE_COUNT = 100`。`js/core/CompoundPathRules.js` 347 の JSDoc が「中の図形すべての`isInsideOutline`（曲線は100分割の多角形）を毎回調べる」。`js/core/ClipGroupRules.js` 3 が`isInsideOutline`を読む（切り抜きの内側）。ヒゲの当たりは `js/core/InputTracker.js` 3225〜3233 の `#findBezierHandle` が呼ぶたびに `collectBezierHandles` で一覧を作り直し、カーソルの形の判定からも呼ばれる（1875・2043）。吸い付きの照会は `js/shapes/EndpointSnapRules.js` 68・148・194 と `js/shapes/VertexSnapRules.js` 38 が `toJSON()` を読む。表示の同期は `js/main.js` 1067・1126・1168・1189・1223・1260（`model.onChange`ごと）、`js/wiring/DisplayWiring.js` 75・149（ステータスバー）、`js/wiring/ItemListWiring.js` 46（一覧の同期。注：`model.onChange`を1フレームにまとめて行う。案の「通知のたびの」は、通知ごとに同期が予約されるという意味で合うが、実際の同期は1フレームに1回）。矢印キーの微調整の記録は `js/core/HistoryManager.js` 146・162・177・185（`capture`と`JSON.stringify`の比較）と `js/core/NudgeTargetRules.js` 40〜46（呼び出し元は`NudgeEditor`だけ）。定規は `js/main.js` 507〜509（`cursorTracker.onChange(renderRulers)`）。描画は `js/core/OpacityLayerRenderer.js` 35 が画面外のキャンバスを毎回作る、`js/core/CanvasManager.js` 957 が選んでいない図形を `DIM_UNSELECTED_OPACITY` で描く。フリーハンドの2回の描き直しは `js/core/InputTracker.js` 2652〜2659（`#showSnap`→`model.setSnapPoint`/`clearSnapPoint`→通知、`notifyFreehandTraceChange`→`js/main.js` 357 の `renderCurrentState()`）で合う。
+            *   弧の角度編集：`js/shapes/Ellipse.js` 81〜85 が角度を `type` で固定（円は0・弧はπ、終了は2π）。`toJSON`・`fromJSON` の JSDoc（770〜779）が角度を保存せず`type`から求めると書く。`intersectsRect`（655〜676）は`draw`と同じパラメータ化で`startAngle`・`endAngle`をそのまま使う（角度の正規化はしない）ので、角度編集を入れるときに`draw`と同じ正規化をする、という案は合う。`test/io/DocumentSerializer.roundtrip.test.js`は在る。
+            *   極端な座標：`js/core/RulerTickRules.js` 42 の `for (let i = Math.ceil(minValue / minorSpacing); i * minorSpacing <= maxValue; i++)` と、`js/core/CanvasManager.js` 1007・1012 の同じ形のループ。座標が極端に大きいと `i` が増えても `i * spacing` が変わらず止まらない形で、案と合う（「未対処」はコードに対処が無いことで確かめた）。
+            *   まとめの鍵：`js/core/HistoryManager.js` 148〜168 の JSDoc が、鍵が同じなら直前のエントリへ畳むと書く。`js/core/NudgeTargetRules.js` 40〜46 が鍵に対象（種類・図形の並び・頂点の並び）を含めると書く。合う。
+            *   入力欄・小窓：`js/core/FocusKeyYieldRules.js` 24〜90。`isTextInputElement`の JSDoc が「select要素を含むそれ以外は対象外」。`isSpaceYieldedElement`が`aria-pressed`を持つ`button`で真。`js/core/KeyboardShortcuts.js` 171〜174 が「テキスト入力扱いの欄・Spaceで操作する入力部品にフォーカスがある間は`Tab`がフォーカスの移動」「ボタン・フォーカスなしでは隠す/出す」。`select`は両方に当たらないので`Tab`はパネルを隠す。合う。
+            *   不透明度の上限100：`js/core/ItemAttributeRules.js` 24（`OPACITY_FULL = 100`）、`js/core/OpacityLayerRenderer.js` 18、`js/edit/OpacityFieldRules.js` 11（`OPACITY_MAX = 100`）、`js/io/SpriteSerializer.js` 443、`js/io/CodeExporter.js` 478（`DRAW_SOURCE`の文字列の中の`value <= 100`）。5か所とも合う。
+            *   確認用ページの要素の数（元142行をそのまま）：`js/check/SpriteCheckInspector.js` 87 が最上位の`spriteData.elements.length`を数える。合う。
+            *   書き出したJSの共有：`js/io/CodeExporter.js` 620 が `export default { ...spriteData, draw };`（浅いコピーで`elements`を共有）。合う。
+            *   ステータスバー：`index.html` 839 のコメントと 866 の `.status-bar-right` が、右側のまとまりだけ右寄せ（`margin-left: auto`）。2056〜2082 の左右の並び。合う。注：約512px・約983px・約470pxは、REQ 90行に書かれた2026-12-17のブラウザでの実測の値で、コードでは確かめられない（そのまま使った）。
+            *   掃除の候補：`js/core/VectorModel.js` 566 の `getInsertTargetId()` は`js/`に呼び出し元が無く（JSDocにもそう書く）、`test/core/SelectionRules.test.js`・`VectorModel.groupSelection.test.js`・`VectorModel.insertTarget.test.js`が使う。`js/edit/FillGradientRules.js` 295 の `placeSampledFillGradient` は`js/`の他に使う所が無く、`test/edit/FillGradientRules*.test.js`が使う。`js/shapes/PathJoinRules.js` 765・789〜791 の `line: false` が3行とも偽（JSDocに「今はどの行も偽」）。`isFillable()`は `Line.js` 66・`Rect.js` 72・`Path.js` 194・`Ellipse.js` 119 が全て `return true`。絞り込みは `js/edit/StylePanelRules.js` 274・507、`js/core/CompoundPathRules.js` 375（注：`js/edit/ShapeStyleEditor.js`は386・653の JSDoc が「`isFillable()`が真の形」と書くだけでコードの呼び出しは無いので、案の括弧から外した）。種類で id を分ける式：`js/core/VectorModel.js` 1097、`js/core/ItemAttributeRules.js` 173 に在り、`js/core/GroupSelectionRules.js` 6・102 は`itemIdOf`（`js/core/GroupTreeRules.js` 15）を使う。`js/core/DisplayState.js` 63 の `#floatWindowsVisible`（2・8・15行の JSDoc も`floatWindows…`の名前）。`js/core/FocusKeyYieldRules.js` 47 の「現在、これらのtypeのinput要素は無い」と、`index.html` 2114 の `<input type="checkbox" id="canvas-conflict-apply-rest">` が食い違う。合う（案はこの食い違いを書いている）。
+            *   テストを触るときの注意：`test/core/SpriteIconRules.list.test.js` 41 が `<!-- … -->` だけを除き、`<button\b[^>]*>` を探して`data-sprite-icon`を読む。`<style>`の中は除かないので、CSSのコメントに`<button`と`data-sprite-icon="`を並べると拾う。合う。
+            *   確認項目の書き方：`js/core/KeyboardShortcuts.js` 343〜345・372〜376 の手順1・2（`isComposing`・`isTextInputElement`で何もしない）。数値の欄は`type="number"`でテキスト入力扱い（`FocusKeyYieldRules`の`TEXT_INPUT_TYPES`）。合う。
+            *   動作確認のやり方：`js/core/DragTracker.js` 19・38〜40 が`mousemove`の`buttons`で解放を検知すると書く。合う。注：強制再読み込み（`Ctrl`+`F5`）・表示倍率100%で座標が整数になること・110%で見ることは、ブラウザでの操作の話で、コードでは確かめられない（元の文のまま、案のとおり）。
+            *   資料の行末と字数の数え方：`git ls-files --eol`で STATUS が `w/lf`・CLOSED が `w/crlf` なのを実測した。合う。注：Git Bashの`wc -m`の件は環境の話で、コードでは確かめられない（元の文のまま）。
+            *   `.claude/` の下は…（元170行をそのまま）：変更していない。
+            *   検査コマンドの見落とし：`tools/check-rules.js` 443〜445 の JSDoc が「`;`の無いフィールドの次のメンバーは見落とす」。`checkJsdoc`（568〜578）は直前の字句が`/**`で始まるブロックコメントなら有りと数えるので、責務定義のすぐ後の宣言は見落とす。`checkImports`（848〜863）は、`ref.target`が相対パスで、向きの表に当たれば通し、ファイルの存在は調べない（`known`は表の列挙の古さの検査にだけ使う）ので、存在しないファイルへのimportは見落とす。`.claude/agents/oz-auditor.md` 37〜41 が、検査コマンドが見る宣言のJSDocは判定しないと書く。3つとも合う。
+        *   移す理由の確かめ（23項）：計画時の確認のまま。今回は、移した項の確かめ先のうち残した案の文に関わるもの（`js/main.js` 601〜602、`js/shapes/Path.js`・`Ellipse.js`・`Rect.js`の`t`など）だけを上で開き直した。移す項そのものの再確認はこのタスクの範囲外とした。
 
 ### タスク4: 3〜5章と冒頭、CLOSED の冒頭の1か所
 *   **冒頭の「このファイルについて」の案**（元7〜9行は残し、9行目の次に足す）：
@@ -531,3 +554,4 @@ HTML5 Canvas と Vanilla JS（ES Modules）で動く、ゲーム用のベクタ�
 *   **4章に残す直近の1件（元203行）は918字**で、新しく足す「完了の記録は1件3行まで」に比べて長いが、REQのとおり元の文のまま残す（次のクローズでCLOSEDへ移る）。
 *   **ステータスバーの幅の数字**（約512px・約983px・約470px）は、REQに書かれた実測の値をそのまま使う。実装側ではブラウザで測っていない。
 *   **大きさ**：案の文から見て、作業後の STATUS は目安の4万字を大きく下回る見込み。REQのとおり、目安に届かせるために足すことはしない。
+*   **タスク3で確かめて気づいた点（直した）**：(1) `js/edit/ShapeStyleEditor.js` には`isFillable()`のコード上の呼び出しが無く、JSDoc（386・653）が書くだけだったので、掃除の候補の括弧から外し2ファイルにした。(2) 性能の項の「図形の一覧」は1フレームに1回の同期（`ItemListWiring.js` 46）なので、そう分かるように直した。(3) 「極端な座標」に元162行の「通常のパンでは起きない」を戻し、「不透明度の上限100の写し」は図形・フォルダの不透明度と分かるようにした（下絵の不透明度は`js/edit/UnderlayRules.js`で別）。(4) ステータスバーの約512px・約983px・約470px、動作確認のやり方（強制再読み込み・表示倍率）、`wc -m` の件は、コードでは確かめられない環境・実測の話で、元の文・REQの値のまま載せた。
