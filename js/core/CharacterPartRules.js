@@ -1,5 +1,5 @@
 /**
- * 責務: キャラクターエディタのパーツの値から変換を求め、その変換を通した点・外枠・落とす位置・点の当たり・印の四角の範囲を求める規則を、状態を持たない関数として提供する。
+ * 責務: キャラクターエディタのパーツの値から変換を求め、その変換を通した点・外枠・落とす位置・点の当たり・範囲の当たり・選択の枠の角・印の四角の範囲を求める規則を、状態を持たない関数として提供する。
  * DOM・VectorModel・図形の種別・保存先を知らない（パーツの並びと絵の控えの引き方を渡せば答えが出る）。
  * パーツの値の形の持ち主は `io/CharacterSerializer` の `CharacterPart`（表の都合でこのファイルは型参照せず、読む項目だけを各関数に書く）。
  */
@@ -43,7 +43,7 @@ export const PART_ORIGIN_SNAP_PX = 8;
 
 /**
  * パーツの値から変換を求める（値から変換を求める唯一の関数）。
- * 描く（`CharacterPartRenderer`）・当たり（`findPartAt`）・外枠（`transformPartBounds`・`computePartsBounds`）・印の四角の範囲（`computePartMarkRect`）は、すべてこの関数の結果を通す。
+ * 描く（`CharacterPartRenderer`）・当たり（`findPartAt`）・範囲の当たり（`findPartsInRect`）・外枠（`transformPartBounds`・`computePartsBounds`）・選択の枠（`computePartFrameCorners`）・印の四角の範囲（`computePartMarkRect`）は、すべてこの関数の結果を通す。
  * 今は位置の平行移動だけ。後で角度・横と縦の倍率・反転を足すときは、この関数だけを変える。
  * その際、`findPartAt` の許容誤差のキャンバスの座標への換算（今は `÷ viewScale` だけ）も、変換の倍率を通すように直す。
  * 形の持ち主は `io/CharacterSerializer` の `CharacterPart`（表の都合で型参照しない）。
@@ -155,10 +155,36 @@ export function resolvePartDropPoint({ world, viewScale, activeStep, ctrl }) {
 }
 
 /**
- * キャラクターの座標の点に当たるパーツを探す。並びの後ろ（手前）から、表示するパーツだけを見る。
- * 絵の控えが `ready` なら点をキャンバスの座標へ戻し、`PointHitRules.classifyPointHit`（ベクターエディタの選択のツールと同じ規則。見えている図形全部・塗った内側を含む・ハンドルは含まない）で当たりを調べる。
+ * 1つのパーツが点に当たるかを調べる（`findPartAt` の内側の関数）。
+ * `ready` は点をキャンバスの座標へ戻して `classifyPointHit` で調べる（`outlineOnly` が真なら輪郭だけ、偽なら塗った内側も含む。ハンドルは含まない）。
+ * `empty`・`missing` は印の四角の内側（縁を含む）。`loading` は当たらない。
+ * @param {{id: string, canvasId: string, x: number, y: number}} part パーツ
+ * @param {import('./CanvasArtRules.js').CanvasArt} art パーツの絵の控え
+ * @param {{x: number, y: number}} point キャラクターの座標の点
+ * @param {number} viewScale 表示倍率（正の数）
+ * @param {number} tolerancePx 当たりの許容誤差（画面上のpx）
+ * @param {boolean} outlineOnly 輪郭だけで当てるか
+ * @returns {boolean} 当たれば真
+ */
+function isPartHitAt(part, art, point, viewScale, tolerancePx, outlineOnly) {
+    if (art.status === CANVAS_ART_STATUS.READY) {
+        const local = toPartLocalPoint(part, point);
+        return !!local && classifyPointHit(art.shapes, () => false, local.x, local.y, tolerancePx / viewScale, !outlineOnly, false, art.compoundPaths, art.clipLayers).bodyId !== null;
+    }
+    if (art.status === CANVAS_ART_STATUS.EMPTY || art.status === CANVAS_ART_STATUS.MISSING) {
+        const rect = computePartMarkRect(part, viewScale);
+        return point.x >= rect.x && point.x <= rect.x + rect.width && point.y >= rect.y && point.y <= rect.y + rect.height;
+    }
+    return false;
+}
+
+/**
+ * キャラクターの座標の点に当たるパーツを探す。表示するパーツだけを見る。判定は `PointHitRules.findBodyHit` と同じ2段で、
+ * ①選んでいる（`isSelected`）パーツを手前（並びの後ろ）から、`ready` は輪郭だけ（塗った内側では当たらない）・`empty`・`missing` は印の四角の内側で調べ、当たる最初のものを返す。
+ * ②なければ全パーツを手前から、`ready` は塗った内側を含めて調べ、印は四角の内側で調べる。
+ * `ready` は点をキャンバスの座標へ戻し、`PointHitRules.classifyPointHit`（見えている図形全部・切り抜き・複合パスを通す。ハンドルは含まない）で調べる。
  * 許容誤差のキャンバスの座標への換算は今は `tolerancePx / viewScale` だけ。後で変換に倍率を足すときは、ここで変換の倍率も通す。
- * `empty`・`missing` は `computePartMarkRect` の四角の内側（縁を含む）なら当たり（`openable` は `empty` だけ真）。`loading` は当たらない。
+ * `empty`・`missing` の `openable` は `empty` だけ真。`loading` は当たらない。
  * 形の持ち主は `io/CharacterSerializer` の `CharacterPart`（表の都合で型参照しない）。
  * @param {Object} args
  * @param {Array<{id: string, canvasId: string, canvasName: string, visible: boolean, x: number, y: number}>} args.parts パーツの並び（後ろほど手前）
@@ -166,26 +192,96 @@ export function resolvePartDropPoint({ world, viewScale, activeStep, ctrl }) {
  * @param {{x: number, y: number}} args.point キャラクターの座標の点
  * @param {number} args.viewScale 表示倍率（正の数）
  * @param {number} args.tolerancePx 当たりの許容誤差（画面上のpx）
+ * @param {function(string): boolean} [args.isSelected] パーツの識別子が選ばれているかの照会。省略時は何も選んでいない
  * @returns {PartHit|null} 当たったパーツ。なければ `null`
  */
-export function findPartAt({ parts, resolveArt, point, viewScale, tolerancePx }) {
-    for (let i = parts.length - 1; i >= 0; i--) {
-        const part = parts[i];
+export function findPartAt({ parts, resolveArt, point, viewScale, tolerancePx, isSelected = () => false }) {
+    for (const selectedPass of [true, false]) {
+        for (let i = parts.length - 1; i >= 0; i--) {
+            const part = parts[i];
+            if (!part.visible || (selectedPass && !isSelected(part.id))) {
+                continue;
+            }
+            const art = resolveArt(part.canvasId);
+            if (isPartHitAt(part, art, point, viewScale, tolerancePx, selectedPass)) {
+                const kind = art.status === CANVAS_ART_STATUS.READY ? 'art' : art.status;
+                return { partId: part.id, canvasId: part.canvasId, canvasName: part.canvasName, kind, openable: art.status !== CANVAS_ART_STATUS.MISSING };
+            }
+        }
+    }
+    return null;
+}
+
+/**
+ * 矩形に当たるパーツの識別子を、並びの順（奥から）で返す（範囲選択用）。表示するパーツだけを見る。
+ * 矩形 `rect` は対角2点で、向きは問わない（正規化はこの関数だけで行う）。
+ * `ready` は `art.shapes` のどれかを `shape.createTransformed(computePartTransform(part))`（キャラクターの座標へ写した写し）にして `intersectsRect` が真なら当たり。
+ * 輪郭だけで当たり、塗った内側では当たらない。切り抜き・複合パスは見ず図形ごとに調べる（`ClipGroupRules` の「範囲選択は図形全部の形のまま」と同じ）。
+ * 変換は `computePartTransform` の結果をそのまま `createTransformed` に渡す（位置だけのずれを前提にしない）。
+ * `empty`・`missing` は `computePartMarkRect` の四角と矩形が重なれば（縁を含む）当たり。`loading` は当たらない。
+ * 形の持ち主は `io/CharacterSerializer` の `CharacterPart`（表の都合で型参照しない）。
+ * @param {Object} args
+ * @param {Array<{id: string, canvasId: string, visible: boolean, x: number, y: number}>} args.parts パーツの並び（後ろほど手前）
+ * @param {function(string): import('./CanvasArtRules.js').CanvasArt} args.resolveArt キャンバスの識別子から絵の控えを引く
+ * @param {{x1: number, y1: number, x2: number, y2: number}} args.rect キャラクターの座標の矩形（対角2点。向きは問わない）
+ * @param {number} args.viewScale 表示倍率（正の数）
+ * @returns {Array<string>} 当たったパーツの識別子（並びの順）
+ */
+export function findPartsInRect({ parts, resolveArt, rect, viewScale }) {
+    const minX = Math.min(rect.x1, rect.x2);
+    const maxX = Math.max(rect.x1, rect.x2);
+    const minY = Math.min(rect.y1, rect.y2);
+    const maxY = Math.max(rect.y1, rect.y2);
+    const result = [];
+    for (const part of parts) {
         if (!part.visible) {
             continue;
         }
         const art = resolveArt(part.canvasId);
         if (art.status === CANVAS_ART_STATUS.READY) {
-            const local = toPartLocalPoint(part, point);
-            if (local && classifyPointHit(art.shapes, () => false, local.x, local.y, tolerancePx / viewScale, true, false, art.compoundPaths, art.clipLayers).bodyId !== null) {
-                return { partId: part.id, canvasId: part.canvasId, canvasName: part.canvasName, kind: 'art', openable: true };
+            const transform = computePartTransform(part);
+            if (art.shapes.some((shape) => shape.createTransformed(transform).intersectsRect(minX, minY, maxX, maxY))) {
+                result.push(part.id);
             }
         } else if (art.status === CANVAS_ART_STATUS.EMPTY || art.status === CANVAS_ART_STATUS.MISSING) {
-            const rect = computePartMarkRect(part, viewScale);
-            if (point.x >= rect.x && point.x <= rect.x + rect.width && point.y >= rect.y && point.y <= rect.y + rect.height) {
-                return { partId: part.id, canvasId: part.canvasId, canvasName: part.canvasName, kind: art.status, openable: art.status === CANVAS_ART_STATUS.EMPTY };
+            const mark = computePartMarkRect(part, viewScale);
+            if (mark.x <= maxX && mark.x + mark.width >= minX && mark.y <= maxY && mark.y + mark.height >= minY) {
+                result.push(part.id);
             }
         }
+    }
+    return result;
+}
+
+/**
+ * 選択の枠の4つの角（キャラクターの座標）を返す。
+ * `ready` で `geometryBounds`（線を含まない外枠）があればその4隅（左上・右上・右下・左下）をパーツの変換で写した点、`empty`・`missing` は印の四角の4隅（同じ順）、それ以外は `null`。
+ * 回したときも枠が形に沿うよう、縦横の外枠ではなく4つの角で返す。
+ * 形の持ち主は `io/CharacterSerializer` の `CharacterPart`（表の都合で型参照しない）。
+ * @param {{x: number, y: number}} part パーツ
+ * @param {import('./CanvasArtRules.js').CanvasArt} art パーツの絵の控え
+ * @param {number} viewScale 表示倍率（正の数）
+ * @returns {Array<{x: number, y: number}>|null} 4つの角（新しい配列）。枠を出せなければ `null`
+ */
+export function computePartFrameCorners(part, art, viewScale) {
+    if (art.status === CANVAS_ART_STATUS.READY && art.geometryBounds) {
+        const t = computePartTransform(part);
+        const b = art.geometryBounds;
+        return [
+            applyPartTransform(t, { x: b.minX, y: b.minY }),
+            applyPartTransform(t, { x: b.maxX, y: b.minY }),
+            applyPartTransform(t, { x: b.maxX, y: b.maxY }),
+            applyPartTransform(t, { x: b.minX, y: b.maxY }),
+        ];
+    }
+    if (art.status === CANVAS_ART_STATUS.EMPTY || art.status === CANVAS_ART_STATUS.MISSING) {
+        const m = computePartMarkRect(part, viewScale);
+        return [
+            { x: m.x, y: m.y },
+            { x: m.x + m.width, y: m.y },
+            { x: m.x + m.width, y: m.y + m.height },
+            { x: m.x, y: m.y + m.height },
+        ];
     }
     return null;
 }

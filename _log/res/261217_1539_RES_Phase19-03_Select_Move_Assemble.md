@@ -200,7 +200,7 @@
         *   `ShapeExtentReader.getShapesGeometryBounds` の JSDoc の「呼び出し元は`main.js`が`ShapeStyleEditor`へ注入する`measureGeometryBounds`」に、`main.js` が `CanvasArtCache` へ注入する `measureShapesGeometryBounds`（パーツの選択の枠の元）を足す（処理は変えない）。
         *   テスト：`geometryBounds` が注入の結果・`empty`/読み込み中/無いで `null`。今のテストの生成の引数を直す。
 
-*   [ ] タスク2: パーツの当たり（選んでいるパーツの輪郭が先）・範囲の当たり・選択の枠の角（`CharacterPartRules`）
+*   [x] タスク2: パーツの当たり（選んでいるパーツの輪郭が先）・範囲の当たり・選択の枠の角（`CharacterPartRules`）
     *   **監査** : あり（新しい計算の規則）
     *   **対象ファイル** :
         *   `./js/core/CharacterPartRules.js` : 更新
@@ -366,8 +366,8 @@
 *   テスト：`CanvasArtRules.test.js`（生成の引数を直し、注入の結果・`empty` で `null` を追加）、`CanvasArtCache.test.js`（注入の追加と、`ready`・`loading`・`missing` の `geometryBounds` を追加）。`node --test` 全件合格、`check-rules` 合格。
 
 ### タスク2: パーツの当たり（選んでいるパーツの輪郭が先）・範囲の当たり・選択の枠の角（`CharacterPartRules`）
-*   **作業内容** :
-    *   （未記入）
+*   `CharacterPartRules`：`findPartAt` に `isSelected`（省略時は何も選ばない）を足し、2段（①選んでいて表示しているパーツを手前から輪郭だけ・印は四角、②全パーツを塗った内側も含めて）にした。1パーツの判定は内側の関数 `isPartHitAt` に分けた。`findPartsInRect`（矩形の正規化はここだけ・`createTransformed(computePartTransform(part))`＋`intersectsRect`・印は四角と重なり・`loading` と隠したパーツは当たらない）と `computePartFrameCorners`（`geometryBounds` の4隅を写す／印の4隅／それ以外 `null`）を足した。先頭の責務定義と `computePartTransform` の JSDoc を直した。
+*   テスト：`CharacterPartRules.hit.test.js`（選んでいるパーツの輪郭が先・印・隠した・位置ずらしを追記）、`CharacterPartRules.rect.test.js`（新規）、`CharacterPartRules.test.js`（枠の角を追記）。`node --test` 全件合格、`check-rules` 合格。
 
 ### タスク3: 選択の表示の状態（`CharacterPartSelection`）と、押下・動かす量の規則（`CharacterPartSelectRules`）
 *   **作業内容** :

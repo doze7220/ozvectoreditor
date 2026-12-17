@@ -13,6 +13,7 @@ import {
     computePartMarkRect,
     resolvePartDropPoint,
     computePartsBounds,
+    computePartFrameCorners,
 } from '../../js/core/CharacterPartRules.js';
 import { CANVAS_ART_STATUS, LOADING_ART, MISSING_ART } from '../../js/core/CanvasArtRules.js';
 
@@ -150,5 +151,33 @@ describe('resolvePartDropPoint', () => {
         const result = resolvePartDropPoint({ world, viewScale: 1, activeStep: 10, ctrl: true });
         assert.deepEqual(result, { x: 3.3, y: 1.1 });
         assert.notEqual(result, world);
+    });
+});
+
+describe('computePartFrameCorners', () => {
+    const geometryArt = (geometryBounds) => ({ ...readyArt(null), geometryBounds });
+
+    it('ready は線を含まない外枠の4隅（左上・右上・右下・左下）を変換で写す', () => {
+        const art = geometryArt({ minX: 0, minY: 0, maxX: 100, maxY: 50 });
+        assert.deepEqual(computePartFrameCorners(part('a', 200, 100), art, 1), [
+            { x: 200, y: 100 }, { x: 300, y: 100 }, { x: 300, y: 150 }, { x: 200, y: 150 },
+        ]);
+    });
+
+    it('geometryBounds が無い ready は null', () => {
+        assert.equal(computePartFrameCorners(part('a', 0, 0), geometryArt(null), 1), null);
+    });
+
+    it('empty・missing は印の四角の4隅（倍率で大きさが変わる）', () => {
+        const half = PART_MARK_SIZE_PX / 2;
+        const expected = [{ x: 10 - half, y: 20 - half }, { x: 10 + half, y: 20 - half }, { x: 10 + half, y: 20 + half }, { x: 10 - half, y: 20 + half }];
+        assert.deepEqual(computePartFrameCorners(part('a', 10, 20), MISSING_ART, 1), expected);
+        assert.deepEqual(computePartFrameCorners(part('a', 10, 20), { ...LOADING_ART, status: CANVAS_ART_STATUS.EMPTY }, 1), expected);
+        const c2 = computePartFrameCorners(part('a', 10, 20), MISSING_ART, 2);
+        assert.equal(c2[1].x - c2[0].x, PART_MARK_SIZE_PX / 2);
+    });
+
+    it('loading は null', () => {
+        assert.equal(computePartFrameCorners(part('a', 0, 0), LOADING_ART, 1), null);
     });
 });

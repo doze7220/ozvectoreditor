@@ -97,10 +97,11 @@ function part(id, canvasId, x, y, visible = true) {
  * @param {number} x X
  * @param {number} y Y
  * @param {number} [viewScale=1] 表示倍率
+ * @param {function(string): boolean} [isSelected] 選んでいるかの照会
  * @returns {Object|null} 当たり
  */
-function hit(parts, arts, x, y, viewScale = 1) {
-    return findPartAt({ parts, resolveArt: (id) => arts[id], point: { x, y }, viewScale, tolerancePx: TOL_PX });
+function hit(parts, arts, x, y, viewScale = 1, isSelected) {
+    return findPartAt({ parts, resolveArt: (id) => arts[id], point: { x, y }, viewScale, tolerancePx: TOL_PX, isSelected });
 }
 
 describe('findPartAt 絵', () => {
@@ -194,5 +195,42 @@ describe('findPartAt 印・読み込み中', () => {
 
     it('loading は当たらない', () => {
         assert.equal(hit([part('pl', 'l', 0, 0)], { l: LOADING_ART }, 0, 0), null);
+    });
+});
+
+describe('findPartAt 選んでいるパーツの輪郭が先', () => {
+    const arts = { sq: artOf([rect('r', 0, 0, 100, 100)]), e: { ...LOADING_ART, status: CANVAS_ART_STATUS.EMPTY } };
+    const only = (...ids) => (id) => ids.includes(id);
+
+    it('奥のパーツを選んでいると、その輪郭の上では奥が当たる（塗った内側では手前が当たる）', () => {
+        const parts = [part('back', 'sq', 0, 0), part('front', 'sq', -50, -50)];
+        // (0, 25) は奥の輪郭の上で、手前の塗った内側
+        assert.equal(hit(parts, arts, 0, 25).partId, 'front');
+        assert.equal(hit(parts, arts, 0, 25, 1, only('back')).partId, 'back');
+        // (25, 25) は奥の内側（輪郭ではない）で手前の塗った内側 → 選んでいても手前
+        assert.equal(hit(parts, arts, 25, 25, 1, only('back')).partId, 'front');
+    });
+
+    it('選んでいない・省略のときは今までと同じ結果', () => {
+        const parts = [part('back', 'sq', 0, 0), part('front', 'sq', -50, -50)];
+        assert.equal(hit(parts, arts, 0, 25, 1, only('front')).partId, 'front');
+        assert.equal(hit(parts, arts, 0, 25, 1, only()).partId, 'front');
+    });
+
+    it('選んでいる印のパーツは、手前の絵と重なっても印の四角で当たる', () => {
+        const parts = [part('pe', 'e', 0, 0), part('front', 'sq', 0, 0)];
+        assert.equal(hit(parts, arts, 5, 5).partId, 'front');
+        assert.equal(hit(parts, arts, 5, 5, 1, only('pe')).partId, 'pe');
+    });
+
+    it('選んでいても隠したパーツは当たらない', () => {
+        const parts = [part('back', 'sq', 0, 0, false), part('front', 'sq', -50, -50)];
+        assert.equal(hit(parts, arts, 0, 25, 1, only('back')).partId, 'front');
+    });
+
+    it('位置をずらした選んでいるパーツも輪郭で当たる', () => {
+        const parts = [part('back', 'sq', 300, 0), part('front', 'sq', 250, -50)];
+        assert.equal(hit(parts, arts, 300, 25, 1, only('back')).partId, 'back');
+        assert.equal(hit(parts, arts, 0, 25, 1, only('back')), null);
     });
 });
