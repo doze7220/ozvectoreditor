@@ -376,7 +376,7 @@
         *   タスク1〜14で作った・変えた `.js` の先頭の責務定義と JSDoc に漏れが無いこと、`node --test`（`fail 0`）・`node tools/check-rules.js`（終了コード0）を確かめる。
         *   4章の各タスクの欄がそろっていることを確かめ、5章の懸念事項を最新にする。2章の「開発資料の更新予定」に、各タスクで分かった追記があれば足す。
 
-*   [ ] タスク16: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
+*   [x] タスク16: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
     *   **監査** : なし（資料の反映）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` : 更新
@@ -495,7 +495,8 @@
 
 ### タスク16: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `PROJECT_ARCHITECTURE.md` に2章の「開発資料の更新予定」を反映した。1章：`edit/` 内の import の項に `CharacterPartEditor`・`CharacterCanvasLink` → `CharacterCanvasRules` → `CanvasTreeRules` の形、`wiring/` の `DragTracker` を持つ部品に `CharacterPartDrag`（4つ）、`core/` 内の向きに `CharacterPartRenderer` → `DrawUnitRenderer`・`OpacityLayerRenderer`。2章：「キャラクターの中身の形式」の行に `createPart` を足し、パーツの変換の行・絵の控えの行を新設、キャンバス要素の大きさを使う計算に `fitView`。3章：書き足す手順にパーツの値のキー・パーツの変換の追加の行き先。`import-rules` の表は変えていない。
+    *   `node tools/check-rules.js` 終了コード0（違反 0 件）、`node --test` fail 0（7315件）。
 
 ## 5. 懸念事項・要確認ポイント
 *   **パーツの変換を点へ当てる式の置き場所（決定）**：`shapes/ShapeGeometry.js` の `applyAffineTransformToPoint` は「変換の式の唯一の箇所」だが、`core/` から使えるのは import の表で `RotationRules` だけ（型参照も `ScaleHandleRules`・`RotationRules` だけ）。表は最終タスクでしか変えられず、途中のタスクで `node tools/check-rules.js` が通らなくなるため、パーツの変換を点へ当てる式と逆の変換は `CharacterPartRules` の内部の関数に置いた（パーツの側ではここ1か所。`OpacityLayerRenderer` も `ctx.getTransform()` の行列を自分で点へ当てている前例がある）。前例に従い計画どおり進める。表へ行（`js/core/ -> js/shapes/  出元だけ: RotationRules CharacterPartRules  先だけ: ShapeGeometry` と型参照の行）を足して `applyAffineTransformToPoint` に使い替えるのは、別の割り込みの作業で行う。
@@ -522,3 +523,4 @@
 *   **ダブルクリックの配線（タスク13）**：ダブルクリックの押下は2回目も `findPartAt` に当たる必要がある（押下の間に絵が変わると記録の `id` が違い偽）。`CharacterInputTracker` は選択のツールの左ボタンだけで判定し、キャンバス移動のツール・`Space` 押下中・中ボタン・右ボタンでは判定しない。`EditorModeWiring.switchTo` の `canSwitch()` が偽（処理中・ドラッグ中）のときは `false` を返し、`openFromPart` はその戻りをそのまま返す（タスク9の注意の「開いた後に切り替えられないとき」と同じ）。目視：パーツのダブルクリックでベクターエディタへ移ること・開いているキャンバスのときの切り替え・「絵が無い」印のダブルクリックで何も起きないこと・モード切り替えボタンが今までどおり動くこと。
 *   **削除の確認の文（タスク14）**：確認の文は「…削除しますか？{使っているキャラクターの文}この操作は取り消せません。」の形（使っていなければ今の文のまま）。`describeCanvasUsage` はキャンバス・フォルダの🗑だけで呼び、プロジェクトの🗑は今までどおり `countProjectCharacters` の「キャラクター n件も消えます。」だけ。目視：キャラクターで使っているキャンバス・フォルダの🗑の確認の文、消した後にキャラクターエディタへ入ると「絵が無い」印が出ること。開発資料の更新予定への追加は無い。
 *   **確認（タスク15）**：JSDoc の漏れは無し。画面（ブラウザ）での目視は全タスクを通して行っていないので、上の「目視で確かめてほしい所」と各タスクの目視の項目を発注者が確かめること。
+*   **開発資料への反映（タスク16）**：2章の更新予定のとおり反映した。3章の「テストを置かないもの」の項は、新しい `wiring/`・`palette/` の部品を個別に挙げず（`wiring/` 一括で含まれる）変えていない。
