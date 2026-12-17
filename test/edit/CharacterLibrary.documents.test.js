@@ -1,5 +1,5 @@
 /**
- * 責務：CharacterLibrary の全部の中身を読む口 `listDocuments` と直す口 `reviseDocuments`（変わった記録だけの書き直しの予約・通知しない・消去中・保存先が使えないとき）を、公開APIだけを通して検証する。
+ * 責務：CharacterLibrary の全部の中身を読む口 `listDocuments`・プロジェクトの中身を読む口 `listProjectDocuments` と直す口 `reviseDocuments`（変わった記録だけの書き直しの予約・通知しない・消去中・保存先が使えないとき）を、公開APIだけを通して検証する。
  * 偽のタイマーとメモリ上の偽の保存先を使う。
  */
 import { describe, it } from 'node:test';
@@ -120,6 +120,43 @@ describe('CharacterLibrary.listDocuments', () => {
         await deleting;
         assert.deepEqual(library.listDocuments().map((entry) => entry.id).sort(), ['c-a', 'c-g']);
         t.mock.timers.reset();
+    });
+});
+
+describe('CharacterLibrary.listProjectDocuments', () => {
+    it('読み込み中は空', () => {
+        const { library } = createLibrary();
+        assert.deepEqual(library.listProjectDocuments('p1'), []);
+    });
+
+    it('そのプロジェクトの記録を名前順で、識別子・名前・中身で返す', async () => {
+        const { library } = await startLibrary([rec('c-z', 'Zed', 'p1'), rec('c-a', 'Alpha', 'p1'), rec('c-g', 'Gamma', 'p2')]);
+        const documents = library.listProjectDocuments('p1');
+        assert.deepEqual(documents.map((entry) => entry.name), ['Alpha', 'Zed']);
+        assert.deepEqual(Object.keys(documents[0]).sort(), ['document', 'id', 'name']);
+        assert.equal(documents[0].id, 'c-a');
+        assert.deepEqual(library.listProjectDocuments('p2').map((entry) => entry.id), ['c-g']);
+    });
+
+    it('プロジェクトが無い記録は先頭のプロジェクトのものとして出す（みなし）', async () => {
+        const { library } = await startLibrary([rec('c-a', 'Alpha', 'p1'), rec('c-lost', 'Lost', 'gone')]);
+        assert.deepEqual(library.listProjectDocuments('p1').map((entry) => entry.id), ['c-a', 'c-lost']);
+        assert.deepEqual(library.listProjectDocuments('p2'), []);
+    });
+
+    it('消している途中の記録は除く', async () => {
+        const { library, storage } = await startLibrary();
+        let release;
+        storage.deleteRecords = () => new Promise((resolve) => { release = resolve; });
+        const deleting = library.deleteCharacter('c-b');
+        assert.deepEqual(library.listProjectDocuments('p1').map((entry) => entry.id), ['c-a']);
+        release();
+        await deleting;
+    });
+
+    it('知らないプロジェクトは空', async () => {
+        const { library } = await startLibrary();
+        assert.deepEqual(library.listProjectDocuments('nope'), []);
     });
 });
 

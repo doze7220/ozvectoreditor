@@ -1,5 +1,5 @@
 /**
- * 責務：ブラウザ内保存先（IndexedDB。キャンバス・下絵とは別のデータベース）へのキャラクターの記録と、プロジェクトごとの最後に開いていたキャラクターの識別子の読み書きを担う。
+ * 責務：ブラウザ内保存先（IndexedDB。キャンバス・下絵とは別のデータベース）へのキャラクターの記録と、プロジェクトごとの最後に開いていたキャラクターの識別子・書き出したときの名前と中身の控え（不透明なオブジェクト）の読み書きを担う。
  * DOM・記録の中身の形式を知らず、記録は不透明に扱う。
  */
 
@@ -11,6 +11,7 @@
  * - recordStoreName: キャラクターの記録のオブジェクトストア名（`keyPath: 'id'`）。
  * - metaStoreName: 覚えの値のオブジェクトストア名（`keyPath: 'key'`。`{ key, value }`を持つ）。
  * - lastOpenedKey: `meta`に置く、プロジェクトの識別子 → 最後に開いていたキャラクターの識別子のオブジェクトのキー。
+ * - exportedMarksKey: `meta`に置く、キャラクターの識別子 → 書き出したときの名前と中身の控え（文字列）のオブジェクトのキー（中身の形式は本クラスは知らない。同じ`meta`ストアのキーを足すだけなので版は上げない）。
  *
  * キャンバスの記録のデータベース（`oz-vector-editor`）・下絵のデータベース（`oz-vector-editor-underlay`）とは別にしている理由：
  * それらの版を上げると、`onversionchange`を扱わない古いタブの自動保存を巻き込むため。
@@ -19,14 +20,15 @@
  *   1. databaseVersionを+1する
  *   2. `#handleUpgrade`に、`event.oldVersion`に応じた旧版からの移行処理を追加する
  *      （版1のストア作成は「無ければ作成」のため、旧版から順に適用されるよう条件を書くこと）
- * @type {Readonly<{databaseName: string, databaseVersion: number, recordStoreName: string, metaStoreName: string, lastOpenedKey: string}>}
+ * @type {Readonly<{databaseName: string, databaseVersion: number, recordStoreName: string, metaStoreName: string, lastOpenedKey: string, exportedMarksKey: string}>}
  */
 const STORAGE_CONFIG = Object.freeze({
     databaseName: 'oz-vector-editor-characters',
     databaseVersion: 1,
     recordStoreName: 'characters',
     metaStoreName: 'meta',
-    lastOpenedKey: 'lastOpenedCharacterIds'
+    lastOpenedKey: 'lastOpenedCharacterIds',
+    exportedMarksKey: 'exportedCharacterMarks'
 });
 
 /**
@@ -175,6 +177,33 @@ export class CharacterStorage {
     setLastOpenedIds(ids) {
         return this.#runTransaction([STORAGE_CONFIG.metaStoreName], 'readwrite', (transaction) => {
             transaction.objectStore(STORAGE_CONFIG.metaStoreName).put({ key: STORAGE_CONFIG.lastOpenedKey, value: ids });
+            return () => undefined;
+        });
+    }
+
+    /**
+     * キャラクターごとの、書き出したときの名前と中身の控えを読み出す（中身は解釈しない）。
+     * @returns {Promise<Object>} キャラクターの識別子 → 控え。覚えが無い・オブジェクトでないときは空のオブジェクト
+     */
+    getExportedCharacterMarks() {
+        return this.#runTransaction([STORAGE_CONFIG.metaStoreName], 'readonly', (transaction) => {
+            const request = transaction.objectStore(STORAGE_CONFIG.metaStoreName).get(STORAGE_CONFIG.exportedMarksKey);
+            return () => {
+                const entry = request.result;
+                const value = entry && typeof entry === 'object' ? entry.value : null;
+                return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+            };
+        });
+    }
+
+    /**
+     * キャラクターごとの、書き出したときの名前と中身の控えを書き込む（全体を置き換える）。
+     * @param {Object} marks キャラクターの識別子 → 控え
+     * @returns {Promise<void>} トランザクションの完了で解決する
+     */
+    setExportedCharacterMarks(marks) {
+        return this.#runTransaction([STORAGE_CONFIG.metaStoreName], 'readwrite', (transaction) => {
+            transaction.objectStore(STORAGE_CONFIG.metaStoreName).put({ key: STORAGE_CONFIG.exportedMarksKey, value: marks });
             return () => undefined;
         });
     }

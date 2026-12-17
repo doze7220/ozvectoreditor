@@ -115,6 +115,7 @@ const AUTOSAVE_DELAY_MS = 500;
  *     `revise` が別の物を返した記録だけメモリの `document` を替え、書けるとき（`#canWrite()`）は `#dirtyIds` に入れ、1つでも入れたら `#scheduleSave()` を**1回**張る
  *     （書けないときはメモリだけ替える）。**通知しない**（呼ぶ側が自分の通知で描き直す）。`revise` の例外はその記録だけ警告して続ける。
  *     `listDocuments()` は消している途中でない記録全部（全プロジェクト）を読み取り用に返す（自分の読み込み中は空）。
+ *     `listProjectDocuments(projectId)` は、そのプロジェクトに属する（みなしを含む）消している途中でない記録を名前順で、読み取り用に返す（自分の読み込み中は空）。
  *   - 確定 `flushPendingSave()`：タイマーを解き、`#dirtyIds`（`#removingIds` を除く）の全部を**同期で** `putRecord` し、書き込み中の物すべての完了を待って成否を返す。書くときに `updatedAt` を今にする。
  *   - プロジェクトの削除 `deleteNodeWithCharacters`：下の「プロジェクトの削除」。
  *   - 受理（開く・作る・名前の変更・削除）：`getState()` の `loading`・`busy` が偽（自分と `CanvasLibrary` の両方）・`canManage` が真・プロジェクトが決まっている。
@@ -637,6 +638,26 @@ export class CharacterLibrary {
             }
         }
         return documents;
+    }
+
+    /**
+     * プロジェクトに属する（みなしを含む）、消している途中でない記録の識別子・名前・中身を名前順（`CharacterListRules.listProjectCharacters`）で返す（読み取り用。プロジェクトのzipに入れるキャラクターの照会などに使う）。
+     * 自分の読み込み中は空。`document` はメモリの物そのもの（書き換えない）。
+     * @param {string} projectId - プロジェクトの識別子
+     * @returns {Array<{id: string, name: string, document: Object}>}
+     */
+    listProjectDocuments(projectId) {
+        if (this.#isLoading) {
+            return [];
+        }
+        return listProjectCharacters({
+            characters: this.#visibleSummaries(),
+            projects: this.#projects,
+            projectId
+        }).map((summary) => {
+            const record = this.#records.get(summary.id);
+            return { id: record.id, name: record.name, document: record.document };
+        });
     }
 
     /**

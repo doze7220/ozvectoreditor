@@ -374,7 +374,7 @@ export default { ...characterData, bounds: computeBounds(), draw };
         *   テキストからデータを取り出す口は作らない（設計3）。
         *   テスト：設計13の `CharacterModuleExporter` の2つの項（データの取り出しはテストファイルの中の補助関数で宣言の行を取り出して `JSON.parse`。import のテストはテストファイルの中で、記録する偽の `ctx`・行列を持つ偽の `ctx`・一時フォルダの補助関数を持ち、テストごとに新しい一時フォルダを使って終わりに消す。外枠は `transformPartBounds` の和との一致も確かめる）。
 
-*   [ ] タスク3: キャラクターの書き出していない変更の印（`CharacterMarkRules`・`CharacterExportMarks`）と、保存先の控え・プロジェクトの記録の照会の口
+*   [x] タスク3: キャラクターの書き出していない変更の印（`CharacterMarkRules`・`CharacterExportMarks`）と、保存先の控え・プロジェクトの記録の照会の口
     *   **監査** : あり（新しい状態の持ち主・保存の形の追加）
     *   **対象ファイル** :
         *   `./js/edit/CharacterMarkRules.js` : 新規
@@ -525,7 +525,11 @@ export default { ...characterData, bounds: computeBounds(), draw };
 
 ### タスク3: キャラクターの書き出していない変更の印（`CharacterMarkRules`・`CharacterExportMarks`）と、保存先の控え・プロジェクトの記録の照会の口
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/edit/CharacterMarkRules.js`（新規・何も import しない）：`toExportFingerprint`・`readExportedFingerprints`・`isCharacterUnexported`・`listUnexportedCharacters`。中身で比べる理由と表の形を JSDoc に書いた。
+    *   `js/edit/CharacterExportMarks.js`（新規・import は `CharacterMarkRules` だけ）：`start`・`listUnexportedIds`・`listUnexportedCharacters`・`markExported`・`onChange`。クラスの JSDoc に控えの置き場所・書き込みの失敗の扱い・絞り込みを書いた。
+    *   `js/io/CharacterStorage.js`：`meta` のキー `exportedCharacterMarks`（`STORAGE_CONFIG.exportedMarksKey`）、`getExportedCharacterMarks`・`setExportedCharacterMarks`。版は上げず、責務定義・`STORAGE_CONFIG` の JSDoc を直した。
+    *   `js/edit/CharacterLibrary.js`：`listProjectDocuments(projectId)` と、クラスの JSDoc の1行。
+    *   テスト：`CharacterMarkRules.test.js`・`CharacterExportMarks.test.js`（新規）、`CharacterLibrary.documents.test.js`（`listProjectDocuments` を追加）。`node --test`（fail 0）、`node tools/check-rules.js`（0件）合格。`main.js` にはつないでいない。
 
 ### タスク4: 書き出しの規則（`CharacterExportRules`）
 *   **作業内容** :
@@ -592,3 +596,5 @@ export default { ...characterData, bounds: computeBounds(), draw };
 *   **アイコンの一覧（持ち越し）**：`asset/sprite/ICONS.md` の `list-export` の「出る所」に、キャラクターの一覧の行が載らない（`list-delete` の行も、すでにキャラクターの行が載っていない）。REQ の範囲の外なので、この作業では変えない。次に一覧を直す作業で、両方の行をそろえて足す。
 *   **前提の確かめ**：REQ の【前提】の「前の作業でできている前提のもの」は、今の実装と食い違いは見つからなかった。
 *   **（タスク1）名前の規則の変更の影響**：先頭の `+`・`#` を除く決まりは `toCanvasNameKey` にも及ぶため、前からある `+hero` と `hero` のキャンバス名は同じ名前として比べられる（既存のキャンバスの名前は変えない。エディタの中の名前はそのまま）。正規表現の定数は `LEADING_UNDERSCORES_AND_SPACES` から `LEADING_MARK_AND_SPACES` に改名した（`DocumentFileIO` の中だけで参照）。開発資料への影響は、2章の更新予定の「キャラクターファイルの名前の頭の印」の行のとおり。
+*   **（タスク3）読み込み前の書き込み**：`CharacterExportMarks.markExported` が `start()` の終わりより前に呼ばれたときは、保存先の控えを消さないよう、メモリにだけ控え、読み込みの終わりに保存先の控えと合わせて1回書く（設計8の「書き込みは待たず」の範囲の補い）。控えの絞り込みは、一覧の `listDocuments` の識別子に今回の記録の識別子を足した物で行う（一覧の読み込み中に空になって全部消えるのを防ぐため）。
+*   **（タスク3）印の再計算**：`listUnexportedIds()` は呼ぶたびに全記録の指紋を JSON 化して比べる（キャラクターの中身は小さい前提）。一覧が大きくなる・描き直しが多い場合は、結果の使い回しを検討する。`main.js` にはまだつないでいない（タスク10以降）ので、画面での目視確認は不要。
