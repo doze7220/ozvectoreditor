@@ -337,7 +337,7 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
         *   「要件4」の6つの関数。新しい名前の接頭辞「キャラクター 」はこのファイルの1か所。
         *   テスト：番号の空き、別のプロジェクトの名前を数えない、`toCanvasNameKey` を渡した同じ名前の判定（大文字と小文字・記号）、名前順（2 と 10）、みなし、次に開くもの（覚えあり・なし・別のプロジェクト）、消した後（次・前・無し）。
 
-*   [ ] タスク7: キャラクターの一覧の管理と保存の手順
+*   [x] タスク7: キャラクターの一覧の管理と保存の手順
     *   **監査** : あり（保存の手順。この作業の中心）
     *   **対象ファイル** :
         *   `./js/edit/CharacterLibrary.js`（新規）
@@ -497,7 +497,11 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
 
 ### タスク7: キャラクターの一覧の管理と保存の手順
 *   **作業内容** :
-    *   （未実施）
+    *   `js/edit/CharacterLibrary.js` 新規：公開は計画どおり（`start`・`handleCanvasLibraryChange`・`openCharacter`・`createCharacter`・`renameCharacter`・`deleteCharacter`・`switchProject`・`updateOpenDocument`・`getOpenDocument`・`flushPendingSave`・`hasUnsavedChanges`・`countProjectCharacters`・`deleteNodeWithCharacters`・`beginErase`・`failErase`・`getState`・`onChange`）。import は `CharacterListRules`・`CanvasNameRules` だけ。手順・失敗の扱い・順序の保証・消去・プロジェクトの削除はクラスのJSDoc、`AUTOSAVE_DELAY_MS`（500）にはキャンバス側とそろえる決まりを書いた。受理の判定は `#canAcceptManage`・`#canAcceptProjectSwitch`（`canSwitchProject` と同じ）・`#canCountProjectCharacters`（`countProjectCharacters` と `deleteNodeWithCharacters` 共通）の各1か所。
+    *   `js/io/DocumentFileIO.js`：`toCanvasNameKey` のJSDocの「使うのは」に `CharacterLibrary`（注入）を足しただけ。
+    *   テスト新規：`test/edit/CharacterLibrary.test.js`（起動・保存先が使えない・開く/作る・名前の変更・削除・追いつきとみなし）、`.save.test.js`（自動保存・確定・失敗・古い結果）、`.project.test.js`（切り替えの受理・処理の途中の切り替え・プロジェクトの削除と数）、`.erase.test.js`（消去）。
+    *   `node --test` 全件合格（7170件）、`node tools/check-rules.js` 合格。
+    *   指摘の修正（`CharacterLibrary.js` と `.save.test.js` のみ）：(1) 作成・削除の書き込みに成功したときも `#failedIds` が空なら `'writeFailed'` を解く（`createCharacter` と `#forgetRecords` で `#clearWriteIssueIfSettled()`）。(2) 中身に未保存の変更（`#dirtyIds`）がある識別子の `renameCharacter` は `updatedAt` を今にする（名前だけなら変えない）。(3) 削除に失敗して `#removingIds` から戻すとき（`deleteCharacter`・`deleteNodeWithCharacters` の2か所）、戻した物に `#dirtyIds` の物があり書き込みができるなら、`#restoreRemoving` が `#scheduleSave`（タイマーを張る1か所。`updateOpenDocument` も使う）で張り直す。JSDoc とテスト（`.save.test.js` 末尾）もそろえた。
 
 ### タスク8: キャラクターのキャンバスの入力
 *   **作業内容** :
@@ -560,3 +564,13 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
     *   `meta` の値の形（`{ key, value }`）は `CharacterStorage` の内側に閉じており、`getLastOpenedIds` は覚えが無い・オブジェクトでない値のとき空のオブジェクトを返す。
     *   `CharacterStorage` は `indexedDB` に依存するためテストを置かない（計画どおり）。開発資料の「テストを置かないもの」への追記はタスク14の更新予定に既にある。
 * **タスク6**：`resolveCharacterAfterDelete` の `characters` は「消す前の全キャラクター」、`deletedId` が並びに無ければ `null`。`resolveCharacterProjectId` は記録の `projectId`（文字列）を直接取る（キャラクターのオブジェクトではない）。タスク7の `CharacterLibrary` はこの形で呼ぶこと。
+* **タスク7で判断した点**：
+    *   `getState().notice` の形：`{ kind: 'characterNameTaken', name }`（名前は変えようとした名前）・`{ kind: 'projectSwitchFailed' }`・`{ kind: 'savedDataEraseFailed' }`。タスク10のパネルの文言はこの3種で作る。
+    *   `getState().project` と `characters` は「入っているプロジェクト」（`#enteredProjectId`）の物で、`CanvasLibrary` のプロジェクトと食い違うのは、処理の途中から終わりの `#reconcile()` までの間だけ。
+    *   `openCharacter` は、開いている物と同じ識別子・一覧に無い識別子では何もせず `false`（処理中にならない）。`switchProject` は、今のプロジェクト・知らないプロジェクトでは注入の関数を呼ばずに `false`（`CanvasLibrary` が同じプロジェクトに `false` を返しても、偽の「失敗」の知らせが出ないため）。
+    *   `deleteNodeWithCharacters` は、プロジェクトの削除に成功したが記録の削除に失敗したときも `true`（プロジェクトは消えたため。`'writeFailed'` が出る）。プロジェクトかどうかは `CanvasLibrary` の `projects` の控えで判定する（読み込みの前はフォルダ扱いで素通り）。
+    *   `renameCharacter` は書き込みの間 `#isBusy` を真にする（終わりに `#reconcile()` を呼ぶ「自分の処理」に含めたため）。書き込みの失敗でも `true`（メモリの名前は変わっている）。
+    *   `updateOpenDocument` は渡された `document` をそのままメモリに持つ（複製しない）。タスク8以降の呼び出し側は、渡した後に中身を書き換えず、新しい物を渡すこと（JSDocに書いた）。
+    *   最後に開いていたキャラクターの `meta` は、値が同じなら書かない（起動のたびに書かないため）。
+    *   タスク12で `main.js` が `characterLibrary.handleCanvasLibraryChange` を呼ぶのは `canvasLibrary.onChange` からだけでなく、生成の直後にも1回呼ぶのが安全（`CanvasLibrary` の通知を取りこぼしても、最初の通知が来るまで `loading` が真のままなので）。
+    *   目視確認の推奨：保存先が開けない状態（プライベートブラウズ等）でのモード・プロジェクトの切り替え、キャラクターを作った直後にプロジェクトを替えたときの一覧。

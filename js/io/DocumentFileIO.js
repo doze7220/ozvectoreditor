@@ -105,7 +105,7 @@ function toFileBaseName(canvasName) {
  * （Windows のファイル名は大文字と小文字を区別しないため）。
  * 例：「Hero」と「hero」、「a/b」と「a_b」、「_hero」と「hero」、「hero.」と「hero」は同じ。
  * 文字列以外・空は既定の`無題`として比べる。
- * 使うのは`CanvasLibrary`（`CanvasNameRules`の関数へ`toNameKey`として渡す）。
+ * 使うのは`CanvasLibrary`（`CanvasNameRules`の関数へ`toNameKey`として渡す）と`CharacterLibrary`（注入。`CharacterListRules`の関数へ`toNameKey`として渡す）。
  * zipの中のパスが同じになるかの比べ方は、これではなく`DocumentFileIO.toZipPathKey`（同じく大文字と小文字を区別しない）。
  *
  * @param {string} canvasName キャンバス名（文字列以外は空として扱う）
