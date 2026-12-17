@@ -330,7 +330,7 @@
     *   **作業内容** :
         *   設計9のとおり。`KeyboardShortcuts` の表の変更と `main.js` の注入は同じタスクで行う（片方だけでは生成が例外になる）。`CHARACTER_MENU_DEFINITIONS` の JSDoc の並びの記述を直す。
 
-*   [ ] タスク10: 数値の欄の規則と比率の鍵の設定（`CharacterPartFieldRules`・`CharacterPartFieldSettings`）
+*   [x] タスク10: 数値の欄の規則と比率の鍵の設定（`CharacterPartFieldRules`・`CharacterPartFieldSettings`）
     *   **監査** : あり（新しい規則・新しい設定のクラス）
     *   **対象ファイル** :
         *   `./js/core/CharacterPartFieldRules.js` : 新規
@@ -447,7 +447,10 @@
 
 ### タスク10: 数値の欄の規則と比率の鍵の設定（`CharacterPartFieldRules`・`CharacterPartFieldSettings`）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/core/CharacterPartFieldRules.js` を新規作成：`PART_FIELD`・`isPartFieldGroupVisible`・`formatPartFieldNumber`・`buildPartFieldView`（表示の内容は `{disabled, x, y, rotation, scaleX, scaleY（各 {text, mixed}）, aspectLocked, flipDisabled}`）・`resolvePartFieldInput`。置き場所の理由は責務定義の後のブロックコメント、角度の欄がベクターエディタと意味が違うことは `buildPartFieldView` の JSDoc。
+    *   `js/core/CharacterPartFieldSettings.js` を新規作成（`isAspectLocked`・`toggleAspectLock`・`onChange`。初めは掛かっている。`core/` に置く理由と `TransformInputSettings` を使い回さない理由は責務定義の後のブロックコメント）。どこからも生成していない。
+    *   テスト：`test/core/CharacterPartFieldRules.test.js`・`CharacterPartFieldSettings.test.js`（新規）。
+    *   `node --test`：fail 0（pass 7543）、`node tools/check-rules.js`：合格。
 
 ### タスク11: 欄のUI部品と画面の要素（`CharacterPartTransformGroup`・`index.html`・`ICONS.md`）
 *   **作業内容** :
@@ -492,4 +495,5 @@
 * **タスク7：外枠の上のホバーと押したときの順**：カーソルがハンドル・回転の範囲の上にあるとき、ホバー（`setHoveredId`）は出さず、押したら起きることは `scaleSelection`・`rotateSelection`（押したときと同じ順）。外枠はキャンバス移動のツール・ドラッグ中は出ない（`collectPartTransformFrame` が `null`）。
 * **タスク7：変形のドラッグ中の `mouseleave`**：`#handleMouseLeave` は `#pointerPress` を捨てるだけでドラッグは続く（今の動かすドラッグと同じ）。
 * **タスク7：目視で確かめたい点**：傾いたパーツ・複数のパーツのハンドル／角の外側のドラッグ、`Esc` で引き始めに戻る、ツール切り替え・フォーカスが外れたときに戻る、カーソルの向き（傾いた枠で矢印・回転の絵の向きが合うか）。外枠はタスク8まで描かれない。
+* **タスク10：欄の規則の判断**：混在の判定は生の値の厳密な一致（倍率は `比×100` どうし）。`disabled`（欄全体が押せない）は設計に名前が無いので、0枚のとき真の項目として足した。`resolvePartFieldInput` の結果は、変わらないパーツも含めた全パーツ分の並び（1枚でも変わるなら返し、全部同じなら `null`）。タスク11・12の部品・配線はこの表示の内容の形（`PartFieldView`）に合わせる。
 * **タスク8：目視で確かめたい点**：1枚（傾き・反転・倍率違い）の傾いた外枠とハンドル、元のキャンバスの原点の位置の十字と丸の印、複数を回している間の外枠（押した時点の枠が回る）、キャンバス移動のツールで外枠と印が消えること、印のパーツ（ハンドル無し・角の外側だけ回転）。中心の印の大きさ（半長6px・半径3px）は設計に数値の指定が無いため決めた値で、見た目を見て調整してよい。変形の外枠は `#renderCanvas` のたびに求め直す（保存しない）。
