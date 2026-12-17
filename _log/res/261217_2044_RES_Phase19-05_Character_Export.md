@@ -460,7 +460,7 @@ export default { ...characterData, bounds: computeBounds(), draw };
         *   キャラクターを開く受け口 `openCharacter(id)`（合成後の `busy` が真なら断る。理由と、ほかの受理は `CharacterLibrary` のままであることを JSDoc に書く）と、プロジェクトを切り替える受け口 `switchProject(projectId)`（`openCharacter` と同じ形。合成後の `busy` が真なら `characterLibrary.switchProject` を呼ばずに断り、ほかは渡して結果をそのまま返す。理由（`CharacterLibrary`・`CanvasLibrary` の切り替えの受理がファイル操作の処理中を見ないこと）と、合成した `canSwitchProject` がこの受理と同じ条件であることを JSDoc に書く）と、`characterLibrary`・`canvasFileOperations`・`marks` の `onChange` の購読（印の読み込みの終わり・`markExported` の後にも通知する）を、設計9のとおり作る。
         *   テスト：設計13の該当の項（`openCharacter`・`switchProject` の受け口を含む。`runExclusiveTask` の偽物は受理・不受理を切り替えられるもの。`marks` の偽物は `onChange` の購読者を呼べるもの）。
 
-*   [ ] タスク11: つなぎとメニュー（`main.js`・`CharacterMenuItemRules`・`MenuItemRules`）
+*   [x] タスク11: つなぎとメニュー（`main.js`・`CharacterMenuItemRules`・`MenuItemRules`）
     *   **監査** : あり（ファイルをまたぐ配線・メニューの規則）
     *   **対象ファイル** :
         *   `./js/main.js` : 更新
@@ -573,7 +573,10 @@ export default { ...characterData, bounds: computeBounds(), draw };
 
 ### タスク11: つなぎとメニュー（`main.js`・`CharacterMenuItemRules`・`MenuItemRules`）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/main.js`：import 4行（`CharacterModuleExporter`・`CharacterExporter`・`CharacterFileOperations`・`CharacterExportMarks`）。`CanvasZipExporter` に `characterFiles`（`characterExporter.planProject`・`buildProjectFiles` を呼ぶ2関数）、`CanvasFileOperations` に `characterMarks`（`characterExportMarks.markExported` を呼ぶ関数）を足した（どちらも後で宣言される物を、起動後にだけ呼ぶ形）。8.2 の `characterLibrary` の生成の直後に `characterExportMarks`・`characterExporter`・`characterFileOperations` を生成し、先頭のコメント（持ち主・生成の順・起動の読み込み）を書き足した。`characterExportMarks.start()` は `characterLibrary.start()` の直後。キャラクターのメニューの `commands` に `exportCharacter`（`exportOpenCharacter`）・`exportCharacterSet`・`exportProjectZip`（`characterFileOperations`）を足し、`itemSource` の `characterState` を `characterFileOperations.getState()`（`openCharacterId` も渡す）に、`onChange` の購読を `characterLibrary.onChange` から `characterFileOperations.onChange` に替えた。パレット・消去の確認・パネルの測り直しは触っていない（タスク12・13）。
+    *   `js/core/CharacterMenuItemRules.js`：`EXPORT_CHARACTER_ITEM`・`EXPORT_CHARACTER_SET_ITEM` を足し、`pickMenu` が項目の定義（`kind: 'item'`）をそのまま受けるようにした（`withNewCharacterFirst` は不要になり削除）。ファイルのメニューは 新規キャラクター・区切り・出力（JS）・出力（キャラクター一式・zip）・開いているプロジェクトをzipで保存する・区切り・保存データをすべて消去する。押せる条件：2つは `characterState` が `isListLocked` でなく `openCharacterId` が空でない文字列、`exportProjectZip` は共通の判定に加えて `characterState` が `isListLocked` でない。先頭の責務定義・`CHARACTER_MENU_DEFINITIONS` の JSDoc（並び・新しく書く3項目・手順1）・`resolveCharacterMenuItemStates` の JSDoc・facts の型を直した。`ItemListRules.isListLocked` を import に足した（`core/` どうし）。
+    *   `js/core/MenuItemRules.js`：`exportProjectZip` の `title` にキャラクターファイルの文を足し、`isCanvasManageLocked` の JSDoc の使い道に `CharacterPalette` の行の📤を足した（判定は変えない）。
+    *   テスト：`test/core/CharacterMenuItemRules.test.js`（並び・2項目の定義・押せる条件・`exportProjectZip` がキャラクターの側の処理中・読み込み中に押せないこと）。`MenuItemRules.test.js` は `title` が文字列かだけを見ているため変更なし。`node --test`（fail 0）、`node tools/check-rules.js`（0件）合格。
 
 ### タスク12: キャラクターパレットの📤・印・書き出しの知らせ（`CharacterPalette`・`index.html`・`main.js`）
 *   **作業内容** :
@@ -619,3 +622,4 @@ export default { ...characterData, bounds: computeBounds(), draw };
 *   **（タスク10）印を当てる前の `loading` の再確認**：`CharacterExportMarks.markExported` は一覧（`listDocuments()`）が空のとき（`CharacterLibrary` の読み込み中）に呼ぶと渡した記録以外の控えが消えるため、受理の条件（合成後の `loading` が偽）に加え、書き出しの後で印を当てる直前にも `loading` を確かめ、真なら当てない（印が付いたままになる側に倒す。設計9にない補い）。`characterLibrary.getState().loading` は `CanvasLibrary` の読み込み中も含む。
 *   **（タスク10）自分の処理中**：`CharacterFileOperations` は自分の `#isProcessing`（合成後の `busy` の一部）を書き出しの受理から終わりまで真にする。`runExclusiveTask` の中の `canvasFileOperations` の処理中とは別で、`exportProjectZip` では `canvasFileOperations` が自分の処理中を持つ間も自分の分が重なる。通知は処理中の出し入れのたびに出るので、タスク11・12の描き直しは複数回呼ばれる。
 *   **（タスク10）知らせの形**：`characterExportIncomplete` は `missingPartNames` と `canvasNames`（一式の `incompleteCanvasNames`。キャラクターだけは空）を両方持つ。`zipIncomplete` の写しは `canvasNames`（常に配列）・`blockedCharacters`・`missingParts`（空ならキーなし）だけ。目視確認はタスク12以降（画面につなぐため）。開発資料への影響は今のところ無し（`CharacterFileOperations` の新設はタスク15で責務の持ち主の行を確認）。
+*   **（タスク11）つなぎ**：パレットはまだ `characterLibrary` の状態・`onOpen`・`onSwitchProject` のままなので、書き出しの処理中の開く・切り替えの断りと📤・印はタスク12で効く。メニューの `exportProjectZip`（キャラクターの側）は `characterFileOperations.exportProjectZip` を呼ぶ。目視確認：キャラクターエディタの「ファイル」の並び・開いているキャラクターが無いとき出力2つが灰色・書き出しの処理中に `exportProjectZip` が灰色になること、プロジェクトのzipの一番上にキャラクターファイルが入ること。ベクターエディタの `exportProjectZip` の `title` も長くなった（共通の項目のため）。

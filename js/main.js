@@ -123,6 +123,10 @@ import { normalizeItemName } from './core/ItemAttributeRules.js';
 import { CharacterCanvasLink } from './edit/CharacterCanvasLink.js';
 import { CharacterLibrary } from './edit/CharacterLibrary.js';
 import { CharacterStorage } from './io/CharacterStorage.js';
+import { CharacterModuleExporter } from './io/CharacterModuleExporter.js';
+import { CharacterExporter } from './edit/CharacterExporter.js';
+import { CharacterFileOperations } from './edit/CharacterFileOperations.js';
+import { CharacterExportMarks } from './edit/CharacterExportMarks.js';
 import * as CharacterSerializer from './io/CharacterSerializer.js';
 import { CharacterPalette } from './palette/CharacterPalette.js';
 import { CharacterCanvasPalette } from './palette/CharacterCanvasPalette.js';
@@ -876,10 +880,20 @@ document.addEventListener('DOMContentLoaded', () => {
         loadUnderlay: (file) => underlayController.loadImage(file),
         showReport: (report) => dropReportDialog.show(report)
     });
-    const canvasZipExporter = new CanvasZipExporter({ canvasLibrary, fileIO: documentFileIO });
+    // プロジェクトのzipのキャラクターファイル（characterFiles）の組み立てはCharacterExporter、書き出したキャラクターの印を外す口（characterMarks）はCharacterExportMarksが持つ。
+    // characterExporter・characterExportMarksは後の「// 8.2.」でconst宣言されるが、呼ばれるのは起動後の利用者の操作のみ
+    const canvasZipExporter = new CanvasZipExporter({
+        canvasLibrary,
+        fileIO: documentFileIO,
+        characterFiles: {
+            planProject: (request) => characterExporter.planProject(request),
+            buildProjectFiles: (plan) => characterExporter.buildProjectFiles(plan)
+        }
+    });
     const canvasFileOperations = new CanvasFileOperations({
         fileIO: documentFileIO,
         zipExporter: canvasZipExporter,
+        characterMarks: { markExported: (records) => characterExportMarks.markExported(records) },
         canvasLibrary,
         inserter: shapeInserter,
         model,
@@ -1713,10 +1727,12 @@ document.addEventListener('DOMContentLoaded', () => {
     // 持ち主：キャラクターの一覧・保存の手順はCharacterLibrary（edit/）、記録の形はCharacterSerializer（io/）、保存先はCharacterStorage（io/）、
     // キャンバスの入力はCharacterInputTracker（core/）、描画・表示の同期・大きさを使う計算はCharacterViewWiring（wiring/）、パネルはCharacterPalette（palette/）、
     // メニューの定義はCharacterMenuItemRules（core/）、モードの切り替えの画面への出し方はEditorModeWiring（wiring/）。ここは生成・注入・つなぎだけを行う（判定・計算を書かない）。
+    // 書き出し：キャラクターファイルの形式はCharacterModuleExporter（io/）、書き出しの手順はCharacterExporter（edit/）、受理・処理中の合成・知らせ・印の当て方はCharacterFileOperations（edit/）、
+    // 書き出していない変更の印の状態はCharacterExportMarks（edit/）。
     // パーツの絵の控えはCanvasArtCache（core/。表示専用の状態）、パーツの変更と専用の履歴はCharacterPartEditor（edit/）、一覧とのつなぎの照会・開く手順はCharacterCanvasLink（edit/）、
     // パーツの値の既定はCharacterSerializer.createPart（io/）。パーツを描く規則・レンダラーはcore/、描く配線はCharacterViewWiring。
-    // 生成の順：キャラクターの保存先 → CharacterLibrary → 絵の控え・パーツの変更・つなぎ（表示の部品が描くときに使うので、その前）→ 表示の部品（DisplayWiringより後。displayState.onChangeの登録順を守る）→ パネル・列 → メニュー → KeyboardShortcuts → EditorModeWiring。
-    // 起動の読み込み（characterLibrary.start()）は、起動の最後のcanvasLibrary.start()の直後。
+    // 生成の順：キャラクターの保存先 → CharacterLibrary → 書き出しの部品（印 → 手順 → ファイル操作。CharacterLibraryの後・パレットやメニューの前）→ 絵の控え・パーツの変更・つなぎ（表示の部品が描くときに使うので、その前）→ 表示の部品（DisplayWiringより後。displayState.onChangeの登録順を守る）→ パネル・列 → メニュー → KeyboardShortcuts → EditorModeWiring。
+    // 起動の読み込み（characterLibrary.start()・characterExportMarks.start()）は、起動の最後のcanvasLibrary.start()の直後。
     // 読み込みの完了前でも、プロジェクトの識別子はCanvasLibraryの状態から受ける（最初の通知が来るまでloadingが真のまま）。
     const characterStorage = new CharacterStorage();
     const characterLibrary = new CharacterLibrary({
@@ -1728,6 +1744,24 @@ document.addEventListener('DOMContentLoaded', () => {
     // 開いているプロジェクトに追いつく（canvasLibrary.onChangeのたびに呼ぶ。CanvasLibraryの通知を取りこぼしても追いつくよう、生成の直後にも1回呼ぶ）
     canvasLibrary.onChange(() => characterLibrary.handleCanvasLibraryChange(canvasLibrary.getState()));
     characterLibrary.handleCanvasLibraryChange(canvasLibrary.getState());
+
+    const characterExportMarks = new CharacterExportMarks({ storage: characterStorage, characterLibrary });
+    const characterExporter = new CharacterExporter({
+        characterLibrary,
+        canvasLibrary,
+        buildSpriteModule: (items) => canvasFileOperations.buildSpriteModule(items),
+        toCharacterModuleText: (params) => CharacterModuleExporter.toModuleText(params),
+        fileIO: documentFileIO,
+        toNameKey: toCanvasNameKey
+    });
+    const characterFileOperations = new CharacterFileOperations({
+        characterLibrary,
+        canvasFileOperations,
+        canvasLibrary,
+        model,
+        exporter: characterExporter,
+        marks: characterExportMarks
+    });
 
     // 保存データをすべて消去する手順（受理・確認・消す順・失敗の扱い・読み込み直し）の持ち主はSavedDataEraser（edit/）。ここは生成と注入のみを行う。
     // キャンバスの側とキャラクターの側の両方を渡すため、characterLibraryの生成の後に作る（コンストラクタが依存を受け取る時点で宣言済みである必要がある）。
@@ -1988,18 +2022,18 @@ document.addEventListener('DOMContentLoaded', () => {
             menus: CHARACTER_MENU_DEFINITIONS,
             resolveItemStates: () => {
                 const fileState = canvasFileOperations.getState();
-                const characterState = characterLibrary.getState();
+                const characterState = characterFileOperations.getState();
                 return resolveCharacterMenuItemStates({
                     fileState: { loading: fileState.loading, busy: fileState.busy, canManage: fileState.canManage },
                     display: displayState.getState(),
-                    characterState: { loading: characterState.loading, busy: characterState.busy, canManage: characterState.canManage },
+                    characterState: { loading: characterState.loading, busy: characterState.busy, canManage: characterState.canManage, openCharacterId: characterState.openCharacterId },
                     history: { canUndo: characterHistoryManager.canUndo(), canRedo: characterHistoryManager.canRedo() },
                     parts: characterPartEditor.describeEditState()
                 });
             },
             onChange: (callback) => {
                 canvasFileOperations.onChange(callback);
-                characterLibrary.onChange(callback);
+                characterFileOperations.onChange(callback);
                 characterHistoryManager.onChange(callback);
                 characterPartSelection.onChange(callback);
                 characterPartEditor.onChange(callback);
@@ -2009,6 +2043,9 @@ document.addEventListener('DOMContentLoaded', () => {
         runShortcutAction: (action, arg) => characterShortcutActions[action](arg),
         commands: {
             createCharacter: () => characterLibrary.createCharacter(),
+            exportCharacter: () => characterFileOperations.exportOpenCharacter(),
+            exportCharacterSet: () => characterFileOperations.exportCharacterSet(),
+            exportProjectZip: () => characterFileOperations.exportProjectZip(),
             fitView: () => characterViewWiring.fitView(),
             eraseSavedData: () => savedDataEraser.eraseAll(),
             deleteSelectionOrVertices: () => characterPartEditor.deleteSelected()
@@ -2160,4 +2197,6 @@ document.addEventListener('DOMContentLoaded', () => {
     canvasLibrary.start();
     // キャラクターの一覧の読み込みも同じく待たない（start()はrejectしない）。CanvasLibraryの読み込みとどちらが先に終わってもよい
     characterLibrary.start();
+    // 書き出していない変更の印の控えの読み込みも待たない（start()はrejectしない）。一覧の読み込みとどちらが先に終わってもよい（読み込み前は全部に印）
+    characterExportMarks.start();
 });

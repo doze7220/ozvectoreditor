@@ -126,7 +126,7 @@ export const MENU_DEFINITIONS = Object.freeze([
         }),
         item('exportProjectZip', '開いているプロジェクトをzipで保存する', null, null, undefined, {
             command: 'exportProjectZip',
-            title: '開いているプロジェクトのすべてのキャンバスを、フォルダの構成のままJS（.js）にして、zip 1つでダウンロードします',
+            title: '開いているプロジェクトのすべてのキャンバスを、フォルダの構成のままJS（.js）にして、zip 1つでダウンロードします。キャラクターのファイルもzipの一番上に入れます（エディタで開き直すための控えです。パーツがフォルダに分かれているので、そのままではゲームで読めません）',
         }),
         SEPARATOR,
         item('loadUnderlay', '下絵を読み込む', null, null, undefined, {
@@ -195,7 +195,7 @@ export const MENU_DEFINITIONS = Object.freeze([
 
 /**
  * キャンバスの管理（新規・開く・一覧の行の開く/📤/🗑（プロジェクト・フォルダの行の📤・🗑を含む）・上のプロジェクトの行の📤・🗑・名前のダブルクリックで出す名前の欄・プロジェクトの一覧の切り替え・下端の＋キャンバス・＋フォルダ・プロジェクトの一覧の「プロジェクト新規作成」）をロックする状態かを判定する。
- * メニューの新規・開くの項目の判定と、`CanvasPalette`の行のボタン・下端の2つのボタンの`disabled`（`main.js`が`actions.isManageLocked`へ注入）と、キャンバスの一覧の行のドラッグ（`main.js`が`CanvasListRowDrag`の`isLocked`へ注入）と、`CharacterPalette`の＋キャラクター・🗑・名前の欄（`main.js`が`isManageLocked`へ注入）の1か所。
+ * メニューの新規・開くの項目の判定と、`CanvasPalette`の行のボタン・下端の2つのボタンの`disabled`（`main.js`が`actions.isManageLocked`へ注入）と、キャンバスの一覧の行のドラッグ（`main.js`が`CanvasListRowDrag`の`isLocked`へ注入）と、`CharacterPalette`の＋キャラクター・行の📤・🗑・名前の欄（`main.js`が`isManageLocked`へ注入）の1か所。
  * @param {{loading: boolean, busy: boolean, canManage: boolean}} fileState `loading`・`busy`・`canManage`を読む（ほかの項目を持つ値を渡してもよい）
  * @returns {boolean} ロック中なら`true`（`isListLocked(fileState)`が真、または`canManage`が`true`でないとき）
  */
