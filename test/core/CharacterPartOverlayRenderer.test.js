@@ -41,7 +41,7 @@ function callsOf(ctx, name) {
  * @returns {Object} パーツ
  */
 function part(canvasId, x, y, visible = true) {
-    return { id: `p-${canvasId}`, canvasId, canvasName: canvasId, visible, x, y };
+    return { id: `p-${canvasId}`, canvasId, canvasName: canvasId, visible, x, y, rotation: 0, scaleX: 1, scaleY: 1, flipX: false, flipY: false };
 }
 
 /**
@@ -73,6 +73,15 @@ describe('drawPartSelectionFrames', () => {
         assert.equal(stroke.length, 1);
         assert.equal(stroke[0].lineWidth, 0.5);
         assert.equal(stroke[0].strokeStyle, '#frame');
+    });
+
+    it('傾けたパーツの選択の枠は変換した4つの角を結ぶ', () => {
+        const ctx = createFakeCtx();
+        const p = { ...part('a', 100, 50), rotation: 90 };
+        drawPartSelectionFrames(ctx, [p], { resolveArt: resolverOf({ a: readyArt() }), viewScale: 1, colors: COLORS });
+        // (x, y) → (-y, x) + (100, 50)
+        assert.deepEqual(callsOf(ctx, 'moveTo').map((c) => c.args), [[100, 50]]);
+        assert.deepEqual(callsOf(ctx, 'lineTo').map((c) => c.args), [[100, 60], [80, 60], [80, 50]]);
     });
 
     it('隠したパーツ・loading は描かない', () => {
@@ -111,6 +120,16 @@ describe('drawPartHover', () => {
         assert.equal(hoverCalls[0].c, ctx);
         assert.equal(hoverCalls[0].scale, 4);
         assert.equal(callsOf(ctx, 'save').length, callsOf(ctx, 'restore').length);
+    });
+
+    it('変換の倍率が入っても、drawHover の倍率に √(scaleX·scaleY) を掛けて画面上の太さを保つ', () => {
+        const ctx = createFakeCtx();
+        const hoverCalls = [];
+        const shape = { drawHover: (c, scale) => hoverCalls.push(scale) };
+        const p = { ...part('a', 0, 0), scaleX: 4, scaleY: 1, rotation: 90 };
+        drawPartHover(ctx, p, { resolveArt: resolverOf({ a: readyArt([shape]) }), viewScale: 3, colors: COLORS });
+        assert.deepEqual(callsOf(ctx, 'transform').map((c) => c.args), [[0, 4, -1, 0, 0, 0]]);
+        assert.deepEqual(hoverCalls, [6]);
     });
 
     it('empty・missing は印の四角をホバーの色・画面上一定の太さで縁取る', () => {

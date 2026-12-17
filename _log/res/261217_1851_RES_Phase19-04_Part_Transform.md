@@ -235,7 +235,7 @@
         *   設計2のとおり `CharacterPart`・`readPart`・`createPart` に5つのキーを足す。`CharacterPart` の JSDoc に掛ける順・角度の向き・ゲームの側の `translate`→`rotate`→`scale` を書く。`CHARACTER_FORMAT_VERSION` の JSDoc の手順に沿い、版は上げない。先頭の責務定義の import の記述を直す。
         *   テスト：設計12の該当の項。
 
-*   [ ] タスク2: 変換に角度・倍率・反転を入れ、当たりの幅とホバーの太さを画面上で一定にする（`CharacterPartRules`・`CharacterPartOverlayRenderer`）
+*   [x] タスク2: 変換に角度・倍率・反転を入れ、当たりの幅とホバーの太さを画面上で一定にする（`CharacterPartRules`・`CharacterPartOverlayRenderer`）
     *   **監査** : あり（変換の式の変更）
     *   **対象ファイル** :
         *   `./js/core/CharacterPartRules.js` : 更新
@@ -387,7 +387,11 @@
 
 ### タスク2: 変換に角度・倍率・反転を入れ、当たりの幅とホバーの太さを画面上で一定にする（`CharacterPartRules`・`CharacterPartOverlayRenderer`）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/core/CharacterPartRules.js`：`computePartTransform` を設計0(1)の式にした（`RotationRules.toRotationTransform` を import。掛け算で出る `-0` は `+ 0` で消す）。JSDoc に掛ける順・角度の向き・ゲーム側の `translate`→`rotate`→`scale(gx, gy)`・無いキーを補わないことを書いた。`rotatePointByDegrees`・`computePartOrientedBounds`・`computePartLinearScale` を足した。`findPartAt` の許容誤差を `tolerancePx / (viewScale · computePartLinearScale(part))` にした。各関数の JSDoc のパーツの型に5つのキーを足し、「後で…」の記述を今の形に直した。先頭の責務定義に回す・向きの座標の外枠・線形の倍率を足した（3行のまま）。
+    *   `js/core/CharacterPartOverlayRenderer.js`：`drawHover` の倍率を `viewScale · computePartLinearScale(part)` にし、JSDoc を直した。
+    *   `js/core/CharacterPartRenderer.js`：JSDoc のパーツの型に5つのキーを足した（コードは変えていない）。
+    *   テスト：`CharacterPartRules.test.js`（掛ける順・90°のちょうどの値・左右対称の翼・`rotatePointByDegrees`・`computePartLinearScale`・`computePartOrientedBounds`）、`.hit.test.js`（変形したパーツの当たり・当たりの幅が拡大・縮小でも一定）、`.rect.test.js`（変形したパーツの範囲の当たり）、`CharacterPartOverlayRenderer.test.js`（ホバーの倍率・傾いた選択の枠）。`CharacterPartRenderer.test.js`・各テストの補助関数のパーツへ5つの既定の値を足した。外枠（`computePartFrameCorners`・`computePartsBounds`）は変換を通す今のテストと傾いた選択の枠のテストで確かめた。
+    *   `node --test`：fail 0（pass 7449）、`node tools/check-rules.js`：合格。
 
 ### タスク3: 変形の外枠・当たり・表示の外枠・カーソルの向き（`CharacterPartTransformRules` の前半・`CursorShapeRules`）
 *   **作業内容** :
@@ -453,3 +457,4 @@
 * **`CursorShapeRules` の変更**：回転の場面（待機中）の予備の形（絵が無いとき）が `angle` を読むようにする1行だけ。ベクターエディタは `angle` が `null` なので変わらない。
 * **関係する範囲の外で読んだもの（読んだ範囲と理由）**：`js/core/CursorSceneRules.js`（場面の一覧と選択のモードの場面の決め方。変形のドラッグの状態と押下の結果を渡す形を決めるため）、`js/core/CursorShapeRules.js`・`js/core/CursorSpriteRules.js`（先頭と回転・拡大縮小の場面の行。傾いた枠でカーソルの向きを合わせる方法を決めるため）、`js/core/OpacityLayerRenderer.js`（先頭と `drawWithOpacity` の JSDoc。回転・縦横の倍率が違う変換で薄い絵が崩れないかを確かめるため）、`js/core/StatusReadoutRules.js`（`formatReadoutNumber`。欄の小数の桁を決めるため）、`js/core/TransformInputSettings.js`（先頭。ベクターエディタの比率の鍵の持ち方の手本）、`js/core/DragTracker.js`・`js/core/CharacterPartSelection.js`（メソッドの一覧）、`js/core/CanvasArtRules.js`・`js/edit/CharacterPartEditRules.js`・`js/wiring/CharacterViewWiring.js` ほか前の作業のキャラクターエディタのファイル、`js/shapes/Rect.js`（`drawHover` の倍率の使い方）、`js/core/InputTracker.js`（拡大縮小・回転の開始と中断・`cancelDraftOrClearSelection` の箇所だけ）、`js/wiring/ToolIconWiring.js`・`asset/sprite/ICONS.md`（`data-sprite-icon-from` の扱い）、`tools/check-rules.js`（先頭。各タスクで検査を通すため）、`_log/res/261217_1539_RES_Phase19-03_Select_Move_Assemble.md`（計画書の書き方の確かめ）。
 * **タスク1の記録**：`readPart` は `rotation` に `Infinity`・文字列などが来たら0、倍率は0以下・非有限なら1（範囲外の正の数は端へ収める）。`CharacterPart` の変形の説明は、タスク2で `computePartTransform` の JSDoc にも同じ内容を書く必要がある。
+* **タスク2の記録**：`findPartAt` の当たりの幅は、線の太さ（図形の `lineWidth`）を含まず辺から画面上の許容誤差ぴったり（拡大・縮小しても同じ）で、テストはこの前提で書いた。`computePartOrientedBounds` は `geometryBounds` が無いと `null`（`art.bounds` は見ない）。`computePartTransform` の `+ 0` は `-0` を `0` にするためで、消すと `Object.is` で比べるテストやカンバスの呼び出しの記録が `-0` になる。

@@ -53,7 +53,7 @@ function artOf(items) {
  * @returns {Object} パーツ
  */
 function part(id, canvasId, x, y, visible = true) {
-    return { id, canvasId, canvasName: canvasId, visible, x, y };
+    return { id, canvasId, canvasName: canvasId, visible, x, y, rotation: 0, scaleX: 1, scaleY: 1, flipX: false, flipY: false };
 }
 
 /**
@@ -104,6 +104,23 @@ describe('findPartsInRect 絵', () => {
     it('並びの順（奥から）で返す', () => {
         const parts = [part('a', 'sq', 0, 0), part('b', 'sq', 0, 0), part('c', 'sq', 500, 0)];
         assert.deepEqual(inRect(parts, arts, -10, 40, 10, 60), ['a', 'b']);
+    });
+});
+
+describe('findPartsInRect 変形したパーツ', () => {
+    const arts = { sq: artOf([rect('r', 0, 0, 100, 100)]) };
+
+    it('回転・反転・倍率を掛けた輪郭で当たる', () => {
+        const base = part('p', 'sq', 0, 0);
+        // 90度：四角は x が -100〜0、輪郭の左辺（元の下辺）は x = -100 付近
+        assert.deepEqual(inRect([{ ...base, rotation: 90 }], arts, -110, 40, -90, 60), ['p']);
+        assert.deepEqual(inRect([{ ...base, rotation: 90 }], arts, 90, 40, 110, 60), []);
+        // 縦反転：y が -100〜0
+        assert.deepEqual(inRect([{ ...base, flipY: true }], arts, 40, -110, 60, -90), ['p']);
+        assert.deepEqual(inRect([{ ...base, flipY: true }], arts, 40, 90, 60, 110), []);
+        // 倍率3：右辺が x = 300
+        assert.deepEqual(inRect([{ ...base, scaleX: 3 }], arts, 290, 40, 310, 60), ['p']);
+        assert.deepEqual(inRect([{ ...base, scaleX: 3 }], arts, 90, 40, 110, 60), []);
     });
 });
 

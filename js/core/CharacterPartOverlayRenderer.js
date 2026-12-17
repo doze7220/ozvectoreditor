@@ -2,7 +2,7 @@
  * 責務: キャラクターエディタのパーツの上に重ねる表示（選んでいるパーツの選択の枠・ホバーの強調）をCanvasへ描く。
  * 状態を持たず、パーツ本体・印・薄い絵は描かない（`CharacterPartRenderer`の担当）。範囲選択の矩形は`CanvasManager`が描く。
  */
-import { computePartTransform, computePartMarkRect, computePartFrameCorners } from './CharacterPartRules.js';
+import { computePartTransform, computePartMarkRect, computePartFrameCorners, computePartLinearScale } from './CharacterPartRules.js';
 import { CANVAS_ART_STATUS } from './CanvasArtRules.js';
 
 /**
@@ -26,7 +26,7 @@ const OVERLAY_LINE_WIDTH_PX = 1;
  * 呼ぶ前後で`ctx`の変換・線の設定は変わらない（`save`と`restore`が対）。
  * `parts`の形の持ち主は`io/CharacterSerializer`の`CharacterPart`。表の都合で型参照しない。
  * @param {CanvasRenderingContext2D} ctx - 描画先（描画変換はワールド座標＝キャラクターの座標に設定済み）
- * @param {Array<{canvasId: string, visible: boolean, x: number, y: number}>} parts - 枠を描くパーツ（選んでいるパーツ。並びの順）
+ * @param {Array<{canvasId: string, visible: boolean, x: number, y: number, rotation: number, scaleX: number, scaleY: number, flipX: boolean, flipY: boolean}>} parts - 枠を描くパーツ（選んでいるパーツ。並びの順）
  * @param {PartOverlayOptions} options - 描く材料
  * @returns {void}
  */
@@ -57,14 +57,14 @@ export function drawPartSelectionFrames(ctx, parts, options) {
 
 /**
  * ホバーしているパーツを強調して描く。隠したパーツ・`loading`・知らない状態は何も描かない。
- * - `ready`：`save` → `computePartTransform`の結果を`transform`で当てる → `art.shapes`の`drawHover(ctx, viewScale)`を順に呼ぶ（ベクターエディタのホバーと同じ見た目）→ `restore`。
+ * - `ready`：`save` → `computePartTransform`の結果を`transform`で当てる → `art.shapes`の`drawHover(ctx, viewScale · computePartLinearScale(part))`を順に呼ぶ（ベクターエディタのホバーと同じ見た目）→ `restore`。
  *   変換は`computePartTransform`の結果を当てるだけで、ここでは求め直さない。
- *   次の作業で変換に倍率が入ったら、`drawHover`へ渡す倍率に変換の倍率を掛ける（線の上乗せ幅を画面上で一定に保つため）。
+ *   `drawHover`へ渡す倍率に変換の線形の倍率を掛けて、線の上乗せ幅を画面上で一定に保つ（縦横の倍率が違うときは軸の向きで少し太い・細いが出る）。
  * - `empty`・`missing`：`computePartMarkRect`の四角を`colors.markHover`・画面上一定の太さで縁取る（印の四角は求め直さない）。
  * 呼ぶ前後で`ctx`の変換・線の設定は変わらない（`save`と`restore`が対）。
  * `part`の形の持ち主は`io/CharacterSerializer`の`CharacterPart`。表の都合で型参照しない。
  * @param {CanvasRenderingContext2D} ctx - 描画先（描画変換はワールド座標）
- * @param {{canvasId: string, visible: boolean, x: number, y: number}} part - ホバーしているパーツ
+ * @param {{canvasId: string, visible: boolean, x: number, y: number, rotation: number, scaleX: number, scaleY: number, flipX: boolean, flipY: boolean}} part - ホバーしているパーツ
  * @param {PartOverlayOptions} options - 描く材料
  * @returns {void}
  */
@@ -79,7 +79,7 @@ export function drawPartHover(ctx, part, options) {
         ctx.save();
         ctx.transform(t.a, t.b, t.c, t.d, t.e, t.f);
         for (const shape of art.shapes) {
-            shape.drawHover(ctx, viewScale);
+            shape.drawHover(ctx, viewScale * computePartLinearScale(part));
         }
         ctx.restore();
     } else if (art.status === CANVAS_ART_STATUS.EMPTY || art.status === CANVAS_ART_STATUS.MISSING) {

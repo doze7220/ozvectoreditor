@@ -66,7 +66,7 @@ const MARK_LABEL_GAP_PX = 2;
  * 呼ぶ前後で`ctx`の変換・線の設定は変わらない（`save`と`restore`が対）。
  * `parts`の形の持ち主は`io/CharacterSerializer`の`CharacterPart`。表の都合で型参照しない。
  * @param {CanvasRenderingContext2D} ctx - 描画先（描画変換はワールド座標＝キャラクターの座標に設定済み）
- * @param {Array<{canvasId: string, canvasName: string, visible: boolean, x: number, y: number}>} parts - パーツの並び（後ろほど手前）
+ * @param {Array<{canvasId: string, canvasName: string, visible: boolean, x: number, y: number, rotation: number, scaleX: number, scaleY: number, flipX: boolean, flipY: boolean}>} parts - パーツの並び（後ろほど手前）
  * @param {PartDrawOptions} options - 描く材料
  * @returns {void}
  */
@@ -94,7 +94,7 @@ export function drawCharacterParts(ctx, parts, options) {
  * `empty`の印はそのまま描き、`loading`・`missing`は描かない。変換・描く単位の描き方は`drawCharacterParts`と同じ（`computePartTransform`・`drawUnit`）。
  * `parts`の形の持ち主は`io/CharacterSerializer`の`CharacterPart`。表の都合で型参照しない。
  * @param {CanvasRenderingContext2D} ctx - 描画先（描画変換はワールド座標）
- * @param {Array<{canvasId: string, canvasName: string, visible: boolean, x: number, y: number}>} parts - 置こうとしているパーツの並び（後ろほど手前）
+ * @param {Array<{canvasId: string, canvasName: string, visible: boolean, x: number, y: number, rotation: number, scaleX: number, scaleY: number, flipX: boolean, flipY: boolean}>} parts - 置こうとしているパーツの並び（後ろほど手前）
  * @param {PartDrawOptions} options - 描く材料
  * @returns {void}
  */
@@ -118,7 +118,7 @@ export function drawPlacementPreview(ctx, parts, options) {
 /**
  * パーツの変換（`computePartTransform`の結果）を`ctx`へ当てる。
  * @param {CanvasRenderingContext2D} ctx - 描画先
- * @param {{x: number, y: number}} part - パーツ（形の持ち主は`io/CharacterSerializer`の`CharacterPart`。表の都合で型参照しない）
+ * @param {{x: number, y: number, rotation: number, scaleX: number, scaleY: number, flipX: boolean, flipY: boolean}} part - パーツ（形の持ち主は`io/CharacterSerializer`の`CharacterPart`。表の都合で型参照しない）
  * @returns {void}
  */
 function applyPartTransform(ctx, part) {

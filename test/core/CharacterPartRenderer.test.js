@@ -66,7 +66,7 @@ function opts(arts, viewScale = 1) {
  * @returns {Object} パーツ
  */
 function part(canvasId, extra = {}) {
-    return { canvasId, canvasName: `name-${canvasId}`, visible: true, x: 0, y: 0, ...extra };
+    return { canvasId, canvasName: `name-${canvasId}`, visible: true, x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1, flipX: false, flipY: false, ...extra };
 }
 
 describe('drawCharacterParts', () => {

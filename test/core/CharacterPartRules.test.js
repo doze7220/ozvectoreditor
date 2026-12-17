@@ -14,6 +14,9 @@ import {
     resolvePartDropPoint,
     computePartsBounds,
     computePartFrameCorners,
+    rotatePointByDegrees,
+    computePartOrientedBounds,
+    computePartLinearScale,
 } from '../../js/core/CharacterPartRules.js';
 import { CANVAS_ART_STATUS, LOADING_ART, MISSING_ART } from '../../js/core/CanvasArtRules.js';
 
@@ -27,6 +30,15 @@ function readyArt(bounds) {
 }
 
 /**
+ * 変換の値の既定（回転なし・等倍・反転なし）を持つパーツの値を作る。
+ * @param {Object} values 上書きする値（`x`・`y` ほか）
+ * @returns {Object} パーツの値
+ */
+function values(values) {
+    return { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1, flipX: false, flipY: false, ...values };
+}
+
+/**
  * パーツを作る。
  * @param {string} canvasId キャンバスの識別子
  * @param {number} x X
@@ -35,7 +47,7 @@ function readyArt(bounds) {
  * @returns {Object} パーツ
  */
 function part(canvasId, x, y, visible = true) {
-    return { id: `p-${canvasId}`, canvasId, canvasName: canvasId, visible, x, y };
+    return { id: `p-${canvasId}`, canvasId, canvasName: canvasId, visible, x, y, rotation: 0, scaleX: 1, scaleY: 1, flipX: false, flipY: false };
 }
 
 describe('CanvasArtRules の状態の値', () => {
@@ -56,30 +68,95 @@ describe('CanvasArtRules の状態の値', () => {
 
 describe('パーツの変換と点の行き来', () => {
     it('computePartTransform は位置の平行移動', () => {
-        assert.deepEqual(computePartTransform({ x: 10, y: -5 }), { a: 1, b: 0, c: 0, d: 1, e: 10, f: -5 });
+        assert.deepEqual(computePartTransform(values({ x: 10, y: -5 })), { a: 1, b: 0, c: 0, d: 1, e: 10, f: -5 });
     });
 
     it('キャンバスの座標からキャラクターの座標へ写し、往復で元へ戻る', () => {
-        const p = { x: 30, y: 40 };
+        const p = values({ x: 30, y: 40 });
         assert.deepEqual(toPartWorldPoint(p, { x: 1, y: 2 }), { x: 31, y: 42 });
         assert.deepEqual(toPartLocalPoint(p, { x: 31, y: 42 }), { x: 1, y: 2 });
         const back = toPartLocalPoint(p, toPartWorldPoint(p, { x: -7.5, y: 3.25 }));
         assert.deepEqual(back, { x: -7.5, y: 3.25 });
     });
 
+    it('掛ける順は 反転と拡大縮小 → 回転 → 位置（点 (1, 2) で確かめる）', () => {
+        const near = (actual, expected) => {
+            assert.ok(Math.abs(actual.x - expected.x) < 1e-9 && Math.abs(actual.y - expected.y) < 1e-9, `${JSON.stringify(actual)} != ${JSON.stringify(expected)}`);
+        };
+        // 90度・横2倍・縦3倍・横反転・位置 (10, 20)：G(1, 2) = (-2, 6) → R(90)(-2, 6) = (-6, -2) → +p
+        const p = values({ x: 10, y: 20, rotation: 90, scaleX: 2, scaleY: 3, flipX: true });
+        assert.deepEqual(toPartWorldPoint(p, { x: 1, y: 2 }), { x: 4, y: 18 });
+        const q = values({ x: 10, y: 20, rotation: 30, scaleX: 2, scaleY: 0.5, flipY: true });
+        const g = { x: 2 * 1, y: -0.5 * 2 };
+        const c = Math.cos(Math.PI / 6);
+        const sn = Math.sin(Math.PI / 6);
+        near(toPartWorldPoint(q, { x: 1, y: 2 }), { x: 10 + c * g.x - sn * g.y, y: 20 + sn * g.x + c * g.y });
+        near(toPartLocalPoint(q, toPartWorldPoint(q, { x: 3, y: -4 })), { x: 3, y: -4 });
+    });
+
+    it('90度の倍数ではちょうどの値（-0 を出さない）', () => {
+        assert.deepEqual(computePartTransform(values({ rotation: 90 })), { a: 0, b: 1, c: -1, d: 0, e: 0, f: 0 });
+        assert.deepEqual(computePartTransform(values({ rotation: 180, flipX: true })), { a: 1, b: 0, c: 0, d: -1, e: 0, f: 0 });
+        assert.ok(Object.is(computePartTransform(values({ flipX: true })).b, 0));
+    });
+
+    it('左右対称の翼：同じキャンバスを2回置き片方を flipX にすると、原点の縦線で点が対称', () => {
+        const left = values({ x: 100, y: 50 });
+        const right = values({ x: 100, y: 50, flipX: true });
+        const point = { x: 12, y: -7 };
+        const a = toPartWorldPoint(left, point);
+        const b = toPartWorldPoint(right, point);
+        assert.equal(a.x - 100, -(b.x - 100));
+        assert.equal(a.y, b.y);
+    });
+
+    it('rotatePointByDegrees は画面の原点のまわりに時計回りで回す（90度でちょうど）', () => {
+        assert.deepEqual(rotatePointByDegrees({ x: 1, y: 0 }, 90), { x: 0, y: 1 });
+        assert.deepEqual(rotatePointByDegrees({ x: 1, y: 0 }, -90), { x: 0, y: -1 });
+        assert.deepEqual(rotatePointByDegrees({ x: 3, y: 4 }, 180), { x: -3, y: -4 });
+        assert.deepEqual(rotatePointByDegrees({ x: 3, y: 4 }, 0), { x: 3, y: 4 });
+    });
+
+    it('computePartLinearScale は √(scaleX·scaleY)', () => {
+        assert.equal(computePartLinearScale(values({})), 1);
+        assert.equal(computePartLinearScale(values({ scaleX: 4, scaleY: 1 })), 2);
+        assert.equal(computePartLinearScale(values({ scaleX: 3, scaleY: 3, flipX: true })), 3);
+    });
+
     it('外枠を写す', () => {
         assert.deepEqual(
-            transformPartBounds({ x: 10, y: 20 }, { minX: -5, minY: -6, maxX: 7, maxY: 8 }),
+            transformPartBounds(values({ x: 10, y: 20 }), { minX: -5, minY: -6, maxX: 7, maxY: 8 }),
             { minX: 5, minY: 14, maxX: 17, maxY: 28 },
         );
     });
 });
 
+describe('computePartOrientedBounds', () => {
+    const bounds = { minX: 0, minY: 0, maxX: 10, maxY: 20 };
+    const art = { ...readyArt(bounds), geometryBounds: bounds };
+
+    it('角度0では位置と倍率を足した縦横の外枠、反転では小さい方〜大きい方に並べ直す', () => {
+        assert.deepEqual(computePartOrientedBounds(values({ x: 5, y: 6, scaleX: 2 }), art), { minX: 5, minY: 6, maxX: 25, maxY: 26 });
+        assert.deepEqual(computePartOrientedBounds(values({ x: 5, y: 6, flipX: true, flipY: true }), art), { minX: -5, minY: -14, maxX: 5, maxY: 6 });
+    });
+
+    it('向きの座標は位置を R(-θ) で回したもの（90度）', () => {
+        // R(-90)(10, 0) = (0, -10)
+        assert.deepEqual(computePartOrientedBounds(values({ x: 10, y: 0, rotation: 90 }), art), { minX: 0, minY: -10, maxX: 10, maxY: 10 });
+    });
+
+    it('ready で geometryBounds が無い・ほかの状態は null', () => {
+        assert.equal(computePartOrientedBounds(values({}), readyArt(bounds)), null);
+        assert.equal(computePartOrientedBounds(values({}), LOADING_ART), null);
+        assert.equal(computePartOrientedBounds(values({}), MISSING_ART), null);
+    });
+});
+
 describe('computePartMarkRect', () => {
     it('パーツの位置が中心・一辺が PART_MARK_SIZE_PX / viewScale', () => {
-        const r1 = computePartMarkRect({ x: 100, y: 50 }, 1);
+        const r1 = computePartMarkRect(values({ x: 100, y: 50 }), 1);
         assert.deepEqual(r1, { x: 100 - PART_MARK_SIZE_PX / 2, y: 50 - PART_MARK_SIZE_PX / 2, width: PART_MARK_SIZE_PX, height: PART_MARK_SIZE_PX });
-        const r2 = computePartMarkRect({ x: 100, y: 50 }, 2);
+        const r2 = computePartMarkRect(values({ x: 100, y: 50 }), 2);
         assert.equal(r2.width, PART_MARK_SIZE_PX / 2);
         assert.equal(r2.height, PART_MARK_SIZE_PX / 2);
         assert.equal(r2.x + r2.width / 2, 100);

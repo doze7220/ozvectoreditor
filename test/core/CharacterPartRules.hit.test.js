@@ -87,7 +87,7 @@ function artOf(items) {
  * @returns {Object} パーツ
  */
 function part(id, canvasId, x, y, visible = true) {
-    return { id, canvasId, canvasName: `name-${canvasId}`, visible, x, y };
+    return { id, canvasId, canvasName: `name-${canvasId}`, visible, x, y, rotation: 0, scaleX: 1, scaleY: 1, flipX: false, flipY: false };
 }
 
 /**
@@ -141,6 +141,42 @@ describe('findPartAt 絵', () => {
         // 辺の外側 4 の所。線の太さの影響を避けるため塗りの外の点で見る。
         assert.equal(hit(parts, arts, 104, 50, 1)?.partId, 'p1');
         assert.equal(hit(parts, arts, 104, 50, 4), null);
+    });
+});
+
+describe('findPartAt 変形したパーツ', () => {
+    const arts = { sq: artOf([rect('r', 0, 0, 100, 100)]) };
+
+    /**
+     * 変形の値を足したパーツを作る。
+     * @param {Object} values 上書きする値
+     * @returns {Object} パーツ
+     */
+    function shaped(values) {
+        return { ...part('p', 'sq', 0, 0), ...values };
+    }
+
+    it('回転・反転・倍率を戻して当たる（90度回すと元の右下の角は左下へ）', () => {
+        // 90度：(100, 0) → (0, 100)、(100, 100) → (-100, 100)。四角は x が -100〜0 になる。
+        const parts = [shaped({ rotation: 90 })];
+        assert.equal(hit(parts, arts, -50, 50)?.partId, 'p');
+        assert.equal(hit(parts, arts, 50, 50), null);
+        // 横反転：x が -100〜0
+        assert.equal(hit([shaped({ flipX: true })], arts, -50, 50)?.partId, 'p');
+        assert.equal(hit([shaped({ flipX: true })], arts, 50, 50), null);
+        // 倍率2：0〜200
+        assert.equal(hit([shaped({ scaleX: 2, scaleY: 2 })], arts, 150, 150)?.partId, 'p');
+    });
+
+    it('当たりの幅は画面上で一定（大きく拡大しても縮小しても、辺から画面上のpx以内で当たる）', () => {
+        const big = [shaped({ scaleX: 10, scaleY: 10 })];
+        // 辺は x = 1000。辺から画面上 TOL_PX 以内で当たる（拡大しても幅は変わらない）。
+        assert.equal(hit(big, arts, 1000 + TOL_PX - 1, 500)?.partId, 'p');
+        assert.equal(hit(big, arts, 1000 + TOL_PX + 1, 500), null);
+        const small = [shaped({ scaleX: 0.1, scaleY: 0.1 })];
+        // 辺は x = 10。縮小しても幅は変わらない。
+        assert.equal(hit(small, arts, 10 + TOL_PX - 1, 5)?.partId, 'p');
+        assert.equal(hit(small, arts, 10 + TOL_PX + 1, 5), null);
     });
 });
 
