@@ -296,7 +296,7 @@
         *   設計4のとおり `readFilePart` を足し（`readPart` を通す。範囲・既定の値を書かない）、`CharacterPart`・`CHARACTER_FORMAT_VERSION` の JSDoc と、`createPart` の JSDoc（「新しいパーツを作る所はここだけ」「キーと既定の値の持ち主はここと`readPart`だけ」を `readFilePart` に合わせる）を直す。`createPart`（`CharacterSerializer.js` の173行付近）と `CHARACTER_FORMAT_VERSION`（同29行付近の「この2つだけ」も直す対象）の両方で、「既定の値の持ち主は `createPart` と `readPart` だけ。キーを並べる所は `createPart`・`readPart`・`readFilePart`」のように既定の値とキーを分けて書く（設計4）。`computePartTransform` の書き足す所の一覧に `readFilePart`・`#fromDataPart` を足す。
         *   テスト：設計19の `CharacterModuleExporter.read`・`CharacterModuleExporter`（補助関数の置き換え）・`CharacterSerializer.parts` の項。
 
-*   [ ] タスク3: 中身での判別（`FileContentReader.readFileText`）
+*   [x] タスク3: 中身での判別（`FileContentReader.readFileText`）
     *   **監査** : あり（判別の順への入口の追加）
     *   **対象ファイル** :
         *   `./js/io/FileContentReader.js` : 更新
@@ -480,7 +480,9 @@
 
 ### タスク3: 中身での判別（`FileContentReader.readFileText`）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/io/FileContentReader.js`：`readFileText(text)` と typedef `FileReadResult` を追加。JSON として読めれば `canvas`（作業データ）、読めず `extractSpriteDataText` が `null` でなければ今の「JSから」の経路、`null` のときだけ `CharacterModuleExporter.readModuleText` を見て `'ok'`・`'unsupportedVersion'`（警告1回）なら `character`、`'notCharacter'` は今と同じ `#deserializeFromModule` の失敗。`deserializeFromText` は変えていない。クラスの JSDoc（判別の順序に4・持ち主・呼び出し元）と先頭の責務定義（3行）を直し、`CharacterModuleExporter` を import（`io/ → io/`）。
+    *   `test/io/FileContentReader.character.test.js` 新規（作業データ・スプライトJS（source 有り無し）は `deserializeFromText` と同じ結果、キャラクター `ok`、壊れた値 `ok`、新しい版と警告1回、識別子違い・JSON 不可は `canvas` の読み込み不可）。
+    *   `node --test`：7724件 fail 0、`node tools/check-rules.js`：終了コード0。
 
 ### タスク4: つなぎ方の規則（`CharacterCanvasRules`）
 *   **作業内容** :

@@ -1,17 +1,26 @@
 /**
- * 責務: 開く・インポートで選ばれたファイルのテキストを中身で判別し（作業データのJSON・スプライトのJS）、
+ * 責務: 開く・インポートで選ばれたファイルのテキストを中身で判別し（作業データのJSON・スプライトのJS・キャラクターファイル）、
  * 作業データ（スプライトはsource、無ければelementsから組み立てた図形データ）をDocumentSerializerへ渡す読み込みの入口を担う。JSは実行しない。DOMに依存しない。
  */
 import { DocumentSerializer } from './DocumentSerializer.js';
 import { SpriteSerializer } from './SpriteSerializer.js';
 import { CodeExporter } from './CodeExporter.js';
 import { DrawElementReader } from './DrawElementReader.js';
+import { CharacterModuleExporter } from './CharacterModuleExporter.js';
+
+/**
+ * `readFileText`の結果。ファイル名の頭の印ではなく中身で決まる。
+ * - `kind: 'canvas'`：キャンバスのファイル（作業データ・スプライトのJS）、または読み込めなかったファイル。`result`は`DocumentSerializer`と同じ形。
+ * - `kind: 'character'`：キャラクターファイル。`result.status`は`'ok'`か`'unsupportedVersion'`（`'notCharacter'`は`'canvas'`の読み込み不可になる）。
+ * @typedef {{ kind: 'canvas', result: import('./DocumentSerializer.js').DeserializeResult }
+ *   | { kind: 'character', result: import('./CharacterModuleExporter.js').CharacterModuleReadResult }} FileReadResult
+ */
 
 /**
  * 開く・インポートで選ばれたファイルのテキストから図形を復元する入口（静的メソッドのみ。状態を持たない）。
- * 呼び出し元は`CanvasFileOperations`（`edit/`）。
+ * 呼び出し元は`CanvasFileOperations`（`readFileText`）、`tools/check-ozve`（`deserializeFromText`）。
  *
- * ■ 判別の順序
+ * ■ 判別の順序（`readFileText`。`deserializeFromText`は1・2だけ）
  *   1. `JSON.parse(text)`を試す。成功すれば、その値を作業データとしてのみ扱い、`SpriteSerializer.checkFormat`を通さずに
  *      `DocumentSerializer.deserialize(data)`の結果を返す（「JSONから」）。スプライトのJSON（`format: "oz-vector-editor-sprite"`）も
  *      ここで作業データとして判定され、`DocumentSerializer`の形式違いで読み込み不可になる。
@@ -19,6 +28,11 @@ import { DrawElementReader } from './DrawElementReader.js';
  *      （JSは実行しない。`import`・`eval`・`Function`を使わない）、`JSON.parse`して`data`とする（「JSから」）。
  *      取り出せない・`JSON.parse`に失敗した場合は読み込み不可。
  *   3. 「JSから」の`data`だけを`SpriteSerializer.checkFormat(data)`で判別する。
+ *   4. （`readFileText`だけ）2で`extractSpriteDataText`が`null`（スプライトのデータが無い）のときに限り、
+ *      `CharacterModuleExporter.readModuleText(text)`で見る。`'ok'`・`'unsupportedVersion'`ならキャラクターファイル（`kind: 'character'`。
+ *      `'unsupportedVersion'`は`console.warn`を1回）、`'notCharacter'`なら今までと同じ読み込み不可（`kind: 'canvas'`）。
+ *      4を最後に置く理由：キャンバスのファイルの判別の結果を1つも変えないため（スプライトのJSと作業データは今と同じ経路を通り、
+ *      スプライトの宣言の行が無いテキストだけが新しい判別を通る）。
  *
  *   | checkFormatの結果      | 「JSから」                                                                  |
  *   | ---------------------- | --------------------------------------------------------------------------- |
@@ -37,10 +51,36 @@ import { DrawElementReader } from './DrawElementReader.js';
  *   - JSONの結果は`DocumentSerializer.deserializeFromString`と同じ分類になる
  *     （JSONとして解析できない場合の`error`の文字列と警告の出し手のみ異なる）。
  *   - 例外を投げない。引数・取り出した値を書き換えない。
- *   - 識別子・版の値は`SpriteSerializer`、JSの形は`CodeExporter`、描画要素→図形データの変換は`DrawElementReader`、
- *     作業データ・旧版の変換と読み飛ばしの記録は`DocumentSerializer`だけが知る。
+ *   - 識別子・版の値は`SpriteSerializer`、JSの形は`CodeExporter`、キャラクターファイルの識別子・版・形は`CharacterModuleExporter`、
+ *     描画要素→図形データの変換は`DrawElementReader`、作業データ・旧版の変換と読み飛ばしの記録は`DocumentSerializer`だけが知る。
  */
 export class FileContentReader {
+    /**
+     * ファイルのテキストを中身で判別する（ファイル名は見ない）。例外を投げない。
+     * 手順1・2の結果（`kind: 'canvas'`の`result`）は`deserializeFromText`と同じ。判別の順序は本クラスのJSDocの■を参照。
+     * @param {string} text - ファイルのテキスト
+     * @returns {FileReadResult} 判別の結果
+     */
+    static readFileText(text) {
+        let parsed;
+        try {
+            parsed = JSON.parse(text);
+        } catch (jsonError) {
+            if (CodeExporter.extractSpriteDataText(text) === null) {
+                const read = CharacterModuleExporter.readModuleText(text);
+                if (read.status === 'ok') {
+                    return { kind: 'character', result: read };
+                }
+                if (read.status === 'unsupportedVersion') {
+                    console.warn('FileContentReader: 新しい版のキャラクターファイルのため読み込めません（版 ' + read.formatVersion + '）');
+                    return { kind: 'character', result: read };
+                }
+            }
+            return { kind: 'canvas', result: FileContentReader.#deserializeFromModule(text) };
+        }
+        return { kind: 'canvas', result: DocumentSerializer.deserialize(parsed) };
+    }
+
     /**
      * ファイルのテキストを中身で判別し、アイテムの入れ子（`items`）と図形（`shapes`）を復元する。例外を投げない。
      * 本アプリが書き出した形から外れたJS（手で整形し直したJS等）は読み込まない（スプライトデータのJSONを取り出せず読み込み不可）。
