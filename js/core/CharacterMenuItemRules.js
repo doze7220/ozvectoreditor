@@ -110,7 +110,7 @@ const EXPORT_CHARACTER_SET_ITEM = Object.freeze({
 
 /**
  * キャラクターエディタのメニューの定義（ファイル・編集・表示の順）。項目・区切りの並びはこの1か所。
- * ファイル：新規キャラクター・（区切り）・出力（JS）・出力（キャラクター一式・zip）・開いているプロジェクトをzipで保存する・（区切り）・保存データをすべて消去する。編集：取り消し・やり直し・（区切り）・複製・削除・（区切り）・すべて選択・選択の反転・（区切り）・横に反転・縦に反転・（区切り）・最前面へ・前へ・後ろへ・最背面へ。
+ * ファイル：新規キャラクター・開く・（区切り）・出力（JS）・出力（キャラクター一式・zip）・開いているプロジェクトをzipで保存する・（区切り）・保存データをすべて消去する。編集：取り消し・やり直し・（区切り）・複製・削除・（区切り）・すべて選択・選択の反転・（区切り）・横に反転・縦に反転・（区切り）・最前面へ・前へ・後ろへ・最背面へ。
  * 表示：背景（黒）・グリッド・（区切り）・拡大・縮小・表示のリセット・全体を画面に収める・（区切り）・パネルを隠す。
  * 共通の項目は`MENU_DEFINITIONS`から`id`で取り出す（名前・キー・`title`は書き写さない）。新しく書く項目は`NEW_CHARACTER_ITEM`・`EXPORT_CHARACTER_ITEM`・`EXPORT_CHARACTER_SET_ITEM`の3つだけ。
  *
@@ -122,7 +122,7 @@ const EXPORT_CHARACTER_SET_ITEM = Object.freeze({
  * @type {ReadonlyArray<Readonly<import('./MenuItemRules.js').MenuDefinition>>}
  */
 export const CHARACTER_MENU_DEFINITIONS = Object.freeze([
-    pickMenu('file', [NEW_CHARACTER_ITEM, null, EXPORT_CHARACTER_ITEM, EXPORT_CHARACTER_SET_ITEM, 'exportProjectZip', null, 'eraseSavedData']),
+    pickMenu('file', [NEW_CHARACTER_ITEM, 'openFile', null, EXPORT_CHARACTER_ITEM, EXPORT_CHARACTER_SET_ITEM, 'exportProjectZip', null, 'eraseSavedData']),
     pickMenu('edit', ['undo', 'redo', null, 'duplicate', 'delete', null, 'selectAll', 'invertSelection', null, 'flipHorizontal', 'flipVertical', null, ...fromMenu('path', 'bringToFront', 'bringForward', 'sendBackward', 'sendToBack')]),
     pickMenu('view', ['background', 'grid', null, 'zoomIn', 'zoomOut', 'resetView', 'fitView', null, 'hidePanels']),
 ]);
@@ -131,12 +131,12 @@ export const CHARACTER_MENU_DEFINITIONS = Object.freeze([
  * キャラクターエディタのメニューの全項目の押せる/押せない・✓を求める（この判定はこの関数の1か所。`palette/MenuBar`は求めた値に従って描くだけ）。
  * 共通の項目は`resolveMenuItemStates`の結果から取り出し、新規キャラクターは`isCanvasManageLocked(characterState)`が偽のとき押せる（`CanvasPalette`のキャンバスの管理のロックと同じ判定）。
  * 出力（JS）・出力（キャラクター一式・zip）は、`characterState`が読み込み中・処理中でなく、開いているキャラクターがある（`openCharacterId`が空でない文字列）とき押せる。
- * 開いているプロジェクトをzipで保存するは、`resolveMenuItemStates`の判定に加えて、`characterState`が読み込み中・処理中でないとき押せる（キャラクター側の書き出しの処理中に押せない）。
+ * 開く・開いているプロジェクトをzipで保存するは、`resolveMenuItemStates`の判定に加えて、`characterState`が読み込み中・処理中でないとき押せる（キャラクター側の処理中に押せない）。開くは`MENU_DEFINITIONS`の`openFile`を取り出した項目で、キャラクターエディタでもキャラクターのファイル・キャンバスのファイルを開く。
  * 取り消し・やり直しは`history`（キャラクターのパーツの履歴）に従い、ベクターエディタの状態（作成途中の図形など）に左右されない。全体を画面に収めるは常に押せる。
  * 複製・削除は`parts.hasSelection`、重なり順の4つは`parts.canReorder`、横・縦に反転は`parts.canFlip`の各値に従う（`resolveMenuItemStates`の`canCopy`・`canDelete`・`canReorder`・`canTransform`へ渡して求める）。すべて選択・選択の反転は常に押せる（ベクターエディタと同じ）。
  * 引数を書き換えない。
  * @param {{fileState: {loading: boolean, busy: boolean, canManage: boolean}, display: import('./MenuItemRules.js').MenuItemFacts['display'], characterState: {loading: boolean, busy: boolean, canManage: boolean, openCharacterId: (string|null)}, history: {canUndo: boolean, canRedo: boolean}, parts: {hasSelection: boolean, canFlip: boolean, canReorder: {bringToFront: boolean, bringForward: boolean, sendBackward: boolean, sendToBack: boolean}}}} facts
- *     `fileState`：`canvasFileOperations.getState()`の3つ（保存データをすべて消去するの判定）、`display`：`displayState.getState()`の6つ（✓）、`characterState`：`characterFileOperations.getState()`の`loading`・`busy`・`canManage`・`openCharacterId`の4つ（新規キャラクター・出力（JS）・出力（キャラクター一式・zip）・開いているプロジェクトをzipで保存するの判定）、
+ *     `fileState`：`canvasFileOperations.getState()`の3つ（保存データをすべて消去するの判定）、`display`：`displayState.getState()`の6つ（✓）、`characterState`：`characterFileOperations.getState()`の`loading`・`busy`・`canManage`・`openCharacterId`の4つ（新規キャラクター・開く・出力（JS）・出力（キャラクター一式・zip）・開いているプロジェクトをzipで保存するの判定）、
  *     `history`：キャラクター専用の履歴の`canUndo()`・`canRedo()`（取り消し・やり直しの判定）、
  *     `parts`：`CharacterPartEditor.describeEditState()`の結果（複製・削除・重なり順・反転の判定。省くと全部押せない）
  * @returns {Object<string, import('./MenuItemRules.js').MenuItemState>} キャラクターエディタの全項目のidをキーにした新しいオブジェクト
@@ -165,7 +165,7 @@ export function resolveCharacterMenuItemStates(facts) {
                 states[entry.id] = { enabled: !isCanvasManageLocked(characterState), checked: false };
             } else if (entry.id === EXPORT_CHARACTER_ITEM.id || entry.id === EXPORT_CHARACTER_SET_ITEM.id) {
                 states[entry.id] = { enabled: !isListLocked(characterState) && hasOpenCharacter, checked: false };
-            } else if (entry.id === 'exportProjectZip') {
+            } else if (entry.id === 'exportProjectZip' || entry.id === 'openFile') {
                 states[entry.id] = { enabled: commonStates[entry.id].enabled && !isListLocked(characterState), checked: false };
             } else {
                 states[entry.id] = { enabled: commonStates[entry.id].enabled, checked: commonStates[entry.id].checked };

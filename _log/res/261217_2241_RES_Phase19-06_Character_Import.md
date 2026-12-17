@@ -427,7 +427,7 @@
         *   設計17の `CanvasNameConflictDialog`・`CharacterPalette`・`index.html` の項のとおり（`itemKind` が無いときは今と同じ文言）。`CharacterPalette` の知らせの文は `CanvasPalette`（タスク11）とそろえる。
         *   `main.js` は `CharacterPalette` の `onOpenFile: (file) => characterFileOperations.openFile(file)`（必須の口になるため、このタスクで足す）。テストは置かない（DOM。発注者のテストプレイ）。
 
-*   [ ] タスク16: 「開く」のつなぎとメニュー（`main.js`・`CharacterMenuItemRules`・`MenuItemRules`）
+*   [x] タスク16: 「開く」のつなぎとメニュー（`main.js`・`CharacterMenuItemRules`・`MenuItemRules`）
     *   **監査** : あり（ファイルをまたぐ配線・メニューの規則）
     *   **対象ファイル** :
         *   `./js/main.js` : 更新
@@ -567,7 +567,10 @@
 
 ### タスク16: 「開く」のつなぎとメニュー（`main.js`・`CharacterMenuItemRules`・`MenuItemRules`）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/main.js`：`CharacterImporter` の import、`characterCanvasLink` の生成の直後に `characterImporter` の生成（`switchToCharacter` は後で宣言される `editorModeWiring.switchTo(EDITOR_MODE.CHARACTER)`）。`CanvasFileOperations` に `characterReader`（`openCharacterFile`・`showOpenedCharacter`）、`CharacterFileOperations` に `importer`（`importCharacter`・`openImported`）・`askNameConflict`（`canvasConflictDialog.ask`）・`promptCharacterName`（`characterPalette.promptCharacterName`）、キャラクターのメニューの `commands` に `openFile: () => characterPalette.openFilePicker()`、8.2 の先頭のコメントに読み込みの持ち主を追記。後から宣言される物は遅れて参照する形（呼ばれるのは起動後の操作のみ）。
+    *   `js/core/CharacterMenuItemRules.js`：ファイルのメニューを 新規キャラクター・開く（`MENU_DEFINITIONS` の `openFile` を取り出し）・区切り・… に。「開く」は共通の判定に加えて `characterState` が読み込み中・処理中でないとき押せる（`exportProjectZip` と同じ分岐）。JSDoc を直した。
+    *   `js/core/MenuItemRules.js`：`openFile` の `title` だけを設計17の文言に。
+    *   テスト：`CharacterMenuItemRules.test.js` に並び・全項目のid・共通項目の数（22）・「開く」の押せる条件（fileState×characterState の全組み合わせ）を更新・追加。`node --test`：7874件 fail 0、`node tools/check-rules.js`：終了コード0。
 
 ### タスク17: ドロップと後からつなぐのつなぎ（`main.js`）
 *   **作業内容** :
@@ -609,3 +612,5 @@
 *   **開発資料の更新予定（タスク11）**：影響なし（2章の更新予定の範囲内）。
 *   **タスク13の注意（`CanvasDropImporter`）**：`characterFolderIndexes` には、キャラクターファイルの親のフォルダを（一番上かによらず）入れ、一番上の物だけを数えるのは `planEmptyFolderRemoval` に任せた。前からあるフォルダの控え（`describeContainer`）が取れない・例外のときは片付けをしない（前からあるフォルダを誤って消さないため）。`importCharacter` へ渡す `loadedCanvases` は呼ぶたびに複製して渡す。`openImported` は最後の1つだけ（`state.imported` が真なら開かない）。キャラクターの小窓の `canApplyToRest` は後に控えたキャラクターがあるか。キャラクターの［リネーム］の2つ目以降（覚えた物）で `suggestion` が無いときは `'cancel'`。`#readForDrop` はキャラクターの口の有無を知らないので、口が無いときの `unreadable` への振り替えは `CanvasDropImporter` が行う。
 *   **開発資料の更新予定（タスク13）**：影響なし（2章の更新予定の「落とした物の見分けと読む順」の範囲内）。
+*   **タスク16の注意**：`characterCanvasLink` にはまだ `partEditor`・`marks` 等を渡していない（タスク17）。ドロップの受け付け（`FileDropWiring`）も未変更。目視確認：キャラクターエディタの「ファイル → 開く」でファイル選択が出て、キャラクター・キャンバスのファイルが開けること、ベクターエディタの「開く」のツールチップの文。
+*   **開発資料の更新予定（タスク16）**：影響なし。

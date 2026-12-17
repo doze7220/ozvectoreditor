@@ -44,10 +44,10 @@ describe('CHARACTER_MENU_DEFINITIONS 項目の定義', () => {
         assert.deepEqual(CHARACTER_MENU_DEFINITIONS.map((menu) => [menu.id, menu.label]), [['file', 'ファイル'], ['edit', '編集'], ['view', '表示']]);
     });
 
-    it('項目のid・名前・順と区切りの位置が、ファイル：新規キャラクター・区切り・出力（JS）・出力（キャラクター一式・zip）・開いているプロジェクトをzipで保存する・区切り・保存データをすべて消去する、編集：取り消し・やり直し・区切り・複製・削除・区切り・すべて選択・選択の反転・区切り・重なり順の4つ、表示：背景（黒）・グリッド・区切り・拡大・縮小・表示のリセット・全体を画面に収める・区切り・パネルを隠す', () => {
+    it('項目のid・名前・順と区切りの位置が、ファイル：新規キャラクター・開く・区切り・出力（JS）・出力（キャラクター一式・zip）・開いているプロジェクトをzipで保存する・区切り・保存データをすべて消去する、編集：取り消し・やり直し・区切り・複製・削除・区切り・すべて選択・選択の反転・区切り・重なり順の4つ、表示：背景（黒）・グリッド・区切り・拡大・縮小・表示のリセット・全体を画面に収める・区切り・パネルを隠す', () => {
         const actual = CHARACTER_MENU_DEFINITIONS.map((menu) => menu.entries.map((entry) => (entry.kind === 'separator' ? '-' : [entry.id, entry.label])));
         assert.deepEqual(actual, [
-            [['newCharacter', '新規キャラクター'], '-', ['exportCharacter', '出力（JS）'], ['exportCharacterSet', '出力（キャラクター一式・zip）'], ['exportProjectZip', '開いているプロジェクトをzipで保存する'], '-', ['eraseSavedData', '保存データをすべて消去する']],
+            [['newCharacter', '新規キャラクター'], ['openFile', '開く'], '-', ['exportCharacter', '出力（JS）'], ['exportCharacterSet', '出力（キャラクター一式・zip）'], ['exportProjectZip', '開いているプロジェクトをzipで保存する'], '-', ['eraseSavedData', '保存データをすべて消去する']],
             [['undo', '取り消し'], ['redo', 'やり直し'], '-', ['duplicate', '複製'], ['delete', '削除'], '-', ['selectAll', 'すべて選択'], ['invertSelection', '選択の反転'], '-', ['flipHorizontal', '横に反転'], ['flipVertical', '縦に反転'], '-', ['bringToFront', '最前面へ'], ['bringForward', '前へ'], ['sendBackward', '後ろへ'], ['sendToBack', '最背面へ']],
             [['background', '背景（黒）'], ['grid', 'グリッド'], '-', ['zoomIn', '拡大'], ['zoomOut', '縮小'], ['resetView', '表示のリセット'], ['fitView', '全体を画面に収める'], '-', ['hidePanels', 'パネルを隠す']],
         ]);
@@ -83,7 +83,7 @@ describe('CHARACTER_MENU_DEFINITIONS 項目の定義', () => {
                 checked += 1;
             }
         }
-        assert.equal(checked, 21);
+        assert.equal(checked, 22);
     });
 
     it('定義は凍結されている', () => {
@@ -101,7 +101,7 @@ describe('CHARACTER_MENU_DEFINITIONS 項目の定義', () => {
 describe('resolveCharacterMenuItemStates', () => {
     it('全項目のidを持つ', () => {
         const states = resolveCharacterMenuItemStates({ fileState: OPEN, display: createDisplay(), characterState: OPEN });
-        assert.deepEqual(Object.keys(states), ['newCharacter', 'exportCharacter', 'exportCharacterSet', 'exportProjectZip', 'eraseSavedData', 'undo', 'redo', 'duplicate', 'delete', 'selectAll', 'invertSelection', 'flipHorizontal', 'flipVertical', 'bringToFront', 'bringForward', 'sendBackward', 'sendToBack', 'background', 'grid', 'zoomIn', 'zoomOut', 'resetView', 'fitView', 'hidePanels']);
+        assert.deepEqual(Object.keys(states), ['newCharacter', 'openFile', 'exportCharacter', 'exportCharacterSet', 'exportProjectZip', 'eraseSavedData', 'undo', 'redo', 'duplicate', 'delete', 'selectAll', 'invertSelection', 'flipHorizontal', 'flipVertical', 'bringToFront', 'bringForward', 'sendBackward', 'sendToBack', 'background', 'grid', 'zoomIn', 'zoomOut', 'resetView', 'fitView', 'hidePanels']);
     });
 
     it('取り消し・やり直しは、historyのcanUndo・canRedoに従い、ベクターエディタの状態（fileState）に左右されない', () => {
@@ -203,6 +203,17 @@ describe('resolveCharacterMenuItemStates', () => {
                 const states = resolveCharacterMenuItemStates({ fileState, display: createDisplay(), characterState });
                 assert.equal(states.exportProjectZip.enabled, expectedBase && !characterState.loading && !characterState.busy, JSON.stringify([fileState, characterState]));
                 assert.equal(states.exportProjectZip.checked, false);
+            }
+        }
+    });
+
+    it('開くは、resolveMenuItemStatesの判定（fileState）に加えて、characterStateが読み込み中・処理中でないときだけ押せる', () => {
+        for (const fileState of allStates()) {
+            const expectedBase = resolveMenuItemStates({ fileState, display: createDisplay() }).openFile.enabled;
+            for (const characterState of allStates()) {
+                const states = resolveCharacterMenuItemStates({ fileState, display: createDisplay(), characterState });
+                assert.equal(states.openFile.enabled, expectedBase && !characterState.loading && !characterState.busy, JSON.stringify([fileState, characterState]));
+                assert.equal(states.openFile.checked, false);
             }
         }
     });

@@ -121,6 +121,7 @@ import { CharacterPartFieldSettings } from './core/CharacterPartFieldSettings.js
 import { CharacterPartFieldWiring } from './wiring/CharacterPartFieldWiring.js';
 import { normalizeItemName } from './core/ItemAttributeRules.js';
 import { CharacterCanvasLink } from './edit/CharacterCanvasLink.js';
+import { CharacterImporter } from './edit/CharacterImporter.js';
 import { CharacterLibrary } from './edit/CharacterLibrary.js';
 import { CharacterStorage } from './io/CharacterStorage.js';
 import { CharacterModuleExporter } from './io/CharacterModuleExporter.js';
@@ -902,7 +903,12 @@ document.addEventListener('DOMContentLoaded', () => {
         prepareInsert: () => applyMode(OperationMode.SELECT),
         askNameConflict: (info) => canvasConflictDialog.ask(info),
         promptCanvasName: (name) => canvasPalette.promptCanvasName(name),
-        dropImporter: canvasDropImporter
+        dropImporter: canvasDropImporter,
+        // キャラクターファイルを開く口と、処理中の後にキャラクターエディタを出す口（characterFileOperations・characterImporterは後の「// 8.2.」でconst宣言されるが、呼ばれるのは起動後の利用者の操作のみ）
+        characterReader: {
+            openCharacterFile: (request) => characterFileOperations.openCharacterFile(request),
+            showOpenedCharacter: () => characterImporter.showOpenedCharacter()
+        }
     });
 
     // 出力（PNG）の小窓の配線はPngExportWiring（wiring/）が、幅と高さの記憶はPngSizeStorage（io/）が、
@@ -1729,6 +1735,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // メニューの定義はCharacterMenuItemRules（core/）、モードの切り替えの画面への出し方はEditorModeWiring（wiring/）。ここは生成・注入・つなぎだけを行う（判定・計算を書かない）。
     // 書き出し：キャラクターファイルの形式はCharacterModuleExporter（io/）、書き出しの手順はCharacterExporter（edit/）、受理・処理中の合成・知らせ・印の当て方はCharacterFileOperations（edit/）、
     // 書き出していない変更の印の状態はCharacterExportMarks（edit/）。
+    // 読み込み：キャラクターファイルを読み込む手順（名前のぶつかり・パーツのつなぎ先・作る／上書き・印の控え・開いて処理中の後にキャラクターエディタを出す）はCharacterImporter（edit/）、つなぎ先の決め方はCharacterCanvasRules（edit/）。
     // パーツの絵の控えはCanvasArtCache（core/。表示専用の状態）、パーツの変更と専用の履歴はCharacterPartEditor（edit/）、一覧とのつなぎの照会・開く手順はCharacterCanvasLink（edit/）、
     // パーツの値の既定はCharacterSerializer.createPart（io/）。パーツを描く規則・レンダラーはcore/、描く配線はCharacterViewWiring。
     // 生成の順：キャラクターの保存先 → CharacterLibrary → 書き出しの部品（印 → 手順 → ファイル操作。CharacterLibraryの後・パレットやメニューの前）→ 絵の控え・パーツの変更・つなぎ（表示の部品が描くときに使うので、その前）→ 表示の部品（DisplayWiringより後。displayState.onChangeの登録順を守る）→ パネル・列 → メニュー → KeyboardShortcuts → EditorModeWiring。
@@ -1760,7 +1767,14 @@ document.addEventListener('DOMContentLoaded', () => {
         canvasLibrary,
         model,
         exporter: characterExporter,
-        marks: characterExportMarks
+        marks: characterExportMarks,
+        // キャラクターファイルを開く手順・名前のぶつかりの小窓・名前の入力欄（characterImporter・characterPaletteは後で宣言されるが、呼ばれるのは起動後の利用者の操作のみ）
+        importer: {
+            importCharacter: (request) => characterImporter.importCharacter(request),
+            openImported: (id) => characterImporter.openImported(id)
+        },
+        askNameConflict: (info) => canvasConflictDialog.ask(info),
+        promptCharacterName: (name) => characterPalette.promptCharacterName(name)
     });
 
     // 保存データをすべて消去する手順（受理・確認・消す順・失敗の扱い・読み込み直し）の持ち主はSavedDataEraser（edit/）。ここは生成と注入のみを行う。
@@ -1820,6 +1834,20 @@ document.addEventListener('DOMContentLoaded', () => {
         canvasLibrary,
         characterLibrary,
         switchToVector: () => editorModeWiring.switchTo(EDITOR_MODE.VECTOR)
+    });
+
+    // キャラクターファイルを読み込む手順（名前のぶつかり・パーツのつなぎ先・作る／上書き・印の控え）。canvasLink・partEditor・marksを受けるため、characterCanvasLinkの生成の直後に作る。
+    // switchToCharacterは、後でconst宣言されるeditorModeWiringを遅れて参照する（呼ばれるのはCanvasFileOperationsが処理中を終えた後の、起動完了後のみ）
+    const characterImporter = new CharacterImporter({
+        characterLibrary,
+        canvasLink: characterCanvasLink,
+        partEditor: characterPartEditor,
+        marks: characterExportMarks,
+        fileIO: documentFileIO,
+        toNameKey: toCanvasNameKey,
+        readFilePart: CharacterSerializer.readFilePart,
+        createEmptyDocument: CharacterSerializer.createEmptyDocument,
+        switchToCharacter: () => editorModeWiring.switchTo(EDITOR_MODE.CHARACTER)
     });
 
     // パーツの印の色。配色の定義（:rootの--color-part-missing-mark・--color-part-empty-mark）から起動時に1回だけ読み、CharacterViewWiringへ渡す（色は計算しない）
@@ -2054,6 +2082,7 @@ document.addEventListener('DOMContentLoaded', () => {
         runShortcutAction: (action, arg) => characterShortcutActions[action](arg),
         commands: {
             createCharacter: () => characterLibrary.createCharacter(),
+            openFile: () => characterPalette.openFilePicker(),
             exportCharacter: () => characterFileOperations.exportOpenCharacter(),
             exportCharacterSet: () => characterFileOperations.exportCharacterSet(),
             exportProjectZip: () => characterFileOperations.exportProjectZip(),
