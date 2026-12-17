@@ -1,11 +1,11 @@
 /**
- * 責務：キャラクターエディタの描画（キャンバス・パーツ・定規）と表示の同期（座標・グリッドの間隔・倍率・名前・案内・ツールの押し込み）・キャンバスの大きさの同期・表示のリセットとズーム・全体表示の配線を担う。
+ * 責務：キャラクターエディタの描画（キャンバス・パーツ・選択の枠・ホバー・範囲選択の矩形・定規）と表示の同期（座標・グリッドの間隔・倍率・選んでいるパーツの大きさ・名前・案内・ツールの押し込み）・キャンバスの大きさの同期・表示のリセットとズーム・全体表示の配線を担う。
  * 判定・計算の規則は持たず各規則へ渡すだけ。キャンバス要素の大きさ（`clientWidth`・`clientHeight`）を使う計算は`resetView`・`zoomStep`・`fitView`の3つに集める。
  */
 import { ToolPalette } from '../palette/ToolPalette.js';
 import { CHARACTER_TOOL_IDS, resolveCharacterTool, resolveCharacterToolMode } from '../core/CharacterToolRules.js';
 import { WHEEL_ZOOM_STEP } from '../core/CanvasInputRules.js';
-import { formatCursorReadout, formatGridReadout, formatZoomReadout } from '../core/StatusReadoutRules.js';
+import { formatCursorReadout, formatGridReadout, formatSizeReadout, formatZoomReadout } from '../core/StatusReadoutRules.js';
 import { computeGridSpacing } from '../core/GridSpacingRules.js';
 import { resolveUnitSnapStep, roundPointToUnit } from '../core/UnitSnapRules.js';
 import { isReadoutSnapSuppressed } from '../core/ModeSwapRules.js';
@@ -13,6 +13,8 @@ import { ViewTransform } from '../core/ViewTransform.js';
 import { computeFitView } from '../core/ViewFitRules.js';
 import { computePartsBounds } from '../core/CharacterPartRules.js';
 import { drawCharacterParts, drawPlacementPreview } from '../core/CharacterPartRenderer.js';
+import { drawPartHover, drawPartSelectionFrames } from '../core/CharacterPartOverlayRenderer.js';
+import { pickSelectedParts } from '../core/CharacterPartSelectRules.js';
 
 /**
  * 名前の表示の、読み込み中の文言。
@@ -28,12 +30,14 @@ const NO_CHARACTER_LABEL = '（キャラクターなし）';
 
 /**
  * キャラクターエディタの描画・表示の配線。生成のときに要素の取得・`ToolPalette`の生成・購読と`click`の登録・初めの同期を行う。
- * 部品（キャンバス・描画・定規・表示の変換・入力・カーソル位置・表示の状態・スナップの設定・キャラクターの一覧・パーツの変更の手順・絵の控え）はすべて注入で受け、生成するのは`ToolPalette`だけ。
+ * 部品（キャンバス・描画・定規・表示の変換・入力・カーソル位置・表示の状態・スナップの設定・キャラクターの一覧・パーツの変更の手順・絵の控え・パーツの選択の状態）はすべて注入で受け、生成するのは`ToolPalette`だけ。
  * 公開するのはコンストラクタと`resize()`・`resetView()`・`zoomStep(direction)`・`fitView()`・`setPlacementPreview(parts)`・`selectTool(mode)`のみ。
  * `setPlacementPreview`は引いて置く間の薄い絵（`drawPlacementPreview`。パーツの後に描く）の口で、呼ぶのは`CharacterPartDrag`だけ。
  *
- * - パーツ：`#renderCanvas`が`canvasManager.render`の`drawContent`でパーツを描く（`drawCharacterParts`。絵の控えは`artCache.resolve`）。
- *   描き直すきっかけは、パーツの変更（`partEditor.onChange`）・絵の控えの変化（`artCache.onChange`）・キャラクターの一覧の変化・表示の変換などの既存の購読。
+ * - パーツ：`#renderCanvas`が`canvasManager.render`の`drawContent`で、パーツ → 薄い絵 → ホバー（`selection.getHoveredId()`のパーツ）→ 選んでいるパーツの選択の枠（`pickSelectedParts`）の順に描く（`drawCharacterParts`・`drawPartHover`・`drawPartSelectionFrames`。絵の控えは`artCache.resolve`）。
+ *   範囲選択の矩形（`selection.getMarqueeRect()`）は`render`の`selectionRect`で渡し、最前面に`CanvasManager`が描く。
+ *   描き直すきっかけは、パーツの変更（`partEditor.onChange`）・絵の控えの変化（`artCache.onChange`）・選択の変化（`selection.onChange`）・キャラクターの一覧の変化・表示の変換などの既存の購読。
+ * - 選んでいるパーツの大きさ（`#character-selection-size-readout`）：選んでいて表示しているパーツの線を含む外枠の和（`computePartsBounds`）を`formatSizeReadout`で出す。無ければ`W: —  H: —`。同期のきっかけは選択・パーツ・絵の控えの変化。
  *   パーツの値・絵の控えの形の持ち主は`io/CharacterSerializer`の`CharacterPart`・`core/CanvasArtRules`の`CanvasArt`。ここでは型を写さない。
  * - `fitView()`：表示するパーツの外枠の和（`computePartsBounds`）を`computeFitView`で収める。パーツが無い（外枠が`null`）ときは何もしない。余白などは`ViewFitRules`が持つ。
  * - `displayState.onChange`の登録は、`DisplayWiring`の生成の後に行われる前提（`DisplayWiring`が`body`のクラス（`float-windows-hidden`）を付け外しした後に、領域の大きさを測るため。
@@ -74,6 +78,10 @@ export class CharacterViewWiring {
     #measureGroupBounds;
     /** @type {{missing: string, empty: string}} */
     #partMarkColors;
+    /** @type {import('../core/CharacterPartSelection.js').CharacterPartSelection} パーツの選択の状態（選んでいるパーツ・ホバー・範囲選択の矩形） */
+    #selection;
+    /** @type {{selectionFrame: string, markHover: string}} 選択の枠・印のホバーの色 */
+    #partOverlayColors;
     /** @type {Array<Object>|null} 引いている間の薄い絵のパーツの並び（`null`は出さない）。形の持ち主は`io/CharacterSerializer`の`CharacterPart`（表の都合で型参照しない）。保存・履歴に入れない */
     #placementPreview = null;
     /** @type {ToolPalette} 左のツールバー（`#character-toolbar`）の押し込みと選択要求 */
@@ -84,6 +92,8 @@ export class CharacterViewWiring {
     #cursorReadoutEl;
     /** @type {HTMLElement|null} */
     #gridSizeReadoutEl;
+    /** @type {HTMLElement|null} */
+    #selectionSizeReadoutEl;
     /** @type {HTMLElement|null} */
     #zoomDisplayEl;
     /** @type {HTMLElement|null} */
@@ -107,8 +117,10 @@ export class CharacterViewWiring {
      * @param {function(Object): ({minX: number, minY: number, maxX: number, maxY: number}|null)} deps.measureShapeBounds 図形 → 線を含む外枠（`shapeExtentReader.getShapeBounds`）
      * @param {function(Object): ({minX: number, minY: number, maxX: number, maxY: number}|null)} deps.measureGroupBounds 描く単位（`group`）→ 線を含む外枠（`shapeExtentReader.getDrawUnitBounds`）
      * @param {{missing: string, empty: string}} deps.partMarkColors 「絵が無い」印・空の印の色（`index.html`の配色の定義から`main.js`が読む）
+     * @param {Object} deps.selection パーツの選択の状態（`CharacterPartSelection`。`isSelected`・`getHoveredId`・`getMarqueeRect`・`onChange`）
+     * @param {{selectionFrame: string, markHover: string}} deps.partOverlayColors 選択の枠・印のホバーの縁取りの色（`index.html`の配色の定義から`main.js`が読む）
      */
-    constructor({ canvas, canvasManager, rulerRenderer, viewTransform, inputTracker, cursorTracker, displayState, unitSnapSettings, characterLibrary, partEditor, artCache, measureShapeBounds, measureGroupBounds, partMarkColors }) {
+    constructor({ canvas, canvasManager, rulerRenderer, viewTransform, inputTracker, cursorTracker, displayState, unitSnapSettings, characterLibrary, partEditor, artCache, measureShapeBounds, measureGroupBounds, partMarkColors, selection, partOverlayColors }) {
         this.#canvas = canvas;
         this.#canvasManager = canvasManager;
         this.#rulerRenderer = rulerRenderer;
@@ -123,10 +135,13 @@ export class CharacterViewWiring {
         this.#measureShapeBounds = measureShapeBounds;
         this.#measureGroupBounds = measureGroupBounds;
         this.#partMarkColors = partMarkColors;
+        this.#selection = selection;
+        this.#partOverlayColors = partOverlayColors;
 
         this.#nameDisplayEl = document.getElementById('character-name-display');
         this.#cursorReadoutEl = document.getElementById('character-cursor-readout');
         this.#gridSizeReadoutEl = document.getElementById('character-grid-size-readout');
+        this.#selectionSizeReadoutEl = document.getElementById('character-selection-size-readout');
         this.#zoomDisplayEl = document.getElementById('character-zoom-display');
         this.#emptyNoticeEl = document.getElementById('character-empty-notice');
 
@@ -159,8 +174,18 @@ export class CharacterViewWiring {
         this.#displayState.onChange(() => this.resize());
         this.#inputTracker.onModeChange(() => this.#syncToolPalette());
         this.#characterLibrary.onChange(() => this.#handleLibraryChange());
-        this.#partEditor.onChange(() => this.#renderCanvas());
-        this.#artCache.onChange(() => this.#renderCanvas());
+        this.#partEditor.onChange(() => {
+            this.#renderCanvas();
+            this.#syncSelectionSizeReadout();
+        });
+        this.#artCache.onChange(() => {
+            this.#renderCanvas();
+            this.#syncSelectionSizeReadout();
+        });
+        this.#selection.onChange(() => {
+            this.#renderCanvas();
+            this.#syncSelectionSizeReadout();
+        });
         window.addEventListener('resize', () => this.resize());
         const resetButton = document.getElementById('character-view-reset');
         if (resetButton) {
@@ -256,7 +281,7 @@ export class CharacterViewWiring {
     }
 
     /**
-     * 生成のときの表示の同期（描画・座標・間隔・倍率・名前・案内・押し込み）を1回行う。
+     * 生成のときの表示の同期（描画・座標・間隔・選んでいるパーツの大きさ・倍率・名前・案内・押し込み）を1回行う。
      * @returns {void}
      */
     #syncAll() {
@@ -264,13 +289,15 @@ export class CharacterViewWiring {
         this.#renderRulers();
         this.#syncCursorReadout();
         this.#syncGridSizeReadout();
+        this.#syncSelectionSizeReadout();
         this.#syncZoomDisplay();
         this.#syncLibraryDisplay();
         this.#syncToolPalette();
     }
 
     /**
-     * キャンバスを描く。図形は無く、背景・グリッド・原点と、パーツ（`drawContent`。軸線・原点マークの後、描く単位の前に`CanvasManager`が呼ぶ）。
+     * キャンバスを描く。図形は無く、背景・グリッド・原点と、パーツ・薄い絵・ホバー・選択の枠（この順。`drawContent`。軸線・原点マークの後、描く単位の前に`CanvasManager`が呼ぶ）。
+     * 範囲選択の矩形は`selectionRect`で渡し、`CanvasManager`が最前面に描く。
      * 表示の状態と表示の変換は2つのモードで同じ見た目になる。
      * @returns {void}
      */
@@ -280,6 +307,7 @@ export class CharacterViewWiring {
             darkBackground: display.darkBackground,
             showGrid: display.gridVisible,
             view: this.#viewTransform.getState(),
+            selectionRect: this.#selection.getMarqueeRect(),
             drawContent: (ctx) => {
                 const options = {
                     resolveArt: (canvasId) => this.#artCache.resolve(canvasId),
@@ -290,6 +318,16 @@ export class CharacterViewWiring {
                 };
                 drawCharacterParts(ctx, this.#partEditor.getParts(), options);
                 if (this.#placementPreview !== null) drawPlacementPreview(ctx, this.#placementPreview, options);
+                const overlayOptions = {
+                    resolveArt: options.resolveArt,
+                    viewScale: options.viewScale,
+                    colors: this.#partOverlayColors,
+                };
+                const parts = this.#partEditor.getParts();
+                const hoveredId = this.#selection.getHoveredId();
+                const hoveredPart = hoveredId === null ? undefined : parts.find((part) => part.id === hoveredId);
+                if (hoveredPart !== undefined) drawPartHover(ctx, hoveredPart, overlayOptions);
+                drawPartSelectionFrames(ctx, pickSelectedParts(parts, (id) => this.#selection.isSelected(id)), overlayOptions);
             },
         });
     }
@@ -332,6 +370,20 @@ export class CharacterViewWiring {
     #syncGridSizeReadout() {
         if (!this.#gridSizeReadoutEl) return;
         this.#gridSizeReadoutEl.textContent = formatGridReadout(computeGridSpacing(this.#viewTransform.getScale()).minor);
+    }
+
+    /**
+     * ステータスバーの選んでいるパーツの大きさ（`W:`・`H:`）を同期する。
+     * 選んでいて表示しているパーツの線を含む外枠の和（`computePartsBounds`。隠したパーツは入らない）を`formatSizeReadout`で出す。無ければ`W: —  H: —`。
+     * @returns {void}
+     */
+    #syncSelectionSizeReadout() {
+        if (!this.#selectionSizeReadoutEl) return;
+        const bounds = computePartsBounds({
+            parts: pickSelectedParts(this.#partEditor.getParts(), (id) => this.#selection.isSelected(id)),
+            resolveArt: (canvasId) => this.#artCache.resolve(canvasId),
+        });
+        this.#selectionSizeReadoutEl.textContent = formatSizeReadout(bounds);
     }
 
     /**

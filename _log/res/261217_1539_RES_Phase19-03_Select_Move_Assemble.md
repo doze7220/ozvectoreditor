@@ -278,7 +278,7 @@
         *   `HistoryManager.commitEdit` の JSDoc の「渡す呼び出し元は`NudgeEditor`だけ」に `CharacterPartEditor` の矢印キーを足す。
         *   テスト（新規）：引く間は `updateOpenDocument` が呼ばれず保存の予約も無い（偽の保存先・`t.mock.timers`）・`getParts` は動いた位置・離すと1件で取り消すと元の位置と選択・動かなければ記録しない・隠したパーツは動かない・`Alt` の複製（写しだけが動く・写しが選ばれる・元のすぐ手前・取り消すと写しが消えて元の選択）・キャラクターを替えると引いている途中を捨てる・矢印キー（続けて同じ対象なら1件・対象を替えると別の1件・隠したパーツだけなら `false`）。
 
-*   [ ] タスク8: 選択の枠・ホバー・範囲の矩形・大きさの表示（`CharacterPartOverlayRenderer`・`CharacterViewWiring`）
+*   [x] タスク8: 選択の枠・ホバー・範囲の矩形・大きさの表示（`CharacterPartOverlayRenderer`・`CharacterViewWiring`）
     *   **監査** : あり（新しいレンダラーと描画の配線）
     *   **対象ファイル** :
         *   `./js/core/CharacterPartOverlayRenderer.js` : 新規
@@ -395,8 +395,10 @@
 *   テスト：`test/edit/CharacterPartEditor.move.test.js`（新規。引く間は書かず保存の予約も無い・離すと1件・動かなければ記録しない・隠したパーツは動かない・動かす間はほかを受け付けない・`Alt` の複製・キャラクターを替えると捨てる・矢印キーのまとめ／別の1件／`false`）。`node --test` 全件合格（fail 0）、`check-rules` 合格。
 
 ### タスク8: 選択の枠・ホバー・範囲の矩形・大きさの表示（`CharacterPartOverlayRenderer`・`CharacterViewWiring`）
-*   **作業内容** :
-    *   （未記入）
+*   `js/core/CharacterPartOverlayRenderer.js`（新規。import は `CharacterPartRules`・`CanvasArtRules` だけ）：`drawPartSelectionFrames`（`computePartFrameCorners` の4点を閉じた線・画面上1px・枠の色。隠した・角が `null` は描かない）・`drawPartHover`（`ready` は `computePartTransform` を当てて `art.shapes` の `drawHover(ctx, viewScale)`、`empty`・`missing` は `computePartMarkRect` をホバーの色で縁取る、隠した・`loading` は描かない）。JSDoc に「変換は求め直さない」「次の作業で変換に倍率が入ったら `drawHover` へ渡す倍率に掛ける」を記載。
+*   `CharacterViewWiring`：依存に `selection`・`partOverlayColors`。`drawContent` の順をパーツ → 薄い絵 → ホバー → 選んでいるパーツの枠（`pickSelectedParts`）にし、`render` に `selectionRect: selection.getMarqueeRect()` を渡す。`selection.onChange` で描き直し。`#syncSelectionSizeReadout`（`computePartsBounds` → `formatSizeReadout`。きっかけは選択・パーツ・絵の控えの変化）を足した。先頭の責務定義・クラスの JSDoc を直した。座標の表示の `isLeftDragging` は指示どおり今のまま（タスク9）。
+*   `index.html`：配色の定義に `--color-part-selection-frame`・`--color-part-mark-hover` を足し、`:root` 直前のコメントに箇条を足した。キャラクターの側のステータスバーに `#character-selection-size-readout` を足し、`min-width` の行に並べた。`main.js`：2色を起動時に1回読み、`selection: characterPartSelection`・`partOverlayColors` を `CharacterViewWiring` へ注入。
+*   テスト：`test/core/CharacterPartOverlayRenderer.test.js`（新規・7件）。`node --test` 全件合格（fail 0）、`check-rules` 合格。
 
 ### タスク9: キャンバスの入力に選ぶ・範囲選択・動かす・ホバー・カーソルを足す（`CharacterInputTracker`）
 *   **作業内容** :
@@ -436,3 +438,4 @@
 * **タスク7：動かしている間の undo/redo・他の変更**：動かしている間は `canPlace()` を `null` にして変更を受け付けず、`undo`・`redo` は `true` を返して何もしない（引く途中の `beginEdit` を壊さないため）。呼び出し側（タスク9の入力）は、中断（`blur`・ツール切り替え）で必ず `endPartMove()` を呼ぶこと。
 * **タスク7：複製は動かせるパーツだけ**：`Alt` の複製は選んでいて表示しているパーツだけを写し、隠したパーツは写さない（複製後は写しだけが選ばれる）。`Ctrl`＋`D` は隠したパーツも写す（設計どおり）。
 * **タスク7：引く間に名前の控えが変わった場合**：`endPartMove` は引く間の並びを書く直前に `#withSyncedNames` を通すので、引く間にキャンバスの名前が変わっても控えは最新に合う。
+* **（タスク8）`--color-part-mark-hover` の値**：`color-mix(...)` の文字列のまま `getPropertyValue` で読んで canvas の `strokeStyle` に渡す（ブラウザが解釈する前提。ブラウザで色が出ること＝印だけのパーツ（`empty`・`missing`）にカーソルを置いたときの縁取りが薄い青で出ることを、タスク9の後に目視で確かめてほしい）。選ぶ操作が無いこのタスクの時点では、置いた直後のパーツの枠と、ステータスバーの `W:`・`H:` で確かめられる。
