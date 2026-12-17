@@ -181,7 +181,7 @@ for title in titles:
         *   冒頭の決まり・3章・4章を、タスク4の欄の案のとおりにする。
         *   4章の字数の行は、STATUS への変更をすべて終えた後に数えて書く（その行を含めた字数にする）。
         *   元180〜203行の範囲で照合し、結果をタスク4の欄に書く。
-*   [ ] タスク5: `README.md` を今の形に直す
+*   [x] タスク5: `README.md` を今の形に直す
     *   **監査** : あり（書いたフォルダ・機能・起動の手順が実物と合うかを見る）
     *   **対象ファイル** :
         *   `./README.md` : 更新（「ライセンス & クレジット」の章は変えない。CRLF を保つ）
@@ -544,7 +544,19 @@ HTML5 Canvas と Vanilla JS（ES Modules）で動く、ゲーム用のベクタ�
 
 *   **根拠**：フォルダは `PROJECT_ARCHITECTURE.md` 1章の図と `git ls-files` の最上位（`css/`・`js/models/`・`js/views/`・`js/utils/` は無い）。ES モジュールの読み込み `index.html` 2161。機能はタスク1の根拠と同じ。モーフィングが無いこと `js/shapes/Rect.js` 95（`t` は使わない引数）。進め方 `_doc/PROJECT_README.md` 1章・4章。コマンドは憲法1章。
 *   **作業内容** :
-    *   （実行時に記入）
+    *   実施済み（2026-12-17）。`README.md` を案の全文どおりに書き換えた（「ライセンス & クレジット」の章は今のまま。CRLF のまま。72行すべて CRLF で、LF だけの行は無い。`git ls-files --eol`：w/crlf）。
+    *   フォルダの実在：`git ls-files` の最上位は `asset`・`guide`・`index.html`・`js`・`sprite-check.html`・`test`・`tools`・`_doc`・`_log` ほか（`css/`・`js/models/`・`js/views/`・`js/utils/` は無い）。`js/` の下は `check`・`core`・`edit`・`io`・`palette`・`shapes`・`wiring` と `main.js`。`asset/` は `icon/`（4つのPNG）と `sprite/`（`ICONS.md`・`CURSORS.md`・スプライトJS）。`guide/OZVE_GUIDE.md`、`_log/` は `dir/`・`req/`・`res/`。`PROJECT_ARCHITECTURE.md` 1章の図と一致。
+    *   文ごとの照合（すべて合った。合わない文・確かめられない文は無し）：
+        *   ES Modules 読み込み：`index.html` 2161 `<script type="module" src="js/main.js">`。スタイルが `index.html` 内：`<style>` 内に CSS 変数・規則がある。
+        *   ツール：`js/core/ShapeFactory.js` 73〜78 にペン・フリーハンド・曲線・弧・矩形・円。点とヒゲ：`js/shapes/BezierHandle.js`・`js/core/VertexHandleRules.js` ほか。塗り・グラデーション：`FillGradient.js`・`FillGradientRules.js`。線の位置・端・角：`StrokePosition.js`・`StrokeCapJoin.js`。回転：`index.html` 1959 `option-angle`。整列：`index.html` 1976〜1982。スナップ：`index.html` 2072〜2074 `unit-snap-*`。拡大縮小：`js/core/ScaleHandleRules.js`。
+        *   重ねる：`index.html` 2053 のフォルダ・複合パス（`item-list-compound`）・切り抜き（`item-list-clip`）・不透明度（`shape-opacity-*`）。表示とロック：`ItemStateEditor.js`・`ItemStateRules.js`。
+        *   まとめる：`index.html` 2040〜2047 のプロジェクト・フォルダ・キャンバス追加。ブラウザの中の自動保存：`js/main.js` 790〜791・965、`js/io/CanvasStorage.js` 2（IndexedDB）。
+        *   書き出す：`js/io/CodeExporter.js` 1〜5（`draw(ctx)` を持つ ES モジュール）、`extractSpriteDataText`（エディタで開くと戻る。`FileContentReader.js` が使う）、PNG：`index.html` 2098 `png-export-dialog`・`SpriteRasterizer.js`、zip：`index.html` 2040 `canvas-project-export`（`title="zipで書き出す"`）・`js/io/ZipArchive.js`・`js/edit/CanvasZipExporter.js`。
+        *   モーフィングが無いこと：`js/shapes/Rect.js` 95 `t` は使わない引数。Lerp を行うファイルは `js/` に無い。
+        *   進め方：`_doc/PROJECT_README.md` 4章の図（REQ・RES・タスク単位・テストプレイ）と `PROJECT_CONSTITUTION.md` 4章。`_log/req/`・`_log/res/` は実在。
+        *   起動：`.vscode/settings.json` に `liveServer.settings.port`（Live Server の設定がある）。`python --version` は 3.13.15 で `python -m http.server` の標準の使い方。コマンド：憲法1章の検証・検査コマンド。
+    *   確かめられていない点：「`file://` で開くとブラウザが読み込まない」はブラウザでは試していない（`index.html` が ES Modules を読むことまでをコードで確かめた。懸念事項の憲法との言い方の違いの項と同じ）。ブラウザで `http://localhost:8000/` を開く操作も、実行していない。
+    *   `node --test`：tests 7021・pass 7021・fail 0。
 
 ### タスク6: 最後の確かめ
 *   **発注者への確認の依頼に書くこと**（テストプレイの代わり）：新しい STATUS と `README.md` に目を通してもらう。作業前後の字数（前は82,206字）、2章に残った項目の一覧（B 6項目・C 18項）、`README.md` の起動方法。
