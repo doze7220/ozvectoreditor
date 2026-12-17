@@ -117,6 +117,8 @@ import { CanvasArtCache } from './core/CanvasArtCache.js';
 import { CharacterPartEditor } from './edit/CharacterPartEditor.js';
 import { CharacterPartSelection } from './core/CharacterPartSelection.js';
 import { PART_FLIP_AXIS } from './core/CharacterPartTransformRules.js';
+import { CharacterPartFieldSettings } from './core/CharacterPartFieldSettings.js';
+import { CharacterPartFieldWiring } from './wiring/CharacterPartFieldWiring.js';
 import { normalizeItemName } from './core/ItemAttributeRules.js';
 import { CharacterCanvasLink } from './edit/CharacterCanvasLink.js';
 import { CharacterLibrary } from './edit/CharacterLibrary.js';
@@ -1905,6 +1907,17 @@ document.addEventListener('DOMContentLoaded', () => {
         selectSelectTool: () => characterViewWiring.selectTool(OperationMode.SELECT),
         isDragging: () => characterInputTracker.isDragging() || characterSidePanelWiring.isDragging() || characterPartDrag.isActive(),
         readCtrlModifier: hasCtrlModifier
+    });
+
+    // オプションバーのパーツの欄（位置・角度・倍率・比率の鍵・反転）。比率の鍵の設定はアプリ全体で1つをここだけが生成して配線へ注入する（保存・履歴に入れない）
+    const characterPartFieldSettings = new CharacterPartFieldSettings();
+    new CharacterPartFieldWiring({
+        partEditor: characterPartEditor,
+        selection: characterPartSelection,
+        getMode: () => characterInputTracker.getMode(),
+        onModeChange: (listener) => characterInputTracker.onModeChange(listener),
+        flipSelection: (axis) => characterInputTracker.flipSelection(axis),
+        fieldSettings: characterPartFieldSettings
     });
 
     // キャラクターエディタのキーの実体。背景・グリッド・パネルを隠すはベクターエディタと同じ関数、ツール・拡大縮小・表示のリセットはCharacterViewWiring。

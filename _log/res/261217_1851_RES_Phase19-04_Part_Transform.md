@@ -352,7 +352,7 @@
         *   設計11の `index.html`・`ICONS.md`・UI部品を作る。部品の typedef（表示の内容）は `CharacterPartFieldRules` の表示の内容と同じ内容の二重定義とし、そう書く。
         *   この時点では配線しないので、欄は空のまま出る（起動時にエラーにならない。`test/core/SpriteIconRules.list.test.js` が通ること）。
 
-*   [ ] タスク12: 欄の配線（`CharacterPartFieldWiring`・`main.js`）
+*   [x] タスク12: 欄の配線（`CharacterPartFieldWiring`・`main.js`）
     *   **監査** : あり（新しい配線・ファイルをまたぐ注入）
     *   **対象ファイル** :
         *   `./js/wiring/CharacterPartFieldWiring.js` : 新規
@@ -461,7 +461,9 @@
 
 ### タスク12: 欄の配線（`CharacterPartFieldWiring`・`main.js`）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/wiring/CharacterPartFieldWiring.js` を新規作成：`CharacterPartTransformGroup` を生成し、`partEditor.onChange`・`selection.onChange`・`fieldSettings.onChange`・入力の `onModeChange` で `#sync`（`buildPartFieldView(pickSelectedParts(...), 鍵)` を `render`、`isPartFieldGroupVisible(getMode())` を `setVisible`）。欄の確定は `resolvePartFieldInput` → `partEditor.applyTransformValues`（結果の真偽を部品へ返し、偽なら書き戻し）、鍵は `fieldSettings.toggleAspectLock()`、反転は `flipSelection(軸)`。状態は持たない。状態を持たないこと・表示の購読を持つことをクラスの JSDoc に書いた。
+    *   `js/main.js`：`CharacterPartFieldSettings`・`CharacterPartFieldWiring` の import と、`characterPartListWiring` の後での生成（設定1つを注入）。
+    *   テストは置かない。`node --test`：fail 0（pass 7543）、`node tools/check-rules.js`：合格。
 
 ### タスク13: JSDoc の記載漏れの確認と作業レポートの完成
 *   **作業内容** :
@@ -502,3 +504,4 @@
 * **タスク8：目視で確かめたい点**：1枚（傾き・反転・倍率違い）の傾いた外枠とハンドル、元のキャンバスの原点の位置の十字と丸の印、複数を回している間の外枠（押した時点の枠が回る）、キャンバス移動のツールで外枠と印が消えること、印のパーツ（ハンドル無し・角の外側だけ回転）。中心の印の大きさ（半長6px・半径3px）は設計に数値の指定が無いため決めた値で、見た目を見て調整してよい。変形の外枠は `#renderCanvas` のたびに求め直す（保存しない）。
 * **タスク11：部品の形**：`render` が受ける表示の内容は `PartFieldView` と同じ形（`PartFieldGroupView` として二重定義）。`view.disabled` は欄と鍵に、`view.flipDisabled` は反転2つに当てる。`onFieldChange` の戻り値が `false` のときだけ書き戻す（`undefined` は受理扱い。配線は受理の可否を真偽で返すこと）。欄の名前・反転の軸の文字列は `PART_FIELD`・`PART_FLIP_AXIS` と揃えること。
 * **タスク11：目視で確かめたい点**：まとまりが `hidden` の初期状態になっていない（タスク12で `setVisible` を呼ぶまでは常に出る）、混在の `placeholder`、欄の幅の収まり（既存の `.toolbar-group` のスタイルのまま）。部品は配線されるまでどこからも生成されない。
+* **タスク12：判断と目視で確かめたい点**：選んでいるパーツの取り出しは `CharacterPartSelectRules.pickSelectedParts`（`core/` の規則）を使う。同期は購読のたびに即時（1フレームにまとめない）。ドラッグ中（変形・移動）は `partEditor.onChange` の通知で欄が追従する。欄の確定が `applyTransformValues` で変わらない（`false`）ときは書き戻す。目視：欄の値が選択・移動・変形・取り消しで追従する、ツールをキャンバス移動にするとまとまりが隠れる、鍵のボタンの押下状態、混在の表示、反転のボタンの無効。
