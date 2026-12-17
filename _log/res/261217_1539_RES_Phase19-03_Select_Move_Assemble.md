@@ -240,7 +240,7 @@
         *   `CharacterSerializer` の typedef `CharacterPart` の「パーツを作る所は`createPart`だけ」に、複製は写しに新しい `id`・位置を当てる旨を足す。`createPart` の JSDoc の「パーツを作る（パーツを作る所はここだけ…）」も同じ形に直す（新しいパーツを作るのはここだけ。複製は元のパーツの写しに新しい `id`・位置を当てる（`edit/CharacterPartEditRules` の `insertPartDuplicates`）ので、キーと既定の値は元のパーツのまま）。
         *   テスト：複製の入る場所（1つ・続いた2つ＝[A, A', B, B']・飛び飛び）と名前（`null` のまま・付けた名前のまま）・表示・知らないキーが写る・引数を書き換えない／削除／並べ替え（飛び飛びの選択の前へ・後ろへ・最前面へ・最背面へ。`reorderSelected` と同じ結果）／`applyPartOrder`（違う組・同じ並びで `null`）／表示の切り替え／名前の決まり（空で `null`・同じで `null`・`null` で元の名前と同じなら `null`・同じ名前のパーツがあってもよい）／`listMovablePartIds`（隠したパーツが入らない・並びの順）／`applyPartOffsets`／鍵（対象が違えば違う・同じなら同じ）。
 
-*   [ ] タスク5: 一覧の行の規則（`CharacterPartListRules`）
+*   [x] タスク5: 一覧の行の規則（`CharacterPartListRules`）
     *   **監査** : あり（新しい規則）
     *   **対象ファイル** :
         *   `./js/core/CharacterPartListRules.js` : 新規
@@ -381,8 +381,8 @@
 *   テスト：`test/edit/CharacterPartEditRules.test.js`（新規・19件）。`node --test` 全件合格、`check-rules` 合格。
 
 ### タスク5: 一覧の行の規則（`CharacterPartListRules`）
-*   **作業内容** :
-    *   （未記入）
+*   `js/core/CharacterPartListRules.js` を新規作成（import は `ItemPlaceRules`・`CanvasArtRules` だけ）。`resolvePartDisplayName`・`buildPartRows`（手前が上＝並びの逆。`ItemRow` と同じ名前の項目だけ・`kind: 'part'`。JSDoc に記載）・`resolvePartRowViews`（`{id, name, selected, visible, missing}`）・`resolvePartRowHighlight`（`{selectedIds, indexes}`）・`resolvePartDropOrder`（`above`＝並びで後ろ・`below`＝前・`bottom`（`id: null`）＝先頭。動かすものは元の順のまま。場所の行が動かすものの中・無い行・ほかの場所・動かすものなしは `null`）。
+*   テスト：`test/core/CharacterPartListRules.test.js`（新規。行の順・表示の名前・見た目・添字・落とし先（`resolveDropPlace` の結果を渡す場合を含む）・`resolveListClickSelection` での `Ctrl`・`Shift`・起点）。`node --test` 全件合格、`check-rules` 合格。
 
 ### タスク6: パーツの変更の手順に選択・複製・削除・重なり順・表示・名前を足す（`CharacterPartEditor`）
 *   **作業内容** :
