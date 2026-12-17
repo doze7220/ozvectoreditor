@@ -585,7 +585,7 @@
     *   `js/core/FileDropRules.js`：先頭の責務定義の「開く／インポートのどちらになるかを決める規則」を、`'character'` を足した今の中身に合わせて「開く／インポート／キャラクターエディタの開くのどれになるかを決める規則」に直した。
     *   確かめたファイル：`git diff b649476f --name-only -- js/` の27ファイルすべて。先頭5行の責務定義は27ファイルとも読んで中身と照らした（上の `FileDropRules` のほかは直す所なし）。関数・メソッドの `@param` は、簡易のスクリプトで数と名前を突き合わせ、出た指摘を読んだ。残りは分割代入の引数（`{ a, b }` の中身）・コンストラクタの引数の記法・スクリプトの分割の誤りで、実際の漏れは見つからなかった。クラス・関数・メソッドの JSDoc の有無は `node tools/check-rules.js` の `jsdoc`（違反0件）に頼った。確かめていないこと：typedef の `@property` の1つ1つの正しさ、すべての関数の `@returns`、分割代入の引数の中身の1つ1つの説明、本文の細かい言い回し。
     *   二重定義の確認：`FileNotice`（`CanvasFileOperations.js` と `CanvasPalette.js`）は種類の列挙・各項目の形・説明が同じ（上の `fileName` の1か所をそろえた）。`DropReport`（`CanvasDropRules.js` と `DropReportDialog.js`。定義はこの2つだけ）は11区分の名前・形・順が同じで、両方に「揃えること」の注記がある。`CharacterFileNotice`（`CharacterFileOperations.js`）と `CharacterPalette.js` の `FileNotice`・`CharacterPaletteState` と `CharacterFileOperationsState` は、種類の列挙・各項目の形が同じ（`CharacterPalette` の `FileNotice` には元から注記があり、反対側の注記を足した）。知らせの文は、`CanvasPalette` と `CharacterPalette` の `readFailed`・`partialRead`・`characterVersionUnsupported`・`characterUnavailable`・`characterOpenFailed` が文字まで同じ（`zipIncomplete`・`zipExportFailed` は同じ関数 `buildZipIncompleteMessage` と文を各ファイルに持つ。こちらは目で読んだ範囲では同じで、タスク18では文字の突き合わせをしていない）。文を直す必要はなく、「どちらが正か」の判断は要らなかった。
-    *   4章の欄：タスク1〜17がそろっている（タスク14の欄もある。作業内容・テスト・`node --test`・`node tools/check-rules.js` の結果の記載あり）。3章のタスク1〜18は `[x]`（タスク19が `[ ]`）。5章は、タスクの順に並べ直し、同じ内容の重複をまとめた（「開発資料の更新予定」の各行を1行に、目視確認を1行に。タスク13の注意の古くなった記述は4章の監査指摘の修正に合わせて直した）。並べ直しの後、diff 監査の指摘を受けて HEAD の5章の削除行と追加行を1行ずつ突き合わせ、消えていた次を戻した：「キャラクターエディタで開いたキャンバスの知らせ」の項目（元の文のまま、タスク11の注意の後へ）、タスク17の目視確認の「キャラクターエディタでキャラクターファイルを落とす」（目視確認の行へ）、タスク11の更新予定の「2章の更新予定の範囲内」（まとめた行で「落とした物の見分けと読む順」に狭めて書いていたのを元の範囲へ）。ほかの削除行の内容は、並べ直した行・まとめた行に残っている。2章「開発資料の更新予定」に足りない影響は見つからなかった。資料本体は変更していない。
+    *   4章の欄：タスク1〜17がそろっている（タスク14の欄もある。作業内容・テスト・`node --test`・`node tools/check-rules.js` の結果の記載あり）。3章のタスク1〜18は `[x]`（タスク19が `[ ]`。いずれもタスク18の時点の状態）。5章は、タスクの順に並べ直し、同じ内容の重複をまとめた（「開発資料の更新予定」の各行を1行に、目視確認を1行に。タスク13の注意の古くなった記述は4章の監査指摘の修正に合わせて直した）。並べ直しの後、diff 監査の指摘を受けて HEAD の5章の削除行と追加行を1行ずつ突き合わせ、消えていた次を戻した：「キャラクターエディタで開いたキャンバスの知らせ」の項目（元の文のまま、タスク11の注意の後へ）、タスク17の目視確認の「キャラクターエディタでキャラクターファイルを落とす」（目視確認の行へ）、タスク11の更新予定の「2章の更新予定の範囲内」（まとめた行で「落とした物の見分けと読む順」に狭めて書いていたのを元の範囲へ）。ほかの削除行の内容は、並べ直した行・まとめた行に残っている。2章「開発資料の更新予定」に足りない影響は見つからなかった。資料本体は変更していない。
     *   `node --test`・`node tools/check-rules.js`：`node --test`：7874件 fail 0、`node tools/check-rules.js`：終了コード0（違反0件。JSDoc を直した後に実行）。
 
 ### タスク19: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
@@ -593,6 +593,14 @@
     *   `PROJECT_ARCHITECTURE.md` のみ変更。1章：`io/` の行を「キャラクターファイル（書き出し形式）の組み立てとテキストからの読み取り」に、「表で照らせない向き」の `edit/` 内の import に `CharacterImporter` → `CharacterCanvasRules` を足した（`import-rules` の表は変えていない）。
     *   2章：責務の持ち主に「キャラクターファイルの読み込みの手順 → `CharacterImporter`」「絵が無いパーツを後からつなぐ手順 → `CharacterCanvasLink.linkMissingParts`」の2行を足した。既存の行は、`CharacterSerializer`（`readFilePart`）・`CharacterModuleExporter`（`extractCharacterDataText`・`readModuleText`）・`CharacterFileOperations`（「開く」の受け口と開いたときの知らせ）・「落とした物の見分けと読む順」（モードごとの扱い・`planEmptyFolderRemoval`・中身での見分けは `FileContentReader.readFileText`）に足した。3章は変えていない。経緯・Phase 番号は書いていない。
     *   `node --test`・`node tools/check-rules.js`：資料のみの変更のため実行していない。
+
+### 通しの監査の指摘の修正
+*   **作業内容** :
+    *   `js/main.js`：3.2.1 のコメントの「FileDropWiringの`isActive`」を、今の渡し方に合わせて「`isCharacterMode`」に直した（コメントのみ）。
+    *   `js/edit/CanvasFileOperations.js`：`#openCharacterRead` の JSDoc に、`openCharacterFile` の結果と戻り値・知らせの対応（`'opened'`→真・知らせなし、`'canceled'`→偽・知らせなし、`'unavailable'`→偽・`characterUnavailable`、ほか→偽・`characterOpenFailed`）を書いた（JSDoc のみ。実コードと監査の見立ては一致）。
+    *   `test/io/FileContentReader.character.test.js`：識別子違いのテストで、`readFileText` の直後に警告1回を確かめ、`deserializeFromText` の後に合計2回を確かめる形にし、テスト名を「警告は各呼び出しで1回」に直した（期待するふるまいは同じ）。
+    *   `test/edit/CharacterCanvasLink.link.test.js`：`setup` に `keepThrows` を足し、`keepMarks` が例外を出しても `linkMissingParts` が真を返し `console.warn` が1回呼ばれるテストを1件足した。
+    *   `node --test`：7875件 fail 0、`node tools/check-rules.js`：終了コード0。
 
 ## 5. 懸念事項・要確認ポイント
 *   **前提の確かめ**：REQ の【前提】の「前の作業でできている前提のもの」は、今の実装と食い違いは見つからなかった（宣言の開始の定数 `CHARACTER_DATA_DECLARATION_START`・取り出す口が無いこと・`format`・`formatVersion`・`parts[]` のキー・`markExported(records)`・`syncCanvasNames`・`runExclusiveTask`・`#character-file-notice`・`CHARACTER_MODULE_FILE_PREFIX`）。

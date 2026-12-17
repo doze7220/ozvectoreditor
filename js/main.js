@@ -184,7 +184,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 3.2.1. 今のモード（ベクターエディタ／キャラクターエディタ）。今のモードの持ち主はEditorModeState（core/）、覚える先はEditorModeStorage（io/）。
     // 最後に使っていたモードで始める：保存先の値を読み（loadの中でresolveStoredEditorMode）、その値を初めの値にしてEditorModeStateを作る。
     // 初めの値では通知が来ないので、起動しただけでは書かない（モードが変わったときだけeditorModeStorage.saveを呼ぶ）。
-    // inputTrackerの第7引数・UnderlayWiring・FileDropWiringの`isActive`・`isEditorActive`の照会が参照するため、InputTrackerより前に生成する（UnitSnapSettingsと同じ理由）。
+    // inputTrackerの第7引数・UnderlayWiring・FileDropWiringの`isCharacterMode`・`isEditorActive`の照会が参照するため、InputTrackerより前に生成する（UnitSnapSettingsと同じ理由）。
     // 画面へ出す（bodyのクラス・ボタンの文字・document.title）のは、生成の最後（// 8.2.）のEditorModeWiring。
     const editorModeStorage = new EditorModeStorage();
     const editorModeState = new EditorModeState(editorModeStorage.load());

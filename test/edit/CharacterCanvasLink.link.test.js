@@ -42,6 +42,7 @@ function setup(options = {}) {
             isLoaded: () => options.loaded !== false,
             keepMarks: (changes) => {
                 calls.keep.push(changes);
+                if (options.keepThrows) throw new Error('keep failed');
                 return true;
             }
         },
@@ -79,6 +80,14 @@ describe('CharacterCanvasLink.linkMissingParts', () => {
         const args = calls.link[0];
         assert.deepEqual(args.projectCanvases().map((canvas) => canvas.id), ['c1', 'c3']);
         assert.equal(args.toNameKey('ABC'), 'abc');
+    });
+
+    it('keepMarks が例外を出しても true を返し、console.warn する', (t) => {
+        const warn = t.mock.method(console, 'warn', () => {});
+        const { link, calls } = setup({ linked: LINKED, keepThrows: true });
+        assert.equal(link.linkMissingParts(), true);
+        assert.equal(calls.keep.length, 1);
+        assert.equal(warn.mock.callCount(), 1);
     });
 
     it('変わらなければ keepMarks を呼ばず false', () => {

@@ -788,7 +788,9 @@ export class CanvasFileOperations {
 
     /**
      * 開く（ファイル）でキャラクターファイルと分かった読み取り結果を、注入の`characterReader`へ渡す（`#runReadOperation`の処理中に呼ばれる）。
-     * 新しい版は`characterVersionUnsupported`、口が無ければ`readFailed`（今までと同じ）、結果は設計どおり知らせへ対応させる。キャンセルは知らせなし。
+     * 新しい版は`characterVersionUnsupported`、口が無ければ`readFailed`（今までと同じ）。
+     * `characterReader.openCharacterFile`の結果は次のとおり対応させる。`'opened'`→真・知らせなし、`'canceled'`→偽・知らせなし、
+     * `'unavailable'`→偽・`characterUnavailable`、ほか（`'failed'`・例外・未知の値）→偽・`characterOpenFailed`。
      * @param {{kind: 'character', result: Object}} read `FileContentReader.readFileText`の結果
      * @param {string} fileName ファイル名
      * @returns {Promise<boolean>} キャラクターを開いたか

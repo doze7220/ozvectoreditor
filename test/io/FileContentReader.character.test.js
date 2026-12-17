@@ -99,10 +99,11 @@ describe('FileContentReader.readFileText: キャラクターファイル', () =>
         assert.equal(warn.mock.callCount(), 1);
     });
 
-    it('宣言はあるが識別子が違うと canvas の読み込み不可（今と同じ error・警告1回）', (t) => {
+    it('宣言はあるが識別子が違うと canvas の読み込み不可（今と同じ error・警告は各呼び出しで1回）', (t) => {
         const warn = t.mock.method(console, 'warn', () => {});
         const text = characterText((data) => { data.format = 'other'; });
         const read = FileContentReader.readFileText(text);
+        assert.equal(warn.mock.callCount(), 1);
         assert.equal(read.kind, 'canvas');
         assert.equal(read.result.ok, false);
         assert.deepStrictEqual(read.result, FileContentReader.deserializeFromText(text));
