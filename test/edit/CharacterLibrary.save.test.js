@@ -399,6 +399,37 @@ describe('CharacterLibrary writeFailed の解除・名前の変更の updatedAt�
         assert.deepEqual(storage.state.records.get('c-a').document.parts, [{ n: 1 }]);
     });
 
+    it('削除を待つ間に替えた中身は、削除に失敗した500ミリ秒後に書かれる', async (t) => {
+        silenceWarn(t);
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        const { library, storage } = await startLibrary();
+        storage.state.holdDelete = true;
+        const deleting = library.deleteCharacter('c-a');
+        library.updateOpenDocument(docWith(7));
+        storage.state.held[0].reject();
+        assert.equal(await deleting, false);
+        t.mock.timers.tick(499);
+        assert.equal(storage.state.putCalls.length, 0);
+        t.mock.timers.tick(1);
+        assert.equal(storage.state.putCalls.length, 1);
+        await flushMicrotasks();
+        assert.deepEqual(storage.state.records.get('c-a').document.parts, [{ n: 7 }]);
+    });
+
+    it('削除を待つ間に替えた中身は、削除に成功したら何も書かれない', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        const { library, storage } = await startLibrary();
+        storage.state.holdDelete = true;
+        const deleting = library.deleteCharacter('c-a');
+        library.updateOpenDocument(docWith(7));
+        storage.state.held[0].resolve();
+        assert.equal(await deleting, true);
+        t.mock.timers.tick(1000);
+        await flushMicrotasks();
+        assert.equal(storage.state.putCalls.length, 0);
+        assert.equal(library.hasUnsavedChanges(), false);
+    });
+
     it('プロジェクトの削除に失敗して戻したときも、中身の書き直しを予約する', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         const { library, storage } = await startLibrary();

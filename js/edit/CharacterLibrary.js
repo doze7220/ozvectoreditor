@@ -110,6 +110,7 @@ const AUTOSAVE_DELAY_MS = 500;
  *     （`updatedAt` は変えない。ただし中身に未保存の変更（`#dirtyIds`）があるときは、中身も一緒に書くので今にする）。
  *   - 削除 `deleteCharacter`：確認は呼ぶ側 → 受理 → 次に開く物を消す前の並びから求める → `#removingIds` に入れる（保存・一覧・数え方の対象から外す） → `deleteRecords([id])` → 成功したらメモリから除き、開いていたなら次へ入る。
  *   - 中身の変化 `updateOpenDocument`：メモリの `document` を替え、`#dirtyIds` に入れ、タイマーを張り直す。`AUTOSAVE_DELAY_MS` 後に `flushPendingSave()`。消去中・保存先が使えないときは予約しない。
+ *     削除の書き込みを待つ間（`#removingIds`）は `#dirtyIds` に入れるだけでタイマーは張らない（削除に失敗して戻したとき `#restoreRemoving` が張り直し、成功したら `#forgetRecords` が除く）。
  *   - 確定 `flushPendingSave()`：タイマーを解き、`#dirtyIds`（`#removingIds` を除く）の全部を**同期で** `putRecord` し、書き込み中の物すべての完了を待って成否を返す。書くときに `updatedAt` を今にする。
  *   - プロジェクトの削除 `deleteNodeWithCharacters`：下の「プロジェクトの削除」。
  *   - 受理（開く・作る・名前の変更・削除）：`getState()` の `loading`・`busy` が偽（自分と `CanvasLibrary` の両方）・`canManage` が真・プロジェクトが決まっている。
@@ -586,6 +587,7 @@ export class CharacterLibrary {
     /**
      * 開いているキャラクターの中身を替える（メモリの `document` を替え、書き直す印を付けて自動保存を予約する）。
      * 開いているキャラクターが無いときは何もしない。消去中・保存先が使えないときはメモリだけ替え、予約しない。
+     * 削除の書き込みを待つ間（`#removingIds` に入っている間）は、書き直す印（`#dirtyIds`）だけ付け、タイマーは張らない（削除に失敗して戻したとき `#restoreRemoving` が張り直し、成功したら `#forgetRecords` が印を除く）。
      * 渡した `document` はそのままメモリに持つ（呼ぶ側は、渡した後に中身を書き換えず、変えるときは新しい物を渡す）。
      * @param {Object} document - 新しい中身
      * @returns {void}
@@ -596,10 +598,13 @@ export class CharacterLibrary {
             return;
         }
         record.document = document;
-        if (!this.#canWrite() || this.#removingIds.has(record.id)) {
+        if (!this.#canWrite()) {
             return;
         }
         this.#dirtyIds.add(record.id);
+        if (this.#removingIds.has(record.id)) {
+            return;
+        }
         this.#scheduleSave();
     }
 

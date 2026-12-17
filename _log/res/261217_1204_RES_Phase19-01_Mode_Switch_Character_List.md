@@ -553,6 +553,12 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
     *   `PROJECT_ARCHITECTURE.md` を、更新予定の各項どおりに反映した。1章：`io/` の行の保存先に「キャラクターの記録」、「表で照らせない向き」の `edit/` 内の import に `CharacterLibrary`・`CharacterListRules` の形、`core/` 内の import に `CharacterInputTracker` の `DragTracker`。2章：今のモード・画面の出し分け・タイトル・要素の属性、キャラクターの中身の形式、キャラクターの一覧の状態の3行を足し、アイコンの対応（`data-sprite-icon-from`）・再描画のきっかけ（`CharacterViewWiring`）・名前の正規化（`CharacterListRules`）・キャンバス要素の大きさを使う計算（`CharacterViewWiring` の `resetView`・`zoomStep`、例外を `CanvasInputRules` の `toCanvasScreenPoint` へ）を直した。3章：「複数のファイルに書き足す手順」に3件、「テストを置かないもの」に `CharacterStorage`・`CharacterInputTracker`。
     *   実コードと照合した（`CharacterLibrary`・`CharacterListRules`・`CharacterInputTracker` の import、`toCanvasScreenPoint` が `clientWidth` を使うこと、`InputTracker.getScreenCoordinate` が `toCanvasScreenPoint` を呼ぶだけであること、各コメントの置き場）。import の表は変えていない。
 
+### 通しの監査の後の修正
+*   `js/main.js` の `syncCanvasNameDisplay` のJSDocの「`<キャンバス名> - OZ Vector Editor`とし」を「キャンバス名とし」に直した（コメントだけ）。
+*   `index.html` のCSSコメントの「1行目はメニューバーだけ・左端がメニューバー」を、モードの切り替えのボタンとメニューバーの形に直した（`.toolbar`・`.toolbar-row`・`.menu-bar` のコメント）。ツールバーの幅の見積もりの1行目は、ボタン約178px（キャラクターエディタは約204px）＋区切り17px＋メニューバーを足して約441px（キャラクターエディタは約363px）に直し、どちらも1280pxに収まることを1行足した。
+*   `CharacterLibrary.updateOpenDocument`：削除の書き込みを待つ間（`#removingIds`）も `#dirtyIds` に入れる（タイマーは張らない）。削除に失敗して戻したとき `#restoreRemoving` が張り直し、成功したら `#forgetRecords` が除く。クラスのJSDocと `updateOpenDocument` のJSDocをそろえた。
+*   テスト（`CharacterLibrary.save.test.js`）：削除を待つ間に替えた中身が、削除に失敗した500ミリ秒後に書かれること、削除に成功したら何も書かれないことを足した。
+
 ## 5. 懸念事項・要確認ポイント
 * **計画のときの状態**：`node --test` は 7,021 件合格・失敗 0、`node tools/check-rules.js` は違反 0 件。
 * **REQの【関係する範囲】の外で読んだもの**：`CursorSpriteWiring`・`CursorSceneRules`・`CursorShapeRules`（カーソルの見た目をそろえられるか）、`CanvasFileOperations` の状態と知らせ（切り替えの受理・消去の失敗の知らせ）、`UnderlayController.handleCanvasLibraryChange`（`CanvasLibrary` に追いつく形の手本）、`FileDropRules`・`UnderlayToolRules`・`UnderlayTransferRules`（止め方）、`SidePanelLayoutRules`（パネル1枚で成り立つか）、`AltKeyGuard`・`ModifierKeyTracker`（止めてよいか）、`InputModes`、`ListIconWiring`、`FreehandToleranceStorage`、`DocumentSerializer`・`SpriteSerializer` の識別子の行（名付けをそろえる）、`asset/sprite/ICONS.md` と一覧の突き合わせのテスト、`tools/check-rules.js` の先頭。
