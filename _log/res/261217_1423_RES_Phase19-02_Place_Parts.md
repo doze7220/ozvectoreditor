@@ -498,6 +498,9 @@
     *   `PROJECT_ARCHITECTURE.md` に2章の「開発資料の更新予定」を反映した。1章：`edit/` 内の import の項に `CharacterPartEditor`・`CharacterCanvasLink` → `CharacterCanvasRules` → `CanvasTreeRules` の形、`wiring/` の `DragTracker` を持つ部品に `CharacterPartDrag`（4つ）、`core/` 内の向きに `CharacterPartRenderer` → `DrawUnitRenderer`・`OpacityLayerRenderer`。2章：「キャラクターの中身の形式」の行に `createPart` を足し、パーツの変換の行・絵の控えの行を新設、キャンバス要素の大きさを使う計算に `fitView`。3章：書き足す手順にパーツの値のキー・パーツの変換の追加の行き先。`import-rules` の表は変えていない。
     *   `node tools/check-rules.js` 終了コード0（違反 0 件）、`node --test` fail 0（7315件）。
 
+### テストプレイ
+*   2026-12-17、発注者がテストプレイを行い、OKの回答（テストプレイ後の修正なし）。
+
 ## 5. 懸念事項・要確認ポイント
 *   **パーツの変換を点へ当てる式の置き場所（決定）**：`shapes/ShapeGeometry.js` の `applyAffineTransformToPoint` は「変換の式の唯一の箇所」だが、`core/` から使えるのは import の表で `RotationRules` だけ（型参照も `ScaleHandleRules`・`RotationRules` だけ）。表は最終タスクでしか変えられず、途中のタスクで `node tools/check-rules.js` が通らなくなるため、パーツの変換を点へ当てる式と逆の変換は `CharacterPartRules` の内部の関数に置いた（パーツの側ではここ1か所。`OpacityLayerRenderer` も `ctx.getTransform()` の行列を自分で点へ当てている前例がある）。前例に従い計画どおり進める。表へ行（`js/core/ -> js/shapes/  出元だけ: RotationRules CharacterPartRules  先だけ: ShapeGeometry` と型参照の行）を足して `applyAffineTransformToPoint` に使い替えるのは、別の割り込みの作業で行う。
 *   **前の作業の前提**：メニューバーの一番左のボタンでの切り替え（`EditorModeWiring`）・今のモードの持ち主（`EditorModeState`）・キャラクターエディタの画面と表示・右の列の「キャラクター」のパネル・別のデータベースへの保存と500ミリ秒の自動保存・確定の手順は、ソースで確かめたとおりできている。`CharacterLibrary.updateOpenDocument` は通知しないので、描き直しのきっかけは `CharacterPartEditor.onChange` に置いた。
