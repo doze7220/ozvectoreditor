@@ -506,7 +506,7 @@ export default { ...characterData, bounds: computeBounds(), draw };
         *   作った・変えた関数・クラス・メソッド・typedef の JSDoc の漏れと、先頭の責務定義が中身に合っているかを確かめる（`node tools/check-rules.js` の `jsdoc`・`header` も通す）。
         *   4章の各タスクの欄がそろっているかを確かめ、5章の懸念事項を整える。開発資料に影響が出る変更が「開発資料の更新予定」にそろっているかを確かめる（資料本体は直さない）。
 
-*   [ ] タスク15: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
+*   [x] タスク15: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
     *   **監査** : なし（資料の反映）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` : 更新
@@ -602,7 +602,7 @@ export default { ...characterData, bounds: computeBounds(), draw };
 
 ### タスク15: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   2章「開発資料の更新予定」の全項目を `PROJECT_ARCHITECTURE.md` へ反映した（1章の `io/` の行・`edit/` 内の import の形（`CharacterExporter`・`CharacterExportMarks`）、2章の責務の持ち主の新規5行（キャラクターファイルの形式・`CharacterFileOperations`・`CharacterExporter`・`CharacterExportMarks`・処理中）と名前の頭の印の行、既存の2行（zip のパスの一覧・パーツの変換の式）への追記、3章の書き足す手順・自動テストの例外・書き出し形式の定義）。`import-rules` の表は変えていない。経緯・Phase 番号は書いていない。
 
 ## 5. 懸念事項・要確認ポイント
 *   **キャラクターの印の決め方（採用した設計）**：キャンバスの印は取り消しの履歴の識別（`getStateToken`）で決めるが、キャラクターは「書き出したときの名前と中身の控え」と今を比べる形にする（設計8。理由もそこ）。REQ 要件6の付く・外れる条件（中身が変わる・名前を変える・新しく作る・前からあるキャラクター・取り消して書き出した時点に戻る・キャンバスの名前を変える・絵を直しただけでは付かない・開き直しても残る）はすべて満たすので、この設計のままとする。キャンバスと違い、手で元の値へ戻した・名前を元へ戻したときにも印が外れる。
@@ -634,3 +634,4 @@ export default { ...characterData, bounds: computeBounds(), draw };
 *   **（タスク10）知らせの形**：`characterExportIncomplete` は `missingPartNames` と `canvasNames`（一式の `incompleteCanvasNames`。キャラクターだけは空）を両方持つ。`zipIncomplete` の写しは `canvasNames`（常に配列）・`blockedCharacters`・`missingParts`（空ならキーなし）だけ。目視確認はタスク12以降（画面につなぐため）。開発資料への影響は今のところ無し（`CharacterFileOperations` の新設はタスク15で責務の持ち主の行を確認）。
 *   **（タスク11）つなぎ**：パレットはまだ `characterLibrary` の状態・`onOpen`・`onSwitchProject` のままなので、書き出しの処理中の開く・切り替えの断りと📤・印はタスク12で効く。メニューの `exportProjectZip`（キャラクターの側）は `characterFileOperations.exportProjectZip` を呼ぶ。目視確認：キャラクターエディタの「ファイル」の並び・開いているキャラクターが無いとき出力2つが灰色・書き出しの処理中に `exportProjectZip` が灰色になること、プロジェクトのzipの一番上にキャラクターファイルが入ること。ベクターエディタの `exportProjectZip` の `title` も長くなった（共通の項目のため）。
 *   **（タスク12）知らせの並び**：`characterExportIncomplete` は「絵が無いパーツ」→「読めなかったキャンバス（一式のみ。文は `zipIncomplete` と同じ）」の順に「。」でつないだ。`characterExportBlocked` の名前の並びも5個まで（「、ほかn個」）。目視確認：📤の行・書き出していない変更の `*` と書き出し後に外れること・書き出しの処理中に📤と＋・🗑が灰色になり名前のボタン・▾の項目を押しても切り替わらないこと・知らせの出し入れでパネルの高さが合うこと・キャンバスの名前を変えたとき開いていないキャラクターの `*` が付くこと。開発資料への影響は今のところ無し（`CharacterPalette` の責務は既存の「DOM 操作」の範囲）。
+*   **（タスク15）開発資料の反映**：書き出し形式の定義の行は、エンジンの資料は変えず、本資料の「正」の記述にキャラクターファイルを足しただけ。目視確認：`PROJECT_ARCHITECTURE.md` の2章の新しい行の並び（`CharacterModuleExporter` の行は `CharacterSerializer` の行の直後）。
