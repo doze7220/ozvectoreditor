@@ -125,7 +125,11 @@ const FILE_NOTICE_MESSAGES = Object.freeze({
     underlaySaveFailed: () => '下絵をブラウザに保存できませんでした。',
     savedDataEraseFailed: () => '保存データを消去できませんでした。',
     zipExportFailed: () => 'zipで保存できませんでした。',
-    zipIncomplete: (notice) => buildZipIncompleteMessage(notice)
+    zipIncomplete: (notice) => buildZipIncompleteMessage(notice),
+    characterVersionUnsupported: (notice) => `${notice.fileName ?? ''} は新しい版のキャラクターのファイルのため、読み込めません。エディタを新しくしてください。`,
+    characterUnavailable: (notice) => `ブラウザに保存できないため、${notice.fileName ?? ''} のキャラクターを開けません。`,
+    characterOpenFailed: (notice) => `${notice.fileName ?? ''} のキャラクターを開けませんでした。`,
+    characterNotImportable: (notice) => `${notice.fileName ?? ''} はキャラクターのファイルのため、キャンバスへインポートできません（「開く」で開けます）。`
 });
 
 /**
@@ -193,7 +197,7 @@ const LOADING_TEXT = '読み込み中…';
 /**
  * ファイル操作の通知。`js/edit/CanvasFileOperations.js`のtypedef`FileNotice`と同じ内容であり、形を変える場合は両方を揃えること。
  * @typedef {Object} FileNotice
- * @property {'readFailed'|'partialRead'|'noShapes'|'spriteExportFailed'|'pngExportFailed'|'underlayReadFailed'|'underlaySaveFailed'|'savedDataEraseFailed'|'zipExportFailed'|'zipIncomplete'} kind 通知の種類
+ * @property {'readFailed'|'partialRead'|'noShapes'|'spriteExportFailed'|'pngExportFailed'|'underlayReadFailed'|'underlaySaveFailed'|'savedDataEraseFailed'|'zipExportFailed'|'zipIncomplete'|'characterVersionUnsupported'|'characterUnavailable'|'characterOpenFailed'|'characterNotImportable'} kind 通知の種類
  * @property {string|null} fileName 対象のファイル名（出力（zipを含む）の失敗・下絵・保存データの消去の通知は`null`）
  * @property {number} skippedCount 読めなかった図形の数（`partialRead`以外は0）
  * @property {string[]} [canvasNames] zipに全部を入れられなかったキャンバスの名前（`zipIncomplete`のときだけ。zipの中の並び順）

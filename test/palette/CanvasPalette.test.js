@@ -270,6 +270,22 @@ describe('CanvasPalette 通知・状態表示の文言と配線', () => {
         assert.equal(notice.textContent, '保存データを消去できませんでした。');
     });
 
+    it('render：キャラクターのファイルの4つの知らせの文', (t) => {
+        const { palette, root } = createWired(t);
+        const notice = root.elements['#canvas-file-notice'];
+        const expected = {
+            characterVersionUnsupported: 'h.js は新しい版のキャラクターのファイルのため、読み込めません。エディタを新しくしてください。',
+            characterUnavailable: 'ブラウザに保存できないため、h.js のキャラクターを開けません。',
+            characterOpenFailed: 'h.js のキャラクターを開けませんでした。',
+            characterNotImportable: 'h.js はキャラクターのファイルのため、キャンバスへインポートできません（「開く」で開けます）。'
+        };
+        for (const [kind, text] of Object.entries(expected)) {
+            palette.render(createState({ fileNotice: { kind, fileName: 'h.js', skippedCount: 0 } }));
+            assert.equal(notice.hidden, false);
+            assert.equal(notice.textContent, text);
+        }
+    });
+
     it('render：zipExportFailedの文言', (t) => {
         const { palette, root } = createWired(t);
         const notice = root.elements['#canvas-file-notice'];

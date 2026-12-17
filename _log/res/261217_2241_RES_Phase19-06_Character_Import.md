@@ -372,7 +372,7 @@
         *   設計12のとおり `openCharacterFile`・`openFile` と依存（`importer`・`askNameConflict`・`promptCharacterName`。任意）・知らせの種類を足す。知らせを写す決まり（5つの種類・同じオブジェクトは写さない）と、`characterReadIncomplete` を開いた後に立てる理由をクラスの JSDoc に書く。先頭の責務定義（3行以内・何も import しない）を直す。
         *   テスト：設計19の `CharacterFileOperations.open` の項（今の `CharacterFileOperations` のテストはそのまま通す）。
 
-*   [ ] タスク11: 開く・インポートでのキャラクターファイル（`CanvasFileOperations`）とキャンバスの知らせの文（`CanvasPalette`）
+*   [x] タスク11: 開く・インポートでのキャラクターファイル（`CanvasFileOperations`）とキャンバスの知らせの文（`CanvasPalette`）
     *   **監査** : あり（読み込みの判定の入口の変更）
     *   **対象ファイル** :
         *   `./js/edit/CanvasFileOperations.js` : 更新
@@ -529,7 +529,10 @@
 
 ### タスク11: 開く・インポートでのキャラクターファイル（`CanvasFileOperations`）とキャンバスの知らせの文（`CanvasPalette`）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/edit/CanvasFileOperations.js`：`#readResult` を `FileContentReader.readFileText` の結果（読み取りの例外は `{kind:'canvas', result:null}`）に。`#runReadOperation` の `apply` は `FileReadResult` を受け、処理中を終えた後（`finally` の外）に `#showOpenedCharacter()`。`openFile` はキャラクターなら `#openCharacterRead`（新しい版 → `characterVersionUnsupported`、口なし → `readFailed`、結果 `opened`/`canceled`/`unavailable`/ほか → 真／知らせなし／`characterUnavailable`／`characterOpenFailed`）。`importFile` はキャラクター（新しい版も）なら `characterNotImportable`。`#readForDrop` はキャラクターを `'unreadable'`（今と同じ）。任意の依存 `characterReader` を追加。`FileNotice` の typedef・クラスの JSDoc・先頭の責務定義を直した。`importDrop` は変えていない（タスク13）。
+    *   `js/palette/CanvasPalette.js`：`FILE_NOTICE_MESSAGES` に4つの文と `FileNotice` の typedef の種類を追加。
+    *   テスト：`test/edit/CanvasFileOperations.character.test.js` 新規、`test/palette/CanvasPalette.test.js` に4つの文を追加。今の `CanvasFileOperations.*` のテストは変えずに通る。
+    *   `node --test`：7841件 fail 0、`node tools/check-rules.js`：終了コード0。
 
 ### タスク12: ドロップの計画と一覧の区分（`CanvasDropRules`・`DropReportDialog`）
 *   **作業内容** :
@@ -585,3 +588,5 @@
 *   **開発資料の更新予定（タスク9）**：影響なし（2章の更新予定の「キャラクターファイルの読み込みの手順 → `CharacterImporter`」の行の範囲内）。
 *   **タスク10の注意（`CharacterFileOperations`）**：`openFile` は自分の処理中（`#isProcessing`）を立てない（処理中は `canvasFileOperations.openFile` が持つ `busy` が合成後の `busy` に出るため）。`characterReadIncomplete` の `canvasNames` 等は持たない。`askNameConflict` が無いときの名前のぶつかりは `'cancel'`。`askNameConflict` の `canApplyToRest` は渡さない（開くは1ファイル）。
 *   **開発資料の更新予定（タスク10）**：影響なし（2章の更新予定の `CharacterFileOperations` の行の範囲内）。
+*   **タスク11の注意（`CanvasFileOperations`）**：`#showOpenedCharacter` は `#runReadOperation` の全操作（`importFile` を含む）の後に呼ぶが、インポートでは `openCharacterFile` が呼ばれず「出す予定」が立たないため切り替えは起きない。`#readForDrop` のキャラクターは設計13のとおり暫定で `unreadable`（タスク13で置き換える）。`characterVersionUnsupported` の `console.warn` は `FileContentReader` が1回出す。
+*   **開発資料の更新予定（タスク11）**：影響なし（2章の更新予定の範囲内）。
