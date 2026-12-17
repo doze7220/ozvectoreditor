@@ -253,7 +253,7 @@
         *   今のテストのパーツの値（`{x, y}` だけのもの）に5つの既定の値を足す（各テストファイルの中の補助関数で作ってよい）。
         *   テスト：設計12の該当の項（掛ける順・反転・左右対称の翼・変形したパーツの当たり・範囲の当たり・外枠・当たりの幅）。
 
-*   [ ] タスク3: 変形の外枠・当たり・表示の外枠・カーソルの向き（`CharacterPartTransformRules` の前半・`CursorShapeRules`）
+*   [x] タスク3: 変形の外枠・当たり・表示の外枠・カーソルの向き（`CharacterPartTransformRules` の前半・`CursorShapeRules`）
     *   **監査** : あり（新しい規則）
     *   **対象ファイル** :
         *   `./js/core/CharacterPartTransformRules.js` : 新規
@@ -395,7 +395,11 @@
 
 ### タスク3: 変形の外枠・当たり・表示の外枠・カーソルの向き（`CharacterPartTransformRules` の前半・`CursorShapeRules`）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/core/CharacterPartTransformRules.js` を新規作成：先頭の責務定義（3行）、設計0(4)の理由の別ブロックコメント、`PART_FLIP_AXIS`、型（`PartTransformValues`・`PartTransformChange`・`PartTransformFrame`）、`collectPartTransformFrame`・`hitTestPartTransformFrame`・`resolvePartTransformFrameView`・`orientPartCursorScene`。内部の関数：`listVisibleParts`（表示しているものだけ）・`readPartTransformValues`（7つの値の読み出し）・`isRightAngleRotation`（90°の倍数の判定）・`unionPartFrameCorners`（外枠の和）・`readHandleDirection`・`orientHandleName`（ハンドル名の向きの直し。8件の表は持たず `SCALE_HANDLE_NAMES` から選ぶ）。
+    *   `js/core/CursorShapeRules.js`：`SELECT_ROTATE` を `resolveRotationCursor(scene.corner, scene.angle ?? 0)` にし、表の JSDoc を直した。`js/core/CursorSceneRules.js`：`CursorScene` の `angle` の JSDoc のみ（`selectRotate` でも外枠の向きを入れてよい）。
+    *   テスト：`test/core/CharacterPartTransformRules.test.js` 新規（1枚の傾き・倍率・反転・印・読み込み中・隠し・ツール、複数の和と `partIds`、当たり、表示の外枠、カーソルの向き）、`test/core/CursorShapeRules.test.js` に回転の場面（待機中）の `angle`。
+    *   `node --test`：fail 0（pass 7479）、`node tools/check-rules.js`：合格。
+    *   タスク4へ：`unionPartFrameCorners(parts, resolveArt, viewScale)`・`listVisibleParts`・`readPartTransformValues`・`isRightAngleRotation` は内部の関数（タスク4の `resolvePartFlip`・拡大縮小・回転が呼ぶ）。タスク3の時点ではまだ呼ばれていない（`readPartTransformValues`・`isRightAngleRotation`）。`CharacterPartValueRules` はタスク4で import する。
 
 ### タスク4: 拡大縮小・回転・反転の計算（`CharacterPartTransformRules` の後半）
 *   **作業内容** :
@@ -458,3 +462,6 @@
 * **関係する範囲の外で読んだもの（読んだ範囲と理由）**：`js/core/CursorSceneRules.js`（場面の一覧と選択のモードの場面の決め方。変形のドラッグの状態と押下の結果を渡す形を決めるため）、`js/core/CursorShapeRules.js`・`js/core/CursorSpriteRules.js`（先頭と回転・拡大縮小の場面の行。傾いた枠でカーソルの向きを合わせる方法を決めるため）、`js/core/OpacityLayerRenderer.js`（先頭と `drawWithOpacity` の JSDoc。回転・縦横の倍率が違う変換で薄い絵が崩れないかを確かめるため）、`js/core/StatusReadoutRules.js`（`formatReadoutNumber`。欄の小数の桁を決めるため）、`js/core/TransformInputSettings.js`（先頭。ベクターエディタの比率の鍵の持ち方の手本）、`js/core/DragTracker.js`・`js/core/CharacterPartSelection.js`（メソッドの一覧）、`js/core/CanvasArtRules.js`・`js/edit/CharacterPartEditRules.js`・`js/wiring/CharacterViewWiring.js` ほか前の作業のキャラクターエディタのファイル、`js/shapes/Rect.js`（`drawHover` の倍率の使い方）、`js/core/InputTracker.js`（拡大縮小・回転の開始と中断・`cancelDraftOrClearSelection` の箇所だけ）、`js/wiring/ToolIconWiring.js`・`asset/sprite/ICONS.md`（`data-sprite-icon-from` の扱い）、`tools/check-rules.js`（先頭。各タスクで検査を通すため）、`_log/res/261217_1539_RES_Phase19-03_Select_Move_Assemble.md`（計画書の書き方の確かめ）。
 * **タスク1の記録**：`readPart` は `rotation` に `Infinity`・文字列などが来たら0、倍率は0以下・非有限なら1（範囲外の正の数は端へ収める）。`CharacterPart` の変形の説明は、タスク2で `computePartTransform` の JSDoc にも同じ内容を書く必要がある。
 * **タスク2の記録**：`findPartAt` の当たりの幅は、線の太さ（図形の `lineWidth`）を含まず辺から画面上の許容誤差ぴったり（拡大・縮小しても同じ）で、テストはこの前提で書いた。`computePartOrientedBounds` は `geometryBounds` が無いと `null`（`art.bounds` は見ない）。`computePartTransform` の `+ 0` は `-0` を `0` にするためで、消すと `Object.is` で比べるテストやカンバスの呼び出しの記録が `-0` になる。
+* **タスク3：印のパーツの回転の範囲**：印（`empty`・`missing`）の外枠はハンドルが空のため、`hitTestRotationZone` は四角の内側以外・角から20px以内で働く。印の四角の縁（辺の外側）でも、角に近ければ回転の範囲になる（ベクターエディタの外枠と同じ決まり）。目視で確かめたい。
+* **タスク3：内部の関数の先置き**：`readPartTransformValues`・`isRightAngleRotation` は計画（設計4）どおりタスク3で作ったが、呼ぶのはタスク4。`CharacterPartTransformRules` の `import` のうち `CharacterPartValueRules` はタスク4で足す。
+* **タスク3：`resolvePartTransformFrameView` の `pivot`**：1枚のとき `frame.pivot` の写しを返す（呼ぶ側が書き換えても外枠の控えに影響しない）。

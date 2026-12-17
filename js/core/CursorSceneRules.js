@@ -58,7 +58,7 @@ export const CURSOR_SCENE = Object.freeze({
  * - `tool`：作るツールの場面（`draw*`）だけ、渡された`tool`（今の図形種別の文字列）をそのまま入れる。規則は中身を解釈せず、ツールの別を見分けるために持つ。
  * - `handle`：`selectScale`・`underlayScale`の外枠のハンドル名。
  * - `corner`：`selectRotate`・`selectRotating`の回転の範囲の角の名前。
- * - `angle`：`selectRotating`の今当てている角度（ラジアン）。
+ * - `angle`：`selectRotating`の今当てている角度（ラジアン）。`selectRotate`でも、外枠が傾いているとき（キャラクターエディタのパーツの外枠）は外枠の向き（ラジアン）を入れてよい（`resolveCursorScene`は今のまま`null`を入れ、入力側が直す）。
  * @typedef {Object} CursorScene
  * @property {string} name
  * @property {string|null} tool

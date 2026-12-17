@@ -562,6 +562,18 @@ describe('resolveSceneCursor：場面から形への表', () => {
         );
     });
 
+    it('回転の場面（待機中）はangleだけ絵の向きを回す（nullなら0と同じ）', () => {
+        assert.equal(
+            resolveSceneCursor(scene(CURSOR_SCENE.SELECT_ROTATE, { corner: 'se', angle: Math.PI / 2 })),
+            resolveRotationCursor('se', Math.PI / 2),
+        );
+        assert.notEqual(
+            resolveSceneCursor(scene(CURSOR_SCENE.SELECT_ROTATE, { corner: 'se', angle: Math.PI / 2 })),
+            resolveSceneCursor(scene(CURSOR_SCENE.SELECT_ROTATE, { corner: 'se' })),
+        );
+        assert.equal(resolveSceneCursor(scene(CURSOR_SCENE.SELECT_ROTATE, { corner: 'se' })), resolveRotationCursor('se'));
+    });
+
     it('表に無い名前はdefault', () => {
         assert.equal(resolveSceneCursor(scene('zzz')), 'default');
     });

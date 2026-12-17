@@ -10,7 +10,7 @@ import { resolveRotationCursor } from './RotationRules.js';
 
 /**
  * 場面の名前から`cursor`の値への表（`CURSOR_SCENE`の全部の値を持つ。抜けはテストで確かめる）。
- * 値が関数のものは、場面の`handle`・`corner`・`angle`から値を作る（知らない名前は`default`）。
+ * 値が関数のものは、場面の`handle`・`corner`・`angle`から値を作る（知らない名前は`default`）。回転の場面（`selectRotate`・`selectRotating`）は`angle`（`null`なら0）だけ絵の向きを回す（`selectRotate`の`angle`は外枠の向きが傾いているときだけ入る）。
  * 値は絵（スプライト）が無いときの形で、絵があるときは絵の値の後ろに付く予備の形にもなる。
  * 場面を足すときに直す所の全部は`CursorSceneRules`の`CURSOR_SCENE`のJSDocを見る（本表と`CURSOR_SCENE`の両方へ1エントリずつ足すほか、`CursorSpriteRules`の表・`CURSORS.md`）。
  * @type {Readonly<Record<string, string | ((scene: import('./CursorSceneRules.js').CursorScene) => string)>>}
@@ -20,7 +20,7 @@ const SCENE_CURSORS = Object.freeze({
     [CURSOR_SCENE.PANNABLE]: 'grab',
     [CURSOR_SCENE.SELECT_PICK]: 'cell',
     [CURSOR_SCENE.SELECT_SCALE]: (scene) => resolveScaleHandleCursor(scene.handle) ?? 'default',
-    [CURSOR_SCENE.SELECT_ROTATE]: (scene) => resolveRotationCursor(scene.corner) ?? 'default',
+    [CURSOR_SCENE.SELECT_ROTATE]: (scene) => resolveRotationCursor(scene.corner, scene.angle ?? 0) ?? 'default',
     [CURSOR_SCENE.SELECT_ROTATING]: (scene) => resolveRotationCursor(scene.corner, scene.angle ?? 0) ?? 'default',
     [CURSOR_SCENE.SELECT_DUPLICATE]: 'copy',
     [CURSOR_SCENE.SELECT_MOVE]: 'move',
