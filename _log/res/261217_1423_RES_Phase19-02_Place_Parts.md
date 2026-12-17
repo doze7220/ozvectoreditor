@@ -214,7 +214,7 @@
         *   `CHARACTER_FORMAT_VERSION` の JSDoc の「なお現時点の`parts`の要素は、中身を解釈せず並びのまま持つ」を、パーツの決まりに書き換える（版は1のまま）。
         *   テスト：無いキーの既定の値・壊れた値（`visible` が真偽値でない・`x` が `NaN`・`name` が空文字列）・捨てる要素（オブジェクトでない・`id`/`canvasId` が無い・同じ `id`）・知らないキーが残る・引数を書き換えない・`createPart` の形。今の `CharacterSerializer.test.js` の「`parts` の要素は中身を解釈せず並びのまま持つ」「構造を共有しない」のテストを、パーツの形の値で書き直す。
 
-*   [ ] タスク2: パーツの変換・落とす位置・当たり・外枠の規則（`CharacterPartRules`）と絵の控えの状態の値（`CanvasArtRules` の定数）
+*   [x] タスク2: パーツの変換・落とす位置・当たり・外枠の規則（`CharacterPartRules`）と絵の控えの状態の値（`CanvasArtRules` の定数）
     *   **監査** : あり（新しい計算の規則）
     *   **対象ファイル** :
         *   `./js/core/CanvasArtRules.js` : 新規（このタスクでは `CANVAS_ART_STATUS`・typedef `CanvasArt`・`LOADING_ART`・`MISSING_ART` まで。`buildCanvasArt` はタスク3）
@@ -395,7 +395,10 @@
 
 ### タスク2: パーツの変換・落とす位置・当たり・外枠の規則（`CharacterPartRules`）と絵の控えの状態の値（`CanvasArtRules` の定数）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/core/CanvasArtRules.js` 新規：`CANVAS_ART_STATUS`（凍結）・typedef `CanvasArtBounds`・`CanvasArt`・凍結の `LOADING_ART`・`MISSING_ART`。先頭の責務定義は組み立て（タスク3の `buildCanvasArt`）も含めた形。`buildCanvasArt` はタスク3で足す。
+    *   `js/core/CharacterPartRules.js` 新規：`PART_MARK_SIZE_PX`・`PART_ORIGIN_SNAP_PX`・typedef `PartTransform`・`PartHit`・`computePartTransform`・`toPartWorldPoint`・`toPartLocalPoint`・`transformPartBounds`・`computePartMarkRect`・`resolvePartDropPoint`・`findPartAt`・`computePartsBounds`。点へ当てる式・逆の変換は内部の関数 `applyPartTransform`・`invertPartTransform` だけ。パーツの型は `io/CharacterSerializer` を型参照せず、読む項目だけをその場で書いた。import は `PointHitRules`・`UnitSnapRules`・`CanvasArtRules` だけ。
+    *   テスト：`test/core/CharacterPartRules.test.js`（状態の値・変換・往復・外枠・外枠の和・印の四角・落とす位置）・`test/core/CharacterPartRules.hit.test.js`（手前・ずらし・切り抜き・複合パスの穴・隠した・印・loading・倍率）新規。
+    *   `node --test` fail 0（7226件）、`node tools/check-rules.js` 終了コード0。
 
 ### タスク3: 絵の控えの組み立てと控え（`CanvasArtRules.buildCanvasArt`・`CanvasArtCache`）と外枠の照会（`ShapeExtentReader.getShapesBounds`）
 *   **作業内容** :
@@ -465,3 +468,4 @@
 *   **全体表示の範囲**：絵が読めたパーツは絵の外枠、印・読み込み中のパーツは原点の点を範囲に入れる（印の四角は画面上の大きさなので範囲に入れない）。
 *   **目視で確かめてほしい所**：薄い絵の濃さ（50%）、「絵が無い」印（赤の破線の四角と名前）と空の印（灰色の点線の四角）の見分け、白・黒の背景での見え方、右の列の2枚のパネルの初めの高さ（「キャラクター」は5行、「キャンバス」が余り）、引いている間の一覧の行の薄さ。
 *   **当たりの許容誤差**：ベクターエディタの選択のツールの `inputTracker.hitTolerance`（5px）を注入で使う。輪郭の線の近く・塗った内側の判定は `PointHitRules.classifyPointHit` に見えている図形全部（ロックされた図形を含む。パーツの絵として見えるため）を渡す。
+*   **外枠の形（タスク2）**：絵の控えの `bounds` と `computePartsBounds`・`transformPartBounds` の外枠は、`SpriteSerializer` の `SpriteBounds` と同じ `{minX, minY, maxX, maxY}`（`CanvasArtRules` の typedef `CanvasArtBounds`。`io/` を型参照しないため写して書いた）。`computePartMarkRect` だけは計画どおり `{x, y, width, height}`。後のタスク（`computeFitView`・`CharacterPartRenderer`）はこの形を使うこと。

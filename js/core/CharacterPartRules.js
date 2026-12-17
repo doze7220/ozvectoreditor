@@ -1,0 +1,223 @@
+/**
+ * 責務: キャラクターエディタのパーツの値から変換を求め、その変換を通した点・外枠・落とす位置・点の当たり・印の四角の範囲を求める規則を、状態を持たない関数として提供する。
+ * DOM・VectorModel・図形の種別・保存先を知らない（パーツの並びと絵の控えの引き方を渡せば答えが出る）。
+ * パーツの値の形の持ち主は `io/CharacterSerializer` の `CharacterPart`（表の都合でこのファイルは型参照せず、読む項目だけを各関数に書く）。
+ */
+import { classifyPointHit } from './PointHitRules.js';
+import { resolveUnitSnapStep, roundPointToUnit } from './UnitSnapRules.js';
+import { CANVAS_ART_STATUS } from './CanvasArtRules.js';
+
+/**
+ * 印の四角の一辺（画面上のpx）。
+ * @type {number}
+ */
+export const PART_MARK_SIZE_PX = 32;
+
+/**
+ * 落とす位置が原点へ合う距離（画面上のpx）。
+ * @type {number}
+ */
+export const PART_ORIGIN_SNAP_PX = 8;
+
+/**
+ * パーツの変換。点`(x, y)`を`(a·x + c·y + e, b·x + d·y + f)`へ写す（Canvas の `transform(a, b, c, d, e, f)` と同じ並び）。
+ * 形は `shapes/ShapeGeometry` の `AffineTransform` と同じ並び（import の表の都合で型参照しない）。
+ * @typedef {Object} PartTransform
+ * @property {number} a
+ * @property {number} b
+ * @property {number} c
+ * @property {number} d
+ * @property {number} e
+ * @property {number} f
+ */
+
+/**
+ * 点の当たりの結果。
+ * @typedef {Object} PartHit
+ * @property {string} partId 当たったパーツの識別子
+ * @property {string} canvasId 元のキャンバスの識別子
+ * @property {string} canvasName 元のキャンバスの名前の控え
+ * @property {string} kind 当たった物（`'art'`＝絵、`'empty'`＝空の印、`'missing'`＝「絵が無い」印）
+ * @property {boolean} openable 元のキャンバスを開けるか（`missing` だけ偽）
+ */
+
+/**
+ * パーツの値から変換を求める（値から変換を求める唯一の関数）。
+ * 描く（`CharacterPartRenderer`）・当たり（`findPartAt`）・外枠（`transformPartBounds`・`computePartsBounds`）・印の四角の範囲（`computePartMarkRect`）は、すべてこの関数の結果を通す。
+ * 今は位置の平行移動だけ。後で角度・横と縦の倍率・反転を足すときは、この関数だけを変える。
+ * その際、`findPartAt` の許容誤差のキャンバスの座標への換算（今は `÷ viewScale` だけ）も、変換の倍率を通すように直す。
+ * 形の持ち主は `io/CharacterSerializer` の `CharacterPart`（表の都合で型参照しない）。
+ * @param {{x: number, y: number}} part パーツ
+ * @returns {PartTransform} パーツの変換
+ */
+export function computePartTransform(part) {
+    return { a: 1, b: 0, c: 0, d: 1, e: part.x, f: part.y };
+}
+
+/**
+ * 変換を点へ当てる。パーツの変換を点へ当てる所はここだけ（`ShapeGeometry.applyAffineTransformToPoint` は import の表で `core/` から使えないため）。
+ * @param {PartTransform} t 変換
+ * @param {{x: number, y: number}} point 点
+ * @returns {{x: number, y: number}} 写した点（新しいオブジェクト）
+ */
+function applyPartTransform(t, point) {
+    return { x: t.a * point.x + t.c * point.y + t.e, y: t.b * point.x + t.d * point.y + t.f };
+}
+
+/**
+ * 変換の逆を求める。パーツの変換の逆はここだけ。
+ * @param {PartTransform} t 変換
+ * @returns {PartTransform|null} 逆の変換。逆にできない（行列式が0か有限でない）なら `null`
+ */
+function invertPartTransform(t) {
+    const det = t.a * t.d - t.b * t.c;
+    if (!Number.isFinite(det) || det === 0) {
+        return null;
+    }
+    const a = t.d / det;
+    const b = -t.b / det;
+    const c = -t.c / det;
+    const d = t.a / det;
+    return { a, b, c, d, e: -(a * t.e + c * t.f), f: -(b * t.e + d * t.f) };
+}
+
+/**
+ * キャンバスの座標の点を、キャラクターの座標へ写す。
+ * 形の持ち主は `io/CharacterSerializer` の `CharacterPart`（表の都合で型参照しない）。
+ * @param {{x: number, y: number}} part パーツ
+ * @param {{x: number, y: number}} point キャンバスの座標の点
+ * @returns {{x: number, y: number}} キャラクターの座標の点
+ */
+export function toPartWorldPoint(part, point) {
+    return applyPartTransform(computePartTransform(part), point);
+}
+
+/**
+ * キャラクターの座標の点を、キャンバスの座標へ戻す（`toPartWorldPoint` の逆）。
+ * 形の持ち主は `io/CharacterSerializer` の `CharacterPart`（表の都合で型参照しない）。
+ * @param {{x: number, y: number}} part パーツ
+ * @param {{x: number, y: number}} point キャラクターの座標の点
+ * @returns {{x: number, y: number}|null} キャンバスの座標の点。変換が逆にできなければ `null`
+ */
+export function toPartLocalPoint(part, point) {
+    const inverse = invertPartTransform(computePartTransform(part));
+    return inverse ? applyPartTransform(inverse, point) : null;
+}
+
+/**
+ * キャンバスの座標の外枠を、パーツの変換で写した縦横の外枠（4つの角を写した範囲）にする。
+ * 形の持ち主は `io/CharacterSerializer` の `CharacterPart`（表の都合で型参照しない）。
+ * @param {{x: number, y: number}} part パーツ
+ * @param {{minX: number, minY: number, maxX: number, maxY: number}} bounds キャンバスの座標の外枠
+ * @returns {{minX: number, minY: number, maxX: number, maxY: number}} キャラクターの座標の外枠（新しいオブジェクト）
+ */
+export function transformPartBounds(part, bounds) {
+    const t = computePartTransform(part);
+    const corners = [
+        applyPartTransform(t, { x: bounds.minX, y: bounds.minY }),
+        applyPartTransform(t, { x: bounds.maxX, y: bounds.minY }),
+        applyPartTransform(t, { x: bounds.maxX, y: bounds.maxY }),
+        applyPartTransform(t, { x: bounds.minX, y: bounds.maxY }),
+    ];
+    const xs = corners.map((p) => p.x);
+    const ys = corners.map((p) => p.y);
+    return { minX: Math.min(...xs), minY: Math.min(...ys), maxX: Math.max(...xs), maxY: Math.max(...ys) };
+}
+
+/**
+ * `empty`・`missing` の印の四角の範囲を求める（印の四角の範囲を求める所はここだけ。描く側（`CharacterPartRenderer`）と当たり（`findPartAt`）が使う）。
+ * 中心はパーツの原点（キャンバスの座標の(0, 0)）をキャラクターの座標へ写した点、一辺は `PART_MARK_SIZE_PX / viewScale`。
+ * 形の持ち主は `io/CharacterSerializer` の `CharacterPart`（表の都合で型参照しない）。
+ * @param {{x: number, y: number}} part パーツ
+ * @param {number} viewScale 表示倍率（正の数）
+ * @returns {{x: number, y: number, width: number, height: number}} 左上と大きさ（キャラクターの座標）
+ */
+export function computePartMarkRect(part, viewScale) {
+    const center = toPartWorldPoint(part, { x: 0, y: 0 });
+    const size = PART_MARK_SIZE_PX / viewScale;
+    return { x: center.x - size / 2, y: center.y - size / 2, width: size, height: size };
+}
+
+/**
+ * 引いて置くときの落とす位置を決める。
+ * `ctrl` が真なら `world` のまま。そうでなければ、原点からの画面上の距離が `PART_ORIGIN_SNAP_PX` 以下なら(0, 0)、それ以外は今効いているスナップの刻みへ丸める（スナップOFFなら丸めない）。
+ * @param {{world: {x: number, y: number}, viewScale: number, activeStep: number|null, ctrl: boolean}} args `world`＝キャラクターの座標の点、`viewScale`＝表示倍率、`activeStep`＝今効いているスナップの刻み（`null`＝OFF）、`ctrl`＝`Ctrl` を押しているか
+ * @returns {{x: number, y: number}} 落とす位置（新しいオブジェクト）
+ */
+export function resolvePartDropPoint({ world, viewScale, activeStep, ctrl }) {
+    if (ctrl) {
+        return { x: world.x, y: world.y };
+    }
+    if (Math.hypot(world.x, world.y) * viewScale <= PART_ORIGIN_SNAP_PX) {
+        return { x: 0, y: 0 };
+    }
+    return roundPointToUnit(world, resolveUnitSnapStep(activeStep, false));
+}
+
+/**
+ * キャラクターの座標の点に当たるパーツを探す。並びの後ろ（手前）から、表示するパーツだけを見る。
+ * 絵の控えが `ready` なら点をキャンバスの座標へ戻し、`PointHitRules.classifyPointHit`（ベクターエディタの選択のツールと同じ規則。見えている図形全部・塗った内側を含む・ハンドルは含まない）で当たりを調べる。
+ * 許容誤差のキャンバスの座標への換算は今は `tolerancePx / viewScale` だけ。後で変換に倍率を足すときは、ここで変換の倍率も通す。
+ * `empty`・`missing` は `computePartMarkRect` の四角の内側（縁を含む）なら当たり（`openable` は `empty` だけ真）。`loading` は当たらない。
+ * 形の持ち主は `io/CharacterSerializer` の `CharacterPart`（表の都合で型参照しない）。
+ * @param {Object} args
+ * @param {Array<{id: string, canvasId: string, canvasName: string, visible: boolean, x: number, y: number}>} args.parts パーツの並び（後ろほど手前）
+ * @param {function(string): import('./CanvasArtRules.js').CanvasArt} args.resolveArt キャンバスの識別子から絵の控えを引く
+ * @param {{x: number, y: number}} args.point キャラクターの座標の点
+ * @param {number} args.viewScale 表示倍率（正の数）
+ * @param {number} args.tolerancePx 当たりの許容誤差（画面上のpx）
+ * @returns {PartHit|null} 当たったパーツ。なければ `null`
+ */
+export function findPartAt({ parts, resolveArt, point, viewScale, tolerancePx }) {
+    for (let i = parts.length - 1; i >= 0; i--) {
+        const part = parts[i];
+        if (!part.visible) {
+            continue;
+        }
+        const art = resolveArt(part.canvasId);
+        if (art.status === CANVAS_ART_STATUS.READY) {
+            const local = toPartLocalPoint(part, point);
+            if (local && classifyPointHit(art.shapes, () => false, local.x, local.y, tolerancePx / viewScale, true, false, art.compoundPaths, art.clipLayers).bodyId !== null) {
+                return { partId: part.id, canvasId: part.canvasId, canvasName: part.canvasName, kind: 'art', openable: true };
+            }
+        } else if (art.status === CANVAS_ART_STATUS.EMPTY || art.status === CANVAS_ART_STATUS.MISSING) {
+            const rect = computePartMarkRect(part, viewScale);
+            if (point.x >= rect.x && point.x <= rect.x + rect.width && point.y >= rect.y && point.y <= rect.y + rect.height) {
+                return { partId: part.id, canvasId: part.canvasId, canvasName: part.canvasName, kind: art.status, openable: art.status === CANVAS_ART_STATUS.EMPTY };
+            }
+        }
+    }
+    return null;
+}
+
+/**
+ * 表示するパーツの外枠の和を求める。`ready` で外枠があれば `transformPartBounds` で写した外枠、ほかは原点の点（大きさ0の外枠）を入れる。
+ * 形の持ち主は `io/CharacterSerializer` の `CharacterPart`（表の都合で型参照しない）。
+ * @param {Object} args
+ * @param {Array<{canvasId: string, visible: boolean, x: number, y: number}>} args.parts パーツの並び
+ * @param {function(string): import('./CanvasArtRules.js').CanvasArt} args.resolveArt キャンバスの識別子から絵の控えを引く
+ * @returns {{minX: number, minY: number, maxX: number, maxY: number}|null} 外枠の和（キャラクターの座標）。表示するパーツが無ければ `null`
+ */
+export function computePartsBounds({ parts, resolveArt }) {
+    let result = null;
+    for (const part of parts) {
+        if (!part.visible) {
+            continue;
+        }
+        const art = resolveArt(part.canvasId);
+        let bounds;
+        if (art.status === CANVAS_ART_STATUS.READY && art.bounds) {
+            bounds = transformPartBounds(part, art.bounds);
+        } else {
+            const origin = toPartWorldPoint(part, { x: 0, y: 0 });
+            bounds = { minX: origin.x, minY: origin.y, maxX: origin.x, maxY: origin.y };
+        }
+        result = result === null ? bounds : {
+            minX: Math.min(result.minX, bounds.minX),
+            minY: Math.min(result.minY, bounds.minY),
+            maxX: Math.max(result.maxX, bounds.maxX),
+            maxY: Math.max(result.maxY, bounds.maxY),
+        };
+    }
+    return result;
+}
