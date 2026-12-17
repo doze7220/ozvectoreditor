@@ -25,6 +25,13 @@ describe('DocumentFileIO.toSpriteModuleFileName', () => {
         assert.equal(createIO().toSpriteModuleFileName('_ _a_b'), 'a_b.js');
     });
 
+    it('先頭の+・#も除き、途中の#は残す', () => {
+        assert.equal(createIO().toSpriteModuleFileName('+hero'), 'hero.js');
+        assert.equal(createIO().toSpriteModuleFileName('#a'), 'a.js');
+        assert.equal(createIO().toSpriteModuleFileName('a#b'), 'a#b.js');
+        assert.equal(createIO().toSpriteModuleFileName('_+# x'), 'x.js');
+    });
+
     it('除去で空になれば無題になる', () => {
         assert.equal(createIO().toSpriteModuleFileName('___'), '無題.js');
         assert.equal(createIO().toSpriteModuleFileName('_ _'), '無題.js');
@@ -205,6 +212,35 @@ describe('DocumentFileIO.toZipFileName', () => {
     });
 });
 
+describe('DocumentFileIO.toZipFolderName', () => {
+    it('日付時間と名前から拡張子なしの名前を作る', () => {
+        assert.equal(createIO().toZipFolderName('hero', new Date(2026, 11, 11, 15, 30)), '261211_1530_hero');
+    });
+
+    it('toZipFileName は toZipFolderName に .zip を付けた物と一致する', () => {
+        const io = createIO();
+        const date = new Date(2026, 0, 2, 3, 4);
+        for (const name of ['a/b', '+hero', '#a', '', undefined, '  x. ']) {
+            assert.equal(io.toZipFileName(name, date), io.toZipFolderName(name, date) + '.zip');
+        }
+    });
+});
+
+describe('DocumentFileIO.toCharacterModuleFileName', () => {
+    it('頭に+を付け、拡張子は.js', () => {
+        assert.equal(createIO().toCharacterModuleFileName('hero'), '+hero.js');
+    });
+
+    it('名前の頭の+は重ねない', () => {
+        assert.equal(createIO().toCharacterModuleFileName('+hero'), '+hero.js');
+    });
+
+    it('空・文字列以外は+無題.js', () => {
+        assert.equal(createIO().toCharacterModuleFileName(''), '+無題.js');
+        assert.equal(createIO().toCharacterModuleFileName(undefined), '+無題.js');
+    });
+});
+
 describe('DocumentFileIO.toZipPathKey', () => {
     it('大文字小文字だけ違うパスは同じ値になる', () => {
         const io = createIO();
@@ -240,6 +276,11 @@ describe('toCanvasNameKey', () => {
 
     it('先頭の_は除かれ、_heroとheroは同じになる', () => {
         assert.equal(toCanvasNameKey('_hero'), toCanvasNameKey('hero'));
+    });
+
+    it('先頭の+・#も除かれ、+hero・#heroとheroは同じになる', () => {
+        assert.equal(toCanvasNameKey('+Hero'), toCanvasNameKey('hero'));
+        assert.equal(toCanvasNameKey('#hero'), toCanvasNameKey('hero'));
     });
 
     it('末尾のピリオド・空白は除かれ、hero.とheroは同じになる', () => {

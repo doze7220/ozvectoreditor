@@ -639,7 +639,7 @@ export class CodeExporter {
      * （焼き付けたときは焼き付けの`draw(ctx)`）を呼ぶ。`draw`は原点(0, 0)を基準に描く）。
      * 複数のスプライトを組み立てる別のJSからの例（配置は`ctx`の変換で行う）:
      * ```js
-     * // _hero.js
+     * // +hero.js
      * import body from './body.js';
      * import head from './head.js';
      * export default {

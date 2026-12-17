@@ -1,5 +1,5 @@
 /**
- * 責務: 書き出したパーツのJSを、組み立て用のJS（_hero.js）がファイル名でimportして原点基準に配置して描けること（パーツを重ねて1つのキャラクターを描く形）を、一時フォルダの実ファイルで検証する。
+ * 責務: 書き出したパーツのJSを、組み立て用のJS（+hero.js）がファイル名でimportして原点基準に配置して描けること（パーツを重ねて1つのキャラクターを描く形）を、一時フォルダの実ファイルで検証する。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -126,8 +126,8 @@ function makeHeadShapes() {
     return [new Ellipse(-10, -10, 10, 10, 'circle', '#00aa44', 2)];
 }
 
-describe('CodeExporter: 組み立て用のJS（_hero.js）が書き出したパーツをimportして描ける', () => {
-    it('_heroはbody → translate付きでhead の順に描き、互いのデータで描かれない', async (t) => {
+describe('CodeExporter: 組み立て用のJS（+hero.js）が書き出したパーツをimportして描ける', () => {
+    it('+heroはbody → translate付きでhead の順に描き、互いのデータで描かれない', async (t) => {
         const dir = mkdtempSync(join(tmpdir(), 'ozve-assembly-'));
         t.after(() => {
             rmSync(dir, { recursive: true, force: true });
@@ -138,9 +138,9 @@ describe('CodeExporter: 組み立て用のJS（_hero.js）が書き出したパ�
         const headData = SpriteSerializer.serialize(headShapes);
         writeFileSync(join(dir, 'body.js'), CodeExporter.toModuleText(bodyData));
         writeFileSync(join(dir, 'head.js'), CodeExporter.toModuleText(headData));
-        writeFileSync(join(dir, '_hero.js'), HERO_SOURCE);
+        writeFileSync(join(dir, '+hero.js'), HERO_SOURCE);
 
-        const hero = await importFromDir(dir, '_hero.js');
+        const hero = await importFromDir(dir, '+hero.js');
         const body = await importFromDir(dir, 'body.js');
         const head = await importFromDir(dir, 'head.js');
 

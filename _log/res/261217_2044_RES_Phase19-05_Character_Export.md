@@ -348,7 +348,7 @@ export default { ...characterData, bounds: computeBounds(), draw };
 ## 3. タスクリスト
 共通：どのタスクも、終わりに `node --test`（`fail 0`）と `node tools/check-rules.js`（終了コード0）を通し、画面が起動時にエラーにならない形で終える（新しい import は「参照する責務」の向きだけにし、`import-rules` の表に無い向きを足さない）。作る・変える関数・クラス・メソッド・typedef に JSDoc を書き（新しい `.js` の先頭行は「責務:」で始まる3行以内の責務定義）、決まりとその理由・書き足す手順はソースのコメントに書く。REQ・RES・Phase の番号をソースに書かない。テストのためにソースの `export` を足さない。`SpriteSerializer`・`CodeExporter` の `DRAW_SOURCE` の形・版・描き方を変えない。開発資料に影響が出るときは2章の「更新予定」へ追記する（資料本体は直さない）。終わったら4章の自分の欄を書き、3章の自分のタスクを [x] にする。
 
-*   [ ] タスク1: キャンバスの JS の名前から先頭の `+`・`#` を除く決まりと、キャラクターファイルの名前・ダウンロード・zip のフォルダ名（`DocumentFileIO`）、`_hero.js` の例の直し
+*   [x] タスク1: キャンバスの JS の名前から先頭の `+`・`#` を除く決まりと、キャラクターファイルの名前・ダウンロード・zip のフォルダ名（`DocumentFileIO`）、`_hero.js` の例の直し
     *   **監査** : あり（名前の比べ方・ファイル名の規則の変更）
     *   **対象ファイル** :
         *   `./js/io/DocumentFileIO.js` : 更新
@@ -513,7 +513,9 @@ export default { ...characterData, bounds: computeBounds(), draw };
 
 ### タスク1: キャンバスの JS の名前から先頭の `+`・`#` を除く決まりと、キャラクターファイルの名前・ダウンロード・zip のフォルダ名（`DocumentFileIO`）、`_hero.js` の例の直し
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `DocumentFileIO`：`CHARACTER_MODULE_FILE_PREFIX = '+'`（理由の JSDoc）、`LEADING_MARK_AND_SPACES`（`new RegExp('^[_#' + 定数 + '\\s]+', 'u')`。旧 `LEADING_UNDERSCORES_AND_SPACES` を改名）を追加。`toCharacterModuleFileName`・`downloadCharacterModule`・`toZipFolderName` を追加し、`toZipFileName` は `toZipFolderName` + `.zip` に変更。先頭の責務定義・クラスの JSDoc・`toFileBaseName`・`#toBaseName`・`toCanvasNameKey`・`toSpriteModuleFileName` 規則3と往復の説明・`toFolderName`・`#downloadBlob` の JSDoc を設計2のとおり直した。
+    *   `CodeExporter.toModuleText` の JSDoc の例 `// _hero.js` を `// +hero.js` に変更（1行のみ）。
+    *   テスト：`DocumentFileIO.test.js` に `+`・`#` の除去、`toZipFolderName`・`toZipFileName` の一致、`toCharacterModuleFileName`、`toCanvasNameKey` の `+`・`#` を追加。`CodeExporter.assembly.test.js` は `_hero` を `+hero` に変更。`node --test` fail 0、`node tools/check-rules.js` 合格。
 
 ### タスク2: キャラクターファイルの形式と組み立て（`CharacterModuleExporter`）と、書き足す所の一覧の JSDoc
 *   **作業内容** :
@@ -586,3 +588,4 @@ export default { ...characterData, bounds: computeBounds(), draw };
 *   **書き出しの処理中のプロジェクトの切り替え**：今の実コードでは、パレットの▾の `onSwitchProject` は `main.js` で `characterLibrary.switchProject(id)` へ直接つながり、`CharacterLibrary.switchProject` の受理（`#canAcceptProjectSwitch`）も、その先の `CanvasLibrary.switchProject` の受理（`#canAcceptOperation`）も、`CanvasFileOperations` の処理中を見ない（確かめた）。そのため表示（合成した `canSwitchProject` による `disabled`）だけでなく、開く操作と同じ形の受け口 `CharacterFileOperations.switchProject` を足して断る（設計9）。ベクターエディタの▾（`canvasLibrary.switchProject` へ直接つながる）は、この作業の範囲の外なので変えない。
 *   **アイコンの一覧（持ち越し）**：`asset/sprite/ICONS.md` の `list-export` の「出る所」に、キャラクターの一覧の行が載らない（`list-delete` の行も、すでにキャラクターの行が載っていない）。REQ の範囲の外なので、この作業では変えない。次に一覧を直す作業で、両方の行をそろえて足す。
 *   **前提の確かめ**：REQ の【前提】の「前の作業でできている前提のもの」は、今の実装と食い違いは見つからなかった。
+*   **（タスク1）名前の規則の変更の影響**：先頭の `+`・`#` を除く決まりは `toCanvasNameKey` にも及ぶため、前からある `+hero` と `hero` のキャンバス名は同じ名前として比べられる（既存のキャンバスの名前は変えない。エディタの中の名前はそのまま）。正規表現の定数は `LEADING_UNDERSCORES_AND_SPACES` から `LEADING_MARK_AND_SPACES` に改名した（`DocumentFileIO` の中だけで参照）。開発資料への影響は、2章の更新予定の「キャラクターファイルの名前の頭の印」の行のとおり。

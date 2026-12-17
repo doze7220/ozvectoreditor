@@ -1,6 +1,6 @@
 /**
- * 責務：作業データファイル・スプライトのJS・下絵画像の読み取りと、スプライトのJS・PNG・zipのダウンロード（Blob。zipの組み立ては`ZipArchive`）、
- * ファイル名（拡張子・MIMEタイプ・zipの名前と中のパスの比べ方の元を含む）とキャンバス名の変換、
+ * 責務：作業データファイル・スプライトのJS・下絵画像の読み取りと、スプライトのJS・キャラクターファイル・PNG・zipのダウンロード（Blob。zipの組み立ては`ZipArchive`）、
+ * ファイル名（拡張子・MIMEタイプ・キャラクターファイルの名前・zipの名前と中のパスの比べ方の元を含む）とキャンバス名の変換、
  * 書き出すファイル名が同じになるかの比べ方の元（`toCanvasNameKey`）を担う。中身は解釈しない。
  */
 import { buildZipArchive } from './ZipArchive.js';
@@ -68,10 +68,21 @@ const INVALID_FILE_NAME_CHARS = /[\\/:*?"<>|\p{Cc}]/gu;
 const TRAILING_DOTS_AND_SPACES = /[.\s]+$/u;
 
 /**
- * 先頭の`_`と空白の正規表現（スプライトのJSのファイル名で除く）。
+ * キャラクターファイル（`+<名前>.js`）のファイル名の頭に付ける印（唯一の定義箇所）。
+ *
+ * 理由：GitHub Pages の標準の公開では、頭が`_`・`#`のファイルが公開されず、`import`が失敗してゲーム全体が止まる。
+ * 公開の設定に頼らず、頭の印で見分けられるようにする。キャンバスのJSの名前は先頭の`+`を除く
+ * （`LEADING_MARK_AND_SPACES`）ので、キャンバスのJSとキャラクターファイルの名前はぶつからない。
+ * @type {string}
+ */
+const CHARACTER_MODULE_FILE_PREFIX = '+';
+
+/**
+ * 先頭の`_`・`#`・`CHARACTER_MODULE_FILE_PREFIX`（`+`）と空白の正規表現（スプライトのJS・PNGのファイル名・zipのフォルダ名・`toCanvasNameKey`で除く）。
+ * `+`は定数から文字の集合へ入れて組み立て、ここへもう一度書かない。
  * @type {RegExp}
  */
-const LEADING_UNDERSCORES_AND_SPACES = /^[_\s]+/u;
+const LEADING_MARK_AND_SPACES = new RegExp('^[_#' + CHARACTER_MODULE_FILE_PREFIX + '\\s]+', 'u');
 
 /**
  * ファイル名末尾の拡張子（`.ozve.json`・`.json`・`.js`のいずれか、大文字小文字を区別しない）の正規表現。
@@ -83,7 +94,9 @@ const LEADING_UNDERSCORES_AND_SPACES = /^[_\s]+/u;
 const FILE_EXTENSION_PATTERN = /(?:\.ozve)?\.json$|\.js$/i;
 
 /**
- * キャンバス名からファイル名の拡張子を除いた部分を求める（スプライトのJS・PNGのファイル名と`toCanvasNameKey`の共通の規則）。
+ * 名前からファイル名の拡張子を除いた部分を求める
+ * （スプライトのJS・PNGのファイル名・キャラクターファイルの名前・zipのフォルダ名・zipのファイル名と`toCanvasNameKey`の共通の規則）。
+ * 手順：使えない文字を`_`へ → 前後の空白を除く → 末尾のピリオド・空白を除く → 先頭の`_`・`#`・`+`・空白を除く → 空なら`無題`。
  *
  * @param {string} canvasName キャンバス名（文字列以外は空として扱う）
  * @returns {string} ファイル名の拡張子を除いた部分（空なら既定の`無題`）
@@ -94,7 +107,7 @@ function toFileBaseName(canvasName) {
         .replace(INVALID_FILE_NAME_CHARS, '_')
         .trim()
         .replace(TRAILING_DOTS_AND_SPACES, '')
-        .replace(LEADING_UNDERSCORES_AND_SPACES, '');
+        .replace(LEADING_MARK_AND_SPACES, '');
     return base || DEFAULT_FILE_BASE_NAME;
 }
 
@@ -103,9 +116,10 @@ function toFileBaseName(canvasName) {
  *
  * 書き出すファイル名（拡張子を除く）が、大文字と小文字の違いを除いて同じなら同じ名前とする
  * （Windows のファイル名は大文字と小文字を区別しないため）。
- * 例：「Hero」と「hero」、「a/b」と「a_b」、「_hero」と「hero」、「hero.」と「hero」は同じ。
+ * 例：「Hero」と「hero」、「a/b」と「a_b」、「_hero」と「hero」、「+hero」・「#hero」と「hero」、「hero.」と「hero」は同じ。
  * 文字列以外・空は既定の`無題`として比べる。
- * 使うのは`CanvasLibrary`（`CanvasNameRules`の関数へ`toNameKey`として渡す）と`CharacterLibrary`（注入。`CharacterListRules`の関数へ`toNameKey`として渡す）。
+ * 使うのは`CanvasLibrary`（`CanvasNameRules`の関数へ`toNameKey`として渡す）と`CharacterLibrary`（注入。`CharacterListRules`の関数へ`toNameKey`として渡す）と、
+ * `CharacterExporter`（注入。`CharacterExportRules`の関数へ`toNameKey`として渡す）。
  * zipの中のパスが同じになるかの比べ方は、これではなく`DocumentFileIO.toZipPathKey`（同じく大文字と小文字を区別しない）。
  *
  * @param {string} canvasName キャンバス名（文字列以外は空として扱う）
@@ -139,6 +153,8 @@ function toDateTimeStamp(date) {
  * 開く・インポート・ドロップで読む名前の見分け（`isOpenableFileName`）とスプライトのJSの名前の見分け（`isSpriteModuleFileName`）も本クラスが定める。
  * zipの拡張子（`.zip`）・MIMEタイプ（`application/zip`）・ファイル名（`YYMMDD_HHMM_<名前>.zip`）・zipの中のフォルダ名の1段・
  * zipの中のパスが同じになるかの比べ方の元（`toZipPathKey`）・ダウンロード（`downloadZip`）も本クラスが唯一の定義箇所である（バイト列の組み立ては`ZipArchive`）。
+ * キャラクターファイル（`+<名前>.js`）の名前の頭の印（`CHARACTER_MODULE_FILE_PREFIX`）・名前（`toCharacterModuleFileName`）・ダウンロード（`downloadCharacterModule`）と、
+ * zipの包みのフォルダ名（`toZipFolderName`）も本クラスが唯一の定義箇所である。
  * 書き出すファイル名が同じになるかの比べ方の元（モジュールの export 関数`toCanvasNameKey`）も本モジュールが定める。
  * 本クラスは作業データ・スプライトの形式・版・図形の知識を持たず、状態も持たない。
  * 例外・rejectは捕捉しない。呼び出し側で捕捉すること。
@@ -153,6 +169,17 @@ export class DocumentFileIO {
      */
     downloadSpriteModule(text, canvasName) {
         this.#downloadBlob(text, this.toSpriteModuleFileName(canvasName), SPRITE_MODULE_MIME_TYPE);
+    }
+
+    /**
+     * テキストをキャラクターファイル（`+<名前>.js`）としてダウンロードする。
+     *
+     * @param {string} text ファイルの内容（キャラクターファイルのテキスト。解釈しない）
+     * @param {string} characterName キャラクター名（ファイル名へ`toCharacterModuleFileName`で変換する）
+     * @returns {void}
+     */
+    downloadCharacterModule(text, characterName) {
+        this.#downloadBlob(text, this.toCharacterModuleFileName(characterName), SPRITE_MODULE_MIME_TYPE);
     }
 
     /**
@@ -240,12 +267,12 @@ export class DocumentFileIO {
      * 規則：
      *   1. `\ / : * ? " < > |`と制御文字を`_`へ置換する。
      *   2. 前後の空白を除き、末尾のピリオドと空白を除く。
-     *   3. 先頭の`_`と空白をすべて除く（組み立て用のJSは名前の頭に`_`を付け、パーツのJSは付けないため）。
+     *   3. 先頭の`_`・`#`・`+`と空白をすべて除く（`+`はキャラクターファイルの頭の印、`#`は頭に付いたファイルがGitHub Pagesで公開されないため。`_`も同じ理由で除く）。
      *   4. 結果が空なら既定の名前`無題`とする（連番は付けない）。
      *   5. 末尾に`.js`を付ける。
-     * 開くときは`toCanvasName`が末尾の`.js`を1回だけ除くため、先頭の`_`・空白・使えない文字・末尾のピリオドを含まない名前は
+     * 開くときは`toCanvasName`が末尾の`.js`を1回だけ除くため、先頭の`_`・`#`・`+`・空白・使えない文字・末尾のピリオドを含まない名前は
      * 往復で変わらない（例：`a.json` → `a.json.js` → `a.json`）。
-     * 名前の頭の`_`は規則3で除かれ、開いても戻らない（JSの往復で外れる。許容する判断）。
+     * 名前の頭の`_`・`#`・`+`は規則3で除かれ、開いても戻らない（JSの往復で外れる。許容する判断）。
      *
      * @param {string} canvasName キャンバス名
      * @returns {string} ファイル名（拡張子`.js`を含む）
@@ -266,8 +293,20 @@ export class DocumentFileIO {
     }
 
     /**
+     * キャラクター名をキャラクターファイルのファイル名（`+<名前>.js`）へ変換する。
+     * 名前の規則は`toSpriteModuleFileName`と同じ（`#toBaseName`を共有）で、頭に`CHARACTER_MODULE_FILE_PREFIX`（`+`）を付ける。
+     * 例：`hero`・`+hero` → `+hero.js`、空 → `+無題.js`。
+     *
+     * @param {string} characterName キャラクター名
+     * @returns {string} ファイル名（頭の`+`と拡張子`.js`を含む）
+     */
+    toCharacterModuleFileName(characterName) {
+        return CHARACTER_MODULE_FILE_PREFIX + this.#toBaseName(characterName) + SPRITE_MODULE_EXTENSION;
+    }
+
+    /**
      * 名前をzipの中のフォルダ名の1段・zipの包みのフォルダ名へ変換する。
-     * 規則は`toFileBaseName`（使えない文字を`_`・前後の空白と末尾のピリオドを除く・先頭の`_`と空白を除く・空なら`無題`）の1か所で、
+     * 規則は`toFileBaseName`（使えない文字を`_`・前後の空白と末尾のピリオドを除く・先頭の`_`・`#`・`+`と空白を除く・空なら`無題`）の1か所で、
      * `toSpriteModuleFileName`と拡張子を除いて同じ。
      *
      * @param {string} name プロジェクト名・フォルダ名（文字列以外は空として扱う）
@@ -286,7 +325,19 @@ export class DocumentFileIO {
      * @returns {string} ファイル名（拡張子`.zip`を含む）
      */
     toZipFileName(containerName, date) {
-        return toDateTimeStamp(date) + '_' + this.#toBaseName(containerName) + ZIP_ARCHIVE_EXTENSION;
+        return this.toZipFolderName(containerName, date) + ZIP_ARCHIVE_EXTENSION;
+    }
+
+    /**
+     * 名前をzipの包みのフォルダ名（`YYMMDD_HHMM_<名前>`。拡張子なし）へ変換する。
+     * 日付と名前の決まりはここの1か所で、`toZipFileName`はこれに`.zip`を付ける。名前の規則は`toFolderName`と同じ。
+     *
+     * @param {string} containerName プロジェクト名・フォルダ名・キャラクター名
+     * @param {Date} date 日付時間
+     * @returns {string} フォルダ名（`/`を含まない）
+     */
+    toZipFolderName(containerName, date) {
+        return toDateTimeStamp(date) + '_' + this.#toBaseName(containerName);
     }
 
     /**
@@ -347,7 +398,7 @@ export class DocumentFileIO {
     }
 
     /**
-     * Blobを作成して`<a download>`でダウンロードする（スプライトのJS・PNG・zipのダウンロードの手順）。
+     * Blobを作成して`<a download>`でダウンロードする（スプライトのJS・キャラクターファイル・PNG・zipのダウンロードの手順）。
      *
      * 手順：Blobを作成しオブジェクトURLを得る → 非表示の`<a download>`を`document.body`へ追加して`click()` → 削除。
      * オブジェクトURLの解放は`try/finally`で必ず予約し、`OBJECT_URL_REVOKE_DELAY_MS`（10秒）後に行う。
@@ -379,7 +430,7 @@ export class DocumentFileIO {
     }
 
     /**
-     * キャンバス名からファイル名の拡張子を除いた部分を求める（スプライトのJS・PNGのファイル名の共通の手順）。
+     * キャンバス名からファイル名の拡張子を除いた部分を求める（スプライトのJS・PNG・キャラクターファイルのファイル名・zipのフォルダ名・zipのファイル名の共通の手順）。
      *
      * @param {string} canvasName キャンバス名（文字列以外は空として扱う）
      * @returns {string} ファイル名の拡張子を除いた部分（空なら既定の`無題`）
