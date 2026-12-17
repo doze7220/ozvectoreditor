@@ -455,7 +455,7 @@
         *   作った・変えた関数・クラス・メソッド・typedef の JSDoc の漏れと、先頭の責務定義が中身に合っているかを確かめる（`node tools/check-rules.js` の `jsdoc`・`header` も通す）。二重定義（`FileNotice`・`DropReport`・`CharacterFileNotice` と `CharacterPaletteState`・知らせの文）がそろっているかを確かめる。
         *   4章の各タスクの欄がそろっているかを確かめ、5章の懸念事項を整える。開発資料に影響が出る変更が「開発資料の更新予定」にそろっているかを確かめる（資料本体は直さない）。
 
-*   [ ] タスク19: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
+*   [x] タスク19: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
     *   **監査** : なし（資料の反映）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` : 更新
@@ -590,7 +590,9 @@
 
 ### タスク19: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `PROJECT_ARCHITECTURE.md` のみ変更。1章：`io/` の行を「キャラクターファイル（書き出し形式）の組み立てとテキストからの読み取り」に、「表で照らせない向き」の `edit/` 内の import に `CharacterImporter` → `CharacterCanvasRules` を足した（`import-rules` の表は変えていない）。
+    *   2章：責務の持ち主に「キャラクターファイルの読み込みの手順 → `CharacterImporter`」「絵が無いパーツを後からつなぐ手順 → `CharacterCanvasLink.linkMissingParts`」の2行を足した。既存の行は、`CharacterSerializer`（`readFilePart`）・`CharacterModuleExporter`（`extractCharacterDataText`・`readModuleText`）・`CharacterFileOperations`（「開く」の受け口と開いたときの知らせ）・「落とした物の見分けと読む順」（モードごとの扱い・`planEmptyFolderRemoval`・中身での見分けは `FileContentReader.readFileText`）に足した。3章は変えていない。経緯・Phase 番号は書いていない。
+    *   `node --test`・`node tools/check-rules.js`：資料のみの変更のため実行していない。
 
 ## 5. 懸念事項・要確認ポイント
 *   **前提の確かめ**：REQ の【前提】の「前の作業でできている前提のもの」は、今の実装と食い違いは見つからなかった（宣言の開始の定数 `CHARACTER_DATA_DECLARATION_START`・取り出す口が無いこと・`format`・`formatVersion`・`parts[]` のキー・`markExported(records)`・`syncCanvasNames`・`runExclusiveTask`・`#character-file-notice`・`CHARACTER_MODULE_FILE_PREFIX`）。
