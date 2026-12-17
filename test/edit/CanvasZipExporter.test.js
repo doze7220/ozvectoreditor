@@ -36,11 +36,12 @@ function makeWorld() {
  * @param {boolean} [options.noContainer] - `describeContainer` が `null` を返す
  * @param {Function} [options.downloadZip] - 差し替えるダウンロード
  * @param {string} [options.containerKind] - 入れ物の種類
+ * @param {Object} [options.characterFiles] - 注入するキャラクターの2段（既定は無し）
+ * @param {Array} [options.log] - 呼び出しの記録（共有したいとき渡す）
  * @returns {{exporter: CanvasZipExporter, log: Array, downloads: Array}} 検証用の材料
  */
-function setup({ results = {}, issue = null, noContainer = false, downloadZip = null, containerKind = 'project' } = {}) {
+function setup({ results = {}, issue = null, noContainer = false, downloadZip = null, containerKind = 'project', characterFiles = null, log = [] } = {}) {
     const world = makeWorld();
-    const log = [];
     const downloads = [];
     const rows = buildCanvasTreeRows({
         tree: world.tree, canvases: world.canvases, collapsedIds: [], openCanvasId: 'c-ship', projectId: 'p1'
@@ -61,9 +62,10 @@ function setup({ results = {}, issue = null, noContainer = false, downloadZip = 
         toFolderName: (name) => realFileIO.toFolderName(name),
         toSpriteModuleFileName: (name) => realFileIO.toSpriteModuleFileName(name),
         toZipPathKey: (path) => realFileIO.toZipPathKey(path),
+        toCharacterModuleFileName: (name) => realFileIO.toCharacterModuleFileName(name),
         downloadZip: downloadZip ?? ((entries, name, date) => { log.push('download'); downloads.push({ entries, name, date }); })
     };
-    return { exporter: new CanvasZipExporter({ canvasLibrary, fileIO }), log, downloads };
+    return { exporter: new CanvasZipExporter({ canvasLibrary, fileIO, characterFiles }), log, downloads };
 }
 
 /**
@@ -97,7 +99,7 @@ describe('CanvasZipExporter.exportContainer', () => {
         const result = await exporter.exportContainer({
             containerId: 'p1', openCanvas: { id: 'c-ship', items: ['ship'] }, toModuleText: makeToModuleText(log)
         });
-        assert.deepEqual(result, { downloaded: true, incompleteNames: [], exportedCanvasIds: ['c-bg', 'c-hero', 'c-ship'] });
+        assert.deepEqual(result, { downloaded: true, incompleteNames: [], exportedCanvasIds: ['c-bg', 'c-hero', 'c-ship'], exportedCharacters: [], blockedCharacters: [], missingParts: [] });
         assert.equal(downloads.length, 1);
         assert.equal(downloads[0].name, 'バトリティア');
         assert.ok(downloads[0].date instanceof Date);
@@ -168,7 +170,7 @@ describe('CanvasZipExporter.exportContainer', () => {
         const result = await exporter.exportContainer({
             containerId: 'p1', openCanvas: { id: 'c-ship', items: ['ship'] }, toModuleText: makeToModuleText(log)
         });
-        assert.deepEqual(result, { downloaded: true, incompleteNames: [], exportedCanvasIds: ['c-ship'] });
+        assert.deepEqual(result, { downloaded: true, incompleteNames: [], exportedCanvasIds: ['c-ship'], exportedCharacters: [], blockedCharacters: [], missingParts: [] });
         assert.ok(!log.some((entry) => entry.startsWith('read:')));
         assert.deepEqual(downloads[0].entries, [
             { path: '背景/', content: null },
@@ -181,7 +183,7 @@ describe('CanvasZipExporter.exportContainer', () => {
         const result = await exporter.exportContainer({
             containerId: 'zzz', openCanvas: { id: 'c-ship', items: ['ship'] }, toModuleText: makeToModuleText(log)
         });
-        assert.deepEqual(result, { downloaded: false, incompleteNames: [], exportedCanvasIds: [] });
+        assert.deepEqual(result, { downloaded: false, incompleteNames: [], exportedCanvasIds: [], exportedCharacters: [], blockedCharacters: [], missingParts: [] });
         assert.equal(downloads.length, 0);
     });
 
@@ -206,5 +208,119 @@ describe('CanvasZipExporter.exportContainer', () => {
             }),
             /download/
         );
+    });
+
+    describe('キャラクターファイル', () => {
+        /**
+         * 偽の `characterFiles`（呼ばれた順を log に残す）。
+         * @param {Array} log - 呼ばれた順の記録
+         * @param {Object} [extra] - 計画に足す項目
+         * @returns {Object} 偽の2段
+         */
+        function makeCharacterFiles(log, extra = {}) {
+            const included = [
+                { id: 'ch-b', name: 'bravo', document: { parts: [] } },
+                { id: 'ch-a', name: 'hero', document: { parts: [] } }
+            ];
+            return {
+                planProject: ({ projectId, openCanvas }) => {
+                    log.push('plan:' + projectId + ':' + openCanvas.id);
+                    return { included, blocked: [], ...extra };
+                },
+                buildProjectFiles: async (plan) => {
+                    log.push('build');
+                    return {
+                        texts: new Map(plan.included.map((record) => [record.id, 'CH(' + record.name + ')'])),
+                        missingParts: [{ characterName: 'bravo', partNames: ['腕'] }]
+                    };
+                }
+            };
+        }
+        const request = (log) => ({
+            containerId: 'p1', openCanvas: { id: 'c-ship', items: ['ship'] }, toModuleText: makeToModuleText(log)
+        });
+
+        it('プロジェクトの zip：キャラクターの項目がキャンバスの後ろに並びのまま入り、plan は最初の読み出しより前・build は後', async () => {
+            const log = [];
+            const { exporter, downloads } = setup({
+                results: { 'c-bg': okResult('bg'), 'c-hero': okResult('hero') }, characterFiles: makeCharacterFiles(log), log
+            });
+            const result = await exporter.exportContainer(request(log));
+            assert.deepEqual(downloads[0].entries, [
+                { path: '背景/', content: null },
+                { path: '背景/bg.js', content: 'JS(bg)' },
+                { path: 'hero.js', content: 'JS(hero)' },
+                { path: 'ship.js', content: 'JS(ship)' },
+                { path: '+bravo.js', content: 'CH(bravo)' },
+                { path: '+hero.js', content: 'CH(hero)' }
+            ]);
+            assert.ok(log.indexOf('plan:p1:c-ship') < log.indexOf('read:c-bg'));
+            assert.ok(log.indexOf('read:c-hero') < log.indexOf('build'));
+            assert.deepEqual(result.exportedCharacters.map((record) => record.id), ['ch-b', 'ch-a']);
+            assert.deepEqual(result.missingParts, [{ characterName: 'bravo', partNames: ['腕'] }]);
+            assert.deepEqual(result.blockedCharacters, []);
+        });
+
+        it('キャラクターのパスがキャンバスと重なると番号が付く', async () => {
+            const log = [];
+            const files = makeCharacterFiles(log);
+            const plan = files.planProject;
+            files.planProject = (arg) => ({ ...plan(arg), included: [{ id: 'ch-x', name: 'hero', document: {} }] });
+            const { exporter, downloads } = setup({
+                results: { 'c-bg': okResult('bg'), 'c-hero': okResult('hero') }, characterFiles: files, log
+            });
+            await exporter.exportContainer(request(log));
+            const paths = downloads[0].entries.map((entry) => entry.path);
+            assert.ok(paths.includes('hero.js'));
+            assert.ok(paths.includes('+hero.js'));
+        });
+
+        it('同じ名前で除いたキャラクターが blockedCharacters に出る', async () => {
+            const log = [];
+            const blocked = [{ characterName: 'villain', canvasNames: ['a', 'A'] }];
+            const { exporter, downloads } = setup({
+                results: { 'c-bg': okResult('bg'), 'c-hero': okResult('hero') }, characterFiles: makeCharacterFiles(log, { blocked }), log
+            });
+            const result = await exporter.exportContainer(request(log));
+            assert.deepEqual(result.blockedCharacters, blocked);
+            assert.equal(downloads[0].entries.length, 6);
+        });
+
+        it('フォルダの zip にはキャラクターを入れず plan も呼ばない', async () => {
+            const log = [];
+            const { exporter, downloads } = setup({
+                results: { 'c-bg': okResult('bg') }, containerKind: 'folder', characterFiles: makeCharacterFiles(log), log
+            });
+            const result = await exporter.exportContainer({ ...request(log), containerId: 'f1' });
+            assert.ok(!log.some((entry) => entry.startsWith('plan') || entry === 'build'));
+            assert.deepEqual(downloads[0].entries.map((entry) => entry.path), ['背景/', '背景/bg.js']);
+            assert.deepEqual(result.exportedCharacters, []);
+            assert.deepEqual(result.missingParts, []);
+        });
+
+        it('入れるキャラクターが 0 件なら build を呼ばず、今までと同じ項目になる', async () => {
+            const log = [];
+            const files = makeCharacterFiles(log);
+            const plan = files.planProject;
+            files.planProject = (arg) => ({ ...plan(arg), included: [] });
+            const { exporter, downloads } = setup({
+                results: { 'c-bg': okResult('bg'), 'c-hero': okResult('hero') }, characterFiles: files, log
+            });
+            const result = await exporter.exportContainer(request(log));
+            assert.ok(!log.includes('build'));
+            assert.equal(downloads[0].entries.length, 4);
+            assert.deepEqual(result.exportedCharacters, []);
+        });
+
+        it('buildProjectFiles の例外は reject になり、ダウンロードしない', async () => {
+            const log = [];
+            const files = makeCharacterFiles(log);
+            files.buildProjectFiles = async () => { throw new Error('build'); };
+            const { exporter, downloads } = setup({
+                results: { 'c-bg': okResult('bg'), 'c-hero': okResult('hero') }, characterFiles: files, log
+            });
+            await assert.rejects(exporter.exportContainer(request(log)), /build/);
+            assert.equal(downloads.length, 0);
+        });
     });
 });

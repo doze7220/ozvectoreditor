@@ -428,7 +428,7 @@ export default { ...characterData, bounds: computeBounds(), draw };
         *   `CanvasLibrary` の「■ 読むだけの照会」の使い手を、設計6のとおり今の使い手（`CanvasZipExporter`・`CanvasArtCache`・`CharacterExporter`。呼び出し元を検索して確かめる）に直す（コメントの1行だけ）。
         *   テスト：設計13の `CharacterExporter` の項（依存は素のオブジェクトの偽物。`buildSpriteModule` の偽物は呼ばれた順を記録する）。
 
-*   [ ] タスク8: プロジェクトのzipにキャラクターファイルを入れる手順（`CanvasZipExporter`）
+*   [x] タスク8: プロジェクトのzipにキャラクターファイルを入れる手順（`CanvasZipExporter`）
     *   **監査** : あり（zip の手順の変更）
     *   **対象ファイル** :
         *   `./js/edit/CanvasZipExporter.js` : 更新
@@ -557,7 +557,8 @@ export default { ...characterData, bounds: computeBounds(), draw };
 
 ### タスク8: プロジェクトのzipにキャラクターファイルを入れる手順（`CanvasZipExporter`）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/edit/CanvasZipExporter.js`：任意の依存 `characterFiles`（`planProject`・`buildProjectFiles`）を足した。入れ物がプロジェクトで `characterFiles` があるときだけ、最初の `await` の前に `planProject({projectId: containerId, openCanvas})` を取り、`included` を `listCanvasZipEntries` の `characters`・`toCharacterFileName`（`fileIO.toCharacterModuleFileName`）へ渡す。`'character'` の項目は内容を空にして並びのまま入れ、キャンバスの読み込みの後（入れるキャラクターが1件以上のときだけ）`buildProjectFiles` を待って内容を当てる。結果に `exportedCharacters`（入れた記録。zip の並び）・`blockedCharacters`・`missingParts` を足した（`describeContainer` が `null`・フォルダの zip・依存なしは空）。クラス・結果の JSDoc に手順と「依存なし・フォルダは今のまま」を書き、先頭の責務定義を直した（3行以内・import は `CanvasZipRules` だけのまま）。
+    *   テスト：`test/edit/CanvasZipExporter.test.js`（既存の結果の期待に空の3項目を足し、`characterFiles` の偽でキャラクターの項目の並び・plan と build の順・番号・除いたキャラクター・フォルダの zip・0件・build の例外を足した）。`node --test`（fail 0）、`node tools/check-rules.js`（0件）合格。
 
 ### タスク9: プロジェクトのzipのキャラクターの印と知らせ（`CanvasFileOperations`・`CanvasPalette` の zip の知らせ）
 *   **作業内容** :
@@ -610,3 +611,4 @@ export default { ...characterData, bounds: computeBounds(), draw };
 *   **（タスク7）開いているキャンバスの同期**：`exportCharacter`・`exportCharacterSet` は `async` 関数の先頭からの同期の部分（最初の `await` の前）で、記録・一覧・計画・開いているキャンバスのスプライトを取る。最初の `readCanvasDocument` の呼び出し自体も同じ同期区間で始まる（`await` の前に呼ばれる）ので、テストは「ログの先頭が `build:` であること」で確かめている。呼ぶ側（タスク10）は `runExclusiveTask` の中の同期区間でこれらを呼ぶこと。
 *   **（タスク7）`exportedRecord`**：記録が見つかれば、書き出せずに終わったとき（同じ名前のキャンバスあり）も返す（`downloaded` が偽なら印は変えない、は呼ぶ側の決まり）。
 *   **（タスク7）一式の zip の中身**：読めなかった（`'unreadable'`）キャンバスは zip に入れない。キャラクターファイルは、表示するパーツの絵が読めなかったときその分を描かない印（`sprite: null`）にし、`missingPartNames` に出す。隠したパーツのキャンバスが読めなかったときは `incompleteCanvasNames` にだけ出る。
+*   **（タスク8）`exportedCharacters` の中身**：入れ物がプロジェクトでキャラクターが0件のとき `buildProjectFiles` は呼ばず、`missingParts` は空。タスク9の `markExported` へは `exportedCharacters`（`{id, name, document}`）をそのまま渡せる。`PROJECT_ARCHITECTURE.md` への影響は今のところ無し（`CanvasZipExporter` の責務の一文に「キャラクターファイルの追加」が増えた点のみ、タスク15で確認）。
