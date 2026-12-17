@@ -256,7 +256,7 @@
         *   `CanvasManager.render` に `state.drawContent` を足す（原点の後・描く単位の前に `save` → `drawContent(this.ctx)` → `restore`）。`render` の JSDoc の描画順と引数の説明に足す。
         *   テスト（記録する偽の `ctx`。図形は `draw(ctx)` で記録する偽の物、描く単位は `DRAW_UNIT_KIND.SHAPE` の単位）：`save` → `transform(1, 0, 0, 1, x, y)` → 描く単位の順に描く → `restore` の並び・終わりに `ctx` の変換が戻る（`save`/`restore` が対）・隠したパーツは描かない・`loading` は何も描かない・`missing` の破線の四角と名前の文字（倍率で大きさが変わる。四角は `computePartMarkRect` と同じ範囲）・`empty` の印（文字なし）・パーツの並びの順・薄い絵は `globalAlpha` の落とし方で描く（偽の `ctx` に `getTransform` を持たせない）。
 
-*   [ ] タスク5: 置くキャンバスの並び・使っているキャラクター・確認の文・名前の控えの規則（`CharacterCanvasRules`）
+*   [x] タスク5: 置くキャンバスの並び・使っているキャラクター・確認の文・名前の控えの規則（`CharacterCanvasRules`）
     *   **監査** : あり（新しい規則）
     *   **対象ファイル** :
         *   `./js/edit/CharacterCanvasRules.js` : 新規
@@ -418,7 +418,9 @@
 
 ### タスク5: 置くキャンバスの並び・使っているキャラクター・確認の文・名前の控えの規則（`CharacterCanvasRules`）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/edit/CharacterCanvasRules.js` 新規：`USAGE_NOTE_NAME_LIMIT`（3）・`listNodeCanvases`・`listPlacementCanvases`・`listCharacterNamesUsingCanvases`・`buildCanvasUsageNote`・`syncPartCanvasNames`。import は `CanvasTreeRules`（`NODE_KIND`・`compareNodeNames`）だけ。JSDoc に、行は全部の行を渡すこと（閉じたフォルダの中・重なり順に並びが要る）と置く順＝逆順の関係を書いた。パーツの型は `io/` を型参照せず読む項目だけを書いた。
+    *   `test/edit/CharacterCanvasRules.test.js` 新規（入れ子・閉じたフォルダ・空のフォルダ・無い識別子・逆順・名前順で数字は数・重複1回・文の0/1/3/4/5件・名前の控えの同一配列・変わったパーツだけ新規・一覧に無い物は控えのまま・引数不変）。
+    *   `node --test` fail 0（7266件）、`node tools/check-rules.js` 終了コード0。
 
 ### タスク6: キャラクターの中身を全部読む・直す口（`CharacterLibrary`）
 *   **作業内容** :
