@@ -12,7 +12,8 @@ export const HISTORY_LIMIT = 100;
 /**
  * スナップショット：ある時点の図形一式と選択集合。
  * @typedef {Object} Snapshot
- * @property {Object} document 作業データ形式のオブジェクト（`DocumentSerializer.serialize`の戻り値）。
+ * @property {Object|null} document 作業データ形式のオブジェクト（ベクターエディタでは`DocumentSerializer.serialize`の戻り値、
+ *     キャラクターエディタでは開いているキャラクターの中身の複製。開いていなければ`null`）。
  *     本クラスは中身を解釈しない（記録時の比較のための文字列化のみ行う）。
  * @property {string[]} selectedIds その時点の選択集合（図形idの配列）。
  *     前の状態＝編集操作の開始時（`beginEdit()`呼び出し時）、後の状態＝編集操作の完了時（`commitEdit()`呼び出し時）の選択集合。
@@ -35,8 +36,8 @@ export const HISTORY_LIMIT = 100;
  * 取得・適用を注入にするのは、`core/`から`io/`をimportしないため。
  * @typedef {Object} HistoryCallbacks
  * @property {() => Snapshot} capture 現在の図形一式と選択集合のスナップショットを取得する
- * @property {(snapshot: Snapshot) => boolean} restore スナップショットをキャンバスへ適用する。
- *     適用したら`true`、キャンバスを変更しなかったら（失敗時）`false`を返す
+ * @property {(snapshot: Snapshot) => boolean} restore スナップショットをキャンバス（キャラクターエディタでは開いているキャラクターの中身）へ適用する。
+ *     適用したら`true`、変更しなかったら（失敗時）`false`を返す
  */
 
 /**
@@ -293,7 +294,8 @@ export class HistoryManager {
      * 履歴を空にする。全エントリと記録中の編集操作（前の状態）を破棄し、取り消し・やり直しとも不可にする。
      * 図形一式・選択集合には触れない。
      * 実際に何かを破棄した（エントリまたは記録中の編集操作があった）場合のみ変更通知する。
-     * 呼び出し元は`CanvasLibrary`の切り替え処理のみ（開く・開く（ファイル）・新規作成・削除後の切り替え・起動時の復元）。
+     * 呼び出し元は`CanvasLibrary`の切り替え処理（開く・開く（ファイル）・新規作成・削除後の切り替え・起動時の復元）と、
+     * キャラクター専用の履歴では`CharacterPartEditor`（開いているキャラクターの識別子が変わったとき）。
      */
     clear() {
         const hadAnything = this.#entries.length > 0 || this.#pendingBefore !== null;

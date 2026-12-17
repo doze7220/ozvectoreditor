@@ -274,7 +274,7 @@
         *   2章「設計F」のとおり `listDocuments()`・`reviseDocuments(revise)` を足す。クラスの JSDoc の「■ 手順の順序」に `reviseDocuments` の手順（通知しない・予約は1回・消している途中を飛ばす・書けないときはメモリだけ）を足す。
         *   テスト（今の `CharacterLibrary*.test.js` の偽の保存先と同じ形を、テストファイルの中に書く）：`listDocuments` が全プロジェクト・消している途中を除く・読み込み中は空、`reviseDocuments` で変わった記録だけ `AUTOSAVE_DELAY_MS`（500ミリ秒）後に書かれる（`t.mock.timers`）・同じ物を返すと書かない・戻り値（開いている中身を替えたか）・通知しない・消去中・保存先が使えないときは書かない・`revise` の例外でほかの記録は続ける。
 
-*   [ ] タスク7: パーツの変更と履歴の手順（`CharacterPartEditor`）
+*   [x] タスク7: パーツの変更と履歴の手順（`CharacterPartEditor`）
     *   **監査** : あり（履歴・保存にかかわる新しい手順）
     *   **対象ファイル** :
         *   `./js/edit/CharacterPartEditor.js` : 新規
@@ -430,7 +430,10 @@
 
 ### タスク7: パーツの変更と履歴の手順（`CharacterPartEditor`）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/edit/CharacterPartEditor.js` 新規：`getParts`・`canPlace`・`createPlacementParts`・`placeParts`・`undo`・`redo`・`capture`・`restore`・`handleLibraryChange`・`syncCanvasNames`・`onChange`。import は `CharacterCanvasRules`（`syncPartCanvasNames`）だけ。識別子の採番（`part-<36進の時刻>-<乱数8文字>`）は内部の `#issuePartId` に閉じる。JSDoc に、履歴の積み方は `beginEdit`・`commitEdit` だけ・別インスタンスを注入で受けること・`capture` が複製を返す理由（凍結）・パーツの型を `io/` から型参照しないことを書いた。
+    *   `js/core/HistoryManager.js`（JSDocのみ）：`Snapshot.document`（`null` あり・キャラクターエディタでは中身の複製）・`HistoryCallbacks.restore` の説明・`clear()` の呼び出し元に `CharacterPartEditor` を足した。
+    *   `test/edit/CharacterPartEditor.test.js` 新規（21件。実物の `CharacterLibrary`・`HistoryManager`・`CharacterSerializer`・偽の保存先・`t.mock.timers`）。
+    *   `node --test` fail 0（7299件）、`node tools/check-rules.js` 終了コード0。
 
 ### タスク8: 一覧とのつなぎの照会と開く手順（`CharacterCanvasLink`）
 *   **作業内容** :
@@ -483,4 +486,5 @@
 *   **外枠の形（タスク2）**：絵の控えの `bounds` と `computePartsBounds`・`transformPartBounds` の外枠は、`SpriteSerializer` の `SpriteBounds` と同じ `{minX, minY, maxX, maxY}`（`CanvasArtRules` の typedef `CanvasArtBounds`。`io/` を型参照しないため写して書いた）。`computePartMarkRect` だけは計画どおり `{x, y, width, height}`。後のタスク（`computeFitView`・`CharacterPartRenderer`）はこの形を使うこと。
 *   **印の描き方（タスク4）**：`drawCharacterParts`・`drawPlacementPreview` の `options` は `{resolveArt, viewScale, measureShapeBounds, measureGroupBounds, markColors: {missing, empty}}`（typedef `PartDrawOptions`）。名前の文字は四角の下端の下に `2 / viewScale` のすき間を空け、`textBaseline = 'top'`・中央寄せ・`11 / viewScale` px の `sans-serif`（すき間と書体は計画に無い目安の値。目視で確かめてほしい）。`CanvasManager.render` の `drawContent` は `typeof === 'function'` のときだけ呼ぶ。
 *   **`CharacterLibrary` の新しい口（タスク6）**：「読み込み中」は自分の読み込み（`#isLoading`）だけで判定した（`CanvasLibrary` の読み込み中は見ない。記録はもう読めているため。名前の控えの合わせは `CharacterPartEditor.syncCanvasNames` が `readCanvasState()` の読み込み中を見て止める）。保存先が使えない（`#canWrite()` 偽）ときの `reviseDocuments` は、メモリの中身は替えるが書き直しの印・予約は付けない（戻り値は開いているキャラクターを替えたかのまま）。
+*   **`CharacterPartEditor` の扱い（タスク7）**：`handleLibraryChange` は前の識別子の控えの初めが `null` なので、起動後の最初の通知（開いたキャラクターが決まるとき）で1回 `historyManager.clear()` と通知が走る（履歴は空のまま。害は無い）。`restore` は一覧が読み込み中のとき名前を合わせずに中身を替える。`main.js`（タスク9以降）では `HistoryManager` の `capture`・`restore` が `characterPartEditor` を遅れて参照する形になる（テストは `holder` で同じ形にした）。`characterLibrary.onChange` → `handleLibraryChange`・`canvasLibrary.onChange` → `syncCanvasNames` の購読も `main.js` 側で足すこと。
 *   **絵の控えの扱い（タスク3）**：`CanvasArtCache.syncCanvases` は一覧が読み込み中の間は控えを捨てない（`canvases` が空のため。`resolve` は `loading` を返す）。`resolve` の未読の読み出しは識別子ごとの札で重複を防ぐ（同じ識別子は1回）。組み立てで例外が出たときは `console.warn` して `MISSING_ART` にする。開いているキャンバスの控えは `handleModeChange(true)` まで作り直さない（キャラクターエディタの間は絵が変わらない前提）。`main.js` の配線（タスク9）では `syncCanvases` を初めに1回呼ぶこと（呼ぶまで `loading`）。
