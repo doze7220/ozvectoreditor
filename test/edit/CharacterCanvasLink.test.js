@@ -163,15 +163,10 @@ describe('CharacterCanvasLink', () => {
             assert.equal(switchCalls.length, 1);
         });
 
-        it('openCanvas が例外でも開く途中の印は戻り、知らせを出す', async () => {
+        it('openCanvas が例外でも開く途中の印は戻り、知らせを出す', async (t) => {
             const { link } = setup({ openCanvas: () => Promise.reject(new Error('x')) });
-            const originalWarn = console.warn;
-            console.warn = () => {};
-            try {
-                assert.equal(await link.openFromPart(hit), false);
-            } finally {
-                console.warn = originalWarn;
-            }
+            t.mock.method(console, 'warn', () => {});
+            assert.equal(await link.openFromPart(hit), false);
             assert.deepEqual(link.getPaletteState().notice, { kind: 'canvasOpenFailed', name: 'Alpha' });
         });
     });

@@ -237,22 +237,17 @@ describe('CanvasArtCache.syncCanvases', () => {
 });
 
 describe('CanvasArtCache.onChange', () => {
-    it('リスナーが例外を投げても、ほかのリスナーへ通知する', () => {
+    it('リスナーが例外を投げても、ほかのリスナーへ通知する', (t) => {
         const { cache } = setup();
-        const originalWarn = console.warn;
-        console.warn = () => {};
-        try {
-            let called = false;
-            cache.onChange(() => {
-                throw new Error('boom');
-            });
-            cache.onChange(() => {
-                called = true;
-            });
-            cache.handleModeChange(true);
-            assert.equal(called, true);
-        } finally {
-            console.warn = originalWarn;
-        }
+        t.mock.method(console, 'warn', () => {});
+        let called = false;
+        cache.onChange(() => {
+            throw new Error('boom');
+        });
+        cache.onChange(() => {
+            called = true;
+        });
+        cache.handleModeChange(true);
+        assert.equal(called, true);
     });
 });

@@ -1768,7 +1768,7 @@ document.addEventListener('DOMContentLoaded', () => {
     characterLibrary.onChange(() => characterPartEditor.handleLibraryChange());
     canvasLibrary.onChange(() => characterPartEditor.syncCanvasNames());
 
-    // 一覧とのつなぎ（パネル・ダブルクリックへ注入済み。削除の確認への注入は後のタスク）。switchToVectorは、後でconst宣言されるeditorModeWiringを遅れて参照する（呼ばれるのは起動完了後のみ）
+    // 一覧とのつなぎ（パネル・ダブルクリック・削除の確認の文へ注入する）。switchToVectorは、後でconst宣言されるeditorModeWiringを遅れて参照する（呼ばれるのは起動完了後のみ）
     const characterCanvasLink = new CharacterCanvasLink({
         canvasLibrary,
         characterLibrary,
