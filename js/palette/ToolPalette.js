@@ -1,5 +1,5 @@
 /**
- * 責務: 左のツールバー（`#left-toolbar`）内のツールのボタンのclick購読によるツールの選択要求（コールバック経由）と、`setActiveTool(toolId)`による押し込み（`.active`）表示の排他制御を担う。
+ * 責務: 左のツールバー（`#left-toolbar`・`#character-toolbar`）内のツールのボタンのclick購読によるツールの選択要求（コールバック経由）と、`setActiveTool(toolId)`による押し込み（`.active`）表示の排他制御を担う。
  * DOM操作専任であり、操作モード・VectorModel・図形データ・選択状態・InputTrackerには一切関与しない（受け取るのはツールの識別子の一覧・コールバック・識別子のみ）。
  */
 
@@ -40,8 +40,8 @@ export class ToolPalette {
      * 識別子一覧とDOMの不整合は次の2点を`console.warn`で報告する（いずれも配線はしない）。
      * - 識別子一覧にあるのに、対応するボタンがルート要素内に見つからない識別子
      * - ルート要素内にある`tool-`で始まるidの要素のうち、識別子一覧にないもの
-     * @param {Element|null} rootElement 左のツールバーのルート要素（`#left-toolbar`）
-     * @param {ReadonlyArray<string>} toolIds ツールの識別子の一覧（正本は`ToolRules.js`の`TOOL_IDS`）
+     * @param {Element|null} rootElement 左のツールバーのルート要素（`#left-toolbar`・`#character-toolbar`）
+     * @param {ReadonlyArray<string>} toolIds ツールの識別子の一覧（正本は`ToolRules.js`の`TOOL_IDS`・`CharacterToolRules.js`の`CHARACTER_TOOL_IDS`）
      * @param {Function} onToolSelected ツール選択時に呼び出すコールバック。`onToolSelected(toolId)`の形で呼ばれる
      */
     constructor(rootElement, toolIds, onToolSelected) {

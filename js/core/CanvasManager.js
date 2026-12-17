@@ -27,7 +27,7 @@ const DEFAULT_VIEW = Object.freeze({ scale: 1, offsetX: 0, offsetY: 0 });
  * - `light`：白の背景用。
  * - `dark`：黒の背景用（白系は黒の上で薄く見えやすいため透明度を少し上げている）。
  * 軸線（`originAxis`）はグリッドの太線（`gridMajor`）より濃くして区別する。軸線はグリッド線と重なって描かれるため、色を変えるときは見分けやすさを確かめ直す。
- * 背景の色はこの組が唯一の定義箇所で、CSSには置かない（`index.html`の`#editor-canvas`に背景色を付けない）。
+ * 背景の色はこの組が唯一の定義箇所で、CSSには置かない（`index.html`の`#editor-canvas`・`#character-canvas`に背景色を付けない）。
  * ホバーの強調・ハンドル・外枠とそのハンドル・グラデーションのハンドルと引き直しの線・範囲選択の矩形の色はこの組に含めず、白黒どちらの組でも同じ固定色で描く。
  * 下絵の枠の色はこの組にも固定色にも含めず、`render`の引数`underlayFrameColor`で受け取る（正本は`index.html`の配色の定義の`--color-underlay-frame`。`main.js`が読んで渡す）。
  * ヒゲの線と先の印の色も同じく、`render`の引数`bezierHandleColor`で受け取る（正本は`--color-bezier-handle`）。
@@ -247,7 +247,7 @@ export class CanvasManager {
      * 高DPIディスプレイ対応のため、dprの算出とキャンバスの内部バッファサイズの同期のみを行う。
      * 描画変換（dpr × ビュー変換）の適用は`render()`が毎フレーム行う。
      * 表示サイズはCSSに任せて固定せず、呼ばれた時点の`clientWidth/Height`へ内部バッファを同期する。
-     * コンストラクタからの初期化と、ウィンドウリサイズ時の再同期（呼び出し元は`main.js`）の
+     * コンストラクタからの初期化と、ウィンドウリサイズ時の再同期（呼び出し元はベクターエディタの側が`main.js`、キャラクターエディタの側が`CharacterViewWiring`）の
      * 両方から呼ばれる公開メソッドである。
      * shapes/Modelへの参照は持たず、render()の呼び出しも行わない（純粋なレンダラーの責務維持）。
      */

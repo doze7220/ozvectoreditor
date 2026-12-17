@@ -1,0 +1,304 @@
+/**
+ * 責務：キャラクターエディタの描画（キャンバス・定規）と表示の同期（座標・グリッドの間隔・倍率・名前・案内・ツールの押し込み）・キャンバスの大きさの同期・表示のリセットとズームの配線を担う。
+ * 判定・計算の規則は持たず各規則へ渡すだけ。キャンバス要素の大きさ（`clientWidth`・`clientHeight`）を使う計算は`resetView`・`zoomStep`の2つに集める。
+ */
+import { ToolPalette } from '../palette/ToolPalette.js';
+import { CHARACTER_TOOL_IDS, resolveCharacterTool, resolveCharacterToolMode } from '../core/CharacterToolRules.js';
+import { WHEEL_ZOOM_STEP } from '../core/CanvasInputRules.js';
+import { formatCursorReadout, formatGridReadout, formatZoomReadout } from '../core/StatusReadoutRules.js';
+import { computeGridSpacing } from '../core/GridSpacingRules.js';
+import { resolveUnitSnapStep, roundPointToUnit } from '../core/UnitSnapRules.js';
+import { isReadoutSnapSuppressed } from '../core/ModeSwapRules.js';
+
+/**
+ * 名前の表示の、読み込み中の文言。
+ * @type {string}
+ */
+const LOADING_LABEL = '読み込み中…';
+
+/**
+ * 名前の表示の、開いているキャラクターが無いときの文言。
+ * @type {string}
+ */
+const NO_CHARACTER_LABEL = '（キャラクターなし）';
+
+/**
+ * キャラクターエディタの描画・表示の配線。生成のときに要素の取得・`ToolPalette`の生成・購読と`click`の登録・初めの同期を行う。
+ * 部品（キャンバス・描画・定規・表示の変換・入力・カーソル位置・表示の状態・スナップの設定・キャラクターの一覧）はすべて注入で受け、生成するのは`ToolPalette`だけ。
+ * 公開するのはコンストラクタと`resize()`・`resetView()`・`zoomStep(direction)`・`selectTool(mode)`のみ。
+ *
+ * - `displayState.onChange`の登録は、`DisplayWiring`の生成の後に行われる前提（`DisplayWiring`が`body`のクラス（`float-windows-hidden`）を付け外しした後に、領域の大きさを測るため。
+ *   `onChange`は登録順に呼ばれる）。呼び出し側（`main.js`）は`DisplayWiring`より後にこのクラスを生成する。
+ * - 生成のときの順：キャンバスと定規の大きさの同期 → `resetView()`を1回 → 表示の同期（描画・座標・間隔・倍率・名前・案内・押し込み）を1回。
+ *   `resetView()`を呼ぶのは、`ViewTransform`の初期値がオフセット(0, 0)で、キャラクターが1つも無い状態で始まったとき（開いているキャラクターが替わる契機が来ない）に、原点が左上の角に出てしまうため。
+ *   キャンバスは隠れている間も`visibility: hidden`で大きさが保たれるので、どちらのモードで始まっても原点は中央になる。
+ * - `resetView()`を呼ぶ契機：生成のとき・開いているキャラクターが替わったとき（無くなったときを含む。キャンバスの切り替えと同じ）・リセットのボタン・キー・メニュー。
+ * - `clientWidth`・`clientHeight`を使うのは`resetView`・`zoomStep`の2つだけ（`resize`は`CanvasManager.resize`・`RulerRenderer.resize`に任せ、ここでは読まない）。
+ * - `resize`の順は`main.js`の`resizeAndRenderViews`と同じ（キャンバス → 定規 → 描画）。
+ */
+export class CharacterViewWiring {
+    /** @type {HTMLCanvasElement} */
+    #canvas;
+    /** @type {import('../core/CanvasManager.js').CanvasManager} */
+    #canvasManager;
+    /** @type {{resize: () => void, render: (state: Object) => void}} */
+    #rulerRenderer;
+    /** @type {import('../core/ViewTransform.js').ViewTransform} */
+    #viewTransform;
+    /** @type {import('../core/CharacterInputTracker.js').CharacterInputTracker} */
+    #inputTracker;
+    /** @type {import('../core/CanvasCursorTracker.js').CanvasCursorTracker} */
+    #cursorTracker;
+    /** @type {import('../core/DisplayState.js').DisplayState} */
+    #displayState;
+    /** @type {import('../core/UnitSnapSettings.js').UnitSnapSettings} */
+    #unitSnapSettings;
+    /** @type {import('../edit/CharacterLibrary.js').CharacterLibrary} */
+    #characterLibrary;
+    /** @type {ToolPalette} 左のツールバー（`#character-toolbar`）の押し込みと選択要求 */
+    #toolPalette;
+    /** @type {HTMLElement|null} */
+    #nameDisplayEl;
+    /** @type {HTMLElement|null} */
+    #cursorReadoutEl;
+    /** @type {HTMLElement|null} */
+    #gridSizeReadoutEl;
+    /** @type {HTMLElement|null} */
+    #zoomDisplayEl;
+    /** @type {HTMLElement|null} */
+    #emptyNoticeEl;
+    /** @type {string|null} 前に同期したときの、開いているキャラクターの識別子（替わったときに`resetView()`を呼ぶため） */
+    #lastOpenCharacterId;
+
+    /**
+     * @param {Object} deps 注入する依存
+     * @param {HTMLCanvasElement} deps.canvas キャラクターエディタのキャンバス要素（`#character-canvas`。大きさを使う計算の元）
+     * @param {Object} deps.canvasManager キャラクターエディタのキャンバスの描画（`CanvasManager`。`render`・`resize`）
+     * @param {Object} deps.rulerRenderer キャラクターエディタの定規（`RulerRenderer`。`render`・`resize`）
+     * @param {Object} deps.viewTransform キャラクターエディタの表示の変換（`ViewTransform`）
+     * @param {Object} deps.inputTracker キャラクターエディタのキャンバスの入力（`CharacterInputTracker`。`getMode`・`setMode`・`onModeChange`・`refreshCursor`）
+     * @param {Object} deps.cursorTracker キャラクターエディタのカーソル位置の追跡（`CanvasCursorTracker`）
+     * @param {Object} deps.displayState 表示の状態（`DisplayState`。2つのモードで共通）
+     * @param {Object} deps.unitSnapSettings スナップの設定（`UnitSnapSettings`。2つのモードで共通）
+     * @param {Object} deps.characterLibrary キャラクターの一覧（`CharacterLibrary`。`getState`・`onChange`）
+     */
+    constructor({ canvas, canvasManager, rulerRenderer, viewTransform, inputTracker, cursorTracker, displayState, unitSnapSettings, characterLibrary }) {
+        this.#canvas = canvas;
+        this.#canvasManager = canvasManager;
+        this.#rulerRenderer = rulerRenderer;
+        this.#viewTransform = viewTransform;
+        this.#inputTracker = inputTracker;
+        this.#cursorTracker = cursorTracker;
+        this.#displayState = displayState;
+        this.#unitSnapSettings = unitSnapSettings;
+        this.#characterLibrary = characterLibrary;
+
+        this.#nameDisplayEl = document.getElementById('character-name-display');
+        this.#cursorReadoutEl = document.getElementById('character-cursor-readout');
+        this.#gridSizeReadoutEl = document.getElementById('character-grid-size-readout');
+        this.#zoomDisplayEl = document.getElementById('character-zoom-display');
+        this.#emptyNoticeEl = document.getElementById('character-empty-notice');
+
+        // 左のツールバー。ボタンのidは`tool-<識別子>`の約束どおり（`tool-character-select`・`tool-character-pan`）
+        this.#toolPalette = new ToolPalette(
+            document.getElementById('character-toolbar'),
+            CHARACTER_TOOL_IDS,
+            (toolId) => {
+                const mode = resolveCharacterToolMode(toolId);
+                if (mode !== null) {
+                    this.selectTool(mode);
+                }
+            }
+        );
+
+        // 購読：表示の変換・カーソル位置・スナップの設定・表示の状態・ツール・キャラクターの一覧・ウィンドウの大きさ・リセットのボタン
+        this.#viewTransform.onChange(() => {
+            this.#renderCanvas();
+            this.#renderRulers();
+            this.#syncZoomDisplay();
+            this.#syncGridSizeReadout();
+            this.#syncCursorReadout();
+        });
+        this.#cursorTracker.onChange(() => {
+            this.#renderRulers();
+            this.#syncCursorReadout();
+        });
+        this.#unitSnapSettings.onChange(() => this.#syncCursorReadout());
+        // 左のツールバー・右のパネルの列の出し入れ（Tab）でキャンバスの領域が変わるので、大きさを同期し直して描き直す（DisplayWiringの生成の後に登録される前提）
+        this.#displayState.onChange(() => this.resize());
+        this.#inputTracker.onModeChange(() => this.#syncToolPalette());
+        this.#characterLibrary.onChange(() => this.#handleLibraryChange());
+        window.addEventListener('resize', () => this.resize());
+        const resetButton = document.getElementById('character-view-reset');
+        if (resetButton) {
+            resetButton.addEventListener('click', () => this.resetView());
+        } else {
+            console.warn('CharacterViewWiring: #character-view-reset が見つかりません。リセットのボタンは配線しません。');
+        }
+
+        // 生成のときの順：大きさの同期 → resetView()を1回 → 表示の同期を1回（理由はクラスのJSDoc）
+        this.#canvasManager.resize();
+        this.#rulerRenderer.resize();
+        this.#lastOpenCharacterId = this.#characterLibrary.getState().openCharacterId;
+        this.resetView();
+        this.#syncAll();
+    }
+
+    /**
+     * キャンバスと定規の内部バッファの大きさを今の領域の大きさへ同期し、最新の状態で両方を描き直す（順はキャンバス → 定規 → 描画）。
+     * ウィンドウの`resize`と`displayState.onChange`から呼ぶ。表示の変換の値には触れない。
+     * @returns {void}
+     */
+    resize() {
+        this.#canvasManager.resize();
+        this.#rulerRenderer.resize();
+        this.#renderCanvas();
+        this.#renderRulers();
+    }
+
+    /**
+     * 表示の変換を初めの表示（倍率1.0・ワールド原点がキャンバスの領域の中心）へ戻す。
+     * キャンバス要素の大きさを使う計算は、この関数と`zoomStep`に集める（`main.js`の`resetViewToCenter`と同じ式）。
+     * 再描画・倍率表示の更新は`viewTransform.onChange`が行う。
+     * @returns {void}
+     */
+    resetView() {
+        this.#viewTransform.reset(this.#canvas.clientWidth / 2, this.#canvas.clientHeight / 2);
+    }
+
+    /**
+     * キャンバスの領域の中心を基準に、1段階だけ拡大・縮小する（ホイールと同じ刻み）。
+     * キャンバス要素の大きさを使う計算は、この関数と`resetView`に集める。
+     * @param {number} direction 正なら拡大、それ以外は縮小
+     * @returns {void}
+     */
+    zoomStep(direction) {
+        this.#viewTransform.zoomAt(this.#canvas.clientWidth / 2, this.#canvas.clientHeight / 2, direction > 0 ? WHEEL_ZOOM_STEP : 1 / WHEEL_ZOOM_STEP);
+    }
+
+    /**
+     * ツールを替える（ボタン・キー・メニューの共通の経路）。知らない値は`CharacterInputTracker`が警告して何もしない。
+     * @param {string} mode `OperationMode`の値（選択・キャンバス移動）
+     * @returns {void}
+     */
+    selectTool(mode) {
+        this.#inputTracker.setMode(mode);
+    }
+
+    /**
+     * 生成のときの表示の同期（描画・座標・間隔・倍率・名前・案内・押し込み）を1回行う。
+     * @returns {void}
+     */
+    #syncAll() {
+        this.#renderCanvas();
+        this.#renderRulers();
+        this.#syncCursorReadout();
+        this.#syncGridSizeReadout();
+        this.#syncZoomDisplay();
+        this.#syncLibraryDisplay();
+        this.#syncToolPalette();
+    }
+
+    /**
+     * キャンバスを描く。図形は無く、背景・グリッド・原点だけ（表示の状態と表示の変換は2つのモードで同じ見た目になる）。
+     * @returns {void}
+     */
+    #renderCanvas() {
+        const display = this.#displayState.getState();
+        this.#canvasManager.render([], {
+            darkBackground: display.darkBackground,
+            showGrid: display.gridVisible,
+            view: this.#viewTransform.getState(),
+        });
+    }
+
+    /**
+     * 定規（目盛り・数字・カーソル位置の印）を描く。
+     * @returns {void}
+     */
+    #renderRulers() {
+        this.#rulerRenderer.render({
+            view: this.#viewTransform.getState(),
+            cursor: this.#cursorTracker.getScreenPosition(),
+        });
+    }
+
+    /**
+     * ステータスバーのカーソル位置の座標を、最後のカーソル位置から求め直して同期する。
+     * スナップがONで`Ctrl`が止めていないときは、ベクターエディタの表示と同じ規則（`resolveUnitSnapStep`・`roundPointToUnit`・`isReadoutSnapSuppressed`）で丸めた値を出す。
+     * ここには左ドラッグ中の丸めの扱いも持ち替えの`Ctrl`も無いので、`isLeftDragging`・`isSwapCtrlHeld`は偽を渡す。
+     * @returns {void}
+     */
+    #syncCursorReadout() {
+        if (!this.#cursorReadoutEl) return;
+        const world = this.#cursorTracker.getWorldPosition();
+        const suppressed = isReadoutSnapSuppressed({
+            baseMode: this.#inputTracker.getMode(),
+            isPickingShape: false,
+            isLeftDragging: false,
+            ctrl: this.#cursorTracker.isCtrlPressed(),
+            isSwapCtrlHeld: false,
+        });
+        const step = resolveUnitSnapStep(this.#unitSnapSettings.getActiveStep(), suppressed);
+        this.#cursorReadoutEl.textContent = formatCursorReadout(world === null ? null : roundPointToUnit(world, step));
+    }
+
+    /**
+     * ステータスバーのグリッド1マスの大きさを、今の倍率から同期する。
+     * @returns {void}
+     */
+    #syncGridSizeReadout() {
+        if (!this.#gridSizeReadoutEl) return;
+        this.#gridSizeReadoutEl.textContent = formatGridReadout(computeGridSpacing(this.#viewTransform.getScale()).minor);
+    }
+
+    /**
+     * ステータスバーの倍率の表示を、今の倍率から同期する。
+     * @returns {void}
+     */
+    #syncZoomDisplay() {
+        if (!this.#zoomDisplayEl) return;
+        this.#zoomDisplayEl.textContent = formatZoomReadout(this.#viewTransform.getScale());
+    }
+
+    /**
+     * 左のツールバーの押し込みを、今のツールに同期する。
+     * @returns {void}
+     */
+    #syncToolPalette() {
+        this.#toolPalette.setActiveTool(resolveCharacterTool(this.#inputTracker.getMode()));
+    }
+
+    /**
+     * キャラクターの一覧が変わったときの同期。開いているキャラクターが替わった（無くなった・無かったものが開いた）ときだけ、先に`resetView()`を呼ぶ。
+     * その後、名前・案内を同期する。
+     * @returns {void}
+     */
+    #handleLibraryChange() {
+        const openId = this.#characterLibrary.getState().openCharacterId;
+        if (openId !== this.#lastOpenCharacterId) {
+            this.#lastOpenCharacterId = openId;
+            this.resetView();
+        }
+        this.#syncLibraryDisplay();
+    }
+
+    /**
+     * 名前の表示と案内を、`characterLibrary.getState()`に同期する。
+     * 名前：読み込み中は「読み込み中…」、無ければ「（キャラクターなし）」、`issue`があれば頭に`⚠ `。名前全体を`title`にも書く（長い名前は省略表示されるため）。
+     * 案内（`#character-empty-notice`）：読み込みが済み、`canManage`が真で、キャラクターが無いときだけ出す。
+     * @returns {void}
+     */
+    #syncLibraryDisplay() {
+        const state = this.#characterLibrary.getState();
+        if (this.#nameDisplayEl) {
+            const name = state.openCharacterName;
+            const label = state.loading ? LOADING_LABEL : (name === null ? NO_CHARACTER_LABEL : name);
+            this.#nameDisplayEl.textContent = (state.issue ? '⚠ ' : '') + label;
+            this.#nameDisplayEl.title = state.loading || name === null ? '' : name;
+        }
+        if (this.#emptyNoticeEl) {
+            this.#emptyNoticeEl.hidden = state.loading || !state.canManage || state.characters.length > 0;
+        }
+    }
+}

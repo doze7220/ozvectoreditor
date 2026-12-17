@@ -10,7 +10,7 @@
  * キャンバスの mousemove・mouseleave の購読を含むため、InputTracker へは入れず別の小さな部品にしてある。
  * Ctrl は mousemove のイベントでだけ読み、キーの購読はしない。そのためマウスを動かさずに Ctrl を押した・離しただけでは
  * 通知されず、座標の表示は次の mousemove で切り替わる。
- * 記録した Ctrl の状態は「押されていたか」だけで、座標の表示を丸めるかは使う側が決める（持ち替えに使った Ctrl は丸めを止めない。ModeSwapRules.isReadoutSnapSuppressed を DisplayWiring が注入の関数で呼ぶ）。
+ * 記録した Ctrl の状態は「押されていたか」だけで、座標の表示を丸めるかは使う側が決める（持ち替えに使った Ctrl は丸めを止めない。ModeSwapRules.isReadoutSnapSuppressed を DisplayWiring が注入の関数で、CharacterViewWiring が直接呼ぶ）。
  *
  * 実コードで確かめた動き：
  * - ドラッグ中：キャンバス要素のmousemove自体は発火するため、カーソルがキャンバスの上にある間は追跡が続く。

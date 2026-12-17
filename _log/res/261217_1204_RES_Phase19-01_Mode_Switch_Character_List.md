@@ -368,7 +368,7 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
         *   ドラッグは `DragTracker`（閾値0）で、差分を `panBy` へ渡す。
         *   コメントの使い手の追記：`DragTracker` のクラスのJSDocの「使う側は…の4つ」、`FocusKeyYieldRules` の先頭の責務定義の「共有する」の並び、`InputModes` の「値だけを使う側」の並びに、`CharacterInputTracker`（`InputModes` は `CharacterToolRules` も）を足す。
 
-*   [ ] タスク9: キャラクターエディタの描画と表示の配線
+*   [x] タスク9: キャラクターエディタの描画と表示の配線
     *   **監査** : あり（新しい仕組み。大きさを使う計算の持ち主）
     *   **対象ファイル** :
         *   `./js/wiring/CharacterViewWiring.js`（新規）
@@ -513,7 +513,9 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
 
 ### タスク9: キャラクターエディタの描画と表示の配線
 *   **作業内容** :
-    *   （未実施）
+    *   `js/wiring/CharacterViewWiring.js` 新規：注入は `canvas`・`canvasManager`・`rulerRenderer`・`viewTransform`・`inputTracker`・`cursorTracker`・`displayState`・`unitSnapSettings`・`characterLibrary`。生成するのは `ToolPalette`（`#character-toolbar`・`CHARACTER_TOOL_IDS`）だけ。公開は `resize()`・`resetView()`・`zoomStep(direction)`・`selectTool(mode)`。生成の順は 大きさの同期 → `resetView()` 1回 → 表示の同期1回（理由はクラスのJSDoc）。`clientWidth`・`clientHeight` を読むのは `resetView`・`zoomStep` だけ。`resize` の順は キャンバス → 定規 → 描画。`displayState.onChange` は `DisplayWiring` の生成の後に登録される前提をJSDocに書いた。開いているキャラクターの識別子が替わったとき（無くなったときを含む）に `resetView()`。名前の表示（読み込み中・（キャラクターなし）・`⚠ `）・案内（`#character-empty-notice`）・座標・グリッド間隔・倍率・ツールの押し込みを同期。座標の丸めは `isReadoutSnapSuppressed`（`ModeSwapRules`）を `baseMode` だけ今のツールで呼ぶ。
+    *   コメントだけ直した：`ToolPalette`（責務定義・引数）、`GridSpacingRules.computeGridSpacing`、`CanvasManager`（背景色の注記・`resize` の呼び出し元）、`CanvasCursorTracker`。
+    *   `node --test` 全件合格（7183件）、`node tools/check-rules.js` 合格。
 
 ### タスク10: キャラクターのパネル
 *   **作業内容** :
@@ -583,3 +585,9 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
     *   `setMode` の同じツールの再指定は通知しない（`onModeChange` は替わったときだけ）。ドラッグ中の `setMode` は `DragTracker.cancel()` の `onCancel` で控えを解く。
     *   `click` は購読しないため、`DragTracker` のclick抑止フラグは使われない（残っても害は無い）。
     *   目視確認の推奨：キャラクターエディタでのホイールのズーム・中ボタンと `Space`＋左ドラッグの画面の移動・キャンバス移動のツール・カーソルの形（`grab`/`grabbing`）、押したまま `Space` を押してモードを切り替えたときに控えが残らないこと（タスク9〜12の配線後）。
+* **タスク9で判断した点**：
+    *   `resetView()` を呼ぶ「開いているキャラクターが替わった」判定は、`characterLibrary.onChange` のたびに `openCharacterId` を前の値と比べる（生成のときに初めの値を控える）。
+    *   座標の丸め：`isReadoutSnapSuppressed` に `baseMode`＝今のツール、`isPickingShape`・`isLeftDragging`・`isSwapCtrlHeld`＝偽を渡す（選択は丸めたまま、キャンバス移動は `Ctrl` で止める。ベクターエディタと同じ結果）。後の作業でツールやドラッグが増えたら、この呼び出しを見直すこと。
+    *   `CharacterViewWiring` は `resize`・`resetView`・`zoomStep`・`selectTool` を公開する。タスク12で `main.js` が `commands.resetView`・`zoomStep`・`setMode` のキャラクター側の実体へ注入し、`displayState.onChange` の登録順（`DisplayWiring` の後）を守ること。`characterLibrary.onChange` は名前・案内の同期もここで行うので、`main.js` は重ねて同期しない。
+    *   タイトル（`document.title`）はここでは書かない（`EditorModeWiring` だけ）。
+    *   目視確認の推奨：キャラクターが1つも無い状態で始めたときの原点の位置（どちらのモードで始めても中央）、`Tab` での隠し・出しでキャンバスの大きさが追従すること、ステータスバーの名前・案内の出し入れ。
