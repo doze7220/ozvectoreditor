@@ -1,5 +1,5 @@
 /**
- * 責務: キャラクターエディタのパーツの上に重ねる表示（選んでいるパーツの選択の枠・ホバーの強調）をCanvasへ描く。
+ * 責務: キャラクターエディタのパーツの上に重ねる表示（選んでいるパーツの選択の枠・ホバーの強調・回転と反転の中心の印）をCanvasへ描く。
  * 状態を持たず、パーツ本体・印・薄い絵は描かない（`CharacterPartRenderer`の担当）。範囲選択の矩形は`CanvasManager`が描く。
  */
 import { computePartTransform, computePartMarkRect, computePartFrameCorners, computePartLinearScale } from './CharacterPartRules.js';
@@ -10,6 +10,18 @@ import { CANVAS_ART_STATUS } from './CanvasArtRules.js';
  * @type {number}
  */
 const OVERLAY_LINE_WIDTH_PX = 1;
+
+/**
+ * 回転・反転の中心の印の十字の半分の長さ（画面上のpx）。描くとき`÷ viewScale`して画面上一定にする。
+ * @type {number}
+ */
+const PIVOT_CROSS_HALF_PX = 6;
+
+/**
+ * 回転・反転の中心の印の丸の半径（画面上のpx）。描くとき`÷ viewScale`して画面上一定にする。
+ * @type {number}
+ */
+const PIVOT_RADIUS_PX = 3;
 
 /**
  * 描く材料。
@@ -52,6 +64,33 @@ export function drawPartSelectionFrames(ctx, parts, options) {
         ctx.closePath();
         ctx.stroke();
     }
+    ctx.restore();
+}
+
+/**
+ * 回転・反転の中心（1枚のとき元のキャンバスの原点の位置）の印を描く。画面上一定の大きさの十字と小さな丸を、`colors.selectionFrame`・画面上1pxの線で描く（新しい色は足さない）。
+ * 位置は渡された点のまま使い、ここで求め直さない。呼ぶ前後で`ctx`の変換・線の設定は変わらない（`save`と`restore`が対）。
+ * @param {CanvasRenderingContext2D} ctx - 描画先（描画変換はワールド座標）
+ * @param {{x: number, y: number}} pivot - 中心の印の位置（ワールド座標。`resolvePartTransformFrameView`の`pivot`）
+ * @param {PartOverlayOptions} options - 描く材料（`viewScale`・`colors.selectionFrame`を使う）
+ * @returns {void}
+ */
+export function drawPartTransformPivot(ctx, pivot, options) {
+    const { viewScale } = options;
+    const half = PIVOT_CROSS_HALF_PX / viewScale;
+    ctx.save();
+    ctx.strokeStyle = options.colors.selectionFrame;
+    ctx.lineWidth = OVERLAY_LINE_WIDTH_PX / viewScale;
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(pivot.x - half, pivot.y);
+    ctx.lineTo(pivot.x + half, pivot.y);
+    ctx.moveTo(pivot.x, pivot.y - half);
+    ctx.lineTo(pivot.x, pivot.y + half);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(pivot.x, pivot.y, PIVOT_RADIUS_PX / viewScale, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.restore();
 }
 

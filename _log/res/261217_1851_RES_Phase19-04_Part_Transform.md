@@ -308,7 +308,7 @@
         *   `main.js` は「main.js に足す行と理由」の1・2つめのうち、注入5行と `isCancelableDrag`・`cancel` だけを足す（反転のキーはタスク9）。
         *   この時点では外枠が描かれないが、ハンドル・角の外側の当たりでの変形・`Esc` は働く（起動時にエラーにならない）。テストは置かない（開発資料の「テストを置かないもの」）。
 
-*   [ ] タスク8: 変形の外枠と中心の印を描く（`CharacterViewWiring`・`CharacterPartOverlayRenderer`）
+*   [x] タスク8: 変形の外枠と中心の印を描く（`CharacterViewWiring`・`CharacterPartOverlayRenderer`）
     *   **監査** : あり（描画の配線の変更）
     *   **対象ファイル** :
         *   `./js/wiring/CharacterViewWiring.js` : 更新
@@ -433,7 +433,9 @@
 
 ### タスク8: 変形の外枠と中心の印を描く（`CharacterViewWiring`・`CharacterPartOverlayRenderer`）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/core/CharacterPartOverlayRenderer.js`：`drawPartTransformPivot(ctx, pivot, options)` を足した（画面上一定の十字＋丸を `colors.selectionFrame`・画面上1pxで描く。定数 `PIVOT_CROSS_HALF_PX`=6・`PIVOT_RADIUS_PX`=3）。先頭の責務定義に中心の印を足した（3行以内）。
+    *   `js/wiring/CharacterViewWiring.js`：`#renderCanvas` で `collectPartTransformFrame`（選んでいるパーツ・今のツール・倍率）と `inputTracker.getRotationDragView()` を `resolvePartTransformFrameView` に通し、`scaleFrame` を `canvasManager.render` へ渡し、`pivot` があれば `drawContent` の最後に `drawPartTransformPivot`。`inputTracker.onModeChange` でも `#renderCanvas`。先頭の責務定義・クラスの JSDoc（描く順・きっかけ）・`#renderCanvas` の JSDoc・`deps.inputTracker` の JSDoc を直した。
+    *   テスト：`CharacterPartOverlayRenderer.test.js` に中心の印（十字・丸の位置と太さ・色・`save`/`restore` 対）を足した。`node --test`：fail 0（pass 7522）、`node tools/check-rules.js`：合格。
 
 ### タスク9: 反転のキーとメニュー（`KeyboardShortcuts`・`CharacterMenuItemRules`・`main.js`）
 *   **作業内容** :
@@ -486,3 +488,4 @@
 * **タスク7：外枠の上のホバーと押したときの順**：カーソルがハンドル・回転の範囲の上にあるとき、ホバー（`setHoveredId`）は出さず、押したら起きることは `scaleSelection`・`rotateSelection`（押したときと同じ順）。外枠はキャンバス移動のツール・ドラッグ中は出ない（`collectPartTransformFrame` が `null`）。
 * **タスク7：変形のドラッグ中の `mouseleave`**：`#handleMouseLeave` は `#pointerPress` を捨てるだけでドラッグは続く（今の動かすドラッグと同じ）。
 * **タスク7：目視で確かめたい点**：傾いたパーツ・複数のパーツのハンドル／角の外側のドラッグ、`Esc` で引き始めに戻る、ツール切り替え・フォーカスが外れたときに戻る、カーソルの向き（傾いた枠で矢印・回転の絵の向きが合うか）。外枠はタスク8まで描かれない。
+* **タスク8：目視で確かめたい点**：1枚（傾き・反転・倍率違い）の傾いた外枠とハンドル、元のキャンバスの原点の位置の十字と丸の印、複数を回している間の外枠（押した時点の枠が回る）、キャンバス移動のツールで外枠と印が消えること、印のパーツ（ハンドル無し・角の外側だけ回転）。中心の印の大きさ（半長6px・半径3px）は設計に数値の指定が無いため決めた値で、見た目を見て調整してよい。変形の外枠は `#renderCanvas` のたびに求め直す（保存しない）。

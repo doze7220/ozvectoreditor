@@ -1,9 +1,9 @@
 /**
- * 責務: CharacterPartOverlayRendererの選択の枠・ホバーの描き方を、偽のctxで検証する。
+ * 責務: CharacterPartOverlayRendererの選択の枠・ホバー・中心の印の描き方を、偽のctxで検証する。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { drawPartSelectionFrames, drawPartHover } from '../../js/core/CharacterPartOverlayRenderer.js';
+import { drawPartSelectionFrames, drawPartHover, drawPartTransformPivot } from '../../js/core/CharacterPartOverlayRenderer.js';
 import { CANVAS_ART_STATUS } from '../../js/core/CanvasArtRules.js';
 import { PART_MARK_SIZE_PX } from '../../js/core/CharacterPartRules.js';
 
@@ -105,6 +105,24 @@ describe('drawPartSelectionFrames', () => {
     it('save と restore が対', () => {
         const ctx = createFakeCtx();
         drawPartSelectionFrames(ctx, [part('a', 0, 0)], { resolveArt: resolverOf({ a: readyArt() }), viewScale: 1, colors: COLORS });
+        assert.equal(callsOf(ctx, 'save').length, callsOf(ctx, 'restore').length);
+    });
+});
+
+describe('drawPartTransformPivot', () => {
+    it('中心に画面上一定の大きさの十字と丸を、枠の色・画面上1pxで描く', () => {
+        const ctx = createFakeCtx();
+        ctx.arc = (...args) => ctx.calls.push({ name: 'arc', args, strokeStyle: ctx.strokeStyle, lineWidth: ctx.lineWidth });
+        drawPartTransformPivot(ctx, { x: 10, y: 20 }, { resolveArt: resolverOf({}), viewScale: 2, colors: COLORS });
+        assert.deepEqual(callsOf(ctx, 'moveTo').map((c) => c.args), [[7, 20], [10, 17]]);
+        assert.deepEqual(callsOf(ctx, 'lineTo').map((c) => c.args), [[13, 20], [10, 23]]);
+        const arcs = callsOf(ctx, 'arc');
+        assert.equal(arcs.length, 1);
+        assert.deepEqual(arcs[0].args, [10, 20, 1.5, 0, Math.PI * 2]);
+        for (const stroke of callsOf(ctx, 'stroke')) {
+            assert.equal(stroke.strokeStyle, '#frame');
+            assert.equal(stroke.lineWidth, 0.5);
+        }
         assert.equal(callsOf(ctx, 'save').length, callsOf(ctx, 'restore').length);
     });
 });

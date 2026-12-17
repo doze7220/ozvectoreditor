@@ -1,5 +1,5 @@
 /**
- * 責務：キャラクターエディタの描画（キャンバス・パーツ・選択の枠・ホバー・範囲選択の矩形・定規）と表示の同期（座標・グリッドの間隔・倍率・選んでいるパーツの大きさ・名前・案内・ツールの押し込み）・キャンバスの大きさの同期・表示のリセットとズーム・全体表示の配線を担う。
+ * 責務：キャラクターエディタの描画（キャンバス・パーツ・選択の枠・ホバー・変形の外枠と中心の印・範囲選択の矩形・定規）と表示の同期（座標・グリッドの間隔・倍率・選んでいるパーツの大きさ・名前・案内・ツールの押し込み）・キャンバスの大きさの同期・表示のリセットとズーム・全体表示の配線を担う。
  * 判定・計算の規則は持たず各規則へ渡すだけ。キャンバス要素の大きさ（`clientWidth`・`clientHeight`）を使う計算は`resetView`・`zoomStep`・`fitView`の3つに集める。
  */
 import { ToolPalette } from '../palette/ToolPalette.js';
@@ -13,8 +13,9 @@ import { ViewTransform } from '../core/ViewTransform.js';
 import { computeFitView } from '../core/ViewFitRules.js';
 import { computePartsBounds } from '../core/CharacterPartRules.js';
 import { drawCharacterParts, drawPlacementPreview } from '../core/CharacterPartRenderer.js';
-import { drawPartHover, drawPartSelectionFrames } from '../core/CharacterPartOverlayRenderer.js';
+import { drawPartHover, drawPartSelectionFrames, drawPartTransformPivot } from '../core/CharacterPartOverlayRenderer.js';
 import { pickSelectedParts } from '../core/CharacterPartSelectRules.js';
+import { collectPartTransformFrame, resolvePartTransformFrameView } from '../core/CharacterPartTransformRules.js';
 
 /**
  * 名前の表示の、読み込み中の文言。
@@ -34,9 +35,10 @@ const NO_CHARACTER_LABEL = '（キャラクターなし）';
  * 公開するのはコンストラクタと`resize()`・`resetView()`・`zoomStep(direction)`・`fitView()`・`setPlacementPreview(parts)`・`selectTool(mode)`のみ。
  * `setPlacementPreview`は引いて置く間の薄い絵（`drawPlacementPreview`。パーツの後に描く）の口で、呼ぶのは`CharacterPartDrag`だけ。
  *
- * - パーツ：`#renderCanvas`が`canvasManager.render`の`drawContent`で、パーツ → 薄い絵 → ホバー（`selection.getHoveredId()`のパーツ）→ 選んでいるパーツの選択の枠（`pickSelectedParts`）の順に描く（`drawCharacterParts`・`drawPartHover`・`drawPartSelectionFrames`。絵の控えは`artCache.resolve`）。
+ * - パーツ：`#renderCanvas`が`canvasManager.render`の`drawContent`で、パーツ → 薄い絵 → ホバー（`selection.getHoveredId()`のパーツ）→ 選んでいるパーツの選択の枠（`pickSelectedParts`）→ 中心の印の順に描く（`drawCharacterParts`・`drawPartHover`・`drawPartSelectionFrames`・`drawPartTransformPivot`。絵の控えは`artCache.resolve`）。
+ *   変形の外枠とハンドルは`render`の`scaleFrame`で渡し、`CanvasManager`が描く（`collectPartTransformFrame`と`inputTracker.getRotationDragView()`を`resolvePartTransformFrameView`に通す。ここでは組み立てない）。
  *   範囲選択の矩形（`selection.getMarqueeRect()`）は`render`の`selectionRect`で渡し、最前面に`CanvasManager`が描く。
- *   描き直すきっかけは、パーツの変更（`partEditor.onChange`）・絵の控えの変化（`artCache.onChange`）・選択の変化（`selection.onChange`）・キャラクターの一覧の変化・表示の変換などの既存の購読。
+ *   描き直すきっかけは、パーツの変更（`partEditor.onChange`。変形のドラッグの途中を含む）・絵の控えの変化（`artCache.onChange`）・選択の変化（`selection.onChange`）・ツールの切り替え（`inputTracker.onModeChange`）・キャラクターの一覧の変化・表示の変換などの既存の購読。
  * - 選んでいるパーツの大きさ（`#character-selection-size-readout`）：選んでいて表示しているパーツの線を含む外枠の和（`computePartsBounds`）を`formatSizeReadout`で出す。無ければ`W: —  H: —`。同期のきっかけは選択・パーツ・絵の控えの変化。
  *   パーツの値・絵の控えの形の持ち主は`io/CharacterSerializer`の`CharacterPart`・`core/CanvasArtRules`の`CanvasArt`。ここでは型を写さない。
  * - `fitView()`：表示するパーツの外枠の和（`computePartsBounds`）を`computeFitView`で収める。パーツが無い（外枠が`null`）ときは何もしない。余白などは`ViewFitRules`が持つ。
@@ -107,7 +109,7 @@ export class CharacterViewWiring {
      * @param {Object} deps.canvasManager キャラクターエディタのキャンバスの描画（`CanvasManager`。`render`・`resize`）
      * @param {Object} deps.rulerRenderer キャラクターエディタの定規（`RulerRenderer`。`render`・`resize`）
      * @param {Object} deps.viewTransform キャラクターエディタの表示の変換（`ViewTransform`）
-     * @param {Object} deps.inputTracker キャラクターエディタのキャンバスの入力（`CharacterInputTracker`。`getMode`・`setMode`・`onModeChange`・`refreshCursor`・`isLeftDragging`）
+     * @param {Object} deps.inputTracker キャラクターエディタのキャンバスの入力（`CharacterInputTracker`。`getMode`・`setMode`・`onModeChange`・`refreshCursor`・`isLeftDragging`・`getRotationDragView`）
      * @param {Object} deps.cursorTracker キャラクターエディタのカーソル位置の追跡（`CanvasCursorTracker`）
      * @param {Object} deps.displayState 表示の状態（`DisplayState`。2つのモードで共通）
      * @param {Object} deps.unitSnapSettings スナップの設定（`UnitSnapSettings`。2つのモードで共通）
@@ -172,7 +174,10 @@ export class CharacterViewWiring {
         this.#unitSnapSettings.onChange(() => this.#syncCursorReadout());
         // 左のツールバー・右のパネルの列の出し入れ（Tab）でキャンバスの領域が変わるので、大きさを同期し直して描き直す（DisplayWiringの生成の後に登録される前提）
         this.#displayState.onChange(() => this.resize());
-        this.#inputTracker.onModeChange(() => this.#syncToolPalette());
+        this.#inputTracker.onModeChange(() => {
+            this.#syncToolPalette();
+            this.#renderCanvas();
+        });
         this.#characterLibrary.onChange(() => this.#handleLibraryChange());
         this.#partEditor.onChange(() => {
             this.#renderCanvas();
@@ -296,14 +301,26 @@ export class CharacterViewWiring {
     }
 
     /**
-     * キャンバスを描く。図形は無く、背景・グリッド・原点と、パーツ・薄い絵・ホバー・選択の枠（この順。`drawContent`。軸線・原点マークの後、描く単位の前に`CanvasManager`が呼ぶ）。
+     * キャンバスを描く。図形は無く、背景・グリッド・原点と、パーツ・薄い絵・ホバー・選択の枠・中心の印（この順。`drawContent`。軸線・原点マークの後、描く単位の前に`CanvasManager`が呼ぶ）。
+     * 変形の外枠とハンドルは`collectPartTransformFrame`（選んでいるパーツ・今のツール・倍率）と`inputTracker.getRotationDragView()`を`resolvePartTransformFrameView`に通し、`scaleFrame`で渡して`CanvasManager`が描く（キャンバス移動のツールでは`null`）。
+     * 中心の印（`pivot`。1枚のときだけ）は`drawContent`の最後に`drawPartTransformPivot`で描く。
      * 範囲選択の矩形は`selectionRect`で渡し、`CanvasManager`が最前面に描く。
      * 表示の状態と表示の変換は2つのモードで同じ見た目になる。
      * @returns {void}
      */
     #renderCanvas() {
         const display = this.#displayState.getState();
+        const viewScale = this.#viewTransform.getScale();
+        const selectedParts = pickSelectedParts(this.#partEditor.getParts(), (id) => this.#selection.isSelected(id));
+        const transformFrame = collectPartTransformFrame({
+            mode: this.#inputTracker.getMode(),
+            parts: selectedParts,
+            resolveArt: (canvasId) => this.#artCache.resolve(canvasId),
+            viewScale,
+        });
+        const frameView = resolvePartTransformFrameView(transformFrame, this.#inputTracker.getRotationDragView());
         this.#canvasManager.render([], {
+            scaleFrame: frameView === null ? null : frameView.scaleFrame,
             darkBackground: display.darkBackground,
             showGrid: display.gridVisible,
             view: this.#viewTransform.getState(),
@@ -311,7 +328,7 @@ export class CharacterViewWiring {
             drawContent: (ctx) => {
                 const options = {
                     resolveArt: (canvasId) => this.#artCache.resolve(canvasId),
-                    viewScale: this.#viewTransform.getScale(),
+                    viewScale,
                     measureShapeBounds: this.#measureShapeBounds,
                     measureGroupBounds: this.#measureGroupBounds,
                     markColors: this.#partMarkColors,
@@ -327,7 +344,8 @@ export class CharacterViewWiring {
                 const hoveredId = this.#selection.getHoveredId();
                 const hoveredPart = hoveredId === null ? undefined : parts.find((part) => part.id === hoveredId);
                 if (hoveredPart !== undefined) drawPartHover(ctx, hoveredPart, overlayOptions);
-                drawPartSelectionFrames(ctx, pickSelectedParts(parts, (id) => this.#selection.isSelected(id)), overlayOptions);
+                drawPartSelectionFrames(ctx, selectedParts, overlayOptions);
+                if (frameView !== null && frameView.pivot !== null) drawPartTransformPivot(ctx, frameView.pivot, overlayOptions);
             },
         });
     }
