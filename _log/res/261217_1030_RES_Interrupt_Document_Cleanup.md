@@ -187,7 +187,7 @@ for title in titles:
         *   `./README.md` : 更新（「ライセンス & クレジット」の章は変えない。CRLF を保つ）
     *   **作業内容** :
         *   タスク5の欄の全文の案に書き換える。フォルダの実在を `git ls-files` で確かめ、結果をタスク5の欄に書く。
-*   [ ] タスク6: 最後の確かめ
+*   [x] タスク6: 最後の確かめ
     *   **監査** : なし（確かめだけ）
     *   **対象ファイル** :
         *   なし（本RESへの記録だけ。4章の字数が合わないときだけ `./_doc/COWORK_STATUS.md` のその行を直す）
@@ -561,7 +561,13 @@ HTML5 Canvas と Vanilla JS（ES Modules）で動く、ゲーム用のベクタ�
 ### タスク6: 最後の確かめ
 *   **発注者への確認の依頼に書くこと**（テストプレイの代わり）：新しい STATUS と `README.md` に目を通してもらう。作業前後の字数（前は82,206字）、2章に残った項目の一覧（B 6項目・C 18項）、`README.md` の起動方法。
 *   **作業内容** :
-    *   （実行時に記入）
+    *   要件1の照合（元14〜203行）：行き先の無い行は0件。
+    *   CLOSED の新しい章は1つ（見出し数1）。区分は「1章から」「2章Bから」「2章Cから」「3章から」「4章から」の5つで、`SECTIONS` と順番も一致。行数は 40・56・52・1・17 で、すべて一致（True）。
+    *   CLOSED の前からある926行は、冒頭8行目を除き `ab578b9a` の版と同じ（差のある行は8行目のみ）。
+    *   `git diff --stat ab578b9a` の変更は README.md・COWORK_STATUS.md・COWORK_STATUS_CLOSED.md と本RESの4つだけ。`git status --short` は空（スクリプトはリポジトリに無い）。
+    *   `git ls-files --eol`：STATUS は `w/lf`、CLOSED・`README.md` は `w/crlf`（`mixed` なし）。
+    *   作業後の STATUS は12,594字（4章の行の値と同じ。直さず）。`node --test`：tests 7021・pass 7021・fail 0。`node tools/check-rules.js`：違反 0 件（終了コード0）。
+    *   発注者への確認の材料：字数は前82,206字 → 後12,594字。2章に残った項目は B 6項目・C 18項（C：大きいファイル・モーフィング・性能・弧の角度編集・極端な座標・まとめの鍵・入力欄／小窓・図形／フォルダの不透明度・確認用ページの要素の数・書き出したJSの共有・ステータスバーの項目・掃除の候補・テストを触るときの注意・確認項目の書き方・動作確認のやり方・資料の行末と字数の数え方・`.claude/`・検査コマンド）。`README.md` の起動方法：`js/` は ES Modules なので `file://` では動かず、リポジトリのフォルダで `python -m http.server` を実行して `http://localhost:8000/` を開く（VS Code の Live Server でも可）。開発用に `node --test`・`node tools/check-rules.js`。
 
 ## 5. 懸念事項・要確認ポイント
 *   **関係する範囲の外で読んだもの**：`tools/check-ozve.js`・`tools/check-rules.js`、`test/core/SpriteIconRules.list.test.js`・`test/io/SpriteSerializer.visibility.test.js` の一部とテストの題名の検索（「検査コマンド」「テストを触るときの注意」と移す理由を確かめるため）、`_log/res/closed/261213_1540_RES_Interrupt_Open_Path_Fill.md` の末尾（連絡票の場所を確かめるため）、`sprite-check.html`・`.vscode/`（README の説明を確かめるため）。
