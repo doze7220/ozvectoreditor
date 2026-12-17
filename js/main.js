@@ -1875,6 +1875,8 @@ document.addEventListener('DOMContentLoaded', () => {
             return true;
         },
         cancel: () => characterPartDrag.cancel(),
+        undo: () => characterPartEditor.undo(),
+        redo: () => characterPartEditor.redo(),
         toggleBackground: shortcutActions.toggleBackground,
         toggleGrid: shortcutActions.toggleGrid,
         toggleFloatWindows: shortcutActions.toggleFloatWindows
@@ -1894,18 +1896,21 @@ document.addEventListener('DOMContentLoaded', () => {
                 return resolveCharacterMenuItemStates({
                     fileState: { loading: fileState.loading, busy: fileState.busy, canManage: fileState.canManage },
                     display: displayState.getState(),
-                    characterState: { loading: characterState.loading, busy: characterState.busy, canManage: characterState.canManage }
+                    characterState: { loading: characterState.loading, busy: characterState.busy, canManage: characterState.canManage },
+                    history: { canUndo: characterHistoryManager.canUndo(), canRedo: characterHistoryManager.canRedo() }
                 });
             },
             onChange: (callback) => {
                 canvasFileOperations.onChange(callback);
                 characterLibrary.onChange(callback);
+                characterHistoryManager.onChange(callback);
             }
         },
         isDragging: () => characterShortcutActions.isDragging(),
         runShortcutAction: (action, arg) => characterShortcutActions[action](arg),
         commands: {
             createCharacter: () => characterLibrary.createCharacter(),
+            fitView: () => characterViewWiring.fitView(),
             eraseSavedData: () => savedDataEraser.eraseAll()
         }
     });

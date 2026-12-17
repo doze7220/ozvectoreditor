@@ -57,8 +57,9 @@ function withNewCharacterFirst(menu) {
 }
 
 /**
- * キャラクターエディタのメニューの定義（ファイル・表示の順）。項目・区切りの並びはこの1か所。
- * ファイル：新規キャラクター・（区切り）・保存データをすべて消去する。表示：背景（黒）・グリッド・（区切り）・拡大・縮小・表示のリセット・（区切り）・パネルを隠す。
+ * キャラクターエディタのメニューの定義（ファイル・編集・表示の順）。項目・区切りの並びはこの1か所。
+ * ファイル：新規キャラクター・（区切り）・保存データをすべて消去する。編集：取り消し・やり直し。
+ * 表示：背景（黒）・グリッド・（区切り）・拡大・縮小・表示のリセット・全体を画面に収める・（区切り）・パネルを隠す。
  * 共通の項目は`MENU_DEFINITIONS`から`id`で取り出す（名前・キー・`title`は書き写さない）。新しく書く項目は`NEW_CHARACTER_ITEM`だけ。
  *
  * 項目を足す手順（後の作業用）：
@@ -70,19 +71,27 @@ function withNewCharacterFirst(menu) {
  */
 export const CHARACTER_MENU_DEFINITIONS = Object.freeze([
     withNewCharacterFirst(pickMenu('file', [null, 'eraseSavedData'])),
-    pickMenu('view', ['background', 'grid', null, 'zoomIn', 'zoomOut', 'resetView', null, 'hidePanels']),
+    pickMenu('edit', ['undo', 'redo']),
+    pickMenu('view', ['background', 'grid', null, 'zoomIn', 'zoomOut', 'resetView', 'fitView', null, 'hidePanels']),
 ]);
 
 /**
  * キャラクターエディタのメニューの全項目の押せる/押せない・✓を求める（この判定はこの関数の1か所。`palette/MenuBar`は求めた値に従って描くだけ）。
  * 共通の項目は`resolveMenuItemStates`の結果から取り出し、新規キャラクターは`isCanvasManageLocked(characterState)`が偽のとき押せる（`CanvasPalette`のキャンバスの管理のロックと同じ判定）。
+ * 取り消し・やり直しは`history`（キャラクターのパーツの履歴）に従い、ベクターエディタの状態（作成途中の図形など）に左右されない。全体を画面に収めるは常に押せる。
  * 引数を書き換えない。
- * @param {{fileState: {loading: boolean, busy: boolean, canManage: boolean}, display: import('./MenuItemRules.js').MenuItemFacts['display'], characterState: {loading: boolean, busy: boolean, canManage: boolean}}} facts
- *     `fileState`：`canvasFileOperations.getState()`の3つ（保存データをすべて消去するの判定）、`display`：`displayState.getState()`の6つ（✓）、`characterState`：キャラクターの一覧の状態の3つ（新規キャラクターの判定）
+ * @param {{fileState: {loading: boolean, busy: boolean, canManage: boolean}, display: import('./MenuItemRules.js').MenuItemFacts['display'], characterState: {loading: boolean, busy: boolean, canManage: boolean}, history: {canUndo: boolean, canRedo: boolean}}} facts
+ *     `fileState`：`canvasFileOperations.getState()`の3つ（保存データをすべて消去するの判定）、`display`：`displayState.getState()`の6つ（✓）、`characterState`：キャラクターの一覧の状態の3つ（新規キャラクターの判定）、
+ *     `history`：キャラクター専用の履歴の`canUndo()`・`canRedo()`（取り消し・やり直しの判定）
  * @returns {Object<string, import('./MenuItemRules.js').MenuItemState>} キャラクターエディタの全項目のidをキーにした新しいオブジェクト
  */
 export function resolveCharacterMenuItemStates(facts) {
-    const commonStates = resolveMenuItemStates({ fileState: facts.fileState, display: facts.display });
+    const commonStates = resolveMenuItemStates({
+        fileState: facts.fileState,
+        display: facts.display,
+        canUndo: facts.history?.canUndo === true,
+        canRedo: facts.history?.canRedo === true
+    });
     /** @type {Object<string, import('./MenuItemRules.js').MenuItemState>} */
     const states = {};
     for (const definition of CHARACTER_MENU_DEFINITIONS) {

@@ -40,15 +40,16 @@ function createDisplay(overrides = {}) {
 const OPEN = { loading: false, busy: false, canManage: true };
 
 describe('CHARACTER_MENU_DEFINITIONS 項目の定義', () => {
-    it('メニューは2つで、id・名前・順がファイル・表示', () => {
-        assert.deepEqual(CHARACTER_MENU_DEFINITIONS.map((menu) => [menu.id, menu.label]), [['file', 'ファイル'], ['view', '表示']]);
+    it('メニューは3つで、id・名前・順がファイル・編集・表示', () => {
+        assert.deepEqual(CHARACTER_MENU_DEFINITIONS.map((menu) => [menu.id, menu.label]), [['file', 'ファイル'], ['edit', '編集'], ['view', '表示']]);
     });
 
-    it('項目のid・名前・順と区切りの位置が、ファイル：新規キャラクター・区切り・保存データをすべて消去する、表示：背景（黒）・グリッド・区切り・拡大・縮小・表示のリセット・区切り・パネルを隠す', () => {
+    it('項目のid・名前・順と区切りの位置が、ファイル：新規キャラクター・区切り・保存データをすべて消去する、編集：取り消し・やり直し、表示：背景（黒）・グリッド・区切り・拡大・縮小・表示のリセット・全体を画面に収める・区切り・パネルを隠す', () => {
         const actual = CHARACTER_MENU_DEFINITIONS.map((menu) => menu.entries.map((entry) => (entry.kind === 'separator' ? '-' : [entry.id, entry.label])));
         assert.deepEqual(actual, [
             [['newCharacter', '新規キャラクター'], '-', ['eraseSavedData', '保存データをすべて消去する']],
-            [['background', '背景（黒）'], ['grid', 'グリッド'], '-', ['zoomIn', '拡大'], ['zoomOut', '縮小'], ['resetView', '表示のリセット'], '-', ['hidePanels', 'パネルを隠す']],
+            [['undo', '取り消し'], ['redo', 'やり直し']],
+            [['background', '背景（黒）'], ['grid', 'グリッド'], '-', ['zoomIn', '拡大'], ['zoomOut', '縮小'], ['resetView', '表示のリセット'], ['fitView', '全体を画面に収める'], '-', ['hidePanels', 'パネルを隠す']],
         ]);
     });
 
@@ -70,7 +71,7 @@ describe('CHARACTER_MENU_DEFINITIONS 項目の定義', () => {
                 checked += 1;
             }
         }
-        assert.equal(checked, 7);
+        assert.equal(checked, 10);
     });
 
     it('定義は凍結されている', () => {
@@ -88,7 +89,27 @@ describe('CHARACTER_MENU_DEFINITIONS 項目の定義', () => {
 describe('resolveCharacterMenuItemStates', () => {
     it('全項目のidを持つ', () => {
         const states = resolveCharacterMenuItemStates({ fileState: OPEN, display: createDisplay(), characterState: OPEN });
-        assert.deepEqual(Object.keys(states), ['newCharacter', 'eraseSavedData', 'background', 'grid', 'zoomIn', 'zoomOut', 'resetView', 'hidePanels']);
+        assert.deepEqual(Object.keys(states), ['newCharacter', 'eraseSavedData', 'undo', 'redo', 'background', 'grid', 'zoomIn', 'zoomOut', 'resetView', 'fitView', 'hidePanels']);
+    });
+
+    it('取り消し・やり直しは、historyのcanUndo・canRedoに従い、ベクターエディタの状態（fileState）に左右されない', () => {
+        for (const canUndo of [false, true]) {
+            for (const canRedo of [false, true]) {
+                for (const fileState of allStates()) {
+                    const states = resolveCharacterMenuItemStates({ fileState, display: createDisplay(), characterState: OPEN, history: { canUndo, canRedo } });
+                    assert.equal(states.undo.enabled, canUndo, JSON.stringify(fileState));
+                    assert.equal(states.redo.enabled, canRedo, JSON.stringify(fileState));
+                    assert.equal(states.undo.checked, false);
+                    assert.equal(states.redo.checked, false);
+                }
+            }
+        }
+    });
+
+    it('historyが無いときは、取り消し・やり直しは押せない', () => {
+        const states = resolveCharacterMenuItemStates({ fileState: OPEN, display: createDisplay(), characterState: OPEN });
+        assert.equal(states.undo.enabled, false);
+        assert.equal(states.redo.enabled, false);
     });
 
     it('新規キャラクターは、キャラクターの状態の8通りで、isCanvasManageLockedが偽のときだけ押せる', () => {
@@ -117,10 +138,10 @@ describe('resolveCharacterMenuItemStates', () => {
         }
     });
 
-    it('背景・グリッド・拡大・縮小・表示のリセット・パネルを隠すは、どの状態でも押せる', () => {
+    it('背景・グリッド・拡大・縮小・表示のリセット・全体を画面に収める・パネルを隠すは、どの状態でも押せる', () => {
         for (const characterState of allStates()) {
             const states = resolveCharacterMenuItemStates({ fileState: { loading: true, busy: true, canManage: false }, display: createDisplay(), characterState });
-            for (const id of ['background', 'grid', 'zoomIn', 'zoomOut', 'resetView', 'hidePanels']) {
+            for (const id of ['background', 'grid', 'zoomIn', 'zoomOut', 'resetView', 'fitView', 'hidePanels']) {
                 assert.equal(states[id].enabled, true, id);
             }
         }

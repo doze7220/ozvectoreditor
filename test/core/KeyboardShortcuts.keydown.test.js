@@ -337,6 +337,9 @@ const CHARACTER_KEY_TABLE = [
     { init: { code: 'Equal', ctrlKey: true }, action: 'zoomStep', arg: 1 },
     { init: { code: 'Minus', ctrlKey: true }, action: 'zoomStep', arg: -1 },
     { init: { code: 'Escape' }, action: 'cancel' },
+    { init: { code: 'KeyZ', ctrlKey: true }, action: 'undo' },
+    { init: { code: 'KeyZ', ctrlKey: true, shiftKey: true }, action: 'redo' },
+    { init: { code: 'KeyY', ctrlKey: true }, action: 'redo' },
     { init: { code: 'KeyX' }, action: 'toggleBackground' },
     { init: { code: 'KeyC' }, action: 'toggleGrid' },
     { init: { code: 'Tab' }, action: 'toggleFloatWindows' },
@@ -401,7 +404,7 @@ describe('KeyboardShortcuts keydown モードごとのキー', () => {
             assert.equal(result.prevented, false, JSON.stringify(init));
             checked += 1;
         }
-        assert.ok(checked >= 30);
+        assert.ok(checked >= 27);
     });
 
     it('ベクターのモードでは、キャラクターの表と同じキーも今のまま働く（両方のモードのエントリ）', () => {
@@ -434,9 +437,13 @@ describe('KeyboardShortcuts keydown モードごとのキー', () => {
     });
 
     it('コールバックの有無の検査は、modeのエントリの範囲で行う', () => {
-        const characterOnlyNames = ['isDragging', 'isCancelableDrag', 'setMode', 'resetView', 'zoomStep', 'cancel', 'toggleBackground', 'toggleGrid', 'toggleFloatWindows'];
+        const characterOnlyNames = ['isDragging', 'isCancelableDrag', 'setMode', 'resetView', 'zoomStep', 'cancel', 'undo', 'redo', 'toggleBackground', 'toggleGrid', 'toggleFloatWindows'];
         const actions = Object.fromEntries(characterOnlyNames.map((name) => [name, () => true]));
         assert.doesNotThrow(() => new KeyboardShortcuts(actions, {}, { mode: EDITOR_MODE.CHARACTER }));
+        const missingUndo = { ...actions, undo: undefined };
+        assert.throws(() => new KeyboardShortcuts(missingUndo, {}, { mode: EDITOR_MODE.CHARACTER }), /undo/);
+        const missingRedo = { ...actions, redo: undefined };
+        assert.throws(() => new KeyboardShortcuts(missingRedo, {}, { mode: EDITOR_MODE.CHARACTER }), /redo/);
         assert.throws(() => new KeyboardShortcuts(actions), /操作コールバックが注入されていません/);
         assert.throws(() => new KeyboardShortcuts(actions, {}, { mode: EDITOR_MODE.VECTOR }), /操作コールバックが注入されていません/);
         const missingCancel = { ...actions, cancel: undefined };

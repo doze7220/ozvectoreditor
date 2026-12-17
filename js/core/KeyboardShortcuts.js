@@ -71,9 +71,11 @@ const ShiftRule = Object.freeze({
  *     （何も選んでいない・すでに最背面・ドラッグ中ではfalse）
  * @property {() => boolean} undo 直前の編集操作を取り消す。ペン・曲線のツールで線を引いている途中なら、最後の点を消すだけで履歴は変化させない。
  *     それ以外の作成途中の図形があれば、その破棄のみを行い履歴は変化させない。
- *     取り消せる履歴がなくても、ドラッグ中でなければ常にtrue（ブラウザ標準のCtrl+Zを起こさないため）
+ *     取り消せる履歴がなくても、ドラッグ中でなければ常にtrue（ブラウザ標準のCtrl+Zを起こさないため）。
+ *     キャラクターエディタでは、キャラクターのパーツの履歴（ベクターエディタとは別）を1つ取り消し、常にtrue
  * @property {() => boolean} redo 取り消した編集操作をやり直す。作成途中の図形があれば破棄したうえでやり直す。
- *     やり直せる履歴がなくても、ドラッグ中でなければ常にtrue（ブラウザ標準のCtrl+Y等を起こさないため）
+ *     やり直せる履歴がなくても、ドラッグ中でなければ常にtrue（ブラウザ標準のCtrl+Y等を起こさないため）。
+ *     キャラクターエディタでは、キャラクターのパーツの履歴（ベクターエディタとは別）を1つやり直し、常にtrue
  * @property {() => boolean} copy 選択集合の図形をクリップボードへ記録する。記録した場合のみtrue
  *     （選択集合が空ならfalse＝ページ上の文字の標準のコピーを妨げない）
  * @property {() => boolean} cut 選択集合の図形をクリップボードへ記録して削除する。切り取った場合のみtrue
@@ -233,9 +235,9 @@ const SHORTCUT_BINDINGS = Object.freeze([
     { codes: ['PageDown'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: true, action: 'sendBackward' },
     { codes: ['End'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'sendToBack' },
     // 取り消し・やり直し（押しっぱなしで連続実行できるようrepeatable: true）
-    { codes: ['KeyZ'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: true, action: 'undo' },
-    { codes: ['KeyZ'], ctrl: true, shift: ShiftRule.REQUIRED, repeatable: true, action: 'redo' },
-    { codes: ['KeyY'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: true, action: 'redo' },
+    { codes: ['KeyZ'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: true, modes: BOTH_MODES, action: 'undo' },
+    { codes: ['KeyZ'], ctrl: true, shift: ShiftRule.REQUIRED, repeatable: true, modes: BOTH_MODES, action: 'redo' },
+    { codes: ['KeyY'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: true, modes: BOTH_MODES, action: 'redo' },
     // コピー・切り取り（キーリピートでは実行しない）・貼り付け・複製（押しっぱなしで連続実行できるようrepeatable: true）
     { codes: ['KeyC'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'copy' },
     { codes: ['KeyX'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'cut' },

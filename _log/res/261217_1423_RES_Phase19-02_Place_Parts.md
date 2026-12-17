@@ -330,7 +330,7 @@
         *   `main.js`：`characterSidePanelWiring` の後に `characterCanvasPalette`（`onToggle: (id) => canvasLibrary.toggleNodeCollapsed(id)`・`onRowPress: (id, event) => characterPartDrag.press(id, event)`・`consumeSuppressedClick`）と `characterPartDrag`（`isOtherDragging: () => characterInputTracker.isDragging() || characterSidePanelWiring.isDragging()`・`readCtrlModifier: hasCtrlModifier`）を作る。描き直しは `canvasLibrary.onChange`・`characterCanvasLink.onChange` で `characterCanvasPalette.render(characterCanvasLink.getPaletteState())` と `characterSidePanelWiring.relayout()`、起動時に1回 `render`。`characterShortcutActions` の `isDragging` に `characterPartDrag.isActive()`、`isCancelableDrag: () => characterPartDrag.isActive()`、`cancel: () => characterPartDrag.cancel()`。周りのコメント（「cancelとisCancelableDragは今は常に偽」）を直す。
         *   テストは置かない（`palette/` の DOM 部品・`main.js`）。`node --test`（`fail 0`）・`node tools/check-rules.js`（終了コード0）を通し、画面が開けることを確かめる。
 
-*   [ ] タスク12: 取り消し・やり直しのキーとメニュー、全体表示のメニュー
+*   [x] タスク12: 取り消し・やり直しのキーとメニュー、全体表示のメニュー
     *   **監査** : あり（キーとメニューの表の変更・ファイルをまたぐ）
     *   **対象ファイル** :
         *   `./js/core/KeyboardShortcuts.js` : 更新
@@ -466,7 +466,11 @@
 
 ### タスク12: 取り消し・やり直しのキーとメニュー、全体表示のメニュー
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/core/KeyboardShortcuts.js`：取り消し（`Ctrl`＋`Z`）・やり直し（`Ctrl`＋`Shift`＋`Z`・`Ctrl`＋`Y`）の3エントリに `modes: BOTH_MODES` を足し、`ShortcutActions` の `undo`・`redo` の JSDoc にキャラクターエディタの側（パーツの履歴・常に true）を足した。
+    *   `js/core/CharacterMenuItemRules.js`：`CHARACTER_MENU_DEFINITIONS` を「ファイル・編集（取り消し・やり直し）・表示（表示のリセットの後に全体を画面に収める）」にし、`resolveCharacterMenuItemStates` に `history: {canUndo, canRedo}` を足して `resolveMenuItemStates` へ `canUndo`・`canRedo` で渡す（`history` が無ければ押せない。`hasDraftShape` は渡さない）。定義と関数の JSDoc を直した。
+    *   `js/main.js`：`characterShortcutActions` に `undo`・`redo`、キャラクターのメニューの `resolveItemStates` に `history`、`onChange` に `characterHistoryManager.onChange`、`commands` に `fitView`。
+    *   テスト：`CharacterMenuItemRules.test.js`（3メニュー・並び・項目数・`history` に従い `fileState` に左右されない・全体表示は常に押せる）、`KeyboardShortcuts.keydown.test.js`（キャラクターの表に `Ctrl`＋`Z`・`Ctrl`＋`Shift`＋`Z`・`Ctrl`＋`Y`、`undo`・`redo` の注入を求める。表が3行減るため「何も呼ばない」テストの件数の下限を30から27へ）、`MenuItemRules.test.js`（キャラクターのメニューのキーのある項目 6→8）。
+    *   `node --test` fail 0（7313件）、`node tools/check-rules.js` 終了コード0。画面での目視は行っていない。
 
 ### タスク13: パーツのダブルクリックでベクターエディタへ
 *   **作業内容** :
@@ -505,3 +509,4 @@
 *   **引いて置く進行（タスク10）**：`ViewTransform.screenToWorld` は `(sx, sy)` の2引数（計画の文は点を渡す書き方だが、実物に合わせた）。`readCtrlModifier(event)` は真偽値を返す関数として受ける（`main.js` の注入はタスク11）。押下の始めてよい条件のうち「修飾キーなし」は `CharacterPartDrag` の中で `ctrlKey`・`metaKey`・`shiftKey`・`altKey` を直接見る（`CanvasListRowDrag` の `canStartNodeDrag` は `edit/CanvasTreeRules` の一覧の移動用で、ここでは使わない）。`#handleStart` で押した行の存在確認はしない（パネルの描き直しで行が消える場合は、離したときの `placeParts` の `canPlace` 照合に任せる）。目視：引いている間に画面の上・外を行き来したときの薄い絵の出入り、Esc の取りやめ。
 *   **「キャンバス」のパネル（タスク11）**：`CharacterCanvasPalette` の行の型は `edit/CanvasTreeRules` の `CanvasTreeRow` を `palette/` が import しないため読む項目だけを書いた。`setDraggedRow` はその行だけに `.dragging` を付ける（フォルダの中の行は薄くしない。ベクターエディタの行のドラッグは中の行も薄くするので見た目が違う）。`onRowPress` は押した行がキャンバスの名前のボタンの上でも呼ぶ。`characterPartDrag` は `characterCanvasPalette` より後に宣言されるが、`onRowPress`・`consumeSuppressedClick` は遅れて参照する。`KeyboardShortcuts` の `isDragging` の JSDoc（`core/`）は変えていない（このタスクの対象外）。目視：右の列の2枚のパネルの高さの配分（「キャラクター」5行・「キャンバス」が余り）、行を押して動かしたときの行の薄さ、フォルダの三角・名前の開閉（動かさず離したとき）、キャンバスの名前を押しても何も起きないこと。
 *   **絵の控えの扱い（タスク3）**：`CanvasArtCache.syncCanvases` は一覧が読み込み中の間は控えを捨てない（`canvases` が空のため。`resolve` は `loading` を返す）。`resolve` の未読の読み出しは識別子ごとの札で重複を防ぐ（同じ識別子は1回）。組み立てで例外が出たときは `console.warn` して `MISSING_ART` にする。開いているキャンバスの控えは `handleModeChange(true)` まで作り直さない（キャラクターエディタの間は絵が変わらない前提）。`main.js` の配線（タスク9）では `syncCanvases` を初めに1回呼ぶこと（呼ぶまで `loading`）。
+*   **取り消し・やり直しのキーとメニュー（タスク12）**：キャラクターエディタの取り消し・やり直しは、ドラッグ中（`isDragging`）は `KeyboardShortcuts` が止める。`CharacterPartEditor.undo/redo` は履歴が空でも常に true。メニューの取り消し・やり直しの押せる/押せないは `characterHistoryManager.canUndo()/canRedo()` だけに従う。目視：`Ctrl`＋`Z`／`Ctrl`＋`Y`／`Ctrl`＋`Shift`＋`Z` とメニューの「編集」、「全体を画面に収める」（パーツ0個で何も起きないこと）。開発資料の更新予定への追加は無い。
