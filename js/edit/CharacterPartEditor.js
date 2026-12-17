@@ -1,11 +1,11 @@
 /**
- * 責務：開いているキャラクターのパーツの照会と変更の手順（置く・複製・動かす（引く間の並び・1件の確定）・矢印キー・削除・重なり順・並びの適用・表示・名前・取り消し・やり直し・履歴の取得と適用（選択の写しと戻し）・キャンバスの名前の控えの合わせ）を担う。
+ * 責務：開いているキャラクターのパーツの照会と変更の手順（置く・複製・動かす・変形（どちらも引く間の並び・1件の確定・中断）・矢印キー・削除・重なり順・並びの適用・表示・名前・取り消し・やり直し・履歴の取得と適用（選択の写しと戻し）・キャンバスの名前の控えの合わせ）を担う。
  * 中身の保存は `CharacterLibrary`、履歴の積み方は `HistoryManager`（注入）に任せ、DOM・`core/`・`io/` を import しない（import は `CharacterCanvasRules`・`CharacterPartEditRules` だけ）。
  */
 import { syncPartCanvasNames } from './CharacterCanvasRules.js';
 import {
     listMovablePartIds, applyPartOffsets, insertPartDuplicates, removeParts, reorderParts, canReorderParts, applyPartOrder,
-    togglePartVisible, renamePart, buildPartNudgeGroupKey
+    togglePartVisible, renamePart, buildPartNudgeGroupKey, applyPartTransformValues
 } from './CharacterPartEditRules.js';
 
 /**
@@ -31,6 +31,10 @@ const PART_ID_RANDOM_LENGTH = 8;
  *     書くのは離したとき・中断したときの1回（`endPartMove`）で、1件として記録する（動かず複製もしなければ書かず記録しない）。
  *     始めた時点で `beginEdit` するので、取り消すと引く前の中身と選択に戻る。動かしている間はほかの変更を受け付けない（`canPlace()` が `null`・取り消し・やり直しも何もしない）。
  *     開いているキャラクターが替わったら引いている途中を捨てる（書かない）。
+ *   - 変形（`beginPartTransform`〜`endPartTransform`／`cancelPartTransform`）：動かすと同じ形。計算済みの `changes`（値の求め方は `core/` の規則）を受けて当てるだけで、
+ *     引く間（`previewPartTransform`）は引き始めの並びに当てた並びを控えに持ち（`getParts` がそれを返す）、中身は書かない。離したとき（`endPartTransform`）に1件として記録し、
+ *     変わらなければ記録しない。中断（`cancelPartTransform`）は中身を書かず引き始めに戻す（記録しない）。変形している間はほかの変更を受け付けない（`canPlace()` が `null`・取り消し・やり直しも何もしない）。
+ *     開いているキャラクターが替わったら控えを捨てる。1回で当てる変更（欄・反転）は `applyTransformValues` で1件。
  *   - 矢印キー（`nudgeSelected`）：選んでいて表示しているパーツを `commitEdit(buildPartNudgeGroupKey(ids))` で記録する（続けて同じ対象なら1件にまとまる）。
  *
  * ■ 通知
@@ -106,6 +110,12 @@ export class CharacterPartEditor {
     #move = null;
 
     /**
+     * 変形している途中の控え（変形していないときは `null`）。`baseParts` が引き始めの並び、`parts` が引く間の並び（中身には書かない）。
+     * @type {{characterId: string, baseParts: Array<Object>, parts: Array<Object>}|null}
+     */
+    #transform = null;
+
+    /**
      * @param {Object} deps - 注入する依存
      * @param {Object} deps.characterLibrary - `CharacterLibrary`（`getState`・`getOpenDocument`・`updateOpenDocument`・`reviseDocuments`）
      * @param {Object} deps.historyManager - キャラクター専用の `HistoryManager`（ベクターエディタの物とは別のインスタンス）
@@ -128,23 +138,26 @@ export class CharacterPartEditor {
     /**
      * 開いているキャラクターのパーツの並び（後ろほど手前）を返す（読み取り用。書き換えない）。
      * 形の持ち主は `io/CharacterSerializer` の `CharacterPart`。表の都合で型参照しない。
-     * 動かしている間は、中身ではなく引く間の並び（動いた位置・複製した写し）を返す（描く・当たり・一覧・全体表示が同じ物を見る）。
+     * 動かしている間・変形している間は、中身ではなく引く間の並び（動いた位置・複製した写し・変形した値）を返す（描く・当たり・一覧・全体表示が同じ物を見る）。
      * @returns {Array<Object>} 開いているキャラクターが無い・並びが無いときは空の配列
      */
     getParts() {
         if (this.#move !== null) {
             return this.#move.parts;
         }
+        if (this.#transform !== null) {
+            return this.#transform.parts;
+        }
         const document = this.#characterLibrary.getOpenDocument();
         return document !== null && Array.isArray(document.parts) ? document.parts : [];
     }
 
     /**
-     * パーツを置けるか（変更を受け付けるか）。読み込み中・処理中・動かしている途中でなく、キャラクターを開いているときに、その識別子を返す。
+     * パーツを置けるか（変更を受け付けるか）。読み込み中・処理中・動かしている途中・変形している途中でなく、キャラクターを開いているときに、その識別子を返す。
      * @returns {string|null} 置けないときは `null`
      */
     canPlace() {
-        if (this.#move !== null) {
+        if (this.#move !== null || this.#transform !== null) {
             return null;
         }
         const state = this.#characterLibrary.getState();
@@ -366,6 +379,91 @@ export class CharacterPartEditor {
     }
 
     /**
+     * パーツを変形し始める（引き始め）。`beginEdit` して前の状態（中身と選択）を取り、引き始めの並びを控える。
+     * 対象が今の並びに無い・受け付けない（動かしている／変形している途中を含む）ときは何もせず `false`。
+     * @param {ReadonlyArray<string>} ids - 変形するパーツの識別子
+     * @returns {boolean} 始めたか
+     */
+    beginPartTransform(ids) {
+        const characterId = this.canPlace();
+        const document = this.#characterLibrary.getOpenDocument();
+        if (characterId === null || document === null || !Array.isArray(ids)) {
+            return false;
+        }
+        const current = Array.isArray(document.parts) ? document.parts : [];
+        const targets = new Set(ids);
+        if (!current.some((part) => targets.has(part.id))) {
+            return false;
+        }
+        this.#historyManager.beginEdit();
+        this.#transform = { characterId, baseParts: current, parts: current };
+        this.#notify();
+        return true;
+    }
+
+    /**
+     * 引いている間の並びを、引き始めの並びへ `changes` を当てて作り直し、通知する。中身は書かない（保存も履歴も出ない）。
+     * 形の持ち主は `core/CharacterPartTransformRules` の `PartTransformChange`（表の都合で型参照しない）。
+     * @param {ReadonlyArray<{id: string, values: Object}>} changes - 当てる値（計算済み。引き始めの並びに対する全体の値）
+     * @returns {boolean} 変形している途中だったか
+     */
+    previewPartTransform(changes) {
+        if (this.#transform === null) {
+            return false;
+        }
+        this.#transform.parts = applyPartTransformValues(this.#transform.baseParts, changes) ?? this.#transform.baseParts;
+        this.#notify();
+        return true;
+    }
+
+    /**
+     * 変形を終える（離したとき）。引く間の並びを中身へ書き、1件として記録する。変わらなかったときは書かず記録しない。
+     * @returns {boolean} 中身を書いて記録したか（変形していない・変わらなかった・開いているキャラクターが替わったときは `false`）
+     */
+    endPartTransform() {
+        const transform = this.#transform;
+        if (transform === null) {
+            return false;
+        }
+        this.#transform = null;
+        const document = this.#characterLibrary.getOpenDocument();
+        const state = this.#characterLibrary.getState();
+        if (document === null || state.openCharacterId !== transform.characterId || transform.parts === transform.baseParts) {
+            this.#historyManager.commitEdit();
+            this.#notify();
+            return false;
+        }
+        this.#characterLibrary.updateOpenDocument({ ...document, parts: transform.parts });
+        const recorded = this.#historyManager.commitEdit();
+        this.#notify();
+        return recorded;
+    }
+
+    /**
+     * 変形を中断する（`Esc`・フォーカスが外れた・ツールの切り替え）。中身は書かず、引き始めに戻して通知する（記録しない）。
+     * @returns {boolean} 変形していた途中だったか
+     */
+    cancelPartTransform() {
+        if (this.#transform === null) {
+            return false;
+        }
+        this.#transform = null;
+        this.#historyManager.commitEdit();
+        this.#notify();
+        return true;
+    }
+
+    /**
+     * 変形の値を1回で当てる（欄・反転。1件の取り消し。選択は変えない）。受け付けない・変わらないときは何もせず `false`。
+     * 形の持ち主は `core/CharacterPartTransformRules` の `PartTransformChange`（表の都合で型参照しない）。
+     * @param {ReadonlyArray<{id: string, values: Object}>} changes - 当てる値（計算済み）
+     * @returns {boolean} 当てたか
+     */
+    applyTransformValues(changes) {
+        return this.#commitParts((parts) => applyPartTransformValues(parts, changes));
+    }
+
+    /**
      * パーツを動かしている途中か。
      * @returns {boolean}
      */
@@ -404,7 +502,8 @@ export class CharacterPartEditor {
     /**
      * メニューの押せる・押せないの材料を返す。受け付けないときは全部偽。
      * キー名は `ShapeOrderOperation` の値と同じ。
-     * @returns {{hasSelection: boolean, canReorder: {bringToFront: boolean, bringForward: boolean, sendBackward: boolean, sendToBack: boolean}}}
+     * `canFlip` は、選んでいて表示しているパーツがあるか（反転できるか）。
+     * @returns {{hasSelection: boolean, canFlip: boolean, canReorder: {bringToFront: boolean, bringForward: boolean, sendBackward: boolean, sendToBack: boolean}}}
      */
     describeEditState() {
         const canReorder = {
@@ -414,16 +513,17 @@ export class CharacterPartEditor {
             sendToBack: this.canReorderSelected('sendToBack')
         };
         const hasSelection = this.canPlace() !== null && this.#selection.getSelectedIds().length > 0;
-        return { hasSelection, canReorder };
+        const canFlip = this.canPlace() !== null && listMovablePartIds(this.getParts(), this.#selection.getSelectedIds()).length > 0;
+        return { hasSelection, canFlip, canReorder };
     }
 
     /**
      * 取り消す。ブラウザ標準の `Ctrl`＋`Z` などを起こさないため、常に `true` を返す。
-     * 動かしている間は何もしない。
+     * 動かしている間・変形している間は何もしない。
      * @returns {boolean} 常に `true`
      */
     undo() {
-        if (this.#move !== null) {
+        if (this.#move !== null || this.#transform !== null) {
             return true;
         }
         this.#historyManager.undo();
@@ -432,11 +532,11 @@ export class CharacterPartEditor {
 
     /**
      * やり直す。ブラウザ標準の `Ctrl`＋`Y` などを起こさないため、常に `true` を返す。
-     * 動かしている間は何もしない。
+     * 動かしている間・変形している間は何もしない。
      * @returns {boolean} 常に `true`
      */
     redo() {
-        if (this.#move !== null) {
+        if (this.#move !== null || this.#transform !== null) {
             return true;
         }
         this.#historyManager.redo();
@@ -484,6 +584,7 @@ export class CharacterPartEditor {
         if (openId !== this.#lastOpenCharacterId) {
             this.#lastOpenCharacterId = openId;
             this.#move = null;
+            this.#transform = null;
             this.#selection.reset();
             this.#historyManager.clear();
             this.#notify();

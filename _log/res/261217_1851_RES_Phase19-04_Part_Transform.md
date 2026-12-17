@@ -285,7 +285,7 @@
         *   設計5のとおり `resolvePartPressAction` に4つめの引数 `frameHit` を足し、JSDoc の判定の順を直す（今の3つの引数の呼び出しはそのまま働く）。
         *   テスト：外枠のハンドル → 回転の範囲 → 本体 → 空いている所の順、`frameHit` を省いたときは今と同じ。
 
-*   [ ] タスク6: 値を当てる規則と、変形の手順（`CharacterPartEditRules`・`CharacterPartEditor`）
+*   [x] タスク6: 値を当てる規則と、変形の手順（`CharacterPartEditRules`・`CharacterPartEditor`）
     *   **監査** : あり（履歴・中身の書き方の変更）
     *   **対象ファイル** :
         *   `./js/edit/CharacterPartEditRules.js` : 更新
@@ -418,7 +418,11 @@
 
 ### タスク6: 値を当てる規則と、変形の手順（`CharacterPartEditRules`・`CharacterPartEditor`）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/edit/CharacterPartEditRules.js`：`applyPartTransformValues(parts, changes)` を足した（7つの値を `id` のパーツへ当てる。変わらないパーツは同じ参照、どれも変わらない・知らない `id` だけなら `null`）。先頭の責務定義に変形の値の当て方を足した（3行のまま）。今の `CharacterPart` の typedef は触っていない。
+    *   `js/edit/CharacterPartEditor.js`：`beginPartTransform(ids)`・`previewPartTransform(changes)`・`endPartTransform()`・`cancelPartTransform()`・`applyTransformValues(changes)`、`describeEditState().canFlip` を足した。控え `#transform`（`characterId`・`baseParts`・`parts`）を持ち、変形中は `getParts` が控えの並びを返し、`canPlace` が `null`・`undo`・`redo` は何もしない。`handleLibraryChange` で控えを捨てる。`isTransforming` などの照会は足していない。クラスの JSDoc と先頭の責務定義を直した。
+    *   テスト：`CharacterPartEditRules.test.js` に `applyPartTransformValues`、`CharacterPartEditor.transform.test.js` 新規（引く間は書かない・1件で記録して取り消し・変わらなければ記録しない・中断・変形中の undo/redo と他の変更・始められない場合・キャラクターが替わったら捨てる・`applyTransformValues`・`canFlip`）、`CharacterPartEditor.commands.test.js` の `describeEditState` の期待値に `canFlip` を足した。
+    *   `node --test`：fail 0（pass 7521）、`node tools/check-rules.js`：合格。
+    *   タスク7へ：`previewPartTransform` の `changes` は押した時点の対象の全部の値（引き始めの並びに当てる。前の `preview` に重ねない）。`endPartTransform`・`cancelPartTransform` は変形中でなければ何もせず `false`。`beginPartTransform` は `ids` のうち今の並びにあるものが1つも無いと `false`（表示・隠しの絞り込みは呼ぶ側＝`collectPartTransformFrame` の `partIds`）。
 
 ### タスク7: キャンバスの入力に拡大縮小・回転のドラッグ・`Esc`・反転を足す（`CharacterInputTracker`・`main.js`）
 *   **作業内容** :
@@ -475,3 +479,4 @@
 * **タスク4：複数の拡大縮小の `keepAspect`**：`resolvePartScaleDrag` は複数のとき引数の `keepAspect` を見ず常に真で `computeBoundsScale` を呼ぶ（設計4のとおり）。
 * **タスク4：1枚の拡大縮小の `previous`**：`computeBoundsScale` の `previous` は収めた後の符号つきの倍率（`applied`）。複数の `applied` は `{σx·m, σy·m}`。
 * **タスク4：位置の `-0`**：`buildChangedValues` が `x`・`y` に `+ 0` を足して `-0` を0にする（`rotatePointByDegrees` 経由の位置が `-0` になりうるため）。
+* **`previewPartTransform` の `changes` の意味（タスク6）**：毎回「引き始めの並び」へ当て直すので、`changes` は押した時点の値から求めた後の値（`resolvePartScaleDrag`・`resolvePartRotationDrag` の結果）をそのまま渡す。前の `preview` の結果から求め直した値を渡すと二重に掛かる。

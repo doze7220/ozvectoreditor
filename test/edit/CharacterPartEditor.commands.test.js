@@ -172,6 +172,7 @@ describe('CharacterPartEditor 重なり順・並びの適用', () => {
         assert.equal(history.canUndo(), false);
         assert.deepEqual(editor.describeEditState(), {
             hasSelection: true,
+            canFlip: true,
             canReorder: { bringToFront: false, bringForward: false, sendBackward: true, sendToBack: true }
         });
     });
@@ -269,6 +270,7 @@ describe('CharacterPartEditor 選択・保存・受け付けない場合', () =>
         assert.equal(editor.renamePart('a', 'x'), false);
         assert.deepEqual(editor.describeEditState(), {
             hasSelection: false,
+            canFlip: false,
             canReorder: { bringToFront: false, bringForward: false, sendBackward: false, sendToBack: false }
         });
     });

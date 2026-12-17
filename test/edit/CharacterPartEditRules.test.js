@@ -14,6 +14,7 @@ import {
     togglePartVisible,
     renamePart,
     buildPartNudgeGroupKey,
+    applyPartTransformValues,
 } from '../../js/edit/CharacterPartEditRules.js';
 import { ShapeOrderOperation, reorderSelected } from '../../js/edit/ShapeOrderRules.js';
 
@@ -182,5 +183,32 @@ describe('buildPartNudgeGroupKey', () => {
         assert.equal(buildPartNudgeGroupKey(['A', 'B']), buildPartNudgeGroupKey(['A', 'B']));
         assert.notEqual(buildPartNudgeGroupKey(['A']), buildPartNudgeGroupKey(['B']));
         assert.ok(buildPartNudgeGroupKey(['A']).includes('"A"'));
+    });
+});
+
+describe('applyPartTransformValues', () => {
+    const values = (extra = {}) => ({ x: 1, y: 2, rotation: 30, scaleX: 2, scaleY: 3, flipX: true, flipY: false, ...extra });
+    it('id のパーツへ7つの値を当て、ほかは同じ参照・引数を変えない', () => {
+        const parts = [part('A'), part('B')];
+        const r = applyPartTransformValues(parts, [{ id: 'A', values: values() }]);
+        assert.deepEqual(
+            { x: r[0].x, y: r[0].y, rotation: r[0].rotation, scaleX: r[0].scaleX, scaleY: r[0].scaleY, flipX: r[0].flipX, flipY: r[0].flipY },
+            values()
+        );
+        assert.equal(r[0].id, 'A');
+        assert.equal(r[1], parts[1]);
+        assert.notEqual(parts[0].rotation, 30);
+    });
+    it('値が変わらない・知らない id だけ・空の変更は null', () => {
+        const parts = [part('A', values())];
+        assert.equal(applyPartTransformValues(parts, [{ id: 'A', values: values() }]), null);
+        assert.equal(applyPartTransformValues(parts, [{ id: 'Z', values: values({ x: 99 }) }]), null);
+        assert.equal(applyPartTransformValues(parts, []), null);
+    });
+    it('変わらないパーツは同じ参照のまま、変わるパーツだけ新しくなる', () => {
+        const parts = [part('A', values()), part('B')];
+        const r = applyPartTransformValues(parts, [{ id: 'A', values: values() }, { id: 'B', values: values() }]);
+        assert.equal(r[0], parts[0]);
+        assert.notEqual(r[1], parts[1]);
     });
 });

@@ -1,5 +1,5 @@
 /**
- * 責務: キャラクターのパーツの並び・値の変更（動かす・複製・削除・重なり順・表示・名前）の結果を、状態を持たない関数として求める。
+ * 責務: キャラクターのパーツの並び・値の変更（動かす・変形の値の当て方・複製・削除・重なり順・表示・名前）の結果を、状態を持たない関数として求める。
  * import は `ShapeOrderRules` だけ。引数を書き換えず、変わらないときは `null` を返す。DOM・`core/`・`io/` を知らない。
  */
 import { reorderSelected, canReorderSelected } from './ShapeOrderRules.js';
@@ -34,6 +34,36 @@ export function applyPartOffsets(parts, origins, delta) {
         if (!origin) return part;
         return { ...part, x: origin.x + delta.dx, y: origin.y + delta.dy };
     });
+}
+
+/**
+ * 変形の7つの値のキー（`io/CharacterSerializer` の `CharacterPart` の `x`・`y`・`rotation`・`scaleX`・`scaleY`・`flipX`・`flipY`）。
+ * @type {ReadonlyArray<string>}
+ */
+const PART_TRANSFORM_KEYS = ['x', 'y', 'rotation', 'scaleX', 'scaleY', 'flipX', 'flipY'];
+
+/**
+ * `changes` の `id` のパーツへ、変形の7つの値を当てた並びを求める（ほかの要素は同じ参照。知らない `id` は無視）。
+ * 値の範囲・そろえ方は呼び出し側（計算済みの値）の責任で、ここでは丸めない。
+ * `changes` の形は `core/CharacterPartTransformRules` の `PartTransformChange`（`edit/` は `core/` を import しないため項目だけを書く）。
+ * @param {ReadonlyArray<CharacterPart>} parts パーツの並び
+ * @param {ReadonlyArray<{id: string, values: {x: number, y: number, rotation: number, scaleX: number, scaleY: number, flipX: boolean, flipY: boolean}}>} changes 当てる値
+ * @returns {CharacterPart[]|null} どのパーツも値が変わらないときは `null`
+ */
+export function applyPartTransformValues(parts, changes) {
+    const byId = new Map(changes.map((change) => [change.id, change.values]));
+    let changed = false;
+    const result = parts.map((part) => {
+        const values = byId.get(part.id);
+        if (!values || PART_TRANSFORM_KEYS.every((key) => part[key] === values[key])) return part;
+        changed = true;
+        const next = { ...part };
+        for (const key of PART_TRANSFORM_KEYS) {
+            next[key] = values[key];
+        }
+        return next;
+    });
+    return changed ? result : null;
 }
 
 /**
