@@ -24,9 +24,14 @@ export function acceptsFileDrop({ fileState, isDialogOpen }) {
 /**
  * 落としたときの動作（開く／今のキャンバスへインポート）を決める。
  * キーを `Shift` にした理由：Windows のエクスプローラーでは `Ctrl`＝コピー・`Alt`＝ショートカットの作成の意味があり、紛れるため。
- * @param {*} shiftKey ドロップのイベントの `shiftKey`。`true` のときだけインポート（`undefined`・`shiftKey` を持たないブラウザは開く）
- * @returns {'open'|'import'} 動作
+ * キャラクターエディタ（`isCharacterMode === true`）では `Shift` を見ず、いつも `'character'`（インポートが無く、読み込みは開く動作だけのため）。この決まりはこの1か所に持つ。
+ * @param {*} shiftKey ドロップのイベントの `shiftKey`。`true` のときだけインポート（`undefined`・`shiftKey` を持たないブラウザは開く）。キャラクターエディタでは見ない
+ * @param {boolean} [isCharacterMode=false] キャラクターエディタか。`true` のときだけキャラクターエディタとして扱う
+ * @returns {'open'|'import'|'character'} 動作
  */
-export function resolveFileDropMode(shiftKey) {
+export function resolveFileDropMode(shiftKey, isCharacterMode = false) {
+    if (isCharacterMode === true) {
+        return 'character';
+    }
     return shiftKey === true ? 'import' : 'open';
 }

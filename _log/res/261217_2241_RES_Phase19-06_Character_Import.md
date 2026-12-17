@@ -405,7 +405,7 @@
         *   設計15・設計1(1)(5)のとおり、キャラクターの控えと段（6.1・6.2）・空のフォルダの片付け（5.1）・一緒に読み込んだキャンバスの控え・任意の依存（`characterImporter`・`promptCharacterName`）を足す。キャラクターの段の読む順は `planDropImport` の JSDoc の決まり（タスク12）に従うだけにし、`CanvasDropImporter` の JSDoc には順を別に書かず「`planDropImport` の決まりに従う」とだけ書く。キャラクターの口が無いときは今のままであることを JSDoc に書く。`CanvasFileOperations` の `importDrop` の `options` と `#readForDrop` のキャラクターの結果・処理中の後の `#showOpenedCharacter` を足す。`CanvasLibrary` の使い手の1行を直す（呼び出し元を検索して確かめる）。
         *   テスト：設計19の `CanvasDropImporter.character` の項（今の `CanvasDropImporter`・`CanvasFileOperations.drop` のテストはそのまま通す）。
 
-*   [ ] タスク14: ドロップの動作の規則・受け口・帯（`FileDropRules`・`FileDropWiring`・`FileDropBand`）
+*   [x] タスク14: ドロップの動作の規則・受け口・帯（`FileDropRules`・`FileDropWiring`・`FileDropBand`）
     *   **監査** : あり（受け口の配線の変更）
     *   **対象ファイル** :
         *   `./js/core/FileDropRules.js` : 更新
@@ -551,7 +551,11 @@
 
 ### タスク14: ドロップの動作の規則・受け口・帯（`FileDropRules`・`FileDropWiring`・`FileDropBand`）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/core/FileDropRules.js`：`resolveFileDropMode(shiftKey, isCharacterMode = false)`。`isCharacterMode === true` のときだけ `Shift` を見ずに `'character'`（決まりはこの1か所。JSDoc に記載）。
+    *   `js/wiring/FileDropWiring.js`：任意の依存 `isCharacterMode`（既定は常に偽）を追加。帯は `resolveFileDropMode(event.shiftKey, isCharacterMode())`、`drop` は同じ値の `mode` で `onDrop(captured, mode === 'import', mode === 'character')`（ベクターエディタでは第2引数は今の `shiftKey === true` と同じ値）。クラスの JSDoc（依存・■ 判定は持たない）を直した。`isActive` の説明は「ベクターエディタが」→「ドロップを受け付けてよいか」に直した（タスク17で `main.js` が替えるため）。受け付けの判定（`isActive`＋`acceptsFileDrop`）は変えていない。
+    *   `js/palette/FileDropBand.js`：`show('character')` の文言（1行目「離すと開く」、2行目「キャラクター・キャンバスのファイルとフォルダを読み込みます（画像は読みません）」）を文言の表に追加。`'open'`・`'import'` の文は不変。
+    *   テスト：`FileDropRules.test.js` に `isCharacterMode`（`Shift` によらず `'character'`・省略／`true` 以外は今と同じ）を追加。
+    *   `node --test`：7873件 fail 0、`node tools/check-rules.js`：終了コード0。`main.js` は未変更（ドロップの受け付けはまだベクターエディタのみ）。
 
 ### タスク15: 名前のぶつかりの小窓とキャラクターパレットの「開く」（`CanvasNameConflictDialog`・`CharacterPalette`・`index.html`・`main.js`）
 *   **作業内容** :

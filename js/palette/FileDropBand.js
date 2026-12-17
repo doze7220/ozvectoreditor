@@ -5,12 +5,14 @@
 
 /**
  * 帯の文言の表（このファイルだけに持つ）。
- * @type {{ importAction: string, openAction: string, note: string }}
+ * @type {{ importAction: string, openAction: string, note: string, characterAction: string, characterNote: string }}
  */
 const BAND_TEXTS = {
     importAction: '離すと今のキャンバスへインポート',
     openAction: '離すと開く（Shift：今のキャンバスへインポート）',
-    note: '画像は下絵に、フォルダは構成ごと読み込みます'
+    note: '画像は下絵に、フォルダは構成ごと読み込みます',
+    characterAction: '離すと開く',
+    characterNote: 'キャラクター・キャンバスのファイルとフォルダを読み込みます（画像は読みません）'
 };
 
 /**
@@ -44,15 +46,20 @@ export class FileDropBand {
 
     /**
      * 帯に文言を入れて出す。
-     * @param {'open'|'import'} mode 落としたときの動作。`'import'`のときだけ1行目が「今のキャンバスへインポート」になる
+     * @param {'open'|'import'|'character'} mode 落としたときの動作。`'import'`のときだけ1行目が「今のキャンバスへインポート」、`'character'`のときは1行目・2行目ともキャラクターエディタ用の文言になる
      * @returns {void}
      */
     show(mode) {
         if (!this.#band) {
             return;
         }
-        this.#action.textContent = mode === 'import' ? BAND_TEXTS.importAction : BAND_TEXTS.openAction;
-        this.#note.textContent = BAND_TEXTS.note;
+        if (mode === 'character') {
+            this.#action.textContent = BAND_TEXTS.characterAction;
+            this.#note.textContent = BAND_TEXTS.characterNote;
+        } else {
+            this.#action.textContent = mode === 'import' ? BAND_TEXTS.importAction : BAND_TEXTS.openAction;
+            this.#note.textContent = BAND_TEXTS.note;
+        }
         this.#band.hidden = false;
     }
 

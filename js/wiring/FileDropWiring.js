@@ -27,7 +27,8 @@ import { hasDraggedFiles } from '../core/UnderlayTransferRules.js';
  *   `#depth`が0になる（ウィンドウの外へ出た・ドラッグをやめた）ときだけ隠せば点滅しない。ブラウザが`dragleave`を出さない場合（まれ）は、次に落とす・入り直すまで帯が残ることがある。
  *   `shiftKey`を持たないブラウザでは帯は「開く」のまま切り替わらない。
  *
- * ■ 判定は持たない：受け付け・動作の決定は`core/FileDropRules`、ファイルを含むかは`core/UnderlayTransferRules`が持ち、ここは結果を渡すだけ。
+ * ■ 判定は持たない：受け付け・動作の決定（`Shift`の意味・キャラクターエディタでは`Shift`を見ないこと）は`core/FileDropRules`、ファイルを含むかは`core/UnderlayTransferRules`が持ち、ここは結果を渡すだけ。
+ *   今のモードは持たず、注入の`isCharacterMode`の答えをそのまま`resolveFileDropMode`へ渡す。
  */
 export class FileDropWiring {
     /** 今ウィンドウの中にドラッグが入っている要素の数（`dragenter`−`dragleave`）。保存しない一時的な値。 */
@@ -35,19 +36,21 @@ export class FileDropWiring {
 
     /**
      * @param {Object} deps - 注入する依存
-     * @param {{ show: (mode: 'open'|'import') => void, hide: () => void }} deps.band - 引いている間の帯（`palette/FileDropBand`）
+     * @param {{ show: (mode: 'open'|'import'|'character') => void, hide: () => void }} deps.band - 引いている間の帯（`palette/FileDropBand`）
      * @param {() => Object} deps.getFileState - 一覧の状態の照会（`CanvasFileOperations.getState()`。合成後）
      * @param {(transfer: DataTransfer) => *} deps.captureDrop - 落とした物の同期の取り出し（`io/DroppedItemReader.captureDroppedItems`）
-     * @param {(captured: *, shiftKey: boolean) => *} deps.onDrop - 取り出した物の読み込みの開始（`CanvasFileOperations.importDrop`。戻り値は待たない）
-     * @param {() => boolean} [deps.isActive] - 今、ベクターエディタが働いてよいかの照会。省くと常に真。偽の間も`preventDefault`・`dropEffect`・`#depth`の数え方は同じで、
+     * @param {(captured: *, shiftKey: boolean, isCharacterMode: boolean) => *} deps.onDrop - 取り出した物の読み込みの開始（`CanvasFileOperations.importDrop`。戻り値は待たない）。
+     *     第2引数は動作が`'import'`のときだけ真（ベクターエディタでは今までの`shiftKey`と同じ値）、第3引数は動作が`'character'`のときだけ真
+     * @param {() => boolean} [deps.isActive] - 今、ドロップを受け付けてよいかの照会。省くと常に真。偽の間も`preventDefault`・`dropEffect`・`#depth`の数え方は同じで、
      *     帯を出さず・取り出さず・読まない（受け付けるかの2か所＝帯と`drop`で同じ結果を使う）
-     * @throws {Error} `band`が無い・`show`/`hide`が関数でない、または他の依存が関数でない（`isActive`は渡されたときだけ検査）とき
+     * @param {() => boolean} [deps.isCharacterMode] - 今、キャラクターエディタかの照会。省くと常に偽。真の間は`Shift`を見ず、動作が`'character'`になる
+     * @throws {Error} `band`が無い・`show`/`hide`が関数でない、または他の依存が関数でない（`isActive`・`isCharacterMode`は渡されたときだけ検査）とき
      */
-    constructor({ band, getFileState, captureDrop, onDrop, isActive = () => true } = {}) {
+    constructor({ band, getFileState, captureDrop, onDrop, isActive = () => true, isCharacterMode = () => false } = {}) {
         if (!band || typeof band.show !== 'function' || typeof band.hide !== 'function'
             || typeof getFileState !== 'function' || typeof captureDrop !== 'function' || typeof onDrop !== 'function'
-            || typeof isActive !== 'function') {
-            throw new Error('FileDropWiring: band（show・hide）・getFileState・captureDrop・onDrop は必須で、isActive は関数である必要があります');
+            || typeof isActive !== 'function' || typeof isCharacterMode !== 'function') {
+            throw new Error('FileDropWiring: band（show・hide）・getFileState・captureDrop・onDrop は必須で、isActive・isCharacterMode は関数である必要があります');
         }
 
         /**
@@ -67,7 +70,7 @@ export class FileDropWiring {
         const refreshBand = (event) => {
             const accepted = isAccepted();
             if (accepted) {
-                band.show(resolveFileDropMode(event.shiftKey));
+                band.show(resolveFileDropMode(event.shiftKey, isCharacterMode()));
             } else {
                 band.hide();
             }
@@ -110,8 +113,9 @@ export class FileDropWiring {
             if (!isAccepted()) {
                 return;
             }
+            const mode = resolveFileDropMode(event.shiftKey, isCharacterMode());
             const captured = captureDrop(event.dataTransfer);
-            onDrop(captured, event.shiftKey === true);
+            onDrop(captured, mode === 'import', mode === 'character');
         });
     }
 }

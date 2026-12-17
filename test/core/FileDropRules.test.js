@@ -33,3 +33,16 @@ test('resolveFileDropMode: true だけ import、それ以外は open', () => {
     assert.equal(resolveFileDropMode(undefined), 'open');
     assert.equal(resolveFileDropMode(1), 'open');
 });
+
+test('resolveFileDropMode: isCharacterMode が true なら Shift によらず character', () => {
+    assert.equal(resolveFileDropMode(true, true), 'character');
+    assert.equal(resolveFileDropMode(false, true), 'character');
+    assert.equal(resolveFileDropMode(undefined, true), 'character');
+});
+
+test('resolveFileDropMode: isCharacterMode の省略・true 以外は今までと同じ', () => {
+    assert.equal(resolveFileDropMode(true, false), 'import');
+    assert.equal(resolveFileDropMode(false, undefined), 'open');
+    assert.equal(resolveFileDropMode(true, 1), 'import');
+    assert.equal(resolveFileDropMode(false, 'true'), 'open');
+});
