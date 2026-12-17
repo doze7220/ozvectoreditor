@@ -1,5 +1,5 @@
 /**
- * 責務：キャラクターパレット（キャラクターエディタの右のパネル`#character-list-panel`。開いているプロジェクトの行とプロジェクトの一覧（▾）・キャラクターの一覧・開く・名前の変更（名前のダブルクリックで出る行の中の名前の欄）・書き出し（📤）・削除・＋キャラクター・書き出していない変更の印・保存の問題と一覧の管理と書き出しの知らせの表示）のDOM操作を担う自己完結UI部品。
+ * 責務：キャラクターパレット（キャラクターエディタの右のパネル`#character-list-panel`。開いているプロジェクトの行とプロジェクトの一覧（▾）・キャラクターの一覧・開く・名前の変更（名前のダブルクリックで出る行の中の名前の欄）・書き出し（📤）・削除・＋キャラクター・書き出していない変更の印・保存の問題と一覧の管理と書き出し・開くの知らせの表示・開く（ファイルを選ぶ欄）・名前の入力）のDOM操作を担う自己完結UI部品。
  * 操作の実行・ロックの判定・名前の欄のキーと2回の押下の判定は、注入されたコールバック・規則の関数へ委譲する。
  */
 
@@ -65,6 +65,23 @@ function buildCharacterIncompleteMessage(notice) {
     return sentences.join('。');
 }
 
+/**
+ * キャラクターファイルを開いたときの知らせ`characterReadIncomplete`の文を作る。見つからないパーツ（`missingPartNames`）→読めずに捨てたパーツ（`droppedCount`）の順に「。」でつなぐ。
+ * どちらも無ければ空文字列。
+ * @param {FileNotice} notice `kind`が`characterReadIncomplete`の知らせ
+ * @returns {string} 表示用の文
+ */
+function buildCharacterReadIncompleteMessage(notice) {
+    const sentences = [];
+    if (Array.isArray(notice.missingPartNames) && notice.missingPartNames.length > 0) {
+        sentences.push(`見つからないパーツがあります：${joinNoticeNames(notice.missingPartNames)}`);
+    }
+    if (typeof notice.droppedCount === 'number' && notice.droppedCount > 0) {
+        sentences.push(`読めないパーツ（${notice.droppedCount}個）を読み込みませんでした。`);
+    }
+    return sentences.join('。');
+}
+
 /** 書き出しの知らせに並べる名前の上限（超えた分は「ほかn個」にまとめる。`CanvasPalette`のzipの知らせの上限と同じ値にすること）。 */
 const NOTICE_NAME_LIMIT = 5;
 
@@ -98,11 +115,18 @@ function joinNoticeCharacters(entries, namesKey) {
 
 /**
  * 書き出しの知らせ（`fileNotice`）の種類ごとの、パネル内の表示（`#character-file-notice`）の文言を作る関数の対応表。
- * `zipIncomplete`・`zipExportFailed`の文は`CanvasPalette`の同じ種類の文と同じ（二重に持つ。文を変えるときは両方を揃えること）。
+ * `zipIncomplete`・`zipExportFailed`と、キャンバスのファイルを開いたときの写し（`readFailed`・`partialRead`）・キャラクターを開けなかった知らせ（`characterVersionUnsupported`・`characterUnavailable`・`characterOpenFailed`）の文は
+ * `CanvasPalette`の同じ種類の文と同じ（二重に持つ。文を変えるときは両方を揃えること）。
  * 対応表はこのファイルにのみ持つ（`CharacterFileOperations`は種類と名前の並びのみを返し、文言を知らない）。
  * @type {Readonly<Record<string, (notice: FileNotice) => string>>}
  */
 const FILE_NOTICE_MESSAGES = Object.freeze({
+    characterReadIncomplete: (notice) => buildCharacterReadIncompleteMessage(notice),
+    readFailed: (notice) => `${notice.fileName ?? ''} を読み込めませんでした。本アプリで出力したJS（.js）、または作業ファイル（.ozve.json）か確認してください。`,
+    partialRead: (notice) => `${notice.fileName ?? ''} の一部の図形（${notice.skippedCount}個）を読み込めませんでした。`,
+    characterVersionUnsupported: (notice) => `${notice.fileName ?? ''} は新しい版のキャラクターのファイルのため、読み込めません。エディタを新しくしてください。`,
+    characterUnavailable: (notice) => `ブラウザに保存できないため、${notice.fileName ?? ''} のキャラクターを開けません。`,
+    characterOpenFailed: (notice) => `${notice.fileName ?? ''} のキャラクターを開けませんでした。`,
     characterExportBlocked: (notice) => `同じ名前のキャンバスがあるため書き出せません：${joinNoticeNames(notice.canvasNames)}`,
     characterExportIncomplete: (notice) => buildCharacterIncompleteMessage(notice),
     characterExportFailed: () => 'キャラクターの書き出しに失敗しました。',
@@ -121,11 +145,14 @@ const LOADING_TEXT = '読み込み中…';
  */
 
 /**
- * 書き出しの知らせ。`js/edit/CharacterFileOperations.js`のtypedef`CharacterFileNotice`と同じ内容であり、形を変える場合は両方を揃えること。
+ * 書き出し・開くの知らせ。`js/edit/CharacterFileOperations.js`のtypedef`CharacterFileNotice`と同じ内容であり、形を変える場合は両方を揃えること。
  * @typedef {Object} FileNotice
- * @property {'characterExportBlocked'|'characterExportIncomplete'|'characterExportFailed'|'zipIncomplete'|'zipExportFailed'} kind 知らせの種類
+ * @property {'characterExportBlocked'|'characterExportIncomplete'|'characterExportFailed'|'zipIncomplete'|'zipExportFailed'|'characterReadIncomplete'|'readFailed'|'partialRead'|'characterVersionUnsupported'|'characterUnavailable'|'characterOpenFailed'} kind 知らせの種類
+ * @property {string} [fileName] 開いたファイルの名前（`characterReadIncomplete`以外の「開く」の知らせ）
+ * @property {number} [skippedCount] 読めなかった図形の数（`partialRead`のみ）
+ * @property {number} [droppedCount] 読めずに捨てたパーツの数（`characterReadIncomplete`のみ）
  * @property {string[]} [canvasNames] 書き出せない・全部を入れられなかったキャンバスの名前
- * @property {string[]} [missingPartNames] 絵が読めず描かれないパーツの名前（`characterExportIncomplete`のみ）
+ * @property {string[]} [missingPartNames] 絵が読めず描かれないパーツの名前（`characterExportIncomplete`）、または見つからないパーツの名前（`characterReadIncomplete`）
  * @property {Array<{characterName: string, canvasNames: string[]}>} [blockedCharacters] 同じ名前のキャンバスがあってzipに入れなかったキャラクター（`zipIncomplete`のみ）
  * @property {Array<{characterName: string, partNames: string[]}>} [missingParts] 入れたキャラクターのうち、絵が読めず描かれないパーツ（`zipIncomplete`のみ）
  */
@@ -168,6 +195,7 @@ const LOADING_TEXT = '読み込み中…';
  * @property {(id: string) => *} onDelete 削除の確認の小窓で「OK」が押されたとき、そのキャラクターを削除する（`CharacterLibrary.deleteCharacter`）
  * @property {() => *} onCreate 下端の「＋キャラクター」が押されたとき、キャラクターを作る（`CharacterLibrary.createCharacter`。メニューの新規キャラクターと同じ処理）
  * @property {(id: string) => *} onSwitchProject プロジェクトの一覧（▾）で開いているもの以外の項目が押されたとき、そのプロジェクトへ切り替える（`main.js`が`CharacterFileOperations.switchProject`へ渡す。書き出しの処理中はそこで断り、ほかは`CharacterLibrary.switchProject`へ渡す）
+ * @property {(file: File) => *} onOpenFile 「開く」のファイル選択（`#character-open-file-input`）でファイルが選ばれたとき、そのファイルを開く（`main.js`が`CharacterFileOperations.openFile`へ渡す）。戻り値は待たない
  * @property {(id: string) => *} onExport 行の📤が押されたとき、そのキャラクターをJS（.js）で書き出す（`CharacterFileOperations.exportCharacter`）。戻り値は待たない
  * @property {(state: CharacterPaletteState) => boolean} isManageLocked ＋キャラクター・行の📤・🗑・名前の欄を押せない状態にするかを決める規則
  *     （`main.js`が`core/MenuItemRules.isCanvasManageLocked`を渡す。メニューの新規キャラクターと同じ関数。名前の欄を出すか（名前のダブルクリックから）も直近の`render`のこの結果で決める）
@@ -207,6 +235,8 @@ const LOADING_TEXT = '読み込み中…';
  *   - 欄を出している間の`render`は、行を動かさず、欄を閉じるまで一覧の作り直しを延ばす（フォルダとドラッグが無いので、これで足りる）。対象の行が無くなった・`loading`が真なら、確定せずに欄を除いてから作り直す（何も呼ばない）。
  *     延ばした作り直しは、欄を閉じるとき（出口の`#finishNameEdit`）に、最後に受け取った状態で行う。一覧以外（プロジェクトの行・知らせ・＋キャラクター）は延ばさない。
  *   - 下端の「＋キャラクター」（`#character-list-add`）：`click`で`blur()`してから`onCreate()`。
+ *   - 「開く」：公開メソッド`openFilePicker()`が非表示の`#character-open-file-input`の`click()`を呼ぶ（メニューの項目から同期的に呼ばれる）。`change`で選ばれたファイルを取り出して`onOpenFile(file)`へ渡す（`CanvasPalette`と同じ）。
+ *     名前の入力は公開メソッド`promptCharacterName(initialName)`（`window.prompt`。取りやめは`null`）。判定・手順は持たない。
  *   - 上のプロジェクトの行（`#character-project-bar`。［▾名前］だけ。📤・🗑・名前の欄は無い）：`state.project`から名前（`#character-project-label`の`textContent`と名前のボタンの`title`。`null`なら空）を書く。
  *     名前のボタンは`project`が`null`のときだけ押せない。
  *
@@ -263,6 +293,12 @@ export class CharacterPalette {
      * @private
      */
     #addButton = null;
+
+    /**
+     * @type {HTMLInputElement|null} 「開く」の非表示の`input type="file"`（`#character-open-file-input`）。見つからなければnull。
+     * @private
+     */
+    #openFileInput = null;
 
     /**
      * @type {HTMLElement|null} プロジェクトの行（`#character-project-bar`）。見つからなければnull。
@@ -415,13 +451,13 @@ export class CharacterPalette {
      * コールバックが関数でなければ`Error`を投げる。要素が1つでも欠ける場合は`console.warn`で報告し、配線しない。
      * @param {HTMLElement|null} rootElement キャラクターパレットのルート要素（`#character-list-panel`）
      * @param {CharacterPaletteActions} actions 操作コールバック群
-     * @throws {Error} `onOpen`・`onRename`・`onDelete`・`onCreate`・`onSwitchProject`・`onExport`・`isManageLocked`・`resolveNameEditKey`・`isDoublePress`のいずれかが関数でない場合
+     * @throws {Error} `onOpen`・`onRename`・`onDelete`・`onCreate`・`onSwitchProject`・`onOpenFile`・`onExport`・`isManageLocked`・`resolveNameEditKey`・`isDoublePress`のいずれかが関数でない場合
      */
     constructor(rootElement, actions) {
-        const { onOpen, onRename, onDelete, onCreate, onSwitchProject, onExport, isManageLocked, resolveNameEditKey, isDoublePress } = actions || {};
-        const callbacks = { onOpen, onRename, onDelete, onCreate, onSwitchProject, onExport, isManageLocked, resolveNameEditKey, isDoublePress };
+        const { onOpen, onRename, onDelete, onCreate, onSwitchProject, onOpenFile, onExport, isManageLocked, resolveNameEditKey, isDoublePress } = actions || {};
+        const callbacks = { onOpen, onRename, onDelete, onCreate, onSwitchProject, onOpenFile, onExport, isManageLocked, resolveNameEditKey, isDoublePress };
         if (Object.values(callbacks).some((callback) => typeof callback !== 'function')) {
-            throw new Error('CharacterPalette: onOpen / onRename / onDelete / onCreate / onSwitchProject / onExport / isManageLocked / resolveNameEditKey / isDoublePress には関数を指定してください。');
+            throw new Error('CharacterPalette: onOpen / onRename / onDelete / onCreate / onSwitchProject / onOpenFile / onExport / isManageLocked / resolveNameEditKey / isDoublePress には関数を指定してください。');
         }
         this.#actions = callbacks;
 
@@ -431,15 +467,16 @@ export class CharacterPalette {
             this.#nameNoticeElement = rootElement.querySelector('#character-name-notice');
             this.#fileNoticeElement = rootElement.querySelector('#character-file-notice');
             this.#addButton = rootElement.querySelector('#character-list-add');
+            this.#openFileInput = rootElement.querySelector('#character-open-file-input');
             this.#projectBar = rootElement.querySelector('#character-project-bar');
             this.#projectNameButton = rootElement.querySelector('#character-project-name');
             this.#projectLabel = rootElement.querySelector('#character-project-label');
             this.#projectMenu = rootElement.querySelector('#character-project-menu');
             this.#projectBackdrop = rootElement.querySelector('#character-project-backdrop');
         }
-        if (!this.#listElement || !this.#noticeElement || !this.#nameNoticeElement || !this.#fileNoticeElement || !this.#addButton
+        if (!this.#listElement || !this.#noticeElement || !this.#nameNoticeElement || !this.#fileNoticeElement || !this.#addButton || !this.#openFileInput
             || !this.#projectBar || !this.#projectNameButton || !this.#projectLabel || !this.#projectMenu || !this.#projectBackdrop) {
-            console.warn('CharacterPalette: キャラクターパレットの要素（#character-list / #character-notice / #character-name-notice / #character-file-notice / #character-list-add / #character-project-bar / #character-project-name / #character-project-label / #character-project-menu / #character-project-backdrop）が見つかりません。配線しません。');
+            console.warn('CharacterPalette: キャラクターパレットの要素（#character-list / #character-notice / #character-name-notice / #character-file-notice / #character-list-add / #character-open-file-input / #character-project-bar / #character-project-name / #character-project-label / #character-project-menu / #character-project-backdrop）が見つかりません。配線しません。');
             return;
         }
 
@@ -453,6 +490,16 @@ export class CharacterPalette {
         this.#addButton.addEventListener('click', () => {
             this.#addButton.blur();
             void this.#actions.onCreate();
+        });
+        this.#openFileInput.addEventListener('change', () => {
+            const input = this.#openFileInput;
+            const file = input.files?.[0] ?? null;
+            // 同じファイルを続けて選んでも毎回changeが起きるよう空にする（Fileはリセット後も有効。CanvasPaletteと同じ）
+            input.value = '';
+            input.blur();
+            if (file) {
+                void this.#actions.onOpenFile(file);
+            }
         });
         this.#projectNameButton.addEventListener('click', () => {
             this.#projectNameButton.blur();
@@ -527,6 +574,28 @@ export class CharacterPalette {
         const fileMessage = fileNotice != null && Object.hasOwn(FILE_NOTICE_MESSAGES, fileNotice.kind) ? FILE_NOTICE_MESSAGES[fileNotice.kind](fileNotice) : '';
         this.#fileNoticeElement.textContent = fileMessage;
         this.#fileNoticeElement.hidden = fileMessage === '';
+    }
+
+    /**
+     * 「開く」のファイル選択の小窓を開く（非表示の`#character-open-file-input`の`click()`を同期的に呼ぶだけ。`accept`はキャンバスの「開く」と同じ）。
+     * ブラウザの利用者操作の中で呼ぶこと（メニューの項目の`click`から同期的に呼ばれる）。配線していなければ何もしない。
+     * 選ばれたファイルは`change`で取り出し、`onOpenFile(file)`へ渡す（戻り値は待たない。キャンセルでは何も呼ばない）。
+     * @returns {void}
+     */
+    openFilePicker() {
+        if (!this.#isWired) {
+            return;
+        }
+        this.#openFileInput.click();
+    }
+
+    /**
+     * キャラクターの名前の入力欄（`window.prompt`）を出す。ファイルから開くとき名前がぶつかって［リネーム］を選んだときの新しい名前の入力に使う。
+     * @param {string} initialName 欄の初めの値（提案する名前）
+     * @returns {string|null} 入力された文字列（未加工）。取りやめなら`null`
+     */
+    promptCharacterName(initialName) {
+        return window.prompt('キャラクター名を入力してください', initialName);
     }
 
     /**

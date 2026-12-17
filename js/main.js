@@ -1892,6 +1892,7 @@ document.addEventListener('DOMContentLoaded', () => {
         onDelete: (id) => characterLibrary.deleteCharacter(id),
         onCreate: () => characterLibrary.createCharacter(),
         onSwitchProject: (id) => characterFileOperations.switchProject(id),
+        onOpenFile: (file) => characterFileOperations.openFile(file),
         onExport: (id) => characterFileOperations.exportCharacter(id),
         isManageLocked: isCanvasManageLocked,
         resolveNameEditKey,

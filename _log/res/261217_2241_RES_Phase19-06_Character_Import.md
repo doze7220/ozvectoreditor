@@ -416,7 +416,7 @@
         *   設計16のとおり。`isCharacterMode` は任意で、渡されないときは今と同じ（`main.js` はまだ変えないので、このタスクの後もキャラクターエディタではドロップを受けない）。
         *   テスト：設計19の `FileDropRules` の項。
 
-*   [ ] タスク15: 名前のぶつかりの小窓とキャラクターパレットの「開く」（`CanvasNameConflictDialog`・`CharacterPalette`・`index.html`・`main.js`）
+*   [x] タスク15: 名前のぶつかりの小窓とキャラクターパレットの「開く」（`CanvasNameConflictDialog`・`CharacterPalette`・`index.html`・`main.js`）
     *   **監査** : あり（UI 部品と配線の変更）
     *   **対象ファイル** :
         *   `./js/palette/CanvasNameConflictDialog.js` : 更新
@@ -559,7 +559,11 @@
 
 ### タスク15: 名前のぶつかりの小窓とキャラクターパレットの「開く」（`CanvasNameConflictDialog`・`CharacterPalette`・`index.html`・`main.js`）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/palette/CanvasNameConflictDialog.js`：`ask`・`askWithApplyToRest` に任意の `itemKind`（`'canvas'` 既定・`'character'`）。見出し（`#canvas-conflict-title`）と文を文言の表 `ITEM_KIND_TEXTS` から入れる（未知の種類・省略は今のキャンバスの文言）。見出しの要素を要る要素に加えた（`index.html` に元からある）。責務定義・JSDoc を直した。
+    *   `js/palette/CharacterPalette.js`：`#character-open-file-input` と `openFilePicker()`・`change` の配線（`CanvasPalette` と同じ形）、必須の注入 `onOpenFile(file)`、`promptCharacterName(initialName)`（`window.prompt('キャラクター名を入力してください', initialName)`）、`FILE_NOTICE_MESSAGES` に `characterReadIncomplete`（見つからないパーツ（5個まで・「、ほかn個」）と「読めないパーツ（n個）を読み込みませんでした。」を「。」でつなぐ）と写す5つ（`readFailed`・`partialRead`・`characterVersionUnsupported`・`characterUnavailable`・`characterOpenFailed`。`CanvasPalette` と同じ文）。`FileNotice` の typedef・先頭の責務定義・クラスの JSDoc を直した。
+    *   `index.html`：`#character-list-panel` に `#character-open-file-input`（`hidden`、`accept` はキャンバスの「開く」と同じ）とパネルの説明コメント。
+    *   `js/main.js`：`CharacterPalette` の `onOpenFile: (file) => characterFileOperations.openFile(file)` だけ。
+    *   テストは置かない（DOM）。`node --test`：7873件 fail 0、`node tools/check-rules.js`：終了コード0。
 
 ### タスク16: 「開く」のつなぎとメニュー（`main.js`・`CharacterMenuItemRules`・`MenuItemRules`）
 *   **作業内容** :
@@ -594,6 +598,8 @@
 *   **開発資料の更新予定（タスク7）**：影響なし（責務の持ち主の行は2章の更新予定（タスク8）の範囲内）。
 *   **タスク8の注意（`CharacterCanvasLink`）**：`keepMarks` の例外は `console.warn` だけにして、つないだ結果（真）は返す。`openCharacterName` が取れないときの名前は `''`（`keepMarks` は名前を指紋に使うため、`characterLibrary.getState` を持つ実物を前提とする）。
 *   **開発資料の更新予定（タスク8）**：影響なし（2章の更新予定の「絵が無いパーツを後からつなぐ手順」の行の範囲内）。
+*   **タスク15の注意**：「開く」の `openFilePicker()` はメニューにまだつながっていない（タスク16）。`characterReadIncomplete` の文の「見つからないパーツ」と「読めないパーツ」は、どちらも無ければ空文字列（知らせは出ない）。`CharacterPalette` の写しの文5つは `CanvasPalette` と二重に持つ（両方の JSDoc に「揃えること」を書いた）。
+*   **開発資料の更新予定（タスク15）**：影響なし。
 *   **目視確認（テストプレイ）**：両方のモードの「開く」で `+hero.js` を開く（名前のぶつかりの小窓の文言・上書き・リネーム・キャンセル・切り替わり・知らせ）、一式のzipを解凍したフォルダ・プロジェクトのzipを解凍したフォルダを両方のモードで落とす（包みのフォルダ・キャラクターの一覧・開くキャラクター・同じプロジェクトへ読み直したときに空のフォルダが残らないこと）、キャラクターエディタで画像を落とす・`Shift` を押して落とす（帯の文言）、ベクターエディタで `Shift` を押してキャラクターファイルを落とす・インポートで選ぶ、絵が無いパーツのあるキャラクターを開いた後に同じ名前のキャンバスを読み込む・作る・名前を変える（キャラクターエディタで出したときにつながり、`*` の有無が変わらないこと）。
 *   **タスク9の注意（`CharacterImporter`）**：`fileIO` は `DocumentFileIO` のインスタンス（`toCharacterName` はインスタンスメソッド）を渡す。`readFilePart` が `null` を返したパーツ（呼ぶ側が空でない識別子を渡すので起きない）は黙って飛ばし、`droppedCount` には数えない。`showOpenedCharacter` は切り替えを試みたら（例外でも）真を返す。リネームの答えの名前でもぶつかるときは、`resolveConflict` をもう一度呼ぶ（ドロップの「残りも同じにする」で同じ名前を返し続けると、番号付きの名前を返す `suggestion` の側で解決する前提）。上書きの名前は前からあるキャラクターの名前（`conflict.name`）を返す。
 *   **開発資料の更新予定（タスク9）**：影響なし（2章の更新予定の「キャラクターファイルの読み込みの手順 → `CharacterImporter`」の行の範囲内）。
