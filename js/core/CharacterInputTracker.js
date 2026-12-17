@@ -1,6 +1,6 @@
 /**
- * 責務: キャラクターエディタのキャンバスの入力（選ぶ・範囲選択・引いて動かす（`Alt`で複製）・ホバー・カーソルの形・画面の移動・ホイールのズーム・`Space`・ツールの選択）を受け、`ViewTransform`・注入先へ伝える。パーツのダブルクリックを注入へ渡す。
- * 変形（回転・拡大縮小）は持たない。ベクターの図形・`VectorModel`は知らない。
+ * 責務: キャラクターエディタのキャンバスの入力（選ぶ・範囲選択・引いて動かす（`Alt`で複製）・外枠のハンドルと回転の範囲のドラッグ・反転・ホバー・カーソルの形・画面の移動・ホイールのズーム・`Space`・ツールの選択）を受け、`ViewTransform`・注入先へ伝える。
+ * パーツのダブルクリックを注入へ渡す。変形の値の計算は`CharacterPartTransformRules`、並びの更新・履歴は注入先が持つ。ベクターの図形・`VectorModel`は知らない。
  */
 
 import { OperationMode, InputState } from './InputModes.js';
@@ -12,8 +12,12 @@ import { resolveSceneCursor } from './CursorShapeRules.js';
 import { findPartAt, findPartsInRect } from './CharacterPartRules.js';
 import { isDoublePress } from './DoublePressRules.js';
 import { resolveUserClickSelection, resolveMarqueeSelection, invertSelection } from './SelectionRules.js';
-import { resolvePartPressAction, resolvePartMoveDelta, listCanvasSelectablePartIds } from './CharacterPartSelectRules.js';
+import { resolvePartPressAction, resolvePartMoveDelta, listCanvasSelectablePartIds, pickSelectedParts } from './CharacterPartSelectRules.js';
 import { resolveUnitSnapStep } from './UnitSnapRules.js';
+import {
+    collectPartTransformFrame, hitTestPartTransformFrame, orientPartCursorScene,
+    resolvePartScaleDrag, resolvePartRotationDrag, resolvePartFlip,
+} from './CharacterPartTransformRules.js';
 
 /**
  * パーツを引く・範囲選択を始める移動量の閾値（スクリーンのCSSピクセル）。`InputTracker`の`DRAG_START_THRESHOLD`（3）と同じ値
@@ -35,13 +39,17 @@ const CHARACTER_OPERATION_MODES = Object.freeze([OperationMode.SELECT, Operation
  * `keyup`・`blur`は止めない（押したまま切り替えて切り替え先で離したとき、控えが残らないようにするため。離す側は控えを解くだけ）。
  * キャンバス要素の購読（`mousedown`・`wheel`）は、要素ごと隠れる（`visibility: hidden`）ので止めない。
  * ドラッグは`DragTracker`で、画面の移動は閾値0（差分を`ViewTransform.panBy`へ渡す）、パーツを引く・範囲選択は閾値3px（`PART_DRAG_THRESHOLD`・クリック抑止`'whenMoved'`）。
- * ドラッグは同時に1つだけで、押した時点で種類（画面の移動・パーツを引く・範囲選択）が決まる。
+ * ドラッグは同時に1つだけで、押した時点で種類（画面の移動・パーツを引く・範囲選択・拡大縮小・回転）が決まる。
  * パーツのダブルクリック：画面の移動でない左の押下で`findPartAt`（当たりの規則）を引き、押下の記録を`isDoublePress`（`DoublePressRules`）で前の記録と比べ、真なら注入の`onPartDoublePress(hit)`を呼ぶ。
  * ブラウザの`dblclick`は使わない（名前のダブルクリックと同じ規則・同じ間と距離）。開く手順は持たない（注入先）。
  *
- * パーツの選ぶ・動かす：選択のツールの左の押下で`findPartAt`→ダブルクリックの判定→`resolvePartPressAction`（`CharacterPartSelectRules`）の順に決める。
- * 選ぶ・動かす・範囲選択は持ち、変形（回転・拡大縮小）は持たない。選択の変化は`selection`を変えるだけで、履歴にも保存にも入れない。
- * 動かす手順（中身の更新・履歴）は注入の`beginPartMove`・`previewPartMove`・`endPartMove`（持ち主は`CharacterPartEditor`）。ホバーは`selection.setHoveredId`、範囲の矩形は`selection.setMarqueeRect`。
+ * パーツの選ぶ・動かす・変形：選択のツールの左の押下で、先に変形の外枠（`collectPartTransformFrame`・`hitTestPartTransformFrame`）のハンドル・回転の範囲に当たるかを調べ、当たれば変形のドラッグを始める
+ * （ダブルクリックの記録は捨てる）。当たらなければ`findPartAt`→ダブルクリックの判定→`resolvePartPressAction`（`CharacterPartSelectRules`）の順に決める。
+ * 選択の変化は`selection`を変えるだけで、履歴にも保存にも入れない。
+ * 動かす手順（中身の更新・履歴）は注入の`beginPartMove`・`previewPartMove`・`endPartMove`、変形の手順は`beginPartTransform`・`previewPartTransform`・`endPartTransform`・`cancelPartTransform`、
+ * 1回で当てる変更（反転）は`applyPartTransformValues`（持ち主はどれも`CharacterPartEditor`）。ホバーは`selection.setHoveredId`、範囲の矩形は`selection.setMarqueeRect`。
+ * 変形のドラッグ：押した時点の外枠・対象の値の写し・ハンドル名／角・押した位置を控え、追従のたびに`resolvePartScaleDrag`・`resolvePartRotationDrag`の結果（押した時点の値から求めた後の値）を`previewPartTransform`へ渡す。
+ * `Esc`・`blur`・ツールの切り替えでは`cancelPartTransform`（引き始めに戻し、記録しない）。
  */
 export class CharacterInputTracker {
     /** @type {HTMLCanvasElement} */
@@ -107,8 +115,47 @@ export class CharacterInputTracker {
     /** @type {() => boolean} パーツを動かすのを終える口 */
     #endPartMove;
 
-    /** @type {'move'|'marquee'|null} 左のドラッグの種類（押した時点で決まり、離す・中断で`null`へ戻る） */
+    /** @type {(ids: string[]) => boolean} 変形を始める口 */
+    #beginPartTransform;
+
+    /** @type {(changes: Array<{id: string, values: Object}>) => boolean} 引く間の並びを作り直す口（変形） */
+    #previewPartTransform;
+
+    /** @type {() => boolean} 変形を終える口（1件で確定） */
+    #endPartTransform;
+
+    /** @type {() => boolean} 変形を引き始めに戻す口（記録しない） */
+    #cancelPartTransform;
+
+    /** @type {(changes: Array<{id: string, values: Object}>) => boolean} 1回で値を当てる口（反転） */
+    #applyPartTransformValues;
+
+    /** @type {'move'|'marquee'|'scale'|'rotate'|null} 左のドラッグの種類（押した時点で決まり、離す・中断で`null`へ戻る） */
     #dragKind = null;
+
+    /** @type {import('./CharacterPartTransformRules.js').PartTransformFrame|null} 変形のドラッグの、押した時点の外枠 */
+    #transformFrame = null;
+
+    /** @type {Array<Object>} 変形のドラッグの、押した時点の対象のパーツの値の写し */
+    #transformParts = [];
+
+    /** @type {string|null} 拡大縮小で引いているハンドル名（向きの座標の名前） */
+    #transformHandle = null;
+
+    /** @type {string|null} 回転で押した角の名前 */
+    #transformCorner = null;
+
+    /** @type {{scaleX: number, scaleY: number}} 拡大縮小の直前の倍率（`resolvePartScaleDrag`の`previous`） */
+    #transformPrevious = { scaleX: 1, scaleY: 1 };
+
+    /** @type {number} 回転の直前の丸めない角度（`resolvePartRotationDrag`の`previousRaw`） */
+    #transformPreviousRaw = 0;
+
+    /** @type {number} 回転の今当てている角度（ラジアン） */
+    #transformAngle = 0;
+
+    /** @type {boolean} `beginPartTransform`が受け付けられたか（偽なら以後の移動で何もしない） */
+    #transformBegun = false;
 
     /** @type {{x: number, y: number}|null} 押した位置（キャラクターの座標） */
     #pressWorld = null;
@@ -125,7 +172,7 @@ export class CharacterInputTracker {
     /** @type {MouseEvent|null} 最後の追従のイベント（ドラッグ中のホイールのズームの後に求め直す） */
     #lastFollowEvent = null;
 
-    /** @type {{action: ({type: string}|null), bodyId: string|null, duplicates: boolean}|null} カーソル位置で押したら起きること（待機中のカーソルの形の材料。位置が不明なら`null`） */
+    /** @type {{action: ({type: string}|null), bodyId: string|null, duplicates: boolean, rotation: number}|null} カーソル位置で押したら起きること（待機中のカーソルの形の材料。`rotation`は当たった外枠の向き（度）。位置が不明なら`null`） */
     #pointerPress = null;
 
     /**
@@ -144,10 +191,16 @@ export class CharacterInputTracker {
      * @param {(options: {duplicate: boolean}) => boolean} [assist.beginPartMove] パーツを動かし始める口（`CharacterPartEditor.beginPartMove`）
      * @param {(delta: {dx: number, dy: number}) => boolean} [assist.previewPartMove] 引く間の並びを作り直す口（`CharacterPartEditor.previewPartMove`）
      * @param {() => boolean} [assist.endPartMove] パーツを動かすのを終える口（`CharacterPartEditor.endPartMove`）
+     * @param {(ids: string[]) => boolean} [assist.beginPartTransform] 変形を始める口（`CharacterPartEditor.beginPartTransform`）
+     * @param {(changes: Array<{id: string, values: Object}>) => boolean} [assist.previewPartTransform] 引く間の並びを作り直す口（`CharacterPartEditor.previewPartTransform`）
+     * @param {() => boolean} [assist.endPartTransform] 変形を終える口（`CharacterPartEditor.endPartTransform`）
+     * @param {() => boolean} [assist.cancelPartTransform] 変形を引き始めに戻す口（`CharacterPartEditor.cancelPartTransform`）
+     * @param {(changes: Array<{id: string, values: Object}>) => boolean} [assist.applyPartTransformValues] 1回で値を当てる口（`CharacterPartEditor.applyTransformValues`）
      */
     constructor(canvas, viewTransform, {
         isActive, resolveCursorValue, getParts, resolveArt, hitTolerancePx, onPartDoublePress,
         selection, getUnitSnapStep, readCtrlModifier, beginPartMove, previewPartMove, endPartMove,
+        beginPartTransform, previewPartTransform, endPartTransform, cancelPartTransform, applyPartTransformValues,
     }) {
         this.#canvas = canvas;
         this.#viewTransform = viewTransform;
@@ -165,6 +218,11 @@ export class CharacterInputTracker {
         this.#beginPartMove = typeof beginPartMove === 'function' ? beginPartMove : () => false;
         this.#previewPartMove = typeof previewPartMove === 'function' ? previewPartMove : () => false;
         this.#endPartMove = typeof endPartMove === 'function' ? endPartMove : () => false;
+        this.#beginPartTransform = typeof beginPartTransform === 'function' ? beginPartTransform : () => false;
+        this.#previewPartTransform = typeof previewPartTransform === 'function' ? previewPartTransform : () => false;
+        this.#endPartTransform = typeof endPartTransform === 'function' ? endPartTransform : () => false;
+        this.#cancelPartTransform = typeof cancelPartTransform === 'function' ? cancelPartTransform : () => false;
+        this.#applyPartTransformValues = typeof applyPartTransformValues === 'function' ? applyPartTransformValues : () => false;
 
         this.#drag = new DragTracker((event) => this.getScreenCoordinate(event));
 
@@ -193,8 +251,8 @@ export class CharacterInputTracker {
     }
 
     /**
-     * ツールを替える。選択・キャンバス移動以外の値は警告して何もしない。画面の移動・パーツを引く・範囲選択の途中なら中断してから替える
-     * （パーツを引いているなら反映済みを残して1件、範囲は矩形を消すだけ。中断の扱いは`#cancelLeftDrag`）。キャンバス移動のツールへ替えるとホバーを消す。
+     * ツールを替える。選択・キャンバス移動以外の値は警告して何もしない。画面の移動・パーツを引く・範囲選択・拡大縮小・回転の途中なら中断してから替える
+     * （パーツを引いているなら反映済みを残して1件、範囲は矩形を消すだけ、変形しているなら引き始めに戻す（記録しない）。中断の扱いは`#cancelLeftDrag`）。キャンバス移動のツールへ替えるとホバーを消す。
      * 同じツールの再指定は、中断とカーソルの当て直しだけを行い、通知しない。替わったときだけ`onModeChange`のコールバックを呼ぶ。
      * @param {string} mode `OperationMode`の値（選択・キャンバス移動）
      */
@@ -219,7 +277,7 @@ export class CharacterInputTracker {
     }
 
     /**
-     * ドラッグ（画面の移動・パーツを引く・範囲選択）中か（閾値以前を含む）。モードの切り替えの受理（`canSwitchEditorMode`）が見る。
+     * ドラッグ（画面の移動・パーツを引く・範囲選択・拡大縮小・回転）中か（閾値以前を含む）。モードの切り替えの受理（`canSwitchEditorMode`）が見る。
      * @returns {boolean}
      */
     isDragging() {
@@ -227,11 +285,65 @@ export class CharacterInputTracker {
     }
 
     /**
-     * パーツを引く・範囲選択の左のドラッグ中か（画面の移動は含まない）。座標の表示の丸めを`Ctrl`が止めるかの判定（`isReadoutSnapSuppressed`の`isLeftDragging`）へ渡す。
+     * パーツを引く・範囲選択・拡大縮小・回転の左のドラッグ中か（画面の移動は含まない）。座標の表示の丸めを`Ctrl`が止めるかの判定（`isReadoutSnapSuppressed`の`isLeftDragging`）へ渡す。
      * @returns {boolean}
      */
     isLeftDragging() {
         return this.#dragKind !== null;
+    }
+
+    /**
+     * `Esc`で中断できるドラッグ（拡大縮小・回転。閾値以前を含む）中か。`main.js`の`characterShortcutActions.isCancelableDrag`が見る。
+     * @returns {boolean}
+     */
+    isCancelableDrag() {
+        return this.#isTransformKind(this.#dragKind);
+    }
+
+    /**
+     * 拡大縮小・回転のドラッグ中なら中断する（変形を始めていれば引き始めに戻し、記録しない。離した後のclickは抑止する）。
+     * @returns {boolean} 中断したか（変形のドラッグ中でなければ`false`）
+     */
+    cancelTransformDrag() {
+        if (!this.#isTransformKind(this.#dragKind)) {
+            return false;
+        }
+        this.#drag.cancel({ suppressClick: true });
+        return true;
+    }
+
+    /**
+     * 複数のパーツを回している間（閾値を超えた後）の外枠の控え。描く側が`resolvePartTransformFrameView`へ渡す。
+     * @returns {import('./RotationRules.js').RotationDragView|null} 回している間だけ。ほかは`null`
+     */
+    getRotationDragView() {
+        const frame = this.#transformFrame;
+        if (this.#dragKind !== 'rotate' || !this.#transformBegun || frame === null || frame.kind !== 'multi') {
+            return null;
+        }
+        return { frame: frame.frame, center: { x: frame.pivot.x, y: frame.pivot.y }, angle: this.#transformAngle };
+    }
+
+    /**
+     * 選んでいて表示しているパーツを反転する（1枚は元のキャンバスの原点、複数は全体の外枠の中心が軸。計算は`resolvePartFlip`）。
+     * ドラッグ中は何もしない。
+     * @param {string} axis 反転の軸（`PART_FLIP_AXIS`の値）
+     * @returns {boolean} 反転して当てたか
+     */
+    flipSelection(axis) {
+        if (this.#resolveArt === null || this.#drag.isActive()) {
+            return false;
+        }
+        const changes = resolvePartFlip({
+            parts: this.#pickSelectedParts(),
+            resolveArt: this.#resolveArt,
+            viewScale: this.#viewTransform.getScale(),
+            axis,
+        });
+        if (changes === null) {
+            return false;
+        }
+        return this.#applyPartTransformValues(changes) === true;
     }
 
     /**
@@ -276,7 +388,8 @@ export class CharacterInputTracker {
     /**
      * 今の場面（画面の移動中・`Space`押下中・キャンバス移動のツール・選択のツール）からカーソルの形を決め、前に当てた値と違うときだけキャンバス要素へ当てる。
      * 場面の条件も形の表も本クラスは持たず、`CursorSceneRules`・`CursorShapeRules`の結果を、注入の`resolveCursorValue`（絵の値）へ渡して得た値を当てるだけ。
-     * 選択のツールの待機中はカーソル位置で押したら起きること（`resolvePartPressAction`の結果。ベクターエディタの押下の表と同じ形）を、ドラッグ中は引いている種類の状態（`MOVING_SELECTION`・`MARQUEE_SELECTING`）を渡す。
+     * 選択のツールの待機中はカーソル位置で押したら起きること（`resolvePartPressAction`の結果。ベクターエディタの押下の表と同じ形）を、ドラッグ中は引いている種類の状態（`MOVING_SELECTION`・`MARQUEE_SELECTING`・`SCALING_SELECTION`・`ROTATING_SELECTION`）を渡す。
+     * 得た場面は`orientPartCursorScene`で外枠の向き（待機中はカーソル位置の外枠、ドラッグ中は押した時点の外枠）に合わせて直してから形・絵の値を求める。
      * `Alt`だけを押した・離したときは次の`mousemove`で替わる（キーの購読を足さない）。
      * カーソルの絵の読み込みの完了などで外から当て直すときにも呼ぶ。
      */
@@ -295,9 +408,9 @@ export class CharacterInputTracker {
             lineClick: null,
             hasLeftLastPoint: false,
             drag: this.#dragKind === null ? null : {
-                handle: null,
-                corner: null,
-                angle: 0,
+                handle: this.#dragKind === 'scale' ? this.#transformHandle : null,
+                corner: this.#dragKind === 'rotate' ? this.#transformCorner : null,
+                angle: this.#dragKind === 'rotate' ? this.#transformAngle : 0,
                 underlayTarget: null,
                 duplicates: this.#dragKind === 'move' && this.#pressDuplicate,
                 converts: false,
@@ -305,7 +418,8 @@ export class CharacterInputTracker {
             },
             heldScene: null,
         });
-        const cursor = this.#resolveCursorValue(scene, resolveSceneCursor(scene));
+        const oriented = orientPartCursorScene(scene, this.#resolveCursorRotation());
+        const cursor = this.#resolveCursorValue(oriented, resolveSceneCursor(oriented));
         if (cursor !== this.#appliedCursor) {
             this.#canvas.style.cursor = cursor;
             this.#appliedCursor = cursor;
@@ -326,8 +440,8 @@ export class CharacterInputTracker {
      * mousedownのハンドラ。中ボタンは`preventDefault`して画面の移動を始める。
      * 左ボタンは`isPanPress`（`Space`押下中かキャンバス移動のツール）のときだけ画面の移動を始める。
      * 判定の順（上ほど優先）：中ボタン → 画面の移動を始める（ドラッグ中なら何もしない）→ ドラッグ中なら何もしない → 画面の移動の押下（`isPanPress`）→
-     * 左：当たり（`findPartAt`。選んでいるパーツの輪郭が先）→ ダブルクリック（真なら開いて終わる）→ 押下の表（`resolvePartPressAction`）。
-     * 押下の表の結果が`moveSelection`なら（選んでいないパーツで`Shift`なしならそれだけを選んで）引く、`marquee`なら範囲選択を始め、`null`は何もしない（離した後のclickで決まる）。変形は持たない。
+     * 左：変形の外枠のハンドル・回転の範囲（先に調べる）→ 当たり（`findPartAt`。選んでいるパーツの輪郭が先）→ ダブルクリック（真なら開いて終わる）→ 押下の表（`resolvePartPressAction`）。
+     * 押下の表の結果が`scaleSelection`・`rotateSelection`なら変形のドラッグを始め、`moveSelection`なら（選んでいないパーツで`Shift`なしならそれだけを選んで）引く、`marquee`なら範囲選択を始め、`null`は何もしない（離した後のclickで決まる）。
      * @param {MouseEvent} event
      */
     #handleMouseDown(event) {
@@ -348,14 +462,15 @@ export class CharacterInputTracker {
             return;
         }
 
-        // ここが「画面の移動でない左の押下」。当たり → ダブルクリック → 押下の表の順（変形は持たない）。
+        // ここが「画面の移動でない左の押下」。外枠 → 当たり → ダブルクリック → 押下の表の順。
         if (event.button === 0) {
             this.#handlePartPress(event);
         }
     }
 
     /**
-     * 画面の移動でない左の押下の本体。①`findPartAt`で当てる（当たらなければダブルクリックの記録を捨てる）。
+     * 画面の移動でない左の押下の本体。⓪変形の外枠のハンドル・回転の範囲に当たったら、ダブルクリックの記録を捨て、`resolvePartPressAction`（`frameHit`つき）の結果で変形のドラッグを始めて終わる。
+     * ①`findPartAt`で当てる（当たらなければダブルクリックの記録を捨てる）。
      * ②前の押下とダブルクリックなら注入の`onPartDoublePress`へ渡して終わる（記録を捨ててから呼ぶ。3回目の押下を新しい1回目にするため）。
      * ③`resolvePartPressAction`の結果で、`moveSelection`なら（`selects`が真ならそれだけを選んで）引く準備、`marquee`なら範囲選択の準備をし、`null`は何もしない。
      * 前のドラッグのclick抑止の残留は、先に解除する（`DragTracker.clearSuppressedClick`）。
@@ -367,6 +482,13 @@ export class CharacterInputTracker {
         }
         this.#drag.clearSuppressedClick();
         const point = this.#toWorld(event);
+        const probe = this.#probeTransformFrame(point);
+        if (probe.frameHit !== null) {
+            this.#lastPartPress = null;
+            const frameAction = resolvePartPressAction(null, false, event.shiftKey, probe.frameHit);
+            this.#beginTransformDrag(event, frameAction, probe.frame, point);
+            return;
+        }
         const hit = this.#findHit(point);
         if (hit === null) {
             this.#lastPartPress = null;
@@ -415,6 +537,47 @@ export class CharacterInputTracker {
     }
 
     /**
+     * 選んでいるパーツ（並びの順。隠したものも含む）を返す。
+     * @returns {Array<Object>}
+     */
+    #pickSelectedParts() {
+        return pickSelectedParts(this.#getParts(), (id) => this.#selection.isSelected(id));
+    }
+
+    /**
+     * 今の変形の外枠と、点がそのハンドル・回転の範囲に当たるかを求める（`collectPartTransformFrame`・`hitTestPartTransformFrame`）。
+     * @param {{x: number, y: number}} point キャラクターの座標
+     * @returns {{frame: (import('./CharacterPartTransformRules.js').PartTransformFrame|null), frameHit: ({handle: (string|null), corner: (string|null)}|null)}} 外枠（出さないなら`null`）と、当たったとき（ハンドルか角のどちらか）だけの当たり（当たらなければ`null`）
+     */
+    #probeTransformFrame(point) {
+        if (this.#resolveArt === null) {
+            return { frame: null, frameHit: null };
+        }
+        const viewScale = this.#viewTransform.getScale();
+        const frame = collectPartTransformFrame({
+            mode: this.#mode,
+            parts: this.#pickSelectedParts(),
+            resolveArt: this.#resolveArt,
+            viewScale,
+        });
+        if (frame === null) {
+            return { frame: null, frameHit: null };
+        }
+        const frameHit = hitTestPartTransformFrame(frame, point, viewScale);
+        const hits = frameHit.handle !== null || frameHit.corner !== null;
+        return { frame, frameHit: hits ? frameHit : null };
+    }
+
+    /**
+     * 拡大縮小・回転のドラッグ種別か。
+     * @param {string|null} kind
+     * @returns {boolean}
+     */
+    #isTransformKind(kind) {
+        return kind === 'scale' || kind === 'rotate';
+    }
+
+    /**
      * マウスイベントの位置をキャラクターの座標にする。
      * @param {MouseEvent} event
      * @returns {{x: number, y: number}}
@@ -437,13 +600,37 @@ export class CharacterInputTracker {
         this.#selection.setSelectedIds(change.type === 'set' ? change.ids : []);
     }
 
-    // ---- 左のドラッグ（パーツを引く・範囲選択） ----
+    // ---- 左のドラッグ（パーツを引く・範囲選択・拡大縮小・回転） ----
+
+    /**
+     * 変形のドラッグ（拡大縮小・回転）を始める。押した時点の外枠・対象のパーツの値の写し・ハンドル名／角・倍率と角度の控えの初期値を控え、`#beginLeftDrag`で`DragTracker`を始める。
+     * @param {MouseEvent} event 押下
+     * @param {{type: string, handle?: string, corner?: string}} action `resolvePartPressAction`の結果（`scaleSelection`か`rotateSelection`）
+     * @param {import('./CharacterPartTransformRules.js').PartTransformFrame} frame 押した時点の外枠
+     * @param {{x: number, y: number}} point 押した位置（キャラクターの座標）
+     * @returns {void}
+     */
+    #beginTransformDrag(event, action, frame, point) {
+        const kind = action.type === 'scaleSelection' ? 'scale' : 'rotate';
+        this.#transformFrame = frame;
+        this.#transformParts = this.#getParts().filter((part) => frame.partIds.includes(part.id)).map((part) => ({ ...part }));
+        this.#transformHandle = kind === 'scale' ? action.handle : null;
+        this.#transformCorner = kind === 'rotate' ? action.corner : null;
+        this.#transformPrevious = { scaleX: 1, scaleY: 1 };
+        this.#transformPreviousRaw = 0;
+        this.#transformAngle = 0;
+        this.#transformBegun = false;
+        this.#beginLeftDrag(event, kind, point, null);
+        if (this.#dragKind === null) {
+            this.#resetLeftDrag();
+        }
+    }
 
     /**
      * 左のドラッグ（パーツを引く・範囲選択）を始める。`DragTracker`を閾値`PART_DRAG_THRESHOLD`・click抑止`'whenMoved'`で開始し、
      * 押した位置・押したパーツの位置（基準点）・押した時点の`Alt`を控える。ベクターエディタの`#beginLeftDrag`と同じ形（種類は押した時点で決まり、閾値を超えるまで何も動かさない）。
      * @param {MouseEvent} event 押下
-     * @param {'move'|'marquee'} kind 種類
+     * @param {'move'|'marquee'|'scale'|'rotate'} kind 種類
      * @param {{x: number, y: number}} point 押した位置（キャラクターの座標）
      * @param {{x: number, y: number}|null} reference 押したパーツの位置（`move`のとき。丸めの基準点）
      * @returns {void}
@@ -472,18 +659,20 @@ export class CharacterInputTracker {
     }
 
     /**
-     * 閾値を超えた時点（1回）。ホバーを消す。動かすなら`beginPartMove({duplicate: 押した時点のAlt})`（偽なら以後の移動で何もしない）。範囲選択は矩形を次の追従で出す。
+     * 閾値を超えた時点（1回）。ホバーを消す。動かすなら`beginPartMove({duplicate: 押した時点のAlt})`、変形なら`beginPartTransform(対象のパーツの識別子)`（偽なら以後の移動で何もしない）。範囲選択は矩形を次の追従で出す。
      * @returns {void}
      */
     #startLeftDrag() {
         this.#selection.setHoveredId(null);
         if (this.#dragKind === 'move') {
             this.#moveBegun = this.#beginPartMove({ duplicate: this.#pressDuplicate });
+        } else if (this.#isTransformKind(this.#dragKind) && this.#transformFrame !== null) {
+            this.#transformBegun = this.#beginPartTransform(this.#transformFrame.partIds);
         }
     }
 
     /**
-     * 閾値超過後の追従（`mousemove`・ドラッグ中の`wheel`）。動かす：押した位置からの移動量を`resolvePartMoveDelta`（`Shift`で向きを限定・`Ctrl`で丸めを止める。
+     * 閾値超過後の追従（`mousemove`・ドラッグ中の`wheel`）。拡大縮小・回転：`#followTransformDrag`。動かす：押した位置からの移動量を`resolvePartMoveDelta`（`Shift`で向きを限定・`Ctrl`で丸めを止める。
      * 追従のたびのイベントで読む）で動かす量にして`previewPartMove`へ。範囲：押した位置と今の位置で`selection.setMarqueeRect`。
      * @param {MouseEvent} event 追従のイベント
      * @returns {void}
@@ -498,6 +687,10 @@ export class CharacterInputTracker {
             this.#selection.setMarqueeRect({ x1: this.#pressWorld.x, y1: this.#pressWorld.y, x2: point.x, y2: point.y });
             return;
         }
+        if (this.#isTransformKind(this.#dragKind)) {
+            this.#followTransformDrag(event, point);
+            return;
+        }
         if (!this.#moveBegun) {
             return;
         }
@@ -510,8 +703,49 @@ export class CharacterInputTracker {
     }
 
     /**
+     * 変形のドラッグの追従。拡大縮小は`resolvePartScaleDrag`（`Shift`で比を保つ・`Alt`で中心を動かさない・`Ctrl`で丸めを止める。追従のたびのイベントで読む）、
+     * 回転は`resolvePartRotationDrag`（`Shift`で15°刻み）で、押した時点の値から後の値を求め、`previewPartTransform`へ渡す。
+     * 直前の倍率・角度の控えは、回転の場合は`previewPartTransform`を呼ぶ前に直す（描き直しで回している間の外枠を読むため）。
+     * @param {MouseEvent} event 追従のイベント
+     * @param {{x: number, y: number}} point 今のカーソル位置（キャラクターの座標）
+     * @returns {void}
+     */
+    #followTransformDrag(event, point) {
+        if (!this.#transformBegun || this.#transformFrame === null || this.#pressWorld === null) {
+            return;
+        }
+        if (this.#dragKind === 'scale') {
+            const result = resolvePartScaleDrag({
+                frame: this.#transformFrame,
+                parts: this.#transformParts,
+                handle: this.#transformHandle,
+                pointer: point,
+                keepAspect: event.shiftKey,
+                fromCenter: event.altKey,
+                step: resolveUnitSnapStep(this.#getUnitSnapStep(), this.#readCtrlModifier(event)),
+                previous: this.#transformPrevious,
+            });
+            this.#transformPrevious = result.applied;
+            this.#previewPartTransform(result.changes);
+            return;
+        }
+        const result = resolvePartRotationDrag({
+            frame: this.#transformFrame,
+            parts: this.#transformParts,
+            origin: this.#pressWorld,
+            pointer: point,
+            previousRaw: this.#transformPreviousRaw,
+            snapToStep: event.shiftKey,
+        });
+        this.#transformPreviousRaw = result.raw;
+        this.#transformAngle = result.angle;
+        this.#previewPartTransform(result.changes);
+        this.refreshCursor();
+    }
+
+    /**
      * 離したとき。ベクターエディタと同じ扱い：動かした範囲選択は、輪郭が矩形に掛かったパーツ（`findPartsInRect`）で`resolveMarqueeSelection`（離した時点の`Shift`で足す）の結果を選択へ当て、矩形を消す。
-     * 動かしたパーツは`endPartMove`で1件として確定（動かなければ記録しない）。閾値以内で離したときは何もしない（続くclickで決まる）。終わったらカーソル位置から当たりを求め直す。
+     * 動かしたパーツは`endPartMove`、変形したパーツは`endPartTransform`で1件として確定（動かなければ記録しない）。閾値以内で離したときは何もしない（続くclickで決まる）。終わったらカーソル位置から当たりを求め直す。
      * @param {MouseEvent} event 離したイベント
      * @param {boolean} moved 閾値を超えて動いたか
      * @returns {void}
@@ -532,6 +766,8 @@ export class CharacterInputTracker {
             this.#selection.setMarqueeRect(null);
         } else if (kind === 'move' && this.#moveBegun) {
             this.#endPartMove();
+        } else if (this.#isTransformKind(kind) && this.#transformBegun) {
+            this.#endPartTransform();
         }
         this.#resetLeftDrag();
         this.#pointerPress = null;
@@ -543,7 +779,8 @@ export class CharacterInputTracker {
     }
 
     /**
-     * 中断（`blur`・`setMode`）。ベクターエディタの本体のドラッグ・範囲選択と同じ扱い：動かしているなら反映済みを残して`endPartMove`（1件）、範囲は矩形を消すだけで選択は変えない。
+     * 中断（`blur`・`setMode`・`Esc`）。ベクターエディタの本体のドラッグ・範囲選択と同じ扱い：動かしているなら反映済みを残して`endPartMove`（1件）、範囲は矩形を消すだけで選択は変えない。
+     * 変形しているなら`cancelPartTransform`（引き始めに戻し、記録しない。ベクターエディタの拡大縮小・回転の中断と同じ）。
      * @returns {void}
      */
     #cancelLeftDrag() {
@@ -551,6 +788,8 @@ export class CharacterInputTracker {
             this.#endPartMove();
         } else if (this.#dragKind === 'marquee') {
             this.#selection.setMarqueeRect(null);
+        } else if (this.#isTransformKind(this.#dragKind) && this.#transformBegun) {
+            this.#cancelPartTransform();
         }
         this.#resetLeftDrag();
         this.#pointerPress = null;
@@ -568,6 +807,14 @@ export class CharacterInputTracker {
         this.#pressDuplicate = false;
         this.#moveBegun = false;
         this.#lastFollowEvent = null;
+        this.#transformFrame = null;
+        this.#transformParts = [];
+        this.#transformHandle = null;
+        this.#transformCorner = null;
+        this.#transformPrevious = { scaleX: 1, scaleY: 1 };
+        this.#transformPreviousRaw = 0;
+        this.#transformAngle = 0;
+        this.#transformBegun = false;
     }
 
     // ---- ホバー・カーソルの材料 ----
@@ -583,7 +830,24 @@ export class CharacterInputTracker {
         if (this.#dragKind === 'marquee') {
             return InputState.MARQUEE_SELECTING;
         }
+        if (this.#dragKind === 'scale') {
+            return InputState.SCALING_SELECTION;
+        }
+        if (this.#dragKind === 'rotate') {
+            return InputState.ROTATING_SELECTION;
+        }
         return InputState.IDLE;
+    }
+
+    /**
+     * カーソルの場面を直す外枠の向き（度）。変形のドラッグ中は押した時点の外枠、待機中はカーソル位置の外枠（当たっていなければ0）。
+     * @returns {number}
+     */
+    #resolveCursorRotation() {
+        if (this.#isTransformKind(this.#dragKind)) {
+            return this.#transformFrame === null ? 0 : this.#transformFrame.rotation;
+        }
+        return this.#dragKind === null && this.#pointerPress !== null ? this.#pointerPress.rotation : 0;
     }
 
     /**
@@ -594,11 +858,13 @@ export class CharacterInputTracker {
         if (this.#mode !== OperationMode.SELECT || this.#dragKind !== null || this.#pointerPress === null) {
             return null;
         }
-        return { ...this.#pointerPress, converts: false, extendsLine: false };
+        const { action, bodyId, duplicates } = this.#pointerPress;
+        return { action, bodyId, duplicates, converts: false, extendsLine: false };
     }
 
     /**
      * カーソル位置の当たりから、ホバー（`selection.setHoveredId`）と、押したら起きること（カーソルの形の材料）を求め直してカーソルを当て直す。
+     * 変形の外枠のハンドル・回転の範囲の上では、ホバーは出さず、押したら起きることは変形（`scaleSelection`・`rotateSelection`）にする（押したときの順と同じ）。
      * 選択のツール以外・`Space`押下中・ドラッグ中は何もしない。
      * @param {MouseEvent} event カーソル位置と`Shift`・`Alt`を持つイベント
      * @returns {void}
@@ -607,12 +873,15 @@ export class CharacterInputTracker {
         if (this.#mode !== OperationMode.SELECT || this.#isSpacePressed || this.#drag.isActive() || this.#resolveArt === null) {
             return;
         }
-        const hit = this.#findHit(this.#toWorld(event));
+        const point = this.#toWorld(event);
+        const { frame, frameHit } = this.#probeTransformFrame(point);
+        const hit = frameHit === null ? this.#findHit(point) : null;
         this.#selection.setHoveredId(hit === null ? null : hit.partId);
         this.#pointerPress = {
-            action: resolvePartPressAction(hit, hit !== null && this.#selection.isSelected(hit.partId), event.shiftKey),
+            action: resolvePartPressAction(hit, hit !== null && this.#selection.isSelected(hit.partId), event.shiftKey, frameHit),
             bodyId: hit === null ? null : hit.partId,
             duplicates: event.altKey,
+            rotation: frameHit === null || frame === null ? 0 : frame.rotation,
         };
         this.refreshCursor();
     }

@@ -1814,7 +1814,12 @@ document.addEventListener('DOMContentLoaded', () => {
         readCtrlModifier: hasCtrlModifier,
         beginPartMove: (options) => characterPartEditor.beginPartMove(options),
         previewPartMove: (delta) => characterPartEditor.previewPartMove(delta),
-        endPartMove: () => characterPartEditor.endPartMove()
+        endPartMove: () => characterPartEditor.endPartMove(),
+        beginPartTransform: (ids) => characterPartEditor.beginPartTransform(ids),
+        previewPartTransform: (changes) => characterPartEditor.previewPartTransform(changes),
+        endPartTransform: () => characterPartEditor.endPartTransform(),
+        cancelPartTransform: () => characterPartEditor.cancelPartTransform(),
+        applyPartTransformValues: (changes) => characterPartEditor.applyTransformValues(changes)
     });
     const characterCursorTracker = new CanvasCursorTracker(characterCanvas, {
         getScreenPoint: (event) => characterInputTracker.getScreenCoordinate(event),
@@ -1904,14 +1909,15 @@ document.addEventListener('DOMContentLoaded', () => {
     // キャラクターエディタのキーの実体。背景・グリッド・パネルを隠すはベクターエディタと同じ関数、ツール・拡大縮小・表示のリセットはCharacterViewWiring。
     // 選択・複製・削除・重なり順・矢印キーの実体は、選択（selectAll・invertSelection・cancelの選択の解除）が characterInputTracker の口、
     // 複製・削除・重なり順・矢印キーが characterPartEditor の口（どちらも履歴・保存への記録はcharacterPartEditorだけが行い、選択だけの変化は記録しない）。
-    // cancelは、引いて置く進行（characterPartDrag）の取りやめ、無ければパーツの一覧の行のドラッグの取りやめ、無ければパーツの選択の解除（cancelの口はメニューを開いている間にEscで閉じるためにも要る）。
-    // isCancelableDragは、引いて置く進行とパーツの一覧の行のドラッグだけ（選択の解除はEscで中断するドラッグではない。キャンバスのパーツを引く・範囲選択のドラッグ中はEscを受けない）
+    // cancelは、キャンバスの拡大縮小・回転のドラッグの取りやめ（characterInputTracker.cancelTransformDrag。引き始めに戻して記録しない）、無ければ引いて置く進行（characterPartDrag）の取りやめ、
+    // 無ければパーツの一覧の行のドラッグの取りやめ、無ければパーツの選択の解除（cancelの口はメニューを開いている間にEscで閉じるためにも要る）。
+    // isCancelableDragは、キャンバスの拡大縮小・回転のドラッグと、引いて置く進行とパーツの一覧の行のドラッグだけ（選択の解除はEscで中断するドラッグではない。キャンバスのパーツを引く・範囲選択のドラッグ中はEscを受けない）
     // isDraggingは、キャラクターのキャンバスのドラッグ（characterInputTracker.isDragging()が返す、画面の移動・パーツを引く・範囲選択。閾値以前を含む）と、キャラクターの列の境目のドラッグ、
     // 行を引いて置く進行、パーツの一覧の行のドラッグ。この同じ1つを、
     // キャラクターのKeyboardShortcuts・MenuBarWiringと、モードの切り替えの受理（isCharacterDragging）へ渡す（ベクターエディタの側は上のshortcutActions.isDragging）
     const characterShortcutActions = {
         isDragging: () => characterInputTracker.isDragging() || characterSidePanelWiring.isDragging() || characterPartDrag.isActive() || characterPartListWiring.isRowDragging(),
-        isCancelableDrag: () => characterPartDrag.isActive() || characterPartListWiring.isRowDragging(),
+        isCancelableDrag: () => characterInputTracker.isCancelableDrag() || characterPartDrag.isActive() || characterPartListWiring.isRowDragging(),
         setMode: (mode) => {
             characterViewWiring.selectTool(mode);
             return true;
@@ -1945,7 +1951,7 @@ document.addEventListener('DOMContentLoaded', () => {
         sendBackward: () => characterPartEditor.reorderSelected(ShapeOrderOperation.SEND_BACKWARD),
         sendToBack: () => characterPartEditor.reorderSelected(ShapeOrderOperation.SEND_TO_BACK),
         nudgeSelection: (delta) => characterPartEditor.nudgeSelected(delta),
-        cancel: () => characterPartDrag.cancel() || characterPartListWiring.cancelRowDrag() || characterInputTracker.clearSelection(),
+        cancel: () => characterInputTracker.cancelTransformDrag() || characterPartDrag.cancel() || characterPartListWiring.cancelRowDrag() || characterInputTracker.clearSelection(),
         undo: () => characterPartEditor.undo(),
         redo: () => characterPartEditor.redo(),
         toggleBackground: shortcutActions.toggleBackground,

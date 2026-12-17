@@ -298,7 +298,7 @@
         *   `CharacterPartEditRules` と `CharacterPartEditor` の先頭の責務定義の、並べた変更の種類に変形（値の当て方・変形の手順（引く間の並び・1件の確定・中断））を足す（3行以内・5行目までに閉じる形のまま）。`CharacterPartEditRules` の今の `CharacterPart` の typedef はそのまま使う。
         *   テスト：設計12の該当の項。
 
-*   [ ] タスク7: キャンバスの入力に拡大縮小・回転のドラッグ・`Esc`・反転を足す（`CharacterInputTracker`・`main.js`）
+*   [x] タスク7: キャンバスの入力に拡大縮小・回転のドラッグ・`Esc`・反転を足す（`CharacterInputTracker`・`main.js`）
     *   **監査** : あり（入力の流れ・ファイルをまたぐ注入）
     *   **対象ファイル** :
         *   `./js/core/CharacterInputTracker.js` : 更新
@@ -426,7 +426,10 @@
 
 ### タスク7: キャンバスの入力に拡大縮小・回転のドラッグ・`Esc`・反転を足す（`CharacterInputTracker`・`main.js`）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/core/CharacterInputTracker.js`：押したとき `#probeTransformFrame`（`collectPartTransformFrame`＋`hitTestPartTransformFrame`）で外枠に当たれば、ダブルクリックの記録を捨て `resolvePartPressAction(null, false, Shift, frameHit)` の結果で `#beginTransformDrag`（`#dragKind` に `'scale'`・`'rotate'` を追加。押した時点の外枠・対象の値の写し・ハンドル名／角・`previous`・`previousRaw`・`angle` を控える）。閾値超過で `beginPartTransform(frame.partIds)`、追従 `#followTransformDrag`（拡大縮小は `Shift`・`Alt`・`Ctrl` を追従のたびのイベントで読む。回転は控えを `previewPartTransform` の前に直す）、離したとき `endPartTransform`、中断（`blur`・`setMode`・`Esc`）で `cancelPartTransform`。公開の口 `isCancelableDrag`・`cancelTransformDrag`・`getRotationDragView`（複数を回している間だけ）・`flipSelection(axis)` を追加。カーソルは `SCALING_SELECTION`・`ROTATING_SELECTION` を足し、待機中は `#pointerPress.rotation`（当たった外枠の向き）、ドラッグ中は押した時点の `frame.rotation` で `orientPartCursorScene` に通す。注入5つ（`beginPartTransform`・`previewPartTransform`・`endPartTransform`・`cancelPartTransform`・`applyPartTransformValues`）を追加。先頭の責務定義・クラス・`setMode`・`#handleMouseDown`・`#handlePartPress` ほかの JSDoc を直した。
+    *   `js/main.js`：`CharacterInputTracker` の注入5行、`characterShortcutActions` の `isCancelableDrag`（`characterInputTracker.isCancelableDrag()` を先頭に追加）・`cancel`（先頭に `characterInputTracker.cancelTransformDrag() ||`）と、その前のコメントを直した（反転のキーはタスク9）。
+    *   テストは置かない（開発資料の「テストを置かないもの」）。`node --test`：fail 0（pass 7521）、`node tools/check-rules.js`：合格。
+    *   タスク8へ：描く側は `inputTracker.getRotationDragView()` を `resolvePartTransformFrameView` へ渡す（複数を回している間だけ非 `null`）。
 
 ### タスク8: 変形の外枠と中心の印を描く（`CharacterViewWiring`・`CharacterPartOverlayRenderer`）
 *   **作業内容** :
@@ -480,3 +483,6 @@
 * **タスク4：1枚の拡大縮小の `previous`**：`computeBoundsScale` の `previous` は収めた後の符号つきの倍率（`applied`）。複数の `applied` は `{σx·m, σy·m}`。
 * **タスク4：位置の `-0`**：`buildChangedValues` が `x`・`y` に `+ 0` を足して `-0` を0にする（`rotatePointByDegrees` 経由の位置が `-0` になりうるため）。
 * **`previewPartTransform` の `changes` の意味（タスク6）**：毎回「引き始めの並び」へ当て直すので、`changes` は押した時点の値から求めた後の値（`resolvePartScaleDrag`・`resolvePartRotationDrag` の結果）をそのまま渡す。前の `preview` の結果から求め直した値を渡すと二重に掛かる。
+* **タスク7：外枠の上のホバーと押したときの順**：カーソルがハンドル・回転の範囲の上にあるとき、ホバー（`setHoveredId`）は出さず、押したら起きることは `scaleSelection`・`rotateSelection`（押したときと同じ順）。外枠はキャンバス移動のツール・ドラッグ中は出ない（`collectPartTransformFrame` が `null`）。
+* **タスク7：変形のドラッグ中の `mouseleave`**：`#handleMouseLeave` は `#pointerPress` を捨てるだけでドラッグは続く（今の動かすドラッグと同じ）。
+* **タスク7：目視で確かめたい点**：傾いたパーツ・複数のパーツのハンドル／角の外側のドラッグ、`Esc` で引き始めに戻る、ツール切り替え・フォーカスが外れたときに戻る、カーソルの向き（傾いた枠で矢印・回転の絵の向きが合うか）。外枠はタスク8まで描かれない。
