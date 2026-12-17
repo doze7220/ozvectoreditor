@@ -317,7 +317,7 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
         *   `MenuItemRules` の先頭コメントの「`wiring/MenuBarWiring`・`main.js` から使う」の並びに `CharacterMenuItemRules` を足す（定義・規則は変えない）。
         *   テスト：キャラクターのメニューの項目・順・区切り・状態（8通りのロック）・✓、共通の項目の名前とキーがベクターエディタと同じこと、キャラクターのメニューのキーが対応表の `CHARACTER` のエントリに当たること、キャラクターのモードでは図形のツール・塗り・下絵などのキーが働かず `preventDefault` もされないこと、`isActive` が偽なら何も起きないこと、`mode` を省いたときに全部のキーとコールバックが今と同じこと（表を書いて突き合わせる）。
 
-*   [ ] タスク5: キャラクターの形式と保存先
+*   [x] タスク5: キャラクターの形式と保存先
     *   **監査** : あり（保存の形の新設）
     *   **対象ファイル** :
         *   `./js/io/CharacterSerializer.js`・`./js/io/CharacterStorage.js`（新規）
@@ -483,7 +483,10 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
 
 ### タスク5: キャラクターの形式と保存先
 *   **作業内容** :
-    *   （未実施）
+    *   `js/io/CharacterSerializer.js` 新規：`createEmptyDocument()`・`readRecord(raw)`（読み取りの表のとおり。`parts` は `structuredClone` で複製し、引数を書き換えず元と構造を共有しない。複製できない値を含む `parts` は `null`）。版の定数のJSDocに、パーツの値を足すときの決まり（無いキーは既定の値・古い記録が開けるなら版を上げない・上げる手順）を書いた。
+    *   `js/io/CharacterStorage.js` 新規：`open`・`getAllRecords`・`putRecord`・`deleteRecords(ids)`（1トランザクション）・`getLastOpenedIds`・`setLastOpenedIds`・`clearAll`。同期でトランザクションを作る形・閉じた状態・`onversionchange` は `UnderlayStorage` と同じ。`meta` ストアは `keyPath: 'key'` の `{ key, value }`。別のデータベースにした理由は設定のJSDocに書いた。
+    *   テスト新規：`test/io/CharacterSerializer.test.js`（読み取りの表の全行・知らない版・無いキー・元が変わらないこと）。
+    *   `node --test` 全件合格（7084件）、`node tools/check-rules.js` 合格。
 
 ### タスク6: キャラクターの一覧の規則
 *   **作業内容** :
@@ -549,3 +552,7 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
     *   `resolveCharacterMenuItemStates` の引数は、`resolveMenuItemStates` の `facts` の部分（`fileState`・`display`）に `characterState` を足した形。「保存データをすべて消去する」は `fileState`（`canvasFileOperations`）で判定し、キャラクターの側は見ない（計画の「共通の項目は結果から取り出す」のとおり）。受理の本体は `SavedDataEraser`（タスク13）が両方の側を確かめる。タスク12で `itemSource.resolveItemStates` を作るとき、この形で値を渡すこと。
     *   `MenuBar`・`MenuBarWiring` を2つ作る場合、どちらも `hostElement`（`header#toolbar`）の `is-menu-open` を付け外しする。片方が開いている間にもう片方は開かない（隠れているため）ので問題は出ないが、目視で確認したい。
     *   キャラクターのモードの `KeyboardShortcuts` の `setMode` の引数は `OperationMode.SELECT`／`PAN` のまま。キャラクター用の `setMode` の実体（`CharacterViewWiring.selectTool`）への注入はタスク12。
+* **タスク5で判断した点**：
+    *   `parts` が `null` のときは「あって配列でない」として読めない（`undefined` だけを「無い」とする）。`document.version` の読み取り結果は記録の版のまま持つ（現行版が1のみなので1）。
+    *   `meta` の値の形（`{ key, value }`）は `CharacterStorage` の内側に閉じており、`getLastOpenedIds` は覚えが無い・オブジェクトでない値のとき空のオブジェクトを返す。
+    *   `CharacterStorage` は `indexedDB` に依存するためテストを置かない（計画どおり）。開発資料の「テストを置かないもの」への追記はタスク14の更新予定に既にある。
