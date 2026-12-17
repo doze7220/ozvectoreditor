@@ -1,5 +1,5 @@
 /**
- * 責務：キャラクターの一覧（作る・開く・名前の変更・削除・プロジェクトへの追いつき）と、開いているキャラクターの中身の自動保存・確定・消去の手順を担う。
+ * 責務：キャラクターの一覧（作る・開く・名前の変更・削除・ファイルから読んだ中身で作る／上書きする・プロジェクトへの追いつき）と、開いているキャラクターの中身の自動保存・確定・消去の手順を担う。
  * キャラクターの記録・開いているキャラクター・保存の状態の唯一の持ち主。判定は `CharacterListRules`・`CanvasNameRules` に任せ、DOM・保存先の実体・記録の形式を知らない（注入で受ける）。
  */
 import {
@@ -10,7 +10,7 @@ import {
     resolveOpenCharacterId,
     resolveCharacterAfterDelete
 } from './CharacterListRules.js';
-import { normalizeName } from './CanvasNameRules.js';
+import { normalizeName, suggestNumberedName } from './CanvasNameRules.js';
 
 /**
  * 自動保存の待ち時間（ミリ秒）。最後の中身の変化（`updateOpenDocument`）からこの時間が経ったら1回保存する。
@@ -106,6 +106,13 @@ const AUTOSAVE_DELAY_MS = 500;
  *   - 開く `openCharacter`：受理 → 知らせを消す → `await flushPendingSave()`（偽なら中止） → 入る。
  *   - 作る `createCharacter`：受理 → `await flushPendingSave()`（偽なら中止） → 名前「キャラクター n」 → `putRecord` → 成功したらメモリへ足して入る。
  *     属するプロジェクトは受理したときの物。待つ間にプロジェクトが替わっても記録は押したときのプロジェクトに入り、画面は処理の終わりの `#reconcile()` が今のプロジェクトの物へ直す。
+ *   - ファイルから作る `createCharacterFromFile(rawName, document)`：受理（作ると同じ `#canAcceptManage`）→ 知らせを消す → 名前（`checkNewCharacterName` と同じ決め方。ぶつかれば作らず `null`）
+ *     → `#isBusy` で直列化 → `putRecord` → 書けてからメモリへ足して識別子を返す（失敗は `'writeFailed'` で `null`）。開かない・開いているキャラクターを替えない・`flushPendingSave` を待たない
+ *     （開いている物に触れないため）。`document` は解釈せずそのまま持つ。属するプロジェクトは受理したときの入っているプロジェクト。
+ *   - ファイルから上書きする `overwriteCharacterFromFile(id, document)`：受理（`#canAcceptManage` と、`id` が消している途中でない記録）→ `#isBusy` で直列化 → メモリの `document` を替える
+ *     → `#launchWrite(id, true)` を待つ。識別子・名前・プロジェクトは変えない。書き込みの失敗でもメモリは新しいまま（名前の変更と同じく `'writeFailed'` で書き直す）で `true`。
+ *     開いているキャラクターの履歴・選択は触らない（呼ぶ側が `CharacterPartEditor.handleDocumentReplaced` を呼ぶ）。
+ *   - 名前の確かめ `checkNewCharacterName(rawName)`：状態を変えず知らせも立てない照会（`CanvasLibrary.checkNewCanvasName` と同じ形）。上の2つの手順に先立って呼ぶ側が使う。
  *   - 名前の変更 `renameCharacter`：受理 → `normalizeName`（空・同じなら何もしない） → 同じ名前の判定（ぶつかれば知らせだけ） → メモリの名前を変えて通知 → 記録の全体を `putRecord`
  *     （`updatedAt` は変えない。ただし中身に未保存の変更（`#dirtyIds`）があるときは、中身も一緒に書くので今にする）。
  *   - 削除 `deleteCharacter`：確認は呼ぶ側 → 受理 → 次に開く物を消す前の並びから求める → `#removingIds` に入れる（保存・一覧・数え方の対象から外す） → `deleteRecords([id])` → 成功したらメモリから除き、開いていたなら次へ入る。
@@ -459,6 +466,112 @@ export class CharacterLibrary {
         } catch (error) {
             console.warn('CharacterLibrary: キャラクターを作る処理で予期しないエラーが発生しました。', error);
             return false;
+        } finally {
+            this.#finishProcess();
+        }
+    }
+
+    /**
+     * ファイルから作ろうとしているキャラクターの名前が、入っているプロジェクトでぶつかるかを調べる（照会。状態を変えない・知らせも立てない）。
+     * `name` は `normalizeName(rawName)`（空なら「キャラクター n」）、`conflict` は同じプロジェクトで名前（`toNameKey`）が同じキャラクター（無ければ `null`）、
+     * `projectName` は入っているプロジェクトの名前（無ければ空文字列）、`suggestion` はぶつかるときだけ番号を足した（「hero 2」）ぶつからない名前（ぶつからなければ `null`）。
+     * @param {*} rawName - キャラクター名の候補（`null`・空なら「キャラクター n」）
+     * @returns {{name: string, conflict: ({id: string, name: string}|null), projectName: string, suggestion: (string|null)}}
+     */
+    checkNewCharacterName(rawName) {
+        const projectId = this.#enteredProjectId;
+        const characters = this.#visibleSummaries();
+        const findConflict = (candidate) => findCharacterNameConflict({
+            characters, projects: this.#projects, projectId, name: candidate, toNameKey: this.#toNameKey
+        });
+        const name = normalizeName(rawName) || nextCharacterName({
+            characters, projects: this.#projects, projectId, toNameKey: this.#toNameKey
+        });
+        const conflict = findConflict(name);
+        const project = this.#projects.find((candidate) => candidate.id === projectId);
+        return {
+            name,
+            conflict,
+            projectName: project ? project.name : '',
+            suggestion: conflict === null ? null : suggestNumberedName(name, (candidate) => findConflict(candidate) !== null)
+        };
+    }
+
+    /**
+     * ファイルから読んだ中身で新しいキャラクターを、開かずに作る（手順はクラスのJSDoc）。
+     * 受理しない・同じプロジェクトにぶつかる名前（呼ぶ側が先に `checkNewCharacterName` で確かめる前提の防御。知らせは立てない）のときは作らず `null`。
+     * 書き込みに失敗したら作らず（一覧にも残らない）`'writeFailed'` で `null`。開いているキャラクターは替えない。
+     * @param {*} rawName - キャラクター名の候補（`null`・空なら「キャラクター n」）
+     * @param {Object} document - キャラクターの中身（解釈せずそのまま持つ。呼ぶ側は渡した後に書き換えない）
+     * @returns {Promise<string|null>} 作ったキャラクターの識別子。作れなければ `null`
+     */
+    async createCharacterFromFile(rawName, document) {
+        if (!this.#canAcceptManage()) {
+            return null;
+        }
+        const projectId = this.#enteredProjectId;
+        const check = this.checkNewCharacterName(rawName);
+        if (check.conflict !== null) {
+            return null;
+        }
+        this.#notice = null;
+        this.#isBusy = true;
+        this.#notifyChange();
+        try {
+            const record = {
+                id: this.#issueCharacterId(),
+                name: check.name,
+                projectId,
+                updatedAt: Date.now(),
+                document
+            };
+            try {
+                await this.#storage.putRecord({ ...record });
+            } catch (error) {
+                console.warn('CharacterLibrary: ファイルからキャラクターを作る書き込みに失敗しました。', error);
+                this.#markWriteFailed();
+                return null;
+            }
+            this.#records.set(record.id, record);
+            this.#clearWriteIssueIfSettled();
+            return record.id;
+        } catch (error) {
+            console.warn('CharacterLibrary: ファイルからキャラクターを作る処理で予期しないエラーが発生しました。', error);
+            return null;
+        } finally {
+            this.#finishProcess();
+        }
+    }
+
+    /**
+     * 前からあるキャラクターの中身を、ファイルから読んだ中身で入れ替える（手順はクラスのJSDoc）。識別子・名前・プロジェクトは変えない。
+     * 受理しない・消している途中の記録・一覧に無い識別子のときは何もせず `false`。
+     * 書き込みの失敗でもメモリの中身は新しいまま（`'writeFailed'` で書き直す）で `true`。開いているキャラクターの履歴・選択は触らない（呼ぶ側が `CharacterPartEditor.handleDocumentReplaced` を呼ぶ）。
+     * @param {string} id - 上書きするキャラクターの識別子
+     * @param {Object} document - 新しい中身（解釈せずそのまま持つ。呼ぶ側は渡した後に書き換えない）
+     * @returns {Promise<boolean>} 入れ替えたか
+     */
+    async overwriteCharacterFromFile(id, document) {
+        if (!this.#canAcceptManage()) {
+            return false;
+        }
+        const record = this.#findVisibleRecord(id);
+        if (!record) {
+            return false;
+        }
+        this.#notice = null;
+        record.document = document;
+        this.#isBusy = true;
+        this.#notifyChange();
+        try {
+            const write = this.#launchWrite(id, true);
+            if (write !== null) {
+                await write;
+            }
+            return true;
+        } catch (error) {
+            console.warn('CharacterLibrary: ファイルからキャラクターを上書きする処理で予期しないエラーが発生しました。', error);
+            return true;
         } finally {
             this.#finishProcess();
         }
