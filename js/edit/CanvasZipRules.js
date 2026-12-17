@@ -1,5 +1,5 @@
 /**
- * 責務：キャンバスを zip に入れるときのパスの一覧（包む／包まない・名前の変え方の当て方・同じフォルダの合わせ方・ぶつかりの番号）と、ブラウザ内の記録の読み込み結果の分類を、状態を持たない関数として提供する。
+ * 責務：キャンバスとキャラクターファイルを zip に入れるときのパスの一覧（プロジェクト・フォルダの zip の包み方・同じフォルダの合わせ方・ぶつかりの番号と、キャラクター一式の zip）と、ブラウザ内の記録の読み込み結果の分類を、状態を持たない関数として提供する。
  * 親・並びは `CanvasTreeRules` の行を使い、名前の変え方とパスの比べ方は引数で受け取る。DOM・保存先を知らず、何も import しない。
  */
 
@@ -13,8 +13,8 @@
 
 /**
  * zip の中の項目（並び順に返す）。
- * フォルダは `path` が `/` で終わる。キャンバスの `name` は元のキャンバス名（知らせに使う。`path` は名前を変えた後のパス）。
- * @typedef {{kind: 'folder', path: string} | {kind: 'canvas', id: string, name: string, path: string}} CanvasZipEntry
+ * フォルダは `path` が `/` で終わる。キャンバス・キャラクターの `name` は元の名前（知らせに使う。`path` は名前を変えた後のパス）。
+ * @typedef {{kind: 'folder', path: string} | {kind: 'canvas', id: string, name: string, path: string} | {kind: 'character', id: string, name: string, path: string}} CanvasZipEntry
  */
 
 /**
@@ -43,7 +43,25 @@ function findFreeNumberedPath(makePath, usedKeys, toPathKey) {
 }
 
 /**
- * キャンバスを zip に入れるときのパスの一覧を、zip の中の並び順で作る。引数は書き換えない。
+ * 同じパスにぶつからないファイルのパスを求める。ぶつかるときはファイル名の最後の `.` の前
+ * （`.` が無ければ末尾）に ` (2)`・` (3)`… の使われていない最小の番号を付ける（例 `ship.js` → `ship (2).js`）。
+ * @param {string} parentPath - 親のパス（接頭辞。'' か末尾 `/` 付き）
+ * @param {string} fileName - ファイル名
+ * @param {Set<string>} usedKeys - 使われているパスの比べ方の元の集合
+ * @param {(path: string) => string} toPathKey - パスの比べ方の元
+ * @returns {string} 使われていないパス
+ */
+function makeFreeFilePath(parentPath, fileName, usedKeys, toPathKey) {
+    const path = parentPath + fileName;
+    if (!usedKeys.has(toPathKey(path))) return path;
+    const dotIndex = fileName.lastIndexOf('.');
+    const stem = dotIndex > 0 ? fileName.slice(0, dotIndex) : fileName;
+    const extension = dotIndex > 0 ? fileName.slice(dotIndex) : '';
+    return findFreeNumberedPath((number) => parentPath + stem + ' (' + number + ')' + extension, usedKeys, toPathKey);
+}
+
+/**
+ * キャンバスとキャラクターファイルを zip に入れるときのパスの一覧を、zip の中の並び順で作る。引数は書き換えない。
  *
  * 親・並びを求め直さない：`rows`（`CanvasTreeRules.buildCanvasTreeRows` の結果）の順と `ancestorIds` をそのまま使う
  * （各段でフォルダが上に名前順、その下にキャンバスが名前順。親は子より前に来る）。
@@ -60,6 +78,10 @@ function findFreeNumberedPath(makePath, usedKeys, toPathKey) {
  *    ` (2)`・` (3)`… の使われていない最小の番号を付ける（例 `ship.js` → `ship (2).js`。`.` が無ければ末尾に付ける）。知らせは出さない。
  * 5. 「使われている」は、それまでに出したファイル・フォルダのパスの `toPathKey` の値の1つの集合で見る（手順3・4の「同じパス」もこの値で比べる）。
  *
+ * 6. キャラクター（任意の `characters`）：キャンバスの項目の後ろに、入れ物の一番上（プロジェクトは接頭辞 ''、フォルダは包みの下）へ
+ *    `{kind: 'character', id, name, path: 接頭辞 + toCharacterFileName(name)}` を `characters` の並びのまま出す。
+ *    同じパスは手順4と同じ番号の付け方で、使われているパスの集合を共有する。
+ *
  * 例：プロジェクト直下にフォルダ `背景`・キャンバス `ship` → `背景/`・`背景/…`・`ship.js`。
  * フォルダ `英雄` の zip → `英雄/`・`英雄/武器/`・`英雄/武器/sword.js`・`英雄/hero.js`。
  *
@@ -69,9 +91,11 @@ function findFreeNumberedPath(makePath, usedKeys, toPathKey) {
  * @param {(name: string) => string} params.toFolderName - フォルダ名・包みのフォルダ名を1段のパスにする関数（実体 `DocumentFileIO.toFolderName`）
  * @param {(name: string) => string} params.toCanvasFileName - キャンバス名をファイル名にする関数（実体 `DocumentFileIO.toSpriteModuleFileName`）
  * @param {(path: string) => string} params.toPathKey - zip の中のパス（末尾 `/` 付きでも可）が同じになるかの比べ方の元（実体 `DocumentFileIO.toZipPathKey`）
+ * @param {Array<{id: string, name: string}>} [params.characters] - 任意。入れるキャラクターの記録（既定は空。空・無いときは今と同じ並びを返す）
+ * @param {(name: string) => string} [params.toCharacterFileName] - 任意。キャラクター名をファイル名にする関数（実体 `DocumentFileIO.toCharacterModuleFileName`。`characters` があるとき必須）
  * @returns {CanvasZipEntry[]} zip の中の並び順の項目
  */
-export function listCanvasZipEntries({ container, rows, toFolderName, toCanvasFileName, toPathKey }) {
+export function listCanvasZipEntries({ container, rows, toFolderName, toCanvasFileName, toPathKey, characters = [], toCharacterFileName }) {
     /** @type {CanvasZipEntry[]} */
     const entries = [];
     const usedKeys = new Set();
@@ -109,17 +133,46 @@ export function listCanvasZipEntries({ container, rows, toFolderName, toCanvasFi
             folderPathByKey.set(toPathKey(folderPath), folderPath);
             pathById.set(row.id, folderPath);
         } else {
-            const fileName = toCanvasFileName(row.name);
-            let path = parentPath + fileName;
-            if (usedKeys.has(toPathKey(path))) {
-                const dotIndex = fileName.lastIndexOf('.');
-                const stem = dotIndex > 0 ? fileName.slice(0, dotIndex) : fileName;
-                const extension = dotIndex > 0 ? fileName.slice(dotIndex) : '';
-                path = findFreeNumberedPath((number) => parentPath + stem + ' (' + number + ')' + extension, usedKeys, toPathKey);
-            }
+            const path = makeFreeFilePath(parentPath, toCanvasFileName(row.name), usedKeys, toPathKey);
             entries.push({ kind: 'canvas', id: row.id, name: row.name, path });
             usedKeys.add(toPathKey(path));
         }
+    }
+    for (const character of characters) {
+        const path = makeFreeFilePath(prefix, toCharacterFileName(character.name), usedKeys, toPathKey);
+        entries.push({ kind: 'character', id: character.id, name: character.name, path });
+        usedKeys.add(toPathKey(path));
+    }
+    return entries;
+}
+
+/**
+ * キャラクター一式の zip の項目の一覧を、zip の中の並び順で作る。引数は書き換えない。
+ *
+ * 並び：包みのフォルダ（`toWrapFolderName(character.name) + '/'`）→ キャラクターファイル（包み + `toCharacterFileName(character.name)`）
+ * → `canvases` の順のキャンバスの JS（包み + `toCanvasFileName(canvas.name)`）。
+ *
+ * 番号を付けない前提：ぶつかりの番号（` (2)`…）は付けず、パスをそのまま出す。キャンバスのファイル名が互いに重ならないことは
+ * 呼ぶ側の計画（`CharacterExportRules.planCharacterCanvases`）が保つ。キャンバスの JS の名前は先頭の `+` を除くので、
+ * 先頭が `+` のキャラクターファイルとぶつからない。パスの組み立ては本関数だけで行い、呼ぶ側（`CharacterExporter`）は組み立てない。
+ *
+ * @param {Object} params - 材料
+ * @param {{id: string, name: string}} params.character - 書き出すキャラクター
+ * @param {Array<{id: string, name: string}>} params.canvases - 入れるキャンバス（zip に入れる順）
+ * @param {(name: string) => string} params.toWrapFolderName - キャラクター名を包みのフォルダ名にする関数（実体 `DocumentFileIO.toZipFolderName` に押した日時を当てた関数）
+ * @param {(name: string) => string} params.toCharacterFileName - キャラクター名をキャラクターファイル名にする関数（実体 `DocumentFileIO.toCharacterModuleFileName`）
+ * @param {(name: string) => string} params.toCanvasFileName - キャンバス名をファイル名にする関数（実体 `DocumentFileIO.toSpriteModuleFileName`）
+ * @returns {CanvasZipEntry[]} zip の中の並び順の項目
+ */
+export function listCharacterSetZipEntries({ character, canvases, toWrapFolderName, toCharacterFileName, toCanvasFileName }) {
+    const wrapPath = toWrapFolderName(character.name) + '/';
+    /** @type {CanvasZipEntry[]} */
+    const entries = [
+        { kind: 'folder', path: wrapPath },
+        { kind: 'character', id: character.id, name: character.name, path: wrapPath + toCharacterFileName(character.name) }
+    ];
+    for (const canvas of canvases) {
+        entries.push({ kind: 'canvas', id: canvas.id, name: canvas.name, path: wrapPath + toCanvasFileName(canvas.name) });
     }
     return entries;
 }

@@ -407,7 +407,7 @@ export default { ...characterData, bounds: computeBounds(), draw };
         *   先頭の責務定義に、キャラクターの書き出しに貸す処理中（`runExclusiveTask`）とスプライトの JS の組み立て（`buildSpriteModule`）を足す（3行以内のまま。設計6）。
         *   テスト：設計13の `CanvasFileOperations.exclusive` の項。
 
-*   [ ] タスク6: zip の中のキャラクターの項目の一覧（`CanvasZipRules`）
+*   [x] タスク6: zip の中のキャラクターの項目の一覧（`CanvasZipRules`）
     *   **監査** : あり（zip の中のパスの一覧の変更）
     *   **対象ファイル** :
         *   `./js/edit/CanvasZipRules.js` : 更新
@@ -543,7 +543,11 @@ export default { ...characterData, bounds: computeBounds(), draw };
 
 ### タスク6: zip の中のキャラクターの項目の一覧（`CanvasZipRules`）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `CanvasZipEntry` の typedef に `'character'` を足し、先頭の責務定義をキャラクターファイルの項目を含む形（3行以内）に直した。
+    *   `listCanvasZipEntries` に任意の `characters`（既定は空）・`toCharacterFileName` を足した。キャンバスの項目の後ろに、入れ物の接頭辞の直下（プロジェクトは ''）へ並びのまま出し、同じパスはキャンバスと同じ番号の付け方（使われているパスの集合は共有）。`characters` が無い・空のときは今と同じ並び。
+    *   番号を付ける処理（最後の `.` の前に ` (2)`…）を非公開の `makeFreeFilePath` に切り出し、キャンバス・キャラクターで共有した（キャンバスの挙動は変わらない）。
+    *   `listCharacterSetZipEntries` を新規に足した（包みのフォルダ → キャラクターファイル → キャンバスの順。番号は付けない前提と理由を JSDoc に記載。引数は書き換えない）。何も import していない。
+    *   テスト：`CanvasZipRules.test.js` に、キャラクターの項目（並び・番号・フォルダの zip・`characters` 無しで同じ並び・引数を書き換えない）と `listCharacterSetZipEntries` を足した。`node --test` fail 0、`check-rules` 合格。
 
 ### タスク7: 書き出しの手順（`CharacterExporter`）
 *   **作業内容** :
