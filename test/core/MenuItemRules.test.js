@@ -312,7 +312,7 @@ describe('MENU_DEFINITIONS 表示するキーと対応表の突き合わせ', ()
             assert.equal(prevented, true, entry.id);
             checked += 1;
         }
-        assert.equal(checked, 8);
+        assert.equal(checked, 16);
     });
 });
 

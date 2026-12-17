@@ -337,6 +337,23 @@ const CHARACTER_KEY_TABLE = [
     { init: { code: 'Equal', ctrlKey: true }, action: 'zoomStep', arg: 1 },
     { init: { code: 'Minus', ctrlKey: true }, action: 'zoomStep', arg: -1 },
     { init: { code: 'Escape' }, action: 'cancel' },
+    { init: { code: 'KeyA', ctrlKey: true }, action: 'selectAll' },
+    { init: { code: 'KeyI', ctrlKey: true }, action: 'invertSelection' },
+    { init: { code: 'Delete' }, action: 'deleteSelection' },
+    { init: { code: 'Backspace' }, action: 'deleteSelection' },
+    { init: { code: 'KeyD', ctrlKey: true }, action: 'duplicate' },
+    { init: { code: 'Home' }, action: 'bringToFront' },
+    { init: { code: 'PageUp' }, action: 'bringForward' },
+    { init: { code: 'PageDown' }, action: 'sendBackward' },
+    { init: { code: 'End' }, action: 'sendToBack' },
+    { init: { code: 'ArrowLeft' }, action: 'nudgeSelection', arg: { dx: -1, dy: 0 } },
+    { init: { code: 'ArrowRight' }, action: 'nudgeSelection', arg: { dx: 1, dy: 0 } },
+    { init: { code: 'ArrowUp' }, action: 'nudgeSelection', arg: { dx: 0, dy: -1 } },
+    { init: { code: 'ArrowDown' }, action: 'nudgeSelection', arg: { dx: 0, dy: 1 } },
+    { init: { code: 'ArrowLeft', shiftKey: true }, action: 'nudgeSelection', arg: { dx: -10, dy: 0 } },
+    { init: { code: 'ArrowRight', shiftKey: true }, action: 'nudgeSelection', arg: { dx: 10, dy: 0 } },
+    { init: { code: 'ArrowUp', shiftKey: true }, action: 'nudgeSelection', arg: { dx: 0, dy: -10 } },
+    { init: { code: 'ArrowDown', shiftKey: true }, action: 'nudgeSelection', arg: { dx: 0, dy: 10 } },
     { init: { code: 'KeyZ', ctrlKey: true }, action: 'undo' },
     { init: { code: 'KeyZ', ctrlKey: true, shiftKey: true }, action: 'redo' },
     { init: { code: 'KeyY', ctrlKey: true }, action: 'redo' },
@@ -404,7 +421,7 @@ describe('KeyboardShortcuts keydown モードごとのキー', () => {
             assert.equal(result.prevented, false, JSON.stringify(init));
             checked += 1;
         }
-        assert.ok(checked >= 27);
+        assert.ok(checked >= 15);
     });
 
     it('ベクターのモードでは、キャラクターの表と同じキーも今のまま働く（両方のモードのエントリ）', () => {
@@ -437,7 +454,7 @@ describe('KeyboardShortcuts keydown モードごとのキー', () => {
     });
 
     it('コールバックの有無の検査は、modeのエントリの範囲で行う', () => {
-        const characterOnlyNames = ['isDragging', 'isCancelableDrag', 'setMode', 'resetView', 'zoomStep', 'cancel', 'undo', 'redo', 'toggleBackground', 'toggleGrid', 'toggleFloatWindows'];
+        const characterOnlyNames = ['isDragging', 'isCancelableDrag', 'setMode', 'resetView', 'zoomStep', 'cancel', 'selectAll', 'invertSelection', 'deleteSelection', 'duplicate', 'bringToFront', 'bringForward', 'sendBackward', 'sendToBack', 'nudgeSelection', 'undo', 'redo', 'toggleBackground', 'toggleGrid', 'toggleFloatWindows'];
         const actions = Object.fromEntries(characterOnlyNames.map((name) => [name, () => true]));
         assert.doesNotThrow(() => new KeyboardShortcuts(actions, {}, { mode: EDITOR_MODE.CHARACTER }));
         const missingUndo = { ...actions, undo: undefined };

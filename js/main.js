@@ -1883,7 +1883,10 @@ document.addEventListener('DOMContentLoaded', () => {
     characterCanvasPalette.render(characterCanvasLink.getPaletteState());
 
     // キャラクターエディタのキーの実体。背景・グリッド・パネルを隠すはベクターエディタと同じ関数、ツール・拡大縮小・表示のリセットはCharacterViewWiring。
-    // cancelとisCancelableDragは、引いて置く進行（characterPartDrag）の取りやめだけを受ける（ほかに取りやめる操作は無い。cancelの口はメニューを開いている間にEscで閉じるためにも要る）。
+    // 選択・複製・削除・重なり順・矢印キーの実体は、選択（selectAll・invertSelection・cancelの選択の解除）が characterInputTracker の口、
+    // 複製・削除・重なり順・矢印キーが characterPartEditor の口（どちらも履歴・保存への記録はcharacterPartEditorだけが行い、選択だけの変化は記録しない）。
+    // cancelは、引いて置く進行（characterPartDrag）の取りやめ、無ければパーツの選択の解除（cancelの口はメニューを開いている間にEscで閉じるためにも要る）。
+    // isCancelableDragは、引いて置く進行だけ（選択の解除はEscで中断するドラッグではない）
     // isDraggingは、キャラクターのキャンバスの画面の移動と、キャラクターの列の境目のドラッグ、行を引いて置く進行。この同じ1つを、
     // キャラクターのKeyboardShortcuts・MenuBarWiringと、モードの切り替えの受理（isCharacterDragging）へ渡す（ベクターエディタの側は上のshortcutActions.isDragging）
     const characterShortcutActions = {
@@ -1901,7 +1904,28 @@ document.addEventListener('DOMContentLoaded', () => {
             characterViewWiring.resetView();
             return true;
         },
-        cancel: () => characterPartDrag.cancel(),
+        // 選択のツール以外のとき、先に選択のツールへ替えてから選ぶ（ベクターエディタのensureSelectModeと同じ。常にtrueでブラウザ標準の全選択・Ctrl+Iを起こさない）
+        selectAll: () => {
+            characterViewWiring.selectTool(OperationMode.SELECT);
+            characterInputTracker.selectAll();
+            return true;
+        },
+        invertSelection: () => {
+            characterViewWiring.selectTool(OperationMode.SELECT);
+            characterInputTracker.invertSelection();
+            return true;
+        },
+        deleteSelection: () => characterPartEditor.deleteSelected(),
+        duplicate: () => {
+            characterPartEditor.duplicateSelected();
+            return true;
+        },
+        bringToFront: () => characterPartEditor.reorderSelected(ShapeOrderOperation.BRING_TO_FRONT),
+        bringForward: () => characterPartEditor.reorderSelected(ShapeOrderOperation.BRING_FORWARD),
+        sendBackward: () => characterPartEditor.reorderSelected(ShapeOrderOperation.SEND_BACKWARD),
+        sendToBack: () => characterPartEditor.reorderSelected(ShapeOrderOperation.SEND_TO_BACK),
+        nudgeSelection: (delta) => characterPartEditor.nudgeSelected(delta),
+        cancel: () => characterPartDrag.cancel() || characterInputTracker.clearSelection(),
         undo: () => characterPartEditor.undo(),
         redo: () => characterPartEditor.redo(),
         toggleBackground: shortcutActions.toggleBackground,
@@ -1910,7 +1934,9 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // キャラクターエディタのメニュー。開閉の手順はベクターエディタと同じMenuBarWiringを使い、定義と項目の状態の照会（itemSource）だけを差し替える。
-    // 項目の状態は、ファイル操作の側（保存データをすべて消去する）・表示の状態（✓）・キャラクターの一覧の状態（新規キャラクター）の値を規則へ渡して求める
+    // 項目の状態は、ファイル操作の側（保存データをすべて消去する）・表示の状態（✓）・キャラクターの一覧の状態（新規キャラクター）・
+    // パーツの手順の状態（characterPartEditor.describeEditState()。複製・削除・重なり順の押せる/押せない）の値を規則へ渡して求める。
+    // 購読は、ファイル操作・キャラクターの一覧・履歴に加えて、パーツの選択（characterPartSelection）と中身の変化（characterPartEditor）
     const characterMenuBarWiring = new MenuBarWiring({
         hostElement: document.getElementById('toolbar'),
         barSelector: '#character-menu-bar',
@@ -1924,13 +1950,16 @@ document.addEventListener('DOMContentLoaded', () => {
                     fileState: { loading: fileState.loading, busy: fileState.busy, canManage: fileState.canManage },
                     display: displayState.getState(),
                     characterState: { loading: characterState.loading, busy: characterState.busy, canManage: characterState.canManage },
-                    history: { canUndo: characterHistoryManager.canUndo(), canRedo: characterHistoryManager.canRedo() }
+                    history: { canUndo: characterHistoryManager.canUndo(), canRedo: characterHistoryManager.canRedo() },
+                    parts: characterPartEditor.describeEditState()
                 });
             },
             onChange: (callback) => {
                 canvasFileOperations.onChange(callback);
                 characterLibrary.onChange(callback);
                 characterHistoryManager.onChange(callback);
+                characterPartSelection.onChange(callback);
+                characterPartEditor.onChange(callback);
             }
         },
         isDragging: () => characterShortcutActions.isDragging(),
@@ -1938,7 +1967,8 @@ document.addEventListener('DOMContentLoaded', () => {
         commands: {
             createCharacter: () => characterLibrary.createCharacter(),
             fitView: () => characterViewWiring.fitView(),
-            eraseSavedData: () => savedDataEraser.eraseAll()
+            eraseSavedData: () => savedDataEraser.eraseAll(),
+            deleteSelectionOrVertices: () => characterPartEditor.deleteSelected()
         }
     });
     new KeyboardShortcuts(characterShortcutActions, {

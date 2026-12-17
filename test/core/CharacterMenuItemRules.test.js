@@ -44,11 +44,11 @@ describe('CHARACTER_MENU_DEFINITIONS 項目の定義', () => {
         assert.deepEqual(CHARACTER_MENU_DEFINITIONS.map((menu) => [menu.id, menu.label]), [['file', 'ファイル'], ['edit', '編集'], ['view', '表示']]);
     });
 
-    it('項目のid・名前・順と区切りの位置が、ファイル：新規キャラクター・区切り・保存データをすべて消去する、編集：取り消し・やり直し、表示：背景（黒）・グリッド・区切り・拡大・縮小・表示のリセット・全体を画面に収める・区切り・パネルを隠す', () => {
+    it('項目のid・名前・順と区切りの位置が、ファイル：新規キャラクター・区切り・保存データをすべて消去する、編集：取り消し・やり直し・区切り・複製・削除・区切り・すべて選択・選択の反転・区切り・重なり順の4つ、表示：背景（黒）・グリッド・区切り・拡大・縮小・表示のリセット・全体を画面に収める・区切り・パネルを隠す', () => {
         const actual = CHARACTER_MENU_DEFINITIONS.map((menu) => menu.entries.map((entry) => (entry.kind === 'separator' ? '-' : [entry.id, entry.label])));
         assert.deepEqual(actual, [
             [['newCharacter', '新規キャラクター'], '-', ['eraseSavedData', '保存データをすべて消去する']],
-            [['undo', '取り消し'], ['redo', 'やり直し']],
+            [['undo', '取り消し'], ['redo', 'やり直し'], '-', ['duplicate', '複製'], ['delete', '削除'], '-', ['selectAll', 'すべて選択'], ['invertSelection', '選択の反転'], '-', ['bringToFront', '最前面へ'], ['bringForward', '前へ'], ['sendBackward', '後ろへ'], ['sendToBack', '最背面へ']],
             [['background', '背景（黒）'], ['grid', 'グリッド'], '-', ['zoomIn', '拡大'], ['zoomOut', '縮小'], ['resetView', '表示のリセット'], ['fitView', '全体を画面に収める'], '-', ['hidePanels', 'パネルを隠す']],
         ]);
     });
@@ -71,7 +71,7 @@ describe('CHARACTER_MENU_DEFINITIONS 項目の定義', () => {
                 checked += 1;
             }
         }
-        assert.equal(checked, 10);
+        assert.equal(checked, 18);
     });
 
     it('定義は凍結されている', () => {
@@ -89,7 +89,7 @@ describe('CHARACTER_MENU_DEFINITIONS 項目の定義', () => {
 describe('resolveCharacterMenuItemStates', () => {
     it('全項目のidを持つ', () => {
         const states = resolveCharacterMenuItemStates({ fileState: OPEN, display: createDisplay(), characterState: OPEN });
-        assert.deepEqual(Object.keys(states), ['newCharacter', 'eraseSavedData', 'undo', 'redo', 'background', 'grid', 'zoomIn', 'zoomOut', 'resetView', 'fitView', 'hidePanels']);
+        assert.deepEqual(Object.keys(states), ['newCharacter', 'eraseSavedData', 'undo', 'redo', 'duplicate', 'delete', 'selectAll', 'invertSelection', 'bringToFront', 'bringForward', 'sendBackward', 'sendToBack', 'background', 'grid', 'zoomIn', 'zoomOut', 'resetView', 'fitView', 'hidePanels']);
     });
 
     it('取り消し・やり直しは、historyのcanUndo・canRedoに従い、ベクターエディタの状態（fileState）に左右されない', () => {
@@ -110,6 +110,31 @@ describe('resolveCharacterMenuItemStates', () => {
         const states = resolveCharacterMenuItemStates({ fileState: OPEN, display: createDisplay(), characterState: OPEN });
         assert.equal(states.undo.enabled, false);
         assert.equal(states.redo.enabled, false);
+    });
+
+    it('複製・削除は選択があるときだけ押せ、重なり順の4つはcanReorderの各値に従い、すべて選択・選択の反転は常に押せる', () => {
+        const none = { hasSelection: false, canReorder: { bringToFront: false, bringForward: false, sendBackward: false, sendToBack: false } };
+        const off = resolveCharacterMenuItemStates({ fileState: OPEN, display: createDisplay(), characterState: OPEN, parts: none });
+        for (const id of ['duplicate', 'delete', 'bringToFront', 'bringForward', 'sendBackward', 'sendToBack']) {
+            assert.equal(off[id].enabled, false, id);
+        }
+        assert.equal(off.selectAll.enabled, true);
+        assert.equal(off.invertSelection.enabled, true);
+        const selected = { hasSelection: true, canReorder: { bringToFront: true, bringForward: false, sendBackward: true, sendToBack: false } };
+        const on = resolveCharacterMenuItemStates({ fileState: OPEN, display: createDisplay(), characterState: OPEN, parts: selected });
+        assert.equal(on.duplicate.enabled, true);
+        assert.equal(on.delete.enabled, true);
+        assert.deepEqual([on.bringToFront.enabled, on.bringForward.enabled, on.sendBackward.enabled, on.sendToBack.enabled], [true, false, true, false]);
+        assert.equal(on.duplicate.checked, false);
+    });
+
+    it('partsが無いときは、複製・削除・重なり順は押せず、すべて選択・選択の反転は押せる', () => {
+        const states = resolveCharacterMenuItemStates({ fileState: OPEN, display: createDisplay(), characterState: OPEN });
+        for (const id of ['duplicate', 'delete', 'bringToFront', 'bringForward', 'sendBackward', 'sendToBack']) {
+            assert.equal(states[id].enabled, false, id);
+        }
+        assert.equal(states.selectAll.enabled, true);
+        assert.equal(states.invertSelection.enabled, true);
     });
 
     it('新規キャラクターは、キャラクターの状態の8通りで、isCanvasManageLockedが偽のときだけ押せる', () => {

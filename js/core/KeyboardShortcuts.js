@@ -57,12 +57,15 @@ const ShiftRule = Object.freeze({
  *     （ペン・曲線のツールで線を引いている途中は、描いた分を開いたまま残して終える）。
  *     Escで中断できるドラッグ中（isCancelableDragが真）は、修飾キーを問わず呼ばれ、引き始めの形に戻して中断する。一覧の行のドラッグ（図形の一覧の並べ替え・キャンバスの一覧の移動）中も同じく呼ばれ、並び・置き場所を変えずに取りやめる
  * @property {() => boolean} selectAll 変えられる図形を全て選択する（選択モード以外では選択モードへ切り替えた後）
+ *     キャラクターエディタでは、表示しているパーツを全て選択する（キャンバス移動のツールでは先に選択のツールへ）。選択は履歴・保存に入れず、常にtrue
  * @property {() => boolean} deleteSelection 選択中の変えられる図形と選んでいるフォルダを削除する（頂点の選択では選んだ点を消す。振り分けは注入された実体の側）
  *     （ペン・曲線のツールで線を引いている途中は、代わりに最後の点を消す。始点だけならやめる）
+ *     キャラクターエディタでは、選んでいるパーツを（隠したものも）削除する（元のキャンバスは消さない）。削除した場合のみtrue
  * @property {() => boolean} join 選択中の線を結合する（頂点3つ以上の開いたパス・弧の1本を閉じる・2本を1本の開いたパスにする）。
  *     結合した場合のみtrue（結合できない選択ではfalse）
  * @property {() => boolean} bringToFront 選択中の図形を最前面へ移す。並びを変えた場合のみtrue
  *     （何も選んでいない・すでに最前面・ドラッグ中ではfalse）
+ *     キャラクターエディタでは、選んでいるパーツ（隠したものも）の重なり順を変える（bringForward・sendBackward・sendToBackも同じ）
  * @property {() => boolean} bringForward 選択中の図形を1つ手前へ移す。並びを変えた場合のみtrue
  *     （何も選んでいない・すでに最前面・ドラッグ中ではfalse）
  * @property {() => boolean} sendBackward 選択中の図形を1つ後ろへ移す。並びを変えた場合のみtrue
@@ -93,8 +96,10 @@ const ShiftRule = Object.freeze({
  * @property {() => boolean} invertSelection 選択を反転する（Ctrl+I。変えられる図形のうち選択されていないものを選択する）。
  *     選択モード以外では選択モードへ切り替えた後（ペン・曲線ツール・フリーハンドで描いたパスを選んでいるときは選択が保たれてその反転になり、ほかのモードからは選択が空になって結果は全選択）。編集操作として記録しない。
  *     図形0個でも常にtrue（ブラウザ標準のCtrl+I（Firefoxのページの情報等）を起こさないため）
+ *     キャラクターエディタでは、表示しているパーツのうち選んでいないものを選ぶ（キャンバス移動のツールでは先に選択のツールへ）。選択は履歴・保存に入れず、常にtrue
  * @property {() => boolean} duplicate 選択集合の図形をその場で複製する。ブラウザ標準のブックマーク追加を抑止するため常にtrue。
  *     ドラッグ中を自ら判定せず、ドラッグ中は受理判定により呼ばれないだけ（ショートカット以外から呼ぶ場合の注意はpasteと同じ）
+ *     キャラクターエディタでは、選んでいるパーツ（隠したものも）を元のパーツのすぐ手前へ複製して写しを選ぶ。常にtrue
  * @property {() => boolean} resetColors 線を黒・塗りを白にする（D。選択中の図形があればその変えられる図形へ記録し、直前に使った値も更新する。
  *     選択がなければ直前に使った値だけ更新して記録しない。太さは変えない）。操作モードは切り替えず、どの状態でも働く。
  *     ブラウザ標準の動作を起こさないよう常にtrue（ドラッグ中・キーリピートは受理判定により呼ばれない）
@@ -109,6 +114,7 @@ const ShiftRule = Object.freeze({
  * @property {() => boolean} startUnderlayTool 「下絵」ツールを選び、下絵を表示にする（U。左のツールバーの「下絵」のボタンと同一経路）。常にtrue
  * @property {(delta: {dx: number, dy: number}) => boolean} nudgeSelection 選んでいる図形または頂点を、受け取った移動量（ワールド座標のpx）だけ動かす。
  *     動かした場合のみtrue（動かす対象がないときはfalse＝ブラウザ側の既定の動きを妨げない）
+ *     キャラクターエディタでは、選んでいて表示しているパーツを動かす（続けた分は1件にまとめる）
  * @property {() => boolean} flipHorizontal 選んでいる図形を、基準点を通る縦の線を軸に左右に反転する（Shift+H。オプションバーの横の反転のボタンと同一経路）。
  *     反転した場合のみtrue（選択（V）で図形を選んでいない・外枠が求まらない・ドラッグ中はfalse＝preventDefault()しない）
  * @property {() => boolean} flipVertical 選んでいる図形を、基準点を通る横の線を軸に上下に反転する（Shift+V。オプションバーの縦の反転のボタンと同一経路）。
@@ -224,16 +230,16 @@ const SHORTCUT_BINDINGS = Object.freeze([
     { codes: ['Equal', 'Semicolon', 'NumpadAdd'], ctrl: true, shift: ShiftRule.ANY, repeatable: true, modes: BOTH_MODES, action: 'zoomStep', arg: 1 },
     { codes: ['Minus', 'NumpadSubtract'], ctrl: true, shift: ShiftRule.ANY, repeatable: true, modes: BOTH_MODES, action: 'zoomStep', arg: -1 },
     { codes: ['Escape'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: BOTH_MODES, action: 'cancel' },
-    { codes: ['KeyA'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'selectAll' },
-    { codes: ['Delete', 'Backspace'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'deleteSelection' },
+    { codes: ['KeyA'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: BOTH_MODES, action: 'selectAll' },
+    { codes: ['Delete', 'Backspace'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: BOTH_MODES, action: 'deleteSelection' },
     // 選択中の線の結合。キーリピートでは実行しない
     { codes: ['KeyJ'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'join' },
     // 重なり順の変更。前へ・後ろへは押しっぱなしで連続実行できるようrepeatable: true、最前面へ・最背面へは繰り返さない。
     // actionを4つに分けるのはcore/がedit/の操作の値（ShapeOrderOperation）を知らないため（main.jsがperformShapeOrderへつなぐ）
-    { codes: ['Home'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'bringToFront' },
-    { codes: ['PageUp'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: true, action: 'bringForward' },
-    { codes: ['PageDown'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: true, action: 'sendBackward' },
-    { codes: ['End'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'sendToBack' },
+    { codes: ['Home'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: BOTH_MODES, action: 'bringToFront' },
+    { codes: ['PageUp'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: true, modes: BOTH_MODES, action: 'bringForward' },
+    { codes: ['PageDown'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: true, modes: BOTH_MODES, action: 'sendBackward' },
+    { codes: ['End'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: BOTH_MODES, action: 'sendToBack' },
     // 取り消し・やり直し（押しっぱなしで連続実行できるようrepeatable: true）
     { codes: ['KeyZ'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: true, modes: BOTH_MODES, action: 'undo' },
     { codes: ['KeyZ'], ctrl: true, shift: ShiftRule.REQUIRED, repeatable: true, modes: BOTH_MODES, action: 'redo' },
@@ -242,10 +248,10 @@ const SHORTCUT_BINDINGS = Object.freeze([
     { codes: ['KeyC'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'copy' },
     { codes: ['KeyX'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'cut' },
     { codes: ['KeyV'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: true, action: 'paste' },
-    { codes: ['KeyD'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: true, action: 'duplicate' },
+    { codes: ['KeyD'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: true, modes: BOTH_MODES, action: 'duplicate' },
     // 同じ位置に貼り付け（Ctrl+Shift+V。Ctrl+V（FORBIDDEN）と排他的）・選択の反転（Ctrl+I）。キーリピートでは実行しない
     { codes: ['KeyV'], ctrl: true, shift: ShiftRule.REQUIRED, repeatable: false, action: 'pasteInPlace' },
-    { codes: ['KeyI'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'invertSelection' },
+    { codes: ['KeyI'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: BOTH_MODES, action: 'invertSelection' },
     // フォルダにまとめる（Ctrl+G）・フォルダの解除（Ctrl+Shift+G。Shift規則で排他的）。キーリピートでは実行しない
     { codes: ['KeyG'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'group' },
     { codes: ['KeyG'], ctrl: true, shift: ShiftRule.REQUIRED, repeatable: false, action: 'ungroup' },
@@ -273,6 +279,7 @@ const SHORTCUT_BINDINGS = Object.freeze([
         ctrl: false,
         shift,
         repeatable: true,
+        modes: BOTH_MODES,
         action: 'nudgeSelection',
         arg: Object.freeze({ dx: direction.x * step, dy: direction.y * step }),
     }))),

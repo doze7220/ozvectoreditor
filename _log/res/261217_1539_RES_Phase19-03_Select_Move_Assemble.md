@@ -311,7 +311,7 @@
         *   `main.js`：`CharacterInputTracker` の注入に `selection: characterPartSelection`・`getUnitSnapStep: () => unitSnapSettings.getActiveStep()`・`readCtrlModifier: hasCtrlModifier`・`beginPartMove`・`previewPartMove`・`endPartMove`（`characterPartEditor` の口）を足す。
         *   自動テストは置かない（開発資料の「テストを置かないもの」）。テストプレイで確かめること：クリック・`Shift`・空白・範囲選択（`Shift` で足す・印・隠したパーツ）・選んでいないパーツを引く・まとめて動かす・整数px／グリッドへの丸め・`Shift`・`Ctrl`・`Alt` の複製・ドラッグ中のフォーカスの外れ・ホバーの強調・カーソルの形・ダブルクリックで開く。
 
-*   [ ] タスク10: キーとメニュー（`KeyboardShortcuts`・`CharacterMenuItemRules`）
+*   [x] タスク10: キーとメニュー（`KeyboardShortcuts`・`CharacterMenuItemRules`）
     *   **監査** : あり（キーの対応表とメニューの定義・状態の規則）
     *   **対象ファイル** :
         *   `./js/core/KeyboardShortcuts.js` : 更新
@@ -406,8 +406,10 @@
 *   自動テストは置かない。`node --test` 全件合格（fail 0）、`check-rules` 合格。
 
 ### タスク10: キーとメニュー（`KeyboardShortcuts`・`CharacterMenuItemRules`）
-*   **作業内容** :
-    *   （未記入）
+*   `KeyboardShortcuts`：`selectAll`・`invertSelection`・`deleteSelection`・`duplicate`・重なり順の4つ・矢印キー8つ（`nudgeSelection`）のエントリに `modes: BOTH_MODES` を足し、`ShortcutActions` の該当の項に「キャラクターエディタでは…」を足した。
+*   `CharacterMenuItemRules`：`pickMenu(menuId, picks)` を、項目の指定に `null`（区切り）・文字列（同じメニュー）・`fromMenu(menuId, ...ids)`（別のメニュー）を受ける形に直した。編集＝取り消し・やり直し・複製・削除・すべて選択・選択の反転・重なり順の4つ（「パス」のメニューから取り出す）。押せる/押せないは `facts.parts`（`describeEditState()`）を `resolveMenuItemStates` の `canCopy`・`canDelete`・`canReorder` へ渡して求める（判定の式は書き写さない）。「項目を足す手順」・`facts` の typedef を直した。
+*   `main.js`：`characterShortcutActions` に `selectAll`・`invertSelection`（先に選択のツールへ。常に `true`）・`deleteSelection`・`duplicate`（常に `true`）・重なり順4つ・`nudgeSelection`・`cancel`（引いて置く進行の取りやめ、無ければ選択の解除）を足した。メニューに `commands.deleteSelectionOrVertices`・照会 `parts`・購読（選択・パーツの中身）を足し、直前の2つのコメントを直した（一覧の行のドラッグはタスク11）。
+*   テスト：`KeyboardShortcuts.keydown.test.js`（キャラクターの表・注入の名前の一覧・下限）、`CharacterMenuItemRules.test.js`（並び・共通の定義・押せる/押せない）、`MenuItemRules.test.js`（件数16）。`node --test` 全件合格（fail 0）、`check-rules` 合格。
 
 ### タスク11: 「パーツ」のパネル（`CharacterPartListPanel`・`CharacterPartListWiring`）
 *   **作業内容** :
@@ -443,3 +445,4 @@
 * **（タスク9）ドラッグの種類は押した時点で決まる**：ベクターエディタの `#beginLeftDrag` と同じく、押した時点で `#dragKind`（`move`・`marquee`）が決まり、閾値までは何も動かさない（`isLeftDragging()` は押した時点から真）。`beginPartMove` が偽（動かせるパーツが無い・受け付けない）のときは、以後の移動で何もしない。
 * **（タスク9）離したあとのホバー**：ドラッグを終えたとき、離した位置がキャンバス上なら当たりを求め直してホバーとカーソルの形を当てる（次の `mousemove` を待たない）。キャンバスの外なら控えを捨てるだけ。
 * **（タスク9）目視で確かめてほしい箇所**：選んでいないパーツを引く（押した時点で選ばれる）・`Shift` で押した未選択パーツは動かさず離した後のclickで足す・`Alt` の複製とカーソルの形・範囲選択で印だけのパーツ（`empty`・`missing`）に当たること・`Ctrl`・`Shift` の丸め／向きの限定・ホバーの強調（印だけは薄い青の縁取り。タスク8の確認もここ）。
+* **キーの `Backspace`**：`Delete` と同じエントリ（`deleteSelection`）なのでキャラクターエディタでも `Backspace` で消える。選択が無いと `deleteSelected()` は `false`＝受理せず、ブラウザ標準の動きを妨げない。目視確認：キャラクター名の欄などの入力欄にフォーカスがあるときは `KeyboardShortcuts` が受けない（既存の扱い）。
