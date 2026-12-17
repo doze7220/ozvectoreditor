@@ -111,6 +111,8 @@ import { EditorModeStorage } from './io/EditorModeStorage.js';
 import { EditorModeWiring } from './wiring/EditorModeWiring.js';
 import { CharacterInputTracker } from './core/CharacterInputTracker.js';
 import { CharacterViewWiring } from './wiring/CharacterViewWiring.js';
+import { CharacterPartListWiring } from './wiring/CharacterPartListWiring.js';
+import { ItemListRowDrag } from './wiring/ItemListRowDrag.js';
 import { CanvasArtCache } from './core/CanvasArtCache.js';
 import { CharacterPartEditor } from './edit/CharacterPartEditor.js';
 import { CharacterPartSelection } from './core/CharacterPartSelection.js';
@@ -1838,7 +1840,7 @@ document.addEventListener('DOMContentLoaded', () => {
         partOverlayColors
     });
 
-    // 右のパネルの列（「キャラクター」「キャンバス」の2枚）。名前・案内の同期はCharacterViewWiringが行うので、ここでは重ねて同期しない。
+    // 右のパネルの列（「キャラクター」「キャンバス」「パーツ」の3枚）。名前・案内の同期はCharacterViewWiringが行うので、ここでは重ねて同期しない。
     // 一覧の行・知らせの出し入れの後に、パネルの高さを測り直す（表示を書く登録より後なので、書いた後に測る）
     const characterSidePanelWiring = new SidePanelWiring({ columnElement: document.getElementById('character-side-panel-column') });
     const characterPalette = new CharacterPalette(document.getElementById('character-list-panel'), {
@@ -1871,7 +1873,8 @@ document.addEventListener('DOMContentLoaded', () => {
         link: characterCanvasLink,
         editor: characterPartEditor,
         view: characterViewWiring,
-        isOtherDragging: () => characterInputTracker.isDragging() || characterSidePanelWiring.isDragging(),
+        // characterPartListWiringは後でconst宣言されるが、呼ばれるのは起動完了後の行の押下の実行時のみ
+        isOtherDragging: () => characterInputTracker.isDragging() || characterSidePanelWiring.isDragging() || characterPartListWiring.isRowDragging(),
         readCtrlModifier: hasCtrlModifier
     });
     const renderCharacterCanvasPalette = () => {
@@ -1882,16 +1885,33 @@ document.addEventListener('DOMContentLoaded', () => {
     characterCanvasLink.onChange(renderCharacterCanvasPalette);
     characterCanvasPalette.render(characterCanvasLink.getPaletteState());
 
+    // 「パーツ」のパネル（開いているキャラクターのパーツの一覧。選択は画面と共有のcharacterPartSelection）と、行を引いて並べ替える進行。
+    // 行のドラッグの進行は図形の一覧と同じItemListRowDrag。wiring/どうしのimportを増やさないため、生成の関数をここから注入する。
+    // isDraggingは、キャンバスの画面の移動・パーツを引く・範囲選択、列の境目のドラッグ、行を引いて置く進行（一覧の行のドラッグ自身は含めない）
+    const characterPartListWiring = new CharacterPartListWiring({
+        partEditor: characterPartEditor,
+        selection: characterPartSelection,
+        artCache: canvasArtCache,
+        characterLibrary,
+        displayState,
+        createRowDrag: (deps) => new ItemListRowDrag(deps),
+        getMode: () => characterInputTracker.getMode(),
+        selectSelectTool: () => characterViewWiring.selectTool(OperationMode.SELECT),
+        isDragging: () => characterInputTracker.isDragging() || characterSidePanelWiring.isDragging() || characterPartDrag.isActive(),
+        readCtrlModifier: hasCtrlModifier
+    });
+
     // キャラクターエディタのキーの実体。背景・グリッド・パネルを隠すはベクターエディタと同じ関数、ツール・拡大縮小・表示のリセットはCharacterViewWiring。
     // 選択・複製・削除・重なり順・矢印キーの実体は、選択（selectAll・invertSelection・cancelの選択の解除）が characterInputTracker の口、
     // 複製・削除・重なり順・矢印キーが characterPartEditor の口（どちらも履歴・保存への記録はcharacterPartEditorだけが行い、選択だけの変化は記録しない）。
-    // cancelは、引いて置く進行（characterPartDrag）の取りやめ、無ければパーツの選択の解除（cancelの口はメニューを開いている間にEscで閉じるためにも要る）。
-    // isCancelableDragは、引いて置く進行だけ（選択の解除はEscで中断するドラッグではない）
-    // isDraggingは、キャラクターのキャンバスの画面の移動と、キャラクターの列の境目のドラッグ、行を引いて置く進行。この同じ1つを、
+    // cancelは、引いて置く進行（characterPartDrag）の取りやめ、無ければパーツの一覧の行のドラッグの取りやめ、無ければパーツの選択の解除（cancelの口はメニューを開いている間にEscで閉じるためにも要る）。
+    // isCancelableDragは、引いて置く進行とパーツの一覧の行のドラッグだけ（選択の解除はEscで中断するドラッグではない。キャンバスのパーツを引く・範囲選択のドラッグ中はEscを受けない）
+    // isDraggingは、キャラクターのキャンバスのドラッグ（characterInputTracker.isDragging()が返す、画面の移動・パーツを引く・範囲選択。閾値以前を含む）と、キャラクターの列の境目のドラッグ、
+    // 行を引いて置く進行、パーツの一覧の行のドラッグ。この同じ1つを、
     // キャラクターのKeyboardShortcuts・MenuBarWiringと、モードの切り替えの受理（isCharacterDragging）へ渡す（ベクターエディタの側は上のshortcutActions.isDragging）
     const characterShortcutActions = {
-        isDragging: () => characterInputTracker.isDragging() || characterSidePanelWiring.isDragging() || characterPartDrag.isActive(),
-        isCancelableDrag: () => characterPartDrag.isActive(),
+        isDragging: () => characterInputTracker.isDragging() || characterSidePanelWiring.isDragging() || characterPartDrag.isActive() || characterPartListWiring.isRowDragging(),
+        isCancelableDrag: () => characterPartDrag.isActive() || characterPartListWiring.isRowDragging(),
         setMode: (mode) => {
             characterViewWiring.selectTool(mode);
             return true;
@@ -1925,7 +1945,7 @@ document.addEventListener('DOMContentLoaded', () => {
         sendBackward: () => characterPartEditor.reorderSelected(ShapeOrderOperation.SEND_BACKWARD),
         sendToBack: () => characterPartEditor.reorderSelected(ShapeOrderOperation.SEND_TO_BACK),
         nudgeSelection: (delta) => characterPartEditor.nudgeSelected(delta),
-        cancel: () => characterPartDrag.cancel() || characterInputTracker.clearSelection(),
+        cancel: () => characterPartDrag.cancel() || characterPartListWiring.cancelRowDrag() || characterInputTracker.clearSelection(),
         undo: () => characterPartEditor.undo(),
         redo: () => characterPartEditor.redo(),
         toggleBackground: shortcutActions.toggleBackground,

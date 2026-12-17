@@ -64,7 +64,7 @@ export class CharacterPartDrag {
      * @param {Object} deps.link 一覧とのつなぎ（`CharacterCanvasLink`。`listPlacementCanvases`）
      * @param {Object} deps.editor パーツの変更の手順（`CharacterPartEditor`。`canPlace`・`createPlacementParts`・`placeParts`）
      * @param {Object} deps.view 薄い絵の口（`CharacterViewWiring`。`setPlacementPreview`）
-     * @param {() => boolean} deps.isOtherDragging ほかのドラッグ（画面の移動・列の境目）の最中かの照会
+     * @param {() => boolean} deps.isOtherDragging ほかのドラッグ（キャンバスのドラッグ（画面の移動・パーツを引く・範囲選択）・列の境目・パーツの一覧の行のドラッグ）の最中かの照会
      * @param {(event: MouseEvent) => boolean} deps.readCtrlModifier `Ctrl`が押されているかの照会
      */
     constructor({ palette, canvas, viewTransform, unitSnapSettings, link, editor, view, isOtherDragging, readCtrlModifier }) {

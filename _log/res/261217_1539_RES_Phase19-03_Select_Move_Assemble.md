@@ -176,6 +176,7 @@
     *   `edit/` 内の import の項に「キャラクターの中身の手順 `CharacterPartEditor` が規則 `CharacterPartEditRules` を、`CharacterPartEditRules` が `ShapeOrderRules` を import する形」を足す。
     *   `wiring/` の項に「パーツの一覧の配線 `CharacterPartListWiring` は、`main.js` が注入する生成の関数で `ItemListRowDrag` を持つ」を足す（`wiring/ -> wiring/` の向きは `import-rules` の表にあるので書かない）。
     *   `import-rules` の表は変えない。
+    *   （タスク11）`palette/` に新しい UI 部品 `CharacterPartListPanel`、`wiring/` に `CharacterPartListWiring` が増えた。資料に `palette/`・`wiring/` のファイルの一覧や、右の列のパネルの枚数（キャラクターエディタは3枚）を書いている箇所があれば直す。
 *   2章「責務の持ち主」：
     *   新しい行：キャラクターエディタのパーツの選択（選択集合・一覧の `Shift` の起点・ホバー・範囲選択の矩形。保存・キャラクターの中身に入れない）→ `js/core/CharacterPartSelection.js` だけ（履歴のスナップショットの `selectedIds` へ写す・戻すのは `js/edit/CharacterPartEditor.js` の `capture`・`restore` だけ）。
     *   新しい行：パーツを引いている間の並び（保存・履歴に出さない控え。`getParts` が返す）→ `js/edit/CharacterPartEditor.js` の動かす手順だけ（中身へ書くのは離したとき・中断したときの1回）。
@@ -325,7 +326,7 @@
         *   `main.js`：`characterShortcutActions` に設計9の操作を足し（`cancel`・`isCancelableDrag`・`isDragging` の一覧の行のドラッグはタスク11で足す）、キャラクターのメニューに `commands.deleteSelectionOrVertices`・照会の `parts`・購読を足す。`characterShortcutActions` の直前のコメントのうち、「キーの実体」の説明に足した操作（選択・複製・削除・重なり順・矢印キーは `characterInputTracker`・`characterPartEditor` の口）を足し、「cancelとisCancelableDragは、引いて置く進行（characterPartDrag）の取りやめだけを受ける（ほかに取りやめる操作は無い。…）」を、`cancel` は引いて置く進行の取りやめ、無ければパーツの選択の解除（`isCancelableDrag` は引いて置く進行だけ）の形に直す。キャラクターのメニューの直前のコメント「項目の状態は、ファイル操作の側（保存データをすべて消去する）・表示の状態（✓）・キャラクターの一覧の状態（新規キャラクター）の値を規則へ渡して求める」に、パーツの手順の状態（`characterPartEditor.describeEditState()`。複製・削除・重なり順の押せる/押せない）を足し、購読にパーツの選択と中身の変化があることを書く。
         *   テスト：キャラクターのキーの表に足したキー（`Ctrl`＋`A`・`Ctrl`＋`I`・`Delete`・`Backspace`・`Ctrl`＋`D`・`Home`・`PageUp`・`PageDown`・`End`・矢印8つ）を足し、キャラクターだけの注入の名前の一覧と「何も呼ばない」の件数の下限を直す。メニューの項目の並び・共通の項目が同じ定義・押せる/押せない（選択なし・あり・重なり順の各値・すべて選択と選択の反転は常に）を直す・足す。`MenuItemRules.test.js` は、キャラクターのメニューのキーのある項目が今の8つにキー付きの8項目（複製・削除・すべて選択・選択の反転・重なり順4つ）を足して16になるので、件数を16に直す（ほかは変えない）。キーのテストのうち `KeyboardShortcuts.test.js`・`KeyboardShortcuts.menu.test.js`・`KeyboardShortcuts.group.test.js`・`KeyboardShortcuts.focus.test.js` はモードを渡さない（ベクターエディタの）形だけを見るので直さない。
 
-*   [ ] タスク11: 「パーツ」のパネル（`CharacterPartListPanel`・`CharacterPartListWiring`）
+*   [x] タスク11: 「パーツ」のパネル（`CharacterPartListPanel`・`CharacterPartListWiring`）
     *   **監査** : あり（新しいUI部品と配線・ファイルをまたぐ）
     *   **対象ファイル** :
         *   `./js/palette/CharacterPartListPanel.js` : 新規
@@ -412,8 +413,12 @@
 *   テスト：`KeyboardShortcuts.keydown.test.js`（キャラクターの表・注入の名前の一覧・下限）、`CharacterMenuItemRules.test.js`（並び・共通の定義・押せる/押せない）、`MenuItemRules.test.js`（件数16）。`node --test` 全件合格（fail 0）、`check-rules` 合格。
 
 ### タスク11: 「パーツ」のパネル（`CharacterPartListPanel`・`CharacterPartListWiring`）
-*   **作業内容** :
-    *   （未記入）
+*   `js/palette/CharacterPartListPanel.js`（新規・import なし）：`#character-part-panel` の `#character-part-list` に行 `div.item-row[data-part-id]`（元のキャンバスが無い印 `span.part-row-missing-mark`・名前 `span.item-row-name`・目 `span.item-row-states > span.item-row-eye`）を差分で描く。`render`・`getSelectedRowIds`・`setDraggedRows`・`showDropMark`（`before`／`after`）・`getListArea`・`getViewport`・`setScrollTop`・`startNameEdit`・`cancelNameEdit`。名前の欄の出口は `#finishNameEdit` の1つ、`mousedown` を `preventDefault()` しない。構成を JSDoc に記載。
+*   `js/wiring/CharacterPartListWiring.js`（新規）：パネルと、注入された `createRowDrag` による行のドラッグの進行を作る。行の押下は `canStartRowDrag`、行のクリックは `resolveRowPressAction`（キャンバス移動のツールでは選択のツールへ替えてからふつうのクリック）→ `resolveListClickSelection` → `selection.setSelectedIds`・`setAnchorId`、目は `resolveStateIconAction`（`hasAlt: false`）→ `togglePartVisible`、名前は `canStartNameEdit` → `startNameEdit`（表示の名前）・確定は `renamePart`。落とし先は `resolvePartDropOrder` → `setPartOrder`。同期は `partEditor`・`selection`・`artCache`・`characterLibrary` の通知と `resize` を1フレームにまとめ、選択が変わったとき（一覧のクリック以外）だけ `resolveSelectionScrollTop` でスクロール。ロック中＝`partEditor.canPlace() === null`。キャラクターが替わったら名前の欄と行のドラッグを取りやめ、パネルを隠したら行のドラッグを取りやめる。公開は `sync()`・`isRowDragging()`・`cancelRowDrag()`。JSDoc に起点・選択を記録しないこと・一覧のクリックでスクロールしないこと・目の `Alt` を見ないことを記載。
+*   `ItemListRowDrag`・`CharacterPartDrag` は JSDoc のみ（パネルの型にパーツの一覧を足す・`isOtherDragging` の説明を直す）。
+*   `index.html`：右の列の一番下に境目と `section#character-part-panel`（見出し「パーツ」・`div#character-part-list.item-list.character-part-list.side-panel-scroll`）を足した。HTML のコメント（3枚・「パーツ」の中身・「キャンバス」の一覧の高さは初期の5行）を直し、一番下のパネルの一覧の上書き `.side-panel:last-child :is(.character-list, .character-canvas-list)` とその前のコメントを消した。`.part-row-missing-mark` の CSS（`--color-part-missing-mark`）を足し、配色の定義の `--color-part-missing-mark` のコメントに使い道を足した。
+*   `main.js`：`CharacterPartListWiring`・`ItemListRowDrag` を import し、`characterPartListWiring` を注入（`createRowDrag`・`getMode`＝`characterInputTracker.getMode()`・`selectSelectTool`・`isDragging`・`readCtrlModifier`）して作った。`characterPartDrag.isOtherDragging`・`characterShortcutActions` の `isDragging`・`isCancelableDrag`・`cancel` に一覧の行のドラッグを足し、直前のコメントと右の列の生成の直前のコメントを今の形に直した。
+*   自動テストは置かない。`node --test` 全件合格（fail 0）、`check-rules` 合格。
 
 ### タスク12: JSDocの記載漏れの確認と作業レポートの完成
 *   **作業内容** :
@@ -446,3 +451,8 @@
 * **（タスク9）離したあとのホバー**：ドラッグを終えたとき、離した位置がキャンバス上なら当たりを求め直してホバーとカーソルの形を当てる（次の `mousemove` を待たない）。キャンバスの外なら控えを捨てるだけ。
 * **（タスク9）目視で確かめてほしい箇所**：選んでいないパーツを引く（押した時点で選ばれる）・`Shift` で押した未選択パーツは動かさず離した後のclickで足す・`Alt` の複製とカーソルの形・範囲選択で印だけのパーツ（`empty`・`missing`）に当たること・`Ctrl`・`Shift` の丸め／向きの限定・ホバーの強調（印だけは薄い青の縁取り。タスク8の確認もここ）。
 * **キーの `Backspace`**：`Delete` と同じエントリ（`deleteSelection`）なのでキャラクターエディタでも `Backspace` で消える。選択が無いと `deleteSelected()` は `false`＝受理せず、ブラウザ標準の動きを妨げない。目視確認：キャラクター名の欄などの入力欄にフォーカスがあるときは `KeyboardShortcuts` が受けない（既存の扱い）。
+* **（タスク11）一覧の見た目は目視で確かめる**：「パーツ」のパネルは一番下のパネルで一覧が `.item-list`（`flex: 1 1 0`）。上の「キャンバス」のパネルは初期の5行（`.canvas-list`）になった。元のキャンバスが無い印は赤い `!`（`::before` の文字）。
+* **（タスク11）`isDragging` の渡し方**：`CharacterPartListWiring` へ渡す `isDragging` は一覧の行のドラッグ自身を含めない（`characterInputTracker.isDragging() || characterSidePanelWiring.isDragging() || characterPartDrag.isActive()`）。含めるとドラッグ中の自分の押下判定が詰まるため。メニュー・キーの `characterShortcutActions.isDragging` は行のドラッグを含める。
+* **（タスク11）`resolveRowPressAction` の `isPicking`**：キャラクターエディタにスポイトは無いので常に `false`。
+* **（タスク11）パネルを開いた直後の表示**：生成の直後に `sync()` は呼ばず、`partEditor`・`selection`・`artCache`・`characterLibrary` の通知で描く（図形の一覧と同じ）。起動時にパーツが無ければ空のまま。
+* **テストプレイで確かめること（タスク11）**：手前が上・目・名前・無い印・押す・`Ctrl`・`Shift`・画面と一覧の選択が同じ・画面で選んだ行へスクロール・行を引いて並べ替え（選んでいる全部・線・`Esc`）・目で隠すと画面で選べない・名前の変更と空にして戻す・元のキャンバスの名前を変えると出る名前が変わる。
