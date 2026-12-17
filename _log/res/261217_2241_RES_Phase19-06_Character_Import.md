@@ -363,7 +363,7 @@
         *   設計11のとおり作る（import は `CharacterCanvasRules` だけ。形式を知らず、`values` は解釈せずに `readFilePart` へ渡す）。名前のぶつかり・つなぎ方・失敗の扱い・印を控える時（名前の控えの書き直しの後）・処理中の後に出す理由をクラスの JSDoc に書く。`openImported` が `CharacterFileOperations` の受け口を通さず `characterLibrary.openCharacter` を直接呼ぶ理由（`CanvasFileOperations` の処理中に走るので、受け口を通すと必ず断られる）を `openImported` の JSDoc に書く。`main.js` にはまだつながない。
         *   テスト：設計19の `CharacterImporter` の3つの項（往復は実物の `CharacterExportRules`・`CharacterModuleExporter`・`FileContentReader`・`CharacterSerializer` を使う。印は実物の部品を組み合わせる）。
 
-*   [ ] タスク10: キャラクターの「開く」の受け口と知らせ（`CharacterFileOperations`）
+*   [x] タスク10: キャラクターの「開く」の受け口と知らせ（`CharacterFileOperations`）
     *   **監査** : あり（受理・知らせの持ち主の変更）
     *   **対象ファイル** :
         *   `./js/edit/CharacterFileOperations.js` : 更新
@@ -523,7 +523,9 @@
 
 ### タスク10: キャラクターの「開く」の受け口と知らせ（`CharacterFileOperations`）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/edit/CharacterFileOperations.js`：任意の依存 `importer`・`askNameConflict`・`promptCharacterName` を追加。`openCharacterFile({ fileName, read })`（`importCharacter`（`loadedCanvases: []`）→ `'imported'` なら `openImported` → 見つからないパーツ・捨てた要素があれば `characterReadIncomplete` を開いた後に立てる。結果は `'opened'|'canceled'|'unavailable'|'failed'`、例外・`importer` 無しは `'failed'`）と `openFile(file)`（合成後の `loading`・`busy` が偽のときだけ受理 → 知らせを消す → `canvasFileOperations.openFile` → 前と別のオブジェクトで5つの種類の知らせだけ `fileName`・`skippedCount` を写す）を追加。`resolveConflict` は `askNameConflict({ projectName, canvasName: conflict.name, itemKind: 'character' })`、`'rename'` は `promptCharacterName(suggestion)`（文字列でなければ `'cancel'`）。typedef `CharacterFileNotice`・クラスの JSDoc（■ 開く・依存の制約）・先頭の責務定義（3行）を直した。import は無いまま。`main.js` にはつないでいない。
+    *   `test/edit/CharacterFileOperations.open.test.js` 新規（結果の対応・知らせが開いた後に立つ・キャラクターが替わると消える・小窓の `itemKind`・リネームの欄・受理・知らせの写し）。今の `CharacterFileOperations.test.js` は変えずに通る。
+    *   `node --test`：7826件 fail 0、`node tools/check-rules.js`：終了コード0。
 
 ### タスク11: 開く・インポートでのキャラクターファイル（`CanvasFileOperations`）とキャンバスの知らせの文（`CanvasPalette`）
 *   **作業内容** :
@@ -581,3 +583,5 @@
 *   **目視確認（テストプレイ）**：両方のモードの「開く」で `+hero.js` を開く（名前のぶつかりの小窓の文言・上書き・リネーム・キャンセル・切り替わり・知らせ）、一式のzipを解凍したフォルダ・プロジェクトのzipを解凍したフォルダを両方のモードで落とす（包みのフォルダ・キャラクターの一覧・開くキャラクター・同じプロジェクトへ読み直したときに空のフォルダが残らないこと）、キャラクターエディタで画像を落とす・`Shift` を押して落とす（帯の文言）、ベクターエディタで `Shift` を押してキャラクターファイルを落とす・インポートで選ぶ、絵が無いパーツのあるキャラクターを開いた後に同じ名前のキャンバスを読み込む・作る・名前を変える（キャラクターエディタで出したときにつながり、`*` の有無が変わらないこと）。
 *   **タスク9の注意（`CharacterImporter`）**：`fileIO` は `DocumentFileIO` のインスタンス（`toCharacterName` はインスタンスメソッド）を渡す。`readFilePart` が `null` を返したパーツ（呼ぶ側が空でない識別子を渡すので起きない）は黙って飛ばし、`droppedCount` には数えない。`showOpenedCharacter` は切り替えを試みたら（例外でも）真を返す。リネームの答えの名前でもぶつかるときは、`resolveConflict` をもう一度呼ぶ（ドロップの「残りも同じにする」で同じ名前を返し続けると、番号付きの名前を返す `suggestion` の側で解決する前提）。上書きの名前は前からあるキャラクターの名前（`conflict.name`）を返す。
 *   **開発資料の更新予定（タスク9）**：影響なし（2章の更新予定の「キャラクターファイルの読み込みの手順 → `CharacterImporter`」の行の範囲内）。
+*   **タスク10の注意（`CharacterFileOperations`）**：`openFile` は自分の処理中（`#isProcessing`）を立てない（処理中は `canvasFileOperations.openFile` が持つ `busy` が合成後の `busy` に出るため）。`characterReadIncomplete` の `canvasNames` 等は持たない。`askNameConflict` が無いときの名前のぶつかりは `'cancel'`。`askNameConflict` の `canApplyToRest` は渡さない（開くは1ファイル）。
+*   **開発資料の更新予定（タスク10）**：影響なし（2章の更新予定の `CharacterFileOperations` の行の範囲内）。

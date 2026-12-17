@@ -1,7 +1,6 @@
 /**
- * 責務：キャラクターの書き出し（キャラクターだけ・一式・キャラクターエディタからのプロジェクトのzip）の受理・知らせ・印の当て方と、書き出しの処理中にキャラクターを開く・プロジェクトを切り替える操作を断る受け口（開く・切り替える手順と、ほかの受理は `CharacterLibrary`）、
- * キャラクターパレットの表示同期用の状態（`CharacterLibrary` の状態＋書き出しの処理中・印・知らせの合成）・変更通知を担う。
- * 手順は注入の `CharacterExporter`、処理中は `canvasFileOperations.runExclusiveTask`。DOM に触れず、何も import しない。
+ * 責務：キャラクターの書き出し・開く（キャラクターエディタの「開く」・キャラクターファイルを開いたときの知らせ）の受理・知らせ・印の当て方と、処理中にキャラクターを開く・プロジェクトを切り替える操作を断る受け口、
+ * キャラクターパレットの表示同期用の状態（`CharacterLibrary` の状態＋処理中・印・知らせの合成）・変更通知を担う。手順は注入の `CharacterExporter`・`CharacterImporter`、処理中は `canvasFileOperations`。DOM に触れず、何も import しない。
  */
 
 /**
@@ -10,10 +9,15 @@
  *   - `characterExportIncomplete`: 書き出したが、絵が読めず描かれないパーツがある（`missingPartNames`）か、zip に全部を入れられなかったキャンバスがある（`canvasNames`）。
  *   - `characterExportFailed`: 書き出しに失敗した（印は変えない）。
  *   - `zipIncomplete`・`zipExportFailed`: キャラクターエディタで押したプロジェクトのzipの知らせ（`CanvasFileOperations` の知らせの写し。`canvasNames`・`blockedCharacters`・`missingParts` の形も同じ）。
+ *   - `characterReadIncomplete`: キャラクターファイルを開いたが、見つからないパーツ（`missingPartNames`）か読めずに捨てたパーツ（`droppedCount`）がある。
+ *   - `readFailed`・`partialRead`・`characterVersionUnsupported`・`characterUnavailable`・`characterOpenFailed`: キャラクターエディタの「開く」の知らせ（`CanvasFileOperations` の知らせの写し。`fileName`・`skippedCount`）。
  * @typedef {Object} CharacterFileNotice
- * @property {'characterExportBlocked'|'characterExportIncomplete'|'characterExportFailed'|'zipIncomplete'|'zipExportFailed'} kind - 知らせの種類
+ * @property {'characterExportBlocked'|'characterExportIncomplete'|'characterExportFailed'|'zipIncomplete'|'zipExportFailed'|'characterReadIncomplete'|'readFailed'|'partialRead'|'characterVersionUnsupported'|'characterUnavailable'|'characterOpenFailed'} kind - 知らせの種類
+ * @property {string} [fileName] - 開いたファイルの名前（`characterReadIncomplete` 以外の「開く」の知らせ）
+ * @property {number} [skippedCount] - 読めずに飛ばした数（`partialRead` のみ。写しのまま）
+ * @property {number} [droppedCount] - 読めずに捨てたパーツの数（`characterReadIncomplete` のみ）
  * @property {string[]} [canvasNames] - 書き出せない・全部を入れられなかったキャンバスの名前
- * @property {string[]} [missingPartNames] - 絵が読めず描かれないパーツの名前（`characterExportIncomplete` のみ）
+ * @property {string[]} [missingPartNames] - 絵が読めず描かれないパーツの名前、または見つからないパーツの名前（`characterExportIncomplete`・`characterReadIncomplete`）
  * @property {Array<{characterName: string, canvasNames: string[]}>} [blockedCharacters] - 同じ名前のキャンバスがあってzipに入れなかったキャラクター（`zipIncomplete` のみ。空ならキーを持たない）
  * @property {Array<{characterName: string, partNames: string[]}>} [missingParts] - 入れたキャラクターのうち、絵が読めず描かれないパーツ（`zipIncomplete` のみ。空ならキーを持たない）
  */
@@ -36,6 +40,9 @@
  * @property {(CharacterFileNotice|null)} fileNotice - 書き出しの知らせ（無ければ `null`）
  */
 
+// 「開く」で自分の知らせへ写す `canvasFileOperations` の知らせの種類（クラスの JSDoc の「■ 開く」）。
+const COPIED_OPEN_NOTICE_KINDS = new Set(['readFailed', 'partialRead', 'characterVersionUnsupported', 'characterUnavailable', 'characterOpenFailed']);
+
 /**
  * キャラクターのファイル操作（書き出しの受理・知らせ・印の当て方）と、表示同期用の状態の合成。`main.js` が1つだけ生成する。
  *
@@ -57,6 +64,14 @@
  *   - 手順・処理中・印・知らせの持ち主は `canvasFileOperations`。ここは受理のあと、前の `canvasFileOperations.getState().fileNotice` を控えて呼び、後の知らせが前と別のオブジェクトで、
  *     種類が `zipIncomplete`・`zipExportFailed` のときだけ自分の知らせへ写す（同じオブジェクトなら、今回の呼び出しで出た知らせではない＝不受理などで前の知らせが残っているだけなので写さない）。
  *
+ * ■ 開く（キャラクターファイル・キャンバスのファイル）
+ *   - `openFile(file)`：キャラクターエディタの「開く」の受け口。合成後の `loading`・`busy` が偽のときだけ受理（不受理は何も変えず `false`）。受理したら知らせを消し、処理と処理中は `canvasFileOperations.openFile`（中身で見分け、キャンバスならベクターの側で開く）。
+ *     前の `canvasFileOperations.getState().fileNotice` を控え、後の知らせが前と別のオブジェクトで、種類が `readFailed`・`partialRead`・`characterVersionUnsupported`・`characterUnavailable`・`characterOpenFailed` の5つのときだけ自分の知らせへ写す
+ *     （同じオブジェクトなら今回の呼び出しで出た知らせではないので写さない。プロジェクトのzipの写しと同じ考え方）。
+ *   - `openCharacterFile({ fileName, read })`：`canvasFileOperations.openFile` の処理中から呼ばれる口。処理中の受理は呼ぶ側で済んでいるので、ここでは見ない。`importer.importCharacter` → `importer.openImported` の順で、結果を `'opened'|'canceled'|'unavailable'|'failed'` で返す（reject しない）。
+ *     名前のぶつかりは `askNameConflict`（キャラクターの文言）、リネームの欄は `promptCharacterName`。
+ *   - 知らせ `characterReadIncomplete` は、開いた後に立てる。理由：開いているキャラクターが替わると知らせを消すので（`#handleLibraryChange`）、開く前に立てると消える。
+ *
  * ■ 書き出しの処理中の受け口
  *   - `openCharacter`・`switchProject`：合成後の `busy` が真なら `CharacterLibrary` の同名の口を呼ばず `false`。理由：`CharacterLibrary` の受理は自分と `CanvasLibrary` の処理中しか見ず、
  *     ファイル操作の処理中を見ないため（`CanvasLibrary.switchProject` の受理も同じ）。偽なら結果をそのまま返し、ほかの受理と知らせは `CharacterLibrary` のまま（ここで重ねて判定しない）。
@@ -66,15 +81,16 @@
  *   - `getState()` は `CharacterFileOperationsState`。`characterLibrary`・`canvasFileOperations`・`marks` の `onChange` を購読し、そのたびに自分の購読者へ通知する
  *     （`marks` の通知は、印の読み込みの終わりと `markExported` の後に一覧の `*` を描き直すため）。
  *
- * 依存の制約：使う口だけ（`characterLibrary` は `getState`・`onChange`・`openCharacter`・`switchProject`、`canvasFileOperations` は `getState`・`onChange`・`runExclusiveTask`・`exportProjectZip`、
- * `canvasLibrary` は `getState`・`captureExportPoint`・`markExported`、`model` は `getItems`、`exporter` は `exportCharacter`・`exportCharacterSet`、`marks` は `listUnexportedIds`・`markExported`・`onChange`）。
- * 関数でない口の検査はしない。いずれの書き出しも reject しない。
+ * 依存の制約：使う口だけ（`characterLibrary` は `getState`・`onChange`・`openCharacter`・`switchProject`、`canvasFileOperations` は `getState`・`onChange`・`runExclusiveTask`・`exportProjectZip`・`openFile`、
+ * `canvasLibrary` は `getState`・`captureExportPoint`・`markExported`、`model` は `getItems`、`exporter` は `exportCharacter`・`exportCharacterSet`、`marks` は `listUnexportedIds`・`markExported`・`onChange`、
+ * 任意の `importer` は `importCharacter`・`openImported`、`askNameConflict`・`promptCharacterName` は関数）。
+ * `importer` が無いときは `openCharacterFile` は `'failed'`、小窓が無いときの名前のぶつかりは `'cancel'`。関数でない口の検査はしない。いずれの書き出し・開くも reject しない。
  */
 export class CharacterFileOperations {
     /** @type {{getState: Function, onChange: Function, openCharacter: Function, switchProject: Function}} */
     #characterLibrary;
 
-    /** @type {{getState: Function, onChange: Function, runExclusiveTask: Function, exportProjectZip: Function}} */
+    /** @type {{getState: Function, onChange: Function, runExclusiveTask: Function, exportProjectZip: Function, openFile: Function}} */
     #canvasFileOperations;
 
     /** @type {{getState: Function, captureExportPoint: Function, markExported: Function}} */
@@ -88,6 +104,15 @@ export class CharacterFileOperations {
 
     /** @type {{listUnexportedIds: Function, markExported: Function, onChange: Function}} */
     #marks;
+
+    /** @type {({importCharacter: Function, openImported: Function}|null)} */
+    #importer;
+
+    /** @type {(Function|null)} */
+    #askNameConflict;
+
+    /** @type {(Function|null)} */
+    #promptCharacterName;
 
     /** @type {Function[]} */
     #listeners = [];
@@ -104,19 +129,25 @@ export class CharacterFileOperations {
     /**
      * @param {Object} deps - 依存
      * @param {{getState: Function, onChange: Function, openCharacter: Function, switchProject: Function}} deps.characterLibrary - `CharacterLibrary`
-     * @param {{getState: Function, onChange: Function, runExclusiveTask: Function, exportProjectZip: Function}} deps.canvasFileOperations - `CanvasFileOperations`
+     * @param {{getState: Function, onChange: Function, runExclusiveTask: Function, exportProjectZip: Function, openFile: Function}} deps.canvasFileOperations - `CanvasFileOperations`（`openFile` を加えて使う）
      * @param {{getState: Function, captureExportPoint: Function, markExported: Function}} deps.canvasLibrary - `CanvasLibrary`
      * @param {{getItems: Function}} deps.model - 図形一式（`getItems`）
      * @param {{exportCharacter: Function, exportCharacterSet: Function}} deps.exporter - `CharacterExporter`
      * @param {{listUnexportedIds: Function, markExported: Function, onChange: Function}} deps.marks - `CharacterExportMarks`
+     * @param {{importCharacter: Function, openImported: Function}} [deps.importer] - `CharacterImporter`（任意）
+     * @param {Function} [deps.askNameConflict] - 名前のぶつかりの小窓（`CanvasNameConflictDialog.ask`。任意）
+     * @param {Function} [deps.promptCharacterName] - 名前の入力欄（`CharacterPalette.promptCharacterName`。キャンセルは文字列以外。任意）
      */
-    constructor({ characterLibrary, canvasFileOperations, canvasLibrary, model, exporter, marks }) {
+    constructor({ characterLibrary, canvasFileOperations, canvasLibrary, model, exporter, marks, importer = null, askNameConflict = null, promptCharacterName = null }) {
         this.#characterLibrary = characterLibrary;
         this.#canvasFileOperations = canvasFileOperations;
         this.#canvasLibrary = canvasLibrary;
         this.#model = model;
         this.#exporter = exporter;
         this.#marks = marks;
+        this.#importer = importer;
+        this.#askNameConflict = askNameConflict;
+        this.#promptCharacterName = promptCharacterName;
         this.#lastOpenCharacterId = characterLibrary.getState().openCharacterId;
         characterLibrary.onChange(() => this.#handleLibraryChange());
         canvasFileOperations.onChange(() => this.#notifyChange());
@@ -240,6 +271,99 @@ export class CharacterFileOperations {
     }
 
     /**
+     * キャラクターエディタの「開く」の受け口（クラスの JSDoc の「■ 開く」参照）。受理は合成後の `loading`・`busy` が偽のときだけ。
+     * @param {File} file - 選ばれたファイル
+     * @returns {Promise<boolean>} 開いたか（不受理・読めない・キャンセルは `false`）
+     */
+    async openFile(file) {
+        const state = this.getState();
+        if (state.loading || state.busy) {
+            return false;
+        }
+        this.#notice = null;
+        this.#notifyChange();
+        const before = this.#canvasFileOperations.getState().fileNotice;
+        let opened = false;
+        try {
+            opened = (await this.#canvasFileOperations.openFile(file)) === true;
+        } catch (error) {
+            console.warn('CharacterFileOperations: ファイルを開く処理で例外が起きました', error);
+        }
+        const after = this.#canvasFileOperations.getState().fileNotice;
+        if (after !== before && after !== null && after !== undefined && COPIED_OPEN_NOTICE_KINDS.has(after.kind)) {
+            this.#notice = CharacterFileOperations.#copyOpenNotice(after);
+            this.#notifyChange();
+        }
+        return opened;
+    }
+
+    /**
+     * `canvasFileOperations.openFile` の処理中から呼ばれ、キャラクターファイルの中身から作る・上書きして開き、知らせを立てる（受理は呼ぶ側で済んでいる。reject しない）。
+     * @param {{fileName: string, read: Object}} request - ファイル名と `CharacterModuleReadResult`（`status: 'ok'`）
+     * @returns {Promise<'opened'|'canceled'|'unavailable'|'failed'>}
+     */
+    async openCharacterFile({ fileName, read }) {
+        if (this.#importer === null || typeof this.#importer.importCharacter !== 'function') {
+            return 'failed';
+        }
+        try {
+            const outcome = await this.#importer.importCharacter({
+                fileName,
+                read,
+                loadedCanvases: [],
+                resolveConflict: (check) => this.#resolveNameConflict(check)
+            });
+            if (outcome.status === 'canceled') {
+                return 'canceled';
+            }
+            if (outcome.status === 'unavailable') {
+                return 'unavailable';
+            }
+            if (outcome.status !== 'imported') {
+                return 'failed';
+            }
+            if ((await this.#importer.openImported(outcome.id)) !== true) {
+                return 'failed';
+            }
+            const missingPartNames = Array.isArray(outcome.missingPartNames) ? outcome.missingPartNames : [];
+            const droppedCount = typeof outcome.droppedCount === 'number' ? outcome.droppedCount : 0;
+            if (missingPartNames.length > 0 || droppedCount > 0) {
+                this.#notice = { kind: 'characterReadIncomplete', missingPartNames: [...missingPartNames], droppedCount };
+                this.#notifyChange();
+            }
+            return 'opened';
+        } catch (error) {
+            console.warn('CharacterFileOperations: キャラクターファイルを開けませんでした', error);
+            return 'failed';
+        }
+    }
+
+    /**
+     * 名前のぶつかりの答えを求める（`CharacterImporter` の `resolveConflict` の約束どおり。例外・小窓が無いときは `'cancel'`）。
+     * @param {{projectName: string, conflict: {name: string}, suggestion: (string|null)}} check - `checkNewCharacterName` の結果
+     * @returns {Promise<{action: 'overwrite'}|{action: 'rename', name: string}|{action: 'cancel'}>}
+     */
+    async #resolveNameConflict(check) {
+        if (typeof this.#askNameConflict !== 'function') {
+            return { action: 'cancel' };
+        }
+        let answer = 'cancel';
+        try {
+            answer = await this.#askNameConflict({ projectName: check.projectName, canvasName: check.conflict.name, itemKind: 'character' });
+        } catch (error) {
+            console.warn('CharacterFileOperations: 名前のぶつかりの小窓で例外が起きました', error);
+        }
+        if (answer === 'overwrite') {
+            return { action: 'overwrite' };
+        }
+        if (answer === 'rename' && typeof this.#promptCharacterName === 'function') {
+            const name = this.#promptCharacterName(check.suggestion);
+            return typeof name === 'string' ? { action: 'rename', name } : { action: 'cancel' };
+        }
+        return { action: 'cancel' };
+    }
+
+    /**
      * キャラクターだけ・一式の共通の流れ（受理 → 知らせを消す → 処理中の中で手順 → 印と知らせ）。reject しない。
      * @param {{characterId: string, isSet: boolean}} request - 依頼
      * @returns {Promise<boolean>} ダウンロードしたか
@@ -360,6 +484,19 @@ export class CharacterFileOperations {
         }
         if (Array.isArray(notice.missingParts) && notice.missingParts.length > 0) {
             copy.missingParts = [...notice.missingParts];
+        }
+        return copy;
+    }
+
+    /**
+     * `canvasFileOperations` の「開く」の知らせ（5つの種類）を自分の知らせの形へ写す（`fileName`・`skippedCount`）。
+     * @param {Object} notice - `canvasFileOperations.getState().fileNotice` の値
+     * @returns {CharacterFileNotice}
+     */
+    static #copyOpenNotice(notice) {
+        const copy = { kind: notice.kind, fileName: notice.fileName };
+        if (notice.skippedCount !== undefined) {
+            copy.skippedCount = notice.skippedCount;
         }
         return copy;
     }
