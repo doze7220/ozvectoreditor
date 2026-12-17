@@ -1,7 +1,7 @@
 /**
  * 責務：キャンバスの一覧の木（プロジェクト → 入れ子のフォルダ → キャンバス）の規則（構成の読み取り・実際の親とみなし・子孫・並び・一覧の行・プロジェクトの一覧・開くキャンバスの候補・落とし先・構成の変更）を、状態を持たない関数として提供する。
  * DOM・保存先・名前の比べ方を知らず、何も import しない。構成の状態の持ち主は `CanvasLibrary`。
- * 後のキャラクターエディタが「このフォルダ・プロジェクトのキャンバス」を引くときも、ここの `listSubtree` を使う。
+ * キャラクターエディタの置く並び・削除の確認は、重なり順のため `describeContainer` の行を `CharacterCanvasRules` で読む（`listSubtree` は並びを持たない）。
  */
 
 /**
@@ -281,7 +281,7 @@ export function isSameOrInside(tree, id, containerId) {
 
 /**
  * 入れ物の中（子孫）のフォルダとキャンバスの識別子。自分は含めない。
- * 後のキャラクターエディタの「このフォルダ・プロジェクトのキャンバス」の照会にも使える。
+ * 並びを持たない。キャラクターエディタの置く並び・削除の確認は、重なり順のため `describeContainer` の行を `CharacterCanvasRules` で読む。
  * @param {CanvasTree} tree - 構成
  * @param {string[]} canvasIds - 存在するキャンバスの識別子
  * @param {string} containerId - 入れ物（プロジェクトかフォルダ）の識別子

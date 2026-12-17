@@ -284,7 +284,7 @@
         *   2章「設計F」のとおり `CharacterPartEditor` を書く（`getParts`・`canPlace`・`createPlacementParts`・`placeParts`・`undo`・`redo`・`capture`・`restore`・`handleLibraryChange`・`syncCanvasNames`・`onChange`）。パーツの識別子の採番（`part-<36進の時刻>-<乱数8文字>`）はこのクラスの中に閉じる。JSDoc に、履歴の積み方は `beginEdit`・`commitEdit` だけ・ベクターエディタの履歴とは別のインスタンスを注入で受けること・`capture` が複製を返す理由（凍結）を書く。
         *   テスト（実物の `CharacterLibrary`（テストの中の偽の保存先・`CharacterSerializer` の実物）・実物の `HistoryManager`）：置くと末尾（一番手前）に入り取り消し1件・フォルダの分（複数）も1件・同じキャンバスを何回でも置ける・取り消し・やり直しで中身が戻る/進む・置く・取り消しのたびに自動保存が予約される（500ミリ秒後に `putRecord`）・開いているキャラクターを替えると履歴が空・同じキャラクターのままの通知では空にしない・押したときと違うキャラクターには置かない・キャラクターが無いときは置けない（`canPlace` が `null`）・名前の控えが一覧の名前に合う（取り消しで戻した中身も合わせる）・`createPlacementParts` の識別子が重ならない。
 
-*   [ ] タスク8: 一覧とのつなぎの照会と開く手順（`CharacterCanvasLink`）
+*   [x] タスク8: 一覧とのつなぎの照会と開く手順（`CharacterCanvasLink`）
     *   **監査** : あり（ファイルをまたぐ手順）
     *   **対象ファイル** :
         *   `./js/edit/CharacterCanvasLink.js` : 新規
@@ -437,7 +437,10 @@
 
 ### タスク8: 一覧とのつなぎの照会と開く手順（`CharacterCanvasLink`）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/edit/CharacterCanvasLink.js` 新規：`getPaletteState`・`listPlacementCanvases`・`describeCanvasUsage`・`openFromPart`・`onChange`。import は `CharacterCanvasRules` だけ。全部の行は `getState().project` が無ければ空、ほかは `describeContainer(project.id)?.rows ?? []`。知らせは最後の1つだけ（変わったときだけ通知。次に開くときに消す）。開く途中は内部の旗で2回目を無視。`openCanvas` の例外は `console.warn` して開けなかった扱い。パーツの型は `io/`・`core/` を型参照せず読む項目だけを書いた。
+    *   `js/edit/CanvasTreeRules.js`（JSDocのみ）：先頭の3行目と `listSubtree` の JSDoc を「置く並び・削除の確認は `describeContainer` の行を `CharacterCanvasRules` で読む」形へ直した。
+    *   `test/edit/CharacterCanvasLink.test.js` 新規（置く並び・削除の文・開く手順・知らせ・開く途中・例外）。
+    *   `node --test` fail 0（7311件）、`node tools/check-rules.js` 終了コード0。
 
 ### タスク9: パーツを画面に描く配線と全体表示のボタン
 *   **作業内容** :
@@ -475,7 +478,8 @@
 *   **パーツの変換を点へ当てる式の置き場所（決定）**：`shapes/ShapeGeometry.js` の `applyAffineTransformToPoint` は「変換の式の唯一の箇所」だが、`core/` から使えるのは import の表で `RotationRules` だけ（型参照も `ScaleHandleRules`・`RotationRules` だけ）。表は最終タスクでしか変えられず、途中のタスクで `node tools/check-rules.js` が通らなくなるため、パーツの変換を点へ当てる式と逆の変換は `CharacterPartRules` の内部の関数に置いた（パーツの側ではここ1か所。`OpacityLayerRenderer` も `ctx.getTransform()` の行列を自分で点へ当てている前例がある）。前例に従い計画どおり進める。表へ行（`js/core/ -> js/shapes/  出元だけ: RotationRules CharacterPartRules  先だけ: ShapeGeometry` と型参照の行）を足して `applyAffineTransformToPoint` に使い替えるのは、別の割り込みの作業で行う。
 *   **前の作業の前提**：メニューバーの一番左のボタンでの切り替え（`EditorModeWiring`）・今のモードの持ち主（`EditorModeState`）・キャラクターエディタの画面と表示・右の列の「キャラクター」のパネル・別のデータベースへの保存と500ミリ秒の自動保存・確定の手順は、ソースで確かめたとおりできている。`CharacterLibrary.updateOpenDocument` は通知しないので、描き直しのきっかけは `CharacterPartEditor.onChange` に置いた。
 *   **関係する範囲の外で読んだもの（範囲と理由）**：`js/core/CharacterInputTracker.js`・`js/wiring/CharacterViewWiring.js`・`js/core/CharacterMenuItemRules.js`・`js/core/EditorModeRules.js`・`js/wiring/EditorModeWiring.js`・`js/edit/CharacterLibrary.js`・`js/io/CharacterSerializer.js`（前の作業のキャラクターエディタのファイル。範囲内）。範囲の外：`js/core/CanvasManager.js` の `render`（描画順と描画変換の残り方。パーツを差し込む口のため）、`js/shapes/ShapeGeometry.js` の `AffineTransform`・`applyAffineTransformToPoint` と `js/core/RotationRules.js` の先頭・export（変換の式の置き場所の確認）、`js/core/InputTracker.js` の `hitTolerance` と `#classifyPoint`（選択のツールの当たりの材料と許容誤差。「関係しない」の各ツールの中身は読んでいない）、`js/wiring/DisplayWiring.js`（全体表示の手本）、`js/core/VectorModel.js` の `getItems` の JSDoc（図形のインスタンスを共有すること）、`js/wiring/FileDropWiring.js`・`js/wiring/UnderlayWiring.js` の `isActive`（キャラクターエディタの間にキャンバスが変わらないことの確認）、`tools/check-rules.js` の先頭と例外のコメントの決まり、`index.html` の配色の定義・右の列・キャンバスの一覧の CSS、`asset/sprite/ICONS.md` の15行目、閉じた RES 数件（import の表を途中で変えない前例）。
-*   **`CanvasTreeRules` の先頭のコメント**：「後のキャラクターエディタが…`listSubtree` を使う」とあるが、置く重なり順に一覧の行の並びが要るので、`describeContainer` の全部の行を使う形にした（`listSubtree` は並びを持たない）。コメントはタスク8で今の形に直す。
+*   **`CanvasTreeRules` の先頭のコメント**：「後のキャラクターエディタが…`listSubtree` を使う」とあるが、置く重なり順に一覧の行の並びが要るので、`describeContainer` の全部の行を使う形にした（`listSubtree` は並びを持たない）。コメントはタスク8で今の形に直した。
+*   **`openFromPart` の戻り値（タスク8）**：切り替えたか（`switchToVector()` の結果）を返す。開いているキャンバスのときの `switchToVector` の戻りもそのまま返す。知らせは、前に知らせが無く成功した場合は通知しない（変わらないため）。
 *   **開閉の状態**：キャラクターエディタの「キャンバス」のパネルの開閉は、ベクターエディタの一覧と共通（同じ `toggleNodeCollapsed`。保存される）にした。片方で開くともう片方も開く。
 *   **名前の控えの書き直し**：キャンバスの名前を変えると、そのキャンバスを使う全キャラクター（全プロジェクト）の `canvasName` を書き直して保存する（最終更新日時も変わる）。履歴には積まない。取り消しで戻した中身も、そのときの名前に合わせ直す。
 *   **`Ctrl` の読み取り**：引いている間の `Ctrl` は動かしたとき・離したときのマウスのイベントで読む。マウスを止めたまま `Ctrl` を押しても、次に動かすまで薄い絵は変わらない。
