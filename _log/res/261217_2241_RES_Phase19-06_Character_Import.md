@@ -352,7 +352,7 @@
         *   設計10のとおり `listProjectCanvases`・`linkMissingParts` と任意の依存（`partEditor`・`marks`・`toNameKey`・`isShown`）を足す（依存が無いときは何もしない＝今のまま）。決まりと理由をクラスの JSDoc に書く。先頭の責務定義（3行以内）を直す。`main.js` にはまだつながない。
         *   テスト：設計19の `CharacterCanvasLink.link` の項（今の `CharacterCanvasLink` のテストはそのまま通す）。
 
-*   [ ] タスク9: キャラクターファイルの読み込みの手順（`CharacterImporter`）
+*   [x] タスク9: キャラクターファイルの読み込みの手順（`CharacterImporter`）
     *   **監査** : あり（新しい手順）
     *   **対象ファイル** :
         *   `./js/edit/CharacterImporter.js` : 新規
@@ -517,7 +517,9 @@
 
 ### タスク9: キャラクターファイルの読み込みの手順（`CharacterImporter`）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/edit/CharacterImporter.js` 新規：`importCharacter`（受理 → 名前の確かめ → ぶつかりの答え（上書き・リネームの確かめ直しの繰り返し・キャンセル・例外）→ つなぎ先を `resolveImportedPartLinks` で求めて中身を組み立て → 作る／上書き → 開いているキャラクターを上書きしたら `handleDocumentReplaced` → 上書き・ファイルの名前のまま作ったときだけ `syncCanvasNames` の後に `markExported`）・`openImported`・`showOpenedCharacter`。import は `CharacterCanvasRules` だけ。名前のぶつかり・つなぎ方・失敗・印を控える時・処理中の後に出す理由はクラスの JSDoc、`openImported` が受け口を通さない理由は `openImported` の JSDoc に記載。`main.js` にはつないでいない。
+    *   テスト新規：`CharacterImporter.test.js`（偽の依存）・`CharacterImporter.roundtrip.test.js`（実物の `assembleCharacterModuleParts`・`toModuleText`・`readFileText`・`readFilePart`）・`CharacterImporter.marks.test.js`（実物の `CharacterLibrary`・`CharacterPartEditor`・`HistoryManager`・`CharacterExportMarks`・`CharacterCanvasLink`）。
+    *   `node --test`：7814件 fail 0、`node tools/check-rules.js`：終了コード0。
 
 ### タスク10: キャラクターの「開く」の受け口と知らせ（`CharacterFileOperations`）
 *   **作業内容** :
@@ -577,3 +579,5 @@
 *   **タスク8の注意（`CharacterCanvasLink`）**：`keepMarks` の例外は `console.warn` だけにして、つないだ結果（真）は返す。`openCharacterName` が取れないときの名前は `''`（`keepMarks` は名前を指紋に使うため、`characterLibrary.getState` を持つ実物を前提とする）。
 *   **開発資料の更新予定（タスク8）**：影響なし（2章の更新予定の「絵が無いパーツを後からつなぐ手順」の行の範囲内）。
 *   **目視確認（テストプレイ）**：両方のモードの「開く」で `+hero.js` を開く（名前のぶつかりの小窓の文言・上書き・リネーム・キャンセル・切り替わり・知らせ）、一式のzipを解凍したフォルダ・プロジェクトのzipを解凍したフォルダを両方のモードで落とす（包みのフォルダ・キャラクターの一覧・開くキャラクター・同じプロジェクトへ読み直したときに空のフォルダが残らないこと）、キャラクターエディタで画像を落とす・`Shift` を押して落とす（帯の文言）、ベクターエディタで `Shift` を押してキャラクターファイルを落とす・インポートで選ぶ、絵が無いパーツのあるキャラクターを開いた後に同じ名前のキャンバスを読み込む・作る・名前を変える（キャラクターエディタで出したときにつながり、`*` の有無が変わらないこと）。
+*   **タスク9の注意（`CharacterImporter`）**：`fileIO` は `DocumentFileIO` のインスタンス（`toCharacterName` はインスタンスメソッド）を渡す。`readFilePart` が `null` を返したパーツ（呼ぶ側が空でない識別子を渡すので起きない）は黙って飛ばし、`droppedCount` には数えない。`showOpenedCharacter` は切り替えを試みたら（例外でも）真を返す。リネームの答えの名前でもぶつかるときは、`resolveConflict` をもう一度呼ぶ（ドロップの「残りも同じにする」で同じ名前を返し続けると、番号付きの名前を返す `suggestion` の側で解決する前提）。上書きの名前は前からあるキャラクターの名前（`conflict.name`）を返す。
+*   **開発資料の更新予定（タスク9）**：影響なし（2章の更新予定の「キャラクターファイルの読み込みの手順 → `CharacterImporter`」の行の範囲内）。
