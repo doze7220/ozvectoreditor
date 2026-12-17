@@ -602,6 +602,9 @@
     *   `test/edit/CharacterCanvasLink.link.test.js`：`setup` に `keepThrows` を足し、`keepMarks` が例外を出しても `linkMissingParts` が真を返し `console.warn` が1回呼ばれるテストを1件足した。
     *   `node --test`：7875件 fail 0、`node tools/check-rules.js`：終了コード0。
 
+### テストプレイ
+*   2026-12-18、発注者がテストプレイを行い、OKの回答（テストプレイ後の修正なし。`Shift` を押したフォルダのドロップの中のキャラクターファイルは、5章の読み方のまま）。
+
 ## 5. 懸念事項・要確認ポイント
 *   **前提の確かめ**：REQ の【前提】の「前の作業でできている前提のもの」は、今の実装と食い違いは見つからなかった（宣言の開始の定数 `CHARACTER_DATA_DECLARATION_START`・取り出す口が無いこと・`format`・`formatVersion`・`parts[]` のキー・`markExported(records)`・`syncCanvasNames`・`runExclusiveTask`・`#character-file-notice`・`CHARACTER_MODULE_FILE_PREFIX`）。
 *   **関係する範囲の外で読んだ物**：`js/edit/CharacterCanvasLink.js`・`js/edit/CharacterCanvasRules.js`（パーツのつなぎ先と後からつなぐ手順の置き場を決めるため。どちらもこの計画で更新する）、`js/edit/CharacterListRules.js` の関数の一覧と `findCharacterNameConflict`（名前のぶつかりの照会の材料）、`js/edit/UnexportedMarkRules.js` の `resolveCreatedCanvasMark`（「リネームしたときは印が付く」をキャンバスと同じ決まりにするため）、`js/core/EditorModeRules.js` の `canSwitchEditorMode` と `js/wiring/EditorModeWiring.js` の `switchTo`（処理中はモードを切り替えられないことの確かめ）、`js/core/HistoryManager.js` の `undo`・`redo` の `#restore` の呼び方（取り消しの中でつなぎが走ることの確かめ）、`tools/check-rules.js` の先頭（検査の種類）、`test/edit/CanvasDropImporter.test.js`・`test/edit/CanvasDropRules.test.js`・`test/core/FileDropRules.test.js`・`test/io/CharacterModuleExporter.test.js` の一部（今のテストがそのまま通る分け方と、テストに宣言の開始の文字があることの確かめ）、`_log/res/261217_2044_RES_Phase19-05_Character_Export.md`（前の作業の形式の決定と計画書の書き方の確かめ）。どれも読むだけ。
