@@ -266,7 +266,7 @@
         *   テスト（今のファイル）：新しい依存を渡す形に直す。置いたパーツが選ばれる・取り消すと置く前の選択・やり直すと置いたパーツが選ばれる。
         *   テスト（commands、新規。実物の `CharacterLibrary`（偽の保存先）・`HistoryManager`・`CharacterPartSelection`）：複製（写しが選ばれる・元のすぐ手前・20ずれる・隠したパーツも）・削除（元のキャンバスは残る＝`canvasLibrary` に触れない）・重なり順・並びの適用・表示・名前がそれぞれ1件で取り消し・やり直しで中身と選択が戻る、自動保存の予約が入る、変わらないときは記録も保存もしない、選択だけを変えても記録も保存も起きない（`canUndo` が偽・保存先へ書かない）、キャラクターを替えると選択が空、受け付けないとき（読み込み中・キャラクターなし）は何もしない、`describeEditState`。
 
-*   [ ] タスク7: 動かす手順（引く間は書かない・1件の確定）と矢印キーの手順（`CharacterPartEditor`）
+*   [x] タスク7: 動かす手順（引く間は書かない・1件の確定）と矢印キーの手順（`CharacterPartEditor`）
     *   **監査** : あり（ドラッグと履歴・保存の境目）
     *   **対象ファイル** :
         *   `./js/edit/CharacterPartEditor.js` : 更新
@@ -390,8 +390,9 @@
 *   テスト：`CharacterPartEditor.test.js`（新しい依存・置いたパーツが選ばれる・取り消し／やり直しの選択を追記）、`CharacterPartEditor.commands.test.js`（新規）。`node --test` 全件合格（fail 0）、`check-rules` 合格。
 
 ### タスク7: 動かす手順（引く間は書かない・1件の確定）と矢印キーの手順（`CharacterPartEditor`）
-*   **作業内容** :
-    *   （未記入）
+*   `CharacterPartEditor`：`beginPartMove({ duplicate })`（動かす対象は `listMovablePartIds`。`beginEdit`。`duplicate` は同じ位置（ずれ0）の写しを元の直後へ入れて写しを選び、写しを動かす対象にする）・`previewPartMove(delta)`（控え `#move` の並びを作り直して通知。中身は書かない）・`endPartMove()`（引く間の並びを `updateOpenDocument` へ1回書き `commitEdit`。動かず複製もしなければ書かず `commitEdit` で前の状態を捨てるだけ）・`isMoving()`・`nudgeSelected(delta)`（`commitEdit(buildPartNudgeGroupKey(ids))`）を足した。動かしている間は `getParts` が引く間の並びを返し、`canPlace()` が `null`（＝変更・置く・並び替え可否が全部受け付けない）、`undo`・`redo` は何もしない。`handleLibraryChange` はキャラクターが替わったら控えを捨てる（書かない）。先頭の責務定義・import・クラスの JSDoc（「■ 履歴」「■ パーツの値」）・`getParts`・`canPlace` の JSDoc を直した。
+*   `HistoryManager.commitEdit` の JSDoc の「渡す呼び出し元」に `CharacterPartEditor` の矢印キーを足した（JSDocのみ）。
+*   テスト：`test/edit/CharacterPartEditor.move.test.js`（新規。引く間は書かず保存の予約も無い・離すと1件・動かなければ記録しない・隠したパーツは動かない・動かす間はほかを受け付けない・`Alt` の複製・キャラクターを替えると捨てる・矢印キーのまとめ／別の1件／`false`）。`node --test` 全件合格（fail 0）、`check-rules` 合格。
 
 ### タスク8: 選択の枠・ホバー・範囲の矩形・大きさの表示（`CharacterPartOverlayRenderer`・`CharacterViewWiring`）
 *   **作業内容** :
@@ -432,3 +433,6 @@
 * **関係する範囲の外で読んだもの（読んだ範囲と理由）**：`js/core/PointHitRules.js`（全体。`findPartAt` が使う `classifyPointHit` と、選んでいる物の輪郭を先にする順を合わせるため）、`js/core/CursorSceneRules.js`（場面の一覧と選択のモードの場面の決め方。カーソルの規則へ渡す形を決めるため）、`js/core/InputModes.js`（`InputState` の値の確認）、`js/core/ItemPlaceRules.js`（先頭と `PLACE_KIND`。行のドラッグの場所の値）、`js/core/ClipGroupRules.js`（先頭の決まりのコメント。範囲選択と切り抜きの決まり）、`js/edit/ShapeExtentReader.js`（線を含まない外枠の照会があるか）、`js/shapes/Rect.js`（`intersectsRect`・`createTransformed`・`drawHover` の契約）、`js/core/CanvasArtRules.js`・`js/core/CanvasArtCache.js`・`js/edit/CharacterLibrary.js`（前の作業のファイル。控えの形と自動保存の予約の仕方）、`js/wiring/MenuBarWiring.js`（`commands` の検査の箇所だけ）、`tools/check-rules.js`（先頭。import の表を各タスクで通すため）、`test/core/KeyboardShortcuts.keydown.test.js`・`test/core/MenuItemRules.test.js`・`test/core/CharacterMenuItemRules.test.js`・`test/edit/CharacterPartEditor.test.js`（直すテストの範囲）。
 * **（タスク6）`describeEditState` の操作名**：`edit/CharacterPartEditor` は import の表の都合で `ShapeOrderOperation` を import できないため、`canReorder` のキー・`describeEditState` 内の操作名は値の文字列（`bringToFront` など）を直に書いている。`ShapeOrderOperation` の値を変えるときはここも直す。
 * **（タスク6）隠したパーツの扱い**：複製・削除・重なり順は選んでいる全部（隠した物も）が対象。表示の切り替え・名前・並びの適用は選択を変えない。削除だけ選択を空にする。
+* **タスク7：動かしている間の undo/redo・他の変更**：動かしている間は `canPlace()` を `null` にして変更を受け付けず、`undo`・`redo` は `true` を返して何もしない（引く途中の `beginEdit` を壊さないため）。呼び出し側（タスク9の入力）は、中断（`blur`・ツール切り替え）で必ず `endPartMove()` を呼ぶこと。
+* **タスク7：複製は動かせるパーツだけ**：`Alt` の複製は選んでいて表示しているパーツだけを写し、隠したパーツは写さない（複製後は写しだけが選ばれる）。`Ctrl`＋`D` は隠したパーツも写す（設計どおり）。
+* **タスク7：引く間に名前の控えが変わった場合**：`endPartMove` は引く間の並びを書く直前に `#withSyncedNames` を通すので、引く間にキャンバスの名前が変わっても控えは最新に合う。

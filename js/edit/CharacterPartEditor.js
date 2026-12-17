@@ -1,10 +1,11 @@
 /**
- * 責務：開いているキャラクターのパーツの照会と変更の手順（置く・複製・削除・重なり順・並びの適用・表示・名前・取り消し・やり直し・履歴の取得と適用（選択の写しと戻し）・キャンバスの名前の控えの合わせ）を担う。
+ * 責務：開いているキャラクターのパーツの照会と変更の手順（置く・複製・動かす（引く間の並び・1件の確定）・矢印キー・削除・重なり順・並びの適用・表示・名前・取り消し・やり直し・履歴の取得と適用（選択の写しと戻し）・キャンバスの名前の控えの合わせ）を担う。
  * 中身の保存は `CharacterLibrary`、履歴の積み方は `HistoryManager`（注入）に任せ、DOM・`core/`・`io/` を import しない（import は `CharacterCanvasRules`・`CharacterPartEditRules` だけ）。
  */
 import { syncPartCanvasNames } from './CharacterCanvasRules.js';
 import {
-    insertPartDuplicates, removeParts, reorderParts, canReorderParts, applyPartOrder, togglePartVisible, renamePart
+    listMovablePartIds, applyPartOffsets, insertPartDuplicates, removeParts, reorderParts, canReorderParts, applyPartOrder,
+    togglePartVisible, renamePart, buildPartNudgeGroupKey
 } from './CharacterPartEditRules.js';
 
 /**
@@ -26,6 +27,11 @@ const PART_ID_RANDOM_LENGTH = 8;
  *   - どの変更も、受け付けるなら `beginEdit` → 中身の更新と選択の更新 → `commitEdit` → 通知（変わらないときは何も書かず記録しない）。受け付けない（`canPlace()` が `null`）ときは何もせず `false`。
  *   - 開いているキャラクターの識別子が変わったら履歴を空にする（`handleLibraryChange`）。モードの切り替えでは空にしない。
  *   - 名前の控えの書き直し（`syncCanvasNames`）は履歴に積まない。
+ *   - 動かす（`beginPartMove`〜`endPartMove`）：引いている間は中身を書かない（保存も履歴も出ない。引く間の並びは控えに持ち、`getParts` がそれを返す）。
+ *     書くのは離したとき・中断したときの1回（`endPartMove`）で、1件として記録する（動かず複製もしなければ書かず記録しない）。
+ *     始めた時点で `beginEdit` するので、取り消すと引く前の中身と選択に戻る。動かしている間はほかの変更を受け付けない（`canPlace()` が `null`・取り消し・やり直しも何もしない）。
+ *     開いているキャラクターが替わったら引いている途中を捨てる（書かない）。
+ *   - 矢印キー（`nudgeSelected`）：選んでいて表示しているパーツを `commitEdit(buildPartNudgeGroupKey(ids))` で記録する（続けて同じ対象なら1件にまとまる）。
  *
  * ■ 通知
  *   - `CharacterLibrary.updateOpenDocument` は通知しないので、描き直しのきっかけはこのクラスの `onChange` に置く（中身が替わった・履歴が空になったとき）。
@@ -33,6 +39,7 @@ const PART_ID_RANDOM_LENGTH = 8;
  *
  * ■ パーツの値
  *   - キーと既定の値は注入の `createPart`（`io/CharacterSerializer` の `createPart`）だけが決める。このクラスは `CharacterPartEditRules` が返した並びを中身へ当てる（`{...doc, parts}`）だけを行う（並び・値の変え方は持たない）。
+ *     引いている間の並びは中身へ書かず控えに持ち、書くのは離したとき・中断したときの1回だけ。
  *     複製は元のパーツの写しに新しい `id`・位置を当てる（`insertPartDuplicates`。キーと既定の値は元のパーツのまま）。
  *   - パーツの形の持ち主は `io/CharacterSerializer` の `CharacterPart`。表の都合で型参照しない（読む項目だけを書く）。
  */
@@ -92,6 +99,13 @@ export class CharacterPartEditor {
     #listeners = [];
 
     /**
+     * 動かしている途中の控え（動かしていないときは `null`）。`parts` が引く間の並び（中身には書かない）、
+     * `baseParts` が引き始めの並び（`duplicate` なら写しを入れた後）、`origins` が動かす対象の始めの位置、`delta` が今のずれ。
+     * @type {{characterId: string, baseParts: Array<Object>, parts: Array<Object>, origins: Map<string, {x: number, y: number}>, delta: {dx: number, dy: number}, duplicated: boolean}|null}
+     */
+    #move = null;
+
+    /**
      * @param {Object} deps - 注入する依存
      * @param {Object} deps.characterLibrary - `CharacterLibrary`（`getState`・`getOpenDocument`・`updateOpenDocument`・`reviseDocuments`）
      * @param {Object} deps.historyManager - キャラクター専用の `HistoryManager`（ベクターエディタの物とは別のインスタンス）
@@ -114,18 +128,25 @@ export class CharacterPartEditor {
     /**
      * 開いているキャラクターのパーツの並び（後ろほど手前）を返す（読み取り用。書き換えない）。
      * 形の持ち主は `io/CharacterSerializer` の `CharacterPart`。表の都合で型参照しない。
+     * 動かしている間は、中身ではなく引く間の並び（動いた位置・複製した写し）を返す（描く・当たり・一覧・全体表示が同じ物を見る）。
      * @returns {Array<Object>} 開いているキャラクターが無い・並びが無いときは空の配列
      */
     getParts() {
+        if (this.#move !== null) {
+            return this.#move.parts;
+        }
         const document = this.#characterLibrary.getOpenDocument();
         return document !== null && Array.isArray(document.parts) ? document.parts : [];
     }
 
     /**
-     * パーツを置けるか。読み込み中・処理中でなく、キャラクターを開いているときに、その識別子を返す。
+     * パーツを置けるか（変更を受け付けるか）。読み込み中・処理中・動かしている途中でなく、キャラクターを開いているときに、その識別子を返す。
      * @returns {string|null} 置けないときは `null`
      */
     canPlace() {
+        if (this.#move !== null) {
+            return null;
+        }
         const state = this.#characterLibrary.getState();
         if (state.loading || state.busy || state.openCharacterId === null) {
             return null;
@@ -266,6 +287,131 @@ export class CharacterPartEditor {
     }
 
     /**
+     * 選んでいて表示しているパーツを動かし始める（引き始め）。`beginEdit` して前の状態（中身と選択）を取る。
+     * `duplicate` なら、動かす対象の写しを同じ位置に元のすぐ手前（並びで直後）へ入れ、写しを選び、写しを動かす対象にする。
+     * 引く間の並びは控えに持つだけで、中身には書かない。動かす対象が無い・受け付けない・すでに動かしているときは何もせず `false`。
+     * @param {{duplicate?: boolean}} [options] - `duplicate` が真なら複製して動かす（`Alt`）
+     * @returns {boolean} 始めたか
+     */
+    beginPartMove({ duplicate = false } = {}) {
+        const characterId = this.canPlace();
+        const document = this.#characterLibrary.getOpenDocument();
+        if (characterId === null || document === null) {
+            return false;
+        }
+        const current = Array.isArray(document.parts) ? document.parts : [];
+        const movableIds = listMovablePartIds(current, this.#selection.getSelectedIds());
+        if (movableIds.length === 0) {
+            return false;
+        }
+        let baseParts = current;
+        let moveIds = movableIds;
+        if (duplicate) {
+            const used = new Set(current.map((part) => part.id));
+            const result = insertPartDuplicates(current, movableIds, () => {
+                const id = this.#issuePartId(used);
+                used.add(id);
+                return id;
+            }, { dx: 0, dy: 0 });
+            if (result === null) {
+                return false;
+            }
+            baseParts = result.parts;
+            moveIds = result.duplicateIds;
+        }
+        this.#historyManager.beginEdit();
+        if (duplicate) {
+            this.#selection.setSelectedIds(moveIds);
+        }
+        const targets = new Set(moveIds);
+        const origins = new Map();
+        for (const part of baseParts) {
+            if (targets.has(part.id)) {
+                origins.set(part.id, { x: part.x, y: part.y });
+            }
+        }
+        this.#move = { characterId, baseParts, parts: baseParts, origins, delta: { dx: 0, dy: 0 }, duplicated: duplicate };
+        this.#notify();
+        return true;
+    }
+
+    /**
+     * 引いている間の並びを、始めの位置から `delta` だけずらして作り直し、通知する。中身は書かない（保存も履歴も出ない）。
+     * @param {{dx: number, dy: number}} delta - 始めの位置からのずれ（加工は呼び出し側。ここでは丸めない）
+     * @returns {boolean} 動かしている途中だったか
+     */
+    previewPartMove(delta) {
+        if (this.#move === null) {
+            return false;
+        }
+        this.#move.delta = { dx: delta.dx, dy: delta.dy };
+        this.#move.parts = applyPartOffsets(this.#move.baseParts, this.#move.origins, this.#move.delta);
+        this.#notify();
+        return true;
+    }
+
+    /**
+     * 動かすのを終える（離したとき・中断したときの1回）。引く間の並びを中身へ書き、1件として記録する。
+     * 動かず複製もしなかったときは書かず記録しない。
+     * @returns {boolean} 中身を書いて記録したか（動かしていない・動かなかった・開いているキャラクターが無いときは `false`）
+     */
+    endPartMove() {
+        const move = this.#move;
+        if (move === null) {
+            return false;
+        }
+        this.#move = null;
+        const document = this.#characterLibrary.getOpenDocument();
+        const state = this.#characterLibrary.getState();
+        const moved = move.delta.dx !== 0 || move.delta.dy !== 0;
+        if (document === null || state.openCharacterId !== move.characterId || (!moved && !move.duplicated)) {
+            this.#historyManager.commitEdit();
+            this.#notify();
+            return false;
+        }
+        this.#characterLibrary.updateOpenDocument(this.#withSyncedNames({ ...document, parts: move.parts }));
+        const recorded = this.#historyManager.commitEdit();
+        this.#notify();
+        return recorded;
+    }
+
+    /**
+     * パーツを動かしている途中か。
+     * @returns {boolean}
+     */
+    isMoving() {
+        return this.#move !== null;
+    }
+
+    /**
+     * 選んでいて表示しているパーツを矢印キーで動かす（1件の取り消し。続けて同じ対象なら1件にまとまる。選択は変えない）。
+     * 動かす対象が無い・受け付けない・ずれが0のときは何もせず `false`。
+     * @param {{dx: number, dy: number}} delta - 動かす量
+     * @returns {boolean} 動かしたか
+     */
+    nudgeSelected(delta) {
+        if (this.canPlace() === null || (delta.dx === 0 && delta.dy === 0)) {
+            return false;
+        }
+        const document = this.#characterLibrary.getOpenDocument();
+        if (document === null) {
+            return false;
+        }
+        const current = Array.isArray(document.parts) ? document.parts : [];
+        const ids = listMovablePartIds(current, this.#selection.getSelectedIds());
+        if (ids.length === 0) {
+            return false;
+        }
+        const targets = new Set(ids);
+        const origins = new Map(current.filter((part) => targets.has(part.id)).map((part) => [part.id, { x: part.x, y: part.y }]));
+        this.#historyManager.beginEdit();
+        this.#characterLibrary.updateOpenDocument({ ...document, parts: applyPartOffsets(current, origins, delta) });
+        this.#historyManager.commitEdit(buildPartNudgeGroupKey(ids));
+        this.#notify();
+        return true;
+    }
+
+    /**
      * メニューの押せる・押せないの材料を返す。受け付けないときは全部偽。
      * キー名は `ShapeOrderOperation` の値と同じ。
      * @returns {{hasSelection: boolean, canReorder: {bringToFront: boolean, bringForward: boolean, sendBackward: boolean, sendToBack: boolean}}}
@@ -283,18 +429,26 @@ export class CharacterPartEditor {
 
     /**
      * 取り消す。ブラウザ標準の `Ctrl`＋`Z` などを起こさないため、常に `true` を返す。
+     * 動かしている間は何もしない。
      * @returns {boolean} 常に `true`
      */
     undo() {
+        if (this.#move !== null) {
+            return true;
+        }
         this.#historyManager.undo();
         return true;
     }
 
     /**
      * やり直す。ブラウザ標準の `Ctrl`＋`Y` などを起こさないため、常に `true` を返す。
+     * 動かしている間は何もしない。
      * @returns {boolean} 常に `true`
      */
     redo() {
+        if (this.#move !== null) {
+            return true;
+        }
         this.#historyManager.redo();
         return true;
     }
@@ -339,6 +493,7 @@ export class CharacterPartEditor {
         const openId = this.#characterLibrary.getState().openCharacterId;
         if (openId !== this.#lastOpenCharacterId) {
             this.#lastOpenCharacterId = openId;
+            this.#move = null;
             this.#selection.reset();
             this.#historyManager.clear();
             this.#notify();
