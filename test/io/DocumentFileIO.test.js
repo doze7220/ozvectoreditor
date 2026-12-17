@@ -121,6 +121,28 @@ describe('DocumentFileIO.toCanvasName', () => {
     });
 });
 
+describe('DocumentFileIO.toCharacterName', () => {
+    it('拡張子と頭の+を1つ除く', () => {
+        assert.equal(createIO().toCharacterName('+hero.js'), 'hero');
+        assert.equal(createIO().toCharacterName('+hero (2).js'), 'hero (2)');
+        assert.equal(createIO().toCharacterName('+hero.ozve.json'), 'hero');
+    });
+
+    it('頭の+が無ければ拡張子だけ除く', () => {
+        assert.equal(createIO().toCharacterName('hero.js'), 'hero');
+    });
+
+    it('頭の+は1つだけ除く', () => {
+        assert.equal(createIO().toCharacterName('++a.js'), '+a');
+    });
+
+    it('文字列以外は空', () => {
+        assert.equal(createIO().toCharacterName(undefined), '');
+        assert.equal(createIO().toCharacterName(null), '');
+        assert.equal(createIO().toCharacterName(5), '');
+    });
+});
+
 describe('DocumentFileIO.isOpenableFileName', () => {
     it('.js・.json・.ozve.json（大文字小文字を区別しない）は真', () => {
         for (const name of ['a.js', 'A.JS', 'a.json', 'a.ozve.json', 'a.OZVE.JSON']) {

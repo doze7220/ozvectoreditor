@@ -1,6 +1,6 @@
 /**
  * 責務：作業データファイル・スプライトのJS・下絵画像の読み取りと、スプライトのJS・キャラクターファイル・PNG・zipのダウンロード（Blob。zipの組み立ては`ZipArchive`）、
- * ファイル名（拡張子・MIMEタイプ・キャラクターファイルの名前・zipの名前と中のパスの比べ方の元を含む）とキャンバス名の変換、
+ * ファイル名（拡張子・MIMEタイプ・キャラクターファイルの名前・zipの名前と中のパスの比べ方の元を含む）とキャンバス名・キャラクター名の変換、
  * 書き出すファイル名が同じになるかの比べ方の元（`toCanvasNameKey`）を担う。中身は解釈しない。
  */
 import { buildZipArchive } from './ZipArchive.js';
@@ -153,7 +153,8 @@ function toDateTimeStamp(date) {
  * 開く・インポート・ドロップで読む名前の見分け（`isOpenableFileName`）とスプライトのJSの名前の見分け（`isSpriteModuleFileName`）も本クラスが定める。
  * zipの拡張子（`.zip`）・MIMEタイプ（`application/zip`）・ファイル名（`YYMMDD_HHMM_<名前>.zip`）・zipの中のフォルダ名の1段・
  * zipの中のパスが同じになるかの比べ方の元（`toZipPathKey`）・ダウンロード（`downloadZip`）も本クラスが唯一の定義箇所である（バイト列の組み立ては`ZipArchive`）。
- * キャラクターファイル（`+<名前>.js`）の名前の頭の印（`CHARACTER_MODULE_FILE_PREFIX`）・名前（`toCharacterModuleFileName`）・ダウンロード（`downloadCharacterModule`）と、
+ * キャラクターファイル（`+<名前>.js`）の名前の頭の印（`CHARACTER_MODULE_FILE_PREFIX`）・名前（`toCharacterModuleFileName`）・
+ * ファイル名からのキャラクター名の元（`toCharacterName`。見分けには使わない）・ダウンロード（`downloadCharacterModule`）と、
  * zipの包みのフォルダ名（`toZipFolderName`）も本クラスが唯一の定義箇所である。
  * 書き出すファイル名が同じになるかの比べ方の元（モジュールの export 関数`toCanvasNameKey`）も本モジュールが定める。
  * 本クラスは作業データ・スプライトの形式・版・図形の知識を持たず、状態も持たない。
@@ -369,6 +370,22 @@ export class DocumentFileIO {
     toCanvasName(fileName) {
         const source = typeof fileName === 'string' ? fileName : '';
         return source.replace(FILE_EXTENSION_PATTERN, '');
+    }
+
+    /**
+     * キャラクターファイルのファイル名をキャラクター名の元になる文字列へ変換する。
+     *
+     * `toCanvasName`（末尾の拡張子を1回除く）の結果が`CHARACTER_MODULE_FILE_PREFIX`で始まれば、その1文字分を1回だけ除く。
+     * 例：`+hero.js` → `hero`、`+hero (2).js` → `hero (2)`、`hero.js` → `hero`、`++a.js` → `+a`、文字列以外 → 空。
+     * キャラクターファイルかどうかの見分けには使わない（見分けはファイルの中身。頭の印の有無で決めない）。
+     * 前後の空白の除去・文字数の切り詰め・空の場合の命名は、`CharacterLibrary`が名前の規則（`normalizeName`・`nextCharacterName`）で行う。
+     *
+     * @param {string} fileName ファイル名
+     * @returns {string} 末尾の拡張子と頭の印1つを除いた文字列
+     */
+    toCharacterName(fileName) {
+        const name = this.toCanvasName(fileName);
+        return name.startsWith(CHARACTER_MODULE_FILE_PREFIX) ? name.slice(CHARACTER_MODULE_FILE_PREFIX.length) : name;
     }
 
     /**

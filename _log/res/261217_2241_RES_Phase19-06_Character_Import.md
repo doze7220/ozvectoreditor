@@ -273,7 +273,7 @@
 ## 3. タスクリスト
 共通：どのタスクも、終わりに `node --test`（`fail 0`）と `node tools/check-rules.js`（終了コード0）を通し、画面が起動時にエラーにならない形で終える（新しい import は「参照する責務」の向きだけにし、`import-rules` の表に無い向きを足さない。新しい依存は任意にして、つなぐまでは今と同じに動く形にする）。作る・変える関数・クラス・メソッド・typedef に JSDoc を書き（新しい `.js` の先頭行は「責務:」で始まる3行以内の責務定義。5行目までに閉じる）、決まりとその理由・書き足す手順はソースのコメントに書く。REQ・RES・Phase の番号をソースに書かない。テストのためにソースの `export` を足さない。キャラクターファイルかどうかをファイル名の頭の印で決めない（中身で見分ける）。読み込む JS を実行しない（`import`・`eval`・`Function` を使わない）。宣言の開始の文字（`const characterData = `）を `CharacterModuleExporter.js` の定数のほかに書かない（テストにも書かない）。書き出していない変更の印の状態・控えを `CharacterExportMarks` の外で持たない。キャンバスのファイルの読み込みの手順・知らせ・今のテストを変えない（今のテストは変えずに通す。変えるときは理由を4章に書く）。書き出しの形式を変えない。開発資料に影響が出るときは2章の「更新予定」へ追記する（資料本体は直さない）。終わったら4章の自分の欄を書き、3章の自分のタスクを [x] にする。
 
-*   [ ] タスク1: キャラクター名（`DocumentFileIO.toCharacterName`）
+*   [x] タスク1: キャラクター名（`DocumentFileIO.toCharacterName`）
     *   **監査** : あり（ファイル名の規則の追加）
     *   **対象ファイル** :
         *   `./js/io/DocumentFileIO.js` : 更新
@@ -466,7 +466,9 @@
 
 ### タスク1: キャラクター名（`DocumentFileIO.toCharacterName`）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/io/DocumentFileIO.js`：`toCharacterName(fileName)` を `toCanvasName` の後に追加（`toCanvasName` の結果が `CHARACTER_MODULE_FILE_PREFIX` で始まれば1文字分だけ除く。頭の印は定数の長さで除き、`+` を書き足していない）。JSDoc に、見分けには使わないこと・正規化は `CharacterLibrary` が行うことを記載。先頭の責務定義（3行）に「キャラクター名」を足し、クラスの JSDoc のキャラクターファイルの名前の段に `toCharacterName` を足した。
+    *   `test/io/DocumentFileIO.test.js`：`toCharacterName` の describe を追加（`+hero.js`・`+hero (2).js`・`+hero.ozve.json`・`hero.js`・`++a.js`・文字列以外）。
+    *   `node --test`：7700件 fail 0、`node tools/check-rules.js`：終了コード0。
 
 ### タスク2: キャラクターファイルの取り出しと読み取り（`CharacterModuleExporter`）と、ファイルから読んだパーツの値（`CharacterSerializer.readFilePart`）、書き足す所の一覧
 *   **作業内容** :
