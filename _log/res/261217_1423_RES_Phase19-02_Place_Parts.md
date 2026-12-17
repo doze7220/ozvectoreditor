@@ -319,7 +319,7 @@
         *   `CharacterPartDrag` の置くパーツの並び・`setPlacementPreview(parts)` の型は `io/CharacterSerializer` の `CharacterPart` を型参照せず、読む項目だけを書いて「形の持ち主は `io/CharacterSerializer` の `CharacterPart`。表の都合で型参照しない」と添える（2章「設計の前提」「設計G」。typedef を写さない）。
         *   テストは置かない（`wiring/`）。`node --test`（`fail 0`）・`node tools/check-rules.js`（終了コード0）を通し、画面が開けて既存の見た目が変わらないことを確かめる。
 
-*   [ ] タスク11: 「キャンバス」のパネルと引いて置く配線
+*   [x] タスク11: 「キャンバス」のパネルと引いて置く配線
     *   **監査** : あり（新しいUI部品・ファイルをまたぐ配線）
     *   **対象ファイル** :
         *   `./index.html` : 更新（パネル・CSS・コメント。2章「設計G」）
@@ -459,7 +459,10 @@
 
 ### タスク11: 「キャンバス」のパネルと引いて置く配線
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `index.html`：キャラクターエディタの列に境目と `section#character-canvas-panel`（見出し「キャンバス」・`#character-canvas-list.canvas-list.character-canvas-list.side-panel-scroll`・`p#character-canvas-notice.canvas-notice`）を追加。`.side-panel:last-child .character-list` の上書きを `:is(.character-list, .character-canvas-list)` にし直前のコメントを直した。列の直前のコメントを「2枚」の形に直し、各パネルの中身を書いた。行の見た目・`.dragging`（薄く）は既存のCSSを使い、新しいCSSの規則は足していない。
+    *   `js/palette/CharacterCanvasPalette.js` 新規：`constructor`（関数でなければ `Error`、要素が欠ければ `console.warn`）・`render({loading, rows, notice})`・`setDraggedRow(id|null)`。フォルダ＝三角・絵・名前（三角と名前は `data-action="toggle"`）、キャンバス＝名前（`data-action` 無し）。一覧の `mousedown`（左ボタン）で `onRowPress(id, event)`（`preventDefault` しない）、`click` は最初に `consumeSuppressedClick()`。知らせ `canvasOpenFailed` を `textContent` で出す。`setDraggedRow` の行は作り直しの後も付け直す。
+    *   `js/main.js`：`CharacterCanvasPalette`・`CharacterPartDrag` を import し、`characterPalette` の後に `characterCanvasPalette`・`characterPartDrag`（`isOtherDragging` は `characterInputTracker.isDragging() || characterSidePanelWiring.isDragging()`、`readCtrlModifier: hasCtrlModifier`）を生成。描き直し（`canvasLibrary.onChange`・`characterCanvasLink.onChange` → `render`＋`relayout`）と起動時の1回の `render`。`characterShortcutActions` の `isDragging` に `characterPartDrag.isActive()`、`isCancelableDrag`・`cancel` を `characterPartDrag` へ。周りのコメント（パネル1枚・`isDragging` の中身・`cancel` の説明）を直した。
+    *   テストは置かない。`node --test` fail 0（7311件）、`node tools/check-rules.js` 終了コード0。画面での目視は行っていない。
 
 ### タスク12: 取り消し・やり直しのキーとメニュー、全体表示のメニュー
 *   **作業内容** :
@@ -500,4 +503,5 @@
 *   **`CharacterPartEditor` の扱い（タスク7）**：`handleLibraryChange` は前の識別子の控えの初めが `null` なので、起動後の最初の通知（開いたキャラクターが決まるとき）で1回 `historyManager.clear()` と通知が走る（履歴は空のまま。害は無い）。`restore` は一覧が読み込み中のとき名前を合わせずに中身を替える。`main.js`（タスク9以降）では `HistoryManager` の `capture`・`restore` が `characterPartEditor` を遅れて参照する形になる（テストは `holder` で同じ形にした）。`characterLibrary.onChange` → `handleLibraryChange`・`canvasLibrary.onChange` → `syncCanvasNames` の購読も `main.js` 側で足すこと。
 *   **タスク9の注意**：`EditorModeWiring.switchTo` はまだ無い（タスク13で足す）。`main.js` の `characterCanvasLink` の `switchToVector` は遅れて参照する形で書いたので、今は呼ばれるまで害は無いが、タスク13までは `openFromPart` を呼ぶ配線を足さないこと。`characterCanvasLink` はこのタスクでは生成だけで、どこからも使っていない。`CharacterViewWiring` の生成のときの描き（`#syncAll`）で `artCache.resolve` が呼ばれるが、一覧が読み込み中の間は `loading`（何も描かない）で、読み込み後に `canvasLibrary.onChange` → `syncCanvases` の通知と各 `resolve` の完了の通知で描き直す。パーツの描き直しは `artCache.onChange` ごとに全体を描く（通知が多い起動直後に重ければ後で見直す）。目視：パーツ0個で見た目が変わらないこと・全体表示のボタンの絵（`view-fit` と同じ）。
 *   **引いて置く進行（タスク10）**：`ViewTransform.screenToWorld` は `(sx, sy)` の2引数（計画の文は点を渡す書き方だが、実物に合わせた）。`readCtrlModifier(event)` は真偽値を返す関数として受ける（`main.js` の注入はタスク11）。押下の始めてよい条件のうち「修飾キーなし」は `CharacterPartDrag` の中で `ctrlKey`・`metaKey`・`shiftKey`・`altKey` を直接見る（`CanvasListRowDrag` の `canStartNodeDrag` は `edit/CanvasTreeRules` の一覧の移動用で、ここでは使わない）。`#handleStart` で押した行の存在確認はしない（パネルの描き直しで行が消える場合は、離したときの `placeParts` の `canPlace` 照合に任せる）。目視：引いている間に画面の上・外を行き来したときの薄い絵の出入り、Esc の取りやめ。
+*   **「キャンバス」のパネル（タスク11）**：`CharacterCanvasPalette` の行の型は `edit/CanvasTreeRules` の `CanvasTreeRow` を `palette/` が import しないため読む項目だけを書いた。`setDraggedRow` はその行だけに `.dragging` を付ける（フォルダの中の行は薄くしない。ベクターエディタの行のドラッグは中の行も薄くするので見た目が違う）。`onRowPress` は押した行がキャンバスの名前のボタンの上でも呼ぶ。`characterPartDrag` は `characterCanvasPalette` より後に宣言されるが、`onRowPress`・`consumeSuppressedClick` は遅れて参照する。`KeyboardShortcuts` の `isDragging` の JSDoc（`core/`）は変えていない（このタスクの対象外）。目視：右の列の2枚のパネルの高さの配分（「キャラクター」5行・「キャンバス」が余り）、行を押して動かしたときの行の薄さ、フォルダの三角・名前の開閉（動かさず離したとき）、キャンバスの名前を押しても何も起きないこと。
 *   **絵の控えの扱い（タスク3）**：`CanvasArtCache.syncCanvases` は一覧が読み込み中の間は控えを捨てない（`canvases` が空のため。`resolve` は `loading` を返す）。`resolve` の未読の読み出しは識別子ごとの札で重複を防ぐ（同じ識別子は1回）。組み立てで例外が出たときは `console.warn` して `MISSING_ART` にする。開いているキャンバスの控えは `handleModeChange(true)` まで作り直さない（キャラクターエディタの間は絵が変わらない前提）。`main.js` の配線（タスク9）では `syncCanvases` を初めに1回呼ぶこと（呼ぶまで `loading`）。

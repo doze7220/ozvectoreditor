@@ -118,6 +118,8 @@ import { CharacterLibrary } from './edit/CharacterLibrary.js';
 import { CharacterStorage } from './io/CharacterStorage.js';
 import * as CharacterSerializer from './io/CharacterSerializer.js';
 import { CharacterPalette } from './palette/CharacterPalette.js';
+import { CharacterCanvasPalette } from './palette/CharacterCanvasPalette.js';
+import { CharacterPartDrag } from './wiring/CharacterPartDrag.js';
 import { CHARACTER_MENU_DEFINITIONS, resolveCharacterMenuItemStates } from './core/CharacterMenuItemRules.js';
 
 // DOMが読み込まれた後に初期化を行う。
@@ -1809,7 +1811,7 @@ document.addEventListener('DOMContentLoaded', () => {
         partMarkColors
     });
 
-    // 右のパネルの列（キャラクターの一覧のパネル1枚）。名前・案内の同期はCharacterViewWiringが行うので、ここでは重ねて同期しない。
+    // 右のパネルの列（「キャラクター」「キャンバス」の2枚）。名前・案内の同期はCharacterViewWiringが行うので、ここでは重ねて同期しない。
     // 一覧の行・知らせの出し入れの後に、パネルの高さを測り直す（表示を書く登録より後なので、書いた後に測る）
     const characterSidePanelWiring = new SidePanelWiring({ columnElement: document.getElementById('character-side-panel-column') });
     const characterPalette = new CharacterPalette(document.getElementById('character-list-panel'), {
@@ -1826,13 +1828,40 @@ document.addEventListener('DOMContentLoaded', () => {
     characterLibrary.onChange(() => characterSidePanelWiring.relayout());
     characterPalette.render(characterLibrary.getState());
 
+    // 「キャンバス」のパネル（開いているプロジェクトの木。開閉はベクターエディタの一覧と共通のcanvasLibrary.toggleNodeCollapsed）と、行を画面へ引いて置く進行。
+    // onRowPressは、後でconst宣言されるcharacterPartDragを参照するが、呼ばれるのは起動完了後の行の押下の実行時のみ。
+    // 描き直しは、一覧の変化（canvasLibrary.onChange）と知らせの変化（characterCanvasLink.onChange）。パネルの高さは描いた後に測り直す
+    const characterCanvasPalette = new CharacterCanvasPalette(document.getElementById('character-canvas-panel'), {
+        onToggle: (id) => canvasLibrary.toggleNodeCollapsed(id),
+        onRowPress: (id, event) => characterPartDrag.press(id, event),
+        consumeSuppressedClick: () => characterPartDrag.consumeSuppressedClick()
+    });
+    const characterPartDrag = new CharacterPartDrag({
+        palette: characterCanvasPalette,
+        canvas: characterCanvas,
+        viewTransform: characterViewTransform,
+        unitSnapSettings,
+        link: characterCanvasLink,
+        editor: characterPartEditor,
+        view: characterViewWiring,
+        isOtherDragging: () => characterInputTracker.isDragging() || characterSidePanelWiring.isDragging(),
+        readCtrlModifier: hasCtrlModifier
+    });
+    const renderCharacterCanvasPalette = () => {
+        characterCanvasPalette.render(characterCanvasLink.getPaletteState());
+        characterSidePanelWiring.relayout();
+    };
+    canvasLibrary.onChange(renderCharacterCanvasPalette);
+    characterCanvasLink.onChange(renderCharacterCanvasPalette);
+    characterCanvasPalette.render(characterCanvasLink.getPaletteState());
+
     // キャラクターエディタのキーの実体。背景・グリッド・パネルを隠すはベクターエディタと同じ関数、ツール・拡大縮小・表示のリセットはCharacterViewWiring。
-    // cancelとisCancelableDragは今は常に偽（メニューを開いている間にEscで閉じるためにcancelの口が要る）。
-    // isDraggingは、キャラクターのキャンバスの画面の移動と、キャラクターの列の境目のドラッグ。この同じ1つを、
+    // cancelとisCancelableDragは、引いて置く進行（characterPartDrag）の取りやめだけを受ける（ほかに取りやめる操作は無い。cancelの口はメニューを開いている間にEscで閉じるためにも要る）。
+    // isDraggingは、キャラクターのキャンバスの画面の移動と、キャラクターの列の境目のドラッグ、行を引いて置く進行。この同じ1つを、
     // キャラクターのKeyboardShortcuts・MenuBarWiringと、モードの切り替えの受理（isCharacterDragging）へ渡す（ベクターエディタの側は上のshortcutActions.isDragging）
     const characterShortcutActions = {
-        isDragging: () => characterInputTracker.isDragging() || characterSidePanelWiring.isDragging(),
-        isCancelableDrag: () => false,
+        isDragging: () => characterInputTracker.isDragging() || characterSidePanelWiring.isDragging() || characterPartDrag.isActive(),
+        isCancelableDrag: () => characterPartDrag.isActive(),
         setMode: (mode) => {
             characterViewWiring.selectTool(mode);
             return true;
@@ -1845,7 +1874,7 @@ document.addEventListener('DOMContentLoaded', () => {
             characterViewWiring.resetView();
             return true;
         },
-        cancel: () => false,
+        cancel: () => characterPartDrag.cancel(),
         toggleBackground: shortcutActions.toggleBackground,
         toggleGrid: shortcutActions.toggleGrid,
         toggleFloatWindows: shortcutActions.toggleFloatWindows

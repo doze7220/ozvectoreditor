@@ -190,9 +190,9 @@
         .side-panel:last-child {
             flex: 1 1 0;
         }
-        /* キャラクターのパネルの一覧：このパネルは列の中で1枚だけ（一番下）なので、一覧の高さは固定の5行（.canvas-list）でなく、パネルの余りを使う。
-           下にパネルを足すと:last-childでなくなり、この上書きが外れて.canvas-listの初期の高さ（5行）になる */
-        .side-panel:last-child .character-list {
+        /* キャラクターエディタの列の一番下のパネルの一覧（今は「キャンバス」のパネルの.character-canvas-list）：一覧の高さは固定の5行（.canvas-list）でなく、パネルの余りを使う。
+           下にパネルを足すと:last-childでなくなり、この上書きが外れて.canvas-listの初期の高さ（5行）になる（上の「キャラクター」のパネルの.character-listは5行のまま） */
+        .side-panel:last-child :is(.character-list, .character-canvas-list) {
             flex: 1 1 0;
             height: auto;
         }
@@ -2118,9 +2118,12 @@
             <div class="side-panel-body"><div id="shape-opacity-field" class="shape-opacity-field"><span class="shape-opacity-label">不透明度</span><input type="range" id="shape-opacity-slider" class="shape-opacity-slider" min="0" max="100" step="1" value="100" disabled><input type="number" id="shape-opacity-number" class="shape-opacity-number" min="0" max="100" step="1" disabled><span class="shape-opacity-unit">%</span></div><div id="item-list" class="item-list side-panel-scroll"></div><div class="item-list-footer"><button type="button" id="item-list-add-group" class="item-list-add-group" title="フォルダを作る (Ctrl+G)"><span class="item-list-add-group-plus">＋</span><span class="list-footer-folder-icon"></span></button><button type="button" id="item-list-compound" class="item-list-compound" title="複合パス（選んだフォルダを複合パス⇔普通のフォルダに切り替える）" aria-label="複合パス" aria-pressed="false" disabled><span class="list-footer-folder-icon is-compound"></span></button><button type="button" id="item-list-clip" class="item-list-clip" title="切り抜き（選んだフォルダを切り抜き⇔普通のフォルダに切り替える。一番下の形の中だけに上を出す）" aria-label="切り抜き" aria-pressed="false" disabled><span class="list-footer-folder-icon is-clip"></span></button></div></div>
         </section>
     </aside>
-    <!-- キャラクターエディタの右のパネルの列（見た目・高さの決め方は .side-panel-column と同じ。動きは SidePanelWiring のもう1つのインスタンス）。パネルは今は1枚：
-         プロジェクトの行（#character-project-bar。［▾名前］だけ。📤・🗑・名前の欄は無い）・一覧（#character-list）・知らせの欄（#character-notice・#character-name-notice）・＋キャラクターの帯。
-         プロジェクトの一覧 #character-project-menu と覆い #character-project-backdrop も、このパネルの中に置く（開閉・位置は CharacterPalette が書く）。 -->
+    <!-- キャラクターエディタの右のパネルの列（見た目・高さの決め方は .side-panel-column と同じ。動きは SidePanelWiring のもう1つのインスタンス）。パネルは今は2枚（「キャラクター」「キャンバス」）：
+         「キャラクター」のパネル＝プロジェクトの行（#character-project-bar。［▾名前］だけ。📤・🗑・名前の欄は無い）・一覧（#character-list）・知らせの欄（#character-notice・#character-name-notice）・＋キャラクターの帯。
+         プロジェクトの一覧 #character-project-menu と覆い #character-project-backdrop も、このパネルの中に置く（開閉・位置は CharacterPalette が書く）。
+         「キャンバス」のパネル（#character-canvas-panel）＝一覧 #character-canvas-list（開いているプロジェクトのフォルダとキャンバスの木。CharacterCanvasPalette が書く）・知らせの欄 #character-canvas-notice。
+         行を画面へ引いて置くための一覧で、名前の変更・削除・書き出し・作成のボタンは置かない。一番下のパネルなので、一覧の高さはパネルの余りを使う -->
+
     <aside id="character-side-panel-column" class="side-panel-column" data-mode-only-keep-size="character">
         <section id="character-list-panel" class="side-panel">
             <div class="side-panel-header"><span class="side-panel-title">キャラクター</span></div>
@@ -2132,6 +2135,14 @@
                 <p id="character-notice" class="canvas-notice" hidden></p>
                 <p id="character-name-notice" class="canvas-notice" hidden></p>
                 <div class="item-list-footer canvas-list-footer"><button type="button" id="character-list-add" class="item-list-add-group" title="キャラクターを作る"><span class="item-list-add-group-plus">＋</span><span>キャラクター</span></button></div>
+            </div>
+        </section>
+        <div class="side-panel-splitter"></div>
+        <section id="character-canvas-panel" class="side-panel">
+            <div class="side-panel-header"><span class="side-panel-title">キャンバス</span></div>
+            <div class="side-panel-body">
+                <div id="character-canvas-list" class="canvas-list character-canvas-list side-panel-scroll"></div>
+                <p id="character-canvas-notice" class="canvas-notice" hidden></p>
             </div>
         </section>
     </aside>
