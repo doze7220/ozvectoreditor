@@ -380,7 +380,7 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
         *   `displayState.onChange` の登録は `DisplayWiring` の生成の後に行われる前提（`body` のクラスを付けた後に測るため）であることをJSDocに書く。
         *   コメントの直し：`ToolPalette` の先頭の責務定義と引数のJSDoc（`#left-toolbar`・識別子の正本 `TOOL_IDS` に、`#character-toolbar`・`CHARACTER_TOOL_IDS` を並べる）、`GridSpacingRules.computeGridSpacing`（ステータスバーの使い手に `CharacterViewWiring`）、`CanvasManager.resize` の呼び出し元と背景色の注記（`#character-canvas` も同じ）、`CanvasCursorTracker` の `isReadoutSnapSuppressed` を呼ぶ側の記述。
 
-*   [ ] タスク10: キャラクターのパネル
+*   [x] タスク10: キャラクターのパネル
     *   **監査** : あり（新しいUI部品）
     *   **対象ファイル** :
         *   `./js/palette/CharacterPalette.js`（新規）
@@ -519,7 +519,9 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
 
 ### タスク10: キャラクターのパネル
 *   **作業内容** :
-    *   （未実施）
+    *   `js/palette/CharacterPalette.js` 新規（import なし）：`render(state)`（`CharacterLibrary.getState()` の形）と、コールバック `onOpen`・`onRename`・`onDelete`・`onCreate`・`onSwitchProject`・`isManageLocked`・`resolveNameEditKey`・`isDoublePress`（関数でなければ `Error`。要素が欠ければ `console.warn` して配線しない）。行は `.canvas-row`（開いている物は `.current`）に名前のボタンと🗑（確認の文は計画どおり）。名前は `textContent`・`title` のみ。名前の欄・ダブルクリック（`mousedown`/`mouseup` と開く処理の終わりの待ち）・`Enter`／`Esc` の伝播停止・プロジェクトの一覧の開閉（覆い・`Esc`・位置）は `CanvasPalette` と同じ操作。欄を出している間は一覧の作り直しだけ延ばし（`#deferredState`）、閉じるとき最後の状態で作り直す（対象の行が無くなった・`loading` なら欄を取りやめてから作り直す）。プロジェクトの一覧の項目は `canSwitchProject` が偽の間、開いているもの以外を `disabled`（`isManageLocked` は使わない理由をJSDocに書いた）。`isManageLocked` で止めるのは＋キャラクター・🗑・名前の欄、▾は `project` が `null` のときだけ押せない。知らせの文は計画の5種（`#character-notice`＝`issue`、`#character-name-notice`＝`notice`）。
+    *   コメントの使い手の追記のみ：`DoublePressRules` の先頭の責務定義、`ItemListRules.resolveNameEditKey` のJSDoc、`MenuItemRules` の先頭の責務定義と `isCanvasManageLocked` のJSDoc。
+    *   `node --test` 全件合格（7183件）、`node tools/check-rules.js` 合格。
 
 ### タスク11: モードを聞く受け口の追加
 *   **作業内容** :
@@ -591,3 +593,10 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
     *   `CharacterViewWiring` は `resize`・`resetView`・`zoomStep`・`selectTool` を公開する。タスク12で `main.js` が `commands.resetView`・`zoomStep`・`setMode` のキャラクター側の実体へ注入し、`displayState.onChange` の登録順（`DisplayWiring` の後）を守ること。`characterLibrary.onChange` は名前・案内の同期もここで行うので、`main.js` は重ねて同期しない。
     *   タイトル（`document.title`）はここでは書かない（`EditorModeWiring` だけ）。
     *   目視確認の推奨：キャラクターが1つも無い状態で始めたときの原点の位置（どちらのモードで始めても中央）、`Tab` での隠し・出しでキャンバスの大きさが追従すること、ステータスバーの名前・案内の出し入れ。
+* **タスク10で判断した点**：
+    *   `CharacterPalette` の名前のボタン（開く）は `isManageLocked` で止めない（計画のとおり。`isManageLocked` で止めるのは＋キャラクター・🗑・名前の欄）。開けるかの受理は `CharacterLibrary.openCharacter`。`CanvasPalette` は名前のボタンも止めているが、写していない。
+    *   `notice` の3種（`characterNameTaken`・`projectSwitchFailed`・`savedDataEraseFailed`）は `#character-name-notice` に出し、`issue` は `#character-notice` に出す（`index.html` の既存の要素のまま）。`characterNameTaken` の文言に名前は入れない（計画の文のまま）。
+    *   プロジェクトの一覧の✓は `state.project.id` との一致で決める（`state.projects` の要素に `isOpen` が無いため）。名前のダブルクリックの見分けはキャラクターの行だけ（プロジェクトの名前の欄は無い）。
+    *   `main.js`（タスク12）が渡すもの：`isManageLocked` は `isCanvasManageLocked`、`resolveNameEditKey` は `ItemListRules`、`isDoublePress` は `DoublePressRules` のもの。`render` は `characterLibrary.getState()` をそのまま渡す。
+    *   指摘の修正：`#startNameEdit` は、編集中の欄の確定（`#finishNameEdit(true)`）が一覧を作り直して行の要素を取り替えるため、確定を先に呼び、その後でロック（`#isLocked`）と対象の行（`#rowsById`・`#rowNameButtons`）を取り直してから欄を出す順にした（配線していないときに何もしないのは変えていない）。理由を JSDoc に1文で書いた。
+    *   目視確認の推奨：名前の欄を出したまま別のキャラクターが開く・消えるとき、プロジェクトの一覧の開閉・`Esc`、キャラクターの保存先だけが開けないときにプロジェクトを切り替えられること（タスク12の配線後）。
