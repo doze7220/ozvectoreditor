@@ -1,5 +1,5 @@
 /**
- * 責務: PNG出力の幅・高さ（エディタ全体で1組）のブラウザ内の保存先（localStorage）への読み書き。localStorage のAPIを呼ぶのは io/ の保存先（本ファイルと FreehandToleranceStorage）だけ。
+ * 責務: PNG出力の幅・高さ（エディタ全体で1組）のブラウザ内の保存先（localStorage）への読み書き。localStorage のAPIを呼ぶのは io/ の保存先（本ファイル・FreehandToleranceStorage・EditorModeStorage）だけ。
  * キャンバスの記録（IndexedDB・CanvasStorage）・作業データには入れない。DOMには触れない。
  */
 

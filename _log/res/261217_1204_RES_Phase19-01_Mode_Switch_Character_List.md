@@ -266,7 +266,7 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
 各タスクの終わりで `node --test` の全件合格と `node tools/check-rules.js` の合格を確かめる。タスク11までは、画面はベクターエディタのまま変わらない。
 各タスクに共通の作業：コード修正の後、JSDocの記載漏れ（ファイル先頭の責務定義3行以内・関数・引数・戻り値・typedef）が無いことを確かめる／本RESの「4. 詳細作業内容」を書き、タスクを `[x]` にする／開発資料に影響が出る場合は、資料本体は直さず『開発資料の更新予定』へ追記する。
 
-*   [ ] タスク1: 今のモードの規則・状態・保存先
+*   [x] タスク1: 今のモードの規則・状態・保存先
     *   **監査** : あり（新しい仕組み）
     *   **対象ファイル** :
         *   `./js/core/EditorModeRules.js`・`./js/core/EditorModeState.js`・`./js/io/EditorModeStorage.js`（新規）
@@ -446,7 +446,12 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
 
 ### タスク1: 今のモードの規則・状態・保存先
 *   **作業内容** :
-    *   （未実施）
+    *   `js/core/EditorModeRules.js` 新規：`EDITOR_MODE`・`isEditorMode`（補助。状態・保存先が知らない値を弾くため）・`getEditorModeLabel`・`resolveNextEditorMode`・`resolveStoredEditorMode`・`canSwitchEditorMode`・`resolveDocumentTitle`。
+    *   `js/core/EditorModeState.js` 新規：`getMode`・`isVector`・`isCharacter`・`setMode`（知らない値は警告のみ・同値は通知なし）・`onChange`。リスナーの例外は1件ずつ捕捉。
+    *   `js/io/EditorModeStorage.js` 新規：キー `oz-vector-editor.editorMode`、`load`・`save`・`clear`、`getStorage` 注入、例外を投げない。
+    *   `js/io/PngSizeStorage.js`：先頭コメントの並びに `EditorModeStorage` を足しただけ。
+    *   テスト新規：`test/core/EditorModeRules.test.js`・`test/core/EditorModeState.test.js`・`test/io/EditorModeStorage.test.js`。
+    *   `node --test` 全件合格（7038件）、`node tools/check-rules.js` 合格。
 
 ### タスク2: 画面の移動・拡大縮小の決まりを共用できる形へ分ける
 *   **作業内容** :
