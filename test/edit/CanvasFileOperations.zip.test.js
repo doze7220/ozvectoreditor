@@ -39,7 +39,22 @@ function makeLine(id) {
  * @param {Function} [options.exportContainer] - zipExporter.exportContainer の実装（既定は downloaded: true・名前なしで解決する）
  * @returns {object} 偽物を注入した CanvasFileOperations と記録
  */
-function createHarness({ libraryState = {}, exportContainer = null, markThrows = false } = {}) {
+function createHarness({ libraryState = {}, exportContainer = null, markThrows = false, withCharacterMarks = false, characterMarksThrows = false } = {}) {
+    const characterMarkCalls = [];
+    const characterMarks = withCharacterMarks
+        ? {
+            /**
+             * @param {Array<object>} records - 入れたキャラクターの記録
+             * @returns {void}
+             */
+            markExported: (records) => {
+                characterMarkCalls.push(records);
+                if (characterMarksThrows) {
+                    throw new Error('characterMarks failed');
+                }
+            },
+        }
+        : undefined;
     const shapes = [makeLine('a')];
     const exportCalls = [];
     const marks = [];
@@ -102,9 +117,9 @@ function createHarness({ libraryState = {}, exportContainer = null, markThrows =
         },
     };
     const ops = new CanvasFileOperations({
-        fileIO: {}, canvasLibrary, inserter: {}, model, zipExporter, prepareInsert: () => {},
+        fileIO: {}, canvasLibrary, inserter: {}, model, zipExporter, characterMarks, prepareInsert: () => {},
     });
-    return { ops, exportCalls, marks, shapes, state };
+    return { ops, exportCalls, marks, shapes, state, characterMarkCalls };
 }
 
 describe('CanvasFileOperations.exportContainerZip', () => {
@@ -277,5 +292,75 @@ describe('CanvasFileOperations.exportProjectZip', () => {
         assert.equal(await ops.exportContainerZip('project-1'), true);
         assert.equal(ops.getState().fileNotice, null);
         assert.equal(warn.mock.callCount(), 1);
+    });
+});
+
+describe('CanvasFileOperations.exportContainerZip のキャラクター', () => {
+    const record = { id: 'c1', name: 'hero', document: { parts: [] } };
+
+    it('downloaded が真なら入れたキャラクター（exportedCharacters）だけを characterMarks.markExported へ渡す', async () => {
+        const { ops, characterMarkCalls } = createHarness({
+            withCharacterMarks: true,
+            exportContainer: () => Promise.resolve({
+                downloaded: true, incompleteNames: [], exportedCharacters: [record], blockedCharacters: [{ characterName: 'x', canvasNames: ['a'] }],
+            }),
+        });
+        assert.equal(await ops.exportContainerZip('project-1'), true);
+        assert.deepEqual(characterMarkCalls, [[record]]);
+    });
+
+    it('exportedCharacters が配列でなければ空で渡す', async () => {
+        const { ops, characterMarkCalls } = createHarness({ withCharacterMarks: true });
+        assert.equal(await ops.exportContainerZip('project-1'), true);
+        assert.deepEqual(characterMarkCalls, [[]]);
+    });
+
+    it('downloaded が偽・失敗では characterMarks.markExported を呼ばない', async (t) => {
+        silenceWarn(t);
+        const declined = createHarness({
+            withCharacterMarks: true,
+            exportContainer: () => Promise.resolve({ downloaded: false, incompleteNames: [], exportedCharacters: [record] }),
+        });
+        await declined.ops.exportContainerZip('project-1');
+        assert.equal(declined.characterMarkCalls.length, 0);
+        const failed = createHarness({ withCharacterMarks: true, exportContainer: () => Promise.reject(new Error('x')) });
+        await failed.ops.exportContainerZip('project-1');
+        assert.equal(failed.characterMarkCalls.length, 0);
+    });
+
+    it('characterMarks.markExported の例外は console.warn のみで、true のまま・知らせを出さない', async (t) => {
+        const warn = silenceWarn(t);
+        const { ops } = createHarness({ withCharacterMarks: true, characterMarksThrows: true });
+        assert.equal(await ops.exportContainerZip('project-1'), true);
+        assert.equal(ops.getState().fileNotice, null);
+        assert.equal(warn.mock.callCount(), 1);
+    });
+
+    it('blockedCharacters・missingParts だけでも zipIncomplete を出し、空のキーは持たない', async () => {
+        const blocked = [{ characterName: 'hero', canvasNames: ['a', 'A'] }];
+        const missing = [{ characterName: 'mage', partNames: ['arm'] }];
+        const both = createHarness({
+            exportContainer: () => Promise.resolve({ downloaded: true, incompleteNames: [], blockedCharacters: blocked, missingParts: missing }),
+        });
+        assert.equal(await both.ops.exportContainerZip('project-1'), true);
+        assert.deepEqual(both.ops.getState().fileNotice, {
+            kind: 'zipIncomplete', fileName: null, skippedCount: 0, canvasNames: [], blockedCharacters: blocked, missingParts: missing,
+        });
+        const onlyMissing = createHarness({
+            exportContainer: () => Promise.resolve({ downloaded: true, incompleteNames: ['B'], blockedCharacters: [], missingParts: missing }),
+        });
+        await onlyMissing.ops.exportContainerZip('project-1');
+        const notice = onlyMissing.ops.getState().fileNotice;
+        assert.equal('blockedCharacters' in notice, false);
+        assert.deepEqual(notice.missingParts, missing);
+        assert.deepEqual(notice.canvasNames, ['B']);
+    });
+
+    it('characterMarks が無いときは今のまま（印に触れず、知らせは出る）', async () => {
+        const { ops } = createHarness({
+            exportContainer: () => Promise.resolve({ downloaded: true, incompleteNames: [], exportedCharacters: [record] }),
+        });
+        assert.equal(await ops.exportContainerZip('project-1'), true);
+        assert.equal(ops.getState().fileNotice, null);
     });
 });

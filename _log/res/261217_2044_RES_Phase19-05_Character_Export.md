@@ -438,7 +438,7 @@ export default { ...characterData, bounds: computeBounds(), draw };
         *   先頭の責務定義に、プロジェクトの zip にキャラクターファイルを入れること（組み立ては注入の `characterFiles`）を足す（3行以内のまま。import は `CanvasZipRules` だけ、は変えない）。
         *   テスト：キャラクターの項目が一番上に名前順で入る・同じパスの番号・フォルダの zip に入れない・同じ名前で除いたキャラクターと絵が無いパーツが結果に出る・依存なしは今のまま。
 
-*   [ ] タスク9: プロジェクトのzipのキャラクターの印と知らせ（`CanvasFileOperations`・`CanvasPalette` の zip の知らせ）
+*   [x] タスク9: プロジェクトのzipのキャラクターの印と知らせ（`CanvasFileOperations`・`CanvasPalette` の zip の知らせ）
     *   **監査** : あり（知らせの形と印の当て方の変更）
     *   **対象ファイル** :
         *   `./js/edit/CanvasFileOperations.js` : 更新（`exportContainerZip`・依存の `characterMarks`・`FileNotice` の typedef・先頭の責務定義）
@@ -562,7 +562,9 @@ export default { ...characterData, bounds: computeBounds(), draw };
 
 ### タスク9: プロジェクトのzipのキャラクターの印と知らせ（`CanvasFileOperations`・`CanvasPalette` の zip の知らせ）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/edit/CanvasFileOperations.js`：任意の依存 `characterMarks`（`markExported`）を足した。`exportContainerZip` は `downloaded` が真のとき `characterMarks.markExported(result.exportedCharacters)`（配列でなければ空）を呼ぶ（私的メソッド `#markCharactersExported`。例外は `console.warn` のみ。依存なしは呼ばず今のまま）。知らせ `zipIncomplete` は `incompleteNames`・`blockedCharacters`・`missingParts` のどれかが空でないとき出し、`blockedCharacters`・`missingParts` は空でないときだけキーを持つ。`FileNotice` の typedef・クラスの JSDoc（■ zipで保存の手順4）・先頭の責務定義（3行のまま）を直した。
+    *   `js/palette/CanvasPalette.js`：`FILE_NOTICE_MESSAGES.zipIncomplete` を新しい関数 `buildZipIncompleteMessage` へ（キャンバス → 除いたキャラクター → 絵が無いパーツの空でない文を「。」でつなぐ。どれも無ければ空の文）。補助の `joinZipNoticeCharacters`（「キャラクター名（名前、…）」を「、」でつなぐ）を足し、`FileNotice` の typedef をそろえた。
+    *   テスト：`test/edit/CanvasFileOperations.zip.test.js`（印の渡し方・偽・失敗・例外・知らせのキー・依存なし）、`test/palette/CanvasPalette.test.js`（`undefined`・`'A'` を空の文に直し、キャラクターの2つの文と「。」の順を足した）。`node --test`（fail 0）、`node tools/check-rules.js`（0件）合格。
 
 ### タスク10: キャラクターのファイル操作（`CharacterFileOperations`）
 *   **作業内容** :
@@ -612,3 +614,4 @@ export default { ...characterData, bounds: computeBounds(), draw };
 *   **（タスク7）`exportedRecord`**：記録が見つかれば、書き出せずに終わったとき（同じ名前のキャンバスあり）も返す（`downloaded` が偽なら印は変えない、は呼ぶ側の決まり）。
 *   **（タスク7）一式の zip の中身**：読めなかった（`'unreadable'`）キャンバスは zip に入れない。キャラクターファイルは、表示するパーツの絵が読めなかったときその分を描かない印（`sprite: null`）にし、`missingPartNames` に出す。隠したパーツのキャンバスが読めなかったときは `incompleteCanvasNames` にだけ出る。
 *   **（タスク8）`exportedCharacters` の中身**：入れ物がプロジェクトでキャラクターが0件のとき `buildProjectFiles` は呼ばず、`missingParts` は空。タスク9の `markExported` へは `exportedCharacters`（`{id, name, document}`）をそのまま渡せる。`PROJECT_ARCHITECTURE.md` への影響は今のところ無し（`CanvasZipExporter` の責務の一文に「キャラクターファイルの追加」が増えた点のみ、タスク15で確認）。
+*   **（タスク9）知らせの並べ方**：設計1の表は上限の対象を「名前」としか書いていないため、`〈キャラクター名〉（〈名前、…〉）` の括弧の中の名前の並びも、キャラクターの並びも、それぞれ5個まで（超えた分は「、ほかn個」）にした。キャラクターの並びの上限が意図と違う場合は `joinZipNoticeCharacters` を直す。目視：キャラクターのいるプロジェクトのzipで、同じ名前のキャンバスがある・絵が無いパーツがあるときの知らせの文。`main.js` への `characterMarks` の注入は後続のタスクで行う（今は未注入＝今のまま）。`PROJECT_ARCHITECTURE.md` への影響は無し。

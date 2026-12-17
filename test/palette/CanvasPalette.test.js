@@ -287,14 +287,41 @@ describe('CanvasPalette 通知・状態表示の文言と配線', () => {
             [['A', 'B', 'C', 'D', 'E'], 'A、B、C、D、E'],
             [['A', 'B', 'C', 'D', 'E', 'F'], 'A、B、C、D、E、ほか1個'],
             [['A', 'B', 'C', 'D', 'E', 'F', 'G'], 'A、B、C、D、E、ほか2個'],
-            [undefined, ''],
-            ['A', '']
         ];
         for (const [canvasNames, expected] of cases) {
             palette.render(createState({ fileNotice: { kind: 'zipIncomplete', fileName: null, skippedCount: 0, canvasNames } }));
             assert.equal(notice.hidden, false);
             assert.equal(notice.textContent, head + expected);
         }
+        for (const canvasNames of [undefined, 'A', []]) {
+            palette.render(createState({ fileNotice: { kind: 'zipIncomplete', fileName: null, skippedCount: 0, canvasNames } }));
+            assert.equal(notice.textContent, '');
+        }
+    });
+
+    it('render：zipIncompleteのキャラクターの文（1個・5個・6個以上のほかn個）と、3つの文が「。」でつながる順', (t) => {
+        const { palette, root } = createWired(t);
+        const notice = root.elements['#canvas-file-notice'];
+        const blockedHead = '同じ名前のキャンバスがあるため書き出せません：';
+        const missingHead = '絵が無いため、描かれないパーツがあります：';
+        const render = (extra) => palette.render(createState({ fileNotice: { kind: 'zipIncomplete', fileName: null, skippedCount: 0, ...extra } }));
+        render({ blockedCharacters: [{ characterName: 'hero', canvasNames: ['a'] }] });
+        assert.equal(notice.textContent, `${blockedHead}hero（a）`);
+        render({ missingParts: [{ characterName: 'hero', partNames: ['A', 'B', 'C', 'D', 'E'] }, { characterName: 'mage', partNames: ['x'] }] });
+        assert.equal(notice.textContent, `${missingHead}hero（A、B、C、D、E）、mage（x）`);
+        render({ missingParts: [{ characterName: 'hero', partNames: ['A', 'B', 'C', 'D', 'E', 'F', 'G'] }] });
+        assert.equal(notice.textContent, `${missingHead}hero（A、B、C、D、E、ほか2個）`);
+        render({ blockedCharacters: [{ characterName: 'hero', canvasNames: ['a', 'A'] }], missingParts: 'x' });
+        assert.equal(notice.textContent, `${blockedHead}hero（a、A）`);
+        render({
+            canvasNames: ['K'],
+            blockedCharacters: [{ characterName: 'hero', canvasNames: ['a'] }],
+            missingParts: [{ characterName: 'mage', partNames: ['arm'] }]
+        });
+        assert.equal(
+            notice.textContent,
+            `読めなかったため、次のキャンバスはzipに全部を入れられませんでした：K。${blockedHead}hero（a）。${missingHead}mage（arm）`
+        );
     });
 
     it('confirmEraseSavedData：2段階の確認（1回目のキャンセルで2回目を出さず、両方OKでtrue。文面）', () => {

@@ -1,6 +1,6 @@
 /**
  * 責務：作業データファイル・スプライトを開く・インポートする手順と、スプライトの出力（出力（JS）（キャンバスの一覧の行から、開いていなければ開いてから出す手順を含む）・出力（PNG））の組み立て（読み取り→判定→CanvasLibrary／ShapeInserter／SpriteSerializer／CodeExporter／注入された描き出しの呼び出し→通知の状態の更新）と、
- * zipで保存の受理・処理中・知らせ（手順は注入のCanvasZipExporter）、ドロップの読み込みの受理・処理中（手順は注入のCanvasDropImporter）、キャラクターの書き出しに貸す処理中（runExclusiveTask）とスプライトのJSの組み立て（buildSpriteModule）、
+ * zipで保存の受理・処理中・知らせ（手順は注入のCanvasZipExporter。入れたキャラクターの印は注入の口で外す）、ドロップの読み込みの受理・処理中（手順は注入のCanvasDropImporter）、キャラクターの書き出しに貸す処理中（runExclusiveTask）とスプライトのJSの組み立て（buildSpriteModule）、
  * キャンバスパレットの表示同期用の状態（CanvasLibraryの状態＋busy・fileNoticeの合成）・変更通知の提供を担う。DOMに触れない。
  */
 
@@ -17,6 +17,8 @@ import { FileContentReader } from '../io/FileContentReader.js';
  * @property {string|null} fileName 対象のファイル名（出力（zipを含む）の失敗・下絵・保存データの消去の通知はnull）
  * @property {number} skippedCount 読めなかった図形の数（partialRead以外は0）
  * @property {string[]} [canvasNames] zipに全部を入れられなかったキャンバスの名前（zipIncompleteのときだけ。zipの中の並び順）
+ * @property {Array<{characterName: string, canvasNames: string[]}>} [blockedCharacters] 同じ名前のキャンバスがあってzipに入れなかったキャラクター（zipIncompleteのときだけ。空ならキーを持たない）
+ * @property {Array<{characterName: string, partNames: string[]}>} [missingParts] 入れたキャラクターのうち、絵が読めず描かれないパーツ（zipIncompleteのときだけ。空ならキーを持たない）
  */
 
 /**
@@ -91,7 +93,10 @@ import { FileContentReader } from '../io/FileContentReader.js';
  *      `toModuleText`は出力（JS）・出力（PNG）と同じ組み立て（`#toModuleText`）を渡す。
  *      `openCanvas`を作るのと同じ所（最初の`await`より前）で`canvasLibrary.captureExportPoint()`を取る。
  *   4. `downloaded`が真なら`canvasLibrary.markExported(result.exportedCanvasIds（配列でなければ空）, point)`を呼ぶだけ（印は持たない。例外は`console.warn`のみ。`downloaded`が偽・例外では呼ばない）。
- *      `downloaded`が偽なら通知なしで`false`。`incompleteNames`が1件以上なら通知`zipIncomplete`（`canvasNames`に名前を並び順のまま持つ）で`true`。それ以外は通知なしで`true`。
+ *      `downloaded`が真なら、注入の`characterMarks.markExported(result.exportedCharacters（配列でなければ空）)`も呼ぶ（入れたキャラクターの印を外す。印は`characterMarks`の持ち主が持つ。例外は`console.warn`のみ。
+ *      `downloaded`が偽・例外では呼ばない。`characterMarks`が無いときは呼ばず今のまま）。
+ *      `downloaded`が偽なら通知なしで`false`。`incompleteNames`・`blockedCharacters`・`missingParts`のどれかが1件以上なら通知`zipIncomplete`で`true`
+ *      （`canvasNames`に名前を並び順のまま持つ。`blockedCharacters`・`missingParts`は空でないときだけキーを持つ）。それ以外は通知なしで`true`。
  *   5. 例外・rejectは`console.warn`＋通知`zipExportFailed`で`false`（アプリを止めない）。
  *   6. 処理の終了時（`finally`）に`#isProcessing`を偽にして通知する。
  *   - `exportProjectZip`は`canvasLibrary.getState().project`の識別子で`exportContainerZip`を呼ぶ（`project`が`null`なら呼ばずに`false`）。
@@ -222,6 +227,12 @@ export class CanvasFileOperations {
     #zipExporter;
 
     /**
+     * zipに入れたキャラクターの書き出していない変更の印を外す口（`markExported`のみ使用。`CharacterExportMarks`。無ければ印に触れない）。
+     * @type {{markExported: Function}|undefined}
+     */
+    #characterMarks;
+
+    /**
      * ドロップの読み込みの手順（`run`のみ使用。`CanvasDropImporter`）。
      * @type {{run: Function}}
      */
@@ -278,13 +289,14 @@ export class CanvasFileOperations {
      * @param {Object} [deps.extentReader] 見えている図形全部の線を含まない外枠の照会（`ShapeExtentReader`。出力（PNG）で使う。ここでは検査しない）
      * @param {Object} [deps.pngRenderer] JSのテキストからPNG用の`<canvas>`を描く（`SpriteRasterizer`。出力（PNG）で使う。ここでは検査しない）
      * @param {Object} [deps.zipExporter] zipで保存の手順（`CanvasZipExporter`。`exportContainer`のみ使用。ここでは検査しない）
+     * @param {Object} [deps.characterMarks] zipに入れたキャラクターの印を外す口（`CharacterExportMarks`。`markExported`のみ使用。無ければ今のまま。ここでは検査しない）
      * @param {Object} [deps.dropImporter] ドロップの読み込みの手順（`CanvasDropImporter`。`run`のみ使用。ここでは検査しない）
      * @param {Function} deps.prepareInsert インポートの前提を整える関数（実体は選択モードへの切り替え。本クラスは操作モードを知らない）
      * @param {Function} [deps.askNameConflict] `({ projectName, canvasName }) => Promise<'overwrite'|'rename'|'cancel'>`（開く（ファイル）で名前がぶつかったときの小窓。ここでは検査しない）
      * @param {Function} [deps.promptCanvasName] `(initialName: string|null) => string|null`（リネームの欄。`null`は欄のキャンセル。ここでは検査しない）
      * @throws {Error} `prepareInsert`が関数でない場合
      */
-    constructor({ fileIO, canvasLibrary, inserter, model, extentReader, pngRenderer, zipExporter, dropImporter, prepareInsert, askNameConflict, promptCanvasName }) {
+    constructor({ fileIO, canvasLibrary, inserter, model, extentReader, pngRenderer, zipExporter, characterMarks, dropImporter, prepareInsert, askNameConflict, promptCanvasName }) {
         if (typeof prepareInsert !== 'function') {
             throw new Error('CanvasFileOperations: prepareInsertは関数である必要があります');
         }
@@ -295,6 +307,7 @@ export class CanvasFileOperations {
         this.#extentReader = extentReader;
         this.#pngRenderer = pngRenderer;
         this.#zipExporter = zipExporter;
+        this.#characterMarks = characterMarks;
         this.#dropImporter = dropImporter;
         this.#prepareInsert = prepareInsert;
         this.#askNameConflict = askNameConflict;
@@ -412,7 +425,8 @@ export class CanvasFileOperations {
      * zipで保存：指定のプロジェクト・フォルダの中のキャンバスを、フォルダの構成のままJSにして、zip 1つでダウンロードする
      * （非同期。rejectしない。ただしリスナー（表示同期）の例外を除く）。手順は注入の`zipExporter`に任せる（本クラスのJSDocの「■ zipで保存」を参照）。
      * 受理条件を満たさなければ何も変えず`false`。受理時にファイル操作の通知を消す。
-     * 全部を入れられなかったキャンバスがあれば通知`zipIncomplete`、失敗時は通知`zipExportFailed`。
+     * 全部を入れられなかったキャンバス・同じ名前で除いたキャラクター・絵が無いパーツのどれかがあれば通知`zipIncomplete`、
+     * `downloaded`が真なら入れたキャラクターの印を注入の`characterMarks`で外す（無ければ今のまま）、失敗時は通知`zipExportFailed`。
      * @param {string} containerId プロジェクトまたはフォルダの識別子
      * @returns {Promise<boolean>} zipをダウンロードしたか
      */
@@ -436,8 +450,18 @@ export class CanvasFileOperations {
                 return false;
             }
             this.#markExported(Array.isArray(result.exportedCanvasIds) ? result.exportedCanvasIds : [], point);
-            if (result.incompleteNames.length > 0) {
-                this.#notice = { kind: 'zipIncomplete', fileName: null, skippedCount: 0, canvasNames: [...result.incompleteNames] };
+            this.#markCharactersExported(result.exportedCharacters);
+            const blocked = Array.isArray(result.blockedCharacters) ? result.blockedCharacters : [];
+            const missing = Array.isArray(result.missingParts) ? result.missingParts : [];
+            if (result.incompleteNames.length > 0 || blocked.length > 0 || missing.length > 0) {
+                const notice = { kind: 'zipIncomplete', fileName: null, skippedCount: 0, canvasNames: [...result.incompleteNames] };
+                if (blocked.length > 0) {
+                    notice.blockedCharacters = [...blocked];
+                }
+                if (missing.length > 0) {
+                    notice.missingParts = [...missing];
+                }
+                this.#notice = notice;
             }
             return true;
         } catch (error) {
@@ -447,6 +471,22 @@ export class CanvasFileOperations {
         } finally {
             this.#isProcessing = false;
             this.#notifyChange();
+        }
+    }
+
+    /**
+     * zipに入れたキャラクターの印を、注入の`characterMarks.markExported`で外す（口を呼ぶだけ。`characterMarks`が無いときは何もしない）。
+     * 例外は`console.warn`のみで、書き出しの結果・知らせを変えない。
+     * @param {unknown} exportedCharacters `ZipExportResult.exportedCharacters`（配列でなければ空として扱う）
+     */
+    #markCharactersExported(exportedCharacters) {
+        if (!this.#characterMarks) {
+            return;
+        }
+        try {
+            this.#characterMarks.markExported(Array.isArray(exportedCharacters) ? exportedCharacters : []);
+        } catch (error) {
+            console.warn('CanvasFileOperations: キャラクターの書き出していない変更の印を外せませんでした', error);
         }
     }
 

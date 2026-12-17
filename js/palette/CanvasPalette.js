@@ -35,6 +35,44 @@ function joinZipNoticeNames(names) {
     return `${names.slice(0, ZIP_NOTICE_NAME_LIMIT).join('、')}、ほか${names.length - ZIP_NOTICE_NAME_LIMIT}個`;
 }
 
+/**
+ * キャラクターごとの名前の並び（`{characterName, <namesKey>}`）を「キャラクター名（名前、…）」の形で「、」でつなぐ。
+ * 名前の並び・キャラクターの並びとも`ZIP_NOTICE_NAME_LIMIT`個まで（超えた分は「、ほかn個」）。配列でない・空なら空文字列。
+ * @param {unknown} entries `notice.blockedCharacters`・`notice.missingParts`
+ * @param {'canvasNames'|'partNames'} namesKey 名前の並びのキー
+ * @returns {string} 表示用の並び
+ */
+function joinZipNoticeCharacters(entries, namesKey) {
+    if (!Array.isArray(entries) || entries.length === 0) {
+        return '';
+    }
+    const texts = entries.map((entry) => `${entry.characterName}（${joinZipNoticeNames(entry[namesKey])}）`);
+    return joinZipNoticeNames(texts);
+}
+
+/**
+ * zipの知らせ（`zipIncomplete`）の文を作る。空でない並びの文を順に「。」でつなぐ（末尾には付けない）：
+ * キャンバス（`canvasNames`）→同じ名前で除いたキャラクター（`blockedCharacters`）→絵が無いパーツ（`missingParts`）。
+ * 並びが配列でない・空の文は出さない。どれも出ないときは空文字列。
+ * @param {FileNotice} notice `kind`が`zipIncomplete`の知らせ
+ * @returns {string} 表示用の文
+ */
+function buildZipIncompleteMessage(notice) {
+    const sentences = [];
+    if (Array.isArray(notice.canvasNames) && notice.canvasNames.length > 0) {
+        sentences.push(`読めなかったため、次のキャンバスはzipに全部を入れられませんでした：${joinZipNoticeNames(notice.canvasNames)}`);
+    }
+    const blocked = joinZipNoticeCharacters(notice.blockedCharacters, 'canvasNames');
+    if (blocked !== '') {
+        sentences.push(`同じ名前のキャンバスがあるため書き出せません：${blocked}`);
+    }
+    const missing = joinZipNoticeCharacters(notice.missingParts, 'partNames');
+    if (missing !== '') {
+        sentences.push(`絵が無いため、描かれないパーツがあります：${missing}`);
+    }
+    return sentences.join('。');
+}
+
 /** 「保存データをすべて消去する」の確認に並べる、書き出していないキャンバス名の上限（超えた分は「ほかm個」にまとめる）。 */
 const ERASE_UNEXPORTED_NAME_LIMIT = 10;
 
@@ -75,7 +113,7 @@ const FILE_NOTICE_MESSAGES = Object.freeze({
     underlaySaveFailed: () => '下絵をブラウザに保存できませんでした。',
     savedDataEraseFailed: () => '保存データを消去できませんでした。',
     zipExportFailed: () => 'zipで保存できませんでした。',
-    zipIncomplete: (notice) => `読めなかったため、次のキャンバスはzipに全部を入れられませんでした：${joinZipNoticeNames(notice.canvasNames)}`
+    zipIncomplete: (notice) => buildZipIncompleteMessage(notice)
 });
 
 /**
@@ -147,6 +185,8 @@ const LOADING_TEXT = '読み込み中…';
  * @property {string|null} fileName 対象のファイル名（出力（zipを含む）の失敗・下絵・保存データの消去の通知は`null`）
  * @property {number} skippedCount 読めなかった図形の数（`partialRead`以外は0）
  * @property {string[]} [canvasNames] zipに全部を入れられなかったキャンバスの名前（`zipIncomplete`のときだけ。zipの中の並び順）
+ * @property {Array<{characterName: string, canvasNames: string[]}>} [blockedCharacters] 同じ名前のキャンバスがあってzipに入れなかったキャラクター（`zipIncomplete`のときだけ。空ならキーを持たない）
+ * @property {Array<{characterName: string, partNames: string[]}>} [missingParts] 入れたキャラクターのうち、絵が読めず描かれないパーツ（`zipIncomplete`のときだけ。空ならキーを持たない）
  */
 
 /**
