@@ -23,14 +23,37 @@ function readParts(parts) {
 
 test('createPart: 既定の形の値を返す', () => {
     assert.deepEqual(createPart({ id: 'a', canvasId: 'c', canvasName: 'n', x: 1, y: 2 }), {
-        id: 'a', canvasId: 'c', canvasName: 'n', name: null, visible: true, x: 1, y: 2
+        id: 'a', canvasId: 'c', canvasName: 'n', name: null, visible: true, x: 1, y: 2,
+        rotation: 0, scaleX: 1, scaleY: 1, flipX: false, flipY: false
     });
 });
 
 test('readPart: 無いキーは既定の値で補う', () => {
     assert.deepEqual(readParts([{ id: 'a', canvasId: 'c' }]), [
-        { id: 'a', canvasId: 'c', canvasName: '', name: null, visible: true, x: 0, y: 0 }
+        { id: 'a', canvasId: 'c', canvasName: '', name: null, visible: true, x: 0, y: 0,
+            rotation: 0, scaleX: 1, scaleY: 1, flipX: false, flipY: false }
     ]);
+});
+
+test('readPart: 変形の値は範囲へそろえ、壊れた値は既定の値で読む', () => {
+    const base = { id: 'a', canvasId: 'c' };
+    const [ok] = readParts([{ ...base, rotation: 190, scaleX: 500, scaleY: 0.001, flipX: true, flipY: true }]);
+    assert.equal(ok.rotation, -170);
+    assert.equal(ok.scaleX, 100);
+    assert.equal(ok.scaleY, 0.01);
+    assert.equal(ok.flipX, true);
+    assert.equal(ok.flipY, true);
+    const [bad] = readParts([{ ...base, rotation: '30', scaleX: 0, scaleY: -2, flipX: 1, flipY: 'true' }]);
+    assert.equal(bad.rotation, 0);
+    assert.equal(bad.scaleX, 1);
+    assert.equal(bad.scaleY, 1);
+    assert.equal(bad.flipX, false);
+    assert.equal(bad.flipY, false);
+    const [inf] = readParts([{ ...base, rotation: Infinity, scaleX: NaN, scaleY: Infinity }]);
+    assert.equal(inf.rotation, 0);
+    assert.equal(inf.scaleX, 1);
+    assert.equal(inf.scaleY, 1);
+    assert.equal(readParts([{ ...base, rotation: -180 }])[0].rotation, 180);
 });
 
 test('readPart: 壊れた値は既定の値で読む', () => {

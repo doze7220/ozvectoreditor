@@ -222,7 +222,7 @@
 ## 3. タスクリスト
 共通：どのタスクも、終わりに `node --test`（`fail 0`）と `node tools/check-rules.js`（終了コード0）を通し、画面が起動時にエラーにならない形で終える（新しい import は「参照する責務」の import の向きのとおり、表で許される向きだけにする）。作る・変える関数・クラス・typedef に JSDoc を書き（新しい `.js` の先頭行は「責務:」で始まる3行以内の責務定義）、REQ・RES・Phase の番号をソースに書かない。`core/`・`edit/` の引数のパーツの型は `io/CharacterSerializer` の `CharacterPart` を型参照せず、読む項目だけを書いて「形の持ち主は `io/CharacterSerializer` の `CharacterPart`。表の都合で型参照しない」と添える（今の書き方）。ただし `edit/CharacterPartEditRules` は今の typedef（`@typedef {import('../io/CharacterSerializer.js').CharacterPart} CharacterPart`）を型参照しているので、このファイルでは今の typedef をそのまま使ってよい（消さない・書き換えない）。テストのためにソースの `export` を足さない。先頭の責務定義とは別に置き場所の理由などを書くときは、先頭の責務定義（3行以内・5行目までに閉じる）の後に、別のブロックコメント（`tools/check-rules.js` の2つめのコメント「概要」の塊と同じ形）として書く。開発資料に影響が出るときは2章の「更新予定」へ追記する（資料本体は直さない）。終わったら4章の自分の欄を書き、3章の自分のタスクを [x] にする。
 
-*   [ ] タスク1: パーツの値の範囲とそろえ方・パーツの値のキーと読み取り（`CharacterPartValueRules`・`CharacterSerializer`）
+*   [x] タスク1: パーツの値の範囲とそろえ方・パーツの値のキーと読み取り（`CharacterPartValueRules`・`CharacterSerializer`）
     *   **監査** : あり（保存の形の変更・新しい規則）
     *   **対象ファイル** :
         *   `./js/core/CharacterPartValueRules.js` : 新規
@@ -380,7 +380,10 @@
 
 ### タスク1: パーツの値の範囲とそろえ方・パーツの値のキーと読み取り（`CharacterPartValueRules`・`CharacterSerializer`）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/core/CharacterPartValueRules.js` を新規作成（`PART_SCALE_RANGE`・`normalizePartRotation`・`clampPartScale`。置き場所の理由は責務定義の後の別ブロックコメント）。
+    *   `js/io/CharacterSerializer.js`：`CharacterPart` に `rotation`・`scaleX`・`scaleY`・`flipX`・`flipY` と変形の掛かり方（ゲーム側の translate→rotate→scale）を JSDoc で追記。`readPart`（非公開の `readScale` を足した）・`createPart` に既定値を追加。版は1のまま。責務定義の import 記述を直した。
+    *   テスト：`test/core/CharacterPartValueRules.test.js` 新規、`test/io/CharacterSerializer.parts.test.js`（既定値・範囲外・型違いの読み方）と `test/io/CharacterSerializer.test.js`（キー足しに合わせた期待値）を更新。
+    *   `node --test`：fail 0（pass 7436）、`node tools/check-rules.js`：合格。
 
 ### タスク2: 変換に角度・倍率・反転を入れ、当たりの幅とホバーの太さを画面上で一定にする（`CharacterPartRules`・`CharacterPartOverlayRenderer`）
 *   **作業内容** :
@@ -449,3 +452,4 @@
 * **欄の規則を `core/` に置く理由**：ベクターエディタの欄の規則は `edit/` にあるが、`edit/ -> core/` は表の「出元だけ」の列挙に無い新しいファイルではできず、表は最後のタスクでしか直せないので、各タスクの終わりで検査が通るよう `core/` に置く（設計10）。`edit/` に置きたいなら、表の行を足すタスクを先に置く形へ計画を直す必要がある。
 * **`CursorShapeRules` の変更**：回転の場面（待機中）の予備の形（絵が無いとき）が `angle` を読むようにする1行だけ。ベクターエディタは `angle` が `null` なので変わらない。
 * **関係する範囲の外で読んだもの（読んだ範囲と理由）**：`js/core/CursorSceneRules.js`（場面の一覧と選択のモードの場面の決め方。変形のドラッグの状態と押下の結果を渡す形を決めるため）、`js/core/CursorShapeRules.js`・`js/core/CursorSpriteRules.js`（先頭と回転・拡大縮小の場面の行。傾いた枠でカーソルの向きを合わせる方法を決めるため）、`js/core/OpacityLayerRenderer.js`（先頭と `drawWithOpacity` の JSDoc。回転・縦横の倍率が違う変換で薄い絵が崩れないかを確かめるため）、`js/core/StatusReadoutRules.js`（`formatReadoutNumber`。欄の小数の桁を決めるため）、`js/core/TransformInputSettings.js`（先頭。ベクターエディタの比率の鍵の持ち方の手本）、`js/core/DragTracker.js`・`js/core/CharacterPartSelection.js`（メソッドの一覧）、`js/core/CanvasArtRules.js`・`js/edit/CharacterPartEditRules.js`・`js/wiring/CharacterViewWiring.js` ほか前の作業のキャラクターエディタのファイル、`js/shapes/Rect.js`（`drawHover` の倍率の使い方）、`js/core/InputTracker.js`（拡大縮小・回転の開始と中断・`cancelDraftOrClearSelection` の箇所だけ）、`js/wiring/ToolIconWiring.js`・`asset/sprite/ICONS.md`（`data-sprite-icon-from` の扱い）、`tools/check-rules.js`（先頭。各タスクで検査を通すため）、`_log/res/261217_1539_RES_Phase19-03_Select_Move_Assemble.md`（計画書の書き方の確かめ）。
+* **タスク1の記録**：`readPart` は `rotation` に `Infinity`・文字列などが来たら0、倍率は0以下・非有限なら1（範囲外の正の数は端へ収める）。`CharacterPart` の変形の説明は、タスク2で `computePartTransform` の JSDoc にも同じ内容を書く必要がある。

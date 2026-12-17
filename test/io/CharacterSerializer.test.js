@@ -93,8 +93,10 @@ test('readRecord: parts があって配列でない → null', () => {
 
 test('readRecord: パーツの形の値は並びのまま持つ', () => {
     const parts = [
-        { id: 'a', canvasId: 'c1', canvasName: 'n1', name: 'N', visible: false, x: 1, y: 2 },
-        { id: 'b', canvasId: 'c2', canvasName: '', name: null, visible: true, x: 0, y: -3 }
+        { id: 'a', canvasId: 'c1', canvasName: 'n1', name: 'N', visible: false, x: 1, y: 2,
+          rotation: 0, scaleX: 1, scaleY: 1, flipX: false, flipY: false },
+        { id: 'b', canvasId: 'c2', canvasName: '', name: null, visible: true, x: 0, y: -3,
+          rotation: 0, scaleX: 1, scaleY: 1, flipX: false, flipY: false }
     ];
     const document = { format: 'oz-vector-editor-character', version: 1, parts };
     assert.deepEqual(readRecord(makeRaw({ document })).document.parts, parts);

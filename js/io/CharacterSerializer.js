@@ -1,7 +1,9 @@
 /**
  * 責務: キャラクターの記録とその中身（キャラクターデータ形式）の形・識別子・版の定義と、保存先から読んだ値の読み取り・検証を担う。
- * DOM・保存先に依存しない。ほかのファイルを import しない。
+ * DOM・保存先に依存しない。import は `core/CharacterPartValueRules` だけ。
  */
+
+import { clampPartScale, normalizePartRotation } from '../core/CharacterPartValueRules.js';
 
 /**
  * キャラクターの中身の形式の識別子。記録の`document.format`に格納する（作業データ・スプライトデータの識別子とは別の値）。
@@ -40,6 +42,15 @@ const CHARACTER_FORMAT_VERSION = 1;
  * @property {boolean} visible 表示するか（既定は`true`）
  * @property {number} x 元のキャンバスの原点(0, 0)を置く、キャラクターのx座標（有限の数。既定は0）
  * @property {number} y 同じく、キャラクターのy座標（有限の数。既定は0）
+ * @property {number} rotation 角度（度。画面で時計回りが正。-180より大きく180以下。既定は0）
+ * @property {number} scaleX 横の倍率（比。`1`が100%。0.01〜100。既定は1）
+ * @property {number} scaleY 縦の倍率（比。0.01〜100。既定は1）
+ * @property {boolean} flipX 横の反転（既定は`false`）
+ * @property {boolean} flipY 縦の反転（既定は`false`）
+ *
+ * 変形の掛かり方: 元のキャンバスの点`q`は、`gx = scaleX * (flipX ? -1 : 1)`・`gy = scaleY * (flipY ? -1 : 1)`として、
+ * 「`(gx, gy)`を掛ける（反転と拡大縮小）→ `rotation`だけ回す → `(x, y)`を足す」の順に動く。どれも元のキャンバスの原点(0, 0)が中心。
+ * ゲームの側で同じ変換を掛けるには、`ctx.translate(x, y)` → `ctx.rotate(rotation * Math.PI / 180)` → `ctx.scale(gx, gy)`の順に呼ぶ。
  */
 
 /**
@@ -103,6 +114,15 @@ function readFiniteNumber(value, fallback) {
 }
 
 /**
+ * 倍率を読む。正の有限の数なら範囲へ収め、そうでなければ1。
+ * @param {*} value 調べる値
+ * @returns {number}
+ */
+function readScale(value) {
+    return typeof value === 'number' && Number.isFinite(value) && value > 0 ? clampPartScale(value) : 1;
+}
+
+/**
  * 複製済みのパーツ1つを読む。知っているキーは既定の値で補い、知らないキーはそのまま残す。
  * @param {*} part 複製済みの要素
  * @returns {CharacterPart|null} プレーンなオブジェクトでない・`id`か`canvasId`が空でない文字列でない要素は`null`
@@ -117,7 +137,12 @@ function readPart(part) {
         name: isNonEmptyString(part.name) ? part.name : null,
         visible: typeof part.visible === 'boolean' ? part.visible : true,
         x: readFiniteNumber(part.x, 0),
-        y: readFiniteNumber(part.y, 0)
+        y: readFiniteNumber(part.y, 0),
+        rotation: typeof part.rotation === 'number' && Number.isFinite(part.rotation) ? normalizePartRotation(part.rotation) : 0,
+        scaleX: readScale(part.scaleX),
+        scaleY: readScale(part.scaleY),
+        flipX: typeof part.flipX === 'boolean' ? part.flipX : false,
+        flipY: typeof part.flipY === 'boolean' ? part.flipY : false
     };
 }
 
@@ -145,10 +170,13 @@ function readParts(parts) {
  * 複製は元のパーツの写しに新しい`id`・位置を当てる（`edit/CharacterPartEditRules`の`insertPartDuplicates`）ので、キーと既定の値は元のパーツのまま。
  * キーと既定の値の持ち主はここと`readPart`だけ。
  * @param {{id: string, canvasId: string, canvasName: string, x: number, y: number}} values 識別子・元のキャンバス・置く位置
- * @returns {CharacterPart} `name`は`null`、`visible`は`true`
+ * @returns {CharacterPart} `name`は`null`、`visible`は`true`、`rotation`は0、`scaleX`・`scaleY`は1、`flipX`・`flipY`は`false`
  */
 export function createPart({ id, canvasId, canvasName, x, y }) {
-    return { id, canvasId, canvasName, name: null, visible: true, x, y };
+    return {
+        id, canvasId, canvasName, name: null, visible: true, x, y,
+        rotation: 0, scaleX: 1, scaleY: 1, flipX: false, flipY: false
+    };
 }
 
 /**
