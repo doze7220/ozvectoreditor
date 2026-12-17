@@ -1766,7 +1766,7 @@ document.addEventListener('DOMContentLoaded', () => {
     characterLibrary.onChange(() => characterPartEditor.handleLibraryChange());
     canvasLibrary.onChange(() => characterPartEditor.syncCanvasNames());
 
-    // 一覧とのつなぎ（パネル・ダブルクリック・削除の確認への注入は後のタスク）。switchToVectorは、後でconst宣言されるeditorModeWiringを遅れて参照する（呼ばれるのは起動完了後のみ）
+    // 一覧とのつなぎ（パネル・ダブルクリックへ注入済み。削除の確認への注入は後のタスク）。switchToVectorは、後でconst宣言されるeditorModeWiringを遅れて参照する（呼ばれるのは起動完了後のみ）
     const characterCanvasLink = new CharacterCanvasLink({
         canvasLibrary,
         characterLibrary,
@@ -1787,7 +1787,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const characterViewTransform = new ViewTransform();
     const characterInputTracker = new CharacterInputTracker(characterCanvas, characterViewTransform, {
         isActive: () => editorModeState.isCharacter(),
-        resolveCursorValue: (scene, baseCursor) => cursorSpriteWiring.resolveCursor(scene, baseCursor)
+        resolveCursorValue: (scene, baseCursor) => cursorSpriteWiring.resolveCursor(scene, baseCursor),
+        getParts: () => characterPartEditor.getParts(),
+        resolveArt: (id) => canvasArtCache.resolve(id),
+        hitTolerancePx: inputTracker.hitTolerance,
+        onPartDoublePress: (hit) => { void characterCanvasLink.openFromPart(hit); }
     });
     const characterCursorTracker = new CanvasCursorTracker(characterCanvas, {
         getScreenPoint: (event) => characterInputTracker.getScreenCoordinate(event),

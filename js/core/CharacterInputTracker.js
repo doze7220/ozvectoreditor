@@ -1,6 +1,6 @@
 /**
- * 責務: キャラクターエディタのキャンバスの入力（画面の移動・ホイールのズーム・`Space`・ツールの選択・カーソルの形）を受け、`ViewTransform`へ伝える。
- * キャラクターの選択・変形は持たない（後の作業でここへ足す）。ベクターの図形・`VectorModel`は知らない。
+ * 責務: キャラクターエディタのキャンバスの入力（画面の移動・ホイールのズーム・`Space`・ツールの選択・カーソルの形）を受け、`ViewTransform`へ伝える。パーツのダブルクリックを注入へ渡す。
+ * パーツの選択・変形は持たない（後の作業でここへ足す）。ベクターの図形・`VectorModel`は知らない。
  */
 
 import { OperationMode, InputState } from './InputModes.js';
@@ -9,6 +9,8 @@ import { isTextInputElement, isSpaceYieldedElement } from './FocusKeyYieldRules.
 import { isPanPress, resolveWheelZoomFactor, toCanvasScreenPoint } from './CanvasInputRules.js';
 import { resolveCursorScene } from './CursorSceneRules.js';
 import { resolveSceneCursor } from './CursorShapeRules.js';
+import { findPartAt } from './CharacterPartRules.js';
+import { isDoublePress } from './DoublePressRules.js';
 
 /**
  * `setMode`が受ける操作モード（選択・キャンバス移動だけ）。ツールを足すときは`CharacterToolRules.js`の手順に合わせてここへ足す。
@@ -23,8 +25,10 @@ const CHARACTER_OPERATION_MODES = Object.freeze([OperationMode.SELECT, Operation
  * `keyup`・`blur`は止めない（押したまま切り替えて切り替え先で離したとき、控えが残らないようにするため。離す側は控えを解くだけ）。
  * キャンバス要素の購読（`mousedown`・`wheel`）は、要素ごと隠れる（`visibility: hidden`）ので止めない。
  * ドラッグ（画面の移動）は`DragTracker`（閾値0）で、差分を`ViewTransform.panBy`へ渡す。
+ * パーツのダブルクリック：画面の移動でない左の押下で`findPartAt`（当たりの規則）を引き、押下の記録を`isDoublePress`（`DoublePressRules`）で前の記録と比べ、真なら注入の`onPartDoublePress(hit)`を呼ぶ。
+ * ブラウザの`dblclick`は使わない（名前のダブルクリックと同じ規則・同じ間と距離）。開く手順は持たない（注入先）。
  *
- * 後の作業でパーツの選択・変形を足すときの入口：`#handleMouseDown`の「画面の移動でない左の押下」の所（今は何も起きない）から始める。
+ * 後の作業でパーツの選択・変形を足すときの入口：`#handleMouseDown`の「画面の移動でない左の押下」の所（今はダブルクリックの判定だけ）から始める。
  */
 export class CharacterInputTracker {
     /** @type {HTMLCanvasElement} */
@@ -57,20 +61,43 @@ export class CharacterInputTracker {
     /** @type {Array<(mode: string) => void>} */
     #modeListeners = [];
 
+    /** @type {() => Array<{id: string, canvasId: string, canvasName: string, visible: boolean, x: number, y: number}>} 今のパーツの並び。形の持ち主は`io/CharacterSerializer`の`CharacterPart`（表の都合で型参照しない） */
+    #getParts;
+
+    /** @type {(canvasId: string) => import('./CanvasArtRules.js').CanvasArt} */
+    #resolveArt;
+
+    /** @type {number} パーツの当たりの許容誤差（画面上のpx） */
+    #hitTolerancePx;
+
+    /** @type {(hit: import('./CharacterPartRules.js').PartHit) => void} */
+    #onPartDoublePress;
+
+    /** @type {import('./DoublePressRules.js').PressRecord|null} 直前のパーツの押下の記録（当たらなかった押下で捨てる） */
+    #lastPartPress = null;
+
     /**
      * @param {HTMLCanvasElement} canvas キャラクターエディタのキャンバス要素（`#character-canvas`）
      * @param {import('./ViewTransform.js').ViewTransform} viewTransform キャラクターエディタの表示の変換
      * @param {Object} assist 注入の補助
      * @param {() => boolean} assist.isActive 今のモードがキャラクターエディタかを返す照会
      * @param {(scene: Object, baseCursor: string) => string} assist.resolveCursorValue 場面と形の表で得た今の形を渡し、キャンバスへ当てるcursorの値を返す口（絵があれば絵の値を前に付ける。無ければ今の形のまま）
+     * @param {() => Array<{id: string, canvasId: string, canvasName: string, visible: boolean, x: number, y: number}>} [assist.getParts] 今のパーツの並び（後ろほど手前）。形の持ち主は`io/CharacterSerializer`の`CharacterPart`（表の都合で型参照しない）
+     * @param {(canvasId: string) => import('./CanvasArtRules.js').CanvasArt} [assist.resolveArt] キャンバスの識別子から絵の控えを引く
+     * @param {number} [assist.hitTolerancePx] パーツの当たりの許容誤差（画面上のpx）
+     * @param {(hit: import('./CharacterPartRules.js').PartHit) => void} [assist.onPartDoublePress] パーツをダブルクリックしたときに呼ぶ口
      */
-    constructor(canvas, viewTransform, { isActive, resolveCursorValue }) {
+    constructor(canvas, viewTransform, { isActive, resolveCursorValue, getParts, resolveArt, hitTolerancePx, onPartDoublePress }) {
         this.#canvas = canvas;
         this.#viewTransform = viewTransform;
         this.#isActive = typeof isActive === 'function' ? isActive : () => true;
         this.#resolveCursorValue = typeof resolveCursorValue === 'function'
             ? resolveCursorValue
             : (scene, baseCursor) => baseCursor;
+        this.#getParts = typeof getParts === 'function' ? getParts : () => [];
+        this.#resolveArt = typeof resolveArt === 'function' ? resolveArt : null;
+        this.#hitTolerancePx = Number.isFinite(hitTolerancePx) ? hitTolerancePx : 0;
+        this.#onPartDoublePress = typeof onPartDoublePress === 'function' ? onPartDoublePress : () => {};
 
         this.#drag = new DragTracker((event) => this.getScreenCoordinate(event));
 
@@ -176,7 +203,7 @@ export class CharacterInputTracker {
     /**
      * mousedownのハンドラ。中ボタンは`preventDefault`して画面の移動を始める。
      * 左ボタンは`isPanPress`（`Space`押下中かキャンバス移動のツール）のときだけ画面の移動を始める。
-     * 画面の移動でない左の押下は今は何も起きない（後の作業のパーツの選択・変形は、ここから始める）。
+     * 画面の移動でない左の押下（選択のツール）は、パーツのダブルクリックを注入（`onPartDoublePress`）へ渡す。選択・変形は持たない（後の作業でここから始める）。
      * @param {MouseEvent} event
      */
     #handleMouseDown(event) {
@@ -198,6 +225,39 @@ export class CharacterInputTracker {
         }
 
         // ここが「画面の移動でない左の押下」。パーツの選択・変形は後の作業でここへ足す。
+        if (event.button === 0) {
+            this.#handlePartPress(event);
+        }
+    }
+
+    /**
+     * 画面の移動でない左の押下で、パーツに当たったか調べ、前の押下とダブルクリックなら注入の`onPartDoublePress`へ渡す。
+     * 当たらなければ記録を捨てる。ダブルクリックと判ったら記録を捨ててから呼ぶ（3回目の押下を新しい1回目にするため）。
+     * @param {MouseEvent} event
+     */
+    #handlePartPress(event) {
+        if (this.#resolveArt === null) {
+            return;
+        }
+        const screen = this.getScreenCoordinate(event);
+        const hit = findPartAt({
+            parts: this.#getParts(),
+            resolveArt: this.#resolveArt,
+            point: this.#viewTransform.screenToWorld(screen.x, screen.y),
+            viewScale: this.#viewTransform.getScale(),
+            tolerancePx: this.#hitTolerancePx,
+        });
+        if (hit === null) {
+            this.#lastPartPress = null;
+            return;
+        }
+        const current = { id: hit.partId, time: event.timeStamp, x: event.clientX, y: event.clientY };
+        if (isDoublePress(this.#lastPartPress, current)) {
+            this.#lastPartPress = null;
+            this.#onPartDoublePress(hit);
+            return;
+        }
+        this.#lastPartPress = current;
     }
 
     /**

@@ -345,7 +345,7 @@
         *   `main.js`：`characterShortcutActions` に `undo`・`redo`（同じタスクで足す）、キャラクターのメニューの `resolveItemStates` に `history`、`onChange` に `characterHistoryManager.onChange`、`commands` に `fitView`。
         *   テスト：メニューは3つで並びが「ファイル・編集・表示」、編集の項目と表示の全体を画面に収める、取り消し・やり直しの押せる/押せないが `history` に従う（ベクターエディタの状態に左右されない）、キャラクターエディタで `Ctrl`＋`Z`・`Ctrl`＋`Y`・`Ctrl`＋`Shift`＋`Z` が `undo`・`redo` を呼ぶ、キャラクターエディタの `KeyboardShortcuts` が `undo`・`redo` の注入を求める。
 
-*   [ ] タスク13: パーツのダブルクリックでベクターエディタへ
+*   [x] タスク13: パーツのダブルクリックでベクターエディタへ
     *   **監査** : あり（入力の判定の経路・モードの切り替えの口）
     *   **対象ファイル** :
         *   `./js/core/CharacterInputTracker.js` : 更新
@@ -474,7 +474,11 @@
 
 ### タスク13: パーツのダブルクリックでベクターエディタへ
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/core/CharacterInputTracker.js`：注入の補助に `getParts`・`resolveArt`・`hitTolerancePx`・`onPartDoublePress` を追加。`#handleMouseDown` の「画面の移動でない左の押下」で内部の `#handlePartPress` が `findPartAt` → `isDoublePress`（`DoublePressRules`）で前の押下の記録と比べ、真なら記録を捨てて `onPartDoublePress(hit)`、偽なら記録を控える（当たらなければ捨てる）。先頭の責務定義・クラスの JSDoc・`#handleMouseDown` の JSDoc を直した。`resolveArt` が無いときは何もしない。パーツの型は `io/CharacterSerializer` を型参照せず読む項目だけを書いた。
+    *   `js/wiring/EditorModeWiring.js`：公開メソッド `switchTo(mode)` を追加（今のモードと同じ・知らないモード・`canSwitch()` 偽→`false`。ほかは残るフォーカスを外す→`leaveHandlers[今のモード]()`→`setMode(mode)`→`true`）。ボタンの `click` は `blur()` の後 `switchTo(次のモード)` を呼ぶ形にした。クラスの JSDoc の「公開メソッドは無い」を直した。
+    *   `js/core/DoublePressRules.js`（JSDocのみ）：使い手に `CharacterInputTracker` のパーツのダブルクリックを足した。
+    *   `js/main.js`：`CharacterInputTracker` の補助に `getParts`・`resolveArt`・`hitTolerancePx: inputTracker.hitTolerance`・`onPartDoublePress`（`characterCanvasLink.openFromPart`）を足し、`characterCanvasLink` の直前のコメントを直した。
+    *   テストは置かない。`node --test` fail 0（7313件）、`node tools/check-rules.js` 終了コード0。画面での目視（ブラウザ）は行っていない。
 
 ### タスク14: キャンバス・フォルダを消すときの確認の文
 *   **作業内容** :
@@ -510,3 +514,4 @@
 *   **「キャンバス」のパネル（タスク11）**：`CharacterCanvasPalette` の行の型は `edit/CanvasTreeRules` の `CanvasTreeRow` を `palette/` が import しないため読む項目だけを書いた。`setDraggedRow` はその行だけに `.dragging` を付ける（フォルダの中の行は薄くしない。ベクターエディタの行のドラッグは中の行も薄くするので見た目が違う）。`onRowPress` は押した行がキャンバスの名前のボタンの上でも呼ぶ。`characterPartDrag` は `characterCanvasPalette` より後に宣言されるが、`onRowPress`・`consumeSuppressedClick` は遅れて参照する。`KeyboardShortcuts` の `isDragging` の JSDoc（`core/`）は変えていない（このタスクの対象外）。目視：右の列の2枚のパネルの高さの配分（「キャラクター」5行・「キャンバス」が余り）、行を押して動かしたときの行の薄さ、フォルダの三角・名前の開閉（動かさず離したとき）、キャンバスの名前を押しても何も起きないこと。
 *   **絵の控えの扱い（タスク3）**：`CanvasArtCache.syncCanvases` は一覧が読み込み中の間は控えを捨てない（`canvases` が空のため。`resolve` は `loading` を返す）。`resolve` の未読の読み出しは識別子ごとの札で重複を防ぐ（同じ識別子は1回）。組み立てで例外が出たときは `console.warn` して `MISSING_ART` にする。開いているキャンバスの控えは `handleModeChange(true)` まで作り直さない（キャラクターエディタの間は絵が変わらない前提）。`main.js` の配線（タスク9）では `syncCanvases` を初めに1回呼ぶこと（呼ぶまで `loading`）。
 *   **取り消し・やり直しのキーとメニュー（タスク12）**：キャラクターエディタの取り消し・やり直しは、ドラッグ中（`isDragging`）は `KeyboardShortcuts` が止める。`CharacterPartEditor.undo/redo` は履歴が空でも常に true。メニューの取り消し・やり直しの押せる/押せないは `characterHistoryManager.canUndo()/canRedo()` だけに従う。目視：`Ctrl`＋`Z`／`Ctrl`＋`Y`／`Ctrl`＋`Shift`＋`Z` とメニューの「編集」、「全体を画面に収める」（パーツ0個で何も起きないこと）。開発資料の更新予定への追加は無い。
+*   **ダブルクリックの配線（タスク13）**：ダブルクリックの押下は2回目も `findPartAt` に当たる必要がある（押下の間に絵が変わると記録の `id` が違い偽）。`CharacterInputTracker` は選択のツールの左ボタンだけで判定し、キャンバス移動のツール・`Space` 押下中・中ボタン・右ボタンでは判定しない。`EditorModeWiring.switchTo` の `canSwitch()` が偽（処理中・ドラッグ中）のときは `false` を返し、`openFromPart` はその戻りをそのまま返す（タスク9の注意の「開いた後に切り替えられないとき」と同じ）。目視：パーツのダブルクリックでベクターエディタへ移ること・開いているキャンバスのときの切り替え・「絵が無い」印のダブルクリックで何も起きないこと・モード切り替えボタンが今までどおり動くこと。

@@ -16,11 +16,12 @@ const CHARACTER_MODE_CLASS = 'is-character-mode';
  *
  * - 生成のときに、今のモードで`body`のクラス・ボタンの文字・`document.title`を1回同期する。`EditorModeState`の初めの値はコンストラクタで受けるので通知が来ず、
  *   `onChange`だけでは、覚えていたモードがキャラクターエディタでもクラスが付かないため。`onChange`のときと同じ同期の関数（`#sync`）を呼ぶ。
- * - ボタンを押したとき：`blur()` → 注入の`canSwitch()`が偽なら何もしない → フォーカスが残る欄があれば`document.activeElement.blur()`
- *   （隠れた欄がキーを奪わないように）→ 注入の`leaveHandlers[今のモード]()`（今のモードを離れる処理）→ `setMode(次のモード)`。押せない間もボタンの見た目は変えない。
+ * - ボタンを押したとき：`blur()` の後、`switchTo(次のモード)`（切り替えの手順はここ1か所）。押せない間もボタンの見た目は変えない。
+ * - `switchTo(mode)`：今のモードと同じ・知らないモード・注入の`canSwitch()`が偽なら何もしない → フォーカスが残る欄があれば`document.activeElement.blur()`
+ *   （隠れた欄がキーを奪わないように）→ 注入の`leaveHandlers[今のモード]()`（今のモードを離れる処理）→ `setMode(mode)`。
  * - `document.title`を書くのは本ファイルだけ。名前は`titleSources[モード] = { getName, onChange }`で受け、今のモードの名前でタイトルを組み、
  *   どちらのモードの`onChange`でも（今のモードの物のときだけ）書き直す（隠れているモードの通知が、今のモードのタイトルを書き換えないため）。
- * - 公開メソッドは無い（インスタンスを保持しなくてよい）。
+ * - 公開メソッドは`switchTo`だけ（ボタン以外から切り替えるとき（パーツのダブルクリックでベクターエディタへ移る）に`main.js`が使う）。
  */
 export class EditorModeWiring {
     /** @type {import('../core/EditorModeState.js').EditorModeState} */
@@ -83,21 +84,35 @@ export class EditorModeWiring {
     }
 
     /**
-     * ボタンが押されたときの処理（順は`blur()` → 受理 → 残るフォーカスを外す → 今のモードを離れる → `setMode`）。
-     * @returns {void}
+     * モードを切り替える（ボタンの`click`と同じ手順。順は 受理 → 残るフォーカスを外す → 今のモードを離れる → `setMode`）。
+     * 今のモードと同じ・知らないモード・`canSwitch()`が偽のときは何もせず`false`。
+     * @param {string} mode 切り替え先（`EDITOR_MODE`の値）
+     * @returns {boolean} 切り替えたとき`true`
      */
-    #handleClick() {
-        this.#buttonElement.blur();
+    switchTo(mode) {
+        const current = this.#editorModeState.getMode();
+        if (mode === current || !Object.values(EDITOR_MODE).includes(mode)) {
+            return false;
+        }
         if (!this.#canSwitch()) {
-            return;
+            return false;
         }
         const focused = document.activeElement;
         if (focused && focused !== document.body && typeof focused.blur === 'function') {
             focused.blur();
         }
-        const mode = this.#editorModeState.getMode();
-        this.#leaveHandlers[mode]();
-        this.#editorModeState.setMode(resolveNextEditorMode(mode));
+        this.#leaveHandlers[current]();
+        this.#editorModeState.setMode(mode);
+        return true;
+    }
+
+    /**
+     * ボタンが押されたときの処理（`blur()`の後、次のモードへ`switchTo`）。
+     * @returns {void}
+     */
+    #handleClick() {
+        this.#buttonElement.blur();
+        this.switchTo(resolveNextEditorMode(this.#editorModeState.getMode()));
     }
 
     /**
