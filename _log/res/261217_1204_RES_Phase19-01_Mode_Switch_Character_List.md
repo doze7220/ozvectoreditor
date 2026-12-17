@@ -433,7 +433,7 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
         *   `CanvasPalette`：プロジェクトの🗑では、確認の文の前に `countProjectCharacters` を呼び、`null` なら何もしない。フォルダ・キャンバスでは呼ばない。`main.js` は `characterLibrary.countProjectCharacters` を渡す。
         *   テスト：受理（キャラクターの側だけが読み込み中・処理中のとき、確認の文も `beginErase`・`clearAll` も1つも呼ばれず、後でもう一度消去できること）、`canvasLibrary.beginErase()` が偽のときにキャラクターの側を呼ばないこと、`beginErase` の2つから最初の `clearAll` まで同じ同期区間であること、消す順、新しい保存先の失敗・例外、両方の `failErase`（片方が例外のとき・予期しない例外のときを含む）、確認の文（キャラクターが0件・1件以上・`null`（確認も削除も呼ばれない）・フォルダ（数を聞かない））、消去の確認の文。
 
-*   [ ] タスク14: 開発資料への反映（固定タスク）
+*   [x] タスク14: 開発資料への反映（固定タスク）
     *   **監査** : なし（更新予定の反映だけ）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md`（更新）
@@ -550,7 +550,8 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
 
 ### タスク14: 開発資料への反映（固定タスク）
 *   **作業内容** :
-    *   （未実施）
+    *   `PROJECT_ARCHITECTURE.md` を、更新予定の各項どおりに反映した。1章：`io/` の行の保存先に「キャラクターの記録」、「表で照らせない向き」の `edit/` 内の import に `CharacterLibrary`・`CharacterListRules` の形、`core/` 内の import に `CharacterInputTracker` の `DragTracker`。2章：今のモード・画面の出し分け・タイトル・要素の属性、キャラクターの中身の形式、キャラクターの一覧の状態の3行を足し、アイコンの対応（`data-sprite-icon-from`）・再描画のきっかけ（`CharacterViewWiring`）・名前の正規化（`CharacterListRules`）・キャンバス要素の大きさを使う計算（`CharacterViewWiring` の `resetView`・`zoomStep`、例外を `CanvasInputRules` の `toCanvasScreenPoint` へ）を直した。3章：「複数のファイルに書き足す手順」に3件、「テストを置かないもの」に `CharacterStorage`・`CharacterInputTracker`。
+    *   実コードと照合した（`CharacterLibrary`・`CharacterListRules`・`CharacterInputTracker` の import、`toCanvasScreenPoint` が `clientWidth` を使うこと、`InputTracker.getScreenCoordinate` が `toCanvasScreenPoint` を呼ぶだけであること、各コメントの置き場）。import の表は変えていない。
 
 ## 5. 懸念事項・要確認ポイント
 * **計画のときの状態**：`node --test` は 7,021 件合格・失敗 0、`node tools/check-rules.js` は違反 0 件。
