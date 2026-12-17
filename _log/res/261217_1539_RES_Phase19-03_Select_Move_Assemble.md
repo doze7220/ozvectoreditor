@@ -293,7 +293,7 @@
         *   テスト：偽の `ctx` で、枠が4点の閉じた線・画面上1px・隠したパーツは描かない、ホバーが `ready` で変換を当てて `drawHover` を呼ぶ・印は四角・`loading` は何も描かない、`save`/`restore` が対。
         *   この時点では、置いた直後のパーツに枠が出ることを確かめられる（選ぶ操作はタスク9）。
 
-*   [ ] タスク9: キャンバスの入力に選ぶ・範囲選択・動かす・ホバー・カーソルを足す（`CharacterInputTracker`）
+*   [x] タスク9: キャンバスの入力に選ぶ・範囲選択・動かす・ホバー・カーソルを足す（`CharacterInputTracker`）
     *   **監査** : あり（入力の状態遷移とファイルをまたぐ注入）
     *   **対象ファイル** :
         *   `./js/core/CharacterInputTracker.js` : 更新
@@ -401,8 +401,9 @@
 *   テスト：`test/core/CharacterPartOverlayRenderer.test.js`（新規・7件）。`node --test` 全件合格（fail 0）、`check-rules` 合格。
 
 ### タスク9: キャンバスの入力に選ぶ・範囲選択・動かす・ホバー・カーソルを足す（`CharacterInputTracker`）
-*   **作業内容** :
-    *   （未記入）
+*   `CharacterInputTracker`：先頭の責務定義・クラスの JSDoc・`isDragging`・`setMode`・`#handleMouseDown` の JSDoc を直した。依存に `selection`・`getUnitSnapStep`・`readCtrlModifier`・`beginPartMove`・`previewPartMove`・`endPartMove` を足した。閾値 `PART_DRAG_THRESHOLD`（3。`InputTracker` の値と同じと JSDoc に明記）。左の押下は当たり（`isSelected` を渡す）→ダブルクリック→`resolvePartPressAction`。`moveSelection` は `selects` なら押した時点で選んで引く準備、`marquee` は範囲の準備（`DragTracker` を閾値3・`'whenMoved'`。押した位置・基準点＝押したパーツの位置・押した時点の `Alt` を控える）。閾値超えでホバーを消して `beginPartMove({duplicate})`、追従は `resolvePartMoveDelta`（`Shift`・`Ctrl` は追従のイベントで読む）→`previewPartMove`／範囲は `setMarqueeRect`。離すと範囲は `findPartsInRect`→`resolveMarqueeSelection`、動かしたものは `endPartMove`。中断は `endPartMove`／矩形を消すだけ。ドラッグ中のホイールは最後の追従を求め直す。`click` は `resolveUserClickSelection`（当て方は `#applySelectionChange` の1つ）。ホバー・カーソルの形（`resolveCursorScene` へ押下の表の結果・ドラッグの状態を渡す）は `mousemove`・`mouseleave`・`Space`・ツール切り替えで更新。公開に `selectAll`・`invertSelection`・`clearSelection`・`isLeftDragging` を足した。
+*   `DragTracker`・`SelectionRules` は JSDoc のみ。`CharacterViewWiring` は `isLeftDragging: this.#inputTracker.isLeftDragging()`（JSDoc も直した）。`main.js` は注入6つ。
+*   自動テストは置かない。`node --test` 全件合格（fail 0）、`check-rules` 合格。
 
 ### タスク10: キーとメニュー（`KeyboardShortcuts`・`CharacterMenuItemRules`）
 *   **作業内容** :
@@ -439,3 +440,6 @@
 * **タスク7：複製は動かせるパーツだけ**：`Alt` の複製は選んでいて表示しているパーツだけを写し、隠したパーツは写さない（複製後は写しだけが選ばれる）。`Ctrl`＋`D` は隠したパーツも写す（設計どおり）。
 * **タスク7：引く間に名前の控えが変わった場合**：`endPartMove` は引く間の並びを書く直前に `#withSyncedNames` を通すので、引く間にキャンバスの名前が変わっても控えは最新に合う。
 * **（タスク8）`--color-part-mark-hover` の値**：`color-mix(...)` の文字列のまま `getPropertyValue` で読んで canvas の `strokeStyle` に渡す（ブラウザが解釈する前提。ブラウザで色が出ること＝印だけのパーツ（`empty`・`missing`）にカーソルを置いたときの縁取りが薄い青で出ることを、タスク9の後に目視で確かめてほしい）。選ぶ操作が無いこのタスクの時点では、置いた直後のパーツの枠と、ステータスバーの `W:`・`H:` で確かめられる。
+* **（タスク9）ドラッグの種類は押した時点で決まる**：ベクターエディタの `#beginLeftDrag` と同じく、押した時点で `#dragKind`（`move`・`marquee`）が決まり、閾値までは何も動かさない（`isLeftDragging()` は押した時点から真）。`beginPartMove` が偽（動かせるパーツが無い・受け付けない）のときは、以後の移動で何もしない。
+* **（タスク9）離したあとのホバー**：ドラッグを終えたとき、離した位置がキャンバス上なら当たりを求め直してホバーとカーソルの形を当てる（次の `mousemove` を待たない）。キャンバスの外なら控えを捨てるだけ。
+* **（タスク9）目視で確かめてほしい箇所**：選んでいないパーツを引く（押した時点で選ばれる）・`Shift` で押した未選択パーツは動かさず離した後のclickで足す・`Alt` の複製とカーソルの形・範囲選択で印だけのパーツ（`empty`・`missing`）に当たること・`Ctrl`・`Shift` の丸め／向きの限定・ホバーの強調（印だけは薄い青の縁取り。タスク8の確認もここ）。

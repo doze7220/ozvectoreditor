@@ -1,6 +1,6 @@
 /**
- * 責務: キャラクターエディタのキャンバスの入力（画面の移動・ホイールのズーム・`Space`・ツールの選択・カーソルの形）を受け、`ViewTransform`へ伝える。パーツのダブルクリックを注入へ渡す。
- * パーツの選択・変形は持たない（後の作業でここへ足す）。ベクターの図形・`VectorModel`は知らない。
+ * 責務: キャラクターエディタのキャンバスの入力（選ぶ・範囲選択・引いて動かす（`Alt`で複製）・ホバー・カーソルの形・画面の移動・ホイールのズーム・`Space`・ツールの選択）を受け、`ViewTransform`・注入先へ伝える。パーツのダブルクリックを注入へ渡す。
+ * 変形（回転・拡大縮小）は持たない。ベクターの図形・`VectorModel`は知らない。
  */
 
 import { OperationMode, InputState } from './InputModes.js';
@@ -9,8 +9,18 @@ import { isTextInputElement, isSpaceYieldedElement } from './FocusKeyYieldRules.
 import { isPanPress, resolveWheelZoomFactor, toCanvasScreenPoint } from './CanvasInputRules.js';
 import { resolveCursorScene } from './CursorSceneRules.js';
 import { resolveSceneCursor } from './CursorShapeRules.js';
-import { findPartAt } from './CharacterPartRules.js';
+import { findPartAt, findPartsInRect } from './CharacterPartRules.js';
 import { isDoublePress } from './DoublePressRules.js';
+import { resolveUserClickSelection, resolveMarqueeSelection, invertSelection } from './SelectionRules.js';
+import { resolvePartPressAction, resolvePartMoveDelta, listCanvasSelectablePartIds } from './CharacterPartSelectRules.js';
+import { resolveUnitSnapStep } from './UnitSnapRules.js';
+
+/**
+ * パーツを引く・範囲選択を始める移動量の閾値（スクリーンのCSSピクセル）。`InputTracker`の`DRAG_START_THRESHOLD`（3）と同じ値
+ * （あちらは状態を持つクラスの中の非公開の定数なので、ここに同じ値を置く。変えるときは両方を合わせる）。画面の移動は閾値0。
+ * @type {number}
+ */
+const PART_DRAG_THRESHOLD = 3;
 
 /**
  * `setMode`が受ける操作モード（選択・キャンバス移動だけ）。ツールを足すときは`CharacterToolRules.js`の手順に合わせてここへ足す。
@@ -24,11 +34,14 @@ const CHARACTER_OPERATION_MODES = Object.freeze([OperationMode.SELECT, Operation
  * 2つのモードの`Space`の取り合いは、`isActive`（今のモードの照会）が偽のとき`keydown`を何もせず返すことで止める。
  * `keyup`・`blur`は止めない（押したまま切り替えて切り替え先で離したとき、控えが残らないようにするため。離す側は控えを解くだけ）。
  * キャンバス要素の購読（`mousedown`・`wheel`）は、要素ごと隠れる（`visibility: hidden`）ので止めない。
- * ドラッグ（画面の移動）は`DragTracker`（閾値0）で、差分を`ViewTransform.panBy`へ渡す。
+ * ドラッグは`DragTracker`で、画面の移動は閾値0（差分を`ViewTransform.panBy`へ渡す）、パーツを引く・範囲選択は閾値3px（`PART_DRAG_THRESHOLD`・クリック抑止`'whenMoved'`）。
+ * ドラッグは同時に1つだけで、押した時点で種類（画面の移動・パーツを引く・範囲選択）が決まる。
  * パーツのダブルクリック：画面の移動でない左の押下で`findPartAt`（当たりの規則）を引き、押下の記録を`isDoublePress`（`DoublePressRules`）で前の記録と比べ、真なら注入の`onPartDoublePress(hit)`を呼ぶ。
  * ブラウザの`dblclick`は使わない（名前のダブルクリックと同じ規則・同じ間と距離）。開く手順は持たない（注入先）。
  *
- * 後の作業でパーツの選択・変形を足すときの入口：`#handleMouseDown`の「画面の移動でない左の押下」の所（今はダブルクリックの判定だけ）から始める。
+ * パーツの選ぶ・動かす：選択のツールの左の押下で`findPartAt`→ダブルクリックの判定→`resolvePartPressAction`（`CharacterPartSelectRules`）の順に決める。
+ * 選ぶ・動かす・範囲選択は持ち、変形（回転・拡大縮小）は持たない。選択の変化は`selection`を変えるだけで、履歴にも保存にも入れない。
+ * 動かす手順（中身の更新・履歴）は注入の`beginPartMove`・`previewPartMove`・`endPartMove`（持ち主は`CharacterPartEditor`）。ホバーは`selection.setHoveredId`、範囲の矩形は`selection.setMarqueeRect`。
  */
 export class CharacterInputTracker {
     /** @type {HTMLCanvasElement} */
@@ -76,6 +89,45 @@ export class CharacterInputTracker {
     /** @type {import('./DoublePressRules.js').PressRecord|null} 直前のパーツの押下の記録（当たらなかった押下で捨てる） */
     #lastPartPress = null;
 
+    /** @type {import('./CharacterPartSelection.js').CharacterPartSelection} 選択の表示の状態（画面と一覧で共有する1つ） */
+    #selection;
+
+    /** @type {() => number|null} 今効いているスナップの刻み（`null`＝丸めない） */
+    #getUnitSnapStep;
+
+    /** @type {(event: MouseEvent) => boolean} イベントの`Ctrl`の有無を読む口（丸めを止める） */
+    #readCtrlModifier;
+
+    /** @type {(options: {duplicate: boolean}) => boolean} パーツを動かし始める口 */
+    #beginPartMove;
+
+    /** @type {(delta: {dx: number, dy: number}) => boolean} 引く間の並びを作り直す口 */
+    #previewPartMove;
+
+    /** @type {() => boolean} パーツを動かすのを終える口 */
+    #endPartMove;
+
+    /** @type {'move'|'marquee'|null} 左のドラッグの種類（押した時点で決まり、離す・中断で`null`へ戻る） */
+    #dragKind = null;
+
+    /** @type {{x: number, y: number}|null} 押した位置（キャラクターの座標） */
+    #pressWorld = null;
+
+    /** @type {{x: number, y: number}|null} 押したパーツの位置（動かす量の丸めの基準点） */
+    #pressReference = null;
+
+    /** @type {boolean} 押した時点で`Alt`を押していたか（複製して動かす） */
+    #pressDuplicate = false;
+
+    /** @type {boolean} `beginPartMove`が受け付けられたか（偽なら以後の移動で何もしない） */
+    #moveBegun = false;
+
+    /** @type {MouseEvent|null} 最後の追従のイベント（ドラッグ中のホイールのズームの後に求め直す） */
+    #lastFollowEvent = null;
+
+    /** @type {{action: ({type: string}|null), bodyId: string|null, duplicates: boolean}|null} カーソル位置で押したら起きること（待機中のカーソルの形の材料。位置が不明なら`null`） */
+    #pointerPress = null;
+
     /**
      * @param {HTMLCanvasElement} canvas キャラクターエディタのキャンバス要素（`#character-canvas`）
      * @param {import('./ViewTransform.js').ViewTransform} viewTransform キャラクターエディタの表示の変換
@@ -86,8 +138,17 @@ export class CharacterInputTracker {
      * @param {(canvasId: string) => import('./CanvasArtRules.js').CanvasArt} [assist.resolveArt] キャンバスの識別子から絵の控えを引く
      * @param {number} [assist.hitTolerancePx] パーツの当たりの許容誤差（画面上のpx）
      * @param {(hit: import('./CharacterPartRules.js').PartHit) => void} [assist.onPartDoublePress] パーツをダブルクリックしたときに呼ぶ口
+     * @param {import('./CharacterPartSelection.js').CharacterPartSelection} assist.selection 選択の表示の状態（選択の変化は履歴にも保存にも入れず、これを変えるだけ）
+     * @param {() => (number|null)} [assist.getUnitSnapStep] 今効いているスナップの刻みの照会（`null`＝丸めない）
+     * @param {(event: MouseEvent) => boolean} [assist.readCtrlModifier] イベントの`Ctrl`の有無を読む口（`hasCtrlModifier`は状態を持つクラスにあるので注入で受ける）
+     * @param {(options: {duplicate: boolean}) => boolean} [assist.beginPartMove] パーツを動かし始める口（`CharacterPartEditor.beginPartMove`）
+     * @param {(delta: {dx: number, dy: number}) => boolean} [assist.previewPartMove] 引く間の並びを作り直す口（`CharacterPartEditor.previewPartMove`）
+     * @param {() => boolean} [assist.endPartMove] パーツを動かすのを終える口（`CharacterPartEditor.endPartMove`）
      */
-    constructor(canvas, viewTransform, { isActive, resolveCursorValue, getParts, resolveArt, hitTolerancePx, onPartDoublePress }) {
+    constructor(canvas, viewTransform, {
+        isActive, resolveCursorValue, getParts, resolveArt, hitTolerancePx, onPartDoublePress,
+        selection, getUnitSnapStep, readCtrlModifier, beginPartMove, previewPartMove, endPartMove,
+    }) {
         this.#canvas = canvas;
         this.#viewTransform = viewTransform;
         this.#isActive = typeof isActive === 'function' ? isActive : () => true;
@@ -98,10 +159,19 @@ export class CharacterInputTracker {
         this.#resolveArt = typeof resolveArt === 'function' ? resolveArt : null;
         this.#hitTolerancePx = Number.isFinite(hitTolerancePx) ? hitTolerancePx : 0;
         this.#onPartDoublePress = typeof onPartDoublePress === 'function' ? onPartDoublePress : () => {};
+        this.#selection = selection;
+        this.#getUnitSnapStep = typeof getUnitSnapStep === 'function' ? getUnitSnapStep : () => null;
+        this.#readCtrlModifier = typeof readCtrlModifier === 'function' ? readCtrlModifier : () => false;
+        this.#beginPartMove = typeof beginPartMove === 'function' ? beginPartMove : () => false;
+        this.#previewPartMove = typeof previewPartMove === 'function' ? previewPartMove : () => false;
+        this.#endPartMove = typeof endPartMove === 'function' ? endPartMove : () => false;
 
         this.#drag = new DragTracker((event) => this.getScreenCoordinate(event));
 
         this.#canvas.addEventListener('mousedown', this.#handleMouseDown.bind(this));
+        this.#canvas.addEventListener('mousemove', this.#handleMouseMove.bind(this));
+        this.#canvas.addEventListener('mouseleave', this.#handleMouseLeave.bind(this));
+        this.#canvas.addEventListener('click', this.#handleClick.bind(this));
         // preventDefault()でページスクロール・ブラウザズームを抑止するため、passive: falseで購読する
         this.#canvas.addEventListener('wheel', this.#handleWheel.bind(this), { passive: false });
         document.addEventListener('keydown', this.#handleKeyDown.bind(this));
@@ -123,7 +193,8 @@ export class CharacterInputTracker {
     }
 
     /**
-     * ツールを替える。選択・キャンバス移動以外の値は警告して何もしない。ドラッグ（画面の移動）中なら中断してから替える。
+     * ツールを替える。選択・キャンバス移動以外の値は警告して何もしない。画面の移動・パーツを引く・範囲選択の途中なら中断してから替える
+     * （パーツを引いているなら反映済みを残して1件、範囲は矩形を消すだけ。中断の扱いは`#cancelLeftDrag`）。キャンバス移動のツールへ替えるとホバーを消す。
      * 同じツールの再指定は、中断とカーソルの当て直しだけを行い、通知しない。替わったときだけ`onModeChange`のコールバックを呼ぶ。
      * @param {string} mode `OperationMode`の値（選択・キャンバス移動）
      */
@@ -137,6 +208,9 @@ export class CharacterInputTracker {
 
         const changed = mode !== this.#mode;
         this.#mode = mode;
+        if (mode !== OperationMode.SELECT) {
+            this.#clearPointer();
+        }
         this.refreshCursor();
 
         if (changed) {
@@ -145,11 +219,49 @@ export class CharacterInputTracker {
     }
 
     /**
-     * ドラッグ（画面の移動）中か。モードの切り替えの受理（`canSwitchEditorMode`）が見る。
+     * ドラッグ（画面の移動・パーツを引く・範囲選択）中か（閾値以前を含む）。モードの切り替えの受理（`canSwitchEditorMode`）が見る。
      * @returns {boolean}
      */
     isDragging() {
         return this.#drag.isActive();
+    }
+
+    /**
+     * パーツを引く・範囲選択の左のドラッグ中か（画面の移動は含まない）。座標の表示の丸めを`Ctrl`が止めるかの判定（`isReadoutSnapSuppressed`の`isLeftDragging`）へ渡す。
+     * @returns {boolean}
+     */
+    isLeftDragging() {
+        return this.#dragKind !== null;
+    }
+
+    /**
+     * 画面で選べるパーツ（表示している物）をすべて選ぶ。選択の変化は履歴にも保存にも入れない。
+     * @returns {void}
+     */
+    selectAll() {
+        this.#selection.setSelectedIds(listCanvasSelectablePartIds(this.#getParts()));
+    }
+
+    /**
+     * 選択を反転する（表示しているパーツのうち、選んでいない物を選ぶ）。選択の変化は履歴にも保存にも入れない。
+     * @returns {void}
+     */
+    invertSelection() {
+        this.#selection.setSelectedIds(
+            invertSelection(listCanvasSelectablePartIds(this.#getParts()), this.#selection.getSelectedIds()),
+        );
+    }
+
+    /**
+     * 選択を解除する。
+     * @returns {boolean} 選んでいて解除したか（何も選んでいなければ`false`）
+     */
+    clearSelection() {
+        if (this.#selection.getSelectedIds().length === 0) {
+            return false;
+        }
+        this.#selection.setSelectedIds([]);
+        return true;
     }
 
     /**
@@ -162,25 +274,35 @@ export class CharacterInputTracker {
     }
 
     /**
-     * 今の場面（画面の移動中・`Space`押下中・キャンバス移動のツール・それ以外）からカーソルの形を決め、前に当てた値と違うときだけキャンバス要素へ当てる。
+     * 今の場面（画面の移動中・`Space`押下中・キャンバス移動のツール・選択のツール）からカーソルの形を決め、前に当てた値と違うときだけキャンバス要素へ当てる。
      * 場面の条件も形の表も本クラスは持たず、`CursorSceneRules`・`CursorShapeRules`の結果を、注入の`resolveCursorValue`（絵の値）へ渡して得た値を当てるだけ。
+     * 選択のツールの待機中はカーソル位置で押したら起きること（`resolvePartPressAction`の結果。ベクターエディタの押下の表と同じ形）を、ドラッグ中は引いている種類の状態（`MOVING_SELECTION`・`MARQUEE_SELECTING`）を渡す。
+     * `Alt`だけを押した・離したときは次の`mousemove`で替わる（キーの購読を足さない）。
      * カーソルの絵の読み込みの完了などで外から当て直すときにも呼ぶ。
      */
     refreshCursor() {
         const scene = resolveCursorScene({
             isPanning: this.#isPanning,
             isSpacePressed: this.#isSpacePressed,
-            isLeftDragState: false,
+            isLeftDragState: this.#dragKind !== null,
             mode: this.#mode,
-            state: InputState.IDLE,
+            state: this.#resolveCursorState(),
             tool: null,
             isPickingShape: () => false,
-            press: null,
+            press: this.#resolveCursorPress(),
             underlayTarget: null,
             fillAction: null,
             lineClick: null,
             hasLeftLastPoint: false,
-            drag: null,
+            drag: this.#dragKind === null ? null : {
+                handle: null,
+                corner: null,
+                angle: 0,
+                underlayTarget: null,
+                duplicates: this.#dragKind === 'move' && this.#pressDuplicate,
+                converts: false,
+                joins: false,
+            },
             heldScene: null,
         });
         const cursor = this.#resolveCursorValue(scene, resolveSceneCursor(scene));
@@ -203,7 +325,9 @@ export class CharacterInputTracker {
     /**
      * mousedownのハンドラ。中ボタンは`preventDefault`して画面の移動を始める。
      * 左ボタンは`isPanPress`（`Space`押下中かキャンバス移動のツール）のときだけ画面の移動を始める。
-     * 画面の移動でない左の押下（選択のツール）は、パーツのダブルクリックを注入（`onPartDoublePress`）へ渡す。選択・変形は持たない（後の作業でここから始める）。
+     * 判定の順（上ほど優先）：中ボタン → 画面の移動を始める（ドラッグ中なら何もしない）→ ドラッグ中なら何もしない → 画面の移動の押下（`isPanPress`）→
+     * 左：当たり（`findPartAt`。選んでいるパーツの輪郭が先）→ ダブルクリック（真なら開いて終わる）→ 押下の表（`resolvePartPressAction`）。
+     * 押下の表の結果が`moveSelection`なら（選んでいないパーツで`Shift`なしならそれだけを選んで）引く、`marquee`なら範囲選択を始め、`null`は何もしない（離した後のclickで決まる）。変形は持たない。
      * @param {MouseEvent} event
      */
     #handleMouseDown(event) {
@@ -224,45 +348,325 @@ export class CharacterInputTracker {
             return;
         }
 
-        // ここが「画面の移動でない左の押下」。パーツの選択・変形は後の作業でここへ足す。
+        // ここが「画面の移動でない左の押下」。当たり → ダブルクリック → 押下の表の順（変形は持たない）。
         if (event.button === 0) {
             this.#handlePartPress(event);
         }
     }
 
     /**
-     * 画面の移動でない左の押下で、パーツに当たったか調べ、前の押下とダブルクリックなら注入の`onPartDoublePress`へ渡す。
-     * 当たらなければ記録を捨てる。ダブルクリックと判ったら記録を捨ててから呼ぶ（3回目の押下を新しい1回目にするため）。
+     * 画面の移動でない左の押下の本体。①`findPartAt`で当てる（当たらなければダブルクリックの記録を捨てる）。
+     * ②前の押下とダブルクリックなら注入の`onPartDoublePress`へ渡して終わる（記録を捨ててから呼ぶ。3回目の押下を新しい1回目にするため）。
+     * ③`resolvePartPressAction`の結果で、`moveSelection`なら（`selects`が真ならそれだけを選んで）引く準備、`marquee`なら範囲選択の準備をし、`null`は何もしない。
+     * 前のドラッグのclick抑止の残留は、先に解除する（`DragTracker.clearSuppressedClick`）。
      * @param {MouseEvent} event
      */
     #handlePartPress(event) {
         if (this.#resolveArt === null) {
             return;
         }
-        const screen = this.getScreenCoordinate(event);
-        const hit = findPartAt({
-            parts: this.#getParts(),
-            resolveArt: this.#resolveArt,
-            point: this.#viewTransform.screenToWorld(screen.x, screen.y),
-            viewScale: this.#viewTransform.getScale(),
-            tolerancePx: this.#hitTolerancePx,
-        });
+        this.#drag.clearSuppressedClick();
+        const point = this.#toWorld(event);
+        const hit = this.#findHit(point);
         if (hit === null) {
             this.#lastPartPress = null;
+        } else {
+            const current = { id: hit.partId, time: event.timeStamp, x: event.clientX, y: event.clientY };
+            if (isDoublePress(this.#lastPartPress, current)) {
+                this.#lastPartPress = null;
+                this.#onPartDoublePress(hit);
+                return;
+            }
+            this.#lastPartPress = current;
+        }
+
+        const action = resolvePartPressAction(hit, hit !== null && this.#selection.isSelected(hit.partId), event.shiftKey);
+        if (action === null) {
             return;
         }
-        const current = { id: hit.partId, time: event.timeStamp, x: event.clientX, y: event.clientY };
-        if (isDoublePress(this.#lastPartPress, current)) {
-            this.#lastPartPress = null;
-            this.#onPartDoublePress(hit);
+        if (action.type === 'moveSelection') {
+            if (action.selects) {
+                this.#selection.setSelectedIds([hit.partId]);
+            }
+            const pressed = this.#getParts().find((part) => part.id === hit.partId);
+            this.#beginLeftDrag(event, 'move', point, pressed ? { x: pressed.x, y: pressed.y } : null);
             return;
         }
-        this.#lastPartPress = current;
+        this.#beginLeftDrag(event, 'marquee', point, null);
+    }
+
+    /**
+     * キャンバスのキャラクターの座標の点に当たるパーツを返す（選んでいるパーツの輪郭が先。`findPartAt`）。
+     * @param {{x: number, y: number}} point キャラクターの座標
+     * @returns {import('./CharacterPartRules.js').PartHit|null}
+     */
+    #findHit(point) {
+        if (this.#resolveArt === null) {
+            return null;
+        }
+        return findPartAt({
+            parts: this.#getParts(),
+            resolveArt: this.#resolveArt,
+            point,
+            viewScale: this.#viewTransform.getScale(),
+            tolerancePx: this.#hitTolerancePx,
+            isSelected: (id) => this.#selection.isSelected(id),
+        });
+    }
+
+    /**
+     * マウスイベントの位置をキャラクターの座標にする。
+     * @param {MouseEvent} event
+     * @returns {{x: number, y: number}}
+     */
+    #toWorld(event) {
+        const screen = this.getScreenCoordinate(event);
+        return this.#viewTransform.screenToWorld(screen.x, screen.y);
+    }
+
+    /**
+     * `SelectionChange`（`SelectionRules`の結果）を選択へ当てる。`set`は`setSelectedIds(ids)`、`clear`は`setSelectedIds([])`、`null`は何もしない。
+     * 選択の当て方はここ1つ（クリック・範囲選択が使う）。
+     * @param {import('./SelectionRules.js').SelectionChange} change
+     * @returns {void}
+     */
+    #applySelectionChange(change) {
+        if (change === null) {
+            return;
+        }
+        this.#selection.setSelectedIds(change.type === 'set' ? change.ids : []);
+    }
+
+    // ---- 左のドラッグ（パーツを引く・範囲選択） ----
+
+    /**
+     * 左のドラッグ（パーツを引く・範囲選択）を始める。`DragTracker`を閾値`PART_DRAG_THRESHOLD`・click抑止`'whenMoved'`で開始し、
+     * 押した位置・押したパーツの位置（基準点）・押した時点の`Alt`を控える。ベクターエディタの`#beginLeftDrag`と同じ形（種類は押した時点で決まり、閾値を超えるまで何も動かさない）。
+     * @param {MouseEvent} event 押下
+     * @param {'move'|'marquee'} kind 種類
+     * @param {{x: number, y: number}} point 押した位置（キャラクターの座標）
+     * @param {{x: number, y: number}|null} reference 押したパーツの位置（`move`のとき。丸めの基準点）
+     * @returns {void}
+     */
+    #beginLeftDrag(event, kind, point, reference) {
+        const started = this.#drag.begin(
+            event,
+            {
+                onStart: () => this.#startLeftDrag(),
+                onMove: (e) => this.#followLeftDrag(e),
+                onEnd: (e, moved) => this.#finishLeftDrag(e, moved),
+                onCancel: () => this.#cancelLeftDrag(),
+            },
+            { threshold: PART_DRAG_THRESHOLD, suppressClick: 'whenMoved' },
+        );
+        if (!started) {
+            return;
+        }
+        this.#dragKind = kind;
+        this.#pressWorld = point;
+        this.#pressReference = reference;
+        this.#pressDuplicate = event.altKey;
+        this.#moveBegun = false;
+        this.#lastFollowEvent = null;
+        this.refreshCursor();
+    }
+
+    /**
+     * 閾値を超えた時点（1回）。ホバーを消す。動かすなら`beginPartMove({duplicate: 押した時点のAlt})`（偽なら以後の移動で何もしない）。範囲選択は矩形を次の追従で出す。
+     * @returns {void}
+     */
+    #startLeftDrag() {
+        this.#selection.setHoveredId(null);
+        if (this.#dragKind === 'move') {
+            this.#moveBegun = this.#beginPartMove({ duplicate: this.#pressDuplicate });
+        }
+    }
+
+    /**
+     * 閾値超過後の追従（`mousemove`・ドラッグ中の`wheel`）。動かす：押した位置からの移動量を`resolvePartMoveDelta`（`Shift`で向きを限定・`Ctrl`で丸めを止める。
+     * 追従のたびのイベントで読む）で動かす量にして`previewPartMove`へ。範囲：押した位置と今の位置で`selection.setMarqueeRect`。
+     * @param {MouseEvent} event 追従のイベント
+     * @returns {void}
+     */
+    #followLeftDrag(event) {
+        if (this.#dragKind === null || this.#pressWorld === null) {
+            return;
+        }
+        this.#lastFollowEvent = event;
+        const point = this.#toWorld(event);
+        if (this.#dragKind === 'marquee') {
+            this.#selection.setMarqueeRect({ x1: this.#pressWorld.x, y1: this.#pressWorld.y, x2: point.x, y2: point.y });
+            return;
+        }
+        if (!this.#moveBegun) {
+            return;
+        }
+        this.#previewPartMove(resolvePartMoveDelta({
+            delta: { dx: point.x - this.#pressWorld.x, dy: point.y - this.#pressWorld.y },
+            constrained: event.shiftKey,
+            reference: this.#pressReference,
+            step: resolveUnitSnapStep(this.#getUnitSnapStep(), this.#readCtrlModifier(event)),
+        }));
+    }
+
+    /**
+     * 離したとき。ベクターエディタと同じ扱い：動かした範囲選択は、輪郭が矩形に掛かったパーツ（`findPartsInRect`）で`resolveMarqueeSelection`（離した時点の`Shift`で足す）の結果を選択へ当て、矩形を消す。
+     * 動かしたパーツは`endPartMove`で1件として確定（動かなければ記録しない）。閾値以内で離したときは何もしない（続くclickで決まる）。終わったらカーソル位置から当たりを求め直す。
+     * @param {MouseEvent} event 離したイベント
+     * @param {boolean} moved 閾値を超えて動いたか
+     * @returns {void}
+     */
+    #finishLeftDrag(event, moved) {
+        const kind = this.#dragKind;
+        if (kind === 'marquee' && moved && this.#pressWorld !== null && this.#resolveArt !== null) {
+            const point = this.#toWorld(event);
+            const hitIds = findPartsInRect({
+                parts: this.#getParts(),
+                resolveArt: this.#resolveArt,
+                rect: { x1: this.#pressWorld.x, y1: this.#pressWorld.y, x2: point.x, y2: point.y },
+                viewScale: this.#viewTransform.getScale(),
+            });
+            this.#selection.setMarqueeRect(null);
+            this.#applySelectionChange(resolveMarqueeSelection(this.#selection.getSelectedIds(), hitIds, event.shiftKey));
+        } else if (kind === 'marquee') {
+            this.#selection.setMarqueeRect(null);
+        } else if (kind === 'move' && this.#moveBegun) {
+            this.#endPartMove();
+        }
+        this.#resetLeftDrag();
+        this.#pointerPress = null;
+        if (event.target === this.#canvas) {
+            this.#updatePointer(event);
+        } else {
+            this.refreshCursor();
+        }
+    }
+
+    /**
+     * 中断（`blur`・`setMode`）。ベクターエディタの本体のドラッグ・範囲選択と同じ扱い：動かしているなら反映済みを残して`endPartMove`（1件）、範囲は矩形を消すだけで選択は変えない。
+     * @returns {void}
+     */
+    #cancelLeftDrag() {
+        if (this.#dragKind === 'move' && this.#moveBegun) {
+            this.#endPartMove();
+        } else if (this.#dragKind === 'marquee') {
+            this.#selection.setMarqueeRect(null);
+        }
+        this.#resetLeftDrag();
+        this.#pointerPress = null;
+        this.refreshCursor();
+    }
+
+    /**
+     * 左のドラッグの控えを捨てる。
+     * @returns {void}
+     */
+    #resetLeftDrag() {
+        this.#dragKind = null;
+        this.#pressWorld = null;
+        this.#pressReference = null;
+        this.#pressDuplicate = false;
+        this.#moveBegun = false;
+        this.#lastFollowEvent = null;
+    }
+
+    // ---- ホバー・カーソルの材料 ----
+
+    /**
+     * カーソルの規則へ渡す入力の状態（左のドラッグの種類から）。
+     * @returns {string} `InputState`の値
+     */
+    #resolveCursorState() {
+        if (this.#dragKind === 'move') {
+            return InputState.MOVING_SELECTION;
+        }
+        if (this.#dragKind === 'marquee') {
+            return InputState.MARQUEE_SELECTING;
+        }
+        return InputState.IDLE;
+    }
+
+    /**
+     * カーソルの規則へ渡す「カーソル位置で押したら起きること」。選択のツールの待機中だけ（控えがあれば）。
+     * @returns {{action: ({type: string}|null), bodyId: string|null, duplicates: boolean, converts: boolean, extendsLine: boolean}|null}
+     */
+    #resolveCursorPress() {
+        if (this.#mode !== OperationMode.SELECT || this.#dragKind !== null || this.#pointerPress === null) {
+            return null;
+        }
+        return { ...this.#pointerPress, converts: false, extendsLine: false };
+    }
+
+    /**
+     * カーソル位置の当たりから、ホバー（`selection.setHoveredId`）と、押したら起きること（カーソルの形の材料）を求め直してカーソルを当て直す。
+     * 選択のツール以外・`Space`押下中・ドラッグ中は何もしない。
+     * @param {MouseEvent} event カーソル位置と`Shift`・`Alt`を持つイベント
+     * @returns {void}
+     */
+    #updatePointer(event) {
+        if (this.#mode !== OperationMode.SELECT || this.#isSpacePressed || this.#drag.isActive() || this.#resolveArt === null) {
+            return;
+        }
+        const hit = this.#findHit(this.#toWorld(event));
+        this.#selection.setHoveredId(hit === null ? null : hit.partId);
+        this.#pointerPress = {
+            action: resolvePartPressAction(hit, hit !== null && this.#selection.isSelected(hit.partId), event.shiftKey),
+            bodyId: hit === null ? null : hit.partId,
+            duplicates: event.altKey,
+        };
+        this.refreshCursor();
+    }
+
+    /**
+     * ホバーと押したら起きることの控えを消す（キャンバス移動のツール・`Space`・キャンバスの外）。カーソルは呼び出し側が当て直す。
+     * @returns {void}
+     */
+    #clearPointer() {
+        this.#selection.setHoveredId(null);
+        this.#pointerPress = null;
+    }
+
+    /**
+     * mousemoveのハンドラ。ドラッグ中でない選択のツール（`Space`を押していない）で、当たりからホバーとカーソルの形を求め直す（`#updatePointer`）。
+     * ドラッグ中の追従は`DragTracker`が担う。
+     * @param {MouseEvent} event
+     * @returns {void}
+     */
+    #handleMouseMove(event) {
+        this.#updatePointer(event);
+    }
+
+    /**
+     * mouseleaveのハンドラ。ホバーを消し、押したら起きることの控えを捨てる（ドラッグ中はホバーをもう消してあるので控えだけ）。
+     * @returns {void}
+     */
+    #handleMouseLeave() {
+        this.#clearPointer();
+        this.refreshCursor();
+    }
+
+    /**
+     * clickのハンドラ。ベクターエディタと同じ扱い：ドラッグ直後の抑止の分（`consumeSuppressedClick`）は無視し、選択のツールで`findPartAt`の当たりから
+     * `resolveUserClickSelection`（`Shift`なし：その1つ・空白で全解除、`Shift`：足す・外す・空白は何もしない。`Shift`はこのclickイベントで読む）を選択へ当てる。
+     * @param {MouseEvent} event
+     * @returns {void}
+     */
+    #handleClick(event) {
+        if (this.#drag.consumeSuppressedClick()) {
+            return;
+        }
+        if (this.#mode !== OperationMode.SELECT || event.button !== 0) {
+            return;
+        }
+        const hit = this.#findHit(this.#toWorld(event));
+        this.#applySelectionChange(
+            resolveUserClickSelection(this.#selection.getSelectedIds(), hit === null ? null : hit.partId, event.shiftKey),
+        );
     }
 
     /**
      * wheelのハンドラ。ページスクロール・ブラウザズームを抑止し、カーソル位置を中心にズームする（向きと刻みは`resolveWheelZoomFactor`）。
-     * ツール・ドラッグ中かによらず常に有効。
+     * ツール・ドラッグ中かによらず常に有効。パーツを引く・範囲選択で閾値を超えているときは、ズームの後に最後の追従を、このホイールのイベントで求め直す（ベクターエディタと同じ）。
      * @param {WheelEvent} event
      */
     #handleWheel(event) {
@@ -275,6 +679,10 @@ export class CharacterInputTracker {
 
         const { x, y } = this.getScreenCoordinate(event);
         this.#viewTransform.zoomAt(x, y, factor);
+
+        if (this.#dragKind !== null && this.#drag.hasMoved() && this.#lastFollowEvent !== null) {
+            this.#followLeftDrag(event);
+        }
     }
 
     /**
@@ -300,6 +708,7 @@ export class CharacterInputTracker {
             return;
         }
         this.#isSpacePressed = true;
+        this.#clearPointer();
         this.refreshCursor();
     }
 

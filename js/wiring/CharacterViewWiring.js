@@ -107,7 +107,7 @@ export class CharacterViewWiring {
      * @param {Object} deps.canvasManager キャラクターエディタのキャンバスの描画（`CanvasManager`。`render`・`resize`）
      * @param {Object} deps.rulerRenderer キャラクターエディタの定規（`RulerRenderer`。`render`・`resize`）
      * @param {Object} deps.viewTransform キャラクターエディタの表示の変換（`ViewTransform`）
-     * @param {Object} deps.inputTracker キャラクターエディタのキャンバスの入力（`CharacterInputTracker`。`getMode`・`setMode`・`onModeChange`・`refreshCursor`）
+     * @param {Object} deps.inputTracker キャラクターエディタのキャンバスの入力（`CharacterInputTracker`。`getMode`・`setMode`・`onModeChange`・`refreshCursor`・`isLeftDragging`）
      * @param {Object} deps.cursorTracker キャラクターエディタのカーソル位置の追跡（`CanvasCursorTracker`）
      * @param {Object} deps.displayState 表示の状態（`DisplayState`。2つのモードで共通）
      * @param {Object} deps.unitSnapSettings スナップの設定（`UnitSnapSettings`。2つのモードで共通）
@@ -346,7 +346,7 @@ export class CharacterViewWiring {
     /**
      * ステータスバーのカーソル位置の座標を、最後のカーソル位置から求め直して同期する。
      * スナップがONで`Ctrl`が止めていないときは、ベクターエディタの表示と同じ規則（`resolveUnitSnapStep`・`roundPointToUnit`・`isReadoutSnapSuppressed`）で丸めた値を出す。
-     * ここには左ドラッグ中の丸めの扱いも持ち替えの`Ctrl`も無いので、`isLeftDragging`・`isSwapCtrlHeld`は偽を渡す。
+     * 引いている間（パーツを引く・範囲選択。`inputTracker.isLeftDragging()`）は`Ctrl`が丸めを止める表示にする（`isReadoutSnapSuppressed`へ渡すだけ）。持ち替えの`Ctrl`は無いので`isSwapCtrlHeld`は偽を渡す。
      * @returns {void}
      */
     #syncCursorReadout() {
@@ -355,7 +355,7 @@ export class CharacterViewWiring {
         const suppressed = isReadoutSnapSuppressed({
             baseMode: this.#inputTracker.getMode(),
             isPickingShape: false,
-            isLeftDragging: false,
+            isLeftDragging: this.#inputTracker.isLeftDragging(),
             ctrl: this.#cursorTracker.isCtrlPressed(),
             isSwapCtrlHeld: false,
         });

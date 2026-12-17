@@ -1806,7 +1806,13 @@ document.addEventListener('DOMContentLoaded', () => {
         getParts: () => characterPartEditor.getParts(),
         resolveArt: (id) => canvasArtCache.resolve(id),
         hitTolerancePx: inputTracker.hitTolerance,
-        onPartDoublePress: (hit) => { void characterCanvasLink.openFromPart(hit); }
+        onPartDoublePress: (hit) => { void characterCanvasLink.openFromPart(hit); },
+        selection: characterPartSelection,
+        getUnitSnapStep: () => unitSnapSettings.getActiveStep(),
+        readCtrlModifier: hasCtrlModifier,
+        beginPartMove: (options) => characterPartEditor.beginPartMove(options),
+        previewPartMove: (delta) => characterPartEditor.previewPartMove(delta),
+        endPartMove: () => characterPartEditor.endPartMove()
     });
     const characterCursorTracker = new CanvasCursorTracker(characterCanvas, {
         getScreenPoint: (event) => characterInputTracker.getScreenCoordinate(event),
