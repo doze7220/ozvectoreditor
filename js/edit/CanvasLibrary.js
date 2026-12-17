@@ -349,7 +349,7 @@ const AUTOSAVE_DELAY_MS = 500;
  *     （`#enterCanvas`内）までの予約は`#isSwitching`で止められ（それ以降の予約は新しく開いたキャンバスのidで行われる）、
  *     削除前に生成済みの書き込みは削除より先に実行される（生成順）。削除のために`#openCanvasId`を`null`にする処理は設けない。
  *
- * ■ 読むだけの照会（`describeContainer(containerId)`・`readCanvasDocument(id)`。使い手はzipで保存の手順`CanvasZipExporter`）
+ * ■ 読むだけの照会（`describeContainer(containerId)`・`readCanvasDocument(id)`。使い手はzipで保存の手順`CanvasZipExporter`、パーツの絵の控え`CanvasArtCache`（`readCanvasDocument`）、キャラクターの書き出しの手順`CharacterExporter`（`readCanvasDocument`））
  *   - 状態を変えず、`#isBusy`・`#isSwitching`・保留・未保存・`issue`に触れない。自動保存・切り替え・保存先への書き込みを起こさないため、
  *     「非同期保存と切り替えの順序の保証」「保存に失敗した変更の保持」「処理中の直列化」に関わらない。
  *   - `describeContainer`（同期）：プロジェクト／フォルダの種類・名前と、その属するプロジェクトの全部を開いた行（閉じている印に関係なく）の新しい値。

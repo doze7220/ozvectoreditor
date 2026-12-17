@@ -417,7 +417,7 @@ export default { ...characterData, bounds: computeBounds(), draw };
         *   先頭の責務定義を、キャラクターファイルの項目（プロジェクトのzip・キャラクター一式の zip）を含む形に直す（3行以内のまま。設計7）。
         *   テスト：設計13の `CanvasZipRules` の項。
 
-*   [ ] タスク7: 書き出しの手順（`CharacterExporter`）
+*   [x] タスク7: 書き出しの手順（`CharacterExporter`）
     *   **監査** : あり（新しい手順）
     *   **対象ファイル** :
         *   `./js/edit/CharacterExporter.js` : 新規
@@ -551,7 +551,9 @@ export default { ...characterData, bounds: computeBounds(), draw };
 
 ### タスク7: 書き出しの手順（`CharacterExporter`）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/edit/CharacterExporter.js`（新規。import は `CharacterExportRules`・`CanvasZipRules` の `classifyStoredCanvas`・`listCharacterSetZipEntries` だけ）：`exportCharacter`・`exportCharacterSet`・`planProject`（同期）・`buildProjectFiles`。押した時点で取る物と理由をクラスの JSDoc に書いた。一式のパスは `listCharacterSetZipEntries` の項目を使い自分で組み立てない。キャンバスは1つにつき1回、開いているキャンバスは `readCanvasDocument` を使わず `buildSpriteModule` で同期区間に組み立てる。`'unreadable'` は入れず、`'partial'` は入れて `incompleteCanvasNames` に出す。
+    *   `js/edit/CanvasLibrary.js`：クラスの JSDoc「■ 読むだけの照会」の使い手の1行だけ（`CanvasZipExporter`・`CanvasArtCache`・`CharacterExporter`。呼び出し元を検索して確認）。コードは変えていない。
+    *   テスト：`test/edit/CharacterExporter.test.js`（キャラクターだけ・一式の中身の一覧とパス・隠したパーツのキャンバスを入れる・使わないキャンバスを入れない・同じ名前で書き出さない・絵が無い／一部だけ読めた・開いているキャンバスは同期区間で組み立てて読まない・1回だけ読む・`planProject`／`buildProjectFiles`・引数を書き換えない）。`node --test`（fail 0）、`node tools/check-rules.js`（0件）合格。
 
 ### タスク8: プロジェクトのzipにキャラクターファイルを入れる手順（`CanvasZipExporter`）
 *   **作業内容** :
@@ -605,3 +607,6 @@ export default { ...characterData, bounds: computeBounds(), draw };
 *   **（タスク3）読み込み前の書き込み**：`CharacterExportMarks.markExported` が `start()` の終わりより前に呼ばれたときは、保存先の控えを消さないよう、メモリにだけ控え、読み込みの終わりに保存先の控えと合わせて1回書く（設計8の「書き込みは待たず」の範囲の補い）。控えの絞り込みは、一覧の `listDocuments` の識別子に今回の記録の識別子を足した物で行う（一覧の読み込み中に空になって全部消えるのを防ぐため）。
 *   **（タスク3）印の再計算**：`listUnexportedIds()` は呼ぶたびに全記録の指紋を JSON 化して比べる（キャラクターの中身は小さい前提）。一覧が大きくなる・描き直しが多い場合は、結果の使い回しを検討する。`main.js` にはまだつないでいない（タスク10以降）ので、画面での目視確認は不要。
 *   **（タスク4）絵の有無の判定**：`assembleCharacterModuleParts` は、表示するパーツで元のキャンバスが一覧にあり `sprites` に識別子がある物だけを描く物にする（一覧に無いキャンバスが `sprites` にあっても描かない）。`bounds` が `undefined` なら `null`。`planProjectCharacters` は `document.parts` が配列でない記録を空のパーツとして扱い、`included` に入れる。
+*   **（タスク7）開いているキャンバスの同期**：`exportCharacter`・`exportCharacterSet` は `async` 関数の先頭からの同期の部分（最初の `await` の前）で、記録・一覧・計画・開いているキャンバスのスプライトを取る。最初の `readCanvasDocument` の呼び出し自体も同じ同期区間で始まる（`await` の前に呼ばれる）ので、テストは「ログの先頭が `build:` であること」で確かめている。呼ぶ側（タスク10）は `runExclusiveTask` の中の同期区間でこれらを呼ぶこと。
+*   **（タスク7）`exportedRecord`**：記録が見つかれば、書き出せずに終わったとき（同じ名前のキャンバスあり）も返す（`downloaded` が偽なら印は変えない、は呼ぶ側の決まり）。
+*   **（タスク7）一式の zip の中身**：読めなかった（`'unreadable'`）キャンバスは zip に入れない。キャラクターファイルは、表示するパーツの絵が読めなかったときその分を描かない印（`sprite: null`）にし、`missingPartNames` に出す。隠したパーツのキャンバスが読めなかったときは `incompleteCanvasNames` にだけ出る。
