@@ -343,7 +343,7 @@
         *   設計9のとおり `createPartIdIssuer`・`handleDocumentReplaced`・`linkMissingParts` を足す（`linkMissingParts` は `CharacterCanvasRules.linkMissingParts` を当てるだけ。履歴に積まない）。クラスの JSDoc（■ 履歴）と先頭の責務定義（3行以内）を直す。
         *   テスト：設計19の `CharacterPartEditor.link` の項。
 
-*   [ ] タスク8: 後からつなぐ手順と照会（`CharacterCanvasLink`）
+*   [x] タスク8: 後からつなぐ手順と照会（`CharacterCanvasLink`）
     *   **監査** : あり（ファイルをまたぐ手順・印の付け直しの呼び方）
     *   **対象ファイル** :
         *   `./js/edit/CharacterCanvasLink.js` : 更新
@@ -511,7 +511,9 @@
 
 ### タスク8: 後からつなぐ手順と照会（`CharacterCanvasLink`）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/edit/CharacterCanvasLink.js`：`listProjectCanvases()`（`listNodeCanvases(全行, project.id)` で全キャンバスを行の並びで返す）・`linkMissingParts()`（依存の欠け・`isShown()` 偽・`marks.isLoaded()` 偽・入れ子は `false`。`partEditor.linkMissingParts` が変えたら `marks.keepMarks` に前後の中身と `getState().openCharacterName` を渡す）を追加。任意の依存 `partEditor`・`marks`・`toNameKey`・`isShown` をコンストラクタに追加。クラスの JSDoc に「■ 絵が無いパーツを後からつなぐ」の決まりを書き、先頭の責務定義（2行）を直した。import は `CharacterCanvasRules` だけのまま。`main.js` にはつないでいない。
+    *   `test/edit/CharacterCanvasLink.link.test.js` 新規（照会・keepMarks の引数・変わらない・出していない・控え未読・依存欠け・入れ子）。既存の `CharacterCanvasLink.test.js` は変えずに通る。
+    *   `node --test`：7774件 fail 0、`node tools/check-rules.js`：終了コード0。
 
 ### タスク9: キャラクターファイルの読み込みの手順（`CharacterImporter`）
 *   **作業内容** :
@@ -572,4 +574,6 @@
 *   **開発資料の更新予定（タスク6）**：影響なし（責務の持ち主の行「キャラクターの一覧・開いているキャラクターの状態と保存の手順 → `CharacterLibrary`」の範囲内）。
 *   **タスク7の注意（`CharacterPartEditor`）**：`linkMissingParts` の「開いているキャラクターが無い」場合の単体テストは置いていない（テストの `setup` が必ずキャラクターを1つ開くため。`canPlace()` が `null` を返す条件は既存の `canPlace` のテストで確かめている）。`createPartIdIssuer` は今のパーツとの重なりを見ない（呼ぶ側のタスク9が新しい中身に使う前提）。
 *   **開発資料の更新予定（タスク7）**：影響なし（責務の持ち主の行は2章の更新予定（タスク8）の範囲内）。
+*   **タスク8の注意（`CharacterCanvasLink`）**：`keepMarks` の例外は `console.warn` だけにして、つないだ結果（真）は返す。`openCharacterName` が取れないときの名前は `''`（`keepMarks` は名前を指紋に使うため、`characterLibrary.getState` を持つ実物を前提とする）。
+*   **開発資料の更新予定（タスク8）**：影響なし（2章の更新予定の「絵が無いパーツを後からつなぐ手順」の行の範囲内）。
 *   **目視確認（テストプレイ）**：両方のモードの「開く」で `+hero.js` を開く（名前のぶつかりの小窓の文言・上書き・リネーム・キャンセル・切り替わり・知らせ）、一式のzipを解凍したフォルダ・プロジェクトのzipを解凍したフォルダを両方のモードで落とす（包みのフォルダ・キャラクターの一覧・開くキャラクター・同じプロジェクトへ読み直したときに空のフォルダが残らないこと）、キャラクターエディタで画像を落とす・`Shift` を押して落とす（帯の文言）、ベクターエディタで `Shift` を押してキャラクターファイルを落とす・インポートで選ぶ、絵が無いパーツのあるキャラクターを開いた後に同じ名前のキャンバスを読み込む・作る・名前を変える（キャラクターエディタで出したときにつながり、`*` の有無が変わらないこと）。

@@ -1,5 +1,5 @@
 /**
- * 責務：キャラクターエディタとキャンバスの一覧をつなぐ照会と手順（置くキャンバスの並び・削除の確認に足す文・パーツのキャンバスを開く手順とその知らせ）を担う。
+ * 責務：キャラクターエディタとキャンバスの一覧をつなぐ照会と手順（置くキャンバスの並び・削除の確認に足す文・パーツのキャンバスを開く手順とその知らせ・絵が無いパーツを後からつなぐ手順）を担う。
  * 一覧・開く処理は `canvasLibrary`、キャラクターの中身は `characterLibrary`、モードの切り替えは注入に任せ、DOM・`core/`・`io/` を import しない（import は `CharacterCanvasRules` だけ）。
  */
 import {
@@ -25,6 +25,14 @@ const NOTICE_CANVAS_OPEN_FAILED = 'canvasOpenFailed';
  * ■ 知らせ
  *   - 知らせは最後の1つだけを持ち、次にパーツのキャンバスを開くときに消す。変わったら `onChange` で通知する。
  *
+ * ■ 絵が無いパーツを後からつなぐ（`linkMissingParts`）
+ *   - 元のキャンバスが一覧に無いパーツを、開いているプロジェクトの同じ名前のキャンバスへつなぐ。中身へ当てるのは `partEditor.linkMissingParts`、印の付け直しは `marks.keepMarks`。
+ *   - キャラクターエディタを出している（`isShown()` が真の）ときだけ働く。出していない間は、キャンバスの一覧が変わってもつながない（出したときに、モードの変化の通知から呼ばれてつなぐ）。
+ *   - 取り消しの1件にしない（`partEditor` が履歴に積まない）。つなぐ前の中身の記録へ取り消すと、もう一度つながる。
+ *   - 書き出していない変更の印の有無を変えない。つなぐ前の印の有無を `keepMarks` で保つ。控えを読み終える前（`marks.isLoaded()` が偽）はつなぐ前の印の有無が分からないので、つながない（読み終えた通知で改めて呼ばれる）。
+ *   - 呼ぶきっかけは `main.js` の購読（キャンバスの一覧・キャラクターの一覧・パーツの中身・モード・印の控えの変化）。つないでいる途中の通知で入れ子に呼ばれたときは何もしない。
+ *   - 依存（`partEditor`・`marks`・`toNameKey`・`isShown`）はどれも任意。1つでも無いときは何もしない。
+ *
  * ■ パーツの形
  *   - 形の持ち主は `io/CharacterSerializer` の `CharacterPart`・`core/CharacterPartRules` の `PartHit`。表の都合で型参照せず、読む項目だけを書く。
  */
@@ -37,9 +45,39 @@ export class CharacterCanvasLink {
 
     /**
      * キャラクターの一覧・中身の持ち主（`CharacterLibrary`）。
-     * @type {{listDocuments: () => Array<{id: string, name: string, document: Object}>}}
+     * @type {{listDocuments: () => Array<{id: string, name: string, document: Object}>, getState?: () => {openCharacterName: (string|null)}}}
      */
     #characterLibrary;
+
+    /**
+     * 開いているキャラクターのパーツの口（`CharacterPartEditor`。`linkMissingParts`）。無ければ後からつながない。
+     * @type {{linkMissingParts: (args: {projectCanvases: () => Array<{id: string, name: string}>, toNameKey: (name: string) => string}) => ({characterId: string, before: Object, after: Object}|null)}|null}
+     */
+    #partEditor;
+
+    /**
+     * 書き出していない変更の印の口（`CharacterExportMarks`。`isLoaded`・`keepMarks`）。無ければ後からつながない。
+     * @type {{isLoaded: () => boolean, keepMarks: (changes: Array<{id: string, name: string, before: Object, after: Object}>) => boolean}|null}
+     */
+    #marks;
+
+    /**
+     * 名前の比べ方の元を求める関数。無ければ後からつながない。
+     * @type {((name: string) => string)|null}
+     */
+    #toNameKey;
+
+    /**
+     * キャラクターエディタを出しているかを返す関数。無ければ後からつながない。
+     * @type {(() => boolean)|null}
+     */
+    #isShown;
+
+    /**
+     * 後からつなぐ手順の途中か（入れ子の通知を断る）。
+     * @type {boolean}
+     */
+    #isLinking = false;
 
     /**
      * ベクターエディタへ切り替える手順（`EditorModeWiring.switchTo` を包んだ物）。
@@ -70,11 +108,65 @@ export class CharacterCanvasLink {
      * @param {Object} deps.canvasLibrary - `CanvasLibrary`（`getState`・`describeContainer`・`openCanvas`）
      * @param {Object} deps.characterLibrary - `CharacterLibrary`（`listDocuments`）
      * @param {() => boolean} deps.switchToVector - ベクターエディタへ切り替える（切り替えたか）
+     * @param {Object} [deps.partEditor] - 任意。`CharacterPartEditor`（`linkMissingParts`）
+     * @param {Object} [deps.marks] - 任意。`CharacterExportMarks`（`isLoaded`・`keepMarks`）
+     * @param {(name: string) => string} [deps.toNameKey] - 任意。名前の比べ方の元を求める関数
+     * @param {() => boolean} [deps.isShown] - 任意。キャラクターエディタを出しているか
      */
-    constructor({ canvasLibrary, characterLibrary, switchToVector }) {
+    constructor({ canvasLibrary, characterLibrary, switchToVector, partEditor, marks, toNameKey, isShown }) {
         this.#canvasLibrary = canvasLibrary;
         this.#characterLibrary = characterLibrary;
         this.#switchToVector = switchToVector;
+        this.#partEditor = partEditor ?? null;
+        this.#marks = marks ?? null;
+        this.#toNameKey = typeof toNameKey === 'function' ? toNameKey : null;
+        this.#isShown = typeof isShown === 'function' ? isShown : null;
+    }
+
+    /**
+     * 開いているプロジェクトの全部のキャンバス（閉じたフォルダの中も）を、一覧の行の並びで返す。
+     * @returns {Array<{id: string, name: string}>} プロジェクトが無い・読み込み中のときは空の配列
+     */
+    listProjectCanvases() {
+        const project = this.#canvasLibrary.getState().project;
+        if (!project) {
+            return [];
+        }
+        return listNodeCanvases(this.#listAllRows(), project.id);
+    }
+
+    /**
+     * 開いているキャラクターの絵が無いパーツを、開いているプロジェクトの同じ名前のキャンバスへつなぐ。
+     * 決まり（キャラクターエディタで出したときだけ・取り消しの1件にしない・印の有無を変えない・控えを読み終えるまでつながない）はクラスの説明のとおり。
+     * 依存が無い・出していない・控えを読み終えていない・つないでいる途中のときは何もしない。
+     * @returns {boolean} 中身を変えたか
+     */
+    linkMissingParts() {
+        if (this.#isLinking || !this.#partEditor || !this.#marks || !this.#toNameKey || !this.#isShown) {
+            return false;
+        }
+        if (!this.#isShown() || !this.#marks.isLoaded()) {
+            return false;
+        }
+        this.#isLinking = true;
+        try {
+            const linked = this.#partEditor.linkMissingParts({
+                projectCanvases: () => this.listProjectCanvases(),
+                toNameKey: this.#toNameKey
+            });
+            if (!linked) {
+                return false;
+            }
+            const name = this.#characterLibrary.getState?.().openCharacterName ?? '';
+            try {
+                this.#marks.keepMarks([{ id: linked.characterId, name, before: linked.before, after: linked.after }]);
+            } catch (error) {
+                console.warn('CharacterCanvasLink: 印の控えの付け直しで例外が発生しました。', error);
+            }
+            return true;
+        } finally {
+            this.#isLinking = false;
+        }
     }
 
     /**
