@@ -1,5 +1,5 @@
 /**
- * 責務：キャンバス・プロジェクト・フォルダの名前の規則（正規化・同じ名前の判定・新しい名前・番号を足した名前）を、状態を持たない関数として提供する。
+ * 責務：キャンバス・プロジェクト・フォルダ（キャラクターの名前も `CharacterListRules`・`CharacterLibrary` が使う）の名前の規則（正規化・同じ名前の判定・新しい名前・番号を足した名前）を、状態を持たない関数として提供する。
  * import は `CanvasTreeRules` だけ。キャンバス名の比べ方は引数 `toNameKey` で受け取り（呼ぶ側が `io/DocumentFileIO` の `toCanvasNameKey` を渡す）、`io/` を知らない。
  */
 import {
@@ -13,7 +13,7 @@ import {
 
 /**
  * 名前の最大文字数（`Array.from` で数えた文字数。サロゲートペアを1文字と数える）。
- * キャンバス・プロジェクト・フォルダで共通。唯一の定義箇所（export しない）。
+ * キャンバス・プロジェクト・フォルダで共通（キャラクターの名前も `normalizeName` を通すので同じ長さになる）。唯一の定義箇所（export しない）。
  * @type {number}
  */
 const NAME_MAX_LENGTH = 100;
@@ -51,7 +51,7 @@ const UNTITLED_CANVAS_NAME_PREFIX = '無題 ';
  */
 
 /**
- * 名前の正規化（キャンバス・プロジェクト・フォルダ共通の唯一の規則）。
+ * 名前の正規化（キャンバス・プロジェクト・フォルダ共通の唯一の規則。キャラクターの名前も `CharacterListRules`・`CharacterLibrary` がこれを使う）。
  * 前後の空白を除き、100文字を超える場合は先頭から切り詰め（`Array.from` でサロゲートペアを分断しない）、
  * 切り詰めで末尾に残った空白も除く。
  * @param {*} rawName - 名前の候補
@@ -177,13 +177,14 @@ export function findMoveConflict({ tree, canvases, nodeId, parentId, toNameKey }
 }
 
 /**
- * 名前の候補を `1, 2, 3…` の順に作り、`isTaken` が偽になる最初の番号の名前を返す内部の関数
- * （「無題 n」「プロジェクト n」「フォルダ n」の番号の探し方の唯一の定義箇所）。
+ * 名前の候補を `1, 2, 3…` の順に作り、`isTaken` が偽になる最初の番号の名前を返す関数
+ * （「無題 n」「プロジェクト n」「フォルダ n」の番号の探し方の唯一の定義箇所。
+ * 「キャラクター n」も `CharacterListRules.nextCharacterName` がこれを使う）。
  * @param {string} prefix - 接頭辞
  * @param {function(string): boolean} isTaken - その名前がすでに使われているか
  * @returns {string}
  */
-function findFirstFreeNumberedName(prefix, isTaken) {
+export function findFirstFreeNumberedName(prefix, isTaken) {
     for (let n = 1; ; n += 1) {
         const candidate = prefix + n;
         if (!isTaken(candidate)) return candidate;

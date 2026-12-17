@@ -327,7 +327,7 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
         *   `CharacterStorage`：`open`・`getAllRecords`・`putRecord`・`deleteRecords(ids)`（1つのトランザクション）・`getLastOpenedIds`・`setLastOpenedIds`・`clearAll`。同期でトランザクションを作る形・閉じた状態・`onversionchange` の扱いは `UnderlayStorage` と同じ。別のデータベースにした理由を設定のJSDocに書く。
         *   テスト：読み取りの表の全行、知らない版、無いキー、読んだ値を変えても元が変わらないこと。
 
-*   [ ] タスク6: キャラクターの一覧の規則
+*   [x] タスク6: キャラクターの一覧の規則
     *   **監査** : あり（新しい規則）
     *   **対象ファイル** :
         *   `./js/edit/CharacterListRules.js`（新規）・`./js/edit/CanvasNameRules.js`（更新。`findFirstFreeNumberedName` の `export` と、コメントの追記だけ）
@@ -490,7 +490,10 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
 
 ### タスク6: キャラクターの一覧の規則
 *   **作業内容** :
-    *   （未実施）
+    *   `js/edit/CharacterListRules.js` 新規：`resolveCharacterProjectId(recordProjectId, projects)`・`listProjectCharacters`・`findCharacterNameConflict`・`nextCharacterName`・`resolveOpenCharacterId`・`resolveCharacterAfterDelete`。引数はオブジェクト（`characters`・`projects`・`projectId`…）。`projects` は `[{id, name}]`（構成の木は受けない）。接頭辞「キャラクター 」はこのファイルの1か所。import は `CanvasTreeRules`（`compareNodeNames`）・`CanvasNameRules`（`findFirstFreeNumberedName`・`normalizeName`）だけ。
+    *   `js/edit/CanvasNameRules.js`：`findFirstFreeNumberedName` を `export`。先頭の責務定義・`NAME_MAX_LENGTH`・`normalizeName`・`findFirstFreeNumberedName` のコメントにキャラクターも使うことを追記しただけ。
+    *   テスト新規：`test/edit/CharacterListRules.test.js`（番号の空き・別プロジェクトを数えない・`toCanvasNameKey` での同じ名前・名前順・みなし・次に開くもの・消した後）。
+    *   `node --test` 全件合格（7109件）、`node tools/check-rules.js` 合格。
 
 ### タスク7: キャラクターの一覧の管理と保存の手順
 *   **作業内容** :
@@ -556,3 +559,4 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
     *   `parts` が `null` のときは「あって配列でない」として読めない（`undefined` だけを「無い」とする）。`document.version` の読み取り結果は記録の版のまま持つ（現行版が1のみなので1）。
     *   `meta` の値の形（`{ key, value }`）は `CharacterStorage` の内側に閉じており、`getLastOpenedIds` は覚えが無い・オブジェクトでない値のとき空のオブジェクトを返す。
     *   `CharacterStorage` は `indexedDB` に依存するためテストを置かない（計画どおり）。開発資料の「テストを置かないもの」への追記はタスク14の更新予定に既にある。
+* **タスク6**：`resolveCharacterAfterDelete` の `characters` は「消す前の全キャラクター」、`deletedId` が並びに無ければ `null`。`resolveCharacterProjectId` は記録の `projectId`（文字列）を直接取る（キャラクターのオブジェクトではない）。タスク7の `CharacterLibrary` はこの形で呼ぶこと。
