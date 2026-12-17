@@ -1741,12 +1741,13 @@ document.addEventListener('DOMContentLoaded', () => {
         reportFailure: () => canvasFileOperations.reportSavedDataEraseFailed()
     });
 
-    // パーツの絵の控え。読み出しはcanvasLibrary.readCanvasDocument、開いているキャンバスはmodel.getItems()、外枠はshapeExtentReader.getShapesBounds。
+    // パーツの絵の控え。読み出しはcanvasLibrary.readCanvasDocument、開いているキャンバスはmodel.getItems()、線を含む外枠はshapeExtentReader.getShapesBounds・線を含まない外枠はshapeExtentReader.getShapesGeometryBounds。
     // 作り直すきっかけ：キャンバスの一覧の変化（syncCanvases。生成の直後にも1回呼ぶ。呼ぶまで読み込み中のまま）・キャラクターエディタへ入ったとき（handleModeChange）
     const canvasArtCache = new CanvasArtCache({
         readCanvasDocument: (id) => canvasLibrary.readCanvasDocument(id),
         getOpenItems: () => model.getItems(),
-        measureShapesBounds: (shapes) => shapeExtentReader.getShapesBounds(shapes)
+        measureShapesBounds: (shapes) => shapeExtentReader.getShapesBounds(shapes),
+        measureShapesGeometryBounds: (shapes) => shapeExtentReader.getShapesGeometryBounds(shapes)
     });
     canvasLibrary.onChange(() => canvasArtCache.syncCanvases(canvasLibrary.getState()));
     canvasArtCache.syncCanvases(canvasLibrary.getState());

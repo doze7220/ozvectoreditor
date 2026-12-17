@@ -58,7 +58,7 @@ function circle(id, r) {
 describe('buildCanvasArt', () => {
     it('見えている図形だけを持つ（隠した図形は除く）', () => {
         const items = [rect('a', 10), rect('b', 20, { visible: false }), rect('c', 30)];
-        const art = buildCanvasArt(items, () => ({ minX: 1, minY: 2, maxX: 3, maxY: 4 }));
+        const art = buildCanvasArt(items, () => ({ minX: 1, minY: 2, maxX: 3, maxY: 4 }), () => null);
         assert.equal(art.status, CANVAS_ART_STATUS.READY);
         assert.deepEqual(art.shapes.map((shape) => shape.id), ['a', 'c']);
     });
@@ -68,17 +68,21 @@ describe('buildCanvasArt', () => {
         const art = buildCanvasArt([rect('a', 10, { visible: false })], () => {
             called = true;
             return null;
+        }, () => {
+            called = true;
+            return null;
         });
         assert.equal(art.status, CANVAS_ART_STATUS.EMPTY);
         assert.deepEqual(art.shapes, []);
         assert.deepEqual(art.units, []);
         assert.equal(art.shapeOpacities.size, 0);
         assert.equal(art.bounds, null);
+        assert.equal(art.geometryBounds, null);
         assert.equal(called, false);
     });
 
     it('図形が無くても empty', () => {
-        assert.equal(buildCanvasArt([], () => null).status, CANVAS_ART_STATUS.EMPTY);
+        assert.equal(buildCanvasArt([], () => null, () => null).status, CANVAS_ART_STATUS.EMPTY);
     });
 
     it('外枠は注入された関数に、見えている図形を渡した結果', () => {
@@ -88,9 +92,21 @@ describe('buildCanvasArt', () => {
         const art = buildCanvasArt(items, (shapes) => {
             received = shapes;
             return bounds;
-        });
+        }, () => null);
         assert.deepEqual(received.map((shape) => shape.id), ['a']);
         assert.equal(art.bounds, bounds);
+    });
+
+    it('線を含まない外枠は注入された関数に、見えている図形を渡した結果', () => {
+        const items = [rect('a', 10), rect('b', 20, { visible: false })];
+        let received = null;
+        const geometryBounds = { minX: 2, minY: 3, maxX: 4, maxY: 5 };
+        const art = buildCanvasArt(items, () => null, (shapes) => {
+            received = shapes;
+            return geometryBounds;
+        });
+        assert.deepEqual(received.map((shape) => shape.id), ['a']);
+        assert.equal(art.geometryBounds, geometryBounds);
     });
 
     it('描く単位・不透明度・複合パス・切り抜きの材料が buildDrawUnits などと同じ', () => {
@@ -99,7 +115,7 @@ describe('buildCanvasArt', () => {
             g('clipped', [rect('mask', 40), rect('body', 80)], { clip: true }),
             g('faded', [rect('f', 20)], { opacity: 50 }),
         ];
-        const art = buildCanvasArt(items, () => null);
+        const art = buildCanvasArt(items, () => null, () => null);
         const shapes = listVisibleShapes(items);
         const compoundPaths = listCompoundPaths(items);
         const clipLayers = listClipLayers(items);
@@ -116,7 +132,7 @@ describe('buildCanvasArt', () => {
     it('引数を書き換えない', () => {
         const items = [rect('a', 10), g('f', [rect('b', 20)])];
         const before = JSON.stringify(items);
-        buildCanvasArt(items, () => null);
+        buildCanvasArt(items, () => null, () => null);
         assert.equal(JSON.stringify(items), before);
     });
 });

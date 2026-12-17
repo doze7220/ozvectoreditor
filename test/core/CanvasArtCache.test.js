@@ -51,6 +51,7 @@ function setup({ documents = {}, openItems = [rect('open')] } = {}) {
             return openItems;
         },
         measureShapesBounds: () => ({ minX: 0, minY: 0, maxX: 10, maxY: 10 }),
+        measureShapesGeometryBounds: () => ({ minX: 1, minY: 1, maxX: 9, maxY: 9 }),
     });
     cache.onChange(() => {
         notices.count += 1;
@@ -85,6 +86,15 @@ describe('CanvasArtCache.resolve', () => {
         assert.deepEqual(reads, []);
         cache.syncCanvases(state(['a'], 'a'));
         assert.equal(cache.resolve('a').status, CANVAS_ART_STATUS.READY);
+    });
+
+    it('開いているキャンバスの控えは、線を含まない外枠を注入の結果で持つ（loading・missing は null）', () => {
+        const { cache } = setup();
+        cache.syncCanvases(state(['a'], 'a'));
+        assert.deepEqual(cache.resolve('a').geometryBounds, { minX: 1, minY: 1, maxX: 9, maxY: 9 });
+        assert.equal(cache.resolve('zzz').geometryBounds, null);
+        cache.syncCanvases(state(['a'], 'a', true));
+        assert.equal(cache.resolve('a').geometryBounds, null);
     });
 
     it('一覧に無いキャンバスは missing', () => {

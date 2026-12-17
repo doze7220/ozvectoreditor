@@ -24,6 +24,8 @@ export class CanvasArtCache {
     #getOpenItems;
     /** @type {function(Array<Object>): ({minX: number, minY: number, maxX: number, maxY: number}|null)} */
     #measureShapesBounds;
+    /** @type {function(Array<Object>): ({minX: number, minY: number, maxX: number, maxY: number}|null)} */
+    #measureShapesGeometryBounds;
     /** @type {Map<string, Object>} キャンバスの識別子 → 絵の控え（読み込み中は `LOADING_ART`） */
     #arts = new Map();
     /** @type {Map<string, Object>} 読み出し中の識別子 → その読み出しの札 */
@@ -46,11 +48,14 @@ export class CanvasArtCache {
      * @param {function(): Array<Object>} deps.getOpenItems 開いているキャンバスの図形・フォルダの並び（`model.getItems()`）
      * @param {function(Array<Object>): ({minX: number, minY: number, maxX: number, maxY: number}|null)} deps.measureShapesBounds
      *   線を含む外枠を求める関数（`shapeExtentReader.getShapesBounds`）
+     * @param {function(Array<Object>): ({minX: number, minY: number, maxX: number, maxY: number}|null)} deps.measureShapesGeometryBounds
+     *   線を含まない外枠を求める関数（`shapeExtentReader.getShapesGeometryBounds`。選択の枠の元）
      */
-    constructor({ readCanvasDocument, getOpenItems, measureShapesBounds }) {
+    constructor({ readCanvasDocument, getOpenItems, measureShapesBounds, measureShapesGeometryBounds }) {
         this.#readCanvasDocument = readCanvasDocument;
         this.#getOpenItems = getOpenItems;
         this.#measureShapesBounds = measureShapesBounds;
+        this.#measureShapesGeometryBounds = measureShapesGeometryBounds;
     }
 
     /**
@@ -129,7 +134,7 @@ export class CanvasArtCache {
      */
     #buildArt(items) {
         try {
-            return buildCanvasArt(items, this.#measureShapesBounds);
+            return buildCanvasArt(items, this.#measureShapesBounds, this.#measureShapesGeometryBounds);
         } catch (error) {
             console.warn('CanvasArtCache: 絵の控えを組み立てられませんでした', error);
             return MISSING_ART;

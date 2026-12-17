@@ -36,6 +36,7 @@ export const CANVAS_ART_STATUS = Object.freeze({
  * @property {Array<Object>} compoundPaths 効いている複合パス（`CompoundPathRules.listCompoundPaths` の結果）
  * @property {Array<Object>} clipLayers 効いている切り抜きの層（`ClipGroupRules.listClipLayers` の結果）
  * @property {CanvasArtBounds|null} bounds 線を含む外枠（無ければ `null`）
+ * @property {CanvasArtBounds|null} geometryBounds 線を含まない外枠（無ければ `null`）。選択の枠（`CharacterPartRules.computePartFrameCorners`）の元。線を含む `bounds` とは別
  */
 
 /**
@@ -44,9 +45,10 @@ export const CANVAS_ART_STATUS = Object.freeze({
  * 見えている図形が0個なら `empty`（ほかは空）。外枠は注入された `measureShapesBounds` の結果（`core/` は `io/` を import できないため）。
  * @param {Array<Object>} items 図形・フォルダの並び（引数は書き換えない）
  * @param {function(Array<Object>): (CanvasArtBounds|null)} measureShapesBounds 線を含む外枠を求める関数（`ShapeExtentReader.getShapesBounds`）
+ * @param {function(Array<Object>): (CanvasArtBounds|null)} measureShapesGeometryBounds 線を含まない外枠を求める関数（`ShapeExtentReader.getShapesGeometryBounds`）
  * @returns {CanvasArt} 新しい絵の控え
  */
-export function buildCanvasArt(items, measureShapesBounds) {
+export function buildCanvasArt(items, measureShapesBounds, measureShapesGeometryBounds) {
     const shapes = listVisibleShapes(items);
     if (shapes.length === 0) {
         return {
@@ -57,6 +59,7 @@ export function buildCanvasArt(items, measureShapesBounds) {
             compoundPaths: [],
             clipLayers: [],
             bounds: null,
+            geometryBounds: null,
         };
     }
     const compoundPaths = listCompoundPaths(items);
@@ -70,11 +73,12 @@ export function buildCanvasArt(items, measureShapesBounds) {
         compoundPaths,
         clipLayers,
         bounds: measureShapesBounds(shapes),
+        geometryBounds: measureShapesGeometryBounds(shapes),
     };
 }
 
 /**
- * 読み込み中の絵の控え（凍結。配列・`Map` は空、`bounds` は `null`）。
+ * 読み込み中の絵の控え（凍結。配列・`Map` は空、`bounds`・`geometryBounds` は `null`）。
  * @type {CanvasArt}
  */
 export const LOADING_ART = Object.freeze({
@@ -85,10 +89,11 @@ export const LOADING_ART = Object.freeze({
     compoundPaths: Object.freeze([]),
     clipLayers: Object.freeze([]),
     bounds: null,
+    geometryBounds: null,
 });
 
 /**
- * 元のキャンバスが無い・読めないときの絵の控え（凍結。配列・`Map` は空、`bounds` は `null`）。
+ * 元のキャンバスが無い・読めないときの絵の控え（凍結。配列・`Map` は空、`bounds`・`geometryBounds` は `null`）。
  * @type {CanvasArt}
  */
 export const MISSING_ART = Object.freeze({
@@ -99,4 +104,5 @@ export const MISSING_ART = Object.freeze({
     compoundPaths: Object.freeze([]),
     clipLayers: Object.freeze([]),
     bounds: null,
+    geometryBounds: null,
 });

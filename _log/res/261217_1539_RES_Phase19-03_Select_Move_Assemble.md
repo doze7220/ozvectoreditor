@@ -185,7 +185,7 @@
 ## 3. タスクリスト
 共通：どのタスクも、終わりに `node --test`（`fail 0`）と `node tools/check-rules.js`（終了コード0）を通し、画面が起動時にエラーにならない形で終える。作る・変える関数・クラス・typedef に JSDoc を書き（新しい `.js` の先頭行は「責務:」で始まる3行以内の責務定義）、REQ・RES・Phase の番号をソースに書かない。`core/`・`edit/` の引数のパーツの型は `io/CharacterSerializer` の `CharacterPart` を型参照せず、読む項目だけを書いて「形の持ち主は `io/CharacterSerializer` の `CharacterPart`。表の都合で型参照しない」と添える。開発資料に影響が出るときは2章の「更新予定」へ追記する（資料本体は直さない）。終わったら4章の自分の欄を書き、3章の自分のタスクを [x] にする。
 
-*   [ ] タスク1: 絵の控えに線を含まない外枠を足す（`CanvasArtRules`・`CanvasArtCache`）
+*   [x] タスク1: 絵の控えに線を含まない外枠を足す（`CanvasArtRules`・`CanvasArtCache`）
     *   **監査** : あり（控えの値の形の変更・ファイルをまたぐ注入）
     *   **対象ファイル** :
         *   `./js/core/CanvasArtRules.js` : 更新
@@ -361,8 +361,9 @@
 ※ 「3. タスクリスト」と同数の見出しを立て、タスク実行時にそれぞれ記入する。
 
 ### タスク1: 絵の控えに線を含まない外枠を足す（`CanvasArtRules`・`CanvasArtCache`）
-*   **作業内容** :
-    *   （未記入）
+*   `CanvasArtRules`：typedef `CanvasArt` に `geometryBounds` を足し、`buildCanvasArt(items, measureShapesBounds, measureShapesGeometryBounds)` にした。`empty`・`LOADING_ART`・`MISSING_ART` は `null`。
+*   `CanvasArtCache`：依存に `measureShapesGeometryBounds` を足し `buildCanvasArt` へ渡す。`main.js` は `(shapes) => shapeExtentReader.getShapesGeometryBounds(shapes)` を注入し、直前のコメントを直した。`ShapeExtentReader.getShapesGeometryBounds` の JSDoc に呼び出し元を足した（処理は不変）。
+*   テスト：`CanvasArtRules.test.js`（生成の引数を直し、注入の結果・`empty` で `null` を追加）、`CanvasArtCache.test.js`（注入の追加と、`ready`・`loading`・`missing` の `geometryBounds` を追加）。`node --test` 全件合格、`check-rules` 合格。
 
 ### タスク2: パーツの当たり（選んでいるパーツの輪郭が先）・範囲の当たり・選択の枠の角（`CharacterPartRules`）
 *   **作業内容** :

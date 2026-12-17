@@ -120,7 +120,7 @@ export class ShapeExtentReader {
 
     /**
      * 渡された図形の線を含まない外枠を求める（選択・表示・ロックに依らない。線も塗りも無い図形は含む。回した図形でも縦横に沿った外枠）。
-     * グラデーションの初めの向き・範囲の元（呼び出し元は`main.js`が`ShapeStyleEditor`へ注入する`measureGeometryBounds`）。
+     * グラデーションの初めの向き・範囲の元（呼び出し元は`main.js`が`ShapeStyleEditor`へ注入する`measureGeometryBounds`と、`CanvasArtCache`へ注入する`measureShapesGeometryBounds`（パーツの選択の枠の元））。
      * @param {Array<Object>} shapes 図形の配列
      * @returns {{minX: number, minY: number, maxX: number, maxY: number}|null} 線を含まない外枠。空の配列ならnull
      * @throws {Error} `SpriteSerializer.computeShapesGeometryBounds`と同じ（未知の`kind`・`toDrawElement`を持たない要素）
