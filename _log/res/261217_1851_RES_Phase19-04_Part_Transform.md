@@ -276,7 +276,7 @@
         *   設計0(2)・(5)と設計4のとおり `resolvePartScaleDrag`・`resolvePartRotationDrag`・`resolvePartFlip` を作る。式と、ゆがみが出ない理由（設計0(3)）を JSDoc に書く。範囲は `CharacterPartValueRules` を呼び、`computeBoundsScale`・`computeRotationAngle` の式を写さない。
         *   テスト：設計12の操作ごとの計算の項（1枚の拡大縮小・回転・反転、複数の拡大縮小・回転・反転を、点を写して比べる）。
 
-*   [ ] タスク5: 押したときの判定の順に外枠のハンドルと回転の範囲を足す（`CharacterPartSelectRules`）
+*   [x] タスク5: 押したときの判定の順に外枠のハンドルと回転の範囲を足す（`CharacterPartSelectRules`）
     *   **監査** : あり（判定の順の変更）
     *   **対象ファイル** :
         *   `./js/core/CharacterPartSelectRules.js` : 更新
@@ -411,7 +411,10 @@
 
 ### タスク5: 押したときの判定の順に外枠のハンドルと回転の範囲を足す（`CharacterPartSelectRules`）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/core/CharacterPartSelectRules.js`：`resolvePartPressAction(hit, isSelected, additive, frameHit = null)` に4つめの引数を足した。`frameHit.handle` が空でない文字列なら `{type: 'scaleSelection', handle}`、なければ `frameHit.corner` で `{type: 'rotateSelection', corner}`（本体・空いている所より優先。`hitTestPartTransformFrame` の結果をそのまま受け、import は増やしていない）。それ以外は今のまま。JSDoc に判定の順を書き、「外枠のハンドル・回転の範囲は扱わない」を削除した。
+    *   テスト：`test/core/CharacterPartSelectRules.test.js` に、ハンドル優先・回転の範囲優先・ハンドルと範囲の両方ならハンドルが先・`frameHit` を省く／`null`／どちらも `null` なら今と同じ、を足した。
+    *   `node --test`：fail 0（pass 7509）、`node tools/check-rules.js`：合格。
+    *   タスク7へ：呼ぶ側は `hitTestPartTransformFrame` の結果（`{handle, corner}`）をそのまま `frameHit` へ渡す。
 
 ### タスク6: 値を当てる規則と、変形の手順（`CharacterPartEditRules`・`CharacterPartEditor`）
 *   **作業内容** :

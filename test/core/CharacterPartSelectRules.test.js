@@ -29,6 +29,34 @@ describe('resolvePartPressAction', () => {
     it('選んでいないパーツは Shift ありなら何も始めない', () => {
         assert.equal(resolvePartPressAction({ partId: 'a' }, false, true), null);
     });
+
+    it('外枠のハンドルは本体・空いている所より優先する', () => {
+        const frameHit = { handle: 'se', corner: null };
+        assert.deepEqual(resolvePartPressAction({ partId: 'a' }, true, false, frameHit), { type: 'scaleSelection', handle: 'se' });
+        assert.deepEqual(resolvePartPressAction({ partId: 'a' }, false, true, frameHit), { type: 'scaleSelection', handle: 'se' });
+        assert.deepEqual(resolvePartPressAction(null, false, false, frameHit), { type: 'scaleSelection', handle: 'se' });
+    });
+
+    it('ハンドルと回転の範囲の両方なら外枠のハンドルが先', () => {
+        assert.deepEqual(resolvePartPressAction(null, false, false, { handle: 'e', corner: 'ne' }), { type: 'scaleSelection', handle: 'e' });
+    });
+
+    it('回転の範囲は本体・空いている所より優先する', () => {
+        const frameHit = { handle: null, corner: 'nw' };
+        assert.deepEqual(resolvePartPressAction({ partId: 'a' }, false, false, frameHit), { type: 'rotateSelection', corner: 'nw' });
+        assert.deepEqual(resolvePartPressAction({ partId: 'a' }, true, true, frameHit), { type: 'rotateSelection', corner: 'nw' });
+        assert.deepEqual(resolvePartPressAction(null, false, false, frameHit), { type: 'rotateSelection', corner: 'nw' });
+    });
+
+    it('外枠に当たっていない（省く・null・どちらも null）なら今の判定のまま', () => {
+        const none = { handle: null, corner: null };
+        for (const frameHit of [undefined, null, none]) {
+            assert.deepEqual(resolvePartPressAction({ partId: 'a' }, true, false, frameHit), { type: 'moveSelection', selects: false });
+            assert.deepEqual(resolvePartPressAction({ partId: 'a' }, false, false, frameHit), { type: 'moveSelection', selects: true });
+            assert.equal(resolvePartPressAction({ partId: 'a' }, false, true, frameHit), null);
+            assert.deepEqual(resolvePartPressAction(null, false, false, frameHit), { type: 'marquee' });
+        }
+    });
 });
 
 describe('resolvePartMoveDelta', () => {

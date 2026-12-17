@@ -7,20 +7,33 @@ import { roundMoveDeltaAtReferenceToUnit } from './UnitSnapRules.js';
 
 /**
  * 選択のツールでの左の押下の結果を決める。結果の形は `PressActionRules.resolvePressAction` と同じ
- * （`{type: 'moveSelection'}`・`{type: 'marquee'}`・`null`）で、カーソルの規則へそのまま渡せる。
+ * （`{type: 'scaleSelection'}`・`{type: 'rotateSelection'}`・`{type: 'moveSelection'}`・`{type: 'marquee'}`・`null`）で、カーソルの規則へそのまま渡せる。
+ * 判定の順（上が優先）：
+ * - 変形の外枠のハンドルに当たっている（`frameHit.handle`）：`{type: 'scaleSelection', handle}`（パーツの本体・空いている所より優先。`hit`・`isSelected` は見ない）。
+ * - 回転の範囲に当たっている（`frameHit.corner`）：`{type: 'rotateSelection', corner}`（外枠のハンドルの次。本体より優先）。
+ * - それ以外は次のとおり（`frameHit` を省いた・どちらも `null` のときも同じ）。
  * - 何にも当たっていない（`hit` が `null`）：`{type: 'marquee'}`。
  * - 選んでいるパーツ：`{type: 'moveSelection', selects: false}`（選択はそのままで動かす）。
  * - 選んでいないパーツ・`additive`（`Shift`）が偽：`{type: 'moveSelection', selects: true}`（押した時点でそれだけを選んで動かす）。
  * - 選んでいないパーツ・`additive` が真：`null`（何も始めない。離した後の click で足す）。
  * ベクターエディタとの違い：`resolvePressAction` は選んでいない図形の本体で `null` を返し、先に click で選ばせる。
  * パーツは「選んでいないパーツを引くと、それを選んで動く」ので、`Shift` なしなら押した時点で選んで動かす。
- * 外枠のハンドル・回転の範囲は扱わない（無い）。
+ * 外枠の当たり（`frameHit`）は `CharacterPartTransformRules.hitTestPartTransformFrame` の結果をそのまま受ける（ここでは import しない）。
  * @param {{partId: string}|null} hit 押した位置に当たったパーツ（無ければ `null`）
  * @param {boolean} isSelected 当たったパーツを選んでいるか
  * @param {boolean} additive `Shift` を押しているか
- * @returns {{type: 'moveSelection', selects: boolean}|{type: 'marquee'}|null}
+ * @param {{handle: (string|null), corner: (string|null)}|null} [frameHit] 変形の外枠の当たり（省く・`null` なら外枠に当たっていない）
+ * @returns {{type: 'scaleSelection', handle: string}|{type: 'rotateSelection', corner: string}|{type: 'moveSelection', selects: boolean}|{type: 'marquee'}|null}
  */
-export function resolvePartPressAction(hit, isSelected, additive) {
+export function resolvePartPressAction(hit, isSelected, additive, frameHit = null) {
+    if (frameHit) {
+        if (typeof frameHit.handle === 'string' && frameHit.handle !== '') {
+            return { type: 'scaleSelection', handle: frameHit.handle };
+        }
+        if (typeof frameHit.corner === 'string' && frameHit.corner !== '') {
+            return { type: 'rotateSelection', corner: frameHit.corner };
+        }
+    }
     if (hit === null || hit === undefined) {
         return { type: 'marquee' };
     }
