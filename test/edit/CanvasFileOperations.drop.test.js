@@ -6,6 +6,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { CanvasFileOperations } from '../../js/edit/CanvasFileOperations.js';
 import { DocumentSerializer } from '../../js/io/DocumentSerializer.js';
+import { CharacterModuleExporter } from '../../js/io/CharacterModuleExporter.js';
 import { Line } from '../../js/shapes/Line.js';
 
 /**
@@ -51,9 +52,10 @@ function makeBadShapeData() {
  * @param {object} [options] - 偽物の設定
  * @param {object} [options.libraryState] - getState の上書き値
  * @param {Function} [options.run] - dropImporter.run の実装（既定は何もせず解決する）
+ * @param {object} [options.characterReader] - 注入の characterReader（既定は無し）
  * @returns {object} 偽物を注入した CanvasFileOperations と記録
  */
-function createHarness({ libraryState = {}, run = null } = {}) {
+function createHarness({ libraryState = {}, run = null, characterReader = undefined } = {}) {
     const calls = [];
     const runCalls = [];
     const insertCalls = [];
@@ -124,6 +126,7 @@ function createHarness({ libraryState = {}, run = null } = {}) {
         inserter,
         model: { getItems: () => [] },
         dropImporter,
+        characterReader,
         prepareInsert: () => {
             calls.push('prepareInsert');
         },
@@ -276,5 +279,80 @@ describe('CanvasFileOperations.importDrop: 渡す importItems', () => {
         const { importItems } = await captureRequest(h);
         // 図形0個を足すと insertedIds が空になり、追加できなかった扱いになる
         assert.deepStrictEqual(importItems([]), { inserted: false, skippedCount: 0 });
+    });
+});
+
+describe('CanvasFileOperations.importDrop: キャラクター', () => {
+    const CHARACTER_TEXT = CharacterModuleExporter.toModuleText({
+        parts: [{
+            part: { name: null, visible: true, x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1, flipX: false, flipY: false },
+            canvasName: 'arm',
+            spriteFileName: 'arm.js',
+            spriteBounds: { minX: 0, minY: 0, maxX: 1, maxY: 1 },
+        }],
+    });
+
+    it('isCharacterMode は true だけが真で、options が無ければ偽', async () => {
+        for (const [options, expected] of [[{ isCharacterMode: true }, true], [{ isCharacterMode: false }, false], [{ isCharacterMode: 'true' }, false], [undefined, false], [{}, false]]) {
+            const h = createHarness();
+            await h.ops.importDrop({ files: [], folders: [] }, false, options);
+            assert.equal(h.runCalls[0].isCharacterMode, expected);
+        }
+    });
+
+    it('キャラクターファイルは読んだ中身のまま kind: character で返す（ファイル名の頭の印に頼らない）', async () => {
+        const h = createHarness();
+        const { readFile } = await captureRequest(h);
+        for (const name of ['+hero.js', 'hero.js']) {
+            const outcome = await readFile({ name, text: CHARACTER_TEXT });
+            assert.equal(outcome.kind, 'character');
+            assert.deepStrictEqual(outcome.items, []);
+            assert.equal(outcome.skippedCount, 0);
+            assert.equal(outcome.character.status, 'ok');
+            assert.equal(outcome.character.parts.length, 1);
+        }
+    });
+
+    it('新しい版のキャラクターファイルは kind: newerCharacter', async (t) => {
+        silenceWarn(t);
+        const h = createHarness();
+        const { readFile } = await captureRequest(h);
+        const json = CharacterModuleExporter.extractCharacterDataText(CHARACTER_TEXT);
+        const data = JSON.parse(json);
+        data.formatVersion = 9999;
+        const outcome = await readFile({ name: '+new.js', text: CHARACTER_TEXT.replace(json, JSON.stringify(data)) });
+        assert.deepStrictEqual(outcome, { kind: 'newerCharacter', skippedCount: 0, items: [] });
+    });
+
+    it('処理中を終えた後に showOpenedCharacter を呼ぶ（run の間は呼ばない・不受理では呼ばない・例外でも呼ぶ）', async (t) => {
+        silenceWarn(t);
+        const log = [];
+        let h;
+        const characterReader = {
+            openCharacterFile: async () => 'opened',
+            showOpenedCharacter: () => {
+                log.push(['show', h.ops.getState().busy]);
+            },
+        };
+        h = createHarness({ characterReader, run: async () => { log.push(['run', h.ops.getState().busy]); } });
+        await h.ops.importDrop({ files: [], folders: [] }, false);
+        assert.deepStrictEqual(log, [['run', true], ['show', false]]);
+
+        log.length = 0;
+        h = createHarness({ characterReader, libraryState: { busy: true } });
+        await h.ops.importDrop({ files: [], folders: [] }, false);
+        assert.deepStrictEqual(log, []);
+
+        h = createHarness({ characterReader, run: () => Promise.reject(new Error('x')) });
+        assert.equal(await h.ops.importDrop({ files: [], folders: [] }, false), false);
+        assert.deepStrictEqual(log, [['show', false]]);
+    });
+
+    it('showOpenedCharacter の例外・characterReader が無いときも importDrop は成功する', async (t) => {
+        silenceWarn(t);
+        const throwing = createHarness({ characterReader: { openCharacterFile: async () => 'opened', showOpenedCharacter: () => { throw new Error('x'); } } });
+        assert.equal(await throwing.ops.importDrop({ files: [], folders: [] }, false), true);
+        const none = createHarness();
+        assert.equal(await none.ops.importDrop({ files: [], folders: [] }, false), true);
     });
 });

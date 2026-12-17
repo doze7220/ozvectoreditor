@@ -393,7 +393,7 @@
         *   設計14のとおり、`planDropImport` の `isCharacterMode`・`DropReport` の5つの区分（2つの二重定義をそろえる）・`createEmptyDropReport`・`isDropReportEmpty`・`planEmptyFolderRemoval` を足し、`DropReportDialog` の区分の表と行の文字の作り方を直す。`planDropImport`・`DropPlan` の JSDoc に、キャラクターと分かったファイルはキャンバスの手順の後で手順の順に読む決まりとその理由を書く（設計14。手順の並びは変えない）。先頭の責務定義（3行以内）を直す。
         *   テスト：設計19の `CanvasDropRules` の項（今のテストはそのまま通す）。
 
-*   [ ] タスク13: ドロップの手順（`CanvasDropImporter`・`CanvasFileOperations` のドロップ）
+*   [x] タスク13: ドロップの手順（`CanvasDropImporter`・`CanvasFileOperations` のドロップ）
     *   **監査** : あり（ドロップの手順の変更）
     *   **対象ファイル** :
         *   `./js/edit/CanvasDropImporter.js` : 更新
@@ -542,7 +542,12 @@
 
 ### タスク13: ドロップの手順（`CanvasDropImporter`・`CanvasFileOperations` のドロップ）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/edit/CanvasDropImporter.js`：任意の依存 `characterImporter`（`importCharacter`・`openImported`）・`promptCharacterName` を追加。`run` に `isCharacterMode`（`planDropImport` へ渡す）。口があるときだけ、入れる先のプロジェクトの前からあるフォルダの控え（`describeContainer`。求められなければ片付けない）、`canvas` でキャラクターと分かった物を作らずに控える（新しい版は `newerVersion`）、`import` でキャラクターなら `notImportable`、作れた・上書けたキャンバスを `{fileCanvasName, id}` で控える（`#finishCanvas` の引数をまとめた）、手順5.1（`planEmptyFolderRemoval` → `deleteNode`）、6.1（控えた順に `importCharacter`。「残りも同じにする」は `rememberedCharacter` で別に覚える・欄は `promptCharacterName`）、6.2（インポートを行っていなければ最後の1つを `openImported`）。口が無いときはキャラクターを `unreadable`・片付けなし（今まで）。読む順は `planDropImport` の決まりに従うとだけ JSDoc に書いた。
+    *   `js/edit/CanvasFileOperations.js`：`importDrop(captured, shiftKey, options = {})`（`isCharacterMode` は `true` だけ真。処理中を終えた後に `#showOpenedCharacter()`。不受理では呼ばない）、`#readForDrop` のキャラクターは `{kind:'character', character}`・新しい版は `{kind:'newerCharacter'}`。JSDoc と先頭の責務定義（3行のまま）を直した。
+    *   `js/edit/CanvasLibrary.js`：「■ 読むだけの照会」の使い手の1行だけ（`describeContainer` の使い手に `CanvasDropImporter`・`CharacterCanvasLink` を足した。コードは変えていない）。
+    *   テスト：`test/edit/CanvasDropImporter.character.test.js` 新規（17件）、`test/edit/CanvasFileOperations.drop.test.js` に `isCharacterMode` の受け渡し・キャラクターの読み取り結果・`showOpenedCharacter` を追加。今の `CanvasDropImporter.test.js` は変えずに通る。
+    *   `node --test`：7870件 fail 0、`node tools/check-rules.js`：終了コード0。
+    *   **監査指摘の修正（軽微）**：`characterFolderIndexes` には、キャラクターファイルの直接の親が一番上のフォルダ（手順の `parentFolderIndex` が `null` の `folder` 手順）のときだけ、その `folderIndex` を入れる（`#runCanvasStep` で `steps` から親のフォルダの手順を引いて判定。新しい決まりは作っていない）。state の説明コメントを合わせた。`CanvasDropImporter.character.test.js` に入れ子（`pack/sub/+hero.js`）のテストを1件足した（片付けの対象にならず、`deleteNode` なし）。
 
 ### タスク14: ドロップの動作の規則・受け口・帯（`FileDropRules`・`FileDropWiring`・`FileDropBand`）
 *   **作業内容** :
@@ -592,3 +597,5 @@
 *   **開発資料の更新予定（タスク10）**：影響なし（2章の更新予定の `CharacterFileOperations` の行の範囲内）。
 *   **タスク11の注意（`CanvasFileOperations`）**：`#showOpenedCharacter` は `#runReadOperation` の全操作（`importFile` を含む）の後に呼ぶが、インポートでは `openCharacterFile` が呼ばれず「出す予定」が立たないため切り替えは起きない。`#readForDrop` のキャラクターは設計13のとおり暫定で `unreadable`（タスク13で置き換える）。`characterVersionUnsupported` の `console.warn` は `FileContentReader` が1回出す。
 *   **開発資料の更新予定（タスク11）**：影響なし（2章の更新予定の範囲内）。
+*   **タスク13の注意（`CanvasDropImporter`）**：`characterFolderIndexes` には、キャラクターファイルの親のフォルダを（一番上かによらず）入れ、一番上の物だけを数えるのは `planEmptyFolderRemoval` に任せた。前からあるフォルダの控え（`describeContainer`）が取れない・例外のときは片付けをしない（前からあるフォルダを誤って消さないため）。`importCharacter` へ渡す `loadedCanvases` は呼ぶたびに複製して渡す。`openImported` は最後の1つだけ（`state.imported` が真なら開かない）。キャラクターの小窓の `canApplyToRest` は後に控えたキャラクターがあるか。キャラクターの［リネーム］の2つ目以降（覚えた物）で `suggestion` が無いときは `'cancel'`。`#readForDrop` はキャラクターの口の有無を知らないので、口が無いときの `unreadable` への振り替えは `CanvasDropImporter` が行う。
+*   **開発資料の更新予定（タスク13）**：影響なし（2章の更新予定の「落とした物の見分けと読む順」の範囲内）。

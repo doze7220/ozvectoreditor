@@ -1,7 +1,7 @@
 /**
  * 責務：作業データファイル・スプライトを開く・インポートする手順と、スプライトの出力（出力（JS）（キャンバスの一覧の行から、開いていなければ開いてから出す手順を含む）・出力（PNG））の組み立て（読み取り→判定→CanvasLibrary／ShapeInserter／SpriteSerializer／CodeExporter／注入された描き出しの呼び出し→通知の状態の更新）と、
  * zipで保存の受理・処理中・知らせ（手順は注入のCanvasZipExporter。入れたキャラクターの印は注入の口で外す）、ドロップの読み込みの受理・処理中（手順は注入のCanvasDropImporter）、キャラクターの書き出しに貸す処理中（runExclusiveTask）とスプライトのJSの組み立て（buildSpriteModule）、
- * キャンバスパレットの表示同期用の状態（CanvasLibraryの状態＋busy・fileNoticeの合成）・変更通知の提供、開くで中身がキャラクターファイルと分かった物を注入の口へ渡すことを担う。DOMに触れない。
+ * キャンバスパレットの表示同期用の状態（CanvasLibraryの状態＋busy・fileNoticeの合成）・変更通知の提供、開くで中身がキャラクターファイルと分かった物を注入の口へ渡すこと（ドロップは読んだ中身を手順へ返し、処理中の後に出す）を担う。DOMに触れない。
  */
 
 import { DocumentSerializer } from '../io/DocumentSerializer.js';
@@ -142,14 +142,15 @@ import { FileContentReader } from '../io/FileContentReader.js';
  * ■ ドロップの読み込み（`importDrop`。非同期。落としたファイル・フォルダ）
  *   1. 受理：開始時点の`getState()`（合成後）の`loading`・`busy`が偽。不受理なら何も変えず`false`。
  *   2. `#isProcessing`を真・通知を消して通知（処理中は`busy`が真になり、メニューのファイルの項目・パレットの操作が押せない。キャンバスの編集は止めない）。開始時点の`openCanvasId`を記憶する。
- *   3. 手順は注入の`dropImporter.run({ captured, shiftKey, readFile, importItems })`に任せ、`true`。`shiftKey`は`true`だけが真。
- *      `readFile`は読み取り＋判定（`#readForDrop`。`openFile`・`importFile`と同じ`#readResult`・`#classifyRead`）、
+ *   3. 手順は注入の`dropImporter.run({ captured, shiftKey, isCharacterMode, readFile, importItems })`に任せ、`true`。`shiftKey`・`isCharacterMode`（第3引数`options`）は`true`だけが真。
+ *      `readFile`は読み取り＋判定（`#readForDrop`。`openFile`・`importFile`と同じ`#readResult`・`#classifyRead`。中身がキャラクターファイルなら作らず、読んだ中身を`kind: 'character'`（新しい版は`'newerCharacter'`）で手順へ返す）、
  *      `importItems`は図形の追加（`#insertItems`。`importFile`と同じ関数。同一性の確認は開始時点のキャンバスで行う）。型は`CanvasDropImporter.js`の`DropReadOutcome`・`DropInsertOutcome`。
  *   4. 例外・rejectは`console.warn`して`false`（知らせ欄は使わない。ドロップの知らせは一覧の小窓）。
  *   5. 処理の終了時（`finally`）に`#isProcessing`を偽にして通知する。
+ *   6. 処理中を終えた直後に`characterReader.showOpenedCharacter()`を呼ぶ（手順がキャラクターを開いていればキャラクターエディタへ切り替わる。処理中は`canSwitchEditorMode`が断るため終えた後。例外のときも呼ぶ。不受理では呼ばない。出す予定が無ければ何も起きない）。
  *   - `readFile`・`importItems`は通知（`#notice`）を出さない。読み取り・判定・追加は`openFile`・`importFile`と同じ関数を通る（別の経路を作らない）。
  *
- * ■ 読み込みの判定の表（`#classifyRead`。`FileContentReader.readFileText`の`kind: 'canvas'`の`result`で判定し、作業データ自体の`shapes`は参照しない。`kind: 'character'`は上の■のとおり。ドロップの読み込みでは今は`readFailed`相当の読み込み不可として扱う）
+ * ■ 読み込みの判定の表（`#classifyRead`。`FileContentReader.readFileText`の`kind: 'canvas'`の`result`で判定し、作業データ自体の`shapes`は参照しない。`kind: 'character'`は上の■のとおり。ドロップの読み込みでは`#readForDrop`が判定せずに手順へ返す）
  *   - 「ファイルの`shapes`が1個以上か」は`result.shapes.length + result.skipped.length`で分かる。
  *   | 場面 | 判定 | 分類 | 開く | インポート | 通知 |
  *   | ファイルを読み取れない・JSONとして解析できない・本アプリのスプライトでない・書き出し形式の版が範囲外・`source`が読めない・`source`が無く`elements`が配列でない・JSから取り出せない・スプライトのJSON（作業データ形式の違いとして`DocumentSerializer`が落とす）・`ok: false`（形式違い・非対応の版を含む） | `result === null`または`!result.ok` | 読み込み不可 | 何も変えない | 何も変えない | readFailed |
@@ -662,9 +663,10 @@ export class CanvasFileOperations {
      * 手順は注入の`dropImporter.run`に任せる（本クラスのJSDocの「■ ドロップの読み込み」を参照）。例外・rejectは`console.warn`して`false`。
      * @param {import('../io/DroppedItemReader.js').CapturedDrop} captured `drop`のイベントの中で取り出した落とした物（不透明に扱い、手順へ渡すのみ）
      * @param {boolean} shiftKey `Shift`を押して落としたか（`true`だけが真。手順へ`true`・`false`で渡す）
+     * @param {{isCharacterMode?: boolean}} [options] `isCharacterMode`：キャラクターエディタで落としたか（`true`だけが真。手順へ`true`・`false`で渡す）
      * @returns {Promise<boolean>} 手順を最後まで実行したか（不受理・例外は`false`）
      */
-    async importDrop(captured, shiftKey) {
+    async importDrop(captured, shiftKey, options = {}) {
         const state = this.getState();
         if (state.loading || state.busy) {
             return false;
@@ -673,21 +675,24 @@ export class CanvasFileOperations {
         this.#notice = null;
         this.#notifyChange();
         const startCanvasId = state.openCanvasId;
+        let handled = false;
         try {
             await this.#dropImporter.run({
                 captured,
                 shiftKey: shiftKey === true,
+                isCharacterMode: options?.isCharacterMode === true,
                 readFile: (file) => this.#readForDrop(file),
                 importItems: (items) => this.#insertItems(items, startCanvasId)
             });
-            return true;
+            handled = true;
         } catch (error) {
             console.warn('CanvasFileOperations: ドロップの読み込み中に予期しないエラーが発生しました', error);
-            return false;
         } finally {
             this.#isProcessing = false;
             this.#notifyChange();
         }
+        this.#showOpenedCharacter();
+        return handled;
     }
 
     /**
@@ -847,14 +852,18 @@ export class CanvasFileOperations {
 
     /**
      * ドロップのファイル1つの読み取り＋判定（`#readResult`→`#classifyRead`）。rejectしない。通知は出さない。
-     * キャラクターファイルは、ドロップで読む手順がまだ無いため今までと同じ`'unreadable'`にする。
+     * キャラクターファイルはここでは作らず、読んだ中身のまま手順へ返す（`'ok'`は`{ kind: 'character', character }`、新しい版は`{ kind: 'newerCharacter' }`。
+     * 作る・上書きする・名前のぶつかりは手順の側。手順にキャラクターの口が無いときは手順が`'unreadable'`と同じに扱う）。
      * @param {File} file 対象のファイル
      * @returns {Promise<import('./CanvasDropImporter.js').DropReadOutcome>} 判定の結果（`'unreadable'`は`items`が空）
      */
     async #readForDrop(file) {
         const read = await this.#readResult(file);
         if (read.kind === 'character') {
-            return { kind: 'unreadable', skippedCount: 0, items: [] };
+            if (read.result.status === 'ok') {
+                return { kind: 'character', skippedCount: 0, items: [], character: read.result };
+            }
+            return { kind: 'newerCharacter', skippedCount: 0, items: [] };
         }
         const result = read.result;
         const classification = CanvasFileOperations.#classifyRead(result);
