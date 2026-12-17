@@ -1,6 +1,6 @@
 /**
- * 責務：キャラクターエディタとキャンバスの一覧をつなぐ規則（置くキャンバスの並び・使っているキャラクターの名前・削除の確認に足す文・パーツの元の名前の控えの合わせ方）を、状態を持たない関数として提供する。
- * DOM・保存先を知らず、import は `CanvasTreeRules` だけ。
+ * 責務：キャラクターエディタとキャンバスの一覧をつなぐ規則（置くキャンバスの並び・使っているキャラクターの名前・削除の確認に足す文・パーツの元の名前の控えの合わせ方・
+ * ファイルから読んだパーツと絵が無いパーツのつなぎ先の決め方）を、状態を持たない関数として提供する。DOM・保存先を知らず、import は `CanvasTreeRules` だけ。
  */
 
 import { NODE_KIND, compareNodeNames } from './CanvasTreeRules.js';
@@ -97,6 +97,77 @@ export function syncPartCanvasNames(parts, canvases) {
         if (part.canvasName === name) return part;
         changed = true;
         return { ...part, canvasName: name };
+    });
+    return changed ? next : parts;
+}
+
+/**
+ * キャラクターファイルから読んだパーツごとに、つなぐキャンバスを決める。
+ * 比べ方は `toNameKey`（フォルダの場所は問わない）。パーツごとに、ファイルの `canvasName` の比べ方の元で次の順に探し、最初に見つかった物を使う。
+ *
+ * | 同じ名前のキャンバスのファイルを同じドロップで読んだときの答え | つなぐ先 |
+ * | --- | --- |
+ * | ぶつからずに作った・［上書き］・［リネーム］ | `loadedCanvases` の物（ファイルから求めた名前で控えてあるので、名前が替わっても読み込んだほうにつながる） |
+ * | ［キャンセル］・読めなかった・作れなかった・同じドロップで読んでいない（「開く」を含む） | `projectCanvases` の同じ名前の最初の物（行の並びの順） |
+ * | どちらにも無い | `null`（呼ぶ側が「絵が無い」パーツにする） |
+ *
+ * `loadedCanvases` に同じ比べ方の元の物が2つ以上あれば、後の物を使う。その識別子が `projectCanvases` に無ければ使わない（防御）。
+ * 返す名前は、つなぐキャンバスの `projectCanvases` での今の名前。引数を書き換えない。
+ * @param {Object} args
+ * @param {string[]} args.canvasNames - ファイルのパーツの `canvasName`（パーツの並びの順）
+ * @param {Array<{fileCanvasName: string, id: string}>} args.loadedCanvases - 同じドロップで読み込めたキャンバス（`fileCanvasName` はファイルから求めた名前でリネームの前の物）
+ * @param {Array<{id: string, name: string}>} args.projectCanvases - 開いているプロジェクトのキャンバス（一覧の行の並び）
+ * @param {(name: string) => string} args.toNameKey - 名前を比べる元へ直す関数（`DocumentFileIO.toCanvasNameKey`）
+ * @returns {Array<{id: string, name: string}|null>} `canvasNames` と同じ長さ・同じ順
+ */
+export function resolveImportedPartLinks({ canvasNames, loadedCanvases, projectCanvases, toNameKey }) {
+    const projectById = new Map(projectCanvases.map((canvas) => [canvas.id, canvas]));
+    const loadedByKey = new Map();
+    for (const loaded of loadedCanvases) {
+        // 後に読んだ物を優先するため、同じ比べ方の元は上書きする。
+        loadedByKey.set(toNameKey(loaded.fileCanvasName), loaded.id);
+    }
+    const projectByKey = new Map();
+    for (const canvas of projectCanvases) {
+        const key = toNameKey(canvas.name);
+        if (!projectByKey.has(key)) projectByKey.set(key, canvas);
+    }
+    return canvasNames.map((canvasName) => {
+        const key = toNameKey(canvasName);
+        const loadedId = loadedByKey.get(key);
+        const loadedCanvas = loadedId === undefined ? undefined : projectById.get(loadedId);
+        const found = loadedCanvas ?? projectByKey.get(key);
+        return found ? { id: found.id, name: found.name } : null;
+    });
+}
+
+/**
+ * 元のキャンバスが一覧に無い（絵が無い）パーツだけを、開いているプロジェクトの同じ名前のキャンバスにつなぐ。
+ * `canvasIds` に `canvasId` があるパーツは変えない。無いパーツは、`projectCanvases` で `toNameKey(part.canvasName)` が同じ最初の物があれば
+ * `canvasId` と `canvasName`（その今の名前）を替える。1つも変わらなければ同じ配列、変われば新しい配列（変わったパーツだけ新しいオブジェクト）を返す。
+ * `syncPartCanvasNames` と同じ形。引数を書き換えない。パーツの形の持ち主は `io/CharacterSerializer` の `CharacterPart`。表の都合で型参照しない。
+ * @template {{canvasId: string, canvasName: string}} P
+ * @param {Object} args
+ * @param {P[]} args.parts - パーツの並び
+ * @param {Set<string>|string[]} args.canvasIds - 一覧の全部のキャンバスの識別子（全プロジェクト）
+ * @param {Array<{id: string, name: string}>} args.projectCanvases - 開いているプロジェクトのキャンバス（一覧の行の並び）
+ * @param {(name: string) => string} args.toNameKey - 名前を比べる元へ直す関数
+ * @returns {P[]}
+ */
+export function linkMissingParts({ parts, canvasIds, projectCanvases, toNameKey }) {
+    const existing = canvasIds instanceof Set ? canvasIds : new Set(canvasIds);
+    const projectByKey = new Map();
+    for (const canvas of projectCanvases) {
+        const key = toNameKey(canvas.name);
+        if (!projectByKey.has(key)) projectByKey.set(key, canvas);
+    }
+    let changed = false;
+    const next = parts.map((part) => {
+        if (existing.has(part.canvasId)) return part;
+        const target = projectByKey.get(toNameKey(part.canvasName));
+        if (!target) return part;
+        changed = true;
+        return { ...part, canvasId: target.id, canvasName: target.name };
     });
     return changed ? next : parts;
 }

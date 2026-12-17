@@ -305,7 +305,7 @@
         *   設計5のとおり `readFileText` と typedef `FileReadResult` を足す（判別の順は今の1・2を変えず、3としてキャラクターを足す。`'notCharacter'` は今の失敗の経路へ）。`deserializeFromText` は変えない。クラスの JSDoc（判別の順序・持ち主・呼び出し元）と先頭の責務定義（3行以内）を直す。
         *   テスト：設計19の `FileContentReader.character` の項（今の `FileContentReader` のテストはそのまま通す）。
 
-*   [ ] タスク4: つなぎ方の規則（`CharacterCanvasRules`）
+*   [x] タスク4: つなぎ方の規則（`CharacterCanvasRules`）
     *   **監査** : あり（新しい規則）
     *   **対象ファイル** :
         *   `./js/edit/CharacterCanvasRules.js` : 更新
@@ -486,7 +486,9 @@
 
 ### タスク4: つなぎ方の規則（`CharacterCanvasRules`）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/edit/CharacterCanvasRules.js`：`resolveImportedPartLinks`（設計1(2)の表の形の JSDoc。一緒に読んだ物は後の物を優先・`projectCanvases` に無い識別子は使わない・名前は今の名前）と `linkMissingParts`（`syncPartCanvasNames` と同じ形。変わらなければ同じ配列）を追加。先頭の責務定義（3行）を直した。import は `CanvasTreeRules` だけのまま。
+    *   `test/edit/CharacterCanvasRules.test.js`：両関数のテストを追加（テスト内の補助関数 `key` に JSDoc を付けた）。
+    *   `node --test`：7730件 fail 0、`node tools/check-rules.js`：終了コード0。
 
 ### タスク5: 印の有無を変えない控えの付け直し（`CharacterMarkRules`・`CharacterExportMarks`）
 *   **作業内容** :

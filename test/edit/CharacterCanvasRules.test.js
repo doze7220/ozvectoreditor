@@ -9,7 +9,9 @@ import {
     listPlacementCanvases,
     listCharacterNamesUsingCanvases,
     buildCanvasUsageNote,
-    syncPartCanvasNames
+    syncPartCanvasNames,
+    resolveImportedPartLinks,
+    linkMissingParts
 } from '../../js/edit/CharacterCanvasRules.js';
 
 const P = 'project-1';
@@ -90,5 +92,70 @@ test('syncPartCanvasNames: 変わったパーツだけ新しく・一覧に無�
     assert.equal(result[1], p2);
     assert.equal(result[2], p3);
     assert.equal(p1.canvasName, '古い');
+    assert.equal(parts.length, 3);
+});
+
+/** 名前の比べ方の元（頭の `+` を除き小文字にする）。 @param {string} name @returns {string} */
+const key = (name) => String(name).replace(/^\+/, '').toLowerCase();
+
+test('resolveImportedPartLinks: 前からあるキャンバス（大文字小文字・頭の+を問わず）・今の名前が入る', () => {
+    const project = [{ id: 'a', name: 'Arm' }, { id: 'b', name: 'arm' }];
+    const result = resolveImportedPartLinks({ canvasNames: ['+ARM', 'arm'], loadedCanvases: [], projectCanvases: project, toNameKey: key });
+    assert.deepEqual(result, [{ id: 'a', name: 'Arm' }, { id: 'a', name: 'Arm' }]);
+});
+
+test('resolveImportedPartLinks: 一緒に読んだキャンバスを優先・後の物を優先・プロジェクトに無い識別子は使わない', () => {
+    const project = [{ id: 'old', name: 'arm' }, { id: 'n1', name: 'arm (2)' }, { id: 'n2', name: 'arm (3)' }];
+    const loaded = [{ fileCanvasName: 'arm', id: 'n1' }, { fileCanvasName: 'ARM', id: 'n2' }];
+    assert.deepEqual(
+        resolveImportedPartLinks({ canvasNames: ['arm'], loadedCanvases: loaded, projectCanvases: project, toNameKey: key }),
+        [{ id: 'n2', name: 'arm (3)' }]
+    );
+    const missing = [{ fileCanvasName: 'arm', id: 'ghost' }];
+    assert.deepEqual(
+        resolveImportedPartLinks({ canvasNames: ['arm'], loadedCanvases: missing, projectCanvases: project, toNameKey: key }),
+        [{ id: 'old', name: 'arm' }]
+    );
+});
+
+test('resolveImportedPartLinks: リネームはファイルから求めた名前で引ける・見つからないは null・引数を書き換えない', () => {
+    const project = [{ id: 'r', name: 'leg 2' }];
+    const loaded = [{ fileCanvasName: 'leg', id: 'r' }];
+    const names = ['leg', 'head'];
+    const result = resolveImportedPartLinks({ canvasNames: names, loadedCanvases: loaded, projectCanvases: project, toNameKey: key });
+    assert.deepEqual(result, [{ id: 'r', name: 'leg 2' }, null]);
+    assert.deepEqual(names, ['leg', 'head']);
+    assert.deepEqual(loaded, [{ fileCanvasName: 'leg', id: 'r' }]);
+    assert.deepEqual(project, [{ id: 'r', name: 'leg 2' }]);
+});
+
+test('resolveImportedPartLinks: キャンセル（読み込んだ物が無い）は前からある物', () => {
+    const project = [{ id: 'old', name: 'arm' }];
+    assert.deepEqual(
+        resolveImportedPartLinks({ canvasNames: ['arm'], loadedCanvases: [], projectCanvases: project, toNameKey: key }),
+        [{ id: 'old', name: 'arm' }]
+    );
+    assert.deepEqual(resolveImportedPartLinks({ canvasNames: [], loadedCanvases: [], projectCanvases: [], toNameKey: key }), []);
+});
+
+test('linkMissingParts: 一覧にある物は変えず、1つも変わらなければ同じ配列', () => {
+    const parts = [{ id: 'p1', canvasId: 'c1', canvasName: 'arm' }, { id: 'p2', canvasId: 'gone', canvasName: 'none' }];
+    const project = [{ id: 'c1', name: 'arm' }];
+    assert.equal(linkMissingParts({ parts, canvasIds: new Set(['c1']), projectCanvases: project, toNameKey: key }), parts);
+    assert.equal(linkMissingParts({ parts: [], canvasIds: [], projectCanvases: project, toNameKey: key }).length, 0);
+});
+
+test('linkMissingParts: 無い物だけつなぐ（配列でも Set でも）・変わったパーツだけ新しく・引数を書き換えない', () => {
+    const p1 = { id: 'p1', canvasId: 'c1', canvasName: 'ARM', x: 1 };
+    const p2 = { id: 'p2', canvasId: 'gone', canvasName: 'ARM', x: 2 };
+    const p3 = { id: 'p3', canvasId: 'gone2', canvasName: 'nothing', x: 3 };
+    const parts = [p1, p2, p3];
+    const project = [{ id: 'c1', name: 'Arm' }, { id: 'c9', name: 'arm' }];
+    const result = linkMissingParts({ parts, canvasIds: ['c1', 'c9'], projectCanvases: project, toNameKey: key });
+    assert.notEqual(result, parts);
+    assert.equal(result[0], p1);
+    assert.deepEqual(result[1], { id: 'p2', canvasId: 'c1', canvasName: 'Arm', x: 2 });
+    assert.equal(result[2], p3);
+    assert.equal(p2.canvasId, 'gone');
     assert.equal(parts.length, 3);
 });
