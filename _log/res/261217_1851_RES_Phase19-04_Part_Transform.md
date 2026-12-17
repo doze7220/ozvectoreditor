@@ -342,7 +342,7 @@
         *   設計11の `CharacterPartFieldSettings` を作る（`TransformInputSettings` と同じ形の小さな設定のクラス。`core/` に置く理由と `TransformInputSettings` を使い回さない理由を、先頭の責務定義とは別のコメントかクラスの JSDoc に書く）。この時点ではどこからも生成しない（生成はタスク12）。
         *   テスト：設計12の該当の項。
 
-*   [ ] タスク11: 欄のUI部品と画面の要素（`CharacterPartTransformGroup`・`index.html`・`ICONS.md`）
+*   [x] タスク11: 欄のUI部品と画面の要素（`CharacterPartTransformGroup`・`index.html`・`ICONS.md`）
     *   **監査** : あり（新しいUI部品）
     *   **対象ファイル** :
         *   `./js/palette/CharacterPartTransformGroup.js` : 新規
@@ -454,7 +454,10 @@
 
 ### タスク11: 欄のUI部品と画面の要素（`CharacterPartTransformGroup`・`index.html`・`ICONS.md`）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/palette/CharacterPartTransformGroup.js` を新規作成（import なし）：`render(view)`・`setVisible(visible)`。欄の `change` で `onFieldChange(欄の名前, 文字列)`（`false` なら書き戻し）、`blur` で書き戻し、鍵の `click` で `onAspectLockToggle()`、反転の `click` で `onFlip(軸)`。混在は値を空にして `placeholder` に「混在」。フォーカス中の欄は書き換えない。`view.disabled` で欄と鍵、`view.flipDisabled` で反転2つを無効にする。欄の名前・反転の軸は `PART_FIELD`・`PART_FLIP_AXIS` と同じ文字列の二重定義（JSDoc に明記）。
+    *   `index.html`：`#character-option-row` に `#character-part-transform-group`（X・Y・角度・横の倍率・鍵・縦の倍率・反転2つ）を足した。要素の id は `character-part-x`・`-y`・`-rotation`・`-scale-x`・`-scale-y`・`-aspect-lock`・`-flip-horizontal`・`-flip-vertical`。直前の「今は空」のコメントを、キャラクターエディタのまとまりを足す手順に直した。
+    *   `asset/sprite/ICONS.md`：キャラクターエディタの同じ絵のボタンの説明に3つのボタンを足した。
+    *   テスト：置かない（設計12）。`node --test`：fail 0（pass 7543）、`node tools/check-rules.js`：合格。
 
 ### タスク12: 欄の配線（`CharacterPartFieldWiring`・`main.js`）
 *   **作業内容** :
@@ -497,3 +500,5 @@
 * **タスク7：目視で確かめたい点**：傾いたパーツ・複数のパーツのハンドル／角の外側のドラッグ、`Esc` で引き始めに戻る、ツール切り替え・フォーカスが外れたときに戻る、カーソルの向き（傾いた枠で矢印・回転の絵の向きが合うか）。外枠はタスク8まで描かれない。
 * **タスク10：欄の規則の判断**：混在の判定は生の値の厳密な一致（倍率は `比×100` どうし）。`disabled`（欄全体が押せない）は設計に名前が無いので、0枚のとき真の項目として足した。`resolvePartFieldInput` の結果は、変わらないパーツも含めた全パーツ分の並び（1枚でも変わるなら返し、全部同じなら `null`）。タスク11・12の部品・配線はこの表示の内容の形（`PartFieldView`）に合わせる。
 * **タスク8：目視で確かめたい点**：1枚（傾き・反転・倍率違い）の傾いた外枠とハンドル、元のキャンバスの原点の位置の十字と丸の印、複数を回している間の外枠（押した時点の枠が回る）、キャンバス移動のツールで外枠と印が消えること、印のパーツ（ハンドル無し・角の外側だけ回転）。中心の印の大きさ（半長6px・半径3px）は設計に数値の指定が無いため決めた値で、見た目を見て調整してよい。変形の外枠は `#renderCanvas` のたびに求め直す（保存しない）。
+* **タスク11：部品の形**：`render` が受ける表示の内容は `PartFieldView` と同じ形（`PartFieldGroupView` として二重定義）。`view.disabled` は欄と鍵に、`view.flipDisabled` は反転2つに当てる。`onFieldChange` の戻り値が `false` のときだけ書き戻す（`undefined` は受理扱い。配線は受理の可否を真偽で返すこと）。欄の名前・反転の軸の文字列は `PART_FIELD`・`PART_FLIP_AXIS` と揃えること。
+* **タスク11：目視で確かめたい点**：まとまりが `hidden` の初期状態になっていない（タスク12で `setVisible` を呼ぶまでは常に出る）、混在の `placeholder`、欄の幅の収まり（既存の `.toolbar-group` のスタイルのまま）。部品は配線されるまでどこからも生成されない。

@@ -12,7 +12,7 @@
 *   キャンバス名を表のファイル名にして「出力（JS）」し、`asset/sprite/` に置いてページを読み込み直す（出ないときは、ブラウザの再読み込みを強くする）。
 *   同じプロジェクトにまとめて描けば、「開いているプロジェクトをzipで保存する」で一度に出せる。
 *   置いていないボタンは、今のアイコンのまま。
-*   キャラクターエディタの `tool-character-select`・`tool-character-pan`・`character-view-fit`・`character-view-reset` は、それぞれ `tool-select`・`tool-pan`・`view-fit`・`view-reset` と同じ絵（`index.html` の `data-sprite-icon-from` がファイル名を指す）。表には足さない。新しいファイルは要らない。
+*   キャラクターエディタの `tool-character-select`・`tool-character-pan`・`character-view-fit`・`character-view-reset` は、それぞれ `tool-select`・`tool-pan`・`view-fit`・`view-reset` と同じ絵（`index.html` の `data-sprite-icon-from` がファイル名を指す）。キャラクターエディタのパーツの欄の `character-part-aspect-lock`・`character-part-flip-horizontal`・`character-part-flip-vertical` も、それぞれ `option-size-lock`・`option-flip-horizontal`・`option-flip-vertical` と同じ絵。表には足さない。新しいファイルは要らない。
 *   描けないファイル（スプライトJSでない・`draw` が無い・描く途中で失敗する）のボタンも今のまま。開発者ツールのコンソールに警告が出る。
 
 ## ボタンの一覧

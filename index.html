@@ -2060,8 +2060,32 @@
                 <button type="button" id="option-underlay-remove" class="tool-btn" title="下絵を外す（確かめずに消します。取り消せません）" disabled>外す</button>
             </div>
         </div>
-        <!-- キャラクターエディタのオプションバーの行（今は空。後の作業でまとまりを足す） -->
-        <div id="character-option-row" class="toolbar-row" data-mode-only="character"></div>
+        <!-- キャラクターエディタのオプションバーのまとまりを足す手順:
+             1. この行に <div id="…" class="toolbar-group"> を足す（欄の値の初期値・hidden は書かない。出す・隠すは部品の setVisible が当てる）。
+             2. js/palette/ に自己完結のUI部品を足す（何も import しない。手本は CharacterPartTransformGroup）。
+             3. js/wiring/ に配線を足す（部品の生成・購読・同期。判定・計算は規則へ渡すだけ）。
+             4. 出す・隠すの判定は js/core/CharacterPartFieldRules.js の isPartFieldGroupVisible の形の規則に置く（OptionBarGroupRules はベクターエディタのまとまり）。
+             5. js/main.js に配線の生成を足す。
+             ボタンの絵は data-sprite-icon-from で同じ絵を指す（asset/sprite/ICONS.md に一覧がある）。 -->
+        <div id="character-option-row" class="toolbar-row" data-mode-only="character">
+            <div id="character-part-transform-group" class="toolbar-group">
+                <span class="option-unit">X:</span>
+                <input type="number" id="character-part-x" step="any" title="パーツのX座標（元のキャンバスの原点を置く座標）">
+                <span class="option-unit">Y:</span>
+                <input type="number" id="character-part-y" step="any" title="パーツのY座標（元のキャンバスの原点を置く座標）">
+                <span class="option-unit">∠</span>
+                <input type="number" id="character-part-rotation" step="any" title="角度（時計回りが正。0で元の向き）">
+                <span class="option-unit">°</span>
+                <span class="option-unit">W:</span>
+                <input type="number" id="character-part-scale-x" step="any" title="横の倍率（1〜10000%。100で元の大きさ）">
+                <button type="button" id="character-part-aspect-lock" data-sprite-icon-from="option-size-lock" class="tool-btn icon-btn" title="横と縦の比率を保つ" aria-pressed="false" disabled>🔒</button>
+                <span class="option-unit">H:</span>
+                <input type="number" id="character-part-scale-y" step="any" title="縦の倍率（1〜10000%。100で元の大きさ）">
+                <span class="option-unit">%</span>
+                <button type="button" id="character-part-flip-horizontal" data-sprite-icon-from="option-flip-horizontal" class="tool-btn icon-btn" title="横に反転 (Shift+H)" disabled>⇆</button>
+                <button type="button" id="character-part-flip-vertical" data-sprite-icon-from="option-flip-vertical" class="tool-btn icon-btn" title="縦に反転 (Shift+V)" disabled>⇅</button>
+            </div>
+        </div>
     </header>
     <nav id="left-toolbar" class="left-toolbar" data-mode-only-keep-size="vector">
         <div class="tool-palette-group">
