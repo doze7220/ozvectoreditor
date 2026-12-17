@@ -397,7 +397,7 @@ export default { ...characterData, bounds: computeBounds(), draw };
         *   設計5のとおり3つの関数を作る（何も import しない。名前の比べ方・ファイル名は引数で受ける）。
         *   テスト：同じキャンバスの2回使い・隠したパーツ（`includeHidden` の有無）・一覧に無いキャンバス・名前が同じになる2つのキャンバス・絵が無いパーツの名前（名前が `null` のとき）・`canvasName` の値・引数を書き換えないこと。
 
-*   [ ] タスク5: スプライトの組み立ての口と処理中の口（`CanvasFileOperations`）
+*   [x] タスク5: スプライトの組み立ての口と処理中の口（`CanvasFileOperations`）
     *   **監査** : あり（ファイルをまたぐ口）
     *   **対象ファイル** :
         *   `./js/edit/CanvasFileOperations.js` : 更新
@@ -538,7 +538,8 @@ export default { ...characterData, bounds: computeBounds(), draw };
 
 ### タスク5: スプライトの組み立ての口と処理中の口（`CanvasFileOperations`）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/edit/CanvasFileOperations.js`：インスタンスメソッド `buildSpriteModule(items)`（`{text, bounds}`。実体は private static `#buildSpriteModule`＝`serialize` 1回＋`CodeExporter.toModuleText`）と `async runExclusiveTask(task)`（受理＝合成後の `loading`・`busy` が偽 → `#isProcessing` 真・通知 → `task()` を同期区間で呼んで待つ → `finally` で偽・通知。不受理は `{accepted:false, value:undefined}`。`#notice` に触れない）を追加。`#toModuleText` は `#buildSpriteModule(items).text` を返す形に変更（出力・zip の働きは同じ）。クラスの JSDoc の「■ 読み取り…中の扱い」にキャラクターの書き出しの処理中を、「■ スプライトのJSの組み立て」の節を追加。先頭の責務定義に両口を足した（`check-rules` の「5行目までに閉じる」に合わせ、行を詰めて5行のまま）。
+    *   テスト：`test/edit/CanvasFileOperations.exclusive.test.js`（新規。`buildSpriteModule` の text・bounds・図形0個・状態に触れない／`runExclusiveTask` の受理・`busy`・通知2回・同期区間・不受理・知らせ不変・reject の投げ直しと処理中の復帰）。`node --test`（fail 0）、`node tools/check-rules.js`（0件）合格。
 
 ### タスク6: zip の中のキャラクターの項目の一覧（`CanvasZipRules`）
 *   **作業内容** :

@@ -1,6 +1,6 @@
 /**
  * 責務：作業データファイル・スプライトを開く・インポートする手順と、スプライトの出力（出力（JS）（キャンバスの一覧の行から、開いていなければ開いてから出す手順を含む）・出力（PNG））の組み立て（読み取り→判定→CanvasLibrary／ShapeInserter／SpriteSerializer／CodeExporter／注入された描き出しの呼び出し→通知の状態の更新）と、
- * zipで保存の受理・処理中・知らせ（手順は注入のCanvasZipExporter）、ドロップの読み込みの受理・処理中（手順は注入のCanvasDropImporter）、
+ * zipで保存の受理・処理中・知らせ（手順は注入のCanvasZipExporter）、ドロップの読み込みの受理・処理中（手順は注入のCanvasDropImporter）、キャラクターの書き出しに貸す処理中（runExclusiveTask）とスプライトのJSの組み立て（buildSpriteModule）、
  * キャンバスパレットの表示同期用の状態（CanvasLibraryの状態＋busy・fileNoticeの合成）・変更通知の提供を担う。DOMに触れない。
  */
 
@@ -156,9 +156,15 @@ import { FileContentReader } from '../io/FileContentReader.js';
  *   - 下絵の通知（`underlayReadFailed`・`underlaySaveFailed`。`reportUnderlayNotice`）も同じ`#notice`の欄に出て、解除条件も同じ。
  *   - 保存データの消去の失敗の通知（`savedDataEraseFailed`。`reportSavedDataEraseFailed`。呼ぶのは`SavedDataEraser`の注入）も同じ`#notice`の欄に出て、解除条件も同じ。
  *
- * ■ 読み取り・出力（PNG）・zipで保存・ドロップの読み込み中の扱い
+ * ■ 読み取り・出力（PNG）・zipで保存・ドロップの読み込み・キャラクターの書き出し中の扱い
  *   - 読み取りの開始から完了まで、および出力（PNG）・zipで保存・ドロップの読み込みの開始から完了まで`#isProcessing`を真にし、`getState().busy`を真にする（パレットの全操作が押せなくなり、
  *     読み取りの間にキャンバスの切り替え等は始まらない）。図形の編集（キャンバスの操作・ショートカット）は止めない。
+ *   - キャラクターの書き出し（キャラクターだけ・一式。手順と知らせ・印はキャラクター側）も、`runExclusiveTask`で同じ`#isProcessing`を使う（処理中の持ち主は本クラスだけ）。
+ *     `runExclusiveTask`は知らせ（`#notice`）に触れない。
+ *
+ * ■ スプライトのJSの組み立て（`buildSpriteModule`）
+ *   - `SpriteSerializer.serialize`を1回だけ呼び、`CodeExporter.toModuleText`のテキストと`bounds`（`serialize`の値。線を含む外枠。図形0個は`null`）を返す。
+ *     出力（JS）・出力（PNG）・zipで保存・キャラクターの書き出しのJSの組み立ての1か所（`#toModuleText`はこの`text`）。
  *
  * ■ 失敗で止めない
  *   - `openFile`・`importFile`は`Promise`をrejectしない（予期しない例外は`console.warn`＋通知`readFailed`）。`exportSprite`は例外を投げない。`exportCanvasSprite`・`exportPng`・`exportContainerZip`・`exportProjectZip`は`Promise`をrejectしない。
@@ -621,6 +627,40 @@ export class CanvasFileOperations {
     }
 
     /**
+     * 図形一式のアイテムからスプライトのJSのテキストと外枠を組み立てる（状態に触れない。例外は`serialize`・`toModuleText`のまま投げる）。
+     * 出力（JS）・出力（PNG）・zipで保存・キャラクターの書き出しのJSの組み立ての1か所。`SpriteSerializer.serialize`を1回だけ呼ぶ。
+     * @param {Array} items `model.getItems()`の値（書き換えない）
+     * @returns {{text: string, bounds: ({minX: number, minY: number, maxX: number, maxY: number}|null)}} スプライトのJSのテキストと、`serialize`の`bounds`（図形0個は`null`）
+     */
+    buildSpriteModule(items) {
+        return CanvasFileOperations.#buildSpriteModule(items);
+    }
+
+    /**
+     * キャラクターの書き出しに処理中を貸す：受理されれば`#isProcessing`を真にして通知し、`task`を同じ同期区間で呼んで待ち、終わりに（`finally`）偽にして通知する。
+     * 受理は開始時点の合成後の`loading`・`busy`が偽のとき。不受理なら`task`を呼ばず`{ accepted: false }`。
+     * 知らせ（`#notice`）には触れない（知らせ・印はキャラクター側が持つ）。`task`はrejectしないこと（したらそのまま投げる。処理中は戻す）。
+     * 処理中は`getState().busy`が真になり、メニューのファイルの項目・パレットの操作が止まる（図形の編集は止めない）。
+     * @param {() => (*|Promise<*>)} task 処理中に行う手順（最初の`await`の前の取得は呼ばれた同期区間で行える）
+     * @returns {Promise<{accepted: boolean, value: *}>} 受理したか・`task`の結果（不受理なら`value`は`undefined`）
+     */
+    async runExclusiveTask(task) {
+        const state = this.getState();
+        if (state.loading || state.busy) {
+            return { accepted: false, value: undefined };
+        }
+        this.#isProcessing = true;
+        this.#notifyChange();
+        try {
+            const value = await task();
+            return { accepted: true, value };
+        } finally {
+            this.#isProcessing = false;
+            this.#notifyChange();
+        }
+    }
+
+    /**
      * 現在の状態を返す（毎回新しいオブジェクト）。`canvasLibrary.getState()`に`busy`の合成と`fileNotice`を加える。
      * @returns {CanvasFileOperationsState}
      */
@@ -726,12 +766,22 @@ export class CanvasFileOperations {
     }
 
     /**
-     * 図形一式のアイテムからスプライトのJSのテキストを組み立てる。出力（JS）・出力（PNG）・zipで保存のJSの組み立ての1か所。
+     * 図形一式のアイテムからスプライトのJSのテキストを組み立てる。`buildSpriteModule`の`text`（JSの組み立ての1か所）。
      * @param {Array} items `model.getItems()`の値
      * @returns {string} スプライトのJSのテキスト
      */
     static #toModuleText(items) {
-        return CodeExporter.toModuleText(SpriteSerializer.serialize(items));
+        return CanvasFileOperations.#buildSpriteModule(items).text;
+    }
+
+    /**
+     * `serialize`を1回だけ呼び、JSのテキストと`bounds`を返す（`buildSpriteModule`の実体。JSの組み立ての1か所）。
+     * @param {Array} items `model.getItems()`の値
+     * @returns {{text: string, bounds: ({minX: number, minY: number, maxX: number, maxY: number}|null)}}
+     */
+    static #buildSpriteModule(items) {
+        const sprite = SpriteSerializer.serialize(items);
+        return { text: CodeExporter.toModuleText(sprite), bounds: sprite.bounds };
     }
 
     /**
