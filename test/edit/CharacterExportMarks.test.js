@@ -149,3 +149,57 @@ describe('CharacterExportMarks 消去の確認', () => {
         assert.deepEqual(marks.listUnexportedCharacters(), [{ projectName: 'Game', characterName: 'mage' }]);
     });
 });
+
+describe('CharacterExportMarks 自動の書き直し（keepMarks）', () => {
+    const before = { parts: [{ canvasName: 'arm', canvasId: 'old' }] };
+    const after = { parts: [{ canvasName: 'arm', canvasId: 'new' }] };
+    const change = { id: 'c1', name: 'hero', before, after };
+
+    it('読み終える前は何もせず false、isLoaded は偽', async () => {
+        const { marks } = createFixture();
+        assert.equal(marks.isLoaded(), false);
+        assert.equal(marks.keepMarks([change]), false);
+        await marks.start();
+        assert.equal(marks.isLoaded(), true);
+    });
+
+    it('印が無かったものは、書き直した後も印が無い（書き込み・通知）', async () => {
+        const { marks, state } = createFixture({ stored: { c1: toExportFingerprint({ name: 'hero', document: before }) } });
+        await marks.start();
+        state.docs[0] = { id: 'c1', name: 'hero', document: after };
+        let notified = 0;
+        marks.onChange(() => { notified += 1; });
+        assert.equal(marks.keepMarks([change]), true);
+        await new Promise((resolve) => setImmediate(resolve));
+        assert.equal(notified, 1);
+        assert.deepEqual([...marks.listUnexportedIds()], ['c2']);
+        assert.equal(state.writes[state.writes.length - 1].c1, toExportFingerprint({ name: 'hero', document: after }));
+    });
+
+    it('印があったものは、書き直した後も印がある（控えが後と同じになる場合も）', async () => {
+        const fixture = createFixture({ stored: { c1: toExportFingerprint({ name: 'hero', document: after }) } });
+        await fixture.marks.start();
+        fixture.state.docs[0] = { id: 'c1', name: 'hero', document: after };
+        assert.equal(fixture.marks.keepMarks([change]), true);
+        assert.ok(fixture.marks.listUnexportedIds().has('c1'));
+    });
+
+    it('控えが無いものは変えず false（書き込まず通知しない）', async () => {
+        const { marks, state } = createFixture();
+        await marks.start();
+        const writes = state.writes.length;
+        let notified = 0;
+        marks.onChange(() => { notified += 1; });
+        assert.equal(marks.keepMarks([change]), false);
+        assert.equal(notified, 0);
+        assert.equal(state.writes.length, writes);
+    });
+
+    it('控えを今ある記録に絞り込まない', async () => {
+        const { marks, state } = createFixture({ stored: { gone: 'x', c1: toExportFingerprint({ name: 'hero', document: before }) } });
+        await marks.start();
+        marks.keepMarks([change]);
+        await new Promise((resolve) => setImmediate(resolve));
+        assert.equal(state.writes[state.writes.length - 1].gone, 'x');
+    });
+});

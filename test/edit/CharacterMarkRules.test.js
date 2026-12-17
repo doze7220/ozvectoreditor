@@ -8,6 +8,7 @@ import {
     toExportFingerprint,
     readExportedFingerprints,
     isCharacterUnexported,
+    carryExportedFingerprint,
     listUnexportedCharacters
 } from '../../js/edit/CharacterMarkRules.js';
 
@@ -89,5 +90,23 @@ describe('listUnexportedCharacters', () => {
     });
     it('印が無ければ空', () => {
         assert.deepEqual(listUnexportedCharacters({ projects: [{ id: 'p', name: 'P' }], listProjectDocuments: () => [{ id: 'x', name: 'x' }], isUnexported: () => false }), []);
+    });
+});
+
+describe('carryExportedFingerprint', () => {
+    it('控えが無ければ控えを置かない（印のまま）', () => {
+        assert.equal(carryExportedFingerprint({ exported: undefined, before: 'b', after: 'a' }), undefined);
+    });
+    it('控えが書き直す前と同じなら、書き直した後の指紋にする（印が無いまま）', () => {
+        assert.equal(carryExportedFingerprint({ exported: 'b', before: 'b', after: 'a' }), 'a');
+    });
+    it('印があり、控えが書き直した後と同じなら、控えを消して印を残す', () => {
+        assert.equal(carryExportedFingerprint({ exported: 'a', before: 'b', after: 'a' }), undefined);
+    });
+    it('印があり、どちらとも違えば控えのまま', () => {
+        assert.equal(carryExportedFingerprint({ exported: 'x', before: 'b', after: 'a' }), 'x');
+    });
+    it('前後が同じ指紋で控えも同じなら、そのまま', () => {
+        assert.equal(carryExportedFingerprint({ exported: 'b', before: 'b', after: 'b' }), 'b');
     });
 });

@@ -6,6 +6,7 @@ import {
     toExportFingerprint,
     readExportedFingerprints,
     isCharacterUnexported,
+    carryExportedFingerprint,
     listUnexportedCharacters
 } from './CharacterMarkRules.js';
 
@@ -43,6 +44,14 @@ import {
  *
  * ■ 控えの絞り込み
  *   - 書くときは、今ある記録（`listDocuments`）と今回の記録の識別子だけに絞る（消したキャラクターの控えを残さないため）。
+ *
+ * ■ 自動の書き直し（`keepMarks`）
+ *   - 利用者の操作ではない中身の書き直し（絵が無いパーツを後からつなぐ、など）の前後で、印の有無を変えない。呼ぶ側は `isLoaded()` が真のときだけ呼ぶ（読み終える前は何もせず `false`。つなぐ前の印の有無が分からないため）。
+ *   - 手当ての仕方：指紋の比べ方は変えず、控えのほうを付け直す（`CharacterMarkRules.carryExportedFingerprint` の表）。
+ *     指紋（名前と `parts`。`canvasId`・`canvasName` を含む）の比べ方を変えると、名前を変える・取り消して書き出した時点へ戻る、などの付く・外れる条件を全部確かめ直すことになり、
+ *     `canvasId` を比べから外すと「名前は同じで別のキャンバスへつながった」ことを区別できなくなる。
+ *   - `markExported` で付け直さない理由：書き直す前に印があったキャラクターの印まで外してしまうため（`keepMarks` は印があったときは控えを替えない）。
+ *   - 書くときの控えの絞り込みはしない（一覧の読み込み中に呼ばれても、まだ一覧に無い記録の控えを消さないため）。
  *
  * 依存の制約:
  *   - import は `CharacterMarkRules` だけ。保存先・一覧は注入で受ける。DOM に触れない。
@@ -174,6 +183,52 @@ export class CharacterExportMarks {
             this.#hasUnwrittenMarks = true;
         }
         this.#notifyChange();
+    }
+
+    /**
+     * 控えを保存先から読み終えたか（失敗して控え無しで続けるときも真）。
+     * @returns {boolean}
+     */
+    isLoaded() {
+        return this.#loaded;
+    }
+
+    /**
+     * 自動の書き直しの前後で、印の有無を変えないように控えを付け直す（決め方は `CharacterMarkRules.carryExportedFingerprint`）。
+     * 読み終える前は何もせず `false`。控えを変えたら、保存先へ全体を書き（`markExported` と同じ鎖・待たない・失敗は `console.warn`）、通知する。
+     * 控えの絞り込みはしない。
+     * @param {Array<{id: string, name: string, before: Object, after: Object}>} changes - 書き直した記録（`before`・`after` は書き直しの前後の中身）
+     * @returns {boolean} 控えを変えたか
+     */
+    keepMarks(changes) {
+        if (!this.#loaded || !Array.isArray(changes)) {
+            return false;
+        }
+        let changed = false;
+        for (const change of changes) {
+            const exported = this.#fingerprints.get(change.id);
+            const next = carryExportedFingerprint({
+                exported,
+                before: toExportFingerprint({ name: change.name, document: change.before }),
+                after: toExportFingerprint({ name: change.name, document: change.after })
+            });
+            if (next === exported) {
+                continue;
+            }
+            if (next === undefined) {
+                this.#fingerprints.delete(change.id);
+            } else {
+                this.#fingerprints.set(change.id, next);
+            }
+            changed = true;
+        }
+        if (!changed) {
+            return false;
+        }
+        const snapshot = Object.fromEntries(this.#fingerprints);
+        this.#chain = this.#chain.then(() => this.#write(snapshot));
+        this.#notifyChange();
+        return true;
     }
 
     /**

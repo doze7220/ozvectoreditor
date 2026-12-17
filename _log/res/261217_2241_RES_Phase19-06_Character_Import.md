@@ -314,7 +314,7 @@
         *   設計6のとおり `resolveImportedPartLinks`・`linkMissingParts` を足す（比べ方は引数の `toNameKey`。表の形の JSDoc。引数を書き換えない）。先頭の責務定義（3行以内・import は `CanvasTreeRules` だけ）を直す。
         *   テスト：設計19の `CharacterCanvasRules` の項。
 
-*   [ ] タスク5: 印の有無を変えない控えの付け直し（`CharacterMarkRules`・`CharacterExportMarks`）
+*   [x] タスク5: 印の有無を変えない控えの付け直し（`CharacterMarkRules`・`CharacterExportMarks`）
     *   **監査** : あり（印の状態の持ち主への新しい口）
     *   **対象ファイル** :
         *   `./js/edit/CharacterMarkRules.js` : 更新
@@ -492,7 +492,10 @@
 
 ### タスク5: 印の有無を変えない控えの付け直し（`CharacterMarkRules`・`CharacterExportMarks`）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/edit/CharacterMarkRules.js`：`carryExportedFingerprint({ exported, before, after })` を追加（表の形の JSDoc。指紋の比べ方は変えていない）。
+    *   `js/edit/CharacterExportMarks.js`：`isLoaded()`・`keepMarks(changes)` を追加（読み終える前は何もせず `false`、控えを変えたら `markExported` と同じ鎖で全体を書き、通知。絞り込みなし）。クラスの JSDoc に「■ 自動の書き直し」（手当ての仕方を選んだ理由）を追加。
+    *   テスト：`CharacterMarkRules.test.js` に `carryExportedFingerprint` の表、`CharacterExportMarks.test.js` に `isLoaded`・`keepMarks`（読み込み前・印が無い→無い・ある→ある・控え無しは変えない・書き込みと通知・絞り込まない）を追加。
+    *   `node --test`：7740件 fail 0、`node tools/check-rules.js`：終了コード0。
 
 ### タスク6: キャラクターの一覧の口（`CharacterLibrary`：名前の確かめ・ファイルから作る・上書きする）
 *   **作業内容** :

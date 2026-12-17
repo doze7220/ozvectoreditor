@@ -71,6 +71,28 @@ export function isCharacterUnexported({ record, fingerprints, loaded }) {
 }
 
 /**
+ * 自動の書き直し（絵が無いパーツのつなぎ直しなど、利用者の操作ではない中身の書き換え）の前後で、印の有無を変えない新しい控えを求める。
+ * 指紋の比べ方（`toExportFingerprint`・`isCharacterUnexported`）は変えずに、控えのほうを付け直して印の有無を保つ。
+ * | 今の控え `exported` | 新しい控え |
+ * | --- | --- |
+ * | 無い（印がある） | `undefined`（控えを置かない。印のまま） |
+ * | 書き直す前の指紋 `before` と同じ（印が無かった） | `after`（書き直した後も印が無い） |
+ * | `before` と違い、`after` と同じ（印があったが、書き直しで控えと同じになる） | `undefined`（控えを消して印を残す） |
+ * | `before` とも `after` とも違う（印があった） | `exported` のまま（印のまま） |
+ * @param {Object} params - 材料
+ * @param {string|undefined} params.exported - 今の控え（無ければ `undefined`）
+ * @param {string} params.before - 書き直す前の名前と中身の指紋
+ * @param {string} params.after - 書き直した後の名前と中身の指紋
+ * @returns {string|undefined} 新しい控え。`undefined` は控えを消す（置かない）
+ */
+export function carryExportedFingerprint({ exported, before, after }) {
+    if (exported === undefined) return undefined;
+    if (exported === before) return after;
+    if (exported === after) return undefined;
+    return exported;
+}
+
+/**
  * 消去の確認に並べる、印のあるキャラクターを求める（引数は書き換えない）。
  * 並びは、プロジェクトの順 → 各プロジェクトの中は `listProjectDocuments` が返した並びのまま
  * （並べ直さない。キャラクターの並びの持ち主は `CharacterListRules`。名前順はそれが決める）。
