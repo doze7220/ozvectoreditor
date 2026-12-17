@@ -244,7 +244,7 @@
         *   `ShapeExtentReader.getShapesBounds(shapes)`（`SpriteSerializer.computeShapesBounds(shapes)`。線を含む。空なら `null`）を足し、先頭の責務定義とクラスの JSDoc に「渡された図形の外枠」を足す。
         *   テスト：`buildCanvasArt`（見えている図形だけ・隠しただけ→`empty`・切り抜き・複合パス・不透明度のフォルダの材料が `buildDrawUnits` と同じ・外枠は注入の結果）。`CanvasArtCache`（一覧が読み込み中→`loading` で控えない、一覧に無い→`missing`、開いているキャンバスは `readCanvasDocument` を呼ばず `getOpenItems` から、ほかは `loading` → 読めたら `ready`・`null`/`ok` が偽で `missing`・見える図形0個で `empty` と通知、同じ識別子を何回引いても読み出しは1回、`handleModeChange(true)` で読み直す・偽では何もしない、作り直しの前に始めた読み出しの結果を捨てる、一覧から消えたら `missing`）。`getShapesBounds` の値が `computeShapesBounds` と同じ。
 
-*   [ ] タスク4: パーツを描く（`CharacterPartRenderer`）と `CanvasManager.render` の描く物の口
+*   [x] タスク4: パーツを描く（`CharacterPartRenderer`）と `CanvasManager.render` の描く物の口
     *   **監査** : あり（新しいレンダラーと描画層の口）
     *   **対象ファイル** :
         *   `./js/core/CharacterPartRenderer.js` : 新規
@@ -410,7 +410,11 @@
 
 ### タスク4: パーツを描く（`CharacterPartRenderer`）と `CanvasManager.render` の描く物の口
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/core/CharacterPartRenderer.js` 新規：`drawCharacterParts`・`drawPlacementPreview`・`PLACEMENT_PREVIEW_OPACITY`（50）・内部の印の描き方（`drawMissingMark`・`drawEmptyMark`）。import は `DrawUnitRenderer`・`OpacityLayerRenderer`・`CharacterPartRules`（`computePartTransform`・`computePartMarkRect`）・`CanvasArtRules`（`CANVAS_ART_STATUS`）だけ。パーツの型は `io/CharacterSerializer` を型参照せず読む項目だけを書いた。
+    *   `js/core/CanvasManager.js`：`render` に `drawContent`（省略時・関数でなければ何もしない）を足し、軸線・原点マークの後・描く単位の前に `save` → `drawContent(this.ctx)` → `restore`。JSDoc の描画順・引数に追記。
+    *   `js/core/OpacityLayerRenderer.js`：JSDoc の「使う所」に `CharacterPartRenderer` を足した。
+    *   `test/core/CharacterPartRenderer.test.js` 新規（手順・save/restore の対・隠した・loading・並び・missing・empty・薄い絵）。
+    *   `node --test` fail 0（7257件）、`node tools/check-rules.js` 終了コード0。
 
 ### タスク5: 置くキャンバスの並び・使っているキャラクター・確認の文・名前の控えの規則（`CharacterCanvasRules`）
 *   **作業内容** :
@@ -473,4 +477,5 @@
 *   **目視で確かめてほしい所**：薄い絵の濃さ（50%）、「絵が無い」印（赤の破線の四角と名前）と空の印（灰色の点線の四角）の見分け、白・黒の背景での見え方、右の列の2枚のパネルの初めの高さ（「キャラクター」は5行、「キャンバス」が余り）、引いている間の一覧の行の薄さ。
 *   **当たりの許容誤差**：ベクターエディタの選択のツールの `inputTracker.hitTolerance`（5px）を注入で使う。輪郭の線の近く・塗った内側の判定は `PointHitRules.classifyPointHit` に見えている図形全部（ロックされた図形を含む。パーツの絵として見えるため）を渡す。
 *   **外枠の形（タスク2）**：絵の控えの `bounds` と `computePartsBounds`・`transformPartBounds` の外枠は、`SpriteSerializer` の `SpriteBounds` と同じ `{minX, minY, maxX, maxY}`（`CanvasArtRules` の typedef `CanvasArtBounds`。`io/` を型参照しないため写して書いた）。`computePartMarkRect` だけは計画どおり `{x, y, width, height}`。後のタスク（`computeFitView`・`CharacterPartRenderer`）はこの形を使うこと。
+*   **印の描き方（タスク4）**：`drawCharacterParts`・`drawPlacementPreview` の `options` は `{resolveArt, viewScale, measureShapeBounds, measureGroupBounds, markColors: {missing, empty}}`（typedef `PartDrawOptions`）。名前の文字は四角の下端の下に `2 / viewScale` のすき間を空け、`textBaseline = 'top'`・中央寄せ・`11 / viewScale` px の `sans-serif`（すき間と書体は計画に無い目安の値。目視で確かめてほしい）。`CanvasManager.render` の `drawContent` は `typeof === 'function'` のときだけ呼ぶ。
 *   **絵の控えの扱い（タスク3）**：`CanvasArtCache.syncCanvases` は一覧が読み込み中の間は控えを捨てない（`canvases` が空のため。`resolve` は `loading` を返す）。`resolve` の未読の読み出しは識別子ごとの札で重複を防ぐ（同じ識別子は1回）。組み立てで例外が出たときは `console.warn` して `MISSING_ART` にする。開いているキャンバスの控えは `handleModeChange(true)` まで作り直さない（キャラクターエディタの間は絵が変わらない前提）。`main.js` の配線（タスク9）では `syncCanvases` を初めに1回呼ぶこと（呼ぶまで `loading`）。

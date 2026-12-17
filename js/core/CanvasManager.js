@@ -280,6 +280,7 @@ export class CanvasManager {
      * 描画の既知の制約：線なしの塗りどうしが辺を共有すると、座標をぴったり合わせてもアンチエイリアスで境目にごく薄い線が見える
      * （ズームしても幅は画面上1px程度。座標がずれていた場合のすき間はズームするほど広がる）。
      * 描画順：背景の塗り → 下絵（`underlay`があれば。不透明度を掛けて画像を描く。アウトライン表示・背景の黒でもそのまま描く）→ 背景グリッド（showGridが偽なら省略） → 軸線・原点マーク
+     * → (0)呼び出し側が渡す描く物（`drawContent`があれば。`save`→`drawContent(ctx)`→`restore`。軸線・原点マークの後・描く単位の前）
      * → (1)描く単位ごとの描画（`buildDrawUnits(shapes, compoundPaths, groupLayers, clipLayers)`のいちばん外の単位ごと）。
      *   `focusShapeIds`が`null`でなければ、`splitDimRuns`が薄くするとした続けて並ぶ単位を`drawWithOpacity`で`DIM_UNSELECTED_OPACITY`%をかけてまとめて描き
      *   （範囲は見えている範囲。アウトライン表示でも同じ）、その後にその単位のホバーの強調を描く。薄くしない単位は今のまま。描画順（重なり順）は変わらない。
@@ -304,6 +305,8 @@ export class CanvasManager {
      * 頂点のハンドルを全図形の描画後にまとめて描くのは、複数選択時に前面の図形が背面図形のハンドルを覆い隠さないためである。
      * @param {Array<Object>} shapes - draw(ctx) / drawOutline(ctx, viewScale, color) / drawHover(ctx, viewScale) メソッドを持つ図形オブジェクトの配列
      * @param {Object} [state] - 描画状態
+     * @param {function(CanvasRenderingContext2D): void} [state.drawContent] - 呼び出し側が描く物（何を描くかは知らない）。
+     *     軸線・原点マークの後・描く単位の前に、`save`と`restore`で挟んで呼ぶ。呼ぶときの描画変換は「dpr × ビュー変換」（ワールド座標）。省略時は何もしない
      * @param {Array<Object>} [state.compoundPaths] - 効いている複合パス（`CompoundPathRules`の`CompoundPath`の配列）。中の図形は`shapes`の中のインスタンスで引く。省略時は空（複合パスの単位は作らない）
      * @param {string|null} [state.hoveredId] - ホバー中の図形id（単一）。一致する図形の drawHover(ctx, viewScale) を追加で呼び出す
      * @param {Array<{shapeId: string, handles: Array<{x: number, y: number, selected: boolean}>}>} [state.vertexHandles] -
@@ -357,7 +360,7 @@ export class CanvasManager {
      *     作るのは`DimUnselectedRules.resolveFocusShapeIds`で、値は引数で受け取りモデル・表示の状態を持たない。
      *     背景・下絵・グリッド・原点・点が入る位置の印・ヒゲ・頂点のハンドル・外枠・グラデーションのハンドル・フリーハンドの跡・作成中の図形・線を引いている途中の点・吸い付きの表示・選択矩形・ホバーの強調は薄くしない
      */
-    render(shapes, { hoveredId = null, draftShape = null, selectionRect = null, view = DEFAULT_VIEW, snapPoint = null, snapPointVertex = false, outline = false, darkBackground = false, showGrid = true, vertexHandles = [], draftVertexHandles = [], scaleFrame = null, compoundPaths = [], gradientHandles = null, gradientDrawLine = null, shapeOpacities = new Map(), measureShapeBounds = () => null, groupLayers = [], measureGroupBounds = () => null, clipLayers = [], underlay = null, underlayFrameColor = '', bezierHandles = [], bezierHandleColor = '', vertexHandleColor = '', insertionMarker = null, insertionMarkerColor = '', focusShapeIds = null, freehandTrace = null } = {}) {
+    render(shapes, { hoveredId = null, draftShape = null, selectionRect = null, view = DEFAULT_VIEW, snapPoint = null, snapPointVertex = false, outline = false, darkBackground = false, showGrid = true, vertexHandles = [], draftVertexHandles = [], scaleFrame = null, compoundPaths = [], gradientHandles = null, gradientDrawLine = null, shapeOpacities = new Map(), measureShapeBounds = () => null, groupLayers = [], measureGroupBounds = () => null, clipLayers = [], underlay = null, underlayFrameColor = '', bezierHandles = [], bezierHandleColor = '', vertexHandleColor = '', insertionMarker = null, insertionMarkerColor = '', focusShapeIds = null, freehandTrace = null, drawContent = null } = {}) {
         const dpr = this.#pixelRatio;
         const scheme = darkBackground ? COLOR_SCHEMES.dark : COLOR_SCHEMES.light;
 
@@ -387,6 +390,13 @@ export class CanvasManager {
 
         // 3-2. 軸線・原点マーク（グリッドの前面・図形の背面。グリッドを隠していても描く）
         this.#drawOrigin(view, scheme);
+
+        // 3-3. 呼び出し側が渡す描く物（軸線・原点マークの後・描く単位の前。何を描くかは知らない）
+        if (typeof drawContent === 'function') {
+            this.ctx.save();
+            drawContent(this.ctx);
+            this.ctx.restore();
+        }
 
         // 4. 描く単位ごとに、`splitDimRuns`が分けた続けて並ぶ単位の並びごとに描画する（図形1つ＝各Shapeの通常描画（アウトライン表示ならアウトライン描画）、複合パス＝1つのパス、不透明度が100%未満のフォルダの入れ子＝`group`の単位、切り抜きのフォルダの入れ子＝`clip`の単位）。
         //    薄くしない並び（`focusShapeIds`が`null`のときはすべて）は今のまま、薄くする並びは`#drawDimmedRun`でまとめて薄く描く。
