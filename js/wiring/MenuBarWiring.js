@@ -14,9 +14,20 @@ import { MENU_DEFINITIONS, resolveMenuItemStates } from '../core/MenuItemRules.j
 import { ShapeOrderOperation } from '../edit/ShapeOrderRules.js';
 
 /**
+ * メニューの定義と項目の状態の照会の差し替え（キャラクターエディタのメニュー用。省くと今のベクターエディタの定義と照会）。
+ * @typedef {Object} MenuItemSource
+ * @property {ReadonlyArray<import('../palette/MenuBar.js').MenuBarMenu>} menus メニューの定義（`MENU_DEFINITIONS`と同じ形）
+ * @property {() => Object<string, {enabled: boolean, checked: boolean}>} resolveItemStates 全項目の状態を求める関数（項目idごと）
+ * @property {(callback: () => void) => void} onChange 項目の状態が変わりうる通知の購読（開いている間だけ描き直す）
+ */
+
+/**
  * `MenuBarWiring`のコンストラクタのオプション。
  * @typedef {Object} MenuBarWiringOptions
- * @property {HTMLElement} hostElement `header#toolbar`（中の`#menu-bar`・`#menu-backdrop`を`MenuBar`が解決する）
+ * @property {HTMLElement} hostElement `header#toolbar`（中のメニューバー・覆いを`MenuBar`が解決する）
+ * @property {string} [barSelector] メニューバーのセレクタ（省くと`#menu-bar`。`MenuBar`へ渡す）
+ * @property {string} [backdropSelector] 覆いのセレクタ（省くと`#menu-backdrop`。`MenuBar`へ渡す）
+ * @property {MenuItemSource} [itemSource] メニューの定義と項目の状態の照会の差し替え。あるときは、`model`から`hasUnderlay`までの照会と`canvasFileOperations`・`canToggleCompound`・`hasUnderlay`は要らない
  * @property {import('../core/VectorModel.js').VectorModel} model 作成途中の図形・見えている図形の照会（`getDraftShape()`・`getVisibleShapes()`）
  * @property {import('../core/HistoryManager.js').HistoryManager} historyManager 取り消し・やり直しの照会（`canUndo()`・`canRedo()`）
  * @property {import('../core/InputTracker.js').InputTracker} inputTracker 削除の照会（`canDeleteSelectionOrVertices()`）・今の操作モードの照会（`getMode()`）
@@ -28,16 +39,20 @@ import { ShapeOrderOperation } from '../edit/ShapeOrderRules.js';
  * @property {import('../edit/ShapeOrderEditor.js').ShapeOrderEditor} shapeOrderEditor `canApply(operation)`の照会
  * @property {import('../edit/TransformInputEditor.js').TransformInputEditor} transformInputEditor `getTransformView()`の照会（反転の押せる/押せない）
  * @property {import('../core/DisplayState.js').DisplayState} displayState `getState()`の照会（「表示」メニューの✓）
- * @property {import('../edit/CanvasFileOperations.js').CanvasFileOperations} canvasFileOperations `getState()`の照会と`onChange`の購読
+ * @property {import('../edit/CanvasFileOperations.js').CanvasFileOperations} canvasFileOperations `getState()`の照会と`onChange`の購読（`itemSource`が無いときだけ）
  * @property {() => boolean} isDragging ドラッグ中か（真の間はメニューを開かない）
- * @property {() => boolean} canToggleCompound 複合パスの切り替えを受理するかの照会
- * @property {() => boolean} hasUnderlay 開いているキャンバスに下絵があるかの照会（「下絵を外す」の押せる/押せない）
+ * @property {() => boolean} canToggleCompound 複合パスの切り替えを受理するかの照会（`itemSource`が無いときだけ）
+ * @property {() => boolean} hasUnderlay 開いているキャンバスに下絵があるかの照会（「下絵を外す」の押せる/押せない。`itemSource`が無いときだけ）
  * @property {(action: string, arg?: *) => *} runShortcutAction キーと同じ注入の関数（`KeyboardShortcuts`へ渡すものと同じ）を名前で呼ぶ関数
  * @property {Object<string, () => *>} commands `command`を持つ項目の処理（`MENU_DEFINITIONS`の`command`の名前の関数）
  */
 
 /**
  * メニューバーの配線。生成時に`MenuBar`を作って初期表示を描き、押下・ホバーを規則に通して開閉の状態へ反映する。
+ *
+ * ■ 2つのメニューバー
+ * - ベクターエディタ用（`#menu-bar`。既定）とキャラクターエディタ用（`#character-menu-bar`。`barSelector`・`backdropSelector`・`itemSource`を渡す）で、同じクラスを2つ作る。
+ *   開閉・外の押下・項目の押下の手順は共通で、違うのはメニューの定義と項目の状態の照会（`itemSource`）だけ。新しい値を省いたときの動きは変わらない。
  *
  * ■ 置き場所
  * - `wiring/DisplayWiring`・`wiring/SidePanelWiring`と同じく、購読（`canvasFileOperations.onChange`）・DOMの取得（UI部品`MenuBar`の生成）・規則の結果の受け渡しと開閉の状態の
@@ -66,23 +81,32 @@ export class MenuBarWiring {
     #options;
     /** @type {MenuBar} メニューバーのDOM部品 */
     #menuBar;
+    /** @type {ReadonlyArray<import('../palette/MenuBar.js').MenuBarMenu>} 使うメニューの定義（`itemSource`があればその`menus`、無ければ`MENU_DEFINITIONS`） */
+    #menus;
     /** @type {string|null} 開いているメニューのid（閉じていれば`null`） */
     #openMenuId = null;
 
     /**
      * @param {MenuBarWiringOptions} options 注入する照会・関数
-     * @throws {Error} `isDragging`・`canToggleCompound`・`hasUnderlay`・`runShortcutAction`が関数でないとき、
-     *   または項目の`command`の名前に当たる関数が`commands`に無いとき
+     * @throws {Error} `isDragging`・`runShortcutAction`が関数でないとき、`itemSource`が無くて`canToggleCompound`・`hasUnderlay`が関数でないとき、
+     *   `itemSource`があって`menus`が配列でない・`resolveItemStates`・`onChange`が関数でないとき、または項目の`command`の名前に当たる関数が`commands`に無いとき
      */
     constructor(options) {
-        const { isDragging, canToggleCompound, hasUnderlay, runShortcutAction, commands } = options ?? {};
-        if (typeof isDragging !== 'function'
-            || typeof canToggleCompound !== 'function'
-            || typeof hasUnderlay !== 'function'
-            || typeof runShortcutAction !== 'function') {
-            throw new Error('MenuBarWiring: isDragging / canToggleCompound / hasUnderlay / runShortcutAction は関数である必要があります');
+        const { isDragging, canToggleCompound, hasUnderlay, runShortcutAction, commands, itemSource } = options ?? {};
+        if (typeof isDragging !== 'function' || typeof runShortcutAction !== 'function') {
+            throw new Error('MenuBarWiring: isDragging / runShortcutAction は関数である必要があります');
         }
-        for (const menu of MENU_DEFINITIONS) {
+        if (itemSource === undefined) {
+            if (typeof canToggleCompound !== 'function' || typeof hasUnderlay !== 'function') {
+                throw new Error('MenuBarWiring: canToggleCompound / hasUnderlay は関数である必要があります');
+            }
+        } else if (!Array.isArray(itemSource?.menus)
+            || typeof itemSource.resolveItemStates !== 'function'
+            || typeof itemSource.onChange !== 'function') {
+            throw new Error('MenuBarWiring: itemSource は menus（配列）・resolveItemStates・onChange（関数）を持つ必要があります');
+        }
+        this.#menus = itemSource?.menus ?? MENU_DEFINITIONS;
+        for (const menu of this.#menus) {
             for (const entry of menu.entries) {
                 if (entry.kind === 'item' && entry.command !== null && typeof commands?.[entry.command] !== 'function') {
                     throw new Error(`MenuBarWiring: commands.${entry.command} は関数である必要があります`);
@@ -91,7 +115,9 @@ export class MenuBarWiring {
         }
         this.#options = options;
         this.#menuBar = new MenuBar(options.hostElement, {
-            menus: MENU_DEFINITIONS,
+            menus: this.#menus,
+            barSelector: options.barSelector,
+            backdropSelector: options.backdropSelector,
             onMenuNamePress: (menuId) => this.#handleMenuNamePress(menuId),
             onMenuNameHover: (menuId) => this.#handleMenuNameHover(menuId),
             onItemPress: (itemId) => this.#handleItemPress(itemId),
@@ -100,11 +126,16 @@ export class MenuBarWiring {
         this.#menuBar.render({ openMenuId: null, itemStates: null });
         // 読み込みの完了・ファイルの読み取りの終わりでファイルの項目が変わるため、開いている間だけ描き直す
         // （ほかの項目は開いている間に変わらない前提：Esc以外のキーと覆いで編集が止まるため）
-        options.canvasFileOperations.onChange(() => {
+        const handleChange = () => {
             if (this.#openMenuId !== null) {
                 this.#render();
             }
-        });
+        };
+        if (itemSource === undefined) {
+            options.canvasFileOperations.onChange(handleChange);
+        } else {
+            itemSource.onChange(handleChange);
+        }
     }
 
     /**
@@ -165,7 +196,7 @@ export class MenuBarWiring {
      * @returns {void}
      */
     #handleItemPress(itemId) {
-        const states = resolveMenuItemStates(this.#collectFacts());
+        const states = this.#resolveStates();
         const { run, openMenuId } = resolveItemPress({
             openMenuId: this.#openMenuId,
             enabled: states[itemId]?.enabled === true
@@ -186,7 +217,7 @@ export class MenuBarWiring {
      * @returns {void}
      */
     #runItem(itemId) {
-        for (const menu of MENU_DEFINITIONS) {
+        for (const menu of this.#menus) {
             for (const entry of menu.entries) {
                 if (entry.kind !== 'item' || entry.id !== itemId) continue;
                 if (entry.command !== null) {
@@ -216,8 +247,18 @@ export class MenuBarWiring {
     #render() {
         this.#menuBar.render({
             openMenuId: this.#openMenuId,
-            itemStates: this.#openMenuId === null ? null : resolveMenuItemStates(this.#collectFacts())
+            itemStates: this.#openMenuId === null ? null : this.#resolveStates()
         });
+    }
+
+    /**
+     * 全項目の状態を求める（`itemSource`があればその`resolveItemStates`、無ければ照会を集めて`resolveMenuItemStates`で求める）。
+     * @returns {Object<string, {enabled: boolean, checked: boolean}>} 項目idごとの状態
+     */
+    #resolveStates() {
+        return this.#options.itemSource === undefined
+            ? resolveMenuItemStates(this.#collectFacts())
+            : this.#options.itemSource.resolveItemStates();
     }
 
     /**

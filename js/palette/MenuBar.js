@@ -36,6 +36,8 @@
  * @property {(menuId: string) => *} onMenuNameHover メニューの名前にマウスが入ったとき
  * @property {(itemId: string) => *} onItemPress 項目が押されたとき（押せない項目では呼ばれない）
  * @property {() => *} onOutsidePress メニューを開いている間に外（覆い・メニューバーの名前でもプルダウンでもない所）が押されたとき
+ * @property {string} [barSelector] `hostElement`の中でメニューの置き場を探すセレクタ（省くと`#menu-bar`。キャラクターエディタは`#character-menu-bar`）
+ * @property {string} [backdropSelector] `hostElement`の中で覆いを探すセレクタ（省くと`#menu-backdrop`。キャラクターエディタは`#character-menu-backdrop`）
  */
 
 /**
@@ -52,10 +54,10 @@ const CHECK_MARK = '✓';
  * メニューバーのDOM部品。
  *
  * ■ 構成
- * - `hostElement`（`header#toolbar`）の中の`#menu-bar`へ、メニューごとに`div.menu`（名前の`button.menu-name`と
+ * - `hostElement`（`header#toolbar`）の中の`#menu-bar`（`barSelector`で替えられる。キャラクターエディタは`#character-menu-bar`。同じ部品を2つ作る）へ、メニューごとに`div.menu`（名前の`button.menu-name`と
  *   プルダウンの`div.menu-dropdown`）を作る。項目は`button.menu-item`（✓の`span.menu-item-check`・名前の
  *   `span.menu-item-label`・キーの`span.menu-item-key`）、区切りは`div.menu-separator`。
- * - `#menu-backdrop`（覆い）は`hostElement`の中にあるものを使う。メニューの名前・項目に`aria-checked`は付けない。
+ * - `#menu-backdrop`（覆い。`backdropSelector`で替えられる）は`hostElement`の中にあるものを使う。メニューの名前・項目に`aria-checked`は付けない。
  *   `aria-pressed`も付けない（付けると`FocusKeyYieldRules`の`isToggleButtonElement`が真になり、フォーカス中の
  *   `Space`がパンにならなくなるため）。
  *
@@ -104,7 +106,10 @@ export class MenuBar {
      * @throws {Error} コールバックが関数でないとき
      */
     constructor(hostElement, options) {
-        const { menus, onMenuNamePress, onMenuNameHover, onItemPress, onOutsidePress } = options ?? {};
+        const {
+            menus, onMenuNamePress, onMenuNameHover, onItemPress, onOutsidePress,
+            barSelector = '#menu-bar', backdropSelector = '#menu-backdrop'
+        } = options ?? {};
         if (typeof onMenuNamePress !== 'function'
             || typeof onMenuNameHover !== 'function'
             || typeof onItemPress !== 'function'
@@ -113,10 +118,10 @@ export class MenuBar {
         }
         this.#hostElement = hostElement ?? null;
         this.#options = options;
-        this.#menuBarElement = this.#hostElement?.querySelector('#menu-bar') ?? null;
-        this.#backdropElement = this.#hostElement?.querySelector('#menu-backdrop') ?? null;
+        this.#menuBarElement = this.#hostElement?.querySelector(barSelector) ?? null;
+        this.#backdropElement = this.#hostElement?.querySelector(backdropSelector) ?? null;
         if (!this.#menuBarElement || !this.#backdropElement) {
-            console.warn('MenuBar: #menu-bar / #menu-backdrop が見つからないためメニューバーを配線しません');
+            console.warn(`MenuBar: ${barSelector} / ${backdropSelector} が見つからないためメニューバーを配線しません`);
             this.#menuBarElement = null;
             this.#backdropElement = null;
             return;

@@ -1,0 +1,146 @@
+/**
+ * 責務：core/CharacterMenuItemRulesのキャラクターエディタのメニューの定義（項目・順・区切り）と、項目の押せる/押せない・✓を検証する。
+ * 共通の項目の名前・キー・titleがベクターエディタの定義と同じことも確かめる。
+ */
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { CHARACTER_MENU_DEFINITIONS, resolveCharacterMenuItemStates } from '../../js/core/CharacterMenuItemRules.js';
+import { MENU_DEFINITIONS, isCanvasManageLocked, resolveMenuItemStates } from '../../js/core/MenuItemRules.js';
+
+/** ベクターエディタの全項目のidごとの定義。 @type {Map<string, Object>} */
+const VECTOR_ITEMS = new Map(
+    MENU_DEFINITIONS.flatMap((menu) => menu.entries.filter((entry) => entry.kind === 'item')).map((entry) => [entry.id, entry]),
+);
+
+/**
+ * loading・busy・canManageの8通りの組み合わせ。
+ * @returns {Array<{loading: boolean, busy: boolean, canManage: boolean}>} 8通り
+ */
+function allStates() {
+    const states = [];
+    for (const loading of [false, true]) {
+        for (const busy of [false, true]) {
+            for (const canManage of [false, true]) {
+                states.push({ loading, busy, canManage });
+            }
+        }
+    }
+    return states;
+}
+
+/**
+ * 表示の状態の値を作る。
+ * @param {Object} [overrides] 上書きする値
+ * @returns {Object} displayState.getState()の6つ
+ */
+function createDisplay(overrides = {}) {
+    return { outline: false, darkBackground: false, gridVisible: false, underlayVisible: false, dimUnselected: false, floatWindowsVisible: true, ...overrides };
+}
+
+const OPEN = { loading: false, busy: false, canManage: true };
+
+describe('CHARACTER_MENU_DEFINITIONS 項目の定義', () => {
+    it('メニューは2つで、id・名前・順がファイル・表示', () => {
+        assert.deepEqual(CHARACTER_MENU_DEFINITIONS.map((menu) => [menu.id, menu.label]), [['file', 'ファイル'], ['view', '表示']]);
+    });
+
+    it('項目のid・名前・順と区切りの位置が、ファイル：新規キャラクター・区切り・保存データをすべて消去する、表示：背景（黒）・グリッド・区切り・拡大・縮小・表示のリセット・区切り・パネルを隠す', () => {
+        const actual = CHARACTER_MENU_DEFINITIONS.map((menu) => menu.entries.map((entry) => (entry.kind === 'separator' ? '-' : [entry.id, entry.label])));
+        assert.deepEqual(actual, [
+            [['newCharacter', '新規キャラクター'], '-', ['eraseSavedData', '保存データをすべて消去する']],
+            [['background', '背景（黒）'], ['grid', 'グリッド'], '-', ['zoomIn', '拡大'], ['zoomOut', '縮小'], ['resetView', '表示のリセット'], '-', ['hidePanels', 'パネルを隠す']],
+        ]);
+    });
+
+    it('新規キャラクターはcommandがcreateCharacterで、キー・title・✓を持たない', () => {
+        const entry = CHARACTER_MENU_DEFINITIONS[0].entries[0];
+        assert.equal(entry.command, 'createCharacter');
+        assert.equal(entry.keyLabel, null);
+        assert.equal(entry.keyAction, null);
+        assert.equal(entry.title, null);
+        assert.equal(entry.checkable, false);
+    });
+
+    it('共通の項目は、ベクターエディタの同じidの項目と同じ定義（名前・キー・title・command）', () => {
+        let checked = 0;
+        for (const menu of CHARACTER_MENU_DEFINITIONS) {
+            for (const entry of menu.entries) {
+                if (entry.kind !== 'item' || entry.id === 'newCharacter') continue;
+                assert.deepEqual(entry, VECTOR_ITEMS.get(entry.id), entry.id);
+                checked += 1;
+            }
+        }
+        assert.equal(checked, 7);
+    });
+
+    it('定義は凍結されている', () => {
+        assert.equal(Object.isFrozen(CHARACTER_MENU_DEFINITIONS), true);
+        for (const menu of CHARACTER_MENU_DEFINITIONS) {
+            assert.equal(Object.isFrozen(menu), true);
+            assert.equal(Object.isFrozen(menu.entries), true);
+            for (const entry of menu.entries) {
+                assert.equal(Object.isFrozen(entry), true);
+            }
+        }
+    });
+});
+
+describe('resolveCharacterMenuItemStates', () => {
+    it('全項目のidを持つ', () => {
+        const states = resolveCharacterMenuItemStates({ fileState: OPEN, display: createDisplay(), characterState: OPEN });
+        assert.deepEqual(Object.keys(states), ['newCharacter', 'eraseSavedData', 'background', 'grid', 'zoomIn', 'zoomOut', 'resetView', 'hidePanels']);
+    });
+
+    it('新規キャラクターは、キャラクターの状態の8通りで、isCanvasManageLockedが偽のときだけ押せる', () => {
+        for (const characterState of allStates()) {
+            const states = resolveCharacterMenuItemStates({ fileState: OPEN, display: createDisplay(), characterState });
+            assert.equal(states.newCharacter.enabled, !isCanvasManageLocked(characterState), JSON.stringify(characterState));
+            assert.equal(states.newCharacter.enabled, !characterState.loading && !characterState.busy && characterState.canManage, JSON.stringify(characterState));
+            assert.equal(states.newCharacter.checked, false);
+        }
+    });
+
+    it('新規キャラクターは、ベクターエディタ側の状態（fileState）に左右されない', () => {
+        for (const fileState of allStates()) {
+            const states = resolveCharacterMenuItemStates({ fileState, display: createDisplay(), characterState: OPEN });
+            assert.equal(states.newCharacter.enabled, true, JSON.stringify(fileState));
+        }
+    });
+
+    it('保存データをすべて消去するは、fileStateの8通りで、resolveMenuItemStatesと同じ値（キャラクターの状態は見ない）', () => {
+        for (const fileState of allStates()) {
+            const expected = resolveMenuItemStates({ fileState, display: createDisplay() }).eraseSavedData;
+            for (const characterState of allStates()) {
+                const states = resolveCharacterMenuItemStates({ fileState, display: createDisplay(), characterState });
+                assert.deepEqual(states.eraseSavedData, expected, JSON.stringify(fileState));
+            }
+        }
+    });
+
+    it('背景・グリッド・拡大・縮小・表示のリセット・パネルを隠すは、どの状態でも押せる', () => {
+        for (const characterState of allStates()) {
+            const states = resolveCharacterMenuItemStates({ fileState: { loading: true, busy: true, canManage: false }, display: createDisplay(), characterState });
+            for (const id of ['background', 'grid', 'zoomIn', 'zoomOut', 'resetView', 'hidePanels']) {
+                assert.equal(states[id].enabled, true, id);
+            }
+        }
+    });
+
+    it('✓は、背景（黒）・グリッド・パネルを隠すだけが表示の状態に従い、ほかは偽', () => {
+        const off = resolveCharacterMenuItemStates({ fileState: OPEN, display: createDisplay(), characterState: OPEN });
+        assert.deepEqual(Object.entries(off).filter(([, state]) => state.checked).map(([id]) => id), []);
+        const on = resolveCharacterMenuItemStates({
+            fileState: OPEN,
+            display: createDisplay({ darkBackground: true, gridVisible: true, floatWindowsVisible: false, outline: true, underlayVisible: true }),
+            characterState: OPEN,
+        });
+        assert.deepEqual(Object.entries(on).filter(([, state]) => state.checked).map(([id]) => id), ['background', 'grid', 'hidePanels']);
+    });
+
+    it('引数を書き換えない', () => {
+        const facts = { fileState: { ...OPEN }, display: createDisplay(), characterState: { ...OPEN } };
+        const snapshot = JSON.stringify(facts);
+        resolveCharacterMenuItemStates(facts);
+        assert.equal(JSON.stringify(facts), snapshot);
+    });
+});

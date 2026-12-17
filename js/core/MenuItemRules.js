@@ -1,6 +1,6 @@
 /**
  * 責務：メニューの項目の定義と、項目ごとの押せる/押せない・✓の規則、キャンバスの管理のロック（メニューの新規・開くと、キャンバスの一覧の行のボタン（プロジェクトの行の📤・🗑・名前のダブルクリックで出す名前の欄・プロジェクトの一覧の切り替え・プロジェクト・フォルダの行の📤・🗑と下端の＋キャンバス・＋フォルダ・プロジェクトの一覧の「プロジェクト新規作成」を含む）と、キャンバスの一覧の行のドラッグが共有する）。
- * 状態を持たず、DOMにも触れない。importは`ItemListRules`の`isListLocked`と`UnderlayToolRules`の`acceptsShapePaste`だけ。`wiring/MenuBarWiring`・`main.js`（`isCanvasManageLocked`のみ）から使う。`palette/MenuBar`は型の形を揃えるだけでimportしない。
+ * 状態を持たず、DOMにも触れない。importは`ItemListRules`の`isListLocked`と`UnderlayToolRules`の`acceptsShapePaste`だけ。`wiring/MenuBarWiring`・`main.js`（`isCanvasManageLocked`のみ）・`CharacterMenuItemRules`（キャラクターエディタのメニューが共通の項目を取り出す）から使う。`palette/MenuBar`は型の形を揃えるだけでimportしない。
  * `core/`に置く理由は`SidePanelLayoutRules`の先頭と同じ。`KeyboardShortcuts`の対応表はimportしない（対応表と項目のキーの表記・呼ぶ注入の関数名は`MenuItemRules.test.js`が突き合わせる）。
  */
 import { isListLocked } from './ItemListRules.js';

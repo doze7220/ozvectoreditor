@@ -8,6 +8,7 @@ import { OperationMode } from './InputModes.js';
 import { SHAPE_TYPES, ShapeFactory } from './ShapeFactory.js';
 import { isTextInputElement, isSpaceOperatedInputElement } from './FocusKeyYieldRules.js';
 import { MENU_KEY_ACTION, resolveMenuOpenKey } from './MenuBarRules.js';
+import { EDITOR_MODE, isEditorMode } from './EditorModeRules.js';
 
 /**
  * 対応表エントリのShift規則（3値）。本ファイル内でのみ用いる（exportしない）。
@@ -34,6 +35,7 @@ const ShiftRule = Object.freeze({
  * @property {boolean} repeatable キーリピート（event.repeat）でも実行するか
  * @property {string} action 実行する注入コールバック名（ShortcutActionsのプロパティ名）
  * @property {*} [arg] コールバックへ渡す引数（省略時はundefined）
+ * @property {ReadonlyArray<string>} [modes] このエントリが働くエディタのモード（EDITOR_MODEの値の並び）。省くとベクターエディタだけ
  */
 
 /**
@@ -145,12 +147,32 @@ const NUDGE_DIRECTIONS = Object.freeze([
 ]);
 
 /**
+ * 両方のエディタのモード（ベクターエディタ・キャラクターエディタ）で働くエントリの`modes`の値。本ファイル内でのみ用いる（exportしない）。
+ * @type {ReadonlyArray<string>}
+ */
+const BOTH_MODES = Object.freeze([EDITOR_MODE.VECTOR, EDITOR_MODE.CHARACTER]);
+
+/**
+ * 対応表のエントリが、そのモードで働くかを返す（`modes`を省いたエントリはベクターエディタだけ。この判定はここ1か所）。
+ * @param {Readonly<ShortcutBinding>} binding 対応表のエントリ
+ * @param {string} mode エディタのモード（EDITOR_MODEの値）
+ * @returns {boolean} 働くならtrue
+ */
+function worksInMode(binding, mode) {
+    return (binding.modes ?? [EDITOR_MODE.VECTOR]).includes(mode);
+}
+
+/**
  * ショートカットの対応表（キー→操作の対応はここ1箇所のみで定義する）。
  * ・図形種別のエントリはSHAPE_TYPESのうち数字キーを持つ種別から生成する（数字キーの無い種別＝`getToolDigit`が`null`。フリーハンドは項を作らない。Digit{n}/Numpad{n} → n = ShapeFactory.getToolDigit(type)。1＝ペン・2＝曲線ツール・3＝弧・4＝矩形・5＝円）。
  *   数字は`ShapeFactory`の対応表の`digit`が決め、`index.html`のボタンのtitleと手動で揃える。
  * ・Spaceは含めない（スペースパンはInputTrackerの担当であり、同一キーを二重に解釈しないため）。
- * ・同一のcode・修飾キーの組み合わせに一致するエントリが2件以上存在しないこと（#findBindingは最初の一致を返す）。
+ * ・同一のcode・修飾キーの組み合わせに一致するエントリが、同じモードの中で2件以上存在しないこと（#findBindingは最初の一致を返す）。
  * ・新しいショートカットはエントリの追加（＋必要なら注入コールバックの追加）で対応する。
+ * ・モードごとのキー：表は1つのまま、エントリの`modes`（働くエディタのモードの並び。EDITOR_MODEの値）で働くモードを決める。省くとベクターエディタだけ。
+ *   KeyboardShortcutsは第3引数の`mode`（省くとベクターエディタ）のエントリだけを使い、注入コールバックの有無の検査もその範囲で行う。
+ *   キャラクターエディタでもそのキーを働かせるには、エントリに`modes: BOTH_MODES`を足す（両方で働く）。キャラクターエディタだけのキーは`modes: [EDITOR_MODE.CHARACTER]`のエントリを足す。
+ *   キャラクターエディタのメニューの項目のキー（core/CharacterMenuItemRulesの項目の元のキー）は、テスト（MenuItemRules.test.js）が`modes`にCHARACTERを持つエントリと突き合わせる。
  * ・修飾キー規則：Shiftはshiftプロパティの3値（ShiftRule）で指定する。通常はFORBIDDEN、拡大・縮小のみANY、
  *   やり直しのCtrl+Shift+Zと同じ位置に貼り付けのCtrl+Shift+V、フォルダの解除のCtrl+Shift+G、10px微調整のShift+矢印キー（4つ）、反転のShift+H・Shift+VのみREQUIRED。
  *   矢印キー（ArrowLeft・ArrowRight・ArrowUp・ArrowDown）はShiftの有無で1px（FORBIDDEN）と10px（REQUIRED）に排他的に分かれる
@@ -182,9 +204,9 @@ const NUDGE_DIRECTIONS = Object.freeze([
  * @type {ReadonlyArray<Readonly<ShortcutBinding>>}
  */
 const SHORTCUT_BINDINGS = Object.freeze([
-    { codes: ['KeyV'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'setMode', arg: OperationMode.SELECT },
+    { codes: ['KeyV'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: BOTH_MODES, action: 'setMode', arg: OperationMode.SELECT },
     { codes: ['KeyP'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'selectPenFamilyTool' },
-    { codes: ['KeyH'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'setMode', arg: OperationMode.PAN },
+    { codes: ['KeyH'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: BOTH_MODES, action: 'setMode', arg: OperationMode.PAN },
     { codes: ['KeyA'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'setMode', arg: OperationMode.VERTEX },
     { codes: ['KeyG'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'setMode', arg: OperationMode.GRADIENT },
     { codes: ['KeyF'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'setMode', arg: OperationMode.FILL },
@@ -196,10 +218,10 @@ const SHORTCUT_BINDINGS = Object.freeze([
         action: 'setShapeType',
         arg: type,
     })),
-    { codes: ['Digit0', 'Numpad0'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'resetView' },
-    { codes: ['Equal', 'Semicolon', 'NumpadAdd'], ctrl: true, shift: ShiftRule.ANY, repeatable: true, action: 'zoomStep', arg: 1 },
-    { codes: ['Minus', 'NumpadSubtract'], ctrl: true, shift: ShiftRule.ANY, repeatable: true, action: 'zoomStep', arg: -1 },
-    { codes: ['Escape'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'cancel' },
+    { codes: ['Digit0', 'Numpad0'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: BOTH_MODES, action: 'resetView' },
+    { codes: ['Equal', 'Semicolon', 'NumpadAdd'], ctrl: true, shift: ShiftRule.ANY, repeatable: true, modes: BOTH_MODES, action: 'zoomStep', arg: 1 },
+    { codes: ['Minus', 'NumpadSubtract'], ctrl: true, shift: ShiftRule.ANY, repeatable: true, modes: BOTH_MODES, action: 'zoomStep', arg: -1 },
+    { codes: ['Escape'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: BOTH_MODES, action: 'cancel' },
     { codes: ['KeyA'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'selectAll' },
     { codes: ['Delete', 'Backspace'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'deleteSelection' },
     // 選択中の線の結合。キーリピートでは実行しない
@@ -227,11 +249,11 @@ const SHORTCUT_BINDINGS = Object.freeze([
     { codes: ['KeyG'], ctrl: true, shift: ShiftRule.REQUIRED, repeatable: false, action: 'ungroup' },
     // 表示の切り替え（アウトライン・背景の白/黒・グリッド・下絵。キーリピートでは実行しない）
     { codes: ['KeyZ'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'toggleOutline' },
-    { codes: ['KeyX'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'toggleBackground' },
-    { codes: ['KeyC'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'toggleGrid' },
+    { codes: ['KeyX'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: BOTH_MODES, action: 'toggleBackground' },
+    { codes: ['KeyC'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: BOTH_MODES, action: 'toggleGrid' },
     { codes: ['KeyB'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'toggleUnderlay' },
     // 左のツールバー・右のパネルの列・?devの確認用ウィンドウをまとめて隠す/出す（キーリピートでは実行しない）
-    { codes: ['Tab'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'toggleFloatWindows' },
+    { codes: ['Tab'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: BOTH_MODES, action: 'toggleFloatWindows' },
     // 線を黒・塗りを白にする（D。Ctrl+D（複製）とctrlの値で排他的）。キーリピートでは実行しない
     { codes: ['KeyD'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'resetColors' },
     // スポイトの待ち受けを始める（I。Ctrl+I（選択の反転）とctrlの値で排他的）。キーリピートでは実行しない
@@ -290,6 +312,7 @@ export function findCancelableDragBinding(event, isCancelableDrag) {
  * VectorModel・ViewTransform・InputTrackerインスタンス・DOMのボタン要素は参照しない
  * （documentのkeydown購読とdocument.activeElementの読み取りのみ）。keyupは購読しない。
  * 図形種別・操作モードごとの分岐は持たず、action名によるコールバック呼び出しのみを行う。
+ * エディタのモード（第3引数`mode`）のエントリだけを使い、注入の照会`isActive`が偽の間は何もしない（preventDefault()もしない）。
  * ドラッグ中は原則として何も実行しないが、Escで中断できるドラッグ（拡大縮小・回転・グラデーション・下絵のドラッグ）・一覧の行のドラッグ中のcancel（Esc）だけは修飾キーを問わず通す
  * （問い合わせは注入されたisCancelableDragのみ。判定はfindCancelableDragBindingの1か所）。
  */
@@ -313,12 +336,36 @@ export class KeyboardShortcuts {
     #closeMenu;
 
     /**
-     * @param {ShortcutActions} actions - 操作コールバック群。isDragging・isCancelableDragと対応表の全action名が関数であること
-     * @param {MenuKeyGate} [menuKeyGate] - メニューを開いている間のキーの扱いの注入（省略可。値があって関数でなければError）
-     * @throws {Error} 必要なコールバックが欠けている場合（起動時に配線漏れを検出するため）、menuKeyGateの値が関数でない場合
+     * このインスタンスのエディタのモード（EDITOR_MODEの値）で働く対応表のエントリ。
+     * @type {ReadonlyArray<Readonly<ShortcutBinding>>}
      */
-    constructor(actions, menuKeyGate = {}) {
-        const requiredNames = new Set(['isDragging', 'isCancelableDrag', ...SHORTCUT_BINDINGS.map((binding) => binding.action)]);
+    #bindings;
+
+    /**
+     * 今、このインスタンスが働いてよいかの照会（省いたときは常に真）。
+     * @type {() => boolean}
+     */
+    #isActive;
+
+    /**
+     * @param {ShortcutActions} actions - 操作コールバック群。isDragging・isCancelableDragと、`mode`で働く対応表のエントリの全action名が関数であること
+     * @param {MenuKeyGate} [menuKeyGate] - メニューを開いている間のキーの扱いの注入（省略可。値があって関数でなければError）
+     * @param {{mode?: string, isActive?: () => boolean}} [modeGate] - エディタのモードの注入（省略可）。
+     *     `mode`：EDITOR_MODEの値（省くとベクターエディタ）。`isActive`：今働いてよいかの照会（省くと常に真。偽の間はkeydownで何もしない）
+     * @throws {Error} 必要なコールバックが欠けている場合（起動時に配線漏れを検出するため）、menuKeyGateの値が関数でない場合、
+     *     `mode`が知らない値の場合、`isActive`が関数でない場合
+     */
+    constructor(actions, menuKeyGate = {}, modeGate = {}) {
+        const { mode = EDITOR_MODE.VECTOR, isActive } = modeGate ?? {};
+        if (!isEditorMode(mode)) {
+            throw new Error(`KeyboardShortcuts: modeが知らない値です: ${String(mode)}`);
+        }
+        if (isActive !== undefined && typeof isActive !== 'function') {
+            throw new Error('KeyboardShortcuts: isActiveは関数で指定してください');
+        }
+        this.#isActive = isActive ?? (() => true);
+        this.#bindings = SHORTCUT_BINDINGS.filter((binding) => worksInMode(binding, mode));
+        const requiredNames = new Set(['isDragging', 'isCancelableDrag', ...this.#bindings.map((binding) => binding.action)]);
         const missingNames = [...requiredNames].filter((name) => typeof actions?.[name] !== 'function');
         if (missingNames.length > 0) {
             throw new Error(`KeyboardShortcuts: 操作コールバックが注入されていません: ${missingNames.join(', ')}`);
@@ -340,6 +387,7 @@ export class KeyboardShortcuts {
 
     /**
      * keydownイベントのハンドラ。以下の順で判定する（順序は固定）。
+     * 0. 今のモードで働いてよいか（isActive()）が偽なら何もしない（preventDefault()もしない）。
      * 1. IME変換中（event.isComposing）なら何もしない。
      * 2. テキスト入力中（isTextInputElement(document.activeElement)）なら何もしない。
      * 2b. メニューを開いている間（isMenuOpen()が真）は、対応表から一致エントリを探し（#findBinding。Escで中断できるドラッグ中の例外は見ない）、
@@ -368,6 +416,10 @@ export class KeyboardShortcuts {
      * @param {KeyboardEvent} event
      */
     #handleKeyDown(event) {
+        // 手順0：今のモードでないインスタンスは何もしない（preventDefault()もしない）
+        if (!this.#isActive()) {
+            return;
+        }
         if (event.isComposing) {
             return;
         }
@@ -433,7 +485,7 @@ export class KeyboardShortcuts {
             return null;
         }
         const ctrlPressed = event.ctrlKey || event.metaKey;
-        return SHORTCUT_BINDINGS.find((binding) =>
+        return this.#bindings.find((binding) =>
             binding.codes.includes(event.code)
             && binding.ctrl === ctrlPressed
             && KeyboardShortcuts.#matchesShiftRule(binding.shift, event.shiftKey)

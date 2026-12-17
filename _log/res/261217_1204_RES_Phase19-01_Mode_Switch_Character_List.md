@@ -304,7 +304,7 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
         *   `ToolIconWiring` に `data-sprite-icon-from` を足す。名前ごとに1回読んで、同じ名前のボタン全部へ描く。描き直し・失敗の扱いは今のまま。`ICONS.md` に説明を1行（表には足さない）。
         *   テスト：`data-sprite-icon-from` の値がすべて `data-sprite-icon` の値の中にあること。
 
-*   [ ] タスク4: モードごとのメニューとキー
+*   [x] タスク4: モードごとのメニューとキー
     *   **監査** : あり（ファイルをまたぐ変更。今の表が変わっていないことの確認）
     *   **対象ファイル** :
         *   `./js/core/CharacterMenuItemRules.js`（新規）
@@ -473,7 +473,13 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
 
 ### タスク4: モードごとのメニューとキー
 *   **作業内容** :
-    *   （未実施）
+    *   `js/core/CharacterMenuItemRules.js` 新規：`CHARACTER_MENU_DEFINITIONS`（ファイル：新規キャラクター・区切り・保存データをすべて消去する／表示：背景（黒）・グリッド・区切り・拡大・縮小・表示のリセット・区切り・パネルを隠す）。共通の項目は `MENU_DEFINITIONS` から `id` で取り出し（`pickMenu`。無ければ `Error`）、新しく書くのは `newCharacter`（`command: 'createCharacter'`）だけ。`resolveCharacterMenuItemStates({ fileState, display, characterState })`：共通の項目は `resolveMenuItemStates` の結果から取り出し、`newCharacter` は `!isCanvasManageLocked(characterState)`。項目を足す手順は定義の直前のJSDocに書いた。
+    *   `js/core/KeyboardShortcuts.js`：`SHORTCUT_BINDINGS` のエントリに `modes`（省くとベクターのみ）を足し、両方で働く9エントリ（V・H・`resetView`・`zoomStep`2つ・`cancel`・X・C・Tab）に `modes: BOTH_MODES`。コンストラクタの第3引数 `{ mode, isActive }`（`mode` が知らない値・`isActive` が関数でないと `Error`。コールバックの有無の検査は `mode` のエントリの範囲）。`#handleKeyDown` の最初に `isActive()` が偽なら返る。表のJSDocの「2件以上ない」を「同じモードの中で」に直し、`modes` の手順を書いた。
+    *   `js/palette/MenuBar.js`：オプション `barSelector`・`backdropSelector`（省くと `#menu-bar`・`#menu-backdrop`）。
+    *   `js/wiring/MenuBarWiring.js`：オプション `barSelector`・`backdropSelector`・`itemSource`（`{ menus, resolveItemStates, onChange }`）。`itemSource` があるときは `canToggleCompound`・`hasUnderlay`・`canvasFileOperations` を検査せず・使わない。`isDragging`・`runShortcutAction` は常に必須。省いたときの動きは不変。
+    *   `js/core/MenuItemRules.js`：先頭コメントの使い手に `CharacterMenuItemRules` を足しただけ。
+    *   テスト：`test/core/CharacterMenuItemRules.test.js` 新規（項目・順・区切り・共通項目が同じ定義・8通りのロック・✓）。`MenuItemRules.test.js` にキャラクターのメニューのキー6件とモード `character` の `KeyboardShortcuts` の突き合わせ。`KeyboardShortcuts.keydown.test.js` にモードごとのキー（表を書いて省略時が今と同じこと、キャラクターのモードで図形・塗り・下絵などが働かず `preventDefault` もされないこと、`isActive` が偽なら何も起きないこと、コールバックの有無・不正値）。
+    *   `node --test` 全件合格（7069件）、`node tools/check-rules.js` 合格。
 
 ### タスク5: キャラクターの形式と保存先
 *   **作業内容** :
@@ -539,3 +545,7 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
     *   `#character-empty-notice` は `hidden` で始める（`CharacterViewWiring` の生成のときの同期で出し入れを決める。タスク9）。文言は REQ 要件4が決めた「キャラクターがありません。「＋キャラクター」で作れます」（句点なし）とする。
     *   `#character-list-add` の中身は `<span>キャラクター</span>`（クラス無し）。`.canvas-panel-body` は CSS に定義が無いクラスなので、キャラクターのパネルの中身には付けていない。
     *   目視確認の推奨：ベクターエディタの見た目が変わらないこと（特に上端の2行の高さ・ステータスバー・右の列の高さ）。キャラクター側の要素は今は `body` のクラスが付かないので全部隠れている。
+* **タスク4で判断した点**：
+    *   `resolveCharacterMenuItemStates` の引数は、`resolveMenuItemStates` の `facts` の部分（`fileState`・`display`）に `characterState` を足した形。「保存データをすべて消去する」は `fileState`（`canvasFileOperations`）で判定し、キャラクターの側は見ない（計画の「共通の項目は結果から取り出す」のとおり）。受理の本体は `SavedDataEraser`（タスク13）が両方の側を確かめる。タスク12で `itemSource.resolveItemStates` を作るとき、この形で値を渡すこと。
+    *   `MenuBar`・`MenuBarWiring` を2つ作る場合、どちらも `hostElement`（`header#toolbar`）の `is-menu-open` を付け外しする。片方が開いている間にもう片方は開かない（隠れているため）ので問題は出ないが、目視で確認したい。
+    *   キャラクターのモードの `KeyboardShortcuts` の `setMode` の引数は `OperationMode.SELECT`／`PAN` のまま。キャラクター用の `setMode` の実体（`CharacterViewWiring.selectTool`）への注入はタスク12。

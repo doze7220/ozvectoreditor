@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { KeyboardShortcuts } from '../../js/core/KeyboardShortcuts.js';
 import { OperationMode } from '../../js/core/InputModes.js';
 import { SHAPE_TYPES, ShapeFactory, CURVE_SHAPE_TYPE } from '../../js/core/ShapeFactory.js';
+import { EDITOR_MODE } from '../../js/core/EditorModeRules.js';
 
 /** 仮の値を置く前のglobalThisのプロパティの記述子（キー→記述子またはundefined）。 @type {Map<string, PropertyDescriptor|undefined>} */
 const savedDescriptors = new Map();
@@ -65,11 +66,16 @@ function createRecordingActions(options = {}) {
  * keydownを送り、ハンドラが呼んだcallsとpreventDefaultの有無を返す。
  * @param {Object} actionsOptions createRecordingActionsのoptions
  * @param {Object} eventInit イベントの値（code・shiftKey等）
+ * @param {{mode?: string, isActive?: () => boolean}} [modeGate] KeyboardShortcutsの第3引数（省くと2引数で生成する）
  * @returns {{calls: string[], args: Array<Array<*>>, prevented: boolean}} 結果
  */
-function press(actionsOptions, eventInit) {
+function press(actionsOptions, eventInit, modeGate) {
     const { actions, calls, args } = createRecordingActions(actionsOptions);
-    new KeyboardShortcuts(actions);
+    if (modeGate === undefined) {
+        new KeyboardShortcuts(actions);
+    } else {
+        new KeyboardShortcuts(actions, {}, modeGate);
+    }
     let prevented = false;
     keydownHandler({
         isComposing: false,
@@ -268,5 +274,192 @@ describe('KeyboardShortcuts keydown 反転のキー（Shift+H・Shift+V）', () 
             assert.deepEqual(result.calls, ['cancel']);
             assert.equal(result.prevented, true);
         }
+    });
+});
+
+/**
+ * 今のベクターエディタの対応表を書き写した表（キー→呼ばれる注入の関数と引数）。mode省略時・ベクターのモードで、これと同じになる。
+ * @type {Array<{init: Object, action: string, arg?: *}>}
+ */
+const VECTOR_KEY_TABLE = [
+    { init: { code: 'KeyV' }, action: 'setMode', arg: OperationMode.SELECT },
+    { init: { code: 'KeyP' }, action: 'selectPenFamilyTool' },
+    { init: { code: 'KeyH' }, action: 'setMode', arg: OperationMode.PAN },
+    { init: { code: 'KeyA' }, action: 'setMode', arg: OperationMode.VERTEX },
+    { init: { code: 'KeyG' }, action: 'setMode', arg: OperationMode.GRADIENT },
+    { init: { code: 'KeyF' }, action: 'setMode', arg: OperationMode.FILL },
+    { init: { code: 'Digit1' }, action: 'setShapeType', arg: 'pen' },
+    { init: { code: 'Digit4' }, action: 'setShapeType', arg: 'rect' },
+    { init: { code: 'Digit0', ctrlKey: true }, action: 'resetView' },
+    { init: { code: 'Equal', ctrlKey: true, shiftKey: true }, action: 'zoomStep', arg: 1 },
+    { init: { code: 'Minus', ctrlKey: true }, action: 'zoomStep', arg: -1 },
+    { init: { code: 'Escape' }, action: 'cancel' },
+    { init: { code: 'KeyA', ctrlKey: true }, action: 'selectAll' },
+    { init: { code: 'Delete' }, action: 'deleteSelection' },
+    { init: { code: 'KeyJ' }, action: 'join' },
+    { init: { code: 'Home' }, action: 'bringToFront' },
+    { init: { code: 'PageUp' }, action: 'bringForward' },
+    { init: { code: 'PageDown' }, action: 'sendBackward' },
+    { init: { code: 'End' }, action: 'sendToBack' },
+    { init: { code: 'KeyZ', ctrlKey: true }, action: 'undo' },
+    { init: { code: 'KeyZ', ctrlKey: true, shiftKey: true }, action: 'redo' },
+    { init: { code: 'KeyY', ctrlKey: true }, action: 'redo' },
+    { init: { code: 'KeyC', ctrlKey: true }, action: 'copy' },
+    { init: { code: 'KeyX', ctrlKey: true }, action: 'cut' },
+    { init: { code: 'KeyV', ctrlKey: true }, action: 'paste' },
+    { init: { code: 'KeyD', ctrlKey: true }, action: 'duplicate' },
+    { init: { code: 'KeyV', ctrlKey: true, shiftKey: true }, action: 'pasteInPlace' },
+    { init: { code: 'KeyI', ctrlKey: true }, action: 'invertSelection' },
+    { init: { code: 'KeyG', ctrlKey: true }, action: 'group' },
+    { init: { code: 'KeyG', ctrlKey: true, shiftKey: true }, action: 'ungroup' },
+    { init: { code: 'KeyZ' }, action: 'toggleOutline' },
+    { init: { code: 'KeyX' }, action: 'toggleBackground' },
+    { init: { code: 'KeyC' }, action: 'toggleGrid' },
+    { init: { code: 'KeyB' }, action: 'toggleUnderlay' },
+    { init: { code: 'Tab' }, action: 'toggleFloatWindows' },
+    { init: { code: 'KeyD' }, action: 'resetColors' },
+    { init: { code: 'KeyI' }, action: 'startEyedropper' },
+    { init: { code: 'KeyU' }, action: 'startUnderlayTool' },
+    { init: { code: 'ArrowLeft' }, action: 'nudgeSelection', arg: { dx: -1, dy: 0 } },
+    { init: { code: 'ArrowDown', shiftKey: true }, action: 'nudgeSelection', arg: { dx: 0, dy: 10 } },
+    { init: { code: 'KeyH', shiftKey: true }, action: 'flipHorizontal' },
+    { init: { code: 'KeyV', shiftKey: true }, action: 'flipVertical' },
+];
+
+/**
+ * キャラクターのモードで働くキー（キー→呼ばれる注入の関数と引数）。表にないキーは何も起きない。
+ * @type {Array<{init: Object, action: string, arg?: *}>}
+ */
+const CHARACTER_KEY_TABLE = [
+    { init: { code: 'KeyV' }, action: 'setMode', arg: OperationMode.SELECT },
+    { init: { code: 'KeyH' }, action: 'setMode', arg: OperationMode.PAN },
+    { init: { code: 'Digit0', ctrlKey: true }, action: 'resetView' },
+    { init: { code: 'Equal', ctrlKey: true }, action: 'zoomStep', arg: 1 },
+    { init: { code: 'Minus', ctrlKey: true }, action: 'zoomStep', arg: -1 },
+    { init: { code: 'Escape' }, action: 'cancel' },
+    { init: { code: 'KeyX' }, action: 'toggleBackground' },
+    { init: { code: 'KeyC' }, action: 'toggleGrid' },
+    { init: { code: 'Tab' }, action: 'toggleFloatWindows' },
+];
+
+describe('KeyboardShortcuts keydown モードごとのキー', () => {
+    before(() => {
+        installGlobal('HTMLInputElement', class HTMLInputElement {});
+        installGlobal('HTMLTextAreaElement', class HTMLTextAreaElement {});
+        installGlobal('HTMLElement', class HTMLElement {});
+        installGlobal('document', {
+            activeElement: null,
+            addEventListener(type, handler) {
+                if (type === 'keydown') {
+                    keydownHandler = handler;
+                }
+            },
+        });
+    });
+
+    after(() => {
+        for (const [name, descriptor] of savedDescriptors) {
+            if (descriptor === undefined) {
+                delete globalThis[name];
+            } else {
+                Object.defineProperty(globalThis, name, descriptor);
+            }
+        }
+        savedDescriptors.clear();
+        keydownHandler = null;
+    });
+
+    it('modeを省いたとき（2引数・3引数でmodeなし）、今の表の全キーが今と同じ注入の関数・引数で呼ばれ、preventDefaultされる', () => {
+        for (const gate of [undefined, {}, { isActive: () => true }, { mode: EDITOR_MODE.VECTOR }]) {
+            for (const { init, action, arg } of VECTOR_KEY_TABLE) {
+                const result = press({}, init, gate);
+                assert.deepEqual(result.calls, [action], JSON.stringify(init));
+                assert.deepEqual(result.args, [[arg]], JSON.stringify(init));
+                assert.equal(result.prevented, true, JSON.stringify(init));
+            }
+        }
+    });
+
+    it('キャラクターのモードでは、キャラクターの表のキーだけが注入の関数を呼び、preventDefaultされる', () => {
+        for (const { init, action, arg } of CHARACTER_KEY_TABLE) {
+            const result = press({}, init, { mode: EDITOR_MODE.CHARACTER });
+            assert.deepEqual(result.calls, [action], JSON.stringify(init));
+            assert.deepEqual(result.args, [[arg]], JSON.stringify(init));
+            assert.equal(result.prevented, true, JSON.stringify(init));
+        }
+    });
+
+    it('キャラクターのモードでは、図形のツール・塗り・下絵・編集などのキーは何も呼ばず、preventDefaultもしない', () => {
+        const characterActions = new Set(CHARACTER_KEY_TABLE.map((row) => row.action));
+        let checked = 0;
+        for (const { init, action } of VECTOR_KEY_TABLE) {
+            if (characterActions.has(action)) {
+                continue;
+            }
+            const result = press({}, init, { mode: EDITOR_MODE.CHARACTER });
+            assert.deepEqual(result.calls, [], JSON.stringify(init));
+            assert.equal(result.prevented, false, JSON.stringify(init));
+            checked += 1;
+        }
+        assert.ok(checked >= 30);
+    });
+
+    it('ベクターのモードでは、キャラクターの表と同じキーも今のまま働く（両方のモードのエントリ）', () => {
+        for (const { init, action } of CHARACTER_KEY_TABLE) {
+            const result = press({}, init, { mode: EDITOR_MODE.VECTOR });
+            assert.deepEqual(result.calls, [action], JSON.stringify(init));
+        }
+    });
+
+    it('isActiveが偽なら、どのキーも何も呼ばず、preventDefaultもしない（ctrl付き・Escも）', () => {
+        for (const mode of [undefined, EDITOR_MODE.VECTOR, EDITOR_MODE.CHARACTER]) {
+            for (const { init } of VECTOR_KEY_TABLE) {
+                const result = press({}, init, { mode, isActive: () => false });
+                assert.deepEqual(result.calls, [], `${mode} ${JSON.stringify(init)}`);
+                assert.equal(result.prevented, false, `${mode} ${JSON.stringify(init)}`);
+            }
+        }
+    });
+
+    it('isActiveの値は押すたびに照会される', () => {
+        let active = false;
+        const { actions, calls } = createRecordingActions();
+        new KeyboardShortcuts(actions, {}, { isActive: () => active });
+        const event = { isComposing: false, repeat: false, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, code: 'KeyV', preventDefault() {} };
+        keydownHandler(event);
+        assert.deepEqual(calls, []);
+        active = true;
+        keydownHandler(event);
+        assert.deepEqual(calls, ['setMode']);
+    });
+
+    it('コールバックの有無の検査は、modeのエントリの範囲で行う', () => {
+        const characterOnlyNames = ['isDragging', 'isCancelableDrag', 'setMode', 'resetView', 'zoomStep', 'cancel', 'toggleBackground', 'toggleGrid', 'toggleFloatWindows'];
+        const actions = Object.fromEntries(characterOnlyNames.map((name) => [name, () => true]));
+        assert.doesNotThrow(() => new KeyboardShortcuts(actions, {}, { mode: EDITOR_MODE.CHARACTER }));
+        assert.throws(() => new KeyboardShortcuts(actions), /操作コールバックが注入されていません/);
+        assert.throws(() => new KeyboardShortcuts(actions, {}, { mode: EDITOR_MODE.VECTOR }), /操作コールバックが注入されていません/);
+        const missingCancel = { ...actions, cancel: undefined };
+        assert.throws(() => new KeyboardShortcuts(missingCancel, {}, { mode: EDITOR_MODE.CHARACTER }), /cancel/);
+    });
+
+    it('modeが知らない値・isActiveが関数でないときはError', () => {
+        const { actions } = createRecordingActions();
+        assert.throws(() => new KeyboardShortcuts(actions, {}, { mode: 'unknown' }), /mode/);
+        assert.throws(() => new KeyboardShortcuts(actions, {}, { mode: null }), /mode/);
+        assert.throws(() => new KeyboardShortcuts(actions, {}, { isActive: true }), /isActive/);
+    });
+
+    it('キャラクターのモードのEsc・メニューを開いている間のキーも、isActiveが真なら今までの手順どおり働く', () => {
+        const closed = [];
+        const { actions, calls } = createRecordingActions();
+        new KeyboardShortcuts(actions, { isMenuOpen: () => true, closeMenu: () => closed.push('closed') }, { mode: EDITOR_MODE.CHARACTER });
+        let prevented = 0;
+        const base = { isComposing: false, repeat: false, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, preventDefault() { prevented += 1; } };
+        keydownHandler({ ...base, code: 'Escape' });
+        keydownHandler({ ...base, code: 'KeyP' });
+        assert.deepEqual(closed, ['closed']);
+        assert.deepEqual(calls, []);
+        assert.equal(prevented, 1);
     });
 });
