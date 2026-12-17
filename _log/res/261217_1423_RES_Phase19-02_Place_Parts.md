@@ -368,7 +368,7 @@
         *   `main.js`：`describeCanvasUsage: (id) => characterCanvasLink.describeCanvasUsage(id)`（`characterCanvasLink` は後で宣言されるが、呼ばれるのは起動後の利用者の操作だけ、とコメントに書く）。
         *   テスト：`createActions` に `describeCanvasUsage` を足し、関数でないと `Error`、キャンバス・フォルダの確認の文に照会の文が入る（空なら今の文のまま）、照会に渡す識別子、プロジェクトの文は変わらない。
 
-*   [ ] タスク15: JSDocの記載漏れの確認と作業レポートの完成
+*   [x] タスク15: JSDocの記載漏れの確認と作業レポートの完成
     *   **監査** : なし（確認と記入）
     *   **対象ファイル** :
         *   本RES : 更新
@@ -489,7 +489,9 @@
 
 ### タスク15: JSDocの記載漏れの確認と作業レポートの完成
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   計画立案の後（`67c72802`）からタスク14までに変えた・作った `.js`（25ファイル）の先頭の責務定義（3行以内）と、新規9ファイル（`CanvasArtCache`・`CanvasArtRules`・`CharacterPartRenderer`・`CharacterPartRules`・`CharacterCanvasLink`・`CharacterCanvasRules`・`CharacterPartEditor`・`CharacterCanvasPalette`・`CharacterPartDrag`）の関数・メソッドの JSDoc を見て、漏れは無かった（ソースの変更なし）。
+    *   `node --test` fail 0（7315件）、`node tools/check-rules.js` 終了コード0（違反 0 件）。
+    *   4章のタスク1〜14の欄がそろっていること、5章の懸念事項が最新であることを確かめた。2章の「開発資料の更新予定」に足す追記は無い（各タスクの欄にも追加の記載は無かった）。
 
 ### タスク16: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
 *   **作業内容** :
@@ -519,3 +521,4 @@
 *   **取り消し・やり直しのキーとメニュー（タスク12）**：キャラクターエディタの取り消し・やり直しは、ドラッグ中（`isDragging`）は `KeyboardShortcuts` が止める。`CharacterPartEditor.undo/redo` は履歴が空でも常に true。メニューの取り消し・やり直しの押せる/押せないは `characterHistoryManager.canUndo()/canRedo()` だけに従う。目視：`Ctrl`＋`Z`／`Ctrl`＋`Y`／`Ctrl`＋`Shift`＋`Z` とメニューの「編集」、「全体を画面に収める」（パーツ0個で何も起きないこと）。開発資料の更新予定への追加は無い。
 *   **ダブルクリックの配線（タスク13）**：ダブルクリックの押下は2回目も `findPartAt` に当たる必要がある（押下の間に絵が変わると記録の `id` が違い偽）。`CharacterInputTracker` は選択のツールの左ボタンだけで判定し、キャンバス移動のツール・`Space` 押下中・中ボタン・右ボタンでは判定しない。`EditorModeWiring.switchTo` の `canSwitch()` が偽（処理中・ドラッグ中）のときは `false` を返し、`openFromPart` はその戻りをそのまま返す（タスク9の注意の「開いた後に切り替えられないとき」と同じ）。目視：パーツのダブルクリックでベクターエディタへ移ること・開いているキャンバスのときの切り替え・「絵が無い」印のダブルクリックで何も起きないこと・モード切り替えボタンが今までどおり動くこと。
 *   **削除の確認の文（タスク14）**：確認の文は「…削除しますか？{使っているキャラクターの文}この操作は取り消せません。」の形（使っていなければ今の文のまま）。`describeCanvasUsage` はキャンバス・フォルダの🗑だけで呼び、プロジェクトの🗑は今までどおり `countProjectCharacters` の「キャラクター n件も消えます。」だけ。目視：キャラクターで使っているキャンバス・フォルダの🗑の確認の文、消した後にキャラクターエディタへ入ると「絵が無い」印が出ること。開発資料の更新予定への追加は無い。
+*   **確認（タスク15）**：JSDoc の漏れは無し。画面（ブラウザ）での目視は全タスクを通して行っていないので、上の「目視で確かめてほしい所」と各タスクの目視の項目を発注者が確かめること。
