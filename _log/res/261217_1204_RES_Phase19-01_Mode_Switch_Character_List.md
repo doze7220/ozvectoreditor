@@ -290,7 +290,7 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
         *   `main.js`：`WHEEL_ZOOM_STEP` の import 元を替え、`syncZoomDisplay` は `formatZoomReadout` を使う。
         *   テスト：偽の要素（`getBoundingClientRect`・`clientWidth`・`clientHeight`）で座標、ホイールの向きと0、画面の移動の押下の表、倍率の文字。
 
-*   [ ] タスク3: キャラクターエディタの画面の要素とモードごとの出し分け
+*   [x] タスク3: キャラクターエディタの画面の要素とモードごとの出し分け
     *   **監査** : あり（ファイルをまたぐ変更。ベクターエディタの見た目を変えないことの確認）
     *   **対象ファイル** :
         *   `./index.html`・`./js/wiring/ToolIconWiring.js`・`./asset/sprite/ICONS.md`（更新）
@@ -464,7 +464,12 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
 
 ### タスク3: キャラクターエディタの画面の要素とモードごとの出し分け
 *   **作業内容** :
-    *   （未実施）
+    *   `index.html` のCSS：末尾に塊「モードごとの出し分け」（2つのルールと、直前のコメントに2つの属性の使い分け・`is-character-mode` を付けるのは `EditorModeWiring` だけ）を足した。`#editor-canvas`・`#ruler-horizontal`・`#ruler-vertical`・`#cursor-readout`・`#grid-size-readout`・`:has(#canvas-list-panel.is-project-menu-open)` のルールにキャラクター側の id を並べた（`:has(:is(#canvas-list-panel, #character-list-panel).is-project-menu-open)`）。`.side-panel:last-child .character-list`（`flex: 1 1 0; height: auto`）と `.character-empty-notice`（`z-index: 2`・`pointer-events: none`・`[hidden]` の非表示を明示）を足した。
+    *   `index.html` の要素：`#character-canvas`・`#character-empty-notice`（`hidden` で始める）・`#character-ruler-horizontal`・`#character-ruler-vertical`・`#character-menu-backdrop`・`#character-menu-bar`（1行目に `#menu-bar` と並べる）・`#character-option-row`（空の行）・`#character-toolbar`（`tool-character-select`・`tool-character-pan`。`data-sprite-icon-from`）・`#character-side-panel-column`/`#character-list-panel`（要件どおりの id 一式）・ステータスバーの左側（`#character-name-display`・`#character-cursor-readout`・`#character-grid-size-readout`）・右側の倍率のまとまり（`#character-zoom-display`・`#character-view-reset`）。
+    *   属性：ベクター側 `data-mode-only="vector"`＝`#menu-bar`・2行目のオプションバーの行・ステータスバーの左側・`#view-outline-toggle`・`#view-underlay-toggle`・倍率のまとまり。`data-mode-only-keep-size="vector"`＝`#editor-canvas`・定規2本・`#left-toolbar`・`#side-panel-column`・`#window-dev-panel`。キャラクター側は同じ形。モードのボタンは置いていない。
+    *   `js/wiring/ToolIconWiring.js`：`data-sprite-icon-from` に対応。名前ごとに1回だけ読み、同じ名前を指す全ボタンへ描く（`loadAndDrawIcons`・`collectButtonsByName`）。描き直し・失敗の扱いは同じ。`asset/sprite/ICONS.md` に説明を1行（表には足さない）。
+    *   `test/core/SpriteIconRules.list.test.js`：`data-sprite-icon-from` の値がすべて `data-sprite-icon` の値の中にあるテストを足した。
+    *   `node --test` 全件合格（7047件）、`node tools/check-rules.js` 合格。
 
 ### タスク4: モードごとのメニューとキー
 *   **作業内容** :
@@ -529,3 +534,8 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
 * **複数のタブ**：同時に開いたタブの間の整合は、キャンバスと同じく扱わない（後から書いた側が残る）。
 * **自動保存の待ち時間**：500ミリ秒が `CanvasLibrary.js` と `CharacterLibrary.js` の2か所になる（`CanvasLibrary.js` を変えないため）。そろえる決まりは `CharacterLibrary` 側の定数のJSDocに書く。
 * **テストプレイで見てほしい所**：キャラクターが1つも無い状態で始めたとき（どちらのモードで始めても）、キャラクターエディタの原点が画面の中央に出ること／ベクターエディタの見た目がボタンと区切りの線のほか変わらないこと／線を引いている途中・スポイトの待ち受け中・`Space` を押したままの切り替え／キャラクターエディタの間にプロジェクトを切り替えて戻ったときの、ベクターエディタの表示の中心／`Tab` で隠したままの切り替え／2つのモードのカーソル・グリッド・定規の見た目が同じこと／キャラクターエディタでファイルを落としてもページが変わらないこと／右の列のパネル1枚の高さ（窓の大きさを変えたとき・折りたたみ）／幅の狭い画面でのステータスバー。
+* **タスク3で判断した点**：
+    *   1行目の `#menu-bar` と `#character-menu-bar` は同じ行に並べ、行ごとは隠していない（タスク12でモードのボタンを1行目の初めに置いたとき、ボタンが両モードで共用できるため）。キャラクターモードでは `#menu-bar` が `display: none` でも、兄弟の区切りの線の規則（`~`）が効き、`#character-menu-bar` の左に線が出る。ボタンを足した後は意図どおりの線になる（ボタンが無い間のキャラクターモードでは線だけが先に出る。画面は今はベクターエディタのまま）。
+    *   `#character-empty-notice` は `hidden` で始める（`CharacterViewWiring` の生成のときの同期で出し入れを決める。タスク9）。文言は REQ 要件4が決めた「キャラクターがありません。「＋キャラクター」で作れます」（句点なし）とする。
+    *   `#character-list-add` の中身は `<span>キャラクター</span>`（クラス無し）。`.canvas-panel-body` は CSS に定義が無いクラスなので、キャラクターのパネルの中身には付けていない。
+    *   目視確認の推奨：ベクターエディタの見た目が変わらないこと（特に上端の2行の高さ・ステータスバー・右の列の高さ）。キャラクター側の要素は今は `body` のクラスが付かないので全部隠れている。

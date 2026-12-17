@@ -131,6 +131,19 @@ describe('index.html の data-sprite-icon と ICONS.md の一覧', () => {
         }
     });
 
+    it('data-sprite-icon-from の値はすべて data-sprite-icon の値の中にある（重複は許す）', () => {
+        const body = HTML_TEXT.replace(/<!--[\s\S]*?-->/g, '');
+        const fromValues = [];
+        for (const match of body.matchAll(/<button\b[^>]*>/g)) {
+            const from = readAttribute(match[0], 'data-sprite-icon-from');
+            if (from !== null) fromValues.push(from);
+        }
+        assert.ok(fromValues.length > 0);
+        for (const from of fromValues) {
+            assert.ok(HTML_NAMES.includes(from), from);
+        }
+    });
+
     it('ICONS.md 全体の表の名前の集まりが、ボタンの一覧と一覧のアイコンの一覧を合わせたものと同じ', () => {
         assert.deepEqual(
             collectTableNames(ICONS_TEXT).sort(),

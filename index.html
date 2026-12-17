@@ -187,6 +187,12 @@
         .side-panel:last-child {
             flex: 1 1 0;
         }
+        /* キャラクターのパネルの一覧：このパネルは列の中で1枚だけ（一番下）なので、一覧の高さは固定の5行（.canvas-list）でなく、パネルの余りを使う。
+           下にパネルを足すと:last-childでなくなり、この上書きが外れて.canvas-listの初期の高さ（5行）になる */
+        .side-panel:last-child .character-list {
+            flex: 1 1 0;
+            height: auto;
+        }
         /* パネルの見出し（押すと折りたためる）。開いている・たたんでいるの印はCSSだけで描く（JSはis-collapsedのクラスを付け外しするだけ） */
         .side-panel-header {
             flex: none;
@@ -587,7 +593,7 @@
         /* キャンバスと読み込み中の覆い要素を、同じキャンバスの領域（ツールバー・横の定規とステータスバーの間、縦の定規の右）に置く。
            <canvas>は置換要素のためleftとrightを両方指定しても伸びず、width/heightをCSSで明示する必要がある。
            キャンバスに枠線・内側の余白を付けてはならない（InputTracker.getScreenCoordinateのclientWidthとrect.widthの比がずれ、座標がずれる） */
-        #editor-canvas, .canvas-loading-cover {
+        #editor-canvas, #character-canvas, .canvas-loading-cover {
             position: fixed;
             top: var(--canvas-area-top);
             left: var(--canvas-area-left);
@@ -595,7 +601,7 @@
             height: var(--canvas-area-height);
         }
         /* 背景の色はCanvasManagerの配色の組で塗る（CSSでは付けない。色の定義を1か所にするため） */
-        #editor-canvas {
+        #editor-canvas, #character-canvas {
             z-index: 1;
         }
         /* ツールバー（上端。2行）とステータスバー（下端。1行）の共通。画面に固定する枠（フロートウィンドウではない）で、行数は固定。
@@ -627,14 +633,14 @@
             background-color: var(--color-frame-background);
         }
         /* 横の定規（ツールバーの下。左端はキャンバスの領域の左端にそろえ、縦の定規の上には重ならない） */
-        #ruler-horizontal {
+        #ruler-horizontal, #character-ruler-horizontal {
             top: var(--toolbar-height);
             left: var(--canvas-area-left);
             width: var(--canvas-area-width);
             height: var(--ruler-size);
         }
         /* 縦の定規（横の定規の下。ステータスバーの上で終わる） */
-        #ruler-vertical {
+        #ruler-vertical, #character-ruler-vertical {
             top: var(--canvas-area-top);
             left: var(--vertical-ruler-left);
             width: var(--ruler-size);
@@ -893,9 +899,9 @@
             white-space: pre;
             font-variant-numeric: tabular-nums;
         }
-        #cursor-readout { min-width: 24ch; }
+        #cursor-readout, #character-cursor-readout { min-width: 24ch; }
         #selection-size-readout { min-width: 22ch; }
-        #grid-size-readout { min-width: 17ch; }
+        #grid-size-readout, #character-grid-size-readout { min-width: 17ch; }
         /* 共通フロートウィンドウ規格（WindowManagerの管理対象）: 個々のウィンドウはこのクラス群に準拠する。
            .float-windowと、hidden属性を付ける要素（#window-dev-panel）はdisplayを指定しないため、hidden属性と衝突しない */
         .float-window {
@@ -1206,7 +1212,7 @@
             z-index: 2;
         }
         /* 一覧を開いている間だけ右のパネルの列の重なりを上げ、覆いがツールバーなど列より手前の物の上の押下も受けるようにする（前例は .toolbar.is-menu-open） */
-        .side-panel-column:has(#canvas-list-panel.is-project-menu-open) {
+        .side-panel-column:has(:is(#canvas-list-panel, #character-list-panel).is-project-menu-open) {
             z-index: 1000000;
         }
         /* キャンバスを作るボタンの絵（縦長の紙。中は透明で、線は文字の色。絵があれば下の塊「一覧のアイコンの絵」が替える） */
@@ -1846,24 +1852,67 @@
             gap: 6px;
             margin-top: auto;
         }
+        /* キャラクターエディタの案内（キャラクターが1つも無いとき。キャンバスの領域の中央。マウスの操作は下のキャンバスへ通す。出し入れはhidden属性で、wiring/CharacterViewWiringが行う） */
+        .character-empty-notice {
+            position: fixed;
+            top: var(--canvas-area-top);
+            left: var(--canvas-area-left);
+            width: var(--canvas-area-width);
+            height: var(--canvas-area-height);
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            padding: 0 16px;
+            text-align: center;
+            font-family: sans-serif;
+            font-size: 14px;
+            color: var(--color-text-muted);
+            pointer-events: none;
+            user-select: none;
+        }
+        /* 必須：上のdisplay: flexがhidden属性の既定の非表示（display: none）を上書きするため、hidden時の非表示を明示する */
+        .character-empty-notice[hidden] {
+            display: none;
+        }
+        /* モードごとの出し分け（ベクターエディタ／キャラクターエディタ）。
+           どちらのモードの物かは要素の属性に書き、ここの2つのルールだけで隠す。JSは要素を1つずつ隠さない。bodyのクラスis-character-modeを付け外しするのはwiring/EditorModeWiringだけ（生成のときの1回と、今のモードが変わったとき）。
+           要素の足し方（どちらの属性を使うか）：
+           ・data-mode-only="vector"／"character"：そのモードでないときdisplay: noneにする（場所を詰める）。メニュー・オプションバーの行・ステータスバーの項目・案内など、隠れている間は場所が要らない物に使う。
+           ・data-mode-only-keep-size="vector"／"character"：そのモードでないときvisibility: hiddenにする（大きさを保つ）。2つのキャンバス・定規・左のツールバー・右のパネルの列・?devの確認用ウィンドウなど、
+             隠れている間も大きさ（clientWidth・clientHeight・高さの実測）を保ちたい物、戻したときに状態（スクロール位置・折りたたみ）を残したい物に使う。
+           ・どちらの属性も付けない物は、2つのモードで共用する（上端のheader#toolbar・ステータスバーの背景・グリッドのボタン・スナップ・読み込み中の覆い・定規の角など）。
+           隠れた要素はマウスもキーも受けない。bodyのクラスの有無で、実測する物の大きさは変わらない（display: noneの物は、固定の高さの上端の2行・ステータスバーの中の項目だけ）。 */
+        body.is-character-mode [data-mode-only="vector"], body:not(.is-character-mode) [data-mode-only="character"] { display: none; }
+        body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-character-mode) [data-mode-only-keep-size="character"] { visibility: hidden; }
     </style>
 </head>
 <body>
-    <canvas id="editor-canvas"></canvas>
+    <!-- 2つのモード（ベクターエディタ／キャラクターエディタ）の要素は、どちらも置いて、body のクラス is-character-mode で出し分ける（CSSの塊「モードごとの出し分け」の直前のコメント）。
+         キャンバスと定規は2つのモードで別の要素（隠しても大きさが保たれる）。読み込み中の覆いと定規の角は共用 -->
+    <canvas id="editor-canvas" data-mode-only-keep-size="vector"></canvas>
+    <canvas id="character-canvas" data-mode-only-keep-size="character"></canvas>
+    <!-- キャラクターエディタの案内（キャラクターが1つも無いとき）。出し入れ（hidden）は wiring/CharacterViewWiring。起動時の同期で決まるまで隠す -->
+    <div id="character-empty-notice" class="character-empty-notice" data-mode-only="character" hidden>キャラクターがありません。「＋キャラクター」で作れます</div>
     <div id="canvas-loading-cover" class="canvas-loading-cover">読み込み中…</div>
-    <canvas id="ruler-horizontal" class="ruler"></canvas>
-    <canvas id="ruler-vertical" class="ruler"></canvas>
+    <canvas id="ruler-horizontal" class="ruler" data-mode-only-keep-size="vector"></canvas>
+    <canvas id="ruler-vertical" class="ruler" data-mode-only-keep-size="vector"></canvas>
+    <canvas id="character-ruler-horizontal" class="ruler" data-mode-only-keep-size="character"></canvas>
+    <canvas id="character-ruler-vertical" class="ruler" data-mode-only-keep-size="character"></canvas>
     <div id="ruler-corner" class="ruler"></div>
     <header id="toolbar" class="toolbar">
         <div id="menu-backdrop" class="menu-backdrop" hidden></div>
+        <div id="character-menu-backdrop" class="menu-backdrop" hidden></div>
         <div id="stroke-settings-backdrop" class="stroke-settings-backdrop" hidden></div>
         <div id="fill-settings-backdrop" class="fill-settings-backdrop" hidden></div>
         <div class="toolbar-row">
-            <nav id="menu-bar" class="toolbar-group menu-bar"></nav>
+            <nav id="menu-bar" class="toolbar-group menu-bar" data-mode-only="vector"></nav>
+            <nav id="character-menu-bar" class="toolbar-group menu-bar" data-mode-only="character"></nav>
         </div>
         <!-- オプションバーのまとまり（スタイルから下絵まで。2行目だけに置く）は、今のツール（左のツールバーの押し込み）で出す・隠すが決まる（hidden属性。判定は core/OptionBarGroupRules.js、切り替えは各UI部品の setVisible、呼ぶのは main.js の syncOptionBarGroupVisibility）。
              ここに hidden を書かない（起動時の同期で決まる）。選んでいるもので出し分けたり、折りたたんだりはしない。まとまりの開閉のボタンは無い -->
-        <div class="toolbar-row">
+        <div class="toolbar-row" data-mode-only="vector">
             <!-- オプションバー（スタイルから下絵までのまとまり）。value・checked などの初期値は書かない（起動時に main.js が1回描画する。既定値を二重に書かないため）。
                  例外は、ON/OFFのボタン・線の設定の小パネルの選択肢のボタンの aria-pressed="false"（FocusKeyYieldRules の isToggleButtonElement が属性の有無で判定するため、起動時から持たせる）と、
                  押せない状態で始まるボタンの disabled と、閉じた状態で始まる「線の設定」のボタンの aria-expanded="false"・小パネルと覆いの hidden（開閉は palette/StrokeSettingsPanel が持つ）。
@@ -1995,8 +2044,10 @@
                 <button type="button" id="option-underlay-remove" class="tool-btn" title="下絵を外す（確かめずに消します。取り消せません）" disabled>外す</button>
             </div>
         </div>
+        <!-- キャラクターエディタのオプションバーの行（今は空。後の作業でまとまりを足す） -->
+        <div id="character-option-row" class="toolbar-row" data-mode-only="character"></div>
     </header>
-    <nav id="left-toolbar" class="left-toolbar">
+    <nav id="left-toolbar" class="left-toolbar" data-mode-only-keep-size="vector">
         <div class="tool-palette-group">
             <!-- 起動時は #tool-select だけに index.html で active を付ける（InputTracker の初期モードは選択で、JSの読み込み前も押し込みを見せるため。起動時の applyMode(OperationMode.SELECT) が同じ結果を同期する） -->
             <button type="button" id="tool-select" data-sprite-icon="tool-select" class="tool-btn icon-btn active" title="選択 (V)"></button>
@@ -2018,12 +2069,20 @@
             <button type="button" id="tool-circle" data-sprite-icon="tool-circle" class="tool-btn icon-btn" title="円 (5)">◯</button>
         </div>
     </nav>
+    <!-- キャラクターエディタの左のツールバー（見た目・位置は .left-toolbar）。ボタンのidは tool-<識別子> の約束どおり（core/CharacterToolRules）で、ToolPalette をそのまま使う。
+         絵は data-sprite-icon-from が指す元のボタンと同じ（wiring/ToolIconWiring）。起動時は選択に active を付ける（CharacterInputTracker の初期モードは選択） -->
+    <nav id="character-toolbar" class="left-toolbar" data-mode-only-keep-size="character">
+        <div class="tool-palette-group">
+            <button type="button" id="tool-character-select" data-sprite-icon-from="tool-select" class="tool-btn icon-btn active" title="選択 (V)"></button>
+            <button type="button" id="tool-character-pan" data-sprite-icon-from="tool-pan" class="tool-btn icon-btn" title="キャンバス移動 (H)">✋</button>
+        </div>
+    </nav>
     <!-- 右のパネルの列へパネルを足す手順：この列へ、境目 div.side-panel-splitter とパネル section.side-panel を「パネル・境目・パネル…」の交互（先頭と末尾はパネル）になるよう足し、
          中身のUI部品（palette/）を作って配線するだけ。パネルは見出し div.side-panel-header と中身 div.side-panel-body を持ち、中身の中に縦にスクロールする部分 .side-panel-scroll をちょうど1つ置く。
          中身にはスクロールする部分の外に、高さの変わらない行（欄・ボタンの行）を置いてよい。
          そのスクロールする部分の min-height が最小の高さ（1行の高さ）、CSS の height が初期の高さになる。
          palette/SidePanelColumn が列の子の並びから読み、wiring/SidePanelWiring・core/SidePanelLayoutRules はその実測から高さを決めるので、3つは変えない -->
-    <aside id="side-panel-column" class="side-panel-column">
+    <aside id="side-panel-column" class="side-panel-column" data-mode-only-keep-size="vector">
         <!-- キャンバスの一覧のパネル：見出しのすぐ下に開いているプロジェクトの行（#canvas-project-bar。［▾名前］［📤］［🗑］）を置き、
              一覧（#canvas-list）はそのプロジェクトの直下の木で、行はフォルダ（［三角］［絵］［名前］［📤］［🗑］）・キャンバス（［名前］［📤］［🗑］）の2種類（CanvasPaletteが作る）。名前の変更は名前のダブルクリックで出る行の中の欄。
              一覧の下に知らせの欄（保存・読み込みの問題 #canvas-notice・ファイル操作の通知 #canvas-file-notice・名前の決まりの知らせ #canvas-tree-notice）、
@@ -2053,8 +2112,25 @@
             <div class="side-panel-body"><div id="shape-opacity-field" class="shape-opacity-field"><span class="shape-opacity-label">不透明度</span><input type="range" id="shape-opacity-slider" class="shape-opacity-slider" min="0" max="100" step="1" value="100" disabled><input type="number" id="shape-opacity-number" class="shape-opacity-number" min="0" max="100" step="1" disabled><span class="shape-opacity-unit">%</span></div><div id="item-list" class="item-list side-panel-scroll"></div><div class="item-list-footer"><button type="button" id="item-list-add-group" class="item-list-add-group" title="フォルダを作る (Ctrl+G)"><span class="item-list-add-group-plus">＋</span><span class="list-footer-folder-icon"></span></button><button type="button" id="item-list-compound" class="item-list-compound" title="複合パス（選んだフォルダを複合パス⇔普通のフォルダに切り替える）" aria-label="複合パス" aria-pressed="false" disabled><span class="list-footer-folder-icon is-compound"></span></button><button type="button" id="item-list-clip" class="item-list-clip" title="切り抜き（選んだフォルダを切り抜き⇔普通のフォルダに切り替える。一番下の形の中だけに上を出す）" aria-label="切り抜き" aria-pressed="false" disabled><span class="list-footer-folder-icon is-clip"></span></button></div></div>
         </section>
     </aside>
+    <!-- キャラクターエディタの右のパネルの列（見た目・高さの決め方は .side-panel-column と同じ。動きは SidePanelWiring のもう1つのインスタンス）。パネルは今は1枚：
+         プロジェクトの行（#character-project-bar。［▾名前］だけ。📤・🗑・名前の欄は無い）・一覧（#character-list）・知らせの欄（#character-notice・#character-name-notice）・＋キャラクターの帯。
+         プロジェクトの一覧 #character-project-menu と覆い #character-project-backdrop も、このパネルの中に置く（開閉・位置は CharacterPalette が書く）。 -->
+    <aside id="character-side-panel-column" class="side-panel-column" data-mode-only-keep-size="character">
+        <section id="character-list-panel" class="side-panel">
+            <div class="side-panel-header"><span class="side-panel-title">キャラクター</span></div>
+            <div class="side-panel-body">
+                <div id="character-project-bar" class="canvas-project-bar"><button type="button" id="character-project-name" class="tool-btn canvas-project-name" aria-haspopup="menu" aria-expanded="false"><span class="canvas-project-caret">▾</span><span id="character-project-label" class="canvas-project-label"></span></button></div>
+                <div id="character-project-backdrop" class="canvas-project-backdrop" hidden></div>
+                <div id="character-project-menu" class="menu-dropdown canvas-project-menu" role="menu" hidden></div>
+                <div id="character-list" class="canvas-list character-list side-panel-scroll"></div>
+                <p id="character-notice" class="canvas-notice" hidden></p>
+                <p id="character-name-notice" class="canvas-notice" hidden></p>
+                <div class="item-list-footer canvas-list-footer"><button type="button" id="character-list-add" class="item-list-add-group" title="キャラクターを作る"><span class="item-list-add-group-plus">＋</span><span>キャラクター</span></button></div>
+            </div>
+        </section>
+    </aside>
     <footer id="status-bar" class="status-bar">
-        <div class="status-bar-side status-bar-left">
+        <div class="status-bar-side status-bar-left" data-mode-only="vector">
             <div class="status-bar-group status-bar-group-shrink">
                 <div id="canvas-name-display" class="canvas-name-display"></div>
             </div>
@@ -2062,25 +2138,36 @@
             <div class="status-bar-group"><span id="selection-size-readout" class="status-readout"></span></div>
             <div class="status-bar-group"><span id="grid-size-readout" class="status-readout"></span></div>
         </div>
+        <div class="status-bar-side status-bar-left" data-mode-only="character">
+            <div class="status-bar-group status-bar-group-shrink">
+                <div id="character-name-display" class="canvas-name-display"></div>
+            </div>
+            <div class="status-bar-group"><span id="character-cursor-readout" class="status-readout"></span></div>
+            <div class="status-bar-group"><span id="character-grid-size-readout" class="status-readout"></span></div>
+        </div>
         <div class="status-bar-side status-bar-right">
             <div id="view-toggle-group" class="status-bar-group">
-                <button type="button" id="view-outline-toggle" data-sprite-icon="view-outline-toggle" class="tool-btn icon-btn" title="アウトライン表示 (Z)">▢</button>
+                <button type="button" id="view-outline-toggle" data-mode-only="vector" data-sprite-icon="view-outline-toggle" class="tool-btn icon-btn" title="アウトライン表示 (Z)">▢</button>
                 <button type="button" id="view-background-toggle" data-sprite-icon="view-background-toggle" class="tool-btn icon-btn" title="背景の白／黒を切り替え (X)">◐</button>
                 <button type="button" id="view-grid-toggle" data-sprite-icon="view-grid-toggle" class="tool-btn icon-btn" title="グリッドの表示 (C)">▦</button>
-                <button type="button" id="view-underlay-toggle" data-sprite-icon="view-underlay-toggle" class="tool-btn icon-btn" title="下絵の表示 (B)">▣</button>
+                <button type="button" id="view-underlay-toggle" data-mode-only="vector" data-sprite-icon="view-underlay-toggle" class="tool-btn icon-btn" title="下絵の表示 (B)">▣</button>
             </div>
             <div id="unit-snap-group" class="status-bar-group">
                 <button type="button" id="unit-snap-toggle" data-sprite-icon="unit-snap-toggle" class="tool-btn icon-btn" title="スナップ">🧲</button>
                 <button type="button" id="unit-snap-unit-toggle" class="tool-btn icon-btn"></button>
             </div>
-            <div class="status-bar-group">
+            <div class="status-bar-group" data-mode-only="vector">
                 <span id="view-zoom-display">100%</span>
                 <button type="button" id="view-fit" data-sprite-icon="view-fit" class="tool-btn icon-btn" title="全体を画面に収める">⛶</button>
                 <button type="button" id="view-reset" data-sprite-icon="view-reset" class="tool-btn icon-btn" title="表示をリセット (Ctrl+0)">🎯</button>
             </div>
+            <div class="status-bar-group" data-mode-only="character">
+                <span id="character-zoom-display">100%</span>
+                <button type="button" id="character-view-reset" data-sprite-icon-from="view-reset" class="tool-btn icon-btn" title="表示をリセット (Ctrl+0)">🎯</button>
+            </div>
         </div>
     </footer>
-    <div id="window-dev-panel" class="float-window" hidden>
+    <div id="window-dev-panel" class="float-window" data-mode-only-keep-size="vector" hidden>
         <div class="window-header">
             <span class="window-title">開発者用：作業データ</span>
             <button type="button" class="window-close-btn">×</button>
