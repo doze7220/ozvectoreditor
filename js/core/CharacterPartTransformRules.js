@@ -81,12 +81,12 @@ function listVisibleParts(parts) {
 }
 
 /**
- * パーツの変形の7つの値を読み出す（値を読む所はここだけ）。
+ * パーツの変形の7つの値を読み出す（7つの値の写しを作る所はここだけ。`CharacterPartFieldRules` もここを通す）。
  * 形の持ち主は `io/CharacterSerializer` の `CharacterPart`（表の都合で型参照しない）。
  * @param {{x: number, y: number, rotation: number, scaleX: number, scaleY: number, flipX: boolean, flipY: boolean}} part パーツ
  * @returns {PartTransformValues} 7つの値（新しいオブジェクト）
  */
-function readPartTransformValues(part) {
+export function readPartTransformValues(part) {
     return { x: part.x, y: part.y, rotation: part.rotation, scaleX: part.scaleX, scaleY: part.scaleY, flipX: part.flipX, flipY: part.flipY };
 }
 
@@ -288,7 +288,7 @@ export function orientPartCursorScene(scene, rotation) {
 const ROTATION_SNAP_DEGREES = 15;
 
 /**
- * 後の値の組を作る（値の組を組み立てる所は `readPartTransformValues` を元に、ここだけ）。`-0` は0にする。
+ * 後の値の組を作る（前の値へ変える値を重ねる所はここだけ。写しを作る所は `readPartTransformValues`）。`-0` は0にする。
  * @param {PartTransformValues} base 前の値
  * @param {Partial<PartTransformValues>} overrides 変える値
  * @returns {PartTransformValues} 後の値（新しいオブジェクト）

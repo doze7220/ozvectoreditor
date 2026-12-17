@@ -1,6 +1,6 @@
 /**
  * 責務: キャラクターエディタのオプションバーのパーツの欄（位置・角度・倍率・比率の鍵・反転）を出すか・出す内容・入力からパーツの値の変更を求める規則を、状態を持たない関数として提供する。
- * import は `InputModes`・`CharacterPartValueRules` だけ。DOM・保存先・履歴を知らない。
+ * import は `InputModes`・`CharacterPartValueRules`・`CharacterPartTransformRules`（7つの値の読み出しだけ）だけ。DOM・保存先・履歴を知らない。
  */
 
 /*
@@ -10,6 +10,7 @@
 
 import { OperationMode } from './InputModes.js';
 import { clampPartScale, normalizePartRotation } from './CharacterPartValueRules.js';
+import { readPartTransformValues } from './CharacterPartTransformRules.js';
 
 /**
  * 欄の名前の唯一の定義。`palette/` の部品は同じ文字列を非公開の定数で持つ（二重定義）。
@@ -117,23 +118,6 @@ function parseFieldNumber(text) {
 }
 
 /**
- * パーツの7つの値の写しを返す。
- * @param {Object} part パーツ
- * @returns {{x: number, y: number, rotation: number, scaleX: number, scaleY: number, flipX: boolean, flipY: boolean}}
- */
-function copyValues(part) {
-    return {
-        x: part.x,
-        y: part.y,
-        rotation: part.rotation,
-        scaleX: part.scaleX,
-        scaleY: part.scaleY,
-        flipX: part.flipX,
-        flipY: part.flipY,
-    };
-}
-
-/**
  * 欄の入力から、選んでいるパーツ全部の後の値を求める。
  * 文字列が空・有限の数でない・知らない欄は `null`（部品が元の表示へ書き戻す）。
  * X・Yはその値、角度は `normalizePartRotation`、倍率は `clampPartScale(値 / 100)`。
@@ -156,7 +140,7 @@ export function resolvePartFieldInput({ field, text, parts, aspectLocked }) {
     }
     let changed = false;
     const changes = parts.map((part) => {
-        const values = copyValues(part);
+        const values = readPartTransformValues(part);
         if (field === PART_FIELD.X) {
             values.x = input + 0;
         } else if (field === PART_FIELD.Y) {
