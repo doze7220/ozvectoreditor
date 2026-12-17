@@ -1,5 +1,5 @@
 /**
- * 責務: SavedDataEraser の消去の手順（受理・確認・消す順・失敗の扱い・読み込み直し）を、偽の依存だけを通して検証する。
+ * 責務: SavedDataEraser の消去の手順（両方の側の受理・確認・消す順・失敗の扱い・読み込み直し）を、偽の依存だけを通して検証する。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,12 +15,18 @@ function createHarness(options = {}) {
     const flags = { afterBeginMicrotask: false };
     const {
         state = { loading: false, busy: false },
+        characterState = { loading: false, busy: false },
         confirm = () => true,
         beginErase = true,
+        characterBeginErase = () => {},
+        characterFailErase = () => {},
+        canvasFailErase = () => {},
         canvasClear = () => Promise.resolve(),
         underlayClear = () => Promise.resolve(),
+        characterClear = () => Promise.resolve(),
         pngClear = () => true,
         freehandClear = () => true,
+        modeClear = () => true,
         reloadPage = () => {},
         reportFailure = () => {}
     } = options;
@@ -32,7 +38,16 @@ function createHarness(options = {}) {
                 Promise.resolve().then(() => { flags.afterBeginMicrotask = true; });
                 return beginErase;
             },
-            failErase: () => calls.push('failErase')
+            failErase: () => { calls.push('failErase'); return canvasFailErase(); }
+        },
+        characterLibrary: {
+            getState: () => characterState,
+            beginErase: () => {
+                calls.push('characterBeginErase');
+                Promise.resolve().then(() => { flags.afterBeginMicrotask = true; });
+                return characterBeginErase();
+            },
+            failErase: () => { calls.push('characterFailErase'); return characterFailErase(); }
         },
         canvasStorage: {
             clearAll: () => {
@@ -41,8 +56,10 @@ function createHarness(options = {}) {
             }
         },
         underlayStorage: { clearAll: () => { calls.push('underlayClear'); return underlayClear(); } },
+        characterStorage: { clearAll: () => { calls.push(flags.afterBeginMicrotask ? 'characterClear:late' : 'characterClear'); return characterClear(); } },
         pngSizeStorage: { clear: () => { calls.push('pngClear'); return pngClear(); } },
         freehandToleranceStorage: { clear: () => { calls.push('freehandClear'); return freehandClear(); } },
+        editorModeStorage: { clear: () => { calls.push('modeClear'); return modeClear(); } },
         confirmErase: () => { calls.push('confirm'); return confirm(); },
         reloadPage: () => { calls.push('reload'); return reloadPage(); },
         reportFailure: () => { calls.push('report'); return reportFailure(); }
@@ -50,26 +67,49 @@ function createHarness(options = {}) {
     return { eraser, calls, flags };
 }
 
+const OK_SEQUENCE = ['confirm', 'beginErase', 'characterBeginErase', 'canvasClear', 'underlayClear', 'characterClear', 'pngClear', 'freehandClear', 'modeClear'];
+const FAIL_TAIL = ['failErase', 'characterFailErase', 'report'];
+
 describe('SavedDataEraser', () => {
     it('コンストラクタ：関数・オブジェクトでない依存はErrorを投げる', () => {
         assert.throws(() => new SavedDataEraser({}), /getState/);
         assert.throws(() => new SavedDataEraser(undefined), /getState/);
         const ok = {
-            getState: () => ({}), canvasLibrary: {}, canvasStorage: {}, underlayStorage: {}, pngSizeStorage: {}, freehandToleranceStorage: {},
+            getState: () => ({}), canvasLibrary: {}, characterLibrary: {}, canvasStorage: {}, underlayStorage: {}, characterStorage: {},
+            pngSizeStorage: {}, freehandToleranceStorage: {}, editorModeStorage: {},
             confirmErase: () => true, reloadPage: () => {}, reportFailure: () => {}
         };
         assert.throws(() => new SavedDataEraser({ ...ok, reloadPage: null }), /reloadPage/);
         assert.throws(() => new SavedDataEraser({ ...ok, canvasStorage: null }), /canvasStorage/);
         assert.throws(() => new SavedDataEraser({ ...ok, freehandToleranceStorage: null }), /freehandToleranceStorage/);
+        assert.throws(() => new SavedDataEraser({ ...ok, characterLibrary: null }), /characterLibrary/);
+        assert.throws(() => new SavedDataEraser({ ...ok, characterStorage: null }), /characterStorage/);
+        assert.throws(() => new SavedDataEraser({ ...ok, editorModeStorage: null }), /editorModeStorage/);
         assert.doesNotThrow(() => new SavedDataEraser(ok));
     });
 
-    it('読み込み中・処理中は確認も出さずfalse', async () => {
+    it('キャンバスの側が読み込み中・処理中なら確認も出さずfalse', async () => {
         for (const state of [{ loading: true, busy: false }, { loading: false, busy: true }]) {
             const h = createHarness({ state });
             assert.equal(await h.eraser.eraseAll(), false);
             assert.deepEqual(h.calls, []);
         }
+    });
+
+    it('キャラクターの側だけが読み込み中・処理中でも、確認も beginErase も clearAll も1つも呼ばずfalse。後でもう一度消去できる', async () => {
+        for (const characterState of [{ loading: true, busy: false }, { loading: false, busy: true }]) {
+            const states = { characterState };
+            const h = createHarness(states);
+            assert.equal(await h.eraser.eraseAll(), false);
+            assert.deepEqual(h.calls, []);
+        }
+        const characterState = { loading: true, busy: false };
+        const h = createHarness({ characterState });
+        assert.equal(await h.eraser.eraseAll(), false);
+        assert.deepEqual(h.calls, []);
+        characterState.loading = false;
+        assert.equal(await h.eraser.eraseAll(), true);
+        assert.deepEqual(h.calls, [...OK_SEQUENCE, 'reload']);
     });
 
     it('確認のキャンセル・例外では何も呼ばずfalse', async (t) => {
@@ -82,34 +122,36 @@ describe('SavedDataEraser', () => {
         assert.deepEqual(thrown.calls, ['confirm']);
     });
 
-    it('beginEraseが偽なら消さない', async () => {
+    it('canvasLibrary.beginEraseが偽ならキャラクターの側を呼ばず、何も消さない', async () => {
         const h = createHarness({ beginErase: false });
         assert.equal(await h.eraser.eraseAll(), false);
         assert.deepEqual(h.calls, ['confirm', 'beginErase']);
     });
 
-    it('beginEraseの直後に同期的にcanvasStorage.clearAllが呼ばれる', async () => {
+    it('2つのbeginEraseから最初のclearAllまで同じ同期区間（awaitを挟まない）で、続けて呼ばれる', async () => {
         const h = createHarness();
         await h.eraser.eraseAll();
         assert.equal(h.calls.includes('canvasClear'), true);
         assert.equal(h.calls.includes('canvasClear:late'), false);
-        assert.equal(h.calls.indexOf('beginErase') + 1, h.calls.indexOf('canvasClear'));
+        assert.equal(h.calls.includes('characterClear:late'), false);
+        assert.equal(h.calls.indexOf('beginErase') + 1, h.calls.indexOf('characterBeginErase'));
+        assert.equal(h.calls.indexOf('characterBeginErase') + 1, h.calls.indexOf('canvasClear'));
     });
 
-    it('成功：4つとも消してreloadPageを1回。failErase・reportFailureは呼ばない', async () => {
+    it('成功：消す順は キャンバス→下絵→キャラクター→幅と高さ→精度→モード。reloadPageを1回。failErase・reportFailureは呼ばない', async () => {
         const h = createHarness();
         assert.equal(await h.eraser.eraseAll(), true);
-        assert.deepEqual(h.calls, ['confirm', 'beginErase', 'canvasClear', 'underlayClear', 'pngClear', 'freehandClear', 'reload']);
+        assert.deepEqual(h.calls, [...OK_SEQUENCE, 'reload']);
     });
 
-    it('reloadPageが例外を投げたらfailEraseを呼び、reportFailureを1回呼び、rejectせずfalse', async (t) => {
+    it('reloadPageが例外を投げたら両方のfailEraseを呼び、reportFailureを1回呼び、rejectせずfalse', async (t) => {
         t.mock.method(console, 'warn', () => {});
         const h = createHarness({ reloadPage: () => { throw new Error('x'); } });
         assert.equal(await h.eraser.eraseAll(), false);
-        assert.deepEqual(h.calls, ['confirm', 'beginErase', 'canvasClear', 'underlayClear', 'pngClear', 'freehandClear', 'reload', 'failErase', 'report']);
+        assert.deepEqual(h.calls, [...OK_SEQUENCE, 'reload', ...FAIL_TAIL]);
     });
 
-    it('失敗時にreportFailureが例外を投げても、failEraseの2回目は何もしない呼び出しになり、reportFailureは1回だけ（二重に知らせない）でrejectしない', async (t) => {
+    it('失敗時にreportFailureが例外を投げても、reportFailureは1回だけ・両方のfailEraseも1回ずつでrejectしない', async (t) => {
         t.mock.method(console, 'warn', () => {});
         const h = createHarness({
             pngClear: () => false,
@@ -117,42 +159,78 @@ describe('SavedDataEraser', () => {
         });
         assert.equal(await h.eraser.eraseAll(), false);
         assert.deepEqual(h.calls.filter((c) => c === 'report'), ['report']);
-        assert.equal(h.calls.filter((c) => c === 'failErase').length, 2);
+        assert.equal(h.calls.filter((c) => c === 'failErase').length, 1);
+        assert.equal(h.calls.filter((c) => c === 'characterFailErase').length, 1);
     });
 
-    it('キャンバスの消去の失敗（reject）でも下絵・幅と高さは消しにいき、failErase→reportFailure、reloadしない', async (t) => {
+    it('failErase：キャンバスの側が例外を投げても、キャラクターの側とreportFailureを呼ぶ', async (t) => {
+        t.mock.method(console, 'warn', () => {});
+        const h = createHarness({ pngClear: () => false, canvasFailErase: () => { throw new Error('x'); } });
+        assert.equal(await h.eraser.eraseAll(), false);
+        assert.deepEqual(h.calls.slice(-3), FAIL_TAIL);
+    });
+
+    it('failErase：キャラクターの側が例外を投げても、reportFailureを呼ぶ（キャンバスの側は先に呼ばれている）', async (t) => {
+        t.mock.method(console, 'warn', () => {});
+        const h = createHarness({ pngClear: () => false, characterFailErase: () => { throw new Error('x'); } });
+        assert.equal(await h.eraser.eraseAll(), false);
+        assert.deepEqual(h.calls.slice(-3), FAIL_TAIL);
+    });
+
+    it('予期しない例外（characterLibrary.beginEraseの例外）でも、両方のfailEraseとreportFailureを呼びrejectせずfalse。何も消さない', async (t) => {
+        t.mock.method(console, 'warn', () => {});
+        const h = createHarness({ characterBeginErase: () => { throw new Error('x'); } });
+        assert.equal(await h.eraser.eraseAll(), false);
+        assert.deepEqual(h.calls, ['confirm', 'beginErase', 'characterBeginErase', ...FAIL_TAIL]);
+    });
+
+    it('キャンバスの消去の失敗（reject）でも残りは消しにいき、両方のfailErase→reportFailure、reloadしない', async (t) => {
         t.mock.method(console, 'warn', () => {});
         const h = createHarness({ canvasClear: () => Promise.reject(new Error('x')) });
         assert.equal(await h.eraser.eraseAll(), false);
-        assert.deepEqual(h.calls, ['confirm', 'beginErase', 'canvasClear', 'underlayClear', 'pngClear', 'freehandClear', 'failErase', 'report']);
+        assert.deepEqual(h.calls, [...OK_SEQUENCE, ...FAIL_TAIL]);
     });
 
-    it('キャンバスの消去の呼び出しが同期の例外を投げても、下絵・幅と高さは消しにいって失敗', async (t) => {
+    it('キャンバスの消去の呼び出しが同期の例外を投げても、残りは消しにいって失敗', async (t) => {
         t.mock.method(console, 'warn', () => {});
         const h = createHarness({ canvasClear: () => { throw new Error('x'); } });
         assert.equal(await h.eraser.eraseAll(), false);
-        assert.deepEqual(h.calls, ['confirm', 'beginErase', 'canvasClear', 'underlayClear', 'pngClear', 'freehandClear', 'failErase', 'report']);
+        assert.deepEqual(h.calls, [...OK_SEQUENCE, ...FAIL_TAIL]);
     });
 
-    it('下絵の失敗でも幅と高さは消して失敗', async (t) => {
+    it('下絵の失敗でも残りは消して失敗', async (t) => {
         t.mock.method(console, 'warn', () => {});
         const h = createHarness({ underlayClear: () => Promise.reject(new Error('x')) });
         assert.equal(await h.eraser.eraseAll(), false);
-        assert.deepEqual(h.calls, ['confirm', 'beginErase', 'canvasClear', 'underlayClear', 'pngClear', 'freehandClear', 'failErase', 'report']);
+        assert.deepEqual(h.calls, [...OK_SEQUENCE, ...FAIL_TAIL]);
+    });
+
+    it('キャラクターの保存先の失敗（reject）でも残り（幅と高さ・精度・モード）は消して失敗し、読み込み直さない', async (t) => {
+        t.mock.method(console, 'warn', () => {});
+        const h = createHarness({ characterClear: () => Promise.reject(new Error('x')) });
+        assert.equal(await h.eraser.eraseAll(), false);
+        assert.deepEqual(h.calls, [...OK_SEQUENCE, ...FAIL_TAIL]);
     });
 
     it('幅と高さの失敗（falseを返す）で失敗', async (t) => {
         t.mock.method(console, 'warn', () => {});
         const h = createHarness({ pngClear: () => false });
         assert.equal(await h.eraser.eraseAll(), false);
-        assert.deepEqual(h.calls, ['confirm', 'beginErase', 'canvasClear', 'underlayClear', 'pngClear', 'freehandClear', 'failErase', 'report']);
+        assert.deepEqual(h.calls, [...OK_SEQUENCE, ...FAIL_TAIL]);
     });
 
     it('精度の消去の失敗（falseを返す）で失敗し、読み込み直さない', async (t) => {
         t.mock.method(console, 'warn', () => {});
         const h = createHarness({ freehandClear: () => false });
         assert.equal(await h.eraser.eraseAll(), false);
-        assert.deepEqual(h.calls, ['confirm', 'beginErase', 'canvasClear', 'underlayClear', 'pngClear', 'freehandClear', 'failErase', 'report']);
+        assert.deepEqual(h.calls, [...OK_SEQUENCE, ...FAIL_TAIL]);
+    });
+
+    it('モードの消去の失敗（falseを返す）で失敗し、読み込み直さない', async (t) => {
+        t.mock.method(console, 'warn', () => {});
+        const h = createHarness({ modeClear: () => false });
+        assert.equal(await h.eraser.eraseAll(), false);
+        assert.deepEqual(h.calls, [...OK_SEQUENCE, ...FAIL_TAIL]);
     });
 
     it('どの失敗でもrejectしない', async (t) => {
@@ -160,13 +238,16 @@ describe('SavedDataEraser', () => {
         const cases = [
             { canvasClear: () => Promise.reject(new Error('x')) },
             { underlayClear: () => { throw new Error('x'); } },
+            { characterClear: () => { throw new Error('x'); } },
             { pngClear: () => { throw new Error('x'); } },
-            { freehandClear: () => { throw new Error('x'); } }
+            { freehandClear: () => { throw new Error('x'); } },
+            { modeClear: () => { throw new Error('x'); } }
         ];
         for (const options of cases) {
             const h = createHarness(options);
             assert.equal(await h.eraser.eraseAll(), false);
             assert.equal(h.calls.filter((c) => c === 'failErase').length, 1);
+            assert.equal(h.calls.filter((c) => c === 'characterFailErase').length, 1);
             assert.equal(h.calls.filter((c) => c === 'report').length, 1);
             assert.equal(h.calls.includes('reload'), false);
         }

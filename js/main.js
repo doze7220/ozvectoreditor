@@ -905,7 +905,9 @@ document.addEventListener('DOMContentLoaded', () => {
         onSwitchProject: (id) => canvasLibrary.switchProject(id),
         onToggle: (id) => canvasLibrary.toggleNodeCollapsed(id),
         onRenameNode: (id, name) => canvasLibrary.renameNode(id, name),
-        onDeleteNode: (id) => canvasLibrary.deleteNode(id),
+        // プロジェクトの削除は、中のキャラクターも一緒に消す手順（characterLibraryは後で宣言されるが、呼ばれるのは起動後の利用者の操作のみ）
+        onDeleteNode: (id) => characterLibrary.deleteNodeWithCharacters(id, (nodeId) => canvasLibrary.deleteNode(nodeId)),
+        countProjectCharacters: (projectId) => characterLibrary.countProjectCharacters(projectId),
         onCreateCanvas: () => canvasLibrary.createCanvas(),
         onCreateProject: () => canvasLibrary.createProject(),
         onCreateFolder: () => canvasLibrary.createFolder(),
@@ -917,21 +919,6 @@ document.addEventListener('DOMContentLoaded', () => {
         isManageLocked: isCanvasManageLocked,
         resolveNameEditKey,
         isDoublePress
-    });
-
-    // 保存データをすべて消去する手順（受理・確認・消す順・失敗の扱い・読み込み直し）の持ち主はSavedDataEraser（edit/）。ここは生成と注入のみを行う。
-    // 読み込み直すときの「ページを離れますか」の確認（beforeunload）は、消去中のcanvasLibrary.hasUnsavedChanges()が偽なので出ない（beforeunloadの配線は変えない）。
-    // 書き出していない変更の印のあるキャンバスは、CanvasLibraryの照会（listUnexportedCanvases）をCanvasPaletteの確認へ渡すだけ（印の判定・文面の組み立てはここに書かない）。
-    const savedDataEraser = new SavedDataEraser({
-        getState: () => canvasFileOperations.getState(),
-        canvasLibrary,
-        canvasStorage,
-        underlayStorage,
-        pngSizeStorage,
-        freehandToleranceStorage,
-        confirmErase: () => canvasPalette.confirmEraseSavedData(canvasLibrary.listUnexportedCanvases()),
-        reloadPage: () => window.location.reload(),
-        reportFailure: () => canvasFileOperations.reportSavedDataEraseFailed()
     });
 
     // キャンバスの一覧の行のドラッグ（移す）の進行。ロックは行のボタンと同じ規則isCanvasManageLockedを注入する。
@@ -1725,6 +1712,25 @@ document.addEventListener('DOMContentLoaded', () => {
     // 開いているプロジェクトに追いつく（canvasLibrary.onChangeのたびに呼ぶ。CanvasLibraryの通知を取りこぼしても追いつくよう、生成の直後にも1回呼ぶ）
     canvasLibrary.onChange(() => characterLibrary.handleCanvasLibraryChange(canvasLibrary.getState()));
     characterLibrary.handleCanvasLibraryChange(canvasLibrary.getState());
+
+    // 保存データをすべて消去する手順（受理・確認・消す順・失敗の扱い・読み込み直し）の持ち主はSavedDataEraser（edit/）。ここは生成と注入のみを行う。
+    // キャンバスの側とキャラクターの側の両方を渡すため、characterLibraryの生成の後に作る（コンストラクタが依存を受け取る時点で宣言済みである必要がある）。
+    // 読み込み直すときの「ページを離れますか」の確認（beforeunload）は、消去中のcanvasLibrary.hasUnsavedChanges()・characterLibrary.hasUnsavedChanges()が偽なので出ない（beforeunloadの配線は変えない）。
+    // 書き出していない変更の印のあるキャンバスは、CanvasLibraryの照会（listUnexportedCanvases）をCanvasPaletteの確認へ渡すだけ（印の判定・文面の組み立てはここに書かない）。
+    const savedDataEraser = new SavedDataEraser({
+        getState: () => canvasFileOperations.getState(),
+        canvasLibrary,
+        characterLibrary,
+        canvasStorage,
+        underlayStorage,
+        characterStorage,
+        pngSizeStorage,
+        freehandToleranceStorage,
+        editorModeStorage,
+        confirmErase: () => canvasPalette.confirmEraseSavedData(canvasLibrary.listUnexportedCanvases()),
+        reloadPage: () => window.location.reload(),
+        reportFailure: () => canvasFileOperations.reportSavedDataEraseFailed()
+    });
 
     // キャラクターエディタのキャンバス・定規・表示の変換・カーソル位置・入力（ベクターエディタと同じ部品の2つめのインスタンス）。
     // 定規の色は上で読んだ同じ値（rulerColors）を渡す。カーソルの絵はcursorSpriteWiringのresolveCursorを渡す（絵の読み込みの完了で、requestCursorRefreshがcharacterInputTracker.refreshCursor()を呼ぶ）

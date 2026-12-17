@@ -422,7 +422,7 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
         *   キャラクターのキーの実体：背景・グリッド・パネルを隠すは今の `shortcutActions` の同じ関数、`setMode`・`zoomStep`・`resetView` は `CharacterViewWiring`、`isCancelableDrag` と `cancel` は常に `false`。`isDragging` は `() => characterInputTracker.isDragging() || characterSidePanelWiring.isDragging()`（画面の移動と、キャラクターの列の境目のドラッグ。`characterSidePanelWiring` は `#character-side-panel-column` の `SidePanelWiring`）。キャラクターの `KeyboardShortcuts`・`MenuBarWiring` と、上の `canSwitch` の `isCharacterDragging` へ、この同じ1つを渡す（ベクターエディタの側は今の `shortcutActions.isDragging`）。
         *   `visibilitychange`・`pagehide`・`beforeunload` にキャラクターの分を足す。`syncCanvasNameDisplay` の `document.title` を除き、JSDocを直す。
 
-*   [ ] タスク13: 一緒に消えるもの（プロジェクトの削除・保存データの消去）
+*   [x] タスク13: 一緒に消えるもの（プロジェクトの削除・保存データの消去）
     *   **監査** : あり（消す手順）
     *   **対象ファイル** :
         *   `./js/edit/SavedDataEraser.js`・`./js/palette/CanvasPalette.js`・`./js/core/MenuItemRules.js`（`title` の並びだけ）・`./js/main.js`（更新）
@@ -542,7 +542,11 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
 
 ### タスク13: 一緒に消えるもの（プロジェクトの削除・保存データの消去）
 *   **作業内容** :
-    *   （未実施）
+    *   `SavedDataEraser`：依存に `characterLibrary`・`characterStorage`・`editorModeStorage` を足した。受理は `getState()` と `characterLibrary.getState()` の `loading`・`busy` の4つを確認の前に1か所で見る。`canvasLibrary.beginErase()`（偽ならやめる）→ `characterLibrary.beginErase()` の順で、最初の `clearAll()` まで `await` を挟まない。消す順は キャンバス → 下絵 → キャラクター → PNGの大きさ → フリーハンドの精度 → モード。失敗・予期しない例外は1つの `#recover()`（`canvasLibrary.failErase()` → `characterLibrary.failErase()` → `reportFailure()`。1つずつ例外を捕捉して続ける）を通る。クラスのJSDocを直した。
+    *   `CanvasPalette`：必須のコールバック `countProjectCharacters` を足し、`#requestDelete` のプロジェクトのときだけ確認の前に呼ぶ（`null` なら確認も削除もしない。1件以上なら「…中身ごと削除しますか？キャラクター n件も消えます。この操作は取り消せません。」）。消去の確認の1回目の文に「キャラクター」を足した。`MenuItemRules` の「保存データをすべて消去する」の `title` も同じ並びにした。
+    *   `main.js`：`onDeleteNode` を `characterLibrary.deleteNodeWithCharacters(id, (nodeId) => canvasLibrary.deleteNode(nodeId))` に、`countProjectCharacters` を `characterLibrary.countProjectCharacters` にした。`SavedDataEraser` の生成は、`characterLibrary`・`characterStorage` の宣言の後（8.2 のブロックの `characterLibrary` の直後）へ移した。
+    *   テスト：`SavedDataEraser.test.js`（キャラクターの側だけの読み込み中・処理中の受理と再度の消去、`beginErase` が偽のときにキャラクターの側を呼ばないこと、2つの `beginErase` から最初の `clearAll` まで同じ同期区間、消す順、新しい保存先の失敗・例外、両方の `failErase`（片方の例外・予期しない例外））・`CanvasPalette.test.js`（0件・1件以上・`null`・フォルダ/キャンバスで数を聞かない・消去の確認の文）を更新。
+    *   `node --test` 全件合格（7192件）、`node tools/check-rules.js` 合格。
 
 ### タスク14: 開発資料への反映（固定タスク）
 *   **作業内容** :
@@ -616,3 +620,8 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
     *   「保存データをすべて消去する」のコマンド `eraseSavedData` は `savedDataEraser.eraseAll()` をそのまま呼ぶ（キャラクターの側を含む受理・消す範囲はタスク13）。そのため、タスク13までは、キャラクターエディタで消去してもキャラクターの保存先・モードの記録は消えない。
     *   `characterLibrary` を `visibilitychange`・`pagehide`・`beforeunload` の中で参照する行は、「// 8.2.」より前の位置にある（呼ばれるのは起動完了後。既存の前方参照と同じ扱い）。`characterInputTracker` を `requestCursorRefresh` の中で参照する行も同じ（絵の読み込みは非同期）。
     *   目視確認の推奨：モードのボタンの位置・区切りの線、押すたびの切り替え、再読み込みで最後のモードで始まること（どちらのモードでも原点が中央）、キャラクターの作成・名前の変更・削除・プロジェクトの切り替え、`Space` を押したままの切り替え、線を引いている途中・スポイト中の切り替え、キャラクターエディタの間の `V`・`H`・`X`・`C`・`Tab`・`Ctrl+0`・`Ctrl++`/`Ctrl+-`・`Esc`、タイトルの出し分け、2つのメニューバー（開いている間のホバー・外の押下）。
+* **タスク13で判断した点**：
+    *   `SavedDataEraser` の生成を `characterLibrary` の後へ移したのは、コンストラクタが依存を受け取る時点で宣言済みである必要があるため（`canvasPalette` のコールバックと `eraseSavedData` のコマンドは呼ばれるのが起動後なので前方参照のまま）。
+    *   失敗時の `failErase()` の呼び出し回数が変わった：以前は `reportFailure` が例外のとき `failErase` が2回呼ばれていたが、失敗の扱いと予期しない例外を `#recover()` に一本化したため、各1回になる（テストを直した）。
+    *   消去の確認の文・メニューの `title` の並びは「キャンバス・キャラクター・プロジェクト・フォルダ・下絵・覚えている設定」。
+    *   目視確認の推奨：キャラクターのあるプロジェクトの🗑の確認の文、キャラクターエディタからの「保存データをすべて消去する」（キャラクターと最後のモードも消え、再読み込み後にベクターエディタで始まること）。

@@ -140,7 +140,7 @@ export const MENU_DEFINITIONS = Object.freeze([
         SEPARATOR,
         item('eraseSavedData', '保存データをすべて消去する', null, null, undefined, {
             command: 'eraseSavedData',
-            title: 'ブラウザに保存しているキャンバス・プロジェクト・フォルダ・下絵・覚えている設定をすべて消去します（取り消せません）',
+            title: 'ブラウザに保存しているキャンバス・キャラクター・プロジェクト・フォルダ・下絵・覚えている設定をすべて消去します（取り消せません）',
         }),
     ]),
     menu('edit', '編集', [

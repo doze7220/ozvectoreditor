@@ -106,6 +106,7 @@ function createActions() {
             onToggle: noop,
             onRenameNode: noop,
             onDeleteNode: noop,
+            countProjectCharacters: () => 0,
             onCreateCanvas: noop,
             onCreateProject: noop,
             onCreateFolder: noop,
@@ -308,7 +309,7 @@ describe('CanvasPalette 通知・状態表示の文言と配線', () => {
         answers = [true, true];
         assert.equal(palette.confirmEraseSavedData(), true);
         assert.equal(messages.length, 5);
-        assert.equal(messages[3], 'ブラウザに保存しているキャンバス・プロジェクト・フォルダ・下絵・覚えている設定をすべて消去します。必要なプロジェクトは、先に「ファイル」→「開いているプロジェクトをzipで保存する」で、プロジェクトごとに書き出してください。消去しますか？');
+        assert.equal(messages[3], 'ブラウザに保存しているキャンバス・キャラクター・プロジェクト・フォルダ・下絵・覚えている設定をすべて消去します。必要なプロジェクトは、先に「ファイル」→「開いているプロジェクトをzipで保存する」で、プロジェクトごとに書き出してください。消去しますか？');
         assert.equal(messages[4], '本当に消去しますか？この操作は取り消せません。');
     });
 
@@ -380,7 +381,7 @@ describe('CanvasPalette 通知・状態表示の文言と配線', () => {
 
     it('必須のコールバック（木の操作・書き出しの📤）が欠けるとErrorを投げる', (t) => {
         t.mock.method(console, 'warn', () => {});
-        for (const name of ['onExportCanvas', 'onExportContainer', 'onToggle', 'onRenameNode', 'onDeleteNode', 'onCreateCanvas', 'onCreateProject', 'onCreateFolder', 'onRowPress', 'consumeSuppressedClick']) {
+        for (const name of ['onExportCanvas', 'onExportContainer', 'onToggle', 'onRenameNode', 'onDeleteNode', 'countProjectCharacters', 'onCreateCanvas', 'onCreateProject', 'onCreateFolder', 'onRowPress', 'consumeSuppressedClick']) {
             const { actions } = createActions();
             actions[name] = 'x';
             assert.throws(() => new CanvasPalette(createFakeRoot(), actions), new RegExp(name));
@@ -1102,6 +1103,58 @@ describe('CanvasPalette 木の行・操作・帯のボタン', () => {
         undeletable.root.elements['#canvas-project-delete'].listeners.click();
         assert.equal(messages.length, 2);
         assert.equal(calls.length, 1);
+    });
+
+    it('プロジェクトの🗑：確認の前にcountProjectCharactersを呼び、1件以上なら「キャラクター n件も消えます。」を足し、0件なら足さない', (t) => {
+        const calls = [];
+        const messages = [];
+        installGlobal('window', {
+            prompt: () => null,
+            confirm: (message) => { messages.push(message); return true; }
+        });
+        let count = 3;
+        const { root } = renderTree(t, {
+            countProjectCharacters: (id) => { calls.push(['count', id]); return count; },
+            onDeleteNode: (id) => calls.push(['deleteNode', id])
+        }, { project: { id: 'project-2', name: 'P2', deletable: true } });
+        root.elements['#canvas-project-delete'].listeners.click();
+        count = 0;
+        root.elements['#canvas-project-delete'].listeners.click();
+        assert.deepEqual(messages, [
+            'プロジェクト「P2」を中身ごと削除しますか？キャラクター 3件も消えます。この操作は取り消せません。',
+            'プロジェクト「P2」を中身ごと削除しますか？この操作は取り消せません。'
+        ]);
+        assert.deepEqual(calls, [['count', 'project-2'], ['deleteNode', 'project-2'], ['count', 'project-2'], ['deleteNode', 'project-2']]);
+    });
+
+    it('プロジェクトの🗑：countProjectCharactersがnullなら確認も削除も呼ばない', (t) => {
+        const calls = [];
+        installGlobal('window', {
+            prompt: () => null,
+            confirm: () => { calls.push('confirm'); return true; }
+        });
+        const { root } = renderTree(t, {
+            countProjectCharacters: () => null,
+            onDeleteNode: (id) => calls.push(['deleteNode', id])
+        }, { project: { id: 'project-2', name: 'P2', deletable: true } });
+        root.elements['#canvas-project-delete'].listeners.click();
+        assert.deepEqual(calls, []);
+    });
+
+    it('フォルダ・キャンバスの🗑：countProjectCharactersを呼ばない', (t) => {
+        const calls = [];
+        installGlobal('window', {
+            prompt: () => null,
+            confirm: () => true
+        });
+        const { rows, root } = renderTree(t, {
+            countProjectCharacters: () => { calls.push('count'); return 5; },
+            onDelete: (id) => calls.push(['delete', id]),
+            onDeleteNode: (id) => calls.push(['deleteNode', id])
+        });
+        pressButton(root, rows[0], 'delete');
+        pressButton(root, rows[2], 'delete');
+        assert.deepEqual(calls, [['deleteNode', 'folder-1'], ['delete', 'c1']]);
     });
 
     it('プロジェクトの行の📤・🗑：projectがnullなら何も呼ばない', (t) => {
