@@ -8,6 +8,9 @@ import { CharacterLibrary } from '../../js/edit/CharacterLibrary.js';
 import { HistoryManager } from '../../js/core/HistoryManager.js';
 import * as serializer from '../../js/io/CharacterSerializer.js';
 import { toCanvasNameKey } from '../../js/io/DocumentFileIO.js';
+import { CharacterPartSelection } from '../../js/core/CharacterPartSelection.js';
+import { normalizeItemName } from '../../js/core/ItemAttributeRules.js';
+import { PASTE_OFFSET_STEP } from '../../js/edit/ClipboardController.js';
 
 const PROJECTS = [{ id: 'p1', name: 'Game A' }];
 const AUTOSAVE_MS = 500;
@@ -70,11 +73,15 @@ async function setup(records = [rec('c-a', 'Alpha'), rec('c-b', 'Beta')]) {
         capture: () => holder.editor.capture(),
         restore: (snapshot) => holder.editor.restore(snapshot)
     });
+    const selection = new CharacterPartSelection();
     const editor = new CharacterPartEditor({
         characterLibrary: library,
         historyManager: history,
         createPart: serializer.createPart,
-        readCanvasState: () => canvasState
+        readCanvasState: () => canvasState,
+        selection,
+        normalizeName: normalizeItemName,
+        duplicateOffset: PASTE_OFFSET_STEP
     });
     holder.editor = editor;
     library.onChange(() => editor.handleLibraryChange());
@@ -82,7 +89,7 @@ async function setup(records = [rec('c-a', 'Alpha'), rec('c-b', 'Beta')]) {
     await library.start();
     let changes = 0;
     editor.onChange(() => { changes += 1; });
-    return { storage, library, history, editor, canvasState, getChanges: () => changes };
+    return { storage, library, history, editor, selection, canvasState, getChanges: () => changes };
 }
 
 const ARM = { id: 'cv1', name: '腕' };
@@ -169,6 +176,23 @@ describe('CharacterPartEditor 置く', () => {
         for (const id of ids) {
             assert.match(id, /^part-[0-9a-z]+-[0-9a-z]{8}$/);
         }
+    });
+
+    it('置いたパーツが選ばれる。取り消すと置く前の選択・やり直すと置いたパーツが選ばれる', async () => {
+        const { editor, selection } = await setup();
+        editor.placeParts('c-a', editor.createPlacementParts([ARM], { x: 0, y: 0 }));
+        const first = editor.getParts()[0].id;
+        assert.deepEqual(selection.getSelectedIds(), [first]);
+        editor.placeParts('c-a', editor.createPlacementParts([LEG], { x: 0, y: 0 }));
+        const second = editor.getParts()[1].id;
+        assert.deepEqual(selection.getSelectedIds(), [second]);
+        editor.undo();
+        assert.deepEqual(selection.getSelectedIds(), [first]);
+        editor.undo();
+        assert.deepEqual(selection.getSelectedIds(), []);
+        editor.redo();
+        editor.redo();
+        assert.deepEqual(selection.getSelectedIds(), [second]);
     });
 
     it('置くと通知する', async () => {

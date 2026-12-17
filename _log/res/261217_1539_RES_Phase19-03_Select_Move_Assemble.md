@@ -249,7 +249,7 @@
         *   2章「設計8」の `CharacterPartListRules` を書く。`buildPartRows` の JSDoc に「`ListDragRules`・`ItemListRowDrag` が読む項目だけを `ItemRowRules` の `ItemRow` と同じ名前で持つ（フォルダの行は無い）」を書く。
         *   テスト：手前が上の順・表示の名前（名前なし→元のキャンバスの名前、`canvasName` が変わると変わる）・行の見た目（選択・表示・`missing`）・選ばれている行の添字・落とし先（すぐ手前・すぐ後ろ・一番後ろ・飛び飛びに選んだ複数・動かすものの行の上は `null`・`resolveDropPlace` の結果をそのまま渡して期待の並びになること）・一覧の選び方（`buildPartRows` の行の識別子の並び（手前が上）を `rowIds` として `ListSelectionRules.resolveListClickSelection` へ渡し、`Ctrl`＋クリックで足す・外す（起点は押した行）、`Shift`＋クリックで起点から押した行までの続いた範囲（範囲はパーツの並びではなく行の順（手前が上）で決まる）・`Shift` では返す起点が渡したままであること・起点が無いときは上から最初の選ばれている行が起点になること）。
 
-*   [ ] タスク6: パーツの変更の手順に選択・複製・削除・重なり順・表示・名前を足す（`CharacterPartEditor`）
+*   [x] タスク6: パーツの変更の手順に選択・複製・削除・重なり順・表示・名前を足す（`CharacterPartEditor`）
     *   **監査** : あり（履歴と選択・ファイルをまたぐ注入）
     *   **対象ファイル** :
         *   `./js/edit/CharacterPartEditor.js` : 更新
@@ -385,8 +385,9 @@
 *   テスト：`test/core/CharacterPartListRules.test.js`（新規。行の順・表示の名前・見た目・添字・落とし先（`resolveDropPlace` の結果を渡す場合を含む）・`resolveListClickSelection` での `Ctrl`・`Shift`・起点）。`node --test` 全件合格、`check-rules` 合格。
 
 ### タスク6: パーツの変更の手順に選択・複製・削除・重なり順・表示・名前を足す（`CharacterPartEditor`）
-*   **作業内容** :
-    *   （未記入）
+*   `CharacterPartEditor`：依存に `selection`・`normalizeName`・`duplicateOffset` を足し、`capture` の `selectedIds` を選択の写しに、`restore` は中身を戻した後に今あるパーツだけを選ぶようにした。`placeParts` は置いたパーツを選ぶ（`beginEdit`〜`commitEdit` の間）。`handleLibraryChange` はキャラクターが替わったら `selection.reset()`（動かしている途中を捨てる所はタスク7で足す）。`duplicateSelected`・`deleteSelected`・`reorderSelected`・`canReorderSelected`・`setPartOrder`・`togglePartVisible`・`renamePart`・`describeEditState` を足した。変更の共通の手順は内側の `#commitParts`（受け付けない・規則が `null` なら何も書かず `false`。受け付けたら `beginEdit` → 中身と選択の更新 → `commitEdit` → 通知）。先頭の責務定義・import の記述・クラスの JSDoc（「■ 履歴」「■ 通知」「■ パーツの値」）を直した。
+*   `ClipboardController`：`PASTE_OFFSET_STEP` を export し、JSDoc を直した（処理は不変）。`main.js`：`CharacterPartSelection` を `characterPartEditor` の前に作り、`selection`・`normalizeName: normalizeItemName`・`duplicateOffset: PASTE_OFFSET_STEP` を注入。
+*   テスト：`CharacterPartEditor.test.js`（新しい依存・置いたパーツが選ばれる・取り消し／やり直しの選択を追記）、`CharacterPartEditor.commands.test.js`（新規）。`node --test` 全件合格（fail 0）、`check-rules` 合格。
 
 ### タスク7: 動かす手順（引く間は書かない・1件の確定）と矢印キーの手順（`CharacterPartEditor`）
 *   **作業内容** :
@@ -429,3 +430,5 @@
 * **名前の欄をそのまま確定**：名前を付けていないパーツの欄を開いて変えずに確定したとき、名前を固定せず元のキャンバスの名前に付いていく形のままにする（`renamePart` の決まり）。元のキャンバスと同じ名前を固定したいときはできない。
 * **選択とツール**：すべて選択・選択の反転は、キャンバス移動のツールでは先に選択のツールへ替える（ベクターエディタの `ensureSelectMode` と同じ）。
 * **関係する範囲の外で読んだもの（読んだ範囲と理由）**：`js/core/PointHitRules.js`（全体。`findPartAt` が使う `classifyPointHit` と、選んでいる物の輪郭を先にする順を合わせるため）、`js/core/CursorSceneRules.js`（場面の一覧と選択のモードの場面の決め方。カーソルの規則へ渡す形を決めるため）、`js/core/InputModes.js`（`InputState` の値の確認）、`js/core/ItemPlaceRules.js`（先頭と `PLACE_KIND`。行のドラッグの場所の値）、`js/core/ClipGroupRules.js`（先頭の決まりのコメント。範囲選択と切り抜きの決まり）、`js/edit/ShapeExtentReader.js`（線を含まない外枠の照会があるか）、`js/shapes/Rect.js`（`intersectsRect`・`createTransformed`・`drawHover` の契約）、`js/core/CanvasArtRules.js`・`js/core/CanvasArtCache.js`・`js/edit/CharacterLibrary.js`（前の作業のファイル。控えの形と自動保存の予約の仕方）、`js/wiring/MenuBarWiring.js`（`commands` の検査の箇所だけ）、`tools/check-rules.js`（先頭。import の表を各タスクで通すため）、`test/core/KeyboardShortcuts.keydown.test.js`・`test/core/MenuItemRules.test.js`・`test/core/CharacterMenuItemRules.test.js`・`test/edit/CharacterPartEditor.test.js`（直すテストの範囲）。
+* **（タスク6）`describeEditState` の操作名**：`edit/CharacterPartEditor` は import の表の都合で `ShapeOrderOperation` を import できないため、`canReorder` のキー・`describeEditState` 内の操作名は値の文字列（`bringToFront` など）を直に書いている。`ShapeOrderOperation` の値を変えるときはここも直す。
+* **（タスク6）隠したパーツの扱い**：複製・削除・重なり順は選んでいる全部（隠した物も）が対象。表示の切り替え・名前・並びの適用は選択を変えない。削除だけ選択を空にする。

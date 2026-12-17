@@ -10,10 +10,10 @@ import { resolveRemoval } from '../core/RemovalRules.js';
 
 /**
  * 貼り付け・複製した図形を元の位置から右下（x・yとも正の方向）へずらす量の1段分（ワールド座標。倍率100%で画面上20px）。
- * 貼り付け・複製のずらし量の唯一の定義箇所（exportしない）。
+ * 貼り付け・複製のずらし量の唯一の定義箇所。キャラクターエディタのパーツの複製も `main.js` がこの値を注入して使う。
  * @type {number}
  */
-const PASTE_OFFSET_STEP = 20;
+export const PASTE_OFFSET_STEP = 20;
 
 /**
  * アプリ内部のクリップボードを保持し、コピー・切り取り・貼り付け・複製を行うクラス。

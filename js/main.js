@@ -34,7 +34,7 @@ import { DevPanel } from './palette/DevPanel.js';
 import { ShapeInserter } from './edit/ShapeInserter.js';
 import { PathJoiner } from './edit/PathJoiner.js';
 import { EndpointSnapper } from './edit/EndpointSnapper.js';
-import { ClipboardController } from './edit/ClipboardController.js';
+import { ClipboardController, PASTE_OFFSET_STEP } from './edit/ClipboardController.js';
 import { SnapshotAdapter } from './edit/SnapshotAdapter.js';
 import { CanvasStorage } from './io/CanvasStorage.js';
 import { CanvasLibrary } from './edit/CanvasLibrary.js';
@@ -113,6 +113,8 @@ import { CharacterInputTracker } from './core/CharacterInputTracker.js';
 import { CharacterViewWiring } from './wiring/CharacterViewWiring.js';
 import { CanvasArtCache } from './core/CanvasArtCache.js';
 import { CharacterPartEditor } from './edit/CharacterPartEditor.js';
+import { CharacterPartSelection } from './core/CharacterPartSelection.js';
+import { normalizeItemName } from './core/ItemAttributeRules.js';
 import { CharacterCanvasLink } from './edit/CharacterCanvasLink.js';
 import { CharacterLibrary } from './edit/CharacterLibrary.js';
 import { CharacterStorage } from './io/CharacterStorage.js';
@@ -1760,11 +1762,16 @@ document.addEventListener('DOMContentLoaded', () => {
         capture: () => characterPartEditor.capture(),
         restore: (snapshot) => characterPartEditor.restore(snapshot)
     });
+    // パーツの選択の表示の状態（画面と一覧で共有する1つ。保存・履歴の中身には入れない）。パーツの変更の手順より前に作る
+    const characterPartSelection = new CharacterPartSelection();
     const characterPartEditor = new CharacterPartEditor({
         characterLibrary,
         historyManager: characterHistoryManager,
         createPart: CharacterSerializer.createPart,
-        readCanvasState: () => canvasLibrary.getState()
+        readCanvasState: () => canvasLibrary.getState(),
+        selection: characterPartSelection,
+        normalizeName: normalizeItemName,
+        duplicateOffset: PASTE_OFFSET_STEP
     });
     characterLibrary.onChange(() => characterPartEditor.handleLibraryChange());
     canvasLibrary.onChange(() => characterPartEditor.syncCanvasNames());
