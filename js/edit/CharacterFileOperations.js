@@ -11,6 +11,7 @@
  *   - `zipIncomplete`・`zipExportFailed`: キャラクターエディタで押したプロジェクトのzipの知らせ（`CanvasFileOperations` の知らせの写し。`canvasNames`・`blockedCharacters`・`missingParts` の形も同じ）。
  *   - `characterReadIncomplete`: キャラクターファイルを開いたが、見つからないパーツ（`missingPartNames`）か読めずに捨てたパーツ（`droppedCount`）がある。
  *   - `readFailed`・`partialRead`・`characterVersionUnsupported`・`characterUnavailable`・`characterOpenFailed`: キャラクターエディタの「開く」の知らせ（`CanvasFileOperations` の知らせの写し。`fileName`・`skippedCount`）。
+ * `palette/CharacterPalette.js` のtypedef`FileNotice`はこの写し（形を変えるときは両方を揃えること）。
  * @typedef {Object} CharacterFileNotice
  * @property {'characterExportBlocked'|'characterExportIncomplete'|'characterExportFailed'|'zipIncomplete'|'zipExportFailed'|'characterReadIncomplete'|'readFailed'|'partialRead'|'characterVersionUnsupported'|'characterUnavailable'|'characterOpenFailed'} kind - 知らせの種類
  * @property {string} [fileName] - 開いたファイルの名前（`characterReadIncomplete` 以外の「開く」の知らせ）

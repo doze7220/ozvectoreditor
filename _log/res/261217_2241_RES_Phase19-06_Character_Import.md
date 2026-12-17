@@ -446,7 +446,7 @@
     *   **作業内容** :
         *   設計18のうち残りの行（`CanvasDropImporter` の `characterImporter`・`promptCharacterName`、`FileDropWiring` の `isCharacterMode` と `onDrop`（`isActive` を外す）と 7.6.1 のコメント、`characterCanvasLink` の `partEditor`・`marks`・`toNameKey`・`isShown` と、後からつなぐ購読5行（`syncCanvasNames` の購読より後））を足す。購読の順の理由をコメントに書く。テストは置かない（配線。発注者のテストプレイ）。
 
-*   [ ] タスク18: JSDoc の記載漏れの確認と作業レポートの完成
+*   [x] タスク18: JSDoc の記載漏れの確認と作業レポートの完成
     *   **監査** : なし（確認と記録のみ）
     *   **対象ファイル** :
         *   タスク1〜17で作った・変えた `.js`（直すのは漏れがあったときの JSDoc だけ）
@@ -580,7 +580,13 @@
 
 ### タスク18: JSDoc の記載漏れの確認と作業レポートの完成
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/palette/CanvasPalette.js`：`FileNotice` の typedef の `fileName` の説明に「キャラクターのファイルの4つの通知は持つ」を足し、`js/edit/CanvasFileOperations.js` 側の同じ typedef とそろえた（JSDoc のみ）。`FILE_NOTICE_MESSAGES` の JSDoc に、`CharacterPalette` と同じ文を二重に持つこと・変えるときは両方を揃えることを足した（5章のタスク15の注意に書いた「両方の JSDoc に揃えること」の `CanvasPalette` 側が抜けていた）。
+    *   `js/edit/CharacterFileOperations.js`：`CharacterFileNotice` の JSDoc に、`CharacterPalette` の `FileNotice` が写しであることを足した（`CharacterPalette` 側には元からあった）。
+    *   `js/core/FileDropRules.js`：先頭の責務定義の「開く／インポートのどちらになるかを決める規則」を、`'character'` を足した今の中身に合わせて「開く／インポート／キャラクターエディタの開くのどれになるかを決める規則」に直した。
+    *   確かめたファイル：`git diff b649476f --name-only -- js/` の27ファイルすべて。先頭5行の責務定義は27ファイルとも読んで中身と照らした（上の `FileDropRules` のほかは直す所なし）。関数・メソッドの `@param` は、簡易のスクリプトで数と名前を突き合わせ、出た指摘を読んだ。残りは分割代入の引数（`{ a, b }` の中身）・コンストラクタの引数の記法・スクリプトの分割の誤りで、実際の漏れは見つからなかった。クラス・関数・メソッドの JSDoc の有無は `node tools/check-rules.js` の `jsdoc`（違反0件）に頼った。確かめていないこと：typedef の `@property` の1つ1つの正しさ、すべての関数の `@returns`、分割代入の引数の中身の1つ1つの説明、本文の細かい言い回し。
+    *   二重定義の確認：`FileNotice`（`CanvasFileOperations.js` と `CanvasPalette.js`）は種類の列挙・各項目の形・説明が同じ（上の `fileName` の1か所をそろえた）。`DropReport`（`CanvasDropRules.js` と `DropReportDialog.js`。定義はこの2つだけ）は11区分の名前・形・順が同じで、両方に「揃えること」の注記がある。`CharacterFileNotice`（`CharacterFileOperations.js`）と `CharacterPalette.js` の `FileNotice`・`CharacterPaletteState` と `CharacterFileOperationsState` は、種類の列挙・各項目の形が同じ（`CharacterPalette` の `FileNotice` には元から注記があり、反対側の注記を足した）。知らせの文は、`CanvasPalette` と `CharacterPalette` の `readFailed`・`partialRead`・`characterVersionUnsupported`・`characterUnavailable`・`characterOpenFailed` が文字まで同じ（`zipIncomplete`・`zipExportFailed` は同じ関数 `buildZipIncompleteMessage` と文を各ファイルに持つ。こちらは目で読んだ範囲では同じで、タスク18では文字の突き合わせをしていない）。文を直す必要はなく、「どちらが正か」の判断は要らなかった。
+    *   4章の欄：タスク1〜17がそろっている（タスク14の欄もある。作業内容・テスト・`node --test`・`node tools/check-rules.js` の結果の記載あり）。3章のタスク1〜18は `[x]`（タスク19が `[ ]`）。5章は、タスクの順に並べ直し、同じ内容の重複をまとめた（「開発資料の更新予定」の各行を1行に、目視確認を1行に。タスク13の注意の古くなった記述は4章の監査指摘の修正に合わせて直した）。並べ直しの後、diff 監査の指摘を受けて HEAD の5章の削除行と追加行を1行ずつ突き合わせ、消えていた次を戻した：「キャラクターエディタで開いたキャンバスの知らせ」の項目（元の文のまま、タスク11の注意の後へ）、タスク17の目視確認の「キャラクターエディタでキャラクターファイルを落とす」（目視確認の行へ）、タスク11の更新予定の「2章の更新予定の範囲内」（まとめた行で「落とした物の見分けと読む順」に狭めて書いていたのを元の範囲へ）。ほかの削除行の内容は、並べ直した行・まとめた行に残っている。2章「開発資料の更新予定」に足りない影響は見つからなかった。資料本体は変更していない。
+    *   `node --test`・`node tools/check-rules.js`：`node --test`：7874件 fail 0、`node tools/check-rules.js`：終了コード0（違反0件。JSDoc を直した後に実行）。
 
 ### タスク19: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
 *   **作業内容** :
@@ -596,25 +602,17 @@
 *   **取り消しの中のつなぎ**：取り消し・やり直し（`restore`）の通知の中で、後からつなぐ手順が中身を書き直す（履歴には触れない）。`HistoryManager` は `#restore` の後に履歴の位置を動かすだけで、中身の書き直しを見ないので、取り消しの並びは崩れない。つなぐ前の中身の記録へ取り消すと、もう一度つながり（印は `keepMarks` で保つ）、書き出した時点の中身へ戻ったときは印が外れる。
 *   **モードの切り替えが断られるとき**：処理中を終えた直後に、キャラクターエディタやベクターエディタでドラッグ中などで `canSwitchEditorMode` が偽なら、切り替えずに終わる（キャラクターは開いている。切り替えの予定は捨てる）。
 *   **ベクターエディタの見た目の変化**：「開く」の `title` の文が両方のモードで長くなる。キャラクターファイルを「開く」「インポート」・`Shift` で落としたときの知らせ・一覧の区分が増える。ほかのベクターエディタの見た目・操作・保存・書き出しは変えない。帯の文言（ベクター）は変えない。
-*   **キャラクターエディタで開いたキャンバスの知らせ**：キャラクターエディタの「開く」でキャンバスのファイルを開いたときの知らせ（一部が読めない等）は、キャンバスの側の知らせを `#character-file-notice` へ写す。キャンバスの側の `#canvas-file-notice` にも同じ知らせが残り、ベクターエディタへ戻ると見える（プロジェクトのzipの写しと同じ）。
+*   **目視確認（テストプレイ）**：両方のモードの「開く」で `+hero.js` を開く（名前のぶつかりの小窓の文言・上書き・リネーム・キャンセル・切り替わり・知らせ）、一式のzipを解凍したフォルダ・プロジェクトのzipを解凍したフォルダを両方のモードで落とす（包みのフォルダ・キャラクターの一覧・開くキャラクター・同じプロジェクトへ読み直したときに空のフォルダが残らないこと）、キャラクターエディタで画像を落とす・`Shift` を押して落とす（帯の文言）、ベクターエディタで `Shift` を押してキャラクターファイルを落とす・インポートで選ぶ、絵が無いパーツのあるキャラクターを開いた後に同じ名前のキャンバスを読み込む・作る・名前を変える（キャラクターエディタで出したときにつながり、`*` の有無が変わらないこと）。「開く」のメニューは、キャラクターエディタの「ファイル → 開く」でファイル選択が出てキャラクター・キャンバスのファイルが開けること、ベクターエディタの「開く」のツールチップの文も見る。取り消しの数が増えないことも見る（絵が無いパーツのつなぎ）。キャラクターエディタでキャラクターファイルを落とすことも見る。
 *   **タスク6の注意（`CharacterLibrary`）**：`createCharacterFromFile` は `createCharacter` と違い `flushPendingSave` を待たず、開いているキャラクターに触れない（開いている物の自動保存と干渉しないため）。`overwriteCharacterFromFile` で開いているキャラクターを上書きすると、自動保存の印（`#dirtyIds`）は `#launchWrite` が外す。開いているキャラクターの履歴・選択を空にするのは呼ぶ側（タスク7の `handleDocumentReplaced`・タスク9）の仕事。2つの口は処理中（`busy`）を一時的に真にして通知するので、呼ぶ側（ドロップの手順）が連続して呼んでも直列に終わるのを待つこと。上書き・作成は知らせ（`notice`）を消す。
-*   **開発資料の更新予定（タスク6）**：影響なし（責務の持ち主の行「キャラクターの一覧・開いているキャラクターの状態と保存の手順 → `CharacterLibrary`」の範囲内）。
 *   **タスク7の注意（`CharacterPartEditor`）**：`linkMissingParts` の「開いているキャラクターが無い」場合の単体テストは置いていない（テストの `setup` が必ずキャラクターを1つ開くため。`canPlace()` が `null` を返す条件は既存の `canPlace` のテストで確かめている）。`createPartIdIssuer` は今のパーツとの重なりを見ない（呼ぶ側のタスク9が新しい中身に使う前提）。
-*   **開発資料の更新予定（タスク7）**：影響なし（責務の持ち主の行は2章の更新予定（タスク8）の範囲内）。
 *   **タスク8の注意（`CharacterCanvasLink`）**：`keepMarks` の例外は `console.warn` だけにして、つないだ結果（真）は返す。`openCharacterName` が取れないときの名前は `''`（`keepMarks` は名前を指紋に使うため、`characterLibrary.getState` を持つ実物を前提とする）。
-*   **開発資料の更新予定（タスク8）**：影響なし（2章の更新予定の「絵が無いパーツを後からつなぐ手順」の行の範囲内）。
-*   **タスク15の注意**：「開く」の `openFilePicker()` はメニューにまだつながっていない（タスク16）。`characterReadIncomplete` の文の「見つからないパーツ」と「読めないパーツ」は、どちらも無ければ空文字列（知らせは出ない）。`CharacterPalette` の写しの文5つは `CanvasPalette` と二重に持つ（両方の JSDoc に「揃えること」を書いた）。
-*   **開発資料の更新予定（タスク15）**：影響なし。
-*   **目視確認（テストプレイ）**：両方のモードの「開く」で `+hero.js` を開く（名前のぶつかりの小窓の文言・上書き・リネーム・キャンセル・切り替わり・知らせ）、一式のzipを解凍したフォルダ・プロジェクトのzipを解凍したフォルダを両方のモードで落とす（包みのフォルダ・キャラクターの一覧・開くキャラクター・同じプロジェクトへ読み直したときに空のフォルダが残らないこと）、キャラクターエディタで画像を落とす・`Shift` を押して落とす（帯の文言）、ベクターエディタで `Shift` を押してキャラクターファイルを落とす・インポートで選ぶ、絵が無いパーツのあるキャラクターを開いた後に同じ名前のキャンバスを読み込む・作る・名前を変える（キャラクターエディタで出したときにつながり、`*` の有無が変わらないこと）。
 *   **タスク9の注意（`CharacterImporter`）**：`fileIO` は `DocumentFileIO` のインスタンス（`toCharacterName` はインスタンスメソッド）を渡す。`readFilePart` が `null` を返したパーツ（呼ぶ側が空でない識別子を渡すので起きない）は黙って飛ばし、`droppedCount` には数えない。`showOpenedCharacter` は切り替えを試みたら（例外でも）真を返す。リネームの答えの名前でもぶつかるときは、`resolveConflict` をもう一度呼ぶ（ドロップの「残りも同じにする」で同じ名前を返し続けると、番号付きの名前を返す `suggestion` の側で解決する前提）。上書きの名前は前からあるキャラクターの名前（`conflict.name`）を返す。
-*   **開発資料の更新予定（タスク9）**：影響なし（2章の更新予定の「キャラクターファイルの読み込みの手順 → `CharacterImporter`」の行の範囲内）。
 *   **タスク10の注意（`CharacterFileOperations`）**：`openFile` は自分の処理中（`#isProcessing`）を立てない（処理中は `canvasFileOperations.openFile` が持つ `busy` が合成後の `busy` に出るため）。`characterReadIncomplete` の `canvasNames` 等は持たない。`askNameConflict` が無いときの名前のぶつかりは `'cancel'`。`askNameConflict` の `canApplyToRest` は渡さない（開くは1ファイル）。
-*   **開発資料の更新予定（タスク10）**：影響なし（2章の更新予定の `CharacterFileOperations` の行の範囲内）。
 *   **タスク11の注意（`CanvasFileOperations`）**：`#showOpenedCharacter` は `#runReadOperation` の全操作（`importFile` を含む）の後に呼ぶが、インポートでは `openCharacterFile` が呼ばれず「出す予定」が立たないため切り替えは起きない。`#readForDrop` のキャラクターは設計13のとおり暫定で `unreadable`（タスク13で置き換える）。`characterVersionUnsupported` の `console.warn` は `FileContentReader` が1回出す。
-*   **開発資料の更新予定（タスク11）**：影響なし（2章の更新予定の範囲内）。
-*   **タスク13の注意（`CanvasDropImporter`）**：`characterFolderIndexes` には、キャラクターファイルの親のフォルダを（一番上かによらず）入れ、一番上の物だけを数えるのは `planEmptyFolderRemoval` に任せた。前からあるフォルダの控え（`describeContainer`）が取れない・例外のときは片付けをしない（前からあるフォルダを誤って消さないため）。`importCharacter` へ渡す `loadedCanvases` は呼ぶたびに複製して渡す。`openImported` は最後の1つだけ（`state.imported` が真なら開かない）。キャラクターの小窓の `canApplyToRest` は後に控えたキャラクターがあるか。キャラクターの［リネーム］の2つ目以降（覚えた物）で `suggestion` が無いときは `'cancel'`。`#readForDrop` はキャラクターの口の有無を知らないので、口が無いときの `unreadable` への振り替えは `CanvasDropImporter` が行う。
-*   **開発資料の更新予定（タスク13）**：影響なし（2章の更新予定の「落とした物の見分けと読む順」の範囲内）。
-*   **タスク16の注意**：`characterCanvasLink` にはまだ `partEditor`・`marks` 等を渡していない（タスク17）。ドロップの受け付け（`FileDropWiring`）も未変更。目視確認：キャラクターエディタの「ファイル → 開く」でファイル選択が出て、キャラクター・キャンバスのファイルが開けること、ベクターエディタの「開く」のツールチップの文。
-*   **開発資料の更新予定（タスク16）**：影響なし。
-*   **タスク17の注意**：購読5行は `characterCanvasLink` の生成直後（`characterCanvasLink` と `syncCanvasNames` の購読の後）にある。`editorModeState` は冒頭で生成済み、`characterExportMarks` は `characterCanvasLink` より前に宣言済みなので参照は遅れない。`linkMissingParts` 側が依存・`isShown`・`isLoaded` で自分で絞る。ドロップの受け付けは `acceptsFileDrop`（キャンバスの側の状態）だけになり、キャラクターエディタでも受ける。目視確認：キャラクターエディタで画像・キャラクターファイル・フォルダを落とす、絵が無いパーツのキャラクターを開いた後に同じ名前のキャンバスを作る・読み込む・名前を変えてキャラクターエディタを出すとつながり、`*` の有無が変わらないこと、取り消しの数が増えないこと。
-*   **開発資料の更新予定（タスク17）**：影響なし。
+*   **キャラクターエディタで開いたキャンバスの知らせ**：キャラクターエディタの「開く」でキャンバスのファイルを開いたときの知らせ（一部が読めない等）は、キャンバスの側の知らせを `#character-file-notice` へ写す。キャンバスの側の `#canvas-file-notice` にも同じ知らせが残り、ベクターエディタへ戻ると見える（プロジェクトのzipの写しと同じ）。
+*   **タスク13の注意（`CanvasDropImporter`）**：`characterFolderIndexes` には、4章のタスク13の「監査指摘の修正」のとおり、キャラクターファイルの直接の親が一番上のフォルダのときだけ入れる（初めは親のフォルダを一番上かによらず入れ、`planEmptyFolderRemoval` に任せていたが、直した）。前からあるフォルダの控え（`describeContainer`）が取れない・例外のときは片付けをしない（前からあるフォルダを誤って消さないため）。`importCharacter` へ渡す `loadedCanvases` は呼ぶたびに複製して渡す。`openImported` は最後の1つだけ（`state.imported` が真なら開かない）。キャラクターの小窓の `canApplyToRest` は後に控えたキャラクターがあるか。キャラクターの［リネーム］の2つ目以降（覚えた物）で `suggestion` が無いときは `'cancel'`。`#readForDrop` はキャラクターの口の有無を知らないので、口が無いときの `unreadable` への振り替えは `CanvasDropImporter` が行う。
+*   **タスク15の注意**：「開く」の `openFilePicker()` はメニューにまだつながっていない（タスク16）。`characterReadIncomplete` の文の「見つからないパーツ」と「読めないパーツ」は、どちらも無ければ空文字列（知らせは出ない）。`CharacterPalette` の写しの文5つは `CanvasPalette` と二重に持つ（両方の JSDoc に「揃えること」を書いた。`CanvasPalette` 側はタスク18で足した）。
+*   **タスク16の注意**：`characterCanvasLink` にはまだ `partEditor`・`marks` 等を渡していない（タスク17）。ドロップの受け付け（`FileDropWiring`）も未変更。
+*   **タスク17の注意**：購読5行は `characterCanvasLink` の生成直後（`characterCanvasLink` と `syncCanvasNames` の購読の後）にある。`editorModeState` は冒頭で生成済み、`characterExportMarks` は `characterCanvasLink` より前に宣言済みなので参照は遅れない。`linkMissingParts` 側が依存・`isShown`・`isLoaded` で自分で絞る。ドロップの受け付けは `acceptsFileDrop`（キャンバスの側の状態）だけになり、キャラクターエディタでも受ける。
+*   **開発資料の更新予定（タスクごとの確認）**：タスク6・7・8・9・10・11・13・15・16・17 は影響なし（2章の「開発資料の更新予定」の各行の範囲内。タスク6は責務の持ち主の行「キャラクターの一覧・開いているキャラクターの状態と保存の手順 → `CharacterLibrary`」、タスク7はタスク8の行、タスク8は「絵が無いパーツを後からつなぐ手順」、タスク9は `CharacterImporter` の行、タスク10は `CharacterFileOperations` の行、タスク11は2章の更新予定の範囲、タスク13は「落とした物の見分けと読む順」の範囲）。タスク12・14 も新しい持ち主は増えない（`DropReportDialog` の区分は表の中身、`resolveFileDropMode` の `isCharacterMode` は2章の更新予定の「`Shift` の意味は `FileDropRules`」の範囲）。タスク1〜5 は、5章に個別の行が無い。2章の更新予定の既存の行（`CharacterModuleExporter`・`CharacterSerializer`・`FileContentReader`・「頭の印は `DocumentFileIO`」・`CharacterCanvasRules`・`CharacterMarkRules`・`CharacterExportMarks` の持ち主の行）のもとの内容で足りると読み、新しい持ち主は増えないと判断した（`toCharacterName` の追加は、持ち主の行「頭の印（`+`）→ `DocumentFileIO`」の範囲）。
+*   **タスク18の確認の範囲**：JSDoc の確認は、`@param` の数と名前を機械で突き合わせた（簡易のスクリプト。分割代入の引数は見ていない）上で、分割代入の引数・先頭の責務定義・二重定義（`FileNotice`・`DropReport`・`CharacterFileNotice` と `CharacterPaletteState`・知らせの文）を目で確かめた。typedef の `@property` の1つ1つと、すべての関数の `@returns` までは確かめていない。二重定義の文の写し（`CanvasPalette` と `CharacterPalette` の5つの文）は文字が同じで、直す文は無かった（どちらが正かの判断は要らなかった）。
