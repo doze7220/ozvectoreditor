@@ -344,6 +344,10 @@ export default { ...characterData, bounds: computeBounds(), draw };
 *   3章 複数のファイルに書き足す手順：「キャラクターファイルの版・データのキーの追加 → `js/io/CharacterModuleExporter.js` の `CHARACTER_MODULE_FORMAT_VERSION` の JSDoc」を足す。
 *   3章 自動テストの書き方の例外：`test/io/CharacterModuleExporter.import.test.js` も `node:fs`・`node:os`・`node:path`・`node:url` を使うことを足す。
 *   3章 エンジンとの約束の「書き出し形式の定義」：キャラクターファイルの定義は `js/io/CharacterModuleExporter.js` が正であることを足す（エンジンの資料は変えない）。
+*   2章 責務の持ち主に足す（タスク14で確認して追記）：
+    *   キャラクターのファイル操作の受理（書き出し・開く・プロジェクトの切り替えを、処理中・読み込み中に断る判定）と、キャラクターパネルへ渡す合成した状態・書き出しの知らせ → `js/edit/CharacterFileOperations.js` だけ
+    *   キャラクターの書き出しの手順（キャラクターだけ・一式・プロジェクトのzipへ入れる分の組み立て） → `js/edit/CharacterExporter.js` だけ（何を書き出すかの規則は `js/edit/CharacterExportRules.js`）
+*   1章 表で照らせない向き（タスク14で確認して追記）：`edit/` 内の import に、`CharacterExportMarks`・`CharacterExporter` 以外の追加は無い（`CharacterFileOperations` は何も import せず、依存は注入）。
 
 ## 3. タスクリスト
 共通：どのタスクも、終わりに `node --test`（`fail 0`）と `node tools/check-rules.js`（終了コード0）を通し、画面が起動時にエラーにならない形で終える（新しい import は「参照する責務」の向きだけにし、`import-rules` の表に無い向きを足さない）。作る・変える関数・クラス・メソッド・typedef に JSDoc を書き（新しい `.js` の先頭行は「責務:」で始まる3行以内の責務定義）、決まりとその理由・書き足す手順はソースのコメントに書く。REQ・RES・Phase の番号をソースに書かない。テストのためにソースの `export` を足さない。`SpriteSerializer`・`CodeExporter` の `DRAW_SOURCE` の形・版・描き方を変えない。開発資料に影響が出るときは2章の「更新予定」へ追記する（資料本体は直さない）。終わったら4章の自分の欄を書き、3章の自分のタスクを [x] にする。
@@ -493,7 +497,7 @@ export default { ...characterData, bounds: computeBounds(), draw };
     *   **作業内容** :
         *   設計12のとおり。テスト：キャンバスだけ・キャラクターだけ・両方・上限を超える・0件。
 
-*   [ ] タスク14: JSDoc の記載漏れの確認と作業レポートの完成
+*   [x] タスク14: JSDoc の記載漏れの確認と作業レポートの完成
     *   **監査** : なし（確認と記録のみ）
     *   **対象ファイル** :
         *   タスク1〜13で作った・変えた `.js`（直すのは漏れがあったときの JSDoc だけ）
@@ -593,7 +597,8 @@ export default { ...characterData, bounds: computeBounds(), draw };
 
 ### タスク14: JSDoc の記載漏れの確認と作業レポートの完成
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   タスク1〜13で作った・変えた `.js`（`git log` の変更ファイル一覧の `js/` 配下21本）について、`node tools/check-rules.js`（`jsdoc`・`header` を含む。違反 0 件）と `node --test`（7696件・fail 0）が通ることを確かめた。ソースは変えていない（JSDoc の漏れの指摘が出なかったため）。
+    *   4章のタスク1〜13の欄がそろっていることを確かめた。2章「開発資料の更新予定」に、`CharacterFileOperations`・`CharacterExporter` の責務の持ち主の行を追記した（タスク8・10の懸念事項の確認事項への対応）。資料本体は変えていない。
 
 ### タスク15: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
 *   **作業内容** :
