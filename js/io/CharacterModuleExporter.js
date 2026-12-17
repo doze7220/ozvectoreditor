@@ -32,7 +32,7 @@ const CHARACTER_MODULE_FORMAT_VERSION = 1;
 
 /**
  * キャラクターのデータの宣言の開始（行頭から、JSONのテキストの直前まで）。
- * 次の作業の「開く」でテキストからデータを取り出す口を足すとき、組み立てと取り出しが同じ定数を使う。
+ * テキストからデータを取り出す口はこのファイルに無い。取り出す口を足すときは、組み立てと同じ定数を使う。
  * @type {string}
  */
 const CHARACTER_DATA_DECLARATION_START = 'const characterData = ';
@@ -204,7 +204,7 @@ export class CharacterModuleExporter {
      * パーツごとに`sprite`（その番号。描かないパーツは`null`）・`spriteBounds`を当てたデータを1行のJSONで埋め込む。
      * 利用者の入力（名前）はデータのJSONの文字列と`import`の文字列（`JSON.stringify`で囲む）にだけ入り、コードとして解釈されない。
      * 宣言の行（`const characterData = <JSON>;`）は、行頭が宣言の開始で、後ろが1行のJSONと`;`で終わる形を保つ
-     * （次の作業の「開く」がテキストから取り出すため。形を変えるときは取り出しとテストも同時に直す）。
+     * （テキストから取り出す側がこの形に頼るため。形を変えるときは取り出しとテストも同時に直す）。
      * 引数は書き換えない。
      * @param {{parts: Array<CharacterModulePart>}} args `parts`＝パーツの並び（後ろほど手前。隠した・絵が無いパーツも含める）
      * @returns {string} JSのテキスト（末尾は改行）

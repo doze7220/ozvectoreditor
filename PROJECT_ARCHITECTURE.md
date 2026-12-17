@@ -107,7 +107,7 @@ tools/         -> js/io/      出元だけ: check-ozve  先だけ: FileContentRe
 *   一覧のアイコン（16×16）のスプライトJSのファイル名 → `js/core/ListIconRules.js` の `LIST_ICON_NAMES` だけ。ファイル名と出る所の対応 → `index.html` の CSS の塊「一覧のアイコンの絵」だけ（`asset/sprite/ICONS.md` はその写しで、`test/core/ListIconRules.list.test.js` が突き合わせる）
 *   作業データの形式とその版 → `js/io/DocumentSerializer.js` だけ
 *   キャラクターの中身の形式とその版・記録の読み取り・パーツの値の形と既定の値（`createPart`） → `js/io/CharacterSerializer.js` だけ
-*   キャラクターファイル（書き出し形式）の形（識別子・版・データのキー・JS の形・`import` の文字列の書き方） → `js/io/CharacterModuleExporter.js` だけ（定義はこのファイルが正）
+*   キャラクターファイル（書き出し形式）の形（識別子・版・データのキー・JS の形・`import` の文字列の書き方） → `js/io/CharacterModuleExporter.js` だけ
 *   パーツの値からパーツの変換を求める式と、その変換を点・外枠へ当てる計算 → `js/core/CharacterPartRules.js` の `computePartTransform` と同じファイルの内部の関数だけ（描く・当たり・範囲の当たり・外枠・選択の枠・印の位置はその結果を使う。書き出したキャラクターファイルの `draw`・外枠の式は `js/io/CharacterModuleExporter.js` に写し、一致テストで確かめる）
 *   キャラクターエディタのパーツの選択（選択集合・一覧の `Shift` の起点・ホバー・範囲選択の矩形。保存・キャラクターの中身に入れない） → `js/core/CharacterPartSelection.js` だけ（履歴のスナップショットの `selectedIds` へ写す・戻すのは `js/edit/CharacterPartEditor.js` の `capture`・`restore` だけ）
 *   パーツを引いている間の並び（保存・履歴に出さない控え。`getParts` が返す） → `js/edit/CharacterPartEditor.js` の動かす手順・変形の手順だけ
@@ -141,10 +141,10 @@ tools/         -> js/io/      出元だけ: check-ozve  先だけ: FileContentRe
 *   キャンバスの一覧の木（プロジェクト・フォルダ・キャンバスの親子・並び・既定のプロジェクトへのみなし・開いているプロジェクトの中身の行・プロジェクトの一覧の並び・開くキャンバスの候補の選び方・落とし先）の規則 → `js/edit/CanvasTreeRules.js` だけ（構成の状態と、開いているプロジェクトの求め方・プロジェクトごとの最後に開いていたキャンバスの覚え・候補の最終更新日時の新しい順の並べ方は `js/edit/CanvasLibrary.js` だけが持つ）
 *   今のモード → `js/core/EditorModeState.js` だけ。画面の出し分けのきっかけ（`body` の `is-character-mode`）とページのタイトル → `js/wiring/EditorModeWiring.js` だけ。どの要素がどちらのモードの物か → `index.html` の `data-mode-only`・`data-mode-only-keep-size` だけ
 *   キャラクターの一覧・開いているキャラクターの状態と保存の手順 → `js/edit/CharacterLibrary.js` だけ（属するプロジェクトのみなし・並び・同じ名前・次に開くものの規則は `js/edit/CharacterListRules.js`）
-*   キャラクターのファイル操作の受理（書き出し・開く・プロジェクトの切り替えを、処理中・読み込み中に断る判定）と、キャラクターパネルへ渡す合成した状態・書き出しの知らせ → `js/edit/CharacterFileOperations.js` だけ
+*   キャラクターの書き出しの受理と、書き出しの処理中にキャラクターを開く・プロジェクトを切り替える操作を断る受け口（ほかの受理は `CharacterLibrary`）、キャラクターパネルへ渡す合成した状態・書き出しの知らせ → `js/edit/CharacterFileOperations.js` だけ
 *   キャラクターの書き出しの手順（キャラクターだけ・一式・プロジェクトのzipへ入れる分の組み立て） → `js/edit/CharacterExporter.js` だけ（何を書き出すかの規則は `js/edit/CharacterExportRules.js`）
 *   キャラクターの書き出していない変更の印（書き出したときの名前と中身の控え）の状態とその保存先への読み書き → `js/edit/CharacterExportMarks.js` だけ（決め方と消去の確認に並べる順は `js/edit/CharacterMarkRules.js`）
-*   ファイル操作の処理中（書き出し・読み込みの間の `busy`） → `js/edit/CanvasFileOperations.js` の処理中だけ（キャラクターの書き出しは `runExclusiveTask` で同じ処理中を使う）
+*   ファイル操作の処理中（書き出し・読み込みの間の `busy`） → `js/edit/CanvasFileOperations.js` の処理中だけ（キャラクターの書き出しは `runExclusiveTask` で同じ処理中を使う。`CharacterFileOperations` の処理中は、キャラクターの側の合成後の `busy` に足すだけ）
 *   保存データをすべて消す手順 → `js/edit/SavedDataEraser.js` だけ
 *   書き出していない変更の印（キャンバスごとの印・開いているキャンバスの基準）の状態とその保存先への読み書き → `js/edit/CanvasLibrary.js` だけ（印の決め方と消去の確認に並べる順は `js/edit/UnexportedMarkRules.js`、取り消しの履歴の上の今の状態の見分けは `js/core/HistoryManager.js` の `getStateToken`）
 *   キャンバス・プロジェクト・フォルダの名前の正規化と同じ名前の判定・新しい名前の付け方 → `js/edit/CanvasNameRules.js` だけ（キャラクターの名前は `js/edit/CharacterListRules.js` がその関数を使う。書き出すファイル名が同じになるかの比べ方の元は `js/io/DocumentFileIO.js` の `toCanvasNameKey`）

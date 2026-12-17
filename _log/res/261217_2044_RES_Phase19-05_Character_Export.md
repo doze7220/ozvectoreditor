@@ -604,6 +604,15 @@ export default { ...characterData, bounds: computeBounds(), draw };
 *   **作業内容** :
     *   2章「開発資料の更新予定」の全項目を `PROJECT_ARCHITECTURE.md` へ反映した（1章の `io/` の行・`edit/` 内の import の形（`CharacterExporter`・`CharacterExportMarks`）、2章の責務の持ち主の新規5行（キャラクターファイルの形式・`CharacterFileOperations`・`CharacterExporter`・`CharacterExportMarks`・処理中）と名前の頭の印の行、既存の2行（zip のパスの一覧・パーツの変換の式）への追記、3章の書き足す手順・自動テストの例外・書き出し形式の定義）。`import-rules` の表は変えていない。経緯・Phase 番号は書いていない。
 
+### 通しの監査の修正
+*   **作業内容** :
+    *   `PROJECT_ARCHITECTURE.md` の `CharacterFileOperations` の責務の持ち主の行を、実装と同じ範囲（書き出しの受理と、書き出しの処理中に開く・切り替えを断る受け口。ほかの受理は `CharacterLibrary`）に直した。
+    *   キャラクターファイルの形の行の「（定義はこのファイルが正）」を消した（3章の書き出し形式の定義と重複のため）。
+    *   処理中の行に、処理中の持ち主が `CanvasFileOperations` であることと、`CharacterFileOperations` の処理中は合成後の `busy` に足すだけであることを加えた。
+    *   `js/io/CharacterModuleExporter.js` のコメント2か所から「次の作業の「開く」」の言い方を除き、今の形だけの文にした（意味は変えていない）。
+    *   `node --test`・`node tools/check-rules.js` 合格。
+    *   diff 監査の指摘で、処理中の行の括弧の中から「書き出し・読み込みを互いに断る処理中の持ち主は `CanvasFileOperations`。」を消した（同じ行の冒頭との重複のため）。`node tools/check-rules.js` 合格。
+
 ## 5. 懸念事項・要確認ポイント
 *   **キャラクターの印の決め方（採用した設計）**：キャンバスの印は取り消しの履歴の識別（`getStateToken`）で決めるが、キャラクターは「書き出したときの名前と中身の控え」と今を比べる形にする（設計8。理由もそこ）。REQ 要件6の付く・外れる条件（中身が変わる・名前を変える・新しく作る・前からあるキャラクター・取り消して書き出した時点に戻る・キャンバスの名前を変える・絵を直しただけでは付かない・開き直しても残る）はすべて満たすので、この設計のままとする。キャンバスと違い、手で元の値へ戻した・名前を元へ戻したときにも印が外れる。
 *   **取り出しの口（持ち越し）**：キャラクターファイルのテキストからデータを取り出す口は、この作業では作らない（今の呼び出し元がテストだけになり、REQ の「テストのためにソースを変えない」とぶつかるため）。要件8の「データをテキストから取り出せること」は、テストの中で `const characterData = ` の行を取り出して `JSON.parse` して確かめる。取り出しの口は次の作業（開く）で、形式の持ち主の `js/io/CharacterModuleExporter.js` に作る（`CodeExporter.extractSpriteDataText` と同じ並び）。
