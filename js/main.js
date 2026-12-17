@@ -878,6 +878,12 @@ document.addEventListener('DOMContentLoaded', () => {
         confirmFileCount: (info) => canvasPalette.confirmDropFiles(info),
         askNameConflict: (info) => canvasConflictDialog.askWithApplyToRest(info),
         promptCanvasName: (name) => canvasPalette.promptCanvasName(name),
+        // キャラクターファイルをドロップで読む口と、名前の入力欄（characterImporter・characterPaletteは後の「// 8.2.」でconst宣言されるが、呼ばれるのは起動後の利用者の操作のみ）
+        characterImporter: {
+            importCharacter: (request) => characterImporter.importCharacter(request),
+            openImported: (id) => characterImporter.openImported(id)
+        },
+        promptCharacterName: (name) => characterPalette.promptCharacterName(name),
         loadUnderlay: (file) => underlayController.loadImage(file),
         showReport: (report) => dropReportDialog.show(report)
     });
@@ -1036,7 +1042,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // 7.6.1. ファイル・フォルダのドロップ（開く・インポート・下絵）と下絵の貼り付けの配線。公開メソッドは無いのでインスタンスは保持しない（AltKeyGuardと同じ）
     // ドロップの読み込みの受け口はFileDropWiring（wiring/）、手順はCanvasDropImporter（edit/。7.6.で生成）、受理と処理中はCanvasFileOperationsが持つ。ここは生成と注入のみを行う。
     // 下絵の貼り付け（paste）だけUnderlayWiringが持つ（落とした画像はCanvasDropImporterが下絵へ渡す）
-    // どちらも、今のモードがベクターエディタのときだけ働く（isActive。キャラクターエディタの間に下絵・キャンバスを読み込まない）
+    // 下絵の貼り付けだけ、今のモードがベクターエディタのときだけ働く（isActive。キャラクターエディタの間に下絵を読み込まない）。
+    // ファイル・フォルダのドロップは両方のモードで受け付け、キャラクターエディタでは画像を下絵にせず（isCharacterMode）、キャラクターファイルとキャンバスのファイルを読む。
     new UnderlayWiring({
         getMode: () => inputTracker.getMode(),
         loadImage: (blob) => underlayController.loadImage(blob),
@@ -1046,8 +1053,8 @@ document.addEventListener('DOMContentLoaded', () => {
         band: new FileDropBand(document.getElementById('file-drop-band')),
         getFileState: () => canvasFileOperations.getState(),
         captureDrop: (transfer) => captureDroppedItems(transfer),
-        onDrop: (captured, shiftKey) => { void canvasFileOperations.importDrop(captured, shiftKey); },
-        isActive: () => editorModeState.isVector()
+        onDrop: (captured, shiftKey, isCharacterMode) => { void canvasFileOperations.importDrop(captured, shiftKey, { isCharacterMode }); },
+        isCharacterMode: () => editorModeState.isCharacter()
     });
 
     // 7.7. オプションバー（スタイルのまとまり）配線
@@ -1830,11 +1837,24 @@ document.addEventListener('DOMContentLoaded', () => {
     canvasLibrary.onChange(() => characterPartEditor.syncCanvasNames());
 
     // 一覧とのつなぎ（パネル・ダブルクリック・削除の確認の文へ注入する）。switchToVectorは、後でconst宣言されるeditorModeWiringを遅れて参照する（呼ばれるのは起動完了後のみ）
+    // partEditor・marks・toNameKey・isShownは、絵が無いパーツを後からつなぐ手順（linkMissingParts）の依存
     const characterCanvasLink = new CharacterCanvasLink({
         canvasLibrary,
         characterLibrary,
-        switchToVector: () => editorModeWiring.switchTo(EDITOR_MODE.VECTOR)
+        switchToVector: () => editorModeWiring.switchTo(EDITOR_MODE.VECTOR),
+        partEditor: characterPartEditor,
+        marks: characterExportMarks,
+        toNameKey: toCanvasNameKey,
+        isShown: () => editorModeState.isCharacter()
     });
+    // 絵が無いパーツを後からつなぐきっかけ（キャンバスの一覧・キャラクターの一覧・パーツの中身・モード・印の控えの変化）。
+    // 名前の控えの合わせ（上のcanvasLibrary.onChange → syncCanvasNames）が先に済んだ状態でつなぐため、その購読より後にここで登録する。
+    // 取り消しの1件にせず、書き出していない変更の印の有無も変えない（決まりはCharacterCanvasLinkのJSDoc）
+    canvasLibrary.onChange(() => characterCanvasLink.linkMissingParts());
+    characterLibrary.onChange(() => characterCanvasLink.linkMissingParts());
+    characterPartEditor.onChange(() => characterCanvasLink.linkMissingParts());
+    editorModeState.onChange(() => characterCanvasLink.linkMissingParts());
+    characterExportMarks.onChange(() => characterCanvasLink.linkMissingParts());
 
     // キャラクターファイルを読み込む手順（名前のぶつかり・パーツのつなぎ先・作る／上書き・印の控え）。canvasLink・partEditor・marksを受けるため、characterCanvasLinkの生成の直後に作る。
     // switchToCharacterは、後でconst宣言されるeditorModeWiringを遅れて参照する（呼ばれるのはCanvasFileOperationsが処理中を終えた後の、起動完了後のみ）

@@ -439,7 +439,7 @@
         *   設計17のメニューの項のとおり `CharacterMenuItemRules`（「開く」と押せる条件・JSDoc）と `MenuItemRules` の `title` を直す（`MenuBarWiring` が `commands` を確かめるので、項目と `commands` を同じタスクで足す）。
         *   テスト：設計19の `CharacterMenuItemRules` の項。
 
-*   [ ] タスク17: ドロップと後からつなぐのつなぎ（`main.js`）
+*   [x] タスク17: ドロップと後からつなぐのつなぎ（`main.js`）
     *   **監査** : あり（ファイルをまたぐ配線）
     *   **対象ファイル** :
         *   `./js/main.js` : 更新
@@ -574,7 +574,9 @@
 
 ### タスク17: ドロップと後からつなぐのつなぎ（`main.js`）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/main.js`：`CanvasDropImporter` に `characterImporter`（`importCharacter`・`openImported` を遅れて呼ぶ2つの関数）と `promptCharacterName`（`characterPalette.promptCharacterName`）。`FileDropWiring` の `isActive` を外し `isCharacterMode: () => editorModeState.isCharacter()` を足し、`onDrop` を `(captured, shiftKey, isCharacterMode) => importDrop(captured, shiftKey, { isCharacterMode })` に。7.6.1 のコメントを、下絵の貼り付け（`UnderlayWiring`）だけがベクターエディタのときだけ働く形に直した。
+    *   `characterCanvasLink` の生成に `partEditor`・`marks`・`toNameKey`・`isShown: () => editorModeState.isCharacter()` を足し、直後に購読5行（`canvasLibrary`・`characterLibrary`・`characterPartEditor`・`editorModeState`・`characterExportMarks` の `onChange` → `characterCanvasLink.linkMissingParts()`）を追加。`syncCanvasNames` の購読（`canvasLibrary.onChange`）より後に登録する理由をコメントに書いた。
+    *   テストは置かない（配線）。`node --test`：7874件 fail 0、`node tools/check-rules.js`：終了コード0。
 
 ### タスク18: JSDoc の記載漏れの確認と作業レポートの完成
 *   **作業内容** :
@@ -614,3 +616,5 @@
 *   **開発資料の更新予定（タスク13）**：影響なし（2章の更新予定の「落とした物の見分けと読む順」の範囲内）。
 *   **タスク16の注意**：`characterCanvasLink` にはまだ `partEditor`・`marks` 等を渡していない（タスク17）。ドロップの受け付け（`FileDropWiring`）も未変更。目視確認：キャラクターエディタの「ファイル → 開く」でファイル選択が出て、キャラクター・キャンバスのファイルが開けること、ベクターエディタの「開く」のツールチップの文。
 *   **開発資料の更新予定（タスク16）**：影響なし。
+*   **タスク17の注意**：購読5行は `characterCanvasLink` の生成直後（`characterCanvasLink` と `syncCanvasNames` の購読の後）にある。`editorModeState` は冒頭で生成済み、`characterExportMarks` は `characterCanvasLink` より前に宣言済みなので参照は遅れない。`linkMissingParts` 側が依存・`isShown`・`isLoaded` で自分で絞る。ドロップの受け付けは `acceptsFileDrop`（キャンバスの側の状態）だけになり、キャラクターエディタでも受ける。目視確認：キャラクターエディタで画像・キャラクターファイル・フォルダを落とす、絵が無いパーツのキャラクターを開いた後に同じ名前のキャンバスを作る・読み込む・名前を変えてキャラクターエディタを出すとつながり、`*` の有無が変わらないこと、取り消しの数が増えないこと。
+*   **開発資料の更新予定（タスク17）**：影響なし。
