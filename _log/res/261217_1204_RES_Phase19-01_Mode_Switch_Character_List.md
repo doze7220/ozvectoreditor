@@ -406,7 +406,7 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
         *   `isActive` は、渡されて関数でなければ `Error`（2つの配線の今の依存の検査と同じ）。`isEditorActive` は、関数でなければ既定（ほかの補助と同じ）。
         *   DOMの購読なのでテストは足さない（「要件7」）。
 
-*   [ ] タスク12: モードの切り替えの配線と起動
+*   [x] タスク12: モードの切り替えの配線と起動
     *   **監査** : あり（ファイルをまたぐ変更。初めて画面に出る）
     *   **対象ファイル** :
         *   `./js/wiring/EditorModeWiring.js`（新規）
@@ -533,7 +533,12 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
 
 ### タスク12: モードの切り替えの配線と起動
 *   **作業内容** :
-    *   （未実施）
+    *   `js/wiring/EditorModeWiring.js` 新規：`#editor-mode-switch` の `click`（`blur()` → `canSwitch()` が偽なら何もしない → 残るフォーカスを `blur()` → `leaveHandlers[今のモード]()` → `setMode(次)`）。`#sync()`（`body` の `is-character-mode`・ボタンの文字・`document.title`）を生成のときに1回と `EditorModeState.onChange` で呼ぶ（理由はクラスのJSDoc）。`document.title` を書くのはここだけで、名前は `titleSources[モード] = { getName, onChange }`。公開メソッドは無い。
+    *   `index.html`：1行目の初めに `<div class="toolbar-group"><button id="editor-mode-switch" class="tool-btn"></button></div>`（文字の初期値は書かない）。
+    *   `js/main.js`：`DisplayState` の隣（3.2.1.）で `EditorModeStorage.load()` → `EditorModeState` の初めの値・`onChange` で `save`。`InputTracker` の補助 `isEditorActive`、`UnderlayWiring`・`FileDropWiring` の `isActive`、ベクターの `KeyboardShortcuts` の第3引数 `{ mode, isActive }`。定規の色は1つの値 `rulerColors` を2つの `RulerRenderer` へ。`requestCursorRefresh` から `characterInputTracker.refreshCursor()` も呼ぶ。`visibilitychange`・`pagehide`・`beforeunload` にキャラクターの分。`syncCanvasNameDisplay` の `document.title` を除きJSDocを直した。「// 8.2.」に、キャラクターの保存先 → `CharacterLibrary`（`canvasLibrary.onChange` と生成の直後に `handleCanvasLibraryChange`）→ 表示の部品 → パネル・列（`characterLibrary.onChange` で `render`・`relayout`）→ メニュー → `KeyboardShortcuts`（キャラクター）→ `EditorModeWiring` の順で集めた。起動の最後は `canvasLibrary.start()` の直後に `characterLibrary.start()`。
+    *   キャラクターのキーの実体 `characterShortcutActions`（背景・グリッド・パネルを隠すは `shortcutActions` の同じ関数、`setMode`・`zoomStep`・`resetView` は `CharacterViewWiring`、`cancel`・`isCancelableDrag` は偽、`isDragging` は `characterInputTracker.isDragging() || characterSidePanelWiring.isDragging()`）を、キャラクターの `KeyboardShortcuts`・`MenuBarWiring`・`canSwitchEditorMode` の `isCharacterDragging` へ渡す。
+    *   コメントだけ直した：`SidePanelColumn`（先頭の責務定義・構成・引数）・`SidePanelWiring`（引数）。
+    *   `node --test` 全件合格（7183件）、`node tools/check-rules.js` 合格。
 
 ### タスク13: 一緒に消えるもの（プロジェクトの削除・保存データの消去）
 *   **作業内容** :
@@ -604,3 +609,10 @@ body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-charact
     *   `main.js`（タスク12）が渡すもの：`isManageLocked` は `isCanvasManageLocked`、`resolveNameEditKey` は `ItemListRules`、`isDoublePress` は `DoublePressRules` のもの。`render` は `characterLibrary.getState()` をそのまま渡す。
     *   指摘の修正：`#startNameEdit` は、編集中の欄の確定（`#finishNameEdit(true)`）が一覧を作り直して行の要素を取り替えるため、確定を先に呼び、その後でロック（`#isLocked`）と対象の行（`#rowsById`・`#rowNameButtons`）を取り直してから欄を出す順にした（配線していないときに何もしないのは変えていない）。理由を JSDoc に1文で書いた。
     *   目視確認の推奨：名前の欄を出したまま別のキャラクターが開く・消えるとき、プロジェクトの一覧の開閉・`Esc`、キャラクターの保存先だけが開けないときにプロジェクトを切り替えられること（タスク12の配線後）。
+* **タスク12で判断した点**：
+    *   `EditorModeWiring` は、`titleSources` の `onChange` を両方のモード分登録し、通知元のモードが今のモードのときだけタイトルを書き直す（隠れているモードの通知で今のモードのタイトルを書き換えないため）。名前の `getName` は読み込み中は `null`（`main.js` で `loading` を見て返す）。
+    *   キャラクターエディタを離れる処理 `leaveHandlers.character` は今は空の関数（計画に処理の指定が無いため。ドラッグ中は切り替えを受理しないので控えは残らない）。
+    *   キャラクターのメニューの `fileState`・`characterState` は、ベクターのメニューの照会と同じく `loading`・`busy`・`canManage` の3つに絞って渡す。`itemSource.onChange` は `canvasFileOperations.onChange` と `characterLibrary.onChange` の両方へ同じコールバックを登録する。
+    *   「保存データをすべて消去する」のコマンド `eraseSavedData` は `savedDataEraser.eraseAll()` をそのまま呼ぶ（キャラクターの側を含む受理・消す範囲はタスク13）。そのため、タスク13までは、キャラクターエディタで消去してもキャラクターの保存先・モードの記録は消えない。
+    *   `characterLibrary` を `visibilitychange`・`pagehide`・`beforeunload` の中で参照する行は、「// 8.2.」より前の位置にある（呼ばれるのは起動完了後。既存の前方参照と同じ扱い）。`characterInputTracker` を `requestCursorRefresh` の中で参照する行も同じ（絵の読み込みは非同期）。
+    *   目視確認の推奨：モードのボタンの位置・区切りの線、押すたびの切り替え、再読み込みで最後のモードで始まること（どちらのモードでも原点が中央）、キャラクターの作成・名前の変更・削除・プロジェクトの切り替え、`Space` を押したままの切り替え、線を引いている途中・スポイト中の切り替え、キャラクターエディタの間の `V`・`H`・`X`・`C`・`Tab`・`Ctrl+0`・`Ctrl++`/`Ctrl+-`・`Esc`、タイトルの出し分け、2つのメニューバー（開いている間のホバー・外の押下）。

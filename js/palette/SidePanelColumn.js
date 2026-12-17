@@ -1,5 +1,5 @@
 /**
- * 責務：右のパネルの列（`#side-panel-column`）のDOMの取得・見出しと境目のイベントの通知・開閉と境目の可否のクラスの書き込み・スクロールする部分の高さの書き込み・生の実測値の読み取りを担う。
+ * 責務：右のパネルの列（`#side-panel-column`・`#character-side-panel-column`。インスタンスごとに1つの列）のDOMの取得・見出しと境目のイベントの通知・開閉と境目の可否のクラスの書き込み・スクロールする部分の高さの書き込み・生の実測値の読み取りを担う。
  * パネルの中身・高さの規則・折りたたみの状態は知らない。DOM操作と通知だけ（足し引き・判定をしない）。
  */
 
@@ -31,11 +31,11 @@
  * 右のパネルの列のDOMの部品。
  *
  * ■ 構成（`index.html`が持つDOM。この部品は作らない）
- * - 列`aside#side-panel-column`の直接の子は「パネル（`.side-panel`）・境目（`.side-panel-splitter`）・パネル…」の交互の並び（先頭と末尾はパネル。パネルは1枚以上）。
+ * - 列`aside#side-panel-column`（キャラクターエディタの列`aside#character-side-panel-column`も同じ形で、`SidePanelColumn`をもう1つ作る）の直接の子は「パネル（`.side-panel`）・境目（`.side-panel-splitter`）・パネル…」の交互の並び（先頭と末尾はパネル。パネルは1枚以上）。
  * - パネルの直接の子は見出し`.side-panel-header`と中身`.side-panel-body`。中身の中に、縦にスクロールする部分`.side-panel-scroll`がちょうど1つある（最初の1つを使う）。
  * - たたんでいるパネルには`is-collapsed`のクラスを付ける（印と中身の非表示はCSSが描く）。上下のパネルが両方開いていない境目（ドラッグできない境目）には`is-disabled`のクラスを付ける。
  * - 見出し・境目は`button`にせず`div`にする（フォーカスを受けないため、`Space`・`Enter`・`Tab`の扱いが変わらない）。
- * - パネルを足す手順は`index.html`の`#side-panel-column`の直前のコメントにある。本クラスは列の子の並びから読むので、パネルを足しても変えない。
+ * - パネルを足す手順は`index.html`の`#side-panel-column`の直前のコメントにある（`#character-side-panel-column`も同じ）。本クラスは列の子の並びから読むので、パネルを足しても変えない。
  *
  * ■ 知らないこと
  * パネルの中身（`CanvasPalette`・`ItemListPanel`）・高さの規則（`core/SidePanelLayoutRules`）・開閉と覚えている高さの状態（`wiring/SidePanelWiring`）・
@@ -72,7 +72,7 @@ export class SidePanelColumn {
 
     /**
      * 要素を解決してイベントを配線する。要素が欠けていれば`console.warn`して配線しない（以後の公開メソッドは何もしない）。
-     * @param {HTMLElement} columnElement 列のルート要素（`#side-panel-column`）
+     * @param {HTMLElement} columnElement 列のルート要素（`#side-panel-column`または`#character-side-panel-column`）
      * @param {SidePanelColumnOptions} options 設定
      * @throws {Error} `onHeaderClick`・`onSplitterPress`のいずれかが関数でないとき
      */

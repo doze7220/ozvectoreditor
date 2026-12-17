@@ -68,7 +68,7 @@ export class SidePanelWiring {
      * 覚えている高さの初期値は、`main.js`での生成時（`canvasLibrary.start()`の前）のCSSだけの高さ。このとき知らせの欄は出ていない（`index.html`で`hidden`）。
      * 起動の後に知らせが出た場合は、パネルの高さは保ったまま一覧の部分が縮む。
      * @param {Object} deps
-     * @param {HTMLElement} deps.columnElement 列のルート要素（`#side-panel-column`）
+     * @param {HTMLElement} deps.columnElement 列のルート要素（`#side-panel-column`または`#character-side-panel-column`。列ごとに1つ作る）
      */
     constructor({ columnElement }) {
         this.#column = new SidePanelColumn(columnElement, {

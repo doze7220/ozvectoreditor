@@ -38,7 +38,7 @@ import { ClipboardController } from './edit/ClipboardController.js';
 import { SnapshotAdapter } from './edit/SnapshotAdapter.js';
 import { CanvasStorage } from './io/CanvasStorage.js';
 import { CanvasLibrary } from './edit/CanvasLibrary.js';
-import { DocumentFileIO } from './io/DocumentFileIO.js';
+import { DocumentFileIO, toCanvasNameKey } from './io/DocumentFileIO.js';
 import { CanvasFileOperations } from './edit/CanvasFileOperations.js';
 import { CanvasZipExporter } from './edit/CanvasZipExporter.js';
 import { SpriteRasterizer } from './io/SpriteRasterizer.js';
@@ -105,6 +105,17 @@ import { UnderlayStorage } from './io/UnderlayStorage.js';
 import { UnderlayController } from './edit/UnderlayController.js';
 import { UnderlayWiring } from './wiring/UnderlayWiring.js';
 import { acceptsShapePaste, resolveUnderlayDrawView } from './core/UnderlayToolRules.js';
+import { EDITOR_MODE, canSwitchEditorMode } from './core/EditorModeRules.js';
+import { EditorModeState } from './core/EditorModeState.js';
+import { EditorModeStorage } from './io/EditorModeStorage.js';
+import { EditorModeWiring } from './wiring/EditorModeWiring.js';
+import { CharacterInputTracker } from './core/CharacterInputTracker.js';
+import { CharacterViewWiring } from './wiring/CharacterViewWiring.js';
+import { CharacterLibrary } from './edit/CharacterLibrary.js';
+import { CharacterStorage } from './io/CharacterStorage.js';
+import * as CharacterSerializer from './io/CharacterSerializer.js';
+import { CharacterPalette } from './palette/CharacterPalette.js';
+import { CHARACTER_MENU_DEFINITIONS, resolveCharacterMenuItemStates } from './core/CharacterMenuItemRules.js';
 
 // DOMが読み込まれた後に初期化を行う。
 // 判定ロジック・作業データの中身の解釈は持たず、生成と注入・購読の登録・既存の関数を呼ぶ順の連携だけを書く。持たないものの例：
@@ -128,11 +139,13 @@ document.addEventListener('DOMContentLoaded', () => {
     // 定規（横・縦の2本。目盛り・数字・カーソル位置の印の描画のみ。描画に使う値は`renderRulers`が渡す）。
     // 色はindex.htmlの配色の定義（:rootの--color-ruler-*）から起動時に1回だけ読んで渡す（配色の切り替えは無いので読み直さない）
     const rootStyle = getComputedStyle(document.documentElement);
-    const rulerRenderer = new RulerRenderer(document.getElementById('ruler-horizontal'), document.getElementById('ruler-vertical'), {
+    // 読み取った1つの値を、ベクターエディタとキャラクターエディタの2つの定規（RulerRenderer）へ渡す
+    const rulerColors = {
         tick: rootStyle.getPropertyValue('--color-ruler-tick').trim(),
         label: rootStyle.getPropertyValue('--color-ruler-label').trim(),
         cursorMark: rootStyle.getPropertyValue('--color-ruler-cursor-mark').trim()
-    });
+    };
+    const rulerRenderer = new RulerRenderer(document.getElementById('ruler-horizontal'), document.getElementById('ruler-vertical'), rulerColors);
     // 下絵の枠の色。定規の色と同じく、index.htmlの配色の定義（:rootの--color-underlay-frame）から起動時に1回だけ読み、
     // renderCurrentStateがcanvasManager.renderへ渡す（CanvasManagerは色を持たない）
     const underlayFrameColor = rootStyle.getPropertyValue('--color-underlay-frame').trim();
@@ -150,6 +163,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 3.2. DisplayState (表示の状態：アウトライン表示・背景の白/黒・グリッドの表示・左右のパネルと?devの確認用ウィンドウの表示（名前はfloatWindowsだが、指すのは左のツールバー・右のパネルの列・?devの確認用ウィンドウ）。表示専用で保存しない)
     const displayState = new DisplayState();
+
+    // 3.2.1. 今のモード（ベクターエディタ／キャラクターエディタ）。今のモードの持ち主はEditorModeState（core/）、覚える先はEditorModeStorage（io/）。
+    // 最後に使っていたモードで始める：保存先の値を読み（loadの中でresolveStoredEditorMode）、その値を初めの値にしてEditorModeStateを作る。
+    // 初めの値では通知が来ないので、起動しただけでは書かない（モードが変わったときだけeditorModeStorage.saveを呼ぶ）。
+    // inputTrackerの第7引数・UnderlayWiring・FileDropWiringの`isActive`・`isEditorActive`の照会が参照するため、InputTrackerより前に生成する（UnitSnapSettingsと同じ理由）。
+    // 画面へ出す（bodyのクラス・ボタンの文字・document.title）のは、生成の最後（// 8.2.）のEditorModeWiring。
+    const editorModeStorage = new EditorModeStorage();
+    const editorModeState = new EditorModeState(editorModeStorage.load());
+    editorModeState.onChange(() => editorModeStorage.save(editorModeState.getMode()));
 
     // 3.3. UnitSnapSettings (スナップの設定：ON/OFF・単位（1px／グリッド10px）。端点への吸い付きとは別。保存せず、履歴・取り消し/やり直しの対象外)
     // ページを開いたときはON・1px。キャンバスの切り替え・取り消し/やり直し・?devの復元では触れない。
@@ -292,7 +314,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const cursorSpriteWiring = new CursorSpriteWiring({
         loadSpriteModule,
         watchDevicePixelRatio,
-        requestCursorRefresh: () => pointerRefreshScheduler.request(),
+        // キャラクターエディタのキャンバスのカーソルも当て直す（characterInputTrackerは後の「// 8.2.」でconst宣言されるが、
+        // 絵の読み込みの完了は非同期で、起動の処理が終わった後に呼ばれる）
+        requestCursorRefresh: () => {
+            pointerRefreshScheduler.request();
+            characterInputTracker.refreshCursor();
+        },
     });
     // 外枠の照会（edit/ShapeExtentReader。状態を持たない照会）。ShapeExtentReaderの生成はDisplayWiringの内部とここの2か所で、
     // renderCurrentStateの外枠のハンドルとInputTrackerの注入（getSelectionFrameBounds）が使うため、ここ（// 4.）で生成する。
@@ -366,6 +393,8 @@ document.addEventListener('DOMContentLoaded', () => {
         requestPointerRefresh: () => pointerRefreshScheduler.request(),
         // 場面と今の形から、キャンバスへ当てるcursorの値（絵があれば絵の値の後ろに今の形をつないだもの）を求める（実体はcursorSpriteWiring。InputTrackerはスプライトを知らない）
         resolveCursorValue: (scene, baseCursor) => cursorSpriteWiring.resolveCursor(scene, baseCursor),
+        // 今のモードがベクターエディタかの照会（偽の間は`Space`のkeydownを解釈しない。keyup・blur・mouseupは止めない。モードの持ち主はeditorModeState）
+        isEditorActive: () => editorModeState.isVector(),
     });
 
     /**
@@ -920,13 +949,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const canvasLoadingCoverEl = document.getElementById('canvas-loading-cover');
 
     /**
-     * 開いているキャンバスの名前の表示（`#canvas-name-display`）とページのタイトル（`document.title`）を、
-     * `canvasLibrary.getState()`に同期する。
-     * 読み込み中は「読み込み中…」（タイトルは`OZ Vector Editor`）。`openCanvasName`が`null`のとき
+     * 開いているキャンバスの名前の表示（`#canvas-name-display`）を、`canvasLibrary.getState()`に同期する。
+     * ページのタイトル（`document.title`）は書かない（書くのは`EditorModeWiring`だけ。キャラクターエディタの間もキャンバスの通知が来て、書き戻してしまうため）。
+     * 読み込み中は「読み込み中…」。`openCanvasName`が`null`のとき
      * （起動時の読み込み中と、開いているキャンバスの記録の削除に成功してから切り替えが完了するまで）も同様に「読み込み中…」と表示する。それ以外は`<キャンバス名> - OZ Vector Editor`とし、
      * 保存の問題があるとき（`hasSaveProblem`）は表示の先頭に`⚠ `を付ける。長い名前は省略表示されるため、
      * 名前全体を`title`属性に設定する。canvasLibrary.onChangeのコールバックとして登録し、起動時にも明示的に1回呼び出す。
-     * 表示要素が無ければ表示の更新は行わない（タイトルは更新する）。
+     * 表示要素が無ければ表示の更新は行わない。
      */
     function syncCanvasNameDisplay() {
         const state = canvasLibrary.getState();
@@ -937,7 +966,6 @@ document.addEventListener('DOMContentLoaded', () => {
             canvasNameDisplayEl.textContent = (state.hasSaveProblem ? '⚠ ' : '') + label;
             canvasNameDisplayEl.title = isLoading ? '' : name;
         }
-        document.title = isLoading ? 'OZ Vector Editor' : `${name} - OZ Vector Editor`;
     }
 
     /**
@@ -965,16 +993,20 @@ document.addEventListener('DOMContentLoaded', () => {
     canvasFileOperations.onChange(() => canvasPalette.render(canvasFileOperations.getState()));
 
     // ページ非表示時（タブの切り替え・閉じる・再読み込み）に保留中の自動保存を直ちに確定する
-    // （作業データの取得と書き込みの開始はハンドラ内で同期的に行われる）
+    // （作業データの取得と書き込みの開始はハンドラ内で同期的に行われる）。キャラクターの分も同じ（characterLibraryは後の「// 8.2.」でconst宣言されるが、呼ばれるのは起動完了後）
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') {
             canvasLibrary.flushPendingSave();
+            characterLibrary.flushPendingSave();
         }
     });
-    window.addEventListener('pagehide', () => canvasLibrary.flushPendingSave());
-    // 保存に失敗した変更など、ページを離れると失われる変更があるときは再読み込み・タブを閉じる前に確認を出す
+    window.addEventListener('pagehide', () => {
+        canvasLibrary.flushPendingSave();
+        characterLibrary.flushPendingSave();
+    });
+    // 保存に失敗した変更など、ページを離れると失われる変更があるときは再読み込み・タブを閉じる前に確認を出す（キャンバスかキャラクターのどちらかにあれば出す）
     window.addEventListener('beforeunload', (event) => {
-        if (canvasLibrary.hasUnsavedChanges()) {
+        if (canvasLibrary.hasUnsavedChanges() || characterLibrary.hasUnsavedChanges()) {
             event.preventDefault();
             event.returnValue = true;
         }
@@ -983,12 +1015,18 @@ document.addEventListener('DOMContentLoaded', () => {
     // 7.6.1. ファイル・フォルダのドロップ（開く・インポート・下絵）と下絵の貼り付けの配線。公開メソッドは無いのでインスタンスは保持しない（AltKeyGuardと同じ）
     // ドロップの読み込みの受け口はFileDropWiring（wiring/）、手順はCanvasDropImporter（edit/。7.6.で生成）、受理と処理中はCanvasFileOperationsが持つ。ここは生成と注入のみを行う。
     // 下絵の貼り付け（paste）だけUnderlayWiringが持つ（落とした画像はCanvasDropImporterが下絵へ渡す）
-    new UnderlayWiring({ getMode: () => inputTracker.getMode(), loadImage: (blob) => underlayController.loadImage(blob) });
+    // どちらも、今のモードがベクターエディタのときだけ働く（isActive。キャラクターエディタの間に下絵・キャンバスを読み込まない）
+    new UnderlayWiring({
+        getMode: () => inputTracker.getMode(),
+        loadImage: (blob) => underlayController.loadImage(blob),
+        isActive: () => editorModeState.isVector()
+    });
     new FileDropWiring({
         band: new FileDropBand(document.getElementById('file-drop-band')),
         getFileState: () => canvasFileOperations.getState(),
         captureDrop: (transfer) => captureDroppedItems(transfer),
-        onDrop: (captured, shiftKey) => { void canvasFileOperations.importDrop(captured, shiftKey); }
+        onDrop: (captured, shiftKey) => { void canvasFileOperations.importDrop(captured, shiftKey); },
+        isActive: () => editorModeState.isVector()
     });
 
     // 7.7. オプションバー（スタイルのまとまり）配線
@@ -1659,15 +1697,175 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // メニューを開いている間は、Escでメニューを閉じるだけにし、ほかの対応表のキーは働かせない（isMenuOpen・closeMenuはmenuBarWiringの照会）
+    // 第3引数：ベクターエディタのキーの表（mode）を、今のモードがベクターエディタの間だけ働かせる（isActive）
     new KeyboardShortcuts(shortcutActions, {
         isMenuOpen: () => menuBarWiring.isOpen(),
         closeMenu: () => menuBarWiring.close()
-    });
+    }, { mode: EDITOR_MODE.VECTOR, isActive: () => editorModeState.isVector() });
 
     // Altキーの単独押下・単独解放でブラウザのメニューへフォーカスが移らないようにする（AltKeyGuardが
     // documentのkeydown・keyupを購読して抑止する）。状態を持たず公開メソッドもないためインスタンスは保持しない。
     // InputTracker・KeyboardShortcutsには入れない（KeyboardShortcutsはkeyupを購読せず、Alt押下中は常に不一致の規則も変えない）
     new AltKeyGuard();
+
+    // 8.2. キャラクターエディタの部品の生成とモードの切り替えの配線（このブロックに集める）
+    // 持ち主：キャラクターの一覧・保存の手順はCharacterLibrary（edit/）、記録の形はCharacterSerializer（io/）、保存先はCharacterStorage（io/）、
+    // キャンバスの入力はCharacterInputTracker（core/）、描画・表示の同期・大きさを使う計算はCharacterViewWiring（wiring/）、パネルはCharacterPalette（palette/）、
+    // メニューの定義はCharacterMenuItemRules（core/）、モードの切り替えの画面への出し方はEditorModeWiring（wiring/）。ここは生成・注入・つなぎだけを行う（判定・計算を書かない）。
+    // 生成の順：キャラクターの保存先 → CharacterLibrary → 表示の部品（DisplayWiringより後。displayState.onChangeの登録順を守る）→ パネル・列 → メニュー → KeyboardShortcuts → EditorModeWiring。
+    // 起動の読み込み（characterLibrary.start()）は、起動の最後のcanvasLibrary.start()の直後。
+    // 読み込みの完了前でも、プロジェクトの識別子はCanvasLibraryの状態から受ける（最初の通知が来るまでloadingが真のまま）。
+    const characterStorage = new CharacterStorage();
+    const characterLibrary = new CharacterLibrary({
+        storage: characterStorage,
+        serializer: CharacterSerializer,
+        toNameKey: toCanvasNameKey,
+        switchProject: (projectId) => canvasLibrary.switchProject(projectId)
+    });
+    // 開いているプロジェクトに追いつく（canvasLibrary.onChangeのたびに呼ぶ。CanvasLibraryの通知を取りこぼしても追いつくよう、生成の直後にも1回呼ぶ）
+    canvasLibrary.onChange(() => characterLibrary.handleCanvasLibraryChange(canvasLibrary.getState()));
+    characterLibrary.handleCanvasLibraryChange(canvasLibrary.getState());
+
+    // キャラクターエディタのキャンバス・定規・表示の変換・カーソル位置・入力（ベクターエディタと同じ部品の2つめのインスタンス）。
+    // 定規の色は上で読んだ同じ値（rulerColors）を渡す。カーソルの絵はcursorSpriteWiringのresolveCursorを渡す（絵の読み込みの完了で、requestCursorRefreshがcharacterInputTracker.refreshCursor()を呼ぶ）
+    const characterCanvas = document.getElementById('character-canvas');
+    const characterCanvasManager = new CanvasManager(characterCanvas);
+    const characterRulerRenderer = new RulerRenderer(document.getElementById('character-ruler-horizontal'), document.getElementById('character-ruler-vertical'), rulerColors);
+    const characterViewTransform = new ViewTransform();
+    const characterInputTracker = new CharacterInputTracker(characterCanvas, characterViewTransform, {
+        isActive: () => editorModeState.isCharacter(),
+        resolveCursorValue: (scene, baseCursor) => cursorSpriteWiring.resolveCursor(scene, baseCursor)
+    });
+    const characterCursorTracker = new CanvasCursorTracker(characterCanvas, {
+        getScreenPoint: (event) => characterInputTracker.getScreenCoordinate(event),
+        screenToWorld: (x, y) => characterViewTransform.screenToWorld(x, y),
+        readCtrlModifier: hasCtrlModifier
+    });
+    const characterViewWiring = new CharacterViewWiring({
+        canvas: characterCanvas,
+        canvasManager: characterCanvasManager,
+        rulerRenderer: characterRulerRenderer,
+        viewTransform: characterViewTransform,
+        inputTracker: characterInputTracker,
+        cursorTracker: characterCursorTracker,
+        displayState,
+        unitSnapSettings,
+        characterLibrary
+    });
+
+    // 右のパネルの列（キャラクターの一覧のパネル1枚）。名前・案内の同期はCharacterViewWiringが行うので、ここでは重ねて同期しない。
+    // 一覧の行・知らせの出し入れの後に、パネルの高さを測り直す（表示を書く登録より後なので、書いた後に測る）
+    const characterSidePanelWiring = new SidePanelWiring({ columnElement: document.getElementById('character-side-panel-column') });
+    const characterPalette = new CharacterPalette(document.getElementById('character-list-panel'), {
+        onOpen: (id) => characterLibrary.openCharacter(id),
+        onRename: (id, name) => characterLibrary.renameCharacter(id, name),
+        onDelete: (id) => characterLibrary.deleteCharacter(id),
+        onCreate: () => characterLibrary.createCharacter(),
+        onSwitchProject: (id) => characterLibrary.switchProject(id),
+        isManageLocked: isCanvasManageLocked,
+        resolveNameEditKey,
+        isDoublePress
+    });
+    characterLibrary.onChange(() => characterPalette.render(characterLibrary.getState()));
+    characterLibrary.onChange(() => characterSidePanelWiring.relayout());
+    characterPalette.render(characterLibrary.getState());
+
+    // キャラクターエディタのキーの実体。背景・グリッド・パネルを隠すはベクターエディタと同じ関数、ツール・拡大縮小・表示のリセットはCharacterViewWiring。
+    // cancelとisCancelableDragは今は常に偽（メニューを開いている間にEscで閉じるためにcancelの口が要る）。
+    // isDraggingは、キャラクターのキャンバスの画面の移動と、キャラクターの列の境目のドラッグ。この同じ1つを、
+    // キャラクターのKeyboardShortcuts・MenuBarWiringと、モードの切り替えの受理（isCharacterDragging）へ渡す（ベクターエディタの側は上のshortcutActions.isDragging）
+    const characterShortcutActions = {
+        isDragging: () => characterInputTracker.isDragging() || characterSidePanelWiring.isDragging(),
+        isCancelableDrag: () => false,
+        setMode: (mode) => {
+            characterViewWiring.selectTool(mode);
+            return true;
+        },
+        zoomStep: (direction) => {
+            characterViewWiring.zoomStep(direction);
+            return true;
+        },
+        resetView: () => {
+            characterViewWiring.resetView();
+            return true;
+        },
+        cancel: () => false,
+        toggleBackground: shortcutActions.toggleBackground,
+        toggleGrid: shortcutActions.toggleGrid,
+        toggleFloatWindows: shortcutActions.toggleFloatWindows
+    };
+
+    // キャラクターエディタのメニュー。開閉の手順はベクターエディタと同じMenuBarWiringを使い、定義と項目の状態の照会（itemSource）だけを差し替える。
+    // 項目の状態は、ファイル操作の側（保存データをすべて消去する）・表示の状態（✓）・キャラクターの一覧の状態（新規キャラクター）の値を規則へ渡して求める
+    const characterMenuBarWiring = new MenuBarWiring({
+        hostElement: document.getElementById('toolbar'),
+        barSelector: '#character-menu-bar',
+        backdropSelector: '#character-menu-backdrop',
+        itemSource: {
+            menus: CHARACTER_MENU_DEFINITIONS,
+            resolveItemStates: () => {
+                const fileState = canvasFileOperations.getState();
+                const characterState = characterLibrary.getState();
+                return resolveCharacterMenuItemStates({
+                    fileState: { loading: fileState.loading, busy: fileState.busy, canManage: fileState.canManage },
+                    display: displayState.getState(),
+                    characterState: { loading: characterState.loading, busy: characterState.busy, canManage: characterState.canManage }
+                });
+            },
+            onChange: (callback) => {
+                canvasFileOperations.onChange(callback);
+                characterLibrary.onChange(callback);
+            }
+        },
+        isDragging: () => characterShortcutActions.isDragging(),
+        runShortcutAction: (action, arg) => characterShortcutActions[action](arg),
+        commands: {
+            createCharacter: () => characterLibrary.createCharacter(),
+            eraseSavedData: () => savedDataEraser.eraseAll()
+        }
+    });
+    new KeyboardShortcuts(characterShortcutActions, {
+        isMenuOpen: () => characterMenuBarWiring.isOpen(),
+        closeMenu: () => characterMenuBarWiring.close()
+    }, { mode: EDITOR_MODE.CHARACTER, isActive: () => editorModeState.isCharacter() });
+
+    // モードの切り替え（ボタン・bodyのクラス・document.title）。生成のときに今のモードで1回同期する（bodyのクラスが付く）。
+    // 大きさの実測とresetView()はここより前に済んでいてよい（クラスの有無で、実測する物の大きさが変わらないため。キャンバス・定規・右のパネルの列はvisibilityで隠し、上端の2行は高さが固定）。
+    // 受理の判定はcanSwitchEditorMode（core/）で、ここは値を渡すだけ。ベクターエディタを離れるときは、線を引いている途中を残して終え、作成途中の図形を捨て、スポイトの待ち受けをやめる
+    // （setModeは呼ばない。ツール・選択を残すため）。キャラクターエディタを離れるときに行う処理は今は無い
+    new EditorModeWiring({
+        editorModeState,
+        canSwitch: () => canSwitchEditorMode({
+            canvasState: canvasFileOperations.getState(),
+            characterState: characterLibrary.getState(),
+            isVectorDragging: shortcutActions.isDragging(),
+            isCharacterDragging: characterShortcutActions.isDragging()
+        }),
+        leaveHandlers: {
+            [EDITOR_MODE.VECTOR]: () => {
+                inputTracker.finishLineDrawing();
+                inputTracker.abortOngoingOperation();
+                styleEyedropper.stop();
+            },
+            [EDITOR_MODE.CHARACTER]: () => {}
+        },
+        titleSources: {
+            [EDITOR_MODE.VECTOR]: {
+                getName: () => {
+                    const state = canvasLibrary.getState();
+                    return state.loading ? null : state.openCanvasName;
+                },
+                onChange: (callback) => canvasLibrary.onChange(callback)
+            },
+            [EDITOR_MODE.CHARACTER]: {
+                getName: () => {
+                    const state = characterLibrary.getState();
+                    return state.loading ? null : state.openCharacterName;
+                },
+                onChange: (callback) => characterLibrary.onChange(callback)
+            }
+        }
+    });
 
     // 9. 開発者向け確認用ウィンドウ配線（URLに`?dev`がある場合のみ。判定結果はグローバルへ公開しない）
     const isDevMode = new URLSearchParams(window.location.search).has('dev');
@@ -1770,4 +1968,6 @@ document.addEventListener('DOMContentLoaded', () => {
     // 読み込み完了時に切り替え処理で図形一式が入り（倍率100%・原点はキャンバス中央・選択モード・履歴は空）、
     // onChange通知で覆い要素が非表示になってキャンバスを操作できるようになる
     canvasLibrary.start();
+    // キャラクターの一覧の読み込みも同じく待たない（start()はrejectしない）。CanvasLibraryの読み込みとどちらが先に終わってもよい
+    characterLibrary.start();
 });

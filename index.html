@@ -1907,6 +1907,8 @@
         <div id="stroke-settings-backdrop" class="stroke-settings-backdrop" hidden></div>
         <div id="fill-settings-backdrop" class="fill-settings-backdrop" hidden></div>
         <div class="toolbar-row">
+            <!-- モードの切り替えのボタン（両方のモードで共用。文字・押したときの切り替えは wiring/EditorModeWiring が持つ。文字の初期値は書かない）。メニュー・小パネルを開いている間は、その覆いの下になるので押せない -->
+            <div class="toolbar-group"><button type="button" id="editor-mode-switch" class="tool-btn"></button></div>
             <nav id="menu-bar" class="toolbar-group menu-bar" data-mode-only="vector"></nav>
             <nav id="character-menu-bar" class="toolbar-group menu-bar" data-mode-only="character"></nav>
         </div>
