@@ -153,7 +153,7 @@ for title in titles:
         *   案の各文を根拠の行で確かめる。合わない文は載せず、懸念事項に書く。`node --test` を実行し、件数を数えた値にする。
         *   元14〜55行の範囲で照合し、確かめた結果をタスク1の欄に書く。
         *   監査の指摘を直した：「ツールとキー」の文を「ペン（`1`）・曲線ツール（`2`）・フリーハンド（`P`だけ）」に直した（`js/core/ShapeFactory.js` 74・75。STATUS とタスク1の欄の文の案の両方）。
-*   [ ] タスク2: 2章Bの仕分け
+*   [x] タスク2: 2章Bの仕分け
     *   **監査** : あり（残した項目が REQ の表の6つだけか・文が実コードと合うかを見る）
     *   **対象ファイル** :
         *   `./_doc/COWORK_STATUS.md` : 更新（2章の頭とBだけ）
@@ -321,7 +321,18 @@ Bには、決めたとおりのふるまいは書かない。違和感の報告�
 *   **根拠**：変換中のキー `js/core/KeyboardShortcuts.js` 343、`Shift`＋`Alt` `js/core/FillToolRules.js` 21〜、ハンドルの描く順 `js/core/CanvasManager.js` 296・304、連絡票 `261213_1540` のRESの末尾「エンジンへの連絡票（そのまま貼れる）」、44px `index.html` 28 と `js/core/CanvasCursorTracker.js` の先頭とコンストラクタの JSDoc（スクリーン座標を控え、`mousemove` でだけ更新する）、警告の文 `js/wiring/CursorSpriteWiring.js` 88、プロジェクトの一覧にスクロールの指定が無いこと `index.html` 717〜727・1205。
 *   **2章Cへ引き継ぐもの**（REQ 要件3）：【Phase16-01】(a)・【Phase16-02】(c)・【「選んでいる図形以外を半透明」】(a) → 性能の項。【「開いたパスの塗り」】(c)・【「塗りつぶしツール」】(e) → 掃除の候補の項。【「開いたパスの塗り」】(d)・【「アイコンを自前のスプライトにする」】(d) → テストを触るときの注意の項。どれもタスク3の案に入れてある。
 *   **作業内容** :
-    *   （実行時に記入）
+    *   実施済み（2026-12-17）。
+        *   元63〜120行の空でない56行を CLOSED 末尾の新しい章「2章Bから」へ元のまま移した（バイト列で追記、CRLF）。
+        *   STATUS の2章Bを案の6項目に置き換え、元60行の次に案の1行を足した（LFのまま。元62行の見出しは残した）。
+        *   照合：元60〜120行の空でない行（見出し・`---`を除く）は STATUS か CLOSED のどちらかに全て在る（行き先の無い行0件）。CLOSED の章の見出し1つ・「2章Bから」は56行で元の行と順番まで一致。`node tools/check-rules.js`は違反0件。
+        *   根拠の確かめ（2026-12-17。残した6項目を1つずつ。すべて文と合った）：
+            *   【Phase02-04】変換中のキー：`js/core/KeyboardShortcuts.js` 343〜の JSDoc の手順1が「IME変換中（`event.isComposing`）なら何もしない」。`Shift`＋`Alt`：`js/core/FillToolRules.js` 21〜の `resolveFillClickAction` が `Alt` で `pickStroke`（`Shift`あり）・`pickFill`。合う。（macOS・Firefox・入力言語の切り替えは環境の話で、コードでは確かめられない。元の文のまま）
+            *   【Phase02-03】ハンドルの描く順：`js/core/CanvasManager.js` 296・304 の描く順の JSDoc が「(2)頂点のハンドル（全図形の描画後）」「全図形の描画後にまとめて描く」。合う。
+            *   【開いたパスの塗り】連絡票：`_log/res/closed/261213_1540_RES_Interrupt_Open_Path_Fill.md` の末尾に「エンジンへの連絡票（そのまま貼れる）」の節があり、版8（7→8）の文面が在る。合う。（未送付・未確認の事実はコードでは確かめられない）
+            *   【マウスカーソルの整備（その1）】44px：`index.html` 28 の `--left-toolbar-width: 44px`。`js/core/CanvasCursorTracker.js` の先頭・クラスの JSDoc が、スクリーン座標を控え、`mousemove` の時だけ更新すると書く。合う。（座標の原点が「キャンバスの左上から」かは、`getScreenPoint` が `InputTracker.getScreenCoordinate` であることまで見たが、その中身は開いていない）
+            *   【マウスカーソルの整備（その2）】`js/wiring/CursorSpriteWiring.js` 88 の `console.warn` の文が「…カーソルの絵に使いません。」固定。合う。
+            *   【キャンバスの一覧の作成ボタン】`index.html` 738 の `.menu-item` の `height: 32px`。`.canvas-project-menu`（1205〜）は `z-index` だけで、スクロールの指定が無い。715〜727 の `.menu-dropdown` にも `overflow` の指定が無い。合う。
+        *   `node --test`：tests 7021・pass 7021・fail 0。
 
 ### タスク3: 2章Cの仕分け
 *   **2章Cの案**（元121行の次から。行数は作業時に数え直す）：
