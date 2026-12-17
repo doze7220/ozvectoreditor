@@ -109,7 +109,7 @@ tools/         -> js/io/      出元だけ: check-ozve  先だけ: FileContentRe
 *   キャラクターの中身の形式とその版・記録の読み取り・パーツの値の形と既定の値（`createPart`） → `js/io/CharacterSerializer.js` だけ
 *   パーツの値からパーツの変換を求める式と、その変換を点・外枠へ当てる計算 → `js/core/CharacterPartRules.js` の `computePartTransform` と同じファイルの内部の関数だけ（描く・当たり・範囲の当たり・外枠・選択の枠・印の位置はその結果を使う）
 *   キャラクターエディタのパーツの選択（選択集合・一覧の `Shift` の起点・ホバー・範囲選択の矩形。保存・キャラクターの中身に入れない） → `js/core/CharacterPartSelection.js` だけ（履歴のスナップショットの `selectedIds` へ写す・戻すのは `js/edit/CharacterPartEditor.js` の `capture`・`restore` だけ）
-*   パーツを引いている間の並び（保存・履歴に出さない控え。`getParts` が返す） → `js/edit/CharacterPartEditor.js` の動かす手順だけ（中身へ書くのは離したとき・中断したときの1回）
+*   パーツを引いている間の並び（保存・履歴に出さない控え。`getParts` が返す） → `js/edit/CharacterPartEditor.js` の動かす手順だけ
 *   キャンバスの絵の控え（パーツを描くためのキャンバスごとの描く単位と読み込みの状態。保存・履歴に入れない） → `js/core/CanvasArtCache.js` だけ（組み立ては `js/core/CanvasArtRules.js` の `buildCanvasArt`）
 *   スプライトデータ形式の識別子とその版 → `js/io/SpriteSerializer.js` だけ
 *   履歴の積み方 → `js/core/HistoryManager.js` の `beginEdit`・`commitEdit` だけ

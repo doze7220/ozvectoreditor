@@ -435,6 +435,10 @@
 *   2章「責務の持ち主」：パーツの選択（`CharacterPartSelection`）と、パーツを引いている間の並び（`CharacterPartEditor` の動かす手順）の2行を足し、パーツの変換の行の括弧を「描く・当たり・範囲の当たり・外枠・選択の枠・印の位置はその結果を使う」にした。3章は変更なし。
 *   `node tools/check-rules.js` の結果は最終報告に記載。
 
+### 通しの監査の修正
+*   `PROJECT_ARCHITECTURE.md` 2章の「パーツを引いている間の並び」の行の末尾の括弧「（中身へ書くのは離したとき・中断したときの1回）」を消した（`CharacterPartEditor` の JSDoc と重複のため）。
+*   `js/edit/CharacterPartEditor.js`：識別子を発行する処理（使用済みの `Set` を作り `#issuePartId` を呼んで `used.add`）を private の `#createIdIssuer(parts)`（JSDoc付き）にまとめ、`duplicateSelected` と `beginPartMove` から呼ぶ形にした。動きは変えていない。
+
 ## 5. 懸念事項・要確認ポイント
 * **REQ の前提とソースの食い違い（要確認・設計は要件2に従った）**：REQ【前提】は「選んでいないもの（図形）を引くとそれを選んで動く」とするが、今の `PressActionRules.resolvePressAction` は選択集合外の本体で `null` を返し、JSDoc にも「選択集合外の図形を押してそのままドラッグして動かすことはできず、先にクリックで選ぶ」とある（テスト `PressActionRules.test.js`「本体が選択集合外ならnull」）。パーツは要件2の明記に従い「`Shift` なしで押した時点でそれだけを選んで動かす」にし、ベクターエディタは変えない（「ベクターエディタを変えない」）。ベクターエディタも同じにしたいなら、別の作業で決めてほしい。
 * **`Ctrl`＋`D` の入る所**：ベクターエディタは選んだまとまりを最後のまとまりのすぐ上へまとめて入れるが、要件3の「元のパーツのすぐ手前に入る」に従い、パーツは1つずつ元のすぐ手前に入れる（`Alt`＋ドラッグも同じ）。

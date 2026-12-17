@@ -212,12 +212,7 @@ export class CharacterPartEditor {
         let duplicateIds = [];
         return this.#commitParts(
             (parts) => {
-                const used = new Set(parts.map((part) => part.id));
-                const result = insertPartDuplicates(parts, ids, () => {
-                    const id = this.#issuePartId(used);
-                    used.add(id);
-                    return id;
-                }, { dx: this.#duplicateOffset, dy: this.#duplicateOffset });
+                const result = insertPartDuplicates(parts, ids, this.#createIdIssuer(parts), { dx: this.#duplicateOffset, dy: this.#duplicateOffset });
                 if (result === null) return null;
                 duplicateIds = result.duplicateIds;
                 return result.parts;
@@ -307,12 +302,7 @@ export class CharacterPartEditor {
         let baseParts = current;
         let moveIds = movableIds;
         if (duplicate) {
-            const used = new Set(current.map((part) => part.id));
-            const result = insertPartDuplicates(current, movableIds, () => {
-                const id = this.#issuePartId(used);
-                used.add(id);
-                return id;
-            }, { dx: 0, dy: 0 });
+            const result = insertPartDuplicates(current, movableIds, this.#createIdIssuer(current), { dx: 0, dy: 0 });
             if (result === null) {
                 return false;
             }
@@ -583,6 +573,20 @@ export class CharacterPartEditor {
             id = `part-${Date.now().toString(36)}-${randomPart}`;
         } while (usedIds.has(id));
         return id;
+    }
+
+    /**
+     * `parts` の識別子と、これまでに発行した識別子の両方と重ならない識別子を、呼ぶたびに1つ発行する関数を作る。
+     * @param {Array<{id: string}>} parts - すでにあるパーツ
+     * @returns {() => string} 新しい識別子を発行する関数
+     */
+    #createIdIssuer(parts) {
+        const used = new Set(parts.map((part) => part.id));
+        return () => {
+            const id = this.#issuePartId(used);
+            used.add(id);
+            return id;
+        };
     }
 
     /**
