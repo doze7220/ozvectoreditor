@@ -31,7 +31,7 @@ const CHARACTER_FORMAT_VERSION = 1;
 
 /**
  * パーツ：キャラクターに置いた、元のキャンバス（スプライト）1つ分の置き方。図形のデータは持たない。
- * パーツを作る所は`createPart`だけ。並び（`CharacterDocument.parts`）が重なり順（後ろほど手前）。
+ * パーツを新しく作る所は`createPart`だけ（複製は元のパーツの写しに新しい`id`・位置を当てる。`edit/CharacterPartEditRules`の`insertPartDuplicates`）。並び（`CharacterDocument.parts`）が重なり順（後ろほど手前）。
  * @typedef {Object} CharacterPart
  * @property {string} id 識別子（空でない文字列。1つのキャラクターの中で重ならない）
  * @property {string} canvasId 元のキャンバスの識別子（空でない文字列）
@@ -141,7 +141,8 @@ function readParts(parts) {
 }
 
 /**
- * パーツを作る（パーツを作る所はここだけ。`edit/`は`io/`を import できないので、注入で受ける）。
+ * パーツを作る（新しいパーツを作る所はここだけ。`edit/`は`io/`を import できないので、注入で受ける）。
+ * 複製は元のパーツの写しに新しい`id`・位置を当てる（`edit/CharacterPartEditRules`の`insertPartDuplicates`）ので、キーと既定の値は元のパーツのまま。
  * キーと既定の値の持ち主はここと`readPart`だけ。
  * @param {{id: string, canvasId: string, canvasName: string, x: number, y: number}} values 識別子・元のキャンバス・置く位置
  * @returns {CharacterPart} `name`は`null`、`visible`は`true`

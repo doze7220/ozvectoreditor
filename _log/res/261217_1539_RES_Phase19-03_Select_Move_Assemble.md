@@ -229,7 +229,7 @@
         *   `UnitSnapRules.roundMoveDeltaAtReferenceToUnit` の JSDoc の「使う側：`InputTracker`の本体ドラッグ（`Alt`＋ドラッグの複製も同じ）」に、`CharacterPartSelectRules.resolvePartMoveDelta`（キャラクターエディタのパーツを引いて動かす。`Alt` の複製も同じ。基準点は押したパーツの位置）を足す（処理は変えない）。
         *   テスト：状態（重なりの除き方・同じ値では通知しない・`reset`・写しを返す）。規則（押下の4通り・丸めで基準点が目に乗る・まとめて動かしても同じ移動量（位置関係が変わらない）・`Shift` の横・縦・斜め・`Ctrl`（`step` が `null`）で丸めない・スナップOFF・選べるパーツは表示している物だけ・`pickSelectedParts` の順）。
 
-*   [ ] タスク4: パーツの並び・値の変更の規則（`CharacterPartEditRules`）
+*   [x] タスク4: パーツの並び・値の変更の規則（`CharacterPartEditRules`）
     *   **監査** : あり（新しい規則）
     *   **対象ファイル** :
         *   `./js/edit/CharacterPartEditRules.js` : 新規
@@ -376,8 +376,9 @@
 *   テスト：`CharacterPartSelection.test.js`・`CharacterPartSelectRules.test.js`（新規）。`node --test` 全件合格（fail 0）、`check-rules` 合格。
 
 ### タスク4: パーツの並び・値の変更の規則（`CharacterPartEditRules`）
-*   **作業内容** :
-    *   （未記入）
+*   `js/edit/CharacterPartEditRules.js` を新規作成（import は `ShapeOrderRules` だけ）。`listMovablePartIds`・`applyPartOffsets`・`insertPartDuplicates`（元の直後へ入れる・名前/表示/知らないキーは写す・ずらし量は引数）・`removeParts`・`reorderParts`・`canReorderParts`・`applyPartOrder`・`togglePartVisible`・`renamePart`・`buildPartNudgeGroupKey`。変わらないときは `null`（`canReorderParts` は真偽）。JSDoc に指定の理由を記載。
+*   `CharacterSerializer` の `CharacterPart` typedef と `createPart` の JSDoc に、複製は写しに新しい `id`・位置を当てる旨を足した（処理は不変）。
+*   テスト：`test/edit/CharacterPartEditRules.test.js`（新規・19件）。`node --test` 全件合格、`check-rules` 合格。
 
 ### タスク5: 一覧の行の規則（`CharacterPartListRules`）
 *   **作業内容** :
