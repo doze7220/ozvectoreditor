@@ -416,6 +416,9 @@ Engine.start({
 
 *   通しの監査の軽微な指摘2点（describe の名前・4章タスク4の欄の記述）を直した。
 
+### テストプレイ
+*   2026-12-18、発注者がエンジンの画面で「発注者の確かめの手順」のテストプレイを行い、OKの回答（テストプレイ後の修正なし）。
+
 ## 5. 懸念事項・要確認ポイント
 *   **前提の確かめ**：REQ の【前提】の「前の作業でできている前提のもの」は、ソースで確かめたとおりだった（一式は `YYMMDD_HHMM_〈名前〉` のフォルダの直下に `+〈名前〉.js` とパーツのJS（`CanvasZipRules.listCharacterSetZipEntries`・`CharacterExporter.exportCharacterSet`）。キャラクターファイルは同じフォルダのパーツのJSを `import` し、既定の export に `format`・`formatVersion`（1）・`bounds`・`parts`・`draw` を持ち、`bounds` は読み込んだときにパーツの `bounds` から求める（`CharacterModuleExporter` の `BODY_SOURCE`））。書き出し形式の版は8のまま。
 *   **【関係する範囲】の外で読んだもの（範囲と理由）**：
