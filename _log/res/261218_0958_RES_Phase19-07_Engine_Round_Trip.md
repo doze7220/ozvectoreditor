@@ -323,7 +323,7 @@ Engine.start({
         *   `node --test` の全件合格と `node tools/check-rules.js` の合格を確かめる。確かめが食い違ったときは、設計1の「新テストで食い違いが見つかったとき」に従って止める（テストを合わせて書き換えない）。
         *   4章に、作った確かめと、前の作業のテストで確かめている所（設計2の末尾の一覧）のうちこのタスクに関わる物を書く。開発資料への影響（設計の更新予定の行）を確かめ、ほかにあれば2章へ追記する（資料本体は直さない）。
 
-*   [ ] タスク2: 焼き付けの範囲（T3）と、線の外形・塗りの点を求める補助関数
+*   [x] タスク2: 焼き付けの範囲（T3）と、線の外形・塗りの点を求める補助関数
     *   **監査** : あり（線の外形の点の新しい計算）
     *   **対象ファイル** :
         *   `./test/edit/CharacterExporter.engine.test.js` : 更新
@@ -381,7 +381,13 @@ Engine.start({
 
 ### タスク2: 焼き付けの範囲（T3）と、線の外形・塗りの点を求める補助関数
 *   **作業内容** :
-    *   （未記入）
+    *   `./test/edit/CharacterExporter.engine.test.js` を更新（ソース `js/` は変えていない）。先頭の責務定義を、外枠 `bounds` がエンジンの焼き付けの範囲の条件を満たし描く点を全部含むことの確かめを含む形（3行）に直した。
+    *   足した補助関数（すべて JSDoc あり）：`normalizeDirection`・`pickDirection`（接線の向き。長さ0なら次の候補）、`createBezierSegment`（接線は微分から。標本 `CURVE_SAMPLES`=16）・`createLineSegment`・`createEllipseSegment`（接線は角度の微分。標本は `sampleEllipse` と同じ）、`splitSubpaths`（命令の平らな並びを `moveTo`・`rect`・`ellipse`（現在の点が無いとき）・`closePath` で部分パスに分ける。2次ベジェは3次に直す）、`readPathMatrix`、`collectFillPoints`（塗りの点。曲線は標本の点で制御点を含めない）、`sampleCircle`（`CIRCLE_SAMPLES`=16）、`collectStrokeOutline`（線の外形の点：標本ごとに法線の向きへ ±太さ/2、角は `miter`（`1/cos(φ/2) <= miterLimit` のとき外向きへ 太さ/2 ÷ cos(φ/2)）・`round`（円の標本）、開いた部分パスの端は `square`（接線の外向きへ 太さ/2 進めた ±太さ/2）・`round`）、`assertEngineBakeBounds`（エンジンの `CanvasCache.js` の `validateCreateArgs` の `bounds` の条件の写し。写し元をコメントに書いた）、`assertDrawnPointsInBounds`（塗り・線の点が全部 `bounds` に収まるか（誤差 1e-9）。`clip` のパスは見ない。とがった角の点・四角い端の点の数を返す）。
+    *   T3：`bounds` がエンジンの条件を満たし、既定の export の `draw` が関数で、外の変換なしで描いた記録の描く点が全部 `bounds` に収まる。とがった角の点・四角い端の点が1つ以上求まったことも確かめる。
+    *   食い違いは起きなかった。確かめが空回りしないことは、`bounds` の `maxX` を 0.5 縮めて一時的に T3 が落ちることで確かめた（その後元に戻した）。
+    *   `node --test` は全件合格（7878件）、`node tools/check-rules.js` は合格（違反 0 件）。
+    *   前の作業のテストで確かめている所のうちこのタスクに関わる物：パーツのJSの `bounds` が線・とがった角の先・四角い端を含む（`SpriteSerializer.strokeTips.test.js` ほか）、キャラクターの `bounds` がパーツの `bounds` の変換の和と一致・`null` の場合（`CharacterModuleExporter.import.test.js`）。二重に書いていない（T3 は実物の一式の通しで、描く点が `bounds` に収まることだけを見る）。
+    *   開発資料への影響：なし（2章「開発資料の更新予定」への追記なし）。
 
 ### タスク3: 外の変換と、パーツ1枚の差し替え（T4・T5）
 *   **作業内容** :
@@ -414,5 +420,7 @@ Engine.start({
 *   **目視の確かめ**：エンジンの画面での見た目（設計5の確かめ1〜5）は自動テストで確かめられず、発注者が行う。
 *   **（タスク1）偽の `ctx` の記録の作り**：パスの命令は部分パスに分けず、命令ごとに `{name, args(局所), matrix}` の平らな並びで控えている（`stroke`・`fill`・`clip` の記録の `path`）。タスク2の線の外形の点は、この並びから `moveTo`（`rect`・`ellipse` の始まり）で部分パスに分けて求める。記録には行列そのもの（`matrix`）も残してあり、比べるための値（`toComparable`）には入れていない（エディタの `transform` と書き出しの `translate`→`rotate`→`scale` で末尾の小数が違っても、写した点で比べるため）。タスク3の外の変換の確かめは、`toComparable` が写した点・設定を比べるので、そのまま使えるが、線の太さは局所の値のまま（外の拡大で変わらない）なので、設定の比べは同じ値のままでよい。
 *   **（タスク1）T2 の位置の値**：設計2の位置（-14.3, 6.2 ほか）のまま、`drawImage` の画素の値は誤差なしで一致した（値を変えていない）。
+*   **（タスク2）グラデーションの塗りの行列**：グラデーションの `fill` は、パスを作った後に `save`→`transform` で行列を変えてから `fill` するので、`fill` の記録の行列とパスの命令の行列が違う。点は「パスの命令の行列（`readPathMatrix`。全命令が同じ行列であることも確かめる）」で写す。`stroke` は線の太さを局所の座標で求めるため、記録の行列とパスの行列が同じことを確かめる（違えば止まる）。今の一式では同じだった。
+*   **（タスク2）線の外形の点の限界**：破線は見ない（外形は破線の無い線を覆う）。`ellipse` の向きは `sampleEllipse` と同じく始まりの角から終わりの角（`counterclockwise` は見ない）。書き出しが `ellipse` の向きを逆にする形に変わったら、接線の向き（`createEllipseSegment` の `sign`）の見直しが要る。内側の線は一式に入れていない（設計2のとおり）。タスク3の T4・T5 は `collectStrokeOutline` を使わなくてよい（T5 の広がった `bounds` の収まりの確かめで `assertDrawnPointsInBounds` を使う）。
 
 <!-- タスク4で、この後ろに「確かめた範囲」の表（5章の中）、「エンジンへの連絡票（そのまま貼れる）」、「発注者の確かめの手順」を置く。 -->

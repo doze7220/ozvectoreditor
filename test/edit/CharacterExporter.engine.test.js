@@ -1,6 +1,7 @@
 /**
  * 責務: キャラクター一式の書き出し（`CharacterExporter.exportCharacterSet`）が出した一式を一時フォルダの実ファイルに置き、`import` と `draw(ctx)` だけで、
- * エディタのパーツの描画（`drawCharacterParts`）と同じ絵を描けることを、記録する偽の `ctx` で検証する。
+ * エディタのパーツの描画（`drawCharacterParts`）と同じ絵を描けること、外枠 `bounds` がエンジンの焼き付けの範囲の条件を満たし描く点を全部含むことを、
+ * 記録する偽の `ctx` で検証する。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -26,6 +27,12 @@ const TOLERANCE = 1e-9;
 
 /** `ellipse` の命令を比べるための標本の点の数（始まりの角から終わりの角までを等分する）。 */
 const ELLIPSE_SAMPLES = 16;
+
+/** 線の外形の点を求めるときの、ベジェ曲線の標本の区間の数。 */
+const CURVE_SAMPLES = 16;
+
+/** 丸い角・丸い端の外形の点を求めるときの、円の標本の点の数。 */
+const CIRCLE_SAMPLES = 16;
 
 /** 単位の行列（Canvas の初めの変換）。 */
 const IDENTITY = Object.freeze({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 });
@@ -570,7 +577,366 @@ function drawWithEditor(fake, record, canvases) {
     });
 }
 
-describe('キャラクター一式の書き出し: エンジンの約束との往復（一式の中身と描けること）', () => {
+/**
+ * 2次元の向きを長さ1にする（長さがほぼ0なら `null`）。
+ * @param {number} x - 向きの x
+ * @param {number} y - 向きの y
+ * @returns {number[]|null} 単位の向き `[x, y]`、または `null`
+ */
+function normalizeDirection(x, y) {
+    const length = Math.hypot(x, y);
+    return length > 1e-12 ? [x / length, y / length] : null;
+}
+
+/**
+ * 向きの候補を先頭から見て、最初に長さのある物を単位の向きにして返す（接線が0になる制御点の重なりのとき、次の点へ進むため）。
+ * @param {Array<number[]>} candidates - 向き `[x, y]` の候補（優先順）
+ * @returns {number[]|null} 単位の向き、すべて長さ0なら `null`
+ */
+function pickDirection(candidates) {
+    for (const [x, y] of candidates) {
+        const direction = normalizeDirection(x, y);
+        if (direction !== null) {
+            return direction;
+        }
+    }
+    return null;
+}
+
+/**
+ * 3次のベジェ曲線の区間を、標本の点と各点の接線の向きを持つ区間にする（始まりの接線は制御点1 − 始点、終わりの接線は終点 − 制御点2。重なるときは次の点）。
+ * 標本の間では角を作らない（接線は微分から求め、標本の弦から求めない）。
+ * @param {number[]} p0 - 始点
+ * @param {number[]} c1 - 制御点1
+ * @param {number[]} c2 - 制御点2
+ * @param {number[]} p1 - 終点
+ * @returns {{start: number[], end: number[], samples: Array<{point: number[], direction: (number[]|null)}>}} 区間
+ */
+function createBezierSegment(p0, c1, c2, p1) {
+    const samples = [];
+    for (let i = 0; i <= CURVE_SAMPLES; i++) {
+        const t = i / CURVE_SAMPLES;
+        const u = 1 - t;
+        const point = [0, 1].map((k) => u * u * u * p0[k] + 3 * u * u * t * c1[k] + 3 * u * t * t * c2[k] + t * t * t * p1[k]);
+        let direction;
+        if (i === 0) {
+            direction = pickDirection([[c1[0] - p0[0], c1[1] - p0[1]], [c2[0] - p0[0], c2[1] - p0[1]], [p1[0] - p0[0], p1[1] - p0[1]]]);
+        } else if (i === CURVE_SAMPLES) {
+            direction = pickDirection([[p1[0] - c2[0], p1[1] - c2[1]], [p1[0] - c1[0], p1[1] - c1[1]], [p1[0] - p0[0], p1[1] - p0[1]]]);
+        } else {
+            const derivative = [0, 1].map((k) => 3 * (u * u * (c1[k] - p0[k]) + 2 * u * t * (c2[k] - c1[k]) + t * t * (p1[k] - c2[k])));
+            direction = normalizeDirection(derivative[0], derivative[1]);
+        }
+        samples.push({ point, direction });
+    }
+    return { start: p0, end: p1, samples };
+}
+
+/**
+ * 直線の区間を作る（長さ0なら `null`）。
+ * @param {number[]} p0 - 始点
+ * @param {number[]} p1 - 終点
+ * @returns {{start: number[], end: number[], samples: Array<{point: number[], direction: (number[]|null)}>}|null} 区間
+ */
+function createLineSegment(p0, p1) {
+    const direction = normalizeDirection(p1[0] - p0[0], p1[1] - p0[1]);
+    if (direction === null) {
+        return null;
+    }
+    return { start: p0, end: p1, samples: [{ point: p0, direction }, { point: p1, direction }] };
+}
+
+/**
+ * `ellipse` の命令の区間を作る（標本の点は `sampleEllipse` と同じ。接線は角度の微分から求める。標本の進む向きは始まりの角から終わりの角）。
+ * @param {Array<number>} args - `ellipse` の引数
+ * @returns {{start: number[], end: number[], samples: Array<{point: number[], direction: (number[]|null)}>}} 区間
+ */
+function createEllipseSegment(args) {
+    const [, , radiusX, radiusY, rotation, startAngle, endAngle] = args;
+    const sign = endAngle >= startAngle ? 1 : -1;
+    const cosR = Math.cos(rotation);
+    const sinR = Math.sin(rotation);
+    const points = sampleEllipse(args);
+    const samples = points.map((point, i) => {
+        const angle = startAngle + (endAngle - startAngle) * i / ELLIPSE_SAMPLES;
+        const ex = -radiusX * Math.sin(angle) * sign;
+        const ey = radiusY * Math.cos(angle) * sign;
+        return { point, direction: normalizeDirection(ex * cosR - ey * sinR, ex * sinR + ey * cosR) };
+    });
+    return { start: points[0], end: points[points.length - 1], samples };
+}
+
+/**
+ * パスの命令の記録（局所の座標）を、部分パスの並びに分ける。`moveTo`・`rect`・（現在の点が無いときの）`ellipse` で部分パスが始まり、
+ * `closePath`・`rect` で閉じる。閉じた部分パスは終点から始点への区間を持つ（長さ0なら持たない）。曲線の区間は標本の点と接線を持つ。
+ * @param {Array<{name: string, args: Array<number>, matrix: Object}>} path - パスの命令の記録
+ * @returns {Array<{begin: number[], closed: boolean, segments: Array<Object>}>} 部分パスの並び
+ */
+function splitSubpaths(path) {
+    const subpaths = [];
+    let current = null;
+    const open = (point) => {
+        current = { begin: point, point, closed: false, segments: [] };
+        subpaths.push(current);
+    };
+    const ensureOpen = (point) => {
+        if (current === null || current.closed) {
+            open(current === null ? point : current.begin);
+        }
+    };
+    const add = (segment, end) => {
+        if (segment !== null) {
+            current.segments.push(segment);
+        }
+        current.point = end;
+    };
+    const close = () => {
+        add(createLineSegment(current.point, current.begin), current.begin);
+        current.closed = true;
+    };
+    for (const { name, args } of path) {
+        switch (name) {
+            case 'moveTo':
+                open([args[0], args[1]]);
+                break;
+            case 'lineTo':
+                ensureOpen([args[0], args[1]]);
+                add(createLineSegment(current.point, [args[0], args[1]]), [args[0], args[1]]);
+                break;
+            case 'bezierCurveTo':
+                ensureOpen([args[0], args[1]]);
+                add(createBezierSegment(current.point, [args[0], args[1]], [args[2], args[3]], [args[4], args[5]]), [args[4], args[5]]);
+                break;
+            case 'quadraticCurveTo': {
+                ensureOpen([args[0], args[1]]);
+                const p0 = current.point;
+                const c = [args[0], args[1]];
+                const p1 = [args[2], args[3]];
+                const c1 = [p0[0] + 2 / 3 * (c[0] - p0[0]), p0[1] + 2 / 3 * (c[1] - p0[1])];
+                const c2 = [p1[0] + 2 / 3 * (c[0] - p1[0]), p1[1] + 2 / 3 * (c[1] - p1[1])];
+                add(createBezierSegment(p0, c1, c2, p1), p1);
+                break;
+            }
+            case 'ellipse': {
+                const arc = createEllipseSegment(args);
+                if (current === null || current.closed) {
+                    open(arc.start);
+                } else {
+                    add(createLineSegment(current.point, arc.start), arc.start);
+                }
+                add(arc, arc.end);
+                break;
+            }
+            case 'rect': {
+                const [x, y, width, height] = args;
+                open([x, y]);
+                add(createLineSegment([x, y], [x + width, y]), [x + width, y]);
+                add(createLineSegment([x + width, y], [x + width, y + height]), [x + width, y + height]);
+                add(createLineSegment([x + width, y + height], [x, y + height]), [x, y + height]);
+                close();
+                break;
+            }
+            case 'closePath':
+                if (current !== null && !current.closed) {
+                    close();
+                }
+                break;
+            default:
+                break;
+        }
+    }
+    return subpaths;
+}
+
+/**
+ * 描く命令の記録の、パスの命令の行列がすべて同じことを確かめ、その行列を返す（パスの局所の座標を1つの行列で写すための前提）。
+ * 命令が無ければ `null`。グラデーションの塗りは、パスを作った後に行列を変えて `fill` するので、パスの行列は記録自体の行列と違うことがある。
+ * @param {{op: string, path: Array<{name: string, matrix: Object}>}} record - `stroke`・`fill` の記録
+ * @returns {Object|null} パスの命令の行列
+ */
+function readPathMatrix(record) {
+    if (record.path.length === 0) {
+        return null;
+    }
+    const matrix = record.path[0].matrix;
+    for (const command of record.path) {
+        for (const key of Object.keys(IDENTITY)) {
+            assert.ok(Math.abs(command.matrix[key] - matrix[key]) <= TOLERANCE, `${record.op} のパスの命令 ${command.name} の行列が先頭の命令と違う`);
+        }
+    }
+    return matrix;
+}
+
+/**
+ * 塗り（`fill`）の記録の、描く点を求める（部分パスの点。曲線は標本の点で、制御点を含めない）。局所の座標をパスの命令の行列で写した座標を返す。
+ * @param {{op: string, path: Array<Object>, matrix: Object}} record - `fill` の記録
+ * @returns {Array<number[]>} 点 `[x, y]` の並び
+ */
+function collectFillPoints(record) {
+    const matrix = readPathMatrix(record);
+    const points = [];
+    for (const subpath of splitSubpaths(record.path)) {
+        points.push(subpath.begin);
+        for (const segment of subpath.segments) {
+            for (const sample of segment.samples) {
+                points.push(sample.point);
+            }
+        }
+    }
+    return points.map(([x, y]) => applyMatrix(matrix, x, y));
+}
+
+/**
+ * 円の標本の点（中心から半径 `radius`）を局所の座標で求める（丸い角・丸い端の外形の点）。
+ * @param {number[]} center - 中心
+ * @param {number} radius - 半径
+ * @returns {Array<number[]>} 点 `[x, y]` の並び
+ */
+function sampleCircle(center, radius) {
+    const points = [];
+    for (let i = 0; i < CIRCLE_SAMPLES; i++) {
+        const angle = 2 * Math.PI * i / CIRCLE_SAMPLES;
+        points.push([center[0] + radius * Math.cos(angle), center[1] + radius * Math.sin(angle)]);
+    }
+    return points;
+}
+
+/**
+ * 線（`stroke`）の記録の、線の外形の点を求める。局所の座標（線の太さも局所の値）で求めてから、記録の行列で写す。
+ * 区間の標本の点から法線の向きに ±太さ/2。角（命令の境目と閉じた部分パスの始点）は `lineJoin` で決める：
+ * `'miter'` は、曲がる角 φ で `1 / cos(φ/2) <= miterLimit` のとき、角の外向き（入る向き − 出る向き）へ 太さ/2 ÷ cos(φ/2) の点、`'round'` は半径 太さ/2 の円の標本。
+ * 開いた部分パスの端は `lineCap` で決める：`'square'` は接線の外向きへ 太さ/2 進めた ±太さ/2 の点、`'round'` は円の標本。
+ * 破線は見ない（破線の線は全体より小さいので、外形は全体を覆う）。
+ * @param {{op: string, path: Array<Object>, matrix: Object, style: Object}} record - `stroke` の記録
+ * @returns {{points: Array<number[]>, miterTips: number, squareCapPoints: number}} 写した外形の点・とがった角の点の数・四角い端の点の数
+ */
+function collectStrokeOutline(record) {
+    const pathMatrix = readPathMatrix(record);
+    if (pathMatrix !== null) {
+        for (const key of Object.keys(IDENTITY)) {
+            assert.ok(Math.abs(pathMatrix[key] - record.matrix[key]) <= TOLERANCE, 'stroke の行列がパスの命令の行列と違う（線の太さを局所の座標で求められない）');
+        }
+    }
+    const { lineWidth, lineJoin, lineCap, miterLimit } = record.style;
+    const half = lineWidth / 2;
+    const local = [];
+    let miterTips = 0;
+    let squareCapPoints = 0;
+    const offsetPoints = (point, direction) => {
+        if (direction !== null) {
+            local.push([point[0] - direction[1] * half, point[1] + direction[0] * half]);
+            local.push([point[0] + direction[1] * half, point[1] - direction[0] * half]);
+        }
+    };
+    const addJoin = (vertex, incoming, outgoing) => {
+        if (incoming === null || outgoing === null) {
+            return;
+        }
+        const diffX = incoming[0] - outgoing[0];
+        const diffY = incoming[1] - outgoing[1];
+        if (Math.hypot(diffX, diffY) < 1e-9) {
+            return;
+        }
+        if (lineJoin === 'round') {
+            local.push(...sampleCircle(vertex, half));
+        } else if (lineJoin === 'miter') {
+            const turn = Math.acos(Math.max(-1, Math.min(1, incoming[0] * outgoing[0] + incoming[1] * outgoing[1])));
+            const cosHalf = Math.cos(turn / 2);
+            if (cosHalf > 1e-12 && 1 / cosHalf <= miterLimit) {
+                const outward = normalizeDirection(diffX, diffY);
+                const reach = half / cosHalf;
+                local.push([vertex[0] + outward[0] * reach, vertex[1] + outward[1] * reach]);
+                miterTips++;
+            }
+        }
+    };
+    const addCap = (point, outward) => {
+        if (outward === null) {
+            return;
+        }
+        if (lineCap === 'square') {
+            const tip = [point[0] + outward[0] * half, point[1] + outward[1] * half];
+            offsetPoints(tip, outward);
+            squareCapPoints += 2;
+        } else if (lineCap === 'round') {
+            local.push(...sampleCircle(point, half));
+        }
+    };
+    for (const subpath of splitSubpaths(record.path)) {
+        const { segments, closed } = subpath;
+        for (const segment of segments) {
+            for (const sample of segment.samples) {
+                offsetPoints(sample.point, sample.direction);
+            }
+        }
+        const startDirection = (segment) => segment.samples[0].direction;
+        const endDirection = (segment) => segment.samples[segment.samples.length - 1].direction;
+        for (let i = 0; i + 1 < segments.length; i++) {
+            addJoin(segments[i].end, endDirection(segments[i]), startDirection(segments[i + 1]));
+        }
+        if (segments.length > 0) {
+            const first = segments[0];
+            const last = segments[segments.length - 1];
+            if (closed) {
+                addJoin(last.end, endDirection(last), startDirection(first));
+            } else {
+                const back = startDirection(first) === null ? null : startDirection(first).map((value) => -value);
+                addCap(first.start, back);
+                addCap(last.end, endDirection(last));
+            }
+        }
+    }
+    return { points: local.map(([x, y]) => applyMatrix(record.matrix, x, y)), miterTips, squareCapPoints };
+}
+
+/**
+ * 焼き付けの範囲として渡す `bounds` が、エンジンのキャンバスキャッシュの引数の条件を満たすことを確かめる。
+ * 写し元：エンジンの `oz/src/CanvasCache.js` の `validateCreateArgs` の `bounds` の条件（`null` でないオブジェクト・4つの値が有限の数・`maxX > minX`・`maxY > minY`）。
+ * エンジンの条件が変わると、この写しは古くなる（正はエンジンの資料25章の表）。
+ * @param {*} bounds - 確かめる `bounds`
+ * @returns {void}
+ */
+function assertEngineBakeBounds(bounds) {
+    assert.ok(typeof bounds === 'object' && bounds !== null, 'bounds が null でないオブジェクト');
+    const { minX, minY, maxX, maxY } = bounds;
+    for (const value of [minX, minY, maxX, maxY]) {
+        assert.ok(typeof value === 'number' && Number.isFinite(value), `bounds の値が有限の数: ${value}`);
+    }
+    assert.ok(maxX > minX, 'maxX > minX');
+    assert.ok(maxY > minY, 'maxY > minY');
+}
+
+/**
+ * 描く命令の記録の、描く点（塗りの点・線の外形の点。切り抜き `clip` のパスは含めない）が、全部 `bounds` に収まることを確かめる（誤差 `TOLERANCE`）。
+ * 内側の線を入れない前提（一式の作り方のコメント）。空回りしないよう、とがった角の点・四角い端の点が求まった数を返す。
+ * @param {Array<Object>} records - `createRecordingContext` の描く命令の記録
+ * @param {{minX: number, minY: number, maxX: number, maxY: number}} bounds - 収まるべき範囲
+ * @returns {{points: number, miterTips: number, squareCapPoints: number}} 確かめた点の数・とがった角の点の数・四角い端の点の数
+ */
+function assertDrawnPointsInBounds(records, bounds) {
+    let count = 0;
+    let miterTips = 0;
+    let squareCapPoints = 0;
+    records.forEach((record, index) => {
+        let points = [];
+        if (record.op === 'fill') {
+            points = collectFillPoints(record);
+        } else if (record.op === 'stroke') {
+            const outline = collectStrokeOutline(record);
+            points = outline.points;
+            miterTips += outline.miterTips;
+            squareCapPoints += outline.squareCapPoints;
+        }
+        for (const [x, y] of points) {
+            const label = `records[${index}] ${record.op} の点 (${x}, ${y}) が bounds に収まる`;
+            assert.ok(x >= bounds.minX - TOLERANCE && x <= bounds.maxX + TOLERANCE && y >= bounds.minY - TOLERANCE && y <= bounds.maxY + TOLERANCE, label);
+        }
+        count += points.length;
+    });
+    return { points: count, miterTips, squareCapPoints };
+}
+
+describe('キャラクター一式の書き出し: エンジンの約束との往復（一式の中身・描けること・焼き付けの範囲）', () => {
     it('T1: 一式の項目が、包みのフォルダ・キャラクターファイル・パーツのJSだけである', async () => {
         const { entries, result } = await exportFighterSet();
         assert.deepEqual(result.missingPartNames, []);
@@ -629,5 +995,19 @@ describe('キャラクター一式の書き出し: エンジンの約束との�
             character.draw(fake.ctx);
             assert.deepEqual(fake.readState(), before);
         }
+    });
+
+    it('T3: bounds がエンジンの焼き付けの範囲の条件を満たし、外の変換なしで描いた点が全部 bounds に収まる', async (t) => {
+        const { character } = await importFighter(t);
+        assert.equal(typeof character.draw, 'function');
+        assertEngineBakeBounds(character.bounds);
+
+        const fake = createRecordingContext();
+        character.draw(fake.ctx);
+        const checked = assertDrawnPointsInBounds(fake.records, character.bounds);
+        // 空回りしないよう、点が求まったこと、とがった角の点と四角い端の点が1つ以上求まったことを確かめる。
+        assert.ok(checked.points > 0, '描く点が求まる');
+        assert.ok(checked.miterTips >= 1, 'とがった角の点が求まる');
+        assert.ok(checked.squareCapPoints >= 1, '四角い端の点が求まる');
     });
 });
