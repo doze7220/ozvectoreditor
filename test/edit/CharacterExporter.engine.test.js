@@ -987,7 +987,7 @@ function stripDrawImage(comparable) {
     return comparable.map((entry) => (entry.op === 'drawImage' ? { op: entry.op, globalAlpha: entry.globalAlpha } : entry));
 }
 
-describe('キャラクター一式の書き出し: エンジンの約束との往復（一式の中身・描けること・焼き付けの範囲）', () => {
+describe('キャラクター一式の書き出し: エンジンの約束との往復（一式の中身・描けること・焼き付けの範囲・外の変換・差し替え）', () => {
     it('T1: 一式の項目が、包みのフォルダ・キャラクターファイル・パーツのJSだけである', async () => {
         const { entries, result } = await exportFighterSet();
         assert.deepEqual(result.missingPartNames, []);
