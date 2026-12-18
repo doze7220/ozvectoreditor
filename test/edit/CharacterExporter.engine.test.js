@@ -1,6 +1,6 @@
 /**
- * 責務: キャラクター一式の書き出し（`CharacterExporter.exportCharacterSet`）が出した一式を一時フォルダの実ファイルに置き、`import` と `draw(ctx)` だけで、
- * エディタのパーツの描画（`drawCharacterParts`）と同じ絵を描けること、外枠 `bounds` がエンジンの焼き付けの範囲の条件を満たし描く点を全部含むことを、
+ * 責務: 書き出した一式（`CharacterExporter.exportCharacterSet`）を実ファイルに置き、`import` と `draw(ctx)` だけでエディタの描画と同じ絵を描けること、
+ * `bounds` がエンジンの焼き付けの条件を満たし描く点を全部含むこと、外の変換で位置関係が変わらないこと、パーツのJS1枚の差し替えで絵と `bounds` が変わることを、
  * 記録する偽の `ctx` で検証する。
  */
 import { describe, it } from 'node:test';
@@ -326,24 +326,25 @@ function toComparable(records) {
  * @param {*} expected - 期待する値
  * @param {string} label - 食い違ったときに出す場所の名前
  * @param {boolean} [exact] - 数を誤差なしで比べるか
+ * @param {number} [tolerance] - 数の誤差（既定は `TOLERANCE`）
  * @returns {void}
  */
-function assertComparableEqual(actual, expected, label, exact = false) {
+function assertComparableEqual(actual, expected, label, exact = false, tolerance = TOLERANCE) {
     if (typeof expected === 'number' && typeof actual === 'number') {
         if (exact) {
             assert.equal(actual, expected, label);
         } else {
-            assert.ok(Math.abs(actual - expected) <= TOLERANCE, `${label}: ${actual} vs ${expected}`);
+            assert.ok(Math.abs(actual - expected) <= tolerance, `${label}: ${actual} vs ${expected}`);
         }
     } else if (Array.isArray(expected)) {
         assert.ok(Array.isArray(actual), `${label}: 配列でない`);
         assert.equal(actual.length, expected.length, `${label}: 長さ`);
-        expected.forEach((value, index) => assertComparableEqual(actual[index], value, `${label}[${index}]`, exact));
+        expected.forEach((value, index) => assertComparableEqual(actual[index], value, `${label}[${index}]`, exact, tolerance));
     } else if (typeof expected === 'object' && expected !== null) {
         assert.ok(typeof actual === 'object' && actual !== null, `${label}: オブジェクトでない`);
         assert.deepEqual(Object.keys(actual), Object.keys(expected), `${label}: キー`);
         for (const key of Object.keys(expected)) {
-            assertComparableEqual(actual[key], expected[key], `${label}.${key}`, exact || key === 'image');
+            assertComparableEqual(actual[key], expected[key], `${label}.${key}`, exact || key === 'image', tolerance);
         }
     } else {
         assert.equal(actual, expected, label);
@@ -936,6 +937,56 @@ function assertDrawnPointsInBounds(records, bounds) {
     return { points: count, miterTips, squareCapPoints };
 }
 
+/**
+ * 比べるための値の塗り・線の値の、グラデーションの点だけを行列で写す（色の文字列とグラデーションの色の並びはそのまま）。
+ * @param {*} paint - `toComparablePaint` の結果
+ * @param {Object} m - 写す行列
+ * @returns {*} 写した値
+ */
+function mapComparablePaint(paint, m) {
+    if (typeof paint !== 'object' || paint === null) {
+        return paint;
+    }
+    return { ...paint, points: paint.points.map(([x, y]) => applyMatrix(m, x, y)) };
+}
+
+/**
+ * 比べるための値を、外の変換の行列で写す。命令・設定は同じまま、各点（パスの点・グラデーションの点）だけを写す。
+ * `drawImage` は、画素の範囲の丸めが外の変換で変わるので、`image`（x・y・幅・高さ）を外して返す（画面外のキャンバスに描いた点は別の記録として比べる）。
+ * 線の太さは局所の値のまま（外の拡大で変わらない）。
+ * @param {Array<Object>} comparable - `toComparable` の結果
+ * @param {Object} m - 外の変換の行列
+ * @returns {Array<Object>} 写した比べるための値
+ */
+function mapComparableByMatrix(comparable, m) {
+    return comparable.map((entry) => {
+        if (entry.op === 'drawImage') {
+            return { op: entry.op, globalAlpha: entry.globalAlpha };
+        }
+        const mapped = { ...entry, path: entry.path.map((command) => ({ ...command, points: command.points.map(([x, y]) => applyMatrix(m, x, y)) })) };
+        if (entry.style !== undefined) {
+            const style = { ...entry.style };
+            if ('strokeStyle' in style) {
+                style.strokeStyle = mapComparablePaint(style.strokeStyle, m);
+            }
+            if ('fillStyle' in style) {
+                style.fillStyle = mapComparablePaint(style.fillStyle, m);
+            }
+            mapped.style = style;
+        }
+        return mapped;
+    });
+}
+
+/**
+ * 比べるための値から、`drawImage` の `image`（画素の範囲）を外す。
+ * @param {Array<Object>} comparable - `toComparable` の結果
+ * @returns {Array<Object>} `image` を外した値
+ */
+function stripDrawImage(comparable) {
+    return comparable.map((entry) => (entry.op === 'drawImage' ? { op: entry.op, globalAlpha: entry.globalAlpha } : entry));
+}
+
 describe('キャラクター一式の書き出し: エンジンの約束との往復（一式の中身・描けること・焼き付けの範囲）', () => {
     it('T1: 一式の項目が、包みのフォルダ・キャラクターファイル・パーツのJSだけである', async () => {
         const { entries, result } = await exportFighterSet();
@@ -1006,6 +1057,56 @@ describe('キャラクター一式の書き出し: エンジンの約束との�
         character.draw(fake.ctx);
         const checked = assertDrawnPointsInBounds(fake.records, character.bounds);
         // 空回りしないよう、点が求まったこと、とがった角の点と四角い端の点が1つ以上求まったことを確かめる。
+        assert.ok(checked.points > 0, '描く点が求まる');
+        assert.ok(checked.miterTips >= 1, 'とがった角の点が求まる');
+        assert.ok(checked.squareCapPoints >= 1, '四角い端の点が求まる');
+    });
+
+    it('T4: 外の変換をかけて描いても、命令と設定が同じで、各点が外の変換で写した点と一致する', async (t) => {
+        const { character } = await importFighter(t);
+
+        const plain = createRecordingContext();
+        character.draw(plain.ctx);
+        const transformed = createRecordingContext();
+        transformed.ctx.translate(320.5, 180.25);
+        transformed.ctx.rotate(0.6);
+        transformed.ctx.scale(1.75, 0.6);
+        const outer = transformed.ctx.getTransform();
+        character.draw(transformed.ctx);
+
+        assert.ok(plain.records.some((record) => record.op === 'drawImage'), '不透明度の drawImage がある');
+        const expected = mapComparableByMatrix(toComparable(plain.records), outer);
+        const actual = stripDrawImage(toComparable(transformed.records));
+        // 座標の大きさ（外の変換で数百になる）に合わせた誤差で比べる。画面外のキャンバスに描いた点は、描き先の画素の座標に直した点で比べる。
+        assertComparableEqual(actual, expected, 'records', false, 1e-6);
+    });
+
+    it('T5: パーツ1枚のJSだけを大きく直した絵に差し替えると、絵と bounds が変わり、描く点が広がった bounds に収まる', async (t) => {
+        const original = await importFighter(t);
+        const edited = await exportFighterSet(2);
+        // 差し替え：元の一式のテキストはそのまま置き、wing.js だけ大きく直した絵のテキストにする（別の一時フォルダ）。
+        const editedWing = edited.entries.find((entry) => entry.path.endsWith('/wing.js'));
+        assert.ok(editedWing !== undefined, '直した一式に wing.js がある');
+        const replacedEntries = original.entries.map((entry) => (entry.path.endsWith('/wing.js') ? { ...entry, content: editedWing.content } : entry));
+        assert.notEqual(replacedEntries.find((entry) => entry.path.endsWith('/wing.js')).content, original.entries.find((entry) => entry.path.endsWith('/wing.js')).content);
+        const root = writeEntries(t, replacedEntries);
+        const characterEntry = replacedEntries.find((entry) => entry.path.endsWith('/+' + CHARACTER_NAME + '.js'));
+        const replaced = (await import(pathToFileURL(join(root, characterEntry.path)).href)).default;
+
+        const after = createRecordingContext();
+        replaced.draw(after.ctx);
+        const editor = createRecordingContext();
+        drawWithEditor(editor, original.record, buildFighterCanvases(2));
+        assertComparableEqual(toComparable(after.records), toComparable(editor.records), 'records');
+
+        const before = createRecordingContext();
+        original.character.draw(before.ctx);
+        assert.notDeepEqual(toComparable(after.records), toComparable(before.records), '差し替える前の絵と違う');
+
+        assert.ok(replaced.bounds.minX < original.character.bounds.minX, 'minX が小さくなる');
+        assert.ok(replaced.bounds.maxX > original.character.bounds.maxX, 'maxX が大きくなる');
+        assertEngineBakeBounds(replaced.bounds);
+        const checked = assertDrawnPointsInBounds(after.records, replaced.bounds);
         assert.ok(checked.points > 0, '描く点が求まる');
         assert.ok(checked.miterTips >= 1, 'とがった角の点が求まる');
         assert.ok(checked.squareCapPoints >= 1, '四角い端の点が求まる');
