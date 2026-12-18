@@ -357,7 +357,7 @@ Engine.start({
         *   その後ろに、見出し「発注者の確かめの手順」で設計5の手順とシーンのコードを確定して置く（タスク1〜3の結果に合わせて直す所があれば直す）。
         *   4章のタスク1〜4の欄がそろっているかを確かめ、5章の懸念事項を整える。開発資料に影響が出る変更が2章「開発資料の更新予定」にそろっているかを確かめる（資料本体は直さない）。
 
-*   [ ] タスク5: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
+*   [x] タスク5: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
     *   **監査** : なし（資料の反映）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` : 更新
@@ -412,7 +412,7 @@ Engine.start({
 
 ### タスク5: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
 *   **作業内容** :
-    *   （未記入）
+    *   2章「開発資料の更新予定」の1行を `PROJECT_ARCHITECTURE.md` の3章「ソースの引き方」の「自動テスト」の「書き方」の例外へ反映した（`node:fs`・`node:os`・`node:path`・`node:url` も使うテストの一覧に `test/edit/CharacterExporter.engine.test.js` を足した）。`import-rules` の表は変えていない。ほかの更新予定は無い。Phase の番号・経緯は書いていない。
 
 ## 5. 懸念事項・要確認ポイント
 *   **前提の確かめ**：REQ の【前提】の「前の作業でできている前提のもの」は、ソースで確かめたとおりだった（一式は `YYMMDD_HHMM_〈名前〉` のフォルダの直下に `+〈名前〉.js` とパーツのJS（`CanvasZipRules.listCharacterSetZipEntries`・`CharacterExporter.exportCharacterSet`）。キャラクターファイルは同じフォルダのパーツのJSを `import` し、既定の export に `format`・`formatVersion`（1）・`bounds`・`parts`・`draw` を持ち、`bounds` は読み込んだときにパーツの `bounds` から求める（`CharacterModuleExporter` の `BODY_SOURCE`））。書き出し形式の版は8のまま。
