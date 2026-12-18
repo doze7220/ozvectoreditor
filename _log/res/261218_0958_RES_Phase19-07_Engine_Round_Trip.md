@@ -312,7 +312,7 @@ Engine.start({
 *   `import-rules` の表は変えない（新テストの import は `test/ -> js/ node:` の中）。
 
 ## 3. タスクリスト
-*   [ ] タスク1: 往復のテストの土台と、一式の中身・描けること・エディタの描画との一致（T1・T2）
+*   [x] タスク1: 往復のテストの土台と、一式の中身・描けること・エディタの描画との一致（T1・T2）
     *   **監査** : あり（新しいテストの仕組み。ファイルをまたぐ手順の通しの確かめ）
     *   **対象ファイル** :
         *   `./test/edit/CharacterExporter.engine.test.js` : 新規
@@ -370,7 +370,14 @@ Engine.start({
 
 ### タスク1: 往復のテストの土台と、一式の中身・描けること・エディタの描画との一致（T1・T2）
 *   **作業内容** :
-    *   （未記入）
+    *   `./test/edit/CharacterExporter.engine.test.js` を新規作成（先頭の責務定義は3行以内）。ソース（`js/`）は変えていない。
+    *   土台：一式の作り方（翼 `buildWingItems(scale)`・胴体 `buildBodyItems`・操縦席 `buildCockpitItems`・記録 `buildFighterRecord`・キャンバス3つ `buildFighterCanvases(wingScale)`）、`exportFighterSet(wingScale)`（`main.js` と同じつなぎの `CanvasFileOperations.buildSpriteModule`・`CharacterExporter` に偽の依存を渡し、`exportCharacterSet` で zip の項目を受け取る）、`writeEntries`（項目を新しい一時フォルダへ書き出し、`t.after` で消す）、`importFighter`（包みのフォルダの `+fighter.js` を動的 import）、`drawWithEditor`（`buildCanvasArt` と `drawCharacterParts`。`measureShapeBounds`・`measureGroupBounds` は `main.js` と同じ関数）。内側の線を入れない理由は `buildWingItems` の JSDoc に書いた。`wing` は倍率を引数で受ける（このタスクは倍率1だけを使う。タスク3の T5 で2を使う）。
+    *   記録する偽の `ctx`（`createRecordingContext`）：変換の行列・設定（`save`・`restore` で戻す）・パスの命令（局所の座標と行列）・描く命令（`stroke`・`fill(rule)`・`clip(rule)`・`drawImage`）の記録、グラデーションの記録、幅・高さを持たない `ctx.canvas`（作った要素の `getContext` は同じ作りの偽の `ctx` を返し、`drawImage` で移動の成分に `(x, y)` を足して描き先の記録へ移す）。比べるための値の補助関数：`toComparable`（命令・設定・点を行列で写した座標。`ellipse` は `sampleEllipse` の標本の点）・`assertComparableEqual`（誤差 1e-9。`drawImage` の `image` の整数は誤差なし）。
+    *   T1：一式の項目が、包みのフォルダ（`YYMMDD_HHMM_fighter/`）・`+fighter.js`・`body.js`・`cockpit.js`・`wing.js` だけで、フォルダだけ中身が `null`。
+    *   T2：`import` と `draw(ctx)` だけで描き、同じ記録の読み込み結果から作ったエディタの描画（`drawCharacterParts`）と、命令の数と順・設定・点が一致（`drawImage` の画素の値は誤差なしで一致）。空回りしないよう、不透明度の `drawImage`・`clip`・グラデーションの `fill`・とがった角の太い線・四角い端の線が記録にあることも確かめる。描いた後の行列・設定・`save` の積み重ねが、初めが既定の状態でも既定でない状態（移動・設定を変え `save` を1つ積んだ状態）でも元のままであること。
+    *   `node --test` は全件合格（7877件）、`node tools/check-rules.js` は合格（違反 0 件）。確かめの食い違いは起きなかった。
+    *   前の作業のテストで確かめている所のうち、このタスクに関わる物：一式の並び・包み方（`CharacterExporter.test.js`・`CanvasZipRules.test.js`）、パーツのJSの描き方がエディタの図形の描画と同じ（`CodeExporter.*.test.js`）、キャラクターファイルの描く順・変換の引数・`save`/`restore` の対（`CharacterModuleExporter.import.test.js`）。これらは二重に書いていない（T2 は実物の一式をつないだ通しの一致だけを見る）。
+    *   開発資料への影響：2章「開発資料の更新予定」の1行（3章「自動テスト」の書き方の例外に新テストを足す）のとおり。ほかに追記はなし。
 
 ### タスク2: 焼き付けの範囲（T3）と、線の外形・塗りの点を求める補助関数
 *   **作業内容** :
@@ -405,5 +412,7 @@ Engine.start({
 *   **偽の `ctx` の画面外のキャンバスの丸め**：エディタ（`transform` で6つの値を当てる）と書き出し（`translate`→`rotate`→`scale`）で行列の小数の末尾が違うことがあり、写した外枠の角が整数ちょうどの近くにあると、`floor`・`ceil` が割れて `drawImage` の値が1違うことがある。パーツの位置を整数に乗らない値にして避ける。それでも T2 で `drawImage` の値だけが1違うときは、ソースの食い違いではないので、タスクの中で位置の値を変えて避け、4章に書く（比べ方は緩めない）。
 *   **`CodeExporter.assembly.test.js` を変えないこと**：手で書いた組み立て用のJS（`CodeExporter.toModuleText` の JSDoc の例）を確かめるテストで、キャラクターエディタの書き出しとは別の物として残す（新テストと重ならない）。
 *   **目視の確かめ**：エンジンの画面での見た目（設計5の確かめ1〜5）は自動テストで確かめられず、発注者が行う。
+*   **（タスク1）偽の `ctx` の記録の作り**：パスの命令は部分パスに分けず、命令ごとに `{name, args(局所), matrix}` の平らな並びで控えている（`stroke`・`fill`・`clip` の記録の `path`）。タスク2の線の外形の点は、この並びから `moveTo`（`rect`・`ellipse` の始まり）で部分パスに分けて求める。記録には行列そのもの（`matrix`）も残してあり、比べるための値（`toComparable`）には入れていない（エディタの `transform` と書き出しの `translate`→`rotate`→`scale` で末尾の小数が違っても、写した点で比べるため）。タスク3の外の変換の確かめは、`toComparable` が写した点・設定を比べるので、そのまま使えるが、線の太さは局所の値のまま（外の拡大で変わらない）なので、設定の比べは同じ値のままでよい。
+*   **（タスク1）T2 の位置の値**：設計2の位置（-14.3, 6.2 ほか）のまま、`drawImage` の画素の値は誤差なしで一致した（値を変えていない）。
 
 <!-- タスク4で、この後ろに「確かめた範囲」の表（5章の中）、「エンジンへの連絡票（そのまま貼れる）」、「発注者の確かめの手順」を置く。 -->
