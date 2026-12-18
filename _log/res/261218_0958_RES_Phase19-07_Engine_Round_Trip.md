@@ -39,14 +39,14 @@
 | 20 | 25 | `bounds` は `source` の座標（拡大前の px）で、線の位置による広がり・とがった角（`miter`）の先・四角い線の端の角を含む | 満たす。パーツのJSの `bounds`（線・角の先・端を含む）の4隅を、パーツの変換で写した外枠の和（実際より大きくなることはあるが、小さくならない） | 新テスト（T3：描く点が全部収まる）・既存 import テスト（`transformPartBounds` の和と一致）・既存 `test/io/SpriteSerializer.strokeTips.test.js`（パーツの `bounds` に角の先・端が入る） |
 | 21 | 25 | `bounds`・`scale` は `create` のときに決まり、後から変わらない | 満たす。キャラクターの `bounds` は読み込んだとき（モジュールの評価のとき）に1回求める。パーツのJSを差し替えたら、読み込み直す（ページの再読み込み）と新しい `bounds` になる | 新テスト（T5）・発注者4 |
 | 22 | 25 | `options` のほかの項目は読まない | 対象外（キャラクターファイルは `options` を作らない。連絡票の例・設計5のシーンのコードは `{ bounds: fighter.bounds }` だけを渡す） | ― |
-| 23 | 25 | `source` に渡す `ctx` は焼き付けの変換が設定済みで、`source` は変換を自分で設定しない | 満たす。キャラクターの `draw` は `translate`・`rotate`・`scale` を `save`・`restore` の中で掛けるだけ。パーツの不透明度の `drawImage` の間だけの `setTransform` は、`getTransform` で得た今の変換から画素の位置を求め `restore` で戻す（スプライトJSの約束の範囲。23章が焼き付けを勧めている描き方） | 新テスト（T4：外の変換の上で描いても同じ絵。不透明度の画面外のキャンバスを含む） |
+| 23 | 25 | `source` に渡す `ctx` は焼き付けの変換が設定済みで、`source` は変換を自分で設定しない | 満たす。キャラクターの `draw` は `translate`・`rotate`・`scale` を `save`・`restore` の中で掛けるだけ。パーツの不透明度の `drawImage` の間だけの `setTransform` は、`getTransform` で得た今の変換から画素の位置を求め `restore` で戻す（スプライトJSの約束の範囲。23章が焼き付けを勧めている描き方）。エンジンの側の約束として、`source` が `ctx` の状態を戻さずに終わっても、例外を投げても、その状態は次の焼き付けに持ち越されない（25章。`ENGINE_API.md:994`） | 新テスト（T4：外の変換の上で描いても同じ絵。不透明度の画面外のキャンバスを含む） |
 | 24 | 25 | 焼き付けの `draw(ctx)` は「`save` → `scale(scale, scale)` → `source` を描く → `restore`」と同じ位置・大きさに描く。呼ぶ側は `scale` を掛けない | エンジンの側の約束（キャラクターファイルの側は、表の23の `ctx` の上に原点基準で描くだけ） | 発注者3 |
-| 25 | 25 | 呼ぶ側は `translate`・`rotate`・`scale` を掛けてから焼き付けの `draw(ctx)` を呼べる | エンジンの側の約束（キャラクターに関わらない） | 発注者3 |
+| 25 | 25 | 呼ぶ側は `translate`・`rotate`・`scale` を掛けてから焼き付けの `draw(ctx)` を呼べる | エンジンの側の約束（キャラクターに関わらない）。焼き付けの `draw` の `ctx` の状態の約束は、23章「使い方」の `draw(ctx)` と同じ（25章。`ENGINE_API.md:999`） | 発注者3 |
 | 26 | 25 | 拡大・縮小・回転を掛けていないときは画像の1画素を画面の1画素に合わせて描き（位置は画素に丸める）、回転したときは画像の補間で描く | エンジンの側の約束（設計5の右の戦闘機（焼き付け）は移動だけを掛けて描く） | 発注者3 |
 | 27 | 25 | `bounds` のすぐ外の余白（`BAKE_MARGIN` の2画素）より外は切れる | 満たす（描く点が `bounds` に収まる） | 新テスト（T3）・発注者3 |
 | 28 | 25 | 自動の焼き直し（ウィンドウの大きさなどが変わると、次に描くときに描く処理がまた呼ばれる）と `refresh()`（その時点の描く処理を呼び直す） | エンジンの側の約束。キャラクターファイルの側で関わるのは2点：(1) `draw` は何度呼んでもよい（状態を持たず、呼ぶたびに配置の並びのとおりにパーツの `draw` を呼ぶだけで、`bounds` も読み込みのときの値のまま）ので満たす。(2) パーツのJSのファイルを差し替えても、読み込み済みのモジュールは変わらないので、そのまま描く絵も焼き付けも、ページを読み込み直して焼き付けを作り直すまで古い絵のまま（`refresh()`・自動の焼き直しでは新しい絵にならない）。連絡票で伝える | (1) 新テスト（T4：同じモジュールの `draw` を外の変換の有無で2回呼び、同じ命令になる）。(2) 発注者4（ページを読み込み直してから見る）・連絡票 |
 | 29 | 25 | 作れる時期：`Engine.start` の後。シーンの `init` で作り、`destroy` で手放す。焼き付けは `create` の中ですぐ行われる（`Engine.start` の前の `create` はエラー） | エンジンの側の約束（キャラクターファイルは `import` のときに `bounds` を求めるだけで、焼き付けの時期に関わらない）。連絡票の例・設計5のシーンのコードは、これに従って `init` で作り `destroy` で `dispose` する | 発注者1（コンソールにエラーが出ていない）・発注者3 |
-| 30 | 25 | 注意：`scale` と大きく違う倍率（呼ぶ側の `ctx.scale` など）で描くと、拡大ではぼやけ、縮小では細い線が淡くなる | エンジンの側の約束（焼き付けの使い方の注意）。設計5の中央の戦闘機（大きさが変わる）は焼き付けずにそのまま描き、右の戦闘機（焼き付け）は倍率を掛けずに描くので当たらない | ― |
+| 30 | 25 | 注意：`scale` と大きく違う倍率（呼ぶ側の `ctx.scale` など）で描くと、拡大ではぼやけ、縮小では細い線が淡くなる | 対象外（設計5の中央の戦闘機（大きさが変わる）は焼き付けずにそのまま描き、右の戦闘機（焼き付け）は倍率を掛けずに描くので、キャラクターファイルにも確かめのシーンのコードにも当たらない） | ― |
 | 31 | 25 | 版5以前のスプライトJSは `bounds` がとがった角の先を含まない | 満たす（一式のパーツのJSは今の版8で書き出す） | ― |
 | 32 | 25 | 時間で変わる絵は対象にしない | 満たす（キャラクターは時間で変わらない） | ― |
 | 33 | 25 | `create` の引数の検証の順とエラーの文 | 満たす（`bounds` が `null` のとき以外は検証を通る） | 新テスト（T3） |
@@ -87,7 +87,7 @@
         *   切り抜き（`clip`）のパスは描く点に入れない（外側の線の `clip` の大きな四角は描く点ではない）。切り抜きのフォルダの中の図形は、切り抜かれて見えない所も `bounds` に入る（`SpriteSerializer.serialize` の JSDoc）ので、そのまま確かめる。
         *   線の位置の内側の線は入れない：内側の線は2倍の太さで引いて形の内側だけ残す（`clip`）ので、上の外形の点は形の外へ出るが見えず、`bounds`（内側の線は広げない）を超えて、誤って落ちるため。
         *   確かめが空回りしないよう、とがった角の点と四角い端の点が1つ以上求まったことも確かめる。
-    *   **T4（タスク3）**：`ctx` に外の変換（例：`translate(320.5, 180.25)`→`rotate(0.6)`→`scale(1.75, 0.6)`）をかけてから描いた記録と、外の変換をかけずに描いた記録を比べ、命令の数と順・設定が同じで、各点が外の変換で写した点と一致すること（誤差は座標の大きさに合わせて 1e-6）。`drawImage` の x・y・幅・高さは、外の変換で画素の範囲の丸めが変わるので比べず、画面外のキャンバスに描いた点（描き先の画素の座標に直した点）で比べる。
+    *   **T4（タスク3）**：`ctx` に外の変換（例：`translate(320.5, 180.25)`→`rotate(0.6)`→`scale(1.75, 0.6)`）をかけてから描いた記録と、外の変換をかけずに描いた記録を比べ、命令の数と順・設定が同じで、各点が外の変換で写した点と一致すること（誤差は座標の大きさに合わせて 1e-6）。`drawImage` の x・y・幅・高さは、外の変換で画素の範囲の丸めが変わるので比べず、画面外のキャンバスに描いた点（`drawImage` のときに描き先の記録へ (x, y) だけずらして移した点）で比べる。
     *   **T5（タスク3）**：パーツ1枚（`wing`）のJSだけを、倍率2で大きく直した絵を同じ `buildSpriteModule` で書き出したものに差し替える（別の一時フォルダに、同じ `+fighter.js`・`body.js`・`cockpit.js` のテキストと新しい `wing.js` を置く）。差し替えた後のキャラクターの絵が、直した絵の控えで描いたエディタの描画（T2 と同じ比べ方）と同じで、差し替える前の絵と違うこと。`bounds` が広がる（`minX` が小さく、`maxX` が大きくなる）こと、広がった `bounds` も T3 の条件と描く点の収まりを満たすこと。
 *   **前の作業のテストで確かめている所（二重に書かない。作業レポートの5章にも表で書く）**：
     *   パーツのJSの `draw` がエディタの図形の描画と同じ命令になる（線の位置・端・角・塗り・グラデーション・開いた線の塗り・複合パス・不透明度・フォルダの不透明度・切り抜き）：`test/io/CodeExporter.test.js`・`CodeExporter.gradient.test.js`・`CodeExporter.compound.test.js`・`CodeExporter.opacity.test.js`・`CodeExporter.folderOpacity.test.js`・`CodeExporter.clip.test.js`。
@@ -345,7 +345,7 @@ Engine.start({
         *   `node --test` の全件合格と `node tools/check-rules.js` の合格を確かめる。食い違ったときはタスク1と同じく止める。
         *   4章に記入する。開発資料への影響を確かめる（資料本体は直さない）。
 
-*   [ ] タスク4: 作業レポートの完成（確かめた範囲の表・エンジンへの連絡票・発注者の確かめの手順）と JSDoc の確かめ
+*   [x] タスク4: 作業レポートの完成（確かめた範囲の表・エンジンへの連絡票・発注者の確かめの手順）と JSDoc の確かめ
     *   **監査** : あり（迷うもの：確かめた範囲の表でどの項目をどのテストが確かめるかを決め、要件2の成果物そのものでエンジンの約束についての主張を含む連絡票を確定させ、版8の後の変更を `git log` で確かめ直して文面を直し、発注者の手順とシーンのコードをタスク1〜3の結果に合わせて直し、JSDoc の漏れがあれば `.js` を直す）
     *   **対象ファイル** :
         *   `./_log/res/261218_0958_RES_Phase19-07_Engine_Round_Trip.md` : 更新
@@ -393,7 +393,7 @@ Engine.start({
 *   **作業内容** :
     *   `./test/edit/CharacterExporter.engine.test.js` を更新（ソース `js/` は変えていない）。先頭の責務定義を、外の変換・差し替えの確かめを含む形（3行）に直した。
     *   足した補助関数（JSDoc あり）：`mapComparablePaint`・`mapComparableByMatrix`（比べるための値の点・グラデーションの点を外の変換の行列で写す。`drawImage` は `image` を外す）、`stripDrawImage`（`drawImage` の `image` を外す）。`assertComparableEqual` に誤差の引数 `tolerance`（既定 `TOLERANCE`）を足した（T4 は 1e-6）。
-    *   T4：外の変換（`translate(320.5, 180.25)`→`rotate(0.6)`→`scale(1.75, 0.6)`）をかけて描いた記録が、かけずに描いた記録を外の変換で写した値と、命令の数と順・設定・点で一致（誤差 1e-6）。`drawImage` の `image`（x・y・幅・高さ）は比べず、画面外のキャンバスに描いた点は記録が描き先の画素の座標に直されているので、そのまま点として比べた。
+    *   T4：外の変換（`translate(320.5, 180.25)`→`rotate(0.6)`→`scale(1.75, 0.6)`）をかけて描いた記録が、かけずに描いた記録を外の変換で写した値と、命令の数と順・設定・点で一致（誤差 1e-6）。`drawImage` の `image`（x・y・幅・高さ）は比べず、画面外のキャンバスに描いた点は、`drawImage` のときに `translateRecord(record, x, y)` がそのキャンバスの記録を (x, y) だけずらして描き先の記録へ移しており、この移し替えのあとで点が外の変換を通した画面の座標と同じになるので、T4 で全点を一括して写す期待値と比べられる。
     *   T5：`exportFighterSet(2)` で大きく直した絵を書き出し、元の一式の項目のうち `wing.js` の中身だけ差し替えて別の一時フォルダに置き、`import`。差し替えた後の絵が、倍率2の絵の控えで描いたエディタの描画と一致し、差し替える前の絵と違う。`bounds` の `minX` が小さく・`maxX` が大きくなり、広がった `bounds` もエンジンの条件と描く点の収まり（とがった角の点・四角い端の点が1つ以上求まることを含む）を満たす。
     *   食い違いは起きなかった。`node --test` は全件合格（7880件）、`node tools/check-rules.js` は合格（違反 0 件）。
     *   前の作業のテストで確かめている所のうちこのタスクに関わる物：偽のパーツのJSを大きい絵に差し替えると `bounds` が広がる（`CharacterModuleExporter.import.test.js`）。T5 は実物の一式をつないだ通しで、二重ではなく通しの確かめとして書いた。
@@ -401,7 +401,14 @@ Engine.start({
 
 ### タスク4: 作業レポートの完成（確かめた範囲の表・エンジンへの連絡票・発注者の確かめの手順）と JSDoc の確かめ
 *   **作業内容** :
-    *   （未記入）
+    *   JSDoc・責務定義の確かめ：`node tools/check-rules.js`（`jsdoc`・`header`）は違反 0 件。先頭の責務定義（3行）は、一式の中身・描けること・エディタの描画との一致・`bounds` の条件と点の収まり・外の変換・差し替えの確かめと合っている。`.js` は直していない（テストファイルは変更なし）。`node --test` は全件合格（7880件）。
+    *   5章に「確かめた範囲」の表を置いた（要件1の5項目と設計0の表の「新テスト」「既存」「発注者」の行を、確かめたテストと、発注者の確かめが要る範囲に分けた。実装の側で「エンジンの画面で確かめた」とは書いていない）。
+    *   5章の後ろに、見出し「エンジンへの連絡票（そのまま貼れる）」で設計4の下書きを確定して置いた。【ファイルの例】は、設計4の作り方どおり `CharacterModuleExporter.toModuleText` の実物の出力（パーツ3つ。ファイルは作っていない）に置き換えた。版8の連絡票は `_log/res/closed/261213_1540_RES_Interrupt_Open_Path_Fill.md` の末尾のコードブロックの中身を元の文面のまま続けた。
+    *   版8の連絡票の確かめ直し：`SPRITE_FORMAT_VERSION` は 8 のまま（`js/io/SpriteSerializer.js:36`）。版8の最後の作業（`29519829` TASK9）から今（HEAD）までの `js/io/SpriteSerializer.js`・`js/io/CodeExporter.js` の差分は、`CodeExporter.js` の JSDoc の例の名前（`_hero.js` → `+hero.js`。Phase19-05 の `5d4da4c2`）の1行だけで、`SpriteSerializer.js` に変更は無い。版8の文面（既定の export の `draw(ctx)` と `bounds` だけを使う・`bounds` の求め方は変わらない・書き出し直しは要らない）と食い違わないので、元の文面のまま入れた。
+    *   連絡票の「エディタの自動テストで…確かめました」の文は、タスク1〜3の結果（T1〜T5）と合っている（描けること=T2、`bounds` の条件と点の収まり=T3、外の変換=T4、パーツ1枚の差し替え=T5）。
+    *   発注者の確かめの手順とシーンのコードを、設計5のまま確定して置いた（タスク1〜3の結果で直す所は無かった）。
+    *   前回の監査の軽微な指摘への対応：(1) 設計0の表の23に「`source` が `ctx` の状態を戻さずに終わっても、例外を投げても、その状態は次の焼き付けに持ち越されない（`ENGINE_API.md:994`）」、25に「焼き付けの `draw` の `ctx` の状態の約束は23章「使い方」の `draw(ctx)` と同じ（`:999`）」を、エンジンの側の約束として足した。(2) 表の30を「対象外」にそろえた。(3) タスク3の欄と5章の、画面外のキャンバスの点の説明を、`drawImage` のときに `translateRecord(record, x, y)` が記録を (x, y) だけずらして描き先の記録へ移す、という実装どおりの言い方に直した（設計2の T4 の行も同じ）。
+    *   4章のタスク1〜4の欄はそろっている（タスク5は未記入のまま）。開発資料への影響：2章「開発資料の更新予定」は1行（3章「自動テスト」の書き方の例外）のみで、そろっている。追記なし。
 
 ### タスク5: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
 *   **作業内容** :
@@ -428,7 +435,335 @@ Engine.start({
 *   **（タスク1）T2 の位置の値**：設計2の位置（-14.3, 6.2 ほか）のまま、`drawImage` の画素の値は誤差なしで一致した（値を変えていない）。
 *   **（タスク2）グラデーションの塗りの行列**：グラデーションの `fill` は、パスを作った後に `save`→`transform` で行列を変えてから `fill` するので、`fill` の記録の行列とパスの命令の行列が違う。点は「パスの命令の行列（`readPathMatrix`。全命令が同じ行列であることも確かめる）」で写す。`stroke` は線の太さを局所の座標で求めるため、記録の行列とパスの行列が同じことを確かめる（違えば止まる）。今の一式では同じだった。
 *   **（タスク2）線の外形の点の限界**：破線は見ない（外形は破線の無い線を覆う）。`ellipse` の向きは `sampleEllipse` と同じく始まりの角から終わりの角（`counterclockwise` は見ない）。書き出しが `ellipse` の向きを逆にする形に変わったら、接線の向き（`createEllipseSegment` の `sign`）の見直しが要る。内側の線は一式に入れていない（設計2のとおり）。タスク3の T4・T5 は `collectStrokeOutline` を使わなくてよい（T5 の広がった `bounds` の収まりの確かめで `assertDrawnPointsInBounds` を使う）。
-*   **（タスク3）外の変換の確かめ（T4）**：`drawImage` の `image`（x・y・幅・高さ）は比べず、画面外のキャンバスに描いた点（記録が描き先の画素の座標に直したもの）を点として比べる。外の変換の拡大で線の太さは変わらない（局所の値のまま）ので、設定は同じ値で比べている。外の変換を変えるときは、画面外のキャンバスの `floor`・`ceil` の丸めが割れないか（位置の小数）を見る。
+*   **（タスク3）外の変換の確かめ（T4）**：`drawImage` の `image`（x・y・幅・高さ）は比べず、画面外のキャンバスに描いた点（`drawImage` のときに `translateRecord` が (x, y) だけずらして描き先の記録へ移したもの。移し替えのあと、点は外の変換を通した画面の座標と同じになる）を、全点を一括して写す期待値と比べる。外の変換の拡大で線の太さは変わらない（局所の値のまま）ので、設定は同じ値で比べている。外の変換を変えるときは、画面外のキャンバスの `floor`・`ceil` の丸めが割れないか（位置の小数）を見る。
 *   **（タスク3）差し替え（T5）**：差し替えるのは `wing.js` のテキストだけで、`+fighter.js` のテキストは元のまま（絵と `bounds` はキャラクターファイルが実行時にパーツのJSから読むため）。`wing` の倍率2の絵は `buildWingItems(2)`（座標だけ2倍。線の太さは同じ）。
 
-<!-- タスク4で、この後ろに「確かめた範囲」の表（5章の中）、「エンジンへの連絡票（そのまま貼れる）」、「発注者の確かめの手順」を置く。 -->
+*   **（タスク4）懸念・目視の確かめ**：
+    *   エンジンの画面での確かめ（下の「発注者の確かめの手順」の1〜5）は、実装の側では行っていない。発注者が行う。特に、不透明度の画面外のキャンバス・焼き付けの端の切れ方・`+` の名前の `import`（URL の符号化）は、実際のブラウザでの確かめを推奨する。
+    *   版8の連絡票は元の文面のまま続けたので、「エンジン側のコードの変更」の節が連絡票の中に2つある（1通目はキャラクターファイル、2通目は版8）。エンジンの側で別々の連絡として読めるように、見出しの `【…連絡票】` の行で分けてある。
+    *   連絡票の【ファイルの例】は、パーツ3つ・値は例の出力そのまま。キャラクターファイルの形（`CharacterModuleExporter.js` の `BODY_SOURCE` など）を変えたときは、連絡票の例も取り直す（設計4の「ファイルの例の作り方」のコマンド）。
+    *   新テストの `translateRecord` による記録の移し替えは、画面外のキャンバスの `drawImage` の x・y が整数のときの移動だけを前提にしている。位置・外の変換を変えるときは、`floor`・`ceil` が割れない値かを見る。
+
+### 確かめた範囲（要件1。実装の側の自動テストで確かめた範囲と、発注者の確かめが要る範囲）
+新テスト＝`test/edit/CharacterExporter.engine.test.js`。`it` の名前は先頭の記号（T1〜T5）で示す。
+
+| 確かめること | 自動テスト（新テスト） | 前の作業のテスト（二重に書かない） | 発注者の確かめが要る範囲 |
+|---|---|---|---|
+| REQ要件1-1：一式を `import` と `draw(ctx)` だけで描ける（設計0の表 2・6・12） | T1（一式の項目）・T2（`import` と `draw(ctx)` だけで描け、エディタのパーツの描画と同じ絵になり、描いた後に ctx の状態が元のまま） | `test/io/CharacterModuleExporter.import.test.js`（点の写り先・名前の符号化・既定の export）・`test/io/CharacterModuleExporter.test.js`・`CharacterModuleExporter.read.test.js`・`test/edit/CharacterExporter.test.js`・`test/edit/CanvasZipRules.test.js`・`test/io/CodeExporter.*.test.js` | 発注者1（エンジンの画面で、エディタと同じ見た目・コンソールにエラーが無い）・確かめ1 |
+| REQ要件1-2：`bounds` が `CanvasCache.create` の条件を満たし、描く点が全部収まる（表 17・18・20・27・33） | T3（条件の写しと、塗り・線の点の収まり。とがった角・四角い端の点が求まることを含む） | `test/io/SpriteSerializer.strokeTips.test.js` ほか `SpriteSerializer.*.test.js`・`CharacterModuleExporter.import.test.js`（`transformPartBounds` の和・`null` の場合） | 確かめ3（焼き付けで端が切れない） |
+| REQ要件1-3：`ctx` に位置・回転・拡大縮小をかけても位置関係が変わらない（表 7・23・28(1)） | T4（外の変換をかけて描いた記録が、かけずに描いた記録を外の変換で写した値と一致。不透明度の画面外のキャンバスを含む） | `CharacterModuleExporter.import.test.js`（`save`/`restore` の対・例外のときの `restore`） | 確かめ2（まとまって動く） |
+| REQ要件1-4：パーツ1枚のJSの差し替えで、絵と `bounds` が変わる（表 21） | T5（差し替え前と違う絵・エディタの描画と一致・`bounds` が広がり、描く点が収まる） | `CharacterModuleExporter.import.test.js`（偽のパーツのJSを大きい絵に差し替えると `bounds` が広がる） | 確かめ4（ページを読み込み直してから見る。表 28(2)） |
+| REQ要件1-5：前の作業のテストで確かめている所を、二重に書かず挙げる | ― | 設計2の末尾の一覧のとおり（上の列に挙げた。パーツのJSの描き方=`CodeExporter.*.test.js`、`bounds` の角の先・端=`SpriteSerializer.strokeTips.test.js` ほか、名前の頭の印=`test/io/DocumentFileIO.test.js`、エディタのパーツの描画=`test/core/CharacterPartRenderer.test.js`・`CharacterPartRules.test.js`、手で書いた組み立て用のJS=`CodeExporter.assembly.test.js`） | ― |
+| 設計0の表 4（`draw` が `ctx` の状態を戻す） | T2 | `CharacterModuleExporter.import.test.js`（「save と restore の数がそろう」「例外を投げても restore してから投げ直す」） | ― |
+| 設計0の表 1・5・9・11・14・16・28(2)・29（置き場所・資料の食い違い・不透明度・作る時期） | ― | ― | 連絡票で伝える（表 3・9・11・14・16・18・28）。発注者1・3 |
+| 設計0の表 24・25・26（焼き付けの位置・大きさ・補間） | ― | ― | エンジンの側の約束。発注者3 |
+| 版8（開いた線の塗り）の見た目 | ― | 版8の作業のテスト（`CodeExporter.test.js` ほか。`_log/res/closed/261213_1540_RES_Interrupt_Open_Path_Fill.md`） | 確かめ5 |
+
+*   実装の側の自動テストで確かめたのは上の範囲だけで、エンジンの画面（実際の `CanvasCache`・ブラウザの描画・`assets/sprites/` の置き方）での確かめは発注者が行う。
+
+## エンジンへの連絡票（そのまま貼れる）
+```text
+【OZ Vector Editor → OZ Engine 連絡票】キャラクターファイル（組み立て用のJS）の書き出しと、名前の頭の印 +
+
+■ 変わったこと
+・OZ Vector Editor のキャラクターエディタが、組み立て用のJS（資料23章「組み立て用のJS」）を書き出すようになりました（以下「キャラクターファイル」）。
+  パーツ（エディタのキャンバス1つ＝スプライトJS1つ）を、位置・角度・倍率・左右と上下の反転を付けて並べた、1つのキャラクターです。
+・ファイル名は「+〈名前〉.js」です（例 +fighter.js）。同じフォルダのパーツのスプライトJSを相対パス（./wing.js など）で import します。
+  エンジン（oz）・js/・assets/sprites/ の外のファイルは import しません。
+
+【ファイルの例】（パーツ3つ。翼 wing を2回使い、片方を左右反転）
+/**
+ * OZ Vector Editor が出力したキャラクター（ESモジュール）。
+ * 同じフォルダに、下の import の行のパーツのJS（本アプリが出力したスプライトのJS）が要る（無いと import が失敗する）。
+ * 既定のexportは、キャラクターのデータ（format・formatVersion・parts）と、読み込んだときに求める外枠 bounds と、
+ * それを描く draw(ctx) を持つ1つのオブジェクト。座標の単位はpx、基準点は原点(0, 0)、y軸は下向き。
+ * parts はパーツの並び（後ろほど手前）。rotation は度（画面で時計回りが正）、scaleX・scaleY は比（1が100%）。
+ */
+import sprite0 from "./wing.js";
+import sprite1 from "./body.js";
+
+const characterData = {"format":"oz-vector-editor-character-module","formatVersion":1,"parts":[{"name":null,"canvasName":"wing","visible":true,"x":-14,"y":6,"rotation":0,"scaleX":1,"scaleY":1,"flipX":false,"flipY":false,"sprite":0,"spriteBounds":{"minX":-42,"minY":-12,"maxX":2,"maxY":14}},{"name":null,"canvasName":"wing","visible":true,"x":14,"y":6,"rotation":0,"scaleX":1,"scaleY":1,"flipX":true,"flipY":false,"sprite":0,"spriteBounds":{"minX":-42,"minY":-12,"maxX":2,"maxY":14}},{"name":null,"canvasName":"body","visible":true,"x":0,"y":0,"rotation":0,"scaleX":1,"scaleY":1,"flipX":false,"flipY":false,"sprite":1,"spriteBounds":{"minX":-14,"minY":-76,"maxX":14,"maxY":24}}]};
+
+/** パーツを描くスプライト（parts の sprite が指す番号の順。import の順と同じ）。 */
+const SPRITES = [sprite0, sprite1];
+
+/**
+ * 外枠の値が読めるとき（4つの有限の数で min <= max）だけ、新しいオブジェクトで返す。読めなければ null。
+ * @param {*} value - 外枠の値
+ * @returns {{minX: number, minY: number, maxX: number, maxY: number}|null}
+ */
+function readBounds(value) {
+    if (value === null || typeof value !== 'object') {
+        return null;
+    }
+    const { minX, minY, maxX, maxY } = value;
+    if (!Number.isFinite(minX) || !Number.isFinite(minY) || !Number.isFinite(maxX) || !Number.isFinite(maxY)) {
+        return null;
+    }
+    if (minX > maxX || minY > maxY) {
+        return null;
+    }
+    return { minX, minY, maxX, maxY };
+}
+
+/**
+ * パーツを描くスプライトを返す。表示しない・sprite が整数でない・draw を持たないパーツは null。
+ * @param {Object} part - parts の要素
+ * @returns {Object|null}
+ */
+function resolveSprite(part) {
+    if (part.visible !== true || !Number.isInteger(part.sprite)) {
+        return null;
+    }
+    const sprite = SPRITES[part.sprite];
+    return sprite && typeof sprite.draw === 'function' ? sprite : null;
+}
+
+/**
+ * 描くパーツの外枠の和を求める（読み込んだときに1回）。パーツごとに、スプライトの bounds（読めなければ書き出したときの spriteBounds）の
+ * 4つの角を、draw と同じ変換（位置・角度・反転と倍率）で写して足す。スプライトの bounds が null（図形0個）のパーツは足さない。
+ * @returns {{minX: number, minY: number, maxX: number, maxY: number}|null} 足す外枠が1つも無ければ null
+ */
+function computeBounds() {
+    let result = null;
+    for (const part of characterData.parts) {
+        const sprite = resolveSprite(part);
+        if (sprite === null || sprite.bounds === null) {
+            continue;
+        }
+        let local = readBounds(sprite.bounds);
+        if (local === null) {
+            local = readBounds(part.spriteBounds);
+        }
+        if (local === null) {
+            continue;
+        }
+        const angle = part.rotation * Math.PI / 180;
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
+        const gx = part.scaleX * (part.flipX ? -1 : 1);
+        const gy = part.scaleY * (part.flipY ? -1 : 1);
+        for (const [qx, qy] of [[local.minX, local.minY], [local.maxX, local.minY], [local.maxX, local.maxY], [local.minX, local.maxY]]) {
+            const x = part.x + cos * gx * qx - sin * gy * qy;
+            const y = part.y + sin * gx * qx + cos * gy * qy;
+            if (result === null) {
+                result = { minX: x, minY: y, maxX: x, maxY: y };
+            } else {
+                result = { minX: Math.min(result.minX, x), minY: Math.min(result.minY, y), maxX: Math.max(result.maxX, x), maxY: Math.max(result.maxY, y) };
+            }
+        }
+    }
+    return result;
+}
+
+/**
+ * キャラクターを ctx へ描く。ctx の現在の変換の上に、原点(0, 0)を基準に、奥（parts の前）から手前へ描く。
+ * パーツごとに save → translate(x, y) → rotate(rotation·π/180) → scale(反転で符号を変えた倍率) → スプライトの draw → restore。
+ * 呼び出し前後で ctx の状態は変わらない（パーツの draw が例外を投げたときも restore してから投げ直す）。
+ * @param {CanvasRenderingContext2D} ctx - 描画先の2Dコンテキスト
+ */
+function draw(ctx) {
+    for (const part of characterData.parts) {
+        const sprite = resolveSprite(part);
+        if (sprite === null) {
+            continue;
+        }
+        ctx.save();
+        try {
+            ctx.translate(part.x, part.y);
+            ctx.rotate(part.rotation * Math.PI / 180);
+            ctx.scale(part.scaleX * (part.flipX ? -1 : 1), part.scaleY * (part.flipY ? -1 : 1));
+            sprite.draw(ctx);
+        } finally {
+            ctx.restore();
+        }
+    }
+}
+
+export default { ...characterData, bounds: computeBounds(), draw };
+
+■ 使い方
+・スプライトJSと同じです。import して、既定の export の draw(ctx) を呼びます。配置は呼ぶ側が ctx の変換で行います。
+
+  import { Scene, CanvasCache } from 'oz';
+  import fighter from 'assets/sprites/+fighter.js';
+
+  class PlayScene extends Scene {
+    init() {
+      // 焼き付け（CanvasCache）で使うとき。bounds をそのまま渡せます。
+      this.fighterImage = CanvasCache.create(fighter, { bounds: fighter.bounds });
+    }
+    draw(ctx, layer) {
+      if (layer !== 'main') return;
+      // そのまま描く
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.rotate(this.angle);
+      fighter.draw(ctx);
+      ctx.restore();
+      // 焼き付けで描く
+      ctx.save();
+      ctx.translate(this.x2, this.y2);
+      ctx.rotate(this.angle);
+      this.fighterImage.draw(ctx);
+      ctx.restore();
+    }
+    destroy() {
+      this.fighterImage.dispose();
+    }
+  }
+
+■ 名前の頭の印を「_」から「+」に改めます
+・理由：GitHub Pages の標準の公開では、名前の頭が「_」（と「#」）のファイルが公開されません。公開されないと import が失敗し、ゲーム全体が止まります。
+  公開の設定に頼らず、頭の印で見分けられるように「+」にしました。
+・エディタは、パーツのスプライトJSの名前からは頭の「_」・「#」・「+」と空白を除いて書き出すので、パーツのJSとキャラクターファイルの名前はぶつかりません。
+・お願い（資料23章「組み立て用のJS」）
+  - 「名前の頭に _ を付けたJS（例 _hero.js）」の決まりと例を、「+」（例 +hero.js）に直してください。
+  - 「エディタのアニメーションの機能で書き出す想定で、存在せず」を、「キャラクターエディタが書き出す」旨に直してください（エンジンに専用の読み込みが要らない点は変わりません）。
+  - 「形式の記載箇所」に、キャラクターファイルの形式は OZ Vector Editor の js/io/CharacterModuleExporter.js にあることを足してください。
+
+■ エンジン・利用側が使ってよいキー
+・既定の export のうち、使ってよいのは draw(ctx) と bounds だけです。ほかのキー（format・formatVersion・parts）はエディタの読み込み用なので、読まないでください。
+・draw(ctx) の約束はスプライトJSと同じです（原点(0, 0)基準、ctx の今の変換の上に描き、ctx の状態を戻して終わる）。
+・bounds は、読み込んだとき（import したとき）に、各パーツのスプライトJSの bounds を、パーツの位置・角度・倍率・反転で写した外枠の和として求めます。
+  そのため、パーツのJSを差し替えても bounds は古くなりません（読み込み直すと、新しい絵の外枠になります）。
+  線の太さ・とがった角の先・四角い線の端を含み、CanvasCache の範囲としてそのまま渡せます。
+・draw(ctx) は何度呼んでもよく、CanvasCache の自動の焼き直し・refresh() で呼ばれても同じ絵を描きます。
+  ただし読み込み済みのパーツのJSは変わらないので、パーツのJSのファイルを差し替えたときは、ページを読み込み直して焼き付けを作り直すまで古い絵のままです（refresh() や自動の焼き直しでは新しい絵になりません）。
+・描くパーツが1つも無い（全部隠した・絵が無い）ときは bounds が null です（スプライトJSの図形0個と同じ。CanvasCache.create に渡すとエラーになります）。
+
+■ 置き方
+・エディタの「出力（キャラクター一式・zip）」は、「YYMMDD_HHMM_〈名前〉」のフォルダを入れた zip を出します。
+  フォルダの中身（+〈名前〉.js と、使っているパーツのJS）を、そのまま assets/sprites/ に置いてください（フォルダごとではなく、中身を置きます）。
+・パーツのJSが1つでも欠けると、キャラクターファイルの import が失敗します。
+・同じ名前のパーツのJSが前から assets/sprites/ にあると、置き換わります（例：パーツの名前が ship なら ship.js が置き換わります）。
+・エディタの「出力（JS）」（キャラクターだけ）は +〈名前〉.js だけを出します。そのときはパーツのJSを別に置いてください。
+
+■ 不透明度
+・エディタの不透明度（図形・フォルダをまとめて薄くする設定）を使ったパーツを含むキャラクターは、焼き付けて（CanvasCache）使うのがよいです。
+  パーツの draw が、描くたびに中で画面外のキャンバスを作るためです（資料23章のスプライトJSと同じ）。
+
+■ エンジン側のコードの変更
+・不要の見込みです。キャラクターファイルは既定の export で draw(ctx) と bounds を持ち、描くパーツがあれば CanvasCache.create(source, { bounds }) の条件
+  （draw を持つオブジェクト、bounds は4つの有限の数で maxX > minX・maxY > minY）を満たします。
+・エディタの自動テストで、エディタの手順で書き出した一式（パーツ3つ。同じパーツの2回使いと反転、回転と別々の倍率、とがった角の太い線・外側の線・
+  半透明のフォルダ・切り抜き・グラデーション・塗りのある開いた線）を、import と draw(ctx) だけで、エディタと同じ絵に描けること、bounds が上の条件を満たし
+  描く点を全部含むこと、ctx に位置・回転・拡大縮小をかけてもパーツの位置関係が変わらないこと、パーツのJSを1つ差し替えると絵と bounds が変わることを確かめました。
+  エンジンの画面での確かめは、エディタの発注者が行います。
+
+■ これから
+・アニメーションのファイルの頭の印は「@」にする見込みです（まだ決まっていません）。
+
+
+【OZ Vector Editor → OZ Engine 連絡票】開いた線の塗り（書き出し形式 版8）
+
+■ 変わったこと
+・エディタで、閉じていない線（開いたパス・弧・直線）にも塗りを付けられるようになりました。
+  塗りは、線の始点と終点を直線で結んだ形の内側にかかります（弧は弓形）。結んだ辺には線を描きません（線は描いた区間だけ）。
+・書き出したスプライトJS（formatVersion 8）の draw(ctx) は、開いた要素（closed が true でない polyline・bezierPath・ellipse）も、
+  fillColor が文字列なら塗ります（今までは閉じた要素だけを塗っていました）。
+・切り抜きのフォルダ（clip 要素）の一番下に、塗りのある開いた線を使えるようになりました（outlines に開いた輪郭が入ることがあります。clip('evenodd') で始点と終点を結んだ形になります）。
+・書き出し形式の版（formatVersion）を 7 → 8 に上げました。
+
+■ エンジン側のコードの変更
+・不要の見込みです。エンジンは既定の export の draw(ctx) と bounds だけを使い、draw は各JSに埋め込まれているためです。
+・formatVersion を見て分岐している所があれば、8 も受け付けるようにしてください（エディタの約束では、エンジンは format・formatVersion を読みません）。
+・bounds の求め方は変わりません（塗りは線の外枠の中に収まります）。
+
+■ 今までに書き出したJS
+・見た目は変わりません（各JSが自分の draw を持ち、開いた要素の fillColor は null です）。assets/sprites/ship.js などを書き出し直す必要はありません。
+
+■ 確かめ方
+1. エディタで、塗りのある開いたパスと弧を含む絵を書き出し、エンジンで draw(ctx) を呼んで、エディタのキャンバスと同じに見えること
+   （始点と終点を結んだ内側が塗られ、結んだ辺に線が無いこと。弧は弓形に塗られること）。
+2. 今ある assets/sprites/ship.js の見た目が前と変わらないこと。
+```
+
+## 発注者の確かめの手順
+コードを読まなくても進められる形で書く。エンジンのリポジトリへのファイルの追加は、発注者が確かめの間だけ行う（実装の側は書き込まない）。
+
+*   **前準備**
+    1. ベクターエディタで、同じプロジェクトに次のキャンバスを作る（名前は、エンジンの `assets/sprites/` に前からある名前（例 `ship`）と同じにしない。同じだと置き換わる）。
+        *   `body`（胴体）：先のとがった閉じた形を太い線（太さ8くらい。角は「とがった角」のまま）で描き、塗りをグラデーションにする。
+        *   `wing`（翼）：線の位置を「外側」にした四角と、不透明度を50%にしたフォルダ（中に図形を2つ重ねる）。
+        *   `cockpit`（操縦席）：切り抜きのフォルダ（一番下の円で、円からはみ出す縞の四角を切り抜く）。
+        *   `openfill`（版8の確かめ用。パーツにしない）：塗りのある開いたパスと、塗りのある弧。
+    2. キャラクターエディタで新しいキャラクター `fighter` を作り、パーツを置く：`wing` を2回（片方を左右反転）、`body`、`cockpit`（回転し、横と縦を別々の倍率にする）。
+    3. キャラクターエディタのメニュー「出力（キャラクター一式・zip）」で zip を書き出して展開し、`YYMMDD_HHMM_fighter` フォルダの中身（`+fighter.js`・`wing.js`・`body.js`・`cockpit.js`）を、エンジンのリポジトリ（`D:\ozlab\ozengine-web`）の `assets/sprites/` にそのまま置く（フォルダは置かない）。
+    4. ベクターエディタで `openfill` を開き、「出力（JS）」で書き出した `openfill.js` を `assets/sprites/` に置く。
+    5. エンジンのリポジトリのルートに、確かめ用のファイルを2つ作る（確かめた後に消す。コミットしない）。
+        *   `fighter-check.html`：`index.html` を写して、最後の `<script type="module" src="./js/main.js"></script>` の `./js/main.js` を `./js/fighter-check.js` に変える。
+        *   `js/fighter-check.js`：下のコードをそのまま貼る。
+    6. いつもエンジンを開く方法（静的サーバ）で `fighter-check.html` を開く。開発者ツールを開き、コンソールを見えるようにし、ネットワークの「キャッシュを無効にする」を入れておく（手順4で差し替えたJSを読み直させるため）。
+*   **確かめること**（背景は黒）
+    1. 左の戦闘機（そのまま描く）が、キャラクターエディタの見た目と同じ（パーツの位置・向き・反転・重なりの順・半透明・切り抜き・グラデーション・とがった先）。コンソールにエラーが出ていない。
+    2. 中央の戦闘機（動き・回り・大きさが変わる）が、パーツがばらばらにならず、1つにまとまって動く。
+    3. 右の戦闘機（焼き付け）が左と同じ見た目で、とがった先・外側の線・翼の端が切れていない（薄い枠は `bounds`。絵が枠の中に収まっている）。
+    4. ベクターエディタで `wing` を開いて絵を大きく直し、「出力（JS）」で `wing.js` だけを書き出して `assets/sprites/wing.js` を置き換え、ページを読み込み直す。左・中央・右の戦闘機の翼が新しい絵になり、右（焼き付け）でも翼の端が切れていない（枠も広がっている）。
+    5. 下の `openfill` が、ベクターエディタの見た目と同じ（開いたパスの始点と終点を結んだ内側が塗られ、結んだ辺に線が無い。弧は弓形に塗られる）。
+*   **後片付け**：`fighter-check.html`・`js/fighter-check.js` と、置いたスプライトのJS（残さないなら）を消す。
+*   **`js/fighter-check.js`（エンジンの側で書くシーンのコードの例）**：
+
+```js
+import { Engine, Scene, CanvasCache } from 'oz';
+import fighter from 'assets/sprites/+fighter.js';
+import openfill from 'assets/sprites/openfill.js';
+
+class FighterCheckScene extends Scene {
+  time = 0;
+
+  init() {
+    this.baked = CanvasCache.create(fighter, { bounds: fighter.bounds });
+  }
+
+  update(dt) {
+    this.time += dt / 1000; // dt はミリ秒
+  }
+
+  draw(ctx, layer) {
+    if (layer !== 'main') return;
+    // 1. そのまま描く
+    ctx.save();
+    ctx.translate(320, 300);
+    fighter.draw(ctx);
+    ctx.restore();
+    // 2. 位置・回転・拡大縮小をかけて描く
+    const s = 1 + 0.5 * Math.sin(this.time * 2);
+    ctx.save();
+    ctx.translate(640 + Math.cos(this.time) * 120, 300);
+    ctx.rotate(this.time);
+    ctx.scale(s, s);
+    fighter.draw(ctx);
+    ctx.restore();
+    // 3. 焼き付けで描く（薄い枠は bounds）
+    const b = fighter.bounds;
+    ctx.save();
+    ctx.translate(960, 300);
+    this.baked.draw(ctx);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(b.minX, b.minY, b.maxX - b.minX, b.maxY - b.minY);
+    ctx.restore();
+    // 5. 塗りのある開いた線（版8）
+    ctx.save();
+    ctx.translate(320, 560);
+    openfill.draw(ctx);
+    ctx.restore();
+  }
+
+  destroy() {
+    this.baked.dispose();
+  }
+}
+
+Engine.start({
+  canvas: document.querySelector('canvas'),
+  width: 1280,
+  height: 720,
+  layers: ['main'],
+  scene: new FighterCheckScene(),
+});
+```
+
+*   コードの根拠（エンジンの資料。読んだ範囲は上の「【関係する範囲】の外で読んだもの」）：`oz` から `Engine`・`Scene`・`CanvasCache` を import（1章）、`index.html` の import map の `assets/`（2章）、`Engine.start` の `canvas`・`width`・`height`・`layers`・`scene`（3章）、シーンの `init`・`update(dt)`（ミリ秒）・`draw(ctx, layer)`・`destroy`（5章）、`CanvasCache.create` は `init` で作り `destroy` で `dispose`（25章）、実行には静的サーバが要る（1章）。
+
