@@ -11,7 +11,7 @@ import { OperationMode, CharacterOperationMode } from './InputModes.js';
 const PART_ROW_KIND = 'part';
 
 /** アンカーの行の`kind`の値（フォルダではない。パーツの行とは別の種類で、`data-part-id`を持たず選べない）。 */
-const ANCHOR_ROW_KIND = 'characterAnchor';
+const CHARACTER_ANCHOR_ROW_KIND = 'characterAnchor';
 
 /**
  * 一覧の1行（`ListDragRules`・`ItemListRowDrag`が読む項目だけ）。
@@ -90,7 +90,7 @@ export function buildPartRows({ parts, anchors = [] }) {
         }
         return {
             id: entry.anchor.id,
-            kind: ANCHOR_ROW_KIND,
+            kind: CHARACTER_ANCHOR_ROW_KIND,
             depth: entry.depth,
             ancestorIds: entry.depth === 1 ? [entry.anchor.parentId] : [],
             collapsed: false,
@@ -111,7 +111,7 @@ export function buildPartRows({ parts, anchors = [] }) {
 export function resolvePartRowViews({ parts, anchors = [], isSelected, resolveArt }) {
     return listPartRowEntries(parts, anchors).map((entry) => {
         if (entry.part === null) {
-            return { id: entry.anchor.id, kind: ANCHOR_ROW_KIND, name: entry.anchor.name, indent: resolveRowIndent(entry.depth) };
+            return { id: entry.anchor.id, kind: CHARACTER_ANCHOR_ROW_KIND, name: entry.anchor.name, indent: resolveRowIndent(entry.depth) };
         }
         const part = entry.part;
         const art = resolveArt(part.canvasId);
@@ -208,10 +208,10 @@ export function resolvePartDropPlace({ rows, place, draggedIds }) {
         }
         return null;
     };
-    if (row.kind === ANCHOR_ROW_KIND && row.depth === 0) {
+    if (row.kind === CHARACTER_ANCHOR_ROW_KIND && row.depth === 0) {
         return findNextPlace(0);
     }
-    const partId = row.kind === ANCHOR_ROW_KIND ? row.ancestorIds[0] : row.id;
+    const partId = row.kind === CHARACTER_ANCHOR_ROW_KIND ? row.ancestorIds[0] : row.id;
     if (dragged.has(partId)) {
         return place;
     }
@@ -220,12 +220,12 @@ export function resolvePartDropPlace({ rows, place, draggedIds }) {
             return place;
         }
         const next = rows[at + 1];
-        if (next === undefined || next.kind !== ANCHOR_ROW_KIND || next.depth !== 1) {
+        if (next === undefined || next.kind !== CHARACTER_ANCHOR_ROW_KIND || next.depth !== 1) {
             return place;
         }
     }
     let end = at + 1;
-    while (end < rows.length && rows[end].kind === ANCHOR_ROW_KIND && rows[end].depth === 1) {
+    while (end < rows.length && rows[end].kind === CHARACTER_ANCHOR_ROW_KIND && rows[end].depth === 1) {
         end += 1;
     }
     return findNextPlace(end) ?? { kind: PLACE_KIND.BOTTOM, id: null };

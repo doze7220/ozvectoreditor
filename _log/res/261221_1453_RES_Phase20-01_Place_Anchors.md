@@ -458,6 +458,13 @@
     *   `PROJECT_ARCHITECTURE.md` に「開発資料の更新予定」を反映した（`import-rules` の表は変えていない）。1章：表で照らせない向きの `edit/` 内の import に `CharacterAnchorEditor` → `CharacterAnchorEditRules` を足した。2章：キャラクターの中身の形式の行にアンカーの値の形と既定の値（`createCharacterAnchor`）、パーツの変換の行に向きを写す口とアンカーのキャラ全体の位置・角度、角度のそろえ方の行にアンカーの角度、新しい2行（`CharacterAnchorRules`・`commitCharacterAnchors`／`deleteSelected`）。3章：書き足す手順の「パーツの値のキー」を「パーツ・アンカーの値のキー」に、用語の使い分けに「アンカー」（パスの点とキャラクターのアンカーを混ぜない。`ListSelectionRules` の `anchorId` はどちらでもない）を足した。
     *   テストは置かない（資料の反映）。
 
+### 通しの監査の指摘の修正
+*   **作業内容** :
+    *   `PROJECT_ARCHITECTURE.md` の用語の使い分け「アンカー」の行を直した（パスの点の例を `BezierHandle` の `isSmoothAnchor`・`PathVertexEditor`/`InputTracker` の `retractAnchorAt` に、`anchors` は中身のキーとしてキャラクターのアンカーの側へ、識別子を4つの形で並べ、`Shift` の起点に `CharacterPartSelection` の `getAnchorId`・`setAnchorId` を追加）。
+    *   名前を命名の決まりへ直した：`CharacterPartListPanel.js` の `#createCharacterAnchorRow`、`CharacterPartListRules.js` の `CHARACTER_ANCHOR_ROW_KIND`、`CharacterAnchorEditRules.js` の `CHARACTER_ANCHOR_NAME_PREFIX`、`CharacterAnchorEditor.js` の `CHARACTER_ANCHOR_ID_RANDOM_LENGTH`、`CharacterViewWiring.js` の `characterAnchorMarks`。
+    *   `CharacterSerializer.js`：`cloneParts`・`cloneAnchors` を `cloneList` に統合（JSDoc も両方に使うと分かる形に）。`CHARACTER_FORMAT_VERSION` の JSDoc の `anchors` の文を今の形に直した。
+    *   動きは変えていない。
+
 ## 5. 懸念事項・要確認ポイント
 *   **【関係する範囲】の外で読んだ範囲と理由**（REQ 作業手順1）：
     *   `js/core/InputModes.js`（アンカーのツールの操作モードの値の置き場を決めるため）・`js/core/CanvasInputRules.js` の `isPanPress`（新しいモードで画面の移動が今のまま働くかの確かめ）・`js/core/ModeSwapRules.js` の `isReadoutSnapSuppressed`（新しいモードでステータスバーの座標の丸めが `Ctrl` で止まるかの確かめ）・`js/core/CursorSpriteRules.js` と `test/core/CursorSpriteRules.test.js`・`test/core/CursorShapeRules.test.js`（場面を足したときのテストの形）。
@@ -478,3 +485,4 @@
 *   **タスク9の注意**：`CharacterPartListPanel` はアンカーの行を出せるが、配線（`CharacterPartListWiring`）が `kind: 'characterAnchor'` の見た目を渡すのはタスク10なので、この時点の画面にはアンカーの行は出ない。目視はタスク10の後で、アンカーの行の字下げ・頭のアイコン（丸と矢印）の見え方を確かめてほしい。アンカーの行は `data-part-id` を持たず、押す・クリック・ダブルクリックは何も起きない。
 *   **タスク10の注意**：目視で、一覧にアンカーの行（原点のものが一番上、パーツの直下に1段下げて）が出ること、パーツを引いたとき線がまとまりの境目で字下げ0になること、アンカーのツールの間も一覧の行で選べることを確かめてほしい。`ItemListRowDrag` の `resolvePlace` は `null` も受ける前提（既定は `place` をそのまま返す）。`resolvePartDropPlace` と `resolvePartDropOrder` の決まり（まとまり・境目）は対で、片方を変えるときはもう片方と「直す前後で同じ並び」のテストを見直す。アンカーの行は `data-part-id` を持たないので押す・名前の編集は何も起きない。開発資料への影響：「更新予定」のとおりで追加なし。
 *   **タスク12の注意**：用語の使い分けの「アンカー」は更新予定に無かったが、REQ のとおり足すと決めた（パスの点の `isSmoothAnchor`・`retractAnchorAt` などと混ざって読まれるのを防ぐため）。
+*   **「親が今のパーツに無ければ原点として扱う」の判定が2か所**：`js/core/CharacterAnchorRules.js`（`findParentPart`）と `js/core/CharacterPartListRules.js`（`listPartRowEntries`・`resolvePartDropOrder`）に別々にある。今は食い違わないが、次の作業（アンカーを選ぶ・親の付け直しなど）で、どちらを持ち主にするかを決め、片方から呼ぶ形にそろえるとよい。

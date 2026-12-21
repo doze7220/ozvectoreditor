@@ -212,7 +212,7 @@ export class CharacterPartListPanel {
             const kind = nextKinds.get(view.id);
             let entry = this.#rows.get(view.id);
             if (!entry) {
-                entry = kind === 'characterAnchor' ? this.#createAnchorRow(view.id) : this.#createRow(view.id);
+                entry = kind === 'characterAnchor' ? this.#createCharacterAnchorRow(view.id) : this.#createRow(view.id);
                 this.#rows.set(view.id, entry);
             }
             if (entry.name !== view.name) {
@@ -507,7 +507,7 @@ export class CharacterPartListPanel {
      * @param {string} id アンカーの識別子
      * @returns {CharacterPartRowEntry} 行の控え（`markElement`・`eyeElement`は`null`）
      */
-    #createAnchorRow(id) {
+    #createCharacterAnchorRow(id) {
         const element = document.createElement('div');
         element.className = 'item-row character-anchor-row';
         element.dataset.characterAnchorId = id;

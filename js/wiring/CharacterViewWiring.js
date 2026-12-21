@@ -357,8 +357,8 @@ export class CharacterViewWiring {
                 if (hoveredPart !== undefined) drawPartHover(ctx, hoveredPart, overlayOptions);
                 drawPartSelectionFrames(ctx, selectedParts, overlayOptions);
                 if (frameView !== null && frameView.pivot !== null) drawPartTransformPivot(ctx, frameView.pivot, overlayOptions);
-                const anchorMarks = listCharacterAnchorMarks({ anchors: this.#characterAnchorEditor.getCharacterAnchors(), parts });
-                drawCharacterAnchors(ctx, anchorMarks, {
+                const characterAnchorMarks = listCharacterAnchorMarks({ anchors: this.#characterAnchorEditor.getCharacterAnchors(), parts });
+                drawCharacterAnchors(ctx, characterAnchorMarks, {
                     viewScale,
                     colors: this.#characterAnchorColors,
                     showLinks: this.#displayState.isCharacterAnchorLinksVisible(),

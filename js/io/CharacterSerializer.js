@@ -22,7 +22,7 @@ const CHARACTER_FORMAT = 'oz-vector-editor-character';
  *
  * アンカー（`anchors`の要素）の値のキーを足す手順: `CharacterAnchor`に足し、`readCharacterAnchor`に既定の値の補いを足し、`createCharacterAnchor`に足す
  * （既定の値の持ち主は`createCharacterAnchor`と`readCharacterAnchor`だけ）。キャラクターファイルに書くかは`io/CharacterModuleExporter`で決める。
- * `anchors`（中身のキー）を足したときは版を上げなかった：無い記録は空の並びで読め、今あるキー（`parts`）の意味を変えず、
+ * `anchors`（中身のキー）は版を上げずに足せる：無い記録は空の並びで読め、今あるキー（`parts`）の意味を変えず、
  * 古いエディタが無視してもパーツは正しく描けるため（古いエディタで書き戻すとアンカーは落ちる）。
  *
  * 版を上げる手順:
@@ -112,27 +112,13 @@ function isNonEmptyString(value) {
 }
 
 /**
- * パーツの並びを複製する（読んだ値を変えても元が変わらないようにするため）。複製できない値が含まれるときは`null`。
- * @param {Array<*>} parts 元の並び
+ * パーツの並び・アンカーの並びを複製する（読んだ値を変えても元が変わらないようにするため）。複製できない値が含まれるときは`null`。
+ * @param {Array<*>} list 元の並び（パーツの並びまたはアンカーの並び）
  * @returns {Array<*>|null}
  */
-function cloneParts(parts) {
+function cloneList(list) {
     try {
-        return structuredClone(parts);
-    } catch (error) {
-        void error;
-        return null;
-    }
-}
-
-/**
- * 値の並びを複製する（読んだ値を変えても元が変わらないようにするため）。複製できない値が含まれるときは`null`。
- * @param {Array<*>} anchors 元の並び
- * @returns {Array<*>|null}
- */
-function cloneAnchors(anchors) {
-    try {
-        return structuredClone(anchors);
+        return structuredClone(list);
     } catch (error) {
         void error;
         return null;
@@ -336,7 +322,7 @@ export function readRecord(raw) {
         if (!Array.isArray(source.parts)) {
             return null;
         }
-        parts = cloneParts(source.parts);
+        parts = cloneList(source.parts);
         if (parts === null) {
             return null;
         }
@@ -347,7 +333,7 @@ export function readRecord(raw) {
         if (!Array.isArray(source.anchors)) {
             return null;
         }
-        anchors = cloneAnchors(source.anchors);
+        anchors = cloneList(source.anchors);
         if (anchors === null) {
             return null;
         }

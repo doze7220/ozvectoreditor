@@ -14,7 +14,7 @@
  * 置いたばかりのアンカーの名前の接頭辞。
  * @type {string}
  */
-const ANCHOR_NAME_PREFIX = 'anchor';
+const CHARACTER_ANCHOR_NAME_PREFIX = 'anchor';
 
 /**
  * 置いたばかりのアンカーの名前を決める。そのキャラのアンカーの名前の集まりに無い `anchor<n>` のうち、`n = 1, 2, …` の一番小さいもの
@@ -26,10 +26,10 @@ const ANCHOR_NAME_PREFIX = 'anchor';
 export function resolveNextCharacterAnchorName(anchors) {
     const used = new Set(anchors.map((anchor) => anchor.name));
     let number = 1;
-    while (used.has(`${ANCHOR_NAME_PREFIX}${number}`)) {
+    while (used.has(`${CHARACTER_ANCHOR_NAME_PREFIX}${number}`)) {
         number += 1;
     }
-    return `${ANCHOR_NAME_PREFIX}${number}`;
+    return `${CHARACTER_ANCHOR_NAME_PREFIX}${number}`;
 }
 
 /**

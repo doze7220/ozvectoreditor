@@ -184,7 +184,7 @@ tools/         -> js/io/      出元だけ: check-ozve  先だけ: FileContentRe
     *   **書き出し形式の定義**：定義は `js/io/SpriteSerializer.js`・`js/io/CodeExporter.js`（キャラクターファイルは `js/io/CharacterModuleExporter.js`）が正。エンジンの `oz/ENGINE_API.md` 23章「スプライトJS」は、形式を書き写さず、これを参照する。
     *   **エンジンの機体**：`assets/sprites/ship.js` は本アプリの書き出しで、エンジン側では手で編集しない。直すときは、本アプリの「開く」（`js/edit/CanvasFileOperations.js` の `openFile`）で開いて編集し、書き出し直した JS を連絡票を添えてエンジンへ渡す。
 * **用語の使い分け**：次を混ぜない。
-    *   **アンカー**：2つの意味があり、混ぜない。パスの点（`BezierHandle` の `isSmoothAnchor`・`anchors`・`retractAnchorAt` など、図形の頂点）と、キャラクターのアンカー（キャラクターの中身の名前付きの点。識別子は `CharacterAnchor` を含む）。一覧の `Shift` の起点 `ListSelectionRules` の `anchorId` は、そのどちらでもない選択の起点。
+    *   **アンカー**：2つの意味があり、混ぜない。パスの点（`BezierHandle` の `isSmoothAnchor`、`PathVertexEditor`・`InputTracker` の `retractAnchorAt` など、図形の頂点）と、キャラクターのアンカー（キャラクターの中身の名前付きの点。識別子は `CharacterAnchor`・`characterAnchor`・`CHARACTER_ANCHOR`・`character-anchor` を含む。例外は中身のキー `anchors`（`CharacterDocument.anchors`））。一覧の `Shift` の起点 `ListSelectionRules` の `anchorId` と `CharacterPartSelection` の `getAnchorId`・`setAnchorId` は、そのどちらでもない選択の起点。
     *   **スナップ**：座標・移動量の丸め。識別子は `UnitSnap`・`unitSnap`・`unit-snap`・`UNIT_SNAP` を含み、丸めの関数は `round…ToUnit`。
     *   **結合する吸い付き**：端点への吸い付き。
     *   **吸い付くだけ**：ほかの図形の頂点への吸い付き（結合しない）。識別子は `Vertex`・`vertex` を含み（`VertexSnap`・`VertexSnapRules`・`findVertexSnapTarget`・`isVertexSnap`・`findVertexDragSnap`）、`UnitSnap` 系とは名前で区別する。

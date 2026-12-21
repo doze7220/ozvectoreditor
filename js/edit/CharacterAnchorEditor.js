@@ -8,7 +8,7 @@ import { resolveNextCharacterAnchorName, appendCharacterAnchor } from './Charact
  * アンカーの識別子の乱数部分の長さ。
  * @type {number}
  */
-const ANCHOR_ID_RANDOM_LENGTH = 8;
+const CHARACTER_ANCHOR_ID_RANDOM_LENGTH = 8;
 
 /**
  * キャラクターのアンカーを置く手順クラス。`main.js` が1つだけ生成する。
@@ -95,7 +95,7 @@ export class CharacterAnchorEditor {
         const usedIds = new Set([...parts.map((part) => part.id), ...anchors.map((anchor) => anchor.id)]);
         let id;
         do {
-            const randomPart = Math.random().toString(36).slice(2).padEnd(ANCHOR_ID_RANDOM_LENGTH, '0').slice(0, ANCHOR_ID_RANDOM_LENGTH);
+            const randomPart = Math.random().toString(36).slice(2).padEnd(CHARACTER_ANCHOR_ID_RANDOM_LENGTH, '0').slice(0, CHARACTER_ANCHOR_ID_RANDOM_LENGTH);
             id = `anchor-${Date.now().toString(36)}-${randomPart}`;
         } while (usedIds.has(id));
         return id;
