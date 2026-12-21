@@ -117,6 +117,7 @@ import { CanvasArtCache } from './core/CanvasArtCache.js';
 import { CharacterPartEditor } from './edit/CharacterPartEditor.js';
 import { CharacterAnchorEditor } from './edit/CharacterAnchorEditor.js';
 import { releaseCharacterAnchors } from './core/CharacterAnchorRules.js';
+import { CharacterAnchorTool } from './core/CharacterAnchorTool.js';
 import { CharacterPartSelection } from './core/CharacterPartSelection.js';
 import { PART_FLIP_AXIS } from './core/CharacterPartTransformRules.js';
 import { CharacterPartFieldSettings } from './core/CharacterPartFieldSettings.js';
@@ -1896,6 +1897,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const characterCanvasManager = new CanvasManager(characterCanvas);
     const characterRulerRenderer = new RulerRenderer(document.getElementById('character-ruler-horizontal'), document.getElementById('character-ruler-vertical'), rulerColors);
     const characterViewTransform = new ViewTransform();
+    // アンカーのツールの押下（置く値は規則で求め、置く手順はcharacterAnchorEditorへ渡す）
+    const characterAnchorTool = new CharacterAnchorTool({
+        getParts: () => characterPartEditor.getParts(),
+        selection: characterPartSelection,
+        resolveArt: (id) => canvasArtCache.resolve(id),
+        getUnitSnapStep: () => unitSnapSettings.getActiveStep(),
+        hitTolerancePx: inputTracker.hitTolerance,
+        placeCharacterAnchor: (placement) => characterAnchorEditor.placeCharacterAnchor(placement)
+    });
     const characterInputTracker = new CharacterInputTracker(characterCanvas, characterViewTransform, {
         isActive: () => editorModeState.isCharacter(),
         resolveCursorValue: (scene, baseCursor) => cursorSpriteWiring.resolveCursor(scene, baseCursor),
@@ -1909,6 +1919,7 @@ document.addEventListener('DOMContentLoaded', () => {
         beginPartMove: (options) => characterPartEditor.beginPartMove(options),
         previewPartMove: (delta) => characterPartEditor.previewPartMove(delta),
         endPartMove: () => characterPartEditor.endPartMove(),
+        placeCharacterAnchorAt: (press) => characterAnchorTool.placeAt(press),
         beginPartTransform: (ids) => characterPartEditor.beginPartTransform(ids),
         previewPartTransform: (changes) => characterPartEditor.previewPartTransform(changes),
         endPartTransform: () => characterPartEditor.endPartTransform(),

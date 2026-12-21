@@ -48,6 +48,7 @@ const CHARACTER_OPERATION_MODES = Object.freeze([OperationMode.SELECT, Operation
  * 選択の変化は`selection`を変えるだけで、履歴にも保存にも入れない。
  * 動かす手順（中身の更新・履歴）は注入の`beginPartMove`・`previewPartMove`・`endPartMove`、変形の手順は`beginPartTransform`・`previewPartTransform`・`endPartTransform`・`cancelPartTransform`、
  * 1回で当てる変更（反転）は`applyPartTransformValues`（持ち主はどれも`CharacterPartEditor`）。ホバーは`selection.setHoveredId`、範囲の矩形は`selection.setMarqueeRect`。
+ * アンカーのツール：左の押下を、押した所・表示倍率・`Ctrl`にして注入の`placeCharacterAnchorAt`へ渡して終わる（置く値の計算・手順は注入先。選ぶ・引く・ダブルクリックの記録はしない）。
  * 変形のドラッグ：押した時点の外枠・対象の値の写し・ハンドル名／角・押した位置を控え、追従のたびに`resolvePartScaleDrag`・`resolvePartRotationDrag`の結果（押した時点の値から求めた後の値）を`previewPartTransform`へ渡す。
  * `Esc`・`blur`・ツールの切り替えでは`cancelPartTransform`（引き始めに戻し、記録しない）。
  */
@@ -114,6 +115,9 @@ export class CharacterInputTracker {
 
     /** @type {() => boolean} パーツを動かすのを終える口 */
     #endPartMove;
+
+    /** @type {(press: {world: {x: number, y: number}, viewScale: number, ctrl: boolean}) => (boolean|void)} アンカーのツールの押下を渡す口 */
+    #placeCharacterAnchorAt;
 
     /** @type {(ids: string[]) => boolean} 変形を始める口 */
     #beginPartTransform;
@@ -191,6 +195,7 @@ export class CharacterInputTracker {
      * @param {(options: {duplicate: boolean}) => boolean} [assist.beginPartMove] パーツを動かし始める口（`CharacterPartEditor.beginPartMove`）
      * @param {(delta: {dx: number, dy: number}) => boolean} [assist.previewPartMove] 引く間の並びを作り直す口（`CharacterPartEditor.previewPartMove`）
      * @param {() => boolean} [assist.endPartMove] パーツを動かすのを終える口（`CharacterPartEditor.endPartMove`）
+     * @param {(press: {world: {x: number, y: number}, viewScale: number, ctrl: boolean}) => (boolean|void)} [assist.placeCharacterAnchorAt] アンカーのツールの左の押下を渡す口（`CharacterAnchorTool.placeAt`。押した所・表示倍率・`Ctrl`だけを渡し、計算は持たない）
      * @param {(ids: string[]) => boolean} [assist.beginPartTransform] 変形を始める口（`CharacterPartEditor.beginPartTransform`）
      * @param {(changes: Array<{id: string, values: Object}>) => boolean} [assist.previewPartTransform] 引く間の並びを作り直す口（`CharacterPartEditor.previewPartTransform`）
      * @param {() => boolean} [assist.endPartTransform] 変形を終える口（`CharacterPartEditor.endPartTransform`）
@@ -199,7 +204,7 @@ export class CharacterInputTracker {
      */
     constructor(canvas, viewTransform, {
         isActive, resolveCursorValue, getParts, resolveArt, hitTolerancePx, onPartDoublePress,
-        selection, getUnitSnapStep, readCtrlModifier, beginPartMove, previewPartMove, endPartMove,
+        selection, getUnitSnapStep, readCtrlModifier, beginPartMove, previewPartMove, endPartMove, placeCharacterAnchorAt,
         beginPartTransform, previewPartTransform, endPartTransform, cancelPartTransform, applyPartTransformValues,
     }) {
         this.#canvas = canvas;
@@ -218,6 +223,7 @@ export class CharacterInputTracker {
         this.#beginPartMove = typeof beginPartMove === 'function' ? beginPartMove : () => false;
         this.#previewPartMove = typeof previewPartMove === 'function' ? previewPartMove : () => false;
         this.#endPartMove = typeof endPartMove === 'function' ? endPartMove : () => false;
+        this.#placeCharacterAnchorAt = typeof placeCharacterAnchorAt === 'function' ? placeCharacterAnchorAt : () => {};
         this.#beginPartTransform = typeof beginPartTransform === 'function' ? beginPartTransform : () => false;
         this.#previewPartTransform = typeof previewPartTransform === 'function' ? previewPartTransform : () => false;
         this.#endPartTransform = typeof endPartTransform === 'function' ? endPartTransform : () => false;
@@ -440,7 +446,7 @@ export class CharacterInputTracker {
      * mousedownのハンドラ。中ボタンは`preventDefault`して画面の移動を始める。
      * 左ボタンは`isPanPress`（`Space`押下中かキャンバス移動のツール）のときだけ画面の移動を始める。
      * 判定の順（上ほど優先）：中ボタン → 画面の移動を始める（ドラッグ中なら何もしない）→ ドラッグ中なら何もしない → 画面の移動の押下（`isPanPress`）→
-     * 左でアンカーのツール（`CharacterOperationMode.CHARACTER_ANCHOR`）なら、ここで止める（パーツを選ぶ・引くことはしない。今は何もせずに返す）。
+     * 左でアンカーのツール（`CharacterOperationMode.CHARACTER_ANCHOR`）なら、ここで止める（パーツを選ぶ・引くことはしない）。押した所・表示倍率・`Ctrl`を注入の`placeCharacterAnchorAt`へ渡して終わる。
      * 左：変形の外枠のハンドル・回転の範囲（先に調べる）→ 当たり（`findPartAt`。選んでいるパーツの輪郭が先）→ ダブルクリック（真なら開いて終わる）→ 押下の表（`resolvePartPressAction`）。
      * 押下の表の結果が`scaleSelection`・`rotateSelection`なら変形のドラッグを始め、`moveSelection`なら（選んでいないパーツで`Shift`なしならそれだけを選んで）引く、`marquee`なら範囲選択を始め、`null`は何もしない（離した後のclickで決まる）。
      * @param {MouseEvent} event
@@ -463,8 +469,13 @@ export class CharacterInputTracker {
             return;
         }
 
-        // アンカーのツールの左の押下は、パーツの選ぶ・引く（下の振り分け）へ渡さない。
+        // アンカーのツールの左の押下は、パーツの選ぶ・引く（下の振り分け）へ渡さず、置く口へ渡して終わる（ダブルクリックの記録・選択・ドラッグは扱わない）。
         if (event.button === 0 && this.#mode === CharacterOperationMode.CHARACTER_ANCHOR) {
+            this.#placeCharacterAnchorAt({
+                world: this.#toWorld(event),
+                viewScale: this.#viewTransform.getScale(),
+                ctrl: this.#readCtrlModifier(event),
+            });
             return;
         }
 

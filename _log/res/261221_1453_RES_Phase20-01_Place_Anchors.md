@@ -298,7 +298,7 @@
         *   ツールの一覧を書いたコメントを3つのツールに直す（設計6）：`CharacterInputTracker` の `CHARACTER_OPERATION_MODES` の JSDoc（「選択・キャンバス移動だけ」）・`#mode` の型の説明・`onModeChange` の `@param`（`getMode`・`setMode` の JSDoc も）、`CharacterViewWiring` の左のツールバーの生成の前のコメント（「`tool-character-select`・`tool-character-pan`」に `tool-character-anchor` を足す）と `selectTool` の `@param`（`OperationMode`（選択・キャンバス移動）か `CharacterOperationMode`（アンカー）の値）。`CharacterViewWiring` のコードは変えない。
         *   テスト：ツールの行き来、場面（`Space`・画面の移動が先）、形が `crosshair`、絵の候補が無い。
 
-*   [ ] タスク6: アンカーのツールで置く（`CharacterAnchorTool`・`CharacterInputTracker`・`KeyboardShortcuts`・`main.js`）
+*   [x] タスク6: アンカーのツールで置く（`CharacterAnchorTool`・`CharacterInputTracker`・`KeyboardShortcuts`・`main.js`）
     *   **監査** : あり（入力の流れ・ファイルをまたぐ注入・キーの表）
     *   **対象ファイル** :
         *   `./js/core/CharacterAnchorTool.js` : 新規
@@ -414,7 +414,11 @@
 
 ### タスク6: アンカーのツールで置く（`CharacterAnchorTool`・`CharacterInputTracker`・`KeyboardShortcuts`・`main.js`）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/core/CharacterAnchorTool.js`（新規）：`placeAt({world, viewScale, ctrl})`が`resolveCharacterAnchorPlacement`の結果をそのまま`placeCharacterAnchor`へ渡し、置いたかを返す（`resolveArt`が無ければ何もしない）。
+    *   `CharacterInputTracker`：注入`placeCharacterAnchorAt`（既定は何もしない）を足し、タスク5の「アンカーのツールの左の押下」の分岐の中で押した所・表示倍率・`Ctrl`を渡して終わる形にした。先頭の責務定義の次のクラスJSDoc・`#handleMouseDown`のJSDoc・`@param`を直した。
+    *   `KeyboardShortcuts`：キャラクターエディタだけの`A`（`modes: [EDITOR_MODE.CHARACTER]`・`setMode`・`CharacterOperationMode.CHARACTER_ANCHOR`）と、`SHORTCUT_BINDINGS`のJSDocのKeyAの説明を直した。`InputModes`：使う側に`KeyboardShortcuts`を足した。
+    *   `main.js`：`CharacterAnchorTool`のimportと生成（`characterAnchorEditor.placeCharacterAnchor`へつなぐ）、`CharacterInputTracker`の注入`placeCharacterAnchorAt`。
+    *   テスト：`test/core/CharacterAnchorTool.test.js`を新規、`KeyboardShortcuts.keydown.test.js`のキャラクターのキーの表に`A`を足した（`MenuItemRules.test.js`は`A`をメニューの項目に持たないので変更なし）。`node --test` は fail 0、`node tools/check-rules.js` は違反0。
 
 ### タスク7: アンカーと親のリンクを描く（`CharacterAnchorRenderer`・`DisplayState`・`CharacterViewWiring`・`index.html`・`main.js`）
 *   **作業内容** :
@@ -454,3 +458,4 @@
 *   **目視で確かめてほしい所**：印・矢印・縁取りの色が、白・黒の背景とパーツの絵の上で見えること。親のリンクの点線の見え方。パーツを引く・回す・拡大縮小する途中にアンカーがついてくること。左右反転・縦横で違う倍率のパーツで向きが絵と合うこと。一覧のアンカーの行の字下げ・アイコン・行のドラッグの線がまとまりの境目に字下げなしで出ること（間に動かす行があるときは線がその行の下に出る。設計10）。
 *   **タスク4の注意**：`CharacterPartEditor` の注入 `releaseCharacterAnchors` は必須（省くと `deleteSelected` が例外になる）。今の `CharacterPartEditor*.test.js` のうち `deleteSelected` を呼ぶ `commands`・`move` だけ渡した（ほかの生成は `deleteSelected` を呼ばない）。`main.js` の `characterAnchorEditor` はタスク6以降で使うまで未使用の変数。付け替えは `deleteSelected` で消すときだけで、パーツを消すほかの経路は今のところ無い。
 *   **タスク5の注意**：アンカーのツールのボタンの絵は `data-sprite-icon="tool-character-anchor"` のスプライトが無ければ文字（⚓）のまま。目視で、ボタンを押すとカーソルが十字になり、キャンバスのクリックでパーツを選ぶ・引くが起きないこと（`Space`・中ボタンの画面の移動は効く）を確かめてほしい。`A` のキーはタスク6で足すので、この時点ではボタンでしか切り替わらない。アンカーのツールの間はホバー・クリックの選択は `OperationMode.SELECT` 限定のため働かない。`CursorSceneRules` の先頭の責務定義（import は `InputModes` のみ）は変わらない。
+*   **タスク6の注意**：置いたアンカーはタスク7まで画面に描かれない（中身に入り、取り消し・やり直しは効く）。`A`のキーはキャラクターエディタのときだけ働き、ベクターエディタの`A`（頂点の選択）は今のまま。ツールの切り替え後も選択は変わらないので、親にしたいパーツを選んでからアンカーのツールでクリックする。目視で、パーツを選んでクリックするとそのパーツが親になること（取り消し・やり直しで1件ずつ）を確かめてほしい。

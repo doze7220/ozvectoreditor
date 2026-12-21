@@ -6,7 +6,7 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { KeyboardShortcuts } from '../../js/core/KeyboardShortcuts.js';
-import { OperationMode } from '../../js/core/InputModes.js';
+import { OperationMode, CharacterOperationMode } from '../../js/core/InputModes.js';
 import { SHAPE_TYPES, ShapeFactory, CURVE_SHAPE_TYPE } from '../../js/core/ShapeFactory.js';
 import { EDITOR_MODE } from '../../js/core/EditorModeRules.js';
 
@@ -333,6 +333,7 @@ const VECTOR_KEY_TABLE = [
 const CHARACTER_KEY_TABLE = [
     { init: { code: 'KeyV' }, action: 'setMode', arg: OperationMode.SELECT },
     { init: { code: 'KeyH' }, action: 'setMode', arg: OperationMode.PAN },
+    { init: { code: 'KeyA' }, action: 'setMode', arg: CharacterOperationMode.CHARACTER_ANCHOR },
     { init: { code: 'Digit0', ctrlKey: true }, action: 'resetView' },
     { init: { code: 'Equal', ctrlKey: true }, action: 'zoomStep', arg: 1 },
     { init: { code: 'Minus', ctrlKey: true }, action: 'zoomStep', arg: -1 },

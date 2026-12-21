@@ -4,7 +4,7 @@
  * キーリピート・メニューを開いている間のキーの扱い（注入の照会）・preventDefaultの要否）のみを担う。操作の実体はmain.jsから注入されたコールバックへ委譲する。
  */
 
-import { OperationMode } from './InputModes.js';
+import { OperationMode, CharacterOperationMode } from './InputModes.js';
 import { SHAPE_TYPES, ShapeFactory } from './ShapeFactory.js';
 import { isTextInputElement, isSpaceOperatedInputElement } from './FocusKeyYieldRules.js';
 import { MENU_KEY_ACTION, resolveMenuOpenKey } from './MenuBarRules.js';
@@ -196,7 +196,7 @@ function worksInMode(binding, mode) {
  *   KeyZ・KeyX・KeyCも同様にctrlの値で区別される（Z・X・C単体＝表示の切り替え：ctrl: false、Ctrl+Z（取り消し）・Ctrl+X（切り取り）・Ctrl+C（コピー）：ctrl: true）。
  *   KeyUはU単体のみ（ctrl: false。「下絵」ツールを選ぶ）。Ctrl+Uは一致しない。
  *   KeyBはB単体のみ（ctrl: false。下絵の表示の切り替え）。Ctrl+Bは一致しない。
- *   KeyAはctrlの値でA単体（ctrl: false。頂点の選択モードへの切り替え）とCtrl+A（ctrl: true。全選択）に排他的に分かれる（いずれもFORBIDDEN）。
+ *   KeyAはctrlの値でA単体（ctrl: false。ベクターエディタでは頂点の選択モードへの切り替え、キャラクターエディタではアンカーのツールへの切り替え＝`modes`で分かれる別のエントリ）とCtrl+A（ctrl: true。全選択）に排他的に分かれる（いずれもFORBIDDEN）。
  *   KeyFはF単体のみ（ctrl: false・FORBIDDEN。塗りつぶしツールのモードへの切り替え）。Ctrl+F（ブラウザの検索）・Shift+Fは一致しない。
  *   KeyZのCtrl付きはShiftで取り消し・やり直しに分かれるが、Ctrlなしは単体（FORBIDDEN）のみでShift+Zは一致しない。
  *   KeyGはctrlの値でG単体（ctrl: false・FORBIDDEN。グラデーションのモードへの切り替え）とCtrl付きに分かれ、Ctrl付きはShiftの有無でCtrl+G（FORBIDDEN。フォルダにまとめる）とCtrl+Shift+G（REQUIRED。フォルダの解除）に排他的に分かれる（Shift+Gは一致しない）。
@@ -218,6 +218,7 @@ const SHORTCUT_BINDINGS = Object.freeze([
     { codes: ['KeyP'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'selectPenFamilyTool' },
     { codes: ['KeyH'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: BOTH_MODES, action: 'setMode', arg: OperationMode.PAN },
     { codes: ['KeyA'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'setMode', arg: OperationMode.VERTEX },
+    { codes: ['KeyA'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: [EDITOR_MODE.CHARACTER], action: 'setMode', arg: CharacterOperationMode.CHARACTER_ANCHOR },
     { codes: ['KeyG'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'setMode', arg: OperationMode.GRADIENT },
     { codes: ['KeyF'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'setMode', arg: OperationMode.FILL },
     ...SHAPE_TYPES.filter((type) => ShapeFactory.getToolDigit(type) !== null).map((type) => ({
