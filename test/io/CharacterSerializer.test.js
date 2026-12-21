@@ -16,14 +16,14 @@ function makeRaw(override = {}) {
         name: 'キャラクター 1',
         projectId: 'p1',
         updatedAt: 123,
-        document: { format: 'oz-vector-editor-character', version: 1, parts: [] },
+        document: { format: 'oz-vector-editor-character', version: 1, parts: [], anchors: [] },
         ...override
     };
 }
 
 test('createEmptyDocument: 現行版・パーツなし・呼ぶたびに別の物', () => {
     const a = createEmptyDocument();
-    assert.deepEqual(a, { format: 'oz-vector-editor-character', version: 1, parts: [] });
+    assert.deepEqual(a, { format: 'oz-vector-editor-character', version: 1, parts: [], anchors: [] });
     a.parts.push(1);
     assert.deepEqual(createEmptyDocument().parts, []);
 });
@@ -122,5 +122,5 @@ test('readRecord: 引数を書き換えず、読んだ値を変えても元が�
 test('readRecord: 余分なキーは持ち越さない', () => {
     const record = readRecord(makeRaw({ extra: 1, document: { format: 'oz-vector-editor-character', version: 1, parts: [], extra: 2 } }));
     assert.deepEqual(Object.keys(record), ['id', 'name', 'projectId', 'updatedAt', 'document']);
-    assert.deepEqual(Object.keys(record.document), ['format', 'version', 'parts']);
+    assert.deepEqual(Object.keys(record.document), ['format', 'version', 'parts', 'anchors']);
 });

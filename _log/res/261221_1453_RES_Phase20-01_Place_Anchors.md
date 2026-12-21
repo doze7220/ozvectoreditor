@@ -233,7 +233,7 @@
 ## 3. タスクリスト
 共通：どのタスクも、終わりに `node --test`（`fail 0`）と `node tools/check-rules.js`（終了コード0）を通し、画面が起動時にエラーにならない形で終える（新しい import は「参照する責務」の import の向きのとおり、表で許される向きだけにする）。作る・変える関数・クラス・typedef に JSDoc を書き（新しい `.js` の先頭行は「責務:」で始まる3行以内の責務定義）、置き場所の理由などは先頭の責務定義の後の別のブロックコメント（`tools/check-rules.js` の「概要」の塊と同じ形）に書く。REQ・RES・Phase の番号をソースに書かない。`core/`・`edit/` の引数のアンカー・パーツの型は `io/CharacterSerializer` を型参照せず、読む項目だけを書いて「形の持ち主は `io/CharacterSerializer` の `CharacterAnchor`（`CharacterPart`）。表の都合で型参照しない」と添える（`edit/CharacterPartEditRules` の今の typedef はそのまま）。ベクターエディタのパスの点（`retractAnchorAt`・`toggleAnchorAt`・`PULLING_ANCHOR_HANDLES` など）と、一覧の `Shift` の起点（`CharacterPartSelection.getAnchorId`・`setAnchorId`、`ListSelectionRules` の `anchorId`）と紛れないよう、キャラクターのアンカーを指す新しい名前（export・ファイル（テストのファイルを含む）・CSS のクラス・`data-` の属性・値の識別子・列挙のキー・メソッド・注入の名前・private のフィールドとメソッド・内部の関数・`main.js` の変数）は `CharacterAnchor`・`characterAnchor`・`CHARACTER_ANCHOR`・`character-anchor` を含む名前にする（計画に書いた名前はこの形にそろえてある）。例外は、中身のキー `anchors` と、アンカーの並び・1件を受け渡す引数・プロパティ・局所の変数の `anchors`・`anchor`、`CharacterAnchor` 系の名前を持つクラス・関数・オブジェクトの中だけで閉じる、アンカーの語を含まない名前（`CharacterAnchorTool.placeAt`・色の `{mark, outline, link}`・`CharacterAnchorMark` の項目など）だけ。テストのためにソースの `export` を足さない。開発資料に影響が出るときは2章の「更新予定」へ追記する（資料本体は直さない）。終わったら4章の自分の欄を書き、3章の自分のタスクを [x] にする。
 
-*   [ ] タスク1: アンカーの値の形と読み取り（`CharacterSerializer`）
+*   [x] タスク1: アンカーの値の形と読み取り（`CharacterSerializer`）
     *   **監査** : あり（保存の形の変更）
     *   **対象ファイル** :
         *   `./js/io/CharacterSerializer.js` : 更新
@@ -386,7 +386,8 @@
 
 ### タスク1: アンカーの値の形と読み取り（`CharacterSerializer`）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/io/CharacterSerializer.js`：`CharacterAnchor` typedef・`CharacterDocument.anchors`・`createCharacterAnchor`（export）・内部の `cloneAnchors`・`readCharacterAnchor`・`readCharacterAnchors` を足し、`readRecord`（`anchors` の無い記録は空の並び、配列でないか複製できなければ `null`、返す中身は `{format, version, parts, anchors}`）と `createEmptyDocument`（`anchors: []`）を直した。`CHARACTER_FORMAT_VERSION` の JSDoc にアンカーのキーの足し方と版を上げない理由を足した（版は1のまま）。
+    *   テスト：`test/io/CharacterSerializer.characterAnchors.test.js` を新規、`test/io/CharacterSerializer.test.js`・`test/edit/CharacterLibrary.test.js` の中身の比べ方に `anchors` を足した。`node --test` は fail 0、`node tools/check-rules.js` は違反0。
 
 ### タスク2: 向きの写し方（`CharacterPartRules`）
 *   **作業内容** :

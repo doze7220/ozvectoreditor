@@ -20,6 +20,11 @@ const CHARACTER_FORMAT = 'oz-vector-editor-character';
  *   - 古い記録が今までどおり開ける足し方なら、版は上げない。
  *   - 古いエディタが未知のキーとして無視すると正しく扱えなくなる足し方（意味が変わる・必須になる）のときだけ版を上げる。
  *
+ * アンカー（`anchors`の要素）の値のキーを足す手順: `CharacterAnchor`に足し、`readCharacterAnchor`に既定の値の補いを足し、`createCharacterAnchor`に足す
+ * （既定の値の持ち主は`createCharacterAnchor`と`readCharacterAnchor`だけ）。キャラクターファイルに書くかは`io/CharacterModuleExporter`で決める。
+ * `anchors`（中身のキー）を足したときは版を上げなかった：無い記録は空の並びで読め、今あるキー（`parts`）の意味を変えず、
+ * 古いエディタが無視してもパーツは正しく描けるため（古いエディタで書き戻すとアンカーは落ちる）。
+ *
  * 版を上げる手順:
  *   1. 本定数を+1する
  *   2. `readRecord`に、旧版の記録を新しい形へ直す読み取りを足す（旧版の値を壊さず、引数は書き換えない）
@@ -57,11 +62,25 @@ const CHARACTER_FORMAT_VERSION = 1;
  */
 
 /**
+ * アンカー：キャラクターに置いた名前付きの点（位置と向き）。親（パーツか原点）と、親からの相対の値だけを持つ。
+ * キャラクター全体の位置・角度は保存しない（いつも親のパーツの今の値から求める。求める所は`core/CharacterAnchorRules`）。
+ * アンカーを新しく作る所は`createCharacterAnchor`だけ（複製は別の手順）。
+ * @typedef {Object} CharacterAnchor
+ * @property {string} id 識別子（空でない文字列。そのキャラクターのパーツ・ほかのアンカーの識別子と重ならない）
+ * @property {string} name 名前（空でない文字列）
+ * @property {string|null} parentId 親のパーツの識別子（`null`は原点(0, 0)。読み取りで今のパーツに無い識別子は`null`にする）
+ * @property {number} x 親からの相対の位置x（有限の数。既定は0）。親がパーツならそのパーツの元のキャンバスの座標、原点ならキャラクター全体の座標と同じ
+ * @property {number} y 同じく相対の位置y（既定は0）
+ * @property {number} angle 親からの相対の角度（度。画面で時計回りが正。0度は右(+x)向き。-180より大きく180以下。既定は0）。親がパーツならそのパーツの向き（元のキャンバスの+xからの角度）が基準
+ */
+
+/**
  * キャラクターの中身（記録の`document`）。
  * @typedef {Object} CharacterDocument
  * @property {string} format 形式の識別子（`oz-vector-editor-character`）
  * @property {number} version 版（整数）
  * @property {Array<CharacterPart>} parts パーツの並び（後ろほど手前）
+ * @property {Array<CharacterAnchor>} anchors アンカーの並び（置いた順。前ほど古い。`parts`とは別の並び）
  */
 
 /**
@@ -100,6 +119,20 @@ function isNonEmptyString(value) {
 function cloneParts(parts) {
     try {
         return structuredClone(parts);
+    } catch (error) {
+        void error;
+        return null;
+    }
+}
+
+/**
+ * 値の並びを複製する（読んだ値を変えても元が変わらないようにするため）。複製できない値が含まれるときは`null`。
+ * @param {Array<*>} anchors 元の並び
+ * @returns {Array<*>|null}
+ */
+function cloneAnchors(anchors) {
+    try {
+        return structuredClone(anchors);
     } catch (error) {
         void error;
         return null;
@@ -169,6 +202,55 @@ function readParts(parts) {
 }
 
 /**
+ * 複製済みのアンカー1つを読む。知っているキーは既定の値で補い、知らないキーはそのまま残す。
+ * @param {*} anchor 複製済みの要素
+ * @param {Set<string>} partIds 読んだパーツの識別子の集まり（`parentId`が今のパーツかの確かめ）
+ * @returns {CharacterAnchor|null} プレーンなオブジェクトでない・`id`か`name`が空でない文字列でない要素は`null`
+ */
+function readCharacterAnchor(anchor, partIds) {
+    if (!isPlainObject(anchor) || !isNonEmptyString(anchor.id) || !isNonEmptyString(anchor.name)) {
+        return null;
+    }
+    return {
+        ...anchor,
+        parentId: typeof anchor.parentId === 'string' && partIds.has(anchor.parentId) ? anchor.parentId : null,
+        x: readFiniteNumber(anchor.x, 0),
+        y: readFiniteNumber(anchor.y, 0),
+        angle: typeof anchor.angle === 'number' && Number.isFinite(anchor.angle) ? normalizePartRotation(anchor.angle) : 0
+    };
+}
+
+/**
+ * 複製済みのアンカーの並びを読む。読めない要素と、パーツの識別子・前の要素と同じ`id`の要素は捨てる。
+ * @param {Array<*>} anchors 複製済みの並び
+ * @param {Set<string>} partIds 読んだパーツの識別子の集まり
+ * @returns {Array<CharacterAnchor>}
+ */
+function readCharacterAnchors(anchors, partIds) {
+    const result = [];
+    const ids = new Set();
+    for (const element of anchors) {
+        const anchor = readCharacterAnchor(element, partIds);
+        if (anchor === null || partIds.has(anchor.id) || ids.has(anchor.id)) {
+            continue;
+        }
+        ids.add(anchor.id);
+        result.push(anchor);
+    }
+    return result;
+}
+
+/**
+ * アンカーを作る（アンカーを新しく作る所はここだけ。複製は別の手順）。値をそのまま並べた新しいオブジェクトを返す。
+ * 既定の値の持ち主はここと`readCharacterAnchor`だけ。`edit/`は`io/`を import できないので、注入で受ける。
+ * @param {{id: string, name: string, parentId: string|null, x: number, y: number, angle: number}} values 識別子・名前・親・親からの相対の位置と角度
+ * @returns {CharacterAnchor}
+ */
+export function createCharacterAnchor({ id, name, parentId, x, y, angle }) {
+    return { id, name, parentId, x, y, angle };
+}
+
+/**
  * パーツを作る（既定の値で新しいパーツを作る所はここだけ。ファイルから読んだ値で作るのは`readFilePart`。`edit/`は`io/`を import できないので、注入で受ける）。
  * 複製は元のパーツの写しに新しい`id`・位置を当てる（`edit/CharacterPartEditRules`の`insertPartDuplicates`）ので、キーと既定の値は元のパーツのまま。
  * 既定の値の持ち主はここと`readPart`だけ。キーを並べる所はここ・`readPart`・`readFilePart`（`readFilePart`はキーを並べて`readPart`で読むので既定の値を持たない）。
@@ -210,10 +292,10 @@ export function readFilePart({ id, canvasId, canvasName, values }) {
 
 /**
  * 新しい（空の）キャラクターの中身を作る。
- * @returns {CharacterDocument} 現行版の、パーツが無い中身
+ * @returns {CharacterDocument} 現行版の、パーツもアンカーも無い中身
  */
 export function createEmptyDocument() {
-    return { format: CHARACTER_FORMAT, version: CHARACTER_FORMAT_VERSION, parts: [] };
+    return { format: CHARACTER_FORMAT, version: CHARACTER_FORMAT_VERSION, parts: [], anchors: [] };
 }
 
 /**
@@ -226,6 +308,10 @@ export function createEmptyDocument() {
  *   - `parts`があって配列でない（または複製できない値を含む） → `null`
  *   - `parts`の要素は複製の後に`CharacterPart`として読む：プレーンなオブジェクトでない・`id`か`canvasId`が空でない文字列でない要素、
  *     前の要素と同じ`id`の要素は捨てる／知っているキーは既定の値で補い、知らないキーはそのまま残す
+ *   - `anchors`が無い → 空の並び／あって配列でない（または複製できない値を含む） → `null`
+ *   - `anchors`の要素は複製の後に`CharacterAnchor`として読む：プレーンなオブジェクトでない・`id`か`name`が空でない文字列でない要素、
+ *     パーツの`id`か前の要素と同じ`id`の要素は捨てる／`parentId`は読んだパーツの`id`のどれかと同じ文字列ならそのまま、そうでなければ`null`（原点）／
+ *     `x`・`y`は有限の数でなければ0、`angle`は有限の数なら範囲へそろえ、そうでなければ0／知らないキーはそのまま残す
  * `null`の記録は、呼び出し側が警告して一覧に出さない（保存先からは消さない・書き換えない）。
  * @param {*} raw 保存先から読んだ値
  * @returns {CharacterRecord|null} 読めない記録は`null`
@@ -256,11 +342,22 @@ export function readRecord(raw) {
         }
         parts = readParts(parts);
     }
+    let anchors = [];
+    if (source.anchors !== undefined) {
+        if (!Array.isArray(source.anchors)) {
+            return null;
+        }
+        anchors = cloneAnchors(source.anchors);
+        if (anchors === null) {
+            return null;
+        }
+        anchors = readCharacterAnchors(anchors, new Set(parts.map((part) => part.id)));
+    }
     return {
         id: raw.id,
         name: raw.name,
         projectId: typeof raw.projectId === 'string' ? raw.projectId : '',
         updatedAt: typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt) ? raw.updatedAt : 0,
-        document: { format: CHARACTER_FORMAT, version, parts }
+        document: { format: CHARACTER_FORMAT, version, parts, anchors }
     };
 }

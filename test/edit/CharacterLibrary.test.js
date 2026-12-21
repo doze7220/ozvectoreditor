@@ -268,7 +268,7 @@ describe('CharacterLibrary 開く・作る', () => {
         const written = storage.state.putCalls[0];
         assert.equal(written.projectId, 'p1');
         assert.match(written.id, /^character-[0-9a-z]+-[0-9a-z]{8}$/);
-        assert.deepEqual(written.document, { format: 'oz-vector-editor-character', version: 1, parts: [] });
+        assert.deepEqual(written.document, { format: 'oz-vector-editor-character', version: 1, parts: [], anchors: [] });
         assert.deepEqual(storage.state.metaWrites.at(-1), { p1: library.getState().openCharacterId });
         assert.equal(library.getState().characters.length, 4);
     });
