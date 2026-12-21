@@ -396,7 +396,7 @@
         *   入力・描画にはまだつながない（`CharacterInputTracker`・`CharacterViewWiring`・`main.js` は変えない。タスク12）。
         *   テスト：設計16の該当の項（`CharacterAnchorSelectTool`・`CharacterPartSelectRules`・`characterAnchorLinkDrag` の印）。
 
-*   [ ] タスク12: 選択のツールでアンカーを押す・引くのつなぎ（`CharacterInputTracker`・`CharacterViewWiring`・`main.js`・`KeyboardShortcuts`）
+*   [x] タスク12: 選択のツールでアンカーを押す・引くのつなぎ（`CharacterInputTracker`・`CharacterViewWiring`・`main.js`・`KeyboardShortcuts`）
     *   **監査** : あり（入力の振り分け・大きいファイルへの追記・`Esc` の鎖）
     *   **対象ファイル** :
         *   `./js/core/CharacterInputTracker.js` :（更新。設計2に挙げた行だけ）
@@ -555,7 +555,11 @@
 
 ### タスク12: 選択のツールでアンカーを押す・引くのつなぎ（`CharacterInputTracker`・`CharacterViewWiring`・`main.js`・`KeyboardShortcuts`）
 *   **作業内容** :
-    *   (未記入)
+    *   `CharacterInputTracker`：注入 `characterAnchorSelectTool`（省くと `null`）。`#handlePartPress` を「アンカーの当たり（`#probeCharacterAnchor`）・外枠・`findPartAt` を集める → `resolveCharacterSelectPressAction` → 種類で振り分け」に直した（`'characterAnchor'`・`scaleSelection`・`rotateSelection` はダブルクリックの記録を捨てる。外枠に当たっても `findPartAt` を呼ぶ）。`#updatePointer` は同じ規則で振り分け、外枠に当たったら今のまま `findPartAt` を呼ばずパーツの当たりを `null` にして渡す。アンカーならアンカーのホバー・カーソルの材料（`#pointerCharacterAnchorTarget`）を持ちパーツのホバーと押したら起きることの控えは `null`。`#beginLeftDrag` の click 抑止を `'characterAnchor'` なら `'always'`、`#startLeftDrag`・`#followLeftDrag`・`#finishLeftDrag`・`#cancelLeftDrag` に `tool.start`・`follow`・`finish`・`cancel` の分岐、`isCancelableDrag()` に `'characterAnchor'`、`cancelCharacterAnchorDrag()`、`clearSelection()` がアンカーの選択も外して真を返す形、`refreshCursor` の入力に `characterAnchorTarget`（`#resolveCharacterAnchorCursorTarget`）、`#clearPointer` にアンカーのホバーの解除。クラス・メソッドの JSDoc・責務定義を直した。足した行は実コードの差分で追加120行・削除33行（正味+87行。JSDoc・コメントを含む。100行以内）。
+    *   `CharacterViewWiring`：注入 `characterAnchorSelectTool`、その `onChange` で描き直し、`listCharacterAnchorMarks` に `characterAnchorLinkDrag`（`getCharacterAnchorLinkDragView()`）を渡す。型・JSDoc を直した。
+    *   `main.js`：`CharacterAnchorSelectTool` の import・生成と `CharacterInputTracker`・`CharacterViewWiring` への注入、`cancel` の鎖に `characterInputTracker.cancelCharacterAnchorDrag()`（`cancelTransformDrag` の次）、前のコメントの直し。タスク8の指摘（`// 複製・削除・矢印キー…` の2行の字下げ）を前後に合わせた。
+    *   `KeyboardShortcuts`：`ShortcutActions` の typedef の `cancel` の説明に、キャラクターエディタでの動き（引いているアンカーを引き始めに戻す／アンカーの選択も外す）を足した（コメントだけ）。
+    *   `node --test` 8110件全合格、`node tools/check-rules.js` 合格。
 
 ### タスク13: 一覧でアンカーを選ぶ・名前を付ける（`CharacterPartListRules`・`CharacterPartListPanel`・`CharacterPartListWiring`・`index.html`・`main.js`）
 *   **作業内容** :
@@ -589,4 +593,5 @@
 *   **パーツを引く関数の使い回し**：アンカーを引く量は `CharacterPartSelectRules.resolvePartMoveDelta`（名前はパーツ）を呼ぶ。決まりを1か所に保つため（JSDoc に注記する）。
 *   **複製の名前の元が使えない名前のとき**：末尾の数字を除いた部分が空・使えない名前なら `anchor` を元にする（前の作業で作った名前は `anchor1` の形なので、ふつうは起きない）。
 *   **（タスク11）`CharacterAnchorSelectTool` の細部**：`press` は印のときだけ `setSelectedCharacterAnchorId` を呼ぶ。印を押すと、引き始める前でも（クリックだけでも）アンカーが選ばれる。`getCursorTarget` の `angle` は引いている間の今の値で求めたキャラ全体の角度（リンクを引く間は引き始めの角度）。`resolveArt` を注入しないと付け直しは何もしない。`resolveCharacterSelectPressAction` は引数をオブジェクトで受ける形（設計1のとおり）。
+*   **（タスク12）入力の細部（目視確認を推奨）**：押したときは外枠に当たっても `findPartAt` を呼ぶが、ホバーは外枠に当たったら呼ばない（設計どおり）。アンカーを押して引き始める前はカーソルの材料にホバー時の当たりを使う（`getCursorTarget` が `null` の間）。アンカーの印・矢印・リンクの端を押して離すと click は `'always'` で抑止され、アンカーの選択は外れない。`Esc` は 変形のドラッグ → アンカーのドラッグ → 引いて置く進行 → 一覧の行のドラッグ → 選択の解除（パーツ・アンカー）の順。アンカーを引く間に `Alt` は見ない。ホバーしたアンカーの強調は引いている間も残る（`#startLeftDrag` はパーツのホバーだけ消す）。テストは置いていない（入力・配線は発注者のテストプレイで確かめる）。
 *   **（タスク6）親が今のパーツに無いアンカーの複製**：`appendCharacterAnchor` の受け付けの検査（親は `null` か今のパーツ）に通らないため複製は `false`（ふつうは起きない。記録の読み取りで `null` に直る）。`updateCharacterAnchor`・`relinkCharacterAnchor`・`renameCharacterAnchor` は受け付けないとき（引いている途中など）`false` で、知らせは名前の検査（使えない・重なり）のときだけ出す。

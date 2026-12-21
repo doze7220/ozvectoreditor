@@ -120,6 +120,7 @@ import { releaseCharacterAnchors } from './core/CharacterAnchorRules.js';
 import { resolveNextCharacterAnchorName, resolveCharacterAnchorRename, resolveCharacterAnchorDuplicateName } from './core/CharacterAnchorNameRules.js';
 import { resolveCharacterAnchorOffset } from './core/CharacterAnchorTransformRules.js';
 import { CharacterAnchorTool } from './core/CharacterAnchorTool.js';
+import { CharacterAnchorSelectTool } from './core/CharacterAnchorSelectTool.js';
 import { CharacterPartSelection } from './core/CharacterPartSelection.js';
 import { PART_FLIP_AXIS } from './core/CharacterPartTransformRules.js';
 import { CharacterPartFieldSettings } from './core/CharacterPartFieldSettings.js';
@@ -1923,6 +1924,16 @@ document.addEventListener('DOMContentLoaded', () => {
         getSelectedCharacterAnchor: () => characterAnchorEditor.getSelectedCharacterAnchor(),
         placeCharacterAnchor: (placement) => characterAnchorEditor.placeCharacterAnchor(placement)
     });
+    // 選択のツールでのアンカーの押下・引く操作（当たり・値は規則、引く手順・付け直しはcharacterAnchorEditorへ渡す）。characterInputTrackerとcharacterViewWiringへ渡す
+    const characterAnchorSelectTool = new CharacterAnchorSelectTool({
+        getParts: () => characterPartEditor.getParts(),
+        characterAnchorEditor,
+        selection: characterPartSelection,
+        isCharacterAnchorLinksVisible: () => displayState.isCharacterAnchorLinksVisible(),
+        resolveArt: (id) => canvasArtCache.resolve(id),
+        getUnitSnapStep: () => unitSnapSettings.getActiveStep(),
+        hitTolerancePx: inputTracker.hitTolerance
+    });
     const characterInputTracker = new CharacterInputTracker(characterCanvas, characterViewTransform, {
         isActive: () => editorModeState.isCharacter(),
         resolveCursorValue: (scene, baseCursor) => cursorSpriteWiring.resolveCursor(scene, baseCursor),
@@ -1941,7 +1952,8 @@ document.addEventListener('DOMContentLoaded', () => {
         previewPartTransform: (changes) => characterPartEditor.previewPartTransform(changes),
         endPartTransform: () => characterPartEditor.endPartTransform(),
         cancelPartTransform: () => characterPartEditor.cancelPartTransform(),
-        applyPartTransformValues: (changes) => characterPartEditor.applyTransformValues(changes)
+        applyPartTransformValues: (changes) => characterPartEditor.applyTransformValues(changes),
+        characterAnchorSelectTool
     });
     const characterCursorTracker = new CanvasCursorTracker(characterCanvas, {
         getScreenPoint: (event) => characterInputTracker.getScreenCoordinate(event),
@@ -1966,7 +1978,8 @@ document.addEventListener('DOMContentLoaded', () => {
         selection: characterPartSelection,
         partOverlayColors,
         characterAnchorEditor,
-        characterAnchorColors
+        characterAnchorColors,
+        characterAnchorSelectTool
     });
 
     // 右のパネルの列（「キャラクター」「キャンバス」「パーツ」の3枚）。名前・案内の同期はCharacterViewWiringが行うので、ここでは重ねて同期しない。
@@ -2057,13 +2070,13 @@ document.addEventListener('DOMContentLoaded', () => {
     // toggleCharacterAnchorLinks（L）はキャラクターエディタだけで、アンカーから親への点線の表示（displayState）を切り替える。
     // 選択・複製・削除・重なり順・矢印キーの実体は、選択（selectAll・invertSelection・cancelの選択の解除）が characterInputTracker の口、
     // 複製・削除・重なり順・矢印キーが characterPartEditor の口（どちらも履歴・保存への記録はcharacterPartEditorだけが行い、選択だけの変化は記録しない）。
-// 複製・削除・矢印キー（メニューの「削除」も）は、先に characterAnchorEditor の口（選んでいるアンカーの複製・削除・移動。選んでいないときはfalse）を呼び、falseのときだけパーツの口へ進む
-// （アンカーとパーツは同時に選ばない。反転・重なり順はアンカーを選んでいる間はパーツの選択が空なので何もしない）。
+    // 複製・削除・矢印キー（メニューの「削除」も）は、先に characterAnchorEditor の口（選んでいるアンカーの複製・削除・移動。選んでいないときはfalse）を呼び、falseのときだけパーツの口へ進む
+    // （アンカーとパーツは同時に選ばない。反転・重なり順はアンカーを選んでいる間はパーツの選択が空なので何もしない）。
     // flipHorizontal・flipVerticalは、選んでいて表示しているパーツの反転（characterInputTracker.flipSelection。1枚は原点、複数は全体の外枠の中心。メニューも同じ経路）。
-    // cancelは、キャンバスの拡大縮小・回転のドラッグの取りやめ（characterInputTracker.cancelTransformDrag。引き始めに戻して記録しない）、無ければ引いて置く進行（characterPartDrag）の取りやめ、
-    // 無ければパーツの一覧の行のドラッグの取りやめ、無ければパーツの選択の解除（cancelの口はメニューを開いている間にEscで閉じるためにも要る）。
-    // isCancelableDragは、キャンバスの拡大縮小・回転のドラッグと、引いて置く進行とパーツの一覧の行のドラッグだけ（選択の解除はEscで中断するドラッグではない。キャンバスのパーツを引く・範囲選択のドラッグ中はEscを受けない）
-    // isDraggingは、キャラクターのキャンバスのドラッグ（characterInputTracker.isDragging()が返す、画面の移動・パーツを引く・範囲選択。閾値以前を含む）と、キャラクターの列の境目のドラッグ、
+    // cancelは、キャンバスの拡大縮小・回転のドラッグの取りやめ（characterInputTracker.cancelTransformDrag。引き始めに戻して記録しない）、無ければアンカーを引くドラッグの取りやめ（characterInputTracker.cancelCharacterAnchorDrag。引き始めに戻して記録しない）、
+    // 無ければ引いて置く進行（characterPartDrag）の取りやめ、無ければパーツの一覧の行のドラッグの取りやめ、無ければパーツ・アンカーの選択の解除（characterInputTracker.clearSelection。cancelの口はメニューを開いている間にEscで閉じるためにも要る）。
+    // isCancelableDragは、キャンバスの拡大縮小・回転・アンカーを引くドラッグと、引いて置く進行とパーツの一覧の行のドラッグだけ（選択の解除はEscで中断するドラッグではない。キャンバスのパーツを引く・範囲選択のドラッグ中はEscを受けない）
+    // isDraggingは、キャラクターのキャンバスのドラッグ（characterInputTracker.isDragging()が返す、画面の移動・パーツを引く・範囲選択・アンカーを引く。閾値以前を含む）と、キャラクターの列の境目のドラッグ、
     // 行を引いて置く進行、パーツの一覧の行のドラッグ。この同じ1つを、
     // キャラクターのKeyboardShortcuts・MenuBarWiringと、モードの切り替えの受理（isCharacterDragging）へ渡す（ベクターエディタの側は上のshortcutActions.isDragging）
     const characterShortcutActions = {
@@ -2104,7 +2117,7 @@ document.addEventListener('DOMContentLoaded', () => {
         nudgeSelection: (delta) => characterAnchorEditor.nudgeSelectedCharacterAnchor(delta) || characterPartEditor.nudgeSelected(delta),
         flipHorizontal: () => characterInputTracker.flipSelection(PART_FLIP_AXIS.HORIZONTAL),
         flipVertical: () => characterInputTracker.flipSelection(PART_FLIP_AXIS.VERTICAL),
-        cancel: () => characterInputTracker.cancelTransformDrag() || characterPartDrag.cancel() || characterPartListWiring.cancelRowDrag() || characterInputTracker.clearSelection(),
+        cancel: () => characterInputTracker.cancelTransformDrag() || characterInputTracker.cancelCharacterAnchorDrag() || characterPartDrag.cancel() || characterPartListWiring.cancelRowDrag() || characterInputTracker.clearSelection(),
         undo: () => characterPartEditor.undo(),
         redo: () => characterPartEditor.redo(),
         toggleBackground: shortcutActions.toggleBackground,
