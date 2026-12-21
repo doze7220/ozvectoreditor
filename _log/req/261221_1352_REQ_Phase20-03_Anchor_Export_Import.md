@@ -8,8 +8,10 @@
 2. 以下の【実装要件】を満たすための高度なアーキテクチャ設計と作業計画を立案し、AIがハルシネーションを起こさない適切なスコープを持つ細かなタスクリストを構築すること。またその際に、開発資料に更新・追加すべき設計や責務の変更がある場合は、作成する作業計画書（RES）内の『関連フォルダと論理クラス』『開発資料（`PROJECT_ARCHITECTURE.md`）の更新予定』項目にそれらをリストアップしておくこと。
    * **最初に、ファイルのデータの形と版の判断を計画書に書くこと**：(1) キャラクターファイルのデータに足す`anchors`の形（【要件1】）。(2) キャラクターファイルの版（`CHARACTER_MODULE_FORMAT_VERSION`）を上げるかを、その JSDoc の「版を上げない足し方／上げる足し方」の基準で判断した結果と理由。(3) キャラ全体の位置と角度を、どこで、どの口で求めるか（エディタの画面と同じ計算を通すこと。import の表の向き）。
    * **次に、読み込みでファイルのパーツの番号を新しいパーツへ対応させる方法を計画書に書くこと**：ファイルの`parts`の要素は、読めずに捨てる物がある（`CharacterModuleExporter.readModuleText`の`droppedCount`、`readFilePart`が`null`を返す物）。アンカーの親の番号は、捨てる前のファイルの`parts`の番号で書くので、捨てた後の番号とずれないようにする。
+   * **あわせて、読み込んだアンカーの識別子をどこで、どの口で振るかを計画書に書くこと**（【要件2】の識別子の項）。識別子の形（`anchor-…`）は、アンカーの識別子の持ち主（`js/edit/CharacterAnchorEditor.js`の`#issueCharacterAnchorId`。今は private）の外で書かない。
 3. 計画を出力する前に内部で自己監査を行い、ルール・開発資料の責務違反がないか確認して計画を純化すること。（※監査プロセスのテキスト出力は不要）確認する違反は次のとおり。
-   * パーツの変換の式（`computePartTransform`とその点への当て方）や、前の作業で作ったアンカーのキャラ全体の値・相対の値の計算・名前の決まり・「親が今のパーツに無いアンカーは原点の子として扱う」の判定を、書き写すこと（判定の持ち主は`js/core/CharacterAnchorRules.js`）。
+   * パーツの変換の式（`computePartTransform`とその点への当て方）や、前の作業で作ったアンカーのキャラ全体の値・相対の値の計算・名前の決まり・「親が今のパーツに無いアンカーは原点の子として扱う」の判定を、書き写すこと（判定の持ち主は`js/core/CharacterAnchorRules.js`の`findCharacterAnchorParentPart`。名前の決まりの持ち主は`js/core/CharacterAnchorNameRules.js`。ファイルから読んだ名前の検査も、これの`isValidCharacterAnchorName`・`hasCharacterAnchorName`を使う）。
+   * パーツやアンカーの識別子の形（`part-…`・`anchor-…`）を、持ち主（パーツは`js/edit/CharacterPartEditor.js`、アンカーは`js/edit/CharacterAnchorEditor.js`）の外で書くこと。
    * キャラクターのアンカーを指す名前（関数・メソッド・変数・定数・知らせの文のキー）が、開発資料の用語の使い分け「アンカー」の決まり（`CharacterAnchor`・`characterAnchor`・`CHARACTER_ANCHOR`・`character-anchor`のどれかを含める。例外は中身のキーとキャラクターファイルのデータのキー`anchors`）に合わないこと。
    * キャラクターファイルの形（識別子・版・データのキー・JSの形）を、持ち主（`js/io/CharacterModuleExporter.js`）の外で書くこと。キャラクターの中身の形とアンカーの値の読み取り・既定の値を、持ち主（前の作業で決めた所。`js/io/CharacterSerializer.js`か、前の作業が開発資料に書いた持ち主）の外で書くこと。
    * 書き出したキャラクターファイルの`draw(ctx)`・`bounds`を変えること（アンカーは描かず、外枠に入れない）。
@@ -20,7 +22,7 @@
 
 ## 【関係する範囲】
 * 関係する:
-  * 前の2つの作業で作ったアンカーのファイルと、前の作業で直したファイル（【前提】を参照。先頭の責務定義で探す）：アンカーの値の形と読み取り（`js/io/CharacterSerializer.js`の`CharacterAnchor`・`createCharacterAnchor`・記録の読み取り）、アンカーの計算の規則（`js/core/CharacterAnchorRules.js`。読むだけ）、名前の決まり（前の作業で置いた所）。読むのは、アンカーの値の形・読み取り・キャラ全体の値と相対の値を求める口・親が無いアンカーの判定・名前の決まりの範囲だけ。
+  * 前の2つの作業で作ったアンカーのファイルと、前の作業で直したファイル（【前提】を参照。先頭の責務定義で探す）：アンカーの値の形と読み取り（`js/io/CharacterSerializer.js`の`CharacterAnchor`・`createCharacterAnchor`・記録の読み取り）、アンカーの計算の規則（`js/core/CharacterAnchorRules.js`。読むだけ）、名前の決まり（`js/core/CharacterAnchorNameRules.js`。読むだけ）、識別子の発行（`js/edit/CharacterAnchorEditor.js`の`#issueCharacterAnchorId`、`js/edit/CharacterPartEditor.js`の`createPartIdIssuer`）。読むのは、アンカーの値の形・読み取り・キャラ全体の値と相対の値を求める口・親が無いアンカーの判定・名前の決まり・識別子の発行の範囲だけ。
   * キャラクターファイルの形と読み取り（`js/io/CharacterModuleExporter.js`）、キャラクターの中身の形と読み取り（`js/io/CharacterSerializer.js`）、パーツの変換（`js/core/CharacterPartRules.js`。読むだけ）。
   * 書き出しの手順と規則（`js/edit/CharacterExporter.js`・`js/edit/CharacterExportRules.js`）、読み込みの手順と規則（`js/edit/CharacterImporter.js`・`js/edit/CharacterCanvasRules.js`）、開く・知らせ（`js/edit/CharacterFileOperations.js`・`js/palette/CharacterPalette.js`の知らせの文）、書き出していない変更の印（`js/edit/CharacterMarkRules.js`・`js/edit/CharacterExportMarks.js`）、ファイルの中身の判別（`js/io/FileContentReader.js`。読むだけ）。
   * `js/main.js`（生成・注入。直すときだけ）。
@@ -31,8 +33,11 @@
 * **前の作業でできている前提のもの**（着手の時点で違っていたら、懸念事項に書いて止める）：
   * キャラクターの中身に、アンカーの並び（中身のキー`anchors`）がある。アンカー（`CharacterSerializer`の`CharacterAnchor`）は、識別子`id`・名前`name`・親`parentId`（パーツの識別子か、原点の`null`）・親からの相対の位置`x`・`y`（親のパーツの元のキャンバスの座標）と角度`angle`（度。親のパーツの向きからの角度）を持ち、保存される。並びの順が、同じ親の中の一覧の行の順（置いた順）。前に保存したキャラクター（アンカーの無い物）も開ける。新しいアンカーの値は`createCharacterAnchor`で作る（既定の値の持ち主）。
   * 親のパーツの値から、アンカーのキャラ全体の位置と角度を求める口（`CharacterAnchorRules`の`resolveCharacterAnchorPose`・`toCharacterAnchorWorldPose`。エディタの画面・オプションバーの全体の欄と同じ口）と、その逆（キャラ全体の値と親から、相対の値を求める口`toCharacterAnchorRelativePose`）がある。角度は度で、画面で時計回りが正、0度は右向き、-180より大きく180以下。左右反転したパーツのアンカーは、向きも鏡写しになる。
-  * 「親が今のパーツに無い（`parentId`が`null`、または今のパーツの並びにその識別子が無い）アンカーは原点の子として扱う」の判定は、`CharacterAnchorRules`が1か所で持ち、`export`している（一覧の規則もそれを呼ぶ）。
-  * アンカーの名前の決まり（半角の英字か`_`で始まり、半角の英数字と`_`だけ、1〜64文字、`__proto__`は使えない、同じキャラの中で重ならない。大文字と小文字は別）が、状態を持たない関数として1か所にある。置いたばかりの名前は`anchor1`・`anchor2`…。
+  * 「親が今のパーツに無い（`parentId`が`null`、または今のパーツの並びにその識別子が無い）アンカーは原点の子として扱う」の判定は、`CharacterAnchorRules`の`findCharacterAnchorParentPart(parts, parentId)`が1か所で持ち、`export`している（親が無ければ`null`、あればそのパーツ。一覧・選ぶ・付け直す・欄・複製はこれを呼ぶ）。
+  * アンカーの名前の決まり（半角の英字か`_`で始まり、半角の英数字と`_`だけ、1〜64文字、`__proto__`は使えない、同じキャラの中で重ならない。大文字と小文字は別）は、`js/core/CharacterAnchorNameRules.js`が状態を持たない関数として1か所で持つ（何も import しない）：`isValidCharacterAnchorName(name)`（文字・長さ・`__proto__`）、`hasCharacterAnchorName({ anchors, name, exceptCharacterAnchorId })`（同じ名前があるか）、`CHARACTER_ANCHOR_NAME_MAX_LENGTH`（64）。`io/`からは import でき、`edit/`からは import できない（`edit/ → core/`は表の「出元だけ」の物だけ。`edit/`へは`main.js`が注入で渡す）。置いたばかりの名前は`anchor1`・`anchor2`…。
+  * アンカーの複製がある。置く・動かす・回す・名前を変える・付け直す・複製する・消すは、どれもキャラクターの中身のアンカーの並びを書き換える（書く所は`CharacterPartEditor`の`commitCharacterAnchors`・`deleteSelected`）。
+  * 識別子：パーツの識別子は`part-…`で、`CharacterPartEditor`が発行する（ファイルからの読み込みでは`createPartIdIssuer()`が返す関数で振る。今のパーツとの重なりは見ない）。アンカーの識別子は`anchor-…`で、`CharacterAnchorEditor`の`#issueCharacterAnchorId`（private）が、今のパーツとアンカーの識別子を避けて発行する。パーツの採番はアンカーの識別子を見ず、重ならないのは接頭辞が違うことに頼っている（同メソッドの JSDoc）。
+  * 識別子が重ならない前提の所：記録の読み取り（`CharacterSerializer`の`readRecord`。内部の`readCharacterAnchors`）は、パーツの識別子か前のアンカーと同じ識別子のアンカーを、知らせずに捨てる。一覧（`CharacterPartListPanel.getSelectedRowIds`）は、パーツとアンカーの識別子を同じ並びに混ぜて返す。
   * 親のパーツが無くなったアンカーは、画面の上の位置と向きを保って原点の子になる。隠したパーツのアンカーも、画面に出る。
 * 今の実装：
   * キャラクターファイルは、`const characterData = <1行のJSON>;`の行を持つESモジュールで、既定の export は`{ ...characterData, bounds, draw }`。データは`format`・`formatVersion`・`parts`（後ろほど手前。隠したパーツ・絵が無いパーツも入る）。ファイルのパーツには識別子が無い（読み込みで新しい識別子を振る）。データのキーを書く所・読む所は`CharacterModuleExporter`の`#toDataPart`・`#fromDataPart`、版の基準と足し方は`CHARACTER_MODULE_FORMAT_VERSION`の JSDoc にある。読む側は、最上位と`parts[]`の知らないキーを無視する。
@@ -57,16 +62,17 @@
     *  値は、保存したキャラを読むときと同じ決まりで読む：角度は-180より大きく180以下にそろえ、壊れた数は既定の値（位置0・角度0）にする。この直しは知らせない。
     *  名前が名前の決まりに合わない・前のアンカーと同じ名前のアンカーは捨て、捨てた数を知らせる（今のパーツの「読めずに捨てた」知らせと同じ`characterReadIncomplete`の形で、パーツとは分けた文にする）。`anchors`がオブジェクトでないときは、アンカーが無いとして読み、知らせない。
     *  アンカーを持たない、この作業より前に書き出したキャラクターファイルも、今までどおり開ける（アンカーが無いキャラになる）。
+    *  読み込んだアンカーには、新しい識別子を振る（ファイルにはアンカーの識別子を書かない）。同じキャラクターのパーツの識別子とも、ほかのアンカーの識別子とも重ならない（重なると、保存したキャラを開き直したときに記録の読み取りがそのアンカーを知らせずに捨て、一覧の選んでいる行も取り違えるため）。識別子の形は持ち主（`CharacterAnchorEditor`）の外で書かない。どこで、どの口で振るか（例：持ち主にパーツの`createPartIdIssuer`と同じ形の発行の口を足し、`main.js`が注入する）は計画書で決める。
     *  ファイルで既存のキャラクターを上書きするときも、アンカーはファイルの物になる（中身のパーツと同じく作り直す。ファイルにアンカーが無ければアンカーの無いキャラになり、上書き前のアンカーは残さない）。
 *   **要件3: 書き出していない変更の印**
-    *  アンカーを置く・動かす・回す・名前を変える・付け直す・消すと、キャラクターに書き出していない変更の`*`が付き、書き出すと消える。取り消して書き出した時点に戻ると消える。
+    *  アンカーを置く・動かす・回す・名前を変える・付け直す・複製する・消すと、キャラクターに書き出していない変更の`*`が付き、書き出すと消える。取り消して書き出した時点に戻ると消える。
     *  アンカーの無いキャラクターの印は、今までと変わらない（この作業の前に書き出したキャラクターに、アップデートだけで`*`が付かない）。
 *   **要件4: 版**
     *  キャラクターファイルの版を上げるかは、`CHARACTER_MODULE_FORMAT_VERSION`の JSDoc の基準で判断し、理由を計画書に書く。上げるなら、その JSDoc の手順（旧版の読み取り）に従い、前の版のファイルが今までどおり開けることを確かめる。
 *   **要件5: 自動テスト**
     *  書き出したデータの`anchors`の形・並び・空の`{}`。`x`・`y`・`angle`が、エディタのキャラ全体の値と一致すること（親が原点・動かした・回した・縦横で違う倍率・左右反転・隠した・絵が無いパーツ）。`parent`の番号が`parts`の並びと合うこと。
     *  `draw(ctx)`の描き方と`bounds`が、アンカーの有無で変わらないこと（今の一致テスト・焼き付けの条件のテストが通ること）。
-    *  書き出して読み込むと同じアンカー（名前・親・相対の値・並び）に戻ること。読めないパーツがあって番号がずれるとき、親が見つからないアンカーが`x`・`y`・`angle`で原点の子になること、名前の合わないアンカー・同じ名前のアンカーを捨てて数を知らせること、`anchors`の無いファイル・前の版のファイルが開けること。
+    *  書き出して読み込むと同じアンカー（名前・親・相対の値・並び）に戻ること。読めないパーツがあって番号がずれるとき、親が見つからないアンカーが`x`・`y`・`angle`で原点の子になること、名前の合わないアンカー・同じ名前のアンカーを捨てて数を知らせること、`anchors`の無いファイル・前の版のファイルが開けること。読み込んだアンカーの識別子が、同じキャラクターのパーツの識別子ともほかのアンカーとも重ならず、読み込んだ中身を記録の読み取り（`CharacterSerializer`の`readRecord`）に通してもアンカーが減らないこと。
     *  書き出していない変更の印：アンカーだけを変えると付くこと、アンカーの無いキャラクターの指紋が今と同じ文字列のままであること。
     *  `node --test`が全件合格し、`node tools/check-rules.js`が通る。
 
@@ -92,7 +98,7 @@ AIが作成する計画書（RES）のタスクリストには、全実装タス
 *   **タスクごとの監査のあり／なし** : 各タスクに「監査: あり／なし」を付ける（RES テンプレートのタスクの欄）。あり：ロジックの変更・データや保存の形の変更・新しい仕組み・ファイルをまたぐ変更・迷うもの。なし：設定の値・表への行の追加・文言・コメント・資料の反映など、判断の要らない変更。「なし」のタスクも、全タスクの後の通しの監査で見られる。
 *   **アーキテクチャの維持** : 外部フレームワーク・外部ライブラリを導入しない Vanilla JS の原則を維持すること。
 *   **命名** : キャラクターのアンカーを指す名前は、開発資料の用語の使い分け「アンカー」の決まりに従い、`CharacterAnchor`・`characterAnchor`・`CHARACTER_ANCHOR`・`character-anchor`のどれかを含める（例外は中身のキーと、キャラクターファイルのデータのキー`anchors`）。パスの点（`isSmoothAnchor`・`retractAnchorAt`）と一覧の`Shift`の起点（`anchorId`・`getAnchorId`）を、この意味で使わない。
-*   **大きいファイルに積み増さない** : `js/main.js`（2297行）・`js/edit/CharacterLibrary.js`（1361行）は、すでに大きい。書き出し・読み込みの手順・規則をこれらに書かない。`main.js`に足すのは注入の数行だけ。`CharacterLibrary`は変えない前提で、変える必要が出たら懸念事項に書いて止める。
+*   **大きいファイルに積み増さない** : `js/main.js`（2335行）・`js/edit/CharacterLibrary.js`（1361行）は、すでに大きい。書き出し・読み込みの手順・規則をこれらに書かない。`main.js`に足すのは注入の数行だけ。`CharacterLibrary`は変えない前提で、変える必要が出たら懸念事項に書いて止める。
 *   **書き出したJSの安全** : 名前は、データのJSONの文字列とキーにだけ入り、コードとして解釈されない（今の組み立ての決まり）。データの宣言の行の形（`extractCharacterDataText`が頼る形）を変えない。
 *   **ソースのコメント** : 決まりとその理由・書き足す手順は、ソースのコメントに書く（`anchors`の形はデータのキーの持ち主の JSDoc、足し方は`CHARACTER_MODULE_FORMAT_VERSION`の JSDoc の「ここで直す所」）。開発資料には書かない（開発資料の記載基準）。REQ・RES・Phaseの番号をソースに書かない。
 *   **テストのためにソースを変えない** : `export`の追加・private の公開・処理の切り出しを、テストのためだけに行わない。
