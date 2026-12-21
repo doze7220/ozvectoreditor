@@ -26,6 +26,9 @@ export class CharacterAnchorTool {
     /** @type {number} */
     #hitTolerancePx;
 
+    /** @type {() => (Object|null)} */
+    #getSelectedCharacterAnchor;
+
     /** @type {(placement: import('./CharacterAnchorRules.js').CharacterAnchorPlacement) => boolean} */
     #placeCharacterAnchor;
 
@@ -36,14 +39,16 @@ export class CharacterAnchorTool {
      * @param {(canvasId: string) => import('./CanvasArtRules.js').CanvasArt} [deps.resolveArt] キャンバスの識別子から絵の控えを引く（無ければ`placeAt`は何もしない）
      * @param {() => (number|null)} [deps.getUnitSnapStep] 今効いているスナップの刻みの照会（`null`＝丸めない）
      * @param {number} [deps.hitTolerancePx] パーツの当たりの許容誤差（画面上のpx）
+     * @param {() => (Object|null)} [deps.getSelectedCharacterAnchor] 選んでいるアンカーの照会（`CharacterAnchorEditor.getSelectedCharacterAnchor`。省くと選んでいない扱い）。あれば親はそのアンカーの親になる
      * @param {(placement: import('./CharacterAnchorRules.js').CharacterAnchorPlacement) => boolean} deps.placeCharacterAnchor 置く口（`CharacterAnchorEditor.placeCharacterAnchor`）
      */
-    constructor({ getParts, selection, resolveArt, getUnitSnapStep, hitTolerancePx, placeCharacterAnchor }) {
+    constructor({ getParts, selection, resolveArt, getUnitSnapStep, hitTolerancePx, getSelectedCharacterAnchor, placeCharacterAnchor }) {
         this.#getParts = getParts;
         this.#selection = selection;
         this.#resolveArt = typeof resolveArt === 'function' ? resolveArt : null;
         this.#getUnitSnapStep = typeof getUnitSnapStep === 'function' ? getUnitSnapStep : () => null;
         this.#hitTolerancePx = Number.isFinite(hitTolerancePx) ? hitTolerancePx : 0;
+        this.#getSelectedCharacterAnchor = typeof getSelectedCharacterAnchor === 'function' ? getSelectedCharacterAnchor : () => null;
         this.#placeCharacterAnchor = placeCharacterAnchor;
     }
 
@@ -68,6 +73,7 @@ export class CharacterAnchorTool {
             activeStep: this.#getUnitSnapStep(),
             ctrl,
             tolerancePx: this.#hitTolerancePx,
+            selectedCharacterAnchor: this.#getSelectedCharacterAnchor(),
         });
         return this.#placeCharacterAnchor(placement) === true;
     }

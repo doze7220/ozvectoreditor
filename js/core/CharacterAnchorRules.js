@@ -163,7 +163,9 @@ export function listCharacterAnchorMarks({ anchors, parts }) {
 }
 
 /**
- * 置くときの親を決める。選んでいるパーツ（隠したもの・絵が無いものも含む）を並びの順に取り出し、
+ * 置くときの親を決める。優先は、選んでいるアンカー → 選んでいるパーツ → 原点（パーツとアンカーは同時に選ばれないので順は1つに決まる）。
+ * 選んでいるアンカーがあれば、その親（`findCharacterAnchorParentPart`。親が今のパーツに無ければ原点＝`null`）を親にし、選んでいるパーツは見ない。
+ * 選んでいるアンカーが無ければ、選んでいるパーツ（隠したもの・絵が無いものも含む）を並びの順に取り出し、
  * 0枚なら原点（`null`）、1枚ならそのパーツ、2枚以上なら選んでいるパーツの中だけを `findPartAt` で手前から調べ（クリックした所に絵があるもののうち一番手前）、当たればそのパーツ、当たらなければ選んでいるパーツのうち一番手前（並びの最後）。
  * 表示しているパーツだけが当たり、`empty`・`missing` は印の四角で当たる（画面の選択の当たりの決まりのまま）。
  * 形の持ち主は `io/CharacterSerializer` の `CharacterPart`（表の都合で型参照しない）。
@@ -174,9 +176,13 @@ export function listCharacterAnchorMarks({ anchors, parts }) {
  * @param {{x: number, y: number}} args.point クリックした所（丸める前のキャラクターの座標）
  * @param {number} args.viewScale 表示倍率（正の数）
  * @param {number} args.tolerancePx 当たりの許容誤差（画面上のpx）
+ * @param {{parentId: (string|null)}|null} [args.selectedCharacterAnchor] 選んでいるアンカー（省くと `null`＝選んでいない）
  * @returns {Object|null} 親のパーツ（`parts` の要素そのもの）。原点なら `null`
  */
-export function resolveCharacterAnchorParent({ parts, isSelected, resolveArt, point, viewScale, tolerancePx }) {
+export function resolveCharacterAnchorParent({ parts, isSelected, resolveArt, point, viewScale, tolerancePx, selectedCharacterAnchor = null }) {
+    if (selectedCharacterAnchor !== null && selectedCharacterAnchor !== undefined) {
+        return findCharacterAnchorParentPart(parts, selectedCharacterAnchor.parentId);
+    }
     const selected = pickSelectedParts(parts, isSelected);
     if (selected.length === 0) {
         return null;
@@ -202,11 +208,12 @@ export function resolveCharacterAnchorParent({ parts, isSelected, resolveArt, po
  * @param {number|null} args.activeStep 今効いているスナップの刻み（`null`＝OFF）
  * @param {boolean} args.ctrl `Ctrl` を押しているか
  * @param {number} args.tolerancePx 当たりの許容誤差（画面上のpx）
+ * @param {{parentId: (string|null)}|null} [args.selectedCharacterAnchor] 選んでいるアンカー（省くと `null`。あれば親はその親になる）
  * @returns {CharacterAnchorPlacement} 親と相対の値
  */
-export function resolveCharacterAnchorPlacement({ parts, isSelected, resolveArt, world, viewScale, activeStep, ctrl, tolerancePx }) {
+export function resolveCharacterAnchorPlacement({ parts, isSelected, resolveArt, world, viewScale, activeStep, ctrl, tolerancePx, selectedCharacterAnchor = null }) {
     const point = resolvePartDropPoint({ world, viewScale, activeStep, ctrl });
-    const parent = resolveCharacterAnchorParent({ parts, isSelected, resolveArt, point: world, viewScale, tolerancePx });
+    const parent = resolveCharacterAnchorParent({ parts, isSelected, resolveArt, point: world, viewScale, tolerancePx, selectedCharacterAnchor });
     const relative = toCharacterAnchorRelativePose(parent, { x: point.x, y: point.y, angle: 0 });
     if (!parent || !relative) {
         return { parentId: null, x: point.x, y: point.y, angle: 0 };

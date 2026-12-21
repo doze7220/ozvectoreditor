@@ -1918,6 +1918,7 @@ document.addEventListener('DOMContentLoaded', () => {
         resolveArt: (id) => canvasArtCache.resolve(id),
         getUnitSnapStep: () => unitSnapSettings.getActiveStep(),
         hitTolerancePx: inputTracker.hitTolerance,
+        getSelectedCharacterAnchor: () => characterAnchorEditor.getSelectedCharacterAnchor(),
         placeCharacterAnchor: (placement) => characterAnchorEditor.placeCharacterAnchor(placement)
     });
     const characterInputTracker = new CharacterInputTracker(characterCanvas, characterViewTransform, {

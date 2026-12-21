@@ -280,6 +280,31 @@ describe('resolveCharacterAnchorParent', () => {
         const result = resolveCharacterAnchorParent({ ...args(parts, ['a', 'b'], { x: 0, y: 0 }), resolveArt: () => MISSING_ART });
         assert.equal(result, parts[0]);
     });
+
+    it('選んでいるアンカーの親がパーツなら、そのパーツ（選んでいるパーツは見ない）', () => {
+        const parts = [part('a', { x: 0 }), part('b', { x: 1000 })];
+        const selectedCharacterAnchor = anchor('n1', 'b', 0, 0, 0);
+        assert.equal(resolveCharacterAnchorParent({ ...args(parts, [], { x: 0, y: 0 }), selectedCharacterAnchor }), parts[1]);
+        assert.equal(resolveCharacterAnchorParent({ ...args(parts, ['a'], { x: 0, y: 0 }), selectedCharacterAnchor }), parts[1]);
+    });
+
+    it('選んでいるアンカーの親が原点なら、原点', () => {
+        const parts = [part('a')];
+        const selectedCharacterAnchor = anchor('n1', null, 5, 5, 0);
+        assert.equal(resolveCharacterAnchorParent({ ...args(parts, ['a'], { x: 0, y: 0 }), selectedCharacterAnchor }), null);
+    });
+
+    it('選んでいるアンカーの親が今のパーツに無ければ、原点', () => {
+        const parts = [part('a')];
+        const selectedCharacterAnchor = anchor('n1', 'gone', 5, 5, 0);
+        assert.equal(resolveCharacterAnchorParent({ ...args(parts, ['a'], { x: 0, y: 0 }), selectedCharacterAnchor }), null);
+    });
+
+    it('選んでいるアンカーが null・省略なら今までどおり選んでいるパーツ', () => {
+        const parts = [part('a'), part('b')];
+        assert.equal(resolveCharacterAnchorParent({ ...args(parts, ['a'], { x: 0, y: 0 }), selectedCharacterAnchor: null }), parts[0]);
+        assert.equal(resolveCharacterAnchorParent(args(parts, ['b'], { x: 0, y: 0 })), parts[1]);
+    });
 });
 
 describe('resolveCharacterAnchorPlacement', () => {
@@ -318,6 +343,21 @@ describe('resolveCharacterAnchorPlacement', () => {
         assert.equal(result.parentId, 'b');
         // 丸めた点は x=100（b の相対 0）
         near(result.x, 0);
+    });
+
+    it('選んでいるアンカーがあれば、その親からの相対の値（置いた所に出る）', () => {
+        const parts = [part('p', { x: 100, y: 50, rotation: 90, scaleX: 2, scaleY: 2 })];
+        const selectedCharacterAnchor = anchor('n1', 'p', 1, 2, 3);
+        const result = resolveCharacterAnchorPlacement({ ...base, parts, isSelected: () => false, world: { x: 100, y: 90 }, selectedCharacterAnchor });
+        assert.equal(result.parentId, 'p');
+        nearPose(toCharacterAnchorWorldPose(parts[0], result), { x: 100, y: 90, angle: 0 });
+    });
+
+    it('選んでいるアンカーの親が原点なら、選んでいるパーツがあっても原点の子', () => {
+        const parts = [part('p', { x: 100 })];
+        const selectedCharacterAnchor = anchor('n1', null, 1, 2, 3);
+        const result = resolveCharacterAnchorPlacement({ ...base, parts, isSelected: () => true, world: { x: 123.4, y: 56.7 }, selectedCharacterAnchor });
+        assert.deepEqual(result, { parentId: null, x: 123.4, y: 56.7, angle: 0 });
     });
 });
 

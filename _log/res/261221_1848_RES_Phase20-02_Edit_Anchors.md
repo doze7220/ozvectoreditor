@@ -335,7 +335,7 @@
         *   `main.js`：`selection: characterPartSelection`・`duplicateOffset: PASTE_OFFSET_STEP`・`resolveCharacterAnchorRename`・`resolveCharacterAnchorDuplicateName`・`resolveCharacterAnchorOffset` の注入（import を足す）。まだどこからも呼ばない口があってよい。
         *   テスト：設計16の該当の項（実物の `CharacterLibrary`・`CharacterPartEditor`・`HistoryManager`・`CharacterPartSelection` と本物の規則で組む）。
 
-*   [ ] タスク7: アンカーのツールの親に「選んでいるアンカーの親」を足す（`CharacterAnchorRules`・`CharacterAnchorTool`・`main.js`）
+*   [x] タスク7: アンカーのツールの親に「選んでいるアンカーの親」を足す（`CharacterAnchorRules`・`CharacterAnchorTool`・`main.js`）
     *   **監査** : あり（置くときの親の決まりの変更）
     *   **対象ファイル** :
         *   `./js/core/CharacterAnchorRules.js` :（更新）
@@ -517,7 +517,10 @@
 
 ### タスク7: アンカーのツールの親に「選んでいるアンカーの親」を足す（`CharacterAnchorRules`・`CharacterAnchorTool`・`main.js`）
 *   **作業内容** :
-    *   (未記入)
+    *   `CharacterAnchorRules`：`resolveCharacterAnchorParent`・`resolveCharacterAnchorPlacement` に省ける `selectedCharacterAnchor`（既定 `null`）を足した。あれば `findCharacterAnchorParentPart(parts, selectedCharacterAnchor.parentId)` を親にし（選んでいるパーツは見ない）、無ければ今までどおり。JSDoc に優先（選んでいるアンカー → 選んでいるパーツ → 原点）を書いた。
+    *   `CharacterAnchorTool`：注入 `getSelectedCharacterAnchor`（省ける。既定は `() => null`）を `selectedCharacterAnchor` として規則へ渡す。`main.js`：その注入1行（`characterAnchorEditor.getSelectedCharacterAnchor()`）。
+    *   テスト：`CharacterAnchorRules.test.js`（親がパーツ・原点・見つからない・`null`／省略、置く値）、`CharacterAnchorTool.test.js`（選んでいるアンカーの親に置く・原点・`null`）。
+    *   `node --test`（8079件 fail 0）・`node tools/check-rules.js`（違反 0）を通した。
 
 ### タスク8: 複製・削除・矢印キー・メニューの押せる／押せない（`main.js`・`CharacterMenuItemRules`・`KeyboardShortcuts`）
 *   **作業内容** :

@@ -13,7 +13,7 @@ const EMPTY_ART = Object.freeze({ kind: 'empty' });
  * @param {Object} [options]
  * @returns {{tool: CharacterAnchorTool, placed: Array<Object>}}
  */
-function createTool({ parts = [], selectedIds = [], resolveArt = () => EMPTY_ART, step = null, result = true } = {}) {
+function createTool({ parts = [], selectedIds = [], resolveArt = () => EMPTY_ART, step = null, result = true, selectedCharacterAnchor } = {}) {
     const placed = [];
     const tool = new CharacterAnchorTool({
         getParts: () => parts,
@@ -21,6 +21,7 @@ function createTool({ parts = [], selectedIds = [], resolveArt = () => EMPTY_ART
         resolveArt,
         getUnitSnapStep: () => step,
         hitTolerancePx: 4,
+        getSelectedCharacterAnchor: selectedCharacterAnchor === undefined ? undefined : () => selectedCharacterAnchor,
         placeCharacterAnchor: (placement) => {
             placed.push(placement);
             return result;
@@ -56,6 +57,27 @@ describe('CharacterAnchorTool', () => {
             assert.deepEqual(placed, [expected]);
             assert.equal(placed[0].parentId, 'p1');
         }
+    });
+
+    it('選んでいるアンカーがあれば、その親に置く（選んでいるパーツより先）', () => {
+        const part = (id, x) => ({ id, canvasId: 'c1', canvasName: 'c', visible: true, x, y: 0, rotation: 0, scaleX: 1, scaleY: 1, flipX: false, flipY: false });
+        const parts = [part('p1', 100), part('p2', 200)];
+        const selectedCharacterAnchor = { id: 'n1', parentId: 'p2', x: 0, y: 0, angle: 0 };
+        const { tool, placed } = createTool({ parts, selectedIds: ['p1'], selectedCharacterAnchor });
+        tool.placeAt({ world: { x: 250, y: 10 }, viewScale: 1, ctrl: false });
+        assert.deepEqual(placed, [{ parentId: 'p2', x: 50, y: 10, angle: 0 }]);
+    });
+
+    it('選んでいるアンカーの親が原点なら原点の子に置く', () => {
+        const { tool, placed } = createTool({ selectedCharacterAnchor: { id: 'n1', parentId: null, x: 0, y: 0, angle: 0 } });
+        tool.placeAt({ world: { x: 12, y: 34 }, viewScale: 1, ctrl: false });
+        assert.deepEqual(placed, [{ parentId: null, x: 12, y: 34, angle: 0 }]);
+    });
+
+    it('選んでいるアンカーの照会が null を返せば今までどおり', () => {
+        const { tool, placed } = createTool({ selectedCharacterAnchor: null });
+        tool.placeAt({ world: { x: 12, y: 34 }, viewScale: 1, ctrl: false });
+        assert.deepEqual(placed, [{ parentId: null, x: 12, y: 34, angle: 0 }]);
     });
 
     it('置く口が偽を返したら偽を返す', () => {
