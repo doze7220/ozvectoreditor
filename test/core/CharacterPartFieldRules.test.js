@@ -1,11 +1,13 @@
 /**
- * 責務: CharacterPartFieldRules（パーツの欄の表示・入力の受け付け・まとまりの出す判定）の振る舞いを検証する。
+ * 責務: CharacterPartFieldRules（パーツの欄の表示・入力の受け付け・パーツ／アンカーのまとまりの出す判定）の振る舞いを検証する。
  */
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     PART_FIELD,
     isPartFieldGroupVisible,
+    isCharacterAnchorFieldGroupVisible,
+    parsePartFieldNumber,
     formatPartFieldNumber,
     buildPartFieldView,
     resolvePartFieldInput,
@@ -29,6 +31,42 @@ describe('isPartFieldGroupVisible', () => {
         assert.equal(isPartFieldGroupVisible(OperationMode.SELECT), true);
         assert.equal(isPartFieldGroupVisible(OperationMode.PAN), false);
         assert.equal(isPartFieldGroupVisible(OperationMode.CREATE), false);
+    });
+
+    test('アンカーを選んでいるときは偽（第2引数を省けば偽の扱い）', () => {
+        assert.equal(isPartFieldGroupVisible(OperationMode.SELECT, true), false);
+        assert.equal(isPartFieldGroupVisible(OperationMode.SELECT, false), true);
+        assert.equal(isPartFieldGroupVisible(OperationMode.PAN, true), false);
+    });
+});
+
+describe('isCharacterAnchorFieldGroupVisible', () => {
+    test('選択のツールでアンカーを選んでいるときだけ真', () => {
+        assert.equal(isCharacterAnchorFieldGroupVisible(OperationMode.SELECT, true), true);
+        assert.equal(isCharacterAnchorFieldGroupVisible(OperationMode.SELECT, false), false);
+        assert.equal(isCharacterAnchorFieldGroupVisible(OperationMode.PAN, true), false);
+        assert.equal(isCharacterAnchorFieldGroupVisible(OperationMode.CREATE, true), false);
+    });
+
+    test('パーツのまとまりとはどの組でも同時に真にならず、選択のツールでは必ずどちらか', () => {
+        for (const mode of [OperationMode.SELECT, OperationMode.PAN, OperationMode.CREATE]) {
+            for (const selected of [true, false]) {
+                const part = isPartFieldGroupVisible(mode, selected);
+                const anchor = isCharacterAnchorFieldGroupVisible(mode, selected);
+                assert.equal(part && anchor, false);
+                assert.equal(part || anchor, mode === OperationMode.SELECT);
+            }
+        }
+    });
+});
+
+describe('parsePartFieldNumber', () => {
+    test('有限の数だけ数にし、空・数でない・有限でないは null', () => {
+        assert.equal(parsePartFieldNumber('1.5'), 1.5);
+        assert.equal(parsePartFieldNumber(' -2 '), -2);
+        for (const text of ['', '  ', 'abc', 'Infinity', 'NaN', null, undefined, 5]) {
+            assert.equal(parsePartFieldNumber(text), null);
+        }
     });
 });
 

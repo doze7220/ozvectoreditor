@@ -1,5 +1,5 @@
 /**
- * 責務: キャラクターエディタのオプションバーのパーツの欄（位置・角度・倍率・比率の鍵・反転）を出すか・出す内容・入力からパーツの値の変更を求める規則を、状態を持たない関数として提供する。
+ * 責務: キャラクターエディタのオプションバーのパーツ・アンカーの欄のまとまりを出すか、パーツの欄（位置・角度・倍率・比率の鍵・反転）の出す内容・入力からパーツの値の変更を求める規則を、状態を持たない関数として提供する。
  * import は `InputModes`・`CharacterPartValueRules`・`CharacterPartTransformRules`（7つの値の読み出しだけ）だけ。DOM・保存先・履歴を知らない。
  */
 
@@ -45,13 +45,26 @@ export const PART_FIELD = Object.freeze({
  */
 
 /**
- * キャラクターエディタのオプションバーのパーツの欄のまとまりを出すか。選択のツールのときだけ真。
- * まとまりの出す・隠すの唯一の判定（ベクターエディタのまとまりは `OptionBarGroupRules`）。
+ * キャラクターエディタのオプションバーのパーツの欄のまとまりを出すか。選択のツールで、アンカーを選んでいないときだけ真。
+ * この関数と `isCharacterAnchorFieldGroupVisible` の2つで、キャラクターエディタのまとまりの出す・隠すの唯一の判定
+ * （ベクターエディタのまとまりは `OptionBarGroupRules`）。
  * @param {string} mode 今働くツール（`OperationMode` の値）
+ * @param {boolean} [characterAnchorSelected] アンカーを選んでいるか（省けば偽）
  * @returns {boolean}
  */
-export function isPartFieldGroupVisible(mode) {
-    return mode === OperationMode.SELECT;
+export function isPartFieldGroupVisible(mode, characterAnchorSelected = false) {
+    return mode === OperationMode.SELECT && characterAnchorSelected !== true;
+}
+
+/**
+ * キャラクターエディタのオプションバーのアンカーの欄のまとまりを出すか。選択のツールで、アンカーを選んでいるときだけ真。
+ * `isPartFieldGroupVisible` と対で、キャラクターエディタのまとまりの出す・隠すの唯一の判定。
+ * @param {string} mode 今働くツール（`OperationMode` の値）
+ * @param {boolean} characterAnchorSelected アンカーを選んでいるか
+ * @returns {boolean}
+ */
+export function isCharacterAnchorFieldGroupVisible(mode, characterAnchorSelected) {
+    return mode === OperationMode.SELECT && characterAnchorSelected === true;
 }
 
 /**
@@ -106,10 +119,11 @@ export function buildPartFieldView(parts, aspectLocked) {
 
 /**
  * 文字列を有限の数にする。空・空白だけ・数でない・有限でないものは `null`。
+ * パーツの欄とアンカーの欄（`CharacterAnchorFieldRules`）の同じ受け付け。
  * @param {string} text 入力の文字列
  * @returns {number|null}
  */
-function parseFieldNumber(text) {
+export function parsePartFieldNumber(text) {
     if (typeof text !== 'string' || text.trim() === '') {
         return null;
     }
@@ -134,7 +148,7 @@ export function resolvePartFieldInput({ field, text, parts, aspectLocked }) {
     if (!Object.values(PART_FIELD).includes(field)) {
         return null;
     }
-    const input = parseFieldNumber(text);
+    const input = parsePartFieldNumber(text);
     if (input === null || parts.length === 0) {
         return null;
     }

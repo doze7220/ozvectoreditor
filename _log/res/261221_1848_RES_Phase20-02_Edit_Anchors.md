@@ -424,7 +424,7 @@
         *   二重定義の注記：`CharacterPartListPanel` の `CHARACTER_ANCHOR_NOTICE_MESSAGES` の JSDoc に「表のキー（知らせの種類）は `CharacterAnchorNameRules.CHARACTER_ANCHOR_NAME_PROBLEM` の値の写し。文言の中の決まりの説明は `CharacterAnchorNameRules.isValidCharacterAnchorName` の写し。変えるときは両方をそろえる」（手本は `js/palette/CharacterPalette.js` の `buildZipIncompleteMessage` の JSDoc）、`CharacterAnchorNameRules` の `CHARACTER_ANCHOR_NAME_PROBLEM` の JSDoc に「値を変えるときは一覧のパネルの知らせの表のキーもそろえる」、`isValidCharacterAnchorName` の JSDoc に「変えるときは一覧のパネルの知らせの文言もそろえる」を書く（設計5・設計14）。
         *   テスト：設計16の該当の項。
 
-*   [ ] タスク14: オプションバーのアンカーの欄の規則（`CharacterAnchorFieldRules` 新規・`CharacterPartFieldRules`）
+*   [x] タスク14: オプションバーのアンカーの欄の規則（`CharacterAnchorFieldRules` 新規・`CharacterPartFieldRules`）
     *   **監査** : あり（新しい規則・まとまりの出す・隠すの変更）
     *   **対象ファイル** :
         *   `./js/core/CharacterAnchorFieldRules.js` :（新規）
@@ -573,7 +573,9 @@
 
 ### タスク14: オプションバーのアンカーの欄の規則（`CharacterAnchorFieldRules` 新規・`CharacterPartFieldRules`）
 *   **作業内容** :
-    *   (未記入)
+    *   `CharacterPartFieldRules`：`isPartFieldGroupVisible(mode, characterAnchorSelected = false)`（選択のツールでアンカー未選択のとき真）、`isCharacterAnchorFieldGroupVisible(mode, characterAnchorSelected)` を足し、JSDoc に「2つで出す・隠すの1か所」と書いた。内部の `parseFieldNumber` を `parsePartFieldNumber` として export。先頭の責務定義を直した。
+    *   `CharacterAnchorFieldRules`（新規。import は `CharacterPartFieldRules`・`CharacterAnchorRules`・`CharacterPartValueRules`）：`CHARACTER_ANCHOR_FIELD`・`buildCharacterAnchorFieldView`・`resolveCharacterAnchorFieldInput`（設計1(3)のとおり。全体の欄は `findCharacterAnchorParentPart` で親を引き `toCharacterAnchorRelativePose` で戻す）。
+    *   テスト：`CharacterAnchorFieldRules.test.js`（新規：表示・受け付け・同じ値・全体の欄の往復（回転・反転・縦横で違う倍率）・親が逆にできないとき）、`CharacterPartFieldRules.test.js`（まとまりの出す・隠す・`parsePartFieldNumber`）。`node --test` 全件合格、`check-rules` 合格。
 
 ### タスク15: オプションバーのアンカーの欄の部品と配線（`CharacterAnchorFieldGroup` 新規・`CharacterAnchorFieldWiring` 新規・`CharacterPartFieldWiring`・`index.html`・`main.js`）
 *   **作業内容** :
@@ -602,3 +604,4 @@
 *   **（タスク12）入力の細部（目視確認を推奨）**：押したときは外枠に当たっても `findPartAt` を呼ぶが、ホバーは外枠に当たったら呼ばない（設計どおり）。アンカーを押して引き始める前はカーソルの材料にホバー時の当たりを使う（`getCursorTarget` が `null` の間）。アンカーの印・矢印・リンクの端を押して離すと click は `'always'` で抑止され、アンカーの選択は外れない。`Esc` は 変形のドラッグ → アンカーのドラッグ → 引いて置く進行 → 一覧の行のドラッグ → 選択の解除（パーツ・アンカー）の順。アンカーを引く間に `Alt` は見ない。ホバーしたアンカーの強調は引いている間も残る（`#startLeftDrag` はパーツのホバーだけ消す）。テストは置いていない（入力・配線は発注者のテストプレイで確かめる）。
 *   **（タスク6）親が今のパーツに無いアンカーの複製**：`appendCharacterAnchor` の受け付けの検査（親は `null` か今のパーツ）に通らないため複製は `false`（ふつうは起きない。記録の読み取りで `null` に直る）。`updateCharacterAnchor`・`relinkCharacterAnchor`・`renameCharacterAnchor` は受け付けないとき（引いている途中など）`false` で、知らせは名前の検査（使えない・重なり）のときだけ出す。
 *   **（タスク13）一覧のアンカーの行（目視確認を推奨）**：アンカーの行のクリックは修飾キーを見ず、1つ選ぶだけ（`Shift`・`Ctrl` で足さない）。アンカーの行からは行のドラッグは始まらない（`mousedown` はパーツの行だけ）。名前の編集中にほかの行を押すと欄の `blur` で確定する（パーツの行と同じ）。名前の知らせ（`#character-anchor-notice`）は一覧の下に出て、表示が変わったときに `relayoutPanels` を呼ぶ（高さの測り直し）。二重定義の注記は `CHARACTER_ANCHOR_NOTICE_MESSAGES` と `CharacterAnchorNameRules` の `CHARACTER_ANCHOR_NAME_PROBLEM`・`isValidCharacterAnchorName` の JSDoc に書いた。パネル・配線の動きはテストを置かず、発注者のテストプレイで確かめる。
+*   **（タスク14）欄の規則の細部**：全体の欄に入れた値が今の全体の値と同じなら（往復の誤差を避けるため）`null` を返す。全体のX・Yを替えると後の値の相対のX・Yは両方とも親の相対へ戻した値になり（相対の角度は今のまま）、全体の角度を替えると相対の角度だけが変わる。親の倍率が0などで逆にできないときは `null`。部品・配線・`index.html`・`main.js` はタスク15。
