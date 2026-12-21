@@ -106,13 +106,13 @@ tools/         -> js/io/      出元だけ: check-ozve  先だけ: FileContentRe
 *   ボタンとアイコンのスプライトJSのファイル名の対応 → `index.html` の各ボタンの `data-sprite-icon` だけ（同じ絵を使う別のボタンは `data-sprite-icon-from` で元のボタンの名前を指す。`asset/sprite/ICONS.md` はその写しで、`test/core/SpriteIconRules.list.test.js` が突き合わせる）
 *   一覧のアイコン（16×16）のスプライトJSのファイル名 → `js/core/ListIconRules.js` の `LIST_ICON_NAMES` だけ。ファイル名と出る所の対応 → `index.html` の CSS の塊「一覧のアイコンの絵」だけ（`asset/sprite/ICONS.md` はその写しで、`test/core/ListIconRules.list.test.js` が突き合わせる）
 *   作業データの形式とその版 → `js/io/DocumentSerializer.js` だけ
-*   キャラクターの中身の形式とその版・記録の読み取り・パーツの値の形と既定の値（`createPart`）・アンカーの値の形と既定の値（`createCharacterAnchor`）・ファイルから読んだパーツの値の読み取り（`readFilePart`） → `js/io/CharacterSerializer.js` だけ
+*   キャラクターの中身の形式とその版・記録の読み取り・パーツの値の形と既定の値（`createPart`）・アンカーの値の形と既定の値（`createCharacterAnchor`）・ファイルから読んだパーツ・アンカーの値の読み取り（`readFilePart`・`readFileCharacterAnchor`） → `js/io/CharacterSerializer.js` だけ
 *   キャラクターファイル（書き出し形式）の形（識別子・版・データのキー・JS の形・`import` の文字列の書き方）と、テキストからの取り出しと読み取り（`extractCharacterDataText`・`readModuleText`） → `js/io/CharacterModuleExporter.js` だけ
 *   パーツの値からパーツの変換を求める式と、その変換を点・外枠へ当てる計算 → `js/core/CharacterPartRules.js` の `computePartTransform` と同じファイルの内部の関数だけ（向きを写す口 `toPartWorldVector`・`toPartLocalVector` もここ。描く・当たり・範囲の当たり・外枠・選択の枠・印の位置・アンカーのキャラ全体の位置と角度はその結果を使う。書き出したキャラクターファイルの `draw`・外枠の式は `js/io/CharacterModuleExporter.js` に写し、一致テストで確かめる）
 *   キャラクターエディタのパーツとキャラクターのアンカーの選択（選択集合・選んでいるアンカー（1つ）・一覧の `Shift` の起点・パーツとアンカーのホバー・範囲選択の矩形と、パーツとアンカーを同時に選ばない決まり。保存・キャラクターの中身に入れない） → `js/core/CharacterPartSelection.js` だけ（履歴のスナップショットの `selectedIds`・`selectedCharacterAnchorId` へ写す・戻すのは `js/edit/CharacterPartEditor.js` の `capture`・`restore` だけ）
 *   パーツを引いている間の並び（保存・履歴に出さない控え。`getParts` が返す） → `js/edit/CharacterPartEditor.js` の動かす手順・変形の手順だけ
-*   キャラクターのアンカーのキャラ全体の位置・角度の求め方と相対の値への戻し方・角度と向きの換算・置くときの親の決まり・親のパーツを消したときの付け替え・親が今のパーツに無いアンカーは原点の子として扱う判定（`findCharacterAnchorParentPart`） → `js/core/CharacterAnchorRules.js` だけ（保存するのは親と相対の値だけ。描く・一覧・選ぶ・付け直す・欄・複製・置く手順・パーツの手順はその結果を使う）
-*   キャラクターの中身へアンカーの並びを書く所 → `js/edit/CharacterPartEditor.js` の `commitCharacterAnchors`・`deleteSelected` だけ（置く・直す・名前・付け直し・複製・消す手順と識別子の発行、アンカーを引いている間の並び（保存・履歴に出さない控え。`getCharacterAnchors` が返す）は `js/edit/CharacterAnchorEditor.js`）
+*   キャラクターのアンカーのキャラ全体の位置・角度の求め方と相対の値への戻し方・角度と向きの換算・置くときの親の決まり・親のパーツを消したときの付け替え・親が今のパーツに無いアンカーは原点の子として扱う判定（`findCharacterAnchorParentPart`） → `js/core/CharacterAnchorRules.js` だけ（保存するのは親と相対の値だけ。描く・一覧・選ぶ・付け直す・欄・複製・置く手順・パーツの手順・書き出しはその結果を使う）
+*   キャラクターの中身へアンカーの並びを書く所 → `js/edit/CharacterPartEditor.js` の `commitCharacterAnchors`・`deleteSelected` だけ（置く・直す・名前・付け直し・複製・消す手順と識別子の発行（ファイルから読んだアンカーに振る口 `createCharacterAnchorIdIssuer` も）、アンカーを引いている間の並び（保存・履歴に出さない控え。`getCharacterAnchors` が返す）は `js/edit/CharacterAnchorEditor.js`）
 *   キャラクターのアンカーの名前の決まり（使える文字・長さ・同じ名前の判定・名前の変更の受け付け・置いたばかりの名前・複製の名前） → `js/core/CharacterAnchorNameRules.js` だけ
 *   キャラクターのアンカーの操作（引いて動かす・矢印キー・複製のずらし・矢印の先で回す・親の付け直し）で前の値から後の値を求める計算 → `js/core/CharacterAnchorTransformRules.js` だけ（欄の値の当て方は `js/core/CharacterAnchorFieldRules.js`、当たり・掴む所の画面の上の大きさ・矢印の先の位置は `js/core/CharacterAnchorHitRules.js`）
 *   パーツの角度・倍率の範囲とそろえ方 → `js/core/CharacterPartValueRules.js` だけ（読み取り・操作・欄はそれを呼ぶ。アンカーの角度も同じそろえ方）

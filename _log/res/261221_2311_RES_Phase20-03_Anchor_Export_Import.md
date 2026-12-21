@@ -211,7 +211,7 @@
         *   作成・変更した関数・クラス・メソッド・typedef の JSDoc と、新しいテストファイルの先頭の責務定義を確かめる（`node tools/check-rules.js` の `jsdoc`・`header` と目視）。キャラクターのアンカーを指す新しい名前が用語の決まりに合うことを確かめる。
         *   4章の各タスクの欄がそろっているかを確かめ、5章に気づいた点を足す。2章の「開発資料の更新予定」を実装の結果に合わせて直す。
 
-*   [ ] タスク10: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
+*   [x] タスク10: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
     *   **監査** : なし（資料の反映）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（更新）
@@ -279,7 +279,7 @@
 
 ### タスク10: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
 *   **作業内容** :
-    *   （未記入）
+    *   `PROJECT_ARCHITECTURE.md` 2章「責務の持ち主」の3行を更新予定どおりに直した（`CharacterSerializer` の行に `readFileCharacterAnchor`、`CharacterAnchorRules` の行の括弧に「書き出し」、アンカーの並びを書く所の行に `createCharacterAnchorIdIssuer`）。1章・3章は変えない。`node tools/check-rules.js` 合格。
 
 ## 5. 懸念事項・要確認ポイント
 *   **【要確認】「同じ名前のアンカーを捨てて数を知らせる」はファイルからは起きない**：`anchors` は名前をキーにしたオブジェクトなので、JSON のテキストに同じキーが2回あっても `JSON.parse` が後ろの値の1つにまとめ、読み取りには同じ名前の2つ目が届かない（数えられない）。本計画では、同じ名前の判定（`hasCharacterAnchorName`）は読み取りに残し、テストは「同じキーが2回あるテキストは1つ（後ろの値）になり数えない」を確かめる形にした（REQ 要件5の「同じ名前のアンカーを捨てて数を知らせること」は、この形に読み替えている）。数える必要があるなら、JSON を自前で読む・形を並びにする等の別の判断が要る。
