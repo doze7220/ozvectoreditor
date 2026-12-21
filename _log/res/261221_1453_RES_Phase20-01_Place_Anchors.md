@@ -341,7 +341,7 @@
         *   設計9のとおり。キーの表と `main.js` の注入は同じタスクで行う（片方だけでは生成が例外になる）。`facts.display` の型は `CharacterMenuItemRules` の側だけで広げる（`MenuItemRules` の typedef は変えない。設計9）。
         *   テスト：キャラクターエディタの `L`（ベクターエディタでは働かない）、メニューの項目・✓。
 
-*   [ ] タスク9: パーツの一覧のアンカーの行の表示（`CharacterPartListPanel`・`index.html`）
+*   [x] タスク9: パーツの一覧のアンカーの行の表示（`CharacterPartListPanel`・`index.html`）
     *   **監査** : あり（UI部品の行の種類の追加）
     *   **対象ファイル** :
         *   `./js/palette/CharacterPartListPanel.js` : 更新
@@ -436,7 +436,9 @@
 
 ### タスク9: パーツの一覧のアンカーの行の表示（`CharacterPartListPanel`・`index.html`）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/palette/CharacterPartListPanel.js`：`CharacterPartRowView` に `kind`・`indent`（省くとパーツの行・字下げ0）を足し（`selected`・`visible`・`missing` は省ける型に）、行の控えに `kind`・`indent` を足した。`render` は `kind: 'characterAnchor'` の見た目なら `#createAnchorRow`（`<div class="item-row character-anchor-row" data-character-anchor-id>`・頭のアイコン `.character-anchor-row-icon`・名前だけ。`data-part-id` なし）で行を作り、名前と字下げ（`--row-indent`）だけ書く。同じ識別子で種類が変わったときは行を作り直す。クラスの JSDoc の構成を直した。
+    *   `index.html`：`.character-anchor-row-icon`（CSS で描く丸と矢印。色は `--color-character-anchor`）を `.part-row-missing-mark` の CSS の後に足した。
+    *   テストは置かない（UI部品）。`node --test` と `node tools/check-rules.js` は下の実行で確認。
 
 ### タスク10: パーツの一覧の規則と配線（`CharacterPartListRules`・`CharacterPartListWiring`・`ItemListRowDrag`・`main.js`）
 *   **作業内容** :
@@ -467,3 +469,4 @@
 *   **タスク6の注意**：置いたアンカーはタスク7まで画面に描かれない（中身に入り、取り消し・やり直しは効く）。`A`のキーはキャラクターエディタのときだけ働き、ベクターエディタの`A`（頂点の選択）は今のまま。ツールの切り替え後も選択は変わらないので、親にしたいパーツを選んでからアンカーのツールでクリックする。目視で、パーツを選んでクリックするとそのパーツが親になること（取り消し・やり直しで1件ずつ）を確かめてほしい。
 *   **タスク7の注意**：アンカーの色は橙（`#ff8c00`）・縁取りは濃い茶（`#2b1700`）・リンクは橙の75%の透明で決めた（目視で見え方を確かめ、変えるなら`index.html`の3行だけ）。点線のリンクは`displayState.isCharacterAnchorLinksVisible()`が真の間だけ出る（切り替えのキー`L`・メニューはタスク8で足すので、この時点では切り替える入口が無く常に出る）。`MenuItemRules`は`getState()`に増えた`characterAnchorLinksVisible`を読まないので判定は変えていない。
 *   **タスク8の注意**：`L`とメニュー「親のリンク」（表示のメニュー、グリッドの下）で点線を出す／隠す。✓は表示の状態から求めるので、メニューを開くたびに合う。目視で、`L`で点線が消える・出ること、ベクターエディタで`L`が何も起こさないことを確かめてほしい。親のリンクのメニューの項目はベクターエディタには出ない（`CHARACTER_MENU_DEFINITIONS`だけ）。`index.html`のボタン・title側の変更は無い。
+*   **タスク9の注意**：`CharacterPartListPanel` はアンカーの行を出せるが、配線（`CharacterPartListWiring`）が `kind: 'characterAnchor'` の見た目を渡すのはタスク10なので、この時点の画面にはアンカーの行は出ない。目視はタスク10の後で、アンカーの行の字下げ・頭のアイコン（丸と矢印）の見え方を確かめてほしい。アンカーの行は `data-part-id` を持たず、押す・クリック・ダブルクリックは何も起きない。

@@ -526,6 +526,37 @@
         .part-row-missing-mark[hidden] {
             display: none;
         }
+        /* 「パーツ」の一覧の、アンカーの行（.character-anchor-row）の頭のアイコン（CharacterPartListPanelが書く）。CSSで描く小さな丸と右向きの矢印。色は配色の定義の--color-character-anchor（一覧のアイコンのスプライトは足さない） */
+        .character-anchor-row-icon {
+            position: relative;
+            flex: none;
+            width: 16px;
+            height: 12px;
+        }
+        .character-anchor-row-icon::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 3px;
+            width: 6px;
+            height: 6px;
+            box-sizing: border-box;
+            border: 1.5px solid var(--color-character-anchor);
+            border-radius: 50%;
+        }
+        .character-anchor-row-icon::after {
+            content: '';
+            position: absolute;
+            left: 7px;
+            top: 3px;
+            width: 5px;
+            height: 5px;
+            box-sizing: border-box;
+            border-top: 1.5px solid var(--color-character-anchor);
+            border-right: 1.5px solid var(--color-character-anchor);
+            transform: rotate(45deg);
+            transform-origin: center;
+        }
         /* 切り抜きで形を貸している一番下の行の名前の下線 */
         .item-row-name.is-clip-base {
             text-decoration: underline;

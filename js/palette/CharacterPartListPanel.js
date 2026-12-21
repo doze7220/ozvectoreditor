@@ -7,11 +7,13 @@
 /**
  * 一覧の1行の表示内容。
  * @typedef {Object} CharacterPartRowView
- * @property {string} id パーツの識別子
+ * @property {string} id パーツ（`kind`が`'characterAnchor'`ならアンカー）の識別子
+ * @property {'part'|'characterAnchor'} [kind] 行の種類（省くと`'part'`。`CharacterPartListRules`の見た目の写し）
+ * @property {number} [indent] 字下げの幅（px。省くと0。`--row-indent`へ書く）
  * @property {string} name 表示する名前
- * @property {boolean} selected 選ばれているか
- * @property {boolean} visible 表示しているか（偽なら行に`item-hidden`・目に`is-off`）
- * @property {boolean} missing 元のキャンバスが無いか（真なら名前の前に印`part-row-missing-mark`を出す）
+ * @property {boolean} [selected] 選ばれているか（アンカーの行は選べないので読まない）
+ * @property {boolean} [visible] 表示しているか（偽なら行に`item-hidden`・目に`is-off`。アンカーの行は読まない）
+ * @property {boolean} [missing] 元のキャンバスが無いか（真なら名前の前に印`part-row-missing-mark`を出す。アンカーの行は読まない）
  */
 
 /**
@@ -38,9 +40,11 @@
  * 行ごとの控え。
  * @typedef {Object} CharacterPartRowEntry
  * @property {HTMLDivElement} element 行の要素
- * @property {HTMLSpanElement} markElement 元のキャンバスが無い印の`<span class="part-row-missing-mark">`
+ * @property {'part'|'characterAnchor'} kind 行の種類
+ * @property {HTMLSpanElement|null} markElement 元のキャンバスが無い印の`<span class="part-row-missing-mark">`（アンカーの行は`null`）
  * @property {HTMLSpanElement} nameElement 名前の`<span class="item-row-name">`
- * @property {HTMLSpanElement} eyeElement 目の`<span class="item-row-state item-row-eye">`
+ * @property {HTMLSpanElement|null} eyeElement 目の`<span class="item-row-state item-row-eye">`（アンカーの行は`null`）
+ * @property {number} indent 表示中の字下げ（px）
  * @property {string|null} name 表示中の名前（`null`は未描画）
  * @property {boolean} selected 表示中の選択
  * @property {boolean} hidden 表示中の`item-hidden`と目の`is-off`
@@ -73,6 +77,7 @@
  * ■ 構成
  *   - ルート要素（`#character-part-panel`）の中の`#character-part-list`に、行（`<div class="item-row" data-part-id>`）を並べる。クラスは図形の一覧（`ItemListPanel`）と同じ`.item-list`・`.item-row`…で、見た目をそろえる。
  *   - 行は`<span class="part-row-missing-mark">`（元のキャンバスが無いときだけ出す。`title`で知らせる）・`<span class="item-row-name">`・`<span class="item-row-states">`（目`<span class="item-row-state item-row-eye" data-state-icon="visible">`だけ）。名前は`textContent`・`title`だけで書く。
+ *   - アンカーの行（`kind`が`'characterAnchor'`）は`<div class="item-row character-anchor-row" data-character-anchor-id>`に、頭のアイコン`<span class="character-anchor-row-icon">`と名前`<span class="item-row-name">`だけ（目・印・名前の欄は無い）。字下げは`--row-indent`（`ItemListPanel`と同じ）。`data-part-id`を持たないので、押す・クリック・ダブルクリックは`#findRowId`が行として扱わず何も起きない（`getSelectedRowIds`にも入らない）。線（`showDropMark`）・薄く出す（`setDraggedRows`）はアンカーの行にも出る。同じ識別子で種類が変わったときだけ行を作り直す。
  *   - 隠れている行は`item-hidden`、目は`is-off`のクラスで書く（クラスの書き換えと押した通知だけ）。選ばれた行は`selected`。
  *   - `render`は差分だけをDOMへ反映する（行の要素は識別子ごとに持ち回る）。
  *
@@ -193,9 +198,9 @@ export class CharacterPartListPanel {
         if (!this.#wired) return;
         const list = this.#list;
 
-        const nextIds = new Set(views.map((view) => view.id));
+        const nextKinds = new Map(views.map((view) => [view.id, view.kind === 'characterAnchor' ? 'characterAnchor' : 'part']));
         for (const [id, entry] of this.#rows) {
-            if (!nextIds.has(id)) {
+            if (nextKinds.get(id) !== entry.kind) {
                 // 編集中の行が無くなった：要素を除く前に控えを捨てる（除いたときのblurで確定させない）
                 if (this.#editing && this.#editing.id === id) this.#editing = null;
                 entry.element.remove();
@@ -204,9 +209,10 @@ export class CharacterPartListPanel {
         }
 
         for (const view of views) {
+            const kind = nextKinds.get(view.id);
             let entry = this.#rows.get(view.id);
             if (!entry) {
-                entry = this.#createRow(view.id);
+                entry = kind === 'characterAnchor' ? this.#createAnchorRow(view.id) : this.#createRow(view.id);
                 this.#rows.set(view.id, entry);
             }
             if (entry.name !== view.name) {
@@ -214,6 +220,12 @@ export class CharacterPartListPanel {
                 entry.nameElement.title = view.name;
                 entry.name = view.name;
             }
+            const indent = typeof view.indent === 'number' ? view.indent : 0;
+            if (entry.indent !== indent) {
+                entry.element.style.setProperty('--row-indent', `${indent}px`);
+                entry.indent = indent;
+            }
+            if (kind === 'characterAnchor') continue;
             if (entry.selected !== view.selected) {
                 entry.element.classList.toggle('selected', view.selected);
                 entry.selected = view.selected;
@@ -478,9 +490,42 @@ export class CharacterPartListPanel {
         element.append(markElement, nameElement, statesElement);
         return {
             element,
+            kind: 'part',
             markElement,
             nameElement,
             eyeElement,
+            indent: 0,
+            name: null,
+            selected: false,
+            hidden: false,
+            missing: false
+        };
+    }
+
+    /**
+     * アンカーの1行の要素を作る（頭のアイコンと名前だけ。`data-part-id`は持たない。名前・字下げは`render`が書く）。
+     * @param {string} id アンカーの識別子
+     * @returns {CharacterPartRowEntry} 行の控え（`markElement`・`eyeElement`は`null`）
+     */
+    #createAnchorRow(id) {
+        const element = document.createElement('div');
+        element.className = 'item-row character-anchor-row';
+        element.dataset.characterAnchorId = id;
+
+        const iconElement = document.createElement('span');
+        iconElement.className = 'character-anchor-row-icon';
+
+        const nameElement = document.createElement('span');
+        nameElement.className = 'item-row-name';
+
+        element.append(iconElement, nameElement);
+        return {
+            element,
+            kind: 'characterAnchor',
+            markElement: null,
+            nameElement,
+            eyeElement: null,
+            indent: 0,
             name: null,
             selected: false,
             hidden: false,
