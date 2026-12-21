@@ -135,7 +135,7 @@
         *   テスト（`CharacterModuleExporter.characterAnchors.test.js`）：データのキーの順が `format`・`formatVersion`・`parts`・`anchors`、`anchors` の値のキーの順と値（丸めない）、キーの並びがアンカーの並びの順、アンカー無し・省いたときは `{}`、名前の決まりに合わない名前（`__proto__`・数字で始まる・空）と2つ目の同じ名前は書かない（`Object.getPrototypeOf` が変わらない）、宣言の行の形が変わらず `extractCharacterDataText` で取り出せる、引数を書き換えない。
         *   テスト（`CharacterModuleExporter.import.test.js` に足す）：書き出したファイルを import すると `character.anchors.<名前>` で値が引けること、同じパーツでアンカーの有無だけが違う2つのファイルの `draw(ctx)` の命令と `bounds` が同じであること。今の一致テスト・既定の export のテストの説明（「format・formatVersion・parts」）を今の形に合わせる。
 
-*   [ ] タスク3: キャラクターファイルの `anchors` を読む（`CharacterModuleExporter.readModuleText`）
+*   [x] タスク3: キャラクターファイルの `anchors` を読む（`CharacterModuleExporter.readModuleText`）
     *   **監査** : あり（読み取りの決まり・番号の対応）
     *   **対象ファイル** :
         *   `./js/io/CharacterModuleExporter.js` :（更新）
@@ -236,7 +236,9 @@
 
 ### タスク3: キャラクターファイルの `anchors` を読む（`CharacterModuleExporter.readModuleText`）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/io/CharacterModuleExporter.js`：typedef `CharacterModuleReadCharacterAnchor` を足し、`CharacterModuleReadResult` の `'ok'` に `characterAnchors`・`droppedCharacterAnchorCount` を足した。`readModuleText` で「ファイルの番号 → 読み取りの結果の番号（捨てた要素は `null`）」の並び `readPartIndexes` を作り、`#fromDataCharacterAnchors` へ渡す。`readModuleText` の JSDoc に `anchors` の項（JSON の同じキーの注意を含む）、`CHARACTER_MODULE_FORMAT_VERSION` の JSDoc の直す所に読む側を足した。
+    *   テスト：`CharacterModuleExporter.characterAnchors.test.js` に読み取りのテスト8件を足した。`node --test` fail 0、`check-rules` 終了コード0。
+    *   `parent` が小数・文字列のときも `null`（整数でないため）。値の中の数が壊れたアンカーは捨てず、値をファイルのまま（`undefined` を含む）渡す。
 
 ### タスク4: 書き出しの手順でアンカーの値を組み立てる（`CharacterExportRules`・`CharacterExporter`・`main.js`）
 *   **作業内容** :

@@ -29,8 +29,9 @@ const CHARACTER_MODULE_FORMAT = 'oz-vector-editor-character-module';
  * 既存のキーの意味・単位・原点の意味は変わらず、既定のexportは既存のキーと`draw`の約束を変えずにキーが1つ増えるだけ。
  * そのため`anchors`の無い版1のファイルはそのまま開け（アンカーの無いキャラクターになる）、新しいファイルを古いエディタで開くとアンカーだけが落ちる。
  *
- * アンカーの値のキーを足す・変えるときにここで直す所（書き出しの側）:
- *   - データのキー: `CharacterModuleExporter.#toDataCharacterAnchor`（キーを書く所）と、組み立ての入力の typedef `CharacterModuleCharacterAnchor`。
+ * アンカーの値のキーを足す・変えるときにここで直す所:
+ *   - データのキー（書き出しの側）: `CharacterModuleExporter.#toDataCharacterAnchor`（キーを書く所）と、組み立ての入力の typedef `CharacterModuleCharacterAnchor`。
+ *   - データのキー（読む側）: `CharacterModuleExporter.#fromDataCharacterAnchors`（キーを読む所）と、読み取りの結果の typedef `CharacterModuleReadCharacterAnchor`。
  *   - ファイルから読んだ値の読み取り: `io/CharacterSerializer`の`readFileCharacterAnchor`（キーを並べる所）。
  *
  * パーツの値のキーを足すとき・変換の値を足すときにここで直す所:
@@ -217,9 +218,19 @@ const BODY_SOURCE = [
  */
 
 /**
+ * ファイルから読んだ1アンカー分。形の持ち主はこのファイル。値はファイルのまま（意味・範囲・既定の値は`io/CharacterSerializer`の`readFileCharacterAnchor`が決める）。
+ * @typedef {Object} CharacterModuleReadCharacterAnchor
+ * @property {string} name アンカーの名前（名前の決まりに合う物）
+ * @property {number|null} parentPartIndex 親のパーツの、読み取りの結果の`parts`の中の番号。親が無い・読めずに捨てたパーツを指す・範囲の外などは`null`
+ * @property {{x: *, y: *, angle: *}} local 親からの相対の位置と角度（ファイルの`localX`・`localY`・`localAngle`のまま）
+ * @property {{x: *, y: *, angle: *}} world キャラ全体の位置と角度（ファイルの`x`・`y`・`angle`のまま）
+ */
+
+/**
  * キャラクターファイルの読み取りの結果。形の持ち主はこのファイル。
- * `notCharacter`＝キャラクターファイルではない／`unsupportedVersion`＝現行版より新しい版／`ok`＝読めた（`droppedCount`＝パーツとして読めずに捨てた要素の数）。
- * @typedef {{status: 'notCharacter'}|{status: 'unsupportedVersion', formatVersion: number}|{status: 'ok', parts: Array<CharacterModuleReadPart>, droppedCount: number}} CharacterModuleReadResult
+ * `notCharacter`＝キャラクターファイルではない／`unsupportedVersion`＝現行版より新しい版／`ok`＝読めた（`droppedCount`＝パーツとして読めずに捨てた要素の数、
+ * `characterAnchors`＝読めたアンカーの並び、`droppedCharacterAnchorCount`＝アンカーとして読めずに捨てた数）。
+ * @typedef {{status: 'notCharacter'}|{status: 'unsupportedVersion', formatVersion: number}|{status: 'ok', parts: Array<CharacterModuleReadPart>, droppedCount: number, characterAnchors: Array<CharacterModuleReadCharacterAnchor>, droppedCharacterAnchorCount: number}} CharacterModuleReadResult
  */
 
 /**
@@ -328,6 +339,9 @@ export class CharacterModuleExporter {
      *   - 取り出せない・`JSON.parse`に失敗・プレーンなオブジェクトでない・`format`が違う・`formatVersion`が整数でないか1未満・`parts`が配列でない → `'notCharacter'`
      *   - `formatVersion`が現行版より大きい → `'unsupportedVersion'`（`parts`は見ない）
      *   - ほか → `'ok'`。`parts`の要素ごとに`#fromDataPart`で読み、読めない要素（`null`）の数を`droppedCount`にする。最上位・`parts[]`の知らないキーは無視する
+     *   - `'ok'`の`anchors`は`#fromDataCharacterAnchors`で読み、`characterAnchors`（読めた並び）と`droppedCharacterAnchorCount`（読めずに捨てた数）にする。
+     *     `anchors`の形が悪くても`'notCharacter'`にしない。`anchors`が無いファイル（この項を足す前の版1）はアンカー無しで読める。
+     *     名前の決まりに合わない名前・値がオブジェクトでないアンカーは捨てて数える。JSONで同じキーが2回あると後ろの値の1つになり、数えない
      * 呼び出し元: `FileContentReader`。
      * @param {*} moduleText JSのテキスト
      * @returns {CharacterModuleReadResult}
@@ -355,16 +369,61 @@ export class CharacterModuleExporter {
             return { status: 'unsupportedVersion', formatVersion: version };
         }
         const parts = [];
+        const readPartIndexes = [];
         let droppedCount = 0;
         for (const element of data.parts) {
             const part = CharacterModuleExporter.#fromDataPart(element);
             if (part === null) {
                 droppedCount++;
+                readPartIndexes.push(null);
             } else {
+                readPartIndexes.push(parts.length);
                 parts.push(part);
             }
         }
-        return { status: 'ok', parts, droppedCount };
+        const { characterAnchors, droppedCharacterAnchorCount } = CharacterModuleExporter.#fromDataCharacterAnchors(data.anchors, readPartIndexes);
+        return { status: 'ok', parts, droppedCount, characterAnchors, droppedCharacterAnchorCount };
+    }
+
+    /**
+     * データの`anchors`を読む。データのアンカーの値のキーを読む所（`#toDataCharacterAnchor`と対。キーを足すときは、
+     * 読み取りの結果`CharacterModuleReadCharacterAnchor`と`io/CharacterSerializer`の`readFileCharacterAnchor`も一緒に直す）。
+     * `anchors`がプレーンなオブジェクトでない（無い・配列・`null`・数など）ときはアンカー無し（捨てた数も0で、知らせない）。
+     * `Object.entries`の順に、名前が`isValidCharacterAnchorName`に合わない（`JSON.parse`は`__proto__`のキーも自分のプロパティにするので、ここで捨てる）・
+     * 前に読んだ名前と同じ（`hasCharacterAnchorName`）・値がプレーンなオブジェクトでないアンカーは捨てて数える。
+     * 注意: JSONのテキストで同じキーが2回あると`JSON.parse`が後ろの値の1つにまとめるので、ファイルからは同じ名前の2つ目は届かない（数えられない）。
+     * 同じ名前の判定は、名前の決まりの持ち主の口を通す形として残している。
+     * 値（`x`・`y`・`angle`・`localX`…）の意味・範囲・既定の値は読まない（`readFileCharacterAnchor`が決める）。
+     * `parent`は、整数で0以上・ファイルの`parts`の長さ未満で、その要素が読めて残っていれば、読み取りの結果の`parts`の番号（`parentPartIndex`）に直し、そうでなければ`null`にする。
+     * @param {*} dataCharacterAnchors データの`anchors`
+     * @param {Array<number|null>} readPartIndexes ファイルの`parts`の番号 → 読み取りの結果の`parts`の番号（捨てた要素は`null`）
+     * @returns {{characterAnchors: Array<CharacterModuleReadCharacterAnchor>, droppedCharacterAnchorCount: number}}
+     */
+    static #fromDataCharacterAnchors(dataCharacterAnchors, readPartIndexes) {
+        const characterAnchors = [];
+        let droppedCharacterAnchorCount = 0;
+        if (typeof dataCharacterAnchors !== 'object' || dataCharacterAnchors === null || Array.isArray(dataCharacterAnchors)) {
+            return { characterAnchors, droppedCharacterAnchorCount };
+        }
+        const read = [];
+        for (const [name, value] of Object.entries(dataCharacterAnchors)) {
+            if (!isValidCharacterAnchorName(name)
+                || hasCharacterAnchorName({ anchors: read, name })
+                || typeof value !== 'object' || value === null || Array.isArray(value)) {
+                droppedCharacterAnchorCount++;
+                continue;
+            }
+            read.push({ id: name, name });
+            const parent = value.parent;
+            const parentPartIndex = Number.isInteger(parent) && parent >= 0 && parent < readPartIndexes.length ? readPartIndexes[parent] : null;
+            characterAnchors.push({
+                name,
+                parentPartIndex,
+                local: { x: value.localX, y: value.localY, angle: value.localAngle },
+                world: { x: value.x, y: value.y, angle: value.angle },
+            });
+        }
+        return { characterAnchors, droppedCharacterAnchorCount };
     }
 
     /**
