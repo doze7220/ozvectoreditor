@@ -3,7 +3,7 @@
  * 形（cursorの値）・当たりの計算・図形種別の解釈を持たない。引数を書き換えない。DOMなし。importはInputModes.jsのみ。
  */
 
-import { InputState, OperationMode } from './InputModes.js';
+import { InputState, OperationMode, CharacterOperationMode } from './InputModes.js';
 
 /**
  * 場面の名前の一覧（唯一の定義箇所）。値は名前と同じ文字列。場面から形への表（`CursorShapeRules.resolveSceneCursor`）はこの全部の値を持つ。
@@ -49,6 +49,7 @@ export const CURSOR_SCENE = Object.freeze({
     UNDERLAY_SCALE: 'underlayScale',
     UNDERLAY_MOVE: 'underlayMove',
     UNDERLAY_EMPTY: 'underlayEmpty',
+    CHARACTER_ANCHOR: 'characterAnchor',
     UNKNOWN: 'unknown',
 });
 
@@ -350,7 +351,7 @@ function resolveSelectScene(input) {
  * 1. パンのドラッグ中 → `panning`。
  * 2. `Space`押下中で左ドラッグ状態でない → `pannable`。キャンバス移動のモード → `pannable`（`Space`の優先順位は今のまま）。
  * 3. `heldScene`があればそれ（ペンの押したまま引く操作は、押した時点の場面を保つ）。
- * 4. モードごと：作る（`resolveCreateScene`）・塗りつぶし・グラデーション・下絵・頂点の選択・選択。
+ * 4. モードごと：作る（`resolveCreateScene`）・塗りつぶし・グラデーション・下絵・頂点の選択・選択・アンカー（キャラクターエディタだけの`CharacterOperationMode`。`characterAnchor`）。
  *    ドラッグ中の形はドラッグの種類で決まるので、選択のモードでは、ドラッグ中は待ち受け中より先に見る。
  * 一覧に無い操作モードは`unknown`。一覧に無いモードと状態の組は、待機中と同じ判定へ落とす。
  * 押下の表の戻り値は`type`を読むだけで、表・当たりを写さない。
@@ -391,6 +392,8 @@ export function resolveCursorScene(input) {
             return resolveVertexScene(input);
         case OperationMode.SELECT:
             return resolveSelectScene(input);
+        case CharacterOperationMode.CHARACTER_ANCHOR:
+            return makeScene(CURSOR_SCENE.CHARACTER_ANCHOR);
         default:
             return makeScene(CURSOR_SCENE.UNKNOWN);
     }

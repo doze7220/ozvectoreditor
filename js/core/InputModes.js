@@ -1,10 +1,12 @@
 /**
- * 責務：入力の状態（InputState）・操作モード（OperationMode）の値の定義だけを持つ。
+ * 責務：入力の状態（InputState）・操作モード（OperationMode）・キャラクターエディタだけの操作モード（CharacterOperationMode）の値の定義だけを持つ。
  * import・DOM・判定を持たない。
  */
 /*
  * 置き場所の理由: 値だけを使う側（`ToolRules`・`CharacterToolRules`・`KeyboardShortcuts`・`CursorSceneRules`・`InputTracker`・`CharacterInputTracker`・`OptionBarGroupRules`）が、`DragTracker`・DOMに依存する`InputTracker.js`をimportしないで済むよう、値を本ファイルに置く。
  * `CursorSceneRules`は両方の値を使うため、`CursorSceneRules`から`InputTracker`へのimportを避ける理由もある。
+ * `CharacterOperationMode`（キャラクターエディタだけの操作モード）を使う側は、`CharacterToolRules`・`CursorSceneRules`・`CharacterInputTracker`。
+ * `OperationMode`に入れず別の組にした理由：入れるとベクターエディタの`InputTracker.setMode`がその値を受けるようになり、`ToolRules`などのテスト（全部の`OperationMode`を回す）も変わるため。
  * 本ファイルはimportもDOMも持たない値の定義のため、`node --test`でimportできる（最上位でDOMに触れる変更をするとテストが壊れる）。
  */
 
@@ -86,4 +88,15 @@ export const OperationMode = Object.freeze({
     GRADIENT: 'gradient',
     FILL: 'fill',
     UNDERLAY: 'underlay',
+});
+
+/**
+ * キャラクターエディタだけの操作モード（`OperationMode`には入れない。理由は本ファイル先頭の置き場所の理由）。
+ * CHARACTER_ANCHOR: アンカーのツール（左のツールバーの「アンカー」のボタンに対応する。画面をクリックした所にアンカーを置く）。
+ * 受けるのは`CharacterInputTracker`だけで、ベクターエディタの`InputTracker`は受けない。
+ * @readonly
+ * @enum {string}
+ */
+export const CharacterOperationMode = Object.freeze({
+    CHARACTER_ANCHOR: 'characterAnchor',
 });

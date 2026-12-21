@@ -5,7 +5,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { CURSOR_SCENE, resolveCursorScene, resolveHasLeftLastPoint } from '../../js/core/CursorSceneRules.js';
 import { resolveSceneCursor } from '../../js/core/CursorShapeRules.js';
-import { InputState, OperationMode } from '../../js/core/InputModes.js';
+import { InputState, OperationMode, CharacterOperationMode } from '../../js/core/InputModes.js';
 import { resolvePressAction, resolveVertexPressAction, resolveGradientPressAction, resolvePenPressAction } from '../../js/core/PressActionRules.js';
 import { resolveFillClickAction } from '../../js/core/FillToolRules.js';
 import { DRAWN_LINE_PRESS_ACTION } from '../../js/shapes/DrawnLinePressRules.js';
@@ -332,6 +332,24 @@ describe('resolveCursorScene：塗りつぶし・グラデーション・下絵'
     });
 });
 
+describe('アンカーのツール（キャラクターエディタだけの操作モード）', () => {
+    const anchor = (overrides = {}) => makeInput({ mode: CharacterOperationMode.CHARACTER_ANCHOR, ...overrides });
+
+    it('場面は characterAnchor、形は crosshair', () => {
+        assert.deepEqual(resolve(anchor()), { name: 'characterAnchor', cursor: 'crosshair' });
+    });
+
+    it('画面の移動中・Spaceは先に効く', () => {
+        assert.equal(resolve(anchor({ isPanning: true })).name, 'panning');
+        assert.equal(resolve(anchor({ isSpacePressed: true })).name, 'pannable');
+    });
+
+    it('押す所の情報があっても場面は変わらない', () => {
+        const press = makePress(resolvePressAction({ handle: null, bodyId: 'sel' }, isSelected));
+        assert.equal(resolve(anchor({ press })).name, 'characterAnchor');
+    });
+});
+
 describe('定義の一致', () => {
     it('lineClickの文字列はDRAWN_LINE_PRESS_ACTIONの値と同じ', () => {
         assert.equal(DRAWN_LINE_PRESS_ACTION.CLOSE, 'close');
@@ -377,6 +395,7 @@ describe('resolveSceneCursor：表', () => {
         gradientPlace: 'crosshair',
         underlayMove: 'move',
         underlayEmpty: 'default',
+        characterAnchor: 'crosshair',
         unknown: 'default',
     };
     const scene = (name, fields = {}) => ({ name, tool: null, handle: null, corner: null, angle: null, ...fields });

@@ -2110,11 +2110,12 @@
         </div>
     </nav>
     <!-- キャラクターエディタの左のツールバー（見た目・位置は .left-toolbar）。ボタンのidは tool-<識別子> の約束どおり（core/CharacterToolRules）で、ToolPalette をそのまま使う。
-         絵は data-sprite-icon-from が指す元のボタンと同じ（wiring/ToolIconWiring）。起動時は選択に active を付ける（CharacterInputTracker の初期モードは選択） -->
+         選択・キャンバス移動の絵は data-sprite-icon-from が指す元のボタンと同じ（wiring/ToolIconWiring）。アンカーは自分の名前（data-sprite-icon）の絵。起動時は選択に active を付ける（CharacterInputTracker の初期モードは選択） -->
     <nav id="character-toolbar" class="left-toolbar" data-mode-only-keep-size="character">
         <div class="tool-palette-group">
             <button type="button" id="tool-character-select" data-sprite-icon-from="tool-select" class="tool-btn icon-btn active" title="選択 (V)"></button>
             <button type="button" id="tool-character-pan" data-sprite-icon-from="tool-pan" class="tool-btn icon-btn" title="キャンバス移動 (H)">✋</button>
+            <button type="button" id="tool-character-anchor" data-sprite-icon="tool-character-anchor" class="tool-btn icon-btn" title="アンカー (A)">⚓</button>
         </div>
     </nav>
     <!-- 右のパネルの列へパネルを足す手順：この列へ、境目 div.side-panel-splitter とパネル section.side-panel を「パネル・境目・パネル…」の交互（先頭と末尾はパネル）になるよう足し、

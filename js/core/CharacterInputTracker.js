@@ -3,7 +3,7 @@
  * パーツのダブルクリックを注入へ渡す。変形の値の計算は`CharacterPartTransformRules`、並びの更新・履歴は注入先が持つ。ベクターの図形・`VectorModel`は知らない。
  */
 
-import { OperationMode, InputState } from './InputModes.js';
+import { OperationMode, CharacterOperationMode, InputState } from './InputModes.js';
 import { DragTracker } from './DragTracker.js';
 import { isTextInputElement, isSpaceYieldedElement } from './FocusKeyYieldRules.js';
 import { isPanPress, resolveWheelZoomFactor, toCanvasScreenPoint } from './CanvasInputRules.js';
@@ -27,10 +27,10 @@ import {
 const PART_DRAG_THRESHOLD = 3;
 
 /**
- * `setMode`が受ける操作モード（選択・キャンバス移動だけ）。ツールを足すときは`CharacterToolRules.js`の手順に合わせてここへ足す。
+ * `setMode`が受ける操作モード（選択・キャンバス移動・アンカー）。ツールを足すときは`CharacterToolRules.js`の手順に合わせてここへ足す。
  * @type {ReadonlyArray<string>}
  */
-const CHARACTER_OPERATION_MODES = Object.freeze([OperationMode.SELECT, OperationMode.PAN]);
+const CHARACTER_OPERATION_MODES = Object.freeze([OperationMode.SELECT, OperationMode.PAN, CharacterOperationMode.CHARACTER_ANCHOR]);
 
 /**
  * キャラクターエディタのキャンバスの入力の部品。`InputTracker`は使い回さない（`VectorModel`・図形・吸い付き・記録先を前提にしているため）。
@@ -67,7 +67,7 @@ export class CharacterInputTracker {
     /** @type {DragTracker} */
     #drag;
 
-    /** @type {string} 今のツール（`OperationMode`の値。選択かキャンバス移動） */
+    /** @type {string} 今のツール（`OperationMode`（選択・キャンバス移動）か`CharacterOperationMode`（アンカー）の値） */
     #mode = OperationMode.SELECT;
 
     /** @type {boolean} `Space`を押している間 */
@@ -244,17 +244,17 @@ export class CharacterInputTracker {
 
     /**
      * 今のツールを返す。
-     * @returns {string} `OperationMode.SELECT`か`OperationMode.PAN`
+     * @returns {string} `OperationMode.SELECT`・`OperationMode.PAN`か`CharacterOperationMode.CHARACTER_ANCHOR`
      */
     getMode() {
         return this.#mode;
     }
 
     /**
-     * ツールを替える。選択・キャンバス移動以外の値は警告して何もしない。画面の移動・パーツを引く・範囲選択・拡大縮小・回転の途中なら中断してから替える
+     * ツールを替える。選択・キャンバス移動・アンカー以外の値は警告して何もしない。画面の移動・パーツを引く・範囲選択・拡大縮小・回転の途中なら中断してから替える
      * （パーツを引いているなら反映済みを残して1件、範囲は矩形を消すだけ、変形しているなら引き始めに戻す（記録しない）。中断の扱いは`#cancelLeftDrag`）。キャンバス移動のツールへ替えるとホバーを消す。
      * 同じツールの再指定は、中断とカーソルの当て直しだけを行い、通知しない。替わったときだけ`onModeChange`のコールバックを呼ぶ。
-     * @param {string} mode `OperationMode`の値（選択・キャンバス移動）
+     * @param {string} mode `OperationMode`（選択・キャンバス移動）か`CharacterOperationMode`（アンカー）の値
      */
     setMode(mode) {
         if (!CHARACTER_OPERATION_MODES.includes(mode)) {
@@ -428,7 +428,7 @@ export class CharacterInputTracker {
 
     /**
      * ツールが替わったときに呼ぶコールバックを登録する。
-     * @param {(mode: string) => void} callback 新しいツール（`OperationMode`の値）を受けて呼ばれる
+     * @param {(mode: string) => void} callback 新しいツール（`OperationMode`か`CharacterOperationMode`の値）を受けて呼ばれる
      */
     onModeChange(callback) {
         this.#modeListeners.push(callback);
@@ -440,6 +440,7 @@ export class CharacterInputTracker {
      * mousedownのハンドラ。中ボタンは`preventDefault`して画面の移動を始める。
      * 左ボタンは`isPanPress`（`Space`押下中かキャンバス移動のツール）のときだけ画面の移動を始める。
      * 判定の順（上ほど優先）：中ボタン → 画面の移動を始める（ドラッグ中なら何もしない）→ ドラッグ中なら何もしない → 画面の移動の押下（`isPanPress`）→
+     * 左でアンカーのツール（`CharacterOperationMode.CHARACTER_ANCHOR`）なら、ここで止める（パーツを選ぶ・引くことはしない。今は何もせずに返す）。
      * 左：変形の外枠のハンドル・回転の範囲（先に調べる）→ 当たり（`findPartAt`。選んでいるパーツの輪郭が先）→ ダブルクリック（真なら開いて終わる）→ 押下の表（`resolvePartPressAction`）。
      * 押下の表の結果が`scaleSelection`・`rotateSelection`なら変形のドラッグを始め、`moveSelection`なら（選んでいないパーツで`Shift`なしならそれだけを選んで）引く、`marquee`なら範囲選択を始め、`null`は何もしない（離した後のclickで決まる）。
      * @param {MouseEvent} event
@@ -459,6 +460,11 @@ export class CharacterInputTracker {
 
         if (isPanPress({ button: event.button, isSpacePressed: this.#isSpacePressed, mode: this.#mode })) {
             this.#beginPan(event);
+            return;
+        }
+
+        // アンカーのツールの左の押下は、パーツの選ぶ・引く（下の振り分け）へ渡さない。
+        if (event.button === 0 && this.#mode === CharacterOperationMode.CHARACTER_ANCHOR) {
             return;
         }
 

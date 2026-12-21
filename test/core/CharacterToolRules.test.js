@@ -5,12 +5,12 @@ import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { CHARACTER_TOOL_IDS, resolveCharacterTool, resolveCharacterToolMode } from '../../js/core/CharacterToolRules.js';
 import { TOOL_IDS } from '../../js/core/ToolRules.js';
-import { OperationMode } from '../../js/core/InputModes.js';
+import { OperationMode, CharacterOperationMode } from '../../js/core/InputModes.js';
 
 describe('CHARACTER_TOOL_IDS', () => {
-    test('凍結されていて、並びが character-select, character-pan である', () => {
+    test('凍結されていて、並びが character-select, character-pan, character-anchor である', () => {
         assert.ok(Object.isFrozen(CHARACTER_TOOL_IDS));
-        assert.deepEqual([...CHARACTER_TOOL_IDS], ['character-select', 'character-pan']);
+        assert.deepEqual([...CHARACTER_TOOL_IDS], ['character-select', 'character-pan', 'character-anchor']);
     });
 
     test('ベクターエディタのツールの識別子と重ならない（ボタンのidが重ならない）', () => {
@@ -21,9 +21,10 @@ describe('CHARACTER_TOOL_IDS', () => {
 });
 
 describe('resolveCharacterTool', () => {
-    test('選択・キャンバス移動の操作モードから識別子を返す', () => {
+    test('選択・キャンバス移動・アンカーの操作モードから識別子を返す', () => {
         assert.equal(resolveCharacterTool(OperationMode.SELECT), 'character-select');
         assert.equal(resolveCharacterTool(OperationMode.PAN), 'character-pan');
+        assert.equal(resolveCharacterTool(CharacterOperationMode.CHARACTER_ANCHOR), 'character-anchor');
     });
 
     test('それ以外の操作モード・未知の値・未定義は null', () => {
@@ -38,6 +39,7 @@ describe('resolveCharacterToolMode', () => {
     test('識別子から操作モードを返す', () => {
         assert.equal(resolveCharacterToolMode('character-select'), OperationMode.SELECT);
         assert.equal(resolveCharacterToolMode('character-pan'), OperationMode.PAN);
+        assert.equal(resolveCharacterToolMode('character-anchor'), CharacterOperationMode.CHARACTER_ANCHOR);
     });
 
     test('一覧に無い識別子（ベクターエディタのもの・未知の値・継承のキー）は null', () => {

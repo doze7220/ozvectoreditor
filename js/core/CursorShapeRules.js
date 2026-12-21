@@ -48,6 +48,7 @@ const SCENE_CURSORS = Object.freeze({
     [CURSOR_SCENE.UNDERLAY_SCALE]: (scene) => resolveScaleHandleCursor(scene.handle) ?? 'default',
     [CURSOR_SCENE.UNDERLAY_MOVE]: 'move',
     [CURSOR_SCENE.UNDERLAY_EMPTY]: 'default',
+    [CURSOR_SCENE.CHARACTER_ANCHOR]: 'crosshair',
     [CURSOR_SCENE.UNKNOWN]: 'default',
 });
 

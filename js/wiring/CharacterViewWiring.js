@@ -147,7 +147,7 @@ export class CharacterViewWiring {
         this.#zoomDisplayEl = document.getElementById('character-zoom-display');
         this.#emptyNoticeEl = document.getElementById('character-empty-notice');
 
-        // 左のツールバー。ボタンのidは`tool-<識別子>`の約束どおり（`tool-character-select`・`tool-character-pan`）
+        // 左のツールバー。ボタンのidは`tool-<識別子>`の約束どおり（`tool-character-select`・`tool-character-pan`・`tool-character-anchor`）
         this.#toolPalette = new ToolPalette(
             document.getElementById('character-toolbar'),
             CHARACTER_TOOL_IDS,
@@ -278,7 +278,7 @@ export class CharacterViewWiring {
 
     /**
      * ツールを替える（ボタン・キー・メニューの共通の経路）。知らない値は`CharacterInputTracker`が警告して何もしない。
-     * @param {string} mode `OperationMode`の値（選択・キャンバス移動）
+     * @param {string} mode `OperationMode`（選択・キャンバス移動）か`CharacterOperationMode`（アンカー）の値
      * @returns {void}
      */
     selectTool(mode) {

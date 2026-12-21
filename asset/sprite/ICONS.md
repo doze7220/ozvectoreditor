@@ -21,6 +21,7 @@
 | `tool-select` | 左のツールバー | （中身は空。今は `tool-select.js` の黒い矢印） | 選択 (V) |
 | `tool-vertex` | 左のツールバー | （中身は空。今は `tool-vertex.js` の白い矢印） | 頂点の選択 (A) |
 | `tool-pan` | 左のツールバー | ✋ | キャンバス移動 (H) |
+| `tool-character-anchor` | 左のツールバー（キャラクターエディタ） | ⚓ | アンカー (A) |
 | `tool-eyedropper` | 左のツールバー | 💉 | スポイト (I) |
 | `tool-fill` | 左のツールバー | 🪣 | 塗りつぶし (F) |
 | `tool-gradient` | 左のツールバー | ◐ | グラデーション (G) |
