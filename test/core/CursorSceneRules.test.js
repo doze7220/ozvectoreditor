@@ -350,6 +350,44 @@ describe('アンカーのツール（キャラクターエディタだけの操�
     });
 });
 
+describe('選択のツールのアンカーの当たり（characterAnchorTarget）', () => {
+    const target = (kind, extra = {}) => ({ kind, dragging: false, angle: 0, ...extra });
+
+    it('印は characterAnchorMove（move）', () => {
+        assert.deepEqual(resolve(makeInput({ characterAnchorTarget: target('mark') })), { name: 'characterAnchorMove', cursor: 'move' });
+    });
+
+    it('矢印の先は characterAnchorRotate で、矢印の向きを angle に持つ', () => {
+        const scene = resolveCursorScene(makeInput({ characterAnchorTarget: target('arrow', { angle: 1.25 }) }));
+        assert.equal(scene.name, 'characterAnchorRotate');
+        assert.equal(scene.angle, 1.25);
+    });
+
+    it('親のリンクの端は characterAnchorLink（grab）、引いている間は characterAnchorLinking（grabbing）', () => {
+        assert.deepEqual(resolve(makeInput({ characterAnchorTarget: target('link') })), { name: 'characterAnchorLink', cursor: 'grab' });
+        assert.deepEqual(resolve(makeInput({ characterAnchorTarget: target('link', { dragging: true }) })), { name: 'characterAnchorLinking', cursor: 'grabbing' });
+    });
+
+    it('画面の移動・Space・heldScene は先に効く', () => {
+        assert.equal(resolve(makeInput({ characterAnchorTarget: target('mark'), isPanning: true })).name, 'panning');
+        assert.equal(resolve(makeInput({ characterAnchorTarget: target('mark'), isSpacePressed: true })).name, 'pannable');
+        const held = { name: 'draw', tool: 'pen', handle: null, corner: null, angle: null };
+        assert.equal(resolveCursorScene(makeInput({ characterAnchorTarget: target('mark'), heldScene: held })), held);
+    });
+
+    it('アンカーの当たりは press より先に決まる', () => {
+        const press = makePress(resolvePressAction({ handle: null, bodyId: 'sel' }, isSelected));
+        assert.equal(resolve(makeInput({ characterAnchorTarget: target('mark'), press })).name, 'characterAnchorMove');
+    });
+
+    it('選択のモード以外・当たりが null・知らない種類は今までの場面', () => {
+        assert.equal(resolve(makeInput({ mode: OperationMode.VERTEX, characterAnchorTarget: target('mark') })).name, 'vertexEmpty');
+        assert.equal(resolve(makeInput({ characterAnchorTarget: null })).name, 'selectEmpty');
+        assert.equal(resolve(makeInput({ characterAnchorTarget: target('zzz') })).name, 'selectEmpty');
+        assert.equal(resolve(makeInput()).name, 'selectEmpty');
+    });
+});
+
 describe('定義の一致', () => {
     it('lineClickの文字列はDRAWN_LINE_PRESS_ACTIONの値と同じ', () => {
         assert.equal(DRAWN_LINE_PRESS_ACTION.CLOSE, 'close');
@@ -396,6 +434,9 @@ describe('resolveSceneCursor：表', () => {
         underlayMove: 'move',
         underlayEmpty: 'default',
         characterAnchor: 'crosshair',
+        characterAnchorMove: 'move',
+        characterAnchorLink: 'grab',
+        characterAnchorLinking: 'grabbing',
         unknown: 'default',
     };
     const scene = (name, fields = {}) => ({ name, tool: null, handle: null, corner: null, angle: null, ...fields });
@@ -415,10 +456,12 @@ describe('resolveSceneCursor：表', () => {
         assert.equal(resolveSceneCursor(scene('selectRotate', { corner: 'x' })), 'default');
         assert.equal(resolveSceneCursor(scene('selectRotating', { corner: 'ne', angle: 0.5 })), resolveRotationCursor('ne', 0.5));
         assert.equal(resolveSceneCursor(scene('selectRotating', { corner: 'x', angle: 0.5 })), 'default');
+        assert.equal(resolveSceneCursor(scene('characterAnchorRotate', { angle: 0.5 })), resolveRotationCursor('ne', 0.5 + Math.PI / 4));
+        assert.equal(resolveSceneCursor(scene('characterAnchorRotate')), resolveRotationCursor('ne', Math.PI / 4));
     });
 
     it('CURSOR_SCENEの全部の値が表にあり、抜けがない', () => {
-        const handled = new Set([...Object.keys(expected), 'selectScale', 'selectRotate', 'selectRotating', 'underlayScale']);
+        const handled = new Set([...Object.keys(expected), 'selectScale', 'selectRotate', 'selectRotating', 'underlayScale', 'characterAnchorRotate']);
         for (const name of Object.values(CURSOR_SCENE)) {
             assert.ok(handled.has(name), `${name} がテストの表にない`);
         }

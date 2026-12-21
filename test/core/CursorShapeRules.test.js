@@ -574,6 +574,20 @@ describe('resolveSceneCursor：場面から形への表', () => {
         assert.equal(resolveSceneCursor(scene(CURSOR_SCENE.SELECT_ROTATE, { corner: 'se' })), resolveRotationCursor('se'));
     });
 
+    it('アンカーの場面：印はmove・親のリンクの端はgrab・引いている間はgrabbing・矢印の先は向きに合わせた回転の絵', () => {
+        assert.equal(resolveSceneCursor(scene(CURSOR_SCENE.CHARACTER_ANCHOR_MOVE)), 'move');
+        assert.equal(resolveSceneCursor(scene(CURSOR_SCENE.CHARACTER_ANCHOR_LINK)), 'grab');
+        assert.equal(resolveSceneCursor(scene(CURSOR_SCENE.CHARACTER_ANCHOR_LINKING)), 'grabbing');
+        assert.equal(
+            resolveSceneCursor(scene(CURSOR_SCENE.CHARACTER_ANCHOR_ROTATE, { angle: 1 })),
+            resolveRotationCursor('ne', 1 + Math.PI / 4),
+        );
+        assert.equal(
+            resolveSceneCursor(scene(CURSOR_SCENE.CHARACTER_ANCHOR_ROTATE)),
+            resolveRotationCursor('ne', Math.PI / 4),
+        );
+    });
+
     it('表に無い名前はdefault', () => {
         assert.equal(resolveSceneCursor(scene('zzz')), 'default');
     });

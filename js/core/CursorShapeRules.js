@@ -5,12 +5,13 @@
  */
 
 import { CURSOR_SCENE } from './CursorSceneRules.js';
-import { resolveScaleHandleCursor } from './ScaleHandleRules.js';
+import { SCALE_HANDLE_NAMES, resolveScaleHandleCursor } from './ScaleHandleRules.js';
 import { resolveRotationCursor } from './RotationRules.js';
 
 /**
  * 場面の名前から`cursor`の値への表（`CURSOR_SCENE`の全部の値を持つ。抜けはテストで確かめる）。
  * 値が関数のものは、場面の`handle`・`corner`・`angle`から値を作る（知らない名前は`default`）。回転の場面（`selectRotate`・`selectRotating`）は`angle`（`null`なら0）だけ絵の向きを回す（`selectRotate`の`angle`は外枠の向きが傾いているときだけ入る）。
+ * `characterAnchorRotate`（アンカーの矢印の先）は、回転の絵の基準が右上の角（向き−45°）なので、矢印の向き`angle`に+45°（`Math.PI / 4`）足して回す（矢印の向きに絵を合わせる）。
  * 値は絵（スプライト）が無いときの形で、絵があるときは絵の値の後ろに付く予備の形にもなる。
  * 場面を足すときに直す所の全部は`CursorSceneRules`の`CURSOR_SCENE`のJSDocを見る（本表と`CURSOR_SCENE`の両方へ1エントリずつ足すほか、`CursorSpriteRules`の表・`CURSORS.md`）。
  * @type {Readonly<Record<string, string | ((scene: import('./CursorSceneRules.js').CursorScene) => string)>>}
@@ -49,6 +50,10 @@ const SCENE_CURSORS = Object.freeze({
     [CURSOR_SCENE.UNDERLAY_MOVE]: 'move',
     [CURSOR_SCENE.UNDERLAY_EMPTY]: 'default',
     [CURSOR_SCENE.CHARACTER_ANCHOR]: 'crosshair',
+    [CURSOR_SCENE.CHARACTER_ANCHOR_MOVE]: 'move',
+    [CURSOR_SCENE.CHARACTER_ANCHOR_ROTATE]: (scene) => resolveRotationCursor(SCALE_HANDLE_NAMES.NE, (scene.angle ?? 0) + Math.PI / 4) ?? 'default',
+    [CURSOR_SCENE.CHARACTER_ANCHOR_LINK]: 'grab',
+    [CURSOR_SCENE.CHARACTER_ANCHOR_LINKING]: 'grabbing',
     [CURSOR_SCENE.UNKNOWN]: 'default',
 });
 

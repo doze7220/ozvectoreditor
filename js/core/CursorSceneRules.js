@@ -50,6 +50,10 @@ export const CURSOR_SCENE = Object.freeze({
     UNDERLAY_MOVE: 'underlayMove',
     UNDERLAY_EMPTY: 'underlayEmpty',
     CHARACTER_ANCHOR: 'characterAnchor',
+    CHARACTER_ANCHOR_MOVE: 'characterAnchorMove',
+    CHARACTER_ANCHOR_ROTATE: 'characterAnchorRotate',
+    CHARACTER_ANCHOR_LINK: 'characterAnchorLink',
+    CHARACTER_ANCHOR_LINKING: 'characterAnchorLinking',
     UNKNOWN: 'unknown',
 });
 
@@ -59,7 +63,7 @@ export const CURSOR_SCENE = Object.freeze({
  * - `tool`：作るツールの場面（`draw*`）だけ、渡された`tool`（今の図形種別の文字列）をそのまま入れる。規則は中身を解釈せず、ツールの別を見分けるために持つ。
  * - `handle`：`selectScale`・`underlayScale`の外枠のハンドル名。
  * - `corner`：`selectRotate`・`selectRotating`の回転の範囲の角の名前。
- * - `angle`：`selectRotating`の今当てている角度（ラジアン）。`selectRotate`でも、外枠が傾いているとき（キャラクターエディタのパーツの外枠）は外枠の向き（ラジアン）を入れてよい（`resolveCursorScene`は今のまま`null`を入れ、入力側が直す）。
+ * - `angle`：`characterAnchorRotate`の矢印の向き（ラジアン。`CursorSceneInput.characterAnchorTarget.angle`）。`selectRotating`の今当てている角度（ラジアン）。`selectRotate`でも、外枠が傾いているとき（キャラクターエディタのパーツの外枠）は外枠の向き（ラジアン）を入れてよい（`resolveCursorScene`は今のまま`null`を入れ、入力側が直す）。
  * @typedef {Object} CursorScene
  * @property {string} name
  * @property {string|null} tool
@@ -113,6 +117,7 @@ export const CURSOR_SCENE = Object.freeze({
  * @property {boolean} hasLeftLastPoint 最後に点を打った後、クリックすると終える所から一度外れたか（`resolveHasLeftLastPoint`で入力側が更新した控え）。`lineClick`が`'finish'`のときだけ読む
  * @property {CursorDrag|null} drag ドラッグ中の控え
  * @property {CursorScene|null} heldScene ペンの押したまま引く操作の、押した時点の場面（その間だけ。ほかは`null`）
+ * @property {{kind: 'mark'|'arrow'|'link', dragging: boolean, angle: number}|null} [characterAnchorTarget] キャラクターエディタの選択のツールで、カーソル位置（引いている間は押した所）のアンカーの当たり。`angle`は矢印の向き＝キャラ全体の角度（ラジアン）。省くか`null`ならアンカーの場面にならない（ベクターエディタは渡さない）
  */
 
 /**
@@ -297,6 +302,25 @@ function resolveVertexScene(input) {
 }
 
 /**
+ * キャラクターエディタの選択のツールの、アンカーの当たりの場面を決める。印は`characterAnchorMove`、矢印の先は`characterAnchorRotate`（`angle`は矢印の向き）、
+ * 親のリンクの端は引いていれば`characterAnchorLinking`、そうでなければ`characterAnchorLink`。知らない種類は`null`（今までの判定へ進む）。
+ * @param {{kind: string, dragging: boolean, angle: number}} target アンカーの当たり
+ * @returns {CursorScene|null} 場面。当てはまらなければ`null`
+ */
+function resolveCharacterAnchorScene(target) {
+    switch (target.kind) {
+        case 'mark':
+            return makeScene(CURSOR_SCENE.CHARACTER_ANCHOR_MOVE);
+        case 'arrow':
+            return makeScene(CURSOR_SCENE.CHARACTER_ANCHOR_ROTATE, { angle: target.angle });
+        case 'link':
+            return makeScene(target.dragging ? CURSOR_SCENE.CHARACTER_ANCHOR_LINKING : CURSOR_SCENE.CHARACTER_ANCHOR_LINK);
+        default:
+            return null;
+    }
+}
+
+/**
  * 選択のモードの場面を決める。ドラッグの種類が分かる状態はそれを先に見る（待ち受け中でもドラッグの種類の場面）。
  * 待機中（と、一覧に無い状態）は、待ち受け中を当たりより先に見て、続けて`press.action`から決める。
  * @param {CursorSceneInput} input 入力
@@ -351,7 +375,8 @@ function resolveSelectScene(input) {
  * 1. パンのドラッグ中 → `panning`。
  * 2. `Space`押下中で左ドラッグ状態でない → `pannable`。キャンバス移動のモード → `pannable`（`Space`の優先順位は今のまま）。
  * 3. `heldScene`があればそれ（ペンの押したまま引く操作は、押した時点の場面を保つ）。
- * 4. モードごと：作る（`resolveCreateScene`）・塗りつぶし・グラデーション・下絵・頂点の選択・選択・アンカー（キャラクターエディタだけの`CharacterOperationMode`。`characterAnchor`）。
+ * 4. 選択のモードで`characterAnchorTarget`があれば、アンカーの場面（`resolveCharacterAnchorScene`。印→`characterAnchorMove`、矢印の先→`characterAnchorRotate`、親のリンクの端→`characterAnchorLink`（引いている間は`characterAnchorLinking`））。
+ * 5. モードごと：作る（`resolveCreateScene`）・塗りつぶし・グラデーション・下絵・頂点の選択・選択・アンカー（キャラクターエディタだけの`CharacterOperationMode`。`characterAnchor`）。
  *    ドラッグ中の形はドラッグの種類で決まるので、選択のモードでは、ドラッグ中は待ち受け中より先に見る。
  * 一覧に無い操作モードは`unknown`。一覧に無いモードと状態の組は、待機中と同じ判定へ落とす。
  * 押下の表の戻り値は`type`を読むだけで、表・当たりを写さない。
@@ -377,6 +402,13 @@ export function resolveCursorScene(input) {
 
     if (heldScene) {
         return heldScene;
+    }
+
+    if (mode === OperationMode.SELECT && input.characterAnchorTarget) {
+        const characterAnchorScene = resolveCharacterAnchorScene(input.characterAnchorTarget);
+        if (characterAnchorScene) {
+            return characterAnchorScene;
+        }
     }
 
     switch (mode) {

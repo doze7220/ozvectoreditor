@@ -358,7 +358,7 @@
         *   設計10のとおり。`main.js` の `characterShortcutActions` の前のコメントを直す。`cancel` の説明・つなぎはここで足さない（タスク12）。
         *   テスト：設計16の該当の項。
 
-*   [ ] タスク9: カーソルの場面（`CursorSceneRules`・`CursorShapeRules`）
+*   [x] タスク9: カーソルの場面（`CursorSceneRules`・`CursorShapeRules`）
     *   **監査** : あり（場面の判定の順に分岐を足す。ベクターエディタと共用の規則）
     *   **対象ファイル** :
         *   `./js/core/CursorSceneRules.js` :（更新）
@@ -532,7 +532,11 @@
 
 ### タスク9: カーソルの場面（`CursorSceneRules`・`CursorShapeRules`）
 *   **作業内容** :
-    *   (未記入)
+    *   `CursorSceneRules`：`CURSOR_SCENE` に `CHARACTER_ANCHOR_MOVE`・`_ROTATE`・`_LINK`・`_LINKING` を足した（絵は持たない。`CursorSpriteRules`・`CURSORS.md` は変えていない）。`CursorSceneInput` に省ける `characterAnchorTarget`（`{kind, dragging, angle}|null`）を足し、`resolveCursorScene` の `heldScene` の後・モードの振り分けの前に、選択のモードで `characterAnchorTarget` があれば `resolveCharacterAnchorScene`（印→MOVE、矢印→ROTATE（`angle`を場面へ）、リンク→引いていればLINKING・そうでなければLINK、知らない種類は `null`＝今までの判定へ）を足した。JSDoc（`CursorScene.angle`・判定の順）を直した。
+    *   `CursorShapeRules`：`SCENE_CURSORS` に MOVE=`move`・ROTATE=`resolveRotationCursor(SCALE_HANDLE_NAMES.NE, angle + π/4)`（JSDocに+45°の理由）・LINK=`grab`・LINKING=`grabbing`を足し、`SCALE_HANDLE_NAMES` を import に足した（先頭の import 列挙は既に `ScaleHandleRules.js` を含む）。
+    *   テスト：`CursorSceneRules.test.js`（アンカーの当たりの場面・優先順・選択のモード以外・形の表）、`CursorShapeRules.test.js`（新しい4つの形）、`CursorSpriteRules.test.js`（絵の無い場面の表に4つ）を更新した。
+    *   `node --test`（8087件合格）・`node tools/check-rules.js`（違反0件）を実行した。
+    *   監査の修正：`resolveCursorScene` のローカル変数 `anchorScene` を、用語の決まり（アンカーを指す名前に `CharacterAnchor`/`characterAnchor` を含める）に合わせ `characterAnchorScene` に直した。ほかに合わない名前は無かった。
 
 ### タスク10: 選んでいる・ホバーのアンカーを強調して描く（`CharacterAnchorRenderer`・`CharacterViewWiring`・`index.html`・`main.js`）
 *   **作業内容** :

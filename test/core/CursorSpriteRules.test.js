@@ -61,6 +61,10 @@ const EXPECTED_NON_DRAW = {
     underlayMove: ['cursor-underlay-move', 'cursor-underlay'],
     underlayEmpty: ['cursor-underlay'],
     characterAnchor: [],
+    characterAnchorMove: [],
+    characterAnchorRotate: [],
+    characterAnchorLink: [],
+    characterAnchorLinking: [],
     unknown: [],
 };
 
