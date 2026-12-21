@@ -290,7 +290,7 @@
         *   `./js/wiring/CharacterViewWiring.js` : 更新（コメントだけ。左のツールバーの生成の前のコメントと `selectTool` の `@param`）
         *   `./index.html` : 更新（`#character-toolbar` のボタンとその直前のコメント）
         *   `./asset/sprite/ICONS.md` : 更新（ボタンの一覧の行）
-        *   `./test/core/CharacterToolRules.test.js`・`./test/core/CursorSceneRules.test.js`・`./test/core/CursorShapeRules.test.js`・`./test/core/CursorSpriteRules.test.js` : 更新
+        *   `./test/core/CharacterToolRules.test.js`・`./test/core/CursorSceneRules.test.js`・`./test/core/CursorSpriteRules.test.js` : 更新（`CursorShapeRules` の十字は `CursorSceneRules.test.js` で確かめるので、`CursorShapeRules.test.js` は変えない）
     *   **作業内容** :
         *   設計6のとおり。ツールのボタンを押すとアンカーのツールになり、カーソルは十字になる（この時点ではクリックしても何もしない。パーツを選ぶ・引くこともしない）。`CharacterToolRules` の先頭のツールの足し方のコメントに沿って直す。
         *   `InputModes`：`CharacterOperationMode` を足し、先頭の責務定義（今は `InputState`・`OperationMode` の値の定義だけ）に `CharacterOperationMode` の値を足す（3行以内のまま）。責務定義の後の置き場所の理由のコメントに、`CharacterOperationMode` を使う側（この時点の `CharacterToolRules`・`CursorSceneRules`・`CharacterInputTracker`）と、`OperationMode` に入れない理由を書く。
@@ -365,7 +365,7 @@
         *   `CharacterPartListWiring` の注入の名前は `characterAnchorEditor`（同じファイルの `CharacterPartSelection.getAnchorId`・`setAnchorId` は一覧の `Shift` の起点で、キャラクターのアンカーではない。JSDoc でも混ぜない）。
         *   テスト：設計12の一覧の項。行のドラッグ・押下の操作は発注者のテストプレイ。
 
-*   [ ] タスク11: JSDoc の記載漏れの確認と作業レポートの完成
+*   [x] タスク11: JSDoc の記載漏れの確認と作業レポートの完成
     *   **監査** : なし（確認と記録のみ）
     *   **対象ファイル** :
         *   タスク1〜10で作った・変えた `.js`（直すのは漏れがあったときの JSDoc だけ）
@@ -410,7 +410,7 @@
 *   **作業内容** :
     *   `InputModes`：`CharacterOperationMode`（`CHARACTER_ANCHOR: 'characterAnchor'`）を足し、先頭の責務定義と置き場所の理由のコメント（使う側・`OperationMode` に入れない理由）を直した。`CharacterToolRules`：`'character-anchor'` をツールの一覧・表に足し、責務定義・コメント・JSDoc を3つのツールに直した。`CursorSceneRules`：`CURSOR_SCENE.CHARACTER_ANCHOR`、`resolveCursorScene` の `switch` の分岐（`Space`・画面の移動は先に効く）、JSDoc の判定の順。`CursorShapeRules`：`'crosshair'`（`CursorSpriteRules` の表へは足さない）。
     *   `CharacterInputTracker`：受けるモードにアンカーを足し、`#handleMouseDown` の `isPanPress` の後に「左ボタンかつアンカーのツールなら何もせずに返す」分岐を足した。`getMode`・`setMode`・`onModeChange`・`#mode`・`#handleMouseDown` の JSDoc・コメントを直した。`CharacterViewWiring` はコメントと `@param` だけ。`index.html` に `#tool-character-anchor`（⚓・`data-sprite-icon="tool-character-anchor"`）を足し、直前のコメントを直した。`ICONS.md` のボタンの一覧に1行足した。
-    *   テスト：`CharacterToolRules`・`CursorSceneRules`（アンカーの describe を新規。表の `characterAnchor: 'crosshair'`）・`CursorSpriteRules`（期待の表に `characterAnchor: []`＝絵の候補なし）を更新。`node --test` は fail 0、`node tools/check-rules.js` は違反0。
+    *   テスト：`CharacterToolRules`・`CursorSceneRules`（アンカーの describe を新規。表の `characterAnchor: 'crosshair'`）・`CursorSpriteRules`（期待の表に `characterAnchor: []`＝絵の候補なし）を更新。`CursorShapeRules` の十字は `CursorSceneRules.test.js` の表で確かめ、`test/core/CursorShapeRules.test.js` は変えていない。`node --test` は fail 0、`node tools/check-rules.js` は違反0。
 
 ### タスク6: アンカーのツールで置く（`CharacterAnchorTool`・`CharacterInputTracker`・`KeyboardShortcuts`・`main.js`）
 *   **作業内容** :
@@ -449,7 +449,9 @@
 
 ### タスク11: JSDoc の記載漏れの確認と作業レポートの完成
 *   **作業内容** :
-    *   （未記入）
+    *   `node tools/check-rules.js` は違反0（`jsdoc`・`header` を含む）。`js/core/CharacterMenuItemRules.js` の `resolveCharacterMenuItemStates` の `@param` の型の `},characterState:` に空白を1つ足した（JSDoc だけ）。ほかに JSDoc の漏れは見つけていない。
+    *   RES の整え：3章タスク5の対象ファイルと4章タスク5の欄から `CursorShapeRules.test.js`（変えていない）を実態に合わせて直した。5章「タスク4の注意」の `characterAnchorEditor` の未使用のメモを、タスク6・7・10で使われる今の状態に直した。
+    *   「開発資料の更新予定」は、この RES の2章にまとまった分から変えていない（このタスクでは新しい項目なし）。
 
 ### タスク12: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
 *   **作業内容** :
@@ -467,7 +469,7 @@
 *   **2枚以上選んでいるときの当たり**：「クリックした所に絵があるもののうち一番手前」を、選んでいるパーツの中だけで塗った内側を含めて手前から調べる形にした（画面の選択の当たりの1段め（選んでいるパーツの輪郭が先）は、全部が選んでいるパーツなので使わない）。当たりの幅・印の四角・隠したパーツの扱いは `findPartAt` のまま。発注者のテストプレイで、重なったパーツで思った親になるかを確かめてほしい。
 *   **置くきっかけ**：押した時点（`mousedown`）で置く（パーツのツールと同じく、少し動かして離しても1つ置く）。ダブルクリックでは2つ置かれる。
 *   **目視で確かめてほしい所**：印・矢印・縁取りの色が、白・黒の背景とパーツの絵の上で見えること。親のリンクの点線の見え方。パーツを引く・回す・拡大縮小する途中にアンカーがついてくること。左右反転・縦横で違う倍率のパーツで向きが絵と合うこと。一覧のアンカーの行の字下げ・アイコン・行のドラッグの線がまとまりの境目に字下げなしで出ること（間に動かす行があるときは線がその行の下に出る。設計10）。
-*   **タスク4の注意**：`CharacterPartEditor` の注入 `releaseCharacterAnchors` は必須（省くと `deleteSelected` が例外になる）。今の `CharacterPartEditor*.test.js` のうち `deleteSelected` を呼ぶ `commands`・`move` だけ渡した（ほかの生成は `deleteSelected` を呼ばない）。`main.js` の `characterAnchorEditor` はタスク6以降で使うまで未使用の変数。付け替えは `deleteSelected` で消すときだけで、パーツを消すほかの経路は今のところ無い。
+*   **タスク4の注意**：`CharacterPartEditor` の注入 `releaseCharacterAnchors` は必須（省くと `deleteSelected` が例外になる）。今の `CharacterPartEditor*.test.js` のうち `deleteSelected` を呼ぶ `commands`・`move` だけ渡した（ほかの生成は `deleteSelected` を呼ばない）。`main.js` の `characterAnchorEditor` はタスク4の時点では未使用だったが、タスク6（置く入口 `CharacterAnchorTool`）・7（描く）・10（一覧）で使われるようになった。付け替えは `deleteSelected` で消すときだけで、パーツを消すほかの経路は今のところ無い。
 *   **タスク5の注意**：アンカーのツールのボタンの絵は `data-sprite-icon="tool-character-anchor"` のスプライトが無ければ文字（⚓）のまま。目視で、ボタンを押すとカーソルが十字になり、キャンバスのクリックでパーツを選ぶ・引くが起きないこと（`Space`・中ボタンの画面の移動は効く）を確かめてほしい。`A` のキーはタスク6で足すので、この時点ではボタンでしか切り替わらない。アンカーのツールの間はホバー・クリックの選択は `OperationMode.SELECT` 限定のため働かない。`CursorSceneRules` の先頭の責務定義（import は `InputModes` のみ）は変わらない。
 *   **タスク6の注意**：置いたアンカーはタスク7まで画面に描かれない（中身に入り、取り消し・やり直しは効く）。`A`のキーはキャラクターエディタのときだけ働き、ベクターエディタの`A`（頂点の選択）は今のまま。ツールの切り替え後も選択は変わらないので、親にしたいパーツを選んでからアンカーのツールでクリックする。目視で、パーツを選んでクリックするとそのパーツが親になること（取り消し・やり直しで1件ずつ）を確かめてほしい。
 *   **タスク7の注意**：アンカーの色は橙（`#ff8c00`）・縁取りは濃い茶（`#2b1700`）・リンクは橙の75%の透明で決めた（目視で見え方を確かめ、変えるなら`index.html`の3行だけ）。点線のリンクは`displayState.isCharacterAnchorLinksVisible()`が真の間だけ出る（切り替えのキー`L`・メニューはタスク8で足すので、この時点では切り替える入口が無く常に出る）。`MenuItemRules`は`getState()`に増えた`characterAnchorLinksVisible`を読まないので判定は変えていない。
