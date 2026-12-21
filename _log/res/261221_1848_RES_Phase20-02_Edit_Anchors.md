@@ -308,7 +308,7 @@
         *   `CharacterAnchorRenderer` は見た目を変えない（`test/core/CharacterAnchorRenderer.test.js` が今のまま通る）。
         *   テスト：設計16の該当の項。
 
-*   [ ] タスク5: 操作の値の計算（`CharacterAnchorTransformRules` 新規・`CharacterAnchorRules`・`CharacterPartSelectRules`）
+*   [x] タスク5: 操作の値の計算（`CharacterAnchorTransformRules` 新規・`CharacterAnchorRules`・`CharacterPartSelectRules`）
     *   **監査** : あり（新しい計算）
     *   **対象ファイル** :
         *   `./js/core/CharacterAnchorTransformRules.js` :（新規）
@@ -500,7 +500,11 @@
 
 ### タスク5: 操作の値の計算（`CharacterAnchorTransformRules` 新規・`CharacterAnchorRules`・`CharacterPartSelectRules`）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/CharacterAnchorTransformRules.js`（新規）：`resolveCharacterAnchorMoveDrag`・`resolveCharacterAnchorOffset`・`resolveCharacterAnchorRotationDrag`・`resolveCharacterAnchorRelink`（式は設計1(3)のとおり。パーツの変換の式・`atan2` は書かず `CharacterAnchorRules` の口と `resolvePartMoveDelta` を呼ぶ）。式の要点（親を変えない・向きは位置によらない・Shift の15°はキャラ全体の角度・付け直しで画面の位置と向きが保たれる・逆にできないときは `null`）は先頭の責務定義の後のコメントと各関数の JSDoc に書いた。typedef `CharacterAnchorValues`。
+    *   `CharacterAnchorRules`：内部の `toAngleDegrees` を `toCharacterAnchorAngle` として export（内部の2か所の呼び出しを直し、JSDoc に使う側を足した）。
+    *   `CharacterPartSelectRules.resolvePartMoveDelta` の JSDoc に1行だけ足した（コードは変えない）。
+    *   テスト：`CharacterAnchorTransformRules.test.js` 新規（動かす・Shift・刻み・Ctrl・親が回転＋反転＋縦横違う倍率・矢印キー・回す（Shift の15°・重なると null）・付け直し（パーツ・隠したパーツ・原点の近く・倍率・今の親と同じ・逆にできない））。`CharacterAnchorRules.test.js` に `toCharacterAnchorAngle` を足した。
+    *   `node --test`（fail 0）・`node tools/check-rules.js`（違反 0）を通した。
 
 ### タスク6: アンカーの手順（`CharacterAnchorEditRules`・`CharacterAnchorEditor`・`main.js`）
 *   **作業内容** :

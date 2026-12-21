@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import {
     findCharacterAnchorParentPart,
     toCharacterAnchorDirection,
+    toCharacterAnchorAngle,
     toCharacterAnchorWorldPose,
     toCharacterAnchorRelativePose,
     resolveCharacterAnchorPose,
@@ -88,6 +89,18 @@ describe('toCharacterAnchorDirection', () => {
         assert.deepEqual(toCharacterAnchorDirection(90), { x: 0, y: 1 });
         assert.deepEqual(toCharacterAnchorDirection(180), { x: -1, y: 0 });
         assert.deepEqual(toCharacterAnchorDirection(-90), { x: 0, y: -1 });
+    });
+});
+
+describe('toCharacterAnchorAngle', () => {
+    it('右は0度・下は90度・左は180度・上は-90度（向きから角度へ戻す）', () => {
+        near(toCharacterAnchorAngle({ x: 1, y: 0 }), 0);
+        near(toCharacterAnchorAngle({ x: 0, y: 5 }), 90);
+        near(toCharacterAnchorAngle({ x: -2, y: 0 }), 180);
+        near(toCharacterAnchorAngle({ x: 0, y: -1 }), -90);
+    });
+    it('toCharacterAnchorDirection の逆になる', () => {
+        near(toCharacterAnchorAngle(toCharacterAnchorDirection(37)), 37);
     });
 });
 

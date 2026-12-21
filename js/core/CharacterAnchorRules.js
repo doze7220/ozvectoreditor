@@ -58,11 +58,12 @@ import { pickSelectedParts } from './CharacterPartSelectRules.js';
  */
 
 /**
- * ベクトルを角度（度。時計回りが正。-180より大きく180以下）にする。角度と向きの換算で向きから角度へ戻す所はここだけ。
+ * ベクトルを角度（度。時計回りが正。-180より大きく180以下）にする。角度と向きの換算で向きから角度へ戻す所はここだけ
+ * （矢印の先を引いて回すときの、カーソルの方向から角度への換算も `CharacterAnchorTransformRules` がこの口を呼ぶ）。
  * @param {{x: number, y: number}} vector ベクトル
  * @returns {number} 角度（度）
  */
-function toAngleDegrees(vector) {
+export function toCharacterAnchorAngle(vector) {
     return normalizePartRotation((Math.atan2(vector.y, vector.x) * 180) / Math.PI);
 }
 
@@ -92,7 +93,7 @@ export function toCharacterAnchorWorldPose(parent, relative) {
     }
     const point = toPartWorldPoint(parent, { x: relative.x, y: relative.y });
     const vector = toPartWorldVector(parent, toCharacterAnchorDirection(relative.angle));
-    return { x: point.x, y: point.y, angle: toAngleDegrees(vector) };
+    return { x: point.x, y: point.y, angle: toCharacterAnchorAngle(vector) };
 }
 
 /**
@@ -113,7 +114,7 @@ export function toCharacterAnchorRelativePose(parent, world) {
     if (!point || !vector) {
         return null;
     }
-    return { x: point.x, y: point.y, angle: toAngleDegrees(vector) };
+    return { x: point.x, y: point.y, angle: toCharacterAnchorAngle(vector) };
 }
 
 /**

@@ -51,6 +51,7 @@ export function resolvePartPressAction(hit, isSelected, additive, frameHit = nul
  * 押した位置からの移動量を加工する唯一の所（向きの限定 → 基準点を刻みの目に乗せる丸め。式は既存の関数を呼ぶだけで書き写さない）。
  * 基準点 `reference` は押したパーツの位置（元のキャンバスの原点を置いた座標）。
  * まとめて動かすときも、この1つの移動量を全部のパーツに足すので位置関係は変わらない。
+ * アンカーを引くときも同じ決まりでこの関数を呼ぶ（`CharacterAnchorTransformRules`）。
  * @param {Object} args 引数
  * @param {{dx: number, dy: number}} args.delta 押した位置からの移動量
  * @param {boolean} args.constrained `Shift` で横・縦・斜め45°に限定するか
