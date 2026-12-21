@@ -297,7 +297,7 @@
         *   `resolveNextCharacterAnchorName` と接頭辞 `anchor` を中身を変えずに移す（置いたばかりの名前は今と同じ `anchor1`・`anchor2`…）。複製の名前の予備の元も同じ接頭辞の定数を使う（`'anchor'` を2か所に書かない）。`CharacterAnchorEditor` は依存 `resolveNextCharacterAnchorName`（`main.js` が `core/CharacterAnchorNameRules` から注入。`edit/ → core/` は「出元だけ」に無いので import しない）で名前を付け、先頭の責務定義・クラスの JSDoc の「名前」の項を直す。
         *   テスト：設計16の該当の項（移した場合の結果が今と同じ）。
 
-*   [ ] タスク4: 当たりと掴む所（`CharacterAnchorHitRules` 新規・`CharacterAnchorRenderer`）
+*   [x] タスク4: 当たりと掴む所（`CharacterAnchorHitRules` 新規・`CharacterAnchorRenderer`）
     *   **監査** : あり（新しい規則と、描く側との共有）
     *   **対象ファイル** :
         *   `./js/core/CharacterAnchorHitRules.js` :（新規）
@@ -493,7 +493,10 @@
 
 ### タスク4: 当たりと掴む所（`CharacterAnchorHitRules` 新規・`CharacterAnchorRenderer`）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/CharacterAnchorHitRules.js`（新規。import は `CharacterAnchorRules` の `toCharacterAnchorDirection` だけ）：`CHARACTER_ANCHOR_ARROW_LENGTH_PX`（28。レンダラーから移した）・`CHARACTER_ANCHOR_MARK_HIT_PX`（8）・`CHARACTER_ANCHOR_HANDLE_HIT_PX`（8）・`CHARACTER_ANCHOR_HIT_KIND`・`resolveCharacterAnchorArrowTip(mark, viewScale)`・`hitTestCharacterAnchors({marks, selectedCharacterAnchorId, showLinks, point, viewScale})`。判定の順（矢印の先 → 親のリンクの端 → 印（後ろから））・画面の上の大きさ・掴む所は選んでいるアンカーだけ・リンクを隠すと端は掴めないことを JSDoc に書いた。
+    *   `CharacterAnchorRenderer`：矢印の長さの定数を消し、矢印の先を `resolveCharacterAnchorArrowTip` で求める（見た目は変えない）。先頭の責務定義に矢印の先は `CharacterAnchorHitRules` を足した。
+    *   テスト：`test/core/CharacterAnchorHitRules.test.js` 新規（矢印の先・判定の順・選んでいないアンカーに掴む所が無い・リンクを隠す・重なりは後の物・倍率 0.5/1/4 で画面上8pxの内と外）。
+    *   `node --test`（fail 0）・`node tools/check-rules.js`（違反 0）を通した。
 
 ### タスク5: 操作の値の計算（`CharacterAnchorTransformRules` 新規・`CharacterAnchorRules`・`CharacterPartSelectRules`）
 *   **作業内容** :

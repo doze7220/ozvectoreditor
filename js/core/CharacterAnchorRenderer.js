@@ -1,20 +1,15 @@
 /**
  * 責務: キャラクターエディタのアンカー（印・線だけの矢印・親への点線）をCanvasへ描く。
- * 状態を持たず、印の位置・向き・親のリンクの先は渡されたまま使う（求めるのは`CharacterAnchorRules`）。
+ * 状態を持たず、印の位置・向き・親のリンクの先は渡されたまま使う（求めるのは`CharacterAnchorRules`。矢印の先は`CharacterAnchorHitRules`）。
  */
 import { toCharacterAnchorDirection } from './CharacterAnchorRules.js';
+import { resolveCharacterAnchorArrowTip } from './CharacterAnchorHitRules.js';
 
 /**
  * 印の中心の円の半径（画面上のpx）。描くとき`÷ viewScale`して画面上一定にする。
  * @type {number}
  */
 const MARK_RADIUS_PX = 4;
-
-/**
- * 矢印の線の長さ（画面上のpx。中心の点から先まで）。
- * @type {number}
- */
-const ARROW_LENGTH_PX = 28;
 
 /**
  * 矢印の先の返し（2本の線）の長さ（画面上のpx）。
@@ -107,10 +102,8 @@ export function drawCharacterAnchors(ctx, marks, options) {
  */
 function strokeMarkShape(ctx, mark, viewScale, color, widthPx) {
     const direction = toCharacterAnchorDirection(mark.angle);
-    const length = ARROW_LENGTH_PX / viewScale;
     const head = ARROW_HEAD_LENGTH_PX / viewScale;
-    const tipX = mark.x + direction.x * length;
-    const tipY = mark.y + direction.y * length;
+    const { x: tipX, y: tipY } = resolveCharacterAnchorArrowTip(mark, viewScale);
     const back = Math.atan2(-direction.y, -direction.x);
     ctx.strokeStyle = color;
     ctx.lineWidth = widthPx / viewScale;
