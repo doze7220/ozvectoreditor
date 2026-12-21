@@ -162,7 +162,7 @@ export class HistoryManager {
      * パン・ズーム・表示の切り替えは履歴に触れないため、区切りにならない。
      * 記録ごとにスナップショットの取得（`capture`）と`JSON.stringify`による比較が走り、最大`HISTORY_LIMIT`件×2（前後）のスナップショットを保持する。
      * 図形数が極端に多い場合は、遅延・メモリを確認すること。
-     * @param {string} [groupKey] まとめの鍵。省略時・空文字列は畳まない。渡す呼び出し元は`NudgeEditor`と`CharacterPartEditor`の矢印キー（`nudgeSelected`）と`CharacterPartEditor.commitCharacterAnchors`（受けた`groupKey`を渡す）だけ
+     * @param {string} [groupKey] まとめの鍵。省略時・空文字列は畳まない。渡す呼び出し元は`NudgeEditor`と`CharacterPartEditor`の矢印キー（`nudgeSelected`）と`CharacterPartEditor.commitCharacterAnchors`（受けた`groupKey`を渡す。アンカーの矢印キー`CharacterAnchorEditor.nudgeSelectedCharacterAnchor`が使う）だけ
      * @returns {boolean} 履歴に記録として残ったか（新しいエントリ・畳んで残ったエントリなら`true`。
      *     `beginEdit`なし・前後が同じ・畳んだ結果エントリが消えた場合は`false`）
      */

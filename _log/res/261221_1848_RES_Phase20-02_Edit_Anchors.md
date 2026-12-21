@@ -320,7 +320,7 @@
         *   設計1(3)・設計7のとおり。式の要点（親を変えない・向きは位置によらない・`Shift` の15°はキャラ全体の角度・付け直しで画面の位置と向きが保たれる）を JSDoc に書く。パーツの変換の式・`atan2` による向きから角度への換算をこのファイルに書かない（`CharacterAnchorRules` の口を呼ぶ）。
         *   テスト：設計16の該当の項（親が回転・反転・縦横で違う倍率のパーツを含める）。
 
-*   [ ] タスク6: アンカーの手順（`CharacterAnchorEditRules`・`CharacterAnchorEditor`・`main.js`）
+*   [x] タスク6: アンカーの手順（`CharacterAnchorEditRules`・`CharacterAnchorEditor`・`main.js`）
     *   **監査** : あり（手順・履歴・選択・注入）
     *   **対象ファイル** :
         *   `./js/edit/CharacterAnchorEditRules.js` :（更新）
@@ -508,7 +508,12 @@
 
 ### タスク6: アンカーの手順（`CharacterAnchorEditRules`・`CharacterAnchorEditor`・`main.js`）
 *   **作業内容** :
-    *   (未記入)
+    *   `CharacterAnchorEditRules`：`replaceCharacterAnchorValues`・`applyCharacterAnchorRelink`（並びの最後へ移す）・`applyCharacterAnchorRename`・`removeCharacterAnchor`・`buildCharacterAnchorNudgeGroupKey` を足した。先頭の責務定義を広げた。
+    *   `CharacterAnchorEditor`：注入（`selection`・`duplicateOffset`・`resolveCharacterAnchorRename`・`resolveCharacterAnchorDuplicateName`・`resolveCharacterAnchorOffset`）、`getSelectedCharacterAnchor`、`describeCharacterAnchorEditState`、`placeCharacterAnchor`（置いたアンカーを `select` で選ぶ）、引く手順（`begin`／`preview`／`end`／`cancel`。引く間の並びは控えに持ち `getCharacterAnchors` が返す）、`updateCharacterAnchor`・`relinkCharacterAnchor`・`renameCharacterAnchor`（知らせ）・`duplicateSelectedCharacterAnchor`・`deleteSelectedCharacterAnchor`・`nudgeSelectedCharacterAnchor`、`getCharacterAnchorNotice`、`onChange`。先頭の責務定義・クラスの JSDoc を直した。
+    *   `HistoryManager.commitEdit` の JSDoc に「アンカーの矢印キー `CharacterAnchorEditor.nudgeSelectedCharacterAnchor`」を足した（コメントだけ）。
+    *   `main.js`：import 2行（名前の規則2つ・`resolveCharacterAnchorOffset`）と `CharacterAnchorEditor` の注入6項目。
+    *   テスト：`CharacterAnchorEditRules.test.js`（新しい5関数）、`CharacterAnchorEditor.test.js`（置くと選ばれ取り消しで選択も戻る・引く間の並びと1件の確定・中断・キャラクターが替わったら書かない・欄・付け直しの行が新しい親の一番下（`buildPartRows`）・名前の受け付けと知らせ・複製・消す・矢印キーがまとまる）。
+    *   `node --test`（8070件 fail 0）・`node tools/check-rules.js`（違反 0）を通した。
 
 ### タスク7: アンカーのツールの親に「選んでいるアンカーの親」を足す（`CharacterAnchorRules`・`CharacterAnchorTool`・`main.js`）
 *   **作業内容** :
@@ -565,3 +570,4 @@
 *   **アンカーを引いている途中のほかの操作**：キー・メニュー・一覧・取り消しは、今の `isDragging()` の受理判定で止まる（アンカーを引くドラッグも `CharacterInputTracker` の1つの `DragTracker` に乗せるため）。`CharacterPartEditor.canPlace()` はアンカーを引いている途中を知らないが、引いている間に中身へ書く口は呼ばれない。
 *   **パーツを引く関数の使い回し**：アンカーを引く量は `CharacterPartSelectRules.resolvePartMoveDelta`（名前はパーツ）を呼ぶ。決まりを1か所に保つため（JSDoc に注記する）。
 *   **複製の名前の元が使えない名前のとき**：末尾の数字を除いた部分が空・使えない名前なら `anchor` を元にする（前の作業で作った名前は `anchor1` の形なので、ふつうは起きない）。
+*   **（タスク6）親が今のパーツに無いアンカーの複製**：`appendCharacterAnchor` の受け付けの検査（親は `null` か今のパーツ）に通らないため複製は `false`（ふつうは起きない。記録の読み取りで `null` に直る）。`updateCharacterAnchor`・`relinkCharacterAnchor`・`renameCharacterAnchor` は受け付けないとき（引いている途中など）`false` で、知らせは名前の検査（使えない・重なり）のときだけ出す。

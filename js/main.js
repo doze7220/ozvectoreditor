@@ -117,7 +117,8 @@ import { CanvasArtCache } from './core/CanvasArtCache.js';
 import { CharacterPartEditor } from './edit/CharacterPartEditor.js';
 import { CharacterAnchorEditor } from './edit/CharacterAnchorEditor.js';
 import { releaseCharacterAnchors } from './core/CharacterAnchorRules.js';
-import { resolveNextCharacterAnchorName } from './core/CharacterAnchorNameRules.js';
+import { resolveNextCharacterAnchorName, resolveCharacterAnchorRename, resolveCharacterAnchorDuplicateName } from './core/CharacterAnchorNameRules.js';
+import { resolveCharacterAnchorOffset } from './core/CharacterAnchorTransformRules.js';
 import { CharacterAnchorTool } from './core/CharacterAnchorTool.js';
 import { CharacterPartSelection } from './core/CharacterPartSelection.js';
 import { PART_FLIP_AXIS } from './core/CharacterPartTransformRules.js';
@@ -1843,7 +1844,12 @@ document.addEventListener('DOMContentLoaded', () => {
         characterLibrary,
         partEditor: characterPartEditor,
         createCharacterAnchor: CharacterSerializer.createCharacterAnchor,
-        resolveNextCharacterAnchorName
+        selection: characterPartSelection,
+        duplicateOffset: PASTE_OFFSET_STEP,
+        resolveNextCharacterAnchorName,
+        resolveCharacterAnchorRename,
+        resolveCharacterAnchorDuplicateName,
+        resolveCharacterAnchorOffset
     });
     characterLibrary.onChange(() => characterPartEditor.handleLibraryChange());
     canvasLibrary.onChange(() => characterPartEditor.syncCanvasNames());
