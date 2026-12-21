@@ -1890,6 +1890,12 @@ document.addEventListener('DOMContentLoaded', () => {
         selectionFrame: rootStyle.getPropertyValue('--color-part-selection-frame').trim(),
         markHover: rootStyle.getPropertyValue('--color-part-mark-hover').trim()
     };
+    // アンカーの印・縁取り・親のリンクの色（:rootの--color-character-anchor・-outline・-link）。起動時に1回だけ読み、CharacterViewWiringへ渡す
+    const characterAnchorColors = {
+        mark: rootStyle.getPropertyValue('--color-character-anchor').trim(),
+        outline: rootStyle.getPropertyValue('--color-character-anchor-outline').trim(),
+        link: rootStyle.getPropertyValue('--color-character-anchor-link').trim()
+    };
 
     // キャラクターエディタのキャンバス・定規・表示の変換・カーソル位置・入力（ベクターエディタと同じ部品の2つめのインスタンス）。
     // 定規の色は上で読んだ同じ値（rulerColors）を渡す。カーソルの絵はcursorSpriteWiringのresolveCursorを渡す（絵の読み込みの完了で、requestCursorRefreshがcharacterInputTracker.refreshCursor()を呼ぶ）
@@ -1947,7 +1953,9 @@ document.addEventListener('DOMContentLoaded', () => {
         measureGroupBounds: (unit) => shapeExtentReader.getDrawUnitBounds(unit),
         partMarkColors,
         selection: characterPartSelection,
-        partOverlayColors
+        partOverlayColors,
+        characterAnchorEditor,
+        characterAnchorColors
     });
 
     // 右のパネルの列（「キャラクター」「キャンバス」「パーツ」の3枚）。名前・案内の同期はCharacterViewWiringが行うので、ここでは重ねて同期しない。

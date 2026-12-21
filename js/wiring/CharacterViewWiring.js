@@ -1,5 +1,5 @@
 /**
- * 責務：キャラクターエディタの描画（キャンバス・パーツ・選択の枠・ホバー・変形の外枠と中心の印・範囲選択の矩形・定規）と表示の同期（座標・グリッドの間隔・倍率・選んでいるパーツの大きさ・名前・案内・ツールの押し込み）・キャンバスの大きさの同期・表示のリセットとズーム・全体表示の配線を担う。
+ * 責務：キャラクターエディタの描画（キャンバス・パーツ・選択の枠・ホバー・変形の外枠と中心の印・範囲選択の矩形・アンカー・定規）と表示の同期（座標・グリッドの間隔・倍率・選んでいるパーツの大きさ・名前・案内・ツールの押し込み）・キャンバスの大きさの同期・表示のリセットとズーム・全体表示の配線を担う。
  * 判定・計算の規則は持たず各規則へ渡すだけ。キャンバス要素の大きさ（`clientWidth`・`clientHeight`）を使う計算は`resetView`・`zoomStep`・`fitView`の3つに集める。
  */
 import { ToolPalette } from '../palette/ToolPalette.js';
@@ -15,6 +15,8 @@ import { computePartsBounds } from '../core/CharacterPartRules.js';
 import { drawCharacterParts, drawPlacementPreview } from '../core/CharacterPartRenderer.js';
 import { drawPartHover, drawPartSelectionFrames, drawPartTransformPivot } from '../core/CharacterPartOverlayRenderer.js';
 import { pickSelectedParts } from '../core/CharacterPartSelectRules.js';
+import { listCharacterAnchorMarks } from '../core/CharacterAnchorRules.js';
+import { drawCharacterAnchors } from '../core/CharacterAnchorRenderer.js';
 import { collectPartTransformFrame, resolvePartTransformFrameView } from '../core/CharacterPartTransformRules.js';
 
 /**
@@ -35,7 +37,8 @@ const NO_CHARACTER_LABEL = '（キャラクターなし）';
  * 公開するのはコンストラクタと`resize()`・`resetView()`・`zoomStep(direction)`・`fitView()`・`setPlacementPreview(parts)`・`selectTool(mode)`のみ。
  * `setPlacementPreview`は引いて置く間の薄い絵（`drawPlacementPreview`。パーツの後に描く）の口で、呼ぶのは`CharacterPartDrag`だけ。
  *
- * - パーツ：`#renderCanvas`が`canvasManager.render`の`drawContent`で、パーツ → 薄い絵 → ホバー（`selection.getHoveredId()`のパーツ）→ 選んでいるパーツの選択の枠（`pickSelectedParts`）→ 中心の印の順に描く（`drawCharacterParts`・`drawPartHover`・`drawPartSelectionFrames`・`drawPartTransformPivot`。絵の控えは`artCache.resolve`）。
+ * - パーツ：`#renderCanvas`が`canvasManager.render`の`drawContent`で、パーツ → 薄い絵 → ホバー（`selection.getHoveredId()`のパーツ）→ 選んでいるパーツの選択の枠（`pickSelectedParts`）→ 中心の印 → アンカーの順に描く（`drawCharacterParts`・`drawPartHover`・`drawPartSelectionFrames`・`drawPartTransformPivot`・`drawCharacterAnchors`。絵の控えは`artCache.resolve`）。
+ *   アンカーの印の位置・向き・親のリンクの先は、`listCharacterAnchorMarks`に`characterAnchorEditor.getCharacterAnchors()`と`partEditor.getParts()`（引く間の並び）を渡して求める。親のリンクを描くかは`displayState.isCharacterAnchorLinksVisible()`。
  *   変形の外枠とハンドルは`render`の`scaleFrame`で渡し、`CanvasManager`が描く（`collectPartTransformFrame`と`inputTracker.getRotationDragView()`を`resolvePartTransformFrameView`に通す。ここでは組み立てない）。
  *   範囲選択の矩形（`selection.getMarqueeRect()`）は`render`の`selectionRect`で渡し、最前面に`CanvasManager`が描く。
  *   描き直すきっかけは、パーツの変更（`partEditor.onChange`。変形のドラッグの途中を含む）・絵の控えの変化（`artCache.onChange`）・選択の変化（`selection.onChange`）・ツールの切り替え（`inputTracker.onModeChange`）・キャラクターの一覧の変化・表示の変換などの既存の購読。
@@ -84,6 +87,10 @@ export class CharacterViewWiring {
     #selection;
     /** @type {{selectionFrame: string, markHover: string}} 選択の枠・印のホバーの色 */
     #partOverlayColors;
+    /** @type {{getCharacterAnchors: function(): Array<Object>}} アンカーの並びの照会（`CharacterAnchorEditor`）。要素の形の持ち主は`io/CharacterSerializer`の`CharacterAnchor`（表の都合で型参照しない） */
+    #characterAnchorEditor;
+    /** @type {{mark: string, outline: string, link: string}} アンカーの印・縁取り・親のリンクの色 */
+    #characterAnchorColors;
     /** @type {Array<Object>|null} 引いている間の薄い絵のパーツの並び（`null`は出さない）。形の持ち主は`io/CharacterSerializer`の`CharacterPart`（表の都合で型参照しない）。保存・履歴に入れない */
     #placementPreview = null;
     /** @type {ToolPalette} 左のツールバー（`#character-toolbar`）の押し込みと選択要求 */
@@ -121,8 +128,10 @@ export class CharacterViewWiring {
      * @param {{missing: string, empty: string}} deps.partMarkColors 「絵が無い」印・空の印の色（`index.html`の配色の定義から`main.js`が読む）
      * @param {Object} deps.selection パーツの選択の状態（`CharacterPartSelection`。`isSelected`・`getHoveredId`・`getMarqueeRect`・`onChange`）
      * @param {{selectionFrame: string, markHover: string}} deps.partOverlayColors 選択の枠・印のホバーの縁取りの色（`index.html`の配色の定義から`main.js`が読む）
+     * @param {{getCharacterAnchors: function(): Array<Object>}} deps.characterAnchorEditor アンカーの並びの照会（`CharacterAnchorEditor`。`getCharacterAnchors`）
+     * @param {{mark: string, outline: string, link: string}} deps.characterAnchorColors アンカーの印・縁取り・親のリンクの色（`index.html`の配色の定義から`main.js`が読む）
      */
-    constructor({ canvas, canvasManager, rulerRenderer, viewTransform, inputTracker, cursorTracker, displayState, unitSnapSettings, characterLibrary, partEditor, artCache, measureShapeBounds, measureGroupBounds, partMarkColors, selection, partOverlayColors }) {
+    constructor({ canvas, canvasManager, rulerRenderer, viewTransform, inputTracker, cursorTracker, displayState, unitSnapSettings, characterLibrary, partEditor, artCache, measureShapeBounds, measureGroupBounds, partMarkColors, selection, partOverlayColors, characterAnchorEditor, characterAnchorColors }) {
         this.#canvas = canvas;
         this.#canvasManager = canvasManager;
         this.#rulerRenderer = rulerRenderer;
@@ -139,6 +148,8 @@ export class CharacterViewWiring {
         this.#partMarkColors = partMarkColors;
         this.#selection = selection;
         this.#partOverlayColors = partOverlayColors;
+        this.#characterAnchorEditor = characterAnchorEditor;
+        this.#characterAnchorColors = characterAnchorColors;
 
         this.#nameDisplayEl = document.getElementById('character-name-display');
         this.#cursorReadoutEl = document.getElementById('character-cursor-readout');
@@ -301,9 +312,9 @@ export class CharacterViewWiring {
     }
 
     /**
-     * キャンバスを描く。図形は無く、背景・グリッド・原点と、パーツ・薄い絵・ホバー・選択の枠・中心の印（この順。`drawContent`。軸線・原点マークの後、描く単位の前に`CanvasManager`が呼ぶ）。
+     * キャンバスを描く。図形は無く、背景・グリッド・原点と、パーツ・薄い絵・ホバー・選択の枠・中心の印・アンカー（この順。`drawContent`。軸線・原点マークの後、描く単位の前に`CanvasManager`が呼ぶ）。
      * 変形の外枠とハンドルは`collectPartTransformFrame`（選んでいるパーツ・今のツール・倍率）と`inputTracker.getRotationDragView()`を`resolvePartTransformFrameView`に通し、`scaleFrame`で渡して`CanvasManager`が描く（キャンバス移動のツールでは`null`）。
-     * 中心の印（`pivot`。1枚のときだけ）は`drawContent`の最後に`drawPartTransformPivot`で描く。
+     * 中心の印（`pivot`。1枚のときだけ）は`drawPartTransformPivot`で描き、その後にアンカー（`drawCharacterAnchors`。`drawContent`の最後）を描く。
      * 範囲選択の矩形は`selectionRect`で渡し、`CanvasManager`が最前面に描く。
      * 表示の状態と表示の変換は2つのモードで同じ見た目になる。
      * @returns {void}
@@ -346,6 +357,12 @@ export class CharacterViewWiring {
                 if (hoveredPart !== undefined) drawPartHover(ctx, hoveredPart, overlayOptions);
                 drawPartSelectionFrames(ctx, selectedParts, overlayOptions);
                 if (frameView !== null && frameView.pivot !== null) drawPartTransformPivot(ctx, frameView.pivot, overlayOptions);
+                const anchorMarks = listCharacterAnchorMarks({ anchors: this.#characterAnchorEditor.getCharacterAnchors(), parts });
+                drawCharacterAnchors(ctx, anchorMarks, {
+                    viewScale,
+                    colors: this.#characterAnchorColors,
+                    showLinks: this.#displayState.isCharacterAnchorLinksVisible(),
+                });
             },
         });
     }

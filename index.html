@@ -81,6 +81,7 @@
            ・頂点のハンドルの色（--color-vertex-handle。点の枠・選んだ点の塗り・吸い付きの表示・下絵の角のハンドルの枠）と、点が入る位置の印の色（--color-insertion-marker）も同じく、js/main.jsが起動時に1回読んでcore/CanvasManagerのrenderへ引数で渡す（名前を変えるときはmain.jsも直す。読み直さない）。
            ・キャラクターエディタのパーツの印の色（--color-part-missing-mark・--color-part-empty-mark）も同じく、js/main.jsが起動時に1回読んでwiring/CharacterViewWiringへ渡す（core/CharacterPartRendererが描く。名前を変えるときはmain.jsも直す。読み直さない）。
            ・パーツの選択の枠・印のホバーの色（--color-part-selection-frame・--color-part-mark-hover）も同じく、js/main.jsが起動時に1回読んでwiring/CharacterViewWiringへ渡す（core/CharacterPartOverlayRendererが描く。名前を変えるときはmain.jsも直す。読み直さない）。
+           ・アンカーの印・縁取り・親のリンクの色（--color-character-anchor・--color-character-anchor-outline・--color-character-anchor-link）も同じく、js/main.jsが起動時に1回読んでwiring/CharacterViewWiringへ渡す（core/CharacterAnchorRendererが描く。名前を変えるときはmain.jsも直す。読み直さない）。
            ・例外：データURIのSVGの中の色はカスタムプロパティを使えないため値を書き、すぐ上のコメントに「--color-…と同じ値」と書く（ここの値を変えたらそこも直す）。キャンバスの中の色（core/CanvasManager。下絵の枠の色・ヒゲの色・頂点のハンドルの色・点が入る位置の印の色は除き、上のとおりここに置く）とスプライトの絵（asset/sprite/）は対象外。JSが要素の style に入れる、利用者の色（図形の色）と、ColorRules が求めた色（カラーピッカーの色相の帯・色の四角の地・アルファの帯・色見本、オプションバーの色の欄の色見本）も対象外。
            ・color-scheme: darkはブラウザ標準の部品（スクロールバー・チェックボックス）を暗い配色で描かせるため、accent-colorはチェックボックスの印を強調の青にするため、ここに置く */
         :root {
@@ -111,6 +112,9 @@
             --color-part-empty-mark: var(--color-text-muted); /* キャラクターエディタの空の印（元のキャンバスに見える図形が無いパーツの点線の四角。main.jsが読む） */
             --color-part-selection-frame: var(--color-accent); /* キャラクターエディタの選んでいるパーツの選択の枠の線（main.jsが読む） */
             --color-part-mark-hover: color-mix(in srgb, var(--color-accent) 40%, transparent); /* キャラクターエディタの印だけのパーツのホバーの縁取り（main.jsが読む） */
+            --color-character-anchor: #ff8c00;       /* キャラクターエディタのアンカーの印・矢印（パーツの色・選択の青と見分けられる橙。main.jsが読む） */
+            --color-character-anchor-outline: #2b1700; /* キャラクターエディタのアンカーの縁取り（白・黒どちらの背景・絵の上でも見える濃い色。main.jsが読む） */
+            --color-character-anchor-link: color-mix(in srgb, var(--color-character-anchor) 75%, transparent); /* キャラクターエディタのアンカーから親への点線（main.jsが読む） */
             --color-color-note-background: #c8c8c8;  /* 色の欄の「色を表示できない」表示の灰色の地 */
             --color-ruler-tick: var(--color-text-muted); /* 定規の目盛りの線（main.jsが読む） */
             --color-ruler-label: var(--color-text);  /* 定規の数字（main.jsが読む） */

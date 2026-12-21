@@ -16,6 +16,7 @@ const SETTERS = [
     { setter: 'setUnderlayVisible', toggle: 'toggleUnderlay', key: 'underlayVisible', initial: true },
     { setter: 'setDimUnselected', toggle: 'toggleDimUnselected', key: 'dimUnselected', initial: true },
     { setter: 'setFloatWindowsVisible', toggle: 'toggleFloatWindows', key: 'floatWindowsVisible', initial: true },
+    { setter: 'setCharacterAnchorLinksVisible', toggle: 'toggleCharacterAnchorLinks', key: 'characterAnchorLinksVisible', initial: true },
 ];
 
 describe('DisplayState 初期値', () => {
@@ -28,9 +29,11 @@ describe('DisplayState 初期値', () => {
             underlayVisible: true,
             dimUnselected: true,
             floatWindowsVisible: true,
+            characterAnchorLinksVisible: true,
         });
         assert.equal(state.isOutline(), false);
         assert.equal(state.isFloatWindowsVisible(), true);
+        assert.equal(state.isCharacterAnchorLinksVisible(), true);
     });
 });
 

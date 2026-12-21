@@ -1,11 +1,11 @@
 /**
- * 責務：表示の状態（アウトライン表示・背景の白/黒・グリッドの表示・下絵の表示・選んでいる図形以外の半透明・左右のパネル（左のツールバー・右のパネルの列）と?devの確認用ウィンドウの表示。この表示の名前は`floatWindows…`）の保持・切り替え・変更通知のみを担う。
+ * 責務：表示の状態（アウトライン表示・背景の白/黒・グリッドの表示・下絵の表示・選んでいる図形以外の半透明・左右のパネル（左のツールバー・右のパネルの列）と?devの確認用ウィンドウの表示。この表示の名前は`floatWindows…`・キャラクターエディタのアンカーの親のリンクの表示）の保持・切り替え・変更通知のみを担う。
  * DOM・VectorModel・CanvasManager・図形に依存しない（表示専用の状態。ViewTransformと同じ位置づけ）。
  */
 
 /**
  * ステータスバーの表示の切り替えのボタンを持つ項目を足すときは、`palette/ViewToggleGroup.js` の typedef `ViewToggleView`（このスナップショットの一部の写し）も揃えること。
- * ボタンの無い項目（`floatWindowsVisible`・`dimUnselected`）は、ステータスバーが読まないので写さない。
+ * ボタンの無い項目（`floatWindowsVisible`・`dimUnselected`・`characterAnchorLinksVisible`）は、ステータスバーが読まないので写さない。
  * @typedef {Object} DisplayStateSnapshot
  * @property {boolean} outline - アウトライン表示がONか
  * @property {boolean} darkBackground - 背景が黒か
@@ -13,6 +13,7 @@
  * @property {boolean} underlayVisible - 下絵を表示しているか
  * @property {boolean} dimUnselected - 選んでいる図形・描いている図形のほかを薄く表示するか（表示メニューの「選択パス以外を半透明にする」）
  * @property {boolean} floatWindowsVisible - 左右のパネル（左のツールバー・右のパネルの列）と?devの確認用ウィンドウを表示しているか
+ * @property {boolean} characterAnchorLinksVisible - キャラクターエディタで、アンカーから親（パーツの置いた点・原点）への点線を表示しているか
  */
 
 /**
@@ -63,6 +64,12 @@ export class DisplayState {
     #floatWindowsVisible = true;
 
     /**
+     * @type {boolean} キャラクターエディタで、アンカーから親への点線を表示しているか
+     * @private
+     */
+    #characterAnchorLinksVisible = true;
+
+    /**
      * @type {Array<Function>} 変更を通知するコールバック関数の配列
      * @private
      */
@@ -80,7 +87,16 @@ export class DisplayState {
             underlayVisible: this.#underlayVisible,
             dimUnselected: this.#dimUnselected,
             floatWindowsVisible: this.#floatWindowsVisible,
+            characterAnchorLinksVisible: this.#characterAnchorLinksVisible,
         };
+    }
+
+    /**
+     * キャラクターエディタで、アンカーから親への点線を表示しているかを返す（`CharacterViewWiring`が描くときに読む）。
+     * @returns {boolean}
+     */
+    isCharacterAnchorLinksVisible() {
+        return this.#characterAnchorLinksVisible;
     }
 
     /**
@@ -193,6 +209,21 @@ export class DisplayState {
     }
 
     /**
+     * キャラクターエディタで、アンカーから親への点線の表示を設定する。真偽値でなければ警告して何もしない。値が変わらなければ通知しない。
+     * @param {boolean} value - 表示ならtrue
+     * @returns {void}
+     */
+    setCharacterAnchorLinksVisible(value) {
+        if (typeof value !== 'boolean') {
+            console.warn(`DisplayState.setCharacterAnchorLinksVisible: 真偽値ではない値が指定されました: ${value}`);
+            return;
+        }
+        if (value === this.#characterAnchorLinksVisible) return;
+        this.#characterAnchorLinksVisible = value;
+        this.#notifyChange();
+    }
+
+    /**
      * アウトライン表示を反転する（通知1回）。
      * @returns {void}
      */
@@ -238,6 +269,14 @@ export class DisplayState {
      */
     toggleFloatWindows() {
         this.setFloatWindowsVisible(!this.#floatWindowsVisible);
+    }
+
+    /**
+     * キャラクターエディタで、アンカーから親への点線の表示を反転する（通知1回）。
+     * @returns {void}
+     */
+    toggleCharacterAnchorLinks() {
+        this.setCharacterAnchorLinksVisible(!this.#characterAnchorLinksVisible);
     }
 
     /**

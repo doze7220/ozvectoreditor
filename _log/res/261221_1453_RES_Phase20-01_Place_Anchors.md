@@ -313,7 +313,7 @@
         *   この時点では置いたアンカーは画面に描かれないが、中身に入り、取り消し・やり直しが効く（起動時にエラーにならない）。
         *   テスト：設計12の該当の項。入力の操作は発注者のテストプレイ。
 
-*   [ ] タスク7: アンカーと親のリンクを描く（`CharacterAnchorRenderer`・`DisplayState`・`CharacterViewWiring`・`index.html`・`main.js`）
+*   [x] タスク7: アンカーと親のリンクを描く（`CharacterAnchorRenderer`・`DisplayState`・`CharacterViewWiring`・`index.html`・`main.js`）
     *   **監査** : あり（描画の配線・新しいレンダラー・表示の状態）
     *   **対象ファイル** :
         *   `./js/core/CharacterAnchorRenderer.js` : 新規
@@ -422,7 +422,10 @@
 
 ### タスク7: アンカーと親のリンクを描く（`CharacterAnchorRenderer`・`DisplayState`・`CharacterViewWiring`・`index.html`・`main.js`）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/core/CharacterAnchorRenderer.js`（新規）：`drawCharacterAnchors(ctx, marks, {viewScale, colors, showLinks})`。`showLinks`なら先に親への点線（画面上1px・刻み4/4px）、各印は円（半径4px）・向きの線（28px）・先の返し2本の線だけの矢印を、縁取り（太い）→印（細い）の順に描く。大きさ・太さ・刻みは`÷ viewScale`、`save`/`restore`。
+    *   `DisplayState`：`characterAnchorLinksVisible`（初めは`true`）・`isCharacterAnchorLinksVisible`・`setCharacterAnchorLinksVisible`・`toggleCharacterAnchorLinks`・スナップショットのキー。責務定義・typedef・「ボタンの無い項目」を直した。`MenuItemRules`：`MenuItemFacts.display`の説明だけ直した。
+    *   `CharacterViewWiring`：注入`characterAnchorEditor`・`characterAnchorColors`、`drawContent`の最後で`listCharacterAnchorMarks`（引く間の`partEditor.getParts()`）→`drawCharacterAnchors`。責務定義・クラスのJSDocの描く順を直した。`index.html`：配色3色（`--color-character-anchor`・`-outline`・`-link`）とコメント。`main.js`：色の読み取りと注入。
+    *   テスト：`test/core/CharacterAnchorRenderer.test.js`を新規、`DisplayState.test.js`に新しいキーを足した。`node --test` は fail 0、`node tools/check-rules.js` は違反0。
 
 ### タスク8: 親のリンクの切り替え（`KeyboardShortcuts`・`CharacterMenuItemRules`・`main.js`）
 *   **作業内容** :
@@ -459,3 +462,4 @@
 *   **タスク4の注意**：`CharacterPartEditor` の注入 `releaseCharacterAnchors` は必須（省くと `deleteSelected` が例外になる）。今の `CharacterPartEditor*.test.js` のうち `deleteSelected` を呼ぶ `commands`・`move` だけ渡した（ほかの生成は `deleteSelected` を呼ばない）。`main.js` の `characterAnchorEditor` はタスク6以降で使うまで未使用の変数。付け替えは `deleteSelected` で消すときだけで、パーツを消すほかの経路は今のところ無い。
 *   **タスク5の注意**：アンカーのツールのボタンの絵は `data-sprite-icon="tool-character-anchor"` のスプライトが無ければ文字（⚓）のまま。目視で、ボタンを押すとカーソルが十字になり、キャンバスのクリックでパーツを選ぶ・引くが起きないこと（`Space`・中ボタンの画面の移動は効く）を確かめてほしい。`A` のキーはタスク6で足すので、この時点ではボタンでしか切り替わらない。アンカーのツールの間はホバー・クリックの選択は `OperationMode.SELECT` 限定のため働かない。`CursorSceneRules` の先頭の責務定義（import は `InputModes` のみ）は変わらない。
 *   **タスク6の注意**：置いたアンカーはタスク7まで画面に描かれない（中身に入り、取り消し・やり直しは効く）。`A`のキーはキャラクターエディタのときだけ働き、ベクターエディタの`A`（頂点の選択）は今のまま。ツールの切り替え後も選択は変わらないので、親にしたいパーツを選んでからアンカーのツールでクリックする。目視で、パーツを選んでクリックするとそのパーツが親になること（取り消し・やり直しで1件ずつ）を確かめてほしい。
+*   **タスク7の注意**：アンカーの色は橙（`#ff8c00`）・縁取りは濃い茶（`#2b1700`）・リンクは橙の75%の透明で決めた（目視で見え方を確かめ、変えるなら`index.html`の3行だけ）。点線のリンクは`displayState.isCharacterAnchorLinksVisible()`が真の間だけ出る（切り替えのキー`L`・メニューはタスク8で足すので、この時点では切り替える入口が無く常に出る）。`MenuItemRules`は`getState()`に増えた`characterAnchorLinksVisible`を読まないので判定は変えていない。

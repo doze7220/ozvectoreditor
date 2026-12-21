@@ -57,7 +57,7 @@ import { acceptsShapePaste } from './UnderlayToolRules.js';
  * @property {boolean} canToggleCompound 複合パスを切り替えられるか
  * @property {{bringToFront: boolean, bringForward: boolean, sendBackward: boolean, sendToBack: boolean}} canReorder 重なり順の4操作が働くか
  * @property {boolean} hasUnderlay 開いているキャンバスに下絵があるか
- * @property {{outline: boolean, darkBackground: boolean, gridVisible: boolean, underlayVisible: boolean, dimUnselected: boolean, floatWindowsVisible: boolean}} display `displayState.getState()`の6つ
+ * @property {{outline: boolean, darkBackground: boolean, gridVisible: boolean, underlayVisible: boolean, dimUnselected: boolean, floatWindowsVisible: boolean}} display `displayState.getState()`のうちベクターエディタのメニューが読む6つ（キャラクターエディタだけの`characterAnchorLinksVisible`は読まない。渡されても見ない）
  */
 
 /**
