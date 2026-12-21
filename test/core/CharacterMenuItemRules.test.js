@@ -150,6 +150,25 @@ describe('resolveCharacterMenuItemStates', () => {
         assert.deepEqual([none.flipHorizontal.enabled, none.flipVertical.enabled], [false, false]);
     });
 
+    it('アンカーを選んでいるときは、複製・削除が押せ、重なり順の4つと横・縦に反転は（partsが押せる値でも）押せない', () => {
+        const parts = { hasSelection: true, canFlip: true, canReorder: { bringToFront: true, bringForward: true, sendBackward: true, sendToBack: true } };
+        const noParts = { hasSelection: false, canFlip: false, canReorder: { bringToFront: false, bringForward: false, sendBackward: false, sendToBack: false } };
+        for (const facts of [parts, noParts]) {
+            const states = resolveCharacterMenuItemStates({ fileState: OPEN, display: createDisplay(), characterState: OPEN, parts: facts, characterAnchors: { hasSelection: true } });
+            for (const id of ['duplicate', 'delete']) {
+                assert.equal(states[id].enabled, true, id);
+            }
+            for (const id of ['bringToFront', 'bringForward', 'sendBackward', 'sendToBack', 'flipHorizontal', 'flipVertical']) {
+                assert.equal(states[id].enabled, false, id);
+            }
+        }
+        const off = resolveCharacterMenuItemStates({ fileState: OPEN, display: createDisplay(), characterState: OPEN, parts, characterAnchors: { hasSelection: false } });
+        assert.equal(off.bringToFront.enabled, true);
+        assert.equal(off.flipHorizontal.enabled, true);
+        const omitted = resolveCharacterMenuItemStates({ fileState: OPEN, display: createDisplay(), characterState: OPEN, parts: noParts });
+        assert.equal(omitted.duplicate.enabled, false);
+    });
+
     it('partsが無いときは、複製・削除・重なり順は押せず、すべて選択・選択の反転は押せる', () => {
         const states = resolveCharacterMenuItemStates({ fileState: OPEN, display: createDisplay(), characterState: OPEN });
         for (const id of ['duplicate', 'delete', 'bringToFront', 'bringForward', 'sendBackward', 'sendToBack']) {

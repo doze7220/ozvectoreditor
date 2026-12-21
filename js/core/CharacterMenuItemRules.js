@@ -144,30 +144,39 @@ export const CHARACTER_MENU_DEFINITIONS = Object.freeze([
 ]);
 
 /**
+ * アンカーを選んでいるとき、重なり順の4つを押せなくするために`resolveMenuItemStates`の`canReorder`へ渡す値（全部偽）。
+ * @type {Readonly<{bringToFront: boolean, bringForward: boolean, sendBackward: boolean, sendToBack: boolean}>}
+ */
+const NO_REORDER = Object.freeze({ bringToFront: false, bringForward: false, sendBackward: false, sendToBack: false });
+
+/**
  * キャラクターエディタのメニューの全項目の押せる/押せない・✓を求める（この判定はこの関数の1か所。`palette/MenuBar`は求めた値に従って描くだけ）。
  * 共通の項目は`resolveMenuItemStates`の結果から取り出し、新規キャラクターは`isCanvasManageLocked(characterState)`が偽のとき押せる（`CanvasPalette`のキャンバスの管理のロックと同じ判定）。
  * 出力（JS）・出力（キャラクター一式・zip）は、`characterState`が読み込み中・処理中でなく、開いているキャラクターがある（`openCharacterId`が空でない文字列）とき押せる。
  * 開く・開いているプロジェクトをzipで保存するは、`resolveMenuItemStates`の判定に加えて、`characterState`が読み込み中・処理中でないとき押せる（キャラクター側の処理中に押せない）。開くは`MENU_DEFINITIONS`の`openFile`を取り出した項目で、キャラクターエディタでもキャラクターのファイル・キャンバスのファイルを開く。
  * 取り消し・やり直しは`history`（キャラクターのパーツの履歴）に従い、ベクターエディタの状態（作成途中の図形など）に左右されない。全体を画面に収めるは常に押せる。
  * 複製・削除は`parts.hasSelection`、重なり順の4つは`parts.canReorder`、横・縦に反転は`parts.canFlip`の各値に従う（`resolveMenuItemStates`の`canCopy`・`canDelete`・`canReorder`・`canTransform`へ渡して求める）。すべて選択・選択の反転は常に押せる（ベクターエディタと同じ）。
+ * アンカーを選んでいる（`facts.characterAnchors.hasSelection === true`。省くと偽）ときは、複製・削除が押せ、重なり順の4つと横・縦に反転は`parts`に関わらず押せない（アンカーを選んでいる間はパーツを選ばない）。
  * 親のリンクは常に押せ、✓は`facts.display.characterAnchorLinksVisible === true`のとき。
  * 引数を書き換えない。
- * @param {{fileState: {loading: boolean, busy: boolean, canManage: boolean}, display: import('./MenuItemRules.js').MenuItemFacts['display'] & {characterAnchorLinksVisible: boolean}, characterState: {loading: boolean, busy: boolean, canManage: boolean, openCharacterId: (string|null)}, history: {canUndo: boolean, canRedo: boolean}, parts: {hasSelection: boolean, canFlip: boolean, canReorder: {bringToFront: boolean, bringForward: boolean, sendBackward: boolean, sendToBack: boolean}}}} facts
+ * @param {{fileState: {loading: boolean, busy: boolean, canManage: boolean}, display: import('./MenuItemRules.js').MenuItemFacts['display'] & {characterAnchorLinksVisible: boolean}, characterState: {loading: boolean, busy: boolean, canManage: boolean, openCharacterId: (string|null)}, history: {canUndo: boolean, canRedo: boolean}, parts: {hasSelection: boolean, canFlip: boolean, canReorder: {bringToFront: boolean, bringForward: boolean, sendBackward: boolean, sendToBack: boolean}}, characterAnchors: {hasSelection: boolean}}} facts
  *     `fileState`：`canvasFileOperations.getState()`の3つ（保存データをすべて消去するの判定）、`display`：`displayState.getState()`の7つ（6つは共通の項目、`characterAnchorLinksVisible`は親のリンクの✓）、`characterState`：`characterFileOperations.getState()`の`loading`・`busy`・`canManage`・`openCharacterId`の4つ（新規キャラクター・開く・出力（JS）・出力（キャラクター一式・zip）・開いているプロジェクトをzipで保存するの判定）、
  *     `history`：キャラクター専用の履歴の`canUndo()`・`canRedo()`（取り消し・やり直しの判定）、
- *     `parts`：`CharacterPartEditor.describeEditState()`の結果（複製・削除・重なり順・反転の判定。省くと全部押せない）
+ *     `parts`：`CharacterPartEditor.describeEditState()`の結果（複製・削除・重なり順・反転の判定。省くと全部押せない）、
+ *     `characterAnchors`：`CharacterAnchorEditor.describeCharacterAnchorEditState()`の結果（`hasSelection`。複製・削除を押せるようにし、重なり順・反転を押せなくする。省くと偽）
  * @returns {Object<string, import('./MenuItemRules.js').MenuItemState>} キャラクターエディタの全項目のidをキーにした新しいオブジェクト
  */
 export function resolveCharacterMenuItemStates(facts) {
+    const anchorSelected = facts.characterAnchors?.hasSelection === true;
     const commonStates = resolveMenuItemStates({
         fileState: facts.fileState,
         display: facts.display,
         canUndo: facts.history?.canUndo === true,
         canRedo: facts.history?.canRedo === true,
-        canCopy: facts.parts?.hasSelection === true,
-        canDelete: facts.parts?.hasSelection === true,
-        canReorder: facts.parts?.canReorder,
-        canTransform: facts.parts?.canFlip === true
+        canCopy: facts.parts?.hasSelection === true || anchorSelected,
+        canDelete: facts.parts?.hasSelection === true || anchorSelected,
+        canReorder: anchorSelected ? NO_REORDER : facts.parts?.canReorder,
+        canTransform: !anchorSelected && facts.parts?.canFlip === true
     });
     const characterState = facts.characterState ?? {};
     const hasOpenCharacter = typeof characterState.openCharacterId === 'string' && characterState.openCharacterId !== '';

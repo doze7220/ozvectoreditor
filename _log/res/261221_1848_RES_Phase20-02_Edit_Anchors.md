@@ -347,7 +347,7 @@
         *   設計9のとおり。JSDoc の親の決まりの優先（選んでいるアンカー → 選んでいるパーツ → 原点）を直す。
         *   テスト：設計16の該当の項。
 
-*   [ ] タスク8: 複製・削除・矢印キー・メニューの押せる／押せない（`main.js`・`CharacterMenuItemRules`・`KeyboardShortcuts`）
+*   [x] タスク8: 複製・削除・矢印キー・メニューの押せる／押せない（`main.js`・`CharacterMenuItemRules`・`KeyboardShortcuts`）
     *   **監査** : あり（キーとメニューの振り分けの変更）
     *   **対象ファイル** :
         *   `./js/main.js` :（更新。`characterShortcutActions`・メニューのつなぎ）
@@ -524,7 +524,11 @@
 
 ### タスク8: 複製・削除・矢印キー・メニューの押せる／押せない（`main.js`・`CharacterMenuItemRules`・`KeyboardShortcuts`）
 *   **作業内容** :
-    *   (未記入)
+    *   `main.js`：`characterShortcutActions` の `deleteSelection`・`duplicate`・`nudgeSelection` と、メニューの `deleteSelectionOrVertices` を、先に `characterAnchorEditor` の口（`deleteSelectedCharacterAnchor`・`duplicateSelectedCharacterAnchor`・`nudgeSelectedCharacterAnchor`）を呼び、偽のときだけパーツの口へ進む形にした（`duplicate` は常に `true`）。メニューの事実に `characterAnchors: characterAnchorEditor.describeCharacterAnchorEditState()` を足し、前のコメントを直した。
+    *   `CharacterMenuItemRules`：`facts.characterAnchors.hasSelection`（省くと偽）を足し、真のとき複製・削除を押せ、重なり順の4つ（定数 `NO_REORDER`）と横・縦に反転を押せなくした。JSDoc を直した。
+    *   `KeyboardShortcuts`：`ShortcutActions` の `deleteSelection`・`duplicate`・`nudgeSelection` の「キャラクターエディタでは…」にアンカーの動きを足した（コメントのみ）。
+    *   `test/core/CharacterMenuItemRules.test.js`：アンカーを選んでいるときの複製・削除・反転・重なり順のテストを1件足した。
+    *   `node --test`（8080件合格）・`node tools/check-rules.js`（違反0件）を実行した。
 
 ### タスク9: カーソルの場面（`CursorSceneRules`・`CursorShapeRules`）
 *   **作業内容** :

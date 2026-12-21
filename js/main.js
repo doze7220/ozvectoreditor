@@ -2055,6 +2055,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // toggleCharacterAnchorLinks（L）はキャラクターエディタだけで、アンカーから親への点線の表示（displayState）を切り替える。
     // 選択・複製・削除・重なり順・矢印キーの実体は、選択（selectAll・invertSelection・cancelの選択の解除）が characterInputTracker の口、
     // 複製・削除・重なり順・矢印キーが characterPartEditor の口（どちらも履歴・保存への記録はcharacterPartEditorだけが行い、選択だけの変化は記録しない）。
+// 複製・削除・矢印キー（メニューの「削除」も）は、先に characterAnchorEditor の口（選んでいるアンカーの複製・削除・移動。選んでいないときはfalse）を呼び、falseのときだけパーツの口へ進む
+// （アンカーとパーツは同時に選ばない。反転・重なり順はアンカーを選んでいる間はパーツの選択が空なので何もしない）。
     // flipHorizontal・flipVerticalは、選んでいて表示しているパーツの反転（characterInputTracker.flipSelection。1枚は原点、複数は全体の外枠の中心。メニューも同じ経路）。
     // cancelは、キャンバスの拡大縮小・回転のドラッグの取りやめ（characterInputTracker.cancelTransformDrag。引き始めに戻して記録しない）、無ければ引いて置く進行（characterPartDrag）の取りやめ、
     // 無ければパーツの一覧の行のドラッグの取りやめ、無ければパーツの選択の解除（cancelの口はメニューを開いている間にEscで閉じるためにも要る）。
@@ -2088,16 +2090,16 @@ document.addEventListener('DOMContentLoaded', () => {
             characterInputTracker.invertSelection();
             return true;
         },
-        deleteSelection: () => characterPartEditor.deleteSelected(),
+        deleteSelection: () => characterAnchorEditor.deleteSelectedCharacterAnchor() || characterPartEditor.deleteSelected(),
         duplicate: () => {
-            characterPartEditor.duplicateSelected();
+            characterAnchorEditor.duplicateSelectedCharacterAnchor() || characterPartEditor.duplicateSelected();
             return true;
         },
         bringToFront: () => characterPartEditor.reorderSelected(ShapeOrderOperation.BRING_TO_FRONT),
         bringForward: () => characterPartEditor.reorderSelected(ShapeOrderOperation.BRING_FORWARD),
         sendBackward: () => characterPartEditor.reorderSelected(ShapeOrderOperation.SEND_BACKWARD),
         sendToBack: () => characterPartEditor.reorderSelected(ShapeOrderOperation.SEND_TO_BACK),
-        nudgeSelection: (delta) => characterPartEditor.nudgeSelected(delta),
+        nudgeSelection: (delta) => characterAnchorEditor.nudgeSelectedCharacterAnchor(delta) || characterPartEditor.nudgeSelected(delta),
         flipHorizontal: () => characterInputTracker.flipSelection(PART_FLIP_AXIS.HORIZONTAL),
         flipVertical: () => characterInputTracker.flipSelection(PART_FLIP_AXIS.VERTICAL),
         cancel: () => characterInputTracker.cancelTransformDrag() || characterPartDrag.cancel() || characterPartListWiring.cancelRowDrag() || characterInputTracker.clearSelection(),
@@ -2115,7 +2117,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // キャラクターエディタのメニュー。開閉の手順はベクターエディタと同じMenuBarWiringを使い、定義と項目の状態の照会（itemSource）だけを差し替える。
     // 項目の状態は、ファイル操作の側（保存データをすべて消去する）・表示の状態（✓）・キャラクターの一覧の状態（新規キャラクター）・
-    // パーツの手順の状態（characterPartEditor.describeEditState()。複製・削除・重なり順の押せる/押せない）の値を規則へ渡して求める。
+    // パーツの手順の状態（characterPartEditor.describeEditState()。複製・削除・重なり順の押せる/押せない）と、アンカーの手順の状態（characterAnchorEditor.describeCharacterAnchorEditState()。選んでいるアンカーの複製・削除）の値を規則へ渡して求める。
     // 購読は、ファイル操作・キャラクターの一覧・履歴に加えて、パーツの選択（characterPartSelection）と中身の変化（characterPartEditor）
     const characterMenuBarWiring = new MenuBarWiring({
         hostElement: document.getElementById('toolbar'),
@@ -2131,7 +2133,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     display: displayState.getState(),
                     characterState: { loading: characterState.loading, busy: characterState.busy, canManage: characterState.canManage, openCharacterId: characterState.openCharacterId },
                     history: { canUndo: characterHistoryManager.canUndo(), canRedo: characterHistoryManager.canRedo() },
-                    parts: characterPartEditor.describeEditState()
+                    parts: characterPartEditor.describeEditState(),
+                    characterAnchors: characterAnchorEditor.describeCharacterAnchorEditState()
                 });
             },
             onChange: (callback) => {
@@ -2152,7 +2155,7 @@ document.addEventListener('DOMContentLoaded', () => {
             exportProjectZip: () => characterFileOperations.exportProjectZip(),
             fitView: () => characterViewWiring.fitView(),
             eraseSavedData: () => savedDataEraser.eraseAll(),
-            deleteSelectionOrVertices: () => characterPartEditor.deleteSelected()
+            deleteSelectionOrVertices: () => characterAnchorEditor.deleteSelectedCharacterAnchor() || characterPartEditor.deleteSelected()
         }
     });
     new KeyboardShortcuts(characterShortcutActions, {
