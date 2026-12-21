@@ -3,7 +3,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createCharacterAnchor, createEmptyDocument, readRecord } from '../../js/io/CharacterSerializer.js';
+import { createCharacterAnchor, createEmptyDocument, readFileCharacterAnchor, readRecord } from '../../js/io/CharacterSerializer.js';
 
 /**
  * 記録の見本を作る。
@@ -83,4 +83,48 @@ test('読み直してもアンカーが残り、元は書き換えない', () =>
     assert.deepEqual(raw, snapshot);
     assert.deepEqual(readRecord(once), once);
     assert.notEqual(once.document.anchors[0].k, raw.document.anchors[0].k);
+});
+
+test('readFileCharacterAnchor: 読めた値はそのまま、壊れた位置は0、角度は範囲へそろう', () => {
+    const read = readFileCharacterAnchor({ id: 'a', name: 'n', parentId: 'part-9', values: { x: 1.5, y: -2, angle: 45 } });
+    assert.deepEqual(read, { id: 'a', name: 'n', parentId: 'part-9', x: 1.5, y: -2, angle: 45 });
+    const broken = readFileCharacterAnchor({ id: 'a', name: 'n', parentId: null, values: { x: 'z', y: Infinity, angle: NaN } });
+    assert.deepEqual(broken, { id: 'a', name: 'n', parentId: null, x: 0, y: 0, angle: 0 });
+    const angle = (value) => readFileCharacterAnchor({ id: 'a', name: 'n', parentId: null, values: { angle: value } }).angle;
+    assert.equal(angle(540), 180);
+    assert.equal(angle(-180), 180);
+    assert.equal(angle(270), -90);
+});
+
+test('readFileCharacterAnchor: readRecord と同じ決まりで読む', () => {
+    const values = { x: 3, y: 4, angle: 540 };
+    const viaRecord = readRecord(makeRaw({ parts: [PART], anchors: [{ id: 'a', name: 'n', parentId: 'part-1', ...values }] })).document.anchors[0];
+    assert.deepEqual(readFileCharacterAnchor({ id: 'a', name: 'n', parentId: 'part-1', values }), viaRecord);
+});
+
+test('readFileCharacterAnchor: values がオブジェクトでなければ既定の値', () => {
+    for (const values of [undefined, null, 5, 'x', [1, 2]]) {
+        assert.deepEqual(
+            readFileCharacterAnchor({ id: 'a', name: 'n', parentId: null, values }),
+            { id: 'a', name: 'n', parentId: null, x: 0, y: 0, angle: 0 }
+        );
+    }
+});
+
+test('readFileCharacterAnchor: parentId は null も文字列もそのまま、文字列でなければ null', () => {
+    const parentId = (value) => readFileCharacterAnchor({ id: 'a', name: 'n', parentId: value, values: {} }).parentId;
+    assert.equal(parentId(null), null);
+    assert.equal(parentId('part-1'), 'part-1');
+    assert.equal(parentId(3), null);
+});
+
+test('readFileCharacterAnchor: 知らないキーを入れない・id と name が空なら null・引数を書き換えない', () => {
+    const values = { x: 1, y: 2, angle: 3, extra: 9 };
+    const snapshot = structuredClone(values);
+    const read = readFileCharacterAnchor({ id: 'a', name: 'n', parentId: null, values });
+    assert.deepEqual(Object.keys(read), ['id', 'name', 'parentId', 'x', 'y', 'angle']);
+    assert.deepEqual(values, snapshot);
+    assert.equal(readFileCharacterAnchor({ id: '', name: 'n', parentId: null, values }), null);
+    assert.equal(readFileCharacterAnchor({ id: 'a', name: '', parentId: null, values }), null);
+    assert.equal(readFileCharacterAnchor({ id: 'a', name: 5, parentId: null, values }), null);
 });

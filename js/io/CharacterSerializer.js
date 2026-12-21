@@ -20,8 +20,8 @@ const CHARACTER_FORMAT = 'oz-vector-editor-character';
  *   - 古い記録が今までどおり開ける足し方なら、版は上げない。
  *   - 古いエディタが未知のキーとして無視すると正しく扱えなくなる足し方（意味が変わる・必須になる）のときだけ版を上げる。
  *
- * アンカー（`anchors`の要素）の値のキーを足す手順: `CharacterAnchor`に足し、`readCharacterAnchor`に既定の値の補いを足し、`createCharacterAnchor`に足す
- * （既定の値の持ち主は`createCharacterAnchor`と`readCharacterAnchor`だけ）。キャラクターファイルに書くかは`io/CharacterModuleExporter`で決める。
+ * アンカー（`anchors`の要素）の値のキーを足す手順: `CharacterAnchor`に足し、`readCharacterAnchor`に既定の値の補いを足し、`createCharacterAnchor`に足し、`readFileCharacterAnchor`に足す
+ * （既定の値の持ち主は`createCharacterAnchor`と`readCharacterAnchor`だけ。キーを並べる所は`createCharacterAnchor`・`readFileCharacterAnchor`。`readFileCharacterAnchor`はキーを並べて`readCharacterAnchor`で読むので、既定の値は書かない）。キャラクターファイルに書くかは`io/CharacterModuleExporter`で決める。
  * `anchors`（中身のキー）は版を上げずに足せる：無い記録は空の並びで読め、今あるキー（`parts`）の意味を変えず、
  * 古いエディタが無視してもパーツは正しく描けるため（古いエディタで書き戻すとアンカーは落ちる）。
  *
@@ -64,7 +64,7 @@ const CHARACTER_FORMAT_VERSION = 1;
 /**
  * アンカー：キャラクターに置いた名前付きの点（位置と向き）。親（パーツか原点）と、親からの相対の値だけを持つ。
  * キャラクター全体の位置・角度は保存しない（いつも親のパーツの今の値から求める。求める所は`core/CharacterAnchorRules`）。
- * アンカーを新しく作る所は`createCharacterAnchor`だけ（複製は別の手順）。
+ * アンカーを新しく作る所は`createCharacterAnchor`と、ファイルから読んだ値で作る`readFileCharacterAnchor`だけ（複製は別の手順）。
  * @typedef {Object} CharacterAnchor
  * @property {string} id 識別子（空でない文字列。そのキャラクターのパーツ・ほかのアンカーの識別子と重ならない）
  * @property {string} name 名前（空でない文字列）
@@ -234,6 +234,22 @@ function readCharacterAnchors(anchors, partIds) {
  */
 export function createCharacterAnchor({ id, name, parentId, x, y, angle }) {
     return { id, name, parentId, x, y, angle };
+}
+
+/**
+ * キャラクターファイルから読んだアンカーの値で、アンカーを作る（`readCharacterAnchor`の決まりで読む）。
+ * 値のキーを並べて`readCharacterAnchor`へ渡すので、壊れた位置は0、角度は有限の数なら範囲へそろえ、そうでなければ0になる
+ * （範囲・既定の値はここに持たない。保存したキャラクターを読むときと同じ決まり）。この直しは知らせない。知らないキーは入れない。
+ * `parentId`はそのまま使い、親が今のパーツにあるかを確かめるのは呼ぶ側（文字列でない値は`null`になる）。
+ * `values`がプレーンなオブジェクトでなければ、空のオブジェクトとして扱う。引数は書き換えない。
+ * @param {{id: string, name: string, parentId: string|null, values: *}} args `id`・`name`は空でない文字列（呼ぶ側が決めた値）、`values`はファイルの値（`x`・`y`・`angle`）
+ * @returns {CharacterAnchor|null} `id`・`name`が空でない文字列でなければ`null`
+ */
+export function readFileCharacterAnchor({ id, name, parentId, values }) {
+    const source = isPlainObject(values) ? values : {};
+    // readCharacterAnchor は partIds に無い parentId を null にするので、parentId だけを入れた集合を渡してそのまま残す
+    const parentIds = typeof parentId === 'string' ? new Set([parentId]) : new Set();
+    return readCharacterAnchor({ id, name, parentId, x: source.x, y: source.y, angle: source.angle }, parentIds);
 }
 
 /**

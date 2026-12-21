@@ -111,7 +111,7 @@
 ## 3. タスクリスト
 共通：どのタスクも、終わりに `node --test`（`fail 0`）と `node tools/check-rules.js`（終了コード0）を通す（注入を足すときは、受ける側と `main.js` と、その依存を偽物で作るテストを同じタスクで直す）。作る・変える関数・メソッド・typedef に JSDoc を書き、決まりとその理由はソースのコメントに書く（REQ・RES・Phase の番号をソースに書かない）。`edit/` の引数のアンカー・パーツの型は `io/CharacterSerializer` を型参照せず、読む項目だけを書いて「形の持ち主は `io/CharacterSerializer` の `CharacterAnchor`（`CharacterPart`）。表の都合で型参照しない」と添える。キャラクターのアンカーを指す新しい名前は `CharacterAnchor`・`characterAnchor`・`CHARACTER_ANCHOR`・`character-anchor` を含める（例外は中身のキー `anchors` とキャラクターファイルのデータのキー `anchors` の2つだけで、引数・局所の変数も決まりの対象。新しく作る引数・局所の変数は、並びを `characterAnchors`、1件を `characterAnchor` にする。計画に書いた名前はこの形にそろえてある。今のコードにある既存の名前は変えない）。パーツの変換の式・アンカーのキャラ全体の値の計算・名前の決まり・親が無いアンカーの判定・識別子の形を書き写さない。テストのためにソースの `export` を足さない。開発資料に影響が出るときは2章の「更新予定」へ追記する（資料本体は直さない）。終わったら4章の自分の欄を書き、3章の自分のタスクを [x] にする。
 
-*   [ ] タスク1: ファイルから読んだアンカーの値の読み取り（`CharacterSerializer.readFileCharacterAnchor`）
+*   [x] タスク1: ファイルから読んだアンカーの値の読み取り（`CharacterSerializer.readFileCharacterAnchor`）
     *   **監査** : あり（読み取りの決まりの持ち主に口を足す）
     *   **対象ファイル** :
         *   `./js/io/CharacterSerializer.js` :（更新）
@@ -223,6 +223,9 @@
 
 ### タスク1: ファイルから読んだアンカーの値の読み取り（`CharacterSerializer.readFileCharacterAnchor`）
 *   **作業内容** :
+    *   `js/io/CharacterSerializer.js` に `readFileCharacterAnchor({ id, name, parentId, values })` を足した。`values` を `x`・`y`・`angle` だけ並べて `readCharacterAnchor` へ渡す（`parentId` が文字列ならそれだけを入れた `Set` を第2引数にして残す）。`values` がオブジェクトでなければ空として扱う。
+    *   `CHARACTER_FORMAT_VERSION` の JSDoc の手順と typedef `CharacterAnchor` の「新しく作る所」に `readFileCharacterAnchor` を足した。
+    *   `test/io/CharacterSerializer.characterAnchors.test.js` にテスト5件を足した。`node --test` は fail 0、`node tools/check-rules.js` は終了コード0。
     *   （未記入）
 
 ### タスク2: キャラクターファイルへ `anchors` を書く（`CharacterModuleExporter` の組み立て）
