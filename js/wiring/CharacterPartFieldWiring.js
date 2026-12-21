@@ -15,7 +15,7 @@ import { CharacterPartTransformGroup } from '../palette/CharacterPartTransformGr
  * 状態は持たない。比率の鍵は注入された`fieldSettings`を読む・切り替えるだけで、鍵の状態の持ち主は`CharacterPartFieldSettings`。
  * 表示の購読（`partEditor`・`selection`・`fieldSettings`・入力のツールの切り替え）をここで持つ。キャラクターエディタの再描画のきっかけは`CharacterViewWiring`が持つが、
  * 欄の表示の同期だけはこの配線が担当する（表示を同期する配線が担当の購読を持つ形）。
- * 同期は`buildPartFieldView(選んでいるパーツ, 鍵)`と`isPartFieldGroupVisible(ツール)`を部品へ当てるだけ。
+ * 同期は`buildPartFieldView(選んでいるパーツ, 鍵)`と`isPartFieldGroupVisible(ツール, アンカーを選んでいるか)`を部品へ当てるだけ（アンカーを選んでいる間は隠す）。
  * 欄の確定は`resolvePartFieldInput`→`partEditor.applyTransformValues`、反転のボタンは`flipSelection(軸)`（キーと同じ経路）。
  */
 export class CharacterPartFieldWiring {
@@ -23,7 +23,7 @@ export class CharacterPartFieldWiring {
     #group;
     /** @type {{getParts: () => Array<Object>, applyTransformValues: (changes: Array<Object>) => boolean}} パーツの照会と値の変更の手順（`CharacterPartEditor`） */
     #partEditor;
-    /** @type {{isSelected: (id: string) => boolean}} パーツの選択の表示の状態（`CharacterPartSelection`） */
+    /** @type {{isSelected: (id: string) => boolean, getSelectedCharacterAnchorId: () => (string|null)}} パーツ・アンカーの選択の表示の状態（`CharacterPartSelection`） */
     #selection;
     /** @type {() => string} 操作モードの照会 */
     #getMode;
@@ -36,7 +36,7 @@ export class CharacterPartFieldWiring {
      * 部品を生成し、`partEditor`・`selection`・`fieldSettings`・ツールの切り替えで表示を同期する購読を登録し、最初の同期を行う。
      * @param {Object} deps
      * @param {{getParts: () => Array<Object>, applyTransformValues: (changes: Array<Object>) => boolean, onChange: (listener: Function) => void}} deps.partEditor - パーツの照会・値の変更の手順・変更の購読
-     * @param {{isSelected: (id: string) => boolean, onChange: (listener: Function) => void}} deps.selection - パーツの選択の表示の状態
+     * @param {{isSelected: (id: string) => boolean, getSelectedCharacterAnchorId: () => (string|null), onChange: (listener: Function) => void}} deps.selection - パーツ・アンカーの選択の表示の状態
      * @param {() => string} deps.getMode - 操作モードの照会
      * @param {(listener: Function) => void} deps.onModeChange - ツールの切り替えの購読
      * @param {(axis: string) => boolean} deps.flipSelection - 選んでいるパーツの反転（`CharacterInputTracker.flipSelection`）
@@ -91,6 +91,6 @@ export class CharacterPartFieldWiring {
      */
     #sync() {
         this.#group.render(buildPartFieldView(this.#pickSelectedParts(), this.#fieldSettings.isAspectLocked()));
-        this.#group.setVisible(isPartFieldGroupVisible(this.#getMode()));
+        this.#group.setVisible(isPartFieldGroupVisible(this.#getMode(), this.#selection.getSelectedCharacterAnchorId() !== null));
     }
 }

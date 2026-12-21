@@ -2101,7 +2101,7 @@
              1. この行に <div id="…" class="toolbar-group"> を足す（欄の値の初期値・hidden は書かない。出す・隠すは部品の setVisible が当てる）。
              2. js/palette/ に自己完結のUI部品を足す（何も import しない。手本は CharacterPartTransformGroup）。
              3. js/wiring/ に配線を足す（部品の生成・購読・同期。判定・計算は規則へ渡すだけ）。
-             4. 出す・隠すの判定は js/core/CharacterPartFieldRules.js の isPartFieldGroupVisible の形の規則に置く（OptionBarGroupRules はベクターエディタのまとまり）。
+             4. 出す・隠すの判定は js/core/CharacterPartFieldRules.js の isPartFieldGroupVisible・isCharacterAnchorFieldGroupVisible の形の規則に置く（OptionBarGroupRules はベクターエディタのまとまり）。
              5. js/main.js に配線の生成を足す。
              ボタンの絵は data-sprite-icon-from で同じ絵を指す（asset/sprite/ICONS.md に一覧がある）。 -->
         <div id="character-option-row" class="toolbar-row" data-mode-only="character">
@@ -2121,6 +2121,24 @@
                 <span class="option-unit">%</span>
                 <button type="button" id="character-part-flip-horizontal" data-sprite-icon-from="option-flip-horizontal" class="tool-btn icon-btn" title="横に反転 (Shift+H)" disabled>⇆</button>
                 <button type="button" id="character-part-flip-vertical" data-sprite-icon-from="option-flip-vertical" class="tool-btn icon-btn" title="縦に反転 (Shift+V)" disabled>⇅</button>
+            </div>
+            <div id="character-anchor-field-group" class="toolbar-group">
+                <span class="option-unit">全体</span>
+                <span class="option-unit">X:</span>
+                <input type="number" id="character-anchor-world-x" step="any" title="アンカーの全体のX座標（キャラ全体の座標）">
+                <span class="option-unit">Y:</span>
+                <input type="number" id="character-anchor-world-y" step="any" title="アンカーの全体のY座標（キャラ全体の座標）">
+                <span class="option-unit">∠</span>
+                <input type="number" id="character-anchor-world-angle" step="any" title="アンカーの全体の角度（キャラ全体の向き。時計回りが正）">
+                <span class="option-unit">°</span>
+                <span class="option-unit">相対</span>
+                <span class="option-unit">X:</span>
+                <input type="number" id="character-anchor-x" step="any" title="アンカーの相対のX座標（親のパーツの元のキャンバスの座標。親が無ければ全体と同じ）">
+                <span class="option-unit">Y:</span>
+                <input type="number" id="character-anchor-y" step="any" title="アンカーの相対のY座標（親のパーツの元のキャンバスの座標。親が無ければ全体と同じ）">
+                <span class="option-unit">∠</span>
+                <input type="number" id="character-anchor-angle" step="any" title="アンカーの相対の角度（親のパーツの向きからの角度。時計回りが正）">
+                <span class="option-unit">°</span>
             </div>
         </div>
     </header>

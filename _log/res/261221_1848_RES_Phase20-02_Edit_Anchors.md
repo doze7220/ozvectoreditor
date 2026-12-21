@@ -436,7 +436,7 @@
         *   部品・配線・`index.html`・`main.js` は変えない（タスク15）。
         *   テスト：設計16の該当の項。
 
-*   [ ] タスク15: オプションバーのアンカーの欄の部品と配線（`CharacterAnchorFieldGroup` 新規・`CharacterAnchorFieldWiring` 新規・`CharacterPartFieldWiring`・`index.html`・`main.js`）
+*   [x] タスク15: オプションバーのアンカーの欄の部品と配線（`CharacterAnchorFieldGroup` 新規・`CharacterAnchorFieldWiring` 新規・`CharacterPartFieldWiring`・`index.html`・`main.js`）
     *   **監査** : あり（新しい部品・配線、まとまりの出す・隠すの当て方の変更）
     *   **対象ファイル** :
         *   `./js/palette/CharacterAnchorFieldGroup.js` :（新規）
@@ -579,7 +579,11 @@
 
 ### タスク15: オプションバーのアンカーの欄の部品と配線（`CharacterAnchorFieldGroup` 新規・`CharacterAnchorFieldWiring` 新規・`CharacterPartFieldWiring`・`index.html`・`main.js`）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/palette/CharacterAnchorFieldGroup.js`（新規。何も import しない）：`#character-anchor-field-group` の6つの欄、`render(view)`・`setVisible(visible)`、欄の `change` で `onFieldChange(field, text)`（偽なら書き戻す）、フォーカス中の欄は書き換えない、`blur` で書き戻す。欄の名前は `CHARACTER_ANCHOR_FIELD` の写し（二重定義の注記を書いた）。
+    *   `js/wiring/CharacterAnchorFieldWiring.js`（新規）：`characterAnchorEditor`・`partEditor`・`selection`・モードの購読。同期は `buildCharacterAnchorFieldView` と `isCharacterAnchorFieldGroupVisible(mode, 選んでいるアンカーがあるか)`、確定は `resolveCharacterAnchorFieldInput` → `updateCharacterAnchor`。
+    *   `CharacterPartFieldWiring`：`isPartFieldGroupVisible(getMode(), selection.getSelectedCharacterAnchorId() !== null)`（`selection` の型と JSDoc に足した）。
+    *   `index.html`：`#character-option-row` の `#character-part-transform-group` の後に `#character-anchor-field-group`（全体・相対のX・Y・角度の6欄、`type="number" step="any"`、`title` で意味）。手順のコメントの4を直した。`main.js`：import と `CharacterAnchorFieldWiring` の生成。
+    *   テスト：足していない。`node --test` 全件合格、`node tools/check-rules.js` 合格。
 
 ### タスク16: JSDoc の記載漏れの確認と作業レポートの完成
 *   **作業内容** :
@@ -605,3 +609,4 @@
 *   **（タスク6）親が今のパーツに無いアンカーの複製**：`appendCharacterAnchor` の受け付けの検査（親は `null` か今のパーツ）に通らないため複製は `false`（ふつうは起きない。記録の読み取りで `null` に直る）。`updateCharacterAnchor`・`relinkCharacterAnchor`・`renameCharacterAnchor` は受け付けないとき（引いている途中など）`false` で、知らせは名前の検査（使えない・重なり）のときだけ出す。
 *   **（タスク13）一覧のアンカーの行（目視確認を推奨）**：アンカーの行のクリックは修飾キーを見ず、1つ選ぶだけ（`Shift`・`Ctrl` で足さない）。アンカーの行からは行のドラッグは始まらない（`mousedown` はパーツの行だけ）。名前の編集中にほかの行を押すと欄の `blur` で確定する（パーツの行と同じ）。名前の知らせ（`#character-anchor-notice`）は一覧の下に出て、表示が変わったときに `relayoutPanels` を呼ぶ（高さの測り直し）。二重定義の注記は `CHARACTER_ANCHOR_NOTICE_MESSAGES` と `CharacterAnchorNameRules` の `CHARACTER_ANCHOR_NAME_PROBLEM`・`isValidCharacterAnchorName` の JSDoc に書いた。パネル・配線の動きはテストを置かず、発注者のテストプレイで確かめる。
 *   **（タスク14）欄の規則の細部**：全体の欄に入れた値が今の全体の値と同じなら（往復の誤差を避けるため）`null` を返す。全体のX・Yを替えると後の値の相対のX・Yは両方とも親の相対へ戻した値になり（相対の角度は今のまま）、全体の角度を替えると相対の角度だけが変わる。親の倍率が0などで逆にできないときは `null`。部品・配線・`index.html`・`main.js` はタスク15。
+*   **（タスク15）アンカーの欄（目視確認を推奨）**：アンカーを選ぶと、パーツの欄が隠れてアンカーの欄が出る（選択のツールのときだけ）。欄の数の入力・書き戻し・フォーカス中の欄の保持は `CharacterPartTransformGroup` と同じ作り。テストは置かず、発注者のテストプレイで確かめる。アンカーの欄には「混在」の表示・鍵・反転は無い。

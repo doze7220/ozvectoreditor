@@ -125,6 +125,7 @@ import { CharacterPartSelection } from './core/CharacterPartSelection.js';
 import { PART_FLIP_AXIS } from './core/CharacterPartTransformRules.js';
 import { CharacterPartFieldSettings } from './core/CharacterPartFieldSettings.js';
 import { CharacterPartFieldWiring } from './wiring/CharacterPartFieldWiring.js';
+import { CharacterAnchorFieldWiring } from './wiring/CharacterAnchorFieldWiring.js';
 import { normalizeItemName } from './core/ItemAttributeRules.js';
 import { CharacterCanvasLink } from './edit/CharacterCanvasLink.js';
 import { CharacterImporter } from './edit/CharacterImporter.js';
@@ -2065,6 +2066,15 @@ document.addEventListener('DOMContentLoaded', () => {
         onModeChange: (listener) => characterInputTracker.onModeChange(listener),
         flipSelection: (axis) => characterInputTracker.flipSelection(axis),
         fieldSettings: characterPartFieldSettings
+    });
+
+    // オプションバーのアンカーの欄（全体・相対のX・Y・角度。アンカーを選んでいる間だけ出る）
+    new CharacterAnchorFieldWiring({
+        characterAnchorEditor,
+        partEditor: characterPartEditor,
+        selection: characterPartSelection,
+        getMode: () => characterInputTracker.getMode(),
+        onModeChange: (listener) => characterInputTracker.onModeChange(listener)
     });
 
     // キャラクターエディタのキーの実体。背景・グリッド・パネルを隠すはベクターエディタと同じ関数、ツール・拡大縮小・表示のリセットはCharacterViewWiring。
