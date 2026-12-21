@@ -66,20 +66,27 @@ function buildCharacterIncompleteMessage(notice) {
 }
 
 /**
- * キャラクターファイルを開いたときの知らせ`characterReadIncomplete`の文を作る。見つからないパーツ（`missingPartNames`）→読めずに捨てたパーツ（`droppedCount`）の順に「。」でつなぐ。
- * どちらも無ければ空文字列。
+ * キャラクターファイルを開いたときの知らせ`characterReadIncomplete`の文を作る。見つからないパーツ（`missingPartNames`）→読めずに捨てたパーツ（`droppedCount`）→読めずに捨てたアンカー（`droppedCharacterAnchorCount`）の順に「。」でつなぐ。
+ * 「読み込みませんでした」の文（捨てた物の文）が1つでもあれば、最後に「。」を付ける（見つからないパーツの文だけのときは付けない。今の文字列を変えないため）。どれも無ければ空文字列。
  * @param {FileNotice} notice `kind`が`characterReadIncomplete`の知らせ
  * @returns {string} 表示用の文
  */
 function buildCharacterReadIncompleteMessage(notice) {
     const sentences = [];
+    let hasDroppedSentence = false;
     if (Array.isArray(notice.missingPartNames) && notice.missingPartNames.length > 0) {
         sentences.push(`見つからないパーツがあります：${joinNoticeNames(notice.missingPartNames)}`);
     }
     if (typeof notice.droppedCount === 'number' && notice.droppedCount > 0) {
-        sentences.push(`読めないパーツ（${notice.droppedCount}個）を読み込みませんでした。`);
+        sentences.push(`読めないパーツ（${notice.droppedCount}個）を読み込みませんでした`);
+        hasDroppedSentence = true;
     }
-    return sentences.join('。');
+    if (typeof notice.droppedCharacterAnchorCount === 'number' && notice.droppedCharacterAnchorCount > 0) {
+        sentences.push(`読めないアンカー（${notice.droppedCharacterAnchorCount}個）を読み込みませんでした`);
+        hasDroppedSentence = true;
+    }
+    const message = sentences.join('。');
+    return hasDroppedSentence ? `${message}。` : message;
 }
 
 /** 書き出しの知らせに並べる名前の上限（超えた分は「ほかn個」にまとめる。`CanvasPalette`のzipの知らせの上限と同じ値にすること）。 */
@@ -151,6 +158,7 @@ const LOADING_TEXT = '読み込み中…';
  * @property {string} [fileName] 開いたファイルの名前（`characterReadIncomplete`以外の「開く」の知らせ）
  * @property {number} [skippedCount] 読めなかった図形の数（`partialRead`のみ）
  * @property {number} [droppedCount] 読めずに捨てたパーツの数（`characterReadIncomplete`のみ）
+ * @property {number} [droppedCharacterAnchorCount] 読めずに捨てたアンカーの数（`characterReadIncomplete`のみ）
  * @property {string[]} [canvasNames] 書き出せない・全部を入れられなかったキャンバスの名前
  * @property {string[]} [missingPartNames] 絵が読めず描かれないパーツの名前（`characterExportIncomplete`）、または見つからないパーツの名前（`characterReadIncomplete`）
  * @property {Array<{characterName: string, canvasNames: string[]}>} [blockedCharacters] 同じ名前のキャンバスがあってzipに入れなかったキャラクター（`zipIncomplete`のみ）

@@ -181,7 +181,7 @@
         *   テスト（`CharacterImporter.characterAnchors.test.js`。実物の `CharacterModuleExporter`・`FileContentReader`・`CharacterExportRules`・`core/CharacterAnchorRules`・`CharacterSerializer`・`CharacterAnchorEditor` の発行の口と、偽の一覧で往復する）：書き出して読み込むと名前・親（同じ番号のパーツ）・相対の値・並びが戻る（隠した・絵が無いパーツの子も）、もう一度書き出すと同じテキストになる、読めないパーツがファイルの `parts` にあって番号がずれても正しい親に付く、親が見つからない（`parent` が範囲の外・番号でない・読めずに捨てた要素を指す）アンカーは `x`・`y`・`angle` を相対の値にした原点の子になり、それも壊れていれば既定の値、壊れた相対の値・範囲の外の角度は保存したキャラを読むときと同じ値に直る、名前の合わないアンカーを捨てて `droppedCharacterAnchorCount` に数える、`anchors` の無いファイル（この作業より前の形）はアンカーの無いキャラになる、上書きでもアンカーはファイルの物になり（無ければ空）上書き前のアンカーが残らない、読み込んだアンカーの識別子がパーツの識別子ともほかのアンカーとも重ならない、読み込んだ中身を `readRecord` に通してもアンカーが減らない。
         *   今の3つのテストの偽の依存を直し、今の結果のまま通ることを確かめる。
 
-*   [ ] タスク7: 読めずに捨てたアンカーの知らせ（`CharacterFileOperations`・`CharacterPalette`）
+*   [x] タスク7: 読めずに捨てたアンカーの知らせ（`CharacterFileOperations`・`CharacterPalette`）
     *   **監査** : あり（ファイルをまたぐ知らせの形の変更）
     *   **対象ファイル** :
         *   `./js/edit/CharacterFileOperations.js` :（更新）
@@ -262,7 +262,9 @@
 
 ### タスク7: 読めずに捨てたアンカーの知らせ（`CharacterFileOperations`・`CharacterPalette`）
 *   **作業内容** :
-    *   （未記入）
+    *   `CharacterFileOperations.openCharacterFile`：`outcome.droppedCharacterAnchorCount`（数でなければ0）を読み、3つのどれかがあれば `characterReadIncomplete` を立て、知らせに `droppedCharacterAnchorCount` を足した。typedef `CharacterFileNotice`・写しの `FileNotice`・`characterReadIncomplete` の説明を直した。
+    *   `CharacterPalette.buildCharacterReadIncompleteMessage`：「読めないアンカー（n個）を読み込みませんでした。」を足した。各文から「。」を外して「。」でつなぎ、捨てた文（パーツ・アンカー）が1つでもあれば最後に「。」を付ける形にした（見つからないパーツだけのときは今と同じく「。」無し）。
+    *   テスト：`CharacterFileOperations.open.test.js` の期待に `droppedCharacterAnchorCount: 0` を足し、アンカーだけ捨てた・どれも無い・前の形の結果の3観点を足した。`node --test` fail 0、`check-rules` 終了コード0。
 
 ### タスク8: アンカーの変更で書き出していない変更の印を付ける（`CharacterMarkRules`・`CharacterExportMarks`（コメント））
 *   **作業内容** :

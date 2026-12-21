@@ -73,8 +73,23 @@ describe('CharacterFileOperations.openCharacterFile', () => {
     it('見つからないパーツ・捨てた要素の知らせは開いた後に立つ（開く前に立てない）', async () => {
         const { operations, log } = createFixture({ outcome: { status: 'imported', id: 'n1', missingPartNames: ['腕'], droppedCount: 2 } });
         assert.equal(await operations.openCharacterFile({ fileName: 'a', read: {} }), 'opened');
-        assert.deepEqual(operations.getState().fileNotice, { kind: 'characterReadIncomplete', missingPartNames: ['腕'], droppedCount: 2 });
+        assert.deepEqual(operations.getState().fileNotice, { kind: 'characterReadIncomplete', missingPartNames: ['腕'], droppedCount: 2, droppedCharacterAnchorCount: 0 });
         assert.ok(log.indexOf('openImported:n1') >= 0);
+    });
+
+    it('アンカーだけを捨てたときも知らせが立ち、数が入る', async () => {
+        const { operations } = createFixture({ outcome: { status: 'imported', id: 'n1', missingPartNames: [], droppedCount: 0, droppedCharacterAnchorCount: 3 } });
+        assert.equal(await operations.openCharacterFile({ fileName: 'a', read: {} }), 'opened');
+        assert.deepEqual(operations.getState().fileNotice, { kind: 'characterReadIncomplete', missingPartNames: [], droppedCount: 0, droppedCharacterAnchorCount: 3 });
+    });
+
+    it('どれも無ければ知らせは立たず、結果にアンカーの数が無い前の形でも0として動く', async () => {
+        const none = createFixture({ outcome: { status: 'imported', id: 'n1', missingPartNames: [], droppedCount: 0, droppedCharacterAnchorCount: 0 } });
+        await none.operations.openCharacterFile({ fileName: 'a', read: {} });
+        assert.equal(none.operations.getState().fileNotice, null);
+        const legacy = createFixture({ outcome: { status: 'imported', id: 'n1', missingPartNames: [], droppedCount: 1 } });
+        await legacy.operations.openCharacterFile({ fileName: 'a', read: {} });
+        assert.deepEqual(legacy.operations.getState().fileNotice, { kind: 'characterReadIncomplete', missingPartNames: [], droppedCount: 1, droppedCharacterAnchorCount: 0 });
     });
 
     it('知らせはキャラクターが替わると消える', async () => {

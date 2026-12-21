@@ -9,7 +9,7 @@
  *   - `characterExportIncomplete`: 書き出したが、絵が読めず描かれないパーツがある（`missingPartNames`）か、zip に全部を入れられなかったキャンバスがある（`canvasNames`）。
  *   - `characterExportFailed`: 書き出しに失敗した（印は変えない）。
  *   - `zipIncomplete`・`zipExportFailed`: キャラクターエディタで押したプロジェクトのzipの知らせ（`CanvasFileOperations` の知らせの写し。`canvasNames`・`blockedCharacters`・`missingParts` の形も同じ）。
- *   - `characterReadIncomplete`: キャラクターファイルを開いたが、見つからないパーツ（`missingPartNames`）か読めずに捨てたパーツ（`droppedCount`）がある。
+ *   - `characterReadIncomplete`: キャラクターファイルを開いたが、見つからないパーツ（`missingPartNames`）か読めずに捨てたパーツ（`droppedCount`）・アンカー（`droppedCharacterAnchorCount`）がある。
  *   - `readFailed`・`partialRead`・`characterVersionUnsupported`・`characterUnavailable`・`characterOpenFailed`: キャラクターエディタの「開く」の知らせ（`CanvasFileOperations` の知らせの写し。`fileName`・`skippedCount`）。
  * `palette/CharacterPalette.js` のtypedef`FileNotice`はこの写し（形を変えるときは両方を揃えること）。
  * @typedef {Object} CharacterFileNotice
@@ -17,6 +17,7 @@
  * @property {string} [fileName] - 開いたファイルの名前（`characterReadIncomplete` 以外の「開く」の知らせ）
  * @property {number} [skippedCount] - 読めずに飛ばした数（`partialRead` のみ。写しのまま）
  * @property {number} [droppedCount] - 読めずに捨てたパーツの数（`characterReadIncomplete` のみ）
+ * @property {number} [droppedCharacterAnchorCount] - 読めずに捨てたアンカーの数（`characterReadIncomplete` のみ）
  * @property {string[]} [canvasNames] - 書き出せない・全部を入れられなかったキャンバスの名前
  * @property {string[]} [missingPartNames] - 絵が読めず描かれないパーツの名前、または見つからないパーツの名前（`characterExportIncomplete`・`characterReadIncomplete`）
  * @property {Array<{characterName: string, canvasNames: string[]}>} [blockedCharacters] - 同じ名前のキャンバスがあってzipに入れなかったキャラクター（`zipIncomplete` のみ。空ならキーを持たない）
@@ -328,8 +329,9 @@ export class CharacterFileOperations {
             }
             const missingPartNames = Array.isArray(outcome.missingPartNames) ? outcome.missingPartNames : [];
             const droppedCount = typeof outcome.droppedCount === 'number' ? outcome.droppedCount : 0;
-            if (missingPartNames.length > 0 || droppedCount > 0) {
-                this.#notice = { kind: 'characterReadIncomplete', missingPartNames: [...missingPartNames], droppedCount };
+            const droppedCharacterAnchorCount = typeof outcome.droppedCharacterAnchorCount === 'number' ? outcome.droppedCharacterAnchorCount : 0;
+            if (missingPartNames.length > 0 || droppedCount > 0 || droppedCharacterAnchorCount > 0) {
+                this.#notice = { kind: 'characterReadIncomplete', missingPartNames: [...missingPartNames], droppedCount, droppedCharacterAnchorCount };
                 this.#notifyChange();
             }
             return 'opened';
