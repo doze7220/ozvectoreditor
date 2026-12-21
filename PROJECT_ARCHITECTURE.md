@@ -111,9 +111,9 @@ tools/         -> js/io/      出元だけ: check-ozve  先だけ: FileContentRe
 *   パーツの値からパーツの変換を求める式と、その変換を点・外枠へ当てる計算 → `js/core/CharacterPartRules.js` の `computePartTransform` と同じファイルの内部の関数だけ（向きを写す口 `toPartWorldVector`・`toPartLocalVector` もここ。描く・当たり・範囲の当たり・外枠・選択の枠・印の位置・アンカーのキャラ全体の位置と角度はその結果を使う。書き出したキャラクターファイルの `draw`・外枠の式は `js/io/CharacterModuleExporter.js` に写し、一致テストで確かめる）
 *   キャラクターエディタのパーツとキャラクターのアンカーの選択（選択集合・選んでいるアンカー（1つ）・一覧の `Shift` の起点・パーツとアンカーのホバー・範囲選択の矩形と、パーツとアンカーを同時に選ばない決まり。保存・キャラクターの中身に入れない） → `js/core/CharacterPartSelection.js` だけ（履歴のスナップショットの `selectedIds`・`selectedCharacterAnchorId` へ写す・戻すのは `js/edit/CharacterPartEditor.js` の `capture`・`restore` だけ）
 *   パーツを引いている間の並び（保存・履歴に出さない控え。`getParts` が返す） → `js/edit/CharacterPartEditor.js` の動かす手順・変形の手順だけ
-*   キャラクターのアンカーのキャラ全体の位置・角度の求め方と相対の値への戻し方・角度と向きの換算・置くときの親の決まり・親のパーツを消したときの付け替え・親が今のパーツに無いアンカーは原点の子として扱う判定（`findCharacterAnchorParentPart`） → `js/core/CharacterAnchorRules.js` だけ（保存するのは親と相対の値だけ。描く・一覧・選ぶ・付け直す・欄・複製・書き出し・置く手順・パーツの手順はその結果を使う）
+*   キャラクターのアンカーのキャラ全体の位置・角度の求め方と相対の値への戻し方・角度と向きの換算・置くときの親の決まり・親のパーツを消したときの付け替え・親が今のパーツに無いアンカーは原点の子として扱う判定（`findCharacterAnchorParentPart`） → `js/core/CharacterAnchorRules.js` だけ（保存するのは親と相対の値だけ。描く・一覧・選ぶ・付け直す・欄・複製・置く手順・パーツの手順はその結果を使う）
 *   キャラクターの中身へアンカーの並びを書く所 → `js/edit/CharacterPartEditor.js` の `commitCharacterAnchors`・`deleteSelected` だけ（置く・直す・名前・付け直し・複製・消す手順と識別子の発行、アンカーを引いている間の並び（保存・履歴に出さない控え。`getCharacterAnchors` が返す）は `js/edit/CharacterAnchorEditor.js`）
-*   キャラクターのアンカーの名前の決まり（使える文字・長さ・同じ名前の判定・名前の変更の受け付け・置いたばかりの名前・複製の名前） → `js/core/CharacterAnchorNameRules.js` だけ（ファイルから読んだ名前の検査もこれを使う。`edit/` へは `main.js` が注入する）
+*   キャラクターのアンカーの名前の決まり（使える文字・長さ・同じ名前の判定・名前の変更の受け付け・置いたばかりの名前・複製の名前） → `js/core/CharacterAnchorNameRules.js` だけ
 *   キャラクターのアンカーの操作（引いて動かす・矢印キー・複製のずらし・矢印の先で回す・親の付け直し）で前の値から後の値を求める計算 → `js/core/CharacterAnchorTransformRules.js` だけ（欄の値の当て方は `js/core/CharacterAnchorFieldRules.js`、当たり・掴む所の画面の上の大きさ・矢印の先の位置は `js/core/CharacterAnchorHitRules.js`）
 *   パーツの角度・倍率の範囲とそろえ方 → `js/core/CharacterPartValueRules.js` だけ（読み取り・操作・欄はそれを呼ぶ。アンカーの角度も同じそろえ方）
 *   パーツの変形の操作（外枠のハンドル・回転の範囲・反転のキーとボタンとメニュー）で前の値から後の値を求める計算と、変形の外枠（1枚の傾いた枠・複数の縦横の枠）の組み立て・当たり・カーソルの向きの直し方 → `js/core/CharacterPartTransformRules.js` だけ（欄の値の当て方は `js/core/CharacterPartFieldRules.js`）

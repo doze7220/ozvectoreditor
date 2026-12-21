@@ -53,7 +53,7 @@ export class CharacterAnchorTool {
     }
 
     /**
-     * 押した所にアンカーを置く。`resolveCharacterAnchorPlacement`の結果をそのまま`placeCharacterAnchor`へ渡す。選択は変えない。
+     * 押した所にアンカーを置く。`resolveCharacterAnchorPlacement`の結果をそのまま`placeCharacterAnchor`へ渡す。置いたアンカーを選ぶのは手順の側（`placeCharacterAnchor`）で、ここでは選択を変えない。
      * @param {Object} press 押下
      * @param {{x: number, y: number}} press.world 押した所（キャラクターの座標）
      * @param {number} press.viewScale 表示倍率（正の数）

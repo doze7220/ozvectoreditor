@@ -212,7 +212,7 @@ export class CharacterPartListWiring {
     }
 
     /**
-     * 選んでいるパーツの識別子を一覧の行の順（手前が上。アンカーの行は選べないので入らない）で返す。
+     * 選んでいるパーツの識別子を一覧の行の順（手前が上。パーツの行だけを返す。アンカーの選択は別）で返す。
      * @returns {string[]}
      */
     #listSelectedRowIds() {

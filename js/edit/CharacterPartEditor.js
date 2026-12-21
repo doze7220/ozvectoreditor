@@ -628,10 +628,10 @@ export class CharacterPartEditor {
         const restored = this.#withSyncedNames(document);
         this.#characterLibrary.updateOpenDocument(restored);
         const existing = new Set(Array.isArray(restored.parts) ? restored.parts.map((part) => part.id) : []);
-        const anchorId = snapshot.selectedCharacterAnchorId;
+        const selectedCharacterAnchorId = snapshot.selectedCharacterAnchorId;
         const anchors = Array.isArray(restored.anchors) ? restored.anchors : [];
-        if (typeof anchorId === 'string' && anchors.some((anchor) => anchor.id === anchorId)) {
-            this.#selection.setSelectedCharacterAnchorId(anchorId);
+        if (typeof selectedCharacterAnchorId === 'string' && anchors.some((anchor) => anchor.id === selectedCharacterAnchorId)) {
+            this.#selection.setSelectedCharacterAnchorId(selectedCharacterAnchorId);
         } else {
             const selectedIds = Array.isArray(snapshot.selectedIds) ? snapshot.selectedIds : [];
             this.#selection.setSelectedIds(selectedIds.filter((id) => existing.has(id)));

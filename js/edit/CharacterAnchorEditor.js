@@ -84,8 +84,8 @@ export class CharacterAnchorEditor {
 
     /**
      * アンカーを引いている間の控え。引いていないときは `null`。
-     * `anchors` は引く間に見せる並び、`baseAnchors` は引き始めの並び、`values` は今の相対の値（変わらないときは `null`）。
-     * @type {{characterId: string, characterAnchorId: string, values: ({x: number, y: number, angle: number}|null), baseAnchors: Array<Object>, anchors: Array<Object>}|null}
+     * `anchors` は引く間に見せる並び、`baseCharacterAnchors` は引き始めの並び、`values` は今の相対の値（変わらないときは `null`）。
+     * @type {{characterId: string, characterAnchorId: string, values: ({x: number, y: number, angle: number}|null), baseCharacterAnchors: Array<Object>, anchors: Array<Object>}|null}
      */
     #drag = null;
 
@@ -137,7 +137,7 @@ export class CharacterAnchorEditor {
         if (this.#drag !== null && this.#characterLibrary.getState().openCharacterId === this.#drag.characterId) {
             return this.#drag.anchors;
         }
-        return this.#readDocumentAnchors();
+        return this.#readDocumentCharacterAnchors();
     }
 
     /**
@@ -202,11 +202,11 @@ export class CharacterAnchorEditor {
         if (characterId === null || this.#drag !== null) {
             return false;
         }
-        const anchors = this.#readDocumentAnchors();
+        const anchors = this.#readDocumentCharacterAnchors();
         if (!anchors.some((anchor) => anchor.id === characterAnchorId)) {
             return false;
         }
-        this.#drag = { characterId, characterAnchorId, values: null, baseAnchors: anchors, anchors };
+        this.#drag = { characterId, characterAnchorId, values: null, baseCharacterAnchors: anchors, anchors };
         return true;
     }
 
@@ -220,8 +220,8 @@ export class CharacterAnchorEditor {
         if (this.#drag === null) {
             return;
         }
-        const replaced = replaceCharacterAnchorValues({ anchors: this.#drag.baseAnchors, characterAnchorId: this.#drag.characterAnchorId, values });
-        this.#drag.anchors = replaced ?? this.#drag.baseAnchors;
+        const replaced = replaceCharacterAnchorValues({ anchors: this.#drag.baseCharacterAnchors, characterAnchorId: this.#drag.characterAnchorId, values });
+        this.#drag.anchors = replaced ?? this.#drag.baseCharacterAnchors;
         this.#drag.values = replaced === null ? null : values;
         this.#notify();
     }
@@ -307,7 +307,7 @@ export class CharacterAnchorEditor {
         if (characterId === null) {
             return false;
         }
-        const result = this.#resolveCharacterAnchorRename({ anchors: this.#readDocumentAnchors(), characterAnchorId, text });
+        const result = this.#resolveCharacterAnchorRename({ anchors: this.#readDocumentCharacterAnchors(), characterAnchorId, text });
         if (result.problem !== null) {
             this.#notice = { kind: result.problem, name: result.name, maxLength: result.maxLength, characterId };
             this.#notify();
@@ -428,7 +428,7 @@ export class CharacterAnchorEditor {
      * 開いている中身のアンカーの並びを返す（引く間の並びは見ない）。
      * @returns {Array<Object>} 開いているキャラクターが無い・並びが無いときは空の配列
      */
-    #readDocumentAnchors() {
+    #readDocumentCharacterAnchors() {
         const document = this.#characterLibrary.getOpenDocument();
         return document !== null && Array.isArray(document.anchors) ? document.anchors : [];
     }

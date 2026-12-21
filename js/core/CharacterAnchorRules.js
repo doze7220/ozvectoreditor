@@ -119,7 +119,7 @@ export function toCharacterAnchorRelativePose(parent, world) {
 
 /**
  * 親の識別子からパーツを引く。`parentId` が `null`・`undefined`・今のパーツに無いときは `null`（原点の扱い）。
- * 「親が今のパーツに無いアンカーは原点の子として扱う」の判定はここだけ。一覧・置く・選ぶ・付け直す・欄・複製・書き出しはこれを呼ぶ
+ * 「親が今のパーツに無いアンカーは原点の子として扱う」の判定はここだけ。一覧・置く・選ぶ・付け直す・欄・複製はこれを呼ぶ。書き出しも使える形（状態を持たない・export）
  * （記録の読み取り `io/CharacterSerializer` の `parentId` の直しは読み取りの決まりで別）。
  * @param {Array<{id: string}>} parts パーツの並び
  * @param {string|null|undefined} parentId 親の識別子

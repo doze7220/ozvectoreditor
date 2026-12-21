@@ -486,7 +486,7 @@
 
 ### タスク3: 名前の決まり（`CharacterAnchorNameRules` 新規・置いたばかりの名前を `CharacterAnchorEditRules` から移す）
 *   **作業内容** :
-    *   `js/core/CharacterAnchorNameRules.js`（新規。何も import しない）：`CHARACTER_ANCHOR_NAME_MAX_LENGTH`（64）・`CHARACTER_ANCHOR_NAME_PROBLEM`・`isValidCharacterAnchorName`・`hasCharacterAnchorName`・`resolveNextCharacterAnchorName`（中身は同じ。同じ名前の判定は `hasCharacterAnchorName` を通す）・`resolveCharacterAnchorRename`・`resolveCharacterAnchorDuplicateName`。接頭辞 `anchor` は内部の定数1つ（置いたばかりの名前と複製の予備で共有）。先頭の責務定義の後のコメントに置き場所の理由・大文字小文字は別、`__proto__` の理由は `isValidCharacterAnchorName` の JSDoc。一覧のパネルの知らせの表への二重定義の注記は設計どおり書いていない（タスク14以降の文言の表のタスクで足す）。
+    *   `js/core/CharacterAnchorNameRules.js`（新規。何も import しない）：`CHARACTER_ANCHOR_NAME_MAX_LENGTH`（64）・`CHARACTER_ANCHOR_NAME_PROBLEM`・`isValidCharacterAnchorName`・`hasCharacterAnchorName`・`resolveNextCharacterAnchorName`（中身は同じ。同じ名前の判定は `hasCharacterAnchorName` を通す）・`resolveCharacterAnchorRename`・`resolveCharacterAnchorDuplicateName`。接頭辞 `anchor` は内部の定数1つ（置いたばかりの名前と複製の予備で共有）。先頭の責務定義の後のコメントに置き場所の理由・大文字小文字は別、`__proto__` の理由は `isValidCharacterAnchorName` の JSDoc。一覧のパネルの知らせの表への二重定義の注記は設計どおり書いていない（タスク13で足す）。
     *   `CharacterAnchorEditRules`：`resolveNextCharacterAnchorName`・接頭辞を消し、先頭の責務定義から名前の番号を外した。
     *   `CharacterAnchorEditor`：import から外し、注入 `resolveNextCharacterAnchorName` を受けて使う（フィールド・JSDoc・クラスの JSDoc に1行）。`main.js`：import と注入1行。
     *   テスト：`test/core/CharacterAnchorNameRules.test.js` 新規。`CharacterAnchorEditRules.test.js` から移した場合を消した。`CharacterAnchorEditor.test.js` は組み立て2か所に注入を足した（置いたばかりの名前は今と同じ）。
@@ -614,3 +614,4 @@
 *   **（タスク13）識別子は衝突しない前提**：一覧の `CharacterPartListPanel.getSelectedRowIds` は、パーツの識別子とアンカーの識別子を同じ配列に混ぜて返すので、両者の識別子が衝突しない前提になる（ソースは変えていない）。
 *   **（タスク14）欄の規則の細部**：全体の欄に入れた値が今の全体の値と同じなら（往復の誤差を避けるため）`null` を返す。全体のX・Yを替えると後の値の相対のX・Yは両方とも親の相対へ戻した値になり（相対の角度は今のまま）、全体の角度を替えると相対の角度だけが変わる。親の倍率が0などで逆にできないときは `null`。部品・配線・`index.html`・`main.js` はタスク15。
 *   **（タスク15）アンカーの欄（目視確認を推奨）**：アンカーを選ぶと、パーツの欄が隠れてアンカーの欄が出る（選択のツールのときだけ）。欄の数の入力・書き戻し・フォーカス中の欄の保持は `CharacterPartTransformGroup` と同じ作り。テストは置かず、発注者のテストプレイで確かめる。アンカーの欄には「混在」の表示・鍵・反転は無い。
+*   **（通しの監査の指摘の直し）**：通しの監査の指摘を受けて直した。`CharacterPartEditor.restore` の局所変数 `anchorId` を `selectedCharacterAnchorId` に、名前の決まりに合わない `anchorSelected`・`#readDocumentAnchors`・`baseAnchors` を `characterAnchorSelected`・`#readDocumentCharacterAnchors`・`baseCharacterAnchors` に直した。古くなった `CharacterAnchorTool.placeAt`・`CharacterPartListWiring.#listSelectedRowIds`・`findCharacterAnchorParentPart` の JSDoc と、開発資料の `CharacterAnchorRules`・`CharacterAnchorNameRules` の行（まだ無い使い方・ソースにある説明）を直し、4章のタスク3の「タスク14以降の…」を「タスク13で足す」に直した。

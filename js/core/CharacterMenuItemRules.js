@@ -167,16 +167,16 @@ const NO_REORDER = Object.freeze({ bringToFront: false, bringForward: false, sen
  * @returns {Object<string, import('./MenuItemRules.js').MenuItemState>} キャラクターエディタの全項目のidをキーにした新しいオブジェクト
  */
 export function resolveCharacterMenuItemStates(facts) {
-    const anchorSelected = facts.characterAnchors?.hasSelection === true;
+    const characterAnchorSelected = facts.characterAnchors?.hasSelection === true;
     const commonStates = resolveMenuItemStates({
         fileState: facts.fileState,
         display: facts.display,
         canUndo: facts.history?.canUndo === true,
         canRedo: facts.history?.canRedo === true,
-        canCopy: facts.parts?.hasSelection === true || anchorSelected,
-        canDelete: facts.parts?.hasSelection === true || anchorSelected,
-        canReorder: anchorSelected ? NO_REORDER : facts.parts?.canReorder,
-        canTransform: !anchorSelected && facts.parts?.canFlip === true
+        canCopy: facts.parts?.hasSelection === true || characterAnchorSelected,
+        canDelete: facts.parts?.hasSelection === true || characterAnchorSelected,
+        canReorder: characterAnchorSelected ? NO_REORDER : facts.parts?.canReorder,
+        canTransform: !characterAnchorSelected && facts.parts?.canFlip === true
     });
     const characterState = facts.characterState ?? {};
     const hasOpenCharacter = typeof characterState.openCharacterId === 'string' && characterState.openCharacterId !== '';
