@@ -3,9 +3,9 @@
  * import・DOM・判定を持たない。
  */
 /*
- * 置き場所の理由: 値だけを使う側（`ToolRules`・`CharacterToolRules`・`KeyboardShortcuts`・`CursorSceneRules`・`InputTracker`・`CharacterInputTracker`・`OptionBarGroupRules`）が、`DragTracker`・DOMに依存する`InputTracker.js`をimportしないで済むよう、値を本ファイルに置く。
+ * 置き場所の理由: 値だけを使う側（`ToolRules`・`CharacterToolRules`・`KeyboardShortcuts`・`CursorSceneRules`・`InputTracker`・`CharacterInputTracker`・`OptionBarGroupRules`・`CharacterPartListRules`）が、`DragTracker`・DOMに依存する`InputTracker.js`をimportしないで済むよう、値を本ファイルに置く。
  * `CursorSceneRules`は両方の値を使うため、`CursorSceneRules`から`InputTracker`へのimportを避ける理由もある。
- * `CharacterOperationMode`（キャラクターエディタだけの操作モード）を使う側は、`CharacterToolRules`・`KeyboardShortcuts`・`CursorSceneRules`・`CharacterInputTracker`。
+ * `CharacterOperationMode`（キャラクターエディタだけの操作モード）を使う側は、`CharacterToolRules`・`KeyboardShortcuts`・`CursorSceneRules`・`CharacterInputTracker`・`CharacterPartListRules`。
  * `OperationMode`に入れず別の組にした理由：入れるとベクターエディタの`InputTracker.setMode`がその値を受けるようになり、`ToolRules`などのテスト（全部の`OperationMode`を回す）も変わるため。
  * 本ファイルはimportもDOMも持たない値の定義のため、`node --test`でimportできる（最上位でDOMに触れる変更をするとテストが壊れる）。
  */

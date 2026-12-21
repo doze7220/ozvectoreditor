@@ -350,7 +350,7 @@
         *   設計11の `CharacterPartListPanel`・`index.html` の分。`kind` の無い見た目は今のパーツの行として出す（この時点の配線は今のまま動く）。
         *   テストは置かない（UI部品。前例どおり）。起動時にエラーにならないこと。
 
-*   [ ] タスク10: パーツの一覧の規則と配線（`CharacterPartListRules`・`CharacterPartListWiring`・`ItemListRowDrag`・`main.js`）
+*   [x] タスク10: パーツの一覧の規則と配線（`CharacterPartListRules`・`CharacterPartListWiring`・`ItemListRowDrag`・`main.js`）
     *   **監査** : あり（一覧の規則・行のドラッグの進行・ファイルをまたぐ注入）
     *   **対象ファイル** :
         *   `./js/core/CharacterPartListRules.js` : 更新
@@ -442,7 +442,10 @@
 
 ### タスク10: パーツの一覧の規則と配線（`CharacterPartListRules`・`CharacterPartListWiring`・`ItemListRowDrag`・`main.js`）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/core/CharacterPartListRules.js`：行の並びを作る内部の関数 `listPartRowEntries` を1つにし、`buildPartRows({parts, anchors})`・`resolvePartRowViews({parts, anchors, ...})`（パーツの見た目に `kind: 'part'`・`indent: 0`）がそれを使う。原点のアンカー（`parentId` が `null`・親が今のパーツに無いもの）が一番上、パーツの直下に1段下げたアンカーの行。`listPartRowIds`・`resolvePartDropPlace`（`null` は `null`。まとまりの境目を次のパーツの `above`／`bottom` で表す）・`toPartListRowMode` を足し、`resolvePartDropOrder` に `anchors` を足した（アンカーの行は親の `below`、原点は一番手前、全部動かすなら `null`）。親が見つからないアンカーは原点扱いと3つの JSDoc に明記。責務定義の import を直した。
+    *   `js/wiring/ItemListRowDrag.js`：省ける注入 `resolvePlace`（既定はそのまま返す。`resolveDropPlace` の直後に `#updateDropMark`・`#handleEnd` で通し、`null` も渡る）。省くと今と同じ動き（図形の一覧は渡さない）を JSDoc に書いた。
+    *   `js/wiring/CharacterPartListWiring.js`：注入 `characterAnchorEditor`。行・見た目・落とす場所・並びに `anchors` を渡し、`resolvePlace` に `resolvePartDropPlace`、選択の行の識別子（`#listSelectedRowIds`・`#handleRowClick`）に `listPartRowIds`、`resolveRowPressAction`・`shouldSelectPressedRow` の `mode` に `toPartListRowMode(getMode())`。`js/main.js`：注入の1行。`js/core/InputModes.js`：置き場所の理由のコメントに `CharacterPartListRules` を足した。
+    *   テスト：`test/core/CharacterPartListRules.test.js` を更新（行の並び・字下げ・原点のアンカーが一番上・親が見つからないアンカー・落とす場所・字下げ0の線・直す前後で並びが同じ・`null`・全部動かして原点のアンカーの行で `null`・`toPartListRowMode`）。`node --test` は fail 0、`node tools/check-rules.js` は違反0。
 
 ### タスク11: JSDoc の記載漏れの確認と作業レポートの完成
 *   **作業内容** :
@@ -470,3 +473,4 @@
 *   **タスク7の注意**：アンカーの色は橙（`#ff8c00`）・縁取りは濃い茶（`#2b1700`）・リンクは橙の75%の透明で決めた（目視で見え方を確かめ、変えるなら`index.html`の3行だけ）。点線のリンクは`displayState.isCharacterAnchorLinksVisible()`が真の間だけ出る（切り替えのキー`L`・メニューはタスク8で足すので、この時点では切り替える入口が無く常に出る）。`MenuItemRules`は`getState()`に増えた`characterAnchorLinksVisible`を読まないので判定は変えていない。
 *   **タスク8の注意**：`L`とメニュー「親のリンク」（表示のメニュー、グリッドの下）で点線を出す／隠す。✓は表示の状態から求めるので、メニューを開くたびに合う。目視で、`L`で点線が消える・出ること、ベクターエディタで`L`が何も起こさないことを確かめてほしい。親のリンクのメニューの項目はベクターエディタには出ない（`CHARACTER_MENU_DEFINITIONS`だけ）。`index.html`のボタン・title側の変更は無い。
 *   **タスク9の注意**：`CharacterPartListPanel` はアンカーの行を出せるが、配線（`CharacterPartListWiring`）が `kind: 'characterAnchor'` の見た目を渡すのはタスク10なので、この時点の画面にはアンカーの行は出ない。目視はタスク10の後で、アンカーの行の字下げ・頭のアイコン（丸と矢印）の見え方を確かめてほしい。アンカーの行は `data-part-id` を持たず、押す・クリック・ダブルクリックは何も起きない。
+*   **タスク10の注意**：目視で、一覧にアンカーの行（原点のものが一番上、パーツの直下に1段下げて）が出ること、パーツを引いたとき線がまとまりの境目で字下げ0になること、アンカーのツールの間も一覧の行で選べることを確かめてほしい。`ItemListRowDrag` の `resolvePlace` は `null` も受ける前提（既定は `place` をそのまま返す）。`resolvePartDropPlace` と `resolvePartDropOrder` の決まり（まとまり・境目）は対で、片方を変えるときはもう片方と「直す前後で同じ並び」のテストを見直す。アンカーの行は `data-part-id` を持たないので押す・名前の編集は何も起きない。開発資料への影響：「更新予定」のとおりで追加なし。

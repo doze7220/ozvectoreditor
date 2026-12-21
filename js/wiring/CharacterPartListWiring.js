@@ -17,10 +17,13 @@ import { resolveListClickSelection } from '../core/ListSelectionRules.js';
 import { hasSelectionChanged, resolveSelectionScrollTop } from '../core/ListScrollRules.js';
 import {
     buildPartRows,
+    listPartRowIds,
     resolvePartDisplayName,
     resolvePartDropOrder,
+    resolvePartDropPlace,
     resolvePartRowHighlight,
-    resolvePartRowViews
+    resolvePartRowViews,
+    toPartListRowMode
 } from '../core/CharacterPartListRules.js';
 import { CharacterPartListPanel } from '../palette/CharacterPartListPanel.js';
 
@@ -31,6 +34,7 @@ import { CharacterPartListPanel } from '../palette/CharacterPartListPanel.js';
  * 一覧での選択の変化は履歴にも保存にも記録しない（`selection`を変えるだけ）。パーツの値の変更（並べ替え・表示・名前）は`CharacterPartEditor`の口だけで行い、記録はそちらが行う。
  * 一覧のクリックではスクロールしない（`sync({ allowScroll: false })`で表示を先にそろえる）。画面での選択など一覧のクリック以外で選択が変わったときだけ、選んだ行が見える所までスクロールする。
  * 目の`Alt`は見ない（その行だけの表示は無いので、`resolveStateIconAction`へ`hasAlt: false`を渡し、`Alt`＋クリックも表示の切り替えになる）。
+ * アンカーの行（キャラクターのアンカー。`characterAnchorEditor.getCharacterAnchors()`の並び）は出すだけで、選ばない・動かさない・名前を直さない（選ぶのは`listPartRowIds`のパーツの行だけ）。`CharacterPartSelection`の`getAnchorId`・`setAnchorId`は一覧の`Shift`の起点で、キャラクターのアンカーではない。
  * ホバー・フォルダ・鍵・描き込む先・サムネイルは持たない。
  * 同期は`partEditor`・`selection`・絵の控え・キャラクターの一覧の通知と`resize`を`#requestSync`で1フレームにまとめて行う。
  */
@@ -45,6 +49,8 @@ export class CharacterPartListWiring {
     #panel;
     /** @type {import('./ItemListRowDrag.js').ItemListRowDrag} 行のドラッグ（並べ替え）の進行（注入された関数で作る） */
     #rowDrag;
+    /** @type {import('../edit/CharacterAnchorEditor.js').CharacterAnchorEditor} キャラクターのアンカーの並びの照会（一覧の行に出す。パスの点や一覧の`Shift`の起点とは別） */
+    #characterAnchorEditor;
     /** @type {() => string} 操作モードの照会 */
     #getMode;
     /** @type {() => boolean} キャンバスのドラッグ・列の境目・行を引いて置く進行の最中かの照会 */
@@ -70,15 +76,17 @@ export class CharacterPartListWiring {
      * @param {import('../edit/CharacterLibrary.js').CharacterLibrary} deps.characterLibrary - キャラクターの一覧の状態（開いているキャラクターの変化の購読）
      * @param {{ isFloatWindowsVisible: () => boolean, onChange: (listener: Function) => void }} deps.displayState - 表示の状態
      * @param {(deps: Object) => import('./ItemListRowDrag.js').ItemListRowDrag} deps.createRowDrag - 行のドラッグの進行を作る関数（`wiring/ -> wiring/`の向きを増やさないため、`main.js`が`ItemListRowDrag`の生成を注入する）
-     * @param {() => string} deps.getMode - 操作モードの照会
+     * @param {import('../edit/CharacterAnchorEditor.js').CharacterAnchorEditor} deps.characterAnchorEditor - キャラクターのアンカーの並びの照会（`getCharacterAnchors`）。アンカーの行を出す・落とす場所に使う
+     * @param {() => string} deps.getMode - 操作モードの照会（アンカーのツールは一覧の規則へ渡すとき選択に直す）
      * @param {() => void} deps.selectSelectTool - 選択のツールへ切り替える
      * @param {() => boolean} deps.isDragging - キャンバスのドラッグ・列の境目・行を引いて置く進行の最中かの照会
      * @param {(event: MouseEvent) => boolean} deps.readCtrlModifier - `Ctrl`（`Meta`）が押されているかの読み取り
      */
-    constructor({ partEditor, selection, artCache, characterLibrary, displayState, createRowDrag, getMode, selectSelectTool, isDragging, readCtrlModifier }) {
+    constructor({ partEditor, selection, artCache, characterLibrary, characterAnchorEditor, displayState, createRowDrag, getMode, selectSelectTool, isDragging, readCtrlModifier }) {
         this.#partEditor = partEditor;
         this.#selection = selection;
         this.#artCache = artCache;
+        this.#characterAnchorEditor = characterAnchorEditor;
         this.#getMode = getMode;
         this.#isDragging = isDragging;
         this.#selectSelectTool = selectSelectTool;
@@ -100,10 +108,10 @@ export class CharacterPartListWiring {
         });
         this.#rowDrag = createRowDrag({
             panel: this.#panel,
-            getRows: () => buildPartRows(partEditor.getParts()),
+            getRows: () => buildPartRows({ parts: partEditor.getParts(), anchors: characterAnchorEditor.getCharacterAnchors() }),
             getUnitIds: () => this.#listSelectedRowIds(),
             shouldSelectPressedRow: (id) => shouldSelectPressedRow({
-                mode: getMode(),
+                mode: toPartListRowMode(getMode()),
                 isPicking: false,
                 isSelected: selection.isSelected(id)
             }),
@@ -112,9 +120,11 @@ export class CharacterPartListWiring {
                 selection.setAnchorId(id);
                 this.sync({ allowScroll: false });
             },
-            canDrop: (ids, place) => resolvePartDropOrder({ parts: partEditor.getParts(), draggedIds: ids, place }) !== null,
+            // 落とす場所はまとまり（パーツの行とその直下のアンカーの行）の境目へ直してから、線・並びに使う
+            resolvePlace: (ids, place, rows) => resolvePartDropPlace({ rows, place, draggedIds: ids }),
+            canDrop: (ids, place) => resolvePartDropOrder({ parts: partEditor.getParts(), anchors: characterAnchorEditor.getCharacterAnchors(), draggedIds: ids, place }) !== null,
             applyDrop: (ids, place) => {
-                const order = resolvePartDropOrder({ parts: partEditor.getParts(), draggedIds: ids, place });
+                const order = resolvePartDropOrder({ parts: partEditor.getParts(), anchors: characterAnchorEditor.getCharacterAnchors(), draggedIds: ids, place });
                 return order !== null && partEditor.setPartOrder(order);
             },
             // パーツの一覧にはホバーが無い。`ItemListRowDrag`は条件なしで呼ぶので何もしない関数を渡す
@@ -150,6 +160,7 @@ export class CharacterPartListWiring {
         const selection = this.#selection;
         const views = resolvePartRowViews({
             parts: this.#partEditor.getParts(),
+            anchors: this.#characterAnchorEditor.getCharacterAnchors(),
             isSelected: (id) => selection.isSelected(id),
             resolveArt: (canvasId) => this.#artCache.resolve(canvasId)
         });
@@ -189,12 +200,11 @@ export class CharacterPartListWiring {
     }
 
     /**
-     * 選んでいるパーツの識別子を一覧の行の順（手前が上）で返す。
+     * 選んでいるパーツの識別子を一覧の行の順（手前が上。アンカーの行は選べないので入らない）で返す。
      * @returns {string[]}
      */
     #listSelectedRowIds() {
-        return buildPartRows(this.#partEditor.getParts())
-            .map((row) => row.id)
+        return listPartRowIds(this.#partEditor.getParts())
             .filter((id) => this.#selection.isSelected(id));
     }
 
@@ -254,14 +264,14 @@ export class CharacterPartListWiring {
         // 行のドラッグ（または取りやめ）の直後のclickは、クリックとして扱わない
         if (this.#rowDrag.consumeSuppressedClick()) return;
         const action = resolveRowPressAction({
-            mode: this.#getMode(),
+            mode: toPartListRowMode(this.#getMode()),
             isPicking: false,
             isDragging: this.#isDragging(),
             isLocked: this.#isLocked()
         });
         if (action === ROW_PRESS_ACTION.NONE) return;
 
-        const rowIds = buildPartRows(this.#partEditor.getParts()).map((row) => row.id);
+        const rowIds = listPartRowIds(this.#partEditor.getParts());
         if (!rowIds.includes(id)) return;
 
         let additive = this.#readCtrlModifier(event);

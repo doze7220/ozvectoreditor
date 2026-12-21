@@ -2022,6 +2022,7 @@ document.addEventListener('DOMContentLoaded', () => {
         selection: characterPartSelection,
         artCache: canvasArtCache,
         characterLibrary,
+        characterAnchorEditor,
         displayState,
         createRowDrag: (deps) => new ItemListRowDrag(deps),
         getMode: () => characterInputTracker.getMode(),

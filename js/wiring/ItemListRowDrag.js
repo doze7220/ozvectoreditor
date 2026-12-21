@@ -35,6 +35,8 @@ export class ItemListRowDrag {
     #applyDrop;
     /** @type {() => void} ドラッグが始まったときの後始末（自分の出したホバーを消す） */
     #onDragStart;
+    /** @type {(draggedIds: Array<string>, place: ?import('../core/ItemPlaceRules.js').ItemPlace, rows: Array<import('../core/ItemRowRules.js').ItemRow>) => ?import('../core/ItemPlaceRules.js').ItemPlace} `resolveDropPlace`の結果を直す関数（省くとそのまま） */
+    #resolvePlace;
     /** @type {DragTracker} クライアント座標で動くドラッグの進行 */
     #drag = new DragTracker((event) => ({ x: event.clientX, y: event.clientY }));
     /** @type {string|null} 押した行のid（押下から終わりまで） */
@@ -61,8 +63,9 @@ export class ItemListRowDrag {
      * @param {(draggedIds: Array<string>, place: import('../core/ItemPlaceRules.js').ItemPlace) => boolean} deps.canDrop - 場所へ入れてよいかの照会
      * @param {(draggedIds: Array<string>, place: import('../core/ItemPlaceRules.js').ItemPlace) => boolean} deps.applyDrop - 動かすものを場所へ動かす
      * @param {() => void} deps.onDragStart - ドラッグが始まったときの後始末
+     * @param {(draggedIds: Array<string>, place: ?import('../core/ItemPlaceRules.js').ItemPlace, rows: Array<import('../core/ItemRowRules.js').ItemRow>) => ?import('../core/ItemPlaceRules.js').ItemPlace} [deps.resolvePlace] - `resolveDropPlace`の直後に通して場所を直す関数（`resolveDropPlace`が返した`null`も渡る。パーツの一覧がまとまりの境目へ直すのに使う）。省くと場所をそのまま使う（今までと同じ動き。図形の一覧は渡さない）
      */
-    constructor({ panel, getRows, getUnitIds, shouldSelectPressedRow, selectRow, canDrop, applyDrop, onDragStart }) {
+    constructor({ panel, getRows, getUnitIds, shouldSelectPressedRow, selectRow, canDrop, applyDrop, onDragStart, resolvePlace = (draggedIds, place) => place }) {
         this.#panel = panel;
         this.#getRows = getRows;
         this.#getUnitIds = getUnitIds;
@@ -71,6 +74,7 @@ export class ItemListRowDrag {
         this.#canDrop = canDrop;
         this.#applyDrop = applyDrop;
         this.#onDragStart = onDragStart;
+        this.#resolvePlace = resolvePlace;
         // 行のドラッグ中は、キャンバスの中ボタンのパン等を始めさせない（InputTrackerへ状態を足さないため、ここで止める）
         window.addEventListener('mousedown', (event) => {
             if (!this.#drag.isActive()) return;
@@ -197,12 +201,12 @@ export class ItemListRowDrag {
             return;
         }
         const draggedIds = this.#draggedIds;
-        const place = resolveDropPlace({
+        const place = this.#resolvePlace(draggedIds, resolveDropPlace({
             pointerX: event.clientX,
             pointerY: event.clientY,
             area: this.#panel.getListArea(),
             rows: startRows
-        });
+        }), startRows);
         this.#cleanup();
         if (!isSameRows(startRows, this.#getRows())) return;
         if (place === null || !this.#canDrop(draggedIds, place)) return;
@@ -238,12 +242,12 @@ export class ItemListRowDrag {
     #updateDropMark() {
         const rows = this.#startRows;
         if (rows === null || this.#pointer === null) return;
-        const place = resolveDropPlace({
+        const place = this.#resolvePlace(this.#draggedIds, resolveDropPlace({
             pointerX: this.#pointer.x,
             pointerY: this.#pointer.y,
             area: this.#panel.getListArea(),
             rows
-        });
+        }), rows);
         if (place === null || !this.#canDrop(this.#draggedIds, place)) {
             this.#panel.showDropMark(null);
             return;
