@@ -147,17 +147,22 @@ export function resolveCharacterAnchorPose(anchor, parts) {
 /**
  * 描く印の並びを求める。アンカーの並びの順。隠したパーツに付けたアンカーも入れる。
  * 親のリンクの先は、親がパーツならそのパーツの元のキャンバスの原点（置いた点）をキャラクターの座標へ写した点、親が原点なら(0, 0)。
+ * 親のリンクの端を引いている間は、`characterAnchorLinkDrag` のアンカーの親のリンクの先を、その点（カーソルの位置）にする（`linkX`・`linkY` だけ。印の位置・角度は変えない）。
  * 形の持ち主は `io/CharacterSerializer` の `CharacterAnchor`・`CharacterPart`（表の都合で型参照しない）。
  * @param {Object} args
  * @param {Array<{id: string, parentId: string|null, x: number, y: number, angle: number}>} args.anchors アンカーの並び
  * @param {Array<{id: string, x: number, y: number, rotation: number, scaleX: number, scaleY: number, flipX: boolean, flipY: boolean}>} args.parts パーツの並び
+ * @param {{characterAnchorId: string, x: number, y: number}|null} [args.characterAnchorLinkDrag] 親のリンクの端を引いている間の点（省く・`null` なら引いていない）
  * @returns {CharacterAnchorMark[]} 印の並び（新しい配列）
  */
-export function listCharacterAnchorMarks({ anchors, parts }) {
+export function listCharacterAnchorMarks({ anchors, parts, characterAnchorLinkDrag = null }) {
     return anchors.map((anchor) => {
         const parent = findCharacterAnchorParentPart(parts, anchor.parentId);
         const pose = toCharacterAnchorWorldPose(parent, anchor);
         const link = parent ? toPartWorldPoint(parent, { x: 0, y: 0 }) : { x: 0, y: 0 };
+        if (characterAnchorLinkDrag && characterAnchorLinkDrag.characterAnchorId === anchor.id) {
+            return { id: anchor.id, x: pose.x, y: pose.y, angle: pose.angle, linkX: characterAnchorLinkDrag.x, linkY: characterAnchorLinkDrag.y };
+        }
         return { id: anchor.id, x: pose.x, y: pose.y, angle: pose.angle, linkX: link.x, linkY: link.y };
     });
 }

@@ -382,7 +382,7 @@
         *   設計13のとおり。`CharacterViewWiring` の先頭の責務定義・クラスの JSDoc の描き直すきっかけに `characterAnchorEditor.onChange` を足す。
         *   テスト：設計16の該当の項。
 
-*   [ ] タスク11: 選択のツールのアンカーの部品と押下の順の規則（`CharacterAnchorSelectTool` 新規・`CharacterPartSelectRules`・`CharacterAnchorRules`）
+*   [x] タスク11: 選択のツールのアンカーの部品と押下の順の規則（`CharacterAnchorSelectTool` 新規・`CharacterPartSelectRules`・`CharacterAnchorRules`）
     *   **監査** : あり（新しい部品・押下の順の規則）
     *   **対象ファイル** :
         *   `./js/core/CharacterAnchorSelectTool.js` :（新規）
@@ -548,7 +548,10 @@
 
 ### タスク11: 選択のツールのアンカーの部品と押下の順の規則（`CharacterAnchorSelectTool` 新規・`CharacterPartSelectRules`・`CharacterAnchorRules`）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/CharacterAnchorSelectTool.js` を新規作成（import は `CharacterAnchorRules`・`CharacterAnchorHitRules`・`CharacterAnchorTransformRules` だけ）。`probe`・`describeCursorTarget`・`press`・`start`・`follow`・`finish`・`cancel`・`getCursorTarget`・`getCharacterAnchorLinkDragView`・`onChange`。印を押すと選び（矢印・リンクは選択そのまま）、押した時点のアンカーの写し・押した位置・引き始めのパーツの並びを控えに持つ。値の式は `CharacterAnchorTransformRules` の口を呼ぶだけ。親のリンクの端は離したとき `moved` で付け直しの結果が `null` でなければ `relinkCharacterAnchor` を1回。
+    *   `CharacterPartSelectRules.resolveCharacterSelectPressAction({characterAnchorHit, hit, isSelected, additive, frameHit})` を足し、先頭の責務定義を直した（import は変えない。`resolvePartPressAction` は変えない）。JSDoc に順と理由・アンカーの当たりは import せず結果を受けることを書いた。
+    *   `CharacterAnchorRules.listCharacterAnchorMarks` に省ける `characterAnchorLinkDrag` を足した（そのアンカーの `linkX`・`linkY` だけをその点にする）。
+    *   テスト：`test/core/CharacterAnchorSelectTool.test.js`（新規）・`CharacterPartSelectRules.test.js`・`CharacterAnchorRules.test.js` に追記。`node --test` 8110件全合格、`node tools/check-rules.js` 合格。入力・描画にはつないでいない（タスク12）。
 
 ### タスク12: 選択のツールでアンカーを押す・引くのつなぎ（`CharacterInputTracker`・`CharacterViewWiring`・`main.js`・`KeyboardShortcuts`）
 *   **作業内容** :
@@ -585,4 +588,5 @@
 *   **アンカーを引いている途中のほかの操作**：キー・メニュー・一覧・取り消しは、今の `isDragging()` の受理判定で止まる（アンカーを引くドラッグも `CharacterInputTracker` の1つの `DragTracker` に乗せるため）。`CharacterPartEditor.canPlace()` はアンカーを引いている途中を知らないが、引いている間に中身へ書く口は呼ばれない。
 *   **パーツを引く関数の使い回し**：アンカーを引く量は `CharacterPartSelectRules.resolvePartMoveDelta`（名前はパーツ）を呼ぶ。決まりを1か所に保つため（JSDoc に注記する）。
 *   **複製の名前の元が使えない名前のとき**：末尾の数字を除いた部分が空・使えない名前なら `anchor` を元にする（前の作業で作った名前は `anchor1` の形なので、ふつうは起きない）。
+*   **（タスク11）`CharacterAnchorSelectTool` の細部**：`press` は印のときだけ `setSelectedCharacterAnchorId` を呼ぶ。印を押すと、引き始める前でも（クリックだけでも）アンカーが選ばれる。`getCursorTarget` の `angle` は引いている間の今の値で求めたキャラ全体の角度（リンクを引く間は引き始めの角度）。`resolveArt` を注入しないと付け直しは何もしない。`resolveCharacterSelectPressAction` は引数をオブジェクトで受ける形（設計1のとおり）。
 *   **（タスク6）親が今のパーツに無いアンカーの複製**：`appendCharacterAnchor` の受け付けの検査（親は `null` か今のパーツ）に通らないため複製は `false`（ふつうは起きない。記録の読み取りで `null` に直る）。`updateCharacterAnchor`・`relinkCharacterAnchor`・`renameCharacterAnchor` は受け付けないとき（引いている途中など）`false` で、知らせは名前の検査（使えない・重なり）のときだけ出す。

@@ -1,5 +1,5 @@
 /**
- * 責務: キャラクターエディタのパーツの押下の結果・引いて動かす量・画面で選べるパーツ／選んでいるパーツの取り出しを、状態を持たない関数として提供する。
+ * 責務: キャラクターエディタの選択のツールの押下の結果（アンカーの当たりとパーツの間の順を含む）・引いて動かす量・画面で選べるパーツ／選んでいるパーツの取り出しを、状態を持たない関数として提供する。
  * import は `MoveDirectionRules`・`UnitSnapRules` だけ。DOM を知らない。
  */
 import { constrainMoveDirection } from './MoveDirectionRules.js';
@@ -44,6 +44,31 @@ export function resolvePartPressAction(hit, isSelected, additive, frameHit = nul
         return null;
     }
     return { type: 'moveSelection', selects: true };
+}
+
+/**
+ * 選択のツールでの左の押下の結果を、アンカーとパーツの間の順で決める。
+ * 判定の順（上が優先）：
+ * - アンカーの当たりがある（`characterAnchorHit` が `null` でない）：`{type: 'characterAnchor', characterAnchorHit}`。
+ *   外枠のハンドル・回転の範囲・パーツの本体・空いている所・`Shift` のどれと重なっても見ない（`hit`・`isSelected`・`additive`・`frameHit` を使わない）。
+ * - ない：`resolvePartPressAction(hit, isSelected, additive, frameHit)` の結果をそのまま返す（パーツの側の順はそこが持つ）。
+ * アンカーを先にする理由：アンカーの印・矢印の先・親のリンクの端は小さく、パーツの外枠や本体の上に重なって置かれるので、
+ * 先に調べないとパーツに隠れて選べない・掴めない（アンカーはパーツより手前の操作の対象）。
+ * アンカーの当たりは `CharacterAnchorHitRules.hitTestCharacterAnchors` の結果をそのまま受ける（ここでは import しない）。外枠の当たりと同じ形。
+ * アンカーの中の順（矢印の先 → 親のリンクの端 → 印）は `hitTestCharacterAnchors` が持つ。
+ * @param {Object} args 引数
+ * @param {{kind: string, characterAnchorId: string}|null} args.characterAnchorHit アンカーの当たり（`hitTestCharacterAnchors` の結果。当たらなければ `null`）
+ * @param {{partId: string}|null} args.hit 押した位置に当たったパーツ（無ければ `null`）
+ * @param {boolean} args.isSelected 当たったパーツを選んでいるか
+ * @param {boolean} args.additive `Shift` を押しているか
+ * @param {{handle: (string|null), corner: (string|null)}|null} [args.frameHit] 変形の外枠の当たり（省く・`null` なら外枠に当たっていない）
+ * @returns {{type: 'characterAnchor', characterAnchorHit: {kind: string, characterAnchorId: string}}|ReturnType<typeof resolvePartPressAction>}
+ */
+export function resolveCharacterSelectPressAction({ characterAnchorHit, hit, isSelected, additive, frameHit = null }) {
+    if (characterAnchorHit !== null && characterAnchorHit !== undefined) {
+        return { type: 'characterAnchor', characterAnchorHit };
+    }
+    return resolvePartPressAction(hit, isSelected, additive, frameHit);
 }
 
 /**

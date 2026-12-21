@@ -235,6 +235,22 @@ describe('listCharacterAnchorMarks', () => {
     it('アンカーが無ければ空', () => {
         assert.deepEqual(listCharacterAnchorMarks({ anchors: [], parts: [part('p')] }), []);
     });
+
+    it('親のリンクを引いている間は、そのアンカーの親のリンクの先だけがその点になる', () => {
+        const parts = [part('p', { x: 100, y: 50 })];
+        const anchors = [anchor('a1', 'p', 5, 0, 0), anchor('a2', null, 7, 8, 90)];
+        const marks = listCharacterAnchorMarks({ anchors, parts, characterAnchorLinkDrag: { characterAnchorId: 'a1', x: -3, y: 9 } });
+        assert.deepEqual(marks[0], { id: 'a1', x: 105, y: 50, angle: 0, linkX: -3, linkY: 9 });
+        assert.deepEqual(marks[1], { id: 'a2', x: 7, y: 8, angle: 90, linkX: 0, linkY: 0 });
+    });
+
+    it('引く点が null・省く・並びに無い識別子なら今までの先のまま', () => {
+        const parts = [part('p', { x: 100, y: 50 })];
+        const anchors = [anchor('a1', 'p', 5, 0, 0)];
+        const base = listCharacterAnchorMarks({ anchors, parts });
+        assert.deepEqual(listCharacterAnchorMarks({ anchors, parts, characterAnchorLinkDrag: null }), base);
+        assert.deepEqual(listCharacterAnchorMarks({ anchors, parts, characterAnchorLinkDrag: { characterAnchorId: 'zz', x: 1, y: 2 } }), base);
+    });
 });
 
 describe('resolveCharacterAnchorParent', () => {

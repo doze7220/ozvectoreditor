@@ -5,11 +5,64 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     resolvePartPressAction,
+    resolveCharacterSelectPressAction,
     resolvePartMoveDelta,
     listCanvasSelectablePartIds,
     pickSelectedParts,
 } from '../../js/core/CharacterPartSelectRules.js';
 import { resolveUnitSnapStep } from '../../js/core/UnitSnapRules.js';
+
+describe('resolveCharacterSelectPressAction（アンカーとパーツの間の順）', () => {
+    const characterAnchorHit = { kind: 'mark', characterAnchorId: 'a1' };
+    const frames = [
+        undefined,
+        null,
+        { handle: null, corner: null },
+        { handle: 'se', corner: null },
+        { handle: null, corner: 'nw' },
+        { handle: 'e', corner: 'ne' },
+    ];
+
+    it('アンカーの当たりがあれば、外枠・本体・空いている所・Shift のどれと重なっても先に勝つ', () => {
+        for (const frameHit of frames) {
+            for (const hit of [null, { partId: 'p' }]) {
+                for (const isSelected of [false, true]) {
+                    for (const additive of [false, true]) {
+                        assert.deepEqual(
+                            resolveCharacterSelectPressAction({ characterAnchorHit, hit, isSelected, additive, frameHit }),
+                            { type: 'characterAnchor', characterAnchorHit }
+                        );
+                    }
+                }
+            }
+        }
+    });
+
+    it('当たりの種類（矢印の先・親のリンクの端）もそのまま持ち回る', () => {
+        for (const kind of ['arrow', 'link', 'mark']) {
+            const anchorHit = { kind, characterAnchorId: 'a2' };
+            const result = resolveCharacterSelectPressAction({ characterAnchorHit: anchorHit, hit: null, isSelected: false, additive: false });
+            assert.equal(result.characterAnchorHit, anchorHit);
+        }
+    });
+
+    it('アンカーの当たりが無ければ、同じ引数の resolvePartPressAction の結果と同じ', () => {
+        for (const frameHit of frames) {
+            for (const hit of [null, { partId: 'p' }]) {
+                for (const isSelected of [false, true]) {
+                    for (const additive of [false, true]) {
+                        for (const none of [null, undefined]) {
+                            assert.deepEqual(
+                                resolveCharacterSelectPressAction({ characterAnchorHit: none, hit, isSelected, additive, frameHit }),
+                                resolvePartPressAction(hit, isSelected, additive, frameHit)
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    });
+});
 
 describe('resolvePartPressAction', () => {
     it('何にも当たらなければ範囲選択', () => {
