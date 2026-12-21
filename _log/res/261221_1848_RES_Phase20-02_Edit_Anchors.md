@@ -251,6 +251,7 @@
     *   新しい行：キャラクターのアンカーの操作（引いて動かす・矢印キー・複製のずらし・矢印の先で回す・親の付け直し）で前の値から後の値を求める計算 → `js/core/CharacterAnchorTransformRules.js` だけ（欄の値の当て方は `js/core/CharacterAnchorFieldRules.js`、当たり・掴む所の画面の上の大きさ・矢印の先の位置は `js/core/CharacterAnchorHitRules.js`）。
     *   「キャラクターエディタのオプションバーのまとまりの出す・隠す」の行を `isPartFieldGroupVisible`・`isCharacterAnchorFieldGroupVisible` だけに直す。
 *   3章：変えない（「アンカー」の用語の使い分けはそのまま当てはまる）。
+*   （タスク16で確認）実装の結果、上の予定に追加・変更はない。新しいファイルは `CharacterAnchorFieldGroup.js`（palette）・`CharacterAnchorFieldWiring.js`（wiring）・`CharacterAnchorSelectTool.js` を含め、責務と手順はソースの先頭・JSDoc に書いてあるので資料へ写さない。
 *   （タスクの実行中に影響が見つかったら、ここへ追記する。）
 
 ## 3. タスクリスト
@@ -448,7 +449,7 @@
         *   設計15の `CharacterAnchorFieldGroup`・`CharacterAnchorFieldWiring`・`CharacterPartFieldWiring`・`index.html`・`main.js` の項のとおり（判定・値の計算はタスク14の規則を呼ぶだけ）。`CharacterPartTransformGroup` は変えない。
         *   テスト：足さない（`palette/`・`wiring/`・`main.js` の見た目と操作は発注者のテストプレイ。`node --test` が今のまま通ることを確かめる）。
 
-*   [ ] タスク16: JSDoc の記載漏れの確認と作業レポートの完成
+*   [x] タスク16: JSDoc の記載漏れの確認と作業レポートの完成
     *   **監査** : なし（確認と記録だけ）
     *   **対象ファイル** :
         *   タスク1〜15で作成・変更した `.js`（記載漏れがあれば JSDoc だけを直す）
@@ -587,7 +588,8 @@
 
 ### タスク16: JSDoc の記載漏れの確認と作業レポートの完成
 *   **作業内容** :
-    *   (未記入)
+    *   `node tools/check-rules.js`（`jsdoc`・`header` を含む）が違反0件で合格することを確かめた。タスク1〜15の4章の欄がそろっていることを確かめた。ソースは変えていない（JSDoc の直しは不要だった）。
+    *   2章の「開発資料の更新予定」に、実装の結果に追加・変更が無いことを1行足した。5章に「識別子は衝突しない前提」を足した（タスク13の監査の観点外メモ）。
 
 ### タスク17: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
 *   **作業内容** :
@@ -608,5 +610,6 @@
 *   **（タスク12）入力の細部（目視確認を推奨）**：押したときは外枠に当たっても `findPartAt` を呼ぶが、ホバーは外枠に当たったら呼ばない（設計どおり）。アンカーを押して引き始める前はカーソルの材料にホバー時の当たりを使う（`getCursorTarget` が `null` の間）。アンカーの印・矢印・リンクの端を押して離すと click は `'always'` で抑止され、アンカーの選択は外れない。`Esc` は 変形のドラッグ → アンカーのドラッグ → 引いて置く進行 → 一覧の行のドラッグ → 選択の解除（パーツ・アンカー）の順。アンカーを引く間に `Alt` は見ない。ホバーしたアンカーの強調は引いている間も残る（`#startLeftDrag` はパーツのホバーだけ消す）。テストは置いていない（入力・配線は発注者のテストプレイで確かめる）。
 *   **（タスク6）親が今のパーツに無いアンカーの複製**：`appendCharacterAnchor` の受け付けの検査（親は `null` か今のパーツ）に通らないため複製は `false`（ふつうは起きない。記録の読み取りで `null` に直る）。`updateCharacterAnchor`・`relinkCharacterAnchor`・`renameCharacterAnchor` は受け付けないとき（引いている途中など）`false` で、知らせは名前の検査（使えない・重なり）のときだけ出す。
 *   **（タスク13）一覧のアンカーの行（目視確認を推奨）**：アンカーの行のクリックは修飾キーを見ず、1つ選ぶだけ（`Shift`・`Ctrl` で足さない）。アンカーの行からは行のドラッグは始まらない（`mousedown` はパーツの行だけ）。名前の編集中にほかの行を押すと欄の `blur` で確定する（パーツの行と同じ）。名前の知らせ（`#character-anchor-notice`）は一覧の下に出て、表示が変わったときに `relayoutPanels` を呼ぶ（高さの測り直し）。二重定義の注記は `CHARACTER_ANCHOR_NOTICE_MESSAGES` と `CharacterAnchorNameRules` の `CHARACTER_ANCHOR_NAME_PROBLEM`・`isValidCharacterAnchorName` の JSDoc に書いた。パネル・配線の動きはテストを置かず、発注者のテストプレイで確かめる。
+*   **（タスク13）識別子は衝突しない前提**：一覧の `CharacterPartListPanel.getSelectedRowIds` は、パーツの識別子とアンカーの識別子を同じ配列に混ぜて返すので、両者の識別子が衝突しない前提になる（ソースは変えていない）。
 *   **（タスク14）欄の規則の細部**：全体の欄に入れた値が今の全体の値と同じなら（往復の誤差を避けるため）`null` を返す。全体のX・Yを替えると後の値の相対のX・Yは両方とも親の相対へ戻した値になり（相対の角度は今のまま）、全体の角度を替えると相対の角度だけが変わる。親の倍率が0などで逆にできないときは `null`。部品・配線・`index.html`・`main.js` はタスク15。
 *   **（タスク15）アンカーの欄（目視確認を推奨）**：アンカーを選ぶと、パーツの欄が隠れてアンカーの欄が出る（選択のツールのときだけ）。欄の数の入力・書き戻し・フォーカス中の欄の保持は `CharacterPartTransformGroup` と同じ作り。テストは置かず、発注者のテストプレイで確かめる。アンカーの欄には「混在」の表示・鍵・反転は無い。
