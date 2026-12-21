@@ -265,7 +265,7 @@ describe('CharacterModuleExporter: 書き出したキャラクターファイル
         assert.equal(calls.filter((call) => call[0] === 'draw').length, 2);
     });
 
-    it('既定の export はデータ（format・formatVersion・parts）と bounds と draw を持つ', async (t) => {
+    it('既定の export はデータ（format・formatVersion・parts・anchors）と bounds と draw を持つ', async (t) => {
         const dir = makeTempDir(t);
         writeFileSync(join(dir, 'a.js'), makeSpriteSource('A', { minX: 0, minY: 0, maxX: 1, maxY: 1 }));
         writeFileSync(join(dir, '+hero.js'), CharacterModuleExporter.toModuleText({ parts: [makePart()] }));
@@ -273,8 +273,27 @@ describe('CharacterModuleExporter: 書き出したキャラクターファイル
         assert.equal(hero.format, 'oz-vector-editor-character-module');
         assert.equal(hero.formatVersion, 1);
         assert.equal(Array.isArray(hero.parts), true);
+        assert.deepEqual(hero.anchors, {});
         assert.equal(typeof hero.draw, 'function');
         assert.notEqual(hero.bounds, undefined);
+    });
+
+    it('anchors は character.anchors.<名前> で引け、あるなしで draw の命令と bounds は変わらない', async (t) => {
+        const dir = makeTempDir(t);
+        writeFileSync(join(dir, 'a.js'), makeSpriteSource('A', { minX: 0, minY: 0, maxX: 10, maxY: 10 }));
+        const parts = [makePart({ part: { x: 5, y: 6, rotation: 30 } })];
+        const characterAnchors = [{ name: 'vulcan_l', world: { x: 12.5, y: -3.25, angle: 45 }, parentPartIndex: 0, local: { x: 1, y: 2, angle: 15 } }];
+        writeFileSync(join(dir, '+with.js'), CharacterModuleExporter.toModuleText({ parts, characterAnchors }));
+        writeFileSync(join(dir, '+without.js'), CharacterModuleExporter.toModuleText({ parts }));
+        const withAnchors = await importFromDir(dir, '+with.js');
+        const without = await importFromDir(dir, '+without.js');
+        assert.deepEqual(withAnchors.anchors.vulcan_l, { x: 12.5, y: -3.25, angle: 45, parent: 0, localX: 1, localY: 2, localAngle: 15 });
+        const drawWith = createMatrixCtx();
+        const drawWithout = createMatrixCtx();
+        withAnchors.draw(drawWith.ctx);
+        without.draw(drawWithout.ctx);
+        assert.deepEqual(drawWith.calls, drawWithout.calls);
+        assert.deepEqual(withAnchors.bounds, without.bounds);
     });
 });
 

@@ -92,7 +92,7 @@ describe('CharacterModuleExporter.toModuleText', () => {
 
     it('データのキーの順と値（度・比のまま、隠した・絵が無いパーツは sprite: null・spriteBounds: null）', () => {
         const data = extractData(CharacterModuleExporter.toModuleText({ parts: sampleParts }));
-        assert.deepEqual(Object.keys(data), ['format', 'formatVersion', 'parts']);
+        assert.deepEqual(Object.keys(data), ['format', 'formatVersion', 'parts', 'anchors']);
         assert.equal(data.format, 'oz-vector-editor-character-module');
         assert.equal(data.formatVersion, 1);
         assert.deepEqual(Object.keys(data.parts[0]), [

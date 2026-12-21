@@ -122,7 +122,7 @@
         *   `CHARACTER_FORMAT_VERSION` の JSDoc の「アンカーの値のキーを足す手順」に `readFileCharacterAnchor` を足す（キーを並べる所。既定の値は持たない）。typedef `CharacterAnchor` の「アンカーを新しく作る所は `createCharacterAnchor` だけ」に「ファイルから読んだ値で作るのは `readFileCharacterAnchor`」を足す。
         *   テスト：読めた値はそのまま・壊れた位置は0・角度は範囲へそろう（540 → 180、-180 → 180 など保存したキャラを読む `readRecord` の結果と同じ）・`values` がオブジェクトでなければ既定の値・`parentId` は `null` も文字列もそのまま・知らないキーを入れない・`id`・`name` が空なら `null`・引数を書き換えない。
 
-*   [ ] タスク2: キャラクターファイルへ `anchors` を書く（`CharacterModuleExporter` の組み立て）
+*   [x] タスク2: キャラクターファイルへ `anchors` を書く（`CharacterModuleExporter` の組み立て）
     *   **監査** : あり（書き出し形式のデータの形の変更・版の判断）
     *   **対象ファイル** :
         *   `./js/io/CharacterModuleExporter.js` :（更新）
@@ -230,7 +230,9 @@
 
 ### タスク2: キャラクターファイルへ `anchors` を書く（`CharacterModuleExporter` の組み立て）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/io/CharacterModuleExporter.js`：`core/CharacterAnchorNameRules` の2関数を import（責務定義を直した）。typedef `CharacterModuleCharacterAnchor`、`toModuleText({ parts, characterAnchors = [] })`、`#toDataCharacterAnchors`（名前の決まりに合わない・重複を書かず `Object.fromEntries` で組む）、`#toDataCharacterAnchor` を足した。`HEADER_COMMENT` に `anchors` の説明を足した。`CHARACTER_MODULE_FORMAT_VERSION` の JSDoc に版を上げない理由と書き出しの側の直す所を書いた（読む側はタスク3）。
+    *   テスト：`CharacterModuleExporter.test.js` のキーの並び・`.import.test.js` の説明を直し、import テスト（`character.anchors.<名前>`・有無で `draw`・`bounds` 同じ）を足した。新規 `CharacterModuleExporter.characterAnchors.test.js` を作った。`node --test` fail 0、`check-rules` 終了コード0。
+    *   同じ名前の判定は `hasCharacterAnchorName` が `{id, name}` の並びを要るので、書いた名前の並びを `{ id: 名前, name: 名前 }` で持って渡している。
 
 ### タスク3: キャラクターファイルの `anchors` を読む（`CharacterModuleExporter.readModuleText`）
 *   **作業内容** :

@@ -1,7 +1,9 @@
 /**
  * 責務: キャラクターファイル（ESモジュール）の形式（識別子・版・データのキー・JSの形・importの文字列の書き方）の定義と、テキストの組み立て、テキストからデータを取り出して読むこと（JSは実行しない）を担う。
- * DOMに依存せず、何もimportしない。キャラクターの中身・キャンバス・ファイル名の決まりは知らない（引数で受ける）。
+ * DOMに依存せず、importは`core/CharacterAnchorNameRules`だけ。キャラクターの中身・キャンバス・ファイル名の決まりは知らない（引数で受ける）。
  */
+
+import { isValidCharacterAnchorName, hasCharacterAnchorName } from '../core/CharacterAnchorNameRules.js';
 
 /**
  * キャラクターファイルの形式の識別子。データの`format`に書く
@@ -21,6 +23,15 @@ const CHARACTER_MODULE_FORMAT = 'oz-vector-editor-character-module';
  * 版を上げる足し方: 既存のキーの意味・単位が変わる、または古い読み手が無視すると配置・描き方を誤るもの
  * （例: 親子で位置が親の座標になる、アンカーで原点の意味が変わる、縁取りを描く値が必須になる）。既定のexportの形・`draw`の約束が変わるときも上げる。
  * 版を上げる手順: 1. 本定数を+1する → 2. `readModuleText`に旧版の直しを足す → 3. テストで確かめる。
+ *
+ * データの`anchors`（キャラクターのアンカー）を足したときも版は上げない（1のまま）。理由: 最上位の新しいキーで、読む側は知らない最上位のキーを無視し、
+ * 無視されても`parts`の値だけで同じ配置に描け、同じ配置（パーツ）に開き直せる（`draw`・`bounds`は`anchors`を読まない）。
+ * 既存のキーの意味・単位・原点の意味は変わらず、既定のexportは既存のキーと`draw`の約束を変えずにキーが1つ増えるだけ。
+ * そのため`anchors`の無い版1のファイルはそのまま開け（アンカーの無いキャラクターになる）、新しいファイルを古いエディタで開くとアンカーだけが落ちる。
+ *
+ * アンカーの値のキーを足す・変えるときにここで直す所（書き出しの側）:
+ *   - データのキー: `CharacterModuleExporter.#toDataCharacterAnchor`（キーを書く所）と、組み立ての入力の typedef `CharacterModuleCharacterAnchor`。
+ *   - ファイルから読んだ値の読み取り: `io/CharacterSerializer`の`readFileCharacterAnchor`（キーを並べる所）。
  *
  * パーツの値のキーを足すとき・変換の値を足すときにここで直す所:
  *   - データのキー: `CharacterModuleExporter.#toDataPart`（キーを書く所。足したキーを書くか決める）と`#fromDataPart`（キーを読む所）。両方を直す。
@@ -54,9 +65,13 @@ const HEADER_COMMENT = [
     "/**",
     " * OZ Vector Editor が出力したキャラクター（ESモジュール）。",
     " * 同じフォルダに、下の import の行のパーツのJS（本アプリが出力したスプライトのJS）が要る（無いと import が失敗する）。",
-    " * 既定のexportは、キャラクターのデータ（format・formatVersion・parts）と、読み込んだときに求める外枠 bounds と、",
+    " * 既定のexportは、キャラクターのデータ（format・formatVersion・parts・anchors）と、読み込んだときに求める外枠 bounds と、",
     " * それを描く draw(ctx) を持つ1つのオブジェクト。座標の単位はpx、基準点は原点(0, 0)、y軸は下向き。",
     " * parts はパーツの並び（後ろほど手前）。rotation は度（画面で時計回りが正）、scaleX・scaleY は比（1が100%）。",
+    " * anchors はアンカー（名前をキーにしたオブジェクト。例 character.anchors.vulcan_l）。",
+    " * x・y・angle はキャラ全体の座標（原点から。パーツの位置・角度・倍率・反転を当てた後）。",
+    " * angle は度で、画面で時計回りが正、0度は右（+x）向き、-180より大きく180以下。",
+    " * ゲームが読むのは x・y・angle。parent と local… はエディタが開き直すための値。",
     " */",
 ].join('\n');
 
@@ -185,6 +200,16 @@ const BODY_SOURCE = [
  */
 
 /**
+ * 書き出すキャラクターファイルの1アンカー分の入力。形の持ち主はこのファイル。
+ * 親のパーツの番号は`CharacterModuleCharacterAnchor`を作る側が、`parts`（書き出すデータの`parts`と同じ並び）の中の番号で渡す。
+ * @typedef {Object} CharacterModuleCharacterAnchor
+ * @property {string} name アンカーの名前（データの`anchors`のキー）
+ * @property {{x: number, y: number, angle: number}} world キャラ全体の位置と角度（丸めない）
+ * @property {number|null} parentPartIndex 親のパーツの、データの`parts`の中の番号（0から）。原点の子は`null`
+ * @property {{x: number, y: number, angle: number}} local 親からの相対の位置と角度（`parentPartIndex`が`null`のときは`world`と同じ値）
+ */
+
+/**
  * ファイルから読んだ1パーツ分。形の持ち主はこのファイル。`values`はファイルの値のまま（意味・範囲・既定の値は`io/CharacterSerializer`の`readFilePart`が決める）。
  * @typedef {Object} CharacterModuleReadPart
  * @property {string} canvasName 元のキャンバスの名前（空でない文字列）
@@ -220,11 +245,18 @@ export class CharacterModuleExporter {
      * 利用者の入力（名前）はデータのJSONの文字列と`import`の文字列（`JSON.stringify`で囲む）にだけ入り、コードとして解釈されない。
      * 宣言の行（`const characterData = <JSON>;`）は、行頭が宣言の開始で、後ろが1行のJSONと`;`で終わる形を保つ
      * （`extractCharacterDataText`がこの形に頼るため。形を変えるときは取り出しとテストも同時に直す）。
+     * データは`{ format, formatVersion, parts, anchors }`の順。`anchors`はアンカーの名前をキーにしたオブジェクトで、値は
+     * `{ x, y, angle, parent, localX, localY, localAngle }`の順（`x`・`y`・`angle`＝キャラ全体の値、`parent`＝データの`parts`の番号か`null`、
+     * `local…`＝親からの相対の値）。キーの並びは`characterAnchors`の並びの順（使える名前は英字か`_`で始まり、整数の形のキーにならないので並びが保たれる）。
+     * アンカーが無い・省いたときは`{}`を書く。組み立ては`Object.fromEntries`（どんな文字列でもプロトタイプを変えない）。
+     * 名前の決まりに合わない名前（`isValidCharacterAnchorName`）と、前に書いた名前と同じ名前のアンカーは書かない
+     * （書き出したJSのオブジェクトのリテラルで`__proto__`などが特別な意味を持たないようにするため）。
      * 引数は書き換えない。
-     * @param {{parts: Array<CharacterModulePart>}} args `parts`＝パーツの並び（後ろほど手前。隠した・絵が無いパーツも含める）
+     * @param {{parts: Array<CharacterModulePart>, characterAnchors?: Array<CharacterModuleCharacterAnchor>}} args
+     *   `parts`＝パーツの並び（後ろほど手前。隠した・絵が無いパーツも含める）、`characterAnchors`＝アンカーの並び（省くとアンカー無し）
      * @returns {string} JSのテキスト（末尾は改行）
      */
-    static toModuleText({ parts }) {
+    static toModuleText({ parts, characterAnchors = [] }) {
         const fileNames = [];
         for (const modulePart of parts) {
             if (modulePart.spriteFileName !== null && !fileNames.includes(modulePart.spriteFileName)) {
@@ -236,6 +268,7 @@ export class CharacterModuleExporter {
             format: CHARACTER_MODULE_FORMAT,
             formatVersion: CHARACTER_MODULE_FORMAT_VERSION,
             parts: parts.map((modulePart) => CharacterModuleExporter.#toDataPart(modulePart, fileNames)),
+            anchors: CharacterModuleExporter.#toDataCharacterAnchors(characterAnchors),
         };
         const spriteNames = fileNames.map((fileName, index) => 'sprite' + index);
         return [
@@ -349,6 +382,42 @@ export class CharacterModuleExporter {
         }
         const { name, visible, x, y, rotation, scaleX, scaleY, flipX, flipY } = element;
         return { canvasName: element.canvasName, values: { name, visible, x, y, rotation, scaleX, scaleY, flipX, flipY } };
+    }
+
+    /**
+     * データの`anchors`（名前をキーにしたオブジェクト）を作る。名前の決まりに合わない・前に書いた名前と同じアンカーは書かない。
+     * @param {Array<CharacterModuleCharacterAnchor>} characterAnchors アンカーの並び
+     * @returns {Object} データの`anchors`
+     */
+    static #toDataCharacterAnchors(characterAnchors) {
+        const written = [];
+        const entries = [];
+        for (const characterAnchor of characterAnchors) {
+            if (!isValidCharacterAnchorName(characterAnchor.name) || hasCharacterAnchorName({ anchors: written, name: characterAnchor.name })) {
+                continue;
+            }
+            written.push({ id: characterAnchor.name, name: characterAnchor.name });
+            entries.push([characterAnchor.name, CharacterModuleExporter.#toDataCharacterAnchor(characterAnchor)]);
+        }
+        return Object.fromEntries(entries);
+    }
+
+    /**
+     * 1アンカー分のデータ（`anchors`の値）を作る。データのアンカーの値のキーを書く所（キーを足すときは、組み立ての入力`CharacterModuleCharacterAnchor`と
+     * `io/CharacterSerializer`の`readFileCharacterAnchor`も一緒に直す）。
+     * @param {CharacterModuleCharacterAnchor} characterAnchor アンカーの入力
+     * @returns {{x: number, y: number, angle: number, parent: (number|null), localX: number, localY: number, localAngle: number}}
+     */
+    static #toDataCharacterAnchor(characterAnchor) {
+        return {
+            x: characterAnchor.world.x,
+            y: characterAnchor.world.y,
+            angle: characterAnchor.world.angle,
+            parent: characterAnchor.parentPartIndex,
+            localX: characterAnchor.local.x,
+            localY: characterAnchor.local.y,
+            localAngle: characterAnchor.local.angle,
+        };
     }
 
     /**
