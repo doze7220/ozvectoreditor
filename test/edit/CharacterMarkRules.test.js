@@ -29,6 +29,30 @@ describe('toExportFingerprint', () => {
     });
 });
 
+describe('toExportFingerprint（アンカー）', () => {
+    const ANCHOR = { id: 'anchor-1', name: 'vulcan_l', parentId: null, x: 1, y: 2, angle: 0 };
+    it('アンカーが空・無い・配列でなければ今と同じ文字列', () => {
+        const expected = JSON.stringify(['hero', DOC.parts]);
+        assert.equal(toExportFingerprint({ name: 'hero', document: { ...DOC, anchors: [] } }), expected);
+        assert.equal(toExportFingerprint({ name: 'hero', document: DOC }), expected);
+        assert.equal(toExportFingerprint({ name: 'hero', document: { ...DOC, anchors: 3 } }), expected);
+        assert.equal(toExportFingerprint({ name: 'hero', document: { ...DOC, anchors: null } }), expected);
+    });
+    it('アンカーだけが違うと指紋が違い、印が付く。同じアンカーに戻すと同じ指紋で外れる', () => {
+        const base = { ...DOC, anchors: [] };
+        const withAnchor = { ...DOC, anchors: [ANCHOR] };
+        const moved = { ...DOC, anchors: [{ ...ANCHOR, x: 5 }] };
+        const fingerprint = toExportFingerprint({ name: 'hero', document: base });
+        assert.notEqual(fingerprint, toExportFingerprint({ name: 'hero', document: withAnchor }));
+        assert.notEqual(toExportFingerprint({ name: 'hero', document: withAnchor }), toExportFingerprint({ name: 'hero', document: moved }));
+        assert.equal(toExportFingerprint({ name: 'hero', document: withAnchor }), toExportFingerprint({ name: 'hero', document: { ...DOC, anchors: [{ ...ANCHOR }] } }));
+        const fingerprints = new Map([['c1', fingerprint]]);
+        const record = (document) => ({ id: 'c1', name: 'hero', document });
+        assert.equal(isCharacterUnexported({ record: record(withAnchor), fingerprints, loaded: true }), true);
+        assert.equal(isCharacterUnexported({ record: record(base), fingerprints, loaded: true }), false);
+    });
+});
+
 describe('readExportedFingerprints', () => {
     it('文字列の値だけを Map にする', () => {
         const map = readExportedFingerprints({ a: 'x', b: 3, c: null, d: 'y' });

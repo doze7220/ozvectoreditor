@@ -191,7 +191,7 @@
         *   設計5。`openCharacterFile` の知らせの条件と形、typedef `CharacterFileNotice` と写しの `FileNotice`（両方をそろえる）、`characterReadIncomplete` の説明、`buildCharacterReadIncompleteMessage` と JSDoc を直す。
         *   テスト：アンカーだけを捨てたときも `characterReadIncomplete` が立ち `droppedCharacterAnchorCount` が入る、今の知らせの期待（`missingPartNames`・`droppedCount`）に `droppedCharacterAnchorCount: 0` が足された形になる、どれも無ければ立たない、結果に `droppedCharacterAnchorCount` が無い（前の形の）結果でも0として動く。`palette/` の文はテストを置かない（DOM の部品。今の場合の文字列が今と同じになることは監査とテストプレイで確かめる）。
 
-*   [ ] タスク8: アンカーの変更で書き出していない変更の印を付ける（`CharacterMarkRules`・`CharacterExportMarks`（コメント））
+*   [x] タスク8: アンカーの変更で書き出していない変更の印を付ける（`CharacterMarkRules`・`CharacterExportMarks`（コメント））
     *   **監査** : あり（印の決め方の変更）
     *   **対象ファイル** :
         *   `./js/edit/CharacterMarkRules.js` :（更新）
@@ -268,7 +268,9 @@
 
 ### タスク8: アンカーの変更で書き出していない変更の印を付ける（`CharacterMarkRules`・`CharacterExportMarks`（コメント））
 *   **作業内容** :
-    *   （未記入）
+    *   `js/edit/CharacterMarkRules.js`：`toExportFingerprint` を、`document.anchors`（配列でなければ空）が空なら今と同じ `JSON.stringify([name, parts])`、空でなければ `JSON.stringify([name, parts, characterAnchors])` にした。JSDoc（空のとき文字列を変えない理由）と typedef `MarkedCharacterRecord` を直した。
+    *   `js/edit/CharacterExportMarks.js`：クラスの JSDoc の「名前と中身の `parts`・`anchors`」に直した（コメントだけ）。
+    *   テスト：`CharacterMarkRules.test.js` に2件（アンカー無し・空・配列でないで今と同じ文字列／アンカーだけ違うと指紋が違い印が付き、戻すと外れる）、`CharacterExportMarks.test.js` に2件（書き出し後にアンカーを変えると印が付き戻すと外れる／`keepMarks` がアンカーのある中身でも印の有無を保つ）。`node --test` fail 0（8173件）、`check-rules` 終了コード0。
 
 ### タスク9: JSDoc の記載漏れの確認と作業レポートの完成
 *   **作業内容** :

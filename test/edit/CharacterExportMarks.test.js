@@ -83,6 +83,21 @@ describe('CharacterExportMarks 印の付け外し', () => {
         assert.equal(marks.listUnexportedIds().has('c1'), false);
     });
 
+    it('書き出した後にアンカーを変えると印が付き、書き出した時点の中身に戻すと外れる', async () => {
+        const { marks, state } = createFixture();
+        await marks.start();
+        const exported = state.docs[0];
+        marks.markExported([exported]);
+        assert.equal(marks.listUnexportedIds().has('c1'), false);
+        const anchor = { id: 'anchor-1', name: 'vulcan_l', parentId: null, x: 1, y: 2, angle: 0 };
+        state.docs[0] = { ...exported, document: { ...exported.document, anchors: [anchor] } };
+        assert.equal(marks.listUnexportedIds().has('c1'), true);
+        state.docs[0] = { ...exported, document: { ...exported.document, anchors: [{ ...anchor, x: 9 }] } };
+        assert.equal(marks.listUnexportedIds().has('c1'), true);
+        state.docs[0] = exported;
+        assert.equal(marks.listUnexportedIds().has('c1'), false);
+    });
+
     it('書き出した後の変更は押した時点の控えと比べる', async () => {
         const { marks, state } = createFixture();
         await marks.start();
@@ -182,6 +197,17 @@ describe('CharacterExportMarks 自動の書き直し（keepMarks）', () => {
         fixture.state.docs[0] = { id: 'c1', name: 'hero', document: after };
         assert.equal(fixture.marks.keepMarks([change]), true);
         assert.ok(fixture.marks.listUnexportedIds().has('c1'));
+    });
+
+    it('アンカーのある中身でも、印の有無を保つ', async () => {
+        const anchors = [{ id: 'anchor-1', name: 'a', parentId: null, x: 1, y: 2, angle: 0 }];
+        const anchoredBefore = { ...before, anchors };
+        const anchoredAfter = { ...after, anchors };
+        const { marks, state } = createFixture({ stored: { c1: toExportFingerprint({ name: 'hero', document: anchoredBefore }) } });
+        await marks.start();
+        state.docs[0] = { id: 'c1', name: 'hero', document: anchoredAfter };
+        assert.equal(marks.keepMarks([{ id: 'c1', name: 'hero', before: anchoredBefore, after: anchoredAfter }]), true);
+        assert.equal(marks.listUnexportedIds().has('c1'), false);
     });
 
     it('控えが無いものは変えず false（書き込まず通知しない）', async () => {

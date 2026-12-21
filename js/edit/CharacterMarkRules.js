@@ -8,7 +8,7 @@
  * @typedef {Object} MarkedCharacterRecord
  * @property {string} id - 識別子
  * @property {string} name - 名前
- * @property {Object} document - キャラクターの中身（`parts` だけを見る）
+ * @property {Object} document - キャラクターの中身（`parts`・`anchors` だけを見る）
  */
 
 /**
@@ -19,19 +19,25 @@
  */
 
 /**
- * 書き出したときの「名前と中身の `parts`」の控え（指紋）を求める。
+ * 書き出したときの「名前と中身の `parts`・`anchors`」の控え（指紋）を求める。
+ *
+ * アンカー（`document.anchors`。配列でなければ空）が空のときは、指紋の文字列を `JSON.stringify([name, parts])` のまま変えない。
+ * この作業の前に書き出したアンカーの無いキャラクターに、アップデートだけで印が付かないようにするため。
+ * 空でないときは `JSON.stringify([name, parts, characterAnchors])` で、アンカーを置く・動かす・回す・名前を変える・付け直す・複製する・消すのどれでも指紋が変わり印が付く。
  *
  * 指紋で比べる理由（履歴の識別で比べない理由）：キャラクターの中身は小さく、開いていないキャラクターの中身もキャンバスの名前の合わせ（`CharacterLibrary.reviseDocuments`）で替わる。
  * 中身で比べると、名前を変える・中身が変わる・キャンバスの名前を変える（使っているキャラクターの `canvasName` が替わる）・取り消して書き出した時点に戻る、のすべてが1つの比べ方で決まる。
  * キャンバスの絵を直しただけでは中身は替わらないので印は付かない。
  * @param {Object} params - 材料
  * @param {string} params.name - キャラクターの名前
- * @param {Object} params.document - キャラクターの中身。`parts` が配列でなければ空の並びとして扱う
+ * @param {Object} params.document - キャラクターの中身。`parts`・`anchors` が配列でなければ空の並びとして扱う
  * @returns {string}
  */
 export function toExportFingerprint({ name, document }) {
     const parts = document && Array.isArray(document.parts) ? document.parts : [];
-    return JSON.stringify([name, parts]);
+    const characterAnchors = document && Array.isArray(document.anchors) ? document.anchors : [];
+    if (characterAnchors.length === 0) return JSON.stringify([name, parts]);
+    return JSON.stringify([name, parts, characterAnchors]);
 }
 
 /**
