@@ -4,6 +4,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+    findCharacterAnchorParentPart,
     toCharacterAnchorDirection,
     toCharacterAnchorWorldPose,
     toCharacterAnchorRelativePose,
@@ -62,6 +63,24 @@ function anchor(id, parentId, x, y, angle) {
 
 /** 空の印（四角で当たる）の絵の控え。 */
 const EMPTY_ART = Object.freeze({ ...MISSING_ART, status: CANVAS_ART_STATUS.EMPTY });
+
+describe('findCharacterAnchorParentPart', () => {
+    const parts = [part('A'), part('B')];
+    it('親の識別子が null・undefined なら原点（null）', () => {
+        assert.equal(findCharacterAnchorParentPart(parts, null), null);
+        assert.equal(findCharacterAnchorParentPart(parts, undefined), null);
+    });
+    it('今のパーツに無い識別子なら原点（null）', () => {
+        assert.equal(findCharacterAnchorParentPart(parts, 'GONE'), null);
+        assert.equal(findCharacterAnchorParentPart([], 'A'), null);
+    });
+    it('今のパーツにある識別子ならそのパーツそのもの', () => {
+        assert.equal(findCharacterAnchorParentPart(parts, 'B'), parts[1]);
+    });
+    it('親が見つからないアンカーのキャラ全体の値は原点の子と同じ', () => {
+        nearPose(resolveCharacterAnchorPose(anchor('lost', 'GONE', 5, 6, 30), [part('A', { x: 100 })]), { x: 5, y: 6, angle: 30 });
+    });
+});
 
 describe('toCharacterAnchorDirection', () => {
     it('0度は右・90度は下・180度は左・-90度は上（ちょうどの値）', () => {

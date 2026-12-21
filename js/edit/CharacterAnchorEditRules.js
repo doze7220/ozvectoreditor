@@ -35,6 +35,7 @@ export function resolveNextCharacterAnchorName(anchors) {
 /**
  * アンカーを並びの最後へ足した新しい並びを返す。引数を書き換えない。
  * `anchor.id` がパーツ・アンカーの識別子と重なる、`anchor.parentId` が `null` でも今のパーツの識別子でもないときは足さない。
+ * この検査は新しく置く値の受け付けで、「親が今のパーツに無いアンカーは原点の子として扱う」判定（`core/CharacterAnchorRules` の `findCharacterAnchorParentPart`）ではない。
  * 形の持ち主は `io/CharacterSerializer` の `CharacterAnchor`・`CharacterPart`（表の都合で型参照しない）。
  * @param {Object} args
  * @param {Array<{id: string}>} args.parts - 今のパーツの並び

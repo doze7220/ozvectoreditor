@@ -1,8 +1,9 @@
 /**
  * 責務：キャラクターエディタの「パーツ」の一覧の規則（表示の名前・パーツとアンカーの行の並びと見た目・選ばれている行・行のドラッグの落とし先の直しと新しい並び・行を押すときのモード）。
- * 状態を持たず、DOMにも`VectorModel`にも触れない。引数を書き換えない。importは`ItemPlaceRules`・`CanvasArtRules`・`ItemRowRules`・`InputModes`だけ。
+ * 状態を持たず、DOMにも`VectorModel`にも触れない。引数を書き換えない。importは`ItemPlaceRules`・`CanvasArtRules`・`ItemRowRules`・`InputModes`・`CharacterAnchorRules`だけ。
  */
 import { PLACE_KIND } from './ItemPlaceRules.js';
+import { findCharacterAnchorParentPart } from './CharacterAnchorRules.js';
 import { CANVAS_ART_STATUS } from './CanvasArtRules.js';
 import { resolveRowIndent } from './ItemRowRules.js';
 import { OperationMode, CharacterOperationMode } from './InputModes.js';
@@ -54,10 +55,9 @@ export function resolvePartDisplayName(part) {
  * @returns {Array<{part: ?Object, anchor: ?Object, depth: number}>} 並びの要素（パーツの行は`part`、アンカーの行は`anchor`を持つ）
  */
 function listPartRowEntries(parts, anchors) {
-    const partIds = new Set(parts.map((part) => part.id));
     const entries = [];
     for (const anchor of anchors) {
-        if (anchor.parentId === null || anchor.parentId === undefined || !partIds.has(anchor.parentId)) {
+        if (findCharacterAnchorParentPart(parts, anchor.parentId) === null) {
             entries.push({ part: null, anchor, depth: 0 });
         }
     }
@@ -265,7 +265,7 @@ export function resolvePartDropOrder({ parts, anchors = [], draggedIds, place })
     let target = place;
     const anchor = anchors.find((candidate) => candidate.id === place.id);
     if (anchor !== undefined) {
-        if (parts.some((part) => part.id === anchor.parentId)) {
+        if (findCharacterAnchorParentPart(parts, anchor.parentId) !== null) {
             target = { kind: PLACE_KIND.BELOW, id: anchor.parentId };
         } else {
             return rest.length === 0 ? null : [...rest, ...moved];

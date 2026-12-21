@@ -202,6 +202,13 @@ describe('アンカーの行（並び・見た目）', () => {
         assert.equal(views[2].kind, 'part');
         assert.deepEqual(resolvePartRowHighlight(views).selectedIds, []);
     });
+    it('親の識別子が undefined のアンカーも原点のアンカーとして一番上に出す（親が見つからないものと同じ扱い）', () => {
+        const undefinedParent = { id: 'u', name: 'name-u', x: 0, y: 0, angle: 0 };
+        const rows = buildPartRows({ parts, anchors: [anchor('a1', 'C'), undefinedParent, anchor('lost', 'GONE')] });
+        assert.deepEqual(rows.map((row) => row.id), ['u', 'lost', 'C', 'a1', 'B', 'A']);
+        assert.deepEqual(rows[0].ancestorIds, []);
+        assert.equal(rows[0].depth, 0);
+    });
     it('listPartRowIds はアンカーを飛ばしてパーツだけを行の順で返す', () => {
         assert.deepEqual(listPartRowIds(parts), ['C', 'B', 'A']);
     });

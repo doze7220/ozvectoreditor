@@ -117,12 +117,14 @@ export function toCharacterAnchorRelativePose(parent, world) {
 }
 
 /**
- * 親の識別子からパーツを引く。`parentId` が `null`・今のパーツに無いときは `null`（原点の扱い）。
+ * 親の識別子からパーツを引く。`parentId` が `null`・`undefined`・今のパーツに無いときは `null`（原点の扱い）。
+ * 「親が今のパーツに無いアンカーは原点の子として扱う」の判定はここだけ。一覧・置く・選ぶ・付け直す・欄・複製・書き出しはこれを呼ぶ
+ * （記録の読み取り `io/CharacterSerializer` の `parentId` の直しは読み取りの決まりで別）。
  * @param {Array<{id: string}>} parts パーツの並び
- * @param {string|null} parentId 親の識別子
+ * @param {string|null|undefined} parentId 親の識別子
  * @returns {Object|null} 親のパーツ。原点なら `null`
  */
-function findParentPart(parts, parentId) {
+export function findCharacterAnchorParentPart(parts, parentId) {
     if (parentId === null || parentId === undefined) {
         return null;
     }
@@ -138,7 +140,7 @@ function findParentPart(parts, parentId) {
  * @returns {CharacterAnchorPose} キャラ全体の位置・角度
  */
 export function resolveCharacterAnchorPose(anchor, parts) {
-    return toCharacterAnchorWorldPose(findParentPart(parts, anchor.parentId), anchor);
+    return toCharacterAnchorWorldPose(findCharacterAnchorParentPart(parts, anchor.parentId), anchor);
 }
 
 /**
@@ -152,7 +154,7 @@ export function resolveCharacterAnchorPose(anchor, parts) {
  */
 export function listCharacterAnchorMarks({ anchors, parts }) {
     return anchors.map((anchor) => {
-        const parent = findParentPart(parts, anchor.parentId);
+        const parent = findCharacterAnchorParentPart(parts, anchor.parentId);
         const pose = toCharacterAnchorWorldPose(parent, anchor);
         const link = parent ? toPartWorldPoint(parent, { x: 0, y: 0 }) : { x: 0, y: 0 };
         return { id: anchor.id, x: pose.x, y: pose.y, angle: pose.angle, linkX: link.x, linkY: link.y };

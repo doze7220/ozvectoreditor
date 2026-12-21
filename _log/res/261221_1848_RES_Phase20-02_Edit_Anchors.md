@@ -256,7 +256,7 @@
 ## 3. タスクリスト
 共通：どのタスクも、終わりに `node --test`（`fail 0`）と `node tools/check-rules.js`（終了コード0）を通し、画面が起動時にエラーにならない形で終える（注入を足すときは、受ける側と `main.js` を同じタスクで直す。新しい import は「参照する責務」の import の向きのとおり、表で許される向きだけにする）。作る・変える関数・クラス・typedef に JSDoc を書き（新しい `.js` の先頭行は「責務:」で始まる3行以内の責務定義）、置き場所の理由などは先頭の責務定義の後の別のブロックコメントに書く。決まりとその理由はソースのコメントに書き、REQ・RES・Phase の番号をソースに書かない。`core/`・`edit/` の引数のアンカー・パーツの型は `io/CharacterSerializer` を型参照せず、読む項目だけを書いて「形の持ち主は `io/CharacterSerializer` の `CharacterAnchor`（`CharacterPart`）。表の都合で型参照しない」と添える。キャラクターのアンカーを指す新しい名前（export・ファイル・CSS のクラス・`data-` の属性・HTML の `id`・カーソルの場面の値・メソッド・注入の名前・private のフィールドとメソッド・内部の関数・`main.js` の変数）は `CharacterAnchor`・`characterAnchor`・`CHARACTER_ANCHOR`・`character-anchor` を含む名前にする（計画に書いた名前はこの形にそろえてある。例外は中身のキー `anchors` と、並び・1件を受け渡す引数・局所の変数の `anchors`・`anchor`、`CharacterAnchor` 系の名前を持つクラス・関数・オブジェクトの中だけで閉じる、アンカーの語を含まない名前（`CharacterAnchorSelectTool.probe`・色の `{selected, hover}` など））。`getAnchor…`・`setAnchor…`・`anchorId` の形の新しい名前を作らない。テストのためにソースの `export` を足さない。開発資料に影響が出るときは2章の「更新予定」へ追記する（資料本体は直さない）。終わったら4章の自分の欄を書き、3章の自分のタスクを [x] にする。
 
-*   [ ] タスク1: 親が無いアンカーの判定を1か所にそろえる（`CharacterAnchorRules`・`CharacterPartListRules`）
+*   [x] タスク1: 親が無いアンカーの判定を1か所にそろえる（`CharacterAnchorRules`・`CharacterPartListRules`）
     *   **監査** : あり（ファイルをまたぐ判定の持ち主の移動）
     *   **対象ファイル** :
         *   `./js/core/CharacterAnchorRules.js` :（更新）
@@ -469,7 +469,11 @@
 
 ### タスク1: 親が無いアンカーの判定を1か所にそろえる（`CharacterAnchorRules`・`CharacterPartListRules`）
 *   **作業内容** :
-    *   (未記入)
+    *   `CharacterAnchorRules`：内部の `findParentPart` を `findCharacterAnchorParentPart(parts, parentId)` として export（中身は同じ。JSDoc に判定の持ち主・使う所・記録の読み取りの直しとは別、を記載）。内部の呼び出し（`resolveCharacterAnchorPose`・`listCharacterAnchorMarks`）を新しい名前に直した。
+    *   `CharacterPartListRules`：`listPartRowEntries` の原点のアンカー判定と `resolvePartDropOrder` の親の判定を `findCharacterAnchorParentPart` の呼び出しに直し、先頭の責務定義の import の列挙と import に `CharacterAnchorRules` を足した（行の並び・見た目・落とす場所・新しい並びは変えない）。
+    *   `CharacterAnchorEditRules.appendCharacterAnchor`：JSDoc に「新しく置く値の受け付けの検査で、原点の子として扱う判定ではない」を1行足した。
+    *   テスト：`CharacterAnchorRules.test.js` に `findCharacterAnchorParentPart` の3つの場合（null・undefined／今のパーツに無い／ある）と親が見つからないアンカーのキャラ全体の値。`CharacterPartListRules.test.js` に `parentId` が `undefined` のアンカーの行を足した（親が見つからない場合は既存のテストが今の結果で確かめている）。
+    *   `node --test`（fail 0）・`node tools/check-rules.js`（違反 0）を通した。
 
 ### タスク2: アンカーの選択の持ち主と、取り消しのスナップショットへの写し（`CharacterPartSelection`・`CharacterPartEditor`・`HistoryManager`）
 *   **作業内容** :
