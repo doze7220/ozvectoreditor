@@ -194,13 +194,24 @@ describe('アンカーの行（並び・見た目）', () => {
         const rows = buildPartRows({ parts, anchors });
         assert.deepEqual(resolveDraggedRowIds({ rows, draggedIds: ['C'] }), ['C', 'a1', 'a3']);
     });
-    it('見た目はアンカーの行に名前と字下げだけを持つ', () => {
+    it('見た目はアンカーの行に名前・字下げ・選ばれているかだけを持つ', () => {
         const views = resolvePartRowViews({ parts, anchors, isSelected: () => false, resolveArt: () => null });
         assert.deepEqual(views.map((view) => view.id), ['o1', 'lost', 'C', 'a1', 'a3', 'B', 'A', 'a2']);
-        assert.deepEqual(views[0], { id: 'o1', kind: 'characterAnchor', name: 'name-o1', indent: 0 });
-        assert.deepEqual(views[3], { id: 'a1', kind: 'characterAnchor', name: 'name-a1', indent: 12 });
+        assert.deepEqual(views[0], { id: 'o1', kind: 'characterAnchor', name: 'name-o1', indent: 0, selected: false });
+        assert.deepEqual(views[3], { id: 'a1', kind: 'characterAnchor', name: 'name-a1', indent: 12, selected: false });
         assert.equal(views[2].kind, 'part');
         assert.deepEqual(resolvePartRowHighlight(views).selectedIds, []);
+    });
+    it('選んでいるアンカーの行だけ selected になり、スクロールの材料（resolvePartRowHighlight）に入る', () => {
+        const views = resolvePartRowViews({
+            parts,
+            anchors,
+            isSelected: () => false,
+            isCharacterAnchorSelected: (id) => id === 'a3',
+            resolveArt: () => null
+        });
+        assert.deepEqual(views.filter((view) => view.selected).map((view) => view.id), ['a3']);
+        assert.deepEqual(resolvePartRowHighlight(views), { selectedIds: ['a3'], indexes: [4] });
     });
     it('親の識別子が undefined のアンカーも原点のアンカーとして一番上に出す（親が見つからないものと同じ扱い）', () => {
         const undefinedParent = { id: 'u', name: 'name-u', x: 0, y: 0, angle: 0 };

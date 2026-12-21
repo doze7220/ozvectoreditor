@@ -2196,7 +2196,7 @@
          「キャンバス」のパネル（#character-canvas-panel）＝一覧 #character-canvas-list（開いているプロジェクトのフォルダとキャンバスの木。CharacterCanvasPalette が書く）・知らせの欄 #character-canvas-notice。
          行を画面へ引いて置くための一覧で、名前の変更・削除・書き出し・作成のボタンは置かない。一覧の高さは初期の5行（.canvas-list）。
          「パーツ」のパネル（#character-part-panel）＝開いているキャラクターのパーツの一覧 #character-part-list（手前のパーツほど上。CharacterPartListPanel が書く。.item-list で一番下のパネルの余りを使う）。
-         一覧の下の帯・知らせの欄は置かない -->
+         一覧の下の帯は置かない。知らせの欄 #character-anchor-notice は一覧の次に置く（アンカーの名前の知らせ。CharacterPartListPanel が書く） -->
 
     <aside id="character-side-panel-column" class="side-panel-column" data-mode-only-keep-size="character">
         <section id="character-list-panel" class="side-panel">
@@ -2226,6 +2226,7 @@
             <div class="side-panel-header"><span class="side-panel-title">パーツ</span></div>
             <div class="side-panel-body">
                 <div id="character-part-list" class="item-list character-part-list side-panel-scroll"></div>
+                <p id="character-anchor-notice" class="canvas-notice" hidden></p>
             </div>
         </section>
     </aside>

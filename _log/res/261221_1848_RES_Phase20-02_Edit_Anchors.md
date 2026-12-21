@@ -409,7 +409,7 @@
         *   `KeyboardShortcuts` の `ShortcutActions` の `cancel` の説明に「キャラクターエディタでは、引いているアンカーを引き始めに戻す／アンカーの選択も外す」の文を新しく足す（今の `cancel` の説明にキャラクターエディタの文は無い。設計10。コメントだけ。表は変えない）。
         *   テスト：足さない（`CharacterInputTracker`・`wiring/`・`main.js` は開発資料の「テストを置かないもの」。`node --test` が今のまま通ることを確かめる）。
 
-*   [ ] タスク13: 一覧でアンカーを選ぶ・名前を付ける（`CharacterPartListRules`・`CharacterPartListPanel`・`CharacterPartListWiring`・`index.html`・`main.js`）
+*   [x] タスク13: 一覧でアンカーを選ぶ・名前を付ける（`CharacterPartListRules`・`CharacterPartListPanel`・`CharacterPartListWiring`・`index.html`・`main.js`）
     *   **監査** : あり（ファイルをまたぐ一覧の操作の追加）
     *   **対象ファイル** :
         *   `./js/core/CharacterPartListRules.js` :（更新）
@@ -555,7 +555,7 @@
 
 ### タスク12: 選択のツールでアンカーを押す・引くのつなぎ（`CharacterInputTracker`・`CharacterViewWiring`・`main.js`・`KeyboardShortcuts`）
 *   **作業内容** :
-    *   `CharacterInputTracker`：注入 `characterAnchorSelectTool`（省くと `null`）。`#handlePartPress` を「アンカーの当たり（`#probeCharacterAnchor`）・外枠・`findPartAt` を集める → `resolveCharacterSelectPressAction` → 種類で振り分け」に直した（`'characterAnchor'`・`scaleSelection`・`rotateSelection` はダブルクリックの記録を捨てる。外枠に当たっても `findPartAt` を呼ぶ）。`#updatePointer` は同じ規則で振り分け、外枠に当たったら今のまま `findPartAt` を呼ばずパーツの当たりを `null` にして渡す。アンカーならアンカーのホバー・カーソルの材料（`#pointerCharacterAnchorTarget`）を持ちパーツのホバーと押したら起きることの控えは `null`。`#beginLeftDrag` の click 抑止を `'characterAnchor'` なら `'always'`、`#startLeftDrag`・`#followLeftDrag`・`#finishLeftDrag`・`#cancelLeftDrag` に `tool.start`・`follow`・`finish`・`cancel` の分岐、`isCancelableDrag()` に `'characterAnchor'`、`cancelCharacterAnchorDrag()`、`clearSelection()` がアンカーの選択も外して真を返す形、`refreshCursor` の入力に `characterAnchorTarget`（`#resolveCharacterAnchorCursorTarget`）、`#clearPointer` にアンカーのホバーの解除。クラス・メソッドの JSDoc・責務定義を直した。足した行は実コードの差分で追加120行・削除33行（正味+87行。JSDoc・コメントを含む。100行以内）。
+    *   `CharacterInputTracker`：注入 `characterAnchorSelectTool`（省くと `null`）。`#handlePartPress` を「アンカーの当たり（`#probeCharacterAnchor`）・外枠・`findPartAt` を集める → `resolveCharacterSelectPressAction` → 種類で振り分け」に直した（`'characterAnchor'`・`scaleSelection`・`rotateSelection` はダブルクリックの記録を捨てる。外枠に当たっても `findPartAt` を呼ぶ）。`#updatePointer` は同じ規則で振り分け、外枠に当たったら今のまま `findPartAt` を呼ばずパーツの当たりを `null` にして渡す。アンカーならアンカーのホバー・カーソルの材料（`#pointerCharacterAnchorTarget`）を持ちパーツのホバーと押したら起きることの控えは `null`。`#beginLeftDrag` の click 抑止を `'characterAnchor'` なら `'always'`、`#startLeftDrag`・`#followLeftDrag`・`#finishLeftDrag`・`#cancelLeftDrag` に `tool.start`・`follow`・`finish`・`cancel` の分岐、`isCancelableDrag()` に `'characterAnchor'`、`cancelCharacterAnchorDrag()`、`clearSelection()` がアンカーの選択も外して真を返す形、`refreshCursor` の入力に `characterAnchorTarget`（`#resolveCharacterAnchorCursorTarget`）、`#clearPointer` にアンカーのホバーの解除。クラス・メソッドの JSDoc・責務定義を直した。足した行は実コードの差分で追加125行・削除33行（正味+92行。JSDoc・コメントを含む。100行以内）。
     *   `CharacterViewWiring`：注入 `characterAnchorSelectTool`、その `onChange` で描き直し、`listCharacterAnchorMarks` に `characterAnchorLinkDrag`（`getCharacterAnchorLinkDragView()`）を渡す。型・JSDoc を直した。
     *   `main.js`：`CharacterAnchorSelectTool` の import・生成と `CharacterInputTracker`・`CharacterViewWiring` への注入、`cancel` の鎖に `characterInputTracker.cancelCharacterAnchorDrag()`（`cancelTransformDrag` の次）、前のコメントの直し。タスク8の指摘（`// 複製・削除・矢印キー…` の2行の字下げ）を前後に合わせた。
     *   `KeyboardShortcuts`：`ShortcutActions` の typedef の `cancel` の説明に、キャラクターエディタでの動き（引いているアンカーを引き始めに戻す／アンカーの選択も外す）を足した（コメントだけ）。
@@ -563,7 +563,13 @@
 
 ### タスク13: 一覧でアンカーを選ぶ・名前を付ける（`CharacterPartListRules`・`CharacterPartListPanel`・`CharacterPartListWiring`・`index.html`・`main.js`）
 *   **作業内容** :
-    *   (未記入)
+    *   `CharacterPartListRules`：`resolvePartRowViews` に省ける `isCharacterAnchorSelected`（既定は常に偽）。アンカーの行の見た目に `selected` を足した（`resolvePartRowHighlight` がアンカーの行も拾う）。typedef・JSDoc を直した。
+    *   `CharacterPartListPanel`：必須の注入 `onCharacterAnchorRowClick`・`onCharacterAnchorNameEditRequest`・`onCharacterAnchorNameCommit`。`click`・`dblclick` でパーツの行が無いとき `#findCharacterAnchorRowId` で引いて呼ぶ（`mousedown` は今のまま）。アンカーの行にも `selected` を書き、`getSelectedRowIds` はアンカーの行の識別子も返す。名前の欄の控えに行の種類を持ち、確定をアンカーの行なら `onCharacterAnchorNameCommit` へ。`#character-anchor-notice` を解決し `renderCharacterAnchorNotice(notice)`（変わったかを返す）、文言の表 `CHARACTER_ANCHOR_NOTICE_MESSAGES`（キー・決まりの説明の二重定義の注記を JSDoc に書いた）。クラスの JSDoc・責務定義を直した。
+    *   `CharacterAnchorNameRules`：`CHARACTER_ANCHOR_NAME_PROBLEM`・`isValidCharacterAnchorName` の JSDoc に二重定義の注記（一覧のパネルの知らせの表のキー・文言もそろえる）を足した（コメントだけ）。
+    *   `CharacterPartListWiring`：アンカーの行のクリック（行のドラッグ直後の click は捨てる → `resolveRowPressAction`（`toPartListRowMode`）で `NONE` なら何もしない・キャンバス移動なら選択のツールへ → `setSelectedCharacterAnchorId(id)` → `sync({allowScroll: false})`。修飾キーは見ない）、名前のダブルクリック（`canStartNameEdit` → 今の名前で欄）、確定（`renameCharacterAnchor`。`isDragging()`・ロック中を見ない）、`sync` で `isCharacterAnchorSelected` と知らせを渡し、知らせの表示が変わったら注入 `relayoutPanels` を呼ぶ、`characterAnchorEditor.onChange` の購読。クラスの JSDoc を直した。
+    *   `index.html`：`#character-part-list` の後に `<p id="character-anchor-notice" class="canvas-notice" hidden></p>`、列のコメントを直した。`main.js`：`CharacterPartListWiring` の注入 `relayoutPanels: () => characterSidePanelWiring.relayout()`。
+    *   テスト：`test/core/CharacterPartListRules.test.js` に、アンカーの行の `selected`（既存の2件の期待値に `selected: false` を足した）と選んだアンカーが `resolvePartRowHighlight` に入る場合を足した。
+    *   `node --test` 8111件全合格、`node tools/check-rules.js` 合格。
 
 ### タスク14: オプションバーのアンカーの欄の規則（`CharacterAnchorFieldRules` 新規・`CharacterPartFieldRules`）
 *   **作業内容** :
@@ -595,3 +601,4 @@
 *   **（タスク11）`CharacterAnchorSelectTool` の細部**：`press` は印のときだけ `setSelectedCharacterAnchorId` を呼ぶ。印を押すと、引き始める前でも（クリックだけでも）アンカーが選ばれる。`getCursorTarget` の `angle` は引いている間の今の値で求めたキャラ全体の角度（リンクを引く間は引き始めの角度）。`resolveArt` を注入しないと付け直しは何もしない。`resolveCharacterSelectPressAction` は引数をオブジェクトで受ける形（設計1のとおり）。
 *   **（タスク12）入力の細部（目視確認を推奨）**：押したときは外枠に当たっても `findPartAt` を呼ぶが、ホバーは外枠に当たったら呼ばない（設計どおり）。アンカーを押して引き始める前はカーソルの材料にホバー時の当たりを使う（`getCursorTarget` が `null` の間）。アンカーの印・矢印・リンクの端を押して離すと click は `'always'` で抑止され、アンカーの選択は外れない。`Esc` は 変形のドラッグ → アンカーのドラッグ → 引いて置く進行 → 一覧の行のドラッグ → 選択の解除（パーツ・アンカー）の順。アンカーを引く間に `Alt` は見ない。ホバーしたアンカーの強調は引いている間も残る（`#startLeftDrag` はパーツのホバーだけ消す）。テストは置いていない（入力・配線は発注者のテストプレイで確かめる）。
 *   **（タスク6）親が今のパーツに無いアンカーの複製**：`appendCharacterAnchor` の受け付けの検査（親は `null` か今のパーツ）に通らないため複製は `false`（ふつうは起きない。記録の読み取りで `null` に直る）。`updateCharacterAnchor`・`relinkCharacterAnchor`・`renameCharacterAnchor` は受け付けないとき（引いている途中など）`false` で、知らせは名前の検査（使えない・重なり）のときだけ出す。
+*   **（タスク13）一覧のアンカーの行（目視確認を推奨）**：アンカーの行のクリックは修飾キーを見ず、1つ選ぶだけ（`Shift`・`Ctrl` で足さない）。アンカーの行からは行のドラッグは始まらない（`mousedown` はパーツの行だけ）。名前の編集中にほかの行を押すと欄の `blur` で確定する（パーツの行と同じ）。名前の知らせ（`#character-anchor-notice`）は一覧の下に出て、表示が変わったときに `relayoutPanels` を呼ぶ（高さの測り直し）。二重定義の注記は `CHARACTER_ANCHOR_NOTICE_MESSAGES` と `CharacterAnchorNameRules` の `CHARACTER_ANCHOR_NAME_PROBLEM`・`isValidCharacterAnchorName` の JSDoc に書いた。パネル・配線の動きはテストを置かず、発注者のテストプレイで確かめる。

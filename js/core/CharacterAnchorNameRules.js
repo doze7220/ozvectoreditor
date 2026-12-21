@@ -34,6 +34,8 @@ const CHARACTER_ANCHOR_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 /**
  * 名前の変更を受け付けないときの理由（知らせの種類にもそのまま使う）。
+ * 二重に持つ：一覧のパネル（`CharacterPartListPanel`）の知らせの文言の表（`CHARACTER_ANCHOR_NOTICE_MESSAGES`）のキーがこの値の写し。
+ * 値を変えるときは一覧のパネルの知らせの表のキーもそろえること（食い違うと知らない種類として知らせが出ない）。
  * @type {Readonly<{INVALID: string, TAKEN: string}>}
  */
 export const CHARACTER_ANCHOR_NAME_PROBLEM = Object.freeze({
@@ -46,6 +48,8 @@ export const CHARACTER_ANCHOR_NAME_PROBLEM = Object.freeze({
  * 文字列で、`/^[A-Za-z_][A-Za-z0-9_]*$/` に合い、長さが1〜`CHARACTER_ANCHOR_NAME_MAX_LENGTH`で、`'__proto__'` でないとき真。
  * 理由：ゲームのコードで `anchors.vulcan_l` のように書ける文字だけにするため。
  * また、書き出したJSのデータでは `__proto__` が特別な意味を持つため、この名前は使えない。
+ * 二重に持つ：一覧のパネル（`CharacterPartListPanel`）の知らせの文言（`CHARACTER_ANCHOR_NOTICE_MESSAGES`）がこの決まりの説明を写している。
+ * 決まりを変えるときは一覧のパネルの知らせの文言もそろえること。
  * @param {*} name - 調べる名前
  * @returns {boolean}
  */

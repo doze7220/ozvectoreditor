@@ -2052,7 +2052,8 @@ document.addEventListener('DOMContentLoaded', () => {
         getMode: () => characterInputTracker.getMode(),
         selectSelectTool: () => characterViewWiring.selectTool(OperationMode.SELECT),
         isDragging: () => characterInputTracker.isDragging() || characterSidePanelWiring.isDragging() || characterPartDrag.isActive(),
-        readCtrlModifier: hasCtrlModifier
+        readCtrlModifier: hasCtrlModifier,
+        relayoutPanels: () => characterSidePanelWiring.relayout()
     });
 
     // オプションバーのパーツの欄（位置・角度・倍率・比率の鍵・反転）。比率の鍵の設定はアプリ全体で1つをここだけが生成して配線へ注入する（保存・履歴に入れない）

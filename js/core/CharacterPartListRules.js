@@ -1,5 +1,5 @@
 /**
- * 責務：キャラクターエディタの「パーツ」の一覧の規則（表示の名前・パーツとアンカーの行の並びと見た目・選ばれている行・行のドラッグの落とし先の直しと新しい並び・行を押すときのモード）。
+ * 責務：キャラクターエディタの「パーツ」の一覧の規則（表示の名前・パーツとアンカーの行の並びと見た目・選ばれている行（パーツとアンカー）・行のドラッグの落とし先の直しと新しい並び・行を押すときのモード）。
  * 状態を持たず、DOMにも`VectorModel`にも触れない。引数を書き換えない。importは`ItemPlaceRules`・`CanvasArtRules`・`ItemRowRules`・`InputModes`・`CharacterAnchorRules`だけ。
  */
 import { PLACE_KIND } from './ItemPlaceRules.js';
@@ -11,7 +11,7 @@ import { OperationMode, CharacterOperationMode } from './InputModes.js';
 /** パーツの行の`kind`の値（`ItemTreeRules`の`ITEM_KIND`のフォルダ（`'group'`）ではない値。`ListDragRules`は`'group'`だけをフォルダとして扱う）。 */
 const PART_ROW_KIND = 'part';
 
-/** アンカーの行の`kind`の値（フォルダではない。パーツの行とは別の種類で、`data-part-id`を持たず選べない）。 */
+/** アンカーの行の`kind`の値（フォルダではない。パーツの行とは別の種類で、`data-character-anchor-id`を持つ）。 */
 const CHARACTER_ANCHOR_ROW_KIND = 'characterAnchor';
 
 /**
@@ -26,13 +26,13 @@ const CHARACTER_ANCHOR_ROW_KIND = 'characterAnchor';
  */
 
 /**
- * 一覧の行の見た目。パーツの行は`kind: 'part'`・`indent: 0`、アンカーの行は`kind: 'characterAnchor'`（`selected`・`visible`・`missing`を持たない）。
+ * 一覧の行の見た目。パーツの行は`kind: 'part'`・`indent: 0`、アンカーの行は`kind: 'characterAnchor'`（`selected`だけを持ち、`visible`・`missing`は持たない）。
  * @typedef {Object} PartRowView
  * @property {string} id - パーツまたはアンカーの識別子
  * @property {'part'|'characterAnchor'} kind - 行の種類
  * @property {string} name - 行に出す名前（パーツは`resolvePartDisplayName`、アンカーは`name`）
  * @property {number} indent - 字下げ（px。`ItemRowRules.resolveRowIndent`）
- * @property {boolean} [selected] - 選ばれているか（パーツの行だけ）
+ * @property {boolean} [selected] - 選ばれているか（パーツの行はパーツの選択、アンカーの行はアンカーの選択）
  * @property {boolean} [visible] - 表示しているか（パーツの行だけ）
  * @property {boolean} [missing] - 元のキャンバスが見つからないか（パーツの行だけ。絵の控えが`missing`）
  */
@@ -105,13 +105,20 @@ export function buildPartRows({ parts, anchors = [] }) {
  * @param {Array<{id: string, name: ?string, canvasName: string, canvasId: string, visible: boolean}>} params.parts - パーツの並び（書き換えない）
  * @param {Array<{id: string, name: string, parentId: ?string}>} [params.anchors] - アンカーの並び（書き換えない。省くと空）
  * @param {(id: string) => boolean} params.isSelected - パーツが選ばれているか
+ * @param {(id: string) => boolean} [params.isCharacterAnchorSelected] - アンカーが選ばれているか（省くと常に偽。アンカーの行の`selected`になる）
  * @param {(canvasId: string) => ?{status: string}} params.resolveArt - 元のキャンバスの絵の控えを返す関数（`status`だけを読む）
  * @returns {PartRowView[]} 行の見た目（上の行から）
  */
-export function resolvePartRowViews({ parts, anchors = [], isSelected, resolveArt }) {
+export function resolvePartRowViews({ parts, anchors = [], isSelected, isCharacterAnchorSelected = () => false, resolveArt }) {
     return listPartRowEntries(parts, anchors).map((entry) => {
         if (entry.part === null) {
-            return { id: entry.anchor.id, kind: CHARACTER_ANCHOR_ROW_KIND, name: entry.anchor.name, indent: resolveRowIndent(entry.depth) };
+            return {
+                id: entry.anchor.id,
+                kind: CHARACTER_ANCHOR_ROW_KIND,
+                name: entry.anchor.name,
+                indent: resolveRowIndent(entry.depth),
+                selected: isCharacterAnchorSelected(entry.anchor.id)
+            };
         }
         const part = entry.part;
         const art = resolveArt(part.canvasId);

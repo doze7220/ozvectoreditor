@@ -34,7 +34,7 @@ import { CharacterPartListPanel } from '../palette/CharacterPartListPanel.js';
  * 一覧での選択の変化は履歴にも保存にも記録しない（`selection`を変えるだけ）。パーツの値の変更（並べ替え・表示・名前）は`CharacterPartEditor`の口だけで行い、記録はそちらが行う。
  * 一覧のクリックではスクロールしない（`sync({ allowScroll: false })`で表示を先にそろえる）。画面での選択など一覧のクリック以外で選択が変わったときだけ、選んだ行が見える所までスクロールする。
  * 目の`Alt`は見ない（その行だけの表示は無いので、`resolveStateIconAction`へ`hasAlt: false`を渡し、`Alt`＋クリックも表示の切り替えになる）。
- * アンカーの行（キャラクターのアンカー。`characterAnchorEditor.getCharacterAnchors()`の並び）は出すだけで、選ばない・動かさない・名前を直さない（選ぶのは`listPartRowIds`のパーツの行だけ）。`CharacterPartSelection`の`getAnchorId`・`setAnchorId`は一覧の`Shift`の起点で、キャラクターのアンカーではない。
+ * アンカーの行（キャラクターのアンカー。`characterAnchorEditor.getCharacterAnchors()`の並び）は、クリックで選べる（1つだけ。修飾キーは見ない。パーツの選択は外れる）・名前を直せる（`characterAnchorEditor.renameCharacterAnchor`。確定はパーツと同じく`isDragging()`・ロック中を見ない）。引いても何も起きない（行のドラッグは始まらない）。名前の知らせ（`getCharacterAnchorNotice`）は一覧の下の欄へ出し、表示が変わったら`relayoutPanels`で列を組み直す。パーツの行の`listPartRowIds`の選び方には入らない。`CharacterPartSelection`の`getAnchorId`・`setAnchorId`は一覧の`Shift`の起点で、キャラクターのアンカーではない。
  * ホバー・フォルダ・鍵・描き込む先・サムネイルは持たない。
  * 同期は`partEditor`・`selection`・絵の控え・キャラクターの一覧の通知と`resize`を`#requestSync`で1フレームにまとめて行う。
  */
@@ -57,6 +57,8 @@ export class CharacterPartListWiring {
     #isDragging;
     /** @type {() => void} 選択のツールへ切り替える */
     #selectSelectTool;
+    /** @type {() => void} 右の列のパネルの高さを組み直す */
+    #relayoutPanels;
     /** @type {(event: MouseEvent) => boolean} `Ctrl`（`Meta`）が押されているかの読み取り */
     #readCtrlModifier;
     /** @type {boolean} 次のフレームでの同期を予約済みか */
@@ -81,8 +83,9 @@ export class CharacterPartListWiring {
      * @param {() => void} deps.selectSelectTool - 選択のツールへ切り替える
      * @param {() => boolean} deps.isDragging - キャンバスのドラッグ・列の境目・行を引いて置く進行の最中かの照会
      * @param {(event: MouseEvent) => boolean} deps.readCtrlModifier - `Ctrl`（`Meta`）が押されているかの読み取り
+     * @param {() => void} deps.relayoutPanels - 右の列のパネルの高さを組み直す（アンカーの名前の知らせの表示が変わったときに呼ぶ）
      */
-    constructor({ partEditor, selection, artCache, characterLibrary, characterAnchorEditor, displayState, createRowDrag, getMode, selectSelectTool, isDragging, readCtrlModifier }) {
+    constructor({ partEditor, selection, artCache, characterLibrary, characterAnchorEditor, displayState, createRowDrag, getMode, selectSelectTool, isDragging, readCtrlModifier, relayoutPanels }) {
         this.#partEditor = partEditor;
         this.#selection = selection;
         this.#artCache = artCache;
@@ -90,6 +93,7 @@ export class CharacterPartListWiring {
         this.#getMode = getMode;
         this.#isDragging = isDragging;
         this.#selectSelectTool = selectSelectTool;
+        this.#relayoutPanels = relayoutPanels;
         this.#readCtrlModifier = readCtrlModifier;
         this.#lastOpenCharacterId = characterLibrary.getState().openCharacterId;
         const panelElement = document.getElementById('character-part-panel');
@@ -104,6 +108,9 @@ export class CharacterPartListWiring {
             onNameEditRequest: (id, event) => this.#handleNameEditRequest(id, event),
             // 確定は`isDragging()`もロック中も見ない（打った名前を失わないため）
             onNameCommit: (id, text) => { this.#partEditor.renamePart(id, text); },
+            onCharacterAnchorRowClick: (id, event) => this.#handleCharacterAnchorRowClick(id, event),
+            onCharacterAnchorNameEditRequest: (id, event) => this.#handleCharacterAnchorNameEditRequest(id, event),
+            onCharacterAnchorNameCommit: (id, text) => { this.#characterAnchorEditor.renameCharacterAnchor(id, text); },
             resolveNameEditKey
         });
         this.#rowDrag = createRowDrag({
@@ -131,6 +138,7 @@ export class CharacterPartListWiring {
             onDragStart: () => {}
         });
         partEditor.onChange(() => this.#requestSync());
+        characterAnchorEditor.onChange(() => this.#requestSync());
         selection.onChange(() => this.#requestSync());
         artCache.onChange(() => this.#requestSync());
         window.addEventListener('resize', () => this.#requestSync());
@@ -162,11 +170,15 @@ export class CharacterPartListWiring {
             parts: this.#partEditor.getParts(),
             anchors: this.#characterAnchorEditor.getCharacterAnchors(),
             isSelected: (id) => selection.isSelected(id),
+            isCharacterAnchorSelected: (id) => selection.isCharacterAnchorSelected(id),
             resolveArt: (canvasId) => this.#artCache.resolve(canvasId)
         });
         const previousIds = this.#panel.getSelectedRowIds();
         this.#panel.render(views);
         const { selectedIds, indexes } = resolvePartRowHighlight(views);
+        if (this.#panel.renderCharacterAnchorNotice(this.#characterAnchorEditor.getCharacterAnchorNotice())) {
+            this.#relayoutPanels();
+        }
 
         if (allowScroll && hasSelectionChanged(previousIds, selectedIds)) {
             const { scrollTop, height, rowHeight } = this.#panel.getViewport();
@@ -294,6 +306,50 @@ export class CharacterPartListWiring {
         this.#selection.setAnchorId(result.anchorId);
         // 表示を先に今の選択へそろえ、予約済みの同期で「選択が変わった」とならないようにする（一覧での選択ではスクロールしない）
         this.sync({ allowScroll: false });
+    }
+
+    /**
+     * アンカーの行のクリックを処理する。押したときの判定は`resolveRowPressAction`（キャンバス移動のツールでは選択のツールへ替える）。
+     * アンカーを1つ選ぶだけで、修飾キーは見ない（パーツの選択は`setSelectedCharacterAnchorId`が外す。選択の変化は記録しない）。
+     * @param {string} id - 押したアンカーの行の識別子
+     * @param {MouseEvent} _event - クリックのイベント（使わない）
+     * @returns {void}
+     */
+    #handleCharacterAnchorRowClick(id, _event) {
+        // 行のドラッグ（または取りやめ）の直後のclickは、クリックとして扱わない
+        if (this.#rowDrag.consumeSuppressedClick()) return;
+        const action = resolveRowPressAction({
+            mode: toPartListRowMode(this.#getMode()),
+            isPicking: false,
+            isDragging: this.#isDragging(),
+            isLocked: this.#isLocked()
+        });
+        if (action === ROW_PRESS_ACTION.NONE) return;
+        if (!this.#characterAnchorEditor.getCharacterAnchors().some((anchor) => anchor.id === id)) return;
+        if (action === ROW_PRESS_ACTION.SWITCH_AND_SELECT) {
+            this.#selectSelectTool();
+        }
+        this.#selection.setSelectedCharacterAnchorId(id);
+        this.sync({ allowScroll: false });
+    }
+
+    /**
+     * アンカーの名前の編集の開始を処理する。始めるかは`canStartNameEdit`に任せ、始めるなら表示を今のアンカーにそろえて今の名前で欄を出す。
+     * @param {string} id - ダブルクリックされたアンカーの行の識別子
+     * @param {MouseEvent} event - ダブルクリックのイベント
+     * @returns {void}
+     */
+    #handleCharacterAnchorNameEditRequest(id, event) {
+        const canStart = canStartNameEdit({
+            isDragging: this.#isDragging(),
+            isLocked: this.#isLocked(),
+            hasModifier: this.#readCtrlModifier(event) || event.shiftKey === true
+        });
+        if (!canStart) return;
+        const anchor = this.#characterAnchorEditor.getCharacterAnchors().find((candidate) => candidate.id === id);
+        if (!anchor) return;
+        this.sync({ allowScroll: false });
+        this.#panel.startNameEdit(id, anchor.name);
     }
 
     /**

@@ -1,7 +1,28 @@
 /**
- * 責務：キャラクターエディタの右の列の「パーツ」のパネル（`#character-part-panel`内の`#character-part-list`）の行の表示（差分の反映・目のアイコン・元のキャンバスが無い印）・スクロール・名前の欄の提供を担う。
+ * 責務：キャラクターエディタの右の列の「パーツ」のパネル（`#character-part-panel`内の`#character-part-list`）の行の表示（差分の反映・目のアイコン・元のキャンバスが無い印）・スクロール・名前の欄の提供・アンカーの名前の知らせの表示を担う。
  * パーツ・選択・履歴・状態の持ち主には関与しない。DOM操作と通知だけ（表示の規則・選択の規則は持たない）。
  * フォルダ・鍵・三角・サムネイル・描き込む先・行のホバーは持たない（`ItemListPanel`と違い、パーツの行はこの部品が持つ項目だけ）。
+ */
+
+/**
+ * アンカーの名前の知らせの文言を作る関数の表（`#character-anchor-notice`に出す）。キーは知らせの種類。
+ * 二重に持つ：キー（知らせの種類）は`CharacterAnchorNameRules.CHARACTER_ANCHOR_NAME_PROBLEM`の値の写し。
+ * 文言の中の決まりの説明（使える文字・長さ・`__proto__`は使えない）は`CharacterAnchorNameRules.isValidCharacterAnchorName`の写し。
+ * このパネルは何もimportしないため写している。変えるときは両方をそろえること（キーが食い違うと、知らない種類として知らせが黙って隠れる）。
+ * 長さの上限の数は文言に書き写さず、知らせの値の`maxLength`（`resolveCharacterAnchorRename`が結果に入れた物）を使う。
+ * @type {Readonly<Record<string, (notice: CharacterAnchorNotice) => string>>}
+ */
+const CHARACTER_ANCHOR_NOTICE_MESSAGES = Object.freeze({
+    characterAnchorNameInvalid: (notice) => `「${notice.name}」はアンカーの名前に使えません（半角の英字か_で始まり、半角の英数字と_だけの${notice.maxLength}文字以内。__proto__は使えません）。`,
+    characterAnchorNameTaken: (notice) => `「${notice.name}」という名前のアンカーがすでにあります。`
+});
+
+/**
+ * アンカーの名前の知らせ。`CharacterAnchorEditor.getCharacterAnchorNotice`の値と同じ形。
+ * @typedef {Object} CharacterAnchorNotice
+ * @property {string} kind 知らせの種類（`CHARACTER_ANCHOR_NOTICE_MESSAGES`のキー）
+ * @property {string} name 受け付けなかった名前
+ * @property {number} maxLength 名前の長さの上限
  */
 
 /**
@@ -11,7 +32,7 @@
  * @property {'part'|'characterAnchor'} [kind] 行の種類（省くと`'part'`。`CharacterPartListRules`の見た目の写し）
  * @property {number} [indent] 字下げの幅（px。省くと0。`--row-indent`へ書く）
  * @property {string} name 表示する名前
- * @property {boolean} [selected] 選ばれているか（アンカーの行は選べないので読まない）
+ * @property {boolean} [selected] 選ばれているか（アンカーの行はアンカーの選択）
  * @property {boolean} [visible] 表示しているか（偽なら行に`item-hidden`・目に`is-off`。アンカーの行は読まない）
  * @property {boolean} [missing] 元のキャンバスが無いか（真なら名前の前に印`part-row-missing-mark`を出す。アンカーの行は読まない）
  */
@@ -55,6 +76,7 @@
  * 編集中の名前の欄の控え。
  * @typedef {Object} CharacterPartNameEdit
  * @property {string} id 編集中の行の識別子
+ * @property {'part'|'characterAnchor'} kind 編集中の行の種類（確定をどちらの通知へ渡すかを決める）
  * @property {HTMLInputElement} input 名前の欄
  */
 
@@ -66,7 +88,10 @@
  * @property {(id: string, icon: string, event: MouseEvent) => void} onStateIconClick 目のアイコンがクリックされたときに行の識別子・アイコンの種類（`data-state-icon`の値。`'visible'`）・`MouseEvent`で呼ばれる（アイコンの上で押して離したときだけ。このとき`onRowClick`は呼ばれない）
  * @property {(id: string, event: MouseEvent) => void} onRowClick 行がクリックされたときに行の識別子と`MouseEvent`で呼ばれる（行の無い所のクリックでは呼ばれない）
  * @property {(id: string, event: MouseEvent) => void} onNameEditRequest 名前の`<span>`がダブルクリックされたときに行の識別子と`MouseEvent`で呼ばれる
- * @property {(id: string, text: string) => void} onNameCommit 名前の欄が確定されたときに行の識別子と欄の文字列で呼ばれる
+ * @property {(id: string, text: string) => void} onNameCommit パーツの行の名前の欄が確定されたときに行の識別子と欄の文字列で呼ばれる
+ * @property {(id: string, event: MouseEvent) => void} onCharacterAnchorRowClick アンカーの行がクリックされたときにアンカーの識別子と`MouseEvent`で呼ばれる
+ * @property {(id: string, event: MouseEvent) => void} onCharacterAnchorNameEditRequest アンカーの行の名前の`<span>`がダブルクリックされたときにアンカーの識別子と`MouseEvent`で呼ばれる
+ * @property {(id: string, text: string) => void} onCharacterAnchorNameCommit アンカーの行の名前の欄が確定されたときにアンカーの識別子と欄の文字列で呼ばれる
  * @property {(key: string, isComposing: boolean) => ('commit'|'cancel'|null)} resolveNameEditKey 名前の欄のキーを確定・取りやめ・無関係（`null`）に対応づける規則
  */
 
@@ -77,9 +102,12 @@
  * ■ 構成
  *   - ルート要素（`#character-part-panel`）の中の`#character-part-list`に、行（`<div class="item-row" data-part-id>`）を並べる。クラスは図形の一覧（`ItemListPanel`）と同じ`.item-list`・`.item-row`…で、見た目をそろえる。
  *   - 行は`<span class="part-row-missing-mark">`（元のキャンバスが無いときだけ出す。`title`で知らせる）・`<span class="item-row-name">`・`<span class="item-row-states">`（目`<span class="item-row-state item-row-eye" data-state-icon="visible">`だけ）。名前は`textContent`・`title`だけで書く。
- *   - アンカーの行（`kind`が`'characterAnchor'`）は`<div class="item-row character-anchor-row" data-character-anchor-id>`に、頭のアイコン`<span class="character-anchor-row-icon">`と名前`<span class="item-row-name">`だけ（目・印・名前の欄は無い）。字下げは`--row-indent`（`ItemListPanel`と同じ）。`data-part-id`を持たないので、押す・クリック・ダブルクリックは`#findRowId`が行として扱わず何も起きない（`getSelectedRowIds`にも入らない）。線（`showDropMark`）・薄く出す（`setDraggedRows`）はアンカーの行にも出る。同じ識別子で種類が変わったときだけ行を作り直す。
+ *   - アンカーの行（`kind`が`'characterAnchor'`）は`<div class="item-row character-anchor-row" data-character-anchor-id>`に、頭のアイコン`<span class="character-anchor-row-icon">`と名前`<span class="item-row-name">`だけ（目・印は無い）。字下げは`--row-indent`（`ItemListPanel`と同じ）。選ばれた行は`selected`（`getSelectedRowIds`にも入る）。`data-part-id`を持たないので、押す（`mousedown`）は`#findRowId`が行として扱わず行のドラッグが始まらない。クリック・ダブルクリックは`#findCharacterAnchorRowId`で引いて`onCharacterAnchorRowClick`・`onCharacterAnchorNameEditRequest`を呼び、名前の欄の確定は`onCharacterAnchorNameCommit`へ渡す。線（`showDropMark`）・薄く出す（`setDraggedRows`）はアンカーの行にも出る。同じ識別子で種類が変わったときだけ行を作り直す。
  *   - 隠れている行は`item-hidden`、目は`is-off`のクラスで書く（クラスの書き換えと押した通知だけ）。選ばれた行は`selected`。
  *   - `render`は差分だけをDOMへ反映する（行の要素は識別子ごとに持ち回る）。
+ *
+ * ■ アンカーの名前の知らせ
+ *   - 一覧の次の`<p id="character-anchor-notice">`に`renderCharacterAnchorNotice`が書く（文言は`CHARACTER_ANCHOR_NOTICE_MESSAGES`。要素が無ければ何もしない）。
  *
  * ■ 行のドラッグの表示
  *   - `setDraggedRows`（行の`dragging`・一覧の`row-dragging`）・`showDropMark`（行の`drop-before`／`drop-after`）はクラスだけを書く。線はCSSの疑似要素で描き、`.item-list`の子に行以外の要素を足さない（`render`・`getSelectedRowIds`・`getViewport`が子＝行を前提にしているため）。
@@ -106,6 +134,16 @@ export class CharacterPartListPanel {
     #onNameEditRequest;
     /** @type {(id: string, text: string) => void} */
     #onNameCommit;
+    /** @type {(id: string, event: MouseEvent) => void} */
+    #onCharacterAnchorRowClick;
+    /** @type {(id: string, event: MouseEvent) => void} */
+    #onCharacterAnchorNameEditRequest;
+    /** @type {(id: string, text: string) => void} */
+    #onCharacterAnchorNameCommit;
+    /** @type {HTMLElement|null} アンカーの名前の知らせの要素（無ければ`null`） */
+    #characterAnchorNoticeElement = null;
+    /** @type {string} 知らせの要素に出している文言（出していなければ空文字列） */
+    #characterAnchorNoticeText = '';
     /** @type {(key: string, isComposing: boolean) => ('commit'|'cancel'|null)} */
     #resolveNameEditKey;
     /** @type {Map<string, CharacterPartRowEntry>} 識別子→行の控え */
@@ -125,10 +163,10 @@ export class CharacterPartListPanel {
      * 要素を解決してイベントを配線する。要素が欠ければ`console.warn`して配線しない（以後の公開メソッドは何もしない）。
      * @param {HTMLElement} rootElement パネルのルート要素（`#character-part-panel`）
      * @param {CharacterPartListPanelOptions} options 設定
-     * @throws {Error} `onScroll`・`onRowPress`・`onStateIconClick`・`onRowClick`・`onNameEditRequest`・`onNameCommit`・`resolveNameEditKey`のいずれかが関数でないとき
+     * @throws {Error} `onScroll`・`onRowPress`・`onStateIconClick`・`onRowClick`・`onNameEditRequest`・`onNameCommit`・`onCharacterAnchorRowClick`・`onCharacterAnchorNameEditRequest`・`onCharacterAnchorNameCommit`・`resolveNameEditKey`のいずれかが関数でないとき
      */
     constructor(rootElement, options) {
-        const names = ['onScroll', 'onRowPress', 'onStateIconClick', 'onRowClick', 'onNameEditRequest', 'onNameCommit', 'resolveNameEditKey'];
+        const names = ['onScroll', 'onRowPress', 'onStateIconClick', 'onRowClick', 'onNameEditRequest', 'onNameCommit', 'onCharacterAnchorRowClick', 'onCharacterAnchorNameEditRequest', 'onCharacterAnchorNameCommit', 'resolveNameEditKey'];
         for (const name of names) {
             if (!options || typeof options[name] !== 'function') {
                 throw new Error(`CharacterPartListPanel: options.${name}は関数である必要があります。`);
@@ -140,6 +178,9 @@ export class CharacterPartListPanel {
         this.#onRowClick = options.onRowClick;
         this.#onNameEditRequest = options.onNameEditRequest;
         this.#onNameCommit = options.onNameCommit;
+        this.#onCharacterAnchorRowClick = options.onCharacterAnchorRowClick;
+        this.#onCharacterAnchorNameEditRequest = options.onCharacterAnchorNameEditRequest;
+        this.#onCharacterAnchorNameCommit = options.onCharacterAnchorNameCommit;
         this.#resolveNameEditKey = options.resolveNameEditKey;
 
         const list = rootElement ? rootElement.querySelector('#character-part-list') : null;
@@ -148,6 +189,7 @@ export class CharacterPartListPanel {
             return;
         }
         this.#list = list;
+        this.#characterAnchorNoticeElement = rootElement.querySelector('#character-anchor-notice');
         list.addEventListener('scroll', () => this.#onScroll());
         // スクロールする箱はクリックでフォーカスを受けることがある。キー操作をキャンバス側に残すため自分で手放す
         list.addEventListener('focus', () => list.blur());
@@ -166,7 +208,11 @@ export class CharacterPartListPanel {
             this.#pressedStateIcon = null;
             if (startedInInput || this.#isInNameInput(event.target)) return;
             const id = this.#findRowId(event);
-            if (id === null) return;
+            if (id === null) {
+                const characterAnchorId = this.#findCharacterAnchorRowId(event);
+                if (characterAnchorId !== null) this.#onCharacterAnchorRowClick(characterAnchorId, event);
+                return;
+            }
             // アイコンの上で押した・アイコンの上のclickは行のクリックにしない。押したアイコンと同じ要素の上のclickだけがアイコンのクリック
             const targetIcon = this.#findStateIcon(event.target);
             if (pressedIcon !== null || targetIcon !== null) {
@@ -182,7 +228,12 @@ export class CharacterPartListPanel {
             const target = event.target;
             if (!target || typeof target.closest !== 'function' || !target.closest('.item-row-name')) return;
             const id = this.#findRowId(event);
-            if (id !== null) this.#onNameEditRequest(id, event);
+            if (id !== null) {
+                this.#onNameEditRequest(id, event);
+                return;
+            }
+            const characterAnchorId = this.#findCharacterAnchorRowId(event);
+            if (characterAnchorId !== null) this.#onCharacterAnchorNameEditRequest(characterAnchorId, event);
         });
         this.#wired = true;
     }
@@ -225,11 +276,12 @@ export class CharacterPartListPanel {
                 entry.element.style.setProperty('--row-indent', `${indent}px`);
                 entry.indent = indent;
             }
-            if (kind === 'characterAnchor') continue;
-            if (entry.selected !== view.selected) {
-                entry.element.classList.toggle('selected', view.selected);
-                entry.selected = view.selected;
+            const selected = view.selected === true;
+            if (entry.selected !== selected) {
+                entry.element.classList.toggle('selected', selected);
+                entry.selected = selected;
             }
+            if (kind === 'characterAnchor') continue;
             const hidden = view.visible === false;
             if (entry.hidden !== hidden) {
                 entry.element.classList.toggle('item-hidden', hidden);
@@ -265,18 +317,35 @@ export class CharacterPartListPanel {
     }
 
     /**
-     * 表示中の選ばれた行の識別子を上から返す。使う側（`CharacterPartListWiring`の`sync`）が「選択が変わったか」を決める比較に使う。
-     * @returns {string[]} `selected`の行の識別子
+     * 表示中の選ばれた行（パーツの行とアンカーの行）の識別子を上から返す。使う側（`CharacterPartListWiring`の`sync`）が「選択が変わったか」を決める比較に使う。
+     * @returns {string[]} `selected`の行の識別子（パーツの行は`data-part-id`、アンカーの行は`data-character-anchor-id`）
      */
     getSelectedRowIds() {
         if (!this.#wired) return [];
         const ids = [];
         for (const element of this.#list.children) {
             if (element.classList.contains('selected')) {
-                ids.push(element.dataset.partId);
+                ids.push(element.dataset.partId ?? element.dataset.characterAnchorId);
             }
         }
         return ids;
+    }
+
+    /**
+     * アンカーの名前の知らせを書く。`notice`が`null`・知らない種類・要素が無いときは隠す（文言を空にする）。
+     * @param {CharacterAnchorNotice|null} notice 知らせ
+     * @returns {boolean} 表示（文言・隠れているか）が変わったとき真
+     */
+    renderCharacterAnchorNotice(notice) {
+        const element = this.#characterAnchorNoticeElement;
+        if (!this.#wired || !element) return false;
+        const makeMessage = notice ? CHARACTER_ANCHOR_NOTICE_MESSAGES[notice.kind] : undefined;
+        const text = typeof makeMessage === 'function' ? makeMessage(notice) : '';
+        if (text === this.#characterAnchorNoticeText) return false;
+        this.#characterAnchorNoticeText = text;
+        element.textContent = text;
+        element.hidden = text === '';
+        return true;
     }
 
     /**
@@ -369,7 +438,7 @@ export class CharacterPartListPanel {
      * 行の名前を編集する欄を出し、全体を選んだ状態でフォーカスする。編集中なら先に確定する。行が無ければ何もしない。
      * 欄は`<input type="text">`で、`spellcheck`・`autocomplete`は切り、`maxlength`は付けない（長さの整えは使う側の規則）。
      * `Enter`・`Esc`以外のキー（`Tab`を含む）は`resolveNameEditKey`が`null`を返して扱わない。欄の`blur`で確定する（`onNameCommit`を呼ぶ）。
-     * @param {string} id パーツの識別子
+     * @param {string} id 行の識別子（パーツの行・アンカーの行のどちらでもよい。確定は行の種類で通知先が変わる）
      * @param {string} name 欄に入れる今の名前
      * @returns {void}
      */
@@ -398,7 +467,7 @@ export class CharacterPartListPanel {
         });
         entry.nameElement.hidden = true;
         entry.nameElement.after(input);
-        this.#editing = { id, input };
+        this.#editing = { id, kind: entry.kind, input };
         input.focus();
         input.select();
     }
@@ -424,7 +493,10 @@ export class CharacterPartListPanel {
         editing.input.remove();
         const entry = this.#rows.get(editing.id);
         if (entry) entry.nameElement.hidden = false;
-        if (shouldCommit) this.#onNameCommit(editing.id, text);
+        if (shouldCommit) {
+            if (editing.kind === 'characterAnchor') this.#onCharacterAnchorNameCommit(editing.id, text);
+            else this.#onNameCommit(editing.id, text);
+        }
     }
 
     /**
@@ -458,6 +530,19 @@ export class CharacterPartListPanel {
         const row = target.closest('.item-row');
         if (!row || !this.#list.contains(row)) return null;
         return row.dataset.partId ?? null;
+    }
+
+    /**
+     * イベントの対象が含まれるアンカーの行の識別子を返す。
+     * @param {MouseEvent} event マウスイベント
+     * @returns {string|null} アンカーの識別子（アンカーの行の無い所なら`null`）
+     */
+    #findCharacterAnchorRowId(event) {
+        const target = event.target;
+        if (!target || typeof target.closest !== 'function') return null;
+        const row = target.closest('.item-row');
+        if (!row || !this.#list.contains(row)) return null;
+        return row.dataset.characterAnchorId ?? null;
     }
 
     /**
@@ -503,7 +588,7 @@ export class CharacterPartListPanel {
     }
 
     /**
-     * アンカーの1行の要素を作る（頭のアイコンと名前だけ。`data-part-id`は持たない。名前・字下げは`render`が書く）。
+     * アンカーの1行の要素を作る（頭のアイコンと名前だけ。`data-part-id`は持たず`data-character-anchor-id`を持つ。名前・字下げ・選択は`render`が書く）。
      * @param {string} id アンカーの識別子
      * @returns {CharacterPartRowEntry} 行の控え（`markElement`・`eyeElement`は`null`）
      */
