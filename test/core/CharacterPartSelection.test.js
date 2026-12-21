@@ -38,6 +38,48 @@ describe('CharacterPartSelection', () => {
         assert.equal(count(), 2);
     });
 
+    it('アンカーを選ぶとパーツの選択が外れ、パーツを選ぶとアンカーの選択が外れる（通知は変わったときだけ1回）', () => {
+        const { selection, count } = setup();
+        selection.setSelectedIds(['a']);
+        assert.equal(count(), 1);
+        assert.equal(selection.setSelectedCharacterAnchorId('x'), true);
+        assert.deepEqual(selection.getSelectedIds(), []);
+        assert.equal(selection.getSelectedCharacterAnchorId(), 'x');
+        assert.equal(selection.isCharacterAnchorSelected('x'), true);
+        assert.equal(selection.isCharacterAnchorSelected('y'), false);
+        assert.equal(count(), 2);
+        assert.equal(selection.setSelectedCharacterAnchorId('x'), false);
+        assert.equal(count(), 2);
+        assert.equal(selection.setSelectedIds(['b']), true);
+        assert.equal(selection.getSelectedCharacterAnchorId(), null);
+        assert.equal(count(), 3);
+    });
+
+    it('setSelectedIds([]) でもアンカーの選択が外れ、null の指定はアンカーを外すだけ', () => {
+        const { selection, count } = setup();
+        selection.setSelectedCharacterAnchorId('x');
+        assert.equal(selection.setSelectedIds([]), true);
+        assert.equal(selection.getSelectedCharacterAnchorId(), null);
+        assert.equal(count(), 2);
+        assert.equal(selection.setSelectedIds([]), false);
+        selection.setSelectedIds(['a']);
+        assert.equal(selection.setSelectedCharacterAnchorId(null), false);
+        assert.deepEqual(selection.getSelectedIds(), ['a']);
+    });
+
+    it('アンカーのホバーは同じ値では通知せず、reset でアンカーの選択・ホバーも空になる', () => {
+        const { selection, count } = setup();
+        selection.setHoveredCharacterAnchorId('h');
+        selection.setHoveredCharacterAnchorId('h');
+        assert.equal(selection.getHoveredCharacterAnchorId(), 'h');
+        assert.equal(count(), 1);
+        selection.setSelectedCharacterAnchorId('x');
+        selection.reset();
+        assert.equal(selection.getSelectedCharacterAnchorId(), null);
+        assert.equal(selection.getHoveredCharacterAnchorId(), null);
+        assert.equal(count(), 3);
+    });
+
     it('isSelected は選んでいるものだけ真', () => {
         const { selection } = setup();
         selection.setSelectedIds(['a']);

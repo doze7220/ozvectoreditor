@@ -124,6 +124,46 @@ describe('CharacterPartEditor.commitCharacterAnchors', () => {
     });
 });
 
+describe('CharacterPartEditor アンカーの選択の履歴', () => {
+    it('select で選び、取り消すと前（パーツ）、やり直すと後（アンカー）の選択に戻る', async () => {
+        const { editor, selection } = await setup([rec('c-a', [part('a')], [])]);
+        selection.setSelectedIds(['a']);
+        assert.equal(
+            editor.commitCharacterAnchors((document) => [...document.anchors, anchor('n1', 'a')], { select: () => selection.setSelectedCharacterAnchorId('n1') }),
+            true
+        );
+        assert.equal(selection.getSelectedCharacterAnchorId(), 'n1');
+        editor.undo();
+        assert.equal(selection.getSelectedCharacterAnchorId(), null);
+        assert.deepEqual(selection.getSelectedIds(), ['a']);
+        editor.redo();
+        assert.equal(selection.getSelectedCharacterAnchorId(), 'n1');
+        assert.deepEqual(selection.getSelectedIds(), []);
+    });
+
+    it('capture はアンカーの選択を写し、restore は戻した中身にそのアンカーが無ければパーツだけを選ぶ', async () => {
+        const { editor, selection } = await setup([rec('c-a', [part('a')], [anchor('x', 'a')])]);
+        selection.setSelectedCharacterAnchorId('x');
+        const snapshot = editor.capture();
+        assert.equal(snapshot.selectedCharacterAnchorId, 'x');
+        assert.deepEqual(snapshot.selectedIds, []);
+        assert.equal(editor.restore(snapshot), true);
+        assert.equal(selection.getSelectedCharacterAnchorId(), 'x');
+        const gone = { ...snapshot, document: { ...snapshot.document, anchors: [] }, selectedIds: ['a'] };
+        assert.equal(editor.restore(gone), true);
+        assert.equal(selection.getSelectedCharacterAnchorId(), null);
+        assert.deepEqual(selection.getSelectedIds(), ['a']);
+    });
+
+    it('groupKey が同じ続きの変更は1件にまとまる', async () => {
+        const { editor, history } = await setup([rec('c-a', [part('a')], [anchor('x', 'a')])]);
+        editor.commitCharacterAnchors((d) => d.anchors.map((a) => ({ ...a, x: 6 })), { groupKey: 'k' });
+        editor.commitCharacterAnchors((d) => d.anchors.map((a) => ({ ...a, x: 7 })), { groupKey: 'k' });
+        editor.undo();
+        assert.equal(history.canUndo(), false);
+    });
+});
+
 describe('CharacterPartEditor 削除とアンカーの付け替え', () => {
     /**
      * パーツ a（回転・位置あり）の子と、b の子と、原点の子を持つ記録。

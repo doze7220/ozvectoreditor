@@ -268,7 +268,7 @@
         *   設計3のとおり。`findCharacterAnchorParentPart` の export と JSDoc（判定の持ち主・使う所・記録の読み取りの直しとは別）、内部の呼び出しの直し、`CharacterPartListRules` の2か所をこの関数の呼び出しに直し、先頭の責務定義の import の列挙を直す。結果は変えない。
         *   テスト：`findCharacterAnchorParentPart` の3つの場合。一覧の行の並び・落とす場所・新しい並びを、親が見つからないアンカーを含む中身で、今の結果と同じであることを確かめる（今のテストに無い場合を足す）。
 
-*   [ ] タスク2: アンカーの選択の持ち主と、取り消しのスナップショットへの写し（`CharacterPartSelection`・`CharacterPartEditor`・`HistoryManager`）
+*   [x] タスク2: アンカーの選択の持ち主と、取り消しのスナップショットへの写し（`CharacterPartSelection`・`CharacterPartEditor`・`HistoryManager`）
     *   **監査** : あり（選択の持ち主を広げる・履歴のスナップショットの形の変更）
     *   **対象ファイル** :
         *   `./js/core/CharacterPartSelection.js` :（更新）
@@ -477,7 +477,11 @@
 
 ### タスク2: アンカーの選択の持ち主と、取り消しのスナップショットへの写し（`CharacterPartSelection`・`CharacterPartEditor`・`HistoryManager`）
 *   **作業内容** :
-    *   (未記入)
+    *   `CharacterPartSelection`：`#selectedCharacterAnchorId`・`#hoveredCharacterAnchorId` と口（`getSelectedCharacterAnchorId`・`isCharacterAnchorSelected`・`setSelectedCharacterAnchorId`・`getHoveredCharacterAnchorId`・`setHoveredCharacterAnchorId`）を足した。`setSelectedIds` はアンカーの選択も外す（比べにも含める）。`setSelectedCharacterAnchorId(文字列)` はパーツの選択を空にする。`reset` も新しい2つを空にする。先頭の責務定義・クラスの JSDoc（同時に選ばない決まりと守る所、`getAnchorId` は `Shift` の起点）を直した。
+    *   `CharacterPartEditor`：`capture` が `selectedCharacterAnchorId` を写し、`restore` は中身の `anchors` にその識別子があればアンカーを選び、なければ今あるパーツだけを選ぶ。`commitCharacterAnchors(compute, {select, groupKey} = {})`（`beginEdit` → 更新 → `select?.()` → `commitEdit(groupKey)` → 通知）。`#selection` の型とクラスの JSDoc の「履歴」の項を直した。
+    *   `HistoryManager.commitEdit` の JSDoc：呼び出し元に `CharacterPartEditor.commitCharacterAnchors`（受けた `groupKey` を渡す）を足した（コメントだけ）。
+    *   テスト：`CharacterPartSelection.test.js`（両向きの排他・`setSelectedIds([])`・通知回数・ホバー・`reset`）、`CharacterPartEditor.characterAnchors.test.js`（`select` と取り消し・やり直し、`capture`・`restore`、`groupKey` でまとまる）。
+    *   `node --test`（fail 0）・`node tools/check-rules.js`（違反 0）を通した。
 
 ### タスク3: 名前の決まり（`CharacterAnchorNameRules` 新規・置いたばかりの名前を `CharacterAnchorEditRules` から移す）
 *   **作業内容** :

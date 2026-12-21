@@ -24,6 +24,8 @@ const PART_ID_RANDOM_LENGTH = 8;
  *     （`CharacterLibrary` が持ち、後で書き換えられる物）を渡さないため。`restore()` も複製してから `CharacterLibrary` へ渡す。
  *   - スナップショットの `selectedIds` は `capture()` が `selection.getSelectedIds()` から写し、`restore()` が中身を戻した後に、今あるパーツだけを選び直す
  *     （取り消すと変更の前に選んでいたパーツ、やり直すと変更の後に選んでいたパーツが選ばれる）。選択だけの変化は履歴にも保存にも入らない。
+ *   - 選んでいるアンカーも同じ：`capture()` が `selectedCharacterAnchorId`（`selection.getSelectedCharacterAnchorId()` の写し）を持ち、`restore()` は
+ *     その識別子が戻した中身の `anchors` にあれば `setSelectedCharacterAnchorId`、なければ今あるパーツだけを選び直す。
  *   - どの変更も、受け付けるなら `beginEdit` → 中身の更新と選択の更新 → `commitEdit` → 通知（変わらないときは何も書かず記録しない）。受け付けない（`canPlace()` が `null`）ときは何もせず `false`。
  *   - 開いているキャラクターの識別子が変わったら履歴を空にする（`handleLibraryChange`）。モードの切り替えでは空にしない。
  *   - 名前の控えの書き直し（`syncCanvasNames`）と、絵が無いパーツのつなぎ（`linkMissingParts`）は履歴に積まない
@@ -83,7 +85,7 @@ export class CharacterPartEditor {
 
     /**
      * パーツの選択の表示の状態（`CharacterPartSelection`。画面と一覧で1つ）。
-     * @type {{getSelectedIds: () => string[], setSelectedIds: (ids: string[]) => boolean, reset: () => void}}
+     * @type {{getSelectedIds: () => string[], setSelectedIds: (ids: string[]) => boolean, getSelectedCharacterAnchorId: () => (string|null), setSelectedCharacterAnchorId: (id: (string|null)) => boolean, reset: () => void}}
      */
     #selection;
 
@@ -270,13 +272,14 @@ export class CharacterPartEditor {
     }
 
     /**
-     * アンカーの並びを中身へ書く口（1件の取り消し。選択は変えない）。並びの求め方は呼ぶ側（`CharacterAnchorEditor`）が持つ。
+     * アンカーの並びを中身へ書く口（1件の取り消し）。並びの求め方は呼ぶ側（`CharacterAnchorEditor`）が持つ。選択は `select` が変える。
      * 受け付けない（`canPlace()` が `null`）・開いている中身が無い・`compute` が `null`（変わらない・足せない）ときは何もせず `false`。
-     * そうでなければ `beginEdit` → 中身の更新 → `commitEdit` → 通知。
+     * そうでなければ `beginEdit` → 中身の更新 → `select?.()` → `commitEdit(groupKey)` → 通知。
      * @param {(document: Object) => (Array<Object>|null)} compute - 開いている中身から新しいアンカーの並びを求める（足せないときは `null`）
+     * @param {{select?: () => void, groupKey?: string}} [options] - `select`：中身の更新の後・`commitEdit` の前に呼ぶ選択の更新。`groupKey`：`commitEdit` へ渡すまとめの鍵（省略時は畳まない）
      * @returns {boolean} 書いたか
      */
-    commitCharacterAnchors(compute) {
+    commitCharacterAnchors(compute, { select, groupKey } = {}) {
         if (this.canPlace() === null) {
             return false;
         }
@@ -290,7 +293,8 @@ export class CharacterPartEditor {
         }
         this.#historyManager.beginEdit();
         this.#characterLibrary.updateOpenDocument({ ...document, anchors });
-        this.#historyManager.commitEdit();
+        select?.();
+        this.#historyManager.commitEdit(groupKey);
         this.#notify();
         return true;
     }
@@ -598,18 +602,22 @@ export class CharacterPartEditor {
     /**
      * 履歴のためのスナップショットを返す（`HistoryManager` の `capture`）。
      * `HistoryManager` が取得した物を凍結するので、メモリの中身そのものではなく複製を返す。
-     * 選択（`selectedIds`）は `selection.getSelectedIds()` の写し。
-     * @returns {{document: (Object|null), selectedIds: string[]}} 開いているキャラクターが無ければ `document` は `null`
+     * 選択（`selectedIds`・`selectedCharacterAnchorId`）は `selection` の写し。
+     * @returns {{document: (Object|null), selectedIds: string[], selectedCharacterAnchorId: (string|null)}} 開いているキャラクターが無ければ `document` は `null`
      */
     capture() {
         const document = this.#characterLibrary.getOpenDocument();
-        return { document: document === null ? null : structuredClone(document), selectedIds: this.#selection.getSelectedIds() };
+        return {
+            document: document === null ? null : structuredClone(document),
+            selectedIds: this.#selection.getSelectedIds(),
+            selectedCharacterAnchorId: this.#selection.getSelectedCharacterAnchorId()
+        };
     }
 
     /**
      * 履歴のスナップショットを開いているキャラクターへ適用する（`HistoryManager` の `restore`）。
-     * 複製してから、名前の控えを今の一覧に合わせて中身を替え、スナップショットの選択のうち今あるパーツだけを選び、通知する。
-     * @param {{document: (Object|null), selectedIds?: string[]}} snapshot - 適用するスナップショット
+     * 複製してから、名前の控えを今の一覧に合わせて中身を替え、スナップショットの選択（アンカーを選んでいて戻した中身にそのアンカーがあればアンカー、そうでなければ今あるパーツだけ）を選び、通知する。
+     * @param {{document: (Object|null), selectedIds?: string[], selectedCharacterAnchorId?: (string|null)}} snapshot - 適用するスナップショット
      * @returns {boolean} 適用したか（開いているキャラクターが無い・`document` が `null` なら `false`）
      */
     restore(snapshot) {
@@ -620,8 +628,14 @@ export class CharacterPartEditor {
         const restored = this.#withSyncedNames(document);
         this.#characterLibrary.updateOpenDocument(restored);
         const existing = new Set(Array.isArray(restored.parts) ? restored.parts.map((part) => part.id) : []);
-        const selectedIds = Array.isArray(snapshot.selectedIds) ? snapshot.selectedIds : [];
-        this.#selection.setSelectedIds(selectedIds.filter((id) => existing.has(id)));
+        const anchorId = snapshot.selectedCharacterAnchorId;
+        const anchors = Array.isArray(restored.anchors) ? restored.anchors : [];
+        if (typeof anchorId === 'string' && anchors.some((anchor) => anchor.id === anchorId)) {
+            this.#selection.setSelectedCharacterAnchorId(anchorId);
+        } else {
+            const selectedIds = Array.isArray(snapshot.selectedIds) ? snapshot.selectedIds : [];
+            this.#selection.setSelectedIds(selectedIds.filter((id) => existing.has(id)));
+        }
         this.#notify();
         return true;
     }
