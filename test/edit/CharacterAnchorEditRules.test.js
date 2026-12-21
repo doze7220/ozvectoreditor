@@ -1,24 +1,9 @@
 /**
- * 責務：CharacterAnchorEditRules の名前の番号の決め方と、アンカーの並びへの足し方を検証する。
+ * 責務：CharacterAnchorEditRules のアンカーの並びへの足し方を検証する。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveNextCharacterAnchorName, appendCharacterAnchor } from '../../js/edit/CharacterAnchorEditRules.js';
-
-describe('resolveNextCharacterAnchorName', () => {
-    it('アンカーが無ければ anchor1', () => {
-        assert.equal(resolveNextCharacterAnchorName([]), 'anchor1');
-    });
-
-    it('抜けた番号の一番小さい物を使う', () => {
-        assert.equal(resolveNextCharacterAnchorName([{ name: 'anchor1' }, { name: 'anchor3' }]), 'anchor2');
-        assert.equal(resolveNextCharacterAnchorName([{ name: 'anchor1' }, { name: 'anchor2' }]), 'anchor3');
-    });
-
-    it('ほかの名前は数えない', () => {
-        assert.equal(resolveNextCharacterAnchorName([{ name: 'wing' }, { name: 'anchor' }, { name: 'Anchor1' }]), 'anchor1');
-    });
-});
+import { appendCharacterAnchor } from '../../js/edit/CharacterAnchorEditRules.js';
 
 describe('appendCharacterAnchor', () => {
     const parts = [{ id: 'p1' }, { id: 'p2' }];

@@ -2,7 +2,7 @@
  * 責務: 開いているキャラクターへアンカーを置く手順（識別子の発行・名前・値を作る）と、アンカーの並びの照会を担う。
  * 中身へ書くのは `CharacterPartEditor.commitCharacterAnchors` を呼ぶだけで、DOM・`core/`・`io/` を import しない（import は `CharacterAnchorEditRules` だけ）。
  */
-import { resolveNextCharacterAnchorName, appendCharacterAnchor } from './CharacterAnchorEditRules.js';
+import { appendCharacterAnchor } from './CharacterAnchorEditRules.js';
 
 /**
  * アンカーの識別子の乱数部分の長さ。
@@ -15,6 +15,7 @@ const CHARACTER_ANCHOR_ID_RANDOM_LENGTH = 8;
  *
  *   - 中身へ書くのは `partEditor.commitCharacterAnchors` だけ（履歴の積み方・通知はそちらが持つ。ここで履歴を触らない）。
  *   - アンカーの値の形と既定の値は注入の `createCharacterAnchor`（`io/CharacterSerializer` の `createCharacterAnchor`）だけが決める。
+ *   - 置いたばかりの名前は注入の `resolveNextCharacterAnchorName`（`core/CharacterAnchorNameRules`）だけが決める。
  *   - 置いても選択は変えない（アンカーは選べない）。
  *   - 次の作業で選ぶ・動かす・消す・複製をここに足す。
  *   - アンカーの形の持ち主は `io/CharacterSerializer` の `CharacterAnchor`（表の都合で型参照しない）。
@@ -39,15 +40,23 @@ export class CharacterAnchorEditor {
     #createCharacterAnchor;
 
     /**
+     * 置いたばかりの名前を決める関数（`core/CharacterAnchorNameRules` の `resolveNextCharacterAnchorName`）。
+     * @type {(anchors: Array<{name: string}>) => string}
+     */
+    #resolveNextCharacterAnchorName;
+
+    /**
      * @param {Object} deps - 注入する依存
      * @param {Object} deps.characterLibrary - `CharacterLibrary`（`getOpenDocument`）
      * @param {Object} deps.partEditor - `CharacterPartEditor`（`commitCharacterAnchors`）
      * @param {Function} deps.createCharacterAnchor - `CharacterSerializer.createCharacterAnchor`
+     * @param {Function} deps.resolveNextCharacterAnchorName - `core/CharacterAnchorNameRules` の `resolveNextCharacterAnchorName`（`edit/ → core/` は import できないので `main.js` が注入する）
      */
-    constructor({ characterLibrary, partEditor, createCharacterAnchor }) {
+    constructor({ characterLibrary, partEditor, createCharacterAnchor, resolveNextCharacterAnchorName }) {
         this.#characterLibrary = characterLibrary;
         this.#partEditor = partEditor;
         this.#createCharacterAnchor = createCharacterAnchor;
+        this.#resolveNextCharacterAnchorName = resolveNextCharacterAnchorName;
     }
 
     /**
@@ -72,7 +81,7 @@ export class CharacterAnchorEditor {
             const anchors = Array.isArray(document.anchors) ? document.anchors : [];
             const anchor = this.#createCharacterAnchor({
                 id: this.#issueCharacterAnchorId(parts, anchors),
-                name: resolveNextCharacterAnchorName(anchors),
+                name: this.#resolveNextCharacterAnchorName(anchors),
                 parentId: placement.parentId,
                 x: placement.x,
                 y: placement.y,

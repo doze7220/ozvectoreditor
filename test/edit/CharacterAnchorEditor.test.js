@@ -9,6 +9,7 @@ import { CharacterLibrary } from '../../js/edit/CharacterLibrary.js';
 import { HistoryManager } from '../../js/core/HistoryManager.js';
 import { CharacterPartSelection } from '../../js/core/CharacterPartSelection.js';
 import { releaseCharacterAnchors } from '../../js/core/CharacterAnchorRules.js';
+import { resolveNextCharacterAnchorName } from '../../js/core/CharacterAnchorNameRules.js';
 import { normalizeItemName } from '../../js/core/ItemAttributeRules.js';
 import { PASTE_OFFSET_STEP } from '../../js/edit/ClipboardController.js';
 import * as serializer from '../../js/io/CharacterSerializer.js';
@@ -65,7 +66,7 @@ async function setup() {
         duplicateOffset: PASTE_OFFSET_STEP, releaseCharacterAnchors
     });
     holder.partEditor = partEditor;
-    const editor = new CharacterAnchorEditor({ characterLibrary: library, partEditor, createCharacterAnchor: serializer.createCharacterAnchor });
+    const editor = new CharacterAnchorEditor({ characterLibrary: library, partEditor, createCharacterAnchor: serializer.createCharacterAnchor, resolveNextCharacterAnchorName });
     library.onChange(() => partEditor.handleLibraryChange());
     library.handleCanvasLibraryChange({
         loading: false, busy: false, canManage: true, openCanvasName: 'x',
@@ -125,7 +126,7 @@ describe('CharacterAnchorEditor 置く', () => {
     });
 
     it('開いているキャラクターが無いときは空の配列で、置かない', async () => {
-        const closed = new CharacterAnchorEditor({ characterLibrary: { getOpenDocument: () => null }, partEditor: { commitCharacterAnchors: () => false }, createCharacterAnchor: serializer.createCharacterAnchor });
+        const closed = new CharacterAnchorEditor({ characterLibrary: { getOpenDocument: () => null }, partEditor: { commitCharacterAnchors: () => false }, createCharacterAnchor: serializer.createCharacterAnchor, resolveNextCharacterAnchorName });
         assert.deepEqual(closed.getCharacterAnchors(), []);
         assert.equal(closed.placeCharacterAnchor({ parentId: null, x: 0, y: 0, angle: 0 }), false);
     });

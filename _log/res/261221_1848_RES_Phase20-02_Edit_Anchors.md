@@ -282,7 +282,7 @@
         *   `HistoryManager.commitEdit` の JSDoc の呼び出し元には「`CharacterPartEditor.commitCharacterAnchors`（受けた `groupKey` を渡す）」とだけ足す。「アンカーの矢印キー」の語はタスク6で足す（設計4）。
         *   テスト：設計16の該当の項。スナップショットを丸ごと比べている今のテストがあれば、`selectedCharacterAnchorId` が入ることに合わせて直す（`node --test` の失敗で見つける）。
 
-*   [ ] タスク3: 名前の決まり（`CharacterAnchorNameRules` 新規・置いたばかりの名前を `CharacterAnchorEditRules` から移す）
+*   [x] タスク3: 名前の決まり（`CharacterAnchorNameRules` 新規・置いたばかりの名前を `CharacterAnchorEditRules` から移す）
     *   **監査** : あり（新しい規則・関数の持ち主の移動と注入）
     *   **対象ファイル** :
         *   `./js/core/CharacterAnchorNameRules.js` :（新規）
@@ -485,7 +485,11 @@
 
 ### タスク3: 名前の決まり（`CharacterAnchorNameRules` 新規・置いたばかりの名前を `CharacterAnchorEditRules` から移す）
 *   **作業内容** :
-    *   (未記入)
+    *   `js/core/CharacterAnchorNameRules.js`（新規。何も import しない）：`CHARACTER_ANCHOR_NAME_MAX_LENGTH`（64）・`CHARACTER_ANCHOR_NAME_PROBLEM`・`isValidCharacterAnchorName`・`hasCharacterAnchorName`・`resolveNextCharacterAnchorName`（中身は同じ。同じ名前の判定は `hasCharacterAnchorName` を通す）・`resolveCharacterAnchorRename`・`resolveCharacterAnchorDuplicateName`。接頭辞 `anchor` は内部の定数1つ（置いたばかりの名前と複製の予備で共有）。先頭の責務定義の後のコメントに置き場所の理由・大文字小文字は別、`__proto__` の理由は `isValidCharacterAnchorName` の JSDoc。一覧のパネルの知らせの表への二重定義の注記は設計どおり書いていない（タスク14以降の文言の表のタスクで足す）。
+    *   `CharacterAnchorEditRules`：`resolveNextCharacterAnchorName`・接頭辞を消し、先頭の責務定義から名前の番号を外した。
+    *   `CharacterAnchorEditor`：import から外し、注入 `resolveNextCharacterAnchorName` を受けて使う（フィールド・JSDoc・クラスの JSDoc に1行）。`main.js`：import と注入1行。
+    *   テスト：`test/core/CharacterAnchorNameRules.test.js` 新規。`CharacterAnchorEditRules.test.js` から移した場合を消した。`CharacterAnchorEditor.test.js` は組み立て2か所に注入を足した（置いたばかりの名前は今と同じ）。
+    *   `node --test`（fail 0）・`node tools/check-rules.js`（違反 0）を通した。
 
 ### タスク4: 当たりと掴む所（`CharacterAnchorHitRules` 新規・`CharacterAnchorRenderer`）
 *   **作業内容** :

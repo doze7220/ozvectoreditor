@@ -1,5 +1,5 @@
 /**
- * 責務: キャラクターのアンカーを置く手順が使う、名前の番号と並びへの足し方を、状態を持たない関数として求める。
+ * 責務: キャラクターのアンカーを置く手順が使う、並びへの足し方を、状態を持たない関数として求める。
  * 何も import せず、DOM・保存先・履歴を知らない。
  */
 
@@ -9,28 +9,6 @@
  * 使うのは `CharacterAnchorEditor` だけ。アンカーの形（`id`・`name`・`parentId`・`x`・`y`・`angle`）の持ち主は `io/CharacterSerializer` の `CharacterAnchor`
  * （表の都合で型参照せず、読む項目だけを各関数に書く）。
  */
-
-/**
- * 置いたばかりのアンカーの名前の接頭辞。
- * @type {string}
- */
-const CHARACTER_ANCHOR_NAME_PREFIX = 'anchor';
-
-/**
- * 置いたばかりのアンカーの名前を決める。そのキャラのアンカーの名前の集まりに無い `anchor<n>` のうち、`n = 1, 2, …` の一番小さいもの
- * （例：`anchor1`・`anchor3` があれば `anchor2`）。
- * 形の持ち主は `io/CharacterSerializer` の `CharacterAnchor`（表の都合で型参照しない）。
- * @param {Array<{name: string}>} anchors - 今のアンカーの並び
- * @returns {string} 新しい名前
- */
-export function resolveNextCharacterAnchorName(anchors) {
-    const used = new Set(anchors.map((anchor) => anchor.name));
-    let number = 1;
-    while (used.has(`${CHARACTER_ANCHOR_NAME_PREFIX}${number}`)) {
-        number += 1;
-    }
-    return `${CHARACTER_ANCHOR_NAME_PREFIX}${number}`;
-}
 
 /**
  * アンカーを並びの最後へ足した新しい並びを返す。引数を書き換えない。
