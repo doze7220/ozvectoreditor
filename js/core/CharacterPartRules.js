@@ -1,6 +1,6 @@
 /**
  * 責務: キャラクターエディタのパーツの値から変換を求め、その変換を通した点・外枠・落とす位置・点の当たり・範囲の当たり・選択の枠の角・印の四角の範囲を求める規則を、状態を持たない関数として提供する。
- * 画面の原点のまわりに点を回すこと・向きの座標の外枠・線形の倍率も求める。DOM・VectorModel・図形の種別・保存先を知らない（パーツの並びと絵の控えの引き方を渡せば答えが出る）。
+ * 画面の原点のまわりに点を回すこと・向きの座標の外枠・線形の倍率・向き（ベクトル）を写すことも求める。DOM・VectorModel・図形の種別・保存先を知らない（パーツの並びと絵の控えの引き方を渡せば答えが出る）。
  * パーツの値の形の持ち主は `io/CharacterSerializer` の `CharacterPart`（表の都合でこのファイルは型参照せず、読む項目だけを各関数に書く）。
  */
 import { classifyPointHit } from './PointHitRules.js';
@@ -44,7 +44,7 @@ export const PART_ORIGIN_SNAP_PX = 8;
 
 /**
  * パーツの値から変換を求める（値から変換を求める唯一の関数）。
- * 描く（`CharacterPartRenderer`）・当たり（`findPartAt`）・範囲の当たり（`findPartsInRect`）・外枠（`transformPartBounds`・`computePartsBounds`）・選択の枠（`computePartFrameCorners`）・印の四角の範囲（`computePartMarkRect`）は、すべてこの関数の結果を通す。
+ * 描く（`CharacterPartRenderer`）・当たり（`findPartAt`）・範囲の当たり（`findPartsInRect`）・外枠（`transformPartBounds`・`computePartsBounds`）・選択の枠（`computePartFrameCorners`）・印の四角の範囲（`computePartMarkRect`）・向きの写し（`toPartWorldVector`・`toPartLocalVector`。アンカーの向き）は、すべてこの関数の結果を通す。
  * 変換は `M(q) = p + R(θ)·G·q`（`q` は元のキャンバスの座標、`p = (x, y)`、`θ = rotation`（度。画面で時計回りが正）、`G = diag(gx, gy)`、`gx = scaleX·(flipX ? -1 : 1)`・`gy = scaleY·(flipY ? -1 : 1)`）。
  * 点へは「反転と拡大縮小（`G`）→ 回転（`R(θ)`）→ 位置（`+p`）」の順に掛かり、どれも元のキャンバスの原点(0, 0)が中心。線の太さも `ctx.transform` の中で一緒に変わる。
  * Canvas の並びでは `a = cosθ·gx`・`b = sinθ·gx`・`c = -sinθ·gy`・`d = cosθ·gy`・`e = x`・`f = y`。`θ` が90°の倍数のときはちょうどの値（0・±1）を使う。
@@ -157,6 +157,31 @@ export function toPartWorldPoint(part, point) {
 export function toPartLocalPoint(part, point) {
     const inverse = invertPartTransform(computePartTransform(part));
     return inverse ? applyPartTransform(inverse, point) : null;
+}
+
+/**
+ * キャンバスの座標の向き（ベクトル）を、キャラクターの座標の向きへ写す。
+ * パーツの変換の線形の部分（反転と拡大縮小 → 回転。位置 `e`・`f` は足さない）だけを当てる。結果は長さが変わりうる（向きだけを使うときは呼ぶ側で角度にする）。
+ * 向きを写す所はここだけ（アンカーの向きなど）。変換の式は `computePartTransform` を通し、ここへ書き写さない。
+ * 形の持ち主は `io/CharacterSerializer` の `CharacterPart`（表の都合で型参照しない）。
+ * @param {{x: number, y: number, rotation: number, scaleX: number, scaleY: number, flipX: boolean, flipY: boolean}} part パーツ
+ * @param {{x: number, y: number}} vector キャンバスの座標の向き
+ * @returns {{x: number, y: number}} キャラクターの座標の向き（新しいオブジェクト）
+ */
+export function toPartWorldVector(part, vector) {
+    return applyPartTransform({ ...computePartTransform(part), e: 0, f: 0 }, vector);
+}
+
+/**
+ * キャラクターの座標の向き（ベクトル）を、キャンバスの座標の向きへ戻す（`toPartWorldVector` の逆。逆の変換の線形の部分を当てる）。
+ * 形の持ち主は `io/CharacterSerializer` の `CharacterPart`（表の都合で型参照しない）。
+ * @param {{x: number, y: number, rotation: number, scaleX: number, scaleY: number, flipX: boolean, flipY: boolean}} part パーツ
+ * @param {{x: number, y: number}} vector キャラクターの座標の向き
+ * @returns {{x: number, y: number}|null} キャンバスの座標の向き（新しいオブジェクト）。変換が逆にできなければ `null`
+ */
+export function toPartLocalVector(part, vector) {
+    const inverse = invertPartTransform({ ...computePartTransform(part), e: 0, f: 0 });
+    return inverse ? applyPartTransform({ ...inverse, e: 0, f: 0 }, vector) : null;
 }
 
 /**

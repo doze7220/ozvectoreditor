@@ -9,6 +9,8 @@ import {
     computePartTransform,
     toPartWorldPoint,
     toPartLocalPoint,
+    toPartWorldVector,
+    toPartLocalVector,
     transformPartBounds,
     computePartMarkRect,
     resolvePartDropPoint,
@@ -128,6 +130,52 @@ describe('パーツの変換と点の行き来', () => {
             transformPartBounds(values({ x: 10, y: 20 }), { minX: -5, minY: -6, maxX: 7, maxY: 8 }),
             { minX: 5, minY: 14, maxX: 17, maxY: 28 },
         );
+    });
+});
+
+describe('toPartWorldVector・toPartLocalVector', () => {
+    const near = (actual, expected) => {
+        assert.ok(Math.abs(actual.x - expected.x) < 1e-9 && Math.abs(actual.y - expected.y) < 1e-9, `${JSON.stringify(actual)} != ${JSON.stringify(expected)}`);
+    };
+
+    it('位置は足さない', () => {
+        assert.deepEqual(toPartWorldVector(values({ x: 100, y: -50 }), { x: 3, y: 4 }), { x: 3, y: 4 });
+        assert.deepEqual(toPartLocalVector(values({ x: 100, y: -50 }), { x: 3, y: 4 }), { x: 3, y: 4 });
+    });
+
+    it('回転は時計回り（90度でちょうど）', () => {
+        assert.deepEqual(toPartWorldVector(values({ rotation: 90 }), { x: 1, y: 0 }), { x: 0, y: 1 });
+        assert.deepEqual(toPartLocalVector(values({ rotation: 90 }), { x: 0, y: 1 }), { x: 1, y: 0 });
+    });
+
+    it('左右反転は向きも鏡写し、縦の反転は縦だけ', () => {
+        assert.deepEqual(toPartWorldVector(values({ flipX: true }), { x: 1, y: 0 }), { x: -1, y: 0 });
+        assert.deepEqual(toPartWorldVector(values({ flipX: true }), { x: 1, y: 2 }), { x: -1, y: 2 });
+        assert.deepEqual(toPartWorldVector(values({ flipY: true }), { x: 1, y: 2 }), { x: 1, y: -2 });
+    });
+
+    it('縦横で違う倍率では向きが傾く（scaleX 2・scaleY 1 で (1, 1) は (2, 1)）', () => {
+        assert.deepEqual(toPartWorldVector(values({ scaleX: 2 }), { x: 1, y: 1 }), { x: 2, y: 1 });
+        const w = toPartWorldVector(values({ scaleX: 2 }), { x: Math.cos(Math.PI / 4), y: Math.sin(Math.PI / 4) });
+        assert.ok(Math.abs((Math.atan2(w.y, w.x) * 180) / Math.PI - 26.565051177) < 1e-6);
+    });
+
+    it('往復で元へ戻る（回転・反転・倍率の組み合わせ）', () => {
+        const p = values({ x: 7, y: 9, rotation: 30, scaleX: 2, scaleY: 0.5, flipX: true, flipY: true });
+        near(toPartLocalVector(p, toPartWorldVector(p, { x: 3, y: -4 })), { x: 3, y: -4 });
+        near(toPartWorldVector(p, toPartLocalVector(p, { x: -1, y: 5 })), { x: -1, y: 5 });
+    });
+
+    it('逆にできなければ toPartLocalVector は null', () => {
+        assert.equal(toPartLocalVector(values({ scaleX: Infinity }), { x: 1, y: 0 }), null);
+        assert.equal(toPartLocalVector(values({ scaleX: 0 }), { x: 1, y: 0 }), null);
+    });
+
+    it('点の変換と矛盾しない：toPartWorldPoint(P, q) - toPartWorldPoint(P, 原点) が向きの写し', () => {
+        const p = values({ x: 10, y: 20, rotation: 45, scaleX: 3, scaleY: 2, flipX: true });
+        const o = toPartWorldPoint(p, { x: 0, y: 0 });
+        const q = toPartWorldPoint(p, { x: 5, y: -3 });
+        near(toPartWorldVector(p, { x: 5, y: -3 }), { x: q.x - o.x, y: q.y - o.y });
     });
 });
 

@@ -244,7 +244,7 @@
         *   設計0(1)・設計2のとおり、`CharacterAnchor`・`CharacterDocument.anchors`・`createCharacterAnchor`・内部の `readCharacterAnchor`・`readCharacterAnchors`・`readRecord`・`createEmptyDocument` を作る・直す。`CHARACTER_FORMAT_VERSION` の JSDoc にアンカーの値のキーの足し方と版を上げない理由を書く（版は1のまま）。
         *   テスト：設計12の該当の項。
 
-*   [ ] タスク2: 向きの写し方（`CharacterPartRules`）
+*   [x] タスク2: 向きの写し方（`CharacterPartRules`）
     *   **監査** : あり（変換の口の追加）
     *   **対象ファイル** :
         *   `./js/core/CharacterPartRules.js` : 更新
@@ -391,7 +391,8 @@
 
 ### タスク2: 向きの写し方（`CharacterPartRules`）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/core/CharacterPartRules.js`：`toPartWorldVector`・`toPartLocalVector` を足した（どちらも `computePartTransform` の結果の `e`・`f` を0にした線形の部分を内部の `applyPartTransform`・`invertPartTransform` で当てる。逆にできなければ後者は `null`）。`computePartTransform` の JSDoc の「すべてこの関数の結果を通す」の並びに向きの写しを足し、先頭の責務定義（5行目までに閉じる形のまま）に向きを写すことを足した。
+    *   テスト：`test/core/CharacterPartRules.test.js` に `toPartWorldVector・toPartLocalVector` の describe を足した（位置を足さない・回転・反転・縦横で違う倍率（26.565°）・往復・逆にできないとき null・点の変換との整合）。`node --test` は fail 0、`node tools/check-rules.js` は違反0。
 
 ### タスク3: アンカーの計算の規則（`CharacterAnchorRules`）
 *   **作業内容** :
