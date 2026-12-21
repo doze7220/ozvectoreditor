@@ -31,10 +31,10 @@ function allStates() {
 /**
  * 表示の状態の値を作る。
  * @param {Object} [overrides] 上書きする値
- * @returns {Object} displayState.getState()の6つ
+ * @returns {Object} displayState.getState()の7つ
  */
 function createDisplay(overrides = {}) {
-    return { outline: false, darkBackground: false, gridVisible: false, underlayVisible: false, dimUnselected: false, floatWindowsVisible: true, ...overrides };
+    return { outline: false, darkBackground: false, gridVisible: false, underlayVisible: false, dimUnselected: false, floatWindowsVisible: true, characterAnchorLinksVisible: false, ...overrides };
 }
 
 const OPEN = { loading: false, busy: false, canManage: true };
@@ -49,7 +49,7 @@ describe('CHARACTER_MENU_DEFINITIONS 項目の定義', () => {
         assert.deepEqual(actual, [
             [['newCharacter', '新規キャラクター'], ['openFile', '開く'], '-', ['exportCharacter', '出力（JS）'], ['exportCharacterSet', '出力（キャラクター一式・zip）'], ['exportProjectZip', '開いているプロジェクトをzipで保存する'], '-', ['eraseSavedData', '保存データをすべて消去する']],
             [['undo', '取り消し'], ['redo', 'やり直し'], '-', ['duplicate', '複製'], ['delete', '削除'], '-', ['selectAll', 'すべて選択'], ['invertSelection', '選択の反転'], '-', ['flipHorizontal', '横に反転'], ['flipVertical', '縦に反転'], '-', ['bringToFront', '最前面へ'], ['bringForward', '前へ'], ['sendBackward', '後ろへ'], ['sendToBack', '最背面へ']],
-            [['background', '背景（黒）'], ['grid', 'グリッド'], '-', ['zoomIn', '拡大'], ['zoomOut', '縮小'], ['resetView', '表示のリセット'], ['fitView', '全体を画面に収める'], '-', ['hidePanels', 'パネルを隠す']],
+            [['background', '背景（黒）'], ['grid', 'グリッド'], ['characterAnchorLinks', '親のリンク'], '-', ['zoomIn', '拡大'], ['zoomOut', '縮小'], ['resetView', '表示のリセット'], ['fitView', '全体を画面に収める'], '-', ['hidePanels', 'パネルを隠す']],
         ]);
     });
 
@@ -78,7 +78,7 @@ describe('CHARACTER_MENU_DEFINITIONS 項目の定義', () => {
         let checked = 0;
         for (const menu of CHARACTER_MENU_DEFINITIONS) {
             for (const entry of menu.entries) {
-                if (entry.kind !== 'item' || ['newCharacter', 'exportCharacter', 'exportCharacterSet'].includes(entry.id)) continue;
+                if (entry.kind !== 'item' || ['newCharacter', 'exportCharacter', 'exportCharacterSet', 'characterAnchorLinks'].includes(entry.id)) continue;
                 assert.deepEqual(entry, VECTOR_ITEMS.get(entry.id), entry.id);
                 checked += 1;
             }
@@ -101,7 +101,7 @@ describe('CHARACTER_MENU_DEFINITIONS 項目の定義', () => {
 describe('resolveCharacterMenuItemStates', () => {
     it('全項目のidを持つ', () => {
         const states = resolveCharacterMenuItemStates({ fileState: OPEN, display: createDisplay(), characterState: OPEN });
-        assert.deepEqual(Object.keys(states), ['newCharacter', 'openFile', 'exportCharacter', 'exportCharacterSet', 'exportProjectZip', 'eraseSavedData', 'undo', 'redo', 'duplicate', 'delete', 'selectAll', 'invertSelection', 'flipHorizontal', 'flipVertical', 'bringToFront', 'bringForward', 'sendBackward', 'sendToBack', 'background', 'grid', 'zoomIn', 'zoomOut', 'resetView', 'fitView', 'hidePanels']);
+        assert.deepEqual(Object.keys(states), ['newCharacter', 'openFile', 'exportCharacter', 'exportCharacterSet', 'exportProjectZip', 'eraseSavedData', 'undo', 'redo', 'duplicate', 'delete', 'selectAll', 'invertSelection', 'flipHorizontal', 'flipVertical', 'bringToFront', 'bringForward', 'sendBackward', 'sendToBack', 'background', 'grid', 'characterAnchorLinks', 'zoomIn', 'zoomOut', 'resetView', 'fitView', 'hidePanels']);
     });
 
     it('取り消し・やり直しは、historyのcanUndo・canRedoに従い、ベクターエディタの状態（fileState）に左右されない', () => {
@@ -231,21 +231,34 @@ describe('resolveCharacterMenuItemStates', () => {
     it('背景・グリッド・拡大・縮小・表示のリセット・全体を画面に収める・パネルを隠すは、どの状態でも押せる', () => {
         for (const characterState of allStates()) {
             const states = resolveCharacterMenuItemStates({ fileState: { loading: true, busy: true, canManage: false }, display: createDisplay(), characterState });
-            for (const id of ['background', 'grid', 'zoomIn', 'zoomOut', 'resetView', 'fitView', 'hidePanels']) {
+            for (const id of ['background', 'grid', 'characterAnchorLinks', 'zoomIn', 'zoomOut', 'resetView', 'fitView', 'hidePanels']) {
                 assert.equal(states[id].enabled, true, id);
             }
         }
     });
 
-    it('✓は、背景（黒）・グリッド・パネルを隠すだけが表示の状態に従い、ほかは偽', () => {
+    it('親のリンクは、commandを持たず（キー専用）、キーL・toggleCharacterAnchorLinks・✓あり・titleありで、表示の状態の値のとおり✓になる', () => {
+        const entry = CHARACTER_MENU_DEFINITIONS[2].entries.find((candidate) => candidate.kind === 'item' && candidate.id === 'characterAnchorLinks');
+        assert.equal(entry.command, null);
+        assert.equal(entry.keyLabel, 'L');
+        assert.equal(entry.keyAction, 'toggleCharacterAnchorLinks');
+        assert.equal(entry.checkable, true);
+        assert.equal(typeof entry.title, 'string');
+        const off = resolveCharacterMenuItemStates({ fileState: OPEN, display: createDisplay({ characterAnchorLinksVisible: false }), characterState: OPEN });
+        const on = resolveCharacterMenuItemStates({ fileState: OPEN, display: createDisplay({ characterAnchorLinksVisible: true }), characterState: OPEN });
+        assert.deepEqual(off.characterAnchorLinks, { enabled: true, checked: false });
+        assert.deepEqual(on.characterAnchorLinks, { enabled: true, checked: true });
+    });
+
+    it('✓は、背景（黒）・グリッド・パネルを隠す・親のリンクだけが表示の状態に従い、ほかは偽', () => {
         const off = resolveCharacterMenuItemStates({ fileState: OPEN, display: createDisplay(), characterState: OPEN });
         assert.deepEqual(Object.entries(off).filter(([, state]) => state.checked).map(([id]) => id), []);
         const on = resolveCharacterMenuItemStates({
             fileState: OPEN,
-            display: createDisplay({ darkBackground: true, gridVisible: true, floatWindowsVisible: false, outline: true, underlayVisible: true }),
+            display: createDisplay({ darkBackground: true, gridVisible: true, floatWindowsVisible: false, outline: true, underlayVisible: true, characterAnchorLinksVisible: true }),
             characterState: OPEN,
         });
-        assert.deepEqual(Object.entries(on).filter(([, state]) => state.checked).map(([id]) => id), ['background', 'grid', 'hidePanels']);
+        assert.deepEqual(Object.entries(on).filter(([, state]) => state.checked).map(([id]) => id), ['background', 'grid', 'characterAnchorLinks', 'hidePanels']);
     });
 
     it('引数を書き換えない', () => {

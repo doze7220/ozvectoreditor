@@ -362,6 +362,7 @@ const CHARACTER_KEY_TABLE = [
     { init: { code: 'KeyY', ctrlKey: true }, action: 'redo' },
     { init: { code: 'KeyX' }, action: 'toggleBackground' },
     { init: { code: 'KeyC' }, action: 'toggleGrid' },
+    { init: { code: 'KeyL' }, action: 'toggleCharacterAnchorLinks' },
     { init: { code: 'Tab' }, action: 'toggleFloatWindows' },
 ];
 
@@ -429,8 +430,24 @@ describe('KeyboardShortcuts keydown モードごとのキー', () => {
 
     it('ベクターのモードでは、キャラクターの表と同じキーも今のまま働く（両方のモードのエントリ）', () => {
         for (const { init, action } of CHARACTER_KEY_TABLE) {
+            if (action === 'toggleCharacterAnchorLinks') {
+                continue;
+            }
             const result = press({}, init, { mode: EDITOR_MODE.VECTOR });
             assert.deepEqual(result.calls, [action], JSON.stringify(init));
+        }
+    });
+
+    it('親のリンクのキー（L）はキャラクターのモードだけで働き、ベクターのモード・modeなしでは何も呼ばず、preventDefaultもしない', () => {
+        for (const gate of [undefined, {}, { mode: EDITOR_MODE.VECTOR }]) {
+            const result = press({}, { code: 'KeyL' }, gate);
+            assert.deepEqual(result.calls, [], JSON.stringify(gate));
+            assert.equal(result.prevented, false, JSON.stringify(gate));
+        }
+        for (const init of [{ code: 'KeyL', ctrlKey: true }, { code: 'KeyL', shiftKey: true }]) {
+            const result = press({}, init, { mode: EDITOR_MODE.CHARACTER });
+            assert.deepEqual(result.calls, [], JSON.stringify(init));
+            assert.equal(result.prevented, false, JSON.stringify(init));
         }
     });
 
@@ -457,7 +474,7 @@ describe('KeyboardShortcuts keydown モードごとのキー', () => {
     });
 
     it('コールバックの有無の検査は、modeのエントリの範囲で行う', () => {
-        const characterOnlyNames = ['isDragging', 'isCancelableDrag', 'setMode', 'resetView', 'zoomStep', 'cancel', 'selectAll', 'invertSelection', 'deleteSelection', 'duplicate', 'bringToFront', 'bringForward', 'sendBackward', 'sendToBack', 'nudgeSelection', 'flipHorizontal', 'flipVertical', 'undo', 'redo', 'toggleBackground', 'toggleGrid', 'toggleFloatWindows'];
+        const characterOnlyNames = ['isDragging', 'isCancelableDrag', 'setMode', 'resetView', 'zoomStep', 'cancel', 'selectAll', 'invertSelection', 'deleteSelection', 'duplicate', 'bringToFront', 'bringForward', 'sendBackward', 'sendToBack', 'nudgeSelection', 'flipHorizontal', 'flipVertical', 'undo', 'redo', 'toggleBackground', 'toggleGrid', 'toggleCharacterAnchorLinks', 'toggleFloatWindows'];
         const actions = Object.fromEntries(characterOnlyNames.map((name) => [name, () => true]));
         assert.doesNotThrow(() => new KeyboardShortcuts(actions, {}, { mode: EDITOR_MODE.CHARACTER }));
         const missingUndo = { ...actions, undo: undefined };

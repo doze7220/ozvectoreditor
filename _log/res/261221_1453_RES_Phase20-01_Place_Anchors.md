@@ -330,7 +330,7 @@
         *   `MenuItemRules`：`MenuItemFacts.display` の説明を、ベクターエディタのメニューが読む6つ（`characterAnchorLinksVisible` は読まない）に直す（設計8）。
         *   テスト：設計12の該当の項。見た目は発注者のテストプレイ。
 
-*   [ ] タスク8: 親のリンクの切り替え（`KeyboardShortcuts`・`CharacterMenuItemRules`・`main.js`）
+*   [x] タスク8: 親のリンクの切り替え（`KeyboardShortcuts`・`CharacterMenuItemRules`・`main.js`）
     *   **監査** : あり（キーの表・メニューの定義の変更）
     *   **対象ファイル** :
         *   `./js/core/KeyboardShortcuts.js` : 更新
@@ -429,7 +429,10 @@
 
 ### タスク8: 親のリンクの切り替え（`KeyboardShortcuts`・`CharacterMenuItemRules`・`main.js`）
 *   **作業内容** :
-    *   （未記入）
+    *   `KeyboardShortcuts`：キャラクターエディタだけの`L`（`modes: [EDITOR_MODE.CHARACTER]`・`toggleCharacterAnchorLinks`）を足し、`ShortcutActions`の typedef と`SHORTCUT_BINDINGS`のJSDocにKeyLの説明を足した。
+    *   `CharacterMenuItemRules`：`CHARACTER_ANCHOR_LINKS_ITEM`（`characterAnchorLinks`・親のリンク・`L`・`checkable`）を表示のメニューのグリッドの後に置き、`resolveCharacterMenuItemStates`で常に押せる・✓は`facts.display.characterAnchorLinksVisible === true`にした。`display`の型はこの側だけで広げ（`MenuItemRules`は変えない）、先頭の責務定義・メニュー定義のJSDocを直した。
+    *   `main.js`：`characterShortcutActions.toggleCharacterAnchorLinks`（`displayState.toggleCharacterAnchorLinks()`を呼んでtrue）と前のコメントの1行。メニューの状態は`displayState.getState()`をそのまま渡しており、購読は足していない。
+    *   テスト：`KeyboardShortcuts.keydown.test.js`（キャラクターの表に`L`・ベクター・modeなし・Ctrl/Shift付きでは働かない）、`CharacterMenuItemRules.test.js`（項目・順・✓・押せる）、`MenuItemRules.test.js`（キャラクターのキー付き項目の数を19）を更新。`node --test` は fail 0、`node tools/check-rules.js` は違反0。
 
 ### タスク9: パーツの一覧のアンカーの行の表示（`CharacterPartListPanel`・`index.html`）
 *   **作業内容** :
@@ -463,3 +466,4 @@
 *   **タスク5の注意**：アンカーのツールのボタンの絵は `data-sprite-icon="tool-character-anchor"` のスプライトが無ければ文字（⚓）のまま。目視で、ボタンを押すとカーソルが十字になり、キャンバスのクリックでパーツを選ぶ・引くが起きないこと（`Space`・中ボタンの画面の移動は効く）を確かめてほしい。`A` のキーはタスク6で足すので、この時点ではボタンでしか切り替わらない。アンカーのツールの間はホバー・クリックの選択は `OperationMode.SELECT` 限定のため働かない。`CursorSceneRules` の先頭の責務定義（import は `InputModes` のみ）は変わらない。
 *   **タスク6の注意**：置いたアンカーはタスク7まで画面に描かれない（中身に入り、取り消し・やり直しは効く）。`A`のキーはキャラクターエディタのときだけ働き、ベクターエディタの`A`（頂点の選択）は今のまま。ツールの切り替え後も選択は変わらないので、親にしたいパーツを選んでからアンカーのツールでクリックする。目視で、パーツを選んでクリックするとそのパーツが親になること（取り消し・やり直しで1件ずつ）を確かめてほしい。
 *   **タスク7の注意**：アンカーの色は橙（`#ff8c00`）・縁取りは濃い茶（`#2b1700`）・リンクは橙の75%の透明で決めた（目視で見え方を確かめ、変えるなら`index.html`の3行だけ）。点線のリンクは`displayState.isCharacterAnchorLinksVisible()`が真の間だけ出る（切り替えのキー`L`・メニューはタスク8で足すので、この時点では切り替える入口が無く常に出る）。`MenuItemRules`は`getState()`に増えた`characterAnchorLinksVisible`を読まないので判定は変えていない。
+*   **タスク8の注意**：`L`とメニュー「親のリンク」（表示のメニュー、グリッドの下）で点線を出す／隠す。✓は表示の状態から求めるので、メニューを開くたびに合う。目視で、`L`で点線が消える・出ること、ベクターエディタで`L`が何も起こさないことを確かめてほしい。親のリンクのメニューの項目はベクターエディタには出ない（`CHARACTER_MENU_DEFINITIONS`だけ）。`index.html`のボタン・title側の変更は無い。

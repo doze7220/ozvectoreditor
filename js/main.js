@@ -2042,6 +2042,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // キャラクターエディタのキーの実体。背景・グリッド・パネルを隠すはベクターエディタと同じ関数、ツール・拡大縮小・表示のリセットはCharacterViewWiring。
+    // toggleCharacterAnchorLinks（L）はキャラクターエディタだけで、アンカーから親への点線の表示（displayState）を切り替える。
     // 選択・複製・削除・重なり順・矢印キーの実体は、選択（selectAll・invertSelection・cancelの選択の解除）が characterInputTracker の口、
     // 複製・削除・重なり順・矢印キーが characterPartEditor の口（どちらも履歴・保存への記録はcharacterPartEditorだけが行い、選択だけの変化は記録しない）。
     // flipHorizontal・flipVerticalは、選んでいて表示しているパーツの反転（characterInputTracker.flipSelection。1枚は原点、複数は全体の外枠の中心。メニューも同じ経路）。
@@ -2094,6 +2095,11 @@ document.addEventListener('DOMContentLoaded', () => {
         redo: () => characterPartEditor.redo(),
         toggleBackground: shortcutActions.toggleBackground,
         toggleGrid: shortcutActions.toggleGrid,
+        // アンカーから親への点線の表示の切り替え（L。キャラクターエディタだけ。表示の状態を切り替えるだけで常にtrue。メニューの「親のリンク」と同じキー）
+        toggleCharacterAnchorLinks: () => {
+            displayState.toggleCharacterAnchorLinks();
+            return true;
+        },
         toggleFloatWindows: shortcutActions.toggleFloatWindows
     };
 

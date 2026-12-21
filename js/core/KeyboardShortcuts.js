@@ -106,6 +106,7 @@ const ShiftRule = Object.freeze({
  * @property {() => boolean} toggleOutline アウトライン表示を切り替える。表示の状態を切り替えるだけで常にtrue
  * @property {() => boolean} toggleBackground 背景の白/黒を切り替える。表示の状態を切り替えるだけで常にtrue
  * @property {() => boolean} toggleGrid グリッドの表示を切り替える。表示の状態を切り替えるだけで常にtrue
+ * @property {() => boolean} toggleCharacterAnchorLinks キャラクターエディタだけ（L）。アンカーから親への点線の表示を切り替える。表示の状態を切り替えるだけで常にtrue
  * @property {() => boolean} toggleUnderlay 下絵の表示を切り替える（B）。表示の状態を切り替えるだけで常にtrue
  * @property {() => boolean} toggleFloatWindows 左のツールバー・右のパネルの列・?devの確認用ウィンドウをまとめて隠す/出す。表示の状態を切り替えるだけで常にtrue
  * @property {() => boolean} startEyedropper スポイトの待ち受けを始める（I。左のツールバーのスポイトのボタンと同一経路）。
@@ -197,6 +198,7 @@ function worksInMode(binding, mode) {
  *   KeyUはU単体のみ（ctrl: false。「下絵」ツールを選ぶ）。Ctrl+Uは一致しない。
  *   KeyBはB単体のみ（ctrl: false。下絵の表示の切り替え）。Ctrl+Bは一致しない。
  *   KeyAはctrlの値でA単体（ctrl: false。ベクターエディタでは頂点の選択モードへの切り替え、キャラクターエディタではアンカーのツールへの切り替え＝`modes`で分かれる別のエントリ）とCtrl+A（ctrl: true。全選択）に排他的に分かれる（いずれもFORBIDDEN）。
+ *   KeyLはL単体のみ（ctrl: false・FORBIDDEN。キャラクターエディタだけ＝`modes`。アンカーから親への点線の表示の切り替え）。ベクターエディタでは働かない。Ctrl+L（ブラウザのアドレス欄）・Shift+Lは一致しない。
  *   KeyFはF単体のみ（ctrl: false・FORBIDDEN。塗りつぶしツールのモードへの切り替え）。Ctrl+F（ブラウザの検索）・Shift+Fは一致しない。
  *   KeyZのCtrl付きはShiftで取り消し・やり直しに分かれるが、Ctrlなしは単体（FORBIDDEN）のみでShift+Zは一致しない。
  *   KeyGはctrlの値でG単体（ctrl: false・FORBIDDEN。グラデーションのモードへの切り替え）とCtrl付きに分かれ、Ctrl付きはShiftの有無でCtrl+G（FORBIDDEN。フォルダにまとめる）とCtrl+Shift+G（REQUIRED。フォルダの解除）に排他的に分かれる（Shift+Gは一致しない）。
@@ -262,6 +264,7 @@ const SHORTCUT_BINDINGS = Object.freeze([
     { codes: ['KeyZ'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'toggleOutline' },
     { codes: ['KeyX'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: BOTH_MODES, action: 'toggleBackground' },
     { codes: ['KeyC'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: BOTH_MODES, action: 'toggleGrid' },
+    { codes: ['KeyL'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: [EDITOR_MODE.CHARACTER], action: 'toggleCharacterAnchorLinks' },
     { codes: ['KeyB'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'toggleUnderlay' },
     // 左のツールバー・右のパネルの列・?devの確認用ウィンドウをまとめて隠す/出す（キーリピートでは実行しない）
     { codes: ['Tab'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: BOTH_MODES, action: 'toggleFloatWindows' },

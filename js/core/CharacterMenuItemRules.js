@@ -1,5 +1,5 @@
 /**
- * 責務：キャラクターエディタのメニューの項目の定義（ベクターエディタと同じ項目の取り出しと、キャラクターエディタだけの項目：新規キャラクター・出力（JS）・出力（キャラクター一式・zip））と、項目ごとの押せる/押せない・✓の規則。
+ * 責務：キャラクターエディタのメニューの項目の定義（ベクターエディタと同じ項目の取り出しと、キャラクターエディタだけの項目：新規キャラクター・出力（JS）・出力（キャラクター一式・zip）・親のリンク）と、項目ごとの押せる/押せない・✓の規則。
  * 状態を持たず、DOMにも触れない。共通の項目は`MenuItemRules`の定義・規則から取り出し、名前・キー・`title`を書き写さない。`wiring/MenuBarWiring`（`itemSource`）・`main.js`から使う。
  */
 import { MENU_DEFINITIONS, isCanvasManageLocked, resolveMenuItemStates } from './MenuItemRules.js';
@@ -109,10 +109,26 @@ const EXPORT_CHARACTER_SET_ITEM = Object.freeze({
 });
 
 /**
+ * キャラクターエディタだけの項目「親のリンク」。アンカーから親（パーツの置いた点・原点）への点線を出す／隠す。キーは`L`（`KeyboardShortcuts`のキャラクターエディタだけのエントリ）。
+ * @type {Readonly<import('./MenuItemRules.js').MenuItemDefinition>}
+ */
+const CHARACTER_ANCHOR_LINKS_ITEM = Object.freeze({
+    kind: 'item',
+    id: 'characterAnchorLinks',
+    label: '親のリンク',
+    keyLabel: 'L',
+    keyAction: 'toggleCharacterAnchorLinks',
+    keyArg: undefined,
+    command: null,
+    checkable: true,
+    title: 'アンカーから親（パーツの置いた点・原点）への点線を出す／隠す',
+});
+
+/**
  * キャラクターエディタのメニューの定義（ファイル・編集・表示の順）。項目・区切りの並びはこの1か所。
  * ファイル：新規キャラクター・開く・（区切り）・出力（JS）・出力（キャラクター一式・zip）・開いているプロジェクトをzipで保存する・（区切り）・保存データをすべて消去する。編集：取り消し・やり直し・（区切り）・複製・削除・（区切り）・すべて選択・選択の反転・（区切り）・横に反転・縦に反転・（区切り）・最前面へ・前へ・後ろへ・最背面へ。
- * 表示：背景（黒）・グリッド・（区切り）・拡大・縮小・表示のリセット・全体を画面に収める・（区切り）・パネルを隠す。
- * 共通の項目は`MENU_DEFINITIONS`から`id`で取り出す（名前・キー・`title`は書き写さない）。新しく書く項目は`NEW_CHARACTER_ITEM`・`EXPORT_CHARACTER_ITEM`・`EXPORT_CHARACTER_SET_ITEM`の3つだけ。
+ * 表示：背景（黒）・グリッド・親のリンク・（区切り）・拡大・縮小・表示のリセット・全体を画面に収める・（区切り）・パネルを隠す。
+ * 共通の項目は`MENU_DEFINITIONS`から`id`で取り出す（名前・キー・`title`は書き写さない）。新しく書く項目は`NEW_CHARACTER_ITEM`・`EXPORT_CHARACTER_ITEM`・`EXPORT_CHARACTER_SET_ITEM`・`CHARACTER_ANCHOR_LINKS_ITEM`の4つだけ。
  *
  * 項目を足す手順（後の作業用）：
  * 1. ベクターエディタと同じ項目を使うなら、`pickMenu`の項目の指定の並びへ`MENU_DEFINITIONS`のidを足す（別のメニューにある項目は`fromMenu('path', 'bringToFront')`のように取り出し元のメニューを添える）。キャラクターエディタだけの項目なら、`NEW_CHARACTER_ITEM`と同じ形の定義を書いて、`pickMenu`の項目の指定へその定義をそのまま置く。
@@ -124,7 +140,7 @@ const EXPORT_CHARACTER_SET_ITEM = Object.freeze({
 export const CHARACTER_MENU_DEFINITIONS = Object.freeze([
     pickMenu('file', [NEW_CHARACTER_ITEM, 'openFile', null, EXPORT_CHARACTER_ITEM, EXPORT_CHARACTER_SET_ITEM, 'exportProjectZip', null, 'eraseSavedData']),
     pickMenu('edit', ['undo', 'redo', null, 'duplicate', 'delete', null, 'selectAll', 'invertSelection', null, 'flipHorizontal', 'flipVertical', null, ...fromMenu('path', 'bringToFront', 'bringForward', 'sendBackward', 'sendToBack')]),
-    pickMenu('view', ['background', 'grid', null, 'zoomIn', 'zoomOut', 'resetView', 'fitView', null, 'hidePanels']),
+    pickMenu('view', ['background', 'grid', CHARACTER_ANCHOR_LINKS_ITEM, null, 'zoomIn', 'zoomOut', 'resetView', 'fitView', null, 'hidePanels']),
 ]);
 
 /**
@@ -134,9 +150,10 @@ export const CHARACTER_MENU_DEFINITIONS = Object.freeze([
  * 開く・開いているプロジェクトをzipで保存するは、`resolveMenuItemStates`の判定に加えて、`characterState`が読み込み中・処理中でないとき押せる（キャラクター側の処理中に押せない）。開くは`MENU_DEFINITIONS`の`openFile`を取り出した項目で、キャラクターエディタでもキャラクターのファイル・キャンバスのファイルを開く。
  * 取り消し・やり直しは`history`（キャラクターのパーツの履歴）に従い、ベクターエディタの状態（作成途中の図形など）に左右されない。全体を画面に収めるは常に押せる。
  * 複製・削除は`parts.hasSelection`、重なり順の4つは`parts.canReorder`、横・縦に反転は`parts.canFlip`の各値に従う（`resolveMenuItemStates`の`canCopy`・`canDelete`・`canReorder`・`canTransform`へ渡して求める）。すべて選択・選択の反転は常に押せる（ベクターエディタと同じ）。
+ * 親のリンクは常に押せ、✓は`facts.display.characterAnchorLinksVisible === true`のとき。
  * 引数を書き換えない。
- * @param {{fileState: {loading: boolean, busy: boolean, canManage: boolean}, display: import('./MenuItemRules.js').MenuItemFacts['display'], characterState: {loading: boolean, busy: boolean, canManage: boolean, openCharacterId: (string|null)}, history: {canUndo: boolean, canRedo: boolean}, parts: {hasSelection: boolean, canFlip: boolean, canReorder: {bringToFront: boolean, bringForward: boolean, sendBackward: boolean, sendToBack: boolean}}}} facts
- *     `fileState`：`canvasFileOperations.getState()`の3つ（保存データをすべて消去するの判定）、`display`：`displayState.getState()`の6つ（✓）、`characterState`：`characterFileOperations.getState()`の`loading`・`busy`・`canManage`・`openCharacterId`の4つ（新規キャラクター・開く・出力（JS）・出力（キャラクター一式・zip）・開いているプロジェクトをzipで保存するの判定）、
+ * @param {{fileState: {loading: boolean, busy: boolean, canManage: boolean}, display: import('./MenuItemRules.js').MenuItemFacts['display'] & {characterAnchorLinksVisible: boolean},characterState: {loading: boolean, busy: boolean, canManage: boolean, openCharacterId: (string|null)}, history: {canUndo: boolean, canRedo: boolean}, parts: {hasSelection: boolean, canFlip: boolean, canReorder: {bringToFront: boolean, bringForward: boolean, sendBackward: boolean, sendToBack: boolean}}}} facts
+ *     `fileState`：`canvasFileOperations.getState()`の3つ（保存データをすべて消去するの判定）、`display`：`displayState.getState()`の7つ（6つは共通の項目、`characterAnchorLinksVisible`は親のリンクの✓）、`characterState`：`characterFileOperations.getState()`の`loading`・`busy`・`canManage`・`openCharacterId`の4つ（新規キャラクター・開く・出力（JS）・出力（キャラクター一式・zip）・開いているプロジェクトをzipで保存するの判定）、
  *     `history`：キャラクター専用の履歴の`canUndo()`・`canRedo()`（取り消し・やり直しの判定）、
  *     `parts`：`CharacterPartEditor.describeEditState()`の結果（複製・削除・重なり順・反転の判定。省くと全部押せない）
  * @returns {Object<string, import('./MenuItemRules.js').MenuItemState>} キャラクターエディタの全項目のidをキーにした新しいオブジェクト
@@ -165,6 +182,8 @@ export function resolveCharacterMenuItemStates(facts) {
                 states[entry.id] = { enabled: !isCanvasManageLocked(characterState), checked: false };
             } else if (entry.id === EXPORT_CHARACTER_ITEM.id || entry.id === EXPORT_CHARACTER_SET_ITEM.id) {
                 states[entry.id] = { enabled: !isListLocked(characterState) && hasOpenCharacter, checked: false };
+            } else if (entry.id === CHARACTER_ANCHOR_LINKS_ITEM.id) {
+                states[entry.id] = { enabled: true, checked: facts.display?.characterAnchorLinksVisible === true };
             } else if (entry.id === 'exportProjectZip' || entry.id === 'openFile') {
                 states[entry.id] = { enabled: commonStates[entry.id].enabled && !isListLocked(characterState), checked: false };
             } else {
