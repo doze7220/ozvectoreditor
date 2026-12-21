@@ -226,7 +226,6 @@
     *   `js/io/CharacterSerializer.js` に `readFileCharacterAnchor({ id, name, parentId, values })` を足した。`values` を `x`・`y`・`angle` だけ並べて `readCharacterAnchor` へ渡す（`parentId` が文字列ならそれだけを入れた `Set` を第2引数にして残す）。`values` がオブジェクトでなければ空として扱う。
     *   `CHARACTER_FORMAT_VERSION` の JSDoc の手順と typedef `CharacterAnchor` の「新しく作る所」に `readFileCharacterAnchor` を足した。
     *   `test/io/CharacterSerializer.characterAnchors.test.js` にテスト5件を足した。`node --test` は fail 0、`node tools/check-rules.js` は終了コード0。
-    *   （未記入）
 
 ### タスク2: キャラクターファイルへ `anchors` を書く（`CharacterModuleExporter` の組み立て）
 *   **作業内容** :
@@ -274,12 +273,20 @@
 
 ### タスク9: JSDoc の記載漏れの確認と作業レポートの完成
 *   **作業内容** :
-    *   `node tools/check-rules.js`（`jsdoc`・`header` を含む）が違反0件で合格。新規テスト3ファイルの先頭の責務定義、タスク1〜8の変更ソースの新しい名前（`characterAnchors`・`characterAnchor`、例外は `anchors` のキーのみ）を目視で確認した。記載漏れは無く、ソースの修正は無し。
+    *   `node tools/check-rules.js`（`jsdoc`・`header` を含む）が違反0件で合格。新規テスト3ファイルの先頭の責務定義、タスク1〜8の変更ソースの新しい名前（`characterAnchors`・`characterAnchor`、例外は `anchors` のキーのみ）を目視で確認した。この時点では記載漏れは無いとしたが、通しの監査で局所の変数 `readAnchor`・`issuedAnchors` の名前の決まり違反が見つかった（下の「通しの監査の指摘の修正」で直した）。
     *   4章の各タスクの欄はそろっている。2章「開発資料の更新予定」は実装の結果と一致しており追記不要。
 
 ### タスク10: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
 *   **作業内容** :
     *   `PROJECT_ARCHITECTURE.md` 2章「責務の持ち主」の3行を更新予定どおりに直した（`CharacterSerializer` の行に `readFileCharacterAnchor`、`CharacterAnchorRules` の行の括弧に「書き出し」、アンカーの並びを書く所の行に `createCharacterAnchorIdIssuer`）。1章・3章は変えない。`node tools/check-rules.js` 合格。
+
+### 通しの監査の指摘の修正
+*   **作業内容** :
+    *   `js/edit/CharacterImporter.js` の局所の変数 `readAnchor` を `fileCharacterAnchor` に改名した。
+    *   `js/edit/CharacterAnchorEditor.js` の局所の変数 `issuedAnchors` を `issuedCharacterAnchors` に改名した。
+    *   `js/edit/CharacterMarkRules.js` の指紋の JSDoc の「この作業の前に書き出した」を、何と同じかを書く言い方（アンカーの無いキャラクターは、アンカーを指紋に入れる前と同じ文字列になる）に直した。
+    *   タスク1の欄末尾の「（未記入）」の行を消し、タスク9の欄の記述を上に合わせて直した。
+    *   `node --test` と `node tools/check-rules.js` が合格。
 
 ## 5. 懸念事項・要確認ポイント
 *   **【要確認】「同じ名前のアンカーを捨てて数を知らせる」はファイルからは起きない**：`anchors` は名前をキーにしたオブジェクトなので、JSON のテキストに同じキーが2回あっても `JSON.parse` が後ろの値の1つにまとめ、読み取りには同じ名前の2つ目が届かない（数えられない）。本計画では、同じ名前の判定（`hasCharacterAnchorName`）は読み取りに残し、テストは「同じキーが2回あるテキストは1つ（後ろの値）になり数えない」を確かめる形にした（REQ 要件5の「同じ名前のアンカーを捨てて数を知らせること」は、この形に読み替えている）。数える必要があるなら、JSON を自前で読む・形を並びにする等の別の判断が要る。

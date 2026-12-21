@@ -296,13 +296,13 @@ export class CharacterImporter {
             return characterAnchors;
         }
         const issue = this.#characterAnchorEditor.createCharacterAnchorIdIssuer(parts);
-        for (const readAnchor of read.characterAnchors) {
-            const parentId = Number.isInteger(readAnchor.parentPartIndex) ? (newPartIds[readAnchor.parentPartIndex] ?? null) : null;
+        for (const fileCharacterAnchor of read.characterAnchors) {
+            const parentId = Number.isInteger(fileCharacterAnchor.parentPartIndex) ? (newPartIds[fileCharacterAnchor.parentPartIndex] ?? null) : null;
             const characterAnchor = this.#readFileCharacterAnchor({
                 id: issue(),
-                name: readAnchor.name,
+                name: fileCharacterAnchor.name,
                 parentId,
-                values: parentId === null ? readAnchor.world : readAnchor.local
+                values: parentId === null ? fileCharacterAnchor.world : fileCharacterAnchor.local
             });
             if (characterAnchor !== null) {
                 characterAnchors.push(characterAnchor);

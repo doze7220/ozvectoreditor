@@ -467,10 +467,10 @@ export class CharacterAnchorEditor {
      * @returns {() => string} 新しい識別子を発行する関数
      */
     createCharacterAnchorIdIssuer(parts) {
-        const issuedAnchors = [];
+        const issuedCharacterAnchors = [];
         return () => {
-            const id = this.#issueCharacterAnchorId(parts, issuedAnchors);
-            issuedAnchors.push({ id });
+            const id = this.#issueCharacterAnchorId(parts, issuedCharacterAnchors);
+            issuedCharacterAnchors.push({ id });
             return id;
         };
     }
