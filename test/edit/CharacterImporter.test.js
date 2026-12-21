@@ -4,7 +4,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { CharacterImporter } from '../../js/edit/CharacterImporter.js';
-import { readFilePart, createEmptyDocument } from '../../js/io/CharacterSerializer.js';
+import { readFilePart, readFileCharacterAnchor, createEmptyDocument } from '../../js/io/CharacterSerializer.js';
 import { DocumentFileIO, toCanvasNameKey } from '../../js/io/DocumentFileIO.js';
 
 const VALUES = { name: null, visible: true, x: 1, y: 2, rotation: 0, scaleX: 1, scaleY: 1, flipX: false, flipY: false };
@@ -74,9 +74,10 @@ function setup(options = {}) {
     };
     const importer = new CharacterImporter({
         characterLibrary, canvasLink, partEditor, marks,
+        characterAnchorEditor: { createCharacterAnchorIdIssuer: () => () => 'anchor-fake' },
         fileIO: new DocumentFileIO(),
         toNameKey: toCanvasNameKey,
-        readFilePart, createEmptyDocument,
+        readFilePart, readFileCharacterAnchor, createEmptyDocument,
         switchToCharacter: () => {
             calls.switched += 1;
             if (options.switchError) throw new Error('switch');
@@ -113,7 +114,7 @@ describe('CharacterImporter importCharacter ぶつかりの答え', () => {
         });
         assert.equal(calls.create.length, 0);
         assert.equal(calls.overwrite[0].id, 'old-1');
-        assert.deepEqual({ ...outcome, missingPartNames: undefined }, { status: 'imported', id: 'old-1', name: 'hero', overwritten: true, missingPartNames: undefined, droppedCount: 0 });
+        assert.deepEqual({ ...outcome, missingPartNames: undefined }, { status: 'imported', id: 'old-1', name: 'hero', overwritten: true, missingPartNames: undefined, droppedCount: 0, droppedCharacterAnchorCount: 0 });
     });
 
     it('［リネーム］は答えの名前で確かめ直して作る', async () => {

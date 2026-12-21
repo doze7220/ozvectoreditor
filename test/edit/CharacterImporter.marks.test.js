@@ -92,8 +92,9 @@ async function setup(options = {}) {
     });
     const importer = new CharacterImporter({
         characterLibrary: library, canvasLink: link, partEditor: editor, marks,
+        characterAnchorEditor: { createCharacterAnchorIdIssuer: () => () => 'anchor-fake' },
         fileIO: new DocumentFileIO(), toNameKey: toCanvasNameKey,
-        readFilePart: serializer.readFilePart, createEmptyDocument: serializer.createEmptyDocument,
+        readFilePart: serializer.readFilePart, readFileCharacterAnchor: serializer.readFileCharacterAnchor, createEmptyDocument: serializer.createEmptyDocument,
         switchToCharacter: () => {}
     });
     /**

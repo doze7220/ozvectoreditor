@@ -1884,10 +1884,12 @@ document.addEventListener('DOMContentLoaded', () => {
         characterLibrary,
         canvasLink: characterCanvasLink,
         partEditor: characterPartEditor,
+        characterAnchorEditor,
         marks: characterExportMarks,
         fileIO: documentFileIO,
         toNameKey: toCanvasNameKey,
         readFilePart: CharacterSerializer.readFilePart,
+        readFileCharacterAnchor: CharacterSerializer.readFileCharacterAnchor,
         createEmptyDocument: CharacterSerializer.createEmptyDocument,
         switchToCharacter: () => editorModeWiring.switchTo(EDITOR_MODE.CHARACTER)
     });

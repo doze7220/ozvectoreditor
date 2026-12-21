@@ -1,12 +1,13 @@
 /**
- * 責務：キャラクターファイルから読んだデータで、キャラクターを作る・上書きする手順（名前のぶつかり・パーツのつなぎ先と見つからないパーツ・パーツの値の読み取り・印の控え）と、
+ * 責務：キャラクターファイルから読んだデータで、キャラクターを作る・上書きする手順（名前のぶつかり・パーツのつなぎ先と見つからないパーツ・パーツとアンカー（親の番号の対応・識別子の発行）の値の読み取り・印の控え）と、
  * 読み込んだキャラクターを開いて処理中の後にキャラクターエディタを出す手順を担う。DOM・形式を知らず、import は `CharacterCanvasRules` だけ（ほかは注入）。
  */
 import { resolveImportedPartLinks } from './CharacterCanvasRules.js';
 
 /**
  * 読み込みの結果。
- * @typedef {{status: 'imported', id: string, name: string, overwritten: boolean, missingPartNames: string[], droppedCount: number}
+ * `droppedCharacterAnchorCount` は読み取りで読めずに捨てたアンカーの数（読み取りの結果のまま。無ければ0）。
+ * @typedef {{status: 'imported', id: string, name: string, overwritten: boolean, missingPartNames: string[], droppedCount: number, droppedCharacterAnchorCount: number}
  *   | {status: 'canceled'} | {status: 'unavailable'} | {status: 'saveFailed'}} CharacterImportOutcome
  */
 
@@ -29,6 +30,12 @@ import { resolveImportedPartLinks } from './CharacterCanvasRules.js';
  *   - つなぎ先は名前が決まった後に求める（`CharacterCanvasRules.resolveImportedPartLinks`。同じドロップで読み込んだキャンバスを優先し、無ければ開いているプロジェクトの同じ名前のキャンバス）。
  *   - 見つからないパーツは、`canvasName` はファイルの値のまま、`canvasId` は新しい識別子（`partEditor.createPartIdIssuer`。どのキャンバスも指さない）にする。
  *     後から同じ名前のキャンバスができれば `CharacterCanvasLink.linkMissingParts` がつなぐ。パーツの値は解釈せず `readFilePart` に任せる（範囲・既定の値は持たない）。
+ *
+ * ■ アンカー
+ *   - 読み取ったアンカー（`read.characterAnchors`。配列でなければ空）を、読み取りの結果の並びの順に中身の `anchors` へ入れる（上書きでも上書き前のアンカーは残らない）。
+ *   - 親は、読み取りの結果のパーツの番号（`parentPartIndex`）→ 新しいパーツの識別子の対応で決める（読めずに捨てたパーツは `null`）。見つかれば相対の値（`local`）、
+ *     見つからなければ原点の子にして `world`（キャラ全体の値）を相対の値として読む。値の選び方・範囲・既定の値は `readFileCharacterAnchor` に任せる（持たない）。
+ *   - 識別子は `characterAnchorEditor.createCharacterAnchorIdIssuer`（新しいパーツの並びを渡す）で振る。形は知らない。
  *
  * ■ 失敗の扱い
  *   - キャラクターの保存先が使えない → `'unavailable'`／一覧の読み込み中・処理中・書き込みの失敗・予期しない例外（`console.warn`） → `'saveFailed'`。reject しない。
@@ -73,6 +80,12 @@ export class CharacterImporter {
     #readFilePart;
 
     /** @type {Function} */
+    #readFileCharacterAnchor;
+
+    /** @type {Object} */
+    #characterAnchorEditor;
+
+    /** @type {Function} */
     #createEmptyDocument;
 
     /** @type {() => *} */
@@ -89,14 +102,18 @@ export class CharacterImporter {
      * @param {Object} deps.characterLibrary - `CharacterLibrary`（`getState`・`checkNewCharacterName`・`createCharacterFromFile`・`overwriteCharacterFromFile`・`openCharacter`・`listDocuments`）
      * @param {Object} deps.canvasLink - `CharacterCanvasLink`（`listProjectCanvases`）
      * @param {Object} deps.partEditor - `CharacterPartEditor`（`createPartIdIssuer`・`syncCanvasNames`・`handleDocumentReplaced`）
+     * @param {Object} deps.characterAnchorEditor - `CharacterAnchorEditor`（使う口は `createCharacterAnchorIdIssuer` だけ）
      * @param {Object} deps.marks - `CharacterExportMarks`（`markExported`）
      * @param {Object} deps.fileIO - `io/DocumentFileIO`（`toCharacterName`）
      * @param {(name: string) => string} deps.toNameKey - 名前を比べる元へ直す関数
      * @param {Function} deps.readFilePart - `io/CharacterSerializer.readFilePart`
+     * @param {Function} deps.readFileCharacterAnchor - `io/CharacterSerializer.readFileCharacterAnchor`
      * @param {Function} deps.createEmptyDocument - `io/CharacterSerializer.createEmptyDocument`
      * @param {() => *} deps.switchToCharacter - キャラクターエディタへ切り替える（`EditorModeWiring.switchTo` を包んだ物）
      */
-    constructor({ characterLibrary, canvasLink, partEditor, marks, fileIO, toNameKey, readFilePart, createEmptyDocument, switchToCharacter }) {
+    constructor({ characterLibrary, canvasLink, partEditor, characterAnchorEditor, marks, fileIO, toNameKey, readFilePart, readFileCharacterAnchor, createEmptyDocument, switchToCharacter }) {
+        this.#characterAnchorEditor = characterAnchorEditor;
+        this.#readFileCharacterAnchor = readFileCharacterAnchor;
         this.#characterLibrary = characterLibrary;
         this.#canvasLink = canvasLink;
         this.#partEditor = partEditor;
@@ -113,7 +130,7 @@ export class CharacterImporter {
      * `resolveConflict(check)` の約束：`check` は `checkNewCharacterName` の結果で、`Promise<CharacterConflictAnswer>` を返す（小窓・欄は呼ぶ側が持つ。例外は［キャンセル］扱い）。
      * @param {Object} args
      * @param {string} args.fileName - ファイル名（キャラクターの名前を求める元）
-     * @param {{parts: Array<{canvasName: string, values: *}>, droppedCount: number}} args.read - 読み取った中身（`CharacterModuleReadResult` の `'ok'`）
+     * @param {{parts: Array<{canvasName: string, values: *}>, droppedCount: number, characterAnchors?: Array<Object>, droppedCharacterAnchorCount?: number}} args.read - 読み取った中身（`CharacterModuleReadResult` の `'ok'`。アンカーの2項目が無い前の形でも動く）
      * @param {Array<{fileCanvasName: string, id: string}>} [args.loadedCanvases] - 同じドロップで読み込めたキャンバス（`fileCanvasName` はファイルから求めた名前でリネームの前の物）
      * @param {(check: {name: string, conflict: {id: string, name: string}, projectName: string, suggestion: (string|null)}) => Promise<CharacterConflictAnswer>} args.resolveConflict - 名前がぶつかったときの答えを求める関数
      * @returns {Promise<CharacterImportOutcome>}
@@ -174,7 +191,8 @@ export class CharacterImporter {
             if (overwritten || name === nameFromFile) {
                 this.#markImported(id);
             }
-            return { status: 'imported', id, name, overwritten, missingPartNames, droppedCount: read.droppedCount };
+            const droppedCharacterAnchorCount = typeof read.droppedCharacterAnchorCount === 'number' ? read.droppedCharacterAnchorCount : 0;
+            return { status: 'imported', id, name, overwritten, missingPartNames, droppedCount: read.droppedCount, droppedCharacterAnchorCount };
         } catch (error) {
             console.warn('CharacterImporter: キャラクターファイルを読み込む処理で予期しないエラーが発生しました。', error);
             return { status: 'saveFailed' };
@@ -224,7 +242,7 @@ export class CharacterImporter {
 
     /**
      * 読み取ったパーツから、キャラクターの中身と見つからないパーツの名前を組み立てる。
-     * @param {{parts: Array<{canvasName: string, values: *}>}} read - 読み取った中身
+     * @param {{parts: Array<{canvasName: string, values: *}>, characterAnchors?: Array<Object>}} read - 読み取った中身
      * @param {Array<{fileCanvasName: string, id: string}>} loadedCanvases - 同じドロップで読み込めたキャンバス
      * @returns {{document: Object, missingPartNames: string[]}}
      */
@@ -238,6 +256,8 @@ export class CharacterImporter {
         const issue = this.#partEditor.createPartIdIssuer();
         const parts = [];
         const missingPartNames = [];
+        /** 読み取りの結果の `parts` の番号 → 新しいパーツの識別子（読めずに捨てた物は `null`） */
+        const newPartIds = [];
         read.parts.forEach((filePart, index) => {
             const link = links[index];
             const part = this.#readFilePart({
@@ -247,14 +267,48 @@ export class CharacterImporter {
                 values: filePart.values
             });
             if (part === null) {
+                newPartIds.push(null);
                 return;
             }
+            newPartIds.push(part.id);
             parts.push(part);
             if (!link) {
                 missingPartNames.push(part.name ?? filePart.canvasName);
             }
         });
-        return { document: { ...this.#createEmptyDocument(), parts }, missingPartNames };
+        const characterAnchors = this.#buildCharacterAnchors(read, parts, newPartIds);
+        return { document: { ...this.#createEmptyDocument(), parts, anchors: characterAnchors }, missingPartNames };
+    }
+
+    /**
+     * 読み取ったアンカーから、キャラクターの中身のアンカーの並びを組み立てる（読み取りの結果の並びの順）。
+     * 親は `parentPartIndex`（読み取りの結果の `parts` の番号）を `newPartIds` で新しいパーツの識別子に直す。見つかれば相対の値（`local`）、
+     * 見つからなければ（番号でない・範囲の外・`null`・パーツが読めずに捨てられた）原点の子として `world` を相対の値にする。値の読み取りは `readFileCharacterAnchor` に任せる。
+     * 識別子は新しいパーツの並びを渡して発行し、パーツの識別子ともほかのアンカーとも重ならない。`read.characterAnchors` が配列でなければ空。
+     * @param {{characterAnchors?: *}} read - 読み取った中身
+     * @param {Array<{id: string}>} parts - 読み込む新しいパーツ
+     * @param {Array<string|null>} newPartIds - 読み取りの結果の `parts` の番号 → 新しいパーツの識別子
+     * @returns {Object[]} アンカーの並び
+     */
+    #buildCharacterAnchors(read, parts, newPartIds) {
+        const characterAnchors = [];
+        if (!Array.isArray(read.characterAnchors)) {
+            return characterAnchors;
+        }
+        const issue = this.#characterAnchorEditor.createCharacterAnchorIdIssuer(parts);
+        for (const readAnchor of read.characterAnchors) {
+            const parentId = Number.isInteger(readAnchor.parentPartIndex) ? (newPartIds[readAnchor.parentPartIndex] ?? null) : null;
+            const characterAnchor = this.#readFileCharacterAnchor({
+                id: issue(),
+                name: readAnchor.name,
+                parentId,
+                values: parentId === null ? readAnchor.world : readAnchor.local
+            });
+            if (characterAnchor !== null) {
+                characterAnchors.push(characterAnchor);
+            }
+        }
+        return characterAnchors;
     }
 
     /**

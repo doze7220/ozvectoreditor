@@ -7,7 +7,7 @@ import { CharacterImporter } from '../../js/edit/CharacterImporter.js';
 import { assembleCharacterModuleParts } from '../../js/edit/CharacterExportRules.js';
 import { CharacterModuleExporter } from '../../js/io/CharacterModuleExporter.js';
 import { FileContentReader } from '../../js/io/FileContentReader.js';
-import { createPart, readFilePart, createEmptyDocument, readRecord } from '../../js/io/CharacterSerializer.js';
+import { createPart, readFilePart, readFileCharacterAnchor, createEmptyDocument, readRecord } from '../../js/io/CharacterSerializer.js';
 import { DocumentFileIO, toCanvasNameKey } from '../../js/io/DocumentFileIO.js';
 
 const CANVASES = [{ id: 'cv-1', name: '腕' }, { id: 'cv-2', name: 'Leg' }];
@@ -64,10 +64,12 @@ function setup(canvases) {
         },
         canvasLink: { listProjectCanvases: () => canvases },
         partEditor: { createPartIdIssuer: () => () => `gen-${++seq}`, syncCanvasNames: () => {}, handleDocumentReplaced: () => {} },
+        characterAnchorEditor: { createCharacterAnchorIdIssuer: () => () => 'anchor-fake' },
         marks: { markExported: () => {} },
         fileIO: new DocumentFileIO(),
         toNameKey: toCanvasNameKey,
         readFilePart,
+        readFileCharacterAnchor,
         createEmptyDocument,
         switchToCharacter: () => {}
     });

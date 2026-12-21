@@ -167,7 +167,7 @@
         *   設計2の `createCharacterAnchorIdIssuer(parts)` を足す（JSDoc：使い手は `CharacterImporter`・`parts` の識別子とこれまでに出した物と重ならない・形は `#issueCharacterAnchorId` に閉じる・今のアンカーの並びは見ない（呼ぶ側が新しい中身に使う））。`#issueCharacterAnchorId` の JSDoc の使い手と、先頭の責務定義に「ファイルから読んだアンカーの識別子の発行の口」を足す。
         *   テスト：何度呼んでも重ならない、渡したパーツの識別子と重ならない、今の置く・複製の識別子の形と同じ形で始まる（形の文字列を書き写さず、置いたアンカーの識別子の接頭辞と比べる）、別々に作った関数でもそれぞれ動く。
 
-*   [ ] タスク6: 読み込みの手順でアンカーを作る（`CharacterImporter`・`main.js`）
+*   [x] タスク6: 読み込みの手順でアンカーを作る（`CharacterImporter`・`main.js`）
     *   **監査** : あり（読み込みの手順の変更・注入の追加）
     *   **対象ファイル** :
         *   `./js/edit/CharacterImporter.js` :（更新）
@@ -255,7 +255,10 @@
 
 ### タスク6: 読み込みの手順でアンカーを作る（`CharacterImporter`・`main.js`）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/edit/CharacterImporter.js`：注入 `characterAnchorEditor`・`readFileCharacterAnchor` を受け、`#buildDocument` で「読み取りの結果の番号 → 新しいパーツの識別子（捨てた物は `null`）」の並び `newPartIds` を作り、新設の `#buildCharacterAnchors` でアンカーを読んで中身の `anchors` に入れる（親が見つかれば `local`、見つからなければ `world` を相対の値にして、`parentId` は識別子か `null`。識別子は `createCharacterAnchorIdIssuer(parts)`）。結果 `'imported'` に `droppedCharacterAnchorCount`（数でなければ0）を足した。先頭の責務定義・クラスの JSDoc（■ アンカー）・typedef・`importCharacter` の `read` の型を直した。
+    *   `js/main.js`：`CharacterImporter` の注入に `characterAnchorEditor`・`readFileCharacterAnchor` の2行を足した。
+    *   テスト：`CharacterImporter.test.js`・`.roundtrip.test.js`・`.marks.test.js` の偽の依存を直し（`.test.js` の結果の期待に `droppedCharacterAnchorCount: 0`）、新規 `CharacterImporter.characterAnchors.test.js` に9件（往復・再書き出し・番号のずれ・親が見つからない・壊れた値・名前の合わないアンカー・`anchors` 無し・上書き・識別子と `readRecord`）。`node --test` fail 0、`check-rules` 終了コード0。
+    *   `readFileCharacterAnchor` が `null` を返したアンカー（`id`・`name` が空でない文字列でない場合。名前は読み取りで検査済みなので通常起きない）は、数えずに読まない。
 
 ### タスク7: 読めずに捨てたアンカーの知らせ（`CharacterFileOperations`・`CharacterPalette`）
 *   **作業内容** :
