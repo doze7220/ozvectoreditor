@@ -42,6 +42,18 @@ const OUTLINE_LINE_WIDTH_PX = 3.5;
 const LINK_LINE_WIDTH_PX = 1;
 
 /**
+ * ホバーのアンカーの強調の線の太さ（画面上のpx。縁取りより太くし、先に描いて外側に縁を出す）。
+ * @type {number}
+ */
+const HOVER_LINE_WIDTH_PX = 7;
+
+/**
+ * 選んでいるアンカーの印・矢印の線の太さ（画面上のpx。ほかの印の線より少し太い）。
+ * @type {number}
+ */
+const SELECTED_LINE_WIDTH_PX = 2.5;
+
+/**
  * 親のリンクの点線の刻み（画面上のpx。線の長さ・すき間）。
  * @type {Array<number>}
  */
@@ -51,14 +63,17 @@ const LINK_DASH_PX = [4, 4];
  * 描く材料。
  * @typedef {Object} CharacterAnchorDrawOptions
  * @property {number} viewScale - ビューの倍率（大きさ・太さ・破線の刻みを画面上一定にするため）
- * @property {{mark: string, outline: string, link: string}} colors - 印・矢印の色、縁取りの色、親のリンクの色（CSSの色の文字列。正本は`index.html`の配色の定義）
+ * @property {{mark: string, outline: string, link: string, selected?: string, hover?: string}} colors - 印・矢印の色、縁取りの色、親のリンクの色、選んでいるアンカーの色、ホバーの縁取りの色（CSSの色の文字列。正本は`index.html`の配色の定義。`selected`・`hover`は省くと強調しない）
  * @property {boolean} showLinks - 親のリンクの点線を描くか
+ * @property {string|null} [selectedCharacterAnchorId] - 選んでいるアンカーの識別子（省く・`null`は強調なし）
+ * @property {string|null} [hoveredCharacterAnchorId] - ホバーしているアンカーの識別子（省く・`null`は強調なし）
  */
 
 /**
  * アンカーの印を描く。`showLinks`なら先に、各印から親のリンクの先（`linkX`・`linkY`）への細い点線を描く。
  * 各印は、中心の小さな円と、その点から`toCharacterAnchorDirection(angle)`の向きへの線と、先の2本の返しだけの塗らない矢印。
  * 先に縁取り（`colors.outline`の太い線）、上に`colors.mark`の細い線で同じ形を描く。大きさ・太さ・破線の刻みは画面上一定（`÷ viewScale`）。
+ * ホバーのアンカーは先に`colors.hover`の太い線（画面上7px）で同じ形を描いて強調し、選んでいるアンカーの印・矢印は`colors.selected`の少し太い線（画面上2.5px）で描く。
  * 位置・向き・リンクの先は渡された値のまま使い、ここで求め直さない。呼ぶ前後で`ctx`の変換・線の設定は変わらない（`save`と`restore`が対）。
  * @param {CanvasRenderingContext2D} ctx - 描画先（描画変換はワールド座標＝キャラクターの座標に設定済み）
  * @param {Array<{id: string, x: number, y: number, angle: number, linkX: number, linkY: number}>} marks - 描く印（`CharacterAnchorRules.listCharacterAnchorMarks`の結果）
@@ -66,7 +81,7 @@ const LINK_DASH_PX = [4, 4];
  * @returns {void}
  */
 export function drawCharacterAnchors(ctx, marks, options) {
-    const { viewScale, colors, showLinks } = options;
+    const { viewScale, colors, showLinks, selectedCharacterAnchorId = null, hoveredCharacterAnchorId = null } = options;
     ctx.save();
     if (showLinks) {
         ctx.strokeStyle = colors.link;
@@ -82,11 +97,17 @@ export function drawCharacterAnchors(ctx, marks, options) {
     ctx.setLineDash([]);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
+    if (hoveredCharacterAnchorId !== null && colors.hover !== undefined) {
+        for (const mark of marks) {
+            if (mark.id === hoveredCharacterAnchorId) strokeMarkShape(ctx, mark, viewScale, colors.hover, HOVER_LINE_WIDTH_PX);
+        }
+    }
     for (const mark of marks) {
         strokeMarkShape(ctx, mark, viewScale, colors.outline, OUTLINE_LINE_WIDTH_PX);
     }
     for (const mark of marks) {
-        strokeMarkShape(ctx, mark, viewScale, colors.mark, MARK_LINE_WIDTH_PX);
+        const isSelected = selectedCharacterAnchorId !== null && mark.id === selectedCharacterAnchorId && colors.selected !== undefined;
+        strokeMarkShape(ctx, mark, viewScale, isSelected ? colors.selected : colors.mark, isSelected ? SELECTED_LINE_WIDTH_PX : MARK_LINE_WIDTH_PX);
     }
     ctx.restore();
 }

@@ -116,3 +116,37 @@ describe('drawCharacterAnchors ctxの後始末', () => {
         assert.equal(ctx.calls[ctx.calls.length - 1].name, 'restore');
     });
 });
+
+describe('drawCharacterAnchors 選んでいる・ホバーの強調', () => {
+    const HIGHLIGHT_COLORS = { ...COLORS, selected: '#selected', hover: '#hover' };
+
+    it('ホバーのアンカーは先に太い線（画面上7px）で同じ形を描く', () => {
+        const ctx = createFakeCtx();
+        drawCharacterAnchors(ctx, [mark({ id: 'a1' }), mark({ id: 'a2' })], { viewScale: 2, colors: HIGHLIGHT_COLORS, showLinks: false, hoveredCharacterAnchorId: 'a2' });
+        const strokes = callsOf(ctx, 'stroke');
+        assert.equal(strokes.length, 5);
+        assert.equal(strokes[0].strokeStyle, '#hover');
+        assert.equal(strokes[0].lineWidth, 3.5);
+        assert.equal(strokes[1].strokeStyle, '#outline');
+    });
+
+    it('選んでいるアンカーの印・矢印は選択の色の少し太い線（画面上2.5px）、ほかは今のまま', () => {
+        const ctx = createFakeCtx();
+        drawCharacterAnchors(ctx, [mark({ id: 'a1' }), mark({ id: 'a2' })], { viewScale: 1, colors: HIGHLIGHT_COLORS, showLinks: false, selectedCharacterAnchorId: 'a2' });
+        const strokes = callsOf(ctx, 'stroke');
+        assert.equal(strokes.length, 4);
+        assert.equal(strokes[2].strokeStyle, '#mark');
+        assert.equal(strokes[2].lineWidth, 1.5);
+        assert.equal(strokes[3].strokeStyle, '#selected');
+        assert.equal(strokes[3].lineWidth, 2.5);
+        assert.ok(strokes[1].lineWidth > strokes[3].lineWidth);
+    });
+
+    it('識別子を省く・nullなら強調しない（今の見た目）', () => {
+        const ctx = createFakeCtx();
+        drawCharacterAnchors(ctx, [mark()], { viewScale: 1, colors: HIGHLIGHT_COLORS, showLinks: false, selectedCharacterAnchorId: null, hoveredCharacterAnchorId: null });
+        const strokes = callsOf(ctx, 'stroke');
+        assert.equal(strokes.length, 2);
+        assert.equal(strokes[1].strokeStyle, '#mark');
+    });
+});

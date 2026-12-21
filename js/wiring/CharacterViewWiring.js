@@ -41,7 +41,7 @@ const NO_CHARACTER_LABEL = '（キャラクターなし）';
  *   アンカーの印の位置・向き・親のリンクの先は、`listCharacterAnchorMarks`に`characterAnchorEditor.getCharacterAnchors()`と`partEditor.getParts()`（引く間の並び）を渡して求める。親のリンクを描くかは`displayState.isCharacterAnchorLinksVisible()`。
  *   変形の外枠とハンドルは`render`の`scaleFrame`で渡し、`CanvasManager`が描く（`collectPartTransformFrame`と`inputTracker.getRotationDragView()`を`resolvePartTransformFrameView`に通す。ここでは組み立てない）。
  *   範囲選択の矩形（`selection.getMarqueeRect()`）は`render`の`selectionRect`で渡し、最前面に`CanvasManager`が描く。
- *   描き直すきっかけは、パーツの変更（`partEditor.onChange`。変形のドラッグの途中を含む）・絵の控えの変化（`artCache.onChange`）・選択の変化（`selection.onChange`）・ツールの切り替え（`inputTracker.onModeChange`）・キャラクターの一覧の変化・表示の変換などの既存の購読。
+ *   描き直すきっかけは、パーツの変更（`partEditor.onChange`。変形のドラッグの途中を含む）・アンカーの引く間の並びの変化（`characterAnchorEditor.onChange`）・絵の控えの変化（`artCache.onChange`）・選択の変化（`selection.onChange`）・ツールの切り替え（`inputTracker.onModeChange`）・キャラクターの一覧の変化・表示の変換などの既存の購読。
  * - 選んでいるパーツの大きさ（`#character-selection-size-readout`）：選んでいて表示しているパーツの線を含む外枠の和（`computePartsBounds`）を`formatSizeReadout`で出す。無ければ`W: —  H: —`。同期のきっかけは選択・パーツ・絵の控えの変化。
  *   パーツの値・絵の控えの形の持ち主は`io/CharacterSerializer`の`CharacterPart`・`core/CanvasArtRules`の`CanvasArt`。ここでは型を写さない。
  * - `fitView()`：表示するパーツの外枠の和（`computePartsBounds`）を`computeFitView`で収める。パーツが無い（外枠が`null`）ときは何もしない。余白などは`ViewFitRules`が持つ。
@@ -87,9 +87,9 @@ export class CharacterViewWiring {
     #selection;
     /** @type {{selectionFrame: string, markHover: string}} 選択の枠・印のホバーの色 */
     #partOverlayColors;
-    /** @type {{getCharacterAnchors: function(): Array<Object>}} アンカーの並びの照会（`CharacterAnchorEditor`）。要素の形の持ち主は`io/CharacterSerializer`の`CharacterAnchor`（表の都合で型参照しない） */
+    /** @type {{getCharacterAnchors: function(): Array<Object>, onChange: function(function(): void): void}} アンカーの並びの照会と変化の購読（`CharacterAnchorEditor`）。要素の形の持ち主は`io/CharacterSerializer`の`CharacterAnchor`（表の都合で型参照しない） */
     #characterAnchorEditor;
-    /** @type {{mark: string, outline: string, link: string}} アンカーの印・縁取り・親のリンクの色 */
+    /** @type {{mark: string, outline: string, link: string, selected: string, hover: string}} アンカーの印・縁取り・親のリンク・選んでいるアンカー・ホバーの縁取りの色 */
     #characterAnchorColors;
     /** @type {Array<Object>|null} 引いている間の薄い絵のパーツの並び（`null`は出さない）。形の持ち主は`io/CharacterSerializer`の`CharacterPart`（表の都合で型参照しない）。保存・履歴に入れない */
     #placementPreview = null;
@@ -126,10 +126,10 @@ export class CharacterViewWiring {
      * @param {function(Object): ({minX: number, minY: number, maxX: number, maxY: number}|null)} deps.measureShapeBounds 図形 → 線を含む外枠（`shapeExtentReader.getShapeBounds`）
      * @param {function(Object): ({minX: number, minY: number, maxX: number, maxY: number}|null)} deps.measureGroupBounds 描く単位（`group`）→ 線を含む外枠（`shapeExtentReader.getDrawUnitBounds`）
      * @param {{missing: string, empty: string}} deps.partMarkColors 「絵が無い」印・空の印の色（`index.html`の配色の定義から`main.js`が読む）
-     * @param {Object} deps.selection パーツの選択の状態（`CharacterPartSelection`。`isSelected`・`getHoveredId`・`getMarqueeRect`・`onChange`）
+     * @param {Object} deps.selection パーツとアンカーの選択の状態（`CharacterPartSelection`。`isSelected`・`getHoveredId`・`getMarqueeRect`・`getSelectedCharacterAnchorId`・`getHoveredCharacterAnchorId`・`onChange`）
      * @param {{selectionFrame: string, markHover: string}} deps.partOverlayColors 選択の枠・印のホバーの縁取りの色（`index.html`の配色の定義から`main.js`が読む）
-     * @param {{getCharacterAnchors: function(): Array<Object>}} deps.characterAnchorEditor アンカーの並びの照会（`CharacterAnchorEditor`。`getCharacterAnchors`）
-     * @param {{mark: string, outline: string, link: string}} deps.characterAnchorColors アンカーの印・縁取り・親のリンクの色（`index.html`の配色の定義から`main.js`が読む）
+     * @param {{getCharacterAnchors: function(): Array<Object>, onChange: function(function(): void): void}} deps.characterAnchorEditor アンカーの並びの照会と変化の購読（`CharacterAnchorEditor`。`getCharacterAnchors`・`onChange`）
+     * @param {{mark: string, outline: string, link: string, selected: string, hover: string}} deps.characterAnchorColors アンカーの印・縁取り・親のリンク・選んでいるアンカー・ホバーの縁取りの色（`index.html`の配色の定義から`main.js`が読む）
      */
     constructor({ canvas, canvasManager, rulerRenderer, viewTransform, inputTracker, cursorTracker, displayState, unitSnapSettings, characterLibrary, partEditor, artCache, measureShapeBounds, measureGroupBounds, partMarkColors, selection, partOverlayColors, characterAnchorEditor, characterAnchorColors }) {
         this.#canvas = canvas;
@@ -194,6 +194,7 @@ export class CharacterViewWiring {
             this.#renderCanvas();
             this.#syncSelectionSizeReadout();
         });
+        this.#characterAnchorEditor.onChange(() => this.#renderCanvas());
         this.#artCache.onChange(() => {
             this.#renderCanvas();
             this.#syncSelectionSizeReadout();
@@ -362,6 +363,8 @@ export class CharacterViewWiring {
                     viewScale,
                     colors: this.#characterAnchorColors,
                     showLinks: this.#displayState.isCharacterAnchorLinksVisible(),
+                    selectedCharacterAnchorId: this.#selection.getSelectedCharacterAnchorId(),
+                    hoveredCharacterAnchorId: this.#selection.getHoveredCharacterAnchorId(),
                 });
             },
         });

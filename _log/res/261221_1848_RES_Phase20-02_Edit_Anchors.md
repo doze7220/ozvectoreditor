@@ -370,7 +370,7 @@
         *   設計11のとおり。`CURSOR_SCENE` の JSDoc の手順3（絵を持たない場面は足さない）に従う。
         *   テスト：設計16の該当の項。
 
-*   [ ] タスク10: 選んでいる・ホバーのアンカーを強調して描く（`CharacterAnchorRenderer`・`CharacterViewWiring`・`index.html`・`main.js`）
+*   [x] タスク10: 選んでいる・ホバーのアンカーを強調して描く（`CharacterAnchorRenderer`・`CharacterViewWiring`・`index.html`・`main.js`）
     *   **監査** : あり（レンダラーに選んでいる・ホバーのアンカーを描き分ける分岐を足す。レンダラー・配線・`index.html`・`main.js`・テストにまたがる）
     *   **対象ファイル** :
         *   `./js/core/CharacterAnchorRenderer.js` :（更新）
@@ -540,7 +540,11 @@
 
 ### タスク10: 選んでいる・ホバーのアンカーを強調して描く（`CharacterAnchorRenderer`・`CharacterViewWiring`・`index.html`・`main.js`）
 *   **作業内容** :
-    *   (未記入)
+    *   `CharacterAnchorRenderer.drawCharacterAnchors`：省ける `selectedCharacterAnchorId`・`hoveredCharacterAnchorId`・`colors.selected`・`colors.hover` を足した。ホバーのアンカーは縁取りより先に `colors.hover` の太い線（画面上7px）、選んでいるアンカーの印・矢印は `colors.selected` の線（画面上2.5px）で描く。省くと今の見た目。JSDoc・typedef を直した。
+    *   `CharacterViewWiring`：`characterAnchorEditor.onChange` の購読で描き直し、`selection.getSelectedCharacterAnchorId()`・`getHoveredCharacterAnchorId()` を渡す。型・JSDoc（描き直すきっかけ）を直した。
+    *   `index.html`：`--color-character-anchor-selected`（`#ffe14d`）・`--color-character-anchor-hover` と、配色の列挙のコメント。`main.js`：`characterAnchorColors` に2行。
+    *   テスト：`CharacterAnchorRenderer.test.js` にホバー・選択・省略の3件を足した。
+    *   `node --test`・`node tools/check-rules.js` を実行した。
 
 ### タスク11: 選択のツールのアンカーの部品と押下の順の規則（`CharacterAnchorSelectTool` 新規・`CharacterPartSelectRules`・`CharacterAnchorRules`）
 *   **作業内容** :
