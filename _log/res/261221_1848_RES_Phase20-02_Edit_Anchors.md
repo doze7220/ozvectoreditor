@@ -458,7 +458,7 @@
         *   作成・変更した関数・クラス・メソッド・typedef の JSDoc と、新しいファイルの先頭の責務定義を確かめる（`node tools/check-rules.js` の `jsdoc`・`header` と目視）。
         *   4章の各タスクの欄がそろっているかを確かめ、5章に気づいた点を足す。2章の「開発資料の更新予定」を実装の結果に合わせて直す。
 
-*   [ ] タスク17: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
+*   [x] タスク17: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
     *   **監査** : なし（資料の反映）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（更新）
@@ -593,7 +593,8 @@
 
 ### タスク17: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
 *   **作業内容** :
-    *   (未記入)
+    *   `PROJECT_ARCHITECTURE.md` 2章「責務の持ち主」を、2章の更新予定のとおりに直した：パーツの選択の行をパーツとアンカーの選択（`selectedCharacterAnchorId` の写し・戻しを含む）に、`CharacterAnchorRules` の行に `findCharacterAnchorParentPart` の判定を足した、アンカーの並びを書く行の括弧を直した、新しい行2つ（`CharacterAnchorNameRules`・`CharacterAnchorTransformRules`）を足した、オプションバーのまとまりの行に `isCharacterAnchorFieldGroupVisible` を足した。1章・3章は変えていない。
+    *   `node tools/check-rules.js` 合格（違反0件）。
 
 ## 5. 懸念事項・要確認ポイント
 *   **【関係する範囲】の外で読んだもの**（理由）：`js/core/RotationRules.js` の `ROTATION_SNAP_STEP`・`resolveRotationCursor` とその絵の基準の向き（`Shift` の15°と回転のカーソルを使い回すため）、`js/core/SelectionRules.js` の `resolveUserClickSelection`・`resolveMarqueeSelection`（空いている所のクリック・範囲選択の0件で `setSelectedIds` が呼ばれ、アンカーの選択も外れることの確かめ）、`js/wiring/SidePanelWiring.js` の先頭と `relayout` の JSDoc（一覧の下の知らせの欄でパネルの高さを測り直すかの確かめ）、`js/palette/CharacterPalette.js`・`js/palette/CharacterCanvasPalette.js`・`js/edit/CharacterFileOperations.js`・`js/edit/CharacterLibrary.js` の知らせの部分（`grep` だけ。キャラクターエディタの今の知らせの出し方（種類を手順が持ち、文言はパネルの部品の表、パネルの下の `.canvas-notice`）に合わせるため）、`js/core/CursorSpriteRules.js`・`test/core/CursorSpriteRules.test.js`（絵の無い場面の扱い）、`js/core/DragTracker.js`・`js/core/UnitSnapRules.js`・`js/core/KeyboardShortcuts.js` の該当の JSDoc（click の抑止・丸め・ドラッグ中のキーの受理）、`tools/check-rules.js` の先頭（検査の種類）、前の作業の RES（`_log/res/261221_1453_RES_Phase20-01_Place_Anchors.md` の設計の章。今の形の確かめ）。【前提】に書かれた前の作業の物は、着手の時点のソースで確かめ、違いは見つからなかった。

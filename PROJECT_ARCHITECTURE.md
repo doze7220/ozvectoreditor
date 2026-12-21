@@ -109,10 +109,12 @@ tools/         -> js/io/      出元だけ: check-ozve  先だけ: FileContentRe
 *   キャラクターの中身の形式とその版・記録の読み取り・パーツの値の形と既定の値（`createPart`）・アンカーの値の形と既定の値（`createCharacterAnchor`）・ファイルから読んだパーツの値の読み取り（`readFilePart`） → `js/io/CharacterSerializer.js` だけ
 *   キャラクターファイル（書き出し形式）の形（識別子・版・データのキー・JS の形・`import` の文字列の書き方）と、テキストからの取り出しと読み取り（`extractCharacterDataText`・`readModuleText`） → `js/io/CharacterModuleExporter.js` だけ
 *   パーツの値からパーツの変換を求める式と、その変換を点・外枠へ当てる計算 → `js/core/CharacterPartRules.js` の `computePartTransform` と同じファイルの内部の関数だけ（向きを写す口 `toPartWorldVector`・`toPartLocalVector` もここ。描く・当たり・範囲の当たり・外枠・選択の枠・印の位置・アンカーのキャラ全体の位置と角度はその結果を使う。書き出したキャラクターファイルの `draw`・外枠の式は `js/io/CharacterModuleExporter.js` に写し、一致テストで確かめる）
-*   キャラクターエディタのパーツの選択（選択集合・一覧の `Shift` の起点・ホバー・範囲選択の矩形。保存・キャラクターの中身に入れない） → `js/core/CharacterPartSelection.js` だけ（履歴のスナップショットの `selectedIds` へ写す・戻すのは `js/edit/CharacterPartEditor.js` の `capture`・`restore` だけ）
+*   キャラクターエディタのパーツとキャラクターのアンカーの選択（選択集合・選んでいるアンカー（1つ）・一覧の `Shift` の起点・パーツとアンカーのホバー・範囲選択の矩形と、パーツとアンカーを同時に選ばない決まり。保存・キャラクターの中身に入れない） → `js/core/CharacterPartSelection.js` だけ（履歴のスナップショットの `selectedIds`・`selectedCharacterAnchorId` へ写す・戻すのは `js/edit/CharacterPartEditor.js` の `capture`・`restore` だけ）
 *   パーツを引いている間の並び（保存・履歴に出さない控え。`getParts` が返す） → `js/edit/CharacterPartEditor.js` の動かす手順・変形の手順だけ
-*   キャラクターのアンカーのキャラ全体の位置・角度の求め方と相対の値への戻し方・角度と向きの換算・置くときの親の決まり・親のパーツを消したときの付け替え → `js/core/CharacterAnchorRules.js` だけ（保存するのは親と相対の値だけ。描く・一覧・置く手順・パーツの手順はその結果を使う）
-*   キャラクターの中身へアンカーの並びを書く所 → `js/edit/CharacterPartEditor.js` の `commitCharacterAnchors`・`deleteSelected` だけ（置く手順・識別子の発行は `js/edit/CharacterAnchorEditor.js`）
+*   キャラクターのアンカーのキャラ全体の位置・角度の求め方と相対の値への戻し方・角度と向きの換算・置くときの親の決まり・親のパーツを消したときの付け替え・親が今のパーツに無いアンカーは原点の子として扱う判定（`findCharacterAnchorParentPart`） → `js/core/CharacterAnchorRules.js` だけ（保存するのは親と相対の値だけ。描く・一覧・選ぶ・付け直す・欄・複製・書き出し・置く手順・パーツの手順はその結果を使う）
+*   キャラクターの中身へアンカーの並びを書く所 → `js/edit/CharacterPartEditor.js` の `commitCharacterAnchors`・`deleteSelected` だけ（置く・直す・名前・付け直し・複製・消す手順と識別子の発行、アンカーを引いている間の並び（保存・履歴に出さない控え。`getCharacterAnchors` が返す）は `js/edit/CharacterAnchorEditor.js`）
+*   キャラクターのアンカーの名前の決まり（使える文字・長さ・同じ名前の判定・名前の変更の受け付け・置いたばかりの名前・複製の名前） → `js/core/CharacterAnchorNameRules.js` だけ（ファイルから読んだ名前の検査もこれを使う。`edit/` へは `main.js` が注入する）
+*   キャラクターのアンカーの操作（引いて動かす・矢印キー・複製のずらし・矢印の先で回す・親の付け直し）で前の値から後の値を求める計算 → `js/core/CharacterAnchorTransformRules.js` だけ（欄の値の当て方は `js/core/CharacterAnchorFieldRules.js`、当たり・掴む所の画面の上の大きさ・矢印の先の位置は `js/core/CharacterAnchorHitRules.js`）
 *   パーツの角度・倍率の範囲とそろえ方 → `js/core/CharacterPartValueRules.js` だけ（読み取り・操作・欄はそれを呼ぶ。アンカーの角度も同じそろえ方）
 *   パーツの変形の操作（外枠のハンドル・回転の範囲・反転のキーとボタンとメニュー）で前の値から後の値を求める計算と、変形の外枠（1枚の傾いた枠・複数の縦横の枠）の組み立て・当たり・カーソルの向きの直し方 → `js/core/CharacterPartTransformRules.js` だけ（欄の値の当て方は `js/core/CharacterPartFieldRules.js`）
 *   キャンバスの絵の控え（パーツを描くためのキャンバスごとの描く単位と読み込みの状態。保存・履歴に入れない） → `js/core/CanvasArtCache.js` だけ（組み立ては `js/core/CanvasArtRules.js` の `buildCanvasArt`）
@@ -130,7 +132,7 @@ tools/         -> js/io/      出元だけ: check-ozve  先だけ: FileContentRe
 *   描く単位（図形1つ・複合パス1つ・不透明度が100%未満のフォルダの入れ子・切り抜きのフォルダの入れ子）の作り方 → `js/core/CompoundPathRules.js` の `buildDrawUnits` だけ（エディタの描画と書き出しが同じ単位を使う）
 *   切り抜いて描く描き方（`clip` の範囲の作り方・`save`/`restore` の並び） → `js/core/DrawUnitRenderer.js` の `drawUnit` だけ（書き出したJSの `draw` は `js/io/CodeExporter.js` の `DRAW_SOURCE` に写し、一致テストで確かめる）
 *   ベクターエディタのオプションバーのまとまりの出す・隠す（今のツール → 出すまとまり） → `js/core/OptionBarGroupRules.js` の `resolveOptionBarGroupVisibility` だけ（`main.js`・`palette/`・`index.html` は照会の結果を当てるだけ）
-*   キャラクターエディタのオプションバーのまとまりの出す・隠す → `js/core/CharacterPartFieldRules.js` の `isPartFieldGroupVisible` だけ（`wiring/`・`palette/`・`index.html` は照会の結果を当てるだけ）
+*   キャラクターエディタのオプションバーのまとまりの出す・隠す → `js/core/CharacterPartFieldRules.js` の `isPartFieldGroupVisible`・`isCharacterAnchorFieldGroupVisible` だけ（`wiring/`・`palette/`・`index.html` は照会の結果を当てるだけ）
 *   パスの頂点が「なめらか」か「角」かの判定（ヒゲの向きで決まる） → `js/shapes/BezierHandle.js` の `isSmoothAnchor` だけ
 *   四角・円・弧・直線をパスの形に読み替える式 → 四角・直線は `js/shapes/PathVertexRules.js` の `outlineSourceOf`（直線の区間1つは `js/shapes/PathJoinRules.js` の `segmentKindsOf`）、円・弧（楕円の4分の1を3次ベジェで表す係数と式）は `js/shapes/EllipseBezier.js` だけ
 *   続けて引く線のツールの種類（ペン・曲線のツール）の見分けと、曲線のツールの引っ張る点の求め直し → `js/shapes/PathJoinRules.js` のツールの種類の表だけ（表はフリーハンドの計画の行（描いた区間の値の使い方）も持つ。`InputTracker`・`EndpointSnapper` は図形種別を不透明に渡すだけ）
