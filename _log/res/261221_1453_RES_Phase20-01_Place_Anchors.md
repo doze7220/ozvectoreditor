@@ -253,7 +253,7 @@
         *   設計3のとおり `toPartWorldVector`・`toPartLocalVector` を足し（`computePartTransform`・内部の `applyPartTransform`・`invertPartTransform` を通す）、`computePartTransform` の JSDoc の並びと先頭の責務定義（5行目までに閉じる形のまま）を直す。
         *   テスト：設計12の該当の項。
 
-*   [ ] タスク3: アンカーの計算の規則（`CharacterAnchorRules`）
+*   [x] タスク3: アンカーの計算の規則（`CharacterAnchorRules`）
     *   **監査** : あり（新しい計算の規則）
     *   **対象ファイル** :
         *   `./js/core/CharacterAnchorRules.js` : 新規
@@ -396,7 +396,8 @@
 
 ### タスク3: アンカーの計算の規則（`CharacterAnchorRules`）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/core/CharacterAnchorRules.js`（新規）：設計4のとおり `toCharacterAnchorDirection`・`toCharacterAnchorWorldPose`・`toCharacterAnchorRelativePose`・`resolveCharacterAnchorPose`・`listCharacterAnchorMarks`・`resolveCharacterAnchorParent`・`resolveCharacterAnchorPlacement`・`releaseCharacterAnchors` と typedef 3つ（`CharacterAnchorPose`・`CharacterAnchorPlacement`・`CharacterAnchorMark`）を作った。式の要点は先頭の責務定義の後のブロックコメントと各 JSDoc に書き、`a`〜`f` は読まず `CharacterPartRules` の口だけを通す。
+    *   テスト：`test/core/CharacterAnchorRules.test.js`（新規）。移動・回転・拡大縮小・横縦反転・縦横で違う倍率・左右対称の翼・往復・親の決まり・置く位置の丸め・印・付け替え（位置と向きが同じ数・並び・引数を書き換えない）。`node --test` は fail 0、`node tools/check-rules.js` は違反0。
 
 ### タスク4: 置く手順と、パーツを消したときの付け替え（`CharacterAnchorEditRules`・`CharacterAnchorEditor`・`CharacterPartEditor`・`main.js`）
 *   **作業内容** :
