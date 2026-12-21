@@ -1,5 +1,5 @@
 /**
- * 責務：開いているキャラクターのパーツの照会と変更の手順（置く・複製・動かす・変形（どちらも引く間の並び・1件の確定・中断）・矢印キー・削除・重なり順・並びの適用・表示・名前・取り消し・やり直し・履歴の取得と適用（選択の写しと戻し）・キャンバスの名前の控えの合わせ・絵が無いパーツのつなぎ・新しいパーツの識別子の発行・中身が外から入れ替わった後の履歴と選択の破棄）を担う。
+ * 責務：開いているキャラクターのパーツの照会と変更の手順（置く・複製・動かす・変形（どちらも引く間の並び・1件の確定・中断）・矢印キー・削除（親のパーツを消したアンカーの付け替えも同じ1件）・重なり順・並びの適用・表示・名前・取り消し・やり直し・履歴の取得と適用（選択の写しと戻し）・キャンバスの名前の控えの合わせ・絵が無いパーツのつなぎ・新しいパーツの識別子の発行・アンカーの並びの書き込み口・中身が外から入れ替わった後の履歴と選択の破棄）を担う。
  * 中身の保存は `CharacterLibrary`、履歴の積み方は `HistoryManager`（注入）に任せ、DOM・`core/`・`io/` を import しない（import は `CharacterCanvasRules`・`CharacterPartEditRules` だけ）。
  */
 import { syncPartCanvasNames, linkMissingParts } from './CharacterCanvasRules.js';
@@ -49,6 +49,12 @@ const PART_ID_RANDOM_LENGTH = 8;
  *     引いている間の並びは中身へ書かず控えに持ち、書くのは離したとき・中断したときの1回だけ。
  *     複製は元のパーツの写しに新しい `id`・位置を当てる（`insertPartDuplicates`。キーと既定の値は元のパーツのまま）。
  *   - パーツの形の持ち主は `io/CharacterSerializer` の `CharacterPart`。表の都合で型参照しない（読む項目だけを書く）。
+ *
+ * ■ アンカーの並び
+ *   - 中身の `anchors` へ書く所は `commitCharacterAnchors`（並びの求め方は呼ぶ側の `CharacterAnchorEditor`）と、`deleteSelected` の付け替えだけ。
+ *   - 親のパーツを消すときの付け替えの計算は注入の `releaseCharacterAnchors`（`core/CharacterAnchorRules`）に任せ、消すのと同じ1件で書く。
+ *   - 複製（`duplicateSelected`・`Alt` を押しながら引く）は変えない：`insertPartDuplicates` はパーツの並びだけを写すので、アンカーは複製されず元のパーツに残る。
+ *   - アンカーの形の持ち主は `io/CharacterSerializer` の `CharacterAnchor`。表の都合で型参照しない。
  */
 export class CharacterPartEditor {
     /**
@@ -94,6 +100,12 @@ export class CharacterPartEditor {
     #duplicateOffset;
 
     /**
+     * 親のパーツを消すときのアンカーの付け替えを求める関数（`CharacterAnchorRules.releaseCharacterAnchors`）。
+     * @type {(args: {parts: Array<Object>, anchors: Array<Object>, removedIds: string[]}) => (Array<Object>|null)}
+     */
+    #releaseCharacterAnchors;
+
+    /**
      * 前に見た、開いているキャラクターの識別子。
      * @type {string|null}
      */
@@ -127,8 +139,9 @@ export class CharacterPartEditor {
      * @param {Object} deps.selection - `CharacterPartSelection`（`getSelectedIds`・`setSelectedIds`・`reset`）
      * @param {(value: *) => string} deps.normalizeName - `ItemAttributeRules.normalizeItemName`
      * @param {number} deps.duplicateOffset - 複製のずらし量（`ClipboardController` の `PASTE_OFFSET_STEP`）
+     * @param {Function} deps.releaseCharacterAnchors - `CharacterAnchorRules.releaseCharacterAnchors`（`{parts, anchors, removedIds} → anchors|null`）
      */
-    constructor({ characterLibrary, historyManager, createPart, readCanvasState, selection, normalizeName, duplicateOffset }) {
+    constructor({ characterLibrary, historyManager, createPart, readCanvasState, selection, normalizeName, duplicateOffset, releaseCharacterAnchors }) {
         this.#characterLibrary = characterLibrary;
         this.#historyManager = historyManager;
         this.#createPart = createPart;
@@ -136,6 +149,7 @@ export class CharacterPartEditor {
         this.#selection = selection;
         this.#normalizeName = normalizeName;
         this.#duplicateOffset = duplicateOffset;
+        this.#releaseCharacterAnchors = releaseCharacterAnchors;
     }
 
     /**
@@ -239,11 +253,46 @@ export class CharacterPartEditor {
 
     /**
      * 選んでいるパーツ全部（隠した物も）を消し、選択を空にする（1件の取り消し）。元のキャンバスには触れない。
+     * 消すパーツを親に持つアンカーは、画面の上の位置と向きを保って原点の子へ付け替え、同じ1件で書く（取り消すと元の親に戻る）。
      * @returns {boolean} 消したか
      */
     deleteSelected() {
         const ids = this.#selection.getSelectedIds();
-        return this.#commitParts((parts) => removeParts(parts, ids), () => this.#selection.setSelectedIds([]));
+        return this.#commitParts(
+            (parts) => removeParts(parts, ids),
+            () => this.#selection.setSelectedIds([]),
+            (document) => this.#releaseCharacterAnchors({
+                parts: Array.isArray(document.parts) ? document.parts : [],
+                anchors: Array.isArray(document.anchors) ? document.anchors : [],
+                removedIds: ids
+            })
+        );
+    }
+
+    /**
+     * アンカーの並びを中身へ書く口（1件の取り消し。選択は変えない）。並びの求め方は呼ぶ側（`CharacterAnchorEditor`）が持つ。
+     * 受け付けない（`canPlace()` が `null`）・開いている中身が無い・`compute` が `null`（変わらない・足せない）ときは何もせず `false`。
+     * そうでなければ `beginEdit` → 中身の更新 → `commitEdit` → 通知。
+     * @param {(document: Object) => (Array<Object>|null)} compute - 開いている中身から新しいアンカーの並びを求める（足せないときは `null`）
+     * @returns {boolean} 書いたか
+     */
+    commitCharacterAnchors(compute) {
+        if (this.canPlace() === null) {
+            return false;
+        }
+        const document = this.#characterLibrary.getOpenDocument();
+        if (document === null) {
+            return false;
+        }
+        const anchors = compute(document);
+        if (anchors === null) {
+            return false;
+        }
+        this.#historyManager.beginEdit();
+        this.#characterLibrary.updateOpenDocument({ ...document, anchors });
+        this.#historyManager.commitEdit();
+        this.#notify();
+        return true;
     }
 
     /**
@@ -682,9 +731,10 @@ export class CharacterPartEditor {
      * 受け付けたら `beginEdit` → 中身の更新と選択の更新 → `commitEdit` → 通知。
      * @param {(parts: Array<Object>) => (Array<Object>|null)} compute - 新しい並びを求める（変わらないときは `null`）
      * @param {() => void} [select] - 中身を更新した後に呼ぶ選択の更新
+     * @param {(document: Object) => (Array<Object>|null)} [reviseCharacterAnchors] - 同じ1件で書くアンカーの並びを、更新前の中身から求める（変えないときは `null`）
      * @returns {boolean} 変えたか
      */
-    #commitParts(compute, select) {
+    #commitParts(compute, select, reviseCharacterAnchors) {
         if (this.canPlace() === null) {
             return false;
         }
@@ -696,8 +746,9 @@ export class CharacterPartEditor {
         if (next === null) {
             return false;
         }
+        const anchors = reviseCharacterAnchors ? reviseCharacterAnchors(document) : null;
         this.#historyManager.beginEdit();
-        this.#characterLibrary.updateOpenDocument({ ...document, parts: next });
+        this.#characterLibrary.updateOpenDocument(anchors === null ? { ...document, parts: next } : { ...document, parts: next, anchors });
         if (select) {
             select();
         }

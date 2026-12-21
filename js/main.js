@@ -115,6 +115,8 @@ import { CharacterPartListWiring } from './wiring/CharacterPartListWiring.js';
 import { ItemListRowDrag } from './wiring/ItemListRowDrag.js';
 import { CanvasArtCache } from './core/CanvasArtCache.js';
 import { CharacterPartEditor } from './edit/CharacterPartEditor.js';
+import { CharacterAnchorEditor } from './edit/CharacterAnchorEditor.js';
+import { releaseCharacterAnchors } from './core/CharacterAnchorRules.js';
 import { CharacterPartSelection } from './core/CharacterPartSelection.js';
 import { PART_FLIP_AXIS } from './core/CharacterPartTransformRules.js';
 import { CharacterPartFieldSettings } from './core/CharacterPartFieldSettings.js';
@@ -1831,7 +1833,14 @@ document.addEventListener('DOMContentLoaded', () => {
         readCanvasState: () => canvasLibrary.getState(),
         selection: characterPartSelection,
         normalizeName: normalizeItemName,
-        duplicateOffset: PASTE_OFFSET_STEP
+        duplicateOffset: PASTE_OFFSET_STEP,
+        releaseCharacterAnchors
+    });
+    // アンカーを置く手順（中身へ書くのはcharacterPartEditor.commitCharacterAnchorsだけ）
+    const characterAnchorEditor = new CharacterAnchorEditor({
+        characterLibrary,
+        partEditor: characterPartEditor,
+        createCharacterAnchor: CharacterSerializer.createCharacterAnchor
     });
     characterLibrary.onChange(() => characterPartEditor.handleLibraryChange());
     canvasLibrary.onChange(() => characterPartEditor.syncCanvasNames());

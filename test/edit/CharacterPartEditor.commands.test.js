@@ -10,6 +10,7 @@ import { CharacterPartSelection } from '../../js/core/CharacterPartSelection.js'
 import { normalizeItemName } from '../../js/core/ItemAttributeRules.js';
 import { PASTE_OFFSET_STEP } from '../../js/edit/ClipboardController.js';
 import * as serializer from '../../js/io/CharacterSerializer.js';
+import { releaseCharacterAnchors } from '../../js/core/CharacterAnchorRules.js';
 import { toCanvasNameKey } from '../../js/io/DocumentFileIO.js';
 
 const AUTOSAVE_MS = 500;
@@ -67,7 +68,8 @@ async function setup(records = [rec('c-a', [part('a'), part('b'), part('c')]), r
     const selection = new CharacterPartSelection();
     const editor = new CharacterPartEditor({
         characterLibrary: library, historyManager: history, createPart: serializer.createPart,
-        readCanvasState: () => canvasState, selection, normalizeName: normalizeItemName, duplicateOffset: PASTE_OFFSET_STEP
+        readCanvasState: () => canvasState, selection, normalizeName: normalizeItemName, duplicateOffset: PASTE_OFFSET_STEP,
+        releaseCharacterAnchors
     });
     holder.editor = editor;
     library.onChange(() => editor.handleLibraryChange());

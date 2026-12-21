@@ -262,7 +262,7 @@
         *   設計0(2)〜(4)・設計4のとおり作る。式の要点（角度の向き・単位・反転で鏡写し・縦横で違う倍率・往復・親を消したときに保たれる理由）を JSDoc に書き、`computePartTransform` の式を書き写さない（`a`〜`f` を読まない）。
         *   テスト：設計12の該当の項（左右対称の翼を含む。角度の比べは誤差 `1e-9` 程度を許す）。
 
-*   [ ] タスク4: 置く手順と、パーツを消したときの付け替え（`CharacterAnchorEditRules`・`CharacterAnchorEditor`・`CharacterPartEditor`・`main.js`）
+*   [x] タスク4: 置く手順と、パーツを消したときの付け替え（`CharacterAnchorEditRules`・`CharacterAnchorEditor`・`CharacterPartEditor`・`main.js`）
     *   **監査** : あり（履歴・中身の書き方の変更・ファイルをまたぐ注入）
     *   **対象ファイル** :
         *   `./js/edit/CharacterAnchorEditRules.js` : 新規
@@ -401,7 +401,10 @@
 
 ### タスク4: 置く手順と、パーツを消したときの付け替え（`CharacterAnchorEditRules`・`CharacterAnchorEditor`・`CharacterPartEditor`・`main.js`）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/edit/CharacterAnchorEditRules.js`（新規）：`resolveNextCharacterAnchorName`・`appendCharacterAnchor`。`js/edit/CharacterAnchorEditor.js`（新規）：`getCharacterAnchors`・`placeCharacterAnchor`・内部の `#issueCharacterAnchorId`（JSDoc に `part-`／`anchor-` の接頭辞に頼る前提を書いた）。中身へは `partEditor.commitCharacterAnchors` だけで書く。
+    *   `js/edit/CharacterPartEditor.js`：注入 `releaseCharacterAnchors`、`commitCharacterAnchors(compute)`、`deleteSelected` の付け替え（`#commitParts` に省ける3つめの引数 `reviseCharacterAnchors`。更新前の中身から求め、同じ1件で `anchors` も書く）。先頭の責務定義とクラスの JSDoc（「アンカーの並び」の節。複製はアンカーを写さないことも）を直した。採番は変えていない。
+    *   `js/main.js`：`CharacterAnchorEditor`・`releaseCharacterAnchors` の import、`CharacterPartEditor` の注入、`characterAnchorEditor` の生成。この時点では置く入口が無い（変数は後のタスクで使う）。
+    *   テスト：`test/edit/CharacterAnchorEditRules.test.js`・`CharacterAnchorEditor.test.js`・`CharacterPartEditor.characterAnchors.test.js` を新規、`CharacterPartEditor.commands.test.js`・`move.test.js` の生成に `releaseCharacterAnchors` を渡した。`node --test` は fail 0、`node tools/check-rules.js` は違反0。
 
 ### タスク5: アンカーのツールの値・カーソル・ボタン（`InputModes`・`CharacterToolRules`・`CursorSceneRules`・`CursorShapeRules`・`CharacterInputTracker`・`index.html`・`ICONS.md`）
 *   **作業内容** :
@@ -447,3 +450,4 @@
 *   **2枚以上選んでいるときの当たり**：「クリックした所に絵があるもののうち一番手前」を、選んでいるパーツの中だけで塗った内側を含めて手前から調べる形にした（画面の選択の当たりの1段め（選んでいるパーツの輪郭が先）は、全部が選んでいるパーツなので使わない）。当たりの幅・印の四角・隠したパーツの扱いは `findPartAt` のまま。発注者のテストプレイで、重なったパーツで思った親になるかを確かめてほしい。
 *   **置くきっかけ**：押した時点（`mousedown`）で置く（パーツのツールと同じく、少し動かして離しても1つ置く）。ダブルクリックでは2つ置かれる。
 *   **目視で確かめてほしい所**：印・矢印・縁取りの色が、白・黒の背景とパーツの絵の上で見えること。親のリンクの点線の見え方。パーツを引く・回す・拡大縮小する途中にアンカーがついてくること。左右反転・縦横で違う倍率のパーツで向きが絵と合うこと。一覧のアンカーの行の字下げ・アイコン・行のドラッグの線がまとまりの境目に字下げなしで出ること（間に動かす行があるときは線がその行の下に出る。設計10）。
+*   **タスク4の注意**：`CharacterPartEditor` の注入 `releaseCharacterAnchors` は必須（省くと `deleteSelected` が例外になる）。今の `CharacterPartEditor*.test.js` のうち `deleteSelected` を呼ぶ `commands`・`move` だけ渡した（ほかの生成は `deleteSelected` を呼ばない）。`main.js` の `characterAnchorEditor` はタスク6以降で使うまで未使用の変数。付け替えは `deleteSelected` で消すときだけで、パーツを消すほかの経路は今のところ無い。
