@@ -158,7 +158,7 @@
         *   テスト（`CharacterExportRules.test.js`。`core/CharacterAnchorRules` の実物の関数を渡す）：`world` が `resolveCharacterAnchorPose` と同じ値（親が原点・動かした・回した・縦横で違う倍率・左右反転・隠した・絵が無いパーツ）、`parentPartIndex` が `parts` の並びの番号、親が今のパーツに無い（識別子が無い）アンカーは `null` で `local` が `world` と同じ、並びの順のまま、引数を書き換えない。
         *   テスト（`CharacterExporter.test.js`）：記録のアンカーが、キャラクターだけ・一式・プロジェクトのzipの3つの道で `toCharacterModuleText` の `characterAnchors` に同じく渡ること、アンカーの無い記録では空の並びが渡り、注入の2つの関数が呼ばれないこと。
 
-*   [ ] タスク5: 読み込んだアンカーの識別子を振る口（`CharacterAnchorEditor.createCharacterAnchorIdIssuer`）
+*   [x] タスク5: 読み込んだアンカーの識別子を振る口（`CharacterAnchorEditor.createCharacterAnchorIdIssuer`）
     *   **監査** : あり（識別子の持ち主に口を足す）
     *   **対象ファイル** :
         *   `./js/edit/CharacterAnchorEditor.js` :（更新）
@@ -250,7 +250,8 @@
 
 ### タスク5: 読み込んだアンカーの識別子を振る口（`CharacterAnchorEditor.createCharacterAnchorIdIssuer`）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/edit/CharacterAnchorEditor.js`：`createCharacterAnchorIdIssuer(parts)` を足した（出した識別子を控えて `#issueCharacterAnchorId(parts, 出した物)` を呼ぶ。今のアンカーの並びは見ない）。`#issueCharacterAnchorId` の JSDoc に使い手を、先頭の責務定義に識別子の発行の口を足した。
+    *   `test/edit/CharacterAnchorEditor.test.js`：3件（200回呼んで重ならない・パーツの識別子と重ならない／置いたアンカーの識別子の接頭辞と同じ形／別々の関数でも動く）。`node --test` fail 0、`check-rules` 終了コード0。
 
 ### タスク6: 読み込みの手順でアンカーを作る（`CharacterImporter`・`main.js`）
 *   **作業内容** :

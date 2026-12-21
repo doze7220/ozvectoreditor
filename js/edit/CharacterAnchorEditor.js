@@ -1,5 +1,5 @@
 /**
- * 責務: 開いているキャラクターのアンカーの手順（置く・引く間の並び・値を直す・付け直す・名前・複製・消す・矢印キー・名前の知らせ）と、アンカーの並びの照会を担う。
+ * 責務: 開いているキャラクターのアンカーの手順（置く・引く間の並び・値を直す・付け直す・名前・複製・消す・矢印キー・名前の知らせ）と、アンカーの並びの照会、ファイルから読んだアンカーの識別子の発行の口を担う。
  * 中身へ書くのは `CharacterPartEditor.commitCharacterAnchors` を呼ぶだけで、DOM・`core/`・`io/` を import しない（import は `CharacterAnchorEditRules` だけ）。
  */
 import {
@@ -460,7 +460,24 @@ export class CharacterAnchorEditor {
     }
 
     /**
+     * ファイルから読んだアンカーに振る識別子を、呼ぶたびに1つ発行する関数を作る。使い手は `CharacterImporter`。
+     * 返す関数が出す識別子は、`parts` の識別子と、これまでにその関数が出した識別子のどちらとも重ならない（形式は `#issueCharacterAnchorId` に閉じる）。
+     * 今のアンカーの並びは見ない（呼ぶ側が新しいキャラクターの中身に使う）。
+     * @param {Array<{id: string}>} parts - 読み込む中身のパーツ（形の持ち主は `io/CharacterSerializer` の `CharacterPart`。表の都合で型参照しない）
+     * @returns {() => string} 新しい識別子を発行する関数
+     */
+    createCharacterAnchorIdIssuer(parts) {
+        const issuedAnchors = [];
+        return () => {
+            const id = this.#issueCharacterAnchorId(parts, issuedAnchors);
+            issuedAnchors.push({ id });
+            return id;
+        };
+    }
+
+    /**
      * 新しいアンカーの識別子（`anchor-<Date.now()の36進>-<乱数8文字>`）を発行する。今のパーツ・アンカーの識別子とは重ならない。形式の知識は本メソッドに閉じる。
+     * 使い手は、置く・複製の手順と、ファイルから読んだアンカーに振る口 `createCharacterAnchorIdIssuer`。
      * 前提：発行のときは今のパーツとアンカーの識別子を避けるが、パーツの採番（`CharacterPartEditor` の `#issuePartId`）はアンカーの識別子を見ない。
      * 後から作るパーツの識別子と重ならないのは、新しく作るパーツの識別子が `part-` で始まり、アンカーの識別子が `anchor-` で始まることに頼っている。
      * パーツの識別子の形を変えるときは、この前提を見直す。

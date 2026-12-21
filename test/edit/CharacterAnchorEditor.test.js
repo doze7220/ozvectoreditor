@@ -342,3 +342,34 @@ describe('CharacterAnchorEditor 複製・消す・矢印キー', () => {
         assert.equal(editor.getCharacterAnchors().length, 2);
     });
 });
+
+describe('CharacterAnchorEditor 読み込むアンカーの識別子の発行', () => {
+    it('何度呼んでも重ならず、渡したパーツの識別子とも重ならない', async () => {
+        const { editor } = await setup();
+        const parts = [part('a'), part('b')];
+        const issue = editor.createCharacterAnchorIdIssuer(parts);
+        const ids = Array.from({ length: 200 }, () => issue());
+        assert.equal(new Set(ids).size, ids.length);
+        const partIds = new Set(parts.map((item) => item.id));
+        assert.ok(ids.every((id) => !partIds.has(id)));
+    });
+
+    it('置く手順が出す識別子と同じ形（接頭辞）で始まる', async () => {
+        const { editor } = await setup();
+        editor.placeCharacterAnchor({ parentId: null, x: 0, y: 0, angle: 0 });
+        const placedId = editor.getCharacterAnchors()[0].id;
+        const prefix = placedId.slice(0, placedId.indexOf('-') + 1);
+        const issue = editor.createCharacterAnchorIdIssuer([]);
+        assert.ok(issue().startsWith(prefix));
+    });
+
+    it('別々に作った関数でもそれぞれ動く', async () => {
+        const { editor } = await setup();
+        const first = editor.createCharacterAnchorIdIssuer([part('a')]);
+        const second = editor.createCharacterAnchorIdIssuer([part('a')]);
+        assert.equal(typeof first(), 'string');
+        assert.equal(typeof second(), 'string');
+        assert.notEqual(first(), first());
+        assert.notEqual(second(), second());
+    });
+});
