@@ -116,7 +116,7 @@ import { ItemListRowDrag } from './wiring/ItemListRowDrag.js';
 import { CanvasArtCache } from './core/CanvasArtCache.js';
 import { CharacterPartEditor } from './edit/CharacterPartEditor.js';
 import { CharacterAnchorEditor } from './edit/CharacterAnchorEditor.js';
-import { releaseCharacterAnchors } from './core/CharacterAnchorRules.js';
+import { releaseCharacterAnchors, findCharacterAnchorParentPart, toCharacterAnchorWorldPose } from './core/CharacterAnchorRules.js';
 import { resolveNextCharacterAnchorName, resolveCharacterAnchorRename, resolveCharacterAnchorDuplicateName } from './core/CharacterAnchorNameRules.js';
 import { resolveCharacterAnchorOffset } from './core/CharacterAnchorTransformRules.js';
 import { CharacterAnchorTool } from './core/CharacterAnchorTool.js';
@@ -1773,7 +1773,9 @@ document.addEventListener('DOMContentLoaded', () => {
         buildSpriteModule: (items) => canvasFileOperations.buildSpriteModule(items),
         toCharacterModuleText: (params) => CharacterModuleExporter.toModuleText(params),
         fileIO: documentFileIO,
-        toNameKey: toCanvasNameKey
+        toNameKey: toCanvasNameKey,
+        findCharacterAnchorParentPart,
+        toCharacterAnchorWorldPose
     });
     const characterFileOperations = new CharacterFileOperations({
         characterLibrary,

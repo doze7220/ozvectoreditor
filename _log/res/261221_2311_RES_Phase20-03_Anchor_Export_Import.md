@@ -144,7 +144,7 @@
         *   設計1の1段目と設計3の `readModuleText` の部分。typedef `CharacterModuleReadCharacterAnchor`（`{ name: string, parentPartIndex: number|null, local: {x: *, y: *, angle: *}, world: {x: *, y: *, angle: *} }`。値はファイルのまま）を足し、`CharacterModuleReadResult` の `'ok'` に `characterAnchors`・`droppedCharacterAnchorCount` を足す。`#fromDataCharacterAnchors` を作り、`readModuleText` でファイルの番号 → 読み取りの結果の番号の並びを作って渡す。`readModuleText` の JSDoc の読み取りの決まりに `anchors` の項（設計3。JSON の同じキーの注意を含む）を足す。`CHARACTER_MODULE_FORMAT_VERSION` の JSDoc の「ここで直す所」（タスク2で書き出しの側を書いた所）に、読む側の `#fromDataCharacterAnchors`・`CharacterModuleReadCharacterAnchor` を足す（設計0 (2)）。
         *   テスト：書き出したテキストを読み戻すと名前・並び・`parentPartIndex`・`local`・`world` が戻る、パーツとして読めない要素がファイルの `parts` の前・間にあっても `parentPartIndex` が読めたパーツの番号を指す、`parent` が番号でない・負・範囲の外・読めずに捨てた要素を指すときは `null`、名前の決まりに合わない名前（`__proto__`（テキストで直接書いた物）・数字で始まる・65文字）と値がオブジェクトでないアンカーを捨てて数える、JSON のテキストで同じキーが2回あるときは1つ（後ろの値）になり数えない、`anchors` がオブジェクトでない（配列・`null`・数）・無いときはアンカー無しで数えない、この作業より前の形のファイル（`anchors` のキーが無い版1）が `'ok'` で読める、`'unsupportedVersion'`・`'notCharacter'` の結果が今のまま。
 
-*   [ ] タスク4: 書き出しの手順でアンカーの値を組み立てる（`CharacterExportRules`・`CharacterExporter`・`main.js`）
+*   [x] タスク4: 書き出しの手順でアンカーの値を組み立てる（`CharacterExportRules`・`CharacterExporter`・`main.js`）
     *   **監査** : あり（ファイルをまたぐ変更・注入の追加）
     *   **対象ファイル** :
         *   `./js/edit/CharacterExportRules.js` :（更新）
@@ -242,7 +242,11 @@
 
 ### タスク4: 書き出しの手順でアンカーの値を組み立てる（`CharacterExportRules`・`CharacterExporter`・`main.js`）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/edit/CharacterExportRules.js`：`assembleModuleCharacterAnchors` と typedef `AssembledModuleCharacterAnchor` を足し、先頭の責務定義に「アンカーの書き出す値の組み立て」を足した（import は増やさず、2つの関数は引数で受ける）。
+    *   `js/edit/CharacterExporter.js`：注入 `findCharacterAnchorParentPart`・`toCharacterAnchorWorldPose` を受け、`#assembleText` で `assembleModuleCharacterAnchors` を呼んで `toCharacterModuleText` へ `characterAnchors` を渡す。内部の関数 `listCharacterAnchors` を足し、クラスの JSDoc の手順・依存の制約に書いた。
+    *   `js/main.js`：`CharacterAnchorRules` の import に2つの名前を足し、`CharacterExporter` の注入に2行足した。
+    *   テスト：`CharacterExportRules.test.js` に5件（実物の `core/CharacterAnchorRules` の関数。`resolveCharacterAnchorPose` との一致・番号・親無しは `null`・順と不変・空）、`CharacterExporter.test.js` に2件（3つの道で同じアンカーが渡る・アンカー無しでは空の並びで注入の関数を呼ばない）。`node --test` fail 0、`check-rules` 終了コード0。
+    *   監査指摘の修正：`CharacterExportRules.test.js` 先頭の責務定義に「アンカーの書き出す値の組み立て」を足した。
 
 ### タスク5: 読み込んだアンカーの識別子を振る口（`CharacterAnchorEditor.createCharacterAnchorIdIssuer`）
 *   **作業内容** :

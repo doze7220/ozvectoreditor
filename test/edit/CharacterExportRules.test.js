@@ -1,5 +1,5 @@
 /**
- * 責務：CharacterExportRules の使うキャンバスの計画・パーツの組み立て・プロジェクトのキャラクターの振り分けを検証する。
+ * 責務：CharacterExportRules の使うキャンバスの計画・パーツの組み立て・アンカーの書き出す値の組み立て・プロジェクトのキャラクターの振り分けを検証する。
  * 状態を持たない関数だけを使う。
  */
 import { describe, it } from 'node:test';
@@ -7,8 +7,14 @@ import assert from 'node:assert/strict';
 import {
     planCharacterCanvases,
     assembleCharacterModuleParts,
+    assembleModuleCharacterAnchors,
     planProjectCharacters
 } from '../../js/edit/CharacterExportRules.js';
+import {
+    findCharacterAnchorParentPart,
+    toCharacterAnchorWorldPose,
+    resolveCharacterAnchorPose
+} from '../../js/core/CharacterAnchorRules.js';
 
 /** 名前の比べ方の鍵（大文字小文字と先頭の印を無視する偽物）。 @param {string} name 名前 @returns {string} */
 const toNameKey = (name) => name.toLowerCase().replace(/^[_#+\s]+/, '');
@@ -148,5 +154,67 @@ describe('planProjectCharacters', () => {
         const snapshot = JSON.stringify({ records, canvases });
         planProjectCharacters({ records, canvases, toNameKey });
         assert.equal(JSON.stringify({ records, canvases }), snapshot);
+    });
+});
+
+describe('assembleModuleCharacterAnchors', () => {
+    /** 全部の値を持つパーツ。 @param {string} id 識別子 @param {Object} [extra] 上書き @returns {Object} */
+    const fullPart = (id, extra = {}) => ({
+        id, canvasId: `c-${id}`, canvasName: id, name: null, visible: true,
+        x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1, flipX: false, flipY: false, ...extra
+    });
+    const rules = { findCharacterAnchorParentPart, toCharacterAnchorWorldPose };
+    /** アンカー。 @param {string} name 名前 @param {string|null} parentId 親 @param {Object} [extra] 上書き @returns {Object} */
+    const anchor = (name, parentId, extra = {}) => ({ id: `anchor-${name}`, name, parentId, x: 10, y: 20, angle: 90, ...extra });
+
+    it('world が resolveCharacterAnchorPose と同じ値（原点・動かした・回した・縦横の倍率・反転・隠した・絵が無い）', () => {
+        const parts = [
+            fullPart('p0'),
+            fullPart('p1', { x: 30, y: -5 }),
+            fullPart('p2', { rotation: 45 }),
+            fullPart('p3', { scaleX: 2, scaleY: 0.5, rotation: 30 }),
+            fullPart('p4', { flipX: true, x: 7 }),
+            fullPart('p5', { visible: false, x: 3, y: 4, rotation: 10 }),
+            fullPart('p6', { canvasId: 'missing' })
+        ];
+        const characterAnchors = [anchor('origin', null), ...parts.map((entry) => anchor(`on_${entry.id}`, entry.id))];
+        const result = assembleModuleCharacterAnchors({ parts, characterAnchors, ...rules });
+        assert.equal(result.length, characterAnchors.length);
+        characterAnchors.forEach((characterAnchor, index) => {
+            assert.deepEqual(result[index].world, resolveCharacterAnchorPose(characterAnchor, parts));
+            assert.equal(result[index].name, characterAnchor.name);
+        });
+    });
+
+    it('parentPartIndex は parts の並びの番号で、local は親からの相対の値', () => {
+        const parts = [fullPart('p0'), fullPart('p1', { x: 5 })];
+        const [result] = assembleModuleCharacterAnchors({ parts, characterAnchors: [anchor('a', 'p1')], ...rules });
+        assert.equal(result.parentPartIndex, 1);
+        assert.deepEqual(result.local, { x: 10, y: 20, angle: 90 });
+    });
+
+    it('親が今のパーツに無い（識別子が無い・存在しない）アンカーは null で、local は world と同じ', () => {
+        const parts = [fullPart('p0', { x: 100 })];
+        const result = assembleModuleCharacterAnchors({
+            parts, characterAnchors: [anchor('a', null), anchor('b', 'gone'), anchor('c', undefined)], ...rules
+        });
+        for (const entry of result) {
+            assert.equal(entry.parentPartIndex, null);
+            assert.deepEqual(entry.local, entry.world);
+        }
+        assert.deepEqual(result[1].world, { x: 10, y: 20, angle: 90 });
+    });
+
+    it('並びの順のまま返し、引数を書き換えない', () => {
+        const parts = [fullPart('p0'), fullPart('p1')];
+        const characterAnchors = [anchor('z', 'p1'), anchor('a', 'p0'), anchor('m', null)];
+        const before = JSON.parse(JSON.stringify({ parts, characterAnchors }));
+        const result = assembleModuleCharacterAnchors({ parts, characterAnchors, ...rules });
+        assert.deepEqual(result.map((entry) => entry.name), ['z', 'a', 'm']);
+        assert.deepEqual({ parts, characterAnchors }, before);
+    });
+
+    it('アンカーが無ければ空の並び', () => {
+        assert.deepEqual(assembleModuleCharacterAnchors({ parts: [], characterAnchors: [], ...rules }), []);
     });
 });

@@ -2,7 +2,7 @@
  * 責務：キャラクターファイル・一式の zip を組み立ててダウンロードする手順と、プロジェクトのzipに入れるキャラクターファイルの組み立てを担う。
  * DOM に触れない。受理・処理中・知らせ・印は持たない（`CharacterFileOperations` が持つ）。import は `CharacterExportRules`・`CanvasZipRules` だけ。
  */
-import { planCharacterCanvases, assembleCharacterModuleParts, planProjectCharacters } from './CharacterExportRules.js';
+import { planCharacterCanvases, assembleCharacterModuleParts, assembleModuleCharacterAnchors, planProjectCharacters } from './CharacterExportRules.js';
 import { classifyStoredCanvas, listCharacterSetZipEntries } from './CanvasZipRules.js';
 
 /**
@@ -55,7 +55,7 @@ import { classifyStoredCanvas, listCharacterSetZipEntries } from './CanvasZipRul
  *
  * ■ 手順
  *   - `exportCharacter`：計画（表示するパーツだけ）→ 書き出せなければ中止 → 使うキャンバスの読み込み（開いている物は手順済み。ほかは `readCanvasDocument` を
- *     1つずつ順に1回。`classifyStoredCanvas` が `'unreadable'` なら入れない）→ `assembleCharacterModuleParts` → `toCharacterModuleText` → `downloadCharacterModule`。
+ *     1つずつ順に1回。`classifyStoredCanvas` が `'unreadable'` なら入れない）→ `assembleCharacterModuleParts`・`assembleModuleCharacterAnchors`（記録のアンカー。3つの道とも `#assembleText` を通る）→ `toCharacterModuleText` → `downloadCharacterModule`。
  *   - `exportCharacterSet`：上に加えて、計画は隠したパーツも含み、`listCharacterSetZipEntries` の項目へ中身を当てて `downloadZip`（zip の中のパスは自分で組み立てない）。
  *     使わないキャンバスは入れない。読めなかったキャンバスは入れず、`'partial'` は読めた図形で入れ、どちらも `incompleteCanvasNames` に出す。
  *   - `planProject` → `buildProjectFiles`：プロジェクトのzipの手順（`CanvasZipExporter`）が、キャラクターの項目の一覧（`planProject` の `included`）と
@@ -66,6 +66,7 @@ import { classifyStoredCanvas, listCharacterSetZipEntries } from './CanvasZipRul
  *
  * 依存の制約（使う口だけ）：`characterLibrary` は `listDocuments`・`listProjectDocuments`、`canvasLibrary` は `getState`・`readCanvasDocument`、
  * `fileIO` は `toSpriteModuleFileName`・`toCharacterModuleFileName`・`toZipFolderName`・`downloadCharacterModule`・`downloadZip`。関数でない口の検査はしない。
+ * アンカーのキャラ全体の位置・角度は、注入された `findCharacterAnchorParentPart`・`toCharacterAnchorWorldPose`（エディタの画面と同じ口）で求める（式を書き写さない）。
  */
 export class CharacterExporter {
     #characterLibrary;
@@ -74,17 +75,26 @@ export class CharacterExporter {
     #toCharacterModuleText;
     #fileIO;
     #toNameKey;
+    #findCharacterAnchorParentPart;
+    #toCharacterAnchorWorldPose;
 
     /**
      * @param {Object} deps - 依存
      * @param {{listDocuments: Function, listProjectDocuments: Function}} deps.characterLibrary - `CharacterLibrary`（記録の読み取り）
      * @param {{getState: Function, readCanvasDocument: Function}} deps.canvasLibrary - `CanvasLibrary`（キャンバスの一覧と記録の読み出し）
      * @param {(items: Array<Object>) => ExportedSprite} deps.buildSpriteModule - `CanvasFileOperations.buildSpriteModule`
-     * @param {(params: {parts: Array<Object>}) => string} deps.toCharacterModuleText - `CharacterModuleExporter.toModuleText`
+     * @param {(params: {parts: Array<Object>, characterAnchors: Array<Object>}) => string} deps.toCharacterModuleText - `CharacterModuleExporter.toModuleText`
      * @param {{toSpriteModuleFileName: Function, toCharacterModuleFileName: Function, toZipFolderName: Function, downloadCharacterModule: Function, downloadZip: Function}} deps.fileIO - `DocumentFileIO`
      * @param {(name: string) => string} deps.toNameKey - `DocumentFileIO.toCanvasNameKey`（書き出すファイル名が同じになるかの比べ方）
+     * @param {Function} deps.findCharacterAnchorParentPart - `core/CharacterAnchorRules.findCharacterAnchorParentPart`（親が今のパーツに無いアンカーは原点の子として扱う判定。`edit/ → core/` を import しないので注入）
+     * @param {Function} deps.toCharacterAnchorWorldPose - `core/CharacterAnchorRules.toCharacterAnchorWorldPose`（キャラ全体の位置・角度の口。注入）
      */
-    constructor({ characterLibrary, canvasLibrary, buildSpriteModule, toCharacterModuleText, fileIO, toNameKey }) {
+    constructor({
+        characterLibrary, canvasLibrary, buildSpriteModule, toCharacterModuleText, fileIO, toNameKey,
+        findCharacterAnchorParentPart, toCharacterAnchorWorldPose
+    }) {
+        this.#findCharacterAnchorParentPart = findCharacterAnchorParentPart;
+        this.#toCharacterAnchorWorldPose = toCharacterAnchorWorldPose;
         this.#characterLibrary = characterLibrary;
         this.#canvasLibrary = canvasLibrary;
         this.#buildSpriteModule = buildSpriteModule;
@@ -301,13 +311,20 @@ export class CharacterExporter {
      * @returns {{text: string, missingPartNames: string[]}}
      */
     #assembleText({ record, canvases }, sprites) {
+        const parts = listParts(record);
         const { moduleParts, missingPartNames } = assembleCharacterModuleParts({
-            parts: listParts(record),
+            parts,
             canvases,
             sprites,
             toSpriteFileName: (name) => this.#fileIO.toSpriteModuleFileName(name)
         });
-        return { text: this.#toCharacterModuleText({ parts: moduleParts }), missingPartNames };
+        const characterAnchors = assembleModuleCharacterAnchors({
+            parts,
+            characterAnchors: listCharacterAnchors(record),
+            findCharacterAnchorParentPart: this.#findCharacterAnchorParentPart,
+            toCharacterAnchorWorldPose: this.#toCharacterAnchorWorldPose
+        });
+        return { text: this.#toCharacterModuleText({ parts: moduleParts, characterAnchors }), missingPartNames };
     }
 }
 
@@ -318,4 +335,13 @@ export class CharacterExporter {
  */
 function listParts(record) {
     return record.document && Array.isArray(record.document.parts) ? record.document.parts : [];
+}
+
+/**
+ * 記録のアンカーの並びを取る（配列でなければ空）。`anchors` は記録の中身のキー。
+ * @param {{document: ({anchors: Array<Object>}|undefined)}} record - キャラクターの記録
+ * @returns {Array<Object>}
+ */
+function listCharacterAnchors(record) {
+    return record.document && Array.isArray(record.document.anchors) ? record.document.anchors : [];
 }

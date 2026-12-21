@@ -1,5 +1,5 @@
 /**
- * 責務：キャラクターの書き出しの規則（使うキャンバスの選び方・同じファイル名になる物の判定・パーツごとの書き出す値の組み立て・プロジェクトのzipに入れるキャラクターの振り分け）を、状態を持たない関数として提供する。
+ * 責務：キャラクターの書き出しの規則（使うキャンバスの選び方・同じファイル名になる物の判定・パーツごとの書き出す値の組み立て・アンカーの書き出す値の組み立て・プロジェクトのzipに入れるキャラクターの振り分け）を、状態を持たない関数として提供する。
  * DOM・保存先・ファイル名の決まりを知らず、何も import しない（名前の比べ方・ファイル名は引数で受ける）。手順は `CharacterExporter`。
  */
 
@@ -119,6 +119,50 @@ export function assembleCharacterModuleParts({ parts, canvases, sprites, toSprit
         }
     }
     return { moduleParts, missingPartNames };
+}
+
+/**
+ * アンカー1件の書き出す値（形の持ち主は `io/CharacterModuleExporter` の `CharacterModuleCharacterAnchor`。ここでは型参照しない）。
+ * @typedef {Object} AssembledModuleCharacterAnchor
+ * @property {string} name - アンカーの名前
+ * @property {{x: number, y: number, angle: number}} world - キャラ全体の位置・角度
+ * @property {(number|null)} parentPartIndex - 親のパーツの `parts` の番号（原点の子は `null`）
+ * @property {{x: number, y: number, angle: number}} local - 親からの相対の位置・角度（原点の子は `world` と同じ値）
+ */
+
+/**
+ * キャラクターのアンカーを、キャラクターファイルに書く形（`CharacterModuleCharacterAnchor`）にする。並びのまま。
+ *
+ * キャラ全体の位置・角度は、引数で受けた `core/CharacterAnchorRules` の `findCharacterAnchorParentPart`（親が今のパーツに無いアンカーは原点の子として扱う判定）と
+ * `toCharacterAnchorWorldPose`（キャラ全体の位置・角度の口）で求める。エディタの画面の印・オプションバーの全体の欄と同じ口
+ * （`resolveCharacterAnchorPose` は `toCharacterAnchorWorldPose(findCharacterAnchorParentPart(parts, parentId), anchor)` そのもの）で、式を書き写さない。
+ * `edit/ → core/` の import は表で許されないので、2つの関数は呼ぶ側が注入で渡す。
+ * `parts` は記録の全パーツ（隠した・絵が無いパーツを含む）の並びで、`assembleCharacterModuleParts` の `moduleParts` と同じ順なので、
+ * `parts.indexOf(親のパーツ)` が書き出すデータの `parts` の番号になる。隠したパーツ・絵が無いパーツに付けたアンカーも、パーツの値から求めて書く。
+ * 親が無いアンカーは原点の子として書く（`parentPartIndex` は `null`、`local` は `world` と同じ値）。
+ * 名前の検査はしない（書く所 `CharacterModuleExporter.toModuleText` の組み立てが持つ）。引数は書き換えない。
+ * アンカーの形の持ち主は `io/CharacterSerializer` の `CharacterAnchor`（`CharacterPart`）。表の都合で型参照しない。
+ * @param {Object} params - 材料
+ * @param {Array<Object>} params.parts - キャラクターのパーツの全部の並び（読む項目はパーツの変換の値）
+ * @param {Array<{name: string, parentId: (string|null), x: number, y: number, angle: number}>} params.characterAnchors - アンカーの並び
+ * @param {function(Array<Object>, (string|null|undefined)): (Object|null)} params.findCharacterAnchorParentPart - `core/CharacterAnchorRules.findCharacterAnchorParentPart`
+ * @param {function((Object|null), {x: number, y: number, angle: number}): {x: number, y: number, angle: number}} params.toCharacterAnchorWorldPose - `core/CharacterAnchorRules.toCharacterAnchorWorldPose`
+ * @returns {AssembledModuleCharacterAnchor[]}
+ */
+export function assembleModuleCharacterAnchors({ parts, characterAnchors, findCharacterAnchorParentPart, toCharacterAnchorWorldPose }) {
+    return characterAnchors.map((characterAnchor) => {
+        const parent = findCharacterAnchorParentPart(parts, characterAnchor.parentId);
+        const world = toCharacterAnchorWorldPose(parent, characterAnchor);
+        if (parent === null) {
+            return { name: characterAnchor.name, world, parentPartIndex: null, local: { x: world.x, y: world.y, angle: world.angle } };
+        }
+        return {
+            name: characterAnchor.name,
+            world,
+            parentPartIndex: parts.indexOf(parent),
+            local: { x: characterAnchor.x, y: characterAnchor.y, angle: characterAnchor.angle }
+        };
+    });
 }
 
 /**

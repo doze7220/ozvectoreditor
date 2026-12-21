@@ -21,11 +21,12 @@ function part(canvasId, extra = {}) {
  * @param {Array<Object>} [options.records] - キャラクターの記録
  * @param {Array<{id: string, name: string}>} [options.canvases] - キャンバスの一覧
  * @param {Object} [options.results] - 識別子ごとの `readCanvasDocument` の結果
- * @returns {{exporter: CharacterExporter, log: string[], downloads: Array<Object>}} 検証用の材料
+ * @returns {{exporter: CharacterExporter, log: string[], downloads: Array<Object>, textCalls: Array<Array<Object>>}} 検証用の材料（`textCalls` は `toCharacterModuleText` に渡った `characterAnchors`）
  */
 function makeWorld({ records = [], canvases = [], results = {} } = {}) {
     const log = [];
     const downloads = [];
+    const textCalls = [];
     const exporter = new CharacterExporter({
         characterLibrary: {
             listDocuments: () => records,
@@ -42,7 +43,18 @@ function makeWorld({ records = [], canvases = [], results = {} } = {}) {
             log.push('build:' + items.join(','));
             return { text: 'JS(' + items.join(',') + ')', bounds: items.length === 0 ? null : { minX: 0, minY: 0, maxX: items.length, maxY: 1 } };
         },
-        toCharacterModuleText: ({ parts }) => 'CHAR:' + parts.map((p) => String(p.spriteFileName)).join('|'),
+        toCharacterModuleText: ({ parts, characterAnchors }) => {
+            textCalls.push(characterAnchors);
+            return 'CHAR:' + parts.map((p) => String(p.spriteFileName)).join('|');
+        },
+        findCharacterAnchorParentPart: (parts, parentId) => {
+            log.push('find:' + parentId);
+            return parts.find((entry) => entry.id === parentId) || null;
+        },
+        toCharacterAnchorWorldPose: (parent, relative) => {
+            log.push('pose');
+            return { x: relative.x + (parent === null ? 0 : 100), y: relative.y, angle: relative.angle };
+        },
         fileIO: {
             toSpriteModuleFileName: (name) => name.replace(/^[+#_\s]+/, '') + '.js',
             toCharacterModuleFileName: (name) => '+' + name + '.js',
@@ -52,7 +64,7 @@ function makeWorld({ records = [], canvases = [], results = {} } = {}) {
         },
         toNameKey: (name) => name.replace(/^[+#_\s]+/, '').toLowerCase()
     });
-    return { exporter, log, downloads };
+    return { exporter, log, downloads, textCalls };
 }
 
 /**
@@ -213,5 +225,44 @@ describe('CharacterExporter.planProject / buildProjectFiles', () => {
         assert.equal(files.texts.get('c1'), 'CHAR:arm.js|body.js');
         assert.equal(files.texts.get('c3'), 'CHAR:arm.js|null');
         assert.deepEqual(files.missingParts, [{ characterName: 'ghost', partNames: ['幽霊'] }]);
+    });
+});
+
+describe('CharacterExporter のアンカーの組み立て', () => {
+    const canvases = [{ id: 'a', name: 'arm' }, { id: 'b', name: 'body' }];
+    const withAnchors = {
+        id: 'c1', name: 'hero',
+        document: {
+            parts: [part('a'), part('b')],
+            anchors: [
+                { id: 'anchor-1', name: 'gun', parentId: 'p-b', x: 5, y: 6, angle: 30 },
+                { id: 'anchor-2', name: 'root', parentId: null, x: 1, y: 2, angle: 0 }
+            ]
+        }
+    };
+    const expected = [
+        { name: 'gun', world: { x: 105, y: 6, angle: 30 }, parentPartIndex: 1, local: { x: 5, y: 6, angle: 30 } },
+        { name: 'root', world: { x: 1, y: 2, angle: 0 }, parentPartIndex: null, local: { x: 1, y: 2, angle: 0 } }
+    ];
+
+    it('キャラクターだけ・一式・プロジェクトのzipの3つの道で、同じアンカーが渡る', async () => {
+        const results = { a: ok(['A']), b: ok(['B']) };
+        const one = makeWorld({ records: [withAnchors], canvases, results });
+        await one.exporter.exportCharacter({ characterId: 'c1', openCanvas: { id: null, items: [] } });
+        const set = makeWorld({ records: [withAnchors], canvases, results });
+        await set.exporter.exportCharacterSet({ characterId: 'c1', openCanvas: { id: null, items: [] } });
+        const project = makeWorld({ records: [withAnchors], canvases, results });
+        await project.exporter.buildProjectFiles(project.exporter.planProject({ projectId: 'p', openCanvas: { id: null, items: [] } }));
+        assert.deepEqual(one.textCalls, [expected]);
+        assert.deepEqual(set.textCalls, [expected]);
+        assert.deepEqual(project.textCalls, [expected]);
+    });
+
+    it('アンカーの無い記録では空の並びが渡り、注入の2つの関数は呼ばれない', async () => {
+        const noAnchors = { id: 'c1', name: 'hero', document: { parts: [part('a')] } };
+        const { exporter, log, textCalls } = makeWorld({ records: [noAnchors], canvases, results: { a: ok(['A']) } });
+        await exporter.exportCharacter({ characterId: 'c1', openCanvas: { id: null, items: [] } });
+        assert.deepEqual(textCalls, [[]]);
+        assert.equal(log.some((line) => line === 'pose' || line.startsWith('find:')), false);
     });
 });
