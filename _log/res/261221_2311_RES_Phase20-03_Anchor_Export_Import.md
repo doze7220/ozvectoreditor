@@ -202,7 +202,7 @@
         *   設計6。`toExportFingerprint` と JSDoc（アンカーの無い中身の指紋を変えない理由）、typedef `MarkedCharacterRecord`、`CharacterExportMarks` のクラスの JSDoc の「名前と中身の `parts`」を直す。
         *   テスト：アンカーの無い中身（`anchors` が空・無い・配列でない）の指紋が今と同じ文字列 `JSON.stringify([name, parts])`、アンカーだけが違うと指紋が違い印が付く、同じアンカーに戻すと同じ指紋で印が外れる、`markExported` の後にアンカーを変えると印が付き、書き出した時点の中身に戻すと外れる（`CharacterExportMarks`）、`keepMarks` がアンカーのある中身でも今の表のとおりに動く。
 
-*   [ ] タスク9: JSDoc の記載漏れの確認と作業レポートの完成
+*   [x] タスク9: JSDoc の記載漏れの確認と作業レポートの完成
     *   **監査** : なし（確認と記録だけ）
     *   **対象ファイル** :
         *   タスク1〜8で作成・変更した `.js`（記載漏れがあれば JSDoc だけを直す）
@@ -274,7 +274,8 @@
 
 ### タスク9: JSDoc の記載漏れの確認と作業レポートの完成
 *   **作業内容** :
-    *   （未記入）
+    *   `node tools/check-rules.js`（`jsdoc`・`header` を含む）が違反0件で合格。新規テスト3ファイルの先頭の責務定義、タスク1〜8の変更ソースの新しい名前（`characterAnchors`・`characterAnchor`、例外は `anchors` のキーのみ）を目視で確認した。記載漏れは無く、ソースの修正は無し。
+    *   4章の各タスクの欄はそろっている。2章「開発資料の更新予定」は実装の結果と一致しており追記不要。
 
 ### タスク10: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映
 *   **作業内容** :
