@@ -1,5 +1,5 @@
 /**
- * 責務：作業データファイル・スプライトのJS・下絵画像の読み取りと、スプライトのJS・キャラクターファイル・PNG・zipのダウンロード（Blob。zipの組み立ては`ZipArchive`）、
+ * 責務：スプライトのJS・下絵画像の読み取りと、スプライトのJS・キャラクターファイル・PNG・zipのダウンロード（Blob。zipの組み立ては`ZipArchive`）、
  * ファイル名（拡張子・MIMEタイプ・キャラクターファイルの名前・zipの名前と中のパスの比べ方の元を含む）とキャンバス名・キャラクター名の変換、
  * 書き出すファイル名が同じになるかの比べ方の元（`toCanvasNameKey`）を担う。中身は解釈しない。
  */
@@ -85,13 +85,12 @@ const CHARACTER_MODULE_FILE_PREFIX = '+';
 const LEADING_MARK_AND_SPACES = new RegExp('^[_#' + CHARACTER_MODULE_FILE_PREFIX + '\\s]+', 'u');
 
 /**
- * ファイル名末尾の拡張子（`.ozve.json`・`.json`・`.js`のいずれか、大文字小文字を区別しない）の正規表現。
- * `.ozve.json`があれば`.ozve`ごと除く。
+ * ファイル名末尾の拡張子（`.js`。大文字小文字を区別しない）の正規表現。
  * 使い手は`toCanvasName`（拡張子を除く）と`isOpenableFileName`（開く・インポートで読む名前か）。この正規表現はここだけに持つ。
  * `g`フラグを付けない（`test`が前回の位置を引き継がないように）。
  * @type {RegExp}
  */
-const FILE_EXTENSION_PATTERN = /(?:\.ozve)?\.json$|\.js$/i;
+const FILE_EXTENSION_PATTERN = /\.js$/i;
 
 /**
  * 名前からファイル名の拡張子を除いた部分を求める
@@ -143,13 +142,12 @@ function toDateTimeStamp(date) {
 }
 
 /**
- * 作業データファイルとスプライトのファイルの読み書き、および画像（下絵）の読み取り（デコード）を担うクラス。
+ * スプライトのファイルの読み書き、および画像（下絵）の読み取り（デコード）を担うクラス。
  *
- * 作業データファイルは、開く・インポートで読み取るだけで、本アプリは書き出さない（既定の拡張子`.ozve.json`。拡張子`.json`の作業データファイルも読む）。
  * スプライトのファイルとは、スプライトのJS（`<名前>.js`）である。
  * スプライトのJSの拡張子（`.js`）・MIMEタイプ（`text/javascript`）・ファイル名の規則は本クラスが唯一の定義箇所である。
  * PNG画像の拡張子（`.png`）・MIMEタイプ（`image/png`）・ファイル名（スプライトのJSと同じ規則で拡張子だけ違う）・ダウンロードも本クラスが唯一の定義箇所である。
- * ファイルを開くときにキャンバス名から除く拡張子（`.ozve.json`・`.json`・`.js`）も本クラスが定める。
+ * ファイルを開くときにキャンバス名から除く拡張子（`.js`）も本クラスが定める。
  * 開く・インポート・ドロップで読む名前の見分け（`isOpenableFileName`）とスプライトのJSの名前の見分け（`isSpriteModuleFileName`）も本クラスが定める。
  * zipの拡張子（`.zip`）・MIMEタイプ（`application/zip`）・ファイル名（`YYMMDD_HHMM_<名前>.zip`）・zipの中のフォルダ名の1段・
  * zipの中のパスが同じになるかの比べ方の元（`toZipPathKey`）・ダウンロード（`downloadZip`）も本クラスが唯一の定義箇所である（バイト列の組み立ては`ZipArchive`）。
@@ -359,9 +357,8 @@ export class DocumentFileIO {
     /**
      * ファイル名をキャンバス名の元になる文字列へ変換する。
      *
-     * 本メソッドは末尾の`.ozve.json`・`.json`・`.js`のいずれか（大文字小文字を区別しない）を1回だけ除く
-     * （`.ozve.json`があれば`.ozve`ごと除く。拡張子`.json`の作業データファイルも、スプライトのJSも開ける）。
-     * 例：`ship.js` → `ship`、`a.json.js` → `a.json`、`a.js.ozve.json` → `a.js`。
+     * 本メソッドは末尾の`.js`（大文字小文字を区別しない）を1回だけ除く。
+     * 例：`ship.js` → `ship`、`a.json.js` → `a.json`、`a.js.js` → `a.js`、`ship.json` → `ship.json`。
      * 前後の空白の除去・文字数の切り詰め・空の場合の命名は、`CanvasLibrary`が名前の規則（`edit/CanvasNameRules`の`normalizeName`・`nextUntitledCanvasName`）で行う。
      *
      * @param {string} fileName ファイル名
@@ -389,7 +386,10 @@ export class DocumentFileIO {
     }
 
     /**
-     * 開く・インポート（ドロップを含む）で読む名前か（末尾が`.ozve.json`・`.json`・`.js`のいずれか。大文字小文字を区別しない）。
+     * 開く・インポート（ドロップを含む）で読む名前か（末尾が`.js`。大文字小文字を区別しない）。
+     *
+     * 判定は`isSpriteModuleFileName`と同じになるが、こちらは開く・インポート・落としたバラのファイル用として分けて持つ
+     * （`isSpriteModuleFileName`はフォルダの中の見分け用）。
      *
      * メニューの「開く」「インポート」の`accept`（`index.html`）と同じ範囲。
      * `toCanvasName`と同じ正規表現`FILE_EXTENSION_PATTERN`の1か所を使う。

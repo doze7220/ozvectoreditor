@@ -1,5 +1,5 @@
 /**
- * 責務: FileContentReaderが、作業データのJSON・スプライトのJSを中身で判別して図形を復元する入口として振る舞うことを検証する。
+ * 責務: FileContentReaderが、スプライトのJSを中身で判別して図形を復元し、作業データのJSONは読み込み不可にする入口として振る舞うことを検証する。
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -208,22 +208,30 @@ describe('FileContentReader.deserializeFromText: パスを含むスプライト'
     });
 });
 
-describe('FileContentReader.deserializeFromText: 作業データファイル', () => {
-    it('従来どおり読め、deserializeFromStringと同じ結果になる', (t) => {
-        t.mock.method(console, 'warn', () => {});
-        const shapes = sampleShapesOfAllKinds();
-        const text = DocumentSerializer.serializeToString(shapes);
-        const viaReader = FileContentReader.deserializeFromText(text);
-        const viaSerializer = DocumentSerializer.deserializeFromString(text);
-        assertRestored(viaReader, shapes);
-        assert.deepStrictEqual(toJsonList(viaReader.shapes), toJsonList(viaSerializer.shapes));
-        assert.deepStrictEqual(viaReader.skipped, viaSerializer.skipped);
-        assert.equal(viaReader.ok, viaSerializer.ok);
+/**
+ * `readFileText`と`deserializeFromText`のどちらでも読み込み不可・`console.warn`がそれぞれ1回であることを確かめる。
+ * @param {import('node:test').TestContext} t - テストコンテキスト
+ * @param {string} text - 読み込むテキスト
+ * @returns {void}
+ */
+function assertUnreadableByBothEntries(t, text) {
+    assertUnreadable(t, text);
+    t.mock.restoreAll();
+    const warn = t.mock.method(console, 'warn', () => {});
+    const read = FileContentReader.readFileText(text);
+    assert.equal(read.kind, 'canvas');
+    assert.equal(read.result.ok, false);
+    assert.deepStrictEqual(read.result.shapes, []);
+    assert.equal(warn.mock.callCount(), 1);
+}
+
+describe('FileContentReader: 作業データのJSON', () => {
+    it('5種の図形の作業データのJSONは読み込み不可（警告1回）', (t) => {
+        assertUnreadableByBothEntries(t, DocumentSerializer.serializeToString(sampleShapesOfAllKinds()));
     });
 
-    it('図形0個の作業データも読める', (t) => {
-        t.mock.method(console, 'warn', () => {});
-        assertRestored(FileContentReader.deserializeFromText(DocumentSerializer.serializeToString([])), []);
+    it('図形0個の作業データのJSONも読み込み不可（警告1回）', (t) => {
+        assertUnreadableByBothEntries(t, DocumentSerializer.serializeToString([]));
     });
 });
 
@@ -261,7 +269,7 @@ describe('FileContentReader.deserializeFromText: 読み込み不可（警告1回
         assertUnreadable(t, '{"format": "oz-vector-editor-sprite", ');
     });
 
-    it('sourceが無いスプライト（JSONは作業データの形式違いで読み込み不可。JSはelementsから組み立てて読める）', (t) => {
+    it('sourceが無いスプライト（JSONは読み込み不可。JSはelementsから組み立てて読める）', (t) => {
         const shapes = sampleShapesOfAllKinds();
         const data = mutatedSprite(shapes, (d) => {
             delete d.source;
@@ -276,7 +284,7 @@ describe('FileContentReader.deserializeFromText: 読み込み不可（警告1回
         assert.equal(result.shapes.length, shapes.length);
     });
 
-    it('書き出し形式の版が0・現行版+1・1.5のスプライト（JSON・JS。JSONは作業データの形式違い）', (t) => {
+    it('書き出し形式の版が0・現行版+1・1.5のスプライト（JSON・JS）', (t) => {
         const current = SpriteSerializer.serialize([]).formatVersion;
         for (const version of [0, current + 1, 1.5]) {
             const data = mutatedSprite(sampleShapesOfAllKinds(), (d) => {
@@ -289,7 +297,7 @@ describe('FileContentReader.deserializeFromText: 読み込み不可（警告1回
         }
     });
 
-    it('スプライトのJSON（sourceあり。5種の図形・図形0個・CRLFのJSON）は作業データとして判定され読み込み不可', (t) => {
+    it('スプライトのJSON（sourceあり。5種の図形・図形0個・CRLFのJSON）は読み込み不可', (t) => {
         const withShapes = withSource(sampleShapesOfAllKinds());
         assertUnreadable(t, asJson(withShapes));
         t.mock.restoreAll();
@@ -551,12 +559,6 @@ describe('FileContentReader: 版4の入れ子と名前（Phase 11-01）', () => 
         ]);
         assert.equal(result.items[0].children[0].name, '中');
         assert.deepStrictEqual(result.shapes.map((s) => s.id), ['shape-2', 'shape-3']);
-    });
-
-    it('作業データのJSONから読んでも入れ子が戻る', (t) => {
-        t.mock.method(console, 'warn', () => {});
-        const result = FileContentReader.deserializeFromText(DocumentSerializer.serializeToString(makeItems()));
-        assert.equal(result.items[0].children.length, 1);
     });
 
     it('読み込み不可の結果にitemsが空配列で入る', (t) => {

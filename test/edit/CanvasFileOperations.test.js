@@ -226,6 +226,8 @@ function unreadableCases() {
         { label: '版が0', make: () => makeFile('a.js', makeTextWithSource({ ...base, version: 0 })) },
         { label: '現行版より大きい版', make: () => makeFile('a.js', makeTextWithSource({ ...base, version: base.version + 1 })) },
         { label: '図形がすべて読めない', make: () => makeFile('a.js', makeTextWithShapesData([makeBadShapeData(), makeBadShapeData()])) },
+        { label: '作業データのJSON（a.ozve.json）', make: () => makeFile('a.ozve.json', JSON.stringify(base)) },
+        { label: '.js という名前の作業データのJSON', make: () => makeFile('a.js', JSON.stringify(base)) },
     ];
 }
 
@@ -234,10 +236,11 @@ describe('CanvasFileOperations: 開く（ファイル）', () => {
         it(`読み込み不可（${label}）: false・キャンバスを作らない・readFailed`, async (t) => {
             silenceWarn(t);
             const h = createHarness();
-            const result = await h.ops.openFile(make());
+            const file = make();
+            const result = await h.ops.openFile(file);
             assert.equal(result, false);
             assert.equal(h.createCalls.length, 0);
-            assert.deepStrictEqual(h.ops.getState().fileNotice, notice('readFailed', 'a.js', 0));
+            assert.deepStrictEqual(h.ops.getState().fileNotice, notice('readFailed', file.name, 0));
         });
     }
 
@@ -286,10 +289,11 @@ describe('CanvasFileOperations: インポート', () => {
         it(`読み込み不可（${label}）: false・prepareInsert/insertDocumentを呼ばない・readFailed`, async (t) => {
             silenceWarn(t);
             const h = createHarness();
-            const result = await h.ops.importFile(make());
+            const file = make();
+            const result = await h.ops.importFile(file);
             assert.equal(result, false);
             assert.deepStrictEqual(h.calls, []);
-            assert.deepStrictEqual(h.ops.getState().fileNotice, notice('readFailed', 'a.js', 0));
+            assert.deepStrictEqual(h.ops.getState().fileNotice, notice('readFailed', file.name, 0));
         });
     }
 

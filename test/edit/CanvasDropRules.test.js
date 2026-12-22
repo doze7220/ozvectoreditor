@@ -80,15 +80,26 @@ test('planDropImport: JS・画像・テキストの見分けと名前順', () =>
 });
 
 test('planDropImport: Shift でインポートの手順・画像は Shift によらず下絵', () => {
-    const files = [file('a.js'), file('p.png', 'image/png'), file('s.ozve.json'), file('B.JS')];
+    const files = [file('a.js'), file('p.png', 'image/png'), file('s.ozve.json'), file('t.json'), file('B.JS')];
     const result = plan({ files, shiftKey: true });
     assert.deepEqual(result.steps.map((s) => [s.kind, s.label]), [
-        ['import', 'a.js'], ['import', 'B.JS'], ['import', 's.ozve.json']
+        ['import', 'a.js'], ['import', 'B.JS']
     ]);
     assert.equal(result.underlayFile.name, 'p.png');
+    assert.deepEqual(result.report.unreadable, ['s.ozve.json', 't.json']);
     const normal = plan({ files });
-    assert.deepEqual(normal.steps.map((s) => s.kind), ['canvas', 'canvas', 'canvas']);
+    assert.deepEqual(normal.steps.map((s) => s.kind), ['canvas', 'canvas']);
     assert.equal(normal.underlayFile.name, 'p.png');
+    assert.deepEqual(normal.report.unreadable, ['s.ozve.json', 't.json']);
+});
+
+test('planDropImport: バラの .json・.ozve.json は canManage が偽でも unavailable でなく unreadable', () => {
+    for (const shiftKey of [false, true]) {
+        const result = plan({ files: [file('s.ozve.json'), file('t.json')], canManage: false, shiftKey });
+        assert.deepEqual(result.steps, []);
+        assert.deepEqual(result.report.unreadable, ['s.ozve.json', 't.json']);
+        assert.deepEqual(result.report.unavailable, []);
+    }
 });
 
 test('planDropImport: フォルダの入れ子（中のフォルダが上・名前順・パス）', () => {

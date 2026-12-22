@@ -1,5 +1,5 @@
 /**
- * 責務: DocumentFileIOのファイル名とキャンバス名の変換規則（作業データファイル・スプライトのJS）を検証する。
+ * 責務: DocumentFileIOのファイル名とキャンバス名の変換規則を検証する。
  * download*はdocumentに依存するためテストしない。
  */
 import { describe, it } from 'node:test';
@@ -86,22 +86,10 @@ describe('DocumentFileIO.toPngFileName', () => {
 });
 
 describe('DocumentFileIO.toCanvasName', () => {
-    it('.ozve.jsonを除く', () => {
-        assert.equal(createIO().toCanvasName('ship.ozve.json'), 'ship');
-    });
-
-    it('従来の.jsonを除く', () => {
-        assert.equal(createIO().toCanvasName('ship.json'), 'ship');
-    });
-
-    it('大文字小文字を区別しない', () => {
-        assert.equal(createIO().toCanvasName('ship.OZVE.JSON'), 'ship');
-        assert.equal(createIO().toCanvasName('ship.JSON'), 'ship');
-    });
-
-    it('1回だけ除く', () => {
-        assert.equal(createIO().toCanvasName('a.ozve.json.ozve.json'), 'a.ozve.json');
-        assert.equal(createIO().toCanvasName('a.json.json'), 'a.json');
+    it('.ozve.json・.jsonは除かない（大文字を含む）', () => {
+        for (const name of ['ship.ozve.json', 'ship.json', 'ship.OZVE.JSON', 'ship.JSON']) {
+            assert.equal(createIO().toCanvasName(name), name);
+        }
     });
 
     it('スプライトの.jsを除く（大文字小文字を区別しない）', () => {
@@ -109,10 +97,10 @@ describe('DocumentFileIO.toCanvasName', () => {
         assert.equal(createIO().toCanvasName('ship.JS'), 'ship');
     });
 
-    it('.jsも1回だけ除き、末尾の拡張子だけを見る', () => {
-        assert.equal(createIO().toCanvasName('a.json.js'), 'a.json');
-        assert.equal(createIO().toCanvasName('a.js.ozve.json'), 'a.js');
+    it('.jsは1回だけ除き、末尾の拡張子だけを見る', () => {
         assert.equal(createIO().toCanvasName('a.js.js'), 'a.js');
+        assert.equal(createIO().toCanvasName('a.json.js'), 'a.json');
+        assert.equal(createIO().toCanvasName('a.js.ozve.json'), 'a.js.ozve.json');
     });
 
     it('拡張子が無ければそのまま・文字列以外は空', () => {
@@ -125,7 +113,7 @@ describe('DocumentFileIO.toCharacterName', () => {
     it('拡張子と頭の+を1つ除く', () => {
         assert.equal(createIO().toCharacterName('+hero.js'), 'hero');
         assert.equal(createIO().toCharacterName('+hero (2).js'), 'hero (2)');
-        assert.equal(createIO().toCharacterName('+hero.ozve.json'), 'hero');
+        assert.equal(createIO().toCharacterName('+hero.ozve.json'), 'hero.ozve.json');
     });
 
     it('頭の+が無ければ拡張子だけ除く', () => {
@@ -144,9 +132,15 @@ describe('DocumentFileIO.toCharacterName', () => {
 });
 
 describe('DocumentFileIO.isOpenableFileName', () => {
-    it('.js・.json・.ozve.json（大文字小文字を区別しない）は真', () => {
-        for (const name of ['a.js', 'A.JS', 'a.json', 'a.ozve.json', 'a.OZVE.JSON']) {
+    it('.js（大文字小文字を区別しない）は真', () => {
+        for (const name of ['a.js', 'A.JS']) {
             assert.equal(createIO().isOpenableFileName(name), true, name);
+        }
+    });
+
+    it('.json・.ozve.json（大文字を含む）は偽', () => {
+        for (const name of ['a.json', 'a.ozve.json', 'a.OZVE.JSON']) {
+            assert.equal(createIO().isOpenableFileName(name), false, name);
         }
     });
 
@@ -180,10 +174,6 @@ describe('DocumentFileIO の往復（toSpriteModuleFileName → toCanvasName）'
         assert.equal(io.toSpriteModuleFileName('a.json'), 'a.json.js');
         assert.equal(io.toSpriteModuleFileName('a.ozve.json'), 'a.ozve.json.js');
         assert.equal(io.toSpriteModuleFileName('a.js'), 'a.js.js');
-    });
-
-    it('従来のship.jsonはshipとして読める', () => {
-        assert.equal(createIO().toCanvasName('ship.json'), 'ship');
     });
 });
 

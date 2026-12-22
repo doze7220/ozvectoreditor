@@ -46,13 +46,14 @@ function characterText(edit = () => {}) {
     return text.replace(json, JSON.stringify(data));
 }
 
-describe('FileContentReader.readFileText: キャンバスのファイルは今までと同じ', () => {
-    it('作業データのJSONは deserializeFromText と同じ結果', () => {
+describe('FileContentReader.readFileText: キャラクターファイルでなければ deserializeFromText と同じ結果', () => {
+    it('作業データのJSONは読み込み不可で、deserializeFromText と同じ結果', (t) => {
+        t.mock.method(console, 'warn', () => {});
         const text = JSON.stringify(DocumentSerializer.serialize(makeShapes()));
         const read = FileContentReader.readFileText(text);
         assert.equal(read.kind, 'canvas');
         assert.deepStrictEqual(read.result, FileContentReader.deserializeFromText(text));
-        assert.equal(read.result.ok, true);
+        assert.equal(read.result.ok, false);
     });
 
     it('source 入りのスプライトのJSは deserializeFromText と同じ結果', () => {

@@ -78,7 +78,7 @@
         *   `CanvasFileOperations.conflict.test.js` の `VALID_TEXT` と `CanvasFileOperations.character.test.js` の `CANVAS_TEXT` の直前のコメント（「作業データファイルの中身」）も、`source` 入りのスプライトのJSの中身であることに合わせて直す。
         *   補助関数のJSDocを、返す物に合わせて直す。使わなくなった補助関数・importが残らないことを確かめる。
         *   `node --test` の全件合格と `node tools/check-rules.js` の通過を確かめ、件数の増減と理由を作業レポートに書く。
-*   [ ] タスク2: 作業データのJSONの読み込みと、`.json`・`.ozve.json` の拡張子の受け入れをやめる
+*   [x] タスク2: 作業データのJSONの読み込みと、`.json`・`.ozve.json` の拡張子の受け入れをやめる
     *   **監査** : あり（読み込みの判別・拡張子の規則）
     *   **対象ファイル** :
         *   `./js/io/FileContentReader.js` : 更新
@@ -164,14 +164,20 @@
 *   **作業内容** :
     *   `test/edit/CanvasFileOperations` の6ファイル（`.test`・`.drop`・`.items`・`.conflict`・`.character`・`.source`）の入力を、`source` 入りのスプライトのJSに替えた。`js/` は変えていない。組み立ての補助関数は各ファイルの中に置いた。行末は各ファイルの元のまま。
     *   `.test`：読み込み不可の「JSONとして解析できない」を「スプライトのデータを取り出せない（ただのテキスト）」と「埋め込まれたデータがJSONとして解析できない」の2件に分けた。「開く／インポート（スプライトのJS）」の期待値は `DocumentSerializer.deserialize`・`serialize` と書き下した通知の値で作る。件数は同じ。
-    *   `.items`：「出力（JS）→開く／インポート」の2件は、入力の表から `n.json` の行を除いた。残る `n.js` の入力は、同じファイルの「今までのJS（source入り）→開く・インポートも同じ」と重なる。
+    *   `.items`：「出力（JS）→開く／インポート」の2件は、入力の表から `n.json` の行を除いた。除いた `n.json` の行は、同じテストの `n.js` の行と、同じファイルの「今までのJS（source入り）→開く・インポートも同じ」と重なる。
     *   `.conflict`：`hero.ozve.json` を `Hero.js` に、`hero.ozve`・`hero.ozve 2` を `Hero`・`Hero 2` にした。
     *   `node --test`：8175件すべて合格（変更前は8173件）。増えた2件は、読み込み不可の表が6件から7件になり、開く・インポートの両方で使われるため。`node tools/check-rules.js` は違反0件（終了コード0）。
     *   `.test` に残る `ship.json` の4件は、計画どおり変えていない。
 
 ### タスク2: 作業データのJSONの読み込みと、`.json`・`.ozve.json` の拡張子の受け入れをやめる
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `js/io/FileContentReader.js`：`readFileText`・`deserializeFromText` の `JSON.parse(text)` の分岐を除いた。取り出せないときの理由の文を `テキストからスプライトのJSのデータを取り出せません` にした。責務定義・typedef・JSDocを、判別の順序1→2→3に直した。
+    *   `js/io/DocumentFileIO.js`：`FILE_EXTENSION_PATTERN` を `/\.js$/i` にし、責務定義とJSDocを直した。関数のコードは変えていない。`CanvasDropRules.js` は変えていない。
+    *   テスト：計画どおり直し、`test/io/FileContentReader.guide.test.js` を消した。`FileContentReader.test.js` には、`readFileText`・`deserializeFromText` の両方の読み込み不可と警告1回を確かめる補助関数 `assertUnreadableByBothEntries` を足した。`CanvasDropRules.test.js` は `canManage` が偽の場合を別のテストにした。
+    *   `node --test`：8161件すべて合格（変更前は8175件）。14件減った内訳は、`FileContentReader.guide.test.js` の削除で15件減、`DocumentFileIO.test.js` で3件減、`FileContentReader.test.js` で1件減、`CanvasFileOperations.test.js` で4件増（読み込み不可の2件が開く・インポートの両方で使われる）、`CanvasDropRules.test.js` で1件増。
+    *   `source` の無いJSのテスト（`FileContentReader.elements`・`DrawElementReader*`・`SpriteRoundTrip*`・`CanvasFileOperations.elements`）は、変えずに合格した。
+    *   `node tools/check-rules.js`：違反0件（終了コード0）。
+    *   検査コマンド（`tools/check-ozve.js`。リポジトリの外に作ったファイル）：`source` 入りのJSは `合格: 図形 1 個を読めました`（終了コード0）、`source` の無いJSも同じ（終了コード0）、作業データのJSONは `不合格: ファイル全体を読めません: テキストからスプライトのJSのデータを取り出せません`（終了コード1）。
 
 ### タスク3: 画面の文言と、ファイルの入力欄を直す
 *   **作業内容** :
@@ -194,3 +200,5 @@
 * **【関係する範囲】の外で読んだ範囲**：テストの置き換えの要否と、変更の影響を受ける使い手を確かめるため、`js/check/SpriteCheckInspector.js`（確認用ページのJSONの見分け。`FileContentReader` を使わないので変えない）、`js/edit/CanvasDropImporter.js`・`js/edit/CharacterImporter.js` の呼び出しの行、`test/` の検索結果を見た。
 * **画面で確かめること**（発注者のテストプレイ）：ファイルを選ぶ画面に初めは `.js` だけが出ること、`.ozve.json` を落としたときの一覧の小窓、メニューの説明の文。`nosource.js` は、実装セッションが作って渡すか、作り方を示す。
 * **タスク1の注意点**：`CanvasFileOperations.drop.test.js` の `readFile` の「解析できない」の入力 `not json` は変えていない。タスク2の後は「JSONの解析の失敗」ではなく「スプライトのデータを取り出せない」の確かめになる。埋め込まれたデータが解析できない場合の確かめは `CanvasFileOperations.test.js` にある。
+* **タスク2の注意点**：`DocumentFileIO.isOpenableFileName` のJSDocの「`index.html` の `accept` と同じ範囲」は、タスク3で `accept` を直すまでは画面の側が `.json` を含む。
+* **タスク2の注意点**：`FileContentReader.test.js` の「sourceの版が範囲外（DocumentSerializerの全体失敗・警告1回）」は、JSONの入力の側が `FileContentReader` の判定での読み込み不可になった（`DocumentSerializer` の判定を通るのはJSの側だけ）。テスト名と入力は変えていない。
