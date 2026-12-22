@@ -156,7 +156,7 @@ tools/                 -> js/common/io/      出元だけ: check-ozve  先だけ
         *   テストを足す：`fileKinds` を省くとキャラクターファイルは `kind: 'canvas'` の読み込み不可で警告1回／スプライトの宣言の行があるテキストでは `readText` を呼ばない／並びの1件目が `'notCharacter'` なら2件目を見る／新しい版の警告の文に `label` と版が入る。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、2章の「開発資料の更新予定」欄に追記する。
         *   JSDoc の漏れを確かめ、`node --test`・`node tools/check-rules.js` を通し、「4. 詳細作業内容」を書く。
-*   [ ] タスク2: ベクターエディタのメニューの照会を `MenuBarWiring` から切り離す（要件2(b)）
+*   [x] タスク2: ベクターエディタのメニューの照会を `MenuBarWiring` から切り離す（要件2(b)）
     *   **監査** : あり（要件2の切り離し。`js/wiring/` にはテストが無く、差分で確かめるしかない）
     *   **対象ファイル** :
         *   `./js/wiring/VectorMenuItemSource.js` : 新規
@@ -243,6 +243,11 @@ tools/                 -> js/common/io/      出元だけ: check-ozve  先だけ
 
 ### タスク2: ベクターエディタのメニューの照会を `MenuBarWiring` から切り離す
 *   **作業内容** :
+    *   新規 `js/wiring/VectorMenuItemSource.js`：`createVectorMenuItemSource(deps)` を export し、`menus`・`resolveItemStates`・`onChange` を返す。今の `#collectFacts` の中身は、export しない `collectFacts(deps)` へそのまま移した。`canToggleCompound`・`hasUnderlay` の `throw` もここへ移した。
+    *   `MenuBarWiring`：`itemSource` を必ず受ける形にし、`MenuItemRules`・`ShapeOrderRules` の import、`#collectFacts`、`itemSource` が無いときの分岐、ベクターエディタの部品の `@property` を取り除いた。責務定義・JSDoc も直した。`itemSource` の形の検査、開閉・押下・描き直しの手順は変えていない。
+    *   `main.js`：import を1行足し、`menuBarWiring` の生成で照会の部品を `itemSource: createVectorMenuItemSource({ … })` へ入れた。説明のコメント3か所を直した。
+    *   `MenuItemRules`・`VertexEditRules`・`ClipboardController`・`GroupEditor`・`PathJoiner`：照会する側の名前をコメントで直した。
+    *   結果：`node --test` は8165件すべて合格、`check-rules.js` は違反0件。行末は CRLF のまま（新規ファイルも CRLF）。
 
 ### タスク3: 行のドラッグのパネルの型を、使う4つのメソッドだけにする
 *   **作業内容** :
@@ -264,3 +269,4 @@ tools/                 -> js/common/io/      出元だけ: check-ozve  先だけ
 *   **テストで確かめられない所**：メニューの項目の状態（タスク2）と、アイコン・カーソルの絵の読み込み（タスク4）は `node --test` に出ない。テストプレイで、両方のメニューの全項目と、ボタン・一覧のアイコン・カーソルの絵が出ることを見てほしい。
 *   **読んだ範囲**：【関係する範囲】のほかに、`js/wiring/SpriteModuleWiring.js`（`import.meta.url` を使うため）、メニューの照会に触れたコメントのある `MenuItemRules`・`CharacterMenuItemRules`・`MenuBarRules`・`VertexEditRules`・`ClipboardController`・`GroupEditor`・`PathJoiner`・`MenuBar` の該当の行、`CharacterModuleExporter`・`CanvasDropImporter` の先頭と型を読んだ。
 *   **（タスク1）ファイルの種類の登録漏れ**：`main.js` の `fileKinds` はテストで確かめられない。テストプレイで、キャラクターファイルを「開く」・ドロップで開けること、「インポート」で今までの知らせが出ることを見てほしい。テスト側は `main.js` と同じ形の1件をそれぞれのファイルに持つ。
+*   **（タスク2）メニューの項目の目視確認**：`js/wiring/` はテストが無い。テストプレイで、ベクターエディタの全メニューの押せる/押せない・✓（取り消し・結合・複合パス・重なり順・下絵を外す・表示の✓）と、ファイルの読み取り中にメニューを開いたまま状態が描き直されること、キャラクターエディタのメニューが今までどおりなことを見てほしい。ベクターエディタのメニューの照会を足すときは `VectorMenuItemSource.js` に書き足し、`MenuBarWiring` にはエディタごとの知識を戻さない。

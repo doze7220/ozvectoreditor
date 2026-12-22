@@ -94,6 +94,7 @@ import { ItemListWiring } from './wiring/ItemListWiring.js';
 import { SidePanelWiring } from './wiring/SidePanelWiring.js';
 import { CanvasListRowDrag } from './wiring/CanvasListRowDrag.js';
 import { MenuBarWiring } from './wiring/MenuBarWiring.js';
+import { createVectorMenuItemSource } from './wiring/VectorMenuItemSource.js';
 import { isCanvasManageLocked } from './core/MenuItemRules.js';
 import { resolveNameEditKey } from './core/ItemListRules.js';
 import { isDoublePress } from './core/DoublePressRules.js';
@@ -146,8 +147,8 @@ import { CHARACTER_MENU_DEFINITIONS, resolveCharacterMenuItemStates } from './co
 // - 削除：メニューの「削除」は`commands.deleteSelectionOrVertices`（`inputTracker.deleteSelectionOrVertices()`）を呼ぶだけで、頂点の選択のときは選んだ点、
 //   それ以外は選択の削除という振り分けは`InputTracker`（振り分けの規則は`core/VertexEditRules`）が持つため、削除のための操作モードの判定はここに無い。
 //   `model.deleteShapes`も直接呼ばない（受理判定は`InputTracker`、削除の実体は注入する`groupEditor.removeSelection()`）。
-// - 項目の押せる/押せない：取り消し・やり直し・削除・結合などの押せる/押せないを同期する関数は無い。メニューの項目の状態は`MenuBarWiring`が、
-//   メニューを開くときと項目を押したときに各部品の照会を集めて求める（`model.onChange`・`historyManager.onChange`・`viewTransform.onChange`へは登録しない）。
+// - 項目の押せる/押せない：取り消し・やり直し・削除・結合などの押せる/押せないを同期する関数は無い。メニューの項目の状態は、`MenuBarWiring`が
+//   メニューを開くときと項目を押したときに`itemSource`（ベクターエディタは`wiring/VectorMenuItemSource`が各部品の照会を集める）で求める（`model.onChange`・`historyManager.onChange`・`viewTransform.onChange`へは登録しない）。
 document.addEventListener('DOMContentLoaded', () => {
     const canvas = document.getElementById('editor-canvas');
     if (!canvas) {
@@ -1690,25 +1691,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 8.1. メニューバー配線（実体は`wiring/MenuBarWiring`。開閉の状態と表示の同期を持ち、判定・計算は持たない）
     // 項目を押したときは、キーと同じ注入の関数（上のshortcutActions）か、下のcommandsの関数（今のボタンが呼んでいる関数と同じもの）を呼ぶだけ。
-    // 押せる/押せないの照会は各部品のものを注入する（複合パスの照会・全体を画面に収める・複合パスの切り替えは、
+    // 押せる/押せないの照会は各部品のものをcreateVectorMenuItemSource（itemSource）へ注入する（複合パスの照会・全体を画面に収める・複合パスの切り替えは、
     // itemListWiring・displayWiringのインスタンスを渡さず、関数にくるんで渡す）。KeyboardShortcutsより前に生成する（開いている間のキーの扱いへ渡すため）
     const menuBarWiring = new MenuBarWiring({
         hostElement: document.getElementById('toolbar'),
-        model,
-        historyManager,
-        inputTracker,
-        clipboardController,
-        pathJoiner,
-        pathSplitEditor,
-        pathConvertEditor,
-        groupEditor,
-        shapeOrderEditor,
-        transformInputEditor,
-        displayState,
-        canvasFileOperations,
+        itemSource: createVectorMenuItemSource({
+            model,
+            historyManager,
+            inputTracker,
+            clipboardController,
+            pathJoiner,
+            pathSplitEditor,
+            pathConvertEditor,
+            groupEditor,
+            shapeOrderEditor,
+            transformInputEditor,
+            displayState,
+            canvasFileOperations,
+            canToggleCompound: () => itemListWiring.isCompoundToggleAvailable(),
+            hasUnderlay: () => underlayController.hasUnderlay()
+        }),
         isDragging: () => shortcutActions.isDragging(),
-        canToggleCompound: () => itemListWiring.isCompoundToggleAvailable(),
-        hasUnderlay: () => underlayController.hasUnderlay(),
         runShortcutAction: (action, arg) => shortcutActions[action](arg),
         commands: {
             createCanvas: () => canvasLibrary.createCanvas(),
@@ -2147,7 +2150,7 @@ document.addEventListener('DOMContentLoaded', () => {
         toggleFloatWindows: shortcutActions.toggleFloatWindows
     };
 
-    // キャラクターエディタのメニュー。開閉の手順はベクターエディタと同じMenuBarWiringを使い、定義と項目の状態の照会（itemSource）だけを差し替える。
+    // キャラクターエディタのメニュー。開閉の手順はベクターエディタと同じMenuBarWiringを使い、渡す定義と項目の状態の照会（itemSource）だけが違う。
     // 項目の状態は、ファイル操作の側（保存データをすべて消去する）・表示の状態（✓）・キャラクターの一覧の状態（新規キャラクター）・
     // パーツの手順の状態（characterPartEditor.describeEditState()。複製・削除・重なり順の押せる/押せない）と、アンカーの手順の状態（characterAnchorEditor.describeCharacterAnchorEditState()。選んでいるアンカーの複製・削除）の値を規則へ渡して求める。
     // 購読は、ファイル操作・キャラクターの一覧・履歴に加えて、パーツの選択（characterPartSelection）と中身の変化（characterPartEditor）

@@ -22,7 +22,7 @@ import { canEditGroups } from '../core/GroupCommandRules.js';
  *   - `KeyboardShortcuts`の`group`・`ungroup`（`main.js`の`performGroupCommand`経由）が`groupSelection`・`ungroupSelection`を呼ぶ。
  *   - `InputTracker`の補助`deleteSelectedItems`が`removeSelection`を呼ぶ。
  *   - `ItemListWiring`（フォルダを作るボタン）が`hasSelectedUnits`・`groupSelection`・`addEmptyGroup`を呼ぶ。
- *   - `MenuBarWiring`が`canGroupSelection`・`canUngroupSelection`でメニュー項目の押せる/押せないを照会する（押したときは`group`・`ungroup`のキーと同じ経路）。
+ *   - `VectorMenuItemSource`が`canGroupSelection`・`canUngroupSelection`でメニュー項目の押せる/押せないを照会する（押したときは`group`・`ungroup`のキーと同じ経路）。
  *
  * まとめる・解除は、隠れている・ロックされているまとまりにも働く（選んでいるまとまりは`isSelected`・`getSelectedGroupIds()`＝全部の選択から求める）。
  * 削除だけは変えられるものに限る（`removeSelection`）。

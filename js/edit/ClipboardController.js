@@ -63,7 +63,7 @@ export const PASTE_OFFSET_STEP = 20;
  * 呼び出し元:
  *   - main.jsのKeyboardShortcutsのコールバック（copy・cut・paste・duplicate。pasteInPlaceはperformPaste経由）。
  *   - InputTrackerへmain.jsが注入する補助duplicateSelection（duplicateInPlaceWithinEdit）。
- *   - wiring/MenuBarWiring（canCopy・canCut・isEmptyの照会）。
+ *   - wiring/VectorMenuItemSource（canCopy・canCut・isEmptyの照会）。
  */
 export class ClipboardController {
     /**
