@@ -109,11 +109,11 @@ export const MENU_DEFINITIONS = Object.freeze([
         item('newCanvas', '新規', null, null, undefined, { command: 'createCanvas' }),
         item('openFile', '開く', null, null, undefined, {
             command: 'openFile',
-            title: '本アプリで出力したJS（.js）、または作業ファイル（.ozve.json）を開きます（キャンバスは新しいキャンバスとして、キャラクターのファイルはキャラクターとして開きます）',
+            title: '本アプリで出力したJS（.js）を開きます（キャンバスは新しいキャンバスとして、キャラクターのファイルはキャラクターとして開きます）',
         }),
         item('importFile', 'インポート', null, null, undefined, {
             command: 'importFile',
-            title: '本アプリで出力したJS（.js）、または作業ファイル（.ozve.json）の図形を、開いているキャンバスへ追加します',
+            title: '本アプリで出力したJS（.js）の図形を、開いているキャンバスへ追加します',
         }),
         SEPARATOR,
         item('exportSprite', '出力（JS）', null, null, undefined, {

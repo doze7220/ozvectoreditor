@@ -118,7 +118,7 @@ function buildEraseUnexportedSection(kindLabel, labels) {
  * @type {Readonly<Record<string, (notice: FileNotice) => string>>}
  */
 const FILE_NOTICE_MESSAGES = Object.freeze({
-    readFailed: (notice) => `${notice.fileName ?? ''} を読み込めませんでした。本アプリで出力したJS（.js）、または作業ファイル（.ozve.json）か確認してください。`,
+    readFailed: (notice) => `${notice.fileName ?? ''} を読み込めませんでした。本アプリで出力したJS（.js）か確認してください。`,
     partialRead: (notice) => `${notice.fileName ?? ''} の一部の図形（${notice.skippedCount}個）を読み込めませんでした。`,
     noShapes: (notice) => `${notice.fileName ?? ''} に追加できる図形がありませんでした。`,
     spriteExportFailed: () => 'JS（.js）の出力に失敗しました。',

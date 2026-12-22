@@ -129,7 +129,7 @@ function joinNoticeCharacters(entries, namesKey) {
  */
 const FILE_NOTICE_MESSAGES = Object.freeze({
     characterReadIncomplete: (notice) => buildCharacterReadIncompleteMessage(notice),
-    readFailed: (notice) => `${notice.fileName ?? ''} を読み込めませんでした。本アプリで出力したJS（.js）、または作業ファイル（.ozve.json）か確認してください。`,
+    readFailed: (notice) => `${notice.fileName ?? ''} を読み込めませんでした。本アプリで出力したJS（.js）か確認してください。`,
     partialRead: (notice) => `${notice.fileName ?? ''} の一部の図形（${notice.skippedCount}個）を読み込めませんでした。`,
     characterVersionUnsupported: (notice) => `${notice.fileName ?? ''} は新しい版のキャラクターのファイルのため、読み込めません。エディタを新しくしてください。`,
     characterUnavailable: (notice) => `ブラウザに保存できないため、${notice.fileName ?? ''} のキャラクターを開けません。`,

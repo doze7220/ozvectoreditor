@@ -104,7 +104,7 @@
         *   `source` の無いJSのテスト（`FileContentReader.elements`・`DrawElementReader*`・`SpriteRoundTrip*`・`CanvasFileOperations.elements`）を変えずに合格することを確かめる。
         *   検査コマンドを、リポジトリの外に作ったファイルで実行し、結果を作業レポートに書く：`source` 入りのJS・`source` の無いJSは合格（終了コード0）、作業データのJSONは `不合格: ファイル全体を読めません: …`（終了コード1）。
         *   `node --test` の全件合格と `node tools/check-rules.js` の通過を確かめ、件数の増減と理由を作業レポートに書く。
-*   [ ] タスク3: 画面の文言と、ファイルの入力欄を直す
+*   [x] タスク3: 画面の文言と、ファイルの入力欄を直す
     *   **監査** : あり（入力欄の `accept` の変更と、テストの入力の置き換え）
     *   **対象ファイル** :
         *   `./js/core/MenuItemRules.js` : 更新
@@ -181,7 +181,11 @@
 
 ### タスク3: 画面の文言と、ファイルの入力欄を直す
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `MenuItemRules.js`（`openFile`・`importFile` の `title`）、`CanvasPalette.js`・`CharacterPalette.js`（`readFailed`）、`DropReportDialog.js`（`unreadable` の `title`）から作業ファイルの句を外した。`SpriteCheckPage.js` の `notSprite` は指定の文にした。
+    *   `index.html`：3つの入力欄の `accept` を `.js,text/javascript` にし、直前のコメントを直した。
+    *   `CanvasPalette.test.js`：知らせの期待値を直し、見本のファイル名を `a.js` にした。
+    *   JSDocは、関数・型の追加も形の変更も無いので変えていない。
+    *   `node --test`：8161件すべて合格（件数の増減なし）。`node tools/check-rules.js`：違反0件（終了コード0）。
 
 ### タスク4: 書き方の資料を消し、作業データのファイルに触れているコメントを直す
 *   **作業内容** :
@@ -202,3 +206,4 @@
 * **タスク1の注意点**：`CanvasFileOperations.drop.test.js` の `readFile` の「解析できない」の入力 `not json` は変えていない。タスク2の後は「JSONの解析の失敗」ではなく「スプライトのデータを取り出せない」の確かめになる。埋め込まれたデータが解析できない場合の確かめは `CanvasFileOperations.test.js` にある。
 * **タスク2の注意点**：`DocumentFileIO.isOpenableFileName` のJSDocの「`index.html` の `accept` と同じ範囲」は、タスク3で `accept` を直すまでは画面の側が `.json` を含む。
 * **タスク2の注意点**：`FileContentReader.test.js` の「sourceの版が範囲外（DocumentSerializerの全体失敗・警告1回）」は、JSONの入力の側が `FileContentReader` の判定での読み込み不可になった（`DocumentSerializer` の判定を通るのはJSの側だけ）。テスト名と入力は変えていない。
+* **タスク3の目視確認**：ファイルを選ぶ画面で3つの入力欄（開く・インポート・キャラクター）に初めは `.js` だけが出ること、メニューの「開く」「インポート」の説明、読み込み失敗の知らせと一覧の小窓の見出し、`sprite-check.html` で対象外のファイルを選んだときの文。`accept` は選ぶ画面の絞り込みだけで、「すべてのファイル」からほかのファイルも選べる（その場合は読み込み不可になる）。

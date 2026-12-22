@@ -25,7 +25,7 @@
  * @type {Array<{ key: keyof DropReport, title: string, formatEntry?: function(*): string }>}
  */
 const REPORT_SECTIONS = [
-    { key: 'unreadable', title: '読めなかったファイル（本アプリで出力したJS（.js）・作業ファイル（.ozve.json）か確認してください）' },
+    { key: 'unreadable', title: '読めなかったファイル（本アプリで出力したJS（.js）か確認してください）' },
     { key: 'newerVersion', title: '新しい版のため読めなかったキャラクターのファイル（エディタを新しくしてください）' },
     { key: 'notImportable', title: 'キャンバスへはインポートできないキャラクターのファイル（Shiftを押さずに落とすと開けます）' },
     { key: 'partial', title: '一部の図形を読めなかったファイル', formatEntry: (entry) => `${entry.label}（${entry.skippedCount}個）` },

@@ -240,7 +240,7 @@ describe('CanvasPalette 通知・状態表示の文言と配線', () => {
         assert.equal(notice.textContent, 'JS（.js）の出力に失敗しました。');
         palette.render(createState({ fileNotice: { kind: 'readFailed', fileName: 'a.js', skippedCount: 0 } }));
         assert.equal(notice.hidden, false);
-        assert.equal(notice.textContent, 'a.js を読み込めませんでした。本アプリで出力したJS（.js）、または作業ファイル（.ozve.json）か確認してください。');
+        assert.equal(notice.textContent, 'a.js を読み込めませんでした。本アプリで出力したJS（.js）か確認してください。');
     });
 
     it('render：pngExportFailedの文言', (t) => {
@@ -2175,9 +2175,9 @@ describe('CanvasPalette ファイルの小窓を開く公開メソッド（メ�
         new CanvasPalette(root, actions);
         assert.equal(warn.mock.callCount(), 0);
         const input = root.elements['#canvas-open-file-input'];
-        const file = { name: 'a.ozve.json' };
+        const file = { name: 'a.js' };
         input.files = [file];
-        input.value = 'a.ozve.json';
+        input.value = 'a.js';
         input.listeners.change();
         assert.deepEqual(received, [file]);
         assert.equal(input.value, '');

@@ -2188,9 +2188,9 @@
         <section id="canvas-list-panel" class="side-panel">
             <div class="side-panel-header"><span class="side-panel-title">キャンバス</span></div>
             <div class="side-panel-body canvas-panel-body">
-                <!-- 2つの accept は拡張子の末尾で照合するため、.ozve.json も選べ、スプライトのJSも選べる。.json は作業データファイルのため accept から外さない。下絵の入力欄は画像だけを選ぶ -->
-                <input type="file" id="canvas-open-file-input" accept=".json,.js,application/json,text/javascript" hidden>
-                <input type="file" id="canvas-import-file-input" accept=".json,.js,application/json,text/javascript" hidden>
+                <!-- 開く・インポートの2つの accept は、本アプリが書き出すJS（.js）だけを選ぶ。下絵の入力欄は画像だけを選ぶ -->
+                <input type="file" id="canvas-open-file-input" accept=".js,text/javascript" hidden>
+                <input type="file" id="canvas-import-file-input" accept=".js,text/javascript" hidden>
                 <input type="file" id="canvas-underlay-file-input" accept="image/*" hidden>
                 <div id="canvas-project-bar" class="canvas-project-bar"><button type="button" id="canvas-project-name" class="tool-btn canvas-project-name" aria-haspopup="menu" aria-expanded="false"><span class="canvas-project-caret">▾</span><span id="canvas-project-label" class="canvas-project-label"></span></button><button type="button" id="canvas-project-export" class="tool-btn canvas-row-btn canvas-row-export" title="zipで書き出す">📤</button><button type="button" id="canvas-project-delete" class="tool-btn canvas-row-btn canvas-row-delete" title="削除">🗑</button></div>
                 <div id="canvas-project-backdrop" class="canvas-project-backdrop" hidden></div>
@@ -2226,7 +2226,7 @@
                 <div id="character-list" class="canvas-list character-list side-panel-scroll"></div>
                 <p id="character-notice" class="canvas-notice" hidden></p>
                 <p id="character-name-notice" class="canvas-notice" hidden></p>
-                <input type="file" id="character-open-file-input" accept=".json,.js,application/json,text/javascript" hidden>
+                <input type="file" id="character-open-file-input" accept=".js,text/javascript" hidden>
                 <p id="character-file-notice" class="canvas-notice" hidden></p>
                 <div class="item-list-footer canvas-list-footer"><button type="button" id="character-list-add" class="item-list-add-group" title="キャラクターを作る"><span class="item-list-add-group-plus">＋</span><span>キャラクター</span></button></div>
             </div>
