@@ -35,6 +35,9 @@ const CANVAS_TEXT = CodeExporter.toModuleText({ ...SpriteSerializer.serialize([]
 /** 本アプリが書き出したスプライトのJSの中身。 */
 const SPRITE_TEXT = CodeExporter.toModuleText(SpriteSerializer.serialize([new Line(0, 0, 10, 10, '#000000', 2)]));
 
+/** キャラクターファイルの読み取り1件（`main.js`が渡すものと同じ形）。 */
+const FILE_KINDS = [{ kind: 'character', label: 'キャラクターファイル', readText: (text) => CharacterModuleExporter.readModuleText(text) }];
+
 /**
  * 依存の偽物と記録を作る。
  * @param {Object} [options] 振る舞いの指定
@@ -89,6 +92,7 @@ function createHarness({ withReader = true, outcome = 'opened', readerThrows = f
         fileIO, canvasLibrary, inserter, model: { getItems: () => [] },
         prepareInsert: () => {}, askNameConflict: () => Promise.resolve('cancel'), promptCanvasName: () => null,
         characterReader,
+        fileKinds: FILE_KINDS,
     });
     return { ops, log };
 }

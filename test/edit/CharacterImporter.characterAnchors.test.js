@@ -13,6 +13,9 @@ import { FileContentReader } from '../../js/io/FileContentReader.js';
 import * as serializer from '../../js/io/CharacterSerializer.js';
 import { DocumentFileIO, toCanvasNameKey } from '../../js/io/DocumentFileIO.js';
 
+/** キャラクターファイルの読み取り1件（`main.js`が渡すものと同じ形）。 */
+const FILE_KINDS = [{ kind: 'character', label: 'キャラクターファイル', readText: (text) => CharacterModuleExporter.readModuleText(text) }];
+
 const CANVASES = [{ id: 'cv-1', name: '腕' }, { id: 'cv-2', name: 'Leg' }];
 const SPRITES = new Map([
     ['cv-1', { bounds: { minX: 0, minY: 0, maxX: 10, maxY: 20 } }],
@@ -109,7 +112,7 @@ function setup(options = {}) {
  * @returns {Promise<{outcome: object, document: object}>}
  */
 async function importText(text, options = {}) {
-    const { kind, result } = FileContentReader.readFileText(text);
+    const { kind, result } = FileContentReader.readFileText(text, FILE_KINDS);
     assert.equal(kind, 'character');
     assert.equal(result.status, 'ok');
     const { importer, saved } = setup(options);

@@ -119,6 +119,7 @@ import { FileContentReader } from '../io/FileContentReader.js';
  *   - 一部が読めない旨は`issue`の`'partialLoad'`ではなく通知`partialRead`で示す（切り替えの完了後に設定するため消されずに残る）。
  *
  * ■ 開く（ファイル）のキャラクターファイル（`FileContentReader.readFileText`の`kind: 'character'`。ファイル名の頭の印では決めない）
+ *   - キャラクターファイルの読み取りは、注入の`fileKinds`（`kind: 'character'`の1件）を`readFileText`へ渡して行う。
  *   - 新しい版（`unsupportedVersion`）は通知`characterVersionUnsupported`・`false`。注入の`characterReader`が無ければ通知`readFailed`・`false`（今までと同じ）。
  *   - ある場合は`characterReader.openCharacterFile({ fileName, read })`（例外は`'failed'`）の結果：`'opened'`→`true`（キャンバスの通知は出さない）、`'canceled'`→`false`（通知なし）、
  *     `'unavailable'`→通知`characterUnavailable`、ほか→通知`characterOpenFailed`。
@@ -185,7 +186,7 @@ import { FileContentReader } from '../io/FileContentReader.js';
  *     ただしこの保証は、`#notifyChange`経由で呼ばれるリスナー（表示同期）が例外を投げた場合を除く（リスナーの例外は捕捉しない）。
  *
  * ■ 依存の制約
- *   - importは`DocumentSerializer`・`SpriteSerializer`・`CodeExporter`・`FileContentReader`のみ。`fileIO`・`canvasLibrary`・`inserter`・`model`・`extentReader`・`pngRenderer`・`zipExporter`・`dropImporter`・`prepareInsert`・`askNameConflict`・`promptCanvasName`・`characterReader`は注入で受け取る（`extentReader`・`pngRenderer`・`zipExporter`・`dropImporter`・`askNameConflict`・`promptCanvasName`・`characterReader`はここでは検査しない。`characterReader`は任意で、無ければキャラクターファイルは今までどおり読み込み不可。`main.js`は必ず渡す）。
+ *   - importは`DocumentSerializer`・`SpriteSerializer`・`CodeExporter`・`FileContentReader`のみ。`fileIO`・`canvasLibrary`・`inserter`・`model`・`extentReader`・`pngRenderer`・`zipExporter`・`dropImporter`・`prepareInsert`・`askNameConflict`・`promptCanvasName`・`characterReader`・`fileKinds`は注入で受け取る（`extentReader`・`pngRenderer`・`zipExporter`・`dropImporter`・`askNameConflict`・`promptCanvasName`・`characterReader`はここでは検査しない。`characterReader`は任意で、無ければキャラクターファイルは今までどおり読み込み不可。`main.js`は必ず渡す。`fileKinds`は任意で、省くとスプライトのJSだけを読む）。
  *   - `CanvasDropImporter.js`は型参照（JSDocの`import('./CanvasDropImporter.js').…`）だけで使い、実行時には読み込まない。
  *   - DOMに触れない。操作モードを知らない（`prepareInsert`は中立な注入関数）。図形種別の分岐・図形固有のプロパティ名・図形のid形式・
  *     キャンバスの識別子の形式を持たない。作業データは不透明に扱う。`window`へ公開しない。
@@ -271,6 +272,12 @@ export class CanvasFileOperations {
     #characterReader;
 
     /**
+     * スプライトのJS以外のファイルの種類の読み取り（`FileContentReader.readFileText`へそのまま渡す）。
+     * @type {import('../io/FileContentReader.js').FileKindReader[]}
+     */
+    #fileKinds;
+
+    /**
      * ファイル操作の通知（無ければnull）。
      * @type {FileNotice|null}
      */
@@ -309,9 +316,10 @@ export class CanvasFileOperations {
      * @param {Function} [deps.askNameConflict] `({ projectName, canvasName }) => Promise<'overwrite'|'rename'|'cancel'>`（開く（ファイル）で名前がぶつかったときの小窓。ここでは検査しない）
      * @param {Function} [deps.promptCanvasName] `(initialName: string|null) => string|null`（リネームの欄。`null`は欄のキャンセル。ここでは検査しない）
      * @param {Object} [deps.characterReader] キャラクターファイルを開く口（`openCharacterFile({ fileName, read }) => Promise<'opened'|'canceled'|'unavailable'|'failed'>`・`showOpenedCharacter() => boolean`。無ければ今のまま。ここでは検査しない）
+     * @param {import('../io/FileContentReader.js').FileKindReader[]} [deps.fileKinds] スプライトのJS以外のファイルの種類の読み取り（省くと空の並びで、スプライトのJSだけを読む。ここでは検査しない）
      * @throws {Error} `prepareInsert`が関数でない場合
      */
-    constructor({ fileIO, canvasLibrary, inserter, model, extentReader, pngRenderer, zipExporter, characterMarks, dropImporter, prepareInsert, askNameConflict, promptCanvasName, characterReader }) {
+    constructor({ fileIO, canvasLibrary, inserter, model, extentReader, pngRenderer, zipExporter, characterMarks, dropImporter, prepareInsert, askNameConflict, promptCanvasName, characterReader, fileKinds = [] }) {
         if (typeof prepareInsert !== 'function') {
             throw new Error('CanvasFileOperations: prepareInsertは関数である必要があります');
         }
@@ -328,6 +336,7 @@ export class CanvasFileOperations {
         this.#askNameConflict = askNameConflict;
         this.#promptCanvasName = promptCanvasName;
         this.#characterReader = characterReader;
+        this.#fileKinds = fileKinds;
         this.#lastOpenCanvasId = canvasLibrary.getState().openCanvasId;
         canvasLibrary.onChange(() => this.#handleLibraryChange());
     }
@@ -845,7 +854,7 @@ export class CanvasFileOperations {
     async #readResult(file) {
         try {
             const text = await this.#fileIO.readText(file);
-            return FileContentReader.readFileText(text);
+            return FileContentReader.readFileText(text, this.#fileKinds);
         } catch (error) {
             console.warn('CanvasFileOperations: ファイルを読み取れませんでした', error);
             return { kind: 'canvas', result: null };

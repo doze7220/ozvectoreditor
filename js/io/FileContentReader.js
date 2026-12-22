@@ -1,19 +1,37 @@
 /**
- * 責務: 開く・インポートで選ばれたファイルのテキストを中身で判別し（スプライトのJS・キャラクターファイル）、
+ * 責務: 開く・インポートで選ばれたファイルのテキストを中身で判別し（スプライトのJS・注入で受ける種類のファイル）、
  * 作業データ（スプライトはsource、無ければelementsから組み立てた図形データ）をDocumentSerializerへ渡す読み込みの入口を担う。JSは実行しない。DOMに依存しない。
  */
 import { DocumentSerializer } from './DocumentSerializer.js';
 import { SpriteSerializer } from './SpriteSerializer.js';
 import { CodeExporter } from './CodeExporter.js';
 import { DrawElementReader } from './DrawElementReader.js';
-import { CharacterModuleExporter } from './CharacterModuleExporter.js';
+
+/**
+ * @typedef {{status: string, formatVersion?: number}} FileKindReadResult
+ *   （'ok' は読めた。ほかのキーは種類ごとの中身で、ここでは解釈しない。'unsupportedVersion' は新しい版で formatVersion を持つ。'notCharacter' はその種類のファイルではない）
+ */
+
+/**
+ * スプライトのJS以外のファイルの種類の読み取り1件（注入で受ける。本ファイルは種類ごとの形を知らない）。
+ *
+ * ■ 種類を1つ足すときに書き足す所
+ *   1. `main.js`が`CanvasFileOperations`へ渡す`fileKinds`の並びへの登録
+ *   2. 読んだ後の受け口`edit/CanvasFileOperations`（開く・インポート・ドロップの`kind`の分岐）
+ *   3. `edit/CanvasDropImporter`（`DropReadOutcome`の`kind`と手順の分岐）
+ *
+ * @typedef {Object} FileKindReader
+ * @property {string} kind 種類の名前（`readFileText` の結果の `kind` になる。例：'character'）
+ * @property {string} label 警告の文に使う呼び名（例：キャラクターファイル）
+ * @property {(text: string) => FileKindReadResult} readText テキストを読む関数（例外を投げない）
+ */
 
 /**
  * `readFileText`の結果。ファイル名の頭の印ではなく中身で決まる。
  * - `kind: 'canvas'`：キャンバスのファイル（スプライトのJS）、または読み込めなかったファイル。`result`は`DocumentSerializer`と同じ形。
- * - `kind: 'character'`：キャラクターファイル。`result.status`は`'ok'`か`'unsupportedVersion'`（`'notCharacter'`は`'canvas'`の読み込み不可になる）。
+ * - `kind`が`FileKindReader.kind`（例：`'character'`）：その種類のファイル。`result`は`readText`の結果で、`status`は`'ok'`か`'unsupportedVersion'`（どの種類にも当たらなければ`'canvas'`の読み込み不可になる）。
  * @typedef {{ kind: 'canvas', result: import('./DocumentSerializer.js').DeserializeResult }
- *   | { kind: 'character', result: import('./CharacterModuleExporter.js').CharacterModuleReadResult }} FileReadResult
+ *   | { kind: string, result: FileKindReadResult }} FileReadResult
  */
 
 /**
@@ -26,10 +44,10 @@ import { CharacterModuleExporter } from './CharacterModuleExporter.js';
  *      取り出せない・`JSON.parse`に失敗した場合は読み込み不可。
  *   2. `data`を`SpriteSerializer.checkFormat(data)`で判別する。
  *   3. （`readFileText`だけ）1で`extractSpriteDataText`が`null`（スプライトのデータが無い）のときに限り、
- *      `CharacterModuleExporter.readModuleText(text)`で見る。`'ok'`・`'unsupportedVersion'`ならキャラクターファイル（`kind: 'character'`。
- *      `'unsupportedVersion'`は`console.warn`を1回）、`'notCharacter'`なら1の読み込み不可（`kind: 'canvas'`）。
- *      3を最後に置く理由：スプライトの宣言の行があるテキストの判別の結果を、キャラクターファイルの判別が変えないようにするため
- *      （スプライトの宣言の行が無いテキストだけがキャラクターファイルの判別を通る）。
+ *      渡された種類の読み取り（`fileKinds`）を順に`readText(text)`で見る。`'ok'`・`'unsupportedVersion'`ならその種類のファイル（`kind`はその`FileKindReader.kind`。
+ *      `'unsupportedVersion'`は`console.warn`を1回）、ほかの`status`なら次の種類を見る。どれも当たらなければ1の読み込み不可（`kind: 'canvas'`）。
+ *      3を最後に置く理由：スプライトの宣言の行があるテキストの判別の結果を、ほかの種類の判別が変えないようにするため
+ *      （スプライトの宣言の行が無いテキストだけがほかの種類の判別を通る）。
  *
  *   | checkFormatの結果      | 結果                                                                        |
  *   | ---------------------- | --------------------------------------------------------------------------- |
@@ -46,7 +64,7 @@ import { CharacterModuleExporter } from './CharacterModuleExporter.js';
  *   - 全体失敗の警告（`console.warn`）はどの経路でも1回（本クラス自身が判定した読み込み不可は本クラスが、
  *     `DocumentSerializer`の判定による失敗は`DocumentSerializer`が出す）。
  *   - 例外を投げない。引数・取り出した値を書き換えない。
- *   - 識別子・版の値は`SpriteSerializer`、JSの形は`CodeExporter`、キャラクターファイルの識別子・版・形は`CharacterModuleExporter`、
+ *   - 識別子・版の値は`SpriteSerializer`、JSの形は`CodeExporter`、ほかの種類のファイルの識別子・版・形は渡された`readText`の持ち主、
  *     描画要素→図形データの変換は`DrawElementReader`、作業データ・旧版の変換と読み飛ばしの記録は`DocumentSerializer`だけが知る。
  */
 export class FileContentReader {
@@ -54,17 +72,20 @@ export class FileContentReader {
      * ファイルのテキストを中身で判別する（ファイル名は見ない）。例外を投げない。
      * 手順1・2の結果（`kind: 'canvas'`の`result`）は`deserializeFromText`と同じ。判別の順序は本クラスのJSDocの■を参照。
      * @param {string} text - ファイルのテキスト
+     * @param {FileKindReader[]} [fileKinds] - スプライトのJS以外の種類の読み取り（並びの順に見る。省くとスプライトのJSだけを読む）
      * @returns {FileReadResult} 判別の結果
      */
-    static readFileText(text) {
+    static readFileText(text, fileKinds = []) {
         if (CodeExporter.extractSpriteDataText(text) === null) {
-            const read = CharacterModuleExporter.readModuleText(text);
-            if (read.status === 'ok') {
-                return { kind: 'character', result: read };
-            }
-            if (read.status === 'unsupportedVersion') {
-                console.warn('FileContentReader: 新しい版のキャラクターファイルのため読み込めません（版 ' + read.formatVersion + '）');
-                return { kind: 'character', result: read };
+            for (const fileKind of fileKinds) {
+                const read = fileKind.readText(text);
+                if (read.status === 'ok') {
+                    return { kind: fileKind.kind, result: read };
+                }
+                if (read.status === 'unsupportedVersion') {
+                    console.warn('FileContentReader: 新しい版の' + fileKind.label + 'のため読み込めません（版 ' + read.formatVersion + '）');
+                    return { kind: fileKind.kind, result: read };
+                }
             }
         }
         return { kind: 'canvas', result: FileContentReader.#deserializeFromModule(text) };

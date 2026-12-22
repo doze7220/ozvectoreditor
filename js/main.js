@@ -917,6 +917,8 @@ document.addEventListener('DOMContentLoaded', () => {
         askNameConflict: (info) => canvasConflictDialog.ask(info),
         promptCanvasName: (name) => canvasPalette.promptCanvasName(name),
         dropImporter: canvasDropImporter,
+        // スプライトのJS以外のファイルの種類の読み取り（FileContentReaderのFileKindReader）
+        fileKinds: [{ kind: 'character', label: 'キャラクターファイル', readText: (text) => CharacterModuleExporter.readModuleText(text) }],
         // キャラクターファイルを開く口と、処理中の後にキャラクターエディタを出す口（characterFileOperations・characterImporterは後の「// 8.2.」でconst宣言されるが、呼ばれるのは起動後の利用者の操作のみ）
         characterReader: {
             openCharacterFile: (request) => characterFileOperations.openCharacterFile(request),

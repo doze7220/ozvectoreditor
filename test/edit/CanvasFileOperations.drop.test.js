@@ -129,6 +129,7 @@ function createHarness({ libraryState = {}, run = null, characterReader = undefi
         model: { getItems: () => [] },
         dropImporter,
         characterReader,
+        fileKinds: [{ kind: 'character', label: 'キャラクターファイル', readText: (text) => CharacterModuleExporter.readModuleText(text) }],
         prepareInsert: () => {
             calls.push('prepareInsert');
         },

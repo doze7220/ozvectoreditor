@@ -18,6 +18,9 @@ import { FileContentReader } from '../../js/io/FileContentReader.js';
 import * as serializer from '../../js/io/CharacterSerializer.js';
 import { DocumentFileIO, toCanvasNameKey } from '../../js/io/DocumentFileIO.js';
 
+/** キャラクターファイルの読み取り1件（`main.js`が渡すものと同じ形）。 */
+const FILE_KINDS = [{ kind: 'character', label: 'キャラクターファイル', readText: (text) => CharacterModuleExporter.readModuleText(text) }];
+
 const PROJECTS = [{ id: 'p1', name: 'Game A' }];
 
 /**
@@ -105,7 +108,7 @@ async function setup(options = {}) {
      * @returns {Promise<object>} 読み込みの結果
      */
     async function importFile(fileName, canvasNames, resolveConflict = async () => ({ action: 'cancel' })) {
-        const { kind, result } = FileContentReader.readFileText(fileText(canvasNames));
+        const { kind, result } = FileContentReader.readFileText(fileText(canvasNames), FILE_KINDS);
         assert.equal(kind, 'character');
         const outcome = await importer.importCharacter({ fileName, read: result, resolveConflict });
         if (outcome.status === 'imported') {

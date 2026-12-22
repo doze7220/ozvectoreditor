@@ -139,7 +139,7 @@ tools/                 -> js/common/io/      出元だけ: check-ozve  先だけ
 *   **3章 ソースの引き方**（タスク6）：略記の読み方を1行足す（コメントの `core/X` は役割のフォルダとファイル名だけの略記。ファイル名は `js/` の中で1つに決まるので、名前で探す）。
 
 ## 3. タスクリスト
-*   [ ] タスク1: ファイルの見分けからキャラクターファイルの読み取りを切り離す（要件2(a)）
+*   [x] タスク1: ファイルの見分けからキャラクターファイルの読み取りを切り離す（要件2(a)）
     *   **監査** : あり（要件2の切り離し。読み込みの入口の契約が変わる）
     *   **対象ファイル** :
         *   `./js/io/FileContentReader.js` : 更新
@@ -234,6 +234,12 @@ tools/                 -> js/common/io/      出元だけ: check-ozve  先だけ
 
 ### タスク1: ファイルの見分けからキャラクターファイルの読み取りを切り離す
 *   **作業内容** :
+    *   `FileContentReader`：`CharacterModuleExporter` の import を外し、typedef `FileKindReadResult`・`FileKindReader`（種類を足すときの書き足す所を含む）を置いた。`readFileText(text, fileKinds = [])` は、スプライトのデータが無いときだけ種類を順に見る。`FileReadResult` のキャラクターの側はキャラクターの型を参照しない形にした。責務定義・クラスの JSDoc も直した。`deserializeFromText` は変えていない。
+    *   `CanvasFileOperations`：`deps.fileKinds`（省くと空の並び）と `#fileKinds` を足し、`#readResult` で渡す。JSDoc を直した。
+    *   `main.js`：`new CanvasFileOperations` に `fileKinds` の1件とコメントを足した。
+    *   `CharacterModuleExporter`：呼び出し元の2行を直した。
+    *   テスト：対象の6本に `fileKinds`（または第2引数）を渡した。`FileContentReader.character.test.js` に4件を足した。今ある確かめは減らしていない。
+    *   結果：`node --test` は8165件すべて合格（着手前8161件＋4件）、`check-rules.js` は違反0件。行末の種類は変えていない。
 
 ### タスク2: ベクターエディタのメニューの照会を `MenuBarWiring` から切り離す
 *   **作業内容** :
@@ -257,3 +263,4 @@ tools/                 -> js/common/io/      出元だけ: check-ozve  先だけ
 *   **行数の違い**：パスの言及は、REQでは `js/` 約24行・`test/` 約35行だが、数え直すと `js/` 49行・`test/` 0行だった（ほかに、フォルダ名だけで書いた手順が `js/` 2行・`index.html` 2行ある）。タスク5は数え直した場所で書いた。
 *   **テストで確かめられない所**：メニューの項目の状態（タスク2）と、アイコン・カーソルの絵の読み込み（タスク4）は `node --test` に出ない。テストプレイで、両方のメニューの全項目と、ボタン・一覧のアイコン・カーソルの絵が出ることを見てほしい。
 *   **読んだ範囲**：【関係する範囲】のほかに、`js/wiring/SpriteModuleWiring.js`（`import.meta.url` を使うため）、メニューの照会に触れたコメントのある `MenuItemRules`・`CharacterMenuItemRules`・`MenuBarRules`・`VertexEditRules`・`ClipboardController`・`GroupEditor`・`PathJoiner`・`MenuBar` の該当の行、`CharacterModuleExporter`・`CanvasDropImporter` の先頭と型を読んだ。
+*   **（タスク1）ファイルの種類の登録漏れ**：`main.js` の `fileKinds` はテストで確かめられない。テストプレイで、キャラクターファイルを「開く」・ドロップで開けること、「インポート」で今までの知らせが出ることを見てほしい。テスト側は `main.js` と同じ形の1件をそれぞれのファイルに持つ。
