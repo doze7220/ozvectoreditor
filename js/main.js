@@ -20,8 +20,6 @@ import { HistoryManager } from './common/core/HistoryManager.js';
 import { ToolPalette } from './common/palette/ToolPalette.js';
 import { TOOL_IDS } from './vector/core/ToolRules.js';
 import { resolveOptionBarGroupVisibility } from './vector/core/OptionBarGroupRules.js';
-import { DocumentSerializer } from './common/io/DocumentSerializer.js';
-import { DevPanel } from './vector/palette/DevPanel.js';
 import { ShapeInserter } from './vector/edit/ShapeInserter.js';
 import { PathJoiner } from './vector/edit/PathJoiner.js';
 import { EndpointSnapper } from './vector/edit/EndpointSnapper.js';
@@ -33,10 +31,7 @@ import { DocumentFileIO } from './common/io/DocumentFileIO.js';
 import { CanvasFileOperations } from './common/edit/CanvasFileOperations.js';
 import { CanvasZipExporter } from './common/edit/CanvasZipExporter.js';
 import { SpriteRasterizer } from './vector/io/SpriteRasterizer.js';
-import { PngSizeStorage } from './vector/io/PngSizeStorage.js';
 import { SavedDataEraser } from './common/edit/SavedDataEraser.js';
-import { PngExportWiring } from './vector/wiring/PngExportWiring.js';
-import { CanvasPalette } from './vector/palette/CanvasPalette.js';
 import { CanvasNameConflictDialog } from './common/palette/CanvasNameConflictDialog.js';
 import { DropReportDialog } from './common/palette/DropReportDialog.js';
 import { FileDropBand } from './common/palette/FileDropBand.js';
@@ -77,12 +72,8 @@ import { TransformInputEditor } from './vector/edit/TransformInputEditor.js';
 import { DisplayWiring } from './vector/wiring/DisplayWiring.js';
 import { ItemListWiring } from './vector/wiring/ItemListWiring.js';
 import { SidePanelWiring } from './common/wiring/SidePanelWiring.js';
-import { CanvasListRowDrag } from './vector/wiring/CanvasListRowDrag.js';
 import { MenuBarWiring } from './common/wiring/MenuBarWiring.js';
 import { createVectorMenuItemSource } from './vector/wiring/VectorMenuItemSource.js';
-import { isCanvasManageLocked } from './common/core/MenuItemRules.js';
-import { resolveNameEditKey } from './common/core/ItemListRules.js';
-import { isDoublePress } from './common/core/DoublePressRules.js';
 import { drawToolIcons } from './common/wiring/ToolIconWiring.js';
 import { loadListIcons } from './common/wiring/ListIconWiring.js';
 import { loadSpriteModule, watchDevicePixelRatio } from './common/wiring/SpriteModuleWiring.js';
@@ -95,6 +86,7 @@ import { EditorModeState } from './common/core/EditorModeState.js';
 import { EditorModeStorage } from './common/io/EditorModeStorage.js';
 import { EditorModeWiring } from './common/wiring/EditorModeWiring.js';
 import { createCharacterEditor } from './character/CharacterEditorSetup.js';
+import { createCanvasListPanel, openDevPanel } from './vector/VectorEditorSetup.js';
 
 // DOMが読み込まれた後に初期化を行う。
 // 判定ロジック・作業データの中身の解釈は持たず、生成と注入・購読の登録・既存の関数を呼ぶ順の連携だけを書く。持たないものの例：
@@ -497,107 +489,18 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // 出力（PNG）の小窓の配線はPngExportWiring（wiring/）が、幅と高さの記憶はPngSizeStorage（io/）が、
-    // PNGの描き出しはSpriteRasterizer（io/。上のCanvasFileOperationsへ注入）が持つ。ここは生成・注入のみを行う。
-    const pngSizeStorage = new PngSizeStorage();
-    const pngExportWiring = new PngExportWiring({
-        dialogElement: document.getElementById('png-export-dialog'),
-        sizeStorage: pngSizeStorage,
-        exportPng: (width, height) => canvasFileOperations.exportPng(width, height)
-    });
-
-    // キャンバスパレットの操作は通知をCanvasLibrary／CanvasFileOperationsへ渡すのみ（受理判定は各クラスが行う。プロジェクト・フォルダの開閉・作る・名前の変更・削除も同じ）。
-    // プロジェクトの一覧（▾）で選ばれた切り替えも同じくCanvasLibraryへ渡すだけ。
-    // 行のボタンと下端の＋キャンバス・＋フォルダ・プロジェクトの一覧の「プロジェクト新規作成」のロックは規則isCanvasManageLocked（メニューの新規・開くと同じ関数）を注入する。
-    // 下端の＋キャンバスはメニューの「新規」と同じcanvasLibrary.createCanvas()を呼ぶだけ（置き場所・名前はCanvasLibraryが決める）。新規作成・出力（JS）・出力（PNG）はメニューから呼ぶ。
-    // 行の📤はCanvasFileOperationsのexportCanvasSprite（キャンバスの行）・exportContainerZip（フォルダ・プロジェクトの行）へ渡すだけ。
-    // 名前の欄のキーの判定は図形の一覧と同じ規則resolveNameEditKeyを注入する（判定を2か所に書かない）。
-    // 名前のダブルクリックの見分けは規則isDoublePressを注入する。
-    // 行の押下・直後のclickの抑止はcanvasListRowDrag（下の行で後に宣言されるが、呼ばれるのは起動後の利用者の操作のみ）へ渡すだけ
-    const canvasPalette = new CanvasPalette(document.getElementById('canvas-list-panel'), {
-        onOpen: (id) => canvasLibrary.openCanvas(id),
-        onRename: (id, name) => canvasLibrary.renameCanvas(id, name),
-        onExportCanvas: (id) => canvasFileOperations.exportCanvasSprite(id),
-        onExportContainer: (id) => canvasFileOperations.exportContainerZip(id),
-        onDelete: (id) => canvasLibrary.deleteCanvas(id),
-        onSwitchProject: (id) => canvasLibrary.switchProject(id),
-        onToggle: (id) => canvasLibrary.toggleNodeCollapsed(id),
-        onRenameNode: (id, name) => canvasLibrary.renameNode(id, name),
-        // プロジェクトの削除は、中のキャラクターも一緒に消す手順（characterEditorは後で宣言されるが、呼ばれるのは起動後の利用者の操作のみ）
-        onDeleteNode: (id) => characterEditor.characterLibrary.deleteNodeWithCharacters(id, (nodeId) => canvasLibrary.deleteNode(nodeId)),
-        countProjectCharacters: (projectId) => characterEditor.characterLibrary.countProjectCharacters(projectId),
-        // 削除の確認の文に足す「使っているキャラクター」の文（characterEditorは後で宣言されるが、呼ばれるのは起動後の利用者の操作のみ）
-        describeCanvasUsage: (id) => characterEditor.describeCanvasUsage(id),
-        onCreateCanvas: () => canvasLibrary.createCanvas(),
-        onCreateProject: () => canvasLibrary.createProject(),
-        onCreateFolder: () => canvasLibrary.createFolder(),
-        onRowPress: (id, event) => canvasListRowDrag.press(id, event),
-        consumeSuppressedClick: () => canvasListRowDrag.consumeSuppressedClick(),
-        onOpenFile: (file) => canvasFileOperations.openFile(file),
-        onImportFile: (file) => canvasFileOperations.importFile(file),
-        onUnderlayFile: (file) => underlayController.loadImage(file),
-        isManageLocked: isCanvasManageLocked,
-        resolveNameEditKey,
-        isDoublePress
-    });
-
-    // キャンバスの一覧の行のドラッグ（移す）の進行。ロックは行のボタンと同じ規則isCanvasManageLockedを注入する。
-    // isOtherDragging（ほかのドラッグ中は始めない）が読むitemListWiring・sidePanelWiringは後で宣言されるが、呼ばれるのは起動後の利用者の操作のみ
-    const canvasListRowDrag = new CanvasListRowDrag({
-        palette: canvasPalette,
-        getRows: () => canvasLibrary.getState().rows,
-        isLocked: () => isCanvasManageLocked(canvasFileOperations.getState()),
+    // キャンバスの一覧のパネル（出力（PNG）の小窓・行のドラッグ・キャンバス名の表示・読み込み中の覆いを含む。実体は`vector/VectorEditorSetup`）。
+    // キャンバスの一覧の削除が使う3つの関数が読むcharacterEditorは後の「// 8.2.」で、isOtherDraggingが読むitemListWiring・sidePanelWiringは後でconst宣言されるが、
+    // どれも呼ばれるのは起動後の利用者の操作のみ
+    const { pngSizeStorage, pngExportWiring, canvasPalette, canvasListRowDrag, syncCanvasNameDisplay, syncLoadingCover } = createCanvasListPanel({
+        canvasLibrary,
+        canvasFileOperations,
+        underlayController,
         isOtherDragging: () => inputTracker.isDragging() || itemListWiring.isRowDragging() || sidePanelWiring.isDragging(),
-        resolveDropParent: (id, targetId) => canvasLibrary.resolveDropParent(id, targetId),
-        applyMove: (id, parentId) => canvasLibrary.moveNode(id, parentId)
+        deleteNodeWithCharacters: (id, deleteNode) => characterEditor.characterLibrary.deleteNodeWithCharacters(id, deleteNode),
+        countProjectCharacters: (projectId) => characterEditor.characterLibrary.countProjectCharacters(projectId),
+        describeCanvasUsage: (id) => characterEditor.describeCanvasUsage(id)
     });
-
-    const canvasNameDisplayEl = document.getElementById('canvas-name-display');
-    const canvasLoadingCoverEl = document.getElementById('canvas-loading-cover');
-
-    /**
-     * 開いているキャンバスの名前の表示（`#canvas-name-display`）を、`canvasLibrary.getState()`に同期する。
-     * ページのタイトル（`document.title`）は書かない（書くのは`EditorModeWiring`だけ。キャラクターエディタの間もキャンバスの通知が来て、書き戻してしまうため）。
-     * 読み込み中は「読み込み中…」。`openCanvasName`が`null`のとき
-     * （起動時の読み込み中と、開いているキャンバスの記録の削除に成功してから切り替えが完了するまで）も同様に「読み込み中…」と表示する。それ以外はキャンバス名とし、
-     * 保存の問題があるとき（`hasSaveProblem`）は表示の先頭に`⚠ `を付ける。長い名前は省略表示されるため、
-     * 名前全体を`title`属性に設定する。canvasLibrary.onChangeのコールバックとして登録し、起動時にも明示的に1回呼び出す。
-     * 表示要素が無ければ表示の更新は行わない。
-     */
-    function syncCanvasNameDisplay() {
-        const state = canvasLibrary.getState();
-        const name = state.openCanvasName;
-        const isLoading = state.loading || name === null;
-        const label = isLoading ? '読み込み中…' : name;
-        if (canvasNameDisplayEl) {
-            canvasNameDisplayEl.textContent = (state.hasSaveProblem ? '⚠ ' : '') + label;
-            canvasNameDisplayEl.title = isLoading ? '' : name;
-        }
-    }
-
-    /**
-     * 読み込み中の覆い要素（`#canvas-loading-cover`）の表示を`canvasLibrary.getState().loading`に同期する
-     * （読み込み中なら表示、それ以外は非表示。`hidden`属性の切り替えのみ）。
-     * 目的：起動時の読み込み完了まで、キャンバスへのマウス入力（図形作成・選択・ドラッグ・パン・ホイールズーム）を
-     * 前面の覆い要素で遮り、読み込み完了時の切り替え処理（図形一式の入れ替え・履歴のリセット）で利用者の操作が消されたり、
-     * 別のキャンバスに保存されたりしないようにする。覆い要素はindex.htmlの時点で表示状態で始まる。
-     * canvasLibrary.onChangeのコールバックとして登録し、起動時にも明示的に1回呼び出す。要素が無ければ`console.warn`のみ。
-     * キーボードショートカットは読み込み中も働く（`KeyboardShortcuts`は読み込みの状態を見ず、覆いが遮るのはキャンバスの領域へのマウス入力だけ）。
-     * 覆いを消すのはこの関数だけで、起動の初期化が途中で失敗してこの関数（と`canvasLibrary.start()`による読み込みの完了）まで届かないと、覆いは消えない（その場合はコンソールのエラーを確認する）。
-     */
-    function syncLoadingCover() {
-        if (!canvasLoadingCoverEl) {
-            console.warn('読み込み中の覆い要素（#canvas-loading-cover）が見つかりません。');
-            return;
-        }
-        canvasLoadingCoverEl.hidden = !canvasLibrary.getState().loading;
-    }
-
-    // キャンバス一覧の状態の変化（名前の変更・切り替え・削除・読み込み完了・保存の問題）で表示を直ちに更新する
-    canvasLibrary.onChange(syncCanvasNameDisplay);
-    canvasLibrary.onChange(syncLoadingCover);
-    // パレットの表示同期は、canvasLibrary.onChangeの転送を含むcanvasFileOperations.onChangeの1経路で行う
-    canvasFileOperations.onChange(() => canvasPalette.render(canvasFileOperations.getState()));
 
     // ページ非表示時（タブの切り替え・閉じる・再読み込み）に保留中の自動保存を直ちに確定する
     // （作業データの取得と書き込みの開始はハンドラ内で同期的に行われる）。キャラクターの分も同じ（characterEditorは後の「// 8.2.」でconst宣言されるが、呼ばれるのは起動完了後）
@@ -991,42 +894,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // 9. 開発者向け確認用ウィンドウ配線（URLに`?dev`がある場合のみ。判定結果はグローバルへ公開しない）
-    const isDevMode = new URLSearchParams(window.location.search).has('dev');
-    if (isDevMode) {
-        const devPanel = new DevPanel(document.getElementById('window-dev-panel'), {
-            // 現在の全図形を作業データ形式のJSON文字列へ変換する
-            onExport: () => DocumentSerializer.serializeToString(model.getItems()),
-            // JSON文字列から図形一式を復元する。全体の読み込みに失敗した場合はキャンバスを変更しない。
-            // 成功時のみ、進行中の入力操作を中断してから図形一式を入れ替える（この順序を厳守すること）。
-            // 再描画はmodel.onChange経路のみで行い、ここでは呼ばない。
-            // 復元は1件の編集操作として履歴に記録する（失敗時は記録しない）。中断を先に行うのは、
-            // ドラッグ中だった場合にその中断分が先に1件として確定するため（beginEditは必ず中断の後）。
-            // 復元前後の違いが折りたたみだけのときは、commitEditは作業データ（折りたたみを含まない）が同じなら記録せず、model.replaceAllShapesはonCollapsedChangeを通知しないため、
-            // 履歴にも自動保存の予約（requestSave）にも入らない（開発用の画面だけ。折りたたみは次に自動保存が走るときに一緒に保存される）。
-            // 成功時はスポイトの待ち受けもやめる（通常のインポートはapplyModeの経路でやめるが、復元はapplyModeを通らないためここで呼ぶ。
-            // 押し込みの同期はstyleEyedropper.onChange経路に任せる）。失敗時は何も変えない
-            // 本コールバックから例外を漏らさないこと（DevPanelは捕捉しない）
-            // キャンバスの読み込み中（起動時の復元の完了前）は、図形一式・履歴に触れずに失敗として返す
-            // （読み込み完了時の切り替え処理で図形一式が入れ替えられ、履歴もリセットされて復元内容が消されるため）
-            onImport: (text) => {
-                if (canvasLibrary.getState().loading) {
-                    return { ok: false, restoredCount: 0, reassignedCount: 0, skipped: [], error: 'キャンバスの読み込み中です' };
-                }
-                const result = DocumentSerializer.deserializeFromString(text);
-                if (!result.ok) {
-                    return { ok: false, restoredCount: 0, reassignedCount: 0, skipped: [], error: result.error };
-                }
-                inputTracker.abortOngoingOperation();
-                styleEyedropper.stop();
-                historyManager.beginEdit();
-                const reassignedCount = model.replaceAllShapes(result.items);
-                historyManager.commitEdit();
-                return { ok: true, restoredCount: result.shapes.length, reassignedCount, skipped: result.skipped, error: null };
-            },
-        });
-        devPanel.show();
-    }
+    // 9. 開発者向け確認用ウィンドウ（URLに`?dev`がある場合のみ。実体は`vector/VectorEditorSetup`）
+    openDevPanel({ model, canvasLibrary, inputTracker, styleEyedropper, historyManager });
 
     // 起動時初期化：UIの初期表示（左のツールバーの押し込みの表示とオプションバーの出すまとまり）を
     // InputTrackerの内部状態に同期させる

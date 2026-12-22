@@ -430,7 +430,7 @@
         *   `main.js` は `inputTracker` → `cursorTracker` → `wireVectorView` → `WindowManager` → `displayWiring` → `displayState.onChange(resizeAndRenderViews)` の順にする。
         *   `inputTracker`・`underlayController` へ渡している関数（`renderCurrentState`・`resolveCurrentUnderlayView`・`getCanvasCenterWorld`）は、呼ばれたときに `wireVectorView` の戻り値を読む形にする。グラデーションのハンドルの照会は `getGradientHandleView: () => shapeStyleEditor.getGradientHandleView()` で渡し、グラデーションのモードのときだけ呼ぶ今の形を保つ。
         *   JSDoc の漏れを確かめ、「4. 詳細作業内容」を書く。
-*   [ ] タスク8: キャンバスの一覧と `?dev` のウィンドウを組み立てのファイルへ移す
+*   [x] タスク8: キャンバスの一覧と `?dev` のウィンドウを組み立てのファイルへ移す
     *   **監査** : あり（`main.js` から動かす）
     *   **対象ファイル** :
         *   `./js/vector/VectorEditorSetup.js` :（新規）
@@ -593,7 +593,11 @@
 
 ### タスク8: キャンバスの一覧と `?dev` のウィンドウを組み立てのファイルへ移す
 *   **作業内容** :
-    *   （未着手）
+    *   `js/vector/VectorEditorSetup.js` を新規に作り、PNGの小窓・`canvasPalette`・`canvasListRowDrag`・キャンバス名の表示・読み込み中の覆い・パレットの描き直しを `createCanvasListPanel(deps)` へ、`?dev` のウィンドウを `openDevPanel(deps)` へ移した（2つとも export）。受けるもの・返すものは作業内容のとおりで、`main.js` は同じ場所で呼び、同じ名前で受ける。起動時の1回の同期は `main.js` に残した。
+    *   動かした文で直したのは、注入に変わる参照（`deleteNodeWithCharacters`・`countProjectCharacters`・`describeCanvasUsage`・`isOtherDragging`）だけ。コメントは処理と一緒に移し、「`characterEditor`は後で宣言される」「`itemListWiring`・`sidePanelWiring`は後で宣言される」「上のCanvasFileOperationsへ注入」は今の形に直した。新しいファイルの責務定義は、今持っている中身（キャンバスの一覧のパネルと`?dev`のウィンドウ）だけを書いた。`main.js` の使わなくなった import（9件）を消した。
+    *   `PROJECT_ARCHITECTURE.md` の `import-rules` に、`js/main.js -> js/vector/ 先だけ: VectorEditorSetup` と `js/vector/ ->` の2行を足した。
+    *   確認：`node --test` は8,167件すべて合格、`node tools/check-rules.js` は違反0件、`node --check` は両ファイルとも通る。DOMを代わりの物に置き換えた起動の呼び出しの記録（`?dev` の有無の両方。起動だけで、操作はしていない）を直前のコミットと比べ、違いと例外は無かった。
+    *   表2との見比べ：`canvasLibrary`（下絵 → `CanvasFileOperations` → 名前の表示 → 覆い → 図形の一覧）と`canvasFileOperations`（パレットの描き直し → 右の列の並べ直し → メニュー）の購読の順、`window`・`document` の登録の順は今と同じ。
 
 ### タスク9: ベクターエディタの2段目を移す
 *   **作業内容** :
@@ -644,3 +648,5 @@
 *   **タスク6（今後の注意）**：`js/vector/core/InputTracker.js` の `finishLineDrawing` の JSDoc（「呼び出し元はmain.jsのツールの切り替えの経路だけ」）と、`js/vector/core/ToolRules.js` の「`main.js` の `toolActions`」は、`wiring/ToolSwitchWiring` を指す形にタスク11〜13で直す。
 *   **タスク7（目視確認）**：ブラウザでは、コンソールにエラーが無いこと、起動直後の描画・定規・倍率の表示、パン・ズーム（ホイール・キー）・表示のリセット（ボタンとキー）、ウィンドウの大きさ変更と`Tab`の出し入れ、下絵の表示と置く位置、グラデーションのハンドル、フリーハンドの跡、点が入る位置の印、`Ctrl`の持ち替えの表示を見るのがよい。
 *   **タスク7（今後の注意）**：`wireVectorView`の戻り値は`const`なので、起動の処理の中で`wireVectorView`より前に呼ばれる経路（`InputTracker`・`UnderlayController`のコンストラクタなど）から読むとエラーになる（以前の関数宣言の巻き上げは無くなった）。`main.js`以外の`renderCurrentState`・`resetViewToCenter`などを「`main.js`の」と名指しするコメントは、タスク11〜13で直す。
+*   **タスク8（目視確認）**：ブラウザでは、コンソールにエラーが無いこと、キャンバスの一覧（開く・名前の変更・削除の確認の文・フォルダとプロジェクトの操作・行のドラッグ・行の書き出し）、PNGの出力の小窓、キャンバス名の表示と読み込み中の覆い、`?dev` のウィンドウの書き出し・復元を見るのがよい。
+*   **タスク8（今後の注意）**：`js/vector/VectorEditorSetup.js` の先頭の責務定義と「守る順」は、今の中身（`createCanvasListPanel`・`openDevPanel`）だけを書いている。タスク9・10で中身を足すときに書き直し、`export` も必要なものだけにする。

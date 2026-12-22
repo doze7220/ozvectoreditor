@@ -71,6 +71,7 @@ import・呼び出ししてよい向き：
 # node:             : Node の組み込みモジュール
 js/main.js             -> js/common/core/ js/common/edit/ js/common/io/ js/common/palette/ js/common/wiring/
 js/main.js             -> js/vector/core/ js/vector/edit/ js/vector/io/ js/vector/palette/ js/vector/wiring/
+js/main.js             -> js/vector/         先だけ: VectorEditorSetup
 js/main.js             -> js/character/      先だけ: CharacterEditorSetup
 js/common/edit/        -> js/common/edit/
 js/common/edit/        -> js/common/io/      出元だけ: CanvasFileOperations CanvasLibrary ShapeExtentReader
@@ -83,6 +84,8 @@ js/common/core/        -> js/common/shapes/  (型参照)  出元だけ: ScaleHan
 js/common/shapes/      -> js/common/shapes/
 js/common/wiring/      -> js/common/core/ js/common/palette/
 js/common/palette/     -> なし
+js/vector/             -> js/vector/core/ js/vector/edit/ js/vector/io/ js/vector/palette/ js/vector/wiring/  出元だけ: VectorEditorSetup
+js/vector/             -> js/common/core/ js/common/edit/ js/common/io/ js/common/palette/ js/common/wiring/  出元だけ: VectorEditorSetup
 js/vector/edit/        -> js/vector/edit/
 js/vector/edit/        -> js/vector/core/    出元だけ: GroupEditor ItemStateEditor NudgeEditor PathSplitEditor PathVertexEditor PositionInputEditor TransformInputEditor
 js/vector/edit/        -> js/vector/shapes/  出元だけ: EndpointSnapper PathConvertEditor PathSplitEditor PathVertexEditor
