@@ -420,7 +420,7 @@
         *   674–813行を `wireToolSwitch(deps)` へ移す。`toolPalette` の生成は `main.js` に残し、`(toolId) => selectTool(toolId)` で後から受ける関数を読む形のままにする。`syncOptionBarGroupVisibility` は注入で受ける（`(activeTool) => syncOptionBarGroupVisibility(activeTool)`）。
         *   先頭のコメントに、オプションバーの全部のまとまりを作る前に `applyMode`・`applyShapeType`・`syncToolPalette` を呼ばない決まりと理由を書く。
         *   JSDoc の漏れを確かめ、「4. 詳細作業内容」を書く。
-*   [ ] タスク7: 描画・定規・表示のリセットのつなぎを `wiring/` へ移す
+*   [x] タスク7: 描画・定規・表示のリセットのつなぎを `wiring/` へ移す
     *   **監査** : あり（再描画のきっかけを動かす）
     *   **対象ファイル** :
         *   `./js/vector/wiring/VectorViewWiring.js` :（新規）
@@ -585,7 +585,11 @@
 
 ### タスク7: 描画・定規・表示のリセットのつなぎを `wiring/` へ移す
 *   **作業内容** :
-    *   （未着手）
+    *   `js/vector/wiring/VectorViewWiring.js`（`wireVectorView`）を新規に作り、`resolveCurrentUnderlayView`・`renderCurrentState`・描画と判定し直しと`modifierKeys`の購読・`renderRulers`・`resizeAndRenderViews`・`window`の`resize`・`syncZoomDisplay`・`resetViewToCenter`・`getCanvasCenterWorld`・リセットのボタン・`zoomAtCanvasCenter`を移した。口は表3のとおり。4つの色は`colors`で受けて中で同じ名前に分割代入する。
+    *   `main.js` は `inputTracker` → `cursorTracker` → `wireVectorView` → `WindowManager` → `pathJoiner` → `displayWiring` → `displayState.onChange(resizeAndRenderViews)` の順。`inputTracker`・`underlayController` へ渡している関数は、呼ばれたときに戻り値の`const`を読む。`getGradientHandleView`は`() => shapeStyleEditor.getGradientHandleView()`で渡した。色の読み取りと部品の生成は`main.js`に残した。使わなくなった import を消した。
+    *   コメントは処理と一緒に移した。`syncZoomDisplay`の JSDoc の「表示要素のDOM更新はmain.jsが担い」は「本ファイルが担い」にした。`resolveCurrentUnderlayView`の前方参照の説明は移した先では当たらないので外し、`shapeStyleEditor`の前方参照と登録の位置の説明は今の形に直した。`main.js`の「関数宣言（巻き上げ）」などの説明は「`wireVectorView`の戻り値」に直し、「6.の後」は「wireVectorViewの後」にした。
+    *   確認：`node --test` は8,167件すべて合格、`node tools/check-rules.js` は違反0件、`node --check` は両ファイルとも通る。DOMを代わりの物に置き換えた起動と操作の記録（`?dev` の有無の両方）を着手前のコミットと比べ、違いは下の登録の順の2点だけで、例外は無かった。
+    *   表2との見比べ：同じ通知元の購読の順と`window`の登録の順は今と同じ。変わったのは表2-3の d（`cursorTracker`の`editor-canvas`の登録が描画の購読より前）と i（倍率の表示とリセットのボタンの登録が`WindowManager`の生成より前）だけ。
 
 ### タスク8: キャンバスの一覧と `?dev` のウィンドウを組み立てのファイルへ移す
 *   **作業内容** :
@@ -638,3 +642,5 @@
 *   **タスク5（今後の注意）**：`createVectorShortcutActions` は受け取るものを呼んだ時点で取り出すので、呼び出しは部品の生成（`itemListWiring`・`sidePanelWiring`・`performFlip` を含む）より後に置くこと。`js/common/core/KeyboardShortcuts.js` などの「`main.js` から注入する」という名指しは、タスク11〜13で見る。
 *   **タスク6（目視確認）**：ブラウザでは、コンソールにエラーが無いこと、左のツールバーの全ボタンとキー（`V`・`A`・`P`・`H`・`F`・`G`・`I`・`U`・数字キー）の押し込みとオプションバーの出し分け、線を引いている途中のツールの切り替え（描いた線が残る）、スポイトの待ち受けの開始・取りやめ・取り込みの押し込み、キャンバスの切り替えとインポートで選択モードに戻ることを見るのがよい。
 *   **タスク6（今後の注意）**：`js/vector/core/InputTracker.js` の `finishLineDrawing` の JSDoc（「呼び出し元はmain.jsのツールの切り替えの経路だけ」）と、`js/vector/core/ToolRules.js` の「`main.js` の `toolActions`」は、`wiring/ToolSwitchWiring` を指す形にタスク11〜13で直す。
+*   **タスク7（目視確認）**：ブラウザでは、コンソールにエラーが無いこと、起動直後の描画・定規・倍率の表示、パン・ズーム（ホイール・キー）・表示のリセット（ボタンとキー）、ウィンドウの大きさ変更と`Tab`の出し入れ、下絵の表示と置く位置、グラデーションのハンドル、フリーハンドの跡、点が入る位置の印、`Ctrl`の持ち替えの表示を見るのがよい。
+*   **タスク7（今後の注意）**：`wireVectorView`の戻り値は`const`なので、起動の処理の中で`wireVectorView`より前に呼ばれる経路（`InputTracker`・`UnderlayController`のコンストラクタなど）から読むとエラーになる（以前の関数宣言の巻き上げは無くなった）。`main.js`以外の`renderCurrentState`・`resetViewToCenter`などを「`main.js`の」と名指しするコメントは、タスク11〜13で直す。
