@@ -15,7 +15,6 @@ import { ModifierKeyTracker } from './vector/core/ModifierKeyTracker.js';
 import { PointerRefreshScheduler } from './vector/core/PointerRefreshScheduler.js';
 import { KeyboardShortcuts } from './common/core/KeyboardShortcuts.js';
 import { AltKeyGuard } from './common/core/AltKeyGuard.js';
-import { invertSelection } from './common/core/SelectionRules.js';
 import { collectVertexHandles } from './common/core/VertexHandleRules.js';
 import { collectBezierHandles } from './vector/core/BezierHandleRules.js';
 import { collectScaleFrame } from './common/core/ScaleHandleRules.js';
@@ -25,7 +24,7 @@ import { WindowManager } from './vector/core/WindowManager.js';
 import { ViewTransform } from './common/core/ViewTransform.js';
 import { HistoryManager } from './common/core/HistoryManager.js';
 import { ToolPalette } from './common/palette/ToolPalette.js';
-import { TOOL_IDS, EYEDROPPER_TOOL_ID, resolveActiveTool, resolvePenFamilyTool } from './vector/core/ToolRules.js';
+import { TOOL_IDS, EYEDROPPER_TOOL_ID, resolveActiveTool } from './vector/core/ToolRules.js';
 import { resolveOptionBarGroupVisibility } from './vector/core/OptionBarGroupRules.js';
 import { SHAPE_TYPES } from './common/core/ShapeFactory.js';
 import { resolveFocusShapeIds } from './common/core/DimUnselectedRules.js';
@@ -61,6 +60,7 @@ import {
     wireOptionBarPositionGroup, wireOptionBarAlignGroup, wireShapeOpacityField, wireOptionBarSizeGroup,
     wireOptionBarTransformGroup, wireOptionBarSplitGroup, wireOptionBarUnderlayGroup, wireOptionBarFreehandGroup
 } from './vector/wiring/OptionBarGroupWiring.js';
+import { createVectorShortcutActions } from './vector/wiring/VectorShortcutActions.js';
 import { ShapeOrderEditor } from './vector/edit/ShapeOrderEditor.js';
 import { GroupEditor } from './vector/edit/GroupEditor.js';
 import { ItemRenameEditor } from './vector/edit/ItemRenameEditor.js';
@@ -69,7 +69,6 @@ import { CompoundPathEditor } from './vector/edit/CompoundPathEditor.js';
 import { NudgeEditor } from './vector/edit/NudgeEditor.js';
 import { PositionInputEditor } from './vector/edit/PositionInputEditor.js';
 import { ShapeExtentReader } from './common/edit/ShapeExtentReader.js';
-import { ShapeOrderOperation } from './common/edit/ShapeOrderRules.js';
 import { ShapeAlignEditor } from './vector/edit/ShapeAlignEditor.js';
 import { PathVertexEditor } from './vector/edit/PathVertexEditor.js';
 import { ShapeOpacityEditor } from './vector/edit/ShapeOpacityEditor.js';
@@ -81,7 +80,6 @@ import { TransformInputSettings } from './vector/core/TransformInputSettings.js'
 import { FreehandToleranceSettings } from './vector/core/FreehandToleranceSettings.js';
 import { FreehandToleranceStorage } from './vector/io/FreehandToleranceStorage.js';
 import { TransformInputEditor } from './vector/edit/TransformInputEditor.js';
-import { FLIP_AXIS } from './vector/edit/TransformInputRules.js';
 import { DisplayWiring } from './vector/wiring/DisplayWiring.js';
 import { ItemListWiring } from './vector/wiring/ItemListWiring.js';
 import { SidePanelWiring } from './common/wiring/SidePanelWiring.js';
@@ -98,7 +96,7 @@ import { CursorSpriteWiring } from './common/wiring/CursorSpriteWiring.js';
 import { UnderlayStorage } from './vector/io/UnderlayStorage.js';
 import { UnderlayController } from './vector/edit/UnderlayController.js';
 import { UnderlayWiring } from './vector/wiring/UnderlayWiring.js';
-import { acceptsShapePaste, resolveUnderlayDrawView } from './common/core/UnderlayToolRules.js';
+import { resolveUnderlayDrawView } from './common/core/UnderlayToolRules.js';
 import { EDITOR_MODE, canSwitchEditorMode } from './common/core/EditorModeRules.js';
 import { EditorModeState } from './common/core/EditorModeState.js';
 import { EditorModeStorage } from './common/io/EditorModeStorage.js';
@@ -187,7 +185,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 3.5. 履歴（取り消し・やり直し）配線
     // スナップショットの取得・適用の実体はSnapshotAdapter（edit/。core/からio/をimportしないため、DocumentSerializerを使う処理はedit/に置く）が持ち、
-    // ここではその生成とHistoryManagerへの注入に加えて、取り消し・やり直しの操作関数performUndo/performRedoを置く。
+    // ここではその生成とHistoryManagerへの注入を行う（取り消し・やり直しの操作関数performUndo/performRedoはwiring/VectorShortcutActions）。
     // 取り消し・やり直しのメニューの項目とキーの配線は「// 8.」「// 8.1.」、?devの復元の履歴への記録はonImportで行う。
     // HistoryManagerはInputTrackerのコンストラクタへ注入するため、InputTrackerより先に生成する。
     // shouldRestoreSelectionの実体：選択モード・頂点の選択モード・グラデーションのモード・塗りつぶしツールのモードのときのみ記録時点の選択集合を復元する（それ以外のモードでは選択集合は空のまま）。
@@ -195,6 +193,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 塗りつぶしツールのモードを含めるのは、塗っても選択は変えない（持ち替えで選択を保つ）ので、取り消し・やり直しでも選択集合を戻すため。
     // 本体で後に`const`宣言される`inputTracker`を参照するが、この関数が呼ばれるのは起動完了後の
     // 取り消し・やり直しの実行時のみで、生成時には呼ばれないため問題ない。
+    // 起動処理の中で`historyManager`の`undo()`・`redo()`（キーの対応表の取り消し・やり直しを含む）を呼ぶ変更をするときは、`inputTracker`の宣言より後になるかを確かめること。
     const snapshotAdapter = new SnapshotAdapter({
         model,
         shouldRestoreSelection: () => inputTracker.getMode() === OperationMode.SELECT
@@ -207,57 +206,6 @@ document.addEventListener('DOMContentLoaded', () => {
         capture: () => snapshotAdapter.capture(),
         restore: (snapshot) => snapshotAdapter.restore(snapshot)
     });
-
-    /**
-     * 取り消しの操作関数。キーボードショートカット（Ctrl+Z）とメニューの取り消しの項目の
-     * 共通経路であり、受理条件・動作はどちらから呼ばれても同一。
-     * (1) ドラッグ中（InputTracker.isDragging()が真）なら何もせずfalse（不受理）。
-     * (2) ペン・曲線のツールで線を引いている途中なら、最後の点を消して終了しtrue（始点だけならやめる。履歴は変化させない。
-     *     判定は`inputTracker.removeLastLinePoint()`が持つ）。
-     * (3) 進行中の入力操作を中断し、作成途中の図形を破棄した場合はそれで終了しtrue（履歴は変化させない。Escと同じ結果。
-     *     (1)でドラッグ中でないことを確認済みのため、ここで中断し得るのはペン・曲線のツール以外（弧・矩形・円）の作成途中の図形のみ）。
-     * (4) それ以外は履歴の取り消しを行いtrue。
-     * 戻り値の方針：ドラッグ中でなければ、取り消せる履歴がなくても常にtrue（ブラウザ標準のCtrl+Zを起こさないため）。
-     * Ctrl+Zはキーリピートでも実行される（`SHORTCUT_BINDINGS`の`repeatable`）ため、押し続けると(2)で線の点が1つずつ消え、
-     * 始点だけで引くのをやめた後は、続くリピートで(4)の履歴の取り消しが進む。
-     * 本体で後に`const`宣言される`inputTracker`を参照するが、本関数が呼ばれるのは起動完了後のみのため問題ない
-     * （8.の注入・6.のボタン登録より前で宣言しており、関数宣言の巻き上げには頼らない）。
-     * 起動処理の中で`undo()`・`redo()`（本関数・`performRedo`を含む）を呼ぶ変更をするときは、`inputTracker`の宣言より後になるかを確かめること。
-     * @returns {boolean} 受理したか（ドラッグ中のみfalse）
-     */
-    function performUndo() {
-        if (inputTracker.isDragging()) {
-            return false;
-        }
-        if (inputTracker.removeLastLinePoint()) {
-            return true;
-        }
-        if (inputTracker.abortOngoingOperation()) {
-            return true;
-        }
-        historyManager.undo();
-        return true;
-    }
-
-    /**
-     * やり直しの操作関数。キーボードショートカット（Ctrl+Y／Ctrl+Shift+Z）とメニューのやり直しの項目の
-     * 共通経路であり、受理条件・動作はどちらから呼ばれても同一。
-     * (1) ドラッグ中（InputTracker.isDragging()が真）なら何もせずfalse（不受理）。
-     * (2) 進行中の入力操作を中断する（作成途中の図形があれば破棄する。戻り値は使わない）。
-     * (3) 履歴のやり直しを行いtrue（やり直せる履歴がなければ(2)の破棄のみ）。
-     * 戻り値の方針：ドラッグ中でなければ、やり直せる履歴がなくても常にtrue（ブラウザ標準のCtrl+Y等を起こさないため）。
-     * 本体で後に`const`宣言される`inputTracker`を参照するが、本関数が呼ばれるのは起動完了後のみのため問題ない
-     * （8.の注入・6.のボタン登録より前で宣言しており、関数宣言の巻き上げには頼らない）。
-     * @returns {boolean} 受理したか（ドラッグ中のみfalse）
-     */
-    function performRedo() {
-        if (inputTracker.isDragging()) {
-            return false;
-        }
-        inputTracker.abortOngoingOperation();
-        historyManager.redo();
-        return true;
-    }
 
     // 4. Controller (入力管理)
     // 端点への吸い付き（結合する吸い付き）と頂点への吸い付き（吸い付くだけ。結合しない）。規則はshapes/EndpointSnapRules・shapes/PathJoinRules・shapes/VertexSnapRules、手順はedit/EndpointSnapperが担い（フリーハンドの跡を当てはめた線の確定もここ）、
@@ -603,20 +551,6 @@ document.addEventListener('DOMContentLoaded', () => {
         screenLengthToWorld: (length) => viewTransform.screenLengthToWorld(length),
     });
 
-    /**
-     * 選択中の線を結合する。メニューの項目とキー`J`の共通経路（どちらもこの関数のみを呼ぶ）。
-     * (1) ドラッグ中（InputTracker.isDragging()が真）なら何もせずfalse（不受理）。メニューの項目はショートカット以外の
-     *     呼び出し元のため、中ボタンのパン中に左クリックで押される場合に備えてここで判定する。
-     * (2) それ以外はpathJoiner.join()の結果を返す。
-     * @returns {boolean} 結合した場合のみtrue（不受理・結合できない選択ではfalse）
-     */
-    function performJoin() {
-        if (inputTracker.isDragging()) {
-            return false;
-        }
-        return pathJoiner.join();
-    }
-
     // 6.5. 表示配線（実体は`wiring/DisplayWiring`。ステータスバーの表示・表示の切り替え・スナップ・左右のパネルの表示（Tab）・全体を画面に収めるの購読と`click`の登録を行う）
     // 同じ通知元（model・viewTransform・displayState）への登録順が通知の呼ばれる順に効くため、この位置（6.の後・7.の前）を動かさないこと
     const displayWiring = new DisplayWiring({ model, viewTransform, displayState, unitSnapSettings, cursorTracker, canvas, isReadoutSnapSuppressed: (ctrl) => inputTracker.isReadoutSnapSuppressed(ctrl) });
@@ -788,23 +722,6 @@ document.addEventListener('DOMContentLoaded', () => {
         canDeleteSelection: () => inputTracker.canDeleteSelection(),
         getCanvasId: () => canvasLibrary.getState().openCanvasId
     });
-
-    /**
-     * 貼り付け系の操作（`Ctrl`+`V`の貼り付け・`Ctrl`+`Shift`+`V`の同じ位置に貼り付け）の共通の前処理。
-     * クリップボードが空なら何もしない（操作モードも切り替えない）。空でなければ`ensureSelectMode()`で
-     * 選択モードへ切り替えてから、渡された貼り付けの手順を呼ぶ。判定は`isEmpty()`の照会だけで、
-     * 貼り付けの中身（ずらし量・追加・選択・記録）は`clipboardController`・`ShapeInserter`が持つ。
-     * @param {() => boolean} pasteDocument - 貼り付けの手順（`clipboardController.paste`または`pasteInPlace`の呼び出し）
-     * @returns {boolean} 常にtrue（ブラウザ標準の貼り付けを起こさないため）
-     */
-    function performPaste(pasteDocument) {
-        if (clipboardController.isEmpty()) {
-            return true;
-        }
-        ensureSelectMode();
-        pasteDocument();
-        return true;
-    }
 
     // 7.6. キャンバス管理（キャンバス一覧・自動保存・ファイル操作・キャンバスパレット）配線
     // 処理本体（起動時の復元・開く・新規作成・名前の変更・削除・切り替え処理・自動保存）はCanvasLibrary（edit/）が、
@@ -1046,22 +963,6 @@ document.addEventListener('DOMContentLoaded', () => {
     // まとめる・解除・空のフォルダ・削除の手順（1件の編集操作）はGroupEditor（edit/）が持つ。ここは生成・注入のみ
     const groupEditor = new GroupEditor({ model, editRecorder: historyManager, getMode: () => inputTracker.getMode() });
 
-    /**
-     * 選択中の図形の重なり順を変える。キー（Home/PageUp/PageDown/End）の経路
-     * （キーはこの関数のみを呼び、shapeOrderEditor.applyを直接呼ばない）。
-     * (1) ドラッグ中（InputTracker.isDragging()が真）なら何もせずfalse（不受理）。キーの受理判定とは別に、
-     *     この関数の呼び出し元が増えても、ドラッグ中に並びが変わらないようここで判定する。
-     * (2) それ以外はshapeOrderEditor.apply(operation)の結果を返す。
-     * @param {string} operation - ShapeOrderOperationの値
-     * @returns {boolean} 並びを変えた場合のみtrue（不受理・並びが変わらない操作ではfalse）
-     */
-    function performShapeOrder(operation) {
-        if (inputTracker.isDragging()) {
-            return false;
-        }
-        return shapeOrderEditor.apply(operation);
-    }
-
     // 7.9. 微調整（矢印キー）配線
     // 動かす対象の決定とまとめの鍵はNudgeTargetRules（core/）が、動かす1件の編集操作はNudgeEditor（edit/）が持ち、
     // ここは生成・注入のみを行う（判定・計算を書かない）。再描画・UI同期は既存のmodel.onChange・historyManager.onChangeの経路のみで行う。
@@ -1223,32 +1124,8 @@ document.addEventListener('DOMContentLoaded', () => {
         viewTransform.zoomAt(canvas.clientWidth / 2, canvas.clientHeight / 2, direction > 0 ? WHEEL_ZOOM_STEP : 1 / WHEEL_ZOOM_STEP);
     }
 
-    /**
-     * 選択の反転（`Ctrl`+`I`）。`ensureSelectMode()`で選択モードへ切り替えた後、変えられる図形のid（`model.getEditableShapes()`。一覧から選んだ変えられない図形は外れる。複合パスは見ず、図形ごとに判定する）と現在の選択から
-     * `invertSelection`（SelectionRules）で求めた選択を`model.setSelection`へ渡す。規則の結果をモデルへ渡すだけで
-     * 判定を持たない。編集操作として記録しない（選択の変更は履歴の対象外）。InputTrackerへは入れない。
-     */
-    function performInvertSelection() {
-        ensureSelectMode();
-        model.setSelection(invertSelection(model.getEditableShapes().map((shape) => shape.id), model.getSelectedIds()));
-    }
-
-    /**
-     * フォルダにまとめる・解除のキー（Ctrl+G・Ctrl+Shift+G）の経路。キャンバスのドラッグ中（InputTracker.isDragging()が真）は実行しない
-     * （ドラッグが開いている編集操作とbeginEdit／commitEditの対を崩さないため）。実行した後は結果によらず常にtrue
-     * （ブラウザの標準の動作＝ページ内検索等を起こさない）。ドラッグ中もtrueを返す（KeyboardShortcuts側でもctrl付きはpreventDefault()される）。
-     * @param {() => boolean} run groupEditorのメソッド（groupSelection／ungroupSelection）を呼ぶ関数
-     * @returns {boolean} 常にtrue
-     */
-    function performGroupCommand(run) {
-        if (!inputTracker.isDragging()) {
-            run();
-        }
-        return true;
-    }
-
     // 両方のエディタのキーが使う表示の切り替え（背景・グリッドはステータスバーの◐▦ボタンと同一経路。表示の状態を切り替えるだけで常にtrue。
-    // ボタンの押し込みの表示・再描画はdisplayState.onChangeの通知で同期される）。shortcutActionsとcharacter/CharacterEditorSetupのキーが同じ関数を使う
+    // ボタンの押し込みの表示・再描画はdisplayState.onChangeの通知で同期される）。ベクターエディタのキーの対応表（wiring/VectorShortcutActions）とcharacter/CharacterEditorSetupのキーが同じ関数を使う
     const displayShortcutActions = {
         toggleBackground: () => {
             displayState.toggleBackground();
@@ -1266,132 +1143,34 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    // キー→操作の対応表と受理判定はKeyboardShortcutsが担い、操作の実体はここで注入するコールバックが行う。
-    // 各コールバックの戻り値はtrue＝受理（KeyboardShortcutsがpreventDefault()する）、false＝受理せず。
-    // UI同期は既存経路（applyMode/applyShapeType、viewTransform.onChange、model.onChange）のみを通り、
-    // ショートカット専用のUI同期・再描画呼び出しは書かない。
-    const shortcutActions = {
-        // ドラッグ中（キャンバスのパン・左ドラッグ、一覧の行のドラッグ（図形の一覧・キャンバスの一覧）、右のパネルの列の境目のドラッグ。閾値以前を含む）か。受理判定専用
-        isDragging: () => inputTracker.isDragging() || itemListWiring.isRowDragging() || canvasListRowDrag.isActive() || sidePanelWiring.isDragging(),
-        // Escで中断できるドラッグ（拡大縮小・回転・グラデーションのハンドルを引く・引き直すドラッグ・下絵の本体・角を引くドラッグ・フリーハンドの線を引くドラッグ中（InputModesのCANCELABLE_DRAG_STATES）、一覧の行のドラッグ（図形の一覧・キャンバスの一覧）中）か。受理判定専用（真の間はcancelだけがShift・Alt・Ctrlを問わず通る）
-        isCancelableDrag: () => inputTracker.isScalingSelection() || itemListWiring.isRowDragging() || canvasListRowDrag.isActive(),
-        // 操作モード切替（左のツールバーの選択・頂点の選択・キャンバス移動・塗りつぶし・グラデーションのボタンと同一経路のselectModeTool。
-        // 線を引いている途中なら描いた分を残して終えてから切り替える）
-        setMode: (mode) => {
-            selectModeTool(mode);
-            return true;
-        },
-        // キー`P`：ペンの仲間のツールを選ぶ（左のツールバーのボタンと同一経路のselectTool。次に選ぶツールの判定はToolRulesのresolvePenFamilyTool）
-        selectPenFamilyTool: () => {
-            selectTool(resolvePenFamilyTool(resolveCurrentTool()));
-            return true;
-        },
-        // 図形種別切替。図形作成モード以外では先に図形作成モードへ切り替える（左のツールバーの図形のボタンと同一経路）
-        setShapeType: (type) => {
-            selectShapeTool(type);
-            return true;
-        },
-        // 表示中キャンバスの中心基準で拡大・縮小
-        zoomStep: (direction) => {
-            zoomAtCanvasCenter(direction);
-            return true;
-        },
-        // ビュー変換のリセット（原点をキャンバス中央へ。リセットボタンと同一。操作モード・選択集合には触れない）
-        resetView: () => {
-            resetViewToCenter();
-            return true;
-        },
-        // 一覧の行のドラッグ（図形の一覧の並べ替え・キャンバスの一覧の移動）中（押下中を含む）ならその取りやめ（並び・置き場所は変えない。true）。そうでなければ
-        // スポイトの待ち受け中は待ち受けだけをやめる（選択は残す。true）。待ち受けでなければ
-        // 拡大縮小・回転のドラッグ中ならその中断（引き始めの形へ戻す）、グラデーションのハンドルを引く・引き直すドラッグ中ならその中断（引き始めの値へ戻す。
-        // どちらもcancelDraftOrClearSelectionの(1)）、そうでなければ
-        // 作成途中の図形の破棄／選択解除（何もしなかった場合はfalse）。判定はstyleEyedropper.cancelPickingが持つ
-        cancel: () => canvasListRowDrag.cancel() || itemListWiring.cancelRowDrag() || styleEyedropper.cancelPicking(() => inputTracker.cancelDraftOrClearSelection()),
-        // 全選択。選択モード以外では先に選択モードへ切り替える（ensureSelectMode。共通に使う操作は同関数のJSDoc参照）。
-        // 図形0個・非受理でもページ全選択を起こさないよう常にtrueを返す
-        selectAll: () => {
-            ensureSelectMode();
-            inputTracker.selectAll();
-            return true;
-        },
-        // 選択の反転（Ctrl+I）。選択モード以外では先に選択モードへ切り替える（ペン・曲線ツール・フリーハンドで描いたパスを選んでいるときは選択が保たれてその反転になり、ほかのモードからは選択が空になって結果は全選択）。
-        // 記録しない。ブラウザ標準の動作（Firefoxのページの情報等）を起こさないよう常にtrueを返す
-        invertSelection: () => {
-            performInvertSelection();
-            return true;
-        },
-        // 線を引いている途中は最後の点を消し、それ以外はメニューの削除と同じ振り分けの削除（頂点の選択では選んだ点を消し、ほかのモードでは選択集合の`deleteSelection()`）。
-        // 判定はInputTrackerが持つ
-        deleteSelection: () => inputTracker.deleteLastLinePointOrSelection(),
-        // 選択中の線の結合（メニューの項目と同一経路。結合した場合のみtrue）
-        join: performJoin,
-        // 重なり順の変更（performShapeOrder。並びを変えた場合のみtrue）
-        bringToFront: () => performShapeOrder(ShapeOrderOperation.BRING_TO_FRONT),
-        bringForward: () => performShapeOrder(ShapeOrderOperation.BRING_FORWARD),
-        sendBackward: () => performShapeOrder(ShapeOrderOperation.SEND_BACKWARD),
-        sendToBack: () => performShapeOrder(ShapeOrderOperation.SEND_TO_BACK),
-        // 取り消し・やり直し（取り消し・やり直しのメニューの項目と同一経路。受理条件はperformUndo/performRedoのみが判定する）
-        undo: performUndo,
-        redo: performRedo,
-        // コピー・切り取り（記録・切り取りした場合のみtrue。何もしなかった場合はページ上の文字の標準のコピー等を妨げない）
-        copy: () => clipboardController.copy(),
-        cut: () => clipboardController.cut(),
-        // 貼り付け。クリップボードが空なら何もしない（モードも切り替えない）。選択モード以外では先に選択モードへ
-        // 切り替えてから貼り付ける（作成途中の図形はapplyModeの経路で破棄される）。前処理はperformPaste
-        // （同じ位置に貼り付けと共通）。ブラウザ標準の貼り付けを起こさないよう常にtrueを返す。
-        // 「下絵」ツール中は図形を貼らない。Ctrl+Vはfalse（preventDefaultしない）でブラウザのpasteイベントを届かせ、
-        // 画像があればUnderlayWiringが下絵にする。判定はUnderlayToolRules
-        paste: () => (acceptsShapePaste(inputTracker.getMode()) ? performPaste(() => clipboardController.paste()) : false),
-        // 同じ位置に貼り付け（Ctrl+Shift+V）。前処理・戻り値はpasteと同じ（performPaste）。
-        // 貼り付けの中身（段数を読まず変えない）はclipboardController.pasteInPlaceが持つ。
-        // 「下絵」ツール中は何もせずtrue（書式なし貼り付けのpasteイベントも起こさない）
-        pasteInPlace: () => (acceptsShapePaste(inputTracker.getMode()) ? performPaste(() => clipboardController.pasteInPlace()) : true),
-        // 複製（選択集合が空でもブラウザ標準のブックマーク追加を起こさないよう常にtrueを返す）
-        duplicate: () => {
-            clipboardController.duplicate();
-            return true;
-        },
-        // 線を黒・塗りを白にする（D）。選択あり＝選択中の図形へ記録し直前に使った値も更新、選択なし＝直前に使った値だけ。
-        // 操作モードは切り替えず、どの状態でも働く。値と判定はshapeStyleEditor.resetColors()が持ち、表示はmodel.onChangeの既存の同期。常にtrue
-        resetColors: () => {
-            shapeStyleEditor.resetColors();
-            return true;
-        },
-        // 表示の切り替え（ステータスバーの▢◐▦ボタンと同一経路。表示の状態を切り替えるだけで常にtrue。
-        // ボタンの押し込みの表示・再描画はdisplayState.onChangeの通知で同期される）
-        toggleOutline: () => {
-            displayState.toggleOutline();
-            return true;
-        },
-        toggleBackground: displayShortcutActions.toggleBackground,
-        toggleGrid: displayShortcutActions.toggleGrid,
-        toggleUnderlay: () => {
-            displayState.toggleUnderlay();
-            return true;
-        },
-        toggleFloatWindows: displayShortcutActions.toggleFloatWindows,
-        // スポイトの待ち受けを始める（I。左のツールバーのスポイトのボタンと同一経路のstartEyedropper。
-        // 選択モード以外では先に選択モードへ切り替える。Ctrl+I（選択の反転）とはctrlの値で別。常にtrue）
-        startEyedropper: () => {
-            startEyedropper();
-            return true;
-        },
-        // 「下絵」ツールを選ぶ（U。左のツールバーの「下絵」のボタンと同一経路のstartUnderlayTool。下絵を表示にする。常にtrue）
-        startUnderlayTool: () => {
-            startUnderlayTool();
-            return true;
-        },
-        // 矢印キーによる微調整（選んでいる図形・頂点をワールド座標のpxで動かす。動かした場合のみtrue。
-        // 動かす対象がないときはfalseを返し、ブラウザ側の既定の動きを妨げない）
-        nudgeSelection: (delta) => nudgeEditor.nudge(delta.dx, delta.dy),
-        // 反転（Shift+H＝横に反転、Shift+V＝縦に反転。オプションバーの反転のボタンと同一経路のperformFlip。
-        // 反転した場合のみtrue。選択（V）で図形を選んでいない・ドラッグ中はfalseを返し、preventDefault()しない）
-        flipHorizontal: () => performFlip(FLIP_AXIS.HORIZONTAL),
-        flipVertical: () => performFlip(FLIP_AXIS.VERTICAL),
-        // フォルダにまとめる（Ctrl+G）・フォルダの解除（Ctrl+Shift+G）。groupEditorの結果によらず常にtrue（performGroupCommand）
-        group: () => performGroupCommand(() => groupEditor.groupSelection()),
-        ungroup: () => performGroupCommand(() => groupEditor.ungroupSelection()),
-    };
+    // キーの対応表へ渡す操作の実体（実体は`wiring/VectorShortcutActions`）。下のメニューバーとKeyboardShortcutsへ渡す
+    const shortcutActions = createVectorShortcutActions({
+        model,
+        inputTracker,
+        historyManager,
+        pathJoiner,
+        clipboardController,
+        shapeOrderEditor,
+        groupEditor,
+        nudgeEditor,
+        shapeStyleEditor,
+        styleEyedropper,
+        displayState,
+        displayShortcutActions,
+        resolveCurrentTool,
+        ensureSelectMode,
+        selectModeTool,
+        selectShapeTool,
+        startEyedropper,
+        startUnderlayTool,
+        selectTool,
+        resetViewToCenter,
+        zoomAtCanvasCenter,
+        performFlip,
+        itemListWiring,
+        canvasListRowDrag,
+        sidePanelWiring
+    });
 
     // 8.1. メニューバー配線（実体は`wiring/MenuBarWiring`。開閉の状態と表示の同期を持ち、判定・計算は持たない）
     // 項目を押したときは、キーと同じ注入の関数（上のshortcutActions）か、下のcommandsの関数（今のボタンが呼んでいる関数と同じもの）を呼ぶだけ。

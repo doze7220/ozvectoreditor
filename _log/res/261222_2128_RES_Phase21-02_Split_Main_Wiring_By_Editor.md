@@ -401,7 +401,7 @@
         *   `syncOptionBarGroupVisibility` と起動時の同期は `main.js` に残し、文を変えない。
         *   `OptionBarGroupWiring.js` の先頭に、「まとまりを足すときは、本ファイルに1つのまとまりの関数を1つ足す（既存の関数は変えない）。ほかに足す所は `index.html` の `.toolbar-group` の直前の CSS のコメントにある」と書く。手順の全体は書かない（正本は `index.html`。中身はタスク14で直す）。1074行の「まとまりを足すときは…」の1文は、この指し方に置き換えて消す（二重に書かない）。
         *   JSDoc の漏れを確かめ、「4. 詳細作業内容」を書く。
-*   [ ] タスク5: キーの操作の実体を `wiring/` へ移す
+*   [x] タスク5: キーの操作の実体を `wiring/` へ移す
     *   **監査** : あり（`main.js` から動かす）
     *   **対象ファイル** :
         *   `./js/vector/wiring/VectorShortcutActions.js` :（新規）
@@ -568,7 +568,12 @@
 
 ### タスク5: キーの操作の実体を `wiring/` へ移す
 *   **作業内容** :
-    *   （未着手）
+    *   `js/vector/wiring/VectorShortcutActions.js` を新規に作り、`performUndo`・`performRedo`・`performJoin`・`performPaste`・`performShapeOrder`・`performInvertSelection`・`performGroupCommand`・`shortcutActions` を `createVectorShortcutActions(deps)` へ移した（export はこの関数だけ）。受けるものは表3のとおり。`itemListWiring`・`canvasListRowDrag`・`sidePanelWiring` の型は、使うメソッドだけの形で書いた。
+    *   `main.js` は `shortcutActions` のあった場所で呼び、戻り値を同じ名前で受ける。`displayShortcutActions`・`zoomAtCanvasCenter`・部品の生成は `main.js` に残した。使わなくなった import を消した。
+    *   コメントは処理と一緒に移した。`performUndo`・`performRedo` の「後で `const` 宣言される `inputTracker`」の説明は移した先では当たらないので外し、起動処理の中で取り消し・やり直しを呼ぶときの注意は、`main.js` の `snapshotAdapter`（`inputTracker` を前方参照する所）のコメントへ移した。`main.js` の 3.5 の節と `displayShortcutActions` のコメントは、移した先の形に直した。移したコメントに `main.js` の名指しは無かった。
+    *   確認：`node --test` は8,167件すべて合格、`node tools/check-rules.js` は違反0件、`node --check` は両ファイルとも通る。`perform*` を呼ぶ所は `main.js` に残っていない。DOMを代わりの物に置き換えて `main.js` の起動の処理を Node で流し（`?dev` の有無の両方）、例外が出ないことを確かめた。代わりの依存を渡して、対応表の36個の関数をすべて1回ずつ呼び、未定義の名前が無いことを確かめた。
+    *   表2との見比べ：移した範囲は購読・登録を持たない。呼ぶ位置（メニューバーと `KeyboardShortcuts` の前）は変えていない。
+    *   監査の指摘の直し：`VectorShortcutActions.js` の先頭の責務定義と続きのコメント2か所を、操作ごとの受理条件を持つ中身に合わせた（「受理判定」は「キー入力の受理判定」にした。コメントだけの変更）。
 
 ### タスク6: ツールの切り替えの経路を `wiring/` へ移す
 *   **作業内容** :
@@ -625,3 +630,5 @@
 *   **タスク4（今後の注意）**：`OptionBarGroupWiring.js` の関数は、呼ぶ位置が購読の順を決める。呼び出しを1か所にまとめないこと。
 *   **読んだ範囲**：【関係する範囲】のほかに、表2-2のため `window`・`document` に登録する全ファイルの登録の行（小窓・小パネル・`DragTracker`・行のドラッグ・`SidePanelWiring`・`FileDropWiring` など）、表2-3のため生成の時機が変わる部品のコンストラクタ、`tools/check-rules.js`（表の照らし方）、`ToolIconWiring`・`CursorSpriteWiring` の読み込みの関数、`index.html` は `main.js` を名指しするコメントの行と要素の属するモードの確認だけを読んだ。
 *   **見つけた掃除の候補（直さない）**：`js/common/palette/ToolPalette.js` の16行は、隠す仕組みを「`index.html` のCSSと `main.js`」と書いているが、`body` のクラスを付けるのは `DisplayWiring`。`ShapeExtentReader` は `DisplayWiring` の中でも別に1つ生成している。`index.html` の1118行は、スナップの単位のボタンの文字を「`main.js` が付ける」と書いているが、付けるのは `js/vector/palette/UnitSnapGroup.js`。
+*   **タスク5（目視確認）**：ブラウザでは、コンソールにエラーが無いこと、ベクターエディタのキー（取り消し・やり直し、線を引いている途中の `Ctrl`+`Z`、`J`、貼り付け・同じ位置に貼り付け、重なり順、選択の反転、まとめる・解除、反転、`Esc` の取りやめ、ツールと図形の切り替え、拡大縮小・表示のリセット）と、同じ関数を呼ぶメニューの項目を見るのがよい。
+*   **タスク5（今後の注意）**：`createVectorShortcutActions` は受け取るものを呼んだ時点で取り出すので、呼び出しは部品の生成（`itemListWiring`・`sidePanelWiring`・`performFlip` を含む）より後に置くこと。`js/common/core/KeyboardShortcuts.js` などの「`main.js` から注入する」という名指しは、タスク11〜13で見る。
