@@ -93,7 +93,7 @@ export class UnderlayController {
     }
 
     /**
-     * キャンバス一覧の変更を受ける。`main.js`の`canvasLibrary.onChange`から呼ぶ。
+     * キャンバス一覧の変更を受ける。`VectorEditorSetup`の`canvasLibrary.onChange`から呼ぶ。
      * 一覧から識別子が消えるのは削除の成功（プロジェクト・フォルダの中身ごとの削除で中のキャンバスがまとめて消える場合を含む）と、新規作成・開く（ファイル）の中止で新しい要約を除くとき（後者は下絵の記録を持たない）だけなので、
      * 一覧の差で下絵の記録を消す（`CanvasLibrary`を変えずに済ませるため）。
      * 起動時の最初の通知（`loading`が偽）では、一覧に無い識別子の記録をまとめて消す。
@@ -207,7 +207,7 @@ export class UnderlayController {
 
     /**
      * キャンバスの上で下絵を引き始める。今の位置・倍率を引き始めとして控える。
-     * 呼び出し元は`main.js`から`InputTracker`へ注入する`beginUnderlayDrag`。取り消し/やり直しには入れない（`beginEdit`・`commitEdit`は呼ばない）。
+     * 呼び出し元は`VectorEditorSetup`から`InputTracker`へ注入する`beginUnderlayDrag`。取り消し/やり直しには入れない（`beginEdit`・`commitEdit`は呼ばない）。
      * @returns {boolean} 控えたらtrue。下絵が無ければfalse
      */
     beginPlacementDrag() {

@@ -2,13 +2,13 @@
  * 責務: 点を入れる（記録は呼び出し側が挟む）・削除・切り替え（角⇔なめらか・ヒゲをしまう・引き出す）を規則（`shapes/PathVertexRules`・`shapes/AnchorConvertRules`）で行う手順と、点が入る位置・削除・切り替えができるかの照会を担う。
  * DOM・操作モードの解釈・図形種別の判定（パスかの判定は規則に任せる）・ハンドル名の形式を持たない。
  */
-// 依存の向き: `edit/`から`core/`（状態を持たない規則の関数）・`shapes/`（図形をまたぐ規則の関数）への下向きの依存のみ（`main.js → edit → io → core → shapes`の一方向に沿い、どちらも`edit/`を読まないため循環しない）。
+// 依存の向き: `edit/`から`core/`（状態を持たない規則の関数）・`shapes/`（図形をまたぐ規則の関数）への下向きの依存のみ（`main.js → 組み立て（VectorEditorSetup） → edit → io → core → shapes`の一方向に沿い、どちらも`edit/`を読まないため循環しない）。
 import { collectVertexTargets } from '../core/VertexTargetRules.js';
 import { planVertexInsertion, locateVertexInsertion, planVertexRemoval } from '../shapes/PathVertexRules.js';
 import { canConvertAnchor, planAnchorRetraction, planAnchorPull, planAnchorToggle } from '../shapes/AnchorConvertRules.js';
 
 /**
- * 点の追加・削除・切り替えの編集操作クラス。main.jsが1つだけ生成する。
+ * 点の追加・削除・切り替えの編集操作クラス。VectorEditorSetupが1つだけ生成する。
  *
  * - 切り替え（`toggleAnchorAt`）：頂点の選択の点のダブルクリックで、ヒゲのある点はしまい、ヒゲの無い点は前後の点を結ぶ向きになめらかにする（1件）。
  * - 切り替え（`retractAnchorAt`）：頂点の選択・ペンの`Alt`の入口で、押した図形・点を指定してヒゲをしまう。切り替えはパスだけ（`canConvertAnchor`）。

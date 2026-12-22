@@ -55,13 +55,13 @@ import { isFreehandTool, resolveFreehandFitLengths, buildFreehandPath, buildFree
 
 /**
  * 吸い付きの照会（結合する吸い付き・吸い付くだけ）と、吸い付いた端点での描き足し・結合・閉じる操作の反映と、フリーハンドの跡を当てはめた線の確定を行うクラス。
- * `main.js`が生成して`InputTracker`へ注入する（`InputTracker`は注入されたものを呼ぶだけ）。
+ * `VectorEditorSetup`が生成して`InputTracker`へ注入する（`InputTracker`は注入されたものを呼ぶだけ）。
  *
  * 依存の制約:
  *   - importは`../shapes/EndpointSnapRules.js`・`../../common/shapes/PathJoinRules.js`・`../shapes/VertexSnapRules.js`・`../../common/shapes/DrawnLinePressRules.js`・`../../common/shapes/FreehandRules.js`のみ（`edit/`の例外）。
  *     VectorModel・HistoryManagerはimportせず、インスタンスを注入で受け取る。`model`は`getShapes`（変えられなくなった図形の判定だけ）・`getEditableShapes`・`getDraftShape`・`cancelDraft`・`replaceShape`・`replaceDraft`・`commitDraft`・`setSelection`（終えた結果の線を選ぶ）・`startDraft`（フリーハンドの確定の前の仮の作成途中の図形だけ）のみ使う（`updateDraft`は使わない）。
  *   - InputTrackerには依存しない。DOMに触れない。
- *   - 省ける注入`applyNewShapeFillGradient(shapeId)`は、`#commitDrawnShape`が`commitDraft`の直後・`commitEdit`の前に確定した図形のidで1回呼ぶ（`main.js`が`ShapeStyleEditor.applyNewShapeFillGradient`をつなぐ。今の塗りのグラデーションの置き方はここでは知らない）。
+ *   - 省ける注入`applyNewShapeFillGradient(shapeId)`は、`#commitDrawnShape`が`commitDraft`の直後・`commitEdit`の前に確定した図形のidで1回呼ぶ（`VectorEditorSetup`が`ShapeStyleEditor.applyNewShapeFillGradient`をつなぐ。今の塗りのグラデーションの置き方はここでは知らない）。
  *   - 吸い付く先・結合の対象は変えられる図形（`model.getEditableShapes()`）だけ。隠れている・ロックされている図形の端点・頂点には吸い付かず、結合・描き足しもしない。
  *   - 吸い付くだけ（`VertexSnap`）は結合に使わない。`#toUsableSnap`が`null`と同じに扱うため、`commitDrawnLine`・`clickDrawnLine`・`finishDrawnLine`・`joinDraggedEndpoint`では結合・描き足し・閉じるにならない。
  *   - 図形種別の分岐・図形固有のプロパティ名・idの形式・操作モードの知識を持たない（読むのは共通プロパティ`id`のみ）。
@@ -118,7 +118,7 @@ export class EndpointSnapper {
     #model;
 
     /**
-     * 編集操作の開始・確定を受け取る記録先（実体はmain.jsが注入するHistoryManager）。
+     * 編集操作の開始・確定を受け取る記録先（実体はVectorEditorSetupが注入するHistoryManager）。
      * @type {import('./ShapeInserter.js').EditRecorder}
      */
     #editRecorder;

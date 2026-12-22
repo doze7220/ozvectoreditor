@@ -1,6 +1,6 @@
 /**
  * 責務：ベクターエディタのメニューの定義と項目の状態の照会（`MenuBarWiring`の`itemSource`）の組み立てを担う。
- * 各部品の照会を集めて`core/MenuItemRules`の規則へ渡すだけで、押せる/押せないの判定は持たない（`main.js`だけが使う）。
+ * 各部品の照会を集めて`core/MenuItemRules`の規則へ渡すだけで、押せる/押せないの判定は持たない（`VectorEditorSetup`だけが使う）。
  */
 import { MENU_DEFINITIONS, resolveMenuItemStates } from '../../common/core/MenuItemRules.js';
 import { ShapeOrderOperation } from '../../common/edit/ShapeOrderRules.js';

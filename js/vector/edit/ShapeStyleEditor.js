@@ -509,7 +509,7 @@ export class ShapeStyleEditor {
     }
 
     /**
-     * 線を黒・塗りを単色の白にする（図形のグラデーションも、直前に使った値のグラデーションもやめる。`D`用の入口。`main.js`が値を知らずに済むよう`RESET_COLORS_STYLE`を`applyStyle`へ渡すだけ。太さは変えない）。
+     * 線を黒・塗りを単色の白にする（図形のグラデーションも、直前に使った値のグラデーションもやめる。`D`用の入口。`wiring/VectorShortcutActions`が値を知らずに済むよう`RESET_COLORS_STYLE`を`applyStyle`へ渡すだけ。太さは変えない）。
      * @returns {boolean} 受理したか（常に`true`）
      */
     resetColors() {

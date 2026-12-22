@@ -19,7 +19,7 @@ import { resolveRemoval } from '../../common/core/RemovalRules.js';
  *     （コピー後に元の図形を変形・削除してもクリップボードの内容は変わらない）。
  *   - 保持する作業データは外部へ返さず、書き換えない（ShapeInserter経由でDocumentSerializer.deserializeへ渡すのみ）。
  *   - 履歴（HistoryManager）とは独立しており、取り消し・やり直しではクリップボードの内容・段数は変わらない。
- *   - インスタンスはmain.jsが起動時に1つだけ生成し、ページを開いている間保持する。図形一式の入れ替えや
+ *   - インスタンスはVectorEditorSetupが起動時に1つだけ生成し、ページを開いている間保持する。図形一式の入れ替えや
  *     キャンバスの切り替えでは消えない（ページの再読み込みで空になる）。
  *
  * 段数（次の貼り付けで適用するずらし量の段の数）の規則:
@@ -30,7 +30,7 @@ import { resolveRemoval } from '../../common/core/RemovalRules.js';
  * 前提（呼び出し側の責務）:
  *   - 貼り付け・同じ位置に貼り付け・複製は、選択モードであること・ドラッグ中でないことを呼び出し側が保証する
  *     （本クラスは操作モードを知らず、InputTrackerに依存しない）。
- *   - duplicateInPlaceWithinEditはドラッグの編集操作の中で呼ばれる（InputTrackerへmain.jsが注入する。
+ *   - duplicateInPlaceWithinEditはドラッグの編集操作の中で呼ばれる（InputTrackerへVectorEditorSetupが注入する。
  *     閾値超過時のbeginEditの後に呼ばれ、確定時に移動とあわせて1件として記録される）。上の「ドラッグ中でないこと」の例外。
  *
  * 自分のコピーの見分け（#copiedGroupIdsByCanvas）:
@@ -55,8 +55,8 @@ import { resolveRemoval } from '../../common/core/RemovalRules.js';
  *   別のクラスに分けると#pickSelectionを二重に実装することになるため、複製の手順は本クラスが担う。
  *
  * 呼び出し元:
- *   - main.jsのKeyboardShortcutsのコールバック（copy・cut・paste・duplicate。pasteInPlaceはperformPaste経由）。
- *   - InputTrackerへmain.jsが注入する補助duplicateSelection（duplicateInPlaceWithinEdit）。
+ *   - wiring/VectorShortcutActionsのKeyboardShortcutsのコールバック（copy・cut・paste・duplicate。pasteInPlaceはperformPaste経由）。
+ *   - InputTrackerへVectorEditorSetupが注入する補助duplicateSelection（duplicateInPlaceWithinEdit）。
  *   - wiring/VectorMenuItemSource（canCopy・canCut・isEmptyの照会）。
  */
 export class ClipboardController {
@@ -73,13 +73,13 @@ export class ClipboardController {
     #inserter;
 
     /**
-     * 切り取りの削除処理（実体はmain.jsが注入するinputTracker.deleteSelection()。既存の唯一の削除経路）。
+     * 切り取りの削除処理（実体はVectorEditorSetupが注入するinputTracker.deleteSelection()。既存の唯一の削除経路）。
      * @type {() => boolean}
      */
     #deleteSelection;
 
     /**
-     * 切り取りの削除が受理されるかの照会（実体はmain.jsが注入するinputTracker.canDeleteSelection()。省けば常にtrue）。
+     * 切り取りの削除が受理されるかの照会（実体はVectorEditorSetupが注入するinputTracker.canDeleteSelection()。省けば常にtrue）。
      * @type {() => boolean}
      */
     #canDeleteSelection;
@@ -240,7 +240,7 @@ export class ClipboardController {
      * クリップボードの内容・段数・自分のコピーは変えない。複製で作ったフォルダは自分のコピーに数えない（選んで貼り付けると、その中に入る）。
      * 追加・id採番・選択・1件の編集操作としての記録はShapeInserter.insertDocumentが行う。
      * 前提: 選択モードであること・ドラッグ中でないことは呼び出し側の責務（本クラスは操作モードを知らない）。
-     * Ctrl+Dの呼び出し（main.jsのKeyboardShortcutsのduplicateコールバック）はensureSelectModeを通らず操作モードを見ないため、頂点の選択モードでも選択集合が空でなければ実行され図形を追加する。
+     * Ctrl+Dの呼び出し（wiring/VectorShortcutActionsのKeyboardShortcutsのduplicateコールバック）はensureSelectModeを通らず操作モードを見ないため、頂点の選択モードでも選択集合が空でなければ実行され図形を追加する。
      * @returns {boolean} 1件以上複製したらtrue
      */
     duplicate() {
@@ -283,7 +283,7 @@ export class ClipboardController {
      * 入る場所を写したまとまりのidだけで求めるのは、変えられないまとまりがロックしたフォルダの中にあるとき、
      * 複製がその中へ入って動かせなくなるのを防ぐため（写すまとまりの上のフォルダはすべて変えられるので、複製は必ず変えられる）。
      * 履歴へは記録しない（ShapeInserter.insertDocumentWithinEditを使う）。呼び出し側が開いている編集操作
-     * （ドラッグの編集操作。main.jsがInputTrackerへ注入して閾値超過時のbeginEditの後に呼ばせる）の中で呼ぶ前提で、
+     * （ドラッグの編集操作。VectorEditorSetupがInputTrackerへ注入して閾値超過時のbeginEditの後に呼ばせる）の中で呼ぶ前提で、
      * 開いている編集操作の外で呼ぶと記録されない。
      * 前提: 選択モードであること・作成途中の図形がないことは呼び出し側の責務（本クラスは操作モードを知らない）。
      * @returns {boolean} 1件以上複製したらtrue

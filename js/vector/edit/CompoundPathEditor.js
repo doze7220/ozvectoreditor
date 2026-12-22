@@ -15,8 +15,8 @@ import { FOLDER_ROLE, resolveFolderRoleToggle } from '../../common/core/FolderRo
  *
  * 受理の判定（選んでいるフォルダが1つで変えられるか・ロック中・ドラッグ中・行のドラッグ中でないか）は、
  * 呼び出し側の`ItemListWiring`が`core/GroupCommandRules`の`canToggleCompound`で行う。
- * 使う側は`wiring/ItemListWiring`だけで、複合パスのボタンと、`main.js`が注入するメニュー項目が`toggleCompound`を通して`toggle`を呼び、切り抜きのボタンが`toggleClip`を呼ぶ。
- * `main.js`が`new CompoundPathEditor({ model, editRecorder })`で、`ItemStateEditor`の次に生成して注入する。
+ * 使う側は`wiring/ItemListWiring`だけで、複合パスのボタンと、`VectorEditorSetup`が注入するメニュー項目が`toggleCompound`を通して`toggle`を呼び、切り抜きのボタンが`toggleClip`を呼ぶ。
+ * `VectorEditorSetup`が`new CompoundPathEditor({ model, editRecorder })`で、`ItemStateEditor`の次に生成して注入する。
  *
  * `GroupEditor`に置かない理由：`GroupEditor`の責務は入れ子を変える操作で、属性（役割）の切り替えは別の責務のため
  * （値の切り替えを1件の編集操作にする`ItemStateEditor`と同じ形の別のクラス）。

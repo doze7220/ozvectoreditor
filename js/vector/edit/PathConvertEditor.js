@@ -2,11 +2,11 @@
  * 責務: 選択中で変えられる四角・円・弧・直線を、規則（`shapes/PathConvertRules`）で同じ見た目のパスへ置き換える1件の編集操作と、変えられるかの照会を担う。
  * DOM・操作モード・図形種別の判定（変えられる図形かの判定は規則に任せる）・ハンドル名の形式を持たない。
  */
-// 依存の向き: `edit/`から`shapes/`（図形をまたぐ規則の関数）への下向きの依存のみ（`main.js → edit → io → core → shapes`の一方向に沿い、`shapes/`は`edit/`を読まないため循環しない）。
+// 依存の向き: `edit/`から`shapes/`（図形をまたぐ規則の関数）への下向きの依存のみ（`main.js → 組み立て（VectorEditorSetup） → edit → io → core → shapes`の一方向に沿い、`shapes/`は`edit/`を読まないため循環しない）。
 import { isPathConvertibleShape, planPathConversion } from '../shapes/PathConvertRules.js';
 
 /**
- * 選択中の四角・円・弧・直線をパスへ変換する1件の編集操作クラス。main.jsが1つだけ生成する。
+ * 選択中の四角・円・弧・直線をパスへ変換する1件の編集操作クラス。VectorEditorSetupが1つだけ生成する。
  * メニューの「パスに変換」の押せる/押せないの同期（`canConvert`）と、押したときの処理（`convertSelected`）の共通の入口。
  *
  * `convertSelected()`の手順:
@@ -31,7 +31,7 @@ import { isPathConvertibleShape, planPathConversion } from '../shapes/PathConver
  *   - `try/catch`を持たない。
  *
  * 前提（呼び出し側の責務）:
- *   - ドラッグ中でないこと（`main.js`の`performPathConvert()`が判定する）。
+ *   - ドラッグ中でないこと（`VectorEditorSetup`の`performPathConvert()`が判定する）。
  *   - 変換の対象は選択中の「変えられる図形」（隠れてもロックされてもいない図形）だけ。変えられない図形が選択に混ざっていても無視する。
  */
 export class PathConvertEditor {
@@ -42,7 +42,7 @@ export class PathConvertEditor {
     #model;
 
     /**
-     * 編集操作の開始・確定を受け取る記録先（実体はmain.jsが注入するHistoryManager）。
+     * 編集操作の開始・確定を受け取る記録先（実体はVectorEditorSetupが注入するHistoryManager）。
      * @type {import('./ShapeInserter.js').EditRecorder}
      */
     #editRecorder;

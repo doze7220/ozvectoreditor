@@ -4,7 +4,7 @@
  */
 
 /**
- * 精度の欄に当てる表示内容。範囲・刻みの数は`index.html`に書かず、呼ぶ側（`main.js`）が`core/FreehandToleranceRules`の定数を渡す。
+ * 精度の欄に当てる表示内容。範囲・刻みの数は`index.html`に書かず、呼ぶ側（`wiring/OptionBarGroupWiring`）が`core/FreehandToleranceRules`の定数を渡す。
  * @typedef {Object} FreehandToleranceView
  * @property {number} value 欄に入れる精度の値
  * @property {number} min 欄の`min`属性に当てる数
@@ -37,7 +37,7 @@
  *     欄にフォーカスが残ったままの`Ctrl`+`Z`はアプリの取り消しではなく、ブラウザの欄の文字の取り消しになる。
  *
  * ■ 保存
- *   - 欄の値は保存しない（持つのは最後に表示した値`#lastValue`だけ。覚えるのは`main.js`が注入した保存先）。
+ *   - 欄の値は保存しない（持つのは最後に表示した値`#lastValue`だけ。覚えるのは`VectorEditorSetup`が注入した保存先）。
  *
  * ■ 出す・隠す
  *   - `setVisible(visible)`でルート要素の`hidden`を切り替える。判定は持たず、渡された値を当てるだけ（出すか隠すかは呼ぶ側が決める）。

@@ -2,19 +2,19 @@
  * 責務: 位置の数値入力（オプションバーのX・Yの欄）の表示内容の照会と、入力された値への移動の手順を担う。
  * 図形は線を含まない外枠の上の基準点、頂点は選んだ頂点全体の範囲の左上を位置とし、対象と範囲の解決・移動量の算出は規則に、実際の移動と記録は`NudgeEditor`に任せ、DOM・図形種別の分岐を持たない。
  */
-// 依存の向き: `edit/`から`core/`への下向きの依存と同じ層（`edit/`）内の依存（`main.js → edit → io → core → shapes`の一方向に沿い、`core/`側は`edit/`を読まず、`PositionInputRules`は`StatusReadoutRules`しか読まないため循環しない）。
+// 依存の向き: `edit/`から`core/`への下向きの依存と同じ層（`edit/`）内の依存（`main.js → 組み立て（VectorEditorSetup） → edit → io → core → shapes`の一方向に沿い、`core/`側は`edit/`を読まず、`PositionInputRules`は`StatusReadoutRules`しか読まないため循環しない）。
 import { resolveNudgeTarget } from '../core/NudgeTargetRules.js';
 import { DEFAULT_REFERENCE_POINT, resolveReferencePointPosition } from '../../common/core/ReferencePointRules.js';
 import { computeVertexHandlesBounds } from '../../common/core/VertexHandleRules.js';
 import { buildPositionInputView, resolvePositionDelta } from './PositionInputRules.js';
 
 /**
- * 位置の数値入力の編集操作クラス。main.jsが1つだけ生成する。
+ * 位置の数値入力の編集操作クラス。VectorEditorSetupが1つだけ生成する。
  *
  * - 対象（選んでいる図形または頂点）と、その位置を求め、欄に出す内容と入力の反映を担う。
  * - 図形は線を含まない外枠の上の基準点（`getReferencePoint`の名前。省くと中心）、頂点は選んだ頂点全体の範囲の左上を位置とする。
  * - 記録（`beginEdit`・`commitEdit`）は`NudgeEditor.nudgeWithoutGrouping`に任せ、このクラスは`HistoryManager`を持たない。
- * - ドラッグ中かを見ず、入力を拒まない（呼び出し元の`main.js`の`onPositionChange`も見ない。拒むと打ち込んだ値が失われるため）。ドラッグ中に`Tab`で欄へフォーカスを移して確定すると、ドラッグの編集操作の`beginEdit`と`commitEdit`の対を崩し得る。通常のマウス操作では起こりにくく、この経路への対処は持たない。
+ * - ドラッグ中かを見ず、入力を拒まない（呼び出し元の`wiring/OptionBarGroupWiring`の`onPositionChange`も見ない。拒むと打ち込んだ値が失われるため）。ドラッグ中に`Tab`で欄へフォーカスを移して確定すると、ドラッグの編集操作の`beginEdit`と`commitEdit`の対を崩し得る。通常のマウス操作では起こりにくく、この経路への対処は持たない。
  *
  * 依存の制約:
  *   - `model`は`getEditableSelectedIds`・`getSelectedVertices`・`getShapes`だけを使う（読むだけ。書き換えない。図形の対象は変えられる図形に限る）。

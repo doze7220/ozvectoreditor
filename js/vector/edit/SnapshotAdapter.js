@@ -16,7 +16,7 @@ import { withoutCollapsed, listCollapsedIds, restoreCollapsed } from '../../comm
 
 /**
  * 履歴のスナップショットの取得（capture）と適用（restore）を行うクラス。
- * main.jsが生成し、`capture`/`restore`をHistoryManagerへ注入する。
+ * VectorEditorSetupが生成し、`capture`/`restore`をHistoryManagerへ注入する。
  * 選択モード以外でも動く（選択集合を復元するかどうかだけが、注入された`shouldRestoreSelection()`の戻り値で決まる）。
  *
  * 依存の制約:

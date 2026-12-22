@@ -2,14 +2,14 @@
  * 責務: 頂点の選択で選んだ点・区間を対象に、線・パスの分割と区間の削除を、規則（`shapes/PathSplitRules`）でそれぞれ1件の編集操作として行う手順と、押せるかの照会を担う。
  * DOM・操作モードの解釈・図形種別の判定・ハンドル名の形式・表示とロックの値を持たない。
  */
-// 依存の向き: `edit/`から`core/`（状態を持たない規則の関数）・`shapes/`（図形をまたぐ規則の関数）への下向きの依存のみ（`main.js → edit → io → core → shapes`の一方向に沿い、どちらも`edit/`を読まないため循環しない）。
+// 依存の向き: `edit/`から`core/`（状態を持たない規則の関数）・`shapes/`（図形をまたぐ規則の関数）への下向きの依存のみ（`main.js → 組み立て（VectorEditorSetup） → edit → io → core → shapes`の一方向に沿い、どちらも`edit/`を読まないため循環しない）。
 import { collectVertexTargets } from '../core/VertexTargetRules.js';
 import { ITEM_KIND, listShapeItems } from '../../common/core/ItemTreeRules.js';
 import { PLACE_KIND } from '../../common/core/ItemPlaceRules.js';
 import { resolveSplitAvailability, planSplitAtVertices, planSegmentDeletion } from '../shapes/PathSplitRules.js';
 
 /**
- * 分割・区間の削除の編集操作クラス。main.jsが1つだけ生成する。
+ * 分割・区間の削除の編集操作クラス。VectorEditorSetupが1つだけ生成する。
  *
  * - 分割（`splitAtSelectedVertices`）：頂点の選択で選んだ切れる点のすべてで線・パスを切り分ける。
  * - 区間の削除（`deleteSelectedSegments`）：頂点の選択で両端の点を選んだ区間をすべて消す。
@@ -53,7 +53,7 @@ import { resolveSplitAvailability, planSplitAtVertices, planSegmentDeletion } fr
  *   - 図形種別の分岐・図形固有のプロパティ名（ハンドル名の形式を含む）を持たない。
  *   - 再描画・UI同期を自分で呼ばない。`try/catch`を持たない。
  *
- * 前提（呼び出し側の責務）: ドラッグ中でないこと（`main.js`の配線が判定する）。本クラスは進行中の入力操作の中断・モード切り替えを行わない。
+ * 前提（呼び出し側の責務）: ドラッグ中でないこと（`wiring/OptionBarGroupWiring`の配線が判定する）。本クラスは進行中の入力操作の中断・モード切り替えを行わない。
  */
 export class PathSplitEditor {
     /** @type {import('../../common/core/VectorModel.js').VectorModel} */

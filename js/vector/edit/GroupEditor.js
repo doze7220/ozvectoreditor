@@ -18,8 +18,8 @@ import { canEditGroups } from '../core/GroupCommandRules.js';
  *   - 操作モードは解釈せず`canEditGroups(getMode())`へ渡す（まとめる・解除のみ）。図形種別・図形固有のプロパティ名を知らない。
  *   - `try/catch`を持たない。
  *
- * 呼び出し元（`main.js`が生成して注入する）:
- *   - `KeyboardShortcuts`の`group`・`ungroup`（`main.js`の`performGroupCommand`経由）が`groupSelection`・`ungroupSelection`を呼ぶ。
+ * 呼び出し元（`VectorEditorSetup`が生成して注入する）:
+ *   - `KeyboardShortcuts`の`group`・`ungroup`（`wiring/VectorShortcutActions`の`performGroupCommand`経由）が`groupSelection`・`ungroupSelection`を呼ぶ。
  *   - `InputTracker`の補助`deleteSelectedItems`が`removeSelection`を呼ぶ。
  *   - `ItemListWiring`（フォルダを作るボタン）が`hasSelectedUnits`・`groupSelection`・`addEmptyGroup`を呼ぶ。
  *   - `VectorMenuItemSource`が`canGroupSelection`・`canUngroupSelection`でメニュー項目の押せる/押せないを照会する（押したときは`group`・`ungroup`のキーと同じ経路）。

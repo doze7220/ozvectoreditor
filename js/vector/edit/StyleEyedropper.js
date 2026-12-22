@@ -9,7 +9,7 @@ import { sampleStyleFromShape } from './StylePanelRules.js';
  * スポイト（クリックした図形のスタイルを取り込む操作）の待ち受けの持ち主と、取り込みの手順を担うクラス。
  *
  * 知らないこと:
- *   - DOM・ボタン・操作モード・InputTracker（待ち受け中のクリックの受け渡しはmain.jsが注入する関数が仲立ちする）。
+ *   - DOM・ボタン・操作モード・InputTracker（待ち受け中のクリックの受け渡しはVectorEditorSetupが注入する関数が仲立ちする）。
  *   - 図形のスタイルの反映の仕方（注入された applyStyle へ取り込んだ値を渡すだけ。実体はShapeStyleEditor.applyStyle）。
  *
  * 取り込む項目:
@@ -33,13 +33,13 @@ import { sampleStyleFromShape } from './StylePanelRules.js';
  *   選択集合・ホバーの強調は待ち受け中も保たれ、取り込み後は選択の状態のまま元の図形のツールへは戻らない。
  *
  * 呼び出し元:
- *   - main.js：startEyedropper（I・ボタン。start）・applyMode（必ずstop）・cancel（Esc。cancelPicking）・syncToolPaletteの登録（onChange）。
+ *   - wiring/ToolSwitchWiring：startEyedropper（I・ボタン。start）・applyMode（必ずstop）・syncToolPaletteの登録（onChange）。wiring/VectorShortcutActions：cancel（Esc。cancelPicking）。
  *   - InputTrackerへ注入する補助（isPickingShape・pickShape。pickShapeの実体がpickFrom）。
  *
  * 待ち受けをやめる操作（stopかcancelPicking、または取り込み）:
  *   - Esc（待ち受けだけやめ、選択は残る）。取り込み（1回でやむ）。
  *   - applyModeを通る操作（V・H・P・数字キー・左のツールバーのほかのボタン・インポート・キャンバスの切り替え・選択の状態以外からの貼り付けなど）。
- *   - ?devの「JSONから復元」の成功（applyModeを通らないため、main.jsのonImportがstopを直接呼ぶ。操作モードは変えない。復元に失敗したときは続く）。
+ *   - ?devの「JSONから復元」の成功（applyModeを通らないため、VectorEditorSetupのonImportがstopを直接呼ぶ。操作モードは変えない。復元に失敗したときは続く）。
  * 待ち受けが続く操作（applyModeを通らない）: 取り消し・やり直し・全選択・選択の反転・削除・D・表示の切り替え・複製（Ctrl+D）・選択の状態での貼り付け。
  *
  * 持たないもの: 連続の取り込み（1回取り込むと待ち受けがやむ）・取り込む項目を選ぶUI・画面の色からの取り込み・押している間だけ働く一時的なスポイト。
@@ -52,13 +52,13 @@ export class StyleEyedropper {
     #model;
 
     /**
-     * 取り込んだスタイルを反映する関数（実体はmain.jsが注入するshapeStyleEditor.applyStyleの呼び出し）。
+     * 取り込んだスタイルを反映する関数（実体はVectorEditorSetupが注入するshapeStyleEditor.applyStyleの呼び出し）。
      * @type {(style: Object) => boolean}
      */
     #applyStyle;
 
     /**
-     * 効いている複合パスの一覧の取得関数（実体はmain.jsが注入するmodel.getCompoundPaths()の呼び出し）。
+     * 効いている複合パスの一覧の取得関数（実体はVectorEditorSetupが注入するmodel.getCompoundPaths()の呼び出し）。
      * @type {() => Array<Object>}
      */
     #getCompoundPaths;

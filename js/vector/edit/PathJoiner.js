@@ -6,7 +6,7 @@ import { JOIN_TOLERANCE_SCREEN_PX, planJoin } from '../../common/shapes/PathJoin
 
 /**
  * 選択中の線を結合する1件の編集操作を行うクラス。
- * ボタン（`main.js`の`performJoin`）とキー`J`の共通の手順であり、押せる/押せないの同期（`canJoin`）にも使う。
+ * ボタン（`wiring/VectorShortcutActions`の`performJoin`）とキー`J`の共通の手順であり、押せる/押せないの同期（`canJoin`）にも使う。
  * 押せる見た目（`canJoin()`が真）なら必ず`join()`が計画を作って結合し、計画を作れないなら押せない（同じ`planJoin`の入口）。
  *
  * 依存の制約:
@@ -16,7 +16,7 @@ import { JOIN_TOLERANCE_SCREEN_PX, planJoin } from '../../common/shapes/PathJoin
  *   - `try/catch`を持たない。
  *
  * 前提（呼び出し側の責務）:
- *   - ドラッグ中でないこと（`main.js`の`performJoin()`が判定する）。
+ *   - ドラッグ中でないこと（`wiring/VectorShortcutActions`の`performJoin()`が判定する）。
  *   - 結合の対象は選択中の「変えられる図形」（隠れてもロックされてもいない図形）だけ。変えられない図形が選択に混ざっていても無視する。
  *   - 選択集合が空なら何もしない（操作モードは知らない。ペン・曲線ツール・フリーハンドで描いたパスを選んでいるときも選択集合は空でなく、結合が働く。持ち替えで選択を保つ場合がある）。
  *   本クラスは進行中の入力操作の中断・モード切り替えを行わない
@@ -30,7 +30,7 @@ export class PathJoiner {
     #model;
 
     /**
-     * 編集操作の開始・確定を受け取る記録先（実体はmain.jsが注入するHistoryManager）。
+     * 編集操作の開始・確定を受け取る記録先（実体はVectorEditorSetupが注入するHistoryManager）。
      * @type {import('./ShapeInserter.js').EditRecorder}
      */
     #editRecorder;

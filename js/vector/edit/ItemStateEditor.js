@@ -21,7 +21,7 @@ import { resolveSoloToggle } from '../core/SoloVisibilityRules.js';
  * 1回のクリックでほかの行の表示も変わるのは`toggleSolo`（Alt＋目）だけ。
  *
  * 使う側は`wiring/ItemListWiring`だけ。`#handleStateIconClick`が`resolveStateIconAction`の結果に従って`toggleVisible`・`toggleSolo`・`toggleLocked`を呼び、
- * `forgetSolo`は`canvasLibrary.onChange`で開いているキャンバスが変わったときに呼ぶ。`main.js`が生成して注入する。
+ * `forgetSolo`は`canvasLibrary.onChange`で開いているキャンバスが変わったときに呼ぶ。`VectorEditorSetup`が生成して注入する。
  *
  * 記憶（その行だけの表示にする前の表示）は保存せず、履歴の対象にもしない。取り消し・やり直しでは変わらない
  * （次のAlt＋クリックで、今の表示に当たる控えを値から探すため）。忘れるのは`forgetSolo()`だけ。

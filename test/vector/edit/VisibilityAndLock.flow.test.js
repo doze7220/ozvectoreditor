@@ -59,7 +59,7 @@ function folder(id, children, { visible = true, locked = false } = {}) {
 }
 
 /**
- * 実物をすべて組み合わせる（取り消し/やり直しは選択を戻す。ShapeInserterはmain.jsと同じく描き込む先へ入れる）。
+ * 実物をすべて組み合わせる（取り消し/やり直しは選択を戻す。ShapeInserterはVectorEditorSetupと同じく描き込む先へ入れる）。
  * @param {Array<Object>} items 初期のアイテムの入れ子
  * @returns {Object} 実物の組
  */

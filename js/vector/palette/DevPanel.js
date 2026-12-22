@@ -4,7 +4,7 @@
  */
 
 /**
- * 復元（`onImport`）の結果の要約。呼び出し側（`main.js`）が組み立て、DevPanelは表示のみを行う。
+ * 復元（`onImport`）の結果の要約。呼び出し側（`VectorEditorSetup`）が組み立て、DevPanelは表示のみを行う。
  * @typedef {Object} ImportSummary
  * @property {boolean} ok 全体の読み込みに成功したか（falseならキャンバスは変更されていない）
  * @property {number} restoredCount 復元した図形の数（ok=falseなら0）

@@ -488,7 +488,7 @@
         *   2章の「`main.js` を名指しするコメントの直し」の決まりで直す。
         *   `ToolRules.js` の「新しいツールの足し方」の `main.js` の `toolActions` は、`js/vector/wiring/ToolSwitchWiring.js` の `toolActions` にする。`OptionBarGroupRules.js` の手順は、`index.html` のコメントを指す形のまま、`main.js` の名指しだけを直す。
         *   `git diff` で、コメントの外に変更が無いことを確かめ、「4. 詳細作業内容」を書く。
-*   [ ] タスク13: `main.js` を名指しするコメントを今の形に直す（ベクターの `edit/`・`palette/`・`wiring/`・テスト）
+*   [x] タスク13: `main.js` を名指しするコメントを今の形に直す（ベクターの `edit/`・`palette/`・`wiring/`・テスト）
     *   **監査** : あり（タスク11と同じ）
     *   **対象ファイル**（コメントだけ。31ファイル・約80行） :
         *   `./js/vector/edit/` の `ClipboardController`・`CompoundPathEditor`・`EndpointSnapper`・`FillGradientRules`・`GroupEditor`・`ItemRenameEditor`・`ItemStateEditor`・`NudgeEditor`・`PathConvertEditor`・`PathJoiner`・`PathSplitEditor`・`PathVertexEditor`・`PositionInputEditor`・`ShapeAlignEditor`・`ShapeInserter`・`ShapeOrderEditor`・`ShapeStyleEditor`・`SnapshotAdapter`・`StyleEyedropper`・`TransformInputEditor`・`UnderlayController`（`.js`） :（更新）
@@ -633,7 +633,10 @@
 
 ### タスク13: `main.js` を名指しするコメントを今の形に直す（ベクターの `edit/`・`palette/`・`wiring/`・テスト）
 *   **作業内容** :
-    *   （未着手）
+    *   対象の31ファイルの77行で、今その仕事をするファイル名に名指しを替えた。替え先は `main.js`・`VectorEditorSetup`・`js/vector/wiring/` のソースで確かめた（`VectorShortcutActions`・`ToolSwitchWiring`・`OptionBarGroupWiring`・`OptionBarStyleWiring`・`VectorViewWiring`）。
+    *   名指しに合わせて直した文：`StyleEyedropper` の呼び出し元の一覧は、`wiring/ToolSwitchWiring`（`startEyedropper`・`applyMode`・`syncToolPalette`）と `wiring/VectorShortcutActions`（`cancel`）の2つに分けた。`ColorPickerWiring` の「`main.js`（または配線）」は `wiring/OptionBarStyleWiring`（配線）にした。`ItemListWiring` が指す位置の欄のコメントは、今の置き場所の `wiring/OptionBarGroupWiring` にした。依存の向きの矢印の列は、`main.js` の次に「組み立て（VectorEditorSetup）」を足した。
+    *   残した名指し：矢印の列の先頭の `main.js`、「`main.js` は判定を持たない」の理由の文（`ItemListWiring`・`StyleEyedropper.cancelPicking`）、`CanvasPalette` の `countProjectCharacters`・`describeCanvasUsage` の説明の `main.js`（渡しているのは今も `main.js`。`VectorEditorSetup` は中継）。残したのは `main.js` の名指しで、`describeCanvasUsage` の後ろの呼び先は `characterCanvasLink.describeCanvasUsage` から今の `characterEditor.describeCanvasUsage` に直した。
+    *   `git diff` で、変わった行がすべてコメントの中（削除77行・追加77行）であることを確かめた。行末は元のまま。`node --test` は8,167件すべて合格、`check-rules.js` は違反0件。
 
 ### タスク14: `index.html` の `main.js` を名指しするコメントを今の形に直す
 *   **作業内容** :
@@ -672,3 +675,4 @@
 *   **タスク10（今後の注意）**：`main.js` から2段目や下絵の部品を直接読むことはできない。`main.js` のつなぎに要るものは `createVectorEditor`・`connectCanvasFiles` の戻り値に口を足す。`vectorEditorBase`・`vectorEditor` は `const` なので、宣言より前に呼ばれる経路から読むとエラーになる（今渡している関数は、呼ばれるのが起動後だけ）。
 *   **タスク11（今後の注意）**：対象外のファイルの `main.js` の名指しは見直していない範囲がある。`js/common/core/RulerRenderer.js` の38行（定規の色を読むのは `main.js`。渡すのは各エディタの組み立て）と、`js/common/edit/CanvasFileOperations.js` の432行（下絵の知らせの口は、`main.js` の関数を `VectorEditorSetup` が `UnderlayController` へ注入する）は、事実と違わないと読めるため残る。部品の置き場所を次に動かすときは、`grep -rn "main\.js\|EditorSetup" js test` で名指しを合わせる。目視確認は不要（コメントだけ）。
 *   **タスク12（判断した点）**：`GradientToolRules.resolveGradientHandleView` の JSDoc の「出すモードの判定を`main.js`に書かないため」は、「判定を持たない」の理由の文として残した。今の呼び出し元は `wiring/VectorViewWiring` なので、呼び出し元を指す形に改めるならここを直す。
+*   **タスク13（判断した点）**：`StyleEyedropper.cancelPicking` の「待ち受けかどうかの判定を`main.js`に置かないため」は、理由の文として残した。今の呼び出し元は `wiring/VectorShortcutActions` なので、呼び出し元を指す形に改めるならここを直す。`CanvasPalette` のコールバックの説明の `countProjectCharacters`・`describeCanvasUsage` は、`main.js` → `VectorEditorSetup` → `CanvasPalette` の順に渡るため、`main.js` の名指しを残した。`describeCanvasUsage` の後ろの呼び先は、今 `main.js` が渡す `characterEditor.describeCanvasUsage` に直した。目視確認は不要（コメントだけ）。

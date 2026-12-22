@@ -13,7 +13,7 @@ import { applyItemRename } from '../../common/core/ItemAttributeRules.js';
  *   - 図形種別の分岐・操作モードの知識を持たない。DOMに触れない。`try/catch`を持たない。
  *   - 名前の整え方（長さを含む）は`ItemAttributeRules`の規則に任せる。選択の変更は扱わない（一覧での選択は本クラスを通らず、記録しない）。
  *
- * 使う側は`wiring/ItemListWiring`だけで、名前の欄の確定（`onNameCommit`）の実体として`rename`を呼ぶ。`main.js`が生成して注入する。
+ * 使う側は`wiring/ItemListWiring`だけで、名前の欄の確定（`onNameCommit`）の実体として`rename`を呼ぶ。`VectorEditorSetup`が生成して注入する。
  * 利用者が名前を変えるのは一覧の名前の編集だけである。隠れている・ロックされているアイテムの名前も変えられる。
  */
 export class ItemRenameEditor {
@@ -24,7 +24,7 @@ export class ItemRenameEditor {
     #model;
 
     /**
-     * 編集操作の開始・確定を受け取る記録先（実体はmain.jsが注入するHistoryManager）。
+     * 編集操作の開始・確定を受け取る記録先（実体はVectorEditorSetupが注入するHistoryManager）。
      * @type {import('./ShapeInserter.js').EditRecorder}
      */
     #editRecorder;

@@ -117,7 +117,7 @@ export class DisplayWiring {
     }
 
     /**
-     * 全体を画面に収める（⛶の`click`と同じ`#fitViewToShapes()`を呼ぶだけ）。呼ぶのは`main.js`の`commands.fitView`の関数（メニューの項目）だけ。
+     * 全体を画面に収める（⛶の`click`と同じ`#fitViewToShapes()`を呼ぶだけ）。呼ぶのは`VectorEditorSetup`の`commands.fitView`の関数（メニューの項目）だけ。
      * @returns {void}
      */
     fitView() {
@@ -184,7 +184,7 @@ export class DisplayWiring {
     /**
      * 左のツールバー・右のパネルの列・`?dev`の確認用ウィンドウの表示の状態（`displayState.isFloatWindowsVisible()`。名前は`floatWindows`だが、指すのは左のツールバー・右のパネルの列・`?dev`の確認用ウィンドウ）を、
      * `body`のクラス`float-windows-hidden`に同期する（index.htmlのCSSが左のツールバー・右のパネルの列・すべての`.float-window`を隠し、
-     * キャンバスの領域を左右へ広げる。広がった領域の大きさへの追従はmain.jsの`resizeAndRenderViews`が行う）。
+     * キャンバスの領域を左右へ広げる。広がった領域の大きさへの追従はwiring/VectorViewWiringの`resizeAndRenderViews`が行う）。
      * 隠している間もツールのショートカットは働く（キーの割り当ては表示の状態を見ない）。
      * displayState.onChangeに登録し、起動時にも`syncAll()`で1回呼び出す。
      * @returns {void}

@@ -2,7 +2,7 @@
  * 責務: 幅・高さ・角度・反転の数値入力（オプションバー）の表示内容の照会と、入力された値・押された反転による選択中の図形の変形の手順（1件の編集操作）を担う。
  * 対象と外枠の解決・変換の算出は規則に、基準点の位置は`ReferencePointRules`に任せ、DOM・操作モードの解釈・図形種別の分岐を持たない。
  */
-// 依存の向き: `edit/`から`core/`への下向きの依存と同じ層（`edit/`）内の依存（`main.js → edit → io → core → shapes`の一方向に沿い、`core/`側は`edit/`を読まないため循環しない）。
+// 依存の向き: `edit/`から`core/`への下向きの依存と同じ層（`edit/`）内の依存（`main.js → 組み立て（VectorEditorSetup） → edit → io → core → shapes`の一方向に沿い、`core/`側は`edit/`を読まないため循環しない）。
 import { resolveNudgeTarget } from '../core/NudgeTargetRules.js';
 import { DEFAULT_REFERENCE_POINT, resolveReferencePointPosition } from '../../common/core/ReferencePointRules.js';
 import {
@@ -15,7 +15,7 @@ import {
 } from './TransformInputRules.js';
 
 /**
- * 幅・高さ・角度・反転の編集操作クラス。main.jsが1つだけ生成する。
+ * 幅・高さ・角度・反転の編集操作クラス。VectorEditorSetupが1つだけ生成する。
  *
  * - 対象（選択（`V`）で選んでいる図形）と、線を含まない外枠を求め、欄に出す内容と入力・反転の反映を担う。
  * - 変換の動かない点は、外枠の上の基準点（`getReferencePoint`の名前。省くと中心）。
@@ -25,7 +25,7 @@ import {
  * 依存の制約:
  *   - `model`は`getEditableSelectedIds`・`getSelectedVertices`・`getShapes`・`replaceShapesKeepingIds`だけを使う（対象は変えられる図形に限る。`getShapes`は絞り込み済みのidで引くだけ）。
  *   - 操作モードの値は解釈せず（`getMode`の戻り値を規則へ渡すだけ）、DOM・ビュー変換を知らない。
- *   - ドラッグ中かどうかを見ない（反転を拒むかは`main.js`の`performFlip`が決める。幅・高さ・角度は拒まない）。
+ *   - ドラッグ中かどうかを見ない（反転を拒むかは`wiring/OptionBarGroupWiring`の`performFlip`が決める。幅・高さ・角度は拒まない）。
  *   - 図形種別の分岐・図形固有のプロパティ名を持たない。スナップ（刻みへの丸め）・端点への吸い付きを通さない。
  *   - 保存しない状態を持たない（基準点・比率の鍵は注入された照会関数で毎回読む）。再描画・UI同期を自分で呼ばない。`try/catch`を持たない。
  */

@@ -2,7 +2,7 @@
  * 責務: 選んでいる図形または頂点を指定の移動量だけ動かす1件の編集操作を担う（矢印キーでの微調整と位置の数値入力の両方が使う）。
  * 動かす対象の決定と続けた微調整をまとめる鍵は`core/NudgeTargetRules`に任せ、DOM・操作モードの解釈・スナップを持たない。
  */
-// 依存の向き: `edit/`から`core/`への下向きの依存（`main.js → edit → io → core → shapes`の一方向に沿い、`NudgeTargetRules`は`core/InputModes`しか読まないため循環しない）。
+// 依存の向き: `edit/`から`core/`への下向きの依存（`main.js → 組み立て（VectorEditorSetup） → edit → io → core → shapes`の一方向に沿い、`NudgeTargetRules`は`core/InputModes`しか読まないため循環しない）。
 import { resolveNudgeTarget, buildNudgeGroupKey } from '../core/NudgeTargetRules.js';
 
 /**

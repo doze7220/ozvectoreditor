@@ -21,7 +21,7 @@
  * - ハンドルを引いたときの形を保つ当て方の正本は `planFillGradientHandleMove`。
  * - 3つの点（`origin`・`unitX`・`unitY`）の意味は `shapes/FillGradient.js` の写しで、ハンドルの位置と相似の当て方の一致は
  *   `test/common/shapes/FillGradient.agreement.test.js` が確かめる。
- * - `core/` の `InputTracker` へは `ShapeStyleEditor` と `main.js` の注入を通して渡す（`core/` は `edit/` を import できない）。
+ * - `core/` の `InputTracker` へは `ShapeStyleEditor` と `VectorEditorSetup` の注入を通して渡す（`core/` は `edit/` を import できない）。
  * - 作る値は毎回新しいオブジェクトで、引数を書き換えない。
  * - 図形のプロパティ名（`fillColor`・`fillGradient` など）を知らない。今の色・今のグラデーションは別々の引数で受け、
  *   規則の側の名前 `{gradient, color}` で返す。図形のキーへの詰め替えは `ShapeStyleEditor` が行う。

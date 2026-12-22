@@ -20,7 +20,7 @@ import { ShapeAlignOperation, computeAlignMoves, canApplyAlign } from './ShapeAl
 
 /**
  * 選んでいる図形の整列・分布を行う1件の編集操作のクラス。
- * ボタン（`main.js`の`performShapeAlign`）の手順であり、押せる/押せないの同期（`getAvailability`）にも使う。
+ * ボタン（`wiring/OptionBarGroupWiring`の`performShapeAlign`）の手順であり、押せる/押せないの同期（`getAvailability`）にも使う。
  * 結果は図形の座標そのもの（`moveShapesBy`）に入り、整列・分布の別のデータを持たない。
  * 対象は図形だけで、頂点の選択（`A`で選んだ頂点）をそろえる機能は持たない。
  *
@@ -35,7 +35,7 @@ import { ShapeAlignOperation, computeAlignMoves, canApplyAlign } from './ShapeAl
  *   - ビュー変換（表示倍率・スクロール）・スナップの設定を読まない（値はワールド座標のpx）。整列・分布の結果で端点への吸い付きもしない。
  *
  * 前提（呼び出し側の責務）:
- *   - ドラッグ中でないこと（`main.js`の`performShapeAlign()`が判定する）。
+ *   - ドラッグ中でないこと（`wiring/OptionBarGroupWiring`の`performShapeAlign()`が判定する）。
  *   - 選択集合が空なら何もしない（操作モードは知らない。選択集合が空でないのは選択モード・頂点の選択モード・グラデーションのモード・塗りつぶしツールのモードと、作成モードのペン・曲線ツール・フリーハンドで描いたパスを選んでいる間。キャンバスの読み込み中は空）。
  *   本クラスは進行中の入力操作の中断・モード切り替えを行わない。
  *   - 操作モードを見ないため、頂点の選択モードでも変えられる図形を選んでいれば押せる。
@@ -49,7 +49,7 @@ export class ShapeAlignEditor {
     #model;
 
     /**
-     * 編集操作の開始・確定を受け取る記録先（実体はmain.jsが注入するHistoryManager。`beginEdit`・`commitEdit`だけを使う）。
+     * 編集操作の開始・確定を受け取る記録先（実体はVectorEditorSetupが注入するHistoryManager。`beginEdit`・`commitEdit`だけを使う）。
      * @type {import('./ShapeInserter.js').EditRecorder}
      */
     #editRecorder;

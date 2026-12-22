@@ -9,7 +9,7 @@ import { PngExportDialog } from '../palette/PngExportDialog.js';
  * @typedef {Object} PngExportWiringOptions
  * @property {HTMLElement|null} dialogElement 小窓の`<dialog id="png-export-dialog">`。
  * @property {{load: function(): {width: number, height: number}, save: function({width: number, height: number}): void}} sizeStorage
- *   幅・高さの記憶（実体は main.js が与える。この配線は io/ を import しない）。
+ *   幅・高さの記憶（実体は VectorEditorSetup が与える。この配線は io/ を import しない）。
  * @property {function(number, number): (Promise<boolean>|boolean|void)} exportPng 出力の手順（幅, 高さ）。戻り値は待たない。
  */
 

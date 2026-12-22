@@ -88,7 +88,7 @@ export class ItemListWiring {
     /**
      * 一覧のパネルを生成し、`model.onChange`・`window`の`resize`・パネルのスクロール・パネルの大きさの変化で同期を予約する。
      * `resize`は`devicePixelRatio`の変化も拾う（倍率が変わるとサムネイルの鍵が変わり、見えている行を描き直す。鍵は`ThumbnailRules`）。
-     * 名前の確定（`onNameCommit`）は`isDragging()`もロック中も見ず、`itemRenameEditor.rename`を直接呼ぶ（打った名前を失わないため。欄の`blur`で確定する。位置の欄と同じ判断で、`js/main.js`の`OptionBarPositionGroup`の生成の直前のコメントを参照）。
+     * 名前の確定（`onNameCommit`）は`isDragging()`もロック中も見ず、`itemRenameEditor.rename`を直接呼ぶ（打った名前を失わないため。欄の`blur`で確定する。位置の欄と同じ判断で、`wiring/OptionBarGroupWiring`の`OptionBarPositionGroup`の生成の直前のコメントを参照）。
      * 左右のパネルを隠したとき（`displayState.onChange`）は自分が出したホバーを消す。パネルをたたむのは見出しを押す操作で、カーソルが一覧から出た時点で一覧の`mouseleave`により消える。
      * @param {Object} deps
      * @param {import('../../common/core/VectorModel.js').VectorModel} deps.model - 図形一式・選択の持ち主
@@ -454,7 +454,7 @@ export class ItemListWiring {
     }
 
     /**
-     * 複合パスの切り替えを今受理するかの照会（押せる/押せないの判定。状態を変えない）。呼ぶのは`main.js`だけ（メニューの項目の判定へ関数にくるんで注入する）。
+     * 複合パスの切り替えを今受理するかの照会（押せる/押せないの判定。状態を変えない）。呼ぶのは`VectorEditorSetup`だけ（メニューの項目の判定へ関数にくるんで注入する）。
      * メニューの「複合パス」の押せる/押せないにこの受理の式が使われるため、読み込み中・キャンバスの切り替え中は押せない見た目になる（ボタンの見た目`#resolveCompoundButtonState`にはロック中・ドラッグ中を含めない）。
      * @returns {boolean} 今`toggleCompound()`が切り替えを行うならtrue
      */
@@ -464,7 +464,7 @@ export class ItemListWiring {
 
     /**
      * 複合パスのボタンのクリックの処理そのもの。切り替えてよいかは`#canToggleCompoundNow`に任せ、真なら`compoundPathEditor`を呼び、表示を今の`model`にそろえるだけ。
-     * ボタンの`onCompoundToggle`と、`main.js`が注入するメニューの項目が呼ぶ。
+     * ボタンの`onCompoundToggle`と、`VectorEditorSetup`が注入するメニューの項目が呼ぶ。
      * @returns {void}
      */
     toggleCompound() {

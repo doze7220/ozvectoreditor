@@ -9,7 +9,7 @@ import { moveItems } from '../../common/core/ItemPlaceRules.js';
 
 /**
  * 選んでいるまとまりの重なり順を変える1件の編集操作と、動かすまとまりを場所へ動かす1件の編集操作（`moveTo`）を行うクラス。
- * `apply`はキー（`main.js`の`performShapeOrder`）の手順、`moveTo`は一覧の行のドラッグの手順である。
+ * `apply`はキー（`wiring/VectorShortcutActions`の`performShapeOrder`）の手順、`moveTo`は一覧の行のドラッグの手順である。
  * 用途は、機体の絵で円を多角形より手前に描くための重なり順の変更である。
  * 入口はこの2つ（メニューの4項目はキーと同じ`performShapeOrder`を呼ぶ）だけで、重なり順を変えるボタンは持たない。
  *
@@ -26,7 +26,7 @@ import { moveItems } from '../../common/core/ItemPlaceRules.js';
  *   - `try/catch`を持たない。
  *
  * 前提（呼び出し側の責務）:
- *   - ドラッグ中でないこと（`apply`は`main.js`の`performShapeOrder()`が判定する。`moveTo`は一覧の行のドラッグの配線が、
+ *   - ドラッグ中でないこと（`apply`は`wiring/VectorShortcutActions`の`performShapeOrder()`が判定する。`moveTo`は一覧の行のドラッグの配線が、
  *     ドラッグの終わりにだけ呼ぶことで守る）。
  *   - `apply`は選択集合が空なら何もしない（操作モードは知らない。ペン・曲線ツール・フリーハンドで描いたパスを選んでいるときも選択集合は空でなく働く。持ち替えで選択を保つ場合がある）。
  *     `moveTo`は選択が空でも働く。
@@ -41,7 +41,7 @@ export class ShapeOrderEditor {
     #model;
 
     /**
-     * 編集操作の開始・確定を受け取る記録先（実体はmain.jsが注入するHistoryManager）。
+     * 編集操作の開始・確定を受け取る記録先（実体はVectorEditorSetupが注入するHistoryManager）。
      * @type {import('./ShapeInserter.js').EditRecorder}
      */
     #editRecorder;

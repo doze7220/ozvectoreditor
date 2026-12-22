@@ -223,14 +223,14 @@ const LOADING_TEXT = '読み込み中…';
  */
 
 /**
- * キャンバスパレットの操作コールバック群（`main.js`から注入される）。戻り値（`Promise`）は待たない
+ * キャンバスパレットの操作コールバック群（`VectorEditorSetup`から注入される）。戻り値（`Promise`）は待たない
  * （例外：`onOpen`の戻り値は、名前のダブルクリックで欄を出すのを自分の開く処理の終わりまで待つためだけに使う）。
  * @typedef {Object} CanvasPaletteActions
  * @property {(id: string) => *} onOpen 一覧の行の名前が押されたとき、そのキャンバスを開く。戻り値（`Promise`）は、名前のダブルクリックの2回目で名前の欄を出すのを
  *     この開く処理の終わり（成功・失敗・`false`のどれでも）まで待つためだけに使う（ほかでは待たない）
  * @property {(id: string, name: string) => *} onRename キャンバスの行の名前の欄で確定した文字列（未加工）を渡す
- * @property {(id: string) => *} onExportCanvas キャンバスの行の📤が押されたとき、そのキャンバスをJS（.js）で書き出す（`main.js`が`CanvasFileOperations.exportCanvasSprite`へ渡す）
- * @property {(id: string) => *} onExportContainer フォルダの行・上のプロジェクトの行の📤が押されたとき、その入れ物をzipで書き出す（`main.js`が`CanvasFileOperations.exportContainerZip`へ渡す）
+ * @property {(id: string) => *} onExportCanvas キャンバスの行の📤が押されたとき、そのキャンバスをJS（.js）で書き出す（`VectorEditorSetup`が`CanvasFileOperations.exportCanvasSprite`へ渡す）
+ * @property {(id: string) => *} onExportContainer フォルダの行・上のプロジェクトの行の📤が押されたとき、その入れ物をzipで書き出す（`VectorEditorSetup`が`CanvasFileOperations.exportContainerZip`へ渡す）
  * @property {(id: string) => *} onDelete 削除の確認の小窓で「OK」が押されたとき、そのキャンバスを削除する
  * @property {(file: File) => *} onOpenFile 「開く」（メニューの項目）でファイルが選ばれたとき、新しいキャンバスとして開く（`file`は不透明に渡す）
  * @property {(file: File) => *} onImportFile 「インポート」（メニューの項目）でファイルが選ばれたとき、開いているキャンバスへ追加する（`file`は不透明に渡す）
@@ -242,19 +242,19 @@ const LOADING_TEXT = '読み込み中…';
  * @property {(projectId: string) => (number|null)} countProjectCharacters プロジェクトの🗑が押されたとき、確認の文の前に呼んで、そのプロジェクトの中のキャラクターの数を求める（`main.js`が`characterLibrary.countProjectCharacters`を渡す）。
  *     `null`（数を知らせられない間）なら、確認の文も出さず何もしない。フォルダ・キャンバスの🗑では呼ばない
  * @property {(id: string) => string} describeCanvasUsage キャンバス・フォルダの🗑が押されたとき、確認の文の前に呼んで、そのキャンバス（フォルダは中のキャンバス全部）を使っているキャラクターを知らせる文を求める
- *     （`main.js`が`characterCanvasLink.describeCanvasUsage`を渡す。使っていなければ`''`。文の組み立て・判定は本クラスに書かない。プロジェクトの🗑では呼ばない）
- * @property {() => *} onCreateCanvas 下端の「＋キャンバス」が押されたとき、キャンバスを作る（`main.js`が`CanvasLibrary.createCanvas`へ渡す。メニューの「新規」と同じ処理）
+ *     （`main.js`が`characterEditor.describeCanvasUsage`を渡す。使っていなければ`''`。文の組み立て・判定は本クラスに書かない。プロジェクトの🗑では呼ばない）
+ * @property {() => *} onCreateCanvas 下端の「＋キャンバス」が押されたとき、キャンバスを作る（`VectorEditorSetup`が`CanvasLibrary.createCanvas`へ渡す。メニューの「新規」と同じ処理）
  * @property {() => *} onCreateProject プロジェクトの一覧の最後の「プロジェクト新規作成」が押されたとき、一覧を閉じてからプロジェクトを作る
  * @property {() => *} onCreateFolder 下端の「＋フォルダ」が押されたとき、フォルダを作る
  * @property {(id: string, event: MouseEvent) => *} onRowPress `draggable`の行の上（📤・🗑のボタンの上を除く）で`mousedown`されたとき、行の識別子とイベントを渡す（行のドラッグの進行は`wiring/CanvasListRowDrag`。`preventDefault()`しない）。
  *     名前のダブルクリックと見分けた押下・名前の欄の中では呼ばない
  * @property {() => boolean} consumeSuppressedClick 行のドラッグの直後のclickを無視すべきなら、抑止を解いて真を返す（`click`の最初に呼ぶ）
  * @property {(state: CanvasPaletteState) => boolean} isManageLocked 一覧の行のボタン（開く・📤・🗑）・上のプロジェクトの行の📤・🗑・下端の2つのボタン・プロジェクトの一覧の「プロジェクト新規作成」を押せない状態にするかを決める規則
- *     （`main.js`が`core/MenuItemRules.isCanvasManageLocked`を渡す。メニューの新規・開くと同じ関数。三角とフォルダの名前のボタン（開閉）はロック中も押せる）。名前の欄を出すか（名前のダブルクリックから）も直近の`render`のこの結果で決める
+ *     （`VectorEditorSetup`が`core/MenuItemRules.isCanvasManageLocked`を渡す。メニューの新規・開くと同じ関数。三角とフォルダの名前のボタン（開閉）はロック中も押せる）。名前の欄を出すか（名前のダブルクリックから）も直近の`render`のこの結果で決める
  * @property {(key: string, isComposing: boolean) => ('commit'|'cancel'|null)} resolveNameEditKey 名前の欄のキーを確定・取りやめ・無関係（`null`）に対応づける規則
- *     （`main.js`が`core/ItemListRules.resolveNameEditKey`を渡す。図形の一覧の名前の欄と同じ関数。判定を2か所に書かない）
+ *     （`VectorEditorSetup`が`core/ItemListRules.resolveNameEditKey`を渡す。図形の一覧の名前の欄と同じ関数。判定を2か所に書かない）
  * @property {(previous: (PressRecord|null), current: PressRecord) => boolean} isDoublePress 2回の名前の押下が1回のダブルクリックかを決める規則
- *     （`main.js`が`core/DoublePressRules.isDoublePress`を渡す。`previous`は直前の名前の押下で、無ければ`null`。判定を本クラスに書かない）
+ *     （`VectorEditorSetup`が`core/DoublePressRules.isDoublePress`を渡す。`previous`は直前の名前の押下で、無ければ`null`。判定を本クラスに書かない）
  */
 
 /**

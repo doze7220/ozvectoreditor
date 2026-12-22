@@ -6,7 +6,7 @@ import { DocumentSerializer } from '../../common/io/DocumentSerializer.js';
 
 /**
  * 編集操作（図形一式を変化させる利用者の1回の操作）の開始・確定を受け取る記録先。
- * 実体はmain.jsが注入するHistoryManager（本ファイルはHistoryManager.jsをimportせず、この2メソッドのみを呼ぶ）。
+ * 実体はVectorEditorSetupが注入するHistoryManager（本ファイルはHistoryManager.jsをimportせず、この2メソッドのみを呼ぶ）。
  * `core/InputTracker.js`に同じ内容の定義がある（二重定義。形を変える場合は両方を揃えること）。
  * @typedef {Object} EditRecorder
  * @property {() => void} beginEdit 編集操作の開始を宣言する（その時点の状態を「前の状態」として記録する）
@@ -50,7 +50,7 @@ export class ShapeInserter {
     #model;
 
     /**
-     * 編集操作の開始・確定を受け取る記録先（実体はmain.jsが注入するHistoryManager）。
+     * 編集操作の開始・確定を受け取る記録先（実体はVectorEditorSetupが注入するHistoryManager）。
      * @type {EditRecorder}
      */
     #editRecorder;
@@ -59,7 +59,7 @@ export class ShapeInserter {
      * 真なら描き込む先（行の上・フォルダの中・一番下。無ければ末尾）、または呼び出し側が指定した入る場所へ追加する。
      * 偽なら常にいちばん外側の末尾（最前面）へ追加する（指定された入る場所も使わない）。
      * 既定が偽なのは、ClipboardControllerのテストが「下の図形を選んで貼り付け・複製すると末尾に入る」値を確かめているため。
-     * 真で生成するのはmain.jsだけ。
+     * 真で生成するのはVectorEditorSetupだけ。
      * @type {boolean}
      */
     #insertsAtTarget;
