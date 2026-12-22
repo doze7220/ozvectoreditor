@@ -702,3 +702,4 @@
     *   `js/vector/edit/StyleEyedropper.js` の呼び出し元の一覧に、`VectorEditorSetup` のモードを離れるとき（`leave`）の `stop()` が無い。
     *   `index.html` の `.toolbar-group[hidden]` の直前のコメントは、出し分けを `VectorEditorSetup` だけとしているが、キャラクターエディタのまとまりは `js/character/wiring/` が部品の `setVisible` で出し分ける。
 *   **タスク15（今後の注意）**：開発資料の「再描画・UI同期のきっかけ」はファイル名と関数名を挙げているので、配線を別のファイルへ移すときは合わせる。目視確認は不要（資料だけ）。
+*   **テストプレイ**：発注者が確認し、OK（2026-12-22）。
