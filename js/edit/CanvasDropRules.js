@@ -122,7 +122,7 @@ function sortByName(items, getName) {
 /**
  * フォルダ1つを深さ優先でたどり、手順と報告を足す。
  * 中のフォルダを名前順に（上にまとめて）、その後に中のファイルを名前順にたどる。
- * 中のファイルは `isSpriteModuleFileName` が偽なら数えず一覧にも出さない（画像・`.ozve.json` などを黙って読み飛ばす）。
+ * 中のファイルは `isSpriteModuleFileName` が偽なら数えず一覧にも出さない（画像など `.js` でない物を黙って読み飛ばす）。
  * @param {Object} context たどりの共有状態
  * @param {Array<DropStep>} context.steps 手順の出力先
  * @param {DropReport} context.report 報告の出力先

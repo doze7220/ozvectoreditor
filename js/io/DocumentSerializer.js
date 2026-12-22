@@ -25,7 +25,6 @@ const DOCUMENT_FORMAT = 'oz-vector-editor';
  * 役割の意味（効き方）は`core/FolderRoleRules.js`・`core/ClipGroupRules.js`にある。
  * 版8は曲線をすべて、点から出るヒゲ（引っ張る点）で曲がり方を決める`'bezier'`の区間にそろえる（版7以前の`'smooth'`の区間・`corners`・`curve`は版7→8の変換で移す）。
  * 版9は開いた線（開いたパス・弧・直線）も`fillColor`が文字列なら塗る（始点と終点を結んだ形の内側）。版8以前の開いた線の`fillColor`は版8→9の変換で`null`にする（複合パスの一番下の図形は除く）。
- * 版を上げずに図形・フォルダの要素のキー・値を足す・変えるときも、`guide/OZVE_GUIDE.md`の説明と例を直す（例の`version`だけでなく、本文に直書きした版の数も直す。テストが見るのは例の`version`だけ）。
  * @type {number}
  */
 const CURRENT_DOCUMENT_VERSION = 9;
@@ -471,9 +470,6 @@ function migrateVersion8To9(doc) {
  *      （図形クラスは常に現行版のみを扱い、旧版の知識はこのMIGRATIONSに閉じる）
  *   4. test/io/へマイグレーションのテストを追加する（旧版の作業データが現行版として読めること、
  *      マイグレーションが引数を書き換えないこと等）
- *   5. 外のAIに渡す書き方の資料 `guide/OZVE_GUIDE.md` の版の値・変わったキーの説明と例を直す
- *      （例の`version`だけでなく、資料の本文に直書きした版の数も直す。例の`version`が現行版と違うと
- *      `test/io/FileContentReader.guide.test.js`が落ちるが、本文の版の数はテストで見つからない）
  *
  * 旧版の作業データは、読み込むときに戻り値の上で現行版へ移行するだけで、入力のデータ・ブラウザ内の記録は書き換えない
  * （記録が現行版になるのは次に保存されたとき。保存は常に現行版で書く）。

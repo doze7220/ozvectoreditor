@@ -265,7 +265,7 @@ const AUTOSAVE_DELAY_MS = 500;
  *     （規則は`CanvasNameRules.nextUntitledCanvasName`）。`'unavailable'`時のメモリ上のキャンバスも同じ規則（「無題 1」）。
  *
  * ■ 開く（ファイル）（`createCanvasFromShapes(rawName, items, options)`。`options.fileCanvasName`は印の決め方に使う（「■ 書き出していない変更の印」）。`createCanvas()`は`createCanvasFromShapes(null, [])`への委譲）
- *   - 呼び出し側（ファイル操作）が作業データファイルから読み取った図形を、新しいキャンバスとして一覧へ登録して開く。
+ *   - 呼び出し側（ファイル操作）がファイルから読み取った図形を、新しいキャンバスとして一覧へ登録して開く。
  *   - 受理条件：読み込み中・処理中・`'unavailable'`でない。受理しなければ何もせず`false`。
  *   - 通る手順：切り替え処理の手順1〜6と確定手順のすべて。手順2（切り替え前の保存）に失敗したら中止して`false`
  *     （`#summaries`へ登録する前のため一覧に載らない。`'writeFailed'`）。手順3は新しい記録の書き込みで、失敗したら`'writeFailed'`を設定して

@@ -120,7 +120,7 @@
         *   `index.html`：`canvas-open-file-input`・`canvas-import-file-input`・`character-open-file-input` の `accept` を `.js,text/javascript` にする。直前のコメントは「開く・インポートの2つの accept は、本アプリが書き出すJS（.js）だけを選ぶ。下絵の入力欄は画像だけを選ぶ」の内容に直す。
         *   `CanvasPalette.test.js`：243行目の知らせの文を直し、2178・2180行目の見本のファイル名を `a.js` にする。
         *   `node --test` の全件合格と `node tools/check-rules.js` の通過を確かめる。
-*   [ ] タスク4: 書き方の資料を消し、作業データのファイルに触れているコメントを直す
+*   [x] タスク4: 書き方の資料を消し、作業データのファイルに触れているコメントを直す
     *   **監査** : なし（資料の削除とコメントだけ。コードは変えない）
     *   **対象ファイル** :
         *   `./guide/OZVE_GUIDE.md` : 削除（`guide/` フォルダも無くす）
@@ -189,7 +189,12 @@
 
 ### タスク4: 書き方の資料を消し、作業データのファイルに触れているコメントを直す
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `guide/OZVE_GUIDE.md` を消し、`guide/` フォルダも無くした。
+    *   資料を直す手順のコメントを4か所から消し、`SpriteSerializer`・`CanvasFileOperations`・`CanvasDropRules`・`CanvasLibrary`・`tools/check-ozve.js` のコメントを直した。`README.md` のフォルダの一覧から `guide/` の行を消した。行末は各ファイルの元のまま。
+    *   「読み込みの判定の表」の1行目は、「JSから取り出せない」と「埋め込まれたデータをJSONとして解析できない」（`FileContentReader` に残る失敗の理由）を並べた。
+    *   `git diff` で、`js/`・`tools/` の差分がコメントだけであることを確かめた。
+    *   `node --test`：8161件すべて合格（件数の増減なし）。`node tools/check-rules.js`：違反0件（終了コード0）。
+    *   `js/`・`tools/`・`README.md`・`index.html`・`sprite-check.html` を `ozve.json`・`OZVE_GUIDE`・`guide/`・`作業ファイル`・`作業データファイル` で探し、該当は0件。
 
 ### タスク5（固定タスク）: 開発資料へ反映し、残りを確かめる
 *   **作業内容** :
@@ -207,3 +212,4 @@
 * **タスク2の注意点**：`DocumentFileIO.isOpenableFileName` のJSDocの「`index.html` の `accept` と同じ範囲」は、タスク3で `accept` を直すまでは画面の側が `.json` を含む。
 * **タスク2の注意点**：`FileContentReader.test.js` の「sourceの版が範囲外（DocumentSerializerの全体失敗・警告1回）」は、JSONの入力の側が `FileContentReader` の判定での読み込み不可になった（`DocumentSerializer` の判定を通るのはJSの側だけ）。テスト名と入力は変えていない。
 * **タスク3の目視確認**：ファイルを選ぶ画面で3つの入力欄（開く・インポート・キャラクター）に初めは `.js` だけが出ること、メニューの「開く」「インポート」の説明、読み込み失敗の知らせと一覧の小窓の見出し、`sprite-check.html` で対象外のファイルを選んだときの文。`accept` は選ぶ画面の絞り込みだけで、「すべてのファイル」からほかのファイルも選べる（その場合は読み込み不可になる）。
+* **タスク4の注意点**：`tools/check-ozve.js` はコマンド名に `ozve` が残る（名前の変更は対象外）。

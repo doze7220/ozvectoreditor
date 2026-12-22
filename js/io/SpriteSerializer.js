@@ -610,8 +610,8 @@ export class SpriteSerializer {
     }
 
     /**
-     * スプライトデータをJSON文字列へ変換する（字下げ2。作業データファイルと同じ）。
-     * 戻り値は`CodeExporter`がJSに埋め込む文字列で、ファイルとして出力・読み込みはせず、確認用ページでJSONを表示することもしない（スプライトはJSだけ。`.json`は作業データファイル）。
+     * スプライトデータをJSON文字列へ変換する（字下げ2）。
+     * 戻り値は`CodeExporter`がJSに埋め込む文字列で、ファイルとして出力・読み込みはせず、確認用ページでJSONを表示することもしない（スプライトはJSだけ）。
      * @param {SpriteData} spriteData - スプライトデータ
      * @returns {string} JSON文字列
      */

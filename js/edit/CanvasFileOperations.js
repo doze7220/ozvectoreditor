@@ -1,5 +1,5 @@
 /**
- * 責務：作業データファイル・スプライトを開く・インポートする手順と、スプライトの出力（出力（JS）（キャンバスの一覧の行から、開いていなければ開いてから出す手順を含む）・出力（PNG））の組み立て（読み取り→判定→CanvasLibrary／ShapeInserter／SpriteSerializer／CodeExporter／注入された描き出しの呼び出し→通知の状態の更新）と、
+ * 責務：スプライトを開く・インポートする手順と、スプライトの出力（出力（JS）（キャンバスの一覧の行から、開いていなければ開いてから出す手順を含む）・出力（PNG））の組み立て（読み取り→判定→CanvasLibrary／ShapeInserter／SpriteSerializer／CodeExporter／注入された描き出しの呼び出し→通知の状態の更新）と、
  * zipで保存の受理・処理中・知らせ（手順は注入のCanvasZipExporter。入れたキャラクターの印は注入の口で外す）、ドロップの読み込みの受理・処理中（手順は注入のCanvasDropImporter）、キャラクターの書き出しに貸す処理中（runExclusiveTask）とスプライトのJSの組み立て（buildSpriteModule）、
  * キャンバスパレットの表示同期用の状態（CanvasLibraryの状態＋busy・fileNoticeの合成）・変更通知の提供、開くで中身がキャラクターファイルと分かった物を注入の口へ渡すこと（ドロップは読んだ中身を手順へ返し、処理中の後に出す）を担う。DOMに触れない。
  */
@@ -42,7 +42,7 @@ import { FileContentReader } from '../io/FileContentReader.js';
  * ファイルの読み書きは`DocumentFileIO`、キャンバスの登録と切り替えは`CanvasLibrary`、図形の追加は`ShapeInserter`、zipの手順は`CanvasZipExporter`、ドロップの読み込みの手順は`CanvasDropImporter`に任せ、
  * 本クラスはそれらの呼び出し順と通知の状態だけを持つ。
  *
- * 出力はスプライトのJSの出力（出力（JS））とPNGの出力（出力（PNG））とzipで保存だけで、作業データファイル（`.ozve.json`）の出力は持たない（開く（ファイル）・インポートでは作業データファイルも読める）。
+ * 出力はスプライトのJSの出力（出力（JS））とPNGの出力（出力（PNG））とzipで保存だけ。
  *
  * ■ 操作と受理条件（パレットの`disabled`を一次、本クラスの判定を二次とする。不受理なら通知を含め何も変えず`false`）
  *   - 出力（JS）：操作の開始時点（`#isProcessing`を真にする前）の`getState()`（合成後）の`loading`・`busy`が偽（`'unavailable'`でも受理）。
@@ -153,7 +153,7 @@ import { FileContentReader } from '../io/FileContentReader.js';
  * ■ 読み込みの判定の表（`#classifyRead`。`FileContentReader.readFileText`の`kind: 'canvas'`の`result`で判定し、作業データ自体の`shapes`は参照しない。`kind: 'character'`は上の■のとおり。ドロップの読み込みでは`#readForDrop`が判定せずに手順へ返す）
  *   - 「ファイルの`shapes`が1個以上か」は`result.shapes.length + result.skipped.length`で分かる。
  *   | 場面 | 判定 | 分類 | 開く | インポート | 通知 |
- *   | ファイルを読み取れない・JSONとして解析できない・本アプリのスプライトでない・書き出し形式の版が範囲外・`source`が読めない・`source`が無く`elements`が配列でない・JSから取り出せない・スプライトのJSON（作業データ形式の違いとして`DocumentSerializer`が落とす）・`ok: false`（形式違い・非対応の版を含む） | `result === null`または`!result.ok` | 読み込み不可 | 何も変えない | 何も変えない | readFailed |
+ *   | ファイルを読み取れない・JSから取り出せない・埋め込まれたデータをJSONとして解析できない・本アプリのスプライトでない・書き出し形式の版が範囲外・`source`が読めない・`source`が無く`elements`が配列でない・`ok: false`（形式違い・非対応の版を含む） | `result === null`または`!result.ok` | 読み込み不可 | 何も変えない | 何も変えない | readFailed |
  *   | 図形がすべて読めない | `shapes`が0個かつ`skipped`が1件以上 | 読み込み不可 | 何も変えない（新しいキャンバスを作らない） | 何も変えない | readFailed |
  *   | 図形が0個の正しいファイル（フォルダだけのファイルも空と同じ） | `shapes`・`skipped`とも0件 | 空 | 空のキャンバスとして開く | 何も変えない | 開く：なし／インポート：noShapes |
  *   | 一部の図形が読めない | `shapes`が1個以上かつ`skipped`が1件以上 | 一部 | 読めた図形で開く | 読めた図形を追加する | partialRead |
