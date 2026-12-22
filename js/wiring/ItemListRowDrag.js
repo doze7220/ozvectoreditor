@@ -14,12 +14,21 @@ import {
 } from '../core/ListDragRules.js';
 
 /**
+ * 行のドラッグが一覧のUI部品に求める口（図形の一覧とパーツの一覧が同じ意味で持つ4つのメソッド）。
+ * @typedef {Object} RowDragPanel
+ * @property {(ids: string[]) => void} setDraggedRows 動かしている行の表示を書き換える（空なら全部消す）
+ * @property {(mark: {id: string, edge: 'before'|'after'|'inside', indent?: number}|null) => void} showDropMark 入る場所の表示を出す行を切り替える（`null`なら消すだけ）
+ * @property {() => {left: number, right: number, top: number, height: number, scrollTop: number, maxScrollTop: number, rowHeight: number}} getListArea 一覧の箱の位置と寸法を返す（クライアント座標px）
+ * @property {(top: number) => void} setScrollTop 一覧のスクロール位置を設定する
+ */
+
+/**
  * 行のドラッグの進行。`DragTracker`を1つ持ち、始まってから終わる（離す・取りやめ）までの控えだけを持つ（保存しない）。
  * `ItemListWiring`に書くと橋渡しだけという役割を超えるため、`wiring/`の中でも行のドラッグだけをこのクラスに分けている。
  * ドラッグ中にカーソルがキャンバスの上へ出ても、キャンバス側のホバーと引いている途中の線の先の追従は止めない（止めるのは行のドラッグ中のcaptureの`mousedown`だけ）。行のドラッグ中に`Space`を押すと、`InputTracker`はカーソルの形だけをパンの形へ変え、パンは始まらない（`InputTracker`は行のドラッグを知らず、パンを始める`mousedown`はこのcaptureで止まっているため）。
  */
 export class ItemListRowDrag {
-    /** @type {import('../palette/ItemListPanel.js').ItemListPanel|import('../palette/CharacterPartListPanel.js').CharacterPartListPanel} 一覧のUI部品（動かす行・線の表示、箱の寸法、スクロール。図形の一覧とパーツの一覧で同じ使い方） */
+    /** @type {RowDragPanel} 一覧のUI部品（動かす行・線の表示、箱の寸法、スクロール。図形の一覧とパーツの一覧で同じ使い方） */
     #panel;
     /** @type {() => Array<import('../core/ItemRowRules.js').ItemRow>} 今の見えている行の照会 */
     #getRows;
@@ -55,7 +64,7 @@ export class ItemListRowDrag {
     /**
      * 配線の登録（`window`のcaptureの`mousedown`）を行う。
      * @param {Object} deps
-     * @param {import('../palette/ItemListPanel.js').ItemListPanel|import('../palette/CharacterPartListPanel.js').CharacterPartListPanel} deps.panel - 一覧のUI部品（図形の一覧、またはパーツの一覧。使うのは`setDraggedRows`・`showDropMark`・`getListArea`・`setScrollTop`の4つで、どちらも同じ意味）
+     * @param {RowDragPanel} deps.panel - 一覧のUI部品（図形の一覧、またはパーツの一覧）
      * @param {() => Array<import('../core/ItemRowRules.js').ItemRow>} deps.getRows - 今の見えている行の照会（パーツの一覧は`CharacterPartListRules.buildPartRows`の行。`ListDragRules`が読む項目だけを持つ）
      * @param {() => Array<string>} deps.getUnitIds - 選んでいるまとまりのid（前順）の照会
      * @param {(id: string) => boolean} deps.shouldSelectPressedRow - 押した行を選ぶべきかの判定

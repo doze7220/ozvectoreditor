@@ -169,7 +169,7 @@ tools/                 -> js/common/io/      出元だけ: check-ozve  先だけ
         *   新しいファイルの先頭に責務定義（3行以内）、関数すべてに JSDoc を書く。
         *   開発資料の記載に影響が出る場合は、資料本体は修正せず、2章の「開発資料の更新予定」欄に追記する。
         *   JSDoc の漏れを確かめ、`node --test`・`node tools/check-rules.js` を通し、「4. 詳細作業内容」を書く。
-*   [ ] タスク3: 行のドラッグのパネルの型を、使う4つのメソッドだけにする（要件2(c)）
+*   [x] タスク3: 行のドラッグのパネルの型を、使う4つのメソッドだけにする（要件2(c)）
     *   **監査** : あり（要件2の切り離し。コメント以外が変わっていないことを見る）
     *   **対象ファイル** :
         *   `./js/wiring/ItemListRowDrag.js` : 更新（コメントだけ）
@@ -251,6 +251,10 @@ tools/                 -> js/common/io/      出元だけ: check-ozve  先だけ
 
 ### タスク3: 行のドラッグのパネルの型を、使う4つのメソッドだけにする
 *   **作業内容** :
+    *   `js/wiring/ItemListRowDrag.js`：typedef `RowDragPanel`（`setDraggedRows`・`showDropMark`・`getListArea`・`setScrollTop`）を足し、`#panel` の `@type` と `deps.panel` の `@param` を替えた。`palette/` への型参照は無くなった。コメントだけの変更。
+    *   `getListArea` の戻り値は、vector 側になる `ItemListArea` を参照せず、同じ形を直接書いた。
+    *   共通の119本の相対指定（`from`・`import()`・`new URL`）をREQの【ファイルの分類】と照らした。エディタの側のファイルを指すものは無い（当たったのは `js/io/CodeExporter.js` 643・644行の、コメントに書いた使い方の例 `./body.js`・`./head.js` だけで、リポジトリのファイルではない）。
+    *   結果：`node --test` は8165件すべて合格、`check-rules.js` は違反0件。
 
 ### タスク4: `js/`・`test/` を移し、検査の表を入れ替える
 *   **作業内容** :
@@ -270,3 +274,4 @@ tools/                 -> js/common/io/      出元だけ: check-ozve  先だけ
 *   **読んだ範囲**：【関係する範囲】のほかに、`js/wiring/SpriteModuleWiring.js`（`import.meta.url` を使うため）、メニューの照会に触れたコメントのある `MenuItemRules`・`CharacterMenuItemRules`・`MenuBarRules`・`VertexEditRules`・`ClipboardController`・`GroupEditor`・`PathJoiner`・`MenuBar` の該当の行、`CharacterModuleExporter`・`CanvasDropImporter` の先頭と型を読んだ。
 *   **（タスク1）ファイルの種類の登録漏れ**：`main.js` の `fileKinds` はテストで確かめられない。テストプレイで、キャラクターファイルを「開く」・ドロップで開けること、「インポート」で今までの知らせが出ることを見てほしい。テスト側は `main.js` と同じ形の1件をそれぞれのファイルに持つ。
 *   **（タスク2）メニューの項目の目視確認**：`js/wiring/` はテストが無い。テストプレイで、ベクターエディタの全メニューの押せる/押せない・✓（取り消し・結合・複合パス・重なり順・下絵を外す・表示の✓）と、ファイルの読み取り中にメニューを開いたまま状態が描き直されること、キャラクターエディタのメニューが今までどおりなことを見てほしい。ベクターエディタのメニューの照会を足すときは `VectorMenuItemSource.js` に書き足し、`MenuBarWiring` にはエディタごとの知識を戻さない。
+*   **（タスク3）一覧に求める口**：行のドラッグが一覧のUI部品の別のメソッドを使うようになったら、`ItemListRowDrag.js` の `RowDragPanel` に書き足す（`ItemListPanel`・`CharacterPartListPanel` の型は参照しない。共通からエディタへの型参照になる）。行のドラッグは `js/wiring/` でテストが無いが、今回はコメントだけの変更。
