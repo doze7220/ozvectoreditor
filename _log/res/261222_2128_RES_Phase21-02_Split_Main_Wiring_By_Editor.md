@@ -376,7 +376,7 @@
         *   `main.js` は、今の場所（`EditorModeWiring` の前）で呼び、`canSwitch` の `isCharacterDragging` に戻り値を使う。
         *   表に、`js/main.js -> js/character/ 先だけ: CharacterEditorSetup` と、`js/character/ ->` の2行（終わりの形）を足す。
         *   JSDoc の漏れを確かめ、「4. 詳細作業内容」を書く。
-*   [ ] タスク3: キャラクターエディタの残りを組み立てのファイルへ移す
+*   [x] タスク3: キャラクターエディタの残りを組み立てのファイルへ移す
     *   **監査** : あり（`main.js` から動かす。購読の数が最も多い）
     *   **対象ファイル** :
         *   `./js/character/CharacterEditorSetup.js` :（更新）
@@ -551,7 +551,12 @@
 
 ### タスク3: キャラクターエディタの残りを組み立てのファイルへ移す
 *   **作業内容** :
-    *   （未着手）
+    *   `js/character/CharacterEditorSetup.js` に `createCharacterStore` → `createCharacterContents` → `createCharacterCanvas` → `createCharacterPanels` → `connectCharacterCommands` を置き、export は `createCharacterEditor(deps)` だけにした。前の段が後の段の部品を使う所（`importer`・`promptCharacterName`）は、`createCharacterEditor` が関数にくるんで渡す。返り値は表3のとおり。
+    *   `main.js` は `AltKeyGuard` の直後で `createCharacterEditor` を呼び、続けて `savedDataEraser`・`editorModeWiring` を作る。前方参照は `characterEditor.…` にし、起動の終わりは `canvasLibrary.start(); characterEditor.start();` にした。使わなくなった import を消した（`main.js` の `./character/` の import は `CharacterEditorSetup` だけ）。
+    *   コメントは処理と一緒に移し、部品の持ち主と生成の順は新ファイルの先頭のコメントへまとめた。宣言の位置の説明（`editorModeWiring`・定規の色・カーソルの絵）は移した先の形に直した。
+    *   `PROJECT_ARCHITECTURE.md` の `import-rules` から、`js/main.js -> js/character/core/ …` の行を消した。
+    *   確認：`node --test` は8,167件すべて合格、`node tools/check-rules.js` は違反0件、`node --check` は両ファイルとも通る。DOMを代わりの物に置き換えて `main.js` の起動の処理を Node で流し（`?dev` の有無の両方）、例外が出ないことを確かめた。移した関数の中の未定義の名前が無いことも、簡易な照合で確かめた。
+    *   表2との見比べ：呼ぶ位置と関数の中の順を変えていないので、2-1の `canvasLibrary`（`handleCanvasLibraryChange` → 絵の控え → パーツの名前 → つなぎ直し → 2つのパネル）・`canvasFileOperations`・`editorModeState`・`displayState` とキャラクターの通知元の順、2-2の `document`・`window` の登録の順は今と同じ。`savedDataEraser` の生成は表2-3の f のとおり後ろになった。
 
 ### タスク4: オプションバーの各まとまりのつなぎを `wiring/` へ移す
 *   **作業内容** :
@@ -610,5 +615,7 @@
 *   **自動テストで確かめられない**：動かす物はどれも `node --test` を通らない。`node --check` と `check-rules.js` では、未定義の名前・起動時の例外（宣言の前の参照）を見つけられない。タスク2〜10の後は、可能ならブラウザで1回開き、コンソールにエラーが無いことを確かめるのがよい。通しのテストプレイはREQの一覧のとおり。特に見る所：`?dev` の復元、スポイトの待ち受け中の押し込み、下絵の付いたキャンバスへの切り替え、色の小窓と小パネルを開いているときの `Esc`、書き出していない変更があるときの全消去の確認。
 *   **タスク2（目視確認）**：ブラウザでは、コンソールにエラーが無いこと、両方のエディタの背景・グリッド・パネルを隠すのキー、キャラクターエディタのキー（`Esc`・複製・削除・重なり順・矢印）とメニュー（保存データをすべて消去するを含む）、ドラッグ中にモードを切り替えられないことを見るのがよい。
 *   **タスク2（今後の注意）**：`connectCharacterCommands` の `export` はこの段階のもの（タスク3で `createCharacterEditor` が内から呼ぶ形になる）。`js/common/core/KeyboardShortcuts.js` の「`main.js` から注入する」などの名指しは、タスク11で見る。
+*   **タスク3（目視確認）**：ブラウザでは、コンソールにエラーが無いこと、キャラクターエディタの一覧・キャンバスのパネル・パーツの一覧・欄、キャラクターファイルの開く・ドロップ・書き出し・zipで保存、キャンバスとプロジェクトの削除の確認の文、保存データをすべて消去する確認、モードの切り替えと題名、キャラクターエディタのキャンバスのカーソルを見るのがよい。
+*   **タスク3（今後の注意）**：`createCharacterStore` などの4つの関数は、`deps` と前の段の戻り値をまとめた1つのオブジェクトから分割代入で受ける。後の段の部品を前の段で使うときは、`createCharacterEditor` で関数にくるんで渡す（引数の展開の時点では後の段の部品はまだ無い）。
 *   **読んだ範囲**：【関係する範囲】のほかに、表2-2のため `window`・`document` に登録する全ファイルの登録の行（小窓・小パネル・`DragTracker`・行のドラッグ・`SidePanelWiring`・`FileDropWiring` など）、表2-3のため生成の時機が変わる部品のコンストラクタ、`tools/check-rules.js`（表の照らし方）、`ToolIconWiring`・`CursorSpriteWiring` の読み込みの関数、`index.html` は `main.js` を名指しするコメントの行と要素の属するモードの確認だけを読んだ。
 *   **見つけた掃除の候補（直さない）**：`js/common/palette/ToolPalette.js` の16行は、隠す仕組みを「`index.html` のCSSと `main.js`」と書いているが、`body` のクラスを付けるのは `DisplayWiring`。`ShapeExtentReader` は `DisplayWiring` の中でも別に1つ生成している。`index.html` の1118行は、スナップの単位のボタンの文字を「`main.js` が付ける」と書いているが、付けるのは `js/vector/palette/UnitSnapGroup.js`。

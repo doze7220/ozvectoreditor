@@ -9,7 +9,7 @@ import { RulerRenderer } from './common/core/RulerRenderer.js';
 import { CanvasCursorTracker } from './common/core/CanvasCursorTracker.js';
 import { OperationMode } from './common/core/InputModes.js';
 import { InputTracker } from './vector/core/InputTracker.js';
-import { WHEEL_ZOOM_STEP, hasCtrlModifier, HIT_TOLERANCE_SCREEN_PX, PASTE_OFFSET_STEP } from './common/core/CanvasInputRules.js';
+import { WHEEL_ZOOM_STEP, hasCtrlModifier } from './common/core/CanvasInputRules.js';
 import { formatZoomReadout } from './common/core/StatusReadoutRules.js';
 import { ModifierKeyTracker } from './vector/core/ModifierKeyTracker.js';
 import { PointerRefreshScheduler } from './vector/core/PointerRefreshScheduler.js';
@@ -38,7 +38,7 @@ import { ClipboardController } from './vector/edit/ClipboardController.js';
 import { SnapshotAdapter } from './vector/edit/SnapshotAdapter.js';
 import { CanvasStorage } from './common/io/CanvasStorage.js';
 import { CanvasLibrary } from './common/edit/CanvasLibrary.js';
-import { DocumentFileIO, toCanvasNameKey } from './common/io/DocumentFileIO.js';
+import { DocumentFileIO } from './common/io/DocumentFileIO.js';
 import { CanvasFileOperations } from './common/edit/CanvasFileOperations.js';
 import { CanvasZipExporter } from './common/edit/CanvasZipExporter.js';
 import { SpriteRasterizer } from './vector/io/SpriteRasterizer.js';
@@ -110,36 +110,7 @@ import { EDITOR_MODE, canSwitchEditorMode } from './common/core/EditorModeRules.
 import { EditorModeState } from './common/core/EditorModeState.js';
 import { EditorModeStorage } from './common/io/EditorModeStorage.js';
 import { EditorModeWiring } from './common/wiring/EditorModeWiring.js';
-import { CharacterInputTracker } from './character/core/CharacterInputTracker.js';
-import { CharacterViewWiring } from './character/wiring/CharacterViewWiring.js';
-import { CharacterPartListWiring } from './character/wiring/CharacterPartListWiring.js';
-import { ItemListRowDrag } from './common/wiring/ItemListRowDrag.js';
-import { CanvasArtCache } from './character/core/CanvasArtCache.js';
-import { CharacterPartEditor } from './character/edit/CharacterPartEditor.js';
-import { CharacterAnchorEditor } from './character/edit/CharacterAnchorEditor.js';
-import { releaseCharacterAnchors, findCharacterAnchorParentPart, toCharacterAnchorWorldPose } from './character/core/CharacterAnchorRules.js';
-import { resolveNextCharacterAnchorName, resolveCharacterAnchorRename, resolveCharacterAnchorDuplicateName } from './character/core/CharacterAnchorNameRules.js';
-import { resolveCharacterAnchorOffset } from './character/core/CharacterAnchorTransformRules.js';
-import { CharacterAnchorTool } from './character/core/CharacterAnchorTool.js';
-import { CharacterAnchorSelectTool } from './character/core/CharacterAnchorSelectTool.js';
-import { CharacterPartSelection } from './character/core/CharacterPartSelection.js';
-import { CharacterPartFieldSettings } from './character/core/CharacterPartFieldSettings.js';
-import { CharacterPartFieldWiring } from './character/wiring/CharacterPartFieldWiring.js';
-import { CharacterAnchorFieldWiring } from './character/wiring/CharacterAnchorFieldWiring.js';
-import { normalizeItemName } from './common/core/ItemAttributeRules.js';
-import { CharacterCanvasLink } from './character/edit/CharacterCanvasLink.js';
-import { CharacterImporter } from './character/edit/CharacterImporter.js';
-import { CharacterLibrary } from './character/edit/CharacterLibrary.js';
-import { CharacterStorage } from './character/io/CharacterStorage.js';
-import { CharacterModuleExporter } from './character/io/CharacterModuleExporter.js';
-import { CharacterExporter } from './character/edit/CharacterExporter.js';
-import { CharacterFileOperations } from './character/edit/CharacterFileOperations.js';
-import { CharacterExportMarks } from './character/edit/CharacterExportMarks.js';
-import * as CharacterSerializer from './character/io/CharacterSerializer.js';
-import { CharacterPalette } from './character/palette/CharacterPalette.js';
-import { CharacterCanvasPalette } from './character/palette/CharacterCanvasPalette.js';
-import { CharacterPartDrag } from './character/wiring/CharacterPartDrag.js';
-import { connectCharacterCommands } from './character/CharacterEditorSetup.js';
+import { createCharacterEditor } from './character/CharacterEditorSetup.js';
 
 // DOMが読み込まれた後に初期化を行う。
 // 判定ロジック・作業データの中身の解釈は持たず、生成と注入・購読の登録・既存の関数を呼ぶ順の連携だけを書く。持たないものの例：
@@ -338,11 +309,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const cursorSpriteWiring = new CursorSpriteWiring({
         loadSpriteModule,
         watchDevicePixelRatio,
-        // キャラクターエディタのキャンバスのカーソルも当て直す（characterInputTrackerは後の「// 8.2.」でconst宣言されるが、
+        // キャラクターエディタのキャンバスのカーソルも当て直す（characterEditorは後の「// 8.2.」でconst宣言されるが、
         // 絵の読み込みの完了は非同期で、起動の処理が終わった後に呼ばれる）
         requestCursorRefresh: () => {
             pointerRefreshScheduler.request();
-            characterInputTracker.refreshCursor();
+            characterEditor.refreshCursor();
         },
     });
     // 外枠の照会（edit/ShapeExtentReader。状態を持たない照会）。ShapeExtentReaderの生成はDisplayWiringの内部とここの2か所で、
@@ -885,29 +856,29 @@ document.addEventListener('DOMContentLoaded', () => {
         confirmFileCount: (info) => canvasPalette.confirmDropFiles(info),
         askNameConflict: (info) => canvasConflictDialog.askWithApplyToRest(info),
         promptCanvasName: (name) => canvasPalette.promptCanvasName(name),
-        // キャラクターファイルをドロップで読む口と、名前の入力欄（characterImporter・characterPaletteは後の「// 8.2.」でconst宣言されるが、呼ばれるのは起動後の利用者の操作のみ）
+        // キャラクターファイルをドロップで読む口と、名前の入力欄（characterEditorは後の「// 8.2.」でconst宣言されるが、呼ばれるのは起動後の利用者の操作のみ）
         characterImporter: {
-            importCharacter: (request) => characterImporter.importCharacter(request),
-            openImported: (id) => characterImporter.openImported(id)
+            importCharacter: (request) => characterEditor.importCharacter(request),
+            openImported: (id) => characterEditor.openImported(id)
         },
-        promptCharacterName: (name) => characterPalette.promptCharacterName(name),
+        promptCharacterName: (name) => characterEditor.promptCharacterName(name),
         loadUnderlay: (file) => underlayController.loadImage(file),
         showReport: (report) => dropReportDialog.show(report)
     });
-    // プロジェクトのzipのキャラクターファイル（characterFiles）の組み立てはCharacterExporter、書き出したキャラクターの印を外す口（characterMarks）はCharacterExportMarksが持つ。
-    // characterExporter・characterExportMarksは後の「// 8.2.」でconst宣言されるが、呼ばれるのは起動後の利用者の操作のみ
+    // プロジェクトのzipのキャラクターファイル（characterFiles）の組み立てはCharacterExporter、書き出したキャラクターの印を外す口（characterMarks）はCharacterExportMarksが持つ（どちらもキャラクターエディタの組み立てが返す口を渡す）。
+    // characterEditorは後の「// 8.2.」でconst宣言されるが、呼ばれるのは起動後の利用者の操作のみ
     const canvasZipExporter = new CanvasZipExporter({
         canvasLibrary,
         fileIO: documentFileIO,
         characterFiles: {
-            planProject: (request) => characterExporter.planProject(request),
-            buildProjectFiles: (plan) => characterExporter.buildProjectFiles(plan)
+            planProject: (request) => characterEditor.projectFiles.planProject(request),
+            buildProjectFiles: (plan) => characterEditor.projectFiles.buildProjectFiles(plan)
         }
     });
     const canvasFileOperations = new CanvasFileOperations({
         fileIO: documentFileIO,
         zipExporter: canvasZipExporter,
-        characterMarks: { markExported: (records) => characterExportMarks.markExported(records) },
+        characterMarks: { markExported: (records) => characterEditor.exportMarks.markExported(records) },
         canvasLibrary,
         inserter: shapeInserter,
         model,
@@ -918,11 +889,11 @@ document.addEventListener('DOMContentLoaded', () => {
         promptCanvasName: (name) => canvasPalette.promptCanvasName(name),
         dropImporter: canvasDropImporter,
         // スプライトのJS以外のファイルの種類の読み取り（FileContentReaderのFileKindReader）
-        fileKinds: [{ kind: 'character', label: 'キャラクターファイル', readText: (text) => CharacterModuleExporter.readModuleText(text) }],
-        // キャラクターファイルを開く口と、処理中の後にキャラクターエディタを出す口（characterFileOperations・characterImporterは後の「// 8.2.」でconst宣言されるが、呼ばれるのは起動後の利用者の操作のみ）
+        fileKinds: [{ kind: 'character', label: 'キャラクターファイル', readText: (text) => characterEditor.readCharacterFileText(text) }],
+        // キャラクターファイルを開く口と、処理中の後にキャラクターエディタを出す口（characterEditorは後の「// 8.2.」でconst宣言されるが、呼ばれるのは起動後の利用者の操作のみ）
         characterReader: {
-            openCharacterFile: (request) => characterFileOperations.openCharacterFile(request),
-            showOpenedCharacter: () => characterImporter.showOpenedCharacter()
+            openCharacterFile: (request) => characterEditor.openCharacterFile(request),
+            showOpenedCharacter: () => characterEditor.showOpenedCharacter()
         }
     });
 
@@ -952,11 +923,11 @@ document.addEventListener('DOMContentLoaded', () => {
         onSwitchProject: (id) => canvasLibrary.switchProject(id),
         onToggle: (id) => canvasLibrary.toggleNodeCollapsed(id),
         onRenameNode: (id, name) => canvasLibrary.renameNode(id, name),
-        // プロジェクトの削除は、中のキャラクターも一緒に消す手順（characterLibraryは後で宣言されるが、呼ばれるのは起動後の利用者の操作のみ）
-        onDeleteNode: (id) => characterLibrary.deleteNodeWithCharacters(id, (nodeId) => canvasLibrary.deleteNode(nodeId)),
-        countProjectCharacters: (projectId) => characterLibrary.countProjectCharacters(projectId),
-        // 削除の確認の文に足す「使っているキャラクター」の文（characterCanvasLinkは後で宣言されるが、呼ばれるのは起動後の利用者の操作のみ）
-        describeCanvasUsage: (id) => characterCanvasLink.describeCanvasUsage(id),
+        // プロジェクトの削除は、中のキャラクターも一緒に消す手順（characterEditorは後で宣言されるが、呼ばれるのは起動後の利用者の操作のみ）
+        onDeleteNode: (id) => characterEditor.characterLibrary.deleteNodeWithCharacters(id, (nodeId) => canvasLibrary.deleteNode(nodeId)),
+        countProjectCharacters: (projectId) => characterEditor.characterLibrary.countProjectCharacters(projectId),
+        // 削除の確認の文に足す「使っているキャラクター」の文（characterEditorは後で宣言されるが、呼ばれるのは起動後の利用者の操作のみ）
+        describeCanvasUsage: (id) => characterEditor.describeCanvasUsage(id),
         onCreateCanvas: () => canvasLibrary.createCanvas(),
         onCreateProject: () => canvasLibrary.createProject(),
         onCreateFolder: () => canvasLibrary.createFolder(),
@@ -1029,20 +1000,20 @@ document.addEventListener('DOMContentLoaded', () => {
     canvasFileOperations.onChange(() => canvasPalette.render(canvasFileOperations.getState()));
 
     // ページ非表示時（タブの切り替え・閉じる・再読み込み）に保留中の自動保存を直ちに確定する
-    // （作業データの取得と書き込みの開始はハンドラ内で同期的に行われる）。キャラクターの分も同じ（characterLibraryは後の「// 8.2.」でconst宣言されるが、呼ばれるのは起動完了後）
+    // （作業データの取得と書き込みの開始はハンドラ内で同期的に行われる）。キャラクターの分も同じ（characterEditorは後の「// 8.2.」でconst宣言されるが、呼ばれるのは起動完了後）
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') {
             canvasLibrary.flushPendingSave();
-            characterLibrary.flushPendingSave();
+            characterEditor.characterLibrary.flushPendingSave();
         }
     });
     window.addEventListener('pagehide', () => {
         canvasLibrary.flushPendingSave();
-        characterLibrary.flushPendingSave();
+        characterEditor.characterLibrary.flushPendingSave();
     });
     // 保存に失敗した変更など、ページを離れると失われる変更があるときは再読み込み・タブを閉じる前に確認を出す（キャンバスかキャラクターのどちらかにあれば出す）
     window.addEventListener('beforeunload', (event) => {
-        if (canvasLibrary.hasUnsavedChanges() || characterLibrary.hasUnsavedChanges()) {
+        if (canvasLibrary.hasUnsavedChanges() || characterEditor.characterLibrary.hasUnsavedChanges()) {
             event.preventDefault();
             event.returnValue = true;
         }
@@ -1755,363 +1726,46 @@ document.addEventListener('DOMContentLoaded', () => {
     // InputTracker・KeyboardShortcutsには入れない（KeyboardShortcutsはkeyupを購読せず、Alt押下中は常に不一致の規則も変えない）
     new AltKeyGuard();
 
-    // 8.2. キャラクターエディタの部品の生成とモードの切り替えの配線（このブロックに集める）
-    // 持ち主：キャラクターの一覧・保存の手順はCharacterLibrary（edit/）、記録の形はCharacterSerializer（io/）、保存先はCharacterStorage（io/）、
-    // キャンバスの入力はCharacterInputTracker（core/）、描画・表示の同期・大きさを使う計算はCharacterViewWiring（wiring/）、パネルはCharacterPalette（palette/）、
-    // メニューの定義はCharacterMenuItemRules（core/）、モードの切り替えの画面への出し方はEditorModeWiring（wiring/）。ここは生成・注入・つなぎだけを行う（判定・計算を書かない）。
-    // 書き出し：キャラクターファイルの形式はCharacterModuleExporter（io/）、書き出しの手順はCharacterExporter（edit/）、受理・処理中の合成・知らせ・印の当て方はCharacterFileOperations（edit/）、
-    // 書き出していない変更の印の状態はCharacterExportMarks（edit/）。
-    // 読み込み：キャラクターファイルを読み込む手順（名前のぶつかり・パーツのつなぎ先・作る／上書き・印の控え・開いて処理中の後にキャラクターエディタを出す）はCharacterImporter（edit/）、つなぎ先の決め方はCharacterCanvasRules（edit/）。
-    // パーツの絵の控えはCanvasArtCache（core/。表示専用の状態）、パーツの変更と専用の履歴はCharacterPartEditor（edit/）、一覧とのつなぎの照会・開く手順はCharacterCanvasLink（edit/）、
-    // パーツの値の既定はCharacterSerializer.createPart（io/）。パーツを描く規則・レンダラーはcore/、描く配線はCharacterViewWiring。
-    // 生成の順：キャラクターの保存先 → CharacterLibrary → 書き出しの部品（印 → 手順 → ファイル操作。CharacterLibraryの後・パレットやメニューの前）→ 絵の控え・パーツの変更・つなぎ（表示の部品が描くときに使うので、その前）→ 表示の部品（DisplayWiringより後。displayState.onChangeの登録順を守る）→ パネル・列 → メニュー → KeyboardShortcuts → EditorModeWiring。
-    // 起動の読み込み（characterLibrary.start()・characterExportMarks.start()）は、起動の最後のcanvasLibrary.start()の直後。
-    // 読み込みの完了前でも、プロジェクトの識別子はCanvasLibraryの状態から受ける（最初の通知が来るまでloadingが真のまま）。
-    const characterStorage = new CharacterStorage();
-    const characterLibrary = new CharacterLibrary({
-        storage: characterStorage,
-        serializer: CharacterSerializer,
-        toNameKey: toCanvasNameKey,
-        switchProject: (projectId) => canvasLibrary.switchProject(projectId)
-    });
-    // 開いているプロジェクトに追いつく（canvasLibrary.onChangeのたびに呼ぶ。CanvasLibraryの通知を取りこぼしても追いつくよう、生成の直後にも1回呼ぶ）
-    canvasLibrary.onChange(() => characterLibrary.handleCanvasLibraryChange(canvasLibrary.getState()));
-    characterLibrary.handleCanvasLibraryChange(canvasLibrary.getState());
-
-    const characterExportMarks = new CharacterExportMarks({ storage: characterStorage, characterLibrary });
-    const characterExporter = new CharacterExporter({
-        characterLibrary,
-        canvasLibrary,
-        buildSpriteModule: (items) => canvasFileOperations.buildSpriteModule(items),
-        toCharacterModuleText: (params) => CharacterModuleExporter.toModuleText(params),
-        fileIO: documentFileIO,
-        toNameKey: toCanvasNameKey,
-        findCharacterAnchorParentPart,
-        toCharacterAnchorWorldPose
-    });
-    const characterFileOperations = new CharacterFileOperations({
-        characterLibrary,
-        canvasFileOperations,
-        canvasLibrary,
+    // 8.2. キャラクターエディタの組み立てとモードの切り替えの配線
+    // キャラクターエディタの部品の生成・注入・購読はcharacter/CharacterEditorSetup（部品の持ち主と生成の順はその先頭のコメント）。
+    // ここより前に登録した購読（displayState・canvasLibrary・canvasFileOperations・editorModeState）とdocumentのキーの登録より後、EditorModeWiringより前に呼ぶ。
+    // switchToVector・switchToCharacter・eraseSavedDataが読むeditorModeWiring・savedDataEraserは後でconst宣言されるが、呼ばれるのは起動後の利用者の操作のみ
+    const characterEditor = createCharacterEditor({
+        rootStyle,
+        rulerColors,
         model,
-        exporter: characterExporter,
-        marks: characterExportMarks,
-        // キャラクターファイルを開く手順・名前のぶつかりの小窓・名前の入力欄（characterImporter・characterPaletteは後で宣言されるが、呼ばれるのは起動後の利用者の操作のみ）
-        importer: {
-            importCharacter: (request) => characterImporter.importCharacter(request),
-            openImported: (id) => characterImporter.openImported(id)
-        },
+        canvasLibrary,
+        canvasFileOperations,
+        shapeExtentReader,
+        displayState,
+        unitSnapSettings,
+        editorModeState,
+        fileIO: documentFileIO,
         askNameConflict: (info) => canvasConflictDialog.ask(info),
-        promptCharacterName: (name) => characterPalette.promptCharacterName(name)
+        resolveCursorValue: (scene, baseCursor) => cursorSpriteWiring.resolveCursor(scene, baseCursor),
+        displayShortcutActions,
+        switchToVector: () => editorModeWiring.switchTo(EDITOR_MODE.VECTOR),
+        switchToCharacter: () => editorModeWiring.switchTo(EDITOR_MODE.CHARACTER),
+        eraseSavedData: () => savedDataEraser.eraseAll()
     });
 
     // 保存データをすべて消去する手順（受理・確認・消す順・失敗の扱い・読み込み直し）の持ち主はSavedDataEraser（edit/）。ここは生成と注入のみを行う。
-    // キャンバスの側とキャラクターの側の両方を渡すため、characterLibraryの生成の後に作る（コンストラクタが依存を受け取る時点で宣言済みである必要がある）。
+    // キャンバスの側とキャラクターの側の両方を渡すため、createCharacterEditorの後に作る（コンストラクタが依存を受け取る時点で宣言済みである必要がある）。
     // 読み込み直すときの「ページを離れますか」の確認（beforeunload）は、消去中のcanvasLibrary.hasUnsavedChanges()・characterLibrary.hasUnsavedChanges()が偽なので出ない（beforeunloadの配線は変えない）。
-    // 書き出していない変更の印のあるキャンバス・キャラクターは、CanvasLibraryの照会（listUnexportedCanvases）とCharacterExportMarksの照会（listUnexportedCharacters）をCanvasPaletteの確認へ渡すだけ（印の判定・文面の組み立てはここに書かない）。
+    // 書き出していない変更の印のあるキャンバス・キャラクターは、CanvasLibraryの照会（listUnexportedCanvases）とキャラクターエディタの組み立てが返す印の照会（CharacterExportMarksのlistUnexportedCharacters）をCanvasPaletteの確認へ渡すだけ（印の判定・文面の組み立てはここに書かない）。
     const savedDataEraser = new SavedDataEraser({
         getState: () => canvasFileOperations.getState(),
         canvasLibrary,
-        characterLibrary,
+        characterLibrary: characterEditor.characterLibrary,
         canvasStorage,
         underlayStorage,
-        characterStorage,
+        characterStorage: characterEditor.characterStorage,
         pngSizeStorage,
         freehandToleranceStorage,
         editorModeStorage,
-        confirmErase: () => canvasPalette.confirmEraseSavedData(canvasLibrary.listUnexportedCanvases(), characterExportMarks.listUnexportedCharacters()),
+        confirmErase: () => canvasPalette.confirmEraseSavedData(canvasLibrary.listUnexportedCanvases(), characterEditor.exportMarks.listUnexportedCharacters()),
         reloadPage: () => window.location.reload(),
         reportFailure: () => canvasFileOperations.reportSavedDataEraseFailed()
-    });
-
-    // パーツの絵の控え。読み出しはcanvasLibrary.readCanvasDocument、開いているキャンバスはmodel.getItems()、線を含む外枠はshapeExtentReader.getShapesBounds・線を含まない外枠はshapeExtentReader.getShapesGeometryBounds。
-    // 作り直すきっかけ：キャンバスの一覧の変化（syncCanvases。生成の直後にも1回呼ぶ。呼ぶまで読み込み中のまま）・キャラクターエディタへ入ったとき（handleModeChange）
-    const canvasArtCache = new CanvasArtCache({
-        readCanvasDocument: (id) => canvasLibrary.readCanvasDocument(id),
-        getOpenItems: () => model.getItems(),
-        measureShapesBounds: (shapes) => shapeExtentReader.getShapesBounds(shapes),
-        measureShapesGeometryBounds: (shapes) => shapeExtentReader.getShapesGeometryBounds(shapes)
-    });
-    canvasLibrary.onChange(() => canvasArtCache.syncCanvases(canvasLibrary.getState()));
-    canvasArtCache.syncCanvases(canvasLibrary.getState());
-    editorModeState.onChange(() => canvasArtCache.handleModeChange(editorModeState.isCharacter()));
-
-    // キャラクター専用の履歴（ベクターエディタのhistoryManagerとは別のインスタンス）とパーツの変更の手順。
-    // capture・restoreは、後でconst宣言されるcharacterPartEditorを参照するが、呼ばれるのは起動完了後の取り消し・やり直しの実行時のみ。
-    // characterLibrary.onChange（開いているキャラクターが替わると履歴を空にする）・canvasLibrary.onChange（名前の控えを今に合わせる）の購読もここで足す
-    const characterHistoryManager = new HistoryManager({
-        capture: () => characterPartEditor.capture(),
-        restore: (snapshot) => characterPartEditor.restore(snapshot)
-    });
-    // パーツの選択の表示の状態（画面と一覧で共有する1つ。保存・履歴の中身には入れない）。パーツの変更の手順より前に作る
-    const characterPartSelection = new CharacterPartSelection();
-    const characterPartEditor = new CharacterPartEditor({
-        characterLibrary,
-        historyManager: characterHistoryManager,
-        createPart: CharacterSerializer.createPart,
-        readCanvasState: () => canvasLibrary.getState(),
-        selection: characterPartSelection,
-        normalizeName: normalizeItemName,
-        duplicateOffset: PASTE_OFFSET_STEP,
-        releaseCharacterAnchors
-    });
-    // アンカーを置く手順（中身へ書くのはcharacterPartEditor.commitCharacterAnchorsだけ）
-    const characterAnchorEditor = new CharacterAnchorEditor({
-        characterLibrary,
-        partEditor: characterPartEditor,
-        createCharacterAnchor: CharacterSerializer.createCharacterAnchor,
-        selection: characterPartSelection,
-        duplicateOffset: PASTE_OFFSET_STEP,
-        resolveNextCharacterAnchorName,
-        resolveCharacterAnchorRename,
-        resolveCharacterAnchorDuplicateName,
-        resolveCharacterAnchorOffset
-    });
-    characterLibrary.onChange(() => characterPartEditor.handleLibraryChange());
-    canvasLibrary.onChange(() => characterPartEditor.syncCanvasNames());
-
-    // 一覧とのつなぎ（パネル・ダブルクリック・削除の確認の文へ注入する）。switchToVectorは、後でconst宣言されるeditorModeWiringを遅れて参照する（呼ばれるのは起動完了後のみ）
-    // partEditor・marks・toNameKey・isShownは、絵が無いパーツを後からつなぐ手順（linkMissingParts）の依存
-    const characterCanvasLink = new CharacterCanvasLink({
-        canvasLibrary,
-        characterLibrary,
-        switchToVector: () => editorModeWiring.switchTo(EDITOR_MODE.VECTOR),
-        partEditor: characterPartEditor,
-        marks: characterExportMarks,
-        toNameKey: toCanvasNameKey,
-        isShown: () => editorModeState.isCharacter()
-    });
-    // 絵が無いパーツを後からつなぐきっかけ（キャンバスの一覧・キャラクターの一覧・パーツの中身・モード・印の控えの変化）。
-    // 名前の控えの合わせ（上のcanvasLibrary.onChange → syncCanvasNames）が先に済んだ状態でつなぐため、その購読より後にここで登録する。
-    // 取り消しの1件にせず、書き出していない変更の印の有無も変えない（決まりはCharacterCanvasLinkのJSDoc）
-    canvasLibrary.onChange(() => characterCanvasLink.linkMissingParts());
-    characterLibrary.onChange(() => characterCanvasLink.linkMissingParts());
-    characterPartEditor.onChange(() => characterCanvasLink.linkMissingParts());
-    editorModeState.onChange(() => characterCanvasLink.linkMissingParts());
-    characterExportMarks.onChange(() => characterCanvasLink.linkMissingParts());
-
-    // キャラクターファイルを読み込む手順（名前のぶつかり・パーツのつなぎ先・作る／上書き・印の控え）。canvasLink・partEditor・marksを受けるため、characterCanvasLinkの生成の直後に作る。
-    // switchToCharacterは、後でconst宣言されるeditorModeWiringを遅れて参照する（呼ばれるのはCanvasFileOperationsが処理中を終えた後の、起動完了後のみ）
-    const characterImporter = new CharacterImporter({
-        characterLibrary,
-        canvasLink: characterCanvasLink,
-        partEditor: characterPartEditor,
-        characterAnchorEditor,
-        marks: characterExportMarks,
-        fileIO: documentFileIO,
-        toNameKey: toCanvasNameKey,
-        readFilePart: CharacterSerializer.readFilePart,
-        readFileCharacterAnchor: CharacterSerializer.readFileCharacterAnchor,
-        createEmptyDocument: CharacterSerializer.createEmptyDocument,
-        switchToCharacter: () => editorModeWiring.switchTo(EDITOR_MODE.CHARACTER)
-    });
-
-    // パーツの印の色。配色の定義（:rootの--color-part-missing-mark・--color-part-empty-mark）から起動時に1回だけ読み、CharacterViewWiringへ渡す（色は計算しない）
-    const partMarkColors = {
-        missing: rootStyle.getPropertyValue('--color-part-missing-mark').trim(),
-        empty: rootStyle.getPropertyValue('--color-part-empty-mark').trim()
-    };
-    // パーツの選択の枠・印のホバーの色（:rootの--color-part-selection-frame・--color-part-mark-hover）。起動時に1回だけ読み、CharacterViewWiringへ渡す
-    const partOverlayColors = {
-        selectionFrame: rootStyle.getPropertyValue('--color-part-selection-frame').trim(),
-        markHover: rootStyle.getPropertyValue('--color-part-mark-hover').trim()
-    };
-    // アンカーの印・縁取り・親のリンクの色（:rootの--color-character-anchor・-outline・-link・-selected・-hover）。起動時に1回だけ読み、CharacterViewWiringへ渡す
-    const characterAnchorColors = {
-        mark: rootStyle.getPropertyValue('--color-character-anchor').trim(),
-        outline: rootStyle.getPropertyValue('--color-character-anchor-outline').trim(),
-        link: rootStyle.getPropertyValue('--color-character-anchor-link').trim(),
-        selected: rootStyle.getPropertyValue('--color-character-anchor-selected').trim(),
-        hover: rootStyle.getPropertyValue('--color-character-anchor-hover').trim()
-    };
-
-    // キャラクターエディタのキャンバス・定規・表示の変換・カーソル位置・入力（ベクターエディタと同じ部品の2つめのインスタンス）。
-    // 定規の色は上で読んだ同じ値（rulerColors）を渡す。カーソルの絵はcursorSpriteWiringのresolveCursorを渡す（絵の読み込みの完了で、requestCursorRefreshがcharacterInputTracker.refreshCursor()を呼ぶ）
-    const characterCanvas = document.getElementById('character-canvas');
-    const characterCanvasManager = new CanvasManager(characterCanvas);
-    const characterRulerRenderer = new RulerRenderer(document.getElementById('character-ruler-horizontal'), document.getElementById('character-ruler-vertical'), rulerColors);
-    const characterViewTransform = new ViewTransform();
-    // アンカーのツールの押下（置く値は規則で求め、置く手順はcharacterAnchorEditorへ渡す）
-    const characterAnchorTool = new CharacterAnchorTool({
-        getParts: () => characterPartEditor.getParts(),
-        selection: characterPartSelection,
-        resolveArt: (id) => canvasArtCache.resolve(id),
-        getUnitSnapStep: () => unitSnapSettings.getActiveStep(),
-        hitTolerancePx: HIT_TOLERANCE_SCREEN_PX,
-        getSelectedCharacterAnchor: () => characterAnchorEditor.getSelectedCharacterAnchor(),
-        placeCharacterAnchor: (placement) => characterAnchorEditor.placeCharacterAnchor(placement)
-    });
-    // 選択のツールでのアンカーの押下・引く操作（当たり・値は規則、引く手順・付け直しはcharacterAnchorEditorへ渡す）。characterInputTrackerとcharacterViewWiringへ渡す
-    const characterAnchorSelectTool = new CharacterAnchorSelectTool({
-        getParts: () => characterPartEditor.getParts(),
-        characterAnchorEditor,
-        selection: characterPartSelection,
-        isCharacterAnchorLinksVisible: () => displayState.isCharacterAnchorLinksVisible(),
-        resolveArt: (id) => canvasArtCache.resolve(id),
-        getUnitSnapStep: () => unitSnapSettings.getActiveStep(),
-        hitTolerancePx: HIT_TOLERANCE_SCREEN_PX
-    });
-    const characterInputTracker = new CharacterInputTracker(characterCanvas, characterViewTransform, {
-        isActive: () => editorModeState.isCharacter(),
-        resolveCursorValue: (scene, baseCursor) => cursorSpriteWiring.resolveCursor(scene, baseCursor),
-        getParts: () => characterPartEditor.getParts(),
-        resolveArt: (id) => canvasArtCache.resolve(id),
-        hitTolerancePx: HIT_TOLERANCE_SCREEN_PX,
-        onPartDoublePress: (hit) => { void characterCanvasLink.openFromPart(hit); },
-        selection: characterPartSelection,
-        getUnitSnapStep: () => unitSnapSettings.getActiveStep(),
-        readCtrlModifier: hasCtrlModifier,
-        beginPartMove: (options) => characterPartEditor.beginPartMove(options),
-        previewPartMove: (delta) => characterPartEditor.previewPartMove(delta),
-        endPartMove: () => characterPartEditor.endPartMove(),
-        placeCharacterAnchorAt: (press) => characterAnchorTool.placeAt(press),
-        beginPartTransform: (ids) => characterPartEditor.beginPartTransform(ids),
-        previewPartTransform: (changes) => characterPartEditor.previewPartTransform(changes),
-        endPartTransform: () => characterPartEditor.endPartTransform(),
-        cancelPartTransform: () => characterPartEditor.cancelPartTransform(),
-        applyPartTransformValues: (changes) => characterPartEditor.applyTransformValues(changes),
-        characterAnchorSelectTool
-    });
-    const characterCursorTracker = new CanvasCursorTracker(characterCanvas, {
-        getScreenPoint: (event) => characterInputTracker.getScreenCoordinate(event),
-        screenToWorld: (x, y) => characterViewTransform.screenToWorld(x, y),
-        readCtrlModifier: hasCtrlModifier
-    });
-    const characterViewWiring = new CharacterViewWiring({
-        canvas: characterCanvas,
-        canvasManager: characterCanvasManager,
-        rulerRenderer: characterRulerRenderer,
-        viewTransform: characterViewTransform,
-        inputTracker: characterInputTracker,
-        cursorTracker: characterCursorTracker,
-        displayState,
-        unitSnapSettings,
-        characterLibrary,
-        partEditor: characterPartEditor,
-        artCache: canvasArtCache,
-        measureShapeBounds: (shape) => shapeExtentReader.getShapeBounds(shape),
-        measureGroupBounds: (unit) => shapeExtentReader.getDrawUnitBounds(unit),
-        partMarkColors,
-        selection: characterPartSelection,
-        partOverlayColors,
-        characterAnchorEditor,
-        characterAnchorColors,
-        characterAnchorSelectTool
-    });
-
-    // 右のパネルの列（「キャラクター」「キャンバス」「パーツ」の3枚）。名前・案内の同期はCharacterViewWiringが行うので、ここでは重ねて同期しない。
-    // 一覧の行・知らせの出し入れの後に、パネルの高さを測り直す（表示を書く登録より後なので、書いた後に測る）
-    const characterSidePanelWiring = new SidePanelWiring({ columnElement: document.getElementById('character-side-panel-column') });
-    const characterPalette = new CharacterPalette(document.getElementById('character-list-panel'), {
-        // 開く・プロジェクトの切り替えは、書き出しの処理中に断るためCharacterFileOperationsを通す（ほかの受理はCharacterLibrary）
-        onOpen: (id) => characterFileOperations.openCharacter(id),
-        onRename: (id, name) => characterLibrary.renameCharacter(id, name),
-        onDelete: (id) => characterLibrary.deleteCharacter(id),
-        onCreate: () => characterLibrary.createCharacter(),
-        onSwitchProject: (id) => characterFileOperations.switchProject(id),
-        onOpenFile: (file) => characterFileOperations.openFile(file),
-        onExport: (id) => characterFileOperations.exportCharacter(id),
-        isManageLocked: isCanvasManageLocked,
-        resolveNameEditKey,
-        isDoublePress
-    });
-    // 描く元は合成した状態（書き出しの処理中・印・知らせを含む）。characterFileOperations.onChangeはcharacterLibrary.onChangeと印の通知を中継する。
-    // 開いていないキャラクターの中身（印の元）はキャンバスの名前の合わせ（syncCanvasNames）で替わり、その通知が無いため、
-    // canvasLibrary.onChangeの描き直しはsyncCanvasNamesの購読（上）より後に登録して、合わせた後の状態で描く。
-    const renderCharacterPalette = () => characterPalette.render(characterFileOperations.getState());
-    characterFileOperations.onChange(renderCharacterPalette);
-    canvasLibrary.onChange(renderCharacterPalette);
-    characterPartEditor.onChange(renderCharacterPalette);
-    // 一覧の行に加え、書き出しの知らせ（#character-file-notice）の出し入れでもパネルの固定の高さが変わるため、描き直しの登録より後に測り直す
-    // （ベクターエディタのcanvasFileOperations.onChange→sidePanelWiring.relayoutと同じ形）
-    characterFileOperations.onChange(() => characterSidePanelWiring.relayout());
-    renderCharacterPalette();
-
-    // 「キャンバス」のパネル（開いているプロジェクトの木。開閉はベクターエディタの一覧と共通のcanvasLibrary.toggleNodeCollapsed）と、行を画面へ引いて置く進行。
-    // onRowPressは、後でconst宣言されるcharacterPartDragを参照するが、呼ばれるのは起動完了後の行の押下の実行時のみ。
-    // 描き直しは、一覧の変化（canvasLibrary.onChange）と知らせの変化（characterCanvasLink.onChange）。パネルの高さは描いた後に測り直す
-    const characterCanvasPalette = new CharacterCanvasPalette(document.getElementById('character-canvas-panel'), {
-        onToggle: (id) => canvasLibrary.toggleNodeCollapsed(id),
-        onRowPress: (id, event) => characterPartDrag.press(id, event),
-        consumeSuppressedClick: () => characterPartDrag.consumeSuppressedClick()
-    });
-    const characterPartDrag = new CharacterPartDrag({
-        palette: characterCanvasPalette,
-        canvas: characterCanvas,
-        viewTransform: characterViewTransform,
-        unitSnapSettings,
-        link: characterCanvasLink,
-        editor: characterPartEditor,
-        view: characterViewWiring,
-        // characterPartListWiringは後でconst宣言されるが、呼ばれるのは起動完了後の行の押下の実行時のみ
-        isOtherDragging: () => characterInputTracker.isDragging() || characterSidePanelWiring.isDragging() || characterPartListWiring.isRowDragging(),
-        readCtrlModifier: hasCtrlModifier
-    });
-    const renderCharacterCanvasPalette = () => {
-        characterCanvasPalette.render(characterCanvasLink.getPaletteState());
-        characterSidePanelWiring.relayout();
-    };
-    canvasLibrary.onChange(renderCharacterCanvasPalette);
-    characterCanvasLink.onChange(renderCharacterCanvasPalette);
-    characterCanvasPalette.render(characterCanvasLink.getPaletteState());
-
-    // 「パーツ」のパネル（開いているキャラクターのパーツの一覧。選択は画面と共有のcharacterPartSelection）と、行を引いて並べ替える進行。
-    // 行のドラッグの進行は図形の一覧と同じItemListRowDrag。wiring/どうしのimportを増やさないため、生成の関数をここから注入する。
-    // isDraggingは、キャンバスの画面の移動・パーツを引く・範囲選択、列の境目のドラッグ、行を引いて置く進行（一覧の行のドラッグ自身は含めない）
-    const characterPartListWiring = new CharacterPartListWiring({
-        partEditor: characterPartEditor,
-        selection: characterPartSelection,
-        artCache: canvasArtCache,
-        characterLibrary,
-        characterAnchorEditor,
-        displayState,
-        createRowDrag: (deps) => new ItemListRowDrag(deps),
-        getMode: () => characterInputTracker.getMode(),
-        selectSelectTool: () => characterViewWiring.selectTool(OperationMode.SELECT),
-        isDragging: () => characterInputTracker.isDragging() || characterSidePanelWiring.isDragging() || characterPartDrag.isActive(),
-        readCtrlModifier: hasCtrlModifier,
-        relayoutPanels: () => characterSidePanelWiring.relayout()
-    });
-
-    // オプションバーのパーツの欄（位置・角度・倍率・比率の鍵・反転）。比率の鍵の設定はアプリ全体で1つをここだけが生成して配線へ注入する（保存・履歴に入れない）
-    const characterPartFieldSettings = new CharacterPartFieldSettings();
-    new CharacterPartFieldWiring({
-        partEditor: characterPartEditor,
-        selection: characterPartSelection,
-        getMode: () => characterInputTracker.getMode(),
-        onModeChange: (listener) => characterInputTracker.onModeChange(listener),
-        flipSelection: (axis) => characterInputTracker.flipSelection(axis),
-        fieldSettings: characterPartFieldSettings
-    });
-
-    // オプションバーのアンカーの欄（全体・相対のX・Y・角度。アンカーを選んでいる間だけ出る）
-    new CharacterAnchorFieldWiring({
-        characterAnchorEditor,
-        partEditor: characterPartEditor,
-        selection: characterPartSelection,
-        getMode: () => characterInputTracker.getMode(),
-        onModeChange: (listener) => characterInputTracker.onModeChange(listener)
-    });
-
-    // キャラクターエディタのキーとメニュー（実体はcharacter/CharacterEditorSetup）。ベクターエディタのKeyboardShortcuts・AltKeyGuardより後、EditorModeWiringより前に呼ぶ
-    const characterCommands = connectCharacterCommands({
-        characterInputTracker,
-        characterViewWiring,
-        characterSidePanelWiring,
-        characterPartDrag,
-        characterPartListWiring,
-        characterAnchorEditor,
-        characterPartEditor,
-        characterPartSelection,
-        characterHistoryManager,
-        characterLibrary,
-        characterPalette,
-        characterFileOperations,
-        canvasFileOperations,
-        displayState,
-        editorModeState,
-        displayShortcutActions,
-        eraseSavedData: () => savedDataEraser.eraseAll()
     });
 
     // モードの切り替え（ボタン・bodyのクラス・document.title）。生成のときに今のモードで1回同期する（bodyのクラスが付く）。
@@ -2122,9 +1776,9 @@ document.addEventListener('DOMContentLoaded', () => {
         editorModeState,
         canSwitch: () => canSwitchEditorMode({
             canvasState: canvasFileOperations.getState(),
-            characterState: characterLibrary.getState(),
+            characterState: characterEditor.characterLibrary.getState(),
             isVectorDragging: shortcutActions.isDragging(),
-            isCharacterDragging: characterCommands.isDragging()
+            isCharacterDragging: characterEditor.isDragging()
         }),
         leaveHandlers: {
             [EDITOR_MODE.VECTOR]: () => {
@@ -2144,10 +1798,10 @@ document.addEventListener('DOMContentLoaded', () => {
             },
             [EDITOR_MODE.CHARACTER]: {
                 getName: () => {
-                    const state = characterLibrary.getState();
+                    const state = characterEditor.characterLibrary.getState();
                     return state.loading ? null : state.openCharacterName;
                 },
-                onChange: (callback) => characterLibrary.onChange(callback)
+                onChange: (callback) => characterEditor.characterLibrary.onChange(callback)
             }
         }
     });
@@ -2253,8 +1907,6 @@ document.addEventListener('DOMContentLoaded', () => {
     // 読み込み完了時に切り替え処理で図形一式が入り（倍率100%・原点はキャンバス中央・選択モード・履歴は空）、
     // onChange通知で覆い要素が非表示になってキャンバスを操作できるようになる
     canvasLibrary.start();
-    // キャラクターの一覧の読み込みも同じく待たない（start()はrejectしない）。CanvasLibraryの読み込みとどちらが先に終わってもよい
-    characterLibrary.start();
-    // 書き出していない変更の印の控えの読み込みも待たない（start()はrejectしない）。一覧の読み込みとどちらが先に終わってもよい（読み込み前は全部に印）
-    characterExportMarks.start();
+    // キャラクターの一覧と印の控えの読み込みも待たない（CanvasLibraryの読み込みの直後に始める）
+    characterEditor.start();
 });

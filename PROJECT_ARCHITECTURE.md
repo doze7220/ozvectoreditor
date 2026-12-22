@@ -71,7 +71,6 @@ import・呼び出ししてよい向き：
 # node:             : Node の組み込みモジュール
 js/main.js             -> js/common/core/ js/common/edit/ js/common/io/ js/common/palette/ js/common/wiring/
 js/main.js             -> js/vector/core/ js/vector/edit/ js/vector/io/ js/vector/palette/ js/vector/wiring/
-js/main.js             -> js/character/core/ js/character/edit/ js/character/io/ js/character/palette/ js/character/wiring/
 js/main.js             -> js/character/      先だけ: CharacterEditorSetup
 js/common/edit/        -> js/common/edit/
 js/common/edit/        -> js/common/io/      出元だけ: CanvasFileOperations CanvasLibrary ShapeExtentReader
