@@ -307,8 +307,8 @@ function compoundPathRange(element) {
 
 /**
  * `kind`→形の範囲を求める関数の対応表。`kind`を足すときはここへ追加する。
- * 描画要素の`kind`を足す手順（複数のファイルに書き足す）: ①図形の`toDrawElement()`（`shapes/`）②本表（`kind`ごとの形の範囲）②'`StrokeTipGeometry`の区間の読み方（とがった角の先・四角の端。`kind`の形からサブパスと区間を作る所）③`CodeExporter`の描画処理 ④`test/io/SpriteSerializer.test.js`・`test/io/CodeExporter.test.js`のケース
- * ⑤`source`の無いJSをエディタで開くときの変換（`DrawElementReader`の`CONVERTER_BY_KIND`と`test/io/DrawElementReader.test.js`・`test/io/SpriteRoundTrip.test.js`。足さなければ、`DrawElementReader.toShapeData`が未知の`kind`として例外を投げ、その要素は読み飛ばされる）⑥書き出し形式の版（`SPRITE_FORMAT_VERSION`）を上げるか判断する。
+ * 描画要素の`kind`を足す手順（複数のファイルに書き足す）: ①図形の`toDrawElement()`（`shapes/`）②本表（`kind`ごとの形の範囲）②'`StrokeTipGeometry`の区間の読み方（とがった角の先・四角の端。`kind`の形からサブパスと区間を作る所）③`CodeExporter`の描画処理 ④`test/common/io/SpriteSerializer.test.js`・`test/common/io/CodeExporter.test.js`のケース
+ * ⑤`source`の無いJSをエディタで開くときの変換（`DrawElementReader`の`CONVERTER_BY_KIND`と`test/common/io/DrawElementReader.test.js`・`test/common/io/SpriteRoundTrip.test.js`。足さなければ、`DrawElementReader.toShapeData`が未知の`kind`として例外を投げ、その要素は読み飛ばされる）⑥書き出し形式の版（`SPRITE_FORMAT_VERSION`）を上げるか判断する。
  * `group`（フォルダの不透明度）・`clip`（切り抜きのフォルダ）は入れ物で形を持たないので本表に入れず、`#computeBounds`には葉の要素だけを渡す。`group`の読み取りは`DrawElementReader.toGroupLayer`、`clip`の読み取りは`DrawElementReader.toClipGroup`（⑤の`CONVERTER_BY_KIND`には足さない）。
  * 既存の`kind`で表せる図形なら①のみで`io/`の変更は要らない（開くときは既存の`kind`の変換のとおりに戻る）。
  * @type {Readonly<Object<string, (element: DrawElement) => ShapeRange>>}
@@ -358,7 +358,7 @@ function buildCompoundPathElement(unit) {
 /**
  * 描画要素の`fillGradient`を読む（描画要素の塗りのグラデーションの読み方の唯一の箇所）。
  * 受理できる値は新しい写し（キー順`type, stops, origin, unitX, unitY`。余分なキーは写さない）、受理できない値・キーなしは`null`（`fillColor`の単色）。
- * 受理の判定は`shapes/FillGradient.js`に合わせる（`io/`は`shapes/`をimportできない）。一致は`test/shapes/FillGradient.agreement.test.js`。
+ * 受理の判定は`shapes/FillGradient.js`に合わせる（`io/`は`shapes/`をimportできない）。一致は`test/common/shapes/FillGradient.agreement.test.js`。
  * 使う側は`buildCompoundPathElement`と`DrawElementReader`。
  * @param {*} value - 描画要素の`fillGradient`
  * @returns {{type: string, stops: Array<{offset: number, color: string}>, origin: {x: number, y: number}, unitX: {x: number, y: number}, unitY: {x: number, y: number}}|null} 写し。受理できなければ`null`

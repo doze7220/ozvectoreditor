@@ -8,7 +8,7 @@
  * グラデーションの規則（先頭の責務の続き）。
  *
  * - 値の形は `shapes/FillGradient.js` に合わせる写し（`edit/` は `shapes/` を import できない）。
- *   一致は `test/shapes/FillGradient.agreement.test.js` が確かめる。
+ *   一致は `test/common/shapes/FillGradient.agreement.test.js` が確かめる。
  *   { type: 'linear'|'radial', stops: [{offset: 0, color}, {offset: 1, color}], origin: {x, y}, unitX: {x, y}, unitY: {x, y} }
  * - 初めの向き・範囲の正本は本ファイルの非公開の `createInitialFillGradient`（使うのは `planFillTypeChange`・
  *   `placeSampledFillGradient`・`placeFillGradientTemplate` だけ）。
@@ -20,7 +20,7 @@
  *   `planFillGradientRedraw` が求める（`ShapeStyleEditor` は今の塗りを読んで渡すだけ）。
  * - ハンドルを引いたときの形を保つ当て方の正本は `planFillGradientHandleMove`。
  * - 3つの点（`origin`・`unitX`・`unitY`）の意味は `shapes/FillGradient.js` の写しで、ハンドルの位置と相似の当て方の一致は
- *   `test/shapes/FillGradient.agreement.test.js` が確かめる。
+ *   `test/common/shapes/FillGradient.agreement.test.js` が確かめる。
  * - `core/` の `InputTracker` へは `ShapeStyleEditor` と `main.js` の注入を通して渡す（`core/` は `edit/` を import できない）。
  * - 作る値は毎回新しいオブジェクトで、引数を書き換えない。
  * - 図形のプロパティ名（`fillColor`・`fillGradient` など）を知らない。今の色・今のグラデーションは別々の引数で受け、

@@ -145,14 +145,14 @@ const FILE_NOTICE_MESSAGES = Object.freeze({
 const LOADING_TEXT = '読み込み中…';
 
 /**
- * 一覧の管理の知らせ。`js/edit/CharacterLibrary.js`のtypedef`CharacterNotice`と同じ内容であり、形を変える場合は両方を揃えること。
+ * 一覧の管理の知らせ。`js/character/edit/CharacterLibrary.js`のtypedef`CharacterNotice`と同じ内容であり、形を変える場合は両方を揃えること。
  * @typedef {Object} CharacterNotice
  * @property {'characterNameTaken'|'projectSwitchFailed'|'savedDataEraseFailed'} kind 知らせの種類
  * @property {string} [name] 文言に入れる名前（`characterNameTaken`のみ。本クラスの今の文言は使わない）
  */
 
 /**
- * 書き出し・開くの知らせ。`js/edit/CharacterFileOperations.js`のtypedef`CharacterFileNotice`と同じ内容であり、形を変える場合は両方を揃えること。
+ * 書き出し・開くの知らせ。`js/character/edit/CharacterFileOperations.js`のtypedef`CharacterFileNotice`と同じ内容であり、形を変える場合は両方を揃えること。
  * @typedef {Object} FileNotice
  * @property {'characterExportBlocked'|'characterExportIncomplete'|'characterExportFailed'|'zipIncomplete'|'zipExportFailed'|'characterReadIncomplete'|'readFailed'|'partialRead'|'characterVersionUnsupported'|'characterUnavailable'|'characterOpenFailed'} kind 知らせの種類
  * @property {string} [fileName] 開いたファイルの名前（`characterReadIncomplete`以外の「開く」の知らせ）
@@ -167,7 +167,7 @@ const LOADING_TEXT = '読み込み中…';
 
 /**
  * キャラクターの一覧の管理と書き出しの状態（`characterFileOperations.getState()`の合成した状態）。
- * `js/edit/CharacterFileOperations.js`のtypedef`CharacterFileOperationsState`の写しであり、形を変える場合は両方を揃えること。
+ * `js/character/edit/CharacterFileOperations.js`のtypedef`CharacterFileOperationsState`の写しであり、形を変える場合は両方を揃えること。
  * 本クラスが直接読むのは`loading`・`canSwitchProject`・`characters`（`unexported`を含む）・`project`・`projects`・`issue`・`notice`・`fileNotice`のみ（`busy`・`canManage`は注入の`isManageLocked`が読む）。
  * @typedef {Object} CharacterPaletteState
  * @property {boolean} loading `CharacterLibrary`か`CanvasLibrary`が読み込み中か
@@ -185,7 +185,7 @@ const LOADING_TEXT = '読み込み中…';
  */
 
 /**
- * 名前の押下の記録（ダブルクリックの見分けに使う）。`js/core/DoublePressRules.js`のtypedef`PressRecord`と同じ内容であり、形を変える場合は両方を揃えること。
+ * 名前の押下の記録（ダブルクリックの見分けに使う）。`js/common/core/DoublePressRules.js`のtypedef`PressRecord`と同じ内容であり、形を変える場合は両方を揃えること。
  * @typedef {Object} PressRecord
  * @property {string} id 押した物の識別子（キャラクターの識別子）
  * @property {number} time 押下の`event.timeStamp`（ミリ秒）

@@ -4,7 +4,7 @@
  */
 
 /*
- * 置き場所の理由: `CharacterPartFieldRules` と同じ。`edit/ -> core/` の import は表の「出元だけ」の列挙に無い新しいファイルではできないので `core/` に置く。
+ * 置き場所の理由: `CharacterPartFieldRules` と同じ。表に `js/character/edit/ -> js/character/core/` の向きが無いから、`edit/ -> core/` の import はできない。そのため `core/` に置く。
  */
 
 import { formatPartFieldNumber, parsePartFieldNumber } from './CharacterPartFieldRules.js';

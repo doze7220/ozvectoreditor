@@ -9,7 +9,7 @@
  * 本ファイルは`try/catch`を持たない（図形データの不正による例外の捕捉は`DocumentSerializer`）。
  *
  * 図形種別の追加手順:
- *   1. 図形クラスを`shapes/`に追加する。24メソッドの契約（各図形クラスのクラスJSDocが列挙する。`hitTestFill`・`drawOutline`・`createTransformed`・`getVertexHandleNames`などを含む）を満たす。ヒゲが無い図形は`getBezierHandles`で空配列、`createWithBezierHandle`で`null`を返す。
+ *   1. 図形クラスを`js/common/shapes/`に追加する。24メソッドの契約（各図形クラスのクラスJSDocが列挙する。`hitTestFill`・`drawOutline`・`createTransformed`・`getVertexHandleNames`などを含む）を満たす。ヒゲが無い図形は`getBezierHandles`で空配列、`createWithBezierHandle`で`null`を返す。
  *      - `hitTestFill`は塗られている（`fillColor`が文字列）ときだけ内側を判定し、そうでなければ偽を返す。`draw`・`toDrawElement`も同じ条件で塗る（開いた線も始点と終点を結んだ形を塗る）。
  *      - 塗りの欄の対象になるかは各図形クラスの`isFillable()`だけが決める。ほかのモジュールは種別から決めず`isFillable()`を通して読む（`CompoundPathRules`・`StylePanelRules`）。
  *      - 閉じた輪郭か（`isClosedOutline()`）は各図形クラスだけが答える。ほかのモジュールは種別から決めず、`isClosedOutline()`を通して読む（`StrokePosition`・`StrokeCapJoin`・`ClipGroupRules`・`VectorModel`）。
@@ -28,8 +28,8 @@
  *   3. `toolbar`が真なら`index.html`の左のツールバーに`id="tool-<type>"`のボタンを手で追加し、`title`に数字キーを書く（数字キーを付けない種別＝`digit: null`は`title`に数字を書かない。読み込み専用の種別＝`create: null`・`toolbar: false`は不要）。
  *      忘れると、起動時に`ToolPalette`の警告が出て、その種別は左のツールバーから選べない（数字キーでは選べる）。
  *      `ToolRules`の`TOOL_IDS`・`KeyboardShortcuts`の数字キーは`SHAPE_TYPES`・`getToolDigit`から導出されるため、変えない（`KeyboardShortcuts`は`digit`が`null`の種別の項を作らない）。
- *   4. テストを足す: `test/shapes/<クラス名>.test.js`へ当たり判定（`hitTestFill`を含む）と`fromJSON`のエラー文、`test/io/DocumentSerializer.roundtrip.test.js`へ往復のケース、
- *      `test/io/SpriteSerializer.test.js`・`test/io/CodeExporter.test.js`へスプライトのケース。
+ *   4. テストを足す: `test/common/shapes/<クラス名>.test.js`へ当たり判定（`hitTestFill`を含む）と`fromJSON`のエラー文、`test/common/io/DocumentSerializer.roundtrip.test.js`へ往復のケース、
+ *      `test/common/io/SpriteSerializer.test.js`・`test/common/io/CodeExporter.test.js`へスプライトのケース。
  */
 import { Line } from '../shapes/Line.js';
 import { Rect } from '../shapes/Rect.js';

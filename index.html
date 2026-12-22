@@ -2,7 +2,7 @@
 <!--
     OZ Vector Editor の画面（マークアップと内包のスタイル）を持つHTML。処理はここに書かず、末尾の js/main.js が持つ。
     ・スタイルはCSSファイルに分けず、style要素に内包する。配置・見た目の正はマークアップとCSSの宣言で、CSSのコメントの中の見積もりの数値（ツールバーの各行の幅の見積もりなど）は正本でなく、古いことがある。
-    ・ボタンのアイコン（一覧のアイコンを除く）は、index.html のそのボタンの中身の1か所だけに書く（JSはボタンの中身を書き換えず、CSSの content で重ねない）。例（絵文字）：#unit-snap-toggle の🧲、#tool-eyedropper の💉。例外：data-sprite-icon="<ファイル名>" を持つボタンは、asset/sprite/<ファイル名>.js が読めて描けたときだけ、起動時に wiring/ToolIconWiring が中身を描いた canvas に入れ替える（置いていなければ中身のまま。#tool-select・#tool-vertex は中身が空）。ボタンとファイル名の対応はこの属性の1か所だけに書き、asset/sprite/ICONS.md はその写し（ボタンを足す・名前を変えるときは ICONS.md の表も直す。test/core/SpriteIconRules.list.test.js が突き合わせる）。値は英小文字・数字・- だけで、id のあるボタンは id と同じ、id の無いボタンは「段の名前-値」。#unit-snap-unit-toggle の文字（今の単位の数字）は palette/UnitSnapGroup が書く（今のまま）。
+    ・ボタンのアイコン（一覧のアイコンを除く）は、index.html のそのボタンの中身の1か所だけに書く（JSはボタンの中身を書き換えず、CSSの content で重ねない）。例（絵文字）：#unit-snap-toggle の🧲、#tool-eyedropper の💉。例外：data-sprite-icon="<ファイル名>" を持つボタンは、asset/sprite/<ファイル名>.js が読めて描けたときだけ、起動時に wiring/ToolIconWiring が中身を描いた canvas に入れ替える（置いていなければ中身のまま。#tool-select・#tool-vertex は中身が空）。ボタンとファイル名の対応はこの属性の1か所だけに書き、asset/sprite/ICONS.md はその写し（ボタンを足す・名前を変えるときは ICONS.md の表も直す。test/common/core/SpriteIconRules.list.test.js が突き合わせる）。値は英小文字・数字・- だけで、id のあるボタンは id と同じ、id の無いボタンは「段の名前-値」。#unit-snap-unit-toggle の文字（今の単位の数字）は palette/UnitSnapGroup が書く（今のまま）。
     ・右の2つの一覧（キャンバス・図形）のアイコン（行・見出し・プロジェクトの行・下の帯）は、asset/sprite/list-*.js が読めて描けたときだけ、wiring/ListIconWiring が文書の根へ書く印を見て、CSSの塊「一覧のアイコンの絵」がもとのアイコンを隠して絵を背景に出す（もとの文字・要素はDOMに残る。data-sprite-icon は付けない）。ファイル名と出る所の対応は、その塊の1か所だけに書く。
     ・取り消し・やり直し・削除・結合のボタンは置かない（メニューバーの項目とキーで行う）。
 -->
@@ -725,7 +725,7 @@
         }
         /* ツールバーの項目のまとまり（縮まない。収まらないときはまとまりごと右側から切れる）。
            オプションバーはまとまりごとに1つのUI部品を持つ。まとまりを足すときは、index.htmlの2行目に<div class="toolbar-group">（左からの並びの位置。hiddenは書かない）、
-           palette/にそのまとまりのUI部品（renderとsetVisibleを持つ）、main.jsにそのまとまりの配線のブロックとsyncOptionBarGroupVisibilityへのsetVisibleの1行、
+           js/vector/palette/にそのまとまりのUI部品（renderとsetVisibleを持つ）、main.jsにそのまとまりの配線のブロックとsyncOptionBarGroupVisibilityへのsetVisibleの1行、
            core/OptionBarGroupRules.jsのOPTION_BAR_GROUP_KEYSとツールごとの出すまとまりの表（手順はその表の直前のJSDoc）の4か所を足し、各行の幅の見積もりのコメントを直す */
         .toolbar-group {
             display: flex;
@@ -1366,7 +1366,7 @@
            wiring/ListIconWiring が、読めて描けた絵ごとに、文書の根へ絵の値--sprite-<ファイル名>と印のクラスhas-<ファイル名>を書く。
            ここは、印があるときだけ今のアイコン（文字はfont-size: 0、CSSの絵は地・枠・疑似要素を消す）を隠し、絵を背景に出す。印が無ければ今のアイコンのまま。
            backgroundの一括指定は使わない（ボタンのカーソルを当てた地が消える）。一覧のほかのルールより後に置く（後勝ち）。
-           アイコンを足すときに直す所：core/ListIconRulesのLIST_ICON_NAMES・この塊・ICONS.mdの表（test/core/ListIconRules.list.test.jsが突き合わせる） */
+           アイコンを足すときに直す所：core/ListIconRulesのLIST_ICON_NAMES・この塊・ICONS.mdの表（test/common/core/ListIconRules.list.test.jsが突き合わせる） */
         .item-row-toggle, .canvas-row-toggle, .canvas-project-caret, .side-panel-header::before,
         .item-row-folder-icon, .list-footer-folder-icon, .canvas-list-add-canvas-icon, .canvas-row-btn {
             background-repeat: no-repeat;
@@ -2099,9 +2099,9 @@
         </div>
         <!-- キャラクターエディタのオプションバーのまとまりを足す手順:
              1. この行に <div id="…" class="toolbar-group"> を足す（欄の値の初期値・hidden は書かない。出す・隠すは部品の setVisible が当てる）。
-             2. js/palette/ に自己完結のUI部品を足す（何も import しない。手本は CharacterPartTransformGroup）。
-             3. js/wiring/ に配線を足す（部品の生成・購読・同期。判定・計算は規則へ渡すだけ）。
-             4. 出す・隠すの判定は js/core/CharacterPartFieldRules.js の isPartFieldGroupVisible・isCharacterAnchorFieldGroupVisible の形の規則に置く（OptionBarGroupRules はベクターエディタのまとまり）。
+             2. js/character/palette/ に自己完結のUI部品を足す（何も import しない。手本は CharacterPartTransformGroup）。
+             3. js/character/wiring/ に配線を足す（部品の生成・購読・同期。判定・計算は規則へ渡すだけ）。
+             4. 出す・隠すの判定は js/character/core/CharacterPartFieldRules.js の isPartFieldGroupVisible・isCharacterAnchorFieldGroupVisible の形の規則に置く（OptionBarGroupRules はベクターエディタのまとまり）。
              5. js/main.js に配線の生成を足す。
              ボタンの絵は data-sprite-icon-from で同じ絵を指す（asset/sprite/ICONS.md に一覧がある）。 -->
         <div id="character-option-row" class="toolbar-row" data-mode-only="character">
@@ -2174,7 +2174,7 @@
         </div>
     </nav>
     <!-- 右のパネルの列へパネルを足す手順：この列へ、境目 div.side-panel-splitter とパネル section.side-panel を「パネル・境目・パネル…」の交互（先頭と末尾はパネル）になるよう足し、
-         中身のUI部品（palette/）を作って配線するだけ。パネルは見出し div.side-panel-header と中身 div.side-panel-body を持ち、中身の中に縦にスクロールする部分 .side-panel-scroll をちょうど1つ置く。
+         中身のUI部品（この列なら js/vector/palette/、キャラクターエディタの列（#character-side-panel-column）なら js/character/palette/）を作って配線するだけ。パネルは見出し div.side-panel-header と中身 div.side-panel-body を持ち、中身の中に縦にスクロールする部分 .side-panel-scroll をちょうど1つ置く。
          中身にはスクロールする部分の外に、高さの変わらない行（欄・ボタンの行）を置いてよい。
          そのスクロールする部分の min-height が最小の高さ（1行の高さ）、CSS の height が初期の高さになる。
          palette/SidePanelColumn が列の子の並びから読み、wiring/SidePanelWiring・core/SidePanelLayoutRules はその実測から高さを決めるので、3つは変えない -->

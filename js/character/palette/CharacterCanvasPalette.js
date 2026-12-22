@@ -16,14 +16,14 @@ const NOTICE_MESSAGES = Object.freeze({
 const LOADING_TEXT = '読み込み中…';
 
 /**
- * パネルの知らせ。形の持ち主は`js/edit/CharacterCanvasLink.js`の`getPaletteState`の戻り値の`notice`（`edit/`を import しないため、読む項目だけを書く）。
+ * パネルの知らせ。形の持ち主は`js/character/edit/CharacterCanvasLink.js`の`getPaletteState`の戻り値の`notice`（`edit/`を import しないため、読む項目だけを書く）。
  * @typedef {Object} CharacterCanvasNotice
  * @property {string} kind 知らせの種類（`'canvasOpenFailed'`）
  * @property {string} name 文言に入れる名前（キャンバスの名前）
  */
 
 /**
- * 一覧の1行。形の持ち主は`js/edit/CanvasTreeRules.js`の`CanvasTreeRow`（`canvasLibrary.getState().rows`の要素）。`palette/`は何も import しないため、読む項目だけを書く。
+ * 一覧の1行。形の持ち主は`js/common/edit/CanvasTreeRules.js`の`CanvasTreeRow`（`canvasLibrary.getState().rows`の要素）。`palette/`は何も import しないため、読む項目だけを書く。
  * @typedef {Object} CharacterCanvasRow
  * @property {string} id 行の識別子（フォルダまたはキャンバス）
  * @property {string} kind `'folder'`か`'canvas'`

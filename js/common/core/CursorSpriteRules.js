@@ -38,7 +38,7 @@ const SCALE_HANDLE_DEGREES = Object.freeze({
  * 場面から候補のファイル名の並び（前ほど優先。無ければ次、全部無ければ今の形）への表A（作る場面以外。場面→ファイル名・落ちる順の唯一の置き場の半分）。
  * 作るツールの場面（`draw*`）は表Bが持つ。`unknown`は持たない（今の形のまま）。
  * 複数のツールにまたがる・向きや別のツールの意味を持つ場面（拡大縮小・回転・パン・スポイトの待ち受け・塗りつぶしの`Alt`）は、ツールの絵へ落とさない。
- * 場面・ファイル名を足すときは、本表（または表B）と`asset/sprite/CURSORS.md`の表の両方へ足す（食い違いは`test/core/CursorSpriteRules.list.test.js`が見つける）。
+ * 場面・ファイル名を足すときは、本表（または表B）と`asset/sprite/CURSORS.md`の表の両方へ足す（食い違いは`test/common/core/CursorSpriteRules.list.test.js`が見つける）。
  * @type {Readonly<Record<string, ReadonlyArray<string>>>}
  */
 const NON_DRAW_SCENE_SPRITES = Object.freeze({

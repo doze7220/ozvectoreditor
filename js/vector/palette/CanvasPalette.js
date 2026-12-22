@@ -154,7 +154,7 @@ const CANVAS_NAME_PROMPT = 'キャンバス名を入力してください';
 const LOADING_TEXT = '読み込み中…';
 
 /**
- * 一覧の1行。`js/edit/CanvasTreeRules.js`のtypedef`CanvasTreeRow`と同じ内容であり、形を変える場合は両方を揃えること。
+ * 一覧の1行。`js/common/edit/CanvasTreeRules.js`のtypedef`CanvasTreeRow`と同じ内容であり、形を変える場合は両方を揃えること。
  * @typedef {Object} CanvasTreeRow
  * @property {string} id 項目の識別子
  * @property {'folder'|'canvas'} kind 行の種類（一覧の行にプロジェクトは来ない）
@@ -170,7 +170,7 @@ const LOADING_TEXT = '読み込み中…';
  */
 
 /**
- * キャンバスの一覧の管理の知らせ。`js/edit/CanvasLibrary.js`のtypedef`TreeNotice`と同じ内容であり、形を変える場合は両方を揃えること。
+ * キャンバスの一覧の管理の知らせ。`js/common/edit/CanvasLibrary.js`のtypedef`TreeNotice`と同じ内容であり、形を変える場合は両方を揃えること。
  * @typedef {Object} TreeNotice
  * @property {'canvasNameTaken'|'folderNameTaken'|'projectNameTaken'|'moveCanvasNameTaken'|'moveFolderNameTaken'} kind 知らせの種類
  * @property {string} name 文言に入れる名前
@@ -178,7 +178,7 @@ const LOADING_TEXT = '読み込み中…';
 
 /**
  * キャンバス一覧の管理の状態（`CanvasLibrary.getState()`の戻り値）。
- * `js/edit/CanvasLibrary.js`のtypedef`CanvasLibraryState`と同じ内容であり、形を変える場合は両方を揃えること。
+ * `js/common/edit/CanvasLibrary.js`のtypedef`CanvasLibraryState`と同じ内容であり、形を変える場合は両方を揃えること。
  * 本クラスが直接読むのは`loading`・`project`・`rows`・`issue`・`treeNotice`・`fileNotice`のみ（`busy`・`canManage`は注入の`isManageLocked`が読む。`render`の引数は`CanvasPaletteState`）。
  * @typedef {Object} CanvasLibraryState
  * @property {boolean} loading 起動時の読み込み中か
@@ -197,7 +197,7 @@ const LOADING_TEXT = '読み込み中…';
  */
 
 /**
- * ファイル操作の通知。`js/edit/CanvasFileOperations.js`のtypedef`FileNotice`と同じ内容であり、形を変える場合は両方を揃えること。
+ * ファイル操作の通知。`js/common/edit/CanvasFileOperations.js`のtypedef`FileNotice`と同じ内容であり、形を変える場合は両方を揃えること。
  * @typedef {Object} FileNotice
  * @property {'readFailed'|'partialRead'|'noShapes'|'spriteExportFailed'|'pngExportFailed'|'underlayReadFailed'|'underlaySaveFailed'|'savedDataEraseFailed'|'zipExportFailed'|'zipIncomplete'|'characterVersionUnsupported'|'characterUnavailable'|'characterOpenFailed'|'characterNotImportable'} kind 通知の種類
  * @property {string|null} fileName 対象のファイル名（出力（zipを含む）の失敗・下絵・保存データの消去の通知は`null`。キャラクターのファイルの4つの通知は持つ）
@@ -214,7 +214,7 @@ const LOADING_TEXT = '読み込み中…';
  */
 
 /**
- * 名前の押下の記録（ダブルクリックの見分けに使う）。`js/core/DoublePressRules.js`のtypedef`PressRecord`と同じ内容であり、形を変える場合は両方を揃えること。
+ * 名前の押下の記録（ダブルクリックの見分けに使う）。`js/common/core/DoublePressRules.js`のtypedef`PressRecord`と同じ内容であり、形を変える場合は両方を揃えること。
  * @typedef {Object} PressRecord
  * @property {string} id 押した物の識別子（一覧の行の識別子か、プロジェクトの識別子）
  * @property {number} time 押下の`event.timeStamp`（ミリ秒）

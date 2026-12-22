@@ -58,7 +58,7 @@ import { isFreehandTool, resolveFreehandFitLengths, buildFreehandPath, buildFree
  * `main.js`が生成して`InputTracker`へ注入する（`InputTracker`は注入されたものを呼ぶだけ）。
  *
  * 依存の制約:
- *   - importは`../shapes/EndpointSnapRules.js`・`../shapes/PathJoinRules.js`・`../shapes/VertexSnapRules.js`・`../shapes/DrawnLinePressRules.js`・`../shapes/FreehandRules.js`のみ（`edit/`の例外）。
+ *   - importは`../shapes/EndpointSnapRules.js`・`../../common/shapes/PathJoinRules.js`・`../shapes/VertexSnapRules.js`・`../../common/shapes/DrawnLinePressRules.js`・`../../common/shapes/FreehandRules.js`のみ（`edit/`の例外）。
  *     VectorModel・HistoryManagerはimportせず、インスタンスを注入で受け取る。`model`は`getShapes`（変えられなくなった図形の判定だけ）・`getEditableShapes`・`getDraftShape`・`cancelDraft`・`replaceShape`・`replaceDraft`・`commitDraft`・`setSelection`（終えた結果の線を選ぶ）・`startDraft`（フリーハンドの確定の前の仮の作成途中の図形だけ）のみ使う（`updateDraft`は使わない）。
  *   - InputTrackerには依存しない。DOMに触れない。
  *   - 省ける注入`applyNewShapeFillGradient(shapeId)`は、`#commitDrawnShape`が`commitDraft`の直後・`commitEdit`の前に確定した図形のidで1回呼ぶ（`main.js`が`ShapeStyleEditor.applyNewShapeFillGradient`をつなぐ。今の塗りのグラデーションの置き方はここでは知らない）。

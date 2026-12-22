@@ -10,7 +10,7 @@ import { JOIN_TOLERANCE_SCREEN_PX, planJoin } from '../../common/shapes/PathJoin
  * 押せる見た目（`canJoin()`が真）なら必ず`join()`が計画を作って結合し、計画を作れないなら押せない（同じ`planJoin`の入口）。
  *
  * 依存の制約:
- *   - importは`../shapes/PathJoinRules.js`のみ（`edit/`の例外）。VectorModel・HistoryManagerはimportせず、インスタンスを注入で受け取る。
+ *   - importは`../../common/shapes/PathJoinRules.js`のみ（`edit/`の例外）。VectorModel・HistoryManagerはimportせず、インスタンスを注入で受け取る。
  *   - InputTrackerには依存しない。DOMに触れない。
  *   - 図形種別の分岐・図形固有のプロパティ名・idの形式・操作モードの知識を持たない（読むのは共通プロパティ`id`のみ）。
  *   - `try/catch`を持たない。

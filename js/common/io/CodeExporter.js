@@ -40,13 +40,13 @@ const HEADER_COMMENT = [
  * 線の位置（`element.strokePosition`が`'inside'`・`'outside'`以外は中央）の描き分けは`strokeOutline`にあり、`shapes/StrokePosition.js`の`strokeCurrentPath`・`core/CompoundPathRenderer.js`の`drawCompoundPath`と命令をそろえる。
  * 保守上の注意: 内容は、描画要素の表（`SpriteSerializer.js`の`DrawElement`）の`kind`ごとの形・描き方（塗りの規則を含む）と、
  * `shapes/`の各図形の`draw`（描画命令・引数・順序）に揃えること。図形の`toDrawElement`・`draw`・このテキストのどれかを変えたら、残りとテストを揃える。
- * 変更したら`test/io/CodeExporter.test.js`の見た目の一致のテストを確認する。
+ * 変更したら`test/common/io/CodeExporter.test.js`の見た目の一致のテストを確認する。
  * このテキストの中で`import`・テンプレート文字列・実行環境の外部の名前（`window`・`document`等）を使わない。
  * 例外は`OffscreenCanvas`だけで、`typeof OffscreenCanvas === 'function'`で有無を確かめてから使う（不透明度の画面外のキャンバスを、描き先のキャンバスから文書をたどれない環境（Worker・`OffscreenCanvas`の描き先など）でも作るため。無い環境で参照しても`ReferenceError`にならず落とし方へ進むよう`typeof`で確かめる）。
  * 画面外のキャンバスは引数の`ctx`からたどる`ctx.canvas.ownerDocument.createElement`で作り、グローバルの`document`は使わない。ECMAScriptの組み込み（`Math`・`Number`・`Array`・`Object`）は外部の名前に当たらない。
- * 不透明度の描き方（`resolveOpacity`・`readLayerBounds`・`createLayerCanvas`・`drawWithOpacity`）は`core/OpacityLayerRenderer.js`の`drawWithOpacity`に合わせた写し（正本はエディタ側）。余白`LAYER_MARGIN`はこのテキストの前に別途埋め込まれる（`OPACITY_LAYER_MARGIN_PX`の値）。変えるときは`test/io/CodeExporter.opacity.test.js`の一致テストを確認する。
- * `group`要素（不透明度が100%未満のフォルダ。中の要素を`elements`に入れ子で持つ）は`drawElements`・`drawElement`が`drawWithOpacity`の写しの入れ子で描く。エディタ側は`core/DrawUnitRenderer.js`の`drawUnit`と命令の並びをそろえる。変えるときは`test/io/CodeExporter.folderOpacity.test.js`の一致テストを確認する。
- * `clip`要素（効いている切り抜きのフォルダ。`base`・`outlines`・`elements`）は`drawClip`が、`base`をそのまま描いてから`outlines`（`evenodd`）の内側だけに`elements`を`save`→`clip`→`restore`の間だけ掛けて描き、`clip`を残さない。エディタ側は`core/DrawUnitRenderer.js`の`drawUnit`の`clip`の単位と命令の並びをそろえる。変えるときは`test/io/CodeExporter.clip.test.js`の一致テストを確認する。
+ * 不透明度の描き方（`resolveOpacity`・`readLayerBounds`・`createLayerCanvas`・`drawWithOpacity`）は`core/OpacityLayerRenderer.js`の`drawWithOpacity`に合わせた写し（正本はエディタ側）。余白`LAYER_MARGIN`はこのテキストの前に別途埋め込まれる（`OPACITY_LAYER_MARGIN_PX`の値）。変えるときは`test/common/io/CodeExporter.opacity.test.js`の一致テストを確認する。
+ * `group`要素（不透明度が100%未満のフォルダ。中の要素を`elements`に入れ子で持つ）は`drawElements`・`drawElement`が`drawWithOpacity`の写しの入れ子で描く。エディタ側は`core/DrawUnitRenderer.js`の`drawUnit`と命令の並びをそろえる。変えるときは`test/common/io/CodeExporter.folderOpacity.test.js`の一致テストを確認する。
+ * `clip`要素（効いている切り抜きのフォルダ。`base`・`outlines`・`elements`）は`drawClip`が、`base`をそのまま描いてから`outlines`（`evenodd`）の内側だけに`elements`を`save`→`clip`→`restore`の間だけ掛けて描き、`clip`を残さない。エディタ側は`core/DrawUnitRenderer.js`の`drawUnit`の`clip`の単位と命令の並びをそろえる。変えるときは`test/common/io/CodeExporter.clip.test.js`の一致テストを確認する。
  * 要素ごとの端・角は`strokeOutline`が設定し、中央の線の後は`butt`・`miter`へ戻す（`strokeCurrentPath`・`drawCompoundPath`と命令をそろえる）。
  * `draw(ctx)`の最初に明示して設定するのは線の設定（`lineCap`・`lineJoin`・`miterLimit`・`setLineDash`）だけである。
  * エディタの図形の線が既定値で描かれているため、ゲーム側の`ctx`の値に左右されないよう明示する。
@@ -394,7 +394,7 @@ const DRAW_SOURCE = [
     ' * outlines が空でない配列で全輪郭がオブジェクトかつ canTrace が true のときだけ、ctx.save() → ctx.beginPath() → traceOutlines → ctx.clip(\'evenodd\') → drawElements(elements) → ctx.restore() の順で',
     ' * 輪郭の内側（evenodd）だけに elements を描く。輪郭が読めなければ base だけ描く。elements が配列でなければ drawElements は何もしない（save〜restore だけ行う）。',
     ' * clip は save〜restore の間だけ掛け、描いた後に残さない。opacity は持たず無視する（resolveOpacity は100）。',
-    ' * 命令の並びはエディタの core/DrawUnitRenderer.js の drawUnit の clip の単位とそろえる（一致テストは test/io/CodeExporter.clip.test.js）。',
+    ' * 命令の並びはエディタの core/DrawUnitRenderer.js の drawUnit の clip の単位とそろえる（一致テストは test/common/io/CodeExporter.clip.test.js）。',
     ' * @param {CanvasRenderingContext2D} ctx - 描画先の2Dコンテキスト',
     ' * @param {Object} element - clip の描画要素',
     ' */',
@@ -528,7 +528,7 @@ const DRAW_SOURCE = [
     '',
     '/**',
     ' * 描く物を、不透明度（%）をかけてまとめて薄く描く。線と塗りの重なりを含めて1枚の絵として薄くする。',
-    ' * js/core/OpacityLayerRenderer.js の drawWithOpacity に合わせる写し（正本はエディタ側。一致テストで確かめる）。',
+    ' * js/common/core/OpacityLayerRenderer.js の drawWithOpacity に合わせる写し（正本はエディタ側。一致テストで確かめる）。',
     ' * 決まりの要約:',
     ' * 1. opacity が数で opacity < 100 でなければ drawContent(ctx) だけ呼ぶ（save・globalAlpha を足さない）。',
     ' * 2. opacity <= 0 なら何も描かない。',

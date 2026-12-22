@@ -8,7 +8,7 @@ import { applyItemRename } from '../../common/core/ItemAttributeRules.js';
  * 名前を変える1件の編集操作を行うクラス。
  *
  * 依存の制約:
- *   - importは`../core/ItemAttributeRules.js`の規則の関数のみ（`edit/`内の例外）。VectorModel・HistoryManagerはimportせず、インスタンスを注入で受け取る。
+ *   - importは`../../common/core/ItemAttributeRules.js`の規則の関数のみ（`edit/`内の例外）。VectorModel・HistoryManagerはimportせず、インスタンスを注入で受け取る。
  *   - `model`は`getItems`・`renameItem`だけを使う。
  *   - 図形種別の分岐・操作モードの知識を持たない。DOMに触れない。`try/catch`を持たない。
  *   - 名前の整え方（長さを含む）は`ItemAttributeRules`の規則に任せる。選択の変更は扱わない（一覧での選択は本クラスを通らず、記録しない）。

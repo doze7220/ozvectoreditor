@@ -376,7 +376,7 @@ export function buildJoinedPath(a, b, tolerance) {
  * `merge`のとき除くのはBの端点だけで、その端点につながっていた区間（`bChain.kinds`の先頭／末尾）は残ったAの端点につながる区間として種類を保つ。
  * 除いたBの端点の側の引っ張る点は動かさない（Bの区間が曲がり方を持つ区間で2つの端点が`tolerance`以内で離れていた場合だけ、その差の分Bの区間の端が動いて端の近くの形が変わる。完全に重なっていれば元のまま）。
  * 結合後に頂点を動かしたときの引っ張る点のふるまいは、`Path`クラスのJSDocにある（`setVertex`・`translate`）。
- * 頂点の並べ方・まとめ方はここだけに置くため、規則を変えると`buildJoinedPath`・`buildJoinedPathAt`・`buildExtendedPath`が同時に変わる。変えるときは`test/shapes/PathJoinRules.test.js`の全ケースで確かめる。
+ * 頂点の並べ方・まとめ方はここだけに置くため、規則を変えると`buildJoinedPath`・`buildJoinedPathAt`・`buildExtendedPath`が同時に変わる。変えるときは`test/common/shapes/PathJoinRules.test.js`の全ケースで確かめる。
  * 離れているとき（`merge`が偽）はAの区間とBの区間の間に間を埋める区間`gapSegmentKind`を1つ入れる。
  * 線の位置は渡さない（結果は開いた線で、開いた線は線の位置を選べない）。
  * 線の端・角は基準の線Aの値を受け継ぐ（`strokeCapJoinEntry`。Bの値は使わない）。

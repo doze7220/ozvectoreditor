@@ -14,7 +14,7 @@ import { normalizeName, suggestNumberedName } from '../../common/edit/CanvasName
 
 /**
  * 自動保存の待ち時間（ミリ秒）。最後の中身の変化（`updateOpenDocument`）からこの時間が経ったら1回保存する。
- * キャンバスの自動保存と同じ値にそろえる。キャンバス側は `js/edit/CanvasLibrary.js` の `AUTOSAVE_DELAY_MS`（`export` していない）。
+ * キャンバスの自動保存と同じ値にそろえる。キャンバス側は `js/common/edit/CanvasLibrary.js` の `AUTOSAVE_DELAY_MS`（`export` していない）。
  * どちらかを変えるときは両方を変える。
  * @type {number}
  */

@@ -17,7 +17,7 @@
 *   使えないファイル（`draw` が無い・`bounds` が読めない（`cursor-scale`・`cursor-rotate` は見ない）・描く途中で失敗する・32×32 の中に何も描かれない）は、置いていないのと同じに扱う。開発者ツールのコンソールに警告（ファイル名）が1行出る。カーソルが見えなくなることはない。
 *   次の場面は、複数のツールにまたがる・向きや別のツールの意味を持つので、そのツールの絵へは落とさず、今の形のままになる：拡大縮小（`cursor-scale`）・回転（`cursor-rotate`）・パン（`cursor-pan`・`cursor-panning`）・スポイトの待ち受け中（`cursor-eyedropper`）。塗りつぶしの `Alt` は `cursor-eyedropper` へ落ちる。
 *   ペン・曲線ツールの「終える」の絵は、点を打った直後には出ず、最後の点から一度離れてまたその点の上へ来たときだけ出る（それまでは「描く」の絵）。
-*   場面やファイル名を足すときに直す所：`js/core/CursorSceneRules.js` の `CURSOR_SCENE` の JSDoc に手順がある（場面の一覧・`CursorShapeRules` の表・`CursorSpriteRules` の表・この表）。
+*   場面やファイル名を足すときに直す所：`js/common/core/CursorSceneRules.js` の `CURSOR_SCENE` の JSDoc に手順がある（場面の一覧・`CursorShapeRules` の表・`CursorSpriteRules` の表・この表）。
 
 ## ファイル名の一覧
 「無いとき」は、その絵が無いときに次に探す絵。「今の形」は今のカーソルのまま。
@@ -78,4 +78,4 @@
 
 `unknown` と、一覧に無い組は今の形のまま。
 
-この表のファイル名とコードの中の対応（`js/core/CursorSpriteRules.js`）がずれると、自動テスト（`test/core/CursorSpriteRules.list.test.js`）が失敗する。ファイル名を足す・名前を変えるときは、`CursorSpriteRules` の表とこの表の両方を直す。
+この表のファイル名とコードの中の対応（`js/common/core/CursorSpriteRules.js`）がずれると、自動テスト（`test/common/core/CursorSpriteRules.list.test.js`）が失敗する。ファイル名を足す・名前を変えるときは、`CursorSpriteRules` の表とこの表の両方を直す。

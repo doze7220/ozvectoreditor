@@ -55,7 +55,7 @@ const STROKE_POSITION_VALUES = Object.freeze([
  * 外側の線の`clip`に足す四角の半分の幅（ワールド座標）。
  * 四角は線で描かないので見えない。図形と線がこの範囲の外へ出ると外側の線が欠ける。
  * `core/CompoundPathRenderer.js`の`OUTSIDE_STROKE_CLIP_EXTENT`（書き出したJSへ埋め込む値）と同じ値であるべき
- * 別の定義（`shapes/`と`core/`は互いをimportできない）。ずれると`test/io/CodeExporter.test.js`の一致テストが落ちる。
+ * 別の定義（`shapes/`と`core/`は互いをimportできない）。ずれると`test/common/io/CodeExporter.test.js`の一致テストが落ちる。
  * @type {number}
  */
 const OUTSIDE_STROKE_CLIP_EXTENT = 1e6;

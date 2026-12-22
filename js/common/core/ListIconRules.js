@@ -5,7 +5,7 @@
 
 /**
  * 一覧のアイコンの正方形の一辺（CSSピクセル）。ワールド座標の (0, 0)〜(16, 16) が<canvas>の全体に重なる。
- * 元は index.html の `--list-icon-size`。値を変えるときは両方を直す（test/core/ListIconRules.list.test.js が突き合わせる）。
+ * 元は index.html の `--list-icon-size`。値を変えるときは両方を直す（test/common/core/ListIconRules.list.test.js が突き合わせる）。
  * @type {number}
  */
 export const LIST_ICON_SIZE = 16;
@@ -13,7 +13,7 @@ export const LIST_ICON_SIZE = 16;
 /**
  * 読みにいく一覧のアイコンのスプライトJSのファイル名（拡張子なし）の一覧。
  * どこに出るかは index.html の CSS の塊「一覧のアイコンの絵」が持つ（ここには書き写さない）。
- * 足すときに直す所：この一覧・index.html の CSS の塊・asset/sprite/ICONS.md の表（test/core/ListIconRules.list.test.js が突き合わせる）。
+ * 足すときに直す所：この一覧・index.html の CSS の塊・asset/sprite/ICONS.md の表（test/common/core/ListIconRules.list.test.js が突き合わせる）。
  * @type {ReadonlyArray<string>}
  */
 export const LIST_ICON_NAMES = Object.freeze([

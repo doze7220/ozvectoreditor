@@ -11,7 +11,7 @@ import { InputState, OperationMode, CharacterOperationMode } from './InputModes.
  * 1. ここへ1エントリを足す。
  * 2. `CursorShapeRules`の`SCENE_CURSORS`へ今の形（絵が無いときの形、絵の後ろの予備の形）を足す。
  * 3. `CursorSpriteRules`の表（作る場面以外は表A、作る場面は表B）へ、絵の候補のファイル名の並びを足す（絵を持たない場面は足さない）。
- * 4. 絵を足すなら、`asset/sprite/CURSORS.md`の表へファイル名を足す（`test/core/CursorSpriteRules.list.test.js`が表との食い違いを見つける）。
+ * 4. 絵を足すなら、`asset/sprite/CURSORS.md`の表へファイル名を足す（`test/common/core/CursorSpriteRules.list.test.js`が表との食い違いを見つける）。
  * 抜けは`CursorShapeRules`・`CursorSpriteRules`のテストが見つける。
  * @readonly
  * @enum {string}

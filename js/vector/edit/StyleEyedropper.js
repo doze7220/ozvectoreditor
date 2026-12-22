@@ -23,7 +23,7 @@ import { sampleStyleFromShape } from './StylePanelRules.js';
  *   - 待ち受けの変化（start・stop・取り込み）のたびに、onChangeで登録された関数へ通知する。
  *
  * 依存の制約:
- *   - importは ../core/CompoundPathRules.js の findCompoundOf（edit/ → core/ の状態を持たない規則）と、./StylePanelRules.js の sampleStyleFromShape（edit/内の例外）のみ。
+ *   - importは ../../common/core/CompoundPathRules.js の findCompoundOf（edit/ → core/ の状態を持たない規則）と、./StylePanelRules.js の sampleStyleFromShape（edit/内の例外）のみ。
  *   - modelはgetEditableShapes()だけ使う（隠れている図形・ロックされている図形は手本にならない）。複合パスは注入されたgetCompoundPathsで知る。
  *
  * 待ち受けを操作モードにしない理由:

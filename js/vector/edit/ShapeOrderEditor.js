@@ -1,5 +1,5 @@
 /**
- * 責務: 選んでいるまとまり（図形・フォルダ）の重なり順の変更（規則`./ShapeOrderRules.js`で求めた、兄弟の並びごとの並び）と、
+ * 責務: 選んでいるまとまり（図形・フォルダ）の重なり順の変更（規則`../../common/edit/ShapeOrderRules.js`で求めた、兄弟の並びごとの並び）と、
  * 行のドラッグでの出し入れ・並べ替え（`moveTo`）を、モデルへ反映する1件の編集操作を担う。DOMに触れない。
  */
 import { canReorderSelected, reorderSelected } from '../../common/edit/ShapeOrderRules.js';
@@ -18,7 +18,7 @@ import { moveItems } from '../../common/core/ItemPlaceRules.js';
  * 隠れている・ロックされているものにも働くのは、`GroupEditor`のまとめる・解除と`ItemRenameEditor`も同じである。
  *
  * 依存の制約:
- *   - importは`./ShapeOrderRules.js`（`edit/`内）と、`core/GroupTreeRules.js`・`core/GroupSelectionRules.js`・`core/ItemPlaceRules.js`（状態を持たない規則の関数。
+ *   - importは`../../common/edit/ShapeOrderRules.js`（`common/edit/`内）と、`core/GroupTreeRules.js`・`core/GroupSelectionRules.js`・`core/ItemPlaceRules.js`（状態を持たない規則の関数。
  *     `edit/ → core/`の例外）のみ。VectorModel・HistoryManagerはimportせず、インスタンスを注入で受け取る。
  *   - `model`は`getItems`・`isSelected`・`getSelectedGroupIds`・`rearrangeItems`だけを使う。
  *   - InputTrackerには依存しない。DOMに触れない。

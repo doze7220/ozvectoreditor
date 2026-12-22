@@ -8,7 +8,7 @@ import { collectTransferFiles } from '../core/UnderlayTransferRules.js';
 // 置き場所の理由：ブラウザのファイル系 API（DataTransferItem・FileSystemEntry）を扱うので、DOMを知らない edit/ には置かない。
 // 使い手は main.js（wiring/FileDropWiring へ captureDroppedItems を、edit/CanvasDropImporter へ readDroppedFolder を注入）。
 // instanceof を使わない理由：node --test でプレーンなオブジェクトの偽物で確かめるため。
-// import は core/UnderlayTransferRules の collectTransferFiles だけ（js/io/ -> js/core/ は自由）。
+// import は core/UnderlayTransferRules の collectTransferFiles だけ（js/common/io/ -> js/common/core/ は自由）。
 
 /**
  * 落としたフォルダ1つ（中身は未読。読むのは `readDroppedFolder`）。

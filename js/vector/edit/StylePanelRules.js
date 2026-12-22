@@ -20,14 +20,14 @@ const STROKE_POSITION_VALUES = Object.freeze(['inside', 'center', 'outside']);
 
 /**
  * 線の端の値（切り落とし・丸・四角）。`shapes/StrokeCapJoin.js`の`STROKE_CAP`の値に合わせる別の定義（`edit/`は`shapes/`をimportできない）。
- * 一致は`test/shapes/StrokeCapJoin.agreement.test.js`で確かめる。
+ * 一致は`test/common/shapes/StrokeCapJoin.agreement.test.js`で確かめる。
  * @type {ReadonlyArray<string>}
  */
 const STROKE_CAP_VALUES = Object.freeze(['butt', 'round', 'square']);
 
 /**
  * 線の角の値（とがった角・丸い角・面取り）。`shapes/StrokeCapJoin.js`の`STROKE_JOIN`の値に合わせる別の定義（`edit/`は`shapes/`をimportできない）。
- * 一致は`test/shapes/StrokeCapJoin.agreement.test.js`で確かめる。
+ * 一致は`test/common/shapes/StrokeCapJoin.agreement.test.js`で確かめる。
  * @type {ReadonlyArray<string>}
  */
 const STROKE_JOIN_VALUES = Object.freeze(['miter', 'round', 'bevel']);

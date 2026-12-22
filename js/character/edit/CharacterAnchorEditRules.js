@@ -5,7 +5,7 @@
 
 /*
  * 置き場所の理由。
- * `edit/ → core/` は表の「出元だけ」に無いファイルでは import できないので、アンカーの並びを足す規則は `core/` ではなくここ（`edit/`）に置く。
+ * 表に `js/character/edit/ -> js/character/core/` の向きが無いから、`edit/ → core/` は import できない。そのためアンカーの並びを足す規則は `core/` ではなくここ（`edit/`）に置く。
  * 使うのは `CharacterAnchorEditor` だけ。アンカーの形（`id`・`name`・`parentId`・`x`・`y`・`angle`）の持ち主は `io/CharacterSerializer` の `CharacterAnchor`
  * （表の都合で型参照せず、読む項目だけを各関数に書く）。
  */

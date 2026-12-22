@@ -23,7 +23,7 @@ import { drawWithOpacity } from './OpacityLayerRenderer.js';
  * - 知らない`kind`は何もしない。
  * 不透明度が100%のフォルダは描く単位にならない（`CompoundPathRules.buildDrawUnits`）ので、フォルダの無い絵の命令の並びは今と同じ。
  * 命令の並びは`io/CodeExporter.js`の`DRAW_SOURCE`の`drawElements`・`drawElement`とそろえる
- * （変えるときは一致テスト`test/io/CodeExporter.folderOpacity.test.js`を確かめる。`clip`の単位は`drawClip`とそろえ、一致テスト`test/io/CodeExporter.clip.test.js`を確かめる）。
+ * （変えるときは一致テスト`test/common/io/CodeExporter.folderOpacity.test.js`を確かめる。`clip`の単位は`drawClip`とそろえ、一致テスト`test/common/io/CodeExporter.clip.test.js`を確かめる）。
  * ホバーの強調・アウトライン表示・ハンドルは描かない（`CanvasManager`が描く）。状態・`VectorModel`を持たず、引数だけから描く。
  * @param {CanvasRenderingContext2D} ctx - 描画先の2Dコンテキスト（描画変換は設定済み）
  * @param {Object} unit - 描く単位（`CompoundPathRules`の`DrawUnit`）

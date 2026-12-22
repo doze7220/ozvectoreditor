@@ -106,4 +106,4 @@
 | `list-folder-compound` | 行の頭の絵：複合パスのフォルダ | 青いフォルダの絵 |
 | `list-folder-clip` | 行の頭の絵：切り抜きのフォルダ | 緑のフォルダの絵 |
 
-足す・名前を変えるときは、`js/core/ListIconRules.js` の `LIST_ICON_NAMES`・`index.html` の CSS の塊「一覧のアイコンの絵」・この表の3つを直す（テストが突き合わせる）。
+足す・名前を変えるときは、`js/common/core/ListIconRules.js` の `LIST_ICON_NAMES`・`index.html` の CSS の塊「一覧のアイコンの絵」・この表の3つを直す（テストが突き合わせる）。

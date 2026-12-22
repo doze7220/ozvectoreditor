@@ -1065,7 +1065,7 @@ export class InputTracker {
          * 当たり判定（図形本体のhitTest・ハンドルのhitTestHandle共通）の許容誤差。
          * 画面上（スクリーン座標）のピクセル単位。当たり判定時は#getWorldHitTolerance()で
          * ワールド換算して渡す（表示倍率によらず画面上で一定の判定幅になる）。
-         * 値は線の結合の許容距離（js/shapes/PathJoinRules.jsのJOIN_TOLERANCE_SCREEN_PX）と同じ5pxだが、別の定義（片方を変えても他方は変わらない）。
+         * 値は線の結合の許容距離（js/common/shapes/PathJoinRules.jsのJOIN_TOLERANCE_SCREEN_PX）と同じ5pxだが、別の定義（片方を変えても他方は変わらない）。
          * @type {number}
          */
         this.hitTolerance = 5;
@@ -2743,7 +2743,7 @@ export class InputTracker {
      * Shift＋選んでいない点・Altの押下（点のドラッグにならない）のときも切り替わらない。修飾キーはここでは見ない。
      * 計算・判定・履歴の記録は持たない（切り替えられるか・切り替えた形・取り消し1件の記録は補助の実体の側）。切り替えた後に#updateCursorは呼ばない（カーソルの形は点の上のままで変わらない）。
      * InputTrackerの単体テストは無く、dblclickの購読・本メソッド・deleteSelectionOrVertices・canDeleteSelectionOrVerticesはnode --testで確かめられない
-     * （規則はtest/core/VertexEditRules.test.js、編集の手順はtest/edit/PathVertexEditor*.test.js）。ブラウザのダブルクリックの判定（間隔・位置）と
+     * （規則はtest/vector/core/VertexEditRules.test.js、編集の手順はtest/vector/edit/PathVertexEditor*.test.js）。ブラウザのダブルクリックの判定（間隔・位置）と
      * メニューの「削除」の押せない見た目はテストプレイで確かめる範囲。
      * 1回目と2回目で今働くツールが違えば、今働くツールが選択の押下は`vertex`がnullなので切り替わらない（VertexEditRulesの判定は変えない）。
      * @param {MouseEvent} event

@@ -37,7 +37,7 @@ const CHARACTER_MODULE_FORMAT = 'oz-vector-editor-character-module';
  * パーツの値のキーを足すとき・変換の値を足すときにここで直す所:
  *   - データのキー: `CharacterModuleExporter.#toDataPart`（キーを書く所。足したキーを書くか決める）と`#fromDataPart`（キーを読む所）。両方を直す。
  *   - 描く・置く変換に効く値なら、描く/外枠のテキスト（`BODY_SOURCE`）の`draw`（`translate`→`rotate`→`scale`の並び）と`computeBounds`（四隅を写す式）も直す。
- *     この2つは`core/CharacterPartRules`の`computePartTransform`・`transformPartBounds`の写しなので、`test/io/CharacterModuleExporter.import.test.js`の一致テストを確認する。
+ *     この2つは`core/CharacterPartRules`の`computePartTransform`・`transformPartBounds`の写しなので、`test/character/io/CharacterModuleExporter.import.test.js`の一致テストを確認する。
  * @type {number}
  */
 const CHARACTER_MODULE_FORMAT_VERSION = 1;
@@ -87,7 +87,7 @@ const SPRITES_COMMENT = "/** パーツを描くスプライト（parts の sprit
  * `characterData.parts`と`SPRITES`を読み、`this`を使わない（`const { draw } = character`でも動く）。
  * 保守上の注意: `draw`の変換の掛け方（`translate`→`rotate`→`scale`）と`computeBounds`の式（四隅を写す式）は、
  * `core/CharacterPartRules.js`の`computePartTransform`・`transformPartBounds`と同じ変換の写し（正本はエディタ側）。
- * 変えるときは`test/io/CharacterModuleExporter.import.test.js`の一致テストを確認する。
+ * 変えるときは`test/character/io/CharacterModuleExporter.import.test.js`の一致テストを確認する。
  * このテキストの中で`import`（先頭の行を除く）・テンプレート文字列・実行環境の外部の名前（`window`・`document`等）・`??`・`?.`を使わない
  * （ECMAScriptの組み込みの`Math`・`Number`は使ってよい）。
  * @type {string}

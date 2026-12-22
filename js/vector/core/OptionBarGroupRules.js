@@ -41,7 +41,7 @@ export const OPTION_BAR_GROUP_KEYS = Object.freeze(['style', 'freehand', 'positi
  * ツールごとに出すまとまりを足す手順:
  * - まとまりを足すとき: `OPTION_BAR_GROUP_KEYS`へ左からの並びの位置にキーを足し、typedef`OptionBarGroupVisibility`へ足し、
  *   `GROUPS_BY_TOOL`・`SHAPE_TOOL_GROUPS`のうち出すツールの配列へ足し、テストの期待の表へ足す。
- *   `index.html`・`palette/`・`main.js`に足す所は、`index.html`の`.toolbar-group`の直前のCSSのコメントにある。
+ *   `index.html`・`js/vector/palette/`・`main.js`に足す所は、`index.html`の`.toolbar-group`の直前のCSSのコメントにある。
  * - ツールを足すとき: 図形のツールは`SHAPE_TYPES`から自動でスタイルだけを出す。図形以外のツールを`TOOL_IDS`へ足したら、
  *   `GROUPS_BY_TOOL`へ1エントリを足す（足さなければどのまとまりも出ない）。
  *

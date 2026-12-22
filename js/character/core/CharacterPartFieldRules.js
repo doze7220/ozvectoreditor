@@ -4,7 +4,7 @@
  */
 
 /*
- * 置き場所の理由: ベクターエディタの欄の規則は `edit/` にあるが、`edit/ -> core/` の import は表の「出元だけ」の列挙に無い新しいファイルではできない。
+ * 置き場所の理由: ベクターエディタの欄の規則は `edit/` にあるが、表に `js/character/edit/ -> js/character/core/` の向きが無いから、`edit/ -> core/` の import はできない。
  * 値の範囲（`CharacterPartValueRules`）も `core/` にあるので、`core/ -> core/` で許される `core/` に置く。
  */
 

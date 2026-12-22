@@ -5,7 +5,7 @@
  */
 
 /**
- * 項目の定義。`js/core/MenuItemRules.js`のtypedef`MenuItemDefinition`のうち、本クラスが読む値だけ。
+ * 項目の定義。`js/common/core/MenuItemRules.js`のtypedef`MenuItemDefinition`のうち、本クラスが読む値だけ。
  * @typedef {Object} MenuBarItem
  * @property {'item'} kind 項目であること
  * @property {string} id 項目のid
@@ -21,7 +21,7 @@
  */
 
 /**
- * メニューの定義。`js/core/MenuItemRules.js`のtypedef`MenuDefinition`と同じ形であり、形を変える場合は両方を揃えること。
+ * メニューの定義。`js/common/core/MenuItemRules.js`のtypedef`MenuDefinition`と同じ形であり、形を変える場合は両方を揃えること。
  * @typedef {Object} MenuBarMenu
  * @property {string} id メニューのid
  * @property {string} label メニューの名前

@@ -1,6 +1,6 @@
 /**
  * 責務: スプライトのJS（`source` のあるもの・無いもの）のファイルを、エディタの「開く」と同じ規則で読み、読めなかった要素の位置と理由を出力する開発用の検査スクリプト。
- * node: の組み込みモジュールと `js/io/FileContentReader.js` だけを import し、ファイルは読むだけで書き換えない。
+ * node: の組み込みモジュールと `js/common/io/FileContentReader.js` だけを import し、ファイルは読むだけで書き換えない。
  */
 
 /**

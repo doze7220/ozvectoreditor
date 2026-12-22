@@ -24,7 +24,7 @@
  * 白・黒以外の背景・図形の色を背景に合わせて変えること・ダークモード（定規・バー・ウィンドウの配色の切り替え）は持たない。
  * 隠す対象は左右のパネルと?devの確認用ウィンドウで、`floatWindowsVisible`・`isFloatWindowsVisible`・`setFloatWindowsVisible`・`toggleFloatWindows` の名前は
  * `KeyboardShortcuts` のアクション名・`DisplayWiring` の `#syncFloatWindowVisibility`・CSS のクラス `float-windows-hidden` と対になっている。
- * これらの名前とスナップショットのキーは `test/core/DisplayState.test.js` が確かめているので、名前を変えるときはそのテストの確かめる名前も一緒に変える。
+ * これらの名前とスナップショットのキーは `test/common/core/DisplayState.test.js` が確かめているので、名前を変えるときはそのテストの確かめる名前も一緒に変える。
  */
 export class DisplayState {
     /**
