@@ -8,8 +8,8 @@ import { CanvasManager } from './common/core/CanvasManager.js';
 import { RulerRenderer } from './common/core/RulerRenderer.js';
 import { CanvasCursorTracker } from './common/core/CanvasCursorTracker.js';
 import { OperationMode } from './common/core/InputModes.js';
-import { InputTracker, hasCtrlModifier } from './vector/core/InputTracker.js';
-import { WHEEL_ZOOM_STEP } from './common/core/CanvasInputRules.js';
+import { InputTracker } from './vector/core/InputTracker.js';
+import { WHEEL_ZOOM_STEP, hasCtrlModifier, HIT_TOLERANCE_SCREEN_PX, PASTE_OFFSET_STEP } from './common/core/CanvasInputRules.js';
 import { formatZoomReadout } from './common/core/StatusReadoutRules.js';
 import { ModifierKeyTracker } from './vector/core/ModifierKeyTracker.js';
 import { PointerRefreshScheduler } from './vector/core/PointerRefreshScheduler.js';
@@ -34,7 +34,7 @@ import { DevPanel } from './vector/palette/DevPanel.js';
 import { ShapeInserter } from './vector/edit/ShapeInserter.js';
 import { PathJoiner } from './vector/edit/PathJoiner.js';
 import { EndpointSnapper } from './vector/edit/EndpointSnapper.js';
-import { ClipboardController, PASTE_OFFSET_STEP } from './vector/edit/ClipboardController.js';
+import { ClipboardController } from './vector/edit/ClipboardController.js';
 import { SnapshotAdapter } from './vector/edit/SnapshotAdapter.js';
 import { CanvasStorage } from './common/io/CanvasStorage.js';
 import { CanvasLibrary } from './common/edit/CanvasLibrary.js';
@@ -1930,7 +1930,7 @@ document.addEventListener('DOMContentLoaded', () => {
         selection: characterPartSelection,
         resolveArt: (id) => canvasArtCache.resolve(id),
         getUnitSnapStep: () => unitSnapSettings.getActiveStep(),
-        hitTolerancePx: inputTracker.hitTolerance,
+        hitTolerancePx: HIT_TOLERANCE_SCREEN_PX,
         getSelectedCharacterAnchor: () => characterAnchorEditor.getSelectedCharacterAnchor(),
         placeCharacterAnchor: (placement) => characterAnchorEditor.placeCharacterAnchor(placement)
     });
@@ -1942,14 +1942,14 @@ document.addEventListener('DOMContentLoaded', () => {
         isCharacterAnchorLinksVisible: () => displayState.isCharacterAnchorLinksVisible(),
         resolveArt: (id) => canvasArtCache.resolve(id),
         getUnitSnapStep: () => unitSnapSettings.getActiveStep(),
-        hitTolerancePx: inputTracker.hitTolerance
+        hitTolerancePx: HIT_TOLERANCE_SCREEN_PX
     });
     const characterInputTracker = new CharacterInputTracker(characterCanvas, characterViewTransform, {
         isActive: () => editorModeState.isCharacter(),
         resolveCursorValue: (scene, baseCursor) => cursorSpriteWiring.resolveCursor(scene, baseCursor),
         getParts: () => characterPartEditor.getParts(),
         resolveArt: (id) => canvasArtCache.resolve(id),
-        hitTolerancePx: inputTracker.hitTolerance,
+        hitTolerancePx: HIT_TOLERANCE_SCREEN_PX,
         onPartDoublePress: (hit) => { void characterCanvasLink.openFromPart(hit); },
         selection: characterPartSelection,
         getUnitSnapStep: () => unitSnapSettings.getActiveStep(),

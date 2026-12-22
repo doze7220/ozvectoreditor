@@ -5,7 +5,7 @@
  */
 
 import { DragTracker } from '../../common/core/DragTracker.js';
-import { resolveWheelZoomFactor, toCanvasScreenPoint, isPanPress } from '../../common/core/CanvasInputRules.js';
+import { resolveWheelZoomFactor, toCanvasScreenPoint, isPanPress, hasCtrlModifier, HIT_TOLERANCE_SCREEN_PX } from '../../common/core/CanvasInputRules.js';
 import { InputState, OperationMode, CANCELABLE_DRAG_STATES } from '../../common/core/InputModes.js';
 import { resolveEffectiveMode, dropsVertexSelection, startsWithSwapCtrl, keepsSwapCtrl, isSnapSuppressed, isReadoutSnapSuppressed } from '../../common/core/ModeSwapRules.js';
 import { isTextInputElement, isSpaceYieldedElement } from '../../common/core/FocusKeyYieldRules.js';
@@ -396,20 +396,6 @@ const NO_INPUT_ASSIST = Object.freeze({
         return true;
     },
 });
-
-/**
- * マウスイベントでCtrl（macOSの⌘を含む）が押されているかを読み取る。
- * 用途は、スナップの一時無効（Ctrlの間は丸めない）、吸い付き（結合する吸い付き・吸い付くだけ）の省略。
- * ただし選択・頂点の選択のドラッグでは、持ち替えに使ったCtrlを押し続けている間は止めない（本関数の値をModeSwapRules.isSnapSuppressedへ渡して決める。InputTrackerの#isDragSnapSuppressed）。
- * main.jsがCanvasCursorTracker・ModifierKeyTracker（keydown・keyupのイベントでも呼ばれる）などへ注入するためexportする（Ctrl（⌘を含む）の読み取りを二重に定義しないため）。
- * カーソルの場面に使うCtrlの読み取りで、ショートカットのCtrlはKeyboardShortcutsが別に読む。
- * 選択に足す・外す操作はCtrlではなくShift（event.shiftKey）で行う（macOSのCtrl＋クリックがブラウザの右クリックの扱いになる問題もこれで避ける）。
- * @param {MouseEvent} event
- * @returns {boolean} ctrlKeyまたはmetaKeyが真ならtrue
- */
-export function hasCtrlModifier(event) {
-    return Boolean(event.ctrlKey || event.metaKey);
-}
 
 /**
  * マウスイベントから、場面に使う修飾キー（Shift・Alt・Ctrl。Ctrlは⌘を含む＝hasCtrlModifier）の今の状態を新しいオブジェクトで読み取る。
@@ -1065,10 +1051,10 @@ export class InputTracker {
          * 当たり判定（図形本体のhitTest・ハンドルのhitTestHandle共通）の許容誤差。
          * 画面上（スクリーン座標）のピクセル単位。当たり判定時は#getWorldHitTolerance()で
          * ワールド換算して渡す（表示倍率によらず画面上で一定の判定幅になる）。
-         * 値は線の結合の許容距離（js/common/shapes/PathJoinRules.jsのJOIN_TOLERANCE_SCREEN_PX）と同じ5pxだが、別の定義（片方を変えても他方は変わらない）。
+         * 値はjs/common/core/CanvasInputRules.jsのHIT_TOLERANCE_SCREEN_PX。
          * @type {number}
          */
-        this.hitTolerance = 5;
+        this.hitTolerance = HIT_TOLERANCE_SCREEN_PX;
 
         // パン・左ドラッグの追従・終了検知（windowへのcapture購読）とblur時の中断はDragTrackerが担う
         // （キャンバスのmouseupは購読しない）。DragTrackerへはスクリーン座標の取得関数のみを渡す（一方向の依存）。

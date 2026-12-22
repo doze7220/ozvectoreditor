@@ -3,17 +3,11 @@
  * コピー・切り取り・貼り付け・同じ位置に貼り付け・複製（Alt+ドラッグの記録しない複製を含む）の手順を、フォルダの形を保ったまま担う。DOMに触れない。
  */
 import { DocumentSerializer } from '../../common/io/DocumentSerializer.js';
+import { PASTE_OFFSET_STEP } from '../../common/core/CanvasInputRules.js';
 import { pickItems, listGroupIds } from '../../common/core/GroupTreeRules.js';
 import { resolveSelectedUnitIds } from '../../common/core/GroupSelectionRules.js';
 import { resolvePastePlace, resolveDuplicatePlace } from '../../common/core/InsertTargetRules.js';
 import { resolveRemoval } from '../../common/core/RemovalRules.js';
-
-/**
- * 貼り付け・複製した図形を元の位置から右下（x・yとも正の方向）へずらす量の1段分（ワールド座標。倍率100%で画面上20px）。
- * 貼り付け・複製のずらし量の唯一の定義箇所。キャラクターエディタのパーツの複製も `main.js` がこの値を注入して使う。
- * @type {number}
- */
-export const PASTE_OFFSET_STEP = 20;
 
 /**
  * アプリ内部のクリップボードを保持し、コピー・切り取り・貼り付け・複製を行うクラス。

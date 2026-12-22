@@ -30,7 +30,7 @@ export function isDrawnLineTool(tool) {
 /**
  * 端点が「重なっている」とみなす距離（画面上のpx）。唯一の定義箇所。
  * ワールド座標への換算は呼び出し側が行い、規則の関数へ`tolerance`として渡す（`PathJoiner`・`EndpointSnapper`が使う）。
- * `InputTracker`の`hitTolerance`も同じ5pxだが別の定義で、どちらを変えても他方は変わらない。
+ * `CanvasInputRules.js`の`HIT_TOLERANCE_SCREEN_PX`（当たり判定の許容誤差）も同じ5pxだが別の定義で、どちらを変えても他方は変わらない。
  * @type {number}
  */
 export const JOIN_TOLERANCE_SCREEN_PX = 5;

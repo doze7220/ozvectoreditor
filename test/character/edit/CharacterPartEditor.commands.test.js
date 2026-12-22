@@ -8,7 +8,7 @@ import { CharacterLibrary } from '../../../js/character/edit/CharacterLibrary.js
 import { HistoryManager } from '../../../js/common/core/HistoryManager.js';
 import { CharacterPartSelection } from '../../../js/character/core/CharacterPartSelection.js';
 import { normalizeItemName } from '../../../js/common/core/ItemAttributeRules.js';
-import { PASTE_OFFSET_STEP } from '../../../js/vector/edit/ClipboardController.js';
+import { PASTE_OFFSET_STEP } from '../../../js/common/core/CanvasInputRules.js';
 import * as serializer from '../../../js/character/io/CharacterSerializer.js';
 import { releaseCharacterAnchors } from '../../../js/character/core/CharacterAnchorRules.js';
 import { toCanvasNameKey } from '../../../js/common/io/DocumentFileIO.js';

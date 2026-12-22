@@ -10,7 +10,7 @@ import * as serializer from '../../../js/character/io/CharacterSerializer.js';
 import { toCanvasNameKey } from '../../../js/common/io/DocumentFileIO.js';
 import { CharacterPartSelection } from '../../../js/character/core/CharacterPartSelection.js';
 import { normalizeItemName } from '../../../js/common/core/ItemAttributeRules.js';
-import { PASTE_OFFSET_STEP } from '../../../js/vector/edit/ClipboardController.js';
+import { PASTE_OFFSET_STEP } from '../../../js/common/core/CanvasInputRules.js';
 
 const PROJECTS = [{ id: 'p1', name: 'Game A' }];
 

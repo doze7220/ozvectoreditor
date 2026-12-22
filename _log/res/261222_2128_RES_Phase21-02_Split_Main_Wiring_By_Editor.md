@@ -351,7 +351,7 @@
 *   2章に、要件3の3つの値の行は足さない（資料の基準の「迷ったら挙げず」に従う。定義の場所はソースの JSDoc にある）。
 
 ## 3. タスクリスト
-*   [ ] タスク1: 両方のエディタが使う3つの値を共通へ移す（要件3）
+*   [x] タスク1: 両方のエディタが使う3つの値を共通へ移す（要件3）
     *   **監査** : あり（値の使い手を取り違えると、当たり・ずらし量が変わる）
     *   **対象ファイル** :
         *   `./js/common/core/CanvasInputRules.js` :（更新）
@@ -533,7 +533,11 @@
 
 ### タスク1: 両方のエディタが使う3つの値を共通へ移す
 *   **作業内容** :
-    *   （未着手）
+    *   `js/common/core/CanvasInputRules.js` へ `hasCtrlModifier`（JSDocごと）・`HIT_TOLERANCE_SCREEN_PX = 5`（新規）・`PASTE_OFFSET_STEP = 20` を置き、先頭の責務定義に3つを足した。`InputTracker`・`ClipboardController` は定義を消して import する（再 export はしない）。
+    *   `InputTracker` の `this.hitTolerance` は定数を入れる形にした。`main.js` がキャラクターエディタへ渡す3か所は `HIT_TOLERANCE_SCREEN_PX` にし、`hasCtrlModifier`・`PASTE_OFFSET_STEP` は `CanvasInputRules.js` から import する。
+    *   コメントは定義の場所の名前を直した（作業内容に挙げた各ファイル）。`hasCtrlModifier` の JSDoc の「main.jsが…へ注入するためexportする」は「InputTrackerが使うほか、main.jsが…へ注入する」にした。`InputTracker` の `hitTolerance` の「別の定義」の注記は、定数の JSDoc へ移した。
+    *   テストは、`CanvasInputRules.test.js` に `hasCtrlModifier` と2つの定数の確認を足し、`test/character/edit/` の8ファイルは `PASTE_OFFSET_STEP` の import 先だけを直した。
+    *   確認：`node --test` は8,167件すべて合格、`node tools/check-rules.js` は違反0件。古い import 元を指す所は `grep` で無し。購読・登録は動かしていない（表2に変化なし）。
 
 ### タスク2: キャラクターエディタのキーとメニューを組み立てのファイルへ移す
 *   **作業内容** :
@@ -592,6 +596,7 @@
     *   （未着手）
 
 ## 5. 懸念事項・要確認ポイント
+*   **タスク1（コメント）**：`js/common/core/CanvasInputRules.js` の `hasCtrlModifier`・`PASTE_OFFSET_STEP`・`WHEEL_ZOOM_STEP` の JSDoc は `main.js` を名指ししている。分けた後の呼び出し元に合わせる直しは、タスク11で見る。ブラウザでは、`Ctrl` での吸い付きの一時無効、当たり判定、複製・貼り付けのずれ（両方のエディタ）を見るのがよい。
 *   **`index.html` のコメントの直し（発注者が例外として認めた。2026-12-22）**：REQは `index.html` の変更を「今回やらないこと」にしているが、`main.js` を名指しするコメント（37行）のうち、分けた後に事実と違うようになるもの（色を読む所、オプションバーのまとまり・線の設定の欄を足す手順など）だけは、例外として直す（タスク14）。直すのはコメントの行だけで、要素・属性・CSS の宣言には触れない。タスク4〜13の間は、`index.html` の手順の書き足し先が古いまま残る。
 *   **型参照の検査がゆるむ**：表に `js/vector/ -> js/vector/core/ …`（`出元だけ:` 付き）の行を足すと、JSDoc の型参照には `出元だけ:` が当たらないため、`js/vector/` の中のどのファイルからの型参照も通るようになる（例：`palette/` → `core/`。写しで確かめた。`js/character/` も同じ）。実行時の import は今までどおり違反になる。REQの案の形どおりで、`tools/check-rules.js` は対象外なので変えない。監査で、新しい型参照の向きを目で見る。
 *   **REQに無い作業を足した（発注者が認めた。2026-12-22）**：`main.js` を名指しするソースのコメントの直し（タスク11〜13）を、今回の作業に含める。`js/` に250行あり、その多くが今回の移動で事実と違うようになる。コードは変えない。

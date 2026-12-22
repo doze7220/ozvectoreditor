@@ -3,7 +3,7 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { WHEEL_ZOOM_STEP, resolveWheelZoomFactor, toCanvasScreenPoint, isPanPress } from '../../../js/common/core/CanvasInputRules.js';
+import { WHEEL_ZOOM_STEP, resolveWheelZoomFactor, toCanvasScreenPoint, isPanPress, hasCtrlModifier, HIT_TOLERANCE_SCREEN_PX, PASTE_OFFSET_STEP } from '../../../js/common/core/CanvasInputRules.js';
 import { OperationMode } from '../../../js/common/core/InputModes.js';
 
 describe('resolveWheelZoomFactor', () => {
@@ -52,5 +52,20 @@ describe('isPanPress', () => {
 
     it('右ボタンなどは画面の移動でない', () => {
         assert.equal(isPanPress({ button: 2, isSpacePressed: true, mode: OperationMode.PAN }), false);
+    });
+});
+
+describe('hasCtrlModifier', () => {
+    it('ctrlKeyかmetaKeyが真なら真', () => {
+        assert.equal(hasCtrlModifier({ ctrlKey: true, metaKey: false }), true);
+        assert.equal(hasCtrlModifier({ ctrlKey: false, metaKey: true }), true);
+        assert.equal(hasCtrlModifier({ ctrlKey: false, metaKey: false }), false);
+    });
+});
+
+describe('定数', () => {
+    it('当たりの許容誤差は5px、ずらし量は20', () => {
+        assert.equal(HIT_TOLERANCE_SCREEN_PX, 5);
+        assert.equal(PASTE_OFFSET_STEP, 20);
     });
 });

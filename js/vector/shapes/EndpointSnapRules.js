@@ -9,7 +9,7 @@ import { isDrawnLineTool, isJoinableLine, canCloseByMergingEnds, canCloseDrawnLi
 /**
  * 端点へ吸い付く距離（画面上のpx）。唯一の定義箇所。
  * `PathJoinRules.JOIN_TOLERANCE_SCREEN_PX`（端点が重なっているとみなす距離）とは別の定数で、どちらを変えても他方は変わらない。
- * `InputTracker`の`hitTolerance`（当たり判定の許容誤差）・`CanvasManager`の表示の大きさの定数（吸い付きの表示`SNAP_INDICATOR_SIZE`・頂点のハンドル`VERTEX_HANDLE_SIZE`）ともそれぞれ別の定義で、どれを変えても他は変わらない。
+ * `CanvasInputRules.js`の`HIT_TOLERANCE_SCREEN_PX`（当たり判定の許容誤差）・`CanvasManager`の表示の大きさの定数（吸い付きの表示`SNAP_INDICATOR_SIZE`・頂点のハンドル`VERTEX_HANDLE_SIZE`）ともそれぞれ別の定義で、どれを変えても他は変わらない。
  * ワールド座標への換算は呼び出し側（`EndpointSnapper`）が行い、`findSnapTarget`へ`tolerance`として渡す。
  * @type {number}
  */

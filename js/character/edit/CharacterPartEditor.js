@@ -96,7 +96,7 @@ export class CharacterPartEditor {
     #normalizeName;
 
     /**
-     * 複製のずらし量（`ClipboardController` の `PASTE_OFFSET_STEP`）。
+     * 複製のずらし量（`CanvasInputRules` の `PASTE_OFFSET_STEP`）。
      * @type {number}
      */
     #duplicateOffset;
@@ -140,7 +140,7 @@ export class CharacterPartEditor {
      * @param {() => {loading: boolean, canvases: Array<{id: string, name: string}>}} deps.readCanvasState - `canvasLibrary.getState`
      * @param {Object} deps.selection - `CharacterPartSelection`（`getSelectedIds`・`setSelectedIds`・`reset`）
      * @param {(value: *) => string} deps.normalizeName - `ItemAttributeRules.normalizeItemName`
-     * @param {number} deps.duplicateOffset - 複製のずらし量（`ClipboardController` の `PASTE_OFFSET_STEP`）
+     * @param {number} deps.duplicateOffset - 複製のずらし量（`CanvasInputRules` の `PASTE_OFFSET_STEP`）
      * @param {Function} deps.releaseCharacterAnchors - `CharacterAnchorRules.releaseCharacterAnchors`（`{parts, anchors, removedIds} → anchors|null`）
      */
     constructor({ characterLibrary, historyManager, createPart, readCanvasState, selection, normalizeName, duplicateOffset, releaseCharacterAnchors }) {

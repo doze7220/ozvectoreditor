@@ -12,7 +12,7 @@ import { CharacterCanvasLink } from '../../../js/character/edit/CharacterCanvasL
 import { HistoryManager } from '../../../js/common/core/HistoryManager.js';
 import { CharacterPartSelection } from '../../../js/character/core/CharacterPartSelection.js';
 import { normalizeItemName } from '../../../js/common/core/ItemAttributeRules.js';
-import { PASTE_OFFSET_STEP } from '../../../js/vector/edit/ClipboardController.js';
+import { PASTE_OFFSET_STEP } from '../../../js/common/core/CanvasInputRules.js';
 import { CharacterModuleExporter } from '../../../js/character/io/CharacterModuleExporter.js';
 import { FileContentReader } from '../../../js/common/io/FileContentReader.js';
 import * as serializer from '../../../js/character/io/CharacterSerializer.js';

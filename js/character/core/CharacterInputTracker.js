@@ -198,7 +198,7 @@ export class CharacterInputTracker {
      * @param {(hit: import('./CharacterPartRules.js').PartHit) => void} [assist.onPartDoublePress] パーツをダブルクリックしたときに呼ぶ口
      * @param {import('./CharacterPartSelection.js').CharacterPartSelection} assist.selection 選択の表示の状態（選択の変化は履歴にも保存にも入れず、これを変えるだけ）
      * @param {() => (number|null)} [assist.getUnitSnapStep] 今効いているスナップの刻みの照会（`null`＝丸めない）
-     * @param {(event: MouseEvent) => boolean} [assist.readCtrlModifier] イベントの`Ctrl`の有無を読む口（`hasCtrlModifier`は状態を持つクラスにあるので注入で受ける）
+     * @param {(event: MouseEvent) => boolean} [assist.readCtrlModifier] イベントの`Ctrl`の有無を読む口（注入で受ける）
      * @param {(options: {duplicate: boolean}) => boolean} [assist.beginPartMove] パーツを動かし始める口（`CharacterPartEditor.beginPartMove`）
      * @param {(delta: {dx: number, dy: number}) => boolean} [assist.previewPartMove] 引く間の並びを作り直す口（`CharacterPartEditor.previewPartMove`）
      * @param {() => boolean} [assist.endPartMove] パーツを動かすのを終える口（`CharacterPartEditor.endPartMove`）

@@ -70,7 +70,7 @@ export function applyPartTransformValues(parts, changes) {
  * `ids` のパーツの写しを、元のすぐ手前（並びで元の直後）へ入れた並びを求める。
  * 写しは `structuredClone` した値に新しい `id`（`issueId()`）と `x + offset.dx`・`y + offset.dy` を当てたもの。
  * 名前（`null` は `null` のまま）・表示・知らないキーは元の値のまま。
- * ずらし量は呼び出し側が渡す（`ClipboardController` の `PASTE_OFFSET_STEP`。ここでは定義しない）。
+ * ずらし量は呼び出し側が渡す（`CanvasInputRules` の `PASTE_OFFSET_STEP`。ここでは定義しない）。
  * パーツを新しく作る所は `CharacterSerializer.createPart` で、複製はそれを通さず元の写しに id・位置を当てる。
  * @param {ReadonlyArray<CharacterPart>} parts パーツの並び
  * @param {ReadonlyArray<string>} ids 複製するパーツの識別子

@@ -13,7 +13,7 @@ import { resolveNextCharacterAnchorName, resolveCharacterAnchorRename, resolveCh
 import { resolveCharacterAnchorOffset } from '../../../js/character/core/CharacterAnchorTransformRules.js';
 import { buildPartRows } from '../../../js/character/core/CharacterPartListRules.js';
 import { normalizeItemName } from '../../../js/common/core/ItemAttributeRules.js';
-import { PASTE_OFFSET_STEP } from '../../../js/vector/edit/ClipboardController.js';
+import { PASTE_OFFSET_STEP } from '../../../js/common/core/CanvasInputRules.js';
 import * as serializer from '../../../js/character/io/CharacterSerializer.js';
 import { toCanvasNameKey } from '../../../js/common/io/DocumentFileIO.js';
 
