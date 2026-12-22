@@ -75,13 +75,13 @@
            ・index.htmlのCSSの色と、定規の目盛り・数字・カーソル位置の印の色と、下絵の枠の色・ヒゲの色は、すべてここの名前をvar()で使い、値（#…・rgba(…)）を直接書かない。transparent・currentColor・inheritは色の値として扱わない（直接書いてよい）。
            ・値は1つの値につき1回だけ書く。同じ値を別の役割で使うときは、役割の名前を足してvar()で既にある名前を指す。
            ・色を変えるときは、ここの値だけを直す。色を足すときは、ここに役割の名前（--color-で始める）を足し、使う側でvar()で使う。
-           ・定規の3色（--color-ruler-tick・--color-ruler-label・--color-ruler-cursor-mark）はjs/main.jsが起動時に1回読んでcore/RulerRendererへ渡す（名前を変えるときはmain.jsも直す。配色の切り替えは無いので読み直さない）。
-           ・下絵の枠の色（--color-underlay-frame）はjs/main.jsが起動時に1回読んで、描画のたびにcore/CanvasManagerのrenderへ引数で渡す（名前を変えるときはmain.jsも直す。読み直さない）。
-           ・ヒゲの色（--color-bezier-handle）もjs/main.jsが起動時に1回読んで、描画のたびにcore/CanvasManagerのrenderへ引数で渡す（名前を変えるときはmain.jsも直す。読み直さない）。
-           ・頂点のハンドルの色（--color-vertex-handle。点の枠・選んだ点の塗り・吸い付きの表示・下絵の角のハンドルの枠）と、点が入る位置の印の色（--color-insertion-marker）も同じく、js/main.jsが起動時に1回読んでcore/CanvasManagerのrenderへ引数で渡す（名前を変えるときはmain.jsも直す。読み直さない）。
-           ・キャラクターエディタのパーツの印の色（--color-part-missing-mark・--color-part-empty-mark）も同じく、js/main.jsが起動時に1回読んでwiring/CharacterViewWiringへ渡す（core/CharacterPartRendererが描く。名前を変えるときはmain.jsも直す。読み直さない）。
-           ・パーツの選択の枠・印のホバーの色（--color-part-selection-frame・--color-part-mark-hover）も同じく、js/main.jsが起動時に1回読んでwiring/CharacterViewWiringへ渡す（core/CharacterPartOverlayRendererが描く。名前を変えるときはmain.jsも直す。読み直さない）。
-           ・アンカーの印・縁取り・親のリンクの色（--color-character-anchor・--color-character-anchor-outline・--color-character-anchor-link・--color-character-anchor-selected・--color-character-anchor-hover）も同じく、js/main.jsが起動時に1回読んでwiring/CharacterViewWiringへ渡す（core/CharacterAnchorRendererが描く。名前を変えるときはmain.jsも直す。読み直さない）。
+           ・定規の3色（--color-ruler-tick・--color-ruler-label・--color-ruler-cursor-mark）はjs/main.jsが起動時に1回読み、各エディタの組み立て（js/vector/VectorEditorSetup.js・js/character/CharacterEditorSetup.js）がcore/RulerRendererへ渡す（名前を変えるときはmain.jsも直す。配色の切り替えは無いので読み直さない）。
+           ・下絵の枠の色（--color-underlay-frame）はjs/vector/VectorEditorSetup.jsが起動時に1回読んで、描画のたびにjs/vector/wiring/VectorViewWiring.jsがcore/CanvasManagerのrenderへ引数で渡す（名前を変えるときはVectorEditorSetup.jsも直す。読み直さない）。
+           ・ヒゲの色（--color-bezier-handle）もjs/vector/VectorEditorSetup.jsが起動時に1回読んで、描画のたびにjs/vector/wiring/VectorViewWiring.jsがcore/CanvasManagerのrenderへ引数で渡す（名前を変えるときはVectorEditorSetup.jsも直す。読み直さない）。
+           ・頂点のハンドルの色（--color-vertex-handle。点の枠・選んだ点の塗り・吸い付きの表示・下絵の角のハンドルの枠）と、点が入る位置の印の色（--color-insertion-marker）も同じく、js/vector/VectorEditorSetup.jsが起動時に1回読んで、描画のたびにjs/vector/wiring/VectorViewWiring.jsがcore/CanvasManagerのrenderへ引数で渡す（名前を変えるときはVectorEditorSetup.jsも直す。読み直さない）。
+           ・キャラクターエディタのパーツの印の色（--color-part-missing-mark・--color-part-empty-mark）も同じく、js/character/CharacterEditorSetup.jsが起動時に1回読んでwiring/CharacterViewWiringへ渡す（core/CharacterPartRendererが描く。名前を変えるときはCharacterEditorSetup.jsも直す。読み直さない）。
+           ・パーツの選択の枠・印のホバーの色（--color-part-selection-frame・--color-part-mark-hover）も同じく、js/character/CharacterEditorSetup.jsが起動時に1回読んでwiring/CharacterViewWiringへ渡す（core/CharacterPartOverlayRendererが描く。名前を変えるときはCharacterEditorSetup.jsも直す。読み直さない）。
+           ・アンカーの印・縁取り・親のリンクの色（--color-character-anchor・--color-character-anchor-outline・--color-character-anchor-link・--color-character-anchor-selected・--color-character-anchor-hover）も同じく、js/character/CharacterEditorSetup.jsが起動時に1回読んでwiring/CharacterViewWiringへ渡す（core/CharacterAnchorRendererが描く。名前を変えるときはCharacterEditorSetup.jsも直す。読み直さない）。
            ・例外：データURIのSVGの中の色はカスタムプロパティを使えないため値を書き、すぐ上のコメントに「--color-…と同じ値」と書く（ここの値を変えたらそこも直す）。キャンバスの中の色（core/CanvasManager。下絵の枠の色・ヒゲの色・頂点のハンドルの色・点が入る位置の印の色は除き、上のとおりここに置く）とスプライトの絵（asset/sprite/）は対象外。JSが要素の style に入れる、利用者の色（図形の色）と、ColorRules が求めた色（カラーピッカーの色相の帯・色の四角の地・アルファの帯・色見本、オプションバーの色の欄の色見本）も対象外。
            ・color-scheme: darkはブラウザ標準の部品（スクロールバー・チェックボックス）を暗い配色で描かせるため、accent-colorはチェックボックスの印を強調の青にするため、ここに置く */
         :root {
@@ -108,22 +108,22 @@
             --color-red: #e00000;                    /* 下の3つの名前（--color-ruler-cursor-mark・--color-color-note-slash・--color-part-missing-mark）が指す赤 */
             --color-ruler-cursor-mark: var(--color-red); /* 定規のカーソル位置の印（main.jsが読む） */
             --color-color-note-slash: var(--color-red);  /* 色の欄の「色を表示できない」表示の赤の斜線 */
-            --color-part-missing-mark: var(--color-red); /* キャラクターエディタの「絵が無い」印（元のキャンバスが無いパーツの破線の四角と名前、「パーツ」のパネルの元のキャンバスが無い印（.part-row-missing-mark）。白・黒どちらの背景でも見える。main.jsが読む） */
-            --color-part-empty-mark: var(--color-text-muted); /* キャラクターエディタの空の印（元のキャンバスに見える図形が無いパーツの点線の四角。main.jsが読む） */
-            --color-part-selection-frame: var(--color-accent); /* キャラクターエディタの選んでいるパーツの選択の枠の線（main.jsが読む） */
-            --color-part-mark-hover: color-mix(in srgb, var(--color-accent) 40%, transparent); /* キャラクターエディタの印だけのパーツのホバーの縁取り（main.jsが読む） */
-            --color-character-anchor: #ff8c00;       /* キャラクターエディタのアンカーの印・矢印（パーツの色・選択の青と見分けられる橙。main.jsが読む） */
-            --color-character-anchor-outline: #2b1700; /* キャラクターエディタのアンカーの縁取り（白・黒どちらの背景・絵の上でも見える濃い色。main.jsが読む） */
-            --color-character-anchor-link: color-mix(in srgb, var(--color-character-anchor) 75%, transparent); /* キャラクターエディタのアンカーから親への点線（main.jsが読む） */
-            --color-character-anchor-selected: #ffe14d; /* キャラクターエディタの選んでいるアンカーの印・矢印（橙と見分けられる明るい黄。main.jsが読む） */
-            --color-character-anchor-hover: color-mix(in srgb, var(--color-character-anchor) 45%, transparent); /* キャラクターエディタのホバーのアンカーの縁取り（main.jsが読む） */
+            --color-part-missing-mark: var(--color-red); /* キャラクターエディタの「絵が無い」印（元のキャンバスが無いパーツの破線の四角と名前、「パーツ」のパネルの元のキャンバスが無い印（.part-row-missing-mark）。白・黒どちらの背景でも見える。CharacterEditorSetup.jsが読む） */
+            --color-part-empty-mark: var(--color-text-muted); /* キャラクターエディタの空の印（元のキャンバスに見える図形が無いパーツの点線の四角。CharacterEditorSetup.jsが読む） */
+            --color-part-selection-frame: var(--color-accent); /* キャラクターエディタの選んでいるパーツの選択の枠の線（CharacterEditorSetup.jsが読む） */
+            --color-part-mark-hover: color-mix(in srgb, var(--color-accent) 40%, transparent); /* キャラクターエディタの印だけのパーツのホバーの縁取り（CharacterEditorSetup.jsが読む） */
+            --color-character-anchor: #ff8c00;       /* キャラクターエディタのアンカーの印・矢印（パーツの色・選択の青と見分けられる橙。CharacterEditorSetup.jsが読む） */
+            --color-character-anchor-outline: #2b1700; /* キャラクターエディタのアンカーの縁取り（白・黒どちらの背景・絵の上でも見える濃い色。CharacterEditorSetup.jsが読む） */
+            --color-character-anchor-link: color-mix(in srgb, var(--color-character-anchor) 75%, transparent); /* キャラクターエディタのアンカーから親への点線（CharacterEditorSetup.jsが読む） */
+            --color-character-anchor-selected: #ffe14d; /* キャラクターエディタの選んでいるアンカーの印・矢印（橙と見分けられる明るい黄。CharacterEditorSetup.jsが読む） */
+            --color-character-anchor-hover: color-mix(in srgb, var(--color-character-anchor) 45%, transparent); /* キャラクターエディタのホバーのアンカーの縁取り（CharacterEditorSetup.jsが読む） */
             --color-color-note-background: #c8c8c8;  /* 色の欄の「色を表示できない」表示の灰色の地 */
             --color-ruler-tick: var(--color-text-muted); /* 定規の目盛りの線（main.jsが読む） */
             --color-ruler-label: var(--color-text);  /* 定規の数字（main.jsが読む） */
-            --color-underlay-frame: var(--color-accent);  /* 下絵の枠（「下絵」ツール中に下絵の外周に描く線。main.jsが読む） */
-            --color-bezier-handle: var(--color-accent);   /* 曲線のヒゲ（頂点の選択で選んだ点から出す、曲がり方のハンドル）の線と先の印。main.jsが読む */
-            --color-vertex-handle: var(--color-accent);   /* 頂点のハンドル（頂点の選択の点）の枠と選んだ点の塗り・吸い付きの表示の青・下絵の角のハンドルの枠。main.jsが読む */
-            --color-insertion-marker: color-mix(in srgb, var(--color-accent) 50%, transparent); /* 点が入る位置の印（選んでいる図形の区間の上にマウスを置いたとき、区間と直角に出す短い線）。強調の青の不透明度50%（目安）。main.jsが読む */
+            --color-underlay-frame: var(--color-accent);  /* 下絵の枠（「下絵」ツール中に下絵の外周に描く線。VectorEditorSetup.jsが読む） */
+            --color-bezier-handle: var(--color-accent);   /* 曲線のヒゲ（頂点の選択で選んだ点から出す、曲がり方のハンドル）の線と先の印。VectorEditorSetup.jsが読む */
+            --color-vertex-handle: var(--color-accent);   /* 頂点のハンドル（頂点の選択の点）の枠と選んだ点の塗り・吸い付きの表示の青・下絵の角のハンドルの枠。VectorEditorSetup.jsが読む */
+            --color-insertion-marker: color-mix(in srgb, var(--color-accent) 50%, transparent); /* 点が入る位置の印（選んでいる図形の区間の上にマウスを置いたとき、区間と直角に出す短い線）。強調の青の不透明度50%（目安）。VectorEditorSetup.jsが読む */
             --color-thumbnail-background: #b0b0b0;   /* 図形の一覧のサムネイルの地 */
             --color-folder-icon: #e8b94a;            /* フォルダの絵 */
             --color-compound-folder-icon: #5b9bd5;   /* 複合パスのフォルダの絵 */
@@ -674,7 +674,7 @@
             user-select: none;
         }
         /* 定規（横・縦の<canvas>と左上の角の要素。画面に固定する枠で、フロートウィンドウではない）。
-           地の色はここ（<canvas>は透明に消して目盛りだけを描く）。目盛り・数字・カーソル位置の印の色は配色の定義の--color-ruler-*（js/main.jsが読んでcore/RulerRendererへ渡す）。重なりはツールバー・ステータスバーと同じ（8）で、
+           地の色はここ（<canvas>は透明に消して目盛りだけを描く）。目盛り・数字・カーソル位置の印の色は配色の定義の--color-ruler-*（js/main.jsが読み、各エディタの組み立て（js/vector/VectorEditorSetup.js・js/character/CharacterEditorSetup.js）がcore/RulerRendererへ渡す）。重なりはツールバー・ステータスバーと同じ（8）で、
            キャンバス・覆い要素より前面のため、定規の上の押下・ホイールはキャンバスへ届かない。
            キャンバスの座標と位置がずれるため、<canvas>に枠線・内側の余白を付けてはならない */
         .ruler {
@@ -724,16 +724,17 @@
             white-space: nowrap;
         }
         /* ツールバーの項目のまとまり（縮まない。収まらないときはまとまりごと右側から切れる）。
-           オプションバーはまとまりごとに1つのUI部品を持つ。まとまりを足すときは、index.htmlの2行目に<div class="toolbar-group">（左からの並びの位置。hiddenは書かない）、
-           js/vector/palette/にそのまとまりのUI部品（renderとsetVisibleを持つ）、main.jsにそのまとまりの配線のブロックとsyncOptionBarGroupVisibilityへのsetVisibleの1行、
-           core/OptionBarGroupRules.jsのOPTION_BAR_GROUP_KEYSとツールごとの出すまとまりの表（手順はその表の直前のJSDoc）の4か所を足し、各行の幅の見積もりのコメントを直す */
+           オプションバーはまとまりごとに1つのUI部品を持つ。まとまりを足すときは、①index.htmlの2行目に<div class="toolbar-group">（左からの並びの位置。hiddenは書かない）、
+           ②js/vector/palette/にそのまとまりのUI部品（renderとsetVisibleを持つ）、③js/vector/wiring/OptionBarGroupWiring.jsに、そのまとまりのつなぎの関数を1つ、
+           ④js/vector/VectorEditorSetup.jsに、その関数の呼び出し・syncOptionBarGroupVisibilityへのsetVisibleの1行・起動時の同期（start）の1行、
+           ⑤core/OptionBarGroupRules.jsのOPTION_BAR_GROUP_KEYSとツールごとの出すまとまりの表（手順はその表の直前のJSDoc）の5か所を足し、各行の幅の見積もりのコメントを直す */
         .toolbar-group {
             display: flex;
             align-items: center;
             gap: 4px;
             flex: none;
         }
-        /* 隠したまとまり（.toolbar-groupのdisplay: flexがhidden属性の既定の非表示を上書きするため、非表示を明示する。出す・隠すはmain.jsが各UI部品のsetVisibleで切り替える） */
+        /* 隠したまとまり（.toolbar-groupのdisplay: flexがhidden属性の既定の非表示を上書きするため、非表示を明示する。出す・隠すはjs/vector/VectorEditorSetup.jsが各UI部品のsetVisibleで切り替える） */
         .toolbar-group[hidden] {
             display: none;
         }
@@ -1121,7 +1122,7 @@
             font-variant-numeric: tabular-nums;
         }
         /* ステータスバーの左側の開いているキャンバスの名前の表示。
-           長い名前は省略表示し（min-width: 0で縮められる）、名前全体はmain.jsがtitle属性に設定する */
+           長い名前は省略表示し（min-width: 0で縮められる）、名前全体はjs/vector/VectorEditorSetup.jsがtitle属性に設定する */
         .canvas-name-display {
             min-width: 0;
             font-size: 12px;
@@ -1463,7 +1464,7 @@
             overflow-wrap: anywhere;
         }
         /* 読み込み中の覆い要素（キャンバスの領域だけを覆い、読み込み完了までキャンバスへのマウス入力を遮る。位置と大きさは上のまとめたルール）。
-           表示状態で始まり（main.jsの実行前から遮るため）、main.jsのsyncLoadingCover()が読み込み完了でhidden属性を付けて非表示にする。
+           表示状態で始まり（main.jsの実行前から遮るため）、js/vector/VectorEditorSetup.jsのsyncLoadingCover()が読み込み完了でhidden属性を付けて非表示にする。
            z-index: 5はキャンバス（1）より前面・ツールバー・ステータスバー・定規（8）・フロートウィンドウ（10以上。最前面化でも下がらない）より背面のため、
            上端の2行（オプションバーを含む）・ステータスバー・定規・左のツールバー・右のパネルの列・?devの確認用ウィンドウは読み込み中も操作できる */
         .canvas-loading-cover {
@@ -1963,10 +1964,10 @@
             <nav id="menu-bar" class="toolbar-group menu-bar" data-mode-only="vector"></nav>
             <nav id="character-menu-bar" class="toolbar-group menu-bar" data-mode-only="character"></nav>
         </div>
-        <!-- オプションバーのまとまり（スタイルから下絵まで。2行目だけに置く）は、今のツール（左のツールバーの押し込み）で出す・隠すが決まる（hidden属性。判定は core/OptionBarGroupRules.js、切り替えは各UI部品の setVisible、呼ぶのは main.js の syncOptionBarGroupVisibility）。
+        <!-- オプションバーのまとまり（スタイルから下絵まで。2行目だけに置く）は、今のツール（左のツールバーの押し込み）で出す・隠すが決まる（hidden属性。判定は core/OptionBarGroupRules.js、切り替えは各UI部品の setVisible、呼ぶのは js/vector/VectorEditorSetup.js の syncOptionBarGroupVisibility）。
              ここに hidden を書かない（起動時の同期で決まる）。選んでいるもので出し分けたり、折りたたんだりはしない。まとまりの開閉のボタンは無い -->
         <div class="toolbar-row" data-mode-only="vector">
-            <!-- オプションバー（スタイルから下絵までのまとまり）。value・checked などの初期値は書かない（起動時に main.js が1回描画する。既定値を二重に書かないため）。
+            <!-- オプションバー（スタイルから下絵までのまとまり）。value・checked などの初期値は書かない（起動時に js/vector/VectorEditorSetup.js が1回描画する。既定値を二重に書かないため）。
                  例外は、ON/OFFのボタン・線の設定の小パネルの選択肢のボタンの aria-pressed="false"（FocusKeyYieldRules の isToggleButtonElement が属性の有無で判定するため、起動時から持たせる）と、
                  押せない状態で始まるボタンの disabled と、閉じた状態で始まる「線の設定」のボタンの aria-expanded="false"・小パネルと覆いの hidden（開閉は palette/StrokeSettingsPanel が持つ）。
                  「塗りの設定」のボタンの aria-expanded="false"・小パネルと覆いの hidden・種類のボタンの aria-pressed="false" も同じ（開閉は palette/FillSettingsPanel が持つ） -->
@@ -1979,8 +1980,8 @@
                     <button type="button" id="option-fill-settings" data-sprite-icon="option-fill-settings" class="tool-btn icon-btn" title="塗りの設定" aria-expanded="false" aria-haspopup="true">▦</button>
                     <div id="fill-settings-panel" class="fill-settings-panel" hidden>
                         <!-- 塗りの設定の小パネル。開閉・種類のボタンの押し込み・色の欄の表示は palette/FillSettingsPanel（importなし）が持つ。
-                             構成：塗りの種類の3つのボタン（button[data-fill-type]。押下は main.js の onTypeSelect → shapeStyleEditor.setFillType。各ボタンは data-sprite-icon="fill-type-<値>" を持つ（決まりは先頭のコメント））と、
-                             グラデーションの色の2つの欄（#fill-gradient-start／#fill-gradient-end。押下は main.js の onColorOpen → openStyleColorPicker('gradientStart'|'gradientEnd')）。
+                             構成：塗りの種類の3つのボタン（button[data-fill-type]。押下は js/vector/wiring/OptionBarStyleWiring.js の onTypeSelect → shapeStyleEditor.setFillType。各ボタンは data-sprite-icon="fill-type-<値>" を持つ（決まりは先頭のコメント））と、
+                             グラデーションの色の2つの欄（#fill-gradient-start／#fill-gradient-end。押下は js/vector/wiring/OptionBarStyleWiring.js の onColorOpen → openStyleColorPicker('gradientStart'|'gradientEnd')）。
                              色の欄の構造は、オプションバーの塗りの色の欄（option-color-frame）と同じ -->
                         <div class="stroke-settings-section">
                             <div class="stroke-settings-heading">塗りの種類</div>
@@ -2005,12 +2006,12 @@
                     <button type="button" id="option-stroke-settings" data-sprite-icon="option-stroke-settings" class="tool-btn icon-btn" title="線の設定" aria-expanded="false" aria-haspopup="true">≡</button>
                     <div id="stroke-settings-panel" class="stroke-settings-panel" hidden>
                         <!-- 線の設定の小パネル。開閉は palette/StrokeSettingsPanel（importなし）が持ち、小パネルの中の [data-stroke-option="<名前>"] の要素1つが選択の欄1つ、
-                             その中の button[data-value] が選択肢（押し込みは aria-pressed、押せないは disabled を部品が当てる。押下は main.js の onOptionSelect[<名前>](data-value) へ通知される）。
+                             その中の button[data-value] が選択肢（押し込みは aria-pressed、押せないは disabled を部品が当てる。押下は js/vector/wiring/OptionBarStyleWiring.js の onOptionSelect[<名前>](data-value) へ通知される）。
                              選択の欄を足す手順（手順の本体はここだけ。StrokeSettingsPanel.js は変えない）：
                              ①この小パネルに data-stroke-option="<名前>" の欄（見出しと data-value のボタン）を足す。ボタンに data-sprite-icon="stroke-<名前>-<値>" を付け、asset/sprite/ICONS.md の表に行を足す（決まりは先頭のコメント）
                              ②edit/StylePanelRules.js の strokeOptions の項目と typedef StrokeOptionsView（palette/StrokeSettingsPanel.js・palette/OptionBarStyleGroup.js の型は欄の名前を問わない汎用の型なので、欄を足しても直さない）
                              ③edit/ShapeStyleEditor.js の変更メソッド
-                             ④main.js の onOptionSelect へ <名前>: (value) => … の1行
+                             ④js/vector/wiring/OptionBarStyleWiring.js の onOptionSelect へ <名前>: (value) => … の1行
                              ⑤テスト（StylePanelRules・ShapeStyleEditor） -->
                         <div class="stroke-settings-section" data-stroke-option="position">
                             <div class="stroke-settings-heading">線の位置</div>
@@ -2102,7 +2103,7 @@
              2. js/character/palette/ に自己完結のUI部品を足す（何も import しない。手本は CharacterPartTransformGroup）。
              3. js/character/wiring/ に配線を足す（部品の生成・購読・同期。判定・計算は規則へ渡すだけ）。
              4. 出す・隠すの判定は js/character/core/CharacterPartFieldRules.js の isPartFieldGroupVisible・isCharacterAnchorFieldGroupVisible の形の規則に置く（OptionBarGroupRules はベクターエディタのまとまり）。
-             5. js/main.js に配線の生成を足す。
+             5. js/character/CharacterEditorSetup.js の createCharacterPanels に配線の生成を足す。
              ボタンの絵は data-sprite-icon-from で同じ絵を指す（asset/sprite/ICONS.md に一覧がある）。 -->
         <div id="character-option-row" class="toolbar-row" data-mode-only="character">
             <div id="character-part-transform-group" class="toolbar-group">

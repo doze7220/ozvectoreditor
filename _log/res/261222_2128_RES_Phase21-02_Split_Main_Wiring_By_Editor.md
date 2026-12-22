@@ -498,7 +498,7 @@
     *   **作業内容** :
         *   2章の「`main.js` を名指しするコメントの直し」の決まりで直す。
         *   `git diff` で、コメントの外に変更が無いことを確かめ、「4. 詳細作業内容」を書く。
-*   [ ] タスク14: `index.html` の `main.js` を名指しするコメントを今の形に直す
+*   [x] タスク14: `index.html` の `main.js` を名指しするコメントを今の形に直す
     *   **監査** : あり（コメントの外に変更が無いことを `git diff` で確かめる。手順の書き足し先が、分けた後のコードと合うことも見る）
     *   **対象ファイル** :
         *   `./index.html` :（更新。HTML と CSS のコメントの中だけ。要素・属性・CSS の宣言には触れない）
@@ -640,7 +640,10 @@
 
 ### タスク14: `index.html` の `main.js` を名指しするコメントを今の形に直す
 *   **作業内容** :
-    *   （未着手）
+    *   作業内容の表のとおり、HTMLとCSSのコメントの名指しを替えた。替え先は `main.js`・`VectorEditorSetup`・`CharacterEditorSetup`・`wiring/OptionBarStyleWiring`・`wiring/VectorViewWiring` のソースで確かめた。
+    *   オプションバーのまとまりを足す手順（`.toolbar-group` の直前の CSS のコメント）は、足す所を①〜⑤の5か所にした（コメントが1行増えた）。`OptionBarGroupWiring.js` の先頭・`syncOptionBarGroupVisibility` の JSDoc・`OptionBarGroupRules.js` の手順と食い違いは無く、手順の全体はほかに書かれていない。
+    *   残した名指しは、定規の色を読む所（コメント5か所）、「`main.js` の実行前から遮る」、入口の説明、`<script>` の要素、スナップの単位の文字の説明（懸念事項の掃除の候補）。
+    *   確認：`HTML`・`CSS` のコメントを取り除いた中身は直前のコミットと一致し、行末はすべて CRLF のまま。`node --test` は8,167件すべて合格、`check-rules.js` は違反0件。
 
 ### タスク15: 開発資料へ反映する
 *   **作業内容** :
@@ -676,3 +679,4 @@
 *   **タスク11（今後の注意）**：対象外のファイルの `main.js` の名指しは見直していない範囲がある。`js/common/core/RulerRenderer.js` の38行（定規の色を読むのは `main.js`。渡すのは各エディタの組み立て）と、`js/common/edit/CanvasFileOperations.js` の432行（下絵の知らせの口は、`main.js` の関数を `VectorEditorSetup` が `UnderlayController` へ注入する）は、事実と違わないと読めるため残る。部品の置き場所を次に動かすときは、`grep -rn "main\.js\|EditorSetup" js test` で名指しを合わせる。目視確認は不要（コメントだけ）。
 *   **タスク12（判断した点）**：`GradientToolRules.resolveGradientHandleView` の JSDoc の「出すモードの判定を`main.js`に書かないため」は、「判定を持たない」の理由の文として残した。今の呼び出し元は `wiring/VectorViewWiring` なので、呼び出し元を指す形に改めるならここを直す。
 *   **タスク13（判断した点）**：`StyleEyedropper.cancelPicking` の「待ち受けかどうかの判定を`main.js`に置かないため」は、理由の文として残した。今の呼び出し元は `wiring/VectorShortcutActions` なので、呼び出し元を指す形に改めるならここを直す。`CanvasPalette` のコールバックの説明の `countProjectCharacters`・`describeCanvasUsage` は、`main.js` → `VectorEditorSetup` → `CanvasPalette` の順に渡るため、`main.js` の名指しを残した。`describeCanvasUsage` の後ろの呼び先は、今 `main.js` が渡す `characterEditor.describeCanvasUsage` に直した。目視確認は不要（コメントだけ）。
+*   **タスク14（今後の注意）**：`index.html` の1118行（着手前）のスナップの単位の文字の説明は `main.js` の名指しのまま（上の掃除の候補）。オプションバーのまとまりを足すときは、`VectorEditorSetup.js` の `syncOptionBarGroupVisibility` の JSDoc にある「上の9つのまとまり」の数も合わせる。目視確認は不要（コメントだけ）。開発資料の更新予定への追記は無い。
