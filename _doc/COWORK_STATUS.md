@@ -16,14 +16,14 @@
 
 ---
 
-### 1. プロジェクト現況スナップショット（最終更新：2026-12-22）
+### 1. プロジェクト現況スナップショット（最終更新：2026-12-23）
 #### 今の形
 * **画面の構成**：上端の1行目は、一番左のモードの切り替えのボタン（「モード：ベクターエディタ」「モード：キャラクターエディタ」）とメニューバー（ベクターエディタはファイル・編集・パス・表示）、2行目がオプションバー（出す欄は今のツールで変わる）。左にツールバー、右にキャンバスの一覧と図形の一覧のパネル（見出しでたたむ・境目を引いて高さを変える）、キャンバスの上と左に定規。
   * 下端のステータスバーは、左側にキャンバス名・カーソルの座標・選んでいる図形の大きさ・グリッドの間隔、右側に表示の切り替え・スナップ・表示倍率・全体を画面に収める・表示のリセット。
   * 浮いているウィンドウは`?dev`の確認用だけ。領域の寸法（上端の2行は合計64px、2つの一覧の1行は27px）と配色の値は`index.html`の`:root`にある。
 * **ツールとキー**：選択（`V`）・頂点の選択（`A`）・キャンバス移動（`H`）・スポイト（`I`）・塗りつぶし（`F`）・グラデーション（`G`）・下絵（`U`）・ペン（`1`）・曲線ツール（`2`）・フリーハンド（`P`だけ）・弧（`3`）・矩形（`4`）・円（`5`）。`P`はペン → フリーハンド → 曲線ツールの順に切り替える。
   * どのツールでも、`Space`を押しながらのドラッグか中ボタンのドラッグで画面を動かし、ホイールで拡大縮小する。
-  * キーの一覧は`js/core/KeyboardShortcuts.js`の`SHORTCUT_BINDINGS`、メニューの項目は`js/core/MenuItemRules.js`の`MENU_DEFINITIONS`。
+  * キーの一覧は`js/common/core/KeyboardShortcuts.js`の`SHORTCUT_BINDINGS`、メニューの項目は`js/common/core/MenuItemRules.js`の`MENU_DEFINITIONS`。
 * **選択と点の編集**：選択はクリックと範囲選択で選び、選んだ図形を引いて動かす（`Shift`で横・縦・斜め45°、`Alt`で複製）。`Shift`＋クリックで選択に足す・外す、`Shift`＋範囲選択で足す。`Ctrl`を押している間は、選択と頂点の選択が入れ替わる。右の図形の一覧の行だけは、`Ctrl`＋クリックで足す・外す、`Shift`＋クリックで続いた範囲を選ぶ。
   * 頂点の選択は、選んでいる図形の点を選んで動かす。選んでいる直線・四角・パスの区間を押すと点が入り（そのまま引くと動く）、パスの点のダブルクリックで角⇔なめらか、`Delete`・`Backspace`で点を消す。ヒゲの先を引くと曲がり方が変わる（なめらかな点は反対側も付いてくる。`Alt`で引いた側だけ）。
   * 線の分割・区間を消す・結合（`J`。線1本なら閉じる）・四角と円と弧と直線をパスに変換・重なり順の変更ができる。矢印キーは1px、`Shift`＋矢印キーは10px動かす。取り消し・やり直し、コピー・切り取り・貼り付け（同じ位置への貼り付けも）・複製、すべて選択・選択の反転は、「編集」メニューかキーで行う。
@@ -44,21 +44,21 @@
   * ファイルはウィンドウのどこへ落としても受ける：JSは開く（`Shift`で開いているキャンバスへインポート）、画像は下絵、フォルダは構成ごと（中の`.js`だけ）。
 * **保存と書き出し**：編集はブラウザ内に自動で保存する（「ファイル」メニューの「保存データをすべて消去する」で全部消せる）。書き出しは、JS（1キャンバス）・PNG（幅と高さを1〜4096pxで指定）・zip（プロジェクトかフォルダの構成のまま、中はJS）。開く・インポートで読むのもJSだけ。
   * 書き出したJSは`draw(ctx)`を持つESモジュールで、作業データ`source`が入っているので、開くとフォルダ・名前・隠した図形まで全部戻る。
-  * 形式と版の決まりは`js/io/SpriteSerializer.js`・`js/io/CodeExporter.js`の先頭とJSDoc、エンジンとの約束は`PROJECT_ARCHITECTURE.md`の「ソースの引き方」。
+  * 形式と版の決まりは`js/common/io/SpriteSerializer.js`・`js/common/io/CodeExporter.js`の先頭とJSDoc、エンジンとの約束は`PROJECT_ARCHITECTURE.md`の「ソースの引き方」。
 * **下絵と表示の切り替え**：下絵は1キャンバスに1枚、図形の後ろに出す画像。「ファイル」メニュー・ドロップ・下絵ツール中の`Ctrl`＋`V`で読み込み、下絵ツールで引いて動かし、角で拡大縮小し、欄で位置・倍率・不透明度を決める。ブラウザ内に覚え、作業データ・取り消し・書き出しには入らない。
   * 表示の切り替えは、アウトライン（`Z`）・背景の白と黒（`X`）・グリッド（`C`）・下絵（`B`）・選んでいる図形のほかを半透明（「表示」メニュー。初めはON）・左右のパネルを隠す（`Tab`）。ページを開き直すと初めの状態に戻る。
 * **絵の差し替え**：`asset/sprite/`に決まった名前でスプライトJSを置くと、ボタン（20×20）・2つの一覧のアイコン（16×16）・カーソル（32×32）がその絵になる。名前と描き方は`ICONS.md`・`CURSORS.md`。置いてあるのは`tool-select.js`・`tool-vertex.js`の2本で、無いものは文字や既定の形で出る。
-  * カーソルは、ツールとそこで押したら起きることの組（場面。`js/core/CursorSceneRules.js`）で決まり、マウスを動かさなくても判定し直す。
+  * カーソルは、ツールとそこで押したら起きることの組（場面。`js/common/core/CursorSceneRules.js`）で決まり、マウスを動かさなくても判定し直す。
 * **キャラクターエディタ**：モードのボタンで切り替える別の画面。メニュー・オプションバー・左のツールバー（選択`V`・キャンバス移動`H`・アンカー`A`）・右の列（キャラクター・キャンバス・パーツの3枚のパネル）がそのモードの物に替わり、プロジェクトは2つのモードで共通。ページを開くと最後に使ったモードで始まり、それぞれのモードで最後に開いていた物が開く。
   * キャラクターは開いているプロジェクトの中に名前順で並び、作る・開く・名前を変える・消す・自動で保存する（キャンバスとは別のデータベース）。キャンバスの行を画面へ引くと、落とした所に原点を合わせてパーツとして置く（フォルダは中を全部、位置関係を保って）。パーツは元のキャンバスとつながり、絵を直す・名前を変える・移すと追いかける。ダブルクリックでベクターエディタに切り替わってそのキャンバスが開く。元が無いパーツは「絵が無い」印で出る。
   * パーツは選択のツールと同じ選び方・スナップ・キーで選んで動かし（選んでいないパーツは押した時点で選んで引ける）、外枠のハンドルで拡大縮小・回転、`Shift`＋`H`・`Shift`＋`V`で反転、オプションバーの欄で位置・角度（今の値）・倍率を直す。パーツの一覧は重なり順で、並べ替え・表示・名前を変えられる。取り消しはベクターエディタと別の履歴。
   * アンカー（名前付きの位置と向きの点）は、アンカーのツールでクリックした所に置き、選んでいたパーツ（無ければ原点）が親になる。親を動かす・回す・拡大縮小する・反転するとついてくる。印と塗らない矢印（0度は右、時計回りが正）と親への点線（`L`で出す・隠す）で出し、パーツの一覧では親の行の直下に1段下げて並ぶ（原点の子は一番上の段）。選択のツールで選んで引く・矢印キーで動かす・矢印の先を引いて回す・親のリンクの端を引いて別のパーツか原点へ付け直す、オプションバーの欄で位置と角度、一覧で名前（キャラの中で重ならない）、複製・削除ができる。親のパーツを消すと、画面の上の位置と向きを保って原点の子になる。
   * 書き出しは、キャラクターファイル（`+<名前>.js`。パーツのJSを同じフォルダから`import`し、`draw(ctx)`で全部を描く。一覧の📤）と、パーツのJSと一緒にした一式のzip（「ファイル」メニュー）。プロジェクトのzipの一番上にもキャラクターファイルが入る。キャラクターファイルを開く・落とすと、同じ名前のキャンバスにつないで戻る（一式のフォルダはキャンバスと両方を読む）。書き出していない変更の`*`はキャラクターにも付く。
   * キャラクターファイルの既定のexportの`anchors`には、アンカーの名前ごとのキャラ全体の位置と角度（度）と、開き直すための親と相対の値が入る（`draw`・`bounds`はアンカーを含まない）。開くと同じ名前・親・位置と向きのアンカーに戻る。
-  * 形式の決まりは`js/io/CharacterSerializer.js`（保存の中身）・`js/io/CharacterModuleExporter.js`（キャラクターファイル）の先頭とJSDoc。OZ Engineで`import`と`draw(ctx)`だけで表示でき、焼き付け（`CanvasCache`）でも端が切れないことを確かめた（2026-12-18）。エンジンの資料（`oz/ENGINE_API.md` 23章）が利用側に読ませるキーは、`draw`・`bounds`と、`anchors`の各アンカーの`x`・`y`・`angle`だけ。アンカーの位置と向きがエンジンの画面で合うかは、まだ確かめていない（2章B）。
+  * 形式の決まりは`js/character/io/CharacterSerializer.js`（保存の中身）・`js/character/io/CharacterModuleExporter.js`（キャラクターファイル）の先頭とJSDoc。OZ Engineで`import`と`draw(ctx)`だけで表示でき、焼き付け（`CanvasCache`）でも端が切れないことを確かめた（2026-12-18）。エンジンの資料（`oz/ENGINE_API.md` 23章）が利用側に読ませるキーは、`draw`・`bounds`と、`anchors`の各アンカーの`x`・`y`・`angle`だけ。アンカーの位置と向きがエンジンの画面で合うかは、まだ確かめていない（2章B）。
 * **AIが書く絵と検査コマンド**：AIにはスプライトのJSの形（`source`は無くてよい。`elements`から開く）で絵を書かせる。書き方の注意はスキル`ozve-drawing`（リポジトリの外）、そのファイルの検査は`node tools/check-ozve.js <ファイル>`。
   * 開発の検査は、自動テスト`node --test`と、決まりの検査`node tools/check-rules.js`。書き出したJSを確かめるページは`sprite-check.html`。
-* **版・数**：作業データは版9（`js/io/DocumentSerializer.js`）、書き出し形式は版8（`js/io/SpriteSerializer.js`）、キャラクターの保存の中身は版1（`js/io/CharacterSerializer.js`）、キャラクターファイルは版1（`js/io/CharacterModuleExporter.js`）、図形クラスの共通メソッド契約は24（`js/core/ShapeFactory.js`の先頭）、自動テストは8161件（2026-12-22）。
+* **版・数**：作業データは版9（`js/common/io/DocumentSerializer.js`）、書き出し形式は版8（`js/common/io/SpriteSerializer.js`）、キャラクターの保存の中身は版1（`js/character/io/CharacterSerializer.js`）、キャラクターファイルは版1（`js/character/io/CharacterModuleExporter.js`）、図形クラスの共通メソッド契約は24（`js/common/core/ShapeFactory.js`の先頭）、自動テストは8167件（2026-12-23）。
 
 #### 完了の一覧
 詳細は`COWORK_STATUS_CLOSED.md`、REQ/RES/DIRは各`closed/`。
@@ -88,9 +88,10 @@
 * Phase 20「キャラクターのアンカー」（2026-12-22）：キャラに名前付きの位置と向きの点を置き、パーツか原点に付けて直し、キャラクターファイルに書き出し・読み込みできるようにした。
 * Interrupt「アンカーのエンジンへの連絡票と確かめ」（2026-12-22。REQ `261222_1346`・RES `261222_1355`）：エンジンの資料で`anchors`を読んでよいキーに足してもらい、エンジンの画面での確かめの手順を作った（確かめは2章B）。
 * Interrupt「`.ozve.json`の受け入れをやめる」（2026-12-22。REQ `261222_1836`・RES `261222_1841`）：開く・インポート・ドロップで読むのをJSだけにし、書き方の資料`guide/OZVE_GUIDE.md`を消した。
+* Phase 21「エディタごとの分け直し」（2026-12-23）：コードを共通の`js/common/`・`js/vector/`・`js/character/`に分け、`main.js`のつなぎをエディタごとの組み立てのファイルに分けた。エディタを足す手順も書いた。機能は変えていない。
 
 * **フェイズの番号**：番号はDIRを発行するときに振る。未着手のPhaseには番号が無いので、名前（アニメーションエディタモード等）で書く。並びの見込みは`_doc/PROJECT_MILESTONE.md`の「フェイズ管理」だけにある。
-* **開発資料**：`PROJECT_ARCHITECTURE.md`の1本で、26,749字（2026-12-22）。記載基準はその冒頭、ソースのコメントの書き方は憲法3章。
+* **開発資料**：`PROJECT_ARCHITECTURE.md`の1本で、31,456字（2026-12-23）。記載基準はその冒頭、ソースのコメントの書き方は憲法3章。
 * サブフェイズの進み具合はDIRの「サブフェイズ一覧」が正本。本ファイルでは重複管理しない。
 
 ---
@@ -102,8 +103,8 @@ Bには、決めたとおりのふるまいは書かない。違和感の報告�
 * **B. テストプレイ・操作感の確認待ち（違和感が出たらInterruptで対応）**
   * 【Phase02-04】確認の記録が無い環境：macOSの`⌘`・`Option`、日本語入力の変換中のキー、Firefoxの`Ctrl`+`I`、トラックパッドのピンチでの拡大縮小とピンチ中のドラッグ。Windowsで複数の入力言語を入れていると、`Shift`＋`Alt`（塗りつぶしツールで線を拾う）が入力言語の切り替えになることがある（未対処）（RES `261031_2121` 5章・`261214_1658` 5章）。
   * 【Phase02-03・発注者判断で後回し】頂点のハンドルは、選んだ図形より手前の図形の上にも描かれる（全図形の後にまとめて描くため）。実際の作業で使って気になるかを発注者が判断する。
-  * 【Interrupt「マウスカーソルの整備（その1）」】カーソルをキャンバスに置いたまま`Tab`で左のツールバーを出し入れすると、次に動かすまで、カーソルの形・ホバーが44pxずれた位置で決まる（`js/core/CanvasCursorTracker.js`の控えがキャンバスの左上からの座標のため。押す・クリックの結果は変わらない）（RES `261215_1427` 5章）。
-  * 【Interrupt「マウスカーソルの整備（その2）」】`js/wiring/CursorSpriteWiring.js`の警告の文は「カーソルの絵に使いません」で固定なので、1つの向きだけ描けないときや、作り直しに失敗して前の絵を使い続けるときは、実際と少し合わない。同じファイルを触るときに直す（RES `261215_2047` 5章）。
+  * 【Interrupt「マウスカーソルの整備（その1）」】カーソルをキャンバスに置いたまま`Tab`で左のツールバーを出し入れすると、次に動かすまで、カーソルの形・ホバーが44pxずれた位置で決まる（`js/common/core/CanvasCursorTracker.js`の控えがキャンバスの左上からの座標のため。押す・クリックの結果は変わらない）（RES `261215_1427` 5章）。
+  * 【Interrupt「マウスカーソルの整備（その2）」】`js/common/wiring/CursorSpriteWiring.js`の警告の文は「カーソルの絵に使いません」で固定なので、1つの向きだけ描けないときや、作り直しに失敗して前の絵を使い続けるときは、実際と少し合わない。同じファイルを触るときに直す（RES `261215_2047` 5章）。
   * 【Interrupt「キャンバスの一覧の作成ボタンを入れ替える」】プロジェクトが20個台になると、スクロールしないプロジェクトの一覧の一番下の「プロジェクト新規作成」に届かなくなる（1項目32px）。
   * 【Phase19（キャラクターエディタ）の残る小さな動き】
     * キャラクターエディタはキーだけでは表示を当て直さない：引いて置く途中に止めたまま`Ctrl`を押しても薄い絵は次に動かすまで変わらず、`Alt`のカーソルも次の`mousemove`で替わる（RES `261217_1423`・`261217_1539` 5章）。
@@ -115,11 +116,14 @@ Bには、決めたとおりのふるまいは書かない。違和感の報告�
     * 親のリンクの端をつかむカーソルは、キャンバス移動のツール・`Space`と同じ`grab`。付け直しで引いている間、離す先の候補（パーツ・原点）は強調しない（RES `261221_1848` 5章）。
     * 一式のフォルダのドロップ・プロジェクトのzipの読み込みでは、読めずに捨てたアンカーの数が報告（`CanvasDropRules`の`DropReport`・`palette/DropReportDialog`）に出ない（アンカー自体は戻る。キャラクターファイルを開いたときの知らせには出る）（RES `261221_2311` 5章）。
   * **アンカーのエンジンの画面での確かめ**：アンカーの位置と向きがエンジンの画面で合うかは、まだ確かめていない。最初にゲームで使うときに発注者が確かめる（2026-12-22 発注者の判断）。手順と確かめ用のコードはRES `261222_1355` の「発注者の確かめの手順」。
+  * **置き場所が変わったことの知らせ（発注者の対応待ち）**：文面はRES `261222_2343` の4章タスク4。2026-12-23の時点で、どちらも古いパスのまま。
+    * エンジンへの連絡票を渡す（`oz/ENGINE_API.md` 23章「形式の記載箇所」のパス3つ。今は1001行にある）。
+    * スキル`ozve-drawing`の`SKILL.md`の8行目のパスを置き換える（今は無いファイル`js\io\SpriteSerializer.js`を指している）。
 * **C. 条件付きで将来検討（該当する設計変更・機能追加のPhaseで拾う）**
-  * **大きいファイル**：`js/core/InputTracker.js` 4219行・`js/edit/CanvasLibrary.js` 2556行・`js/main.js` 2339行（キャラクターエディタの生成・注入・つなぎで約570行）・`js/palette/CanvasPalette.js` 1594行、キャラクターエディタの`js/edit/CharacterLibrary.js` 1361行・`js/core/CharacterInputTracker.js` 1167行（2026-12-22）。
-    * `InputTracker`を分けるときは、入力状態（`InputState`）の所有者の設計を先に行う。状態に依らない操作は`InputTracker`に足さず、`main.js`の注入か別のファイルに置く。
+  * **大きいファイル**：`js/vector/core/InputTracker.js` 4205行・`js/common/edit/CanvasLibrary.js` 2556行・`js/vector/palette/CanvasPalette.js` 1594行・`js/vector/VectorEditorSetup.js` 1062行、キャラクターエディタの`js/character/edit/CharacterLibrary.js` 1361行・`js/character/core/CharacterInputTracker.js` 1167行（2026-12-23）。
+    * `InputTracker`を分けるときは、入力状態（`InputState`）の所有者の設計を先に行う。状態に依らない操作は`InputTracker`に足さず、`VectorEditorSetup`の注入か別のファイルに置く。
     * `CanvasLibrary`は、切り替え・保存の順序を保証する手順を分けていない。
-    * `main.js`の配線の切り出しは、機能の変更を伴わない単独の作業で行う（自動テストが無く、宣言・登録の順に制約がある）。
+    * 組み立てのファイル（`VectorEditorSetup`・`CharacterEditorSetup`・`main.js`）は、宣言と購読の登録の順に制約があり（前の2つは先頭の「守る順」にある）、自動テストが無い。順を変える・分ける作業は、機能の変更を伴わない単独の作業で行う。
   * **パーツの押し方がベクターエディタと違う**：キャラクターエディタは、選んでいないパーツを押すと押した時点で選んで引ける。ベクターエディタの選択は先にクリックで選ぶ（`PressActionRules.resolvePressAction`）。「ベクターエディタと同じ」を前提にする作業ではこの違いに注意する。ベクターエディタもそろえるかは未決定（RES `261217_1539` 5章）。
   * **モーフィング**：`Rect`・`Ellipse`・`Path`の`draw`の`t`引数は未使用。モーフィングのPhaseで対応する。
   * **性能**（図形・点・半透明が極端に多いときに重くなりうる所）：
@@ -127,26 +131,27 @@ Bには、決めたとおりのふるまいは書かない。違和感の報告�
     * 表示の同期：図形が変わる通知のたびの、オプションバー・ステータスバー（図形の一覧は1フレームに1回）。矢印キーの微調整の記録。カーソルが動くたびの定規の描き直し。
     * 描画：不透明度が100%未満の図形・フォルダ、半透明で出している選んでいない図形（描くたびに画面外のキャンバスを作る）。フリーハンドで引いている間の2回ずつの描き直し。キャラクターエディタは、絵の控えの通知（起動直後に多い）のたびに全体を描き直す。
     * キャラクター：書き出していない変更の印（`CharacterExportMarks.listUnexportedIds`）は呼ぶたびに全記録の中身を比べ直す。プロジェクトのzipは同じキャンバスの記録を2回読む（JSの組み立てと、キャラクターの外枠）。
-  * **弧の角度編集を入れるとき**：`Ellipse.intersectsRect`は角度が固定の前提なので、`draw`と同じ角度の正規化をする。角度は作業データに無い（`type`で決まる）ので、保存して版を上げ、`test/io/DocumentSerializer.roundtrip.test.js`に角度を変えた状態を足す。
-  * **極端な座標**：定規の目盛り（`js/core/RulerTickRules.js`）とグリッドの線（`js/core/CanvasManager.js`）の計算は、座標が極端に大きい（1e20など）とループが止まらないおそれがある（表示倍率の下限・上限の内側の通常のパンでは起きない。未対処）。
+  * **弧の角度編集を入れるとき**：`Ellipse.intersectsRect`は角度が固定の前提なので、`draw`と同じ角度の正規化をする。角度は作業データに無い（`type`で決まる）ので、保存して版を上げ、`test/common/io/DocumentSerializer.roundtrip.test.js`に角度を変えた状態を足す。
+  * **極端な座標**：定規の目盛り（`js/common/core/RulerTickRules.js`）とグリッドの線（`js/common/core/CanvasManager.js`）の計算は、座標が極端に大きい（1e20など）とループが止まらないおそれがある（表示倍率の下限・上限の内側の通常のパンでは起きない。未対処）。
   * **まとめの鍵**：続けた操作を取り消し1件にまとめる鍵（`HistoryManager.commitEdit`の引数）を使う操作を足すときは、鍵に「どの対象か」を必ず含める（含めないと、関係の無い操作が1件に畳まれる）。
-  * **入力欄・小窓を足すとき**（キーを譲る規則は`js/core/FocusKeyYieldRules.js`のJSDoc）：
+  * **入力欄・小窓を足すとき**（キーを譲る規則は`js/common/core/FocusKeyYieldRules.js`のJSDoc）：
     * `select`はテキスト入力扱いされず、フォーカス中もショートカットが働き、`Tab`はパネルを隠す。
     * ボタンに`aria-pressed`を付けると、フォーカス中の`Space`はそのボタンを押す。付けなければパンになる。
-  * **図形・フォルダの不透明度の上限100の写し**：`js/core/ItemAttributeRules.js`・`js/core/OpacityLayerRenderer.js`・`js/edit/OpacityFieldRules.js`・`js/io/SpriteSerializer.js`・`js/io/CodeExporter.js`（`DRAW_SOURCE`）の5か所。値・受理の範囲を変えるときは同時に直す。
+  * **図形・フォルダの不透明度の上限100の写し**：`js/common/core/ItemAttributeRules.js`・`js/common/core/OpacityLayerRenderer.js`・`js/vector/edit/OpacityFieldRules.js`・`js/common/io/SpriteSerializer.js`・`js/common/io/CodeExporter.js`（`DRAW_SOURCE`）の5か所。値・受理の範囲を変えるときは同時に直す。
   * **確認用ページの要素の数（Phase16-02由来・確認用ページを触るREQで拾う）**：`js/check/SpriteCheckInspector.js`は最上位の`elements`の数を出すので、100%未満のフォルダ（描画要素`group`）がある絵では、`group`の中身を数えない値になる（RES `261206_2130` 5章）。
-  * **エンジンの焼き付けの条件の写し**：`test/edit/CharacterExporter.engine.test.js`は、エンジンの`CanvasCache`の`bounds`の条件を写して確かめる（エンジンを import しない）。エンジンの条件が変わったら写しを直す。
+  * **エンジンの焼き付けの条件の写し**：`test/character/edit/CharacterExporter.engine.test.js`は、エンジンの`CanvasCache`の`bounds`の条件を写して確かめる（エンジンを import しない）。エンジンの条件が変わったら写しを直す。
   * **書き出したJSの共有**：既定のexportの`elements`はモジュール内のデータと共有するので、ゲーム側が中身を書き換えると`draw`の結果も変わる。
   * **ステータスバーに項目を足すとき**：1280px幅・名前「無題 1」・100%で、左側の表示の右端が約512px、右側のまとまりの左端が約983pxで、間に約470pxある（2026-12-17にブラウザで実測）。右側のまとまりは右寄せ。
   * **掃除の候補**（名前だけの一覧。該当ファイルを触るREQで、消すか直すかを決める）：
-    * テストだけが使う：`VectorModel.getInsertTargetId()`、`js/edit/FillGradientRules.js`の`placeSampledFillGradient`。
-    * 働いていない枝：`js/shapes/PathJoinRules.js`のツールの種類の表の`line`の列（どの行も偽）、全図形で真になった`isFillable()`の絞り込み（`js/edit/StylePanelRules.js`・`js/core/CompoundPathRules.js`）。
-    * 写し・名前・コメント：種類で id を分ける式（`js/core/VectorModel.js`・`js/core/ItemAttributeRules.js`。`GroupTreeRules.itemIdOf`へ寄せる）、パーツの変換を点へ当てる式（`CharacterPartRules`の内部の関数。import の表に行を足せば`ShapeGeometry.applyAffineTransformToPoint`へ寄せられる）、引く閾値3px（`CharacterInputTracker.PART_DRAG_THRESHOLD`と`InputTracker.DRAG_START_THRESHOLD`）、重なり順の操作名の文字列（`CharacterPartEditor`が`ShapeOrderOperation`の値を直に書く）、知らせの文の二重持ち（`CanvasPalette`と`CharacterPalette`）、`js/io/CanvasStorage.js`の先頭の「IndexedDBのAPIを呼ぶのは本モジュールと`UnderlayStorage`だけ」（`CharacterStorage`もある）、`DisplayState`の`floatWindows…`の名前、`FocusKeyYieldRules`の「これらのtypeのinput要素は無い」（名前のぶつかりの小窓にチェックボックスがある）。
-  * **テストを触るときの注意**：題名に残る経緯の言い方（「今までの」「版3」「Phase n」「塗れない」など）は、そのファイルを触るREQで直す。`index.html`のCSSのコメントに`<button`と`data-sprite-icon="`を並べて書かない（`test/core/SpriteIconRules.list.test.js`が`<style>`の中を除かずに読むため）。`test/io/FileContentReader.test.js`の「sourceの版が範囲外（DocumentSerializerの全体失敗・警告1回）」は、JSONを渡す側だけ題名が今の動きと合わない（確かめは正しい。RES `261222_1841` 5章）。
+    * テストだけが使う：`VectorModel.getInsertTargetId()`、`js/vector/edit/FillGradientRules.js`の`placeSampledFillGradient`。
+    * 働いていない枝：`js/common/shapes/PathJoinRules.js`のツールの種類の表の`line`の列（どの行も偽）、全図形で真になった`isFillable()`の絞り込み（`js/vector/edit/StylePanelRules.js`・`js/common/core/CompoundPathRules.js`）。
+    * 写し・名前・コメント：種類で id を分ける式（`js/common/core/VectorModel.js`・`js/common/core/ItemAttributeRules.js`。`GroupTreeRules.itemIdOf`へ寄せる）、パーツの変換を点へ当てる式（`CharacterPartRules`の内部の関数。import の表に行を足せば`ShapeGeometry.applyAffineTransformToPoint`へ寄せられる）、引く閾値3px（`CharacterInputTracker.PART_DRAG_THRESHOLD`と`InputTracker.DRAG_START_THRESHOLD`）、重なり順の操作名の文字列（`CharacterPartEditor`が`ShapeOrderOperation`の値を直に書く）、知らせの文の二重持ち（`CanvasPalette`と`CharacterPalette`）、`js/common/io/CanvasStorage.js`の先頭の「IndexedDBのAPIを呼ぶのは本モジュールと`UnderlayStorage`だけ」（`CharacterStorage`もある）、`DisplayState`の`floatWindows…`の名前、`FocusKeyYieldRules`の「これらのtypeのinput要素は無い」（名前のぶつかりの小窓にチェックボックスがある）、`ShapeExtentReader`を`main.js`と`DisplayWiring`で別に1つずつ生成している、`StyleEyedropper`の先頭の「呼び出し元」に`?dev`の復元の`stop()`が無い。
+  * **テストを触るときの注意**：題名に残る経緯の言い方（「今までの」「版3」「Phase n」「塗れない」など）は、そのファイルを触るREQで直す。`index.html`のCSSのコメントに`<button`と`data-sprite-icon="`を並べて書かない（`test/common/core/SpriteIconRules.list.test.js`が`<style>`の中を除かずに読むため）。`test/common/io/FileContentReader.test.js`の「sourceの版が範囲外（DocumentSerializerの全体失敗・警告1回）」は、JSONを渡す側だけ題名が今の動きと合わない（確かめは正しい。RES `261222_1841` 5章）。
   * **確認項目の書き方（REQを書くとき）**：選択・移動・キーの実際のふるまいを実コードで確かめてから書く。数値の欄にフォーカスがある間は、ショートカットがすべて働かない。
   * **動作確認のやり方**：強制再読み込み（`Ctrl`+`F5`）を最初の手順に入れる（古いJSが残り、足した機能が動かないように見えることがある）。合成イベントで確かめるときは、スナップの丸めは表示倍率110%で見る（100%では座標がもともと整数になる）。ドラッグの`mousemove`には`buttons: 1`を付ける。
   * **資料の行末と字数の数え方**：ファイルごとに行末が違うので、書き換える前に`git ls-files --eol <ファイル>`で測って保つ。Git Bashの`wc -m`はバイト数を返すことがあるので、字数はPythonなどで数える。
   * **`.claude/` の下は実装セッションから編集できない（Interrupt RES `261204_1000` 由来）**：現場設計から起動した実装セッション（同じ作業ツリーを共有）では、`.claude/` の下の編集がフックで拒否され、チャットでの許可でも通らない（`oz-auditor.md` の1行は発注者が手で直した）。`.claude/` を変える REQ は、その箇所を発注者が手で直す前提で書くか、REQ から外して設計セッションで扱う。
+  * **型参照の向きの検査がゆるい（次のエディタを足す前にInterruptで直すのがよい）**：`js/vector/`・`js/character/`の役割のフォルダからのJSDocの型参照は、向きが違っても`tools/check-rules.js`で見つからないものがある（範囲は`PROJECT_ARCHITECTURE.md` 1章「表で照らせない、判断の要る向き」）。今のコードに向きの違うものは無い。直すときは`isImportAllowed`と、同じ項目・`EDITOR_MODE`のJSDocの手順10を合わせる。
   * **検査コマンド`tools/check-rules.js`の見落とし**：先頭の責務定義のすぐ後の宣言・`;`で終わらないフィールドや文のすぐ後の宣言のJSDoc漏れと、存在しないファイルへのimportは見つからない。監査役も検査の対象の宣言のJSDocは見ないので、誰も見ない隙間になる。
 
 ---
@@ -162,8 +167,10 @@ Bには、決めたとおりのふるまいは書かない。違和感の報告�
 （Phaseクローズのたびに要点を追記する。手順は`PROJECT_AI_WORKFLOW.md`3-5章）
 残すのは直近の1件だけ。前の記録はCLOSEDにある。
 
-* **Phase 20「キャラクターのアンカー」（2026-12-22）**：Phase 20のRES 3本（`261221_1453`〔20-01〕・`261221_1848`〔20-02〕・`261221_2311`〔20-03〕。テストプレイはすべてOK）と実装セッションの完了報告の持ち越し、`COWORK_STATUS.md`の2章を棚卸し。DIR `261221_1150`。仕分けは発注者が承認（2026-12-22）。解消：`*`が付かない・上書きでアンカーが消える（20-03で直した）、親が無いときの判定が2か所（20-02で`findCharacterAnchorParentPart`へ寄せた）、一覧の識別子の重なりの前提（20-03で読み込んだアンカーにも新しい識別子を振る）。前のクローズで2章Bに残したエンジンへの連絡票2通の送付の確認は、このPhaseの前に対応済みを確かめて消した。2章に足したもの：B＝アンカーの残る小さな動き（印と親のリンクの端が重なるとき・つかむカーソルの形と離す先の強調が無いこと・ドロップとzipの報告に捨てたアンカーの数が出ない）、C＝エンジンへの連絡票（`anchors`）。今の事実に直したもの：1章のキャラクターエディタ（アンカー・書き出しの`anchors`）・テストの件数・完了の一覧、2章Cの大きいファイルの行数（`main.js` 2339行・`CharacterInputTracker.js` 1167行）。破棄：決めた仕様（版を上げない・2枚以上選んでいるときの親・押した時点で置く・名前と複製の細部・同じ名前はファイルからは数えられない・書かない名前・値が壊れたアンカー・ボタンの絵が無い）と作業の記録（理由はCLOSED）。マイルストーン：P20を完了にし、入れなかったものをアイデアメモへ、動きでアンカーを動かすことをアニメーションエディタモードの節へ移した。資料の整合：各サブフェイズの最終タスクで`PROJECT_ARCHITECTURE.md`へ反映済みで、クローズでは通して読み、経緯の語が無いことを確かめた（直した所なし。クローズでの調査は行っていない）。開発資料 26,749 字（前のクローズの25,103字の1.07倍。アンカーの責務の持ち主の行が増えた分）。`node --test` 8173件合格、`node tools/check-rules.js` 違反0件。REQ・RESの3組とDIRを`closed/`へ移した。詳細はCLOSEDの同じ名前の章。
-* クローズの後の字数：`COWORK_STATUS.md` 17,245字（前の16,208字の1.06倍）・`PROJECT_MILESTONE.md` 9,575字（前の9,561字の1.00倍）・`PROJECT_ARCHITECTURE.md` 26,749字。次のクローズで比べる。
+* **Phase 21「エディタごとの分け直し」（2026-12-23）**：Phase 21のRES 3本（`261222_1944`〔21-01〕・`261222_2128`〔21-02〕・`261222_2343`〔21-03〕。テストプレイはすべてOK）と`COWORK_STATUS.md`の2章を棚卸し。DIR `261222_1918`。仕分けは発注者が承認（2026-12-23）。
+  * 解消：`main.js`の配線の切り出し（2339行→355行）、事実と違うコメント6か所。2章に足したもの：B＝エンジンへの連絡票とスキルの直し（発注者の対応待ち）、C＝型参照の向きの検査がゆるいこと・組み立てのファイルの順の制約・掃除の候補2件。直したもの：本ファイルとREQのテンプレート3本の古いパス、大きいファイルの行数、テストの件数。破棄の理由はCLOSED。
+  * 資料の整合：各サブフェイズの最終タスクで反映済み。クローズでは通して読み、1章の1文を読み取りやすく直した（調査は行っていない）。`node --test` 8167件合格、`node tools/check-rules.js` 違反0件。
+* クローズの後の字数：`COWORK_STATUS.md` 18,293字（前の17,245字の1.06倍）・`PROJECT_MILESTONE.md` 11,309字（前の9,575字の1.18倍）・開発資料 31,456字（前の26,749字の1.18倍。フォルダの分けで表の行とパスが長くなった分）。次のクローズで比べる。
 
 ---
 
