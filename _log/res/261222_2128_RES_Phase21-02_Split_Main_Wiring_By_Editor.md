@@ -519,7 +519,7 @@
         *   直さない行：3（入口の説明）、109・121・122（定規の色を読むのは `main.js` のまま）、1466 の「`main.js` の実行前から遮る」、2369（`<script>` の要素）、1118（スナップの単位の文字。今回の移動の前から事実と違うので、懸念事項の掃除の候補に入れてある）。
         *   `OptionBarGroupWiring.js` の先頭・`syncOptionBarGroupVisibility` の JSDoc・`OptionBarGroupRules.js` の手順を読み、728行の手順と食い違わず、手順の全体が二重に書かれていないことを確かめる。
         *   `git diff index.html` で、変わった行がすべてコメントの中で、行末（CRLF）が変わっていないことを確かめ、「4. 詳細作業内容」を書く。
-*   [ ] タスク15: 開発資料へ反映する（固定タスク）
+*   [x] タスク15: 開発資料へ反映する（固定タスク）
     *   **監査** : あり（資料の誤りは後の作業を誤らせる）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（更新）
@@ -647,7 +647,9 @@
 
 ### タスク15: 開発資料へ反映する
 *   **作業内容** :
-    *   （未着手）
+    *   `PROJECT_ARCHITECTURE.md` へ「開発資料の更新予定」の全項目を反映した（`import-rules` のブロックは変えていない。「3章の手順の置き場所」「3つの値の行」は予定どおり変えていない）。
+    *   実ファイルに合わせた所：2章「再描画・UI同期のきっかけ」は、予定の4つの `wiring/` と `VectorEditorSetup` に加え、キャラクターエディタの側にも `CharacterEditorSetup`（右の列の2つのパネルの描き直し・測り直しの購読を登録している）を足した。`VectorEditorSetup` は起動時の1回の同期だけでなく表示の同期の購読も登録しているので、その両方を書いた。
+    *   `main.js` の記述を `grep` で1つずつ見て、残る行（1章の構成図・`edit/` の行・本線・`import-rules`・3章のテストを置かないもの）が今の `main.js` と合うことを確かめた。行末は元のまま（開発資料はCRLF、本RESはLF）。
 
 ## 5. 懸念事項・要確認ポイント
 *   **タスク1（コメント）**：`js/common/core/CanvasInputRules.js` の `hasCtrlModifier`・`PASTE_OFFSET_STEP`・`WHEEL_ZOOM_STEP` の JSDoc は `main.js` を名指ししている。分けた後の呼び出し元に合わせる直しは、タスク11で見る。ブラウザでは、`Ctrl` での吸い付きの一時無効、当たり判定、複製・貼り付けのずれ（両方のエディタ）を見るのがよい。
@@ -680,3 +682,9 @@
 *   **タスク12（判断した点）**：`GradientToolRules.resolveGradientHandleView` の JSDoc の「出すモードの判定を`main.js`に書かないため」は、「判定を持たない」の理由の文として残した。今の呼び出し元は `wiring/VectorViewWiring` なので、呼び出し元を指す形に改めるならここを直す。
 *   **タスク13（判断した点）**：`StyleEyedropper.cancelPicking` の「待ち受けかどうかの判定を`main.js`に置かないため」は、理由の文として残した。今の呼び出し元は `wiring/VectorShortcutActions` なので、呼び出し元を指す形に改めるならここを直す。`CanvasPalette` のコールバックの説明の `countProjectCharacters`・`describeCanvasUsage` は、`main.js` → `VectorEditorSetup` → `CanvasPalette` の順に渡るため、`main.js` の名指しを残した。`describeCanvasUsage` の後ろの呼び先は、今 `main.js` が渡す `characterEditor.describeCanvasUsage` に直した。目視確認は不要（コメントだけ）。
 *   **タスク14（今後の注意）**：`index.html` の1118行（着手前）のスナップの単位の文字の説明は `main.js` の名指しのまま（上の掃除の候補）。オプションバーのまとまりを足すときは、`VectorEditorSetup.js` の `syncOptionBarGroupVisibility` の JSDoc にある「上の9つのまとまり」の数も合わせる。目視確認は不要（コメントだけ）。開発資料の更新予定への追記は無い。
+*   **タスク15（見つけた掃除の候補（直さない）。実ファイルで確かめた）**：
+    *   `js/vector/wiring/OptionBarGroupWiring.js` の `wireOptionBarPositionGroup` 内のコメント「表示の同期はmodel.onChangeのみで行う」は、同じ関数の `transformInputSettings.onChange` の登録と食い違う。
+    *   `js/vector/VectorEditorSetup.js` の `syncOptionBarGroupVisibility` の JSDoc の「9つのまとまり」は、実際の数と合わない（`setVisible` の呼び出しは10個で、うちまとまりは8個、残り2個は線・塗りの設定の小パネル）。
+    *   `js/vector/edit/StyleEyedropper.js` の呼び出し元の一覧に、`VectorEditorSetup` のモードを離れるとき（`leave`）の `stop()` が無い。
+    *   `index.html` の `.toolbar-group[hidden]` の直前のコメントは、出し分けを `VectorEditorSetup` だけとしているが、キャラクターエディタのまとまりは `js/character/wiring/` が部品の `setVisible` で出し分ける。
+*   **タスク15（今後の注意）**：開発資料の「再描画・UI同期のきっかけ」はファイル名と関数名を挙げているので、配線を別のファイルへ移すときは合わせる。目視確認は不要（資料だけ）。

@@ -23,10 +23,10 @@ AIは新規にファイルを作成、あるいはログを記録する際、必
 ├── index.html     # エディタ本体の入口
 ├── sprite-check.html  # スプライト確認用ページの入口
 ├── js/
-│   ├── main.js    # エディタ本体の入口スクリプト
+│   ├── main.js    # エディタ本体の入口スクリプト（共通の部品の生成・エディタをまたぐつなぎ・起動の順）
 │   ├── common/    # 2つ以上のエディタが実際に使うものだけを置く。どのエディタも import しない（型参照も）
-│   ├── vector/    # ベクターエディタだけが使うもの。使ってよいのは自分の中と common/ だけで、ほかのエディタは import しない（型参照も）
-│   ├── character/ # キャラクターエディタだけが使うもの（shapes/ は無い）。使ってよいのは自分の中と common/ だけで、ほかのエディタは import しない（型参照も）。エディタをまたぐ組み立ては main.js が注入で行う
+│   ├── vector/    # ベクターエディタだけが使うもの（直下の VectorEditorSetup.js はこのエディタの組み立て）。使ってよいのは自分の中と common/ だけで、ほかのエディタは import しない（型参照も）
+│   ├── character/ # キャラクターエディタだけが使うもの（直下の CharacterEditorSetup.js はこのエディタの組み立て。shapes/ は無い）。使ってよいのは自分の中と common/ だけで、ほかのエディタは import しない（型参照も）。エディタをまたぐ組み立ては main.js が注入で行う
 │   └── check/     # スプライト確認用ページの起動・ファイルの判定・描画
 ├── asset/
 │   ├── icon/      # WEBアイコン（ブラウザのタブなどに出る4つのPNG）。HTMLの<link>だけが使う。JSからはimportしない
@@ -53,12 +53,12 @@ js/common/・js/vector/・js/character/ の中の役割のフォルダ：
 ├── shapes/    # 図形種別ごとのデータ保持・描画・当たり判定・図形データとの相互変換。図形クラス（種別ごとに1ファイル）／図形クラスなどが使う共通の関数（ShapeGeometry・ShapeDataValidation・StrokePosition・StrokeCapJoin・FillGradient・BezierHandle・EllipseBezier）／図形をまたぐ規則（shapes/ の外から使う）の3種類を置く。図形クラスが扱う座標はすべてワールド座標で、オフセットは渡されない。図形クラスに基底クラスは無く、共通部分は関数の切り出しで共有する
 ├── palette/   # 自己完結するUI部品（DOM操作専任）。VectorModel・図形データ・選択状態に関与せず、受け取るのは注入された値とコールバックのみ。オプションバーのまとまりごとに1ファイル。自己完結するUI部品はここに追加する
 ├── wiring/    # DOMの取得・購読の登録・同期の配線。判定・計算の規則は持たず、core/ の規則と部品・palette/ のUI部品・edit/ の照会・asset/sprite/ のスプライトの描画・注入された関数・core/ の状態を持つクラスのメソッドへ渡すだけ
-├── edit/      # io/・core/ の機能を組み合わせて図形一式を扱う手順。DOM・図形種別の分岐・図形固有のプロパティ名（例外は StylePanelRules・ShapeStyleEditor。共通プロパティのスタイル7つ（線の色・太さ・線の位置・線の端・線の角・塗りの色・塗りのグラデーション）を読む）・図形のid形式・操作モードを知らず、InputTracker に依存しない。状態を持つ依存（VectorModel・HistoryManager・CanvasStorage など）と操作モードに依存する判定・処理は注入で受け取る（実体は main.js が与える）。core/ から使うのは規則のファイルだけ
+├── edit/      # io/・core/ の機能を組み合わせて図形一式を扱う手順。DOM・図形種別の分岐・図形固有のプロパティ名（例外は StylePanelRules・ShapeStyleEditor。共通プロパティのスタイル7つ（線の色・太さ・線の位置・線の端・線の角・塗りの色・塗りのグラデーション）を読む）・図形のid形式・操作モードを知らず、InputTracker に依存しない。状態を持つ依存（VectorModel・HistoryManager・CanvasStorage など）と操作モードに依存する判定・処理は注入で受け取る（実体は各エディタの組み立てのファイルの `VectorEditorSetup`・`CharacterEditorSetup` と `main.js` が与える）。core/ から使うのは規則のファイルだけ
 └── io/        # 作業データ形式の変換・スプライト・キャラクターファイル（書き出し形式）の組み立てとテキストからの読み取り・書き出したスプライトJSのPNG用の<canvas>への描き出し・開く／インポートで選ばれたファイルの中身の判別・保存先（IndexedDB のキャンバスの記録・キャラクターの記録・キャラクターの書き出したときの中身の控え・キャンバスの一覧の構成（プロジェクト・フォルダ・置き場所・開閉）・書き出していない変更の印と下絵の記録・localStorage）の読み書きとすべて消す口とファイルの読み書き（読み取り（画像のデコードを含む）・ダウンロード）と、ドラッグ＆ドロップで落とした物（ファイル・フォルダ）の取り出しと中身の読み取りと、複数のファイルをまとめる zip のバイト列の組み立てのみ
 ```
 
 import・呼び出ししてよい向き：
-*   本線は `main.js → edit/ → io/ → core/ → shapes/` の一方向（隣どうしの向き）。`edit/` より下は、各エディタと `common/` の中の役割のフォルダの間の向き。`js/` の実行時の import に循環は無い。
+*   本線は `main.js → 各エディタの組み立て（VectorEditorSetup・CharacterEditorSetup） → edit/ → io/ → core/ → shapes/` の一方向（隣どうしの向き）。`edit/` より下は、各エディタと `common/` の中の役割のフォルダの間の向き。`js/` の実行時の import に循環は無い。
 *   import してよい向きは次の表だけ。`tools/check-rules.js` がこの表を読んで照らす（書式・照らし方の細部はそのファイルにある）。
 
 ```import-rules
@@ -122,7 +122,7 @@ tools/                 -> js/common/io/      出元だけ: check-ozve  先だけ
     *   `edit/ → core/` で import するのは `core/` の状態を持たない規則のファイルのみ（`VectorModel` と、履歴の `beginEdit`・`commitEdit` の口（`HistoryManager`）は注入で受け取る）。
     *   `edit/` 内の import は、1件の編集操作の手順・UIの手順がその規則を import する形と、規則の `StylePanelRules`・`FillGradientRules` が色の規則 `ColorRules` を、`StylePanelRules` がグラデーションの規則 `FillGradientRules` を import する形と、下絵の規則 `UnderlayRules` が位置の欄・不透明度の欄の規則 `PositionInputRules`・`OpacityFieldRules` を import する形と、キャンバスの一覧の管理 `CanvasLibrary` が木の規則 `CanvasTreeRules`・名前の規則 `CanvasNameRules`・印の規則 `UnexportedMarkRules` を、`CanvasNameRules`・`UnexportedMarkRules` が `CanvasTreeRules` を import する形と、zip の手順 `CanvasZipExporter` が zip の中身の一覧の規則 `CanvasZipRules` を import する形と、キャラクターの書き出しの手順 `CharacterExporter` が規則 `CharacterExportRules` と `CanvasZipRules` を、キャラクターの印の持ち主 `CharacterExportMarks` が規則 `CharacterMarkRules` を import する形と、ドロップの手順 `CanvasDropImporter` がドロップの計画の規則 `CanvasDropRules` を、`CanvasDropRules` が木の規則 `CanvasTreeRules` を import する形と、キャラクターの一覧の管理 `CharacterLibrary` が `CharacterListRules`・`CanvasNameRules` を、`CharacterListRules` が `CanvasTreeRules`・`CanvasNameRules` を import する形と、キャラクターの中身の手順 `CharacterPartEditor` が規則 `CharacterPartEditRules` を、`CharacterPartEditRules` が `ShapeOrderRules` を import する形と、キャラクターのアンカーの置く手順 `CharacterAnchorEditor` が規則 `CharacterAnchorEditRules` を import する形と、`CharacterPartEditor` と一覧とのつなぎ `CharacterCanvasLink` が規則 `CharacterCanvasRules` を、`CharacterCanvasRules` が `CanvasTreeRules` を import する形と、キャラクターファイルの読み込みの手順 `CharacterImporter` が規則 `CharacterCanvasRules` を import する形だけ。
     *   `shapes/` 内は、規則のファイルが図形クラス・ほかの規則のファイルを import する。
-    *   `wiring/` が `core/` の状態を持つ部品を生成して持つのは、`ItemListRowDrag`・`CanvasListRowDrag`・`SidePanelWiring`・`CharacterPartDrag` の `DragTracker` の4つだけ（ほかは注入された部品のメソッドを呼ぶだけ）。パーツの一覧の配線 `CharacterPartListWiring` は、`main.js` が注入する生成の関数で `ItemListRowDrag` を持つ。
+    *   `wiring/` が `core/` の状態を持つ部品を生成して持つのは、`ItemListRowDrag`・`CanvasListRowDrag`・`SidePanelWiring`・`CharacterPartDrag` の `DragTracker` の4つだけ（ほかは注入された部品のメソッドを呼ぶだけ）。パーツの一覧の配線 `CharacterPartListWiring` は、`CharacterEditorSetup` が注入する生成の関数で `ItemListRowDrag` を持つ。
     *   表の `js/common/core/ -> js/common/shapes/` の行の細部：`RotationRules` が `ShapeGeometry` から import するのは `applyAffineTransformToPoint` のみ。`(型参照)` の行の型参照が指すのは `ShapeGeometry` の `AffineTransform`。
     *   `core/` 内の import の向きは次だけ。処理・レンダラー・小さな部品・状態を持つクラスが状態を持たない規則の関数を import する向き／`ShapeFactory` を import する向き／`InputTracker`・`CharacterInputTracker` が生成して持つ `DragTracker` を import する向き／規則の関数が別の規則の関数を import する向き／`CanvasManager` が `DrawUnitRenderer`・`OpacityLayerRenderer` を import する向き／`DrawUnitRenderer` が `CompoundPathRenderer`・`OpacityLayerRenderer` を import する向き／`ThumbnailRenderer` が `OpacityLayerRenderer` を import する向き／`CharacterPartRenderer` が `DrawUnitRenderer`・`OpacityLayerRenderer` を import する向き／`InputModes` を import する向き（規則からの向きは次の項）。逆向き（規則が状態を持つクラスを import する）は無い。
     *   規則どうしの import は、使われる側が使う側を import しない一方向に限る。フォルダ・一覧の規則は段に分かれ、自分より前の段だけを import する（最前段は何も import しない `ItemTreeRules`）。フォルダ・一覧の規則以外の規則が import するのは、`InputModes` の値・`ShapeFactory` か、ほかの規則のファイルだけ。`ShapeFactory` を import する規則は `ToolRules`（`SHAPE_TYPES`・`PEN_SHAPE_TYPE`・`FREEHAND_SHAPE_TYPE`・`CURVE_SHAPE_TYPE`）・`OptionBarGroupRules`（`SHAPE_TYPES`・`FREEHAND_SHAPE_TYPE`。`ToolRules` も import する）・`ItemAttributeRules` で、`ItemAttributeRules` は `ItemTreeRules`・`FolderRoleRules` も import する。
@@ -155,7 +155,7 @@ tools/                 -> js/common/io/      出元だけ: check-ozve  先だけ
 *   スプライトデータ形式の識別子とその版 → `js/common/io/SpriteSerializer.js` だけ
 *   履歴の積み方 → `js/common/core/HistoryManager.js` の `beginEdit`・`commitEdit` だけ
 *   色の文字列の読み書きと受理（16進の形）・色相/彩度/明度との変換・アルファと不透明度の%の換算 → `js/vector/edit/ColorRules.js` だけ（`StylePanelRules` の `toColorInputValue` はこれを呼ぶ入口）
-*   再描画・UI同期のきっかけ → `js/main.js` の `renderCurrentState` と各 `sync*` 関数・`applyMode`・`applyShapeType` と、キャラクターエディタの側は `js/character/wiring/CharacterViewWiring.js` だけ（例外：`js/common/wiring/`・`js/vector/wiring/`・`js/character/wiring/` の配線のうち表示を同期するものは、担当の表示を同期する購読を持つ）
+*   再描画・UI同期のきっかけ → ベクターエディタの側は `js/vector/wiring/` の `VectorViewWiring`（`renderCurrentState`・`renderRulers`・`syncZoomDisplay`）・`ToolSwitchWiring`（`applyMode`・`applyShapeType`）・`OptionBarStyleWiring`・`OptionBarGroupWiring`（各まとまりの `sync*` 関数）と `js/vector/VectorEditorSetup.js`（起動時の1回の同期と、そこで登録する表示の同期の購読）、キャラクターエディタの側は `js/character/wiring/CharacterViewWiring.js` と `js/character/CharacterEditorSetup.js`（そこで登録する右の列のパネルの同期の購読）だけ（例外：`js/common/wiring/`・`js/vector/wiring/`・`js/character/wiring/` の配線のうち表示を同期するものは、担当の表示を同期する購読を持つ）
 *   線の位置を選べるか（閉じた図形か）を図形の線の位置の値（選べない形は `null`）に表すこと → `js/common/shapes/StrokePosition.js` の `resolveStrokePosition` だけ（`shapes/` の外は図形の `strokePosition` の値を読むだけ）
 *   線の端・角が効くか（開いた線か・角のある図形か）の判定 → `js/common/shapes/StrokeCapJoin.js` の `resolveStrokeCapJoinUse` だけ（`shapes/` の外は図形の共通メソッド `getStrokeCapJoinUse()` の結果を読むだけ）
 *   線を含む外枠の求め方 → `js/common/io/SpriteSerializer.js` の `#computeBounds` だけ（とがった角の先・四角の端の点を求める `js/common/io/StrokeTipGeometry.js` を使うのも `#computeBounds` だけ）
@@ -165,7 +165,7 @@ tools/                 -> js/common/io/      出元だけ: check-ozve  先だけ
 *   効いている切り抜き（一番下が形を貸せるか・形を貸す範囲・隠れたとき）と形の内側の判定 → `js/common/core/ClipGroupRules.js` だけ（描画・当たり判定・一覧・書き出しはその答えを使う）
 *   描く単位（図形1つ・複合パス1つ・不透明度が100%未満のフォルダの入れ子・切り抜きのフォルダの入れ子）の作り方 → `js/common/core/CompoundPathRules.js` の `buildDrawUnits` だけ（エディタの描画と書き出しが同じ単位を使う）
 *   切り抜いて描く描き方（`clip` の範囲の作り方・`save`/`restore` の並び） → `js/common/core/DrawUnitRenderer.js` の `drawUnit` だけ（書き出したJSの `draw` は `js/common/io/CodeExporter.js` の `DRAW_SOURCE` に写し、一致テストで確かめる）
-*   ベクターエディタのオプションバーのまとまりの出す・隠す（今のツール → 出すまとまり） → `js/vector/core/OptionBarGroupRules.js` の `resolveOptionBarGroupVisibility` だけ（`main.js`・`palette/`・`index.html` は照会の結果を当てるだけ）
+*   ベクターエディタのオプションバーのまとまりの出す・隠す（今のツール → 出すまとまり） → `js/vector/core/OptionBarGroupRules.js` の `resolveOptionBarGroupVisibility` だけ（`VectorEditorSetup`・`palette/`・`index.html` は照会の結果を当てるだけ）
 *   キャラクターエディタのオプションバーのまとまりの出す・隠す → `js/character/core/CharacterPartFieldRules.js` の `isPartFieldGroupVisible`・`isCharacterAnchorFieldGroupVisible` だけ（`wiring/`・`palette/`・`index.html` は照会の結果を当てるだけ）
 *   パスの頂点が「なめらか」か「角」かの判定（ヒゲの向きで決まる） → `js/common/shapes/BezierHandle.js` の `isSmoothAnchor` だけ
 *   四角・円・弧・直線をパスの形に読み替える式 → 四角・直線は `js/vector/shapes/PathVertexRules.js` の `outlineSourceOf`（直線の区間1つは `js/common/shapes/PathJoinRules.js` の `segmentKindsOf`）、円・弧（楕円の4分の1を3次ベジェで表す係数と式）は `js/common/shapes/EllipseBezier.js` だけ
@@ -197,7 +197,7 @@ tools/                 -> js/common/io/      出元だけ: check-ozve  先だけ
 *   キャンバスの上のカーソルの場面（ツールと、ここで押したら起きることの組）の判定 → `js/common/core/CursorSceneRules.js` の `resolveCursorScene` だけ
 *   場面からカーソルの形（CSS の `cursor` の値）への表 → `js/common/core/CursorShapeRules.js` の `resolveSceneCursor` だけ（絵が無いときの形で、絵があるときはその後ろに付ける予備の形。ハンドルの向きの矢印は `ScaleHandleRules`、回転の絵は `RotationRules` が作る）
 *   場面からカーソルの絵のファイル名・落ちる順・絵の向き → `js/common/core/CursorSpriteRules.js` だけ（`asset/sprite/CURSORS.md` はその写しで、`test/common/core/CursorSpriteRules.list.test.js` が突き合わせる。回転の絵の向きは `RotationRules` が求める）
-*   キャンバス要素の大きさ（`clientWidth`・`clientHeight`）を使う計算 → `js/main.js` の `resetViewToCenter`・`zoomAtCanvasCenter`・`getCanvasCenterWorld` と `js/vector/wiring/DisplayWiring.js` の `#fitViewToShapes` と `js/character/wiring/CharacterViewWiring.js` の `resetView`・`zoomStep`・`fitView` だけ（例外：`js/common/core/CanvasManager.js` の `resize`、`js/common/core/RulerRenderer.js` の `resize`、`js/common/core/CanvasInputRules.js` の `toCanvasScreenPoint`）
+*   キャンバス要素の大きさ（`clientWidth`・`clientHeight`）を使う計算 → `js/vector/wiring/VectorViewWiring.js` の `resetViewToCenter`・`zoomAtCanvasCenter`・`getCanvasCenterWorld` と `js/vector/wiring/DisplayWiring.js` の `#fitViewToShapes` と `js/character/wiring/CharacterViewWiring.js` の `resetView`・`zoomStep`・`fitView` だけ（例外：`js/common/core/CanvasManager.js` の `resize`、`js/common/core/RulerRenderer.js` の `resize`、`js/common/core/CanvasInputRules.js` の `toCanvasScreenPoint`）
 
 ---
 
@@ -213,7 +213,7 @@ tools/                 -> js/common/io/      出元だけ: check-ozve  先だけ
     *   **`globalThis`・`window`**：代入しない。例外は `test/common/core/KeyboardShortcuts.keydown.test.js`・`test/common/core/KeyboardShortcuts.focus.test.js`・`test/common/core/KeyboardShortcuts.group.test.js`・`test/common/core/KeyboardShortcuts.menu.test.js`・`test/common/core/MenuItemRules.test.js`・`test/vector/palette/CanvasPalette.test.js` の6ファイル。
     *   **偽物の依存**：注入される依存は、テストファイル内の素のオブジェクトの偽物で置き換える。実物の `VectorModel` などを組み合わせるテスト（`test/common/edit/`・`test/vector/edit/`・`test/character/edit/` の多く、`test/common/core/` の `EditableHit.test.js`・`PointHitRules.compound.test.js`・`SelectionRules.test.js` など）は例外。図形の `id` は、`VectorModel` を使わず、公開プロパティ `id` へ文字列を直接代入して設定する。`console.warn` の抑止は `t.mock.method(console, 'warn', () => {})` を使う（テストの終了時に自動で元に戻る。例外：`console.warn` へ直接代入して `finally` で戻す `test/common/core/VectorModel.addPlace.test.js`・`test/vector/core/TransformInputSettings.test.js`・`test/common/core/VectorModel.replaceShapesKeepingIds.test.js`）。
     *   **テストのためにソースを変えない**：`export` の追加・private の公開・処理の切り出し・DOM からの切り離しをしない。判定・通知・手順・契約・規則を変えたら、テストも直す。
-    *   **テストを置かないもの・確かめられない範囲**：描画・配線のうち、DOM・Canvas・`indexedDB` に依存する `js/main.js`・`js/common/wiring/`・`js/vector/wiring/`・`js/character/wiring/`・`js/vector/core/InputTracker.js`・`js/common/core/CanvasManager.js`・`js/vector/io/SpriteRasterizer.js`・`js/vector/io/UnderlayStorage.js`・`js/character/io/CharacterStorage.js`・`js/character/core/CharacterInputTracker.js` にはテストを置かない（偽の `ctx`・偽の要素で確かめられる範囲のテストは置く）。その見た目・操作・配線は `node --test` で確かめられず、発注者のテストプレイで確かめる。
+    *   **テストを置かないもの・確かめられない範囲**：描画・配線のうち、DOM・Canvas・`indexedDB` に依存する `js/main.js`・`js/vector/VectorEditorSetup.js`・`js/character/CharacterEditorSetup.js`・`js/common/wiring/`・`js/vector/wiring/`・`js/character/wiring/`・`js/vector/core/InputTracker.js`・`js/common/core/CanvasManager.js`・`js/vector/io/SpriteRasterizer.js`・`js/vector/io/UnderlayStorage.js`・`js/character/io/CharacterStorage.js`・`js/character/core/CharacterInputTracker.js` にはテストを置かない（偽の `ctx`・偽の要素で確かめられる範囲のテストは置く）。その見た目・操作・配線は `node --test` で確かめられず、発注者のテストプレイで確かめる。
     *   **やらないこと**：`package.json`・npm パッケージ・`node_modules`・ビルドツールの導入、テストの自動実行（保存時・コミット時のフック・CI）、画面の操作・描画のテスト、ブラウザの自動操作。
 * **検査コマンド**：リポジトリのルートで `node tools/check-rules.js`。検査の対象・判定・例外の書き方は `tools/check-rules.js` の先頭にある。書き出したJS・AIが書いたスプライトのJSのファイルの検査は `node tools/check-ozve.js <ファイル>`（出力・終了コードはそのファイルの先頭）。
 * **アイコンとカーソルの絵**（`asset/sprite/`）：カーソルの絵の描き方と一覧（写し。対応の持ち主は2章の行）は `asset/sprite/CURSORS.md`。一覧のアイコン（キャンバス・図形の2つの一覧の行・見出し・帯に出る16×16の絵。`list-*.js`）の描き方と一覧（写し。対応の持ち主は2章の行）は `asset/sprite/ICONS.md` の「一覧のアイコン」の章、読んで根へ書く配線は `js/common/wiring/ListIconWiring.js`、一辺・根へ書く名前は `js/common/core/ListIconRules.js`。以下は20×20のボタンのアイコンの話。ボタンのアイコンは `tool-select.js`（選択のアイコン）と `tool-vertex.js`（頂点の選択のアイコン）の2本を置いている。描き方の約束と一覧（写し。対応の持ち主は2章の行）は `asset/sprite/ICONS.md`、ボタンへ描く配線は `js/common/wiring/ToolIconWiring.js`、ファイル名の形・描くときの変換は `js/common/core/SpriteIconRules.js`。生成スクリプト・ビルド手順は無い。差し替えるときは、本アプリで描いて書き出した JS で置き換える。先頭のコメントは `CodeExporter` の固定のヘッダコメントで「責務:」の語を含まないため、責務の記載漏れとして扱わない。エンジンへは渡さない（本アプリ自身の UI 用）ので、連絡票の対象にならない。
