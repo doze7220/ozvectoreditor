@@ -55,10 +55,12 @@ import { captureDroppedItems, readDroppedFolder } from './common/io/DroppedItemR
 import { isImageFile } from './common/core/UnderlayTransferRules.js';
 import { ShapeStyleEditor } from './vector/edit/ShapeStyleEditor.js';
 import { StyleEyedropper } from './vector/edit/StyleEyedropper.js';
-import { OptionBarStyleGroup } from './vector/palette/OptionBarStyleGroup.js';
-import { StrokeSettingsPanel } from './vector/palette/StrokeSettingsPanel.js';
-import { FillSettingsPanel } from './vector/palette/FillSettingsPanel.js';
 import { ColorPickerWiring } from './vector/wiring/ColorPickerWiring.js';
+import { wireOptionBarStyleGroup } from './vector/wiring/OptionBarStyleWiring.js';
+import {
+    wireOptionBarPositionGroup, wireOptionBarAlignGroup, wireShapeOpacityField, wireOptionBarSizeGroup,
+    wireOptionBarTransformGroup, wireOptionBarSplitGroup, wireOptionBarUnderlayGroup, wireOptionBarFreehandGroup
+} from './vector/wiring/OptionBarGroupWiring.js';
 import { ShapeOrderEditor } from './vector/edit/ShapeOrderEditor.js';
 import { GroupEditor } from './vector/edit/GroupEditor.js';
 import { ItemRenameEditor } from './vector/edit/ItemRenameEditor.js';
@@ -68,27 +70,18 @@ import { NudgeEditor } from './vector/edit/NudgeEditor.js';
 import { PositionInputEditor } from './vector/edit/PositionInputEditor.js';
 import { ShapeExtentReader } from './common/edit/ShapeExtentReader.js';
 import { ShapeOrderOperation } from './common/edit/ShapeOrderRules.js';
-import { OptionBarPositionGroup } from './vector/palette/OptionBarPositionGroup.js';
 import { ShapeAlignEditor } from './vector/edit/ShapeAlignEditor.js';
-import { OptionBarAlignGroup } from './vector/palette/OptionBarAlignGroup.js';
 import { PathVertexEditor } from './vector/edit/PathVertexEditor.js';
 import { ShapeOpacityEditor } from './vector/edit/ShapeOpacityEditor.js';
-import { ShapeOpacityField } from './vector/palette/ShapeOpacityField.js';
 import { PathSplitEditor } from './vector/edit/PathSplitEditor.js';
 import { PathConvertEditor } from './vector/edit/PathConvertEditor.js';
-import { OptionBarSplitGroup } from './vector/palette/OptionBarSplitGroup.js';
-import { OptionBarUnderlayGroup } from './vector/palette/OptionBarUnderlayGroup.js';
-import { OptionBarFreehandGroup } from './vector/palette/OptionBarFreehandGroup.js';
 import { DisplayState } from './common/core/DisplayState.js';
 import { UnitSnapSettings } from './common/core/UnitSnapSettings.js';
 import { TransformInputSettings } from './vector/core/TransformInputSettings.js';
 import { FreehandToleranceSettings } from './vector/core/FreehandToleranceSettings.js';
-import { FREEHAND_TOLERANCE_MIN, FREEHAND_TOLERANCE_MAX, FREEHAND_TOLERANCE_STEP } from './vector/core/FreehandToleranceRules.js';
 import { FreehandToleranceStorage } from './vector/io/FreehandToleranceStorage.js';
 import { TransformInputEditor } from './vector/edit/TransformInputEditor.js';
 import { FLIP_AXIS } from './vector/edit/TransformInputRules.js';
-import { OptionBarSizeGroup } from './vector/palette/OptionBarSizeGroup.js';
-import { OptionBarTransformGroup } from './vector/palette/OptionBarTransformGroup.js';
 import { DisplayWiring } from './vector/wiring/DisplayWiring.js';
 import { ItemListWiring } from './vector/wiring/ItemListWiring.js';
 import { SidePanelWiring } from './common/wiring/SidePanelWiring.js';
@@ -1037,82 +1030,13 @@ document.addEventListener('DOMContentLoaded', () => {
         isCharacterMode: () => editorModeState.isCharacter()
     });
 
-    // 7.7. オプションバー（スタイルのまとまり）配線
-    // 表示（描き分け・入力値の受け取り）はOptionBarStyleGroup（palette/）が、変更の手順（選択中の図形または
-    // 直前に使った値への適用・履歴への記録・カラーピッカーの開いた記録）はShapeStyleEditor（edit/）が持ち、ここは生成・注入・同期のみを行う。
-    // 表示の同期はmodel.onChangeのみで行う（機能専用の同期経路は足さない）。
-    // まとまりを足すときは、まとまりごとにこのブロックと同じ形のブロックと、7.17.1.のsyncOptionBarGroupVisibilityへの1行を足す（既存のまとまりの配線は変えない）。
-    // コールバックはshapeStyleEditorのメソッドを呼ぶだけで、判定を持たない。
-    // inputTracker.isDragging()は見ない（ここでは判定しない）。見ると、太さの欄に打ち込んで`Enter`を押さずにキャンバスを押したときに入力が失われる（理由の詳細はShapeStyleEditorのクラスのJSDoc）。
+    // 7.7. オプションバー（スタイルのまとまり）配線（実体は`wiring/OptionBarStyleWiring`）
+    // 変更の手順（選択中の図形または直前に使った値への適用・履歴への記録・カラーピッカーの開いた記録）はShapeStyleEditor（edit/）が持つ。
     const shapeStyleEditor = new ShapeStyleEditor({ model, editRecorder: historyManager, measureGeometryBounds: (shapes) => shapeExtentReader.getShapesGeometryBounds(shapes) });
     // 小窓の配線はColorPickerWiring（wiring/）が持ち、線・塗りを知らない。ここは生成とつなぎだけ。
     const colorPickerWiring = new ColorPickerWiring({ dialogElement: document.getElementById('color-picker-dialog') });
-
-    /**
-     * 線・塗りの色の欄が押されたとき、カラーピッカーの小窓を開く。開いた記録は`shapeStyleEditor`が持ち、
-     * 小窓へは初めの色・押した欄の要素・反映／確定／取り消しの3つの知らせ先を渡すだけ。開けなかったとき（`false`）は開いた記録を閉じる。
-     * @param {'stroke'|'fill'|'gradientStart'|'gradientEnd'} target 色の項目（`'gradientStart'`・`'gradientEnd'`は塗りの設定の小パネルのグラデーションの色の欄）
-     * @param {HTMLElement} anchorElement 押した色の欄（小窓を出す位置の手がかり）
-     * @returns {void}
-     */
-    function openStyleColorPicker(target, anchorElement) {
-        const opened = colorPickerWiring.open({
-            color: shapeStyleEditor.beginColorEdit(target),
-            anchorElement,
-            onChange: (color) => shapeStyleEditor.previewColorEdit(color),
-            onCommit: (color) => shapeStyleEditor.commitColorEdit(color),
-            onCancel: () => shapeStyleEditor.cancelColorEdit()
-        });
-        if (!opened) {
-            shapeStyleEditor.cancelColorEdit();
-        }
-    }
-
-    const optionBarStyleGroup = new OptionBarStyleGroup(document.getElementById('option-style-group'), {
-        onStrokeToggle: () => shapeStyleEditor.toggleStrokeEnabled(),
-        onFillToggle: () => shapeStyleEditor.toggleFillEnabled(),
-        onStrokeWidthChange: (text) => shapeStyleEditor.setStrokeWidth(text),
-        onColorOpen: (target, anchorElement) => openStyleColorPicker(target, anchorElement),
-        // 塗りの色の欄が小パネルを開く場合（グラデーションの図形がある）。fillSettingsPanelは下で生成する（押されるのは生成後）。2つの小パネルは同時に開かないので線の設定の小パネルを先に閉じる
-        onFillSettingsOpen: () => {
-            strokeSettingsPanel.close();
-            fillSettingsPanel.open();
-        }
-    });
-
-    // 「線の設定」の小パネル（スタイルのまとまりの中。開閉・選択の欄の表示はStrokeSettingsPanel（palette/）が持つ）。
-    // 選択の欄の押下は欄の名前ごとにshapeStyleEditorの変更メソッドへつなぐ（欄を足すときはここへ1行足す。手順はindex.htmlの小パネルの欄の直前のコメント）。
-    const strokeSettingsPanel = new StrokeSettingsPanel(document.getElementById('toolbar'), {
-        onOptionSelect: {
-            position: (value) => shapeStyleEditor.setStrokePosition(value),
-            cap: (value) => shapeStyleEditor.setStrokeCap(value),
-            join: (value) => shapeStyleEditor.setStrokeJoin(value)
-        }
-    });
-
-    // 「塗りの設定」の小パネル（スタイルのまとまりの中。開閉・種類のボタン・グラデーションの色の欄の表示はFillSettingsPanel（palette/）が持つ）。
-    // 種類のボタンはshapeStyleEditor.setFillTypeへ、グラデーションの色の欄はカラーピッカー（openStyleColorPicker）へつなぐだけ。
-    const fillSettingsPanel = new FillSettingsPanel(document.getElementById('toolbar'), {
-        onTypeSelect: (type) => shapeStyleEditor.setFillType(type),
-        onColorOpen: (target, anchorElement) => openStyleColorPicker(target, anchorElement)
-    });
-
-    /**
-     * オプションバーのスタイルのまとまりの表示を、`shapeStyleEditor.getPanelView()`（選択中の図形、
-     * 選択がなければ直前に使った値）に同期する（`optionBarStyleGroup.render`）。
-     * 線の設定の小パネルの選択の欄も同じ`view`の`strokeOptions`で描く（`strokeSettingsPanel.render`。`getPanelView()`は1回だけ呼ぶ）。
-     * 塗りの設定の小パネル・塗りの色の欄の見本と押下も同じ`view`の`fillSettings`で描く（`fillSettingsPanel.render`。塗りの色の欄の分は`optionBarStyleGroup.render`が`view.fillSettings`から読む）。
-     * model.onChangeのコールバックとして登録し、起動時にも明示的に1回呼び出す。
-     * DOMの更新はOptionBarStyleGroup・StrokeSettingsPanel・FillSettingsPanelが担い、ここは橋渡しのみ。
-     */
-    function syncOptionBarStyleGroup() {
-        const view = shapeStyleEditor.getPanelView();
-        optionBarStyleGroup.render(view);
-        strokeSettingsPanel.render(view.strokeOptions);
-        fillSettingsPanel.render(view.fillSettings);
-    }
-
-    model.onChange(syncOptionBarStyleGroup);
+    const { optionBarStyleGroup, strokeSettingsPanel, fillSettingsPanel, syncOptionBarStyleGroup } =
+        wireOptionBarStyleGroup({ model, shapeStyleEditor, colorPickerWiring });
 
     // 7.8. 重なり順（キー）配線
     // 変更の手順（並びを変える1件の編集操作）はShapeOrderEditor（edit/）が、並べ替えの規則はShapeOrderRules（edit/）が持ち、
@@ -1143,10 +1067,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // ここは生成・注入のみを行う（判定・計算を書かない）。再描画・UI同期は既存のmodel.onChange・historyManager.onChangeの経路のみで行う。
     const nudgeEditor = new NudgeEditor({ model, editRecorder: historyManager, getMode: () => inputTracker.getMode() });
 
-    // 7.10. オプションバー（位置のまとまり）配線
-    // 表示（X・Yの数値の欄）はOptionBarPositionGroup（palette/）が、欄の内容と移動量の規則はPositionInputRules（edit/）が、
-    // 手順はPositionInputEditor（edit/）が、移動と記録はNudgeEditor（7.9.で生成した同じインスタンス）が持つ。
-    // ここは生成・注入・同期のみを行う（判定・計算を書かない）。表示の同期はmodel.onChangeのみで行う（機能専用の同期経路は足さない）。
+    // 7.10. オプションバー（位置のまとまり）配線（実体は`wiring/OptionBarGroupWiring`）
+    // 欄の内容と移動量の規則はPositionInputRules（edit/）が、手順はPositionInputEditor（edit/）が、
+    // 移動と記録はNudgeEditor（7.9.で生成した同じインスタンス）が持つ。
     // shapeExtentReader（edit/ShapeExtentReader。状態を持たない照会）は、renderCurrentStateとInputTrackerの注入も使うため「// 4.」で生成済み。
     // DisplayWiringが内部に持つものとは別の、生成済みの同じインスタンスをここでも使う（新しいインスタンスは作らない）。
     const positionInputEditor = new PositionInputEditor({
@@ -1157,90 +1080,23 @@ document.addEventListener('DOMContentLoaded', () => {
         getReferencePoint: () => transformInputSettings.getReferencePoint()
     });
 
-    // 欄の文字列をそのまま渡し、戻り値をそのまま返すだけ（isDragging()は見ない。見ると打ち込んだ値が失われる）
-    const optionBarPositionGroup = new OptionBarPositionGroup(document.getElementById('option-position-group'), {
-        onPositionChange: (axis, text) => positionInputEditor.setPosition(axis, text)
-    });
+    const { optionBarPositionGroup, syncOptionBarPositionGroup } =
+        wireOptionBarPositionGroup({ model, positionInputEditor, transformInputSettings });
 
-    /**
-     * オプションバーの位置のまとまりのX・Yの欄の表示を、現在の選択・操作モードの実値（positionInputEditor.getPositionView()）に
-     * 同期する（optionBarPositionGroup.render）。
-     * model.onChangeのコールバックとして登録し、起動時にも明示的に1回呼び出す。DOMの更新はOptionBarPositionGroupが担い、ここは橋渡しのみ。
-     */
-    function syncOptionBarPositionGroup() {
-        optionBarPositionGroup.render(positionInputEditor.getPositionView());
-    }
-
-    model.onChange(syncOptionBarPositionGroup);
-    // 基準点のボタンを押したとき、図形が変わらなくても（model.onChangeが来なくても）位置の欄を基準点の位置に直す
-    transformInputSettings.onChange(syncOptionBarPositionGroup);
-
-    // 7.11. オプションバー（整列・分布のまとまり）配線
-    // 表示（8ボタンの押せる/押せない）はOptionBarAlignGroup（palette/）が、変更の手順（1件の編集操作と各操作で動くかの照会）は
-    // ShapeAlignEditor（edit/）が、移動量の規則はShapeAlignRules（edit/）が、外枠の照会は4.で生成した同じshapeExtentReaderが持つ。
-    // ここは生成・注入・同期のみを行う（判定・計算を書かない）。表示の同期はmodel.onChangeのみで行う（機能専用の同期経路は足さない）。
-    // キーボードショートカットは割り当てない（ボタンのみ）。
+    // 7.11. オプションバー（整列・分布のまとまり）配線（実体は`wiring/OptionBarGroupWiring`）
+    // 変更の手順（1件の編集操作と各操作で動くかの照会）はShapeAlignEditor（edit/）が、移動量の規則はShapeAlignRules（edit/）が、
+    // 外枠の照会は4.で生成した同じshapeExtentReaderが持つ。
     const shapeAlignEditor = new ShapeAlignEditor({ model, editRecorder: historyManager, shapeExtentReader });
 
-    /**
-     * 選択中の図形を整列・分布する。オプションバーの整列・分布のボタンの経路（キーは割り当てない）。
-     * (1) ドラッグ中（InputTracker.isDragging()が真）なら何もせずfalse（不受理）。メニューの項目はショートカット以外の
-     *     呼び出し元のため、中ボタンのパン中に左クリックで押される場合に備えてここで判定する。
-     *     ドラッグが開いている編集操作とbeginEdit／commitEditの対を崩さないため（重なり順のperformShapeOrderと同じ。
-     *     位置の欄・スタイルの欄は打ち込んだ値を失わないためisDragging()を見ず、拒まない）。
-     * (2) それ以外はshapeAlignEditor.apply(operation)の結果を返す。
-     * @param {string} operation - ShapeAlignOperationの値
-     * @returns {boolean} 図形を動かした場合のみtrue（不受理・動かない操作ではfalse）
-     */
-    function performShapeAlign(operation) {
-        if (inputTracker.isDragging()) {
-            return false;
-        }
-        return shapeAlignEditor.apply(operation);
-    }
+    const { optionBarAlignGroup, syncOptionBarAlignGroup } = wireOptionBarAlignGroup({ model, inputTracker, shapeAlignEditor });
 
-    // 操作の文字列をそのまま渡し、戻り値をそのまま返すだけ
-    const optionBarAlignGroup = new OptionBarAlignGroup(document.getElementById('option-align-group'), {
-        onAlign: (operation) => performShapeAlign(operation)
-    });
-
-    /**
-     * オプションバーの整列・分布のまとまりの8ボタンの押せる/押せない状態を、現在の選択と図形の外枠で各操作により
-     * 図形が動くか（shapeAlignEditor.getAvailability()）に同期する（optionBarAlignGroup.render）。
-     * model.onChangeのコールバックとして登録し、起動時にも明示的に1回呼び出す。DOMの更新はOptionBarAlignGroupが担い、ここは橋渡しのみ。
-     */
-    function syncOptionBarAlignGroup() {
-        optionBarAlignGroup.render(shapeAlignEditor.getAvailability());
-    }
-
-    model.onChange(syncOptionBarAlignGroup);
-
-    // 図形のパネルの不透明度の欄の配線
-    // 表示（スライダー・数字の欄）はShapeOpacityField（palette/）が、欄の判定・入力の受理はOpacityFieldRules（edit/）が、
-    // 手順（スライダーの途中の見た目・確定を1件の編集操作として記録）はShapeOpacityEditor（edit/）が持つ。ここは生成・注入・同期のみを行う（判定・計算を書かない）。
+    // 図形のパネルの不透明度の欄の配線（実体は`wiring/OptionBarGroupWiring`）
     const shapeOpacityEditor = new ShapeOpacityEditor({ model, editRecorder: historyManager });
-    const shapeOpacityField = new ShapeOpacityField({
-        rootElement: document.getElementById('shape-opacity-field'),
-        onPreview: (text) => shapeOpacityEditor.previewOpacity(text),
-        onPreviewEnd: () => shapeOpacityEditor.commitPreview(),
-        onCommit: (text) => shapeOpacityEditor.setOpacity(text)
-    });
+    const { syncShapeOpacityField } = wireShapeOpacityField({ model, shapeOpacityEditor });
 
-    /**
-     * 不透明度の欄の表示を、現在の選択・図形の値に同期する（shapeOpacityField.render（shapeOpacityEditor.getView()））。
-     * model.onChangeのコールバックとして登録し、起動時にも明示的に1回呼び出す。DOMの更新はShapeOpacityFieldが担い、ここは橋渡しのみ。
-     */
-    function syncShapeOpacityField() {
-        shapeOpacityField.render(shapeOpacityEditor.getView());
-    }
-
-    model.onChange(syncShapeOpacityField);
-
-    // 7.13. オプションバー（大きさのまとまり）配線
-    // 表示（幅・高さの欄・比率の鍵）はOptionBarSizeGroup（palette/）が、欄の内容・変換・押せる条件の規則はTransformInputRules（edit/）が、
+    // 7.13. オプションバー（大きさのまとまり）配線（実体は`wiring/OptionBarGroupWiring`）
     // 手順（1件の編集操作と表示内容の照会）はTransformInputEditor（edit/）が持つ。基準点・鍵の状態は3.4.のtransformInputSettingsが持つ。
-    // ここは生成・注入・同期のみを行う（判定・計算を書かない）。外枠の照会は4.で生成した同じshapeExtentReaderを使う。
-    // 表示の同期はmodel.onChangeに加え、基準点・鍵のボタンが図形を変えない（model.onChangeが来ない）ためtransformInputSettings.onChangeでも行う。
+    // 外枠の照会は4.で生成した同じshapeExtentReaderを使う。
     const transformInputEditor = new TransformInputEditor({
         model,
         getMode: () => inputTracker.getMode(),
@@ -1250,63 +1106,12 @@ document.addEventListener('DOMContentLoaded', () => {
         isAspectLocked: () => transformInputSettings.isAspectLocked()
     });
 
-    // 欄の文字列をそのまま渡し、戻り値をそのまま返すだけ（isDragging()は見ない。見ると打ち込んだ値が失われる＝位置の欄と同じ）
-    const optionBarSizeGroup = new OptionBarSizeGroup(document.getElementById('option-size-group'), {
-        onSizeChange: (axis, text) => transformInputEditor.setSize(axis, text),
-        onAspectLockToggle: () => { transformInputSettings.toggleAspectLock(); }
-    });
+    const { optionBarSizeGroup, syncOptionBarSizeGroup } =
+        wireOptionBarSizeGroup({ model, transformInputEditor, transformInputSettings });
 
-    /**
-     * オプションバーの大きさのまとまりの幅・高さの欄と比率の鍵の表示を、現在の選択・操作モード・外枠・鍵の実値
-     * （transformInputEditor.getSizeView()）に同期する（optionBarSizeGroup.render）。
-     * model.onChangeとtransformInputSettings.onChangeのコールバックとして登録し、起動時にも明示的に1回呼び出す。DOMの更新はOptionBarSizeGroupが担い、ここは橋渡しのみ。
-     * 基準点・鍵のボタンは設定を変えるだけで図形を変えず、model.onChangeが来ないため、同期はボタンのコールバックから本関数を直接呼ばず、
-     * 設定の持ち主のtransformInputSettings.onChangeに登録する（設定に依存する表示が増えても配線を直さずに済む）。
-     * unitSnapSettings.onChange（DisplayWiring）と同じ形で、この通知ではキャンバスを再描画しない（基準点の印はキャンバスに出さない）。
-     */
-    function syncOptionBarSizeGroup() {
-        optionBarSizeGroup.render(transformInputEditor.getSizeView());
-    }
-
-    model.onChange(syncOptionBarSizeGroup);
-    transformInputSettings.onChange(syncOptionBarSizeGroup);
-
-    // 7.14. オプションバー（変形のまとまり）配線
-    // 表示（角度の欄・基準点の3×3・反転の2ボタン）はOptionBarTransformGroup（palette/）が、手順はTransformInputEditor（7.13.で生成した同じインスタンス）が持つ。
-    // ここは生成・注入・同期とドラッグ中の受理判定のみを行う（判定・計算を書かない）。同期はmodel.onChangeとtransformInputSettings.onChangeで行う。
-    /**
-     * 選んでいる図形を基準点を通る縦（横）の線を軸に反転する。オプションバーの反転のボタンと反転のキーの同じ経路。
-     * (1) ドラッグ中（InputTracker.isDragging()が真）なら何もせずfalse（不受理）。ドラッグが開いている編集操作と
-     *     beginEdit／commitEditの対を崩さないため。
-     * (2) それ以外はtransformInputEditor.flip(axis)の結果を返す。
-     * @param {string} axis - FLIP_AXISの値
-     * @returns {boolean} 図形を反転した場合のみtrue（不受理・押せない状態ではfalse）
-     */
-    function performFlip(axis) {
-        if (inputTracker.isDragging()) {
-            return false;
-        }
-        return transformInputEditor.flip(axis);
-    }
-
-    // 角度の文字列・基準点の名前・反転の軸をそのまま渡すだけ
-    const optionBarTransformGroup = new OptionBarTransformGroup(document.getElementById('option-transform-group'), {
-        onAngleChange: (text) => transformInputEditor.rotateBy(text),
-        onReferencePointSelect: (referencePoint) => { transformInputSettings.setReferencePoint(referencePoint); },
-        onFlip: (axis) => performFlip(axis)
-    });
-
-    /**
-     * オプションバーの変形のまとまりの角度の欄・基準点の3×3・反転の2ボタンの表示を、現在の選択・操作モード・基準点の実値
-     * （transformInputEditor.getTransformView()）に同期する（optionBarTransformGroup.render）。
-     * model.onChangeとtransformInputSettings.onChangeのコールバックとして登録し、起動時にも明示的に1回呼び出す。DOMの更新はOptionBarTransformGroupが担い、ここは橋渡しのみ。
-     */
-    function syncOptionBarTransformGroup() {
-        optionBarTransformGroup.render(transformInputEditor.getTransformView());
-    }
-
-    model.onChange(syncOptionBarTransformGroup);
-    transformInputSettings.onChange(syncOptionBarTransformGroup);
+    // 7.14. オプションバー（変形のまとまり）配線（実体は`wiring/OptionBarGroupWiring`。手順は7.13.で生成した同じtransformInputEditorが持つ）
+    const { optionBarTransformGroup, syncOptionBarTransformGroup, performFlip } =
+        wireOptionBarTransformGroup({ model, inputTracker, transformInputEditor, transformInputSettings });
 
     // 7.15. 図形の一覧配線
     // 表示・サムネイル・スクロールはItemListWiring（wiring/）が、行のDOMはItemListPanel（palette/）が、判定は各規則（core/）が持つ。
@@ -1343,44 +1148,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // InputTrackerへの受け渡しは「// 4.」の第7引数（insertVertexAt・locateVertexInsertion・hasRemovableVertices・removeSelectedVertices・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt・toggleAnchorAt）。操作モードの照会はinputTracker.getMode()を渡すだけで、ここでは解釈しない。
     const pathVertexEditor = new PathVertexEditor({ model, editRecorder: historyManager, getMode: () => inputTracker.getMode() });
 
-    // 7.17. オプションバー（分割のまとまり）配線
-    // 表示（「分割」「区間を消す」の押せる・押せない）はOptionBarSplitGroup（palette/）が、変更の手順（1件の編集操作と押せるかの照会）は
-    // PathSplitEditor（edit/）が、切れる点・ピースの組み立て・押せるかの判定はPathSplitRules（shapes/）が持つ。
-    // ここは生成・注入・同期とドラッグ中の受理判定のみを行う（判定・計算・操作モードの判定を書かない）。表示の同期はmodel.onChangeのみで行う
-    // （モードの切り替えは選択の解除の通知で追従する。機能専用の同期経路は足さない）。キーボードショートカットは割り当てない（ボタンのみ）。
+    // 7.17. オプションバー（分割のまとまり）配線（実体は`wiring/OptionBarGroupWiring`）
     const pathSplitEditor = new PathSplitEditor({ model, editRecorder: historyManager, getMode: () => inputTracker.getMode() });
 
-    /**
-     * 頂点の選択で選んだ点での分割・選んでいる区間の削除を行う。オプションバーの「分割」「区間を消す」ボタンの経路（キーは割り当てない）。
-     * (1) ドラッグ中（InputTracker.isDragging()が真）なら何もせずfalse（不受理）。ドラッグが開いている編集操作と
-     *     beginEdit／commitEditの対を崩さないため。
-     * (2) それ以外はapplySplit()の結果を返す。
-     * @param {() => boolean} applySplit pathSplitEditorの操作のメソッド（splitAtSelectedVertices／deleteSelectedSegments）を呼ぶ関数
-     * @returns {boolean} 図形を変えた場合のみtrue（不受理・変わらない操作ではfalse）
-     */
-    function performPathSplit(applySplit) {
-        if (inputTracker.isDragging()) {
-            return false;
-        }
-        return applySplit();
-    }
-
-    // 戻り値をそのまま返すだけ
-    const optionBarSplitGroup = new OptionBarSplitGroup(document.getElementById('option-split-group'), {
-        onSplit: () => performPathSplit(() => pathSplitEditor.splitAtSelectedVertices()),
-        onDeleteSegments: () => performPathSplit(() => pathSplitEditor.deleteSelectedSegments())
-    });
-
-    /**
-     * オプションバーの分割のまとまりの2つのボタンの押せる・押せない表示を、現在の選択・頂点の選択・図形の状態に同期する
-     * （optionBarSplitGroup.render（pathSplitEditor.getAvailability()））。
-     * model.onChangeのコールバックとして登録し、起動時にも明示的に1回呼び出す。DOMの更新はOptionBarSplitGroupが担い、ここは橋渡しのみ。
-     */
-    function syncOptionBarSplitGroup() {
-        optionBarSplitGroup.render(pathSplitEditor.getAvailability());
-    }
-
-    model.onChange(syncOptionBarSplitGroup);
+    const { optionBarSplitGroup, syncOptionBarSplitGroup, performPathSplit } =
+        wireOptionBarSplitGroup({ model, inputTracker, pathSplitEditor });
 
     // 7.17.0.0. メニュー「パス」の「パスに変換」配線
     // 変える図形の判定・パスの組み立ては shapes/PathConvertRules が、1件の編集の手順と押せるかの照会は edit/PathConvertEditor が持つ。
@@ -1401,58 +1173,12 @@ document.addEventListener('DOMContentLoaded', () => {
         return pathConvertEditor.convertSelected();
     }
 
-    // 7.17.0. オプションバー（下絵のまとまり）配線
-    // 表示（X・Y・倍率・不透明度の欄と［外す］）はOptionBarUnderlayGroup（palette/）が、状態と手順はunderlayController（edit/）が、
-    // 欄の受け付けの判定はUnderlayRules（edit/）が持つ。ここは生成・注入・同期のみを行う（判定・計算を書かない）。
-    const optionBarUnderlayGroup = new OptionBarUnderlayGroup(document.getElementById('option-underlay-group'), {
-        onPositionChange: (axis, text) => underlayController.setPosition(axis, text),
-        onScaleChange: (text) => underlayController.setScale(text),
-        onOpacityChange: (text) => underlayController.setOpacity(text),
-        onRemove: () => {
-            underlayController.remove();
-        }
-    });
+    // 7.17.0. オプションバー（下絵のまとまり）配線（実体は`wiring/OptionBarGroupWiring`）
+    const { optionBarUnderlayGroup, syncOptionBarUnderlayGroup } = wireOptionBarUnderlayGroup({ underlayController });
 
-    /**
-     * オプションバーの下絵のまとまりの欄・［外す］を、下絵の実値に同期する
-     * （optionBarUnderlayGroup.render（underlayController.getFieldView()））。
-     * underlayController.onChangeのコールバックとして登録し、起動時にも明示的に1回呼び出す。DOMの更新はOptionBarUnderlayGroupが担い、ここは橋渡しのみ。
-     */
-    function syncOptionBarUnderlayGroup() {
-        optionBarUnderlayGroup.render(underlayController.getFieldView());
-    }
-
-    underlayController.onChange(syncOptionBarUnderlayGroup);
-
-    // 7.17.0.1. オプションバー（フリーハンドのまとまり）配線
-    // 表示（精度の欄）はOptionBarFreehandGroup（palette/）が、今の値はfreehandToleranceSettings（core/）が、値の決まり（範囲・刻み・直し方）はFreehandToleranceRules（core/）が、
-    // 覚える先はfreehandToleranceStorage（io/）が持つ。ここは生成・注入・同期のみを行う（判定・計算を書かない）。精度の変更は履歴に記録しない（beginEdit・commitEditを呼ばない）。
-    const optionBarFreehandGroup = new OptionBarFreehandGroup(document.getElementById('option-freehand-group'), {
-        // 範囲外を直した値・数でないときに戻した値を欄に出すため、値が変わらなくても描き直す
-        onToleranceChange: (text) => {
-            freehandToleranceSettings.applyInput(text);
-            syncOptionBarFreehandGroup();
-        }
-    });
-
-    /**
-     * オプションバーのフリーハンドのまとまりの精度の欄を、今の精度に同期する
-     * （optionBarFreehandGroup.render（今の値・範囲・刻み））。範囲・刻みの数は規則の定数を渡す（index.htmlに書かない）。
-     * freehandToleranceSettings.onChangeのコールバックとして登録し、起動時にも明示的に1回呼び出す。DOMの更新はOptionBarFreehandGroupが担い、ここは橋渡しのみ。
-     */
-    function syncOptionBarFreehandGroup() {
-        optionBarFreehandGroup.render({
-            value: freehandToleranceSettings.getTolerance(),
-            min: FREEHAND_TOLERANCE_MIN,
-            max: FREEHAND_TOLERANCE_MAX,
-            step: FREEHAND_TOLERANCE_STEP
-        });
-    }
-
-    freehandToleranceSettings.onChange(() => {
-        freehandToleranceStorage.save(freehandToleranceSettings.getTolerance());
-        syncOptionBarFreehandGroup();
-    });
+    // 7.17.0.1. オプションバー（フリーハンドのまとまり）配線（実体は`wiring/OptionBarGroupWiring`）
+    const { optionBarFreehandGroup, syncOptionBarFreehandGroup } =
+        wireOptionBarFreehandGroup({ freehandToleranceSettings, freehandToleranceStorage });
 
     // 7.17.1. オプションバーの各まとまりの出す・隠す
     // 判定（今のツール → 出すまとまり）はOptionBarGroupRules（core/）だけが持ち、ここは照会の結果を各まとまりのsetVisibleへ渡すだけ（判定を書かない）。

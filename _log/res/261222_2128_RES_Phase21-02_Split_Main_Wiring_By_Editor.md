@@ -390,7 +390,7 @@
         *   表の `js/main.js -> js/character/core/ …` の行を消す。
         *   `grep` で、`main.js` の import に `./character/` が `CharacterEditorSetup` 以外に無いことを確かめる。
         *   JSDoc の漏れを確かめ、「4. 詳細作業内容」を書く。
-*   [ ] タスク4: オプションバーの各まとまりのつなぎを `wiring/` へ移す
+*   [x] タスク4: オプションバーの各まとまりのつなぎを `wiring/` へ移す
     *   **監査** : あり（`main.js` から動かす）
     *   **対象ファイル** :
         *   `./js/vector/wiring/OptionBarStyleWiring.js`・`./js/vector/wiring/OptionBarGroupWiring.js` :（新規）
@@ -560,7 +560,11 @@
 
 ### タスク4: オプションバーの各まとまりのつなぎを `wiring/` へ移す
 *   **作業内容** :
-    *   （未着手）
+    *   `js/vector/wiring/OptionBarStyleWiring.js`（`wireOptionBarStyleGroup`）と `OptionBarGroupWiring.js`（位置・整列・不透明度の欄・大きさ・変形・分割・下絵・フリーハンドの8関数）を新規に作り、表1の OS・OG の行を移した。`performShapeAlign` は整列の関数の中に置き、`performFlip`・`performPathSplit` は戻り値で `main.js` へ返す。口は表3のとおり。
+    *   `main.js` は各節のあった場所で関数を呼び、戻り値を同じ名前で受ける。編集の部品と `colorPickerWiring` の生成、`performPathConvert`、`syncOptionBarGroupVisibility`、起動時の同期は `main.js` に残し、文は変えていない。移した物の import を消した。
+    *   コメントは処理と一緒に移し、節の番号・宣言の位置の説明（「3.4.の」「4.で生成した」「7.9.」「7.13.」「performShapeOrderと同じ」）を移した先の形に直した。まとまりを足す手順の文は、`OptionBarGroupWiring.js` の先頭へ「足すもの」と `index.html` のCSSのコメントを指す1文だけを書いた。移したコメントに `main.js` の名指しは無かった。
+    *   確認：`node --test` は8,167件すべて合格、`node tools/check-rules.js` は違反0件、`node --check` は3ファイルとも通る。DOMを代わりの物に置き換えて `main.js` の起動の処理を Node で流し（`?dev` の有無の両方）、例外が出ないことを確かめた。
+    *   表2との見比べ：呼ぶ位置と関数の中の順を変えていないので、2-1の `model.onChange`（スタイル → 位置 → 整列 → 不透明度 → 大きさ → 変形 → 図形の一覧 → 分割）・`transformInputSettings`（位置 → 大きさ → 変形）・`underlayController`・`freehandToleranceSettings`、2-2の `document` の `keydown`（`ColorPickerDialog` → `StrokeSettingsPanel` → `FillSettingsPanel`）は今と同じ。
 
 ### タスク5: キーの操作の実体を `wiring/` へ移す
 *   **作業内容** :
@@ -617,5 +621,7 @@
 *   **タスク2（今後の注意）**：`connectCharacterCommands` の `export` はこの段階のもの（タスク3で `createCharacterEditor` が内から呼ぶ形になる）。`js/common/core/KeyboardShortcuts.js` の「`main.js` から注入する」などの名指しは、タスク11で見る。
 *   **タスク3（目視確認）**：ブラウザでは、コンソールにエラーが無いこと、キャラクターエディタの一覧・キャンバスのパネル・パーツの一覧・欄、キャラクターファイルの開く・ドロップ・書き出し・zipで保存、キャンバスとプロジェクトの削除の確認の文、保存データをすべて消去する確認、モードの切り替えと題名、キャラクターエディタのキャンバスのカーソルを見るのがよい。
 *   **タスク3（今後の注意）**：`createCharacterStore` などの4つの関数は、`deps` と前の段の戻り値をまとめた1つのオブジェクトから分割代入で受ける。後の段の部品を前の段で使うときは、`createCharacterEditor` で関数にくるんで渡す（引数の展開の時点では後の段の部品はまだ無い）。
+*   **タスク4（目視確認）**：ブラウザでは、コンソールにエラーが無いこと、オプションバーの各まとまりの表示と出し分け（ツールの切り替え）、色の小窓と線・塗りの設定の小パネル（`Esc` を含む）、位置・大きさ・変形の欄と基準点のボタン、整列、反転（ボタンとキー）、分割（ボタンとメニュー）、下絵の欄、フリーハンドの精度の保存、不透明度の欄を見るのがよい。
+*   **タスク4（今後の注意）**：`OptionBarGroupWiring.js` の関数は、呼ぶ位置が購読の順を決める。呼び出しを1か所にまとめないこと。
 *   **読んだ範囲**：【関係する範囲】のほかに、表2-2のため `window`・`document` に登録する全ファイルの登録の行（小窓・小パネル・`DragTracker`・行のドラッグ・`SidePanelWiring`・`FileDropWiring` など）、表2-3のため生成の時機が変わる部品のコンストラクタ、`tools/check-rules.js`（表の照らし方）、`ToolIconWiring`・`CursorSpriteWiring` の読み込みの関数、`index.html` は `main.js` を名指しするコメントの行と要素の属するモードの確認だけを読んだ。
 *   **見つけた掃除の候補（直さない）**：`js/common/palette/ToolPalette.js` の16行は、隠す仕組みを「`index.html` のCSSと `main.js`」と書いているが、`body` のクラスを付けるのは `DisplayWiring`。`ShapeExtentReader` は `DisplayWiring` の中でも別に1つ生成している。`index.html` の1118行は、スナップの単位のボタンの文字を「`main.js` が付ける」と書いているが、付けるのは `js/vector/palette/UnitSnapGroup.js`。
