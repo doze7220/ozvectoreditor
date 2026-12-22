@@ -534,8 +534,8 @@ function connectVectorEditor(parts, deps) {
      * resolveOptionBarGroupVisibilityだけが持ち、ここは照会の結果を各まとまりのsetVisibleへ渡すだけ。
      * 呼ぶのはwiring/ToolSwitchWiringのsyncToolPaletteだけ（今のツールを求める所を1か所にするため）。まとまりを足すときはここへ1行足す。
      * 線の設定の小パネル（strokeSettingsPanel）・塗りの設定の小パネル（fillSettingsPanel）はまとまりではなく、スタイルのまとまりが隠れるときに閉じるだけ（setVisible）。
-     * 起動の途中（上の9つのまとまりを作り終える前）でsyncToolPalette（applyMode・applyShapeTypeを含む）を呼ばないこと
-     * （上の9つのまとまりのconstが未生成のまま参照されてエラーになる）。
+     * 起動の途中（この関数がsetVisibleを呼ぶ部品を全部作り終える前）でsyncToolPalette（applyMode・applyShapeTypeを含む）を呼ばないこと
+     * （まだ無い部品のconstが参照されてエラーになる）。
      * @param {string|null} activeTool - 今のツール（resolveActiveToolの戻り値）
      * @returns {void}
      */

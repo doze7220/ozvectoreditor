@@ -35,11 +35,13 @@ import { sampleStyleFromShape } from './StylePanelRules.js';
  * 呼び出し元:
  *   - wiring/ToolSwitchWiring：startEyedropper（I・ボタン。start）・applyMode（必ずstop）・syncToolPaletteの登録（onChange）。wiring/VectorShortcutActions：cancel（Esc。cancelPicking）。
  *   - InputTrackerへ注入する補助（isPickingShape・pickShape。pickShapeの実体がpickFrom）。
+ *   - VectorEditorSetup：leave（モードの切り替えでベクターエディタを離れるとき。stop）。
  *
  * 待ち受けをやめる操作（stopかcancelPicking、または取り込み）:
  *   - Esc（待ち受けだけやめ、選択は残る）。取り込み（1回でやむ）。
  *   - applyModeを通る操作（V・H・P・数字キー・左のツールバーのほかのボタン・インポート・キャンバスの切り替え・選択の状態以外からの貼り付けなど）。
  *   - ?devの「JSONから復元」の成功（applyModeを通らないため、VectorEditorSetupのonImportがstopを直接呼ぶ。操作モードは変えない。復元に失敗したときは続く）。
+ *   - モードの切り替えでベクターエディタを離れるとき（applyModeを通らないため、VectorEditorSetupのleaveがstopを直接呼ぶ。操作モードは変えない）。
  * 待ち受けが続く操作（applyModeを通らない）: 取り消し・やり直し・全選択・選択の反転・削除・D・表示の切り替え・複製（Ctrl+D）・選択の状態での貼り付け。
  *
  * 持たないもの: 連続の取り込み（1回取り込むと待ち受けがやむ）・取り込む項目を選ぶUI・画面の色からの取り込み・押している間だけ働く一時的なスポイト。

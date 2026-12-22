@@ -734,7 +734,7 @@
             gap: 4px;
             flex: none;
         }
-        /* 隠したまとまり（.toolbar-groupのdisplay: flexがhidden属性の既定の非表示を上書きするため、非表示を明示する。出す・隠すはjs/vector/VectorEditorSetup.jsが各UI部品のsetVisibleで切り替える） */
+        /* 隠したまとまり（.toolbar-groupのdisplay: flexがhidden属性の既定の非表示を上書きするため、非表示を明示する。出す・隠すは各UI部品のsetVisibleで切り替える。呼ぶのは、ベクターエディタのまとまりがjs/vector/VectorEditorSetup.js、キャラクターエディタのまとまりがjs/character/wiring/の配線） */
         .toolbar-group[hidden] {
             display: none;
         }
@@ -1116,7 +1116,7 @@
             height: 24px;
             font-size: 14px;
         }
-        /* スナップの単位のボタン（文字は1／10でmain.jsが付ける）。幅は上の.status-bar .icon-btnの24pxで固定のため、
+        /* スナップの単位のボタン（文字は1／10で、js/vector/palette/UnitSnapGroup.jsが付ける）。幅は上の.status-bar .icon-btnの24pxで固定のため、
            文字が1・10で変わってもまわりが動かない。数字の幅をそろえる（tabular-nums） */
         #unit-snap-unit-toggle {
             font-variant-numeric: tabular-nums;

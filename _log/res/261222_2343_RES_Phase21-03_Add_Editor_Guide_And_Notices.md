@@ -181,7 +181,7 @@
         *   「突き合わせの表」の場所を1つずつ開き、キャラクターエディタの登録が実際にあることを確かめて、結果を手順の番号ごとに「4. 詳細作業内容」に書く。
         *   Phaseの番号・経緯・これから作る物の予定は書かない。コメントの中に `*/` になる並びを書かない。
         *   JSDoc の漏れを確かめ、`node --test` と `node tools/check-rules.js` を実行し、「4. 詳細作業内容」を書く。開発資料に影響が出れば『開発資料の更新予定』へ追記する。
-*   [ ] タスク2: 事実と違うコメントを直す（要件5）
+*   [x] タスク2: 事実と違うコメントを直す（要件5）
     *   **監査** : あり（直した文が実コードと合うかを見る）
     *   **対象ファイル** :
         *   `./js/common/palette/ToolPalette.js`・`./js/vector/wiring/OptionBarGroupWiring.js`・`./js/vector/VectorEditorSetup.js`・`./js/vector/edit/StyleEyedropper.js` :（更新。コメントだけ）
@@ -248,7 +248,17 @@
 
 ### タスク2: 事実と違うコメントを直す
 *   **作業内容** :
-    *   （実行時に記入）
+    *   2章の要件5の表の文のとおり、6か所を直した（`StyleEyedropper.js` は「呼び出し元」と「待ち受けをやめる操作」の2つの一覧に1行ずつ足した）。表の文からの変更は無い。
+    *   直す前に実コードで確かめたこと:
+        *   `ToolPalette.js`：`body` の `float-windows-hidden` を付け外しするのは `DisplayWiring`（`document.body.classList.toggle`）。
+        *   `index.html` の単位のボタン：文字は `UnitSnapGroup` が `view.unitStep` を `textContent` に書く。
+        *   `OptionBarGroupWiring.js`：位置のまとまりの同期は `model.onChange` と `transformInputSettings.onChange` の2つに登録している。
+        *   `VectorEditorSetup.js`：`syncOptionBarGroupVisibility` は8個のまとまりと2個の小パネルの `setVisible` を呼ぶ（「9つ」は合わないため、数を書かない形にした）。
+        *   `StyleEyedropper.js`：`VectorEditorSetup` の返り値の `leave` が `styleEyedropper.stop()` を直接呼ぶ（`setMode` は呼ばない）。`leave` は `js/main.js` の `leaveHandlers` から `EditorModeWiring` が呼ぶ。
+        *   `index.html` の隠したまとまり：`.toolbar-group` の部品の `setVisible` を呼ぶのは、`VectorEditorSetup` と、`js/character/wiring/` の `CharacterPartFieldWiring`・`CharacterAnchorFieldWiring`。
+    *   `git diff` で、変わった行がコメントだけであることを確かめた（5ファイル。`index.html` の要素・属性・CSS の宣言は変えていない）。コードの追加が無いため、JSDoc の漏れは無い。
+    *   `node --test`：8,167件すべて合格。`node tools/check-rules.js`：違反0件。
+    *   開発資料の更新予定：追加は無い。
 
 ### タスク3: 古いパスの確かめと、README の図
 *   **作業内容** :
@@ -310,3 +320,4 @@ D:\ozlab\ozvectoreditor\js\common\io\SpriteSerializer.js
 *   **手順を直すときの注意（タスク1）**：`EDITOR_MODE` の JSDoc の手順は、ファイル名・関数名・定数名を文字で指している。`node tools/check-rules.js` は指す名前の実在を見ないので、名前を変えたときは手で直す。
 *   **読んだ範囲**：【関係する範囲】のほかに、手順の書き足し先を確かめるため `CanvasZipRules`・`CharacterMenuItemRules`・`MenuBarWiring`・`CharacterSerializer`・`CharacterLibrary`・`CanvasPalette`・`DocumentFileIO`・`InputModes`・`FileDropBand`・`DropReportDialog`・`CanvasNameConflictDialog` の当たる所を読んだ。開発資料の確かめのため、`js/` の import の一覧と `test/` の書き方をスクリプトで調べた。
 *   **テストプレイ（発注者）**：強制再読み込み（`Ctrl`+`F5`）の後、両方のモードが開き、コンソールにエラーが出ないこと。連絡票をエンジンの側へ渡し、スキルの1か所を置き換えること。
+*   **目視確認（タスク2）**：直したのはコメントだけで、画面・動作の確認は要らない。`index.html` の CSS のコメント2行を変えたので、表示の確認はテストプレイの起動の確認で足りる。

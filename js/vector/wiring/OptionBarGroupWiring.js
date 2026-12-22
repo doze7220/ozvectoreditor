@@ -30,7 +30,7 @@ import { FREEHAND_TOLERANCE_MIN, FREEHAND_TOLERANCE_MAX, FREEHAND_TOLERANCE_STEP
 export function wireOptionBarPositionGroup({ model, positionInputEditor, transformInputSettings }) {
     // 表示（X・Yの数値の欄）はOptionBarPositionGroup（palette/）が、欄の内容と移動量の規則はPositionInputRules（edit/）が、
     // 手順はPositionInputEditor（edit/）が、移動と記録はNudgeEditor（微調整の矢印キーと同じインスタンス）が持つ。
-    // ここは生成・注入・同期のみを行う（判定・計算を書かない）。表示の同期はmodel.onChangeのみで行う（機能専用の同期経路は足さない）。
+    // ここは生成・注入・同期のみを行う（判定・計算を書かない）。表示の同期はmodel.onChangeと、基準点の変化のtransformInputSettings.onChangeで行う（ほかの同期経路は足さない）。
 
     // 欄の文字列をそのまま渡し、戻り値をそのまま返すだけ（isDragging()は見ない。見ると打ち込んだ値が失われる）
     const optionBarPositionGroup = new OptionBarPositionGroup(document.getElementById('option-position-group'), {
