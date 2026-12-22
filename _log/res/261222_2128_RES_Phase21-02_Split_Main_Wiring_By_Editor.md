@@ -480,7 +480,7 @@
     *   **作業内容** :
         *   2章の「`main.js` を名指しするコメントの直し」の決まりで直す。
         *   `git diff` で、コメントの外に変更が無いことを確かめ、「4. 詳細作業内容」を書く。
-*   [ ] タスク12: `main.js` を名指しするコメントを今の形に直す（ベクターの `core/`）
+*   [x] タスク12: `main.js` を名指しするコメントを今の形に直す（ベクターの `core/`）
     *   **監査** : あり（タスク11と同じ）
     *   **対象ファイル**（コメントだけ。9ファイル・約60行。うち `InputTracker` が42行） :
         *   `./js/vector/core/` の `BezierHandleRules`・`FreehandToleranceSettings`・`GradientToolRules`・`InputTracker`・`ModifierKeyTracker`・`OptionBarGroupRules`・`ToolRules`・`TransformInputSettings`・`WindowManager`（`.js`） :（更新）
@@ -626,7 +626,10 @@
 
 ### タスク12: `main.js` を名指しするコメントを今の形に直す（ベクターの `core/`）
 *   **作業内容** :
-    *   （未着手）
+    *   ベクターの `core/` の9ファイルの53行で、今その仕事をするファイル名に名指しを替えた（`InputTracker` は40行）。替え先は `main.js`・`VectorEditorSetup`・`js/vector/wiring/` のソースで確かめた（`VectorViewWiring`・`ToolSwitchWiring`・`OptionBarGroupWiring`・`VectorShortcutActions`）。
+    *   名指しに合わせて直した文：`OptionBarGroupRules` の「今のツールを求めて」は、求めるのが `wiring/ToolSwitchWiring`、照会するのが `VectorEditorSetup` と分けて書いた。`InputTracker.finishLineDrawing` の呼び出し元は、ツールの切り替えの経路と `VectorEditorSetup` の `leave` の2つにした。`InputTracker` の「本クラスはmain.jsの関数を呼ばない」は「`wiring/` の関数」にした。
+    *   残した名指し（7行）：「`main.js` は判定を持たない」の理由の文（`BezierHandleRules`・`FillToolRules`・`GradientToolRules`・`OptionBarGroupRules`・`SelectionKeepRules`・`ToolRules`）と、`InputTracker` の `resolveCursorValue` の実体（`CursorSpriteWiring` を生成して渡すのは今も `main.js`）。
+    *   `git diff` で、変わった行がすべてコメントの中（削除53行・追加53行）であることを確かめた。行末は元のまま。`node --test` は8,167件すべて合格、`check-rules.js` は違反0件。
 
 ### タスク13: `main.js` を名指しするコメントを今の形に直す（ベクターの `edit/`・`palette/`・`wiring/`・テスト）
 *   **作業内容** :
@@ -668,3 +671,4 @@
 *   **タスク10（目視確認）**：DOMを代わりの物にした起動は通るが、実際のブラウザでは確かめていない。コンソールにエラーが無いこと、起動直後の描画・定規・カーソルの絵、図形の作成・選択・ドラッグ（`Alt`の複製・スナップ・グラデーション・塗りつぶし・下絵の角を含む）、取り消し・やり直し、下絵の読み込み・キャンバスの切り替えでの読み直し・ドロップ、出力（PNG）、インポート、保存データをすべて消去する を見るのがよい。
 *   **タスク10（今後の注意）**：`main.js` から2段目や下絵の部品を直接読むことはできない。`main.js` のつなぎに要るものは `createVectorEditor`・`connectCanvasFiles` の戻り値に口を足す。`vectorEditorBase`・`vectorEditor` は `const` なので、宣言より前に呼ばれる経路から読むとエラーになる（今渡している関数は、呼ばれるのが起動後だけ）。
 *   **タスク11（今後の注意）**：対象外のファイルの `main.js` の名指しは見直していない範囲がある。`js/common/core/RulerRenderer.js` の38行（定規の色を読むのは `main.js`。渡すのは各エディタの組み立て）と、`js/common/edit/CanvasFileOperations.js` の432行（下絵の知らせの口は、`main.js` の関数を `VectorEditorSetup` が `UnderlayController` へ注入する）は、事実と違わないと読めるため残る。部品の置き場所を次に動かすときは、`grep -rn "main\.js\|EditorSetup" js test` で名指しを合わせる。目視確認は不要（コメントだけ）。
+*   **タスク12（判断した点）**：`GradientToolRules.resolveGradientHandleView` の JSDoc の「出すモードの判定を`main.js`に書かないため」は、「判定を持たない」の理由の文として残した。今の呼び出し元は `wiring/VectorViewWiring` なので、呼び出し元を指す形に改めるならここを直す。

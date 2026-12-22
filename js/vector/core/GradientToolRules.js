@@ -10,7 +10,7 @@ import { roundPointToUnit, roundConstrainedPointFromOriginToUnit } from '../../c
  * 置き場所の理由：
  * ・計算を本ファイルへ出すのは、`InputTracker`がDOM・`DragTracker`に依存し、`node --test`で確かめられないため。
  * ・`core/`は`edit/`をimportできない。グラデーションの値からハンドルの位置を求めるのは`edit/FillGradientRules.js`
- *   （`readFillGradientHandleView`）で、本ファイルは`main.js`の注入で渡された位置（`GradientHandles`）だけを読む。
+ *   （`readFillGradientHandleView`）で、本ファイルは`VectorEditorSetup`の注入で渡された位置（`GradientHandles`）だけを読む。
  */
 
 /**

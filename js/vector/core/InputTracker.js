@@ -46,7 +46,7 @@ const DRAG_START_THRESHOLD = 3;
 
 /**
  * 編集操作（図形一式を変化させる利用者の1回の操作）の開始・確定を受け取る記録先。
- * 実体はmain.jsが注入するHistoryManager（本ファイルはHistoryManager.jsをimportせず、この2メソッドのみを呼ぶ）。
+ * 実体はVectorEditorSetupが注入するHistoryManager（本ファイルはHistoryManager.jsをimportせず、この2メソッドのみを呼ぶ）。
  * `edit/ShapeInserter.js`に同じ内容の定義がある（二重定義。形を変える場合は両方を揃えること）。
  * @typedef {Object} EditRecorder
  * @property {() => void} beginEdit 編集操作の開始を宣言する（その時点の状態を「前の状態」として記録する）
@@ -66,7 +66,7 @@ const NO_EDIT_RECORDER = Object.freeze({
 
 /**
  * 吸い付き（結合する吸い付き＝端点への吸い付き・吸い付くだけ＝ほかの図形の頂点への吸い付き）の照会と反映、およびフリーハンドの跡を当てはめた線の確定を委ねる補助
- * （実体はmain.jsが注入するedit/EndpointSnapper。本ファイルはedit/をimportしない）。
+ * （実体はVectorEditorSetupが注入するedit/EndpointSnapper。本ファイルはedit/をimportしない）。
  * 吸い付き結果（SnapTarget・DrawnStartSnap・VertexSnap）は`x`・`y`（ワールド座標）だけを読み、他のプロパティ（kindを含む）は解釈せずそのまま補助へ返す
  * （結合する吸い付きか吸い付くだけかは補助のisVertexSnapへ問い合わせる）。
  * @typedef {Object} EndpointSnapAssist
@@ -139,7 +139,7 @@ const NO_EDIT_RECORDER = Object.freeze({
  * 補助が無いときは曲線のツールの作成途中の線も`model.updateDraft`（`Path.updateDraftEnd`＝`setVertex`の追従）で動き、引っ張る点を求め直さない
  * （`startDraft`の始点に重なった2点から作るため、引っ張る点は最初2つとも始点と同じ座標。`setVertex`が終点の側の`control2`を終点の動いた差分だけ一緒に動かすので、
  * `control1`＝始点・`control2`＝終点の直線の形の`'bezier'`の区間1つのパスで確定する。版8の正しいデータ）。
- * 求め直す処理を足さないのは、点を通る曲線の式を`PathJoinRules`の外（図形クラス）へ出さないため。本番では`main.js`が`EndpointSnapper`を補助として注入するので、この経路は通らない。
+ * 求め直す処理を足さないのは、点を通る曲線の式を`PathJoinRules`の外（図形クラス）へ出さないため。本番では`VectorEditorSetup`が`EndpointSnapper`を補助として注入するので、この経路は通らない。
  * @type {EndpointSnapAssist}
  */
 const NO_SNAP_ASSIST = Object.freeze({
@@ -222,15 +222,15 @@ const NO_SNAP_ASSIST = Object.freeze({
 });
 
 /**
- * 入力の解釈の外へ委ねる補助の束（実体はmain.jsが注入する。本ファイルはedit/をimportしない）。
+ * 入力の解釈の外へ委ねる補助の束（実体はVectorEditorSetupが注入する。本ファイルはedit/をimportしない）。
  * 項目ごとに、関数でなければ既定へ置き換える（省略は正当なためconsole.warnは出さない）。
  * @typedef {Object} InputAssist
  * @property {() => void} duplicateSelection 選択中の図形を同じ位置に複製して複製だけを選択する。
  *     Alt+ドラッグの閾値超過時、ドラッグの編集操作（beginEdit済み）の中で呼ばれ、記録しない。既定は何もしない（複製しない）
  * @property {() => boolean} isPickingShape クリックした図形を外へ渡す待ち受け中か。真の間、選択モード・IDLEの左ボタンの押下は何も始めず、
  *     クリックは当たった図形のidを pickShape へ渡すだけで選択を変えず、カーソルは'cell'になる。外枠とハンドルは待ち受け中も出たままで、押下だけが何も始めない。
- *     取り込んだ直後・待ち受けを始めた直後のカーソルの形は、次の描画フレームの判定し直し（refreshPointer）で決まる（待ち受けの開始・終了は、変更の通知（styleEyedropper.onChange）がmain.jsの判定し直しの予約を呼ぶ）。
- *     選択モード以外から待ち受けを始めるときは、先に選択モードへ切り替える setMode（呼び出し側のmain.jsのensureSelectMode経由）が判定し直しを要求する。判定し直しは次の描画フレームで走るので、待ち受けを始めた後の状態で決まり、'cell'になる。既定は常に偽（待ち受けなし）
+ *     取り込んだ直後・待ち受けを始めた直後のカーソルの形は、次の描画フレームの判定し直し（refreshPointer）で決まる（待ち受けの開始・終了は、変更の通知（styleEyedropper.onChange）がwiring/VectorViewWiringの判定し直しの予約を呼ぶ）。
+ *     選択モード以外から待ち受けを始めるときは、先に選択モードへ切り替える setMode（呼び出し側のwiring/ToolSwitchWiringのensureSelectMode経由）が判定し直しを要求する。判定し直しは次の描画フレームで走るので、待ち受けを始めた後の状態で決まり、'cell'になる。既定は常に偽（待ち受けなし）
  * @property {(shapeId: string) => void} pickShape 待ち受け中にクリックした図形のidを外へ渡す（handleClickが当たった本体がある場合だけ呼ぶ）。
  *     既定は何もしない。渡した先で何をするか（待ち受けの終了を含む）は本クラスは知らない
  * @property {() => (number|null)} getUnitSnapStep スナップ（座標（`Shift`で向きを限定して動かすときなどは移動量）を刻みの倍数へ丸めること。端点への吸い付きとは別）の今効いている刻みの照会
@@ -297,7 +297,7 @@ const NO_SNAP_ASSIST = Object.freeze({
  * @property {(shapeId: string) => void} applyNewShapeFillGradient 描き終えて確定した図形（handleClickのDRAWINGの確定）のidを、
  *     commitDraftの直後・commitEditの前に渡し、今の塗りのグラデーションをその図形へ置かせる実体（記録は呼び出し側の編集操作の中。入れ子にしない）。既定は何もしない
  * @property {() => void} requestPointerRefresh カーソルの形などの判定し直し（refreshPointer）の要求。操作の終わり・モードや図形種別の切り替えなどで呼ぶ
- *     （実体はmain.jsのPointerRefreshScheduler.request。次の描画フレームに1回へまとめて、refreshPointerを呼ばせる）。既定は何もしない（判定し直さない）
+ *     （実体はVectorEditorSetupのPointerRefreshScheduler.request。次の描画フレームに1回へまとめて、refreshPointerを呼ばせる）。既定は何もしない（判定し直さない）
  * @property {(scene: import('../../common/core/CursorSceneRules.js').CursorScene, baseCursor: string) => string} resolveCursorValue 場面と、形の表（CursorShapeRules.resolveSceneCursor）で得た今の形を渡し、キャンバスへ当てるcursorの値を返す口
  *     （実体はmain.jsが注入するCursorSpriteWiring.resolveCursor。絵があれば絵の値の後ろに今の形をつないだ値、無ければ今の形）。
  *     #updateCursorのたびに呼ぶ。コンストラクタの中の#updateCursor()からも呼ばれるため、注入する実体はInputTrackerの生成より前に作っておく。既定は今の形（baseCursor）をそのまま返す
@@ -415,7 +415,7 @@ function readPointerModifiers(event) {
  * 当たり分類はホバー・押下・クリック・カーソル形状の判定で共用する。
  * 操作モードは2つの値を持つ。元のツール（currentMode・getMode。setModeだけが書き、`Ctrl`では変わらない）と、今働くツール（#effectiveMode・getEffectiveMode。`Ctrl`（⌘を含む）を押している間だけ選択と頂点の選択がもう一方として働く。
  * 決め方はModeSwapRulesの関数だけが持ち、本クラスは`Ctrl`・カーソルがキャンバスの中か・待ち受け中かを渡して控えるだけ。書くのは#applyEffectiveModeとsetModeだけ）。
- * 当たり・押下・クリック・表示（main.jsの点・ヒゲ・外枠）・カーソルの場面は今働くツールを読み、削除・全選択・Esc・ショートカット・一覧・位置の欄・微調整は元のツールを読む。
+ * 当たり・押下・クリック・表示（wiring/VectorViewWiringの点・ヒゲ・外枠）・カーソルの場面は今働くツールを読み、削除・全選択・Esc・ショートカット・一覧・位置の欄・微調整は元のツールを読む。
  * 今働くツールは、待機中のmousemove・mouseleave・判定し直し（refreshPointer）で求め直し、左ボタンの押下（#beginPress）で決めてから、ボタンを離した次の描画フレームの判定し直しまで変えない（押下の控え#pressMode。click・dblclickは#resumePressModeで押したツールに合わせる）。
  * 元のツールも今働くツールも選択のときは点の選択を空にする（#applyEffectiveMode）。
  * 押下時の分岐（何を始めるか）はPressActionRules.resolvePressActionの関数へ渡すだけで本クラスは持たない。
@@ -443,7 +443,7 @@ function readPointerModifiers(event) {
  * Shiftを見るのはそのmousemoveイベント（キーの購読なし）。
  * Space以外のキー（ショートカット）は解釈しない。削除・取消・全選択・進行中操作の中断・線を引いている途中の終える／最後の点の削除は状態依存の公開メソッド
  * （finishLineDrawing・removeLastLinePoint・deleteLastLinePointOrSelectionを含む）として提供し、
- * メニューの「削除」・ショートカット（KeyboardShortcuts）・切り取り（`ClipboardController.cut()`へ`main.js`が注入）・作業データの復元・取り消し/やり直しの前処理からはmain.js経由で呼び出される。
+ * メニューの「削除」・ショートカット（KeyboardShortcuts）・切り取り（`ClipboardController.cut()`へ`VectorEditorSetup`が注入）・作業データの復元・取り消し/やり直しの前処理からはVectorEditorSetup・wiring/経由で呼び出される。
  * 編集操作（図形の作成・一括削除・選択集合の平行移動・ハンドルによる変形・外枠のハンドルでの拡大縮小・回転）は、変更処理を注入された記録先（EditRecorder）の
  * beginEdit()／commitEdit()で挟んで開始・確定を伝える（履歴の保持・適用は行わない。記録先はコンストラクタ第4引数）。
  * 範囲選択・クリック選択・全選択・選択解除・ホバー・パン・ズーム・モード/図形種別の切り替えは編集操作として伝えない。
@@ -458,7 +458,7 @@ function readPointerModifiers(event) {
  * スナップの丸めを当てるのは入力の入口（図形の作成で打つ点・本体の移動・頂点のドラッグ・拡大縮小）だけで、既存の図形の座標
  * （開いただけ・スナップを切り替えただけでは変わらない）・読み込み・出力・貼り付け・複製のずらし量には当てない。
  * フリーハンド（図形作成モードで補助のisFreehandTool(currentShapeType)が真）は、押して引いている間の跡（ワールド座標の点の並び）を作業用フィールド#freehandTraceだけが持ち
- * （状態DRAWING_FREEHAND。VectorModel・作業データ・履歴に入れない）、getFreehandTraceViewで照会させる（呼び出し元はmain.jsのrenderCurrentStateだけ）。跡が変わるたびに注入のnotifyFreehandTraceChangeで外へ伝える。
+ * （状態DRAWING_FREEHAND。VectorModel・作業データ・履歴に入れない）、getFreehandTraceViewで照会させる（呼び出し元はwiring/VectorViewWiringのrenderCurrentStateだけ）。跡が変わるたびに注入のnotifyFreehandTraceChangeで外へ伝える。
  * 離す（閾値を超えて引いた場合）と跡と描き始め・描き終えの吸い付きを補助のcommitFreehandLineへ渡すだけで、当てはめ・閉じるかの判定・つなぐ向き・確定・記録・選択は補助の側が担い本クラスは持たない。
  * 吸い付き（結合する吸い付きだけ。押す・引く・離すときに補助のfindDrawStartSnap・findFreehandSnapを照会し、吸い付く所に表示を出す）とCtrl（押下・追従・解放のイベントで読み、その側の照会をしない）は使う。
  * スナップの丸め・Shift・Altは使わない（押した所・跡の点はカーソルのワールド座標のまま）。Esc・フォーカスの外れ・setMode・abortOngoingOperationによる中断では跡と吸い付きを捨てて何も作らない（記録しない）。
@@ -531,7 +531,7 @@ function readPointerModifiers(event) {
  * 回している間の外枠はgetRotationDragView()の控えから描かれるため、縦横の外枠へ戻すための再描画を今のmodel.onChangeの経路で起こす）。離して取り消し1件（取り消し1回で回す前に戻り、選択は回す前のまま）、中断は記録しない。
  * 閾値以内で離したときは図形を変えず記録もしない。
  * キャンバスのドラッグについての「Escで中断できるドラッグか」の判定は公開のisScalingSelection()の1か所（対象の状態の一覧はInputModesのCANCELABLE_DRAG_STATES）。
- * main.jsがKeyboardShortcutsのisCancelableDragへ注入する照会には、これに一覧の行のドラッグの照会（ItemListWiring）が並ぶ（本クラスは行のドラッグを知らない）。
+ * wiring/VectorShortcutActionsがKeyboardShortcutsのisCancelableDragへ注入する照会には、これに一覧の行のドラッグの照会（ItemListWiring）が並ぶ（本クラスは行のドラッグを知らない）。
  * Altを押して始めた本体ドラッグで移動量が閾値を超えた時点（beginEdit()の後）に、
  * 注入された複製を呼ぶだけで、複製の仕方・idの採番は知らない。
  * 「クリックした図形を外へ渡す待ち受け」（isPickingShape）の間は、選択モード・IDLEの左ボタンの押下で何も始めず、
@@ -846,7 +846,7 @@ export class InputTracker {
 
     /**
      * 持ち替えに使った`Ctrl`を押し続けているか。押下（#beginPress）で「入れ替わって始めたか」（ModeSwapRules.startsWithSwapCtrl）に決め、
-     * 修飾キーの変化（observeModifiers。main.jsがModifierKeyTrackerの変化から同期に呼ぶ）で更新する（ModeSwapRules.keepsSwapCtrl。一度偽になったら押し直しても戻らない）。
+     * 修飾キーの変化（observeModifiers。wiring/VectorViewWiringがModifierKeyTrackerの変化から同期に呼ぶ）で更新する（ModeSwapRules.keepsSwapCtrl。一度偽になったら押し直しても戻らない）。
      * 真の間は、選択・頂点の選択のドラッグの`Ctrl`がスナップ・吸い付きを止めない（#isDragSnapSuppressed・isReadoutSnapSuppressed）。
      * 作業データ・履歴・ブラウザの保存先・VectorModelに入れない。
      * @type {boolean}
@@ -863,14 +863,14 @@ export class InputTracker {
      * @param {HTMLCanvasElement} canvas - イベントをリッスンするキャンバス
      * @param {Object} model - 図形データを管理するVectorModelインスタンス
      * @param {ViewTransform} viewTransform - スクリーン⇔ワールド変換とズーム・パンを担うビュー変換
-     * @param {EditRecorder} [editRecorder=NO_EDIT_RECORDER] - 編集操作の開始・確定を受け取る記録先（実体はmain.jsが注入する
+     * @param {EditRecorder} [editRecorder=NO_EDIT_RECORDER] - 編集操作の開始・確定を受け取る記録先（実体はVectorEditorSetupが注入する
      *     HistoryManager）。省略時は何も記録しない
-     * @param {EndpointSnapAssist} [snapAssist=NO_SNAP_ASSIST] - 吸い付き（結合する吸い付き・吸い付くだけ）の照会と反映、およびフリーハンドの跡を当てはめた線の確定を委ねる補助（実体はmain.jsが注入する
+     * @param {EndpointSnapAssist} [snapAssist=NO_SNAP_ASSIST] - 吸い付き（結合する吸い付き・吸い付くだけ）の照会と反映、およびフリーハンドの跡を当てはめた線の確定を委ねる補助（実体はVectorEditorSetupが注入する
      *     EndpointSnapper）。省略時は吸い付かない
      * @param {() => boolean} [isFillHitExcluded=() => false] - 塗った内側を当たりに含めないかの照会（真なら含めない。
      *     当たり分類のたびに呼ぶ）。省略時は常に含める。関数でなければ`console.warn`して既定（常に含める）を使う。
-     *     切り替えた直後のホバーの強調・カーソルの形は、main.jsの判定し直しの予約（切り替えの変更の通知から次の描画フレームに1回。refreshPointer）で決まる
-     * @param {InputAssist} [inputAssist=NO_INPUT_ASSIST] - 入力の解釈の外へ委ねる補助（実体はmain.jsが注入する）。
+     *     切り替えた直後のホバーの強調・カーソルの形は、wiring/VectorViewWiringの判定し直しの予約（切り替えの変更の通知から次の描画フレームに1回。refreshPointer）で決まる
+     * @param {InputAssist} [inputAssist=NO_INPUT_ASSIST] - 入力の解釈の外へ委ねる補助（実体はVectorEditorSetupが注入する）。
      *     項目（duplicateSelection・isPickingShape・pickShape・getUnitSnapStep・getSelectionFrameBounds・getReferencePoint・deleteSelectedItems・insertVertexAt・locateVertexInsertion・hasRemovableVertices・removeSelectedVertices・getGradientHandles・beginGradientDrag・canPlaceGradient・previewGradientHandle・previewGradientRedraw・endGradientDrag・getUnderlayView・beginUnderlayDrag・previewUnderlayDrag・endUnderlayDrag・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt・toggleAnchorAt・notifyFreehandTraceChange・notifyInsertionMarkerChange・notifyEffectiveModeChange・paintFill・paintStroke・pickFill・pickStroke・applyNewShapeFillGradient・requestPointerRefresh・resolveCursorValue）ごとに、関数でなければ既定へ置き換える（`console.warn`は出さない）。
      *     省略時は次のとおり動作する（複製しない・図形を渡す待ち受けなし・丸めない・外枠のハンドルなし・回転の中心は外枠の中心・削除の実体は何もしない・点を足さない・点が入る位置なし・グラデーションのハンドルなし・グラデーションのドラッグを始めない・図形の上から引いてもグラデーションを置けない・下絵なし・下絵のドラッグを始めない・点の切り替えのドラッグを始めない・点の切り替えの効く点なし・ダブルクリックで切り替えない・フリーハンドの跡の変化を伝えない・点が入る位置の印の変化を伝えない・今働くツールの変化を伝えない・塗る／線を変える／拾うは何もしない・描き終えた図形に今の塗りのグラデーションを置かない・カーソルの形などの判定し直しを要求しない・カーソルの値は今の形のまま）
      */
@@ -1003,7 +1003,7 @@ export class InputTracker {
         };
 
         /**
-         * スクリーン⇔ワールド座標変換とズーム・パンを担うビュー変換（main.jsが生成・注入）。
+         * スクリーン⇔ワールド座標変換とズーム・パンを担うビュー変換（VectorEditorSetupが生成・注入）。
          * 変換式は本クラスに持たず、すべてこのインスタンスへ委譲する。
          * @type {ViewTransform}
          */
@@ -1109,7 +1109,7 @@ export class InputTracker {
      * (3)の選択集合は、持ち替えの規則（SelectionKeepRules.keepsSelectionOnModeChange。切り替える前の操作モード・図形種別がペン・曲線ツールか・フリーハンドかを渡す）が
      * 保つと決めたときは図形の選択・選んでいるフォルダをそのまま残し、頂点の選択だけを空にする（clearSelectedVertices）。保つかの正本は
      * SelectionKeepRules.keepsSelectionOnModeChange（塗りつぶしツールのモードへ・から選択・頂点の選択へを含む。判定表はそちらを読む）で、本メソッドは結果に従って外す（clearSelection）・保つだけ。
-     * main.jsのツールの切り替えは先にfinishLineDrawing()で描いた分を終える（終えた線は補助が選ぶ）ので、描いている途中の持ち替えでも終えた線を選んだまま持ち替わる。
+     * wiring/ToolSwitchWiringのツールの切り替えは先にfinishLineDrawing()で描いた分を終える（終えた線は補助が選ぶ）ので、描いている途中の持ち替えでも終えた線を選んだまま持ち替わる。
      * 作成途中の図形の破棄（cancelDraftの変更通知）は選択集合・ホバーのクリアより前に行われる。
      * 図形種別（currentShapeType）は変更しない。点が入る位置の印は(1)の後（有効な値のとき）に必ず消し（#setInsertionMarker(null)。モードが変わると前のモードの印が残らないため）、押下の控え（#vertexPresses）も空にする（モードをまたいでダブルクリックの切り替えにならないため）。
      * @param {'select'|'create'|'pan'|'vertex'|'fill'|'gradient'|'underlay'} mode 切り替え先の操作モード（OperationModeの値）
@@ -1143,7 +1143,7 @@ export class InputTracker {
             this.model.clearSelection();
         }
         // 無条件で呼ぶ（#showHoverにしない）：この通知は再描画・オプションバーの同期のきっかけでもある。
-        // 選択を保つ切り替えで頂点の選択が空のとき、setModeが必ず出すmodel.onChangeはこれだけで、操作モードを読む描画・同期（main.jsのrenderCurrentStateなど）がこの通知に頼る。
+        // 選択を保つ切り替えで頂点の選択が空のとき、setModeが必ず出すmodel.onChangeはこれだけで、操作モードを読む描画・同期（wiring/VectorViewWiringのrenderCurrentStateなど）がこの通知に頼る。
         this.model.clearHovered();
 
         this.#requestPointerRefresh();
@@ -1193,7 +1193,7 @@ export class InputTracker {
 
     /**
      * 今働くツール（`Ctrl`の間だけ選択と頂点の選択を入れ替えたもの。決め方は`ModeSwapRules.resolveEffectiveMode`）を返す。
-     * 読むのは、点・ヒゲ・外枠の表示を決めるmain.jsのrenderCurrentStateだけ（当たり・押下・カーソルは本クラスの中で#effectiveModeを読む）。
+     * 読むのは、点・ヒゲ・外枠の表示を決めるwiring/VectorViewWiringのrenderCurrentStateだけ（当たり・押下・カーソルは本クラスの中で#effectiveModeを読む）。
      * 元のツールはgetMode。
      * @returns {'select'|'create'|'pan'|'vertex'|'fill'|'gradient'|'underlay'} 今働くツール（OperationModeの値）
      */
@@ -1203,7 +1203,7 @@ export class InputTracker {
 
     /**
      * 修飾キーの変化を受けて、持ち替えに使った`Ctrl`を押し続けているかを更新する（#isSwapCtrlHeld。決め方はModeSwapRules.keepsSwapCtrl）。
-     * main.jsがModifierKeyTrackerの変化から同期に呼ぶ（描画フレームへまとめると、1フレームの間に離して押し直したのを見落とすため）。
+     * wiring/VectorViewWiringがModifierKeyTrackerの変化から同期に呼ぶ（描画フレームへまとめると、1フレームの間に離して押し直したのを見落とすため）。
      * wheelからは呼ばない（ピンチのctrlKeyを`Ctrl`と誤認しないため）。
      * @param {{shift: boolean, alt: boolean, ctrl: boolean}} modifiers 修飾キーの今の状態
      */
@@ -1249,7 +1249,7 @@ export class InputTracker {
     /**
      * 外枠のハンドルでの拡大縮小・外枠の角の外側での回転・グラデーションのハンドルを引く・引き直すドラッグ（SCALING_SELECTION・ROTATING_SELECTION・DRAGGING_GRADIENT_HANDLE・REDRAWING_GRADIENT。押下から離す・中断まで。閾値以前を含む。
      * Escで中断して引き始めの形・値に戻すドラッグ）と、フリーハンドの線を引くドラッグ（DRAWING_FREEHAND。Escで跡を捨てて何も作らない）の最中かを返す。
-     * **キャンバスのドラッグについての「Escで中断できるドラッグか」の判定の唯一の箇所**（main.jsがKeyboardShortcutsのisCancelableDragへ、一覧の行のドラッグの照会と並べて注入し、
+     * **キャンバスのドラッグについての「Escで中断できるドラッグか」の判定の唯一の箇所**（wiring/VectorShortcutActionsがKeyboardShortcutsのisCancelableDragへ、一覧の行のドラッグの照会と並べて注入し、
      * cancelDraftOrClearSelectionの(1)もこのメソッドを呼ぶ。ほかの箇所でstateをこの判定のために直接比べない）。
      * 対象の入力状態の一覧はInputModesのCANCELABLE_DRAG_STATES（メソッド名は`isScalingSelection`だが、拡大縮小・回転・グラデーションの2つ・下絵のドラッグ・フリーハンドの線を引くドラッグを含む）。
      * @returns {boolean} 拡大縮小・回転・グラデーション・下絵・フリーハンドの線を引くドラッグ中ならtrue
@@ -1259,7 +1259,7 @@ export class InputTracker {
     }
 
     /**
-     * 回転のドラッグ（ROTATING_SELECTION）で閾値を超えて回している間の、回している外枠の表示用の控えを返す（読み取り専用の照会。呼び出し元はmain.jsのrenderCurrentStateだけ）。
+     * 回転のドラッグ（ROTATING_SELECTION）で閾値を超えて回している間の、回している外枠の表示用の控えを返す（読み取り専用の照会。呼び出し元はwiring/VectorViewWiringのrenderCurrentStateだけ）。
      * 外枠の傾け方・位置は規則（RotationRulesのresolveDisplayedScaleFrame）が求め、本メソッドは控えを渡すだけ。
      * 閾値以前（図形がまだ回っていない）・回転のドラッグでないとき・控えがないときはnull。
      * 返す控えは保存・履歴・VectorModelに持たせず、InputTrackerのドラッグ中（#rotateDrag）だけが持つ。
@@ -1274,7 +1274,7 @@ export class InputTracker {
     }
 
     /**
-     * グラデーションの引き直し（REDRAWING_GRADIENT）で閾値を超えて引いている間の、引いている途中の線の両端を返す（読み取り専用の照会。呼び出し元はmain.jsのrenderCurrentStateだけ）。
+     * グラデーションの引き直し（REDRAWING_GRADIENT）で閾値を超えて引いている間の、引いている途中の線の両端を返す（読み取り専用の照会。呼び出し元はwiring/VectorViewWiringのrenderCurrentStateだけ）。
      * 線の両端は追従のたびに#applyGradientUpdateが規則（GradientToolRulesのresolveGradientRedrawLine。スナップ・Shiftの後の位置）から求めて控えたもので、本メソッドは写しを渡すだけ。
      * 引き直しでないとき・閾値以前・反映先が無く編集操作を開かなかったとき・まだ追従していないときはnull。
      * 返す線は保存・履歴・VectorModelに持たせず、InputTrackerのドラッグ中（#gradientDrag）だけが持つ。
@@ -1289,7 +1289,7 @@ export class InputTracker {
     }
 
     /**
-     * フリーハンドで押して引いている間の跡を返す（読み取り専用の照会。呼び出し元はmain.jsのrenderCurrentStateだけ。getGradientDrawViewの形にならう）。
+     * フリーハンドで押して引いている間の跡を返す（読み取り専用の照会。呼び出し元はwiring/VectorViewWiringのrenderCurrentStateだけ。getGradientDrawViewの形にならう）。
      * 状態がDRAWING_FREEHANDで控え（#freehandTrace）があり、DragTrackerのセッションが閾値を超えて動いている（hasMoved()が真）ときだけ点の写しを返し、それ以外はnull
      * （閾値以内の間・クリックだけの間は跡を出さない）。返す跡は保存・履歴・VectorModelに持たせず、InputTrackerのドラッグ中（#freehandTrace）だけが持つ。
      * @returns {Array<{x: number, y: number}>|null} 跡のワールド座標の点の写し。引いていなければnull
@@ -1302,7 +1302,7 @@ export class InputTracker {
     }
 
     /**
-     * 頂点の選択のモードで選んでいる図形の区間の上にマウスを置いたときの、点が入る位置の印を返す（読み取り専用の照会。呼び出し元はmain.jsのrenderCurrentStateだけ）。
+     * 頂点の選択のモードで選んでいる図形の区間の上にマウスを置いたときの、点が入る位置の印を返す（読み取り専用の照会。呼び出し元はwiring/VectorViewWiringのrenderCurrentStateだけ）。
      * 印は#insertionMarker（表示専用の控え）が持ち、本メソッドは写しを渡すだけ。出さないときはnull。
      * 返す印は保存・履歴・VectorModelに持たせず、InputTrackerの#insertionMarkerだけが持つ。
      * @returns {{point: {x: number, y: number}, tangent: {x: number, y: number}}|null} 入る位置と接線の向き（長さ1）の写し。出さないときはnull
@@ -1460,10 +1460,10 @@ export class InputTracker {
     /**
      * 選択集合のうち消えるもの（変えられる図形・フォルダ。変えられないものは残る）を一括削除する。
      * 受理条件は`canDeleteSelection()`でのみ判定する（選択モード・塗りつぶしツールのモード・グラデーションのモード・図形作成モード（ペン・曲線ツール・フリーハンドで描いたパスを選んでいるとき） かつ IDLE状態 かつ ドラッグ中でない かつ 消えるものが1つ以上）。
-     * 受理時は補助のdeleteSelectedItems()を呼ぶだけ（実体はmain.jsが注入するGroupEditor.removeSelection()）。非受理時は何もしない。
+     * 受理時は補助のdeleteSelectedItems()を呼ぶだけ（実体はVectorEditorSetupが注入するGroupEditor.removeSelection()）。非受理時は何もしない。
      * 履歴の記録（beginEdit／commitEdit）・削除の実行は補助の実体が行い、本メソッドは記録先を呼ばない・deleteShapesも呼ばない。
-     * メニューの「削除」（main.js）・Delete/Backspaceショートカット（KeyboardShortcuts→main.jsの注入コールバック）・
-     * 切り取り（`ClipboardController.cut()`へ`main.js`が注入）の唯一の「図形・フォルダの」削除経路であり、呼び出し側で条件を重複判定しないこと。
+     * メニューの「削除」（VectorEditorSetup）・Delete/Backspaceショートカット（KeyboardShortcuts→wiring/VectorShortcutActionsの注入コールバック）・
+     * 切り取り（`ClipboardController.cut()`へ`VectorEditorSetup`が注入）の唯一の「図形・フォルダの」削除経路であり、呼び出し側で条件を重複判定しないこと。
      * 頂点の選択のモードで選んだ点を消す経路は別の公開メソッドdeleteSelectionOrVertices（本メソッドは頂点の選択では何もしない）。
      * ドラッグ中（パン中を含む）は受け付けない（ドラッグ対象の図形が消えたまま追従が続くことを防ぐため）。
      * @returns {boolean} 削除を受理したらtrue（呼び出し側はtrueのときのみpreventDefault()する）
@@ -1536,8 +1536,8 @@ export class InputTracker {
     /**
      * 変えられる図形（隠れてもロックされてもいない図形）を全て選択する。受理条件「選択モード かつ IDLE状態 かつ ドラッグ中でない」。
      * 受理時は変えられる図形のidで選択集合を置き換える（setSelection。変更通知1回。図形0個なら空集合で置き換え）。
-     * 選択モード以外からの全選択は、呼び出し側（main.js）が先にapplyModeで選択モードへ切り替える
-     * （本クラスはmain.jsの関数を呼ばない）。
+     * 選択モード以外からの全選択は、呼び出し側（wiring/VectorShortcutActions）が先にapplyModeで選択モードへ切り替える
+     * （本クラスはwiring/の関数を呼ばない）。
      * 対象は範囲選択・クリック・選択の反転と同じく変えられる図形だけ（VectorModel.getEditableShapes）。複合パスは見ず、図形ごとに判定する（選ぶidの組は複合パスの構成に依らない）。
      * @returns {boolean} 受理したらtrue
      */
@@ -1552,7 +1552,7 @@ export class InputTracker {
 
     /**
      * 進行中の入力操作を強制中断する。図形一式の入れ替え（VectorModel.replaceAllShapes）の前処理として、
-     * 作業データの復元時、および取り消し・やり直し（履歴の適用）の前処理としてmain.jsから呼ばれる。
+     * 作業データの復元時、および取り消し・やり直し（履歴の適用）の前処理としてVectorEditorSetup・wiring/VectorShortcutActionsから呼ばれる。
      * 中断した左ドラッグのうち拡大縮小・回転・グラデーションのドラッグ以外（本体ドラッグ・ハンドル変形）で頂点・位置の変化が残った場合は、#finishLeftDrag()で
      * 1件の編集操作として記録先へ確定する（中断で残った変化も単独で取り消せるようにするため）。
      * 作成途中の図形の破棄・範囲選択の中断・拡大縮小・回転・グラデーションのドラッグの中断は編集操作として伝えない（編集操作は開いても前後が同じなので記録されない）。
@@ -1569,7 +1569,7 @@ export class InputTracker {
      * スペース押下状態（キーの物理状態であり進行中操作ではないため）。
      * 最後にカーソルの形の判定し直しを要求する（#requestPointerRefresh。次の描画フレームで決まる）。
      * `performUndo`は先に`removeLastLinePoint()`を呼ぶため、線を引いている途中にここへは来ない。ここで捨てた作成途中の図形（ペン・曲線のツール以外）の有無を
-     * `performUndo`（`main.js`）がこの戻り値で判定している。中断する対象を増やす場合は`performUndo`の判定を見直す。
+     * `performUndo`（`wiring/VectorShortcutActions`）がこの戻り値で判定している。中断する対象を増やす場合は`performUndo`の判定を見直す。
      * @returns {boolean} 何かを中断したらtrue（何も進行していなければfalse）
      */
     abortOngoingOperation() {
@@ -1582,11 +1582,11 @@ export class InputTracker {
      * ツールの切り替えの前処理。線を引いている途中（#isDrawingLine()）なら、描いた分を開いたまま残して終える（#finishDrawnLine()。
      * 打った点が始点だけなら何も残さない）。そうでなければ何もしない。
      * ドラッグ中かは見ない：線を引いている途中のドラッグはDRAWINGを保ったままのパンだけで、ツールパレットのボタンの経路
-     * （main.jsのselectTool → toolActions）はドラッグ中かを見ないため、パン中に押されても描いた分を残すためである。
+     * （wiring/ToolSwitchWiringのselectTool → toolActions）はドラッグ中かを見ないため、パン中に押されても描いた分を残すためである。
      * パンのドラッグそのものは中断しない（続くsetModeの#abortOngoingOperationがDragTracker.cancel()で中断し、#finishPan()が走る。
      * 図形作成モードのまま図形のツールを選ぶ経路はsetModeを通らないため、パンは離すまで続く）。
      * カーソルの判定し直しは要求しない（続くsetMode、またはパンの終わりの#finishPan()が要求する）。
-     * 呼び出し元はmain.jsのツールの切り替えの経路だけ。次の経路は本メソッドを通らず、setMode・abortOngoingOperationが線を捨てる：
+     * 呼び出し元はwiring/ToolSwitchWiringのツールの切り替えの経路とVectorEditorSetupのleaveだけ。次の経路は本メソッドを通らず、setMode・abortOngoingOperationが線を捨てる：
      * ensureSelectModeの経路（全選択・貼り付け・同じ位置に貼り付け・選択の反転）・prepareSwitch・prepareInsert・performRedo・onImport。
      * @returns {boolean} 線を引いている途中で終えたらtrue（それ以外は何もせずfalse）
      */
@@ -1607,7 +1607,7 @@ export class InputTracker {
      * 最後の点を消した直後にマウスを動かさずクリックすると、その位置に点が打たれる（吸い付かない。吸い付きの照会結果が無いため）。
      * 偽（始点だけだったのでやめた）ならIDLE状態へ戻し#resetSnapState()で消す。記録先には触れない。
      * 引き続けるときは#hasLeftLastPointをtrueにする（消した後は最後の点の上に付いてくる線の先が無く、「終える」の場面を出してよいため）。
-     * 呼び出し元はmain.jsのperformUndoとdeleteLastLinePointOrSelection。
+     * 呼び出し元はwiring/VectorShortcutActionsのperformUndoとdeleteLastLinePointOrSelection。
      * @returns {boolean} 最後の点を消した（または引くのをやめた）ならtrue
      */
     removeLastLinePoint() {
@@ -1931,7 +1931,7 @@ export class InputTracker {
 
     /**
      * マウスを動かさなくても、カーソルの下の今の場面の形・ホバーの強調・点が入る位置の印・描き始めの吸い付きの表示にそろえる（判定し直し）。
-     * 公開だが、呼ぶのはmain.jsの判定し直しの予約（PointerRefreshScheduler。図形・選択・表示・ツール・修飾キーなどの変更の通知と、操作の終わりの#requestPointerRefreshから次の描画フレームに1回）の中だけ。
+     * 公開だが、呼ぶのはVectorEditorSetupの判定し直しの予約（PointerRefreshScheduler。図形・選択・表示・ツール・修飾キーなどの変更の通知と、操作の終わりの#requestPointerRefreshから次の描画フレームに1回）の中だけ。
      * (1)ドラッグ・パン・ペンやフリーハンドの押したまま引く操作（#drag.isActive()。閾値以前を含む）の間は何もせず返る（形はドラッグの種類で決まり、追従のたびに当てている）。
      * (2)場面に使う修飾キーの控え（#pointerModifiers）をmodifiersで更新し、続けて今働くツールを今の`Ctrl`・カーソルがキャンバスの中か（screenPointがあるか）から求め直す（#syncEffectiveMode。
      * 左ボタンを押している間は変えない。変わったときは再描画が要求され、元のツールが選択のときは点の選択の後始末もここで行う）。以後の当たり・場面はこの値を読むので、表示と食い違わない。
@@ -2691,7 +2691,7 @@ export class InputTracker {
     }
 
     /**
-     * 押したまま引いている間に出すヒゲの一覧（main.jsのrenderCurrentStateがbezierHandlesへ続けて渡す）。
+     * 押したまま引いている間に出すヒゲの一覧（wiring/VectorViewWiringのrenderCurrentStateがbezierHandlesへ続けて渡す）。
      * ペンの押したまま引く操作の間で、押下の種類のwithHandlesが真（最後の点の上で押して引く＝終える操作では偽。当たらないヒゲを見せない）のときだけ、
      * PenHandleRulesのpenHandleViewOf(anchor, 直前のヒゲ)の結果を返す。それ以外は空配列（判定はせず、補助の結果のwithHandlesを読むだけ）。
      * @returns {Array<{anchor: {x: number, y: number}, tip: {x: number, y: number}}>} 描くヒゲ（出る側・入る側の順。先が点と同じ座標のものは出さない）
@@ -2705,7 +2705,7 @@ export class InputTracker {
     }
 
     /**
-     * 線を引いている途中に出す点の一覧（main.jsのrenderCurrentStateがdraftVertexHandlesへ渡す。読み取り専用の照会で、呼び出し元はそこだけ）。
+     * 線を引いている途中に出す点の一覧（wiring/VectorViewWiringのrenderCurrentStateがdraftVertexHandlesへ渡す。読み取り専用の照会で、呼び出し元はそこだけ）。
      * 線を引いている途中（#isDrawingLine）でなければ空配列。そうなら補助のgetDrawnLineAnchorSource(#drawStartSnap)の結果
      * （描き足す元の線のid・打った点のハンドル名）を、VertexHandleRules.collectDrawnLineHandles(model.getEditableShapes(), model.getDraftShape(), …)へ渡した結果を返す。
      * 打った点の並び・描き足しかは判定しない（補助と規則へ渡すだけ）。モデル・状態は変えない。
@@ -2816,7 +2816,7 @@ export class InputTracker {
      * カーソル位置を中心にズームする（ViewTransform.zoomAt()へ委譲。倍率のクランプ・再描画通知も同クラスが担う）。
      * 操作モード・入力状態によらず常に有効（DRAWING・左ドラッグ中も、カーソル下のワールド点は不変）。
      * ズーム方向はdeltaYの符号のみで決め（負：拡大、正：縮小）、大きさは用いない。deltaYが0（横スクロールのみ）なら何もしない。
-     * ズーム中心はスクリーン座標（getScreenCoordinate由来）。ズーム後のホバー・カーソルの形は、viewTransform.onChangeがmain.jsの判定し直しの予約を呼び、次の描画フレームのrefreshPointerで決まる。
+     * ズーム中心はスクリーン座標（getScreenCoordinate由来）。ズーム後のホバー・カーソルの形は、viewTransform.onChangeがwiring/VectorViewWiringの判定し直しの予約を呼び、次の描画フレームのrefreshPointerで決まる。
      * ズームでは、描いている途中・図形作成モードのIDLEの吸い付きを照会し直さず表示も消さないため、ズームの後も表示が残る（作成途中の終点・保持した端点も更新されない）。
      * 端点のハンドルを閾値を超えてドラッグしている最中だけは#applyLeftDragUpdateで照会し直し、吸い付く距離を表示倍率で換算し直すため、吸い付きが外れて表示が消えることがある。
      * 左ドラッグ中（閾値超過後）は、ズーム直後にホイールイベントの座標で#applyLeftDragUpdateを呼び、

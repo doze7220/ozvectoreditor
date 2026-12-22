@@ -9,9 +9,9 @@ import {
 } from './FreehandToleranceRules.js';
 
 /**
- * フリーハンドの精度の今の値を持つクラス。エディタ全体で1つ（main.js だけが生成する）。
+ * フリーハンドの精度の今の値を持つクラス。エディタ全体で1つ（VectorEditorSetup だけが生成する）。
  * 作業データ・履歴・VectorModel に入れず、取り消し/やり直しの対象でもない。
- * 覚える（保存する）のは main.js が `onChange` で保存先へ渡す（このクラスは保存先を知らない）。
+ * 覚える（保存する）のは wiring/OptionBarGroupWiring が `onChange` で保存先へ渡す（このクラスは保存先を知らない）。
  */
 export class FreehandToleranceSettings {
     /** @type {number} 今の精度（画面上のpx） */

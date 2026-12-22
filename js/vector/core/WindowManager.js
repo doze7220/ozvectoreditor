@@ -58,7 +58,7 @@ export class WindowManager {
      * （マウスがウィンドウ外に外れても追従・解除が継続するようにするため）。
      * mouseupの取りこぼしに備え、windowの`blur`でもドラッグを解除する。
      * 動的に後から追加される`.float-window`の再検知（MutationObserver等）は行わない。
-     * `hidden`で静的に置いたウィンドウ（`#window-dev-panel`。`?dev`のとき`main.js`が表示する）も起動時に配線される。
+     * `hidden`で静的に置いたウィンドウ（`#window-dev-panel`。`?dev`のとき`VectorEditorSetup`が表示する）も起動時に配線される。
      * ドラッグ移動は表示中に位置を取得するので、表示に切り替えた後も働く。
      */
     constructor() {

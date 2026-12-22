@@ -13,7 +13,7 @@
 
 /**
  * 修飾キーの今の状態を追跡するクラス。
- * target（main.js は window）へ capture で keydown・keyup・mousemove・mousedown・mouseup を購読し、
+ * target（VectorEditorSetup は window）へ capture で keydown・keyup・mousemove・mousedown・mouseup を購読し、
  * イベントの shiftKey・altKey と、注入された readCtrlModifier の結果を読む。変わったときだけ通知する。
  * window の capture なので、入力欄のフォーカスや、途中で伝わりを止める部品（フロートウィンドウなど）によらず届く。
  * preventDefault せず、伝わりも止めない。blur では全部偽に戻す（blur は window 自身のものだけ受ける）。

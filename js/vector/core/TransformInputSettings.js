@@ -6,7 +6,7 @@
 import { DEFAULT_REFERENCE_POINT, isReferencePoint } from '../../common/core/ReferencePointRules.js';
 
 /**
- * 項目を足すときは、この型を直し、`main.js`の同期関数の登録（`transformInputSettings.onChange`）が必要な表示を網羅するかを確かめる。
+ * 項目を足すときは、この型を直し、`wiring/OptionBarGroupWiring`の同期関数の登録（`transformInputSettings.onChange`）が必要な表示を網羅するかを確かめる。
  * @typedef {Object} TransformInputSettingsSnapshot
  * @property {string} referencePoint - 基準点の名前（REFERENCE_POINT の値）
  * @property {boolean} aspectLocked - 縦横比の鍵がかかっているか
@@ -14,7 +14,7 @@ import { DEFAULT_REFERENCE_POINT, isReferencePoint } from '../../common/core/Ref
 
 /**
  * 基準点と縦横比の鍵を保持するクラス。作業データ・履歴・書き出し・ブラウザの保存先には含まれず、
- * VectorModel に持たせない。取り消し/やり直しの対象でもない。アプリ全体で1つ（main.js だけが生成する）で、
+ * VectorModel に持たせない。取り消し/やり直しの対象でもない。アプリ全体で1つ（VectorEditorSetup だけが生成する）で、
  * キャンバスの切り替え・選択の変更・取り消し/やり直しでは触れない。ページを開き直すと初期値（中心・鍵は外れている）に戻る。
  * 基準点は名前だけを覚え、座標は覚えない（毎回今の外枠から求める）。
  */

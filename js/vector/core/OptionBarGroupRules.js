@@ -10,7 +10,7 @@
  * 出す・隠すは今のツール（左のツールバーの押し込みと同じ値）だけで決まり、選んでいるもので変わらない。使えない欄も隠さない。
  * 押せる/押せないは各まとまりの照会と`render`のままで、本ファイルは押せる/押せないを知らない。
  * 並びは`index.html`の2行目の並びのままで、本ファイルは並べ替えない。
- * `main.js`は今のツールを求めて`resolveOptionBarGroupVisibility`に照会し、結果を各まとまりの`setVisible`へ渡すだけ（判定を書き写さない）。
+ * `VectorEditorSetup`は今のツール（`wiring/ToolSwitchWiring`が求める）で`resolveOptionBarGroupVisibility`に照会し、結果を各まとまりの`setVisible`へ渡すだけ（判定を書き写さない）。
  */
 import { OperationMode } from '../../common/core/InputModes.js';
 import { EYEDROPPER_TOOL_ID } from './ToolRules.js';
@@ -18,7 +18,7 @@ import { SHAPE_TYPES, FREEHAND_SHAPE_TYPE } from '../../common/core/ShapeFactory
 
 /**
  * オプションバーのまとまりのキーの一覧（凍結した配列）。左からの並び（`index.html`の2行目のまとまりの並びと同じ）。
- * 各キーと、`index.html`のルート要素のid（`option-<キー>-group`）・`palette/`のUI部品・`main.js`の`syncOptionBarGroupVisibility`の1行が対になる。
+ * 各キーと、`index.html`のルート要素のid（`option-<キー>-group`）・`palette/`のUI部品・`VectorEditorSetup`の`syncOptionBarGroupVisibility`の1行が対になる。
  * 本ファイルはDOMを知らない。
  * @type {ReadonlyArray<string>}
  */
@@ -41,7 +41,7 @@ export const OPTION_BAR_GROUP_KEYS = Object.freeze(['style', 'freehand', 'positi
  * ツールごとに出すまとまりを足す手順:
  * - まとまりを足すとき: `OPTION_BAR_GROUP_KEYS`へ左からの並びの位置にキーを足し、typedef`OptionBarGroupVisibility`へ足し、
  *   `GROUPS_BY_TOOL`・`SHAPE_TOOL_GROUPS`のうち出すツールの配列へ足し、テストの期待の表へ足す。
- *   `index.html`・`js/vector/palette/`・`main.js`に足す所は、`index.html`の`.toolbar-group`の直前のCSSのコメントにある。
+ *   `index.html`・`js/vector/palette/`・`js/vector/wiring/OptionBarGroupWiring.js`・`js/vector/VectorEditorSetup.js`に足す所は、`index.html`の`.toolbar-group`の直前のCSSのコメントにある。
  * - ツールを足すとき: 図形のツールは`SHAPE_TYPES`から自動でスタイルだけを出す。図形以外のツールを`TOOL_IDS`へ足したら、
  *   `GROUPS_BY_TOOL`へ1エントリを足す（足さなければどのまとまりも出ない）。
  *
