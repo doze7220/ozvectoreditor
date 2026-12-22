@@ -411,7 +411,7 @@
         *   `main.js` は、今の `shortcutActions` の場所で呼び、戻り値を `shortcutActions` で受ける。`itemListWiring`・`canvasListRowDrag`・`sidePanelWiring` の型は、使うメソッドだけの形（例：`{isRowDragging: () => boolean, cancelRowDrag: () => boolean}`）で JSDoc に書く（`wiring/` どうしの型参照を作らない）。
         *   移した後、`perform*` を直接呼ぶ所が `main.js` に残っていないことを確かめる。
         *   JSDoc の漏れを確かめ、「4. 詳細作業内容」を書く。
-*   [ ] タスク6: ツールの切り替えの経路を `wiring/` へ移す
+*   [x] タスク6: ツールの切り替えの経路を `wiring/` へ移す
     *   **監査** : あり（`main.js` から動かす）
     *   **対象ファイル** :
         *   `./js/vector/wiring/ToolSwitchWiring.js` :（新規）
@@ -577,7 +577,11 @@
 
 ### タスク6: ツールの切り替えの経路を `wiring/` へ移す
 *   **作業内容** :
-    *   （未着手）
+    *   `js/vector/wiring/ToolSwitchWiring.js`（`wireToolSwitch`）を新規に作り、`resolveCurrentTool`・`syncToolPalette`・`styleEyedropper.onChange` の登録・`applyMode`・`ensureSelectMode`・`applyShapeType`・`selectModeTool`・`selectShapeTool`・`startEyedropper`・`startUnderlayTool`・`toolActions`・`selectTool` を、文とコメントを変えずに移した。口は表3のとおり。`toolPalette` の型は使うメソッドだけの形で書いた。
+    *   先頭のコメントに、持たないものと、オプションバーの全部のまとまりを作る前に `applyMode`・`applyShapeType`・`syncToolPalette` を呼ばない決まりと理由を書いた。
+    *   `main.js` は元の位置で `wireToolSwitch` を呼び、戻り値を同じ名前で受ける。`toolPalette` の生成、絵の読み込み3つ、`syncOptionBarGroupVisibility` は `main.js` に残した（`syncOptionBarGroupVisibility` の JSDoc の「呼ぶのは」に、移した先のファイル名を足した）。使わなくなった import を消した。移したコメントに `main.js` の名指しは無かった。
+    *   確認：`node --test` は8,167件すべて合格、`node tools/check-rules.js` は違反0件、`node --check` は両ファイルとも通る。DOMを代わりの物に置き換えた起動の処理（`?dev` の有無の両方）で、購読・登録・描画の記録が着手前のコミットと一致し、例外は無かった。代わりの依存を渡して、`TOOL_IDS` の全ツールを `selectTool` で呼び、例外が出ないことを確かめた。
+    *   表2との見比べ：呼ぶ位置を変えていないので、`styleEyedropper` の購読（判定し直し → 押し込みの同期）は今と同じ。移した範囲は `window`・`document` への登録を持たない。
 
 ### タスク7: 描画・定規・表示のリセットのつなぎを `wiring/` へ移す
 *   **作業内容** :
@@ -632,3 +636,5 @@
 *   **見つけた掃除の候補（直さない）**：`js/common/palette/ToolPalette.js` の16行は、隠す仕組みを「`index.html` のCSSと `main.js`」と書いているが、`body` のクラスを付けるのは `DisplayWiring`。`ShapeExtentReader` は `DisplayWiring` の中でも別に1つ生成している。`index.html` の1118行は、スナップの単位のボタンの文字を「`main.js` が付ける」と書いているが、付けるのは `js/vector/palette/UnitSnapGroup.js`。
 *   **タスク5（目視確認）**：ブラウザでは、コンソールにエラーが無いこと、ベクターエディタのキー（取り消し・やり直し、線を引いている途中の `Ctrl`+`Z`、`J`、貼り付け・同じ位置に貼り付け、重なり順、選択の反転、まとめる・解除、反転、`Esc` の取りやめ、ツールと図形の切り替え、拡大縮小・表示のリセット）と、同じ関数を呼ぶメニューの項目を見るのがよい。
 *   **タスク5（今後の注意）**：`createVectorShortcutActions` は受け取るものを呼んだ時点で取り出すので、呼び出しは部品の生成（`itemListWiring`・`sidePanelWiring`・`performFlip` を含む）より後に置くこと。`js/common/core/KeyboardShortcuts.js` などの「`main.js` から注入する」という名指しは、タスク11〜13で見る。
+*   **タスク6（目視確認）**：ブラウザでは、コンソールにエラーが無いこと、左のツールバーの全ボタンとキー（`V`・`A`・`P`・`H`・`F`・`G`・`I`・`U`・数字キー）の押し込みとオプションバーの出し分け、線を引いている途中のツールの切り替え（描いた線が残る）、スポイトの待ち受けの開始・取りやめ・取り込みの押し込み、キャンバスの切り替えとインポートで選択モードに戻ることを見るのがよい。
+*   **タスク6（今後の注意）**：`js/vector/core/InputTracker.js` の `finishLineDrawing` の JSDoc（「呼び出し元はmain.jsのツールの切り替えの経路だけ」）と、`js/vector/core/ToolRules.js` の「`main.js` の `toolActions`」は、`wiring/ToolSwitchWiring` を指す形にタスク11〜13で直す。
