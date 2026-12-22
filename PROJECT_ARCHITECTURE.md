@@ -70,7 +70,6 @@ import・呼び出ししてよい向き：
 # なし              : 何も import しない
 # node:             : Node の組み込みモジュール
 js/main.js             -> js/common/core/ js/common/edit/ js/common/io/ js/common/palette/ js/common/wiring/
-js/main.js             -> js/vector/core/ js/vector/edit/ js/vector/io/ js/vector/palette/ js/vector/wiring/
 js/main.js             -> js/vector/         先だけ: VectorEditorSetup
 js/main.js             -> js/character/      先だけ: CharacterEditorSetup
 js/common/edit/        -> js/common/edit/

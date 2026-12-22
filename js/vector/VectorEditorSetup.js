@@ -1,13 +1,27 @@
 /**
- * 責務: ベクターエディタの組み立てのうち、キャンバスの一覧・ツール・オプションバー・図形の一覧・右の列・キー・メニュー・?devの確認用ウィンドウの生成・依存の注入・購読の登録と、起動時の1回の同期。
+ * 責務: ベクターエディタの部品の生成・依存の注入・購読の登録と、起動時の1回の同期、既存のAPIを決められた順に呼ぶ連携（ベクターエディタの組み立て）。
  */
 
 /**
  * 持たないもの：判定のロジックと、作業データの中身の解釈（各部品と規則が持つ）。共通の部品の生成とエディタをまたぐつなぎ（main.jsが注入する）。
- * キャラクターエディタの部品は参照しない。
+ * キャラクターエディタの部品は参照しない。持たないものの例：
+ * - 削除：メニューの「削除」はcommands.deleteSelectionOrVertices（inputTracker.deleteSelectionOrVertices()）を呼ぶだけで、頂点の選択のときは選んだ点、
+ *   それ以外は選択の削除という振り分けはInputTracker（振り分けの規則はcore/VertexEditRules）が持つため、削除のための操作モードの判定はここに無い。
+ *   model.deleteShapesも直接呼ばない（受理判定はInputTracker、削除の実体は注入するgroupEditor.removeSelection()）。
+ * - 項目の押せる/押せない：取り消し・やり直し・削除・結合などの押せる/押せないを同期する関数は無い。メニューの項目の状態は、MenuBarWiringが
+ *   メニューを開くときと項目を押したときにitemSource（wiring/VectorMenuItemSourceが各部品の照会を集める）で求める
+ *   （model.onChange・historyManager.onChange・viewTransform.onChangeへは登録しない）。
+ *
+ * 2段に分ける理由：CanvasLibraryのコンストラクタは1段目で作るhistoryManagerを要り、2段目の部品（図形の一覧・メニュー）のコンストラクタは
+ * canvasLibrary・canvasFileOperationsの実物を要る。さらにcanvasLibraryの購読は下絵 → CanvasFileOperationsの順にする。
  *
  * 守る順：
- * - connectVectorEditorは、main.jsで、CanvasFileOperationsの生成とFileDropWiringの後、AltKeyGuardと
+ * - createVectorEditorの中で、InputTrackerより前に作る物：transformInputSettings（第7引数の照会が参照する）、historyManager（コンストラクタへ注入する）、
+ *   endpointSnapper（同じ）、styleEyedropper（コンストラクタが#updateCursor()でisPickingShape()を呼ぶ）、pointerRefreshScheduler（判定し直しの要求を注入する）。
+ *   注入で受けるeditorModeState・unitSnapSettings・shapeExtentReader・resolveCursorValue（コンストラクタが呼ぶ）も、main.jsがcreateVectorEditorより前に用意する。
+ * - underlayControllerは、再描画の購読（wireVectorView）より前に作る（再描画が下絵の描く内容を照会する）。
+ * - connectCanvasLibraryは、main.jsで、CanvasLibraryの生成の直後・CanvasFileOperationsの生成の前に呼ぶ（canvasLibraryの購読を下絵 → ファイル操作の順にする）。
+ * - connectCanvasFiles（中身はconnectVectorEditor）は、main.jsで、CanvasFileOperationsの生成とFileDropWiringの後、AltKeyGuardと
  *   キャラクターエディタの組み立てより前に呼ぶ（同じ通知元・documentへの登録の順を守るため。
  *   canvasLibraryは下絵 → CanvasFileOperations → 名前の表示 → 覆い → 図形の一覧、canvasFileOperationsはパレットの描き直し → 右の列の並べ直し → メニュー。
  *   documentのkeydownはInputTracker → ベクターエディタのKeyboardShortcuts → AltKeyGuard）。
@@ -55,6 +69,33 @@ import { CanvasPalette } from './palette/CanvasPalette.js';
 import { DevPanel } from './palette/DevPanel.js';
 import { CanvasListRowDrag } from './wiring/CanvasListRowDrag.js';
 import { PngExportWiring } from './wiring/PngExportWiring.js';
+import { CanvasManager } from '../common/core/CanvasManager.js';
+import { RulerRenderer } from '../common/core/RulerRenderer.js';
+import { CanvasCursorTracker } from '../common/core/CanvasCursorTracker.js';
+import { ViewTransform } from '../common/core/ViewTransform.js';
+import { HistoryManager } from '../common/core/HistoryManager.js';
+import { DocumentFileIO } from '../common/io/DocumentFileIO.js';
+import { InputTracker } from './core/InputTracker.js';
+import { ModifierKeyTracker } from './core/ModifierKeyTracker.js';
+import { PointerRefreshScheduler } from './core/PointerRefreshScheduler.js';
+import { WindowManager } from './core/WindowManager.js';
+import { TransformInputSettings } from './core/TransformInputSettings.js';
+import { FreehandToleranceSettings } from './core/FreehandToleranceSettings.js';
+import { ShapeInserter } from './edit/ShapeInserter.js';
+import { PathJoiner } from './edit/PathJoiner.js';
+import { EndpointSnapper } from './edit/EndpointSnapper.js';
+import { ClipboardController } from './edit/ClipboardController.js';
+import { SnapshotAdapter } from './edit/SnapshotAdapter.js';
+import { ShapeStyleEditor } from './edit/ShapeStyleEditor.js';
+import { StyleEyedropper } from './edit/StyleEyedropper.js';
+import { GroupEditor } from './edit/GroupEditor.js';
+import { PathVertexEditor } from './edit/PathVertexEditor.js';
+import { UnderlayController } from './edit/UnderlayController.js';
+import { SpriteRasterizer } from './io/SpriteRasterizer.js';
+import { FreehandToleranceStorage } from './io/FreehandToleranceStorage.js';
+import { UnderlayStorage } from './io/UnderlayStorage.js';
+import { wireVectorView } from './wiring/VectorViewWiring.js';
+import { DisplayWiring } from './wiring/DisplayWiring.js';
 
 /**
  * createCanvasListPanelが受けるもの。
@@ -95,7 +136,7 @@ function createCanvasListPanel({
     describeCanvasUsage
 }) {
     // 出力（PNG）の小窓の配線はPngExportWiring（wiring/）が、幅と高さの記憶はPngSizeStorage（io/）が、
-    // PNGの描き出しはSpriteRasterizer（io/。main.jsがCanvasFileOperationsへ注入）が持つ。ここは生成・注入のみを行う。
+    // PNGの描き出しはSpriteRasterizer（io/。createVectorEditorが生成して返し、main.jsがCanvasFileOperationsへ注入）が持つ。ここは生成・注入のみを行う。
     const pngSizeStorage = new PngSizeStorage();
     const pngExportWiring = new PngExportWiring({
         dialogElement: document.getElementById('png-export-dialog'),
@@ -279,7 +320,7 @@ function openDevPanel({ model, canvasLibrary, inputTracker, styleEyedropper, his
  */
 
 /**
- * connectVectorEditorが受けるもの（main.jsが渡す）。
+ * connectCanvasFiles（connectVectorEditor）が受けるもの（main.jsが渡す）。
  * @typedef {Object} VectorEditorDeps
  * @property {import('../common/edit/CanvasLibrary.js').CanvasLibrary} canvasLibrary - キャンバスの一覧の状態と操作
  * @property {import('../common/edit/CanvasFileOperations.js').CanvasFileOperations} canvasFileOperations - ファイル操作
@@ -291,7 +332,7 @@ function openDevPanel({ model, canvasLibrary, inputTracker, styleEyedropper, his
  */
 
 /**
- * connectVectorEditorが返すもの（使うのはmain.js）。
+ * connectCanvasFiles（connectVectorEditor）が返すもの（使うのはmain.js）。
  * @typedef {Object} VectorEditor
  * @property {() => void} switchToSelectMode - 進行中の入力操作を中断して選択モードにする
  * @property {() => *} confirmOpenUnsaved - CanvasPalette.confirmOpenUnsavedをそのまま呼ぶ
@@ -312,7 +353,7 @@ function openDevPanel({ model, canvasLibrary, inputTracker, styleEyedropper, his
  * @param {VectorEditorDeps} deps - 受けるもの
  * @returns {VectorEditor} エディタの外から使う口
  */
-export function connectVectorEditor(parts, deps) {
+function connectVectorEditor(parts, deps) {
     const {
         model, displayState, shapeExtentReader, editorModeState, inputTracker, historyManager, styleEyedropper,
         transformInputSettings, freehandToleranceSettings, freehandToleranceStorage, underlayController,
@@ -678,5 +719,344 @@ export function connectVectorEditor(parts, deps) {
             syncLoadingCover();
             canvasPalette.render(canvasFileOperations.getState());
         }
+    };
+}
+
+/**
+ * createVectorEditorが受けるもの（main.jsが渡す）。
+ * @typedef {Object} VectorEditorBaseDeps
+ * @property {HTMLCanvasElement} canvas - ベクターエディタのキャンバス
+ * @property {CSSStyleDeclaration} rootStyle - 配色の定義（:root）。下絵の枠・ヒゲ・頂点のハンドル・点が入る位置の印の色を1回だけ読む
+ * @property {{tick: string, label: string, cursorMark: string}} rulerColors - 定規の色
+ * @property {import('../common/core/VectorModel.js').VectorModel} model - 図形一式
+ * @property {import('../common/core/DisplayState.js').DisplayState} displayState - 表示の状態
+ * @property {import('../common/core/UnitSnapSettings.js').UnitSnapSettings} unitSnapSettings - スナップの設定
+ * @property {import('../common/core/EditorModeState.js').EditorModeState} editorModeState - 今のモード
+ * @property {import('../common/edit/ShapeExtentReader.js').ShapeExtentReader} shapeExtentReader - 外枠の照会
+ * @property {(scene: *, baseCursor: string) => string} resolveCursorValue - 場面と今の形からキャンバスのcursorの値を求める（InputTrackerのコンストラクタの中でも呼ばれる）
+ * @property {() => (string|null)} getOpenCanvasId - 開いているキャンバスのid（起動後の操作でだけ呼ぶ）
+ * @property {(kind: *) => void} reportUnderlayNotice - 下絵の知らせを出す（起動後の操作でだけ呼ぶ）
+ */
+
+/**
+ * createVectorEditorが返すもの（使うのはmain.js）。
+ * @typedef {Object} VectorEditorBase
+ * @property {import('../common/core/HistoryManager.js').HistoryManager} historyManager - 履歴
+ * @property {ShapeInserter} shapeInserter - 図形の挿入
+ * @property {SpriteRasterizer} pngRenderer - PNGの描き出し
+ * @property {UnderlayStorage} underlayStorage - 下絵の保存先
+ * @property {FreehandToleranceStorage} freehandToleranceStorage - フリーハンドの精度の保存先
+ * @property {() => void} resetView - ビュー変換を初期表示へ戻す
+ * @property {(file: *) => *} loadUnderlay - UnderlayController.loadImageをそのまま呼ぶ
+ * @property {() => void} requestPointerRefresh - カーソルの形などの判定し直しを要求する
+ * @property {(canvasLibrary: import('../common/edit/CanvasLibrary.js').CanvasLibrary) => void} connectCanvasLibrary - 下絵をキャンバスの切り替えに追従させる
+ * @property {(deps: VectorEditorDeps) => VectorEditor} connectCanvasFiles - 2段目を組み立てる
+ */
+
+/**
+ * ベクターエディタの1段目（入力・描画・表示）を生成し、購読を登録する。2段目は返すconnectCanvasFilesが組み立てる。
+ * この中の生成と登録の順は、初期化の前提と、同じ通知元・window・documentへの登録の順になるので変えない。
+ * @param {VectorEditorBaseDeps} deps - 受けるもの
+ * @returns {VectorEditorBase} main.jsがつなぎに使う口
+ */
+export function createVectorEditor({
+    canvas,
+    rootStyle,
+    rulerColors,
+    model,
+    displayState,
+    unitSnapSettings,
+    editorModeState,
+    shapeExtentReader,
+    resolveCursorValue,
+    getOpenCanvasId,
+    reportUnderlayNotice
+}) {
+    // 描画管理
+    const canvasManager = new CanvasManager(canvas);
+    // 定規（横・縦の2本。目盛り・数字・カーソル位置の印の描画のみ。描画に使う値は`renderRulers`が渡す）。
+    // 色は受け取ったrulerColors（main.jsが配色の定義から起動時に1回だけ読んだ値）を渡す
+    const rulerRenderer = new RulerRenderer(document.getElementById('ruler-horizontal'), document.getElementById('ruler-vertical'), rulerColors);
+    // 下絵の枠の色。定規の色と同じく、index.htmlの配色の定義（:rootの--color-underlay-frame）から起動時に1回だけ読み、
+    // renderCurrentStateがcanvasManager.renderへ渡す（CanvasManagerは色を持たない）
+    const underlayFrameColor = rootStyle.getPropertyValue('--color-underlay-frame').trim();
+    // ヒゲの線と先の印の色。下絵の枠の色と同じく、配色の定義（:rootの--color-bezier-handle）から起動時に1回だけ読み、
+    // renderCurrentStateがcanvasManager.renderへ渡す（CanvasManagerは色を持たない）
+    const bezierHandleColor = rootStyle.getPropertyValue('--color-bezier-handle').trim();
+    // 頂点のハンドル（枠・選んだ点の塗り・吸い付きの表示・下絵の角のハンドルの枠）の色と、点が入る位置の印の色。ヒゲの色と同じく、
+    // 配色の定義（:rootの--color-vertex-handle・--color-insertion-marker）から起動時に1回だけ読み、読んだ文字列をそのままrenderCurrentStateがcanvasManager.renderへ渡す
+    // （CanvasManagerは色を持たない。ここで色は計算しない）
+    const vertexHandleColor = rootStyle.getPropertyValue('--color-vertex-handle').trim();
+    const insertionMarkerColor = rootStyle.getPropertyValue('--color-insertion-marker').trim();
+
+    // ViewTransform (ビュー変換：表示倍率・オフセットの保持とスクリーン⇔ワールド座標変換)
+    const viewTransform = new ViewTransform();
+
+    // TransformInputSettings (基準点・比率の鍵の持ち主。保存せず、履歴・取り消し/やり直しの対象外。アプリ全体で1つ)
+    // ページを開いたときは基準点＝中心・鍵＝外れている。キャンバスの切り替え・取り消し/やり直しでは触れない。
+    // inputTrackerの第7引数が照会で参照するため、inputTrackerより前に生成する
+    const transformInputSettings = new TransformInputSettings();
+
+    // 下絵（下絵の状態の持ち主。画像・位置・倍率・不透明度を持ち、保存先は作業データとは別のIndexedDB。履歴・自動保存の対象外）
+    // renderCurrentStateが照会するため、model.onChangeの登録より前に生成する。
+    // reportUnderlayNotice（main.jsが渡す関数）が読むファイル操作は後で作られるが、呼ばれるのは利用者の操作の後だけ（起動時には呼ばれない）。
+    // getCanvasCenterWorldは後の「wireVectorView」の戻り値だが、呼ばれるのは利用者の操作の後だけなので、ここから参照してよい。
+    const underlayImageReader = new DocumentFileIO();
+    const underlayStorage = new UnderlayStorage();
+    const underlayController = new UnderlayController({
+        storage: underlayStorage,
+        decodeImage: (blob) => underlayImageReader.readImage(blob),
+        getViewCenter: () => getCanvasCenterWorld(),
+        showUnderlay: () => displayState.setUnderlayVisible(true),
+        reportNotice: (kind) => reportUnderlayNotice(kind)
+    });
+
+    // 履歴（取り消し・やり直し）配線
+    // スナップショットの取得・適用の実体はSnapshotAdapter（edit/。core/からio/をimportしないため、DocumentSerializerを使う処理はedit/に置く）が持ち、
+    // ここではその生成とHistoryManagerへの注入を行う（取り消し・やり直しの操作関数performUndo/performRedoはwiring/VectorShortcutActions）。
+    // 取り消し・やり直しのメニューの項目とキーの配線はconnectVectorEditor、?devの復元の履歴への記録はonImportで行う。
+    // HistoryManagerはInputTrackerのコンストラクタへ注入するため、InputTrackerより先に生成する。
+    // shouldRestoreSelectionの実体：選択モード・頂点の選択モード・グラデーションのモード・塗りつぶしツールのモードのときのみ記録時点の選択集合を復元する（それ以外のモードでは選択集合は空のまま）。
+    // グラデーションのモードを含めるのは、引いたグラデーションを取り消してもハンドルが残る（選択が外れない）ようにするため。
+    // 塗りつぶしツールのモードを含めるのは、塗っても選択は変えない（持ち替えで選択を保つ）ので、取り消し・やり直しでも選択集合を戻すため。
+    // 本体で後に`const`宣言される`inputTracker`を参照するが、この関数が呼ばれるのは起動完了後の
+    // 取り消し・やり直しの実行時のみで、生成時には呼ばれないため問題ない。
+    // 起動処理の中で`historyManager`の`undo()`・`redo()`（キーの対応表の取り消し・やり直しを含む）を呼ぶ変更をするときは、`inputTracker`の宣言より後になるかを確かめること。
+    const snapshotAdapter = new SnapshotAdapter({
+        model,
+        shouldRestoreSelection: () => inputTracker.getMode() === OperationMode.SELECT
+            || inputTracker.getMode() === OperationMode.VERTEX
+            || inputTracker.getMode() === OperationMode.GRADIENT
+            || inputTracker.getMode() === OperationMode.FILL
+    });
+
+    const historyManager = new HistoryManager({
+        capture: () => snapshotAdapter.capture(),
+        restore: (snapshot) => snapshotAdapter.restore(snapshot)
+    });
+
+    // Controller (入力管理)
+    // 端点への吸い付き（結合する吸い付き）と頂点への吸い付き（吸い付くだけ。結合しない）。規則はshapes/EndpointSnapRules・shapes/PathJoinRules・shapes/VertexSnapRules、手順はedit/EndpointSnapperが担い（フリーハンドの跡を当てはめた線の確定もここ）、
+    // InputTrackerは注入されたものを呼ぶだけ（core/はedit/をimportしないため、ここで生成して注入する）。
+    // フリーハンドの精度（当てはめの許容誤差。画面上のpx）：値の決まり（範囲・刻み・初期値）はcore/FreehandToleranceRules、今の値の持ち主はcore/FreehandToleranceSettings、
+    // ブラウザへ覚える保存先はio/FreehandToleranceStorage。ここでは生成して注入するだけ（保存データ・履歴・作業データには入れない）。
+    // endpointSnapperが確定のたびに今の値を照会するため、endpointSnapperより前に生成する。
+    const freehandToleranceStorage = new FreehandToleranceStorage();
+    const freehandToleranceSettings = new FreehandToleranceSettings(freehandToleranceStorage.load());
+    const endpointSnapper = new EndpointSnapper({
+        model,
+        editRecorder: historyManager,
+        screenLengthToWorld: (length) => viewTransform.screenLengthToWorld(length),
+        getFreehandTolerance: () => freehandToleranceSettings.getTolerance(),
+        // shapeStyleEditorは後でconst宣言されるが、呼ばれるのは線の確定時（起動完了後）だけで、
+        // EndpointSnapperのコンストラクタは呼ばない（既存のinputTrackerの前方参照と同じ扱い）
+        applyNewShapeFillGradient: (shapeId) => { shapeStyleEditor.applyNewShapeFillGradient(shapeId); }
+    });
+    // スポイトの待ち受けの状態と取り込みの手順（edit/StyleEyedropper。DOM・操作モード・InputTrackerを知らない）。
+    // 生成順の制約：InputTrackerのコンストラクタが#updateCursor()でisPickingShape()を呼ぶ（場面の判定resolveCursorSceneへ渡す）ため、
+    // inputTrackerより前に生成する（後に宣言すると一時的デッドゾーンでReferenceError）。
+    // shapeStyleEditorは後でconst宣言されるが、applyStyleが呼ばれるのは取り込み時（起動完了後）だけで、
+    // StyleEyedropperのコンストラクタはapplyStyleを呼ばない（既存のinputTrackerの前方参照と同じ扱い）
+    const styleEyedropper = new StyleEyedropper({
+        model,
+        applyStyle: (style) => shapeStyleEditor.applyStyle(style),
+        getCompoundPaths: () => model.getCompoundPaths()
+    });
+    // 修飾キー（Shift・Alt・Ctrl。⌘を含む）の今の状態（core/ModifierKeyTracker。windowのcaptureで購読する）と、
+    // カーソルの形などの判定し直しの要求を次の描画フレームの1回にまとめる部品（core/PointerRefreshScheduler）。どちらもinputTrackerより前に生成する
+    // （判定し直しの要求の実体をInputTrackerへ注入するため）。判定は書かず、生成・注入・通知の登録だけを行う。
+    // pointerRefreshSchedulerのrefreshが参照するinputTracker・cursorTrackerは後の宣言（const）だが、refreshが呼ばれるのは
+    // 起動の処理が終わった後の描画フレームなので参照してよい（既存のinputTrackerの前方参照と同じ扱い）。
+    // 描画フレームの時点でカーソルの位置が無い（キャンバスの外・未取得）ときはnullが渡り、InputTrackerが当たり不明の場面の形だけを当てる
+    const modifierKeys = new ModifierKeyTracker(window, { readCtrlModifier: hasCtrlModifier });
+    const pointerRefreshScheduler = new PointerRefreshScheduler(
+        () => inputTracker.refreshPointer(cursorTracker.getScreenPosition(), modifierKeys.getState())
+    );
+    // 編集操作の記録先（EditRecorder）としてhistoryManagerを、吸い付きの照会と反映（フリーハンドの跡を当てはめた線の確定を含む）としてendpointSnapperを注入する
+    // 第6引数は、塗った内側を当たりに含めないかの照会（アウトライン表示の間は含めない）
+    // 第7引数は入力の補助：Alt+ドラッグで選択中の図形を複製する補助（実体はclipboardController.duplicateInPlaceWithinEdit()）と、
+    // スポイトの待ち受けの照会・クリックした図形の受け渡し（実体はstyleEyedropper。InputTrackerはスポイト・スタイルを知らない）、
+    // スナップの刻みの照会（実体はunitSnapSettings.getActiveStep()。ONなら刻み、OFFならnull＝丸めない。InputTrackerはスナップの設定を知らない）、
+    // 外枠のハンドルの照会（実体はshapeExtentReader.getSelectedGeometryBounds()。選択中の変えられる図形の線を含まない外枠か、変えられる選択なしでnull。本体ドラッグの押下で基準点を求める元にも使う）、
+    // グラデーションの照会と引く間の記録（実体はshapeStyleEditor。InputTrackerはグラデーションの値を知らない）、
+    // 下絵の描く内容の照会と引く間の口（実体はunderlayController。InputTrackerは下絵の位置・倍率・範囲を知らない。保存は離したときに1回・取り消し/やり直しに入れない）
+    const inputTracker = new InputTracker(canvas, model, viewTransform, historyManager, endpointSnapper, () => displayState.isOutline(), {
+        // clipboardControllerは後でconst宣言されるが、呼ばれるのはAlt+ドラッグ中（起動完了後）だけで、
+        // InputTrackerのコンストラクタはduplicateSelectionを呼ばない（既存のinputTrackerの前方参照と同じ扱い）
+        duplicateSelection: () => { clipboardController.duplicateInPlaceWithinEdit(); },
+        isPickingShape: () => styleEyedropper.isPicking(),
+        pickShape: (shapeId) => { styleEyedropper.pickFrom(shapeId); },
+        // 今効いているスナップの刻み（number|null）。点を打つとき・図形や頂点を動かすときの丸めに使われ、Ctrlの間の一時無効はInputTracker側で扱う
+        getUnitSnapStep: () => unitSnapSettings.getActiveStep(),
+        getSelectionFrameBounds: () => shapeExtentReader.getSelectedGeometryBounds(),
+        // 回転のドラッグの中心・本体ドラッグでスナップの目に乗せる点にする基準点の名前の照会（実体はtransformInputSettings.getReferencePoint()。InputTrackerは設定を知らない）
+        getReferencePoint: () => transformInputSettings.getReferencePoint(),
+        // 選んでいる図形・フォルダの削除の実体（groupEditorは後でconst宣言されるが、呼ばれるのは削除の操作中（起動完了後）だけ。
+        // 記録の手順はGroupEditorが挟み、InputTrackerは受理の判定だけを持つ）
+        deleteSelectedItems: () => { groupEditor.removeSelection(); },
+        // 頂点の選択で区間を押して点を入れる実体（記録はInputTrackerが挟む）・点が入る位置の照会・選んだ点の削除の実体
+        // （pathVertexEditorは後でconst宣言されるが、呼ばれるのは入力・同期の操作中（起動完了後）だけ。InputTrackerは受け渡しだけを持つ）
+        insertVertexAt: (shapeId, point, tolerance) => pathVertexEditor.insertAt(shapeId, point, tolerance),
+        locateVertexInsertion: (shapeId, point, tolerance) => pathVertexEditor.locateInsertionAt(shapeId, point, tolerance),
+        hasRemovableVertices: () => pathVertexEditor.canRemoveSelectedVertices(),
+        removeSelectedVertices: () => pathVertexEditor.removeSelectedVertices(),
+        // 頂点の選択・ペンのAltの入口（ヒゲをしまう・引き出す・切り替えられる点の照会）と、頂点の選択の点のダブルクリックで角⇔なめらかを切り替える実体。pathVertexEditorの前方参照は上と同じ扱い（呼ばれるのは入力の操作中だけ）。
+        // 切り替えの引く間の控え（begin/preview/end）と記録の手順はPathVertexEditor・InputTrackerが持ち、ここは受け渡しだけ
+        retractAnchorAt: (shapeId, handle, selects) => pathVertexEditor.retractAnchorAt(shapeId, handle, selects),
+        beginAnchorPull: (shapeId, handle, selects) => pathVertexEditor.beginAnchorPull(shapeId, handle, selects),
+        previewAnchorPull: (point) => { pathVertexEditor.previewAnchorPull(point); },
+        endAnchorPull: () => { pathVertexEditor.endAnchorPull(); },
+        canConvertAnchorAt: (shapeId, handle) => pathVertexEditor.canConvertAnchorAt(shapeId, handle),
+        toggleAnchorAt: (shapeId, handle) => pathVertexEditor.toggleAnchorAt(shapeId, handle),
+        // shapeStyleEditorは後でconst宣言されるが、次の6つが呼ばれるのはグラデーションのモードの入力の操作中（起動完了後）だけで、
+        // InputTrackerのコンストラクタは呼ばない（既存のclipboardControllerの前方参照と同じ扱い）
+        getGradientHandles: () => shapeStyleEditor.getGradientHandleView(),
+        beginGradientDrag: () => shapeStyleEditor.beginGradientDrag(),
+        canPlaceGradient: (shapeId) => shapeStyleEditor.canPlaceGradient(shapeId),
+        previewGradientHandle: (handle, point) => { shapeStyleEditor.previewGradientHandle(handle, point); },
+        previewGradientRedraw: (start, end) => { shapeStyleEditor.previewGradientRedraw(start, end); },
+        endGradientDrag: (restore) => { shapeStyleEditor.endGradientDrag(restore); },
+        // 塗りつぶしツールの塗る・線を変える・拾う実体と、描き終えた図形に今の塗りのグラデーションを置く実体（shapeStyleEditor。InputTrackerは当たった図形のidを渡すだけ）。
+        // shapeStyleEditorの前方参照は上と同じ扱い（呼ばれるのは塗りつぶしツールのクリック・図形の確定の操作中（起動完了後）だけで、InputTrackerのコンストラクタは呼ばない）
+        paintFill: (shapeId) => shapeStyleEditor.paintFill(shapeId),
+        paintStroke: (shapeId) => shapeStyleEditor.paintStroke(shapeId),
+        pickFill: (shapeId) => shapeStyleEditor.pickFill(shapeId),
+        pickStroke: (shapeId) => shapeStyleEditor.pickStroke(shapeId),
+        applyNewShapeFillGradient: (shapeId) => { shapeStyleEditor.applyNewShapeFillGradient(shapeId); },
+        // underlayControllerはinputTrackerより前に生成済み。getUnderlayViewが参照するresolveCurrentUnderlayViewは後の「wireVectorView」の戻り値で、入力の操作中（起動完了後）にだけ呼ばれる
+        getUnderlayView: () => resolveCurrentUnderlayView(),
+        beginUnderlayDrag: () => underlayController.beginPlacementDrag(),
+        previewUnderlayDrag: (change) => { underlayController.previewPlacementDrag(change); },
+        endUnderlayDrag: (restore) => { underlayController.endPlacementDrag(restore); },
+        // フリーハンドで引いている間はモデルが変わらないので、跡の変化で同じrenderCurrentStateを呼んで再描画する
+        // （renderCurrentStateは後の「wireVectorView」の戻り値で、呼ばれるのは入力の操作中だけ）
+        notifyFreehandTraceChange: () => renderCurrentState(),
+        // 点が入る位置の印が変わったときも同じ（マウスを動かしても図形が変わらないので、印の変化で同じrenderCurrentStateを呼んで再描画する。
+        // renderCurrentStateは後の「wireVectorView」の戻り値で、呼ばれるのは入力の操作中だけ）
+        notifyInsertionMarkerChange: () => renderCurrentState(),
+        // 今働くツール（Ctrlの間だけ選択と頂点の選択を入れ替えたもの）が変わったときも同じ（点・ヒゲ・外枠の表示が今働くツールで決まるので、変わったときに同じrenderCurrentStateを呼んで再描画する）
+        notifyEffectiveModeChange: () => renderCurrentState(),
+        // 操作の終わり・モードや図形種別の切り替えでの判定し直しの要求（次の描画フレームに1回へまとめる）
+        requestPointerRefresh: () => pointerRefreshScheduler.request(),
+        // 場面と今の形から、キャンバスへ当てるcursorの値（絵があれば絵の値の後ろに今の形をつないだもの）を求める（実体はmain.jsが生成するCursorSpriteWiringのresolveCursor。InputTrackerはスプライトを知らない）
+        resolveCursorValue: (scene, baseCursor) => resolveCursorValue(scene, baseCursor),
+        // 今のモードがベクターエディタかの照会（偽の間は`Space`のkeydownを解釈しない。keyup・blur・mouseupは止めない。モードの持ち主はeditorModeState）
+        isEditorActive: () => editorModeState.isVector(),
+    });
+
+    // カーソル位置の追跡（キャンバス上の最後のカーソル位置と、その mousemove で Ctrl が押されていたか。
+    // スクリーン座標の求め方・ワールド座標への変換・Ctrl（⌘を含む）の読み取りは既存のものを注入する。座標の表示の丸めの一時無効に使う）
+    const cursorTracker = new CanvasCursorTracker(canvas, {
+        getScreenPoint: (event) => inputTracker.getScreenCoordinate(event),
+        screenToWorld: (x, y) => viewTransform.screenToWorld(x, y),
+        readCtrlModifier: hasCtrlModifier
+    });
+
+    // 描画・定規・倍率の表示・大きさの合わせ直し・表示のリセットと、判定し直しのきっかけの購読（実体は`wiring/VectorViewWiring`）。
+    // 返す関数のうち、ここより前に作る部品（underlayController・inputTracker）へ渡している関数の中で読むものは、呼ばれるのが起動後の操作のときだけ
+    const {
+        renderCurrentState, renderRulers, resizeAndRenderViews, syncZoomDisplay,
+        resetViewToCenter, zoomAtCanvasCenter, getCanvasCenterWorld, resolveCurrentUnderlayView
+    } = wireVectorView({
+        canvas,
+        canvasManager,
+        rulerRenderer,
+        viewTransform,
+        model,
+        displayState,
+        inputTracker,
+        underlayController,
+        shapeExtentReader,
+        styleEyedropper,
+        modifierKeys,
+        pointerRefreshScheduler,
+        cursorTracker,
+        colors: { underlayFrameColor, bezierHandleColor, vertexHandleColor, insertionMarkerColor },
+        // shapeStyleEditorは後でconst宣言されるが、呼ばれるのはグラデーションのモードの再描画（起動完了後）だけ
+        getGradientHandleView: () => shapeStyleEditor.getGradientHandleView()
+    });
+
+    // フロートウィンドウ統治（ドラッグ・最前面化・イベント遮断の一元管理。対象は?devの確認用ウィンドウだけ）
+    new WindowManager();
+
+    // 結合（選択中の線の結合）。規則はshapes/PathJoinRules、手順はedit/PathJoinerが担い、ここは配線のみ。
+    // 端点の重なりの許容距離（画面上のpx）は、結合を行う時点の表示倍率でワールド座標の長さへ換算する
+    const pathJoiner = new PathJoiner({
+        model,
+        editRecorder: historyManager,
+        screenLengthToWorld: (length) => viewTransform.screenLengthToWorld(length),
+    });
+
+    // 表示配線（実体は`wiring/DisplayWiring`。ステータスバーの表示・表示の切り替え・スナップ・左右のパネルの表示（Tab）・全体を画面に収めるの購読と`click`の登録を行う）
+    // 同じ通知元（model・viewTransform・displayState）への登録順が通知の呼ばれる順に効くため、この位置（wireVectorViewの後・connectCanvasFilesの呼び出しより前）を動かさないこと
+    const displayWiring = new DisplayWiring({ model, viewTransform, displayState, unitSnapSettings, cursorTracker, canvas, isReadoutSnapSuppressed: (ctrl) => inputTracker.isReadoutSnapSuppressed(ctrl) });
+    // DisplayWiringがbodyのクラス（float-windows-hidden）を付け外しした後に領域の大きさを読むため、DisplayWiringの生成の直後に登録する
+    // （onChangeは登録順に呼ばれる）。一覧のパネルの出し入れでキャンバスの領域の右端が変わるのに追従する
+    displayState.onChange(resizeAndRenderViews);
+
+    // クリップボード（コピー・切り取り・貼り付け・複製）配線
+    // 処理本体はedit/ClipboardControllerが持ち、ここは生成と注入のみを行う。
+    // 貼り付け・複製は編集操作の記録先（EditRecorder）としてhistoryManagerを注入する
+    const shapeInserter = new ShapeInserter({ model, editRecorder: historyManager, insertsAtTarget: true });
+    // 切り取りの削除は、既存の唯一の削除経路inputTracker.deleteSelection()を注入する（Delete/BackspaceはdeleteLastLinePointOrSelection()を通り、線を引いている途中でなければメニューの削除と同じ振り分けの削除。頂点の選択で点を消す振り分けがあっても、切り取りはdeleteSelection()のままなので何もしない）
+    // getCanvasIdは「自分のコピー」の見分け用。受けたgetOpenCanvasIdが読むキャンバスの一覧は後で作られるが、呼ばれるのは操作のとき（起動完了後）だけ
+    const clipboardController = new ClipboardController({
+        model,
+        inserter: shapeInserter,
+        deleteSelection: () => inputTracker.deleteSelection(),
+        canDeleteSelection: () => inputTracker.canDeleteSelection(),
+        getCanvasId: () => getOpenCanvasId()
+    });
+
+    // スタイルの変更（選択中の図形または直前に使った値への適用・履歴への記録）の持ち主。入力の部品が使う
+    const shapeStyleEditor = new ShapeStyleEditor({ model, editRecorder: historyManager, measureGeometryBounds: (shapes) => shapeExtentReader.getShapesGeometryBounds(shapes) });
+
+    // まとめる・解除・空のフォルダ・削除の手順（1件の編集操作）はGroupEditor（edit/）が持つ。ここは生成・注入のみ。入力の部品が使う
+    const groupEditor = new GroupEditor({ model, editRecorder: historyManager, getMode: () => inputTracker.getMode() });
+
+    // 頂点の追加・削除
+    // 規則はshapes/PathVertexRulesとcore/VertexEditRules、手順はedit/PathVertexEditorが担い（点を入れる記録はInputTrackerが挟む。ほかは記録つきの1件）、ここは生成のみを行う（判定・計算を書かない）。
+    // InputTrackerへの受け渡しは上のInputTrackerの第7引数（insertVertexAt・locateVertexInsertion・hasRemovableVertices・removeSelectedVertices・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt・toggleAnchorAt）。操作モードの照会はinputTracker.getMode()を渡すだけで、ここでは解釈しない。
+    const pathVertexEditor = new PathVertexEditor({ model, editRecorder: historyManager, getMode: () => inputTracker.getMode() });
+
+    // 2段目へ渡す内部の部品（ここより外へは出さない）
+    const parts = {
+        model,
+        displayState,
+        shapeExtentReader,
+        editorModeState,
+        inputTracker,
+        historyManager,
+        styleEyedropper,
+        transformInputSettings,
+        freehandToleranceSettings,
+        freehandToleranceStorage,
+        underlayController,
+        clipboardController,
+        pathJoiner,
+        shapeStyleEditor,
+        groupEditor,
+        displayWiring,
+        renderCurrentState,
+        renderRulers,
+        syncZoomDisplay,
+        resetViewToCenter,
+        zoomAtCanvasCenter
+    };
+
+    return {
+        historyManager,
+        shapeInserter,
+        pngRenderer: new SpriteRasterizer(),
+        underlayStorage,
+        freehandToleranceStorage,
+        resetView: () => resetViewToCenter(),
+        loadUnderlay: (file) => underlayController.loadImage(file),
+        requestPointerRefresh: () => pointerRefreshScheduler.request(),
+        connectCanvasLibrary: (canvasLibrary) => {
+            // 開いているキャンバスの切り替えで下絵を読み直し、削除・起動時に一覧に無いキャンバスの下絵を消す（判定はUnderlayController）
+            canvasLibrary.onChange(() => underlayController.handleCanvasLibraryChange(canvasLibrary.getState()));
+        },
+        connectCanvasFiles: (deps) => connectVectorEditor(parts, deps)
     };
 }

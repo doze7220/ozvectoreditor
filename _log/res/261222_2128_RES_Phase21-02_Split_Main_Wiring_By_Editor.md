@@ -454,7 +454,7 @@
         *   2276–2334行と `openDevPanel` の呼び出しを `start` に、`editorModeWiring` のベクターの側の離れる処理を `leave` に入れる。`createCanvasListPanel`・`openDevPanel` の export を外す。
         *   `main.js` は、ページを離れるときの登録と `FileDropWiring` の後・`AltKeyGuard` の前で `const vectorEditor = connectVectorEditor(…)` を呼ぶ。`CanvasLibrary`・`CanvasDropImporter`・`CanvasFileOperations`・`SavedDataEraser` へ渡す関数を `vectorEditor.…` にする。起動の終わりは `vectorEditor.start(); canvasLibrary.start(); characterEditor.start();`。
         *   JSDoc の漏れを確かめ、「4. 詳細作業内容」を書く。
-*   [ ] タスク10: ベクターエディタの1段目（入力・描画・表示）を移し、`main.js` を整える
+*   [x] タスク10: ベクターエディタの1段目（入力・描画・表示）を移し、`main.js` を整える
     *   **監査** : あり（`main.js` から動かす。起動時の例外に直結する生成の順を含む）
     *   **対象ファイル** :
         *   `./js/vector/VectorEditorSetup.js` :（更新）
@@ -609,7 +609,13 @@
 
 ### タスク10: ベクターエディタの1段目を移し、`main.js` を整える
 *   **作業内容** :
-    *   （未着手）
+    *   表1の「V（1段目）」の行を `js/vector/VectorEditorSetup.js` の `createVectorEditor(deps)` へ移し、これだけを export にした（`connectVectorEditor` は `connectCanvasFiles` から呼ぶ）。受けるもの・返すものは表3のとおりで、`VectorEditorBaseDeps`・`VectorEditorBase` の typedef を足した。
+    *   `main.js` は作業内容の並びにした。先頭の責務定義と `DOMContentLoaded` の直前のコメントを今の形に直し、持たないものの例（削除・項目の押せる/押せない）は `VectorEditorSetup.js` の先頭へ移した。同じ所に、`InputTracker` より前に作る物と理由、`underlayController` の位置、2段に分ける理由、`connectCanvasLibrary` を呼ぶ時機を書いた。節の番号は両ファイルから外した。移した文の直しは、注入に変わる参照だけ。
+    *   `PROJECT_ARCHITECTURE.md` の `import-rules` から `js/main.js -> js/vector/core/ …` の行を消した。`js/main.js` と `js/vector/`・`js/character/` の直下の行は、2章の終わりの形と一致する。
+    *   確認：`node --test` は8,167件すべて合格、`node tools/check-rules.js` は違反0件、`node --check` は両ファイルとも通る。DOMを代わりの物に置き換えた起動の記録（`?dev` の有無の両方。起動だけで、操作はしていない）を直前のコミットと比べ、どちらも起動でき、購読（`on…` の口）と `addEventListener` の記録は同じ順だった。違いは、色の値が取れないときの `RulerRenderer` の警告が出る順（定規の生成が後になったため）だけ。
+    *   表2との見比べ：2-1・2-2の購読と登録の順は上の起動の記録で一致した（`ColorPickerDialog` などを含め、起動時に登録するもの。一覧を開いている間だけ登録するものは対象外）。2-3は a・b・d・g を含め表のとおりで、表に無い前後の変化は、定規・キャンバス・色の読み取りが `cursorSpriteWiring` より後になることと、`SpriteRasterizer` の生成が1段目になること（コンストラクタは何もしない）。起動の終わりの順は変えていない。
+    *   監査の指摘の直し：`createVectorEditor` の履歴の配線のコメントの「下のconnectVectorEditor」は位置が逆（`connectVectorEditor` は上で定義）だったので「下の」を消した。同じ関数の中の「下の」「上の」「後の」などのほかの位置の記述には誤りは無かった。
+    *   移し漏れ・二重の登録：着手前の `main.js`（`b4ce294b`）と、分けた後の8ファイルの合計を、コメントの行を除いて数えた。`new ` は112＝112、`onChange(` は57＝57、`addEventListener(` は6＝6、`onCollapsedChange(` は1＝1、`onModeChange(` は2＝2。
 
 ### タスク11: `main.js` を名指しするコメントを今の形に直す（共通・キャラクター）
 *   **作業内容** :
@@ -656,3 +662,5 @@
 *   **タスク8（今後の注意）**：`js/vector/VectorEditorSetup.js` の先頭の責務定義と「守る順」は、今の中身（`createCanvasListPanel`・`openDevPanel`）だけを書いている。タスク9・10で中身を足すときに書き直し、`export` も必要なものだけにする。
 *   **タスク9（目視確認）**：ブラウザでは、コンソールにエラーが無いこと、起動直後の表示（左のツールバー・オプションバー・ステータスバー・図形の一覧・キャンバス名）、ツールの切り替え、オプションバーの各まとまり、右の列の折りたたみと境目、ベクターエディタのキーとメニューの全項目（出力（PNG）・保存データをすべて消去する を含む）、下絵の貼り付け、キャンバスの切り替え・インポートで選択モードに戻ること、名前の衝突・ドロップの確認の小窓、モードの切り替え（線を引いている途中・スポイトの待ち受け中を含む）を見るのがよい。
 *   **タスク9（今後の注意）**：`connectVectorEditor` の `export` はこの段階のもの（タスク10で `createVectorEditor` の戻り値の `connectCanvasFiles` から呼ぶ形になる）。`main.js` の `DOMContentLoaded` の直前のコメントにあるメニューの削除・項目の押せる/押せないの説明は、配線が `VectorEditorSetup` へ移ったので、タスク10で先頭のコメントを整えるときに直す。`vectorEditor` は `const` なので、`main.js` で `connectVectorEditor` より前に呼ばれる経路から読むとエラーになる（今渡している関数は、呼ばれるのが起動後だけ）。
+*   **タスク10（目視確認）**：DOMを代わりの物にした起動は通るが、実際のブラウザでは確かめていない。コンソールにエラーが無いこと、起動直後の描画・定規・カーソルの絵、図形の作成・選択・ドラッグ（`Alt`の複製・スナップ・グラデーション・塗りつぶし・下絵の角を含む）、取り消し・やり直し、下絵の読み込み・キャンバスの切り替えでの読み直し・ドロップ、出力（PNG）、インポート、保存データをすべて消去する を見るのがよい。
+*   **タスク10（今後の注意）**：`main.js` から2段目や下絵の部品を直接読むことはできない。`main.js` のつなぎに要るものは `createVectorEditor`・`connectCanvasFiles` の戻り値に口を足す。`vectorEditorBase`・`vectorEditor` は `const` なので、宣言より前に呼ばれる経路から読むとエラーになる（今渡している関数は、呼ばれるのが起動後だけ）。
