@@ -12,14 +12,10 @@ import { InputTracker } from './vector/core/InputTracker.js';
 import { hasCtrlModifier } from './common/core/CanvasInputRules.js';
 import { ModifierKeyTracker } from './vector/core/ModifierKeyTracker.js';
 import { PointerRefreshScheduler } from './vector/core/PointerRefreshScheduler.js';
-import { KeyboardShortcuts } from './common/core/KeyboardShortcuts.js';
 import { AltKeyGuard } from './common/core/AltKeyGuard.js';
 import { WindowManager } from './vector/core/WindowManager.js';
 import { ViewTransform } from './common/core/ViewTransform.js';
 import { HistoryManager } from './common/core/HistoryManager.js';
-import { ToolPalette } from './common/palette/ToolPalette.js';
-import { TOOL_IDS } from './vector/core/ToolRules.js';
-import { resolveOptionBarGroupVisibility } from './vector/core/OptionBarGroupRules.js';
 import { ShapeInserter } from './vector/edit/ShapeInserter.js';
 import { PathJoiner } from './vector/edit/PathJoiner.js';
 import { EndpointSnapper } from './vector/edit/EndpointSnapper.js';
@@ -41,52 +37,28 @@ import { captureDroppedItems, readDroppedFolder } from './common/io/DroppedItemR
 import { isImageFile } from './common/core/UnderlayTransferRules.js';
 import { ShapeStyleEditor } from './vector/edit/ShapeStyleEditor.js';
 import { StyleEyedropper } from './vector/edit/StyleEyedropper.js';
-import { ColorPickerWiring } from './vector/wiring/ColorPickerWiring.js';
-import { wireOptionBarStyleGroup } from './vector/wiring/OptionBarStyleWiring.js';
-import {
-    wireOptionBarPositionGroup, wireOptionBarAlignGroup, wireShapeOpacityField, wireOptionBarSizeGroup,
-    wireOptionBarTransformGroup, wireOptionBarSplitGroup, wireOptionBarUnderlayGroup, wireOptionBarFreehandGroup
-} from './vector/wiring/OptionBarGroupWiring.js';
-import { createVectorShortcutActions } from './vector/wiring/VectorShortcutActions.js';
-import { wireToolSwitch } from './vector/wiring/ToolSwitchWiring.js';
 import { wireVectorView } from './vector/wiring/VectorViewWiring.js';
-import { ShapeOrderEditor } from './vector/edit/ShapeOrderEditor.js';
 import { GroupEditor } from './vector/edit/GroupEditor.js';
-import { ItemRenameEditor } from './vector/edit/ItemRenameEditor.js';
-import { ItemStateEditor } from './vector/edit/ItemStateEditor.js';
-import { CompoundPathEditor } from './vector/edit/CompoundPathEditor.js';
-import { NudgeEditor } from './vector/edit/NudgeEditor.js';
-import { PositionInputEditor } from './vector/edit/PositionInputEditor.js';
 import { ShapeExtentReader } from './common/edit/ShapeExtentReader.js';
-import { ShapeAlignEditor } from './vector/edit/ShapeAlignEditor.js';
 import { PathVertexEditor } from './vector/edit/PathVertexEditor.js';
-import { ShapeOpacityEditor } from './vector/edit/ShapeOpacityEditor.js';
-import { PathSplitEditor } from './vector/edit/PathSplitEditor.js';
-import { PathConvertEditor } from './vector/edit/PathConvertEditor.js';
 import { DisplayState } from './common/core/DisplayState.js';
 import { UnitSnapSettings } from './common/core/UnitSnapSettings.js';
 import { TransformInputSettings } from './vector/core/TransformInputSettings.js';
 import { FreehandToleranceSettings } from './vector/core/FreehandToleranceSettings.js';
 import { FreehandToleranceStorage } from './vector/io/FreehandToleranceStorage.js';
-import { TransformInputEditor } from './vector/edit/TransformInputEditor.js';
 import { DisplayWiring } from './vector/wiring/DisplayWiring.js';
-import { ItemListWiring } from './vector/wiring/ItemListWiring.js';
-import { SidePanelWiring } from './common/wiring/SidePanelWiring.js';
-import { MenuBarWiring } from './common/wiring/MenuBarWiring.js';
-import { createVectorMenuItemSource } from './vector/wiring/VectorMenuItemSource.js';
 import { drawToolIcons } from './common/wiring/ToolIconWiring.js';
 import { loadListIcons } from './common/wiring/ListIconWiring.js';
 import { loadSpriteModule, watchDevicePixelRatio } from './common/wiring/SpriteModuleWiring.js';
 import { CursorSpriteWiring } from './common/wiring/CursorSpriteWiring.js';
 import { UnderlayStorage } from './vector/io/UnderlayStorage.js';
 import { UnderlayController } from './vector/edit/UnderlayController.js';
-import { UnderlayWiring } from './vector/wiring/UnderlayWiring.js';
 import { EDITOR_MODE, canSwitchEditorMode } from './common/core/EditorModeRules.js';
 import { EditorModeState } from './common/core/EditorModeState.js';
 import { EditorModeStorage } from './common/io/EditorModeStorage.js';
 import { EditorModeWiring } from './common/wiring/EditorModeWiring.js';
 import { createCharacterEditor } from './character/CharacterEditorSetup.js';
-import { createCanvasListPanel, openDevPanel } from './vector/VectorEditorSetup.js';
+import { connectVectorEditor } from './vector/VectorEditorSetup.js';
 
 // DOMが読み込まれた後に初期化を行う。
 // 判定ロジック・作業データの中身の解釈は持たず、生成と注入・購読の登録・既存の関数を呼ぶ順の連携だけを書く。持たないものの例：
@@ -139,7 +111,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 最後に使っていたモードで始める：保存先の値を読み（loadの中でresolveStoredEditorMode）、その値を初めの値にしてEditorModeStateを作る。
     // 初めの値では通知が来ないので、起動しただけでは書かない（モードが変わったときだけeditorModeStorage.saveを呼ぶ）。
     // inputTrackerの第7引数・UnderlayWiring・FileDropWiringの`isCharacterMode`・`isEditorActive`の照会が参照するため、InputTrackerより前に生成する（UnitSnapSettingsと同じ理由）。
-    // 画面へ出す（bodyのクラス・ボタンの文字・document.title）のは、生成の最後（// 8.2.）のEditorModeWiring。
+    // 画面へ出す（bodyのクラス・ボタンの文字・document.title）のは、生成の最後のEditorModeWiring。
     const editorModeStorage = new EditorModeStorage();
     const editorModeState = new EditorModeState(editorModeStorage.load());
     editorModeState.onChange(() => editorModeStorage.save(editorModeState.getMode()));
@@ -171,7 +143,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 3.5. 履歴（取り消し・やり直し）配線
     // スナップショットの取得・適用の実体はSnapshotAdapter（edit/。core/からio/をimportしないため、DocumentSerializerを使う処理はedit/に置く）が持ち、
     // ここではその生成とHistoryManagerへの注入を行う（取り消し・やり直しの操作関数performUndo/performRedoはwiring/VectorShortcutActions）。
-    // 取り消し・やり直しのメニューの項目とキーの配線は「// 8.」「// 8.1.」、?devの復元の履歴への記録はonImportで行う。
+    // 取り消し・やり直しのメニューの項目とキーの配線はconnectVectorEditor（vector/VectorEditorSetup）、?devの復元の履歴への記録はonImportで行う。
     // HistoryManagerはInputTrackerのコンストラクタへ注入するため、InputTrackerより先に生成する。
     // shouldRestoreSelectionの実体：選択モード・頂点の選択モード・グラデーションのモード・塗りつぶしツールのモードのときのみ記録時点の選択集合を復元する（それ以外のモードでは選択集合は空のまま）。
     // グラデーションのモードを含めるのは、引いたグラデーションを取り消してもハンドルが残る（選択が外れない）ようにするため。
@@ -205,14 +177,14 @@ document.addEventListener('DOMContentLoaded', () => {
         editRecorder: historyManager,
         screenLengthToWorld: (length) => viewTransform.screenLengthToWorld(length),
         getFreehandTolerance: () => freehandToleranceSettings.getTolerance(),
-        // shapeStyleEditorは後の「// 7.7.」でconst宣言されるが、呼ばれるのは線の確定時（起動完了後）だけで、
+        // shapeStyleEditorは後でconst宣言されるが、呼ばれるのは線の確定時（起動完了後）だけで、
         // EndpointSnapperのコンストラクタは呼ばない（既存のinputTrackerの前方参照と同じ扱い）
         applyNewShapeFillGradient: (shapeId) => { shapeStyleEditor.applyNewShapeFillGradient(shapeId); }
     });
     // スポイトの待ち受けの状態と取り込みの手順（edit/StyleEyedropper。DOM・操作モード・InputTrackerを知らない）。
     // 生成順の制約：InputTrackerのコンストラクタが#updateCursor()でisPickingShape()を呼ぶ（場面の判定resolveCursorSceneへ渡す）ため、
     // inputTrackerより前に生成する（後に宣言すると一時的デッドゾーンでReferenceError）。
-    // shapeStyleEditorは後の「// 7.7.」でconst宣言されるが、applyStyleが呼ばれるのは取り込み時（起動完了後）だけで、
+    // shapeStyleEditorは後でconst宣言されるが、applyStyleが呼ばれるのは取り込み時（起動完了後）だけで、
     // StyleEyedropperのコンストラクタはapplyStyleを呼ばない（既存のinputTrackerの前方参照と同じ扱い）
     const styleEyedropper = new StyleEyedropper({
         model,
@@ -235,7 +207,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const cursorSpriteWiring = new CursorSpriteWiring({
         loadSpriteModule,
         watchDevicePixelRatio,
-        // キャラクターエディタのキャンバスのカーソルも当て直す（characterEditorは後の「// 8.2.」でconst宣言されるが、
+        // キャラクターエディタのキャンバスのカーソルも当て直す（characterEditorは後でconst宣言されるが、
         // 絵の読み込みの完了は非同期で、起動の処理が終わった後に呼ばれる）
         requestCursorRefresh: () => {
             pointerRefreshScheduler.request();
@@ -244,7 +216,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     // 外枠の照会（edit/ShapeExtentReader。状態を持たない照会）。ShapeExtentReaderの生成はDisplayWiringの内部とここの2か所で、
     // renderCurrentStateの外枠のハンドルとInputTrackerの注入（getSelectionFrameBounds）が使うため、ここ（// 4.）で生成する。
-    // 「// 7.10.」「// 7.11.」「// 7.13.」「// 7.14.」はこの同じインスタンスを使い続ける（新しいインスタンスは作らない）
+    // connectVectorEditorの位置・整列・大きさ・変形のまとまりと図形の一覧も、この同じインスタンスを使う（新しいインスタンスは作らない）
     const shapeExtentReader = new ShapeExtentReader({ model });
     // 編集操作の記録先（EditRecorder）としてhistoryManagerを、吸い付きの照会と反映（フリーハンドの跡を当てはめた線の確定を含む）としてendpointSnapperを注入する
     // 第6引数は、塗った内側を当たりに含めないかの照会（アウトライン表示の間は含めない）
@@ -255,7 +227,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // グラデーションの照会と引く間の記録（実体はshapeStyleEditor。InputTrackerはグラデーションの値を知らない）、
     // 下絵の描く内容の照会と引く間の口（実体はunderlayController。InputTrackerは下絵の位置・倍率・範囲を知らない。保存は離したときに1回・取り消し/やり直しに入れない）
     const inputTracker = new InputTracker(canvas, model, viewTransform, historyManager, endpointSnapper, () => displayState.isOutline(), {
-        // clipboardControllerは後の「// 7.5.」でconst宣言されるが、呼ばれるのはAlt+ドラッグ中（起動完了後）だけで、
+        // clipboardControllerは後でconst宣言されるが、呼ばれるのはAlt+ドラッグ中（起動完了後）だけで、
         // InputTrackerのコンストラクタはduplicateSelectionを呼ばない（既存のinputTrackerの前方参照と同じ扱い）
         duplicateSelection: () => { clipboardController.duplicateInPlaceWithinEdit(); },
         isPickingShape: () => styleEyedropper.isPicking(),
@@ -265,11 +237,11 @@ document.addEventListener('DOMContentLoaded', () => {
         getSelectionFrameBounds: () => shapeExtentReader.getSelectedGeometryBounds(),
         // 回転のドラッグの中心・本体ドラッグでスナップの目に乗せる点にする基準点の名前の照会（実体はtransformInputSettings.getReferencePoint()。InputTrackerは設定を知らない）
         getReferencePoint: () => transformInputSettings.getReferencePoint(),
-        // 選んでいる図形・フォルダの削除の実体（groupEditorは後の「// 7.8.」でconst宣言されるが、呼ばれるのは削除の操作中（起動完了後）だけ。
+        // 選んでいる図形・フォルダの削除の実体（groupEditorは後でconst宣言されるが、呼ばれるのは削除の操作中（起動完了後）だけ。
         // 記録の手順はGroupEditorが挟み、InputTrackerは受理の判定だけを持つ）
         deleteSelectedItems: () => { groupEditor.removeSelection(); },
         // 頂点の選択で区間を押して点を入れる実体（記録はInputTrackerが挟む）・点が入る位置の照会・選んだ点の削除の実体
-        // （pathVertexEditorは後の「// 7.16.」でconst宣言されるが、呼ばれるのは入力・同期の操作中（起動完了後）だけ。InputTrackerは受け渡しだけを持つ）
+        // （pathVertexEditorは後でconst宣言されるが、呼ばれるのは入力・同期の操作中（起動完了後）だけ。InputTrackerは受け渡しだけを持つ）
         insertVertexAt: (shapeId, point, tolerance) => pathVertexEditor.insertAt(shapeId, point, tolerance),
         locateVertexInsertion: (shapeId, point, tolerance) => pathVertexEditor.locateInsertionAt(shapeId, point, tolerance),
         hasRemovableVertices: () => pathVertexEditor.canRemoveSelectedVertices(),
@@ -282,7 +254,7 @@ document.addEventListener('DOMContentLoaded', () => {
         endAnchorPull: () => { pathVertexEditor.endAnchorPull(); },
         canConvertAnchorAt: (shapeId, handle) => pathVertexEditor.canConvertAnchorAt(shapeId, handle),
         toggleAnchorAt: (shapeId, handle) => pathVertexEditor.toggleAnchorAt(shapeId, handle),
-        // shapeStyleEditorは後の「// 7.7.」でconst宣言されるが、次の6つが呼ばれるのはグラデーションのモードの入力の操作中（起動完了後）だけで、
+        // shapeStyleEditorは後でconst宣言されるが、次の6つが呼ばれるのはグラデーションのモードの入力の操作中（起動完了後）だけで、
         // InputTrackerのコンストラクタは呼ばない（既存のclipboardControllerの前方参照と同じ扱い）
         getGradientHandles: () => shapeStyleEditor.getGradientHandleView(),
         beginGradientDrag: () => shapeStyleEditor.beginGradientDrag(),
@@ -346,7 +318,7 @@ document.addEventListener('DOMContentLoaded', () => {
         pointerRefreshScheduler,
         cursorTracker,
         colors: { underlayFrameColor, bezierHandleColor, vertexHandleColor, insertionMarkerColor },
-        // shapeStyleEditorは後の「// 7.7.」でconst宣言されるが、呼ばれるのはグラデーションのモードの再描画（起動完了後）だけ
+        // shapeStyleEditorは後でconst宣言されるが、呼ばれるのはグラデーションのモードの再描画（起動完了後）だけ
         getGradientHandleView: () => shapeStyleEditor.getGradientHandleView()
     });
 
@@ -362,34 +334,19 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // 6.5. 表示配線（実体は`wiring/DisplayWiring`。ステータスバーの表示・表示の切り替え・スナップ・左右のパネルの表示（Tab）・全体を画面に収めるの購読と`click`の登録を行う）
-    // 同じ通知元（model・viewTransform・displayState）への登録順が通知の呼ばれる順に効くため、この位置（wireVectorViewの後・7.の前）を動かさないこと
+    // 同じ通知元（model・viewTransform・displayState）への登録順が通知の呼ばれる順に効くため、この位置（wireVectorViewの後・connectVectorEditorより前）を動かさないこと
     const displayWiring = new DisplayWiring({ model, viewTransform, displayState, unitSnapSettings, cursorTracker, canvas, isReadoutSnapSuppressed: (ctrl) => inputTracker.isReadoutSnapSuppressed(ctrl) });
     // DisplayWiringがbodyのクラス（float-windows-hidden）を付け外しした後に領域の大きさを読むため、DisplayWiringの生成の直後に登録する
     // （onChangeは登録順に呼ばれる）。一覧のパネルの出し入れでキャンバスの領域の右端が変わるのに追従する
     displayState.onChange(resizeAndRenderViews);
 
-    // 7. 左のツールバー（ツールのボタン）配線
-    // ツールの識別子一覧はToolRulesのTOOL_IDS（選択・頂点の選択・キャンバス移動・スポイト・グラデーション・SHAPE_TYPES）。ボタンはid`tool-${toolId}`で照合される
-    const toolPalette = new ToolPalette(document.getElementById('left-toolbar'), TOOL_IDS, (toolId) => selectTool(toolId));
+    // 7. ボタン・カーソル・一覧の絵の読み込み
     // ボタンのアイコン（index.htmlのdata-sprite-iconを持つボタン全部。左のツールバーのほか、オプションバー・小パネル・ステータスバー）をasset/sprite/のスプライトJSで描く（wiring/ToolIconWiring。読み込みと解像度の購読はwiring/SpriteModuleWiringの関数を渡す。読めたものから非同期で替わる）
     drawToolIcons({ loadSpriteModule, watchDevicePixelRatio });
     // カーソルの絵の読み込みを始める（起動時に1回。読めたものから判定し直しを要求して絵に替わる。置いていないファイルは今の形のまま）
     cursorSpriteWiring.load();
     // 右の2つの一覧（キャンバス・図形）のアイコンの絵（asset/sprite/list-*.js）の読み込みを始める（起動時に1回。wiring/ListIconWiring。読めて描けたものだけ文書の根へ絵の値と印を書き、index.htmlのCSSが絵に替える。置いていないものは今のまま）
     loadListIcons({ loadSpriteModule, watchDevicePixelRatio });
-
-    // ツールの切り替えの経路と押し込みの同期（実体は`wiring/ToolSwitchWiring`）。
-    // オプションバーの出す・隠すは下の「// 7.17.1.」の関数を渡す。全部のまとまりを作る前にapplyModeなどを呼ばないこと
-    const {
-        resolveCurrentTool, applyMode, ensureSelectMode, selectModeTool, selectShapeTool,
-        startEyedropper, startUnderlayTool, selectTool
-    } = wireToolSwitch({
-        toolPalette,
-        inputTracker,
-        styleEyedropper,
-        displayState,
-        syncOptionBarGroupVisibility: (activeTool) => syncOptionBarGroupVisibility(activeTool)
-    });
 
     // 7.5. クリップボード（コピー・切り取り・貼り付け・複製）配線
     // 処理本体はedit/ClipboardControllerが持ち、ここは生成と注入のみを行う。
@@ -405,24 +362,35 @@ document.addEventListener('DOMContentLoaded', () => {
         getCanvasId: () => canvasLibrary.getState().openCanvasId
     });
 
+    // スタイルの変更（選択中の図形または直前に使った値への適用・履歴への記録）の持ち主。入力の部品が使う
+    const shapeStyleEditor = new ShapeStyleEditor({ model, editRecorder: historyManager, measureGeometryBounds: (shapes) => shapeExtentReader.getShapesGeometryBounds(shapes) });
+
+    // まとめる・解除・空のフォルダ・削除の手順（1件の編集操作）はGroupEditor（edit/）が持つ。ここは生成・注入のみ。入力の部品が使う
+    const groupEditor = new GroupEditor({ model, editRecorder: historyManager, getMode: () => inputTracker.getMode() });
+
+    // 頂点の追加・削除
+    // 規則はshapes/PathVertexRulesとcore/VertexEditRules、手順はedit/PathVertexEditorが担い（点を入れる記録はInputTrackerが挟む。ほかは記録つきの1件）、ここは生成のみを行う（判定・計算を書かない）。
+    // InputTrackerへの受け渡しは上のInputTrackerの第7引数（insertVertexAt・locateVertexInsertion・hasRemovableVertices・removeSelectedVertices・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt・toggleAnchorAt）。操作モードの照会はinputTracker.getMode()を渡すだけで、ここでは解釈しない。
+    const pathVertexEditor = new PathVertexEditor({ model, editRecorder: historyManager, getMode: () => inputTracker.getMode() });
+
     // 7.6. キャンバス管理（キャンバス一覧・自動保存・ファイル操作・キャンバスパレット）配線
     // 処理本体（起動時の復元・開く・新規作成・名前の変更・削除・切り替え処理・自動保存）はCanvasLibrary（edit/）が、
     // ファイル操作（出力（JS）・出力（PNG）・開く（ファイル）・インポート）の組み立てはCanvasFileOperations（edit/）が持ち、
-    // ここは生成・注入コールバック・表示の同期・イベントの配線のみを行う。
-    // applyMode・viewTransform・historyManagerの生成後であること（切り替え処理の前提）。
+    // ここは生成・注入コールバックのみを行う。
+    // viewTransform・historyManagerの生成後であること（切り替え処理の前提）。vectorEditorは後のconnectVectorEditorの戻り値で、ここで渡す関数が呼ばれるのは起動後だけ。
 
-    // 切り替え処理の手順1（進行中の入力操作の中断と選択モードへの切り替え）はapplyModeの経路、
+    // 切り替え処理の手順1（進行中の入力操作の中断と選択モードへの切り替え）はvectorEditor.switchToSelectMode（applyModeの経路）、
     // ビュー変換の初期表示化はresetViewToCenter()（原点をキャンバス中央へ）を注入する（再描画・UI同期は既存のonChange経路に任せる）
-    // confirmOpenUnsavedが使うcanvasPaletteは後でconst宣言されるが、呼ばれるのは起動後の利用者の操作のみ
+    // confirmOpenUnsavedが使うvectorEditorは後でconst宣言されるが、呼ばれるのは起動後の利用者の操作のみ
     // （起動時の#createAndEnterでは呼ばれない）
     const canvasStorage = new CanvasStorage();
     const canvasLibrary = new CanvasLibrary({
         storage: canvasStorage,
         model,
         historyManager,
-        prepareSwitch: () => applyMode(OperationMode.SELECT),
+        prepareSwitch: () => vectorEditor.switchToSelectMode(),
         resetView: () => resetViewToCenter(),
-        confirmOpenUnsaved: () => canvasPalette.confirmOpenUnsaved()
+        confirmOpenUnsaved: () => vectorEditor.confirmOpenUnsaved()
     });
 
     // 折りたたみの変化（履歴に入らない）の自動保存の予約。保存の可否・保留はCanvasLibraryが判断する
@@ -434,9 +402,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // ファイル操作（出力（JS）・出力（PNG）・zipで保存・開く（ファイル）・インポート）の受理・処理中・知らせはCanvasFileOperationsが持つ。
     // zipで保存の手順（照会→中身の一覧→JS→ダウンロード）はCanvasZipExporter（edit/）が持ち、CanvasFileOperationsへ注入する。
     // ファイルの読み書きはDocumentFileIOのインスタンス1つをCanvasFileOperationsとCanvasZipExporterで共有し、インポートの前提（選択モード）はprepareInsertで満たす
-    // 開く（ファイル）で名前がぶつかったときの小窓はCanvasNameConflictDialogが、リネームの欄はcanvasPaletteが持つ。
-    // canvasPaletteは後でconst宣言されるが、promptCanvasName・confirmDropFilesが呼ばれるのは起動後の利用者の操作のみ
-    // ドロップの読み込みの受け口は7.6.1.のFileDropWiring（wiring/）、手順はCanvasDropImporter（edit/）、受理と処理中はCanvasFileOperationsが持つ。ここは生成と注入のみを行う。
+    // 開く（ファイル）で名前がぶつかったときの小窓はCanvasNameConflictDialogが、リネームの欄はキャンバスの一覧のパネル（vectorEditor）が持つ。
+    // vectorEditorは後でconst宣言されるが、promptCanvasName・confirmDropFilesが呼ばれるのは起動後の利用者の操作のみ
+    // ドロップの読み込みの受け口は下のFileDropWiring（wiring/）、手順はCanvasDropImporter（edit/）、受理と処理中はCanvasFileOperationsが持つ。ここは生成と注入のみを行う。
     const canvasConflictDialog = new CanvasNameConflictDialog(document.getElementById('canvas-conflict-dialog'));
     const documentFileIO = new DocumentFileIO();
     const dropReportDialog = new DropReportDialog(document.getElementById('drop-report-dialog'));
@@ -445,10 +413,10 @@ document.addEventListener('DOMContentLoaded', () => {
         fileIO: documentFileIO,
         readDroppedFolder,
         isImageFile,
-        confirmFileCount: (info) => canvasPalette.confirmDropFiles(info),
+        confirmFileCount: (info) => vectorEditor.confirmDropFiles(info),
         askNameConflict: (info) => canvasConflictDialog.askWithApplyToRest(info),
-        promptCanvasName: (name) => canvasPalette.promptCanvasName(name),
-        // キャラクターファイルをドロップで読む口と、名前の入力欄（characterEditorは後の「// 8.2.」でconst宣言されるが、呼ばれるのは起動後の利用者の操作のみ）
+        promptCanvasName: (name) => vectorEditor.promptCanvasName(name),
+        // キャラクターファイルをドロップで読む口と、名前の入力欄（characterEditorは後でconst宣言されるが、呼ばれるのは起動後の利用者の操作のみ）
         characterImporter: {
             importCharacter: (request) => characterEditor.importCharacter(request),
             openImported: (id) => characterEditor.openImported(id)
@@ -458,7 +426,7 @@ document.addEventListener('DOMContentLoaded', () => {
         showReport: (report) => dropReportDialog.show(report)
     });
     // プロジェクトのzipのキャラクターファイル（characterFiles）の組み立てはCharacterExporter、書き出したキャラクターの印を外す口（characterMarks）はCharacterExportMarksが持つ（どちらもキャラクターエディタの組み立てが返す口を渡す）。
-    // characterEditorは後の「// 8.2.」でconst宣言されるが、呼ばれるのは起動後の利用者の操作のみ
+    // characterEditorは後でconst宣言されるが、呼ばれるのは起動後の利用者の操作のみ
     const canvasZipExporter = new CanvasZipExporter({
         canvasLibrary,
         fileIO: documentFileIO,
@@ -476,34 +444,21 @@ document.addEventListener('DOMContentLoaded', () => {
         model,
         extentReader: shapeExtentReader,
         pngRenderer: new SpriteRasterizer(),
-        prepareInsert: () => applyMode(OperationMode.SELECT),
+        prepareInsert: () => vectorEditor.switchToSelectMode(),
         askNameConflict: (info) => canvasConflictDialog.ask(info),
-        promptCanvasName: (name) => canvasPalette.promptCanvasName(name),
+        promptCanvasName: (name) => vectorEditor.promptCanvasName(name),
         dropImporter: canvasDropImporter,
         // スプライトのJS以外のファイルの種類の読み取り（FileContentReaderのFileKindReader）
         fileKinds: [{ kind: 'character', label: 'キャラクターファイル', readText: (text) => characterEditor.readCharacterFileText(text) }],
-        // キャラクターファイルを開く口と、処理中の後にキャラクターエディタを出す口（characterEditorは後の「// 8.2.」でconst宣言されるが、呼ばれるのは起動後の利用者の操作のみ）
+        // キャラクターファイルを開く口と、処理中の後にキャラクターエディタを出す口（characterEditorは後でconst宣言されるが、呼ばれるのは起動後の利用者の操作のみ）
         characterReader: {
             openCharacterFile: (request) => characterEditor.openCharacterFile(request),
             showOpenedCharacter: () => characterEditor.showOpenedCharacter()
         }
     });
 
-    // キャンバスの一覧のパネル（出力（PNG）の小窓・行のドラッグ・キャンバス名の表示・読み込み中の覆いを含む。実体は`vector/VectorEditorSetup`）。
-    // キャンバスの一覧の削除が使う3つの関数が読むcharacterEditorは後の「// 8.2.」で、isOtherDraggingが読むitemListWiring・sidePanelWiringは後でconst宣言されるが、
-    // どれも呼ばれるのは起動後の利用者の操作のみ
-    const { pngSizeStorage, pngExportWiring, canvasPalette, canvasListRowDrag, syncCanvasNameDisplay, syncLoadingCover } = createCanvasListPanel({
-        canvasLibrary,
-        canvasFileOperations,
-        underlayController,
-        isOtherDragging: () => inputTracker.isDragging() || itemListWiring.isRowDragging() || sidePanelWiring.isDragging(),
-        deleteNodeWithCharacters: (id, deleteNode) => characterEditor.characterLibrary.deleteNodeWithCharacters(id, deleteNode),
-        countProjectCharacters: (projectId) => characterEditor.characterLibrary.countProjectCharacters(projectId),
-        describeCanvasUsage: (id) => characterEditor.describeCanvasUsage(id)
-    });
-
     // ページ非表示時（タブの切り替え・閉じる・再読み込み）に保留中の自動保存を直ちに確定する
-    // （作業データの取得と書き込みの開始はハンドラ内で同期的に行われる）。キャラクターの分も同じ（characterEditorは後の「// 8.2.」でconst宣言されるが、呼ばれるのは起動完了後）
+    // （作業データの取得と書き込みの開始はハンドラ内で同期的に行われる）。キャラクターの分も同じ（characterEditorは後でconst宣言されるが、呼ばれるのは起動完了後）
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') {
             canvasLibrary.flushPendingSave();
@@ -522,16 +477,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // 7.6.1. ファイル・フォルダのドロップ（開く・インポート・下絵）と下絵の貼り付けの配線。公開メソッドは無いのでインスタンスは保持しない（AltKeyGuardと同じ）
-    // ドロップの読み込みの受け口はFileDropWiring（wiring/）、手順はCanvasDropImporter（edit/。7.6.で生成）、受理と処理中はCanvasFileOperationsが持つ。ここは生成と注入のみを行う。
-    // 下絵の貼り付け（paste）だけUnderlayWiringが持つ（落とした画像はCanvasDropImporterが下絵へ渡す）
-    // 下絵の貼り付けだけ、今のモードがベクターエディタのときだけ働く（isActive。キャラクターエディタの間に下絵を読み込まない）。
+    // ファイル・フォルダのドロップ（開く・インポート・下絵）の配線
+    // ドロップの読み込みの受け口はFileDropWiring（wiring/）、手順はCanvasDropImporter（edit/。上で生成）、受理と処理中はCanvasFileOperationsが持つ。ここは生成と注入のみを行う。
     // ファイル・フォルダのドロップは両方のモードで受け付け、キャラクターエディタでは画像を下絵にせず（isCharacterMode）、キャラクターファイルとキャンバスのファイルを読む。
-    new UnderlayWiring({
-        getMode: () => inputTracker.getMode(),
-        loadImage: (blob) => underlayController.loadImage(blob),
-        isActive: () => editorModeState.isVector()
-    });
     new FileDropWiring({
         band: new FileDropBand(document.getElementById('file-drop-band')),
         getFileState: () => canvasFileOperations.getState(),
@@ -540,173 +488,7 @@ document.addEventListener('DOMContentLoaded', () => {
         isCharacterMode: () => editorModeState.isCharacter()
     });
 
-    // 7.7. オプションバー（スタイルのまとまり）配線（実体は`wiring/OptionBarStyleWiring`）
-    // 変更の手順（選択中の図形または直前に使った値への適用・履歴への記録・カラーピッカーの開いた記録）はShapeStyleEditor（edit/）が持つ。
-    const shapeStyleEditor = new ShapeStyleEditor({ model, editRecorder: historyManager, measureGeometryBounds: (shapes) => shapeExtentReader.getShapesGeometryBounds(shapes) });
-    // 小窓の配線はColorPickerWiring（wiring/）が持ち、線・塗りを知らない。ここは生成とつなぎだけ。
-    const colorPickerWiring = new ColorPickerWiring({ dialogElement: document.getElementById('color-picker-dialog') });
-    const { optionBarStyleGroup, strokeSettingsPanel, fillSettingsPanel, syncOptionBarStyleGroup } =
-        wireOptionBarStyleGroup({ model, shapeStyleEditor, colorPickerWiring });
-
-    // 7.8. 重なり順（キー）配線
-    // 変更の手順（並びを変える1件の編集操作）はShapeOrderEditor（edit/）が、並べ替えの規則はShapeOrderRules（edit/）が持ち、
-    // ここは生成・注入のみを行う。重なり順の変更はキー（Home/PageUp/PageDown/End）から呼ばれる。
-    const shapeOrderEditor = new ShapeOrderEditor({ model, editRecorder: historyManager });
-
-    // まとめる・解除・空のフォルダ・削除の手順（1件の編集操作）はGroupEditor（edit/）が持つ。ここは生成・注入のみ
-    const groupEditor = new GroupEditor({ model, editRecorder: historyManager, getMode: () => inputTracker.getMode() });
-
-    // 7.9. 微調整（矢印キー）配線
-    // 動かす対象の決定とまとめの鍵はNudgeTargetRules（core/）が、動かす1件の編集操作はNudgeEditor（edit/）が持ち、
-    // ここは生成・注入のみを行う（判定・計算を書かない）。再描画・UI同期は既存のmodel.onChange・historyManager.onChangeの経路のみで行う。
-    const nudgeEditor = new NudgeEditor({ model, editRecorder: historyManager, getMode: () => inputTracker.getMode() });
-
-    // 7.10. オプションバー（位置のまとまり）配線（実体は`wiring/OptionBarGroupWiring`）
-    // 欄の内容と移動量の規則はPositionInputRules（edit/）が、手順はPositionInputEditor（edit/）が、
-    // 移動と記録はNudgeEditor（7.9.で生成した同じインスタンス）が持つ。
-    // shapeExtentReader（edit/ShapeExtentReader。状態を持たない照会）は、renderCurrentStateとInputTrackerの注入も使うため「// 4.」で生成済み。
-    // DisplayWiringが内部に持つものとは別の、生成済みの同じインスタンスをここでも使う（新しいインスタンスは作らない）。
-    const positionInputEditor = new PositionInputEditor({
-        model,
-        getMode: () => inputTracker.getMode(),
-        shapeExtentReader,
-        nudgeEditor,
-        getReferencePoint: () => transformInputSettings.getReferencePoint()
-    });
-
-    const { optionBarPositionGroup, syncOptionBarPositionGroup } =
-        wireOptionBarPositionGroup({ model, positionInputEditor, transformInputSettings });
-
-    // 7.11. オプションバー（整列・分布のまとまり）配線（実体は`wiring/OptionBarGroupWiring`）
-    // 変更の手順（1件の編集操作と各操作で動くかの照会）はShapeAlignEditor（edit/）が、移動量の規則はShapeAlignRules（edit/）が、
-    // 外枠の照会は4.で生成した同じshapeExtentReaderが持つ。
-    const shapeAlignEditor = new ShapeAlignEditor({ model, editRecorder: historyManager, shapeExtentReader });
-
-    const { optionBarAlignGroup, syncOptionBarAlignGroup } = wireOptionBarAlignGroup({ model, inputTracker, shapeAlignEditor });
-
-    // 図形のパネルの不透明度の欄の配線（実体は`wiring/OptionBarGroupWiring`）
-    const shapeOpacityEditor = new ShapeOpacityEditor({ model, editRecorder: historyManager });
-    const { syncShapeOpacityField } = wireShapeOpacityField({ model, shapeOpacityEditor });
-
-    // 7.13. オプションバー（大きさのまとまり）配線（実体は`wiring/OptionBarGroupWiring`）
-    // 手順（1件の編集操作と表示内容の照会）はTransformInputEditor（edit/）が持つ。基準点・鍵の状態は3.4.のtransformInputSettingsが持つ。
-    // 外枠の照会は4.で生成した同じshapeExtentReaderを使う。
-    const transformInputEditor = new TransformInputEditor({
-        model,
-        getMode: () => inputTracker.getMode(),
-        shapeExtentReader,
-        editRecorder: historyManager,
-        getReferencePoint: () => transformInputSettings.getReferencePoint(),
-        isAspectLocked: () => transformInputSettings.isAspectLocked()
-    });
-
-    const { optionBarSizeGroup, syncOptionBarSizeGroup } =
-        wireOptionBarSizeGroup({ model, transformInputEditor, transformInputSettings });
-
-    // 7.14. オプションバー（変形のまとまり）配線（実体は`wiring/OptionBarGroupWiring`。手順は7.13.で生成した同じtransformInputEditorが持つ）
-    const { optionBarTransformGroup, syncOptionBarTransformGroup, performFlip } =
-        wireOptionBarTransformGroup({ model, inputTracker, transformInputEditor, transformInputSettings });
-
-    // 7.15. 図形の一覧配線
-    // 表示・サムネイル・スクロールはItemListWiring（wiring/）が、行のDOMはItemListPanel（palette/）が、判定は各規則（core/）が持つ。
-    // ここは生成のみを行う（判定・計算を書かない）。外枠の照会は4.で生成した同じshapeExtentReaderを使う。同期はmodel.onChangeで行う。
-    // 名前の変更の編集操作（記録つき）はItemRenameEditor（edit/）が持ち、ここで生成して渡す。
-    const itemRenameEditor = new ItemRenameEditor({ model, editRecorder: historyManager });
-    // 目・鍵・その行だけの表示の編集操作（記録つき）はItemStateEditor（edit/）が持ち、ここで生成して渡す。
-    const itemStateEditor = new ItemStateEditor({ model, editRecorder: historyManager });
-    // 複合パスの切り替えの編集操作（記録つき）はCompoundPathEditor（edit/）が持ち、ここで生成して渡す。
-    const compoundPathEditor = new CompoundPathEditor({ model, editRecorder: historyManager });
-    const itemListWiring = new ItemListWiring({
-        model,
-        shapeExtentReader,
-        displayState,
-        canvasLibrary,
-        getMode: () => inputTracker.getMode(),
-        isDragging: () => inputTracker.isDragging(),
-        isPicking: () => styleEyedropper.isPicking(),
-        selectSelectTool: () => selectTool(OperationMode.SELECT),
-        readCtrlModifier: hasCtrlModifier,
-        itemRenameEditor,
-        // 行のドラッグで決まった場所へ動かす編集操作（動かすもののidと場所を渡す）。記録つきの1件はShapeOrderEditorが持つ
-        applyRowDrop: (ids, place) => shapeOrderEditor.moveTo(ids, place),
-        // フォルダを作るボタンが使う編集操作（7.8.で生成済み）
-        groupEditor,
-        // 目・鍵のアイコンが使う編集操作（上で生成）
-        itemStateEditor,
-        // 複合パスのボタンが使う編集操作（上で生成）
-        compoundPathEditor
-    });
-
-    // 7.16. 頂点の追加・削除配線
-    // 規則はshapes/PathVertexRulesとcore/VertexEditRules、手順はedit/PathVertexEditorが担い（点を入れる記録はInputTrackerが挟む。ほかは記録つきの1件）、ここは生成のみを行う（判定・計算を書かない）。
-    // InputTrackerへの受け渡しは「// 4.」の第7引数（insertVertexAt・locateVertexInsertion・hasRemovableVertices・removeSelectedVertices・retractAnchorAt・beginAnchorPull・previewAnchorPull・endAnchorPull・canConvertAnchorAt・toggleAnchorAt）。操作モードの照会はinputTracker.getMode()を渡すだけで、ここでは解釈しない。
-    const pathVertexEditor = new PathVertexEditor({ model, editRecorder: historyManager, getMode: () => inputTracker.getMode() });
-
-    // 7.17. オプションバー（分割のまとまり）配線（実体は`wiring/OptionBarGroupWiring`）
-    const pathSplitEditor = new PathSplitEditor({ model, editRecorder: historyManager, getMode: () => inputTracker.getMode() });
-
-    const { optionBarSplitGroup, syncOptionBarSplitGroup, performPathSplit } =
-        wireOptionBarSplitGroup({ model, inputTracker, pathSplitEditor });
-
-    // 7.17.0.0. メニュー「パス」の「パスに変換」配線
-    // 変える図形の判定・パスの組み立ては shapes/PathConvertRules が、1件の編集の手順と押せるかの照会は edit/PathConvertEditor が持つ。
-    // ここは生成とドラッグ中の受理だけを行う（判定・計算を書かない）。キー・オプションバーのボタンは無く、メニューの項目（MENU_DEFINITIONSのconvertToPath）だけ。
-    const pathConvertEditor = new PathConvertEditor({ model, editRecorder: historyManager });
-
-    /**
-     * 選択中で変えられる四角・円・弧・直線を、同じ見た目のパスへ変える。メニューの「パスに変換」の経路。
-     * (1) ドラッグ中（InputTracker.isDragging()が真）なら何もせずfalse（不受理）。ドラッグが開いている編集操作と
-     *     beginEdit／commitEditの対を崩さないため。
-     * (2) それ以外はpathConvertEditor.convertSelected()の結果を返す。
-     * @returns {boolean} 図形を変えた場合のみtrue（不受理・変えられる図形が無いときはfalse）
-     */
-    function performPathConvert() {
-        if (inputTracker.isDragging()) {
-            return false;
-        }
-        return pathConvertEditor.convertSelected();
-    }
-
-    // 7.17.0. オプションバー（下絵のまとまり）配線（実体は`wiring/OptionBarGroupWiring`）
-    const { optionBarUnderlayGroup, syncOptionBarUnderlayGroup } = wireOptionBarUnderlayGroup({ underlayController });
-
-    // 7.17.0.1. オプションバー（フリーハンドのまとまり）配線（実体は`wiring/OptionBarGroupWiring`）
-    const { optionBarFreehandGroup, syncOptionBarFreehandGroup } =
-        wireOptionBarFreehandGroup({ freehandToleranceSettings, freehandToleranceStorage });
-
-    // 7.17.1. オプションバーの各まとまりの出す・隠す
-    // 判定（今のツール → 出すまとまり）はOptionBarGroupRules（core/）だけが持ち、ここは照会の結果を各まとまりのsetVisibleへ渡すだけ（判定を書かない）。
-    /**
-     * オプションバーの各まとまりの出す・隠すを今のツールに同期する。判定はOptionBarGroupRulesの
-     * resolveOptionBarGroupVisibilityだけが持ち、ここは照会の結果を各まとまりのsetVisibleへ渡すだけ。
-     * 呼ぶのはwiring/ToolSwitchWiringのsyncToolPaletteだけ（今のツールを求める所を1か所にするため）。まとまりを足すときはここへ1行足す。
-     * 線の設定の小パネル（strokeSettingsPanel）・塗りの設定の小パネル（fillSettingsPanel）はまとまりではなく、スタイルのまとまりが隠れるときに閉じるだけ（setVisible）。
-     * 起動の途中（7.17.1.より前）でsyncToolPalette（applyMode・applyShapeTypeを含む）を呼ばないこと
-     * （上の9つのまとまりのconstが未生成のまま参照されてエラーになる）。
-     * @param {string|null} activeTool - 今のツール（resolveActiveToolの戻り値）
-     * @returns {void}
-     */
-    function syncOptionBarGroupVisibility(activeTool) {
-        const visibility = resolveOptionBarGroupVisibility(activeTool);
-        optionBarStyleGroup.setVisible(visibility.style);
-        strokeSettingsPanel.setVisible(visibility.style);
-        fillSettingsPanel.setVisible(visibility.style);
-        optionBarFreehandGroup.setVisible(visibility.freehand);
-        optionBarPositionGroup.setVisible(visibility.position);
-        optionBarSizeGroup.setVisible(visibility.size);
-        optionBarTransformGroup.setVisible(visibility.transform);
-        optionBarAlignGroup.setVisible(visibility.align);
-        optionBarSplitGroup.setVisible(visibility.split);
-        optionBarUnderlayGroup.setVisible(visibility.underlay);
-    }
-
-    // 7.18. 右のパネルの列配線
-    // 見出しの折りたたみ・境目のドラッグ・高さの配分はSidePanelWiring（wiring/）が、DOMはSidePanelColumn（palette/）が、規則はSidePanelLayoutRules（core/）が持つ。ここは生成と注入のみ（判定・計算を書かない）。
-    const sidePanelWiring = new SidePanelWiring({ columnElement: document.getElementById('side-panel-column') });
-    // 知らせの欄の出し入れでキャンバスの一覧のパネルの固定の高さが変わるのに合わせて測り直す（表示を書く// 7.6.の登録より後なので、書いた後に測る）
-    canvasFileOperations.onChange(() => sidePanelWiring.relayout());
-
-    // 8. キーボードショートカット配線
+    // 8. 両方のエディタのキーが使う操作
     // 両方のエディタのキーが使う表示の切り替え（背景・グリッドはステータスバーの◐▦ボタンと同一経路。表示の状態を切り替えるだけで常にtrue。
     // ボタンの押し込みの表示・再描画はdisplayState.onChangeの通知で同期される）。ベクターエディタのキーの対応表（wiring/VectorShortcutActions）とcharacter/CharacterEditorSetupのキーが同じ関数を使う
     const displayShortcutActions = {
@@ -726,95 +508,47 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    // キーの対応表へ渡す操作の実体（実体は`wiring/VectorShortcutActions`）。下のメニューバーとKeyboardShortcutsへ渡す
-    const shortcutActions = createVectorShortcutActions({
+    // ベクターエディタの2段目（実体は`vector/VectorEditorSetup`）。キャンバスの一覧・下絵の貼り付け・ツール・オプションバー・図形の一覧・右の列・キー・メニューを作る。
+    // ここより前に登録した購読とdocumentの登録より後、AltKeyGuardとキャラクターエディタの組み立てより前に呼ぶ。
+    // 渡す関数が読むcharacterEditor・savedDataEraserは後でconst宣言されるが、呼ばれるのは起動後の利用者の操作のみ
+    const vectorEditor = connectVectorEditor({
         model,
+        displayState,
+        shapeExtentReader,
+        editorModeState,
         inputTracker,
         historyManager,
-        pathJoiner,
-        clipboardController,
-        shapeOrderEditor,
-        groupEditor,
-        nudgeEditor,
-        shapeStyleEditor,
         styleEyedropper,
-        displayState,
-        displayShortcutActions,
-        resolveCurrentTool,
-        ensureSelectMode,
-        selectModeTool,
-        selectShapeTool,
-        startEyedropper,
-        startUnderlayTool,
-        selectTool,
+        transformInputSettings,
+        freehandToleranceSettings,
+        freehandToleranceStorage,
+        underlayController,
+        clipboardController,
+        pathJoiner,
+        shapeStyleEditor,
+        groupEditor,
+        displayWiring,
+        renderCurrentState,
+        renderRulers,
+        syncZoomDisplay,
         resetViewToCenter,
-        zoomAtCanvasCenter,
-        performFlip,
-        itemListWiring,
-        canvasListRowDrag,
-        sidePanelWiring
+        zoomAtCanvasCenter
+    }, {
+        canvasLibrary,
+        canvasFileOperations,
+        displayShortcutActions,
+        deleteNodeWithCharacters: (id, deleteNode) => characterEditor.characterLibrary.deleteNodeWithCharacters(id, deleteNode),
+        countProjectCharacters: (projectId) => characterEditor.characterLibrary.countProjectCharacters(projectId),
+        describeCanvasUsage: (id) => characterEditor.describeCanvasUsage(id),
+        eraseSavedData: () => savedDataEraser.eraseAll()
     });
-
-    // 8.1. メニューバー配線（実体は`wiring/MenuBarWiring`。開閉の状態と表示の同期を持ち、判定・計算は持たない）
-    // 項目を押したときは、キーと同じ注入の関数（上のshortcutActions）か、下のcommandsの関数（今のボタンが呼んでいる関数と同じもの）を呼ぶだけ。
-    // 押せる/押せないの照会は各部品のものをcreateVectorMenuItemSource（itemSource）へ注入する（複合パスの照会・全体を画面に収める・複合パスの切り替えは、
-    // itemListWiring・displayWiringのインスタンスを渡さず、関数にくるんで渡す）。KeyboardShortcutsより前に生成する（開いている間のキーの扱いへ渡すため）
-    const menuBarWiring = new MenuBarWiring({
-        hostElement: document.getElementById('toolbar'),
-        itemSource: createVectorMenuItemSource({
-            model,
-            historyManager,
-            inputTracker,
-            clipboardController,
-            pathJoiner,
-            pathSplitEditor,
-            pathConvertEditor,
-            groupEditor,
-            shapeOrderEditor,
-            transformInputEditor,
-            displayState,
-            canvasFileOperations,
-            canToggleCompound: () => itemListWiring.isCompoundToggleAvailable(),
-            hasUnderlay: () => underlayController.hasUnderlay()
-        }),
-        isDragging: () => shortcutActions.isDragging(),
-        runShortcutAction: (action, arg) => shortcutActions[action](arg),
-        commands: {
-            createCanvas: () => canvasLibrary.createCanvas(),
-            openFile: () => canvasPalette.openFilePicker(),
-            importFile: () => canvasPalette.openImportPicker(),
-            exportSprite: () => canvasFileOperations.exportSprite(),
-            exportProjectZip: () => canvasFileOperations.exportProjectZip(),
-            exportPng: () => pngExportWiring.open(),
-            loadUnderlay: () => canvasPalette.openUnderlayPicker(),
-            removeUnderlay: () => underlayController.remove(),
-            eraseSavedData: () => savedDataEraser.eraseAll(),
-            deleteSelectionOrVertices: () => inputTracker.deleteSelectionOrVertices(),
-            splitAtVertices: () => performPathSplit(() => pathSplitEditor.splitAtSelectedVertices()),
-            deleteSegments: () => performPathSplit(() => pathSplitEditor.deleteSelectedSegments()),
-            convertToPath: () => performPathConvert(),
-            // 複合パスにする入口は、このメニューの項目（MENU_DEFINITIONSのcompound）と一覧の行のボタン（ItemListPanelのonCompoundToggle）の2つだけ。
-            // どちらも選んでいるフォルダ1つの切り替えで、キーの割り当て（SHORTCUT_BINDINGS）は無く、図形を選んだ状態から1回の操作で複合パスを作る入口も無い
-            toggleCompound: () => itemListWiring.toggleCompound(),
-            // 表示の状態を切り替えるだけ。再描画は displayState.onChange で行われ、メニューの✓は開くときの照会（display: displayState.getState()）で同期される。キーは無い
-            toggleDimUnselected: () => displayState.toggleDimUnselected(),
-            fitView: () => displayWiring.fitView()
-        }
-    });
-
-    // メニューを開いている間は、Escでメニューを閉じるだけにし、ほかの対応表のキーは働かせない（isMenuOpen・closeMenuはmenuBarWiringの照会）
-    // 第3引数：ベクターエディタのキーの表（mode）を、今のモードがベクターエディタの間だけ働かせる（isActive）
-    new KeyboardShortcuts(shortcutActions, {
-        isMenuOpen: () => menuBarWiring.isOpen(),
-        closeMenu: () => menuBarWiring.close()
-    }, { mode: EDITOR_MODE.VECTOR, isActive: () => editorModeState.isVector() });
 
     // Altキーの単独押下・単独解放でブラウザのメニューへフォーカスが移らないようにする（AltKeyGuardが
     // documentのkeydown・keyupを購読して抑止する）。状態を持たず公開メソッドもないためインスタンスは保持しない。
     // InputTracker・KeyboardShortcutsには入れない（KeyboardShortcutsはkeyupを購読せず、Alt押下中は常に不一致の規則も変えない）
     new AltKeyGuard();
 
-    // 8.2. キャラクターエディタの組み立てとモードの切り替えの配線
+    // キャラクターエディタの組み立てとモードの切り替えの配線
     // キャラクターエディタの部品の生成・注入・購読はcharacter/CharacterEditorSetup（部品の持ち主と生成の順はその先頭のコメント）。
     // ここより前に登録した購読（displayState・canvasLibrary・canvasFileOperations・editorModeState）とdocumentのキーの登録より後、EditorModeWiringより前に呼ぶ。
     // switchToVector・switchToCharacter・eraseSavedDataが読むeditorModeWiring・savedDataEraserは後でconst宣言されるが、呼ばれるのは起動後の利用者の操作のみ
@@ -840,7 +574,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 保存データをすべて消去する手順（受理・確認・消す順・失敗の扱い・読み込み直し）の持ち主はSavedDataEraser（edit/）。ここは生成と注入のみを行う。
     // キャンバスの側とキャラクターの側の両方を渡すため、createCharacterEditorの後に作る（コンストラクタが依存を受け取る時点で宣言済みである必要がある）。
     // 読み込み直すときの「ページを離れますか」の確認（beforeunload）は、消去中のcanvasLibrary.hasUnsavedChanges()・characterLibrary.hasUnsavedChanges()が偽なので出ない（beforeunloadの配線は変えない）。
-    // 書き出していない変更の印のあるキャンバス・キャラクターは、CanvasLibraryの照会（listUnexportedCanvases）とキャラクターエディタの組み立てが返す印の照会（CharacterExportMarksのlistUnexportedCharacters）をCanvasPaletteの確認へ渡すだけ（印の判定・文面の組み立てはここに書かない）。
+    // 書き出していない変更の印のあるキャンバス・キャラクターは、CanvasLibraryの照会（listUnexportedCanvases）とキャラクターエディタの組み立てが返す印の照会（CharacterExportMarksのlistUnexportedCharacters）をキャンバスの一覧のパネル（CanvasPalette）の確認へ渡すだけ（印の判定・文面の組み立てはここに書かない）。
     const savedDataEraser = new SavedDataEraser({
         getState: () => canvasFileOperations.getState(),
         canvasLibrary,
@@ -848,10 +582,10 @@ document.addEventListener('DOMContentLoaded', () => {
         canvasStorage,
         underlayStorage,
         characterStorage: characterEditor.characterStorage,
-        pngSizeStorage,
+        pngSizeStorage: vectorEditor.pngSizeStorage,
         freehandToleranceStorage,
         editorModeStorage,
-        confirmErase: () => canvasPalette.confirmEraseSavedData(canvasLibrary.listUnexportedCanvases(), characterEditor.exportMarks.listUnexportedCharacters()),
+        confirmErase: () => vectorEditor.confirmEraseSavedData(canvasLibrary.listUnexportedCanvases(), characterEditor.exportMarks.listUnexportedCharacters()),
         reloadPage: () => window.location.reload(),
         reportFailure: () => canvasFileOperations.reportSavedDataEraseFailed()
     });
@@ -859,21 +593,17 @@ document.addEventListener('DOMContentLoaded', () => {
     // モードの切り替え（ボタン・bodyのクラス・document.title）。生成のときに今のモードで1回同期する（bodyのクラスが付く）。
     // 大きさの実測とresetView()はここより前に済んでいてよい（クラスの有無で、実測する物の大きさが変わらないため。キャンバス・定規・右のパネルの列はvisibilityで隠し、上端の2行は高さが固定）。
     // 受理の判定はcanSwitchEditorMode（core/）で、ここは値を渡すだけ。ベクターエディタを離れるときは、線を引いている途中を残して終え、作成途中の図形を捨て、スポイトの待ち受けをやめる
-    // （setModeは呼ばない。ツール・選択を残すため）。キャラクターエディタを離れるときに行う処理は今は無い
+    // （実体はvectorEditor.leave。setModeは呼ばず、ツール・選択を残す）。キャラクターエディタを離れるときに行う処理は今は無い
     const editorModeWiring = new EditorModeWiring({
         editorModeState,
         canSwitch: () => canSwitchEditorMode({
             canvasState: canvasFileOperations.getState(),
             characterState: characterEditor.characterLibrary.getState(),
-            isVectorDragging: shortcutActions.isDragging(),
+            isVectorDragging: vectorEditor.isDragging(),
             isCharacterDragging: characterEditor.isDragging()
         }),
         leaveHandlers: {
-            [EDITOR_MODE.VECTOR]: () => {
-                inputTracker.finishLineDrawing();
-                inputTracker.abortOngoingOperation();
-                styleEyedropper.stop();
-            },
+            [EDITOR_MODE.VECTOR]: () => vectorEditor.leave(),
             [EDITOR_MODE.CHARACTER]: () => {}
         },
         titleSources: {
@@ -894,68 +624,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // 9. 開発者向け確認用ウィンドウ（URLに`?dev`がある場合のみ。実体は`vector/VectorEditorSetup`）
-    openDevPanel({ model, canvasLibrary, inputTracker, styleEyedropper, historyManager });
-
-    // 起動時初期化：UIの初期表示（左のツールバーの押し込みの表示とオプションバーの出すまとまり）を
-    // InputTrackerの内部状態に同期させる
-    applyMode(OperationMode.SELECT);
-
-    // 起動直後の初回描画を明示的に行う。上記applyModeの経路（setMode → clearSelection）が
-    // 無条件にmodel.onChangeを通知するため描画はされるが、それは副作用への偶然の依存になる。
-    // 通知を「値が変化した場合のみ」にすると起動直後に何も描画されなくなる。
-    // 初期化の最後に1回描画することで、起動時の表示（背景グリッド等）を通知の有無から独立させる。
-    renderCurrentState();
-
-    // 定規も同様に、onChange通知（ビュー変換・カーソル位置）やリサイズに依存させず、起動時に1回描く
-    // （カーソル位置は未取得のため印は出ない）
-    renderRulers();
-
-    // 倍率表示の初期化も同様に、index.htmlの初期文字列（"100%"）やonChange通知に依存させず、
-    // ViewTransformの実値で明示的に1回同期する
-    syncZoomDisplay();
-
-    // ステータスバーの各表示（座標・大きさ・グリッド・表示の切り替え・スナップ・左右のパネルの表示）も同様に、
-    // index.htmlの初期状態やonChange通知に依存させず、実値で明示的に1回ずつ同期する
-    displayWiring.syncAll();
-
-    // オプションバーのスタイルのまとまりの表示も同様に、index.htmlの初期状態やonChange通知に依存させず、
-    // Modelの選択・直前に使った値の実値で明示的に1回同期する
-    syncOptionBarStyleGroup();
-
-    // オプションバーの位置のまとまりのX・Yの欄も同様に、index.htmlの初期状態やonChange通知に依存させず、
-    // 選択・操作モード・図形の実値で明示的に1回同期する
-    syncOptionBarPositionGroup();
-
-    // オプションバーの整列・分布のまとまりの8ボタンの押せる/押せない状態も同様に、index.htmlの初期disabled属性や
-    // onChange通知に依存させず、選択集合と図形の外枠の実値で明示的に1回同期する
-    syncOptionBarAlignGroup();
-
-    // 図形のパネルの不透明度の欄も同様に、index.htmlの初期disabled属性やonChange通知に依存させず、選択集合・図形の実値で明示的に1回同期する
-    syncShapeOpacityField();
-
-    // オプションバーの分割のまとまり（「分割」「区間を消す」）の押せる/押せないも同様に、index.htmlの初期disabled属性や
-    // onChange通知に依存させず、選択集合・頂点の選択・図形の実値で明示的に1回同期する
-    syncOptionBarSplitGroup();
-
-    // オプションバーの大きさのまとまり（幅・高さ・比率の鍵）と変形のまとまり（角度・基準点・反転）も同様に、index.htmlの初期状態や
-    // onChange通知に依存させず、選択・操作モード・図形の実値と設定の実値で明示的に1回同期する
-    syncOptionBarSizeGroup();
-    syncOptionBarTransformGroup();
-    // 下絵のまとまりも同様に、下絵の実値で明示的に1回同期する
-    syncOptionBarUnderlayGroup();
-    // フリーハンドのまとまり（精度の欄）も同様に、精度の今の値で明示的に1回同期する
-    syncOptionBarFreehandGroup();
-
-    // 図形の一覧（行・選択の見た目・サムネイル）も同様に、onChange通知に依存させず、図形一式と選択の実値で明示的に1回同期する
-    itemListWiring.sync();
-
-    // キャンバス名の表示・読み込み中の覆い要素・キャンバスパレットも同様に、onChange通知に依存させず
-    // 状態の実値で明示的に1回同期する（名前の表示・覆い要素はCanvasLibrary、パレットはCanvasFileOperationsの状態。
-    // start()前のloadingは真のため「読み込み中」として表示される）
-    syncCanvasNameDisplay();
-    syncLoadingCover();
-    canvasPalette.render(canvasFileOperations.getState());
+    // ベクターエディタの?devのウィンドウと、起動時の1回の同期
+    vectorEditor.start();
 
     // 最後に開いていたキャンバスを非同期に読み込む（awaitしない。start()はrejectしない）。
     // 読み込み完了時に切り替え処理で図形一式が入り（倍率100%・原点はキャンバス中央・選択モード・履歴は空）、
