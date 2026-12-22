@@ -41,8 +41,8 @@
   * 不透明度（0〜100%）は、選んでいる図形・フォルダを1枚にまとめて薄くする。複合パスのフォルダの中の図形・フォルダの値は効かない。
 * **キャンバスの一覧**：開いているプロジェクトの中身（入れ子のフォルダとキャンバス。名前順）だけを出す。プロジェクトの切り替えと新規作成は一番上の行の▾の一覧から、キャンバスとフォルダの作成は下のボタンから。行のボタンで書き出しと削除、名前のダブルクリックで名前の変更、ドラッグで同じプロジェクトの中の移動。同じプロジェクトに同じ名前のキャンバスは置けない。
   * 書き出していない変更のあるキャンバスは、名前の頭に`*`が付き斜体になる。
-  * ファイルはウィンドウのどこへ落としても受ける：JS・`.ozve.json`は開く（`Shift`で開いているキャンバスへインポート）、画像は下絵、フォルダは構成ごと（中の`.js`だけ）。
-* **保存と書き出し**：編集はブラウザ内に自動で保存する（「ファイル」メニューの「保存データをすべて消去する」で全部消せる）。書き出しは、JS（1キャンバス）・PNG（幅と高さを1〜4096pxで指定）・zip（プロジェクトかフォルダの構成のまま、中はJS）。`.ozve.json`は読むだけで、書き出さない。
+  * ファイルはウィンドウのどこへ落としても受ける：JSは開く（`Shift`で開いているキャンバスへインポート）、画像は下絵、フォルダは構成ごと（中の`.js`だけ）。
+* **保存と書き出し**：編集はブラウザ内に自動で保存する（「ファイル」メニューの「保存データをすべて消去する」で全部消せる）。書き出しは、JS（1キャンバス）・PNG（幅と高さを1〜4096pxで指定）・zip（プロジェクトかフォルダの構成のまま、中はJS）。開く・インポートで読むのもJSだけ。
   * 書き出したJSは`draw(ctx)`を持つESモジュールで、作業データ`source`が入っているので、開くとフォルダ・名前・隠した図形まで全部戻る。
   * 形式と版の決まりは`js/io/SpriteSerializer.js`・`js/io/CodeExporter.js`の先頭とJSDoc、エンジンとの約束は`PROJECT_ARCHITECTURE.md`の「ソースの引き方」。
 * **下絵と表示の切り替え**：下絵は1キャンバスに1枚、図形の後ろに出す画像。「ファイル」メニュー・ドロップ・下絵ツール中の`Ctrl`＋`V`で読み込み、下絵ツールで引いて動かし、角で拡大縮小し、欄で位置・倍率・不透明度を決める。ブラウザ内に覚え、作業データ・取り消し・書き出しには入らない。
@@ -56,9 +56,9 @@
   * 書き出しは、キャラクターファイル（`+<名前>.js`。パーツのJSを同じフォルダから`import`し、`draw(ctx)`で全部を描く。一覧の📤）と、パーツのJSと一緒にした一式のzip（「ファイル」メニュー）。プロジェクトのzipの一番上にもキャラクターファイルが入る。キャラクターファイルを開く・落とすと、同じ名前のキャンバスにつないで戻る（一式のフォルダはキャンバスと両方を読む）。書き出していない変更の`*`はキャラクターにも付く。
   * キャラクターファイルの既定のexportの`anchors`には、アンカーの名前ごとのキャラ全体の位置と角度（度）と、開き直すための親と相対の値が入る（`draw`・`bounds`はアンカーを含まない）。開くと同じ名前・親・位置と向きのアンカーに戻る。
   * 形式の決まりは`js/io/CharacterSerializer.js`（保存の中身）・`js/io/CharacterModuleExporter.js`（キャラクターファイル）の先頭とJSDoc。OZ Engineで`import`と`draw(ctx)`だけで表示でき、焼き付け（`CanvasCache`）でも端が切れないことを確かめた（2026-12-18）。エンジンの資料（`oz/ENGINE_API.md` 23章）が利用側に読ませるキーは、`draw`・`bounds`と、`anchors`の各アンカーの`x`・`y`・`angle`だけ。アンカーの位置と向きがエンジンの画面で合うかは、まだ確かめていない（2章B）。
-* **外のAIへの資料と検査コマンド**：このリポジトリを読めないAIが作業データを書くための資料が`guide/OZVE_GUIDE.md`、そのファイルの検査が`node tools/check-ozve.js <ファイル>`。
+* **AIが書く絵と検査コマンド**：AIにはスプライトのJSの形（`source`は無くてよい。`elements`から開く）で絵を書かせる。書き方の注意はスキル`ozve-drawing`（リポジトリの外）、そのファイルの検査は`node tools/check-ozve.js <ファイル>`。
   * 開発の検査は、自動テスト`node --test`と、決まりの検査`node tools/check-rules.js`。書き出したJSを確かめるページは`sprite-check.html`。
-* **版・数**：作業データは版9（`js/io/DocumentSerializer.js`）、書き出し形式は版8（`js/io/SpriteSerializer.js`）、キャラクターの保存の中身は版1（`js/io/CharacterSerializer.js`）、キャラクターファイルは版1（`js/io/CharacterModuleExporter.js`）、図形クラスの共通メソッド契約は24（`js/core/ShapeFactory.js`の先頭）、自動テストは8173件（2026-12-22）。
+* **版・数**：作業データは版9（`js/io/DocumentSerializer.js`）、書き出し形式は版8（`js/io/SpriteSerializer.js`）、キャラクターの保存の中身は版1（`js/io/CharacterSerializer.js`）、キャラクターファイルは版1（`js/io/CharacterModuleExporter.js`）、図形クラスの共通メソッド契約は24（`js/core/ShapeFactory.js`の先頭）、自動テストは8161件（2026-12-22）。
 
 #### 完了の一覧
 詳細は`COWORK_STATUS_CLOSED.md`、REQ/RES/DIRは各`closed/`。
@@ -87,6 +87,7 @@
 * Phase 19「キャラクターエディタ（組み立て）」（2026-12-18）：別のモードで複数のスプライトを1体のキャラに組み、キャラクターファイルとして書き出し・読み込み、OZ Engineで表示した。
 * Phase 20「キャラクターのアンカー」（2026-12-22）：キャラに名前付きの位置と向きの点を置き、パーツか原点に付けて直し、キャラクターファイルに書き出し・読み込みできるようにした。
 * Interrupt「アンカーのエンジンへの連絡票と確かめ」（2026-12-22。REQ `261222_1346`・RES `261222_1355`）：エンジンの資料で`anchors`を読んでよいキーに足してもらい、エンジンの画面での確かめの手順を作った（確かめは2章B）。
+* Interrupt「`.ozve.json`の受け入れをやめる」（2026-12-22。REQ `261222_1836`・RES `261222_1841`）：開く・インポート・ドロップで読むのをJSだけにし、書き方の資料`guide/OZVE_GUIDE.md`を消した。
 
 * **フェイズの番号**：番号はDIRを発行するときに振る。未着手のPhaseには番号が無いので、名前（アニメーションエディタモード等）で書く。並びの見込みは`_doc/PROJECT_MILESTONE.md`の「フェイズ管理」だけにある。
 * **開発資料**：`PROJECT_ARCHITECTURE.md`の1本で、26,749字（2026-12-22）。記載基準はその冒頭、ソースのコメントの書き方は憲法3章。
@@ -141,7 +142,7 @@ Bには、決めたとおりのふるまいは書かない。違和感の報告�
     * テストだけが使う：`VectorModel.getInsertTargetId()`、`js/edit/FillGradientRules.js`の`placeSampledFillGradient`。
     * 働いていない枝：`js/shapes/PathJoinRules.js`のツールの種類の表の`line`の列（どの行も偽）、全図形で真になった`isFillable()`の絞り込み（`js/edit/StylePanelRules.js`・`js/core/CompoundPathRules.js`）。
     * 写し・名前・コメント：種類で id を分ける式（`js/core/VectorModel.js`・`js/core/ItemAttributeRules.js`。`GroupTreeRules.itemIdOf`へ寄せる）、パーツの変換を点へ当てる式（`CharacterPartRules`の内部の関数。import の表に行を足せば`ShapeGeometry.applyAffineTransformToPoint`へ寄せられる）、引く閾値3px（`CharacterInputTracker.PART_DRAG_THRESHOLD`と`InputTracker.DRAG_START_THRESHOLD`）、重なり順の操作名の文字列（`CharacterPartEditor`が`ShapeOrderOperation`の値を直に書く）、知らせの文の二重持ち（`CanvasPalette`と`CharacterPalette`）、`js/io/CanvasStorage.js`の先頭の「IndexedDBのAPIを呼ぶのは本モジュールと`UnderlayStorage`だけ」（`CharacterStorage`もある）、`DisplayState`の`floatWindows…`の名前、`FocusKeyYieldRules`の「これらのtypeのinput要素は無い」（名前のぶつかりの小窓にチェックボックスがある）。
-  * **テストを触るときの注意**：題名に残る経緯の言い方（「今までの」「版3」「Phase n」「塗れない」など）は、そのファイルを触るREQで直す。`index.html`のCSSのコメントに`<button`と`data-sprite-icon="`を並べて書かない（`test/core/SpriteIconRules.list.test.js`が`<style>`の中を除かずに読むため）。
+  * **テストを触るときの注意**：題名に残る経緯の言い方（「今までの」「版3」「Phase n」「塗れない」など）は、そのファイルを触るREQで直す。`index.html`のCSSのコメントに`<button`と`data-sprite-icon="`を並べて書かない（`test/core/SpriteIconRules.list.test.js`が`<style>`の中を除かずに読むため）。`test/io/FileContentReader.test.js`の「sourceの版が範囲外（DocumentSerializerの全体失敗・警告1回）」は、JSONを渡す側だけ題名が今の動きと合わない（確かめは正しい。RES `261222_1841` 5章）。
   * **確認項目の書き方（REQを書くとき）**：選択・移動・キーの実際のふるまいを実コードで確かめてから書く。数値の欄にフォーカスがある間は、ショートカットがすべて働かない。
   * **動作確認のやり方**：強制再読み込み（`Ctrl`+`F5`）を最初の手順に入れる（古いJSが残り、足した機能が動かないように見えることがある）。合成イベントで確かめるときは、スナップの丸めは表示倍率110%で見る（100%では座標がもともと整数になる）。ドラッグの`mousemove`には`buttons: 1`を付ける。
   * **資料の行末と字数の数え方**：ファイルごとに行末が違うので、書き換える前に`git ls-files --eol <ファイル>`で測って保つ。Git Bashの`wc -m`はバイト数を返すことがあるので、字数はPythonなどで数える。
