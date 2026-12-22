@@ -5,6 +5,80 @@
 
 /**
  * エディタのモードの値（唯一の定義箇所）。
+ *
+ * ■ 新しいエディタを足す手順
+ *   書き足す所の一覧。細かい決まりは、名前を挙げた先のコメントが持つ（ここへ写さない）。手本はキャラクターエディタ。
+ *   `<エディタ>`はフォルダの名前とモードの値、`<Editor>`はその頭を大文字にした名前。
+ *   【要書き直し】は、モードが2つの前提で書かれていて、3つ目を足すときに中身を書き直す所（印の無い所は1件足すだけ）。
+ *
+ *   1. フォルダ
+ *      - `js/<エディタ>/`と、その中の要る役割のフォルダだけ（`core/`・`edit/`・`io/`・`palette/`・`shapes/`・`wiring/`。責務は`PROJECT_ARCHITECTURE.md`の1章）。
+ *        テストは`test/<エディタ>/`の同じ形。空のフォルダは作らない。ファイル名は`js/`の中で重ならない名前にする（コメントの略記`core/X`が名前で引けるように）。
+ *      - `js/common/`へ入れるのは、2つ以上のエディタが実際に使うものだけ。1つしか使わない間はそのエディタのフォルダに置き、
+ *        2つ目が使うようになった時点で`js/common/`へ移す（ほかのエディタのフォルダから import しない）。
+ *   2. 組み立てのファイルと`js/main.js`
+ *      - `js/<エディタ>/<Editor>EditorSetup.js`に`create<Editor>Editor(deps)`を書き、部品の生成・注入・購読を持たせる。
+ *        `js/main.js`が1回呼び、エディタの外から使う口を戻り値で返す（手本は`CharacterEditorSetup`の`createCharacterEditor`）。
+ *      - 2段に分けるのは、共通の部品がそのエディタの部品を先に要るなど、1回では順を守れないときだけ（例と理由は`VectorEditorSetup`の先頭のコメント）。
+ *      - 呼ぶ位置（同じ通知元・`window`・`document`への登録の順）は、`js/main.js`の`DOMContentLoaded`の直前と各呼び出しの直前のコメント、
+ *        2つの組み立てのファイルの先頭の「守る順」に従い、足した組み立てのファイルの先頭にも「守る順」を書く。
+ *      - エディタをまたぐつなぎは`js/main.js`だけに置く。ほかのエディタの部品は import せず、`js/main.js`が関数にくるんで`deps`で渡す（例：`switchToVector`）。
+ *      - 共通の部品からエディタを呼んでいる所にも足す：`cursorSpriteWiring`の`requestCursorRefresh`（カーソルの当て直し）、最後の`start()`（一覧の読み込み）。
+ *   3. モードの登録
+ *      - 本ファイル：`EDITOR_MODE`に値を足し（`@type`も）、`isEditorMode`に比較を足す。【要書き直し】`getEditorModeLabel`（呼び名）・`resolveStoredEditorMode`（キャラクターエディタの値とだけ比べる所がある）、
+ *        `resolveNextEditorMode`（もう片方のモードを返す）、`canSwitchEditorMode`（受ける値がベクターとキャラクターの名前で決まっている。足すエディタの`loading`・`busy`・ドラッグ中も見る）。
+ *      - `EditorModeState`：【要書き直し】コンストラクタ（キャラクターエディタの値のほかはベクターエディタにする）。`isCharacter`と同じ形の照会を足す。
+ *      - `EditorModeWiring`：【要書き直し】`CHARACTER_MODE_CLASS`と`#sync`（`body`のクラス1つの有無で2つのモードを分ける）、`#handleClick`（ボタン1つで次のモードへ切り替える）。
+ *      - `js/main.js`の`EditorModeWiring`の生成：`canSwitch`（`canSwitchEditorMode`へ渡す値）・`leaveHandlers`（離れるときの処理。無ければ空の関数）・`titleSources`（題名の元）。
+ *        `leaveHandlers`・`titleSources`は`EDITOR_MODE`の全部の値の分が要る（欠けると起動時に`Error`）。
+ *      - `index.html`の画面の出し分け：要素に付ける属性の選び方は、CSSの塊「モードごとの出し分け」の直前のコメント。
+ *        【要書き直し】その塊の2つのルール（キャラクターエディタでなければベクターエディタの要素を出す）。
+ *      - キー：`KeyboardShortcuts`の`SHORTCUT_BINDINGS`のエントリの`modes`（決まりはその表のJSDoc）。【要書き直し】`BOTH_MODES`（2つのモードの並びで、「全部のモード」の意味で使っている）。
+ *        そのエディタだけのツールの値は、`InputModes`の`CharacterOperationMode`と同じ形で足す。
+ *        組み立てのファイルで、`mode`と`isActive`を渡して`KeyboardShortcuts`をもう1つ作る。
+ *      - 入力の部品（`CharacterInputTracker`など）にも`isActive`を渡し、ほかのモードの間は働かせない。
+ *   4. メニュー
+ *      - 項目の定義と押せる／押せないの規則を`js/<エディタ>/core/`に置く（手本と項目の足し方は`CharacterMenuItemRules`の`CHARACTER_MENU_DEFINITIONS`の直前）。
+ *      - `index.html`にメニューバーと覆いの要素（`#character-menu-bar`・`#character-menu-backdrop`と同じ形）を足す。
+ *      - 組み立てのファイルで、`barSelector`・`backdropSelector`・`itemSource`・`commands`などを渡して`MenuBarWiring`をもう1つ作る（`KeyboardShortcuts`より前）。
+ *   5. 保存
+ *      - 保存先はエディタごとに別にする（`js/<エディタ>/io/`。手本と、データベースを分ける理由は`CharacterStorage`の`STORAGE_CONFIG`）。
+ *      - プロジェクトの一覧は`CanvasLibrary`の1か所だけ。記録は属するプロジェクトを`projectId`で持ち、開いているプロジェクトへは`canvasLibrary.onChange`から追いつく（手本は`CharacterLibrary`の`handleCanvasLibraryChange`）。
+ *      - 別のエディタのデータへのつながりは識別子で持つ（例：`CharacterPart`の`canvasId`）。中身を写さない。
+ *      - すべて消す：`SavedDataEraser`の依存（`SavedDataEraserDeps`）・コンストラクタ・`eraseAll`（受理・`beginErase`・各保存先の消去）・`#recover`・クラスのJSDocと、`js/main.js`の生成。
+ *        消去中にすることと、失敗の知らせを自分のパネルに出すことは、そのエディタの一覧とパネルが持つ（手本は`CharacterLibrary`の`beginErase`・`failErase`と、`CharacterPalette`の`NOTICE_MESSAGES`）。
+ *      - プロジェクトのzipの書き出し：手順は`CanvasZipExporter`の`exportContainer`（今は`characterFiles`）、中のパスは`CanvasZipRules`の`listCanvasZipEntries`、
+ *        書き出した印を外す口は`CanvasFileOperations`（今は`characterMarks`）と、`js/main.js`の2つの生成。
+ *        読み込み（zipを展開したフォルダのドロップ）は`CanvasDropImporter`の`run`と、`js/main.js`の生成（今は`characterImporter`・`promptCharacterName`）。
+ *   6. 画面を隠す・閉じるとき（`js/main.js`）
+ *      - `visibilitychange`・`pagehide`で、そのエディタの保留中の自動保存を確定する（`flushPendingSave`）。
+ *      - `beforeunload`の条件に、そのエディタの保存していない変更（`hasUnsavedChanges`）を足す。
+ *   7. 削除と、確認に出す数・名前
+ *      - プロジェクトを消すときに中の物も消すつなぎと、確認に出す数・文：`js/main.js`が`connectCanvasFiles`へ渡す`deleteNodeWithCharacters`・`countProjectCharacters`・`describeCanvasUsage`
+ *        （フォルダも同じ経路を通る。キャラクターはプロジェクトの直下にだけあるので、フォルダでは消さない）。手順の決まりは`CharacterLibrary`の「プロジェクトの削除」。
+ *        受けるのは`VectorEditorSetup`の`createCanvasListPanel`、確認の文は`CanvasPalette`の`#requestDelete`。
+ *      - すべて消すときの確認に出す、書き出していない物の名前：`js/main.js`の`SavedDataEraser`の`confirmErase`（今は`listUnexportedCharacters`）と、
+ *        `VectorEditorSetup`の返り値の`confirmEraseSavedData`（引数を渡すだけ）、`CanvasPalette`の`confirmEraseSavedData`・`buildEraseUnexportedLead`。
+ *   8. ファイルの種類と、ファイル操作の知らせ
+ *      - 書き足す所は`FileContentReader`の`FileKindReader`のJSDoc。読んだ後の受け口は`js/main.js`が`CanvasFileOperations`へ渡す（今は`characterReader`）。
+ *      - 知らせの文は`CanvasPalette`の`FILE_NOTICE_MESSAGES`、名前のぶつかりの小窓の文は`CanvasNameConflictDialog`の`ITEM_KIND_TEXTS`。
+ *      - そのエディタの「開く」・書き出し・プロジェクトのzipは`canvasFileOperations`を通し、そこの知らせは自分のパネルへ写す。写す所の手本は`CharacterFileOperations`（クラスのJSDocの「■ 開く」「■ プロジェクトのzip」）、
+ *        そのパネルの文の表の手本は`CharacterPalette`の`FILE_NOTICE_MESSAGES`。
+ *      - 開く・プロジェクトのzipに新しい種類の知らせを足すときは、各エディタの写す種類（手本は`COPIED_OPEN_NOTICE_KINDS`・`#copyZipNotice`）と、`CanvasPalette`と各エディタの文の表の両方に足す。
+ *   9. ファイルのドロップ
+ *      - 【要書き直し】モードを「キャラクターエディタか」の真偽（`isCharacterMode`）で渡している所：`js/main.js`の`FileDropWiring`の生成、`FileDropWiring`、`FileDropRules`の`resolveFileDropMode`、
+ *        `CanvasFileOperations`の`importDrop`、`CanvasDropImporter`の`run`、`CanvasDropRules`の`planDropImport`。
+ *      - そのモードの文：引いている間の帯は`FileDropBand`の`BAND_TEXTS`・`show`、読まなかった物の一覧は`DropReportDialog`の見出しの表（今は`characterModeImages`）。
+ *   10. 検査の表と監査
+ *      - `PROJECT_ARCHITECTURE.md`の`import-rules`の表に行を足す：`js/main.js`から組み立てのファイルへの行（`先だけ:`）、組み立てのファイルから自分の役割のフォルダと`js/common/`への行（`出元だけ:`）、
+ *        自分の役割のフォルダごとの行。`js/common/`とほかのエディタの行の先には足さない。書式は`tools/check-rules.js`の`parseRuleLine`、照らし方は`isImportAllowed`。
+ *      - 組み立てのファイルの行を足すと、その行の先に当たるJSDocの型参照は、`js/<エディタ>/`の中のどのファイルからでも検査で落ちなくなる
+ *        （その出元と先の組に当たる`(型参照)`の行があるときは、その行だけで照らされる。`isImportAllowed`）。落ちなくなる分の型参照の向きは、監査で目で見る。
+ *   11. 資料とテスト
+ *      - `PROJECT_ARCHITECTURE.md`：1章のフォルダの図、2章の「再描画・UI同期のきっかけ」「キャンバス要素の大きさ」など持ち主にエディタごとのファイルを挙げている行、3章の「テストを置かないもの」。`README.md`のフォルダの図。
+ *      - 合わせて直すテスト：この手順で書き足し・書き直したファイルのテスト全部（`test/`の同じ位置の、`<ファイル名>.`で始まるもの。1つのファイルに複数あることがある。
+ *        例：`EditorModeRules`・`KeyboardShortcuts`・`SavedDataEraser`・`FileDropRules`・`CanvasDropRules`・`CanvasDropImporter`・`CanvasFileOperations`）と、
+ *        書き直したファイルを使う`EditorModeStorage`・`MenuItemRules`（メニューの項目とキーの突き合わせ）のテスト。
  * @type {{VECTOR: 'vector', CHARACTER: 'character'}}
  */
 export const EDITOR_MODE = Object.freeze({

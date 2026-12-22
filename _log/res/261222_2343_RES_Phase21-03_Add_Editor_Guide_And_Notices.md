@@ -172,7 +172,7 @@
 *   3章「自動テスト」の「偽物の依存」の `console.warn` の例外を、「例外：`console.warn` へ直接代入して `finally` で戻すテストもある」に直す（ファイル名を並べない）。
 
 ## 3. タスクリスト
-*   [ ] タスク1: 新しいエディタを足す手順を書く（要件1）
+*   [x] タスク1: 新しいエディタを足す手順を書く（要件1）
     *   **監査** : あり（手順と実コードが合うかを見る）
     *   **対象ファイル** :
         *   `./js/common/core/EditorModeRules.js` :（更新。`EDITOR_MODE` の JSDoc だけ）
@@ -221,7 +221,30 @@
 
 ### タスク1: 新しいエディタを足す手順を書く
 *   **作業内容** :
-    *   （実行時に記入）
+    *   `js/common/core/EditorModeRules.js` の `EDITOR_MODE` の JSDoc に、2章の下書きを下の2か所を直して書いた。変えたのはコメントの追加だけで、`EDITOR_MODE` の値の行は変えていない。
+    *   下書きから直した所（実コードに合わせた）:
+        *   手順3の `EditorModeRules`：`isEditorMode` は比較を1件足すだけなので、【要書き直し】の並びから外した。値を足すときに `EDITOR_MODE` の `@type` も直すことを添えた。
+        *   手順7の「すべて消すときの確認」：`CanvasPalette` の `confirmEraseSavedData` へは `VectorEditorSetup` の返り値の `confirmEraseSavedData` を通って届くので、書き足す所に足した。
+    *   突き合わせの表の確かめ（キャラクターエディタの登録が実際にあるか）:
+        *   1：ある。`js/character/` は `core/`・`edit/`・`io/`・`palette/`・`wiring/` の5つ、`test/character/` は `core/`・`edit/`・`io/`。`js/` の中に同じ名前の `.js` は無い。
+        *   2：ある。`js/main.js` の `createCharacterEditor`（`AltKeyGuard` の後、`SavedDataEraser`・`EditorModeWiring` の前）、`requestCursorRefresh` の `characterEditor.refreshCursor()`、末尾の `characterEditor.start()`。
+        *   3：ある。表の場所すべて。
+        *   4：ある。`CHARACTER_MENU_DEFINITIONS`、`#character-menu-bar`・`#character-menu-backdrop`、`connectCharacterCommands` の `new MenuBarWiring`（`new KeyboardShortcuts` より前）。
+        *   5：ある。表の場所すべて（`canvasLibrary.onChange` からの `handleCanvasLibraryChange` は `createCharacterStore`）。
+        *   6：ある。`visibilitychange`・`pagehide` の `flushPendingSave`、`beforeunload` の `hasUnsavedChanges`。
+        *   7：ある。表の場所すべて。
+        *   8：ある。`fileKinds`・`characterReader`、`FileKindReader` の JSDoc、`FILE_NOTICE_MESSAGES`、`ITEM_KIND_TEXTS`。
+        *   9：ある。下書きの6か所と、`BAND_TEXTS`・`show`、`DropReportDialog` の `REPORT_SECTIONS` の `characterModeImages`。
+        *   10：ある。`import-rules` の表の `js/main.js -> js/character/` の行、`js/character/ ->` の2行、役割のフォルダごとの行。型参照の扱いは `tools/check-rules.js` の `isImportAllowed` のとおり。
+        *   11：ある。開発資料の1章のフォルダの図、2章の2つの行、3章の「テストを置かないもの」、手順に挙げた名前のテストのファイル。
+    *   `node --test`：8,167件すべて合格。`node tools/check-rules.js`：違反0件。
+    *   開発資料の更新予定：2章に書いてある内容のとおりで、追加は無い。
+    *   diff 監査の指摘を受けた直し（手順の追記だけ。値の行は変えていない）:
+        *   手順8：指摘のとおり、`CharacterFileOperations` が `canvasFileOperations` の知らせを種類を列挙して写し（`COPIED_OPEN_NOTICE_KINDS`・`#copyZipNotice`）、`CharacterPalette` が別の `FILE_NOTICE_MESSAGES` を持つことを実コードで確かめた。写す所と文の表の手本、新しい種類の知らせを足す先を書き足し、見出しを「ファイルの種類と、ファイル操作の知らせ」にした。
+        *   手順5：同じ突き合わせで、消去中と消去の失敗の知らせをキャラクターの側でも持つ（`CharacterLibrary` の `beginErase`・`failErase`、`CharacterPalette` の `NOTICE_MESSAGES` の `savedDataEraseFailed`）ことが手順に無かったので、手本を指す1行を足した。
+        *   突き合わせの方法：`CharacterEditorSetup` が `deps` から受ける16個と、`js/main.js` の `createCharacterEditor` へ渡す値・返り値の使われ方を手順と照らした。返り値の口は手順2・3・5・6・7・8・9のどれかに当たる。`switchToVector`・`switchToCharacter` は手順2、`editorModeState` は3、`eraseSavedData` は4・5、`canvasLibrary` は5、`canvasFileOperations`・`askNameConflict` は8、`resolveCursorValue` は2（当て直し）。
+        *   足さなかったもの：`model`・`shapeExtentReader`・`unitSnapSettings`・`fileIO`・`rulerColors`・`displayShortcutActions` は受けて使うだけで書き足し先が無い。`rootStyle`（配色）・`displayState`（アンカーの点線の表示）はキャラクターエディタ固有の見た目と表示の状態で、新しいエディタに必ず要る登録ではない。
+        *   直しの後の `node --test` は全件合格、`node tools/check-rules.js` は違反0件。
 
 ### タスク2: 事実と違うコメントを直す
 *   **作業内容** :
@@ -284,5 +307,6 @@ D:\ozlab\ozvectoreditor\js\common\io\SpriteSerializer.js
 *   **フォルダを消すとき**：REQは「プロジェクト・フォルダを消すときに中の物も一緒に消すつなぎ」としているが、キャラクターはプロジェクトの直下にだけあり、`deleteNodeWithCharacters` はフォルダのときキャンバスの側の削除をそのまま呼ぶ。手順には今の形で書く。
 *   **zipの読み込み**：zipのファイルそのものを読む機能は無い（開く名前は `.js` だけ）。手順の「プロジェクトのzipの読み込み」は、展開したフォルダのドロップ（`CanvasDropImporter`）として書く。
 *   **手順の長さ**：下書きは約70行ある。項目はREQの要件1で決まっているため減らさず、細かい決まりは指すだけにした。関数・クラスの名前を変えるときは、この手順も直す必要がある。
+*   **手順を直すときの注意（タスク1）**：`EDITOR_MODE` の JSDoc の手順は、ファイル名・関数名・定数名を文字で指している。`node tools/check-rules.js` は指す名前の実在を見ないので、名前を変えたときは手で直す。
 *   **読んだ範囲**：【関係する範囲】のほかに、手順の書き足し先を確かめるため `CanvasZipRules`・`CharacterMenuItemRules`・`MenuBarWiring`・`CharacterSerializer`・`CharacterLibrary`・`CanvasPalette`・`DocumentFileIO`・`InputModes`・`FileDropBand`・`DropReportDialog`・`CanvasNameConflictDialog` の当たる所を読んだ。開発資料の確かめのため、`js/` の import の一覧と `test/` の書き方をスクリプトで調べた。
 *   **テストプレイ（発注者）**：強制再読み込み（`Ctrl`+`F5`）の後、両方のモードが開き、コンソールにエラーが出ないこと。連絡票をエンジンの側へ渡し、スキルの1か所を置き換えること。
