@@ -31,7 +31,7 @@
  */
 
 import * as fs from 'node:fs';
-import { FileContentReader } from '../js/io/FileContentReader.js';
+import { FileContentReader } from '../js/common/io/FileContentReader.js';
 
 /**
  * 読み飛ばした要素の位置の並びを `shapes[1].children[2]` の形の文字列にする。

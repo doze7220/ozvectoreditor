@@ -5,10 +5,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { SpriteCheckInspector } from '../../js/check/SpriteCheckInspector.js';
-import { SpriteSerializer } from '../../js/io/SpriteSerializer.js';
-import { DocumentSerializer } from '../../js/io/DocumentSerializer.js';
-import { Line } from '../../js/shapes/Line.js';
-import { Rect } from '../../js/shapes/Rect.js';
+import { SpriteSerializer } from '../../js/common/io/SpriteSerializer.js';
+import { DocumentSerializer } from '../../js/common/io/DocumentSerializer.js';
+import { Line } from '../../js/common/shapes/Line.js';
+import { Rect } from '../../js/common/shapes/Rect.js';
 
 /**
  * 図形2つ（直線・矩形）からスプライトデータを作る。

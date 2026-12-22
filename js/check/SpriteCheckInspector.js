@@ -2,7 +2,7 @@
  * 責務: 確認用ページで、選んだファイルの中身が本アプリのスプライトかの判定（JSの既定のexport）と、JSONかの見分けと、情報欄に出す値の要約を担う。
  * DOMに依存しない。
  */
-import { SpriteSerializer } from '../io/SpriteSerializer.js';
+import { SpriteSerializer } from '../common/io/SpriteSerializer.js';
 
 /**
  * テキストの見分け結果。`kind: 'json'`＝JSONとして解析できた（`value`が解析結果）／`kind: 'module'`＝JSONではない（JSとして`import`する側）。

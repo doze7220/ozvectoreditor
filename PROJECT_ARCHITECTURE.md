@@ -61,26 +61,48 @@ import・呼び出ししてよい向き：
 #                     （ほかの型参照はフォルダの向きだけを照らし、出元だけ・先だけを当てない）
 # なし              : 何も import しない
 # node:             : Node の組み込みモジュール
-js/main.js     -> js/edit/ js/io/ js/core/ js/palette/ js/wiring/
-js/edit/       -> js/edit/
-js/edit/       -> js/io/      出元だけ: CanvasFileOperations ShapeExtentReader CanvasLibrary ClipboardController ShapeInserter SnapshotAdapter
-js/edit/       -> js/core/    出元だけ: ClipboardController CompoundPathEditor GroupEditor ItemRenameEditor ItemStateEditor NudgeEditor PathSplitEditor PathVertexEditor PositionInputEditor PositionInputRules ShapeOrderEditor ShapeStyleEditor SnapshotAdapter StyleEyedropper TransformInputEditor TransformInputRules
-js/edit/       -> js/shapes/  出元だけ: PathJoiner EndpointSnapper PathVertexEditor PathSplitEditor PathConvertEditor
-js/io/         -> js/io/ js/core/
-js/core/       -> js/core/
-js/core/       -> js/shapes/  出元だけ: ShapeFactory
-js/core/       -> js/shapes/  出元だけ: RotationRules  先だけ: ShapeGeometry
-js/core/       -> js/shapes/  (型参照)  出元だけ: ScaleHandleRules RotationRules  先だけ: ShapeGeometry
-js/shapes/     -> js/shapes/
-js/wiring/     -> js/core/ js/edit/ js/palette/
-js/wiring/     -> js/wiring/  出元だけ: ItemListWiring  先だけ: ItemListRowDrag
-js/palette/    -> なし
-js/check/      -> js/check/
-js/check/      -> js/io/      先だけ: SpriteSerializer
-asset/sprite/  -> なし
-test/          -> js/ node:
-tools/         -> node:
-tools/         -> js/io/      出元だけ: check-ozve  先だけ: FileContentReader
+js/main.js             -> js/common/core/ js/common/edit/ js/common/io/ js/common/palette/ js/common/wiring/
+js/main.js             -> js/vector/core/ js/vector/edit/ js/vector/io/ js/vector/palette/ js/vector/wiring/
+js/main.js             -> js/character/core/ js/character/edit/ js/character/io/ js/character/palette/ js/character/wiring/
+js/common/edit/        -> js/common/edit/
+js/common/edit/        -> js/common/io/      出元だけ: CanvasFileOperations CanvasLibrary ShapeExtentReader
+js/common/edit/        -> js/common/core/    (型参照)  出元だけ: CanvasLibrary
+js/common/io/          -> js/common/io/ js/common/core/
+js/common/core/        -> js/common/core/
+js/common/core/        -> js/common/shapes/  出元だけ: ShapeFactory
+js/common/core/        -> js/common/shapes/  出元だけ: RotationRules  先だけ: ShapeGeometry
+js/common/core/        -> js/common/shapes/  (型参照)  出元だけ: ScaleHandleRules RotationRules  先だけ: ShapeGeometry
+js/common/shapes/      -> js/common/shapes/
+js/common/wiring/      -> js/common/core/ js/common/palette/
+js/common/palette/     -> なし
+js/vector/edit/        -> js/vector/edit/
+js/vector/edit/        -> js/vector/core/    出元だけ: GroupEditor ItemStateEditor NudgeEditor PathSplitEditor PathVertexEditor PositionInputEditor TransformInputEditor
+js/vector/edit/        -> js/vector/shapes/  出元だけ: EndpointSnapper PathConvertEditor PathSplitEditor PathVertexEditor
+js/vector/edit/        -> js/common/edit/    出元だけ: ShapeOrderEditor
+js/vector/edit/        -> js/common/io/      出元だけ: ClipboardController ShapeInserter SnapshotAdapter
+js/vector/edit/        -> js/common/core/    出元だけ: ClipboardController CompoundPathEditor GroupEditor ItemRenameEditor ItemStateEditor PathSplitEditor PositionInputEditor PositionInputRules ShapeOrderEditor ShapeStyleEditor SnapshotAdapter StyleEyedropper TransformInputEditor TransformInputRules
+js/vector/edit/        -> js/common/shapes/  出元だけ: PathJoiner EndpointSnapper
+js/vector/edit/        -> js/vector/io/      (型参照)  出元だけ: UnderlayRules
+js/vector/io/          -> js/vector/core/
+js/vector/core/        -> js/vector/core/ js/common/core/
+js/vector/shapes/      -> js/vector/shapes/ js/common/shapes/
+js/vector/wiring/      -> js/vector/core/ js/vector/edit/ js/vector/palette/ js/common/core/ js/common/edit/
+js/vector/wiring/      -> js/common/wiring/  出元だけ: ItemListWiring  先だけ: ItemListRowDrag
+js/vector/palette/     -> なし
+js/character/edit/     -> js/character/edit/ js/common/edit/
+js/character/edit/     -> js/character/io/   (型参照)  出元だけ: CharacterPartEditRules
+js/character/io/       -> js/character/core/
+js/character/core/     -> js/character/core/ js/common/core/
+js/character/wiring/   -> js/character/core/ js/character/palette/ js/common/core/ js/common/palette/
+js/character/wiring/   -> js/character/edit/ (型参照)  出元だけ: CharacterPartListWiring CharacterViewWiring
+js/character/wiring/   -> js/common/wiring/  (型参照)  出元だけ: CharacterPartListWiring  先だけ: ItemListRowDrag
+js/character/palette/  -> なし
+js/check/              -> js/check/
+js/check/              -> js/common/io/      先だけ: SpriteSerializer
+asset/sprite/          -> なし
+test/                  -> js/ node:
+tools/                 -> node:
+tools/                 -> js/common/io/      出元だけ: check-ozve  先だけ: FileContentReader
 ```
 
 *   表で照らせない、判断の要る向き（監査で見る）：
