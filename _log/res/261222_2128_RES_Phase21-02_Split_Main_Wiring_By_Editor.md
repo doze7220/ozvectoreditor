@@ -527,6 +527,14 @@
         *   2章の「開発資料の更新予定」と、各タスクで追記した分を確かめ、反映する。資料冒頭の記載基準に従い、今の形だけを書く（ファイルの責務・決まり・手順はソースのコメントに書き、Phaseの番号・経緯は書かない）。
         *   `import-rules` のブロックが終わりの形のままで、`node tools/check-rules.js` が違反0件であることを確かめる。
         *   作業レポート（本RES）の「4. 詳細作業内容」と「5. 懸念事項」を仕上げる。
+*   [x] タスク16: 通しの監査の指摘を直す
+    *   **監査** : あり
+    *   **対象ファイル** :
+        *   `./js/vector/VectorEditorSetup.js` :（更新・コメントのみ）
+        *   `./PROJECT_ARCHITECTURE.md` :（更新）
+    *   **作業内容** :
+        *   `zoomAtCanvasCenter`・`countProjectCharacters` の型の記述を実体に合わせる。
+        *   開発資料の重複した記述を1か所にし、「再描画・UI同期のきっかけ」のキャラクターエディタの側に起動時の描画を足す。
 
 ## 4. 詳細作業内容
 ※ タスク実行時にそれぞれ記入する。
@@ -650,6 +658,12 @@
     *   `PROJECT_ARCHITECTURE.md` へ「開発資料の更新予定」の全項目を反映した（`import-rules` のブロックは変えていない。「3章の手順の置き場所」「3つの値の行」は予定どおり変えていない）。
     *   実ファイルに合わせた所：2章「再描画・UI同期のきっかけ」は、予定の4つの `wiring/` と `VectorEditorSetup` に加え、キャラクターエディタの側にも `CharacterEditorSetup`（右の列の2つのパネルの描き直し・測り直しの購読を登録している）を足した。`VectorEditorSetup` は起動時の1回の同期だけでなく表示の同期の購読も登録しているので、その両方を書いた。
     *   `main.js` の記述を `grep` で1つずつ見て、残る行（1章の構成図・`edit/` の行・本線・`import-rules`・3章のテストを置かないもの）が今の `main.js` と合うことを確かめた。行末は元のまま（開発資料はCRLF、本RESはLF）。
+
+### タスク16: 通しの監査の指摘を直す
+*   **作業内容** :
+    *   `VectorEditorSetup.js`：`zoomAtCanvasCenter` の型を向き `1|-1` を受ける `(direction: 1|-1) => void` にした。`countProjectCharacters` の型（2か所）を `(number|null)` にし、`null` の意味を添えた。
+    *   `PROJECT_ARCHITECTURE.md`：注入で組み立てることは構成図の `main.js` の行だけに書き、`character/` の行の同じ文を消した。「再描画・UI同期のきっかけ」の `CharacterEditorSetup.js` の括弧書きに、起動時の1回の描画を足した。
+    *   コードの動きと `import-rules` のブロックは変えていない。
 
 ## 5. 懸念事項・要確認ポイント
 *   **タスク1（コメント）**：`js/common/core/CanvasInputRules.js` の `hasCtrlModifier`・`PASTE_OFFSET_STEP`・`WHEEL_ZOOM_STEP` の JSDoc は `main.js` を名指ししている。分けた後の呼び出し元に合わせる直しは、タスク11で見る。ブラウザでは、`Ctrl` での吸い付きの一時無効、当たり判定、複製・貼り付けのずれ（両方のエディタ）を見るのがよい。

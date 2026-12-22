@@ -23,10 +23,10 @@ AIは新規にファイルを作成、あるいはログを記録する際、必
 ├── index.html     # エディタ本体の入口
 ├── sprite-check.html  # スプライト確認用ページの入口
 ├── js/
-│   ├── main.js    # エディタ本体の入口スクリプト（共通の部品の生成・エディタをまたぐつなぎ・起動の順）
+│   ├── main.js    # エディタ本体の入口スクリプト（共通の部品の生成・エディタをまたぐつなぎ（注入で行う）・起動の順）
 │   ├── common/    # 2つ以上のエディタが実際に使うものだけを置く。どのエディタも import しない（型参照も）
 │   ├── vector/    # ベクターエディタだけが使うもの（直下の VectorEditorSetup.js はこのエディタの組み立て）。使ってよいのは自分の中と common/ だけで、ほかのエディタは import しない（型参照も）
-│   ├── character/ # キャラクターエディタだけが使うもの（直下の CharacterEditorSetup.js はこのエディタの組み立て。shapes/ は無い）。使ってよいのは自分の中と common/ だけで、ほかのエディタは import しない（型参照も）。エディタをまたぐ組み立ては main.js が注入で行う
+│   ├── character/ # キャラクターエディタだけが使うもの（直下の CharacterEditorSetup.js はこのエディタの組み立て。shapes/ は無い）。使ってよいのは自分の中と common/ だけで、ほかのエディタは import しない（型参照も）
 │   └── check/     # スプライト確認用ページの起動・ファイルの判定・描画
 ├── asset/
 │   ├── icon/      # WEBアイコン（ブラウザのタブなどに出る4つのPNG）。HTMLの<link>だけが使う。JSからはimportしない
@@ -155,7 +155,7 @@ tools/                 -> js/common/io/      出元だけ: check-ozve  先だけ
 *   スプライトデータ形式の識別子とその版 → `js/common/io/SpriteSerializer.js` だけ
 *   履歴の積み方 → `js/common/core/HistoryManager.js` の `beginEdit`・`commitEdit` だけ
 *   色の文字列の読み書きと受理（16進の形）・色相/彩度/明度との変換・アルファと不透明度の%の換算 → `js/vector/edit/ColorRules.js` だけ（`StylePanelRules` の `toColorInputValue` はこれを呼ぶ入口）
-*   再描画・UI同期のきっかけ → ベクターエディタの側は `js/vector/wiring/` の `VectorViewWiring`（`renderCurrentState`・`renderRulers`・`syncZoomDisplay`）・`ToolSwitchWiring`（`applyMode`・`applyShapeType`）・`OptionBarStyleWiring`・`OptionBarGroupWiring`（各まとまりの `sync*` 関数）と `js/vector/VectorEditorSetup.js`（起動時の1回の同期と、そこで登録する表示の同期の購読）、キャラクターエディタの側は `js/character/wiring/CharacterViewWiring.js` と `js/character/CharacterEditorSetup.js`（そこで登録する右の列のパネルの同期の購読）だけ（例外：`js/common/wiring/`・`js/vector/wiring/`・`js/character/wiring/` の配線のうち表示を同期するものは、担当の表示を同期する購読を持つ）
+*   再描画・UI同期のきっかけ → ベクターエディタの側は `js/vector/wiring/` の `VectorViewWiring`（`renderCurrentState`・`renderRulers`・`syncZoomDisplay`）・`ToolSwitchWiring`（`applyMode`・`applyShapeType`）・`OptionBarStyleWiring`・`OptionBarGroupWiring`（各まとまりの `sync*` 関数）と `js/vector/VectorEditorSetup.js`（起動時の1回の同期と、そこで登録する表示の同期の購読）、キャラクターエディタの側は `js/character/wiring/CharacterViewWiring.js` と `js/character/CharacterEditorSetup.js`（組み立ての中の起動時の1回の描画と、そこで登録する右の列のパネルの同期の購読）だけ（例外：`js/common/wiring/`・`js/vector/wiring/`・`js/character/wiring/` の配線のうち表示を同期するものは、担当の表示を同期する購読を持つ）
 *   線の位置を選べるか（閉じた図形か）を図形の線の位置の値（選べない形は `null`）に表すこと → `js/common/shapes/StrokePosition.js` の `resolveStrokePosition` だけ（`shapes/` の外は図形の `strokePosition` の値を読むだけ）
 *   線の端・角が効くか（開いた線か・角のある図形か）の判定 → `js/common/shapes/StrokeCapJoin.js` の `resolveStrokeCapJoinUse` だけ（`shapes/` の外は図形の共通メソッド `getStrokeCapJoinUse()` の結果を読むだけ）
 *   線を含む外枠の求め方 → `js/common/io/SpriteSerializer.js` の `#computeBounds` だけ（とがった角の先・四角の端の点を求める `js/common/io/StrokeTipGeometry.js` を使うのも `#computeBounds` だけ）

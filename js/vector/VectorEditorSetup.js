@@ -105,7 +105,7 @@ import { DisplayWiring } from './wiring/DisplayWiring.js';
  * @property {import('./edit/UnderlayController.js').UnderlayController} underlayController - 下絵の読み込み先
  * @property {() => boolean} isOtherDragging - ほかのドラッグ中か（真の間は行のドラッグを始めない）
  * @property {(id: string, deleteNode: (nodeId: string) => *) => *} deleteNodeWithCharacters - 中のキャラクターも一緒に消すプロジェクト・フォルダの削除。deleteNodeは一覧のノードを消す関数
- * @property {(projectId: string) => number} countProjectCharacters - プロジェクトのキャラクターの数
+ * @property {(projectId: string) => (number|null)} countProjectCharacters - プロジェクトのキャラクターの数（nullは数えられない間で、確認の文を出さず、消させない）
  * @property {(canvasId: string) => string} describeCanvasUsage - キャンバスの削除の確認の文に足す文
  */
 
@@ -316,7 +316,7 @@ function openDevPanel({ model, canvasLibrary, inputTracker, styleEyedropper, his
  * @property {() => void} renderRulers - 定規の描画
  * @property {() => void} syncZoomDisplay - 倍率の表示の同期
  * @property {() => void} resetViewToCenter - 表示のリセット
- * @property {(factor: number) => *} zoomAtCanvasCenter - キャンバスの中心を基準にした拡大縮小
+ * @property {(direction: 1|-1) => void} zoomAtCanvasCenter - キャンバスの中心基準で1刻み拡大・縮小する
  */
 
 /**
@@ -326,7 +326,7 @@ function openDevPanel({ model, canvasLibrary, inputTracker, styleEyedropper, his
  * @property {import('../common/edit/CanvasFileOperations.js').CanvasFileOperations} canvasFileOperations - ファイル操作
  * @property {{toggleBackground: () => boolean, toggleGrid: () => boolean, toggleFloatWindows: () => boolean}} displayShortcutActions - 両方のエディタで使う表示の切り替え
  * @property {(id: string, deleteNode: (nodeId: string) => *) => *} deleteNodeWithCharacters - 中のキャラクターも一緒に消すプロジェクト・フォルダの削除
- * @property {(projectId: string) => number} countProjectCharacters - プロジェクトのキャラクターの数
+ * @property {(projectId: string) => (number|null)} countProjectCharacters - プロジェクトのキャラクターの数（nullは数えられない間で、確認の文を出さず、消させない）
  * @property {(canvasId: string) => string} describeCanvasUsage - キャンバスの削除の確認の文に足す文
  * @property {() => *} eraseSavedData - 保存データをすべて消去する
  */
