@@ -1,5 +1,5 @@
 /**
- * 責務: 書き出したJS（source入り）・作業ファイル・sourceの無いJSの開く・インポートと、開いた後の出力（JS）が、CanvasFileOperationsの手順として`source`から全部戻り、`source`入りで書き出されることを検証する。
+ * 責務: 書き出したJS（source入り）・sourceの無いJSの開く・インポートと、開いた後の出力（JS）が、CanvasFileOperationsの手順として`source`から全部戻り、`source`入りで書き出されることを検証する。
  * 実物のVectorModel・ShapeInserter・HistoryManager・SnapshotAdapterを組み合わせ、ダウンロード・キャンバス管理だけ偽物にする。公開APIだけを通す。
  */
 import { describe, it } from 'node:test';
@@ -275,9 +275,9 @@ describe('CanvasFileOperations: 開いたキャンバスからの出力（JS）�
         assertExportKeepsSource(await openedSetup(text, 'old.js'));
     });
 
-    it('作業ファイルを開いて出力（JS）しても、sourceがあり、開いたモデルの作業データと等しい', async (t) => {
+    it('source入りのJSを開いて出力（JS）しても、sourceがあり、開いたモデルの作業データと等しい', async (t) => {
         silenceWarn(t);
-        const text = DocumentSerializer.serializeToString(sourceItems());
-        assertExportKeepsSource(await openedSetup(text, 'w.ozve.json'));
+        const text = exportedSource().text;
+        assertExportKeepsSource(await openedSetup(text, 'w.js'));
     });
 });

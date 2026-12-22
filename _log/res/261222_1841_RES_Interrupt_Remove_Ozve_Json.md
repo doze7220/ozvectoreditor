@@ -53,7 +53,7 @@
 *   import の表・責務の持ち主は変わらない。
 
 ## 3. タスクリスト
-*   [ ] タスク1: 開く・インポート・ドロップのテストの入力を、`source` 入りのスプライトのJSに替える
+*   [x] タスク1: 開く・インポート・ドロップのテストの入力を、`source` 入りのスプライトのJSに替える
     *   **監査** : あり（テストの入力の置き換え。確かめる中身が減っていないかを見る）
     *   **対象ファイル** :
         *   `./test/edit/CanvasFileOperations.test.js` : 更新
@@ -162,7 +162,12 @@
 
 ### タスク1: 開く・インポート・ドロップのテストの入力を、`source` 入りのスプライトのJSに替える
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `test/edit/CanvasFileOperations` の6ファイル（`.test`・`.drop`・`.items`・`.conflict`・`.character`・`.source`）の入力を、`source` 入りのスプライトのJSに替えた。`js/` は変えていない。組み立ての補助関数は各ファイルの中に置いた。行末は各ファイルの元のまま。
+    *   `.test`：読み込み不可の「JSONとして解析できない」を「スプライトのデータを取り出せない（ただのテキスト）」と「埋め込まれたデータがJSONとして解析できない」の2件に分けた。「開く／インポート（スプライトのJS）」の期待値は `DocumentSerializer.deserialize`・`serialize` と書き下した通知の値で作る。件数は同じ。
+    *   `.items`：「出力（JS）→開く／インポート」の2件は、入力の表から `n.json` の行を除いた。残る `n.js` の入力は、同じファイルの「今までのJS（source入り）→開く・インポートも同じ」と重なる。
+    *   `.conflict`：`hero.ozve.json` を `Hero.js` に、`hero.ozve`・`hero.ozve 2` を `Hero`・`Hero 2` にした。
+    *   `node --test`：8175件すべて合格（変更前は8173件）。増えた2件は、読み込み不可の表が6件から7件になり、開く・インポートの両方で使われるため。`node tools/check-rules.js` は違反0件（終了コード0）。
+    *   `.test` に残る `ship.json` の4件は、計画どおり変えていない。
 
 ### タスク2: 作業データのJSONの読み込みと、`.json`・`.ozve.json` の拡張子の受け入れをやめる
 *   **作業内容** :
@@ -188,3 +193,4 @@
 * **`test/io/FileContentReader.guide.test.js` を消すことで無くなる確かめ**は、資料の例が読めることだけである。作業データの読み書きと版の移行は `test/io/DocumentSerializer.*.test.js` が確かめている。
 * **【関係する範囲】の外で読んだ範囲**：テストの置き換えの要否と、変更の影響を受ける使い手を確かめるため、`js/check/SpriteCheckInspector.js`（確認用ページのJSONの見分け。`FileContentReader` を使わないので変えない）、`js/edit/CanvasDropImporter.js`・`js/edit/CharacterImporter.js` の呼び出しの行、`test/` の検索結果を見た。
 * **画面で確かめること**（発注者のテストプレイ）：ファイルを選ぶ画面に初めは `.js` だけが出ること、`.ozve.json` を落としたときの一覧の小窓、メニューの説明の文。`nosource.js` は、実装セッションが作って渡すか、作り方を示す。
+* **タスク1の注意点**：`CanvasFileOperations.drop.test.js` の `readFile` の「解析できない」の入力 `not json` は変えていない。タスク2の後は「JSONの解析の失敗」ではなく「スプライトのデータを取り出せない」の確かめになる。埋め込まれたデータが解析できない場合の確かめは `CanvasFileOperations.test.js` にある。

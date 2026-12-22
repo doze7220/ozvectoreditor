@@ -158,23 +158,22 @@ function shapeElement(id) {
 }
 
 /**
- * 作業データのJSON文字列を`shapes`の配列から作る。
+ * `source.shapes` を要素の配列で差し替えた、スプライトのJSのテキストを作る。
  * @param {object[]} shapes - 最上位の要素の配列
- * @returns {string} JSON文字列
+ * @returns {string} JSのテキスト
  */
 function textOf(shapes) {
-    return JSON.stringify({ ...DocumentSerializer.serialize([]), shapes });
+    return CodeExporter.toModuleText({ ...SpriteSerializer.serialize([]), source: { ...DocumentSerializer.serialize([]), shapes } });
 }
 
 describe('CanvasFileOperations: 入れ子の出力→開く・インポート', () => {
-    it('出力（JS）・作業ファイル→開く: 入れ子・名前・表示・ロックが保たれる', async (t) => {
+    it('出力（JS）→開く: 入れ子・名前・表示・ロックが保たれる', async (t) => {
         silenceWarn(t);
         const h = setup();
         h.ops.exportSprite();
         assert.equal(h.downloads.length, 1);
         const inputs = [
-            { name: 'n.js', text: h.downloads[0].text },
-            { name: 'n.json', text: DocumentSerializer.serializeToString(h.model.getItems()) }
+            { name: 'n.js', text: h.downloads[0].text }
         ];
         for (const input of inputs) {
             h.opened.length = 0;
@@ -186,13 +185,12 @@ describe('CanvasFileOperations: 入れ子の出力→開く・インポート', 
         }
     });
 
-    it('出力（JS）・作業ファイル→インポート: 入れ子ごと追加され名前・表示・ロックが保たれる', async (t) => {
+    it('出力（JS）→インポート: 入れ子ごと追加され名前・表示・ロックが保たれる', async (t) => {
         silenceWarn(t);
         const h = setup();
         h.ops.exportSprite();
         const inputs = [
-            { name: 'n.js', text: h.downloads[0].text },
-            { name: 'n.json', text: DocumentSerializer.serializeToString(h.model.getItems()) }
+            { name: 'n.js', text: h.downloads[0].text }
         ];
         for (const input of inputs) {
             const h2 = setup();
@@ -251,7 +249,7 @@ describe('CanvasFileOperations: フォルダだけ・不備のあるファイル
     it('フォルダだけのファイル: 開く＝フォルダごと開く・通知なし', async (t) => {
         silenceWarn(t);
         const h = setup();
-        const result = await h.ops.openFile({ name: 'f.json', text: textOf([emptyGroup]) });
+        const result = await h.ops.openFile({ name: 'f.js', text: textOf([emptyGroup]) });
         assert.equal(result, true);
         assert.equal(h.opened.length, 1);
         assert.equal(h.opened[0].items.length, 1);
@@ -263,9 +261,9 @@ describe('CanvasFileOperations: フォルダだけ・不備のあるファイル
         silenceWarn(t);
         const h = setup();
         const before = shapesJson(h.model.getItems());
-        const result = await h.ops.importFile({ name: 'f.json', text: textOf([emptyGroup]) });
+        const result = await h.ops.importFile({ name: 'f.js', text: textOf([emptyGroup]) });
         assert.equal(result, false);
-        assert.deepStrictEqual(h.ops.getState().fileNotice, { kind: 'noShapes', fileName: 'f.json', skippedCount: 0 });
+        assert.deepStrictEqual(h.ops.getState().fileNotice, { kind: 'noShapes', fileName: 'f.js', skippedCount: 0 });
         assert.equal(shapesJson(h.model.getItems()), before);
         assert.equal(h.history.canUndo(), false);
     });
@@ -278,10 +276,10 @@ describe('CanvasFileOperations: フォルダだけ・不備のあるファイル
             type: 'group', id: 'group-7', name: '', visible: true, locked: false,
             children: [shapeElement('shape-1'), { type: 'triangle', id: 'x', points: [] }]
         };
-        const result = await h.ops.openFile({ name: 'p.json', text: textOf([badGroup, nested, shapeElement('shape-2')]) });
+        const result = await h.ops.openFile({ name: 'p.js', text: textOf([badGroup, nested, shapeElement('shape-2')]) });
         assert.equal(result, true);
         assert.equal(h.opened[0].items.length, 2);
-        assert.deepStrictEqual(h.ops.getState().fileNotice, { kind: 'partialRead', fileName: 'p.json', skippedCount: 2 });
+        assert.deepStrictEqual(h.ops.getState().fileNotice, { kind: 'partialRead', fileName: 'p.js', skippedCount: 2 });
     });
 
     it('図形がすべて読めないフォルダ: readFailed・キャンバスを作らない', async (t) => {
@@ -292,9 +290,9 @@ describe('CanvasFileOperations: フォルダだけ・不備のあるファイル
             type: 'group', id: 'group-7', name: '', visible: true, locked: false,
             children: [{ type: 'triangle', id: 'x', points: [] }]
         };
-        const result = await h.ops.openFile({ name: 'b.json', text: textOf([badGroup, nested]) });
+        const result = await h.ops.openFile({ name: 'b.js', text: textOf([badGroup, nested]) });
         assert.equal(result, false);
         assert.equal(h.opened.length, 0);
-        assert.deepStrictEqual(h.ops.getState().fileNotice, { kind: 'readFailed', fileName: 'b.json', skippedCount: 0 });
+        assert.deepStrictEqual(h.ops.getState().fileNotice, { kind: 'readFailed', fileName: 'b.js', skippedCount: 0 });
     });
 });

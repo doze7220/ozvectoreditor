@@ -1,5 +1,5 @@
 /**
- * 責務: CanvasFileOperationsの開く（ファイル）・インポートでの読み込み結果の分類（作業データファイル・スプライトのJS。スプライトのJSONは読み込み不可）（読み込み不可・空・一部・全部）と通知を、
+ * 責務: CanvasFileOperationsの開く（ファイル）・インポートでの読み込み結果の分類（スプライトのJS。スプライトのJSONは読み込み不可）（読み込み不可・空・一部・全部）と通知を、
  * 注入する依存の偽物と公開APIのみを通して検証する。
  */
 import { describe, it } from 'node:test';
@@ -182,12 +182,21 @@ function makeBadShapeData() {
 }
 
 /**
- * 作業データの shapes を図形データの配列で差し替えた JSON 文字列を作る。
+ * `source` を差し替えたスプライトのJSのテキストを作る。
+ * @param {object} source - `source` に入れる値
+ * @returns {string} JSのテキスト
+ */
+function makeTextWithSource(source) {
+    return CodeExporter.toModuleText({ ...SpriteSerializer.serialize([]), source });
+}
+
+/**
+ * `source.shapes` を図形データの配列で差し替えた、スプライトのJSのテキストを作る。
  * @param {object[]} shapesData - 図形データの配列
- * @returns {string} JSON 文字列
+ * @returns {string} JSのテキスト
  */
 function makeTextWithShapesData(shapesData) {
-    return JSON.stringify({ ...DocumentSerializer.serialize([]), shapes: shapesData });
+    return makeTextWithSource({ ...DocumentSerializer.serialize([]), shapes: shapesData });
 }
 
 /**
@@ -207,13 +216,16 @@ function notice(kind, fileName, skippedCount) {
  */
 function unreadableCases() {
     const base = DocumentSerializer.serialize([]);
+    const moduleText = makeTextWithSource(base);
+    const brokenText = moduleText.replace(CodeExporter.extractSpriteDataText(moduleText), '{broken');
     return [
-        { label: 'ファイルを読み取れない', make: () => makeUnreadableFile('a.json') },
-        { label: 'JSONとして解析できない', make: () => makeFile('a.json', 'not json') },
-        { label: 'formatが違う', make: () => makeFile('a.json', JSON.stringify({ ...base, format: 'other-format' })) },
-        { label: '版が0', make: () => makeFile('a.json', JSON.stringify({ ...base, version: 0 })) },
-        { label: '現行版より大きい版', make: () => makeFile('a.json', JSON.stringify({ ...base, version: base.version + 1 })) },
-        { label: '図形がすべて読めない', make: () => makeFile('a.json', makeTextWithShapesData([makeBadShapeData(), makeBadShapeData()])) },
+        { label: 'ファイルを読み取れない', make: () => makeUnreadableFile('a.js') },
+        { label: 'スプライトのデータを取り出せない（ただのテキスト）', make: () => makeFile('a.js', 'not json') },
+        { label: '埋め込まれたデータがJSONとして解析できない', make: () => makeFile('a.js', brokenText) },
+        { label: 'formatが違う', make: () => makeFile('a.js', makeTextWithSource({ ...base, format: 'other-format' })) },
+        { label: '版が0', make: () => makeFile('a.js', makeTextWithSource({ ...base, version: 0 })) },
+        { label: '現行版より大きい版', make: () => makeFile('a.js', makeTextWithSource({ ...base, version: base.version + 1 })) },
+        { label: '図形がすべて読めない', make: () => makeFile('a.js', makeTextWithShapesData([makeBadShapeData(), makeBadShapeData()])) },
     ];
 }
 
@@ -225,17 +237,17 @@ describe('CanvasFileOperations: 開く（ファイル）', () => {
             const result = await h.ops.openFile(make());
             assert.equal(result, false);
             assert.equal(h.createCalls.length, 0);
-            assert.deepStrictEqual(h.ops.getState().fileNotice, notice('readFailed', 'a.json', 0));
+            assert.deepStrictEqual(h.ops.getState().fileNotice, notice('readFailed', 'a.js', 0));
         });
     }
 
     it('図形0個の正しいファイル: true・空のキャンバスを1回作る・通知なし', async (t) => {
         silenceWarn(t);
         const h = createHarness();
-        const result = await h.ops.openFile(makeFile('empty.json', DocumentSerializer.serializeToString([])));
+        const result = await h.ops.openFile(makeFile('empty.js', makeTextWithShapesData([])));
         assert.equal(result, true);
         assert.equal(h.createCalls.length, 1);
-        assert.equal(h.createCalls[0].name, h.fileIO.toCanvasName('empty.json'));
+        assert.equal(h.createCalls[0].name, h.fileIO.toCanvasName('empty.js'));
         assert.deepStrictEqual(h.createCalls[0].shapes, []);
         assert.equal(h.ops.getState().fileNotice, null);
     });
@@ -245,22 +257,22 @@ describe('CanvasFileOperations: 開く（ファイル）', () => {
         const h = createHarness();
         const good = makeShapes().slice(0, 2).map((shape) => shape.toJSON());
         const text = makeTextWithShapesData([good[0], makeBadShapeData(), good[1]]);
-        const result = await h.ops.openFile(makeFile('part.json', text));
+        const result = await h.ops.openFile(makeFile('part.js', text));
         assert.equal(result, true);
         assert.equal(h.createCalls.length, 1);
-        assert.equal(h.createCalls[0].name, h.fileIO.toCanvasName('part.json'));
+        assert.equal(h.createCalls[0].name, h.fileIO.toCanvasName('part.js'));
         assert.deepStrictEqual(h.createCalls[0].shapes.map((shape) => shape.toJSON()), good);
-        assert.deepStrictEqual(h.ops.getState().fileNotice, notice('partialRead', 'part.json', 1));
+        assert.deepStrictEqual(h.ops.getState().fileNotice, notice('partialRead', 'part.js', 1));
     });
 
     it('すべて読めた（5種の図形）: true・並びも含め一致・通知なし', async (t) => {
         silenceWarn(t);
         const h = createHarness();
         const shapes = makeShapes();
-        const result = await h.ops.openFile(makeFile('all.json', DocumentSerializer.serializeToString(shapes)));
+        const result = await h.ops.openFile(makeFile('all.js', makeTextWithSource(DocumentSerializer.serialize(shapes))));
         assert.equal(result, true);
         assert.equal(h.createCalls.length, 1);
-        assert.equal(h.createCalls[0].name, h.fileIO.toCanvasName('all.json'));
+        assert.equal(h.createCalls[0].name, h.fileIO.toCanvasName('all.js'));
         assert.deepStrictEqual(
             h.createCalls[0].shapes.map((shape) => shape.toJSON()),
             shapes.map((shape) => shape.toJSON())
@@ -277,17 +289,17 @@ describe('CanvasFileOperations: インポート', () => {
             const result = await h.ops.importFile(make());
             assert.equal(result, false);
             assert.deepStrictEqual(h.calls, []);
-            assert.deepStrictEqual(h.ops.getState().fileNotice, notice('readFailed', 'a.json', 0));
+            assert.deepStrictEqual(h.ops.getState().fileNotice, notice('readFailed', 'a.js', 0));
         });
     }
 
     it('図形0個の正しいファイル: false・prepareInsert/insertDocumentを呼ばない・noShapes', async (t) => {
         silenceWarn(t);
         const h = createHarness();
-        const result = await h.ops.importFile(makeFile('empty.json', DocumentSerializer.serializeToString([])));
+        const result = await h.ops.importFile(makeFile('empty.js', makeTextWithShapesData([])));
         assert.equal(result, false);
         assert.deepStrictEqual(h.calls, []);
-        assert.deepStrictEqual(h.ops.getState().fileNotice, notice('noShapes', 'empty.json', 0));
+        assert.deepStrictEqual(h.ops.getState().fileNotice, notice('noShapes', 'empty.js', 0));
     });
 
     it('一部の図形が読めない: true・prepareInsert→insertDocument・読めた図形のみ・partialRead（1件）', async (t) => {
@@ -296,7 +308,7 @@ describe('CanvasFileOperations: インポート', () => {
         const good = makeShapes().slice(0, 2).map((shape) => shape.toJSON());
         const goodNames = ['直線 1', 'パス 1'];
         const text = makeTextWithShapesData([good[0], makeBadShapeData(), good[1]]);
-        const result = await h.ops.importFile(makeFile('part.json', text));
+        const result = await h.ops.importFile(makeFile('part.js', text));
         assert.equal(result, true);
         assert.deepStrictEqual(h.calls, ['prepareInsert', 'insertDocument']);
         assert.equal(h.insertCalls.length, 1);
@@ -306,14 +318,14 @@ describe('CanvasFileOperations: インポート', () => {
         );
         assert.equal(h.insertCalls[0].dx, 0);
         assert.equal(h.insertCalls[0].dy, 0);
-        assert.deepStrictEqual(h.ops.getState().fileNotice, notice('partialRead', 'part.json', 1));
+        assert.deepStrictEqual(h.ops.getState().fileNotice, notice('partialRead', 'part.js', 1));
     });
 
     it('すべて読めた（5種の図形）: true・prepareInsert→insertDocument・5図形一致・通知なし', async (t) => {
         silenceWarn(t);
         const h = createHarness();
         const shapes = makeShapes();
-        const result = await h.ops.importFile(makeFile('all.json', DocumentSerializer.serializeToString(shapes)));
+        const result = await h.ops.importFile(makeFile('all.js', makeTextWithSource(DocumentSerializer.serialize(shapes))));
         assert.equal(result, true);
         assert.deepStrictEqual(h.calls, ['prepareInsert', 'insertDocument']);
         assert.equal(h.insertCalls.length, 1);
@@ -381,33 +393,23 @@ describe('CanvasFileOperations: 開く（スプライトのJS）', () => {
         { label: '図形0個', shapes: [], shapesData: null, kind: 'empty' },
     ];
     for (const { label, shapes, shapesData, kind } of cases) {
-        for (const spriteCase of spriteFileCases(
-            shapesData === 'partial'
-                ? makeSpriteDataWithSourceShapes(shapes, [shapes[0].toJSON(), makeBadShapeData(), shapes[1].toJSON()])
-                : withSource(shapes)
-        )) {
-            it(`${label}（${spriteCase.label}）: 作業データファイルと同じ図形・同じ通知・名前はtoCanvasName`, async (t) => {
+        const spriteData = shapesData === 'partial'
+            ? makeSpriteDataWithSourceShapes(shapes, [shapes[0].toJSON(), makeBadShapeData(), shapes[1].toJSON()])
+            : withSource(shapes);
+        for (const spriteCase of spriteFileCases(spriteData)) {
+            it(`${label}（${spriteCase.label}）: sourceの図形・通知・名前はtoCanvasName`, async (t) => {
                 silenceWarn(t);
-                const workText = shapesData === 'partial'
-                    ? makeTextWithShapesData([shapes[0].toJSON(), makeBadShapeData(), shapes[1].toJSON()])
-                    : DocumentSerializer.serializeToString(shapes);
-                const expected = createHarness();
-                const expectedResult = await expected.ops.openFile(makeFile('work.json', workText));
+                const expectedShapes = DocumentSerializer.deserialize(spriteData.source).shapes.map((shape) => shape.toJSON());
                 const h = createHarness();
                 const result = await h.ops.openFile(spriteCase.make('ship.js'));
-                assert.equal(result, expectedResult);
+                assert.equal(result, true);
                 assert.equal(h.createCalls.length, 1);
                 assert.equal(h.createCalls[0].name, h.fileIO.toCanvasName('ship.js'));
-                assert.deepStrictEqual(
-                    h.createCalls[0].shapes.map((shape) => shape.toJSON()),
-                    expected.createCalls[0].shapes.map((shape) => shape.toJSON())
-                );
-                const expectedNotice = expected.ops.getState().fileNotice;
+                assert.deepStrictEqual(h.createCalls[0].shapes.map((shape) => shape.toJSON()), expectedShapes);
                 assert.deepStrictEqual(
                     h.ops.getState().fileNotice,
-                    expectedNotice === null ? null : { ...expectedNotice, fileName: 'ship.js' }
+                    kind === 'partial' ? notice('partialRead', 'ship.js', 1) : null
                 );
-                assert.equal(h.ops.getState().fileNotice?.kind ?? null, kind === 'partial' ? 'partialRead' : null);
             });
         }
     }
@@ -437,32 +439,29 @@ describe('CanvasFileOperations: 開く（スプライトのJS）', () => {
 
 describe('CanvasFileOperations: インポート（スプライトのJS）', () => {
     const cases = [
-        { label: '全部', shapes: makeShapes(), spriteData: withSource(makeShapes()), workShapesData: makeShapes().map((s) => s.toJSON()) },
-        { label: '一部', shapes: makeShapes().slice(0, 2), spriteData: makeSpriteDataWithSourceShapes(makeShapes().slice(0, 2), [makeShapes()[0].toJSON(), makeBadShapeData(), makeShapes()[1].toJSON()]), workShapesData: 'partial' },
-        { label: '図形0個', shapes: [], spriteData: withSource([]), workShapesData: [] },
+        { label: '全部', spriteData: withSource(makeShapes()), kind: 'all' },
+        { label: '一部', spriteData: makeSpriteDataWithSourceShapes(makeShapes().slice(0, 2), [makeShapes()[0].toJSON(), makeBadShapeData(), makeShapes()[1].toJSON()]), kind: 'partial' },
+        { label: '図形0個', spriteData: withSource([]), kind: 'empty' },
     ];
-    for (const { label, shapes, spriteData, workShapesData } of cases) {
+    for (const { label, spriteData, kind } of cases) {
         for (const spriteCase of spriteFileCases(spriteData)) {
-            it(`${label}（${spriteCase.label}）: 作業データファイルと同じ呼び出し・同じshapes・同じ通知`, async (t) => {
+            it(`${label}（${spriteCase.label}）: sourceの図形の呼び出し・shapes・通知`, async (t) => {
                 silenceWarn(t);
-                const workText = workShapesData === 'partial'
-                    ? makeTextWithShapesData([shapes[0].toJSON(), makeBadShapeData(), shapes[1].toJSON()])
-                    : makeTextWithShapesData(workShapesData);
-                const expected = createHarness();
-                const expectedResult = await expected.ops.importFile(makeFile('work.json', workText));
+                const expectedShapes = DocumentSerializer.serialize(DocumentSerializer.deserialize(spriteData.source).items).shapes;
                 const h = createHarness();
                 const result = await h.ops.importFile(spriteCase.make('ship.js'));
-                assert.equal(result, expectedResult);
-                assert.deepStrictEqual(h.calls, expected.calls);
+                assert.equal(result, kind !== 'empty');
+                assert.deepStrictEqual(h.calls, kind === 'empty' ? [] : ['prepareInsert', 'insertDocument']);
                 assert.deepStrictEqual(
                     h.insertCalls.map((call) => ({ shapes: call.documentData.shapes, dx: call.dx, dy: call.dy })),
-                    expected.insertCalls.map((call) => ({ shapes: call.documentData.shapes, dx: call.dx, dy: call.dy }))
+                    kind === 'empty' ? [] : [{ shapes: expectedShapes, dx: 0, dy: 0 }]
                 );
-                const expectedNotice = expected.ops.getState().fileNotice;
-                assert.deepStrictEqual(
-                    h.ops.getState().fileNotice,
-                    expectedNotice === null ? null : { ...expectedNotice, fileName: 'ship.js' }
-                );
+                const expectedNotices = {
+                    all: null,
+                    partial: notice('partialRead', 'ship.js', 1),
+                    empty: notice('noShapes', 'ship.js', 0),
+                };
+                assert.deepStrictEqual(h.ops.getState().fileNotice, expectedNotices[kind]);
             });
         }
     }

@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 import { CanvasFileOperations } from '../../js/edit/CanvasFileOperations.js';
 import { DocumentSerializer } from '../../js/io/DocumentSerializer.js';
 import { CharacterModuleExporter } from '../../js/io/CharacterModuleExporter.js';
+import { SpriteSerializer } from '../../js/io/SpriteSerializer.js';
+import { CodeExporter } from '../../js/io/CodeExporter.js';
 import { Line } from '../../js/shapes/Line.js';
 
 /**
@@ -31,12 +33,12 @@ function makeLine(id) {
 }
 
 /**
- * 作業データの shapes を図形データの配列で差し替えた JSON 文字列を作る。
+ * `source.shapes` を図形データの配列で差し替えた、スプライトのJSのテキストを作る。
  * @param {object[]} shapesData - 図形データの配列
- * @returns {string} JSON 文字列
+ * @returns {string} JSのテキスト
  */
 function makeText(shapesData) {
-    return JSON.stringify({ ...DocumentSerializer.serialize([]), shapes: shapesData });
+    return CodeExporter.toModuleText({ ...SpriteSerializer.serialize([]), source: { ...DocumentSerializer.serialize([]), shapes: shapesData } });
 }
 
 /**
@@ -206,9 +208,9 @@ describe('CanvasFileOperations.importDrop: 渡す readFile', () => {
         const h = createHarness();
         const { readFile } = await captureRequest(h);
         const cases = [
-            { name: 'a.json', readError: new Error('read failed') },
-            { name: 'a.json', text: 'not json' },
-            { name: 'a.json', text: makeText([makeBadShapeData(), makeBadShapeData()]) },
+            { name: 'a.js', readError: new Error('read failed') },
+            { name: 'a.js', text: 'not json' },
+            { name: 'a.js', text: makeText([makeBadShapeData(), makeBadShapeData()]) },
         ];
         for (const file of cases) {
             assert.deepStrictEqual(await readFile(file), { kind: 'unreadable', skippedCount: 0, items: [] });
@@ -218,7 +220,7 @@ describe('CanvasFileOperations.importDrop: 渡す readFile', () => {
     it('図形0個は empty', async () => {
         const h = createHarness();
         const { readFile } = await captureRequest(h);
-        const outcome = await readFile({ name: 'a.json', text: DocumentSerializer.serializeToString([]) });
+        const outcome = await readFile({ name: 'a.js', text: makeText([]) });
         assert.equal(outcome.kind, 'empty');
         assert.equal(outcome.skippedCount, 0);
         assert.deepStrictEqual(outcome.items, []);
@@ -228,11 +230,11 @@ describe('CanvasFileOperations.importDrop: 渡す readFile', () => {
         const h = createHarness();
         const { readFile } = await captureRequest(h);
         const goodData = DocumentSerializer.serialize([makeLine('s1')]).shapes[0];
-        const partial = await readFile({ name: 'p.json', text: makeText([goodData, makeBadShapeData(), makeBadShapeData()]) });
+        const partial = await readFile({ name: 'p.js', text: makeText([goodData, makeBadShapeData(), makeBadShapeData()]) });
         assert.equal(partial.kind, 'partial');
         assert.equal(partial.skippedCount, 2);
         assert.equal(partial.items.length, 1);
-        const all = await readFile({ name: 'q.json', text: makeText([goodData]) });
+        const all = await readFile({ name: 'q.js', text: makeText([goodData]) });
         assert.equal(all.kind, 'all');
         assert.equal(all.skippedCount, 0);
         assert.equal(all.items.length, 1);
@@ -242,7 +244,7 @@ describe('CanvasFileOperations.importDrop: 渡す readFile', () => {
         silenceWarn(t);
         const h = createHarness();
         const { readFile } = await captureRequest(h);
-        await readFile({ name: 'a.json', text: 'not json' });
+        await readFile({ name: 'a.js', text: 'not json' });
         assert.equal(h.ops.getState().fileNotice, null);
     });
 });
@@ -252,7 +254,7 @@ describe('CanvasFileOperations.importDrop: 渡す importItems', () => {
         const h = createHarness();
         const { importItems, readFile } = await captureRequest(h);
         const goodData = DocumentSerializer.serialize([makeLine('s1')]).shapes[0];
-        const { items } = await readFile({ name: 'q.json', text: makeText([goodData]) });
+        const { items } = await readFile({ name: 'q.js', text: makeText([goodData]) });
         h.calls.length = 0;
         const outcome = importItems(items);
         assert.deepStrictEqual(outcome, { inserted: true, skippedCount: 2 });

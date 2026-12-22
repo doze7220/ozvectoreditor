@@ -29,8 +29,8 @@ const NEWER_TEXT = (() => {
     return CHARACTER_TEXT.replace(json, JSON.stringify(data));
 })();
 
-/** キャンバスの作業データファイルの中身。 */
-const CANVAS_TEXT = JSON.stringify(DocumentSerializer.serialize([new Line(0, 0, 10, 10, '#000000', 2)]));
+/** キャンバスの`source`入りのスプライトのJSの中身。 */
+const CANVAS_TEXT = CodeExporter.toModuleText({ ...SpriteSerializer.serialize([]), source: DocumentSerializer.serialize([new Line(0, 0, 10, 10, '#000000', 2)]) });
 
 /** 本アプリが書き出したスプライトのJSの中身。 */
 const SPRITE_TEXT = CodeExporter.toModuleText(SpriteSerializer.serialize([new Line(0, 0, 10, 10, '#000000', 2)]));
@@ -159,7 +159,7 @@ describe('CanvasFileOperations 開く（ファイル）のキャラクターフ�
 
     it('キャンバスのファイルを開いても今までどおり（キャンバスを作り、口は呼ばない）', async () => {
         const { ops, log } = createHarness();
-        assert.equal(await ops.openFile({ name: 'a.ozve.json', text: CANVAS_TEXT }), true);
+        assert.equal(await ops.openFile({ name: 'a.js', text: CANVAS_TEXT }), true);
         assert.equal(log.created.length, 1);
         assert.equal(log.opened.length, 0);
     });
@@ -207,7 +207,7 @@ describe('CanvasFileOperations インポートのキャラクターファイル'
 
     it('キャンバスのファイルのインポートは今までと同じ', async () => {
         const { ops, log } = createHarness();
-        assert.equal(await ops.importFile({ name: 'a.ozve.json', text: CANVAS_TEXT }), true);
+        assert.equal(await ops.importFile({ name: 'a.js', text: CANVAS_TEXT }), true);
         assert.equal(log.inserted, 1);
         assert.equal(ops.getState().fileNotice, null);
     });
