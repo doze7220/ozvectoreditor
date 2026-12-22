@@ -364,7 +364,7 @@
         *   `CanvasInputRules.test.js` に、`hasCtrlModifier`（`ctrlKey`・`metaKey`・どちらも無し）と、2つの定数の値のテストを足す。
         *   コメントは、定義の場所の名前だけを直す（`CharacterInputTracker` の「状態を持つクラスにあるので注入で受ける」は、注入で受けている事実だけに直す）。
         *   JSDoc の漏れを確かめ、「4. 詳細作業内容」を書く。
-*   [ ] タスク2: キャラクターエディタのキーとメニューを組み立てのファイルへ移す
+*   [x] タスク2: キャラクターエディタのキーとメニューを組み立てのファイルへ移す
     *   **監査** : あり（`main.js` から動かす。自動テストが無い）
     *   **対象ファイル** :
         *   `./js/character/CharacterEditorSetup.js` :（新規）
@@ -541,7 +541,13 @@
 
 ### タスク2: キャラクターエディタのキーとメニューを組み立てのファイルへ移す
 *   **作業内容** :
-    *   （未着手）
+    *   `js/character/CharacterEditorSetup.js` を新規に作り、`main.js` のキャラクターエディタのキー・メニュー・`KeyboardShortcuts` を `connectCharacterCommands(deps)`（export。戻り値は `{ isDragging }`）へ移した。`savedDataEraser.eraseAll()` は `eraseSavedData` で受ける。
+    *   `main.js` は、移した所（`EditorModeWiring` の前）で呼び、`canSwitch` の `isCharacterDragging` に戻り値を使う。`PART_FLIP_AXIS`・`CharacterMenuItemRules` の import を消した。
+    *   `main.js` の `shortcutActions` の直前に `displayShortcutActions` を置き、背景・グリッド・パネルを隠すの3つの文とコメントを移した。`shortcutActions` の同じ3つのキーはその関数を指す。
+    *   移したコメントは、移した先の形に直した（共用の3つの出どころ、`isDragging` の渡し先、ベクターエディタの側の指し方）。
+    *   `PROJECT_ARCHITECTURE.md` の `import-rules` に、`js/main.js -> js/character/` の行と `js/character/ ->` の2行を足した。
+    *   確認：`node --test` は8,167件すべて合格、`node tools/check-rules.js` は違反0件、`node --check` は両ファイルとも通る。
+    *   表2との見比べ：呼ぶ位置が同じで中の順も変えていないので、2-1の `canvasFileOperations`・`characterFileOperations`・`characterPartEditor`・`characterPartSelection`・`characterHistoryManager` の購読のうちメニューの分、2-2の `document` の `keydown`（ベクターの `KeyboardShortcuts` → `AltKeyGuard` → `CharacterInputTracker` → キャラクターの `KeyboardShortcuts`）は今と同じ。
 
 ### タスク3: キャラクターエディタの残りを組み立てのファイルへ移す
 *   **作業内容** :
@@ -602,5 +608,7 @@
 *   **REQに無い作業を足した（発注者が認めた。2026-12-22）**：`main.js` を名指しするソースのコメントの直し（タスク11〜13）を、今回の作業に含める。`js/` に250行あり、その多くが今回の移動で事実と違うようになる。コードは変えない。
 *   **タスク3・9の大きさ**：タスク3は約310行、タスク9は約300行（コメントを含む）を動かす。目安の400行以内だが、購読の数が多い。
 *   **自動テストで確かめられない**：動かす物はどれも `node --test` を通らない。`node --check` と `check-rules.js` では、未定義の名前・起動時の例外（宣言の前の参照）を見つけられない。タスク2〜10の後は、可能ならブラウザで1回開き、コンソールにエラーが無いことを確かめるのがよい。通しのテストプレイはREQの一覧のとおり。特に見る所：`?dev` の復元、スポイトの待ち受け中の押し込み、下絵の付いたキャンバスへの切り替え、色の小窓と小パネルを開いているときの `Esc`、書き出していない変更があるときの全消去の確認。
+*   **タスク2（目視確認）**：ブラウザでは、コンソールにエラーが無いこと、両方のエディタの背景・グリッド・パネルを隠すのキー、キャラクターエディタのキー（`Esc`・複製・削除・重なり順・矢印）とメニュー（保存データをすべて消去するを含む）、ドラッグ中にモードを切り替えられないことを見るのがよい。
+*   **タスク2（今後の注意）**：`connectCharacterCommands` の `export` はこの段階のもの（タスク3で `createCharacterEditor` が内から呼ぶ形になる）。`js/common/core/KeyboardShortcuts.js` の「`main.js` から注入する」などの名指しは、タスク11で見る。
 *   **読んだ範囲**：【関係する範囲】のほかに、表2-2のため `window`・`document` に登録する全ファイルの登録の行（小窓・小パネル・`DragTracker`・行のドラッグ・`SidePanelWiring`・`FileDropWiring` など）、表2-3のため生成の時機が変わる部品のコンストラクタ、`tools/check-rules.js`（表の照らし方）、`ToolIconWiring`・`CursorSpriteWiring` の読み込みの関数、`index.html` は `main.js` を名指しするコメントの行と要素の属するモードの確認だけを読んだ。
 *   **見つけた掃除の候補（直さない）**：`js/common/palette/ToolPalette.js` の16行は、隠す仕組みを「`index.html` のCSSと `main.js`」と書いているが、`body` のクラスを付けるのは `DisplayWiring`。`ShapeExtentReader` は `DisplayWiring` の中でも別に1つ生成している。`index.html` の1118行は、スナップの単位のボタンの文字を「`main.js` が付ける」と書いているが、付けるのは `js/vector/palette/UnitSnapGroup.js`。

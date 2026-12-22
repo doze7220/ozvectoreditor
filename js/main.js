@@ -123,7 +123,6 @@ import { resolveCharacterAnchorOffset } from './character/core/CharacterAnchorTr
 import { CharacterAnchorTool } from './character/core/CharacterAnchorTool.js';
 import { CharacterAnchorSelectTool } from './character/core/CharacterAnchorSelectTool.js';
 import { CharacterPartSelection } from './character/core/CharacterPartSelection.js';
-import { PART_FLIP_AXIS } from './character/core/CharacterPartTransformRules.js';
 import { CharacterPartFieldSettings } from './character/core/CharacterPartFieldSettings.js';
 import { CharacterPartFieldWiring } from './character/wiring/CharacterPartFieldWiring.js';
 import { CharacterAnchorFieldWiring } from './character/wiring/CharacterAnchorFieldWiring.js';
@@ -140,7 +139,7 @@ import * as CharacterSerializer from './character/io/CharacterSerializer.js';
 import { CharacterPalette } from './character/palette/CharacterPalette.js';
 import { CharacterCanvasPalette } from './character/palette/CharacterCanvasPalette.js';
 import { CharacterPartDrag } from './character/wiring/CharacterPartDrag.js';
-import { CHARACTER_MENU_DEFINITIONS, resolveCharacterMenuItemStates } from './character/core/CharacterMenuItemRules.js';
+import { connectCharacterCommands } from './character/CharacterEditorSetup.js';
 
 // DOMが読み込まれた後に初期化を行う。
 // 判定ロジック・作業データの中身の解釈は持たず、生成と注入・購読の登録・既存の関数を呼ぶ順の連携だけを書く。持たないものの例：
@@ -1551,6 +1550,25 @@ document.addEventListener('DOMContentLoaded', () => {
         return true;
     }
 
+    // 両方のエディタのキーが使う表示の切り替え（背景・グリッドはステータスバーの◐▦ボタンと同一経路。表示の状態を切り替えるだけで常にtrue。
+    // ボタンの押し込みの表示・再描画はdisplayState.onChangeの通知で同期される）。shortcutActionsとcharacter/CharacterEditorSetupのキーが同じ関数を使う
+    const displayShortcutActions = {
+        toggleBackground: () => {
+            displayState.toggleBackground();
+            return true;
+        },
+        toggleGrid: () => {
+            displayState.toggleGrid();
+            return true;
+        },
+        // 左のツールバー・右のパネルの列・?devの確認用ウィンドウをまとめて隠す/出す（名前はfloatWindowsだが、指すのは左のツールバー・右のパネルの列・?devの確認用ウィンドウ。常にtrue。
+        // bodyのクラスの同期はdisplayState.onChangeの通知で行われる）
+        toggleFloatWindows: () => {
+            displayState.toggleFloatWindows();
+            return true;
+        }
+    };
+
     // キー→操作の対応表と受理判定はKeyboardShortcutsが担い、操作の実体はここで注入するコールバックが行う。
     // 各コールバックの戻り値はtrue＝受理（KeyboardShortcutsがpreventDefault()する）、false＝受理せず。
     // UI同期は既存経路（applyMode/applyShapeType、viewTransform.onChange、model.onChange）のみを通り、
@@ -1648,24 +1666,13 @@ document.addEventListener('DOMContentLoaded', () => {
             displayState.toggleOutline();
             return true;
         },
-        toggleBackground: () => {
-            displayState.toggleBackground();
-            return true;
-        },
-        toggleGrid: () => {
-            displayState.toggleGrid();
-            return true;
-        },
+        toggleBackground: displayShortcutActions.toggleBackground,
+        toggleGrid: displayShortcutActions.toggleGrid,
         toggleUnderlay: () => {
             displayState.toggleUnderlay();
             return true;
         },
-        // 左のツールバー・右のパネルの列・?devの確認用ウィンドウをまとめて隠す/出す（名前はfloatWindowsだが、指すのは左のツールバー・右のパネルの列・?devの確認用ウィンドウ。常にtrue。
-        // bodyのクラスの同期はdisplayState.onChangeの通知で行われる）
-        toggleFloatWindows: () => {
-            displayState.toggleFloatWindows();
-            return true;
-        },
+        toggleFloatWindows: displayShortcutActions.toggleFloatWindows,
         // スポイトの待ち受けを始める（I。左のツールバーのスポイトのボタンと同一経路のstartEyedropper。
         // 選択モード以外では先に選択モードへ切り替える。Ctrl+I（選択の反転）とはctrlの値で別。常にtrue）
         startEyedropper: () => {
@@ -2086,117 +2093,26 @@ document.addEventListener('DOMContentLoaded', () => {
         onModeChange: (listener) => characterInputTracker.onModeChange(listener)
     });
 
-    // キャラクターエディタのキーの実体。背景・グリッド・パネルを隠すはベクターエディタと同じ関数、ツール・拡大縮小・表示のリセットはCharacterViewWiring。
-    // toggleCharacterAnchorLinks（L）はキャラクターエディタだけで、アンカーから親への点線の表示（displayState）を切り替える。
-    // 選択・複製・削除・重なり順・矢印キーの実体は、選択（selectAll・invertSelection・cancelの選択の解除）が characterInputTracker の口、
-    // 複製・削除・重なり順・矢印キーが characterPartEditor の口（どちらも履歴・保存への記録はcharacterPartEditorだけが行い、選択だけの変化は記録しない）。
-    // 複製・削除・矢印キー（メニューの「削除」も）は、先に characterAnchorEditor の口（選んでいるアンカーの複製・削除・移動。選んでいないときはfalse）を呼び、falseのときだけパーツの口へ進む
-    // （アンカーとパーツは同時に選ばない。反転・重なり順はアンカーを選んでいる間はパーツの選択が空なので何もしない）。
-    // flipHorizontal・flipVerticalは、選んでいて表示しているパーツの反転（characterInputTracker.flipSelection。1枚は原点、複数は全体の外枠の中心。メニューも同じ経路）。
-    // cancelは、キャンバスの拡大縮小・回転のドラッグの取りやめ（characterInputTracker.cancelTransformDrag。引き始めに戻して記録しない）、無ければアンカーを引くドラッグの取りやめ（characterInputTracker.cancelCharacterAnchorDrag。引き始めに戻して記録しない）、
-    // 無ければ引いて置く進行（characterPartDrag）の取りやめ、無ければパーツの一覧の行のドラッグの取りやめ、無ければパーツ・アンカーの選択の解除（characterInputTracker.clearSelection。cancelの口はメニューを開いている間にEscで閉じるためにも要る）。
-    // isCancelableDragは、キャンバスの拡大縮小・回転・アンカーを引くドラッグと、引いて置く進行とパーツの一覧の行のドラッグだけ（選択の解除はEscで中断するドラッグではない。キャンバスのパーツを引く・範囲選択のドラッグ中はEscを受けない）
-    // isDraggingは、キャラクターのキャンバスのドラッグ（characterInputTracker.isDragging()が返す、画面の移動・パーツを引く・範囲選択・アンカーを引く。閾値以前を含む）と、キャラクターの列の境目のドラッグ、
-    // 行を引いて置く進行、パーツの一覧の行のドラッグ。この同じ1つを、
-    // キャラクターのKeyboardShortcuts・MenuBarWiringと、モードの切り替えの受理（isCharacterDragging）へ渡す（ベクターエディタの側は上のshortcutActions.isDragging）
-    const characterShortcutActions = {
-        isDragging: () => characterInputTracker.isDragging() || characterSidePanelWiring.isDragging() || characterPartDrag.isActive() || characterPartListWiring.isRowDragging(),
-        isCancelableDrag: () => characterInputTracker.isCancelableDrag() || characterPartDrag.isActive() || characterPartListWiring.isRowDragging(),
-        setMode: (mode) => {
-            characterViewWiring.selectTool(mode);
-            return true;
-        },
-        zoomStep: (direction) => {
-            characterViewWiring.zoomStep(direction);
-            return true;
-        },
-        resetView: () => {
-            characterViewWiring.resetView();
-            return true;
-        },
-        // 選択のツール以外のとき、先に選択のツールへ替えてから選ぶ（ベクターエディタのensureSelectModeと同じ。常にtrueでブラウザ標準の全選択・Ctrl+Iを起こさない）
-        selectAll: () => {
-            characterViewWiring.selectTool(OperationMode.SELECT);
-            characterInputTracker.selectAll();
-            return true;
-        },
-        invertSelection: () => {
-            characterViewWiring.selectTool(OperationMode.SELECT);
-            characterInputTracker.invertSelection();
-            return true;
-        },
-        deleteSelection: () => characterAnchorEditor.deleteSelectedCharacterAnchor() || characterPartEditor.deleteSelected(),
-        duplicate: () => {
-            characterAnchorEditor.duplicateSelectedCharacterAnchor() || characterPartEditor.duplicateSelected();
-            return true;
-        },
-        bringToFront: () => characterPartEditor.reorderSelected(ShapeOrderOperation.BRING_TO_FRONT),
-        bringForward: () => characterPartEditor.reorderSelected(ShapeOrderOperation.BRING_FORWARD),
-        sendBackward: () => characterPartEditor.reorderSelected(ShapeOrderOperation.SEND_BACKWARD),
-        sendToBack: () => characterPartEditor.reorderSelected(ShapeOrderOperation.SEND_TO_BACK),
-        nudgeSelection: (delta) => characterAnchorEditor.nudgeSelectedCharacterAnchor(delta) || characterPartEditor.nudgeSelected(delta),
-        flipHorizontal: () => characterInputTracker.flipSelection(PART_FLIP_AXIS.HORIZONTAL),
-        flipVertical: () => characterInputTracker.flipSelection(PART_FLIP_AXIS.VERTICAL),
-        cancel: () => characterInputTracker.cancelTransformDrag() || characterInputTracker.cancelCharacterAnchorDrag() || characterPartDrag.cancel() || characterPartListWiring.cancelRowDrag() || characterInputTracker.clearSelection(),
-        undo: () => characterPartEditor.undo(),
-        redo: () => characterPartEditor.redo(),
-        toggleBackground: shortcutActions.toggleBackground,
-        toggleGrid: shortcutActions.toggleGrid,
-        // アンカーから親への点線の表示の切り替え（L。キャラクターエディタだけ。表示の状態を切り替えるだけで常にtrue。メニューの「親のリンク」と同じキー）
-        toggleCharacterAnchorLinks: () => {
-            displayState.toggleCharacterAnchorLinks();
-            return true;
-        },
-        toggleFloatWindows: shortcutActions.toggleFloatWindows
-    };
-
-    // キャラクターエディタのメニュー。開閉の手順はベクターエディタと同じMenuBarWiringを使い、渡す定義と項目の状態の照会（itemSource）だけが違う。
-    // 項目の状態は、ファイル操作の側（保存データをすべて消去する）・表示の状態（✓）・キャラクターの一覧の状態（新規キャラクター）・
-    // パーツの手順の状態（characterPartEditor.describeEditState()。複製・削除・重なり順の押せる/押せない）と、アンカーの手順の状態（characterAnchorEditor.describeCharacterAnchorEditState()。選んでいるアンカーの複製・削除）の値を規則へ渡して求める。
-    // 購読は、ファイル操作・キャラクターの一覧・履歴に加えて、パーツの選択（characterPartSelection）と中身の変化（characterPartEditor）
-    const characterMenuBarWiring = new MenuBarWiring({
-        hostElement: document.getElementById('toolbar'),
-        barSelector: '#character-menu-bar',
-        backdropSelector: '#character-menu-backdrop',
-        itemSource: {
-            menus: CHARACTER_MENU_DEFINITIONS,
-            resolveItemStates: () => {
-                const fileState = canvasFileOperations.getState();
-                const characterState = characterFileOperations.getState();
-                return resolveCharacterMenuItemStates({
-                    fileState: { loading: fileState.loading, busy: fileState.busy, canManage: fileState.canManage },
-                    display: displayState.getState(),
-                    characterState: { loading: characterState.loading, busy: characterState.busy, canManage: characterState.canManage, openCharacterId: characterState.openCharacterId },
-                    history: { canUndo: characterHistoryManager.canUndo(), canRedo: characterHistoryManager.canRedo() },
-                    parts: characterPartEditor.describeEditState(),
-                    characterAnchors: characterAnchorEditor.describeCharacterAnchorEditState()
-                });
-            },
-            onChange: (callback) => {
-                canvasFileOperations.onChange(callback);
-                characterFileOperations.onChange(callback);
-                characterHistoryManager.onChange(callback);
-                characterPartSelection.onChange(callback);
-                characterPartEditor.onChange(callback);
-            }
-        },
-        isDragging: () => characterShortcutActions.isDragging(),
-        runShortcutAction: (action, arg) => characterShortcutActions[action](arg),
-        commands: {
-            createCharacter: () => characterLibrary.createCharacter(),
-            openFile: () => characterPalette.openFilePicker(),
-            exportCharacter: () => characterFileOperations.exportOpenCharacter(),
-            exportCharacterSet: () => characterFileOperations.exportCharacterSet(),
-            exportProjectZip: () => characterFileOperations.exportProjectZip(),
-            fitView: () => characterViewWiring.fitView(),
-            eraseSavedData: () => savedDataEraser.eraseAll(),
-            deleteSelectionOrVertices: () => characterAnchorEditor.deleteSelectedCharacterAnchor() || characterPartEditor.deleteSelected()
-        }
+    // キャラクターエディタのキーとメニュー（実体はcharacter/CharacterEditorSetup）。ベクターエディタのKeyboardShortcuts・AltKeyGuardより後、EditorModeWiringより前に呼ぶ
+    const characterCommands = connectCharacterCommands({
+        characterInputTracker,
+        characterViewWiring,
+        characterSidePanelWiring,
+        characterPartDrag,
+        characterPartListWiring,
+        characterAnchorEditor,
+        characterPartEditor,
+        characterPartSelection,
+        characterHistoryManager,
+        characterLibrary,
+        characterPalette,
+        characterFileOperations,
+        canvasFileOperations,
+        displayState,
+        editorModeState,
+        displayShortcutActions,
+        eraseSavedData: () => savedDataEraser.eraseAll()
     });
-    new KeyboardShortcuts(characterShortcutActions, {
-        isMenuOpen: () => characterMenuBarWiring.isOpen(),
-        closeMenu: () => characterMenuBarWiring.close()
-    }, { mode: EDITOR_MODE.CHARACTER, isActive: () => editorModeState.isCharacter() });
 
     // モードの切り替え（ボタン・bodyのクラス・document.title）。生成のときに今のモードで1回同期する（bodyのクラスが付く）。
     // 大きさの実測とresetView()はここより前に済んでいてよい（クラスの有無で、実測する物の大きさが変わらないため。キャンバス・定規・右のパネルの列はvisibilityで隠し、上端の2行は高さが固定）。
@@ -2208,7 +2124,7 @@ document.addEventListener('DOMContentLoaded', () => {
             canvasState: canvasFileOperations.getState(),
             characterState: characterLibrary.getState(),
             isVectorDragging: shortcutActions.isDragging(),
-            isCharacterDragging: characterShortcutActions.isDragging()
+            isCharacterDragging: characterCommands.isDragging()
         }),
         leaveHandlers: {
             [EDITOR_MODE.VECTOR]: () => {

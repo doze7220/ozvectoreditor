@@ -72,6 +72,7 @@ import・呼び出ししてよい向き：
 js/main.js             -> js/common/core/ js/common/edit/ js/common/io/ js/common/palette/ js/common/wiring/
 js/main.js             -> js/vector/core/ js/vector/edit/ js/vector/io/ js/vector/palette/ js/vector/wiring/
 js/main.js             -> js/character/core/ js/character/edit/ js/character/io/ js/character/palette/ js/character/wiring/
+js/main.js             -> js/character/      先だけ: CharacterEditorSetup
 js/common/edit/        -> js/common/edit/
 js/common/edit/        -> js/common/io/      出元だけ: CanvasFileOperations CanvasLibrary ShapeExtentReader
 js/common/edit/        -> js/common/core/    (型参照)  出元だけ: CanvasLibrary
@@ -97,6 +98,8 @@ js/vector/shapes/      -> js/vector/shapes/ js/common/shapes/
 js/vector/wiring/      -> js/vector/core/ js/vector/edit/ js/vector/palette/ js/common/core/ js/common/edit/
 js/vector/wiring/      -> js/common/wiring/  出元だけ: ItemListWiring  先だけ: ItemListRowDrag
 js/vector/palette/     -> なし
+js/character/          -> js/character/core/ js/character/edit/ js/character/io/ js/character/palette/ js/character/wiring/  出元だけ: CharacterEditorSetup
+js/character/          -> js/common/core/ js/common/edit/ js/common/io/ js/common/wiring/  出元だけ: CharacterEditorSetup
 js/character/edit/     -> js/character/edit/ js/common/edit/
 js/character/edit/     -> js/character/io/   (型参照)  出元だけ: CharacterPartEditRules
 js/character/io/       -> js/character/core/
