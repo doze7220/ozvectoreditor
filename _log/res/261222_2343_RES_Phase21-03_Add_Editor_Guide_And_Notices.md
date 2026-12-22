@@ -190,7 +190,7 @@
         *   2章の要件5の表のとおり、6か所だけを直す。直す前に、それぞれの実コードをもう一度確かめる。行番号は着手時のもので、コメントの文で探す。
         *   `git diff` で、変わった行がコメントだけであることを確かめる（`index.html` の要素・属性・CSS の宣言に触れない）。ほかに見つけた誤りは直さず、懸念事項に書く。
         *   JSDoc の漏れを確かめ、`node --test` と `node tools/check-rules.js` を実行し、「4. 詳細作業内容」を書く。開発資料に影響が出れば『開発資料の更新予定』へ追記する。
-*   [ ] タスク3: 古いパスの確かめと、README の図（要件2）
+*   [x] タスク3: 古いパスの確かめと、README の図（要件2）
     *   **監査** : なし（パスと図の直しだけ）
     *   **対象ファイル** :
         *   `./README.md` :（更新。「プロジェクト構造」の図とその直後の説明だけ）
@@ -262,7 +262,12 @@
 
 ### タスク3: 古いパスの確かめと、README の図
 *   **作業内容** :
-    *   （実行時に記入）
+    *   `git grep -nE "(js|test)/(core|edit|io|palette|shapes|wiring)/"` を `js/`・`test/`・`tools/`・`index.html`・`sprite-check.html`・`asset/sprite/`・`README.md` に実行した。当たりは書き出し済みの `asset/sprite/tool-select.js`・`tool-vertex.js` の463行・597行だけで、REQのとおり書き直していない。直す古いパスは無い。
+    *   タスク1・2で足したコメントの行から、バッククォートの中の名前・`js/`・`test/` のパス・クラス名・キャメルケースの名前を取り出し、実ファイルと照らした。実在しないものは無い。
+    *   `README.md` の「プロジェクト構造」の図を2章の要件2の形に直し、図の後に1行と役割のフォルダの図（今の6行の説明のまま）を置いた。改行は CRLF のまま。
+    *   図のフォルダは実フォルダと合う（`js/common/` は6つの役割すべて、`js/vector/` も6つ、`js/character/` は `shapes/` 以外の5つ）。
+    *   コードの追加が無いため、JSDoc の漏れは無い。`node --test`：8,167件すべて合格。`node tools/check-rules.js`：違反0件。
+    *   開発資料の更新予定：追加は無い。
 
 ### タスク4: エンジンへの連絡票と、スキルの直しの文面
 *   **作業内容** :
@@ -321,3 +326,4 @@ D:\ozlab\ozvectoreditor\js\common\io\SpriteSerializer.js
 *   **読んだ範囲**：【関係する範囲】のほかに、手順の書き足し先を確かめるため `CanvasZipRules`・`CharacterMenuItemRules`・`MenuBarWiring`・`CharacterSerializer`・`CharacterLibrary`・`CanvasPalette`・`DocumentFileIO`・`InputModes`・`FileDropBand`・`DropReportDialog`・`CanvasNameConflictDialog` の当たる所を読んだ。開発資料の確かめのため、`js/` の import の一覧と `test/` の書き方をスクリプトで調べた。
 *   **テストプレイ（発注者）**：強制再読み込み（`Ctrl`+`F5`）の後、両方のモードが開き、コンソールにエラーが出ないこと。連絡票をエンジンの側へ渡し、スキルの1か所を置き換えること。
 *   **目視確認（タスク2）**：直したのはコメントだけで、画面・動作の確認は要らない。`index.html` の CSS のコメント2行を変えたので、表示の確認はテストプレイの起動の確認で足りる。
+*   **フォルダの図を直すときの注意（タスク3）**：`README.md` の役割のフォルダの図は `common/`・`vector/`・`character/` で共通の1つ。役割のフォルダやエディタを足すときは、その下の「`character/` に `shapes/` はありません」の行も合わせて直す。

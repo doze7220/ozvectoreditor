@@ -23,18 +23,26 @@ HTML5 Canvas と Vanilla JS（ES Modules）で動く、ゲーム用のベクタ�
 ├── sprite-check.html   # 書き出した JS を確かめるページ
 ├── js/
 │   ├── main.js         # エディタ本体の入口
-│   ├── core/           # 入力・描画・状態と、その規則
-│   ├── shapes/         # 図形のデータ・描画・当たり判定
-│   ├── palette/        # 画面の部品
-│   ├── wiring/         # 画面の部品と処理をつなぐ配線
-│   ├── edit/           # 編集の操作とキャンバスの管理
-│   ├── io/             # 保存・読み込み・書き出し
+│   ├── common/         # 2つ以上のエディタで使うもの
+│   ├── vector/         # ベクターエディタ
+│   ├── character/      # キャラクターエディタ
 │   └── check/          # sprite-check.html の処理
 ├── asset/              # ブラウザのタブのアイコンと、ボタン・一覧・カーソルの絵
 ├── test/               # 自動テスト
 ├── tools/              # 開発用の検査のスクリプト
 ├── _doc/               # 発注者・設計 AI 用の資料
 └── _log/               # 作業指示書（req/）と、計画書・作業レポート（res/）
+```
+
+`common/`・`vector/`・`character/` の中は、役割ごとのフォルダに分かれます（`character/` に `shapes/` はありません）。
+
+```text
+core/       # 入力・描画・状態と、その規則
+shapes/     # 図形のデータ・描画・当たり判定
+palette/    # 画面の部品
+wiring/     # 画面の部品と処理をつなぐ配線
+edit/       # 編集の操作とキャンバスの管理
+io/         # 保存・読み込み・書き出し
 ```
 
 フォルダごとの責務と、ファイルの間の決まりは `PROJECT_ARCHITECTURE.md` を見てください。
