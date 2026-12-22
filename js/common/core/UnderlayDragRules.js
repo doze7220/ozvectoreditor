@@ -4,7 +4,7 @@
  */
 
 // 置き場所の理由：`InputTracker`はDOM・`DragTracker`に依存し`node --test`で確かめられないため、判定・計算はここに出す。
-// `core/`は`edit/`をimportできず、下絵の位置・倍率は`main.js`の注入で渡された描く内容（`UnderlayToolRules.resolveUnderlayDrawView`の結果）を、
+// `core/`は`edit/`をimportできず、下絵の位置・倍率は`VectorEditorSetup`の注入で渡された描く内容（`UnderlayToolRules.resolveUnderlayDrawView`の結果）を、
 // 本ファイルの typedef `UnderlayHitView`の形で受けて読むだけ（`UnderlayToolRules`は本ファイルを使う側なので、import も JSDoc の型参照もしない）。
 // 対角・中心を固定する計算と比を保つ倍率の決め方は`ScaleHandleRules.computeBoundsScale`、向きの限定は`MoveDirectionRules.constrainMoveDirection`、
 // 角の位置は`ScaleHandleRules.collectFrameCorners`、角の当たりは`ScaleHandleRules.hitTestScaleHandle`を使い、同じ式を写さない。

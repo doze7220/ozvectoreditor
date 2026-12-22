@@ -46,13 +46,13 @@ const NO_CHARACTER_LABEL = '（キャラクターなし）';
  *   パーツの値・絵の控えの形の持ち主は`io/CharacterSerializer`の`CharacterPart`・`core/CanvasArtRules`の`CanvasArt`。ここでは型を写さない。
  * - `fitView()`：表示するパーツの外枠の和（`computePartsBounds`）を`computeFitView`で収める。パーツが無い（外枠が`null`）ときは何もしない。余白などは`ViewFitRules`が持つ。
  * - `displayState.onChange`の登録は、`DisplayWiring`の生成の後に行われる前提（`DisplayWiring`が`body`のクラス（`float-windows-hidden`）を付け外しした後に、領域の大きさを測るため。
- *   `onChange`は登録順に呼ばれる）。呼び出し側（`main.js`）は`DisplayWiring`より後にこのクラスを生成する。
+ *   `onChange`は登録順に呼ばれる）。呼び出し側（`CharacterEditorSetup`）は`DisplayWiring`より後にこのクラスを生成する。
  * - 生成のときの順：キャンバスと定規の大きさの同期 → `resetView()`を1回 → 表示の同期（描画・座標・間隔・倍率・名前・案内・押し込み）を1回。
  *   `resetView()`を呼ぶのは、`ViewTransform`の初期値がオフセット(0, 0)で、キャラクターが1つも無い状態で始まったとき（開いているキャラクターが替わる契機が来ない）に、原点が左上の角に出てしまうため。
  *   キャンバスは隠れている間も`visibility: hidden`で大きさが保たれるので、どちらのモードで始まっても原点は中央になる。
  * - `resetView()`を呼ぶ契機：生成のとき・開いているキャラクターが替わったとき（無くなったときを含む。キャンバスの切り替えと同じ）・リセットのボタン・キー・メニュー。
  * - `clientWidth`・`clientHeight`を使うのは`resetView`・`zoomStep`・`fitView`の3つだけ（`resize`は`CanvasManager.resize`・`RulerRenderer.resize`に任せ、ここでは読まない）。
- * - `resize`の順は`main.js`の`resizeAndRenderViews`と同じ（キャンバス → 定規 → 描画）。
+ * - `resize`の順は`wiring/VectorViewWiring`の`resizeAndRenderViews`と同じ（キャンバス → 定規 → 描画）。
  */
 export class CharacterViewWiring {
     /** @type {HTMLCanvasElement} */
@@ -127,11 +127,11 @@ export class CharacterViewWiring {
      * @param {Object} deps.artCache 絵の控え（`CanvasArtCache`。`resolve`・`onChange`）
      * @param {function(Object): ({minX: number, minY: number, maxX: number, maxY: number}|null)} deps.measureShapeBounds 図形 → 線を含む外枠（`shapeExtentReader.getShapeBounds`）
      * @param {function(Object): ({minX: number, minY: number, maxX: number, maxY: number}|null)} deps.measureGroupBounds 描く単位（`group`）→ 線を含む外枠（`shapeExtentReader.getDrawUnitBounds`）
-     * @param {{missing: string, empty: string}} deps.partMarkColors 「絵が無い」印・空の印の色（`index.html`の配色の定義から`main.js`が読む）
+     * @param {{missing: string, empty: string}} deps.partMarkColors 「絵が無い」印・空の印の色（`index.html`の配色の定義から`CharacterEditorSetup`が読む）
      * @param {Object} deps.selection パーツとアンカーの選択の状態（`CharacterPartSelection`。`isSelected`・`getHoveredId`・`getMarqueeRect`・`getSelectedCharacterAnchorId`・`getHoveredCharacterAnchorId`・`onChange`）
-     * @param {{selectionFrame: string, markHover: string}} deps.partOverlayColors 選択の枠・印のホバーの縁取りの色（`index.html`の配色の定義から`main.js`が読む）
+     * @param {{selectionFrame: string, markHover: string}} deps.partOverlayColors 選択の枠・印のホバーの縁取りの色（`index.html`の配色の定義から`CharacterEditorSetup`が読む）
      * @param {{getCharacterAnchors: function(): Array<Object>, onChange: function(function(): void): void}} deps.characterAnchorEditor アンカーの並びの照会と変化の購読（`CharacterAnchorEditor`。`getCharacterAnchors`・`onChange`）
-     * @param {{mark: string, outline: string, link: string, selected: string, hover: string}} deps.characterAnchorColors アンカーの印・縁取り・親のリンク・選んでいるアンカー・ホバーの縁取りの色（`index.html`の配色の定義から`main.js`が読む）
+     * @param {{mark: string, outline: string, link: string, selected: string, hover: string}} deps.characterAnchorColors アンカーの印・縁取り・親のリンク・選んでいるアンカー・ホバーの縁取りの色（`index.html`の配色の定義から`CharacterEditorSetup`が読む）
      * @param {{getCharacterAnchorLinkDragView: function(): ({characterAnchorId: string, x: number, y: number}|null), onChange: function(function(): void): void}} deps.characterAnchorSelectTool 親のリンクの端を引いている間の点の照会と変化の購読（`CharacterAnchorSelectTool`。`getCharacterAnchorLinkDragView`・`onChange`）
      */
     constructor({ canvas, canvasManager, rulerRenderer, viewTransform, inputTracker, cursorTracker, displayState, unitSnapSettings, characterLibrary, partEditor, artCache, measureShapeBounds, measureGroupBounds, partMarkColors, selection, partOverlayColors, characterAnchorEditor, characterAnchorColors, characterAnchorSelectTool }) {
@@ -244,7 +244,7 @@ export class CharacterViewWiring {
 
     /**
      * 表示の変換を初めの表示（倍率1.0・ワールド原点がキャンバスの領域の中心）へ戻す。
-     * キャンバス要素の大きさを使う計算は、この関数と`zoomStep`に集める（`main.js`の`resetViewToCenter`と同じ式）。
+     * キャンバス要素の大きさを使う計算は、この関数と`zoomStep`に集める（`wiring/VectorViewWiring`の`resetViewToCenter`と同じ式）。
      * 再描画・倍率表示の更新は`viewTransform.onChange`が行う。
      * @returns {void}
      */

@@ -56,7 +56,7 @@ const AUTOSAVE_DELAY_MS = 500;
  */
 
 /**
- * `getState()`の戻り値（毎回新しいオブジェクト）。CanvasPalette・main.jsの表示同期が読み取る。
+ * `getState()`の戻り値（毎回新しいオブジェクト）。CanvasPalette・VectorEditorSetupの表示同期が読み取る。
  * @typedef {Object} CanvasLibraryState
  * @property {boolean} loading 起動時の読み込み中か（`start()`の完了まで真。`start()`の呼び出し前も真）
  * @property {boolean} busy 開く・新規作成・開く（ファイル）・上書き・名前の変更・削除・プロジェクトの切り替え・プロジェクト新規作成・プロジェクト／フォルダの操作・ドロップの読み込みの口（フォルダを探す／作る・開かずに作る・開かずに上書きする）・保存データの消去・起動時の復元の処理中か（処理中は新たな操作を受け付けない）
@@ -245,13 +245,13 @@ const AUTOSAVE_DELAY_MS = 500;
  *     `'loadFailed'`を立てる）。候補が無い・すべて読めない場合は新しい空のキャンバスを作成して開く（初回起動を含む）。
  *   - 保存先を開けない・一覧を読み出せない・最後に開いていたキャンバスの識別子を読み出せない場合は`'unavailable'`とし、メモリ上だけの空のキャンバス「無題 1」を開く
  *     （保存先への書き込みを一切行わない）。
- *   - 読み込み完了前の操作の扱い：`loading`の間は、main.jsが覆い要素でキャンバスへのマウス入力を止める前提
+ *   - 読み込み完了前の操作の扱い：`loading`の間は、VectorEditorSetupが覆い要素でキャンバスへのマウス入力を止める前提
  *     （読み込み完了時の切り替えで利用者の操作が消されないため）。本クラスも読み込み中の開く・新規作成等を受理しない。
  *     読み込み完了前は開いているキャンバスが無いため自動保存も予約されない。
  *   - 読み込み中は図形0個・選択集合が空・クリップボード空・履歴空のため、キーボードやツールバーなど覆いの手前の操作は図形一式を変えない
  *     （結合・重なり順の変更は何もせず、専用の判定は持たない）。オプションバーは読み込み中も操作でき、選択集合が空のため直前に使った値だけを変える。
  *     表示の切り替え（`Z`・`X`・`C`・`Tab`・ステータスバーのボタン・⛶）も図形一式を変えないため読み込み中も働く（専用の判定は持たない）。
- *     読み込み中に図形一式を変え得る`?dev`の復元は、main.jsの`onImport`が`loading`の間は受理しない。
+ *     読み込み中に図形一式を変え得る`?dev`の復元は、VectorEditorSetupの`onImport`が`loading`の間は受理しない。
  *   - 図形一式を変える操作を新しく足すときは、読み込み中の扱い（受理しない・何もしない）を決めること。
  *
  * ■ 壊れた作業データ
@@ -415,19 +415,19 @@ export class CanvasLibrary {
     #historyManager;
 
     /**
-     * 進行中の入力操作を中断して選択モードへ切り替える注入関数（実体はmain.jsの`applyMode(OperationMode.SELECT)`）。
+     * 進行中の入力操作を中断して選択モードへ切り替える注入関数（実体はwiring/ToolSwitchWiringの`applyMode(OperationMode.SELECT)`）。
      * @type {() => void}
      */
     #prepareSwitch;
 
     /**
-     * ビュー変換を初期表示（倍率100%・原点を表示領域の中央）へ戻す注入関数（実体はmain.jsの`resetViewToCenter()`）。
+     * ビュー変換を初期表示（倍率100%・原点を表示領域の中央）へ戻す注入関数（実体はwiring/VectorViewWiringの`resetViewToCenter()`）。
      * @type {() => void}
      */
     #resetView;
 
     /**
-     * 新しいキャンバスの記録を書けなかったとき、保存しないまま開くかを利用者に確認する注入関数（実体はmain.jsの`canvasPalette.confirmOpenUnsaved()`）。
+     * 新しいキャンバスの記録を書けなかったとき、保存しないまま開くかを利用者に確認する注入関数（実体はVectorEditorSetupの`canvasPalette.confirmOpenUnsaved()`）。
      * @type {() => boolean}
      */
     #confirmOpenUnsaved;

@@ -15,7 +15,7 @@ import {
 const PART_ID_RANDOM_LENGTH = 8;
 
 /**
- * 開いているキャラクターのパーツの変更と履歴の手順クラス。`main.js` が1つだけ生成する。
+ * 開いているキャラクターのパーツの変更と履歴の手順クラス。`CharacterEditorSetup` が1つだけ生成する。
  *
  * ■ 履歴
  *   - 履歴の積み方は `HistoryManager` の `beginEdit`・`commitEdit` だけ（ここで履歴の列を直接触らない）。

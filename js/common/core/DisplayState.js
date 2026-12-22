@@ -20,7 +20,7 @@
  * 表示の状態を保持するクラス。作業データ・履歴・保存先には含まれない（ページを開き直すと初期値に戻る）。
  * `main.js` だけが1つ生成して持ち、キャンバスの切り替え（開く・新規作成・開く（ファイル）・削除後・取り消し/やり直し・?dev の復元）では触れないため、表示の状態は切り替えの前後で保たれる。
  * `VectorModel`・`InputTracker`・`CanvasManager`・`CanvasLibrary`・`SnapshotAdapter`・`HistoryManager`・`DocumentSerializer` は表示の状態を知らない。
- * 下絵の表示は、新しく下絵を読み込んだとき・「下絵」ツールを選んだときに`setUnderlayVisible(true)`で表示にされる（呼ぶのは`main.js`と下絵の状態の持ち主への注入）。
+ * 下絵の表示は、新しく下絵を読み込んだとき・「下絵」ツールを選んだときに`setUnderlayVisible(true)`で表示にされる（呼ぶのは`wiring/ToolSwitchWiring`と下絵の状態の持ち主への注入）。
  * 白・黒以外の背景・図形の色を背景に合わせて変えること・ダークモード（定規・バー・ウィンドウの配色の切り替え）は持たない。
  * 隠す対象は左右のパネルと?devの確認用ウィンドウで、`floatWindowsVisible`・`isFloatWindowsVisible`・`setFloatWindowsVisible`・`toggleFloatWindows` の名前は
  * `KeyboardShortcuts` のアクション名・`DisplayWiring` の `#syncFloatWindowVisibility`・CSS のクラス `float-windows-hidden` と対になっている。
@@ -101,7 +101,7 @@ export class DisplayState {
 
     /**
      * アウトライン表示がONかを返す。
-     * `InputTracker` へ注入する照会（`main.js` が `() => displayState.isOutline()` を渡す）に使い、`main.js` で否定（`!getState().outline` など）を書かないために持つ。
+     * `InputTracker` へ注入する照会（`VectorEditorSetup` が `() => displayState.isOutline()` を渡す）に使い、`VectorEditorSetup` で否定（`!getState().outline` など）を書かないために持つ。
      * @returns {boolean}
      */
     isOutline() {

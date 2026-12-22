@@ -27,7 +27,7 @@
  * ・図形の作成を始めるとき選択は外れる（`InputTracker` の描き始めの `clearSelection`）ので、描いている途中の集合は描き足す元の線だけになる
  *   （描き足していない描いている途中は空の集合＝見えている図形をすべて薄くする）。
  * ・引数を書き換えない。毎回新しい `Set` を返す。
- * 使う側：`main.js` の `renderCurrentState` → `CanvasManager.render` の `focusShapeIds`。
+ * 使う側：`wiring/VectorViewWiring` の `renderCurrentState` → `CanvasManager.render` の `focusShapeIds`。
  * @param {Object} params
  * @param {boolean} params.enabled - 薄くする切り替えがONか（`true` 以外はOFFの扱い）
  * @param {string[]} [params.selectedIds] - 選択集合の図形のid

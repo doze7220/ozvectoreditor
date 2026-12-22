@@ -17,7 +17,7 @@ import { resolveImportedPartLinks } from './CharacterCanvasRules.js';
  */
 
 /**
- * キャラクターファイルの読み込みの手順の持ち主。`main.js` が1つだけ生成する。
+ * キャラクターファイルの読み込みの手順の持ち主。`CharacterEditorSetup` が1つだけ生成する。
  * 読み取った中身の形（`read`）の持ち主は `io/CharacterModuleExporter` の `CharacterModuleReadResult`（型参照だけ。`io/` の働きは注入で受ける）。
  *
  * ■ 名前のぶつかり（`importCharacter`）

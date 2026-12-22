@@ -62,7 +62,7 @@ export function collectVertexHandles(mode, shapes, selectedIds, selectedVertices
  * 作成途中の線（`draft`。`null`・`undefined`なら飛ばす）の`placedHandleNames`の点を後に（`shapeId: null`）並べる。
  * 位置は`getHandlePosition(name)`で求め（`null`は飛ばす）、`selected`はすべて偽。ハンドルが0個の項目は含めない。
  * 打った点と付いてくる線の先の見分けは`PathJoinRules.listDrawnPointHandleNames`が済ませた名前を受け取るだけで、ここでは見分けない。
- * 使う側：`InputTracker.getDrawnLineAnchorView` → `main.js`の`renderCurrentState` → `CanvasManager.render`の`draftVertexHandles`。
+ * 使う側：`InputTracker.getDrawnLineAnchorView` → `wiring/VectorViewWiring`の`renderCurrentState` → `CanvasManager.render`の`draftVertexHandles`。
  * @param {Array<Object>} shapes 図形の並び
  * @param {Object|null|undefined} draft 作成途中の図形
  * @param {string|null|undefined} sourceShapeId 描き足す元の線のid

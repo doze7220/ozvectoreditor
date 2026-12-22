@@ -472,7 +472,7 @@ function readStored(items) {
 }
 
 /**
- * エディタの手順そのまま（`main.js` と同じつなぎ）で、戦闘機の一式を書き出して、zip へ入る項目を受け取る。
+ * エディタの手順そのまま（`CharacterEditorSetup` と同じつなぎ）で、戦闘機の一式を書き出して、zip へ入る項目を受け取る。
  * @param {number} [wingScale] - 翼の絵の大きさの倍率
  * @returns {Promise<{entries: Array<{path: string, content: (string|null)}>, record: Object, canvases: Object<string, Array<Object>>, result: Object}>}
  *   zip へ入る項目（`/` で終わるパスはフォルダ）・記録・キャンバスのアイテム・`exportCharacterSet` の結果
@@ -554,7 +554,7 @@ async function importFighter(t, wingScale = 1) {
 
 /**
  * エディタのパーツの描画（`drawCharacterParts`）で、記録の絵を偽の `ctx` へ描く。絵の控えは保存先から読んだ形のアイテムから `buildCanvasArt` で作る
- * （`main.js` が渡す `shapeExtentReader` の口と同じ関数で外枠を求める）。
+ * （`CharacterEditorSetup` が渡す `shapeExtentReader` の口と同じ関数で外枠を求める）。
  * @param {Object} fake - `createRecordingContext` の結果
  * @param {Object} record - キャラクターの記録
  * @param {Object<string, Array<Object>>} canvases - キャンバスの識別子 → アイテムの並び

@@ -77,7 +77,7 @@ export class CharacterPartListWiring {
      * @param {import('../core/CanvasArtCache.js').CanvasArtCache} deps.artCache - キャンバスごとの絵の控え（`resolve`・`onChange`）
      * @param {import('../edit/CharacterLibrary.js').CharacterLibrary} deps.characterLibrary - キャラクターの一覧の状態（開いているキャラクターの変化の購読）
      * @param {{ isFloatWindowsVisible: () => boolean, onChange: (listener: Function) => void }} deps.displayState - 表示の状態
-     * @param {(deps: Object) => import('../../common/wiring/ItemListRowDrag.js').ItemListRowDrag} deps.createRowDrag - 行のドラッグの進行を作る関数（`wiring/ -> wiring/`の向きを増やさないため、`main.js`が`ItemListRowDrag`の生成を注入する）
+     * @param {(deps: Object) => import('../../common/wiring/ItemListRowDrag.js').ItemListRowDrag} deps.createRowDrag - 行のドラッグの進行を作る関数（`wiring/ -> wiring/`の向きを増やさないため、`CharacterEditorSetup`が`ItemListRowDrag`の生成を注入する）
      * @param {import('../edit/CharacterAnchorEditor.js').CharacterAnchorEditor} deps.characterAnchorEditor - キャラクターのアンカーの並びの照会（`getCharacterAnchors`）。アンカーの行を出す・落とす場所に使う
      * @param {() => string} deps.getMode - 操作モードの照会（アンカーのツールは一覧の規則へ渡すとき選択に直す）
      * @param {() => void} deps.selectSelectTool - 選択のツールへ切り替える

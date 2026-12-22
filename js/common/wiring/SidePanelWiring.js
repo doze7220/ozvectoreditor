@@ -41,7 +41,7 @@ import { SidePanelColumn } from '../palette/SidePanelColumn.js';
  * 行わないこと：パネルのドラッグでの移動・つなぎ替え、列の幅の変更（幅は`index.html`の`--item-list-width`の固定値）、利用者の操作としてのパネルの追加
  * （見出し・境目のイベントの入口は、見出しの`click`と境目の`mousedown`だけ）。
  *
- * `DragTracker`は`main.js`から注入せず、この配線が自分で1つ生成する。境目のドラッグはこの配線の中で閉じており、
+ * `DragTracker`は各エディタの組み立てから注入せず、この配線が自分で1つ生成する。境目のドラッグはこの配線の中で閉じており、
  * `InputTracker`のドラッグ（キャンバスのパン等）や一覧の行のドラッグとセッションを共有する必要が無く、共有すると互いのセッションを取り合うため。
  */
 export class SidePanelWiring {
@@ -65,7 +65,7 @@ export class SidePanelWiring {
 
     /**
      * 列のUI部品を生成し、起動時の実測で覚えている高さの初期値を決め、`window`の`resize`で`relayout()`し、1回`relayout()`する。
-     * 覚えている高さの初期値は、`main.js`での生成時（`canvasLibrary.start()`の前）のCSSだけの高さ。このとき知らせの欄は出ていない（`index.html`で`hidden`）。
+     * 覚えている高さの初期値は、各エディタの組み立てでの生成時（`canvasLibrary.start()`の前）のCSSだけの高さ。このとき知らせの欄は出ていない（`index.html`で`hidden`）。
      * 起動の後に知らせが出た場合は、パネルの高さは保ったまま一覧の部分が縮む。
      * @param {Object} deps
      * @param {HTMLElement} deps.columnElement 列のルート要素（`#side-panel-column`または`#character-side-panel-column`。列ごとに1つ作る）

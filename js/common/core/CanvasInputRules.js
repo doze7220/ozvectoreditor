@@ -8,7 +8,7 @@ import { OperationMode } from './InputModes.js';
 /**
  * ホイール1刻みあたりのズーム倍率（無次元）。拡大時はこの値を、縮小時はその逆数を
  * ViewTransform.zoomAt()のfactorとして渡す。
- * キーボードショートカットの拡大・縮小（main.js）でも同値を用いる（刻み幅を重複定義しないため共有する）。
+ * キーボードショートカットの拡大・縮小（VectorViewWiring）でも同値を用いる（刻み幅を重複定義しないため共有する）。
  * @type {number}
  */
 export const WHEEL_ZOOM_STEP = 1.1;
@@ -23,7 +23,7 @@ export const HIT_TOLERANCE_SCREEN_PX = 5;
 
 /**
  * 貼り付け・複製した図形を元の位置から右下（x・yとも正の方向）へずらす量の1段分（ワールド座標。倍率100%で画面上20px）。
- * 貼り付け・複製のずらし量の唯一の定義箇所。キャラクターエディタのパーツの複製へは `main.js` がこの値を注入して渡す。
+ * 貼り付け・複製のずらし量の唯一の定義箇所。キャラクターエディタのパーツの複製へは `CharacterEditorSetup` がこの値を注入して渡す。
  * @type {number}
  */
 export const PASTE_OFFSET_STEP = 20;
@@ -81,7 +81,7 @@ export function isPanPress({ button, isSpacePressed, mode }) {
  * マウスイベントでCtrl（macOSの⌘を含む）が押されているかを読み取る。
  * 用途は、スナップの一時無効（Ctrlの間は丸めない）、吸い付き（結合する吸い付き・吸い付くだけ）の省略。
  * ただし選択・頂点の選択のドラッグでは、持ち替えに使ったCtrlを押し続けている間は止めない（本関数の値をModeSwapRules.isSnapSuppressedへ渡して決める。InputTrackerの#isDragSnapSuppressed）。
- * InputTrackerが使うほか、main.jsがCanvasCursorTracker・ModifierKeyTracker（keydown・keyupのイベントでも呼ばれる）などへ注入する（Ctrl（⌘を含む）の読み取りを二重に定義しないため）。
+ * InputTrackerが使うほか、各エディタの組み立て（VectorEditorSetup・CharacterEditorSetup）がCanvasCursorTracker・ModifierKeyTracker（keydown・keyupのイベントでも呼ばれる）などへ注入する（Ctrl（⌘を含む）の読み取りを二重に定義しないため）。
  * カーソルの場面に使うCtrlの読み取りで、ショートカットのCtrlはKeyboardShortcutsが別に読む。
  * 選択に足す・外す操作はCtrlではなくShift（event.shiftKey）で行う（macOSのCtrl＋クリックがブラウザの右クリックの扱いになる問題もこれで避ける）。
  * @param {MouseEvent} event

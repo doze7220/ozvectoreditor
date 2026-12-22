@@ -309,7 +309,7 @@ export class CharacterInputTracker {
     }
 
     /**
-     * `Esc`で中断できるドラッグ（拡大縮小・回転・アンカーを引く。閾値以前を含む）中か。`main.js`の`characterShortcutActions.isCancelableDrag`が見る。
+     * `Esc`で中断できるドラッグ（拡大縮小・回転・アンカーを引く。閾値以前を含む）中か。`CharacterEditorSetup`の`characterShortcutActions.isCancelableDrag`が見る。
      * @returns {boolean}
      */
     isCancelableDrag() {
@@ -317,7 +317,7 @@ export class CharacterInputTracker {
     }
 
     /**
-     * アンカーを引いている間（閾値以前を含む）なら中断する（引き始めに戻し、記録しない。離した後のclickは抑止する）。`main.js`の`cancel`の鎖が呼ぶ。
+     * アンカーを引いている間（閾値以前を含む）なら中断する（引き始めに戻し、記録しない。離した後のclickは抑止する）。`CharacterEditorSetup`の`cancel`の鎖が呼ぶ。
      * @returns {boolean} 中断したか（アンカーを引いている間でなければ`false`）
      */
     cancelCharacterAnchorDrag() {

@@ -4,7 +4,7 @@
  */
 /*
  * 依存の制約: `shapes/`のみをimportし、`core/`内の他モジュールをimportしない（`shapes/`も本ファイル・`core/`をimportしない）。
- * `InputTracker`・`KeyboardShortcuts`・`ToolRules`・`VectorModel`・`ItemAttributeRules`・`io/DocumentSerializer`・`main.js`が本ファイルをimportしているため、
+ * `InputTracker`・`KeyboardShortcuts`・`ToolRules`・`VectorModel`・`ItemAttributeRules`・`io/DocumentSerializer`・`wiring/ToolSwitchWiring`が本ファイルをimportしているため、
  * 逆向きのimportは循環importとなり、`KeyboardShortcuts`のモジュール最上位での`SHAPE_TYPES`参照が未初期化で失敗し得る。
  * 本ファイルは`try/catch`を持たない（図形データの不正による例外の捕捉は`DocumentSerializer`）。
  *

@@ -194,23 +194,23 @@ const LOADING_TEXT = '読み込み中…';
  */
 
 /**
- * キャラクターパレットの操作コールバック群（`main.js`から注入される）。戻り値（`Promise`）は待たない
+ * キャラクターパレットの操作コールバック群（`CharacterEditorSetup`から注入される）。戻り値（`Promise`）は待たない
  * （例外：`onOpen`の戻り値は、名前のダブルクリックで欄を出すのを自分の開く処理の終わりまで待つためだけに使う）。
  * @typedef {Object} CharacterPaletteActions
- * @property {(id: string) => *} onOpen 一覧の行の名前が押されたとき、そのキャラクターを開く（`main.js`が`CharacterFileOperations.openCharacter`へ渡す。書き出しの処理中はそこで断り、ほかは`CharacterLibrary.openCharacter`へ渡す）。戻り値（`Promise`）は、名前のダブルクリックの2回目で
+ * @property {(id: string) => *} onOpen 一覧の行の名前が押されたとき、そのキャラクターを開く（`CharacterEditorSetup`が`CharacterFileOperations.openCharacter`へ渡す。書き出しの処理中はそこで断り、ほかは`CharacterLibrary.openCharacter`へ渡す）。戻り値（`Promise`）は、名前のダブルクリックの2回目で
  *     名前の欄を出すのをこの開く処理の終わり（成功・失敗・`false`のどれでも）まで待つためだけに使う（ほかでは待たない）
  * @property {(id: string, name: string) => *} onRename 名前の欄で確定した文字列（未加工）を渡す（`CharacterLibrary.renameCharacter`）
  * @property {(id: string) => *} onDelete 削除の確認の小窓で「OK」が押されたとき、そのキャラクターを削除する（`CharacterLibrary.deleteCharacter`）
  * @property {() => *} onCreate 下端の「＋キャラクター」が押されたとき、キャラクターを作る（`CharacterLibrary.createCharacter`。メニューの新規キャラクターと同じ処理）
- * @property {(id: string) => *} onSwitchProject プロジェクトの一覧（▾）で開いているもの以外の項目が押されたとき、そのプロジェクトへ切り替える（`main.js`が`CharacterFileOperations.switchProject`へ渡す。書き出しの処理中はそこで断り、ほかは`CharacterLibrary.switchProject`へ渡す）
- * @property {(file: File) => *} onOpenFile 「開く」のファイル選択（`#character-open-file-input`）でファイルが選ばれたとき、そのファイルを開く（`main.js`が`CharacterFileOperations.openFile`へ渡す）。戻り値は待たない
+ * @property {(id: string) => *} onSwitchProject プロジェクトの一覧（▾）で開いているもの以外の項目が押されたとき、そのプロジェクトへ切り替える（`CharacterEditorSetup`が`CharacterFileOperations.switchProject`へ渡す。書き出しの処理中はそこで断り、ほかは`CharacterLibrary.switchProject`へ渡す）
+ * @property {(file: File) => *} onOpenFile 「開く」のファイル選択（`#character-open-file-input`）でファイルが選ばれたとき、そのファイルを開く（`CharacterEditorSetup`が`CharacterFileOperations.openFile`へ渡す）。戻り値は待たない
  * @property {(id: string) => *} onExport 行の📤が押されたとき、そのキャラクターをJS（.js）で書き出す（`CharacterFileOperations.exportCharacter`）。戻り値は待たない
  * @property {(state: CharacterPaletteState) => boolean} isManageLocked ＋キャラクター・行の📤・🗑・名前の欄を押せない状態にするかを決める規則
- *     （`main.js`が`core/MenuItemRules.isCanvasManageLocked`を渡す。メニューの新規キャラクターと同じ関数。名前の欄を出すか（名前のダブルクリックから）も直近の`render`のこの結果で決める）
+ *     （`CharacterEditorSetup`が`core/MenuItemRules.isCanvasManageLocked`を渡す。メニューの新規キャラクターと同じ関数。名前の欄を出すか（名前のダブルクリックから）も直近の`render`のこの結果で決める）
  * @property {(key: string, isComposing: boolean) => ('commit'|'cancel'|null)} resolveNameEditKey 名前の欄のキーを確定・取りやめ・無関係（`null`）に対応づける規則
- *     （`main.js`が`core/ItemListRules.resolveNameEditKey`を渡す。判定を2か所に書かない）
+ *     （`CharacterEditorSetup`が`core/ItemListRules.resolveNameEditKey`を渡す。判定を2か所に書かない）
  * @property {(previous: (PressRecord|null), current: PressRecord) => boolean} isDoublePress 2回の名前の押下が1回のダブルクリックかを決める規則
- *     （`main.js`が`core/DoublePressRules.isDoublePress`を渡す。`previous`は直前の名前の押下で、無ければ`null`。判定を本クラスに書かない）
+ *     （`CharacterEditorSetup`が`core/DoublePressRules.isDoublePress`を渡す。`previous`は直前の名前の押下で、無ければ`null`。判定を本クラスに書かない）
  */
 
 /**

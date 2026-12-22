@@ -1,7 +1,7 @@
 /**
  * 責務：メニューバーの配線と開閉の状態（開いているメニュー）の保持を担う。
  * 開閉の判定は`core/`の規則へ、項目の定義と状態の照会は注入の`itemSource`へ、DOMは`palette/MenuBar`へ、項目の処理は注入された関数へ委ねる。
- * ほかの`wiring/`はimportせず、そのインスタンスも受けない（`main.js`だけが使う）。
+ * ほかの`wiring/`はimportせず、そのインスタンスも受けない（各エディタの組み立てだけが使う）。
  */
 import { MenuBar } from '../palette/MenuBar.js';
 import {
@@ -12,7 +12,7 @@ import {
 } from '../core/MenuBarRules.js';
 
 /**
- * メニューの定義と項目の状態の照会（ベクターエディタのメニューは`wiring/VectorMenuItemSource`が作り、キャラクターエディタのメニューは`main.js`が組み立てる）。
+ * メニューの定義と項目の状態の照会（ベクターエディタのメニューは`wiring/VectorMenuItemSource`が作り、キャラクターエディタのメニューは`CharacterEditorSetup`が組み立てる）。
  * @typedef {Object} MenuItemSource
  * @property {ReadonlyArray<import('../palette/MenuBar.js').MenuBarMenu>} menus メニューの定義（`MENU_DEFINITIONS`と同じ形）
  * @property {() => Object<string, {enabled: boolean, checked: boolean}>} resolveItemStates 全項目の状態を求める関数（項目idごと）
@@ -57,7 +57,7 @@ import {
  *   `itemSource.onChange`の通知で、`itemSource.resolveItemStates`を呼んで求める。
  *
  * ■ 公開
- * - `isOpen()`・`close()`のみ（`KeyboardShortcuts`のメニューを開いている間の扱いへ`main.js`が注入する）。
+ * - `isOpen()`・`close()`のみ（`KeyboardShortcuts`のメニューを開いている間の扱いへ各エディタの組み立てが注入する）。
  */
 export class MenuBarWiring {
     /** @type {MenuBarWiringOptions} 注入された照会・関数（コンストラクタで受けた値の控え） */

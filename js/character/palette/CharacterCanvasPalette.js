@@ -42,9 +42,9 @@ const LOADING_TEXT = '読み込み中…';
  */
 
 /**
- * 「キャンバス」のパネルの操作コールバック群（`main.js`から注入される）。
+ * 「キャンバス」のパネルの操作コールバック群（`CharacterEditorSetup`から注入される）。
  * @typedef {Object} CharacterCanvasPaletteActions
- * @property {(id: string) => *} onToggle フォルダの三角・名前が押されたとき、そのフォルダを開閉する（`main.js`が`CanvasLibrary.toggleNodeCollapsed`へ渡す。ベクターエディタの一覧と開閉の状態は共通）
+ * @property {(id: string) => *} onToggle フォルダの三角・名前が押されたとき、そのフォルダを開閉する（`CharacterEditorSetup`が`CanvasLibrary.toggleNodeCollapsed`へ渡す。ベクターエディタの一覧と開閉の状態は共通）
  * @property {(id: string, event: MouseEvent) => *} onRowPress 一覧の行の上で左ボタンが押されたとき、行の識別子と`mousedown`を渡す（引いて置く進行の始まり。`preventDefault()`はしない）
  * @property {() => boolean} consumeSuppressedClick 引いて置く進行の後に続く`click`を無視するかの照会（真なら一覧の`click`は何もしない。呼ぶと残りを消す）
  */

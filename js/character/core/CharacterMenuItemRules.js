@@ -1,6 +1,6 @@
 /**
  * 責務：キャラクターエディタのメニューの項目の定義（ベクターエディタと同じ項目の取り出しと、キャラクターエディタだけの項目：新規キャラクター・出力（JS）・出力（キャラクター一式・zip）・親のリンク）と、項目ごとの押せる/押せない・✓の規則。
- * 状態を持たず、DOMにも触れない。共通の項目は`MenuItemRules`の定義・規則から取り出し、名前・キー・`title`を書き写さない。`wiring/MenuBarWiring`（`itemSource`）・`main.js`から使う。
+ * 状態を持たず、DOMにも触れない。共通の項目は`MenuItemRules`の定義・規則から取り出し、名前・キー・`title`を書き写さない。`wiring/MenuBarWiring`（`itemSource`）・`CharacterEditorSetup`から使う。
  */
 import { MENU_DEFINITIONS, isCanvasManageLocked, resolveMenuItemStates } from '../../common/core/MenuItemRules.js';
 import { isListLocked } from '../../common/core/ItemListRules.js';
@@ -133,7 +133,7 @@ const CHARACTER_ANCHOR_LINKS_ITEM = Object.freeze({
  * 項目を足す手順（後の作業用）：
  * 1. ベクターエディタと同じ項目を使うなら、`pickMenu`の項目の指定の並びへ`MENU_DEFINITIONS`のidを足す（別のメニューにある項目は`fromMenu('path', 'bringToFront')`のように取り出し元のメニューを添える）。キャラクターエディタだけの項目なら、`NEW_CHARACTER_ITEM`と同じ形の定義を書いて、`pickMenu`の項目の指定へその定義をそのまま置く。
  * 2. 項目にキーがあるなら、`KeyboardShortcuts`の`SHORTCUT_BINDINGS`のそのエントリの`modes`へキャラクターエディタを足す（`MenuItemRules.test.js`が項目のキーと突き合わせる）。
- * 3. `command`のある項目は、`main.js`が`MenuBarWiring`へ渡す`commands`へその名前の関数を足す（キー専用の項目は、`runShortcutAction`が呼ぶ注入の関数）。
+ * 3. `command`のある項目は、`CharacterEditorSetup`が`MenuBarWiring`へ渡す`commands`へその名前の関数を足す（キー専用の項目は、`runShortcutAction`が呼ぶ注入の関数）。
  * 4. 押せる/押せない・✓は下の`resolveCharacterMenuItemStates`へ足す（共通の項目は`resolveMenuItemStates`の結果から取り出される）。
  * @type {ReadonlyArray<Readonly<import('../../common/core/MenuItemRules.js').MenuDefinition>>}
  */

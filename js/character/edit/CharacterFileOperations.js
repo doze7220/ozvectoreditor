@@ -46,7 +46,7 @@
 const COPIED_OPEN_NOTICE_KINDS = new Set(['readFailed', 'partialRead', 'characterVersionUnsupported', 'characterUnavailable', 'characterOpenFailed']);
 
 /**
- * キャラクターのファイル操作（書き出しの受理・知らせ・印の当て方）と、表示同期用の状態の合成。`main.js` が1つだけ生成する。
+ * キャラクターのファイル操作（書き出しの受理・知らせ・印の当て方）と、表示同期用の状態の合成。`CharacterEditorSetup` が1つだけ生成する。
  *
  * ■ 受理
  *   - 書き出し（`exportCharacter`・`exportOpenCharacter`・`exportCharacterSet`・`exportProjectZip`）は、合成後の `loading`・`busy` が偽のときだけ受理する（開いているキャラクターを使う2つは `openCharacterId` があること）。

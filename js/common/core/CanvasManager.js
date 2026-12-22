@@ -29,7 +29,7 @@ const DEFAULT_VIEW = Object.freeze({ scale: 1, offsetX: 0, offsetY: 0 });
  * 軸線（`originAxis`）はグリッドの太線（`gridMajor`）より濃くして区別する。軸線はグリッド線と重なって描かれるため、色を変えるときは見分けやすさを確かめ直す。
  * 背景の色はこの組が唯一の定義箇所で、CSSには置かない（`index.html`の`#editor-canvas`・`#character-canvas`に背景色を付けない）。
  * ホバーの強調・ハンドル・外枠とそのハンドル・グラデーションのハンドルと引き直しの線・範囲選択の矩形の色はこの組に含めず、白黒どちらの組でも同じ固定色で描く。
- * 下絵の枠の色はこの組にも固定色にも含めず、`render`の引数`underlayFrameColor`で受け取る（正本は`index.html`の配色の定義の`--color-underlay-frame`。`main.js`が読んで渡す）。
+ * 下絵の枠の色はこの組にも固定色にも含めず、`render`の引数`underlayFrameColor`で受け取る（正本は`index.html`の配色の定義の`--color-underlay-frame`。`VectorEditorSetup`が読み、`wiring/VectorViewWiring`が渡す）。
  * ヒゲの線と先の印の色も同じく、`render`の引数`bezierHandleColor`で受け取る（正本は`--color-bezier-handle`）。
  * 頂点のハンドル・吸い付きの表示・下絵の角のハンドルの青は`vertexHandleColor`（正本は`--color-vertex-handle`）、点が入る位置の印の色は`insertionMarkerColor`（正本は`--color-insertion-marker`）で受け取る。
  * 組は白と黒の2つだけで、それ以外の背景色やダークモードは持たない。
@@ -247,7 +247,7 @@ export class CanvasManager {
      * 高DPIディスプレイ対応のため、dprの算出とキャンバスの内部バッファサイズの同期のみを行う。
      * 描画変換（dpr × ビュー変換）の適用は`render()`が毎フレーム行う。
      * 表示サイズはCSSに任せて固定せず、呼ばれた時点の`clientWidth/Height`へ内部バッファを同期する。
-     * コンストラクタからの初期化と、ウィンドウリサイズ時の再同期（呼び出し元はベクターエディタの側が`main.js`、キャラクターエディタの側が`CharacterViewWiring`）の
+     * コンストラクタからの初期化と、ウィンドウリサイズ時の再同期（呼び出し元はベクターエディタの側が`wiring/VectorViewWiring`、キャラクターエディタの側が`CharacterViewWiring`）の
      * 両方から呼ばれる公開メソッドである。
      * shapes/Modelへの参照は持たず、render()の呼び出しも行わない（純粋なレンダラーの責務維持）。
      */
@@ -646,7 +646,7 @@ export class CanvasManager {
      * ハンドルの四角は外枠が傾いていても傾けず、位置だけを使う。
      * 呼び出し時点でワールド座標の描画変換が設定済みであることを前提とする。
      * - 線幅・ハンドルの大きさ・枠の線幅は`÷ scale`し、画面上で一定にする。
-     * - 外枠の位置は渡された`bounds`・`corners`をそのまま使い、図形の線の太さを足し引きしない（線を含むかどうかは渡す側が決める。`main.js`の`renderCurrentState`は線を含まない外枠を渡す）。
+     * - 外枠の位置は渡された`bounds`・`corners`をそのまま使い、図形の線の太さを足し引きしない（線を含むかどうかは渡す側が決める。`wiring/VectorViewWiring`の`renderCurrentState`は線を含まない外枠を渡す）。
      * - ハンドルは`handles`の並びの順に描く（後ろほど前面）。
      * - 倍率が正の有限値でなければ描かない。
      * - スタイルは`save()`/`restore()`で後続の描画へ残さない。

@@ -83,12 +83,12 @@ const AUTOSAVE_DELAY_MS = 500;
  */
 
 /**
- * キャラクターの一覧の管理クラス。`main.js` が1つだけ生成する。
+ * キャラクターの一覧の管理クラス。`CharacterEditorSetup` が1つだけ生成する。
  *
  * ■ 持つ状態
  *   - 読めた記録は `document` ごとメモリ `#records` に持つ。プロジェクトの切り替えに追いつくときに保存先の読み出しを待たず、
  *     保存に失敗した中身もメモリに残るので、どの切り替えでも変更を失わない。
- *   - 開いているプロジェクトは自分では決めない。`main.js` が `canvasLibrary.onChange` のたびに
+ *   - 開いているプロジェクトは自分では決めない。`CharacterEditorSetup` が `canvasLibrary.onChange` のたびに
  *     `handleCanvasLibraryChange(canvasLibrary.getState())` を呼ぶ（`CanvasLibrary` に足す口は無い）。
  *   - みなし：記録の `projectId` が `projects` に無ければ `projects` の先頭の物（`CharacterListRules`）。記録の `projectId` は書き直さない。
  *     プロジェクトが無くなったことを理由に、自動で記録を消すことはしない。
@@ -379,7 +379,7 @@ export class CharacterLibrary {
     }
 
     /**
-     * `CanvasLibrary` の状態の変化を受け取り、状態の控えを更新してプロジェクトに追いつく（`main.js` が `canvasLibrary.onChange` のたびに呼ぶ）。
+     * `CanvasLibrary` の状態の変化を受け取り、状態の控えを更新してプロジェクトに追いつく（`CharacterEditorSetup` が `canvasLibrary.onChange` のたびに呼ぶ）。
      * @param {import('../../common/edit/CanvasLibrary.js').CanvasLibraryState} canvasState - `canvasLibrary.getState()`
      * @returns {void}
      */

@@ -1,7 +1,7 @@
 /**
  * 責務：キーボードショートカットのキー→操作の対応表と、keydownの受理判定（IME変換中・テキスト入力中・修飾キー・
  * Spaceで操作する入力部品（typeがcheckbox・colorのinput。今当たる入力部品は無い）の操作中・ドラッグ中（拡大縮小・回転・グラデーションのハンドルを引く・引き直す・下絵を引く・フリーハンドの線を引く・一覧の行のドラッグ中のcancelの例外を含む）・
- * キーリピート・メニューを開いている間のキーの扱い（注入の照会）・preventDefaultの要否）のみを担う。操作の実体はmain.jsから注入されたコールバックへ委譲する。
+ * キーリピート・メニューを開いている間のキーの扱い（注入の照会）・preventDefaultの要否）のみを担う。操作の実体は各エディタの組み立てから注入されたコールバックへ委譲する。
  */
 
 import { OperationMode, CharacterOperationMode } from './InputModes.js';
@@ -39,7 +39,7 @@ const ShiftRule = Object.freeze({
  */
 
 /**
- * main.jsから注入する操作コールバック群。isDragging・isCancelableDrag以外はショートカットの操作の実体であり、
+ * 各エディタの組み立てから注入する操作コールバック群。isDragging・isCancelableDrag以外はショートカットの操作の実体であり、
  * 戻り値true＝受理（preventDefault()する）、false＝受理せず（preventDefault()しない）を表す。
  * @typedef {Object} ShortcutActions
  * @property {() => boolean} isDragging ドラッグ中（InputTrackerのDragTrackerセッション中、一覧の行のドラッグ中、または右のパネルの列の境目のドラッグ中。閾値以前を含む）か。受理判定専用
@@ -241,7 +241,7 @@ const SHORTCUT_BINDINGS = Object.freeze([
     // 選択中の線の結合。キーリピートでは実行しない
     { codes: ['KeyJ'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'join' },
     // 重なり順の変更。前へ・後ろへは押しっぱなしで連続実行できるようrepeatable: true、最前面へ・最背面へは繰り返さない。
-    // actionを4つに分けるのはcore/がedit/の操作の値（ShapeOrderOperation）を知らないため（main.jsがperformShapeOrderへつなぐ）
+    // actionを4つに分けるのはcore/がedit/の操作の値（ShapeOrderOperation）を知らないため（wiring/VectorShortcutActionsがperformShapeOrderへつなぐ）
     { codes: ['Home'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: BOTH_MODES, action: 'bringToFront' },
     { codes: ['PageUp'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: true, modes: BOTH_MODES, action: 'bringForward' },
     { codes: ['PageDown'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: true, modes: BOTH_MODES, action: 'sendBackward' },
@@ -291,7 +291,7 @@ const SHORTCUT_BINDINGS = Object.freeze([
         arg: Object.freeze({ dx: direction.x * step, dy: direction.y * step }),
     }))),
     // 反転（Shift+H＝横に反転、Shift+V＝縦に反転）。H（キャンバス移動）・V（選択）とはShift規則で、Ctrl+V・Ctrl+Shift+Vとはctrlの値で排他的。
-    // キーリピートでは実行しない。actionを2つに分けるのはcore/がedit/の反転の軸（FLIP_AXIS）を知らないため（main.jsがperformFlipへつなぐ）
+    // キーリピートでは実行しない。actionを2つに分けるのはcore/がedit/の反転の軸（FLIP_AXIS）を知らないため（wiring/VectorShortcutActionsがperformFlipへつなぐ）
     { codes: ['KeyH'], ctrl: false, shift: ShiftRule.REQUIRED, repeatable: false, modes: BOTH_MODES, action: 'flipHorizontal' },
     { codes: ['KeyV'], ctrl: false, shift: ShiftRule.REQUIRED, repeatable: false, modes: BOTH_MODES, action: 'flipVertical' },
 ].map((binding) => Object.freeze(binding)));
@@ -334,7 +334,7 @@ export function findCancelableDragBinding(event, isCancelableDrag) {
  */
 export class KeyboardShortcuts {
     /**
-     * main.jsから注入された操作コールバック群。
+     * 各エディタの組み立てから注入された操作コールバック群。
      * @type {ShortcutActions}
      */
     #actions;

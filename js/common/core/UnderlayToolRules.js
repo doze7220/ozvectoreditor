@@ -5,7 +5,7 @@
 
 // 置き場所の理由：下絵の状態の持ち主（edit/UnderlayController）は操作モードを知らない層（edit/）にあるため、
 // 操作モードに依る判定はここ（core/）に置く。import は InputModes の値と UnderlayDragRules の collectUnderlayCorners（角の位置）だけ。
-// 使い手は main.js（描画・貼り付けの注入）・core/MenuItemRules・wiring/UnderlayWiring・core/InputTracker（main.js の注入 getUnderlayView 経由）。
+// 使い手は wiring/VectorViewWiring（描画）・wiring/VectorShortcutActions（貼り付け）・core/MenuItemRules・wiring/UnderlayWiring・core/InputTracker（VectorEditorSetup の注入 getUnderlayView 経由）。
 
 import { OperationMode } from './InputModes.js';
 import { collectUnderlayCorners } from './UnderlayDragRules.js';
@@ -27,7 +27,7 @@ import { collectUnderlayCorners } from './UnderlayDragRules.js';
  * 図形の貼り付けのキー・メニューを受け付けるかを返す。
  * 偽（下絵のモード）のとき、`Ctrl`+`V` は受理せず（`false`を返し preventDefault しない）ブラウザの `paste` イベントを届かせ、
  * `Ctrl`+`Shift`+`V` は何もせず受理する（`true`。書式なし貼り付けの `paste` で下絵にならないようにする）。
- * 使い手は main.js の注入とメニューの規則。
+ * 使い手は wiring/VectorShortcutActions とメニューの規則。
  * @param {string} mode 今の操作モード（OperationMode の値）
  * @returns {boolean} 図形の貼り付けを受け付けるなら true
  */

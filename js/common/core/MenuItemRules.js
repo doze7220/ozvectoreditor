@@ -1,6 +1,6 @@
 /**
  * 責務：メニューの項目の定義と、項目ごとの押せる/押せない・✓の規則、キャンバスの管理のロック（メニューの新規・開くと、キャンバスの一覧の行のボタン（プロジェクトの行の📤・🗑・名前のダブルクリックで出す名前の欄・プロジェクトの一覧の切り替え・プロジェクト・フォルダの行の📤・🗑と下端の＋キャンバス・＋フォルダ・プロジェクトの一覧の「プロジェクト新規作成」を含む）と、キャンバスの一覧の行のドラッグが共有する。キャラクターパレットの＋キャラクター・🗑・名前の欄も同じ判定を使う）。
- * 状態を持たず、DOMにも触れない。importは`ItemListRules`の`isListLocked`と`UnderlayToolRules`の`acceptsShapePaste`だけ。`wiring/VectorMenuItemSource`・`main.js`（`isCanvasManageLocked`のみ）・`CharacterMenuItemRules`（キャラクターエディタのメニューが共通の項目を取り出す）から使う。`palette/MenuBar`は型の形を揃えるだけでimportしない。
+ * 状態を持たず、DOMにも触れない。importは`ItemListRules`の`isListLocked`と`UnderlayToolRules`の`acceptsShapePaste`だけ。`wiring/VectorMenuItemSource`・`VectorEditorSetup`・`CharacterEditorSetup`（`isCanvasManageLocked`のみ）・`CharacterMenuItemRules`（キャラクターエディタのメニューが共通の項目を取り出す）から使う。`palette/MenuBar`は型の形を揃えるだけでimportしない。
  * `core/`に置く理由は`SidePanelLayoutRules`の先頭と同じ。`KeyboardShortcuts`の対応表はimportしない（対応表と項目のキーの表記・呼ぶ注入の関数名は`MenuItemRules.test.js`が突き合わせる）。
  */
 import { isListLocked } from './ItemListRules.js';
@@ -15,7 +15,7 @@ import { acceptsShapePaste } from './UnderlayToolRules.js';
  * @property {string|null} keyLabel 表示するキーの文字列（`Ctrl`表記。キーの無い項目は`null`）
  * @property {string|null} keyAction `keyLabel`のキーで`KeyboardShortcuts`が呼ぶ注入の関数の名前（キーの無い項目は`null`）
  * @property {*} keyArg `keyAction`の引数（無ければ`undefined`）
- * @property {string|null} command `null`なら押したとき`keyAction`（`keyArg`）の注入の関数を呼ぶ。文字列なら`main.js`が注入する`commands`のその名前の関数を呼ぶ
+ * @property {string|null} command `null`なら押したとき`keyAction`（`keyArg`）の注入の関数を呼ぶ。文字列なら各エディタの組み立てが注入する`commands`のその名前の関数を呼ぶ
  * @property {boolean} checkable ✓を出す項目なら`true`
  * @property {string|null} title 項目の`title`（付けない項目は`null`）
  */
@@ -195,7 +195,7 @@ export const MENU_DEFINITIONS = Object.freeze([
 
 /**
  * キャンバスの管理（新規・開く・一覧の行の開く/📤/🗑（プロジェクト・フォルダの行の📤・🗑を含む）・上のプロジェクトの行の📤・🗑・名前のダブルクリックで出す名前の欄・プロジェクトの一覧の切り替え・下端の＋キャンバス・＋フォルダ・プロジェクトの一覧の「プロジェクト新規作成」）をロックする状態かを判定する。
- * メニューの新規・開くの項目の判定と、`CanvasPalette`の行のボタン・下端の2つのボタンの`disabled`（`main.js`が`actions.isManageLocked`へ注入）と、キャンバスの一覧の行のドラッグ（`main.js`が`CanvasListRowDrag`の`isLocked`へ注入）と、`CharacterPalette`の＋キャラクター・行の📤・🗑・名前の欄（`main.js`が`isManageLocked`へ注入）の1か所。
+ * メニューの新規・開くの項目の判定と、`CanvasPalette`の行のボタン・下端の2つのボタンの`disabled`（`VectorEditorSetup`が`actions.isManageLocked`へ注入）と、キャンバスの一覧の行のドラッグ（`VectorEditorSetup`が`CanvasListRowDrag`の`isLocked`へ注入）と、`CharacterPalette`の＋キャラクター・行の📤・🗑・名前の欄（`CharacterEditorSetup`が`isManageLocked`へ注入）の1か所。
  * @param {{loading: boolean, busy: boolean, canManage: boolean}} fileState `loading`・`busy`・`canManage`を読む（ほかの項目を持つ値を渡してもよい）
  * @returns {boolean} ロック中なら`true`（`isListLocked(fileState)`が真、または`canManage`が`true`でないとき）
  */

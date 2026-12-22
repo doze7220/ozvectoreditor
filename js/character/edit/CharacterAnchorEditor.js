@@ -14,7 +14,7 @@ import {
 const CHARACTER_ANCHOR_ID_RANDOM_LENGTH = 8;
 
 /**
- * キャラクターのアンカーの手順クラス。`main.js` が1つだけ生成する。
+ * キャラクターのアンカーの手順クラス。`CharacterEditorSetup` が1つだけ生成する。
  *
  *   - 中身へ書くのは `partEditor.commitCharacterAnchors` だけ（履歴の積み方・通知はそちらが持つ。ここで履歴を触らない）。
  *     どの手順も1件の取り消しで、選択の更新は `commitCharacterAnchors` の `select` で行う（取り消し・やり直しで値と選択が戻る）。
@@ -108,7 +108,7 @@ export class CharacterAnchorEditor {
      * @param {Function} deps.createCharacterAnchor - `CharacterSerializer.createCharacterAnchor`
      * @param {Object} deps.selection - `CharacterPartSelection`（`getSelectedCharacterAnchorId`・`setSelectedCharacterAnchorId`）
      * @param {number} deps.duplicateOffset - 複製のずらし量（`PASTE_OFFSET_STEP`）
-     * @param {Function} deps.resolveNextCharacterAnchorName - `core/CharacterAnchorNameRules` の `resolveNextCharacterAnchorName`（`edit/ → core/` は import できないので `main.js` が注入する）
+     * @param {Function} deps.resolveNextCharacterAnchorName - `core/CharacterAnchorNameRules` の `resolveNextCharacterAnchorName`（`edit/ → core/` は import できないので `CharacterEditorSetup` が注入する）
      * @param {Function} deps.resolveCharacterAnchorRename - `core/CharacterAnchorNameRules` の `resolveCharacterAnchorRename`
      * @param {Function} deps.resolveCharacterAnchorDuplicateName - `core/CharacterAnchorNameRules` の `resolveCharacterAnchorDuplicateName`
      * @param {Function} deps.resolveCharacterAnchorOffset - `core/CharacterAnchorTransformRules` の `resolveCharacterAnchorOffset`

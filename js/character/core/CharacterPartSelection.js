@@ -31,7 +31,7 @@ function isSameRect(a, b) {
  * - `getAnchorId`・`setAnchorId` は一覧の `Shift` の起点（パーツの行の起点）で、キャラクターのアンカーではない。
  * - 保存・キャラクターの中身に入れない（選択だけの変化は取り消しにも保存にも入らない）。
  * - 履歴のスナップショットの `selectedIds`・`selectedCharacterAnchorId` へ写す・戻すのは `CharacterPartEditor` の `capture`・`restore` だけ。
- * - 画面と一覧の選択はこの1つ（`main.js` が1つ作って入力・手順・描画・一覧の配線へ注入する）。
+ * - 画面と一覧の選択はこの1つ（`CharacterEditorSetup` が1つ作って入力・手順・描画・一覧の配線へ注入する）。
  * - リスナーの例外は `console.warn` して残りを続ける。
  */
 export class CharacterPartSelection {

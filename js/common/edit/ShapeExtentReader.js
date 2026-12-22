@@ -14,7 +14,7 @@ import { SpriteSerializer } from '../io/SpriteSerializer.js';
  */
 
 /**
- * 図形の外枠（選択中で変えられる図形・見えている図形全部・選択中で変えられる図形1つずつ・渡された図形1つ・見えている図形全部・渡された図形の線を含まない外枠・渡された図形の配列の線を含む外枠）の照会クラス。main.jsの`// 4.`とwiring/DisplayWiringの内部の2か所で生成する。
+ * 図形の外枠（選択中で変えられる図形・見えている図形全部・選択中で変えられる図形1つずつ・渡された図形1つ・見えている図形全部・渡された図形の線を含まない外枠・渡された図形の配列の線を含む外枠）の照会クラス。main.jsとwiring/DisplayWiringの内部の2か所で生成する。
  * 外枠の求め方は`SpriteSerializer.computeShapesBounds`（線を含む）・`computeShapesGeometryBounds`（線を含まない）に任せ、本クラスは対象の図形の絞り込みだけを持つ。
  *
  * 置き場所（`edit/`）の理由: `core/`は`io/`をimportできないため、`SpriteSerializer`の外枠の入口を使う本クラスは`edit/`に置く。
@@ -45,7 +45,7 @@ export class ShapeExtentReader {
 
     /**
      * 選択中で変えられる図形の線を含まない外枠を求める（描画順のまま。線も塗りも無い図形は含む。隠れている・ロックされている図形は含まない。線の太さの半分を広げない形の範囲の和）。
-     * 外枠のハンドルの位置・位置の欄・幅と高さの欄の元（呼び出し元は`main.js`の`renderCurrentState`・`InputTracker`の注入`getSelectionFrameBounds`・`PositionInputEditor`・`TransformInputEditor`）。
+     * 外枠のハンドルの位置・位置の欄・幅と高さの欄の元（呼び出し元は`wiring/VectorViewWiring`の`renderCurrentState`・`InputTracker`の注入`getSelectionFrameBounds`・`PositionInputEditor`・`TransformInputEditor`）。
      * 回した結果は図形の座標に入っているため、回した後も外枠のハンドル・位置の欄・幅と高さの欄・整列・分布は、回した形を囲む縦横の外枠で働く。
      * ステータスバーの`W:`・`H:`・整列・分布・書き出しの`bounds`は線を含む外枠を使い、これらにそろえない。そのため`W:`・`H:`と外枠のハンドルの位置は、線を描く図形では線の太さの半分ずれる。
      * 回した図形でも、回した形を囲む縦横の外枠を返す（回した円・弧の範囲は`SpriteSerializer`が回した楕円の極値で求める）。
@@ -89,7 +89,7 @@ export class ShapeExtentReader {
 
     /**
      * 渡された描く単位1つ（フォルダの入れ子を含む）の外枠を求める（線の太さの半分を含む。選択に依らない）。
-     * 呼び出し元は`main.js`の`renderCurrentState`の`measureGroupBounds`（`CanvasManager`が`group`の単位をまとめて薄く描く画面外のキャンバスの範囲）。
+     * 呼び出し元は`wiring/VectorViewWiring`の`renderCurrentState`の`measureGroupBounds`（`CanvasManager`が`group`の単位をまとめて薄く描く画面外のキャンバスの範囲）。
      * `core/`は`io/`をimportできないため、ここで求めて渡す。書き出しの`group`要素の`layerBounds`と同じ値。
      * @param {Object} unit 描く単位（`CompoundPathRules`の`DrawUnit`。図形1つ・複合パス1つ・`group`のどれか）
      * @returns {{minX: number, minY: number, maxX: number, maxY: number}|null} 外枠
@@ -120,7 +120,7 @@ export class ShapeExtentReader {
 
     /**
      * 渡された図形の線を含まない外枠を求める（選択・表示・ロックに依らない。線も塗りも無い図形は含む。回した図形でも縦横に沿った外枠）。
-     * グラデーションの初めの向き・範囲の元（呼び出し元は`main.js`が`ShapeStyleEditor`へ注入する`measureGeometryBounds`と、`CanvasArtCache`へ注入する`measureShapesGeometryBounds`（パーツの選択の枠の元））。
+     * グラデーションの初めの向き・範囲の元（呼び出し元は`VectorEditorSetup`が`ShapeStyleEditor`へ注入する`measureGeometryBounds`と、`CharacterEditorSetup`が`CanvasArtCache`へ注入する`measureShapesGeometryBounds`（パーツの選択の枠の元））。
      * @param {Array<Object>} shapes 図形の配列
      * @returns {{minX: number, minY: number, maxX: number, maxY: number}|null} 線を含まない外枠。空の配列ならnull
      * @throws {Error} `SpriteSerializer.computeShapesGeometryBounds`と同じ（未知の`kind`・`toDrawElement`を持たない要素）
@@ -131,7 +131,7 @@ export class ShapeExtentReader {
 
     /**
      * 渡された図形の線を含む外枠を求める（選択・表示・ロックに依らない。書き出しの`bounds`と同じ求め方）。
-     * キャラクターエディタのパーツの絵の控えの外枠の元（呼び出し元は`main.js`が`CanvasArtCache`へ注入する`measureShapesBounds`）。
+     * キャラクターエディタのパーツの絵の控えの外枠の元（呼び出し元は`CharacterEditorSetup`が`CanvasArtCache`へ注入する`measureShapesBounds`）。
      * @param {Array<Object>} shapes 図形の配列
      * @returns {{minX: number, minY: number, maxX: number, maxY: number}|null} 線を含む外枠。空の配列ならnull
      * @throws {Error} `SpriteSerializer.computeShapesBounds`と同じ（未知の`kind`・`toDrawElement`を持たない要素）

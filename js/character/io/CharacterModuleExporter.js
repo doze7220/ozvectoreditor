@@ -246,7 +246,7 @@ function encodeImportFileName(fileName) {
 /**
  * キャラクターファイル（ESモジュール）のテキストの組み立てと、テキストからのデータの取り出し・読み取り（実行しない）を行う静的メソッド群。
  * 状態を持たず、DOMにも依存しない。パーツのJS（スプライト）は`import`し、外枠`bounds`は読み込んだときに求める。
- * 呼び出し元: `edit/CharacterExporter`（`toCharacterModuleText`として注入）、`main.js`（`readModuleText`を`CanvasFileOperations`の`fileKinds`へ渡し、`FileContentReader`が呼ぶ）。
+ * 呼び出し元: `edit/CharacterExporter`（`toCharacterModuleText`として注入）、`CharacterEditorSetup`（`readModuleText`を呼ぶ`readCharacterFileText`を返し、`main.js`がそれを`CanvasFileOperations`の`fileKinds`へ渡して、`FileContentReader`が呼ぶ）。
  */
 export class CharacterModuleExporter {
     /**
@@ -342,7 +342,7 @@ export class CharacterModuleExporter {
      *   - `'ok'`の`anchors`は`#fromDataCharacterAnchors`で読み、`characterAnchors`（読めた並び）と`droppedCharacterAnchorCount`（読めずに捨てた数）にする。
      *     `anchors`の形が悪くても`'notCharacter'`にしない。`anchors`が無いファイル（この項を足す前の版1）はアンカー無しで読める。
      *     名前の決まりに合わない名前・値がオブジェクトでないアンカーは捨てて数える。JSONで同じキーが2回あると後ろの値の1つになり、数えない
-     * 呼び出し元: `main.js`（`readModuleText`を`CanvasFileOperations`の`fileKinds`へ渡し、`FileContentReader`が呼ぶ）。
+     * 呼び出し元: `CharacterEditorSetup`（`readModuleText`を呼ぶ`readCharacterFileText`を返し、`main.js`がそれを`CanvasFileOperations`の`fileKinds`へ渡して、`FileContentReader`が呼ぶ）。
      * @param {*} moduleText JSのテキスト
      * @returns {CharacterModuleReadResult}
      */

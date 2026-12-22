@@ -468,7 +468,7 @@
         *   表の `js/main.js -> js/vector/core/ …` の行を消し、表が2章の終わりの形と一致することを確かめる。
         *   表2の全部の行を、分けた後のコードで上から追って見比べ、結果を「4. 詳細作業内容」に書く。二重の登録・移し漏れが無いことを、着手前の `main.js`（`git show b4ce294b:js/main.js`）の `new `・`onChange(`・`addEventListener(` の数と、分けた後のファイルの合計で確かめる。
         *   JSDoc の漏れを確かめ、「4. 詳細作業内容」を書く。
-*   [ ] タスク11: `main.js` を名指しするコメントを今の形に直す（共通・キャラクター）
+*   [x] タスク11: `main.js` を名指しするコメントを今の形に直す（共通・キャラクター）
     *   **監査** : あり（誤った名指しは後の作業を誤らせる。コメントの外に変更が無いことも見る）
     *   **対象ファイル**（コメントだけ） :
         *   `./js/common/core/` の `CanvasInputRules`・`CanvasManager`・`DimUnselectedRules`・`DisplayState`・`DoublePressRules`・`ItemListRules`・`KeyboardShortcuts`・`MenuItemRules`・`ScaleHandleRules`・`SelectionRules`・`ShapeFactory`・`UnderlayDragRules`・`UnderlayToolRules`・`VertexHandleRules`（`.js`） :（更新）
@@ -619,7 +619,10 @@
 
 ### タスク11: `main.js` を名指しするコメントを今の形に直す（共通・キャラクター）
 *   **作業内容** :
-    *   （未着手）
+    *   対象の36ファイル（`js/common/` 18、`js/character/` 17、`test/` 1）の80行で、今その仕事をするファイル名に名指しを替えた。替え先は `main.js`・`CharacterEditorSetup`・`VectorEditorSetup`・`js/vector/wiring/` のソースで確かめた（`VectorViewWiring`・`ToolSwitchWiring`・`VectorShortcutActions`。両方のエディタにまたがるものは「各エディタの組み立て」）。
+    *   名指しに合わせて直した文：`DoublePressRules`・`ItemListRules` は注入先ごとに組み立てを分けて書いた。`CharacterModuleExporter` の呼び出し元は、`CharacterEditorSetup` が `readCharacterFileText` を返し、`main.js` が `fileKinds` へ渡す形にした。`UnderlayToolRules` の使い手は、今 import しているファイルにした。`ShapeExtentReader` の生成の所は、無くなった節の番号（`// 4.`）を消した。
+    *   残した名指しは、`main.js` が今も行うこと（`DisplayState`・`CanvasLibrary`・`ShapeExtentReader` の生成、折りたたみの購読、ページを離れるときの保存）と、「`main.js` は判定を持たない」の理由の文だけ。
+    *   `git diff` で、変わった行がすべてコメントの中（削除80行・追加80行）であることを確かめた。行末は元のまま。`node --test` は8,167件すべて合格、`check-rules.js` は違反0件。
 
 ### タスク12: `main.js` を名指しするコメントを今の形に直す（ベクターの `core/`）
 *   **作業内容** :
@@ -664,3 +667,4 @@
 *   **タスク9（今後の注意）**：`connectVectorEditor` の `export` はこの段階のもの（タスク10で `createVectorEditor` の戻り値の `connectCanvasFiles` から呼ぶ形になる）。`main.js` の `DOMContentLoaded` の直前のコメントにあるメニューの削除・項目の押せる/押せないの説明は、配線が `VectorEditorSetup` へ移ったので、タスク10で先頭のコメントを整えるときに直す。`vectorEditor` は `const` なので、`main.js` で `connectVectorEditor` より前に呼ばれる経路から読むとエラーになる（今渡している関数は、呼ばれるのが起動後だけ）。
 *   **タスク10（目視確認）**：DOMを代わりの物にした起動は通るが、実際のブラウザでは確かめていない。コンソールにエラーが無いこと、起動直後の描画・定規・カーソルの絵、図形の作成・選択・ドラッグ（`Alt`の複製・スナップ・グラデーション・塗りつぶし・下絵の角を含む）、取り消し・やり直し、下絵の読み込み・キャンバスの切り替えでの読み直し・ドロップ、出力（PNG）、インポート、保存データをすべて消去する を見るのがよい。
 *   **タスク10（今後の注意）**：`main.js` から2段目や下絵の部品を直接読むことはできない。`main.js` のつなぎに要るものは `createVectorEditor`・`connectCanvasFiles` の戻り値に口を足す。`vectorEditorBase`・`vectorEditor` は `const` なので、宣言より前に呼ばれる経路から読むとエラーになる（今渡している関数は、呼ばれるのが起動後だけ）。
+*   **タスク11（今後の注意）**：対象外のファイルの `main.js` の名指しは見直していない範囲がある。`js/common/core/RulerRenderer.js` の38行（定規の色を読むのは `main.js`。渡すのは各エディタの組み立て）と、`js/common/edit/CanvasFileOperations.js` の432行（下絵の知らせの口は、`main.js` の関数を `VectorEditorSetup` が `UnderlayController` へ注入する）は、事実と違わないと読めるため残る。部品の置き場所を次に動かすときは、`grep -rn "main\.js\|EditorSetup" js test` で名指しを合わせる。目視確認は不要（コメントだけ）。
