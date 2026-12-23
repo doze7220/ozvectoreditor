@@ -260,7 +260,7 @@
         *   `js/main.js` のコメントのうち `isCharacterMode` の照会・受け渡しを述べた所（`editorModeStorage` の生成の直前と、`FileDropWiring` の生成の直前）を、直した後の形に合わせる。
         *   `KeyboardShortcuts` の `BOTH_MODES` を `CANVAS_EDITOR_MODES` にし、JSDoc を「キャンバスを持つエディタのモード」に直す。エントリの働くモードは変えない。
         *   テスト：今までの期待値を、引数の形だけ直して全部残す。知らないモードが `null` になることを足す。
-*   [ ] タスク4: 音の規則（見分け・一覧・読む順・覚え書き）を作る
+*   [x] タスク4: 音の規則（見分け・一覧・読む順・覚え書き）を作る
     *   **監査** : あり（差し替え・除き方の判定で、音を失わないことに関わるため）
     *   **対象ファイル** :
         *   `./js/common/core/SoundFileRules.js`・`./js/sound/edit/SoundListRules.js`・`./js/sound/edit/SoundImportRules.js`・`./js/sound/edit/SoundMemoRules.js` : 新規
@@ -437,7 +437,12 @@
 
 ### タスク4: 音の規則（見分け・一覧・読む順・覚え書き）を作る
 *   **作業内容** :
-    *   （未着手）
+    *   `SoundFileRules`：`resolveSoundFileKind`。拡張子の表はファイル内の `SOUND_EXTENSIONS`。
+    *   `SoundListRules`：型 `SoundSummary` と要件3の関数。`projects` は名前順で渡される前提で、先頭を一番目とする（並べ直さない）。`resolveSelectionAfterImport` の `ids` は読み込んだ後の名前順の並び。
+    *   `SoundImportRules`：`planSoundImport({ files, folders, getFileName })` は `{ items, report }` を返す。`items` は読む順の `{ name, kind, file, label }`。型 `SoundImportReport`・`SoundDroppedFolder`、`createEmptySoundImportReport`・`isSoundImportReportEmpty`。知らせの数は `countSoundImport(results)`（`putSound` の結果の並びから `{ importedCount, replacedCount }`）。`soundlessFolders` の名前は末尾 `/` を付ける。
+    *   `SoundMemoRules`：`extractSoundMemo`。
+    *   テスト4ファイルを新規に作った。`import-rules` の表に指定の2行を足した。
+    *   `node --test` は8198件すべて合格、`node tools/check-rules.js` は終了コード0。
 
 ### タスク5: 音の保存先と、ファイルの中身を読み切る部品を作る
 *   **作業内容** :
@@ -502,3 +507,5 @@
 *   **目視で確かめてほしい所（タスク2）**：一覧がボタンの左端の下に出ること、ボタンの `▾` の間隔、今のモードの ✓、一覧が定規・左のツールバーより手前に出ること。
 *   **足す手順の JSDoc の前書き（タスク3）**：`EDITOR_MODE` の JSDoc から【要書き直し】の印の付いた行は無くなったが、前書きの「【要書き直し】は…」の1行は残っている。タスク13の見直しで消す。
 *   **目視で確かめてほしい所（タスク3）**：2つのモードで、引いている間の帯の文言（ベクターは `Shift` で切り替わる）と、落としたときの動き（キャラクターでは画像が下絵にならない）が変わらないこと。`FileDropWiring` にはテストが無い。
+*   **読み込んだ音の識別子の受け取り方（タスク4で気づいた点。タスク6・7の前に確かめる）**：計画の `putSound` の戻り値は `'added' | 'replaced' | 'failed'` だけだが、`finishImport({ importedIds, replacedCount })` には識別子が要る。タスク6で識別子も返す形にするなど、受け渡しを決める必要がある（`countSoundImport` は結果の文字列の並びを受ける）。
+*   **読む順の細部（タスク4）**：「上の段から」は幅優先で、同じ段は上の段の順、その中でフォルダの名前順にした（段全体をフォルダ名で並べ直さない）。大文字と小文字だけが違う名前のバラのファイル・フォルダは、文字コードの順にして渡す順によらないようにした。全く同じ名前どうしは渡された順。
