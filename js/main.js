@@ -329,7 +329,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // サウンドの組み立て（部品の持ち主と生成の順はsound/SoundEditorSetupの先頭のコメント）。
-    // ここより前に登録した購読（canvasFileOperations）とdocumentのキーの登録の後に登録を足すので、createCharacterEditorより後に呼ぶ。
+    // ここより前に登録した購読（canvasFileOperations・editorModeState）とdocumentのキーの登録の後に登録を足すので、createCharacterEditorより後に呼ぶ。
     // eraseSavedDataが読むsavedDataEraserは後でconst宣言されるが、呼ばれるのは起動後の利用者の操作のみ
     const soundEditor = createSoundEditor({
         canvasLibrary,
@@ -364,7 +364,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // モードの切り替え（ボタン・bodyの属性data-editor-mode・document.title）。生成のときに今のモードで1回同期する（bodyの属性が今のモードの値になる）。
     // 大きさの実測とresetView()はここより前に済んでいてよい（属性の値がどれでも、実測する物の大きさが変わらないため。キャンバス・定規・右のパネルの列はvisibilityで隠し、上端の2行は高さが固定）。
     // 受理の判定はcanSwitchEditorMode（core/）で、ここは値を渡すだけ。ベクターエディタを離れるときは、線を引いている途中を残して終え、作成途中の図形を捨て、スポイトの待ち受けをやめる
-    // （実体はvectorEditor.leave。setModeは呼ばず、ツール・選択を残す）。キャラクターエディタ・サウンドを離れるときに行う処理は今は無い
+    // （実体はvectorEditor.leave。setModeは呼ばず、ツール・選択を残す）。サウンドを離れるときは、鳴っている音と待っている要求を止める（実体はsoundEditor.leave）。
+    // キャラクターエディタを離れるときに行う処理は今は無い
     const editorModeWiring = new EditorModeWiring({
         editorModeState,
         canSwitch: () => canSwitchEditorMode({
@@ -375,10 +376,10 @@ document.addEventListener('DOMContentLoaded', () => {
             [EDITOR_MODE.VECTOR]: () => vectorEditor.leave(),
             [EDITOR_MODE.CHARACTER]: () => {},
             /**
-             * サウンドを離れるときの処理（今は無い）。
+             * サウンドを離れるときに、鳴っている音と待っている要求を止める。
              * @returns {void}
              */
-            [EDITOR_MODE.SOUND]: () => {}
+            [EDITOR_MODE.SOUND]: () => soundEditor.leave()
         },
         titleSources: {
             [EDITOR_MODE.VECTOR]: {

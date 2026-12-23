@@ -33,6 +33,8 @@ const ShiftRule = Object.freeze({
  * @property {string} shift Shift規則（ShiftRuleの値）。FORBIDDEN：shiftKeyが偽であること、
  *     ANY：shiftKeyを問わない、REQUIRED：shiftKeyが真であること
  * @property {boolean} repeatable キーリピート（event.repeat）でも実行するか
+ * @property {boolean} [preventsDefaultWhenSkipped] ドラッグ中・キーリピート（#handleKeyDownの手順5・6）で実行しなかったときも、preventDefault()だけは行うか
+ *     （省くと行わない。ctrl: trueのエントリは、この値によらず行う）
  * @property {string} action 実行する注入コールバック名（ShortcutActionsのプロパティ名）
  * @property {*} [arg] コールバックへ渡す引数（省略時はundefined）
  * @property {ReadonlyArray<string>} [modes] このエントリが働くエディタのモード（EDITOR_MODEの値の並び）。省くとベクターエディタだけ
@@ -57,7 +59,7 @@ const ShiftRule = Object.freeze({
  *     （ペン・曲線のツールで線を引いている途中は、描いた分を開いたまま残して終える）。
  *     キャラクターエディタでは、引いているアンカー（印・矢印の先・親のリンクの端）を引き始めに戻し（記録しない）、引いていなければアンカーの選択も外す（パーツの選択の解除と同じ）。
  *     Escで中断できるドラッグ中（isCancelableDragが真）は、修飾キーを問わず呼ばれ、引き始めの形に戻して中断する。一覧の行のドラッグ（図形の一覧の並べ替え・キャンバスの一覧の移動）中も同じく呼ばれ、並び・置き場所を変えずに取りやめる
- *     サウンドでは何もせず常にfalse（開いているメニューをEscで閉じるためのエントリで、閉じるのは呼ぶ前の受理判定）。
+ *     サウンドでは、鳴っている音と待っている鳴らす要求を止め、常にtrue（開いているメニューをEscで閉じるのは呼ぶ前の受理判定で、そのときは呼ばれない）。
  * @property {() => boolean} selectAll 変えられる図形を全て選択する（選択モード以外では選択モードへ切り替えた後）
  *     キャラクターエディタでは、表示しているパーツを全て選択する（キャンバス移動のツールでは先に選択のツールへ）。選択は履歴・保存に入れず、常にtrue
  * @property {() => boolean} deleteSelection 選択中の変えられる図形と選んでいるフォルダを削除する（頂点の選択では選んだ点を消す。振り分けは注入された実体の側）
@@ -66,6 +68,8 @@ const ShiftRule = Object.freeze({
  *     サウンドでは、選んでいる音の削除を始め（確認を挟む。受理はSoundLibrary）、結果を待たず常にtrue
  * @property {(direction: 1|-1) => boolean} moveSoundSelection サウンドだけ（↑・↓）。音の一覧の選択を1つ上（-1）か下（1）へ移す。
  *     端で止まって移らないときも常にtrue（ブラウザの画面の送りを起こさないため）
+ * @property {() => boolean} toggleSoundPlay サウンドだけ（Space）。選んでいる音を鳴らすか止める（何をするかは注入された実体の側）。
+ *     音を選んでいないときも常にtrue（ブラウザの画面の送りを起こさないため）
  * @property {() => boolean} join 選択中の線を結合する（頂点3つ以上の開いたパス・弧の1本を閉じる・2本を1本の開いたパスにする）。
  *     結合した場合のみtrue（結合できない選択ではfalse）
  * @property {() => boolean} bringToFront 選択中の図形を最前面へ移す。並びを変えた場合のみtrue
@@ -188,13 +192,15 @@ function worksInMode(binding, mode) {
  * ショートカットの対応表（キー→操作の対応はここ1箇所のみで定義する）。
  * ・図形種別のエントリはSHAPE_TYPESのうち数字キーを持つ種別から生成する（数字キーの無い種別＝`getToolDigit`が`null`。フリーハンドは項を作らない。Digit{n}/Numpad{n} → n = ShapeFactory.getToolDigit(type)。1＝ペン・2＝曲線ツール・3＝弧・4＝矩形・5＝円）。
  *   数字は`ShapeFactory`の対応表の`digit`が決め、`index.html`のボタンのtitleと手動で揃える。
- * ・Spaceは含めない（スペースパンはInputTrackerの担当であり、同一キーを二重に解釈しないため）。
+ * ・画面の移動（スペースパン）はInputTracker・CharacterInputTrackerが持つので、キャンバスを持つモードにはSpaceを含めない（同一キーを二重に解釈しないため）。
+ *   サウンドにはキャンバスが無く、取り合わないので、サウンドだけのSpaceのエントリ（toggleSoundPlay）を持つ。押し続けたときの繰り返しで画面が送られないよう、
+ *   このエントリにはpreventsDefaultWhenSkippedを付ける。
  * ・同一のcode・修飾キーの組み合わせに一致するエントリが、同じモードの中で2件以上存在しないこと（#findBindingは最初の一致を返す）。
  * ・新しいショートカットはエントリの追加（＋必要なら注入コールバックの追加）で対応する。
  * ・モードごとのキー：表は1つのまま、エントリの`modes`（働くエディタのモードの並び。EDITOR_MODEの値）で働くモードを決める。省くとベクターエディタだけ。
  *   KeyboardShortcutsは第3引数の`mode`（省くとベクターエディタ）のエントリだけを使い、注入コールバックの有無の検査もその範囲で行う。
  *   キャラクターエディタでもそのキーを働かせるには、エントリに`modes: CANVAS_EDITOR_MODES`を足す（両方で働く）。キャラクターエディタだけのキーは`modes: [EDITOR_MODE.CHARACTER]`のエントリを足す。
- *   サウンドで働くのは、cancel・deleteSelection（`modes: ALL_EDITOR_MODES`）と、サウンドだけのmoveSoundSelection（↑・↓）だけ。
+ *   サウンドで働くのは、cancel・deleteSelection（`modes: ALL_EDITOR_MODES`）と、サウンドだけのmoveSoundSelection（↑・↓）・toggleSoundPlay（Space）だけ。
  *   キャラクターエディタのメニューの項目のキー（core/CharacterMenuItemRulesの項目の元のキー）は、テスト（MenuItemRules.test.js）が`modes`にCHARACTERを持つエントリと突き合わせる。
  * ・修飾キー規則：Shiftはshiftプロパティの3値（ShiftRule）で指定する。通常はFORBIDDEN、拡大・縮小のみANY、
  *   やり直しのCtrl+Shift+Zと同じ位置に貼り付けのCtrl+Shift+V、フォルダの解除のCtrl+Shift+G、10px微調整のShift+矢印キー（4つ）、反転のShift+H・Shift+VのみREQUIRED。
@@ -304,6 +310,8 @@ const SHORTCUT_BINDINGS = Object.freeze([
     // サウンドの音の一覧の選択を移す（↑・↓。押しっぱなしで続けて移るようrepeatable: true）。矢印キーの微調整とはmodesで分かれる
     { codes: ['ArrowUp'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: true, modes: [EDITOR_MODE.SOUND], action: 'moveSoundSelection', arg: -1 },
     { codes: ['ArrowDown'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: true, modes: [EDITOR_MODE.SOUND], action: 'moveSoundSelection', arg: 1 },
+    // サウンドの選んでいる音を鳴らす・止める（Space）。キーリピートでは実行せず、画面の送りだけを止める
+    { codes: ['Space'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, preventsDefaultWhenSkipped: true, modes: [EDITOR_MODE.SOUND], action: 'toggleSoundPlay' },
     // 反転（Shift+H＝横に反転、Shift+V＝縦に反転）。H（キャンバス移動）・V（選択）とはShift規則で、Ctrl+V・Ctrl+Shift+Vとはctrlの値で排他的。
     // キーリピートでは実行しない。actionを2つに分けるのはcore/がedit/の反転の軸（FLIP_AXIS）を知らないため（wiring/VectorShortcutActionsがperformFlipへつなぐ）
     { codes: ['KeyH'], ctrl: false, shift: ShiftRule.REQUIRED, repeatable: false, modes: CANVAS_EDITOR_MODES, action: 'flipHorizontal' },
@@ -439,10 +447,11 @@ export class KeyboardShortcuts {
      * 7. 注入コールバックactions[binding.action](binding.arg)を呼び、trueが返った場合のみpreventDefault()する。
      * preventDefault()の原則：受理した（コールバックがtrueを返した）キーのみpreventDefault()し、受理しなかったキーは
      * preventDefault()しない（IME変換中・テキスト入力中・対応表に一致なし・Spaceで操作する入力部品の操作中・コールバックがfalseを含む）。
-     * 唯一の例外：ctrl: trueのエントリが、ドラッグ中（手順5）またはキーリピート（手順6）で実行されなかった場合は、
+     * 例外：ctrl: trueのエントリと、preventsDefaultWhenSkippedを持つエントリが、ドラッグ中（手順5）またはキーリピート（手順6）で実行されなかった場合は、
      * 操作は実行せずpreventDefault()のみ行う（Ctrl+=/-/0/A/Z/Y/C/X/V/D/I/Gでブラウザのズーム・ページ全選択・標準の取り消し/やり直し・
-     * 標準のコピー・切り取り・貼り付け（Ctrl+Shift+Vの書式なし貼り付けを含む）・ブックマーク追加・ページの情報・ページ内検索（Ctrl+G）が起きないようにするため）。
-     * ctrl: falseのエントリが手順5・6で実行されなかった場合はpreventDefault()もしない。
+     * 標準のコピー・切り取り・貼り付け（Ctrl+Shift+Vの書式なし貼り付けを含む）・ブックマーク追加・ページの情報・ページ内検索（Ctrl+G）が起きないようにするため。
+     * preventsDefaultWhenSkippedは、サウンドのSpaceの押し続けで画面が送られないようにするため）。
+     * ほかのctrl: falseのエントリが手順5・6で実行されなかった場合はpreventDefault()もしない。
      * @param {KeyboardEvent} event
      */
     #handleKeyDown(event) {
@@ -485,7 +494,7 @@ export class KeyboardShortcuts {
         // 手順5・6：ドラッグ中（手順3の例外が当たったときを除く）、またはリピート不可エントリのキーリピートは実行しない
         // （例外の判定は手順3のfindCancelableDragBindingの結果を使うだけで、ここに写さない）
         if ((dragCancelBinding === null && this.#actions.isDragging()) || (event.repeat && !binding.repeatable)) {
-            if (binding.ctrl) {
+            if (binding.ctrl || binding.preventsDefaultWhenSkipped) {
                 event.preventDefault();
             }
             return;

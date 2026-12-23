@@ -253,7 +253,7 @@ SoundEditorSetup（生成・注入・購読だけ）
         *   エンジンの想定外の例外は `console.warn` し、要求を終えて「読み込み中」のまま残さない。
         *   テスト（偽のエンジンの呼び出しの並びを `deepEqual` で確かめる）：表の全部の操作×状態、ロードし直さない・差し替えの後と別のプロジェクトの同じ名前ではロードし直す、処理中に効く操作・効かない操作、誤りのある音で何も呼ばない（鳴っている音もそのまま）、調べている途中の `Space`（前の音を止めずに待ち、調べ終わってから止めて鳴らす・誤りなら前の音のまま）。`race` では：追い越し（後の音だけが鳴る）、取りやめ（止める・`Esc`・組が消える・消去中）、中身が `null` のときの控えと、取りやめた後の `null` では控えないこと、今も有効な要求に `'dropped'` が返ったら鳴らさず `isLoading` が `false` に戻り `unreadableSound` も付かないこと、追い越された要求の `'dropped'` では今の要求が残ること、待っている音の結果が `'outdated'` なら要求が終わり、鳴っている音はそのままであること。
 
-*   [ ] タスク5: エンジンを包み、組み立て・キー・モードの切り替えにつなぐ
+*   [x] タスク5: エンジンを包み、組み立て・キー・モードの切り替えにつなぐ
     *   **監査** : あり（初めて音が鳴る。ファイルをまたぐつなぎのため）
     *   **対象ファイル** :
         *   `./js/sound/io/SoundEngine.js` : 新規
@@ -379,7 +379,12 @@ SoundEditorSetup（生成・注入・購読だけ）
 
 ### タスク5: エンジンを包み、組み立て・キー・モードの切り替えにつなぐ
 *   **作業内容** :
-    *   （未着手）
+    *   `js/sound/io/SoundEngine.js`（新規）の `createSoundEngine()` が、7つの口だけを返す。
+    *   `SoundEditorSetup.js` でエンジン・`createPaintWaiter`・`SoundLoader`・`SoundChipInspector`・`SoundPlayer` を生成してつなぎ、`toggleSoundPlay`・`cancel`（`stopAll()`）・返す口の `leave()` を足した。`soundPlayer.onChange` の購読はまだ無い（画面に出すタスクで足す）。
+    *   `KeyboardShortcuts.js` に、サウンドだけの `Space` のエントリと省ける値 `preventsDefaultWhenSkipped` を足した。
+    *   `main.js` の `leaveHandlers[EDITOR_MODE.SOUND]` で `soundEditor.leave()` を呼ぶ。
+    *   `PROJECT_ARCHITECTURE.md` の `import-rules` の表に `js/sound/io/SoundEngine.js -> oz/sound.js` の1行を足した。
+    *   `KeyboardShortcuts.keydown.test.js` に `Space` の確認を足した。`node --test` は8355件すべて合格、`node tools/check-rules.js` は違反0件。
 
 ### タスク6: 一覧に印とダブルクリックを足す
 *   **作業内容** :
@@ -444,3 +449,6 @@ SoundEditorSetup（生成・注入・購読だけ）
     *   `SoundPlayer.handleLibraryChange()` は状態が変わらなければ通知しないので、`renderSound` の先頭で呼んでも、`onChange` からの描き直しは繰り返さない。これを「いつも通知する」に変えると再帰になり得る。
     *   `SoundPlayer` は一覧と調べた結果の変化を自分では知らない。組み立てで `handleLibraryChange()`・`handleInspectionChange()` をつなぎ、モードを離れるときに `stopAll()` を呼ぶ（タスク5）。
     *   `handleInspectionChange()` は処理中かを見ない（処理中になる前に受けた要求は続けるため）。
+* **タスク5の注意点**：
+    *   ブラウザでの動作は未確認。最初の操作が `Space` のときとクリックのときの両方で鳴ること、モードの切り替えで止まることを目視する。画面のボタンはまだ無いので、この時点で鳴らせるのは `Space` と `Esc` だけ（`.chip.json` は `Space` で調べてから鳴る）。
+    *   `renderSound` の先頭の `handleLibraryChange()` → `soundInspector.update()` の呼び出しは、後のタスクで描画を足すときも残す。

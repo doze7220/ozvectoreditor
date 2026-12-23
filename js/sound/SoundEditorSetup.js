@@ -8,9 +8,11 @@
  *
  * 部品の持ち主：音の保存先はSoundStorage（io/）、ファイルの中身の読み切りはSoundFileReader（io/）、音の一覧・選択・知らせ・受理・保存の手順はSoundLibrary（edit/）、
  * 読み込みの手順はSoundImporter（edit/）、選んでいる音の覚え書きはSoundDetail（edit/）、右のパネルはSoundPalette（palette/）、中央はSoundDetailView（palette/）、
- * メニューの定義はSoundMenuItemRules（core/）。
+ * メニューの定義はSoundMenuItemRules（core/）、音のエンジンの呼び出しはSoundEngine（io/）、.chip.jsonの種類と誤りはSoundChipInspector（edit/）、
+ * ロードはSoundLoader（edit/。描画の待ちはcore/PaintWait）、鳴らす・止める手順はSoundPlayer（edit/）。
  *
- * 生成の順：保存先 → SoundLibrary → SoundImporter・SoundDetail → 右の列（SidePanelWiring） → 2つのUI部品 → MenuBarWiring → KeyboardShortcuts → 購読と1回の同期。
+ * 生成の順：保存先 → SoundLibrary → SoundImporter・SoundDetail → SoundEngine → SoundLoader・SoundChipInspector → SoundPlayer → 右の列（SidePanelWiring） → 2つのUI部品 →
+ * MenuBarWiring → KeyboardShortcuts → 購読と1回の同期。
  * KeyboardShortcutsは、開いているメニューの照会にMenuBarWiringを使うので、その後に作る。
  */
 
@@ -23,6 +25,11 @@ import { SOUND_MENU_DEFINITIONS, resolveSoundMenuItemStates } from './core/Sound
 import { SoundLibrary } from './edit/SoundLibrary.js';
 import { SoundImporter } from './edit/SoundImporter.js';
 import { SoundDetail } from './edit/SoundDetail.js';
+import { SoundChipInspector } from './edit/SoundChipInspector.js';
+import { SoundLoader } from './edit/SoundLoader.js';
+import { SoundPlayer } from './edit/SoundPlayer.js';
+import { createPaintWaiter } from './core/PaintWait.js';
+import { createSoundEngine } from './io/SoundEngine.js';
 import { SoundStorage } from './io/SoundStorage.js';
 import { readSoundContent } from './io/SoundFileReader.js';
 import { SoundPalette } from './palette/SoundPalette.js';
@@ -33,7 +40,7 @@ import { SoundDetailView } from './palette/SoundDetailView.js';
  * @typedef {Object} SoundEditorDeps
  * @property {import('../common/edit/CanvasLibrary.js').CanvasLibrary} canvasLibrary プロジェクトの切り替え
  * @property {import('../common/edit/CanvasFileOperations.js').CanvasFileOperations} canvasFileOperations 処理中と、開いているプロジェクトの状態
- * @property {{isSound: () => boolean}} editorModeState 今のモードの照会（サウンドのキーを働かせるか）
+ * @property {{isSound: () => boolean, onChange: (callback: () => void) => void}} editorModeState 今のモードの照会（サウンドのキーを働かせるか・音を調べてよいか）と、モードの変化の購読
  * @property {{getFileName: (file: Object) => string}} fileIO ファイルの名前の取り出し
  * @property {(report: import('./edit/SoundImportRules.js').SoundImportReport) => Promise<*>} showReport 読み込みの結果の一覧の小窓
  * @property {() => *} eraseSavedData 保存データをすべて消去する（起動後のメニューの操作でだけ呼ぶ）
@@ -47,6 +54,7 @@ import { SoundDetailView } from './palette/SoundDetailView.js';
  * @property {(captured: import('./edit/SoundImporter.js').SoundCapturedDrop) => Promise<void>} importDrop 落とした物を読み込む
  * @property {() => boolean} isDragging サウンドの画面がドラッグ中か
  * @property {() => void} start 音の一覧の読み込みを始める
+ * @property {() => void} leave サウンドのモードを離れるときに、鳴っている音と待っている要求を止める
  */
 
 /**
@@ -99,6 +107,89 @@ export function createSoundEditor({ canvasLibrary, canvasFileOperations, editorM
         readContent: (id) => soundLibrary.readContent(id)
     });
 
+    const soundEngine = createSoundEngine();
+    const soundLoader = new SoundLoader({
+        engine: soundEngine,
+        /**
+         * 音の中身を読む。
+         * @param {string} id 音の識別子
+         * @returns {Promise<*>}
+         */
+        readContent: (id) => soundLibrary.readContent(id),
+        waitForPaint: createPaintWaiter({
+            /**
+             * 次の描画の枠で呼ぶ。
+             * @param {FrameRequestCallback} callback 呼ぶ関数
+             * @returns {number}
+             */
+            requestFrame: (callback) => requestAnimationFrame(callback),
+            /**
+             * 時間をおいて呼ぶ。
+             * @param {() => void} callback 呼ぶ関数
+             * @param {number} delay ミリ秒
+             * @returns {*}
+             */
+            setTimer: (callback, delay) => setTimeout(callback, delay)
+        }),
+        /**
+         * `blob:` の URL を作る。
+         * @param {Blob} blob 中身
+         * @returns {string}
+         */
+        createObjectUrl: (blob) => URL.createObjectURL(blob),
+        /**
+         * `blob:` の URL を解放する。
+         * @param {string} url 解放する URL
+         * @returns {void}
+         */
+        revokeObjectUrl: (url) => URL.revokeObjectURL(url)
+    });
+    const soundInspector = new SoundChipInspector({
+        /**
+         * 音の一覧の今の状態を返す。
+         * @returns {import('./edit/SoundLibrary.js').SoundLibraryState}
+         */
+        getState: () => soundLibrary.getState(),
+        /**
+         * 今がサウンドのモードか。
+         * @returns {boolean}
+         */
+        isActive: () => editorModeState.isSound(),
+        /**
+         * 音の中身を読む。
+         * @param {string} id 音の識別子
+         * @returns {Promise<*>}
+         */
+        readContent: (id) => soundLibrary.readContent(id),
+        /**
+         * ピコピコ音のデータの種類と誤りを調べる。
+         * @param {*} data データ
+         * @returns {Promise<{kind: (string|null), error: (string|null)}>}
+         */
+        inspectChip: (data) => soundEngine.inspectChip(data)
+    });
+    const soundPlayer = new SoundPlayer({
+        engine: soundEngine,
+        loader: soundLoader,
+        /**
+         * 音の一覧の今の状態を返す。
+         * @returns {import('./edit/SoundLibrary.js').SoundLibraryState}
+         */
+        getState: () => soundLibrary.getState(),
+        /**
+         * 調べた結果を返す。
+         * @param {import('./edit/SoundPlayRules.js').SoundPlayTarget} sound 一覧の音
+         * @returns {import('./edit/SoundPlayRules.js').SoundInspection}
+         */
+        getInspection: (sound) => soundInspector.getInspection(sound),
+        /**
+         * 音を次に調べるよう頼む。
+         * @param {string} id 音の識別子
+         * @returns {void}
+         */
+        requestInspection: (id) => soundInspector.request(id)
+    });
+
     const soundSidePanelWiring = new SidePanelWiring({ columnElement: document.getElementById('sound-side-panel-column') });
 
     /**
@@ -143,10 +234,24 @@ export function createSoundEditor({ canvasLibrary, canvasFileOperations, editorM
          */
         isCancelableDrag: () => false,
         /**
-         * Escの操作。開いているメニューを閉じるのは受理判定の側で、ここでは何もしない。
-         * @returns {boolean} 常に`false`
+         * Escの操作。鳴っている音と待っている要求を止める（開いているメニューを閉じるのは受理判定の側）。
+         * @returns {boolean} 常に`true`
          */
-        cancel: () => false,
+        cancel: () => {
+            soundPlayer.stopAll();
+            return true;
+        },
+        /**
+         * Spaceの操作。選んでいる音があれば、鳴らすか止める（何をするかはSoundPlayerが決める）。
+         * @returns {boolean} 常に`true`
+         */
+        toggleSoundPlay: () => {
+            const { selectedSound } = soundLibrary.getState();
+            if (selectedSound) {
+                soundPlayer.activate(selectedSound.id);
+            }
+            return true;
+        },
         /**
          * 音の一覧の選択を1つ上か下へ移す。
          * @param {-1|1} direction `-1`は上、`1`は下
@@ -231,6 +336,9 @@ export function createSoundEditor({ canvasLibrary, canvasFileOperations, editorM
      * @returns {void}
      */
     const renderSound = () => {
+        // 消えた音を止めてから、まだ調べていない音を調べ始める
+        soundPlayer.handleLibraryChange();
+        void soundInspector.update();
         const state = soundLibrary.getState();
         soundDetail.handleLibraryChange(state);
         soundPalette.render(state);
@@ -247,6 +355,9 @@ export function createSoundEditor({ canvasLibrary, canvasFileOperations, editorM
     // 覚え書きを読み終えたときは中央だけを描き直す
     soundDetail.onChange(() => soundDetailView.render(soundLibrary.getState(), soundDetail.getMemo()));
     canvasFileOperations.onChange(followFileState);
+    soundInspector.onChange(() => soundPlayer.handleInspectionChange());
+    // モードを開いたときに調べ始める
+    editorModeState.onChange(() => void soundInspector.update());
     // 1回の同期（handleFileStateChangeは必ず通知するので、描画もここで1回行われる）
     followFileState();
 
@@ -266,6 +377,11 @@ export function createSoundEditor({ canvasLibrary, canvasFileOperations, editorM
          */
         start: () => {
             soundLibrary.start();
-        }
+        },
+        /**
+         * サウンドのモードを離れるときに、鳴っている音と待っている要求を止める。
+         * @returns {void}
+         */
+        leave: () => soundPlayer.stopAll()
     };
 }

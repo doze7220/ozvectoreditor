@@ -375,6 +375,7 @@ const SOUND_KEY_TABLE = [
     { init: { code: 'Delete' }, action: 'deleteSelection' },
     { init: { code: 'Backspace' }, action: 'deleteSelection' },
     { init: { code: 'Escape' }, action: 'cancel' },
+    { init: { code: 'Space' }, action: 'toggleSoundPlay' },
 ];
 
 describe('KeyboardShortcuts keydown モードごとのキー', () => {
@@ -507,11 +508,51 @@ describe('KeyboardShortcuts keydown モードごとのキー', () => {
     });
 
     it('サウンドのモードのコールバックの有無の検査は、サウンドのエントリの範囲で行う', () => {
-        const names = ['isDragging', 'isCancelableDrag', 'cancel', 'deleteSelection', 'moveSoundSelection'];
+        const names = ['isDragging', 'isCancelableDrag', 'cancel', 'deleteSelection', 'moveSoundSelection', 'toggleSoundPlay'];
         const actions = Object.fromEntries(names.map((name) => [name, () => true]));
         assert.doesNotThrow(() => new KeyboardShortcuts(actions, {}, { mode: EDITOR_MODE.SOUND }));
-        const missing = { ...actions, moveSoundSelection: undefined };
-        assert.throws(() => new KeyboardShortcuts(missing, {}, { mode: EDITOR_MODE.SOUND }), /moveSoundSelection/);
+        for (const name of ['moveSoundSelection', 'toggleSoundPlay']) {
+            const missing = { ...actions, [name]: undefined };
+            assert.throws(() => new KeyboardShortcuts(missing, {}, { mode: EDITOR_MODE.SOUND }), new RegExp(name));
+        }
+    });
+
+    it('サウンドのモードのSpaceのキーリピートは、何も呼ばず、preventDefaultだけする', () => {
+        const result = press({}, { code: 'Space', repeat: true }, { mode: EDITOR_MODE.SOUND });
+        assert.deepEqual(result.calls, []);
+        assert.equal(result.prevented, true);
+    });
+
+    it('サウンドのモードのShift+Space・Ctrl+Space・Alt+Spaceは一致しない', () => {
+        for (const modifier of ['shiftKey', 'ctrlKey', 'altKey']) {
+            const result = press({}, { code: 'Space', [modifier]: true }, { mode: EDITOR_MODE.SOUND });
+            assert.deepEqual(result.calls, [], modifier);
+            assert.equal(result.prevented, false, modifier);
+        }
+    });
+
+    it('ベクターエディタ・キャラクターエディタのSpaceは、何も呼ばず、preventDefaultもしない（キーリピートも）', () => {
+        for (const mode of [undefined, EDITOR_MODE.VECTOR, EDITOR_MODE.CHARACTER]) {
+            for (const repeat of [false, true]) {
+                const result = press({}, { code: 'Space', repeat }, { mode });
+                assert.deepEqual(result.calls, [], `${mode} ${repeat}`);
+                assert.equal(result.prevented, false, `${mode} ${repeat}`);
+            }
+        }
+    });
+
+    it('サウンドのモードでメニューを開いている間は、Spaceは呼ばれず、Escは閉じるだけ', () => {
+        const closed = [];
+        const { actions, calls } = createRecordingActions();
+        new KeyboardShortcuts(actions, { isMenuOpen: () => true, closeMenu: () => closed.push('closed') }, { mode: EDITOR_MODE.SOUND });
+        let prevented = 0;
+        const base = { isComposing: false, repeat: false, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, preventDefault() { prevented += 1; } };
+        keydownHandler({ ...base, code: 'Space' });
+        assert.deepEqual(closed, []);
+        keydownHandler({ ...base, code: 'Escape' });
+        assert.deepEqual(closed, ['closed']);
+        assert.deepEqual(calls, []);
+        assert.equal(prevented, 2);
     });
 
     it('isActiveが偽なら、どのキーも何も呼ばず、preventDefaultもしない（ctrl付き・Escも）', () => {
