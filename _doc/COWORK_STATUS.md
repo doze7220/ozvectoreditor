@@ -116,9 +116,6 @@ Bには、決めたとおりのふるまいは書かない。違和感の報告�
     * 親のリンクの端をつかむカーソルは、キャンバス移動のツール・`Space`と同じ`grab`。付け直しで引いている間、離す先の候補（パーツ・原点）は強調しない（RES `261221_1848` 5章）。
     * 一式のフォルダのドロップ・プロジェクトのzipの読み込みでは、読めずに捨てたアンカーの数が報告（`CanvasDropRules`の`DropReport`・`palette/DropReportDialog`）に出ない（アンカー自体は戻る。キャラクターファイルを開いたときの知らせには出る）（RES `261221_2311` 5章）。
   * **アンカーのエンジンの画面での確かめ**：アンカーの位置と向きがエンジンの画面で合うかは、まだ確かめていない。最初にゲームで使うときに発注者が確かめる（2026-12-22 発注者の判断）。手順と確かめ用のコードはRES `261222_1355` の「発注者の確かめの手順」。
-  * **置き場所が変わったことの知らせ（発注者の対応待ち）**：文面はRES `261222_2343` の4章タスク4。2026-12-23の時点で、どちらも古いパスのまま。
-    * エンジンへの連絡票を渡す（`oz/ENGINE_API.md` 23章「形式の記載箇所」のパス3つ。今は1001行にある）。
-    * スキル`ozve-drawing`の`SKILL.md`の8行目のパスを置き換える（今は無いファイル`js\io\SpriteSerializer.js`を指している）。
 * **C. 条件付きで将来検討（該当する設計変更・機能追加のPhaseで拾う）**
   * **大きいファイル**：`js/vector/core/InputTracker.js` 4205行・`js/common/edit/CanvasLibrary.js` 2556行・`js/vector/palette/CanvasPalette.js` 1594行・`js/vector/VectorEditorSetup.js` 1062行、キャラクターエディタの`js/character/edit/CharacterLibrary.js` 1361行・`js/character/core/CharacterInputTracker.js` 1167行（2026-12-23）。
     * `InputTracker`を分けるときは、入力状態（`InputState`）の所有者の設計を先に行う。状態に依らない操作は`InputTracker`に足さず、`VectorEditorSetup`の注入か別のファイルに置く。
