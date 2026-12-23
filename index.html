@@ -1928,31 +1928,36 @@
         .character-empty-notice[hidden] {
             display: none;
         }
-        /* モードごとの出し分け（ベクターエディタ／キャラクターエディタ）。
-           どちらのモードの物かは要素の属性に書き、ここの2つのルールだけで隠す。JSは要素を1つずつ隠さない。bodyのクラスis-character-modeを付け外しするのはwiring/EditorModeWiringだけ（生成のときの1回と、今のモードが変わったとき）。
+        /* モードごとの出し分け。
+           どのモードの物かは要素の属性に書き、ここの2つのルールだけで隠す（自分のモードの名前を含まない物を隠す）。JSは要素を1つずつ隠さない。
+           今のモードはbodyの属性data-editor-mode（初期値はvector）で、書き換えるのはwiring/EditorModeWiringだけ（生成のときの1回と、今のモードが変わったとき）。
            要素の足し方（どちらの属性を使うか）：
-           ・data-mode-only="vector"／"character"：そのモードでないときdisplay: noneにする（場所を詰める）。メニュー・オプションバーの行・ステータスバーの項目・案内など、隠れている間は場所が要らない物に使う。
-           ・data-mode-only-keep-size="vector"／"character"：そのモードでないときvisibility: hiddenにする（大きさを保つ）。2つのキャンバス・定規・左のツールバー・右のパネルの列・?devの確認用ウィンドウなど、
+           ・data-mode-only：値に無いモードのときdisplay: noneにする（場所を詰める）。メニュー・オプションバーの行・ステータスバーの項目・案内など、隠れている間は場所が要らない物に使う。
+           ・data-mode-only-keep-size：値に無いモードのときvisibility: hiddenにする（大きさを保つ）。キャンバス・定規・左のツールバー・右のパネルの列・?devの確認用ウィンドウなど、
              隠れている間も大きさ（clientWidth・clientHeight・高さの実測）を保ちたい物、戻したときに状態（スクロール位置・折りたたみ）を残したい物に使う。
-           ・どちらの属性も付けない物は、2つのモードで共用する（上端のheader#toolbar・ステータスバーの背景・グリッドのボタン・スナップ・読み込み中の覆い・定規の角など）。
-           隠れた要素はマウスもキーも受けない。bodyのクラスの有無で、実測する物の大きさは変わらない（display: noneの物は、固定の高さの上端の2行・ステータスバーの中の項目だけ）。 */
-        body.is-character-mode [data-mode-only="vector"], body:not(.is-character-mode) [data-mode-only="character"] { display: none; }
-        body.is-character-mode [data-mode-only-keep-size="vector"], body:not(.is-character-mode) [data-mode-only-keep-size="character"] { visibility: hidden; }
+           ・属性の値にはモードの値を書く。複数のモードで出す物は空白区切りで並べる（例："vector character"）。
+           ・どちらの属性も付けない物は、全部のモードで出る（上端のheader#toolbar・モードのボタン・ステータスバーの背景など）。
+           モードを足すときは、各ルールにそのモードのセレクタを1つ足す。
+           隠れた要素はマウスもキーも受けない。モードの切り替えで、実測する物の大きさは変わらない（display: noneの物は、固定の高さの上端の2行・ステータスバーの中の項目だけ）。 */
+        body[data-editor-mode="vector"] [data-mode-only]:not([data-mode-only~="vector"]),
+        body[data-editor-mode="character"] [data-mode-only]:not([data-mode-only~="character"]) { display: none; }
+        body[data-editor-mode="vector"] [data-mode-only-keep-size]:not([data-mode-only-keep-size~="vector"]),
+        body[data-editor-mode="character"] [data-mode-only-keep-size]:not([data-mode-only-keep-size~="character"]) { visibility: hidden; }
     </style>
 </head>
-<body>
-    <!-- 2つのモード（ベクターエディタ／キャラクターエディタ）の要素は、どちらも置いて、body のクラス is-character-mode で出し分ける（CSSの塊「モードごとの出し分け」の直前のコメント）。
-         キャンバスと定規は2つのモードで別の要素（隠しても大きさが保たれる）。読み込み中の覆いと定規の角は共用 -->
+<body data-editor-mode="vector">
+    <!-- 各モードの要素はすべて置いて、body の属性 data-editor-mode で出し分ける（CSSの塊「モードごとの出し分け」の直前のコメント）。
+         キャンバスと定規はベクターエディタとキャラクターエディタで別の要素（隠しても大きさが保たれる）。読み込み中の覆いと定規の角はこの2つで共用 -->
     <canvas id="editor-canvas" data-mode-only-keep-size="vector"></canvas>
     <canvas id="character-canvas" data-mode-only-keep-size="character"></canvas>
     <!-- キャラクターエディタの案内（キャラクターが1つも無いとき）。出し入れ（hidden）は wiring/CharacterViewWiring。起動時の同期で決まるまで隠す -->
     <div id="character-empty-notice" class="character-empty-notice" data-mode-only="character" hidden>キャラクターがありません。「＋キャラクター」で作れます</div>
-    <div id="canvas-loading-cover" class="canvas-loading-cover">読み込み中…</div>
+    <div id="canvas-loading-cover" class="canvas-loading-cover" data-mode-only="vector character">読み込み中…</div>
     <canvas id="ruler-horizontal" class="ruler" data-mode-only-keep-size="vector"></canvas>
     <canvas id="ruler-vertical" class="ruler" data-mode-only-keep-size="vector"></canvas>
     <canvas id="character-ruler-horizontal" class="ruler" data-mode-only-keep-size="character"></canvas>
     <canvas id="character-ruler-vertical" class="ruler" data-mode-only-keep-size="character"></canvas>
-    <div id="ruler-corner" class="ruler"></div>
+    <div id="ruler-corner" class="ruler" data-mode-only-keep-size="vector character"></div>
     <header id="toolbar" class="toolbar">
         <div id="menu-backdrop" class="menu-backdrop" hidden></div>
         <div id="character-menu-backdrop" class="menu-backdrop" hidden></div>
@@ -2267,13 +2272,13 @@
             <div class="status-bar-group"><span id="character-grid-size-readout" class="status-readout"></span></div>
         </div>
         <div class="status-bar-side status-bar-right">
-            <div id="view-toggle-group" class="status-bar-group">
+            <div id="view-toggle-group" class="status-bar-group" data-mode-only="vector character">
                 <button type="button" id="view-outline-toggle" data-mode-only="vector" data-sprite-icon="view-outline-toggle" class="tool-btn icon-btn" title="アウトライン表示 (Z)">▢</button>
                 <button type="button" id="view-background-toggle" data-sprite-icon="view-background-toggle" class="tool-btn icon-btn" title="背景の白／黒を切り替え (X)">◐</button>
                 <button type="button" id="view-grid-toggle" data-sprite-icon="view-grid-toggle" class="tool-btn icon-btn" title="グリッドの表示 (C)">▦</button>
                 <button type="button" id="view-underlay-toggle" data-mode-only="vector" data-sprite-icon="view-underlay-toggle" class="tool-btn icon-btn" title="下絵の表示 (B)">▣</button>
             </div>
-            <div id="unit-snap-group" class="status-bar-group">
+            <div id="unit-snap-group" class="status-bar-group" data-mode-only="vector character">
                 <button type="button" id="unit-snap-toggle" data-sprite-icon="unit-snap-toggle" class="tool-btn icon-btn" title="スナップ">🧲</button>
                 <button type="button" id="unit-snap-unit-toggle" class="tool-btn icon-btn"></button>
             </div>

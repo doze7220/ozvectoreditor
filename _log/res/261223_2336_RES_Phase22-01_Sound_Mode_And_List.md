@@ -201,7 +201,7 @@
 *   開発資料に影響が出たら、資料本体は直さず（`import-rules` の表の、そのタスクに書いた行だけは例外）、「開発資料の更新予定」に追記する。
 *   終わりに `node --test` が全件合格し、`node tools/check-rules.js` が終了コード0であることを確かめる。
 
-*   [ ] タスク1: 画面の出し分けをモードの値で行う形に直す
+*   [x] タスク1: 画面の出し分けをモードの値で行う形に直す
     *   **監査** : あり（2つのモードの全部の要素の出し分けに関わるため）
     *   **対象ファイル** :
         *   `./index.html` : 更新
@@ -390,7 +390,25 @@
 
 ### タスク1: 画面の出し分けをモードの値で行う形に直す
 *   **作業内容** :
-    *   （未着手）
+    *   `index.html`：`<body data-editor-mode="vector">` にし、「モードごとの出し分け」の2つのルールを要件1の形（モードごとのセレクタ）に替えた。直前のCSSのコメントと `<body>` 直後のHTMLのコメントを属性の話に直した。`#ruler-corner` に keep-size `vector character`、`#canvas-loading-cover`・`#view-toggle-group`・`#unit-snap-group` に only `vector character` を付けた。
+    *   `EditorModeWiring`：`CHARACTER_MODE_CLASS` を消し、`#sync` で `document.body.dataset.editorMode = mode` を書く形にした。責務定義・クラスのJSDoc・`#sync` の JSDoc も直した。
+    *   `EditorModeRules`：足す手順の `EditorModeWiring` の行（残るのは `#handleClick`）と、`index.html` の出し分けの行だけを直した。
+    *   `js/main.js`：`editorModeStorage`・`EditorModeWiring` の生成の直前のコメントだけを直した。
+    *   `is-character-mode`・`CHARACTER_MODE_CLASS` は `js/`・`test/`・`index.html` の検索で0件。
+    *   **要素の一覧の確認**（属性の値と CSS のセレクタの照合。ブラウザでの表示は見ていない）。変える前は「`body.is-character-mode` の有無と属性の値の一致」、変えた後は「属性の値に今のモードが含まれるか」で決まり、どちらでも表のとおりになる。
+
+        | 要素 | 変える前の属性 | 変えた後の属性 | ベクター（前→後） | キャラクター（前→後） |
+        | --- | --- | --- | --- | --- |
+        | `#editor-canvas`・`#ruler-horizontal`・`#ruler-vertical`・`#left-toolbar`・`#side-panel-column`・`#window-dev-panel` | keep-size `vector` | 同じ | ○→○ | 隠→隠 |
+        | `#character-canvas`・`#character-ruler-horizontal`・`#character-ruler-vertical`・`#character-toolbar`・`#character-side-panel-column` | keep-size `character` | 同じ | 隠→隠 | ○→○ |
+        | `#menu-bar`・2行目の `.toolbar-row`・1つ目の `.status-bar-left`・`#view-outline-toggle`・`#view-underlay-toggle`・`#view-fit` の `.status-bar-group` | only `vector` | 同じ | ○→○ | 消→消 |
+        | `#character-empty-notice`・`#character-menu-bar`・`#character-option-row`・2つ目の `.status-bar-left`・`#character-view-fit` の `.status-bar-group` | only `character` | 同じ | 消→消 | ○→○ |
+        | `#ruler-corner` | 無し | keep-size `vector character` | ○→○ | ○→○ |
+        | `#canvas-loading-cover`・`#view-toggle-group`・`#unit-snap-group` | 無し | only `vector character` | ○→○ | ○→○ |
+        | `header#toolbar`・`#editor-mode-switch`・`footer#status-bar`・各 `<dialog>`・`#file-drop-band` | 無し | 無し | ○→○ | ○→○ |
+
+        `index.html` を `data-mode-only` で検索し、表に無い要素は無い。
+    *   `node --test` は8167件すべて合格、`node tools/check-rules.js` は終了コード0。
 
 ### タスク2: モードの規則を並びで持つ形に直し、モードのボタンを一覧にする
 *   **作業内容** :
@@ -455,6 +473,7 @@
 * **削除できなかった音の記録**：プロジェクトは消えて音の記録だけ消せなかったとき、その音は一番目のプロジェクトに現れる（キャラクターと同じみなし）。失わない側に倒した結果で、知らせを出す。
 * **処理中の表示**：大きいファイルを何本も読む間、ボタンは押せなくなるが、進み具合は出さない（REQに無いため）。
 * **【関係する範囲】の外で読んだ物と理由**：`js/vector/wiring/DisplayWiring.js`（`float-windows-hidden` を付ける所。音の列に当てないため）、`js/common/palette/SidePanelColumn.js`・`js/common/core/SidePanelLayoutRules.js`（パネル1枚でも動くか）、`js/common/palette/MenuBar.js`（`is-menu-open` の付け方。モードの一覧の重なりのため）、`js/common/core/AltKeyGuard.js` ほか `document` の `keydown`・`paste` を購読する所の一覧（モードの一覧を開いている間に後ろへ届くキーを調べるため）、`tools/check-rules.js`（表の書式）。`oz/` と `_log/dir/`・`_doc/` は読んでいない。
+* **出し分けのルールの詳細度（タスク1）**：新しいセレクタは `body[data-editor-mode="…"] [属性]:not([属性~="…"])` で、前の形より詳細度が高い。属性を持つ要素に `display`・`visibility` を指定するルールを足しても、隠す側が勝つ。モードを足すときは、各ルールへのセレクタの追加を忘れると、そのモードでは全部の要素が出る。
 * **発注者のテストプレイで確かめてほしい所**（`node --test` では確かめられない）
     *   前の版で作ったキャンバス・下絵・キャラクター・設定が、そのまま開けること。
     *   ベクターエディタ・キャラクターエディタの見た目が、モードのボタンのほか変わらないこと（タスク1の表の要素。`Tab` で隠したとき・`?dev` のときも）。

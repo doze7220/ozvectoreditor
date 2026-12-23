@@ -28,11 +28,11 @@
  *      - 本ファイル：`EDITOR_MODE`に値を足し（`@type`も）、`isEditorMode`に比較を足す。【要書き直し】`getEditorModeLabel`（呼び名）・`resolveStoredEditorMode`（キャラクターエディタの値とだけ比べる所がある）、
  *        `resolveNextEditorMode`（もう片方のモードを返す）、`canSwitchEditorMode`（受ける値がベクターとキャラクターの名前で決まっている。足すエディタの`loading`・`busy`・ドラッグ中も見る）。
  *      - `EditorModeState`：【要書き直し】コンストラクタ（キャラクターエディタの値のほかはベクターエディタにする）。`isCharacter`と同じ形の照会を足す。
- *      - `EditorModeWiring`：【要書き直し】`CHARACTER_MODE_CLASS`と`#sync`（`body`のクラス1つの有無で2つのモードを分ける）、`#handleClick`（ボタン1つで次のモードへ切り替える）。
+ *      - `EditorModeWiring`：【要書き直し】`#handleClick`（ボタン1つで次のモードへ切り替える）。
  *      - `js/main.js`の`EditorModeWiring`の生成：`canSwitch`（`canSwitchEditorMode`へ渡す値）・`leaveHandlers`（離れるときの処理。無ければ空の関数）・`titleSources`（題名の元）。
  *        `leaveHandlers`・`titleSources`は`EDITOR_MODE`の全部の値の分が要る（欠けると起動時に`Error`）。
  *      - `index.html`の画面の出し分け：要素に付ける属性の選び方は、CSSの塊「モードごとの出し分け」の直前のコメント。
- *        【要書き直し】その塊の2つのルール（キャラクターエディタでなければベクターエディタの要素を出す）。
+ *        その塊の2つのルールに、足すモードのセレクタを1つずつ足す。共用の要素のうちそのエディタでも出す物は、属性の値にモードの値を足す。
  *      - キー：`KeyboardShortcuts`の`SHORTCUT_BINDINGS`のエントリの`modes`（決まりはその表のJSDoc）。【要書き直し】`BOTH_MODES`（2つのモードの並びで、「全部のモード」の意味で使っている）。
  *        そのエディタだけのツールの値は、`InputModes`の`CharacterOperationMode`と同じ形で足す。
  *        組み立てのファイルで、`mode`と`isActive`を渡して`KeyboardShortcuts`をもう1つ作る。

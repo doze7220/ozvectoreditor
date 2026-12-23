@@ -62,7 +62,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 最後に使っていたモードで始める：保存先の値を読み（loadの中でresolveStoredEditorMode）、その値を初めの値にしてEditorModeStateを作る。
     // 初めの値では通知が来ないので、起動しただけでは書かない（モードが変わったときだけeditorModeStorage.saveを呼ぶ）。
     // inputTrackerの第7引数・UnderlayWiring・FileDropWiringの`isCharacterMode`・`isEditorActive`の照会が参照するため、InputTrackerを作るcreateVectorEditorより前に生成する（UnitSnapSettingsと同じ理由）。
-    // 画面へ出す（bodyのクラス・ボタンの文字・document.title）のは、生成の最後のEditorModeWiring。
+    // 画面へ出す（bodyの属性data-editor-mode・ボタンの文字・document.title）のは、生成の最後のEditorModeWiring。
     const editorModeStorage = new EditorModeStorage();
     const editorModeState = new EditorModeState(editorModeStorage.load());
     editorModeState.onChange(() => editorModeStorage.save(editorModeState.getMode()));
@@ -309,8 +309,8 @@ document.addEventListener('DOMContentLoaded', () => {
         reportFailure: () => canvasFileOperations.reportSavedDataEraseFailed()
     });
 
-    // モードの切り替え（ボタン・bodyのクラス・document.title）。生成のときに今のモードで1回同期する（bodyのクラスが付く）。
-    // 大きさの実測とresetView()はここより前に済んでいてよい（クラスの有無で、実測する物の大きさが変わらないため。キャンバス・定規・右のパネルの列はvisibilityで隠し、上端の2行は高さが固定）。
+    // モードの切り替え（ボタン・bodyの属性data-editor-mode・document.title）。生成のときに今のモードで1回同期する（bodyの属性が今のモードの値になる）。
+    // 大きさの実測とresetView()はここより前に済んでいてよい（属性の値がどれでも、実測する物の大きさが変わらないため。キャンバス・定規・右のパネルの列はvisibilityで隠し、上端の2行は高さが固定）。
     // 受理の判定はcanSwitchEditorMode（core/）で、ここは値を渡すだけ。ベクターエディタを離れるときは、線を引いている途中を残して終え、作成途中の図形を捨て、スポイトの待ち受けをやめる
     // （実体はvectorEditor.leave。setModeは呼ばず、ツール・選択を残す）。キャラクターエディタを離れるときに行う処理は今は無い
     const editorModeWiring = new EditorModeWiring({
