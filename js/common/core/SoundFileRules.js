@@ -9,7 +9,17 @@
  */
 
 /**
- * 拡張子（小文字）と種類の対応。音の種類を足すときはこの表に足す。
+ * 拡張子（小文字）と種類の対応。
+ *
+ * 音の種類を足すときに書き足す所（この表だけに足すと、`readSoundContent` が `failed` を返して読み込めない）：
+ *   - このファイル：この表と、型 `SoundFileKind`。
+ *   - `io/SoundFileReader.js`：`BLOB_TYPES`（文字列で持つ種類なら `readSoundContent` の読み分け）と、`readSoundContent` の JSDoc（`@param` を含む）。
+ *   - `io/SoundStorage.js`：型の説明（`kind` と、中身の形）。
+ *   - `palette/SoundPalette.js` と `palette/SoundDetailView.js`：`KIND_LABELS`（両方。無い種類の札は `?`）。
+ *   - `index.html`：`#sound-file-input` の `accept` と、`#sound-detail-empty` の案内の文。
+ *   - `common/palette/FileDropBand.js`：`soundNote`。
+ *   - `core/SoundMenuItemRules.js`：「音を読み込む」の `title`。
+ *   - 覚え書きを持つ種類なら `edit/SoundDetail.js`（今は `chip` だけ中身を読む）と `edit/SoundMemoRules.js`。
  * @type {ReadonlyArray<{ extension: string, kind: SoundFileKind }>}
  */
 const SOUND_EXTENSIONS = [

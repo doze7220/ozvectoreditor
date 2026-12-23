@@ -89,7 +89,7 @@
 *   **手順**：`js/sound/edit/SoundImporter.js`。`importDrop(captured)` と `importFiles(files)` は同じ手順を通る。
     1.  `SoundLibrary.canImport()` が偽なら、何も読まずに終える（受理の判定は `SoundLibrary` が持ち、`SoundImporter` は `loading`・`busy` を自分で見ない）。真なら、`await` を挟まずに `canvasFileOperations.runExclusiveTask` で処理中を借りる（受理されなければ、同じく何も読まずに終える）。この間、モードとプロジェクトの切り替え・ほかのファイル操作・もう一度のドロップは断られる。
     2.  フォルダを読む（`readDroppedFolder`）→ `planSoundImport`。数の確認は出さない。
-    3.  1件ずつ、中身を読み切って（`js/sound/io/SoundFileReader.js`。`chip` は文字列、ほかは `ArrayBuffer` から作り直した `Blob`）→ `SoundLibrary.putSound`。1件ずつなので、数MBの物が何本あっても一度に全部をメモリに持たない。空・読み取れない物は `soundUnreadable`、保存できない物は `soundSaveFailed` に入れて次へ進む。JSON の誤りは見ない。`putSound` が返した `id`（`failed` 以外）を集めて `finishImport` の `importedIds` に渡し、`result` の並びを `countSoundImport` に渡して `replacedCount` を得る。
+    3.  1件ずつ、中身を読み切って（`js/sound/io/SoundFileReader.js`。`chip` は文字列、ほかは `ArrayBuffer` から作り直した `Blob`）→ `SoundLibrary.putSound`。1件ずつなので、数MBの物が何本あっても一度に全部をメモリに持たない。空・読み取れない物は `soundUnreadable`、保存できない物は `soundSaveFailed` に入れて次へ進む。JSON の誤りは見ない。`putSound` が返した `id`（`failed` 以外）を集めて `finishImport` の `importedIds` に渡し、`result` の並びを `countReplacedSounds` に渡して `replacedCount` を得る。
     4.  `SoundLibrary.finishImport` で選択と知らせを決める。処理中を返してから、報告が空でなければ小窓を出す。
     *   `runExclusiveTask` に渡す関数は reject しないようにする（1件ごとに例外を受け、外側でも受ける）。
 *   **知らせ**：「5件を読み込みました（うち差し替え 2件）」（差し替えが0なら括弧を出さない。0件のときは出さず、小窓だけ）。次の操作（読み込み・削除・プロジェクトの切り替え）で消える。
@@ -307,7 +307,7 @@
         *   `./js/sound/edit/SoundImportRules.js` : 更新（`SoundImportReport` の JSDoc だけ）
         *   `./test/sound/edit/SoundImporter.test.js`・`./test/sound/edit/SoundDetail.test.js` : 新規
     *   **作業内容** :
-        *   要件4・6のとおりに作る。`SoundImporter` の依存は `soundLibrary`・`runExclusiveTask`・`readDroppedFolder`・`readSoundContent`・`getFileName`・`showReport`。読み込みの受理は `soundLibrary.canImport()` に聞くだけにし、判定を書かない。`putSound` の戻り値 `{ result, id }` の `id`（`failed` 以外）を `finishImport` の `importedIds` に、`result` の並びを `countSoundImport` に渡す。小窓は処理中を返した後に出す。落とした物・フォルダの型は `SoundImportRules` の typedef を使うか本ファイルに書き、`js/common/io/`・`js/sound/io/` への型参照を書かない（タスク4と同じ理由）。
+        *   要件4・6のとおりに作る。`SoundImporter` の依存は `soundLibrary`・`runExclusiveTask`・`readDroppedFolder`・`readSoundContent`・`getFileName`・`showReport`。読み込みの受理は `soundLibrary.canImport()` に聞くだけにし、判定を書かない。`putSound` の戻り値 `{ result, id }` の `id`（`failed` 以外）を `finishImport` の `importedIds` に、`result` の並びを `countReplacedSounds` に渡す。小窓は処理中を返した後に出す。落とした物・フォルダの型は `SoundImportRules` の typedef を使うか本ファイルに書き、`js/common/io/`・`js/sound/io/` への型参照を書かない（タスク4と同じ理由）。
         *   テスト：順に1件ずつ読んで書くこと（次を読む前に書き終わる）、数と差し替えの数、空・読み取りの失敗・保存の失敗が混ざっても残りを読むこと、`canImport()` が偽なら `runExclusiveTask` を呼ばず何も読まないこと、`runExclusiveTask` に受理されないときも何も読まないこと、保存先が使えないとき全部が `soundSaveFailed`、報告が空なら小窓を出さないこと、途中の例外でも処理中が返ること。`SoundDetail` は、遅れて届いた前の音の中身を捨てること・差し替えで読み直すこと・mp3 で中身を読まないこと。
 *   [x] タスク8: サウンドのメニューの規則と、画面の部品・要素を作る（まだ出ない）
     *   **監査** : あり（新しい画面）
@@ -444,7 +444,7 @@
 *   **作業内容** :
     *   `SoundFileRules`：`resolveSoundFileKind`。拡張子の表はファイル内の `SOUND_EXTENSIONS`。
     *   `SoundListRules`：型 `SoundSummary` と要件3の関数。`projects` は名前順で渡される前提で、先頭を一番目とする（並べ直さない）。`resolveSelectionAfterImport` の `ids` は読み込んだ後の名前順の並び。
-    *   `SoundImportRules`：`planSoundImport({ files, folders, getFileName })` は `{ items, report }` を返す。`items` は読む順の `{ name, kind, file, label }`。型 `SoundImportReport`・`SoundDroppedFolder`、`createEmptySoundImportReport`・`isSoundImportReportEmpty`。知らせの数は `countSoundImport(results)`（`putSound` の結果の並びから `{ importedCount, replacedCount }`）。`soundlessFolders` の名前は末尾 `/` を付ける。
+    *   `SoundImportRules`：`planSoundImport({ files, folders, getFileName })` は `{ items, report }` を返す。`items` は読む順の `{ name, kind, file, label }`。型 `SoundImportReport`・`SoundDroppedFolder`、`createEmptySoundImportReport`・`isSoundImportReportEmpty`。知らせの差し替えた数は `countReplacedSounds(results)`（`putSound` の結果の並びから数える）。`soundlessFolders` の名前は末尾 `/` を付ける。
     *   `SoundMemoRules`：`extractSoundMemo`。
     *   テスト4ファイルを新規に作った。`import-rules` の表に指定の2行を足した。
     *   `node --test` は8198件すべて合格、`node tools/check-rules.js` は終了コード0。
@@ -537,6 +537,13 @@
     *   `import` の列挙は `js/sound/` の実際の `import` 文と照らした。`import-rules` の表の `sound` の行は実際の import と過不足がなく、直していない。
     *   `node --test` は8275件すべて合格、`node tools/check-rules.js` は終了コード0。
 
+### 通しの監査の後の修正
+*   **作業内容** :
+    *   `SoundFileRules`：`SOUND_EXTENSIONS` の JSDoc に、音の種類を足すときに書き足す所を並べた。`PROJECT_ARCHITECTURE.md` の3章の「書き足す手順」に、音の種類の追加とサウンドのメニューの項目を足した。
+    *   読み込んだ数は `SoundLibrary.finishImport` だけが求める形にした。`SoundImportRules` の関数は差し替えた数だけを返す `countReplacedSounds` にし、`SoundImporter`・テスト・JSDoc を揃えた。
+    *   `PROJECT_ARCHITECTURE.md` の2章の、落としたときの動作の行から、関数の中身の記述を消した。
+    *   `node --test` は8275件すべて合格、`node tools/check-rules.js` は終了コード0。
+
 ## 5. 懸念事項・要確認ポイント
 * **REQの文を次のように読んだ所**（違っていれば、タスク4の前に直す）
     *   読む順の「バラのファイル」：名前順にする（同じ名前は渡された順）。落とした順はブラウザと選び方で変わり、「毎回同じ」にならないため。
@@ -582,4 +589,6 @@
 *   **サウンドのキーの受理（タスク11）**：パネルのボタンにフォーカスがある間も、↑・↓は音の選択を移す（`preventDefault` するので、中央の長い覚え書きは矢印キーでは送れない）。
 *   **目視で確かめてほしい所（タスク12）**：ベクターエディタ・キャラクターエディタで音のファイルを落としたときの小窓の区分（JS・画像と一緒に落としたときを含む）。音だけを入れたフォルダを落とすと、今までどおり何も知らせない（空のフォルダはできる）。`main.js` の注入にはテストが無い。
 *   **足す手順の JSDoc（タスク13）**：タスク3の「前書きの1行」は消した。組み立てのファイルの順の見出しは、`SoundEditorSetup` だけ「生成の順」で、ほかの2つは「守る順」（手順には両方の名前を書いた。`SoundEditorSetup` は対象外なので変えていない）。
-*   **開発資料に書かなかったこと（タスク14）**：層の地図のフォルダの図には `oz/` の行が無い（今回の更新予定に無く、`js/` からまだ import していないので足していない。音を鳴らす作業で `oz/` を使うときに足す）。音の種類を足す手順（`SoundFileRules` の表・2つの `KIND_LABELS`・`SoundFileReader` など）は `SoundFileRules` の表のコメントに全部の行き先が無いため、3章の「書き足す手順」の一覧には載せていない。
+*   **開発資料に書かなかったこと（タスク14）**：層の地図のフォルダの図には `oz/` の行が無い（今回の更新予定に無く、`js/` からまだ import していないので足していない。音を鳴らす作業で `oz/` を使うときに足す）。
+*   **後で直す候補（通しの監査の後の修正）**：`js/common/wiring/MenuBarWiring.js` の JSDoc の「■ 2つのメニューバー」「同じクラスを2つ作る」は、サウンドの分だけ今の形とずれる。このREQの対象外のファイルなので、直していない。
+*   **後で直す候補（通しの監査の後の修正）**：`js/common/wiring/SidePanelWiring.js` の `columnElement` の説明に `#sound-side-panel-column` が無い。このREQの対象外のファイルなので、直していない。

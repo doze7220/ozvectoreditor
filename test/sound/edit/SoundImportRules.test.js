@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    countSoundImport,
+    countReplacedSounds,
     createEmptySoundImportReport,
     isSoundImportReportEmpty,
     planSoundImport
@@ -140,8 +140,8 @@ test('createEmptySoundImportReport・isSoundImportReportEmpty: 5つの区分で�
     assert.equal(isSoundImportReportEmpty(createEmptySoundImportReport()), true);
 });
 
-test('countSoundImport: 読み込んだ数は追加と差し替えの合計', () => {
-    assert.deepEqual(countSoundImport(['added', 'replaced', 'failed', 'added', 'replaced']), { importedCount: 4, replacedCount: 2 });
-    assert.deepEqual(countSoundImport(['failed']), { importedCount: 0, replacedCount: 0 });
-    assert.deepEqual(countSoundImport([]), { importedCount: 0, replacedCount: 0 });
+test('countReplacedSounds: 差し替えた物だけを数える', () => {
+    assert.equal(countReplacedSounds(['added', 'replaced', 'failed', 'added', 'replaced']), 2);
+    assert.equal(countReplacedSounds(['added', 'failed']), 0);
+    assert.equal(countReplacedSounds([]), 0);
 });

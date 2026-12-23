@@ -4,7 +4,7 @@
  */
 import {
     planSoundImport,
-    countSoundImport,
+    countReplacedSounds,
     createEmptySoundImportReport,
     isSoundImportReportEmpty
 } from './SoundImportRules.js';
@@ -150,7 +150,7 @@ export class SoundImporter {
             console.warn('SoundImporter: 読み込みの途中で例外が起きました。', error);
         }
         try {
-            this.#soundLibrary.finishImport({ importedIds, replacedCount: countSoundImport(results).replacedCount });
+            this.#soundLibrary.finishImport({ importedIds, replacedCount: countReplacedSounds(results) });
         } catch (error) {
             console.warn('SoundImporter: 読み込みの結果を反映できませんでした。', error);
         }

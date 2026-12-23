@@ -1,5 +1,5 @@
 /**
- * 責務: 音の読み込みの計画（読む順・同じ名前の除き方・読む前に決まる報告の区分・読み込んだ数）を、状態を持たない関数として提供する。
+ * 責務: 音の読み込みの計画（読む順・同じ名前の除き方・読む前に決まる報告の区分・差し替えた数）を、状態を持たない関数として提供する。
  * ファイルの中身は読まない。引数は書き換えない。
  */
 import { compareNodeNames } from '../../common/edit/CanvasTreeRules.js';
@@ -60,14 +60,12 @@ export function isSoundImportReportEmpty(report) {
 }
 
 /**
- * 知らせに出す数を、1件ごとの保存の結果から決める。読み込んだ数は、追加と差し替えの合計（保存できなかった物は数えない）。
+ * 知らせに出す差し替えた数を、1件ごとの保存の結果から数える。
  * @param {Array<'added'|'replaced'|'failed'>} results - 1件ごとの保存の結果
- * @returns {{ importedCount: number, replacedCount: number }}
+ * @returns {number} 差し替えた数
  */
-export function countSoundImport(results) {
-    const replacedCount = results.filter((result) => result === 'replaced').length;
-    const addedCount = results.filter((result) => result === 'added').length;
-    return { importedCount: addedCount + replacedCount, replacedCount };
+export function countReplacedSounds(results) {
+    return results.filter((result) => result === 'replaced').length;
 }
 
 /**

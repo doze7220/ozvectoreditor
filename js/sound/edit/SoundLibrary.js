@@ -345,6 +345,7 @@ export class SoundLibrary {
     /**
      * 読み込みの終わりに、選択と知らせを決める。選んでいる音が無ければ、読み込んだ音のうち並びの最初を選ぶ。
      * 1件も読み込めていなければ知らせは出さない。処理中では断らない。消去中は何もしない。
+     * 知らせの読み込んだ数は、ここで `importedIds` の数から求める（ほかで数えない）。
      * @param {Object} result - 読み込みの結果
      * @param {string[]} result.importedIds - 書けた音の識別子（`putSound` の `id`）
      * @param {number} result.replacedCount - そのうち差し替えた数
