@@ -170,7 +170,7 @@ SoundEditorSetup（生成・注入・購読だけ）
 *   **import の表**（先に足す行は、そのタスクの中で足す）：
     *   タスク5：`js/sound/io/SoundEngine.js -> oz/sound.js` を足す。
     *   タスク8：`js/sound/io/ -> なし` を `js/sound/io/ -> js/sound/core/  出元だけ: SoundVolumeStorage  先だけ: SoundVolumeRules` に書き換える。`js/sound/core/ -> js/common/core/` を `js/sound/core/ -> js/sound/core/ js/common/core/` に書き換える。
-*   **`edit/` 内の import の形**（「表で照らせない、判断の要る向き」の項）：鳴らす手順 `SoundPlayer` が規則 `SoundPlayRules` を import する形を足す。
+*   **`edit/` 内の import の形**（「表で照らせない、判断の要る向き」の項）：鳴らす手順 `SoundPlayer` が規則 `SoundPlayRules` を import する形を足す。ロードする `SoundLoader` が `SoundPlayRules`（`isSameSoundKey`）を import する形も足す（タスク3で import した）。
 *   **2章の責務の持ち主**に足す：
     *   音のエンジンを呼ぶ所（`oz/sound.js` の import） → `js/sound/io/SoundEngine.js` だけ（判断・状態を持たない）
     *   鳴っている音・鳴らす要求の状態と、鳴らす・止める手順 → `js/sound/edit/SoundPlayer.js` だけ（押せるボタン・`Space` の動き・行と中央の表示の規則は `js/sound/edit/SoundPlayRules.js`）
@@ -222,7 +222,7 @@ SoundEditorSetup（生成・注入・購読だけ）
         *   1件ずつの進め方・優先の順・`revision` の扱い・`unreadable` を自動で調べ直さない理由・`kind` を自分で読まない理由を、クラスの JSDoc に書く。`readContent` が `null` でも、その音がもう一覧に無い・消去中・モードを離れたなら、結果にしない。`inspectChip` の想定外の例外は `console.warn` して `unreadable` にする（同じ物を調べ続けないように）。中身の `revision` が今の一覧より新しいときは、`inspectChip` を呼ばずに `'outdated'` と覚えて通知する（要件6。一覧が追いつくまで繰り返さず、待っている要求は `SoundPlayer` がこの結果で終える）。別のタブの差し替えは通知が来ないことも、理由として JSDoc に書く。
         *   テスト：1件ずつ順に調べる（前の1件が終わるまで次を読まない）、選んでいる音と `request` した音が先、モードの外では読まない・途中で離れたら次へ進まない、差し替わったとき古い結果を使わず調べ直す、同じ物を調べ直さない、JSON として読めないときの文、`kind` と `error` をそのまま使う、中身が `null` のとき・`request` での調べ直し、mp3・wavは調べない、別のプロジェクトの音は調べない、中身の `revision` が一覧より新しいときは `outdated` を返して1回通知し、一覧が変わらない間は読み直さず、`request` か一覧が追いついたときに調べ直す。`SoundLibrary` は `beginErase`・`failErase` での `erasing`。
 
-*   [ ] タスク3: 描かれるまで待つ `PaintWait` と、ロードする `SoundLoader` を作る
+*   [x] タスク3: 描かれるまで待つ `PaintWait` と、ロードする `SoundLoader` を作る
     *   **監査** : あり（エンジンのロードの順・URLの解放に関わるため）
     *   **対象ファイル** :
         *   `./js/sound/core/PaintWait.js` : 新規
@@ -364,7 +364,10 @@ SoundEditorSetup（生成・注入・購読だけ）
 
 ### タスク3: 描かれるまで待つ `PaintWait` と、ロードする `SoundLoader` を作る
 *   **作業内容** :
-    *   （未着手）
+    *   `js/sound/core/PaintWait.js`（新規、import なし）の `createPaintWaiter({ requestFrame, setTimer })` を作った。`setTimer` は `(callback, 遅延ミリ秒)` の形で呼ぶ（枠の後に0、枠が来ないとき用に100）。組み立てでは `(callback) => requestAnimationFrame(callback)` と `(callback, ms) => setTimeout(callback, ms)` のように関数で包んで渡す。
+    *   `js/sound/edit/SoundLoader.js`（新規）を作った。`SoundPlayRules` から `isSameSoundKey` を import する。中身の種類は `readContent` の戻り値の `kind` を使う。
+    *   後に始めたロードに置き換わったロードは、終わっても控えず `'dropped'` を返す（相乗りした呼び出しも同じ結果）。
+    *   `test/sound/core/PaintWait.test.js`（新規、2件）と `test/sound/edit/SoundLoader.test.js`（新規、13件）を足した。`node --test` は8316件すべて合格、`node tools/check-rules.js` は違反0件。
 
 ### タスク4: 鳴らす手順 `SoundPlayer` を作る
 *   **作業内容** :
@@ -428,3 +431,8 @@ SoundEditorSetup（生成・注入・購読だけ）
 * **タスク1の注意点**：`SoundPlayRules` は、調べた結果の `revision` を比べない。呼ぶ側は、今の一覧の `revision` と同じ結果だけを渡し、古い結果は `null` にする。中身が一覧より新しいと分かった `'outdated'` は例外で、一覧が追いつくまで渡す（`null` にすると、待っている要求が終わらない）（型 `SoundInspection` の JSDoc に書いた）。
 * **タスク2で決めた所（計画に無い）**：読み始める前の一覧より中身の `revision` が古いとき（別のタブが古い一覧のまま差し替えたときに起こり得る）は、読み直しを繰り返さないように `'unreadable'` として覚える。`request` か次の差し替えで調べ直す。
 * **タスク4の注意点**：`SoundChipInspector.request(id)` は、結果を消す通知を同期で呼ぶことがある。待っている要求を控えてから呼び、通知で結果が `null` のときは待ち続ける。モードの外・読み込み中・全消去中は、`request` しても調べない（`update()` が次に呼ばれるまで待つ）。
+* **タスク3の注意点**：
+    *   `SoundLoader.load` は、エンジンの `load` の reject と値を作る例外（`JSON.parse`・`createObjectUrl`）を呼び出し元へ渡すので、`SoundPlayer` で受ける。相乗りした呼び出しにも同じ reject が伝わる。
+    *   同じ音への相乗りは、呼んだ時点でエンジンのロードが始まっている場合だけ。読み取り・描画待ちの段階の要求には相乗りしないので、`SoundPlayer` は前の要求の `isStillNeeded` が偽になるようにしてから次の `load` を呼ぶ。
+    *   エンジンの `load` は読み込みの失敗でも解決する（20章「読み込みの失敗」）ので、壊れた音も「入っている音」として覚える。差し替えれば `revision` が変わり、ロードし直す。
+    *   `PaintWait` が実際に表示の後で進むか（「読み込み中…」が止まる前に出るか）は `node --test` では確かめられないので、長い曲で目視する。
