@@ -301,7 +301,7 @@ SoundEditorSetup（生成・注入・購読だけ）
         *   組み立て：`renderPlayback()`（印と中央の描き直し）にまとめ、`renderSound`・`soundPlayer.onChange`・`soundInspector.onChange`・`soundDetail.onChange` から使う。4つのボタンを `soundPlayer` につなぐ。
         *   テスト：押せる・押し込み・状況・誤りの理由と `hidden`・種類の文字、`click` で `blur` してからコールバック、同じ値では `textContent` を書かない、選んだ音が変わったときだけスクロールを戻す、音が無いときもボタンの帯は隠さない。
 
-*   [ ] タスク8: 音量の値の決まり・今の値・保存先を作る
+*   [x] タスク8: 音量の値の決まり・今の値・保存先を作る
     *   **監査** : あり（保存の形を足すため）
     *   **対象ファイル** :
         *   `./js/sound/core/SoundVolumeRules.js`・`./js/sound/core/SoundVolumeSettings.js`・`./js/sound/io/SoundVolumeStorage.js` : 新規
@@ -402,7 +402,9 @@ SoundEditorSetup（生成・注入・購読だけ）
 
 ### タスク8: 音量の値の決まり・今の値・保存先を作る
 *   **作業内容** :
-    *   （未着手）
+    *   `js/sound/core/SoundVolumeRules.js`（範囲0〜100の整数・初期値100・入力の直し方・保存の文字列の形・割合 `toSoundVolumeRatio`）、`js/sound/core/SoundVolumeSettings.js`（`getVolume`・`applyInput`・`onChange`）、`js/sound/io/SoundVolumeStorage.js`（`load`・`save`・`clear`、キー `oz-vector-editor.soundVolume`）を足した。
+    *   `PROJECT_ARCHITECTURE.md` の `import-rules` の表の `js/sound/io/`・`js/sound/core/` の2行を書き換えた。
+    *   テスト3ファイルを足した。`node --test` は8384件すべて合格、`node tools/check-rules.js` は違反0件。
 
 ### タスク9: 音量をオプションバーに出し、エンジンと全消去につなぐ
 *   **作業内容** :
@@ -466,4 +468,6 @@ SoundEditorSetup（生成・注入・購読だけ）
     *   ブラウザでの見た目と動作は未確認。長い覚え書き・誤りの理由のある音とない音を行き来してもボタンが動かないこと、「ループで流す」の押し込みで隣のボタンが動かないこと、誤りの理由を選んでコピーできること、ウィンドウを狭めたときの帯の折り返しを目視する。
     *   帯のボタンは `.tool-btn` の見た目のまま（普段は枠も地も無い）。状況の文は、読み出せなかったときも薄い文字の色（知らせの色は誤りの理由だけ）。状況の1行の高さは20pxを直接書いた（合うカスタムプロパティが無い）。
     *   `SoundDetailView` は `palette/` なので、`playView` の型は `import()` で参照せず JSDoc に直接書いた（検査が型参照も import と数える）。`SoundPlayView` の形を変えるときは両方を直す。
-
+* **タスク8の注意点**：
+    *   3つのファイルは、まだ組み立て・全消去につないでいない（タスク9）。保存は `SoundVolumeSettings.onChange` から組み立てが `save(getVolume())` し、エンジンへは `toSoundVolumeRatio` を通して渡す。
+    *   `toSoundVolumeRatio` は、正しくない値を初期値（割合1）とみなす。

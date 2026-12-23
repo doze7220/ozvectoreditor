@@ -116,8 +116,8 @@ js/sound/SoundEditorSetup.js -> js/common/core/ js/common/edit/ js/common/io/ js
 js/sound/edit/         -> js/sound/edit/ js/common/edit/
 js/sound/edit/         -> js/common/core/    出元だけ: SoundImportRules  先だけ: SoundFileRules
 js/sound/io/SoundEngine.js -> oz/sound.js
-js/sound/io/           -> なし
-js/sound/core/         -> js/common/core/
+js/sound/io/           -> js/sound/core/      出元だけ: SoundVolumeStorage  先だけ: SoundVolumeRules
+js/sound/core/         -> js/sound/core/ js/common/core/
 js/sound/palette/      -> なし
 js/check/              -> js/check/
 js/check/              -> js/common/io/      先だけ: SpriteSerializer
