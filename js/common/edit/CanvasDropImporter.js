@@ -12,8 +12,8 @@ import {
 } from './CanvasDropRules.js';
 
 // 使い手は edit/CanvasFileOperations（`importDrop` が `run` を呼び、`readFile`・`importItems` を渡す。typedef DropReadOutcome・DropInsertOutcome は型参照で使う）。
-// 依存（canvasLibrary・fileIO・readDroppedFolder・isImageFile・各小窓の口）の出元は main.js の注入：
-//   readDroppedFolder = io/DroppedItemReader、isImageFile = core/UnderlayTransferRules、fileIO = io/DocumentFileIO、
+// 依存（canvasLibrary・fileIO・readDroppedFolder・isImageFile・isSoundFileName・各小窓の口）の出元は main.js の注入：
+//   readDroppedFolder = io/DroppedItemReader、isImageFile = core/UnderlayTransferRules、isSoundFileName = core/SoundFileRules の見分け、fileIO = io/DocumentFileIO、
 //   confirmFileCount = palette/CanvasPalette.confirmDropFiles、askNameConflict = palette/CanvasNameConflictDialog.askWithApplyToRest、
 //   promptCanvasName = palette/CanvasPalette.promptCanvasName、loadUnderlay = UnderlayController.loadImage、showReport = palette/DropReportDialog.show、
 //   characterImporter = edit/CharacterImporter（`importCharacter`・`openImported`）、promptCharacterName = palette/CharacterPalette.promptCharacterName（どちらも任意）。
@@ -92,6 +92,7 @@ export class CanvasDropImporter {
      * @param {Object} deps.fileIO ファイル名の見分け（`getFileName`・`toCanvasName`・`isOpenableFileName`・`isSpriteModuleFileName`）
      * @param {function(import('../io/DroppedItemReader.js').CapturedFolder): Promise<import('../io/DroppedItemReader.js').DroppedFolder>} deps.readDroppedFolder フォルダの中身の読み取り
      * @param {function(Object): boolean} deps.isImageFile 画像かの判定
+     * @param {function(string): boolean} deps.isSoundFileName 音のファイルの名前かの判定（`planDropImport` へそのまま渡す）
      * @param {function({ count: number, isImport: boolean }): boolean} deps.confirmFileCount 数の確認（CanvasPalette.confirmDropFiles）
      * @param {function({ projectName: string, canvasName: string, canApplyToRest: boolean, itemKind?: string }): Promise<{ answer: string, applyToRest: boolean }>} deps.askNameConflict 名前のぶつかりの小窓（CanvasNameConflictDialog.askWithApplyToRest。キャラクターは `itemKind: 'character'`）
      * @param {function(string): (string|null)} deps.promptCanvasName 名前の入力欄（CanvasPalette.promptCanvasName。キャンセルは文字列以外）
@@ -105,6 +106,7 @@ export class CanvasDropImporter {
         fileIO,
         readDroppedFolder,
         isImageFile,
+        isSoundFileName,
         confirmFileCount,
         askNameConflict,
         promptCanvasName,
@@ -117,6 +119,7 @@ export class CanvasDropImporter {
         this.fileIO = fileIO;
         this.readDroppedFolder = readDroppedFolder;
         this.isImageFile = isImageFile;
+        this.isSoundFileName = isSoundFileName;
         this.confirmFileCount = confirmFileCount;
         this.askNameConflict = askNameConflict;
         this.promptCanvasName = promptCanvasName;
@@ -160,6 +163,7 @@ export class CanvasDropImporter {
             isImageFile: this.isImageFile,
             isOpenableFileName: (name) => this.fileIO.isOpenableFileName(name),
             isSpriteModuleFileName: (name) => this.fileIO.isSpriteModuleFileName(name),
+            isSoundFileName: this.isSoundFileName,
             skipsImages: skipsImages === true
         });
         const report = plan.report;

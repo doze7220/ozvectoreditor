@@ -15,6 +15,7 @@ import {
 } from '../../../js/common/edit/CanvasDropRules.js';
 import { DocumentFileIO } from '../../../js/common/io/DocumentFileIO.js';
 import { isImageFile } from '../../../js/common/core/UnderlayTransferRules.js';
+import { resolveSoundFileKind } from '../../../js/common/core/SoundFileRules.js';
 
 const io = new DocumentFileIO();
 
@@ -53,6 +54,7 @@ function plan(params) {
         isImageFile,
         isOpenableFileName: (n) => io.isOpenableFileName(n),
         isSpriteModuleFileName: (n) => io.isSpriteModuleFileName(n),
+        isSoundFileName: (n) => resolveSoundFileKind(n) !== null,
         ...params
     });
 }
@@ -238,6 +240,46 @@ test('planDropImport: skipsImages は画像を全部 characterModeImages へ・�
     const normal = plan({ files: [file('a.png', 'image/png')] });
     assert.equal(normal.underlayFile.name, 'a.png');
     assert.deepEqual(normal.report.characterModeImages, []);
+});
+
+test('planDropImport: バラの音だけは soundFiles（Shift・canManage・skipsImages によらない）', () => {
+    const files = [file('b.wav', 'audio/wav'), file('a.chip.json'), file('C.MP3', 'audio/mpeg')];
+    for (const params of [{}, { shiftKey: true }, { canManage: false }, { skipsImages: true }]) {
+        const result = plan({ files, ...params });
+        assert.deepEqual(result.steps, []);
+        assert.equal(result.underlayFile, null);
+        assert.deepEqual(result.report.soundFiles, ['a.chip.json', 'b.wav', 'C.MP3']);
+        assert.deepEqual(result.report.unreadable, []);
+        assert.deepEqual(result.report.unavailable, []);
+        assert.equal(isDropReportEmpty(result.report), false);
+    }
+});
+
+test('planDropImport: JS・画像・音の混在（Shift はインポート、キャラクターエディタは画像を下絵にしない）', () => {
+    const files = [file('s.wav', 'audio/wav'), file('p.png', 'image/png'), file('a.js')];
+    const normal = plan({ files });
+    assert.deepEqual(normal.steps.map((s) => [s.kind, s.label]), [['canvas', 'a.js']]);
+    assert.equal(normal.underlayFile.name, 'p.png');
+    assert.deepEqual(normal.report.soundFiles, ['s.wav']);
+    const shifted = plan({ files, shiftKey: true });
+    assert.deepEqual(shifted.steps.map((s) => [s.kind, s.label]), [['import', 'a.js']]);
+    assert.deepEqual(shifted.report.soundFiles, ['s.wav']);
+    const character = plan({ files, skipsImages: true });
+    assert.deepEqual(character.report.characterModeImages, ['p.png']);
+    assert.deepEqual(character.report.soundFiles, ['s.wav']);
+});
+
+test('planDropImport: フォルダの中の音は黙って読み飛ばす・.json だけのファイルは unreadable', () => {
+    const dir = folder('x', {
+        files: [
+            { name: 'a.wav', file: file('a.wav', 'audio/wav') },
+            { name: 'b.chip.json', file: null }
+        ]
+    });
+    const result = plan({ folders: [dir], files: [file('t.json'), file('.wav')] });
+    assert.deepEqual(result.steps.map((s) => [s.kind, s.label]), [['folder', 'x/']]);
+    assert.deepEqual(result.report.soundFiles, []);
+    assert.deepEqual(result.report.unreadable, ['.wav', 't.json']);
 });
 
 /**

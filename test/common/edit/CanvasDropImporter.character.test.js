@@ -6,8 +6,16 @@ import assert from 'node:assert/strict';
 import { CanvasDropImporter } from '../../../js/common/edit/CanvasDropImporter.js';
 import { DocumentFileIO } from '../../../js/common/io/DocumentFileIO.js';
 import { isImageFile } from '../../../js/common/core/UnderlayTransferRules.js';
+import { resolveSoundFileKind } from '../../../js/common/core/SoundFileRules.js';
 
 const io = new DocumentFileIO();
+
+/**
+ * 音のファイルの名前かの判定（main.js の注入と同じ形）。
+ * @param {string} name 名前
+ * @returns {boolean} 音なら true
+ */
+const isSoundFileName = (name) => resolveSoundFileKind(name) !== null;
 
 /**
  * テスト用のファイル（素のオブジェクト）。
@@ -150,6 +158,7 @@ function makeHarness(options = {}) {
         fileIO: io,
         readDroppedFolder: async (captured) => captured.folder,
         isImageFile,
+        isSoundFileName,
         confirmFileCount: () => true,
         askNameConflict: async (info) => {
             calls.push(['ask', info]);

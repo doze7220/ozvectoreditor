@@ -17,6 +17,7 @@
  * @property {Array<{ label: string, partNames: string[] }>} missingParts 見つからないパーツがあるキャラクターのファイル
  * @property {Array<{ label: string, droppedCount: number }>} droppedParts 読めないパーツを読み込まなかったキャラクターのファイル
  * @property {string[]} characterModeImages 読まなかった画像（キャラクターエディタでは下絵にしない）
+ * @property {string[]} soundFiles 読まなかった音のファイル（音は「サウンド」のモードで読み込む）
  */
 
 /**
@@ -45,6 +46,7 @@ const REPORT_SECTIONS = [
     { key: 'noShapes', title: '追加できる図形がなかったファイル' },
     { key: 'unusedImages', title: '使わなかった画像（下絵は1キャンバスに1枚です）' },
     { key: 'characterModeImages', title: '読まなかった画像（キャラクターエディタでは下絵にしません）' },
+    { key: 'soundFiles', title: '読まなかった音のファイル（「サウンド」のモードで読み込めます）' },
     { key: 'unavailable', title: 'ブラウザに保存できないため開けなかったファイル' },
     { key: 'saveFailed', title: '保存できなかったファイル' },
     { key: 'soundNotAudio', title: '音のファイルではないため読まなかったファイル' },

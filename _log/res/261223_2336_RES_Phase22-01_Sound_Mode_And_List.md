@@ -368,7 +368,7 @@
         *   `js/` を `isCharacter(`・`isVector(`・`EDITOR_MODE.` で検索し、「キャラクターエディタでなければベクターエディタ」とみなす所が残っていないことを確かめて、結果を詳細作業内容に書く。
         *   テスト：3つの値・表示名・覚えた値、サウンドで働くキー（`↑`・`↓`・`Delete`・`Backspace`・`Esc`）と、サウンドで働かないこと（表の残りのキー全部。`Tab`・`Ctrl`＋`Z`・`Ctrl`＋`V`・ツールのキー・`←`・`→` を含む）、ほかの2つのモードのキーの表が今までと同じこと、サウンドのメニューの項目とキーの突き合わせ、`Shift` を押しても `'sound'`。
         *   画面で確かめることを「5. 懸念事項」の一覧と照らす。
-*   [ ] タスク12: ベクターエディタ・キャラクターエディタで落とした音のファイルを案内する
+*   [x] タスク12: ベクターエディタ・キャラクターエディタで落とした音のファイルを案内する
     *   **監査** : あり（今のドロップの見分けの順に1段足すため）
     *   **対象ファイル** :
         *   `./js/common/edit/CanvasDropRules.js`・`./js/common/edit/CanvasDropImporter.js`・`./js/common/palette/DropReportDialog.js`・`./js/main.js` : 更新
@@ -516,7 +516,9 @@
 
 ### タスク12: ベクターエディタ・キャラクターエディタで落とした音のファイルを案内する
 *   **作業内容** :
-    *   （未着手）
+    *   `CanvasDropRules.planDropImport`：引数 `isSoundFileName` を足し、バラのファイルの見分けの順を「画像 → 音 → 開ける名前 → それ以外」にした。音は `Shift`・`canManage`・`skipsImages` によらず `soundFiles` に入れる。`DropReport`・`createEmptyDropReport`・`isDropReportEmpty`・関連する JSDoc とコメントも直した。
+    *   `CanvasDropImporter`：依存 `isSoundFileName` を足し、`planDropImport` へ渡す。`DropReportDialog`：型と `REPORT_SECTIONS` に `soundFiles`（`characterModeImages` の次）。`main.js`：`resolveSoundFileKind(name) !== null` を注入。
+    *   テスト3ファイルに依存を足し、要件のテストを追加した。`node --test` は8275件すべて合格、`node tools/check-rules.js` は終了コード0。ブラウザでの表示は確かめていない。
 
 ### タスク13: 足す手順の JSDoc と `README.md` を今の形に直す
 *   **作業内容** :
@@ -569,3 +571,4 @@
 *   **後で直す候補（タスク10の監査）**：`js/character/edit/CharacterLibrary.js` の先頭コメント「保存データの消去」の「両方の側」は、消去の受理が3つの側（キャンバス・キャラクター・音）になった今の形とずれる。このファイルはREQで変えない指定のため、直していない。
 *   **目視で確かめてほしい所（タスク11）**：モードの一覧に「サウンド」が出て選べること、再読み込みでサウンドのまま始まること、タブの題名が選んだ音の名前になること、サウンドで引いている間の帯の文、↑・↓（押しっぱなしを含む）・`Delete`・`Backspace`・メニューを開いて `Esc`、サウンドで落とした音が読み込まれること。`main.js` のつなぎにはテストが無い。
 *   **サウンドのキーの受理（タスク11）**：パネルのボタンにフォーカスがある間も、↑・↓は音の選択を移す（`preventDefault` するので、中央の長い覚え書きは矢印キーでは送れない）。
+*   **目視で確かめてほしい所（タスク12）**：ベクターエディタ・キャラクターエディタで音のファイルを落としたときの小窓の区分（JS・画像と一緒に落としたときを含む）。音だけを入れたフォルダを落とすと、今までどおり何も知らせない（空のフォルダはできる）。`main.js` の注入にはテストが無い。

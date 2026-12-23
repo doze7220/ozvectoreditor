@@ -10,6 +10,7 @@ import { UnitSnapSettings } from './common/core/UnitSnapSettings.js';
 import { EDITOR_MODE, canSwitchEditorMode } from './common/core/EditorModeRules.js';
 import { EditorModeState } from './common/core/EditorModeState.js';
 import { isImageFile } from './common/core/UnderlayTransferRules.js';
+import { resolveSoundFileKind } from './common/core/SoundFileRules.js';
 import { CanvasStorage } from './common/io/CanvasStorage.js';
 import { DocumentFileIO } from './common/io/DocumentFileIO.js';
 import { EditorModeStorage } from './common/io/EditorModeStorage.js';
@@ -175,6 +176,8 @@ document.addEventListener('DOMContentLoaded', () => {
         fileIO: documentFileIO,
         readDroppedFolder,
         isImageFile,
+        // サウンドでないモードで落とした音のファイルは、読まずに一覧の小窓で案内する（見分けはcore/SoundFileRules）
+        isSoundFileName: (name) => resolveSoundFileKind(name) !== null,
         confirmFileCount: (info) => vectorEditor.confirmDropFiles(info),
         askNameConflict: (info) => canvasConflictDialog.askWithApplyToRest(info),
         promptCanvasName: (name) => vectorEditor.promptCanvasName(name),

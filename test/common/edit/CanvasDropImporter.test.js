@@ -6,8 +6,16 @@ import assert from 'node:assert/strict';
 import { CanvasDropImporter } from '../../../js/common/edit/CanvasDropImporter.js';
 import { DocumentFileIO } from '../../../js/common/io/DocumentFileIO.js';
 import { isImageFile } from '../../../js/common/core/UnderlayTransferRules.js';
+import { resolveSoundFileKind } from '../../../js/common/core/SoundFileRules.js';
 
 const io = new DocumentFileIO();
+
+/**
+ * 音のファイルの名前かの判定（main.js の注入と同じ形）。
+ * @param {string} name 名前
+ * @returns {boolean} 音なら true
+ */
+const isSoundFileName = (name) => resolveSoundFileKind(name) !== null;
 
 /**
  * テスト用のファイル（素のオブジェクト）。
@@ -98,6 +106,7 @@ function makeHarness(options = {}) {
             return result ?? folder(captured.name);
         },
         isImageFile,
+        isSoundFileName,
         confirmFileCount: (info) => {
             calls.push(['confirm', info]);
             return options.confirm !== false;
@@ -388,6 +397,14 @@ test('知らせることが無ければ showReport を呼ばない', async () =>
     assert.equal(only(h.calls, 'report').length, 0);
 });
 
+test('音のファイルは読まずに soundFiles で知らせ、ほかのファイルは読み込む', async () => {
+    const h = makeHarness();
+    const report = await h.run({ files: [file('s.wav', 'audio/wav'), file('a.js')], folders: [] });
+    assert.deepEqual(report.soundFiles, ['s.wav']);
+    assert.deepEqual(only(h.calls, 'read').map((c) => c[1]), ['a.js']);
+    assert.equal(only(h.calls, 'report').length, 1);
+});
+
 test('readDroppedFolder の reject で止まらない（そのフォルダは unreadable）', async () => {
     const h = makeHarness({ folders: { D: new Error('x') } });
     const report = await quietly(() => h.run({ files: [file('a.js')], folders: [{ name: 'D' }] }));
@@ -415,6 +432,7 @@ test('手順の中の例外で止まらない（そのファイルは unreadable
         fileIO: io,
         readDroppedFolder: async () => folder('x'),
         isImageFile,
+        isSoundFileName,
         confirmFileCount: () => true,
         askNameConflict: async () => ({ answer: 'cancel', applyToRest: false }),
         promptCanvasName: () => null,

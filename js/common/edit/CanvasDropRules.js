@@ -7,7 +7,8 @@ import { compareNodeNames } from './CanvasTreeRules.js';
 
 // 使い手は edit/CanvasDropImporter（計画・答えの当て方・一覧の空の判定・数の確認の要否）。
 // palette/DropReportDialog.js に DropReport と同じ形の二重定義がある（揃えること）。
-// 名前の見分け（isOpenableFileName・isSpriteModuleFileName）は io/DocumentFileIO、画像の判定（isImageFile）は core/UnderlayTransferRules が持つ。
+// 名前の見分け（isOpenableFileName・isSpriteModuleFileName）は io/DocumentFileIO、画像の判定（isImageFile）は core/UnderlayTransferRules、
+// 音のファイルの名前の見分け（isSoundFileName の元の resolveSoundFileKind）は core/SoundFileRules が持つ。
 // main.js 経由で注入された関数を引数で受け取るので、この規則は io/・core/ を import しない（実行時の import は CanvasTreeRules の compareNodeNames だけ）。
 // フォルダの型参照 import('../io/DroppedItemReader.js').DroppedFolder は JSDoc の型だけで、実行時の import ではない。
 // 引数は書き換えない（並べ替えは複製に対して行う）。
@@ -45,6 +46,7 @@ export const DROP_CONFIRM_FILE_COUNT = 10;
  * @property {Array<{ label: string, partNames: Array<string> }>} missingParts 見つからないパーツがあるキャラクターのファイル
  * @property {Array<{ label: string, droppedCount: number }>} droppedParts 読めないパーツを読み込まなかったキャラクターのファイル
  * @property {Array<string>} characterModeImages 読まなかった画像（キャラクターエディタでは下絵にしない）
+ * @property {Array<string>} soundFiles 読まなかった音のファイル（音は「サウンド」のモードで読み込む）
  */
 
 /**
@@ -74,7 +76,8 @@ export function createEmptyDropReport() {
         notImportable: [],
         missingParts: [],
         droppedParts: [],
-        characterModeImages: []
+        characterModeImages: [],
+        soundFiles: []
     };
 }
 
@@ -94,7 +97,8 @@ export function isDropReportEmpty(report) {
         && report.notImportable.length === 0
         && report.missingParts.length === 0
         && report.droppedParts.length === 0
-        && report.characterModeImages.length === 0;
+        && report.characterModeImages.length === 0
+        && report.soundFiles.length === 0;
 }
 
 /**
@@ -173,13 +177,15 @@ function walkFolder(context, folder, path, parentFolderIndex) {
  * 落とした物から読み込みの計画を立てる。引数は書き換えない。
  * 読む順は「フォルダ（名前順。各段で中のフォルダが上・名前順）→ バラのファイル（名前順）」。
  * パスは `英雄/武器/sword.js`（落としたフォルダの名前から始まる元の名前を `/` でつなぐ。フォルダの `label` は末尾 `/`）。
- * バラのファイルの見分けの順は「画像 → 開ける名前 → それ以外」：
+ * バラのファイルの見分けの順は「画像 → 音 → 開ける名前 → それ以外」：
  * - 画像：`Shift` によらず下絵。名前順の先頭1枚が `underlayFile`、ほかは `report.unusedImages`。
+ * - 音：`Shift`・`canManage`・`skipsImages` によらず `report.soundFiles`（ここでは読まない）。
  * - 開ける名前：`shiftKey === true` なら `import`、そうでなければ `canManage` が偽のとき `report.unavailable`、真なら `canvas`（`parentFolderIndex: null`）。
  * - それ以外：`report.unreadable`（読まない種類のファイル）。
  * `canManage` が偽のとき、フォルダの手順は出さず、フォルダの中の `.js` は `report.unavailable`（`Shift` のバラのファイルのインポートは働く）。
  * フォルダの中の `file` が `null` の `.js` と、`incomplete` のフォルダ（`path/`）は `report.unreadable`。
  * 名前の見分けと画像の判定は引数で受け取る（`io/`・`core/` を import しない）。
+ * フォルダの中の音は、ほかの `.js` でない物と同じく黙って読み飛ばす。
  * `skipsImages` が真（キャラクターエディタ）のときは、バラの画像を全部 `report.characterModeImages` に入れ（`underlayFile` は `null`）、ほかは同じ。
  * `shiftKey` は渡された値のまま使う（`Shift` の意味は `core/FileDropRules` が決め、キャラクターエディタでは偽が来る）。
  * 読む順の決まり（キャラクターの段）：`canvas` の手順のファイルのうち、読んで中身がキャラクターファイルと分かった物は、
@@ -194,6 +200,7 @@ function walkFolder(context, folder, path, parentFolderIndex) {
  * @param {function(Object): boolean} params.isImageFile 画像かの判定（core/UnderlayTransferRules の `isImageFile`）
  * @param {function(string): boolean} params.isOpenableFileName 開く・インポートで読む名前かの判定（io/DocumentFileIO）
  * @param {function(string): boolean} params.isSpriteModuleFileName スプライトのJSの名前かの判定（io/DocumentFileIO）
+ * @param {function(string): boolean} params.isSoundFileName 音のファイルの名前かの判定（core/SoundFileRules の見分けから main.js が作る）
  * @param {boolean} [params.skipsImages] 画像を下絵にしないか（既定は偽）
  * @returns {DropPlan} 手順・下絵にする1枚・読む前に決まる報告
  */
@@ -206,6 +213,7 @@ export function planDropImport({
     isImageFile,
     isOpenableFileName,
     isSpriteModuleFileName,
+    isSoundFileName,
     skipsImages = false
 }) {
     const steps = [];
@@ -232,6 +240,8 @@ export function planDropImport({
             } else {
                 report.unusedImages.push(name);
             }
+        } else if (isSoundFileName(name)) {
+            report.soundFiles.push(name);
         } else if (isOpenableFileName(name)) {
             if (shiftKey === true) {
                 steps.push({ kind: 'import', file, label: name });
