@@ -1,7 +1,6 @@
 /**
  * 責務：KeyboardShortcutsのkeydownハンドラ経由で、反転のキー（Shift+H・Shift+V）の一致・不一致・受理判定と、図形のツールの数字キー・`P`の割り当てを検証する。
- * 行のドラッグ中（isDraggingとisCancelableDragがともに真）のキーの受理判定も確かめる。
- * documentとDOMの型の仮の値をglobalThisへ置き、置いた値はafterで元に戻す。
+ * 行のドラッグ中（isDraggingとisCancelableDragがともに真）のキーの受理判定と、エディタのモードごとに働くキーも確かめる。documentとDOMの型の仮の値をglobalThisへ置き、置いた値はafterで元に戻す。
  */
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -366,6 +365,18 @@ const CHARACTER_KEY_TABLE = [
     { init: { code: 'Tab' }, action: 'toggleFloatWindows' },
 ];
 
+/**
+ * サウンドのモードで働くキー（キー→呼ばれる注入の関数と引数）。表にないキーは何も起きない。
+ * @type {Array<{init: Object, action: string, arg?: *}>}
+ */
+const SOUND_KEY_TABLE = [
+    { init: { code: 'ArrowUp' }, action: 'moveSoundSelection', arg: -1 },
+    { init: { code: 'ArrowDown' }, action: 'moveSoundSelection', arg: 1 },
+    { init: { code: 'Delete' }, action: 'deleteSelection' },
+    { init: { code: 'Backspace' }, action: 'deleteSelection' },
+    { init: { code: 'Escape' }, action: 'cancel' },
+];
+
 describe('KeyboardShortcuts keydown モードごとのキー', () => {
     before(() => {
         installGlobal('HTMLInputElement', class HTMLInputElement {});
@@ -451,9 +462,61 @@ describe('KeyboardShortcuts keydown モードごとのキー', () => {
         }
     });
 
+    it('サウンドのモードでは、サウンドの表のキーが注入の関数を呼び、preventDefaultされる', () => {
+        for (const { init, action, arg } of SOUND_KEY_TABLE) {
+            const result = press({}, init, { mode: EDITOR_MODE.SOUND });
+            assert.deepEqual(result.calls, [action], JSON.stringify(init));
+            assert.deepEqual(result.args, [[arg]], JSON.stringify(init));
+            assert.equal(result.prevented, true, JSON.stringify(init));
+        }
+    });
+
+    it('サウンドのモードでは、ほかのモードの表の残りのキーは何も呼ばず、preventDefaultもしない', () => {
+        /**
+         * キーの組み合わせを1つの文字列にする。
+         * @param {Object} init イベントの値
+         * @returns {string}
+         */
+        const toKey = (init) => `${init.code} ${init.ctrlKey === true} ${init.shiftKey === true}`;
+        const soundKeys = new Set(SOUND_KEY_TABLE.map((row) => toKey(row.init)));
+        const rest = [
+            ...VECTOR_KEY_TABLE.map((row) => row.init),
+            ...CHARACTER_KEY_TABLE.map((row) => row.init),
+            ...['Digit2', 'Digit3', 'Digit5', 'ArrowLeft', 'ArrowRight', 'ArrowUp'].map((code) => ({ code })),
+            ...['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Delete', 'Backspace', 'Escape'].map((code) => ({ code, shiftKey: true })),
+            ...['ArrowUp', 'ArrowDown', 'Delete'].map((code) => ({ code, ctrlKey: true })),
+        ].filter((init) => !soundKeys.has(toKey(init)));
+        for (const code of ['Tab', 'ArrowLeft', 'ArrowRight']) {
+            assert.ok(rest.some((init) => init.code === code), code);
+        }
+        for (const init of rest) {
+            const result = press({}, init, { mode: EDITOR_MODE.SOUND });
+            assert.deepEqual(result.calls, [], JSON.stringify(init));
+            assert.equal(result.prevented, false, JSON.stringify(init));
+        }
+    });
+
+    it('サウンドのモードの↑・↓はキーリピートでも実行し、Delete・Escは実行しない', () => {
+        const gate = { mode: EDITOR_MODE.SOUND };
+        for (const code of ['ArrowUp', 'ArrowDown']) {
+            assert.deepEqual(press({}, { code, repeat: true }, gate).calls, ['moveSoundSelection'], code);
+        }
+        for (const code of ['Delete', 'Backspace', 'Escape']) {
+            assert.deepEqual(press({}, { code, repeat: true }, gate).calls, [], code);
+        }
+    });
+
+    it('サウンドのモードのコールバックの有無の検査は、サウンドのエントリの範囲で行う', () => {
+        const names = ['isDragging', 'isCancelableDrag', 'cancel', 'deleteSelection', 'moveSoundSelection'];
+        const actions = Object.fromEntries(names.map((name) => [name, () => true]));
+        assert.doesNotThrow(() => new KeyboardShortcuts(actions, {}, { mode: EDITOR_MODE.SOUND }));
+        const missing = { ...actions, moveSoundSelection: undefined };
+        assert.throws(() => new KeyboardShortcuts(missing, {}, { mode: EDITOR_MODE.SOUND }), /moveSoundSelection/);
+    });
+
     it('isActiveが偽なら、どのキーも何も呼ばず、preventDefaultもしない（ctrl付き・Escも）', () => {
-        for (const mode of [undefined, EDITOR_MODE.VECTOR, EDITOR_MODE.CHARACTER]) {
-            for (const { init } of VECTOR_KEY_TABLE) {
+        for (const mode of [undefined, EDITOR_MODE.VECTOR, EDITOR_MODE.CHARACTER, EDITOR_MODE.SOUND]) {
+            for (const { init } of [...VECTOR_KEY_TABLE, ...SOUND_KEY_TABLE]) {
                 const result = press({}, init, { mode, isActive: () => false });
                 assert.deepEqual(result.calls, [], `${mode} ${JSON.stringify(init)}`);
                 assert.equal(result.prevented, false, `${mode} ${JSON.stringify(init)}`);

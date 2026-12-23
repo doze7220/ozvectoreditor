@@ -1,5 +1,5 @@
 /**
- * 責務: エディタのモード（ベクターエディタ・キャラクターエディタ）の名前・表示名・一覧の中身と開いている間のキー・覚えた値の読み取り・切り替えの受理・ページのタイトルの規則（状態を持たない）。
+ * 責務: エディタのモード（ベクターエディタ・キャラクターエディタ・サウンド）の名前・表示名・一覧の中身と開いている間のキー・覚えた値の読み取り・切り替えの受理・ページのタイトルの規則（状態を持たない）。
  * 状態（今のモード）は EditorModeState、保存先は EditorModeStorage が持つ。DOMには触れない。
  */
 
@@ -32,6 +32,7 @@
  *      - `index.html`の画面の出し分け：要素に付ける属性の選び方は、CSSの塊「モードごとの出し分け」の直前のコメント。
  *        その塊の2つのルールに、足すモードのセレクタを1つずつ足す。共用の要素のうちそのエディタでも出す物は、属性の値にモードの値を足す。
  *      - キー：`KeyboardShortcuts`の`SHORTCUT_BINDINGS`のエントリの`modes`（決まりはその表のJSDoc）。`CANVAS_EDITOR_MODES`はキャンバスを持つエディタのモードの並び（足すエディタがキャンバスを持つときだけ1件足す）。
+ *        `ALL_EDITOR_MODES`はどのモードでも働くエントリ（`cancel`・`deleteSelection`）の並びで、`CANVAS_EDITOR_MODES`のモードは含まれる。キャンバスを持たないエディタはここへ1件足す（足さないとそのモードではEsc・Deleteが働かない）。
  *        そのエディタだけのツールの値は、`InputModes`の`CharacterOperationMode`と同じ形で足す。
  *        組み立てのファイルで、`mode`と`isActive`を渡して`KeyboardShortcuts`をもう1つ作る。
  *      - 入力の部品（`CharacterInputTracker`など）にも`isActive`を渡し、ほかのモードの間は働かせない。
@@ -77,17 +78,19 @@
  *      - 合わせて直すテスト：この手順で書き足し・書き直したファイルのテスト全部（`test/`の同じ位置の、`<ファイル名>.`で始まるもの。1つのファイルに複数あることがある。
  *        例：`EditorModeRules`・`KeyboardShortcuts`・`SavedDataEraser`・`FileDropRules`・`CanvasDropRules`・`CanvasDropImporter`・`CanvasFileOperations`）と、
  *        書き直したファイルを使う`EditorModeStorage`・`MenuItemRules`（メニューの項目とキーの突き合わせ）のテスト。
- * @type {{VECTOR: 'vector', CHARACTER: 'character'}}
+ * @type {{VECTOR: 'vector', CHARACTER: 'character', SOUND: 'sound'}}
  */
 export const EDITOR_MODE = Object.freeze({
     VECTOR: 'vector',
     CHARACTER: 'character',
+    SOUND: 'sound',
 });
 
 /** モードの値ごとの表示名。@type {Readonly<Object<string, string>>} */
 const EDITOR_MODE_NAMES = Object.freeze({
     [EDITOR_MODE.VECTOR]: 'ベクターエディタ',
     [EDITOR_MODE.CHARACTER]: 'キャラクターエディタ',
+    [EDITOR_MODE.SOUND]: 'サウンド',
 });
 
 /** ページのタイトルの基本部分。 */

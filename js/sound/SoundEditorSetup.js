@@ -10,9 +10,12 @@
  * 読み込みの手順はSoundImporter（edit/）、選んでいる音の覚え書きはSoundDetail（edit/）、右のパネルはSoundPalette（palette/）、中央はSoundDetailView（palette/）、
  * メニューの定義はSoundMenuItemRules（core/）。
  *
- * 生成の順：保存先 → SoundLibrary → SoundImporter・SoundDetail → 右の列（SidePanelWiring） → 2つのUI部品 → MenuBarWiring → 購読と1回の同期。
+ * 生成の順：保存先 → SoundLibrary → SoundImporter・SoundDetail → 右の列（SidePanelWiring） → 2つのUI部品 → MenuBarWiring → KeyboardShortcuts → 購読と1回の同期。
+ * KeyboardShortcutsは、開いているメニューの照会にMenuBarWiringを使うので、その後に作る。
  */
 
+import { EDITOR_MODE } from '../common/core/EditorModeRules.js';
+import { KeyboardShortcuts } from '../common/core/KeyboardShortcuts.js';
 import { SidePanelWiring } from '../common/wiring/SidePanelWiring.js';
 import { MenuBarWiring } from '../common/wiring/MenuBarWiring.js';
 import { readDroppedFolder } from '../common/io/DroppedItemReader.js';
@@ -30,6 +33,7 @@ import { SoundDetailView } from './palette/SoundDetailView.js';
  * @typedef {Object} SoundEditorDeps
  * @property {import('../common/edit/CanvasLibrary.js').CanvasLibrary} canvasLibrary プロジェクトの切り替え
  * @property {import('../common/edit/CanvasFileOperations.js').CanvasFileOperations} canvasFileOperations 処理中と、開いているプロジェクトの状態
+ * @property {{isSound: () => boolean}} editorModeState 今のモードの照会（サウンドのキーを働かせるか）
  * @property {{getFileName: (file: Object) => string}} fileIO ファイルの名前の取り出し
  * @property {(report: import('./edit/SoundImportRules.js').SoundImportReport) => Promise<*>} showReport 読み込みの結果の一覧の小窓
  * @property {() => *} eraseSavedData 保存データをすべて消去する（起動後のメニューの操作でだけ呼ぶ）
@@ -50,7 +54,7 @@ import { SoundDetailView } from './palette/SoundDetailView.js';
  * @param {SoundEditorDeps} deps 注入する部品と関数
  * @returns {SoundEditor} main.jsが使う口
  */
-export function createSoundEditor({ canvasLibrary, canvasFileOperations, fileIO, showReport, eraseSavedData }) {
+export function createSoundEditor({ canvasLibrary, canvasFileOperations, editorModeState, fileIO, showReport, eraseSavedData }) {
     const soundStorage = new SoundStorage();
     const soundLibrary = new SoundLibrary({
         storage: soundStorage,
@@ -126,13 +130,32 @@ export function createSoundEditor({ canvasLibrary, canvasFileOperations, fileIO,
     });
     const soundDetailView = new SoundDetailView(document.getElementById('sound-detail'));
 
-    // キーと同じ名前の操作の実体（メニューのcommandを持たない項目が呼ぶ）
+    // キーの操作の実体（メニューのcommandを持たない項目も、同じ名前のここを呼ぶ）
     const soundShortcutActions = {
         /**
          * サウンドの画面がドラッグ中か。
          * @returns {boolean}
          */
         isDragging: () => soundSidePanelWiring.isDragging(),
+        /**
+         * Escで中断できるドラッグの最中か。サウンドには無い。
+         * @returns {boolean} 常に`false`
+         */
+        isCancelableDrag: () => false,
+        /**
+         * Escの操作。開いているメニューを閉じるのは受理判定の側で、ここでは何もしない。
+         * @returns {boolean} 常に`false`
+         */
+        cancel: () => false,
+        /**
+         * 音の一覧の選択を1つ上か下へ移す。
+         * @param {-1|1} direction `-1`は上、`1`は下
+         * @returns {boolean} 常に`true`
+         */
+        moveSoundSelection: (direction) => {
+            soundLibrary.moveSelection(direction);
+            return true;
+        },
         /**
          * 選んでいる音を削除する。結果は待たない。
          * @returns {boolean} 常に`true`
@@ -143,7 +166,7 @@ export function createSoundEditor({ canvasLibrary, canvasFileOperations, fileIO,
         }
     };
 
-    new MenuBarWiring({
+    const soundMenuBarWiring = new MenuBarWiring({
         hostElement: document.getElementById('toolbar'),
         barSelector: '#sound-menu-bar',
         backdropSelector: '#sound-menu-backdrop',
@@ -181,6 +204,26 @@ export function createSoundEditor({ canvasLibrary, canvasFileOperations, fileIO,
              */
             eraseSavedData: () => eraseSavedData()
         }
+    });
+
+    new KeyboardShortcuts(soundShortcutActions, {
+        /**
+         * サウンドのメニューが開いているか。
+         * @returns {boolean}
+         */
+        isMenuOpen: () => soundMenuBarWiring.isOpen(),
+        /**
+         * サウンドのメニューを閉じる。
+         * @returns {void}
+         */
+        closeMenu: () => soundMenuBarWiring.close()
+    }, {
+        mode: EDITOR_MODE.SOUND,
+        /**
+         * 今がサウンドのモードか。
+         * @returns {boolean}
+         */
+        isActive: () => editorModeState.isSound()
     });
 
     /**

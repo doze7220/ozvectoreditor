@@ -1,5 +1,5 @@
 /**
- * 責務: 今のエディタのモード（ベクターエディタ・キャラクターエディタ）の保持・切り替え・変更通知のみを担う。
+ * 責務: 今のエディタのモード（ベクターエディタ・キャラクターエディタ・サウンド）の保持・切り替え・変更通知のみを担う。
  * DOM・保存先に依存しない（DisplayState と同じ位置づけ）。今のモードの持ち主は本ファイルだけ。
  */
 
@@ -45,6 +45,14 @@ export class EditorModeState {
      */
     isCharacter() {
         return this.#mode === EDITOR_MODE.CHARACTER;
+    }
+
+    /**
+     * 今がサウンドかを返す。
+     * @returns {boolean}
+     */
+    isSound() {
+        return this.#mode === EDITOR_MODE.SOUND;
     }
 
     /**

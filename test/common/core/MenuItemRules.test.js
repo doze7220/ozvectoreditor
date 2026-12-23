@@ -9,6 +9,7 @@ import { isListLocked } from '../../../js/common/core/ItemListRules.js';
 import { KeyboardShortcuts } from '../../../js/common/core/KeyboardShortcuts.js';
 import { CHARACTER_MENU_DEFINITIONS } from '../../../js/character/core/CharacterMenuItemRules.js';
 import { EDITOR_MODE } from '../../../js/common/core/EditorModeRules.js';
+import { SOUND_MENU_DEFINITIONS } from '../../../js/sound/core/SoundMenuItemRules.js';
 
 /** 表の項目idと表示する名前の並び（区切りは'-'）。 @type {Object<string, Array<[string, string]|string>>} */
 const EXPECTED_LAYOUT = {
@@ -313,6 +314,37 @@ describe('MENU_DEFINITIONS 表示するキーと対応表の突き合わせ', ()
             checked += 1;
         }
         assert.equal(checked, 19);
+    });
+
+    it('サウンドのメニューのキーのある項目は、サウンドのモードのkeydownで、keyAction・keyArgの注入の関数が1回呼ばれpreventDefaultされる', () => {
+        let checked = 0;
+        const items = SOUND_MENU_DEFINITIONS.flatMap((menu) => menu.entries.filter((entry) => entry.kind === 'item' && entry.keyLabel !== null));
+        for (const entry of items) {
+            const { actions, calls } = createRecordingActions();
+            new KeyboardShortcuts(actions, {}, { mode: EDITOR_MODE.SOUND });
+            let prevented = false;
+            const { code, ctrlKey, shiftKey } = parseKeyLabel(entry.keyLabel);
+            keydownHandler({
+                code,
+                ctrlKey,
+                shiftKey,
+                altKey: false,
+                metaKey: false,
+                repeat: false,
+                isComposing: false,
+                /**
+                 * 偽のイベントのpreventDefault。呼ばれたことを記録する。
+                 * @returns {void}
+                 */
+                preventDefault() {
+                    prevented = true;
+                },
+            });
+            assert.deepEqual(calls, [{ name: entry.keyAction, arg: entry.keyArg }], entry.id);
+            assert.equal(prevented, true, entry.id);
+            checked += 1;
+        }
+        assert.equal(checked, 1);
     });
 });
 

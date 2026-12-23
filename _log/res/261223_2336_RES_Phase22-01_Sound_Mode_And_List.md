@@ -354,11 +354,12 @@
     *   **作業内容** :
         *   要件8の「プロジェクトの削除」「すべて消す」「文」のとおりにつなぐ。`SavedDataEraser`・`CanvasPalette`・`VectorEditorSetup` の JSDoc は `js/sound/` の型を参照せず、使う関数の形で書く（`js/common/`・`js/vector/` から `js/sound/` への型参照も禁止のため）。足す行は「大きいファイルに足す行と理由」の範囲に収める。
         *   テスト：消す順（キャンバス → 下絵 → キャラクター → 音 → 設定）、3つの `beginErase` から最初の `clearAll` まで `await` を挟まないこと、音の側だけが読み込み中・処理中なら確認も出さないこと、音の消去の失敗で3つの `failErase` と `reportFailure` を呼ぶこと、`failErase` の1つが例外でもほかを呼ぶこと。確認の文（キャラクターだけ・音だけ・両方・どちらも0・どちらかが `null` なら消させない）と全消去の文。
-*   [ ] タスク11: サウンドをモードとして選べるようにする
+*   [x] タスク11: サウンドをモードとして選べるようにする
     *   **監査** : あり（3つ目のモードの有効化）
     *   **対象ファイル** :
         *   `./js/common/core/EditorModeRules.js`（`SOUND: 'sound'` と表示名）・`./js/common/core/EditorModeState.js`（`isSound()`）・`./js/common/core/KeyboardShortcuts.js`・`./js/common/core/FileDropRules.js`・`./js/common/palette/FileDropBand.js`・`./js/sound/SoundEditorSetup.js`・`./js/main.js` : 更新
         *   `./js/common/wiring/EditorModeWiring.js` : 更新（`leaveHandlers`・`titleSources` の型の JSDoc だけ）
+        *   `./js/common/wiring/FileDropWiring.js` : 更新（JSDoc の動作の値だけ。実装統括の判断で追加）
         *   `./test/common/core/EditorModeRules.test.js`・`./test/common/core/EditorModeState.test.js`・`./test/common/io/EditorModeStorage.test.js`・`./test/common/core/KeyboardShortcuts.keydown.test.js`・`./test/common/core/MenuItemRules.test.js`・`./test/common/core/FileDropRules.test.js` : 更新
     *   **作業内容** :
         *   値・キー・ドロップの動作 `'sound'`・`KeyboardShortcuts`（`mode: SOUND`、`isActive: isSound()`）・`main.js` の `onDrop`／`canSwitch`（音の状態と `isDragging`）／`leaveHandlers`（空の関数）／`titleSources` を、同じタスクで足す。`EDITOR_MODE` の全部の値の分が無いと起動時に `Error` になるため、分けない。
@@ -503,7 +504,15 @@
 
 ### タスク11: サウンドをモードとして選べるようにする
 *   **作業内容** :
-    *   （未着手）
+    *   `EditorModeRules`：`EDITOR_MODE.SOUND`（`@type` を含む）と表示名「サウンド」。`EditorModeState`：`isSound()`。
+    *   `KeyboardShortcuts`：`ALL_EDITOR_MODES` を置き、`cancel`・`deleteSelection` をサウンドでも働かせた。`moveSoundSelection` の2件（↑は-1・↓は1、Shiftなし、リピート可）を足した。`ShortcutActions`・対応表の JSDoc も直した。
+    *   `FileDropRules`：サウンドは `'sound'`。`FileDropBand`：`soundAction`・`soundNote`。`EditorModeWiring`：`leaveHandlers`・`titleSources` の型に `sound` を足し、クラスの JSDoc の「どちらのモード」を「どのモード」にした。
+    *   `SoundEditorSetup`：依存に `editorModeState` を足し、`MenuBarWiring` の後に `KeyboardShortcuts`（`mode: SOUND`）を作る。`cancel` は常に `false`、`moveSoundSelection` は端で移らなくても常に `true`（画面の送りを起こさないため）。
+    *   `main.js`：`onDrop` の振り分け、`createSoundEditor` への `editorModeState`、`canSwitch` の `states`・`draggings`、`leaveHandlers`、`titleSources`（選んでいる音の名前）を足し、モードを2つとして述べたコメントを直した。
+    *   **`js/` の検索**（`isCharacter(`・`isVector(`・`EDITOR_MODE.`）：使う所はどれも「そのモードか」の肯定の判定か、モードの値を指定する表・切り替え先で、「キャラクターエディタでなければベクターエディタ」とみなす所は無い。`CanvasArtCache.handleModeChange(isCharacter())` は偽で何もしないので、サウンドでも動きは変わらない。
+    *   テスト6ファイルを更新した。`node --test` は8271件すべて合格、`node tools/check-rules.js` は終了コード0。ブラウザでの表示と操作は確かめていない。
+    *   「5. 懸念事項」の画面で確かめる所（モードの一覧、サウンドの上端と下の帯の高さ、`Tab` で隠したままの切り替え、読み込みと開き直し、削除・全消去の確認、タスク8・10の目視の所）は、このタスクで画面から確かめられるようになった。一覧に無い物はタスク11の欄の下に足した。
+    *   監査の指摘の修正（コメント・JSDoc だけ）：`ShortcutActions` の `cancel` の説明を分断していたサウンドの行を説明の後ろへ移した。`EditorModeRules` の足す手順のキーの項に `ALL_EDITOR_MODES` への追加を足した。`FileDropWiring` の JSDoc の動作の値（3か所）に `'sound'` を足した。
 
 ### タスク12: ベクターエディタ・キャラクターエディタで落とした音のファイルを案内する
 *   **作業内容** :
@@ -558,3 +567,5 @@
 *   **音の記録を消せなかったときの知らせ（タスク10）**：`projectSoundsDeleteFailed` はサウンドのパネルにだけ出る。プロジェクトを消す操作はキャンバスの一覧（ベクターエディタ）で行うので、その場では見えず、サウンドのモードで次の操作（読み込み・削除・プロジェクトの切り替え）をする前に開いたときだけ見える。
 *   **目視で確かめてほしい所（タスク10）**：音のあるプロジェクトの削除の確認の文と削除後の一覧（音を読み込めるのはタスク11の後）、「保存データをすべて消去する」の確認の文・メニューの説明と、消去の後に音が残らないこと。
 *   **後で直す候補（タスク10の監査）**：`js/character/edit/CharacterLibrary.js` の先頭コメント「保存データの消去」の「両方の側」は、消去の受理が3つの側（キャンバス・キャラクター・音）になった今の形とずれる。このファイルはREQで変えない指定のため、直していない。
+*   **目視で確かめてほしい所（タスク11）**：モードの一覧に「サウンド」が出て選べること、再読み込みでサウンドのまま始まること、タブの題名が選んだ音の名前になること、サウンドで引いている間の帯の文、↑・↓（押しっぱなしを含む）・`Delete`・`Backspace`・メニューを開いて `Esc`、サウンドで落とした音が読み込まれること。`main.js` のつなぎにはテストが無い。
+*   **サウンドのキーの受理（タスク11）**：パネルのボタンにフォーカスがある間も、↑・↓は音の選択を移す（`preventDefault` するので、中央の長い覚え書きは矢印キーでは送れない）。

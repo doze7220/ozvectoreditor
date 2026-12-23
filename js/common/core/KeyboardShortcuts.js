@@ -57,11 +57,15 @@ const ShiftRule = Object.freeze({
  *     （ペン・曲線のツールで線を引いている途中は、描いた分を開いたまま残して終える）。
  *     キャラクターエディタでは、引いているアンカー（印・矢印の先・親のリンクの端）を引き始めに戻し（記録しない）、引いていなければアンカーの選択も外す（パーツの選択の解除と同じ）。
  *     Escで中断できるドラッグ中（isCancelableDragが真）は、修飾キーを問わず呼ばれ、引き始めの形に戻して中断する。一覧の行のドラッグ（図形の一覧の並べ替え・キャンバスの一覧の移動）中も同じく呼ばれ、並び・置き場所を変えずに取りやめる
+ *     サウンドでは何もせず常にfalse（開いているメニューをEscで閉じるためのエントリで、閉じるのは呼ぶ前の受理判定）。
  * @property {() => boolean} selectAll 変えられる図形を全て選択する（選択モード以外では選択モードへ切り替えた後）
  *     キャラクターエディタでは、表示しているパーツを全て選択する（キャンバス移動のツールでは先に選択のツールへ）。選択は履歴・保存に入れず、常にtrue
  * @property {() => boolean} deleteSelection 選択中の変えられる図形と選んでいるフォルダを削除する（頂点の選択では選んだ点を消す。振り分けは注入された実体の側）
  *     （ペン・曲線のツールで線を引いている途中は、代わりに最後の点を消す。始点だけならやめる）
  *     キャラクターエディタでは、アンカーを選んでいるときはそのアンカーを削除し、そうでなければ選んでいるパーツを（隠したものも）削除する（元のキャンバスは消さない）。削除した場合のみtrue
+ *     サウンドでは、選んでいる音の削除を始め（確認を挟む。受理はSoundLibrary）、結果を待たず常にtrue
+ * @property {(direction: 1|-1) => boolean} moveSoundSelection サウンドだけ（↑・↓）。音の一覧の選択を1つ上（-1）か下（1）へ移す。
+ *     端で止まって移らないときも常にtrue（ブラウザの画面の送りを起こさないため）
  * @property {() => boolean} join 選択中の線を結合する（頂点3つ以上の開いたパス・弧の1本を閉じる・2本を1本の開いたパスにする）。
  *     結合した場合のみtrue（結合できない選択ではfalse）
  * @property {() => boolean} bringToFront 選択中の図形を最前面へ移す。並びを変えた場合のみtrue
@@ -165,6 +169,12 @@ const NUDGE_DIRECTIONS = Object.freeze([
 const CANVAS_EDITOR_MODES = Object.freeze([EDITOR_MODE.VECTOR, EDITOR_MODE.CHARACTER]);
 
 /**
+ * すべてのエディタのモードの並び。どのモードでも働くエントリの`modes`の値。本ファイル内でのみ用いる（exportしない）。
+ * @type {ReadonlyArray<string>}
+ */
+const ALL_EDITOR_MODES = Object.freeze([...CANVAS_EDITOR_MODES, EDITOR_MODE.SOUND]);
+
+/**
  * 対応表のエントリが、そのモードで働くかを返す（`modes`を省いたエントリはベクターエディタだけ。この判定はここ1か所）。
  * @param {Readonly<ShortcutBinding>} binding 対応表のエントリ
  * @param {string} mode エディタのモード（EDITOR_MODEの値）
@@ -184,11 +194,12 @@ function worksInMode(binding, mode) {
  * ・モードごとのキー：表は1つのまま、エントリの`modes`（働くエディタのモードの並び。EDITOR_MODEの値）で働くモードを決める。省くとベクターエディタだけ。
  *   KeyboardShortcutsは第3引数の`mode`（省くとベクターエディタ）のエントリだけを使い、注入コールバックの有無の検査もその範囲で行う。
  *   キャラクターエディタでもそのキーを働かせるには、エントリに`modes: CANVAS_EDITOR_MODES`を足す（両方で働く）。キャラクターエディタだけのキーは`modes: [EDITOR_MODE.CHARACTER]`のエントリを足す。
+ *   サウンドで働くのは、cancel・deleteSelection（`modes: ALL_EDITOR_MODES`）と、サウンドだけのmoveSoundSelection（↑・↓）だけ。
  *   キャラクターエディタのメニューの項目のキー（core/CharacterMenuItemRulesの項目の元のキー）は、テスト（MenuItemRules.test.js）が`modes`にCHARACTERを持つエントリと突き合わせる。
  * ・修飾キー規則：Shiftはshiftプロパティの3値（ShiftRule）で指定する。通常はFORBIDDEN、拡大・縮小のみANY、
  *   やり直しのCtrl+Shift+Zと同じ位置に貼り付けのCtrl+Shift+V、フォルダの解除のCtrl+Shift+G、10px微調整のShift+矢印キー（4つ）、反転のShift+H・Shift+VのみREQUIRED。
  *   矢印キー（ArrowLeft・ArrowRight・ArrowUp・ArrowDown）はShiftの有無で1px（FORBIDDEN）と10px（REQUIRED）に排他的に分かれる
- *   （ctrl: falseのみ。Ctrl付き・Alt付きの矢印キーは一致せず、ブラウザ・OSの操作のまま）。KeyZはShiftの有無で取り消し（FORBIDDEN）とやり直し（REQUIRED）に排他的に分かれる。
+ *   （ctrl: falseのみ。Ctrl付き・Alt付きの矢印キーは一致せず、ブラウザ・OSの操作のまま。サウンドでは↑・↓のShiftなしだけがmoveSoundSelectionに一致し、ほかの矢印キーは一致しない）。KeyZはShiftの有無で取り消し（FORBIDDEN）とやり直し（REQUIRED）に排他的に分かれる。
  *   KeyVはctrlの値とShift規則でV単体（ctrl: false・FORBIDDEN。選択モードへの切り替え）・Ctrl+V（ctrl: true・FORBIDDEN。貼り付け）・
  *   Ctrl+Shift+V（ctrl: true・REQUIRED。同じ位置に貼り付け）・Shift+V（ctrl: false・REQUIRED。縦に反転）の4通りに排他的に区別される。
  *   KeyPはP単体のみ（ctrl: false・FORBIDDEN。引数なしのselectPenFamilyToolを呼び、ペンの仲間のツールを選ぶ。「直前の図形のツールへ戻る」は無い）。
@@ -235,9 +246,9 @@ const SHORTCUT_BINDINGS = Object.freeze([
     { codes: ['Digit0', 'Numpad0'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: CANVAS_EDITOR_MODES, action: 'resetView' },
     { codes: ['Equal', 'Semicolon', 'NumpadAdd'], ctrl: true, shift: ShiftRule.ANY, repeatable: true, modes: CANVAS_EDITOR_MODES, action: 'zoomStep', arg: 1 },
     { codes: ['Minus', 'NumpadSubtract'], ctrl: true, shift: ShiftRule.ANY, repeatable: true, modes: CANVAS_EDITOR_MODES, action: 'zoomStep', arg: -1 },
-    { codes: ['Escape'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: CANVAS_EDITOR_MODES, action: 'cancel' },
+    { codes: ['Escape'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: ALL_EDITOR_MODES, action: 'cancel' },
     { codes: ['KeyA'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: CANVAS_EDITOR_MODES, action: 'selectAll' },
-    { codes: ['Delete', 'Backspace'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: CANVAS_EDITOR_MODES, action: 'deleteSelection' },
+    { codes: ['Delete', 'Backspace'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: ALL_EDITOR_MODES, action: 'deleteSelection' },
     // 選択中の線の結合。キーリピートでは実行しない
     { codes: ['KeyJ'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'join' },
     // 重なり順の変更。前へ・後ろへは押しっぱなしで連続実行できるようrepeatable: true、最前面へ・最背面へは繰り返さない。
@@ -290,6 +301,9 @@ const SHORTCUT_BINDINGS = Object.freeze([
         action: 'nudgeSelection',
         arg: Object.freeze({ dx: direction.x * step, dy: direction.y * step }),
     }))),
+    // サウンドの音の一覧の選択を移す（↑・↓。押しっぱなしで続けて移るようrepeatable: true）。矢印キーの微調整とはmodesで分かれる
+    { codes: ['ArrowUp'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: true, modes: [EDITOR_MODE.SOUND], action: 'moveSoundSelection', arg: -1 },
+    { codes: ['ArrowDown'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: true, modes: [EDITOR_MODE.SOUND], action: 'moveSoundSelection', arg: 1 },
     // 反転（Shift+H＝横に反転、Shift+V＝縦に反転）。H（キャンバス移動）・V（選択）とはShift規則で、Ctrl+V・Ctrl+Shift+Vとはctrlの値で排他的。
     // キーリピートでは実行しない。actionを2つに分けるのはcore/がedit/の反転の軸（FLIP_AXIS）を知らないため（wiring/VectorShortcutActionsがperformFlipへつなぐ）
     { codes: ['KeyH'], ctrl: false, shift: ShiftRule.REQUIRED, repeatable: false, modes: CANVAS_EDITOR_MODES, action: 'flipHorizontal' },

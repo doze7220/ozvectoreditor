@@ -41,6 +41,12 @@ test('resolveFileDropMode: キャラクターエディタは Shift によらず 
     assert.equal(resolveFileDropMode(undefined, EDITOR_MODE.CHARACTER), 'character');
 });
 
+test('resolveFileDropMode: サウンドは Shift によらず sound', () => {
+    assert.equal(resolveFileDropMode(true, EDITOR_MODE.SOUND), 'sound');
+    assert.equal(resolveFileDropMode(false, EDITOR_MODE.SOUND), 'sound');
+    assert.equal(resolveFileDropMode(undefined, EDITOR_MODE.SOUND), 'sound');
+});
+
 test('resolveFileDropMode: 知らないモードは null', () => {
     for (const mode of [undefined, null, '', 'unknown', true, false]) {
         assert.equal(resolveFileDropMode(true, mode), null);

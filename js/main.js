@@ -59,7 +59,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // DisplayState (表示の状態：アウトライン表示・背景の白/黒・グリッドの表示・左右のパネルと?devの確認用ウィンドウの表示（名前はfloatWindowsだが、指すのは左のツールバー・右のパネルの列・?devの確認用ウィンドウ）。表示専用で保存しない)
     const displayState = new DisplayState();
 
-    // 今のモード（ベクターエディタ／キャラクターエディタ）。今のモードの持ち主はEditorModeState（core/）、覚える先はEditorModeStorage（io/）。
+    // 今のモード（ベクターエディタ／キャラクターエディタ／サウンド）。今のモードの持ち主はEditorModeState（core/）、覚える先はEditorModeStorage（io/）。
     // 最後に使っていたモードで始める：保存先の値を読み（loadの中でresolveStoredEditorMode）、その値を初めの値にしてEditorModeStateを作る。
     // 初めの値では通知が来ないので、起動しただけでは書かない（モードが変わったときだけeditorModeStorage.saveを呼ぶ）。
     // inputTrackerの第7引数・UnderlayWiringの`isEditorActive`の照会・FileDropWiringの`getEditorMode`の照会が参照するため、InputTrackerを作るcreateVectorEditorより前に生成する（UnitSnapSettingsと同じ理由）。
@@ -92,7 +92,7 @@ document.addEventListener('DOMContentLoaded', () => {
         },
     });
 
-    // 両方のエディタのキーが使う表示の切り替え（背景・グリッドはステータスバーの◐▦ボタンと同一経路。表示の状態を切り替えるだけで常にtrue。
+    // ベクターエディタとキャラクターエディタの2つのキーが使う表示の切り替え（背景・グリッドはステータスバーの◐▦ボタンと同一経路。表示の状態を切り替えるだけで常にtrue。
     // ボタンの押し込みの表示・再描画はdisplayState.onChangeの通知で同期される）。ベクターエディタのキーの対応表（wiring/VectorShortcutActions）とcharacter/CharacterEditorSetupのキーが同じ関数を使う
     const displayShortcutActions = {
         toggleBackground: () => {
@@ -239,14 +239,27 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // ファイル・フォルダのドロップ（開く・インポート・下絵）の配線
-    // ドロップの読み込みの受け口はFileDropWiring（wiring/）、手順はCanvasDropImporter（edit/。上で生成）、受理と処理中はCanvasFileOperationsが持つ。ここは生成と注入のみを行う。
-    // ファイル・フォルダのドロップは両方のモードで受け付け、キャラクターエディタでは画像を下絵にせず（skipsImages）、キャラクターファイルとキャンバスのファイルを読む。動作の値はcore/FileDropRulesがモードから決め、ここは行き先へ渡すだけ。
+    // ファイル・フォルダのドロップ（開く・インポート・下絵・音の読み込み）の配線
+    // ドロップの読み込みの受け口はFileDropWiring（wiring/）。手順は、音の読み込みがサウンドのSoundImporter（sound/edit/）、ほかはCanvasDropImporter（edit/。上で生成）で、処理中はCanvasFileOperationsが持つ。ここは生成と注入のみを行う。
+    // ファイル・フォルダのドロップは3つのモードで受け付ける。キャラクターエディタでは画像を下絵にせず（skipsImages）、キャラクターファイルとキャンバスのファイルを読み、サウンドでは音のファイルを読み込む（soundEditorは後でconst宣言されるが、呼ばれるのは起動後の利用者の操作のみ）。
+    // 動作の値はcore/FileDropRulesがモードから決め、ここは行き先へ渡すだけ。
     new FileDropWiring({
         band: new FileDropBand(document.getElementById('file-drop-band')),
         getFileState: () => canvasFileOperations.getState(),
         captureDrop: (transfer) => captureDroppedItems(transfer),
-        onDrop: (captured, dropMode) => { void canvasFileOperations.importDrop(captured, dropMode === 'import', { skipsImages: dropMode === 'character' }); },
+        /**
+         * 落とした物を、動作の値の行き先へ渡す（結果は待たない）。
+         * @param {*} captured 取り出した物
+         * @param {'open'|'import'|'character'|'sound'} dropMode 落としたときの動作
+         * @returns {void}
+         */
+        onDrop: (captured, dropMode) => {
+            if (dropMode === 'sound') {
+                void soundEditor.importDrop(captured);
+                return;
+            }
+            void canvasFileOperations.importDrop(captured, dropMode === 'import', { skipsImages: dropMode === 'character' });
+        },
         getEditorMode: () => editorModeState.getMode()
     });
 
@@ -313,11 +326,12 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // サウンドの組み立て（部品の持ち主と生成の順はsound/SoundEditorSetupの先頭のコメント）。
-    // ここより前に登録した購読（canvasFileOperations）の後に購読を足すので、createCharacterEditorより後に呼ぶ。
+    // ここより前に登録した購読（canvasFileOperations）とdocumentのキーの登録の後に登録を足すので、createCharacterEditorより後に呼ぶ。
     // eraseSavedDataが読むsavedDataEraserは後でconst宣言されるが、呼ばれるのは起動後の利用者の操作のみ
     const soundEditor = createSoundEditor({
         canvasLibrary,
         canvasFileOperations,
+        editorModeState,
         fileIO: documentFileIO,
         showReport: (report) => dropReportDialog.show(report),
         eraseSavedData: () => savedDataEraser.eraseAll()
@@ -347,16 +361,21 @@ document.addEventListener('DOMContentLoaded', () => {
     // モードの切り替え（ボタン・bodyの属性data-editor-mode・document.title）。生成のときに今のモードで1回同期する（bodyの属性が今のモードの値になる）。
     // 大きさの実測とresetView()はここより前に済んでいてよい（属性の値がどれでも、実測する物の大きさが変わらないため。キャンバス・定規・右のパネルの列はvisibilityで隠し、上端の2行は高さが固定）。
     // 受理の判定はcanSwitchEditorMode（core/）で、ここは値を渡すだけ。ベクターエディタを離れるときは、線を引いている途中を残して終え、作成途中の図形を捨て、スポイトの待ち受けをやめる
-    // （実体はvectorEditor.leave。setModeは呼ばず、ツール・選択を残す）。キャラクターエディタを離れるときに行う処理は今は無い
+    // （実体はvectorEditor.leave。setModeは呼ばず、ツール・選択を残す）。キャラクターエディタ・サウンドを離れるときに行う処理は今は無い
     const editorModeWiring = new EditorModeWiring({
         editorModeState,
         canSwitch: () => canSwitchEditorMode({
-            states: [canvasFileOperations.getState(), characterEditor.characterLibrary.getState()],
-            draggings: [vectorEditor.isDragging(), characterEditor.isDragging()]
+            states: [canvasFileOperations.getState(), characterEditor.characterLibrary.getState(), soundEditor.soundLibrary.getState()],
+            draggings: [vectorEditor.isDragging(), characterEditor.isDragging(), soundEditor.isDragging()]
         }),
         leaveHandlers: {
             [EDITOR_MODE.VECTOR]: () => vectorEditor.leave(),
-            [EDITOR_MODE.CHARACTER]: () => {}
+            [EDITOR_MODE.CHARACTER]: () => {},
+            /**
+             * サウンドを離れるときの処理（今は無い）。
+             * @returns {void}
+             */
+            [EDITOR_MODE.SOUND]: () => {}
         },
         titleSources: {
             [EDITOR_MODE.VECTOR]: {
@@ -372,6 +391,22 @@ document.addEventListener('DOMContentLoaded', () => {
                     return state.loading ? null : state.openCharacterName;
                 },
                 onChange: (callback) => characterEditor.characterLibrary.onChange(callback)
+            },
+            [EDITOR_MODE.SOUND]: {
+                /**
+                 * 選んでいる音の名前を返す。
+                 * @returns {string|null} 読み込み中・選んでいないときは`null`
+                 */
+                getName: () => {
+                    const state = soundEditor.soundLibrary.getState();
+                    return state.loading ? null : (state.selectedSound?.name ?? null);
+                },
+                /**
+                 * 音の一覧の変化を購読する。
+                 * @param {() => void} callback リスナー
+                 * @returns {void}
+                 */
+                onChange: (callback) => soundEditor.soundLibrary.onChange(callback)
             }
         }
     });

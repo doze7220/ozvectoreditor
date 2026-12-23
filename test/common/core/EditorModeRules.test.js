@@ -17,6 +17,7 @@ import {
 test('表示する名前', () => {
     assert.equal(getEditorModeLabel(EDITOR_MODE.VECTOR), 'モード：ベクターエディタ');
     assert.equal(getEditorModeLabel(EDITOR_MODE.CHARACTER), 'モード：キャラクターエディタ');
+    assert.equal(getEditorModeLabel(EDITOR_MODE.SOUND), 'モード：サウンド');
 });
 
 test('知らないモードの表示名はベクター', () => {
@@ -28,8 +29,9 @@ test('一覧の中身は EDITOR_MODE の順で、今のモードに印が付く'
     assert.deepEqual(listEditorModeItems('character'), [
         { mode: 'vector', name: 'ベクターエディタ', isCurrent: false },
         { mode: 'character', name: 'キャラクターエディタ', isCurrent: true },
+        { mode: 'sound', name: 'サウンド', isCurrent: false },
     ]);
-    assert.deepEqual(listEditorModeItems('x').map((item) => item.isCurrent), [true, false]);
+    assert.deepEqual(listEditorModeItems('x').map((item) => item.isCurrent), [true, false, false]);
 });
 
 test('一覧を開いている間のキーの扱い', () => {
@@ -50,6 +52,7 @@ test('一覧を開いている間のキーの扱い', () => {
 test('isEditorMode は知っているモードだけ真', () => {
     assert.equal(isEditorMode('vector'), true);
     assert.equal(isEditorMode('character'), true);
+    assert.equal(isEditorMode('sound'), true);
     assert.equal(isEditorMode('x'), false);
     assert.equal(isEditorMode(null), false);
 });
@@ -57,6 +60,7 @@ test('isEditorMode は知っているモードだけ真', () => {
 test('覚えた文字列の読み取り：知らない値・null はベクター', () => {
     assert.equal(resolveStoredEditorMode('character'), 'character');
     assert.equal(resolveStoredEditorMode('vector'), 'vector');
+    assert.equal(resolveStoredEditorMode('sound'), 'sound');
     assert.equal(resolveStoredEditorMode('other'), 'vector');
     assert.equal(resolveStoredEditorMode(null), 'vector');
     assert.equal(resolveStoredEditorMode(undefined), 'vector');

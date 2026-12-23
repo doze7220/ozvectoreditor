@@ -35,6 +35,14 @@ test('保存して読み直すと同じ値', () => {
     assert.equal(s.load(), 'character');
 });
 
+test('サウンドも保存して読み直せる', () => {
+    const storage = createFakeStorage();
+    const s = new EditorModeStorage({ getStorage: () => storage });
+    s.save('sound');
+    assert.equal(storage.data.get(EDITOR_MODE_STORAGE_KEY), 'sound');
+    assert.equal(s.load(), 'sound');
+});
+
 test('何も無い・知らない値はベクター', () => {
     const empty = new EditorModeStorage({ getStorage: () => createFakeStorage() });
     assert.equal(empty.load(), 'vector');

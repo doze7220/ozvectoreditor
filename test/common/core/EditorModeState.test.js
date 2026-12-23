@@ -28,6 +28,16 @@ test('setMode で替わると通知する。同じ値は通知しない', () => 
     assert.equal(s.isCharacter(), true);
 });
 
+test('isSound はサウンドのときだけ真', () => {
+    const s = new EditorModeState('sound');
+    assert.equal(s.getMode(), 'sound');
+    assert.equal(s.isSound(), true);
+    assert.equal(s.isVector(), false);
+    assert.equal(s.isCharacter(), false);
+    s.setMode('vector');
+    assert.equal(s.isSound(), false);
+});
+
 test('知らないモードは警告して何もしない', () => {
     const s = new EditorModeState('vector');
     const calls = [];

@@ -16,7 +16,7 @@ import { EditorModeMenu } from '../palette/EditorModeMenu.js';
  * - `switchTo(mode)`：今のモードと同じ・知らないモード・注入の`canSwitch()`が偽なら何もしない → フォーカスが残る欄があれば`document.activeElement.blur()`
  *   （隠れた欄がキーを奪わないように）→ 注入の`leaveHandlers[今のモード]()`（今のモードを離れる処理）→ `setMode(mode)`。
  * - `document.title`を書くのは本ファイルだけ。名前は`titleSources[モード] = { getName, onChange }`で受け、今のモードの名前でタイトルを組み、
- *   どちらのモードの`onChange`でも（今のモードの物のときだけ）書き直す（隠れているモードの通知が、今のモードのタイトルを書き換えないため）。
+ *   どのモードの`onChange`でも（今のモードの物のときだけ）書き直す（隠れているモードの通知が、今のモードのタイトルを書き換えないため）。
  * - 公開メソッドは`switchTo`だけ（ボタン以外から切り替えるとき（パーツのダブルクリックでベクターエディタへ移る）に`main.js`が使う）。
  */
 export class EditorModeWiring {
@@ -42,8 +42,8 @@ export class EditorModeWiring {
      * @param {Object} deps 注入する依存
      * @param {import('../core/EditorModeState.js').EditorModeState} deps.editorModeState 今のモードの持ち主
      * @param {() => boolean} deps.canSwitch 今、モードを切り替えてよいかの照会（判定は`canSwitchEditorMode`。`main.js`は値を渡すだけ）
-     * @param {{vector: () => void, character: () => void}} deps.leaveHandlers モードごとの、そのモードを離れる処理
-     * @param {{vector: {getName: () => (string|null), onChange: (callback: () => void) => void}, character: {getName: () => (string|null), onChange: (callback: () => void) => void}}} deps.titleSources
+     * @param {{vector: () => void, character: () => void, sound: () => void}} deps.leaveHandlers モードごとの、そのモードを離れる処理
+     * @param {{vector: {getName: () => (string|null), onChange: (callback: () => void) => void}, character: {getName: () => (string|null), onChange: (callback: () => void) => void}, sound: {getName: () => (string|null), onChange: (callback: () => void) => void}}} deps.titleSources
      *     モードごとのタイトルの元。`getName`は開いている物の名前（読み込み中・無いときは`null`）、`onChange`はその名前が変わりうる通知の購読
      * @throws {Error} 依存が欠けている・関数でないとき
      */

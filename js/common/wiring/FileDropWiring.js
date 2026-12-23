@@ -37,10 +37,10 @@ export class FileDropWiring {
 
     /**
      * @param {Object} deps - 注入する依存
-     * @param {{ show: (mode: 'open'|'import'|'character') => void, hide: () => void }} deps.band - 引いている間の帯（`palette/FileDropBand`）
+     * @param {{ show: (mode: 'open'|'import'|'character'|'sound') => void, hide: () => void }} deps.band - 引いている間の帯（`palette/FileDropBand`）
      * @param {() => Object} deps.getFileState - 一覧の状態の照会（`CanvasFileOperations.getState()`。合成後）
      * @param {(transfer: DataTransfer) => *} deps.captureDrop - 落とした物の同期の取り出し（`io/DroppedItemReader.captureDroppedItems`）
-     * @param {(captured: *, dropMode: 'open'|'import'|'character') => *} deps.onDrop - 取り出した物の読み込みの開始（戻り値は待たない）。第2引数は`resolveFileDropMode`が決めた動作（行き先は呼ばれる側が決める）
+     * @param {(captured: *, dropMode: 'open'|'import'|'character'|'sound') => *} deps.onDrop - 取り出した物の読み込みの開始（戻り値は待たない）。第2引数は`resolveFileDropMode`が決めた動作（行き先は呼ばれる側が決める）
      * @param {() => boolean} [deps.isActive] - 今、ドロップを受け付けてよいかの照会。省くと常に真。偽の間も`preventDefault`・`dropEffect`・`#depth`の数え方は同じで、
      *     帯を出さず・取り出さず・読まない（受け付けるかの2か所＝帯と`drop`で同じ結果を使う）
      * @param {() => string} [deps.getEditorMode] - 今のモード（`EDITOR_MODE`の値）の照会。省くと常にベクターエディタ
@@ -65,7 +65,7 @@ export class FileDropWiring {
         /**
          * 今このイベントで落としたときの動作。受け付けないとき（`isAccepted`が偽・知らないモード）は`null`。帯の出し入れと`drop`が同じ結果を使う。
          * @param {DragEvent} event ドラッグのイベント
-         * @returns {'open'|'import'|'character'|null} 動作
+         * @returns {'open'|'import'|'character'|'sound'|null} 動作
          */
         const resolveAcceptedMode = (event) => (isAccepted() ? resolveFileDropMode(event.shiftKey, getEditorMode()) : null);
 

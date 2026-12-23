@@ -1,5 +1,5 @@
 /**
- * 責務: ウィンドウへのファイルのドロップを受け付けるかと、どの動作（開く／インポート／キャラクターエディタの開く）になるかを決める規則を、状態を持たない関数として提供する。
+ * 責務: ウィンドウへのファイルのドロップを受け付けるかと、どの動作（開く／インポート／キャラクターエディタの開く／音の読み込み）になるかを決める規則を、状態を持たない関数として提供する。
  * DOM・キャンバスの一覧の状態の持ち主には触れず、渡された値だけを見る。importは `ItemListRules` の `isListLocked` と `EditorModeRules` の `EDITOR_MODE` だけ。
  */
 import { EDITOR_MODE } from './EditorModeRules.js';
@@ -27,9 +27,10 @@ export function acceptsFileDrop({ fileState, isDialogOpen }) {
  * ベクターエディタは開く（`'open'`）／今のキャンバスへインポート（`'import'`）。
  * キーを `Shift` にした理由：Windows のエクスプローラーでは `Ctrl`＝コピー・`Alt`＝ショートカットの作成の意味があり、紛れるため。
  * キャラクターエディタでは `Shift` を見ず、いつも `'character'`（インポートが無く、読み込みは開く動作だけのため）。
- * @param {*} shiftKey ドロップのイベントの `shiftKey`。`true` のときだけインポート（`undefined`・`shiftKey` を持たないブラウザは開く）。キャラクターエディタでは見ない
+ * サウンドも `Shift` を見ず、いつも `'sound'`（音の読み込みだけのため）。
+ * @param {*} shiftKey ドロップのイベントの `shiftKey`。`true` のときだけインポート（`undefined`・`shiftKey` を持たないブラウザは開く）。キャラクターエディタ・サウンドでは見ない
  * @param {*} editorMode 今のモード（`EDITOR_MODE` の値）
- * @returns {'open'|'import'|'character'|null} 動作。知らないモードは `null`（ドロップを受け付けない）
+ * @returns {'open'|'import'|'character'|'sound'|null} 動作。知らないモードは `null`（ドロップを受け付けない）
  */
 export function resolveFileDropMode(shiftKey, editorMode) {
     if (editorMode === EDITOR_MODE.VECTOR) {
@@ -37,6 +38,9 @@ export function resolveFileDropMode(shiftKey, editorMode) {
     }
     if (editorMode === EDITOR_MODE.CHARACTER) {
         return 'character';
+    }
+    if (editorMode === EDITOR_MODE.SOUND) {
+        return 'sound';
     }
     return null;
 }
