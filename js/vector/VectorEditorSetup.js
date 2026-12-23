@@ -104,8 +104,9 @@ import { DisplayWiring } from './wiring/DisplayWiring.js';
  * @property {import('../common/edit/CanvasFileOperations.js').CanvasFileOperations} canvasFileOperations - ファイル操作
  * @property {import('./edit/UnderlayController.js').UnderlayController} underlayController - 下絵の読み込み先
  * @property {() => boolean} isOtherDragging - ほかのドラッグ中か（真の間は行のドラッグを始めない）
- * @property {(id: string, deleteNode: (nodeId: string) => *) => *} deleteNodeWithCharacters - 中のキャラクターも一緒に消すプロジェクト・フォルダの削除。deleteNodeは一覧のノードを消す関数
+ * @property {(id: string, deleteNode: (nodeId: string) => *) => *} deleteNodeWithCharacters - 中のキャラクターと音も一緒に消すプロジェクト・フォルダの削除。deleteNodeは一覧のノードを消す関数
  * @property {(projectId: string) => (number|null)} countProjectCharacters - プロジェクトのキャラクターの数（nullは数えられない間で、確認の文を出さず、消させない）
+ * @property {(projectId: string) => (number|null)} countProjectSounds - プロジェクトの音の数（nullの扱いはキャラクターの数と同じ）
  * @property {(canvasId: string) => string} describeCanvasUsage - キャンバスの削除の確認の文に足す文
  */
 
@@ -133,6 +134,7 @@ function createCanvasListPanel({
     isOtherDragging,
     deleteNodeWithCharacters,
     countProjectCharacters,
+    countProjectSounds,
     describeCanvasUsage
 }) {
     // 出力（PNG）の小窓の配線はPngExportWiring（wiring/）が、幅と高さの記憶はPngSizeStorage（io/）が、
@@ -161,9 +163,15 @@ function createCanvasListPanel({
         onSwitchProject: (id) => canvasLibrary.switchProject(id),
         onToggle: (id) => canvasLibrary.toggleNodeCollapsed(id),
         onRenameNode: (id, name) => canvasLibrary.renameNode(id, name),
-        // プロジェクトの削除は、中のキャラクターも一緒に消す手順（受けた関数が読むキャラクターエディタは後で組み立てられるが、呼ばれるのは起動後の利用者の操作のみ）
+        // プロジェクトの削除は、中のキャラクターと音も一緒に消す手順（受けた関数が読むキャラクターエディタとサウンドは後で組み立てられるが、呼ばれるのは起動後の利用者の操作のみ）
         onDeleteNode: (id) => deleteNodeWithCharacters(id, (nodeId) => canvasLibrary.deleteNode(nodeId)),
         countProjectCharacters: (projectId) => countProjectCharacters(projectId),
+        /**
+         * プロジェクトの音の数を求める。
+         * @param {string} projectId プロジェクトの識別子
+         * @returns {number|null}
+         */
+        countProjectSounds: (projectId) => countProjectSounds(projectId),
         // 削除の確認の文に足す「使っているキャラクター」の文（受けた関数が読むキャラクターエディタは後で組み立てられるが、呼ばれるのは起動後の利用者の操作のみ）
         describeCanvasUsage: (id) => describeCanvasUsage(id),
         onCreateCanvas: () => canvasLibrary.createCanvas(),
@@ -325,8 +333,9 @@ function openDevPanel({ model, canvasLibrary, inputTracker, styleEyedropper, his
  * @property {import('../common/edit/CanvasLibrary.js').CanvasLibrary} canvasLibrary - キャンバスの一覧の状態と操作
  * @property {import('../common/edit/CanvasFileOperations.js').CanvasFileOperations} canvasFileOperations - ファイル操作
  * @property {{toggleBackground: () => boolean, toggleGrid: () => boolean, toggleFloatWindows: () => boolean}} displayShortcutActions - 両方のエディタで使う表示の切り替え
- * @property {(id: string, deleteNode: (nodeId: string) => *) => *} deleteNodeWithCharacters - 中のキャラクターも一緒に消すプロジェクト・フォルダの削除
+ * @property {(id: string, deleteNode: (nodeId: string) => *) => *} deleteNodeWithCharacters - 中のキャラクターと音も一緒に消すプロジェクト・フォルダの削除
  * @property {(projectId: string) => (number|null)} countProjectCharacters - プロジェクトのキャラクターの数（nullは数えられない間で、確認の文を出さず、消させない）
+ * @property {(projectId: string) => (number|null)} countProjectSounds - プロジェクトの音の数（nullの扱いはキャラクターの数と同じ）
  * @property {(canvasId: string) => string} describeCanvasUsage - キャンバスの削除の確認の文に足す文
  * @property {() => *} eraseSavedData - 保存データをすべて消去する
  */
@@ -362,7 +371,7 @@ function connectVectorEditor(parts, deps) {
     } = parts;
     const {
         canvasLibrary, canvasFileOperations, displayShortcutActions,
-        deleteNodeWithCharacters, countProjectCharacters, describeCanvasUsage, eraseSavedData
+        deleteNodeWithCharacters, countProjectCharacters, countProjectSounds, describeCanvasUsage, eraseSavedData
     } = deps;
 
     // キャンバスの一覧のパネル（出力（PNG）の小窓・行のドラッグ・キャンバス名の表示・読み込み中の覆いを含む）。
@@ -374,6 +383,7 @@ function connectVectorEditor(parts, deps) {
         isOtherDragging: () => inputTracker.isDragging() || itemListWiring.isRowDragging() || sidePanelWiring.isDragging(),
         deleteNodeWithCharacters,
         countProjectCharacters,
+        countProjectSounds,
         describeCanvasUsage
     });
 

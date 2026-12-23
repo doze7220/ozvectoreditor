@@ -107,6 +107,7 @@ function createActions() {
             onRenameNode: noop,
             onDeleteNode: noop,
             countProjectCharacters: () => 0,
+            countProjectSounds: () => 0,
             describeCanvasUsage: () => '',
             onCreateCanvas: noop,
             onCreateProject: noop,
@@ -353,7 +354,7 @@ describe('CanvasPalette 通知・状態表示の文言と配線', () => {
         answers = [true, true];
         assert.equal(palette.confirmEraseSavedData(), true);
         assert.equal(messages.length, 5);
-        assert.equal(messages[3], 'ブラウザに保存しているキャンバス・キャラクター・プロジェクト・フォルダ・下絵・覚えている設定をすべて消去します。必要なプロジェクトは、先に「ファイル」→「開いているプロジェクトをzipで保存する」で、プロジェクトごとに書き出してください。消去しますか？');
+        assert.equal(messages[3], 'ブラウザに保存しているキャンバス・キャラクター・音・プロジェクト・フォルダ・下絵・覚えている設定をすべて消去します。必要なプロジェクトは、先に「ファイル」→「開いているプロジェクトをzipで保存する」で、プロジェクトごとに書き出してください。音はzipに入りません（元のファイルを残しておいてください）。消去しますか？');
         assert.equal(messages[4], '本当に消去しますか？この操作は取り消せません。');
     });
 
@@ -460,7 +461,7 @@ describe('CanvasPalette 通知・状態表示の文言と配線', () => {
 
     it('必須のコールバック（木の操作・書き出しの📤）が欠けるとErrorを投げる', (t) => {
         t.mock.method(console, 'warn', () => {});
-        for (const name of ['onExportCanvas', 'onExportContainer', 'onToggle', 'onRenameNode', 'onDeleteNode', 'countProjectCharacters', 'describeCanvasUsage', 'onCreateCanvas', 'onCreateProject', 'onCreateFolder', 'onRowPress', 'consumeSuppressedClick']) {
+        for (const name of ['onExportCanvas', 'onExportContainer', 'onToggle', 'onRenameNode', 'onDeleteNode', 'countProjectCharacters', 'countProjectSounds', 'describeCanvasUsage', 'onCreateCanvas', 'onCreateProject', 'onCreateFolder', 'onRowPress', 'consumeSuppressedClick']) {
             const { actions } = createActions();
             actions[name] = 'x';
             assert.throws(() => new CanvasPalette(createFakeRoot(), actions), new RegExp(name));
@@ -1258,7 +1259,83 @@ describe('CanvasPalette 木の行・操作・帯のボタン', () => {
         assert.deepEqual(calls, []);
     });
 
-    it('フォルダ・キャンバスの🗑：countProjectCharactersを呼ばない', (t) => {
+    it('プロジェクトの🗑：キャラクターと音の数を並べ、0件の物は出さない', (t) => {
+        const messages = [];
+        installGlobal('window', {
+            /**
+             * 名前の入力は使わない。
+             * @returns {null}
+             */
+            prompt: () => null,
+            /**
+             * 文を記録して取りやめる。
+             * @param {string} message 確認の文
+             * @returns {boolean}
+             */
+            confirm: (message) => { messages.push(message); return false; }
+        });
+        let counts = [0, 0];
+        const { root } = renderTree(t, {
+            /**
+             * キャラクターの数を返す。
+             * @returns {number}
+             */
+            countProjectCharacters: () => counts[0],
+            /**
+             * 音の数を返す。
+             * @returns {number}
+             */
+            countProjectSounds: () => counts[1]
+        }, { project: { id: 'project-2', name: 'P2', deletable: true } });
+        for (const next of [[2, 0], [0, 5], [2, 5], [0, 0]]) {
+            counts = next;
+            root.elements['#canvas-project-delete'].listeners.click();
+        }
+        assert.deepEqual(messages, [
+            'プロジェクト「P2」を中身ごと削除しますか？キャラクター 2件も消えます。この操作は取り消せません。',
+            'プロジェクト「P2」を中身ごと削除しますか？音 5件も消えます。この操作は取り消せません。',
+            'プロジェクト「P2」を中身ごと削除しますか？キャラクター 2件・音 5件も消えます。この操作は取り消せません。',
+            'プロジェクト「P2」を中身ごと削除しますか？この操作は取り消せません。'
+        ]);
+    });
+
+    it('プロジェクトの🗑：countProjectSoundsがnullなら確認も削除も呼ばない', (t) => {
+        const calls = [];
+        installGlobal('window', {
+            /**
+             * 名前の入力は使わない。
+             * @returns {null}
+             */
+            prompt: () => null,
+            /**
+             * 呼ばれたことを記録する。
+             * @returns {boolean}
+             */
+            confirm: () => { calls.push('confirm'); return true; }
+        });
+        const { root } = renderTree(t, {
+            /**
+             * キャラクターの数を返す。
+             * @returns {number}
+             */
+            countProjectCharacters: () => 3,
+            /**
+             * 数えられない状態を返す。
+             * @returns {null}
+             */
+            countProjectSounds: () => null,
+            /**
+             * 削除の呼び出しを記録する。
+             * @param {string} id 識別子
+             * @returns {number}
+             */
+            onDeleteNode: (id) => calls.push(['deleteNode', id])
+        }, { project: { id: 'project-2', name: 'P2', deletable: true } });
+        root.elements['#canvas-project-delete'].listeners.click();
+        assert.deepEqual(calls, []);
+    });
+
+    it('フォルダ・キャンバスの🗑：countProjectCharacters・countProjectSoundsを呼ばない', (t) => {
         const calls = [];
         installGlobal('window', {
             prompt: () => null,
@@ -1266,6 +1343,7 @@ describe('CanvasPalette 木の行・操作・帯のボタン', () => {
         });
         const { rows, root } = renderTree(t, {
             countProjectCharacters: () => { calls.push('count'); return 5; },
+            countProjectSounds: () => { calls.push('soundCount'); return 5; },
             onDelete: (id) => calls.push(['delete', id]),
             onDeleteNode: (id) => calls.push(['deleteNode', id])
         });

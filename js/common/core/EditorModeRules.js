@@ -52,8 +52,9 @@
  *      - `visibilitychange`・`pagehide`で、そのエディタの保留中の自動保存を確定する（`flushPendingSave`）。
  *      - `beforeunload`の条件に、そのエディタの保存していない変更（`hasUnsavedChanges`）を足す。
  *   7. 削除と、確認に出す数・名前
- *      - プロジェクトを消すときに中の物も消すつなぎと、確認に出す数・文：`js/main.js`が`connectCanvasFiles`へ渡す`deleteNodeWithCharacters`・`countProjectCharacters`・`describeCanvasUsage`
- *        （フォルダも同じ経路を通る。キャラクターはプロジェクトの直下にだけあるので、フォルダでは消さない）。手順の決まりは`CharacterLibrary`の「プロジェクトの削除」。
+ *      - プロジェクトを消すときに中の物も消すつなぎと、確認に出す数・文：`js/main.js`が`connectCanvasFiles`へ渡す`deleteNodeWithCharacters`・`countProjectCharacters`・`countProjectSounds`・`describeCanvasUsage`
+ *        （フォルダも同じ経路を通る。キャラクターと音はプロジェクトの直下にだけあるので、フォルダでは消さない）。手順の決まりは`CharacterLibrary`の「プロジェクトの削除」。
+ *        中の物を消すエディタが増えるときは、`deleteNodeWithCharacters`に渡す削除の関数をさらに入れ子にする（今は`SoundLibrary`の`deleteNodeWithSounds`）。
  *        受けるのは`VectorEditorSetup`の`createCanvasListPanel`、確認の文は`CanvasPalette`の`#requestDelete`。
  *      - すべて消すときの確認に出す、書き出していない物の名前：`js/main.js`の`SavedDataEraser`の`confirmErase`（今は`listUnexportedCharacters`）と、
  *        `VectorEditorSetup`の返り値の`confirmEraseSavedData`（引数を渡すだけ）、`CanvasPalette`の`confirmEraseSavedData`・`buildEraseUnexportedLead`。

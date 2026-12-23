@@ -252,13 +252,34 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // ベクターエディタの2段目（実体は`vector/VectorEditorSetup`）。キャンバスの一覧・下絵の貼り付け・ツール・オプションバー・図形の一覧・右の列・キー・メニューを作る。
     // ここより前に登録した購読とdocumentの登録より後、AltKeyGuardとキャラクターエディタの組み立てより前に呼ぶ。
-    // 渡す関数が読むcharacterEditor・savedDataEraserは後でconst宣言されるが、呼ばれるのは起動後の利用者の操作のみ
+    // 渡す関数が読むcharacterEditor・soundEditor・savedDataEraserは後でconst宣言されるが、呼ばれるのは起動後の利用者の操作のみ。
+    // プロジェクトの削除は、キャラクターの削除の手順の中に音の削除の手順を入れ子にする（両方の記録は、プロジェクトを消せたときだけ消える）
     const vectorEditor = vectorEditorBase.connectCanvasFiles({
         canvasLibrary,
         canvasFileOperations,
         displayShortcutActions,
-        deleteNodeWithCharacters: (id, deleteNode) => characterEditor.characterLibrary.deleteNodeWithCharacters(id, deleteNode),
+        /**
+         * 中のキャラクターと音も一緒に消すプロジェクト・フォルダの削除。
+         * @param {string} id 削除するプロジェクト・フォルダの識別子
+         * @param {(nodeId: string) => Promise<boolean>} deleteNode 一覧のノードを消す関数
+         * @returns {Promise<boolean>}
+         */
+        deleteNodeWithCharacters: (id, deleteNode) => {
+            /**
+             * 中の音も一緒に消すノードの削除（キャラクターの削除の手順が呼ぶ）。
+             * @param {string} nodeId 削除するノードの識別子
+             * @returns {Promise<boolean>}
+             */
+            const deleteWithSounds = (nodeId) => soundEditor.soundLibrary.deleteNodeWithSounds(nodeId, deleteNode);
+            return characterEditor.characterLibrary.deleteNodeWithCharacters(id, deleteWithSounds);
+        },
         countProjectCharacters: (projectId) => characterEditor.characterLibrary.countProjectCharacters(projectId),
+        /**
+         * プロジェクトの音の数を求める。
+         * @param {string} projectId プロジェクトの識別子
+         * @returns {number|null}
+         */
+        countProjectSounds: (projectId) => soundEditor.soundLibrary.countProjectSounds(projectId),
         describeCanvasUsage: (id) => characterEditor.describeCanvasUsage(id),
         eraseSavedData: () => savedDataEraser.eraseAll()
     });
@@ -303,16 +324,18 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // 保存データをすべて消去する手順（受理・確認・消す順・失敗の扱い・読み込み直し）の持ち主はSavedDataEraser（edit/）。ここは生成と注入のみを行う。
-    // キャンバスの側とキャラクターの側の両方を渡すため、createCharacterEditorの後に作る（コンストラクタが依存を受け取る時点で宣言済みである必要がある）。
+    // キャンバス・キャラクター・音の3つの側を渡すため、createCharacterEditorとcreateSoundEditorの後に作る（コンストラクタが依存を受け取る時点で宣言済みである必要がある）。
     // 読み込み直すときの「ページを離れますか」の確認（beforeunload）は、消去中のcanvasLibrary.hasUnsavedChanges()・characterLibrary.hasUnsavedChanges()が偽なので出ない（beforeunloadの配線は変えない）。
     // 書き出していない変更の印のあるキャンバス・キャラクターは、CanvasLibraryの照会（listUnexportedCanvases）とキャラクターエディタの組み立てが返す印の照会（CharacterExportMarksのlistUnexportedCharacters）をキャンバスの一覧のパネル（CanvasPalette）の確認へ渡すだけ（印の判定・文面の組み立てはここに書かない）。
     const savedDataEraser = new SavedDataEraser({
         getState: () => canvasFileOperations.getState(),
         canvasLibrary,
         characterLibrary: characterEditor.characterLibrary,
+        soundLibrary: soundEditor.soundLibrary,
         canvasStorage,
         underlayStorage: vectorEditorBase.underlayStorage,
         characterStorage: characterEditor.characterStorage,
+        soundStorage: soundEditor.soundStorage,
         pngSizeStorage: vectorEditor.pngSizeStorage,
         freehandToleranceStorage: vectorEditorBase.freehandToleranceStorage,
         editorModeStorage,

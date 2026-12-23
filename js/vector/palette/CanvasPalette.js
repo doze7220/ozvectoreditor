@@ -241,6 +241,8 @@ const LOADING_TEXT = '読み込み中…';
  * @property {(id: string) => *} onDeleteNode フォルダ（一覧の行）・開いているプロジェクト（上のプロジェクトの行）の中身ごとの削除の確認の小窓で「OK」が押されたとき、それを削除する
  * @property {(projectId: string) => (number|null)} countProjectCharacters プロジェクトの🗑が押されたとき、確認の文の前に呼んで、そのプロジェクトの中のキャラクターの数を求める（`main.js`が`characterLibrary.countProjectCharacters`を渡す）。
  *     `null`（数を知らせられない間）なら、確認の文も出さず何もしない。フォルダ・キャンバスの🗑では呼ばない
+ * @property {(projectId: string) => (number|null)} countProjectSounds プロジェクトの🗑が押されたとき、確認の文の前に呼んで、そのプロジェクトの中の音の数を求める（`main.js`が`soundLibrary.countProjectSounds`を渡す）。
+ *     `null`の扱いと呼ぶ対象は`countProjectCharacters`と同じ
  * @property {(id: string) => string} describeCanvasUsage キャンバス・フォルダの🗑が押されたとき、確認の文の前に呼んで、そのキャンバス（フォルダは中のキャンバス全部）を使っているキャラクターを知らせる文を求める
  *     （`main.js`が`characterEditor.describeCanvasUsage`を渡す。使っていなければ`''`。文の組み立て・判定は本クラスに書かない。プロジェクトの🗑では呼ばない）
  * @property {() => *} onCreateCanvas 下端の「＋キャンバス」が押されたとき、キャンバスを作る（`VectorEditorSetup`が`CanvasLibrary.createCanvas`へ渡す。メニューの「新規」と同じ処理）
@@ -317,12 +319,12 @@ const LOADING_TEXT = '読み込み中…';
  *   - 削除：種類ごとに`window.confirm`（キャンバス「キャンバス「<名前>」を削除しますか？この操作は取り消せません。」・
  *     フォルダ／プロジェクト「フォルダ「<名前>」／プロジェクト「<名前>」を中身ごと削除しますか？この操作は取り消せません。」。空でも同じ。
  *     キャンバス・フォルダは、確認の前に`describeCanvasUsage(id)`を呼び、返った文（使っていなければ`''`）を「…削除しますか？」の後・「この操作は取り消せません。」の前に入れる。
- *     プロジェクトだけは、確認の前に`countProjectCharacters(id)`を呼び、`null`なら確認も削除もしない、1件以上なら「…中身ごと削除しますか？」の後に「キャラクター n件も消えます。」を足す）で「OK」の場合のみ
+ *     プロジェクトだけは、確認の前に`countProjectCharacters(id)`と`countProjectSounds(id)`を呼び、どちらかが`null`なら確認も削除もしない、1件以上の物があれば「…中身ごと削除しますか？」の後に「キャラクター n件・音 m件も消えます。」を足す（0件の物は出さない））で「OK」の場合のみ
  *     キャンバスは`onDelete(id)`、プロジェクト・フォルダは`onDeleteNode(id)`（一覧の行の🗑・上のプロジェクトの行の🗑が共通の`#requestDelete`を呼ぶ）。
  *   - 下端の帯（`#canvas-list-add-canvas`・`#canvas-list-add-folder`）：`click`で`blur()`してから`onCreateCanvas()`／`onCreateFolder()`。
  *   - 新しいキャンバスの記録を書けないとき（公開メソッド`confirmOpenUnsaved()`）：`window.confirm('新しいキャンバスを保存できませんでした。保存しないまま開きますか？')`を表示し、結果を返す
  *     （`CanvasLibrary`の注入関数から呼ばれる。配線の有無によらず動く）。
- *   - 保存データをすべて消去するとき（公開メソッド`confirmEraseSavedData()`）：`window.confirm`を2回まで表示する（1回目「…すべて消去します。必要なプロジェクトは、先に「ファイル」→「開いているプロジェクトをzipで保存する」で、プロジェクトごとに書き出してください。消去しますか？」がOKのときだけ
+ *   - 保存データをすべて消去するとき（公開メソッド`confirmEraseSavedData()`）：`window.confirm`を2回まで表示する（1回目「…すべて消去します。必要なプロジェクトは、先に「ファイル」→「開いているプロジェクトをzipで保存する」で、プロジェクトごとに書き出してください。音はzipに入りません（元のファイルを残しておいてください）。消去しますか？」がOKのときだけ
  *     2回目「本当に消去しますか？この操作は取り消せません。」）。両方OKで`true`（`SavedDataEraser`の注入関数から呼ばれる。配線の有無によらず動く）。
  *     引数`unexported`（書き出していないキャンバスの並び）・`unexportedCharacters`（書き出していないキャラクターの並び）のどちらかが1件以上なら、1回目の文面の先頭に`buildEraseUnexportedLead`の戻り値と空行を足す（両方0件・省略なら今のまま。2回目は変わらない）。
  *   - ドロップで落としたバラのファイルが11個以上のとき（公開メソッド`confirmDropFiles({ count, isImport })`）：`window.confirm`で「n個のファイルを開きます／今のキャンバスへインポートします。よろしいですか？」を表示し、結果を返す
@@ -613,19 +615,19 @@ export class CanvasPalette {
      * コールバックが関数でなければ`Error`を投げる。要素が1つでも欠ける場合は`console.warn`で報告し、配線しない。
      * @param {HTMLElement|null} rootElement キャンバスパレットのルート要素（`#canvas-list-panel`。右のパネルの列のキャンバスの一覧のパネル）
      * @param {CanvasPaletteActions} actions 操作コールバック群
-     * @throws {Error} `onOpen`・`onRename`・`onExportCanvas`・`onExportContainer`・`onDelete`・`onSwitchProject`・`onToggle`・`onRenameNode`・`onDeleteNode`・`countProjectCharacters`・`describeCanvasUsage`・`onCreateCanvas`・`onCreateProject`・`onCreateFolder`・`onRowPress`・`consumeSuppressedClick`・`onOpenFile`・`onImportFile`・`onUnderlayFile`・`isManageLocked`・`resolveNameEditKey`・`isDoublePress`のいずれかが関数でない場合
+     * @throws {Error} `onOpen`・`onRename`・`onExportCanvas`・`onExportContainer`・`onDelete`・`onSwitchProject`・`onToggle`・`onRenameNode`・`onDeleteNode`・`countProjectCharacters`・`countProjectSounds`・`describeCanvasUsage`・`onCreateCanvas`・`onCreateProject`・`onCreateFolder`・`onRowPress`・`consumeSuppressedClick`・`onOpenFile`・`onImportFile`・`onUnderlayFile`・`isManageLocked`・`resolveNameEditKey`・`isDoublePress`のいずれかが関数でない場合
      */
     constructor(rootElement, actions) {
         const {
-            onOpen, onRename, onExportCanvas, onExportContainer, onDelete, onSwitchProject, onToggle, onRenameNode, onDeleteNode, countProjectCharacters, describeCanvasUsage, onCreateCanvas, onCreateProject, onCreateFolder,
+            onOpen, onRename, onExportCanvas, onExportContainer, onDelete, onSwitchProject, onToggle, onRenameNode, onDeleteNode, countProjectCharacters, countProjectSounds, describeCanvasUsage, onCreateCanvas, onCreateProject, onCreateFolder,
             onRowPress, consumeSuppressedClick, onOpenFile, onImportFile, onUnderlayFile, isManageLocked, resolveNameEditKey, isDoublePress
         } = actions || {};
         const callbacks = {
-            onOpen, onRename, onExportCanvas, onExportContainer, onDelete, onSwitchProject, onToggle, onRenameNode, onDeleteNode, countProjectCharacters, describeCanvasUsage, onCreateCanvas, onCreateProject, onCreateFolder,
+            onOpen, onRename, onExportCanvas, onExportContainer, onDelete, onSwitchProject, onToggle, onRenameNode, onDeleteNode, countProjectCharacters, countProjectSounds, describeCanvasUsage, onCreateCanvas, onCreateProject, onCreateFolder,
             onRowPress, consumeSuppressedClick, onOpenFile, onImportFile, onUnderlayFile, isManageLocked, resolveNameEditKey, isDoublePress
         };
         if (Object.values(callbacks).some((callback) => typeof callback !== 'function')) {
-            throw new Error('CanvasPalette: onOpen / onRename / onExportCanvas / onExportContainer / onDelete / onSwitchProject / onToggle / onRenameNode / onDeleteNode / countProjectCharacters / describeCanvasUsage / onCreateCanvas / onCreateProject / onCreateFolder / onRowPress / consumeSuppressedClick / onOpenFile / onImportFile / onUnderlayFile / isManageLocked / resolveNameEditKey / isDoublePress には関数を指定してください。');
+            throw new Error('CanvasPalette: onOpen / onRename / onExportCanvas / onExportContainer / onDelete / onSwitchProject / onToggle / onRenameNode / onDeleteNode / countProjectCharacters / countProjectSounds / describeCanvasUsage / onCreateCanvas / onCreateProject / onCreateFolder / onRowPress / consumeSuppressedClick / onOpenFile / onImportFile / onUnderlayFile / isManageLocked / resolveNameEditKey / isDoublePress には関数を指定してください。');
         }
         this.#actions = callbacks;
 
@@ -783,7 +785,7 @@ export class CanvasPalette {
      */
     confirmEraseSavedData(unexported, unexportedCharacters) {
         const lead = buildEraseUnexportedLead(unexported, unexportedCharacters);
-        const message = 'ブラウザに保存しているキャンバス・キャラクター・プロジェクト・フォルダ・下絵・覚えている設定をすべて消去します。必要なプロジェクトは、先に「ファイル」→「開いているプロジェクトをzipで保存する」で、プロジェクトごとに書き出してください。消去しますか？';
+        const message = 'ブラウザに保存しているキャンバス・キャラクター・音・プロジェクト・フォルダ・下絵・覚えている設定をすべて消去します。必要なプロジェクトは、先に「ファイル」→「開いているプロジェクトをzipで保存する」で、プロジェクトごとに書き出してください。音はzipに入りません（元のファイルを残しておいてください）。消去しますか？';
         if (!window.confirm(lead === '' ? message : `${lead}\n\n${message}`)) {
             return false;
         }
@@ -1576,17 +1578,25 @@ export class CanvasPalette {
                 void this.#actions.onDelete(id);
             }
         } else if (deletable) {
-            let characterNote = '';
+            let contentNote = '';
             if (kind === 'folder') {
-                characterNote = this.#actions.describeCanvasUsage(id);
+                contentNote = this.#actions.describeCanvasUsage(id);
             } else if (kind === 'project') {
-                const count = this.#actions.countProjectCharacters(id);
-                if (count === null) {
+                const characterCount = this.#actions.countProjectCharacters(id);
+                const soundCount = this.#actions.countProjectSounds(id);
+                if (characterCount === null || soundCount === null) {
                     return;
                 }
-                characterNote = count >= 1 ? `キャラクター ${count}件も消えます。` : '';
+                const notes = [];
+                if (characterCount >= 1) {
+                    notes.push(`キャラクター ${characterCount}件`);
+                }
+                if (soundCount >= 1) {
+                    notes.push(`音 ${soundCount}件`);
+                }
+                contentNote = notes.length > 0 ? `${notes.join('・')}も消えます。` : '';
             }
-            if (window.confirm(`${kind === 'project' ? 'プロジェクト' : 'フォルダ'}「${name}」を中身ごと削除しますか？${characterNote}この操作は取り消せません。`)) {
+            if (window.confirm(`${kind === 'project' ? 'プロジェクト' : 'フォルダ'}「${name}」を中身ごと削除しますか？${contentNote}この操作は取り消せません。`)) {
                 void this.#actions.onDeleteNode(id);
             }
         }

@@ -345,7 +345,7 @@
         *   返り値：`soundLibrary`・`soundStorage`・`importDrop(captured)`・`isDragging()`・`start()`。
         *   `cursorSpriteWiring` の `requestCursorRefresh` は変えない（足す手順の2の突き合わせのとおり）。
         *   組み立てのファイルにはテストを置かない（`CharacterEditorSetup` と同じ）。`node --test`・検査の合格と、今までの2つのモードの生成・購読の順が変わっていないことを差分で確かめる。
-*   [ ] タスク10: プロジェクトの削除と「保存データをすべて消去する」を音につなぐ
+*   [x] タスク10: プロジェクトの削除と「保存データをすべて消去する」を音につなぐ
     *   **監査** : あり（データを消す手順）
     *   **対象ファイル** :
         *   `./js/common/edit/SavedDataEraser.js`・`./js/vector/palette/CanvasPalette.js`・`./js/vector/VectorEditorSetup.js`・`./js/common/core/MenuItemRules.js`（`eraseSavedData` の `title`）・`./js/main.js` : 更新
@@ -495,7 +495,11 @@
 
 ### タスク10: プロジェクトの削除と「保存データをすべて消去する」を音につなぐ
 *   **作業内容** :
-    *   （未着手）
+    *   `SavedDataEraser`：依存に `soundLibrary`・`soundStorage` を足した。受理は3つの側の `loading`・`busy`、`beginErase` はキャンバス → キャラクター → 音、消す順はキャンバス → 下絵 → キャラクター → 音 → 設定、`failErase` はキャンバス → キャラクター → 音。
+    *   `js/main.js`：`deleteNodeWithCharacters` の中に `soundLibrary.deleteNodeWithSounds` を入れ子にし、`countProjectSounds` と `SavedDataEraser` の依存を渡した。
+    *   `CanvasPalette`：`countProjectSounds` を足し、プロジェクトの削除の確認はキャラクターと音の数を並べる（どちらかが `null` なら確認も削除もしない）。全消去の確認の文に「音」と、音はzipに入らないことを足した。`MenuItemRules` の `eraseSavedData` の `title` にも「音」を足した。
+    *   `VectorEditorSetup`：`countProjectSounds` の受け渡しと、削除の説明のコメントを直した。`EditorModeRules`：足す手順の7の行を直した。
+    *   テスト2ファイルを更新した。`node --test` は8263件すべて合格、`node tools/check-rules.js` は終了コード0。ブラウザでの操作は確かめていない。
 
 ### タスク11: サウンドをモードとして選べるようにする
 *   **作業内容** :
@@ -550,3 +554,7 @@
 *   **目視で確かめてほしい所（タスク8。タスク11の後）**：音の行の札と🗑の並び、中央の案内・ファイル名・長い覚え書きのスクロール、実装で決めた文（中央の案内、`projectSoundsDeleteFailed`、「音を読み込む」の `title`）、1行目の幅の見積もりの `▾` の幅（実測していない）。2つのモードで何も増えていないこと。
 *   **タスク11でのつなぎ（タスク9）**：`KeyboardShortcuts` には `SoundEditorSetup` の `soundShortcutActions` を渡し、`cancel`・`moveSoundSelection` の実体を足す（`KeyboardShortcuts` は `MenuBarWiring` より後に生成し、`isMenuOpen`・`closeMenu` のために `new MenuBarWiring` の戻り値を控える）。`main.js` の `soundEditor` は、まだ `start()` だけを使っている。
 *   **目視で確かめてほしい所（タスク9）**：起動のときにコンソールにエラーが出ないこと、2つのモードの見た目・操作が変わらないこと（ブラウザでは確かめていない。組み立てのファイルにはテストが無い）。
+*   **削除の入れ子（タスク10）**：`js/main.js` の入れ子にはテストが無い。音の一覧の読み込み中は `countProjectSounds` が `null` なので、プロジェクトの🗑は何もしない。
+*   **音の記録を消せなかったときの知らせ（タスク10）**：`projectSoundsDeleteFailed` はサウンドのパネルにだけ出る。プロジェクトを消す操作はキャンバスの一覧（ベクターエディタ）で行うので、その場では見えず、サウンドのモードで次の操作（読み込み・削除・プロジェクトの切り替え）をする前に開いたときだけ見える。
+*   **目視で確かめてほしい所（タスク10）**：音のあるプロジェクトの削除の確認の文と削除後の一覧（音を読み込めるのはタスク11の後）、「保存データをすべて消去する」の確認の文・メニューの説明と、消去の後に音が残らないこと。
+*   **後で直す候補（タスク10の監査）**：`js/character/edit/CharacterLibrary.js` の先頭コメント「保存データの消去」の「両方の側」は、消去の受理が3つの側（キャンバス・キャラクター・音）になった今の形とずれる。このファイルはREQで変えない指定のため、直していない。
