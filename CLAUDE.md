@@ -2,6 +2,9 @@
 
 HTML5 Canvas / Vanilla JS（ES Modules、ビルドツールなし）のゲーム用ベクターエディタ。コードを変更する者は必ず `./PROJECT_CONSTITUTION.md` に従うこと。
 
+* `oz/` は OZ Engine の音の部分（音のエンジン）を写したもので、編集しない。
+* 「音のエンジンを更新して」と頼まれたら、`oz/SETUP.md` の9章に従う。
+
 開発は REQ/RES 駆動で行う（REQ: `_log/req/`、RES: `_log/res/`、DIR: `_log/dir/`）。
 
 * **リード設計セッション**（ゲームのルールや次の Phase の目的を相談し、DIR を策定する）では、スキル `oz-dir-session` の手順に従う。
