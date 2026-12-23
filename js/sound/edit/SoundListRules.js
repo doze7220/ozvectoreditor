@@ -6,6 +6,7 @@ import { compareNodeNames } from '../../common/edit/CanvasTreeRules.js';
 
 /**
  * 音の一覧に要る値（中身を含まない）。
+ * `js/sound/io/SoundStorage.js` の `SoundStorageSummary` と同じ形の二重定義（値を足す・変えるときは両方をそろえること）。
  * @typedef {Object} SoundSummary
  * @property {string} id - 音の識別子
  * @property {string} projectId - 記録に書かれたプロジェクトの識別子（今は無いプロジェクトの識別子もありうる）

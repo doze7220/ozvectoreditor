@@ -274,7 +274,7 @@
         *   要件3・4・6の関数を作る。型 `SoundSummary`（`{ id, projectId, name, kind, revision }`）は `SoundListRules`、`SoundImportReport`（5つの区分）と `createEmptySoundImportReport`・`isSoundImportReportEmpty`・知らせの数の決め方は `SoundImportRules` に置く。
         *   読み終えたフォルダの型（`{ name, folders, files: [{ name, file }], incomplete }`。`file` は `null` のことがある）は `SoundImportRules` に typedef として書き、`js/common/io/DroppedItemReader.js` の `DroppedFolder` と同じ形の二重定義であること（そろえること）を JSDoc に書く。`import('…/DroppedItemReader.js')` の型参照は書かない（`js/sound/edit/` から `js/common/io/` への向きは表に無く、型参照でも `node tools/check-rules.js` で落ちるため。表の行は足さない）。
         *   テスト：見分け（大文字の拡張子・`.json` だけ・`.chip.json`・拡張子の無い名前・拡張子だけの名前・文字列でない値）、並び、みなし、同じ名前（大文字と小文字・先頭の `_` の違いは別の名前）、選択の移り方の全部（空の一覧・1件・端・選んだ物が一覧に無い）、読む順（バラ → フォルダ、上の段から、同じ入力なら渡す順を変えても同じ結果）、同名の除き方（バラとフォルダ・別々のフォルダ）、音の無いフォルダ・最後まで読めなかったフォルダ、覚え書き（改行・文字列でない `memo`・配列・壊れた JSON・空）。
-*   [ ] タスク5: 音の保存先と、ファイルの中身を読み切る部品を作る
+*   [x] タスク5: 音の保存先と、ファイルの中身を読み切る部品を作る
     *   **監査** : あり（新しい保存の形）
     *   **対象ファイル** :
         *   `./js/sound/io/SoundStorage.js`・`./js/sound/io/SoundFileReader.js` : 新規
@@ -446,7 +446,11 @@
 
 ### タスク5: 音の保存先と、ファイルの中身を読み切る部品を作る
 *   **作業内容** :
-    *   （未着手）
+    *   `SoundStorage`（新規）：データベース `oz-vector-editor-sounds`（版 1）、ストア `sounds`・`contents`。`open`・`getAllSummaries`・`putSound(summary, content)`・`getSoundWithContent(id)`（`{ summary, content }`、どちらかが無ければ `null`）・`deleteSounds(ids)`・`clearAll`。形とトランザクションの扱いは `CharacterStorage` にそろえた。軽い値は型 `SoundStorageSummary` の項目だけを書く。
+    *   `SoundFileReader`（新規）：`readSoundContent(file, kind)`。知らない種類は `failed`。
+    *   `SoundListRules`：二重定義であることを `SoundSummary` の JSDoc に1行足しただけ（作業内容の「両方の JSDoc に書く」のため）。
+    *   テスト `test/sound/io/SoundFileReader.test.js` を新規に作った。`import-rules` の表に指定の1行を足した。
+    *   `node --test` は8202件すべて合格、`node tools/check-rules.js` は終了コード0。`SoundStorage` の IndexedDB の読み書きは確かめていない。
 
 ### タスク6: 音の一覧の持ち主 `SoundLibrary` を作る
 *   **作業内容** :
@@ -509,3 +513,4 @@
 *   **目視で確かめてほしい所（タスク3）**：2つのモードで、引いている間の帯の文言（ベクターは `Shift` で切り替わる）と、落としたときの動き（キャラクターでは画像が下絵にならない）が変わらないこと。`FileDropWiring` にはテストが無い。
 *   **読み込んだ音の識別子の受け取り方（タスク4で気づいた点。タスク6・7の前に確かめる）**：計画の `putSound` の戻り値は `'added' | 'replaced' | 'failed'` だけだが、`finishImport({ importedIds, replacedCount })` には識別子が要る。タスク6で識別子も返す形にするなど、受け渡しを決める必要がある（`countSoundImport` は結果の文字列の並びを受ける）。
 *   **読む順の細部（タスク4）**：「上の段から」は幅優先で、同じ段は上の段の順、その中でフォルダの名前順にした（段全体をフォルダ名で並べ直さない）。大文字と小文字だけが違う名前のバラのファイル・フォルダは、文字コードの順にして渡す順によらないようにした。全く同じ名前どうしは渡された順。
+*   **保存先の口の形（タスク5。タスク6で合わせる）**：`getSoundWithContent(id)` は `{ summary, content } | null` を返す（`readContent` の `{ id, revision, kind, content }` への組み替えは `SoundLibrary` の側）。`getAllSummaries()` は保存されている値を検証せずに返す。`SoundStorage` はテストが無いので、読み込み・開き直し・削除・全消去はテストプレイで確かめる。

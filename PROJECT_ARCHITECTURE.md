@@ -111,6 +111,7 @@ js/character/wiring/   -> js/common/wiring/  (型参照)  出元だけ: Characte
 js/character/palette/  -> なし
 js/sound/edit/         -> js/sound/edit/ js/common/edit/
 js/sound/edit/         -> js/common/core/    出元だけ: SoundImportRules  先だけ: SoundFileRules
+js/sound/io/           -> なし
 js/check/              -> js/check/
 js/check/              -> js/common/io/      先だけ: SpriteSerializer
 asset/sprite/          -> なし
