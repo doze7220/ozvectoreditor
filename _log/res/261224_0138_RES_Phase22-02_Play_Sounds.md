@@ -187,7 +187,7 @@ SoundEditorSetup（生成・注入・購読だけ）
 *   終わりに `node --test` が全件合格し、`node tools/check-rules.js` が終了コード0であることを確かめる。
 *   エンジンが資料どおりに動かない・必要な機能が無いと分かったら、回避策を書かずに止め、懸念事項に書く。`oz/src/` は読まない・検索しない。`oz/` は変えない。
 
-*   [ ] タスク1: 鳴らす規則 `SoundPlayRules` を作る
+*   [x] タスク1: 鳴らす規則 `SoundPlayRules` を作る
     *   **監査** : あり（押せるか・何をするかの判定の正本になるため）
     *   **対象ファイル** :
         *   `./js/sound/edit/SoundPlayRules.js` : 新規
@@ -349,7 +349,10 @@ SoundEditorSetup（生成・注入・購読だけ）
 
 ### タスク1: 鳴らす規則 `SoundPlayRules` を作る
 *   **作業内容** :
-    *   （未着手）
+    *   `js/sound/edit/SoundPlayRules.js`（新規、import なし・状態なし）を作り、タスクに挙げた型・定数・関数を `export` した。型は、ほかに `SoundPlayTarget`・`SoundPlayButtons`・`SoundRowMark`・`SoundPlayerState`・`SoundPlayView` を同じファイルに定義した。
+    *   `resolveSoundPlayView` の `player` は `{ loopingSound, isLoading, unreadableSound }`（タスク4の `getState()` の形）。
+    *   `inspection` は `sound.kind` が `chip` のときだけ見る。知らない `kind` の `resolveSoundActivation` は `once`（ボタンに合わせた）。
+    *   `test/sound/edit/SoundPlayRules.test.js`（新規、11件）。`node --test` は8286件すべて合格、`node tools/check-rules.js` は違反0件。
 
 ### タスク2: 種類と誤りを調べる `SoundChipInspector` を作り、`SoundLibrary` に消去中の値を足す
 *   **作業内容** :
@@ -418,3 +421,4 @@ SoundEditorSetup（生成・注入・購読だけ）
     8.  メニュー・モードの一覧・プロジェクトの一覧（▾）を開いているときの `Esc` が閉じるだけで、音が止まらないこと。🗑をダブルクリックしても鳴らないこと。
     9.  音量がページを開き直しても残ること、全消去で100に戻ること。
     10. ベクターエディタ・キャラクターエディタの見た目と、`Space` での画面の移動・`Esc` が変わらないこと。
+* **タスク1の注意点**：`SoundPlayRules` は、調べた結果の `revision` を比べない。呼ぶ側は、今の一覧の `revision` と同じ結果だけを渡し、古い結果は `null` にする。中身が一覧より新しいと分かった `'outdated'` は例外で、一覧が追いつくまで渡す（`null` にすると、待っている要求が終わらない）（型 `SoundInspection` の JSDoc に書いた）。
