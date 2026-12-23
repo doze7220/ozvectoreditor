@@ -24,6 +24,7 @@ import { toSoundNameKey } from './SoundListRules.js';
  * @property {string[]} soundUnreadable - 読み取れなかったファイル（フォルダは末尾 `/`）
  * @property {string[]} soundSaveFailed - 保存できなかったファイル
  * @property {string[]} soundlessFolders - 音が1つも無かった落としたフォルダ（末尾 `/`）
+ * `js/common/palette/DropReportDialog.js` の `SoundDropReport`・`REPORT_SECTIONS` と揃える（二重定義。区分を足す・変えるときは両方）。
  */
 
 /**

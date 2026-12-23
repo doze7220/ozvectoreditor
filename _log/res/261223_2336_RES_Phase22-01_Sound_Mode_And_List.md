@@ -298,11 +298,12 @@
         *   `handleFileStateChange` では `loading` も控え、`getState().loading` と受理に合わせる。
         *   プロジェクトの切り替えは、`project` の識別子が前の（`null` でない）値と変わったときだけ選択を外す。途中の `null` では外さない。
         *   テスト（偽の保存先）：起動（成功・開けない・読めない）、追加、差し替え（識別子が同じ・`revision` が増える・名前が新しくなる）、**差し替えの失敗で前の軽い値と中身が残る**、削除と選択、削除の失敗、`requestDelete` の受理できない間・一覧に無い `id` では確認を呼ばないことと、確認で「いいえ」なら何も消さないこと、読み込み後の選択、プロジェクトの切り替え（追いつきと、`switchProject` の受理・`canSwitchProject` が同じ答えになること・注入の `switchProject` の偽と例外で一覧と選択が変わらないこと）、処理中・読み込み中の受理、`canImport`（読み込み中・処理中・消去中は偽、ほかは真。保存先を開けないとき・`canManage` が偽のときも真）と、処理中でも `putSound`・`finishImport` が働くこと、みなし、プロジェクトの削除（成功・`deleteNode` が偽・記録の削除の失敗・フォルダ・数が `null` になる間）、`beginErase`（処理中・選択と知らせが外れる）・`failErase`（処理中が解け、`issue` が `'unavailable'`、知らせが `savedDataEraseFailed` になる。次の操作で知らせが消える。消去中でなければ何もしない）、`readContent` の `revision`、リスナーの例外で残りを止めない。
-*   [ ] タスク7: 読み込みの手順と、選んだ音の覚え書きを作る
+*   [x] タスク7: 読み込みの手順と、選んだ音の覚え書きを作る
     *   **監査** : あり（読み込み・処理中の貸し借り）
     *   **対象ファイル** :
         *   `./js/sound/edit/SoundImporter.js`・`./js/sound/edit/SoundDetail.js` : 新規
         *   `./js/common/palette/DropReportDialog.js` : 更新（区分の表に5行と、受ける型の説明）
+        *   `./js/sound/edit/SoundImportRules.js` : 更新（`SoundImportReport` の JSDoc だけ）
         *   `./test/sound/edit/SoundImporter.test.js`・`./test/sound/edit/SoundDetail.test.js` : 新規
     *   **作業内容** :
         *   要件4・6のとおりに作る。`SoundImporter` の依存は `soundLibrary`・`runExclusiveTask`・`readDroppedFolder`・`readSoundContent`・`getFileName`・`showReport`。読み込みの受理は `soundLibrary.canImport()` に聞くだけにし、判定を書かない。`putSound` の戻り値 `{ result, id }` の `id`（`failed` 以外）を `finishImport` の `importedIds` に、`result` の並びを `countSoundImport` に渡す。小窓は処理中を返した後に出す。落とした物・フォルダの型は `SoundImportRules` の typedef を使うか本ファイルに書き、`js/common/io/`・`js/sound/io/` への型参照を書かない（タスク4と同じ理由）。
@@ -465,7 +466,11 @@
 
 ### タスク7: 読み込みの手順と、選んだ音の覚え書きを作る
 *   **作業内容** :
-    *   （未着手）
+    *   `SoundImporter`（新規）：依存は指定の6つ。口は `importDrop(captured)` と `importFiles(files)`（どちらも reject しない `Promise<void>`）。`finishImport` は処理中の間に呼び、小窓は処理中を返した後に出す。フォルダを読む例外は、読み切れなかったフォルダ（`soundUnreadable`）にする。
+    *   `SoundDetail`（新規）：依存は `readContent` だけ。口は `handleLibraryChange(state)`・`getMemo()`・`onChange(listener)`。
+    *   `DropReportDialog`：区分の表の末尾に音の5行を足し、型 `SoundDropReport`（`SoundImportReport` との二重定義）を足した。責務定義とクラスの JSDoc は「読み込みの結果の一覧の小窓」に直した。
+    *   `SoundImportRules`：`SoundImportReport` の JSDoc に、`DropReportDialog` の型・区分の表と揃える（二重定義）の1行を足しただけ。
+    *   テスト2ファイルを新規に作った。`node --test` は8242件すべて合格、`node tools/check-rules.js` は終了コード0。
 
 ### タスク8: サウンドのメニューの規則と、画面の部品・要素を作る（まだ出ない）
 *   **作業内容** :
@@ -523,3 +528,6 @@
 *   **知らせの種類（タスク6。タスク8の `NOTICE_MESSAGES` で合わせる）**：`imported`・`deleteFailed`・`projectSoundsDeleteFailed`・`savedDataEraseFailed` の4つ。`getState().sounds` の要素と `selectedSound` は `{ id, name, kind, revision }`。
 *   **処理中の扱い（タスク6）**：`SoundLibrary` の削除と読み込みは自分の処理中を持たず、`canvasFileOperations` の処理中が `handleFileStateChange` で届くことに頼る。タスク9でこの購読をつながないと、受理の判定が働かない。`countProjectSounds`・`deleteNodeWithSounds` はキャンバスの側の処理中でも断る（`CharacterLibrary` は自分の値だけを見る。ここは違う）。
 *   **保存データの消去に失敗した後（タスク6）**：手元の一覧は残る。保存先は閉じているので、読み込み・削除は失敗として知らせる。
+*   **タスク9でのつなぎ（タスク7）**：`soundLibrary.onChange` のたびに `soundDetail.handleLibraryChange(soundLibrary.getState())` を呼んでから描く。覚え書きが消えるとき（選択・版の変化）は `SoundDetail` は通知せず、読み終えて得られたときだけ `onChange` で知らせる。`SoundDetail` には `readContent: (id) => soundLibrary.readContent(id)` を渡す。
+*   **報告の型の二重定義（タスク7）**：区分を足すときは、`SoundImportRules` の `SoundImportReport`・`createEmptySoundImportReport` と、`DropReportDialog` の `SoundDropReport`・`REPORT_SECTIONS` を揃える。この決まりは `SoundImportReport` の JSDoc にも書いた。
+*   **目視で確かめてほしい所（タスク7）**：小窓の音の区分の見出し5つの文（実装で決めた）。

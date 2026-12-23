@@ -1,5 +1,5 @@
 /**
- * 責務：ドロップの読み込みの結果の一覧の小窓（#drop-report-dialog）の開閉・区分ごとの見出しと名前の表示と、
+ * 責務：読み込みの結果の一覧の小窓（#drop-report-dialog）の開閉・区分ごとの見出しと名前の表示と、
  * 開いている間のキーを後ろ（documentのbubbleの購読）へ渡さないことを担う自己完結UI部品。読み込みの判定・区分の決め方は持たない。
  */
 
@@ -20,9 +20,20 @@
  */
 
 /**
- * 区分の表（この順に出す。見出しの文言と行の文字の作り方はこのファイルだけに持つ）。中身の区分は`edit/CanvasDropRules`の`DropReport`。
+ * 音の読み込みの一覧の小窓の中身。`js/sound/edit/SoundImportRules.js`の`SoundImportReport`と同じ形の二重定義
+ * （変えるときは両方を揃えること。`common/`はエディタを型参照しない）。
+ * @typedef {Object} SoundDropReport
+ * @property {string[]} soundNotAudio 音のファイルではないため読まなかったファイル
+ * @property {string[]} soundDuplicates 同じ名前が複数あるため読まなかったファイル
+ * @property {string[]} soundUnreadable 読み取れなかったファイル（フォルダは末尾`/`）
+ * @property {string[]} soundSaveFailed 保存できなかったファイル
+ * @property {string[]} soundlessFolders 音が1つも無かったフォルダ
+ */
+
+/**
+ * 区分の表（この順に出す。見出しの文言と行の文字の作り方はこのファイルだけに持つ）。中身の区分は`edit/CanvasDropRules`の`DropReport`か、音の`SoundDropReport`。
  * `formatEntry`は各行の文字の作り方（省略時は`String(entry)`）。
- * @type {Array<{ key: keyof DropReport, title: string, formatEntry?: function(*): string }>}
+ * @type {Array<{ key: (keyof DropReport|keyof SoundDropReport), title: string, formatEntry?: function(*): string }>}
  */
 const REPORT_SECTIONS = [
     { key: 'unreadable', title: '読めなかったファイル（本アプリで出力したJS（.js）か確認してください）' },
@@ -35,11 +46,16 @@ const REPORT_SECTIONS = [
     { key: 'unusedImages', title: '使わなかった画像（下絵は1キャンバスに1枚です）' },
     { key: 'characterModeImages', title: '読まなかった画像（キャラクターエディタでは下絵にしません）' },
     { key: 'unavailable', title: 'ブラウザに保存できないため開けなかったファイル' },
-    { key: 'saveFailed', title: '保存できなかったファイル' }
+    { key: 'saveFailed', title: '保存できなかったファイル' },
+    { key: 'soundNotAudio', title: '音のファイルではないため読まなかったファイル' },
+    { key: 'soundDuplicates', title: '同じ名前が複数あるため読まなかった音のファイル' },
+    { key: 'soundUnreadable', title: '読み取れなかったファイル・フォルダ（中身が空のファイルを含みます）' },
+    { key: 'soundSaveFailed', title: '保存できなかった音のファイル' },
+    { key: 'soundlessFolders', title: '音が1つも無かったフォルダ' }
 ];
 
 /**
- * ドロップの読み込みの結果の一覧の小窓のDOM操作専任のUI部品。
+ * 読み込みの結果の一覧の小窓のDOM操作専任のUI部品。
  *
  * ■ 使い方：`show(report)`が`Promise<void>`を返す（rejectしない）。空でない区分ごとに見出しと名前の並びを出し、［OK］・`Escape`・ブラウザの閉じる要求で閉じて解決する。
  *   配線していない・すでに開いているときは、小窓を触らず直ちに解決する。名前は`textContent`だけで入れる（HTMLとして解釈しない）。
@@ -90,7 +106,7 @@ export class DropReportDialog {
 
     /**
      * 一覧の小窓を開いて、閉じられるまで待つ。
-     * @param {DropReport} report 一覧の中身（空の区分は出さない）
+     * @param {DropReport|SoundDropReport} report 一覧の中身（空の区分は出さない）
      * @returns {Promise<void>} 閉じたとき解決する（rejectしない）
      */
     show(report) {
