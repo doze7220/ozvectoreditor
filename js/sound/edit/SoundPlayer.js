@@ -192,7 +192,17 @@ export class SoundPlayer {
      */
     handleLibraryChange() {
         const { sounds, erasing } = this.#getState();
+        /**
+         * その組の音が、今の一覧にあるか。
+         * @param {SoundKey} key - 音の組
+         * @returns {boolean}
+         */
         const isListed = (key) => sounds.some((sound) => isSameSoundKey(sound, key));
+        /**
+         * その組の音を、止める・捨てる対象にするか（全消去中か、一覧に無い）。
+         * @param {SoundKey} key - 音の組
+         * @returns {boolean}
+         */
         const isGone = (key) => erasing || !isListed(key);
         let changed = false;
         if (this.#request && isGone(this.#request.key)) {

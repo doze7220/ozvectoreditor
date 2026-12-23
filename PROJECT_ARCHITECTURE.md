@@ -199,10 +199,10 @@ tools/                 -> js/common/io/      出元だけ: check-ozve  先だけ
 *   音の保存の形（データベース・軽い値と中身のストアの分け方） → `js/sound/io/SoundStorage.js` だけ
 *   音のファイルの見分け（名前から種類） → `js/common/core/SoundFileRules.js` だけ
 *   落とした・選んだ音のファイルを読む順と、同じ名前の除き方 → `js/sound/edit/SoundImportRules.js` だけ
-*   音のエンジンを呼ぶ所（`oz/sound.js` の import） → `js/sound/io/SoundEngine.js` だけ（判断・状態を持たない）
+*   音のエンジンを呼ぶ所（`oz/sound.js` の import） → `js/sound/io/SoundEngine.js` だけ
 *   鳴っている音・鳴らす要求の状態と、鳴らす・止める手順 → `js/sound/edit/SoundPlayer.js` だけ（押せるボタン・`Space` の動き・行と中央の表示の規則は `js/sound/edit/SoundPlayRules.js`）
 *   エンジンに渡す名前と、今どの音がロードされているか → `js/sound/edit/SoundLoader.js` だけ
-*   `.chip.json` の種類と誤りの結果（ページを開いている間だけの控え）と、調べる順 → `js/sound/edit/SoundChipInspector.js` だけ
+*   `.chip.json` の種類と誤りの結果と、調べる順 → `js/sound/edit/SoundChipInspector.js` だけ
 *   音量の値の決まり → `js/sound/core/SoundVolumeRules.js` だけ（今の値は `js/sound/core/SoundVolumeSettings.js`、保存先は `js/sound/io/SoundVolumeStorage.js`）
 *   ファイル操作の処理中（書き出し・読み込みの間の `busy`） → `js/common/edit/CanvasFileOperations.js` の処理中だけ（キャラクターの書き出しは `runExclusiveTask` で同じ処理中を使う。音の読み込み・削除も `runExclusiveTask` で同じ処理中を使う。`CharacterFileOperations` の処理中は、キャラクターの側の合成後の `busy` に足すだけ）
 *   保存データをすべて消す手順 → `js/common/edit/SavedDataEraser.js` だけ
@@ -241,7 +241,7 @@ tools/                 -> js/common/io/      出元だけ: check-ozve  先だけ
 * **エンジン（OZ Engine）との約束**：エンジンのリポジトリは `D:\ozlab\ozengine-web`。エンジン側の約束は本資料で確かめず、約束として書く。
     *   **書き出し形式の定義**：定義は `js/common/io/SpriteSerializer.js`・`js/common/io/CodeExporter.js`（キャラクターファイルは `js/character/io/CharacterModuleExporter.js`）が正。エンジンの `oz/ENGINE_API.md` 23章「スプライトJS」は、形式を書き写さず、これを参照する。
     *   **エンジンの機体**：`assets/sprites/ship.js` は本アプリの書き出しで、エンジン側では手で編集しない。直すときは、本アプリの「開く」（`js/common/edit/CanvasFileOperations.js` の `openFile`）で開いて編集し、書き出し直した JS を連絡票を添えてエンジンへ渡す。
-    *   **音のエンジンの写し**（`oz/`）：使うのは `oz/sound.js` だけ。使い方は `oz/ENGINE_API.md` の20章・21章・28章、導入と更新は `oz/SETUP.md` の9章。足りない機能・書かれたとおりに動かない所は、OZ Engine のリポジトリの連絡票で伝える（手順は `PROJECT_CONSTITUTION.md` 3章）。
+    *   **音のエンジンの写し**（`oz/`）：使い方は `oz/ENGINE_API.md` の20章・21章・28章、導入と更新は `oz/SETUP.md` の9章。足りない機能・書かれたとおりに動かない所は、OZ Engine のリポジトリの連絡票で伝える（手順は `PROJECT_CONSTITUTION.md` 3章）。
 * **用語の使い分け**：次を混ぜない。
     *   **アンカー**：2つの意味があり、混ぜない。パスの点（`BezierHandle` の `isSmoothAnchor`、`PathVertexEditor`・`InputTracker` の `retractAnchorAt` など、図形の頂点）と、キャラクターのアンカー（キャラクターの中身の名前付きの点。識別子は `CharacterAnchor`・`characterAnchor`・`CHARACTER_ANCHOR`・`character-anchor` を含む。例外は中身のキー `anchors`（`CharacterDocument.anchors`））。一覧の `Shift` の起点 `ListSelectionRules` の `anchorId` と `CharacterPartSelection` の `getAnchorId`・`setAnchorId` は、そのどちらでもない選択の起点。
     *   **スナップ**：座標・移動量の丸め。識別子は `UnitSnap`・`unitSnap`・`unit-snap`・`UNIT_SNAP` を含み、丸めの関数は `round…ToUnit`。
