@@ -295,11 +295,11 @@ describe('CanvasFileOperations.importDrop: キャラクター', () => {
         }],
     });
 
-    it('isCharacterMode は true だけが真で、options が無ければ偽', async () => {
-        for (const [options, expected] of [[{ isCharacterMode: true }, true], [{ isCharacterMode: false }, false], [{ isCharacterMode: 'true' }, false], [undefined, false], [{}, false]]) {
+    it('skipsImages は true だけが真で、options が無ければ偽', async () => {
+        for (const [options, expected] of [[{ skipsImages: true }, true], [{ skipsImages: false }, false], [{ skipsImages: 'true' }, false], [undefined, false], [{}, false]]) {
             const h = createHarness();
             await h.ops.importDrop({ files: [], folders: [] }, false, options);
-            assert.equal(h.runCalls[0].isCharacterMode, expected);
+            assert.equal(h.runCalls[0].skipsImages, expected);
         }
     });
 

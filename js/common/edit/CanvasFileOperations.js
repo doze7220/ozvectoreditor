@@ -143,7 +143,7 @@ import { FileContentReader } from '../io/FileContentReader.js';
  * ■ ドロップの読み込み（`importDrop`。非同期。落としたファイル・フォルダ）
  *   1. 受理：開始時点の`getState()`（合成後）の`loading`・`busy`が偽。不受理なら何も変えず`false`。
  *   2. `#isProcessing`を真・通知を消して通知（処理中は`busy`が真になり、メニューのファイルの項目・パレットの操作が押せない。キャンバスの編集は止めない）。開始時点の`openCanvasId`を記憶する。
- *   3. 手順は注入の`dropImporter.run({ captured, shiftKey, isCharacterMode, readFile, importItems })`に任せ、`true`。`shiftKey`・`isCharacterMode`（第3引数`options`）は`true`だけが真。
+ *   3. 手順は注入の`dropImporter.run({ captured, shiftKey, skipsImages, readFile, importItems })`に任せ、`true`。`shiftKey`・`skipsImages`（第3引数`options`）は`true`だけが真。
  *      `readFile`は読み取り＋判定（`#readForDrop`。`openFile`・`importFile`と同じ`#readResult`・`#classifyRead`。中身がキャラクターファイルなら作らず、読んだ中身を`kind: 'character'`（新しい版は`'newerCharacter'`）で手順へ返す）、
  *      `importItems`は図形の追加（`#insertItems`。`importFile`と同じ関数。同一性の確認は開始時点のキャンバスで行う）。型は`CanvasDropImporter.js`の`DropReadOutcome`・`DropInsertOutcome`。
  *   4. 例外・rejectは`console.warn`して`false`（知らせ欄は使わない。ドロップの知らせは一覧の小窓）。
@@ -672,7 +672,7 @@ export class CanvasFileOperations {
      * 手順は注入の`dropImporter.run`に任せる（本クラスのJSDocの「■ ドロップの読み込み」を参照）。例外・rejectは`console.warn`して`false`。
      * @param {import('../io/DroppedItemReader.js').CapturedDrop} captured `drop`のイベントの中で取り出した落とした物（不透明に扱い、手順へ渡すのみ）
      * @param {boolean} shiftKey `Shift`を押して落としたか（`true`だけが真。手順へ`true`・`false`で渡す）
-     * @param {{isCharacterMode?: boolean}} [options] `isCharacterMode`：キャラクターエディタで落としたか（`true`だけが真。手順へ`true`・`false`で渡す）
+     * @param {{skipsImages?: boolean}} [options] `skipsImages`：画像を下絵にしないか（`true`だけが真。手順へ`true`・`false`で渡す）
      * @returns {Promise<boolean>} 手順を最後まで実行したか（不受理・例外は`false`）
      */
     async importDrop(captured, shiftKey, options = {}) {
@@ -689,7 +689,7 @@ export class CanvasFileOperations {
             await this.#dropImporter.run({
                 captured,
                 shiftKey: shiftKey === true,
-                isCharacterMode: options?.isCharacterMode === true,
+                skipsImages: options?.skipsImages === true,
                 readFile: (file) => this.#readForDrop(file),
                 importItems: (items) => this.#insertItems(items, startCanvasId)
             });

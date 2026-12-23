@@ -180,7 +180,7 @@ function walkFolder(context, folder, path, parentFolderIndex) {
  * `canManage` が偽のとき、フォルダの手順は出さず、フォルダの中の `.js` は `report.unavailable`（`Shift` のバラのファイルのインポートは働く）。
  * フォルダの中の `file` が `null` の `.js` と、`incomplete` のフォルダ（`path/`）は `report.unreadable`。
  * 名前の見分けと画像の判定は引数で受け取る（`io/`・`core/` を import しない）。
- * `isCharacterMode` が真（キャラクターエディタ）のときは、バラの画像を全部 `report.characterModeImages` に入れ（`underlayFile` は `null`）、ほかは同じ。
+ * `skipsImages` が真（キャラクターエディタ）のときは、バラの画像を全部 `report.characterModeImages` に入れ（`underlayFile` は `null`）、ほかは同じ。
  * `shiftKey` は渡された値のまま使う（`Shift` の意味は `core/FileDropRules` が決め、キャラクターエディタでは偽が来る）。
  * 読む順の決まり（キャラクターの段）：`canvas` の手順のファイルのうち、読んで中身がキャラクターファイルと分かった物は、
  * その場では読み込まず、全部の手順（キャンバスの読み込み）の後で、手順の順に読む。
@@ -194,7 +194,7 @@ function walkFolder(context, folder, path, parentFolderIndex) {
  * @param {function(Object): boolean} params.isImageFile 画像かの判定（core/UnderlayTransferRules の `isImageFile`）
  * @param {function(string): boolean} params.isOpenableFileName 開く・インポートで読む名前かの判定（io/DocumentFileIO）
  * @param {function(string): boolean} params.isSpriteModuleFileName スプライトのJSの名前かの判定（io/DocumentFileIO）
- * @param {boolean} [params.isCharacterMode] キャラクターエディタのドロップか（既定は偽。真のときだけ画像を下絵にしない）
+ * @param {boolean} [params.skipsImages] 画像を下絵にしないか（既定は偽）
  * @returns {DropPlan} 手順・下絵にする1枚・読む前に決まる報告
  */
 export function planDropImport({
@@ -206,7 +206,7 @@ export function planDropImport({
     isImageFile,
     isOpenableFileName,
     isSpriteModuleFileName,
-    isCharacterMode = false
+    skipsImages = false
 }) {
     const steps = [];
     const report = createEmptyDropReport();
@@ -225,7 +225,7 @@ export function planDropImport({
     for (const file of sortByName(files, getFileName)) {
         const name = getFileName(file);
         if (isImageFile(file)) {
-            if (isCharacterMode === true) {
+            if (skipsImages === true) {
                 report.characterModeImages.push(name);
             } else if (underlayFile === null) {
                 underlayFile = file;

@@ -61,7 +61,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 今のモード（ベクターエディタ／キャラクターエディタ）。今のモードの持ち主はEditorModeState（core/）、覚える先はEditorModeStorage（io/）。
     // 最後に使っていたモードで始める：保存先の値を読み（loadの中でresolveStoredEditorMode）、その値を初めの値にしてEditorModeStateを作る。
     // 初めの値では通知が来ないので、起動しただけでは書かない（モードが変わったときだけeditorModeStorage.saveを呼ぶ）。
-    // inputTrackerの第7引数・UnderlayWiring・FileDropWiringの`isCharacterMode`・`isEditorActive`の照会が参照するため、InputTrackerを作るcreateVectorEditorより前に生成する（UnitSnapSettingsと同じ理由）。
+    // inputTrackerの第7引数・UnderlayWiringの`isEditorActive`の照会・FileDropWiringの`getEditorMode`の照会が参照するため、InputTrackerを作るcreateVectorEditorより前に生成する（UnitSnapSettingsと同じ理由）。
     // 画面へ出す（bodyの属性data-editor-mode・ボタンの文字・document.title）のは、生成の最後のEditorModeWiring。
     const editorModeStorage = new EditorModeStorage();
     const editorModeState = new EditorModeState(editorModeStorage.load());
@@ -240,13 +240,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // ファイル・フォルダのドロップ（開く・インポート・下絵）の配線
     // ドロップの読み込みの受け口はFileDropWiring（wiring/）、手順はCanvasDropImporter（edit/。上で生成）、受理と処理中はCanvasFileOperationsが持つ。ここは生成と注入のみを行う。
-    // ファイル・フォルダのドロップは両方のモードで受け付け、キャラクターエディタでは画像を下絵にせず（isCharacterMode）、キャラクターファイルとキャンバスのファイルを読む。
+    // ファイル・フォルダのドロップは両方のモードで受け付け、キャラクターエディタでは画像を下絵にせず（skipsImages）、キャラクターファイルとキャンバスのファイルを読む。動作の値はcore/FileDropRulesがモードから決め、ここは行き先へ渡すだけ。
     new FileDropWiring({
         band: new FileDropBand(document.getElementById('file-drop-band')),
         getFileState: () => canvasFileOperations.getState(),
         captureDrop: (transfer) => captureDroppedItems(transfer),
-        onDrop: (captured, shiftKey, isCharacterMode) => { void canvasFileOperations.importDrop(captured, shiftKey, { isCharacterMode }); },
-        isCharacterMode: () => editorModeState.isCharacter()
+        onDrop: (captured, dropMode) => { void canvasFileOperations.importDrop(captured, dropMode === 'import', { skipsImages: dropMode === 'character' }); },
+        getEditorMode: () => editorModeState.getMode()
     });
 
     // ベクターエディタの2段目（実体は`vector/VectorEditorSetup`）。キャンバスの一覧・下絵の貼り付け・ツール・オプションバー・図形の一覧・右の列・キー・メニューを作る。

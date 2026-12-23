@@ -194,6 +194,7 @@
 *   3章「自動テスト」の「`globalThis`・`window`」の行：代入してよい例外の列挙と件数（今は6ファイル）に、`globalThis` に仮の値（`document` など）を置く新しいテストを足す。候補は `test/common/palette/EditorModeMenu.test.js`（タスク2）・`test/sound/palette/SoundPalette.test.js`・`test/sound/palette/SoundDetailView.test.js`（タスク8）で、実際に置いたファイルだけを足し、件数もそれに合わせる。
 *   2章に足す行の案（タスク2）：モードの一覧の中身と、開いている間のキーの扱いの判定 → `js/common/core/EditorModeRules.js` だけ（`listEditorModeItems`・`resolveModeMenuKey`）。一覧のDOMと開閉 → `js/common/palette/EditorModeMenu.js`。
 *   3章「`globalThis`・`window`」の行（タスク2）：`test/common/palette/EditorModeMenu.test.js` を置いた（例外に足す）。
+*   2章「落とした物の見分けと読む順」の行（タスク3）：ドロップの動作（モードと `Shift` から決まる値。知らないモードは受け付けない）の持ち主が `js/common/core/FileDropRules.js` であることは、上の行の直しと合わせて確かめる。
 *   （各タスクで影響が判明したら、ここへ追記する）
 
 ## 3. タスクリスト
@@ -247,7 +248,7 @@
         *   `EditorModeWiring`：`#handleClick` を `blur()` → 開閉に替え、選ばれたら閉じて `switchTo(mode)`。`#sync` で `render` を呼ぶ。`switchTo` の手順・`leaveHandlers`・`titleSources` の検査は変えない。
         *   この時点で一覧に並ぶのは2つ（サウンドはまだ出ない）。
         *   テスト：表示名・一覧の中身と順・知らない値・受理（並びのどれか1つだけ真でも偽になる。空の並び・欠けた状態）・キーの判定（`Esc`・IME の変換中の `Esc` は閉じない・`Alt`・`F5`・`Ctrl`＋`R`・`Ctrl`＋`V`・`Tab`・文字）。`EditorModeMenu.test.js` で `globalThis` に仮の値を置いたかを、詳細作業内容に書く。
-*   [ ] タスク3: ドロップとキーの表を、モードの値で決まる形に直す
+*   [x] タスク3: ドロップとキーの表を、モードの値で決まる形に直す
     *   **監査** : あり（ファイルをまたぐ受け渡しの変更）
     *   **対象ファイル** :
         *   `./js/common/core/FileDropRules.js`・`./js/common/wiring/FileDropWiring.js`・`./js/common/edit/CanvasFileOperations.js`・`./js/common/edit/CanvasDropImporter.js`・`./js/common/edit/CanvasDropRules.js`・`./js/common/core/KeyboardShortcuts.js`・`./js/main.js` : 更新
@@ -425,7 +426,14 @@
 
 ### タスク3: ドロップとキーの表を、モードの値で決まる形に直す
 *   **作業内容** :
-    *   （未着手）
+    *   `FileDropRules`：`resolveFileDropMode(shiftKey, editorMode)` にした。ベクターは `'open'`／`'import'`、キャラクターは `'character'`、知らない値（省略を含む）は `null`。`EditorModeRules` の `EDITOR_MODE` を import し、責務定義を合わせた。
+    *   `FileDropWiring`：`getEditorMode`（省くとベクターエディタ）を受け、`onDrop(captured, dropMode)` を呼ぶ。帯と `drop` は `resolveAcceptedMode` の同じ結果を使い、`null` なら帯を隠し、取り出さない。`preventDefault`・`dropEffect` は変えていない。
+    *   `js/main.js`：`onDrop` が `dropMode` から `importDrop(captured, dropMode === 'import', { skipsImages: dropMode === 'character' })` を呼ぶ。コメント2か所を直した。
+    *   `CanvasFileOperations`・`CanvasDropImporter`・`CanvasDropRules`：`isCharacterMode` を `skipsImages` に直した（JSDoc を含む）。
+    *   `KeyboardShortcuts`：`BOTH_MODES` を `CANVAS_EDITOR_MODES` にした。働くモードは変えていない。
+    *   `EditorModeRules`：足す手順の3のキーの行と、9のドロップの行だけを直した。
+    *   テスト：4ファイルを引数の形だけ直した。`FileDropRules.test.js` の「省略・true 以外は今までと同じ」の項は、引数が真偽でなくなったので、知らないモードが `null` の項に置き換えた（`open`・`import` の期待値はベクターの項に残る）。
+    *   `node --test` は8176件すべて合格、`node tools/check-rules.js` は終了コード0。`js/`・`test/` の `BOTH_MODES` は0件、`isCharacterMode` は `CanvasArtCache.handleModeChange` の引数だけ（ドロップとは別の物で、対象外）。ブラウザでの操作は確かめていない。
 
 ### タスク4: 音の規則（見分け・一覧・読む順・覚え書き）を作る
 *   **作業内容** :
@@ -492,3 +500,5 @@
     *   プロジェクトの削除・全消去の確認の文と、音が消えること。
 *   **モードの一覧と小窓の重なり（タスク2）**：一覧を開いている間にファイルを落とすと、読み込みの結果の小窓などが一覧の上に開く。同じ `document` の capture の購読は互いに止まらないので、このとき `Enter` は一覧の側が止め（［OK］は押せばよい）、`Escape` は両方を閉じる。
 *   **目視で確かめてほしい所（タスク2）**：一覧がボタンの左端の下に出ること、ボタンの `▾` の間隔、今のモードの ✓、一覧が定規・左のツールバーより手前に出ること。
+*   **足す手順の JSDoc の前書き（タスク3）**：`EDITOR_MODE` の JSDoc から【要書き直し】の印の付いた行は無くなったが、前書きの「【要書き直し】は…」の1行は残っている。タスク13の見直しで消す。
+*   **目視で確かめてほしい所（タスク3）**：2つのモードで、引いている間の帯の文言（ベクターは `Shift` で切り替わる）と、落としたときの動き（キャラクターでは画像が下絵にならない）が変わらないこと。`FileDropWiring` にはテストが無い。

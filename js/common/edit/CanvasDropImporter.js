@@ -24,7 +24,7 @@ import {
  * @typedef {Object} DropRequest
  * @property {import('../io/DroppedItemReader.js').CapturedDrop} captured `drop` のイベントの中で取り出した落とした物
  * @property {boolean} shiftKey `Shift` を押して落としたか（`true` のときだけインポート）
- * @property {boolean} [isCharacterMode] キャラクターエディタで落としたか（`true` だけが真。画像を下絵にしない。`planDropImport` へそのまま渡す）
+ * @property {boolean} [skipsImages] 画像を下絵にしないか（`true` だけが真。`planDropImport` へそのまま渡す）
  * @property {function(Object): Promise<DropReadOutcome>} readFile ファイル1つの読み取り＋判定（reject しない。CanvasFileOperations が渡す）
  * @property {function(Array): DropInsertOutcome} importItems 読めた図形を今のキャンバスへ足す（同期。CanvasFileOperations が渡す）
  */
@@ -131,7 +131,7 @@ export class CanvasDropImporter {
      * @param {DropRequest} request 落とした物・`Shift` の有無・読み取りとインポートの関数
      * @returns {Promise<(import('./CanvasDropRules.js').DropReport|null)>} 一覧の報告。数の確認で「いいえ」なら null
      */
-    async run({ captured, shiftKey, isCharacterMode, readFile, importItems }) {
+    async run({ captured, shiftKey, skipsImages, readFile, importItems }) {
         const files = Array.isArray(captured?.files) ? captured.files : [];
         const capturedFolders = Array.isArray(captured?.folders) ? captured.folders : [];
         const isImport = shiftKey === true;
@@ -160,7 +160,7 @@ export class CanvasDropImporter {
             isImageFile: this.isImageFile,
             isOpenableFileName: (name) => this.fileIO.isOpenableFileName(name),
             isSpriteModuleFileName: (name) => this.fileIO.isSpriteModuleFileName(name),
-            isCharacterMode: isCharacterMode === true
+            skipsImages: skipsImages === true
         });
         const report = plan.report;
 

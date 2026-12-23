@@ -179,10 +179,10 @@ function makeHarness(options = {}) {
     };
     return {
         calls,
-        run: ({ files = [], folders = [] }, shiftKey = false, isCharacterMode = false) => importer.run({
+        run: ({ files = [], folders = [] }, shiftKey = false, skipsImages = false) => importer.run({
             captured: { files, folders: folders.map((item) => ({ name: item.name, folder: item })) },
             shiftKey,
-            isCharacterMode,
+            skipsImages,
             readFile,
             importItems
         })

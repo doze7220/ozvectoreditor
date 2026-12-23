@@ -226,10 +226,10 @@ test('createEmptyDropReport: 新しい5つの区分を持つ', () => {
     }
 });
 
-test('planDropImport: isCharacterMode は画像を全部 characterModeImages へ・下絵なし・開ける名前は canvas', () => {
+test('planDropImport: skipsImages は画像を全部 characterModeImages へ・下絵なし・開ける名前は canvas', () => {
     const p = plan({
         files: [file('b.png', 'image/png'), file('a.png', 'image/png'), file('x.js')],
-        isCharacterMode: true
+        skipsImages: true
     });
     assert.equal(p.underlayFile, null);
     assert.deepEqual(p.report.characterModeImages, ['a.png', 'b.png']);

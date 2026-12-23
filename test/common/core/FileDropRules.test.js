@@ -3,6 +3,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { EDITOR_MODE } from '../../../js/common/core/EditorModeRules.js';
 import { acceptsFileDrop, resolveFileDropMode } from '../../../js/common/core/FileDropRules.js';
 
 test('acceptsFileDrop: loading・busy・小窓が開いている間は偽', () => {
@@ -28,21 +29,21 @@ test('acceptsFileDrop: isDialogOpen が true 以外なら開いていないも�
 });
 
 test('resolveFileDropMode: true だけ import、それ以外は open', () => {
-    assert.equal(resolveFileDropMode(true), 'import');
-    assert.equal(resolveFileDropMode(false), 'open');
-    assert.equal(resolveFileDropMode(undefined), 'open');
-    assert.equal(resolveFileDropMode(1), 'open');
+    assert.equal(resolveFileDropMode(true, EDITOR_MODE.VECTOR), 'import');
+    assert.equal(resolveFileDropMode(false, EDITOR_MODE.VECTOR), 'open');
+    assert.equal(resolveFileDropMode(undefined, EDITOR_MODE.VECTOR), 'open');
+    assert.equal(resolveFileDropMode(1, EDITOR_MODE.VECTOR), 'open');
 });
 
-test('resolveFileDropMode: isCharacterMode が true なら Shift によらず character', () => {
-    assert.equal(resolveFileDropMode(true, true), 'character');
-    assert.equal(resolveFileDropMode(false, true), 'character');
-    assert.equal(resolveFileDropMode(undefined, true), 'character');
+test('resolveFileDropMode: キャラクターエディタは Shift によらず character', () => {
+    assert.equal(resolveFileDropMode(true, EDITOR_MODE.CHARACTER), 'character');
+    assert.equal(resolveFileDropMode(false, EDITOR_MODE.CHARACTER), 'character');
+    assert.equal(resolveFileDropMode(undefined, EDITOR_MODE.CHARACTER), 'character');
 });
 
-test('resolveFileDropMode: isCharacterMode の省略・true 以外は今までと同じ', () => {
-    assert.equal(resolveFileDropMode(true, false), 'import');
-    assert.equal(resolveFileDropMode(false, undefined), 'open');
-    assert.equal(resolveFileDropMode(true, 1), 'import');
-    assert.equal(resolveFileDropMode(false, 'true'), 'open');
+test('resolveFileDropMode: 知らないモードは null', () => {
+    for (const mode of [undefined, null, '', 'unknown', true, false]) {
+        assert.equal(resolveFileDropMode(true, mode), null);
+        assert.equal(resolveFileDropMode(false, mode), null);
+    }
 });

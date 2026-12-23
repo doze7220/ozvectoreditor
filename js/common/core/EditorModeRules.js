@@ -31,7 +31,7 @@
  *        `leaveHandlers`・`titleSources`は`EDITOR_MODE`の全部の値の分が要る（欠けると起動時に`Error`）。
  *      - `index.html`の画面の出し分け：要素に付ける属性の選び方は、CSSの塊「モードごとの出し分け」の直前のコメント。
  *        その塊の2つのルールに、足すモードのセレクタを1つずつ足す。共用の要素のうちそのエディタでも出す物は、属性の値にモードの値を足す。
- *      - キー：`KeyboardShortcuts`の`SHORTCUT_BINDINGS`のエントリの`modes`（決まりはその表のJSDoc）。【要書き直し】`BOTH_MODES`（2つのモードの並びで、「全部のモード」の意味で使っている）。
+ *      - キー：`KeyboardShortcuts`の`SHORTCUT_BINDINGS`のエントリの`modes`（決まりはその表のJSDoc）。`CANVAS_EDITOR_MODES`はキャンバスを持つエディタのモードの並び（足すエディタがキャンバスを持つときだけ1件足す）。
  *        そのエディタだけのツールの値は、`InputModes`の`CharacterOperationMode`と同じ形で足す。
  *        組み立てのファイルで、`mode`と`isActive`を渡して`KeyboardShortcuts`をもう1つ作る。
  *      - 入力の部品（`CharacterInputTracker`など）にも`isActive`を渡し、ほかのモードの間は働かせない。
@@ -64,8 +64,7 @@
  *        そのパネルの文の表の手本は`CharacterPalette`の`FILE_NOTICE_MESSAGES`。
  *      - 開く・プロジェクトのzipに新しい種類の知らせを足すときは、各エディタの写す種類（手本は`COPIED_OPEN_NOTICE_KINDS`・`#copyZipNotice`）と、`CanvasPalette`と各エディタの文の表の両方に足す。
  *   9. ファイルのドロップ
- *      - 【要書き直し】モードを「キャラクターエディタか」の真偽（`isCharacterMode`）で渡している所：`js/main.js`の`FileDropWiring`の生成、`FileDropWiring`、`FileDropRules`の`resolveFileDropMode`、
- *        `CanvasFileOperations`の`importDrop`、`CanvasDropImporter`の`run`、`CanvasDropRules`の`planDropImport`。
+ *      - モードごとの動作の値は`FileDropRules`の`resolveFileDropMode`に1件足し（足さないモードは`null`で、ドロップを受け付けない）、その値の行き先を`js/main.js`の`FileDropWiring`の生成の`onDrop`に足す。
  *      - そのモードの文：引いている間の帯は`FileDropBand`の`BAND_TEXTS`・`show`、読まなかった物の一覧は`DropReportDialog`の見出しの表（今は`characterModeImages`）。
  *   10. 検査の表
  *      - `PROJECT_ARCHITECTURE.md`の`import-rules`の表に行を足す：`js/main.js`から組み立てのファイルへの行（`先だけ:`）、組み立てのファイルから自分の役割のフォルダと`js/common/`への行（出元はフォルダではなくファイルで書く。例：`js/vector/VectorEditorSetup.js -> …`）、

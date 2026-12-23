@@ -159,10 +159,10 @@ const NUDGE_DIRECTIONS = Object.freeze([
 ]);
 
 /**
- * 両方のエディタのモード（ベクターエディタ・キャラクターエディタ）で働くエントリの`modes`の値。本ファイル内でのみ用いる（exportしない）。
+ * キャンバスを持つエディタのモード（ベクターエディタ・キャラクターエディタ）の並び。その両方で働くエントリの`modes`の値。本ファイル内でのみ用いる（exportしない）。
  * @type {ReadonlyArray<string>}
  */
-const BOTH_MODES = Object.freeze([EDITOR_MODE.VECTOR, EDITOR_MODE.CHARACTER]);
+const CANVAS_EDITOR_MODES = Object.freeze([EDITOR_MODE.VECTOR, EDITOR_MODE.CHARACTER]);
 
 /**
  * 対応表のエントリが、そのモードで働くかを返す（`modes`を省いたエントリはベクターエディタだけ。この判定はここ1か所）。
@@ -183,7 +183,7 @@ function worksInMode(binding, mode) {
  * ・新しいショートカットはエントリの追加（＋必要なら注入コールバックの追加）で対応する。
  * ・モードごとのキー：表は1つのまま、エントリの`modes`（働くエディタのモードの並び。EDITOR_MODEの値）で働くモードを決める。省くとベクターエディタだけ。
  *   KeyboardShortcutsは第3引数の`mode`（省くとベクターエディタ）のエントリだけを使い、注入コールバックの有無の検査もその範囲で行う。
- *   キャラクターエディタでもそのキーを働かせるには、エントリに`modes: BOTH_MODES`を足す（両方で働く）。キャラクターエディタだけのキーは`modes: [EDITOR_MODE.CHARACTER]`のエントリを足す。
+ *   キャラクターエディタでもそのキーを働かせるには、エントリに`modes: CANVAS_EDITOR_MODES`を足す（両方で働く）。キャラクターエディタだけのキーは`modes: [EDITOR_MODE.CHARACTER]`のエントリを足す。
  *   キャラクターエディタのメニューの項目のキー（core/CharacterMenuItemRulesの項目の元のキー）は、テスト（MenuItemRules.test.js）が`modes`にCHARACTERを持つエントリと突き合わせる。
  * ・修飾キー規則：Shiftはshiftプロパティの3値（ShiftRule）で指定する。通常はFORBIDDEN、拡大・縮小のみANY、
  *   やり直しのCtrl+Shift+Zと同じ位置に貼り付けのCtrl+Shift+V、フォルダの解除のCtrl+Shift+G、10px微調整のShift+矢印キー（4つ）、反転のShift+H・Shift+VのみREQUIRED。
@@ -217,9 +217,9 @@ function worksInMode(binding, mode) {
  * @type {ReadonlyArray<Readonly<ShortcutBinding>>}
  */
 const SHORTCUT_BINDINGS = Object.freeze([
-    { codes: ['KeyV'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: BOTH_MODES, action: 'setMode', arg: OperationMode.SELECT },
+    { codes: ['KeyV'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: CANVAS_EDITOR_MODES, action: 'setMode', arg: OperationMode.SELECT },
     { codes: ['KeyP'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'selectPenFamilyTool' },
-    { codes: ['KeyH'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: BOTH_MODES, action: 'setMode', arg: OperationMode.PAN },
+    { codes: ['KeyH'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: CANVAS_EDITOR_MODES, action: 'setMode', arg: OperationMode.PAN },
     { codes: ['KeyA'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'setMode', arg: OperationMode.VERTEX },
     { codes: ['KeyA'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: [EDITOR_MODE.CHARACTER], action: 'setMode', arg: CharacterOperationMode.CHARACTER_ANCHOR },
     { codes: ['KeyG'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'setMode', arg: OperationMode.GRADIENT },
@@ -232,43 +232,43 @@ const SHORTCUT_BINDINGS = Object.freeze([
         action: 'setShapeType',
         arg: type,
     })),
-    { codes: ['Digit0', 'Numpad0'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: BOTH_MODES, action: 'resetView' },
-    { codes: ['Equal', 'Semicolon', 'NumpadAdd'], ctrl: true, shift: ShiftRule.ANY, repeatable: true, modes: BOTH_MODES, action: 'zoomStep', arg: 1 },
-    { codes: ['Minus', 'NumpadSubtract'], ctrl: true, shift: ShiftRule.ANY, repeatable: true, modes: BOTH_MODES, action: 'zoomStep', arg: -1 },
-    { codes: ['Escape'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: BOTH_MODES, action: 'cancel' },
-    { codes: ['KeyA'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: BOTH_MODES, action: 'selectAll' },
-    { codes: ['Delete', 'Backspace'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: BOTH_MODES, action: 'deleteSelection' },
+    { codes: ['Digit0', 'Numpad0'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: CANVAS_EDITOR_MODES, action: 'resetView' },
+    { codes: ['Equal', 'Semicolon', 'NumpadAdd'], ctrl: true, shift: ShiftRule.ANY, repeatable: true, modes: CANVAS_EDITOR_MODES, action: 'zoomStep', arg: 1 },
+    { codes: ['Minus', 'NumpadSubtract'], ctrl: true, shift: ShiftRule.ANY, repeatable: true, modes: CANVAS_EDITOR_MODES, action: 'zoomStep', arg: -1 },
+    { codes: ['Escape'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: CANVAS_EDITOR_MODES, action: 'cancel' },
+    { codes: ['KeyA'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: CANVAS_EDITOR_MODES, action: 'selectAll' },
+    { codes: ['Delete', 'Backspace'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: CANVAS_EDITOR_MODES, action: 'deleteSelection' },
     // 選択中の線の結合。キーリピートでは実行しない
     { codes: ['KeyJ'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'join' },
     // 重なり順の変更。前へ・後ろへは押しっぱなしで連続実行できるようrepeatable: true、最前面へ・最背面へは繰り返さない。
     // actionを4つに分けるのはcore/がedit/の操作の値（ShapeOrderOperation）を知らないため（wiring/VectorShortcutActionsがperformShapeOrderへつなぐ）
-    { codes: ['Home'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: BOTH_MODES, action: 'bringToFront' },
-    { codes: ['PageUp'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: true, modes: BOTH_MODES, action: 'bringForward' },
-    { codes: ['PageDown'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: true, modes: BOTH_MODES, action: 'sendBackward' },
-    { codes: ['End'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: BOTH_MODES, action: 'sendToBack' },
+    { codes: ['Home'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: CANVAS_EDITOR_MODES, action: 'bringToFront' },
+    { codes: ['PageUp'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: true, modes: CANVAS_EDITOR_MODES, action: 'bringForward' },
+    { codes: ['PageDown'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: true, modes: CANVAS_EDITOR_MODES, action: 'sendBackward' },
+    { codes: ['End'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: CANVAS_EDITOR_MODES, action: 'sendToBack' },
     // 取り消し・やり直し（押しっぱなしで連続実行できるようrepeatable: true）
-    { codes: ['KeyZ'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: true, modes: BOTH_MODES, action: 'undo' },
-    { codes: ['KeyZ'], ctrl: true, shift: ShiftRule.REQUIRED, repeatable: true, modes: BOTH_MODES, action: 'redo' },
-    { codes: ['KeyY'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: true, modes: BOTH_MODES, action: 'redo' },
+    { codes: ['KeyZ'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: true, modes: CANVAS_EDITOR_MODES, action: 'undo' },
+    { codes: ['KeyZ'], ctrl: true, shift: ShiftRule.REQUIRED, repeatable: true, modes: CANVAS_EDITOR_MODES, action: 'redo' },
+    { codes: ['KeyY'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: true, modes: CANVAS_EDITOR_MODES, action: 'redo' },
     // コピー・切り取り（キーリピートでは実行しない）・貼り付け・複製（押しっぱなしで連続実行できるようrepeatable: true）
     { codes: ['KeyC'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'copy' },
     { codes: ['KeyX'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'cut' },
     { codes: ['KeyV'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: true, action: 'paste' },
-    { codes: ['KeyD'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: true, modes: BOTH_MODES, action: 'duplicate' },
+    { codes: ['KeyD'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: true, modes: CANVAS_EDITOR_MODES, action: 'duplicate' },
     // 同じ位置に貼り付け（Ctrl+Shift+V。Ctrl+V（FORBIDDEN）と排他的）・選択の反転（Ctrl+I）。キーリピートでは実行しない
     { codes: ['KeyV'], ctrl: true, shift: ShiftRule.REQUIRED, repeatable: false, action: 'pasteInPlace' },
-    { codes: ['KeyI'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: BOTH_MODES, action: 'invertSelection' },
+    { codes: ['KeyI'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: CANVAS_EDITOR_MODES, action: 'invertSelection' },
     // フォルダにまとめる（Ctrl+G）・フォルダの解除（Ctrl+Shift+G。Shift規則で排他的）。キーリピートでは実行しない
     { codes: ['KeyG'], ctrl: true, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'group' },
     { codes: ['KeyG'], ctrl: true, shift: ShiftRule.REQUIRED, repeatable: false, action: 'ungroup' },
     // 表示の切り替え（アウトライン・背景の白/黒・グリッド・下絵。キーリピートでは実行しない）
     { codes: ['KeyZ'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'toggleOutline' },
-    { codes: ['KeyX'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: BOTH_MODES, action: 'toggleBackground' },
-    { codes: ['KeyC'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: BOTH_MODES, action: 'toggleGrid' },
+    { codes: ['KeyX'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: CANVAS_EDITOR_MODES, action: 'toggleBackground' },
+    { codes: ['KeyC'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: CANVAS_EDITOR_MODES, action: 'toggleGrid' },
     { codes: ['KeyL'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: [EDITOR_MODE.CHARACTER], action: 'toggleCharacterAnchorLinks' },
     { codes: ['KeyB'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'toggleUnderlay' },
     // 左のツールバー・右のパネルの列・?devの確認用ウィンドウをまとめて隠す/出す（キーリピートでは実行しない）
-    { codes: ['Tab'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: BOTH_MODES, action: 'toggleFloatWindows' },
+    { codes: ['Tab'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, modes: CANVAS_EDITOR_MODES, action: 'toggleFloatWindows' },
     // 線を黒・塗りを白にする（D。Ctrl+D（複製）とctrlの値で排他的）。キーリピートでは実行しない
     { codes: ['KeyD'], ctrl: false, shift: ShiftRule.FORBIDDEN, repeatable: false, action: 'resetColors' },
     // スポイトの待ち受けを始める（I。Ctrl+I（選択の反転）とctrlの値で排他的）。キーリピートでは実行しない
@@ -286,14 +286,14 @@ const SHORTCUT_BINDINGS = Object.freeze([
         ctrl: false,
         shift,
         repeatable: true,
-        modes: BOTH_MODES,
+        modes: CANVAS_EDITOR_MODES,
         action: 'nudgeSelection',
         arg: Object.freeze({ dx: direction.x * step, dy: direction.y * step }),
     }))),
     // 反転（Shift+H＝横に反転、Shift+V＝縦に反転）。H（キャンバス移動）・V（選択）とはShift規則で、Ctrl+V・Ctrl+Shift+Vとはctrlの値で排他的。
     // キーリピートでは実行しない。actionを2つに分けるのはcore/がedit/の反転の軸（FLIP_AXIS）を知らないため（wiring/VectorShortcutActionsがperformFlipへつなぐ）
-    { codes: ['KeyH'], ctrl: false, shift: ShiftRule.REQUIRED, repeatable: false, modes: BOTH_MODES, action: 'flipHorizontal' },
-    { codes: ['KeyV'], ctrl: false, shift: ShiftRule.REQUIRED, repeatable: false, modes: BOTH_MODES, action: 'flipVertical' },
+    { codes: ['KeyH'], ctrl: false, shift: ShiftRule.REQUIRED, repeatable: false, modes: CANVAS_EDITOR_MODES, action: 'flipHorizontal' },
+    { codes: ['KeyV'], ctrl: false, shift: ShiftRule.REQUIRED, repeatable: false, modes: CANVAS_EDITOR_MODES, action: 'flipVertical' },
 ].map((binding) => Object.freeze(binding)));
 
 /**
