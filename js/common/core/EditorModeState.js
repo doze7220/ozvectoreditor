@@ -20,7 +20,7 @@ export class EditorModeState {
      * @param {string} [initialMode] 初めのモード。知らない値・省略はベクターエディタ
      */
     constructor(initialMode = EDITOR_MODE.VECTOR) {
-        this.#mode = initialMode === EDITOR_MODE.CHARACTER ? EDITOR_MODE.CHARACTER : EDITOR_MODE.VECTOR;
+        this.#mode = isEditorMode(initialMode) ? initialMode : EDITOR_MODE.VECTOR;
     }
 
     /**

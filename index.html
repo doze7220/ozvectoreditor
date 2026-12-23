@@ -842,6 +842,21 @@
         .toolbar.is-menu-open {
             z-index: 1000000;
         }
+        /* モードの切り替えの一覧（モードのボタンの下に開く。palette/EditorModeMenuが開閉し、項目を作る）。見た目はメニューのプルダウンの部品（.menu-dropdown・.menu-item）を使う。
+           重なり：覆い（3）はメニューバー（2）より手前（開いている間にメニューの名前・モードのボタンを押しても、覆いで閉じるだけにする）、一覧（4）は覆いより手前。
+           開いている間は.toolbar.is-mode-menu-openで上端の2行の重なりを上げる（.is-menu-openと同じ理由） */
+        #editor-mode-switch span + span {
+            margin-left: 4px;
+        }
+        #editor-mode-backdrop {
+            z-index: 3;
+        }
+        #editor-mode-menu {
+            z-index: 4;
+        }
+        .toolbar.is-mode-menu-open {
+            z-index: 1000000;
+        }
         /* 線の設定の小パネル（オプションバーのスタイルのまとまりの「線の設定」のボタンの下に開く。palette/StrokeSettingsPanelが開閉する。選択の欄の足し方はHTMLの小パネルの欄の直前のコメント）。
            塗りの設定の小パネル（palette/FillSettingsPanelが開閉する）も同じ規則を使う（下の.fill-settings…のセレクタを並べてある。見出し・欄の並びは.stroke-settings-section・-heading・-buttonsを使い回す）。
            重なり：覆い（3）はメニューバー（2）より手前（開いている間にメニューの名前を押しても覆いで閉じるだけにする）、小パネル（4）は覆いより手前。
@@ -1959,13 +1974,17 @@
     <canvas id="character-ruler-vertical" class="ruler" data-mode-only-keep-size="character"></canvas>
     <div id="ruler-corner" class="ruler" data-mode-only-keep-size="vector character"></div>
     <header id="toolbar" class="toolbar">
+        <div id="editor-mode-backdrop" class="menu-backdrop" hidden></div>
         <div id="menu-backdrop" class="menu-backdrop" hidden></div>
         <div id="character-menu-backdrop" class="menu-backdrop" hidden></div>
         <div id="stroke-settings-backdrop" class="stroke-settings-backdrop" hidden></div>
         <div id="fill-settings-backdrop" class="fill-settings-backdrop" hidden></div>
         <div class="toolbar-row">
-            <!-- モードの切り替えのボタン（両方のモードで共用。文字・押したときの切り替えは wiring/EditorModeWiring が持つ。文字の初期値は書かない）。メニュー・小パネルを開いている間は、その覆いの下になるので押せない -->
-            <div class="toolbar-group"><button type="button" id="editor-mode-switch" class="tool-btn"></button></div>
+            <!-- モードの切り替えのボタンと一覧（全部のモードで共用。文字・一覧の中身と開閉は palette/EditorModeMenu、押下と切り替えは wiring/EditorModeWiring が持つ。文字の初期値は書かない）。メニュー・小パネルを開いている間は、その覆いの下になるので押せない -->
+            <div class="toolbar-group">
+                <button type="button" id="editor-mode-switch" class="tool-btn" aria-haspopup="true" aria-expanded="false"></button>
+                <div id="editor-mode-menu" class="menu-dropdown" hidden></div>
+            </div>
             <nav id="menu-bar" class="toolbar-group menu-bar" data-mode-only="vector"></nav>
             <nav id="character-menu-bar" class="toolbar-group menu-bar" data-mode-only="character"></nav>
         </div>

@@ -1,8 +1,9 @@
 /**
- * 責務：モードの切り替えのボタン（`#editor-mode-switch`）の配線と、今のモードを画面へ出す1か所（`body`の属性`data-editor-mode`・ボタンの文字・`document.title`）を担う。
- * 切り替えの受理の判定・モードの名前と次のモード・タイトルの組み立ては`core/EditorModeRules`へ、今のモードの持ち主は`core/EditorModeState`へ委ねる。
+ * 責務：モードの切り替えのボタン（`#editor-mode-switch`）と一覧の配線と、今のモードを画面へ出す1か所（`body`の属性`data-editor-mode`・ボタンの文字・`document.title`）を担う。
+ * 受理の判定・モードの名前と一覧の中身・開いている間のキーの判定・タイトルは`core/EditorModeRules`へ、一覧のDOMは`palette/EditorModeMenu`へ、今のモードは`core/EditorModeState`へ委ねる。
  */
-import { EDITOR_MODE, getEditorModeLabel, resolveNextEditorMode, resolveDocumentTitle } from '../core/EditorModeRules.js';
+import { EDITOR_MODE, getEditorModeLabel, listEditorModeItems, resolveModeMenuKey, resolveDocumentTitle } from '../core/EditorModeRules.js';
+import { EditorModeMenu } from '../palette/EditorModeMenu.js';
 
 /**
  * モードの切り替えの配線。
@@ -10,7 +11,8 @@ import { EDITOR_MODE, getEditorModeLabel, resolveNextEditorMode, resolveDocument
  * - 生成のときに、今のモードで`body`の属性`data-editor-mode`・ボタンの文字・`document.title`を1回同期する。`EditorModeState`の初めの値はコンストラクタで受けるので通知が来ず、
  *   `onChange`だけでは、覚えていたモードがキャラクターエディタでも属性が`index.html`の初期値のままになるため。`onChange`のときと同じ同期の関数（`#sync`）を呼ぶ。
  * - `body`の属性`data-editor-mode`（値はモードの値）を書くのは本ファイルだけ。どの要素がどのモードの物かは`index.html`の`data-mode-only`・`data-mode-only-keep-size`とCSSの塊「モードごとの出し分け」が持つ。
- * - ボタンを押したとき：`blur()` の後、`switchTo(次のモード)`（切り替えの手順はここ1か所）。押せない間もボタンの見た目は変えない。
+ * - ボタンを押したとき：`blur()` の後、モードの一覧を開く（開いていれば閉じる）。一覧で選ばれたら、閉じてから`switchTo(選ばれたモード)`（切り替えの手順はここ1か所）。
+ *   切り替えられない間もボタン・項目の見た目は変えない。
  * - `switchTo(mode)`：今のモードと同じ・知らないモード・注入の`canSwitch()`が偽なら何もしない → フォーカスが残る欄があれば`document.activeElement.blur()`
  *   （隠れた欄がキーを奪わないように）→ 注入の`leaveHandlers[今のモード]()`（今のモードを離れる処理）→ `setMode(mode)`。
  * - `document.title`を書くのは本ファイルだけ。名前は`titleSources[モード] = { getName, onChange }`で受け、今のモードの名前でタイトルを組み、
@@ -32,6 +34,9 @@ export class EditorModeWiring {
 
     /** @type {HTMLElement|null} */
     #buttonElement;
+
+    /** @type {EditorModeMenu} */
+    #menu;
 
     /**
      * @param {Object} deps 注入する依存
@@ -59,6 +64,13 @@ export class EditorModeWiring {
         this.#leaveHandlers = leaveHandlers;
         this.#titleSources = titleSources;
         this.#buttonElement = document.getElementById('editor-mode-switch');
+        this.#menu = new EditorModeMenu(document.getElementById('toolbar'), {
+            onSelect: (mode) => {
+                this.#menu.close();
+                this.switchTo(mode);
+            },
+            resolveKey: resolveModeMenuKey
+        });
 
         if (this.#buttonElement) {
             this.#buttonElement.addEventListener('click', () => this.#handleClick());
@@ -101,24 +113,26 @@ export class EditorModeWiring {
     }
 
     /**
-     * ボタンが押されたときの処理（`blur()`の後、次のモードへ`switchTo`）。
+     * ボタンが押されたときの処理（`blur()`の後、モードの一覧を開く。開いていれば閉じる）。
      * @returns {void}
      */
     #handleClick() {
         this.#buttonElement.blur();
-        this.switchTo(resolveNextEditorMode(this.#editorModeState.getMode()));
+        if (this.#menu.isOpen()) {
+            this.#menu.close();
+        } else {
+            this.#menu.open();
+        }
     }
 
     /**
-     * 今のモードを画面へ出す（`body`の属性`data-editor-mode`・ボタンの文字・`document.title`）。生成のときの1回と`EditorModeState.onChange`から呼ぶ。
+     * 今のモードを画面へ出す（`body`の属性`data-editor-mode`・ボタンの文字と一覧の中身・`document.title`）。生成のときの1回と`EditorModeState.onChange`から呼ぶ。
      * @returns {void}
      */
     #sync() {
         const mode = this.#editorModeState.getMode();
         document.body.dataset.editorMode = mode;
-        if (this.#buttonElement) {
-            this.#buttonElement.textContent = getEditorModeLabel(mode);
-        }
+        this.#menu.render({ label: getEditorModeLabel(mode), items: listEditorModeItems(mode) });
         this.#syncTitle();
     }
 

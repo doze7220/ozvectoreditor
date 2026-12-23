@@ -192,6 +192,8 @@
 *   2章「落とした物の見分けと読む順」の行を、キャンバス・キャラクターの側の話と分かるように直し、ほかのモードの音の区分を足す。
 *   3章「テストを置かないもの」に `js/sound/SoundEditorSetup.js`・`js/sound/io/SoundStorage.js` を足す。
 *   3章「自動テスト」の「`globalThis`・`window`」の行：代入してよい例外の列挙と件数（今は6ファイル）に、`globalThis` に仮の値（`document` など）を置く新しいテストを足す。候補は `test/common/palette/EditorModeMenu.test.js`（タスク2）・`test/sound/palette/SoundPalette.test.js`・`test/sound/palette/SoundDetailView.test.js`（タスク8）で、実際に置いたファイルだけを足し、件数もそれに合わせる。
+*   2章に足す行の案（タスク2）：モードの一覧の中身と、開いている間のキーの扱いの判定 → `js/common/core/EditorModeRules.js` だけ（`listEditorModeItems`・`resolveModeMenuKey`）。一覧のDOMと開閉 → `js/common/palette/EditorModeMenu.js`。
+*   3章「`globalThis`・`window`」の行（タスク2）：`test/common/palette/EditorModeMenu.test.js` を置いた（例外に足す）。
 *   （各タスクで影響が判明したら、ここへ追記する）
 
 ## 3. タスクリスト
@@ -226,7 +228,7 @@
             | `header#toolbar`・`#editor-mode-switch`・`footer#status-bar`・各 `<dialog>`・`#file-drop-band` | 無し（今のまま） | ○ | ○ |
 
             （`hidden` 属性・`Tab` で隠れる決まりは、今のままそれぞれに重なる）
-*   [ ] タスク2: モードの規則を並びで持つ形に直し、モードのボタンを一覧にする
+*   [x] タスク2: モードの規則を並びで持つ形に直し、モードのボタンを一覧にする
     *   **監査** : あり（新しい部品・受理の規則の形の変更）
     *   **対象ファイル** :
         *   `./js/common/core/EditorModeRules.js` : 更新
@@ -412,7 +414,14 @@
 
 ### タスク2: モードの規則を並びで持つ形に直し、モードのボタンを一覧にする
 *   **作業内容** :
-    *   （未着手）
+    *   `EditorModeRules`：表示名の表 `EDITOR_MODE_NAMES`（ファイル内だけ）を置き、`isEditorMode`・`getEditorModeLabel`・`resolveStoredEditorMode` を表と値の並びから求める形にした。`listEditorModeItems`・`resolveModeMenuKey` を足し、`resolveNextEditorMode` を消し、`canSwitchEditorMode({ states, draggings })`（どちらも省略は空の並び）にした。責務定義と、足す手順の JSDoc の該当する行も直した（`EditorModeWiring` の行は、直す所が無くなったので消した）。
+    *   `EditorModeState`：コンストラクタを `isEditorMode` で判定する形にした。
+    *   `EditorModeMenu`（新規）：コンストラクタは `(header#toolbar, { onSelect, resolveKey })`。ボタンの文字（文字の `span` と `▾` の `span`）・一覧・覆い・`is-mode-menu-open`・ボタンの `aria-expanded` を書く。ボタンの `click` は購読せず、`EditorModeWiring` が今までどおり受けて、`blur()` の後に `open`・`close` を呼ぶ。
+    *   `EditorModeWiring`：`EditorModeMenu` を生成し、選ばれたら閉じて `switchTo(mode)`。`#sync` で `render` を呼ぶ。`switchTo`・`leaveHandlers`・`titleSources` の検査は変えていない。
+    *   `js/main.js`：`canSwitch` に渡す値の形だけ直した。
+    *   `index.html`：ボタンと同じ `.toolbar-group` に `#editor-mode-menu`（`.menu-dropdown`）を、覆い `#editor-mode-backdrop`（`.menu-backdrop`）を `header#toolbar` に置いた。CSS は覆いの重なり3・一覧4・`.toolbar.is-mode-menu-open`・`▾` の左の余白4px。新しい色は足していない。
+    *   テスト：`EditorModeRules.test.js` を直し、`test/common/palette/EditorModeMenu.test.js` を新規に作った（`globalThis` に仮の `document` を置き、`after` で戻す）。`EditorModeState.test.js` は今の内容がそのまま通るため変えていない。
+    *   `js/`・`test/` の「次のモード」「`resolveNextEditorMode`」の検索は0件。`node --test` は8176件すべて合格、`node tools/check-rules.js` は終了コード0。ブラウザでの表示と操作は確かめていない。
 
 ### タスク3: ドロップとキーの表を、モードの値で決まる形に直す
 *   **作業内容** :
@@ -473,7 +482,7 @@
 * **削除できなかった音の記録**：プロジェクトは消えて音の記録だけ消せなかったとき、その音は一番目のプロジェクトに現れる（キャラクターと同じみなし）。失わない側に倒した結果で、知らせを出す。
 * **処理中の表示**：大きいファイルを何本も読む間、ボタンは押せなくなるが、進み具合は出さない（REQに無いため）。
 * **【関係する範囲】の外で読んだ物と理由**：`js/vector/wiring/DisplayWiring.js`（`float-windows-hidden` を付ける所。音の列に当てないため）、`js/common/palette/SidePanelColumn.js`・`js/common/core/SidePanelLayoutRules.js`（パネル1枚でも動くか）、`js/common/palette/MenuBar.js`（`is-menu-open` の付け方。モードの一覧の重なりのため）、`js/common/core/AltKeyGuard.js` ほか `document` の `keydown`・`paste` を購読する所の一覧（モードの一覧を開いている間に後ろへ届くキーを調べるため）、`tools/check-rules.js`（表の書式）。`oz/` と `_log/dir/`・`_doc/` は読んでいない。
-* **出し分けのルールの詳細度（タスク1）**：新しいセレクタは `body[data-editor-mode="…"] [属性]:not([属性~="…"])` で、前の形より詳細度が高い。属性を持つ要素に `display`・`visibility` を指定するルールを足しても、隠す側が勝つ。モードを足すときは、各ルールへのセレクタの追加を忘れると、そのモードでは全部の要素が出る。
+* **出し分けのルールの詳細度（タスク1）**：新しいセレクタは `body[data-editor-mode="…"] [属性]:not([属性~="…"])` で、前の形より詳細度が高い。属性を持つ要素に `display`・`visibility` を指定するルールを足しても、IDセレクタで指定しない限り、隠す側が勝つ（出し分けのセレクタの詳細度は (0,3,1)。IDセレクタで `display`・`visibility` を指定しないこと）。モードを足すときは、各ルールへのセレクタの追加を忘れると、そのモードでは全部の要素が出る。
 * **発注者のテストプレイで確かめてほしい所**（`node --test` では確かめられない）
     *   前の版で作ったキャンバス・下絵・キャラクター・設定が、そのまま開けること。
     *   ベクターエディタ・キャラクターエディタの見た目が、モードのボタンのほか変わらないこと（タスク1の表の要素。`Tab` で隠したとき・`?dev` のときも）。
@@ -481,3 +490,5 @@
     *   サウンドで、上端の2行と下の帯の高さが変わらないこと、`Tab` で隠したまま切り替えても音の一覧が出ること。
     *   数MBの mp3 を何本も読み込み、開き直しても残ること、起動とモードの切り替えが遅くならないこと。
     *   プロジェクトの削除・全消去の確認の文と、音が消えること。
+*   **モードの一覧と小窓の重なり（タスク2）**：一覧を開いている間にファイルを落とすと、読み込みの結果の小窓などが一覧の上に開く。同じ `document` の capture の購読は互いに止まらないので、このとき `Enter` は一覧の側が止め（［OK］は押せばよい）、`Escape` は両方を閉じる。
+*   **目視で確かめてほしい所（タスク2）**：一覧がボタンの左端の下に出ること、ボタンの `▾` の間隔、今のモードの ✓、一覧が定規・左のツールバーより手前に出ること。

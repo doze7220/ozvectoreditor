@@ -316,10 +316,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const editorModeWiring = new EditorModeWiring({
         editorModeState,
         canSwitch: () => canSwitchEditorMode({
-            canvasState: canvasFileOperations.getState(),
-            characterState: characterEditor.characterLibrary.getState(),
-            isVectorDragging: vectorEditor.isDragging(),
-            isCharacterDragging: characterEditor.isDragging()
+            states: [canvasFileOperations.getState(), characterEditor.characterLibrary.getState()],
+            draggings: [vectorEditor.isDragging(), characterEditor.isDragging()]
         }),
         leaveHandlers: {
             [EDITOR_MODE.VECTOR]: () => vectorEditor.leave(),
