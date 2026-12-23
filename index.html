@@ -1945,8 +1945,9 @@
         .character-empty-notice[hidden] {
             display: none;
         }
-        /* サウンドの画面の中央（選んでいる音の詳細と、音が1つも無いときの案内。palette/SoundDetailViewが書く）。右のパネルの列の左の全部を使い、
-           --canvas-area-*は使わない（Tabで値が変わらないように）。中身はmargin: autoで中央に寄せる（長い覚え書きはスクロールで全部読める） */
+        /* サウンドの画面の中央（鳴らすボタンの帯・状況の1行・選んでいる音の詳細・音が1つも無いときの案内。palette/SoundDetailViewが書く）。右のパネルの列の左の全部を使い、
+           --canvas-area-*は使わない（Tabで値が変わらないように）。帯と状況の1行は上に固定し、その下の.sound-detail-scrollだけをスクロールする
+           （選んでいる音・文の長さ・スクロールバー・状況の文でボタンが動かないように。長い覚え書きはスクロールで全部読める） */
         .sound-detail {
             position: fixed;
             top: var(--toolbar-height);
@@ -1957,11 +1958,41 @@
             flex-direction: column;
             box-sizing: border-box;
             padding: 16px;
-            overflow: auto;
+            overflow: hidden;
             background-color: var(--color-frame-background);
             font-family: sans-serif;
             font-size: 14px;
             color: var(--color-text);
+        }
+        .sound-play-bar {
+            flex: none;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+        }
+        /* 帯の中の押し込みは太字にしない（ボタンの幅が変わると隣のボタンが動く） */
+        .sound-play-bar > .tool-btn.active {
+            font-weight: normal;
+        }
+        /* 状況の1行。文が無いときも高さを保つ */
+        .sound-play-status {
+            flex: none;
+            height: 20px;
+            margin: 4px 0 8px;
+            line-height: 20px;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            text-align: center;
+            color: var(--color-text-muted);
+        }
+        .sound-detail-scroll {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: auto;
         }
         .sound-detail-empty {
             margin: auto;
@@ -1969,7 +2000,7 @@
             color: var(--color-text-muted);
         }
         .sound-detail-body {
-            margin: auto;
+            margin: 0 auto;
             max-width: 100%;
             text-align: center;
             overflow-wrap: anywhere;
@@ -1981,6 +2012,14 @@
         .sound-detail-kind {
             margin-top: 4px;
             color: var(--color-text-muted);
+        }
+        /* 誤りの理由は改行をそのまま出し、長い語も折り返す */
+        .sound-detail-error {
+            margin-top: 12px;
+            text-align: left;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            color: var(--color-notice-text);
         }
         /* 覚え書きは改行をそのまま出す */
         .sound-detail-memo {
@@ -2046,13 +2085,23 @@
     <canvas id="character-ruler-horizontal" class="ruler" data-mode-only-keep-size="character"></canvas>
     <canvas id="character-ruler-vertical" class="ruler" data-mode-only-keep-size="character"></canvas>
     <div id="ruler-corner" class="ruler" data-mode-only-keep-size="vector character"></div>
-    <!-- サウンドの画面の中央。中身の出し入れ（hidden）と文字は palette/SoundDetailView が書く -->
+    <!-- サウンドの画面の中央。ボタンの押せる・押し込み、中身の出し入れ（hidden）と文字は palette/SoundDetailView が書く -->
     <div id="sound-detail" class="sound-detail" data-mode-only="sound">
-        <p id="sound-detail-empty" class="sound-detail-empty" hidden>音がありません。音のファイル（.chip.json・.mp3・.wav）をこの画面へ落とすか、「ファイル」メニューの「音を読み込む」で読み込めます</p>
-        <div id="sound-detail-body" class="sound-detail-body" hidden>
-            <div id="sound-detail-name" class="sound-detail-name"></div>
-            <div id="sound-detail-kind" class="sound-detail-kind"></div>
-            <div id="sound-detail-memo" class="sound-detail-memo" hidden></div>
+        <div class="sound-play-bar">
+            <button type="button" id="sound-play-once" class="tool-btn" disabled>1回鳴らす</button>
+            <button type="button" id="sound-play-loop" class="tool-btn" disabled>ループで流す</button>
+            <button type="button" id="sound-play-seam" class="tool-btn" disabled>つなぎ目を聞く</button>
+            <button type="button" id="sound-play-stop" class="tool-btn">止める</button>
+        </div>
+        <div id="sound-play-status" class="sound-play-status"></div>
+        <div class="sound-detail-scroll">
+            <p id="sound-detail-empty" class="sound-detail-empty" hidden>音がありません。音のファイル（.chip.json・.mp3・.wav）をこの画面へ落とすか、「ファイル」メニューの「音を読み込む」で読み込めます</p>
+            <div id="sound-detail-body" class="sound-detail-body" hidden>
+                <div id="sound-detail-name" class="sound-detail-name"></div>
+                <div id="sound-detail-kind" class="sound-detail-kind"></div>
+                <div id="sound-detail-error" class="sound-detail-error" hidden></div>
+                <div id="sound-detail-memo" class="sound-detail-memo" hidden></div>
+            </div>
         </div>
     </div>
     <header id="toolbar" class="toolbar">

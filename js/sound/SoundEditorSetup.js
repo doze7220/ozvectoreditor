@@ -29,7 +29,7 @@ import { SoundDetail } from './edit/SoundDetail.js';
 import { SoundChipInspector } from './edit/SoundChipInspector.js';
 import { SoundLoader } from './edit/SoundLoader.js';
 import { SoundPlayer } from './edit/SoundPlayer.js';
-import { resolveSoundRowMark } from './edit/SoundPlayRules.js';
+import { resolveSoundPlayView, resolveSoundRowMark } from './edit/SoundPlayRules.js';
 import { createPaintWaiter } from './core/PaintWait.js';
 import { createSoundEngine } from './io/SoundEngine.js';
 import { SoundStorage } from './io/SoundStorage.js';
@@ -228,7 +228,28 @@ export function createSoundEditor({ canvasLibrary, canvasFileOperations, editorM
         onActivate: (id) => soundPlayer.activate(id),
         isDoublePress
     });
-    const soundDetailView = new SoundDetailView(document.getElementById('sound-detail'));
+    const soundDetailView = new SoundDetailView(document.getElementById('sound-detail'), {
+        /**
+         * 「1回鳴らす」。
+         * @returns {void}
+         */
+        onPlayOnce: () => soundPlayer.playOnce(),
+        /**
+         * 「ループで流す」。流れていれば止める。
+         * @returns {void}
+         */
+        onToggleLoop: () => soundPlayer.toggleLoop(),
+        /**
+         * 「つなぎ目を聞く」。
+         * @returns {void}
+         */
+        onPlaySeam: () => soundPlayer.playSeam(),
+        /**
+         * 「止める」。
+         * @returns {void}
+         */
+        onStop: () => soundPlayer.stopAll()
+    });
 
     // キーの操作の実体（メニューのcommandを持たない項目も、同じ名前のここを呼ぶ）
     const soundShortcutActions = {
@@ -358,6 +379,20 @@ export function createSoundEditor({ canvasLibrary, canvasFileOperations, editorM
      */
     const renderRowMarks = () => soundPalette.renderMarks(resolveRowMarks(soundLibrary.getState()));
     /**
+     * 中央の表示を、規則で作って描き直す。
+     * @returns {void}
+     */
+    const renderDetail = () => {
+        const state = soundLibrary.getState();
+        const { selectedSound } = state;
+        const playView = resolveSoundPlayView({
+            state,
+            inspection: selectedSound ? soundInspector.getInspection(selectedSound) : null,
+            player: soundPlayer.getState()
+        });
+        soundDetailView.render(state, soundDetail.getMemo(), playView);
+    };
+    /**
      * 音の一覧の状態を画面へ出し、パネルの高さを測り直す。
      * @returns {void}
      */
@@ -368,7 +403,7 @@ export function createSoundEditor({ canvasLibrary, canvasFileOperations, editorM
         const state = soundLibrary.getState();
         soundDetail.handleLibraryChange(state);
         soundPalette.render(state, resolveRowMarks(state));
-        soundDetailView.render(state, soundDetail.getMemo());
+        renderDetail();
         soundSidePanelWiring.relayout();
     };
     /**
@@ -379,13 +414,17 @@ export function createSoundEditor({ canvasLibrary, canvasFileOperations, editorM
 
     soundLibrary.onChange(renderSound);
     // 覚え書きを読み終えたときは中央だけを描き直す
-    soundDetail.onChange(() => soundDetailView.render(soundLibrary.getState(), soundDetail.getMemo()));
+    soundDetail.onChange(renderDetail);
     canvasFileOperations.onChange(followFileState);
     soundInspector.onChange(() => {
         soundPlayer.handleInspectionChange();
         renderRowMarks();
+        renderDetail();
     });
-    soundPlayer.onChange(renderRowMarks);
+    soundPlayer.onChange(() => {
+        renderRowMarks();
+        renderDetail();
+    });
     // モードを開いたときに調べ始める
     editorModeState.onChange(() => void soundInspector.update());
     // 1回の同期（handleFileStateChangeは必ず通知するので、描画もここで1回行われる）

@@ -288,7 +288,7 @@ SoundEditorSetup（生成・注入・購読だけ）
         *   `DoublePressRules`：先頭のコメントの使い手に、サウンドの一覧の行のダブルクリック（`SoundEditorSetup` が `SoundPalette` へ注入する）を足す。判定と値は変えない。
         *   テスト：札の文字、誤り・流れている印、`renderMarks` で行の要素が同じままであること、ダブルクリックで `onActivate` が1回・3回続けて押しても1回・別の行・間が空いた・右ボタンでは呼ばない、1回目の後に行が作り直されても効く、🗑を2回押しても呼ばない。
 
-*   [ ] タスク7: 中央にボタン・状況・誤りの理由を出す
+*   [x] タスク7: 中央にボタン・状況・誤りの理由を出す
     *   **監査** : あり（中央の作りの変更のため）
     *   **対象ファイル** :
         *   `./index.html` : 更新
@@ -395,7 +395,10 @@ SoundEditorSetup（生成・注入・購読だけ）
 
 ### タスク7: 中央にボタン・状況・誤りの理由を出す
 *   **作業内容** :
-    *   （未着手）
+    *   `index.html` の `#sound-detail` を、ボタンの帯 `.sound-play-bar`・状況の1行 `#sound-play-status`・スクロールする `.sound-detail-scroll`（案内・名前・種類・誤り・覚え書き）の作りにした。`.sound-detail` は `overflow: hidden`、`.sound-detail-body` は `margin: 0 auto`。
+    *   `SoundDetailView.js` のコンストラクタに `{ onPlayOnce, onToggleLoop, onPlaySeam, onStop }` を足し、`render(state, memo, playView)` にした。文字は変わったときだけ書き、選んだ音の `id` が変わったらスクロールを0にする。`KIND_LABELS` に `se`・`song` を足した。
+    *   `SoundEditorSetup.js` に、`resolveSoundPlayView` で値を作る `renderDetail` を置き、`renderSound`・`soundDetail.onChange`・`soundInspector.onChange`・`soundPlayer.onChange` から呼ぶ。
+    *   `SoundDetailView.test.js` にボタン・状況・誤り・描き直しの確認を足した。`node --test` は8365件すべて合格、`node tools/check-rules.js` は違反0件。
 
 ### タスク8: 音量の値の決まり・今の値・保存先を作る
 *   **作業内容** :
@@ -459,3 +462,8 @@ SoundEditorSetup（生成・注入・購読だけ）
     *   ブラウザでの見た目と動作は未確認。▶・「誤り」の札の見え方、長い名前の行、ダブルクリックで札の文字が選択されないことを目視する。
     *   中央の表示（`SoundDetailView`）の `KIND_LABELS` はまだ `se`・`song` を持たない。中央の表示を足すタスクで揃える。
     *   行の子要素の並びは［名前］［▶］［誤り］［種類］［🗑］。テストは位置で参照している。
+* **タスク7の注意点**：
+    *   ブラウザでの見た目と動作は未確認。長い覚え書き・誤りの理由のある音とない音を行き来してもボタンが動かないこと、「ループで流す」の押し込みで隣のボタンが動かないこと、誤りの理由を選んでコピーできること、ウィンドウを狭めたときの帯の折り返しを目視する。
+    *   帯のボタンは `.tool-btn` の見た目のまま（普段は枠も地も無い）。状況の文は、読み出せなかったときも薄い文字の色（知らせの色は誤りの理由だけ）。状況の1行の高さは20pxを直接書いた（合うカスタムプロパティが無い）。
+    *   `SoundDetailView` は `palette/` なので、`playView` の型は `import()` で参照せず JSDoc に直接書いた（検査が型参照も import と数える）。`SoundPlayView` の形を変えるときは両方を直す。
+
