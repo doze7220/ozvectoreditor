@@ -7,10 +7,17 @@
  * 種類ごとの札の文字。`SoundDetailView`の同じ表と揃える（パレットは何もimportしないため二重に持つ）。
  * @type {Readonly<Record<string, string>>}
  */
-const KIND_LABELS = Object.freeze({ chip: 'CHIP', mp3: 'MP3', wav: 'WAV' });
+const KIND_LABELS = Object.freeze({ chip: 'CHIP', mp3: 'MP3', wav: 'WAV', se: '効果音', song: '曲' });
 
 /** 表に無い種類（保存先から読んだ値は文字列であることしか確かめていない）の札の文字。 */
 const UNKNOWN_KIND_LABEL = '?';
+
+/** 流れている音の行の印の文字と`title`。 */
+const PLAYING_MARK = '▶';
+const PLAYING_TITLE = 'ループで流しています';
+
+/** 誤りのある音の行の札の文字。 */
+const ERROR_LABEL = '誤り';
 
 /** 読み込み中に一覧へ出す文。 */
 const LOADING_TEXT = '読み込み中…';
@@ -37,6 +44,35 @@ const NOTICE_MESSAGES = Object.freeze({
  * @property {(id: string) => *} onDelete 行の🗑が押されたとき（確認は呼ばれた側が`confirmDelete`で出す）
  * @property {(projectId: string) => *} onSwitchProject プロジェクトの一覧で別のプロジェクトが選ばれたとき
  * @property {(files: File[]) => *} onImportFiles ファイルを選ぶ欄で1件以上選ばれたとき
+ * @property {(id: string) => *} onActivate 音の行がダブルクリックされたとき
+ * @property {(previous: (SoundRowPress|null), current: SoundRowPress) => boolean} isDoublePress 2回の押下が1回のダブルクリックか
+ */
+
+/**
+ * 行の上の1回の押下の記録。
+ * @typedef {Object} SoundRowPress
+ * @property {string} id 押した行の音の識別子
+ * @property {number} time 押下の`event.timeStamp`（ミリ秒）
+ * @property {number} x 押下のクライアント座標 x
+ * @property {number} y 押下のクライアント座標 y
+ */
+
+/**
+ * 行の印（`render`・`renderMarks`が受け取る、音の識別子ごとの値）。
+ * @typedef {Object} SoundPaletteRowMark
+ * @property {string} displayKind 札に出す種類
+ * @property {boolean} hasError 誤りの札を出すか
+ * @property {boolean} isLooping 流れている音の印を出すか
+ */
+
+/**
+ * 印を書き換えるために控える、1行分の要素。
+ * @typedef {Object} SoundRowParts
+ * @property {HTMLElement} row 行の要素
+ * @property {HTMLElement} playing 流れている音の印
+ * @property {HTMLElement} error 誤りの札
+ * @property {HTMLElement} badge 種類の札
+ * @property {string} kind 音のファイルの種類（印の無い行の札に出す）
  */
 
 /**
@@ -57,6 +93,10 @@ const NOTICE_MESSAGES = Object.freeze({
  *
  * - 名前は`textContent`と`title`だけで設定する（HTMLとして解釈しない）。名前の欄（名前の変更）は持たない。
  * - 行のどこを押しても`onSelect(id)`、🗑は`onDelete(id)`。🗑は読み込み中・処理中は押せない。
+ * - 行のダブルクリック（左ボタン）は`onActivate(id)`。🗑の上の押下は数えない。
+ *   ブラウザの`dblclick`は使わず、`mousedown`の記録を`isDoublePress`で比べる（理由は`common/core/DoublePressRules.js`の`isDoublePress`のJSDoc）。
+ * - 行を作り直すのは`render`だけ。印だけの変化は`renderMarks`が今ある行を書き換える。
+ *   押してから離すまでの間に行が入れ替わるとクリックが届かず、音を続けて調べる間の操作を取りこぼすため。
  * - 選んでいる音が変わったときだけ、その行を見える所まで送る。
  */
 export class SoundPalette {
@@ -108,6 +148,12 @@ export class SoundPalette {
     /** @type {string|null} 直近の`render`で選んでいた音の識別子（行を送るかの比較に使う） */
     #shownSelectedId = null;
 
+    /** @type {Map<string, SoundRowParts>} 今の一覧の行の要素（音の識別子ごと。`render`で作り直す） */
+    #rows = new Map();
+
+    /** @type {SoundRowPress|null} 直前の行の上の押下 */
+    #lastPress = null;
+
     /** @type {(event: KeyboardEvent) => void} 一覧を開いている間だけ`document`のcaptureに登録する`Esc`の受け手 */
     #handleDocumentKeyDown = (event) => {
         if (!this.#isProjectMenuOpen || event.defaultPrevented || event.key !== 'Escape' || event.isComposing) {
@@ -129,10 +175,10 @@ export class SoundPalette {
      * @throws {Error} コールバックが関数でないとき
      */
     constructor(rootElement, actions) {
-        const { onSelect, onDelete, onSwitchProject, onImportFiles } = actions || {};
-        const callbacks = { onSelect, onDelete, onSwitchProject, onImportFiles };
+        const { onSelect, onDelete, onSwitchProject, onImportFiles, onActivate, isDoublePress } = actions || {};
+        const callbacks = { onSelect, onDelete, onSwitchProject, onImportFiles, onActivate, isDoublePress };
         if (Object.values(callbacks).some((callback) => typeof callback !== 'function')) {
-            throw new Error('SoundPalette: onSelect / onDelete / onSwitchProject / onImportFiles には関数を指定してください。');
+            throw new Error('SoundPalette: onSelect / onDelete / onSwitchProject / onImportFiles / onActivate / isDoublePress には関数を指定してください。');
         }
         this.#actions = callbacks;
 
@@ -154,6 +200,7 @@ export class SoundPalette {
 
         this.#rootElement = rootElement;
         this.#listElement.addEventListener('click', (event) => this.#handleListClick(event));
+        this.#listElement.addEventListener('mousedown', (event) => this.#handleListMouseDown(event));
         this.#fileInput.addEventListener('change', () => this.#handleFileChange());
         this.#projectNameButton.addEventListener('click', () => {
             this.#projectNameButton.blur();
@@ -174,13 +221,14 @@ export class SoundPalette {
     /**
      * 状態からパネルの表示（プロジェクトの行・音の一覧・知らせ）を作り直す。配線していないときは何もしない。
      * @param {SoundPaletteState} state 表示に使う状態
+     * @param {Map<string, SoundPaletteRowMark>} [marks] 行の印。印の無い行は、音のファイルの種類の札だけを出す
      * @returns {void}
      */
-    render(state) {
+    render(state, marks) {
         if (!this.#isWired || !state) {
             return;
         }
-        this.#renderList(state);
+        this.#renderList(state, marks);
 
         this.#projectInfo = state.project ? { id: state.project.id, name: state.project.name } : null;
         const projectName = state.project ? state.project.name : '';
@@ -201,6 +249,17 @@ export class SoundPalette {
         const message = notice && Object.hasOwn(NOTICE_MESSAGES, notice.kind) ? NOTICE_MESSAGES[notice.kind](notice) : null;
         this.#noticeElement.textContent = message ?? '';
         this.#noticeElement.hidden = message === null;
+    }
+
+    /**
+     * 今ある行の札と印だけを書き換える（行の作り直しとスクロールはしない）。配線していないときは何もしない。
+     * @param {Map<string, SoundPaletteRowMark>} [marks] 行の印
+     * @returns {void}
+     */
+    renderMarks(marks) {
+        for (const [id, parts] of this.#rows) {
+            SoundPalette.#applyMark(parts, marks?.get(id));
+        }
     }
 
     /**
@@ -226,9 +285,11 @@ export class SoundPalette {
     /**
      * 音の一覧を作り直し、選んでいる音が変わっていればその行を見える所まで送る。
      * @param {SoundPaletteState} state 表示に使う状態
+     * @param {Map<string, SoundPaletteRowMark>} [marks] 行の印
      * @returns {void}
      */
-    #renderList(state) {
+    #renderList(state, marks) {
+        this.#rows.clear();
         const fragment = document.createDocumentFragment();
         let selectedRow = null;
         if (state.loading) {
@@ -240,7 +301,10 @@ export class SoundPalette {
             const isLocked = Boolean(state.busy);
             for (const sound of state.sounds) {
                 const isSelected = sound.id === state.selectedId;
-                const row = SoundPalette.#createRow(sound, isSelected, isLocked);
+                const parts = SoundPalette.#createRow(sound, isSelected, isLocked);
+                SoundPalette.#applyMark(parts, marks?.get(sound.id));
+                this.#rows.set(sound.id, parts);
+                const { row } = parts;
                 if (isSelected) {
                     selectedRow = row;
                 }
@@ -258,11 +322,11 @@ export class SoundPalette {
     }
 
     /**
-     * 音の1行（［名前のボタン］［種類の札］［🗑］）を作る。
+     * 音の1行（［名前のボタン］［流れている印］［誤りの札］［種類の札］［🗑］）を作る。札の文字と印の出し入れは`#applyMark`が行う。
      * @param {{id: string, name: string, kind: string}} sound 音
      * @param {boolean} isSelected 選んでいるか
      * @param {boolean} isLocked 🗑を押せない状態にするか
-     * @returns {HTMLElement} 行の要素（`.canvas-row`。`data-sound-id`を持つ）
+     * @returns {SoundRowParts} 行の要素（`.canvas-row`。`data-sound-id`を持つ）と、印を書き換える要素
      */
     static #createRow(sound, isSelected, isLocked) {
         const row = document.createElement('div');
@@ -277,9 +341,17 @@ export class SoundPalette {
         nameButton.textContent = sound.name;
         nameButton.title = sound.name;
 
+        const playing = document.createElement('span');
+        playing.className = 'sound-row-playing';
+        playing.textContent = PLAYING_MARK;
+        playing.title = PLAYING_TITLE;
+
+        const error = document.createElement('span');
+        error.className = 'sound-row-error';
+        error.textContent = ERROR_LABEL;
+
         const badge = document.createElement('span');
         badge.className = 'sound-row-kind';
-        badge.textContent = Object.hasOwn(KIND_LABELS, sound.kind) ? KIND_LABELS[sound.kind] : UNKNOWN_KIND_LABEL;
 
         const deleteButton = document.createElement('button');
         deleteButton.type = 'button';
@@ -289,8 +361,45 @@ export class SoundPalette {
         deleteButton.title = '削除';
         deleteButton.disabled = isLocked;
 
-        row.append(nameButton, badge, deleteButton);
-        return row;
+        row.append(nameButton, playing, error, badge, deleteButton);
+        return { row, playing, error, badge, kind: sound.kind };
+    }
+
+    /**
+     * 1行の札の文字と、印の出し入れを書く。
+     * @param {SoundRowParts} parts 行の要素
+     * @param {SoundPaletteRowMark} [mark] 行の印。無ければ音のファイルの種類の札だけを出す
+     * @returns {void}
+     */
+    static #applyMark(parts, mark) {
+        const kind = mark ? mark.displayKind : parts.kind;
+        parts.badge.textContent = Object.hasOwn(KIND_LABELS, kind) ? KIND_LABELS[kind] : UNKNOWN_KIND_LABEL;
+        parts.playing.hidden = !mark?.isLooping;
+        parts.error.hidden = !mark?.hasError;
+    }
+
+    /**
+     * 一覧の押下からダブルクリックを見分ける。左ボタンだけを数える。🗑の上と行の外の押下は、記録を捨てる。
+     * @param {MouseEvent} event 一覧で発生したmousedownイベント
+     * @returns {void}
+     */
+    #handleListMouseDown(event) {
+        if (event.button !== 0) {
+            return;
+        }
+        const target = event.target;
+        const row = target?.closest?.('[data-sound-id]');
+        if (!row || target.closest('button[data-action]')?.dataset.action === 'delete') {
+            this.#lastPress = null;
+            return;
+        }
+        const current = { id: row.dataset.soundId, time: event.timeStamp, x: event.clientX, y: event.clientY };
+        if (this.#actions.isDoublePress(this.#lastPress, current)) {
+            this.#lastPress = null;
+            void this.#actions.onActivate(current.id);
+        } else {
+            this.#lastPress = current;
+        }
     }
 
     /**

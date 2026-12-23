@@ -1,10 +1,11 @@
 /**
- * 責務：SoundPaletteを偽の要素で配線し、行の並び・札・クリックの呼び分け・ファイルを選ぶ欄・知らせの文・プロジェクトの一覧を検証する。
+ * 責務：SoundPaletteを偽の要素で配線し、行の並び・札・印・クリックとダブルクリックの呼び分け・ファイルを選ぶ欄・知らせの文・プロジェクトの一覧を検証する。
  * documentとwindowの仮の値をglobalThisへ置き、置いた値はafterで元に戻す。
  */
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { SoundPalette } from '../../../js/sound/palette/SoundPalette.js';
+import { isDoublePress } from '../../../js/common/core/DoublePressRules.js';
 
 /** 仮の値を置く前のglobalThisのプロパティの記述子。 @type {Map<string, PropertyDescriptor|undefined>} */
 const savedDescriptors = new Map();
@@ -151,6 +152,8 @@ function createFixture() {
         onDelete: (id) => calls.push(['delete', id]),
         onSwitchProject: (id) => calls.push(['switch', id]),
         onImportFiles: (files) => calls.push(['import', files]),
+        onActivate: (id) => calls.push(['activate', id]),
+        isDoublePress,
     });
     return { palette, root, elements, calls };
 }
@@ -176,6 +179,18 @@ function createState(overrides = {}) {
         notice: null,
         ...overrides,
     };
+}
+
+/**
+ * 一覧の上の押下を1回起こす（位置は固定）。
+ * @param {Object} list 偽の一覧
+ * @param {Object} target 押す要素
+ * @param {number} timeStamp 押下の時刻（ミリ秒）
+ * @param {number} [button] ボタンの番号（0は左）
+ * @returns {void}
+ */
+function press(list, target, timeStamp, button = 0) {
+    list.listeners.mousedown({ target, timeStamp, button, clientX: 5, clientY: 5 });
 }
 
 describe('SoundPalette', () => {
@@ -207,8 +222,9 @@ describe('SoundPalette', () => {
         palette.render(createState({ selectedId: 's2' }));
         const rows = elements['#sound-list'].children;
         assert.deepEqual(rows.map((row) => row.children.map((child) => child.textContent)), [
-            ['a.chip.json', 'CHIP', '🗑'], ['<b>.mp3', 'MP3', '🗑'], ['c.wav', 'WAV', '🗑'],
+            ['a.chip.json', '▶', '誤り', 'CHIP', '🗑'], ['<b>.mp3', '▶', '誤り', 'MP3', '🗑'], ['c.wav', '▶', '誤り', 'WAV', '🗑'],
         ]);
+        assert.deepEqual(rows.map((row) => [row.children[1].hidden, row.children[2].hidden]), [[true, true], [true, true], [true, true]]);
         assert.equal(rows[1].children[0].title, '<b>.mp3');
         assert.deepEqual(rows.map((row) => row.classes.current), [false, true, false]);
         assert.equal(elements['#sound-project-label'].textContent, '一');
@@ -217,7 +233,7 @@ describe('SoundPalette', () => {
     it('表に無い種類でも例外にならない', () => {
         const { palette, elements } = createFixture();
         palette.render(createState({ sounds: [{ id: 's1', name: 'x', kind: 'toString' }] }));
-        assert.equal(elements['#sound-list'].children[0].children[1].textContent, '?');
+        assert.equal(elements['#sound-list'].children[0].children[3].textContent, '?');
     });
 
     it('選んだ音が変わったときだけ行を送る', () => {
@@ -237,7 +253,7 @@ describe('SoundPalette', () => {
         palette.render(createState({ loading: true }));
         assert.deepEqual(list.children.map((child) => child.textContent), ['読み込み中…']);
         palette.render(createState({ busy: true }));
-        assert.deepEqual(list.children.map((row) => row.children[2].disabled), [true, true, true]);
+        assert.deepEqual(list.children.map((row) => row.children[4].disabled), [true, true, true]);
     });
 
     it('行のクリックは選ぶ、🗑は削除。押せない🗑は何もしない', () => {
@@ -246,13 +262,91 @@ describe('SoundPalette', () => {
         palette.render(createState());
         const [first, second] = list.children;
         list.listeners.click({ target: first.children[0] });
-        list.listeners.click({ target: first.children[1] });
-        list.listeners.click({ target: second.children[2] });
+        list.listeners.click({ target: first.children[3] });
+        list.listeners.click({ target: second.children[4] });
         assert.deepEqual(calls, [['select', 's1'], ['select', 's1'], ['delete', 's2']]);
-        assert.equal(second.children[2].blurCount, 1);
-        second.children[2].disabled = true;
-        list.listeners.click({ target: second.children[2] });
+        assert.equal(second.children[4].blurCount, 1);
+        second.children[4].disabled = true;
+        list.listeners.click({ target: second.children[4] });
         assert.equal(calls.length, 3);
+    });
+
+    it('印に合わせて札の文字・誤り・流れている印を出す', () => {
+        const { palette, elements } = createFixture();
+        palette.render(createState(), new Map([
+            ['s1', { displayKind: 'song', hasError: false, isLooping: true }],
+            ['s2', { displayKind: 'se', hasError: false, isLooping: false }],
+            ['s3', { displayKind: 'chip', hasError: true, isLooping: false }],
+        ]));
+        const rows = elements['#sound-list'].children;
+        assert.deepEqual(rows.map((row) => row.children[3].textContent), ['曲', '効果音', 'CHIP']);
+        assert.deepEqual(rows.map((row) => row.children[1].hidden), [false, true, true]);
+        assert.deepEqual(rows.map((row) => row.children[2].hidden), [true, true, false]);
+        assert.equal(rows[0].children[1].title, 'ループで流しています');
+    });
+
+    it('renderMarksは行の要素を作り直さず、スクロールせずに印だけを書き換える', () => {
+        const { palette, elements } = createFixture();
+        palette.render(createState({ selectedId: 's1' }));
+        const before = [...elements['#sound-list'].children];
+        palette.renderMarks(new Map([['s1', { displayKind: 'song', hasError: true, isLooping: true }]]));
+        const rows = elements['#sound-list'].children;
+        rows.forEach((row, index) => assert.equal(row, before[index]));
+        assert.deepEqual(rows[0].children.slice(1, 4).map((child) => [child.textContent, child.hidden]),
+            [['▶', false], ['誤り', false], ['曲', false]]);
+        assert.equal(rows[0].scrollCount, 1);
+        assert.equal(rows[1].children[3].textContent, 'MP3');
+        palette.renderMarks(new Map());
+        assert.equal(rows[0].children[3].textContent, 'CHIP');
+        assert.equal(rows[0].children[1].hidden, true);
+    });
+
+    it('左ボタンの2回の押下でonActivateを1回呼び、3回続けて押しても1回', () => {
+        const { palette, elements, calls } = createFixture();
+        const list = elements['#sound-list'];
+        palette.render(createState());
+        const target = list.children[0].children[0];
+        press(list, target, 1000);
+        assert.equal(calls.length, 0);
+        press(list, target, 1100);
+        press(list, target, 1200);
+        assert.deepEqual(calls, [['activate', 's1']]);
+    });
+
+    it('別の行・間が空いた・右ボタンの押下では呼ばない', () => {
+        const { palette, elements, calls } = createFixture();
+        const list = elements['#sound-list'];
+        palette.render(createState());
+        const [first, second] = list.children;
+        press(list, first.children[0], 1000);
+        press(list, second.children[0], 1100);
+        press(list, second.children[0], 2000);
+        press(list, first.children[0], 3000, 2);
+        press(list, first.children[0], 3100, 2);
+        assert.deepEqual(calls, []);
+    });
+
+    it('1回目の後に行が作り直されても効く', () => {
+        const { palette, elements, calls } = createFixture();
+        const list = elements['#sound-list'];
+        palette.render(createState());
+        press(list, list.children[1].children[0], 1000);
+        palette.render(createState({ selectedId: 's2' }));
+        press(list, list.children[1].children[0], 1100);
+        assert.deepEqual(calls, [['activate', 's2']]);
+    });
+
+    it('🗑を2回押しても呼ばず、間に🗑を押すと数え直す', () => {
+        const { palette, elements, calls } = createFixture();
+        const list = elements['#sound-list'];
+        palette.render(createState());
+        const [first] = list.children;
+        press(list, first.children[4], 1000);
+        press(list, first.children[4], 1100);
+        press(list, first.children[0], 1200);
+        press(list, first.children[4], 1300);
+        press(list, first.children[0], 1400);
+        assert.deepEqual(calls, []);
     });
 
     it('ファイルを選ぶ欄は、配列に写してからvalueを空にする', () => {

@@ -272,7 +272,7 @@ SoundEditorSetup（生成・注入・購読だけ）
         *   `main.js`：`leaveHandlers[EDITOR_MODE.SOUND]` で `soundEditor.leave()` を呼び、その JSDoc と直前のコメント（「サウンドを離れるときに行う処理は今は無い」）を直す。
         *   テスト：`SOUND_KEY_TABLE` に `Space` を足す。`Space` のキーリピートは何も呼ばず `preventDefault` だけされる。`Shift`＋`Space`・`Ctrl`＋`Space`・`Alt`＋`Space` は一致しない。ベクターエディタ・キャラクターエディタの `Space` は、今までどおり何も呼ばず `preventDefault` もしない。両モードの `Esc` は変わらない。メニューを開いている間の `Space` は呼ばれず、`Esc` は閉じるだけ。コールバックの有無の検査の名前に `toggleSoundPlay` を足す。
 
-*   [ ] タスク6: 一覧に印とダブルクリックを足す
+*   [x] タスク6: 一覧に印とダブルクリックを足す
     *   **監査** : あり（行の作り直しと押下の見分けに関わるため）
     *   **対象ファイル** :
         *   `./js/sound/palette/SoundPalette.js` : 更新
@@ -388,7 +388,10 @@ SoundEditorSetup（生成・注入・購読だけ）
 
 ### タスク6: 一覧に印とダブルクリックを足す
 *   **作業内容** :
-    *   （未着手）
+    *   `SoundPalette.js` に、流れている印「▶」（`.sound-row-playing`）・誤りの札（`.sound-row-error`）・`renderMarks(marks)`・`mousedown` でのダブルクリックの見分け（`onActivate`・`isDoublePress` の注入）を足した。`marks` は `Map`（音の識別子 → 印）。`KIND_LABELS` に `se`・`song` を足した。
+    *   `SoundEditorSetup.js` で、`resolveSoundRowMark` から印を作る関数を置き、`renderSound` では `render`、`soundPlayer.onChange`・`soundInspector.onChange` では `renderMarks` へ渡す。
+    *   `DoublePressRules.js` は先頭のコメントの使い手だけを直した。`index.html` は行の印の見た目の2ルールだけを足した。
+    *   `SoundPalette.test.js` に印とダブルクリックの確認を足した。`node --test` は8361件すべて合格、`node tools/check-rules.js` は違反0件。
 
 ### タスク7: 中央にボタン・状況・誤りの理由を出す
 *   **作業内容** :
@@ -452,3 +455,7 @@ SoundEditorSetup（生成・注入・購読だけ）
 * **タスク5の注意点**：
     *   ブラウザでの動作は未確認。最初の操作が `Space` のときとクリックのときの両方で鳴ること、モードの切り替えで止まることを目視する。画面のボタンはまだ無いので、この時点で鳴らせるのは `Space` と `Esc` だけ（`.chip.json` は `Space` で調べてから鳴る）。
     *   `renderSound` の先頭の `handleLibraryChange()` → `soundInspector.update()` の呼び出しは、後のタスクで描画を足すときも残す。
+* **タスク6の注意点**：
+    *   ブラウザでの見た目と動作は未確認。▶・「誤り」の札の見え方、長い名前の行、ダブルクリックで札の文字が選択されないことを目視する。
+    *   中央の表示（`SoundDetailView`）の `KIND_LABELS` はまだ `se`・`song` を持たない。中央の表示を足すタスクで揃える。
+    *   行の子要素の並びは［名前］［▶］［誤り］［種類］［🗑］。テストは位置で参照している。

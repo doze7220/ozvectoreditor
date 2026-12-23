@@ -21,6 +21,7 @@ import { KeyboardShortcuts } from '../common/core/KeyboardShortcuts.js';
 import { SidePanelWiring } from '../common/wiring/SidePanelWiring.js';
 import { MenuBarWiring } from '../common/wiring/MenuBarWiring.js';
 import { readDroppedFolder } from '../common/io/DroppedItemReader.js';
+import { isDoublePress } from '../common/core/DoublePressRules.js';
 import { SOUND_MENU_DEFINITIONS, resolveSoundMenuItemStates } from './core/SoundMenuItemRules.js';
 import { SoundLibrary } from './edit/SoundLibrary.js';
 import { SoundImporter } from './edit/SoundImporter.js';
@@ -28,6 +29,7 @@ import { SoundDetail } from './edit/SoundDetail.js';
 import { SoundChipInspector } from './edit/SoundChipInspector.js';
 import { SoundLoader } from './edit/SoundLoader.js';
 import { SoundPlayer } from './edit/SoundPlayer.js';
+import { resolveSoundRowMark } from './edit/SoundPlayRules.js';
 import { createPaintWaiter } from './core/PaintWait.js';
 import { createSoundEngine } from './io/SoundEngine.js';
 import { SoundStorage } from './io/SoundStorage.js';
@@ -217,7 +219,14 @@ export function createSoundEditor({ canvasLibrary, canvasFileOperations, editorM
          * @param {File[]} files 選んだファイル
          * @returns {Promise<void>}
          */
-        onImportFiles: (files) => soundImporter.importFiles(files)
+        onImportFiles: (files) => soundImporter.importFiles(files),
+        /**
+         * 行のダブルクリック。鳴らすか止める（何をするかはSoundPlayerが決める）。
+         * @param {string} id 音の識別子
+         * @returns {void}
+         */
+        onActivate: (id) => soundPlayer.activate(id),
+        isDoublePress
     });
     const soundDetailView = new SoundDetailView(document.getElementById('sound-detail'));
 
@@ -332,6 +341,23 @@ export function createSoundEditor({ canvasLibrary, canvasFileOperations, editorM
     });
 
     /**
+     * 一覧の行の印を、規則で作る。
+     * @param {import('./edit/SoundLibrary.js').SoundLibraryState} state 音の一覧の状態
+     * @returns {Map<string, import('./edit/SoundPlayRules.js').SoundRowMark>} 音の識別子ごとの印
+     */
+    const resolveRowMarks = (state) => {
+        const { loopingSound } = soundPlayer.getState();
+        return new Map(state.sounds.map((sound) => [
+            sound.id,
+            resolveSoundRowMark({ sound, inspection: soundInspector.getInspection(sound), loopingSound })
+        ]));
+    };
+    /**
+     * 行を作り直さずに、行の印だけを描き直す。
+     * @returns {void}
+     */
+    const renderRowMarks = () => soundPalette.renderMarks(resolveRowMarks(soundLibrary.getState()));
+    /**
      * 音の一覧の状態を画面へ出し、パネルの高さを測り直す。
      * @returns {void}
      */
@@ -341,7 +367,7 @@ export function createSoundEditor({ canvasLibrary, canvasFileOperations, editorM
         void soundInspector.update();
         const state = soundLibrary.getState();
         soundDetail.handleLibraryChange(state);
-        soundPalette.render(state);
+        soundPalette.render(state, resolveRowMarks(state));
         soundDetailView.render(state, soundDetail.getMemo());
         soundSidePanelWiring.relayout();
     };
@@ -355,7 +381,11 @@ export function createSoundEditor({ canvasLibrary, canvasFileOperations, editorM
     // 覚え書きを読み終えたときは中央だけを描き直す
     soundDetail.onChange(() => soundDetailView.render(soundLibrary.getState(), soundDetail.getMemo()));
     canvasFileOperations.onChange(followFileState);
-    soundInspector.onChange(() => soundPlayer.handleInspectionChange());
+    soundInspector.onChange(() => {
+        soundPlayer.handleInspectionChange();
+        renderRowMarks();
+    });
+    soundPlayer.onChange(renderRowMarks);
     // モードを開いたときに調べ始める
     editorModeState.onChange(() => void soundInspector.update());
     // 1回の同期（handleFileStateChangeは必ず通知するので、描画もここで1回行われる）
