@@ -170,7 +170,7 @@ SoundEditorSetup（生成・注入・購読だけ）
 *   **import の表**（先に足す行は、そのタスクの中で足す）：
     *   タスク5：`js/sound/io/SoundEngine.js -> oz/sound.js` を足す。
     *   タスク8：`js/sound/io/ -> なし` を `js/sound/io/ -> js/sound/core/  出元だけ: SoundVolumeStorage  先だけ: SoundVolumeRules` に書き換える。`js/sound/core/ -> js/common/core/` を `js/sound/core/ -> js/sound/core/ js/common/core/` に書き換える。
-*   **`edit/` 内の import の形**（「表で照らせない、判断の要る向き」の項）：鳴らす手順 `SoundPlayer` が規則 `SoundPlayRules` を import する形を足す。ロードする `SoundLoader` が `SoundPlayRules`（`isSameSoundKey`）を import する形も足す（タスク3で import した）。
+*   **`edit/` 内の import の形**（「表で照らせない、判断の要る向き」の項）：鳴らす手順 `SoundPlayer` が規則 `SoundPlayRules` を import する形を足す。ロードする `SoundLoader` が `SoundPlayRules`（`isSameSoundKey`）を import する形も足す（タスク3で import した）。`SoundPlayer` が `SoundLoader`（定数 `SOUND_NAME`）を import する形も足す（タスク4で import した）。
 *   **2章の責務の持ち主**に足す：
     *   音のエンジンを呼ぶ所（`oz/sound.js` の import） → `js/sound/io/SoundEngine.js` だけ（判断・状態を持たない）
     *   鳴っている音・鳴らす要求の状態と、鳴らす・止める手順 → `js/sound/edit/SoundPlayer.js` だけ（押せるボタン・`Space` の動き・行と中央の表示の規則は `js/sound/edit/SoundPlayRules.js`）
@@ -236,7 +236,7 @@ SoundEditorSetup（生成・注入・購読だけ）
         *   エンジンの `load` が reject したときは、入っている音の控えを空のままにし、URL を解放して、例外を呼び出し元へ渡す。
         *   テスト：同じ組は `readContent`・`load` を呼ばずに `ready`、`revision` か `id` が違えば `load` し直す、`load` を呼ぶのは待った後、待っている間に要らなくなったら `load` を呼ばない、A の読み取りより B のロードが先に始まったとき A の `load` を後から呼ばない、始まったロードへの同じ音の相乗り、要求を捨てた後も終わったロードを覚える、`chip` は `JSON.parse` した値・mp3 は URL、URL の解放が `load` の解決の後（reject でも）、中身が `null`・`revision` 違い。`PaintWait` は枠の後・タイマーだけの2つの経路。
 
-*   [ ] タスク4: 鳴らす手順 `SoundPlayer` を作る
+*   [x] タスク4: 鳴らす手順 `SoundPlayer` を作る
     *   **監査** : あり（この作業の中心の状態と手順のため）
     *   **対象ファイル** :
         *   `./js/sound/edit/SoundPlayer.js` : 新規
@@ -371,7 +371,11 @@ SoundEditorSetup（生成・注入・購読だけ）
 
 ### タスク4: 鳴らす手順 `SoundPlayer` を作る
 *   **作業内容** :
-    *   （未着手）
+    *   `js/sound/edit/SoundPlayer.js`（新規）を作った。`SoundPlayRules` のほか、名前の定数 `SOUND_NAME` を `SoundLoader.js` から import する。
+    *   `engine` は `playOnce`・`stopOnce`・`playLoop`・`stopLoop` だけを使う。`loader` は `isLoaded`・`load` を使う。
+    *   `handleLibraryChange()` は状態が変わったときだけ通知する。全消去中は、何も鳴らしていなくても[止]を呼ぶ（通知はしない）。`stopAll()` はいつも通知する。
+    *   読み出せなかった音の控えは、受けた鳴らす・流す・止めるの操作（調べを待つ `Space` を含む）と、一覧から消えたときに消す。押せないボタン・誤りの音の `Space` では消さない。
+    *   `test/sound/edit/SoundPlayer.test.js`・`SoundPlayer.race.test.js`（新規、計35件。ロードは本物の `SoundLoader` を通す）。`node --test` は8351件すべて合格、`node tools/check-rules.js` は違反0件。
 
 ### タスク5: エンジンを包み、組み立て・キー・モードの切り替えにつなぐ
 *   **作業内容** :
@@ -436,3 +440,7 @@ SoundEditorSetup（生成・注入・購読だけ）
     *   同じ音への相乗りは、呼んだ時点でエンジンのロードが始まっている場合だけ。読み取り・描画待ちの段階の要求には相乗りしないので、`SoundPlayer` は前の要求の `isStillNeeded` が偽になるようにしてから次の `load` を呼ぶ。
     *   エンジンの `load` は読み込みの失敗でも解決する（20章「読み込みの失敗」）ので、壊れた音も「入っている音」として覚える。差し替えれば `revision` が変わり、ロードし直す。
     *   `PaintWait` が実際に表示の後で進むか（「読み込み中…」が止まる前に出るか）は `node --test` では確かめられないので、長い曲で目視する。
+* **タスク4の注意点**：
+    *   `SoundPlayer.handleLibraryChange()` は状態が変わらなければ通知しないので、`renderSound` の先頭で呼んでも、`onChange` からの描き直しは繰り返さない。これを「いつも通知する」に変えると再帰になり得る。
+    *   `SoundPlayer` は一覧と調べた結果の変化を自分では知らない。組み立てで `handleLibraryChange()`・`handleInspectionChange()` をつなぎ、モードを離れるときに `stopAll()` を呼ぶ（タスク5）。
+    *   `handleInspectionChange()` は処理中かを見ない（処理中になる前に受けた要求は続けるため）。
