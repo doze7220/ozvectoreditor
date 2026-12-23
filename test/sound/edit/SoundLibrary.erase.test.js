@@ -131,6 +131,16 @@ describe('SoundLibrary 保存データの消去', () => {
         assert.equal(library.getState().notice, null);
     });
 
+    it('erasing は beginErase で真になり、failErase で戻る。一覧は残る', async () => {
+        const { library } = await setup();
+        assert.equal(library.getState().erasing, false);
+        library.beginErase();
+        assert.equal(library.getState().erasing, true);
+        assert.equal(library.getState().sounds.length, 1);
+        library.failErase();
+        assert.equal(library.getState().erasing, false);
+    });
+
     it('消去中でなければ failErase は何もしない', async () => {
         const { library } = await setup();
         library.failErase();

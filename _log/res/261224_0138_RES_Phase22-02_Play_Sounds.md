@@ -205,7 +205,7 @@ SoundEditorSetup（生成・注入・購読だけ）
             *   `resolveSoundPlayView({ state, inspection, player })` → 中央の表示 `{ buttons, isLoopPressed, displayKind, errorReason, status }`。`status` は `'loading'`（`player.isLoading`）・`'unreadable'`（選んでいる音の組が `player.unreadableSound` と同じか、`inspection.status === 'unreadable'`）・`null`。`'loading'` を先に見る。`outdated` では何も出さない（`null`）。選んでいなければ `displayKind`・`errorReason` は `null`。
         *   テスト：種類（mp3・wav・効果音・曲・調べ中・誤り・取り出せない・`outdated`・知らない種類）×処理中か×ループ中かの表、行の印、中央の表示。
 
-*   [ ] タスク2: 種類と誤りを調べる `SoundChipInspector` を作り、`SoundLibrary` に消去中の値を足す
+*   [x] タスク2: 種類と誤りを調べる `SoundChipInspector` を作り、`SoundLibrary` に消去中の値を足す
     *   **監査** : あり（非同期の新しい仕組み・状態の値の追加のため）
     *   **対象ファイル** :
         *   `./js/sound/edit/SoundLibrary.js` : 更新
@@ -356,7 +356,11 @@ SoundEditorSetup（生成・注入・購読だけ）
 
 ### タスク2: 種類と誤りを調べる `SoundChipInspector` を作り、`SoundLibrary` に消去中の値を足す
 *   **作業内容** :
-    *   （未着手）
+    *   `SoundLibrary.getState()` と型 `SoundLibraryState` に `erasing` を足した。ほかの動きは変えていない。
+    *   `js/sound/edit/SoundChipInspector.js`（新規、実行時の import なし）を作った。`update()` は調べ終わり（または働けなくなった時）に解決する Promise を返す。調べている間に呼ぶと同じ Promise を返し、調べ始めは次のマイクロタスク。
+    *   `request(id)` は、結果を消して通知した後、自分で `update()` も呼ぶ。指定した音は、結果が1件決まるまで最優先。
+    *   読んでいる間に差し替わって中身が一覧より古くなったときは、覚えず・通知せずに読み直す。
+    *   `test/sound/edit/SoundChipInspector.test.js`（新規）と、`SoundLibrary.erase.test.js` の `erasing` の1件を足した。`node --test` は8301件すべて合格、`node tools/check-rules.js` は違反0件。
 
 ### タスク3: 描かれるまで待つ `PaintWait` と、ロードする `SoundLoader` を作る
 *   **作業内容** :
@@ -422,3 +426,5 @@ SoundEditorSetup（生成・注入・購読だけ）
     9.  音量がページを開き直しても残ること、全消去で100に戻ること。
     10. ベクターエディタ・キャラクターエディタの見た目と、`Space` での画面の移動・`Esc` が変わらないこと。
 * **タスク1の注意点**：`SoundPlayRules` は、調べた結果の `revision` を比べない。呼ぶ側は、今の一覧の `revision` と同じ結果だけを渡し、古い結果は `null` にする。中身が一覧より新しいと分かった `'outdated'` は例外で、一覧が追いつくまで渡す（`null` にすると、待っている要求が終わらない）（型 `SoundInspection` の JSDoc に書いた）。
+* **タスク2で決めた所（計画に無い）**：読み始める前の一覧より中身の `revision` が古いとき（別のタブが古い一覧のまま差し替えたときに起こり得る）は、読み直しを繰り返さないように `'unreadable'` として覚える。`request` か次の差し替えで調べ直す。
+* **タスク4の注意点**：`SoundChipInspector.request(id)` は、結果を消す通知を同期で呼ぶことがある。待っている要求を控えてから呼び、通知で結果が `null` のときは待ち続ける。モードの外・読み込み中・全消去中は、`request` しても調べない（`update()` が次に呼ばれるまで待つ）。

@@ -67,6 +67,7 @@ import {
  * @property {SoundListItem|null} selectedSound - 選んでいる音
  * @property {'unavailable'|null} issue - 保存できない状態か（自分の保存先が使えない、またはキャンバスの管理ができない）
  * @property {SoundNotice|null} notice - 知らせ
+ * @property {boolean} erasing - 保存データの消去中か。全消去の間は一覧が残るので、鳴っている音を止める側はこれを見る
  */
 
 /**
@@ -259,7 +260,8 @@ export class SoundLibrary {
             selectedId: selected ? selected.id : null,
             selectedSound: selected ? { ...selected } : null,
             issue: this.#effectiveIssue(),
-            notice: this.#notice
+            notice: this.#notice,
+            erasing: this.#isErasing
         };
     }
 
