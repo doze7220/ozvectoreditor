@@ -26,6 +26,7 @@ HTML5 Canvas と Vanilla JS（ES Modules）で動く、ゲーム用のベクタ�
 │   ├── common/         # 2つ以上のエディタで使うもの
 │   ├── vector/         # ベクターエディタ
 │   ├── character/      # キャラクターエディタ
+│   ├── sound/          # サウンド
 │   └── check/          # sprite-check.html の処理
 ├── asset/              # ブラウザのタブのアイコンと、ボタン・一覧・カーソルの絵
 ├── test/               # 自動テスト
@@ -34,7 +35,7 @@ HTML5 Canvas と Vanilla JS（ES Modules）で動く、ゲーム用のベクタ�
 └── _log/               # 作業指示書（req/）と、計画書・作業レポート（res/）
 ```
 
-`common/`・`vector/`・`character/` の中は、役割ごとのフォルダに分かれます（`character/` に `shapes/` はありません）。
+`common/`・`vector/`・`character/`・`sound/` の中は、役割ごとのフォルダに分かれます（`character/` に `shapes/` はなく、`sound/` に `shapes/`・`wiring/` はありません）。
 
 ```text
 core/       # 入力・描画・状態と、その規則

@@ -377,7 +377,7 @@
         *   要件5の「ほかのモードの音」のとおり。`isSoundFileName` は `main.js` が `resolveSoundFileKind(name) !== null` として `CanvasDropImporter` へ注入する（`edit/` は `core/` を import しない）。`DropReport` の型（二重定義の両方）・`createEmptyDropReport`・`isDropReportEmpty` に `soundFiles` を足す。
         *   `CanvasDropImporter` を自分で組み立てているテスト（`CanvasDropImporter.test.js` の2か所と `CanvasDropImporter.character.test.js` の1か所）の依存と、`CanvasDropRules.test.js` の `planDropImport` の引数に `isSoundFileName` を足す。渡さないと、画像でないバラのファイルで例外になるため。`CanvasFileOperations.drop.test.js` は `dropImporter` を偽物で渡すので変えない。
         *   テスト：音だけ・JS と画像と音の混在・`Shift`・キャラクターエディタ・フォルダの中の音（今までどおり黙って飛ばす）・`.json` だけのファイルは今までどおり `unreadable`。今までのテストの期待値は、空の区分 `soundFiles` が増えることのほかは変えない。
-*   [ ] タスク13: 足す手順の JSDoc と `README.md` を今の形に直す
+*   [x] タスク13: 足す手順の JSDoc と `README.md` を今の形に直す
     *   **監査** : なし（コメントと文書だけ。通しの監査で見る）
     *   **対象ファイル** :
         *   `./js/common/core/EditorModeRules.js`（JSDoc だけ） : 更新
@@ -522,7 +522,11 @@
 
 ### タスク13: 足す手順の JSDoc と `README.md` を今の形に直す
 *   **作業内容** :
-    *   （未着手）
+    *   `EditorModeRules`（`EDITOR_MODE` の JSDoc だけ）：手順の1〜11を今の実コードと突き合わせた。【要書き直し】の前書きを消し、サウンドが手本になる場合の1行を足した。
+    *   足した・直した所：組み立ての手本と順の決まり（2）、`EditorModeWiring` の型・`index.html` の2行目・`Tab`・`:has` のルール（3）、`canvasFileOperations.onChange` で追いつく形（5）、全消去の文2か所（7）、ドロップの動作の値を並べた JSDoc・`REPORT_SECTIONS`・型の二重定義・ほかのモードでの案内（9）。
+    *   「要らない場合」：2のカーソル、3のツール・入力の部品、5のzip、6、7の名前と `describeCanvasUsage`、8に書いた。1件足すだけで直さない所（`EditorModeMenu`・`EditorModeStorage`）も書いた。
+    *   `README.md`：`js/sound/` の行と、`sound/` に `shapes/`・`wiring/` が無いことを足した。
+    *   `node --test` は8275件すべて合格、`node tools/check-rules.js` は終了コード0。
 
 ### タスク14（最終固定タスク）: 開発資料 `PROJECT_ARCHITECTURE.md` への反映
 *   **作業内容** :
@@ -572,3 +576,4 @@
 *   **目視で確かめてほしい所（タスク11）**：モードの一覧に「サウンド」が出て選べること、再読み込みでサウンドのまま始まること、タブの題名が選んだ音の名前になること、サウンドで引いている間の帯の文、↑・↓（押しっぱなしを含む）・`Delete`・`Backspace`・メニューを開いて `Esc`、サウンドで落とした音が読み込まれること。`main.js` のつなぎにはテストが無い。
 *   **サウンドのキーの受理（タスク11）**：パネルのボタンにフォーカスがある間も、↑・↓は音の選択を移す（`preventDefault` するので、中央の長い覚え書きは矢印キーでは送れない）。
 *   **目視で確かめてほしい所（タスク12）**：ベクターエディタ・キャラクターエディタで音のファイルを落としたときの小窓の区分（JS・画像と一緒に落としたときを含む）。音だけを入れたフォルダを落とすと、今までどおり何も知らせない（空のフォルダはできる）。`main.js` の注入にはテストが無い。
+*   **足す手順の JSDoc（タスク13）**：タスク3の「前書きの1行」は消した。組み立てのファイルの順の見出しは、`SoundEditorSetup` だけ「生成の順」で、ほかの2つは「守る順」（手順には両方の名前を書いた。`SoundEditorSetup` は対象外なので変えていない）。
