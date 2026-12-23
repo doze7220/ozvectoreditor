@@ -327,7 +327,7 @@
         *   メニューの押せる／押せない：音を読み込む・保存データをすべて消去するは読み込み中・処理中でないとき、削除は加えて音を選んでいるとき。
         *   `SoundPalette` の知らせの欄は、`NOTICE_MESSAGES` から文を選ぶ：読み込みの結果（要件4）、削除の失敗、プロジェクトの削除で音の記録を消せなかったこと、`savedDataEraseFailed`「保存データを消去できませんでした。」。知らない種類・`null` なら欄を隠す。▾の項目を押せるかは `canSwitchProject` を使う。
         *   テスト：メニューの並び・`command` の名前・押せるかの全部の組み合わせ・ベクターエディタだけの `command` が残っていないこと。UI 部品は偽の要素で確かめられる範囲（行の並び・`title`・種類の札・名前を HTML として解釈しない・🗑と行のクリックの呼び分け・処理中に押せない・`input` の `value` を空にすること・知らせの種類ごとの文〔`savedDataEraseFailed` を含む〕と、知らせが無いときに欄が隠れること）。`globalThis` に仮の値を置いたテストのファイル名を、詳細作業内容に書く。
-*   [ ] タスク9: サウンドの部品を組み立て、起動する（まだ選べない）
+*   [x] タスク9: サウンドの部品を組み立て、起動する（まだ選べない）
     *   **監査** : あり（ファイルをまたぐ組み立て）
     *   **対象ファイル** :
         *   `./js/sound/SoundEditorSetup.js` : 新規
@@ -486,7 +486,12 @@
 
 ### タスク9: サウンドの部品を組み立て、起動する（まだ選べない）
 *   **作業内容** :
-    *   （未着手）
+    *   `js/sound/SoundEditorSetup.js`（新規）：`createSoundEditor({ canvasLibrary, canvasFileOperations, fileIO, showReport, eraseSavedData })`。返り値は指定の5つ。小窓（`js/common/palette/`）は `import-rules` の向きに無いので `showReport` として注入し、`readDroppedFolder` は `js/common/io/` から import する。
+    *   購読は、`soundLibrary.onChange`（描画と列の `relayout`）・`soundDetail.onChange`（中央だけ描き直す）・`canvasFileOperations.onChange` の1つ。最後に `handleFileStateChange` を1回呼ぶ。
+    *   メニューの「削除」が呼ぶ実体は `soundShortcutActions`（`isDragging`・`deleteSelection`）。`deleteSelection` は結果を待たず `true` を返す。
+    *   `js/main.js`：`createSoundEditor` を `createCharacterEditor` の後・`SavedDataEraser` の前に、`soundEditor.start()` を `characterEditor.start()` の後に足した。冒頭のコメントにサウンドの組み立てを足した。今までの2つのモードの生成・購読の行は変えていない。
+    *   `PROJECT_ARCHITECTURE.md`：`import-rules` の表に指定の3行を足した。
+    *   `node --test` は8258件すべて合格、`node tools/check-rules.js` は終了コード0。ブラウザでの起動は確かめていない。
 
 ### タスク10: プロジェクトの削除と「保存データをすべて消去する」を音につなぐ
 *   **作業内容** :
@@ -543,3 +548,5 @@
 *   **保存先の問題の表示（タスク8）**：`getState().issue`（`unavailable`）は画面に出していない（指定の知らせの種類だけを出す）。保存先を開けないときは、読み込んで初めて「保存できなかった」と分かる。
 *   **種類の札の表の二重定義（タスク8）**：`SoundPalette` と `SoundDetailView` の `KIND_LABELS`（パレットは import しないため）。種類を足すときは両方と `SoundFileRules` を直す。
 *   **目視で確かめてほしい所（タスク8。タスク11の後）**：音の行の札と🗑の並び、中央の案内・ファイル名・長い覚え書きのスクロール、実装で決めた文（中央の案内、`projectSoundsDeleteFailed`、「音を読み込む」の `title`）、1行目の幅の見積もりの `▾` の幅（実測していない）。2つのモードで何も増えていないこと。
+*   **タスク11でのつなぎ（タスク9）**：`KeyboardShortcuts` には `SoundEditorSetup` の `soundShortcutActions` を渡し、`cancel`・`moveSoundSelection` の実体を足す（`KeyboardShortcuts` は `MenuBarWiring` より後に生成し、`isMenuOpen`・`closeMenu` のために `new MenuBarWiring` の戻り値を控える）。`main.js` の `soundEditor` は、まだ `start()` だけを使っている。
+*   **目視で確かめてほしい所（タスク9）**：起動のときにコンソールにエラーが出ないこと、2つのモードの見た目・操作が変わらないこと（ブラウザでは確かめていない。組み立てのファイルにはテストが無い）。

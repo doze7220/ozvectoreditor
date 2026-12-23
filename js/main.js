@@ -30,10 +30,11 @@ import { loadSpriteModule, watchDevicePixelRatio } from './common/wiring/SpriteM
 import { CursorSpriteWiring } from './common/wiring/CursorSpriteWiring.js';
 import { EditorModeWiring } from './common/wiring/EditorModeWiring.js';
 import { createCharacterEditor } from './character/CharacterEditorSetup.js';
+import { createSoundEditor } from './sound/SoundEditorSetup.js';
 import { createVectorEditor } from './vector/VectorEditorSetup.js';
 
 // DOMが読み込まれた後に初期化を行う。
-// 共通の部品を生成し、ベクターエディタ（vector/VectorEditorSetup）とキャラクターエディタ（character/CharacterEditorSetup）の組み立てを呼んで、
+// 共通の部品を生成し、ベクターエディタ（vector/VectorEditorSetup）・キャラクターエディタ（character/CharacterEditorSetup）・サウンド（sound/SoundEditorSetup）の組み立てを呼んで、
 // エディタをまたぐつなぎを注入する。呼び出しの順は、同じ通知元・window・documentへの登録の順と、生成の前提になるので変えない。
 // 判定ロジック・作業データの中身の解釈は持たず、生成と注入・購読の登録・既存の関数を呼ぶ順の連携だけを書く。
 document.addEventListener('DOMContentLoaded', () => {
@@ -290,6 +291,17 @@ document.addEventListener('DOMContentLoaded', () => {
         eraseSavedData: () => savedDataEraser.eraseAll()
     });
 
+    // サウンドの組み立て（部品の持ち主と生成の順はsound/SoundEditorSetupの先頭のコメント）。
+    // ここより前に登録した購読（canvasFileOperations）の後に購読を足すので、createCharacterEditorより後に呼ぶ。
+    // eraseSavedDataが読むsavedDataEraserは後でconst宣言されるが、呼ばれるのは起動後の利用者の操作のみ
+    const soundEditor = createSoundEditor({
+        canvasLibrary,
+        canvasFileOperations,
+        fileIO: documentFileIO,
+        showReport: (report) => dropReportDialog.show(report),
+        eraseSavedData: () => savedDataEraser.eraseAll()
+    });
+
     // 保存データをすべて消去する手順（受理・確認・消す順・失敗の扱い・読み込み直し）の持ち主はSavedDataEraser（edit/）。ここは生成と注入のみを行う。
     // キャンバスの側とキャラクターの側の両方を渡すため、createCharacterEditorの後に作る（コンストラクタが依存を受け取る時点で宣言済みである必要がある）。
     // 読み込み直すときの「ページを離れますか」の確認（beforeunload）は、消去中のcanvasLibrary.hasUnsavedChanges()・characterLibrary.hasUnsavedChanges()が偽なので出ない（beforeunloadの配線は変えない）。
@@ -350,4 +362,6 @@ document.addEventListener('DOMContentLoaded', () => {
     canvasLibrary.start();
     // キャラクターの一覧と印の控えの読み込みも待たない（CanvasLibraryの読み込みの直後に始める）
     characterEditor.start();
+    // 音の一覧の読み込みも待たない
+    soundEditor.start();
 });

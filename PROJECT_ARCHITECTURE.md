@@ -72,6 +72,7 @@ import・呼び出ししてよい向き：
 js/main.js             -> js/common/core/ js/common/edit/ js/common/io/ js/common/palette/ js/common/wiring/
 js/main.js             -> js/vector/         先だけ: VectorEditorSetup
 js/main.js             -> js/character/      先だけ: CharacterEditorSetup
+js/main.js             -> js/sound/          先だけ: SoundEditorSetup
 js/common/edit/        -> js/common/edit/
 js/common/edit/        -> js/common/io/      出元だけ: CanvasFileOperations CanvasLibrary ShapeExtentReader
 js/common/edit/        -> js/common/core/    (型参照)  出元だけ: CanvasLibrary
@@ -109,6 +110,8 @@ js/character/wiring/   -> js/character/core/ js/character/palette/ js/common/cor
 js/character/wiring/   -> js/character/edit/ (型参照)  出元だけ: CharacterPartListWiring CharacterViewWiring
 js/character/wiring/   -> js/common/wiring/  (型参照)  出元だけ: CharacterPartListWiring  先だけ: ItemListRowDrag
 js/character/palette/  -> なし
+js/sound/SoundEditorSetup.js -> js/sound/core/ js/sound/edit/ js/sound/io/ js/sound/palette/
+js/sound/SoundEditorSetup.js -> js/common/core/ js/common/edit/ js/common/io/ js/common/wiring/
 js/sound/edit/         -> js/sound/edit/ js/common/edit/
 js/sound/edit/         -> js/common/core/    出元だけ: SoundImportRules  先だけ: SoundFileRules
 js/sound/io/           -> なし
