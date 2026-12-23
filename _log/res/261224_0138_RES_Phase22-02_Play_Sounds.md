@@ -328,14 +328,17 @@ SoundEditorSetup（生成・注入・購読だけ）
         *   `SavedDataEraser`：`soundVolumeStorage` を、消す順の最後（`editorModeStorage` の次）に足す。型・クラスの JSDoc（消す範囲・消す順・失敗の扱い・残ったとき）も直す。`main.js` で注入する。
         *   テスト：スライダー・数字の欄・書き戻し・`blur` の条件・`Enter`。`SavedDataEraser` は、消す順・偽を返したときの失敗・依存の検査に音量を足す。
 
-*   [ ] タスク10: 足す手順の JSDoc と `README.md` を今の形に直す
+*   [x] タスク10: 足す手順の JSDoc と `README.md` を今の形に直す
     *   **監査** : なし（コメントと図だけ）
     *   **対象ファイル** :
         *   `./js/common/core/SoundFileRules.js` : 更新（`SOUND_EXTENSIONS` の JSDoc だけ）
         *   `./README.md` : 更新（フォルダの図に `oz/` を1行）
+        *   `./js/common/io/EditorModeStorage.js` : 更新（先頭の責務定義の保存先の一覧だけ）
+        *   `./js/vector/io/PngSizeStorage.js` : 更新（先頭の責務定義の保存先の一覧だけ）
     *   **作業内容** :
         *   音の種類を足すときに書き足す所へ、`edit/SoundPlayRules.js`（押せるボタンと `Space` の動き）・`edit/SoundLoader.js`（エンジンに渡す値の作り方）・`edit/SoundChipInspector.js`（調べる種類）と、`KIND_LABELS` の `se`・`song` の扱いを足す。
         *   `README.md` の図に「`oz/` — OZ Engine の音の部分の写し（編集しない）」を足す。
+        *   `EditorModeStorage`・`PngSizeStorage` の責務定義の「localStorage のAPIを呼ぶのは io/ の保存先（…）だけ」の括弧の一覧に、`SoundVolumeStorage`（`js/sound/io/`）を足す。コードと、ほかの文は変えない。
 
 *   [ ] タスク11（最終固定タスク）: 開発資料 `PROJECT_ARCHITECTURE.md` への反映
     *   **監査** : なし（資料の反映。全タスクの後の通しの監査で見る）
@@ -416,7 +419,10 @@ SoundEditorSetup（生成・注入・購読だけ）
 
 ### タスク10: 足す手順の JSDoc と `README.md` を今の形に直す
 *   **作業内容** :
-    *   （未着手）
+    *   `SoundFileRules.js` の `SOUND_EXTENSIONS` の JSDoc の、音の種類を足すときに書き足す所に、`edit/SoundPlayRules.js`・`edit/SoundLoader.js`・`edit/SoundChipInspector.js` を足し、`KIND_LABELS` の `se`・`song` はファイルの種類でないことを書いた。
+    *   `README.md` のフォルダの図に `oz/` の行を足した。
+    *   `EditorModeStorage.js`・`PngSizeStorage.js` の責務定義の保存先の一覧に `SoundVolumeStorage` を足した。
+    *   変更はコメントと図だけ。`node --test` は全件合格、`node tools/check-rules.js` は違反0件。
 
 ### タスク11（最終固定タスク）: 開発資料 `PROJECT_ARCHITECTURE.md` への反映
 *   **作業内容** :
@@ -480,3 +486,6 @@ SoundEditorSetup（生成・注入・購読だけ）
     *   `Enter` は `keydown` で `blur()` し、値の確定はブラウザが `blur` の前に出す `change` に任せている（偽の要素のテストではこの順は確かめられない）。
     *   スライダーの範囲は `index.html` に書かず、`type=range` の既定（0〜100）を使っている。`SoundVolumeRules` の範囲を変えるときは、欄に `min`・`max` を当てる必要がある。
     *   幅の見積もりの約245pxは計算で出した値（実測していない）。
+*   **タスク10の注意点**：
+    *   計画の対象に無かった2ファイル（`EditorModeStorage.js`・`PngSizeStorage.js`）のコメントを、発注者の「質問は推奨で対応」の指示に沿って足した（動きは変わらない）。
+    *   localStorage を呼ぶ保存先の一覧は、この2ファイルの責務定義に二重に書いてある。保存先を足すときは両方を直す。

@@ -28,6 +28,7 @@ HTML5 Canvas と Vanilla JS（ES Modules）で動く、ゲーム用のベクタ�
 │   ├── character/      # キャラクターエディタ
 │   ├── sound/          # サウンド
 │   └── check/          # sprite-check.html の処理
+├── oz/                 # OZ Engine の音の部分の写し（編集しない）
 ├── asset/              # ブラウザのタブのアイコンと、ボタン・一覧・カーソルの絵
 ├── test/               # 自動テスト
 ├── tools/              # 開発用の検査のスクリプト

@@ -15,7 +15,11 @@
  *   - このファイル：この表と、型 `SoundFileKind`。
  *   - `io/SoundFileReader.js`：`BLOB_TYPES`（文字列で持つ種類なら `readSoundContent` の読み分け）と、`readSoundContent` の JSDoc（`@param` を含む）。
  *   - `io/SoundStorage.js`：型の説明（`kind` と、中身の形）。
+ *   - `edit/SoundPlayRules.js`：押せるボタン（`resolveSoundPlayButtons`。知らない種類は「1回鳴らす」だけ押せる）と、`Space`・ダブルクリックの動き（`resolveSoundActivation`。`chip` でない種類は1回鳴らす）。
+ *   - `edit/SoundLoader.js`：エンジンに渡す値の作り方（`chip` は中身を読んだオブジェクト、ほかは `blob:` の URL）。
+ *   - `edit/SoundChipInspector.js`：調べる種類（今は `chip` だけ）。
  *   - `palette/SoundPalette.js` と `palette/SoundDetailView.js`：`KIND_LABELS`（両方。無い種類の札は `?`）。
+ *     表の `se`・`song` は音のファイルの種類ではなく、調べ終わった `.chip.json` の中の種類の札なので、この表と型 `SoundFileKind` には足さない。
  *   - `index.html`：`#sound-file-input` の `accept` と、`#sound-detail-empty` の案内の文。
  *   - `common/palette/FileDropBand.js`：`soundNote`。
  *   - `core/SoundMenuItemRules.js`：「音を読み込む」の `title`。

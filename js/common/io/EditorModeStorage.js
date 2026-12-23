@@ -1,5 +1,5 @@
 /**
- * 責務: 最後に使っていたエディタのモードのブラウザ内の保存先（localStorage）への読み書き。localStorage のAPIを呼ぶのは io/ の保存先（本ファイル・PngSizeStorage・FreehandToleranceStorage）だけ。
+ * 責務: 最後に使っていたエディタのモードのブラウザ内の保存先（localStorage）への読み書き。localStorage のAPIを呼ぶのは io/ の保存先（本ファイル・PngSizeStorage・FreehandToleranceStorage・SoundVolumeStorage）だけ。
  * キャンバスの記録・作業データには入れない。DOMには触れない。
  */
 
