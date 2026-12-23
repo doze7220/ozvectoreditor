@@ -83,8 +83,8 @@ js/common/core/        -> js/common/shapes/  (型参照)  出元だけ: ScaleHan
 js/common/shapes/      -> js/common/shapes/
 js/common/wiring/      -> js/common/core/ js/common/palette/
 js/common/palette/     -> なし
-js/vector/             -> js/vector/core/ js/vector/edit/ js/vector/io/ js/vector/palette/ js/vector/wiring/  出元だけ: VectorEditorSetup
-js/vector/             -> js/common/core/ js/common/edit/ js/common/io/ js/common/palette/ js/common/wiring/  出元だけ: VectorEditorSetup
+js/vector/VectorEditorSetup.js -> js/vector/core/ js/vector/edit/ js/vector/io/ js/vector/palette/ js/vector/wiring/
+js/vector/VectorEditorSetup.js -> js/common/core/ js/common/edit/ js/common/io/ js/common/palette/ js/common/wiring/
 js/vector/edit/        -> js/vector/edit/
 js/vector/edit/        -> js/vector/core/    出元だけ: GroupEditor ItemStateEditor NudgeEditor PathSplitEditor PathVertexEditor PositionInputEditor TransformInputEditor
 js/vector/edit/        -> js/vector/shapes/  出元だけ: EndpointSnapper PathConvertEditor PathSplitEditor PathVertexEditor
@@ -99,8 +99,8 @@ js/vector/shapes/      -> js/vector/shapes/ js/common/shapes/
 js/vector/wiring/      -> js/vector/core/ js/vector/edit/ js/vector/palette/ js/common/core/ js/common/edit/
 js/vector/wiring/      -> js/common/wiring/  出元だけ: ItemListWiring  先だけ: ItemListRowDrag
 js/vector/palette/     -> なし
-js/character/          -> js/character/core/ js/character/edit/ js/character/io/ js/character/palette/ js/character/wiring/  出元だけ: CharacterEditorSetup
-js/character/          -> js/common/core/ js/common/edit/ js/common/io/ js/common/wiring/  出元だけ: CharacterEditorSetup
+js/character/CharacterEditorSetup.js -> js/character/core/ js/character/edit/ js/character/io/ js/character/palette/ js/character/wiring/
+js/character/CharacterEditorSetup.js -> js/common/core/ js/common/edit/ js/common/io/ js/common/wiring/
 js/character/edit/     -> js/character/edit/ js/common/edit/
 js/character/edit/     -> js/character/io/   (型参照)  出元だけ: CharacterPartEditRules
 js/character/io/       -> js/character/core/
@@ -119,7 +119,6 @@ tools/                 -> js/common/io/      出元だけ: check-ozve  先だけ
 
 *   表で照らせない、判断の要る向き（監査で見る）：
     *   役割のフォルダの間の決まり（次の行からの `core/`・`shapes/`・`edit/`・`wiring/` の決まり）は、`common/`・`vector/`・`character/` のどれの中の向きにも、`js/vector/`・`js/character/` から `js/common/` へまたぐ向き（例：`js/vector/edit/ → js/common/core/`）にも当たる。
-    *   `js/vector/`・`js/character/` の役割のフォルダのファイルからの、JSDoc の型参照の向き。組み立てのファイルの行（`出元だけ: VectorEditorSetup`・`出元だけ: CharacterEditorSetup`）の先に書かれたフォルダへの型参照は、表の先頭の `(型参照)` の説明のとおり、向きが違っても検査では違反にならない（その出元と先の組に `(型参照)` の行があるときは、その行で照らされる）。役割のフォルダごとの行の向きに合っているかを目で見る。
     *   `edit/ → core/` で import するのは `core/` の状態を持たない規則のファイルのみ（`VectorModel` と、履歴の `beginEdit`・`commitEdit` の口（`HistoryManager`）は注入で受け取る）。
     *   `edit/` 内の import は、1件の編集操作の手順・UIの手順がその規則を import する形と、規則の `StylePanelRules`・`FillGradientRules` が色の規則 `ColorRules` を、`StylePanelRules` がグラデーションの規則 `FillGradientRules` を import する形と、下絵の規則 `UnderlayRules` が位置の欄・不透明度の欄の規則 `PositionInputRules`・`OpacityFieldRules` を import する形と、キャンバスの一覧の管理 `CanvasLibrary` が木の規則 `CanvasTreeRules`・名前の規則 `CanvasNameRules`・印の規則 `UnexportedMarkRules` を、`CanvasNameRules`・`UnexportedMarkRules` が `CanvasTreeRules` を import する形と、zip の手順 `CanvasZipExporter` が zip の中身の一覧の規則 `CanvasZipRules` を import する形と、キャラクターの書き出しの手順 `CharacterExporter` が規則 `CharacterExportRules` と `CanvasZipRules` を、キャラクターの印の持ち主 `CharacterExportMarks` が規則 `CharacterMarkRules` を import する形と、ドロップの手順 `CanvasDropImporter` がドロップの計画の規則 `CanvasDropRules` を、`CanvasDropRules` が木の規則 `CanvasTreeRules` を import する形と、キャラクターの一覧の管理 `CharacterLibrary` が `CharacterListRules`・`CanvasNameRules` を、`CharacterListRules` が `CanvasTreeRules`・`CanvasNameRules` を import する形と、キャラクターの中身の手順 `CharacterPartEditor` が規則 `CharacterPartEditRules` を、`CharacterPartEditRules` が `ShapeOrderRules` を import する形と、キャラクターのアンカーの置く手順 `CharacterAnchorEditor` が規則 `CharacterAnchorEditRules` を import する形と、`CharacterPartEditor` と一覧とのつなぎ `CharacterCanvasLink` が規則 `CharacterCanvasRules` を、`CharacterCanvasRules` が `CanvasTreeRules` を import する形と、キャラクターファイルの読み込みの手順 `CharacterImporter` が規則 `CharacterCanvasRules` を import する形だけ。
     *   `shapes/` 内は、規則のファイルが図形クラス・ほかの規則のファイルを import する。

@@ -69,11 +69,11 @@
  *      - 【要書き直し】モードを「キャラクターエディタか」の真偽（`isCharacterMode`）で渡している所：`js/main.js`の`FileDropWiring`の生成、`FileDropWiring`、`FileDropRules`の`resolveFileDropMode`、
  *        `CanvasFileOperations`の`importDrop`、`CanvasDropImporter`の`run`、`CanvasDropRules`の`planDropImport`。
  *      - そのモードの文：引いている間の帯は`FileDropBand`の`BAND_TEXTS`・`show`、読まなかった物の一覧は`DropReportDialog`の見出しの表（今は`characterModeImages`）。
- *   10. 検査の表と監査
- *      - `PROJECT_ARCHITECTURE.md`の`import-rules`の表に行を足す：`js/main.js`から組み立てのファイルへの行（`先だけ:`）、組み立てのファイルから自分の役割のフォルダと`js/common/`への行（`出元だけ:`）、
+ *   10. 検査の表
+ *      - `PROJECT_ARCHITECTURE.md`の`import-rules`の表に行を足す：`js/main.js`から組み立てのファイルへの行（`先だけ:`）、組み立てのファイルから自分の役割のフォルダと`js/common/`への行（出元はフォルダではなくファイルで書く。例：`js/vector/VectorEditorSetup.js -> …`）、
  *        自分の役割のフォルダごとの行。`js/common/`とほかのエディタの行の先には足さない。書式は`tools/check-rules.js`の`parseRuleLine`、照らし方は`isImportAllowed`。
- *      - 組み立てのファイルの行を足すと、その行の先に当たるJSDocの型参照は、`js/<エディタ>/`の中のどのファイルからでも検査で落ちなくなる
- *        （その出元と先の組に当たる`(型参照)`の行があるときは、その行だけで照らされる。`isImportAllowed`）。落ちなくなる分の型参照の向きは、監査で目で見る。
+ *      - 組み立てのファイルの行の出元を、`js/<エディタ>/`のフォルダと`出元だけ:`で書かない。型参照には`出元だけ:`を当てないので（`isImportAllowed`）、
+ *        `js/<エディタ>/`の中のどのファイルからの型参照も、向きが違っても検査で落ちなくなる。
  *   11. 資料とテスト
  *      - `PROJECT_ARCHITECTURE.md`：1章のフォルダの図、2章の「再描画・UI同期のきっかけ」「キャンバス要素の大きさ」など持ち主にエディタごとのファイルを挙げている行、3章の「テストを置かないもの」。`README.md`のフォルダの図。
  *      - 合わせて直すテスト：この手順で書き足し・書き直したファイルのテスト全部（`test/`の同じ位置の、`<ファイル名>.`で始まるもの。1つのファイルに複数あることがある。
