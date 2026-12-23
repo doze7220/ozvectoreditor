@@ -195,6 +195,7 @@
 *   2章に足す行の案（タスク2）：モードの一覧の中身と、開いている間のキーの扱いの判定 → `js/common/core/EditorModeRules.js` だけ（`listEditorModeItems`・`resolveModeMenuKey`）。一覧のDOMと開閉 → `js/common/palette/EditorModeMenu.js`。
 *   3章「`globalThis`・`window`」の行（タスク2）：`test/common/palette/EditorModeMenu.test.js` を置いた（例外に足す）。
 *   2章「落とした物の見分けと読む順」の行（タスク3）：ドロップの動作（モードと `Shift` から決まる値。知らないモードは受け付けない）の持ち主が `js/common/core/FileDropRules.js` であることは、上の行の直しと合わせて確かめる。
+*   3章「`globalThis`・`window`」の行（タスク8）：例外に足すのは `test/sound/palette/SoundPalette.test.js` だけ（`SoundDetailView.test.js` は置いていない）。
 *   （各タスクで影響が判明したら、ここへ追記する）
 
 ## 3. タスクリスト
@@ -308,12 +309,13 @@
     *   **作業内容** :
         *   要件4・6のとおりに作る。`SoundImporter` の依存は `soundLibrary`・`runExclusiveTask`・`readDroppedFolder`・`readSoundContent`・`getFileName`・`showReport`。読み込みの受理は `soundLibrary.canImport()` に聞くだけにし、判定を書かない。`putSound` の戻り値 `{ result, id }` の `id`（`failed` 以外）を `finishImport` の `importedIds` に、`result` の並びを `countSoundImport` に渡す。小窓は処理中を返した後に出す。落とした物・フォルダの型は `SoundImportRules` の typedef を使うか本ファイルに書き、`js/common/io/`・`js/sound/io/` への型参照を書かない（タスク4と同じ理由）。
         *   テスト：順に1件ずつ読んで書くこと（次を読む前に書き終わる）、数と差し替えの数、空・読み取りの失敗・保存の失敗が混ざっても残りを読むこと、`canImport()` が偽なら `runExclusiveTask` を呼ばず何も読まないこと、`runExclusiveTask` に受理されないときも何も読まないこと、保存先が使えないとき全部が `soundSaveFailed`、報告が空なら小窓を出さないこと、途中の例外でも処理中が返ること。`SoundDetail` は、遅れて届いた前の音の中身を捨てること・差し替えで読み直すこと・mp3 で中身を読まないこと。
-*   [ ] タスク8: サウンドのメニューの規則と、画面の部品・要素を作る（まだ出ない）
+*   [x] タスク8: サウンドのメニューの規則と、画面の部品・要素を作る（まだ出ない）
     *   **監査** : あり（新しい画面）
     *   **対象ファイル** :
         *   `./js/sound/core/SoundMenuItemRules.js`・`./js/sound/palette/SoundPalette.js`・`./js/sound/palette/SoundDetailView.js` : 新規
         *   `./index.html` : 更新（右の列・中央・メニューバーと覆い・空の2行目・CSS。`body.float-windows-hidden .side-panel-column` と、プロジェクトの一覧を開いている間の `:has(:is(…))` に音のパネルを足す）
         *   `./test/sound/core/SoundMenuItemRules.test.js`・`./test/sound/palette/SoundPalette.test.js`・`./test/sound/palette/SoundDetailView.test.js` : 新規
+        *   `./js/sound/edit/SoundImportRules.js` : 更新（`SoundImportReport` の JSDoc の二重定義の1行を `@typedef` の前に移すだけ）
         *   `./PROJECT_ARCHITECTURE.md` : 更新（`import-rules` の表に次の2行だけ）
             ```text
             js/sound/core/         -> js/common/core/
@@ -474,7 +476,13 @@
 
 ### タスク8: サウンドのメニューの規則と、画面の部品・要素を作る（まだ出ない）
 *   **作業内容** :
-    *   （未着手）
+    *   `SoundMenuItemRules`（新規）：`SOUND_MENU_DEFINITIONS` と `resolveSoundMenuItemStates({ loading, busy, selectedId })`。`command` は `importSound`・`eraseSavedData` の2つ。「削除」は `command: null`（キーと同じ `deleteSelection`）。
+    *   `SoundPalette`（新規）：`new SoundPalette(#sound-list-panel, { onSelect, onDelete, onSwitchProject, onImportFiles })`。口は `render(state)`（`SoundLibrary.getState()`）・`openFilePicker()`・`confirmDelete(name)`。表に無い種類の札は `?`。🗑は処理中は押せない（読み込み中は行を出さない）。
+    *   `SoundDetailView`（新規）：`new SoundDetailView(#sound-detail)`。口は `render(state, memo)`。
+    *   `index.html`：`#sound-detail`・`#sound-side-panel-column`・`#sound-menu-bar`・`#sound-menu-backdrop`・空の2行目・CSS を足し、出し分けの2つのルールに `sound` を足した。`Tab` のルールと `:has(:is(…))` を指定どおり直した。幅の見積もりと小窓のコメントを今の形に直した。
+    *   `SoundImportRules`：JSDoc の1行を `@typedef` の前に移した。`import-rules` の表に指定の2行を足した。
+    *   テスト3ファイルを新規に作った。`globalThis` に仮の値を置くのは `test/sound/palette/SoundPalette.test.js` だけ（`document`・`window`）。`SoundDetailView.test.js` は要素を注入するので置かない。
+    *   `node --test` は8258件すべて合格、`node tools/check-rules.js` は終了コード0。画面の見た目は確かめていない。
 
 ### タスク9: サウンドの部品を組み立て、起動する（まだ選べない）
 *   **作業内容** :
@@ -531,3 +539,7 @@
 *   **タスク9でのつなぎ（タスク7）**：`soundLibrary.onChange` のたびに `soundDetail.handleLibraryChange(soundLibrary.getState())` を呼んでから描く。覚え書きが消えるとき（選択・版の変化）は `SoundDetail` は通知せず、読み終えて得られたときだけ `onChange` で知らせる。`SoundDetail` には `readContent: (id) => soundLibrary.readContent(id)` を渡す。
 *   **報告の型の二重定義（タスク7）**：区分を足すときは、`SoundImportRules` の `SoundImportReport`・`createEmptySoundImportReport` と、`DropReportDialog` の `SoundDropReport`・`REPORT_SECTIONS` を揃える。この決まりは `SoundImportReport` の JSDoc にも書いた。
 *   **目視で確かめてほしい所（タスク7）**：小窓の音の区分の見出し5つの文（実装で決めた）。
+*   **タスク9でのつなぎ（タスク8）**：`MenuBarWiring` には `barSelector: '#sound-menu-bar'`・`backdropSelector: '#sound-menu-backdrop'`・`commands: { importSound, eraseSavedData }`・`menus: SOUND_MENU_DEFINITIONS`・項目の状態は `resolveSoundMenuItemStates(soundLibrary.getState())`。`importSound` は `soundPalette.openFilePicker()` を同期的に呼ぶ。`SidePanelWiring` の列は `#sound-side-panel-column`。描画は `soundPalette.render(state)` と `soundDetailView.render(state, soundDetail.getMemo())`。
+*   **保存先の問題の表示（タスク8）**：`getState().issue`（`unavailable`）は画面に出していない（指定の知らせの種類だけを出す）。保存先を開けないときは、読み込んで初めて「保存できなかった」と分かる。
+*   **種類の札の表の二重定義（タスク8）**：`SoundPalette` と `SoundDetailView` の `KIND_LABELS`（パレットは import しないため）。種類を足すときは両方と `SoundFileRules` を直す。
+*   **目視で確かめてほしい所（タスク8。タスク11の後）**：音の行の札と🗑の並び、中央の案内・ファイル名・長い覚え書きのスクロール、実装で決めた文（中央の案内、`projectSoundsDeleteFailed`、「音を読み込む」の `title`）、1行目の幅の見積もりの `▾` の幅（実測していない）。2つのモードで何も増えていないこと。

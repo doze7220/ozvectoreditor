@@ -57,7 +57,7 @@
             --png-export-input-width: 80px;   /* 小窓の幅・高さの欄の幅 */
             /* 名前がぶつかったときの小窓（#canvas-conflict-dialog）の寸法 */
             --canvas-conflict-dialog-width: 300px; /* 小窓の幅 */
-            /* ドロップの読み込みの結果の一覧の小窓（#drop-report-dialog）の寸法 */
+            /* 読み込みの結果（ドロップと、ファイルを選んだ音の読み込み）の一覧の小窓（#drop-report-dialog）の寸法 */
             --drop-report-dialog-width: 380px;   /* 小窓の幅 */
             --drop-report-body-max-height: 50vh; /* 中身の最大の高さ（超えたら中でスクロール） */
             /* ファイルを引いている間の帯（#file-drop-band）の寸法 */
@@ -185,7 +185,8 @@
             font-family: sans-serif;
             user-select: none;
         }
-        body.float-windows-hidden .side-panel-column {
+        /* 音の一覧の列はTabで隠さない（サウンドのモードはTabが働かず、隠すと戻せないため） */
+        body.float-windows-hidden .side-panel-column:not(#sound-side-panel-column) {
             visibility: hidden;
         }
         /* パネル（見出し＋中身）。一番下のパネルが列の残りを使う（JSが高さを決めた後は、JSが各パネルにflex: noneと高さを書く） */
@@ -1278,7 +1279,7 @@
             z-index: 2;
         }
         /* 一覧を開いている間だけ右のパネルの列の重なりを上げ、覆いがツールバーなど列より手前の物の上の押下も受けるようにする（前例は .toolbar.is-menu-open） */
-        .side-panel-column:has(:is(#canvas-list-panel, #character-list-panel).is-project-menu-open) {
+        .side-panel-column:has(:is(#canvas-list-panel, #character-list-panel, #sound-list-panel).is-project-menu-open) {
             z-index: 1000000;
         }
         /* キャンバスを作るボタンの絵（縦長の紙。中は透明で、線は文字の色。絵があれば下の塊「一覧のアイコンの絵」が替える） */
@@ -1610,8 +1611,9 @@
             color: var(--color-text-muted);
         }
         /* ツールバーの各行の幅の見積もり（1280px幅）：
-           1行目：左右の余白16px＋モードの切り替えのボタン約178px（左右の余白10px×2＋枠1px×2＋13pxの文字「モード：ベクターエディタ」12字＝約156px）＋区切り17px＋メニューバー約230px（名前4つ約218px＝左右の余白10px×2＋枠1px×2＋13pxの文字で「ファイル」約52px・「編集」「パス」「表示」各約26px、名前の間のgap4px×3）＝約441px。
-             キャラクターエディタの1行目は、ボタン約204px（「モード：キャラクターエディタ」14字＝約182px）＋区切り17px＋メニューバー約126px（「ファイル」「表示」の名前2つ約122px＋gap4px）に余白16pxで約363px。空の2行目と合わせて、どちらも1280pxに収まる。
+           1行目：左右の余白16px＋モードの切り替えのボタン約195px（左右の余白10px×2＋枠1px×2＋13pxの文字「モード：ベクターエディタ」12字＝約156px＋左の余白4px＋「▾」約13px）＋区切り17px＋メニューバー約230px（名前4つ約218px＝左右の余白10px×2＋枠1px×2＋13pxの文字で「ファイル」約52px・「編集」「パス」「表示」各約26px、名前の間のgap4px×3）＝約458px。
+             キャラクターエディタの1行目は、ボタン約221px（「モード：キャラクターエディタ」14字＝約182px）＋区切り17px＋メニューバー約126px（「ファイル」「表示」の名前2つ約122px＋gap4px）に余白16pxで約380px。
+             サウンドの1行目は、ボタン約143px（「モード：サウンド」8字＝約104px）＋区切り17px＋メニューバー約126px（「ファイル」「編集」の名前2つ約122px＋gap4px）に余白16pxで約302px（2行目は空）。どれも1280pxに収まる。
            2行目（出すまとまりだけを左から詰める。実測。区切り17px（罫線1px＋余白8px×2）は出ているまとまりの間だけ。まとまりの幅は区切りを含まない）：
              まとまりの幅：スタイル約289px（約218px＋「塗りの設定」のボタン32px＋gap4px＋「線の設定」のボタン32px＋gap4px）・位置約144px・大きさ約203px・変形約188px（∠約10px＋欄56px＋°約6px＋基準点の3×3の32px＋反転32px×2＋gap4px×5）・整列と分布約284px（ボタン32×8＋間隔4×7）・分割約68px（ボタン32×2＋間隔4）・フリーハンド約105px・下絵約432px。
              選択（いちばん多い）＝約1192px（スタイル・位置・大きさ・変形・整列と分布）。頂点の選択＝約245px（位置・分割）。
@@ -1732,7 +1734,7 @@
             gap: 8px;
             margin: 10px;
         }
-        /* ドロップの読み込みの結果の一覧の小窓（palette/DropReportDialogが開閉する。showModal()で最上位の層に出るためz-indexは持たない）。
+        /* 読み込みの結果（ドロップと、ファイルを選んだ音の読み込み）の一覧の小窓（palette/DropReportDialogが開閉する。showModal()で最上位の層に出るためz-indexは持たない）。
            配色・形は名前がぶつかったときの小窓と同じ、寸法は上の:rootの--drop-report-dialog-width・--drop-report-body-max-heightを使う */
         .drop-report-dialog {
             width: var(--drop-report-dialog-width);
@@ -1943,6 +1945,59 @@
         .character-empty-notice[hidden] {
             display: none;
         }
+        /* サウンドの画面の中央（選んでいる音の詳細と、音が1つも無いときの案内。palette/SoundDetailViewが書く）。右のパネルの列の左の全部を使い、
+           --canvas-area-*は使わない（Tabで値が変わらないように）。中身はmargin: autoで中央に寄せる（長い覚え書きはスクロールで全部読める） */
+        .sound-detail {
+            position: fixed;
+            top: var(--toolbar-height);
+            left: 0;
+            right: var(--item-list-width);
+            bottom: var(--statusbar-height);
+            display: flex;
+            flex-direction: column;
+            box-sizing: border-box;
+            padding: 16px;
+            overflow: auto;
+            background-color: var(--color-frame-background);
+            font-family: sans-serif;
+            font-size: 14px;
+            color: var(--color-text);
+        }
+        .sound-detail-empty {
+            margin: auto;
+            text-align: center;
+            color: var(--color-text-muted);
+        }
+        .sound-detail-body {
+            margin: auto;
+            max-width: 100%;
+            text-align: center;
+            overflow-wrap: anywhere;
+        }
+        .sound-detail-name {
+            font-size: 16px;
+            font-weight: bold;
+        }
+        .sound-detail-kind {
+            margin-top: 4px;
+            color: var(--color-text-muted);
+        }
+        /* 覚え書きは改行をそのまま出す */
+        .sound-detail-memo {
+            margin-top: 12px;
+            text-align: left;
+            white-space: pre-wrap;
+        }
+        /* 音の行の種類の札 */
+        .sound-row-kind {
+            flex: none;
+            margin-right: 8px;
+            padding: 0 3px;
+            border: 1px solid var(--color-separator);
+            border-radius: 3px;
+            font-size: 10px;
+            color: var(--color-text-muted);
+        }
         /* モードごとの出し分け。
            どのモードの物かは要素の属性に書き、ここの2つのルールだけで隠す（自分のモードの名前を含まない物を隠す）。JSは要素を1つずつ隠さない。
            今のモードはbodyの属性data-editor-mode（初期値はvector）で、書き換えるのはwiring/EditorModeWiringだけ（生成のときの1回と、今のモードが変わったとき）。
@@ -1955,9 +2010,11 @@
            モードを足すときは、各ルールにそのモードのセレクタを1つ足す。
            隠れた要素はマウスもキーも受けない。モードの切り替えで、実測する物の大きさは変わらない（display: noneの物は、固定の高さの上端の2行・ステータスバーの中の項目だけ）。 */
         body[data-editor-mode="vector"] [data-mode-only]:not([data-mode-only~="vector"]),
-        body[data-editor-mode="character"] [data-mode-only]:not([data-mode-only~="character"]) { display: none; }
+        body[data-editor-mode="character"] [data-mode-only]:not([data-mode-only~="character"]),
+        body[data-editor-mode="sound"] [data-mode-only]:not([data-mode-only~="sound"]) { display: none; }
         body[data-editor-mode="vector"] [data-mode-only-keep-size]:not([data-mode-only-keep-size~="vector"]),
-        body[data-editor-mode="character"] [data-mode-only-keep-size]:not([data-mode-only-keep-size~="character"]) { visibility: hidden; }
+        body[data-editor-mode="character"] [data-mode-only-keep-size]:not([data-mode-only-keep-size~="character"]),
+        body[data-editor-mode="sound"] [data-mode-only-keep-size]:not([data-mode-only-keep-size~="sound"]) { visibility: hidden; }
     </style>
 </head>
 <body data-editor-mode="vector">
@@ -1973,10 +2030,20 @@
     <canvas id="character-ruler-horizontal" class="ruler" data-mode-only-keep-size="character"></canvas>
     <canvas id="character-ruler-vertical" class="ruler" data-mode-only-keep-size="character"></canvas>
     <div id="ruler-corner" class="ruler" data-mode-only-keep-size="vector character"></div>
+    <!-- サウンドの画面の中央。中身の出し入れ（hidden）と文字は palette/SoundDetailView が書く -->
+    <div id="sound-detail" class="sound-detail" data-mode-only="sound">
+        <p id="sound-detail-empty" class="sound-detail-empty" hidden>音がありません。音のファイル（.chip.json・.mp3・.wav）をこの画面へ落とすか、「ファイル」メニューの「音を読み込む」で読み込めます</p>
+        <div id="sound-detail-body" class="sound-detail-body" hidden>
+            <div id="sound-detail-name" class="sound-detail-name"></div>
+            <div id="sound-detail-kind" class="sound-detail-kind"></div>
+            <div id="sound-detail-memo" class="sound-detail-memo" hidden></div>
+        </div>
+    </div>
     <header id="toolbar" class="toolbar">
         <div id="editor-mode-backdrop" class="menu-backdrop" hidden></div>
         <div id="menu-backdrop" class="menu-backdrop" hidden></div>
         <div id="character-menu-backdrop" class="menu-backdrop" hidden></div>
+        <div id="sound-menu-backdrop" class="menu-backdrop" data-mode-only="sound" hidden></div>
         <div id="stroke-settings-backdrop" class="stroke-settings-backdrop" hidden></div>
         <div id="fill-settings-backdrop" class="fill-settings-backdrop" hidden></div>
         <div class="toolbar-row">
@@ -1987,6 +2054,7 @@
             </div>
             <nav id="menu-bar" class="toolbar-group menu-bar" data-mode-only="vector"></nav>
             <nav id="character-menu-bar" class="toolbar-group menu-bar" data-mode-only="character"></nav>
+            <nav id="sound-menu-bar" class="toolbar-group menu-bar" data-mode-only="sound"></nav>
         </div>
         <!-- オプションバーのまとまり（スタイルから下絵まで。2行目だけに置く）は、今のツール（左のツールバーの押し込み）で出す・隠すが決まる（hidden属性。判定は core/OptionBarGroupRules.js、切り替えは各UI部品の setVisible、呼ぶのは js/vector/VectorEditorSetup.js の syncOptionBarGroupVisibility）。
              ここに hidden を書かない（起動時の同期で決まる）。選んでいるもので出し分けたり、折りたたんだりはしない。まとまりの開閉のボタンは無い -->
@@ -2166,6 +2234,8 @@
                 <span class="option-unit">°</span>
             </div>
         </div>
+        <!-- サウンドの2行目は空（無いと1行目が帯の高さいっぱいに伸びるため置く） -->
+        <div class="toolbar-row" data-mode-only="sound"></div>
     </header>
     <nav id="left-toolbar" class="left-toolbar" data-mode-only-keep-size="vector">
         <div class="tool-palette-group">
@@ -2199,7 +2269,7 @@
         </div>
     </nav>
     <!-- 右のパネルの列へパネルを足す手順：この列へ、境目 div.side-panel-splitter とパネル section.side-panel を「パネル・境目・パネル…」の交互（先頭と末尾はパネル）になるよう足し、
-         中身のUI部品（この列なら js/vector/palette/、キャラクターエディタの列（#character-side-panel-column）なら js/character/palette/）を作って配線するだけ。パネルは見出し div.side-panel-header と中身 div.side-panel-body を持ち、中身の中に縦にスクロールする部分 .side-panel-scroll をちょうど1つ置く。
+         中身のUI部品（この列なら js/vector/palette/、キャラクターエディタの列（#character-side-panel-column）なら js/character/palette/、サウンドの列（#sound-side-panel-column）なら js/sound/palette/）を作って配線するだけ。パネルは見出し div.side-panel-header と中身 div.side-panel-body を持ち、中身の中に縦にスクロールする部分 .side-panel-scroll をちょうど1つ置く。
          中身にはスクロールする部分の外に、高さの変わらない行（欄・ボタンの行）を置いてよい。
          そのスクロールする部分の min-height が最小の高さ（1行の高さ）、CSS の height が初期の高さになる。
          palette/SidePanelColumn が列の子の並びから読み、wiring/SidePanelWiring・core/SidePanelLayoutRules はその実測から高さを決めるので、3つは変えない -->
@@ -2270,6 +2340,22 @@
             <div class="side-panel-body">
                 <div id="character-part-list" class="item-list character-part-list side-panel-scroll"></div>
                 <p id="character-anchor-notice" class="canvas-notice" hidden></p>
+            </div>
+        </section>
+    </aside>
+    <!-- サウンドの右のパネルの列（パネルは「音」の1枚。動きは SidePanelWiring のもう1つのインスタンス）。
+         プロジェクトの行（#sound-project-bar）・一覧（#sound-list。行は palette/SoundPalette が作る）・知らせの欄（#sound-notice）・ファイルを選ぶ欄（#sound-file-input）と、
+         プロジェクトの一覧（#sound-project-menu）・その覆い（#sound-project-backdrop）を置く -->
+    <aside id="sound-side-panel-column" class="side-panel-column" data-mode-only-keep-size="sound">
+        <section id="sound-list-panel" class="side-panel">
+            <div class="side-panel-header"><span class="side-panel-title">音</span></div>
+            <div class="side-panel-body">
+                <input type="file" id="sound-file-input" accept=".json,.mp3,.wav,application/json,audio/*" multiple hidden>
+                <div id="sound-project-bar" class="canvas-project-bar"><button type="button" id="sound-project-name" class="tool-btn canvas-project-name" aria-haspopup="menu" aria-expanded="false"><span class="canvas-project-caret">▾</span><span id="sound-project-label" class="canvas-project-label"></span></button></div>
+                <div id="sound-project-backdrop" class="canvas-project-backdrop" hidden></div>
+                <div id="sound-project-menu" class="menu-dropdown canvas-project-menu" role="menu" hidden></div>
+                <div id="sound-list" class="canvas-list side-panel-scroll"></div>
+                <p id="sound-notice" class="canvas-notice" hidden></p>
             </div>
         </section>
     </aside>
@@ -2351,8 +2437,9 @@
             <button type="button" id="canvas-conflict-cancel" class="tool-btn">キャンセル</button>
         </div>
     </dialog>
-    <!-- ドロップの読み込みの結果の一覧の小窓。開閉・見出しの文言は palette/DropReportDialog が持ち、中身（#drop-report-body）は JS が書く。
-         中身の区分（読めなかった・一部読めなかった・図形がなかった・使わなかった画像・開けなかった・保存できなかった）は edit/CanvasDropRules の DropReport。
+    <!-- 読み込みの結果（ドロップと、ファイルを選んだ音の読み込み）の一覧の小窓。開閉・見出しの文言は palette/DropReportDialog が持ち、中身（#drop-report-body）は JS が書く。
+         中身の区分は、キャンバス・キャラクターの側（読めなかった・一部読めなかった・図形がなかった・使わなかった画像・開けなかった・保存できなかった）が edit/CanvasDropRules の DropReport、
+         音の側が js/sound/edit/SoundImportRules の SoundImportReport。
          <form> は使わない（Enter の扱いを DropReportDialog の1か所にするため） -->
     <dialog id="drop-report-dialog" class="drop-report-dialog" aria-labelledby="drop-report-title">
         <div id="drop-report-title" class="drop-report-title">読み込みの結果</div>

@@ -18,13 +18,13 @@ import { toSoundNameKey } from './SoundListRules.js';
 
 /**
  * 読み込みの結果の小窓の中身（区分ごとの名前の並び）。
+ * `js/common/palette/DropReportDialog.js` の `SoundDropReport`・`REPORT_SECTIONS` と揃える（二重定義。区分を足す・変えるときは両方）。
  * @typedef {Object} SoundImportReport
  * @property {string[]} soundNotAudio - 音のファイルではないため読まなかったバラのファイル
  * @property {string[]} soundDuplicates - 同じ名前が複数あるため読まなかったファイル
  * @property {string[]} soundUnreadable - 読み取れなかったファイル（フォルダは末尾 `/`）
  * @property {string[]} soundSaveFailed - 保存できなかったファイル
  * @property {string[]} soundlessFolders - 音が1つも無かった落としたフォルダ（末尾 `/`）
- * `js/common/palette/DropReportDialog.js` の `SoundDropReport`・`REPORT_SECTIONS` と揃える（二重定義。区分を足す・変えるときは両方）。
  */
 
 /**
