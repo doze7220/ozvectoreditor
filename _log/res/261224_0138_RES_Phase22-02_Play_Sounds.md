@@ -340,7 +340,7 @@ SoundEditorSetup（生成・注入・購読だけ）
         *   `README.md` の図に「`oz/` — OZ Engine の音の部分の写し（編集しない）」を足す。
         *   `EditorModeStorage`・`PngSizeStorage` の責務定義の「localStorage のAPIを呼ぶのは io/ の保存先（…）だけ」の括弧の一覧に、`SoundVolumeStorage`（`js/sound/io/`）を足す。コードと、ほかの文は変えない。
 
-*   [ ] タスク11（最終固定タスク）: 開発資料 `PROJECT_ARCHITECTURE.md` への反映
+*   [x] タスク11（最終固定タスク）: 開発資料 `PROJECT_ARCHITECTURE.md` への反映
     *   **監査** : なし（資料の反映。全タスクの後の通しの監査で見る）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` : 更新（このタスクだけは、資料の書き換えの明示的な例外）
@@ -426,7 +426,12 @@ SoundEditorSetup（生成・注入・購読だけ）
 
 ### タスク11（最終固定タスク）: 開発資料 `PROJECT_ARCHITECTURE.md` への反映
 *   **作業内容** :
-    *   （未着手）
+    *   `PROJECT_ARCHITECTURE.md` を更新した。1章の図に `oz/` を足し、`js/sound/` の行と `io/` の役割の説明に音のエンジンを足した。`edit/` の役割の説明に音を鳴らす手順を足した。`edit/` 内の import の形に `SoundPlayer`・`SoundLoader` の分を足した。
+    *   2章に、責務の持ち主を5行足した（`SoundEngine`・`SoundPlayer`・`SoundLoader`・`SoundChipInspector`・音量の値の決まり）。
+    *   3章の「テストを置かないもの」に `js/sound/io/SoundEngine.js` を、「エンジン（OZ Engine）との約束」に音のエンジンの写しの項を足した。
+    *   3章の「ファイルの一覧と責務」のコマンドを、`oz/` を含まない形に直した（`git ls-files "*.js"` のままだと `oz/src/` の先頭3行を表示し、憲法3章に反するため）。
+    *   import の表は、タスク5・タスク8で足した行のままで、変えていない。
+    *   `node --test` は8394件すべて合格、`node tools/check-rules.js` は違反0件。
 
 ## 5. 懸念事項・要確認ポイント
 * **REQに書かれていないので計画で決めた所**（違っていれば、タスク1の前に直す）
@@ -489,3 +494,4 @@ SoundEditorSetup（生成・注入・購読だけ）
 *   **タスク10の注意点**：
     *   計画の対象に無かった2ファイル（`EditorModeStorage.js`・`PngSizeStorage.js`）のコメントを、発注者の「質問は推奨で対応」の指示に沿って足した（動きは変わらない）。
     *   localStorage を呼ぶ保存先の一覧は、この2ファイルの責務定義に二重に書いてある。保存先を足すときは両方を直す。
+*   **タスク11の注意点**：`js/` の外に `.js` を置くフォルダを足すときは、`PROJECT_ARCHITECTURE.md` 3章の「ファイルの一覧と責務」のコマンドのパス指定にも足す（`oz/` は足さない）。
