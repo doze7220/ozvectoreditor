@@ -9,10 +9,11 @@
  * 部品の持ち主：音の保存先はSoundStorage（io/）、ファイルの中身の読み切りはSoundFileReader（io/）、音の一覧・選択・知らせ・受理・保存の手順はSoundLibrary（edit/）、
  * 読み込みの手順はSoundImporter（edit/）、選んでいる音の覚え書きはSoundDetail（edit/）、右のパネルはSoundPalette（palette/）、中央はSoundDetailView（palette/）、
  * メニューの定義はSoundMenuItemRules（core/）、音のエンジンの呼び出しはSoundEngine（io/）、.chip.jsonの種類と誤りはSoundChipInspector（edit/）、
- * ロードはSoundLoader（edit/。描画の待ちはcore/PaintWait）、鳴らす・止める手順はSoundPlayer（edit/）。
+ * ロードはSoundLoader（edit/。描画の待ちはcore/PaintWait）、鳴らす・止める手順はSoundPlayer（edit/）、
+ * 音量の今の値はSoundVolumeSettings（core/）、保存先はSoundVolumeStorage（io/）、オプションバーの欄はSoundVolumeField（palette/）。
  *
- * 生成の順：保存先 → SoundLibrary → SoundImporter・SoundDetail → SoundEngine → SoundLoader・SoundChipInspector → SoundPlayer → 右の列（SidePanelWiring） → 2つのUI部品 →
- * MenuBarWiring → KeyboardShortcuts → 購読と1回の同期。
+ * 生成の順：保存先 → SoundLibrary → SoundImporter・SoundDetail → SoundEngine → 音量の保存先・今の値（エンジンへ1回渡す） → SoundLoader・SoundChipInspector → SoundPlayer →
+ * 右の列（SidePanelWiring） → 3つのUI部品 → MenuBarWiring → KeyboardShortcuts → 購読と1回の同期。
  * KeyboardShortcutsは、開いているメニューの照会にMenuBarWiringを使うので、その後に作る。
  */
 
@@ -32,6 +33,10 @@ import { SoundPlayer } from './edit/SoundPlayer.js';
 import { resolveSoundPlayView, resolveSoundRowMark } from './edit/SoundPlayRules.js';
 import { createPaintWaiter } from './core/PaintWait.js';
 import { createSoundEngine } from './io/SoundEngine.js';
+import { SoundVolumeSettings } from './core/SoundVolumeSettings.js';
+import { toSoundVolumeRatio } from './core/SoundVolumeRules.js';
+import { SoundVolumeStorage } from './io/SoundVolumeStorage.js';
+import { SoundVolumeField } from './palette/SoundVolumeField.js';
 import { SoundStorage } from './io/SoundStorage.js';
 import { readSoundContent } from './io/SoundFileReader.js';
 import { SoundPalette } from './palette/SoundPalette.js';
@@ -53,6 +58,7 @@ import { SoundDetailView } from './palette/SoundDetailView.js';
  * @typedef {Object} SoundEditor
  * @property {SoundLibrary} soundLibrary 音の一覧の持ち主
  * @property {SoundStorage} soundStorage 音の保存先
+ * @property {SoundVolumeStorage} soundVolumeStorage 音量の保存先
  * @property {(captured: import('./edit/SoundImporter.js').SoundCapturedDrop) => Promise<void>} importDrop 落とした物を読み込む
  * @property {() => boolean} isDragging サウンドの画面がドラッグ中か
  * @property {() => void} start 音の一覧の読み込みを始める
@@ -110,6 +116,9 @@ export function createSoundEditor({ canvasLibrary, canvasFileOperations, editorM
     });
 
     const soundEngine = createSoundEngine();
+    const soundVolumeStorage = new SoundVolumeStorage();
+    const soundVolumeSettings = new SoundVolumeSettings(soundVolumeStorage.load());
+    soundEngine.setVolume(toSoundVolumeRatio(soundVolumeSettings.getVolume()));
     const soundLoader = new SoundLoader({
         engine: soundEngine,
         /**
@@ -249,6 +258,15 @@ export function createSoundEditor({ canvasLibrary, canvasFileOperations, editorM
          * @returns {void}
          */
         onStop: () => soundPlayer.stopAll()
+    });
+
+    const soundVolumeField = new SoundVolumeField(document.getElementById('sound-volume-group'), {
+        /**
+         * 音量の欄の操作。
+         * @param {string} text 欄の文字列
+         * @returns {number}
+         */
+        onInput: (text) => soundVolumeSettings.applyInput(text)
     });
 
     // キーの操作の実体（メニューのcommandを持たない項目も、同じ名前のここを呼ぶ）
@@ -412,6 +430,13 @@ export function createSoundEditor({ canvasLibrary, canvasFileOperations, editorM
      */
     const followFileState = () => soundLibrary.handleFileStateChange(canvasFileOperations.getState());
 
+    soundVolumeSettings.onChange(() => {
+        const volume = soundVolumeSettings.getVolume();
+        soundEngine.setVolume(toSoundVolumeRatio(volume));
+        soundVolumeStorage.save(volume);
+        soundVolumeField.render(volume);
+    });
+    soundVolumeField.render(soundVolumeSettings.getVolume());
     soundLibrary.onChange(renderSound);
     // 覚え書きを読み終えたときは中央だけを描き直す
     soundDetail.onChange(renderDetail);
@@ -433,6 +458,7 @@ export function createSoundEditor({ canvasLibrary, canvasFileOperations, editorM
     return {
         soundLibrary,
         soundStorage,
+        soundVolumeStorage,
         /**
          * 落とした物を読み込む。
          * @param {import('./edit/SoundImporter.js').SoundCapturedDrop} captured 落とした物

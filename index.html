@@ -1552,7 +1552,7 @@
             border-color: var(--color-accent);
             outline: none;
         }
-        /* 線の太さの欄・フリーハンドの精度の欄・位置の欄・幅と高さの欄・角度の欄・下絵の欄（.toolbarのuser-select: noneは変えず、これらの欄に限り文字の選択を許可する） */
+        /* 線の太さの欄・フリーハンドの精度の欄・位置の欄・幅と高さの欄・角度の欄・下絵の欄・音量の欄（.toolbarのuser-select: noneは変えず、これらの欄に限り文字の選択を許可する） */
         #option-stroke-width,
         #option-freehand-tolerance,
         #option-position-x,
@@ -1563,11 +1563,27 @@
         #option-underlay-x,
         #option-underlay-y,
         #option-underlay-scale,
-        #option-underlay-opacity {
+        #option-underlay-opacity,
+        #sound-volume-number {
             box-sizing: border-box;
             width: 56px;
             height: 24px;
             user-select: text;
+        }
+        #sound-volume-slider {
+            width: 120px;
+            margin: 0;
+        }
+        /* 音量の数字の欄の増減のつまみは消す（マウスで音量を動かすのはスライダーだけにする。つまみを押すと欄にフォーカスが残り、
+           続くSpace・↑・↓が欄の操作になるため） */
+        #sound-volume-number {
+            appearance: textfield;
+            -moz-appearance: textfield;
+        }
+        #sound-volume-number::-webkit-inner-spin-button,
+        #sound-volume-number::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
         }
         /* 基準点の3×3のボタンの並び（幅32×高さ--option-button-height。.toolbar-groupのflex・gapの中で1つの項目として縮まない） */
         .option-reference-grid {
@@ -1613,7 +1629,7 @@
         /* ツールバーの各行の幅の見積もり（1280px幅）：
            1行目：左右の余白16px＋モードの切り替えのボタン約195px（左右の余白10px×2＋枠1px×2＋13pxの文字「モード：ベクターエディタ」12字＝約156px＋左の余白4px＋「▾」約13px）＋区切り17px＋メニューバー約230px（名前4つ約218px＝左右の余白10px×2＋枠1px×2＋13pxの文字で「ファイル」約52px・「編集」「パス」「表示」各約26px、名前の間のgap4px×3）＝約458px。
              キャラクターエディタの1行目は、ボタン約221px（「モード：キャラクターエディタ」14字＝約182px）＋区切り17px＋メニューバー約126px（「ファイル」「表示」の名前2つ約122px＋gap4px）に余白16pxで約380px。
-             サウンドの1行目は、ボタン約143px（「モード：サウンド」8字＝約104px）＋区切り17px＋メニューバー約126px（「ファイル」「編集」の名前2つ約122px＋gap4px）に余白16pxで約302px（2行目は空）。どれも1280pxに収まる。
+             サウンドの1行目は、ボタン約143px（「モード：サウンド」8字＝約104px）＋区切り17px＋メニューバー約126px（「ファイル」「編集」の名前2つ約122px＋gap4px）に余白16pxで約302px（2行目は音量のまとまりだけで約245px）。どれも1280pxに収まる。
            2行目（出すまとまりだけを左から詰める。実測。区切り17px（罫線1px＋余白8px×2）は出ているまとまりの間だけ。まとまりの幅は区切りを含まない）：
              まとまりの幅：スタイル約289px（約218px＋「塗りの設定」のボタン32px＋gap4px＋「線の設定」のボタン32px＋gap4px）・位置約144px・大きさ約203px・変形約188px（∠約10px＋欄56px＋°約6px＋基準点の3×3の32px＋反転32px×2＋gap4px×5）・整列と分布約284px（ボタン32×8＋間隔4×7）・分割約68px（ボタン32×2＋間隔4）・フリーハンド約105px・下絵約432px。
              選択（いちばん多い）＝約1192px（スタイル・位置・大きさ・変形・整列と分布）。頂点の選択＝約245px（位置・分割）。
@@ -2299,8 +2315,12 @@
                 <span class="option-unit">°</span>
             </div>
         </div>
-        <!-- サウンドの2行目は空（無いと1行目が帯の高さいっぱいに伸びるため置く） -->
-        <div class="toolbar-row" data-mode-only="sound"></div>
+        <!-- サウンドの2行目は音量のまとまり。値の初期値は書かない（起動時に js/sound/palette/SoundVolumeField.js が描画する。範囲はスライダーの既定の0〜100をそのまま使う） -->
+        <div class="toolbar-row" data-mode-only="sound">
+            <div id="sound-volume-group" class="toolbar-group">
+                <span class="option-unit">音量:</span><input type="range" id="sound-volume-slider" aria-label="音量"><input type="number" id="sound-volume-number" aria-label="音量（0〜100）"><span class="option-unit">%</span>
+            </div>
+        </div>
     </header>
     <nav id="left-toolbar" class="left-toolbar" data-mode-only-keep-size="vector">
         <div class="tool-palette-group">

@@ -312,7 +312,7 @@ SoundEditorSetup（生成・注入・購読だけ）
         *   `SoundVolumeSettings`・`SoundVolumeStorage`：手本（`js/vector/core/FreehandToleranceSettings.js`・`js/vector/io/FreehandToleranceStorage.js`）と同じ形。キーは `oz-vector-editor.soundVolume`。例外を投げない。
         *   テスト：手本のテストと同じ観点（往復・壊れた値・範囲外・保存先の例外・`clear`・変わったときだけ通知）と、割合。
 
-*   [ ] タスク9: 音量をオプションバーに出し、エンジンと全消去につなぐ
+*   [x] タスク9: 音量をオプションバーに出し、エンジンと全消去につなぐ
     *   **監査** : あり（全消去の手順に保存先を足すため）
     *   **対象ファイル** :
         *   `./js/sound/palette/SoundVolumeField.js` : 新規
@@ -408,7 +408,11 @@ SoundEditorSetup（生成・注入・購読だけ）
 
 ### タスク9: 音量をオプションバーに出し、エンジンと全消去につなぐ
 *   **作業内容** :
-    *   （未着手）
+    *   `js/sound/palette/SoundVolumeField.js`（スライダー `input`・数字の欄 `change` を `onInput` へ、`render`、書き戻し、ポインタ操作後と `Enter` の `blur()`）を足した。
+    *   `index.html` のサウンドの2行目に `#sound-volume-group` を置き、数字の欄の文字の選択の許可と、増減のつまみを消す指定を足した。行の直前のコメントと幅の見積もりを直した。
+    *   `SoundEditorSetup` で保存先・今の値・欄を作り、エンジンへ起動時に1回と変更のたびに渡し、変更のたびに保存と表示をする。返す口に `soundVolumeStorage` を足した。
+    *   `SavedDataEraser` の消す順の最後に `soundVolumeStorage` を足し、`main.js` で注入した。`FocusKeyYieldRules` は `TEXT_INPUT_TYPES` の JSDoc だけ直した。
+    *   `SoundVolumeField.test.js` を足し、`SavedDataEraser.test.js` に音量を足した。`node --test` は8394件すべて合格、`node tools/check-rules.js` は違反0件。
 
 ### タスク10: 足す手順の JSDoc と `README.md` を今の形に直す
 *   **作業内容** :
@@ -471,3 +475,8 @@ SoundEditorSetup（生成・注入・購読だけ）
 * **タスク8の注意点**：
     *   3つのファイルは、まだ組み立て・全消去につないでいない（タスク9）。保存は `SoundVolumeSettings.onChange` から組み立てが `save(getVolume())` し、エンジンへは `toSoundVolumeRatio` を通して渡す。
     *   `toSoundVolumeRatio` は、正しくない値を初期値（割合1）とみなす。
+* **タスク9の注意点**：
+    *   ブラウザでの見た目と動作は未確認。数字の欄の増減のつまみが出ないこと、`Enter` で確定した後とマウスでスライダーを動かした直後に `Space`・`↑`・`↓` が画面の操作になること、キーボードの矢印でスライダーを続けて動かせること、再読み込み後に値が残ることを目視する。
+    *   `Enter` は `keydown` で `blur()` し、値の確定はブラウザが `blur` の前に出す `change` に任せている（偽の要素のテストではこの順は確かめられない）。
+    *   スライダーの範囲は `index.html` に書かず、`type=range` の既定（0〜100）を使っている。`SoundVolumeRules` の範囲を変えるときは、欄に `min`・`max` を当てる必要がある。
+    *   幅の見積もりの約245pxは計算で出した値（実測していない）。

@@ -19,6 +19,7 @@
  * @property {{clear: () => boolean}} pngSizeStorage PNG出力の幅と高さの保存先（例外を投げず、消せたかを返す）
  * @property {{clear: () => boolean}} freehandToleranceStorage フリーハンドの精度の保存先（例外を投げず、消せたかを返す）
  * @property {{clear: () => boolean}} editorModeStorage 最後に使っていたモードの保存先（例外を投げず、消せたかを返す）
+ * @property {{clear: () => boolean}} soundVolumeStorage サウンドの音量の保存先（例外を投げず、消せたかを返す）
  * @property {() => boolean} confirmErase 2段階の確認（両方OKで`true`。`CanvasPalette.confirmEraseSavedData`）
  * @property {() => void} reloadPage ページの読み込み直し（`window.location.reload`）
  * @property {() => void} reportFailure 消去の失敗の知らせ（`canvasFileOperations.reportSavedDataEraseFailed`）
@@ -29,7 +30,7 @@
  *
  * ■ 消す範囲
  *   キャンバスの記録・構成・開閉・最後に開いていたキャンバス（全体とプロジェクトごと）・下絵の画像と位置・倍率・不透明度・
- *   キャラクターの記録・最後に開いていたキャラクター・音の記録・PNG出力の幅と高さ・フリーハンドの精度・最後に使っていたモード。
+ *   キャラクターの記録・最後に開いていたキャラクター・音の記録・PNG出力の幅と高さ・フリーハンドの精度・最後に使っていたモード・サウンドの音量。
  *
  * ■ 受理
  *   消し始める前に3つの側を1か所で確かめる：`getState()`（ファイル操作を含むキャンバスの側）と`characterLibrary.getState()`・`soundLibrary.getState()`の`loading`・`busy`の6つが、どれも偽のときだけ受ける。
@@ -50,17 +51,17 @@
  *   `reloadPage`が例外を投げたときは下の「予期しない例外」と同じ扱い。
  *
  * ■ 消す順と、どれかが失敗しても残りを試す理由
- *   消す順は キャンバスの記録・構成など（`canvasStorage`）→ 下絵（`underlayStorage`）→ キャラクター（`characterStorage`）→ 音（`soundStorage`）→ PNG出力の幅と高さ（`pngSizeStorage`）→ フリーハンドの精度（`freehandToleranceStorage`）→ モード（`editorModeStorage`）。
+ *   消す順は キャンバスの記録・構成など（`canvasStorage`）→ 下絵（`underlayStorage`）→ キャラクター（`characterStorage`）→ 音（`soundStorage`）→ PNG出力の幅と高さ（`pngSizeStorage`）→ フリーハンドの精度（`freehandToleranceStorage`）→ モード（`editorModeStorage`）→ 音量（`soundVolumeStorage`）。
  *   各保存先の消去は最後まで試す（呼び出しの同期の例外もその保存先の失敗として扱い、残りは続ける）。
  *   理由：`'unavailable'`でも消去を押せるようにし、消せる物だけ消すため。`'unavailable'`はたいてい起動時に`CanvasStorage`を開けなかったときで、
- *   `canvasStorage.clearAll()`は開けずに reject するが、下絵・キャラクター・音や`localStorage`の幅と高さ・精度・モードは消せることがある。
+ *   `canvasStorage.clearAll()`は開けずに reject するが、下絵・キャラクター・音や`localStorage`の幅と高さ・精度・モード・音量は消せることがある。
  *
  * ■ 失敗の扱い
- *   1つでも失敗（reject・`pngSizeStorage.clear()`・`freehandToleranceStorage.clear()`・`editorModeStorage.clear()`の偽）なら全体を失敗とし、読み込み直さず
+ *   1つでも失敗（reject・`pngSizeStorage.clear()`・`freehandToleranceStorage.clear()`・`editorModeStorage.clear()`・`soundVolumeStorage.clear()`の偽）なら全体を失敗とし、読み込み直さず
  *   `canvasLibrary.failErase()`→`characterLibrary.failErase()`→`soundLibrary.failErase()`→`reportFailure()`を1回ずつ呼ぶ（1つの例外でほかを飛ばさない。キャラクターと音の側は消去中でなければ何もしない）。
  *   保存先は閉じたままなので、そのタブでは以後何も保存されない。一部だけ消えた状態のまま`'unavailable'`で続け（出力・インポート・もう一度の消去はできる）、
  *   もう一度の消去で残りを消しにいける。利用者が読み込み直したとき、キャンバスの記録が消えて下絵だけ残った場合は起動時の下絵の掃除で消え、
- *   キャンバスの記録だけ残った場合は下絵の無い・幅と高さが初期値のキャンバスとして開く。精度だけ残った場合も、次の起動で読み直すだけで壊れない（範囲外・壊れた値は初期値）。どの組み合わせでも壊れた状態にはならない。
+ *   キャンバスの記録だけ残った場合は下絵の無い・幅と高さが初期値のキャンバスとして開く。精度や音量だけ残った場合も、次の起動で読み直すだけで壊れない（範囲外・壊れた値は初期値）。どの組み合わせでも壊れた状態にはならない。
  *
  * ■ 予期しない例外
  *   `beginErase`以降に想定外の例外（`beginErase`内の通知リスナー・`reloadPage`等）が出ても、
@@ -93,6 +94,8 @@ export class SavedDataEraser {
     #freehandToleranceStorage;
     /** @type {SavedDataEraserDeps['editorModeStorage']} */
     #editorModeStorage;
+    /** @type {SavedDataEraserDeps['soundVolumeStorage']} */
+    #soundVolumeStorage;
     /** @type {SavedDataEraserDeps['confirmErase']} */
     #confirmErase;
     /** @type {SavedDataEraserDeps['reloadPage']} */
@@ -106,14 +109,14 @@ export class SavedDataEraser {
     constructor(deps) {
         const {
             getState, canvasLibrary, characterLibrary, soundLibrary, canvasStorage, underlayStorage, characterStorage, soundStorage, pngSizeStorage, freehandToleranceStorage, editorModeStorage,
-            confirmErase, reloadPage, reportFailure
+            soundVolumeStorage, confirmErase, reloadPage, reportFailure
         } = deps ?? {};
         for (const [name, value] of Object.entries({ getState, confirmErase, reloadPage, reportFailure })) {
             if (typeof value !== 'function') {
                 throw new Error(`SavedDataEraser: ${name} は関数である必要があります`);
             }
         }
-        for (const [name, value] of Object.entries({ canvasLibrary, characterLibrary, soundLibrary, canvasStorage, underlayStorage, characterStorage, soundStorage, pngSizeStorage, freehandToleranceStorage, editorModeStorage })) {
+        for (const [name, value] of Object.entries({ canvasLibrary, characterLibrary, soundLibrary, canvasStorage, underlayStorage, characterStorage, soundStorage, pngSizeStorage, freehandToleranceStorage, editorModeStorage, soundVolumeStorage })) {
             if (value === null || typeof value !== 'object') {
                 throw new Error(`SavedDataEraser: ${name} はオブジェクトである必要があります`);
             }
@@ -129,6 +132,7 @@ export class SavedDataEraser {
         this.#pngSizeStorage = pngSizeStorage;
         this.#freehandToleranceStorage = freehandToleranceStorage;
         this.#editorModeStorage = editorModeStorage;
+        this.#soundVolumeStorage = soundVolumeStorage;
         this.#confirmErase = confirmErase;
         this.#reloadPage = reloadPage;
         this.#reportFailure = reportFailure;
@@ -183,6 +187,11 @@ export class SavedDataEraser {
                 }),
                 this.#attempt('editorModeStorage', () => {
                     if (this.#editorModeStorage.clear() !== true) {
+                        throw new Error('clear() が失敗しました');
+                    }
+                }),
+                this.#attempt('soundVolumeStorage', () => {
+                    if (this.#soundVolumeStorage.clear() !== true) {
                         throw new Error('clear() が失敗しました');
                     }
                 })

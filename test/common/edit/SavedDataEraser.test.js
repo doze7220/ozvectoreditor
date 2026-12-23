@@ -30,6 +30,7 @@ function createHarness(options = {}) {
         pngClear = () => true,
         freehandClear = () => true,
         modeClear = () => true,
+        volumeClear = () => true,
         reloadPage = () => {},
         reportFailure = () => {}
     } = options;
@@ -95,6 +96,13 @@ function createHarness(options = {}) {
         pngSizeStorage: { clear: () => { calls.push('pngClear'); return pngClear(); } },
         freehandToleranceStorage: { clear: () => { calls.push('freehandClear'); return freehandClear(); } },
         editorModeStorage: { clear: () => { calls.push('modeClear'); return modeClear(); } },
+        soundVolumeStorage: {
+            /**
+             * 呼び出しを記録して、指定の挙動を行う。
+             * @returns {boolean}
+             */
+            clear: () => { calls.push('volumeClear'); return volumeClear(); }
+        },
         confirmErase: () => { calls.push('confirm'); return confirm(); },
         reloadPage: () => { calls.push('reload'); return reloadPage(); },
         reportFailure: () => { calls.push('report'); return reportFailure(); }
@@ -102,7 +110,7 @@ function createHarness(options = {}) {
     return { eraser, calls, flags };
 }
 
-const OK_SEQUENCE = ['confirm', 'beginErase', 'characterBeginErase', 'soundBeginErase', 'canvasClear', 'underlayClear', 'characterClear', 'soundClear', 'pngClear', 'freehandClear', 'modeClear'];
+const OK_SEQUENCE = ['confirm', 'beginErase', 'characterBeginErase', 'soundBeginErase', 'canvasClear', 'underlayClear', 'characterClear', 'soundClear', 'pngClear', 'freehandClear', 'modeClear', 'volumeClear'];
 const FAIL_TAIL = ['failErase', 'characterFailErase', 'soundFailErase', 'report'];
 
 describe('SavedDataEraser', () => {
@@ -111,7 +119,7 @@ describe('SavedDataEraser', () => {
         assert.throws(() => new SavedDataEraser(undefined), /getState/);
         const ok = {
             getState: () => ({}), canvasLibrary: {}, characterLibrary: {}, soundLibrary: {}, canvasStorage: {}, underlayStorage: {}, characterStorage: {}, soundStorage: {},
-            pngSizeStorage: {}, freehandToleranceStorage: {}, editorModeStorage: {},
+            pngSizeStorage: {}, freehandToleranceStorage: {}, editorModeStorage: {}, soundVolumeStorage: {},
             confirmErase: () => true, reloadPage: () => {}, reportFailure: () => {}
         };
         assert.throws(() => new SavedDataEraser({ ...ok, reloadPage: null }), /reloadPage/);
@@ -122,6 +130,7 @@ describe('SavedDataEraser', () => {
         assert.throws(() => new SavedDataEraser({ ...ok, soundLibrary: null }), /soundLibrary/);
         assert.throws(() => new SavedDataEraser({ ...ok, soundStorage: null }), /soundStorage/);
         assert.throws(() => new SavedDataEraser({ ...ok, editorModeStorage: null }), /editorModeStorage/);
+        assert.throws(() => new SavedDataEraser({ ...ok, soundVolumeStorage: null }), /soundVolumeStorage/);
         assert.doesNotThrow(() => new SavedDataEraser(ok));
     });
 
@@ -185,7 +194,7 @@ describe('SavedDataEraser', () => {
         assert.equal(h.calls.indexOf('soundBeginErase') + 1, h.calls.indexOf('canvasClear'));
     });
 
-    it('成功：消す順は キャンバス→下絵→キャラクター→音→幅と高さ→精度→モード。reloadPageを1回。failErase・reportFailureは呼ばない', async () => {
+    it('成功：消す順は キャンバス→下絵→キャラクター→音→幅と高さ→精度→モード→音量。reloadPageを1回。failErase・reportFailureは呼ばない', async () => {
         const h = createHarness();
         assert.equal(await h.eraser.eraseAll(), true);
         assert.deepEqual(h.calls, [...OK_SEQUENCE, 'reload']);
@@ -295,6 +304,13 @@ describe('SavedDataEraser', () => {
         assert.deepEqual(h.calls, [...OK_SEQUENCE, ...FAIL_TAIL]);
     });
 
+    it('音量の消去の失敗（falseを返す）で失敗し、読み込み直さない', async (t) => {
+        t.mock.method(console, 'warn', () => {});
+        const h = createHarness({ volumeClear: () => false });
+        assert.equal(await h.eraser.eraseAll(), false);
+        assert.deepEqual(h.calls, [...OK_SEQUENCE, ...FAIL_TAIL]);
+    });
+
     it('どの失敗でもrejectしない', async (t) => {
         t.mock.method(console, 'warn', () => {});
         const cases = [
@@ -304,7 +320,8 @@ describe('SavedDataEraser', () => {
             { soundClear: () => { throw new Error('x'); } },
             { pngClear: () => { throw new Error('x'); } },
             { freehandClear: () => { throw new Error('x'); } },
-            { modeClear: () => { throw new Error('x'); } }
+            { modeClear: () => { throw new Error('x'); } },
+            { volumeClear: () => { throw new Error('x'); } }
         ];
         for (const options of cases) {
             const h = createHarness(options);

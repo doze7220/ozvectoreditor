@@ -356,6 +356,7 @@ document.addEventListener('DOMContentLoaded', () => {
         pngSizeStorage: vectorEditor.pngSizeStorage,
         freehandToleranceStorage: vectorEditorBase.freehandToleranceStorage,
         editorModeStorage,
+        soundVolumeStorage: soundEditor.soundVolumeStorage,
         confirmErase: () => vectorEditor.confirmEraseSavedData(canvasLibrary.listUnexportedCanvases(), characterEditor.exportMarks.listUnexportedCharacters()),
         reloadPage: () => window.location.reload(),
         reportFailure: () => canvasFileOperations.reportSavedDataEraseFailed()

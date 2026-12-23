@@ -8,7 +8,7 @@
  * テキスト入力扱いとするinput要素のtype一覧（isTextInputElementの判定に用いる）。
  * 日付・時刻系（date/datetime-local/month/time/week）は数字キー・Backspaceによる直接入力を受け付けるため含める。
  * range（スライダー）は文字の欄ではないが、矢印キー・Home・Endで値を動かし、フォーカス中にBackspace・Delete・文字キー・矢印キーが
- * キャンバスのショートカット（削除・ツールの切り替え・微調整）に取られないよう、数字の欄と同じく含める（今当たるのは図形のパネルの不透明度のスライダー）。
+ * キャンバスのショートカット（削除・ツールの切り替え・微調整）に取られないよう、数字の欄と同じく含める（今当たるのは図形のパネルの不透明度のスライダーと、サウンドの音量のスライダー）。
  * 含めないtypeの例：checkbox / radio / color / button / submit / reset / file / image / hidden。
  * （checkbox・colorはisSpaceOperatedInputElementで別に扱う。）
  * HTMLInputElement.typeプロパティは小文字に正規化され、type属性なし・未知の値の場合は'text'を返すため、
