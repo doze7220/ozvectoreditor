@@ -131,6 +131,9 @@ export class SoundLibrary {
     /** @type {(projectId: string) => Promise<boolean>} プロジェクトの切り替え */
     #requestSwitchProject;
 
+    /** @type {() => void} 中の音の記録を消せなかったことを、削除の操作をした画面へ知らせる口 */
+    #reportProjectSoundsDeleteFailed;
+
     /** @type {() => string} 識別子を作る関数 */
     #createId;
 
@@ -184,12 +187,15 @@ export class SoundLibrary {
      * @param {SoundLibraryStorage} deps.storage - 保存先
      * @param {(task: () => Promise<*>) => Promise<{accepted: boolean, value: *}>} deps.runExclusiveTask - 処理中を借りる口（`canvasFileOperations.runExclusiveTask`）
      * @param {(projectId: string) => Promise<boolean>} deps.switchProject - プロジェクトの切り替え（`canvasLibrary.switchProject`）
+     * @param {() => void} deps.reportProjectSoundsDeleteFailed - プロジェクトの中の音の記録を消せなかったことを、削除の操作をした画面へ知らせる口
+     *     （`canvasFileOperations.reportProjectSoundsDeleteFailed`）
      * @param {() => string} [deps.createId] - 識別子を作る関数
      */
-    constructor({ storage, runExclusiveTask, switchProject, createId = createSoundId }) {
+    constructor({ storage, runExclusiveTask, switchProject, reportProjectSoundsDeleteFailed, createId = createSoundId }) {
         this.#storage = storage;
         this.#runExclusiveTask = runExclusiveTask;
         this.#requestSwitchProject = switchProject;
+        this.#reportProjectSoundsDeleteFailed = reportProjectSoundsDeleteFailed;
         this.#createId = createId;
     }
 
@@ -458,6 +464,7 @@ export class SoundLibrary {
      * プロジェクトの削除と、その中の音の削除をまとめる。フォルダは `deleteNode` をそのまま呼ぶ。
      * プロジェクトは、消す音を先に求めて一覧から隠し、`deleteNode` が成功したときだけ音の記録を消す。
      * `deleteNode` が偽・例外なら元に戻す。音の記録を消せなかったら一覧に戻して知らせる（一番目のプロジェクトの物として残る）。
+     * このとき、自分の知らせに加えて、注入の `reportProjectSoundsDeleteFailed` を1回だけ呼ぶ。
      * 読み込み中・処理中は `deleteNode` を呼ばずに `false`。
      * @param {string} nodeId - 削除するプロジェクト・フォルダの識別子
      * @param {(nodeId: string) => Promise<boolean>} deleteNode - ノードの削除（成否を返す）
@@ -493,6 +500,11 @@ export class SoundLibrary {
                 } catch (error) {
                     console.warn('SoundLibrary: プロジェクトの中の音の記録を削除できませんでした。', error);
                     this.#notice = { kind: 'projectSoundsDeleteFailed' };
+                    try {
+                        this.#reportProjectSoundsDeleteFailed();
+                    } catch (reportError) {
+                        console.warn('SoundLibrary: 音の記録を削除できなかったことを知らせられませんでした。', reportError);
+                    }
                 }
             }
             return deleted;

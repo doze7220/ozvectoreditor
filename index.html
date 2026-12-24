@@ -2429,7 +2429,7 @@
         </section>
     </aside>
     <!-- サウンドの右のパネルの列（パネルは「音」の1枚。動きは SidePanelWiring のもう1つのインスタンス）。
-         プロジェクトの行（#sound-project-bar）・一覧（#sound-list。行は palette/SoundPalette が作る）・知らせの欄（#sound-notice）・ファイルを選ぶ欄（#sound-file-input）と、
+         プロジェクトの行（#sound-project-bar）・一覧（#sound-list。行は palette/SoundPalette が作る）・保存できない状態の欄（#sound-issue-notice）・知らせの欄（#sound-notice）・ファイルを選ぶ欄（#sound-file-input）と、
          プロジェクトの一覧（#sound-project-menu）・その覆い（#sound-project-backdrop）を置く -->
     <aside id="sound-side-panel-column" class="side-panel-column" data-mode-only-keep-size="sound">
         <section id="sound-list-panel" class="side-panel">
@@ -2440,6 +2440,7 @@
                 <div id="sound-project-backdrop" class="canvas-project-backdrop" hidden></div>
                 <div id="sound-project-menu" class="menu-dropdown canvas-project-menu" role="menu" hidden></div>
                 <div id="sound-list" class="canvas-list side-panel-scroll"></div>
+                <p id="sound-issue-notice" class="canvas-notice" hidden></p>
                 <p id="sound-notice" class="canvas-notice" hidden></p>
             </div>
         </section>

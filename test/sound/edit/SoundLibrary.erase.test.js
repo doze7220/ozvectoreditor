@@ -30,10 +30,10 @@ function fs(projectId = 'p1', override = {}) {
 
 /**
  * p1 に1件、p2 に2件の音がある、起動済みの一覧を作る。
- * @returns {Promise<{library: SoundLibrary, state: object}>} `state` は保存先の失敗の指定と削除の呼び出し
+ * @returns {Promise<{library: SoundLibrary, state: object}>} `state` は保存先と知らせの口の失敗の指定と、削除・知らせの口の呼び出し
  */
 async function setup() {
-    const state = { failDelete: false, deleteCalls: [] };
+    const state = { failDelete: false, failReport: false, deleteCalls: [], reportCount: 0 };
     const summaries = [['a', 'p1'], ['b', 'p2'], ['c', 'p2']]
         .map(([id, projectId]) => ({ id, projectId, name: `${id}.wav`, kind: 'wav', revision: 1 }));
     const library = new SoundLibrary({
@@ -48,7 +48,11 @@ async function setup() {
             }
         },
         runExclusiveTask: async (task) => ({ accepted: true, value: await task() }),
-        switchProject: async () => true
+        switchProject: async () => true,
+        reportProjectSoundsDeleteFailed: () => {
+            state.reportCount += 1;
+            if (state.failReport) throw new Error('report');
+        }
     });
     library.handleFileStateChange(fs());
     await library.start();
@@ -67,6 +71,7 @@ describe('SoundLibrary プロジェクトの削除', () => {
         });
         assert.equal(deleted, true);
         assert.deepEqual(state.deleteCalls, [['b', 'c']]);
+        assert.equal(state.reportCount, 0);
         assert.equal(library.countProjectSounds('p2'), 0);
         assert.equal(library.countProjectSounds('p1'), 1);
     });
@@ -77,6 +82,7 @@ describe('SoundLibrary プロジェクトの削除', () => {
         assert.equal(await library.deleteNodeWithSounds('p2', async () => false), false);
         assert.equal(await library.deleteNodeWithSounds('p2', async () => { throw new Error('x'); }), false);
         assert.deepEqual(state.deleteCalls, []);
+        assert.equal(state.reportCount, 0);
         assert.equal(library.countProjectSounds('p2'), 2);
     });
 
@@ -87,12 +93,25 @@ describe('SoundLibrary プロジェクトの削除', () => {
         assert.equal(await library.deleteNodeWithSounds('p2', async () => true), true);
         assert.equal(library.countProjectSounds('p2'), 2);
         assert.deepEqual(library.getState().notice, { kind: 'projectSoundsDeleteFailed' });
+        assert.equal(state.reportCount, 1);
+    });
+
+    it('知らせの口が例外を投げても true を返し、処理中が解ける', async (t) => {
+        silenceWarn(t);
+        const { library, state } = await setup();
+        state.failDelete = true;
+        state.failReport = true;
+        assert.equal(await library.deleteNodeWithSounds('p2', async () => true), true);
+        assert.equal(state.reportCount, 1);
+        assert.equal(library.getState().busy, false);
+        assert.deepEqual(library.getState().notice, { kind: 'projectSoundsDeleteFailed' });
     });
 
     it('フォルダは deleteNode をそのまま呼ぶ', async () => {
         const { library, state } = await setup();
         assert.equal(await library.deleteNodeWithSounds('folder', async (id) => id === 'folder'), true);
         assert.deepEqual(state.deleteCalls, []);
+        assert.equal(state.reportCount, 0);
     });
 
     it('読み込み中・処理中は数が null で、deleteNode を呼ばない', async () => {

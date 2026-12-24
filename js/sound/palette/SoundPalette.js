@@ -1,5 +1,5 @@
 /**
- * 責務：サウンドの右のパネル（`#sound-list-panel`。プロジェクトの行と▾の一覧・音の一覧・知らせの欄・ファイルを選ぶ欄・削除の確認の小窓）のDOM操作を担う自己完結UI部品。
+ * 責務：サウンドの右のパネル（`#sound-list-panel`。プロジェクトの行と▾の一覧・音の一覧・保存できない状態の欄・知らせの欄・ファイルを選ぶ欄・削除の確認の小窓）のDOM操作を担う自己完結UI部品。
  * 操作の受理と実行は、注入されたコールバックへ委譲する。
  */
 
@@ -23,8 +23,17 @@ const ERROR_LABEL = '誤り';
 const LOADING_TEXT = '読み込み中…';
 
 /**
+ * 保存できない状態（`issue`）ごとの、欄（`#sound-issue-notice`）の文。
+ * @type {Readonly<Record<string, string>>}
+ */
+const ISSUE_MESSAGES = Object.freeze({
+    unavailable: '音をブラウザに保存できません。音の読み込みはできず、前に読み込んだ音が一覧に出ないことがあります。'
+});
+
+/**
  * 知らせ（`notice`）の種類ごとの、知らせの欄の文を作る関数の対応表。
  * 対応表はこのファイルにのみ持つ（`SoundLibrary`は種類と数だけを返し、文言を知らない）。
+ * `projectSoundsDeleteFailed`の文は`CanvasPalette`の同じ種類の文と同じ（二重に持つ。文を変えるときは両方を揃えること）。
  * @type {Readonly<Record<string, (notice: {importedCount?: number, replacedCount?: number}) => string>>}
  */
 const NOTICE_MESSAGES = Object.freeze({
@@ -85,6 +94,7 @@ const NOTICE_MESSAGES = Object.freeze({
  * @property {{id: string, name: string}|null} project 開いているプロジェクト
  * @property {Array<{id: string, name: string, kind: string}>} sounds 開いているプロジェクトの音（並べた順）
  * @property {string|null} selectedId 選んでいる音の識別子
+ * @property {'unavailable'|null} issue 保存できない状態か
  * @property {{kind: string, importedCount?: number, replacedCount?: number}|null} notice 知らせ
  */
 
@@ -111,6 +121,9 @@ export class SoundPalette {
 
     /** @type {HTMLElement|null} 音の一覧（`#sound-list`） */
     #listElement = null;
+
+    /** @type {HTMLElement|null} 保存できない状態の欄（`#sound-issue-notice`） */
+    #issueElement = null;
 
     /** @type {HTMLElement|null} 知らせの欄（`#sound-notice`） */
     #noticeElement = null;
@@ -184,6 +197,7 @@ export class SoundPalette {
 
         if (rootElement) {
             this.#listElement = rootElement.querySelector('#sound-list');
+            this.#issueElement = rootElement.querySelector('#sound-issue-notice');
             this.#noticeElement = rootElement.querySelector('#sound-notice');
             this.#fileInput = rootElement.querySelector('#sound-file-input');
             this.#projectBar = rootElement.querySelector('#sound-project-bar');
@@ -192,7 +206,7 @@ export class SoundPalette {
             this.#projectMenu = rootElement.querySelector('#sound-project-menu');
             this.#projectBackdrop = rootElement.querySelector('#sound-project-backdrop');
         }
-        if (!this.#listElement || !this.#noticeElement || !this.#fileInput || !this.#projectBar
+        if (!this.#listElement || !this.#issueElement || !this.#noticeElement || !this.#fileInput || !this.#projectBar
             || !this.#projectNameButton || !this.#projectLabel || !this.#projectMenu || !this.#projectBackdrop) {
             console.warn('SoundPalette: 音の一覧のパネルの要素が見つかりません。配線しません。');
             return;
@@ -219,7 +233,7 @@ export class SoundPalette {
     }
 
     /**
-     * 状態からパネルの表示（プロジェクトの行・音の一覧・知らせ）を作り直す。配線していないときは何もしない。
+     * 状態からパネルの表示（プロジェクトの行・音の一覧・保存できない状態・知らせ）を作り直す。配線していないときは何もしない。
      * @param {SoundPaletteState} state 表示に使う状態
      * @param {Map<string, SoundPaletteRowMark>} [marks] 行の印。印の無い行は、音のファイルの種類の札だけを出す
      * @returns {void}
@@ -244,6 +258,10 @@ export class SoundPalette {
                 this.#closeProjectMenu();
             }
         }
+
+        const issueMessage = state.issue != null && Object.hasOwn(ISSUE_MESSAGES, state.issue) ? ISSUE_MESSAGES[state.issue] : null;
+        this.#issueElement.textContent = issueMessage ?? '';
+        this.#issueElement.hidden = issueMessage === null;
 
         const notice = state.notice;
         const message = notice && Object.hasOwn(NOTICE_MESSAGES, notice.kind) ? NOTICE_MESSAGES[notice.kind](notice) : null;

@@ -559,6 +559,18 @@ describe('CanvasFileOperations: 保存データの消去の失敗の通知（rep
     });
 });
 
+describe('CanvasFileOperations: プロジェクトの音の削除の失敗の通知（reportProjectSoundsDeleteFailed）', () => {
+    it('fileNoticeに入り、変更通知が1回出て、busyには触れず、キャンバスの切り替えで消える', () => {
+        const h = createUnderlayNoticeHarness();
+        h.ops.reportProjectSoundsDeleteFailed();
+        assert.deepEqual(h.ops.getState().fileNotice, notice('projectSoundsDeleteFailed', null, 0));
+        assert.equal(h.changeCount(), 1);
+        assert.equal(h.ops.getState().busy, false);
+        h.switchCanvas('canvas-b');
+        assert.equal(h.ops.getState().fileNotice, null);
+    });
+});
+
 describe('CanvasFileOperations: 下絵の通知（reportUnderlayNotice）', () => {
     it('2種類の通知がfileNoticeに入り、変更通知が1回ずつ出る', () => {
         for (const kind of ['underlayReadFailed', 'underlaySaveFailed']) {

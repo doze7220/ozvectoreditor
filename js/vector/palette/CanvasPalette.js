@@ -115,6 +115,7 @@ function buildEraseUnexportedSection(kindLabel, labels) {
  * 対応表はこのファイルにのみ持つ（`CanvasFileOperations`は種類・ファイル名・件数のみを返し、文言を知らない）。
  * `zipIncomplete`・`zipExportFailed`・`readFailed`・`partialRead`・`characterVersionUnsupported`・`characterUnavailable`・`characterOpenFailed`の文は
  * `CharacterPalette`の同じ種類の文と同じ（二重に持つ。文を変えるときは両方を揃えること）。
+ * `projectSoundsDeleteFailed`の文は`SoundPalette`の同じ種類の文と同じ（二重に持つ。文を変えるときは両方を揃えること）。
  * @type {Readonly<Record<string, (notice: FileNotice) => string>>}
  */
 const FILE_NOTICE_MESSAGES = Object.freeze({
@@ -126,6 +127,7 @@ const FILE_NOTICE_MESSAGES = Object.freeze({
     underlayReadFailed: () => '画像を読み込めませんでした。',
     underlaySaveFailed: () => '下絵をブラウザに保存できませんでした。',
     savedDataEraseFailed: () => '保存データを消去できませんでした。',
+    projectSoundsDeleteFailed: () => 'プロジェクトは削除しましたが、中の音を削除できませんでした。残った音は一番目のプロジェクトに表示されます。',
     zipExportFailed: () => 'zipで保存できませんでした。',
     zipIncomplete: (notice) => buildZipIncompleteMessage(notice),
     characterVersionUnsupported: (notice) => `${notice.fileName ?? ''} は新しい版のキャラクターのファイルのため、読み込めません。エディタを新しくしてください。`,
@@ -199,8 +201,8 @@ const LOADING_TEXT = '読み込み中…';
 /**
  * ファイル操作の通知。`js/common/edit/CanvasFileOperations.js`のtypedef`FileNotice`と同じ内容であり、形を変える場合は両方を揃えること。
  * @typedef {Object} FileNotice
- * @property {'readFailed'|'partialRead'|'noShapes'|'spriteExportFailed'|'pngExportFailed'|'underlayReadFailed'|'underlaySaveFailed'|'savedDataEraseFailed'|'zipExportFailed'|'zipIncomplete'|'characterVersionUnsupported'|'characterUnavailable'|'characterOpenFailed'|'characterNotImportable'} kind 通知の種類
- * @property {string|null} fileName 対象のファイル名（出力（zipを含む）の失敗・下絵・保存データの消去の通知は`null`。キャラクターのファイルの4つの通知は持つ）
+ * @property {'readFailed'|'partialRead'|'noShapes'|'spriteExportFailed'|'pngExportFailed'|'underlayReadFailed'|'underlaySaveFailed'|'savedDataEraseFailed'|'zipExportFailed'|'zipIncomplete'|'characterVersionUnsupported'|'characterUnavailable'|'characterOpenFailed'|'characterNotImportable'|'projectSoundsDeleteFailed'} kind 通知の種類
+ * @property {string|null} fileName 対象のファイル名（出力（zipを含む）の失敗・下絵・保存データの消去・プロジェクトの音の削除の失敗の通知は`null`。キャラクターのファイルの4つの通知は持つ）
  * @property {number} skippedCount 読めなかった図形の数（`partialRead`以外は0）
  * @property {string[]} [canvasNames] zipに全部を入れられなかったキャンバスの名前（`zipIncomplete`のときだけ。zipの中の並び順）
  * @property {Array<{characterName: string, canvasNames: string[]}>} [blockedCharacters] 同じ名前のキャンバスがあってzipに入れなかったキャラクター（`zipIncomplete`のときだけ。空ならキーを持たない）

@@ -129,7 +129,7 @@ function createFakeElement(tagName = 'div') {
 
 /** 偽のルート要素が解決するセレクタ。 */
 const SELECTORS = [
-    '#sound-list', '#sound-notice', '#sound-file-input', '#sound-project-bar', '#sound-project-name',
+    '#sound-list', '#sound-issue-notice', '#sound-notice', '#sound-file-input', '#sound-project-bar', '#sound-project-name',
     '#sound-project-label', '#sound-project-menu', '#sound-project-backdrop',
 ];
 
@@ -176,6 +176,7 @@ function createState(overrides = {}) {
             { id: 's3', name: 'c.wav', kind: 'wav' },
         ],
         selectedId: null,
+        issue: null,
         notice: null,
         ...overrides,
     };
@@ -228,6 +229,23 @@ describe('SoundPalette', () => {
         assert.equal(rows[1].children[0].title, '<b>.mp3');
         assert.deepEqual(rows.map((row) => row.classes.current), [false, true, false]);
         assert.equal(elements['#sound-project-label'].textContent, '一');
+    });
+
+    it('保存できない状態の文を出し、無ければ隠す。知らせと同時なら両方出る', () => {
+        const { palette, elements } = createFixture();
+        const issue = elements['#sound-issue-notice'];
+        const notice = elements['#sound-notice'];
+        palette.render(createState({ issue: 'unavailable' }));
+        assert.equal(issue.textContent, '音をブラウザに保存できません。音の読み込みはできず、前に読み込んだ音が一覧に出ないことがあります。');
+        assert.equal(issue.hidden, false);
+        assert.equal(notice.hidden, true);
+        palette.render(createState());
+        assert.equal(issue.textContent, '');
+        assert.equal(issue.hidden, true);
+        palette.render(createState({ issue: 'unavailable', notice: { kind: 'savedDataEraseFailed' } }));
+        assert.equal(issue.hidden, false);
+        assert.equal(notice.hidden, false);
+        assert.equal(notice.textContent, '保存データを消去できませんでした。');
     });
 
     it('表に無い種類でも例外にならない', () => {

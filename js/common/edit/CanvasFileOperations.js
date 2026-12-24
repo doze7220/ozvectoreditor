@@ -13,8 +13,8 @@ import { FileContentReader } from '../io/FileContentReader.js';
  * ファイル操作の通知（`issue`とは別の状態）。キャンバスパレット内の文言の元になる。
  * `CanvasPalette.js`にも同じ形の定義がある（二重定義のため揃えること）。
  * @typedef {Object} FileNotice
- * @property {'readFailed'|'partialRead'|'noShapes'|'spriteExportFailed'|'pngExportFailed'|'underlayReadFailed'|'underlaySaveFailed'|'savedDataEraseFailed'|'zipExportFailed'|'zipIncomplete'|'characterVersionUnsupported'|'characterUnavailable'|'characterOpenFailed'|'characterNotImportable'} kind 通知の種類
- * @property {string|null} fileName 対象のファイル名（出力（zipを含む）の失敗・下絵・保存データの消去の通知はnull。キャラクターのファイルの4つの通知は持つ）
+ * @property {'readFailed'|'partialRead'|'noShapes'|'spriteExportFailed'|'pngExportFailed'|'underlayReadFailed'|'underlaySaveFailed'|'savedDataEraseFailed'|'zipExportFailed'|'zipIncomplete'|'characterVersionUnsupported'|'characterUnavailable'|'characterOpenFailed'|'characterNotImportable'|'projectSoundsDeleteFailed'} kind 通知の種類
+ * @property {string|null} fileName 対象のファイル名（出力（zipを含む）の失敗・下絵・保存データの消去・プロジェクトの音の削除の失敗の通知はnull。キャラクターのファイルの4つの通知は持つ）
  * @property {number} skippedCount 読めなかった図形の数（partialRead以外は0）
  * @property {string[]} [canvasNames] zipに全部を入れられなかったキャンバスの名前（zipIncompleteのときだけ。zipの中の並び順）
  * @property {Array<{characterName: string, canvasNames: string[]}>} [blockedCharacters] 同じ名前のキャンバスがあってzipに入れなかったキャラクター（zipIncompleteのときだけ。空ならキーを持たない）
@@ -169,6 +169,7 @@ import { FileContentReader } from '../io/FileContentReader.js';
  *   - 成功時（問題なく完了）には通知を出さない。
  *   - 下絵の通知（`underlayReadFailed`・`underlaySaveFailed`。`reportUnderlayNotice`）も同じ`#notice`の欄に出て、解除条件も同じ。
  *   - 保存データの消去の失敗の通知（`savedDataEraseFailed`。`reportSavedDataEraseFailed`。呼ぶのは`SavedDataEraser`の注入）も同じ`#notice`の欄に出て、解除条件も同じ。
+ *   - プロジェクトの中の音を消せなかった通知（`projectSoundsDeleteFailed`。`reportProjectSoundsDeleteFailed`。呼ぶのは`SoundLibrary`の注入）も同じ`#notice`の欄に出て、解除条件も同じ。
  *
  * ■ 読み取り・出力（PNG）・zipで保存・ドロップの読み込み・キャラクターの書き出し中の扱い
  *   - 読み取りの開始から完了まで、および出力（PNG）・zipで保存・ドロップの読み込みの開始から完了まで`#isProcessing`を真にし、`getState().busy`を真にする（パレットの全操作が押せなくなり、
@@ -424,6 +425,16 @@ export class CanvasFileOperations {
      */
     reportSavedDataEraseFailed() {
         this.#notice = { kind: 'savedDataEraseFailed', fileName: null, skippedCount: 0 };
+        this.#notifyChange();
+    }
+
+    /**
+     * プロジェクトは削除したが中の音を消せなかった通知（`projectSoundsDeleteFailed`）を出す（同期。例外は投げない。ただしリスナー（表示同期）の例外を除く）。
+     * 呼ぶのはプロジェクトの削除の手順（`SoundLibrary`の注入）。解除条件はほかの通知と同じ。`busy`には触れない。
+     * @returns {void}
+     */
+    reportProjectSoundsDeleteFailed() {
+        this.#notice = { kind: 'projectSoundsDeleteFailed', fileName: null, skippedCount: 0 };
         this.#notifyChange();
     }
 

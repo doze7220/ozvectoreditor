@@ -85,7 +85,12 @@ export function createSoundEditor({ canvasLibrary, canvasFileOperations, editorM
          * @param {string} projectId 切り替え先
          * @returns {Promise<boolean>}
          */
-        switchProject: (projectId) => canvasLibrary.switchProject(projectId)
+        switchProject: (projectId) => canvasLibrary.switchProject(projectId),
+        /**
+         * 中の音の記録を消せなかったことを、ベクターエディタの右のパネルへ知らせる。
+         * @returns {void}
+         */
+        reportProjectSoundsDeleteFailed: () => canvasFileOperations.reportProjectSoundsDeleteFailed()
     });
 
     const soundImporter = new SoundImporter({

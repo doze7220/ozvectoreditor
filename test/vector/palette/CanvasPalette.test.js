@@ -271,6 +271,14 @@ describe('CanvasPalette 通知・状態表示の文言と配線', () => {
         assert.equal(notice.textContent, '保存データを消去できませんでした。');
     });
 
+    it('render：プロジェクトの音の削除の失敗の文言', (t) => {
+        const { palette, root } = createWired(t);
+        const notice = root.elements['#canvas-file-notice'];
+        palette.render(createState({ fileNotice: { kind: 'projectSoundsDeleteFailed', fileName: null, skippedCount: 0 } }));
+        assert.equal(notice.hidden, false);
+        assert.equal(notice.textContent, 'プロジェクトは削除しましたが、中の音を削除できませんでした。残った音は一番目のプロジェクトに表示されます。');
+    });
+
     it('render：キャラクターのファイルの4つの知らせの文', (t) => {
         const { palette, root } = createWired(t);
         const notice = root.elements['#canvas-file-notice'];
