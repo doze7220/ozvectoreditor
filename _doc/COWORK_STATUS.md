@@ -64,7 +64,7 @@
   * 音を鳴らすのは音のエンジン（`oz/`。OZ Engine 0.4.2の音の部分の写し。編集しない）。守ることは憲法3章、呼ぶのは`js/sound/io/SoundEngine.js`だけ。音が問題なく鳴ることは、発注者が耳で確かめた（2026-12-24）。
 * **AIが書く絵と検査コマンド**：AIにはスプライトのJSの形（`source`は無くてよい。`elements`から開く）で絵を書かせる。書き方の注意はスキル`ozve-drawing`（リポジトリの外）、そのファイルの検査は`node tools/check-ozve.js <ファイル>`。
   * 開発の検査は、自動テスト`node --test`と、決まりの検査`node tools/check-rules.js`。書き出したJSを確かめるページは`sprite-check.html`。
-* **版・数**：作業データは版9（`js/common/io/DocumentSerializer.js`）、書き出し形式は版8（`js/common/io/SpriteSerializer.js`）、キャラクターの保存の中身は版1（`js/character/io/CharacterSerializer.js`）、キャラクターファイルは版1（`js/character/io/CharacterModuleExporter.js`）、図形クラスの共通メソッド契約は24（`js/common/core/ShapeFactory.js`の先頭）、音のデータベースは版1（`js/sound/io/SoundStorage.js`）、自動テストは8394件（2026-12-24）。
+* **版・数**：作業データは版9（`js/common/io/DocumentSerializer.js`）、書き出し形式は版8（`js/common/io/SpriteSerializer.js`）、キャラクターの保存の中身は版1（`js/character/io/CharacterSerializer.js`）、キャラクターファイルは版1（`js/character/io/CharacterModuleExporter.js`）、図形クラスの共通メソッド契約は24（`js/common/core/ShapeFactory.js`の先頭）、音のデータベースは版1（`js/sound/io/SoundStorage.js`）、自動テストは8398件（2026-12-24）。
 
 #### 完了の一覧
 詳細は`COWORK_STATUS_CLOSED.md`、REQ/RES/DIRは各`closed/`。
@@ -98,6 +98,7 @@
 * Interrupt「型参照の向きの検査を締める」（2026-12-23。REQ `261223_2012`・RES `261223_2019`）：`js/vector/`・`js/character/`の役割のフォルダからの型参照も、向きが違えば`node tools/check-rules.js`が違反にするようにした。
 * 音のエンジンの導入（2026-12-23。コミット`474e1ac0`）：OZ Engine 0.4.2の音の部分の写し`oz/`と、その決まり（憲法3章）を入れた。
 * Phase 22「サウンドの再生」（2026-12-24）：3つ目のモード「サウンド」で、音のファイルをプロジェクトに読み込み、鳴らす・流す・止める・誤りを読むことができるようにした。音が問題なく鳴ることは、クローズの後に発注者が耳で確かめた（同日）。
+* Interrupt「サウンドの知らせを出す場所の直し」（2026-12-24。REQ・RESとも`261224_1240`）：音の保存先を開けないことをサウンドの右のパネルに、プロジェクトの中の音の記録だけ消せなかったことをベクターエディタの右のパネルにも出すようにした。
 
 * **フェイズの番号**：番号はDIRを発行するときに振る。未着手のPhaseには番号が無いので、名前（アニメーションエディタモード等）で書く。並びの見込みは`_doc/PROJECT_MILESTONE.md`の「フェイズ管理」だけにある。
 * **開発資料**：`PROJECT_ARCHITECTURE.md`の1本で、34,287字（2026-12-24）。記載基準はその冒頭、ソースのコメントの書き方は憲法3章。
@@ -114,9 +115,8 @@ Bには、決めたとおりのふるまいは書かない。違和感の報告�
     * 画面で一度も実行した記録が無いのは、「保存データをすべて消去する」を実際に行うと、音が止まり音量が100に戻ること（自動テストだけ）。ほかの項目は、実装統括AIが内蔵ブラウザで確かめた分がRESの4章にある。
     * 資料どおりに鳴らないときは、回避策を書かず、エンジンへの連絡票で伝える（憲法3章）。
     * 計画でAIが決め、発注者がまだ見ていない動き：調べ終わっていない`.chip.json`を`Space`で鳴らすと、前の音は誤りが無いと分かるまで止まらない。読み込み中に同じ音の`Space`をもう一度押しても取りやめにならない（取りやめは「止める」か`Esc`）。`Tab`で「止める」に移って`Space`を押すと、選んでいる音を鳴らす操作になる（`Enter`なら止まる）。
-  * 【Phase22（サウンド）の残る小さな動き】上の2つは、1つのInterruptにまとめて直す（発注者の決定、2026-12-24）。残りは今は直さない。
-    * 音の保存先を開けないとき、画面に何も出ず、音が消えたように見える（読み込もうとして初めて「保存できなかった」と分かる）。`SoundLibrary.getState().issue`は`'unavailable'`になっているので、キャンバス・キャラクターの一覧と同じように、右のパネルに文を出せばよい（RES `261223_2336` 5章）。
-    * プロジェクトは消せて中の音の記録だけ消せなかったとき、知らせがサウンドのパネルにだけ出る。消す操作をしたベクターエディタでは見えず、残った音は一番目のプロジェクトに現れる（同上）。
+  * 【Phase22（サウンド）の残る小さな動き】今は直さない（発注者の決定、2026-12-24）。
+    * 音の保存先を開けないとき、右のパネルには文が出るが、中央には「音がありません。…読み込めます」の案内も今のまま出る（REQ `261224_1240`の「今回やらないこと」）。
     * 全消去の確認の文は「ファイル」メニューのzipの保存を案内するが、サウンドの「ファイル」メニューにはその項目が無い（RES `261223_2336` 5章）。
     * まれな場合：別のタブで差し替えた音は、このタブを開き直すまで鳴らないことがあり、知らせは出ない。中身がJSONの文字列だけの`.chip.json`は、エンジンにパスとして渡る（RES `261224_0138` 5章）。
   * 【Phase02-04】確認の記録が無い環境：macOSの`⌘`・`Option`、日本語入力の変換中のキー、Firefoxの`Ctrl`+`I`、トラックパッドのピンチでの拡大縮小とピンチ中のドラッグ。Windowsで複数の入力言語を入れていると、`Shift`＋`Alt`（塗りつぶしツールで線を拾う）が入力言語の切り替えになることがある（未対処）（RES `261031_2121` 5章・`261214_1658` 5章）。
@@ -162,7 +162,7 @@ Bには、決めたとおりのふるまいは書かない。違和感の報告�
   * **掃除の候補**（名前だけの一覧。該当ファイルを触るREQで、消すか直すかを決める）：
     * テストだけが使う：`VectorModel.getInsertTargetId()`、`js/vector/edit/FillGradientRules.js`の`placeSampledFillGradient`。
     * 働いていない枝：`js/common/shapes/PathJoinRules.js`のツールの種類の表の`line`の列（どの行も偽）、全図形で真になった`isFillable()`の絞り込み（`js/vector/edit/StylePanelRules.js`・`js/common/core/CompoundPathRules.js`）。
-    * 写し・名前・コメント：種類で id を分ける式（`js/common/core/VectorModel.js`・`js/common/core/ItemAttributeRules.js`。`GroupTreeRules.itemIdOf`へ寄せる）、パーツの変換を点へ当てる式（`CharacterPartRules`の内部の関数。import の表に行を足せば`ShapeGeometry.applyAffineTransformToPoint`へ寄せられる）、引く閾値3px（`CharacterInputTracker.PART_DRAG_THRESHOLD`と`InputTracker.DRAG_START_THRESHOLD`）、重なり順の操作名の文字列（`CharacterPartEditor`が`ShapeOrderOperation`の値を直に書く）、知らせの文の二重持ち（`CanvasPalette`と`CharacterPalette`）、`js/common/io/CanvasStorage.js`の先頭の「IndexedDBのAPIを呼ぶのは本モジュールと`UnderlayStorage`だけ」（`CharacterStorage`・`SoundStorage`もある）、`DisplayState`の`floatWindows…`の名前、`FocusKeyYieldRules`の「これらのtypeのinput要素は無い」（名前のぶつかりの小窓にチェックボックスがある）、`ShapeExtentReader`を`main.js`と`DisplayWiring`で別に1つずつ生成している、`StyleEyedropper`の先頭の「呼び出し元」に`?dev`の復元の`stop()`が無い、`js/character/edit/CharacterLibrary.js`の先頭「保存データの消去」の「両方の側」（音の側もある）、`js/common/wiring/MenuBarWiring.js`のJSDocの「2つのメニューバー」（サウンドの分もある）、`js/common/wiring/SidePanelWiring.js`の`columnElement`の説明に`#sound-side-panel-column`が無い、localStorageの保存先の一覧が`EditorModeStorage`と`PngSizeStorage`の先頭に二重にある、「無いプロジェクトの物は一番目のプロジェクトの物とみなす」の規則が`CharacterListRules`と`SoundListRules`の2か所にある（1か所にするなら`CanvasTreeRules`へ）。
+    * 写し・名前・コメント：種類で id を分ける式（`js/common/core/VectorModel.js`・`js/common/core/ItemAttributeRules.js`。`GroupTreeRules.itemIdOf`へ寄せる）、パーツの変換を点へ当てる式（`CharacterPartRules`の内部の関数。import の表に行を足せば`ShapeGeometry.applyAffineTransformToPoint`へ寄せられる）、引く閾値3px（`CharacterInputTracker.PART_DRAG_THRESHOLD`と`InputTracker.DRAG_START_THRESHOLD`）、重なり順の操作名の文字列（`CharacterPartEditor`が`ShapeOrderOperation`の値を直に書く）、知らせの文の二重持ち（`CanvasPalette`と`CharacterPalette`）、`js/common/io/CanvasStorage.js`の先頭の「IndexedDBのAPIを呼ぶのは本モジュールと`UnderlayStorage`だけ」（`CharacterStorage`・`SoundStorage`もある）、`DisplayState`の`floatWindows…`の名前、`FocusKeyYieldRules`の「これらのtypeのinput要素は無い」（名前のぶつかりの小窓にチェックボックスがある）、`ShapeExtentReader`を`main.js`と`DisplayWiring`で別に1つずつ生成している、`StyleEyedropper`の先頭の「呼び出し元」に`?dev`の復元の`stop()`が無い、`js/character/edit/CharacterLibrary.js`の先頭「保存データの消去」の「両方の側」（音の側もある）、`js/common/wiring/MenuBarWiring.js`のJSDocの「2つのメニューバー」（サウンドの分もある）、`js/common/wiring/SidePanelWiring.js`の`columnElement`の説明に`#sound-side-panel-column`が無い、`js/sound/SoundEditorSetup.js`の`SoundEditorDeps`の`canvasFileOperations`の説明に、音の記録を消せなかったことを知らせる口が無い、localStorageの保存先の一覧が`EditorModeStorage`と`PngSizeStorage`の先頭に二重にある、「無いプロジェクトの物は一番目のプロジェクトの物とみなす」の規則が`CharacterListRules`と`SoundListRules`の2か所にある（1か所にするなら`CanvasTreeRules`へ）。
   * **テストを触るときの注意**：題名に残る経緯の言い方（「今までの」「版3」「Phase n」「塗れない」など）は、そのファイルを触るREQで直す。`index.html`のCSSのコメントに`<button`と`data-sprite-icon="`を並べて書かない（`test/common/core/SpriteIconRules.list.test.js`が`<style>`の中を除かずに読むため）。`test/common/io/FileContentReader.test.js`の「sourceの版が範囲外（DocumentSerializerの全体失敗・警告1回）」は、JSONを渡す側だけ題名が今の動きと合わない（確かめは正しい。RES `261222_1841` 5章）。
   * **確認項目の書き方（REQを書くとき）**：選択・移動・キーの実際のふるまいを実コードで確かめてから書く。数値の欄にフォーカスがある間は、ショートカットがすべて働かない。
   * **動作確認のやり方**：強制再読み込み（`Ctrl`+`F5`）を最初の手順に入れる（古いJSが残り、足した機能が動かないように見えることがある）。合成イベントで確かめるときは、スナップの丸めは表示倍率110%で見る（100%では座標がもともと整数になる）。ドラッグの`mousemove`には`buttons: 1`を付ける。
